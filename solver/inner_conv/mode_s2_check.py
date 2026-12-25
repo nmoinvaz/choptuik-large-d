@@ -34,7 +34,7 @@ from flint import acb, acb_mat, acb_poly, arb, ctx
 kw = {a[2:].split("=")[0]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 pos = [a for a in sys.argv[1:] if not a.startswith("--")]
 MUT = kw.get("mutate", "")
-PREC = int(kw.get("prec", 24 if MUT == "prec" else 384))
+PREC = 24 if MUT == "prec" else int(kw.get("prec", 384))
 ctx.prec = PREC
 FC = int(kw.get("fc", 150))                       # fields kept for |mu| <= FC
 LINE = 0.5 if MUT == "line" else -0.1
@@ -290,15 +290,23 @@ def cmd_check(mod):
 
 def secant(mod, z0, steps=14, tol=1e-28):
     """zero of det S near z0 by Newton's method on det S: the step is the inverse of d log det / d lam, from a central
-    difference of width h (shrunk with the step so that the two points stay on one side of the zero)"""
+    difference of width h (shrunk with the step so that the two points stay on one side of the zero; shrunk again by 1e3
+    when the two determinants straddle the zero or their balls hold zero)"""
     z = acb(z0).mid()
     h = arb(1e-9)
     step = acb(1)
     for it in range(steps):
-        dp, dm = mod.detS(z + h), mod.detS(z - h)
-        f = (dp / dm).log() / (2 * h)
-        stp = 1 / f
-        if not (abs(stp).mid() < 1e30):
+        stp = None
+        for retry in range(6):
+            dp, dm = mod.detS(z + h), mod.detS(z - h)
+            f = (dp / dm).log() / (2 * h)
+            st = 1 / f
+            ratio = dp / dm
+            if abs(st).mid() < 1e30 and float(ratio.real.mid()) > 0:
+                stp = st
+                break
+            h = h * arb(1e-3)
+        if stp is None:
             break                                             # the ball of det S holds zero: z is already at the zero
         step = stp
         z = (z - step).mid()
@@ -411,8 +419,9 @@ def cmd_count(mod):
     om = float(mod.om.mid())
     re = float(kw.get("re", 5))
     npts = int(kw.get("gl", 10))
-    nodes = contour_nodes(om, re, LINE, npts)
-    say(f"contour: Re in [{LINE}, {re}], |Im| <= {om:.6f}: {len(nodes)} nodes in the upper half (the lower half by the reflection)")
+    left = float(kw.get("left", LINE))
+    nodes = contour_nodes(om, re, left, npts)
+    say(f"contour: Re in [{left}, {re}], |Im| <= {om:.6f}: {len(nodes)} nodes in the upper half (the lower half by the reflection)")
     t0 = time.time()
     procs = int(kw.get("procs", 1))
     jobs = [(z, 1e-10) for z, w in nodes]
@@ -450,7 +459,7 @@ def cmd_count(mod):
         z, st = secant(mod, acb(float(r.real), float(r.imag)))
         pol.append(z)
         say(f"  polished: {fmt(z, 12)} (last step {st:.1e})")
-    res = dict(J=mod.J, M=mod.M, re=re, line=LINE, count=cnt, moments=mom, roots_from_moments=[(float(r.real), float(r.imag)) for r in roots], zeros=[(float(z.real.mid()), float(z.imag.mid())) for z in pol])
+    res = dict(J=mod.J, M=mod.M, re=re, line=left, count=cnt, moments=mom, roots_from_moments=[(float(r.real), float(r.imag)) for r in roots], zeros=[(float(z.real.mid()), float(z.imag.mid())) for z in pol])
     if kw.get("out"):
         json.dump(res, open(kw["out"], "w"), indent=1)
     return ok
