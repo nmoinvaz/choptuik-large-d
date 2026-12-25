@@ -9,10 +9,10 @@ w, s2, d2, s3, d3, s4, d4 = (F[k] for k in names)
 n2, n3 = n, n - 1
 mut = sys.argv[1] if len(sys.argv) > 1 else None
 c = lambda key: sp.Rational(1001, 1000) if mut == key else 1
-R1 = 2*n3*(w**2 + d2**2) - 4*n2*w*s2 + 4*(s3*w + d3*d2) - 2*(s4**2 + d4**2)
-R2 = n3*(w**2 - 2*w*s2) - s2**2 + n2*d2**2
-R3 = n3*(s2*w - w**2/2 - d2**2/2) - (s4**2 - d4**2)/2
-R4 = s4*s2 - d4*d2
+R1 = c('R1')*(2*n3*(w**2 + d2**2) - 4*n2*w*s2 + 4*(s3*w + d3*d2) - 2*(s4**2 + d4**2))
+R2 = c('R2')*(n3*(w**2 - 2*w*s2) - s2**2 + n2*d2**2)
+R3 = c('R3')*(n3*(s2*w - w**2/2 - d2**2/2) - (s4**2 - d4**2)/2)
+R4 = c('R4')*(s4*s2 - d4*d2)
 T = {2: (2*n3*w + 2*s2) + X*R2/(2*mu), 3: -n3*n2*w + n2*X*R3/(2*mu), 4: n2*s4 - n2*X*R4/(2*mu)}
 der = {w: (-n2*w - X*R1/(8*mu))/X}
 for i in (2, 3, 4):
