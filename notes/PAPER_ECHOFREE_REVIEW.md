@@ -8,7 +8,7 @@ the end.
 **Outcome.** No theorem, proposition or lemma of the paper is false, and I found no step that fails. Three printed
 statements are wrong and need a changed sentence (findings 1, 2, 3), one figure does not show what its caption says
 (finding 4), and four printed numbers are wrong in the last digit or rounded the wrong way (findings 3, 5, 6). The gaps
-(7 to 13) are closed by the sentences given here.
+(7 to 13) are closed by the sentences given here. One paper is missing that is closer in method than any cited (finding 22).
 
 ## Findings
 
@@ -140,8 +140,8 @@ the slit). Equation (3.4) for small n, and Theorem 3(b), need this.
 ```
 
 **11. Appendix E, line 678. Gap.** "At eps = 0 the symmetry gives Theta = pi/4". The symmetry gives h_c = conj(h_1) on the
-ray, so arg(h_c - h_1) is pi/2 or -pi/2, and Theta is pi/4 or -3pi/4 modulo 2 pi. Which one is a computed sign (K_1(0) =
-0.784 e^(0 i), K_c(0) = 0.784 i). It decides the sign of S(n), not S(n) != 0.
+ray, so arg(h_c - h_1) is pi/2 or -pi/2, and Theta is pi/4 or -3pi/4 modulo 2 pi. Which one is a computed sign: at the tip
+y_1(0) = 0.784 and y_c(0) = 0.784 i, which gives +pi/2. It decides the sign of S(n), not S(n) != 0.
 
 ```diff
 -At $\varepsilon=0$ the symmetry gives $\Theta=\frac\pi4$ on the ray $\arg s=\frac\pi4$. On the bottom line $\arg z=\arg\zeta=\pi$ and
@@ -150,9 +150,9 @@ ray, so arg(h_c - h_1) is pi/2 or -pi/2, and Theta is pi/4 or -3pi/4 modulo 2 pi
 ```
 
 **12. Proposition E.2, item 2, line 696. Gap.** "Its three outer edges ... lie where the contraction holds." The region of
-Step 2 is x - y <= -2M = -32 with M = 16. At eps = -0.0317 the corner x = -36, y = 0 of G has omega = -33.6 - 8.4i, so in the
-mirrored inequality x + |y| = -25.2, which is outside. The contraction still holds there, because it needs only
-|omega| >= M on the diagonal path, that is |x| - |y| >= sqrt(2) M = 22.7. The program tests that weaker condition. The text
+Step 2 is x - y <= -2M = -32 with M = 16. At eps = -0.0317 the corner x = -36, y = 0 of G has omega = -33.6 - 8.4i, so
+x - y = -25.2, which is outside. The contraction still holds there, because it needs only |omega| >= M on the diagonal
+path, that is x - y <= -sqrt(2) M = -22.7. The program tests that weaker condition. The text
 should state it, and say that G is drawn in s^4/4 and not in omega (both are called x + iy).
 
 **13. Step 7, lines 619 to 622. Gap (tiny).** Cauchy's estimate bounds dB/dL' inside the disc |L' - L| <= 1, not up to its
@@ -204,11 +204,24 @@ named there too. The quotation is right. The full sentence ends "at present".
 **21. Line 81. Unclear.** BCGN print k^2 as 4 pi kappa^2 = 0.577 (approximately). The paper's own table has 0.576132. A reader
 will ask. Write "at k^2 = 0.577 (0.576132 in Table 2)".
 
-**22. Lines 138 to 144. Missing work.** Buckmaster, Cao-Labora and Gomez-Serrano, *Smooth imploding solutions for 3D
-compressible fluids*, Forum Math. Pi 13 (2025), e6, arXiv:2208.09445, is the closest in method: a limit problem for the late
-Taylor coefficients at the sonic point, the first 10000 of them by interval arithmetic and the rest by induction, and
-from it a sequence of smooth solutions at gamma = 7/5. It should stand next to MRRS. I read its introduction and Section 5.1,
-not the whole.
+**22. Lines 138 to 144. The closest work in method is not cited. Gap in credit.** Buckmaster, Cao-Labora and Gomez-Serrano,
+*Smooth imploding solutions for 3D compressible fluids*, Forum Math. Pi 13 (2025), e6, arXiv:2208.09445. Their Theorem 1.2:
+for gamma = 7/5 and every large odd n there is a smooth self-similar implosion with r_n < r < r_(n+1), where r_j is the value
+at which the j-th Taylor coefficient at the sonic point has the denominator 0. The proof has the plan of Theorem 1, closer
+than MRRS: a sign change between two neighboring resonances, the sign of the late coefficients from the limit problem, the
+first 10000 coefficients in interval arithmetic, an induction on ratios for the rest, and continuity in the parameter
+(their Section 1.4 and Lemma 5.1). The project knows the paper (notes/DINF_ANALYTIC.md, notes/LIT_REVIEW.md). What is
+different here: gravity, one planar equation for every dimension, all whole dimensions, and the phase argument.
+
+```diff
+ that their coefficient is not zero. Here that number is a function of the dimension, and most of our work goes into it.
++Buckmaster, Cao-Labora and G\'omez-Serrano \cite{BCG} find a smooth implosion between every two large neighboring
++resonances of one parity, for one gas. As in Appendix~\ref{app:balls}, a computer bounds the first coefficients and an
++induction the rest.
+@@
++\bibitem{BCG} T. Buckmaster, G. Cao-Labora and J. G\'omez-Serrano, \emph{Smooth imploding solutions for 3D compressible
++fluids}, Forum Math. Pi \textbf{13} (2025), e6, \href{https://arxiv.org/abs/2208.09445}{arXiv:2208.09445}.
+```
 
 **23. Line 144, Bizon.** He also proves that the number of unstable modes of the j-th map is j, which is what line 323 asks
 for here. One clause would help the reader.
@@ -231,9 +244,9 @@ compared with arXiv or the project's record only.
 sit at an integer: row 0 does in every odd dimension (N = 2 at D = 5, N = 3 at D = 7, which is in Table 2). So "which rates k
 give C = 0" is not the whole question. Say "an integer N needs a separate look; the flat cosmology has one when D is odd".
 
-**27. Remark D.3, lines 625 to 630. Unclear.** The equation at D = infinity is never written, and neither is what "smooth
-member" means when the center region has shrunk to nothing. One line would do: the limit of (D.2) at kappa = 0 with
-2L = lambda, and "smooth means analytic at zeta = 0 and at zeta = 1 from both sides of the slit's end".
+**27. Remark D.3, lines 625 to 630. Unclear.** The equation at D = infinity is never written, and the reader is not told what
+takes the place of "regular at the center", since the center and the cone are now both at zeta = 0. It is the limit of (D.2)
+at kappa = 0 with 2L = lambda, and f_c is its solution with h -> -1 as zeta -> 0 from above. Two sentences would do.
 
 **28. Proof of Proposition B.1, line 452. Unclear.** J_0 is not introduced. "Let the hypothesis hold beyond J_0" is missing.
 
