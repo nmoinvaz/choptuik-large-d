@@ -824,11 +824,11 @@ from cited theorems and left "the recursion is solvable chain by chain" unproved
 *The physical space.* 𝒜₁ of A_all.md §2: series f = Σ f_(j,μ) u^j e^(iμθ) with odd μ and ‖f‖ = Σ|f_(j,μ)|ρ^j < ∞, that
 is, ℓ¹ of the scaled coefficients f[j, μ] = f_(j,μ)ρ^j. The notes define a mode by membership in this space
 (A_all_modes.md §1: "a perturbation e^(λτ)h with odd harmonics"; A_all_spacetime_review.md §5: "spherical perturbations
-in 𝒜_ρ"). A series in 𝒜₁ is analytic at the centre u = 0 and converges for |u| ≤ ρ. That every mode analytic through the
-past light cone is in 𝒜₁, and that every member of 𝒜₁-modes is analytic through the cone, is not proved by any note: it
-is item 6 of the table of §7 of A_all_spacetime_review.md ("smooth modes are analytic"). It is not proved here and not
-needed: the count is of the modes in 𝒜₁, which is the definition of A_all_modes.md §1 and of Theorem M. 𝒫 = 𝒜₁ × 𝒜₁, the
-pairs v = (h, k) (the perturbations of Y and of Z).
+in 𝒜_ρ"). A series in 𝒜₁ is analytic at the centre u = 0 and converges for |u| ≤ ρ. Whether a perturbation analytic
+through the past light cone is in 𝒜₁, and whether the members of 𝒜₁ that are modes are analytic through the cone, is
+item 6 of the table in §7 of A_all_spacetime_review.md ("smooth modes are analytic"), open there. It is not proved here
+and not needed: the count is of the modes in 𝒜₁, which is the definition of A_all_modes.md §1 and of Theorem M. 𝒫 = 𝒜₁ ×
+𝒜₁, the pairs v = (h, k) (the perturbations of Y and of Z).
 
 *The operator.* L of A_all_modes_second.md §1, at the true solution (Y\*, ω\*):
 
@@ -860,10 +860,10 @@ and the physical growing mode of the first solution (Theorem M of A_all_spacetim
 ### 13.2 Regularity
 
 For s ∈ ℝ let w_s(j, μ) = (1 + j + |μ|)^s and ℓ^p_s (p = 1, 2) the sequences on (type, j, μ) with w_s v ∈ ℓ^p. 𝒮 = ∩_s
-ℓ²_s. Since ℓ¹_s ⊂ ℓ²_s ⊂ ℓ¹_(s−2), 𝒮 = ∩_s ℓ¹_s too. 𝒫 ⊃ ℓ¹_0 (the scaled k̃ = k/s_j of a k ∈ 𝒜₁ is in ℓ¹, since s_j ≥
-(2/ρ)^(1/2) > 1, and conversely k = s_j k̃ is in ℓ¹ when k̃ ∈ ℓ¹_(1/2)). By Parseval, v ∈ 𝒮 iff v is an antiperiodic
-function of θ with values in X_∞, smooth in θ into every X_b: v ∈ C^∞(ℝ; X_b) for all b (the Fourier coefficients in X_b
-decay faster than any power of μ, and conversely).
+ℓ²_s. Since ℓ¹_s ⊂ ℓ²_s ⊂ ℓ¹_(s−2), 𝒮 = ∩_s ℓ¹_s too. In the scaled coordinates (h, k̃) one has 𝒫 ⊂ ℓ¹_0 (‖k̃‖ ≤ ‖k‖, as
+s_j ≥ (2/ρ)^(1/2) > 1) and ℓ¹_(1/2) ⊂ 𝒫 (k = s_j k̃ and s_j ≤ c(1 + j)^(1/2)). By Parseval, v ∈ 𝒮 iff v is an
+antiperiodic function of θ with values in X_∞, smooth in θ into every X_b: v ∈ C^∞(ℝ; X_b) for all b (the Fourier
+coefficients in X_b decay faster than any power of μ, and conversely).
 
 **Lemma R.** (i) For p = 1, 2 and every real s, ‖C v‖_(ℓ^p_(s−1/2)) ≤ Γ_|s−1/2| ‖v‖_(ℓ^p_s). (ii) For Re λ > −1, the
 diagonal operator T_λ = (λ + D + iμω)⁻¹ maps ℓ^p_s into ℓ^p_(s+1) with norm at most c_λ⁻¹, c_λ > 0. (iii) If v ∈ ℓ¹_0
@@ -943,8 +943,10 @@ of (L − λ)^k, λ = ωa, k = 1 … n + 1, against the numerical ranks of (M �
 ### 13.4 The exact modes, and what the count covers
 
 The three exact modes of A_all_modes_second.md §2 are in 𝒮, hence in 𝒫: (h, k) = (iμωY, iμωZ), (G, (2j + 2 + iμω)Z) and
-(∂_uY − ¼ζ̃G, ∂_uZ − ½ζ̃∂_uW) with ζ̃ = (1 + ω∂_θ)⁻¹Y₀², whose coefficients are those of Y, Z, G, W times polynomials in
-(j, μ), finite by Lemma Mom (the coefficient of u^j of ∂_u f is (j + 1)f_(j+1)/ρ in the scaled form). *Check on the real
+(∂_uY − ¼ζ̃G, ∂_uZ − ½ζ̃∂_uW) with ζ̃ = (1 + ω∂_θ)⁻¹Y₀². Their coefficients are sums of products of those of Y, Z, G,
+W (with j-shifts: the coefficient of u^j of ∂_u f is (j + 1)f_(j+1)/ρ in the scaled form) and of ζ̃, whose harmonics are
+those of Y₀² divided by 1 + iνω. They have every joint moment in (j, μ) by Lemma Mom and the algebra, so they are in 𝒮.
+*Check on the real
 system* (`ball_ident_check.py exactmodes`, float64, the head J = 56, N = 61 with the Magnus monodromy at K = 200): the
 value at θ = 0 of each of the three modes, in the scaled basis, is an eigenvector of the head's monodromy with the
 multiplier ν = −e^(λπ/ω): the relative residuals |Mz − νz|/|z| are 1.3×10⁻¹⁰, 3.3×10⁻¹⁰ and 6.9×10⁻¹⁰ for λ = 0, 1, 2,
@@ -1039,13 +1041,16 @@ count 4 (§14.2, TODO(t5)). Then, with H1 (§12) for the true M:
    The float64 spectrum has the pair 2.2070 ± 1.1874 i (A_all_modes_second.md §4); the count does not need it.
 4. So the growing modes (Re λ > 0) are exactly the modes with Re λ > 0.5, and counted with multiplicity there are
    **four**: one at λ = 1 (at least), one at λ = 2 (at least), and the rest.
-5. The two shifts, λ = 0 and λ = 1, only change the coordinates (A_all_modes_second.md §2: the shift of θ is the
-   rescaling of the coordinates, the shift of t translates the origin of time). λ = 0 is not growing (Re λ = 0, and
-   simple by item 2). The shift of t spans a one-dimensional invariant subspace of the growing part (its eigenvector),
-   and the quotient has dimension 4 − 1 = **three**: the growing modes besides the shifts, with multiplicity. The third
-   exact mode λ = 2 is not a coordinate change: it is the physical growing mode of the first solution (Theorem M of
-   A_all_spacetime_review.md). If m(1) = m(2) = 1, which the count does not decide and the float64 spectrum says, the
-   three are λ = 2 and the two others.
+5. The two shifts, λ = 0 and λ = 1, only change the coordinates. λ = 0 is the shift of τ (h = ∂_θY,
+   A_all_modes_second.md §2), a move along the orbit of the solution; λ = 1 is the shift of t (h = G), the one gauge
+   mode left once c = 1 at the centre (A_all_spacetime_review.md §5, item 4, where both are listed as exact and "the
+   only gauge mode left is the shift of t"). λ = 0 is not growing (Re λ = 0), and it is simple by item 2. The shift of t
+   spans a one-dimensional invariant subspace of the growing part (its eigenvector), and the quotient has dimension 4 −
+   1 = **three**: the growing modes besides the shifts, with multiplicity. The third exact mode λ = 2 is the shift of r²
+   (LARGE_D.md, Proposition 5, as quoted in A_all_spacetime_review.md §5). It is not a gauge mode there: it is the
+   physical growing mode of the first solution (Theorem M of A_all_spacetime_review.md, "a real simple λ(n)" with |λ(n)
+   − 2| ≤ C/n), and this note keeps it in the three. If m(1) = m(2) = 1, which the count does not decide and the float64
+   spectrum says, the three are λ = 2 and the two others.
 
 What the count does not decide is the individual multiplicities m(1), m(2). The statement "exactly three growing modes
 besides the two shifts" is the count of the quotient: 4 − 1 = 3, which does not depend on them. What is not covered:
