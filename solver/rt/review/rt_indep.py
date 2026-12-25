@@ -84,7 +84,8 @@ def main():
     path = pos[0]
     D, M, nodes, z = read_state(path)
     Dstr = open(path).readlines()[1].split()[1]
-    Dm = mpf(Dstr)
+    dline = open(path).readlines()[1].split()
+    Dm = mpf(float(dline[1])) + mpf(float(dline[2]))
     n = Dm - 2
     kk = mp.sqrt(n / 2) if MUT != "kk1" else mpf(1)
     nn = len(nodes)
@@ -490,6 +491,35 @@ def main():
         cons.append([nstr(csh[0], 3), nstr(csh[1], 3), nstr(max(abs(x) for x in Erel), 3)])
         print(f"node {nodes[q]}: |Om2#+| {cons[-1][0]}  |Om2#-| {cons[-1][1]}  |E tau-relation| {cons[-1][2]}", flush=True)
     out["constraints"] = cons
+
+    # constraints on the cone data, the minimum of E and the harmonic tails
+    m2c, m3c, m4c = cone[1], cone[2], cone[3]
+    mean_m = sum(m2c - m3c, mpf(0)) / M
+    sharp0 = mu * m2c - 2 * mu * m3c - m2c ** 2 + 2 * m2c * m3c - dt(m2c, False) - (2 / n) * m4c ** 2
+    out["cone_mean_m2_minus_m3"] = nstr(abs(mean_m))
+    out["cone_sharp_minus_eps0"] = nstr(max(abs(x) for x in sharp0))
+    Emin = min(min(Efrom(mpf(nodes[q]), node_f[q])) for q in range(nn))
+    Econe = min(cone_at(mpf(nodes[-1]))[0] * 0 + horner_eval(Ek, 1 - mpf(nodes[-1]), KS))
+    out["E_min_nodes"] = nstr(Emin)
+    out["E_min_last_node_series"] = nstr(Econe)
+    print("cone data: |mean(m2 - m3)|", out["cone_mean_m2_minus_m3"], " max |sharp^- at eps^0|", out["cone_sharp_minus_eps0"],
+          " min E over nodes", out["E_min_nodes"], flush=True)
+
+    def tail(v, anti):
+        a = np.array([float(x) for x in v])
+        k = np.fft.fftfreq(M, 1.0 / M)
+        if anti:
+            a = a * np.exp(-0.5j * 2 * np.pi * np.arange(M) / M)
+        c = np.abs(np.fft.fft(a)) / M
+        return float(c[np.abs(k) >= 3 * M // 8].max()), float(c.max())
+
+    out["tails"] = {}
+    for nm, v, an in (("d2(0)", cen[0], False), ("d3(0)", cen[1], False), ("d4(0)", cen[2], True)):
+        out["tails"][nm] = tail(v, an)
+    for q in range(nn):
+        out["tails"][f"node{nodes[q]}"] = [tail(node_f[q][i], ANTI[i])[0] for i in range(7)]
+    print("top-half harmonic amplitude (k >= 3M/8), centre:", {k: f"{v[0]:.1e}" for k, v in out["tails"].items() if "(0)" in k},
+          " nodes max:", f"{max(max(v) for k, v in out['tails'].items() if k.startswith('node')):.1e}", flush=True)
     if "json" in opt:
         json.dump(out, open(opt["json"], "w"), indent=1)
 
