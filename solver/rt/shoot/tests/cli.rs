@@ -27,10 +27,10 @@ fn a_solved_state_is_solved() {
 }
 
 #[test]
-fn a_large_constraint_is_a_false_root() {
+fn a_large_constraint_is_not_solved() {
     let (ok, text) = newton(&["--constraint=1e-20"]);
     assert!(!ok, "{text}");
-    assert!(text.contains("a false root") && text.contains("NOT SOLVED"), "{text}");
+    assert!(text.contains("under-resolved or a false root") && text.contains("NOT SOLVED"), "{text}");
 }
 
 #[test]

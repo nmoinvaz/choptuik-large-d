@@ -10,12 +10,12 @@
 //! where that fails; in walk f64), --ends=f64|dtn|dd (the arithmetic of the f64 Jacobian's columns at the two ends),
 //! --lanes=4|8 (its columns formed at a time), --jkt and --jks (its orders in the steps and in the series) and --slow=N
 //! (stop after N steps in a row with new Jacobians that each cut |F| by less than 10: 2 in walk, 0, never, in newton).
-//! newton calls a root false, NOT SOLVED and exit code 1, whose constraint is above --constraint (1e-3) or 1000 times
-//! the top quarter of harmonics. A solve warns of end nodes too far in for the number of points; without --nodes
-//! regrid moves such nodes out. --mutate=early, a control, ends an f64 solve where the first Jacobian's updates
-//! stop contracting, whatever |F| is. A state is a text file: `rtshoot 1`, then lines `D hi lo`, `M m`, `nodes x ...`,
-//! `parts p`, `n L`, then L lines of p f64 bit patterns in hexadecimal. solver/rt/rt_shoot.py reads and writes them,
-//! and maps other states to them.
+//! newton gives NOT SOLVED and exit code 1 for a root whose constraint is above --constraint (1e-3) or 1000 times the
+//! top quarter of harmonics: it is under-resolved or false, and a solve at a higher M decides. A solve warns of end
+//! nodes too far in for the number of points; without --nodes regrid moves such nodes out. --mutate=early, a control,
+//! ends an f64 solve where the first Jacobian's updates stop contracting, whatever |F| is. A state is a text file:
+//! `rtshoot 1`, then lines `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns in
+//! hexadecimal. solver/rt/rt_shoot.py reads and writes them, and maps other states to them.
 //!
 //! walk: --step, --min_step (every step is a multiple of it), --max_step, --order (the predictor's points), --theta
 //! (Newton's first contraction the step aims at, 0.125), --err (the prediction's error max |dz| it aims at, none),
@@ -202,9 +202,9 @@ impl std::fmt::Display for Quality {
 }
 
 impl Quality {
-    /// Whether the constraint is too large for the harmonics left out, or above `cap`: Newton's method also ends at
-    /// roots of the discrete equations that solve no field equations
-    fn false_root(&self, cap: f64) -> bool {
+    /// Whether the constraint is too large for the harmonics left out, or above `cap`: the state has too few points, or
+    /// it is a root of the discrete equations that solves no field equations
+    fn doubtful(&self, cap: f64) -> bool {
         self.constraint.is_nan() || self.constraint > cap.min((1e3 * self.top).max(1e-24))
     }
 }
@@ -388,8 +388,9 @@ fn newton<const B: usize>(s: &StateFile, out: &str, o: &Opts) -> Result<bool, St
     let (r, mut ok, _) = solve::<B>(s, o)?;
     r.write(out)?;
     let q = quality::<B>(&r, o)?;
-    if ok && q.false_root(bar) {
-        println!("  a false root: the constraint is above {bar:.1e} or 1000 times the top quarter of harmonics");
+    if ok && q.doubtful(bar) {
+        println!("  the constraint is {:.1e} times the top quarter of harmonics (bars: 1000 times, and {bar:.1e})", q.constraint / q.top);
+        println!("  the state is under-resolved or a false root; solve it at a higher M: the ratio falls for the first and stays for the second");
         ok = false;
     }
     println!("{} D {} Delta {} M {}; {q}", if ok { "SOLVED" } else { "NOT SOLVED" }, r.d.hi, show(delta(&r)), r.m);
@@ -813,11 +814,11 @@ mod tests {
     fn a_constraint_is_judged_by_the_harmonics_left_out() {
         let q = |constraint, top| Quality { constraint, top, centre: 0.0, cone: 0.0 };
         // the largest of the good points' ratios, a coefficient off by 1e-3, a false root, and rounding
-        assert!(!q(3.7e-6, 1.8e-8).false_root(1e-3));
-        assert!(q(9.5e-4, 4.5e-8).false_root(1e-3));
-        assert!(q(2.34e-1, 7.53e-7).false_root(1e-3));
-        assert!(!q(2.6e-27, 1e-31).false_root(1e-3));
-        assert!(q(f64::NAN, 1e-8).false_root(1e-3));
-        assert!(q(2e-3, 1e-5).false_root(1e-3));
+        assert!(!q(3.7e-6, 1.8e-8).doubtful(1e-3));
+        assert!(q(9.5e-4, 4.5e-8).doubtful(1e-3));
+        assert!(q(2.34e-1, 7.53e-7).doubtful(1e-3));
+        assert!(!q(2.6e-27, 1e-31).doubtful(1e-3));
+        assert!(q(f64::NAN, 1e-8).doubtful(1e-3));
+        assert!(q(2e-3, 1e-5).doubtful(1e-3));
     }
 }
