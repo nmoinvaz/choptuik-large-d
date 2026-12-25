@@ -3,8 +3,9 @@
 The shooting solver `rtshoot` (solver/rt/shoot; equations in [RT_FORMULATION.md](RT_FORMULATION.md)) refused its first
 Newton step at D 30, 40 and 100, even from a state that solves the equations to 1e−10.
 
-**Verdict: cured up to D 100. The solver walks there from its own solutions at D 4, 6 and 10, with no state of ours.** Δ
-agrees with hp/data/delta_all.csv to 6e−15 up to D 70, where the table's errors are as large, and to 1.1e−16 from D 72.
+**Verdict: cured up to D 130, not at 250 or 1000. The solver walks there from its own solutions at D 4, 6 and 10, with
+no state of ours.** Δ agrees with hp/data/delta_all.csv to 6e−15 up to D 70, where the table's errors are as large, to
+1.1e−16 from D 72 to 100, and to 2.5e−14 at D 130.
 
 - **What loses the digits.** ω₄ at the center (`d4(0)`), by harmonics. An ingoing wave is focused there by a factor G,
   so the equations at the first node see `d4(0)` only through 1/G. At M 32 the smallest singular value of the Jacobian
@@ -15,8 +16,11 @@ agrees with hp/data/delta_all.csv to 6e−15 up to D 70, where the table's error
   (1987) 534). The singular directions below a cut keep the start's values. The cut comes down in stages, each from the
   solution of the last. The constants now have the precision of the solve.
 - **What the cure leaves open.** The harmonics of `d4(0)` left out come from the predictor, unchecked by the solve.
-- **Where it ends.** The pull of harmonic 1.5 on Δ is 0.04, and its singular value falls from 3.6e−38 at D 82 to 2.9e−44
-  at D 100. Quad-double's residual, 1e−66, then fixes Δ to 1e−12 only up to about D 135 (extrapolated, not run).
+- **Where it ends.** At D 130 with the last node at ξ 0.9 (2.5e−14 off). At D 140 the solve ends with |F| 9e−55 and Δ
+  7.2e−10 off: `mu`'s own singular value, 2e−53, is below the last cut, and nothing fixes Δ. The forecast had been about
+  D 135.
+- **Against Gundlach's form.** From the same rough start RT needs more digits and more time, and at D 100 it fails where
+  Gundlach's form takes 24 s. Its weak low harmonics come from its last node at ξ 0.9 (below).
 
 ## The solve
 
@@ -37,22 +41,14 @@ This is the form from D 86 on; below that the cuts end at 1e−36, without `--in
 An independent program ([RT_RESIDUAL_HP.md](RT_RESIDUAL_HP.md): 192 bits, equations from the paper, no shared code)
 checked the states of both builds at D 40.020065. The largest mismatch is 3.4e−47 with the new constants. With the old
 ones it is 1.0e−33 at the light cone and 3.9e−34 at the center, where 1/(n + D − 2) and 1/(D − 3) enter, and nothing in
-the blocks between. The same walk with both, M 32 (change = first minus second; all 15 D from 15.5 to 40.02 in
-solver/rt/data/rt_constants.csv):
-
-| D | Δ, constants in double-double | Δ, constants in quad-double | change |
-|---|---|---|---|
-| 15.50 | 2.235199246007553606496185 | 2.235199246007553606496185 | −2.0e−26 |
-| 30.46 | 1.960355191492783735505610 | 1.960355191492783735541812 | −3.6e−20 |
-| 40.02 | 1.888451664490615961509646 | 1.888451664490615395040308 | 5.7e−16 |
-
-hp without its pinned harmonics has 1.88845166449061539504027635 at D 40.020065 (folder `I610-mac`), 3e−23 from the new
-value. The 1.56e−15 to delta_all.csv is the bias of those pins.
+the blocks between. Old minus new Δ along the same walk is −2.0e−26 at D 15.5, −3.6e−20 at D 30.46 and 5.7e−16 at D
+40.02 (15 points: solver/rt/data/rt_constants.csv). hp without its pinned harmonics has 1.88845166449061539504027635 at
+D 40.020065 (folder `I610-mac`), 3e−23 from the new value; the 1.6e−15 to delta_all.csv is the bias of those pins.
 
 ## The walk
 
-M 32, each start from the walk's last 14 states, 4 threads, 420 to 580 MB. *Left out* counts the directions below the
-lowest cut. *Estimate* sums, over them, the pull on Δ times the smaller of the step the residual asks for and the
+M 32, each start from the walk's last 14 states, 3 or 4 threads, 420 to 590 MB. *Left out* counts the directions below
+the lowest cut. *Estimate* sums, over them, the pull on Δ times the smaller of the step the residual asks for and the
 state's own component: first order, not a bound. The constraint is not imposed. All points: solver/rt/data/.
 
 | D | Δ | Δ − delta_all.csv | its err | left out | estimate | constraint | s |
@@ -60,13 +56,17 @@ state's own component: first order, not a bound. The constraint is not imposed. 
 | 15.5 | 2.2351992460075536064961 | 1.9e−27 | 1e−16 | 0 | – | 1.7e−16 | 88 |
 | 20.043653 | 2.1111402926144795259760 | 1.7e−20 | 1e−16 | 0 | – | 4.7e−16 | 95 |
 | 30.464812 | 1.9603551914927837355418 | 1.7e−17 | 1e−16 | 0 | – | 7.5e−19 | 86 |
-| 35.833229 | 1.9154585558074750365768 | 5.6e−15 | 7e−15 | 0 | – | 2.5e−18 | 94 |
 | 40.020065 | 1.8884516644906153950403 | 1.6e−15 | 2e−15 | 8 | 4.1e−22 | 1.2e−17 | 207 |
-| 63.70336 | 1.8005753624389692786034 | −1.1e−15 | 2e−15 | 26 | 8.7e−20 | 8.4e−17 | 239 |
 | 72 | 1.7830868580304831721851 | 1.6e−18 | 3e−19 | 28 | 3.5e−15 | 1.0e−16 | 182 |
-| 82 | 1.7665895049123543262457 | 8.3e−18 | 1e−24 | 30 | 1.9e−13 | 1.1e−16 | 195 |
 | 90 | 1.7559673679725325624629 | −1.1e−18 | 8e−24 | 24 | 1.8e−11 | 1.2e−16 | 243 |
 | 100 | 1.7450264844328230045595 | −1.1e−16 | 3e−23 | 26 | 4.3e−11 | 1.2e−16 | 278 |
+| 110 | 1.7360338652083671716930 | −1.5e−15 | 4e−23 | 26 | 5.9e−9 | 1.2e−16 | 273 |
+| 122 | 1.7271518824891992354131 | −7.9e−15 | 1e−22 | 28 | 1.6e−8 | 1.3e−16 | 281 |
+| 130 | 1.7221251554148839821284 | 2.5e−14 | 2e−21 | 30 | 9.4e−9 | 1.3e−16 | 619 |
+| 140 | 1.7166359689930824779695 | 7.2e−10, not solved | 1e−20 | 32 | 3.6e−8 | 1.4e−16 | 520 |
+
+At M 48 and D 100 (double-double, from the same prediction) the constraint is 6.9e−24 and Δ is M 32's to 1e−21, since
+both carry the predictor's weak part: this confirms the constraint, not Δ.
 
 ## Two errors at D 100
 
@@ -103,19 +103,111 @@ breaks it by 1e−7 or less, along strong ones by 1e−3 (`dconstraint` of `--di
 | control: no cut, from the walk's predictions (`zero_*`) | not solved at D 20.04 and D 100, as it must |
 | control: `mu`'s direction left out, D 20.04 (`strong_*`) | not solved, 1.1e−7 off |
 
-## The forecast of 2026-12-24, scored
+## Against Gundlach's form S (hp/form_s.py), M 32, the same 4 cores
 
-| forecast (ω₄ as a free wave on a frozen background) | result |
-|---|---|
-| the loss is a focused wave, in `d4(0)` | right at every D |
-| only in the top harmonics; at 5.5 the factor stays below 1e4 | wrong: at D 58.5 harmonic 5.5 has 4e−40, 1.5 has 5e−30 |
-| smallest singular value 1e−15, 1e−19, 1e−21, 1e−23 at D 20, 30, 40, 60 | wrong: 6e−23, 1e−31, 9e−40, 1e−52 |
-| false if it falls at 1.1 digits per unit of D past 40 | it falls at 0.6 digits per unit from 40 to 69 |
-| cure: solve for harmonics up to 10 of 16 only | wrong: smallest value 1e−21 at D 30, and what the cut leaves, over that, is 1e6 |
+*Pinned* solves for harmonics 1 and 3 of p₁, holds 5 to 13 at the neighbors' values and has zeros above.
+solver/rt/data/rt_vs_gundlach_seconds.csv.
+
+D 100:
+
+| solver | start: neighbors' D | its error in Δ | s to 1e−12 | s in all | final error | MB |
+|---|---|---|---|---|---|---|
+| RT | its walk's own 14 | −1.4e−16 | 101 | 202 | −1.1e−16 | 433 |
+| RT | 82 86 90 95 105 | 3.0e−10 | never | 396 | −3.7e−6, a false root (constraint 1.1e−11) | 596 |
+| Gundlach, pinned | 82 86 90 95 105 | −2.9e−11 | 10 | 24 | 6.9e−13 | 226 |
+| Gundlach, pinned | 94 to 106 | 6.9e−13 | 14 | 28 | 6.9e−13 | 185 |
+| Gundlach, solved to harmonic 11 | 94 to 106 | 6.9e−13 | 14 | 805 | −1.3e−15 | – |
+
+D 1000:
+
+| solver | start: neighbors' D | its error in Δ | s in all | final error | MB |
+|---|---|---|---|---|---|
+| Gundlach, pinned | 250 300 519 1414 4000 | −2.3e−10 | 101 | −3.0e−10 | 285 |
+| Gundlach, solved to harmonic 7 | the same | −2.3e−10 | 1034 | 5.3e−11 | – |
+| RT | none: the mapping from Gundlach's state overflows | – | – | – | – |
+
+The runs are not equal. RT ran in quad-double, Gundlach in double-double. The first row of RT starts from its own walk,
+thousands of times closer than the best start of Gundlach's. "Seconds in all" leaves out making the neighbors. At D 1000
+the neighbors were sparse, so 101 s to 3.0e−10 shows how rough a start the form takes, not its best. The runs past
+harmonic 7 there and 11 at D 100 were stopped at their time limits.
+
+## Why Gundlach's form does not need the digits
+
+The weakest singular values. Form S's columns are scaled (`scale_s`) and RT's are not, so compare trends, not sizes
+(solver/rt/data/gundlach_sigma.csv, rt_weak_by_harmonic.csv):
+
+| system | D 100 | D 1000 |
+|---|---|---|
+| form S, harmonics 1 and 3 of p₁ solved, the rest held (pinned) | 2.0e−11 | 3.6e−12 |
+| form S, up to harmonic 13 solved | 6.3e−28 | 2.6e−26 |
+| form S, all 31 solved | 6.5e−38 | 5.3e−27 |
+| RT, last node 0.9: `mu`, harmonics 0.5 and 1.5 of `d4(0)` | 3.4e−40, 5.5e−41, 2.9e−44 | – |
+| RT, last node 0.7: the same | 1.3e−12, 2.4e−13, 1.5e−11 | – |
+| RT, last node 0.7: harmonic 14.5 | 7.3e−44 | – |
+
+- **The high harmonics are weak in both forms, and both hold them:** form S at the neighbors' values, RT by its cut.
+  Form S needs no more digits at D 1000 than at D 100: with all 31 solved its weakest value is larger there.
+- **The low ones are weak in RT because of its last node.** Form S's weakest value goes like E(x) = ((1 −
+  x²)/x²)^((D−2)/2) at the last node x ([FACTORED_FORM_S.md](FACTORED_FORM_S.md) §12, measured at M 3). At 0.7, form
+  S's, E is above 1 at every D. At 0.9 it loses 0.31 digits per unit of D; RT's harmonics 0.5 and 1.5 lose 0.34. E
+  predicts a gain of 31 digits at D 100 for RT's node moved from 0.9 to 0.7. The gain is 28 to 33.
+- **What RT pays at 0.7.** Its equations do not impose the constraint, and an error grows like ξ^−(D−2) over the last
+  panel: 1.5e15 at D 100, 1e154 at D 1000. The largest singular value grows alike (2e7 to 3e19 at D 100), so the net
+  gain is about 16 digits. Form S computes 1/a² from the momentum constraint at every x and has no such growth (an
+  argument, not a test).
+- **So RT would need** its last node at 0.7 or less, the constraint imposed in the last panel, and its high harmonics
+  held.
+
+## The digits RT needs with its last node at 0.9: an extrapolation
+
+log₁₀ of the smallest singular value, fitted to 11 and 12 solutions from D 60.9 to 100
+(solver/rt/data/rt_digits_needed.csv). Quad-double holds about 64 digits, octo-double about 125. The gap between the
+shapes is no error bar.
+
+| harmonic of `d4(0)`, shape | D 100 | D 130 (measured) | D 150 | D 250 | D 1000 |
+|---|---|---|---|---|---|
+| 0.5, a + bD | −40.3 | −50.4 (−50.1) | −57.2 | −91 | −345 |
+| 0.5, a + bD + c ln D | −40.2 | −50.1 (−50.1) | −56.6 | −88 | −322 |
+| 1.5, a + bD | −43.6 | −53.9 (−53.5) | −60.8 | −95 | −353 |
+| 1.5, a + bD + c ln D | −43.5 | −53.5 (−53.5) | −60.0 | −92 | −326 |
+
+## The last node nearer to the center
+
+Against rounding, which grows like the largest singular value, a last node x loses (1 − x²)^((D−2)/2): 0.36, 0.22 and
+0.15 digits per unit of D at 0.9, 0.8 and 0.7. The walk ended near D 135 at 0.9, so the same digits would end near D 220
+at 0.8 and 335 at 0.7. This is a rule, not a result. With 0.9 kept, 16 more digits move the end by 45 to 50 in D, to
+near 180.
+
+| D | last node | start | result | Δ − delta_all.csv |
+|---|---|---|---|---|
+| 130 | 0.8 | the walk's D 130 | solved for all directions above 3e−29; the next cut, 1e−34, stalls | 2.5e−14, 4.0e−16 from the walk's |
+| 140 | 0.8 | the walk's D 140, 7.2e−10 off | not solved: the step is right but only 1/8192 of it is taken | 7.2e−10 |
+| 140 | 0.7 | the same | not solved, max F 3.6e−14 | – |
+
+A step's second-order error grows over the last panel by x^−(D−2): 2e13 at 0.8 and 2e21 at 0.7, D 140. So a nearer node
+keeps the digits but needs a start within about 1e−14. The walk's prediction for D 140 was 4e−13 off.
+
+## What fails
+
+- **The Moebius variable** for the light cone's series, D 100, tail at ξ 0.7: 4.4e−26 against 4.7e−21 at order 90,
+  2.9e−42 against 7.7e−37 at order 150. It saves a quarter of the orders and no digits.
+- **Rows on the growth of the series at the light cone.** A unit change along any weak direction changes the coefficient
+  at the radius of convergence by 1e33 to 1e35 at order 60, 1e36 to 7e37 at order 72, all alike: the rows separate
+  nothing.
+- **Higher harmonics left out of the unknowns** (up to 10 of 16): the smallest value is 1e−21 at D 30, and the solve
+  fails.
+- **One global series in RT's variables** (D 100, H 6 harmonics, orders 30 to 80): Newton fails, or converges to a Δ off
+  by 0.02 to 0.14.
+- The forecast of 2026-12-24 named the focused wave rightly. It put the loss in the top harmonics only, and the smallest
+  value at 1e−21 at D 40: it is 9e−40, and harmonics 0.5 to 5.5 are weak too.
 
 ## Reproduce
 
 Logs, states and job files: folder `I1328-large-dh610` of the raw-data repository. This writes both tables and exits 0;
-with `--mutate=ref` (reference moved by 2e−12) or `--mutate=dirs` (controls read as solves) it exits 1:
+with `--mutate=ref` (reference moved by 2e−12) or `--mutate=dirs` (controls read as solves) it exits 1. The second
+writes the three tables against Gundlach's form, with `--mutate=ref` or `sigma` as controls, the third form S's singular
+values:
 
     python3 solver/rt/rt_large_D.py ../choptuik-large-d-raw/I1328-large-dh610/log --write
+    python3 solver/rt/rt_vs_gundlach.py ../choptuik-large-d-raw/I1328-large-dh610 --write
+    python3 solver/rt/gundlach_sigma.py ../choptuik-large-d-raw/I1328-large-dh610/bench/g100_A/jump_s_D100.0000.npz

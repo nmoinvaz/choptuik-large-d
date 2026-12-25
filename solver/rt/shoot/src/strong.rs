@@ -146,6 +146,9 @@ pub const MUT_STRONG: u8 = 5;
 /// end it, and at the first cut below s: a Jacobian formed at a start with an error e shows no singular value below about e^2.
 /// --inner=s solves the directions above s again after each step of a cut below s. The square of a step in weak directions is a
 /// residual in the strong ones, too large for the next cut.
+/// --leap=1 takes the first step of a cut below --inner whole, writes it to --stage and ends unsolved. It is for a start whose
+/// steps are all halved: the strong directions are then solved again on a grid with more nodes (regrid), where they are less
+/// nonlinear.
 /// The control --mutate=strong leaves out mu's direction as well.
 pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<Solved, String> {
     let sh = layout::<B>(s, o)?;
@@ -179,6 +182,7 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let chord = near != 0.0;
     let mut far = true;
     let inner = num("inner", 0.0)?;
+    let leap = num("leap", 0.0)? != 0.0;
     let mut kept = None;
     // the first step's contraction
     let mut theta = None;
@@ -245,6 +249,10 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             let (mut dz, mut size) = step(f);
             println!("  cut {cut:.0e} step {it}: {count} weak of sigma {low:.1e} up, next {next:.1e}; |F| {fmax:.1e}, |dz| {size:.1e}; Delta {}; {:.0} s",
                 show(delta(&state(&x))), t.elapsed().as_secs_f64());
+            if leap && cut < inner {
+                add::<P>(&mut x, P::ONE, &dz);
+                break;
+            }
             // what the rounding of F leaves in the step
             let floor = (if count == 0 { last } else { tol }).max(100.0 * eps / next);
             // the step is halved until the same J's step from there is shorter (P. Deuflhard, Numer. Math. 22 (1974) 289)

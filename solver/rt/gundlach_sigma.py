@@ -4,9 +4,10 @@ beside rtshoot's (notes/RT_LARGE_D.md). Needs hpkernel and multidouble's package
 
     python3 solver/rt/gundlach_sigma.py STATE.npz [...] [--k=3,5,7,9,11,13] [--out=FILE.csv] [--threads=1] [--mutate=dd]
 
-One row per state and k: p1's harmonics above k are held, the Jacobian is formed and factored in quad-double, and the
-inverse's largest singular value gives sigma_min. The unknowns are scaled as form_s.scale_s does, the rows are not. The
-harmonic is the largest one in p1's part of the weak direction, delta_gain is sum |dDelta/dF|, and check is
+--out keeps the rows FILE has for other states and k. One row per state and k: p1's harmonics above k are held, the
+Jacobian is formed and factored in quad-double, and the inverse's largest singular value gives sigma_min. The unknowns
+are scaled as form_s.scale_s does, the rows are not. The harmonic is the largest one in p1's part of the weak
+direction, delta_gain is sum |dDelta/dF|, and check is
 max |J J^-1 - 1|, which must stay below 1e-8. --mutate=dd drops the last two parts of the Jacobian from the check's
 product only, so a sigma_min that needs quad-double fails it (exit 1)."""
 import csv
@@ -82,8 +83,13 @@ def main(argv):
             rows.append(row(p, int(k), int(o["threads"]), o["mutate"]))
             print(*rows[-1], flush=True)
     if o["out"]:
+        kept = {}
+        if os.path.exists(o["out"]):
+            with open(o["out"]) as f:
+                kept = {tuple(r[:3]): r for r in list(csv.reader(f))[1:]}
+        kept.update({tuple(map(str, r[:3])): r for r in rows})
         with open(o["out"], "w", newline="") as f:
-            csv.writer(f, lineterminator="\n").writerows([COLUMNS] + rows)
+            csv.writer(f, lineterminator="\n").writerows([COLUMNS] + [kept[k] for k in sorted(kept, key=lambda k: [float(v) for v in k])])
     return int(any(float(r[-1]) > 1e-8 for r in rows))
 
 
