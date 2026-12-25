@@ -43,10 +43,10 @@ def start(path, out, M=None, J=None, a=None):
 def solve(src, dst, D, exe, threads=1):
     """the solved state as conv_v.py's npz at dst; returns the program's exit code, its last line and the seconds"""
     n = "0" if D == "inf" else repr(float(D) - 2); txt = dst[:-4] + ".txt"; t = time.time()
-    for bits in ("", "8", "12", "16"):                                 # exit 3: a build with more integer bits (-DIL=) is needed
+    for bits in ("", "8", "12", "16"):                                 # exit 3, or 1 from an overflow inside: try a build with more integer bits (-DIL=)
         if bits and not os.path.exists(exe + bits): continue
         r = subprocess.run(["nice", "-n", "10", exe + bits, src, txt + ".part", n, "0", str(threads), "20"], capture_output=True, text=True)
-        if r.returncode != 3: break
+        if r.returncode not in (1, 3) or (r.returncode == 1 and bits): break
     sec = time.time() - t; out = r.stdout.strip().splitlines()
     if r.returncode: return r.returncode, "\n".join(out[-8:]), sec
     os.replace(txt + ".part", txt); M, J, a, w, Y, Z = read(txt); s = ConvV(M, J, a, 0.0 if D == "inf" else 1 / (float(D) - 2))
