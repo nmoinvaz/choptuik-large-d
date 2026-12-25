@@ -137,8 +137,9 @@ pub const MUT_STRONG: u8 = 3;
 /// Options: --weak=n directions followed (all those below the cut must be among them), --sweeps=n of inverse iteration,
 /// --perturb=e random changes up to e of every coefficient of the start, --keep=PATH the state after each stage. A stage
 /// ends when a step is below --tol (or the rounding's share of it); one that would bring no direction in is passed over.
-/// --dirs=PATH writes the directions followed at the solution: the singular value, the state's component along it, what a
-/// unit change moves Delta by, and its largest unknowns.
+/// --dirs=PATH writes the directions followed at the solution: the singular value s, whether it is left out, the state's
+/// component along it, what a unit change moves Delta by, the residual r on its left side, the step -r / s it would ask for,
+/// Delta's change with that, and its largest unknowns.
 /// The control --mutate=strong leaves out mu's direction as well.
 pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<(StateFile, bool), String> {
     let sh = layout::<B>(s, o)?;
@@ -234,7 +235,8 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             }
         }
         let r = state(&x);
-        println!("stage {cut:.0e} {}: Delta {}; {}", if done { "done" } else { "NOT done" }, show(delta(&r)), tails(&layout::<B>(&r, o)?, &r));
+        println!("stage {cut:.0e} {}: D {} M {}, {out} left out, |F| {:.2e}; Delta {}; {}", if done { "done" } else { "NOT done" },
+            s.d.hi, s.m, max::<P>(&residual(&x)?), show(delta(&r)), tails(&layout::<B>(&r, o)?, &r));
         if let Some(p) = o.kw.get("keep") {
             r.write(p)?;
         }
@@ -245,16 +247,18 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     if let Some(p) = o.kw.get("dirs") {
         let y = parts(&x);
         let j = Factors::<P>::new(&g, &y.iter().map(|v| &v[..]).collect::<Vec<_>>(), true)?;
-        let (q, _, sv) = weak::<P>(&j, &mut v, 0, f64::INFINITY);
+        let (q, u, sv) = weak::<P>(&j, &mut v, 0, f64::INFINITY);
+        let f = residual(&x)?;
         let d0 = delta(&state(&x));
-        let mut text = "sigma,component,dDelta,unknowns\n".to_string();
-        for (q, s) in q.iter().zip(&sv) {
+        let mut text = "sigma,left_out,component,dDelta,residual,missing_step,missing_Delta,unknowns\n".to_string();
+        for (i, ((q, u), s)) in q.iter().zip(&u).zip(&sv).enumerate() {
             let mut to = x.clone();
             add::<P>(&mut to, of::<P>(1e-3), q);
             let mut at: Vec<(f64, usize)> = q.iter().enumerate().map(|(i, &a)| (hi::<P>(a), i)).collect();
             at.sort_by(|a, b| b.0.abs().total_cmp(&a.0.abs()));
             let names: Vec<String> = at[..4].iter().map(|&(a, i)| format!("{:.2} {}", a, g.name(i))).collect();
-            text += &format!("{s:.2e},{:.2e},{:.2e},{}\n", hi::<P>(dot::<P>(q, &x)), (delta(&state(&to)) - d0).hi / 1e-3, names.join("; "));
+            let (c, r, pull) = (hi::<P>(dot::<P>(q, &x)), hi::<P>(dot::<P>(u, &f)), (delta(&state(&to)) - d0).hi / 1e-3);
+            text += &format!("{s:.2e},{},{c:.2e},{pull:.2e},{r:.2e},{:.2e},{:.2e},{}\n", u8::from(i < out), -r / s, -r / s * pull, names.join("; "));
         }
         std::fs::write(p, text).map_err(|e| format!("{p}: {e}"))?;
     }
