@@ -695,7 +695,7 @@ def eval_at(f, st, u, th):
     return {k: value(f[k], u, th, a) for k in ("Y", "c", "Z", "E")}
 
 
-def cone(f, st, e, steps=400, periods=6):
+def cone(f, st, e, steps=400, periods=20):
     """The periodic ray w x' = x - c(e x^2, theta), integrated backward in theta, where it attracts."""
     c = f["c"]
     w = float(st.omega.mid())
@@ -714,7 +714,7 @@ def cone(f, st, e, steps=400, periods=6):
         for row in coef:
             s += uj * sum(a * b for a, b in zip(row, zk))
             uj *= u
-            if uj == 0.0:
+            if uj < 1e-30:
                 break
         return s.real
 
