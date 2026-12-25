@@ -1746,6 +1746,24 @@
   "closure": 1
  },
  {
+  "check": "rt_low_d",
+  "confidence": "strong",
+  "line": 5282,
+  "items": 13,
+  "kind": "S",
+  "producers": "solver/rt/rt_values.py",
+  "imports": "",
+  "command": "solver/rt/rt_values.py collect (its header)",
+  "inputs": "repo",
+  "cost": "",
+  "found_by": "docstring",
+  "producer_found": "yes",
+  "reads": "solver/rt/data/rt_values.csv",
+  "census": "{}",
+  "note": "added 2026-12-25 (#1328): the producer collects the solver's logs; no float64 fit",
+  "closure": 0
+ },
+ {
   "check": "gamma_61",
   "confidence": "strong",
   "line": 3868,

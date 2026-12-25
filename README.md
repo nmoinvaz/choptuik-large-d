@@ -41,7 +41,7 @@ Each ± says what kind of bar it is, and the second table gives the details.
 | Result | Value | Status | Where |
 |---|---|---|---|
 | Δ(D) computed | 1199 double-double points, D = 8.25–67.77; 195 full solves, D = 74–10⁵ | numerical evidence | [Values](#values) |
-| Δ(D) at low D | points below D = 4 to 3.044, and to 3.0088 in a tilted chart | numerical evidence | [Below D = 4](#below-d--4-and-the-limit-d--3) |
+| Δ(D) at low D | points below D = 4 to 3.044, to 3.0088 in a tilted chart, and to 3.00001 in Reiterer and Trubowitz's variables | numerical evidence | [Below D = 4](#below-d--4-and-the-limit-d--3) |
 | γ(D) computed | 67 values at D 8.25–61, 21 at D 250–32,000 | numerical evidence | [Values](#values) |
 | Formula, D ≥ 4 | a rational function of 1/(D − 2), 11 constants for Δ and 9 for γ | numerical evidence (a fit) | [The formula](#the-formula) |
 | Series, all computed D | 57 Chebyshev coefficients for Δ, D = 3.02–5×10⁴ | numerical evidence (a fit) | [The formula](#the-formula) |
@@ -54,8 +54,8 @@ Each ± says what kind of bar it is, and the second table gives the details.
 | Theorem B(1) | with one harmonic, exactly one solution for n = D − 2 ≥ e<sup>65</sup> | certified | [The selection at D = ∞](#the-selection-at-d---and-its-proofs) |
 | Proofs in Lean 4 | 33 of the 39 formal results | proved in Lean | [In Lean](#what-is-proved-and-how) |
 | Δ near D = 4 | agrees with the published values at D = 4; largest at D = 3.755725 | numerical evidence | [Published work](#relation-to-published-work) |
-| Other echoing solutions | six more; the second solved at points from D = 6.4 to 8000 | numerical evidence | [More than one solution](#more-than-one-solution) |
-| The limit D → 3 | a finite Δ(3), or Δ → 0 | open | [Below D = 4](#below-d--4-and-the-limit-d--3) |
+| Other echoing solutions | six more; the second solved at points from D = 3.00005 to 8000 | numerical evidence | [More than one solution](#more-than-one-solution) |
+| The limit D → 3 | Δ has a minimum near D = 3.0011 and rises below it; whether it has a limit at D = 3 | the minimum numerical evidence; the limit open | [Below D = 4](#below-d--4-and-the-limit-d--3) |
 | The echo's shape | a single harmonic from D ≈ 45 up, a pulse near D = 3 | numerical evidence | [The echo](#the-echo) |
 
 What each error bar is, and what limits each result:
@@ -74,7 +74,7 @@ What each error bar is, and what limits each result:
 | Theorem A(M = 7) | assumes Braaksma's theorem; its zero lies in the rigorous enclosure ω/ω∞ ∈ [1.00002556319903, 1.00002556319904] ([notes/P6_scope.md](notes/P6_scope.md#87-step-2-what-the-full-c-run-at-m--7-needs)) |
 | Theorem B(1) | assumes Braaksma's theorem; rigorous enclosures ([proof/B_chain.md](proof/B_chain.md)) |
 | Δ near D = 4 | the published uncertainty at D = 4; a spread of fits for the maximum |
-| The limit D → 3 | no fit fixes Δ(3): the local exponent falls to 0.072 at D = 3.008859375, where a power law Δ → 0 with exponent 0.15 needs it to turn back up; the bar is the spread over fit degrees |
+| The limit D → 3 | no law we tried follows the points down to D = 3.0000097 ([notes/LOW_D_LIMIT.md](notes/LOW_D_LIMIT.md)); a turn below that is not excluded |
 | The echo's shape | the single harmonic holds 99.2–99.4% of the power |
 
 ### What is proved, and how
@@ -366,10 +366,26 @@ checkout (0.5 GB): `git clone --depth 1 https://github.com/EckerChristian/Critic
 
 ![The limit D -> 3: our finite intercept against Ecker et al.'s power law, with their D = 3.05 value, Bland's cited D = 3.02 point and the T100 point, full range and the zoom below D = 3.0625](hp/lowD_limits.svg)
 
-The two readings of D → 3 (`hp/plot_lowD_limits.py`; their side from `hp/data/published_lowD_limits.json`). Ecker
-et al. fit their own values to a power law, Δ ≈ 3.88 (D − 3)^0.15, with 0.15 read as a lower bound, and a scaling
-argument of theirs gives an exponent near 0.3. Both send Δ to 0 as D → 3⁺.[^5] Our polynomial in √(D − 3) keeps a
-finite Δ(3). Where they part:
+Lower D is solved in Reiterer and Trubowitz's variables[^10] (numerical evidence;
+[`solver/rt/data/rt_values.csv`](solver/rt/data/rt_values.csv), [notes/LOW_D_LIMIT.md](notes/LOW_D_LIMIT.md)):
+
+| D | Δ | our polynomial |
+|---|---|---|
+| 3.02 | 2.2033045 | 2.2021 |
+| 3.01 | 2.0645944 | 2.0584 |
+| 3.001 | 1.9174244 | 1.8384 |
+| 3.0000097 | 2.1856968 | 1.7602 |
+
+Δ has a minimum, 1.917, near D = 3.0011 and rises below it, more steeply the closer D is to 3. The
+polynomial misses these points. A power law that goes to 0 needs Δ to turn down again below D = 3.0000097. Whether Δ
+has a limit at D = 3 is open.
+
+![The first and second solution's Δ against D - 3 near D = 3, with the laws tried](solver/rt/rt_near3.svg)
+
+The two readings of D → 3 from D > 3.02 (`hp/plot_lowD_limits.py`; their side from
+`hp/data/published_lowD_limits.json`). Ecker et al. fit their own values to a power law, Δ ≈ 3.88 (D − 3)^0.15, with
+0.15 read as a lower bound, and a scaling argument of theirs gives an exponent near 0.3. Both send Δ to 0 as D → 3⁺.[^5]
+Our polynomial in √(D − 3) keeps a finite Δ(3). Where they part:
 
 | D | our polynomial | their power law | exponent 0.3 |
 |---|---|---|---|
@@ -377,7 +393,7 @@ finite Δ(3). Where they part:
 | 3.02 | 2.20 | 2.16 | 1.88 |
 | 3.005 | 1.96 | 1.75 | 1.24 |
 
-We now have a point at 3.02: Δ = 2.2033 (M = 320, not yet resolved). It lies 0.046 (2.1%) above their power law
+The tilted chart's point at 3.02 is Δ = 2.2033 (M = 320). It lies 0.046 (2.1%) above their power law
 and 0.32 (17%) above the exponent 0.3. Bland's thesis (2007) has one evolution below the sonic closing: at D = 3.02,
 Δ = 2.083 ± 0.024 and γ = 0.1379 ± 0.0042 (Table 4.4). It lies 0.12 below our Δ(3.02), 5.0 of his error bars, and
 above the closing his values agree with ours within 1.7 of his error bars
@@ -392,7 +408,8 @@ power law Δ = c (D − 3)^α holds the local exponent (D − 3)Δ′/Δ at α f
   a lower bound at every point from D = 3.049 down;
 - the √(D − 3) formula follows it to 6.8×10⁻³ and sends it to 0, as about 0.71 √(D − 3);
 - a power-law limit of 0.15 or more needs it to turn back up. It does not: it keeps falling to D = 3.008859375, and the
-  measured 0.1442 at D = 3.04275 and 0.1410 at 3.0394 are within 2×10⁻⁴ of the formula's 0.1443 and 0.1412.
+  measured 0.1442 at D = 3.04275 and 0.1410 at 3.0394 are within 2×10⁻⁴ of the formula's 0.1443 and 0.1412. Below the
+  minimum near D = 3.0011 it is negative.
 
 ### More than one solution
 
@@ -402,7 +419,7 @@ The equations have more than one echoing solution (*numerical evidence*). Seven 
 Choptuik's critical solution, the subject of the rest of this page: it has a single growing disturbance. The second has
 three at D = 55 and 65.
 
-The second is solved at points from D = 3.0001 to 8000, the others at D = 45 and above, and the seventh on one grid
+The second is solved at points from D = 3.00005 to 8000, the others at D = 45 and above, and the seventh on one grid
 only. Each has its own echo period, and the order of the periods changes between D = 44 and 66. Every point is in
 [hp/data/solutions_all_D.csv](hp/data/solutions_all_D.csv), and [notes/SECOND_SOLUTION.md](notes/SECOND_SOLUTION.md) has
 the details.

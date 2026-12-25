@@ -1158,7 +1158,7 @@ def lowD_tilted(shift=0.0, tilted_L=True):
     left = tf("All 42 points of the double-double table are filled")
     gap = tf("2.0×10⁻⁵ at D = 3.043, 4.1×10⁻⁵ at 3.04, 2.5×10⁻⁴ at 3.03 and 1.2×10⁻³ at 3.02")
     step = tf("1.0×10⁻¹⁰ at D = 3.043, 4.0×10⁻⁹ at 3.028 and 1.4×10⁻⁸ at 3.024")
-    near = t("Δ = 2.2033 (M = 320, not yet resolved)", "0.046 (2.1%) above their power law", "0.32 (17%) above the exponent 0.3",
+    near = t("is Δ = 2.2033 (M = 320)", "0.046 (2.1%) above their power law", "0.32 (17%) above the exponent 0.3",
              "It lies 0.12 below our Δ(3.02), 5.0 of his error bars")
     ser = [("notes/LOWD_FIGURES.md", x) for x in ("gave 2.2033449 at D 3.02 and 2.3132683 at",
                                                   "the measured values are 4.0×10⁻⁵ and 5.6×10⁻⁷ below them")]
@@ -5278,6 +5278,40 @@ def rt_delta_d4(shift_2K="0"):
              [(N, "against 2.3×10⁻¹⁰ with MGG2003")])]
 
 
+@check
+def rt_low_d(shift="0"):
+    """README "Below D = 4 and the limit D -> 3": the first solution's Delta in Reiterer and Trubowitz's variables
+    (solver/rt/data/rt_values.csv, the highest M at each D), its minimum (the cubic through the four lowest points from
+    D 3.001 up, exact arithmetic), the lowest D of both solutions, and the polynomial's values beside them. shift is added
+    to every Delta: --selftest reruns this check with 1e-6 (MUTATIONS) and demands that it fail"""
+    import csv
+    from fractions import Fraction as Q
+    best = {}
+    for r in csv.DictReader(open(os.path.join(ROOT, "solver", "rt", "data", "rt_values.csv"))):
+        k = (r["solution"], Q(r["D"]))
+        if k not in best or int(r["M"]) > best[k][0]:
+            best[k] = (int(r["M"]), Q(r["Delta"]) + Q(shift))
+    one = {d: v[1] for (s, d), v in best.items() if s == "1"}
+    low, near = min(one), sorted(d for d in one if d >= Q("3.001"))[:4]
+    p = lambda x: float(sum(one[a] * math.prod((x - b) / (a - b) for b in near if b != a) for a in near))  # noqa: E731
+    grid = [near[0] + (near[-1] - near[0]) * Q(i, 400) for i in range(401)]
+    turn = min(grid, key=p)
+    text = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
+    row = lambda d, v, w: [("README.md", f"| {d} | {v} | {w} |")]  # noqa: E731
+    a = [float(x) for x in re.findall(r"[-+]? ?[0-9.]+(?=\\,s|\\ ?,s)|(?<=approx )[0-9.]+", text[text.index("\\Delta \\approx 1.752403"):].split("\n")[0].replace("- ", "-").replace("+ ", ""))]
+    poly = lambda d: sum(c * (float(d) - 3) ** (i / 2) for i, c in enumerate(a))  # noqa: E731
+    out = [("coefficients of the polynomial read", len(a), 9, 1, [])]
+    for d, v, w, key in (("3.02", "2.2033045", "2.2021", Q("3.02")), ("3.01", "2.0645944", "2.0584", Q("3.01")),
+                         ("3.001", "1.9174244", "1.8384", Q("3.001")), ("3.0000097", "2.1856968", "1.7602", low)):
+        out += [(f"Delta at D {d}", float(one[key]), float(v), 1e-7, row(d, v, w)),
+                (f"the polynomial at D {d}", poly(key), float(w), 1e-4, row(d, v, w))]
+    m = [("README.md", "Δ has a minimum, 1.917, near D = 3.0011 and rises below it")]
+    return out + [("the lowest D", float(low), 3.0000097, 1e-7, m), ("Delta at the minimum", p(turn), 1.917, 1e-3, m),
+                  ("D of the minimum", float(turn), 3.0011, 1e-4, m),
+                  ("the second solution's lowest D", float(min(d for s, d in best if s == "2")), 3.00005, 1e-5,
+                   [("README.md", "The second is solved at points from D = 3.00005 to 8000")])]
+
+
 GROUPS = []     # the groups of CHECKS in this run, for the check that reads them
 
 
@@ -5337,6 +5371,7 @@ MUTATIONS = [("gamma_large_limit", "the reading at the highest D moved by 1e-20"
              ("kf21_rows", "the err of every kfreeze 21 and one-step row moved by 1e-16", lambda: kf21_rows(shift=1e-16)),
              ("kf21_rows", "the first three rows of delta_kf21.csv missing from delta_all.csv", lambda: kf21_rows(drop=3)),
              ("kf21_rows", "the stored Delta of the dev check moved by 1e-16", lambda: kf21_rows(move=1e-16)),
+             ("rt_low_d", "every RT Delta + 1e-6", lambda: rt_low_d(shift="1e-6")),
              ("rt_delta_d4", "Reiterer-Trubowitz's 2K + 1e-20", lambda: rt_delta_d4(shift_2K="1e-20")),
              ("planted_grid", "one extra row (D = 40.123456) in the table", lambda: planted_grid(extra_row=40.123456)),
              ("m5_plan_schur", "the log's old float64 S line (5.454, 0.248)", lambda: m5_plan_schur(log_edit=("[0.383 0.204]", "[5.454 0.248]"))),
