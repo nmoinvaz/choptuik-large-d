@@ -5,7 +5,8 @@ the digits rtshoot would need at larger D (notes/RT_LARGE_D.md). Needs multidoub
     python3 solver/rt/rt_vs_gundlach.py RAW [--write] [--mutate=ref|sigma]
 
 RAW is folder I1328-large-dh610 of the raw-data repository: bench/NAME/run.log of each run (form S's failed jumps are left
-out), and log/dirs_n_D.csv, the singular directions of the walk's states. One row per run and stage, 4 threads on the same 4 performance cores:
+out), and log/dirs_n_D.csv, the singular directions of the walk's states. One row per run and stage, 4 threads on the
+same 4 performance cores:
 
     stage              guess: Delta before any solve; pinned: form S with p1's harmonics 5 to 13 held at the guess's
                        values; released: the same with the harmonics up to the named one solved for; cut: rtshoot
@@ -18,7 +19,8 @@ center, last node 0.9, for D 60 to 100, in the shapes a + b D and a + b D + c ln
 extrapolation, with the walk's own value beside them where it has one. The gap between the shapes is no error bar.
 
 solver/rt/data/rt_weak_by_harmonic.csv: from D 100, the smallest singular value among those led by mu and by each harmonic
-of omega_4 at the center, for the last node at 0.9 and at 0.7. Harmonics from 3.5 up are at quad-double's floor from D 122.
+of omega_4 at the center, for the last nodes 0.9, 0.8 and 0.7. Harmonics from 3.5 up are at quad-double's floor from D 122 at 0.9. D 140 at 0.8
+is left out: its state is 7e-10 off, which raises mu's value from 1.9e-26 to 3.4e-23.
 
 Exits 1 when a run called solved misses the table by 1e-11, one called not solved is within it, or a fit misses a
 value by a factor 10. The controls must exit 1: ref moves the table by 1e-10, sigma scales one singular value by 1e3."""
@@ -124,7 +126,7 @@ def weakest(raw):
     rows = []
     names = [(0.7, "100", "dirs_L0.7_100.csv")]
     for f in glob.glob(os.path.join(raw, "log", "dirs_n_*.csv")):
-        if m := re.fullmatch(r"dirs_n_([\d.]+?)(?:_L(0\.\d))?\.csv", os.path.basename(f)):
+        if (m := re.fullmatch(r"dirs_n_([\d.]+?)(?:_L(0\.\d))?\.csv", os.path.basename(f))) and m[0] != "dirs_n_140_L0.8.csv":
             names += [(float(m[2] or 0.9), m[1], m[0])] if float(m[1]) >= 100 else []
     for last, D, name in sorted(names, key=lambda x: (float(x[1]), -x[0])):
         found = {}
