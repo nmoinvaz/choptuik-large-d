@@ -123,3 +123,5 @@ import DSS.NKMap
 import DSS.NKVolterra
 import DSS.NKFixed
 import DSS.NKField
+import DSS.NKSpace
+import DSS.NKCertLocal
