@@ -15,7 +15,7 @@ NKNodes that shares only the statements with the Lean. Pure Python (complex floa
 
     python3 review/check_leanreal.py                exit 0
     python3 review/check_leanreal.py --mutate=NAME  exit 1, for each NAME in
-                                                    refl_omega refl_conj lip_scale bop gap sign ez tail gain riesz bern ezweak
+                                                    refl_omega refl_conj lip_scale bop gap sign ez tail gain riesz bern ezweak szego
 """
 import cmath
 import json
@@ -350,10 +350,30 @@ def riesz():
         check(f"ez weak d={d}", worst <= 1.0 + 1e-9, f"(largest ratio {worst:.4f})")
 
 
+def szego():
+    for d in (1, 2, 4, 7):
+        a = [random.gauss(0, 1) for _ in range(d + 1)]
+        t = lambda th: sum(a[k] * math.cos(k * th) for k in range(d + 1))
+        dt = lambda th: -sum(k * a[k] * math.sin(k * th) for k in range(d + 1))
+        for c in (0.2, 1.0, math.pi / 2, 2.7):
+            psi = [(c + k * math.pi) / d for k in range(2 * d)]
+            if MUT == "szego":
+                g = [math.sin(c) / (4 * d * d * math.sin((c + k * math.pi) / (2 * d)) ** 2) for k in range(2 * d)]
+            else:
+                g = [math.sin(c) ** 2 / (4 * d * d * math.sin((c + k * math.pi) / (2 * d)) ** 2) for k in range(2 * d)]
+            err = max(abs(sum((-1) ** k * g[k] * t(th + psi[k]) for k in range(2 * d)) - (math.cos(c) * t(th) + math.sin(c) / d * dt(th)))
+                      for th in (0.0, 0.7, 2.1, 5.0))
+            check(f"szego d={d} c={c:.2f}", err < 1e-9 and abs(sum(g) - 1) < 1e-9, f"(err {err:.1e}, sum g {sum(g):.9f})")
+        sup = max(abs(t(2 * math.pi * i / 4000)) for i in range(4000))
+        worst = max(t(th) ** 2 + (dt(th) / d) ** 2 for th in [2 * math.pi * i / 997 for i in range(997)])
+        check(f"van der Corput-Schaake d={d}", worst <= sup ** 2 * (1 + 1e-9), f"({worst:.4f} <= {sup ** 2:.4f})")
+
+
 reflect()
 lip()
 gain()
 riesz()
+szego()
 bop()
 centers()
 nodes()
