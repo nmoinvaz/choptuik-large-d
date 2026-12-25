@@ -2,7 +2,7 @@
 """The three figures of the paper, as SVG at column width (360 px print at 3.4 in) or page width (742 px at 7 in):
   delta_gamma.svg  Delta and gamma of the critical solution against D - 3, with published values
   near_three.svg   Delta between D = 3.0000055 and 3.0000075 (solver/rt/rt_low_end.csv, 192 points)
-  solutions.svg    the echo periods of all solutions (dashed: every value preliminary), against D - 3 and against 1/(D - 2)
+  solutions.svg    the echo periods of all solutions (dashed: preliminary at every finite D), against D - 3 and against 1/(D - 2)
 Data: hp/data/solutions_all_D.csv (rows marked best), gamma_all.csv, solutions_by_method.csv and gamma_published_compare.csv (published values); solver/rt/data/rt_modes.csv (gamma at D < 3.06).   python3 plot_figures.py [OUTDIR]"""
 import csv
 import re
@@ -17,7 +17,7 @@ rows = lambda f: list(csv.DictReader(x for x in open(ROOT / "hp/data" / f, newli
 sup = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
 p10 = lambda v: "1" if v == 1 else "10" + str(round(__import__("math").log10(v))).translate(sup)
 allrows = [r for r in rows("solutions_all_D.csv") if r["best"] == "1" and r["grade"] != "not resolved" and (r["solution"], r["D"]) != ("2", "6.5")]; NAMES = sorted({r["solution"] for r in allrows}, key=int)
-firm = {r["solution"] for r in allrows if r["grade"] == "solved"}; VAL = dict(re.findall(r"\\newcommand\{\\(\w+)\}\{([\d.]+)\}", (HERE / "values.tex").read_text(encoding="utf-8")))
+firm = {r["solution"] for r in allrows if r["grade"] == "solved" and r["D"] != "inf"}; VAL = dict(re.findall(r"\\newcommand\{\\(\w+)\}\{([\d.]+)\}", (HERE / "values.tex").read_text(encoding="utf-8")))
 sol = {s: sorted((float(r["D"]), float(r["Delta"])) for r in allrows if r["solution"] == s and r["D"] != "inf") for s in NAMES}
 inf = {r["solution"]: float(r["Delta"]) for r in allrows if r["D"] == "inf"}
 BLUE, INK = G.SERIES[0], G.INK
@@ -92,14 +92,15 @@ xm, ym = G.axes(svg, 50, 14, 290, Hh, span, (1, 9.5), "D − 3", "echo period Δ
 for s in reversed([s for s in NAMES if len(sol[s]) > 1]): line(svg, [(xm(d - 3), ym(v)) for d, v in sol[s]], COL[s])
 pk = max(sol["2"], key=lambda t: t[1]); svg.text(xm(pk[0] - 3) + 24, ym(pk[1]) + 5, f"{VAL['Deltapeak']} at D = {VAL['Dpeak']}", 10.5, INK); svg.text(xm(1e-3), ym(7.85), "second", 11, COL["2"], anchor="end"); svg.text(xm(1e-3), ym(2.3), "first", 11, COL["1"], anchor="end")
 A, B = 418, 270
-xm, ym = G.axes(svg, A, 14, B, Hh, (-0.002, 0.03), (1.08, 2.1), "1/(D − 2)", "echo period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+xm, ym = G.axes(svg, A, 14, B, Hh, (-0.003, 0.03), (0.9, 2.1), "1/(D − 2)", "echo period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
 for s in reversed(NAMES):
-    p = ([(0, inf[s])] if s in inf else []) + sorted((1 / (d - 2), v) for d, v in sol[s] if 1 / (d - 2) <= 0.03)
+    if s in inf: dot(svg, xm(0), ym(inf[s]), COL[s])
+    if not sol[s]: continue
+    p = ([(0, inf[s])] if s in inf and len(sol[s]) > 1 else []) + sorted((1 / (d - 2), v) for d, v in sol[s] if 1 / (d - 2) <= 0.03)
     if s not in firm and len(p) > 1:
         line(svg, [(xm(u), ym(v)) for u, v in p], COL[s], 1.4, ' stroke-dasharray="4 3"')
     elif len(p) > 1: line(svg, [(xm(u), ym(v)) for u, v in p], COL[s])
     else: dot(svg, xm(p[0][0]), ym(p[0][1]), COL[s], 3.2); svg.text(xm(p[0][0]) + 7, ym(p[0][1]) + 12, s, 11, COL[s])
-    if s in inf: dot(svg, xm(0), ym(inf[s]), COL[s])
-for s, y in ((s, ym(inf[s])) for s in inf): svg.text(xm(0) - 6, y + 4, s, 11, COL[s], anchor="end")
+for s, y in ((s, ym(inf[s])) for s in inf): svg.text(xm(0) + (6 if s in ("8", "10") else -6), y + 4, s, 11, COL[s], anchor="start" if s in ("8", "10") else "end")
 (out / "solutions.svg").write_text(svg.finish(14 + Hh + 42), encoding="utf-8")
 print({s: len(v) for s, v in sol.items()}, "points;", len(g), "dimensions with gamma;", "highest", top, "lowest", low, "second highest", pk)

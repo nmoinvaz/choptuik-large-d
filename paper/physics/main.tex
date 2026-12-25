@@ -35,8 +35,8 @@ At the threshold of black-hole formation a massless scalar field approaches Chop
 ever smaller scales, by a factor $e^{-\Delta}$ each time. We compute the echo period $\Delta$ for spacetime
 dimensions from $D=3.0000056$ to $10^5$, and the exponent $\gamma$ of the black-hole size from $D=3.003$ to $32\,000$. Toward large $D$ the period falls to $\Dinf=1.643893745$ and $\gamma$ rises to $1/2$. The period is largest,
 $3.4668$, at $D=3.756$, as found by Ecker \emph{et al.} Toward $D=3$ it does not go to zero as a power of $D-3$: it has a minimum, $1.917$, at
-$D=3.0011$, and rises to $2.966$ at the last point solved. Whether it has a limit at $D=3$ stays open. We find
-at least \Nfirm{} further echoing solutions, and preliminary signs of \Nsigns{} more. The second has three growing modes and the third five, so neither is
+$D=3.0011$, and rises to $2.966$ at the last point solved. Whether it has a limit at $D=3$ stays open. At $D=\infty$
+we find \Ninf{} further echoing solutions, and we follow \Nfirm{} of them to finite $D$. The second has three growing modes and the third five, so neither is
 the threshold of a one-parameter family. We also show how fast a violated constraint grows
 with $D$ in Choptuik's form of the equations, and why it cannot grow in Gundlach's. All results are numerical. We study spherical symmetry only.
 \end{abstract}
@@ -67,7 +67,7 @@ This paper covers the whole range (Fig.~\ref{fig:all}). Its results are these.
 The exponent tends to $1/2$.
 \item \emph{Near $D=3$.} The period has a minimum and rises again below it. A power law that ends at zero does not
 describe it.
-\item \emph{More solutions.} Choptuik's solution is the first of a sequence. We solved for \Nfirm{} more and have preliminary signs of \Nsigns{}. They differ in period, amplitude at the center and
+\item \emph{More solutions.} Choptuik's solution is the first of a sequence. We solved for \Ninf{} more at $D=\infty$ and followed \Nfirm{} of them to finite $D$. They differ in period, amplitude at the center and
 number of growing modes.
 \item \emph{Method.} In Choptuik's form of the equations a small violation of the momentum constraint grows like
 $x^{-(D-3)}$ toward the center. In Gundlach's form the constraint holds by construction.
@@ -146,7 +146,7 @@ grows at the rate $2$~\cite{math}.
 \begin{figure*}[t]
 \includegraphics[width=\textwidth]{solutions.pdf}
 \caption{The echo periods of the \Nsol{} solutions. Left: over all dimensions computed. Right: against $1/(D-2)$ at large
-$D$. Dots at $0$: limits $D\to\infty$. Colors on the left as on the right. Preliminary throughout: \onlyprelim{} (dashed; dot). \onlyone.}
+$D$. Dots at $0$: solves at $D=\infty$. Colors on the left as on the right. Preliminary at finite $D$: solutions \onlyprelim{} (dashed; dot). \onlyone. Solutions \nofinite{} have no solve at finite $D$.}
 \label{fig:solutions}
 \end{figure*}
 
@@ -176,23 +176,34 @@ back. The exponent is $\gamma=0.0934$ at $D=3.003$, the lowest dimension where w
 
 \begin{table}[t]
 \caption{The echoing solutions, numbered by the amplitude $A$ of the text. The last column counts growing modes, without
-those that only change the coordinates; a dash means not counted. Several ranges end at preliminary values.
-The range of solution 2 has a gap from $D=12$ to $36$.}
+those that only change the coordinates; a dash means not counted. $\Delta(\infty)$ is solved at $D=\infty$ itself. The third column
+gives the finite dimensions; a dash means none. Several ranges end at preliminary values. The range of solution 2 has a gap from $D=12$ to $36$.}
 \label{tab:solutions}
 \begin{ruledtabular}
 \begin{tabular}{lllll}
- & computed for $D$ & $\Delta(74)$ & $\Delta(\infty)$ & modes \\ \hline
+ & $\Delta(\infty)$ & finite $D$ & $\Delta(74)$ & modes \\ \hline
 \tabsolutions
 \end{tabular}
 \end{ruledtabular}
 \footnotetext[1]{Interpolated between solved dimensions.}
-\footnotetext[2]{Preliminary: a coarse grid, few harmonics, or an unconfirmed fit.}
+\footnotetext[2]{Preliminary: a coarse grid or few harmonics.}
 \end{table}
 
 The equations have more than one echoing solution that is regular at the center and at the light cone.
-Figure~\ref{fig:solutions} and Table~\ref{tab:solutions} show the \Nsol{} we have. We number them by $A$, the
-amplitude of the first harmonic of $p/x$ at the center times $\sqrt{D-2}$, with $p$ and $x$ of Sec.~\ref{sec:forms}. All of them
-change the sign of the field after half a period. We did not look for others. In the limit $D\to\infty$ their periods decrease with the number. At finite $D$ the periods cross: those
+Figure~\ref{fig:solutions} and Table~\ref{tab:solutions} show \Nsol{} of them. We number them by $A$, the
+amplitude of the first harmonic of $p/x$ at the center times $\sqrt{D-2}$, with $p$ and $x$ of Sec.~\ref{sec:forms}. 
+
+All \Nsol{} are solved at $D=\infty$. The first two are proved to exist there~\cite{math}. The others are numerical evidence, by one
+program: more harmonics, higher powers and another scale of the variable change each period by less than one unit in the last
+printed digit. We followed
+solutions \firmsols{} to finite $D$. Solutions \onlyprelim{} have only preliminary values at finite $D$, and solutions
+\nofinite{} have none. Five more, solutions 12 to 16, are solved at $D=\infty$ to about four decimals and are not listed.
+
+We looked only for solutions that change the sign of the field after half a period. Among these, a count of zeros at
+$D=\infty$, with harmonics to $13$, finds none missing between solutions 1 and 9. The count covers a strip of amplitudes and
+periods around the list, so it does not show that the list is complete.
+
+In the limit $D\to\infty$ the periods decrease with the number. At finite $D$ the periods cross: those
 of the first two are equal at $D=\Dcross$. The solutions do not meet there, since their $A$ differ. Below the crossing
 the second solution has the longer period. It reaches $\Deltapeak$ at $D=\Dpeak$ and falls to $\Deltatwolow$ at $D=\Dtwolow$, the
 lowest dimension computed. Between $D=12$ and $36$ we have no solve of it. One polynomial of degree $16$ in $1/(D-1)$ passes
@@ -307,7 +318,7 @@ of the two forms at large $D$ nor such starts in the papers on critical collapse
 
 \begin{itemize}
 \item How $\Delta$ and $\gamma$ behave below the lowest $D$.
-\item Whether the sequence of solutions goes on, and how many growing modes the \uncounted{} and later ones have.
+\item Whether the sequence of solutions ends, and how many growing modes the \uncounted{} and later ones have.
 \item What collapse does at large $D$. We evolved no initial data and studied no modes without spherical symmetry. Published
 evolutions reach $D=14$. Continuously self-similar solutions also exist at large $D$~\cite{ClarkPimentel2025}.
 \end{itemize}
@@ -429,7 +440,8 @@ unknowns. We hold those, solve the rest, and then solve a small system for the h
 
 A solution is accepted when the residual is at the level of the arithmetic, when the
 harmonics that were held fixed follow the solution's own decay, and when it returns to the same period after a
-perturbation. \seriessols{} from a power series around the center, by another program. Direct solves of
+perturbation. The solves at $D=\infty$, and solutions
+\onlyprelim{} at finite $D$, use a power series around the center. Direct solves of
 solution 7 on 32 points do not resolve it: they differ from the series by up to $\sevendiff$ at the \sevencount{} dimensions
 compared, and are not used.
 

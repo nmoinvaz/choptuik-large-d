@@ -21,10 +21,9 @@ def cut(value, err, top=12):
 
 
 # errors of rows whose error column is empty: the change to the next grid or cut, and the start of the row's source, so that a new row needs its own
-RT, WIN, WALK = "solver/rt/data/rt_values.csv", "raw I1326-win2-ladder/states/", "solver/inner_conv/data/conv_walk_sol"
+RT, WIN = "solver/rt/data/rt_values.csv", "raw I1326-win2-ladder/states/"
 OWN = {("1", "3.00000558527"): (3.5e-8, RT), ("1", "3.001"): (1e-15, RT), ("1", "3.003"): (1e-9, RT), ("1", "3.01"): (1e-9, RT), ("3", "74"): (1e-9, WIN + "s3r"), ("4", "74"): (4e-7, WIN + "s4k9"), ("6", "74"): (1.2e-4, "own-tail solves"),
-       ("2", "inf"): (5.3e-16, "nk_point.py"), ("1", "inf"): (8.7e-19, "proof/A_all.md"), ("3", "inf"): (1.3e-7, "third_solution_limit.csv"), ("4", "inf"): (8.7e-6, "fit in 1/D of ladder_high_D.csv"),
-       ("5", "inf"): (1.9e-6, "convergent series cut at harmonic 25"), ("6", "inf"): (1e-4, WALK + "6_M17"), ("7", "inf"): (1e-4, WALK + "7_M17")}
+       ("2", "inf"): (5.3e-16, "nk_point.py"), ("1", "inf"): (8.7e-19, "proof/A_all.md")}
 # 3.00000558527: 128 against 192 points (RT_LOW_END.md). 3.001: 128 against 192 points (rt_values.csv). 3.01: the tilted solver's rows, 3.5e-10 at most. Solutions 3 to 7: ECHO_LADDER.md 3, 6 and solutions_newest.csv
 
 
@@ -55,9 +54,10 @@ def gval(d, dig=12):
 
 out = ["% written by make_values.py; do not edit"]; mac = lambda n, v: out.append(f"\\newcommand{{\\{n}}}{{{v}}}")
 WORDS = "zero one two three four five six seven eight nine ten eleven twelve".split(); N = max(int(s) for s in sol); mac("Nsol", WORDS[N])
-fin = {s: sorted((float(d), d) for d in v if d != "inf") for s, v in sol.items()}
+fin = {s: sorted((float(d), d) for d in v if d != "inf") for s, v in sol.items()}  # finite D only: a solve at D = infinity is no solve at finite D
 fitted = sum(r["method"] == "fit" for r in sol["1"].values()); mac("Npoints", f"{len(fin['1']) - fitted}"); mac("Nfit", f"{fitted}")
-firm = [s for s in sol if s != "1" and any(sol[s][k]["grade"] == "solved" for _, k in fin[s])]; mac("Nfirm", WORDS[len(firm)]); mac("Nsigns", WORDS[len(sol) - 1 - len(firm)])
+firm = [s for s in sol if s != "1" and any(sol[s][k]["grade"] == "solved" for _, k in fin[s])]; mac("Nfirm", WORDS[len(firm)])
+assert all(sol[s]["inf"]["grade"] == "solved" for s in sol), "a solution without a solve at D = infinity"; mac("Ninf", WORDS[len(sol) - 1])
 short = lambda d: (f"{float(d):.10f}".rstrip("0") if float(d) < 3.001 else f"{float(d):.3f}" if float(d) < 3.01 else f"{float(d):.2f}".rstrip("0")).rstrip(".")
 big = lambda d: "10^5" if d == "100000" else short(d)
 # Table I
@@ -106,18 +106,21 @@ def growing():
 MODES = growing(); lines = []
 grade = lambda s, d: "" if sol[s][d]["grade"] == "solved" else r"\footnotemark[2]"
 listed = lambda v: v[0] if len(v) == 1 else ", ".join(v[:-1]) + " and " + v[-1]
-allsol = [str(s) for s in range(1, N + 1)]; plain = [s for s in allsol if not any(r["grade"] == "solved" for r in sol[s].values())]; one = [s for s in allsol if len(fin[s]) == 1]
-assert plain and one, "no solution is only preliminary, or at one D only: change the caption of Figure 2"
-mac("onlyprelim", ("solution " if len(plain) == 1 else "solutions ") + listed(plain)); mac("onlyone", "Solution " + "; solution ".join(f"{s} is computed at $D={short(fin[s][0][1])}$ only" for s in one))
-series = [s for s in allsol if all(sol[s][d]["method"] == "series" for _, d in fin[s])]; mac("seriessols", ("Solution " if len(series) == 1 else "Solutions ") + listed(series) + (" comes" if len(series) == 1 else " come"))
+allsol = [str(s) for s in range(1, N + 1)]; plain = [s for s in allsol if fin[s] and s != "1" and s not in firm]; one = [s for s in allsol if len(fin[s]) == 1]; none = [s for s in allsol if not fin[s]]
+assert plain and one and none and firm == allsol[1:len(firm) + 1], "the classes of solutions at finite D have changed: change the text, Table II and the caption of Figure 2"
+span = lambda v: f"{v[0]} to {v[-1]}" if len(v) > 2 else listed(v)
+mac("firmsols", span(firm)); mac("onlyprelim", span(plain)); mac("onlyone", "Solution " + "; solution ".join(f"{s} is computed at $D={short(fin[s][0][1])}$ only" for s in one)); mac("nofinite", span(none))
+assert all(sol[s][d]["method"] == "series" for s in plain for _, d in fin[s])
 number = lambda v: v.replace(".", "", 1).replace("-", "", 1).isdigit()
 both = [abs(float(r["Gundlach"]) - float(r["other"])) for r in rows("hp/data/solutions_by_method.csv") if r["solution"] == "7" and number(r["Gundlach"]) and number(r["other"])]
 e = math.floor(math.log10(max(both))); mac("sevendiff", f"{math.ceil(max(both) / 10 ** e)}\\times10^{{{e}}}"); mac("sevencount", WORDS[len(both)])
 mac("uncounted", "first second third fourth fifth sixth seventh eighth ninth tenth".split()[len(MODES)])
-for s in map(str, range(1, N + 1)):
-    lo, hi = fin[s][0][1], fin[s][-1][1]; span = f"${short(lo)}${grade(s, lo)} to ${big(hi)}${grade(s, hi)}" if lo != hi else f"${short(lo)}${grade(s, lo)} only"
-    at74 = f"{a:.6f}" if "74" not in sol[s] else val(s, "74", 6); star = r"\footnotemark[1]" if "74" not in sol[s] else grade(s, "74")
-    lines.append(f"{s} & {span} & ${at74}${star} & " + (f"${val(s, 'inf', 9)}${grade(s, 'inf')}" if "inf" in sol[s] else "--") + f" & {MODES.get(s, '--')}" + r" \\")
+for s in allsol:
+    row = ["--", "--"]
+    if fin[s]:
+        lo, hi = fin[s][0][1], fin[s][-1][1]; row[0] = f"${short(lo)}${grade(s, lo)} to ${big(hi)}${grade(s, hi)}" if lo != hi else f"${short(lo)}${grade(s, lo)} only"
+        row[1] = f"${a:.6f}$" + r"\footnotemark[1]" if s == "2" and "74" not in sol[s] else f"${val(s, '74', 6)}${grade(s, '74')}"
+    lines.append(f"{s} & ${val(s, 'inf', 9)}$ & {row[0]} & {row[1]} & {MODES.get(s, '--')}" + r" \\")
 mac("tabsolutions", "%\n" + "\n".join(lines))
 import json
 c = json.load(open(ROOT / "solver/data/formula_coefficients.json")); r8 = lambda v: str(D(v).quantize(D(1).scaleb(D(v).adjusted() - 7)))
