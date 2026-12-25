@@ -39,11 +39,14 @@ norm at most F(s) = exp(−a(s)(J+1) + ∫₀^s μ), and ε_th = ε_tt = F(π).
 **Lemma 3 (criterion).** Let M₀ = M̃_J ⊕ 0 (M̃_J the computed head) and E = M − M₀. If for every |z| = r the matrix of
 block norms [[a₁₁, a₁₂], [a₂₁, a₂₂]] of (z − M₀)⁻¹E has spectral radius below 1, then M and M₀ have the same number of
 eigenvalues outside the circle (Lemma 1 of the tail note: z − M₀ − tE = (z − M₀)(1 − t(z − M₀)⁻¹E), invertible for t ∈
-[0, 1]). With a₂₁ = ε_th/r, a₂₂ = ε_tt/r, a₁₂ = a₁ and a₁₁ = a₁ + a_Δ + a_dat the condition is
+[0, 1]). With a₂₁ = ε_th/r, a₂₂ = ε_tt/r, a₁₁ = a₁ + a_Δ + a_dat and a₁₂ ≤ a₁₁ the condition is
 
 ```math
-(\star\star)\qquad a_1 + a_\Delta + a_{\rm dat} + \frac{a_1\,a_{21}}{1 - a_{22}} < 1,\qquad a_1 = b \int_0^\pi \sup_z |R(z)\,g(s)|\, F(s)\, ds,\quad R = (z - \tilde M_J)^{-1}.
+(\star\star)\qquad a_{11}\Bigl(1 + \frac{a_{21}}{1 - a_{22}}\Bigr) < 1,\qquad a_1 = b \int_0^\pi \sup_z |R(z)\,g(s)|\, F(s)\, ds,\quad R = (z - \tilde M_J)^{-1}.
 ```
+
+a₁₂ has the same three parts as a₁₁: the harmonics beyond N and the data slack also act on Φ_ht(s, 0), the head's part
+of a solution started in the tail, whose rows are at most the coupling part of Lemma 5's bound for Φ_hh(s, 0).
 
 No weighted norm, no splitting of modes: the pair 2.207 ± 1.187 i is just two of the five multipliers outside (F4).
 
@@ -60,9 +63,11 @@ and
 **Lemma 5 (cells in s).** For a cell [s_k, s_k+1] of the 400, R Φ_J(π, s) = R Ψ(s_k+1) Φ_J(s_k+1, s), Ψ(s) = Φ_J(π, s)
 computed backward, and |Φ_J(s′, s)| ≤ Wm = exp(h |A|) entrywise (Dyson series, |A| the majorant Σ_ν |C_ν| + diag D, per
 ω). So the column bounds cb of R Ψ(s_k+1) give |R g| ≤ cb · Wm[:, k_J] on the whole cell; F is bounded on a cell by its
-value at the left end times e^(μ⁺h). The rows of Φ(s, 0) are bounded by Wm times the computed row norms at s_k plus
-η(s_k) (the coupling through the one entry, bounded by b ∫ |Φ_J(s_m, r) e_(k_J)| F dr on the cells, the top 8 layers by
-columns, the rest by e^I₀J).
+value at the left end times e^(μ⁺h). The rows of Φ_hh(s, 0) for s in the cell are at most Wm (ρ̃ + η)(s_k) + b h F |Wm
+e_(k_J)|: ρ̃ the computed row norms at s_k, the last term what enters inside the cell, and η what the computed head
+leaves out. η is the coupling through the one entry, bounded by b ∫ |Φ_J(s_m, r) e_(k_J)| F dr on the cells (the top 8
+layers by columns, the rest by e^I₀J), plus the harmonics beyond N and the data slack, e^(I₀J + I₀) π |δA| with e^I₀ the
+bound of the whole system's propagator.
 
 **Lemma 6 (harmonics and data).** M_J(true) − M̃_J = ∫ Φ̃_J(π, s) δA(s) Φ_hh(s, 0) ds with δA the entries beyond N (the
 majorant matrix B_Δ of `cut_matrix`) and the data slack (SL, the certificate's radius 1.37e-20 flat in the power). Then

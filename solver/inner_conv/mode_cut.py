@@ -157,19 +157,20 @@ def core(C, D, om, b, J, M, P, pj, r, K, Ns, plain=False, R=None):
     R = R or (None if plain else Resolvent(M, r)); Wm = majorant(C, D, om, h); Fc = pj["Fcell"] if "Fcell" in pj else cell_F(pj["mu1"], af, J, K, hf); rows = np.zeros((K + 1, n)); Ph = np.eye(n, dtype=complex); rows[0] = 1.0
     for k in range(K): Ph = P[k] @ Ph; rows[k + 1] = np.linalg.norm(Ph, axis=1)
     I1 = float(pj["mu1"].sum() * hf); eth = math.exp(-af * (J + 1) + I1); I0J = pj["I0J"]; Ns = list(Ns); en = eta_nodes(P, Wm[:, kJ], kJ, Fc, b, h, I0J) if not plain else np.zeros(K + 1)
-    eta = {N: float(KW.get("etascale", 1)) * (en + math.exp(2 * I0J) * math.pi * (pj["nd"][N] + pj["slk"])) for N in Ns}                       # per node: rows of the true head block against the computed ones
+    eta = {N: float(KW.get("etascale", 1)) * (en + math.exp(I0J + pj["I0"]) * math.pi * (pj["nd"][N] + pj["slk"])) for N in Ns}                       # per node: rows of the true head block against the computed ones
     Psi = np.eye(n, dtype=complex); a1 = 0.0; aD = {N: 0.0 for N in Ns}; aT = 0.0; intF = 0.0; first = None; wk = Wm[:, kJ]
     for k in range(K - 1, -1, -1):
         cb = (R.apply(Psi) if not plain else np.linalg.norm(Psi, axis=0)); cg = float(cb @ wk); a1 += b * h * cg * Fc[k]; intF += h * Fc[k]
         if k == K - 1: first = float(cb[kJ])
         if not plain:
-            c = cb @ Wm; rho_k = Wm @ rows[k]; aT += h * float(c @ (pj["sl"] @ np.minimum(rho_k + eta[Ns[0]][k], math.exp(pj['I0']))))
-            for N in Ns: aD[N] += h * float(c @ (pj["bd"][N] @ np.minimum(rho_k + eta[N][k], math.exp(pj['I0']))))
+            c = cb @ Wm; cell = {N: np.minimum(Wm @ (rows[k] + eta[N][k]) + b * h * Fc[k] * wk, math.exp(pj["I0"])) for N in Ns}      # the rows for every s of the cell: carried from s_k by Wm, plus what enters inside it
+            aT += h * float(c @ (pj["sl"] @ cell[Ns[0]]))
+            for N in Ns: aD[N] += h * float(c @ (pj["bd"][N] @ cell[N]))
         Psi = Psi @ P[k]
     if MUT == "nosuper": a1 = 0.0
     out = []; a21 = a22 = eth / r; Rn = R.norm_bound() if R else 0.0
     for N in Ns:
-        lhs = a1 + aD[N] + aT + a1 * a21 / (1 - a22) if a22 < 1 else float("inf")
+        a11 = a1 + aD[N] + aT; lhs = a11 + a11 * a21 / (1 - a22) if a22 < 1 else float("inf")      # a12 <= a11: the rows of Phi_ht obey the bounds of Phi_hh
         out.append(dict(J=J, N=N, a1=a1, aD=aD[N], adat=aT, eps_th=eth, lhs=lhs, Rnorm=Rn, Rfactors=R.R22 if R else 0.0, K0=R.K0 if R else 0, theta=R.theta if R else 0.0, sd=R.sd if R else 0, first_cb=first, b=b,
                         intF=intF, I0J=I0J, I1=I1, nd=pj["nd"][N], slk=pj["slk"], eta=float(eta[N].max()), eps_num_allowed=0.1 / Rn if Rn else 0.0, tail_ok=pj["tail_ok"]))
     return out, R
