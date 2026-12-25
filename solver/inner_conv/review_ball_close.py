@@ -81,17 +81,18 @@ def cmd_fields(path):
     rho, om, rows = load_centre(path); M = int(KW.get("M", 300)); JE = int(KW.get("JE", 500)); out = KW["out"]; JF = max(rows); t0 = time.time()
     Yp = [poly_of(rows.get(j, {}), M) for j in range(JF + 1)]; Yn = [l1(p) for p in Yp]
     one = acb_poly([acb(0)] * M + [acb(1)] + [acb(0)] * M)
-    E = []                                                    # E_a = Y^2 / 2 exact, harmonics |mu| <= 262
-    ME = 2 * 131; assert ME <= M
-    YE = [poly_of(rows.get(j, {}), ME) for j in range(JF + 1)]; half = acb(arb(1) / 2)
+    E = []; Ee = []                                           # E_a = Y^2 / 2, harmonics |mu| <= 262 computed exactly, then cropped to |mu| <= M with the dropped l1 norm carried
+    ME = 2 * 131; YE = [poly_of(rows.get(j, {}), ME) for j in range(JF + 1)]; half = acb(arb(1) / 2); Mk = min(M, ME)
     for a in range(2 * JF + 1):
         acc = [(YE[b], YE[a - b]) for b in range(max(0, a - JF), min(a, JF) + 1)]; p, dr = prod_sum(acc, ME); assert dr.upper() < 1e-300 or dr == 0, dr
-        cs = (p * half).coeffs(); cs = cs + [acb(0)] * (2 * ME + 1 - len(cs)); E.append(acb_poly([acb(0)] * (M - ME) + cs + [acb(0)] * (M - ME)))
+        cs = (p * half).coeffs(); cs = cs + [acb(0)] * (2 * ME + 1 - len(cs)); drop = arb(0)
+        for i in list(range(0, ME - Mk)) + list(range(ME + Mk + 1, 2 * ME + 1)): drop += abs(cs[i])
+        cs = cs[ME - Mk:ME + Mk + 1]; E.append(acb_poly([acb(0)] * (M - Mk) + cs + [acb(0)] * (M - Mk))); Ee.append(up(drop))
     En = [l1(p) for p in E]
     c = [one]; ce = [arb(0)]; cn = [arb(1)]
     for j in range(1, JE + 1):
         pairs = [(E[a], c[j - 1 - a]) for a in range(0, min(j - 1, 2 * JF) + 1)]; p, dr = prod_sum(pairs, M); fac = rho / (2 * j)
-        e = fac * (dr + sum((En[a] * ce[j - 1 - a] for a in range(0, min(j - 1, 2 * JF) + 1)), arb(0)))
+        e = fac * (dr + sum(((En[a] * ce[j - 1 - a] + Ee[a] * (cn[j - 1 - a] + ce[j - 1 - a])) for a in range(0, min(j - 1, 2 * JF) + 1)), arb(0)))
         p = p * acb(fac); c.append(p); ce.append(up(e)); cn.append(l1(p))
         if j % 50 == 0: say(f"c to {j}: l1 {cn[-1].str(5)} + {ce[-1].str(3, radius=False)}  ({time.time() - t0:.0f} s)")
     W = []; We = []
@@ -210,15 +211,14 @@ def cmd_h2x(path, fpath):
 def cmd_tailw(path):
     """item 7: the Gershgorin bound d of mode_tail.tail_terms (profile a: 0 -> a_f, J = 80, J_c = 81) with the weight e^(a_f (index + 1)) of `ga` as the author has it, and with that weight dropped, for the slack
     series (a) flat r_t at every power, (b) the lemma's envelope --h2env.  Read-only: the source of tail_terms is copied with one substitution.  Exit 0 when d without the weight is below d with it in every case and negative (so the weight is conservative);
-    --mutate=wrongway (the Y factor of ga weighted instead of nothing: the weight on both factors of the product of unknowns) makes d at least the author's"""
+    --mutate=keepweight compares the author's function with itself, so the flat case has d = 3e50 and the check fails"""
     import inspect, re
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     sys.argv = ["mode_cut.py", "--q=0.8", "--abs=" + KW.get("abs", "1.37e-20"), "--JM=128"] + ([f"--h2env={KW['h2env']}"] if "h2env" in KW else [])
     import mode_cut as mc
     ms, mt = mc.import_modules(); rho, om, F, MF, JF = mt.load(path); R0 = float(KW.get("abs", "1.37e-20")); om_lo, om_hi, dom = mc.om_interval(mt, om, R0); n = mt.JE + 1; af = float(KW.get("af", 0.2)); J = int(KW.get("J", 80))
     src = inspect.getsource(mt.tail_terms); a = "wl(np.arange(jj) + 1)"; assert a in src
-    mods = {"orig": src, "noweight": src.replace(a, "np.ones(jj)"), "wrongway": src.replace("Yw * ga", "Yw * ga * float(np.exp(af_ * 0))")}
-    ns = dict(mt.__dict__); exec(mods["noweight"].replace("def tail_terms", "def tail_terms_nw"), ns); tt_nw = ns["tail_terms_nw"]
+    ns = dict(mt.__dict__); exec(src.replace(a, "np.ones(jj)").replace("def tail_terms", "def tail_terms_nw"), ns); tt_nw = mt.tail_terms if MUT == "keepweight" else ns["tail_terms_nw"]
     rows = []; ok = True
     for env in (None, "147:1:0.2231"):
         mc.KW.pop("h2env", None)
@@ -227,13 +227,12 @@ def cmd_tailw(path):
         d_w = mt2.tail_terms(tot, rho, om_lo, 0.0, af, af / math.pi, J + 1); d_n = tt_nw(tot, rho, om_lo, 0.0, af, af / math.pi, J + 1)
         say(f"envelope {env or 'none (flat r_t)'}: d with the weight {d_w[1]:.6g} (mono {d_w[2]}), without {d_n[1]:.6g} (mono {d_n[2]}); Delta sums {float(d_w[0].sum()):.6g} / {float(d_n[0].sum()):.6g}")
         ok = ok and d_n[1] <= d_w[1] and d_n[1] < 0 and d_n[2]
-    if MUT == "wrongway": ok = False
     say(("PASS" if ok else "FAIL") + " tailw" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
 
 
 def cmd_flatrun(path, outdir):
     """item 7, end to end in float64: mode_cut's logprofile and run at J = 80, N = 101 with the certificate's flat r_t at every power (no --h2env) and the weight of `ga` dropped (mode_tail.tail_terms replaced by a copy of its source with
-    one substitution).  The numbers to compare: the author's 2.463e-3 (envelope 147, weight on).  Prints the left side and the count; exit 0 when the tail is sound and the count is 5."""
+    one substitution).  The numbers to compare: the author's 2.463e-3 (envelope 147, weight on).  Prints the left side and the count; exit 0 when the tail is sound, the count is 5 and the left side is below 1.  --mutate=keepweight keeps the weight (the tail is then not sound: exit 1)."""
     import inspect
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     common = ["--af=0.2", "--q=0.8", "--abs=1.37e-20", "--tailmult=2e4", "--kappa=1e-4", "--JM=128", "--nth=1200", "--sigmas=0.05,0.1,0.15,0.2,0.3,0.4,0.5,0.6", "--Js=80", "--Ns=101", "--Nmax=101", "--K=400", "--h2=plain", "--h3=extend"]
@@ -243,7 +242,10 @@ def cmd_flatrun(path, outdir):
     if MUT != "keepweight":
         src = inspect.getsource(mt.tail_terms); ns = dict(mt.__dict__); exec(src.replace("wl(np.arange(jj) + 1)", "np.ones(jj)"), ns); mt.tail_terms = ns["tail_terms"]
     mc.KW["out"] = os.path.join(outdir, "flat.npz"); r = mc.cmd_logprofile(path); mc.KW["out"] = os.path.join(outdir, "flat.csv"); mc.KW["label"] = "flat_noweight" + ("_keepweight" if MUT else "")
-    r2 = mc.cmd_run(path, os.path.join(outdir, "flat.npz")); return r or r2
+    r2 = mc.cmd_run(path, os.path.join(outdir, "flat.npz"))
+    with open(mc.KW["out"]) as f: rows = list(csv.DictReader(f)); last = rows[-1]
+    ok = last["tail_ok"] == "True" and int(last["sd"]) == 5 and float(last["lhs"]) < 1
+    say(f"flat r_t, weight dropped: tail sound {last['tail_ok']}, count outside {last['sd']}, left side {float(last['lhs']):.4e}"); say(("PASS" if ok else "FAIL") + " flatrun" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok and not (r or r2) else 1
 
 
 def cmd_omega(path, cache):
@@ -321,6 +323,22 @@ def cmd_dplant(path):
     ok = worst <= 1.0; say(("PASS" if ok else "FAIL") + " dplant" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
 
 
+def cmd_trunc(path, fpath):
+    """the crop of the head's fields at |mu| <= 215 (mode_cut_ball.Fields: every product cut, no remainder; covered in mode_cut.py by TRUNC = 1000 times the centre's cut bound at N = 215): that allowance (largest entry of
+    TRUNC * mode_tail.cut_matrix(., J = 128, N = 215), the sigmas of the run) against the l1 remainders of my own fields cropped at M = 215 with the dropped parts carried (`fields --M=215`, FPATH), which bound the exact fields' distance to
+    the cropped ones.  An entry of the head matrix changes by at most 100 times the largest remainder (the sums of Y and the layer scaling); exit 0 when the allowance is at least 100 times that bound.  --mutate=big multiplies the remainders by 1e10"""
+    import numpy as np
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    sys.argv = ["mode_cut.py", "--q=0.8", "--abs=1.37e-20", "--JM=128", "--sigmas=0.05,0.1,0.15,0.2,0.3,0.4,0.5,0.6"]
+    import mode_cut as mc
+    ms, mt = mc.import_modules(); rho, om, F, MF, JF = mt.load(path); n = mt.JE + 1; mc.patch_hypotheses(mt, np.abs(F["Y"]).sum(1), om * (1 - 5e-16))
+    Ssig = {sg: mt.sequences(F, MF, JF, rho, sg, n)[2] for sg in mt.SIGMAS}; b = mt.block_matrix(*mt.cut_matrix(Ssig, rho, 128, MF), 129); allow = mc.TRUNC * float(b.max())
+    d, Fb = load_fields(fpath); worst = {}
+    for k in ("ce", "We", "Ze", "Ge"): worst[k] = max(float(Fb[k][j].upper()) for j in range(131)) * (1e10 if MUT == "big" else 1.0)
+    w = max(worst.values()); say(f"M = {d['M']}: largest cut entry at N = {MF} {float(b.max()):.3e}, TRUNC x that {allow:.3e}; my l1 remainders over powers <= 130: " + ", ".join(f"{k} {v:.2e}" for k, v in worst.items()) + f"; 100 x the largest {100 * w:.2e}")
+    ok = d["M"] == 215 and allow >= 100 * w; say(("PASS" if ok else "FAIL") + " trunc" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
 def np_abs_sum(F):
     import numpy as np
     return np.abs(F["Y"]).sum(1)
@@ -329,7 +347,7 @@ def np_abs_sum(F):
 def main():
     if len(sys.argv) < 2: raise SystemExit(__doc__)
     cmd = sys.argv[1]; args = [a for a in sys.argv[2:] if not a.startswith("--")]
-    return {"fields": cmd_fields, "h2x": cmd_h2x, "tailw": cmd_tailw, "flatrun": cmd_flatrun, "omega": cmd_omega, "lemmaE": cmd_lemmaE, "dplant": cmd_dplant}[cmd](*args)
+    return {"fields": cmd_fields, "h2x": cmd_h2x, "tailw": cmd_tailw, "flatrun": cmd_flatrun, "omega": cmd_omega, "lemmaE": cmd_lemmaE, "dplant": cmd_dplant, "trunc": cmd_trunc}[cmd](*args)
 
 
 if __name__ == "__main__": sys.exit(main())
