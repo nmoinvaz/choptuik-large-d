@@ -692,7 +692,8 @@ leading coefficients vanish exactly when $v^+=v^-$. \qed
 \begin{table*}
 \caption{The certified statements and the programs behind them, in the folder \file{solver/inner\_conv} of
 Ref.~\cite{repo}. A second program was written separately, with other code for the bounds. The notes are in the folder
-\file{proof}. They give the commands and the stored output.}
+\file{proof}. They give the commands and the stored output. The join of the branch to the run at $D=\infty$ is
+\file{paper/math/limit\_join.py}.}
 \label{tab:programs}
 \begin{ruledtabular}
 \begin{tabular}{llll}
@@ -723,13 +724,6 @@ $M=135$ this adds at most $0.3841$ to column norms of at most $0.5204$. Columns 
 $0.7433$. So $\kappa\le0.9045$ at $M=135$ and $0.7433$ for $M\ge137$, and Lemma~\ref{lem:contraction} holds with
 $\delta=1.08\times10^{-14}$. All added terms fall with $M$, which covers every odd $M\ge135$. The zeros converge because
 the defect $F_M(Y,\omega)$ of the full solution tends to $0$. \qed
-
-\section{Programs}
-\label{app:programs}
-
-Table~\ref{tab:programs} names the program behind each certified statement. The step at $e=0$ that joins the branch to
-the run at $D=\infty$ is \file{paper/math/limit\_join.py}. Every range of $D$ and every piece of a contour has its own
-record, and a further program checks that the records leave no gap.
 
 \begin{thebibliography}{99}
 \bibitem{Choptuik1993} M. W. Choptuik, Universality and scaling in gravitational collapse of a massless scalar field,
