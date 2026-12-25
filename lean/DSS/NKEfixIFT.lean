@@ -224,4 +224,122 @@ theorem norm_fderiv_Phi_le {e : ℝ} (he : 0 ≤ e ∧ e < 1) {ω : ℝ} (hω : 
 
 end Phi
 
+section Transfer
+
+variable {ρ s : ℝ} [Fact (0 < ρ)] [Fact (0 < s)]
+
+theorem embR_uEl (hs : s ≤ ρ) : embR hs (uEl ρ) = uEl s :=
+  Alg.ext_coef fun q => by
+    rw [coef_embR]
+    unfold uEl
+    simp only [Alg.coef_coe, Fin1.cf_single]
+
+theorem embR_Hop (hs : s ≤ ρ) {e : ℝ} (he : 0 ≤ e ∧ e < 1) (f : S ρ) : embR hs (Hop ρ 0 e f) = Hop s 0 e (embR hs f) :=
+  Alg.ext_coef fun ⟨j, μ⟩ => by
+    rw [coef_embR, coef_Hop ρ 0 e he, coef_Hop s 0 e he, coef_embR]
+
+theorem embR_Wof (hs : s ≤ ρ) (Y E : S ρ) : embR hs (Wof ρ Y E) = Wof s (embR hs Y) (embR hs E) := by
+  unfold Wof; rw [map_mul, embR_cOf]
+
+theorem embR_Zof (hs : s ≤ ρ) {ω : ℂ} (hω : ω.re ≠ 0) (Y E : S ρ) :
+    embR hs (Zof ρ ω Y E) = Zof s ω (embR hs Y) (embR hs E) := by
+  unfold Zof; rw [embR_Bop hs hω, embR_Wof]
+
+theorem embR_Pof (hs : s ≤ ρ) {ω : ℂ} (hω : ω.re ≠ 0) (e : ℝ) (Y E : S ρ) :
+    embR hs (Pof ρ e ω Y E) = Pof s e ω (embR hs Y) (embR hs E) := by
+  unfold Pof
+  rw [embR_smul, map_add, map_mul, embR_smul, map_mul, map_mul, embR_uEl, embR_Zof hs hω]
+
+theorem embR_Phi (hs : s ≤ ρ) {e : ℝ} (he : 0 ≤ e ∧ e < 1) {ω : ℂ} (hω : ω.re ≠ 0) (Y E : S ρ) :
+    embR hs (Phi ρ e ω Y E) = Phi s e ω (embR hs Y) (embR hs E) := by
+  unfold Phi
+  rw [embR_Hop hs he, map_add, embR_smul, map_mul, embR_uEl, map_mul, map_sub, embR_Pof hs hω]
+
+theorem norm_embR_le (hs : s ≤ ρ) (f : S ρ) : ‖embR hs f‖ ≤ ‖f‖ := Alg.norm_emb_le (wt_radius_le hs 0) f
+
+theorem qb_zero_mono {s ρ e K Wb Zb Pb Eb Wb' Zb' Pb' Eb' : ℝ} (hs : 0 < s) (hsρ : s ≤ ρ) (he : 0 ≤ e ∧ e < 1) (hK : 0 ≤ K)
+    (hW : Wb' ≤ Wb) (hZ : Zb' ≤ Zb) (hP : Pb' ≤ Pb) (hE : Eb' ≤ Eb) (hW0 : 0 ≤ Wb') (hZ0 : 0 ≤ Zb') (hP0 : 0 ≤ Pb')
+    (hE0 : 0 ≤ Eb') : qb s e K Wb' Zb' Pb' Eb' 0 ≤ qb ρ e K Wb Zb Pb Eb 0 := by
+  have h1 := e1_nonneg he
+  have he0 := he.1
+  have hρ : 0 ≤ ρ := hs.le.trans hsρ
+  unfold qb
+  simp only [mul_zero, Real.exp_zero, mul_one]
+  generalize e1 e = a at h1 ⊢
+  have hEb : 0 ≤ Eb := hE0.trans hE
+  have hZb : 0 ≤ Zb := hZ0.trans hZ
+  have hWb : 0 ≤ Wb := hW0.trans hW
+  have hPb : 0 ≤ Pb := hP0.trans hP
+  gcongr
+
+theorem wfin_mono_k {s : ℝ} [Fact (0 < s)] {f : S ρ} {j k : ℕ} (hjk : j ≤ k) (h : WFin s k f) : WFin s j f := by
+  have hs : 0 < s := Fact.out
+  refine Summable.of_nonneg_of_le (fun p => ?_) (fun p => ?_) h
+  · have := (Weight.pos (w := wt s j) p); positivity
+  · refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
+    simp only [wt_apply]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (by linarith [abs_nonneg (p.2 : ℝ)]) hjk) (pow_nonneg hs.le _)
+
+theorem wfin_embR (hs : s ≤ ρ) {f : S ρ} {k : ℕ} : WFin s k (embR hs f) ↔ WFin s k f := by
+  unfold WFin
+  simp only [coef_embR]
+
+/-- **The regularity of `E`**: a fixed point `E` of `Φ(·; Y)` at which `qb ρ e 1 ‖W‖ ‖Z‖ ‖P‖ ‖E‖ 0 < 1` (the program's `q = ½‖Z₁‖‖W‖ + ‖R₁‖`,
+nk_point.py `Norms`) is as regular as `Y`: `EfixReg`. -/
+theorem efixReg_of_contraction {e : ℝ} (he : 0 ≤ e ∧ e < 1) {ω : ℝ} (hω : ω ≠ 0) {Y : S ρ}
+    (hex : ∃ E, E = Phi ρ e (ω : ℂ) Y E)
+    (hq : qb ρ e 1 ‖Wof ρ Y (Efix ρ e (ω : ℂ) Y)‖ ‖Zof ρ (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y)‖
+      ‖Pof ρ e (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y)‖ ‖Efix ρ e (ω : ℂ) Y‖ 0 < 1) :
+    EfixReg e (ω : ℂ) Y := by
+  intro s hs hsρ k hY
+  have : Fact (0 < s) := ⟨hs⟩
+  have hωre : (ω : ℂ).re ≠ 0 := by simpa using hω
+  have hsρ' : s ≤ ρ := hsρ.le
+  set E := Efix ρ e (ω : ℂ) Y with hEdef
+  have hE : E = Phi ρ e (ω : ℂ) Y E := Efix_spec ρ e (ω : ℂ) Y (existsUnique_of_exists e (ω : ℂ) Y hex)
+  set Ys := embR hsρ' Y with hYs
+  set Es := embR hsρ' E with hEs
+  have hEsfix : Es = Phi s e (ω : ℂ) Ys Es := by
+    rw [hEs, hYs]; conv_lhs => rw [hE]
+    exact embR_Phi hsρ' he hωre Y E
+  -- the contraction at radius `s`
+  have hD : ‖fderiv ℂ (Phi s e (ω : ℂ) Ys) Es‖ < 1 := by
+    refine lt_of_le_of_lt (norm_fderiv_Phi_le he hω Ys Es) (lt_of_le_of_lt ?_ hq)
+    rw [hEs, hYs, ← embR_Wof hsρ', ← embR_Zof hsρ' hωre, ← embR_Pof hsρ' hωre]
+    exact qb_zero_mono hs hsρ' he zero_le_one (norm_embR_le hsρ' _) (norm_embR_le hsρ' _) (norm_embR_le hsρ' _)
+      (norm_embR_le hsρ' _) (norm_nonneg _) (norm_nonneg _) (norm_nonneg _) (norm_nonneg _)
+  set PH : S s × S s → S s := fun p => Phi s e (ω : ℂ) p.1 p.2 with hPH
+  have hΦd : ContDiff ℂ C∞ PH := contDiff_Phi e (ω : ℂ)
+  have hpart : (fderiv ℂ PH (Ys, Es)).comp (ContinuousLinearMap.inr ℂ (S s) (S s)) = fderiv ℂ (Phi s e (ω : ℂ) Ys) Es := by
+    have h1 : HasFDerivAt PH (fderiv ℂ PH (Ys, Es)) (Ys, Es) := (hΦd.differentiable (by simp) (Ys, Es)).hasFDerivAt
+    have h2 := h1.comp Es (hasFDerivAt_prodMk_right (𝕜 := ℂ) Ys Es)
+    exact h2.fderiv.symm
+  obtain ⟨g, hg, hg0, hgraph⟩ := fixedpoint_graph PH Ys Es hΦd.contDiffAt hEsfix.symm (by rw [hpart]; exact hD)
+  -- the rotated fixed point is the fixed point of the rotated `Y`
+  have hcont : Tendsto (fun t : ℝ => (rotS t Ys, rotS t Es)) (𝓝 0) (𝓝 (Ys, Es)) := by
+    have h1 := (continuous_rotS_curve Ys).prodMk (continuous_rotS_curve Es)
+    have := h1.tendsto 0
+    simpa [rotS_zero] using this
+  have hev : ∀ᶠ t in 𝓝 (0 : ℝ), rotS t Es = g (rotS t Ys) := by
+    filter_upwards [hcont.eventually hgraph] with t ht
+    refine ht ?_
+    show rotS t Es = Phi s e (ω : ℂ) (rotS t Ys) (rotS t Es)
+    rw [← rotS_Phi t he hωre, ← hEsfix]
+  -- smoothness of the curve of `Y`
+  have hYk : ∀ j : ℕ, (j : ℕ∞) ≤ k → WFin s j Ys := fun j hj =>
+    (wfin_embR hsρ').2 (wfin_mono_k (by exact_mod_cast hj) hY)
+  have hcurveY : ContDiff ℝ (k : ℕ∞) (fun t : ℝ => rotS t Ys) := contDiff_rotS_curve Ys k hYk
+  have hgk : ContDiffAt ℝ (k : ℕ∞) g Ys :=
+    (hg.restrict_scalars ℝ).of_le (by exact_mod_cast le_top)
+  have hgY : ContDiffAt ℝ (k : ℕ∞) (fun t : ℝ => g (rotS t Ys)) 0 := by
+    have h0 : rotS 0 Ys = Ys := rotS_zero Ys
+    have hg' : ContDiffAt ℝ (k : ℕ∞) g (rotS 0 Ys) := by rw [h0]; exact hgk
+    exact hg'.comp 0 hcurveY.contDiffAt
+  have hE' : ContDiffAt ℝ (k : ℕ∞) (fun t : ℝ => rotS t Es) 0 :=
+    hgY.congr_of_eventuallyEq hev
+  have hmom := moment_of_contDiffAt Es (k := k) (by exact_mod_cast hE')
+  exact (wfin_embR hsρ').1 (wfin_of_moment hmom)
+
+end Transfer
+
 end DSS.NKAlgebra
