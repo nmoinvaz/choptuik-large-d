@@ -74,8 +74,8 @@ has(f"factors {math.exp(d4):.2f}, {math.exp(di):.2f}; digits {t4:.2f}, {ti:.2f}"
 # limit
 fit = json.load(open(ROOT / "hp/data/ladder_fit_real.json")); inf = fit["Delta_inf"]
 if mut == "limit": inf = inf.replace("869", "896")
-has(f"limit {inf} +- {fit['E']:.2e}, F {fit['F']}, {len(fit['points'])} solves, {len(fit['cands'])} fits", f"\\Dinf={inf}\\pm5.9\\times10^{{-24}}", "$\\Dinf=1.643893745$", "a factor of $2.7$", "between $D=250$ and $8000$", "Twenty direct solves",
-    ok=f"{fit['E']:.1e}" == "5.9e-24" and f"{fit['F']:.1f}" == "2.7" and len(fit["points"]) == 20 and len(fit["cands"]) == 12 and min(map(float, fit["points"])) == 250 and max(map(float, fit["points"])) == 8000)
+has(f"limit {inf} +- {fit['E']:.2e}, F {fit['F']}, {len(fit['points'])} solves, {len(fit['cands'])} fits", f"\\Dinf={inf}\\pm5.9\\times10^{{-24}}", "$\\Dinf=1.643893745$", "a factor of $2.7$", "standard error of the fit, $2.2\\times10^{-24}$", "between $D=250$ and $8000$", "Twenty direct solves",
+    ok=f"{fit['E']:.1e}" == "5.9e-24" and f"{fit['s']:.1e}" == "2.2e-24" and abs(fit['E'] / (fit['F'] * fit['s']) - 1) < 1e-3 and f"{fit['F']:.1f}" == "2.7" and len(fit["points"]) == 20 and len(fit["cands"]) == 12 and min(map(float, fit["points"])) == 250 and max(map(float, fit["points"])) == 8000)
 has("proved interval contains it", "$1.643893745125357514\\pm8.7\\times10^{-19}$", ok=abs(D(inf) - D("1.643893745125357514")) < D("8.7e-19") and "\\Dinf=1.643893745125357514\\pm8.7\\times10^{-19}" in (ROOT / "paper/math/main.tex").read_text(encoding="utf-8"))
 p = [(D(1) / (D(k) - 2), D(v["Delta"])) for k, v in fit["points"].items()]; p = sorted(((1 / (D(r["D"]) - 2), D(r["Delta"])) for r in sol["1"] if r["D"] in {str(int(float(k))) for k in fit["points"]}))[:12]
 slope = sum((y - D(fit["Delta_inf"])) / x * math.prod([xj / (xj - x) for xj, _ in p if xj != x]) for x, y in p); has(f"first correction {slope:.8f}", "10.375286/n", ok=abs(slope - D("10.375286")) < D("5e-7"))
