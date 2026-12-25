@@ -1,25 +1,34 @@
 #!/usr/bin/env python3
-"""c_change_89.py CENTRE.json.gz BOX_RECORD.json NKPOINT_CENTRE.json [--r=R] [--mutate=NAME]
+"""c_change_89.py: the change of the field c from the centre to the solution, and the cone condition e m^2 < rho (#89).
 
-Review of #89: the change of the field c from the centre to the solution, and the cone condition e |c|^2 < rho.
+    c_change_89.py CENTRE.json.gz BOX_RECORD.json [NKPOINT_CENTRE.json] [--r=R] [--planted] [--mutate=NAME]
+    c_change_89.py --selftest [--mutate=NAME]
 
-The solution x = (Y, w) lies within r of the centre x0 in the norm |y| + |dw| (|f| = sum |f(p,mu)| rho^p).  With the
-centre's fields in the norm (nY, nZ, nE, nP, nc, and mY = sum |mu||Y|, mc = sum |mu||c|), this bounds
-    z = |dZ|, p = |dP|, eps = |dE|, a = |dc|, and then m = sup c <= |c| <= nc + a.
-Derived from the equations (proof/A_all_box_second.md section 1), not from nk_box_second's code:
-    Z = B(cY):   |dZ| <= (a (nY + r) + nc r)/rho + r/(2 rho) (mc nY + nc mY)          (|B| <= 1/rho; B - B0 has |mu| |dw| / (2 (p+1)))
-    P = (Y^2 + e u Z^2)/2:   |dP| <= (r (2 nY + r) + e rho z (2 nZ + z))/2
-    E = D[P + e1 u E (P - E)], |D| <= 1:   eps <= p (1 + e1 rho nE) + e1 rho eps (nP + p + 2 nE) + e1 rho eps^2   (smaller root)
-    c = c0 exp(I dE), I = (1/2) int:   a <= nc (exp(rho eps / 2) - 1)
-The four lines close on each other; the loop is iterated up from a = 0, which is the branch of the solution at r -> 0.
-The centre's norms are those of nk_box_second's centre file plus the enclosure radii eps_all of the record (the tail beyond
-the stored powers); the mu-weighted norms have no tail bound, which the output shows does not matter (the w term is
-below 1e-9 of the slack).
+The solution x = (Y, w) is real and lies within r of the centre x0 in the norm |dY| + |dw| (|f| = sum |f(p,mu)| rho^p).  With
+the norms of the centre's fields (nY, nZ, nE, nP, nc, and mY = sum |mu||Y|) and the record's tails eps_all, the changes
+z = |dZ|, p = |dP|, e = |dE|, a = |dc| within r of the centre satisfy, by the equations of proof/A_all_box_second.md section 1,
+    Z = B(cY):             z <= (a (nY + r) + nc r)/rho + r/(2 rho) (mc nY + nc mY)
+    P = (Y^2 + e u Z^2)/2: p <= (r (2 nY + r) + e rho z (2 nZ + z))/2
+    E = D[P + e1 u E (P - E)], |D| <= 1:   e <= p (1 + e1 rho nE) + e1 rho e (nP + p + 2 nE) + e1 rho e^2
+    c = exp(I E), I = (1/2) int:           a <= nc expm1(rho e/2)
+|B| <= 1/rho for real w, and B - B0 has the multiplier |mu| |dw| / 2 at most.  mc = |mu c| is the norm of the derivative of c
+along the shift of theta, the direction h = i mu Y of norm mY, so the column bound of that direction bounds it (the same
+estimate as proof/A_all_box_second.md Lemma 3, redone here in the norms above); no tail of c in harmonics is needed.
 
-Controls: --mutate=r10 takes r 1e12 times larger, --mutate=noyc drops the nc r term of dZ, --mutate=noloop drops dZ from dP,
---mutate=noexp takes dc = nc rho eps / 4 (a half of the exponential's rise), --mutate=cone multiplies nc by 3, --mutate=small takes every bound 30 times smaller (the planted check must fail).
-Exit 0 when e (nc + a)^2 < rho and the planted check holds, 1 otherwise.  The planted check (--planted) solves the fields in
-float64 at the centre and at perturbed points and requires the actual changes below the bounds."""
+A vector v = (a, z, p, e) is verified when every row evaluated at v is strictly below v, in python-flint balls.  The rows grow
+with each argument, and the true changes along the segment from the centre to the solution are continuous and start at 0, so
+at a first touching of a component of v the row for it would be strictly below v: they never touch, and the true changes
+within r stay below v.  Then m = sup |c| <= nc + a, and the cone condition is e (nc + a)^2 < rho.  Floats only propose v.
+The record's r_max bounds the radius of the solution about the centre; the program of the box already presupposes the fields
+are C^2 there, and this adds no more.
+
+--selftest and --planted compare float64 fields (an FFT solver that shares nothing with the programs of the review) at made
+centres and at perturbed points against the verified bounds, which must stay above the actual changes.  Each made centre is
+built so that one term is the largest: the nc r term of dZ (yc), dZ in dP (loop), the exponential of dc (exp) and the
+|mu| dw term of dZ (w).  Controls, each exiting 1: --mutate=noyc, noloop, noexp and now drop that term (noexp takes
+a = nc rho e/4), small takes every bound 30 times smaller, r10 takes r 1e12 times larger and cone multiplies nc by 3 (these
+two act on the certificate of the record).  Exit 0 when the cone holds and every check holds, 1 otherwise."""
+import argparse
 import gzip
 import json
 import math
@@ -27,54 +36,131 @@ import sys
 from fractions import Fraction
 
 import numpy as np
+from flint import arb, ctx, fmpq
 
-args = [a for a in sys.argv[1:] if not a.startswith("--")]
-kw = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
-mutate = kw.get("mutate")
+FIELDS = ("Y", "c", "E", "Z")
+MUTATIONS = ("r10", "cone", "small", "noyc", "noloop", "noexp", "now")
+
+
+def exact(x):
+    """an arb that holds x: a float, an int or a Fraction (to the working precision)"""
+    if isinstance(x, Fraction): return arb(fmpq(x.numerator, x.denominator))
+    return x if isinstance(x, arb) else arb(x)
+
+
+def fl(x):
+    return float(x.upper())
 
 
 def centre_norms(path):
+    """upper bounds (arb) of the norms of the stored integer arrays of a centre at one e, and of their |mu| weighted norms"""
     d = json.loads(gzip.open(path, "rt").read())
-    S = d["S"]
-    one = 2.0 ** S
-    rho = Fraction(*d["rho"])
     assert len(d["w"]) == 1, "degree 0 centre only"
-    out = {"rho": float(rho), "w": int(d["w"][0]) / one}
-    for k in ("Y", "c", "E", "Z"):
+    one = arb(2) ** d["S"]
+    out = {"rho": Fraction(*d["rho"]), "w": arb(int(d["w"][0])) / one}
+    for k in FIELDS:
         re_, im_ = d[k]
         re_, im_ = np.array(re_[0], dtype=object), np.array(im_[0], dtype=object)
         n = re_.shape[1]
-        mus = np.arange(-(n - 1), n, 2) if k in "YZ" else np.arange(-(n - 1), n, 2)
-        total = sum(math.hypot(float(x) / one, float(y) / one) for x, y in zip(re_.flat, im_.flat))
-        mu_tot = sum(abs(int(mus[i % n])) * math.hypot(float(x) / one, float(y) / one)
-                     for i, (x, y) in enumerate(zip(re_.flat, im_.flat)))
-        out[k], out["mu" + k] = total, mu_tot
+        mus = np.arange(-(n - 1), n, 2)
+        tot, mu_tot = arb(0), arb(0)
+        for i, (xr, xi) in enumerate(zip(re_.flat, im_.flat)):
+            if not xr and not xi: continue
+            v = ((arb(int(xr)) / one) ** 2 + (arb(int(xi)) / one) ** 2).sqrt()
+            tot += v
+            mu_tot += abs(int(mus[i % n])) * v
+        out[k], out["mu" + k] = tot.upper(), mu_tot.upper()
     return out
 
 
-def bound(r, e, cn, eps, mut=None):
-    """the bounds (a, z, p, eps_E) on the change of the fields within r of the centre; None when the loop does not close"""
-    rho, e1 = cn["rho"], e / (1 - e)
-    nY = cn["Y"]; nc = cn["c"] + eps["c"]; nZ = cn["Z"] + eps["Z"]; nE = cn["E"] + eps["E"]
-    nP = (nY * nY + e * rho * nZ * nZ) / 2 + eps["P"]
-    mY = cn["muY"]; mc = cn["muc"]
-    a = 0.0
-    for _ in range(200):
-        z = (a * (nY + r) + (0.0 if mut == "noyc" else nc * r)) / rho + r / (2 * rho) * (mc * nY + nc * mY)
-        p = (r * (2 * nY + r) + (0.0 if mut == "noloop" else e * rho * z * (2 * nZ + z))) / 2
-        A, B, C = e1 * rho, 1 - e1 * rho * (nP + p + 2 * nE), p * (1 + e1 * rho * nE)
-        disc = B * B - 4 * A * C
-        if B <= 0 or disc < 0: return None
-        ee = 2 * C / (B + math.sqrt(disc))
-        an = nc * (ee * rho / 4 if mut == "noexp" else math.expm1(rho * ee / 2))
-        if abs(an - a) <= 1e-15 * max(an, 1e-300): a = an; break
-        a = an
-    f = 0.03 if mut == "small" else 1.0001
-    return a * f, z * f, p * f, ee * f
+def norms(e, rho, cn, eps):
+    """the norms of the true fields at the centre: the stored arrays plus the record's tails (Lemma 1 of the box program)"""
+    e, rho = exact(e), exact(rho)
+    nY, nZ = cn["Y"], cn["Z"] + exact(eps["Z"])
+    n = dict(e=e, rho=rho, e1=e / (1 - e), nY=nY, nZ=nZ, nE=cn["E"] + exact(eps["E"]), nc=cn["c"] + exact(eps["c"]),
+             mY=cn["muY"])
+    n["nP"] = (nY * nY + e * rho * nZ * nZ) / 2
+    return n
 
 
-# ---- planted check: the fields in float64, independent of every program of the review ----
+def column_c(n, eta):
+    """an upper bound of |dc| for a direction (h, 0) of norm eta: dP = Y h + e u Z dZ, dZ = B(dc Y + c h), dc = c I dE,
+    dE = D[(1 + e1 u E) dP + e1 u (P - 2E) dE]"""
+    e, rho, e1, nY, nZ, nE, nP, nc = (n[k] for k in ("e", "rho", "e1", "nY", "nZ", "nE", "nP", "nc"))
+    k = 1 + e1 * rho * nE
+    g = k * e * nZ * nc * nY * rho / 2 + e1 * rho * (nP + 2 * nE)
+    if not g < 1: raise SystemExit(f"the column bound does not close: g = {g}")
+    return rho / 2 * nc * (k * eta * (nY + e * nZ * nc) / (1 - g))
+
+
+def rows(w, r, n, mc, mut=None):
+    """the four bounds at w = (a, z, p, e)"""
+    a, z, p, ee = w
+    e, rho, e1, nY, nZ, nE, nP, nc, mY = (n[k] for k in ("e", "rho", "e1", "nY", "nZ", "nE", "nP", "nc", "mY"))
+    wterm = arb(0) if mut == "now" else r / (2 * rho) * (mc * nY + nc * mY)
+    z2 = (a * (nY + r) + (arb(0) if mut == "noyc" else nc * r)) / rho + wterm
+    p2 = (r * (2 * nY + r) + (arb(0) if mut == "noloop" else e * rho * z * (2 * nZ + z))) / 2
+    e2 = p * (1 + e1 * rho * nE) + e1 * rho * ee * (nP + p + 2 * nE) + e1 * rho * ee * ee
+    a2 = nc * (ee * rho / 4 if mut == "noexp" else (rho * ee / 2).expm1())
+    return a2, z2, p2, e2
+
+
+def fixed(r, n, mc, mut=None):
+    """the float-like iteration of the rows from 0 up to a fixed point at r, kept in balls (upper ends); None if it diverges"""
+    w = tuple(arb(0) for _ in range(4))
+    tol = 1 + exact(1e-13)
+    for _ in range(2000):
+        t = tuple(x.upper() for x in rows(w, r, n, mc, mut))
+        if not all(x < 1e30 for x in t): return None
+        done = all(t[i] <= w[i] * tol for i in range(4))
+        w = t
+        if done: return w
+    return None
+
+
+def verified(r, n, mc, mut=None):
+    """(v, largest row/v) with every row at v strictly below v, or None: v is a fixed point at a slightly larger radius, with
+    a raised a and e (their rows have no radius in them); the strict check at the true r is the certificate"""
+    r = exact(r)
+    for dl in (1e-9, 1e-6, 1e-3, 1e-1):
+        w = fixed(r * (1 + exact(dl)), n, mc, mut)
+        if w is None: return None
+        for eta in (dl * 1e-3, dl * 1e-2, dl * 1e-1):
+            v = (w[0] * (1 + 2 * exact(eta)), w[1], w[2], w[3] * (1 + exact(eta)))
+            t = rows(v, r, n, mc, mut)
+            if all(t[i] < v[i] for i in range(4)):
+                return v, max(fl(t[i] / v[i]) for i in range(4))
+    return None
+
+
+def certify(e, rho, cn, eps, r, mut=None):
+    """the verified bounds and the cone condition for a solution within r of the centre; None when nothing closes"""
+    n = norms(e, rho, cn, eps)
+    if mut == "cone": n["nc"] = n["nc"] * 3
+    mc = column_c(n, n["mY"])
+    res = verified(r, n, mc, mut)
+    if res is None: return None
+    (a, z, p, ee), margin = res
+    if mut == "small": a, z, p, ee = (x * exact(0.03) for x in (a, z, p, ee))
+    m = n["nc"] + a
+    cone = n["e"] * m * m
+    return dict(a=a, z=z, p=p, eps=ee, mc=mc, nc=n["nc"], m=m.upper(), cone=cone.upper(), rho=n["rho"], margin=margin,
+                ok=bool(cone < n["rho"]), n=n)
+
+
+def reach(e, rho, cn, eps, r, mut=None):
+    """the largest radius, by bisection, at which the cone condition is still verified"""
+    lo, hi = r, exact(1.0)
+    for _ in range(60):
+        mid = exact(math.sqrt(fl(lo) * fl(hi)))
+        c = certify(e, rho, cn, eps, mid, mut)
+        if c and c["ok"]: lo = mid
+        else: hi = mid
+    return lo
+
+
 def make_fields(rho, e, P, L):
+    """the fields of the equations of section 1 in float64, powers 0..P and harmonics -L..L, by FFT convolution"""
     e1 = e / (1 - e)
     pw = np.arange(P + 1)[:, None]
     mu = np.arange(-L, L + 1)[None, :]
@@ -97,7 +183,7 @@ def make_fields(rho, e, P, L):
 
     def fields(Y, w):
         E = conv(Y, Y) / 2
-        for _ in range(60):
+        for _ in range(P + 20):
             c = expo(ihalf(E)); Z = Bop(conv(c, Y), w)
             Pf = (conv(Y, Y) + e * ushift(conv(Z, Z))) / 2
             En = Dop(Pf + e1 * ushift(conv(E, Pf - E)))
@@ -108,78 +194,123 @@ def make_fields(rho, e, P, L):
     return fields
 
 
-def load_nkp(path, P, L, rho):
-    d = json.load(open(path)); g = rho / Fraction(d["rho"])
-    Y = np.zeros((P + 1, 2 * L + 1), complex)
-    for v in d["Y"]:
-        if v[0] <= P and abs(v[1]) <= L:
-            Y[v[0], v[1] + L] = complex(v[2] + v[4], v[3] + v[5]) * float(g) ** v[0]
-    return Y, float(d["omega"])
-
-
-def planted(nkp, e, rho, cn, eps, mut):
-    P, L = 40, 120
-    Y0, w0 = load_nkp(nkp, P, L, Fraction(rho).limit_denominator(10 ** 6))
+def planted_case(name, Y0, w0, e, rho, perts, rs, L, mut):
+    """float64 fields at a centre and at points within r of it (each pert is (tag, dY, dw), scaled to norm r), against the
+    verified bounds at the norms of the float64 fields of the centre"""
+    P = Y0.shape[0] - 1
     fields = make_fields(rho, e, P, L)
     f0 = fields(Y0, w0)
-    n = lambda a: float(np.abs(a).sum())
-    print(f"planted: float64 fields at the centre: residual of F1 {f0['res']:.1e}; |Y| {n(Y0):.6f} |c| {n(f0['c']):.6f} |E| {n(f0['E']):.6f} |Z| {n(f0['Z']):.6f}")
-    print(f"         centre file norms:                       |Y| {cn['Y']:.6f} |c| {cn['c']:.6f} |E| {cn['E']:.6f} |Z| {cn['Z']:.6f}")
+    nrm = lambda a: float(np.abs(a).sum())
+    mu = np.abs(np.arange(-L, L + 1))[None, :]
+    up = lambda x: exact(x * (1 + 1e-9))
+    cn = dict(Y=up(nrm(Y0)), Z=up(nrm(f0["Z"])), E=up(nrm(f0["E"])), c=up(nrm(f0["c"])), muY=up(float((np.abs(Y0) * mu).sum())))
+    n = norms(e, rho, cn, dict(Z=0.0, E=0.0, c=0.0))
+    mc = column_c(n, n["mY"])
+    mc_act = float((np.abs(f0["c"]) * mu).sum())
+    print(f"planted {name}: e {e:g} rho {rho:g} w {w0:g}; |Y| {nrm(Y0):.5f} |c| {nrm(f0['c']):.5f} |E| {nrm(f0['E']):.5f}"
+          f" |Z| {nrm(f0['Z']):.5f}; |mu c| {mc_act:.3e} against its column bound {fl(mc):.3e}")
+    ok = mc_act <= fl(mc)
+    worst = 0.0
+    for r in rs:
+        res = verified(r, n, mc, mut)
+        if res is None:
+            print("  the loop does not close")
+            return False
+        v = tuple(fl(x) * (0.03 if mut == "small" else 1.0) for x in res[0])
+        for tag, y, dw in perts:
+            s = r / max(nrm(y) + abs(dw), 1e-300)
+            f1 = fields(Y0 + y * s, w0 + dw * s)
+            act = [nrm(f1[k] - f0[k]) for k in ("c", "Z", "P", "E")]
+            ratio = [act[0] / v[0], act[1] / v[1], act[2] / v[2], act[3] / v[3]]
+            worst = max(worst, *ratio)
+            print(f"  r {r:.0e} {tag:6s} actual/bound: c {ratio[0]:.4f}  Z {ratio[1]:.4f}  P {ratio[2]:.4f}  E {ratio[3]:.4f}")
+            ok = ok and max(ratio) <= 1
+    print(f"planted {name}: largest actual/bound {worst:.4f} (must be <= 1): {'ok' if ok else 'FAILS'}")
+    return ok
+
+
+def made(P, L, entries):
+    Y = np.zeros((P + 1, 2 * L + 1), complex)
+    for (p, m), v in entries.items(): Y[p, L + m] = v
+    return Y
+
+
+def selftest(mut):
+    P, L = 12, 30
+    rs = (1e-4, 1e-3)
+    pert = lambda p, m: ("p%d" % p, made(P, L, {(p, m): 1.0}), 0.0)
+    cases = [
+        ("yc", 0.01, 0.04, 0.1, made(P, L, {(0, 1): 0.03, (0, -1): 0.03}), [pert(1, 1)]),
+        ("loop", 0.45, 0.04, 0.1, made(P, L, {(1, 1): 0.3}), [pert(1, 1)]),
+        ("exp", 1e-3, 0.04, 0.1, made(P, L, {(0, 1): 1.0}), [pert(0, 1)]),
+        ("w", 0.01, 0.04, 0.01, made(P, L, {(1, 21): 0.3}), [("omega", made(P, L, {}), 1.0)]),
+    ]
+    ok = True
+    for name, e, rho, w0, Y0, perts in cases:
+        ok = planted_case(name, Y0, w0, e, rho, perts, rs, L, mut) and ok
+    return ok
+
+
+def planted(nkp, e, rho, r_list, mut):
+    """the same at the nk_point centre of the record's D, at random, low, omega and high perturbations"""
+    P, L = 40, 120
+    d = json.load(open(nkp))
+    g = float(rho / Fraction(d["rho"]))
+    Y0 = np.zeros((P + 1, 2 * L + 1), complex)
+    for v in d["Y"]:
+        if v[0] <= P and abs(v[1]) <= L: Y0[v[0], v[1] + L] = complex(v[2] + v[4], v[3] + v[5]) * g ** v[0]
     rng = np.random.default_rng(89)
-    worst = 0.0; ok = True
     odd = [m for m in range(-L, L + 1) if m % 2]
-    for r in (1e-8, 1e-5, 1e-3):
-        bd = bound(r, e, cn, eps, mut)
-        for tag in ("random", "low", "omega", "high"):
-            y = np.zeros_like(Y0)
-            if tag == "random":
-                for _ in range(400): y[rng.integers(0, 12), L + rng.choice(odd[len(odd) // 2 - 30:len(odd) // 2 + 30])] = rng.normal() + 1j * rng.normal()
-            elif tag == "low": y[0, L + 1] = 1; y[0, L - 1] = 1j
-            elif tag == "high": y[1, L + 3] = 1
-            dw = r if tag == "omega" else r / 2
-            y = y * (0 if tag == "omega" else (r / 2 / max(n(y), 1e-300)))
-            if tag == "omega": dw = r
-            f1 = fields(Y0 + y, w0 + dw)
-            act = dict(c=n(f1["c"] - f0["c"]), Z=n(f1["Z"] - f0["Z"]), P=n(f1["P"] - f0["P"]), E=n(f1["E"] - f0["E"]))
-            if bd is None: print("loop does not close"); return False, 0
-            a, z, p, ee = bd
-            ratios = dict(c=act["c"] / a, Z=act["Z"] / z, P=act["P"] / p, E=act["E"] / ee)
-            worst = max(worst, max(ratios.values()))
-            print(f"  r {r:.0e} {tag:6s} actual/bound: c {ratios['c']:.3f}  Z {ratios['Z']:.3f}  P {ratios['P']:.3f}  E {ratios['E']:.3f}")
-            ok = ok and max(ratios.values()) <= 1
-    print(f"planted: largest actual/bound {worst:.3f} (must be <= 1): {'ok' if ok else 'FAILS'}")
-    return ok, worst
+    perts = []
+    for tag in ("random", "low", "omega", "high"):
+        y = np.zeros_like(Y0); dw = 0.0
+        if tag == "random":
+            for _ in range(400): y[rng.integers(0, 12), L + rng.choice(odd[len(odd) // 2 - 30:len(odd) // 2 + 30])] = rng.normal() + 1j * rng.normal()
+        elif tag == "low": y[0, L + 1] = 1; y[0, L - 1] = 1j
+        elif tag == "high": y[1, L + 3] = 1
+        else: dw = 1.0
+        perts.append((tag, y, dw))
+    return planted_case("the record's centre", Y0, float(d["omega"]), float(e), float(rho), perts, r_list, L, mut)
 
 
 def main():
-    cen_path, rec_path, nkp_path = args
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("files", nargs="*")
+    ap.add_argument("--r", type=float)
+    ap.add_argument("--planted", action="store_true")
+    ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--mutate", choices=MUTATIONS)
+    cfg = ap.parse_args()
+    ctx.prec = 256
+    mut = cfg.mutate
+    if cfg.selftest:
+        ok = selftest(mut)
+        print("selftest:", "ok" if ok else "FAILS")
+        return 0 if ok else 1
+    cen_path, rec_path, *rest = cfg.files
     cn = centre_norms(cen_path)
     rec = json.load(open(rec_path))
-    rho = cn["rho"]; e = float(Fraction(rec["amin"]))
-    eps = rec["eps_all"]
-    r = float(kw.get("r", rec["rmax"])) * (1e12 if mutate == "r10" else 1)
-    if mutate == "cone": cn["c"] *= 3
-    print(f"e {e:.9g} rho {rho:.9g} w {cn['w']:.12f}; centre norms |Y| {cn['Y']:.6f} |c| {cn['c']:.6f} |Z| {cn['Z']:.6f} |E| {cn['E']:.6f}"
-          f"; mu-weighted |Y| {cn['muY']:.3f} |c| {cn['muc']:.3f}; eps_all c {eps['c']:.2e} Z {eps['Z']:.2e} E {eps['E']:.2e} P {eps['P']:.2e}")
-    bd = bound(r, e, cn, eps, mutate)
-    if bd is None:
-        print("the loop does not close at this r"); return 1
-    a, z, p, ee = bd
-    nc = cn["c"] + eps["c"]; m = nc + a
-    cone = e * m * m
-    print(f"r {r:.3e} (the record's r_max {rec['rmax']:.3e}): a = |dc| <= {a:.3e}, |dZ| <= {z:.3e}, |dP| <= {p:.3e}, |dE| <= {ee:.3e}")
-    print(f"m <= |c| <= {m:.9f}; e m^2 = {cone:.6f} against rho {rho:.6f}: {'e m^2 < rho' if cone < rho else 'FAILS'} (slack factor {rho / cone:.2f})")
-    w_term = r / (2 * rho) * (cn["muc"] * cn["Y"] + nc * cn["muY"])
-    print(f"the mu-weighted part of dZ: {w_term:.2e}; it would have to be {(math.sqrt(rho / e) - nc) * rho:.2e} to matter")
-    lo, hi = r, 1.0
-    for _ in range(80):
-        mid = math.sqrt(lo * hi); b = bound(mid, e, cn, eps, mutate)
-        if b is not None and e * (nc + b[0]) ** 2 < rho: lo = mid
-        else: hi = mid
-    print(f"the cone condition holds for every solution within {lo:.3e} of the centre by these bounds ({lo / r:.1e} times r)")
-    ok = cone < rho
-    if "planted" in kw:
-        ok2, _ = planted(nkp_path, e, rho, cn, eps, mutate); ok = ok and ok2
+    e, rho, eps = Fraction(rec["amin"]), Fraction(rec["rho"]), rec["eps_all"]
+    assert Fraction(rec["bmax"]) == e and cn["rho"] == rho
+    r = exact(cfg.r if cfg.r else rec["rmax"]) * (10 ** 12 if mut == "r10" else 1)
+    c = certify(e, rho, cn, eps, r, mut)
+    if c is None:
+        print("the loop does not close at this r")
+        return 1
+    n = c["n"]
+    print(f"e {float(e):.9g} rho {float(rho):.9g}; centre norms |Y| {fl(cn['Y']):.6f} |c| {fl(cn['c']):.6f} |Z| {fl(cn['Z']):.6f} "
+          f"|E| {fl(cn['E']):.6f}; tails c {eps['c']:.2e} Z {eps['Z']:.2e} E {eps['E']:.2e}")
+    print(f"r {fl(r):.3e} (the record's r_max {rec['rmax']:.3e}): a = |dc| <= {fl(c['a']):.3e}, |dZ| <= {fl(c['z']):.3e}, "
+          f"|dP| <= {fl(c['p']):.3e}, |dE| <= {fl(c['eps']):.3e}; largest row/vector {c['margin']:.6f} (below 1: verified)")
+    wpart = r / (2 * n["rho"]) * (c["mc"] * n["nY"] + n["nc"] * n["mY"])
+    print(f"|mu c| <= {fl(c['mc']):.4f} (column bound along the theta shift); the mu-weighted part of dZ is {fl(wpart):.2e}")
+    print(f"m <= |c| <= {fl(c['m']):.9f}; e m^2 <= {fl(c['cone']):.6e} against rho {float(rho):.6f}: "
+          f"{'e m^2 < rho' if c['ok'] else 'FAILS'} (slack factor {float(rho) / fl(c['cone']):.2f})")
+    rr = reach(e, rho, cn, eps, r, mut)
+    print(f"the rows keep the cone condition up to r = {fl(rr):.3e} ({fl(rr) / fl(r):.1e} times the record's r_max, which is the only radius used)")
+    ok = c["ok"]
+    if cfg.planted:
+        ok = planted(rest[0], e, rho, (1e-8, 1e-5, 1e-3), mut) and ok
     return 0 if ok else 1
 
 
