@@ -27,7 +27,7 @@ from raw_out import FLAG, HELP, require_raw  # noqa: E402
 
 
 def start_F(folder):
-    m = re.search(r"start: max \|F\| (\S+)", open(os.path.join(folder, "jump.log")).read())
+    m = re.search(r"start: max \|F\| ([0-9.e+-]+)", open(os.path.join(folder, "jump.log")).read())
     return float(m.group(1)) if m else float("inf")
 
 
@@ -66,7 +66,7 @@ def main():
         D = min(float(p["D"]) for p in states) - h
         if D < a.to - 1e-9:
             return 0
-        Ds = f"{D:g}"
+        Ds = f"{D:.8f}".rstrip("0").rstrip(".")
         row, p = sf.step(Ds, states, a)
         f0 = start_F(os.path.join(a.outdir, f"D{Ds}"))
         row.update(h=h, start_F=f0)
