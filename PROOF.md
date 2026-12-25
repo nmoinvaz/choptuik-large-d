@@ -432,6 +432,16 @@ Stage 2 is done (§4): the five-harmonic inner problem selects ω/ω∞ ∈ [0.9
 Braaksma's theorem. With the measured convergence in M and the untruncated bracket, stages 1
 and 2 would already be a publishable result. Stage 4 is where a new idea is needed.
 
+A second route, by every harmonic at once, runs beside these stages and does not use Stokes multipliers: a solution
+whose center series converges, in a weighted ℓ¹ space. It is *certified* at D = ∞ and for every real D ≥ 279.8 (the
+first program from D = 299.6, a second from 279.8), reviewed; the M-harmonic systems have one zero near it for every odd
+M ≥ 135, with the odd M 41 to 133 not certified; a second solution at D = ∞ is *certified* by one program; the solution
+at single D = 300, 1000, 10⁴ and 10⁵ is *certified* by two programs. There is exactly one growing physical mode at
+D = ∞ (*certified*, reviewed). The count for every D ≥ 2002 is **not closed**. None of this puts a solution at D near 40
+to 60, and it does not show that the all-harmonics solution is the zero of S at M = ∞. The notes are
+`proof/A_all.md` and its companions on the `wip/i361-*` branches; the status table is
+[proof/C_selection.md](proof/C_selection.md) §13.0, the rows P10 to P13 of the queue below.
+
 What is being worked on now, and in what order: [notes/PROOF_QUEUE.md](notes/PROOF_QUEUE.md).
 
 ## 8. Who works on this
