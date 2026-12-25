@@ -2,12 +2,15 @@
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
 
+**For every real D ≥ 2002, and at D = ∞, the solution has exactly one growing physical mode** (*certified*, spherical
+perturbations): three modes have Re λ > −0.1, of which λ = 0 and λ = 1 are the shifts of the scale and of the time. The
+third is real and larger than 1.5. Both lines are complete: Re λ = −0.1 by 43 pieces (largest column 0.9661) and
+Re λ = 1.5 by 17 pieces (0.7552), in `solver/inner_conv/data/mode_box_left.csv` and `mode_box_right.csv`.
+
 **Reviewed once** ([A_all_modes_box_review.md](A_all_modes_box_review.md), sections 1 to 4 and `mode_box.py`): no fault
-found in the argument, the operator, the fields' error terms or the bounds that changes a count. The line Re λ = 1.5 is
-complete: *certified*, one mode right of Re λ = 1.5 for every D ≥ 2002. **The line Re λ = −0.1 is not complete.** At the
-review's first reading it reached Im λ = 3.215 of 3.822, so the count of three modes right of Re λ = −0.1 is not
-certified: a float64 count gives 3 at e = 0, 1/4000 and 1/2000 (*numerical evidence*), and "one physical growing mode"
-waits for that line. Section 5 lists the points of the review that are open.
+found in the argument, the operator, the fields' error terms or the bounds that changes a count. The pieces of the line
+Re λ = −0.1 above Im λ = 3.215 were made after that review, by the same program, and pass the review's own checks
+(section 5).
 
 [A_all_modes.md](A_all_modes.md) counts the growing modes at D = ∞. [A_all.md](A_all.md) section 7 has the solution for
 every real D in a box. This note joins the two: if no mode crosses a line Re λ = a for any D of a box that starts at
@@ -150,5 +153,13 @@ Of the review's repairs, those of the text are made above. Three are not made, a
   83eee7bdd. On the center of the same box it found a rise of 1.0000313 at the 8 nodes of largest e, of 1.02 allowed
   (`nk/margin1.log`) (review, section 7).
 
-The line Re λ = −0.1 past Im λ = 3.215 is the larger open point: until its records join to Im λ = ω, the count of three
-modes right of that line is *numerical evidence* only.
+**The left line, joined.** `mode_path.py` and the review's `mode_box_review.py cover` both accept the 43 records: they
+cover 0 ≤ Im λ ≤ 3.830 without a gap, and ω(e) is at most 3.822136. The two field files belong to centers 8.4e-15 apart,
+within the 9.0e-10 where the first box's zero is unique. The review's operator, built from the center alone, gives the
+norm of the inverse within 0.23% at 12 points of the new pieces (`norms --J=30`).
+
+    python3 mode_path.py F2.npz R1.jsonl R2.jsonl R3.jsonl R4.jsonl --re=-0.1       # exit 0; --mutate=drop, short: exit 1
+    python3 mode_box_review.py cover P1 R1.jsonl ... R4.jsonl --re=-0.1 --fields=F1.npz --cert=data/nk_box1.json \
+        --fields2=F2.npz --poly2=P2 --cert2=J2                                     # exit 0; --mutate=drop, far: exit 1
+
+Records, logs and centers: raw folder I361-modebox-mm5 (R1 `first/b1_m01.jsonl`, R2 to R4 `second/b1_m01_top*.jsonl`).

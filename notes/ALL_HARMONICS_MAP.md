@@ -348,11 +348,11 @@ the box's enclosure of Δ(D) to 2.7×10⁻¹⁸ (`nk_box_compare.py`, in `A_all.
 was given for its first step says the aim is "a computer-assisted existence proof of the self-similar critical solution
 at one finite D" (not in the repository; t5 should check it against the issue). If that is the "Done when": it is **met
 in the sense of L4** by T2 (D = 200 to 1000) and the single-D run at D = 2231 (this note), for the exact equations with
-every harmonic, in the class of T3, with *closes* for *certified*; it is **not met** for "critical" if that means one
-growing mode, and not met for "the computed solution", which is L5. The count at D = ∞ is `A_all_modes.md` (reviewed in
-`A_all_modes_review.md`). The count at finite D is `A_all_modes_box.md` (reviewed in `A_all_modes_box_review.md`): one
-mode right of Re λ = 1.5 for every D ≥ 2002 is *certified*, but the count of three right of Re λ = −0.1 is *numerical
-evidence* only, since the line Re λ = −0.1 is not complete, so "one growing mode" is not yet shown.
+every harmonic, in the class of T3, with *closes* for *certified*; for "critical" in the sense of one growing mode it is
+met from D = 2002 up, and it is **not met** for "the computed solution", which is L5. The count at D = ∞ is
+`A_all_modes.md` (reviewed in `A_all_modes_review.md`). The count at finite D is `A_all_modes_box.md` (reviewed in
+`A_all_modes_box_review.md`): exactly one growing physical mode for every D ≥ 2002, *certified*. Below D 2002 it is not
+certified.
 
 ## 7. Are the computed solutions the certified ones?
 

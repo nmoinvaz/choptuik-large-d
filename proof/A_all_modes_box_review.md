@@ -6,7 +6,8 @@ ac5c21eabd5c, the file that made the first records), `moved_by`, added to `field
 
 ## Verdict
 
-**The line Re −0.1 was not complete at 22:00 UTC.** It reached Im λ = 3.215 of 3.822.
+**The line Re −0.1 was not complete at 22:00 UTC.** It reached Im λ = 3.215 of 3.822. (Completed since, and
+checked with this review's program: [A_all_modes_box.md](A_all_modes_box.md) section 5.)
 
 No fault found in points 1 to 6 and 8 that changes a count or a bound's validity.
 
