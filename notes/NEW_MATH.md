@@ -96,3 +96,13 @@ Lines kept alive first: 1 with 2, 3, and 4.
   - *Already seen:* D 4000, ν 13 and 17: 1.5436 and 1.3922 against 1.542 and 1.391. D 1000, ν 17: 1.0726 against 1.0740.
   - *Forecast, no state of these read yet for this purpose:* the same formula holds for the second solution and for the third and fourth at large D,
     with each one's own ω, with an error of relative order 1/√n.
+  - **Outcome, 2026-12-25 05:02 UTC:** holds for all four (`crossover.py`; the check reads cosh(νω/√n) directly as the ratio of the two clocks' harmonics). The
+    measured shift over the forecast one, at the last clean ν: 0.875 (D 250), 0.932 (D 1000), 0.958 (D 4000) for the first solution, and at
+    D 1291 0.931, 0.929 and 0.897 for the second to the fourth (ν 13, 13, 7: those states keep fewer harmonics). The gap closes like 2/√n.
+- **Outcome of the 04:30 forecast on the next term, same time.** Proper time: **holds**. The exponent between ν 41 and 51 at D 4 is 1.296 and rising
+  (forecast 4/3); at D 5.5 1.52 (forecast 1.556); at D 8 1.68 (forecast 1.714). Solver's time: **failed**. There is a 1/ν term, 0.03 + 0.46i at D 4 and
+  about 0.08i at D 8, that is, a term (t − t*) ln(t − t*).
+- **2026-12-25 05:02 UTC, off the center at D = ∞, before looking.** The local solution is φ = ½ ln((t − t*)² − 2s): away from the center the point of strength 1
+  splits into two of strength ½, now along the real direction of the echo's phase.
+  - *Forecast:* with u = 2s/t², the harmonic ν of φ at u is the center's times ½[(1 + √u)^(iνω) + (1 − √u)^(iνω)], for small √u and large ν. So it
+    beats and nearly vanishes where νω√u = π/2, 3π/2, ... Test: solution 1 and 2, √u from 0.02 to 0.3, ν 9 to 31. Control: ω of the other solution.
