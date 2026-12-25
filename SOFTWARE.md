@@ -437,11 +437,11 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/lowd_sonic/` | 5 | Sideways marching on warped curves through the sonic valley of the low-D states (notes/LOW_D_SONIC.md). |
 | `solver/matter/` | 145 | Every published value of matter/published_values.csv against ours, in matter/published_compare.csv. |
 | `solver/matter/ellrs/src/` | 7 | ellrs: block 12 (horizon) of the l = 1 mode matrix in double-double, ell_ddm.DDEll's discrete operator in Rust (#1102). |
-| `solver/proof/` | 238 | The amplitude expansion with the harmonics truncated at \|mu\| <= M (the analogue of the M-harmonic lateral model), to measure order by order how much the … |
+| `solver/proof/` | 240 | The amplitude expansion with the harmonics truncated at \|mu\| <= M (the analogue of the M-harmonic lateral model), to measure order by order how much the … |
 | `solver/proof/capd_check/` | 3 | capd_check: an independent CAPD check of the M = 1 certificate |
 | `solver/proof/capd_flow/` | 7 | Start sets of capd_flow for the point certificate's path at M harmonics, and the certified state further along the start ray that a run's first leg is … |
 | `solver/proof/review/` | 8 | Review check R7 (agent RV): fixed_point.py's maxima over balls, monotonicity in R, and growth with the parameter box. |
-| `solver/proof/review_1079/` | 9 | Review of #1079, check 3: every number quoted in the issue's result comments against the raw logs and JSON files. |
+| `solver/proof/review_1079/` | 10 | Review of #1079, check 3: every number quoted in the issue's result comments against the raw logs and JSON files. |
 | `solver/proof/review_189/` | 6 | Compare capd_m5's enclosures with the stored certificate boxes (#189 review). |
 | `solver/proof/review_354/` | 4 | Term-by-term comparison of b3_gevrey_certificate.py's Phi with this review's Phi' (issue #354, step 4). |
 | `solver/proof/review_354/discs_m3/` | 4 | Lemma 6b1(3)'s discs: this review's records (disc_m3.py) against the stored rows (lemma6b1_runs_M3_cert), disc by disc (notes/P2_remaining.md 10, step D4). |
