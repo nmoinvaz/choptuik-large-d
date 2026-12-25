@@ -19,8 +19,10 @@ the recursion defines, built one index at a time (`P`).
 * `S6`: κ t² − (2N − 1) = N (2N − 1) ((4 − n) N − 2) / (n (N − 1)²) as an identity.
 * `echoA_spec`: `echoA` satisfies (S7): a_0 = 0, a_1 = N/(N − 1), and 2 (N − j) a_j = R_j for N ≠ j, j ≥ 2.
 
-Not in Lean here: that (S7) is the recursion of the slow curve of the plane system (`EchoFreeAlgebra.lean`). Each
-statement has a control: at n = 4 the signs are negative, and the strict inequality is needed.
+(S7) as the recursion of the formal slow curve of the plane system is `coeff_ser` in `DSS/EchoFreeAlgebra.lean`; that
+this curve is the one the node's analytic coordinates see is part of the hypothesis of `DSS/EchoFreeZero.lean`. Controls:
+R_2 = −6 at n = 4, R_2 = 0 at n = 3, k = 2 = 2/(4 − n) (the strict inequality is needed), (S7) false at j = N, and
+(S6) with the wrong sign (`echoR_control_n4`, `echoR_control_edge`, `echoA_spec_control`, `S6_control`).
 -/
 
 namespace DSS.EchoFreeSigns
