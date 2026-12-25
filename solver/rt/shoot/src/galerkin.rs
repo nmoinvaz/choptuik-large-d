@@ -1,0 +1,208 @@
+//! The shooting system in the harmonics of t up to a chosen one: the products still on all M points, the unknowns and
+//! the rows projected (S. A. Orszag, J. Atmos. Sci. 28 (1971) 1074; M / 3 is his 2/3 rule). The harmonics above are
+//! zero in every unknown. An ingoing wave of harmonic h is focused into the centre by a factor that grows fast with h
+//! (notes/RT_LARGE_D.md), so a residual in the grid's top harmonics moves the centre by that factor.
+use super::*;
+use multishoot::periodic::sin_cos_pi_od;
+use multisolver::subspace::{weak_subspace, Factors};
+use multidouble::linalg::ld_for;
+use multidouble::od::OD;
+use multidouble::precision::TransposeSolve;
+use rayon::prelude::*;
+
+/// E^T F(E y) = 0, E's columns the orthonormal harmonics of each field
+pub struct Galerkin<'a, P: Precision<Native>, const B: usize> {
+    sh: &'a Shooting<Rt<B>, B>,
+    /// per parity: the harmonics' numbers in half waves of t, and their values, by harmonic then point
+    basis: [(Vec<i64>, Vec<Vec<P::Scalar>>); 2],
+    /// (first unknown, first coefficient, parity) of each field, of the unknowns and of the rows
+    cols: Vec<(usize, usize, usize)>,
+    rows: Vec<(usize, usize, usize)>,
+    n: usize,
+}
+
+impl<'a, P: Precision<Native>, const B: usize> Galerkin<'a, P, B> {
+    /// top: the largest harmonic kept, in half waves of t (2 h for h whole waves)
+    pub fn new(sh: &'a Shooting<Rt<B>, B>, top: usize) -> Result<Self, String> {
+        let m = 8 * B;
+        if top < 2 || top > m {
+            return Err(format!("--harm: 1 to {}", m / 2));
+        }
+        let scalar = |x: OD| P::new(&x.x[..P::PARTS]);
+        let basis = [0, 1].map(|par| {
+            let (mut ks, mut v) = (vec![], vec![]);
+            for k in (par..=top).step_by(2) {
+                let w = if k == 0 || k == m { 1.0 } else { 2.0 };
+                let w = (OD::from_f64(w) / OD::from_f64(m as f64)).sqrt();
+                let at = |j: usize| sin_cos_pi_od((k * j) as i64, m as i64);
+                ks.push(k as i64);
+                v.push((0..m).map(|j| scalar(at(j).1 * w)).collect::<Vec<_>>());
+                if k != 0 && k != m {
+                    ks.push(-(k as i64));
+                    v.push((0..m).map(|j| scalar(at(j).0 * w)).collect());
+                }
+            }
+            (ks, v)
+        });
+        let field = |f: usize| usize::from(f >= eqs::S4);
+        let place = |par: Vec<usize>| {
+            let mut at = 0;
+            let v: Vec<_> = par.iter().enumerate().map(|(b, &p)| {
+                let c = (b * m, at, p);
+                at += basis[p].0.len();
+                c
+            }).collect();
+            (v, at)
+        };
+        let mut pc = vec![0, 0, 1];
+        (0..sh.k()).for_each(|_| pc.extend((0..NF).map(field)));
+        pc.extend([0, 0, 0, 1]);
+        let (cols, nc) = place(pc);
+        let (rows, nr) = place((0..NF * (sh.k() + 1)).map(|i| field(i % NF)).collect());
+        if nc != nr {
+            return Err(format!("{nc} coefficients, {nr} rows"));
+        }
+        Ok(Galerkin { sh, basis, cols, rows, n: nc + 1 })
+    }
+
+    fn down(&self, at: &[(usize, usize, usize)], x: &[P::Scalar]) -> Vec<P::Scalar> {
+        let m = 8 * B;
+        let mut y = vec![P::ZERO; self.n];
+        for &(i, c, p) in at {
+            for (k, e) in self.basis[p].1.iter().enumerate() {
+                y[c + k] = P::dot(e.iter().copied().zip(x[i..i + m].iter().copied()));
+            }
+        }
+        y[self.n - 1] = x[x.len() - 1];
+        y
+    }
+
+    /// the coefficients of a state's harmonics
+    pub fn coefficients(&self, z: &[Vec<f64>]) -> Vec<Vec<f64>> {
+        let x: Vec<P::Scalar> = (0..z[0].len()).map(|i| P::new(&z.iter().map(|p| p[i]).collect::<Vec<_>>())).collect();
+        split::<P>(&self.down(&self.cols, &x))
+    }
+
+    /// the state of the coefficients
+    pub fn state(&self, y: &[&[f64]]) -> Vec<Vec<f64>> {
+        let (m, at) = (8 * B, |i: usize| P::new(&y.iter().map(|p| p[i]).collect::<Vec<_>>()));
+        let mut x = vec![P::ZERO; self.sh.len()];
+        for &(i, c, p) in &self.cols {
+            let e = &self.basis[p].1;
+            for j in 0..m {
+                x[i + j] = P::dot((0..e.len()).map(|k| (e[k][j], at(c + k))));
+            }
+        }
+        *x.last_mut().unwrap() = at(self.n - 1);
+        split::<P>(&x)
+    }
+
+    /// what unknown i is: its place, field and harmonic
+    pub fn name(&self, i: usize) -> String {
+        let Some(b) = self.cols.iter().rposition(|c| c.1 <= i).filter(|_| i + 1 < self.n) else { return "mu".into() };
+        let k = self.basis[self.cols[b].2].0[i - self.cols[b].1];
+        let (at, f) = match b {
+            0..3 => ("0".into(), ["d2", "d3", "d4"][b]),
+            _ if b < 3 + NF * self.sh.k() => {
+                (format!("{}", self.sh.nodes[(b - 3) / NF]), ["w", "s2", "d2", "s3", "d3", "s4", "d4"][(b - 3) % NF])
+            }
+            _ => ("1".into(), ["p2", "m2", "m3", "m4"][b - 3 - NF * self.sh.k()]),
+        };
+        format!("{f}({at}) harmonic {}", k.abs() as f64 / 2.0)
+    }
+}
+
+fn split<P: Precision<Native>>(x: &[P::Scalar]) -> Vec<Vec<f64>> {
+    (0..P::PARTS).map(|q| x.iter().map(|&v| P::part(v, q)).collect()).collect()
+}
+
+impl<P: Precision<Native>, const B: usize> Problem<P> for Galerkin<'_, P, B> {
+    fn len(&self) -> usize {
+        self.n
+    }
+    fn residual(&self, y: &[&[f64]], par: bool) -> Result<Vec<P::Scalar>, String> {
+        let z = self.state(y);
+        let f = self.sh.residual::<P>(&z.iter().map(|v| &v[..]).collect::<Vec<_>>(), par)?;
+        Ok(self.down(&self.rows, &f))
+    }
+    fn jacobian(&self, y: &[&[f64]], par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
+        let z = self.state(y);
+        let (c, ld) = self.sh.jacobian::<P>(&z.iter().map(|v| &v[..]).collect::<Vec<_>>(), par)?;
+        let (m, l, lr) = (8 * B, self.sh.len(), ld_for(self.n));
+        let one = [vec![P::ONE]];
+        // each field's columns combined, then their rows
+        let fields: Vec<(usize, usize, &[Vec<P::Scalar>])> =
+            self.cols.iter().map(|&(i, c, p)| (i, c, &self.basis[p].1[..])).chain([(l - 1, self.n - 1, &one[..])]).collect();
+        let jobs: Vec<(usize, usize, &[P::Scalar])> =
+            fields.iter().flat_map(|&(i, c, e)| e.iter().enumerate().map(move |(k, v)| (i, c + k, &v[..]))).collect();
+        let done: Vec<Vec<P::Scalar>> = jobs
+            .par_iter()
+            .map(|&(i, _, e)| {
+                let mut x = vec![P::ZERO; l];
+                for b in (0..l).step_by(m) {
+                    let r = b..(b + m).min(l);
+                    if (0..e.len()).all(|j| c[0][(i + j) * ld + r.start..(i + j) * ld + r.end].iter().all(|&v| v == 0.0)) {
+                        continue;
+                    }
+                    for a in r {
+                        let at = |j: usize| P::new(&c.iter().map(|p| p[(i + j) * ld + a]).collect::<Vec<_>>());
+                        x[a] = P::dot(e.iter().enumerate().map(|(j, &v)| (v, at(j))));
+                    }
+                }
+                self.down(&self.rows, &x)
+            })
+            .collect();
+        let mut out = vec![vec![0.0; lr * self.n]; P::PARTS];
+        for (&(_, k, _), x) in jobs.iter().zip(&done) {
+            for (a, &v) in x.iter().enumerate() {
+                (0..P::PARTS).for_each(|q| out[q][k * lr + a] = P::part(v, q));
+            }
+        }
+        Ok((out, lr))
+    }
+}
+
+/// --harm=h as the half waves of t it keeps (every harmonic by default)
+pub fn top(o: &Opts, m: usize) -> Result<usize, String> {
+    let h = o.kw.get("harm").map_or(Ok(m as f64 / 2.0), |v| v.parse::<f64>().map_err(|e| format!("--harm: {e}")))?;
+    Ok((2.0 * h).round() as usize)
+}
+
+/// Newton's method in the harmonics kept, with exact Jacobians in P
+pub fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<Solved, String> {
+    let sh = layout::<B>(s, o)?;
+    let (tol, bar) = if np == 4 { (1e-55, 1e-45) } else { (5e-28, 1e-24) };
+    let g = Galerkin::<P, B>::new(&sh, top(o, s.m)?)?;
+    let mut y = g.coefficients(&s.parts(np));
+    let t = Instant::now();
+    let opts = NewtonOpts { tol, floor_cut: 10.0, max_iter: o.iter, ..Default::default() };
+    let r = multisolver::newton::newton::<P, _>(&g, &mut y, &opts)?;
+    let list = |v: &[f64]| v.iter().map(|v| format!("{v:.1e}")).collect::<Vec<_>>().join(" ");
+    println!("  Newton |F| {}; |dz| {}; scale {}; {:?}; {} unknowns, {:.1} s", list(&r.fnorm), list(&r.dz_bar), list(&r.scale), r.stop, g.n, t.elapsed().as_secs_f64());
+    let z = g.state(&y.iter().map(|v| &v[..]).collect::<Vec<_>>());
+    Ok((StateFile { z, ..s.clone() }, r.converged || *r.fnorm.last().unwrap() < bar, r.first_contraction(), f64::NAN))
+}
+
+fn sigma_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<(), String> {
+    let sh = layout::<B>(s, o)?;
+    let int = |k: &str, d: usize| o.kw.get(k).map_or(Ok(d), |v| v.parse::<usize>().map_err(|e| format!("--{k}: {e}")));
+    let (w, sweeps, top) = (int("weak", 4)?, int("sweeps", 3)?, top(o, s.m)?);
+    let g = Galerkin::<P, B>::new(&sh, top)?;
+    let y = g.coefficients(&s.parts(np));
+    let f = Factors::<P>::new(&g, &y.iter().map(|v| &v[..]).collect::<Vec<_>>(), true)?;
+    let (v, sv) = weak_subspace(&f, w, sweeps, 1);
+    let big = |v: &[f64]| (0..v.len()).max_by(|&a, &b| v[a].abs().total_cmp(&v[b].abs())).unwrap();
+    println!("svals {} {} M {} harm {} last {} unknowns {} norm1 {:.2e} smallest {} at {}", pname(s.w), s.d.hi, s.m, top as f64 / 2.0, sh.eq.last, g.n, f.norm1,
+        sv.iter().map(|x| format!("{x:.3e}")).collect::<Vec<_>>().join(" "),
+        v.iter().map(|x| g.name(big(x))).collect::<Vec<_>>().join(", "));
+    Ok(())
+}
+
+/// the smallest singular values of the Jacobian and the largest unknown of each one's direction
+pub fn sigma<const B: usize>(s: &StateFile, o: &Opts) -> Result<(), String> {
+    if o.quad {
+        sigma_in::<Quad, B>(s, o, 4)
+    } else {
+        sigma_in::<Double, B>(s, o, 2)
+    }
+}

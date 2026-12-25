@@ -11,6 +11,8 @@ description = "The Reiterer-Trubowitz equations of the discretely self-similar s
 all-sizes = []
 # 128, 192 and 256 points
 large-sizes = []
+# 16, 24, 32 and 48 only, for work on the code
+few-sizes = []
 
 [dependencies]
 # the newest releases

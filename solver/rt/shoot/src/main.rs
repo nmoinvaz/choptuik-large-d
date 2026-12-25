@@ -4,6 +4,8 @@
 //!   rtshoot newton STATE OUT [--prec=d|q] [--iter=N]         Newton's method from STATE
 //!   rtshoot regrid STATE OUT [--nodes=x,...] [--M=m]         the state at other nodes, on another number of t points
 //!   rtshoot modes STATE [--rates=r,..] [--scan=a,b,n] [--box=re0,re1,im0,im1] ...   the modes exp(rate t) (below)
+//!   rtshoot svals STATE [--prec=d|q] [--weak=n]              the smallest singular values in the harmonics of t (`galerkin`)
+//!   rtshoot predict OUT STATE [STATE2 ...] --to=D [--by=D|1/D|D^-1/2]  the start at D, extrapolated from the states
 //!   rtshoot jac STATE OUT                                    the Jacobian, as f64 values by columns
 //!   rtshoot walk OUTDIR STATE [STATE2 ...] --to=D            continuation in D (multisolver's `walk`) from solved states
 //!   rtshoot walk OUTDIR --to=D                               the same walk, resumed from OUTDIR/last.txt
@@ -20,6 +22,9 @@
 //! ends an f64 solve where the first Jacobian's updates stop contracting, whatever |F| is. A state is a text file:
 //! `rtshoot 1`, then lines `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns in
 //! hexadecimal. solver/rt/rt_shoot.py reads and writes them, and maps other states to them.
+//!
+//! newton --cut=s[,...]: the solve without the directions of singular values below s, for large D (`strong`, whose options
+//! are there); --harm=h solves for the harmonics of t up to h only (`galerkin`).
 //!
 //! A state in W = eps w and eps (the
 //! equations have no pole at D = 3: solver/rt/rt_shoot_weqs_check.py) has the line `vars W` and `eps hi lo` in place of
@@ -46,8 +51,10 @@
 //! at most --ks_max at the light cone, whose node then moves nearer to 1), and when mu has fallen so far that the end
 //! nodes are too far in. OUTDIR gets D<D>.rts and a row of walk.csv per point, and last.txt.
 mod eqs;
+mod galerkin;
 mod modes;
 mod stair;
+mod strong;
 use eqs::{Rt, MUT_COEF, MUT_CONE, MUT_EPS, MUT_NONE, MUT_WSRC, NF};
 use multishoot::lane::{Fun, DV};
 use multishoot::periodic::{sin_cos_grid, spectrum, Parity, Resampler};
@@ -946,6 +953,12 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
 }
 
 fn solve<const B: usize>(s: &StateFile, o: &Opts) -> Result<Solved, String> {
+    if o.kw.contains_key("cut") {
+        return if o.quad { strong::solve_in::<Quad, B>(s, o, 4) } else { strong::solve_in::<Double, B>(s, o, 2) };
+    }
+    if o.kw.contains_key("harm") {
+        return if o.quad { galerkin::solve_in::<Quad, B>(s, o, 4) } else { galerkin::solve_in::<Double, B>(s, o, 2) };
+    }
     if o.quad {
         solve_in::<Quad, B>(s, o, 4)
     } else {
@@ -972,11 +985,13 @@ macro_rules! sized {
         match $m {
             32 => $($f)::+::<4>($($a),*),
             48 => $($f)::+::<6>($($a),*),
+            #[cfg(not(feature = "few-sizes"))]
             64 => $($f)::+::<8>($($a),*),
+            #[cfg(not(feature = "few-sizes"))]
             96 => $($f)::+::<12>($($a),*),
-            #[cfg(feature = "all-sizes")]
+            #[cfg(any(feature = "all-sizes", feature = "few-sizes"))]
             16 => $($f)::+::<2>($($a),*),
-            #[cfg(feature = "all-sizes")]
+            #[cfg(any(feature = "all-sizes", feature = "few-sizes"))]
             24 => $($f)::+::<3>($($a),*),
             #[cfg(feature = "all-sizes")]
             40 => $($f)::+::<5>($($a),*),
@@ -1083,6 +1098,58 @@ fn regrid(s: &StateFile, out: &str, o: &Opts) -> Result<bool, String> {
     };
     println!("  M {m}, nodes {nodes:?}");
     moved(s, &nodes, m, o)?.write(out).map(|_| true)
+}
+
+/// The variable of the prediction in D
+#[derive(Clone, Copy, PartialEq)]
+enum By {
+    D,
+    Inverse,
+    InverseRoot,
+}
+
+/// The state at D predicted by Lagrange's polynomial through the given ones (their grids alike): in D, or in 1/D or
+/// D^-1/2 for the fields times sqrt(D) and for mu
+fn predict(h: &[StateFile], d: f64, by: By) -> StateFile {
+    let at = |d: DD| match by {
+        By::D => d,
+        By::Inverse => DD::ONE / d,
+        By::InverseRoot => DD::ONE / d.sqrt(),
+    };
+    let t = at(DD::from_f64(d));
+    let n = h[0].z[0].len();
+    let mut out = StateFile { d: DD::from_f64(d), z: vec![vec![0.0; n]; 2], ..h[0].clone() };
+    let w: Vec<DD> = (0..h.len())
+        .map(|i| {
+            let mut a = DD::ONE;
+            for j in 0..h.len() {
+                if j != i {
+                    a = a * (t - at(h[j].d)) / (at(h[i].d) - at(h[j].d));
+                }
+            }
+            a
+        })
+        .collect();
+    let size: Vec<DD> = h.iter().map(|s| if by == By::D { DD::ONE } else { (s.d / DD::from_f64(d)).sqrt() }).collect();
+    for i in 0..n {
+        let mut v = DD::ZERO;
+        for ((s, wi), size) in h.iter().zip(&w).zip(&size) {
+            let lo = if s.z.len() > 1 { s.z[1][i] } else { 0.0 };
+            v = v + DD::new(s.z[0][i], lo) * *wi * if i + 1 < n { *size } else { DD::ONE };
+        }
+        out.z[0][i] = v.hi;
+        out.z[1][i] = v.lo;
+    }
+    out
+}
+
+fn by(kw: &HashMap<String, String>) -> Result<By, String> {
+    match kw.get("by").map(|v| v.as_str()) {
+        None | Some("D") => Ok(By::D),
+        Some("1/D") => Ok(By::Inverse),
+        Some("D^-1/2") => Ok(By::InverseRoot),
+        Some(v) => Err(format!("--by={v}: D, 1/D or D^-1/2")),
+    }
 }
 
 /// The walk's variable p and what its history holds: D and the states, or eps = sqrt(D - 3) and the states with eps
@@ -1491,13 +1558,15 @@ fn run() -> Result<bool, String> {
         Some("early") => MUT_NONE,
         Some("wsrc") => MUT_WSRC,
         Some("eps") => MUT_EPS,
-        Some(k) => return Err(format!("--mutate={k}: coef, cone, early, wsrc or eps")),
+        Some("strong") => strong::MUT_STRONG,
+        Some(k) => return Err(format!("--mutate={k}: coef, cone, early, wsrc, eps or strong")),
     };
     let known = [
         "jac", "ends", "lanes", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "slow", "M", "nodes", "to",
         "step", "min_step", "max_step", "var", "order", "theta", "err", "jump", "constraint", "constraint_ratio", "top", "Ms",
         "tail", "kmax", "ks_max", "steps", "ends_in", "keep", "fix", "near", "slope", "det", "vars", "root",
         "rates", "tol", "scan", "box", "trend", "beyn", "out", "vectors", "refine", "poly", "poly_bar", "span", "lu",
+        "harm", "cut", "weak", "sweeps", "last", "chord", "perturb", "stage", "dirs", "by",
     ];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
         return Err(format!("unknown option --{k}"));
@@ -1529,6 +1598,19 @@ fn run() -> Result<bool, String> {
             }
             Ok(true)
         }
+        ["svals", f] => {
+            let s = StateFile::read(f)?;
+            sized!(s.m, galerkin::sigma(&s, &o)).map(|_| true)
+        }
+        ["predict", out, files @ ..] if !files.is_empty() => {
+            let mut h = files.iter().map(|f| StateFile::read(f)).collect::<Result<Vec<_>, _>>()?;
+            if let Some(f) = h.iter().find(|f| f.w || f.m != h[0].m || f.nodes != h[0].nodes) {
+                return Err(format!("predict: the state at {} {} is not on the first one's grid, or in W", pname(f.w), f.d.hi));
+            }
+            let d = kw.get("to").ok_or("predict needs --to=D")?.parse().map_err(|e| format!("--to: {e}"))?;
+            h.sort_by(|a, b| a.d.hi.total_cmp(&b.d.hi));
+            predict(&h, d, by(&kw)?).write(out).map(|_| true)
+        }
         ["regrid", f, out] => regrid(&StateFile::read(f)?, out, &o),
         ["mirror", f, out] => mirror(&StateFile::read(f)?)?.write(out).map(|_| true),
         ["convert", f, out] => {
@@ -1544,7 +1626,7 @@ fn run() -> Result<bool, String> {
             sized!(s.m, modes::jacobian(&s, out, &o)).map(|_| true)
         }
         ["walk", dir, files @ ..] => walk(dir, files, &o),
-        _ => Err("rtshoot resid STATE | newton STATE OUT | regrid STATE OUT | convert STATE OUT --vars=W|w | mirror STATE OUT | sigma STATE... | modes STATE | jac STATE OUT | walk OUTDIR [STATE...] --to=D".into()),
+        _ => Err("rtshoot resid STATE | newton STATE OUT | regrid STATE OUT | convert STATE OUT --vars=W|w | mirror STATE OUT | sigma STATE... | svals STATE | predict OUT STATE... --to=D | modes STATE | jac STATE OUT | walk OUTDIR [STATE...] --to=D".into()),
     }
 }
 
