@@ -1,22 +1,42 @@
 """The growing modes `rtshoot modes` finds, as a table, and their check.
 
     python3 solver/rt/rt_shoot_modes.py add SOLUTION LOG ... [--csv=solver/rt/data/rt_modes.csv]
-    python3 solver/rt/rt_shoot_modes.py check [--csv=...] [--bar=1e-9]
+    python3 solver/rt/rt_shoot_modes.py boxes SOLUTION STATE LOG ... [--boxes=solver/rt/data/rt_boxes.csv]
+    python3 solver/rt/rt_shoot_modes.py signs SOLUTION STATE LOG [--csv=...]
+    python3 solver/rt/rt_shoot_modes.py states SOLUTION STATE ... [--csv=...]
+    python3 solver/rt/rt_shoot_modes.py check [--csv=...] [--bar=1e-9] [--mutate=drop|basis|sign]
     python3 solver/rt/rt_shoot_modes.py zeros STATE FILE [--im=-0.02,0.52] [--cut=1e-9] [--out=VECTORS]
     python3 solver/rt/rt_shoot_modes.py lift STATE VECTORS STATE2 OUT [--real=-0.05]
     python3 solver/rt/rt_shoot_modes.py kinds SOLUTION STATE VECTORS LOG [--csv=...] [--mutate=w]
 
-add reads the logs of `rtshoot modes STATE --rates=...` (one state each, or several one after another) and puts a row per zero of
-det M into the CSV; a row of the same solution, D, M and rate is replaced. rate is per unit of RT's t, lambda = (4 pi / Delta) rate
-per unit of our tau, and gamma = 1 / lambda for a real one. residual is |M v| / (|M| |v|) of the
-zero's vector, constraint its linearized constraint and angle the sine of its angle to the nearest gauge vector, both relative; a row
-made by add has none of the three. The gauge vector of f = s^2 sits at a pole of det M (omega_3, order 0), so its residual stays
-near 1e-6.
+add reads the logs of `rtshoot modes STATE --rates=...` (one state each, or several one after another) and puts a row
+per zero of det M into the CSV; a row of the same solution, D, M and rate is replaced. rate is per unit of RT's t,
+lambda = (4 pi / Delta) rate per unit of our tau, and gamma = 1 / lambda for a real one. residual is |M v| / (|M| |v|)
+of the zero's vector, constraint its linearized constraint and angle the sine of its angle to the nearest gauge vector,
+both relative; a row made by add has none of the three. The gauge vector of f = s^2 sits at a pole of det M (omega_3,
+order 0), so its residual stays near 1e-6.
 
-check, exit 1 when one fails: a gauge row's rate is mu, to the bar at the largest M and to 1e-6 below it; the first solution's gamma at its largest
-M is hp/data/gamma_all.csv's, best row at that D, to that row's error or the bar, whichever is larger; the rates of
-the largest two M of a mode agree to 1e-6; and a mode's constraint falls by half or more from each M to the next. A zero that
-violates the constraint at both M is no mode and is not compared. A log made with --mutate=coef must fail the second.
+basis says how much a row proves. winding: a box of rt_boxes.csv at the same solution, D and M holds the rate and
+closes, so these rows are all the zeros in that box. found: the zero is there, but nothing says that no other one is
+near. sign: no zero, but the sign of det M at that real rate.
+
+state_residual is how far the state itself misses RT's equations at that M, the largest mismatch of rt_shoot_check.py. A
+state cut down from a larger M rather than solved misses by its cut harmonics (8e-4 at D 3.003 and M 32). kinds and
+signs write it, and states fills it in for the rows of the same solution, D, M and mu.
+
+boxes puts the winding boxes of the logs of `rtshoot modes STATE --box=...` into rt_boxes.csv, with the state's poles
+inside (rt_shoot_poles.py). A box closes when its winding number is the table's zeros inside less the poles, and the
+winding's sum is that of the zeros less that of the poles, to 0.005. signs puts the values of a log of --scan=a,b,n into
+the table.
+
+check, exit 1 when one fails: a gauge row's rate is mu, to the bar at the largest M and to 1e-6 below it; the first
+solution's gamma at its largest M is hp/data/gamma_all.csv's, best row at that D, to that row's error or the bar,
+whichever is larger; the rates of the largest two M of a mode agree to 1e-6; and a mode's constraint falls by half or
+more from each M to the next. A zero that violates the constraint at both M is no mode and is not compared. Every box
+closes, every row's basis is the one the boxes give, and every row has its state's residual. The signs change once at
+each D and M, between the rates next to 0 (the gauge zero), and are the same at every D of one M: an odd number of real
+zeros crossing a rate between two D would change one. A log made with --mutate=coef must fail the second; --mutate=drop
+takes a zero out of a closed box, basis calls a found row winding, and sign turns one sign: each must fail.
 
 zeros takes FILE of `rtshoot modes STATE --beyn=re,im,a,b,points,columns --out=FILE`, the columns M(rate)^-1 V on an ellipse, and
 gives every zero of det M inside it with its vector, by the contour integrals of W.-J. Beyn (arXiv:1003.1580, Linear Algebra Appl.
@@ -26,8 +46,8 @@ Singular values under 1e-12 of the largest entry of M^-1 V are rounding, so an e
 --out writes the vectors, for `rtshoot modes STATE --vectors=VECTORS --refine=2 --out=REFINED`, whose LOG holds |M v| / |M| |v|.
 Zeros outside the ellipse or --im are dropped; the rates repeat modulo i, so the default holds each once and conjugates apart.
 
-lift puts the vectors of STATE with Re rate above --real on STATE2's points of t (the same solution and nodes at another M), to
-start a refinement there.
+lift puts the vectors of STATE with Re rate above --real on STATE2's points of t (the same solution and nodes at another
+M), to start a refinement there.
 
 kinds takes the refined vectors and says what each is, with a row in the CSV for each with |M v| / |M| |v| under 1e-5:
   constraint  the linearized constraint at the nodes (the part of Omega_1^+- the system does not impose), over the size of its
@@ -50,13 +70,21 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CSV = os.path.join(HERE, "data", "rt_modes.csv")
-COLS = ["solution", "D", "M", "rate", "rate_im", "mu", "lambda", "lambda_im", "gamma", "kind", "residual", "constraint", "angle", "seconds"]
+BOXES = os.path.join(HERE, "data", "rt_boxes.csv")
+COLS = ["solution", "D", "M", "rate", "rate_im", "mu", "lambda", "lambda_im", "gamma", "kind", "basis", "residual", "constraint", "angle",
+        "state_residual", "seconds"]
+BOX_COLS = ["solution", "D", "M", "re0", "re1", "im0", "im1", "winding", "sum", "sum_im", "poles", "poles_sum", "poles_sum_im", "values",
+            "seconds"]
+SCAN = re.compile(r"scan (\S+) ln\|det\| \S+ sign ([+-])")
 HEAD = re.compile(r"modes: D (\S+) M (\d+) mu (\S+) Delta (\S+)")
 ROW = re.compile(r"from \S+ rate (\S+) (\S+)i, lambda (\S+) (\S+)i, 1/lambda [^,;]+(?:, det (\S+?))?; (\d+) s")
 
 
 def load(path):
-    return list(csv.DictReader(open(path))) if os.path.exists(path) else []
+    if not os.path.exists(path):
+        return []
+    with open(path) as f:
+        return [{"basis": ""} | r for r in csv.DictReader(f)]
 
 
 def add(sol, logs, path):
@@ -72,24 +100,154 @@ def add(sol, logs, path):
                 im = lambda v: "0" if abs(v) < 1e-12 else repr(v)
                 gauge = abs(a - float(mu)) < 1e-3 and abs(b) < 1e-3
                 new = dict(zip(COLS, [sol, D, M, repr(a), im(b), mu, repr(la), im(lb), repr(1 / la) if im(b) == "0" else "",
-                                      "gauge: shift of u" if gauge else "physical" if sol == "1" else "other", "", "", "", m[6]]))
-                rows = [r for r in rows if not ((r["solution"], r["D"], r["M"]) == (sol, D, M) and math.hypot(
+                                      "gauge: shift of u" if gauge else "physical" if sol == "1" else "other", "", "", "", "", "", m[6]]))
+                rows = [r for r in rows if r["basis"] == "sign" or not ((r["solution"], r["D"], r["M"]) == (sol, D, M) and math.hypot(
                     float(r["rate"]) - a, float(r["rate_im"]) - b) < 1e-3)] + [new]
     save(path, rows)
 
 
-def save(path, rows):
-    rows.sort(key=lambda r: (int(r["solution"]), float(r["D"]), int(r["M"]), float(r["rate_im"]), float(r["rate"])))
+def modes(rows):
+    return [r for r in rows if r["basis"] != "sign"]
+
+
+def closes(box, rows):
+    """Whether the zeros of the table inside a box account for its winding number and sum: (the zeros, yes or no)"""
+    b = [float(box[k]) for k in ("re0", "re1", "im0", "im1")]
+    inside = [r for r in modes(rows) if (r["solution"], float(r["D"]), r["M"]) == (box["solution"], float(box["D"]), box["M"]) and
+              b[0] < float(r["rate"]) < b[1] and b[2] < float(r["rate_im"]) < b[3]]
+    total = sum(complex(float(r["rate"]), float(r["rate_im"])) for r in inside) - complex(float(box["poles_sum"]), float(box["poles_sum_im"]))
+    return inside, int(box["winding"]) == len(inside) - int(box["poles"]) and abs(
+        total - complex(float(box["sum"]), float(box["sum_im"]))) < 0.005
+
+
+def set_basis(rows, boxes):
+    counted = [id(r) for b in boxes for inside, ok in [closes(b, rows)] if ok for r in inside]
+    for r in modes(rows):
+        r["basis"] = "winding" if id(r) in counted else "found"
+
+
+def add_boxes(sol, state, logs, path):
+    from rt_shoot_poles import BOX, inside, poles
+    ps, at, mu = poles(state)
+    rows = load(path)
+    for log in logs:
+        for line in open(log):
+            if m := HEAD.search(line):
+                head = m
+            elif m := BOX.search(line):
+                if m[6] != "resolved" or float(head[1]) != at or abs(float(head[3]) - mu) > 1e-9:
+                    sys.exit(f"{log}: a box that is not resolved, or of another state than {state}")
+                p = inside(ps, [float(v) for v in m.groups()[:4]])
+                new = [sol, f"{at:.17g}", head[2], *m.groups()[:5], m[7], m[8], str(len(p)), f"{sum(p).real:.6f}", f"{sum(p).imag:.6f}", m[9], m[10]]
+                rows = [r for r in rows if [r[k] for k in BOX_COLS[:7]] != new[:7]] + [dict(zip(BOX_COLS, new))]
+    rows.sort(key=lambda r: (int(r["solution"]), float(r["D"]), int(r["M"]), float(r["re0"]), float(r["re1"])))
+    write(path, BOX_COLS, rows)
+
+
+def misses(h, z):
+    """How far a state misses its equations"""
+    from rt_shoot_check import mismatch
+    return f"{mismatch(h, z, ends=True, log=lambda s: None)[0]:.1e}"
+
+
+def states(sol, files, path):
+    from rt_shoot import read
+    rows = load(path)
+    for f in files:
+        h, z = read(f)
+        mine = [r for r in rows if (r["solution"], float(r["D"]), r["M"]) == (sol, h["D"], str(h["M"]))
+                and abs(float(r["mu"]) - float(z.sum(axis=0)[-1])) < 1e-15]
+        if not mine:
+            sys.exit(f"{f}: no row of solution {sol} at D {h['D']} and M {h['M']} has its mu")
+        left = misses(h, z)
+        for r in mine:
+            r["state_residual"] = left
+        print(f"{os.path.basename(f)}: {left} for {len(mine)} rows")
+    save(path, rows)
+
+
+def signs(sol, state, log, path):
+    from rt_shoot import read
+    h, z = read(state)
+    left = misses(h, z)
+    rows = load(path)
+    for line in open(log):
+        if m := HEAD.search(line):
+            here, M, mu = (float(m[1]), int(m[2])) == (h["D"], h["M"]), m[2], m[3]
+        elif (m := SCAN.search(line)) and here:
+            D = f"{h['D']:.17g}"
+            new = dict.fromkeys(COLS, "") | dict(solution=sol, D=D, M=M, rate=repr(float(m[1])), rate_im="0", mu=mu,
+                                                 kind="det > 0" if m[2] == "+" else "det < 0", basis="sign", state_residual=left)
+            rows = [r for r in rows if [r[k] for k in ("solution", "D", "M", "rate", "basis")] != [sol, D, M, new["rate"], "sign"]] + [new]
+    save(path, rows)
+
+
+def write(path, cols, rows):
     with open(path + ".tmp", "w", newline="") as f:
-        w = csv.DictWriter(f, COLS, lineterminator="\n", extrasaction="ignore")
+        w = csv.DictWriter(f, cols, lineterminator="\n", extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)
     os.replace(path + ".tmp", path)
     print(f"{path}: {len(rows)} rows")
 
 
-def check(path, bar):
-    rows, bad = load(path), 0
+def save(path, rows):
+    set_basis(rows, load(BOXES))
+    rows.sort(key=lambda r: (int(r["solution"]), float(r["D"]), int(r["M"]), float(r["rate_im"]), float(r["rate"])))
+    write(path, COLS, rows)
+
+
+def mutated(rows, how):
+    if how == "drop":
+        rows.remove(next(r for r in rows if r["basis"] == "winding" and r["kind"] == "physical"))
+    elif how == "basis":
+        next(r for r in rows if r["basis"] == "found" and r["kind"] == "physical")["basis"] = "winding"
+    elif how == "sign":
+        r = next(r for r in rows if r["basis"] == "sign")
+        r["kind"] = {"det > 0": "det < 0", "det < 0": "det > 0"}[r["kind"]]
+    elif how:
+        sys.exit(f"--mutate={how}: drop, basis or sign")
+
+
+def check_basis(rows, boxes):
+    """The number of boxes that do not close, rows with another basis than the boxes give, and signs that are not as expected"""
+    bad = 0
+    for b in boxes:
+        inside, ok = closes(b, rows)
+        bad += not ok
+        print(f"solution {b['solution']} D {b['D'][:12]:12s} M {b['M']:>3s} box {b['re0']}..{b['re1']} + ({b['im0']}..{b['im1']})i: winding "
+              f"{b['winding']}, {len(inside)} zeros, {b['poles']} poles{'' if ok else ' FAIL'}")
+    was = [r["basis"] for r in modes(rows)]
+    set_basis(rows, boxes)
+    for a, r in zip(was, modes(rows)):
+        if a != r["basis"]:
+            bad += 1
+            print(f"solution {r['solution']} D {r['D']} M {r['M']} rate {r['rate']}: {a}, but the boxes give {r['basis']} FAIL")
+    at = {}
+    for r in rows:
+        if r["basis"] == "sign":
+            at.setdefault((r["solution"], r["M"]), {}).setdefault(r["D"], {})[float(r["rate"])] = r["kind"]
+    for (sol, M), by_D in at.items():
+        for D, s in by_D.items():
+            x = sorted(s)
+            flips = [(a, b) for a, b in zip(x, x[1:]) if s[a] != s[b]]
+            ok = len(flips) == 1 and flips[0][0] < 0 < flips[0][1]
+            same = all(s[a] == t[a] for t in by_D.values() for a in s if a in t)
+            bad += not ok or not same
+            print(f"solution {sol} D {D[:12]:12s} M {M:>3s} det M at {', '.join(f'{a:+g}' for a in x)}: {' '.join(s[a][4] for a in x)}"
+                  f"{'' if ok else ' FAIL: not one change, at 0'}{'' if same else ' FAIL: another sign at another D'}")
+    return bad
+
+
+def check(path, bar, how=None):
+    rows = load(path)
+    mutated(rows, how)
+    bad = check_basis(rows, load(BOXES))
+    for r in rows:
+        if not r["state_residual"]:
+            bad += 1
+            print(f"solution {r['solution']} D {r['D']} M {r['M']} rate {r['rate']}: no state_residual FAIL")
+    rows = modes(rows)
     ref = {}
     with open(os.path.join(HERE, "..", "..", "hp", "data", "gamma_all.csv")) as f:
         for r in csv.DictReader(f):
@@ -255,7 +413,7 @@ VEC = re.compile(r"vector (\d+)\b.*\|M v\| / \|M\| \|v\| (?:= )?([^;\s]+)(?:; (\
 
 def coarser(rows, sol, D, M, r):
     """The nearest row at the next smaller M within 1e-2 of the rate r, or None"""
-    near = [w for w in rows if w["solution"] == sol and float(w["D"]) == D and int(w["M"]) < M and
+    near = [w for w in modes(rows) if w["solution"] == sol and float(w["D"]) == D and int(w["M"]) < M and
             abs(complex(float(w["rate"]), float(w["rate_im"])) - r) < 1e-2]
     M = max((int(w["M"]) for w in near), default=0)
     return min((w for w in near if int(w["M"]) == M), key=lambda w: abs(complex(float(w["rate"]), float(w["rate_im"])) - r), default=None)
@@ -270,7 +428,7 @@ def kinds(sol, state, path, log, out, mutate):
     k, n = (int(q) for q in np.fromfile(path, "<u8", 2))
     a = np.fromfile(path, "<f8", offset=16).reshape(k, 2 + 2 * n)
     res = {int(m[1]): (m[2], m[3] or "") for m in VEC.finditer(open(log).read())}
-    rows = load(out) if out else []
+    rows, left = load(out) if out else [], misses(h, parts)
     print(f"{os.path.basename(state)}: D {h['D']:.6g} M {M} mu {mu:.15f}")
     for q, row in enumerate(a):
         r, v = complex(row[0], row[1]), row[2:2 + n] + 1j * row[2 + n:]
@@ -291,8 +449,9 @@ def kinds(sol, state, path, log, out, mutate):
               f"angle {angle:.1e}  {kind}")
         im = "0" if abs(r.imag) < 1e-11 else repr(r.imag)
         new = dict(zip(COLS, [sol, f"{h['D']:.17g}", str(M), repr(r.real), im, f"{mu:.16f}", repr(la.real), "0" if im == "0" else repr(la.imag),
-                              repr(1 / la.real) if im == "0" and kind == "physical" else "", kind, res[q][0], f"{c:.1e}", f"{angle:.1e}", res[q][1]]))
-        rows = [w for w in rows if not ((w["solution"], float(w["D"]), w["M"]) == (sol, h["D"], str(M)) and math.hypot(
+                              repr(1 / la.real) if im == "0" and kind == "physical" else "", kind, "", res[q][0], f"{c:.1e}", f"{angle:.1e}",
+                              left, res[q][1]]))
+        rows = [w for w in rows if w["basis"] == "sign" or not ((w["solution"], float(w["D"]), w["M"]) == (sol, h["D"], str(M)) and math.hypot(
             float(w["rate"]) - r.real, float(w["rate_im"]) - r.imag) < 1e-6)] + [new]
     if out and mutate and os.path.realpath(out) == os.path.realpath(CSV):
         sys.exit("kinds: --mutate writes to a copy of the table only, give another --csv")
@@ -312,7 +471,14 @@ def main():
     elif pos[:1] == ["kinds"] and len(pos) == 5:
         kinds(*pos[1:], kw.get("csv"), kw.get("mutate"))
     elif pos == ["check"]:
-        check(kw.get("csv", CSV), float(kw.get("bar", 1e-9)))
+        check(kw.get("csv", CSV), float(kw.get("bar", 1e-9)), kw.get("mutate"))
+    elif pos[:1] == ["boxes"] and len(pos) > 3:
+        add_boxes(pos[1], pos[2], pos[3:], kw.get("boxes", BOXES))
+        save(kw.get("csv", CSV), load(kw.get("csv", CSV)))
+    elif pos[:1] == ["states"] and len(pos) > 2:
+        states(pos[1], pos[2:], kw.get("csv", CSV))
+    elif pos[:1] == ["signs"] and len(pos) == 4:
+        signs(*pos[1:], kw.get("csv", CSV))
     else:
         sys.exit(__doc__)
 

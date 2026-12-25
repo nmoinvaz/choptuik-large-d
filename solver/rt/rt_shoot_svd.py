@@ -3,11 +3,11 @@ along them, which sets the size of Newton's basin.
 
     python3 solver/rt/rt_shoot_svd.py RTSHOOT STATE.rts ... [--k=6] [--eps=1e-4]
 
-RTSHOOT is a build with the command `jac STATE OUT` (the Jacobian in f64). For each state: the largest and the smallest
-singular values; for the smallest ones the shares of the right vector (unknowns) and of the left one (rows) by block, by
-field and by harmonic of t; and the curvature kappa(v) = |J^-1 (J(z + eps v) - J(z)) v| / eps for the unit vector v. For a
-start z* + r v the first Newton step leaves about kappa r^2 / 2, so r must stay below about 2 / kappa: the basin along v.
-The same is printed for random smooth unknowns as a comparison.
+RTSHOOT is the binary of solver/rt/shoot, whose command `jac STATE OUT` gives the Jacobian in f64. For each state: the
+largest and the smallest singular values; for the smallest ones the shares of the right vector (unknowns) and of the
+left one (rows) by block, by field and by harmonic of t; and the curvature kappa(v) = |J^-1 (J(z + eps v) - J(z)) v| /
+eps for the unit vector v. For a start z* + r v the first Newton step leaves about kappa r^2 / 2, so r must stay below
+about 2 / kappa: the basin along v. The same is printed for random smooth unknowns as a comparison.
 """
 import os
 import subprocess

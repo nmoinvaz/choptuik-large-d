@@ -25,6 +25,9 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rt_shoot_check import read, unpack_z  # noqa: E402
 
+BOX = re.compile(r"box (\S+?)\.\.(\S+) \+ \((\S+?)\.\.(\S+?)\)i: (-?\d+) zeros(?: less poles)? \(\S+ turns, (\w+)"
+                 r"(?:, their sum|\), their sum) (\S+) (\S+?)i; (\d+) values, (\d+) s")
+
 
 def poles(path, mutate=None):
     """[(name, k, real part, imaginary part modulo 1)] of a state, and D, mu"""
@@ -49,16 +52,18 @@ def poles(path, mutate=None):
 
 
 def inside(ps, b, mutate=None):
-    return sum((math.floor(b[3] - im) - math.ceil(b[2] - im) + 1) * (2 if name == "omega_2" and mutate != "omega_2" else 1)
-               for name, _, x, im in ps if b[0] < x < b[1])
+    """The poles inside the box b, each as often as its order, as complex numbers"""
+    return [complex(x, im + j) for name, _, x, im in ps if b[0] < x < b[1]
+            for j in range(math.ceil(b[2] - im), math.floor(b[3] - im) + 1)
+            for _ in range(2 if name == "omega_2" and mutate != "omega_2" else 1)]
 
 
 def check(state, log, mutate):
     ps, _, _ = poles(state, mutate)
     bad = seen = 0
-    for m in re.finditer(r"box (\S+?)\.\.(\S+) \+ \((\S+?)\.\.(\S+?)\)i: (-?\d+) zeros \(\S+ turns, (\w+)", open(log).read()):
+    for m in BOX.finditer(open(log).read()):
         b, n = [float(v) for v in m.groups()[:4]], int(m[5])
-        k = inside(ps, b, mutate)
+        k = len(inside(ps, b, mutate))
         ok = m[6] == "resolved" and k == -n
         bad += not ok
         seen += n < 0
@@ -83,7 +88,7 @@ def main():
             if x > least:
                 print(f"  {name} order {k}: rate {x:.6f}{' + i/2' if im else ''}")
         if box:
-            print(f"  poles in the box {kw['box']}: {inside(ps, box)}")
+            print(f"  poles in the box {kw['box']}: {len(inside(ps, box))}")
 
 
 if __name__ == "__main__":

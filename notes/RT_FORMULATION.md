@@ -2825,11 +2825,17 @@ in 1 − ξ at the past light cone, as the solution itself is. The other solutio
 + im)/μ, with ⟨κ_3⟩ = μ and κ_2, κ_4 from the background. For s < 0 they diverge; for s > 0 they are continuous, and
 only the definition excludes them.
 
-At s = 0, 1, 2, … the determinant det M(σ) has a pole, so a winding number counts zeros minus poles (`rt_shoot_poles.py`
-lists
-the poles). The zeros and their vectors come from [contour integrals of M⁻¹](https://arxiv.org/abs/1003.1580) (Beyn 2012). The
-solver does not impose Ω_1^+ = Ω_1^−, so some zeros break the linearized constraint. A zero counts as a mode when its
-relative constraint falls with M. Rates repeat modulo i.
+At s = 0, 1, 2, … the determinant det M(σ) has a pole, so a winding number counts zeros minus poles
+(`rt_shoot_poles.py` lists the poles). The zeros and their vectors come from
+[contour integrals of M⁻¹](https://arxiv.org/abs/1003.1580) (Beyn 2012). The solver does not impose Ω_1^+ = Ω_1^−, so
+some zeros break the linearized constraint. A zero counts as a mode when its relative constraint falls with M. Rates
+repeat modulo i.
+
+`solver/rt/data/rt_modes.csv` has every zero, and its column `basis` says how much each row proves. *winding*: a box at
+that D and M holds the zero, and its winding number and sum are those of the zeros and poles inside, so the list of that
+box is complete. *found*: the zero is there, and others may be. The boxes are in `rt_boxes.csv`. `state_residual` is how
+far the state itself misses the equations: the states at D 3.003 are cut down from a larger M and miss by 8.2×10⁻⁴ and
+1.4×10⁻⁵ at M 32 and 48.
 
 | solution, D | λ | what | constraint, M 16, 24, 32 |
 |---|---|---|---|
@@ -2840,20 +2846,30 @@ relative constraint falls with M. Rates repeat modulo i.
 | | 1.9199803790 | growing | 0.13, 1.0×10⁻⁴, 1.8×10⁻⁶ |
 | | 1.2132435667 | growing | 0.53, 3.8×10⁻⁴, 1.3×10⁻⁷ |
 | | 2.012, 2.1108 | break the constraint | 1.0 and 0.027 at M 24 and 32 |
+| second, 12 | 1.3643211435, 2.0489209411, 2.8108949948 | growing, found | 7.4×10⁻⁹, 6.3×10⁻¹⁴ or less at M 32 and 48 |
+| | 3.5119496935 | breaks the constraint | 0.050 and 0.049 at M 32 and 48 |
 
 **Counts** (`--box`, zeros minus poles; every pole lies at Im σ = 1/2 or 0). D 4, σ from 0.05 to 1.1: 2 at M 16 and 24,
 so three zeros and the pole 0.106 + i/2. From 1.1 to 2.5: 0 at both. D 8, σ from 0.04 to 2.5: −4 at M 24, as predicted
 from six zeros and ten poles, ω_2's 0.157 and 0.295 being double (two small boxes wind −2: measured, not derived). At M
 16 false zeros fill the strip below 0.3. So the second solution has three growing modes at D 8, all real, where D 55 and
 65 have one real and a pair (F914). Two of them lie below the pole 0.760 + i/2: there the definition alone excludes
-solutions with Re s = 1.3 and 2.9.
+solutions with Re s = 1.3 and 2.9. At D 12 three growing modes are found, all real, and no box is done. The gap between
+the upper two falls from 0.963 at D 8 to 0.762 at D 12.
 
 The third gauge vector's rate −μ is itself a pole: its residual, 6.6×10⁻⁷ in the light cone's segment, is 10⁻¹⁸ in the
 others.
 
 Near D = 3 the first solution keeps one growing mode at D 3.003: σ = 1.652919602, with the constraint at 1.1×10⁻³ and
 5.8×10⁻⁵ at M 32 and 48. The other zeros there are the gauge vector 0.113443412 and three that break the constraint at
-both M (0.977, 1.341 and 0.537 + 0.044i). The count by winding number at M 48 is not done.
+both M (0.977, 1.341 and 0.537 + 0.044i). The box σ from 0.05 to 2.5 holds these five zeros and no pole, and winds 5 at
+M 32. The count by winding number at M 48 is not done.
+
+**Does a mode cross rate 0 below D 3.003?** A real zero that crosses a fixed rate between two D changes the sign of
+det M there, at the same M and nodes. At M 64, D 3.0000787 and 3.0000327 have the same signs: − at σ = −0.045 and
+−0.015, + at 0.015 and 0.045, so the gauge zero at 0 alone. Two zeros crossing together, or one below D 3.0000327, would
+not show. These states miss the equations by 5.1×10⁻⁴ and 2.5×10⁻³. At M 96, where D 3.0000787 misses by 1.7×10⁻⁶, its
+signs at ∓0.015 are the same.
 
 ### 17.6 Large D
 
@@ -2913,15 +2929,19 @@ D 3 that ratio grows at fixed M: 107, 332, 535 and 799 at M 96 for D 3.002, 3.00
 
 ### 17.10 Reproduction
 
-From the repository root; RTSHOOT is `solver/rt/shoot`'s binary with `tests/modes_jac.patch` applied, STATE a solved
-state.
+From the repository root. RTSHOOT is `solver/rt/shoot`'s binary (`cargo build --release`), STATE a solved state in w,
+LOG the output of `RTSHOOT modes`.
 
 ```
 python3 solver/rt/rt_shoot_check.py STATE.rts --ends=1          # exit 0; --mutate=o1|o2|o3|o4|end exits 1
 python3 solver/rt/rt_shoot_table.py d4_M32.rts d4_M48.rts d4_M64.rts     # exit 0; the coef and cone states exit 1
 python3 solver/rt/rt_shoot_map.py OUR.npz OUT.rts               # exit 0; --mutate=lam|n|w exits 1
 python3 solver/rt/rt_shoot_harmonics.py fit                     # 17.4's rates; --mutate=swap exits 1
-python3 solver/rt/rt_shoot_modes.py check                       # 17.5's table; --mutate=w rows and coef logs exit 1
-python3 solver/rt/rt_shoot_poles.py STATE.rts --log=BOXES.log   # exit 0; --mutate=k|mean|omega_2 exits 1
+RTSHOOT modes STATE.rts --rates=0.7                             # a zero near this rate; --mutate=coef|cone moves it
+RTSHOOT modes STATE.rts --box=0.05,1.1,-0.05,0.55 > LOG         # a count; --scan=-0.045,0.045,4 gives signs
+RTSHOOT modes STATE.rts --beyn=RE,IM,A,B,32,12 --out=COLUMNS    # then rt_shoot_modes.py zeros STATE.rts COLUMNS
+python3 solver/rt/rt_shoot_modes.py boxes SOLUTION STATE.rts LOG     # into rt_boxes.csv; signs, for a scan's LOG
+python3 solver/rt/rt_shoot_modes.py check                       # 17.5's tables; --mutate=drop|basis|sign exits 1
+python3 solver/rt/rt_shoot_poles.py STATE.rts --log=LOG         # small boxes; --mutate=k|mean|omega_2 exits 1
 python3 solver/rt/rt_shoot_cond.py RTSHOOT STATE.rts            # 17.6's singular values and gains
 ```

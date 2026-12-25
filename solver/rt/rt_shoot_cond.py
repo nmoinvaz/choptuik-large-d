@@ -2,7 +2,7 @@
 
     python3 solver/rt/rt_shoot_cond.py RTSHOOT STATE.rts ...
 
-RTSHOOT is a build with the command `jac STATE OUT`. A row per state: the largest and smallest singular values and their
+RTSHOOT is the binary of solver/rt/shoot. A row per state: the largest and smallest singular values and their
 ratio; the 2-norm of the centre series' block, of the largest interior step and of the light-cone series' block, that is, how much
 each stretch amplifies an error of the values it starts from; the same light-cone norm for the harmonics 0 to 4 of t alone;
 and xi^-(D - 2) at the last node, the growth of omega_1' = -(D - 2) omega_1 / xi from the light cone inward.
