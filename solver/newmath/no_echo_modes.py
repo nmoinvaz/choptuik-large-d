@@ -37,19 +37,18 @@ def mode_inf(B, lam, K):
 
 
 def back(n, r, K):
-    c, E, O = ne.center(n, r, K); EO = [cv(E, O, k) for k in range(K)]; cE, cO = [cv(c, E, k) for k in range(K)], [cv(c, O, k) for k in range(K)]
-    q = [2 * cv(E, E, k) + (2 * cv(O, O, k - 1) if k else 0) - 4 * cv(c, EO, k) for k in range(K)]; return n, c, E, O, EO, cE, cO, q
+    c, E, O = ne.center(n, r, K); EO = [cv(E, O, k) for k in range(K)]
+    q = [2 * cv(E, E, k) + (2 * cv(O, O, k - 1) if k else 0) - 4 * cv(c, EO, k) for k in range(K)]; return n, c, E, O, q, [cv(c, [v + (n - 1 if i == 0 else 0) for i, v in enumerate(q[:k + 1])], k) for k in range(K)]
 
 
 def mode(B, lam, K):
-    n, c, E, O, EO, cE, cO, q = B; iv = [1 / (n - 1 - lam)]
-    for k in range(1, K): iv.append(-cv(q, iv, k, 1) * iv[0])
-    R = [cv(c, [iv[i] * lam + (1 if i == 0 else 0) for i in range(k + 1)], k) for k in range(K)]                    # c (n-1+q)/(n-1+q-lam)
-    e, o, d, g, dq = [lam * 0], [lam * 0 + 1], [lam * 0], [lam * 0], [lam * 0]; G = [2 * k * v for k, v in enumerate(c)]; h = [(2 * k + n - 1) * v for k, v in enumerate(E)]; O2 = [2 * k * v for k, v in enumerate(O)]
+    """b = dB/B, B = (n-1)/(n-1+q), comes from the radial constraint x b' + (n-1+q) b = -4 (E e + O o), whose divisor 2k + n-1 has no zero in lam"""
+    n, c, E, O, q, cw = B
+    e, o, d, g, b = [lam * 0], [lam * 0 + 1], [lam * 0], [lam * 0], [lam * 0]; G = [2 * k * v for k, v in enumerate(c)]; h = [(2 * k + n - 1) * v for k, v in enumerate(E)]; O2 = [2 * k * v for k, v in enumerate(O)]
     for k in range(1, K):
         he = [(2 * i + n - 1) * v for i, v in enumerate(e)]; s = (2 * k - 1 + (lam if mut != "shift" else 0)) * o[k - 1] - cv(he, c, k, 0, k - 1) - cv(d, h, k, 0, k - 1) - cv(e, G, k, 0, k - 1) - cv(g, E, k, 0, k - 1)
-        e.append(s / (2 * k + n - 1)); dq.append(4 * cv(e, E, k) + 4 * cv(o, O, k - 1) - 4 * cv(o, cE, k, 0, k - 1) - 4 * cv(e, cO, k) - 4 * cv(d, EO, k, 0, k - 1))
-        g.append(cv(d, q, k, 0, k - 1) + cv(dq, R, k)); d.append(g[k] / (2 * k))
+        e.append(s / (2 * k + n - 1)); b.append(-(4 * cv(e, E, k) + 4 * cv(o, O, k - 1) + cv(b, q, k, 0, k - 1)) / (2 * k + n - 1))
+        g.append(cv(d, q, k, 0, k - 1) - cv(b, cw, k)); d.append(g[k] / (2 * k))
         o.append(((2 * k + lam) * e[k] - cv([2 * i * v for i, v in enumerate(o)], c, k, 0, k - 1) - cv(d, O2, k) - cv(o, G, k, 0, k - 1) - cv(g, O, k)) / (2 * k))
     return o[-1]
 
@@ -86,7 +85,7 @@ if __name__ == "__main__":
         n = None if D == "inf" else int(D) - 2
         for j in map(int, kw.get("j", "0,1").split(",")):
             r = strength(n, j, K); B = back_inf(r, K) if n is None else back(n, r, K); f = (lambda l: mode_inf(B, l, K)) if n is None else (lambda l: mode(B, l, K))
-            top = X if n is None else min(X, n - 1 - 0.02); m = real_modes(f, -0.487, X); w, big = winding(f, -0.487, X, Y) if "count" in kw else (float("nan"), 0); one = any(abs(v - 1) < 1e-6 for v in m); bad += not one
+            m = real_modes(f, -0.487, X); w, big = winding(f, -0.487, X, Y) if "count" in kw else (float("nan"), 0); one = any(abs(v - 1) < 1e-6 for v in m); bad += not one
             print(f"D {D}  r_{j} = {float(r):.12f}  real rates {[round(v, 9) for v in m]}  winding {w:.6f} (largest step {big:.2f})  {'OK' if one else 'FAIL: no rate 1'}", flush=True); rows.append([D, j, f"{float(r):.15g}", " ".join(f"{v:.10g}" for v in m), f"{w:.4f}", K])
     if "csv" in kw:
         with open(kw["csv"], "w", newline="") as g: csv.writer(g, lineterminator="\n").writerows([["D", "j", "r", "real_rates", "winding", "K"]] + rows)
