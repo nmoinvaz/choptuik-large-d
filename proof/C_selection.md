@@ -1027,8 +1027,30 @@ This section is the canonical statement of layer B's status; PROOF.md and the RE
 | B5(2): the label of the outer jump at a fixed u* is (I + R)S + E_n, E_n = O(1/n) | **proved given B5(1)** (corrected form, Section 10.3); **certified** for M = 1 at u* = 0.0081: ‖R‖ ≤ 0.353, \|E_n\| ≤ e^{76.94}/n for n ≥ e^{73.89}, with lemma L (labels of the inner fast-type solutions) | Section 10.3; [B_chain.md](B_chain.md) §§2–3 |
 | B6: light-cone matching | **proved for fixed M** up to a routine block-diagonalization on [t₀, 1 − δ]: exact non-resonance (gauge), checked for the truncations; Volterra bound B6′; Section 5.1's "O(1/n) coupling" corrected to O(1). Not used by Theorem B(1) in the form of B_chain.md §8.4 | Section 12 |
 | B8: global continuation | B8.1, B8.2 **proved**; B8 **certified** for M = 1 (n ≥ e^{62}), with (H8) of B5(1) **certified** for n ≥ e^{73.89}, also for normalizations \|c(0) − c^K(0)\|₁ ≤ 10⁷n⁻⁵ and on a fixed outer radius (Lemma D′); **proved** for every fixed M without a numerical n₀(M) | Section 11; [B8_constants.md](B8_constants.md); B_chain.md §§1, 4 |
-| Lemma P and B7 (M = 1) | **certified** given the links above: for n ≥ e^{89.75}, exactly one parameter in Theorem A's box makes the label of the outer jump vanish, within e^{67.84}/n of Theorem A's zero | B_chain.md §8 |
+| Lemma P and B7 (M = 1) | **certified** given the links above: for n ≥ e^{89.75}, exactly one parameter in Theorem A's box makes the label of the outer jump vanish, within e^{67.84}/n of Theorem A's zero (the constants of §8; §§15 to 17 give n ≥ e^{62.5} within e^{41.12}/n) | B_chain.md §8, §§15 to 17 |
 | Light cone: (H-LC), (H-G), (H-J) | **certified** for M = 1 (Lemma LC: B8 in the exact light-cone gauge up to x = 1, a contraction; Lemma J: the jump vanishes with its label) | Section 13.1; B_chain.md §§13–14 |
+
+### 13.0 The all-harmonics line is not a link of this chain
+
+The notes `proof/A_all.md` and its companions (on `wip/i361-join` and later `wip/i361-*` and `wip/i89-*` branches, not
+yet on main; map: `notes/ALL_HARMONICS_MAP.md`) prove a different theorem. The unknown is the solution whose center
+series converges, in a weighted ℓ¹ space with every harmonic, and no Stokes multiplier S_ν appears in it. What stands,
+by status word:
+
+| Result | Status | Where |
+|---|---|---|
+| a solution at D = ∞, unique in a ball | *certified* (`nk_cert.py`), reviewed | `A_all.md`, `A_all_box_review.md` |
+| the same for every real D ≥ 6292/21 = 299.6; a second program for every real D ≥ 279.8 | *certified*, reviewed; the review did not rerun the J = 72 intervals | `A_all.md` §7, `A_all_box_second.md`, `A_all_box_low_review.md` |
+| the M-harmonic systems have one zero near it for every odd M ≥ 135 (Theorem T′; T had M ≥ 261) | *certified*, reviewed; the odd M 41 to 133 have no certificate | `A_all_truncation2.md`, `A_all_truncation2_review.md` |
+| a second solution at D = ∞ (Δ = 1.496022781007737 ± 5.2×10⁻¹⁶) | *certified* by one program only | `A_all_second.md` §12, `A_all_second_review.md` |
+| single D = 300, 1000, 10⁴, 10⁵, same solution as the family | *certified* by two programs, reviewed; one gap closing | `A_finite_D.md`, `A_finite_D_review.md` |
+| exactly one growing mode at D = ∞ | *certified* (count), reviewed; Theorem M *proved* | `A_all_modes.md`, `A_all_modes_review.md` |
+| the same count at every D ≥ 2002 | **not closed**: N₁ has a value only as *numerical evidence*, and the box line Re λ = −0.1 was incomplete | `A_all_modes_n1.md`, `A_all_modes_box_review.md` |
+
+What this does for the chain. The link B4 is not used there, and R-conv and R-S are two rules for choosing the zero. At
+fixed M they agree (the *proved*, *conditional* link of Section 4.1's last paragraph). At M = ∞ that link stops, so the
+identification of the all-harmonics solution with the zero of S needs its own argument (`ALL_HARMONICS_MAP.md` §3,
+*conjecture*). A certified solution at D near 40 to 60, inside Theorem B's class, is not made (P7).
 
 ### 13.1 Theorem B(1): the status of the chain
 
