@@ -19,13 +19,13 @@ spec = importlib.util.spec_from_file_location("mfm", LEAN / "review" / "make_mus
 mfm = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mfm)
 
-IMPORTS = ["import DSS.NKReal", "import DSS.NKFieldWF", "import DSS.NKCenterData", "import DSS.NKCenters", "import DSS.NKNodes", "import DSS.NKSmooth", "import DSS.NKCheb", "import DSS.NKBern", "import DSS.NKSzego", "import DSS.NKBoxStep"]
-FILES = ["NKReal", "NKFieldWF", "NKCenterData", "NKCenters", "NKNodes", "NKSmooth", "NKCheb", "NKBern", "NKSzego", "NKBoxStep"]
+IMPORTS = ["import DSS.NKReal", "import DSS.NKFieldWF", "import DSS.NKCenterData", "import DSS.NKCenters", "import DSS.NKNodes", "import DSS.NKSmooth", "import DSS.NKCheb", "import DSS.NKBern", "import DSS.NKSzego", "import DSS.NKBoxStep", "import DSS.NKFinalReal"]
+FILES = ["NKReal", "NKFieldWF", "NKCenterData", "NKCenters", "NKNodes", "NKSmooth", "NKCheb", "NKBern", "NKSzego", "NKBoxStep", "NKFinalReal"]
 AXOUT = LEAN / "review" / "Axioms_leanreal.lean"
 # (file, source modules, errors read off a run)
 PARTS = [("MustFail_leanreal", ["NKReal", "NKFieldWF"], 98), ("MustFail_leanreal_2", ["NKCenterData", "NKCenters", "NKNodes"], 40),
          ("MustFail_leanreal_3", ["NKSmooth", "NKCheb"], 55),
-         ("MustFail_leanreal_4", ["NKBern", "NKBoxStep"], 37),
+         ("MustFail_leanreal_4", ["NKBern", "NKBoxStep", "NKFinalReal"], 39),
          ("MustFail_leanreal_5", ["NKSzego"], 29)]
 
 
@@ -69,7 +69,7 @@ def build_mustfail(name, files, errors):
 
 def build_axioms():
     out = IMPORTS + [""]
-    out += ["/-!", "Axioms of the theorems of `DSS/NKReal.lean`, `NKFieldWF.lean`, `NKCenterData.lean`, `NKCenters.lean`, `NKNodes.lean`, `NKSmooth.lean`, `NKCheb.lean`, `NKBern.lean`, `NKSzego.lean`, `NKBoxStep.lean`",
+    out += ["/-!", "Axioms of the theorems of `DSS/NKReal.lean`, `NKFieldWF.lean`, `NKCenterData.lean`, `NKCenters.lean`, `NKNodes.lean`, `NKSmooth.lean`, `NKCheb.lean`, `NKBern.lean`, `NKSzego.lean`, `NKBoxStep.lean`, `NKFinalReal.lean`",
             "(#1329, leanreal, proof/FORMAL.md rows 64 to 66). Run from `lean/` after `lake build`:", "",
             "    lake env lean review/Axioms_leanreal.lean", "",
             "Every theorem must list only propext, Classical.choice and Quot.sound (`decide +kernel` adds none).",

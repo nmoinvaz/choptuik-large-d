@@ -8,6 +8,7 @@ import DSS.NKCheb
 import DSS.NKBern
 import DSS.NKSzego
 import DSS.NKBoxStep
+import DSS.NKFinalReal
 
 /-!
 #1329 (leanreal, proof/FORMAL.md rows 64 to 66): for every theorem of `DSS/NKSzego.lean`, a copy `wrong_<name>` whose
