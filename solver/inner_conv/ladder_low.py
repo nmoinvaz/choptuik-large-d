@@ -8,12 +8,14 @@ does not pass to another solution.  OUT/sSOL_DD_MM_JJ_aA.txt holds each state, a
 import os
 import re
 import sys
+from decimal import Decimal, getcontext
 
 import numpy as np
 
 import ladder_n as L
 from conv_v import revar
 
+getcontext().prec = 60
 EXE = os.path.expanduser("~/Source/out-1326n9/bin/ladder_newton_e")
 
 
@@ -26,7 +28,9 @@ def D_of(x):
 
 
 def load(p):
-    M, J, a, w, Y, Z = L.read(p); return dict(M=M, J=J, a=a, w=w, Y=Y, Z=Z)
+    M, J, a, w, Y, Z = L.read(p)
+    with open(p) as f: wd = Decimal(f.read(4000).split()[3])                        # omega with all its digits, for steps below a double's
+    return dict(M=M, J=J, a=a, w=w, wd=wd, Y=Y, Z=Z)
 
 
 def shape(s, M, J, a):
