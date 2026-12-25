@@ -16,9 +16,9 @@ from pathlib import Path
 LEAN = Path(__file__).resolve().parents[1]
 OUT = LEAN / "review" / "MustFail_leanmap.lean"
 AXOUT = LEAN / "review" / "Axioms_leanmap.lean"
-ERRORS = 256  # from `lake env lean -DmaxErrors=2000 review/MustFail_leanmap.lean`
+ERRORS = 303  # from `lake env lean -DmaxErrors=2000 review/MustFail_leanmap.lean`
 FILES = ["NKAlgebra", "NKOps", "NKMult", "NKMap", "NKVolterra", "NKFixed", "NKField", "NKSpace", "NKCertLocal",
-         "NKConcrete", "NKParity", "NKFinal"]
+         "NKConcrete", "NKParity", "NKFinal", "NKEval", "NKLemma1"]
 KEEP = ("variable", "open", "namespace", "section", "end", "set_option", "noncomputable section")
 SKIP_PREFIX = ("def ", "noncomputable def ", "abbrev ", "instance", "noncomputable instance", "structure ", "class ",
                "attribute", "example", "noncomputable example", "private def", "theorem_skip")
@@ -111,11 +111,11 @@ def wrong(item):
 
 
 def build():
-    out = ["import DSS.NKFinal", "import DSS.NKCertLocal", ""]
+    out = ["import DSS.NKFinal", "import DSS.NKCertLocal", "import DSS.NKLemma1", ""]
     out += ["/-!",
             "#1329 (leanmap, proof/FORMAL.md rows 61 to 63): for every theorem of `DSS/NKAlgebra.lean`, `NKOps.lean`,",
             "`NKMult.lean`, `NKMap.lean`, `NKVolterra.lean`, `NKFixed.lean`, `NKField.lean`, `NKSpace.lean`,",
-            "`NKCertLocal.lean`, `NKConcrete.lean`, `NKParity.lean` and `NKFinal.lean`, a copy `wrong_<name>` whose",
+            "`NKCertLocal.lean`, `NKConcrete.lean`, `NKParity.lean`, `NKFinal.lean`, `NKEval.lean` and `NKLemma1.lean`, a copy `wrong_<name>` whose",
             "conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.",
             "From `lean/`:", "", "    lake env lean -DmaxErrors=2000 review/MustFail_leanmap.lean     -- exit 1, with " + str(ERRORS) + " errors", "",
             "Made by `review/make_mustfail_leanmap.py` from the sources.", "-/", ""]
@@ -140,11 +140,12 @@ def build():
 
 
 def build_axioms():
-    out = ["import DSS.NKFinal", "import DSS.NKCertLocal", ""]
+    out = ["import DSS.NKFinal", "import DSS.NKCertLocal", "import DSS.NKLemma1", ""]
     out += ["/-!",
             "Axioms of the map `F` of the certificate for every D ≥ 200 (proof/FORMAL.md rows 61 to 63; #1329):",
             "`DSS/NKAlgebra.lean`, `NKOps.lean`, `NKMult.lean`, `NKMap.lean`, `NKVolterra.lean`, `NKFixed.lean`,",
-            "`NKField.lean`, `NKSpace.lean`, `NKCertLocal.lean`, `NKConcrete.lean`, `NKParity.lean`, `NKFinal.lean`.",
+            "`NKField.lean`, `NKSpace.lean`, `NKCertLocal.lean`, `NKConcrete.lean`, `NKParity.lean`, `NKFinal.lean`,",
+            "`NKEval.lean`, `NKLemma1.lean`.",
             "Run from `lean/` after `lake build`:", "", "    lake env lean review/Axioms_leanmap.lean", "",
             "Every theorem must list only propext, Classical.choice and Quot.sound (`decide +kernel` adds none).",
             "Made by `review/make_mustfail_leanmap.py` from the sources.", "-/", ""]

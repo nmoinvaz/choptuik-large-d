@@ -1,10 +1,12 @@
 import DSS.NKFinal
 import DSS.NKCertLocal
+import DSS.NKLemma1
 
 /-!
 Axioms of the map `F` of the certificate for every D ≥ 200 (proof/FORMAL.md rows 61 to 63; #1329):
 `DSS/NKAlgebra.lean`, `NKOps.lean`, `NKMult.lean`, `NKMap.lean`, `NKVolterra.lean`, `NKFixed.lean`,
-`NKField.lean`, `NKSpace.lean`, `NKCertLocal.lean`, `NKConcrete.lean`, `NKParity.lean`, `NKFinal.lean`.
+`NKField.lean`, `NKSpace.lean`, `NKCertLocal.lean`, `NKConcrete.lean`, `NKParity.lean`, `NKFinal.lean`,
+`NKEval.lean`, `NKLemma1.lean`.
 Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leanmap.lean
@@ -311,3 +313,53 @@ variable {ρ : ℝ} [Fact (0 < ρ)]
 #print axioms hasFDerivAt_Fodd_zero
 #print axioms certificate_inf_final
 end DSS.NKFinal
+
+-- NKEval
+set_option linter.unusedSectionVars false
+namespace DSS.NKAlgebra
+open Complex Filter Topology
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms chi_add
+#print axioms chi_zero
+#print axioms norm_exp_I
+#print axioms norm_chi
+#print axioms norm_chi_le
+#print axioms summable_chi
+#print axioms summable_norm_chi
+#print axioms norm_evT_le
+#print axioms evCLM_apply
+#print axioms EvF_add
+#print axioms EvF_single
+#print axioms EvF_mul
+#print axioms evT_coe
+#print axioms evT_mul
+#print axioms evT_one
+#print axioms evT_exp
+#print axioms evT_U
+#print axioms jpow_bound
+#print axioms hasDerivAt_ev_u
+#print axioms hasDerivAt_ev_θ
+end DSS.NKAlgebra
+
+-- NKLemma1
+set_option linter.unusedSectionVars false
+namespace DSS.NKAlgebra
+open Complex Filter Topology
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms summable_dj
+#print axioms summable_j
+#print axioms u_mul_deriv
+#print axioms tsum_lin
+#print axioms gen0
+#print axioms norm_den_ge
+#print axioms gen
+#print axioms tsum_shift
+#print axioms hasDerivAt_ev_integ
+#print axioms evT_half_period
+#print axioms evT_period
+#print axioms den_ne
+#print axioms evT_add'
+#print axioms evT_sub'
+#print axioms evT_smul'
+#print axioms lemma1
+end DSS.NKAlgebra

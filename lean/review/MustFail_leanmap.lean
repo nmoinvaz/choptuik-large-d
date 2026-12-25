@@ -1,14 +1,15 @@
 import DSS.NKFinal
 import DSS.NKCertLocal
+import DSS.NKLemma1
 
 /-!
 #1329 (leanmap, proof/FORMAL.md rows 61 to 63): for every theorem of `DSS/NKAlgebra.lean`, `NKOps.lean`,
 `NKMult.lean`, `NKMap.lean`, `NKVolterra.lean`, `NKFixed.lean`, `NKField.lean`, `NKSpace.lean`,
-`NKCertLocal.lean`, `NKConcrete.lean`, `NKParity.lean` and `NKFinal.lean`, a copy `wrong_<name>` whose
+`NKCertLocal.lean`, `NKConcrete.lean`, `NKParity.lean`, `NKFinal.lean`, `NKEval.lean` and `NKLemma1.lean`, a copy `wrong_<name>` whose
 conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.
 From `lean/`:
 
-    lake env lean -DmaxErrors=2000 review/MustFail_leanmap.lean     -- exit 1, with 256 errors
+    lake env lean -DmaxErrors=2000 review/MustFail_leanmap.lean     -- exit 1, with 303 errors
 
 Made by `review/make_mustfail_leanmap.py` from the sources.
 -/
@@ -1468,3 +1469,436 @@ theorem wrong_certificate_inf_final (x₀ : EOdd ρ) (X : EOdd ρ →L[ℂ] EOdd
     intro h0; rw [h0] at h5; simp at h5; linarith
   exact (hasFDerivAt_Fodd_zero hω).hasFDerivWithinAt
 end DSS.NKFinal
+
+-- NKEval
+set_option linter.unusedSectionVars false
+namespace DSS.NKAlgebra
+open Complex Filter Topology
+variable {ρ : ℝ} [Fact (0 < ρ)]
+theorem wrong_chi_add (u : ℂ) (θ : ℝ) (p q : Idx) : ¬ (chi u θ (p + q) = chi u θ p * chi u θ q) := by
+  unfold chi
+  simp only [Prod.fst_add, Prod.snd_add, pow_add, Int.cast_add]
+  rw [show Complex.I * ((p.2 : ℂ) + (q.2 : ℂ)) * (θ : ℂ) =
+    Complex.I * (p.2 : ℂ) * (θ : ℂ) + Complex.I * (q.2 : ℂ) * (θ : ℂ) by ring, Complex.exp_add]
+  ring
+theorem wrong_chi_zero (u : ℂ) (θ : ℝ) : ¬ (chi u θ 0 = 1) := by simp [chi]
+theorem wrong_norm_exp_I (μ : ℤ) (θ : ℝ) : ¬ (‖Complex.exp (Complex.I * (μ : ℂ) * (θ : ℂ))‖ = 1) := by
+  rw [show Complex.I * (μ : ℂ) * (θ : ℂ) = ((μ * θ : ℝ) : ℂ) * Complex.I by push_cast; ring]
+  exact Complex.norm_exp_ofReal_mul_I _
+theorem wrong_norm_chi (u : ℂ) (θ : ℝ) (p : Idx) : ¬ (‖chi u θ p‖ = ‖u‖ ^ p.1) := by
+  unfold chi; rw [norm_mul, norm_pow, norm_exp_I, mul_one]
+theorem wrong_norm_chi_le {u : ℂ} (hu : ‖u‖ ≤ ρ) (θ : ℝ) (p : Idx) : ¬ (‖chi u θ p‖ ≤ wt ρ 0 p) := by
+  rw [norm_chi, wt_apply]
+  simpa using pow_le_pow_left₀ (norm_nonneg u) hu p.1
+theorem wrong_summable_chi {u : ℂ} (hu : ‖u‖ ≤ ρ) (θ : ℝ) (f : S ρ) : ¬ (Summable fun p => Alg.coef p f * chi u θ p) :=
+  Summable.of_norm_bounded (Alg.summable_coef f) fun p => by
+    rw [norm_mul]; exact mul_le_mul_of_nonneg_left (norm_chi_le hu θ p) (norm_nonneg _)
+theorem wrong_summable_norm_chi {u : ℂ} (hu : ‖u‖ ≤ ρ) (θ : ℝ) (f : S ρ) : ¬ (Summable fun p => ‖Alg.coef p f * chi u θ p‖) :=
+  Summable.of_nonneg_of_le (fun p => norm_nonneg _) (fun p => by
+    rw [norm_mul]; exact mul_le_mul_of_nonneg_left (norm_chi_le hu θ p) (norm_nonneg _)) (Alg.summable_coef f)
+theorem wrong_norm_evT_le {u : ℂ} (hu : ‖u‖ ≤ ρ) (θ : ℝ) (f : S ρ) : ¬ (‖evT u θ f‖ ≤ ‖f‖) := by
+  rw [evT, Alg.norm_eq_tsum]
+  refine (norm_tsum_le_tsum_norm (summable_norm_chi hu θ f)).trans ?_
+  refine Summable.tsum_le_tsum (fun p => ?_) (summable_norm_chi hu θ f) (Alg.summable_coef f)
+  rw [norm_mul]; exact mul_le_mul_of_nonneg_left (norm_chi_le hu θ p) (norm_nonneg _)
+theorem wrong_evCLM_apply {u : ℂ} (hu : ‖u‖ ≤ ρ) (θ : ℝ) (f : S ρ) : ¬ (evCLM hu θ f = evT u θ f) := rfl
+theorem wrong_EvF_add (u : ℂ) (θ : ℝ) (a b : Fin1 (wt ρ 0)) : ¬ (EvF u θ (a + b) = EvF u θ a + EvF u θ b) := by
+  unfold EvF
+  rw [Fin1.cf_add]
+  exact Finsupp.sum_add_index' (fun p => by simp) (fun p x y => by ring)
+theorem wrong_EvF_single (u : ℂ) (θ : ℝ) (p : Idx) (x : ℂ) : ¬ (EvF u θ (Fin1.single p x : Fin1 (wt ρ 0)) = x * chi u θ p) := by
+  unfold EvF
+  rw [Fin1.cf_single, Finsupp.sum_single_index]
+  simp
+theorem wrong_EvF_mul (u : ℂ) (θ : ℝ) (a b : Fin1 (wt ρ 0)) : ¬ (EvF u θ (a * b) = EvF u θ a * EvF u θ b) := by
+  refine Fin1.induction_linear (motive := fun a => EvF u θ (a * b) = EvF u θ a * EvF u θ b) a ?_ ?_ ?_
+  · simp [EvF]
+  · intro a₁ a₂ h₁ h₂; rw [add_mul, EvF_add, EvF_add, h₁, h₂, add_mul]
+  · intro p x
+    refine Fin1.induction_linear (motive := fun b => EvF u θ (Fin1.single p x * b) =
+      EvF u θ (Fin1.single p x) * EvF u θ b) b ?_ ?_ ?_
+    · simp [EvF]
+    · intro b₁ b₂ h₁ h₂; rw [mul_add, EvF_add, EvF_add, h₁, h₂, mul_add]
+    · intro q y
+      rw [Fin1.single_mul_single, EvF_single, EvF_single, EvF_single, chi_add]; ring
+theorem wrong_evT_coe (u : ℂ) (θ : ℝ) (g : Fin1 (wt ρ 0)) : ¬ (evT u θ (g : S ρ) = EvF u θ g) := by
+  unfold evT EvF
+  rw [tsum_eq_sum (s := g.cf.support)]
+  · simp [Finsupp.sum]
+  · intro p hp; simp [Finsupp.notMem_support_iff.1 hp]
+theorem wrong_evT_mul {u : ℂ} (hu : ‖u‖ ≤ ρ) (θ : ℝ) (f g : S ρ) : ¬ (evT u θ (f * g) = evT u θ f * evT u θ g) := by
+  have h1 : IsClosed {f : S ρ | ∀ g, evT u θ (f * g) = evT u θ f * evT u θ g} := by
+    have : {f : S ρ | ∀ g, evT u θ (f * g) = evT u θ f * evT u θ g} =
+        ⋂ g : S ρ, {f | evT u θ (f * g) = evT u θ f * evT u θ g} := by ext; simp
+    rw [this]
+    exact isClosed_iInter fun g => isClosed_eq ((evCLM hu θ).continuous.comp (continuous_id.mul continuous_const))
+      (((evCLM hu θ).continuous).mul continuous_const)
+  revert g
+  refine Alg.induction_on (motive := fun f => ∀ g, evT u θ (f * g) = evT u θ f * evT u θ g) h1 f fun a g => ?_
+  refine Alg.induction_on (motive := fun g => evT u θ ((a : S ρ) * g) = evT u θ (a : S ρ) * evT u θ g) ?_ g fun b => ?_
+  · exact isClosed_eq ((evCLM hu θ).continuous.comp (continuous_const.mul continuous_id))
+      (continuous_const.mul (evCLM hu θ).continuous)
+  · rw [← UniformSpace.Completion.coe_mul, evT_coe, evT_coe, evT_coe, EvF_mul]
+theorem wrong_evT_one (u : ℂ) (θ : ℝ) : ¬ (evT u θ (1 : S ρ) = 1) := by
+  have : (1 : S ρ) = ((Fin1.single ((0 : ℕ), (0 : ℤ)) (1 : ℂ) : Fin1 (wt ρ 0)) : S ρ) := rfl
+  rw [this, evT_coe, EvF_single]; simp [chi]
+theorem wrong_evT_exp {u : ℂ} (hu : ‖u‖ ≤ ρ) (θ : ℝ) (a : S ρ) : ¬ (evT u θ (NormedSpace.exp a) = Complex.exp (evT u θ a)) := by
+  have := NormedSpace.map_exp_of_mem_ball (𝕂 := ℂ) (evRH hu θ) (evCLM hu θ).continuous a
+    ((NormedSpace.expSeries_radius_eq_top ℂ (S ρ)).symm ▸ edist_lt_top _ _)
+  have h2 : Complex.exp (evT u θ a) = NormedSpace.exp (evT u θ a) := congrFun Complex.exp_eq_exp_ℂ _
+  rw [h2]; exact this
+theorem wrong_evT_U {u : ℂ} (θ : ℝ) : ¬ (evT u θ (uEl ρ) = u) := by
+  unfold uEl
+  rw [evT_coe, EvF_single]; simp [chi]
+theorem wrong_jpow_bound {ρ' : ℝ} (hρ' : 0 < ρ') (h : ρ' < ρ) : ¬ (∃ K : ℝ, 0 ≤ K ∧ ∀ j : ℕ, (j : ℝ) * ρ' ^ (j - 1) ≤ K * ρ ^ j) := by
+  have hρ := Fact.out (p := 0 < ρ)
+  set q := ρ' / ρ with hq
+  have hq0 : 0 < q := div_pos hρ' hρ
+  have hq1 : q < 1 := (div_lt_one hρ).2 h
+  have hb := (tendsto_self_mul_const_pow_of_lt_one hq0.le hq1).bddAbove_range
+  obtain ⟨K₀, hK₀⟩ := hb
+  have hK₀' : ∀ n : ℕ, (n : ℝ) * q ^ n ≤ K₀ := fun n => hK₀ ⟨n, rfl⟩
+  have hK0 : 0 ≤ K₀ := (hK₀' 0).trans' (by simp)
+  refine ⟨K₀ / (q * ρ), by positivity, fun j => ?_⟩
+  rcases j with _ | j
+  · simp; positivity
+  · have h1 := hK₀' (j + 1)
+    have hρ'q : ρ' = q * ρ := by rw [hq]; field_simp
+    have : ((j + 1 : ℕ) : ℝ) * ρ' ^ (j + 1 - 1) = ((j + 1 : ℕ) : ℝ) * q ^ (j + 1) / q * ρ ^ j := by
+      rw [Nat.add_sub_cancel, hρ'q, mul_pow]; field_simp; ring
+    rw [this]
+    calc ((j + 1 : ℕ) : ℝ) * q ^ (j + 1) / q * ρ ^ j ≤ K₀ / q * ρ ^ j := by gcongr
+      _ = K₀ / (q * ρ) * ρ ^ (j + 1) := by field_simp; ring
+theorem wrong_hasDerivAt_ev_u (f : S ρ) {u : ℂ} (hu : ‖u‖ < ρ) (θ : ℝ) : ¬ (HasDerivAt (fun v : ℂ => evT v θ f)
+      (∑' p : Idx, Alg.coef p f * ((p.1 : ℂ) * u ^ (p.1 - 1) * Complex.exp (Complex.I * (p.2 : ℂ) * (θ : ℂ)))) u) := by
+  have hρ := Fact.out (p := 0 < ρ)
+  set ρ' := (‖u‖ + ρ) / 2 with hρ'
+  have hρ'0 : 0 < ρ' := by positivity
+  have hρ'ρ : ρ' < ρ := by rw [hρ']; linarith
+  have huρ' : ‖u‖ < ρ' := by rw [hρ']; linarith
+  obtain ⟨K, hK0, hK⟩ := jpow_bound hρ'0 hρ'ρ
+  have hsum : Summable fun p : Idx => ‖Alg.coef p f‖ * ((p.1 : ℝ) * ρ' ^ (p.1 - 1)) := by
+    refine Summable.of_nonneg_of_le (fun p => by positivity) (fun p => ?_)
+      ((Alg.summable_coef f).mul_left K)
+    have := hK p.1
+    simp only [wt_apply, pow_zero, mul_one]
+    calc ‖Alg.coef p f‖ * ((p.1 : ℝ) * ρ' ^ (p.1 - 1)) ≤ ‖Alg.coef p f‖ * (K * ρ ^ p.1) :=
+          mul_le_mul_of_nonneg_left this (norm_nonneg _)
+      _ = K * (‖Alg.coef p f‖ * ρ ^ p.1) := by ring
+  have := hasDerivAt_tsum_of_isPreconnected (𝕜 := ℂ) (u := fun p : Idx => ‖Alg.coef p f‖ * ((p.1 : ℝ) * ρ' ^ (p.1 - 1)))
+    (g := fun (p : Idx) (v : ℂ) => Alg.coef p f * chi v θ p)
+    (g' := fun (p : Idx) (v : ℂ) =>
+      Alg.coef p f * ((p.1 : ℂ) * v ^ (p.1 - 1) * Complex.exp (Complex.I * (p.2 : ℂ) * (θ : ℂ))))
+    (t := Metric.ball (0 : ℂ) ρ') (y₀ := u) (y := u) hsum Metric.isOpen_ball (convex_ball _ _).isPreconnected
+    (fun p v _ => by
+      have h1 := ((hasDerivAt_pow p.1 v).mul_const (Complex.exp (Complex.I * (p.2 : ℂ) * (θ : ℂ)))).const_mul
+        (Alg.coef p f)
+      simpa [chi, mul_assoc] using h1)
+    (fun p v hv => by
+      have hv' : ‖v‖ ≤ ρ' := (mem_ball_zero_iff.1 hv).le
+      rw [norm_mul, norm_mul, norm_mul, norm_exp_I, mul_one, Complex.norm_natCast, norm_pow]
+      refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg v) hv' _)
+        (Nat.cast_nonneg _)) (norm_nonneg _))
+    (by simpa using huρ') (summable_chi hu.le θ f) (by simpa using huρ')
+  exact this
+theorem wrong_hasDerivAt_ev_θ (f : S ρ) {u : ℂ} (hu : ‖u‖ ≤ ρ) (θ : ℝ)
+    (hμ : Summable fun p : Idx => ‖Alg.coef p f‖ * (|(p.2 : ℝ)| * ‖u‖ ^ p.1)) : ¬ (HasDerivAt (fun t : ℝ => evT u t f)
+      (∑' p : Idx, Alg.coef p f * (u ^ p.1 * (Complex.I * (p.2 : ℂ) * Complex.exp (Complex.I * (p.2 : ℂ) * (θ : ℂ)))))
+      θ) := by
+  have := hasDerivAt_tsum (𝕜 := ℝ) (u := fun p : Idx => ‖Alg.coef p f‖ * (|(p.2 : ℝ)| * ‖u‖ ^ p.1))
+    (g := fun (p : Idx) (t : ℝ) => Alg.coef p f * chi u t p)
+    (g' := fun (p : Idx) (t : ℝ) =>
+      Alg.coef p f * (u ^ p.1 * (Complex.I * (p.2 : ℂ) * Complex.exp (Complex.I * (p.2 : ℂ) * (t : ℂ)))))
+    (y₀ := θ) hμ
+    (fun p t => by
+      have h1 : HasDerivAt (fun t : ℝ => Complex.exp (Complex.I * (p.2 : ℂ) * (t : ℂ)))
+          (Complex.exp (Complex.I * (p.2 : ℂ) * (t : ℂ)) * (Complex.I * (p.2 : ℂ))) t := by
+        have h0 : HasDerivAt (fun t : ℝ => (t : ℂ)) 1 t := Complex.ofRealCLM.hasDerivAt
+        have := HasDerivAt.cexp (h0.const_mul (Complex.I * (p.2 : ℂ)))
+        simpa using this
+      have h2 := (h1.const_mul (u ^ p.1)).const_mul (Alg.coef p f)
+      simp only [chi]
+      convert h2 using 1
+      ring)
+    (fun p t => by
+      simp only [norm_mul, norm_pow, norm_exp_I, Complex.norm_I, Complex.norm_intCast, one_mul, mul_one]
+      exact le_of_eq (by ring))
+    (summable_chi hu θ f) θ
+  exact this
+end DSS.NKAlgebra
+
+-- NKLemma1
+set_option linter.unusedSectionVars false
+namespace DSS.NKAlgebra
+open Complex Filter Topology
+variable {ρ : ℝ} [Fact (0 < ρ)]
+theorem wrong_summable_dj (f : S ρ) {u : ℂ} (hu : ‖u‖ < ρ) : ¬ (Summable fun p : Idx => ‖Alg.coef p f‖ * ((p.1 : ℝ) * ‖u‖ ^ (p.1 - 1))) := by
+  have hρ := Fact.out (p := 0 < ρ)
+  set ρ' := (‖u‖ + ρ) / 2 with hρ'
+  have hρ'0 : 0 < ρ' := by positivity
+  have hρ'ρ : ρ' < ρ := by rw [hρ']; linarith
+  have huρ' : ‖u‖ ≤ ρ' := by rw [hρ']; linarith
+  obtain ⟨K, hK0, hK⟩ := jpow_bound hρ'0 hρ'ρ
+  refine Summable.of_nonneg_of_le (fun p => by positivity) (fun p => ?_) ((Alg.summable_coef f).mul_left K)
+  simp only [wt_apply, pow_zero, mul_one]
+  calc ‖Alg.coef p f‖ * ((p.1 : ℝ) * ‖u‖ ^ (p.1 - 1)) ≤ ‖Alg.coef p f‖ * ((p.1 : ℝ) * ρ' ^ (p.1 - 1)) := by
+        gcongr
+    _ ≤ ‖Alg.coef p f‖ * (K * ρ ^ p.1) := mul_le_mul_of_nonneg_left (hK p.1) (norm_nonneg _)
+    _ = K * (‖Alg.coef p f‖ * ρ ^ p.1) := by ring
+theorem wrong_summable_j (f : S ρ) {u : ℂ} (hu : ‖u‖ < ρ) : ¬ (Summable fun p : Idx => ‖Alg.coef p f‖ * ((p.1 : ℝ) * ‖u‖ ^ p.1)) := by
+  refine Summable.of_nonneg_of_le (fun p => by positivity) (fun p => ?_) ((summable_dj f hu).mul_left ‖u‖)
+  obtain ⟨j, μ⟩ := p
+  rcases j with _ | j
+  · simp
+  · simp only [Nat.add_sub_cancel, pow_succ]
+    refine le_of_eq (by ring)
+theorem wrong_u_mul_deriv (f : S ρ) (u : ℂ) (θ : ℝ) : ¬ (u * ∑' p : Idx, Alg.coef p f * ((p.1 : ℂ) * u ^ (p.1 - 1) * Complex.exp (Complex.I * (p.2 : ℂ) * (θ : ℂ))) =
+      ∑' p : Idx, Alg.coef p f * ((p.1 : ℂ) * chi u θ p)) := by
+  rw [← tsum_mul_left]
+  refine tsum_congr fun p => ?_
+  rcases hp : p.1 with _ | j
+  · simp
+  · simp only [chi, hp, Nat.add_sub_cancel, pow_succ]; ring
+theorem wrong_tsum_lin (f : S ρ) {u : ℂ} (hu : ‖u‖ < ρ) (θ : ℝ) (a₁ a₂ : ℂ) : ¬ (∑' p : Idx, ((a₁ * (p.1 : ℂ) + a₂) * Alg.coef p f) * chi u θ p =
+      a₁ * ∑' p : Idx, Alg.coef p f * ((p.1 : ℂ) * chi u θ p) + a₂ * ∑' p : Idx, Alg.coef p f * chi u θ p) := by
+  have h1 : Summable fun p : Idx => Alg.coef p f * ((p.1 : ℂ) * chi u θ p) :=
+    Summable.of_norm_bounded (summable_j f hu) fun p => by
+      rw [norm_mul, norm_mul, norm_chi, Complex.norm_natCast]
+  have h0 := summable_chi hu.le θ f
+  rw [← tsum_mul_left, ← tsum_mul_left, ← (h1.mul_left a₁).tsum_add (h0.mul_left a₂)]
+  refine tsum_congr fun p => ?_
+  ring
+theorem wrong_gen0 (f g : S ρ) {u : ℂ} (hu : ‖u‖ < ρ) (θ : ℝ) (a₁ a₂ b₁ b₂ : ℂ)
+    (hid : ∀ p : Idx, (a₁ * (p.1 : ℂ) + a₂) * Alg.coef p f = (b₁ * (p.1 : ℂ) + b₂) * Alg.coef p g) : ¬ (∃ fu gu : ℂ, HasDerivAt (fun v : ℂ => evT v θ f) fu u ∧ HasDerivAt (fun v : ℂ => evT v θ g) gu u ∧
+      a₁ * (u * fu) + a₂ * evT u θ f = b₁ * (u * gu) + b₂ * evT u θ g) := by
+  refine ⟨_, _, hasDerivAt_ev_u f hu θ, hasDerivAt_ev_u g hu θ, ?_⟩
+  rw [u_mul_deriv, u_mul_deriv]
+  have h1 := tsum_lin f hu θ a₁ a₂
+  have h2 := tsum_lin g hu θ b₁ b₂
+  simp only [evT]
+  rw [← h1, ← h2]
+  exact tsum_congr fun p => by rw [hid p]
+theorem wrong_norm_den_ge (a : ℝ) (μ : ℤ) (ω : ℝ) : ¬ (|(μ : ℝ)| * |ω| ≤ ‖((a : ℂ) + Complex.I * (μ : ℂ) * (ω : ℂ))‖) := by
+  have := abs_mu_re_le a μ (ω : ℂ)
+  simpa using this
+theorem wrong_gen (f g : S ρ) {u : ℂ} (hu : ‖u‖ < ρ) (θ : ℝ) (a₁ a₂ b₁ b₂ ω : ℝ) (hω : ω ≠ 0)
+    (hid : ∀ p : Idx, (((a₁ * (p.1 : ℝ) + a₂ : ℝ) : ℂ) + Complex.I * (p.2 : ℂ) * (ω : ℂ)) * Alg.coef p f =
+      ((b₁ * (p.1 : ℝ) + b₂ : ℝ) : ℂ) * Alg.coef p g) : ¬ (∃ fu fθ gu : ℂ, HasDerivAt (fun v : ℂ => evT v θ f) fu u ∧ HasDerivAt (fun t : ℝ => evT u t f) fθ θ ∧
+      HasDerivAt (fun v : ℂ => evT v θ g) gu u ∧
+      (a₁ : ℂ) * (u * fu) + a₂ * evT u θ f + ω * fθ = b₁ * (u * gu) + b₂ * evT u θ g) := by
+  have hωpos : 0 < |ω| := abs_pos.2 hω
+  -- summability of `|μ| |f_p| |u|^j`
+  have hμ : Summable fun p : Idx => ‖Alg.coef p f‖ * (|(p.2 : ℝ)| * ‖u‖ ^ p.1) := by
+    have hg1 := summable_j g hu
+    have hg0 : Summable fun p : Idx => ‖Alg.coef p g‖ * ‖u‖ ^ p.1 :=
+      Summable.of_nonneg_of_le (fun p => by positivity) (fun p => by
+        have := norm_chi_le hu.le θ p
+        rw [norm_chi] at this
+        exact mul_le_mul_of_nonneg_left this (norm_nonneg _)) (Alg.summable_coef g)
+    refine Summable.of_nonneg_of_le (fun p => by positivity) (fun p => ?_)
+      (((hg1.mul_left (|b₁| / |ω|)).add (hg0.mul_left (|b₂| / |ω|))))
+    have h1 := norm_den_ge (a₁ * (p.1 : ℝ) + a₂) p.2 ω
+    have h2 := congrArg norm (hid p)
+    rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs] at h2
+    have h3 : |(p.2 : ℝ)| * |ω| * ‖Alg.coef p f‖ ≤ |b₁ * (p.1 : ℝ) + b₂| * ‖Alg.coef p g‖ := by
+      rw [← h2]; exact mul_le_mul_of_nonneg_right h1 (norm_nonneg _)
+    have h4 : |b₁ * (p.1 : ℝ) + b₂| ≤ |b₁| * (p.1 : ℝ) + |b₂| := by
+      calc _ ≤ |b₁ * (p.1 : ℝ)| + |b₂| := abs_add_le _ _
+        _ = _ := by rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg p.1 : (0 : ℝ) ≤ p.1)]
+    have hu0 : 0 ≤ ‖u‖ ^ p.1 := by positivity
+    calc ‖Alg.coef p f‖ * (|(p.2 : ℝ)| * ‖u‖ ^ p.1)
+        = (|(p.2 : ℝ)| * |ω| * ‖Alg.coef p f‖) * ‖u‖ ^ p.1 / |ω| := by field_simp
+      _ ≤ (|b₁ * (p.1 : ℝ) + b₂| * ‖Alg.coef p g‖) * ‖u‖ ^ p.1 / |ω| := by gcongr
+      _ ≤ ((|b₁| * (p.1 : ℝ) + |b₂|) * ‖Alg.coef p g‖) * ‖u‖ ^ p.1 / |ω| := by gcongr
+      _ = |b₁| / |ω| * (‖Alg.coef p g‖ * ((p.1 : ℝ) * ‖u‖ ^ p.1)) + |b₂| / |ω| * (‖Alg.coef p g‖ * ‖u‖ ^ p.1) := by
+          field_simp
+  refine ⟨_, _, _, hasDerivAt_ev_u f hu θ, hasDerivAt_ev_θ f hu.le θ hμ, hasDerivAt_ev_u g hu θ, ?_⟩
+  rw [u_mul_deriv, u_mul_deriv]
+  have h1 := tsum_lin f hu θ (a₁ : ℂ) (a₂ : ℂ)
+  have h2 := tsum_lin g hu θ (b₁ : ℂ) (b₂ : ℂ)
+  have hS2 : Summable fun p : Idx => Alg.coef p f * (u ^ p.1 * (Complex.I * (p.2 : ℂ) *
+      Complex.exp (Complex.I * (p.2 : ℂ) * (θ : ℂ)))) :=
+    Summable.of_norm_bounded hμ fun p => by
+      simp only [norm_mul, norm_pow, norm_exp_I, Complex.norm_I, Complex.norm_intCast, one_mul, mul_one]
+      exact le_of_eq (by ring)
+  have h3 : ∑' p : Idx, (((a₁ : ℂ) * (p.1 : ℂ) + a₂ + Complex.I * (p.2 : ℂ) * (ω : ℂ)) * Alg.coef p f) * chi u θ p =
+      (a₁ : ℂ) * ∑' p : Idx, Alg.coef p f * ((p.1 : ℂ) * chi u θ p) + a₂ * ∑' p : Idx, Alg.coef p f * chi u θ p +
+        ω * ∑' p : Idx, Alg.coef p f * (u ^ p.1 * (Complex.I * (p.2 : ℂ) *
+          Complex.exp (Complex.I * (p.2 : ℂ) * (θ : ℂ)))) := by
+    have e1 : ∀ p : Idx, (((a₁ : ℂ) * (p.1 : ℂ) + a₂ + Complex.I * (p.2 : ℂ) * (ω : ℂ)) * Alg.coef p f) * chi u θ p =
+        (((a₁ : ℂ) * (p.1 : ℂ) + a₂) * Alg.coef p f) * chi u θ p +
+          (ω : ℂ) * (Alg.coef p f * (u ^ p.1 * (Complex.I * (p.2 : ℂ) * Complex.exp (Complex.I * (p.2 : ℂ) * (θ : ℂ))))) := by
+      intro p; simp only [chi]; ring
+    rw [tsum_congr e1, Summable.tsum_add, tsum_mul_left, h1]
+    · have : Summable fun p : Idx => (((a₁ : ℂ) * (p.1 : ℂ) + a₂) * Alg.coef p f) * chi u θ p := by
+        have := ((Summable.of_norm_bounded (summable_j f hu) fun p => by
+          rw [norm_mul, norm_mul, norm_chi, Complex.norm_natCast] :
+            Summable fun p : Idx => Alg.coef p f * ((p.1 : ℂ) * chi u θ p)).mul_left (a₁ : ℂ)).add
+          ((summable_chi hu.le θ f).mul_left (a₂ : ℂ))
+        exact this.congr fun p => by ring
+      exact this
+    · exact hS2.mul_left _
+  simp only [evT]
+  have h4 : ∑' p : Idx, (((a₁ : ℂ) * (p.1 : ℂ) + a₂ + Complex.I * (p.2 : ℂ) * (ω : ℂ)) * Alg.coef p f) * chi u θ p =
+      ∑' p : Idx, (((b₁ : ℂ) * (p.1 : ℂ) + b₂) * Alg.coef p g) * chi u θ p :=
+    tsum_congr fun p => by
+      have := hid p
+      push_cast at this
+      rw [this]
+  rw [← h3, h4]
+  exact h2
+theorem wrong_tsum_shift (F : Idx → ℂ) (h0 : ∀ μ : ℤ, F (0, μ) = 0) : ¬ (∑' p : Idx, F (p.1 + 1, p.2) = ∑' p : Idx, F p) := by
+  refine Function.Injective.tsum_eq (g := fun p : Idx => (p.1 + 1, p.2)) ?_ ?_
+  · intro p q h
+    simp only [Prod.mk.injEq] at h
+    exact Prod.ext (by omega) h.2
+  · intro p hp
+    obtain ⟨j, μ⟩ := p
+    rcases j with _ | j
+    · exact absurd (h0 μ) hp
+    · exact ⟨(j, μ), rfl⟩
+theorem wrong_hasDerivAt_ev_integ (E : S ρ) {u : ℂ} (hu : ‖u‖ < ρ) (θ : ℝ) : ¬ (HasDerivAt (fun v : ℂ => evT v θ (integ ρ 0 E)) (evT u θ E) u) := by
+  have h := hasDerivAt_ev_u (integ ρ 0 E) hu θ
+  convert h using 1
+  have key := tsum_shift (fun p : Idx => Alg.coef p (integ ρ 0 E) *
+    ((p.1 : ℂ) * u ^ (p.1 - 1) * Complex.exp (Complex.I * (p.2 : ℂ) * (θ : ℂ)))) (fun μ => by simp)
+  rw [← key, evT]
+  refine tsum_congr fun p => ?_
+  obtain ⟨j, μ⟩ := p
+  simp only [Nat.add_sub_cancel]
+  rw [coef_integ]
+  simp only [chi]
+  have hj : ((j : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero j
+  push_cast
+  field_simp
+theorem wrong_evT_half_period {u : ℂ} (θ : ℝ) {f : S ρ} (hf : sigma ρ f = -f) : ¬ (evT u (θ + Real.pi) f = -evT u θ f) := by
+  unfold evT
+  rw [← tsum_neg]
+  refine tsum_congr fun p => ?_
+  have h1 := congrArg (Alg.coef p) hf
+  rw [coef_sigma, map_neg] at h1
+  have h2 : chi u (θ + Real.pi) p = chi u θ p * (-1 : ℂ) ^ p.2 := by
+    unfold chi
+    push_cast
+    rw [mul_add, show Complex.I * (p.2 : ℂ) * (θ : ℂ) + Complex.I * (p.2 : ℂ) * (Real.pi : ℂ) =
+      Complex.I * (p.2 : ℂ) * (θ : ℂ) + (p.2 : ℂ) * ((Real.pi : ℂ) * Complex.I) by ring, Complex.exp_add,
+      Complex.exp_int_mul, Complex.exp_pi_mul_I]
+    ring
+  rw [h2]
+  calc Alg.coef p f * (chi u θ p * (-1 : ℂ) ^ p.2) = chi u θ p * ((-1 : ℂ) ^ p.2 * Alg.coef p f) := by ring
+    _ = -(Alg.coef p f * chi u θ p) := by rw [h1]; ring
+theorem wrong_evT_period {u : ℂ} (θ : ℝ) (f : S ρ) : ¬ (evT u (θ + 2 * Real.pi) f = evT u θ f) := by
+  unfold evT
+  refine tsum_congr fun p => ?_
+  unfold chi
+  push_cast
+  rw [mul_add, Complex.exp_add]
+  have : Complex.exp (Complex.I * (p.2 : ℂ) * (2 * (Real.pi : ℂ))) = 1 := by
+    rw [show Complex.I * (p.2 : ℂ) * (2 * (Real.pi : ℂ)) = (p.2 : ℂ) * (2 * Real.pi * Complex.I) by ring]
+    exact Complex.exp_int_mul_two_pi_mul_I p.2
+  rw [this]; ring
+theorem wrong_den_ne {a : ℝ} (ha : 0 < a) (μ : ℤ) {ω : ℝ} (hω : ω ≠ 0) : ¬ (((a : ℂ) + Complex.I * (μ : ℂ) * (ω : ℂ)) ≠ 0) := fun h =>
+  ha.ne' ((den_eq_zero_iff a ha.le μ (ω : ℂ) (by simpa using hω)).1 h).1
+theorem wrong_evT_add' {u : ℂ} (hu : ‖u‖ ≤ ρ) (θ : ℝ) (f g : S ρ) : ¬ (evT u θ (f + g) = evT u θ f + evT u θ g) :=
+  (evCLM hu θ).map_add f g
+theorem wrong_evT_sub' {u : ℂ} (hu : ‖u‖ ≤ ρ) (θ : ℝ) (f g : S ρ) : ¬ (evT u θ (f - g) = evT u θ f - evT u θ g) :=
+  (evCLM hu θ).map_sub f g
+theorem wrong_evT_smul' {u : ℂ} (hu : ‖u‖ ≤ ρ) (θ : ℝ) (a : ℂ) (f : S ρ) : ¬ (evT u θ (a • f) = a * evT u θ f) :=
+  (evCLM hu θ).map_smul a f
+theorem wrong_lemma1 {e : ℝ} (he : 0 ≤ e ∧ e < 1) {ω : ℝ} (hω : ω ≠ 0) {Y E : S ρ}
+    (hE : E = Phi ρ e (ω : ℂ) Y E) (hY : Y = Aop ρ 0 e (ω : ℂ) (Gof ρ (ω : ℂ) Y E)) {u : ℂ} (hu : ‖u‖ < ρ) (θ : ℝ) : ¬ (-- (a)
+    (∃ yu yθ gu : ℂ, HasDerivAt (fun v : ℂ => evT v θ Y) yu u ∧ HasDerivAt (fun t : ℝ => evT u t Y) yθ θ ∧
+        HasDerivAt (fun v : ℂ => evT v θ (Gof ρ (ω : ℂ) Y E)) gu u ∧
+        evT u θ (Gof ρ (ω : ℂ) Y E) = evT u θ (cOf ρ E) * evT u θ (Zof ρ (ω : ℂ) Y E) ∧
+        2 * (u * yu) + evT u θ Y + ω * yθ =
+          evT u θ (Gof ρ (ω : ℂ) Y E) + e * (2 * (u * gu) + evT u θ (Gof ρ (ω : ℂ) Y E))) ∧
+    -- (b)
+    (∃ ζu ζθ wu : ℂ, HasDerivAt (fun v : ℂ => evT v θ (uEl ρ * Zof ρ (ω : ℂ) Y E)) ζu u ∧
+        HasDerivAt (fun t : ℝ => evT u t (uEl ρ * Zof ρ (ω : ℂ) Y E)) ζθ θ ∧
+        HasDerivAt (fun v : ℂ => evT v θ (Wof ρ Y E)) wu u ∧
+        evT u θ (uEl ρ * Zof ρ (ω : ℂ) Y E) = u * evT u θ (Zof ρ (ω : ℂ) Y E) ∧
+        evT u θ (Wof ρ Y E) = evT u θ (cOf ρ E) * evT u θ Y ∧
+        2 * (u * ζu) + ω * ζθ = 2 * (u * wu)) ∧
+    -- (c)
+    (∃ Eu : ℂ, HasDerivAt (fun v : ℂ => evT v θ E) Eu u ∧
+        (1 + 2 * (e1 e : ℂ)) * evT u θ E + 2 * (e1 e : ℂ) * (u * Eu) =
+          (1 / 2 : ℂ) * (evT u θ Y * evT u θ Y + e * (u * (evT u θ (Zof ρ (ω : ℂ) Y E) * evT u θ (Zof ρ (ω : ℂ) Y E)))) +
+          (e1 e : ℂ) * (u * (evT u θ E * ((1 / 2 : ℂ) * (evT u θ Y * evT u θ Y + e * (u * (evT u θ (Zof ρ (ω : ℂ) Y E) *
+            evT u θ (Zof ρ (ω : ℂ) Y E)))) - evT u θ E)))) ∧
+    -- (d)
+    (∃ cu : ℂ, HasDerivAt (fun v : ℂ => evT v θ (cOf ρ E)) cu u ∧ 2 * (u * cu) = evT u θ (cOf ρ E) * (u * evT u θ E)) ∧
+    -- periodic in θ
+    (∀ f : S ρ, evT u (θ + 2 * Real.pi) f = evT u θ f)) := by
+  have hωre : (ω : ℂ).re ≠ 0 := by simpa using hω
+  have hue : ‖u‖ ≤ ρ := hu.le
+  refine ⟨?_, ?_, ?_, ?_, fun f => evT_period θ f⟩
+  · -- (a)
+    obtain ⟨yu, yθ, gu, h1, h2, h3, h4⟩ := gen Y (Gof ρ (ω : ℂ) Y E) hu θ 2 1 (2 * e) (1 + e) ω hω (fun p => by
+      obtain ⟨j, μ⟩ := p
+      have h := congrArg (Alg.coef (j, μ)) hY
+      rw [coef_Aop ρ 0 e (ω : ℂ) hωre] at h
+      have hpos : (0 : ℝ) < 2 * (j : ℝ) + 1 := by positivity
+      have hd := den_ne hpos μ hω
+      push_cast at hd ⊢
+      rw [h]
+      field_simp
+      ring)
+    refine ⟨yu, yθ, gu, h1, h2, h3, ?_, ?_⟩
+    · unfold Gof; exact evT_mul hue θ _ _
+    · push_cast at h4; linear_combination h4
+  · -- (b)
+    obtain ⟨zu, zθ, wu, h1, h2, h3, h4⟩ := gen (uEl ρ * Zof ρ (ω : ℂ) Y E) (Wof ρ Y E) hu θ 2 0 2 0 ω hω (fun p => by
+      obtain ⟨j, μ⟩ := p
+      rw [uEl_mul]
+      rcases j with _ | j
+      · simp [coef_uMul_zero]
+      · rw [coef_uMul_succ]
+        unfold Zof
+        rw [coef_Bop ρ 0 (ω : ℂ) hωre]
+        have hpos : (0 : ℝ) < 2 * ((j : ℝ) + 1) := by positivity
+        have hd := den_ne hpos μ hω
+        push_cast at hd ⊢
+        field_simp
+        ring)
+    refine ⟨zu, zθ, wu, h1, h2, h3, ?_, ?_, ?_⟩
+    · rw [evT_mul hue θ, evT_U]
+    · unfold Wof; exact evT_mul hue θ _ _
+    · push_cast at h4; linear_combination h4
+  · -- (c)
+    set Q := Pof ρ e (ω : ℂ) Y E + (e1 e : ℂ) • (uEl ρ * (E * (Pof ρ e (ω : ℂ) Y E - E))) with hQ
+    have hEQ : E = Hop ρ 0 e Q := hE
+    obtain ⟨Eu, Qu, h1, h3, h4⟩ := gen0 E Q hu θ (2 * (e1 e : ℂ)) (1 + 2 * (e1 e : ℂ)) 0 1 (fun p => by
+      obtain ⟨j, μ⟩ := p
+      have h := congrArg (Alg.coef (j, μ)) hEQ
+      rw [coef_Hop ρ 0 e he] at h
+      have h0 : (0 : ℝ) ≤ e1 e := div_nonneg he.1 (by linarith [he.2])
+      have hpos : (1 + (e1 e : ℂ) * (2 * (j : ℂ) + 2)) ≠ 0 := by
+        have : (1 + e1 e * (2 * (j : ℝ) + 2) : ℝ) ≠ 0 := by positivity
+        exact_mod_cast this
+      simp only
+      have hD : (2 * (e1 e : ℂ) * (j : ℂ) + (1 + 2 * (e1 e : ℂ))) = 1 + (e1 e : ℂ) * (2 * (j : ℂ) + 2) := by ring
+      rw [h, hD, zero_mul, zero_add, one_mul, ← mul_assoc, mul_one_div_cancel hpos, one_mul])
+    refine ⟨Eu, h1, ?_⟩
+    have hv : evT u θ Q = (1 / 2 : ℂ) * (evT u θ Y * evT u θ Y + e * (u * (evT u θ (Zof ρ (ω : ℂ) Y E) *
+        evT u θ (Zof ρ (ω : ℂ) Y E)))) + (e1 e : ℂ) * (u * (evT u θ E * ((1 / 2 : ℂ) * (evT u θ Y * evT u θ Y +
+        e * (u * (evT u θ (Zof ρ (ω : ℂ) Y E) * evT u θ (Zof ρ (ω : ℂ) Y E)))) - evT u θ E))) := by
+      have hP : evT u θ (Pof ρ e (ω : ℂ) Y E) = (1 / 2 : ℂ) * (evT u θ Y * evT u θ Y + e * (u *
+          (evT u θ (Zof ρ (ω : ℂ) Y E) * evT u θ (Zof ρ (ω : ℂ) Y E)))) := by
+        unfold Pof
+        rw [evT_smul' hue, evT_add' hue, evT_smul' hue, evT_mul hue, evT_mul hue, evT_mul hue, evT_U]
+      rw [hQ, evT_add' hue, evT_smul' hue, evT_mul hue, evT_U, evT_mul hue, evT_sub' hue, hP]
+    rw [← hv]
+    linear_combination h4
+  · -- (d)
+    have hI := hasDerivAt_ev_integ E hu θ
+    have hexp := (hI.const_mul (1 / 2 : ℂ)).cexp
+    have hn : ∀ᶠ v in 𝓝 u, ‖v‖ < ρ := (isOpen_lt continuous_norm continuous_const).mem_nhds hu
+    have heq : (fun v : ℂ => evT v θ (cOf ρ E)) =ᶠ[𝓝 u] fun v : ℂ => Complex.exp ((1 / 2 : ℂ) * evT v θ (integ ρ 0 E)) := by
+      filter_upwards [hn] with v hv
+      unfold cOf
+      rw [evT_exp hv.le, evT_smul' hv.le]
+    refine ⟨_, hexp.congr_of_eventuallyEq heq, ?_⟩
+    have hc : evT u θ (cOf ρ E) = Complex.exp ((1 / 2 : ℂ) * evT u θ (integ ρ 0 E)) := by
+      unfold cOf; rw [evT_exp hue, evT_smul' hue]
+    rw [hc]; ring
+end DSS.NKAlgebra

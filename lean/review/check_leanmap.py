@@ -12,11 +12,13 @@ Z = B(ω)W, F = (Y − A_e(ω)(cZ), Y_{0,1} + Y_{0,−1})), and checks
   bounds   |(1+ea)/(a+iμω)| ≤ 1+e for real ω, |a/(a+iμω)| ≤ Kc(ω) = 2 + 2|Im ω|/|Re ω| for complex ω (`norm_rrf_le`);
   parity   F maps series with odd harmonics only to series with odd harmonics only (`parityPres`);
   submult  ‖fg‖ ≤ ‖f‖‖g‖ for the weight ρ^j (1+|μ|)^k (`norm_mul_le'`);
-  sigma    σ (the sign (−1)^μ) is multiplicative on series whose product is not cut (`sigma_mul`).
+  sigma    σ (the sign (−1)^μ) is multiplicative on series whose product is not cut (`sigma_mul`);
+  lemma1   at a point (u, θ) the sums of the series satisfy (c) (1+2e₁)E + 2e₁ u ∂_u E = P + e₁ u E (P − E) and
+           (d) 2u ∂_u c = c u E (`lemma1`, `hasDerivAt_ev_integ`), and are 2π-periodic in θ (`evT_period`).
 
     python3 review/check_leanmap.py                 exit 0
     python3 review/check_leanmap.py --mutate=NAME   exit 1, for each NAME in
-                                                    dc omega d B volterra bounds parity submult sigma
+                                                    dc omega d B volterra bounds parity submult sigma lemma1
 """
 import cmath
 import math
@@ -302,6 +304,28 @@ lhs, rhs = sig(mul(f, g)), mul(sig(f), sig(g))
 if MUT == "sigma":
     rhs = mul(sig(f), g)
 check("sigma", maxdiff(lhs, rhs) < 1e-12, f"max difference {maxdiff(lhs, rhs):.1e}")
+
+# lemma1 (c), (d) at a point
+def ev(a, u, th):
+    return sum(a[j][m] * u ** j * cmath.exp(1j * mu(m) * th) for j in range(J + 1) for m in range(2 * M + 1))
+
+
+e, w = 1 / 198, 3.8 + 0j
+Y = rand_odd(0.05)
+E = Efix(e, w, Y)
+c, W, Z, P = fields(e, w, Y, E)
+e1 = e / (1 - e)
+u0, th, hh = 0.3, 0.7, 1e-5
+Eu = (ev(E, u0 + hh, th) - ev(E, u0 - hh, th)) / (2 * hh)
+cu = (ev(c, u0 + hh, th) - ev(c, u0 - hh, th)) / (2 * hh)
+Ev, Pv, cv = ev(E, u0, th), ev(P, u0, th), ev(c, u0, th)
+k2 = 3 if MUT == "lemma1" else 2
+lhs_c = (1 + 2 * e1) * Ev + 2 * e1 * u0 * Eu
+rhs_c = Pv + e1 * u0 * Ev * (Pv - Ev)
+check("lemma1 (c)", abs(lhs_c - rhs_c) < 1e-6, f"difference {abs(lhs_c - rhs_c):.1e}")
+check("lemma1 (d)", abs(k2 * u0 * cu - cv * u0 * Ev) < 1e-6, f"difference {abs(k2 * u0 * cu - cv * u0 * Ev):.1e}")
+per = abs(ev(Y, u0, th + 2 * math.pi) - ev(Y, u0, th))
+check("lemma1 period", per < 1e-12, f"difference {per:.1e}")
 
 if fails:
     print("FAILED:", ", ".join(fails))
