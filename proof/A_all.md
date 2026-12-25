@@ -393,8 +393,9 @@ the entries of the factors, Op·10⁻¹³. With k below 10⁴ and m ≤ 12 the s
 *E on its ball.* The program encloses E by the contraction constant q taken at the approximate E, raised by 2%, and gets
 a radius ε. The 2% has to cover q on the whole ball. There ‖W‖ is at most e^(ρε/2)‖W‖, because c changes by the factor
 e^(I·δE), and ‖Z‖ rises by at most ‖W‖(e^(ρε/2) − 1)/ρ. The largest rise at the nodes is measured by `nk_box.py margin`:
-1.00039987 on the range D 299.6 to 771 (61 nodes) and 1.00008032 on D 771 to 2002 (25 nodes), against 1.02 allowed. The
-range D ≥ 2002 and the control `--mutate=tight` are still running.
+1.00039987 on the range D 299.6 to 771 (61 nodes), 1.00008032 on D 771 to 2002 (25 nodes) and 1.00003128 on D ≥ 2002 (25
+nodes), against 1.02 allowed. At each node it tries 32 weights and encloses E for 17 to 19 of them. The others are not
+used by the certificate either. The control `--mutate=tight`, which allows a rise of 1.0, fails.
 
 *The verdict's arithmetic.* It is done in float64 without directed rounding, after Z and X′F are raised by 1 + 10⁻⁹. It
 has fewer than ten operations, so its own rounding is below 10⁻¹⁴ of its largest term. The programs refuse to run under
