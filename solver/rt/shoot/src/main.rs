@@ -5,7 +5,8 @@
 //!   rtshoot regrid STATE OUT [--nodes=x,...] [--M=m]         the state at other nodes, on another number of t points
 //!   rtshoot modes STATE [--rates=r,..] [--scan=a,b,n] [--box=re0,re1,im0,im1] ...   the modes exp(rate t) (below)
 //!   rtshoot svals STATE [--prec=d|q] [--weak=n]              the smallest singular values in the harmonics of t (`galerkin`)
-//!   rtshoot predict OUT STATE [STATE2 ...] --to=D [--by=D|1/D|D^-1/2]  the start at D, extrapolated from the states
+//!   rtshoot predict OUT STATE [STATE2 ...] --to=D [--by=D|1/D|D^-1/2] [--taper=k]  the start at D, extrapolated from the states;
+//!     the harmonics of t above k from fewer of them, 3 less for every 2 harmonics
 //!   rtshoot jac STATE OUT                                    the Jacobian, as f64 values by columns
 //!   rtshoot walk OUTDIR STATE [STATE2 ...] --to=D            continuation in D (multisolver's `walk`) from solved states
 //!   rtshoot walk OUTDIR --to=D                               the same walk, resumed from OUTDIR/last.txt
@@ -1145,6 +1146,27 @@ fn predict(h: &[StateFile], d: f64, by: By) -> StateFile {
     out
 }
 
+/// predict, the harmonics of t above `from` from fewer of the nearest states: 3 less for every 2 harmonics, down to 3. They fall fast, so a
+/// low order is enough, and it multiplies the noise that --cut leaves in them far less.
+fn tapered<const B: usize>(h: &[StateFile], d: f64, by: By, from: f64, o: &Opts) -> Result<StateFile, String> {
+    let sh = layout::<B>(&h[0], o)?;
+    let g = galerkin::Galerkin::<Double, B>::new(&sh, 8 * B)?;
+    let mut h: Vec<StateFile> = h.iter().map(|s| StateFile { z: g.coefficients(&s.parts(2)), ..s.clone() }).collect();
+    h.sort_by(|a, b| (a.d.hi - d).abs().total_cmp(&(b.d.hi - d).abs()));
+    let mut out = predict(&h, d, by);
+    for n in 3..h.len() {
+        let few = predict(&h[..n], d, by);
+        for i in 0..few.z[0].len() {
+            let k = g.name(i).rsplit_once(' ').map_or(0.0, |v| v.1.parse::<f64>().unwrap());
+            if k > from && (h.len() as f64 - (1.5 * (k - from)).floor()).max(3.0) == n as f64 {
+                (out.z[0][i], out.z[1][i]) = (few.z[0][i], few.z[1][i]);
+            }
+        }
+    }
+    let z = g.state(&out.z.iter().map(|v| &v[..]).collect::<Vec<_>>());
+    Ok(StateFile { z, ..out })
+}
+
 fn by(kw: &HashMap<String, String>) -> Result<By, String> {
     match kw.get("by").map(|v| v.as_str()) {
         None | Some("D") => Ok(By::D),
@@ -1572,7 +1594,7 @@ fn run() -> Result<bool, String> {
         "step", "min_step", "max_step", "var", "order", "theta", "err", "jump", "constraint", "constraint_ratio", "top", "Ms",
         "tail", "kmax", "ks_max", "steps", "ends_in", "keep", "fix", "near", "slope", "det", "vars", "root",
         "rates", "tol", "scan", "box", "trend", "beyn", "out", "vectors", "refine", "poly", "poly_bar", "span", "lu",
-        "harm", "cut", "center_top", "weak", "sweeps", "last", "chord", "perturb", "stage", "dirs", "by",
+        "harm", "cut", "weak", "sweeps", "last", "chord", "perturb", "stage", "dirs", "by", "taper",
     ];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
         return Err(format!("unknown option --{k}"));
@@ -1615,7 +1637,15 @@ fn run() -> Result<bool, String> {
             }
             let d = kw.get("to").ok_or("predict needs --to=D")?.parse().map_err(|e| format!("--to: {e}"))?;
             h.sort_by(|a, b| a.d.hi.total_cmp(&b.d.hi));
-            predict(&h, d, by(&kw)?).write(out).map(|_| true)
+            let by = by(&kw)?;
+            let r = match kw.get("taper") {
+                Some(v) => {
+                    let from = v.parse().map_err(|e| format!("--taper: {e}"))?;
+                    sized!(h[0].m, tapered(&h, d, by, from, &o))?
+                }
+                None => predict(&h, d, by),
+            };
+            r.write(out).map(|_| true)
         }
         ["regrid", f, out] => regrid(&StateFile::read(f)?, out, &o),
         ["mirror", f, out] => mirror(&StateFile::read(f)?)?.write(out).map(|_| true),

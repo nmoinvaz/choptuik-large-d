@@ -142,8 +142,6 @@ pub const MUT_STRONG: u8 = 3;
 /// component along it, what a unit change moves Delta by, the residual r on its left side, the step -r / s it would ask for,
 /// Delta's change with that, and its largest unknowns.
 /// --chord=1 starts a stage, and writes --dirs, with the Jacobian of the step before, and forms a new one only when that does not end it.
-/// --center_top=k starts d4's harmonics above k at the centre from zero: left out, they would keep the noise of a predicted start, which
-/// grows from one prediction to the next.
 /// The control --mutate=strong leaves out mu's direction as well.
 pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<Solved, String> {
     let sh = layout::<B>(s, o)?;
@@ -169,12 +167,6 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let mut v: Vecs<P> = (0..w).map(|_| (0..n).map(|_| random(1.0)).collect()).collect();
     let e = num("perturb", 0.0)?;
     x.iter_mut().for_each(|a| *a = *a + random(e));
-    let top = num("center_top", f64::INFINITY)?;
-    for (i, a) in x.iter_mut().enumerate() {
-        if g.name(i).strip_prefix("d4(0) harmonic ").is_some_and(|k| k.parse::<f64>().unwrap() > top) {
-            *a = P::ZERO;
-        }
-    }
     let (mut done, mut first) = (false, true);
     // the singular values at the end of the last stage, and how many of them it left out
     let (mut seen, mut out): (Vec<f64>, usize) = (vec![], usize::MAX);
