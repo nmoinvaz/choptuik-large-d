@@ -3,7 +3,7 @@
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-25. Reviewed:
 [NO_ECHO_LARGE_D.md](NO_ECHO_LARGE_D.md) and Theorems 1 and 2 of [NEW_MATH.md](NEW_MATH.md) at commit 4be8fe228, by a
 reader who wrote none of it. Script: `solver/newmath/no_echo_large_D_review.py`; its numbers are in
-`solver/newmath/no_echo_large_D_review.csv`. Not reviewed: the whole-D results added after that commit.
+`solver/newmath/no_echo_large_D_review.csv`. The whole-D theorem, added later, is reviewed in the last section.
 
 ## Verdict
 
@@ -145,3 +145,55 @@ checks, not enclosures.
 From the repository root: `python3 solver/newmath/no_echo_large_D_review.py` (parts `algebra members bounds phase thm1
 thm2`, about 3 minutes; exit 0). `--mutate=sign` (the plane equation's sign), `--mutate=term` (a3 dropped from (2)) and
 `--mutate=corner` (ω_t taken on the strip's bottom line, not the top one) each exit 1.
+
+## Whole D: Theorem C (NO_ECHO_WHOLE_D.md at a0a405449)
+
+**Theorem C holds.** No gap was found. There are three slips, none of which changes a result. Scripts:
+`no_echo_S_review.py` (S(n)), `no_echo_whole_D_review.py` (the rest); their CSVs are beside them.
+
+**From S(n) ≠ 0 to infinitely many members: holds.** J is chosen free of ε. Signs up to J carry over from ε = 0 by
+continuity, and R_k then has the sign of a_J. Only D = 6 (S(4) = 0) needs its own argument. At n = 2, 3 the positive
+a_j give S > 0 only together with the divergence of the series.
+
+**Part 1, the tail: holds.** The induction starts from computed balls at every n. *Slip:* a new product (p, M, M) with
+p < M splits into two chains, (p, M) and (M, p), once the largest index moves. So the new terms are bounded by 2Z, not
+Z. With 2Z every n from 2 to 1000 except 4 is still certified, and q Z is at most 4.4 × 10⁻²³ (n = 2).
+
+*Wording:* the signs agree with `no_echo_every_D.csv` at 30 values of D, not 31: D = 6 has no row in
+`no_echo_whole_D.csv`.
+
+**S(n) by another method.** The solution with the formal series is integrated in the complex w plane, and S is read
+from Im ψ. At n = 5 to 60, 100, 200, 500 and 1000 every sign is the one in `no_echo_whole_D.csv`. Two radii and
+precisions agree; for n ≤ 60 so does the limit of a_j. From n = 20 the size is within 1.65/√n of the large-n form:
+
+| n | 20 | 100 | 200 | 500 | 1000 |
+|---|---|---|---|---|---|
+| S over the large-n form | 0.680 | 0.860 | 0.901 | 0.937 | 0.955 |
+
+**Planted faults.** n = 4 and J = 1.2n are refused. A bound cut to a quarter is below the true deviation. A factor
+1 + 10⁻⁶ on one term of the recursion is *not* seen by their certificate (it proves signs, with room); only a
+comparison of the coefficients with a second recursion sees it.
+
+**Part 2, the cover: holds.** Their `sector` passes again on all 32 pieces in ε. A program that reads only the logged
+pieces finds no gap in the strips or radii, and the corners −7.25 + 4i, 7.25 + 4i (|s⁴/4| = 8.280) inside the arcs
+(8.556). The part of |s| ≤ 4.5 outside G is in the contraction's region (balls). The note should say why strips of
+chords leave no slivers: each step's ball holds every segment p + tH with H in its box, so a strip covers its whole
+rectangle in s⁴/4.
+
+**The hand estimate C1 to C10: holds.** My constants: C1 0.5719, C2 0.04727, C5 1.229, C7 8.99, C8 24.31, C9 0.2988;
+the total 0.2686 + 0.2988 is below π/4. *Slips:* C4 and C7 bound |2 − x| by 2 − |x|; with 2 + |x|, C4 is 0.2998 against
+0.3, so it still holds. C9 checks y < 2x where its formula needs y ≤ x (36.8 and 84.6, so it holds).
+
+**Real n ≥ 996: true as argued.** At the tip f_c − f_1 is iα(−ε) − α(ε) ≠ 0 with α real, it obeys a linear equation
+with finite rate, so it is not 0 on the bottom line. Step 4 of Theorem B then applies. 2 × 0.5743/π = 0.366 < 0.37.
+Steps 1 to 3 of Theorem B were not reviewed.
+
+**One ray piece by another integrator: agrees.** scipy's DOP853, in y and ln(y_c − y_1), at the middle ε of pieces 1,
+37, 90 and 127 gives Θ − π/4 inside their balls (`ray(k)` rerun) and within 2 × 10⁻⁴ of their midpoints.
+
+**The repairs of the first note** (steps 0, 2, 3, 7 and D = ∞) say what was meant, each of the five.
+
+**Reproduce**, from the repository root (flint, scipy, mpmath; their files are read with `git show a0a405449`):
+`no_echo_whole_D_review.py` (parts `map faults cover hand ray`), `--part=log` (15 min), `--part=cert --n=2:1000`
+(30 min), and `no_echo_S_review.py` (an hour, most of it n = 1000). These each exit 1: `--mutate=map`, `strip`, `arc`,
+`outer`, `path`, `turn`, `--part=faults --mutate=none`, and `no_echo_S_review.py 5 6 --mutate=alpha` or `coef`.
