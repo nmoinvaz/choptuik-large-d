@@ -1,5 +1,5 @@
 #!/bin/bash
-# make fault copies F1..F7 of F0, one edit each
+# make fault copies F1..F8 of F0, one edit each
 set -e
 cd "$HOME/Source/out-1328rev/faults"
 mk() { n=$1; file=$2; old=$3; new=$4
@@ -19,3 +19,4 @@ mk F4 eqs.rs 'let k4 = mf - (mf - *m2).mulp(n2)' 'let k4 = mf - (mf + *m2).mulp(
 mk F5 eqs.rs 'let r4 = cs(s4, s2, k) - cs(d4, d2, k);' 'let r4 = cs(s4, s2, k) + cs(d4, d2, k);'
 mk F6 eqs.rs '(ww - ws.mul_pwr2(2.0)).mulp(n3)' '(ww - ws.mul_pwr2(4.0)).mulp(n3)'
 mk F7 eqs.rs 'c.mulp(T::P::one() / n3)).sqrt() - h' 'c.mulp(T::P::one() / n2)).sqrt() - h'
+mk F8 main.rs 'a = a + g(s.m + j);' 'a = a + g(j);'
