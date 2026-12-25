@@ -279,7 +279,8 @@ class Point:
         return up(sum((abs(v) for p in s.big for v in p), arb(0)))
 
     def newton(s, full, w, Eh, goal, its):
-        """--fresh=1: the inverse of the block is formed again at every iterate, not only at the start; --damp=N: a step that does not lower |F| is halved, up to N times"""
+        """--fresh=1: the inverse X of the block is formed again at every iterate, not only at the start; --damp=N: the step is halved, up to N times, until the
+        correction X F at the new center is shorter than the step (Deuflhard's natural monotonicity test; |F| itself is no guide with a block this ill-conditioned)"""
         s.defect([[v.mid() for v in p] for p in s.real(full)], arb(w).mid(), Eh); J, M, Mc = s.J, s.M, s.Mc; dm = Mc - M
         halvings = int(kw.get("damp", 0)); X = None; past = [np.inf] * 3                              # the lag of E makes the steps gain in pairs
         size = up(sum((abs(v) for p in s.big for v in p), arb(0)))
@@ -298,12 +299,13 @@ class Point:
                 size = s.step_to(1, d, Ya0, big0, w0, Eh0); continue
             for h in range(halvings + 1):
                 t = 0.5 ** h
-                try: new = s.step_to(t, d, Ya0, big0, w0, Eh0)
-                except (OverflowError, AssertionError, ValueError, ZeroDivisionError): new = np.inf
-                if new < (1 - t / 4) * size: break
+                try:
+                    new = s.step_to(t, d, Ya0, big0, w0, Eh0); short = np.linalg.norm(X @ np.array([complex(z.mid()) for z in s.inblock()] + [0])) / np.linalg.norm(d)
+                except (OverflowError, AssertionError, ValueError, ZeroDivisionError): short = np.inf
+                if short < 1 - t / 4: break
             else:
-                s.say(f"no step of length 1 to 2^-{halvings} lowers |F|"); s.step_to(0, d, Ya0, big0, w0, Eh0); break
-            s.say(f"  step length 2^-{h}"); size = new
+                s.say(f"no step of length 1 to 2^-{halvings} shortens the correction"); s.step_to(0, d, Ya0, big0, w0, Eh0); break
+            s.say(f"  step length 2^-{h}, the correction shortened to {short:.2f} of the step"); size = new
 
     def save(s, name, D): json.dump(dict(rho=str(s.fr), D=D, omega=s.w.str(50, radius=False), Eh=pack(s.st.Eh.rows(), s.st.Eh.L) if s.e != 0 else [], Y=pack(s.Ya, s.Mc)), open(name, "w"))
 
