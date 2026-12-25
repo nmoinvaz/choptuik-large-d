@@ -30,9 +30,9 @@ semigroup of D, with its constants and a moment argument for γ, and no cited th
 the monodromy are the modes of the physical problem, with multiplicity and Jordan structure (Lemma I), in both
 directions. §10.4 and §10.5 say that Lemma H2x is not needed in float64 and which of three statements the count cites;
 §9 proves that the crop of the ball fields is covered (Lemma Crop). §14 is the second circle at Re λ = 0.5, for the word
-*growing* (its numbers: TODO(t5)). §15 is the closing table. The count of five multipliers is ***certified*** (trusted
-code named in §15, and Lemma H2x through the envelope of the run); five modes with Re λ > −0.1 follow by Lemma I;
-**three growing modes besides the two shifts** are *conditional* on t5's run at the second radius and on nothing else.
+*growing*; its ball run has closed too, with left side below 1.15×10⁻³ and four multipliers outside. §15 is the closing
+table. Both counts are ***certified*** (trusted code named in §15, and Lemma H2x through the envelope of the run). Five
+modes with Re λ > −0.1 follow by Lemma I, and **three growing modes besides the two shifts** by §14.3.
 Not claimed: completeness, and finite D (Theorem M).
 
 ## 1. What is shared, what is new
@@ -1035,22 +1035,24 @@ when it does not close). Neither limit is a restriction of the lemmas.
 
 `mode_cut_ball.py run … --circle=0.5 --want=4` (t5's branch wip/i361-ball-close, b3f89ff5b) on the stored steps of the J
 = 80, N = 101 run: the steps and M do not depend on r; the Schur form, `BallResolvent`, the column bounds and the
-assembly are made again with r₂. *Reviewed here:* the table of 14.1, not the program's `--circle` option (b3f89ff5b is
-not in this repository; the controls of that option at r₂, for example `plant` with the multiplier moved across r₂, are
-not reviewed).
+assembly are made again with r₂. *Reviewed here:* the table of 14.1, not the program's `--circle` option nor its
+controls at r₂, for example `plant` with the multiplier moved across r₂.
 
 | quantity | r₁ (ball run, `go2.log`) | r₂ (ball run) | r₂ (float64 forecast) |
 |---|---|---|---|
-| multipliers outside | 5: 5.2114, 5.2114, 4.4639, 2.1128, 1.0 | TODO(t5) | 4: 5.2114, 5.2114, 4.4639, 2.1128 |
-| \|R\| | 1.457×10¹² | TODO(t5) | 6.505×10¹⁰ |
-| K₀ and θ | 36, 0.301 | TODO(t5) | 50, 0.365 |
-| a₁ | 1.696×10⁻³ | TODO(t5) | 7.836×10⁻⁴ |
-| a_Δ | 1.462×10⁻⁴ | TODO(t5) | 4.134×10⁻⁶ |
-| a_dat | 1.303×10⁻³ | TODO(t5) | 5.136×10⁻⁵ |
-| a_Ω | 5.712×10⁻⁶ | TODO(t5) | 2.389×10⁻⁷ |
-| a_num | 1.434×10⁻⁷ | TODO(t5) | (not in float64) |
-| ε_th | 9.294×10⁻⁴ | TODO(t5) | 9.335×10⁻⁴ |
-| left side of (★★) | 3.154×10⁻³ | TODO(t5) | 8.399×10⁻⁴ |
+| multipliers outside | 5: 5.2114, 5.2114, 4.4639, 2.1128, 1.0 | 4: 5.2114, 5.2114, 4.4639, 2.1128 | 4: 5.2114, 5.2114, 4.4639, 2.1128 |
+| \|R\| | 1.457×10¹² | 6.508×10¹⁰ | 6.505×10¹⁰ |
+| K₀ and θ | 36, 0.301 | 50, 0.365 | 50, 0.365 |
+| a₁ | 1.696×10⁻³ | 1.083×10⁻³ | 7.836×10⁻⁴ |
+| a_Δ | 1.462×10⁻⁴ | 4.941×10⁻⁶ | 4.134×10⁻⁶ |
+| a_dat | 1.303×10⁻³ | 6.033×10⁻⁵ | 5.136×10⁻⁵ |
+| a_Ω | 5.712×10⁻⁶ | 3.286×10⁻⁷ | 2.389×10⁻⁷ |
+| a_num | 1.434×10⁻⁷ | 6.405×10⁻⁹ | (not in float64) |
+| ε_th | 9.294×10⁻⁴ | 9.294×10⁻⁴ | 9.335×10⁻⁴ |
+| left side of (★★) | 3.154×10⁻³ | 1.149×10⁻³ | 8.399×10⁻⁴ |
+
+The ball columns are the printed values, rounded to nearest. The second ball run is `run2_circle.csv` and `circle.txt`
+of the raw folder `I361-second-ball-dh610`: exit 0 in 51 minutes, and `--want=5` on the same steps exits 1.
 
 The float64 forecast (`ball_ident_check.py circle_run`, J = 80, N = 101, K = 400, the reviewer's flat cache
 `flat.npz`: the certificate's flat r_t at every power, the weight of §10.4 dropped; float64 *numerical evidence*, not a
@@ -1062,7 +1064,7 @@ N = 101, Magnus K = 200 and 256) gives sd = 4, K₀ = 50 and |R| = 6.5×10¹⁰ 
 
 Let m(λ) be the algebraic multiplicity of ν(λ) = −e^(λπ/ω) as an eigenvalue of M, for λ in the strip −ω < Im λ ≤ ω; by
 Lemma I it is the multiplicity of the mode at λ. Suppose (★★) closes at r₁ with count 5 (§9, t5's run) and at r₂ with
-count 4 (§14.2, TODO(t5)). Then, with H1 (§12) for the true M:
+count 4 (§14.2). Then, with H1 (§12) for the true M:
 
 1. M has exactly 5 eigenvalues, with multiplicity, in |ν| > r₁ and exactly 4 in |ν| > r₂. So exactly one, with
    multiplicity, in r₁ < |ν| ≤ r₂, that is in −0.1 < Re λ ≤ 0.5.
@@ -1113,8 +1115,8 @@ second echoing solution at D = ∞, the centre `centre_36_m131.json`.
 | Lemma I: eigenvalues of M ↔ modes in 𝒫, with multiplicity and Jordan structure | *proved* (M compact: §12; regularity Lemma R); checked by `ball_ident_check.py jordan` | none beyond H1 | §13 |
 | the exact modes λ = 0, 1, 2 | *proved* (symmetry, algebra on the equations: A_all_modes_second.md §2) and *checked* (residuals 7×10⁻¹³ at the centre; their values at θ = 0 are eigenvectors of the head's monodromy with ν = −e^(λπ/ω) to 7×10⁻¹⁰, `exactmodes`) | the centre | §13.4 |
 | **five modes with Re λ > −0.1, with multiplicity (λ = 0, 1, 2 and two more)** | ***certified*** (the count, Lemma I) | as the count | §13 |
-| the count at r₂ = e^(0.5π/ω): exactly four outside | **TODO(t5)**: *conditional* on t5's run (`--circle=0.5 --want=4`); float64 forecast 4 outside, left side 8.4×10⁻⁴ | as the count | §14 |
-| **three growing modes (Re λ > 0) besides the two shifts, with multiplicity** | *conditional* on the run at r₂ and nothing else (14.3) | the run at r₂ | §14.3 |
+| the count at r₂ = e^(0.5π/ω): exactly four outside | ***certified***: t5's run (`--circle=0.5 --want=4`), left side below 1.15×10⁻³; float64 forecast 4 outside, 8.4×10⁻⁴ | as the count | §14 |
+| **three growing modes (Re λ > 0) besides the two shifts, with multiplicity** | ***certified*** (the two counts, Lemma I, 14.3) | as the counts | §14.3 |
 | completeness (the growing perturbations are spanned by the modes); Theorem M (D large) | not claimed here; Theorem M is *proved* conditional on the count at D = ∞ | A_all_spacetime_review.md | §13.4 |
 
 **What the count rests on besides the code.** t5's ball run used the slack of Lemma H2x, an envelope
@@ -1172,8 +1174,7 @@ and the energy bounds), `jordan` (§13.3: Lemma I's partitions), `moments` (§12
 centre), `weights` (§13.2: Peetre's inequality with constant 1), `exactmodes` (§13.4: the exact modes against the head's
 monodromy), `flatdom` (§10.5: the tail terms of the flat and the envelope configuration), `crop` (§9: Lemma Crop),
 `circle_pilot` and `circle_run` (§14.2: float64 forecasts at the two radii; the mutation uses r₁ twice, so the count 4
-at the second radius is not found). The ball run at the second radius is not among them: it is t5's (`TODO(t5)` in
-§14.2).
+at the second radius is not found). The ball run at the second radius is not among them: it is t5's (§14.2).
 
 The numbers of §14.2's last column come from `circle_run` and `circle_pilot` above. `circle_run` on the reviewer's cache
 and on the cache made again here by `flatrun` give the same line to every printed digit (left side 2.4630×10⁻³ at r₁,
