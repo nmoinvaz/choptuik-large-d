@@ -3,6 +3,10 @@
 laws of next_solution.py (the polynomial in n, 1/(n+1), 1/(n+2) or sqrt(n) through the solved ones), and the eighth left out and predicted the same way (#1326).
 
 STATES: states/ of folder I1326-series-win2 of the raw-data repository. Every solution is read at M 17: bl74_3 to bl74_7 and table/i8_D74_17_150.
+The command, for data/conv_ninth_forecast.csv:
+
+    python3 ninth_forecast.py data/conv_ninth_forecast.csv STATES
+
 Exit 1 when no law and set predicts the eighth's A within 0.05 (--mutate=order: the numbers of 6 and 7 exchanged, so it must fail)."""
 import sys
 
