@@ -5,6 +5,8 @@ import DSS.NKCenters
 import DSS.NKNodes
 import DSS.NKSmooth
 import DSS.NKCheb
+import DSS.NKBern
+import DSS.NKBoxStep
 
 /-!
 #1329 (leanreal, proof/FORMAL.md rows 64 to 66): for every theorem of `DSS/NKCenterData.lean`, `DSS/NKCenters.lean`, `DSS/NKNodes.lean`, a copy `wrong_<name>` whose
@@ -226,8 +228,8 @@ namespace DSS.NKNodes
 open Polynomial.Chebyshev Finset
 section Banach
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-theorem wrong_ez_banach {N d : ℕ} (hEZ : EhlichZeller N d) (a : ℕ → V) {M : ℝ} (hM : ∀ j < N, ‖vpoly d a (node N j)‖ ≤ M)
-    {x : ℝ} (hx : |x| ≤ 1) : ¬ (‖vpoly d a x‖ * ezFactor N d ≤ M) := by
+theorem wrong_ez_banach {N d : ℕ} {c : ℝ} (hEZ : EhlichZellerWith N d c) (a : ℕ → V) {M : ℝ} (hM : ∀ j < N, ‖vpoly d a (node N j)‖ ≤ M)
+    {x : ℝ} (hx : |x| ≤ 1) : ¬ (‖vpoly d a x‖ * c ≤ M) := by
   obtain ⟨g, hg1, hgx⟩ := exists_dual_vector'' ℝ (vpoly d a x)
   have hc : ∀ y, cpoly d (fun k => g (a k)) y = g (vpoly d a y) := fun y => by
     unfold cpoly vpoly
@@ -240,11 +242,11 @@ theorem wrong_ez_banach {N d : ℕ} (hEZ : EhlichZeller N d) (a : ℕ → V) {M 
       rw [Real.norm_eq_abs])) x hx
   rw [hc, hgx] at h
   simpa [abs_of_nonneg (norm_nonneg _)] using h
-theorem wrong_nodes_to_box {N d : ℕ} (hEZ : EhlichZeller N d) (hpos : 0 < ezFactor N d) (f : ℝ → V) (a : ℕ → V) {ε m : ℝ}
-    (happ : ∀ x : ℝ, |x| ≤ 1 → ‖f x - vpoly d a x‖ ≤ ε) (hnode : ∀ j < N, ‖f (node N j)‖ ≤ m) {x : ℝ} (hx : |x| ≤ 1) : ¬ (‖f x‖ ≤ (m + ε) / ezFactor N d + ε) := by
+theorem wrong_nodes_to_box {N d : ℕ} {c : ℝ} (hEZ : EhlichZellerWith N d c) (hpos : 0 < c) (f : ℝ → V) (a : ℕ → V) {ε m : ℝ}
+    (happ : ∀ x : ℝ, |x| ≤ 1 → ‖f x - vpoly d a x‖ ≤ ε) (hnode : ∀ j < N, ‖f (node N j)‖ ≤ m) {x : ℝ} (hx : |x| ≤ 1) : ¬ (‖f x‖ ≤ (m + ε) / c + ε) := by
   have hnodes : ∀ j < N, |node N j| ≤ 1 := fun j _ => by
     unfold node; exact Real.abs_cos_le_one _
-  have hp : ‖vpoly d a x‖ ≤ (m + ε) / ezFactor N d := by
+  have hp : ‖vpoly d a x‖ ≤ (m + ε) / c := by
     rw [le_div_iff₀ hpos]
     exact ez_banach hEZ a (M := m + ε) (fun j hj => by
       have h1 := happ (node N j) (hnodes j hj)
@@ -255,7 +257,7 @@ theorem wrong_nodes_to_box {N d : ℕ} (hEZ : EhlichZeller N d) (hpos : 0 < ezFa
   calc ‖f x‖ ≤ ‖vpoly d a x‖ + ‖f x - vpoly d a x‖ := by
         calc ‖f x‖ = ‖vpoly d a x + (f x - vpoly d a x)‖ := by congr 1; abel
           _ ≤ _ := norm_add_le _ _
-    _ ≤ (m + ε) / ezFactor N d + ε := add_le_add hp (happ x hx)
+    _ ≤ (m + ε) / c + ε := add_le_add hp (happ x hx)
 theorem wrong_tail_bound {f : ℝ → V} {a : ℕ → V} {B ϱ : ℝ} (h : ChebCoeffs f a B ϱ) (hϱ : 1 < ϱ) (d : ℕ)
     {x : ℝ} (hx : |x| ≤ 1) : ¬ (‖f x - vpoly d a x‖ ≤ 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) := by
   have hr0 : 0 < ϱ⁻¹ := inv_pos.2 (by linarith)
@@ -277,8 +279,8 @@ theorem wrong_tail_bound {f : ℝ → V} {a : ℕ → V} {B ϱ : ℝ} (h : ChebC
   have h1 : 1 - ϱ⁻¹ = (ϱ - 1) / ϱ := by field_simp
   rw [h1, pow_succ]
   field_simp
-theorem wrong_nodes_to_box_series {N d : ℕ} (hEZ : EhlichZeller N d) (hpos : 0 < ezFactor N d) {f : ℝ → V} {a : ℕ → V}
-    {B ϱ m : ℝ} (hc : ChebCoeffs f a B ϱ) (hϱ : 1 < ϱ) (hnode : ∀ j < N, ‖f (node N j)‖ ≤ m) {x : ℝ} (hx : |x| ≤ 1) : ¬ (‖f x‖ ≤ (m + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) / ezFactor N d + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) :=
+theorem wrong_nodes_to_box_series {N d : ℕ} {c : ℝ} (hEZ : EhlichZellerWith N d c) (hpos : 0 < c) {f : ℝ → V} {a : ℕ → V}
+    {B ϱ m : ℝ} (hc : ChebCoeffs f a B ϱ) (hϱ : 1 < ϱ) (hnode : ∀ j < N, ‖f (node N j)‖ ≤ m) {x : ℝ} (hx : |x| ≤ 1) : ¬ (‖f x‖ ≤ (m + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) / c + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) :=
   nodes_to_box hEZ hpos f a (fun _ hy => tail_bound hc hϱ d hy) hnode hx
 end Banach
 end DSS.NKNodes
