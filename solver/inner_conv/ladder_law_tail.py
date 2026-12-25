@@ -11,6 +11,7 @@ p and q are polynomials in l; everything else has no free number.
     ladder_law_tail.py table                   phase - 2 n, size and l of each state
     ladder_law_tail.py forms [--first=1] [--last=9] [--to=60] [--write]     three forms with equal numbers of free constants, fitted to solutions first..last
     ladder_law_tail.py score                   the committed forecasts against the states
+    ladder_law_tail.py check [--mutate=gamma|path]     the tail's jump against late terms of its series, Im E against the power, the interpolations
 """
 import csv
 import glob
@@ -115,4 +116,16 @@ if __name__ == "__main__":
         D = states()
         for r in csv.reader(open(FORMS)):
             if r[0].isdigit() and int(r[0]) in D: d = D[int(r[0])]; print(f"{r[0]:>3s}  {r[1]:10s} omega {float(r[2]) - d['w']:+.5f}  A {float(r[3]) - d['A']:+.5f}  k {float(r[4]) - d['k']:+.6f}")
+    elif cmd == "check":
+        bad = 0; mut = OPT.get("mutate", "")
+        def ok(name, v, lim): global bad; b = not v < lim; bad += b; print("FAIL" if b else "ok  ", f"{name}: {v:.2e} (limit {lim:g})")
+        mp.dps = 30
+        for w in (4, 10):                                          # a_m = (-iw/2)_m ((1-iw)/2)_m/m! against Gamma(m - 1/2 - iw)/(2^(1+iw) sqrt(pi) Gamma(-iw)), extrapolated in 1/m
+            z = mp.mpc(0, w); G = mp.gamma(z if mut == "gamma" else -z); f = lambda m: mp.rf(-z / 2, m) * mp.rf((1 - z) / 2, m) / mp.factorial(m) / (mp.gamma(m - mp.mpf(1) / 2 - z) / (2 ** (1 + z) * mp.sqrt(mp.pi) * G)); ms = [200, 400, 800, 1600]; t = [f(m) for m in ms]
+            for j in range(1, 4): t = [(2**j * b - a) / (2**j - 1) for a, b in zip(t, t[1:])]
+            ok(f"late terms of the tail over its jump, omega {w}", float(abs(t[0] - 1)), 1e-5)
+        mp.dps = 15
+        for k in (0.03, 0.1, 0.25): e = tail(k)[0]; ok(f"Im E + pi L2/omega^2, k {k}", abs((e.conjugate() if mut == "path" else e).imag + np.pi * law.power(k)), 1e-6); ok(f"interpolated Re E, k {k}", abs(reE(k) - e.real), 1e-9)
+        for k in (0.05,): w = 1e4; ok("arg Gamma(1 + iw) against w ln w - w + pi/4", abs(float(mp.im(mp.loggamma(1 + 1j * mp.mpf(w)))) - (w * np.log(w) - w + np.pi / 4)), 1e-4)
+        print("PASS" if not bad else f"{bad} FAILED"); sys.exit(bad > 0)
     else: print(__doc__)
