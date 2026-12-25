@@ -1,6 +1,0 @@
-recheck (mpmath intervals) /home/nathan/Source/out-360z/boxes/box_ez2b_r0.05_h1e-23_w1e-23.json: K(X) in int X: True; relative margins +0.904, +0.962, +1.000, +1.000
-   A        in [5.0036163536098381, 5.0036163536098381]
-   w/w_inf  in [1.403651492060487, 1.403651492060487]
-   B3       in [0.40253518874339583, 0.40253518874339583]
-   C3       in [0.0076716750762536024, 0.0076716750762536024]
-rc 0

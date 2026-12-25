@@ -1,6 +1,0 @@
-6:lemma S (M = 5) on D (R+ = 0.08^2 = 0.0064, U0 = sqrt2/R+ = 221.0), parameters x^ +- 1e-6: N = 86, k = 20 (forcing allows 85), a_eff = 0.2896
-16:old sector radius rO = 0.07 reaches lemma S's radius (rO^2 >= R+ sin 0.4): True
-19:ALL CHECKS PASS (M = 5): True
-20:H1 rc 0
-22:MUTATION series (top harmonic's coefficient off by 1e-6): lemma S holds: False (must be False)
-23:H1 mutate=series rc 0

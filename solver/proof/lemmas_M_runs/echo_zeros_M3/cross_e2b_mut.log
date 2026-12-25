@@ -1,4 +1,0 @@
-   J_1(0.2): this code -1.457883994693e-20-1.726816949946e-20j, inner_np 6.386362441932e-05+8.656567203319e-05j, |difference| / max|y| = 9.1e-05
-   J_3(0.2): this code 7.201780666933e-20-1.887947486327e-20j, inner_np -3.470784611407e-04+7.361374662088e-05j, |difference| / max|y| = 3.0e-04
-crosscheck M = 3 [mutated: inner_np at wf + 1e-6]: worst |difference| / max|y| 3.0e-04 -> DISAGREE (inner_np r0 0.0741, its series to 98 terms)
-rc 1

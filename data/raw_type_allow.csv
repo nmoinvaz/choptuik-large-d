@@ -2085,3 +2085,32 @@ solver/supercrit/logs/shift_check.log,old,,"added 2026-10-22, before the raw-dat
 solver/supercrit/logs/shift_check_mut_rate.log,old,,"added 2026-10-22, before the raw-data repository (2026-10-27)"
 solver/supercrit/logs/y1_modes.log,old,,"added 2026-10-22, before the raw-data repository (2026-10-27)"
 solver/supercrit/logs/y1_modes_mut_y1.log,old,,"added 2026-10-22, before the raw-data repository (2026-10-27)"
+solver/proof/lemmas_M_runs/echo_zeros_M3/sets_e2b_mutate_centre.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M3/sets_e2b_selftest.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M3/sets_ez1b_mutate_centre.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M3/sets_ez1b_selftest.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M3/sets_ez2b_mutate_centre.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M3/sets_ez2b_selftest.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M5/frame_s2b_s1.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M5/frame_s2b_s1_box.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M5/frame_s2b_s2.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M5/frame_s2b_s2_box.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M5/frame_s2b_s3.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M5/frame_s2b_s3_box.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M5/frame_s2b_s4.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M5/frame_s2b_s4_box.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M5/frame_s2b_s5.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M5/frame_s2b_s5_box.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M5/frame_s2b_s6.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M5/frame_s2b_s6_box.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M5/h0_s2b.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M5/h0_s2b_widen.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M5/krawczyk_sub_s2b.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M5/sets_s2b.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M5/sets_s2b_centre.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/lemmas_M_runs/echo_zeros_M5/sets_s2b_selftest.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it
+solver/proof/logs/A_M2_d2check_M5_s2b_d18.log,read,solver/proof/graph_d2_range.py,graph_d2_range.py reads it for the d2check range of A_lemmas_M.md 7.3
+solver/proof/logs/A_M2_d2check_M5_s2b_d18_mutate_fd.log,read,solver/proof/graph_d2_range.py,graph_d2_range.py reads it for the d2check range of A_lemmas_M.md 7.3
+solver/proof/logs/A_M2_d2check_M5_s2b_d20.log,read,solver/proof/graph_d2_range.py,graph_d2_range.py reads it for the d2check range of A_lemmas_M.md 7.3
+solver/proof/logs/A_M2_d2check_M5_s2b_d20_mutate_fd.log,read,solver/proof/graph_d2_range.py,graph_d2_range.py reads it for the d2check range of A_lemmas_M.md 7.3
+solver/proof/logs/A_M_krawczyk_M5_s2b.log,read,solver/proof/excited_echo_zeros_M3.py,excited_echo_zeros_M3.py builds the table of A_lemmas_M.md 7.2 and 7.3 from it

@@ -1956,11 +1956,13 @@ of 13×17, which is not square, and a backward integration whose steps are swapp
   they do not apply to this zero. `theorem_A_sets_M5_s2.py` does the same check on this zero's own files.
 
 **The certificates are the stored files.** They are in `solver/proof/data/`, with the runs of the hypotheses in
-`solver/proof/lemmas_M_runs/echo_zeros_M5/`, their logs and `solver/proof/logs/`: `A_M2_box_M5_s2b_1e-16.json` (sha256
-983fb10c…), `A_M2_chart_M5_s2b.json` (23d68fd2…) and `A_M_refine_M5_s2b.json`. The full hashes are in
-`data/excited_echo_zeros_M5.csv`. The large outputs (the covering's rows and ray, the boxes of the other h, the frame
-test's boxes, the lemma 6a exports) are in raw `I360-dh170/echo_zeros_M5/`. The stored files were made with python-flint
-0.9.0 and FLINT 3.6.0 on x86-64 Linux, `fpm` hash 24f385393086c3a8. The zero has not been rerun on another machine.
+`solver/proof/lemmas_M_runs/echo_zeros_M5/`, and the logs that the table's maker reads in `solver/proof/logs/` and there
+(the other logs of the runs are in raw `I360-dh170/echo_zeros_M5/`, with those of M = 3 in
+`I360-dh170/echo_zeros/main_logs/`): `A_M2_box_M5_s2b_1e-16.json` (sha256 983fb10c…), `A_M2_chart_M5_s2b.json`
+(23d68fd2…) and `A_M_refine_M5_s2b.json`. The full hashes are in `data/excited_echo_zeros_M5.csv`. The large outputs
+(the covering's rows and ray, the boxes of the other h, the frame test's boxes, the lemma 6a exports) are in raw
+`I360-dh170/echo_zeros_M5/`. The stored files were made with python-flint 0.9.0 and FLINT 3.6.0 on x86-64 Linux, `fpm`
+hash 24f385393086c3a8. The zero has not been rerun on another machine.
 
 **Against M = 3.** The M = 3 second zero has a box of (10⁻¹⁷, 10⁻¹⁸), 476 discs and a covering of 4.7 h; at M = 5 the
 box is (10⁻¹⁶, 10⁻²⁴, 10⁻²⁵) in a different chart, the same table gives 476 discs, and the covering takes 19.5 h on this

@@ -1,4 +1,0 @@
-   J_1(0.2): this code -3.610259106036e-32-4.258159000829e-32j, inner_np -5.224543020432e-12-1.809663530139e-14j, |difference| / max|y| = 4.1e-12
-   J_3(0.2): this code 1.392370540661e-31-3.077495388480e-32j, inner_np 6.343090115657e-12-8.173748136664e-12j, |difference| / max|y| = 8.2e-12
-crosscheck M = 3: worst |difference| / max|y| 8.2e-12 -> AGREE (inner_np r0 0.0500, its series to 210 terms)
-rc 0
