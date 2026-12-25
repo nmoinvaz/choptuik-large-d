@@ -8,6 +8,7 @@ conditions of ladder_law.py or ladder_law_tail.py enters a start or a solve.
     ladder_climb.py walk OUT n0 n1 M [--m=17] [--points=8] [--r=0.8] [--stay]     n0..n1 in turn, each reached from the one below by held solves on the straight line in the plane of A and omega
                                                       to the point that quadratics in sqrt(n + 1) give for A^2 and omega^2 (no condition of a law enters), then set free (at --m harmonics up to here).  A root that is
                                                       already in OUT, or far from the point, is refused (--stay starts from the solution below itself: must be refused)
+    ladder_climb.py jump OUT m n M [--points=] [--k=100]     from solution m straight to n, by held solves to the point that quadratics through 2 to 14 give and one free solve, with the same guards
     ladder_climb.py ladder OUT n M1,M2,... J          the solved state n at each M in turn, as OUT/nN_Mm.txt, and the last one as OUT/nN.txt
     ladder_climb.py verify OUT n ... [--m=25]         the solved state n (or its rung at --m harmonics) at J + 30 and at J + 30 with 0.8 a, and its residual by conv_v.py: one row of OUT/verify.csv
     ladder_climb.py again OUT n M J TAG [--a=1.1] [--r=0.8]     the solved state n once more at other M, J or a (times the old a, or r times 4 s0), as OUT/nN_TAG.txt
@@ -155,6 +156,23 @@ def walk(out, n0, n1, M1):
         os.replace(f"{out}/free{n}.txt", f"{out}/n{n}.txt")
 
 
+def jump(out, m, n, M):
+    """From solution m to solution n: held solves on a straight line in (A, omega) to the point that quadratics in sqrt(n + 1) through 2 to 14 give (no condition of
+    a law enters), the last one at the full J, then a free solve from there, which moves A and omega.  The guards below must hold"""
+    F = {int(r[0]): (float(r[2]), float(r[3])) for r in csv.reader(open(f"{HERE}/data/ladder_law_forms_forecast_2_14.csv")) if r[1] == "plain 6"}; _, _, a, w0, Y, Z = read(f"{out}/n{m}.txt"); A0 = abs(Y[0, 0]); (w1, A1), (wp, Ap) = F[n], F[n - 1] if n - 1 in F else (w0, A0)
+    N = int(OPT.get("points", 2 * (n - m))); K = int(OPT.get("k", 100)); f = f"{out}/j{n}"; a0 = 3.2 * quantities(w0, Y[0])[2]; Y, Z = (revar(F_, a, a0, len(F_) - 1) for F_ in (Y, Z)); Y, Z = Y[:K + 1], Z[:K + 1]
+    for i in range(1, N + 1):
+        w, A = w0 + (w1 - w0) * i / N, A0 + (A1 - A0) * i / N; y = Y[0] * (A / abs(Y[0, 0])); b = 3.2 * quantities(w, y)[2]; J = order(b, w) if i == N else K; q = A / abs(Y[0, 0]); Y, Z = (fit(revar(F_, a0, b, J), M, J) * q for F_ in (Y, Z)); a0 = b
+        write(f + ".in", M, J, b, w, Y, Z); t = subprocess.run(["nice", "-n", "10", EXE, f + ".in", f + ".txt", "1", OPT.get("threads", "1"), "40"], capture_output=True, text=True)
+        if t.returncode: print(t.stdout[-500:]); sys.exit(f"solution {n}: the held solve {i} of {N} failed at omega {w:.6f} A {A:.6f}")
+        Y, Z = read(f + ".txt")[4:]; g = [complex(*map(float, x.split()[1:])) for x in t.stdout.splitlines() if x.startswith("g ")][-1]; print(f"solution {n}: held {i} of {N}  M {M} J {J} a {b:.6f}  omega {w:.6f} A {A:.6f}  |g| {abs(g):.1e}", flush=True)
+    if not solve(f + ".txt", f + "_free.txt"): sys.exit(1)
+    w, Y = (read(f + "_free.txt")[i] for i in (3, 4)); A = abs(Y[0, 0]); d = (w1 - wp, A1 - Ap); same = listed(out, n, w, A, *d); print(f"solution {n} from {m}  M {M}  J {J}  a {b:.6f}  omega {w:.12f}  A {A:.12f}  off the start by {(w - w1) / d[0]:+.4f} {(A - A1) / d[1]:+.4f} steps", flush=True)
+    if same: sys.exit(f"REFUSED: solution {n} came out as {same}, omega {w:.9f}")
+    if np.hypot((w - w1) / d[0], (A - A1) / d[1]) > 0.2: sys.exit(f"REFUSED: solution {n}: omega {w:.6f} A {A:.6f} is not the root near {w1:.6f} {A1:.6f}")
+    os.replace(f + "_free.txt", f"{out}/n{n}_M{M}.txt"); shutil.copy(f"{out}/n{n}_M{M}.txt", f"{out}/n{n}.txt")
+
+
 def ladder(out, n, Ms, J):
     _, _, a, w, Y, Z = read(f"{out}/n{n}.txt"); last = None; J = J or order(a, w)
     for M in map(int, Ms.split(",")):
@@ -292,6 +310,7 @@ if __name__ == "__main__":
     if v[:1] == ["seed"]: seed(v[1], v[2], int(v[3]), int(v[4]), [int(q) for q in v[5:]] or range(1, 8))
     elif v[:1] == ["again"]: again(v[1], int(v[2]), int(v[3]), int(v[4]), v[5])
     elif v[:1] == ["walk"]: walk(v[1], *map(int, v[2:5]))
+    elif v[:1] == ["jump"]: jump(v[1], *map(int, v[2:5]))
     elif v[:1] == ["ladder"]: ladder(v[1], int(v[2]), v[3], int(v[4]))
     elif v[:1] == ["rungs"]: rungs(v[1:])
     elif v[:1] == ["jerror"]: jerror()

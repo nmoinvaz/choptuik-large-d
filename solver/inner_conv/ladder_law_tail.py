@@ -10,7 +10,7 @@ p and q are polynomials in l; everything else has no free number.
     ladder_law_tail.py states DIR [...]        data/ladder_law_states.csv and data/ladder_law_shapes.csv (the center's harmonics) from the states DIR/nN.txt of ladder_climb.py
     ladder_law_tail.py table                   phase - 2 n, size and l of each state
     ladder_law_tail.py forms [--first=1] [--last=9] [--to=60] [--write]     three forms with equal numbers of free constants, fitted to solutions first..last (with --last every n up to --to, in a file of its own: data/ladder_law_forms_forecast_2_9.csv, data/ladder_law_forms_forecast_2_14.csv)
-    ladder_law_tail.py score [2_9|2_14]        the committed forecasts against the states of data/ladder_law_rungs.csv, with their last steps in M and in J: data/ladder_law_scores_2_9.csv, data/ladder_law_scores_2_14.csv
+    ladder_law_tail.py score [2_9|2_14]        the committed forecasts against the states of data/ladder_law_rungs.csv, with their last steps in M and in J (a row counts when both are below a tenth of the difference between the two smallest misses): data/ladder_law_scores_2_9.csv, data/ladder_law_scores_2_14.csv
     ladder_law_tail.py amplitude [--first=2] [--last=9] [--to=25] [--write]     the zigzag form with one amplitude for both zigzags, four constants: data/ladder_law_amplitude_2_9.csv, data/ladder_law_amplitude_2_16.csv
     ladder_law_tail.py bases [--first=2] [--last=9]     each form with each basis of its remainder, and with a condition made wrong on purpose: omega minus solved, to data/ladder_law_bases.csv
     ladder_law_tail.py scalings                simple scalings y = c0 + c1 n fitted to solutions 3 and up: the largest miss in units of a step
@@ -159,12 +159,12 @@ if __name__ == "__main__":
         for r in csv.DictReader(open(f"{HERE}/data/ladder_law_rungs.csv")): R.setdefault(int(r["solution"]), {})[int(r["J"]), int(r["M"])] = (float(r["omega"]), float(r["A"]))
         for f in (FORMS.replace(".csv", f"_{fit}.csv"), f"{HERE}/data/ladder_law_amplitude_{fit}.csv"):
             for r in csv.reader(open(f)) if os.path.exists(f) else (): F.setdefault(r[1], {})[r[0]] = [float(x) for x in r[2:5]] if r[0].isdigit() else 0
-        F = {f: {int(n): x for n, x in o.items()} for f, o in F.items() if "solution" not in o}; main = [f for f in F if f in ("zigzag 6", "tail 6", "plain 6", "plain 8")]; out = [["solution", "J", "M", "omega", "last_step_in_M", "step_in_J", "nearest_two_forms_apart", "counts"] + [f"omega_{f.replace(' ', '_')}_minus_solved" for f in F] + [f"A_{f.replace(' ', '_')}_minus_solved" for f in F]]
+        F = {f: {int(n): x for n, x in o.items()} for f, o in F.items() if "solution" not in o}; main = [f for f in F if f in ("zigzag 6", "tail 6", "plain 6", "plain 8")]; out = [["solution", "J", "M", "omega", "last_step_in_M", "step_in_J", "best_two_misses_apart", "counts"] + [f"omega_{f.replace(' ', '_')}_minus_solved" for f in F] + [f"A_{f.replace(' ', '_')}_minus_solved" for f in F]]
         for n in sorted(R):
             if not all(n in o for o in F.values()): continue
             q = R[n]; J = max(j for j, m in q if m == max(m for _, m in q)); Ms = sorted(m for j, m in q if j == J); w, A = q[J, Ms[-1]]; dM = w - q[J, Ms[-2]][0] if len(Ms) > 1 else np.nan
-            c = [(m, sorted(j for j, mm in q if mm == m)) for m in sorted({m for _, m in q})]; c = [(m, js) for m, js in c if len(js) > 1]; dJ = q[c[-1][1][-1], c[-1][0]][0] - q[c[-1][1][-2], c[-1][0]][0] if c else np.nan
-            at = sorted(F[f][n][0] for f in main); gap = min(b - a for a, b in zip(at, at[1:])); ok = abs(dM) < gap / 10 and abs(dJ) < gap / 10
+            up = [(m, jj) for jj, m in q if jj > J and (J, m) in q]; dn = [(m, jj) for jj, m in q if jj < J and (J, m) in q]; dJ = (lambda m, jj: q[jj, m][0] - q[J, m][0])(*max(up)) if up else (lambda m, jj: q[J, m][0] - q[jj, m][0])(*max(dn)) if dn else np.nan
+            at = sorted(abs(F[f][n][0] - w) for f in main); gap = at[1] - at[0]; ok = abs(dM) < gap / 10 and abs(dJ) < gap / 10
             out.append([n, J, Ms[-1], f"{w:.8f}", f"{dM:+.1e}", f"{dJ:+.1e}", f"{gap:.1e}", "yes" if ok else "no"] + [f"{F[f][n][0] - w:+.5f}" for f in F] + [f"{F[f][n][1] - A:+.5f}" for f in F])
         for r in out: print("  ".join(f"{str(x).replace('omega_', '').replace('_minus_solved', ''):>11s}" for x in r[:8 + len(F)]))
         with open(f"{HERE}/data/ladder_law_scores_{fit}.csv", "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows(out)
