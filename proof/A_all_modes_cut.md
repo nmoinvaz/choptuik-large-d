@@ -19,8 +19,8 @@ fails with its stored radius (§4). Every number is float64 *numerical evidence*
 (float64 pipeline), against 1.57e-3 in the first version; the review's two missing items (the slack matrix, ω) are in,
 and H2 (σ-weighted sums, harmonics above 131, ω), H3 (the decay beyond the stored powers) and H1 (evolution family) are
 proved or reduced to named float64 code (§7). The certificate's norm carries no weight in μ and none in the power beyond
-ρ^j (§10.1); the budget needs none for the true solution. The count of five stays *conditional* on t5's ball run and on
-the trusted float64 code; it is not *certified*.
+ρ^j (§10.1); the budget needs none for the true solution. The count of five was *conditional* on t5's ball run and on
+the trusted float64 code at that time; the next paragraph is the present state.
 
 **State after the missing lemmas (sections 12 to 15 of this version; the paragraphs above describe the versions they
 follow).** t5's ball run at J = 80, N = 101 has closed: left side **3.154×10⁻³**, five multipliers outside the circle of
