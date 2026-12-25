@@ -8,8 +8,10 @@ walk to D 3.003 (`rt_shoot.py` reads them), 96 points in t.
 
 - **Δ has a minimum near D 3.00115, 1.91702, and rises below it** (numerical evidence, section 5.1). At D 3.001 it is
   1.917424356177449, the same with 96 and 128 points to 1.7e-19. A power law to zero does not fit down to there.
-- **There is no estimate of Δ(3).** Four fits to D 3.003–3.03 gave 1.94 (1.89–1.99). Extrapolations from the points
-  around the minimum give 1.94 to 2.15 and still rise with their degree. The first estimate is withdrawn.
+- **Δ stays away from zero** (numerical evidence, section 5.2). Laws with a term like √(D − 3) ln(D − 3), or a power
+  near (D − 3)^0.3, predict the lowest solved point to 10⁻⁸ or better. They end at Δ(3) = 2.25 to 2.46 for the first
+  solution and 6.56 to 6.69 for the second (a spread over laws). Powers of D − 3 or of √(D − 3) alone miss by 100 times
+  more or worse. The first estimate, 1.94 (1.89–1.99), used only such powers above D 3.003 and is withdrawn.
 - **The solution does not go over into a solution of the D = 3 system.** ω₁ grows as (D − 3)^(−1/2) at ξ = 1 and about
   as (D − 3)^(−0.5 to −0.6) at ξ = 0.3–0.5, so n3 ω₁² stays of order 1 and enters four of the six other equations (those
   of s₂, d₂, s₃, d₃) at leading order. The D = 3 horizon condition fails by 0.11 in the limit. With ω₁ = W/√n3 the
@@ -18,7 +20,7 @@ walk to D 3.003 (`rt_shoot.py` reads them), 96 points in t.
 - **F454's exponents do not go on.** B at the horizon runs as (D − 3)^0.81 at D 3.04–3.05 and as (D − 3)^0.95 at D
   3.003–3.005; B/(D − 3) at the horizon is 3.7, finite, up 8% from D 3.005 to 3.003, so B = (D − 3) β has a finite β
   there. The minimum of B runs as (D − 3)^1.4, and B/(D − 3) there falls.
-- **Not decided:** whether Δ is analytic in D − 3 or has a √(D − 3) term (the fits split, Δ(3) 1.88–1.99); how thick the
+- **Not decided:** which singular term Δ has at D = 3 (section 5.2 keeps seven or eight laws); how thick the
   layer at the centre is (no state has nodes between ξ = 0 and 0.05); whether the leading-order problem has a solution.
   What decides is in section 7.
 
@@ -28,7 +30,7 @@ walk to D 3.003 (`rt_shoot.py` reads them), 96 points in t.
 
 | forecast | outcome |
 |---|---|
-| Δ(3) finite, about 1.89 ± 0.03 | not known: Δ turns at D 3.00115 (section 5.1) |
+| Δ(3) finite, about 1.89 ± 0.03 | finite, but 2.25 to 2.46: Δ turns at D 3.00115 (sections 5.1, 5.2) |
 | μ and the six (s, d) fields bounded | bounded; their sup changes by 10% (median) to 37% (largest, at ξ = 0.05) from D 3.01 to 3.003; μ by −4% |
 | ω₁ bounded for ξ ≤ 0.8, grows at ξ = 1 | wrong inside: sup 65 at ξ = 0.4. At ξ = 1 it grows as n3^(−0.5) |
 | harmonic decay worsens slowly | right: β of d₂ at ξ = 0 falls 0.81 → 0.62 between D 3.03 and 3.003 |
@@ -188,20 +190,45 @@ leaves out the points below D 3.0012, exits 1):
   3.001146 and Δ 1.91702.
 - **Resolution.** From 96 to 128 points Δ moves by 3.4e-22 at D 3.002 and by 1.7e-19 at 3.001. The constraint, which the
   solver does not impose, falls from 4.1e-7 to 7.3e-11 at 3.001. The rise from 3.00125 to 3.001 is 2.3e-4.
-- **The fits.** Their Δ(3.002), 1.923 ± 0.001, is low by 0.0016, and their Δ(3.001), 1.909 ± 0.005, by 0.0084. Both misses
-  are inside the bars widened by the planted factor 3. The three fits in √(D − 3) have a minimum too, but lower, at D
-  3.0004 to 3.0009. The one in D − 3 has none.
+- **The fits.** Their Δ(3.002), 1.923 ± 0.001, is low by 0.0016, and their Δ(3.001), 1.909 ± 0.005, by 0.0084. Both
+  misses are inside the bars widened by the planted factor 3. The three fits in √(D − 3) have a minimum too, but lower,
+  at D 3.0004 to 3.0009. The one in D − 3 has none.
 - **Below 3.001.** The same polynomials, extrapolated, give Δ(3.0005) 1.9266 to 1.9303 in √(D − 3) and 1.9231 to 1.9285
   in D − 3, for 3 to 8 points (a forecast). At D = 3 they do not settle: 2.00 to 2.15 in √(D − 3) and 1.94 to 1.97 in
-  D − 3, rising with the number of points. So whether Δ has a limit at 3 is not shown.
+  D − 3, rising with the number of points. Section 5.2 gives the reason.
+
+### 5.2 Which law near 3
+
+`rt_near3.py fit` (`solver/rt/data/rt_near3.csv`). A law is a list of functions of s = √(D − 3). Its first n functions
+go through n solved points and must predict the lowest point, which they do not contain. The points are good to 10⁻¹³ or
+better, so the miss tests the law alone.
+
+| law | first solution, D 3.00085: miss, n = 7 to 9 | limit | second solution, D 3.0004: miss | limit |
+|---|---|---|---|---|
+| powers of D − 3 | 7×10⁻⁵ to 4×10⁻⁵ | 1.98 to 1.99 | 4×10⁻⁴ to 3×10⁻⁴ | 7.00 to 7.01 |
+| powers of s | 3×10⁻⁶ to 8×10⁻⁷ | 2.15 to 2.17 | 1×10⁻⁵ to 3×10⁻⁶ | 6.75 to 6.77 |
+| s^k and s^k ln s | 1×10⁻⁷ to 4×10⁻⁹ | 2.31 to 2.33 | 2×10⁻⁷ to 5×10⁻⁸ | 6.64 to 6.65 |
+| s^k (ln s)^j, j ≤ k | 9×10⁻⁸ to 5×10⁻¹⁰ | 2.31 to 2.34 | 2×10⁻⁷ to 8×10⁻⁸ | 6.63 to 6.65 |
+| powers of s^0.6 | 6×10⁻⁸ to 7×10⁻¹⁰ | 2.38 to 2.39 | 2×10⁻⁸ to 7×10⁻⁸ | 6.59 |
+
+- **The powers fail for both solutions.** Their misses fall slowly with n, as for a function that is singular at s = 0.
+  The laws with a logarithm or a power near s^0.6 gain a factor 100 to 1000. Which of them holds is not decided.
+- **The limits.** The seven laws kept for the first solution end at 2.25 to 2.46, the eight for the second at 6.56 to
+  6.69. This is a spread over laws and n, not an error bar.
+- **Planted first** (exit 0): for a function analytic in s, one with s^k ln s terms and one in powers of s^0.62, at the
+  same D, the code finds the right class and the kept range, widened three times, holds the known limit.
+  `planted --mutate=shift` and `fit --mutate=noise` exit 1.
+- **Forecast** (`rt_near3.py forecast`, written before those points were solved): Δ(3.0005) = 1.930358 to 1.930359 and
+  Δ(3.0003) = 1.94903 to 1.94904 for the first solution, Δ(3.0003) = 7.227419 and Δ(3.0002) = 7.16703 to 7.16704 for the
+  second.
 
 ## 6. The readings in print
 
 - **Ecker et al.: Δ ≈ 3.88 (D − 3)^0.15, 0.15 or more.** On D 3.003–3.03 the local exponent is below 0.13 everywhere and
   is 0.030 at the lowest point; a power law of 0.15 holds it at 0.15. The family c n3^p (1 + b n3 + d n3²) misses the
   held-out rows by 7×10⁻³ at best (degree 2), about 75 times the best fit, and drives p to the grid's lower edge, 0.02.
-  So this window does not support Δ → 0, and Δ rises below D 3.00115 (numerical evidence; section 5.1). Their data are at
-  D ≥ 3.046; nothing here says their fit fails there.
+  So this window does not support Δ → 0, and Δ rises below D 3.00115 (numerical evidence; section 5.1). Their data are
+  at D ≥ 3.046; nothing here says their fit fails there.
 - **Bland's D 3.02 point, Δ = 2.083 ± 0.024.** RT's equations give Δ(3.02) = 2.2033045 (M = 64, constraint 3.6e-8),
   README's 2.2033 (M = 320, not yet resolved). The curve is smooth through 3.02 (local exponent 0.11–0.12), so nothing
   here moves the point toward his. The gap, 0.12, stands (numerical evidence; not decided what it is).
@@ -228,5 +255,5 @@ leaves out the points below D 3.0012, exits 1):
   independent of each other). The states at D ≤ 3.01 are M = 96 solves; those at 3.015–3.04 are regrids of M = 64 solves
   (low harmonics equal to 5×10⁻¹⁶). rt_values.csv gives constraints 7×10⁻¹¹ to 4×10⁻¹⁰ for its rows at D 3.0049–3.0075
   and has none for D 3.003–3.004. No check at another M was made.
-- **Checks that can fail** (`--mutate=`): `eqs` r1, r2, split, wave, cone, constraint, scale; `laws` and `delta` shift; `turn` above;
-  `extrap` dropW, constraint; `ident` sign. Each exits 1.
+- **Checks that can fail** (`--mutate=`): `eqs` r1, r2, split, wave, cone, constraint, scale; `laws` and `delta` shift;
+  `turn` above; `extrap` dropW, constraint; `ident` sign. Each exits 1.
