@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""The list of echoing solutions at D = infinity and its law, in four panels (notes/LADDER_LAW.md).
+
+    python3 plot_ladder_law.py [--out=data/ladder_law.svg]     from data/ladder_law_states.csv, ladder_law_shapes.csv and ladder_law_forms_forecast_2_9.csv
+"""
+import csv
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
+import ladder_law as law  # noqa: E402
+from data_graphs import INK, INK_SOFT, SERIES, Svg, axes, caption, footnote, host_specs, legend, marker  # noqa: E402
+
+OUT = next((a[6:] for a in sys.argv if a.startswith("--out=")), f"{HERE}/data/ladder_law.svg")
+rows = lambda n: list(csv.DictReader(open(f"{HERE}/data/{n}.csv")))
+S = {int(r["solution"]): {q: float(r[q]) for q in ("omega", "A", "k", "half_mean_F2", "M")} for r in rows("ladder_law_states")}; H = {}
+for r in rows("ladder_law_shapes"): H.setdefault(int(r["solution"]), []).append((int(r["harmonic"]), float(r["kappa_t_over_omega_cosine_coefficient"])))
+F = {}
+for r in list(csv.reader(open(f"{HERE}/data/ladder_law_forms_forecast_2_9.csv")))[1:]: F.setdefault(r[1], {})[int(r[0])] = (float(r[2]), float(r[3]))
+KINF, last = law.brentq(lambda k: law.action(k)[0].real, 0.02, 0.04, xtol=1e-10), max(S)
+W, PW, PH, X0, X1 = 1000, 370, 250, 80, 580
+svg = Svg(W); svg.text(24, 34, "The list of echoing solutions at D = \u221e, and a law tested on it", size=18, fill=INK, weight=600)
+
+
+def line(xm, ym, pts, color, dash=False, w=2):
+    for i, ((a, b), (c, d)) in enumerate(zip(pts, pts[1:])):
+        if not dash or i % 4 < 2: svg.line(xm(a), ym(b), xm(c), ym(d), color, w)
+
+
+def shape(k, N=200):
+    """kappa |t|/omega of the separable solution over half a period from its largest value: g'' = -B sinh 2 phi, g = phi'"""
+    a, B = map(float, law.shape(k)); s = law.solve_ivp(lambda t, y: [y[1], -B * math.sinh(2 * y[0])], [0, math.pi], [0, math.sqrt(a - B)], rtol=1e-11, atol=1e-12, t_eval=[i * math.pi / N for i in range(N + 1)]); return [(i / N / 2, v) for i, v in enumerate(s.y[1])]
+
+
+y = 96; caption(svg, X0 - 56, y - 22, f"1  Frequency of the solutions 1 to {last}", "all solutions found; the period of the echo is \u0394 = 2\u03c0/\u03c9")
+xm, ym = axes(svg, X0, y, PW, PH, (0, last + 1), (3, 10 if last > 22 else 9), "number n of the solution", "frequency \u03c9")
+line(xm, ym, [(n, v[0]) for n, v in sorted(F["zigzag 6"].items()) if n <= last], SERIES[1], w=1.5)
+for n, s in sorted(S.items()): marker(svg, "circle", xm(n), ym(s["omega"]), SERIES[0], f"solution {n}: omega {s['omega']:.5f}, M {s['M']:.0f}")
+legend(svg, X0 + PW, y + PH - 14, [("solved", SERIES[0]), ("forecast from solutions 2 to 9", SERIES[1])])
+
+caption(svg, X1 - 56, y - 22, "2  Shape of the center over half a period", "\u03ba|t|/\u03c9 on the slice s = 0; the shape tends to the curve k = 0.0273")
+xm, ym = axes(svg, X1, y, PW, PH, (0, 0.5), (-2.6, 2.6), "phase \u03d1/2\u03c0", "\u03ba|t|/\u03c9")
+for c, n in zip(SERIES, [q for q in (1, 4, 14, last) if q in H][: 3]):
+    line(xm, ym, [(i / 200, sum(v * math.cos(m * math.pi * i / 100) for m, v in H[n])) for i in range(101)], c)
+line(xm, ym, shape(KINF), INK_SOFT, dash=True, w=1.5)
+legend(svg, X1 + PW, y + 14, [(f"n = {n}", c) for c, n in zip(SERIES, [q for q in (1, 4, 14, last) if q in H][: 3])] + [("n \u2192 \u221e (dashed)", INK_SOFT)])
+
+y = 96 + PH + 110; caption(svg, X0 - 56, y - 22, "3  Forecast minus solved frequency", "six constants each, fitted to solutions 2 to 9, all written down before the solves from 15 on")
+D = {f: {n: v[0] - S[n]["omega"] for n, v in p.items() if n in S} for f, p in F.items() if f in ("zigzag 6", "tail 6", "plain 6")}; top = max(abs(v) for p in D.values() for v in p.values()) * 1.15
+xm, ym = axes(svg, X0, y, PW, PH, (9, last + 1), (-top / 3, top), "number n of the solution", "forecast \u2212 solved \u03c9")
+svg.line(X0, ym(0), X0 + PW, ym(0), INK_SOFT, 1.5)
+for c, sh, (f, name) in zip(SERIES, ("circle", "square", "diamond"), (("zigzag 6", "zigzag form"), ("tail 6", "tail form"), ("plain 6", "plain quadratics"))):
+    line(xm, ym, sorted(D[f].items()), c, w=1.5)
+    for n, v in sorted(D[f].items()): marker(svg, sh, xm(n), ym(v), c, f"{name}, solution {n}: {v:+.5f}")
+legend(svg, X0 + PW, y + 14, [("zigzag form", SERIES[0]), ("tail form", SERIES[1]), ("plain quadratics", SERIES[2])])
+
+G = {n: law.conditions(s["k"], s["omega"])[1] for n, s in S.items()}; st = {n: G[n] - G[n - 1] - 2 * math.pi for n in S if n - 1 in S and n > 2}
+caption(svg, X1 - 56, y - 22, "4  Phase between neighbors, minus 2\u03c0", "phase of the zigzag form, nothing fitted; the law says it tends to 0")
+xm, ym = axes(svg, X1, y, PW, PH, (0, last + 1), (0, 0.2), "number n of the solution", "phase step \u2212 2\u03c0 (radians)")
+line(xm, ym, sorted(st.items()), SERIES[0], w=1.5)
+for n, v in sorted(st.items()): marker(svg, "circle", xm(n), ym(v), SERIES[0], f"from {n - 1} to {n}: {v:+.4f}")
+bot = footnote(svg, ["States: ladder_newton.cpp, the convergent center series at D = \u221e (17 to 49 harmonics). Law: ladder_law.py, ladder_law_tail.py, notes/LADDER_LAW.md"], host_specs(), [], y + PH + 50, "https://github.com/nmoinvaz/choptuik-large-d")
+open(OUT, "w").write(svg.finish(bot))
+print("  n   omega     zigzag   tail     plain    phase step - 2 pi")
+for n in sorted(S): print(f"{n:3d}  {S[n]['omega']:.5f}  " + "  ".join(f"{D[f][n]:+.5f}" if n in D[f] else "       -" for f in ("zigzag 6", "tail 6", "plain 6")) + (f"  {st[n]:+.4f}" if n in st else ""))
