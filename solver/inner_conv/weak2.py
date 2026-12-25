@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """weak2.py: a root of the series system of conv_v.py when two singular values of its Jacobian are tiny, where Newton and least squares stall away from the root (#1326).
 
-    weak2.py solve STATE.npz [--lift=M:J] [--D=D] [--a=A] [--shift=T1,T2] [--out=FILE.npz] [--it=60] [--delta=0.1]
+    weak2.py solve STATE.npz [--lift=M:J] [--D=D] [--a=A] [--shift=T1,T2] [--out=FILE.npz] [--it=60] [--delta=0.1] [--k=2]
     weak2.py check DIR [--mutate=noouter]
     weak2.py jstep STATE.npz...
     weak2.py table OUT.csv DIR
@@ -30,13 +30,13 @@ import sys
 import numpy as np
 from conv_v import ConvV
 
-def solve(s, z0, shift=(0.0, 0.0), it=60, delta=0.1, tol=1e-13, outer=True, say=lambda *a: None, keep=lambda x: None):
-    """(x, g) from z0 (with shift, from z0 moved by shift along the two weak directions)"""
+def solve(s, z0, shift=None, it=60, delta=0.1, tol=1e-13, outer=True, say=lambda *a: None, keep=lambda x: None, k=2):
+    """(x, g) from z0 (with shift, from z0 moved by shift along the weak directions); k of them are bordered, 2 unless the third is weak too"""
     N = len(z0); R, Jm = s.res(z0, True); D = np.linalg.norm(Jm, axis=0); D = np.maximum(D, 1e-8 * D.max())
-    Us, sv, Vt = np.linalg.svd(Jm / D); U, V = Us[:, -2:].copy(), Vt[-2:].T.copy(); del Us, Vt
+    Us, sv, Vt = np.linalg.svd(Jm / D); U, V = Us[:, -k:].copy(), Vt[-k:].T.copy(); del Us, Vt
     say(f"|R| {np.linalg.norm(R):.2e}  two smallest singular values {sv[-1]:.2e} {sv[-2]:.2e}, the next {sv[-3]:.2e}")
     def bordered(x):
-        H = np.zeros((N + 2, N + 2)); H[:N, :N] = s.res(x, True)[1] / D; H[:N, N:] = -U; H[N:, :N] = V.T; return np.linalg.inv(H)
+        H = np.zeros((N + k, N + k)); H[:N, :N] = s.res(x, True)[1] / D; H[:N, N:] = -U; H[N:, :N] = V.T; return np.linalg.inv(H)
     def miss(x, g, t): return np.concatenate([s.res(x) - U @ g, V.T @ (D * (x - z0)) - t])
     def inner(t, x, g, Hi):
         """Newton on the regular system at one t, with the inverse kept while it still cuts the miss"""
@@ -54,18 +54,18 @@ def solve(s, z0, shift=(0.0, 0.0), it=60, delta=0.1, tol=1e-13, outer=True, say=
             slow = m > 0.3 * n; x, g, F, n = y, h, G, m; fresh = False
             if slow and n > 2e-13: Hi = bordered(x); fresh = True
         return x, g, n, Hi
-    t = np.asarray(shift, float); x, g, n, Hi = inner(t, z0 + V @ t / D, U.T @ R, bordered(z0)); Hi = bordered(x)
+    t = np.zeros(k) if shift is None else np.asarray(shift, float); x, g, n, Hi = inner(t, z0 + V @ t / D, U.T @ R, bordered(z0)); Hi = bordered(x)
     say(f"start: |g| {np.linalg.norm(g):.3e}, miss of the regular system {n:.1e}", x)
-    for k in range(it if outer else 0):
+    for i in range(it if outer else 0):
         if np.linalg.norm(g) < tol: break
         Mg = Hi[N:, N:]; dt = -np.linalg.solve(Mg, g); want = np.linalg.norm(dt)
         if want > delta: dt *= delta / want
         y, h, m, _ = inner(t + dt, x + Hi[:N, N:] @ dt / D, g + Mg @ dt, Hi)
         if m < 1e-12 and np.linalg.norm(h) < np.linalg.norm(g):
             linear = np.linalg.norm(h - g - Mg @ dt) < 0.25 * np.linalg.norm(Mg @ dt)          # widen the radius only where g moved as its derivative said
-            t, x, g = t + dt, y, h; Hi = bordered(x); keep(x); say(f"it {k}: |g| {np.linalg.norm(g):.3e}, step {np.linalg.norm(dt):.2e}", x); delta = delta * 2 if linear else delta
+            t, x, g = t + dt, y, h; Hi = bordered(x); keep(x); say(f"it {i}: |g| {np.linalg.norm(g):.3e}, step {np.linalg.norm(dt):.2e}", x); delta = delta * 2 if linear else delta
         else:
-            delta = min(delta, np.linalg.norm(dt)) / 4; say(f"it {k}: refused, miss {m:.1e}, |g| {np.linalg.norm(h):.3e}")
+            delta = min(delta, np.linalg.norm(dt)) / 4; say(f"it {i}: refused, miss {m:.1e}, |g| {np.linalg.norm(h):.3e}")
             if delta < 1e-9: break
     return x, g
 
@@ -124,7 +124,7 @@ def main(argv):
         s = ConvV(M, J, float(kw.get("a", old.a)), 1 / (float(kw["D"]) - 2) if "D" in kw else old.e); z0 = s.lift(old, z0)
     say = lambda text, x=None: print(text if x is None else f"{text}; {line(s, x)}", flush=True)
     keep = (lambda x: np.savez(kw["out"], M=s.M, J=s.J, a=s.a, e=s.e, x=x)) if "out" in kw else (lambda x: None)
-    x, g = solve(s, z0, [float(v) for v in kw.get("shift", "0,0").split(",")], int(kw.get("it", 60)), float(kw.get("delta", 0.1)), say=say, keep=keep)
+    x, g = solve(s, z0, [float(v) for v in kw["shift"].split(",")] if "shift" in kw else None, int(kw.get("it", 60)), float(kw.get("delta", 0.1)), say=say, keep=keep, k=int(kw.get("k", 2)))
     keep(x); say("end", x); return 0 if np.linalg.norm(s.res(x)) < 1e-12 else 1
 
 if __name__ == "__main__": sys.exit(main(sys.argv[1:]))

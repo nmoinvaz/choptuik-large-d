@@ -4,6 +4,7 @@
 The same equations and truncation. The tangents are held with the unknowns of one power of v side by side, so coefficient k depends on the first k + 2 blocks of
 columns only, and the products skip the zeros; the tangents of Y and Z themselves are one block each.
 
+    conv_fast.py weak2 ARGS                            weak2.py with this Jacobian
     conv_fast.py check [STATE.npz] [--mutate=clip]     the residual and Jacobian against conv_v.py's, at a random state and at STATE; exit 1 when they differ.
         --mutate=clip: the products drop the newest block of columns, so the check must fail"""
 import sys
@@ -100,5 +101,7 @@ def check(path, mutate=None):
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "weak2":
+        import weak2; weak2.ConvV = ConvF; sys.exit(weak2.main(sys.argv[2:]))
     kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--")); a = [v for v in sys.argv[1:] if not v.startswith("--")]
     bad = check(a[1] if len(a) > 1 else None, kw.get("mutate")); print("PASS" if not bad else "FAILED"); sys.exit(1 if bad else 0)
