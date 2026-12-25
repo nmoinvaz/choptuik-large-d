@@ -183,6 +183,14 @@ seeing that their spread, 0.03, was smaller than the gap to the n3-polynomials).
 - **Their scaling argument** (Δ ~ ε^(δ−β), exponent about 0.3): not tested; the measured exponents here are ω₁ ~
   n3^(−1/2), B_h ~ n3^0.95 and Δ finite.
 
+- **Their rescaling is another one** (arXiv:2602.10185v2, section 6.2, read 2026-12-25): x ~ ε^δ and e^ω ~ 1/ε with
+  ε = D − 3, f ~ ε^β and the period Δ ~ ε^(δ − β); their fit of the ten lowest D (3.05 to 3.056) gives δ ≈ 0.6 and
+  β ≈ 0.3. No field is rescaled by √ε, and that paper does not solve in Reiterer and Trubowitz's variables.
+- **Ecker, Ecker and Grumiller** (arXiv:2611.07007v1) solve in Reiterer and Trubowitz's variables from D = 4 up. They
+  name the question as open: "it would be interesting to revisit the corresponding low-dimensional conjecture, namely
+  ∆ → 0 as D → 3+", which "will require substantially higher spectral resolution, in particular considerably more
+  Fourier modes". Neither paper has W = √n3 ω₁. Other work was not searched for it.
+
 ## 7. What would decide, and what is not done
 
 - **Δ at D 3.002 and 3.001**, from the walk: the kept fits say 1.923 ± 0.001 and 1.909 ± 0.005. A value more than 0.003
