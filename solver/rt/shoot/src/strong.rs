@@ -168,8 +168,8 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     // the singular values at the end of the last stage, and how many of them it left out
     let (mut seen, mut out): (Vec<f64>, usize) = (vec![], usize::MAX);
     let t = Instant::now();
-    for (i, &cut) in cuts.iter().enumerate() {
-        if i + 1 < cuts.len() && seen.iter().filter(|&&x| x < cut).count() == out {
+    for &cut in &cuts {
+        if seen.iter().filter(|&&x| x < cut).count() == out {
             continue;
         }
         done = false;
