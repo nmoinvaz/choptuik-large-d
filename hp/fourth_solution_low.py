@@ -34,19 +34,24 @@ grade), which checks the equations and is no second value, and "value" otherwise
 differ by more than --overlap (1e-9) at a shared D whose RT row is a value, or, with --check, when the rebuilt rows
 differ from the file. --mutate=bump adds 1e-6 to the middle row and must fail.
 
-`table --records=jsonl --solution=3` reads another layout: every RAW/runs/*/s3.jsonl (third_s3.py) and RAW/rt/rt.jsonl
-(third_s3_rt.py), for the third solution below D 14 (#1326, data/points_1326s3.csv). A D's row is its solve with the highest
-t points M, then free harmonics kf. error is the largest change among its checks: the solve with the next lower kf at that
-M, the best solve at each other M, RT against Gundlach's form, and the change of Delta under longer series (gain times
-the residual's change). grade is "value" where a lower kf and another M both exist, "preliminary" otherwise. The neighbor
-check then uses --bar (1e-4 there, the points being far apart) and --mutate=bump adds 100 bars.
+`table --records=jsonl --solution=3` reads another layout, for the third solution below D 14 (#1326,
+data/points_1326s3.csv): every RAW/runs/*/s3.jsonl (third_s3.py), RAW/runs/*/D*.npz.jsonl (ladder_reduce.py's stages; the
+node from the state, the seconds from the stamps of one folder's records) and RAW/rt/rt.jsonl (third_s3_rt.py). A D's row
+is its solve with the most t points M, then free harmonics kf. error is the largest change among its own checks: the last
+two kf on the most points that have two, the best solve at each other M, RT against Gundlach's form, and Delta's first-order change under longer
+series. grade is "value" where two kf and another M both exist and "preliminary" where only one of the checks does. A
+row with no check of its own is "walk": its error is borrowed, the difference between a walk's solve on 32 points and
+the row's value on more, at the nearest D in 1/(D - 2) that has both. No error is a bound. The neighbor check then uses
+--bar (1e-4, the points being far apart) and --mutate=bump adds 100 bars.
 """
+import calendar
 import csv
 import glob
 import io
 import json
 import os
 import sys
+import time
 
 from mpmath import mp
 
@@ -104,14 +109,27 @@ def rt(raw):
 
 
 def records(raw):
-    """third_s3.py's and third_s3_rt.py's records as solves (dicts as gundlach() and rt() give them)"""
+    """third_s3.py's, ladder_reduce.py's and third_s3_rt.py's records as solves (dicts as gundlach() and rt() give them)"""
+    from octo_corrector import load_o
     out = []
     for path in sorted(glob.glob(os.path.join(raw, "runs", "*", "s3.jsonl"))):
         for r in lines(path):
             if r["solved"] and r.get("mutate", "none") == "none":
-                trunc = max(r.get("trunc", {}).values(), default=0.0)
+                meta = load_o(os.path.join(os.path.dirname(path), r["state"]))[1]
                 out.append(dict(D=mp.mpf(r["D"]), form="Gundlach", M=int(r["M"]), kf=int(r["kf"]), Delta=mp.mpf(r["Delta"]),
-                                constraint="", seconds=r["seconds"], kc=r["kc"], node="", ks=r["ks"], trunc=trunc))
+                                constraint="", seconds=r["seconds"], kc=r["kc"], node=meta["nodes"][-1], ks=r["ks"],
+                                trunc=max(r.get("trunc", {}).values(), default=0.0)))
+    for folder in sorted(glob.glob(os.path.join(raw, "runs", "*", ""))):
+        found = sorted(((r, p) for p in glob.glob(os.path.join(folder, "D*.npz.jsonl")) for r in lines(p)), key=lambda t: t[0]["utc"])
+        before = None
+        for r, path in found:
+            at = calendar.timegm(time.strptime(r["utc"], "%Y-%m-%d %H:%M:%S"))
+            meta = load_o(path[:-6])[1]
+            if r.get("mutate", "none") == "none":
+                out.append(dict(D=mp.mpf(r["D"]), form="Gundlach", M=int(r["M"]), kf=int(r["kf"]), Delta=mp.mpf(r["Delta"]),
+                                constraint="", seconds=None if before is None else at - before, kc=meta["kc"],
+                                node=meta["nodes"][-1], ks=r["ks"], trunc=0.0))
+            before = at
     for path in sorted(glob.glob(os.path.join(raw, "rt", "rt.jsonl"))):
         for r in lines(path):
             if r["solved"] and r.get("mutate", "none") == "none":
@@ -125,20 +143,30 @@ def table_records(raw):
     for p in records(raw):
         solves.setdefault((p["D"], p["form"]), {}).setdefault(p["M"], {})[p["kf"]] = p
     best = {key: {M: by[M][max(by[M])] for M in by} for key, by in solves.items()}
-    rows = []
+    rows, gap = [], {}
     for key in sorted(solves, key=lambda k: (-k[0], k[1])):
         M = max(solves[key])
         v = dict(solves[key][M][max(solves[key][M])])
-        lower = [k for k in solves[key][M] if k < v["kf"]]
-        changes = [abs(v["Delta"] - solves[key][M][max(lower)]["Delta"])] if lower else []
+        twice = [m for m in solves[key] if len(solves[key][m]) > 1]       # the most points with two kf
+        ks = sorted(solves[key][max(twice)]) if twice else []
+        kfs = [abs(solves[key][max(twice)][ks[-1]]["Delta"] - solves[key][max(twice)][ks[-2]]["Delta"])] if twice else []
         others = [abs(v["Delta"] - best[key][m]["Delta"]) for m in best[key] if m != M]
         cross = best.get((key[0], "Gundlach" if key[1] == "RT" else "RT"))
         if cross:
-            changes.append(abs(v["Delta"] - cross[max(cross)]["Delta"]))
-        v["error"] = f"{float(max(changes + others + [mp.mpf(v['trunc'])])):.1e}" if changes or others else ""
-        v["grade"] = "value" if (lower or key[1] == "RT") and others else "preliminary"
+            others.append(abs(v["Delta"] - cross[max(cross)]["Delta"]))
+        v["error"] = f"{float(max(kfs + others + [mp.mpf(v['trunc'])])):.1e}" if kfs or others else ""
+        v["grade"] = "value" if kfs and others else "preliminary" if kfs or others else "walk"
         v["walk"] = v["Delta"]
+        first = solves[key][min(solves[key])]
+        low = first[min(first)]
+        if low["M"] <= 32 and M > low["M"]:
+            gap[key] = abs(v["Delta"] - low["Delta"])
         rows.append(v)
+    for v in rows:
+        if v["grade"] == "walk":
+            near = [k for k in gap if k[1] == v["form"]]
+            if near:
+                v["error"] = f"{float(gap[min(near, key=lambda k: abs(1 / (k[0] - 2) - 1 / (v['D'] - 2)))]):.1e}"
     return rows
 
 
