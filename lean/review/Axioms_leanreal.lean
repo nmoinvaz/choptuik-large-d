@@ -4,9 +4,10 @@ import DSS.NKCenterData
 import DSS.NKCenters
 import DSS.NKNodes
 import DSS.NKSmooth
+import DSS.NKCheb
 
 /-!
-Axioms of the theorems of `DSS/NKReal.lean`, `NKFieldWF.lean`, `NKCenterData.lean`, `NKCenters.lean`, `NKNodes.lean`, `NKSmooth.lean`
+Axioms of the theorems of `DSS/NKReal.lean`, `NKFieldWF.lean`, `NKCenterData.lean`, `NKCenters.lean`, `NKNodes.lean`, `NKSmooth.lean`, `NKCheb.lean`
 (#1329, leanreal, proof/FORMAL.md rows 64 to 66). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leanreal.lean
@@ -241,4 +242,30 @@ variable {ρ : ℝ} [Fact (0 < ρ)]
 #print axioms smooth_of_zero_inf
 end Reg
 end DSS.NKAlgebra
+
+-- NKCheb
+set_option linter.unusedSectionVars false
+namespace DSS.NKCheb
+open Complex Metric Set MeasureTheory intervalIntegral
+open scoped Real
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
+#print axioms ann_open
+#print axioms ccoef_bound
+#print axioms ccoef_bound_neg
+#print axioms circleMap_zero_one
+#print axioms psi_ccoef
+#print axioms hasSum_fourier_scalar
+#print axioms summable_geom_int
+#print axioms unit_mem_ann
+#print axioms exp_two_pi_I_mul
+#print axioms psi_ccoef_neg
+#print axioms ccoef_bound_int
+#print axioms continuous_F_circle
+#print axioms cheb_scalar
+#print axioms acheb_bound
+#print axioms summable_acheb
+#print axioms chebCoeffs_of_analytic
+#print axioms chebCoeffs_of_ellipse
+#print axioms nodes_to_box_ellipse
+end DSS.NKCheb
 
