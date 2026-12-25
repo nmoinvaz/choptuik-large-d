@@ -123,3 +123,35 @@ from the same-D kf 13 state (hp/ratio_start.py, kc 400). At M 32 kf 37 is imposs
 | 14.7657 | 13 | 400 | 504 | 32 | 0.1875 | 1.1e-09 | 2.7e-10 | 367 | walk13i |
 | 14.5782 | 13 | 400 | 504 | 32 | 0.1875 | 9.1e-10 | 2.7e-10 | 373 | walk13i |
 | 14.3907 | 13 | 400 | 504 | 32 | 0.1875 | 1.0e-09 | 2.6e-10 | 448 | walk13i |
+
+## Forecast, the M 48 ladder at D 24.1407 (written 2026-12-25 08:51 UTC, before the run)
+
+Why: at D 14.2032 the M 48 solve moved Delta by +9.4e-7 from M 32 (kf 13), ks 504 -> 704 by +7.6e-10, and the kf 21
+ratio start (|rho| 0.86 per two harmonics, |c13| 0.053; at D 30 |rho| 0.52, |c13| 0.0015) did not converge (it 2, |F|
+8e-6, lam 0.25). Below about D 20 the p1 harmonics fall too slowly for M 48. The question is where the ladder still
+works.
+
+Predicted at D 24.1407, M 48, ks 704, kc 400, node 0.14, 6 threads: kf 13 solve 30 min (|F| floor 1e-28); each ratio
+stage 25-40 min; Delta shift kf 13 -> 21 about -1e-7, 21 -> 29 about +2e-8, 29 -> 37 about 3e-9, 37 -> 45 about 5e-10
+(counted when the last is below 1e-9). M 48 against M 32 at kf 13: about 2e-8. Stage 1 ends by about 11:30 UTC.
+
+## Forecast, the RT walk down from D 28.1407 (written 2026-12-25 09:37 UTC, before the run)
+
+Solver rtshoot-n (the other agent's, copied; t5's choice), prec d, M 48, cut 1e-2..1e-14, weak 140, 2 threads, nice 12.
+Start states D 30 and D 28.1407 (stage files of the overlap solves). Targets 26, 24.1407, 22, 20.1407, 18, 16, 14, 12,
+10, the start in 1/D from the last 4 states. Predicted: about 10 min per point; a step of 2 in D passes to D 14, then
+halves at least once (2 steps lost to failures); D 10 reached by about 15:00 UTC. Directions left out by the cut: 90-96
+at D 28, still above 50 at D 20, none at D 10-12 (t5 expects the change between D 20 and 10). Constraint stays below
+1e-8 to D 14. Delta against form S kf 29 M 48 at D 24.1407 (ladder running): within 1e-9 if that ladder is counted. M 64
+end points: Delta moves by under 1e-9 above D 16, and by more than 1e-9 at D 10 (not scored until run).
+
+### Scores (2026-12-25 10:41 UTC)
+
+M 48 ladder at D 24.1407: kf 13 solved (it 3, |F| 4.2e-32). Wrong after that: the kf 21 ratio start had max |F| 8.8e-3
+(forecast: a stage of 25-40 min that converges), its first step had lam 0 and the solve ended unconverged after 31 min,
+and the kc+20 change of |F| there is 4.7e-3, so kc 400 does not hold at this node layout and M. The ladder stops at kf
+13 below D 28.14; the last counted form S point is D 28.1407 (kf 29). RT walk by extrapolation in 1/D from the states of
+D 30 and D 28.1407: wrong. The starts missed by |F| 3.6e-3 (D 27.9) to 2.8e-2 (D 26); the cut Newton did not finish its
+first stage in 8 steps (|F| 6e-7 after a restart). The RT walk is instead started from each D's form S kf 13 M 32 state
+mapped to RT (|F| of the mapped start: 1.2e-6 at D 24.14, 7.7e-6 at D 20.14, 9.4e-5 at D 16.27, 2.4e-4 at D 15.14),
+solved with cuts 1e-2, 1e-6, 1e-10, 2 threads, about 16 min a point at D 27.14 (forecast 10 min).
