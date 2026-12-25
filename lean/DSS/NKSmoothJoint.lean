@@ -215,24 +215,31 @@ theorem norm_iteratedFDeriv_rotC (a : Idx → ℂ) (p : Idx) (n : ℕ) (θ : ℝ
   have h1 : |(p.2 : ℝ)| ^ n ≤ (1 + |(p.2 : ℝ)|) ^ n := pow_le_pow_left₀ (abs_nonneg _) (by linarith) n
   exact mul_le_mul_of_nonneg_left h1 (norm_nonneg _)
 
-/-- **The curve `θ ↦ Σ a_p e^{iμθ} δ_p` is `C^∞`** when `Σ |a_p| s^j (1+|μ|)^k < ∞` for every `k`. -/
-theorem contDiff_curveG (a : Idx → ℂ) (ha : ∀ k : ℕ, Summable fun p : Idx => ‖a p‖ * wt s k p) :
-    ContDiff ℝ C∞ (curveG a : ℝ → S s) := by
+/-- **The curve `θ ↦ Σ a_p e^{iμθ} δ_p` is `C^N`** when `Σ |a_p| s^j (1+|μ|)^k < ∞` for every `k ≤ N` (`N = ⊤`: `C^∞`). -/
+theorem contDiff_curveG_N (a : Idx → ℂ) (N : ℕ∞) (ha : ∀ k : ℕ, (k : ℕ∞) ≤ N → Summable fun p : Idx => ‖a p‖ * wt s k p) :
+    ContDiff ℝ N (curveG a : ℝ → S s) := by
   have hL : ∀ p : Idx, ∃ L : ℂ →L[ℝ] S s, (∀ z, L z = z • (delta p : S s)) ∧ ‖L‖ ≤ s ^ p.1 := fun p => by
     refine ⟨((1 : ℂ →L[ℂ] ℂ).smulRight (delta p : S s)).restrictScalars ℝ, fun z => by simp, ?_⟩
     refine ContinuousLinearMap.opNorm_le_bound _ (pow_nonneg (Fact.out : 0 < s).le _) fun z => ?_
     simp [norm_smul, norm_delta, mul_comm]
   choose L hL1 hL2 using hL
+  have hle : ((N : ℕ∞) : WithTop ℕ∞) ≤ C∞ := by exact_mod_cast le_top
   have hfun : ∀ p : Idx, (fun θ : ℝ => (rotC a θ p) • (delta p : S s)) = (L p) ∘ (fun θ : ℝ => rotC a θ p) := fun p => by
     funext θ; simp [hL1]
-  refine contDiff_tsum (v := fun n p => ‖a p‖ * wt s n p) (fun p => ?_) (fun n _ => ha n) (fun n p θ _ => ?_)
+  refine contDiff_tsum (v := fun n p => ‖a p‖ * wt s n p) (fun p => ?_) ha (fun n p θ hn => ?_)
   · rw [hfun p]
-    exact (L p).contDiff.comp (contDiff_rotC a p)
+    exact (L p).contDiff.comp ((contDiff_rotC a p).of_le hle)
   · rw [hfun p]
-    refine ((L p).norm_iteratedFDeriv_comp_left ((contDiff_rotC a p).contDiffAt) (by exact_mod_cast le_top)).trans ?_
+    have hn' : ((n : ℕ) : WithTop ℕ∞) ≤ ((N : ℕ∞) : WithTop ℕ∞) := by exact_mod_cast hn
+    refine ((L p).norm_iteratedFDeriv_comp_left (((contDiff_rotC a p).of_le hle).contDiffAt) hn').trans ?_
     calc ‖L p‖ * ‖iteratedFDeriv ℝ n (fun θ : ℝ => rotC a θ p) θ‖ ≤ s ^ p.1 * (‖a p‖ * (1 + |(p.2 : ℝ)|) ^ n) :=
           mul_le_mul (hL2 p) (norm_iteratedFDeriv_rotC a p n θ) (norm_nonneg _) (pow_nonneg (Fact.out : 0 < s).le _)
       _ = ‖a p‖ * wt s n p := by simp only [wt_apply]; ring
+
+/-- **The curve `θ ↦ Σ a_p e^{iμθ} δ_p` is `C^∞`** when `Σ |a_p| s^j (1+|μ|)^k < ∞` for every `k`. -/
+theorem contDiff_curveG (a : Idx → ℂ) (ha : ∀ k : ℕ, Summable fun p : Idx => ‖a p‖ * wt s k p) :
+    ContDiff ℝ C∞ (curveG a : ℝ → S s) :=
+  contDiff_curveG_N a ⊤ fun k _ => ha k
 
 end Curve
 

@@ -179,4 +179,76 @@ theorem rotS_Phi (t : ℝ) {e : ℝ} (he : 0 ≤ e ∧ e < 1) {ω : ℂ} (hω : 
 
 end Rot
 
+section Curve
+
+variable {s : ℝ} [Fact (0 < s)]
+
+theorem rotS_eq_curveG (f : S s) (t : ℝ) : rotS t f = curveG (fun p => Alg.coef p f) t :=
+  Alg.ext_coef fun q => by
+    rw [coef_rotS, coef_curveG _ (Alg.summable_coef f) t q]
+    unfold rotC chr
+    ring
+
+/-- **`t ↦ rotS t f` is `C^N` when `f` has `WFin s k` for `k ≤ N`** (`N = 0`: continuous, for every `f`). -/
+theorem contDiff_rotS_curve (f : S s) (N : ℕ∞) (hf : ∀ k : ℕ, (k : ℕ∞) ≤ N → WFin s k f) :
+    ContDiff ℝ N (fun t : ℝ => rotS t f) := by
+  have : (fun t : ℝ => rotS t f) = curveG (fun p => Alg.coef p f) := funext (rotS_eq_curveG f)
+  rw [this]
+  exact contDiff_curveG_N _ N hf
+
+theorem continuous_rotS_curve (f : S s) : Continuous (fun t : ℝ => rotS t f) := by
+  have h := contDiff_rotS_curve f 0 (fun k hk => by
+    have : k = 0 := Nat.le_zero.1 (by exact_mod_cast hk)
+    subst this
+    exact Alg.summable_coef f)
+  exact h.continuous
+
+/-- **A `C^k` curve `t ↦ rotS t f` at `0` gives the `k`-th moment**: `Σ |f_p| |μ|^k s^j < ∞`. -/
+theorem moment_of_contDiffAt (f : S s) {k : ℕ} (hf : ContDiffAt ℝ k (fun t : ℝ => rotS t f) 0) :
+    Summable fun p : Idx => ‖Alg.coef p f‖ * (|(p.2 : ℝ)| ^ k * wt s 0 p) := by
+  set v : S s := iteratedDeriv k (fun t : ℝ => rotS t f) 0 with hv
+  have hcoef : ∀ p : Idx, Alg.coef p v = (Complex.I * (p.2 : ℂ)) ^ k * Alg.coef p f := fun p => by
+    set c : S s →L[ℝ] ℂ := (Alg.coef p).restrictScalars ℝ with hc
+    have h1 : iteratedFDeriv ℝ k (c ∘ (fun t : ℝ => rotS t f)) 0 =
+        c.compContinuousMultilinearMap (iteratedFDeriv ℝ k (fun t : ℝ => rotS t f) 0) :=
+      ContinuousLinearMap.iteratedFDeriv_comp_left c hf le_rfl
+    have h2 : iteratedDeriv k (c ∘ (fun t : ℝ => rotS t f)) 0 = c v := by
+      rw [iteratedDeriv_eq_iteratedFDeriv, h1, hv, iteratedDeriv_eq_iteratedFDeriv]
+      rfl
+    have h3 : (c ∘ (fun t : ℝ => rotS t f)) = fun t : ℝ => Alg.coef p f * Complex.exp ((Complex.I * (p.2 : ℂ)) * (t : ℂ)) := by
+      funext t
+      simp only [hc, Function.comp, ContinuousLinearMap.coe_restrictScalars', coef_rotS, chr]
+      ring_nf
+    rw [h3, iteratedDeriv_const_mul _ ((contDiff_cexp_real _).contDiffAt.of_le (by exact_mod_cast le_top)),
+      iteratedDeriv_cexp_real] at h2
+    have h4 : c v = Alg.coef p v := rfl
+    rw [← h4, ← h2]
+    simp
+    ring
+  refine (Alg.summable_coef v).congr fun p => ?_
+  rw [hcoef p, norm_mul, norm_pow, norm_mul, Complex.norm_I, one_mul, Complex.norm_intCast]
+  ring
+
+theorem one_add_pow_le (x : ℝ) (hx : 0 ≤ x) (k : ℕ) : (1 + x) ^ k ≤ 2 ^ k * (1 + x ^ k) := by
+  rcases le_total x 1 with h | h
+  · calc (1 + x) ^ k ≤ 2 ^ k := pow_le_pow_left₀ (by linarith) (by linarith) k
+      _ ≤ 2 ^ k * (1 + x ^ k) := le_mul_of_one_le_right (by positivity) (by linarith [pow_nonneg hx k])
+  · calc (1 + x) ^ k ≤ (2 * x) ^ k := pow_le_pow_left₀ (by linarith) (by linarith) k
+      _ = 2 ^ k * x ^ k := mul_pow _ _ _
+      _ ≤ 2 ^ k * (1 + x ^ k) := mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+
+/-- **`WFin s k` from the weights `0` and the moment `|μ|^k`.** -/
+theorem wfin_of_moment {f : S s} {k : ℕ} (hk : Summable fun p : Idx => ‖Alg.coef p f‖ * (|(p.2 : ℝ)| ^ k * wt s 0 p)) :
+    WFin s k f := by
+  have h0 := Alg.summable_coef f
+  have hs := (h0.add hk).mul_left (2 ^ k)
+  refine Summable.of_nonneg_of_le (fun p => ?_) (fun p => ?_) hs
+  · have := (Weight.pos (w := wt s k) p); positivity
+  · simp only [wt_apply, pow_zero, mul_one]
+    have hp : 0 ≤ s ^ p.1 := pow_nonneg (Fact.out : 0 < s).le _
+    have := one_add_pow_le |(p.2 : ℝ)| (abs_nonneg _) k
+    nlinarith [norm_nonneg (Alg.coef p f), mul_le_mul_of_nonneg_left this (mul_nonneg (norm_nonneg (Alg.coef p f)) hp)]
+
+end Curve
+
 end DSS.NKAlgebra
