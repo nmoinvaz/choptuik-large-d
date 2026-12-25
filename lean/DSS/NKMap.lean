@@ -205,4 +205,122 @@ theorem hasDerivAt_Bop (ω : ℂ) (hω : ω.re ≠ 0) :
 
 end Ops
 
+
+section Field
+
+variable (ρ : ℝ) [Fact (0 < ρ)]
+
+/-- The note's space, `k = 0`. -/
+abbrev S : Type := Sp ρ 0
+
+/-- The element `u` of the algebra. -/
+noncomputable def uEl : S ρ := ((Fin1.single ((1 : ℕ), (0 : ℤ)) (1 : ℂ) : Fin1 (wt ρ 0)) : Alg (wt ρ 0))
+
+/-- `c = exp(I E)` with `I = ½∫₀^u` (§1: `c = exp(½∫E)`; at `e = 0`, `E = Y²/2`). -/
+noncomputable def cOf (E : S ρ) : S ρ := NormedSpace.exp ((1 / 2 : ℂ) • integ ρ 0 E)
+
+/-- `W = cY`. -/
+noncomputable def Wof (Y E : S ρ) : S ρ := cOf ρ E * Y
+
+/-- `Z = B(ω) W`. -/
+noncomputable def Zof (ω : ℂ) (Y E : S ρ) : S ρ := Bop ρ 0 ω (Wof ρ Y E)
+
+/-- `cZ`. -/
+noncomputable def Gof (ω : ℂ) (Y E : S ρ) : S ρ := cOf ρ E * Zof ρ ω Y E
+
+/-- `P = ½(Y² + e u Z²)`. -/
+noncomputable def Pof (e : ℝ) (ω : ℂ) (Y E : S ρ) : S ρ :=
+  (1 / 2 : ℂ) • (Y * Y + (e : ℂ) • (uEl ρ * (Zof ρ ω Y E * Zof ρ ω Y E)))
+
+/-- `Φ(E) = H (P + e₁ u E (P − E))`. -/
+noncomputable def Phi (e : ℝ) (ω : ℂ) (Y E : S ρ) : S ρ :=
+  Hop ρ 0 e (Pof ρ e ω Y E + (e1 e : ℂ) • (uEl ρ * (E * (Pof ρ e ω Y E - E))))
+
+/-- `E` is the fixed point of `Φ` (§6), when there is exactly one in the algebra. -/
+noncomputable def Efix (e : ℝ) (ω : ℂ) (Y : S ρ) : S ρ :=
+  open scoped Classical in
+  if h : ∃! E, E = Phi ρ e ω Y E then h.choose else 0
+
+theorem Efix_eq_choose (e : ℝ) (ω : ℂ) (Y : S ρ) (h : ∃! E, E = Phi ρ e ω Y E) :
+    Efix ρ e ω Y = h.choose := by
+  simp only [Efix, h, ↓reduceDIte]
+
+theorem Efix_spec (e : ℝ) (ω : ℂ) (Y : S ρ) (h : ∃! E, E = Phi ρ e ω Y E) :
+    Efix ρ e ω Y = Phi ρ e ω Y (Efix ρ e ω Y) := by
+  rw [Efix_eq_choose ρ e ω Y h]
+  exact h.choose_spec.1
+
+theorem Efix_eq (e : ℝ) (ω : ℂ) (Y E : S ρ) (h : ∃! E, E = Phi ρ e ω Y E) (hE : E = Phi ρ e ω Y E) :
+    Efix ρ e ω Y = E := by
+  rw [Efix_eq_choose ρ e ω Y h]
+  exact (h.choose_spec.2 E hE).symm
+
+theorem Hop_zero (k : ℕ) : Hop ρ k 0 = 1 := by
+  refine ContinuousLinearMap.ext fun f => Alg.ext_coef fun ⟨j, μ⟩ => ?_
+  rw [coef_Hop ρ k 0 ⟨le_rfl, zero_lt_one⟩]
+  simp [e1]
+
+theorem Phi_zero (ω : ℂ) (Y E : S ρ) : Phi ρ 0 ω Y E = (1 / 2 : ℂ) • (Y * Y) := by
+  simp [Phi, Pof, Hop_zero, e1]
+
+theorem existsUnique_zero (ω : ℂ) (Y : S ρ) : ∃! E, E = Phi ρ 0 ω Y E :=
+  ⟨(1 / 2 : ℂ) • (Y * Y), (Phi_zero ρ ω Y _).symm, fun E hE => hE.trans (Phi_zero ρ ω Y E)⟩
+
+/-- At `e = 0` (D = ∞) the field is `E = Y²/2`, and `c = exp(¼ ∫ Y²)`. -/
+theorem Efix_zero (ω : ℂ) (Y : S ρ) : Efix ρ 0 ω Y = (1 / 2 : ℂ) • (Y * Y) :=
+  Efix_eq ρ 0 ω Y _ (existsUnique_zero ρ ω Y) (Phi_zero ρ ω Y _).symm
+
+/-- `∂_ω` of `A_e(ω)`: the multiplier `−iμ(1+ea)/(a+iμω)²`. -/
+noncomputable def Ader (e : ℝ) (ω : ℂ) : S ρ →L[ℂ] S ρ := diagA (nuB e * (-(gg aA ω * rr aA ω)))
+
+/-- `∂_ω` of `B(ω)`. -/
+noncomputable def Bder (ω : ℂ) : S ρ →L[ℂ] S ρ := (shiftDown ρ 0).comp (diagA (-(gg aB ω * rr aB ω)))
+
+/-- The map of §2/§6 for a given field `E(Y, ω)`: `(Y − A_e(ω)(cZ), Y_{0,1} + Y_{0,−1})`. -/
+noncomputable def Fgen (e : ℝ) (E : S ρ × ℂ → S ρ) (y : S ρ × ℂ) : S ρ × ℂ :=
+  (y.1 - Aop ρ 0 e y.2 (Gof ρ y.2 y.1 (E y)),
+    Alg.coef ((0 : ℕ), (1 : ℤ)) y.1 + Alg.coef ((0 : ℕ), (-1 : ℤ)) y.1)
+
+/-- **The map `F` of the note**, for the field `E = Efix` (the fixed point of `Φ`). -/
+noncomputable def Fmap (e : ℝ) : S ρ × ℂ → S ρ × ℂ := Fgen ρ e (fun y => Efix ρ e y.2 y.1)
+
+/-- The note's derivative of `F`, in terms of the derivative `dE` of the field: for `h = (h₁, h₂)`,
+`δc = c · I(dE h)`, `δW = δc Y + c h₁`, `δZ = B δW + h₂ ∂_ωB W`, `δG = δc Z + c δZ` and
+`F′h = (h₁ − A δG − h₂ ∂_ωA G, h₁_{0,1} + h₁_{0,−1})`. -/
+noncomputable def dFgen (e : ℝ) (x : S ρ × ℂ) (Ê : S ρ) (dE : S ρ × ℂ →L[ℂ] S ρ) (h : S ρ × ℂ) : S ρ × ℂ :=
+  let c := cOf ρ Ê
+  let δc := c * ((1 / 2 : ℂ) • integ ρ 0 (dE h))
+  let δW := δc * x.1 + c * h.1
+  let δZ := Bop ρ 0 x.2 δW + h.2 • Bder ρ x.2 (Wof ρ x.1 Ê)
+  let δG := δc * Zof ρ x.2 x.1 Ê + c * δZ
+  (h.1 - (Aop ρ 0 e x.2 δG + h.2 • Ader ρ e x.2 (Gof ρ x.2 x.1 Ê)),
+    Alg.coef ((0 : ℕ), (1 : ℤ)) h.1 + Alg.coef ((0 : ℕ), (-1 : ℤ)) h.1)
+
+theorem hasFDerivAt_Fgen (e : ℝ) (x : S ρ × ℂ) (hω : x.2.re ≠ 0) (E : S ρ × ℂ → S ρ)
+    (dE : S ρ × ℂ →L[ℂ] S ρ) (hE : HasFDerivAt E dE x) :
+    ∃ L : S ρ × ℂ →L[ℂ] S ρ × ℂ, HasFDerivAt (Fgen ρ e E) L x ∧ ∀ h, L h = dFgen ρ e x (E x) dE h := by
+  have hfst : HasFDerivAt (fun y : S ρ × ℂ => y.1) (ContinuousLinearMap.fst ℂ (S ρ) ℂ) x := hasFDerivAt_fst
+  have hsnd : HasFDerivAt (fun y : S ρ × ℂ => y.2) (ContinuousLinearMap.snd ℂ (S ρ) ℂ) x := hasFDerivAt_snd
+  have h1 := ((((1 / 2 : ℂ) • integ ρ 0 : S ρ →L[ℂ] S ρ)).hasFDerivAt (x := E x)).comp x hE
+  have h2 := (hasFDerivAt_exp (𝕂 := ℂ) (x := ((1 / 2 : ℂ) • integ ρ 0 : S ρ →L[ℂ] S ρ) (E x))).comp x h1
+  have hB := HasFDerivAt.comp (𝕜 := ℂ) (g := fun ω => Bop ρ 0 ω) x (hasDerivAt_Bop ρ 0 x.2 hω).hasFDerivAt hsnd
+  have hA := HasFDerivAt.comp (𝕜 := ℂ) (g := fun ω => Aop ρ 0 e ω) x (hasDerivAt_Aop ρ 0 e x.2 hω).hasFDerivAt hsnd
+  have hW := h2.mul hfst
+  have hZ := hB.clm_apply hW
+  have hG := h2.mul hZ
+  have hAG := hA.clm_apply hG
+  have hc1 := (Alg.coef (w := wt ρ 0) ((0 : ℕ), (1 : ℤ))).hasFDerivAt (x := x.1) |>.comp x hfst
+  have hc2 := (Alg.coef (w := wt ρ 0) ((0 : ℕ), (-1 : ℤ))).hasFDerivAt (x := x.1) |>.comp x hfst
+  have hF := (hfst.sub hAG).prodMk (hc1.add hc2)
+  refine ⟨_, hF, fun h => ?_⟩
+  simp only [dFgen, cOf, Wof, Zof, Gof, Bder, Ader]
+  simp
+  set c := NormedSpace.exp ((2⁻¹ : ℂ) • (integ ρ 0) (E x)) with hc
+  rw [show x.1 * (c * integ ρ 0 (dE h)) = c * integ ρ 0 (dE h) * x.1 by ring,
+    show Bop ρ 0 x.2 (c * x.1) * (c * integ ρ 0 (dE h)) = c * integ ρ 0 (dE h) * Bop ρ 0 x.2 (c * x.1) by ring]
+  simp only [mul_add, mul_smul_comm, map_add, map_smul]
+  module
+
+end Field
+
 end DSS.NKAlgebra
