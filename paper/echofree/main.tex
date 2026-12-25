@@ -655,7 +655,10 @@ Put $\kappa=0$ and $L=\frac\lambda2$ in \eqref{eq:h}. The center and the cone ar
 $\zeta\to0$ from above. The strip is $\im\omega<\pi L$ without the slit, and the lower side of
 the slit takes the place of the bottom line in Steps 2 and 3. Smooth now means that $f$ is analytic at $\zeta=0$. A half disc
 around $\zeta=0$ without its center lies in $\Omega_c$, since $\omega\approx L/\zeta$ there. The rest holds with the same constants, and the
-smooth members are at $\frac12nk^2=m+\frac34+o(1)$.
+smooth members are at $\frac12nk^2=m+\frac34+o(1)$. In this limit the
+Einstein--scalar equations describe a spacelike curve in the plane with metric $dX^2-dT^2$ that moves along its normal with
+a speed equal to its curvature (\repo{solver/newmath/curve\_flow\_check.py}). The members are curves that expand and boost
+at once, a class listed by Halldorsson~\cite[Theorem 9.1]{Halldorsson}.
 \end{remark}
 
 \section{Every whole dimension from 998 on}\label{app:tip}
@@ -795,6 +798,8 @@ Math.\ Pi \textbf{13}, e6 (2025), arXiv:2208.09445.
 Phys.\ \textbf{405}, 248 (2024), arXiv:2310.18870.
 \bibitem{GHJ} Y. Guo, M. Had\v zi\'c and J. Jang, Naked singularities in the Einstein--Euler system, Ann.\ PDE \textbf{9}, 4
 (2023), arXiv:2112.10826.
+\bibitem{Halldorsson} H. P. Halldorsson, Self-similar solutions to the mean curvature flow in the Minkowski plane
+$\mathbb R^{1,1}$, J.\ reine angew.\ Math.\ \textbf{704}, 209 (2015), arXiv:1212.0276.
 \bibitem{Bizon} P. Bizo\'n, Equivariant self-similar wave maps from Minkowski spacetime into 3-sphere, Commun.\ Math.\ Phys.\
 \textbf{215}, 45 (2000).
 \bibitem{Arb} F. Johansson, Arb: efficient arbitrary-precision midpoint-radius interval arithmetic, IEEE Trans.\ Comput.\
