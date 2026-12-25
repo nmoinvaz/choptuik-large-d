@@ -210,6 +210,12 @@ def numbers():
     cmax = np.array([float(r["c_max"]) for r in prof])
     cmin = np.array([float(r["c_min"]) for r in prof])
     w1 = np.array([float(r["W1_min"]) for r in prof])
+    dl = np.array([float(r["Delta"]) - 4 * math.pi * float(r["mu"]) for r in prof])
+    print(f"    Delta - 4 pi mu over the rows: {dl.min():.4f} to {dl.max():.4f} (at eps {eps[-1]:.5f}: {dl[-1]:.4f})")
+    wn = np.array([float(r["wmax_node1"]) / float(r["node1"]) for r in prof])
+    nd1 = np.array([float(r["node1"]) for r in prof])
+    print(f"    largest |W| at the first node over that node: {wn[nd1 == 0.02].min():.3f} to {wn[nd1 == 0.02].max():.3f} at xi = 0.02, "
+          f"{wn[nd1 == 0.05].min():.3f} to {wn[nd1 == 0.05].max():.3f} at xi = 0.05 (a regular centre gives W = W_1 xi; the outer balance gives 2 sqrt(2) mu / xi^2)")
     i0 = int(np.argmax(cmax))
     iL = int(np.argmin(cmax))
     report("c_max < 0 on every row (c_max at most -0.034)", cmax.max() < -0.034, f"max c_max {cmax.max():.6f} at eps {eps[i0]:.5f}")
