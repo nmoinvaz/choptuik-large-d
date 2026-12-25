@@ -145,19 +145,19 @@ The amplitude at S₁ is the complex conjugate problem of step 4, so no new func
 `data/ladder_law_solutions.csv` (`ladder_climb.py solutions`), numerical evidence. Every solution was solved with several numbers of harmonics M: 1 to 5
 with six, 6 to 11 with three (6 and 7 have older rows at six M, up to 49, at a J that was too small for 7). **None of the eleven has only one M.** J is the power at which the series is cut, a the scale of its variable.
 
-| n | Δ | A | M solved | J | a | last step in M | J + 30 | residual, other code |
-|---|---|---|---|---|---|---|---|---|
-| 1 | 1.643893745125357513 | 2.719205 | 17, 21, 25, 33, 41, 49 | 70 | 0.0744 | 1.0×10⁻³⁵ | 0 | 6.6×10⁻¹⁵ |
-| 2 | 1.496022781007737448 | 3.668511 | 17, 21, 25, 33, 41, 49 | 70 | 0.0473 | 1.1×10⁻²⁷ | −2.6×10⁻³¹ | 6.0×10⁻¹⁵ |
-| 3 | 1.385298617681463145 | 4.365165 | 17, 21, 25, 33, 41, 49 | 70 | 0.0355 | −7.7×10⁻²² | 3.6×10⁻²² | 1.5×10⁻¹⁴ |
-| 4 | 1.29861421072350 | 4.939748 | 17, 21, 25, 33, 41, 49 | 70 | 0.0287 | −1.5×10⁻¹⁸ | 3.2×10⁻¹⁵ | 2.0×10⁻¹⁴ |
-| 5 | 1.22821233636903 | 5.439356 | 17, 21, 25, 33, 41, 49 | 80 | 0.0242 | 2.7×10⁻¹⁶ | 5.6×10⁻¹⁵ | 1.6×10⁻¹⁴ |
-| 6 | 1.169417644 | 5.887071 | 25, 33, 41 | 90 | 0.0210 | −2.6×10⁻¹⁰ | −1.3×10⁻¹⁴ | 1.8×10⁻¹⁴ |
-| 7 | 1.119251903 | 6.296178 | 25, 33, 41 | 98 | 0.0186 | 1.0×10⁻⁹ | −1.3×10⁻¹³ | 2.5×10⁻¹⁴ |
-| 8 | 1.0757192 | 6.675133 | 25, 33, 41 | 90 | 0.0205 | 2.5×10⁻⁸ | −2.1×10⁻¹¹ | 7.3×10⁻¹⁴ |
-| 9 | 1.0374245 | 7.029710 | 25, 33, 41 | 97 | 0.0187 | −4.6×10⁻⁸ | −9.3×10⁻¹² | 3.7×10⁻¹⁴ |
-| 10 | 1.003357 | 7.364050 | 25, 33, 41 | 104 | 0.0171 | −3.5×10⁻⁷ | 3.1×10⁻¹⁰ | 6.0×10⁻¹⁴ |
-| 11 | 0.9727669 | 7.681246 | 25, 33, 41 | 110 | 0.0158 | −8.6×10⁻⁸ | 3.1×10⁻⁹ | 5.5×10⁻¹⁴ |
+| n | Δ | A | M solved | J | a | last step in M | J + 30 | residual, other code | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 1.643893745125357513722869 | 2.719205 | 17, 21, 25, 33, 41, 49 | 70 | 0.0744 | 1.0×10⁻³⁵ | 0 | 6.6×10⁻¹⁵ | good |
+| 2 | 1.496022781007737448646148 | 3.668511 | 17, 21, 25, 33, 41, 49 | 70 | 0.0473 | 1.1×10⁻²⁷ | −2.6×10⁻³¹ | 6.0×10⁻¹⁵ | good |
+| 3 | 1.3852986176814631453 | 4.365165 | 17, 21, 25, 33, 41, 49 | 70 | 0.0355 | −7.7×10⁻²² | 3.6×10⁻²² | 1.5×10⁻¹⁴ | good |
+| 4 | 1.2986142107235 | 4.939748 | 17, 21, 25, 33, 41, 49 | 70 | 0.0287 | −1.5×10⁻¹⁸ | 3.2×10⁻¹⁵ | 2.0×10⁻¹⁴ | good |
+| 5 | 1.228212336369 | 5.439356 | 17, 21, 25, 33, 41, 49 | 80 | 0.0242 | 2.7×10⁻¹⁶ | 5.6×10⁻¹⁵ | 1.6×10⁻¹⁴ | good |
+| 6 | 1.169417644 | 5.887071 | 25, 33, 41 | 90 | 0.0210 | −2.6×10⁻¹⁰ | −1.3×10⁻¹⁴ | 1.8×10⁻¹⁴ | good |
+| 7 | 1.11925190 | 6.296178 | 25, 33, 41 | 98 | 0.0186 | 1.0×10⁻⁹ | −1.3×10⁻¹³ | 2.5×10⁻¹⁴ | good |
+| 8 | 1.0757192 | 6.675133 | 25, 33, 41 | 90 | 0.0205 | 2.5×10⁻⁸ | −2.1×10⁻¹¹ | 7.3×10⁻¹⁴ | good |
+| 9 | 1.0374245 | 7.029710 | 25, 33, 41 | 97 | 0.0187 | −4.6×10⁻⁸ | −9.3×10⁻¹² | 3.7×10⁻¹⁴ | good |
+| 10 | 1.003357 | 7.364050 | 25, 33, 41 | 104 | 0.0171 | −3.5×10⁻⁷ | 3.1×10⁻¹⁰ | 6.0×10⁻¹⁴ | good |
+| 11 | 0.972766 | 7.681246 | 25, 33, 41 | 110 | 0.0158 | −8.6×10⁻⁸ | 3.1×10⁻⁹ | 5.5×10⁻¹⁴ | good |
 
 - "Last step in M" is the change of Δ from the last but one M to the last. "J + 30" is the change when 30 powers are added, at the same M for 1 to 5 and
   at M 25 for 6 to 11. Changing a by a factor 0.8 as well gives the same numbers in every row. Digits of Δ are printed as far as both changes allow.
@@ -167,15 +167,29 @@ with six, 6 to 11 with three (6 and 7 have older rows at six M, up to 49, at a J
 - Against the certified periods: Δ₁ differs by 4.1×10⁻²⁵ from [A_all.md](../proof/A_all.md) and Δ₂ by 3.9×10⁻²¹ from
   [A_all_second_nk.md](../proof/A_all_second_nk.md), inside its ±8.5×10⁻²¹.
 
-**How high J must be.** The condition Y_(J+1) = 0 picks out a solution only where the growing part of Y_J, about e^D with
-D = J ln(2a) + ln J! + πω/2, is far above the bounded part (about 10⁻³). `ladder_climb.py order` takes the smallest J with D ≥ 40. A solve at too small a J
-converges to a wrong root: at J 100 in a map with D far below 40 it gave a false solution 11 at ω 6.397 (the right one is at 6.459).
+**How high J must be.** The condition Y_(J+1),1 = 0 picks out a solution only where the growing part g of Y_(J+1),1 is far above the part that stays bounded.
+
+- *The first rule*, used for the rows above: the smallest J with J ln(2a) + ln J! + πω/2 ≥ 40. It counts the growth of the powers and leaves out how small
+  the coefficient in front is near a solution. Measured halfway between two solutions, ln|g| is far below this nominal size: by 11 at n = 4, 23 at n = 9, 42 at
+  n = 16 (`data/ladder_law_growth.csv`). So at J from this rule the solve grew weaker with n. Adding 30 powers moved ω by 5×10⁻⁸ at n = 13, 2×10⁻⁶ at 14,
+  1.6×10⁻⁵ at 15 and 7.9×10⁻⁵ at 16 (`data/ladder_law_rungs.csv`).
+- *The rule now*: ln|g| = (J ln(2a) + ln J! + πω/2 + 15.573 − 1.016ω²)/1.2543, three constants fitted to held solves at n = 3 to 10, and J such that it is 12 or
+  more. `ladder_climb.py growth` solves at a point halfway between two solutions and exits 1 when the measured ln|g| is off the rule by more than 4, a factor 55.
+  With `--mutate=loss`, which uses the nominal size, it fails.
+- *What it means for the error.* Over the solutions 2 to 16 the change of Δ with J + 30 follows e^(−ln|g| − 10.3) through 26 decades, and it was e^(−ln|g| − 7.9)
+  at most. The table's decimals are limited by that size too. `ladder_climb.py solutions` refuses to write a table with a row of fewer than 6 such decimals. Two
+  controls do fail: solution 9 at M 13, J 70, and the older row of solution 7 at J 80 (4 decimals).
+
+A solve at too small a J converges to a wrong root: it gave a false solution 11 at ω 6.397 (the right one is at 6.459).
 
 **How far the series variable may reach.** The scale a of the series variable is given as r = a/(4S₀/ω²), and r = 1 is the limit: there the harmonics stop
 falling. r = 0.8 was **found by trying** on solutions 8 to 11: r = 0.65 needs a much larger J, r = 1 leaves the last harmonic at 4% of the first. No argument
-gives 0.8. The walk to the next solution adjusts a at each held solve to keep |g| near 10. On the way to solution 17 this moved r up to 0.94, and the root came
-out at ω 7.4695, where 7.503 was expected. The walk's guard refused it (off by 0.2 of a step). At that r neither more powers nor more harmonics repair it: J 147
-in place of 116 gives 7.4813, M 25 in place of 17 gives 7.4690. The walk now keeps r ≤ 0.84. That cap is a 5% margin on 0.8, chosen by hand.
+gives 0.8.
+
+**The refused solution 17.** The walk from 16 to 17 came out at ω 7.4695, where 7.503 was expected, and its guard refused it (off by 0.2 of a step). The cause is the
+first rule. At its J the growing part was below the bounded part. The walk tries to keep |g| near 10, so it raised a step by step until r was 0.94, near the limit.
+There neither more powers nor more harmonics repair the root: J 147 in place of 116 gives 7.4813, M 25 in place of 17 gives 7.4690. The walk now takes J from the
+rule above and keeps r ≤ 0.84, a 5% margin on 0.8 chosen by hand.
 
 ## Is every solution on the list, and no other
 
