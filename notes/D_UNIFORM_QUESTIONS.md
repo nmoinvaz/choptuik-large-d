@@ -12,10 +12,11 @@ AGENTS.md's. Code: `solver/lit_gaps_dss/uniform_d_questions.py` (`q3` sympy, `q4
   (*checked symbolically*). Neither bounds anything as D grows except form S's slaving block. The present certificate's
   system (`proof/A_all.md`) is a third thing, and the only one of the three that is analytic in e = 1/n at e = 0.
 - **Q4.** No D-independent reduction near the horizon is shown, and the one stated is not proved. Of its estimates one
-  holds on the data (the slaved block, 82 D, M = 3), one fails in the join's units by n^3.3 and is not established after
-  rescaling (the weak block), and one is not computed (the second derivative). What is *certified* is a contraction with
-  every constant for the linearized problem at D = ∞, but in the center-series variables of `A_all.md`, where there
-  are no fast amplitudes to reduce to and the light cone lies inside the disc of convergence.
+  holds on one stored set (the slaved block, 82 D, M = 3, x_l = 1/√2) and fails on the other (x_l = 0.7), one fails in
+  the join's units by n^3.3 and is not established after rescaling (the weak block), and one is not computed (the second
+  derivative). What is *certified* is a contraction with every constant for the linearized problem at D = ∞, but in the
+  center-series variables of `A_all.md`, where there are no fast amplitudes to reduce to and the light cone lies inside
+  the disc of convergence.
 
 ## 0. Premises checked against the files
 
@@ -93,16 +94,16 @@ stands (`q4`, all *numerical evidence*).
 | estimate | measured | verdict |
 |---|---|---|
 | K1 | gap 4.7×10³, 2.6×10³, 759, 153, 9.8, 5.5 at D 200, 300, 400, 500, 700, 1000 (M = 3); 5.1×10³ to 4.2 (M = 5). All at x_l = 0.7, E = e^(0.02 n) | holds to D 500; at 700 and 1000 the join has the band's size in it (§12), so the x_l of the join, not K1, is in question |
-| K2, unknowns (c₀, Δ) | σ_min(J_ll) in [1.295, 1.415] and σ_max in [3.37, 3.75] at 82 D from 30 to 1000, M = 3 grid join, x_l = 1/√2; power of n over D 300 to 1000: −0.0003 (`join2_power.csv`) | **holds**, ‖J_ll⁻¹‖ ≤ 0.772 on the 82 points |
-| K2, unknowns (p₁, Δ) (§17's elimination) | σ_min(J_ll)·√n = 0.3200, 0.3178, 0.3159 at D 500, 700, 1000, and 0.3202, 0.3178, 0.3162 at M = 5; local power −0.519 and −0.518 over D 500 to 1000 | **fails by n^(+½)**: ‖J_ll⁻¹‖ ≈ 3.16 √n. The same join passes with the other unknowns, so what fails is the choice of a |
+| K2, unknowns (c₀, Δ), x_l = 1/√2 | σ_min(J_ll) in [1.295, 1.415] and σ_max in [3.37, 3.75] at 82 D from 30 to 1000, M = 3 grid join; power of n over D 300 to 1000: −0.0003 (`join2_power.csv`) | **holds** on this set, ‖J_ll⁻¹‖ ≤ 0.772 on the 82 points |
+| K2, unknowns (p₁, Δ), x_l = 0.7 (§17's elimination) | σ_min(J_ll)·√n = 0.3200, 0.3178, 0.3159 at D 500, 700, 1000, and 0.3202, 0.3178, 0.3162 at M = 5; local power −0.519 and −0.518 over D 500 to 1000 | **fails by n^(+½)** on this set: ‖J_ll⁻¹‖ ≈ 3.16 √n; the M = 3 grid join of the same file falls the same way (σ√n 0.379 to 0.308, D 50 to 500). The two sets differ in the unknowns and in x_l, and the tables do not separate the two |
 | K3, the powers | each of the M + 1 values σ_j falls like n^−3.31 to n^−3.47 over D 500 to 1000, against the predicted n^−3.20 to n^−3.24: steeper by 0.07 to 0.26 (§17 reads the excess as a 1/n approach) | ‖Ŝ⁻¹‖ grows like n^3.3 to n^3.5, against p = 3.24 and 3.22: **fails by n^0.07 to n^0.26** at D 500 to 1000, and n₁ is not known. A bound with no power of n would fail by n^3.3 |
 | K3, the constants | σ_j n^(Re λ_j + 1) over D 300 to 1000: pair 1 1.1 to 3.0, pair 2 2.9×10⁻⁴ to 3.4×10⁻⁴ (M = 3); pairs 1.1 to 3.0, 2.3×10⁻⁴ to 2.9×10⁻⁴ and 1.5×10⁻⁸ to 2.2×10⁻⁸ (M = 5) | each is flat in n to a factor 1.1 to 1.8 (an oscillation), but they differ between the pairs by 10⁴ (M = 3) and 2×10⁸ (M = 5): C₂ is about 3×10³ and 5×10⁷ to 7×10⁷ in these units. n-free on this range, and exponential in M |
 | K4 | not computed. §13.8.6 takes ‖Y D²F‖ ≤ 5×10⁴ as hypothesis H2, not proved; the horizon series' Green function peaks at 3.0×10¹³ (D 50, order 19) | open |
 
 What these say about "which estimate fails and by which power": in the join's own units, K3 fails by n^3.3 (M = 3 and 5)
-and K2 by n^½ for the (p₁, Δ) elimination. K2 does not fail for (c₀, Δ). The singular values are paired with the λ by
-rank, not by mode; the Re λ of the pairs differ by 0.02, so a wrong pairing changes n^(Re λ) by at most 15% at n 1000.
-Neither failure proves non-uniformity: K3 with the power p is open.
+and K2 by n^½ on the (p₁, Δ), x_l = 0.7 set. K2 holds on the (c₀, Δ), x_l = 1/√2 set. The singular values are paired
+with the λ by rank, not by mode; the Re λ of the pairs differ by 0.02, so a wrong pairing changes n^(Re λ) by at most
+15% at n 1000. Neither failure proves non-uniformity: K3 with the power p is open.
 
 **The contraction that is certified.** At D = ∞ and for every real e in [0, 1/2000], Lemma 2 of `A_all.md` holds for F
 of its §2, with X′ a matrix on the block j ≤ 60, odd |μ| ≤ 31 (1953 real unknowns), centers to J_c = 130, M_c = 71, M₂ =
@@ -123,10 +124,11 @@ across the cone (`A_all_spacetime.md` Proposition 3b, *proved* under (H) and e m
 ## 4. What would settle it
 
 1. **W and D_k C at M = 3** (about one task like `stokes_mp.py`: the linearized outer flow from ξ₁ to x_l in 256 bits,
-   minutes of compute, then the row test at D 120 to 500). A result that ends the line: with W put in, the slow pair's
-   row stays at sine ≥ 0.1 to D_k C's at D 300 to 500, so S has no n-free limit and K3 cannot be stated.
-2. **The join at x_l = 1/√2 for M = 3 at D 700 and 1000** (the §16 solves, hours each; not the runs of §18, which
-   had x_l = 0.7). It ends the line if the gap is still under 10 at E = 1.
+   then the row test at D 120 to 500; the cost is a guess from §18's runs, not timed). A result that ends the line: with
+   W put in, the slow pair's row stays at sine ≥ 0.1 to D_k C's at D 300 to 500, so S has no n-free limit and K3 cannot
+   be stated.
+2. **The join at x_l = 1/√2 for M = 3 at D 700 and 1000** (the §16 solves again at another x_l, cost not timed; not a
+   repeat of §18's runs, which had x_l = 0.7). It ends the line if the gap is still under 10 at E = 1.
 3. **F′ in `A_all`'s own variables** at e = 0 and e = 1/2000: the singular values of the 1953 × 1953 block of F′(x₀),
    one `nk_point.py` run and an SVD. It ends the link between the join's M + 1 and `A_all`'s M + 1 if F′ has no isolated
    group of M + 1 small values on Y(0, μ) and ω.
@@ -137,11 +139,11 @@ across the cone (`A_all_spacetime.md` Proposition 3b, *proved* under (H) and e m
   (M = 3), the powers for the projected join of §16 (M = 3 and 5): two joins.
 - `FACTORED_FORM_S.md` §17 says S's columns are (√n p₁ without the phase harmonic, Δ) and also that its weak right
   vectors are mostly c₀. Both are in the text; `join2_weak.py:small_cols` makes the first. The elimination of §14 uses
-  (c₀, Δ). This note takes the difference as the finding on K2.
+  (c₀, Δ). On K2 the two differ in x_l as well, so the difference of unknowns alone is not shown.
 - The ± values quoted are the certificates' enclosures (certified) or fit spreads, where they are said to be so.
 
 ## 6. Commands and checks
 
 From the root, `( ulimit -v 4500000; nice -n 10 python3 solver/lit_gaps_dss/uniform_d_questions.py q3 )` (about 7 s, 25
-checks, exit 0) and `... q4` (17 checks, exit 0). Controls, each exit 1: `q3 --mutate=rt_n2` (the Ω₃ factors dropped),
+checks, exit 0) and `... q4` (18 checks, exit 0). Controls, each exit 1: `q3 --mutate=rt_n2` (the Ω₃ factors dropped),
 `q3 --mutate=s_sign`, `q3 --mutate=s_degree`, `q4 --mutate=jll_flat`, `q4 --mutate=rescale_flat`.
