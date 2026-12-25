@@ -13,11 +13,12 @@ series, Trefethen's Theorem 8.2), `‖p‖ ≤ max_j ‖p(x_j)‖ / cos(πd/(2N)
 
 This file proves the assembly, with the two classical inputs as named hypotheses (a factor `c` replaces `cos(πd/(2N))`):
 
-* `EhlichZellerWith N d c` (scalar, real polynomials). With `c = cos(πd/(2N))` (the note's, `EhlichZeller N d`) it is **not
-  proved in Lean**: its proofs go through the Bernstein–Szegő inequality. With `c = 1 − πd/(2N)` it is proved in
-  `NKBern.lean` (`ehlichZellerWith_weak`, from Bernstein's inequality by Riesz's interpolation formula). `ez_banach`
-  derives the Banach-valued case by Hahn–Banach: apply a norm-one functional that attains `‖p(x)‖`, which gives a real
-  polynomial of the same degree.
+* `EhlichZellerWith N d c` (scalar, real polynomials). With `c = cos(πd/(2N))` (the note's, `EhlichZeller N d`) it is
+  proved in `NKSzego.lean` for `d < N` (`ehlichZeller_sharp`: the Riesz–Szegő formula gives the van der Corput–Schaake
+  inequality, hence a Lipschitz bound of `arccos(t/(S(1+ε)))`); with `c = 1 − πd/(2N)` in `NKBern.lean`
+  (`ehlichZellerWith_weak`, from Bernstein's inequality by Riesz's interpolation formula). `ez_banach` derives the
+  Banach-valued case by Hahn–Banach: apply a norm-one functional that attains `‖p(x)‖`, which gives a real polynomial
+  of the same degree.
 * `ChebCoeffs f a B ϱ`: the Chebyshev coefficients of `f` are `a_k` with `‖a_k‖ ≤ 2 B ϱ^{-k}` (`k ≥ 1`) and the series
   converges to `f`. It is proved for a function analytic in the ellipse in `NKCheb.lean` (`chebCoeffs_of_ellipse`), by
   Cauchy's theorem on the annulus and Mathlib's theorem on absolutely summable Fourier series. `tail_bound` gives the
@@ -44,8 +45,8 @@ is at most `M / c` on `[−1, 1]`. -/
 def EhlichZellerWith (N d : ℕ) (c : ℝ) : Prop :=
   ∀ (cf : ℕ → ℝ) (M : ℝ), (∀ j < N, |cpoly d cf (node N j)| ≤ M) → ∀ x : ℝ, |x| ≤ 1 → |cpoly d cf x| * c ≤ M
 
-/-- **Ehlich–Zeller (1964), scalar** (hypothesis, not proved here): `d < N` and the factor `cos(πd/(2N))`. The factor
-`1 − πd/(2N)` is proved in `NKBern.lean` (`ehlichZellerWith_weak`). -/
+/-- **Ehlich–Zeller (1964), scalar**: the factor `cos(πd/(2N))`. Proved for `d < N` in `NKSzego.lean`
+(`ehlichZeller_sharp`); false for `d ≥ N` in general (`T_N` vanishes at the nodes). -/
 def EhlichZeller (N d : ℕ) : Prop := EhlichZellerWith N d (ezFactor N d)
 
 section Banach
