@@ -90,7 +90,7 @@ class Frozen:
         return w, rate
 
     def inner(self, z, s, t, it_max, say):
-        """(z, s, |F|, last step, whether it converged) or None where it fails. Converged: |F| <= 1e-30, a step of 1e-24, or s
+        """(z, s, |F|, last step, whether it converged) or None where it fails. Converged: |F| <= TOL (1e-30), a step of 1e6 TOL, or s
         settled to 1e-3 while |F| no longer halves"""
         r, L, W = self.r, self.L, self.W
         zref, sref = z, s
@@ -133,7 +133,7 @@ class Frozen:
             top = float(np.abs(np.asarray(f[0])).max())
             print(f"    {say} it {it}: |F| {nF:.2e}, step {big:.1e}, mixed {mixed}, then |F| {top:.1e}, |s| {np.abs(s[0]).max():.3e}, "
                   f"Delta {mp.nstr(delta(z), 20)}, {time.time() - t0:.0f} s", flush=True)
-            if top <= 1e-30 or float(np.abs(W * dh)[:L].max()) <= 1e-24:
+            if top <= TOL or float(np.abs(W * dh)[:L].max()) <= TOL * 1e6:
                 return z, s, top, big, True
             seen.append((top, s[0]))
             stalled = len(seen) >= 6 and min(v for v, _ in seen[-5:]) > 0.5 * min(v for v, _ in seen[:-5])
@@ -155,6 +155,9 @@ class Frozen:
                 (z, s), X, G = kept, [], []
                 f = r.F(z, s)
         return z, s, float(np.abs(np.asarray(f[0])).max()), big, False
+
+
+TOL = 1e-30
 
 
 def cached_J(c, path):
@@ -187,7 +190,7 @@ def solve(c, z, k, it_max, say, warm=False, depth=0):
         z = got[0]
     fr = Frozen(c, z, k)
     s, t, fresh = (np.zeros(k), np.zeros(k)), np.zeros(k), True
-    hist = []
+    hist, bigs = [], []
     for n in range(it_max):
         got = fr.inner(z, s, t, it_max, f"{say} t{n}")
         if got is None:
@@ -197,7 +200,7 @@ def solve(c, z, k, it_max, say, warm=False, depth=0):
             if fresh:
                 return None
             fr, fresh = Frozen(c, z, k), True
-            s, t, hist = (np.zeros(k), np.zeros(k)), np.zeros(k), []
+            s, t, hist, bigs = (np.zeros(k), np.zeros(k)), np.zeros(k), [], []
             continue
         fresh = False
         scale = np.abs(fr.S).max(axis=1)
@@ -205,7 +208,11 @@ def solve(c, z, k, it_max, say, warm=False, depth=0):
         big = float(np.abs(dt).max())
         print(f"  {say} |t| {np.abs(t).max():.3e}: |s| {np.abs(s[0]).max():.1e}, next step {big:.1e}, Delta "
               f"{mp.nstr(delta(z), 20)}, |F| {nF:.1e}", flush=True)
-        if big <= 1e-10:
+        bigs.append(big)
+        floor = len(bigs) >= 14 and big <= 1e-5 and min(bigs[-6:]) >= 0.7 * min(bigs[:-6])
+        if big <= 1e-10 or floor:
+            if floor:
+                print(f"  {say}: the outer step stays at {min(bigs[-6:]):.1e}, its floor from s at {np.abs(s[0]).max():.0e}", flush=True)
             return z, nF, big, fr
         if big > 1e-2:
             return None
@@ -235,10 +242,15 @@ def main():
         ap.add_argument(f"--{name}", type=int, default=value)
     ap.add_argument("--mutate", default="none", choices=["none", "ties"])
     ap.add_argument("--anderson", type=int, default=0, help="depth of Anderson mixing on the outer loop's t (0: plain Newton steps)")
+    ap.add_argument("--tol_in", type=float, default=1e-30, help="the inner solve's |F| (its step: 1e6 times this) at which it stops")
+    ap.add_argument("--turns", type=int, default=3, help="most re-solves with the solution's own ties")
+    ap.add_argument("--damp", type=float, default=1.0, help="the share of the ties' change taken at each turn")
     ap.add_argument("--warm", type=int, default=0, help="1: take the Jacobian again after two steps, as for a state resampled to --M")
     ap.add_argument(FLAG, action="store_true", help=HELP)
     a = ap.parse_args()
     mp.mp.dps = 70
+    global TOL
+    TOL = a.tol_in
     require_raw(a.out, allow=a.allow_unraw)
     t0 = time.time()
     z8, meta = load_o(a.state)
@@ -256,7 +268,7 @@ def main():
     cached_J(c, a.out)
     print(f"D {D}, M {M0} -> {M}, kf {a.kf}, ks {ks}, from {os.path.basename(a.state)}: Delta {mp.nstr(start, 20)}", flush=True)
     apart = None
-    for turn in range(3):
+    for turn in range(a.turns):
         got = solve(c, z, a.kf + 1, a.it, f"ties {turn}", warm=turn == 0 and (M0 < M or bool(a.warm)), depth=a.anderson)
         if got is None:
             print(f"NOT SOLVED D {D}: the iteration fails, {time.time() - t0:.0f} s", flush=True)
@@ -267,7 +279,7 @@ def main():
         print(f"  Delta {mp.nstr(delta(z), 34)}, |F| {nF:.1e}, ties {apart:.1e} from the solution's own", flush=True)
         if apart <= 1e-9 or a.mutate == "ties":
             break
-        held = now
+        held = {n: held[n] + mp.mpf(a.damp) * (now[n] - held[n]) for n in held}
         c.tie_tail(held)
     L = c.L
     e = np.zeros(L + a.kf + 1)
