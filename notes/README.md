@@ -81,6 +81,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [MODE_HORIZON.md](MODE_HORIZON.md) | The mode determinant near D 3: where its sign is lost, and a matched determinant (#1083) |
 | [MULTIDOUBLE_AUDIT.md](MULTIDOUBLE_AUDIT.md) | What of hp could move into multidouble (audit of 2026-11-04) |
 | [NEG_N.md](NEG_N.md) | Form S at negative n = D − 2 (#1107) |
+| [NEW_MATH.md](NEW_MATH.md) | Mathematics from our own equations and data: a running notebook (#1326, #361) |
 | [NUMERICS_REVIEW.md](NUMERICS_REVIEW.md) | Independent review of the numerics behind Δ∞ |
 | [OCTO_DOUBLE.md](OCTO_DOUBLE.md) | The Taylor series in octo-double (2026-11-06) |
 | [OTHER_ZEROS.md](OTHER_ZEROS.md) | Is there a zero of the selection rule off the ladder? (#1326) |

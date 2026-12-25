@@ -3832,3 +3832,11 @@ Olabarrieta, Ventrella, Choptuik and Unruh, arXiv:0708.0513, a time evolution, u
 replacement for the Hamiltonian constraint in certain strong field instances", where their solver fails. Three web
 searches for a paper that compares the two constraints at large D returned none. "Not found" means in these texts and
 searches, not that none exists.
+
+## Addendum (2026-12-25, #1326): solutions without an echo
+
+What earlier papers contain on continuously self-similar scalar solutions that are smooth at the center and at the light
+cone, and how each was read, is the table in [NEW_MATH.md](NEW_MATH.md), section "Prior work on solutions without an
+echo" (Christodoulou 1994, not read; Brady 1994; Zhao 2015; Brady, Choptuik, Gundlach and Neilsen 2002; Harada and Maeda
+2003; Clark and Pimentel 2026; Carr and Coley 1998; Sandine 2023; Merle, Raphaël, Rodnianski and Szeftel 2022; Guo,
+Hadžić and Jang 2021). No citation index was searched, so no claim of priority may rest on it.
