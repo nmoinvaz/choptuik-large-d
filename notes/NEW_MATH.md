@@ -5,7 +5,41 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 
 ## Verdicts
 
-Nothing is proved yet. The list below was written on 2026-12-25 before any computation.
+- **Proved by hand (2026-12-25 05:08 UTC), checked symbolically (`no_echo_proof.py`): smooth solutions without an echo exist, infinitely many, at D = 4 and D = 5.**
+  The theorem and its proof are in the next section. Status: awaits a reader who is not me.
+- The rest is numerical evidence or conjecture, and is marked so where it stands.
+
+## Theorem: infinitely many smooth solutions without an echo
+
+Let n = D − 2 ≥ 2 and φ = r ln(−t) + f(x), Ric = dφ dφ, a continuously self-similar solution regular at the center. Put Q = r²/n, 0 < Q < 1, and
+N = n/(2(1 − Q)), which runs over (n/2, ∞). At the light cone the general solution behaves like |distance|^(N−1), so it is not smooth there.
+
+**Theorem.** (a) For every Q in (0, 1) the solution regular at the center reaches its light cone, with the scalar's derivatives finite there. (b) At
+D = 4, for every integer k ≥ 2 there is an r with k < N < k + 1 whose solution is analytic at the center and at the light cone. The same holds at
+D = 5 for k ≥ 3, and at every real D with 4 ≤ D < 6 for k > max(1, 2/(6 − D)). So there are infinitely many, and they pile up at r² = D − 2. (c) At
+D = 6, 7, 8, 10, 12, 16, 22, 30, 42 it holds for the k listed by the script (exact rational signs, 22 or 23 of the first 23).
+
+At D = 4, k = 2 gives r²/2 in (1/2, 2/3): this is the solution found numerically by Brady, Choptuik, Gundlach and Neilsen at 0.577.
+
+*Proof.* With y = c/x, w = y − 1 (w = ∞ at the center, 0 at the cone), ψ = w p/b, b = r/√(2n) and κ = 2N/n − 1, the field equations are the plane system (S1, S3)
+
+  (w(w + 2) + κ(w + ψ)²) dψ/dw = 2N((1 + w)ψ − w).
+
+1. *Reaching the cone.* The bracket is positive for w > 0. Let χ = 1 − ψ. Near the center 0 < χ < 1/y. Moving inward χ grows, and it cannot meet 1/y,
+   because there dχ/dy = 0 > −1/y². So the solution exists down to w = 0. Also x q′ = (n − 1 + q)(p² + m² − q) (S2), so q > 0, which says
+   ψ² < 2w(1 − ψ) (S4). So ψ → 0 as w → 0: the solution ends in the point (0, 0). And 1 − q > 0 (S4), so x is a regular coordinate up to there.
+2. *The end point is a node* with rates 2 and 2N. All curves but two enter it along the slow direction. The exceptional ones are w = κψ²/(4N − 2) + …
+   (S5), and they break ψ² < 2w. For N not an integer the slow curves are, in analytic coordinates (Poincaré), η = C ξ^N, and only C = 0 is analytic. So
+   the center's solution has a finite C(N), continuous in N between integers, and it is smooth at the cone exactly where C(N) = 0.
+3. *At the integers C blows up.* The analytic curve is ψ = Σ a_k w^k with 2(N − k)a_k = R_k (S7). Near N = k the only small divisor is this one, and the
+   center's solution stays bounded, so C(N) ~ −R_k/(2(N − k)). If R_k and R_(k+1) have the same sign, C has opposite signs at the two ends of
+   (k, k + 1), and it vanishes in between.
+4. *The signs at n < 4.* Let t = 1 + a_1 = (2N − 1)/(N − 1). By S6, κt² ≥ 2N − 1 when N ≥ 2/(4 − n). Then by induction all a_j ≥ 0 for j < N, since
+   R_j ≥ ((j − 1)κt² − (2N + 1 − j)) a_(j−1) ≥ 2N(j − 2) a_(j−1), and R_k > 0 for every integer k > max(1, 2/(4 − n)). ∎
+
+*What it does not say:* that there is only one per interval (seen numerically: N = 1.5, 2.359, 3.299, 4.266, 5.245, 6.231, 7.221 at D 4), or the count of modes.
+*Prior tools:* Poincaré's normal form at a node. *To compare with:* Christodoulou 1993 and 1994, Brady 1995, and, for fluids, the discrete lists of Ori and Piran
+and the existence proof of Guo, Hadžić and Jang (all by name only, not read by me).
 
 ## The list, ranked by chance times interest
 
