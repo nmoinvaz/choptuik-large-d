@@ -8,7 +8,8 @@ D − 2. Proof of 2026-12-25. Script: `solver/newmath/no_echo_every_real_D.py`, 
 **Claim (computer-assisted).** At κ = ∞ the center's solution f_c and the cone's solution f_1 differ for every real n ≥
 4: δ(ω_b) = f_c(ω_b) − f_1(ω_b) ≠ 0.
 
-Step 5 of Theorem B does 1 \< n \< 4 by hand (S(n) > 0 there). So δ(ω_b) ≠ 0 at every real n > 1. So **Theorem B holds at every real D > 3: the finite set of exceptions is empty.**
+Step 5 of Theorem B does 1 \< n \< 4 by hand (S(n) > 0 there). So δ(ω_b) ≠ 0 at every real n > 1. So **Theorem B
+holds at every real D > 3: the finite set of exceptions is empty.**
 
 *Trusted:* python-flint's ball arithmetic (arb, acb) and the program. *By hand:* the lemma below and the argument that
 follows it. *Used from the other note:* steps 1 to 3 of Theorem B and the Schwarz-Christoffel map.
@@ -87,14 +88,14 @@ guessed:
 
 ## The proof
 
-Suppose δ(ω_b) = 0 at κ = ∞, with ω_b = x_b − inπ/2 far to the left. Then e of f_c and of f_1 solve the same equation and
-agree at ω_b. Both are regular on the line Re ω = x_b from ω_b up to the real axis (f_c by the barrier, f_1 by step 2 of
-Theorem A, whose region holds x − y ≤ −2R), and from there along the real axis to ω = −1 (the rows and the barrier). So
-they agree at ω = −1. The computation says they do not. ∎
+Suppose δ(ω_b) = 0 at κ = ∞, with ω_b = x_b − inπ/2 far to the left. Then e of f_c and of f_1 solve the same equation
+and agree at ω_b. Both are regular on the line Re ω = x_b from ω_b up to the real axis (f_c by the barrier, f_1 by step
+2 of Theorem A, whose region holds x − y ≤ −2R), and from there along the real axis to ω = −1 (the rows and the
+barrier). So they agree at ω = −1. The computation says they do not. ∎
 
 The tip ω = 0 needs nothing: both solutions are compared at ω = −1, which the center's reaches from below and the cone's
-from above. The point is chosen there because the difference is of order 1. It decays like e^x going left, and is not
-exponentially small until far beyond.
+from above. The difference behaves like e^ω, so at ω_b it is exponentially small, too small to separate two balls. At ω = −1 it is
+of order 1.
 
 ## Numbers
 
