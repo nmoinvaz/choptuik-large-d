@@ -216,7 +216,6 @@ most 3×10⁻⁴ between M 17 and 21.
 walks in D to D = ∞ at one size (M 17, J 130) are `data/conv_walk_sol6_M17_J130.csv` and `conv_walk_sol7_M17_J130.csv`:
 there Δ = 1.16953 and 1.11937.
 
-
 ## 7. A ninth solution at D = 74 (#1326)
 
 **Verdict.** At D = 74 a ninth echoing solution solves the series equations, *numerical evidence*: Δ = 1.640 and A =
