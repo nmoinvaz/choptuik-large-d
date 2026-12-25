@@ -202,7 +202,7 @@ def check_record(x, lebs):
     if not J + 2 <= r["JC"]: fail(f"{tag}: J + 2 above J_c")
     if not r["L"] >= r["MC"]: fail(f"{tag}: L below M_c")
     if not r["nu1"] > r["M"]: fail(f"{tag}: nu1 not above M")
-    return dict(a=a, b=b, Z=Z, zalt=zalt, margin=margin, margin_alt=margin_alt, rmin=rmin, rmax=rmax, r=float(rr), J=J,
+    return dict(part=x["centre"], k=k, Y0=Y0, Z2=Z2, Da=r["Delta_a"], Db=r["Delta_b"], a=a, b=b, Z=Z, zalt=zalt, margin=margin, margin_alt=margin_alt, rmin=rmin, rmax=rmax, r=float(rr), J=J,
                 interp=r["near_parts"]["interp"], cond=float(cond), at=tuple(r["Z_near_at"]), PD=PD)
 
 
@@ -210,7 +210,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--parts", required=True); ap.add_argument("--csv"); ap.add_argument("--top", default="21/5000")
     ap.add_argument("--mutate", choices=["zraise", "drop", "moved", "endpoint", "dropterm", "kdeg", "disc"])
-    ap.add_argument("--out")
+    ap.add_argument("--out"); ap.add_argument("--table", action="store_true", help="print the per-part maxima of section 14 and 15")
     args = ap.parse_args()
     xs = read_parts(args.parts)
     xs.sort(key=lambda x: Fraction(x["rec"]["a"]))
@@ -246,7 +246,7 @@ def main():
         pos = b
     if pos != top: fail(f"the last end is {pos}, not {top}")
     # the joins, from the centers
-    njoin = 0; worst = (0.0, None)
+    njoin = 0; worst = (0.0, None); jl = []
     for l, rt in zip(xs, xs[1:]):
         a0, b0 = Fraction(l["rec"]["a"]), Fraction(l["rec"]["b"]); a1, b1 = Fraction(rt["rec"]["a"]), Fraction(rt["rec"]["b"])
         if b0 != a1: continue
@@ -256,8 +256,15 @@ def main():
         also = dist + rt["rec"]["rmin"] <= l["rec"]["rmax"]
         ratio = (dist + l["rec"]["rmin"]) / rt["rec"]["rmax"]
         if ratio > worst[0]: worst = (ratio, str(b0))
+        jl.append((b0, dist, ratio, l["centre"] != rt["centre"]))
         if not ok: fail(f"join at {b0}: dist {dist:.3e} + r_min {l['rec']['rmin']:.3e} > r_max {rt['rec']['rmax']:.3e}")
         if not also: print(f"note: join at {b0} fails in the other direction")
+    if jl:
+        print("joins between two centers (e, centers differ by, (that + r_min left)/r_max right):")
+        for e_, dd, rr_, between in jl:
+            if between: print(f"  {str(e_):>10s}  {dd:.2e}  {rr_:.4f}")
+        inner = [dd for _, dd, _, bt in jl if not bt]
+        print(f"inside a center's range: {len(inner)} joins, the largest distance {max(inner):.2e}")
     # the table
     if args.csv:
         with open(args.csv) as f: crow = list(csv.DictReader(f))
@@ -278,6 +285,17 @@ def main():
         print(f"r_min largest {max(q['rmin'] for q in rows):.3e}, r_max smallest {min(q['rmax'] for q in rows):.3e}; "
               f"tightest join {worst[0]:.4f} of r_max at {worst[1]}")
         print("Lebesgue constants of the nodes:", {k: round(v, 4) for k, v in sorted(lebs.items())})
+    if args.table:
+        print("part                     n   Z max        Y0 max       Z2 max       r_min max    r_max min    interp max   Z of the last"
+              "   Delta at the upper e")
+        for c in dict.fromkeys(q["part"] for q in rows):
+            g = [q for q in rows if q["part"] == c]
+            print(f"{os.path.basename(c):22.22s} {len(g):3d}  {max(q['Z'] for q in g):.6f}  {max(q['Y0'] for q in g):.4e}  "
+                  f"{max(q['Z2'] for q in g):.4e}  {max(q['rmin'] for q in g):.4e}  {min(q['rmax'] for q in g):.4e}  "
+                  f"{max(q['interp'] for q in g):.3e}  {g[-1]['Z']:.6f}  {g[-1]['Db']}")
+        print("Z, margin (1-Z)^2/(2 Z2 Y0) and interp of each interval from 9/2500:")
+        for q in rows:
+            if q["a"] >= Fraction(9, 2500): print(f"  [{str(q['a']):>13s}, {str(q['b']):>13s}] J {q['J']} PD {q['PD']} disc {q['r']:5.1f}  Z {q['Z']:.5f} at {q['at']}  margin {q['margin']:.3f}  interp {q['interp']:.2e}  e1(2J+4) {q['cond']:.3f}")
     if args.out:
         json.dump(dict(rows=[{k: (str(v) if isinstance(v, Fraction) else v) for k, v in q.items()} for q in rows], ok=ok_all),
                   open(args.out, "w"), indent=1)
