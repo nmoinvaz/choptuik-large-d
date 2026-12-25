@@ -72,3 +72,9 @@ Lines kept alive first: 1 with 2, 3, and 4.
   - *Outcome, 2026-12-25 04:55 UTC: the forecast holds.* `no_echo.py` finds the discrete list at every D tried, with r_1 = 1.0734356 (D 4), 1.1890134 (D 5),
     1.3158980 (D 7), 1.4445802 (D 12), 1.5255524 (D 22), 1.5717164 (D 42), going to 1.6225221 like 2/D. A second route (Runge-Kutta from the
     center and from the cone, matched) gives the same r to 1e-9 at D 4, 5, 12. Control: the first entry is the Friedmann value to 1e-12.
+  - *Known at D 4:* r_1²/2 = 0.57613 is the self-similar stiff-fluid solution of Brady, Choptuik, Gundlach and Neilsen (2002), 4πκ² ≈ 0.577
+    (SUPERCRITICAL.md section 4.2, which leaves its large-D counterpart open). So the D 4 member is theirs, and the check is an outside one.
+- **2026-12-25 04:56 UTC, growing modes of the solutions without an echo, before computing any.**
+  - *D 4, r_1:* the published count is one growing mode with exponent near 0.94, so a rate near 1.06 (from memory of the paper, to be checked).
+  - *D = ∞:* the shift of s gives every solution a mode λ = 2, the shift of t gives λ = 1, the shift of φ gives λ = 0. My guess: r_j has j further
+    growing modes, all real, so j + 1 in all besides λ = 1 and 0. If r_1 has one at D 4 and two at D = ∞, one must cross zero between.
