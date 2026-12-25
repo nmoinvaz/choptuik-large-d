@@ -74,7 +74,7 @@ What each error bar is, and what limits each result:
 | Theorem A(M = 7) | assumes Braaksma's theorem; its zero lies in the rigorous enclosure ω/ω∞ ∈ [1.00002556319903, 1.00002556319904] ([notes/P6_scope.md](notes/P6_scope.md#87-step-2-what-the-full-c-run-at-m--7-needs)) |
 | Theorem B(1) | assumes Braaksma's theorem; rigorous enclosures ([proof/B_chain.md](proof/B_chain.md)) |
 | Δ near D = 4 | the published uncertainty at D = 4; a spread of fits for the maximum |
-| The limit D → 3 | no law we tried follows the points down to D = 3.0000097 ([notes/LOW_D_LIMIT.md](notes/LOW_D_LIMIT.md)); a turn below that is not excluded |
+| The limit D → 3 | no law we tried follows the points down to D = 3.0000056 ([notes/LOW_D_LIMIT.md](notes/LOW_D_LIMIT.md)); a turn below that is not excluded |
 | The echo's shape | the single harmonic holds 99.2–99.4% of the power |
 
 ### What is proved, and how
@@ -375,10 +375,11 @@ Lower D is solved in Reiterer and Trubowitz's variables[^10] (numerical evidence
 | 3.01 | 2.0645944 | 2.0584 |
 | 3.001 | 1.9174244 | 1.8384 |
 | 3.0000097 | 2.1856968 | 1.7602 |
+| 3.0000056 | 2.9658175 | 1.7583 |
 
-Δ has a minimum, 1.917, near D = 3.0011 and rises below it, more steeply the closer D is to 3. The
-polynomial misses these points. A power law that goes to 0 needs Δ to turn down again below D = 3.0000097. Whether Δ
-has a limit at D = 3 is open.
+Δ has a minimum, 1.917, near D = 3.0011 and rises below it, most steeply near Δ = 2.73
+([notes/RT_LOW_END.md](notes/RT_LOW_END.md)). The polynomial misses these points. A power law that goes to 0 needs Δ to
+turn down again below D = 3.0000056. Whether Δ has a limit at D = 3 is open.
 
 ![The first and second solution's Δ against D - 3 near D = 3, with the laws tried](solver/rt/rt_near3.svg)
 
