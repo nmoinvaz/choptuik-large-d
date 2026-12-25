@@ -44,9 +44,9 @@ Let n ≥ 4 and |ω| ≥ 20 in the closed slit strip.
 3. **Below it |c| ≤ 0.351.** c = 2a − 1/(nz²), and |ω| ≥ 20 says n|z|²|g(z)| ≥ 40. For |z| ≤ 0.98, |g| ≤ g(−0.98) \<
    3.06, so 1/(n|z|²) \< 0.077. For |z| ≥ 0.98, 1/(n|z|²) ≤ 1/(4 · 0.98²) \< 0.261.
 
-**Barrier.** On |e| = 0.12, |arg (1 + e)| ≤ arcsin 0.12, so Re (1 + e)⁻² ≥ (1 − 2 · 0.12²)/1.12² > 0.774. Along a horizontal line d|e|²/dx = 2[|e|²
-Re((1 + e)⁻² + c) + Re(ē a)] ≥ 0.24 (0.12 · (0.774 − 0.351) − 0.045) > 0. So **|e| ≤ 0.12 is kept going left** as long
-as |ω| ≥ 20.
+**Barrier.** On |e| = 0.12, |arg (1 + e)| ≤ arcsin 0.12, so Re (1 + e)⁻² ≥ (1 − 2 · 0.12²)/1.12² > 0.774. Along a
+horizontal line d|e|²/dx = 2[|e|² Re((1 + e)⁻² + c) + Re(ē a)] ≥ 0.24 (0.12 · (0.774 − 0.351) − 0.045) > 0. So **|e| ≤
+0.12 is kept going left** as long as |ω| ≥ 20.
 
 **One solution.** On |e| ≤ 0.12, Re ∂/∂e [e/(1 + e)²] ≥ 0.555 > |c|. So two solutions with |e| ≤ 0.12 for all large Re ω
 separate going right and must be equal. One exists: start at e(X + iy) = 0 and let X → ∞. On each side of the slit it is
