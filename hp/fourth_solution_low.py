@@ -77,7 +77,7 @@ def gundlach(raw):
         walk, seconds = os.path.join(os.path.dirname(path), "walk.jsonl"), rec.get("seconds")
         if os.path.exists(walk):
             for r in lines(walk):
-                if r["passed"] and mp.mpf(r["D"]) == mp.mpf(rec["D"]) and (r["M"], int(str(r["kf"]).split(",")[-1])) == (rec["M"], rec["kf"]):
+                if r["passed"] and mp.mpf(r["D"]) == mp.mpf(rec["D"]) and r["M"] == rec["M"]:
                     seconds = r["seconds"]
         ham, constraint = path[:-4] + ".ham.json", ""
         if os.path.exists(ham):

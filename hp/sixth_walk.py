@@ -17,11 +17,11 @@ row (kept as a row too). Exit 1 when a D cannot be reached, exit 2 where |Delta 
 another solution. --mutate=jump adds 1 to the first guess, which must exit 2. A check or re-tie whose residual starts under the
 solver's tolerance never computes s and so checks nothing: it is run again with --shift=1e-4.
 
-The table hp/data/points_1326s6.csv is written from these states, those of sixth_grid.py and another solver's states of D 50
-on 48 and 64 points and of D 74 with 11 free harmonics (checks only), and checked by the same line with --check in place of --csv (--mutate=bump must fail):
+The table hp/data/points_1326s6.csv is written from these states and those of sixth_grid.py. Other solvers' states of D 46, 50
+and 74 serve as checks only. The same line with --check in place of --csv checks it, and with --mutate=bump must fail:
 
     python3 fourth_solution_low.py table RAW/I1326-1326s6 --solution=6 --cols=8 --line=Delta --error=largest --bar=1e-3 \
-        --also=RAW/I1326-1326s6/prior/t5_grid6_D50.npz,RAW/I1326-1326s6/prior/m64_6_50.npz,RAW/I1326-1326s6/prior/m48_6_74f_point.npz \\
+        --also=RAW/I1326-1326s6/prior/t5_grid6_D50.npz,RAW/I1326-1326s6/prior/m64_6_50.npz,RAW/I1326-1326s6/prior/m48_6_74f_point.npz,RAW/I1326-1326s6/prior/D46_m48.npz,RAW/I1326-1326s6/prior/D74_m32.npz \\
         --csv=data/points_1326s6.csv
 
 --prep writes a state resampled to --M points in tau with the Moebius parameter of the horizon series set to 0: with 8, a
