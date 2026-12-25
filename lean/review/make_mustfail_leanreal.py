@@ -24,7 +24,7 @@ FILES = ["NKReal", "NKFieldWF", "NKCenterData", "NKCenters", "NKNodes", "NKSmoot
 AXOUT = LEAN / "review" / "Axioms_leanreal.lean"
 # (file, source modules, errors read off a run)
 PARTS = [("MustFail_leanreal", ["NKReal", "NKFieldWF"], 98), ("MustFail_leanreal_2", ["NKCenterData", "NKCenters", "NKNodes"], 40),
-         ("MustFail_leanreal_3", ["NKSmooth", "NKCheb"], 55),
+         ("MustFail_leanreal_3", ["NKSmooth", "NKCheb"], 56),
          ("MustFail_leanreal_4", ["NKBern", "NKBoxStep", "NKFinalReal"], 39),
          ("MustFail_leanreal_5", ["NKSzego"], 29)]
 
