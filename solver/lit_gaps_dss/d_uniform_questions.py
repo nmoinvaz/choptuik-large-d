@@ -266,6 +266,23 @@ def q4():
                abs(sl[(500, 1000)] + 0.5) < 0.1)
         report(f"M = {M}: ||J_ll^-1|| is not bounded in n: sigma_min falls by more than 3 from D 30 to 1000", jll[0] / jll[-1] > 3)
 
+    print("1b. the same elimination with the unknowns (c0, Delta) kept instead of (p1, Delta): the grid join of section 14, M = 3, x_l = 1/sqrt 2")
+    pw = list(csv.DictReader(open(ROOT / "solver/factored_s/join2_power.csv")))
+    mn = {float(r["D"]): float(r["value"]) for r in pw if r["kind"] == "sigmaLL" and r["id"] == "min"}
+    mxv = {float(r["D"]): float(r["value"]) for r in pw if r["kind"] == "sigmaLL" and r["id"] == "max"}
+    Dp = np.array(sorted(mn))
+    amin = np.array([mn[d] for d in Dp])
+    amax = np.array([mxv[d] for d in Dp])
+    if MUT == "jll_flat":
+        amin = amin / np.sqrt(Dp - 2)
+    sl2 = slope(Dp - 2, amin, 300, 1000, Dp)
+    print(f"   {len(Dp)} solutions, D {Dp[0]:g} to {Dp[-1]:g}: sigma_min(J_ll) in [{amin.min():.4g}, {amin.max():.4g}], sigma_max in [{amax.min():.4g}, {amax.max():.4g}]; "
+          f"local power of n of sigma_min over D 300-1000: {sl2:+.4f}")
+    report("with (c0, Delta) kept, J_ll is uniformly invertible: sigma_min >= 1.29 at all 82 D, flat in n (power within 0.05 of 0)", amin.min() > 1.29 and abs(sl2) < 0.05)
+    for k in (1, 2, 3, 4):
+        sj = np.array([float(r["value"]) for r in pw if r["kind"] == "sigmaJ" and r["id"] == str(k)])
+        print(f"   sigma_{k} of the join, power of n over D 300-1000: {slope(Dp - 2, sj, 300, 1000, Dp):+.2f}")
+
     print("2. the weak block: sigma_j(S/E) against n^-(Re lambda_j + 1), the exponents of section 17")
     for M in (3, 5):
         D, nn, S, jll, gap = out[M]
@@ -285,7 +302,7 @@ def q4():
               + f"; the rescaled values differ across j by a factor {resc[sel].max(axis=0).max() / resc[sel].min(axis=0).min():.3g}")
         ex = [slope(nn, S[:, j], 500, 1000, D) + (P[j] + 1) for j in range(k)]
         report(f"M = {M}: every sigma_j falls faster than the predicted power at D 500-1000 (excess below 0 in the exponent), by "
-               + ", ".join(f"{-v:.2f}" for v in ex), all(v < 0 for v in ex))
+               + ", ".join(f"{-v:.2f}" for v in ex), all(v < -0.01 for v in ex))
         report(f"M = {M}: after the rescaling by the predicted powers the weak block's values still differ across j by more than 100 (a constant that depends on M, not on n)" if M == 3 else
                f"M = {M}: after the rescaling the weak block's values still differ across j by more than 10", resc[sel].max() / resc[sel].min() > (100 if M == 3 else 10))
 
@@ -294,8 +311,9 @@ def q4():
     report("every stored join has x_l = 0.7 (the gap below says nothing about a join placed at E = 1)", xl == {0.7})
     for M in (3, 5):
         D, nn, S, jll, gap = out[M]
-        print(f"   M = {M}: gap at D 200, 300, 400, 500, 700, 1000: " + ", ".join(f"{gap[D == d][0]:.3g}" for d in (200, 300, 400, 500, 700, 1000))
-              + "; ln E at x_l = 0.7 is 0.02 n: " + ", ".join(f"{0.5 * (d - 2) * np.log((1 - 0.49) / 0.49):.1f}" for d in (200, 300, 400, 500, 700, 1000)))
+        ds = [d for d in (200, 250, 300, 320, 400, 500, 700, 1000) if (D == d).any()]
+        print(f"   M = {M}: gap at D {', '.join(str(d) for d in ds)}: " + ", ".join(f"{gap[D == d][0]:.3g}" for d in ds)
+              + "; ln E at x_l = 0.7 (0.02 n): " + ", ".join(f"{0.5 * (d - 2) * np.log((1 - 0.49) / 0.49):.1f}" for d in ds))
         report(f"M = {M}: the gap falls below 10 at D 700 and 1000", gap[D == 700][0] < 10 and gap[D == 1000][0] < 10)
 
     print("4. what does not split fast from slow: the certificate of proof/A_all.md 7 (stored)")
@@ -311,6 +329,15 @@ def q4():
     hi = [Fraction(r["e_hi"]) for r in sec]
     print(f"   second program: {len(sec)} intervals, e from {float(min(lo)):g} to {float(max(hi)):g} (D >= {2 + 1 / float(max(hi)):.2f}); Z in [{min(Zs):.4f}, {max(Zs):.4f}]")
     report("the second program's Z is below 1 on every stored interval", max(Zs) < 1)
+    byJ = {}
+    for r_ in sec:
+        byJ.setdefault(int(r_["J"]), []).append((float(Fraction(r_["e_hi"])), float(r_["Z"])))
+    for Jv, v in sorted(byJ.items()):
+        v.sort()
+        print(f"   J = {Jv}: Z at e = {v[0][0]:.2e}: {v[0][1]:.4f}; at e = {v[-1][0]:.2e}: {v[-1][1]:.4f} ({len(v)} intervals)")
+    z60 = sorted(byJ[60])
+    report("Z is not flat in e: at J = 60 it rises from below 0.72 at e = 1e-4 to above 0.9 at e = 3e-3 (the bound Z <= 0.967 is uniform, the number is not)",
+           z60[0][1] < 0.72 and z60[-1][1] > 0.9 and z60[-1][0] > 2.9e-3)
     cm = list(csv.DictReader(open(ROOT / "solver/inner_conv/data/cone_curve.csv")))
     cmg = list(csv.DictReader(open(ROOT / "solver/inner_conv/data/cone_margin.csv")))
     print("   the light cone's place in u = e r^2/t^2 against the disc rho (D = infinity fields, float64, numerical evidence): "
