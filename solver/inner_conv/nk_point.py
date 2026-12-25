@@ -260,11 +260,13 @@ class Point:
     def inblock(s): dm, M = s.Mc - s.M, s.M; return [z for p in s.big[:s.J + 1] for z in p[dm:dm + 2 * M + 1][(M + 1) % 2::2]]
 
     def inverse(s, mt):
-        """the approximate inverse of F' on the block and w, made to commute with the reflection"""
+        """the approximate inverse of F' on the block and w, made to commute with the reflection; --tj=T: inverted with the coefficients of power j scaled by T^-j,
+        which is the same matrix's inverse in exact arithmetic and loses less to rounding"""
         jj, m = mt.cols; n, half = s.n, s.half; p = np.nonzero((jj <= s.J) & (m <= s.M))[0]; K = mt.V[(mt.jr <= s.J) & (abs(mt.mr) <= s.M)]; full = np.zeros((n + 1, n + 1), complex)
         g = np.arange(n).reshape(s.J + 1, -1)[:, ::-1].ravel()                              # the reflection mu -> -mu of the rows
         for i in p: k = half[(int(jj[i]), int(m[i]))]; k2 = half[(int(jj[i]), -int(m[i]))]; full[:n, k] = -K[:, i]; full[:n, k2] = -K[g, i].conj()
-        full[:n, n] = -K[:, -1]; full[np.arange(n), np.arange(n)] += 1; full[n, [half[(0, 1)], half[(0, -1)]]] = 1; X = np.linalg.inv(full); g = np.append(g, n); return (X + X[np.ix_(g, g)].conj()) / 2
+        full[:n, n] = -K[:, -1]; full[np.arange(n), np.arange(n)] += 1; full[n, [half[(0, 1)], half[(0, -1)]]] = 1
+        d = float(kw.get("tj", 1)) ** np.append(np.repeat(np.arange(s.J + 1), len(s.mo)), 0); X = np.linalg.inv(full * (d[None, :] / d[:, None])) * (d[:, None] / d[None, :]); g = np.append(g, n); return (X + X[np.ix_(g, g)].conj()) / 2
 
     def trace(s, what, a):
         """--trace=1: a[j, mu] >= 0 on the center's box; its sum inside and outside the block, and by power and by |harmonic| in tens"""
