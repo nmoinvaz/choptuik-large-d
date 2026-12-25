@@ -241,7 +241,9 @@ repository.
 *Numerical evidence*, float64, not a certificate. Δ = 1.4960227810077, ω = 4.19992622234480,
 [A_all_second.md](A_all_second.md) §12's solution. On Re λ ≥ −0.1, |Im λ| ≤ ω there are **five** eigenvalues: 0, 1, 2
 (the closed forms of §2) and the pair **2.206976 ± 1.187382 i**. So it has three growing modes besides the two time
-shifts, against one for the first solution.
+shifts, against one for the first solution. The [review](A_all_modes_s2_review.md) finds the same five with other code
+in ball arithmetic and no eigenvalue routine, for the blocks to power 60 to 80 and harmonic 31 to 45. The count is still
+*numerical evidence*: nothing bounds the part beyond the block.
 
 The center is `I361-second-dh370/s2/centre_36_big.json` of the raw-data repository (ρ = 1/36, 130 powers, 121
 harmonics, sha256 `2ca8109c`). `check` passes: center residual 6.0e-15, closed forms 7e-13 to 2.4e-12. The smaller
@@ -250,8 +252,8 @@ harmonics, sha256 `2ca8109c`). `check` passes: center residual 6.0e-15, closed f
 **Float64 needs another scaling here.** The condition numbers of 0, 1, 2 are 5.3e9, 1.1e9, 1.4e8 (first solution: 2.2e5,
 4.8e4, 4.4e3), and as §4's program was, the modes miss the bar of 1e-6. `--tj=0.7` takes the block's coefficients at the
 radius ρ/0.7 (a similarity, so the same eigenvalues in exact arithmetic) and lowers them to 2.7e7, 1.1e7, 1.8e6. The 0.7
-was chosen from the condition numbers at (40, 21). Errors of 0, 1, 2 (`data/second_modes_all.csv`; count 5 in every
-row):
+was chosen from the condition numbers at (40, 21), after the first runs missed the bar. The bar was kept. Errors of 0,
+1, 2 (`data/second_modes_all.csv`; count 5 in every row):
 
 | J, M | n | without `--tj` | `--tj=0.7` | pair with `--tj=0.7` | exit, without / with |
 |---|---|---|---|---|---|
@@ -274,15 +276,16 @@ with an error (exit 1) and nothing is claimed from it.
 
 **The far part** (`tail --J=80`). The numerical abscissa is +14.41 at J₀ = 0, +4.51 at 20, −5.63 at 30, −17.19 at 40 and
 −42.84 at 60; the first solution's is already −5.52 at 20. So the part beyond power 30 loses norm by itself, and the
-blocks above cut beyond that. The command exits 1: its bar sits at J₀ = 20. The infinite tail is not bounded, in either
-index.
+blocks of the table cut beyond that. The command exits 1: its bar sits at J₀ = 20. The infinite tail is not bounded, in
+either index.
 
 **Against the other computations.**
 
 - The inner problem with 7 harmonics ([GAMMA.md](../GAMMA.md), "The count at the second zero") has 2.2101 ± 1.1835 i:
   −0.0031 and +0.0039 from the pair here. Its real rate 1.998 is the exact 2.
 - The limit from finite D, 2.201 to 2.214 ± 1.174 i to 1.183 i (a spread over fits): the real part here is inside, the
-  imaginary part 0.004 above it.
+  imaginary part 0.004 above it. That is no disagreement: the fits' values rise with their order, in steps of 0.267,
+  0.023 and 0.006.
 - The first solution through the same commands, as the control: 0, 1, 2 within 6.7e-10 at (40, 21), (60, 31) and (60,
   45), count 3, next −1.270058 ± 3.415809 i.
 
