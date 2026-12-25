@@ -3,14 +3,16 @@
 
     python3 fourth_solution_low.py ham RAW/I1326-fourth-macm3 [--threads=2] [--mutate=swap]
     python3 fourth_solution_low.py table RAW/I1326-fourth-macm3 --csv=data/fourth_solution_low.csv
-    python3 fourth_solution_low.py table RAW/I1326-fourth-macm3 --check=data/fourth_solution_low.csv [--mutate=bump|jump|tail]
+    python3 fourth_solution_low.py table RAW/I1326-fourth-macm3 --check=data/fourth_solution_low.csv [--mutate=bump|jump|tail|series]
 
 `ham` needs the hp build (hpkernel); it writes <state>.ham.json beside each form-S state on 48 points or more: form A's
-segment residual in double-double with a slaved. `table` needs mpmath only.
+segment residual in double-double with a slaved, and, as "series", horizon_ks_check.py's test of both series (kc and
+kc + 90 terms at the center, ks and ks + 150 at the horizon). `table` needs mpmath only.
 Its control --mutate=swap swaps two terms in a's slaving, writes nothing and must fail (exit 1, some residual above
 1e-6).
 
-A solve on another D's quotients (<state>_lag) is not a row.
+A solve on another D's quotients (<state>_lag) is not a row. A state on 48 points or more without a passing "series"
+entry is an error: a series that has not converged gives a wrong Delta at a residual that looks solved.
 
 Raw layout: s/<run>/<state>.npz with <state>.npz.jsonl (ladder_reduce.py's or sixth_grid.py's state and record; the record alone for a solve
 that only gives an error) and the run's walk.jsonl (fourth_low_walk.py's, for the seconds), and rt/<walk>/walk.csv
@@ -54,7 +56,8 @@ field: the grid's resolution. p1's harmonics above the free ones are held by a l
 - when tail falls with D on 48 points or on 64;
 - with --check, when the rebuilt rows differ from the file.
 --mutate=bump adds 1e-6 to the middle row, --mutate=jump adds 1e-4 to the second lowest value of the sparse set, and
---mutate=tail multiplies the highest D's tail on 48 points (last node below 0.75) by 1e6. Each must fail.
+--mutate=tail multiplies the highest D's tail on 48 points (last node below 0.75) by 1e6, and --mutate=series marks the
+first checked state's series as not converged. Each must fail.
 """
 import csv
 import glob
@@ -62,6 +65,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 
 from mpmath import mp
@@ -117,7 +121,7 @@ def ratio(rec, under):
     return h[kf] / h[str(under)] if kf in h and str(under) in h else None
 
 
-def gundlach(raw):
+def gundlach(raw, bad_series):
     for path, rec, meta in states(raw):
         walk, seconds = os.path.join(os.path.dirname(path), "walk.jsonl"), None
         if os.path.exists(walk):
@@ -125,9 +129,13 @@ def gundlach(raw):
                 if r["passed"] and mp.mpf(r["D"]) == mp.mpf(rec["D"]) and (r["M"], int(str(r["kf"]).split(",")[-1])) == (rec["M"], rec["kf"]):
                     seconds = r["seconds"]
         ham, constraint = path[:-4] + ".ham.json", ""
+        checked = {}
         if os.path.exists(ham):
             with open(ham) as f:
-                constraint = f"{json.load(f)['worst']:.1e}"
+                checked = json.load(f)
+            constraint = f"{checked['worst']:.1e}"
+        if int(rec["M"]) >= 48 and not checked.get("series", {}).get("ok"):
+            bad_series.append(os.path.relpath(path, raw))
         run = os.path.basename(os.path.dirname(path))
         yield dict(D=mp.mpf(rec["D"]), form="Gundlach", M=int(rec["M"]), kf=int(rec["kf"]), Delta=mp.mpf(rec["Delta"]),
                    top=int(re.match(r"top(\d+)", run)[1]) if run.startswith("top") else 23,
@@ -158,9 +166,9 @@ def below(terms, D):
     return terms[max(at)] if at else None
 
 
-def table(raw):
+def table(raw, bad_series):
     solves = {}
-    for p in [*gundlach(raw), *rt(raw)]:
+    for p in [*gundlach(raw, bad_series), *rt(raw)]:
         solves.setdefault((p["D"], p["form"]), {})[p["top"], p["M"], p["kf"], p.get("last") or 0] = p
     grid, fine, gap, off, cut, finer, pair = {}, {}, {}, {}, {}, {}, {}
     for key, found in solves.items():
@@ -282,8 +290,14 @@ def ham(raw, threads, swap=False):
     from octo_corrector import load_o
     for path, rec, meta in states(raw):
         out = path[:-4] + ".ham.json"
-        if meta is None or (os.path.exists(out) and not swap) or int(rec["M"]) < 48:
+        if meta is None or int(rec["M"]) < 48:
             continue
+        found = {}
+        if os.path.exists(out) and not swap:
+            with open(out) as f:
+                found = json.load(f)
+            if "series" in found:
+                continue
         z8, meta = load_o(path)
         hc = ham_check(z8, meta, threads=threads, swap=swap)
         worst = max(max(r.values()) for r in hc.values())
@@ -292,8 +306,15 @@ def ham(raw, threads, swap=False):
             if worst > 1e-6:
                 return 1
             continue
+        kc, ks = int(meta["kc"]), int(rec["ks"])
+        check = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "horizon_ks_check.py"),
+                                path, f"--kc={kc}", f"--kc2={kc + 90}", f"--ks={ks},{ks + 150}", f"--threads={threads}"],
+                               capture_output=True, text=True)
+        answer = [x for x in check.stdout.split("\n") if x.startswith("{")]
+        if not answer:
+            raise SystemExit(f"{path}: horizon_ks_check.py gave no result\n{check.stderr}")
         with open(out, "w") as f:
-            json.dump(dict(blocks={str(b): r for b, r in hc.items()}, worst=worst), f)
+            json.dump(dict(blocks={str(b): r for b, r in hc.items()}, worst=worst, series=json.loads(answer[-1])), f)
         print(f"{os.path.basename(path)}: {out}", flush=True)
     return 0
 
@@ -305,7 +326,10 @@ def main():
     cmd, raw = pos
     if cmd == "ham":
         return ham(raw, int(opt.get("threads", 2)), opt.get("mutate") == "swap")
-    rows = table(raw)
+    bad_series = []
+    rows = table(raw, bad_series)
+    if opt.get("mutate") == "series":
+        bad_series.append("(--mutate=series)")
     if not rows:
         raise SystemExit(f"{raw}: no solved points")
     if opt.get("mutate") == "bump":
@@ -324,6 +348,9 @@ def main():
     w = csv.writer(buf, lineterminator="\n")
     w.writerows([COLS, *map(cells, rows)])
     fail = 0
+    for path in bad_series:
+        print(f"no passing series check for {path}: run `ham`, or keep this state out of s/")
+        fail = 1
     for form, D, miss in out_of_line(rows, mp.mpf(opt.get("bar", "1e-7")), mp.mpf(opt.get("sparse", "1e-5"))):
         print(f"out of line: {form} D {D} is {miss:+.1e} from its neighbours")
         fail = 1
