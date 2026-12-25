@@ -16,6 +16,9 @@ last table) have a second review ([A_finite_D_close_review.md](A_finite_D_close_
 - At each of the four dimensions two programs prove that a discretely self-similar solution exists, and it is the same
   solution. Its period Δ is enclosed, and our stored Δ lies inside.
 - The same holds as one family for every real D ≥ 279.8 (both programs).
+- For every real D ≥ 200 every solution in the certified balls meets the cone condition, e m² ≤ 0.0117 < ρ, and has
+  |Y(0, 1)| ≥ 2.7 (section 6, `cone_range.py`, *certified*). So the theorem of [A_all_spacetime.md](A_all_spacetime.md)
+  5 applies to the whole family. For D ≥ 299.6 the balls are those of later, sharper runs than the records in `data/`.
 - This does not close Corollary C. #89 asked for a D near 40 to 60, inside the basin of Theorem B's construction.
   Neither is done.
 
