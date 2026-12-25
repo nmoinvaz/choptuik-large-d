@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Referee's count of the growing modes of the echoing solutions at D = infinity (paper/physics, Table II).
 
-  python3 paper_review_phys_modes.py DIR [--sol=1,2,3] [--J=] [--M=15] [--scale=0.75] [--right=20] [--rates=] [--csv=FILE] [--mutate=half|step|quarter]
+  python3 paper_review_phys_modes.py DIR [--sol=1,2,3] [--J=] [--M=15] [--scale=0.75] [--right=20] [--csv=FILE] [--mutate=half|step|quarter]
 DIR holds sol<s>.npz of paper_review_phys_limits.py (--save): the powers of Y at 240 bits. No other program's field is used.
 The equations at e = 0 (paper/math, App. A) in T = u d/du: (2T + 1 + omega d) Y = c Z, (2T + 2 + omega d) Z = 2 (c Y)_u, c = exp(1/4 int Y^2 du). A mode
 (y, z) e^(lam tau) solves, with g = 1/2 int Y y du,
@@ -11,7 +11,7 @@ are eliminated from the highest down to the lowest; a power couples only to the 
 rounding errors do not feed the solutions that grow with the power. What is left is a matrix S(lam) for the harmonics of y at the center.
 The number of zeros of the determinant on -0.3 < Re < right, |Im - 0.37 omega| < omega is its winding number, divided by the product of the diagonal,
 which has no zero there. Every step along the path that turns the phase by more than 1 radian is halved. Two of the zeros are the shifts, lam = 0 and 1;
-lam and lam + 2 i omega are the same mode. Then the zeros by the secant method from --rates (or RATES below).
+lam and lam + 2 i omega are the same mode. Then the zeros, by the secant method from a grid of starts.
 Exit 1 if a count is not a whole number, a step is above 1.5 radian, 0, 1 or 2 is missed by more than 1e-3, or the zeros found do not make up the count.
 Controls, exit 1: half (lam left out of the second equation), step (24 points, no halving), quarter (g with 0.26 for 1/4)."""
 import csv
@@ -24,7 +24,6 @@ import scipy.linalg as sl
 from flint import arb, arb_mat, arb_series, ctx
 
 opt = dict((v[2:].split("=", 1) + ["1"])[:2] for v in sys.argv[1:] if v.startswith("--")); mut = opt.get("mutate", ""); ctx.prec = 240
-RATES = {"1": "2", "2": "2,2.207+1.187j", "3": "2,2.167+1.150j,2.758+2.280j"}
 
 
 def fields(name, J, L):
@@ -113,10 +112,16 @@ if __name__ == "__main__":
         t0 = time.time(); J, M = int(opt.get("J", 40 + 15 * int(s))), int(opt.get("M", "15")); S = Modes(os.path.join([v for v in sys.argv[1:] if not v.startswith("--")][0], f"sol{s}.npz"), J, M); w = S.w; x0, x1, sh = -0.3, float(opt.get("right", "20")), 0.37 * w
         W, big, cnt = wind(S.det, [complex(x0, sh - w), complex(x1, sh - w), complex(x1, sh + w), complex(x0, sh + w), complex(x0, sh - w)], 6 if mut == "step" else 16); ok = abs(W - round(W)) < 1e-6 and big < 1.5; bad += not ok
         print(("ok    " if ok else "FAIL  ") + f"solution {s}, J {J}, M {M}: winding number {W:.6f} on -0.3 < Re < {x1:g}, {W - 2:.0f} growing modes besides the two shifts; {cnt} points, largest step {big:.2f} rad  ({time.time() - t0:.0f} s)", flush=True)
-        found = []; rates = [complex(v) for v in opt.get("rates", RATES.get(s, "2")).split(",")]
-        for l in [0, 1] + rates: z = zero(S, l); found += [z] if abs(z.imag) < 1e-3 else [z, z.conjugate()]
-        distinct = [z for i, z in enumerate(found) if all(abs(z - u) > 1e-4 for u in found[:i])]; ok = all(min(abs(z - e) for z in found) < 1e-3 for e in (0, 1, 2)) and len([z for z in distinct if z.real > -0.3]) == round(W); bad += not ok
-        print(("ok    " if ok else "FAIL  ") + f"  zeros: " + ", ".join(f"{z.real:.7f}{z.imag:+.7f}i" for z in distinct) + f"  ({time.time() - t0:.0f} s)", flush=True); out.append([s, J, M, opt.get("scale", "1"), f"{W:.6f}", round(W) - 2, f"{big:.2f}", cnt, " ".join(f"{z.real:.7f}{z.imag:+.7f}i" for z in distinct)])
+        found = []; inside = lambda z: x0 < z.real < x1
+        for l in [0, 1, 2] + [complex(a, b) for b in np.arange(0.4, w, 0.75) for a in (2.4, 3.2, 1.4)]:                # a grid of starts until the count is reached
+            if len([z for z in found if inside(z)]) >= round(W): break
+            z = zero(S, l)
+            if not np.isfinite(z) or abs(S.low(z)) > 1e-6: continue
+            z = complex(z.real, (z.imag + w) % (2 * w) - w)                                                             # lam and lam + 2 i omega are one mode
+            for u in ([z] if abs(z.imag) < 1e-4 else [z, z.conjugate()]):
+                if all(abs(u - v) > 1e-3 for v in found): found.append(u)
+        ok = all(min(abs(z - e) for z in found) < 1e-3 for e in (0, 1, 2)) and len([z for z in found if inside(z)]) == round(W); bad += not ok
+        print(("ok    " if ok else "FAIL  ") + f"  zeros: " + ", ".join(f"{z.real:.7f}{z.imag:+.7f}i" for z in found) + f"  ({time.time() - t0:.0f} s)", flush=True); out.append([s, J, M, opt.get("scale", "1"), f"{W:.6f}", round(W) - 2, f"{big:.2f}", cnt, " ".join(f"{z.real:.7f}{z.imag:+.7f}i" for z in found)])
     if "csv" in opt:
         with open(opt["csv"], "w", newline="") as g: csv.writer(g, lineterminator="\n").writerows(out)
     print(f"{bad} failures"); sys.exit(1 if bad else 0)
