@@ -43,20 +43,23 @@ theorem cosSeed_le {θ : ℝ} (h : |θ| ≤ 1) : 1 - θ ^ 2 / 2 - 5 * θ ^ 4 / 9
   rw [h2] at h1
   linarith
 
-theorem cosLow_le {θ : ℚ} (h1 : |(θ : ℝ)| ≤ 1) :
-    ∀ k : ℕ, (∀ j ≤ k, 0 ≤ cosLow θ j) → (cosLow θ k : ℝ) ≤ Real.cos (2 ^ k * (θ : ℝ))
-  | 0, _ => by
+theorem cosLow_le {θ : ℚ} (h1 : |(θ : ℝ)| ≤ 1) (k : ℕ) :
+    (∀ j ≤ k, 0 ≤ cosLow θ j) → (cosLow θ k : ℝ) ≤ Real.cos (2 ^ k * (θ : ℝ)) := by
+  induction k with
+  | zero =>
+    intro _
     have := cosSeed_le h1
     simpa [cosLow, cosSeed] using this
-  | k + 1, h => by
-    have ih := cosLow_le h1 k (fun j hj => h j (by omega))
+  | succ k ih =>
+    intro h
+    have ih' := ih (fun j hj => h j (by omega))
     have h0 : 0 ≤ (cosLow θ k : ℝ) := by exact_mod_cast h k (by omega)
     have e1 : (2 : ℝ) ^ (k + 1) * (θ : ℝ) = 2 * (2 ^ k * (θ : ℝ)) := by ring
     rw [e1, Real.cos_two_mul]
     have : (cosLow θ (k + 1) : ℝ) = 2 * (cosLow θ k : ℝ) ^ 2 - 1 := by
       simp [cosLow, cosStep]
     rw [this]
-    nlinarith [mul_le_mul ih ih h0 (h0.trans ih)]
+    nlinarith [mul_le_mul ih' ih' h0 (h0.trans ih')]
 
 /-- **A rational lower bound of `ezFactor N d = cos(πd/(2N))`**, for `d < N`: `θ` is a rational with `π d/(2N) ≤ 2^k θ ≤ 3`
 (checked with `π < 3.1416`) and `0 ≤ θ ≤ 1`. -/
