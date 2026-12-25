@@ -3,9 +3,9 @@
 The shooting solver `rtshoot` (solver/rt/shoot; equations in [RT_FORMULATION.md](RT_FORMULATION.md)) refused its first
 Newton step at D 30, 40 and 100, even from a state that solves the equations to 1e−10.
 
-**Verdict: cured up to D 130, not at 250 or 1000. The solver walks there from its own solutions at D 4, 6 and 10, with
-no state of ours.** Δ agrees with hp/data/delta_all.csv to 6e−15 up to D 70, where the table's errors are as large, to
-1.1e−16 from D 72 to 100, and to 2.5e−14 at D 130.
+**Verdict: cured up to D 140, not at 250 or 1000. The solver walks to D 130 from its own solutions at D 4, 6 and 10,
+with no state of ours, and reaches D 140 by a loop over two grids.** Δ agrees with hp/data/delta_all.csv to 6e−15 up to
+D 70, where the table's errors are as large, to 1.1e−16 from D 72 to 100, to 2.5e−14 at D 130, and to 2.6e−13 at D 140.
 
 - **What loses the digits.** ω₄ at the center (`d4(0)`), by harmonics. An ingoing wave is focused there by a factor G,
   so the equations at the first node see `d4(0)` only through 1/G. At M 32 the smallest singular value of the Jacobian
@@ -16,9 +16,10 @@ no state of ours.** Δ agrees with hp/data/delta_all.csv to 6e−15 up to D 70, 
   (1987) 534). The singular directions below a cut keep the start's values. The cut comes down in stages, each from the
   solution of the last. The constants now have the precision of the solve.
 - **What the cure leaves open.** The harmonics of `d4(0)` left out come from the predictor, unchecked by the solve.
-- **Where it ends.** At D 130 with the last node at ξ 0.9 (2.5e−14 off). At D 140 the solve ends with |F| 9e−55 and Δ
-  7.2e−10 off: `mu`'s own singular value, 2e−53, is below the last cut, and nothing fixes Δ. The forecast had been about
-  D 135.
+- **Where it ends.** The walk, with the last node at ξ 0.9, ends at D 130. At D 140 its solve ends with |F| 9e−55 and Δ
+  7.2e−10 off: `mu`'s own singular value, 2e−53, is below the last cut, and nothing fixes Δ. The loop with a second grid
+  ending at 0.8 brings Δ to 2.6e−13 off. At D 145 it is at −6.6e−11 after two rounds, and it did not
+  start at D 150 ([below](#the-last-node-nearer-to-the-center)).
 - **Against Gundlach's form.** From the same rough start RT needs more digits and more time, and at D 100 it fails where
   Gundlach's form takes 24 s. Its weak low harmonics come from its last node at ξ 0.9 (below).
 
@@ -63,7 +64,7 @@ state's own component: first order, not a bound. The constraint is not imposed. 
 | 110 | 1.7360338652083671716930 | −1.5e−15 | 4e−23 | 26 | 5.9e−9 | 1.2e−16 | 273 |
 | 122 | 1.7271518824891992354131 | −7.9e−15 | 1e−22 | 28 | 1.6e−8 | 1.3e−16 | 281 |
 | 130 | 1.7221251554148839821284 | 2.5e−14 | 2e−21 | 30 | 9.4e−9 | 1.3e−16 | 619 |
-| 140 | 1.7166359689930824779695 | 7.2e−10, not solved | 1e−20 | 32 | 3.6e−8 | 1.4e−16 | 520 |
+| 140 | 1.7166359689930824779695 | 7.2e−10, not solved (by the loop: −2.6e−13) | 1e−20 | 32 | 3.6e−8 | 1.4e−16 | 520 |
 
 At M 48 and D 100 (double-double, from the same prediction) the constraint is 6.9e−24 and Δ is M 32's to 1e−21, since
 both carry the predictor's weak part: this confirms the constraint, not Δ.
@@ -193,7 +194,7 @@ A step's second-order error grows over the last panel by x^−(D−2): 2e13 at 0
 keeps the digits but needs a start within about 1e−14. The walk's prediction for D 140 was 4e−13 off.
 
 **The loop that takes D 140 back.** Each round takes one whole step in the weak directions on the grid ending at 0.8
-(`--leap=1`), then solves the strong ones on the grid ending at 0.9, where the same factor is 2e6. A round takes 7 to 8
+(`--leap=1`), then solves the strong ones on the grid ending at 0.9, where the same factor is 2e6. A round takes 5 to 8
 min.
 
 | round | cut at 0.8 | max F after the leap | max F after the strong solve | Δ − delta_all.csv |
@@ -201,11 +202,20 @@ min.
 | start | – | – | 9e−55 | 7.2e−10 |
 | 1 | 1e−26 (`mu`) | 1.3e−4 | 6e−55 | −9.0e−11 |
 | 2 | 1e−31 (and harmonics 0.5, 1.5) | 6.5e−4 | 1.5e−54 | −2.6e−12 |
-| 3 | 1e−31 | 7.0e−12 | 5.73e−55 | −2.15e−12 |
+| 3 | 1e−31 | 7.0e−12 | 5.7e−55 | −2.15e−12 |
 | 4 | 1e−34 (and harmonic 2.5) | 3.6e−5 | 7.5e−55 | −2.6e−13 |
 
 Δ is −2.6e−13 off at D 140, inside the goal of 1e−12. Harmonics 3.5 and up are still the predictor's. Their singular
-values at 0.8, 1e−36 and less, are too near what the equations' rounding leaves, 1e−37 to 1e−39.
+values at 0.8, 1e−36 and less, are too near what the equations' rounding leaves, 1e−37 to 1e−39. The solve does not know
+its own error: after round 1 it said SOLVED at −9.0e−11 too. Each cut came from the singular values, but only the table
+shows that Δ is inside the goal.
+
+**D 145, not at the goal.** Predicted from 14 states of the walk (max F 2.5e−7), the strong solve on 0.9 ends 4.0e−9
+off. A round at the cut 1e−28 brings Δ to −2.8e−10, a second at 1e−33 to −6.6e−11, each about 4.5 min. It was still
+falling when the time ran out.
+
+**D 150 did not start.** Predicted from D 140's new state its max F is 7e−6 or more. Its strong solve on 0.9 stood
+2.3e−7 off at step 4 (max F 6.4e−7) and was stopped by hand, since the forecast called 1e−8 a failure.
 
 ## What fails
 
