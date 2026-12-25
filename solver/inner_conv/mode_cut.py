@@ -6,7 +6,8 @@ bounded after the head's resolvent has been applied to the one column that coupl
 
     mode_cut.py logprofile CENTER.json --Js=64,80 --af=0.2 --B=0.4 --q=0.8 --abs=1.37e-20 --tailmult=2e4 --out=CACHE.npz
     mode_cut.py run CENTER.json CACHE.npz [--Ns=81,...,121] --out=FILE.csv
-    mode_cut.py selftest | blocks | plant | cost                      (see the note)
+    mode_cut.py selftest | check CENTER.json | plant CENTER.json | blocks CENTER.json CACHE.npz --old=data/mode_tail.csv --out=data/mode_cut_blocks.csv | cost CENTER.json --out=data/mode_cut_cost.csv
+    mode_cut.py merge data/mode_cut.csv RUN.csv...                   data/mode_cut.csv is written by this command from the RUN.csv files of `run`
 
 Float64 throughout: numerical evidence, not a certificate.  --mutate=NAME makes the check of its command fail (exit 1).  Needs numpy and scipy; OMP_NUM_THREADS=1 or 2."""
 import csv
@@ -134,6 +135,19 @@ def majorant(C, D, om, h):
     return expm(h * (np.abs(C).sum(0) / om + np.diag(D / om)))
 
 
+def eta_nodes(P, wk, kJ, Fc, b, h, I0J, nL=8):
+    """eta[m]: a bound of |Phi_hh(s_m, 0) - Phi_J(s_m, 0)| (the true head block of the whole system against the head's own propagator) from the coupling through the one entry:
+    b int_0^s_m |Phi_J(s_m, r) e_(k_J)| F(r) dr, the cell of r by wk (the entrywise majorant of Phi_J(r_k+1, r) e_(k_J)) and the columns of Phi_J(s_m, r_k+1) for the top nL layers, the rest by e^I0J"""
+    K = len(P); n = P[0].shape[0]; nh = n // 2; L = np.concatenate([np.arange(nh - nL, nh), nh + np.arange(nh - nL, nh)]); rest = np.ones(n, bool); rest[L] = False; wrest = float(np.linalg.norm(wk[rest])); wl = wk[L]
+    eta = np.zeros(K + 1)
+    for k in range(K):
+        Y = np.eye(n, dtype=complex)[:, L]
+        for m in range(k + 1, K + 1):
+            eta[m] += b * h * Fc[k] * (float(wl @ np.linalg.norm(Y, axis=0)) + math.exp(I0J) * wrest)
+            if m < K: Y = P[m] @ Y
+    return eta
+
+
 def core(C, D, om, b, J, M, P, pj, r, K, Ns, plain=False, R=None):
     """the left side of the new (*) for a head given by its matrices C (harmonics), D, the base matrix M and the K step matrices P.  pj: the log-norm profile of the system for this head
     (mu1, af, I0J, I0, slk, nd, bd, sl, tail_ok).  A cell [s_k, s_k+1] of the K: R Phi(pi, s) = R Psi(s_k+1) Phi(s_k+1, s), |Phi(s_k+1, s)| <= Wm entrywise (Wm = exp(h |A|)), so the
@@ -142,21 +156,22 @@ def core(C, D, om, b, J, M, P, pj, r, K, Ns, plain=False, R=None):
     af = float(pj["af"]); nth = len(pj["mu1"]); hf = math.pi / nth; h = math.pi / K; n = len(D); nh = n // 2; kJ = nh + J
     R = R or (None if plain else Resolvent(M, r)); Wm = majorant(C, D, om, h); Fc = pj["Fcell"] if "Fcell" in pj else cell_F(pj["mu1"], af, J, K, hf); rows = np.zeros((K + 1, n)); Ph = np.eye(n, dtype=complex); rows[0] = 1.0
     for k in range(K): Ph = P[k] @ Ph; rows[k + 1] = np.linalg.norm(Ph, axis=1)
-    I1 = float(pj["mu1"].sum() * hf); eth = math.exp(-af * (J + 1) + I1); I0J = pj["I0J"]; Ns = list(Ns); eta = {N: float(KW.get("etascale", 1)) * math.exp(I0J) * (b * math.pi * Fc.max() + math.exp(pj["I0"]) * math.pi * (pj["nd"][N] + pj["slk"])) for N in Ns}
+    I1 = float(pj["mu1"].sum() * hf); eth = math.exp(-af * (J + 1) + I1); I0J = pj["I0J"]; Ns = list(Ns); en = eta_nodes(P, Wm[:, kJ], kJ, Fc, b, h, I0J) if not plain else np.zeros(K + 1)
+    eta = {N: float(KW.get("etascale", 1)) * (en + math.exp(2 * I0J) * math.pi * (pj["nd"][N] + pj["slk"])) for N in Ns}                       # per node: rows of the true head block against the computed ones
     Psi = np.eye(n, dtype=complex); a1 = 0.0; aD = {N: 0.0 for N in Ns}; aT = 0.0; intF = 0.0; first = None; wk = Wm[:, kJ]
     for k in range(K - 1, -1, -1):
         cb = (R.apply(Psi) if not plain else np.linalg.norm(Psi, axis=0)); cg = float(cb @ wk); a1 += b * h * cg * Fc[k]; intF += h * Fc[k]
         if k == K - 1: first = float(cb[kJ])
         if not plain:
-            c = cb @ Wm; rho_k = np.minimum(Wm @ rows[k] + eta[Ns[0]], math.exp(pj['I0'])) - eta[Ns[0]]; aT += h * float(c @ (pj["sl"] @ np.minimum(rho_k + eta[Ns[0]], math.exp(pj['I0']))))
-            for N in Ns: aD[N] += h * float(c @ (pj["bd"][N] @ np.minimum(rho_k + eta[N], math.exp(pj['I0']))))
+            c = cb @ Wm; rho_k = Wm @ rows[k]; aT += h * float(c @ (pj["sl"] @ np.minimum(rho_k + eta[Ns[0]][k], math.exp(pj['I0']))))
+            for N in Ns: aD[N] += h * float(c @ (pj["bd"][N] @ np.minimum(rho_k + eta[N][k], math.exp(pj['I0']))))
         Psi = Psi @ P[k]
     if MUT == "nosuper": a1 = 0.0
     out = []; a21 = a22 = eth / r; Rn = R.norm_bound() if R else 0.0
     for N in Ns:
         lhs = a1 + aD[N] + aT + a1 * a21 / (1 - a22) if a22 < 1 else float("inf")
         out.append(dict(J=J, N=N, a1=a1, aD=aD[N], adat=aT, eps_th=eth, lhs=lhs, Rnorm=Rn, Rfactors=R.R22 if R else 0.0, K0=R.K0 if R else 0, theta=R.theta if R else 0.0, sd=R.sd if R else 0, first_cb=first, b=b,
-                        intF=intF, I0J=I0J, I1=I1, nd=pj["nd"][N], slk=pj["slk"], eta=eta[N], eps_num_allowed=0.1 / Rn if Rn else 0.0, tail_ok=pj["tail_ok"]))
+                        intF=intF, I0J=I0J, I1=I1, nd=pj["nd"][N], slk=pj["slk"], eta=float(eta[N].max()), eps_num_allowed=0.1 / Rn if Rn else 0.0, tail_ok=pj["tail_ok"]))
     return out, R
 
 
@@ -168,8 +183,11 @@ def profile_of(prof, J, Ns):
 
 
 def criterion(ms, F, Cm, Dm, Jmax, Nmax, J, prof, r, K=400, Ns=(121,), plain=False):
-    """the left side of the new (*) at head J (all Nmax harmonics in the head) and the harmonic cuts Ns of the cached profile"""
-    C, D, M, P = head_data(ms, F, Cm, Dm, Jmax, Nmax, J, Nmax, K); b = math.sqrt(2 * (J + 1) / F["rho"]) / F["om"]; return core(C, D, F["om"], b, J, M, P, profile_of(prof, J, Ns), r, K, Ns, plain)[0]
+    """the left side of the new (*) at head J, one head per harmonic cut N of Ns (the head keeps the harmonics |nu| <= N, the entries beyond N are bounded by the cached majorant of the profile)"""
+    out = []
+    for N in Ns:
+        C, D, M, P = head_data(ms, F, Cm, Dm, Jmax, Nmax, J, N, K); b = math.sqrt(2 * (J + 1) / F["rho"]) / F["om"]; out += core(C, D, F["om"], b, J, M, P, profile_of(prof, J, [N]), r, K, [N], plain)[0]
+    return out
 
 
 # ---- planted truth: a small system with the structure of the real one -------------------------------------------------------------------
@@ -372,16 +390,17 @@ def cmd_cost(path):
         Pm.append(S * (acb(1) / (p + 1)))
     tmm = time.time() - t2; Phi = Pm[0]
     for p in range(1, m + 1): Phi = Phi + Pm[p]
-    tot = (tasm + tmm) * steps_ / thr; unit = tmm / (m * (m + 1) / 2)
+    mf = int(KW.get("mfull", 36)); unit = tmm / (m * (m + 1) / 2); per = tasm / (m + 1); step_full = per * (mf + 1) + unit * mf * (mf + 1) / 2; tot = step_full * steps_ / thr
     say(f"head J = {J}: {n} x {n} matrices, |nu| <= {N} ({len(nus)} harmonic matrices), {ctx.prec} bits; conversion of the data to acb {tconv:.0f} s")
-    say(f"one step (order {m}, h = pi/{steps_}): assembly of A_0..A_{m} {tasm:.1f} s, {m * (m + 1) // 2} products {tmm:.1f} s ({unit:.3f} s each); total over {steps_} steps on {thr} threads {tot / 3600:.1f} h; one matrix of the step {n * n * 2 * 16 / 1e6:.1f} MB at 128 bits, {len(Pm) + len(Al)} kept: {(len(Pm) + len(Al)) * n * n * 32 / 1e9:.2f} GB")
+    say(f"one step measured at order {m} (h = pi/{steps_}): assembly of A_0..A_{m} {tasm:.1f} s ({per:.2f} s per order), {m * (m + 1) // 2} products {tmm:.1f} s ({unit:.3f} s each)")
+    say(f"at order {mf}: {step_full:.0f} s a step ({per * (mf + 1):.0f} assembly, {unit * mf * (mf + 1) / 2:.0f} products); {steps_} steps on {thr} threads: {tot / 3600:.1f} h; {(mf + 1) * 2 * n * n * 32 / 1e9:.2f} GB for the A_l and P_p of one step")
     say(f"|Phi| entries finite: {bool(np.isfinite(float(abs(Phi[0, 0]))))}")
     if "out" in KW:
         new = not os.path.exists(KW["out"])
         with open(KW["out"], "a", newline="") as f:
             w = csv.writer(f)
-            if new: w.writerow(["J", "N", "n", "prec", "m", "steps", "assembly_s", "products_s", "per_product_s", "threads", "total_h"])
-            w.writerow([J, N, n, ctx.prec, m, steps_, f"{tasm:.2f}", f"{tmm:.2f}", f"{unit:.4f}", thr, f"{tot / 3600:.2f}"])
+            if new: w.writerow(["J", "N", "n", "prec", "m_measured", "m_full", "steps", "assembly_s", "products_s", "per_product_s", "step_full_s", "threads", "total_h"])
+            w.writerow([J, N, n, ctx.prec, m, mf, steps_, f"{tasm:.2f}", f"{tmm:.2f}", f"{unit:.4f}", f"{step_full:.0f}", thr, f"{tot / 3600:.2f}"])
     return 0
 
 
@@ -403,6 +422,17 @@ def cmd_check(path):
     say(("PASS" if ok else "FAIL") + " check" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
 
 
+def cmd_merge(out, ins):
+    """solver/inner_conv/data/mode_cut.csv is written by this command from the RUN.csv files of `run` (labels sol2_new, sol1_test, ...), sorted by label, J, N"""
+    rows = []; head = None
+    for f in ins:
+        r = list(csv.reader(open(f)))
+        if r: head = head or r[0]; rows += r[1:]
+    for x in rows: x[0] = {"sol1_test": "sol1_kappa1e-10", "sol1_test_k14": "sol1_kappa1e-14", "sol2_new": "sol2_cert_q0.8_af0.2"}.get(x[0], x[0])      # the runs were labelled before the hypotheses were named
+    seen = set(); rows = [x for x in rows if not ((x[0], x[1], x[2]) in seen or seen.add((x[0], x[1], x[2])))]       # the same (label, J, N) from two runs: the first
+    rows.sort(key=lambda x: (x[0], int(x[1]), int(x[2]))); w = csv.writer(open(out, "w", newline=""), lineterminator="\n"); w.writerow(head); w.writerows(rows); return 0
+
+
 def main():
     if not ARGS: print(__doc__); return 2
     c = ARGS[0]
@@ -413,6 +443,7 @@ def main():
     if c == "blocks": return cmd_blocks(ARGS[1], ARGS[2])
     if c == "cost": return cmd_cost(ARGS[1])
     if c == "check": return cmd_check(ARGS[1])
+    if c == "merge": return cmd_merge(ARGS[1], ARGS[2:])
     print(__doc__); return 2
 
 
