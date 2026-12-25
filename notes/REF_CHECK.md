@@ -556,3 +556,45 @@ No text in the sources read is addressed to an AI agent.
 |---|---|---|
 | S. Cicortas, C. Kehle, *Discretely self-similar exterior-naked singularities for the Einstein-scalar field system*, arXiv:2412.09540 (submitted 12 December 2024); Arch. Ration. Mech. Anal. 250, article 37 (2026), doi:10.1007/s00205-026-02194-4 | web search: the Springer article page, the arXiv abstract page, INSPIRE's author page and Kehle's MIT research page, all in the search results of 2026-12-25; the pages were not opened | OK. The journal reference is Arch. Ration. Mech. Anal. 250, 37 (2026). Where `notes/LIT_REVIEW.md` lists it as "OK as preprints", the preprint record is right and the journal reference is new |
 | P. Bizoń, *Existence of a third self-similar solution of the Yang–Mills equation in high even dimensions*, arXiv:2611.21767 (math-ph, submitted 16 November 2026) | web search: the arXiv abs and pdf pages and the HTML version were listed; only the search summary of the abstract was read | OK as a preprint, by title and abstract. No journal reference found *(unverified)*. Not read in full |
+
+## Addendum (2026-12-25): the reference lists of the two rewritten papers
+
+"Line n" is a line of this file where the entry was checked before. "Search" is a web search of 2026-12-25 whose result
+page showed the record. No paper was bought and no site needed a login.
+
+### `paper/math/main.tex`, 24 entries and the two of this project
+
+| Entry | Verified against |
+|---|---|
+| Choptuik 1993 | publisher (journals.aps.org, line 61) |
+| Koike, Hara, Adachi 1995 | publisher (line 62) |
+| Gundlach 1995 | arXiv page with its journal reference and DOI (line 125; search) |
+| Gundlach 1997 | INSPIRE |
+| Reiterer, Trubowitz 2019 | INSPIRE |
+| Emparan, Suzuki, Tanabe 2013; Emparan, Herzog 2020 | INSPIRE |
+| Ecker, Ecker, Grumiller 2601.14358 and 2611.07007 | INSPIRE; the second is a preprint |
+| Cadiot, Ionescu, Palasek 2610.06678 | arXiv API; preprint |
+| Clark, Pimentel 2504.10590 and 2612.11914 | INSPIRE; the second is a preprint |
+| Rozali, Way 2018 | INSPIRE (journal title; the arXiv title differs) |
+| Braaksma 1992 | publisher (numdam, line 217) |
+| Combescot et al. 1986; Hong, Langer 1986; Kruskal, Segur 1991 | publisher pages (lines 112 to 114) |
+| Xie, Tanveer 2003 | zbMATH 1042.76020 and doi:10.1007/s00205-002-0235-4 as listed by MaRDI, pages 219–286 in a Cambridge reference list (search) |
+| Lanford 1982 | Crossref; the 1981 preprint was read |
+| Barker, Zumbrun 2016 | Crossref; the authors' version read in part |
+| Gohberg, Sigal 1971 | Crossref and Math-Net; the statement read in the English text |
+| Trefethen 2019 | Crossref; the statement read in the chapter's source file |
+| Ehlich, Zeller 1964 | Crossref (10.1007/BF01111276), EuDML; the zbMATH review read, not the paper |
+| Johansson 2017 | HAL record with volume, issue, pages 1281–1292 and doi:10.1109/TC.2017.2690633; arXiv:1611.02831 (search) |
+
+### `paper/physics/main.tex`, the entries not in the list above
+
+| Entry | Verified against |
+|---|---|
+| Martín-García, Gundlach 2003; Gundlach, Hilditch, Martín-García 2025; Garfinkle, Cutler, Duncan 1999; Sorkin, Oren 2005; Bland et al. 2005; Bland, Kunstatter 2007; Taves, Kunstatter 2011; Hirschmann, Eardley 1995 | INSPIRE |
+| Birukou et al. 2002; Husain et al. 2003 | INSPIRE (lines 276 and 277) |
+| Bland 2007, thesis | the university's repository page (line 71) |
+| Ecker, Ecker, Grumiller, Jechtl 2602.10185; Clark, Pimentel 2612.11918 | INSPIRE; the second is a preprint |
+| Bizoń, Chmaj, Schmidt 2006 | INSPIRE |
+| Ida 2000 | arXiv page and ADS with the journal reference, Phys. Rev. Lett. 85, 3758–3760 (search) |
+| Winicour 2009 | ADS (2009LRR....12....3W) and the publisher's PDF (search) |
+| Morrison, Riley, Zancanaro 1962; Wengert 1964; Dekker 1971; Hida, Li, Bailey 2001 | publisher pages and first pages (lines 191 to 193 and 317) |

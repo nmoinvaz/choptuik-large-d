@@ -3989,3 +3989,27 @@ The link between the D = ∞ equations and curves that move by their curvature i
 read and what each contains, is in [NEW_MATH.md](NEW_MATH.md), section "At D = ∞ the problem is a moving curve"
 (Halldórsson, arXiv:1212.0276, Sections 1, 9 and 11 read; Rozali and Way, arXiv:1807.10283, read; Vogiatzi and Zhou,
 arXiv:2611.30208, introduction read: entire spacelike curves with bounded slopes, no gravity).
+
+## Addendum (2026-12-25): the comparison sentences of the two rewritten papers
+
+What was read is in the rows named. "Not found" means in these texts, not that none exists.
+
+`paper/math/main.tex`, introduction: "In none of them did we find an existence proof for a range of dimensions or for
+the limit, a proved count of modes for the echoing scalar solution, or a second echoing solution."
+
+| Work cited there | Row, and how much was read | Existence for a range of D or the limit | Proved mode count | Second echoing solution |
+|---|---|---|---|---|
+| Reiterer, Trubowitz, 1203.3766 | R1, W1: arXiv v1 TeX, the proof by its statements | no, D = 4 only | no, the text says it does not study perturbations | no |
+| Cadiot, Ionescu, Palasek, 2610.06678 | L30, W2: abstract, introduction, Theorem 1 | for a wave equation at three pairs (d, p), not for gravity | not in the parts read | not in the parts read |
+| Ecker, Ecker, Grumiller, 2601.14358 | §1, W4: full text | formal expansion in 1/(D − 1) | no | no |
+| Ecker, Ecker, Grumiller, 2611.07007 | L13, W4 | numerical, D ≤ 200, and a fit | no | no |
+| Emparan, Herzog, 2003.11394 | W5: the section on critical collapse | no, they call the problem a motivation | no | no |
+| Emparan, Suzuki, Tanabe, 1302.6382 | §2: Secs. 1 to 3 | black holes, not collapse | no | no |
+| Rozali, Way, 1807.10283 | L9: whole TeX | formal, scalar stars | no | no |
+| Clark, Pimentel, 2504.10590 and 2612.11914 | L10, L24: whole TeX; Secs. 1 to 4 and two appendices | formal and numerical, continuous self-similarity | no | no, their families are not echoing |
+
+`paper/physics/main.tex`, Section II D: no earlier report of a second echoing solution of the scalar field in the papers
+cited there. The closest are Bizoń, Chmaj and Schmidt (row L19, vacuum in five dimensions; read in part) and Clark and
+Pimentel (row L24, fluids). Section III C: neither the comparison of the two constraint violations at large D nor a jump
+to a distant D from a rescaled solution was found; the table of the addendum "who solves which constraint, for forms S
+and A" has the works read.
