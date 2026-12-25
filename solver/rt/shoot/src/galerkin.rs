@@ -180,7 +180,7 @@ pub fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, n
     let list = |v: &[f64]| v.iter().map(|v| format!("{v:.1e}")).collect::<Vec<_>>().join(" ");
     println!("  Newton |F| {}; |dz| {}; scale {}; {:?}; {} unknowns, {:.1} s", list(&r.fnorm), list(&r.dz_bar), list(&r.scale), r.stop, g.n, t.elapsed().as_secs_f64());
     let z = g.state(&y.iter().map(|v| &v[..]).collect::<Vec<_>>());
-    Ok((StateFile { z, ..s.clone() }, r.converged || *r.fnorm.last().unwrap() < bar, r.first_contraction(), f64::NAN))
+    Ok((StateFile { z, ..s.clone() }, r.converged || *r.fnorm.last().unwrap() < bar, r.first_contraction(), f64::NAN, String::new()))
 }
 
 fn sigma_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<(), String> {

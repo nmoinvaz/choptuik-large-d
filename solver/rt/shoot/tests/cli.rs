@@ -82,3 +82,36 @@ fn a_state_in_w_solves_its_equations() {
     assert!(!ok && text.contains("a state in W"), "{text}");
     let _ = std::fs::remove_file(w);
 }
+
+/// Delta's first 18 digits after a solve on three nodes, from the stored state moved there, and what was printed
+fn on_three_nodes(name: &str, args: &[&str]) -> (String, String) {
+    let (few, out) = (temp(&format!("{name}_few")), temp(&format!("{name}_out")));
+    let (ok, text) = run(&["regrid", STATE, &few, "--nodes=0.15,0.4,0.7"]);
+    assert!(ok, "{text}");
+    let (_, text) = run(&[&["newton", &few, &out, "--kt=20", "--kc=40", "--ks=40", "--plan_tol=1e-12"], args].concat());
+    for f in [few, out] {
+        let _ = std::fs::remove_file(f);
+    }
+    let line = text.split('\n').rfind(|l| l.contains("SOLVED")).unwrap_or_else(|| panic!("{text}"));
+    (line.split("Delta 3").nth(1).unwrap()[..18].to_string(), text)
+}
+
+#[test]
+fn a_cut_with_nothing_below_it_is_the_plain_solve() {
+    let (plain, _) = on_three_nodes("plain", &["--jac=full"]);
+    let (all, text) = on_three_nodes("all", &["--cut=1e-14", "--weak=4"]);
+    assert!(all == plain && text.contains("\nSOLVED D 4 "), "{text}");
+    let (without_mu, text) = on_three_nodes("strong", &["--cut=1e-14", "--weak=4", "--mutate=strong"]);
+    assert!(without_mu != plain, "{text}");
+    let (_, text) = on_three_nodes("some", &["--cut=1e-2", "--weak=60"]);
+    assert!(text.contains("\nSOLVED (") && text.contains(" directions left out, up to s ") && text.contains(") D 4 "), "{text}");
+}
+
+#[test]
+fn every_harmonic_is_the_plain_solve() {
+    let (plain, _) = on_three_nodes("plain_h", &["--jac=full"]);
+    let (all, text) = on_three_nodes("harm16", &["--harm=16"]);
+    assert!(all == plain, "{text}");
+    let (few, text) = on_three_nodes("harm8", &["--harm=8"]);
+    assert!(few != plain, "{text}");
+}

@@ -182,7 +182,8 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
         done = false;
         for it in 0..=o.iter {
             let f = residual(&x)?;
-            if kept.is_none() || !chord || it > 0 {
+            let old = chord && it == 0 && kept.is_some();
+            if !old {
                 let y = parts(&x);
                 let j = Factors::<P>::new(&g, &y.iter().map(|v| &v[..]).collect::<Vec<_>>(), true)?;
                 let found = weak::<P>(&j, &mut v, if first { sweeps + 2 } else { sweeps });
@@ -242,7 +243,8 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
                 }
             }
             println!("    scale {lam}, then the steps {}", trail.join(" "));
-            if done || trail.is_empty() {
+            // a Jacobian kept from the last stage may be too old for the directions that come in
+            if done || (trail.is_empty() && !old) {
                 break;
             }
         }
@@ -256,7 +258,8 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             break;
         }
     }
-    if let Some(p) = o.kw.get("dirs") {
+    let mut left_out = String::new();
+    if out > 0 || o.kw.contains_key("dirs") {
         if kept.is_none() || !chord {
             let y = parts(&x);
             let j = Factors::<P>::new(&g, &y.iter().map(|v| &v[..]).collect::<Vec<_>>(), true)?;
@@ -266,6 +269,7 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
         let (_, (q, u, sv)) = kept.as_ref().unwrap();
         let f = residual(&x)?;
         let d0 = delta(&state(&x));
+        let mut moves = 0.0;
         let mut text = "sigma,left_out,component,dDelta,residual,missing_step,missing_Delta,unknowns\n".to_string();
         for (i, ((q, u), s)) in q.iter().zip(u).zip(sv).enumerate() {
             let mut to = x.clone();
@@ -274,9 +278,16 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             at.sort_by(|a, b| b.0.abs().total_cmp(&a.0.abs()));
             let names: Vec<String> = at[..4].iter().map(|&(a, i)| format!("{:.2} {}", a, g.name(i))).collect();
             let (c, r, pull) = (hi::<P>(dot::<P>(q, &x)), hi::<P>(dot::<P>(u, &f)), (delta(&state(&to)) - d0).hi / 1e-3);
-            text += &format!("{s:.2e},{},{c:.2e},{pull:.2e},{r:.2e},{:.2e},{:.2e},{}\n", u8::from(i < out), -r / s, -r / s * pull, names.join("; "));
+            let missing = -r / s * pull;
+            moves += if i < out { missing.abs() } else { 0.0 };
+            text += &format!("{s:.2e},{},{c:.2e},{pull:.2e},{r:.2e},{:.2e},{missing:.2e},{}\n", u8::from(i < out), -r / s, names.join("; "));
         }
-        std::fs::write(p, text).map_err(|e| format!("{p}: {e}"))?;
+        if out > 0 {
+            left_out = format!(" ({out} directions left out, up to s {:.1e}, Delta can move by {moves:.1e})", sv[out - 1]);
+        }
+        if let Some(p) = o.kw.get("dirs") {
+            std::fs::write(p, text).map_err(|e| format!("{p}: {e}"))?;
+        }
     }
-    Ok((state(&x), done, theta.unwrap_or(0.0), f64::NAN))
+    Ok((state(&x), done, theta.unwrap_or(0.0), f64::NAN, left_out))
 }

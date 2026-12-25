@@ -37,3 +37,7 @@ strip = false
 inherits = "release"
 lto = false
 codegen-units = 16
+
+# the tests solve small states, minutes each with no optimization at all
+[profile.dev]
+opt-level = 1

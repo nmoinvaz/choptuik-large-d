@@ -24,7 +24,8 @@
 //! hexadecimal. solver/rt/rt_shoot.py reads and writes them, and maps other states to them.
 //!
 //! newton --cut=s[,...]: the solve without the directions of singular values below s, for large D (`strong`, whose options
-//! are there); --harm=h solves for the harmonics of t up to h only (`galerkin`).
+//! are there), whose SOLVED line says how many it left out, up to which value, and what they could move Delta by to first
+//! order; --harm=h solves for the harmonics of t up to h only (`galerkin`).
 //!
 //! A state in W = eps w and eps (the
 //! equations have no pole at D = 3: solver/rt/rt_shoot_weqs_check.py) has the line `vars W` and `eps hi lo` in place of
@@ -811,8 +812,9 @@ fn sigma<const B: usize>(s: &StateFile, o: &Opts) -> Result<(), String> {
     Ok(())
 }
 
-/// A solve's last state, whether it converged, its first step's contraction theta_0, and with --slope=1 d eps / d Delta
-type Solved = (StateFile, bool, f64, f64);
+/// A solve's last state, whether it converged, its first step's contraction theta_0, with --slope=1 d eps / d Delta, and
+/// what --cut left out
+type Solved = (StateFile, bool, f64, f64, String);
 
 const AT_FLOOR: &str = "the residual is at its floor";
 
@@ -947,9 +949,9 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
     }
     let zr: Vec<&[f64]> = z.iter().map(|v| &v[..]).collect();
     if let Some(mu) = mu {
-        return Ok((StateFile { d: dim_of(last(&zr)), z: with_last(&zr, mu), ..s.clone() }, ok, theta, slope.get()));
+        return Ok((StateFile { d: dim_of(last(&zr)), z: with_last(&zr, mu), ..s.clone() }, ok, theta, slope.get(), String::new()));
     }
-    Ok((StateFile { z, ..s.clone() }, ok, theta, slope.get()))
+    Ok((StateFile { z, ..s.clone() }, ok, theta, slope.get(), String::new()))
 }
 
 fn solve<const B: usize>(s: &StateFile, o: &Opts) -> Result<Solved, String> {
@@ -968,7 +970,7 @@ fn solve<const B: usize>(s: &StateFile, o: &Opts) -> Result<Solved, String> {
 
 fn newton<const B: usize>(s: &StateFile, out: &str, o: &Opts) -> Result<bool, String> {
     let bar = o.kw.get("constraint").map_or(Ok(1e-3), |v| v.parse::<f64>().map_err(|e| format!("--constraint: {e}")))?;
-    let (r, mut ok, _, _) = solve::<B>(s, o)?;
+    let (r, mut ok, _, _, left_out) = solve::<B>(s, o)?;
     r.write(out)?;
     let q = quality::<B>(&r, o)?;
     if ok && q.doubtful(bar) {
@@ -976,7 +978,7 @@ fn newton<const B: usize>(s: &StateFile, out: &str, o: &Opts) -> Result<bool, St
         println!("  the state is under-resolved or a false root; solve it at a higher M: the constraint falls for the first and stays for the second");
         ok = false;
     }
-    println!("{} {} {} Delta {} M {}; {q}", if ok { "SOLVED" } else { "NOT SOLVED" }, pname(r.w), r.d.hi, show(delta(&r)), r.m);
+    println!("{}{left_out} {} {} Delta {} M {}; {q}", if ok { "SOLVED" } else { "NOT SOLVED" }, pname(r.w), r.d.hi, show(delta(&r)), r.m);
     Ok(ok)
 }
 
@@ -1240,6 +1242,8 @@ struct Walker {
     last: Option<Quality>,
     /// d eps / d Delta at the last point solved, with --slope=1
     slope: f64,
+    /// what --cut left out there
+    left_out: String,
     var: Var,
     from: Instant,
 }
@@ -1308,11 +1312,12 @@ impl<P: Precision<Native>> multisolver::walk::Walk<P> for Walker {
         let s = self.state(&Point { p, z: z.clone() });
         println!("[{:5.0} s] D {} M {} kc {} ks {}", self.from.elapsed().as_secs_f64(), s.d.hi, self.m, self.o.kc, self.o.ks);
         let solved = sized!(self.m, solve(&s, &self.o)).inspect_err(|e| println!("  failed: {e}"));
-        let (r, true, theta, slope) = solved? else {
+        let (r, true, theta, slope, left_out) = solved? else {
             return Err("Newton's method did not converge".into());
         };
         *z = self.var.point::<P>(&r).z;
         self.slope = slope;
+        self.left_out = left_out;
         println!("  theta_0 {theta:.1e}");
         Ok(theta)
     }
@@ -1411,7 +1416,7 @@ impl<P: Precision<Native>> multisolver::walk::Walk<P> for Walker {
             .open(&path)
             .and_then(|mut f| f.write_all(row.as_bytes()))
             .map_err(|e| format!("{path}: {e}"))?;
-        println!("[{:5.0} s] SOLVED D {} Delta {} next step {}", self.from.elapsed().as_secs_f64(), s.d.hi, show(delta(&s)), at.next);
+        println!("[{:5.0} s] SOLVED{} D {} Delta {} next step {}", self.from.elapsed().as_secs_f64(), self.left_out, s.d.hi, show(delta(&s)), at.next);
         Ok(true)
     }
 }
@@ -1517,6 +1522,7 @@ fn walk(dir: &str, files: &[&str], o: &Opts) -> Result<bool, String> {
         constraint_ratio: get("constraint_ratio", 1e3)?,
         last: None,
         slope: f64::NAN,
+        left_out: String::new(),
         var,
         from: Instant::now(),
         o,
