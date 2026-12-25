@@ -287,6 +287,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,14.75,2.2624702831937435494784284,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,15,2.2530984071935189453085455,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,15.25,2.2440124163844620549008476,1e-16,Choptuik,,,solved,1,delta_all.csv
+1,15.5,2.2351992460075536064961857,1.7e-16,RT,32,88.47,solved,0,solver/rt/data/rt_large_D.csv
 1,15.5,2.2351992460075536064961857,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,15.625,2.2308911033962776849971922,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,15.75,2.2266466212621691520265515,1e-16,Choptuik,,,solved,1,delta_all.csv
@@ -315,11 +316,13 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,17.185662,2.1820373830754617787980339,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,17.302077,2.1787232909749390759821078,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,17.447596,2.1746387320110576066989275,1e-16,Choptuik,,,solved,1,delta_all.csv
+1,17.629495,2.1696215877283112390469617,1.0e-16,RT,32,103.06,solved,0,solver/rt/data/rt_large_D.csv
 1,17.629495,2.1696215877283112389069337,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,17.811394,2.1647001801377466577779903,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,17.993293,2.1598717587595591909553903,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,18.175192,2.1551336783818579100435856,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,18.320711,2.1514065512274651738883724,1e-16,Choptuik,,,solved,1,delta_all.csv
+1,18.437126,2.1484644623342561378505938,1.0e-16,RT,32,105.56,solved,0,solver/rt/data/rt_large_D.csv
 1,18.437126,2.1484644623342561377840373,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,18.553541,2.1455568998826607056166476,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,18.669956,2.1426832517507822796482155,1e-16,Choptuik,,,solved,1,delta_all.csv
@@ -336,6 +339,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,19.764257,2.1172229512570786636516153,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,19.857389,2.1151775844685070047416907,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,19.950521,2.1131501104751443000227101,1e-16,Choptuik,,,solved,1,delta_all.csv
+1,20.043653,2.1111402926144795259760774,4.7e-16,RT,32,94.94,solved,0,solver/rt/data/rt_large_D.csv
 1,20.043653,2.1111402926144795259593492,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,20.136785,2.1091478984159884882904280,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,20.211291,2.1075663660314929089008543,1e-16,Choptuik,,,solved,1,delta_all.csv
@@ -368,6 +372,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,21.337894,2.0849171211115410437986629,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,21.350101,2.0846840055568133737529707,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,21.600101,2.0799642162219862825812372,1e-16,Choptuik,,,solved,1,delta_all.csv
+1,21.912601,2.0742067966272684953332068,2.1e-17,RT,32,90.11,solved,0,solver/rt/data/rt_large_D.csv
 1,21.912601,2.0742067966272684953294635,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,22.303226,2.0672233542026981306805216,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,22.547367,2.0629742556695160871049403,1e-16,Choptuik,,,solved,1,delta_all.csv
@@ -375,6 +380,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,23.043278,2.0546041658517125979516594,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,23.281697,2.0506995574849792011784625,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,23.57972,2.0459233629184899624284724,1e-16,Choptuik,,,solved,1,delta_all.csv
+1,23.82972,2.0420035819394336765424113,4.1e-18,RT,32,89.05,solved,0,solver/rt/data/rt_large_D.csv
 1,23.82972,2.0420035819394336765415485,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,23.952249,2.0401105776181068623215847,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,24.07972,2.0381604820396889203611337,1e-16,Choptuik,,,solved,1,delta_all.csv
@@ -384,6 +390,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,25.07972,2.0235111666320905206501613,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,25.32972,2.0200194029600303477794635,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,25.57972,2.0165920513826695094042845,1e-16,Choptuik,,,solved,1,delta_all.csv
+1,25.82972,2.0132273290527567890188327,1.9e-18,RT,32,81.74,solved,0,solver/rt/data/rt_large_D.csv
 1,25.82972,2.0132273290527567890186265,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,26.07972,2.0099235188024863693003687,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,26.32972,2.0066789661296246954364645,1e-16,Choptuik,,,solved,1,delta_all.csv
@@ -419,6 +426,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,27.80558,1.9886504612544056681053849,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,27.872193,1.9878793578584823211065302,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,27.95546,1.9869203585354264678811222,1e-16,Choptuik,,,solved,1,delta_all.csv
+1,28.059543,1.9857291904257785073995512,1.1e-18,RT,32,73.38,solved,0,solver/rt/data/rt_large_D.csv
 1,28.059543,1.9857291904257785043751083,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,28.124595,1.9849889449523064443325897,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,28.20591,1.9840681815197308687238948,1e-16,Choptuik,,,solved,1,delta_all.csv
@@ -452,6 +460,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,30.269166,1.9622762027118847963944705,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,30.320483,1.9617700566533748695331894,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,30.384629,1.9611396563711535790076894,1e-16,Choptuik,,,solved,1,delta_all.csv
+1,30.464812,1.9603551914927837355418127,7.5e-19,RT,32,85.88,solved,0,solver/rt/data/rt_large_D.csv
 1,30.464812,1.9603551914927837188099086,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,30.514926,1.9598668900451463926718636,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,30.577569,1.9592586431296566718201661,1e-16,Choptuik,,,solved,1,delta_all.csv
@@ -497,6 +506,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,32.951843,1.9378272292961955300680942,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,32.987798,1.9375252322202893782908472,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,33.032742,1.9371486125878016024090397,1e-16,Choptuik,,,solved,1,delta_all.csv
+1,33.088922,1.9366792057486132023833895,9.1e-19,RT,32,102.61,solved,0,solver/rt/data/rt_large_D.csv
 1,33.088922,1.9366792057486132285903713,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,33.159147,1.9360945736602746549743495,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,33.246928,1.9353670877162665987481051,1e-16,Choptuik,,,solved,1,delta_all.csv
@@ -524,6 +534,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,34.265468,1.9271853686015734843202404,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,34.323557,1.9267326829081288538838866,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,34.396168,1.9261688740490747561338005,1.5e-15,Choptuik,,,solved,1,delta_all.csv
+1,34.40625,1.9260907685407658629123232,2.7e-17,RT,32,90.21,solved,1,solver/rt/data/rt_large_D.csv
 1,34.44155,1.9258176414901360742664619,8.6e-15,Choptuik,,,solved,1,delta_all.csv
 1,34.469914,1.9255985661943630464247084,1e-16,Choptuik,,,solved,1,delta_all.csv
 1,34.487641,1.9254618221516250411159611,1e-16,Choptuik,,,solved,1,delta_all.csv
@@ -554,6 +565,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,35.473229,1.9180640046636393803180195,7e-15,Choptuik,,,solved,1,delta_all.csv
 1,35.593229,1.9171899432695226698631077,7e-15,Choptuik,,,solved,1,delta_all.csv
 1,35.713229,1.9163214782897021318564397,7e-15,Choptuik,,,solved,1,delta_all.csv
+1,35.833229,1.9154585558074750365768605,5.5e-18,RT,32,93.97,solved,0,solver/rt/data/rt_large_D.csv
 1,35.833229,1.9154585558074693893999240,7e-15,Choptuik,,,solved,1,delta_all.csv
 1,35.953229,1.9146011226002021529931656,7e-15,Choptuik,,,solved,1,delta_all.csv
 1,36.073229,1.9137491261281803780665628,6e-15,Choptuik,,,solved,1,delta_all.csv
@@ -567,6 +579,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,36.965729,1.9075779740939026817831262,6e-15,Choptuik,,,solved,1,delta_all.csv
 1,37.082917,1.9067887286060533225904214,6e-15,Choptuik,,,solved,1,delta_all.csv
 1,37.229401,1.9058088435889635236726280,6e-15,Choptuik,,,solved,1,delta_all.csv
+1,37.28125,1.9054637668139113426485933,2.2e-16,RT,32,178.03,solved,1,solver/rt/data/rt_large_D.csv
 1,37.346589,1.9050302101577134420120280,6e-15,Choptuik,,,solved,1,delta_all.csv
 1,37.463777,1.9042562242236618808822478,6e-15,Choptuik,,,solved,1,delta_all.csv
 1,37.580965,1.9034868440547349076248539,6e-15,Choptuik,,,solved,1,delta_all.csv
@@ -583,6 +596,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,38.635653,1.8967630630141035346474845,4e-15,Choptuik,,,solved,1,delta_all.csv
 1,38.708895,1.8963091299007671402212299,4e-15,Choptuik,,,solved,1,delta_all.csv
 1,38.782137,1.8958568341982441336193925,4e-15,Choptuik,,,solved,1,delta_all.csv
+1,38.855379,1.8954061670128018277333457,1.9e-16,RT,32,159.14,solved,0,solver/rt/data/rt_large_D.csv
 1,38.855379,1.8954061670127994533381068,4e-15,Choptuik,,,solved,1,delta_all.csv
 1,38.928621,1.8949571195153051462223071,4e-15,Choptuik,,,solved,1,delta_all.csv
 1,39.001863,1.8945096829406523216376833,3e-15,Choptuik,,,solved,1,delta_all.csv
@@ -598,6 +612,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,39.684788,1.8904136635079606676856829,3e-15,Choptuik,,,solved,1,delta_all.csv
 1,39.796547,1.8897561534584515427948506,3e-15,Choptuik,,,solved,1,delta_all.csv
 1,39.908306,1.8891021632330913958263922,3e-15,Choptuik,,,solved,1,delta_all.csv
+1,40.020065,1.8884516644906153950403089,1.2e-17,RT,32,207.30,solved,0,solver/rt/data/rt_large_D.csv
 1,40.020065,1.8884516644906138379528809,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,40.075944,1.8881277185470621845615318,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,40.131823,1.8878046349687767202515155,2e-15,Choptuik,,,solved,1,delta_all.csv
@@ -618,6 +633,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,41.771092,1.8786948852789901878702148,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,41.907516,1.8779675017494514532015914,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,42.04394,1.8772446367338140357565442,2e-15,Choptuik,,,solved,1,delta_all.csv
+1,42.180364,1.8765262480479728792111357,2.1e-17,RT,32,201.05,solved,0,solver/rt/data/rt_large_D.csv
 1,42.180364,1.8765262480479724092288435,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,42.316788,1.8758122940335815178961613,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,42.453212,1.8751027335498604258897290,2e-15,Choptuik,,,solved,1,delta_all.csv
@@ -632,6 +648,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,43.653743,1.8690418927581300295687034,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,43.762882,1.8685067113709074125026871,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,43.872021,1.8679740818194986388852154,2e-15,Choptuik,,,solved,1,delta_all.csv
+1,43.90625,1.8678075572585918600597031,2.4e-17,RT,32,177.38,solved,1,solver/rt/data/rt_large_D.csv
 1,43.98116,1.8674439858098669046076323,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,44.090299,1.8669164052231478677038280,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,44.199438,1.8663913221135502057507143,2e-15,Choptuik,,,solved,1,delta_all.csv
@@ -661,6 +678,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,45.444493,1.8605724593928931878701900,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,45.503087,1.8603061429674333172350324,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,45.561681,1.8600404836861179529495446,2e-15,Choptuik,,,solved,1,delta_all.csv
+1,45.634923,1.8597093322343199936310831,2.7e-17,RT,32,157.04,solved,0,solver/rt/data/rt_large_D.csv
 1,45.634923,1.8597093322343205066836486,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,45.726476,1.8592968219940237168358501,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,45.818029,1.8588858935539893969747586,2e-15,Choptuik,,,solved,1,delta_all.csv
@@ -684,6 +702,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,47.465983,1.8517496015958785711249909,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,47.557536,1.8513670712802743044796444,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,47.649089,1.8509859529564664772179331,2e-15,Choptuik,,,solved,1,delta_all.csv
+1,47.740642,1.8506062387883395941777670,2.9e-17,RT,32,194.05,solved,0,solver/rt/data/rt_large_D.csv
 1,47.740642,1.8506062387883404299960555,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,47.832195,1.8502279209978731997261803,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,47.923748,1.8498509918645942352375556,2e-15,Choptuik,,,solved,1,delta_all.csv
@@ -703,6 +722,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,49.187179,1.8447871545628232845116956,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,49.260421,1.8445012591786369471499993,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,49.333663,1.8442161799642751159398188,2e-15,Choptuik,,,solved,1,delta_all.csv
+1,49.406905,1.8439319134158851865888710,3.4e-17,RT,32,210.80,solved,0,solver/rt/data/rt_large_D.csv
 1,49.406905,1.8439319134158861858272010,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,49.480147,1.8436484560497169931415337,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,49.553389,1.8433658044019684631905327,2e-15,Choptuik,,,solved,1,delta_all.csv
@@ -747,6 +767,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,51.541398,1.8359892061337642825017253,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,51.591398,1.8358107345994846888353083,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,51.641398,1.8356325957464561011609330,2e-15,Choptuik,,,solved,1,delta_all.csv
+1,51.691398,1.8354547886418976426767761,4.4e-17,RT,32,190.09,solved,0,solver/rt/data/rt_large_D.csv
 1,51.691398,1.8354547886418987759272446,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,51.741398,1.8352773123565283416626329,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,51.791398,1.8351001659645394674599336,2e-15,Choptuik,,,solved,1,delta_all.csv
@@ -788,6 +809,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,53.591398,1.8289350705133615674901950,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,53.641398,1.8287695096976443518241256,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,53.691398,1.8286042460195163874786458,2e-15,Choptuik,,,solved,1,delta_all.csv
+1,53.741398,1.8284392786769848896310524,5.2e-17,RT,32,223.12,solved,0,solver/rt/data/rt_large_D.csv
 1,53.741398,1.8284392786769860817503376,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,53.791398,1.8282746068709544598845395,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,53.841398,1.8281102298052021650716470,2e-15,Choptuik,,,solved,1,delta_all.csv
@@ -847,6 +869,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,55.85546,1.8217249945560156579137539,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,55.894523,1.8216055406637336451931604,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,55.933585,1.8214862507730594631298523,2e-15,Choptuik,,,solved,1,delta_all.csv
+1,55.972648,1.8213671184501440544150624,6.0e-17,RT,32,261.64,solved,0,solver/rt/data/rt_large_D.csv
 1,55.972648,1.8213671184501452709935669,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,56.01171,1.8212481494692548325896303,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,56.050773,1.8211293374147343246291911,2e-15,Choptuik,,,solved,1,delta_all.csv
@@ -935,6 +958,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,58.445811,1.8141377701064554024744223,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,58.469528,1.8140713020062091551169189,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,58.499174,1.8139882907756307070758833,2e-15,Choptuik,,,solved,1,delta_all.csv
+1,58.52882,1.8139053607597818787761396,6.9e-17,RT,32,194.84,solved,0,solver/rt/data/rt_large_D.csv
 1,58.52882,1.8139053607597830839541987,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,58.558466,1.8138225118391765917674199,2e-15,Choptuik,,,solved,1,delta_all.csv
 1,58.588112,1.8137397438945564030306828,2e-15,Choptuik,,,solved,1,delta_all.csv
@@ -1079,6 +1103,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,60.915822,1.8074842441078833148547649,2e-15,Choptuik,,107.0,solved,1,delta_all.csv
 1,60.921447,1.8074696872353498736740312,2e-15,Choptuik,,94.2,solved,1,delta_all.csv
 1,60.925947,1.8074580436082628406833862,2e-15,Choptuik,,25.1,solved,1,delta_all.csv
+1,60.93043,1.8074464456214750059767134,7.6e-17,RT,32,223.54,solved,1,solver/rt/data/rt_large_D.csv
 1,60.930447,1.8074464016438501257508079,2e-15,Choptuik,,30.0,solved,1,delta_all.csv
 1,60.936072,1.8074318515259205744121857,2e-15,Choptuik,,29.9,solved,1,delta_all.csv
 1,60.943103,1.8074136681764629940007523,2e-15,Choptuik,,29.7,solved,1,delta_all.csv
@@ -1227,6 +1252,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,63.631577,1.8007459264195651243203217,2e-15,Choptuik,,31.9,solved,1,delta_all.csv
 1,63.656545,1.8006865575924793952038405,2e-15,Choptuik,,25.3,solved,1,delta_all.csv
 1,63.675271,1.8006420605424152591334597,2e-15,Choptuik,,24.9,solved,1,delta_all.csv
+1,63.70336,1.8005753624389692786034520,8.4e-17,RT,32,239.01,solved,0,solver/rt/data/rt_large_D.csv
 1,63.70336,1.8005753624389703952947853,2e-15,Choptuik,,19.6,solved,1,delta_all.csv
 1,63.724426,1.8005253779856654655677819,2e-15,Choptuik,,22.0,solved,1,delta_all.csv
 1,63.740226,1.8004879094447118819568463,2e-15,Choptuik,,23.0,solved,1,delta_all.csv
@@ -1357,6 +1383,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,66.192004,1.7948837022179917360559683,2e-15,Choptuik,,28.6,solved,1,delta_all.csv
 1,66.204884,1.7948553232831275919676545,2e-15,Choptuik,,20.0,solved,1,delta_all.csv
 1,66.224205,1.7948127727296066929133780,2e-15,Choptuik,,32.2,solved,1,delta_all.csv
+1,66.238695,1.7947808772455724394611340,9.0e-17,RT,32,241.66,solved,0,solver/rt/data/rt_large_D.csv
 1,66.238695,1.7947808772455734640944782,2e-15,Choptuik,,23.7,solved,1,delta_all.csv
 1,66.260431,1.7947330571585143376443172,2e-15,Choptuik,,23.7,solved,1,delta_all.csv
 1,66.276733,1.7946972120336326472949759,2e-15,Choptuik,,26.2,solved,1,delta_all.csv
@@ -1670,6 +1697,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,69.298428,1.7883355813197482393219672,1.1e-15,Choptuik,32,107.0,solved,1,delta_all.csv
 1,69.299591,1.7883332364186094918608531,1.1e-15,Choptuik,32,103.7,solved,1,delta_all.csv
 1,69.3,1.7883324117896602858788108,1.0e-15,Choptuik,32,14.6,solved,1,delta_all.csv
+1,69.314901,1.7883023747139994345102659,9.6e-17,RT,32,220.66,solved,0,solver/rt/data/rt_large_D.csv
 1,69.314901,1.7883023747140003719884963,1.1e-15,Choptuik,32,18.5,solved,1,delta_all.csv
 1,69.315259,1.7883016532203131922270583,1.1e-15,Choptuik,32,20.8,solved,1,delta_all.csv
 1,69.333527,1.7882648464803337751203667,1.1e-15,Choptuik,32,105.0,solved,1,delta_all.csv
@@ -2070,6 +2098,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,71.986359,1.7831123997299781055892030,1.2e-15,Choptuik,32,106.0,solved,1,delta_all.csv
 1,71.991723,1.7831023549410981567738996,1.2e-15,Choptuik,32,101.7,solved,1,delta_all.csv
 1,71.993988,1.7830981138697470793496952,1.2e-15,Choptuik,32,19.1,solved,1,delta_all.csv
+1,72,1.7830868580304831721851814,3.5e-15,RT,32,182.31,solved,0,solver/rt/data/rt_large_D.csv
 1,72,1.7830868580304831706377254,2.9e-19,Choptuik,32,125.0,solved,1,delta_all.csv
 1,72.007629,1.7830725774236472889836244,1.2e-15,Choptuik,32,18.4,solved,1,delta_all.csv
 1,72.011921,1.7830645445863060278603831,1.2e-15,Choptuik,32,24.0,solved,1,delta_all.csv
@@ -2350,12 +2379,14 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,73.265722,1.7807570807362455141963036,1.4e-15,Choptuik,32,,solved,1,delta_all.csv
 1,74,1.7794409975025272407531546,3.5e-24,Gundlach,48,,solved,1,delta_all.csv
 1,74,1.7794409975025276876894771,1.4e-15,Choptuik,32,48.0,solved,0,delta_replaced.csv
+1,75,1.7776889161956174591703206,2.2e-15,RT,32,219.95,solved,0,solver/rt/data/rt_large_D.csv
 1,75,1.7776889161956174554883754,9.1e-24,Gundlach,48,,solved,1,delta_all.csv
 1,75,1.7776889161956170920146733,3.9e-15,Choptuik,32,47.4,solved,0,delta_replaced.csv
 1,76,1.7759816464488497434003276,2.2e-24,Gundlach,48,,solved,1,delta_all.csv
 1,76,1.7759816464488481797540628,7.6e-15,Choptuik,32,47.3,solved,0,delta_replaced.csv
 1,77,1.7743174875317933195769975,1.0e-23,Gundlach,48,,solved,1,delta_all.csv
 1,77,1.7743174875317901061885514,1.3e-14,Choptuik,32,47.6,solved,0,delta_replaced.csv
+1,78,1.7726948238514266646440061,6.6e-15,RT,32,209.18,solved,0,solver/rt/data/rt_large_D.csv
 1,78,1.7726948238514266585617947,1.4e-23,Gundlach,48,,solved,1,delta_all.csv
 1,78,1.7726948238514212898688165,2.0e-14,Choptuik,32,47.2,solved,0,delta_replaced.csv
 1,79,1.7711121196822104673721662,3.8e-24,Gundlach,48,,solved,1,delta_all.csv
@@ -2364,6 +2395,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,80,1.7695679142833651606812427,4.2e-14,Choptuik,32,46.7,solved,0,delta_replaced.csv
 1,81,1.7680608173705980895800843,1.3e-23,Gundlach,48,,solved,1,delta_all.csv
 1,81,1.7680608173705827340426643,5.7e-14,Choptuik,32,47.7,solved,0,delta_replaced.csv
+1,82,1.7665895049123543262457251,1.9e-13,RT,32,195.16,solved,0,solver/rt/data/rt_large_D.csv
 1,82,1.7665895049123543178976576,9.9e-25,Gundlach,48,,solved,1,delta_all.csv
 1,82,1.7665895049123343254412882,7.5e-14,Choptuik,32,46.7,solved,0,delta_replaced.csv
 1,83,1.7651527152241147912077106,1.7e-23,Gundlach,48,,solved,1,delta_all.csv
@@ -2372,6 +2404,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,84,1.7637492453359519932109560,1.2e-13,Choptuik,32,47.3,solved,0,delta_replaced.csv
 1,85,1.7623779476116959608228677,4.9e-24,Gundlach,48,,solved,1,delta_all.csv
 1,85,1.7623779476116577475805238,1.5e-13,Choptuik,32,47.6,solved,0,delta_replaced.csv
+1,86,1.7610377265988864204672116,1.2e-12,RT,32,244.92,solved,0,solver/rt/data/rt_large_D.csv
 1,86,1.7610377265988864140149191,2.0e-23,Gundlach,48,,solved,1,delta_all.csv
 1,86,1.7610377265988406411457139,1.9e-13,Choptuik,32,49.0,solved,0,delta_replaced.csv
 1,87,1.7597275360923520294229140,1.2e-23,Gundlach,48,,solved,1,delta_all.csv
@@ -2380,6 +2413,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,88,1.7584463763936178769026202,2.7e-13,Choptuik,32,49.0,solved,0,delta_replaced.csv
 1,89,1.7571932917520760193173686,2.4e-23,Gundlach,48,,solved,1,delta_all.csv
 1,89,1.7571932917520030828491078,3.2e-13,Choptuik,32,47.7,solved,0,delta_replaced.csv
+1,90,1.7559673679725325624629251,1.8e-11,RT,32,243.11,solved,0,solver/rt/data/rt_large_D.csv
 1,90,1.7559673679725325635513223,7.7e-24,Gundlach,48,,solved,1,delta_all.csv
 1,90,1.7559673679724491111720041,3.8e-13,Choptuik,32,47.6,solved,0,delta_replaced.csv
 1,91,1.7547677301787280821404091,1.9e-23,Gundlach,48,,solved,1,delta_all.csv
@@ -2390,6 +2424,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,93,1.7524439972051169740357061,5.7e-13,Choptuik,32,49.1,solved,0,delta_replaced.csv
 1,94,1.7513183306737538747070511,2.6e-23,Gundlach,48,,solved,1,delta_all.csv
 1,94,1.7513183306736216242257443,6.5e-13,Choptuik,32,49.8,solved,0,delta_replaced.csv
+1,95,1.7502158038613142419613740,2.6e-11,RT,32,273.23,solved,0,solver/rt/data/rt_large_D.csv
 1,95,1.7502158038613142676353299,1.8e-23,Gundlach,48,,solved,1,delta_all.csv
 1,95,1.7502158038611682922812603,7.3e-13,Choptuik,32,49.7,solved,0,delta_replaced.csv
 1,96,1.7491357095860622811583352,1.5e-23,Gundlach,48,,solved,1,delta_all.csv
@@ -2400,6 +2435,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,98,1.7470401312953032361596152,1.0e-12,Choptuik,32,49.4,solved,0,delta_replaced.csv
 1,99,1.7460233700900861776128218,3.3e-23,Gundlach,48,,solved,1,delta_all.csv
 1,99,1.7460233700898804188066658,1.1e-12,Choptuik,32,50.1,solved,0,delta_replaced.csv
+1,100,1.7450264844328230938272505,4.6e-09,RT,32,117.46,solved,0,solver/rt/data/rt_large_D.csv
 1,100,1.7450264844328231125426084,3.0e-23,Gundlach,48,,solved,1,delta_all.csv
 1,100,1.7450264844326014193517027,1.2e-12,Choptuik,32,49.6,solved,0,delta_replaced.csv
 1,101,1.7440488964776322220728451,1.2e-23,Gundlach,48,,solved,1,delta_all.csv
