@@ -20,7 +20,7 @@ rate is proved.
 | Theorem T: for every odd M ≥ 261, one zero of F_M in the ball of radius r_M = 1.33×10⁻¹⁴ around the center, real; \|Y_M − Y\| + \|ω_M − ω\| ≤ 1.55×10⁻¹⁴ (section 7) | *certified*: the lemmas of sections 4 to 6 are *proved* by hand; the numbers come from the certificate's log and `trunc_norms.py` | `nk_point.py`, `nk_fixed.py` (as A_all.md), python-flint; the log of the certificate run |
 | Y_M → Y in norm as M → ∞ (section 7.3) | *proved* from Theorem T | |
 | a rate \|Y_M − Y\| ≤ C e^(−σM) | not proved (section 7.4); *numerical evidence*: \|ω_M − ω\| falls by a factor 14 to 117 per step of M up to M = 17, then sits at the float64 floor (section 10) | |
-| every odd M from 1 to 39, and 45, 61, 101, 199, 259 | one zero of F_M each: *certified* by one run of `nk_point.py --cut=M` each (section 9.2, reviewed in [A_all_truncation_review2.md](A_all_truncation_review2.md)). The other odd M below 261 are not run or running | `nk_point.py` with the cut, `nk_fixed.py` |
+| every odd M from 1 to 181, and 199, 259 | one zero of F_M each: *certified* by one run of `nk_point.py --cut=M` each (section 9.2; the method and the runs at M = 1 to 13 are reviewed in [A_all_truncation_review2.md](A_all_truncation_review2.md)). With Theorem T′ from M = 135 on, no odd M is left without a certificate | `nk_point.py` with the cut, `nk_fixed.py` |
 | the second echoing solution at M = 3, 5, 7 | one zero of F_M each: *certified* by one run of `nk_point.py --cut=M --chain=1` each (section 9.3, reviewed in [A_all_truncation_chain_review.md](A_all_truncation_chain_review.md)) | `nk_point.py` with the cut and the chain, `nk_fixed.py` |
 | consequences for the multipliers S_ν (section 11) | *conditional* on H1 at each M, as A_stokes_link.md | |
 
@@ -447,8 +447,11 @@ are from runs with others.
 | 9 | 0.724 | 1.643894663426293852 | 0.999999444352296912 |
 | 11 | 0.746 | 1.643893737290170723 | 1.000000007731539448 |
 
-Every odd M from 1 to 39 closes, and so do 45, 61, 101, 199 and 259. Each row is one exact statement for that M: one
-zero of F_M within the radius given in the file, *certified* by the trusted code of A_all.md with the cut. At M = 7, X′
+Every odd M from 1 to 181 closes, and so do 199 and 259 (93 runs, the largest Z 0.780). Each row is one exact statement
+for that M: one zero of F_M within the radius given in the file, *certified* by the trusted code of A_all.md with the
+cut. [Theorem T′](A_all_truncation2.md) covers every odd M ≥ 135, so together **at D = ∞ the system with M harmonics has
+a certified solution for every odd M**. The runs from M = 43 on start from the full solution's center. Uniqueness is
+shown only within the ball in the file. At M = 7, X′
 times 2.1 and the frequency moved by 10⁻⁶ do not close.
 
 **Against Theorem A.** Theorem A(M) encloses the zeros of the jump conditions, by integrating the inner problem to ξ₁
@@ -577,7 +580,7 @@ S_ν^(M) = 0 for every odd ν ≤ M, at the profile (A, ω, B_ν, C_ν) read fro
   [A_simple_zero_review.md](A_simple_zero_review.md)); (c) a bound on S_ν^(M) at points near x_M uniform in M: Lemma C
   of A_stokes_link.md has K ≥ (M + 1)ω, so u₁ shrinks with M; (d) the Stokes weights e^(π|ν|ω/2) against the decay of
   the harmonics, the original form of P6 (P6_scope.md). This is the convergent-series form of the uniformity, not the
-  Stokes form; (e) the odd M below 135 with no run of their own (sections 9.2 and 9.3 list the runs).
+  Stokes form.
 
 ## 12. Wrong or unclear in the notes
 

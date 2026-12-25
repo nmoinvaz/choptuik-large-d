@@ -10,8 +10,8 @@ convergence (7.3), the log's constants (sections 5 and 8). Theorem T and its sec
 
 For every odd M ≥ M₀′ = 135 the system F_M with M harmonics at D = ∞ has exactly one zero within 1.08×10⁻¹⁴ of the
 certificate's center (4.02×10⁻¹⁵ for M ≥ 137). It is real, and it lies within 1.30×10⁻¹⁴ of the full solution (6.2×10⁻¹⁵
-for M ≥ 137). Theorem T had M₀ = 261. With the runs of section 9.2 of T (every odd M from 1 to 39), theorem T′ leaves
-the odd M from 41 to 133 (41, 43, 47 to 59, 63 to 99, 103 to 133) without a certificate here.
+for M ≥ 137). Theorem T had M₀ = 261. The runs of section 9.2 of T cover every odd M from 1 to 181, so with theorem T′
+every odd M has a certificate.
 
 | claim | status | trusted |
 |---|---|---|
