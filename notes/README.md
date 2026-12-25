@@ -6,6 +6,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | note | title |
 |---|---|
 | [ALL_HARMONICS_MAP.md](ALL_HARMONICS_MAP.md) | What the all-harmonics certificate settles in the old proof plan (#89, #361) |
+| [A_FINITE_D_LOW.md](A_FINITE_D_LOW.md) | Which form of the all-harmonics certificate reaches D 40 to 60 (#89, #361) |
 | [BAND1_CONNECTION.md](BAND1_CONNECTION.md) | Band 1's amplitude and Prop. 4's light-cone coefficient (#1131) |
 | [BEYOND_LIGHT_CONE.md](BEYOND_LIGHT_CONE.md) | A solver beyond the light cone: feasibility study |
 | [BIAS.md](BIAS.md) | The held harmonics' bias |
