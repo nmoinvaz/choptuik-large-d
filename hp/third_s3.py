@@ -2,16 +2,17 @@
 """The third echoing solution below D 14 (#1326) in form S: one solve per D and grid, by damped Newton.
 
     python3 third_s3.py OUTDIR --D=14,12 --states=S1.npz,S2.npz,... [--M=48 --kf=25 --deg=3 --ks=0 --kc=400 --threads=4
-        --tol=1e-22 --it=30 --hq=0 --mutate=none|sign] [--allow_unraw]
+        --tol=1e-19 --it=30 --hq=0 --mutate=none|sign] [--allow_unraw]
     python3 third_s3.py OUTDIR --D=14.2032 --states=S.npz --stages=15,19,23,25 [...]
 
 Each D starts from the polynomial in 1/(D - 2) through the --deg + 1 nearest states (second_walk.plain), each brought to
 --M points, and every solve joins the states. p1's harmonics 1 to --kf are free and those above are held at zero. --stages
-frees them in turn, each stage starting from the last. The Jacobian is double-double, with the center block's and Delta's
-columns in quad above M 48 (ladder_solve.py); --hq=1 takes the horizon's second block in quad as well.
+frees them in turn, each stage starting from the last. The Jacobian is double-double, enough below D 20, where Delta's gain is
+about 1e10; --hq=1 takes the center block's and Delta's columns in quad above M 48 (ladder_solve.py's rule for large D) and
+--hq=2 is ladder_solve.py's own Jacobian.
 
 A step is Newton's, damped until the next one from the same factors is shorter (Deuflhard's natural test). The end is
-max |F| <= --tol, or a full step below 1e-13. The record also has the gain (Delta's first-order change per unit of |F|),
+max |F| <= --tol, or a full step below 1e-10. The record also has the gain (Delta's first-order change per unit of |F|),
 the change of the residual under 300 more horizon terms and 40 more center terms, times the gain, and whether it solved.
 --ks=0 takes 704 up to M 48 and 1100 above.
 
@@ -41,20 +42,20 @@ from second_walk import plain  # noqa: E402
 
 class Lean(System):
     """System with a double-double Jacobian; quad columns only where double-double is known to fail"""
-    hq = False
+    hq = 0
 
     def jacobian(self, z):
-        if self.hq:
+        if self.hq == 2:
             return System.jacobian(self, z)
         j = [np.array(q) for q in self.s.jacobian_s([C(z[0]), C(z[1])], 0)]
-        if self.M > 48:  # as ladder_solve.py: the center block's and Delta's columns are 1e-22 off in double-double
+        if self.hq == 1 and self.M > 48:  # as ladder_solve.py: the center block's and Delta's columns are 1e-22 off in double-double
             cols = np.concatenate([np.arange(2 * self.M), [self.L - 1]])
             q = self.s.jacobian_sub_s([C(np.asarray(p)) for p in z[:4]], np.arange(self.L), cols)
             j[0][:, cols], j[1][:, cols] = np.asarray(q[0]), np.asarray(q[1])
         return tuple(self.untie(j))
 
 
-def setup(meta, D, kf, ks, kc, threads, zh, hq=False):
+def setup(meta, D, kf, ks, kc, threads, zh, hq=0):
     c = Lean(dict(meta, kc=kc), D, kf, threads, ks)
     c.hq = hq
     c.plan(zh, 1e-38)
@@ -93,11 +94,11 @@ def solve(c, z, tol, it_max, sign=1.0, say=""):
             q *= 0.5
         else:
             print(f"    {say}it {it}: no damping of the step {big:.1e} shortens the next one, |F| {nF:.1e}", flush=True)
-            return z, nF, big < 1e-13, lu
+            return z, nF, big < 1e-10, lu
         print(f"    {say}it {it}: |F| {nF:.2e} step {big:.1e} damping {q:.3g} theta {theta:.2g} Delta {zn[0][-1]:.13f} "
               f"{time.time() - t0:.0f} s", flush=True)
         z, f = zn, fn
-        if big < 1e-13 and q == 1.0:
+        if big < 1e-10 and q == 1.0:
             return z, float(np.abs(np.asarray(f[0])).max()), True, lu
     return z, float(np.abs(np.asarray(f[0])).max()), False, lu
 
@@ -132,7 +133,7 @@ def main():
     ap.add_argument("--ks", type=int, default=0)
     ap.add_argument("--kc", type=int, default=400)
     ap.add_argument("--threads", type=int, default=4)
-    ap.add_argument("--tol", type=float, default=1e-22)
+    ap.add_argument("--tol", type=float, default=1e-19)
     ap.add_argument("--it", type=int, default=30)
     ap.add_argument("--hq", type=int, default=0)
     ap.add_argument("--mutate", default="none", choices=["none", "sign"])
@@ -163,7 +164,7 @@ def main():
         z = [C(np.array(q)) for q in z8[:4]]
         for kf in [int(v) for v in a.stages.split(",")] if a.stages else [a.kf]:
             t0 = time.time()
-            c = setup(meta, D, kf, ks, a.kc, a.threads, z[0], bool(a.hq))
+            c = setup(meta, D, kf, ks, a.kc, a.threads, z[0], a.hq)
             z, nF, ok, lu = solve(c, z, a.tol, a.it, -1.0 if a.mutate == "sign" else 1.0, say=f"D {D} M {a.M} kf {kf} ")
             row = dict(D=D, M=a.M, kf=kf, ks=ks, kc=a.kc, solved=bool(ok), F=nF, start=[os.path.basename(p) for _, _, p in use],
                        start_D=[s[1]["D_str"] for s in use], mutate=a.mutate)
