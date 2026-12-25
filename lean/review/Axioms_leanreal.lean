@@ -1,0 +1,202 @@
+import DSS.NKReal
+import DSS.NKFieldWF
+import DSS.NKCenterData
+import DSS.NKCenters
+import DSS.NKNodes
+
+/-!
+Axioms of the theorems of `DSS/NKReal.lean`, `NKFieldWF.lean`, `NKCenterData.lean`, `NKCenters.lean`, `NKNodes.lean`
+(#1329, leanreal, proof/FORMAL.md rows 64 to 66). Run from `lean/` after `lake build`:
+
+    lake env lean review/Axioms_leanreal.lean
+
+Every theorem must list only propext, Classical.choice and Quot.sound (`decide +kernel` adds none).
+Made by `review/make_mustfail_leanreal.py` from the sources.
+-/
+
+-- NKReal
+set_option linter.unusedSectionVars false
+namespace DSS.NKAlgebra
+open Complex UniformSpace
+#print axioms rf_rf
+#print axioms rf_add
+#print axioms rf_zero
+variable {ρ : ℝ} [Fact (0 < ρ)]
+namespace Fin1
+#print axioms cf_refl
+#print axioms refl_single
+#print axioms refl_add
+#print axioms refl_smul
+#print axioms refl_zero
+#print axioms refl_one
+#print axioms refl_mul
+#print axioms norm_refl
+end Fin1
+#print axioms continuous_reflRH
+#print axioms tau_coe
+#print axioms continuous_tau
+#print axioms coef_tau
+#print axioms tau_tau
+#print axioms tau_smul
+#print axioms norm_tau
+#print axioms tau_diagA
+#print axioms tau_integ
+#print axioms tau_shiftDown
+#print axioms tau_uEl
+#print axioms tau_rr
+#print axioms tau_nuB
+#print axioms tau_hBdd
+#print axioms aA_rf
+#print axioms aB_rf
+#print axioms tau_Aop
+#print axioms tau_Bop
+#print axioms tau_Hop
+#print axioms tau_smul_real
+#print axioms tau_half
+#print axioms tau_exp
+#print axioms tau_cOf
+#print axioms tau_Wof
+#print axioms tau_Zof
+#print axioms tau_Gof
+#print axioms tau_Pof
+#print axioms tau_Phi
+#print axioms exists_unique_refl
+#print axioms tau_Efix
+#print axioms reflP_reflP
+#print axioms Fmap_reflP
+#print axioms thetaX_reflX
+#print axioms norm_reflX
+#print axioms Fx_reflX
+#print axioms reflX_mem_Xodd
+#print axioms norm_reflOdd
+#print axioms Fodd_reflOdd
+#print axioms conj_chi
+#print axioms conj_evT
+#print axioms evT_real
+#print axioms realSolution_of_fixed
+end DSS.NKAlgebra
+namespace DSS.NKReal
+open Metric Set DSS.NKCert DSS.NKBox DSS.NKNumbers DSS.NKStored DSS.NKCertificate DSS.NKAlgebra DSS.NKConcrete
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms re_ne_zero_of_mem_ball
+#print axioms boxHyp_realSolution
+#print axioms certificate_real
+end DSS.NKReal
+namespace DSS.NKReal
+open Metric Set DSS.NKCert DSS.NKBox DSS.NKNumbers DSS.NKStored DSS.NKCertificate DSS.NKAlgebra DSS.NKConcrete DSS.NKFinal
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms certificate_inf_real
+end DSS.NKReal
+
+-- NKFieldWF
+set_option linter.unusedSectionVars false
+namespace DSS.NKAlgebra
+open Metric Set Filter Topology
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms norm_exp_le
+#print axioms norm_exp_sub_one_le
+#print axioms norm_exp_sub_exp_le
+#print axioms norm_uEl_le
+#print axioms norm_uEl_mul_le
+#print axioms norm_real_smul
+#print axioms e1_nonneg
+#print axioms cOf_sub
+#print axioms Wof_sub
+#print axioms norm_Wof_sub_le
+#print axioms Pof_sub
+#print axioms Phi_inner_sub
+#print axioms lip_Phi
+#print axioms continuousAt_Phi_y
+#print axioms fieldContrE_of_lip
+end DSS.NKAlgebra
+namespace DSS.NKAlgebra
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms norm_Bop_near
+end DSS.NKAlgebra
+namespace DSS.NKAlgebra
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms e1_mono
+#print axioms qb_mono
+#print axioms norm_Wof_le
+#print axioms norm_Zof_le
+#print axioms norm_Pof_le
+end DSS.NKAlgebra
+namespace DSS.NKFieldWF
+open Metric Set Filter Topology DSS.NKAlgebra DSS.NKConcrete DSS.NKReal
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms fieldWF_of_numbers
+end DSS.NKFieldWF
+
+-- NKCenterData
+namespace DSS.NKCenterData
+open DSS.NKStored
+#print axioms floor1
+#print axioms floor2
+#print axioms floor3
+#print axioms floor4
+#print axioms omega_gap12
+#print axioms control_gap12_not
+#print axioms yBudget12_pos
+#print axioms omega_gap23
+#print axioms control_gap23_not
+#print axioms yBudget23_pos
+#print axioms omega_gap34
+#print axioms control_gap34_not
+#print axioms yBudget34_pos
+end DSS.NKCenterData
+
+-- NKCenters
+set_option linter.unusedSectionVars false
+namespace DSS.NKCenters
+open Metric Set DSS.NKAlgebra DSS.NKConcrete DSS.NKCert DSS.NKBox DSS.NKStored DSS.NKCenterData DSS.NKNumbers
+  DSS.NKCertificate Polynomial.Chebyshev
+section Poly
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+#print axioms sOf_right
+#print axioms sOf_left
+#print axioms continuous_chebPoly
+#print axioms chebPoly_right
+#print axioms chebPoly_left
+end Poly
+section Parts
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms omegaR_apply
+#print axioms omegaR_chebPoly
+#print axioms dist_eq_parts
+#print axioms omegaR_right
+#print axioms omegaR_left
+#print axioms omega_join
+#print axioms floor_le
+end Parts
+end DSS.NKCenters
+namespace DSS.NKCenters
+open Metric Set DSS.NKAlgebra DSS.NKConcrete DSS.NKCert DSS.NKBox DSS.NKStored DSS.NKCenterData DSS.NKNumbers
+  DSS.NKCertificate DSS.NKReal Polynomial.Chebyshev
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms reflOdd_real_smul
+#print axioms reflOdd_chebPoly
+#print axioms join_le
+#print axioms inf_zero_eq_branch
+end DSS.NKCenters
+namespace DSS.NKCenters
+open Metric Set DSS.NKAlgebra DSS.NKConcrete DSS.NKCert DSS.NKBox DSS.NKStored DSS.NKCenterData DSS.NKNumbers
+  DSS.NKCertificate DSS.NKReal Polynomial.Chebyshev
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms box_r_lt_one
+#print axioms gap_of_floor
+#print axioms certificate_poly
+end DSS.NKCenters
+
+-- NKNodes
+set_option linter.unusedSectionVars false
+namespace DSS.NKNodes
+open Polynomial.Chebyshev Finset
+section Banach
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+#print axioms ez_banach
+#print axioms nodes_to_box
+#print axioms tail_bound
+#print axioms nodes_to_box_series
+end Banach
+end DSS.NKNodes
+
