@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""no_echo_late.py [--n=20:200] [--forecast] [--csv=FILE] [--mutate=phase|sign]: the late constant of the recursion of Theorem 2 (notes/NEW_MATH.md) against
+"""no_echo_late.py [--n=20:200] [--forecast] [--csv=FILE] [--members=FILE] [--mutate=phase|sign]: the late constant of the recursion of Theorem 2 (notes/NEW_MATH.md) against
 its large-n form (notes/NO_ECHO_LARGE_D.md).
 
     a_1 = 1,  a_j = -a_(j-1) + (1/n)[(w + psi)^2 psi']_j,     S(n) = lim a_j / ( n^(5/4) 2^(n/2-2) e^(-3n/8) (4/n)^g Gamma(g) ),  g = j + 2 - n/2.
 Forecast:  S(n) = -(2 s0/pi) sin(pi n/2 - pi/4) (1 + O(n^(-1/2))),  so the sign at an integer n is + for n = 0, 3 mod 4 and - for n = 1, 2 mod 4, and |S(n)| tends to
 sqrt(2) s0/pi.  s0 > 0 is the late constant of the problem at the critical point, F = 1 + x F^2 (F + 4 x F_x), F = sum c_k x^k:  c_k ~ (s0/pi) 4^(k+5/4) Gamma(k+5/4).
 Limits in j and k by Richardson's rule in 1/j (numbers, not enclosures). PASS: every sign is as forecast and | |S| pi/(sqrt(2) s0) - 1 | < 3/sqrt(n).
---mutate=phase moves the forecast by a quarter turn, --mutate=sign flips the sign of the linear term -a_(j-1) of the recursion; both must fail."""
+--members=FILE checks instead that the difference of the center's and the cone's series (no_echo_rule.py, 600 bits) changes sign within 1e-6 of each N of FILE.
+--mutate=phase moves the forecast by a quarter turn, --mutate=sign flips the sign of the linear term -a_(j-1) of the recursion; both must fail (with --members, phase shifts each N by 1e-5)."""
 import csv
 import sys
 
@@ -51,6 +52,12 @@ def S_of_n(n, J, m=40):
 
 
 if __name__ == "__main__":
+    if "members" in kw:
+        path, sys.argv = kw["members"], sys.argv[:1]; from no_echo_rule import gap
+        ctx.prec = 600; bad = 0
+        for v in csv.DictReader(open(path)):
+            n, N, e = arb(v["n"]), arb(v["N"]) + (arb("1e-5") if mut == "phase" else 0), arb("1e-6"); ok = bool(gap(n, N - e)[0] * gap(n, N + e)[0] < 0); bad += not ok; print(f"n {v['n']}  N {v['N']}: {'sign change OK' if ok else 'no sign change FAIL'}", flush=True)
+        print("PASS" if not bad else "FAIL"); sys.exit(bad > 0)
     K = 300; c = tip(K); q = arb(5) / 4; v = {k: c[k] * arb.pi() / (arb(4)**(k + q) * (k + q).gamma()) for k in range(K - 30, K + 1)}
     s0, s1 = richardson(v, K, 30), richardson(v, K, 24); print(f"s0 = {s0.mid().str(15, radius=False)}  (second order: {s1.mid().str(15, radius=False)}), least c_k: {min(float(x) for x in c[:20]):g}")
     lo, hi = (int(x) for x in kw.get("n", "20:200").split(":")); step = int(kw.get("step", 1)); bad, rows = 0, []

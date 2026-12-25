@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""no_echo_large_D.py [--quick] [--csv=FILE] [--mutate=ode|koebe|phase]: checks of the proof in notes/NO_ECHO_LARGE_D.md.
+"""no_echo_large_D.py [--quick] [--csv=FILE] [--members=FILE] [--mutate=ode|koebe|phase]: checks of the proof in notes/NO_ECHO_LARGE_D.md.
 
 Symbolic (sympy), with zeta = 1/(1 - U), U = (1 + w)^2/Q, F = (1 + w)(1 - psi) = 1 + f, kappa = Q/(1 - Q), L = N - n/2, z = zeta - 1:
 A1  the plane system of Theorem 1 becomes (1).            A2  (2) in the strip variable omega, and p, q, l through a1, a2, a3.
@@ -11,6 +11,7 @@ C   the phase of the difference: theta = L + 1/4 - arg(delta)/pi mod 1 tends to 
     PASS if |theta| < 1.2/r and |r theta - b (1 - Q/2)| < 1/r.
 D   the criterion "delta is real at omega_t" against members made by other code (no_echo_rule.csv, series at the center and at the cone, 600 bits): |L - m - 3/4 - theta| < 1e-9.
 E   kappa = infinity, n = 1.5 to 11: the difference at zeta = -2 over its large-n form, 2 s0 n^(5/4) |z|^(5/2) |zeta|^(-1/2) e^(Re omega), is not 0 (PASS above 0.5).
+--members writes the members with 8 < N < 16 at n = 4, 6.109774, 8.167782, the first zeros of S(n), by the same criterion, and stops (no_echo_late.py --members checks them).
 --mutate=ode changes a coefficient of (1), koebe leaves the strip's height out of d, phase leaves the factor zeta^(-1/2) out of theta's count; each must fail."""
 import csv
 import sys
@@ -18,6 +19,7 @@ import sys
 import numpy as np
 import sympy as sp
 from scipy.integrate import solve_ivp
+from scipy.optimize import brentq
 
 kw = dict((a[2:].split("=", 1) + ["1"])[:2] for a in sys.argv[1:] if a.startswith("--")); mut = kw.get("mutate"); bad = 0
 
@@ -73,7 +75,7 @@ def phase(lam, ka, R=4.0):
     def go(w0, y, w1, G): d = w1 - w0; return solve_ivp(lambda t, y: [d * v for v in G(y)], (0, 1), y, method="DOP853", rtol=1e-12, atol=1e-16).y[:, -1]
     one = lambda y: [ds(y[0]), rhs(y[0], y[1])]; out = []
     for sg in (-1, 1):                                                       # -1: the center's solution, +1: the other; from Re omega = 40 along a horizontal line
-        w = sg * 1j * R; s = inverse(w, 1 + 2 * np.sqrt(R / lam) * np.exp(1j * np.pi * (1 - sg * 0.5) / 2)); s = go(w, [s, 0j], w + 40, lambda y: [ds(y[0]), 0])[0]
+        w0 = sg * 1j * min(R, 0.01 * lam); w = sg * 1j * R; s = inverse(w0, 1 + 2 * np.sqrt(abs(w0) / lam) * np.exp(1j * np.pi * (1 - sg * 0.5) / 2)); s = go(w, go(w0, [s, 0j], w, lambda y: [ds(y[0]), 0]), w + 40, lambda y: [ds(y[0]), 0])[0]
         y = go(w + 40, [s, -(s + ka) / (1 + ka) / (lam * (s - 1)**2)], w, one); y = go(w, y, -2 * R + w, one); out.append(go(-2 * R + w, y, -2 * R + 0j, one))
     def both(y):
         s, a, b = y[0], y[1], y[2]; c = (s + ka) / (1 + ka); D = lambda f: 1 + 2 * s * f + s * s * f * f / c
@@ -90,7 +92,24 @@ def small(n, rho=2.0):
     return (fc - f) / (2 * 0.13281292462752 * n**1.25 * (rho + 1)**2.5 * rho**-0.5 * np.exp(-n / 2 * (rho + np.log(rho) + 1)))
 
 
+def members(n, lo, hi, step=0.1):
+    """the N in (lo, hi) where arg(delta) is a multiple of pi"""
+    g = lambda N: (lambda o: o[1] + 0.25 - o[3])(phase(n - n * n / (2 * N), 2 * N / n - 1, 3.0)); out = []; a, ga = lo, g(lo)
+    while a < hi - step / 2:
+        b = a + step; gb = g(b)
+        for m in range(int(np.floor(min(ga, gb))) + 1, int(np.floor(max(ga, gb))) + 1):
+            if abs(gb - ga) < 0.6: out.append(brentq(lambda N: g(N) - m, a, b, xtol=1e-10))
+        a, ga = b, gb
+    return out
+
+
 if __name__ == "__main__":
+    if "members" in kw:
+        with open(kw["members"], "w", newline="") as h:
+            out = csv.writer(h, lineterminator="\n"); out.writerow(["n", "N"])
+            for n in (4, 6.109774, 8.167782):
+                v = members(n, 8.05, 16.05); print(f"n {n}: " + " ".join(f"{N:.7f}" for N in v)); out.writerows([[n, f"{N:.8f}"] for N in v])
+        sys.exit(0)
     symbolic(); koebe(); rows = []
     for ka in (0.05, 1.0, 30.0):
         for lam in ((50.0, 200.0) if "quick" in kw else (50.0, 200.0, 800.0, 3200.0)):
