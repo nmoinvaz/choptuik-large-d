@@ -3,19 +3,29 @@
 rows at D = 5 to 5.5 that uses published values only: polynomials through that table at D <= 4.3 and the later paper of three of the authors
 (arXiv:2611.07007, D >= 5.75, the rows EEG2026 of hp/data/delta_published_compare.csv) are read at D = 5 and 5.5.
 
-  python3 paper_review_phys_table3.py COMPARE.csv [--mutate=shift]
-paper_review_phys_table3.csv: D, the printed period, ours (hp/data/solutions_all_D.csv; interpolated in D through 8 rows where how = interp).
+  python3 paper_review_phys_table3.py hp/data/published_table3_eegj.csv hp/data/delta_published_compare.csv hp/data/solutions_all_D.csv [--mutate=shift]
+Our period at a printed D is the stored row, or a polynomial in 1/(D-2) through
+the 7 solved rows on each side (leaving a row out misses it by at most 3.2e-11 between D = 4.25 and 5.5). (The referee read the printed table on his own from
+the arXiv PDF; the 258 rows agreed with published_table3_eegj.csv in every value on 2026-12-25, so only that file is kept.)
 Exit 1 if a fit with residual below 2e-6 misses our period by more than 1e-4, or if the table agrees with ours to 1e-5 at D = 5.
 Control: shift (3e-4 added to every later value), exit 1."""
 import csv
-import os
 import sys
 
 import numpy as np
 
-HERE = os.path.dirname(os.path.abspath(__file__)); mut = "--mutate=shift" in sys.argv
-T = [(float(r["D"]), float(r["table3"]), float(r["ours"])) for r in csv.DictReader(open(os.path.join(HERE, "paper_review_phys_table3.csv")))]
-G = [(float(r["D"]), float(r["published_Delta"]) + 3e-4 * mut) for r in csv.DictReader(open(sys.argv[1])) if r["published_ref"] == "EEG2026"]
+arg = [v for v in sys.argv[1:] if not v.startswith("--")]; mut = "--mutate=shift" in sys.argv; rows = lambda f: list(csv.DictReader(v for v in open(f) if not v.startswith("#")))
+R = sorted({float(r["D"]): float(r["Delta"]) for r in rows(arg[2]) if r["solution"] == "1" and r["best"] == "1" and r["grade"] == "solved" and r["D"] != "inf" and 3 < float(r["D"]) < 12}.items())
+
+
+def near(d):
+    if d in dict(R): return dict(R)[d]
+    k = sum(x < d for x, _ in R); p = [(1 / (x - 2), v) for x, v in R[max(k - 7, 0): k + 7]]; d = 1 / (d - 2)
+    return sum(v * np.prod([(d - x) / (u - x) for x, _ in p if x != u]) for u, v in p)
+
+
+T = [(float(r["D"]), float(r["Delta"]), near(float(r["D"]))) for r in rows(arg[0])]
+G = [(float(r["D"]), float(r["published_Delta"]) + 3e-4 * mut) for r in rows(arg[1]) if r["published_ref"] == "EEG2026"]
 for a, b in ((3, 4), (4, 4.3), (4.3, 4.5), (4.5, 5), (5, 5.5)):
     v = [abs(t - o) for d, t, o in T if a < d <= b]; print(f"{a} < D <= {b}: {len(v)} rows, largest difference {max(v):.1e}")
 ours = {d: o for d, _, o in T}; table = {d: t for d, t, _ in T}; got = []

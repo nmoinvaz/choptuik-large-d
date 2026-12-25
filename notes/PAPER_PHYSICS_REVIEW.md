@@ -96,10 +96,13 @@ whole table and compared it with ours (interpolated where we have no row).
 | above 4.5, to 5 | 70 | 6.1e-5 |
 | above 5, to 5.5 | 39 | 5.1e-4 |
 
+The papers agent then read the same table on its own. The two readings have the same 258 dimensions, and no value differs.
+Its file is the one kept.
+
 At D = 5 they print 3.22176 +- 1e-5 and 0.41322 +- 1e-5. We have 3.2217019 and 0.4131269, six and nine of their errors
 away. The authors' later paper settles it without our data. I fitted one polynomial to Table 3 at D from 3.6 to 4.3 and to
-Ref. [14] from D = 5.75 to 9, 10 or 12, 22 fits with residuals below 2e-6 (`paper_review_phys_table3.py`, with the 258
-rows in `paper_review_phys_table3.csv`; its control `--mutate=shift` exits 1). They give 3.22170 (from 3.22167 to 3.22173) at
+Ref. [14] from D = 5.75 to 9, 10 or 12, 22 fits with residuals below 2e-6 (`paper_review_phys_table3.py`, which reads
+`hp/data/published_table3_eegj.csv`; its control `--mutate=shift` exits 1). They give 3.22170 (from 3.22167 to 3.22173) at
 D = 5 and 3.10968 at 5.5. Ours are 3.221702 and 3.109683, theirs 3.221761 and 3.110196. So Table 3 is off there, and the
 cause is known: both papers say that their expansion at the light cone, cut at low order, cannot tell the analytic
 solution from the singular one as D grows. Text for line 298:
