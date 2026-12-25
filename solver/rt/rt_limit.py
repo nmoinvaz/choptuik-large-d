@@ -6,6 +6,7 @@
     python3 solver/rt/rt_limit.py delta -o solver/rt/data/rt_limit_delta.csv [--mutate=shift]   (also rt_limit_delta_L.csv)
     python3 solver/rt/rt_limit.py extrap --dir DIR -o solver/rt/data/rt_limit_extrap.csv [--mutate=dropW|constraint]
     python3 solver/rt/rt_limit.py ident --dir DIR [--mutate=sign]                                    Delta from B at the cone against the state's
+    python3 solver/rt/rt_limit.py turn [--mutate=above]                                              the minimum of Delta near D 3.0011, from rt_values.csv
     python3 solver/rt/rt_limit.py summary                                                  the note's tables, from the CSVs
     python3 solver/rt/rt_limit.py graph -o solver/rt/rt_limit.svg                          Delta and its slope (hp/data_graphs.py)
 
@@ -817,6 +818,45 @@ def run_summary():
     print("d2(t, 0) and d3(t, 0) at D 3.003: sup", d2["sup"], d3["sup"], "mean", d2["mean"], d3["mean"])
 
 
+def run_turn(mutate=None):
+    """The minimum of the first solution's Delta: polynomials through its lowest 3 to 8 points in D - 3 and in sqrt(D - 3)."""
+    from mpmath import mp, mpf, matrix, lu_solve, polyroots
+    mp.dps = 40
+    best = {}
+    with open(os.path.join(HERE, "data", "rt_values.csv"), newline="") as f:
+        for r in csv.DictReader(f):
+            D = mpf(r["D_solved"])
+            if r["solution"] == "1" and (D not in best or int(r["M"]) > best[D][0]) and not (mutate == "above" and D < mpf("3.0012")):
+                best[D] = (int(r["M"]), mpf(r["Delta"]))
+    rows = sorted((D - 3, v[1], v[0]) for D, v in best.items())
+    for e, d, M in rows[:8]:
+        print(f"D {mp.nstr(3 + e, 10):12} Delta {mp.nstr(d, 16):19} M {M}")
+    ends = []
+    for name, var, back in (("D - 3", lambda e: e, lambda x: x), ("sqrt(D - 3)", mp.sqrt, lambda x: x * x)):
+        for k in range(3, 9):
+            x = [var(e) for e, _, _ in rows[:k]]
+            s = max(x)
+            A = matrix(k, k)
+            for i in range(k):
+                for j in range(k):
+                    A[i, j] = (x[i] / s) ** j
+            c = lu_solve(A, matrix([d for _, d, _ in rows[:k]]))
+            roots = polyroots([c[j] * j for j in range(1, k)][::-1], maxsteps=500, extraprec=200)
+            inside = [z.real for z in roots if abs(z.imag) < mpf(10) ** -20 and min(x) / s < z.real < 1]
+            mins = [z for z in inside if sum(c[j] * j * (j - 1) * z ** (j - 2) for j in range(2, k)) > 0]
+            if len(mins) != 1:
+                print(f"turn: FAIL, {len(mins)} minima inside the lowest {k} points in {name}")
+                return 1
+            D, v = 3 + back(mins[0] * s), sum(c[j] * mins[0] ** j for j in range(k))
+            ends.append((D, v))
+            low = sum(c[j] * (var(mpf("0.0005")) / s) ** j for j in range(k))
+            print(f"through {k} points in {name:12} minimum at D {mp.nstr(D, 9)}, Delta {mp.nstr(v, 8)}; "
+                  f"extrapolated Delta(3.0005) {mp.nstr(low, 6)}, Delta(3) {mp.nstr(c[0], 4)}")
+    print(f"turn: PASS, D {mp.nstr(min(e[0] for e in ends), 8)} to {mp.nstr(max(e[0] for e in ends), 8)}, "
+          f"Delta {mp.nstr(min(e[1] for e in ends), 7)} to {mp.nstr(max(e[1] for e in ends), 7)} (spread over the interpolations)")
+    return 0
+
+
 def run_ident(mutate=None):
     """Delta = 4 pi mu / (1 - (D - 3) <a_h^2 - 1>) (notes/RT_FORMULATION.md section 2), with a_h^2 = 1 / B at the light cone from the
     frame fields, against the state's Delta. <.> is a mean over tau; here over t, which differs by the weight of tau against t at xi = 1,
@@ -835,7 +875,7 @@ def run_ident(mutate=None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["eqs", "fields", "laws", "delta", "extrap", "graph", "summary", "ident"])
+    ap.add_argument("cmd", choices=["eqs", "fields", "laws", "delta", "extrap", "graph", "summary", "ident", "turn"])
     ap.add_argument("args", nargs="*")
     ap.add_argument("-o", dest="o")
     ap.add_argument("--mutate")
@@ -850,6 +890,8 @@ def main():
         run_laws(a.args[0], a.o, a.mutate)
     if a.cmd == "ident":
         sys.exit(run_ident(a.mutate))
+    if a.cmd == "turn":
+        sys.exit(run_turn(a.mutate))
     if a.cmd == "summary":
         run_summary()
     if a.cmd == "graph":
