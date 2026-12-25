@@ -40,9 +40,9 @@ At the threshold of black-hole formation a collapsing massless scalar field appr
 ever smaller scales, by a factor $e^{-\Delta}$ each time. We prove, with computer assistance, that such an echoing
 solution exists in every dimension $D\ge\Dlow$. Its period is enclosed at every $D$, for example
 $\Delta(1000)=1.65424085414589\pm5.2\times10^{-14}$. The solutions form one continuous branch that ends, at $D=\infty$,
-at a solution with period $\Dinf=1.643893745125357514\pm8.7\times10^{-19}$. For $D\ge2002$ the solution has exactly one
-growing spherical mode that is analytic up to and across the past light cone, apart from the two shifts of the
-coordinates. Its rate tends to $2$, so the critical exponent tends to $1/2$. A second echoing solution exists at
+at a solution with period $\Dinf=1.643893745125357514\pm8.7\times10^{-19}$. For $D\ge2002$ the solution has, besides
+the shift of time, exactly one growing spherical mode that is analytic up to and across the past light cone. Its rate
+tends to $2$, so the critical exponent, the inverse of this rate, tends to $1/2$. A second echoing solution exists at
 $D=\infty$, with period $1.496022781007737\pm5.3\times10^{-16}$, and it continues to all sufficiently large $D$. No
 condition is imposed on the period: it is fixed by the convergence of the power series at the center. We do not treat
 non-spherical modes, the region far outside the light cone, or the approach of generic data to the solution.
@@ -64,8 +64,8 @@ Gundlach computed the solution directly, as an eigenvalue problem for $\Delta$~\
 and Trubowitz proved that it exists in $D=4$, with computer assistance~\cite{ReitererTrubowitz2019}. They enclose half
 the period to about 80 digits and do not study perturbations. In high dimension General Relativity
 simplifies~\cite{EmparanSuzukiTanabe2013,EmparanHerzog2020}. Ecker, Ecker and Grumiller expanded the echoing solution in
-$1/D$~\cite{EckerEckerGrumiller2026} and found numerically, up to $D=200$, that $\Delta$ tends to about
-$1.6439$~\cite{EckerEckerGrumiller2026b}.
+$1/D$~\cite{EckerEckerGrumiller2026} and found numerically, up to $D=200$, the fit
+$\Delta\approx1.6439+10.37/D$~\cite{EckerEckerGrumiller2026b}.
 
 This paper proves the following. The word \emph{certified} marks a statement whose proof includes a computation with
 rigorous error bounds.
@@ -96,11 +96,16 @@ $D=44$.}
 \end{figure}
 
 We compared these statements with the closest works we found. Reiterer and Trubowitz~\cite{ReitererTrubowitz2019} treat
-$D=4$. Cadiot, Ionescu and Palasek~\cite{CadiotIonescuPalasek2026} prove that echoing profiles of a nonlinear wave
-equation exist in three pairs of dimension and power, with a contraction in Fourier--Chebyshev coefficients. The works on
-large $D$ are formal or numerical, among them Clark and Pimentel's on continuously self-similar scalar and fluid
-collapse~\cite{ClarkPimentel2025,ClarkPimentel2026}. In none of them did we find an existence proof for a range of
-dimensions or for the limit, a proved count of modes for the echoing scalar solution, or a second echoing solution.
+$D=4$. In the same dimension Cicortas and Kehle~\cite{CicortasKehle2026} construct echoing solutions outside the past
+light cone, smooth on it, with a small ratio of mass to radius. They leave the inside open. For nonlinear wave equations
+there are proofs in ranges of dimensions. Glogi\'c, Hilditch and Wallauch~\cite{GlogicHilditchWallauch2025} have echoing
+solutions of a wave-map-type equation in closed form in every dimension, and count their unstable directions. Cadiot,
+Ionescu and Palasek~\cite{CadiotIonescuPalasek2026} prove that echoing profiles exist for three pairs of dimension and
+power, with a contraction in Fourier--Chebyshev coefficients, and deduce blow-up in every higher dimension. The works on
+collapse at large $D$ are formal or numerical, among them Clark and Pimentel's on continuously self-similar scalar and
+fluid collapse~\cite{ClarkPimentel2025,ClarkPimentel2026}. In none of these works did we find, for the Einstein--scalar
+equations, an existence proof for a range of dimensions or for the limit, a proved count of modes of an echoing
+solution, or a second echoing solution.
 
 \section{Results}
 \label{sec:results}
@@ -137,7 +142,12 @@ real $n>1$. They also have a limit $e=0$, where
 \label{eq:limit}
 \end{equation}
 By \emph{the solution at $D=\infty$} we mean a solution of Eqs.~\eqref{eq:Y}--\eqref{eq:c} at $e=0$. It is not itself a
-spacetime of finite dimension.
+spacetime of finite dimension. It is a curve in motion. Take the plane with the metric $dX^2-dT^2$, and let a spacelike
+curve in it move along its normal with a speed equal to its curvature. At $D=\infty$ Eqs.~\eqref{eq:Y}--\eqref{eq:c}
+(checked symbolically, \file{solver/newmath/curve\_flow\_check.py}) describe this motion: $\sqrt{2n}\,\phi$ is the rapidity (hyperbolic angle) of the tangent, proper time at fixed $r$ is the
+arc length, and $r^2/(2n)$ is the time of the motion. The echoing solution is a curve that repeats itself, up to a
+translation, at the scale $e^{-\Delta}$. The limit equations are those of Rozali and Way~\cite[Eqs.~(2.8)]{RozaliWay2018}.
+Halldorsson classified the curves that move by scaling and by motions of the plane~\cite{Halldorsson2015}.
 
 We measure a function $f=\sum f_{j,\mu}u^je^{i\mu\theta}$ by
 \begin{equation}
@@ -217,8 +227,9 @@ $|Y_{0,1}|\ge2.719$.
 Item 3 says that the solution contains the past light cone of its singular point and passes through it smoothly. The
 equations in the usual coordinates are singular on that cone. No condition is imposed there.
 
-Theorem~\ref{th:main} collects Theorems~\ref{th:branch} and~\ref{th:spacetime}. The bound \eqref{eq:rate} follows from
-the stored derivative of the center of the ball with respect to $1/(D-2)$. Its small constant is the radius of the ball.
+Theorem~\ref{th:main} collects Theorems~\ref{th:branch} and~\ref{th:spacetime}. In Eq.~\eqref{eq:rate} the first term
+bounds the change of the period of the center, whose derivative with respect to $1/(D-2)$ is at most $10.3753$ on the
+whole range. The second is the sum of the errors of the period at $D$ and at $D=\infty$.
 
 \subsection{One growing mode}
 
@@ -242,7 +253,8 @@ At $D=\infty$ the third is exactly $\lambda=2$, and $\lambda(D)=2+O(1/D)$.
 \end{theorem}
 
 The first two only move the solution. So one growing mode is left, as a critical solution needs, and
-$\gamma=1/\lambda\to\frac12$.
+$\gamma=1/\lambda\to\frac12$. Rozali and Way found this value for oscillating scalar stars at large $D$, noted that numerical
+work at finite $D$ tends to it, and left open whether the two are the same~\cite{RozaliWay2018}.
 
 The value $2$ has a simple reason. At $D=\infty$ put $s=ut^2=r^2/n$, $y=Y/|t|$ and $z=Z/t^2$. Then
 Eqs.~\eqref{eq:Y}--\eqref{eq:c} become
@@ -363,20 +375,23 @@ number of such points in a rectangle is a winding number of a determinant. Three
 shows that the number is three. For $D\ge2002$ it is enough to check that no mode crosses the lines
 $\operatorname{Re}\lambda=-0.1$ and $1.5$.
 
-\emph{Earlier uses.} The scheme goes back to Lanford's proof of the Feigenbaum
-conjectures~\cite{Lanford1982}, which also counts expanding directions. Counting modes by a certified winding number is
+\emph{Earlier uses.} The contraction with an approximate inverse goes back to Lanford's proof of the Feigenbaum
+conjectures~\cite{Lanford1982}, which also counts expanding directions. Contractions that are uniform in a parameter, in
+Fourier or Chebyshev coefficients, are an established
+method~\cite{DayLessardMischaikow2007,LessardReinhardt2014}. Counting modes by a certified winding number is
 known from the stability of viscous shocks~\cite{BarkerZumbrun2016}.
 
 \section{Limits and open questions}
 
 The theorems leave the following open.
 \begin{itemize}
-\item Below $D=\Dlow$ there is a certificate at $D=175$ and at $150$, by one program, and nothing between. The range
-$4<D<\Dlow$ is open. The computed solution continues there without a gap~\cite{companion}.
+\item For $3<D<\Dlow$ there is a proof only at $D=4$~\cite{ReitererTrubowitz2019} and, by one program, at $D=175$ and
+at $150$. The computed solution continues there without a gap~\cite{companion}.
 \item The mode count has no certificate for $D<2002$. It covers spherical modes that are analytic up to $u=\rho$. Modes
 that are smooth but not analytic at the light cone, and non-spherical modes, are not covered.
 \item The solution is constructed up to $r=|t|\sqrt{n\rho}$. We do not prove what happens beyond, so we do not claim that
-the singularity is visible from far away.
+the singularity is visible from far away. Smooth echoing exteriors are known in $D=4$ when the ratio of mass to radius is
+small~\cite{CicortasKehle2026}.
 \item That collapse at the threshold approaches this solution is a statement about the dynamics. It is not proved.
 \item For real $D$ that is not an integer the theorems speak of Eqs.~\eqref{eq:Y}--\eqref{eq:c} only.
 \end{itemize}
@@ -391,22 +406,22 @@ reviewed the work.
 \begin{itemize}
 \item \emph{Programs.} Table~\ref{tab:programs} lists them. The bounds use ball arithmetic~\cite{Arb}, and double
 precision with explicit rounding bounds for the large matrices. We trust that arithmetic and the lemmas of the Appendices.
-\item \emph{Between $D=\Dlow$ and $240.1$} the branch rests on one program.
+\item \emph{One program only.} The branch between $D=\Dlow$ and $240.1$ and the mode count of Theorem~\ref{th:modes} rest
+on one program each. For the count, \file{mode\_box\_review.py} in ordinary double precision finds the same numbers at three $D$.
 \item \emph{Mutations.} The programs are also run on input broken on purpose, such as a shifted center or a dropped error
 term, and must then fail.
 \item \emph{Comparison with direct solves.} A separate solver, which imposes regularity at the center and at the light
-cone and shares only the equations, has 225 stored solutions for $200\le D\le299.6$. All lie inside the enclosures. At the
+cone and shares only the equations, has 224 stored solutions for $200\le D\le299.6$. All lie inside the enclosures. At the
 four finite dimensions of Table~\ref{tab:single} its period is within $1.3\times10^{-22}$ of the midpoint.
 \item \emph{Formal proof.} The step from the bounds to the branch is proved in Lean~4 with Mathlib, without
 \file{sorry}: \file{lean/DSS/NKCertificate.lean}, theorems \file{certificate} and \file{certificate\_inf}. Its hypotheses
-are the bounds of Table~\ref{tab:boxes}, the continuity of the center and the inverse in $e$, and the three distances at
-the joins. That the programs compute these bounds for the map of Appendix~\ref{app:map} is not formalized.
-\item \emph{This text.} \file{paper/math/check\_paper.py} compares every number printed here with the file it comes from.
+are the bounds $R$, $\kappa$ and $C$ on the four ranges, that $F$ is differentiable in the ball and continuous in $e$, that
+the center and $V$ are continuous in $e$ and $V$ is the identity plus an operator of finite rank, and the three distances
+at the joins. That the programs compute these bounds for the map of Appendix~\ref{app:map} is not formalized.
+\item \emph{This text.} \file{paper/math/check\_paper.py} compares every printed number of three or more
+digits with the stored output or, for the runs at $D=\infty$ and Theorem~\ref{th:trunc}, with the note that records it.
 \end{itemize}
 
-\onecolumngrid
-\clearpage
-\twocolumngrid
 \appendix
 
 \section{The equations and the map}
@@ -461,22 +476,25 @@ block and the identity on all other coefficients. Let $x_0=(\bar Y,\bar\omega)$ 
 
 \begin{lemma}
 \label{lem:contraction}
-Suppose that, for all $h$, $k$ and all $|x-x_0|\le\delta$,
+Let $F$ be twice differentiable on the ball $|x-x_0|\le\delta$. Suppose that, for all $h$, $k$ and all $x$ in the ball,
 \begin{gather*}
  |VF(x_0)|\le R,\qquad |(1-VF'(x_0))h|\le\kappa|h|,\\
  |VF''(x)(h,k)|\le C|h||k|,\\
  R+(\kappa-1)\delta+\tfrac12C\delta^2<0,\qquad \kappa+C\delta<1.
 \end{gather*}
-Then $F$ has exactly one zero with $|x-x_0|\le\delta$. It is real if $V$ commutes with
-$(Y_{j,\mu},\omega)\mapsto(\overline{Y_{j,-\mu}},\overline\omega)$.
+Then $F$ has exactly one zero with $|x-x_0|\le\delta$. If $F$ commutes with the reflection
+$(Y_{j,\mu},\omega)\mapsto(\overline{Y_{j,-\mu}},\overline\omega)$, the zero is real.
 \end{lemma}
 \begin{proof}
 The map $G(x)=x-VF(x)$ sends the ball into itself and contracts it by $\kappa+C\delta$, so it has one fixed point there.
 As $|1-VF'(x_0)|<1$, the operator $VF'(x_0)$ is invertible and $V$ is onto. Being a finite matrix plus the identity, $V$
-is then invertible, and fixed points are zeros of $F$. The reflection maps zeros in the ball to zeros in the ball.
+is then invertible, and fixed points are zeros of $F$. If $F$ commutes with the reflection, which fixes $x_0$ and keeps the norm,
+the image of the zero is a zero in the ball, so it is the same one.
 \end{proof}
 
-The Lean theorems \file{lemma2} and \file{lemma2\_real} (\file{NKCert.lean}) state this in any Banach space.
+The map of Eq.~\eqref{eq:F} commutes with the reflection, since the multipliers of $A$ and $B$ at $-\mu$ are the conjugates
+of those at $\mu$ when $\omega$ is conjugated. The Lean theorems \file{lemma2\_second} and \file{lemma2\_real}
+(\file{NKCert.lean}) state the lemma in any Banach space.
 
 \emph{The number $\kappa$.} The norm is a sum over coefficients, so $\kappa$ is the largest
 $|(1-VF'(x_0))h|$ over the unit vectors $h=\rho^{-j}u^je^{i\mu\theta}$ and $\omega$. Write $F'(x_0)h=h-Kh$. At $e=0$
@@ -542,13 +560,14 @@ $\operatorname{Re}e>-1/(2N_0+1)$. The error it makes for real $e$ is a tail in t
 \emph{Results.} Table~\ref{tab:boxes} gives $\kappa$ and the radii. The constants $C$ are $3.31\times10^8$,
 $5.49\times10^8$, $1.94\times10^9$ and $5.66\times10^9$.
 
-\emph{One curve.} In each range $x_0$, $V$ and $F$ are continuous in $e$, so the zero is. At the three common ends the two
+\emph{One curve.} In each range $x_0$, $V$ and $F$ are continuous in $e$, so the zero is. (At $e=0$ the operator $H$ is not
+continuous in norm. It enters $F$ only through $IH$ and in terms with a factor $e$, and $\norm{I(1-H)}\le\rho e_1$.) At the three common ends the two
 centers are $6.3\times10^{-19}$, $1.4\times10^{-17}$ and $1.5\times10^{-17}$ apart. The smaller ball then lies in the
-larger, and both hold the same zero. At $e=0$ a run on the first range with a smaller radius, $8.26\times10^{-15}$, has
-its center $1.05\times10^{-15}$ from that of the run at $D=\infty$. So that run's ball, of radius
-$1.4\times10^{-18}$, lies inside, and the curve ends at the solution of Eq.~\eqref{eq:Dinf}. This proves
-Theorem~\ref{th:branch}. The centers are explicit polynomials in $e$, and Eq.~\eqref{eq:rate} is a bound of the derivative of
-$2\pi/\bar\omega(e)$ over the whole first range by interval arithmetic.
+larger, and both hold the same zero. At $e=0$ the center of the first range is $1.05\times10^{-15}$ from that of the
+run at $D=\infty$. So that run's ball, of radius $1.4\times10^{-18}$, lies in the ball of radius $6.14\times10^{-13}$, and
+the curve ends at the solution of Eq.~\eqref{eq:Dinf}. This proves
+Theorem~\ref{th:branch}. Equation~\eqref{eq:rate} uses a bound of the derivative of $2\pi/\bar\omega(e)$ over
+the whole first range, in interval arithmetic.
 
 \section{The spacetime}
 \label{app:spacetime}
@@ -589,17 +608,30 @@ positive, so $E$ cannot fall below $0$. Hence $c\ge1$. Now $x-c\le0$ at $x=1$ an
 $\theta$ no ray leaves $[1,m]$, and the backward map over one period has a fixed point.
 \end{proof}
 
-Interval arithmetic over the balls of Theorem~\ref{th:branch}, in twelve pieces that cover all $e$ in $[0,1/198]$, gives
+A ray with $x>m$ has $\omega x'\ge x-m$. So $x-m$ grows at least like $1/|t|$, and the ray leaves $\Omega$ before $t=0$. A ray
+with $x<1$ falls to the center before $t=0$. So all rays in $\Omega$ that reach $t=r=0$ stay in $1\le x\le m$. The outermost of
+them is again periodic, and it is the past light cone of that point in $\Omega$.
+
+For the numbers we use, on the first three ranges, later runs with the smaller radii $8.35\times10^{-15}$,
+$1.33\times10^{-14}$ and $2.74\times10^{-13}$. At every $e$ their centers are at most $7.0\times10^{-17}$ from those of
+Table~\ref{tab:boxes}, so their balls lie inside and hold the same solutions. Interval arithmetic over these balls and that
+of the fourth range, in 128 intervals that cover all $e$ in $[0,1/198]$, gives
 $m\le1.5376$ and $em^2\le0.01167$, against $\rho=0.04003\ldots$ So the lemma applies at every $D\ge\Dlow$. The same run gives
 $|Y_{0,1}|\ge2.719$. The curvature at the center follows from $R=2n(\partial\phi)^2$. This proves
 Theorem~\ref{th:spacetime}.
 
-\emph{Proof of Corollary~\ref{cor:second}.} Compare $F$ at small $e$ with $F$ at $e=0$ in a fixed ball. $A$ changes by a
-factor of size at most $e$. $H$ changes by an amount that is not small, but $E$ enters only through $IE$ and with factors
-$e$, $e_1$, and $\norm{I(1-H)}\le\rho e_1$. So $F$ and its first two derivatives change by $O(e)$. The inequalities of
-Lemma~\ref{lem:contraction} are strict and survive with the same $V$. For both solutions this gives one zero at every
-large $n$, at a distance $O(1/n)$ from its limit. There $em^2\to0$ and Lemma~\ref{lem:cone} applies. The field at the center $Y(0,\theta)$ is not identically zero, since by
-Proposition~\ref{prop:formal} $Y$ would then vanish, so the curvature grows as in Theorem~\ref{th:spacetime}. \qed
+\emph{Proof of Corollary~\ref{cor:second}.} Take one of the two solutions at $e=0$ with its center, its matrix $V$ and its
+$\rho$, which is $\frac{41}{1024}$ or $\frac1{36}$. Compare $F$ at small $e>0$ with $F$ at $e=0$ on a ball a little larger
+than that of Lemma~\ref{lem:contraction}, for complex arguments. $A$ changes by an operator of norm $O(e)$. $H$ changes by
+an operator that is not small, but $E$ enters $F$ only through $IE$ and in terms with a factor $e$ or $e_1$, and
+$\norm{I(1-H)}\le\rho e_1$. So $F$ changes by $O(e)$ on the larger ball, and by Cauchy's estimate so do its first two
+derivatives on the smaller one. The inequalities of Lemma~\ref{lem:contraction} are strict and $V$ is bounded, so they
+survive. This gives one real zero at every large $n$, at a distance $O(1/n)$ from its limit.
+
+The proofs above then give properties 1 to 3, since $\sup c$ stays bounded and $em^2\to0$. For property 4, $\norm Y$ stays
+near its value at $e=0$, which is not $0$. So $Y\ne0$, and $Y(0,\theta)$ is not identically $0$ by
+Proposition~\ref{prop:formal}. Finally, the first solution has $Y_{0,1}\ne0$, so $\Delta$ is its least period. This is near
+$1.644$, and the second solution has a period near $1.496$, which is no multiple of it. So the two spacetimes differ. \qed
 
 \section{The modes}
 \label{app:modes}
@@ -641,13 +673,16 @@ by 42 pieces, with a bound for the whole piece in each. The largest column norm 
 $3.000000$ with an error bound of $2.3\times10^{-3}$, so it is $3$. The three known modes are therefore simple and there
 are no others.
 
-\emph{Every $D\ge2002$.} The solution is continuous in $e$ on $[0,1/2000]$, and so is $K(\lambda)$ in norm. The set of
+\emph{Every $D\ge2002$.} The solution is continuous in $e$ on $[0,1/2000]$, and so is $K(\lambda)$ in norm, for
+the same reason as $F$ in Appendix~\ref{app:boxes}. The set of
 modes is periodic with period $2i\omega(e)$, so in the coordinate $\operatorname{Im}\lambda/\omega(e)$ the strip has only
 two edges, $\operatorname{Re}\lambda=-0.1$ and a large value where $\norm{K(\lambda)}<1$. The number of modes can change
 with $e$ only if one crosses the line $-0.1$. The computation shows that none does: 43 pieces cover the line for all $e$
 in the range at once, with column norms at most $0.9661$. So the number is $3$. In the same way 17 pieces, with norms at
-most $0.7552$, show that none crosses $\operatorname{Re}\lambda=1.5$. One mode lies to the right of it at $e=0$, so one
-does at every $e$. Its mirror image is itself, so it is real. Rouch\'e's theorem in the same operator form gives
+most $0.7552$, show that none crosses $\operatorname{Re}\lambda=1.5$. One mode $\lambda(e)$ lies to the right of it at $e=0$, so
+one does at every $e$. It is simple, so it moves continuously with $e$. Its mirror image is itself modulo $2i\omega$, so it
+lies on $\operatorname{Im}\lambda=0$ or on $\operatorname{Im}\lambda=\omega$. These two lines stay a distance $\omega$ apart,
+and $\lambda(0)=2$. So $\lambda(e)$ is real for every $e$. Rouch\'e's theorem in the same operator form gives
 $\lambda-2=O(e)$. This proves Theorem~\ref{th:modes}. \qed
 
 \section{Convergence and selection}
@@ -691,8 +726,8 @@ leading coefficients vanish exactly when $v^+=v^-$. \qed
 \begin{table*}
 \caption{The certified statements and the programs behind them, in the folder \file{solver/inner\_conv} of
 Ref.~\cite{repo}. A second program was written separately, with other code for the bounds. The notes are in the folder
-\file{proof}. They give the commands and the stored output. The join of the branch to the run at $D=\infty$ is
-\file{paper/math/limit\_join.py}.}
+\file{proof}. They give the commands and the stored output. The programs \file{paper\_review\_*} are in
+\file{solver/newmath}. There \file{paper\_review\_math\_joins.py} compares the centers of all runs, and its header names their files in Ref.~\cite{rawdata}.}
 \label{tab:programs}
 \begin{ruledtabular}
 \begin{tabular}{llll}
@@ -703,14 +738,14 @@ Theorem~\ref{th:branch}, $D=\infty$ & \file{nk\_cert.py} & \file{nk\_second.py},
 Theorem~\ref{th:branch}, real $D\ge\Dlow$ & \file{nk\_box.py} & \file{nk\_box\_second.py}, $D\ge240.1$ &
 \file{A\_all.md}, \file{A\_all\_box\_second.md}\\
 Table~\ref{tab:single}, finite $D$ & \file{nk\_box\_second.py} & \file{nk\_point.py} & \file{A\_finite\_D.md}\\
-Eq.~\eqref{eq:rate} & \file{box\_rate.py} & none & \file{A\_all.md}\\
+Eq.~\eqref{eq:rate} & \file{box\_rate.py} & \file{paper\_review\_math\_rate.py} & \file{A\_all.md}\\
 Theorem~\ref{th:spacetime}, equations & \file{spacetime\_check.py} & \file{einstein\_check.py} &
 \file{A\_all\_spacetime.md}\\
-Theorem~\ref{th:spacetime}, numbers & \file{cone\_range.py} & reviewer's program & \file{A\_finite\_D.md}\\
-Theorem~\ref{th:modes} & \file{mode\_cert.py}, \file{mode\_box.py} & reviewer's checks & \file{A\_all\_modes.md}, \file{\ldots\_box.md}\\
+Theorem~\ref{th:spacetime}, numbers & \file{cone\_range.py} & \file{review\_cone\_range.py} & \file{A\_finite\_D.md}\\
+Theorem~\ref{th:modes} & \file{mode\_cert.py}, \file{mode\_box.py} & none & \file{A\_all\_modes.md}, \file{\ldots\_box.md}\\
 Theorem~\ref{th:second} & \file{nk\_point.py} & \file{nk\_second.py}, to $\pm4.7\times10^{-20}$ &
 \file{A\_all\_second.md}\\
-Theorem~\ref{th:trunc} & \file{trunc\_bound2.py} & reviewer's program & \file{A\_all\_truncation2.md}\\
+Theorem~\ref{th:trunc} & \file{trunc\_bound2.py} & \file{trunc\_review2\_check.py} & \file{A\_all\_truncation2.md}\\
 Table~\ref{tab:trunc} & \file{nk\_point.py} & \file{nk\_cut\_second.py} & \file{A\_all\_truncation2.md}\\
 \end{tabular}
 \end{ruledtabular}
@@ -745,12 +780,18 @@ Einstein--Klein--Gordon at large $D$, Phys.\ Rev.\ Lett.\ \textbf{136}, 191401 (
 at large $D$, arXiv:2611.07007 (2026).
 \bibitem{CadiotIonescuPalasek2026} M. Cadiot, A. D. Ionescu and S. Palasek, Finite-time blow-up for the real-valued
 defocusing energy-supercritical NLW, arXiv:2610.06678 (2026).
+\bibitem{CicortasKehle2026} S. Cicortas and C. Kehle, Discretely self-similar exterior-naked singularities for the
+Einstein-scalar field system, Arch.\ Ration.\ Mech.\ Anal.\ \textbf{250}, 37 (2026), arXiv:2412.09540.
+\bibitem{GlogicHilditchWallauch2025} I. Glogi\'c, D. Hilditch and D. Wallauch, Existence and stability of discretely
+self-similar blowup for a wave maps type equation, arXiv:2512.16623 (2025).
 \bibitem{ClarkPimentel2025} C. R. Clark and G. L. Pimentel, Black hole critical collapse in infinite dimensions:
 continuous self-similar solutions, J.\ High Energy Phys.\ \textbf{11} (2025) 017, arXiv:2504.10590.
 \bibitem{ClarkPimentel2026} C. R. Clark and G. L. Pimentel, To infinity and beyond: the perfect fluid critical spacetime,
 arXiv:2612.11914 (2026).
 \bibitem{RozaliWay2018} M. Rozali and B. Way, Gravitating scalar stars in the large $D$ limit, J.\ High Energy Phys.\
 \textbf{11} (2018) 106, arXiv:1807.10283.
+\bibitem{Halldorsson2015} H. P. Halldorsson, Self-similar solutions to the mean curvature flow in the Minkowski plane
+$\mathbb R^{1,1}$, J.\ reine angew.\ Math.\ \textbf{704}, 209 (2015), arXiv:1212.0276.
 \bibitem{Braaksma1992} B. L. J. Braaksma, Multisummability of formal power series solutions of nonlinear meromorphic
 differential equations, Ann.\ Inst.\ Fourier \textbf{42}, 517 (1992).
 \bibitem{Combescot1986} R. Combescot, T. Dombre, V. Hakim, Y. Pomeau and A. Pumir, Shape selection of Saffman--Taylor
@@ -763,6 +804,10 @@ Appl.\ Math.\ \textbf{85}, 129 (1991).
 Ration.\ Mech.\ Anal.\ \textbf{166}, 219 (2003).
 \bibitem{Lanford1982} O. E. Lanford III, A computer-assisted proof of the Feigenbaum conjectures, Bull.\ Amer.\ Math.\
 Soc.\ \textbf{6}, 427 (1982).
+\bibitem{DayLessardMischaikow2007} S. Day, J.-P. Lessard and K. Mischaikow, Validated continuation for equilibria of PDEs,
+SIAM J.\ Numer.\ Anal.\ \textbf{45}, 1398 (2007).
+\bibitem{LessardReinhardt2014} J.-P. Lessard and C. Reinhardt, Rigorous numerics for nonlinear differential equations using
+Chebyshev series, SIAM J.\ Numer.\ Anal.\ \textbf{52}, 1 (2014).
 \bibitem{BarkerZumbrun2016} B. Barker and K. Zumbrun, Numerical proof of stability of viscous shock profiles, Math.\ Models Methods Appl.\ Sci.\ \textbf{26}, 2451 (2016),
 arXiv:1601.00837.
 \bibitem{GohbergSigal1971} I. C. Gohberg and E. I. Sigal, An operator generalization of the logarithmic residue theorem
@@ -776,6 +821,8 @@ Philadelphia, 2019).
 \bibitem{companion} N. Moinvaziri, Critical collapse of a scalar field from three to infinitely many dimensions (in
 preparation).
 \bibitem{repo} N. Moinvaziri, choptuik-large-d: data, code and proofs, \url{https://github.com/nmoinvaz/choptuik-large-d}.
+\bibitem{rawdata} N. Moinvaziri, choptuik-large-d-raw: output of the computations,
+\url{https://github.com/nmoinvaz/choptuik-large-d-raw}.
 \end{thebibliography}
 
 \end{document}
