@@ -3,7 +3,8 @@
 
 A state is a series in v = u/(u + a), a = 4 r s0 with s0 of the separable solution, solved by ladder_newton
 (ladder_newton.cpp, which holds its build line).  Nothing of the two conditions of ladder_law.py or ladder_law_tail.py
-enters a start or a solve.  Commands that solve need --exe=FILE, the built ladder_newton.  OUT is a folder of states.
+enters a start or a solve; leap numbers its result by one of them.  Commands that solve need --exe=FILE, the built
+ladder_newton.  OUT is a folder of states.
 
     seed RAW OUT M J [n ...]      states OUT/nN.txt from s1..s4.json and s5..s7.npz of RAW (floating point, then solved)
     walk OUT n0 n1 M [--m=17] [--points=8] [--r=0.8] [--stay]
@@ -15,7 +16,8 @@ enters a start or a solve.  Commands that solve need --exe=FILE, the built ladde
         from solution m straight to n: held solves to the point that quadratics through 2 to 14 give, one free solve,
         the same guards
     leap OUT n M [--J=] [--off=]  from the four nearest solved states straight to n, one free solve: each number of the
-        start is a cubic in 1/omega^2 through them; the point and the guards as in jump, with cubics through all states;
+        start is a cubic in 1/omega^2 through them; the point and the guards as in jump, with cubics through all states,
+        and its number must come out of the turns of the phase between the two zigzags (gI of ladder_law.py);
         --off=1 starts one solution too high and must be refused
     ladder OUT n M1,M2,... J      the solved state n at each M in turn, as OUT/nN_Mm.txt, the last one as OUT/nN.txt
     verify OUT n ... [--m=25]     the solved state n (or its rung at --m harmonics) at J + 30 and at J + 30 with 0.8 a,
@@ -33,11 +35,11 @@ enters a start or a solve.  Commands that solve need --exe=FILE, the built ladde
         the zeros of g(A, omega) in a loop around solutions n0..n1, by its winding number; adds a row to
         data/ladder_law_count.csv
     solutions OUT ...             data/ladder_law_solutions.csv from the verify.csv of each OUT (a later OUT replaces
-    the
-        row of an earlier one), with the decimals that stand and a verdict; exit 1 and no table when a row is not good
+        the row of an earlier one), with the decimals that stand and a verdict; exit 1 and no table when a row is not
+        good
     rungs OUT ...                 data/ladder_law_rungs.csv: omega and A of every state OUT/nN_Mm.txt and
-    OUT/nN_Jup.txt,
-        so that each step in M and J can be read
+        OUT/nN_Jup.txt, so that each step in M and J can be read; data/ladder_law_second_a.csv: the same for
+        OUT/nN_a2.txt, solved in another map, with its change of omega
     jerror                        the change of Delta with more powers against ln|g|, from the tables in data/
     compare FILE1 FILE2           two states number by number; exit 1 when omega differs by more than 1e-15
     table OUT [--write=CSV]       omega, A, <F^2>/2, k, gR, gI of every state in OUT
@@ -416,8 +418,16 @@ def leap(out, n, M):
     off = (w - w1) / d[0], (A - A1) / d[1]
     same = listed(out, n, w, A, *d)
     print(f"solution {n}  M {M}  J {J}  omega {w:.12f}  A {A:.12f}  off the start by {off[0]:+.4f} {off[1]:+.4f} steps")
+    turn = {
+        m: law.conditions(quantities(o[3], o[4][0])[1], o[3])[1] / (2 * np.pi) - m for m, o in S.items() if m > n - 9
+    }
+    here = law.conditions(quantities(w, Y[0])[1], w)[1] / (2 * np.pi)
+    want = np.polyval(np.polyfit(list(turn), list(turn.values()), 2), n)
+    print(f"solution {n}  turns {here:.5f}, less the remainder {want:.5f} of those below: number {here - want:.5f}")
     if same:
         sys.exit(f"REFUSED: solution {n} came out as {same}, omega {w:.9f}")
+    if abs(here - want - n) > 0.1:
+        sys.exit(f"REFUSED: its number by the turns of the phase is {here - want:.3f}, not {n}")
     if np.hypot(*off) > 0.2:
         sys.exit(f"REFUSED: solution {n}: omega {w:.6f} A {A:.6f} is not the root near {w1:.6f} {A1:.6f}")
     os.replace(f"{out}/x{n}.txt", f"{out}/n{n}_M{M}.txt")
@@ -641,17 +651,24 @@ def jerror():
 
 
 def rungs(dirs):
-    R = {}
+    R, Q = {}, []
     for d in dirs:
-        for p in glob.glob(f"{d}/n*_M*.txt") + glob.glob(f"{d}/n*_Jup.txt"):
+        for p in sorted(glob.glob(f"{d}/n*_*.txt")):
             n, m = os.path.basename(p)[1:-4].split("_")
-            if n.isdigit() and (m == "Jup" or m[1:].isdigit()):
+            if n.isdigit() and (m == "Jup" or m[1:].isdigit() and m[0] == "M"):
                 M, J, a, w, Y, _ = read(p)
                 R[int(n), J, M] = [int(n), M, J, f"{a:.8f}", repr(float(w)), repr(float(abs(Y[0, 0])))]
+            elif n.isdigit() and m == "a2":
+                M, J, a, w, Y, _ = read(p)
+                Q.append([int(n), M, J, f"{a:.8f}", repr(float(w)), repr(float(abs(Y[0, 0])))])
+    head = ["solution", "M", "J", "a", "omega", "A"]
     with open(f"{HERE}/data/ladder_law_rungs.csv", "w", newline="") as f:
-        csv.writer(f, lineterminator="\n").writerows(
-            [["solution", "M", "J", "a", "omega", "A"]] + [R[k] for k in sorted(R)]
-        )
+        csv.writer(f, lineterminator="\n").writerows([head] + [R[k] for k in sorted(R)])
+    for q in Q:
+        o = [r for r in R.values() if r[0] == q[0] and r[1] == q[1]]
+        q.append(f"{float(q[4]) - float(max(o, key=lambda r: r[2])[4]):+.1e}" if o else "")
+    with open(f"{HERE}/data/ladder_law_second_a.csv", "w", newline="") as f:
+        csv.writer(f, lineterminator="\n").writerows([head + ["omega_change"]] + sorted(Q))
 
 
 def read_M(p):

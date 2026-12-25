@@ -2,8 +2,8 @@
 The echoing solutions at D = infinity by number, with the forecast to solution 100, and the scalar field at the center
 of three of them (#1326).
 
-    plot_ladder_inf.py forecast            data/ladder_inf_forecast.csv: omega of solutions 17 to 100 by four forms
-        fitted to solutions 2 to 14 (runs ladder_law_tail.py)
+    plot_ladder_inf.py forecast            data/ladder_inf_forecast.csv: omega of solutions 21 to 100 by four forms
+        fitted to solutions 2 to 20 (from ladder_law_tail.py forms)
     plot_ladder_inf.py center N.txt ...    data/ladder_inf_center.csv: the center's harmonics of the states nN.txt of
         ladder_climb.py
     plot_ladder_inf.py                     data/ladder_inf.svg, and the plotted numbers
@@ -13,7 +13,6 @@ import csv
 import math
 import os
 import re
-import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -22,20 +21,14 @@ sys.path.insert(0, f"{HERE}/../../hp")
 import data_graphs as G
 
 FORMS = ("zigzag, 6", "tail, 6", "plain, 6", "plain, 8")
-FIRST, LAST = 17, 100
+FIRST, LAST = 21, 100
 
 
 def forecast():
-    t = subprocess.run(
-        [sys.executable, f"{HERE}/ladder_law_tail.py", "forms", "--first=2", "--last=14", f"--to={LAST}"],
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
     F = {}
-    for n, f, w in re.findall(r"^ *(\d+)  (\w+, \d) +omega ([\d.]+)", t, re.M):
-        F.setdefault(int(n), {})[f] = w
-    rows = [[n] + [F[n][f] for f in FORMS] for n in range(FIRST, LAST + 1)]
+    for r in list(csv.reader(open(f"{D}/ladder_law_forms_forecast_2_{FIRST - 1}.csv")))[1:]:
+        F.setdefault(int(r[0]), {})[r[1]] = r[2]
+    rows = [[n] + [F[n][f.replace(",", "")] for f in FORMS] for n in range(FIRST, LAST + 1)]
     with open(f"{D}/ladder_inf_forecast.csv", "w", newline="") as o:
         csv.writer(o, lineterminator="\n").writerows(
             [["solution"] + ["omega_" + f.replace(", ", "_") for f in FORMS]] + rows
@@ -70,7 +63,7 @@ def draw():
         26,
         "The echoing solutions at infinite dimension",
         "Dots are solved. The line is the forecast of the form that misses least so far; the band runs over the four "
-        "forms tried, all fitted to solutions 2 to 14.",
+        "forms tried, all fitted to solutions 2 to 20.",
     )
     xm, ym = G.axes(
         svg,
@@ -145,7 +138,7 @@ def draw():
         svg,
         ["solver/inner_conv/data/ladder_law_states.csv, ladder_inf_forecast.csv, ladder_inf_center.csv"],
         None,
-        ["Solutions 1 to 11 have 6 decimals of \u0394 or more, 12 to 17 have 3 or 4; no forecast is proved"],
+        ["Solutions 1 to 11 have 6 decimals of \u0394 or more, 12 on have 4 or more; no forecast is proved"],
         y + 260 + 40,
         "https://github.com/nmoinvaz/choptuik-large-d",
     )

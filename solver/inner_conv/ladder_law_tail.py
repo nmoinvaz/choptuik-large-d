@@ -10,17 +10,16 @@ shape number.
 p and q are polynomials in l; everything else has no free number.
 
     states DIR ...                data/ladder_law_states.csv and data/ladder_law_shapes.csv (the center's harmonics)
-    from
-        the states DIR/nN.txt of ladder_climb.py
+        from the states DIR/nN.txt of ladder_climb.py
     table                         phase - 2 n, size and l of each state
     forms [--first=1] [--last=9] [--to=60] [--write]
         three forms with six free constants each, and two rivals, fitted to solutions first..last;
         data/ladder_law_forms_forecast.csv without --last, else every n up to --to in a file of its own:
-        data/ladder_law_forms_forecast_2_9.csv, data/ladder_law_forms_forecast_2_14.csv
-    score [2_9|2_14]              the committed forecasts against data/ladder_law_rungs.csv, with the last steps in M
-    and
-        J; a row counts when both are below a tenth of the difference between the two smallest misses:
-        data/ladder_law_scores_2_9.csv, data/ladder_law_scores_2_14.csv
+        data/ladder_law_forms_forecast_2_9.csv, data/ladder_law_forms_forecast_2_14.csv,
+        data/ladder_law_forms_forecast_2_20.csv
+    score [2_9|2_14|2_20]         the committed forecasts against data/ladder_law_rungs.csv, with the last steps in M
+        and J; a row counts when both are below a tenth of the difference between the two smallest misses:
+        data/ladder_law_scores_2_9.csv, data/ladder_law_scores_2_14.csv, data/ladder_law_scores_2_20.csv
     amplitude [--first=2] [--last=9] [--to=25] [--write]
         the zigzag form with one amplitude for both zigzags, four constants: data/ladder_law_amplitude_2_9.csv,
         data/ladder_law_amplitude_2_16.csv
