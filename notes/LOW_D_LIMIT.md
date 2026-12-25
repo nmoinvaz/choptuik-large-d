@@ -193,7 +193,8 @@ seeing that their spread, 0.03, was smaller than the gap to the n3-polynomials).
   the limit if it agrees and decide nothing if not; it needs a new multishoot equation set, not done.
 - **Not done:** the metric function c; the first correction in D − 3 (the six fields' laws do not tell n3 from √n3);
   F454's q_S; a second implementation of the fits (the rows are shared by every fit here, so the fits are not
-  independent of each other). The states are M = 96; rt_values.csv gives constraints 7×10⁻¹¹ to 4×10⁻¹⁰ for its rows at
-  D 3.0049–3.0075 and has none for D 3.003–3.004. No check at another M was made.
+  independent of each other). The states at D ≤ 3.01 are M = 96 solves; those at 3.015–3.04 are regrids of M = 64 solves
+  (low harmonics equal to 5×10⁻¹⁶). rt_values.csv gives constraints 7×10⁻¹¹ to 4×10⁻¹⁰ for its rows at D 3.0049–3.0075
+  and has none for D 3.003–3.004. No check at another M was made.
 - **Checks that can fail** (`--mutate=`): `eqs` r1, r2, split, wave, cone, constraint, scale; `laws` and `delta` shift;
   `extrap` dropW, constraint; `ident` sign. Each exits 1.
