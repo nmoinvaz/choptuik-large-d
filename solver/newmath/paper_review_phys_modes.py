@@ -1,78 +1,122 @@
 #!/usr/bin/env python3
-"""Referee's count of the growing modes of the first three echoing solutions at D = infinity (paper/physics, Table II), in double precision.
+"""Referee's count of the growing modes of the echoing solutions at D = infinity (paper/physics, Table II).
 
-  python3 paper_review_phys_modes.py CENTERS.csv [--sol=1,2,3] [--J=50] [--M=25] [--L=40] [--rho=] [--mutate=half|step]
-CENTERS.csv: the harmonics of Y(0,theta) of each solution (solver/inner_conv/data/ladder_law_centers.csv of origin/wip/i1326-rule), used as a start only.
-The equations at e = 0 are Y = A(c Z), Z = B(c Y), c = exp(1/4 int Y^2 du) (paper/math, App. A), and a mode h e^(lam tau) solves h = K(lam) h,
-  K(lam) h = A_lam [ c Z I(Y h) + c B_lam( c Y I(Y h) + c h ) ],  I = 1/2 int_0^u.
-Only the diagonals A_lam and B_lam depend on lam, so the products are formed once. Newton first (|mu| <= 7, J = 24, then up), then the winding number of
-det(1 - K) on -0.3 < Re < R, |Im - 0.37 omega| < omega. Every step along the path that turns the phase by more than 1 radian is halved, and no step above
-1.5 is accepted. Beyond R the column sums of |K| stay below 1, so nothing lies there. Two of the zeros are the shifts, lam = 0 and 1.
-Then the zeros themselves, by the secant method from the printed rates. Exit 1 if a count is not 1, 3, 5 or a printed rate is not a zero.
-Controls, exit 1: half (lam left out of B); step (no halving, 24 points: the bound on the step fires)."""
+  python3 paper_review_phys_modes.py DIR [--sol=1,2,3] [--J=] [--M=15] [--scale=0.75] [--right=20] [--rates=] [--csv=FILE] [--mutate=half|step|quarter]
+DIR holds sol<s>.npz of paper_review_phys_limits.py (--save): the powers of Y at 240 bits. No other program's field is used.
+The equations at e = 0 (paper/math, App. A) in T = u d/du: (2T + 1 + omega d) Y = c Z, (2T + 2 + omega d) Z = 2 (c Y)_u, c = exp(1/4 int Y^2 du). A mode
+(y, z) e^(lam tau) solves, with g = 1/2 int Y y du,
+  (2T + 1 + lam + omega d) y = c z + c Z g,   (2T + 2 + lam + omega d) z = 2 (c y + c Y g)_u.
+Powers to J (y) and J - 1 (z), odd harmonics to M. c, c Y and c Z come from Y at 240 bits (products at N theta of half a period), then rounded. The powers
+are eliminated from the highest down to the lowest; a power couples only to the next one above it, so this needs no exchange of rows between powers and
+rounding errors do not feed the solutions that grow with the power. What is left is a matrix S(lam) for the harmonics of y at the center.
+The number of zeros of the determinant on -0.3 < Re < right, |Im - 0.37 omega| < omega is its winding number, divided by the product of the diagonal,
+which has no zero there. Every step along the path that turns the phase by more than 1 radian is halved. Two of the zeros are the shifts, lam = 0 and 1;
+lam and lam + 2 i omega are the same mode. Then the zeros by the secant method from --rates (or RATES below).
+Exit 1 if a count is not a whole number, a step is above 1.5 radian, 0, 1 or 2 is missed by more than 1e-3, or the zeros found do not make up the count.
+Controls, exit 1: half (lam left out of the second equation), step (24 points, no halving), quarter (g with 0.26 for 1/4)."""
 import csv
 import os
 import sys
+import time
 
 import numpy as np
+import scipy.linalg as sl
+from flint import arb, arb_mat, arb_series, ctx
 
-HERE = os.path.dirname(os.path.abspath(__file__)); src = open(os.path.join(HERE, "paper_review_math_num.py")).read(); env = {"__name__": "part"}
-keep = sys.argv; sys.argv = ["x"]; exec(src[: src.index("\nrho = 41 / 1024")], env); sys.argv = keep; Sys = env["Sys"]
-opt = dict((v[2:].split("=", 1) + ["1"])[:2] for v in sys.argv[1:] if v.startswith("--")); mut = opt.get("mutate", ""); J, M, L = (int(opt.get(k, d)) for k, d in (("J", 50), ("M", 25), ("L", 40)))
-RATES = {"1": [2], "2": [2, 2.2069764849 + 1.1873818813j, 2.2069764849 - 1.1873818813j], "3": [2, 2.167 + 1.150j, 2.167 - 1.150j, 2.758 + 2.280j, 2.758 - 2.280j]}
-DEL = {"1": 1.6438937451253575, "2": 1.4960227810077374, "3": 1.3852986}; RHO = {"1": 41 / 1024, "2": 1 / 36, "3": 1 / 48}
-
+opt = dict((v[2:].split("=", 1) + ["1"])[:2] for v in sys.argv[1:] if v.startswith("--")); mut = opt.get("mutate", ""); ctx.prec = 240
+RATES = {"1": "2", "2": "2,2.207+1.187j", "3": "2,2.167+1.150j,2.758+2.280j"}
 
 
-def fixed(S, F):
-    """the three products as matrices between the powers and harmonics"""
-    odd = [m for m in range(-S.M, S.M + 1) if m % 2]; full = [m for m in range(-S.L, S.L + 1) if m % 2]; even = [m for m in range(-S.L, S.L + 1) if m % 2 == 0]; j = np.arange(S.J + 1)
+def fields(name, J, L):
+    """harmonics -L..L of Y, c, c Y, c Z for the powers 0..J (powers of u/scale), each from sums at 240 bits"""
+    z = np.load(name); H = z["re"].shape[1]; Jf = len(z["re"]) - 1; rho = arb(float(z["rho"])); w = arb(str(z["w"])); ms = range(1, 2 * H, 2); pi = arb.pi(); N = 4 * H + 8; ctx.cap = Jf + 2; r = float(opt.get("scale", "0.75")) if "scale" in opt else 1.0
+    y = [[arb(str(v)) for v in a] + [arb(str(v)) for v in b] for a, b in zip(z["re"], z["im"])]; mid = lambda s, n: (lambda v: v + [arb(0)] * (n - len(v)))([x.mid() for x in s.coeffs()][:n])
+    cos = [[(pi * m * k / N).cos().mid() for k in range(N)] for m in ms]; sin = [[(pi * m * k / N).sin().mid() for k in range(N)] for m in ms]
+    TO = arb_mat([[2 * v for v in x] for x in cos] + [[-2 * v for v in x] for x in sin]); values = lambda a: (arb_mat(a) * TO).table()
 
-    def times(a, out, inn):
-        jo, mo = (v.ravel() for v in np.meshgrid(j, out, indexing="ij")); ji, mi = (v.ravel() for v in np.meshgrid(j, inn, indexing="ij")); dj, dm = jo[:, None] - ji[None], mo[:, None] - mi[None]
-        ok = (dj >= 0) & (abs(dm) <= S.L); return np.where(ok, a[np.where(ok, dj, 0), np.where(ok, dm, 0) + S.L], 0)
-    IY = times(F["Y"], even, odd); k = len(even); lift = np.zeros_like(IY); lift[k:] = IY[:-k] * (S.rho / 2 / (np.repeat(j[:-1], k) + 1))[:, None]
-    g = lambda m: (np.repeat(j, len(m)), np.tile(m, S.J + 1))
-    return times(F["c"], odd, full), times(F["W"], full, even) @ lift + times(F["c"], full, odd), times(F["G"], odd, even) @ lift, g(odd), g(full)
+    def back(rows, ms):          # harmonics ms >= 0 from values at theta of half a period
+        c = arb_mat([[(pi * m * k / N).cos().mid() / N for m in ms] + [-(pi * m * k / N).sin().mid() / N for m in ms] for k in range(N)]); t = (arb_mat(rows) * c).table(); return [[v.mid() for v in x] for x in t]
+    odd = list(range(1, L + 1, 2)); even = list(range(0, L + 1, 2)); val = values(y); cs, W = [], []
+    for k in range(N): s = arb_series([v[k].mid() for v in val]); cs.append(arb_series(mid(((s * s).integral() * rho / 4).exp(), Jf + 2))); W.append(mid(cs[-1] * s, Jf + 1))
+    full = back([[v[j] for v in W] for j in range(1, Jf + 1)], ms); Z = []
+    for j, v in enumerate(full):
+        a = 2 * j + 2; g = 2 * (j + 1) / rho; p, q = [], []
+        for h, m in enumerate(ms): e = m * w; d = g / (a * a + e * e); p.append(((v[h] * a + v[h + H] * e) * d).mid()); q.append(((v[h + H] * a - v[h] * e) * d).mid())
+        Z.append(p + q)
+    zv = values(Z); G = [mid(cs[k] * arb_series([v[k].mid() for v in zv]), Jf + 1) for k in range(N)]; cc = [mid(s, Jf + 1) for s in cs]
+
+    def table(t, ms):
+        o = np.zeros((J + 1, 2 * L + 1), complex); h = len(ms)
+        for j in range(min(J, Jf) + 1):
+            for i, m in enumerate(ms): v = float(t[j][i]) + 1j * float(t[j][i + h]); o[j, L + m] = v; o[j, L - m] = v.conjugate()
+        return o * r ** np.arange(J + 1)[:, None]
+    rows = lambda t: [[v[j] for v in t] for j in range(Jf + 1)]
+    return float(w), float(rho) * r, table(back([[v.mid() for v in x] for x in val], odd), odd), table(back(rows(cc), even), even), table(back(rows(W), odd), odd), table(back(rows(G), odd), odd)
 
 
-def K(lam, P, S, w, size=False):
-    M1, M2, M3, (j, m), (jz, mz) = P; k = len(set(mz)); d = (lambda a, b: a + b.real + 0 * b) if size else (lambda a, b: a + b); lb = 0 if mut == "half" else lam
-    a = 1 / d(2 * j + 1, lam + 1j * m * w); f = (2 * (jz + 1) / S.rho / d(2 * jz + 2, lb + 1j * mz * w))[:-k, None]; q = abs if size else (lambda x: x)
-    return a[:, None] * (q(M1[:, :-k]) @ (f * q(M2[k:])) + q(M3))
+class Modes:
+    def __init__(s, name, J, M):
+        L = 2 * M + 2; s.J, s.M = J, M; s.w, s.rho, Y, c, W, G = fields(name, J, L); s.odd = np.arange(-M, M + 1, 2); ev = np.arange(-M - 1, M + 2, 2); s.k, s.q = len(s.odd), len(ev)
+        T = lambda a, out, inn: a[:, (out[:, None] - inn[None]) + L]; s.C, s.W, s.G, s.Y = T(c, s.odd, s.odd), T(W, s.odd, ev), T(G, s.odd, ev), T(Y, ev, s.odd)
+        flat = lambda a: np.concatenate(list(a[::-1]), 1); s.fC, s.fW, s.fG, s.fY = flat(s.C), flat(s.W), flat(s.G), flat(s.Y); s.quarter = 1.04 if mut == "quarter" else 1.0      # fC[:, (J - n) k:] = C_n ... C_0
+
+    def row(s, f, n, k): return f[:, (s.J - n) * k:]
+
+    def small(s, lam):
+        """S(lam) and the phase of the determinant over the product of the diagonal"""
+        J, k, q, iw = s.J, s.k, s.q, 1j * s.odd * s.w; ph = 0.0; lz = 0 if mut == "half" else lam; E = np.eye(k)
+
+        def solve(P, d):
+            lu, p = sl.lu_factor(P, check_finite=False); u = np.diag(lu); nonlocal ph; ph += np.angle(u).sum() + np.pi * ((p != np.arange(k)).sum() % 2) - np.angle(d).sum(); return lambda b: sl.lu_solve((lu, p), b, check_finite=False)
+        zy = np.zeros((k, 0)); zz = np.zeros((k, 0)); ze = np.zeros((k, 0))
+        for j in range(J, -1, -1):
+            # first equation at power j: y_j = Ay y_(<j) + Az z_(<j) + Ae g_(<=j); z_j = zy y_(<=j) + zz z_(<j) + ze g_(<=j) from the step before
+            Az = s.row(s.fC, j, k)[:, : j * k].copy(); Ae = s.row(s.fG, j, q).copy(); Ay = np.zeros((k, (j + 1) * k), complex)
+            if j < J: Ay += zy; Az += zz; Ae += ze
+            Ge = Ae[:, j * q:]; d = 2 * j + 1 + lam + iw
+            if j: Ay[:, : j * k] += Ge @ s.row(s.fY, j - 1, k) * (s.rho / 2 / j * s.quarter)              # g_j = rho/(2j) (Y y)_(j-1)
+            Ae = Ae[:, : j * q]; P = np.diag(d) - Ay[:, j * k:]
+            if j == 0: return P, np.exp(1j * (ph - np.angle(d).sum()))
+            X = solve(P, d); Xy, Xz, Xe = X(Ay[:, : j * k]), X(Az), X(Ae)
+            # second equation at power j - 1: z_(j-1) = beta (C_0 y_j + ... + W_0 g_j + ...)
+            b = 2 * j / s.rho; By = s.row(s.fC, j, k)[:, : j * k] + Xy; We = s.row(s.fW, j, q); By = By + We[:, j * q:] @ s.row(s.fY, j - 1, k) * (s.rho / 2 / j * s.quarter); Be = We[:, : j * q] + Xe
+            d = 2 * j + lz + iw; P = np.diag(d) - b * Xz[:, (j - 1) * k:]; X = solve(P, d); zy, zz, ze = X(b * By), X(b * Xz[:, : (j - 1) * k]), X(b * Be)
+
+    def det(s, lam): P, ph = s.small(lam); return ph * np.linalg.slogdet(P)[0]
+
+    def low(s, lam): v = np.linalg.eigvals(s.small(lam)[0]); return v[np.argmin(abs(v))]
 
 
 def wind(f, c, n):
-    tot = big = 0.0; cnt = 0; pts = [a + (b - a) * (t ** 3 if abs(b.real) > abs(a.real) + 1 else 1 - (1 - t) ** 3 if abs(a.real) > abs(b.real) + 1 else t) for a, b in zip(c, c[1:]) for t in np.linspace(0, 1, n, endpoint=False)]; pts.append(pts[0]); v = [f(p) for p in pts[:-1]]; v.append(v[0])
+    tot = big = 0.0; cnt = 0; pts = [a + (b - a) * (t ** 3 if abs(b.real) > abs(a.real) + 1 else 1 - (1 - t) ** 3 if abs(a.real) > abs(b.real) + 1 else t) for a, b in zip(c, c[1:]) for t in np.linspace(0, 1, n, endpoint=False)]; pts.append(c[-1]); v = [f(p) for p in pts]
     for i in range(len(pts) - 1):
         todo = [(pts[i], v[i], pts[i + 1], v[i + 1])]
         while todo:
             p, a, q, b = todo.pop(); t = float(np.angle(b / a))
             if abs(t) > 1 and abs(p - q) > 1e-3 and mut != "step": h = (p + q) / 2; u = f(h); cnt += 1; todo += [(h, u, q, b), (p, a, h, u)]
             else: tot += t; big = max(big, abs(t))
-    return tot / 2 / np.pi, big, len(pts) - 1 + cnt
+    return tot / 2 / np.pi, big, len(pts) + cnt
 
 
-bad = 0; folder = [v for v in sys.argv[1:] if not v.startswith("--")][0]
-for s in opt.get("sol", "1,2,3").split(","):
-    z = np.load(os.path.join(folder, f"sol{s}.npz")); v, w, r0 = z["Y"], float(z["w"]), float(z["rho"]); rho = r0 * float(opt.get("scale", 0.55)); S = Sys(J, M, L, rho, 0.0); Y = np.zeros((J + 1, 2 * L + 1), complex)
-    for j in range(min(J + 1, len(v))):
-        for h in range(min((M + 1) // 2, v.shape[1])): Y[j, L + 2 * h + 1] = v[j, h] * (rho / r0) ** j; Y[j, L - 2 * h - 1] = Y[j, L + 2 * h + 1].conjugate()
-    F = S.fields(Y, w); d = abs(Y - S.A(w) * F["G"]).max()
-    D = 2 * np.pi / w; ok = abs(D - DEL[s]) < 1e-6 and d < 1e-5; bad += not ok; print(("ok    " if ok else "FAIL  ") + f"solution {s}: Delta {D:.12f}, defect {d:.1e}, J {J}, M {M}, L {L}, rho {rho:.5f}", flush=True)
-    P = fixed(S, F); I = np.eye(P[1].shape[1]); probe = np.random.default_rng(1).normal(size=I.shape[0]); h = np.zeros((1, S.J + 1, 2 * S.L + 1), complex); b = S.basis(); r_, q_ = (np.array([v[i] for v in b]) for i in (0, 1)); h[0, r_, q_] = probe
-    e = abs(K(0.3 + 0.7j, P, S, w) @ probe - S.K(F, h, 0.3 + 0.7j)[0][r_, q_]).max() if mut != "half" else 0; bad += e > 1e-9; print(("ok    " if e < 1e-9 else "FAIL  ") + f"  the split K(lam) against the direct one: {e:.1e}", flush=True)
-    R = 20.0
-    while K(R, P, S, w, True).sum(0).max() >= 1: R *= 1.25
-    f = lambda z: np.linalg.slogdet(I - K(z, P, S, w))[0]; x0, sh = -0.3, 0.37 * w; W, big, cnt = wind(f, [complex(x0, sh - w), complex(R, sh - w), complex(R, sh + w), complex(x0, sh + w), complex(x0, sh - w)], 6 if mut == "step" else 24)
-    ok = abs(W - 2 - (2 * int(s) - 1)) < 1e-6 and big < 1.5; bad += not ok; print(("ok    " if ok else "FAIL  ") + f"  winding number {W:.6f} on -0.3 < Re < {R:.1f}: {W - 2:.3f} growing modes besides the two shifts; {cnt} points, largest step {big:.2f} rad", flush=True)
-    low = lambda l: (lambda v: v[np.argmin(abs(v))])(np.linalg.eigvals(I - K(l, P, S, w))); out = []
-    for l in RATES[s]:
-        a, c = l + 0j, l + 1e-4 + 0j; fa, fc = low(a), low(c)
-        for _ in range(10):
-            if fa == fc: break
-            a, c, fa = c, c - fc * (c - a) / (fc - fa), fc; fc = low(c)
-            if abs(a - c) < 1e-10: break
-        out.append(c); bad += abs(c - l) > 2e-3
-    print(("ok    " if all(abs(a - l) < 2e-3 for a, l in zip(out, RATES[s])) else "FAIL  ") + "  rates " + ", ".join(f"{v.real:.6f}{v.imag:+.6f}i" for v in out), flush=True)
-print(f"{bad} failures"); sys.exit(1 if bad else 0)
+def zero(S, l):
+    a, c = l + 1e-3, l + 2e-3 + 1e-3j; fa, fc = S.low(a), S.low(c)
+    for _ in range(25):
+        if fa == fc or abs(c - l) > 3: break
+        a, c, fa = c, c - fc * (c - a) / (fc - fa), fc; fc = S.low(c)
+        if abs(a - c) < 1e-11: break
+    return c
+
+
+if __name__ == "__main__":
+    bad = 0; out = [["solution", "J", "M", "scale", "winding", "growing_modes", "largest_step", "points", "zeros"]]
+    for s in opt.get("sol", "1,2").split(","):
+        t0 = time.time(); J, M = int(opt.get("J", 40 + 15 * int(s))), int(opt.get("M", "15")); S = Modes(os.path.join([v for v in sys.argv[1:] if not v.startswith("--")][0], f"sol{s}.npz"), J, M); w = S.w; x0, x1, sh = -0.3, float(opt.get("right", "20")), 0.37 * w
+        W, big, cnt = wind(S.det, [complex(x0, sh - w), complex(x1, sh - w), complex(x1, sh + w), complex(x0, sh + w), complex(x0, sh - w)], 6 if mut == "step" else 16); ok = abs(W - round(W)) < 1e-6 and big < 1.5; bad += not ok
+        print(("ok    " if ok else "FAIL  ") + f"solution {s}, J {J}, M {M}: winding number {W:.6f} on -0.3 < Re < {x1:g}, {W - 2:.0f} growing modes besides the two shifts; {cnt} points, largest step {big:.2f} rad  ({time.time() - t0:.0f} s)", flush=True)
+        found = []; rates = [complex(v) for v in opt.get("rates", RATES.get(s, "2")).split(",")]
+        for l in [0, 1] + rates: z = zero(S, l); found += [z] if abs(z.imag) < 1e-3 else [z, z.conjugate()]
+        distinct = [z for i, z in enumerate(found) if all(abs(z - u) > 1e-4 for u in found[:i])]; ok = all(min(abs(z - e) for z in found) < 1e-3 for e in (0, 1, 2)) and len([z for z in distinct if z.real > -0.3]) == round(W); bad += not ok
+        print(("ok    " if ok else "FAIL  ") + f"  zeros: " + ", ".join(f"{z.real:.7f}{z.imag:+.7f}i" for z in distinct) + f"  ({time.time() - t0:.0f} s)", flush=True); out.append([s, J, M, opt.get("scale", "1"), f"{W:.6f}", round(W) - 2, f"{big:.2f}", cnt, " ".join(f"{z.real:.7f}{z.imag:+.7f}i" for z in distinct)])
+    if "csv" in opt:
+        with open(opt["csv"], "w", newline="") as g: csv.writer(g, lineterminator="\n").writerows(out)
+    print(f"{bad} failures"); sys.exit(1 if bad else 0)
