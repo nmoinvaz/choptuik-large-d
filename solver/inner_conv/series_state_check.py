@@ -14,25 +14,29 @@ the certified centers of nk_point.py (JSON with rho; powers of u) and this scrip
 
     planted [--var=u|v] [--mutate=coef]      the evaluator against point values formed by quadrature (mpmath)
     residual --state=F [--mutate=coef]       both equations on a state, every product in full
-    newton --state=F --var=v --M=.. [--J=..] [--D=..] [--steps=..] [--mutate=jacobian]
-                                             Newton by my own elimination on a larger cut (--D needs --var=u)
+    newton --state=F [--var=u|v] [--M=..] [--J=..] [--D=..] [--steps=..] [--mutate=jacobian]
+                                             Newton by my own elimination on a larger cut (finite D: use v
+                                             past solution 1, the radius in u is too short)
     fields --state=F [--D=..] [--mutate=product]  the field equations by differences, center to light cone
     count --state=F                          extrema of the scalar field at the center, harmonics, radius
     table --what=W --states F ... --csv=C [--newton=DIR] [--D=..]  one CSV row per state
 
-The CSVs in data/ were written by these commands, run from this directory.  N is the folder of states and K that of
-the Newton logs, both in the folder I1326-1326serchk of the raw-data repository (lad/ and nk/):
+The CSVs in data/ were written by these commands, run from this directory in zsh.  N is the folder lad/ and K the
+folder nk/ of I1326-1326serchk in the raw-data repository:
 
-    python3 series_state_check.py table --what=residual --csv=data/series_state_residual.csv --states $N/n*_M*.txt
-    python3 series_state_check.py table --what=fields --csv=data/series_state_fields.csv --states $N/n*_M33.txt
+    python3 series_state_check.py table --what=residual --csv=data/series_state_residual.csv \
+        --states $N/n1_M17.txt $N/n{6..11}_M{17,21,25,29,33}.txt
+    python3 series_state_check.py table --what=fields --csv=data/series_state_fields.csv --states $N/n{6..11}_M33.txt
     python3 series_state_check.py table --what=newton --csv=data/series_state_newton.csv --newton=$K \
-        --states $N/n*_M25.txt $N/n*_M33.txt
+        --states $N/n6_M{25,33}.txt $K/n6_M41.json ...        (the same three for 7 to 11)
+    python3 series_state_check.py table --what=count --csv=data/series_state_count.csv \
+        --states $N/n{1..11}_M17.txt $N/n{6..11}_M33.txt $N/n{6..11}_M33_J30.txt
     python3 series_state_check.py table --what=fields --D 1000 --csv=data/series_state_fields_D1000.csv \
-        --states $K/n*_D1000.json
+        --states $K/n6_D1000.json $K/n6_D1000_M25.json $K/n{7..11}_D1000.json
 
-    python3 series_state_check.py table --what=count --csv=data/series_state_count.csv --states $N/n*_M33.txt
-
-The states at D = 1000 were written by newton --var=u --D 1000 from $N/n*_M33.txt with M 9 and J 60 or more.
+K/n*_M41.json are copies of K/n*_M33_to41.json, and the log of the step from state S to M is K/S_toM.log, written by
+newton --var=v --steps=1.  The states at D = 1000 were written by newton --var=v --D 1000 --M 17 with the J of
+N/n*_M33.txt, from that file for solutions 6 to 8 and through D = 4000 and 2000 for 9 to 11.
 
 Needs python-flint and mpmath; no numpy and no long double.
 """

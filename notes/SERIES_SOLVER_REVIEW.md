@@ -37,7 +37,7 @@ It reads the coefficients of a state and forms everything else itself, in python
   6×10⁻⁸ (`residual --tol 1e-18 --mutate=coef`, exit 1; unchanged state, exit 0).
 - **A wrong linearization** (`newton --mutate=jacobian`) makes the steps 3×10⁻¹³, 2×10⁻¹⁶ and 7×10⁻¹⁹, which do
   not square (exit 1).
-- **A factor 2 in one product** (`fields --mutate=product`) gives defects of 0.1 to 0.5 at D = ∞ and of 1.2 in the
+- **A factor 2 in one product** (`fields --mutate=product`) gives defects of 0.02 to 0.5 at D = ∞ and of 1.2 in the
   momentum equation at D = 1000 (exit 1 both).
 
 ## The dropped part
