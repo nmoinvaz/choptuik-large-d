@@ -706,6 +706,11 @@ reaches (the midpoint plus the disc radius). On [81/20000, 41/10000], with the r
 Over all 49 intervals, `cover` fails with `--mutate=gap`, `join` and `radius`, and the CSV's script with
 `--mutate=stale`, `--mutate=gap` and `--check --mutate=value`.
 
+**Repeat on another machine.** The last interval, [209/50000, 21/5000], was made again on x86-64 Linux (dh610) with the
+present program, sha256 a3dba206414672ad…. It closes with Z = 0.96626646267, r_min 4.73458801×10⁻¹³ and r_max
+1.31580069×10⁻¹², as on the first machine. The bounds differ from the 9th digit on, as the note on machines in AGENTS.md
+expects (raw `I361-box49-dh610`).
+
 **Probe.** `--probe=12` on the same interval finds all 12 norms below the bounds used, the largest at 0.86 of its bound.
 
 **Stored values.** `nk_box_second_delta.py` finds all 216 stored rows with e in [0, 21/5000], 209 of
