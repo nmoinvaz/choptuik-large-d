@@ -63,7 +63,7 @@ fit~\cite{EckerEckerGrumiller2026b}.
 
 This paper covers the whole range (Fig.~\ref{fig:all}). Its results are these.
 \begin{itemize}
-\item \emph{Large $D$.} Direct solves up to $D=10^5$ fix $\Dinf$ to 24 digits, if $\Delta$ is a power series in $1/D$.
+\item \emph{Large $D$.} A direct solve at $D=\infty$ gives $\Dinf$ to 30 decimals. Solves up to $D=10^5$ approach it.
 The exponent tends to $1/2$.
 \item \emph{Near $D=3$.} The period has a minimum and rises again below it. A power law that ends at zero does not
 describe it.
@@ -92,7 +92,8 @@ published values, from evolutions and from direct solves~\cite{GarfinkleCutlerDu
 
 \begin{table}[t]
 \caption{Echo period and exponent of the critical solution. Shown are the digits that
-the error estimates leave. The row $\infty$ is an extrapolation.}
+the error estimates leave. The row $\infty$ is
+Eq.~\eqref{eq:limit} and the limit of Eq.~\eqref{eq:lambda}.}
 \label{tab:values}
 \begin{ruledtabular}
 \begin{tabular}{lll}
@@ -117,15 +118,17 @@ them.
 
 \subsection{The limit of large $D$}
 
-Put $n=D-2$. Twenty direct solves between $D=250$ and $8000$, fitted by polynomials in $1/D$, $1/(D-1)$ and $1/(D-2)$, give
+Put $n=D-2$. At $D=\infty$ the equations have a limit that can be solved by itself~\cite{math}. It gives
 \begin{equation}
- \Dinf=1.643893745125357513722869\pm5.9\times10^{-24}.
+ \Dinf=1.643893745125357513722869409429,
 \label{eq:limit}
 \end{equation}
-The error is the standard error of the fit, $2.2\times10^{-24}$, times a factor of $2.7$ measured on synthetic data with a
-known limit. It assumes
-that $\Delta$ is a power series in $1/D$ at $D=\infty$. The value lies inside the proved interval
-$1.643893745125357514\pm8.7\times10^{-19}$ of Ref.~\cite{math}, which assumes no such thing. The first correction is
+where solves with harmonics to $41$ and to $61$ agree in every digit shown. The value lies inside the proved interval
+$1.643893745125357514\pm8.7\times10^{-19}$ of Ref.~\cite{math}.
+
+The solves at finite $D$ lead to the same number. Twenty of them between $D=250$ and $8000$, fitted by polynomials in $1/D$,
+$1/(D-1)$ and $1/(D-2)$, give $1.643893745125357513722869\pm5.9\times10^{-24}$. The error is the standard error of the fit,
+$2.2\times10^{-24}$, times a factor of $2.7$ measured on synthetic data with a known limit. The first correction is
 $\Delta\approx\Dinf+10.375286/n$.
 
 The growth rate $\lambda=1/\gamma$ at 21 dimensions from $250$ to $32\,000$ follows
@@ -320,7 +323,7 @@ The $27$ up to $D=4.25$ agree with ours to $2.6\times10^{-6}$. Above that the tw
 $5.1\times10^{-4}$ at $D=5.5$. The later values at $D=5.75$ and $6$~\cite{EckerEckerGrumiller2026b} agree with ours to $5\times10^{-7}$. Of the
 $237$ of Ref.~\cite{EckerEckerGrumiller2026b}, $225$ agree to $5\times10^{-6}$. The others lie between $D=21$ and $27$ and
 differ by up to $2.0\times10^{-3}$.
-\item \emph{Synthetic data.} The fit behind Eq.~\eqref{eq:limit} was fixed on data with a known limit before it saw the
+\item \emph{Synthetic data.} The fit in $1/D$ that gives $\Dinf$ was fixed on data with a known limit before it saw the
 solves. Two solves made later, at $D=10^4$ and $2\times10^4$, agree with its prediction.
 \item \emph{Proofs.} Equations \eqref{eq:viol} and \eqref{eq:hviol} are proved in Lean~4 with Mathlib, without \file{sorry}
 (\LeanChoptuik{} and \LeanGundlach{} in \file{lean/DSS/MomentumConstraint.lean}). The bound on the inverse

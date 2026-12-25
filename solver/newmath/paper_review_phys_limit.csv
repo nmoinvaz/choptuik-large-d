@@ -1,0 +1,4 @@
+# Delta at D = infinity, solved directly: paper_review_phys_limit.py CENTER.json --J --M --N (CENTER.json: raw-data repository, I361-modes/infinity/CENTER.json).
+M,J,N,last_power,last_harmonic,Delta
+41,120,96,4.9e-30,9.0e-11,1.6438937451253575137228694094290632659
+61,170,128,1.9e-41,3.0e-15,1.6438937451253575137228694094290632738

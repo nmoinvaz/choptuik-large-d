@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. Every number of three or more digits must be covered by a check or stand in FREE with its reason.
 The tables come from values.tex, which make_values.py --check compares with the data. Exit 1 on a miss.
-Mutations, each must fail: limit, forms, pivots, weak, offsets, published, modes, counts, formula, low, second, lean, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
+Mutations, each must fail: limit, direct, forms, pivots, weak, offsets, published, modes, counts, formula, low, second, lean, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
 import csv
 import json
 import math
@@ -74,8 +74,12 @@ has(f"factors {math.exp(d4):.2f}, {math.exp(di):.2f}; digits {t4:.2f}, {ti:.2f}"
 # limit
 fit = json.load(open(ROOT / "hp/data/ladder_fit_real.json")); inf = fit["Delta_inf"]
 if mut == "limit": inf = inf.replace("869", "896")
-has(f"limit {inf} +- {fit['E']:.2e}, F {fit['F']}, {len(fit['points'])} solves, {len(fit['cands'])} fits", f"\\Dinf={inf}\\pm5.9\\times10^{{-24}}", "$\\Dinf=1.643893745$", "a factor of $2.7$", "standard error of the fit, $2.2\\times10^{-24}$", "between $D=250$ and $8000$", "Twenty direct solves",
+has(f"limit {inf} +- {fit['E']:.2e}, F {fit['F']}, {len(fit['points'])} solves, {len(fit['cands'])} fits", f"${inf}\\pm5.9\\times10^{{-24}}$", "$\\Dinf=1.643893745$", "a factor of $2.7$", "standard error of the fit, $2.2\\times10^{-24}$", "between $D=250$ and $8000$", "Twenty of them",
     ok=f"{fit['E']:.1e}" == "5.9e-24" and f"{fit['s']:.1e}" == "2.2e-24" and abs(fit['E'] / (fit['F'] * fit['s']) - 1) < 1e-3 and f"{fit['F']:.1f}" == "2.7" and len(fit["points"]) == 20 and len(fit["cands"]) == 12 and min(map(float, fit["points"])) == 250 and max(map(float, fit["points"])) == 8000)
+lim = rows("solver/newmath/paper_review_phys_limit.csv"); dv = D("1.643893745125357513722869409429")
+if mut == "direct": lim[1]["Delta"] = lim[1]["Delta"].replace("409429", "409431")
+has(f"direct solves at D = infinity, harmonics to {[r['M'] for r in lim]}: {float(D(lim[1]['Delta']) - D(lim[0]['Delta'])):.1e} apart; minus the fit {float(dv - D(fit['Delta_inf'])):.1e}", "1.643893745125357513722869409429", "to $41$ and to $61$ agree in every digit shown", "to 30 decimals",
+    ok=[r["M"] for r in lim] == ["41", "61"] and all(D(r["Delta"]).quantize(D(1).scaleb(-30)) == dv for r in lim) and abs(dv - D(fit["Delta_inf"])) < D(fit["E"]) and abs(dv - D("1.643893745125357514")) < D("8.7e-19"))
 has("proved interval contains it", "$1.643893745125357514\\pm8.7\\times10^{-19}$", ok=abs(D(inf) - D("1.643893745125357514")) < D("8.7e-19") and "\\Dinf=1.643893745125357514\\pm8.7\\times10^{-19}" in (ROOT / "paper/math/main.tex").read_text(encoding="utf-8"))
 p = [(D(1) / (D(k) - 2), D(v["Delta"])) for k, v in fit["points"].items()]; p = sorted(((1 / (D(r["D"]) - 2), D(r["Delta"])) for r in sol["1"] if r["D"] in {str(int(float(k))) for k in fit["points"]}))[:12]
 slope = sum((y - D(fit["Delta_inf"])) / x * math.prod([xj / (xj - x) for xj, _ in p if xj != x]) for x, y in p); has(f"first correction {slope:.8f}", "10.375286/n", ok=abs(slope - D("10.375286")) < D("5e-7"))
