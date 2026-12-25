@@ -3,9 +3,12 @@ import DSS.NKSmoothJoint
 import DSS.NKBoxArith
 import DSS.NKColumns
 import DSS.NKIdFin
+import DSS.NKRot
+import DSS.NKEfixIFT
+import DSS.NKFinalSmooth
 
 /-!
-Axioms of the theorems of `DSS/NKSmoothFin.lean`, `DSS/NKSmoothJoint.lean`, `DSS/NKBoxArith.lean`, `DSS/NKColumns.lean`, `DSS/NKIdFin.lean` (#1329, leansmooth, proof/FORMAL.md rows 73 to 75). Run from `lean/` after `lake build`:
+Axioms of the theorems of `DSS/NKSmoothFin.lean`, `DSS/NKSmoothJoint.lean`, `DSS/NKBoxArith.lean`, `DSS/NKColumns.lean`, `DSS/NKIdFin.lean`, `DSS/NKRot.lean`, `DSS/NKEfixIFT.lean`, `DSS/NKFinalSmooth.lean` (#1329, leansmooth, proof/FORMAL.md rows 73 to 75). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leansmooth.lean
 
@@ -55,6 +58,7 @@ end DSS.NKAlgebra
 set_option linter.unusedSectionVars false
 namespace DSS.NKAlgebra
 open Filter Topology UniformSpace Metric
+local notation "C∞" => ((⊤ : ℕ∞) : WithTop ℕ∞)
 section Lam
 variable {s : ℝ} [Fact (0 < s)]
 #print axioms wt_s_apply
@@ -82,6 +86,7 @@ variable {s : ℝ} [Fact (0 < s)]
 #print axioms coef_curveG
 #print axioms contDiff_rotC
 #print axioms norm_iteratedFDeriv_rotC
+#print axioms contDiff_curveG_N
 #print axioms contDiff_curveG
 end Curve
 section Final
@@ -144,4 +149,104 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 #print axioms idPlusFinRank_of_lists
 end Rank
 end DSS.NKIdFin
+
+-- NKRot
+set_option linter.unusedSectionVars false
+namespace DSS.NKAlgebra
+open Filter Topology UniformSpace
+section Rot
+variable {s : ℝ} [Fact (0 < s)]
+#print axioms chr_add
+#print axioms chr_zero
+#print axioms norm_chr
+#print axioms chr_ne_zero
+#print axioms chr_succ
+namespace Fin1
+#print axioms cf_rot
+#print axioms rot_single
+#print axioms rot_add
+#print axioms rot_zero
+#print axioms rot_one
+#print axioms rot_mul
+#print axioms norm_rot
+end Fin1
+#print axioms continuous_rotRH
+#print axioms rotS_coe
+#print axioms continuous_rotS
+#print axioms coef_rotS
+#print axioms rotS_zero
+#print axioms rotS_add
+#print axioms norm_rotS
+#print axioms rotS_smul
+#print axioms rotS_integ
+#print axioms rotS_Bop
+#print axioms rotS_Hop
+#print axioms rotS_exp
+#print axioms rotS_uEl
+#print axioms rotS_cOf
+#print axioms rotS_Wof
+#print axioms rotS_Zof
+#print axioms rotS_Pof
+#print axioms rotS_Phi
+end Rot
+section Curve
+variable {s : ℝ} [Fact (0 < s)]
+#print axioms rotS_eq_curveG
+#print axioms contDiff_rotS_curve
+#print axioms continuous_rotS_curve
+#print axioms moment_of_contDiffAt
+#print axioms one_add_pow_le
+#print axioms wfin_of_moment
+end Curve
+end DSS.NKAlgebra
+
+-- NKEfixIFT
+set_option linter.unusedSectionVars false
+namespace DSS.NKAlgebra
+open Filter Topology
+local notation "C∞" => ((⊤ : ℕ∞) : WithTop ℕ∞)
+section Abstract
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
+#print axioms fixedpoint_graph
+end Abstract
+section Phi
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms contDiff_exp_S
+#print axioms contDiff_Phi
+#print axioms norm_fderiv_Phi_le
+end Phi
+section Transfer
+variable {ρ s : ℝ} [Fact (0 < ρ)] [Fact (0 < s)]
+#print axioms embR_uEl
+#print axioms embR_Hop
+#print axioms embR_Wof
+#print axioms embR_Zof
+#print axioms embR_Pof
+#print axioms embR_Phi
+#print axioms norm_embR_le
+#print axioms qb_zero_mono
+#print axioms wfin_mono_k
+#print axioms wfin_embR
+#print axioms efixReg_of_contraction
+#print axioms qb_point_lt_one
+end Transfer
+section Final
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms regFin_of_zero_q
+#print axioms smooth_realSolution_q
+#print axioms zero_q_of_numbers
+end Final
+end DSS.NKAlgebra
+
+-- NKFinalSmooth
+set_option linter.unusedSectionVars false
+namespace DSS.NKFinalSmooth
+open Metric Set DSS.NKAlgebra DSS.NKConcrete DSS.NKCert DSS.NKBox DSS.NKStored DSS.NKNumbers DSS.NKCertificate DSS.NKReal
+  DSS.NKFieldWF DSS.NKFinalReal
+local notation "C∞" => ((⊤ : ℕ∞) : WithTop ℕ∞)
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms one_div_le_norm_Bop
+#print axioms boxHypN_smooth
+#print axioms certificate_real_smooth
+end DSS.NKFinalSmooth
 

@@ -18,12 +18,16 @@ LEAN = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("mfm", LEAN / "review" / "make_mustfail_leanmap.py")
 mfm = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mfm)
+mfm.KEEP = mfm.KEEP + ("local notation",)
 
-FILES = ["NKSmoothFin", "NKSmoothJoint", "NKBoxArith", "NKColumns", "NKIdFin"]
+FILES = ["NKSmoothFin", "NKSmoothJoint", "NKBoxArith", "NKColumns", "NKIdFin", "NKRot", "NKEfixIFT", "NKFinalSmooth"]
 IMPORTS = [f"import DSS.{f}" for f in FILES]
 AXOUT = LEAN / "review" / "Axioms_leansmooth.lean"
 # (file, source modules, errors read off a run)
-PARTS = [("MustFail_leansmooth", ["NKSmoothFin", "NKSmoothJoint", "NKBoxArith", "NKColumns", "NKIdFin"], 0)]
+PARTS = [("MustFail_leansmooth", ["NKSmoothFin", "NKSmoothJoint"], 49),
+         ("MustFail_leansmooth_2", ["NKBoxArith", "NKColumns", "NKIdFin"], 30),
+         ("MustFail_leansmooth_3", ["NKRot"], 43),
+         ("MustFail_leansmooth_4", ["NKEfixIFT", "NKFinalSmooth"], 26)]
 
 
 def sections(files, emit):
