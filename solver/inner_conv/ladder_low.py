@@ -2,8 +2,9 @@
 """ladder_low.py: states of ladder_newton_n followed in D, down from D = infinity, at one M, J and a (#1326).
 
     ladder_low.py walk OUT SOL M J A D... --from=STATE.txt   solve at each D in turn; STATE is a D = infinity state, or earlier states A,B,C of this walk
-Each solve starts from the polynomial in x = 1/(D - 2) through the last four states, coefficient by coefficient.  A solve that fails is retried from half
-way.  OUT/sSOL_DD_MM_JJ_aA.txt holds each state, and OUT/walk.csv gets solution,D,Delta,M,J,a,decades,steps,seconds (D = inf is written as inf)."""
+Each solve starts from the polynomial in x = 1/(D - 2) through the last four states, coefficient by coefficient.  The step in x adapts: a solve that fails,
+or whose omega or first coefficient miss the prediction by more than 0.4% (1% for the first two), is not taken and the step is halved, so that the walk
+does not pass to another solution.  OUT/sSOL_DD_MM_JJ_aA.txt holds each state, and OUT/walk.csv gets solution,D,Delta,M,J,a,decades,steps,seconds (D = inf is written as inf)."""
 import os
 import re
 import sys
@@ -59,16 +60,19 @@ def walk(out, sol, M, J, a, Ds, start):
         s = solve(out, sol, 0.0, done[0][1])
         if s is None: return
         done = [(0.0, s)]
+    dx = 0.00025
     for D in Ds:
-        todo = [x_of(D)]; tries = 0
-        while todo:
-            x = todo[-1]; g = guess(done, x); s = solve(out, sol, x, g)
-            if s is not None and abs(s["w"] - g["w"]) > 0.08 * s["w"] and len(done) > 1: print(f"   D {D_of(x)}: omega far from the predicted one, not taken", flush=True); s = None
-            if s is None:
-                tries += 1
-                if tries > 4: print(f"solution {sol}: stopped before D {D_of(x)}", flush=True); return
-                todo.append((done[-1][0] + x) / 2); continue
-            done.append((x, s)); todo.pop()
+        xt = x_of(D)
+        while done[-1][0] < xt - 1e-12:
+            x0 = done[-1][0]; x = xt if x0 + 1.3 * dx >= xt else x0 + dx; g = guess(done, x); s = solve(out, sol, x, g)
+            tol = 0.004 if len(done) > 2 else 0.01
+            miss = None if s is None else max(abs(s["w"] - g["w"]) / s["w"], abs(abs(s["Y"][0, 0]) - abs(g["Y"][0, 0])) / abs(s["Y"][0, 0]))
+            if miss is None or miss > tol:
+                if miss is not None: print(f"   D {D_of(x)}: {miss:.1e} from the prediction, not taken", flush=True)
+                dx = (x - x0) / 2
+                if dx < 2e-5: print(f"solution {sol}: stopped before D {D_of(x)}", flush=True); return
+                continue
+            done.append((x, s)); dx = (x - x0) * min(2.0, max(0.6, (tol / 4 / max(miss, 1e-12)) ** (1 / 3)))
 
 
 if __name__ == "__main__":
