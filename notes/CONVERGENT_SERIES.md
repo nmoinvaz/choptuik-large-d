@@ -301,3 +301,39 @@ there, as `ladder_newton.cpp` does.
 
 A solve takes a few Newton steps. One core of the Mac mini, loaded, needs 54 s at M 25 J 130, 76 s at M 25 J 150 and
 93 s at M 29 J 130, two steps each.
+
+## 9. Points in D for solutions 5, 6 and 9 (#1326)
+
+Verdict: `hp/data/points_series.csv` holds points made by the recursion Newton of section 8, each with a step in M and a
+step in J. `ladder_series.py` makes them. These are numerical evidence.
+
+A state is carried up in D from D = 74, and down from the D = ∞ state by a line in 1/n. For solutions 5 and 6 the two
+walks give the same Δ to 1e-12 at D = 200 and 250.
+
+**A state solved at too small a J looks solved.** Its equations hold to 1e-14 all the same. The walk of solution 9 down
+from D = ∞ (map parameter a = 0.01516, J = 130) gave Δ = 1.253157 at D = 200, and the walk up from D = 74 (a = 0.03)
+gave 1.256080. At J = 180 the first is 1.256080069746 too, so there is one state. At D = 250, J = 130 was off by 5.4e-6.
+The sign is the size of the homogeneous part of the linear solve at the power J. At D = 74, M = 17, a part of 7e63 left Δ
+off by 5e-6, 5e71 by 4e-9, and 5e75 by less than 1e-12. A row is written only after a second J, and only when the growth
+there is at least 1e75.
+
+**Convergence in M.**
+
+| solution, D | M step | change of Δ |
+|---|---|---|
+| 5, 250 | 25 to 33 | −8.6e-8 |
+| 5, 250 | 33 to 41 | +4.0e-11 |
+| 9, 74 | 25 to 33 | +1.7e-4 |
+| 9, 74 | 33 to 41 | −2.0e-5 |
+
+**Extrapolation in M failed.** Wynn's epsilon algorithm on solution 9 at D = 74 (M = 17 to 33 in steps of 4,
+`ladder_accel.py`) predicted 1.639990 with a spread of 1e-5 for M = 41. The value is 1.639969. No row is extrapolated.
+
+**No tie for the high harmonics.** At fixed v ≤ 0.9 the harmonics fall by about 0.22 each. The coefficients of v^j at
+j ≥ 40 do not: the ratios of neighbors run from 0.1 to 9.
+
+**Solution 5 at D = 74 against the grid.** The series gives 1.643144249192 (M = 33, the same at J = 140 and 160). The
+48-point grid state gives 1.643144088548, and its own step from M = 32 to 48 is 9.0e-8. The difference, 1.6e-7, is
+outside that step. `series_to_grid.py compare` (branch `wip/i1326-series-to-grid`) finds the two apart at the center
+(p1 by 9e-6 of 0.65) and together to 1e-8 toward the light cone. That grid state frees only the harmonics of p1 up to 5,
+so the grid side is being solved again with more.
