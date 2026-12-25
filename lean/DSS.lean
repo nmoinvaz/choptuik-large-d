@@ -124,5 +124,6 @@ import DSS.NKVolterra
 import DSS.NKFixed
 import DSS.NKField
 import DSS.NKSpace
+import DSS.NKParity
 import DSS.NKCertLocal
 import DSS.NKConcrete
