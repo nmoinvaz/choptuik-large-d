@@ -79,4 +79,40 @@ theorem Cert_congr (n J J1 y0 : ℕ) (e e' : ℕ → ℤ) (hy0 : 1 ≤ y0) (hy0'
   rw [← Finset.sum_congr rfl hW, ← hA, ← hH]
   exact hc
 
+theorem sgn_cases (x : ℤ) : sgn x = 1 ∨ sgn x = -1 := by
+  unfold sgn; split_ifs <;> simp
+
+/-- `check n = true` gives the window at every k > J = ⌊3n/2⌋ + 6, with σ = ±1. -/
+theorem check_sound (n : ℕ) (h : check n = true) :
+    ∃ σ : ℤ, (σ = 1 ∨ σ = -1) ∧ ∀ j, Jn n < j → Win n σ j := by
+  unfold check checkAux at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨h0, hwin⟩, hcert⟩ := h
+  set J := Jn n with hJdef
+  have hJ : 3 * n + 8 ≤ 2 * J := by simp only [hJdef, Jn]; omega
+  have hJ6 : 6 ≤ J := by simp only [hJdef, Jn]; omega
+  set L := (run (n : ℤ) (3 * J)).tA with hL
+  have hget : ∀ k, 1 ≤ k → k ≤ 3 * J + 1 → L.getD (k - 1) 0 = tau (b (n : ℤ)) k :=
+    fun k h1 h2 => getD_run (n : ℤ) (3 * J) k h1 h2
+  have hgetb : ∀ k, 2 ≤ k → k ≤ 3 * J + 1 → L.getD (k - 1) 0 = b (n : ℤ) k := fun k h1 h2 => by
+    rw [hget k (by omega) h2, tau_of_ne_one _ _ (by omega)]
+  refine ⟨sgn (L.getD (J - 1) 0), sgn_cases _, ?_⟩
+  have h0' : 0 < sgn (L.getD (J - 1) 0) * b (n : ℤ) J := by
+    rw [← hgetb J (by omega) (by omega)]; exact h0
+  have hw' : ∀ k, J < k → k ≤ 3 * J + 1 → Win n (sgn (L.getD (J - 1) 0)) k := by
+    intro k hk1 hk2
+    have := hwin k (Finset.mem_Ioc.2 ⟨hk1, hk2⟩)
+    unfold WinL at this
+    have e1 : L.getD (k - 2) 0 = b (n : ℤ) (k - 1) := by
+      have := hgetb (k - 1) (by omega) (by omega)
+      rwa [show k - 1 - 1 = k - 2 by omega] at this
+    rw [e1, hgetb k (by omega) hk2] at this
+    exact this
+  have hc' : Cert n J (3 * J + 1 + 1) (J + 1) (env n (3 * J + 1)) := by
+    refine Cert_congr n J (3 * J + 1) (J + 1) (fun k => |L.getD (k - 1) 0|) _ (by omega) (by omega)
+      (by omega) (by omega) ?_ hcert
+    intro k hk1 hk2
+    rw [hget k hk1 hk2, env_of_le n (3 * J + 1) k hk2]
+  exact tail n J (3 * J + 1) (J + 1) _ (sgn_cases _) hJ le_rfl (by omega) (by omega) h0' hw' hc'
+
 end DSS.EchoFreeS
