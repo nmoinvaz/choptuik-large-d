@@ -2,7 +2,7 @@
 """hp/data/third_solution_low.csv: Delta of the third echoing solution below D 45, from the end states of #1328.
 
     python3 third_low_csv.py RAW/I1326-third-dh610 --csv=data/third_solution_low.csv
-    python3 third_low_csv.py RAW/I1326-third-dh610 --check=data/third_solution_low.csv [--mutate=low|neighbour]
+    python3 third_low_csv.py RAW/I1326-third-dh610 --check=data/third_solution_low.csv [--mutate=low|neighbour|m64]
 
 One row per converged form S solve (a run folder's direct_s.jsonl, beside its jump.log) with harmonics of p1 up to kfreeze
 >= 21 freed, and per full solve at M != 32 (the check of the grid; of two with the same D and M the one with the larger ks). Folders whose name has `failed` are skipped. solution is 3.
@@ -15,8 +15,8 @@ constraint is RT's constraint at the point (blank for form S, which solves the c
 seconds is the sum of the Newton iterations' times, one machine, threads as set by the run.
 
 --check rebuilds the table and exits 1 when any row of OUT.csv differs, or when a form's Delta, as a quartic in 1/(D-2) through
-the five nearest other rows of that form and M, is off by more than 1e-6 (the RT rows 1 apart in D are within 4e-8 of it).
---mutate=low adds 1e-3 to one row's Delta and --mutate=neighbour adds 1e-5; each must make --check exit 1. The script needs no long double and runs on any machine.
+the five nearest other rows of that form and M, is off by more than 1e-6 (the RT rows 1 apart in D are within 4e-8 of it); a row whose five nearest rows are over 2.5 apart in D is not checked this way (the M 64 rows are 1 to 3 apart). An RT M 64 row must lie within 5e-8 of the M 48 row at the same D.
+--mutate=low adds 1e-3 to one row's Delta, --mutate=neighbour 1e-5, and --mutate=m64 1e-6 to an RT M 64 row; each must make --check exit 1. The script needs no long double and runs on any machine.
 """
 import csv
 import glob
@@ -32,6 +32,8 @@ COLS = ["solution", "D", "Delta", "form", "M", "error", "constraint", "seconds"]
 LINE_TOL = 1e-6
 RT_BAR = 1e-4
 NB = 5
+MAXGAP = 2.5
+M64_BAR = 5e-8
 
 
 def seconds(folder):
@@ -121,12 +123,19 @@ def line_check(table):
                 continue
             x = [1.0 / (float(o["D"]) - 2.0) for o in others]
             y = [float(o["Delta"]) for o in others]
+            if max(abs(float(o["D"]) - float(t["D"])) for o in others) > MAXGAP:
+                continue
             span = max(x) - min(x)
             if span > 0.25 * abs(1.0 / (float(t["D"]) - 2.0)) + 0.05:
                 continue
             pred = np.polyval(np.polyfit(x, y, NB - 1), 1.0 / (float(t["D"]) - 2.0))
             if abs(pred - float(t["Delta"])) > LINE_TOL:
                 bad.append((t["D"], t["form"], t["M"], float(t["Delta"]) - float(pred)))
+    for t in table:
+        if t["form"] == "RT" and t["M"] == 64:
+            m48 = [o for o in table if o["form"] == "RT" and o["M"] == 48 and o["D"] == t["D"]]
+            if m48 and abs(float(t["Delta"]) - float(m48[0]["Delta"])) > M64_BAR:
+                bad.append((t["D"], "RT M64 against M48", float(t["Delta"]) - float(m48[0]["Delta"])))
     return bad
 
 
@@ -141,6 +150,9 @@ def main():
         table[len(table) // 2]["Delta"] = f"{float(table[len(table) // 2]['Delta']) + 1e-3:.30f}"
     elif mut == "neighbour":
         table[len(table) // 2]["Delta"] = f"{float(table[len(table) // 2]['Delta']) + 1e-5:.30f}"
+    elif mut == "m64":
+        t = next(t for t in table if t["form"] == "RT" and t["M"] == 64)
+        t["Delta"] = f"{float(t['Delta']) + 1e-6:.30f}"
     if "csv" in opts:
         bad = line_check(table)
         if bad:
