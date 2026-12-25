@@ -1,8 +1,5 @@
 # Referee's report on paper/echofree (draft of December 2026)
 
-> One control is still running on dh610-fedora: the cover with five neighboring rows of discs left out. It must end with
-> EXIT 1 (`~/Source/out-paperrev/ctl_gap.log`, GAPSTATUS below). The cover itself is complete.
-
 Read: `paper/echofree/main.tex` at fcd0d272d, 772 lines, 13 pages, before any note or program it rests on. Line
 numbers are those of that file. The paper was not edited. Every formula was derived again and every number computed
 again with the programs `solver/newmath/paper_review_*.py`, which share no code with the paper's programs. What was
@@ -13,29 +10,6 @@ printed statements are wrong and need a changed sentence (findings 1, 2). The co
 the proof stands with the right ones (3). Figure 2 does not show what its caption says (4). Two more numbers are wrong
 in the last digit or rounded the wrong way (5, 6). The gaps (7 to 13) are closed by the sentences given here. One
 paper is missing that is closer in method than any that is cited (22).
-
-## Numbers then and now
-
-The report uses the numbers of the one-column draft it read. The two-column paper counts theorems, propositions, lemmas
-and the remark in one sequence, and has Roman section and table numbers. The labels in `main.tex` did not change.
-
-| Then | Now |
-|---|---|
-| Sections 1, 1.3, 2, 3, 4 | I, I C, II, III, IV |
-| Appendices A to F | the same |
-| Theorems 1, 2, 3 | the same |
-| Proposition 2.1 | Proposition 4 |
-| Lemma A.1, Lemma A.2, Proposition A.3 | Lemma 5, Lemma 6, Proposition 7 |
-| Proposition B.1 | Proposition 8 |
-| Proposition C.1 | Proposition 9 |
-| Lemma D.1, Lemma D.2, Remark D.3 | Lemma 10, Lemma 11, Remark 12 |
-| Lemma E.1, Proposition E.2 | Lemma 13, Proposition 14 |
-| Equations (1.1) to (1.4) | (1) to (4) |
-| Equations (2.1) to (2.3) | (5) to (7) |
-| Equations (3.1) to (3.5) | (8) to (12) |
-| Equations (A.1), (B.1), ... (E.4) | (A1), (B1), ... (E4) |
-| Tables 1, 2 | Tables I, II |
-| Figures 1, 2, 3 | the same |
 
 ## Findings
 
@@ -220,23 +194,22 @@ growing rates if it is counted. The text should say "apart from the rate 1, whic
 **18. Lines 282 to 284. Unclear.** "The first five" are rows 0 to 4. Row 5 of Table 2 was not in that comparison. My
 values confirm all six rows, and agree with the second method to all its printed digits (14 or more).
 
-**19. Lines 310, 311: "It is not derived". It can be derived, to first order.** Put y = 1 + w = nu^(-1/4) s and 1 - psi
-= nu^(1/4) u with nu = n/k^2. Then (2.3) becomes u' = F (1 + (k/sqrt n)(2s/u + (1/kappa)/u^2) + second order), with F =
-(su - 1)/u^2 and 1/kappa = (1 - k^2)/k^2. So to first order theta = (k/sqrt n)(A + B/kappa) with two numbers A and B
-that depend on nothing. For 1/kappa = -1/2 the first order is only a change of variables, u -> u + e T and s -> s + e xi
-with
+**19. Lines 310, 311: "It is not derived". It can be derived, to first order.** Put y = 1 + w = nu^(-1/4) s and
+1 - psi = nu^(1/4) u with nu = n/k^2. Then (2.3) becomes u' = F (1 + (k/sqrt n)(2s/u + (1/kappa)/u^2) + second order), with
+F = (su - 1)/u^2 and 1/kappa = (1 - k^2)/k^2. So to first order theta = (k/sqrt n)(A + B/kappa) with two numbers A and B
+that depend on nothing. For 1/kappa = -1/2 the first order is only a change of variables, u -> u + e T and s -> s + e xi with
 
     T = -1/(2u) + (5/4) s - (1/2) s^2 u + (1/4) u^3,    xi = -s^3/4,    e = k/sqrt n.
 
-Both are real, keep the slow curve su = 1 far from the tip, and change sign once more than u and s under s -> is, u ->
--iu. So ln(u_c - u_1) changes only by real multiples of s^6, s^2, s^-2 and so on, with no constant, and no angle is left
-over. Hence A - B/2 = 0, and
+Both are real, keep the slow curve su = 1 far from the tip, and change sign once more than u and s under s -> is, u -> -iu.
+So ln(u_c - u_1) changes only by real multiples of s^6, s^2, s^-2 and so on, with no constant, and no angle is left over.
+Hence A - B/2 = 0, and
 
     theta = 2A (1 - k^2/2)/(k sqrt n) to first order, b = 2A.
 
-From the tip in double precision A = 0.4551361 and B = 0.9102722, computed separately (`paper_review_factor.py`, which
-also checks the identity by computer algebra; `--mutate` takes 1/kappa = -1/3 and exits 1). This b agrees with the slope
-of the phase in finding 5. The size of the rest, O(1/(nk^2)), is still numerical: I did not bound the second order.
+From the tip in double precision A = 0.4551361 and B = 0.9102722, computed separately (`paper_review_factor.py`, which also
+checks the identity by computer algebra; `--mutate` takes 1/kappa = -1/3 and exits 1). This b agrees with the slope of the
+phase in finding 5. The size of the rest, O(1/(nk^2)), is still numerical: I did not bound the second order.
 
 ```diff
 -\emph{The next term.} Numerically $\theta=b\,(1-\frac{k^2}2)/(k\sqrt n)+O(1/(nk^2))$ with $b=0.9103$. The factor
@@ -372,22 +345,18 @@ All from my own programs, on the Mac and on dh610. Each program has a planted fa
 | row j has j growing modes, all real | l. 305 | 12 members (10 of the 27), rates equal to five digits | right, see 17 |
 | a horizon beyond the cone in D = 4, 5, 7, 12, 16 | l. 308 | a^2 blows up at 1.21 to 4.46 times the cone's x in 17 members | right |
 
-**The second program for dimensions 7 to 1002** is `paper_review_balls.py`. It has the hypotheses of Proposition C.1 but
-counts the products by labels, one by one, and compares a_1 to a_14 with exact fractions. All 996 cases n = 5 to 1000
-pass, with the paper's signs: the bound is at most 2.247862 in the first case and 1.383050 in the other two, both at n =
-1000. The table is `paper_review_balls.csv` (2.3 hours of one core, dh610). Controls that exit 1: n = 4 (a_J is not
-separated from 0); `--mutate sign`, a wrong sign in the recursion, stopped by the exact fractions; `--mutate coef` and
-`--mutate short`, stopped by the induction.
+**The second program for dimensions 7 to 1002** is `paper_review_balls.py`. It has the hypotheses of Proposition C.1
+but counts the products by labels, one by one, and compares a_1 to a_14 with exact fractions. All 996 cases n = 5 to 1000 pass, with the paper's signs: the bound is at most 2.247862 in the first case and 1.383050 in the other two, both at n = 1000. The table is `paper_review_balls.csv` (2.3 hours of one core, dh610). Controls that exit 1: n = 4 (a_J is not separated from 0); `--mutate sign`, a wrong sign in the recursion, stopped by the exact fractions; `--mutate coef` and `--mutate short`, stopped by the induction.
 
 **The second program for D >= 998** is `paper_review_tip.py`. On the ray it steps from midpoints with Cauchy's
 remainder. For the sector it needs one value of eps only: the solution is bounded on the edge of G for every eps in
 [-0.0317, 0.0317], by the ray, the axis and the contraction. By the maximum principle it is bounded inside, so the eps
-without a singular point form a closed set. The set is also open. So it is enough to cover G at eps = 0. This would also
-shorten item 2 of the proof. The cover closes: from the tip, 50811 discs on 233 rays, each with a Picard bound at 420
-bits, leave none of the 1369 boxes of G uncovered (19 minutes of one core, dh610). Controls that exit 1: `--mutate sign`
-on the ray, `--mutate rate` in the constants, `--mutate pole` (a pole put at |s| = 2.5, arg s = pi/8: 210 boxes
-uncovered), and `--mutate gap` (five neighboring rows left out): GAPSTATUS. Leaving out one row makes no hole, since the
-discs overlap.
+without a singular point form a closed set. The set is also open. So it is enough to cover G at eps = 0. This would
+also shorten item 2 of the proof. The cover closes: from the tip, 50811 discs on 233 rays, each with a Picard bound at 420
+bits, leave none of the 1369 boxes of G uncovered (19 minutes of one core, dh610). Controls that exit 1: `--mutate sign` on
+the ray, `--mutate rate` in the constants, `--mutate pole` (a pole put at |s| = 2.5, arg s = pi/8: 210 boxes uncovered), and
+`--mutate gap` (five neighboring rows left out: 9 boxes uncovered). The last line of its log: `FAIL  sector: the discs cover G (9 of 1369
+boxes not covered)`, EXIT 1. Leaving out one row makes no hole, since the discs overlap.
 
 ## Not checked
 
@@ -411,8 +380,8 @@ discs overlap.
 
 ## A shorter item 2 of Proposition E.2
 
-The lemma below replaces the four families of paths and the 32 pieces of eps by a cover at eps = 0. The part to be
-careful with is the first remark in the proof: a bounded edge alone does not exclude a singular point inside.
+The lemma below replaces the four families of paths and the 32 pieces of eps by a cover at eps = 0. The part to be careful
+with is the first remark in the proof: a bounded edge alone does not exclude a singular point inside.
 
 ```latex
 \begin{lemma}\label{lem:sector}
@@ -487,12 +456,12 @@ I read the changed places only. *Yes* means that the new text is right as it sta
 | page 7 holds seven lines, page 15 half a list | the page break before Appendix A costs a page |
 
 **Why item 4 is right.** Left of omega_b the integral equation reads e(omega) = e(omega_b) e^(omega - omega_b) + the
-integral of e^(omega - s) b, with |b| <= 34/d. That gives the second condition. The rate of delta that is left out is at
-most C/d (|h_c + 1| + |h_1 + 1| + 1/d). The first part of |h_c + 1| has a bounded integral, since the exponential does.
-The rest is C/d^2, whose integral over a path of length of order L is bounded, since d is at least the smaller of
-|omega| and pi L/2. For h_1 the estimate of Step 2 needs |y| <= |x| and x <= -2M, and on the bottom line |y| = pi n/2.
-This is what M >= 128 + pi n/2 is for. The upright part lies in the region of item 3 as soon as 4M >= |Re omega_b| + pi
-n/2, which can be met because omega_b is chosen first and does not depend on kappa.
+integral of e^(omega - s) b, with |b| <= 34/d. That gives the second condition. The rate of delta that is left out is at most
+C/d (|h_c + 1| + |h_1 + 1| + 1/d). The first part of |h_c + 1| has a bounded integral, since the exponential does. The rest is
+C/d^2, whose integral over a path of length of order L is bounded, since d is at least the smaller of |omega| and pi L/2.
+For h_1 the estimate of Step 2 needs |y| <= |x| and x <= -2M, and on the bottom line |y| = pi n/2. This is what
+M >= 128 + pi n/2 is for. The upright part lies in the region of item 3 as soon as 4M >= |Re omega_b| + pi n/2, which can
+be met because omega_b is chosen first and does not depend on kappa.
 
 **Diff A**, `plot_rough_part.py`, the label of the vertical axis:
 
@@ -508,10 +477,10 @@ n/2, which can be met because omega_b is chosen first and does not depend on kap
 +It exists for every $n>1$, since Lemma~\ref{lem:koebe} holds with $d=|\omega|$ on $\Omega_1$ (Appendix~\ref{app:real}, item 1).
 ```
 
-**Diff C.** The new sentence puts all three edges, the axis and the ray where Re omega - Im omega <= -16 sqrt 2. That
-holds for the edge x = -36 and the ray only. The edge x = 24 and the axis lie where Re omega >= 16 (at least 19.9), and
-the edge y = 22 where Im omega >= 16 (at least 17.0) or left of the diagonal. My diff was missing in the first reading,
-so this is the sentence:
+**Diff C.** The new sentence puts all three edges, the axis and the ray where Re omega - Im omega <= -16 sqrt 2. That holds for
+the edge x = -36 and the ray only. The edge x = 24 and the axis lie where Re omega >= 16 (at least 19.9), and the edge
+y = 22 where Im omega >= 16 (at least 17.0) or left of the diagonal. My diff was missing in the first reading, so this is
+the sentence:
 
 ```diff
 -$0\le y\le22$. (These $x$ and $y$ belong to $\frac14s^4$, not to $\omega$.) Its three outer edges, and the axis and the ray beyond
