@@ -214,3 +214,57 @@ differentiable in the ball and continuous in e, that the center and V are contin
 of finite rank, and the three distances at the joins." I read the statements: `certificate`, `certificate_inf`, `lemma2`,
 `lemma2_real` and `proposition1` say what the paper says, apart from findings 5 and 18, and none of the three files has a
 `sorry`. I did not build them.
+
+## D. Small, in the merged text (cc0d5af06)
+
+None of these touches a theorem. Text is given where a change is worth making.
+
+**19. Table I, the last column.** Two ranges meet at D = 2002, 771.2 and 299.6, and the printed radius is the better of the two. The
+heading "at the lower end of the range" lets the reader take it for the radius of that row.
+
+**20. Lemma 13, "the projection on the block".** The block of Appendix C contains omega, and K(lambda) acts on Y only. Text: "Let Pi be the
+projection on the coefficients of the block, without omega".
+
+**21. Class 2 at e > 0.** The factor 1/(2J+5) also gets + e, and the terms from the change of E are added. Text: "At $e>0$ every factor
+$1/(2k+1)$ is replaced by $1/(2k+1)+e$, and the terms from the change of $E$ are added."
+
+**22. "about n > 60".** This is ||c||^2/rho = 58.98 for the rho of the runs. A smaller rho gives another number. Text: "about $n>60$ for
+the $\rho$ used here".
+
+**23. Lemma 10.** The proof divides by omega, so it needs omega > 0, and E has to be the solution of Eq. (Efix) near P. Both hold in every
+ball of the paper.
+
+**24. Lines 554-555, "bounded by norms, which are monotone in simple estimates between nodes".** I could not tell from the text what is
+meant. The program (`nk_box.py`, `grow`) enlarges the norms at each node so that they hold up to halfway to its neighbors. Text: "The far
+columns are bounded by products of norms of the fields. At each node these norms are enlarged so that they hold up to halfway to the next
+node."
+
+**25. "For real omega one has ||A|| <= 1 + e".** Class 3 and the bound C use complex omega. The program uses the bounds for complex
+omega. One sentence would say so.
+
+**26. Reference to Koike, Hara and Adachi.** The title goes on: "...of radiation fluid: A renormalization group (linear perturbation)
+analysis".
+
+## What the papers agent corrected in this report
+
+- Finding 6: with a complex omega, A changes by O(e), not by at most e.
+- Finding 2: the radii used later are 8.343e-15, 1.323e-14 and 2.737e-13.
+- I missed one wrong number: `cone_range.py` covers the light cone with 4 x 32 = 128 intervals, where the draft said twelve pieces.
+
+## What I checked, and how
+
+| what | how | result |
+|---|---|---|
+| Eqs. (5) to (8), the coordinates, the light cone | sympy from the metric (`paper_review_math_eqs.py`); its control exits 1 | right |
+| the period at D = infinity | my own Newton in double precision, then at 170 and 240 bits (`paper_review_phys_limits.py`) | 1.64389374512535751372286940942906, inside both balls |
+| periods at D = 2002, 1000, 300 and 200 | my own Newton at e > 0 (`paper_review_math_num.py`) | agree with Tables I and II |
+| the second solution | my own solve from (A, omega) alone | 1.49602278100773744864615, inside the ball |
+| the slope 10.375286 | my own derivative at D = infinity: 10.37528 | right |
+| the limit n > 60 | norm of c squared over rho: 58.98 | right for this rho |
+| the joins of the four ranges | the stored centers, read again (`paper_review_math_joins.py`) | right |
+| three modes, rates 0, 1 and 2 | my own winding number, on my own field (`paper_review_phys_modes.py`) | right |
+| three growing modes of the second solution | the same: 2 and 2.2069764 +- 1.1873819i | right |
+| Theorem 9, every odd M | `trunc_cut.csv`: 91 rows, all close, largest constant 0.7791. My own solves at M = 41 and 61 agree with their rows | right |
+| Lemmas 10 to 13, Corollary 6, the proof of Theorem 7 | by hand | findings 1 to 8, 20, 21 and 23 |
+| the Lean statements | read, not built | findings 5 and 18 |
+| the interval programs | read, not run again. The certificates near n = 60 to 200 rest on `nk_box.py` alone (finding 11) | |
