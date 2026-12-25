@@ -13,7 +13,14 @@ python-flint balls at 128 bits.  For the solutions x = (Y, w) with |dY| + |dw| <
   P = (Y^2 + e u Z^2)/2;  E = Phi(E) = D[P + e1 u E (P - E)], D = 1/(1 + e1 (2p + 2)), e1 = e/(1 - e).
 The change of the multiplier of B in w is bounded by min(|dw| |mu|/2, 2) per harmonic (not by a weighted norm of c): at most |dw| M0/2 on the
 harmonics |mu| <= M0 and 2 above, so the weight needs no tail of c in harmonics but the norm of the part of cY outside |mu| <= M0.
-Exit 0 only when every interval has e m^2 < rho, |Y(0, 1)| > 0 and E contracts on every ball."""
+Exit 0 only when every interval has e m^2 < rho, |Y(0, 1)| > 0 and E contracts on every ball.
+
+Data files, from this folder, IN holding each box's poly.json and join log as for cone_range.py (the four BOX arguments are --box=NAME,LO,HI,POLY,JOINLOG):
+  data/review_cone_range.csv:       review_cone_range.py box BOX1 BOX2 BOX3 BOX4 --sub=32 --only=first,last --N=80 --L=48 --csv=data/review_cone_range.csv
+                                    (then the same with --N=60 --L=40 --append)
+  data/review_cone_range_box4.csv:  review_cone_range.py box BOX4 --sub=40 --only=all --N=80 --L=48 --csv=data/review_cone_range_box4.csv
+  data/review_cone_join.csv:        review_cone_join.py join BOX1 BOX2 BOX3 BOX4 --out=data/review_cone_join.csv
+No 80-bit np.longdouble is used."""
 import argparse
 import csv
 import json
