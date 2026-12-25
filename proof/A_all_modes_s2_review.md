@@ -50,17 +50,17 @@ k-equation at j = J uses h_(J+1) = 0), with no cut of the intermediate product (
 kept to |μ| ≤ 150 (the note: 215; fc = 215 gives the same (40, 21) pair and mode 0 to 21 digits). So det S_J has
 2(J+1)(M+1) zeros, the block's eigenvalues. Its poles lie at Re λ ≤ −1.
 
-Arithmetic: python-flint balls, 320 bits (512 at (80, 31): at 384 bits the ball of det S there has relative radius 2.8).
-The fields c, W, Z, G come from the center's double-double Y in the same arithmetic. `check` (exit 0): the recursion
-from the exact h_0 of modes 0, 1 and 2 reproduces their closed forms to 1e-10 at M = 31 (the cut), and for the second
-solution at (J, M) = (10, 95) to 4e-23, 4e-26 and 5e-25 (all three, so the equations and the time change of mode 2 are
-confirmed); the center satisfies (2j+1+iμω)Y = G to 4.6e-32 for j ≤ 10 in my fields; det S(λ̄) = conj det S(λ) to 1e-62.
-Shared with the note: the center, ρ, ω, the self-similar system (I did not re-derive it from the Einstein–scalar
-equations), the truncation (powers ≤ J, odd |μ| ≤ M), so I confirm the eigenvalues of the same matrix and not the
-infinite operator. Not shared: the arithmetic, the eigenvalue routine, the code and the count. The Newton step is d log
-det S/dλ from central differences; the count is (1/2πi)∮ d log det S dλ by Gauss–Legendre on 96 nodes of the upper half
-boundary, the lower half by the reflection (count = Im ∫ f dλ / π), and the power sums Σλᵢᵏ give the zeros with no
-starting values.
+Arithmetic: python-flint balls, 320 bits (512 at (80, 31): `det` gives the ball of det S there a relative radius 2.8 at
+384 bits and 1.5e-33 at 512). The fields c, W, Z, G come from the center's double-double Y in the same arithmetic.
+`check` (exit 0): the recursion from the exact h_0 of modes 0, 1 and 2 reproduces their closed forms to 1e-10 at M = 31
+(the cut), and for the second solution at (J, M) = (10, 95) to 4e-23, 4e-26 and 5e-25 (all three, so the equations and
+the time change of mode 2 are confirmed); the center satisfies (2j+1+iμω)Y = G to 4.6e-32 for j ≤ 10 in my fields; det
+S(λ̄) = conj det S(λ) to 1e-62. Shared with the note: the center, ρ, ω, the self-similar system (I did not re-derive it
+from the Einstein–scalar equations), the truncation (powers ≤ J, odd |μ| ≤ M), so I confirm the eigenvalues of the same
+matrix and not the infinite operator. Not shared: the arithmetic, the eigenvalue routine, the code and the count. The
+Newton step is d log det S/dλ from central differences; the count is (1/2πi)∮ d log det S dλ by Gauss–Legendre on 96
+nodes of the upper half boundary, the lower half by the reflection (count = Im ∫ f dλ / π), and the power sums Σλᵢᵏ give
+the zeros with no starting values.
 
 ## 3. Results (exact arithmetic, the stored center; the ± of the note's table is not used)
 
@@ -139,7 +139,7 @@ The unmutated commands exit 0. `moments` with 2.2 for 2.20698 in the list of the
     python3 solver/inner_conv/mode_s2_check.py FIRST check --J=10 --M=31 --prec=256 --fc=100
     python3 solver/inner_conv/mode_s2_check.py CENTRE zeros --J=60 --M=31 --prec=320 --fc=150 --start=0.003,1.003,2.003,2.2+1.19i
     python3 solver/inner_conv/mode_s2_check.py CENTRE count --J=60 --M=31 --prec=320 --fc=150 --re=5 --gl=8 --procs=4 --claim=5 --polish=0
-    python3 solver/inner_conv/mode_s2_check.py CENTRE zeros --J=80 --M=31 --prec=512 --fc=150 --start=2.20698+1.18739i
+    python3 solver/inner_conv/mode_s2_check.py CENTRE zeros --J=80 --M=31 --prec=512 --fc=150 --start=2.20698+1.18739i    python3 solver/inner_conv/mode_s2_check.py CENTRE det --J=80 --M=31 --prec=512 --fc=150 --lam=2.20698,1.18739
     python3 solver/inner_conv/mode_s2_check.py CENTRE vector --J=60 --M=31 --prec=640 --fc=150 --lam=RE,IM
     python3 solver/inner_conv/mode_s2_check.py limit --pair=2.2069765,1.1873819
     python3 solver/inner_conv/mode_s2_check.py float64 --J=60 --M=31 --exact=-3.4e-17,1.0,2.0,2.206976486157476+1.187381881067320i

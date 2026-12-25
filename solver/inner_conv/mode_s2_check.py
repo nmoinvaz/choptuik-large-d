@@ -20,6 +20,7 @@ eigenvalue routine and no float64 is used: python-flint balls (acb) at --prec bi
                                    winding count of det S round LEFT <= Re lam <= RE, |Im lam| <= omega, by the integral of d log det S
                                    (the lower half by the reflection), its power sums and the zeros they give
     mode_s2_check.py CENTRE vector --J=60 --M=31 --lam=RE,IM    the null vector of S at a zero: sizes of h_j, k_j along j and h_0 along mu
+    mode_s2_check.py CENTRE det    --J=80 --M=31 --lam=RE,IM    the relative radius of the ball of det S there (exit 1 above 1e-6)
     mode_s2_check.py moments --json=FILE --zeros=Z1,Z2,...      the power sums of a count's json against those of the zeros listed
     mode_s2_check.py limit --pair=RE,IM                         the pair against the finite-D rates and the inner problem's M = 3, 5, 7
     mode_s2_check.py float64 --J=60 --M=31 --exact=Z0,Z1,Z2,PAIR   the float64 eigenvalues of data/second_modes_all.csv against exact zeros
@@ -605,6 +606,11 @@ def main():
         ok = cmd_count(mod)
     elif cmd == "vector":
         ok = cmd_vector(mod)
+    elif cmd == "det":
+        re_s, im_s = kw["lam"].split(",")
+        d = mod.detS(acb(arb(re_s), arb(im_s)))
+        say(f"det S at lam = {re_s} + {im_s} i, {PREC} bits: relative radius {relrad(d):.2e}")
+        ok = relrad(d) < 1e-6
     else:
         print("unknown command")
         return 1
