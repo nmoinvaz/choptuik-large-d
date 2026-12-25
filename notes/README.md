@@ -37,6 +37,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [FORMULA_FORMS.md](FORMULA_FORMS.md) | The formula's shorter forms by range, and the earlier power series |
 | [FORMULA_REFIT.md](FORMULA_REFIT.md) | The rational form for Δ refitted on the double-double rows (#1189 part 2) |
 | [FORM_S_NK.md](FORM_S_NK.md) | Form S releases by Newton–Krylov with a reused Jacobian (#1117) |
+| [FOURTH_SOLUTION_LOW.md](FOURTH_SOLUTION_LOW.md) | The fourth echoing solution below D 46 (#1326, #1328) |
 | [GHOST_ADMIXTURE.md](GHOST_ADMIXTURE.md) | Ghost admixture: growth rates of a test scalar field on the DSS solution |
 | [GOOD_LINES.md](GOOD_LINES.md) | Lines on which form A can be integrated inside the light cone (#1326) |
 | [GOOD_LINES_REVIEW.md](GOOD_LINES_REVIEW.md) | a review of GOOD_LINES.md, and where an ingoing ray would close (#1326) |
