@@ -5,7 +5,7 @@ import DSS
 `DSS/EchoFreeAlgebra.lean`, `DSS/EchoFreeCone.lean` and `DSS/EchoFreeZero.lean` (Theorem 1 of notes/NEW_MATH.md,
 proof/FORMAL.md rows 55 to 57). This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail_leanecho.lean     -- exit 1, with 55 errors
+    lake env lean review/MustFail_leanecho.lean     -- exit 1, with 65 errors
 
 It shows that those proof scripts do not close a false goal. Each mutation changes only the statement, as the
 `wrong_*` name says: `wrong_x` in namespace N breaks `N.x`. The controls of the library files are proved false there
