@@ -3,7 +3,7 @@
 
     ladder_nodes.py SOL D_LOW WALKDIR OUT [--M=25,33] [--J=160,200] [--nodes=20] [--held=300,50,16]
 The nodes are D_j = 2 + 2 (D_LOW - 2)/(1 + cos(pi j/(nodes - 1))), of which the last is D = infinity, then the held-out D.  Each is solved at (M1, J1),
-(M2, J1) and (M2, J2), starting from the walk's four nearest states.  OUT/nodes.csv gets solution,D,kind,Delta,M,J,a,M_step,J_step,seconds; Delta is that
+(M2, J1) and (M2, J2) (both J lowered by 30 from D = 40 up), starting from the walk's four nearest states.  OUT/nodes.csv gets solution,D,kind,Delta,M,J,a,M_step,J_step,seconds; Delta is that
 of (M2, J2), and each step is the change of Delta.  A D already there is skipped."""
 import glob
 import math
@@ -38,12 +38,13 @@ def run(sol, Dlow, walk, out, Ms, Js, n, held):
         if D in done: continue
         x = W.x_of(D); near = sorted(sorted(known, key=lambda u: abs(u - x))[:4]); g = W.guess([(u, W.load(known[u])) for u in near], x)
         got, sec = [], 0.0
-        for M, J in ((Ms[0], Js[0]), (Ms[1], Js[0]), (Ms[1], Js[1])):
+        J1, J2 = (Js[0] - 30, Js[1] - 30) if x <= 1 / 38 else Js                                     # D = 40 and up needs fewer powers
+        for M, J in ((Ms[0], J1), (Ms[1], J1), (Ms[1], J2)):
             t = time.time(); s = W.solve(out, sol, x, W.shape(g, M, J, a)); sec += time.time() - t
             if s is None: break
             g = s; got.append(2 * np.pi / s["w"])
         if len(got) < 3: print(f"solution {sol} D {D}: no node", flush=True); continue
-        with open(f"{out}/nodes.csv", "a") as f: f.write(f"{sol},{D},{kind},{got[2]:.12f},{Ms[1]},{Js[1]},{a:g},{abs(got[1] - got[0]):.1e},{abs(got[2] - got[1]):.1e},{sec:.0f}\n")
+        with open(f"{out}/nodes.csv", "a") as f: f.write(f"{sol},{D},{kind},{got[2]:.12f},{Ms[1]},{J2},{a:g},{abs(got[1] - got[0]):.1e},{abs(got[2] - got[1]):.1e},{sec:.0f}\n")
         print(f"solution {sol} D {D}: Delta {got[2]:.12f}  M step {got[1] - got[0]:+.1e}  J step {got[2] - got[1]:+.1e}  {sec:.0f} s", flush=True)
 
 
