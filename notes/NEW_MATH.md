@@ -7,7 +7,8 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 
 - **Theorem 1 (proved by hand, algebra checked by `no_echo_proof.py`): smooth solutions without an echo exist, infinitely many, at every real D with 3 < D < 6.** Read by
   t5, who found one gap (step 3), now closed.
-- **Theorem 2 (2026-12-25 05:36 UTC, computer-assisted, read by nobody but me): infinitely many at each integer D from 4 to 34**, D = 6 included. `no_echo_every_D.py`.
+- **Theorem 2: infinitely many at each integer D from 4 to 34**, D = 6 included. Computer-assisted (ball arithmetic for the first 300 coefficients at each D, `no_echo_every_D.py`), read by the
+  coordinator session, nobody outside. It redid the proof by hand and, with code of its own, the band and the signs at D 5, 6, 12 and 34.
 - **At D = ∞ (2026-12-25 05:36 UTC) the problem is a recursion of one line, that of connected chord diagrams with one number changed**, and 24 smooth members exist there: computer-assisted,
   given Braaksma's theorem. `no_echo_chords.py`. The list itself is Clark and Pimentel's fluid list at w = 1 (below), known before by numerics.
 - The rest is numerical evidence or conjecture, and is marked so where it stands.
@@ -61,9 +62,12 @@ r at D 4, 5 and 7. Nobody outside this project has read it. *Prior tools:* Poinc
 2. *The band.* Suppose 2qi ≤ a_i/a_(i−1) ≤ 6qi for I_0 < i < j, and |a_i| ≤ K(6q)^i i! for i < j (with 2 in place of a_1). Then |rest_j/a_(j−1)| ≤ 12q²K²(j − 2)T_j, where
    T_j = Σ_l 3^l (Σ_(p+s=l) p! s!)(j + 1 − l)!/(j − 1)!, 3 ≤ l ≤ 2(j + 1)/3. The first two terms are 167.4/(j − 1) and 5.1/(j − 1), the others lie between their end values and add up to
    less than 41/(j − 1), for j ≥ 300. So T_j < 240/(j − 1), and if 1 + 2880q³K² < 2qJ and J ≥ max(300, 3I_0 + 3) the band holds for all j > J. The script checks the start in ball arithmetic.
-3. *Small ε.* Up to J everything is continuous in ε. Beyond J put ρ_i = (1 − iε)a_i/a_(i−1). In the bound of rest_j each factor 1/(1 − iε) of the two smaller indices is paired
-   with a factor (1 − iε) of a larger index, so the same bound holds, and the first coefficient changes by a relative O(ε). The inequality is strict with room that grows like j, so
-   ρ_j stays in the band for all j ≤ N once N is large. All a_j then keep the sign σ of a_J, up to j = N = k. ∎
+3. *Small ε.* Up to J everything is continuous in ε. Beyond J put ρ_i = (1 − iε)a_i/a_(i−1), and let K(ε) be the maximum over i ≤ J of |a_i|/((6q)^i i!) times (1 − 2ε)(1 − 3ε)...(1 − iε). J is fixed, so
+   K(ε) → K. In the bound of rest_j the two smaller indices p, s bring (p − 1) + (s − 1) = l − 2 factors 1/(1 − iε), each with i ≥ 2. The largest index m brings the l − 2 factors 1 − iε with
+   m < i ≤ j − 1, and each of these i is larger than each of those, so the product is at most 1. The factors with i = 1, from a_1 = 1/(1 − ε) and t_1 = 1 + a_1, are not in this pairing. There are at most
+   three of them and each is 1 + O(ε). So the bound of step 2 holds with a factor 1 + O(ε). The coefficient of a_(j−1) changes by ε(j − 1)/2 − 2εj + O(εj). That is not small by itself when j is near
+   N, but it is small against 4qj, and only this is used. The inequality of step 2 is strict with room that grows like j, so ρ_j stays in the band for all j ≤ N once N is large. All a_j then keep the
+   sign σ of a_J, up to j = N = k. ∎
 4. *D = 6 is special.* There the limit is ψ = w exactly, since ψ = a_1 w solves the equation when N = 2/(4 − n). To first order in ε, a_j = εb_j with b_2 = −1/2, b_j = (j − 1)b_(j−1), which is in the band.
 
 *Where it could fail:* the late sign of the limit flips at n = 4, 6.109774, 8.167782, 10.205442, 12.232506, ... (`--zeros`), so only D = 6 among the integers in the range. At D 42, 52 and 62 the bound does not close with J = 300; 35 to 41 were not tried.
@@ -104,7 +108,25 @@ The sweep for works citing Brady 1995 and Zhao was 8 web searches, no citation i
 **So the family at every D, the list at D = ∞, the pattern "one more growing mode each" and the exponent 1/2 there are not ours.** Not found in the texts above: the sign
 argument, infinitely many smooth members at 3 < D < 6, the scalar's list at finite D past the second member, and the count j at finite D.
 
-## Ideas and where they stand
+## Checks
+
+Run from the root of the repository. Each exits 1 when it fails, and each control must fail.
+
+| script | what it checks | controls |
+|---|---|---|
+| `no_echo_proof.py` | Theorem 1: identities S1 to S7, exact signs of R_k | `--mutate=eq`, `sign`, `obstruct` |
+| `no_echo_every_D.py` | Theorem 2: band, K and tail in ball arithmetic; exact signs of R_k to k = 60; `--zeros=17` | `--D=5 --mutate=tail`, `--D=5 --mutate=sign` |
+| `no_echo_chords.py` | D = ∞: the reduction, the late signs, `--roots=60` | `--mutate=reduction`, `band`; `--even` |
+| `no_echo.py`, `no_echo_plane.py` | the list r_j by two routes, finite D and D = ∞ | `--mutate=cone`, `kappa` |
+| `fluid_limit.py` | the D = ∞ list against the fluid recursion of Clark and Pimentel at w = 1 | `--mutate=recursion` |
+| `no_echo_modes.py`, `no_echo_colloc.py` | growing modes by winding number and by collocation | `--mutate=shift`, `lapse` |
+| `no_echo_beyond.py` | apparent horizons beyond the cone (prints only, no pass rule) | none |
+
+## Diary: guesses, forecasts and outcomes
+
+This section is the working record, failures included. Nothing above rests on it.
+
+### Ideas and where they stand
 
 | # | idea | state |
 |---|---|---|
@@ -115,7 +137,7 @@ argument, infinitely many smooth members at 3 < D < 6, the scalar's list at fini
 | 10 | late harmonics have a size fixed by a complexified big bang | holds, below |
 | 5 to 9 | weighted length, short waves, other matter, identities at finite D, crossings | not started |
 
-## Predictions, written before the data
+### Predictions, written before the data
 
 - **2026-12-25 04:22 UTC, growing modes at D = ∞ (idea 4), the convention added at 04:22.** Count the modes with
   Re λ > −0.1. Two of them, λ = 0 and λ = 1, are shifts of the echo's phase and of time and are not counted as growing.
@@ -198,3 +220,9 @@ argument, infinitely many smooth members at 3 < D < 6, the scalar's list at fini
     beats and nearly vanishes where νω√u = π/2, 3π/2, ... Test: solution 1 and 2, √u from 0.02 to 0.3, ν 9 to 31. Control: ω of the other solution.
   - **Outcome, 05:03 UTC (`off_center.py`): holds near the center.** Solution 1: √u 0.02, ν 13: +0.5466 against +0.5454; √u 0.05, ν 13: −0.774 against −0.791; √u 0.1, ν 17: 0.900 against
     0.921. The error grows with √u, to 0.1 to 0.4 at 0.15. Solutions 2 and 4 behave alike. Control with ω = 4.2 for solution 1: off by 0.05 to 0.97.
+- **2026-12-25 05:40 UTC, the finite part at the complex big bang, before any number is looked at (idea 11).** Near the point t* put φ = σ(ln T + φ_0 + c_1 T + ...), T the time from it. At D = ∞ the
+  term c_1 T forces a series in s/T² whose coefficients grow like factorials (sympy, to order 9: 2, −25/3, −43, −225.25, −1683.5, ...). An analytic solution should not have it, so c_1 = 0. This is a
+  reason, not a proof.
+  - *Forecast:* in the echo's phase, dφ/dθ = σ[1/(θ − θ*) − 1/(2ω) + o(1)]: **the finite part at the pole is −σ/(2ω)**, real, for every solution at D = ∞, each with its own ω. Without the rule it
+    would be a complex number of the solution's own. At finite D the same in proper time, times √((D − 2)/(D − 1)).
+  - *Fails if* the finite part of any of the five solutions differs from this by more than the error of the tail of its sum.
