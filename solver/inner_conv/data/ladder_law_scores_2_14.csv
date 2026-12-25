@@ -1,3 +1,4 @@
 solution,J,M,omega,last_step_in_M,step_in_J,best_two_misses_apart,counts,omega_tail_6_minus_solved,omega_zigzag_6_minus_solved,omega_plain_6_minus_solved,omega_tail_4_minus_solved,omega_plain_8_minus_solved,A_tail_6_minus_solved,A_zigzag_6_minus_solved,A_plain_6_minus_solved,A_tail_4_minus_solved,A_plain_8_minus_solved
-15,135,41,7.17760218,+1.3e-05,+1.6e-05,5.0e-04,yes,+0.00163,-0.00008,+0.00147,+0.00737,-0.00058,+0.00088,-0.00096,-0.00233,+0.00544,+0.00085
+15,145,41,7.17761802,+1.3e-05,-1.2e-09,5.0e-04,yes,+0.00162,-0.00010,+0.00145,+0.00735,-0.00060,+0.00088,-0.00096,-0.00233,+0.00544,+0.00084
 16,153,41,7.34321044,+5.3e-05,-1.8e-08,1.1e-03,yes,+0.00231,-0.00007,+0.00216,+0.00900,-0.00113,+0.00120,-0.00132,-0.00350,+0.00651,+0.00157
+17,161,33,7.50406754,+9.9e-04,+nan,1.7e-03,no,+0.00314,+0.00006,+0.00302,+0.01070,-0.00173,+0.00156,-0.00167,-0.00474,+0.00755,+0.00253

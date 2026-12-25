@@ -1,67 +1,240 @@
 # A law for the list of echoing solutions at D = ∞ (#1326)
 
-Work in progress, 2026-12-25. Script: `solver/inner_conv/ladder_law.py`.
+At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by their frequency ω, where Δ = 2π/ω is the echo
+period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
+by forecasts written down before the solves.
 
-## Forecast, written 2026-12-25 18:51 UTC, before any solve of solution 8 at D = ∞ was read
+**State, 2026-12-25 21:50 UTC. No law is proved, and none is accepted before solution 20 is in.**
 
-From `ladder_law.py forecast` (the two conditions of the script's docstring; gR, gI and A²/⟨F²⟩ continued from the lower solutions as
-polynomials in 1/(n + 1)). The same code, given solutions 3 to 6, gives solution 7 to 8×10⁻⁶ in A and 1.9×10⁻⁴ (low) in ω.
+- **Solved:** 1 to 11 with 6 to 24 decimals of Δ, and 12 to 16 with steps in M and J of 3×10⁻⁴ in ω at most.
+- **The idea of the law:** a solution is smooth only when two exponentially small disturbances cancel. The first starts
+  where the center's curve is a zigzag of null lines, at s = −s₀. Their phase against each other grows by 2π from one
+  solution to the next, and their sizes must be equal. This makes A² and ω² grow by about 4 and about 1.9 per solution
+  for large n.
+- **Two versions** differ in where the second disturbance starts: at the next zigzag (*zigzag form*) or at infinity
+  (*tail form*). Each has two conditions with three fitted constants each, for the slowly changing remainder.
+- **Which form misses least:** the zigzag form. Fitted to solutions 2 to 9 it misses ω of 15 and 16 by 0.0010. The tail
+  form misses by 0.0045 and 0.0054, plain quadratics by 0.009 and 0.010, plain cubics with two constants more by 0.008
+  and 0.010. The last steps in M and J are below 6×10⁻⁵.
+- **What this depends on:** the way the remainder is written. With other remainders the zigzag form's miss at 16 runs
+  from 0.001 to 0.011 and the tail form's from 0.004 to 0.005 (three constants per condition). So the order of the two
+  is not settled by these scores.
+- **Pass mark, fixed at 19:21 UTC and not changed:** solution 20 at ω 7.955 ± 0.030 and A 10.029 ± 0.030.
 
-| solution | A | ω/ω₁ | Δ |
-|---|---|---|---|
-| 8 | 6.6739 ± 0.0003 | 1.5282 ± 0.0002 | 1.0757 ± 0.0002 |
-| 9 | 7.0275 ± 0.0010 | 1.5849 ± 0.0006 | 1.0373 ± 0.0004 |
+![The list of solutions and the misses of the forecasts](../solver/inner_conv/data/ladder_law.svg)
 
-The ± is the miss I expect, no bound. A miss of more than three times that refutes the law as used here.
+The commands below run from the repository's root. OUT stands for a folder of states, one per run folder of
+`I1326-law-mm5` in the raw-data repository.
 
-**Withdrawn as a test, 19:10 UTC.** Plain polynomials predict solution 8 as well as the law does (A² and ω² as cubics in √(n + 1): 6.6739
-and 5.8411). Solved at M 17, solution 8 has A 6.67447 and ω/ω₁ 1.52824: ω inside the stated miss, A at twice of it. Neither says anything
-for the law.
+## The two forms
 
-## The far forecast, written 19:21 UTC
+S = ω²s is the scaled time, 2πC(S) the length of one period of the center's curve, C∞ = C(∞), L₂ = ⟨F²⟩/2 with F = dφ/d
+ln|t| on the center. k is the curve's shape number, taken from L₂/ω², and ℓ = ln(2ω/artanh k). The derivation below
+explains each term.
 
-`ladder_law.py far` uses solutions 1 to 7 only and was committed at 19:11 UTC (89b641ad1, `data/ladder_law_far_forecast.csv`), with sixteen
-plain polynomials as nulls. Seen by then: 8 to 12 at M 17. Seen by 19:21: 13 and 14 as well. Nothing above 14.
-
-| n | law: ω | A | k | phase step − 2π | step of ω² | nearest null minus law, ω and A |
-|---|---|---|---|---|---|---|
-| 20 | 7.955 | 10.029 | 0.0479 | 0.072 | 2.35 | +0.062 and −0.074 (A², ω² quadratic in √(n + 1)) |
-| 30 | 9.288 | 12.059 | 0.0426 | 0.052 | 2.27 | +0.113 and −0.141 (the same) |
-| 40 | 10.425 | 13.764 | 0.0398 | 0.041 | 2.22 | +0.160 and −0.208 (the same) |
-
-**Pass:** at n = 20 ω and A within 0.03 of the law, at 30 within 0.055, at 40 within 0.08 (half the distance to the nearest null), with a
-solve error below a tenth of that. The phase step minus 2π must fall with n and stay below 0.1 from n = 20 on. **Fail:** anything else. The
-law's limits, with nothing fitted: phase step 2π, k → 0.02726, step of ω² → 1.932, step of A² → 4.008, step of ⟨F²⟩/2 → 2.048.
-
-## The second form, committed 19:40 UTC (fc881464c) as a new hypothesis
-
-It was made after states up to 11 at M 17 to 33 had been seen, and after 12, 13 and 14 at M 17 (ω off by up to 4×10⁻³). Nothing above 14 has
-been seen. In it the partner of the zigzag at −s₀ is the tail s → ∞, not the zigzag shifted by half a period (derivation below). With
-L₂ = ⟨F²⟩/2, k the shape number of the center, ℓ = ln(2ω/artanh k) and E(k) the integral of `ladder_law_tail.py`:
+**Zigzag form** (`ladder_law.py`, 18:51 UTC). Φ is the action between the zigzags at S = −S₀ and S₁ = −S₀ + iπ/(2B), on
+a path above S = 0:
 
 ```math
-L_2+\frac1\pi\Bigl[\arg\Gamma(1+i\omega)+\omega\ln\frac{2\,\mathrm{artanh}\,k}{\omega^2}\Bigr]-\frac12=2n+p(\ell),\qquad
-\omega^2\,\mathrm{Re}\,E(k)+\frac{\pi\omega}{2}=q(\ell).
+\Phi=\omega^2\!\int_{-S_0}^{S_1}\!\frac{C^2}{4S^2}\,dS,\qquad
+\mathrm{Re}\,\Phi-\omega(\pi-\arg s_1)=p,\qquad
+\mathrm{Im}\,\Phi-\omega\ln\Bigl|\frac{s_1}{s_0}\Bigr|=2\pi n+q.
 ```
 
-For large ω the bracket is −ω ln(eω/(2 artanh k)) + π/4 and vanishing terms. p and q are quadratics in ℓ, so six free numbers. A follows from k
-by the shape's first harmonic times a quadratic in k (three more, for A only). The rivals carry six too: the first form (zigzag, 1, ln ω and
-ln|s₁/s₀| in each condition) and A², ω² as quadratics in √(n + 1). "Tail, 4" has p and q linear, "plain, 8" cubics. All are fitted to
-solutions 2 to 9 (`data/ladder_law_forms_forecast.csv`, `ladder_law_tail.py forms --first=2 --write`).
+p and q are the remainders, each c₀ + c₁ ln ω + c₂ ln|s₁/s₀|.
 
-**Scored on n ≥ 15 only**, by ω and k, at states whose M step moves ω by less than a tenth of the distance between the forms.
+**Tail form** (`ladder_law_tail.py`, 19:40 UTC, a new hypothesis made after solutions up to 14 had been seen). E(k) is
+the action from −S₀ to infinity:
+
+```math
+L_2+\frac1\pi\Bigl[\arg\Gamma(1+i\omega)+\omega\ln\frac{2\,\mathrm{artanh}\,k}{\omega^2}\Bigr]-\frac12=2n+p,\qquad
+\omega^2\,\mathrm{Re}\,E(k)+\frac{\pi\omega}{2}=q,
+```
+
+with p and q quadratic in ℓ.
+
+| limit for n → ∞, nothing fitted | zigzag form | tail form |
+|---|---|---|
+| shape number k | 0.02726 | 0.02752 |
+| step of ω² | 1.932 | 1.895 |
+| step of A² | 4.008 | 3.915 |
+| step of ⟨F²⟩/2 | 2.048 | 2 |
+
+The approach is slow: from 15 to 16 ω² still grows by 2.40. **The rivals** carry no idea at all: A² and ω² as quadratics
+(six constants) or cubics (eight) in √(n + 1).
+
+## The solutions 1 to 11
+
+`data/ladder_law_solutions.csv`, made by `python3 solver/inner_conv/ladder_climb.py solutions OUT1 OUT2` (*numerical
+evidence*). M is the number of harmonics, J the power at which the series is cut, a the scale of its variable. 1 to 5
+were solved at M = 17, 21, 25, 33, 41 and 49, the others at 25, 33 and 41. **No row rests on one M.**
+
+| n | Δ | A | M | J | a | last step in M | J + 30 | residual | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 1.643893745125357513722869 | 2.719205 | 17–49 | 70 | 0.0744 | 1.0×10⁻³⁵ | 0 | 6.6×10⁻¹⁵ | good |
+| 2 | 1.496022781007737448646148 | 3.668511 | 17–49 | 70 | 0.0473 | 1.1×10⁻²⁷ | −2.6×10⁻³¹ | 6.0×10⁻¹⁵ | good |
+| 3 | 1.3852986176814631453 | 4.365165 | 17–49 | 70 | 0.0355 | −7.7×10⁻²² | 3.6×10⁻²² | 1.5×10⁻¹⁴ | good |
+| 4 | 1.2986142107235 | 4.939748 | 17–49 | 70 | 0.0287 | −1.5×10⁻¹⁸ | 3.2×10⁻¹⁵ | 2.0×10⁻¹⁴ | good |
+| 5 | 1.228212336369 | 5.439356 | 17–49 | 80 | 0.0242 | 2.7×10⁻¹⁶ | 5.6×10⁻¹⁵ | 1.6×10⁻¹⁴ | good |
+| 6 | 1.169417644 | 5.887071 | 25–41 | 90 | 0.0210 | −2.6×10⁻¹⁰ | −1.3×10⁻¹⁴ | 1.8×10⁻¹⁴ | good |
+| 7 | 1.11925190 | 6.296178 | 25–41 | 98 | 0.0186 | 1.0×10⁻⁹ | −1.3×10⁻¹³ | 2.5×10⁻¹⁴ | good |
+| 8 | 1.0757192 | 6.675133 | 25–41 | 90 | 0.0205 | 2.5×10⁻⁸ | −2.1×10⁻¹¹ | 7.3×10⁻¹⁴ | good |
+| 9 | 1.0374245 | 7.029710 | 25–41 | 97 | 0.0187 | −4.6×10⁻⁸ | −9.3×10⁻¹² | 3.7×10⁻¹⁴ | good |
+| 10 | 1.003357 | 7.364050 | 25–41 | 104 | 0.0171 | −3.5×10⁻⁷ | 3.1×10⁻¹⁰ | 6.0×10⁻¹⁴ | good |
+| 11 | 0.972766 | 7.681246 | 25–41 | 110 | 0.0158 | −8.6×10⁻⁸ | 3.1×10⁻⁹ | 5.5×10⁻¹⁴ | good |
+
+- *Last step in M* is the change of Δ from the last but one M to the last. *J + 30* is the change when 30 powers are
+  added, at the same M for 1 to 5 and at M 25 for 6 to 11. Changing a by a factor 0.8 as well gives the same digits.
+- Δ is printed to the decimals that stand: as far as both changes and the size of the growing part (next section) allow.
+  These are observed changes, no bounds.
+- *Residual* is the largest residual in the equations of `conv_v.py`, an older solver in float64 that shares no code
+  with this one.
+- Against the certified periods: Δ₁ differs by 4.1×10⁻²⁵ from [A_all.md](../proof/A_all.md), and Δ₂ by 3.9×10⁻²¹ from
+  [A_all_second_nk.md](../proof/A_all_second_nk.md), inside its ±8.5×10⁻²¹.
+
+## How high J must be
+
+A solution is a zero of g, the first harmonic of the power J + 1. g is a growing part, which vanishes at a solution, and
+a part that stays bounded. Only where the growing part is far larger does a zero mark a solution. A solve at too small a
+J converges to a wrong root: it gave a false solution 11 at ω 6.397, where the right one is at 6.459.
+
+**The first rule was too weak.** It took the smallest J with J ln(2a) + ln J! + πω/2 ≥ 40. That counts how fast the
+powers grow and leaves out how small the coefficient in front is. Measured halfway between two solutions, ln|g| is below
+this size by 11 at n = 4, 23 at n = 9 and 41 at n = 16. So the solves became weaker with n: 30 powers more moved ω by
+2×10⁻⁶ at 14, 1.6×10⁻⁵ at 15 and 7.9×10⁻⁵ at 16 (M 25, `data/ladder_law_rungs.csv`).
+
+**The rule now** is measured: ln|g| = (J ln(2a) + ln J! + πω/2 + 15.573 − 1.016ω²)/1.2543, with J the smallest that
+makes it 12. The three constants were fitted to held solves at n = 3 to 10 with M 9. It was then checked on solutions
+outside the fit, with M 17 (`data/ladder_law_growth.csv`, `ladder_climb.py growth`):
+
+| n | J | ln\|g\| measured | by the rule | off by | allowed |
+|---|---|---|---|---|---|
+| 12 | 112 | 12.66 | 12.08 | +0.58 | 4 |
+| 14 | 129 | 11.45 | 12.35 | −0.90 | 4 |
+| 16 | 146 | 12.79 | 12.83 | −0.04 | 4 |
+
+**What it means for the error** (`ladder_climb.py jerror`). Over solutions 2 to 16 the change of Δ with 30 powers more
+follows e^(−ln|g| − 10.2) through 26 decades. It was e^(−ln|g| − 7.4) at most. `ladder_climb.py solutions` caps the
+printed decimals by that size and refuses to write a table when a row has fewer than 6 of them.
+
+**The map's cap was found by trying.** The scale a is given as r = a/(4S₀/ω²). At r = 1 the harmonics stop falling. r =
+0.8 was chosen on solutions 8 to 11: r = 0.65 needs a much larger J, and r = 1 leaves the last harmonic at 4% of the
+first. The walk keeps r ≤ 0.84, a margin set by hand. No argument gives either number.
+
+**The refused solution 17** had two causes. The walk from 16 gave ω 7.4695, 0.2 of a step below the forecast, and its
+guard refused it. First, J came from the first rule, so g was mostly its bounded part, and the walk's step control drove
+r up to 0.94. Second, the walk used M 17, which is too few at n = 17: with r = 0.72 and J = 155 it still gives 7.4813. A
+jump from 16 at M 25 with J from the rule now gives 7.5031, 0.02 of a step from its start.
+
+## The solutions 12 to 17
+
+`data/ladder_law_rungs.csv`, made by `ladder_climb.py rungs`. The columns are changes of ω. The last one is the change
+with more powers.
+
+| n | ω | A | M | J | M 25 to 33 | M 33 to 41 | higher J |
+|---|---|---|---|---|---|---|---|
+| 12 | 6.648336 | 7.983676 | 33 | 116 | −2.7×10⁻⁴ | – | −9.9×10⁻⁸ (J 147, M 25) |
+| 13 | 6.830735 | 8.273227 | 33 | 123 | −1.8×10⁻⁴ | – | 5.1×10⁻⁸ (J 153, M 25) |
+| 14 | 7.006964 | 8.551402 | 33 | 129 | 6.3×10⁻⁵ | – | 2.0×10⁻⁶ (J 159, M 25) |
+| 15 | 7.177618 | 8.819409 | 41 | 145 | 4.2×10⁻⁴ | 1.3×10⁻⁵ | −1.2×10⁻⁹ (J 165, M 25) |
+| 16 | 7.343210 | 9.078324 | 41 | 153 | 7.7×10⁻⁴ | 5.3×10⁻⁵ | −1.8×10⁻⁸ (J 171, M 25) |
+| 17 | 7.504068 | 9.328968 | 33 | 161 | 9.9×10⁻⁴ | – | – |
+
+M must grow with n. From 25 to 33 harmonics ω moves by 4×10⁻⁴ at 15 and 8×10⁻⁴ at 16, from 33 to 41 by 1.3×10⁻⁵ and
+5.3×10⁻⁵. Solution 17 has no step from 33 to 41 yet and none in J, so its score does not count.
+
+## The forecasts and their scores
+
+A score counts only when its forecast was committed before the solve was read, and only at a state whose last steps in M
+and J are below a tenth of the distance between the two smallest misses. The last column of the tables is about the
+steps only. The solves use no condition of either form: each starts from the solutions below it.
+
+| forecast | committed (UTC) | commit | solutions seen by then | used for |
+|---|---|---|---|---|
+| 8 and 9 from 1 to 7 | 18:51 | 881043630 | 1 to 7 | withdrawn as a test |
+| 12 to 40 from 1 to 7 (`ladder_law_far_forecast.csv`) | 19:11 | 89b641ad1 | 1 to 12 | the pass mark at 20 |
+| tail form as a new hypothesis | 19:40 | fc881464c | 1 to 14 | 15 and up |
+| 10 to 60 from 2 to 9 (`ladder_law_forms_forecast_2_9.csv`) | 20:27 | 1fe90c583 | 1 to 14 | 15 and up |
+| 15 to 25 from 2 to 14 (`ladder_law_forms_forecast_2_14.csv`) | 20:36 | 838b812dd | 1 to 14 | 15 and up |
+| zigzag form with one amplitude (`ladder_law_amplitude_2_9.csv`) | 21:08 | 3774d3f1d | 1 to 16 | 17 and up |
+
+The first one is no test: plain cubics give solution 8 as well as the law does.
+
+**Forecast minus solved ω, fitted to solutions 2 to 9** (`ladder_law_tail.py score 2_9`; the number is how many
+constants a form has; 12 to 14 had been seen before):
+
+| n | last step in M | step in J | zigzag, 6 | tail, 6 | quadratics, 6 | cubics, 8 | tail, 4 | steps small |
+|---|---|---|---|---|---|---|---|---|
+| 12 | −2.7×10⁻⁴ | −9.9×10⁻⁸ | −0.00070 | +0.00204 | +0.00386 | −0.00229 | +0.00917 | no |
+| 13 | −1.8×10⁻⁴ | 5.1×10⁻⁸ | −0.00084 | +0.00279 | +0.00533 | −0.00369 | +0.01100 | yes |
+| 14 | 6.3×10⁻⁵ | 2.0×10⁻⁶ | −0.00093 | +0.00362 | +0.00695 | −0.00543 | +0.01281 | yes |
+| 15 | 1.3×10⁻⁵ | −1.2×10⁻⁹ | −0.00100 | +0.00449 | +0.00867 | −0.00750 | +0.01457 | yes |
+| 16 | 5.3×10⁻⁵ | −1.8×10⁻⁸ | −0.00105 | +0.00539 | +0.01048 | −0.00994 | +0.01628 | yes |
+| 17 | 9.9×10⁻⁴ | – | −0.00099 | +0.00641 | +0.01245 | −0.01262 | +0.01804 | no |
+
+**The same, fitted to solutions 2 to 14** (`ladder_law_tail.py score 2_14`):
+
+| n | last step in M | step in J | zigzag, 6 | tail, 6 | quadratics, 6 | cubics, 8 | tail, 4 | steps small |
+|---|---|---|---|---|---|---|---|---|
+| 15 | 1.3×10⁻⁵ | −1.2×10⁻⁹ | −0.00010 | +0.00162 | +0.00145 | −0.00060 | +0.00735 | yes |
+| 16 | 5.3×10⁻⁵ | −1.8×10⁻⁸ | −0.00007 | +0.00231 | +0.00216 | −0.00113 | +0.00900 | yes |
+| 17 | 9.9×10⁻⁴ | – | +0.00006 | +0.00314 | +0.00302 | −0.00173 | +0.01070 | no |
+
+**What the order of the forms depends on** (`ladder_law_tail.py bases`, `data/ladder_law_bases.csv`). Miss of ω at
+solution 16, all fitted to 2 to 9:
+
+| remainder of each condition | zigzag form | tail form |
+|---|---|---|
+| 1, ln ω, ln\|s₁/s₀\| (used by the zigzag form) | −0.0010 | +0.0040 |
+| 1, ℓ, ℓ² (used by the tail form) | −0.0022 | +0.0054 |
+| 1, 1/ω, 1/ω² | −0.0106 | −0.0047 |
+| 1, ℓ (four constants in all) | −0.0119 | +0.0163 |
+
+With logarithms in both, the zigzag form misses less by a factor of 2.5 to 4. With powers of 1/ω the tail form misses
+less. Logarithms are what the derivation asks for, but it does not fix the remainder, so this is no decision.
+
+**Conditions made wrong on purpose** do worse, so the terms without a free number matter. At 16 the zigzag form misses
+by −0.020 or −0.029 without ln|s₁/s₀|, by −0.037 or −0.043 without its term in ω, and by −0.004 or −0.005 with 1% of ω²
+added to the size. The tail form misses by +0.015 or +0.021 without arg Γ.
+
+**The limit of the phase.** The phase of the zigzag form, with nothing fitted, must grow by 2π per solution in the end.
+The step minus 2π falls from 0.168 at n = 4 to 0.105 at n = 16. The far forecast says 0.072 at 20, 0.052 at 30 and 0.041
+at 40.
+
+**Pass mark for n = 20, written 19:21 UTC:** ω within 0.03 of 7.955 and A within 0.03 of 10.029, half the distance to
+the nearest rival, with a solve error below a tenth of that. The phase step minus 2π must fall with n and stay below 0.1
+from n = 20 on. Anything else is a fail. At 30 and 40 the forecasts are ω 9.288 and 10.425, A 12.059 and 13.764, with
+margins 0.055 and 0.08.
+
+A pass confirms the common idea and the size of its limits. It does not separate the zigzag form from the tail form:
+their forecasts for 20 lie closer to each other than the margin.
+
+## Is every solution on the list, and no other
+
+The solutions are the zeros of g at given A and ω, all other harmonics solved. The number of zeros inside a loop is the
+winding number of g along it. The loop around solution n is one cell: its phase in the tail form runs from half a step
+below n to half a step above, its size within ±2 of the solution's. Neighboring cells share a side, so they cover a
+strip along the curve without a gap.
+
+`ladder_climb.py count`, `data/ladder_law_count.csv`: at M 13 the winding number is −1 around each of the solutions 1 to
+9. The argument of g never turns by more than 0.88 between two points, and |g| is above 400 on every loop, so the
+bounded part cannot matter there. A loop around 3 and 4 together gives −2, as it must. So each cell holds one solution
+and none is missing between 1 and 9 (*numerical evidence*, at M 13). Nothing outside the strip was searched.
 
 ## The derivation, step by step
 
-*Proved* means by hand below, or by the file named. *Assumed* means used without a proof. Nothing here is a proof of the law.
+*Proved* means by hand below, or by the file named. *Assumed* means used without a proof. Nothing here is a proof of the
+law.
 
-**The problem.** At D = ∞ the center is a curve in the plane with metric dX² − dT² that moves with its curvature κ. This picture is taken from idea 1 of
-[NEW_MATH.md](NEW_MATH.md) (*checked symbolically*, `solver/newmath/curve_flow_check.py`). It is the mean curvature flow in the Minkowski plane [1]. With s = r²/(2n) as the time of
-the motion and φ the rapidity of the tangent, φ_s = κ_l, κ = φ_l and κ_s = κ_ll − κ³, where l is the length along the curve and l = t at s = 0.
-Echoing means that κt depends on S = ω²s/t² and has period 2π in ϑ = ω ln|t|. The solution is smooth when its power series in s converges. The
-series in general diverges, and its Borel sums on the two sides of the line S > 0 differ by exponentially small terms, one complex amplitude S_ν for each odd
-harmonic ν. Convergence means that all S_ν vanish. S₁ = 0 is two real conditions, for A and ω. *Assumed:* the conditions for ν ≥ 3 are met by
-small changes of the center's higher harmonics, one complex number each.
+**The problem.** At D = ∞ the center is a curve in the plane with metric dX² − dT² that moves with its curvature κ. This
+picture is taken from idea 1 of [NEW_MATH.md](NEW_MATH.md) (*checked symbolically*,
+`solver/newmath/curve_flow_check.py`). It is the mean curvature flow in the Minkowski plane [1]. With s = r²/(2n) as the
+time of the motion and φ the rapidity of the tangent, φ_s = κ_l, κ = φ_l and κ_s = κ_ll − κ³, where l is the length
+along the curve and l = t at s = 0. Echoing means that κt depends on S = ω²s/t² and has period 2π in ϑ = ω ln|t|. The
+solution is smooth when its power series in s converges. The series in general diverges, and its Borel sums on the two
+sides of the line S > 0 differ by exponentially small terms, one complex amplitude S_ν for each odd harmonic ν.
+Convergence means that all S_ν vanish. S₁ = 0 is two real conditions, for A and ω. *Assumed:* the conditions for ν ≥ 3
+are met by small changes of the center's higher harmonics, one complex number each.
 
 **Step 1, the center for large ω.** For ω → ∞ only the derivative in ϑ is left of t∂_t = ω∂_ϑ − 2S∂_S. Then
 
@@ -69,181 +242,202 @@ small changes of the center's higher harmonics, one complex number each.
 \frac{\kappa^2t^2}{\omega^2}=a(S)-B\cosh 2\varphi,\qquad a=B\coth 2B(S+S_0)
 ```
 
-solves the motion for every constant B (*proved* by insertion). It is Halldórsson's exact solution sin y = e^(−t) sin x [1, Theorem 11.1], which he
-calls in some sense the Minkowski analogue of the Grim Reaper wave; it starts at his t = 0 from the triangle wave. The oscillaton of
-Rozali and Way's limit equations, their Eq. (2.9) [2], is the same curve (`curve_flow_check.py`, C8). No paper read for this work links the two, which is
-a statement about the reading and not a claim of priority.
-lines, and at S₁ = −S₀ + iπ/(2B) the same zigzag moved by half a period. Let 2πC(S) be the length of a period. C(0) = 1 fixes B, so one number is
-left, the shape number k = B/a(0) = tanh 2BS₀. *Assumed:* the true center tends to this form. Measured on the solutions, κ² misses it by 0.68% at
-n = 2 and 0.48% at n = 7.
+solves the motion for every constant B (*proved* by insertion). It is Halldórsson's exact solution sin y = e^(−t) sin x
+[1, Theorem 11.1], which he calls in some sense the Minkowski analogue of the Grim Reaper wave; it starts at his t = 0
+from the triangle wave. The oscillaton of Rozali and Way's limit equations, their Eq. (2.9) [2], is the same curve
+(`curve_flow_check.py`, C8). No paper read for this work links the two, which is a statement about the reading and not a
+claim of priority. At S = −S₀ the curve is a zigzag of null lines, and at S₁ = −S₀ + iπ/(2B) the same zigzag moved by
+half a period. Let 2πC(S) be the length of a period. C(0) = 1 fixes B, so one number is left, the shape number k =
+B/a(0) = tanh 2BS₀. *Assumed:* the true center tends to this form. Measured on the solutions, κ² misses it by 0.68% at n
+= 2 and 0.48% at n = 7.
 
-**Step 2, a small disturbance for large ω.** A normal displacement f obeys f_s = f_ll − κ²f. Put f = t e^(iνϑ − W) with W = ω²w₀ + ωw₁ + … .
+**Step 2, a small disturbance for large ω.** A normal displacement f obeys f_s = f_ll − κ²f. Put f = t e^(iνϑ − W) with
+W = ω²w₀ + ωw₁ + … .
 
-- Order ω⁴: −w₀′ = (2Sw₀′ − ∂_ϑw₁)²/c² with c = ∂l/∂t. Take the root, multiply by c and average over a period. This gives w₀′ = −C²/(4S²).
+- Order ω⁴: −w₀′ = (2Sw₀′ − ∂_ϑw₁)²/c² with c = ∂l/∂t. Take the root, multiply by c and average over a period. This
+  gives w₀′ = −C²/(4S²).
 - Order ω³ gives in the same way the mean of w₁, −iν ln S, for every C.
 
-So a disturbance is e^(ω²∫C²/(4S²)dS) S^(iνω) times a factor without ω in the exponent (*proved* as a formal expansion). Near S = 0, c_s = cκ²
-averaged over a period gives C² = 1 + 4(L₂/ω²)S + …, with L₂ = ⟨F²⟩/2. The integral therefore has a simple pole's residue L₂/ω² at S = 0. On the
-half circle above S = 0, from S < 0 to S > 0, it gains exactly −iπL₂/ω². This is why ⟨F²⟩/2 and no other number of the center sets the phase.
+So a disturbance is e^(ω²∫C²/(4S²)dS) S^(iνω) times a factor without ω in the exponent (*proved* as a formal expansion).
+Near S = 0, c_s = cκ² averaged over a period gives C² = 1 + 4(L₂/ω²)S + …, with L₂ = ⟨F²⟩/2. The integral therefore has
+a simple pole's residue L₂/ω² at S = 0. On the half circle above S = 0, from S < 0 to S > 0, it gains exactly −iπL₂/ω².
+This is why ⟨F²⟩/2 and no other number of the center sets the phase.
 
-**Step 3, the tail (the Kummer step).** For S ≫ 1 the rapidity is small: φ ≈ αe^(−2BS) cos ϑ with α = e^(−2BS₀), and C² → C∞² = 1/(2B). There the motion is
-the heat equation on a line, φ_s = φ_tt/C∞². Put x = C∞²t²/(4s) = C∞²ω²/(4S).
+**Step 3, the tail (the Kummer step).** For S ≫ 1 the rapidity is small: φ ≈ αe^(−2BS) cos ϑ with α = e^(−2BS₀), and C²
+→ C∞² = 1/(2B). There the motion is the heat equation on a line, φ_s = φ_tt/C∞². Put x = C∞²t²/(4s) = C∞²ω²/(4S).
 
-1. Start from |t|^(iω) at s = 0. Each power of s takes two derivatives, so the term s^m carries iω(iω − 1)…(iω − 2m + 1)/(C∞^(2m) m!). In x,
+1. Start from |t|^(iω) at s = 0. Each power of s takes two derivatives, so the term s^m carries iω(iω − 1)…(iω − 2m +
+   1)/(C∞^(2m) m!). In x,
 
 ```math
-\varphi=|t|^{i\omega}\sum_{m\ge0}a_mx^{-m},\qquad a_m=\frac{(b)_m(b+\frac12)_m}{m!},\qquad b=-\frac{i\omega}2,\qquad (b)_m=b(b+1)\cdots(b+m-1).
+\varphi=|t|^{i\omega}\sum_{m\ge0}a_mx^{-m},\qquad
+a_m=\frac{(b)_m(b+\frac12)_m}{m!},\qquad b=-\frac{i\omega}2,\qquad (b)_m=b(b+1)\cdots(b+m-1).
 ```
 
-2. This is the asymptotic series of z^b U(b, ½, z) at z = −x, with U Kummer's second function (DLMF 13.7.3). It diverges, since a_m grows like m!.
-3. All a_m x^(−m) have nearly the same phase for x > 0, so x > 0 is the line on which the Borel sums from the two sides differ. The difference is
+2. This is the asymptotic series of z^b U(b, ½, z) at z = −x, with U Kummer's second function (DLMF 13.7.3). It
+   diverges, since a_m grows like m!.
+3. All a_m x^(−m) have nearly the same phase for x > 0, so x > 0 is the line on which the Borel sums from the two sides
+   differ. The difference is
 
 ```math
 \Delta\varphi=\pm\,|t|^{i\omega}\,\frac{2\pi i}{\Gamma(b)\Gamma(b+\frac12)}\,x^{b}e^{-x}\,U(\tfrac12-b,\tfrac12,x),
 \qquad \Gamma(b)\Gamma(b+\tfrac12)=2^{1+i\omega}\sqrt\pi\;\Gamma(-i\omega).
 ```
 
- By hand: (b)_m(b + ½)_m/m! = Γ(m + 2b − ½)(1 + O(1/m))/(Γ(b)Γ(b + ½)). Write Γ(m + β) = ∫₀^∞ y^(m+β−1)e^(−y)dy with β = 2b − ½ = −½ − iω. The sum over m is
- ∫y^(β−1)e^(−y)/(1 − y/x)dy, and passing the pole y = x on the two sides differs by 2πi x^β e^(−x). That is the formula's leading term, as U(½ − b, ½, x) → x^(b−½).
-4. 1/Γ(−iω) has no zero for ω > 0, so **the tail alone never satisfies S₁ = 0.** An echoing solution needs a second source of the same size.
+ By hand: (b)_m(b + ½)_m/m! = Γ(m + 2b − ½)(1 + O(1/m))/(Γ(b)Γ(b + ½)). Write Γ(m + β) = ∫₀^∞ y^(m+β−1)e^(−y)dy with β =
+ 2b − ½ = −½ − iω. The sum over m is ∫y^(β−1)e^(−y)/(1 − y/x)dy, and passing the pole y = x on the two sides differs by
+ 2πi x^β e^(−x). That is the formula's leading term, as U(½ − b, ½, x) → x^(b−½).
+4. 1/Γ(−iω) has no zero for ω > 0, so **the tail alone never satisfies S₁ = 0.** An echoing solution needs a second
+   source of the same size.
 
-Items 1 to 4 are *proved* for the heat equation: item 3 is the connection formula of U (DLMF 13.2.41). `ladder_law_tail.py check` compares its two sides (they agree
-to 10⁻²⁰) and the a_m with their growth (3×10⁻⁷), and `--mutate=gamma`, a Γ(+iω) in place of Γ(−iω), fails both. *Assumed:* the true center's tail adds to the jump
-only a factor that depends on ω and k through logarithms and powers. The nonlinear terms at S of order 1/B are not small against 1, only against ω.
-5. For S ≪ 1/B the jump continues as step 2 says: e^(−x) and x^(−iω) are its two factors for C = C∞. *Assumed:* the terms that step 2 leaves out
-stay bounded on the way from S = ∞ to S → 0.
+Items 1 to 4 are *proved* for the heat equation: item 3 is the connection formula of U (DLMF 13.2.41).
+`ladder_law_tail.py check` compares its two sides (they agree to 10⁻²⁰) and the a_m with their growth (3×10⁻⁷), and
+`--mutate=gamma`, a Γ(+iω) in place of Γ(−iω), fails both. *Assumed:* the true center's tail adds to the jump only a
+factor that depends on ω and k through logarithms and powers. The nonlinear terms at S of order 1/B are not small
+against 1, only against ω.
 
-**Step 4, the zigzag at −S₀.** Step 2 fails where S + S₀ is about S₀/ω. The disturbance born there has some amplitude 𝒦. In the variable ω(S + S₀)/S₀ the equations
-hold one number only, ℓ = ln(2ω/artanh k), from C² ≈ (2y/π²) ln²(4/(By)) at y = S + S₀. So 𝒦 = 𝒦(ℓ). *Assumed:* 𝒦 ≠ 0, and ln 𝒦 grows like a power of ℓ.
+For S ≪ 1/B the jump continues as step 2 says: e^(−x) and x^(−iω) are its two factors for C = C∞. *Assumed:* the terms
+that step 2 leaves out stay bounded on the way from S = ∞ to S → 0.
 
-**Step 5, the balance.** S₁ = 0 when tail and zigzag cancel. Divide the tail's part by the zigzag's, both at small S > 0, and let E(k) be the integral of
-C²/(4S²) from −S₀ to S along a path above 0, plus C∞²/(4S), for S → ∞. The ratio is
+**Step 4, the zigzag at −S₀.** Step 2 fails where S + S₀ is about S₀/ω. The disturbance born there has some amplitude 𝒦.
+In the variable ω(S + S₀)/S₀ the equations hold one number only, ℓ = ln(2ω/artanh k), from C² ≈ (2y/π²) ln²(4/(By)) at y
+= S + S₀. So 𝒦 = 𝒦(ℓ). *Assumed:* 𝒦 ≠ 0, and ln 𝒦 grows like a power of ℓ.
+
+**Step 5, the balance.** S₁ = 0 when tail and zigzag cancel. Divide the tail's part by the zigzag's, both at small S >
+0, and let E(k) be the integral of C²/(4S²) from −S₀ to S along a path above 0, plus C∞²/(4S), for S → ∞. The ratio is
 
 ```math
-\exp\Bigl[-\omega^2E(k)+i\omega\ln\frac{2S_0e^{i\pi}}{C_\infty^2\omega^2}\Bigr]\,\frac1{\Gamma(-i\omega)}\times\bigl(\text{powers of }\omega,\,k\text{ and }\mathcal K(\ell)\bigr),
+\exp\Bigl[-\omega^2E(k)+i\omega\ln\frac{2S_0e^{i\pi}}{C_\infty^2\omega^2}\Bigr]\,
+\frac1{\Gamma(-i\omega)}\times\bigl(\text{powers of }\omega,\,k\text{ and }\mathcal K(\ell)\bigr),
 \qquad \frac{2S_0}{C_\infty^2}=4BS_0=2\,\mathrm{artanh}\,k .
 ```
 
-Its phase grows by 2π from one solution to the next and its size is 1. With Im E = −πL₂/ω² (step 2), arg Γ(−iω) = π/2 − arg Γ(1 + iω) and |Γ(−iω)|⁻² = ω sinh(πω)/π,
+Its phase grows by 2π from one solution to the next and its size is 1. With Im E = −πL₂/ω² (step 2), arg Γ(−iω) = π/2 −
+arg Γ(1 + iω) and |Γ(−iω)|⁻² = ω sinh(πω)/π,
 
 ```math
 \pi L_2+\omega\ln\frac{2\,\mathrm{artanh}\,k}{\omega^2}+\arg\Gamma(1+i\omega)=2\pi n+O(\ln^p\omega),\qquad
 \omega^2\,\mathrm{Re}\,E(k)+\frac{\pi\omega}2=O(\ln^p\omega).
 ```
 
-These are the two conditions of the second form. The second says that Re E(k) → 0, so k tends to a fixed number k∞ = 0.02752, and then the first says that
-ω² grows by 2/(L₂/ω²) = 1.895 from one solution to the next.
+These are the two conditions of the second form. The second says that Re E(k) → 0, so k tends to a fixed number k∞ =
+0.02752, and then the first says that ω² grows by 2/(L₂/ω²) = 1.895 from one solution to the next.
 
-**Step 6, the zigzag at S₁, and which partner wins.** The zigzags at −S₀ + iπm/(2B) send disturbances too. Their size against the tail's is, in the leading
-exponents, e^(0.0066ω² + 0.009ω) for m = 1 at k = 0.0275, with 0.0018, 0.0009 and 0.0005 in place of 0.0066 for m = 2, 3, 4. At ω = 6 the factor for m = 1 is only 1.4.
-For ω → ∞ it must win if its amplitude is not zero, and the balance is then the first form: Φ(k) = ∫C²/(4S²)dS from −S₀ to S₁ replaces E(k). Its limits are
-k∞ = 0.02726 and a step of ω² of 1.932, 2% above the tail's. In the range that can be solved both partners are of the same size, so neither form is exact there.
-The amplitude at S₁ is the complex conjugate problem of step 4, so no new function enters.
-
-## The solutions 1 to 11
-
-`data/ladder_law_solutions.csv` (`ladder_climb.py solutions`), numerical evidence. Every solution was solved with several numbers of harmonics M: 1 to 5
-with six, 6 to 11 with three (6 and 7 have older rows at six M, up to 49, at a J that was too small for 7). **None of the eleven has only one M.** J is the power at which the series is cut, a the scale of its variable.
-
-| n | Δ | A | M solved | J | a | last step in M | J + 30 | residual, other code | verdict |
-|---|---|---|---|---|---|---|---|---|---|
-| 1 | 1.643893745125357513722869 | 2.719205 | 17, 21, 25, 33, 41, 49 | 70 | 0.0744 | 1.0×10⁻³⁵ | 0 | 6.6×10⁻¹⁵ | good |
-| 2 | 1.496022781007737448646148 | 3.668511 | 17, 21, 25, 33, 41, 49 | 70 | 0.0473 | 1.1×10⁻²⁷ | −2.6×10⁻³¹ | 6.0×10⁻¹⁵ | good |
-| 3 | 1.3852986176814631453 | 4.365165 | 17, 21, 25, 33, 41, 49 | 70 | 0.0355 | −7.7×10⁻²² | 3.6×10⁻²² | 1.5×10⁻¹⁴ | good |
-| 4 | 1.2986142107235 | 4.939748 | 17, 21, 25, 33, 41, 49 | 70 | 0.0287 | −1.5×10⁻¹⁸ | 3.2×10⁻¹⁵ | 2.0×10⁻¹⁴ | good |
-| 5 | 1.228212336369 | 5.439356 | 17, 21, 25, 33, 41, 49 | 80 | 0.0242 | 2.7×10⁻¹⁶ | 5.6×10⁻¹⁵ | 1.6×10⁻¹⁴ | good |
-| 6 | 1.169417644 | 5.887071 | 25, 33, 41 | 90 | 0.0210 | −2.6×10⁻¹⁰ | −1.3×10⁻¹⁴ | 1.8×10⁻¹⁴ | good |
-| 7 | 1.11925190 | 6.296178 | 25, 33, 41 | 98 | 0.0186 | 1.0×10⁻⁹ | −1.3×10⁻¹³ | 2.5×10⁻¹⁴ | good |
-| 8 | 1.0757192 | 6.675133 | 25, 33, 41 | 90 | 0.0205 | 2.5×10⁻⁸ | −2.1×10⁻¹¹ | 7.3×10⁻¹⁴ | good |
-| 9 | 1.0374245 | 7.029710 | 25, 33, 41 | 97 | 0.0187 | −4.6×10⁻⁸ | −9.3×10⁻¹² | 3.7×10⁻¹⁴ | good |
-| 10 | 1.003357 | 7.364050 | 25, 33, 41 | 104 | 0.0171 | −3.5×10⁻⁷ | 3.1×10⁻¹⁰ | 6.0×10⁻¹⁴ | good |
-| 11 | 0.972766 | 7.681246 | 25, 33, 41 | 110 | 0.0158 | −8.6×10⁻⁸ | 3.1×10⁻⁹ | 5.5×10⁻¹⁴ | good |
-
-- "Last step in M" is the change of Δ from the last but one M to the last. "J + 30" is the change when 30 powers are added, at the same M for 1 to 5 and
-  at M 25 for 6 to 11. Changing a by a factor 0.8 as well gives the same numbers in every row. Digits of Δ are printed as far as both changes allow.
-  None of these is a bound.
-- "Residual, other code" is the largest residual of the equations in the older solver `conv_v.py`, in float64. A planted relative fault of 10⁻⁶ in one
-  product (`LADDER_FAULT=1`) raises it to 4×10⁻⁶ and the check exits 1.
-- Against the certified periods: Δ₁ differs by 4.1×10⁻²⁵ from [A_all.md](../proof/A_all.md) and Δ₂ by 3.9×10⁻²¹ from
-  [A_all_second_nk.md](../proof/A_all_second_nk.md), inside its ±8.5×10⁻²¹.
-
-**How high J must be.** The condition Y_(J+1),1 = 0 picks out a solution only where the growing part g of Y_(J+1),1 is far above the part that stays bounded.
-
-- *The first rule*, used for the rows above: the smallest J with J ln(2a) + ln J! + πω/2 ≥ 40. It counts the growth of the powers and leaves out how small
-  the coefficient in front is near a solution. Measured halfway between two solutions, ln|g| is far below this nominal size: by 11 at n = 4, 23 at n = 9, 42 at
-  n = 16 (`data/ladder_law_growth.csv`). So at J from this rule the solve grew weaker with n. Adding 30 powers moved ω by 5×10⁻⁸ at n = 13, 2×10⁻⁶ at 14,
-  1.6×10⁻⁵ at 15 and 7.9×10⁻⁵ at 16 (`data/ladder_law_rungs.csv`).
-- *The rule now*: ln|g| = (J ln(2a) + ln J! + πω/2 + 15.573 − 1.016ω²)/1.2543, three constants fitted to held solves at n = 3 to 10, and J such that it is 12 or
-  more. `ladder_climb.py growth` solves at a point halfway between two solutions and exits 1 when the measured ln|g| is off the rule by more than 4, a factor 55.
-  With `--mutate=loss`, which uses the nominal size, it fails.
-- *What it means for the error.* Over the solutions 2 to 16 the change of Δ with J + 30 follows e^(−ln|g| − 10.3) through 26 decades, and it was e^(−ln|g| − 7.9)
-  at most. The table's decimals are limited by that size too. `ladder_climb.py solutions` refuses to write a table with a row of fewer than 6 such decimals. Two
-  controls do fail: solution 9 at M 13, J 70, and the older row of solution 7 at J 80 (4 decimals).
-
-A solve at too small a J converges to a wrong root: it gave a false solution 11 at ω 6.397 (the right one is at 6.459).
-
-**How far the series variable may reach.** The scale a of the series variable is given as r = a/(4S₀/ω²), and r = 1 is the limit: there the harmonics stop
-falling. r = 0.8 was **found by trying** on solutions 8 to 11: r = 0.65 needs a much larger J, r = 1 leaves the last harmonic at 4% of the first. No argument
-gives 0.8.
-
-**The refused solution 17.** The walk from 16 to 17 came out at ω 7.4695, where 7.503 was expected, and its guard refused it (off by 0.2 of a step). The cause is the
-first rule. At its J the growing part was below the bounded part. The walk tries to keep |g| near 10, so it raised a step by step until r was 0.94, near the limit.
-There neither more powers nor more harmonics repair the root: J 147 in place of 116 gives 7.4813, M 25 in place of 17 gives 7.4690. The walk now takes J from the
-rule above and keeps r ≤ 0.84, a 5% margin on 0.8 chosen by hand.
-
-## Is every solution on the list, and no other
-
-The solutions are the zeros of g = Y_(J+1),1 at given A and ω, all other harmonics solved. The number of zeros inside a loop is the winding number of g
-along it. The loop around solution n is one cell of the second form: its phase from half a step below n to half a step above, its size within ±2 of the
-solution's. So neighboring cells share a side, and the cells cover the strip along the curve without a gap.
-
-`ladder_climb.py count` at M 13, `data/ladder_law_count.csv`: the winding number is −1 around each of the solutions 2 to 7. The argument of g never turns
-by more than 0.9 between two points of a loop. So there is one solution in each cell, and none is missing between 2 and 7 (*numerical evidence*, at M 13).
-Outside the strip nothing was searched. An earlier run at a smaller J gave 0 around 6 and 7. That J broke the rule above, and the run is withdrawn.
-
-## Forecasts for every solution from 15 to 25, from 2 to 14
-
-Written 20:36 UTC, before any solve of 15 was read: `data/ladder_law_forms_forecast_2_14.csv` (`ladder_law_tail.py forms --first=2 --last=14 --to=25 --write`), the same
-three forms with the same numbers of constants. `data/ladder_law_forms_forecast_2_9.csv` holds the rows for every n from the earlier fit to 2 to 9.
+**Step 6, the zigzag at S₁, and which partner wins.** The zigzags at −S₀ + iπm/(2B) send disturbances too. Their size
+against the tail's is, in the leading exponents, e^(0.0066ω² + 0.009ω) for m = 1 at k = 0.0275, with 0.0018, 0.0009 and
+0.0005 in place of 0.0066 for m = 2, 3, 4. At ω = 6 the factor for m = 1 is only 1.4. For ω → ∞ it must win if its
+amplitude is not zero, and the balance is then the first form: Φ(k) = ∫C²/(4S²)dS from −S₀ to S₁ replaces E(k). Its
+limits are k∞ = 0.02726 and a step of ω² of 1.932, 2% above the tail's. In the range that can be solved both partners
+are of the same size, so neither form is exact there. The amplitude at S₁ is the complex conjugate problem of step 4, so
+no new function enters.
 
 ## What a proof that the list never ends would need
 
-The count above suggests an argument that needs no exact value of any amplitude. Take the two sources of S₁ in the balance, P (tail, or the zigzag at S₁) and Q
-(zigzag at −S₀), as functions of k and ω. Look at a long rectangle in the plane of k and ω, k₁ ≤ k ≤ k₂ around k∞ and ω_a ≤ ω ≤ ω_b.
+The count above suggests an argument that needs no exact value of any amplitude. Take the two sources of S₁ in the
+balance, P (tail, or the zigzag at S₁) and Q (zigzag at −S₀), as functions of k and ω. Look at a long rectangle in the
+plane of k and ω, k₁ ≤ k ≤ k₂ around k∞ and ω_a ≤ ω ≤ ω_b.
 
-- On the side k₁ Q is more than twice P, and on the side k₂ it is the other way round, because R′(k) ≠ 0 at k∞ (R′ = 26.5, first form) multiplies ω².
-- Along the sides the phase of P/Q moves by ω²·I(k), with I(k∞) = 3.25. So the winding number of S₁ around the rectangle grows like (ω_b² − ω_a²)·I/2π.
-- The top and the bottom add at most a bounded amount. Each unit of the winding number is a zero, so the number of solutions grows without limit.
+- On the side k₁ Q is more than twice P, and on the side k₂ it is the other way round, because R′(k) ≠ 0 at k∞ (R′ =
+  26.5, first form) multiplies ω².
+- Along the sides the phase of P/Q moves by ω²·I(k), with I(k∞) = 3.25. So the winding number of S₁ around the rectangle
+  grows like (ω_b² − ω_a²)·I/2π.
+- The top and the bottom add at most a bounded amount. Each unit of the winding number is a zero, so the number of
+  solutions grows without limit.
 
 What this needs, in order:
 
-| step | statement | state |
-|---|---|---|
-| 1 | for ω ≥ ω₀ and k near k∞ there is a center close to the separable one with S_ν = 0 for every odd ν ≥ 3, and it depends continuously on k and ω | **missing**, and the first obstacle: infinitely many conditions, uniformly in ω |
-| 2 | that center's rapidity continues to complex S up to a distance of order S₀/ω from −S₀ and S₁, and to S → ∞ | missing; the separable part is explicit |
-| 3 | S₁ = P + Q with both exponents of step 2 of the derivation and errors of o(ω²) in ln P and ln Q | formal (step 2); the tail's part is proved for the heat equation (step 3) |
-| 4 | the amplitude of the zigzag is not zero, and its logarithm is o(ω²) | **missing**: a nonlinear problem with one parameter ℓ, the smoothing of a null zigzag |
-| 5 | no other source reaches the size of P and Q on the path used | missing; the exponents of the zigzags with m ≥ 2 are smaller |
-| 6 | R(k∞) = 0, R′(k∞) ≠ 0, I(k∞) ≠ 0 | numbers of `ladder_law.py`; one-dimensional elliptic integrals, so interval arithmetic can certify them |
-| 7 | when every S_ν is zero the series converges, so the zero is a smooth solution | assumed: Borel summability of the center's series with S > 0 as its only singular line (Braaksma's theorem). The certificates of `proof/A_all.md` avoid it by bounding a convergent series directly, one solution at a time |
+1. For ω ≥ ω₀ and k near k∞ there is a center close to the separable one with S_ν = 0 for every odd ν ≥ 3, and it
+   depends continuously on k and ω. *State:* **missing**, and the first obstacle: infinitely many conditions, uniformly
+   in ω.
+2. That center's rapidity continues to complex S up to a distance of order S₀/ω from −S₀ and S₁, and to S → ∞. *State:*
+   missing; the separable part is explicit.
+3. S₁ = P + Q with both exponents of step 2 of the derivation and errors of o(ω²) in ln P and ln Q. *State:* formal
+   (step 2); the tail's part is proved for the heat equation (step 3).
+4. The amplitude of the zigzag is not zero, and its logarithm is o(ω²). *State:* **missing**: a nonlinear problem with
+   one parameter ℓ, the smoothing of a null zigzag.
+5. No other source reaches the size of P and Q on the path used. *State:* missing; the exponents of the zigzags with m ≥
+   2 are smaller.
+6. R(k∞) = 0, R′(k∞) ≠ 0, I(k∞) ≠ 0. *State:* numbers of `ladder_law.py`; one-dimensional elliptic integrals, so
+   interval arithmetic can certify them.
+7. When every S_ν is zero the series converges, so the zero is a smooth solution. *State:* assumed: Borel summability of
+   the center's series with S > 0 as its only singular line (Braaksma's theorem). The certificates of `proof/A_all.md`
+   avoid it by bounding a convergent series directly, one solution at a time.
 
-Bounds of o(ω²) suffice, which is much less than the law's own error (powers of ln ω). For each single n the winding number of one cell, computed with interval
-arithmetic, would prove that a solution lies there. That proves any finite part of the list, never the whole of it.
+Bounds of o(ω²) suffice, which is much less than the law's own error (powers of ln ω). For each single n the winding
+number of one cell, computed with interval arithmetic, would prove that a solution lies there. That proves any finite
+part of the list, never the whole of it.
 
 ## What the flow says about the law
 
-- The length of one period grows at the rate ∫κ² dl. So L₂, whose value at the solutions grows by about 2 from one to the next, is that growth rate at
-  s = 0 in the units of step 2, and the action ∫C²/(4S²) dS is an integral over the squared length of a period.
-- Both ends of the zigzag form's action are times at which the period has length 0: all its pieces are null. The law compares two such times.
-- The area under half a period changes at the rate ∫κ dl, the difference of the largest and the smallest rapidity. This gives no condition on k.
-- No conserved or monotone quantity was found that fixes k∞. It comes only from the equal size of the two contributions, Re ∫ = 0.
-- Each corner of the triangle wave opens like the expanding hyperbola [1, after Theorem 11.1]. A disturbance of that hyperbola is the local problem behind
-  the zigzag's amplitude, step 4 of the table above. It is not worked out here.
+- The length of one period grows at the rate ∫κ² dl. So L₂, whose value at the solutions grows by about 2 from one to
+  the next, is that growth rate at s = 0 in the units of step 2, and the action ∫C²/(4S²) dS is an integral over the
+  squared length of a period.
+- Both ends of the zigzag form's action are times at which the period has length 0: all its pieces are null. The law
+  compares two such times.
+- The area under half a period changes at the rate ∫κ dl, the difference of the largest and the smallest rapidity. This
+  gives no condition on k.
+- No conserved or monotone quantity was found that fixes k∞. It comes only from the equal size of the two contributions,
+  Re ∫ = 0.
+- Each corner of the triangle wave opens like the expanding hyperbola [1, after Theorem 11.1]. A disturbance of that
+  hyperbola is the local problem behind the zigzag's amplitude, item 4 of the list above. It is not worked out here.
+
+## Scripts, data and controls
+
+Build the solver from the repository's root. It needs GMP and MPFR. `ladder_newton_12`, for M 41 and up, uses
+`-DFL=12 -DIL=12`.
+
+```sh
+clang++ -O3 -mcpu=native -std=c++17 -DFL=10 -DIL=10 -I/opt/homebrew/include -L/opt/homebrew/lib \
+  solver/inner_conv/ladder_newton.cpp -o ladder_newton -lmpfr -lgmp
+```
+
+| file in `solver/inner_conv/data/` | command in `solver/inner_conv/` |
+|---|---|
+| ladder_law_solutions.csv | `ladder_climb.py solutions OUT1 OUT2` |
+| ladder_law_rungs.csv | `ladder_climb.py rungs OUT ...` |
+| ladder_law_growth.csv | `ladder_climb.py growth OUT 12,14,16 17 12 --exe=FILE` |
+| ladder_law_count.csv | `ladder_climb.py count OUT 5 5 13 0 --exe=FILE` |
+| ladder_law_states.csv, ladder_law_shapes.csv | `ladder_law_tail.py states OUT` |
+| ladder_law_forms_forecast.csv | `ladder_law_tail.py forms --first=2 --write` |
+| ladder_law_forms_forecast_2_9.csv | `ladder_law_tail.py forms --first=2 --last=9 --to=25 --write` |
+| ladder_law_forms_forecast_2_14.csv | `ladder_law_tail.py forms --first=2 --last=14 --to=25 --write` |
+| ladder_law_scores_2_9.csv, ladder_law_scores_2_14.csv | `ladder_law_tail.py score 2_9 (or 2_14)` |
+| ladder_law_bases.csv | `ladder_law_tail.py bases` |
+| ladder_law_amplitude_2_9.csv | `ladder_law_tail.py amplitude --write` |
+| ladder_law_amplitude_2_16.csv | `ladder_law_tail.py amplitude --last=16 --write` |
+| ladder_law_held.csv | `ladder_law_tail.py held DIR W J A1,A2 --exe=FILE` |
+| ladder_law_centers.csv | `ladder_law.py centers DIR` |
+| ladder_law_forecast.csv | `ladder_law.py forecast --write` |
+| ladder_law_far_forecast.csv | `ladder_law.py far --write` |
+| ladder_inf_forecast.csv | `plot_ladder_inf.py forecast` |
+| ladder_inf_center.csv | `plot_ladder_inf.py center FILES` |
+| ladder_law.svg, ladder_inf.svg | `plot_ladder_law.py, plot_ladder_inf.py` |
+
+The files of forecasts stay as they were committed. `--write` on an existing one prints the largest difference instead,
+now 4×10⁻⁵ at most, because the lower solutions were solved more accurately afterwards. It exits 1 above 10⁻⁴.
+
+A solve is `ladder_climb.py walk OUT 12 14 25 --exe=FILE` or `ladder_climb.py jump OUT 16 20 25 --exe=FILE`, its steps
+are `ladder_climb.py ladder OUT 20 33,41 0 --exe=FILE`.
+
+Each check was seen to pass and, with its fault, to fail (2026-12-25, 21:32 to 21:34 UTC):
+
+| check | exit | with the fault | exit |
+|---|---|---|---|
+| `ladder_law.py check` | 0 | `--mutate=action`, `--mutate=shape`, `--mutate=index` | 1, 1, 1 |
+| `ladder_law_tail.py check` | 0 | `--mutate=gamma`, `--mutate=path` | 1, 1 |
+| `ladder_climb.py residual OUT`: 1.5×10⁻¹⁴ | 0 | `LADDER_FAULT=1`, 10⁻⁶ in one product: 1.1×10⁻⁶ | 1 |
+| `ladder_climb.py growth OUT 9 9 12`: off by 0.75, allowed 4 | 0 | `--mutate=loss`, the first rule: off by 22.85 | 1 |
+| `ladder_climb.py solutions` for 1 to 11 | 0 | solution 9 at M 13 and J 70; the older solution 7 at J 80 | 1, 1 |
+| `ladder_climb.py walk` | 0 | `--stay`, a start left at the solution below: refused | 1 |
+| `ladder_climb.py count OUT 5 5`: −1 | 0 | a loop around two solutions: −2 | 0 |
+
+The formatted `ladder_newton.cpp` writes the same bytes as the source used for the solves (one state at M 9, J 40).
 
 ## Reference
 
-[1] H. P. Halldórsson, Self-similar solutions to the mean curvature flow in the Minkowski plane R^{1,1}, arXiv:1212.0276v2 (2013); abstract, introduction
-and Section 11 read here.
+[1] H. P. Halldórsson, Self-similar solutions to the mean curvature flow in the Minkowski plane R^{1,1},
+arXiv:1212.0276v2 (2013); abstract, introduction and Section 11 read here.
 
-[2] M. Rozali, B. Way, Gravitating scalars and critical collapse in the large D limit, JHEP 11 (2018) 106, arXiv:1807.10283; Eq. (2.9), the oscillaton
-of the limit equations, read by the coordinator of #1326 and not for this note.
+[2] M. Rozali, B. Way, Gravitating scalars and critical collapse in the large D limit, JHEP 11 (2018) 106,
+arXiv:1807.10283; Eq. (2.9), the oscillaton of the limit equations, read by the coordinator of #1326 and not for this
+note.
