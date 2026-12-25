@@ -18,7 +18,8 @@ A row runs at the middle height of its strip. A Picard box about each step's rec
 e being analytic in omega. Then e of f_1 and e of f_c at omega = -1 are two disjoint balls, so f_1 != f_c.
 Steps: Taylor series of order 8 with the integral remainder, in the box of its coefficient, on a Picard enclosure. A
 step carries e at the mid m, with a radius for other starts (by the derivative along the flow), and de/dm as a ball,
-so one run covers every m of its piece.
+so one run covers every m of its piece. A root of q(omega) is certified by Krawczyk's test (R. Krawczyk, Computing 4
+(1969) 187), in arb (F. Johansson, IEEE Trans. Comput. 66 (2017) 1281).
 Controls that must fail: --mutate=same (f_1 by two paths instead of f_1 and f_c), coef (c times 1.001: the exact
 solution at n = 4 and the other program's value at n = 1000 are then missed), drop (one row left out), lemma (R = 12)."""
 import cmath
