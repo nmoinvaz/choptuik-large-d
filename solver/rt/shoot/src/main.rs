@@ -10,10 +10,12 @@
 //! where that fails; in walk f64), --ends=f64|dtn|dd (the arithmetic of the f64 Jacobian's columns at the two ends),
 //! --lanes=4|8 (its columns formed at a time), --jkt and --jks (its orders in the steps and in the series) and --slow=N
 //! (stop after N steps in a row with new Jacobians that each cut |F| by less than 10: 2 in walk, 0, never, in newton).
-//! newton calls a root whose constraint is above --constraint (1e-3) false: NOT SOLVED, exit code 1. --mutate=early, a
-//! control, ends an f64 solve where the first Jacobian's updates stop contracting, whatever |F| is. A state is a text
-//! file: `rtshoot 1`, then lines `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns
-//! in hexadecimal. solver/rt/rt_shoot.py reads and writes them, and maps other states to them.
+//! newton calls a root false, NOT SOLVED and exit code 1, whose constraint is above --constraint (1e-3) or 1000 times
+//! the top quarter of harmonics. An f64 solve is refused on end nodes too far in for the number of points; without
+//! --nodes regrid moves such nodes out. --mutate=early, a control, ends an f64 solve where the first Jacobian's updates
+//! stop contracting, whatever |F| is. A state is a text file: `rtshoot 1`, then lines `D hi lo`, `M m`, `nodes x ...`,
+//! `parts p`, `n L`, then L lines of p f64 bit patterns in hexadecimal. solver/rt/rt_shoot.py reads and writes them,
+//! and maps other states to them.
 //!
 //! walk: --step, --min_step (every step is a multiple of it), --max_step, --order (the predictor's points), --theta
 //! (Newton's first contraction the step aims at, 0.125), --err (the prediction's error max |dz| it aims at, none),
@@ -154,6 +156,35 @@ fn show(x: DD) -> String {
     format!("{}.{:012}{:014}", ip as i64, (i - ip * scaled) as i64, lo as i64)
 }
 
+/// (M / 2) h / mu for the distances h of the first node to the centre and, by half, of the last one to the light cone.
+/// The terms of an end's series grow like its exponential in the highest harmonic, above their sum, and f64 factors
+/// lose those digits.
+fn growth(m: usize, nodes: &[f64], mu: f64) -> [f64; 2] {
+    [nodes[0], 0.5 * (1.0 - nodes[nodes.len() - 1])].map(|h| 0.5 * m as f64 * h / mu)
+}
+
+/// The growth the end nodes are kept to, the one they are placed at, and the one from which an f64 solve is refused
+const GROWTH: (f64, f64, f64) = (18.0, 15.0, 25.0);
+
+/// The nodes for m points: these where both ends' growth is small enough, else moved out in proportion, no two more
+/// than 0.15 apart
+fn placed(m: usize, nodes: &[f64], mu: f64) -> Vec<f64> {
+    let g = growth(m, nodes, mu);
+    if g[0].max(g[1]) <= GROWTH.0 {
+        return nodes.to_vec();
+    }
+    let h = GROWTH.1 * mu / (0.5 * m as f64);
+    let (a, b) = (nodes[0], nodes[nodes.len() - 1]);
+    let (first, last) = (a.min(h), b.max(1.0 - 2.0 * h));
+    let gap = nodes.windows(2).map(|w| w[1] - w[0]).fold(0.0, f64::max) * (last - first) / (b - a);
+    if gap <= 0.15 {
+        nodes.iter().map(|x| first + (x - a) * (last - first) / (b - a)).collect()
+    } else {
+        let k = ((last - first) / 0.15).ceil() as usize;
+        (0..=k).map(|i| if i == k { last } else { first + (last - first) * i as f64 / k as f64 }).collect()
+    }
+}
+
 /// The constraint's largest value at the nodes; the largest harmonics of each field in t above three quarters of the
 /// grid, over the nodes, relative to the field; the last terms of the two series
 struct Quality {
@@ -167,6 +198,14 @@ impl std::fmt::Display for Quality {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let Quality { constraint, top, centre, cone } = self;
         write!(f, "constraint {constraint:.1e}, top quarter of harmonics {top:.1e}, series ends: centre {centre:.1e}, light cone {cone:.1e}")
+    }
+}
+
+impl Quality {
+    /// Whether the constraint is too large for the harmonics left out, or above `cap`: Newton's method also ends at
+    /// roots of the discrete equations that solve no field equations
+    fn false_root(&self, cap: f64) -> bool {
+        self.constraint.is_nan() || self.constraint > cap.min((1e3 * self.top).max(1e-24))
     }
 }
 
@@ -244,12 +283,15 @@ const AT_FLOOR: &str = "the residual is at its floor";
 fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<Solved, String> {
     let sh = layout::<B>(s, o)?;
     let (tol, bar) = if np == 4 { (1e-55, 1e-45) } else { (5e-28, 1e-24) };
-    // The terms of an end's series grow like exp(z) in the highest harmonic, M / 2, above its sum: f64 tangents keep
-    // the end's columns to about exp(z - 40)
-    let grow = |h: f64| (4 * B) as f64 * h / s.z[0][sh.off_global()];
-    let auto = |z: f64| if z < 30.0 { BlockLanes::Dtn4 } else { BlockLanes::Double };
+    let mut full = o.kw.get("jac").is_some_and(|v| v == "full");
+    let g = growth(s.m, &s.nodes, s.z[0][sh.off_global()]);
+    if !full && g[0].max(g[1]) > GROWTH.2 {
+        let [a, b] = g;
+        return Err(format!("the end nodes are too far in for {} points, growth {a:.1} and {b:.1}: regrid places them", s.m));
+    }
     let ends = match o.kw.get("ends").map(|v| v.as_str()) {
-        None => [auto(grow(sh.eq.first)), auto(grow(0.5 * (1.0 - sh.eq.last)))],
+        // double-double values with f64 tangents
+        None => [BlockLanes::Dtn4; 2],
         Some("f64") => [BlockLanes::Lanes; 2],
         Some("dtn") => [BlockLanes::Dtn4; 2],
         Some("dd") => [BlockLanes::Double; 2],
@@ -323,7 +365,6 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
         Ok((ok, matches!(r.stop, Stop::Slow { .. }), r.first_contraction()))
     };
     let mut z = s.parts(np);
-    let mut full = o.kw.get("jac").is_some_and(|v| v == "full");
     let (mut ok, slow, mut theta) =
         run(full, &mut z).or_else(|e| if full { Err(e) } else { println!("  failed: {e}"); Ok((false, false, 0.0)) })?;
     if !ok && !slow && !o.kw.contains_key("jac") {
@@ -347,8 +388,8 @@ fn newton<const B: usize>(s: &StateFile, out: &str, o: &Opts) -> Result<bool, St
     let (r, mut ok, _) = solve::<B>(s, o)?;
     r.write(out)?;
     let q = quality::<B>(&r, o)?;
-    if ok && (q.constraint.is_nan() || q.constraint > bar) {
-        println!("  a false root: the constraint is above {bar:.1e}");
+    if ok && q.false_root(bar) {
+        println!("  a false root: the constraint is above {bar:.1e} or 1000 times the top quarter of harmonics");
         ok = false;
     }
     println!("{} D {} Delta {} M {}; {q}", if ok { "SOLVED" } else { "NOT SOLVED" }, r.d.hi, show(delta(&r)), r.m);
@@ -412,11 +453,12 @@ fn moved(s: &StateFile, nodes: &[f64], m: usize, o: &Opts) -> Result<StateFile, 
 }
 
 fn regrid(s: &StateFile, out: &str, o: &Opts) -> Result<bool, String> {
+    let m = o.kw.get("M").map_or(Ok(s.m), |v| v.parse().map_err(|e| format!("--M: {e}")))?;
     let nodes = match o.kw.get("nodes") {
         Some(v) => v.split(',').map(|x| x.parse::<f64>().map_err(|e| format!("--nodes: {x}: {e}"))).collect::<Result<Vec<_>, _>>()?,
-        None => s.nodes.clone(),
+        None => placed(m, &s.nodes, *s.z[0].last().unwrap()),
     };
-    let m = o.kw.get("M").map_or(Ok(s.m), |v| v.parse().map_err(|e| format!("--M: {e}")))?;
+    println!("  M {m}, nodes {nodes:?}");
     moved(s, &nodes, m, o)?.write(out).map(|_| true)
 }
 
@@ -742,5 +784,40 @@ fn main() {
             eprintln!("rtshoot: {e}");
             std::process::exit(2)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const N: [f64; 8] = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8];
+
+    #[test]
+    fn nodes_with_little_growth_stay() {
+        assert_eq!(placed(48, &N, 0.1359), N);
+    }
+
+    #[test]
+    fn nodes_are_placed_where_the_growth_is_small() {
+        for m in [64, 96, 128, 192] {
+            let n = placed(m, &N, 0.1359);
+            assert!(growth(m, &N, 0.1359)[0] > GROWTH.0);
+            assert!(growth(m, &n, 0.1359).iter().all(|&g| g < GROWTH.1 + 1e-9), "{n:?}");
+            assert!(n.windows(2).all(|w| w[1] > w[0] && w[1] - w[0] <= 0.15 + 1e-12), "{n:?}");
+            assert_eq!(placed(m, &n, 0.1359), n);
+        }
+    }
+
+    #[test]
+    fn a_constraint_is_judged_by_the_harmonics_left_out() {
+        let q = |constraint, top| Quality { constraint, top, centre: 0.0, cone: 0.0 };
+        // the largest of the good points' ratios, a coefficient off by 1e-3, a false root, and rounding
+        assert!(!q(3.7e-6, 1.8e-8).false_root(1e-3));
+        assert!(q(9.5e-4, 4.5e-8).false_root(1e-3));
+        assert!(q(2.34e-1, 7.53e-7).false_root(1e-3));
+        assert!(!q(2.6e-27, 1e-31).false_root(1e-3));
+        assert!(q(f64::NAN, 1e-8).false_root(1e-3));
+        assert!(q(2e-3, 1e-5).false_root(1e-3));
     }
 }
