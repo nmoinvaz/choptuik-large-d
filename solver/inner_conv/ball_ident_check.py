@@ -14,6 +14,7 @@ numpy and scipy only for the planted ODE and the centre's fields.
     ball_ident_check.py circle_run CENTRE CACHE.npz [--J=80 --N=101 --K=400]   float64 left side of (**) at r1 and r2 on a `mode_cut.py logprofile` cache
     ball_ident_check.py flatdom CENTRE [--tol=1e-4] [--mutate=keepweight]   float64: the tail terms (Delta, d) of the flat, weightless configuration against those of t5's ball run (envelope, weight)
     ball_ident_check.py exactmodes CENTRE [--J=56 --N=61 --K=200] [--mutate=nu]   the value at theta = 0 of the exact modes 0, 1, 2 is an eigenvector of the head's monodromy with nu = -exp(lambda pi/omega)
+    ball_ident_check.py crop CENTRE [--mutate=big]    Lemma Crop (section 9): the crop of the ball fields at |mu| = 215 is below the allowance TRUNC x (cut bound at N = 215) in every entry of the block
     ball_ident_check.py all CENTRE                   the four first ones (not circle_pilot)
 
 Mutations (each makes its command exit 1): dyson: exponent (pi^(n/2) for pi^((n+1)/2) in the closed form), shrink (every K_n / 400), energy (the exponent of the energy bound divided by 100), nowendel (Wendel's factor dropped); jordan: nu (nu = -exp(lambda pi) without 1/omega), sign (nu = +exp(lambda pi/omega)); moments: weakA (Y_j (2j+1) <= G_j / 2), noB (Z_j <= W_(j+1) / (2 rho));
@@ -293,6 +294,70 @@ def cmd_exactmodes(path):
     say("PASS exactmodes" if ok else "FAIL exactmodes" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
 
 
+REVIEW_TRUNC_REMAINDERS = dict(c=5.6e-39, W=5.8e-37, Z=2.4e-35, G=9.9e-35)      # review_ball_close.py trunc, power 130, scaled coefficients (A_all_modes_cut_review2.md section 5)
+
+
+def crop_errors(Yh0, Yhs, qs, rho, n):
+    """nonnegative bounds eps[c, W, Z, G][j] (j < n) of the plain l1 norm per power of (exact field - cropped field), for fields built as in mode_cut_ball.Fields: E = (Y*Y)/2 cut at |mu| <= MF,
+    c_j = cut((rho/2j) sum_m E_(m-1) c_(j-m)), W = cut(c Y), Z = B(W), G = cut(c Z).  Y (a polynomial, harmonics <= 131) is not cut.  The part cut off a product of fields f g is at most q_sigma =
+    exp(-sigma (MF + 1)) times the sigma-weighted sums of f and g (|mu| >= MF + 1 gives e^(sigma |mu|) >= q^-1); the sigma-weighted sums of the cropped fields are below the cancellation-free majorants of mode_tail.series_maj
+    (the algebra), and the error of a product is (e f) g + f~ (e g) + the cut.  Every drop is minimised over sigma.  Float64 sums of nonnegative terms, times 1 + 1e-9."""
+    import mode_tail as mt
+    M0 = mt.series_maj(Yh0, rho); E0 = 0.5 * np.convolve(Yh0, Yh0)[:n]; best = {k: np.full(n, np.inf) for k in ("dE", "dc", "dW", "dG")}
+    for Yh, q in zip(Yhs, qs):
+        Ms = mt.series_maj(Yh, rho); Es = 0.5 * np.convolve(Yh, Yh)[:n]; dE = q * Es; dc = np.zeros(n)
+        for j in range(1, n): dc[j] = q * rho / (2 * j) * float(np.dot(Es[:j], Ms["c"][j - 1::-1][:j]))
+        dW = q * np.convolve(Ms["c"], Yh)[:n]; dG = q * np.convolve(Ms["c"], Ms["Z"])[:n]
+        for k, v in (("dE", dE), ("dc", dc), ("dW", dW), ("dG", dG)): best[k] = np.minimum(best[k], v)
+    ec = np.zeros(n)
+    for j in range(1, n): ec[j] = rho / (2 * j) * (float(np.dot(best["dE"][:j], M0["c"][j - 1::-1][:j])) + float(np.dot(E0[:j], ec[j - 1::-1][:j]))) + best["dc"][j]
+    eW = np.convolve(ec, Yh0)[:n] + best["dW"]; eZ = np.zeros(n); eZ[:-1] = eW[1:] / rho; eG = np.convolve(ec, M0["Z"])[:n] + np.convolve(M0["c"], eZ)[:n] + best["dG"]
+    f = 1 + 1e-9; return dict(c=ec * f, W=eW * f, Z=eZ * f, G=eG * f), M0
+
+
+def cropped_fields(F, MFc, rho, om, nj):
+    """c, W, Z, G of the stored Y with every product cut at |mu| <= MFc, in float64, as mode_cut_ball.Fields does (E = (Y*Y)/2 cut, c_j = cut((rho/2j) sum E_(m-1) c_(j-m)), W = cut(c Y), Z from W, G = cut(c Z)); rows are mu = -215 ... 215"""
+    MF = (F["Y"].shape[1] - 1) // 2; L = 2 * MF + 1; mu = np.arange(-MF, MF + 1); keep = (np.abs(mu) <= MFc).astype(float)
+    def cut(x): return np.convolve(x[0], x[1])[MF:MF + L] * keep
+    def mul(f, g, j): return sum((np.convolve(f[i], g[j - i])[MF:MF + L] for i in range(j + 1)), np.zeros(L, complex)) * keep
+    Y = [F["Y"][j] if j < F["Y"].shape[0] else np.zeros(L, complex) for j in range(nj + 1)]
+    E = [0.5 * mul(Y, Y, m) for m in range(nj + 1)]; one = np.zeros(L, complex); one[MF] = 1.0; c = [one]
+    for j in range(1, nj + 1): c.append(sum((np.convolve(E[m - 1], c[j - m])[MF:MF + L] for m in range(1, j + 1)), np.zeros(L, complex)) * keep * (rho / (2 * j)))
+    W = [mul(c, Y, j) for j in range(nj + 1)]; Z = [W[j + 1] * ((2 * (j + 1)) / rho) / (2 * j + 2 + 1j * mu * om) for j in range(nj)] + [np.zeros(L, complex)]; G = [mul(c, Z, j) for j in range(nj + 1)]
+    return dict(c=np.array(c), W=np.array(W), Z=np.array(Z), G=np.array(G))
+
+
+def cmd_crop(path):
+    """Lemma Crop of section 9.  (1) Planted truth: the cropped fields at |mu| <= 30, 40, 50 (float64, the same recursions) against the stored fields (cut at 215, error 1e-34): the l1 error per power, c, W, Z, G, is below
+    `crop_errors` evaluated with the same cut.  (2) At the cut 215 the entries of the head matrices built from the cropped fields differ from those of the exact centre by at most the matrix of mode_cut.entries_delta for those
+    field errors; its largest entry against the allowance TRUNC x (cut bound at N = 215), and the largest excess over the allowance relative to the matrix the run uses, cut(N) + TRUNC cut(215), for N = 61 ... 121 and
+    N = 90 (the exact block of the profile): it must be below 1e-12, the outward factor of mode_tail's sums, so the crop is covered by what the run adds anyway.  (3) The field errors at power 130 against the remainders of the
+    second review's balls (A_all_modes_cut_review2.md section 5).  --mutate=big multiplies the field errors by 1e6"""
+    common = ["--direct", "--q=0.8", "--abs=1.37e-20", "--tailmult=2e4", "--kappa=1e-4", "--JM=128", "--nth=1200", "--sigmas=0.05,0.1,0.15,0.2,0.3,0.4,0.5,0.6"]
+    sys.argv = ["mode_cut.py"] + common; sys.path.insert(0, HERE); import mode_cut as mc
+    ms, mt = mc.import_modules(); rho, om, F, MF, JF = mt.load(path); om_lo, om_hi, dom = mc.om_interval(mt, om, 1.37e-20); mc.patch_hypotheses(mt, np.abs(F["Y"]).sum(1), om_lo)
+    n = 200; mu = np.abs(np.arange(-MF, MF + 1)); pad = lambda a: np.concatenate([a, np.zeros(n - len(a))]); Yh0 = pad(np.abs(F["Y"]).sum(1)); sig = list(mt.SIGMAS); mult = 1e6 if MUT == "big" else 1.0; ok = True
+    Yhs = [pad((np.abs(F["Y"]) * np.exp(sg * mu)[None, :]).sum(1)) for sg in sig]
+    for MFc in (30, 40, 50):                                                                                  # (1) planted truth
+        cf = cropped_fields(F, MFc, rho, om, 120); eps, _ = crop_errors(Yh0, Yhs, [math.exp(-sg * (MFc + 1)) for sg in sig], rho, n); worst = 0.0
+        for k in "cWZG":
+            if k == "c": k = "c"
+            act = np.abs(cf[k] - F[k][:121]).sum(1); mine = eps[k][:121] * mult; sel = act > 1e-13 * np.maximum(np.abs(F[k][:121]).sum(1), 1e-300); worst = max(worst, float((act[sel] / mine[sel]).max()))
+        ok &= worst <= 1.0; say(f"planted, cut at |mu| <= {MFc}: largest (actual l1 error per power) / (bound) over c, W, Z, G and the powers 0 to 120 = {worst:.3e} (claim: <= 1)")
+    eps, M0 = crop_errors(Yh0, Yhs, [math.exp(-sg * (MF + 1)) for sg in sig], rho, n); Dl = dict(Y=np.zeros(n), c=eps["c"] * mult, W=eps["W"] * mult, Z=eps["Z"] * mult, G=eps["G"] * mult)    # (2)
+    S0 = dict(Y=Yh0, c=M0["c"], W=M0["W"], Z=M0["Z"], G=M0["G"]); nb = mt.JM; bound = mc.entries_delta(S0, Dl, rho, nb, mt.INF); Ssig = {sg: mt.sequences(F, MF, JF, rho, sg, mt.JE + 1)[2] for sg in sig}
+    c215 = mt.cut_matrix(Ssig, rho, nb, MF); allow = [mc.TRUNC * x for x in c215]
+    for nm, b_, a_ in zip(("h <- h", "h <- k", "k <- h"), bound, allow): say(f"{nm}: largest crop bound {b_.max():.3e}, largest allowance {a_.max():.3e}, largest ratio bound / allowance {(b_ / np.maximum(a_, 1e-300)).max():.3e}")
+    worst = 0.0; ratio = 0.0
+    for N in (61, 71, 81, 90, 91, 101, 111, 121):
+        cN = mt.cut_matrix(Ssig, rho, nb, N)
+        for b_, a_, c_ in zip(bound, allow, cN): worst = max(worst, float((np.maximum(b_ - a_, 0) / np.maximum(c_ + a_, 1e-300)).max())); ratio = max(ratio, float((b_ / np.maximum(c_, 1e-300)).max()))
+    ok &= worst <= 1e-12; say(f"N = 61 ... 121 and 90: largest (crop bound - allowance)+ / (cut(N) + allowance) = {worst:.3e} (claim: <= 1e-12); largest crop bound / cut(N) = {ratio:.3e}")
+    for k, v in REVIEW_TRUNC_REMAINDERS.items():                                                              # (3)
+        good = eps[k][130] * mult >= v; ok &= bool(good); say(f"field error at power 130, {k}: bound {eps[k][130] * mult:.3e} against the review's balls {v:.1e} ({'above' if good else 'BELOW'})")
+    say("PASS crop" if ok else "FAIL crop" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
 def main():
     cmd = POS[0] if POS else ""
     if cmd == "dyson": return cmd_dyson()
@@ -303,6 +368,7 @@ def main():
     if cmd == "circle_run": return cmd_circle_run(POS[1], POS[2])
     if cmd == "flatdom": return cmd_flatdom(POS[1])
     if cmd == "exactmodes": return cmd_exactmodes(POS[1])
+    if cmd == "crop": return cmd_crop(POS[1])
     if cmd == "all": return max(cmd_dyson(), cmd_jordan(), cmd_moments(POS[1]), cmd_weights())
     print(__doc__); return 1
 
