@@ -3,6 +3,9 @@
 
     review_close_faults_89.py --raw=RAWDIR --work=WORKDIR --csv=OUT.csv [--only=F01,F05] [--procs=3] [--list]
 
+Writes data/review_close_faults_89.csv (from solver/inner_conv):
+    python3 review_close_faults_89.py --raw=RAWDIR --work=WORKDIR --csv=data/review_close_faults_89.csv
+
 RAWDIR is a clone of choptuik-large-d-raw with I89-macm3, I361-box-second-macm3 and I361-box-lower-macm3. For each fault the
 script copies solver/inner_conv of this checkout into WORKDIR/<fault>/ (the reviewed files are not edited), applies the
 fault by exact string replacement (it must match once), and runs
@@ -65,6 +68,10 @@ FAULTS = [
      "the quadratic term of the row of dE dropped", None),
     ("F20", CC, [("mc = column_c(n, n[\"mY\"])\n    res = verified", "mc = column_c(n, n[\"mY\"]) / 100\n    res = verified")],
      "the column bound of |mu c| 100 times smaller", None),
+    ("F21", PT, [('return e * (m * Fraction(1, 2) if FAULT == "c05" else m) ** 2 < rho', "return False")],
+     "cone_holds (e m^2 < rho in exact fractions) always false", None),
+    ("F22", CC, [("if all(t[i] < v[i] for i in range(4)):", "if True:")],
+     "the strict test of the vector accepts every vector", None),
 ]
 
 

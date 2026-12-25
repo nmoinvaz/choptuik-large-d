@@ -185,7 +185,8 @@ def planted(d, rec, r_list, mut, author_a=None, full=False):
     print(f"my solver: |Y| {nrm(Yg):.6f} |c| {nrm(f0['c']):.6f} |E| {nrm(f0['E']):.5f} |Z| {nrm(f0['Z']):.5f}; stored: "
           f"|Y| {float(n['nY'].mid()):.6f} |c| {float(n['nc'].mid()):.6f} |E| {float(n['nE'].mid()):.5f} |Z| {float(n['nZ'].mid()):.5f}")
     cen_ok = abs(nrm(f0["c"]) - float(n["nc"].mid())) < 1e-9 and abs(nrm(f0["E"]) - float(n["nE"].mid())) < 1e-8
-    print("  the stored fields agree with mine:", cen_ok)
+    print(f"  the stored fields agree with mine: {cen_ok} (|c| differs by {nrm(f0['c']) - float(n['nc'].mid()):.2e}, |E| by "
+          f"{nrm(f0['E']) - float(n['nE'].mid()):.2e}, |Z| by {nrm(f0['Z']) - float(n['nZ'].mid()):.2e})")
     ok &= cen_ok
     rng = np.random.default_rng(89)
     mus = np.arange(-111, 112, 2)
@@ -370,7 +371,13 @@ def main():
             print(f"e {float(n['e'].mid()):.9g}; norms |Y| {f(n['nY']):.6f} |c| {f(n['nc']):.9f} |E| {f(n['nE']):.6f} |Z| {f(n['nZ']):.6f}")
             print(f"r {r:.4e}: |dE| <= {f(b['d']):.4e}, q {f(b['q']):.4f}, delta0 {f(b['delta0']):.3e}, |dc| <= {f(b['a']):.4e}; "
                   f"m {f(b['m']):.9f}; e m^2 {f(b['cone']):.6e} against rho {float(n['rho'].mid()):.6f}: {'e m^2 < rho' if b['ok'] else 'FAILS'}")
-            return 0 if b["ok"] else 1
+            mm, ee2 = b["m"].upper().man_exp()
+            mq = Fraction(int(mm)) * Fraction(2) ** int(ee2)
+            exact_ok = Fraction(rec["a"]) * mq * mq < Fraction(*d["rho"])
+            print(f"exact fractions: e m^2 < rho: {exact_ok}")
+            cx = n["e"] * b["m"] * b["m"] * (n["nE"] + b["d"])
+            print(f"c_x = e x c E <= e m^2 (|E| + d) = {f(cx):.4f} (below 1: the periodic ray is the only one, A_all_spacetime.md 3b)")
+            return 0 if b["ok"] and exact_ok else 1
         rs = [cfg.r] if cfg.r else [1e-6, 1e-4, rec["rmax"]]
         return 0 if planted(d, rec, rs, mut, cfg.author_a, cfg.full) else 1
     run, D = cfg.files[0], cfg.files[1]

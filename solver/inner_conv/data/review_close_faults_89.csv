@@ -1,0 +1,24 @@
+fault,what,cc_selftest,pt_selftest,real_run,csv_cells_changed,c_change_cli
+BASE,no fault,0,0,0,0,0
+F01,"a dropped tail: the record's tails of Z, E and c left out of the norms",0,0,0,0,0
+F02,a norm without its weight: the |mu| weight of the norm of Y left out,0,0,0,0,0
+F03,a factor 1/2: the exponent of the change of c is rho e / 4,1,0,0,0,0
+F04,a factor 1/2: the row of dP divided by 4,1,0,0,0,0
+F05,float in place of ball: an exact fraction read as a double,0,0,0,0,0
+F06,a center from another D: the D = 1000 center with the D = 300 record,0,0,0,0,0
+F07,r from the other record: the D = 1000 record's r_max (1.5e-10) at D = 300,0,0,0,0,0
+F08,a sign of omega: nk_point's omega read with the wrong sign,0,0,1,11,0
+F09,e1 = e/(1-e) taken as e,0,0,0,0,0
+F10,the bound m of |c| without the change a,0,0,0,0,0
+F11,nk_point's r read 100 times too large,0,0,0,3,0
+F12,pack() slack left out at the call,0,0,0,0,0
+F13,the drop of pack() set to 0,0,0,0,0,0
+F14,the count of dropped positions divided by 4,0,0,0,0,0
+F15,the scale of the stored integers 2 times too large,0,0,1,43,0
+F16,the radius of Delta 1000 times too small,0,0,0,16,0
+F17,the radius of the change of c 1000 times smaller than r_min,0,0,0,0,0
+F18,the strict check of the vector at r/100,0,0,0,0,0
+F19,the quadratic term of the row of dE dropped,0,0,0,0,0
+F20,the column bound of |mu c| 100 times smaller,0,0,0,0,0
+F21,cone_holds (e m^2 < rho in exact fractions) always false,0,1,0,0,0
+F22,the strict test of the vector accepts every vector,0,0,0,0,0
