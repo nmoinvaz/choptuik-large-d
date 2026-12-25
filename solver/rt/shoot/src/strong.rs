@@ -137,11 +137,13 @@ pub const MUT_STRONG: u8 = 3;
 /// Options: --weak=n directions followed (all those below the cut must be among them), --sweeps=n of inverse iteration,
 /// --perturb=e random changes up to e of every coefficient of the start, --stage=PATH the state after each stage. A stage
 /// ends when a step is below --tol, or --last with nothing left out (or the rounding's share of it); one that would bring no
-/// direction in is passed over.
+/// direction in is passed over. A last cut above the others takes out the residual they leave; the directions left out are then
+/// those of the lowest cut.
 /// --dirs=PATH writes the directions followed at the solution: the singular value s, whether it is left out, the state's
 /// component along it, what a unit change moves Delta by, the residual r on its left side, the step -r / s it would ask for,
 /// Delta's change with that, and its largest unknowns.
-/// --chord=1 starts a stage, and writes --dirs, with the Jacobian of the step before, and forms a new one only when that does not end it.
+/// --chord=s starts a stage, and writes --dirs, with the Jacobian of the step before, and forms a new one only when that does not
+/// end it, and at the first cut below s: a Jacobian formed at a start with an error e shows no singular value below about e^2.
 /// The control --mutate=strong leaves out mu's direction as well.
 pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<Solved, String> {
     let sh = layout::<B>(s, o)?;
@@ -170,7 +172,10 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let (mut done, mut first) = (false, true);
     // the singular values at the end of the last stage, and how many of them it left out
     let (mut seen, mut out): (Vec<f64>, usize) = (vec![], usize::MAX);
-    let chord = num("chord", 0.0)? != 0.0;
+    let mut least = usize::MAX;
+    let near = num("chord", 0.0)?;
+    let chord = near != 0.0;
+    let mut far = true;
     let mut kept = None;
     // the first step's contraction
     let mut theta = None;
@@ -180,6 +185,9 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             continue;
         }
         done = false;
+        if far && cut < near {
+            (far, kept) = (false, None);
+        }
         for it in 0..=o.iter {
             let f = residual(&x)?;
             let old = chord && it == 0 && kept.is_some();
@@ -220,7 +228,7 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             println!("  cut {cut:.0e} step {it}: {count} weak of sigma {low:.1e} up, next {next:.1e}; |F| {fmax:.1e}, |dz| {size:.1e}; Delta {}; {:.0} s",
                 show(delta(&state(&x))), t.elapsed().as_secs_f64());
             // what the rounding of F leaves in the step
-            let near = (if count == 0 { last } else { tol }).max(100.0 * eps / next);
+            let floor = (if count == 0 { last } else { tol }).max(100.0 * eps / next);
             // the step is halved until the same J's step from there is shorter (P. Deuflhard, Numer. Math. 22 (1974) 289)
             let mut lam = 1.0;
             let mut trail = vec![];
@@ -228,11 +236,11 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
                 let mut to = x.clone();
                 add::<P>(&mut to, of::<P>(lam), &dz);
                 match residual(&to).map(step) {
-                    Ok((d, s)) if s <= (1.0 - 0.5 * lam) * size || (lam == 1.0 && size < near) => {
+                    Ok((d, s)) if s <= (1.0 - 0.5 * lam) * size || (lam == 1.0 && size < floor) => {
                         x = to;
                         theta.get_or_insert(s / size);
                         trail.push(format!("{s:.1e}"));
-                        done = lam == 1.0 && size < near;
+                        done = lam == 1.0 && size < floor;
                         if lam < 1.0 || !(s < 0.5 * size) {
                             break;
                         }
@@ -257,6 +265,10 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
         if !done {
             break;
         }
+        least = least.min(out);
+    }
+    if done {
+        out = least;
     }
     let mut left_out = String::new();
     if out > 0 || o.kw.contains_key("dirs") {

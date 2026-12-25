@@ -105,6 +105,9 @@ fn a_cut_with_nothing_below_it_is_the_plain_solve() {
     assert!(without_mu != plain, "{text}");
     let (_, text) = on_three_nodes("some", &["--cut=1e-2", "--weak=60"]);
     assert!(text.contains("\nSOLVED (") && text.contains(" directions left out, up to s ") && text.contains(") D 4 "), "{text}");
+    let count = |text: &str| text.split("SOLVED (").nth(1).unwrap().split(' ').next().unwrap().to_string();
+    let (_, raised) = on_three_nodes("raised", &["--cut=1e-2,1e-1", "--weak=100"]);
+    assert!(raised.contains("stage 1e-1 done") && count(&raised) == count(&text), "{raised}");
 }
 
 #[test]
