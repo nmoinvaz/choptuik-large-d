@@ -20,8 +20,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--mutate", default="")
 ap.add_argument("--scan", action="store_true", help="look for members missing from the table")
 args = ap.parse_args() if __name__ == "__main__" else ap.parse_args([])
-ctx.prec = 200
-P = 50
+ctx.prec = 300
+P = 90
 fails = []
 
 
@@ -142,7 +142,7 @@ def root(n, lo, hi, f=mismatch, tol=1e-16):
         else:
             fl = fl / 2
         hi, fh = x, fx
-        if abs(hi - lo) < tol or abs(fx) < 1e-57:
+        if abs(hi - lo) < tol or abs(fx) < 1e-80:
             break
     return hi
 
