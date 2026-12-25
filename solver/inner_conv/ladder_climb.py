@@ -14,6 +14,9 @@ enters a start or a solve.  Commands that solve need --exe=FILE, the built ladde
     jump OUT m n M [--points=] [--k=100]
         from solution m straight to n: held solves to the point that quadratics through 2 to 14 give, one free solve,
         the same guards
+    leap OUT n M [--J=] [--off=]  from the four nearest solved states straight to n, one free solve: each number of the
+        start is a cubic in 1/omega^2 through them; the point and the guards as in jump, with cubics through all states;
+        --off=1 starts one solution too high and must be refused
     ladder OUT n M1,M2,... J      the solved state n at each M in turn, as OUT/nN_Mm.txt, the last one as OUT/nN.txt
     verify OUT n ... [--m=25]     the solved state n (or its rung at --m harmonics) at J + 30 and at J + 30 with 0.8 a,
         and its residual by conv_v.py: one row of OUT/verify.csv
@@ -373,6 +376,50 @@ def jump(out, m, n, M):
     if np.hypot((w - w1) / d[0], (A - A1) / d[1]) > 0.2:
         sys.exit(f"REFUSED: solution {n}: omega {w:.6f} A {A:.6f} is not the root near {w1:.6f} {A1:.6f}")
     os.replace(f + "_free.txt", f"{out}/n{n}_M{M}.txt")
+    shutil.copy(f"{out}/n{n}_M{M}.txt", f"{out}/n{n}.txt")
+
+
+def leap(out, n, M):
+    """From the four nearest solved states below n straight to n.  The point is the one that cubics in sqrt(n + 1)
+    through every solved state from 2 up give for A^2 and omega^2: no condition of a law enters.  Each number of the
+    start is a cubic in 1/omega^2 through the four states, all in the map r = 0.8.  One free solve, and the guards.
+    --off=1 starts one solution too high and must be refused"""
+    have = sorted(int(b) for b in (os.path.basename(p)[1:-4] for p in glob.glob(f"{out}/n*.txt")) if b.isdigit())
+    S = {m: read(f"{out}/n{m}.txt") for m in have if 2 <= m < n}
+    x = [np.sqrt(m + 1.0) for m in S]
+    fit2 = [np.polyfit(x, [f(q) ** 2 for q in S.values()], 3) for f in (lambda q: q[3], lambda q: abs(q[4][0, 0]))]
+    at = lambda j: [np.sqrt(np.polyval(c, np.sqrt(j + 1.0))) for c in fit2]
+    (w1, A1), (wp, Ap), (ws, As) = at(n), at(n - 1), at(n + float(OPT.get("off", 0)))
+    near = sorted(S)[-4:]
+    t = {m: S[m][3] ** -2 for m in near}
+    c = {m: np.prod([(ws**-2 - t[j]) / (t[m] - t[j]) for j in near if j != m]) for m in near}
+    center = sum(c[m] * fit(S[m][4][:1], M, 0)[0] / S[m][3] for m in near) * ws
+    b = 3.2 * quantities(ws, center)[2]
+    J = int(OPT.get("J", 0)) or order(b, ws)
+    Y, Z = (
+        sum(
+            c[m] * fit(revar(S[m][i], S[m][2], 3.2 * quantities(S[m][3], S[m][4][0])[2], J), M, J) / S[m][3] ** (i - 3)
+            for m in near
+        )
+        * ws ** (i - 3)
+        for i in (4, 5)
+    )
+    f = f"{out}/start{n}.txt"
+    write(f, M, J, b, ws, Y, Z)
+    print(f"solution {n} from {near}: M {M} J {J} a {b:.6f}  start omega {ws:.6f} A {As:.6f}", flush=True)
+    if not solve(f, f"{out}/x{n}.txt"):
+        sys.exit(1)
+    w, Y = (read(f"{out}/x{n}.txt")[i] for i in (3, 4))
+    A = abs(Y[0, 0])
+    d = (w1 - wp, A1 - Ap)
+    off = (w - w1) / d[0], (A - A1) / d[1]
+    same = listed(out, n, w, A, *d)
+    print(f"solution {n}  M {M}  J {J}  omega {w:.12f}  A {A:.12f}  off the start by {off[0]:+.4f} {off[1]:+.4f} steps")
+    if same:
+        sys.exit(f"REFUSED: solution {n} came out as {same}, omega {w:.9f}")
+    if np.hypot(*off) > 0.2:
+        sys.exit(f"REFUSED: solution {n}: omega {w:.6f} A {A:.6f} is not the root near {w1:.6f} {A1:.6f}")
+    os.replace(f"{out}/x{n}.txt", f"{out}/n{n}_M{M}.txt")
     shutil.copy(f"{out}/n{n}_M{M}.txt", f"{out}/n{n}.txt")
 
 
@@ -800,7 +847,7 @@ if __name__ == "__main__":
     v = [a for a in sys.argv[1:] if not a.startswith("--")]
     if (
         v[:1]
-        and v[0] in ("seed", "walk", "jump", "ladder", "verify", "again", "growth", "count")
+        and v[0] in ("seed", "walk", "jump", "leap", "ladder", "verify", "again", "growth", "count")
         and not (EXE and os.path.exists(EXE))
     ):
         sys.exit("give the solver as --exe=FILE; its build line is in ladder_newton.cpp")
@@ -812,6 +859,8 @@ if __name__ == "__main__":
         walk(v[1], *map(int, v[2:5]))
     elif v[:1] == ["jump"]:
         jump(v[1], *map(int, v[2:5]))
+    elif v[:1] == ["leap"]:
+        leap(v[1], *map(int, v[2:4]))
     elif v[:1] == ["ladder"]:
         ladder(v[1], int(v[2]), v[3], int(v[4]))
     elif v[:1] == ["rungs"]:
