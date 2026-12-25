@@ -1749,7 +1749,7 @@
   "check": "rt_low_d",
   "confidence": "strong",
   "line": 5282,
-  "items": 13,
+  "items": 15,
   "kind": "S",
   "producers": "solver/rt/rt_values.py",
   "imports": "",

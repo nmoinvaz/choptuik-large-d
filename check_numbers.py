@@ -5302,7 +5302,8 @@ def rt_low_d(shift="0"):
     poly = lambda d: sum(c * (float(d) - 3) ** (i / 2) for i, c in enumerate(a))  # noqa: E731
     out = [("coefficients of the polynomial read", len(a), 9, 1, [])]
     for d, v, w, key in (("3.02", "2.2033045", "2.2021", Q("3.02")), ("3.01", "2.0645944", "2.0584", Q("3.01")),
-                         ("3.001", "1.9174244", "1.8384", Q("3.001")), ("3.0000097", "2.1856968", "1.7602", Q("3.000009748481"))):
+                         ("3.001", "1.9174244", "1.8384", Q("3.001")), ("3.0000097", "2.1856968", "1.7602", Q("3.000009748481")),
+                         ("3.0000056", "2.9658175", "1.7583", low)):
         out += [(f"Delta at D {d}", float(one[key]), float(v), 1e-7, row(d, v, w)),
                 (f"the polynomial at D {d}", poly(key), float(w), 1e-4, row(d, v, w))]
     m = [("README.md", "Δ has a minimum, 1.917, near D = 3.0011 and rises below it")]
