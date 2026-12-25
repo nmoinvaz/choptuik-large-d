@@ -88,3 +88,11 @@ Lines kept alive first: 1 with 2, 3, and 4.
     0.94 at D 4 to 1/2 at D = ∞, while the echoing solution's rises from 0.374 to the same 1/2. Both limits are the shift of s.
   - *Known and not:* gr-qc/0207096 has, at D 4 only, r_0 (Christodoulou's), r_1 (4πκ² = r²/2) and their mode counts 0 and 1. Harada and Maeda
     (gr-qc/0311014, section II B) name the same two. r_2 and higher, other D and D = ∞ are in neither.
+- **2026-12-25 05:01 UTC, late harmonics at large D: the crossover from 2 to 1.** Seen first in the first solution at D 4000 and 1000; the formula has no free number.
+  - *Reason:* near the big bang the center's φ is ln T. The solver's clock is set at the light cone, and the translating solution
+    c = T/√(T² − 2s), read at s = t²/(2n), turns the clock into t = √(T² − t*²/n). So φ = ½ ln(t² + t*²/n): the one point of strength 1 splits
+    into two of strength ½, at t*(1 ± i/√n). In the echo's phase they lie ω/√n above and below it.
+  - *Law:* |a_ν| = 2 cosh(νω/√n) q^(ν/2) in the solver's clock against 2 q^(ν/2) in the center's proper time. The solver's q is larger by e^(2ω/√n).
+  - *Already seen:* D 4000, ν 13 and 17: 1.5436 and 1.3922 against 1.542 and 1.391. D 1000, ν 17: 1.0726 against 1.0740.
+  - *Forecast, no state of these read yet for this purpose:* the same formula holds for the second solution and for the third and fourth at large D,
+    with each one's own ω, with an error of relative order 1/√n.
