@@ -10,15 +10,18 @@ N → k from above and C(N) (N − k − 1) → −R_(k+1)/2 as N → (k + 1) fr
 
 * `zero_between`: if C is continuous on (k, k + 1) and the two limits hold with R_k, R_(k+1) > 0, then C has a zero in
   (k, k + 1) (C goes from −∞ to +∞).
-* `NormalForm n C k₀`: **the one named hypothesis.** It stands for step 2 and 3's use of Poincaré's and Dulac's normal
-  form at the node (analytic coordinates in which the field is linear up to the one resonant term ρ(N) ξ^k, with ρ
-  analytic in N on a neighborhood of k, ρ(k) = −R_k): for every whole k ≥ k₀, C is continuous on (k, k + 1) and has
-  the two limits above, with R_k = `Rj n k (echoA n k) k` of `DSS/EchoFreeSigns.lean`. Not proved in Lean.
-* `echoFree_zeros`: for 1 < n < 4, k₀ > 1 and k₀ > 2/(4 − n), `NormalForm n C k₀` gives a zero N_k of C in
-  (k, k + 1) for every whole k ≥ k₀, strictly increasing and unbounded.
+* `NormalForm n C k₀`: C continuous on every (k, k + 1) with k ≥ k₀ and the two limits, with R_k = `Rj n k (echoA n k) k`
+  of `DSS/EchoFreeSigns.lean`.
+* `NormalFormData n C k₀`: **the one named hypothesis.** For every whole k ≥ k₀: C is continuous on (k, k + 1), and near
+  k it has step 3's form C(N) = ξ₀^(−N) η(N) − ρ(N) ξ₀^(k−N)/(2 (k − N)), η bounded, ρ continuous at k with ρ(k) = −R_k.
+  It stands for the analytic coordinates at the node (Poincaré's theorem for N not whole, Dulac's with a parameter near
+  a whole N, step 2 and 3) and for the continuity of C in N; none of it is proved in Lean. `limit_of_rep` and
+  `normalForm_of_data` derive `NormalForm` from it.
+* `echoFree_zeros`: for 1 < n < 4, k₀ > 1 and k₀ > 2/(4 − n), `NormalFormData n C k₀` gives a zero N_j of C in
+  (k₀ + j, k₀ + j + 1) for every j, strictly increasing and unbounded.
 * `echoFree_rsq`: with Q = 1 − n/(2N) and r² = n Q, r² at the zeros tends to n from below.
 
-Each has a control: a C without the second limit has no zero (`zero_between_control`), and the sign of R matters.
+Each has a control: opposite signs of R_k and R_(k+1) give a C with no zero (`zero_between_control`).
 -/
 
 namespace DSS.EchoFreeZero
@@ -76,6 +79,73 @@ structure NormalForm (n : ℝ) (C : ℝ → ℝ) (k₀ : ℕ) : Prop where
   above : ∀ k : ℕ, k₀ ≤ k →
     Tendsto (fun N => C N * (N - (k + 1))) (𝓝[<] ((k : ℝ) + 1)) (𝓝 (-(Rk n (k + 1)) / 2))
 
+/-- **The named hypothesis, in the form of step 3's formula.** For every whole k ≥ k₀: C is continuous on (k, k + 1),
+and near N = k, N ≠ k, the center's constant has the form of step 3,
+C(N) = ξ₀^(−N) η(N) − ρ(N) ξ₀^(k − N) / (2 (k − N)),
+with ξ₀ > 0 fixed (where the center's curve crosses), η bounded near k (the center's curve at ξ₀), and ρ continuous at k
+with ρ(k) = −R_k (the resonant coefficient of the normal form ξ′ = 2ξ, η′ = 2Nη + ρ(N) ξ^k, step 3 and (S7)). It stands for
+the analytic coordinates at the node (Poincaré's theorem for N not whole, Dulac's with a parameter near whole N) and for
+the continuity of C between integers; none of it is proved in Lean. `normalForm_of_data` derives `NormalForm` from it. -/
+structure NormalFormData (n : ℝ) (C : ℝ → ℝ) (k₀ : ℕ) : Prop where
+  cont : ∀ k : ℕ, k₀ ≤ k → ContinuousOn C (Ioo (k : ℝ) (k + 1))
+  rep : ∀ k : ℕ, k₀ ≤ k → ∃ (ξ₀ M : ℝ) (η ρ : ℝ → ℝ), 0 < ξ₀ ∧ ContinuousAt ρ k ∧ ρ k = -(Rk n k) ∧
+    (∀ᶠ N in 𝓝 (k : ℝ), |η N| ≤ M) ∧
+    ∀ᶠ N in 𝓝[≠] (k : ℝ), C N = ξ₀ ^ (-N) * η N - ρ N * ξ₀ ^ ((k : ℝ) - N) / (2 * ((k : ℝ) - N))
+
+/-- The two limits of step 3 from the formula: C(N)(N − j) → ρ(j)/2 = −R_j/2 as N → j (N ≠ j). -/
+theorem limit_of_rep {C η ρ : ℝ → ℝ} {ξ₀ M j R : ℝ} (hξ : 0 < ξ₀) (hρ : ContinuousAt ρ j) (hρj : ρ j = -R)
+    (hη : ∀ᶠ N in 𝓝 j, |η N| ≤ M)
+    (hC : ∀ᶠ N in 𝓝[≠] j, C N = ξ₀ ^ (-N) * η N - ρ N * ξ₀ ^ (j - N) / (2 * (j - N))) :
+    Tendsto (fun N => C N * (N - j)) (𝓝[≠] j) (𝓝 (-R / 2)) := by
+  have hpow' : ContinuousAt (fun N : ℝ => ξ₀ ^ (-N)) j :=
+    ContinuousAt.rpow continuousAt_const continuousAt_id.neg (Or.inl hξ.ne')
+  have hpow : ContinuousAt (fun N : ℝ => ξ₀ ^ (j - N)) j :=
+    ContinuousAt.rpow continuousAt_const (continuousAt_const.sub continuousAt_id) (Or.inl hξ.ne')
+  -- the second term tends to ρ(j)/2
+  have h2 : Tendsto (fun N => ρ N * ξ₀ ^ (j - N) / 2) (𝓝[≠] j) (𝓝 (-R / 2)) := by
+    have hc : ContinuousAt (fun N => ρ N * ξ₀ ^ (j - N) / 2) j := (hρ.mul hpow).div_const 2
+    have hv : ρ j * ξ₀ ^ (j - j) / 2 = -R / 2 := by rw [sub_self, Real.rpow_zero, mul_one, hρj]
+    rw [← hv]
+    exact hc.tendsto.mono_left nhdsWithin_le_nhds
+  -- the first term tends to 0: bounded times (N − j)
+  have h1 : Tendsto (fun N => ξ₀ ^ (-N) * η N * (N - j)) (𝓝[≠] j) (𝓝 0) := by
+    have hK : ∀ᶠ N in 𝓝 j, ξ₀ ^ (-N) ≤ ξ₀ ^ (-j) + 1 := by
+      have := hpow'.eventually (gt_mem_nhds (show ξ₀ ^ (-j) < ξ₀ ^ (-j) + 1 by linarith))
+      filter_upwards [this] with N hN using hN.le
+    have hlin : Tendsto (fun N : ℝ => N - j) (𝓝[≠] j) (𝓝 0) := by
+      have : Tendsto (fun N : ℝ => N - j) (𝓝 j) (𝓝 (j - j)) :=
+        (continuous_id.sub continuous_const).tendsto j
+      simpa using this.mono_left nhdsWithin_le_nhds
+    have hlin' : Tendsto (fun N : ℝ => (ξ₀ ^ (-j) + 1) * |M| * |N - j|) (𝓝[≠] j) (𝓝 0) := by
+      have := (continuous_abs.tendsto (0 : ℝ)).comp hlin
+      simpa using this.const_mul ((ξ₀ ^ (-j) + 1) * |M|)
+    refine squeeze_zero_norm' ?_ hlin'
+    filter_upwards [nhdsWithin_le_nhds hK, nhdsWithin_le_nhds hη] with N hN hηN
+    have hpos : 0 < ξ₀ ^ (-N) := Real.rpow_pos_of_pos hξ _
+    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos hpos]
+    have : |η N| ≤ |M| := hηN.trans (le_abs_self M)
+    have h3 : 0 ≤ |N - j| := abs_nonneg _
+    calc ξ₀ ^ (-N) * |η N| * |N - j| ≤ (ξ₀ ^ (-j) + 1) * |M| * |N - j| := by gcongr
+  have h3 := Filter.Tendsto.add h1 h2
+  rw [zero_add] at h3
+  refine h3.congr' ?_
+  filter_upwards [hC, self_mem_nhdsWithin] with N hN hne
+  have hne' : N - j ≠ 0 := sub_ne_zero.2 hne
+  have hne'' : j - N ≠ 0 := sub_ne_zero.2 (Ne.symm hne)
+  rw [hN]
+  field_simp
+  ring
+
+/-- `NormalFormData` gives `NormalForm`. -/
+theorem normalForm_of_data {n : ℝ} {C : ℝ → ℝ} {k₀ : ℕ} (H : NormalFormData n C k₀) : NormalForm n C k₀ := by
+  refine ⟨H.cont, fun k hk => ?_, fun k hk => ?_⟩
+  · obtain ⟨ξ₀, M, η, ρ, hξ, hρ, hρk, hη, hC⟩ := H.rep k hk
+    exact (limit_of_rep hξ hρ hρk hη hC).mono_left (nhdsWithin_mono _ (fun x hx => ne_of_gt hx))
+  · obtain ⟨ξ₀, M, η, ρ, hξ, hρ, hρk, hη, hC⟩ := H.rep (k + 1) (by omega)
+    have := limit_of_rep hξ hρ hρk hη hC
+    push_cast at this
+    exact this.mono_left (nhdsWithin_mono _ (fun x hx => ne_of_lt hx))
+
 /-- One zero in each (k, k + 1), k ≥ k₀. -/
 theorem zero_in_gap {n : ℝ} {C : ℝ → ℝ} {k₀ : ℕ} (h1 : 1 < n) (h4 : n < 4) (hk1 : 1 < k₀)
     (hk : 2 / (4 - n) < k₀) (H : NormalForm n C k₀) {k : ℕ} (hkk : k₀ ≤ k) :
@@ -89,10 +159,10 @@ theorem zero_in_gap {n : ℝ} {C : ℝ → ℝ} {k₀ : ℕ} (h1 : 1 < n) (h4 : 
 /-- **Theorem 1 (b), given the normal form:** infinitely many zeros of C, one in each (k, k + 1) for k ≥ k₀, strictly
 increasing and unbounded, and `C` vanishes at each. -/
 theorem echoFree_zeros {n : ℝ} {C : ℝ → ℝ} {k₀ : ℕ} (h1 : 1 < n) (h4 : n < 4) (hk1 : 1 < k₀)
-    (hk : 2 / (4 - n) < k₀) (H : NormalForm n C k₀) :
+    (hk : 2 / (4 - n) < k₀) (H : NormalFormData n C k₀) :
     ∃ N : ℕ → ℝ, StrictMono N ∧ Tendsto N atTop atTop ∧
       ∀ j : ℕ, C (N j) = 0 ∧ ((k₀ + j : ℕ) : ℝ) < N j ∧ N j < ((k₀ + j : ℕ) : ℝ) + 1 := by
-  choose f hf using fun j : ℕ => zero_in_gap h1 h4 hk1 hk H (k := k₀ + j) (by omega)
+  choose f hf using fun j : ℕ => zero_in_gap h1 h4 hk1 hk (normalForm_of_data H) (k := k₀ + j) (by omega)
   refine ⟨f, ?_, ?_, fun j => ⟨(hf j).2, (hf j).1.1, (hf j).1.2⟩⟩
   · refine strictMono_nat_of_lt_succ fun j => ?_
     have a := (hf j).1.2
@@ -106,7 +176,7 @@ theorem echoFree_zeros {n : ℝ} {C : ℝ → ℝ} {k₀ : ℕ} (h1 : 1 < n) (h4
 
 /-- r² = n Q with Q = 1 − n/(2N) (N = n/(2(1 − Q))): at the zeros it tends to n, from below. -/
 theorem echoFree_rsq {n : ℝ} {C : ℝ → ℝ} {k₀ : ℕ} (h1 : 1 < n) (h4 : n < 4) (hk1 : 1 < k₀)
-    (hk : 2 / (4 - n) < k₀) (H : NormalForm n C k₀) :
+    (hk : 2 / (4 - n) < k₀) (H : NormalFormData n C k₀) :
     ∃ N : ℕ → ℝ, (∀ j, C (N j) = 0 ∧ n / 2 < N j) ∧ StrictMono N ∧
       Tendsto (fun j => n * (1 - n / (2 * N j))) atTop (𝓝 n) ∧
       ∀ j, n * (1 - n / (2 * N j)) < n := by
