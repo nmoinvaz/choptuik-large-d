@@ -207,7 +207,7 @@ def load_state(path):
     return dict(D=D, M=M, mu=mu, Delta=Delta, xs=[0.0] + xs + [1.0], nodes=xs, f=f, p=p, m=m, o3m=o3m, o4m=o4m, w1=w1, c=c, pt=pt)
 
 
-def physical_B(st):
+def physical_B(st, mutate=None):
     """B = |grad R|^2 = (mu - xi w2+)(mu - xi w2-)/(mu + xi (w - s2)/2)^2 from the frame fields, at the nodes and at xi = 1."""
     mu, out = st["mu"], {0.0: np.ones(st["M"])}
     for x in st["nodes"]:
@@ -215,7 +215,8 @@ def physical_B(st):
         pp, mm = (s2 + d2) / 2, (s2 - d2) / 2
         out[x] = (mu - x * pp) * (mu - x * mm) / (mu + x * (w - s2) / 2) ** 2
     p, m = st["p"], st["m"]
-    out[1.0] = (mu - p) * (mu - m) / (mu + (st["w1"] - p - m) / 2) ** 2
+    sg = 1.0 if mutate == "sign" else -1.0
+    out[1.0] = (mu - p) * (mu - m) / (mu + (st["w1"] + sg * (p + m)) / 2) ** 2
     return out
 
 
@@ -246,7 +247,7 @@ def beta_fit(f, half, lo=4, hi=16):
     return float(-np.polyfit(k[sel], np.log(a), 1)[0])
 
 
-FIELD_ROWS = ["D", "M", "field", "xi", "sup", "t_at_sup", "mean", "l1", "h1", "beta"]
+FIELD_ROWS = ["D", "M", "field", "xi", "sup", "inf", "t_at_sup", "mean", "l1", "h1", "beta"]
 
 
 def run_fields(paths, out):
@@ -260,7 +261,7 @@ def run_fields(paths, out):
                 i = int(np.argmax(np.abs(ser)))
                 k, G = spectrum(ser, half)
                 mean = float(ser.mean()) if not half else float("nan")
-                rows.append(dict(D=repr(st["D"]), M=st["M"], field=nm, xi=x, sup=float(np.abs(ser).max()), t_at_sup=2 * np.pi * i / st["M"],
+                rows.append(dict(D=repr(st["D"]), M=st["M"], field=nm, xi=x, sup=float(np.abs(ser).max()), inf=float(np.abs(ser).min()), t_at_sup=2 * np.pi * i / st["M"],
                                  mean=mean, l1=float(np.abs(ser).mean()), h1=float(abs(G[1]) if len(G) > 1 else 0.0),
                                  beta=beta_fit(ser, half)))
         rows.append(dict(D=repr(st["D"]), M=st["M"], field="mu", xi=float("nan"), sup=st["mu"], t_at_sup=float("nan"), mean=st["mu"], l1=st["mu"], h1=float("nan"), beta=float("nan")))
@@ -517,9 +518,264 @@ def run_delta(out, mutate=None):
     return 1 if fail else 0
 
 
+# ---------------------------------------------------------------------------------------------------- the leading-order problem
+EXTRAP_STATES = ["D3.003", "D3.0035", "D3.004", "D3.005", "D3.0075", "D3.01", "M96_D3.015", "M96_D3.02"]
+PAIRS = [(0.2, 0.3), (0.3, 0.4), (0.4, 0.5), (0.5, 0.6), (0.6, 0.7)]
+
+
+def dt_of(f, half):
+    M = len(f)
+    k = np.fft.fftfreq(M, 1.0 / M) + (0.5 if half else 0.0)
+    tg = 2 * np.pi * np.arange(M) / M
+    ph = np.exp(-0.5j * tg) if half else 1.0
+    F = np.fft.fft(f * ph)
+    return (np.fft.ifft(1j * k * F) / ph).real
+
+
+def rhs(F, mu, X, n3, mode, W=None):
+    """d/dxi of s2, d2, s3, d3, s4, d4 (and of w, or W in 'limit') at a node.
+    full: the general system with this n3; D3: n3 = 0, n2 = 1 and no w; limit: n3 = 0 with n3 w^2 replaced by W^2 and n3 w by 0."""
+    n2 = n3 + 1.0 if mode == "full" else 1.0
+    s2, d2, s3, d3, s4, d4 = (F[k] for k in ("s2", "d2", "s3", "d3", "s4", "d4"))
+    if mode == "full":
+        w = F["w"]
+        R2 = n3 * (w**2 - 2 * w * s2) - s2**2 + n2 * d2**2
+        R3 = n3 * (s2 * w - w**2 / 2 - d2**2 / 2) - (s4**2 - d4**2) / 2
+        t2, t3 = 2 * n3 * w + 2 * s2, -n3 * n2 * w
+    else:
+        W2 = 0.0 if mode == "D3" else W**2
+        R2 = W2 - s2**2 + d2**2
+        R3 = -W2 / 2 - (s4**2 - d4**2) / 2
+        t2, t3 = 2 * s2, 0.0
+    R4 = s4 * s2 - d4 * d2
+    T = {2: t2 + X * R2 / (2 * mu), 3: t3 + n2 * X * R3 / (2 * mu), 4: n2 * s4 - n2 * X * R4 / (2 * mu)}
+    out = {}
+    for i in (2, 3, 4):
+        half = i == 4
+        s, d = F[f"s{i}"], F[f"d{i}"]
+        st, dtt = dt_of(s, half), dt_of(d, half)
+        ds = (X**2 * (s + st / mu) + X * (d + dtt / mu) - T[i]) / (X * (1 - X**2))
+        out[f"s{i}"] = ds
+        out[f"d{i}"] = s + X * ds + st / mu
+    if mode == "full":
+        w = F["w"]
+        R1 = 2 * n3 * (w**2 + d2**2) - 4 * n2 * w * s2 + 4 * (s3 * w + d3 * d2) - 2 * (s4**2 + d4**2)
+        out["w"] = (-n2 * w - X * R1 / (8 * mu)) / X
+    elif mode == "limit":
+        out["W"] = W * (-1 / X - (s3 - s2) / (2 * mu))
+    return out
+
+
+def trapezoid_misfit(A, B, xa, xb, n3, mode, mu):
+    """Per field: max_t |f_b - f_a - h/2 (f'_a + f'_b)| / max_t (|f_b - f_a| + h/2 (|f'_a| + |f'_b|)). The trapezoid rule's own error is
+    about h^3 f'''/12; the 'full' mode on a solved state measures it."""
+    h = xb - xa
+    ra, rb = rhs(A, mu, xa, n3, mode, A.get("W")), rhs(B, mu, xb, n3, mode, B.get("W"))
+    out = {}
+    for k in ra:
+        e = np.abs(B[k] - A[k] - h / 2 * (ra[k] + rb[k])).max()
+        sc = (np.abs(B[k] - A[k]) + h / 2 * (np.abs(ra[k]) + np.abs(rb[k]))).max()
+        out[k] = e / sc
+    return out
+
+
+def node_fields(st, x):
+    F = {nm: st["f"][nm][x] for nm in NAMES}
+    F["W"] = math.sqrt(st["D"] - 3) * F["w"]
+    return F
+
+
+def extrapolate_state(sts, order, var):
+    """The polynomial of `order` in var (n3 or eps) through the first order + 1 states of sts, at var = 0: the fields at the
+    nodes, mu, the horizon's c and W(1) = eps w(1)."""
+    use = sts[:order + 1]
+    v = np.array([(s["D"] - 3) if var == "n3" else math.sqrt(s["D"] - 3) for s in use])
+    V = np.vander(v, order + 1, increasing=True)
+    inv0 = np.linalg.solve(V.T, np.eye(order + 1)[0])
+    comb = lambda ys: sum(wj * y for wj, y in zip(inv0, ys))
+    nodes = {x: {nm: comb([node_fields(s, x)[nm] for s in use]) for nm in NAMES + ["W"]} for x in use[0]["nodes"]}
+    return nodes, float(comb([s["mu"] for s in use])), comb([s["c"] for s in use]), comb([math.sqrt(s["D"] - 3) * s["w1"] for s in use])
+
+
+def lead_constraint(F, x):
+    """The part of the constraint at order 1/eps with w = W/eps: W_t = W (xi (s3 - s2) / 2 - (d3 - d2) / 2), as the residual over the
+    sum of the terms' sizes, max over t."""
+    Wt = dt_of(F["W"], False)
+    a = F["W"] * x * (F["s3"] - F["s2"]) / 2
+    b = F["W"] * (F["d3"] - F["d2"]) / 2
+    return float(np.abs(Wt - a + b).max() / (np.abs(Wt) + np.abs(a) + np.abs(b)).max())
+
+
+def run_extrap(out, mutate=None):
+    sts = [load_state(os.path.join(os.path.expanduser("~/in1195"), n + ".rts")) for n in EXTRAP_STATES]
+    rows = []
+    for st in sts[:6:2]:
+        n3 = st["D"] - 3
+        for mode in ("full", "limit", "D3"):
+            for xa, xb in PAIRS:
+                m = trapezoid_misfit(node_fields(st, xa), node_fields(st, xb), xa, xb, n3, mode, st["mu"])
+                rows.append(dict(kind="state", D=st["D"], var="", order="", mode=mode, pair=f"{xa}-{xb}", **{f"mis_{k}": f"{v:.3g}" for k, v in m.items()}))
+        rows.append(dict(kind="lead_constraint", D=st["D"], var="", order="", mode="state", pair="nodes", worst=f"{max(lead_constraint(node_fields(st, x), x) for x in st['nodes']):.3g}",
+                         at_xi=",".join(f"{lead_constraint(node_fields(st, x), x):.2g}" for x in st["nodes"])))
+        rows.append(dict(kind="horizon", D=st["D"], var="", order="", mode="state", pair="xi=1", c_max=f"{np.abs(st['c']).max():.4g}",
+                         c_plus_W2_max=f"{np.abs(st['c'] + (math.sqrt(n3) * st['w1']) ** 2).max():.4g}"))
+    for var in ("eps", "n3"):
+        for order in (1, 2, 3, 4, 5):
+            nodes, mu0, c0, W1 = extrapolate_state(sts, order, var)
+            if mutate == "dropW":
+                for x in nodes:
+                    nodes[x]["W"] = nodes[x]["W"] * 0
+            for mode in ("limit", "D3"):
+                for xa, xb in PAIRS:
+                    m = trapezoid_misfit(nodes[xa], nodes[xb], xa, xb, 0.0, mode, mu0)
+                    rows.append(dict(kind="extrap", D=3.0, var=var, order=order, mode=mode, pair=f"{xa}-{xb}", **{f"mis_{k}": f"{v:.3g}" for k, v in m.items()}))
+            lc = [lead_constraint(nodes[x], x) for x in nodes]
+            if mutate == "dropW":
+                lc = [lead_constraint(dict(nodes[x], W=nodes[x]["W"] + 0.3 * np.sin(np.arange(len(nodes[x]["W"]))), ), x) for x in nodes]
+            rows.append(dict(kind="lead_constraint", D=3.0, var=var, order=order, mode="extrap", pair="nodes", worst=f"{max(lc):.3g}", at_xi=",".join(f"{v:.2g}" for v in lc)))
+            rows.append(dict(kind="horizon", D=3.0, var=var, order=order, mode="extrap", pair="xi=1", mu=f"{mu0:.8g}", c_max=f"{np.abs(c0).max():.4g}",
+                             c_plus_W2_max=f"{np.abs(c0 + W1**2).max():.4g}"))
+    head = ["kind", "D", "var", "order", "mode", "pair"]
+    cols = head + sorted({k for r in rows for k in r} - set(head))
+    with open(out, "w", newline="") as fo:
+        wr = csv.DictWriter(fo, cols, restval="")
+        wr.writeheader()
+        wr.writerows(rows)
+    print("wrote", len(rows), "rows to", out)
+    return rows
+
+
+# ---------------------------------------------------------------------------------------------------- the figure
+def run_graph(out):
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
+    from data_graphs import INK_SOFT, SERIES, Svg, axes, caption, footnote, host_specs, legend, marker, callout
+    D, Y = delta_table()
+    held = [float(d) for d in D[:2]]
+    ret = {(f["kind"], f["k"]) for f in retained(delta_fits(D, Y, held, [0.0]))}
+    grid = np.linspace(3.0005, 3.031, 400)
+    full = [f for f in delta_fits(D, Y, [], list(grid - 3)) if (f["kind"], f["k"]) in ret]
+    W, X, PW, PH = 760, 84, 600, 215
+    svg = Svg(W)
+    y0 = caption(svg, 16, 22, "Δ and its slope toward D = 3: both stay finite and the slope falls slowly",
+                 "first solution in RT's variables, D = 3.003 to 3.03; curves: the fits that miss the two lowest D least")
+    pal = [SERIES[1], SERIES[2], SERIES[3], SERIES[4]]
+    xm, ym = axes(svg, X, y0 + 10, PW, PH, (3.0, 3.03), (1.84, 2.34), "dimension D", "echo period Δ", xfmt=lambda v: f"{v:.3f}", yfmt=lambda v: f"{v:.2f}")
+    names = [f"{f['kind'].replace('poly_', '')} deg {f['k']}" for f in full]
+    for j, f in enumerate(full):
+        pts = " ".join(f"{xm(g):.1f},{ym(v):.1f}" for g, v in zip(grid, f["pred"]))
+        svg.add(f'<polyline points="{pts}" fill="none" stroke="{pal[j % 4]}" stroke-width="1.6"/>')
+    for d, y in zip(D, Y):
+        marker(svg, "circle", xm(d), ym(y), SERIES[0], f"D {d:.8g}: Δ {y:.10f}")
+    callout(svg, xm(D[0]), ym(Y[0]), f"Δ = {Y[0]:.4f} at D = {D[0]:g}", dx=40, dy=30)
+    yb = y0 + 10 + PH + 70
+    xm2, ym2 = axes(svg, X, yb, PW, PH, (3.0, 3.03), (8.0, 22.0), "dimension D", "dΔ/dD", xfmt=lambda v: f"{v:.3f}", yfmt=lambda v: f"{v:g}")
+    for j, f in enumerate(full):
+        sl = np.gradient(np.array(f["pred"]), grid)
+        pts = " ".join(f"{xm2(g):.1f},{ym2(v):.1f}" for g, v in zip(grid, sl))
+        svg.add(f'<polyline points="{pts}" fill="none" stroke="{pal[j % 4]}" stroke-width="1.6"/>')
+    mid = (D[1:] + D[:-1]) / 2
+    sl = np.diff(Y) / np.diff(D)
+    keep = np.diff(D) > 4e-4          # neighbours at least 4e-4 apart: the rows 1e-4 apart carry 1e-5 of Δ's error as slope noise
+    for m_, s_ in zip(mid[keep], sl[keep]):
+        marker(svg, "circle", xm2(m_), ym2(s_), SERIES[0], f"D {m_:.6f}: slope {s_:.3f}")
+    legend(svg, X + PW, y0 + 2, [("rows", SERIES[0])] + [(n, pal[j % 4]) for j, n in enumerate(names)])
+    srcs = ["rows: solver/rt/data/rt_values.csv and the walk's states (rt_limit_fields.csv)", "curves: rt_limit.py delta"]
+    height = footnote(svg, srcs, host_specs(), [], yb + PH + 50, "https://github.com/nmoinvaz/choptuik-large-d")
+    open(out, "w").write(svg.finish(height))
+    print("wrote", out, "fits drawn:", names)
+
+
+# ---------------------------------------------------------------------------------------------------- tables for the note
+SCAL_CSV = os.path.join(HERE, "data", "rt_limit_scalings.csv")
+
+
+def run_summary():
+    """Markdown tables of notes/LOW_D_LIMIT.md from rt_limit_fields.csv and rt_limit_scalings.csv."""
+    rows = list(csv.DictReader(open(FIELDS_CSV)))
+    sc = list(csv.DictReader(open(SCAL_CSV)))
+    low = {}
+    for r in rows:
+        if r["M"] == "96" and abs(float(r["D"]) - 3.003) < 1e-9:
+            low[(r["field"], r["xi"])] = r
+    names = ["w", "W", "s2", "d2", "s3", "d3", "s4", "d4", "B"]
+
+    def best(field, xi, qty):
+        c = [x for x in sc if x["field"] == field and x["xi"] == xi and x["qty"] == qty]
+        if not c:
+            return None
+        return min(c, key=lambda x: max(abs(float(x["miss_3p003"])), abs(float(x["miss_3p0035"]))))
+
+    print("| field | max over t, xi of sup at D 3.003 | at xi | t there | xi = 0 | xi = 1 | best law for sup there: p, held-out misses |")
+    print("|---|---|---|---|---|---|---|")
+    for nm in names:
+        c = [(float(v["sup"]), v["xi"]) for (f, xi), v in low.items() if f == nm and (nm != "B" or xi != "0")]
+        top, xi_top = (max(c) if nm != "B" else min(c))
+        at0 = low.get((nm, "0")); at1 = low.get((nm, "1"))
+        b = best(nm, xi_top, "sup")
+        lw = f"{b['law']} p = {b['par_p'] or '-'}: {float(b['miss_3p0035']):+.1e}, {float(b['miss_3p003']):+.1e}" if b else "-"
+        print(f"| {nm} | {top:.4g} | {xi_top} | {float(low[(nm, xi_top)]['t_at_sup']):.2f} | {float(at0['sup']):.4g} | {float(at1['sup']):.4g} | {lw} |" if at0 and at1 else
+              f"| {nm} | {top:.4g} | {xi_top} | {float(low[(nm, xi_top)]['t_at_sup']):.2f} | {'%.4g' % float(at0['sup']) if at0 else '-'} | {'%.4g' % float(at1['sup']) if at1 else '-'} | {lw} |")
+    print()
+    print("| quantity | law | exponent p | miss at 3.0035 | miss at 3.003 |")
+    print("|---|---|---|---|---|")
+    for field, xi, qty in (("w", "1", "l1"), ("w", "0.5", "l1"), ("W", "1", "l1"), ("W", "0.5", "l1"), ("B", "1", "l1"), ("B", "0.3", "sup"), ("mu", "nan", "sup"), ("Delta", "nan", "sup")):
+        for x in sc:
+            if x["field"] == field and x["xi"] == xi and x["qty"] == qty:
+                print(f"| {field}({xi}) {qty} | {x['law']} | {x['par_p'] or '-'} | {float(x['miss_3p0035']):+.1e} | {float(x['miss_3p003']):+.1e} |")
+    print()
+    print("| D | mu | beta of d2(xi=0) | beta of w(xi=0.5) | beta of s3(xi=0.2) | beta of d4(xi=0.5) |")
+    print("|---|---|---|---|---|---|")
+    for D in ("3.003", "3.005", "3.01", "3.02", "3.03"):
+        g = lambda f, xi: next((float(r["beta"]) for r in rows if r["M"] == "96" and abs(float(r["D"]) - float(D)) < 1e-9 and r["field"] == f and r["xi"] == xi), float("nan"))
+        mu = next(float(r["mean"]) for r in rows if r["M"] == "96" and abs(float(r["D"]) - float(D)) < 1e-9 and r["field"] == "mu")
+        print(f"| {D} | {mu:.6f} | {g('d2', '0'):.3f} | {g('w', '0.5'):.3f} | {g('s3', '0.2'):.3f} | {g('d4', '0.5'):.3f} |")
+    print()
+    print("local exponent d ln q / d ln(D - 3) between neighbouring D (F454's: min B 1.4 and B at the horizon 0.7 for D >= 3.04):")
+    print()
+    print("| D range | B at the horizon (mean over t) | min of B over the nodes and t | w at the horizon (mean) | W = eps w at the horizon | exponent of n3 / B_h |")
+    print("|---|---|---|---|---|---|")
+    Dset = [3.003, 3.005, 3.01, 3.02, 3.03, 3.04, 3.05]
+    q = {}
+    for D in Dset:
+        Dk = min((float(r["D"]) for r in rows if r["field"] == "B" and r["xi"] == "1"), key=lambda v: abs(v - D))
+        pick = lambda f, xi, col: next(float(r[col]) for r in rows if abs(float(r["D"]) - Dk) < 1e-12 and r["field"] == f and r["xi"] == xi)
+        mins = min(float(r["inf"]) for r in rows if abs(float(r["D"]) - Dk) < 1e-12 and r["field"] == "B" and r["xi"] != "0")
+        q[D] = (Dk - 3, pick("B", "1", "l1"), pick("w", "1", "l1"), pick("W", "1", "l1"), mins)
+    for a, b in zip(Dset[:-1], Dset[1:]):
+        ln = lambda i: math.log(q[b][i] / q[a][i]) / math.log(q[b][0] / q[a][0])
+        print(f"| {q[a][0] + 3:.4f}-{q[b][0] + 3:.4f} | {ln(1):.3f} | {ln(4):.3f} | {ln(2):.3f} | {ln(3):.3f} | {1 - ln(1):.3f} |")
+    Ds = [3.003, 3.005, 3.01, 3.02, 3.03]
+    e = np.sqrt(np.array(Ds) - 3)
+    out = []
+    for f, xi in (("d2", "0"), ("w", "0.5"), ("s3", "0.2"), ("d4", "0.5")):
+        b = np.array([next(float(r["beta"]) for r in rows if r["M"] == "96" and abs(float(r["D"]) - D) < 1e-9 and r["field"] == f and r["xi"] == xi) for D in Ds])
+        q = np.polyfit(e, b, 2)[-1]
+        l = np.polyfit(e[:3], b[:3], 1)[-1]
+        out.append(f"{f}({xi}): {q:.2f} (quadratic in eps, 5 D) / {l:.2f} (linear, 3 lowest D)")
+    print("beta at D = 3 by extrapolation in eps:", "; ".join(out))
+    d2, d3 = next(r for r in rows if r["M"] == "96" and r["D"] == "3.003" and r["field"] == "d2" and r["xi"] == "0"), next(r for r in rows if r["M"] == "96" and r["D"] == "3.003" and r["field"] == "d3" and r["xi"] == "0")
+    print("d2(t, 0) and d3(t, 0) at D 3.003: sup", d2["sup"], d3["sup"], "mean", d2["mean"], d3["mean"])
+
+
+def run_ident(mutate=None):
+    """Delta = 4 pi mu / (1 - (D - 3) <a_h^2 - 1>) (notes/RT_FORMULATION.md section 2), with a_h^2 = 1 / B at the light cone from the
+    frame fields, against the state's Delta. <.> is a mean over tau; here over t, which differs by the weight of tau against t at xi = 1,
+    so the agreement is to the variation of B_h in t, not to rounding. Exit 1 when it is worse than 3e-3."""
+    bad = 0
+    for name in ["D3.003", "D3.005", "D3.01", "M96_D3.02", "D3.03999267578125_M96_x0.9", "D3.05"]:
+        st = load_state(os.path.join(os.path.expanduser("~/in1195"), name + ".rts"))
+        Bh = physical_B(st, mutate)[1.0]
+        n3 = st["D"] - 3
+        Dl = 4 * np.pi * st["mu"] / (1 - n3 * (np.mean(1 / Bh) - 1))
+        rel = abs(Dl / st["Delta"] - 1)
+        bad += not rel < 3e-3
+        print(f"D {st['D']:.8g}: Delta {st['Delta']:.8f}, from B at the cone {Dl:.8f}, relative difference {rel:.1e}, B_h in t: max/min {Bh.max() / Bh.min():.3f}")
+    return 1 if bad else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["eqs", "fields", "laws", "delta", "graph"])
+    ap.add_argument("cmd", choices=["eqs", "fields", "laws", "delta", "extrap", "graph", "summary", "ident"])
     ap.add_argument("args", nargs="*")
     ap.add_argument("-o", dest="o")
     ap.add_argument("--mutate")
@@ -530,6 +786,14 @@ def main():
         run_fields(a.args, a.o)
     if a.cmd == "laws":
         run_laws(a.args[0], a.o, a.mutate)
+    if a.cmd == "ident":
+        sys.exit(run_ident(a.mutate))
+    if a.cmd == "summary":
+        run_summary()
+    if a.cmd == "graph":
+        run_graph(a.o)
+    if a.cmd == "extrap":
+        run_extrap(a.o, a.mutate)
     if a.cmd == "delta":
         sys.exit(run_delta(a.o, a.mutate))
 
