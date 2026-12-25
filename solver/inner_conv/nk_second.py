@@ -669,6 +669,7 @@ class BlockDD:
                     r_dir[:Y.nr] = np.maximum(r_dir[:Y.nr], oprow(l1(zz), p, Y.pair))
                     hi, lo = add2((hi, lo), zr)
                 Dh[np.ix_(np.arange(Y.nr), col)], Dl[np.ix_(np.arange(Y.nr), col)] = hi, lo
+                Z = hi = lo = parts = zz = zr = None                       # not held beside the next chunk's
         # al on the Y rows: (a, b) -> (al_re a - al_im b, al_im a + al_re b)
         q = Y.pair; assert q.all()
         m1 = Y.nrep
