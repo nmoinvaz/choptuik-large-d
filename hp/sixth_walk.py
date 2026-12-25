@@ -14,7 +14,14 @@ D: the last Delta, the change from the own quotients (tie) and from the two harm
 
 A D that does not solve is put off and the D halfway in 1/(D - 2) to the nearest state is solved first, up to --mid times in a
 row (kept as a row too). Exit 1 when a D cannot be reached, exit 2 where |Delta - guess| is over --jump: a false root or
-another solution. --mutate=jump adds 1 to the first guess, which must exit 2.
+another solution. --mutate=jump adds 1 to the first guess, which must exit 2. A check or re-tie whose residual starts under the
+solver's tolerance never computes s and so checks nothing: it is run again with --shift=1e-4.
+
+The table hp/data/points_1326s6.csv is written from these states, those of sixth_grid.py and another solver's states of D 50
+on 48 and 64 points (checks only), and checked by the same line with --check in place of --csv (--mutate=bump must fail):
+
+    python3 fourth_solution_low.py table RAW/I1326-1326s6 --solution=6 --cols=8 --line=Delta --error=largest --bar=1e-3 \
+        --also=RAW/I1326-1326s6/prior/t5_grid6_D50.npz,RAW/I1326-1326s6/prior/m64_6_50.npz --csv=data/points_1326s6.csv
 
 --prep writes a state resampled to --M points in tau with the Moebius parameter of the horizon series set to 0: with 8, a
 good state's residual on 48 points is of order 1 (notes/ECHO_LADDER.md section 9). --guess writes the polynomial in
