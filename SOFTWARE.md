@@ -432,7 +432,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/inner_stokes/` | 56 | Adaptive winding count of the zeros of the selection multiplier R_1(A, w/w_inf) (issue #995, notes/DIRECTION_REVIEW.md 2.3): excited echoing solutions at D = … |
 | `solver/largeD_prop4/` | 3 | Rigorous route to Proposition 4: Euler integral -> Laplace transform in 1/eps -> Watson + Darboux. |
 | `solver/lit_gaps/` | 5 | How well do Chebyshev polynomials of degree N contain the horizon branch (1 - xi)^sigma on [-1, 1]? (#1089) |
-| `solver/lit_gaps_dss/` | 5 | How a constraint violation propagates in two first-order forms of the DSS equations (notes/LIT_GAPS_DSS.md, lead 1). |
+| `solver/lit_gaps_dss/` | 6 | How a constraint violation propagates in two first-order forms of the DSS equations (notes/LIT_GAPS_DSS.md, lead 1). |
 | `solver/lowd_form/` | 5 | Is the top band of two solves of one D the solution's? (notes/LOW_D_FORM_S.md, section 4) |
 | `solver/lowd_law/` | 11 | Float64 (numpy QR) against double-double (la.lstsq) on the pipeline's own fits, which fit_audit.py cannot see inside: it instruments numpy.linalg.lstsq, … |
 | `solver/lowd_sonic/` | 5 | Sideways marching on warped curves through the sonic valley of the low-D states (notes/LOW_D_SONIC.md). |
