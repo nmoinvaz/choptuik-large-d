@@ -2,7 +2,8 @@
 
 Read: `paper/physics/main.tex` at 5edfaa3f2, 474 lines, 6 pages, with its check program and `values.tex`, before the
 notes. Line numbers are those of that file. The paper was not edited. My programs are
-`solver/newmath/paper_review_phys_*.py`.
+`solver/newmath/paper_review_phys_*.py`. While I wrote this, the papers agent applied findings 1 to 3 and 12 (cb47a5a54). I
+read the new lines too, and they are right.
 
 **Verdict.** The equations are right: I derived (6) to (10) again from the metric. The periods, the exponents and the
 limit hold, and the limit can now be stated without an assumption (finding 4). Section III.B gives the wrong cause for
@@ -90,14 +91,15 @@ whole table and compared it with ours (interpolated where we have no row).
 | D | rows | largest difference |
 |---|---|---|
 | 3.05 to 4 | 130 | 2.6e-6 |
-| 4 to 4.3 | 6 | 2.2e-6 |
-| 4.3 to 4.5 | 14 | 9.6e-6 |
-| 4.5 to 5 | 71 | 6.1e-5 |
-| 5 to 5.5 | 40 | 5.1e-4 |
+| above 4, to 4.3 | 6 | 2.1e-6 |
+| above 4.3, to 4.5 | 13 | 9.6e-6 |
+| above 4.5, to 5 | 70 | 6.1e-5 |
+| above 5, to 5.5 | 39 | 5.1e-4 |
 
 At D = 5 they print 3.22176 +- 1e-5 and 0.41322 +- 1e-5. We have 3.2217019 and 0.4131269, six and nine of their errors
 away. The authors' later paper settles it without our data. I fitted one polynomial to Table 3 at D from 3.6 to 4.3 and to
-Ref. [14] from D = 5.75 to 9, 10 or 12, 25 fits with residuals below 2e-6. They give 3.22170 (from 3.22167 to 3.22173) at
+Ref. [14] from D = 5.75 to 9, 10 or 12, 22 fits with residuals below 2e-6 (`paper_review_phys_table3.py`, with the 258
+rows in `paper_review_phys_table3.csv`; its control `--mutate=shift` exits 1). They give 3.22170 (from 3.22167 to 3.22173) at
 D = 5 and 3.10968 at 5.5. Ours are 3.221702 and 3.109683, theirs 3.221761 and 3.110196. So Table 3 is off there, and the
 cause is known: both papers say that their expansion at the light cone, cut at low order, cannot tell the analytic
 solution from the singular one as D grows. Text for line 298:
@@ -111,7 +113,7 @@ $3\times10^{-5}$ and $9\times10^{-6}$.
 ```
 
 The 237 values of Ref. [14] are the complete list in the file of the comparison, and its counts are right: 225 agree to
-4.8e-6, the 12 others lie between D = 21 and 27. All 47 values between D = 5.75 and 20.5 agree to the rounding, 5e-7.
+4.8e-6, the 12 others lie between D = 21 and 27. All 48 values between D = 5.75 and 20.5 agree to the rounding, 5e-7.
 Figure 1 draws the 20 stored points of Ref. [12] only, so the reader does not see the difference either.
 
 **4. Lines 66 and 119-126, the limit. A for the error, and the assumption can go.** "The error is the spread of twelve
@@ -182,7 +184,7 @@ Solution 2 has no solve between $D=12$ and $36$. One smooth curve fits both part
 ```
 
 **8. Lines 264-265, the bound 1/(n - 1 + min q). B, its condition is missing.** The proof needs n - 1 + min q > 0
-(`notes/SLAVING_BOUND.md`, Lemma 1). Here q >= 0 where x >= c, but inside the light cone q can be negative. MINQ Text:
+(`notes/SLAVING_BOUND.md`, Lemma 1). Here q >= 0 where x >= c, but inside the light cone q can be negative. MINQTABLE Text:
 
 ```latex
 inverse has $L^2$ norm at most $1/(n-1+\min q)$, provided that $n-1+\min q>0$. This holds on the computed solutions, where
@@ -230,8 +232,9 @@ dimensions, and already shows $\Delta$ and $\gamma$ falling toward $D=3$.
 ```
 
 **14. Lines 134-135, the value 1/2. C.** Ref. [12] states it as a conjecture and refers to Emparan and Herzog, Rev. Mod.
-Phys. 92, 045005 (2020), arXiv:2003.11394. Their Sec. X.3 reads the published exponents as "well approximated by"
-(1 - 1/D)/2. That is the first fit to this limit that I know of, and it is not cited. Text:
+Phys. 92, 045005 (2020), arXiv:2003.11394. Their Sec. X.C writes: "as D grows large, gamma approaches the value 1/2. In
+fact, the data are well approximated by" (1 - 1/D)/2, from the exponents of Sorkin and Oren and of Bland et al. They are
+not cited here. (Bland et al. themselves extrapolate to 0.466, so they are no source for 1/2.) Text:
 
 ```latex
 The value $1/2$ was expected. Emparan and Herzog read it off the exponents known up to $D=14$~\cite{EmparanHerzog2020},
@@ -262,3 +265,47 @@ Chmaj and Schmidt (a second echoing solution, two growing modes, the conjectured
 "each successive higher central density branch examined ... has one additional physical growing mode": add "of the branches
 they examined". Winicour (the Bianchi identity as an equation in r for the constraint, his Eqs. around (40)). Ida (no black hole,
 under the dominant energy condition). Hirschmann and Eardley (the argument principle).
+
+## D. Unclear, or small
+
+**17. "Strength" has two meanings.** In lines 49 to 52 it is the parameter eta of the data. In line 71, the caption of
+Table II and line 184 it is the size of the field at the center, which the paper never defines. Text for line 184: "Each
+has a larger first harmonic of the field at the center than the one before", or the quantity that was used.
+
+**18. Terms that a reader cannot resolve.** "Choptuik, tilted" (Table III) is never explained. "Three forms": the list
+names the third only, by its authors. "Points" in Table III and "harmonics" in the text count the same thing in two ways,
+and the rule is not given. "Held" harmonics appear before the text says why any are held.
+
+**19. Line 238, "That is a factor of 1.6e29".** Say "at least a factor of": the exponent has a^2 >= 1 in it.
+
+**20. Line 154, "has no black holes".** Ida's theorem assumes the dominant energy condition. Text: "has no black holes if
+the matter satisfies the dominant energy condition~\cite{Ida2000}, as the scalar field does".
+
+**21. Line 327, "We ask that phi changes sign after half a period".** This restricts the search, and the reader of Sec. II D
+should know it. Text to add there: "All our solutions change the sign of the field after half a period. We did not look for
+others."
+
+**22. Line 206, "whose members have one growing mode more each time".** Clark and Pimentel say it of the branches that they
+examined. Add these words.
+
+**23. Lines 307-310, the acknowledgments. A question for Nathan, not for the text.** They name three people and say what
+they said in private. Each should have agreed to that sentence before the paper goes out.
+
+**24. Figure 2, left.** Curves 3 to 8 have no labels there and lie on each other. "Curves 3 to 8 as on the right" in the
+caption is enough.
+
+## What I checked, and how
+
+| what | how | result |
+|---|---|---|
+| Eqs. (A1), (6) to (10) | sympy, from the wave equation and the two constraints (`paper_review_phys_eqs.py`); controls `sign`, `slicing` exit 1 | right |
+| the exponent -(n - 1) of p + m at the center | the same program | right, finding 2 |
+| the limit, Eq. (1) | direct solve at D = infinity, two truncations (`paper_review_phys_limit.py`); control exits 1 | right, finding 4 |
+| 10.375286/n | my own derivative at D = infinity, 10.37529; the differences at D = 1e4 and 1e5 | right |
+| periods at D = 1000, 400, 200 | my own solver, 10 digits | right |
+| Eq. (2) and gamma in Table I | 1/gamma at D = 1000 and 1e4 less two terms, times n^3: 517.8 and 525.0, against the fit's third term 525.8 | right |
+| modes of solutions 1, 2, 3 at D = infinity | my own winding numbers, every step at most 1 radian (`paper_review_phys_modes.py`) | MODESRESULT |
+| Table II, the crossing, the peak, the minimum, 22%, 31, 5.2, 4.0 and 1.4 digits, 2^97 | recomputed from `solutions_all_D.csv` | right |
+| Appendix B | both formulas from the printed constants: 3.7e-6 and 2.8e-7 for Delta, 2.6e-7 for gamma | right |
+| the citations | arXiv texts of thirteen papers, opened by me | findings 12 to 16 |
+| not checked | the solves near D = 3, the solutions 4 to 8 at finite D, the counts at D = 8, 55 and 65, Lean | |
