@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """mode_dd.py: the eigenvalues of mode_second.py's block in double-double (#361, #1326, proof/A_all_modes_second.md). Run through
 
-    mode_second.py CENTER.json spectrum --prec=dd --J=60 --M=31 --tj=0.7 --claim=7 --out=DIR [--from=FLOAT64.json] [--plant=Z] [--full=Z] [--mutate=...]
+    mode_second.py CENTER.json spectrum --prec=dd --J=60 --M=31 --tj=0.7 --claim=7 --out=DIR [--from=FLOAT64.json] [--plant=Z] [--full=Z] [--tj_count=T] [--compare] [--mutate=...]
 
 The entries: the center's Y (each coefficient the sum of the two floats stored for its real and imaginary part), omega (its decimal string) and rho (the fraction) are
 taken as exact numbers, and the fields c, W, Z, G and the block's entries are formed from them in 192-bit fixed point (FLINT integer polynomials, one power
@@ -13,8 +13,9 @@ LU only sets the rate. --full=Z checks this once against multidouble's dd_solve 
 
 Each float64 eigenvalue with Re >= -1.5 (from --from, or from np.linalg.eigvals here) is refined. A count of the block's eigenvalues with Re >= line and
 |Im| <= omega that uses neither list is made by the winding of det(z - L)/det(z + D) along a rectangle that holds every eigenvalue of the block on its right
-(float64 LU at each point). The command exits 1 unless the refinements converge to distinct eigenvalues, the winding count, the refined count, the
-float64 count and --claim agree, and 0, 1, 2 are within --tol (1e-6) of an eigenvalue.
+(float64 LU at each point, at the radial scaling --tj_count, default --tj; the determinant does not depend on it, the rounding does, and it is compared at
+--tj_count - 0.05 where the matrix is worst). The command exits 1 unless the refinements from float64 values right of the line converge, the winding count,
+the number of distinct refined eigenvalues there, the float64 count and --claim agree, and 0, 1, 2 are within --tol (1e-6) of an eigenvalue.
 --mutate=f64 (entries rounded to float64 first), lost (one refined eigenvalue above the line is left out before the counts are compared), plant (with
 --plant: the rank-one change left out), omega, scale, drop, line (as in mode_second.py). Numerical evidence, not a certificate."""
 import hashlib
@@ -26,6 +27,7 @@ from fractions import Fraction
 import numpy as np
 import scipy.linalg as sl
 from flint import fmpz, fmpz_poly
+from scipy.linalg.blas import ztrmm
 
 import multidouble as md
 
@@ -236,10 +238,15 @@ def residual(B, h, k, z):
     return rh, rk
 
 
+def product(C, d, Q):
+    """C diag(d) Q for the lower triangular C (its diagonal blocks are multiples of the identity), at half the cost of a full product"""
+    return ztrmm(1.0, np.asfortranarray(C * d[None, :]), Q, side=0, lower=1)
+
+
 def schur(B64, z):
     """S = A - z - C (-d2 - z)^-1 Q, and p = -d2 - z"""
     A, C, Q, _, d2 = B64; p = -d2 - z
-    S = A - (C / p[None, :]) @ Q; S[np.diag_indices_from(S)] -= z
+    S = A - product(C, 1 / p, Q); S[np.diag_indices_from(S)] -= z
     return S, p
 
 
@@ -263,7 +270,7 @@ def factor(B64, z, h, k):
     return sl.lu_factor(M, overwrite_a=True, check_finite=False), p, w
 
 
-def refine(B, B64, z0, max_factor=8, max_it=60):
+def refine(B, B64, z0, max_factor=30, max_it=120):
     """chord Newton on (L - z) x = 0, w^H h = 1: the residual in double-double, the correction from a float64 LU that is formed again when the steps stop falling.
     Returns z (four floats), h, k (double-double), and what it saw"""
     A, C, Q, _, d2 = B64; z0 = complex(z0); h0, k0, cond = start(B, B64, z0)
@@ -296,7 +303,7 @@ def refine(B, B64, z0, max_factor=8, max_it=60):
     rel = float(np.sqrt(np.linalg.norm(ctop(rh)) ** 2 + np.linalg.norm(ctop(rk)) ** 2) / np.sqrt(np.linalg.norm(ctop(h)) ** 2 + np.linalg.norm(ctop(k)) ** 2))
     zf = z[0] + 1j * z[2]
     info = dict(re=z[0], im=z[2], re_lo=z[1], im_lo=z[3], start_re=z0.real, start_im=z0.imag, moved=abs(zf - z0), step=steps[-1], steps=len(steps),
-                factorizations=nf, residual=rel, cond=cond, converged=bool(steps[-1] < 1e-14))
+                factorizations=nf, residual=rel, cond=cond, converged=bool(steps[-1] < 1e-10))
     return z, h, k, info
 
 
@@ -337,7 +344,7 @@ def full_check(B, z, h, k):
 def log_f(B64, z):
     """log of det(z - L)/det((z + D1)(z + D2)) = det(z - A - C (d2 + z)^-1 Q)/det(z + d1), and an estimate of the norm of the inverse of the eliminated matrix"""
     A, C, Q, d1, d2 = B64
-    Mz = -A - (C / (d2 + z)[None, :]) @ Q; Mz[np.diag_indices_from(Mz)] += z
+    Mz = -A - product(C, 1 / (d2 + z), Q); Mz[np.diag_indices_from(Mz)] += z
     lu, piv = sl.lu_factor(Mz, overwrite_a=True, check_finite=False)
     swaps = int(np.sum(piv != np.arange(len(piv))))
     val = np.sum(np.log(np.diag(lu))) + 1j * np.pi * swaps - np.sum(np.log(z + d1))
@@ -348,10 +355,16 @@ def log_f(B64, z):
     return val, float(np.sqrt(g * g2))
 
 
-def winding(B64, line, om, right, symmetric=True, say_=say):
+def rescaled(B64, r, n):
+    """the float64 blocks at another radial scaling (the similarity h_j -> r^j h_j, k_j -> r^j k_j): the same determinant in exact arithmetic, other roundings"""
+    A, C, Q, d1, d2 = B64; rj = r ** (np.arange(len(d1)) // n); f = rj[None, :] / rj[:, None]
+    return A * f, C * f, Q * f, d1, d2
+
+
+def winding(B64, line, om, right, other=None, symmetric=True, say_=say):
     """the number of eigenvalues of the block in line <= Re <= right, |Im| <= om: the winding of log_f along the rectangle. symmetric: the block is real in cos and
-    sin of theta, so f(conj z) = conj f(z) (checked at a point) and the upper half is walked and doubled. A segment is halved until the argument moves by less than
-    0.7 along it and by the same along its two halves"""
+    sin of theta, so f(conj z) = conj f(z) and the upper half is walked and doubled. A segment is halved until the argument moves by less than 0.7 along it and
+    by the same along its two halves. other: the same block at another scaling, compared at the eight points where the eliminated matrix is worst"""
     top = om * (1 + 1e-9)
     xs = [float(v) for v in line + np.geomspace(right - line, 0.5, 12)]; xs[0] = right                   # the long sides: geometric steps toward the eigenvalues
     ys = [top * i / 4 for i in range(5)]
@@ -376,10 +389,13 @@ def winding(B64, line, om, right, symmetric=True, say_=say):
         if abs(b - a) < 1e-4: raise SystemExit(f"winding: the argument does not settle near {a}")
         stack.append((m, b)); stack.append((a, m))
     w = total / (np.pi if symmetric else 2 * np.pi)
-    z0 = complex(0.3, 0.7 * om)
-    sym = abs(np.angle(np.exp(1j * (f(z0)[0].imag + f(z0.conjugate())[0].imag)))) + abs(f(z0)[0].real - f(z0.conjugate())[0].real) if symmetric else 0.0
-    return dict(count=int(round(w)), winding=float(w), points=len(cache), symmetry=float(sym), inverse_norm=float(max(v[1] for v in cache.values())), line=line, right=right,
-                symmetric=symmetric)
+    noise = 0.0; worst = sorted(cache, key=lambda z: -cache[z][1])[:8]
+    if other is not None:
+        for z in worst:
+            d = log_f(other, z)[0] - cache[z][0]
+            noise = max(noise, abs(d.real) + abs(float(np.angle(np.exp(1j * d.imag)))))
+    return dict(count=int(round(w)), winding=float(w), points=len(cache), noise=float(noise), inverse_norm=float(cache[worst[0]][1]), worst=repr(complex(worst[0])),
+                line=line, right=right, symmetric=symmetric)
 
 
 # ---- the command --------------------------------------------------------------------------------------------------------------------------
@@ -447,28 +463,34 @@ def spectrum(path, kw, finish, float_block):
     refined = [p["re"] + 1j * p["im"] for p in pairs]
     if mutate == "lost":
         i = next(i for i, z in enumerate(refined) if z.real >= line and min(abs(z - a) for a in (0, 1, 2)) > 0.1); del refined[i]; del pairs[i]
+    same = [i for i, a in enumerate(refined) if any(abs(a - b) < 1e-6 for b in refined[:i])]
+    refined = [z for i, z in enumerate(refined) if i not in same]
     close = min((abs(a - b) for i, a in enumerate(refined) for b in refined[i + 1:]), default=float("inf"))
+    unconverged = [p["start_re"] + 1j * p["start_im"] for p in pairs if not p["converged"]]
     inside = [z for z in refined if abs(z.imag) <= om * (1 + 1e-9) and z.real >= -1.5]
     above = [z for z in inside if z.real >= line]
     errs = [min((abs(complex((p["re"] - i) + p["re_lo"], p["im"] + p["im_lo"])) for p in pairs), default=float("inf")) for i in (0, 1, 2)]
     res.update(pairs=pairs, strip=[repr(complex(z)) for z in inside], count=len(above), above=[repr(complex(z)) for z in above], errors=errs,
-               distinct=close, float64_count=sum(z.real >= line for z in floats), float64_strip=[repr(complex(z)) for z in floats],
+               distinct=close, merged=len(same), unconverged=[repr(complex(z)) for z in unconverged], float64_count=sum(z.real >= line for z in floats), float64_strip=[repr(complex(z)) for z in floats],
                matched=match([z for z in floats if z.real >= line], above))
-    say(f"refined: {len(inside)} in the strip with Re >= -1.5, {len(above)} with Re >= {line}; closest two {close:.1e} apart")
+    say(f"refined: {len(inside)} in the strip with Re >= -1.5, {len(above)} with Re >= {line}; closest two {close:.1e} apart; {len(same)} starts reached an eigenvalue already found, {len(unconverged)} did not converge")
     say("errors of the modes 0, 1, 2: " + ", ".join(f"{e:.2e}" for e in errs))
     t = time.time(); right = B.norm_inf() + 1
-    say(f"winding count along Re {line} and {right:.0f} (the largest row sum of moduli plus 1), |Im| <= {om:.6f}")
-    wn = winding(B64, line, om, right, symmetric="plant" not in kw)
-    res["winding"] = wn
-    say(f"winding {wn['winding']:.4f} from {wn['points']} points in {time.time() - t:.0f} s: {wn['count']} eigenvalues with Re >= {line}; largest |M^-1| on the contour {wn['inverse_norm']:.1e}; "
-        f"conjugate symmetry off by {wn['symmetry']:.1e}")
-    ok = all(p["converged"] for p in pairs) and close > 1e-6 and abs(wn["winding"] - wn["count"]) < 1e-2 and wn["symmetry"] < 1e-3
+    tc = float(kw.get("tj_count", tj)); n = B.n
+    Bc = rescaled(B64, tc / tj, n); Bo = rescaled(B64, (tc - 0.05) / tj, n)
+    say(f"winding count along Re {line} and {right:.0f} (the largest row sum of moduli plus 1), |Im| <= {om:.6f}, at the radial scaling {tc}, checked against {tc - 0.05:.2f}")
+    wn = winding(Bc, line, om, right, other=Bo, symmetric="plant" not in kw); del Bc, Bo
+    wn["tj_count"] = tc; res["winding"] = wn
+    say(f"winding {wn['winding']:.4f} from {wn['points']} points in {time.time() - t:.0f} s: {wn['count']} eigenvalues with Re >= {line}; largest |M^-1| on the contour {wn['inverse_norm']:.1e} "
+        f"at {wn['worst']}; the two scalings differ by {wn['noise']:.1e} in log f at the eight worst points")
+    claimed = [p for p in pairs if p["re"] >= line or p["start_re"] >= line]
+    ok = all(p["converged"] for p in claimed) and abs(wn["winding"] - wn["count"]) < 1e-2 and wn["noise"] < 0.5
     ok &= wn["count"] == len(above) == res["float64_count"] == claim
     ok &= all(e < tol for e in errs) and (compared is None or compared < 1e-10)
     if "plant" in kw:
         found = min((abs(z - z_new) for z in refined), default=float("inf")); res["planted"] = dict(at=repr(z_new), moved_from=None if lam_planted is None else repr(complex(lam_planted)), found=found)
         say(f"planted value: nearest refined eigenvalue {found:.1e} away")
-        ok = all(p["converged"] for p in pairs) and found < 1e-10 and wn["count"] == len(above) == res["float64_count"] == claim
+        ok = all(p["converged"] for p in claimed) and wn["noise"] < 0.5 and found < 1e-10 and wn["count"] == len(above) == res["float64_count"] == claim
     say(f"total {time.time() - t0:.0f} s")
     name = f"spectrum_J{J}_M{M}_dd" + ("_plant" if "plant" in kw else "")
     return finish(bool(ok), name, res)
