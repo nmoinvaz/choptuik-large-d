@@ -8,15 +8,14 @@
 \usetikzlibrary{arrows.meta}
 \usepackage{xurl}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
-\raggedbottom
 \emergencystretch=2em
 \widowpenalty=10000 \clubpenalty=10000
 \renewcommand{\topfraction}{0.85}
 \renewcommand{\textfraction}{0.1}
 \renewcommand{\floatpagefraction}{0.75}
 \makeatletter
-\let\kept@itemize\itemize \def\itemize{\@beginparpenalty\@M\kept@itemize\setlength\itemsep{1pt}\setlength\parsep{1pt}}
-\let\kept@enumerate\enumerate \def\enumerate{\@beginparpenalty\@M\kept@enumerate\setlength\itemsep{1pt}\setlength\parsep{1pt}}
+\let\kept@itemize\itemize \def\itemize{\@beginparpenalty\@M\kept@itemize\itemsep=1pt\relax\parsep=2pt\relax\parskip=2pt\relax}
+\let\kept@enumerate\enumerate \def\enumerate{\@beginparpenalty\@M\kept@enumerate\itemsep=1pt\relax\parsep=2pt\relax\parskip=2pt\relax}
 \makeatother
 \newtheorem{theorem}{Theorem}
 \newtheorem{proposition}[theorem]{Proposition}
