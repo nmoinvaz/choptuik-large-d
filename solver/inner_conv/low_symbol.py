@@ -17,6 +17,8 @@ for the forms of the norm:
     low_symbol.py table STATE_U.npz... [--v=STATE_V.npz,...] --out=FILE.csv   the table; the u states give D, the v states a
     (data/low_symbol.csv: five states u_13_90_<D>.npz of conv.py at D 200, 100, 60, 50, 40 and v_13_90_60, va0.08_13_90_60,
     va0.10_13_90_60 of conv_v.py, notes/A_FINITE_D_LOW.md section 6 gives the chain)
+    low_symbol.py columns STATE_U.npz... --out=FILE.csv [--q=91 --N=151 --m=6]   K^m h from a unit h at power q, harmonic 1: the
+    weighted l1 norm (exact, and with every coefficient and operator in absolute value) and the weighted l2 norm, at two radii
     low_symbol.py check [--mutate=e|abs|denominator]     controls on D 200 (u) and D 60 (v) states; exit 1 when one fails"""
 import sys
 
@@ -229,6 +231,35 @@ class VBasis:
         return s.sweep(R, 1 + 2 * s.k + 1j * s.mu[None, :] * s.w, 2.0), (E, c, Z)
 
 
+def l2norm(F):
+    return float(np.sqrt((np.abs(F) ** 2).sum()))
+
+
+def columns(us, out, q=91, N=151, mm=6, rs=(0.04, 0.055)):
+    """rows D, r, q, m, exact l1, abs l1, l2 of K^m h; the l2 norm is of the coefficients of u^p r^p"""
+    import csv, re
+    rows = []
+    for f in us:
+        D = re.search(r"_(\d+)\.npz$", f).group(1)
+        for r in rs:
+            Y, Z, w, e, s = load_u(f, r); Y = np.vstack([Y, np.zeros((N - Y.shape[0], Y.shape[1]), complex)])
+            b = Basis(e, w, N, s.L, r=r); Yn, (E, c, Zn, P) = phi(b, Y); ba = Basis(e, w, N, s.L, r=r, ab=True)
+            F = Far(b, Y, Zn, E, c, P); Fa = Far(ba, Y, Zn, E, c, P); h = F.unit(q, 1); ha = Fa.unit(q, 1)
+            for m in range(1, mm + 1):
+                h = F.K(h); ha = Fa.K(ha); rows.append([D, r, q, m, wnorm(h, 1.0), wnorm(ha, 1.0), l2norm(h)])
+            print(f"D {D} r {r:.3f} q {q}: exact l1 {rows[-mm][4]:.4f}, abs l1 {rows[-mm][5]:.4f}, l2 {rows[-mm][6]:.4f} (m = 1)", flush=True)
+    with open(out, "w", newline="") as h:
+        w = csv.writer(h); w.writerow(["D", "r", "q", "m", "exact_l1", "abs_l1", "l2"]); w.writerows([[x if isinstance(x, str) else f"{x:.6g}" for x in r] for r in rows])
+
+
+def fd_check(mutate, uf):
+    """K h against the central difference of Phi (always the exact Basis) at the state, h a unit at power 20 and harmonic 1"""
+    r = 0.04; Y, Z, w, e, s = load_u(uf, r); N = Y.shape[0]; b0 = Basis(e, w, N, s.L, r=r); Yn, (E, c, Zn, P) = phi(b0, Y)
+    b = Basis(e, w, N, s.L, ab=mutate == "abs", mutate=mutate, r=r); F = Far(b, Y, Zn, E, c, P); h = F.unit(20, 1); K = F.K(h)
+    ep = 1e-4; Fd = (phi(b0, Y + ep * h)[0] - phi(b0, Y - ep * h)[0]) / (2 * ep); err = float(np.abs(K - Fd).sum() / np.abs(Fd).sum())
+    print(f"u D 200: |K h - (Phi(Y + eps h) - Phi(Y - eps h))/2eps|_1 / |.|_1 {err:.1e} (limit 1e-5)"); return err < 1e-5
+
+
 def check(mutate, uf, vf):
     """fixed point of Phi, nk_point's bracket against its stored control (59.66 at D 200, rho 41/1024, J 76), v against u"""
     ok = True; r = 41 / 1024; Y, Z, w, e, s = load_u(uf, r); b = Basis(e, w, Y.shape[0], s.L, ab=mutate == "abs", mutate=mutate, r=r)
@@ -236,6 +267,7 @@ def check(mutate, uf, vf):
     print(f"u D 200: |Y - Phi(Y)| {res:.1e} (limit 1e-6), bracket {br:.2f} (59.66 +- 2%)"); ok &= res < 1e-6 and abs(br / 59.66 - 1) < 0.02
     Y, Z, w, e, s = load_v(vf); sc = (0.5 ** np.arange(Y.shape[0]))[:, None]; b = VBasis(s.a, e, w, Y.shape[0], s.L, r=0.5, mutate=mutate)
     Yn, _ = b.phi(Y * sc); res = float(np.abs(Yn - Y * sc).max()); print(f"v D 60: |Y - Phi(Y)| {res:.1e} (limit 1e-6)"); ok &= res < 1e-6
+    ok &= fd_check(mutate, uf)
     return 0 if ok else 1
 
 
@@ -248,6 +280,8 @@ def main(argv):
                 v = [(x[4], x[3], x[2]) for x in rows if x[0] == D and x[1] == form]
                 if v: m = min(v); print(f"D {D:>4} {form:6} best Op_eff {m[0]:.2f} at r {m[1]:.3f} {m[2] if form == 'way2' else ''}")
         return 0
+    if pos and pos[0] == "columns":
+        columns(pos[1:], o["out"], int(o.get("q", 91)), int(o.get("N", 151)), int(o.get("m", 6))); return 0
     if pos and pos[0] == "check":
         base = "/home/nathan/Source/out-89low/states/"
         return check(o.get("mutate"), o.get("u", base + "u_13_90_200.npz"), o.get("v", base + "v_13_90_60.npz"))
