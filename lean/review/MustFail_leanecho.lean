@@ -1,11 +1,11 @@
 import DSS
 
 /-!
-#1329: 66 mutated statements under the proof scripts of the true ones in `DSS/EchoFreeSigns.lean`,
+#1329: 68 mutated statements under the proof scripts of the true ones in `DSS/EchoFreeSigns.lean`,
 `DSS/EchoFreeAlgebra.lean`, `DSS/EchoFreeCone.lean` and `DSS/EchoFreeZero.lean` (Theorem 1 of notes/NEW_MATH.md,
 proof/FORMAL.md rows 55 to 57). This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail_leanecho.lean     -- exit 1, with 81 errors
+    lake env lean review/MustFail_leanecho.lean     -- exit 1, with 83 errors
 
 It shows that those proof scripts do not close a false goal. Each mutation changes only the statement, as the
 `wrong_*` name says: `wrong_x` in namespace N breaks `N.x`. The controls of the library files are proved false there
@@ -274,6 +274,11 @@ theorem wrong_S3 {n x b c p m b' c' p' m' : ℝ} (h : Eqs n x b c p m b' c' p' m
   unfold qq W
   field_simp
   ring
+
+theorem wrong_point_eqs : Eqs 3 1 (1 / 2) 2 1 0 1 (-2) 2 (-1) := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> norm_num
+
+theorem wrong_point_M : Mc 3 1 (1 / 2) 2 1 0 = 1 := by norm_num [Mc]
 
 theorem wrong_hasDerivAt_W {x : ℝ} {c : ℝ → ℝ} {c' : ℝ} (hc : HasDerivAt c c' x) (hx : x ≠ 0) :
     HasDerivAt (fun y => W y (c y)) (dW x (c x) c' + 1) x := by
