@@ -158,3 +158,27 @@ The amplitude at S₁ is the complex conjugate problem of step 4, so no new func
 
 Written 20:36 UTC, before any solve of 15 was read: `data/ladder_law_forms_forecast_2_14.csv` (`ladder_law_tail.py forms --first=2 --last=14 --to=25 --write`), the same
 three forms with the same numbers of constants. `data/ladder_law_forms_forecast_2_9.csv` holds the rows for every n from the earlier fit to 2 to 9.
+
+## What a proof that the list never ends would need
+
+The count above suggests an argument that needs no exact value of any amplitude. Take the two sources of S₁ in the balance, P (tail, or the zigzag at S₁) and Q
+(zigzag at −S₀), as functions of k and ω. Look at a long rectangle in the plane of k and ω, k₁ ≤ k ≤ k₂ around k∞ and ω_a ≤ ω ≤ ω_b.
+
+- On the side k₁ Q is more than twice P, and on the side k₂ it is the other way round, because R′(k) ≠ 0 at k∞ (R′ = 26.5, first form) multiplies ω².
+- Along the sides the phase of P/Q moves by ω²·I(k), with I(k∞) = 3.25. So the winding number of S₁ around the rectangle grows like (ω_b² − ω_a²)·I/2π.
+- The top and the bottom add at most a bounded amount. Each unit of the winding number is a zero, so the number of solutions grows without limit.
+
+What this needs, in order:
+
+| step | statement | state |
+|---|---|---|
+| 1 | for ω ≥ ω₀ and k near k∞ there is a center close to the separable one with S_ν = 0 for every odd ν ≥ 3, and it depends continuously on k and ω | **missing**, and the first obstacle: infinitely many conditions, uniformly in ω |
+| 2 | that center's rapidity continues to complex S up to a distance of order S₀/ω from −S₀ and S₁, and to S → ∞ | missing; the separable part is explicit |
+| 3 | S₁ = P + Q with both exponents of step 2 of the derivation and errors of o(ω²) in ln P and ln Q | formal (step 2); the tail's part is proved for the heat equation (step 3) |
+| 4 | the amplitude of the zigzag is not zero, and its logarithm is o(ω²) | **missing**: a nonlinear problem with one parameter ℓ, the smoothing of a null zigzag |
+| 5 | no other source reaches the size of P and Q on the path used | missing; the exponents of the zigzags with m ≥ 2 are smaller |
+| 6 | R(k∞) = 0, R′(k∞) ≠ 0, I(k∞) ≠ 0 | numbers of `ladder_law.py`; one-dimensional elliptic integrals, so interval arithmetic can certify them |
+| 7 | when every S_ν is zero the series converges, so the zero is a smooth solution | assumed: Borel summability of the center's series with S > 0 as its only singular line (Braaksma's theorem). The certificates of `proof/A_all.md` avoid it by bounding a convergent series directly, one solution at a time |
+
+Bounds of o(ω²) suffice, which is much less than the law's own error (powers of ln ω). For each single n the winding number of one cell, computed with interval
+arithmetic, would prove that a solution lies there. That proves any finite part of the list, never the whole of it.
