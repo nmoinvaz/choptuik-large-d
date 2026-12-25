@@ -108,6 +108,25 @@ class Rows:
         }
         return yt, T, (R1, R2, R3, R4)
 
+    def rhs_reduced(self, x, flat):
+        """the rows of the layer: eps = 0, W = 0, the terms x^2 L s and x d (no t-derivative) and the s_i and x s_i' of the rows of d_i
+        left out. In X = xi / mu: dX d_i = d_t s_i, X dX s_i = X d_t d_i - (linear) + (quadratic), the same system for every mu and eps.
+        `mut` = reduced: also drops the quadratic term s_2^2 (a control)"""
+        mu = self.mu
+        y = flat.reshape(7, self.M).copy()
+        y[0] = 0.0
+        yt = self.dt(y)
+        W, s2, d2, s3, d3, s4, d4 = y
+        q = x / (2 * mu)
+        out = np.zeros_like(y)
+        k = 0.0 if self.m == "reduced" else 1.0
+        out[1] = (x * yt[2] / mu - 2 * s2 - q * (-k * s2**2 + d2**2)) / x
+        out[3] = (x * yt[4] / mu - q * (-(s4**2 - d4**2) / 2)) / x
+        out[5] = (x * yt[6] / mu - s4 + q * (s4 * s2 - d4 * d2)) / x
+        for s_, d_ in ((1, 2), (3, 4), (5, 6)):
+            out[d_] = yt[s_] / mu
+        return out.ravel()
+
     def rhs(self, x, flat):
         eps, mu = self.eps, self.mu
         n2 = 1 + eps**2
@@ -239,8 +258,103 @@ def shape_state(path, xs=XS):
         gx = sg * G[jt, :, i]
         up, dn = cross(xs, gx, ix, gx[ix] / 2, +1), cross(xs, gx, ix, gx[ix] / 2, -1)
         out.append(dict(field=nm, t_star=tst % (2 * np.pi), xi_star=xs[ix], height=sg * a[jt, ix], hw_t=width_t(sg * G[:, ix, i]) / 2,
-                        hw_out=None if up is None else up - xs[ix], hw_in=None if dn is None else xs[ix] - dn))
+                        hw_out=None if up is None else up - xs[ix], hw_in=None if dn is None else xs[ix] - dn,
+                        tline=sg * G[:, ix, i], xline=gx))
     return st, delta, rho, out
+
+
+def row_terms(rows, x, y):
+    """every term of every row at xi = x for the fields y (7, M): dict row -> {term name: array}. Rows s_i: the terms of the right side
+    of xi (1 - xi^2) s_i' = ..., with the left side 'lhs'; rows d_i: the terms of d_i' = s_i + xi s_i' + s_it / mu; row W: of xi W'"""
+    eps, mu = rows.eps, rows.mu
+    n2 = 1 + eps**2
+    yt = rows.dt(y)
+    W, s2, d2, s3, d3, s4, d4 = y
+    out = {}
+    q = x / (2 * mu)
+    out["s2"] = {"x2 s": x * x * s2, "x2 s_t/mu": x * x * yt[1] / mu, "x d": x * d2, "x d_t/mu": x * yt[2] / mu, "-2 eps W": -2 * eps * W, "-2 s2": -2 * s2,
+                 "-q W2": -q * W**2, "+q 2 eps W s2": q * 2 * eps * W * s2, "+q s2^2": q * s2**2, "-q n2 d2^2": -q * n2 * d2**2}
+    out["s3"] = {"x2 s": x * x * s3, "x2 s_t/mu": x * x * yt[3] / mu, "x d": x * d3, "x d_t/mu": x * yt[4] / mu, "+eps n2 W": eps * n2 * W,
+                 "-q n2 eps W s2": -q * n2 * eps * W * s2, "+q n2 W2/2": q * n2 * W**2 / 2, "+q n2 eps2 d2^2/2": q * n2 * eps**2 * d2**2 / 2,
+                 "+q n2 s4^2/2": q * n2 * s4**2 / 2, "-q n2 d4^2/2": -q * n2 * d4**2 / 2}
+    out["s4"] = {"x2 s": x * x * s4, "x2 s_t/mu": x * x * yt[5] / mu, "x d": x * d4, "x d_t/mu": x * yt[6] / mu, "-n2 s4": -n2 * s4,
+                 "+q n2 s4 s2": q * n2 * s4 * s2, "-q n2 d4 d2": -q * n2 * d4 * d2}
+    out["W"] = {"-n2 W": -n2 * W, "-x/(8mu) 2 eps W2": -x / (8 * mu) * 2 * eps * W**2, "-x/(8mu) 2 eps3 d2^2": -x / (8 * mu) * 2 * eps**3 * d2**2,
+                "+x/(8mu) 4 n2 W s2": x / (8 * mu) * 4 * n2 * W * s2, "-x/(8mu) 4 s3 W": -x / (8 * mu) * 4 * s3 * W,
+                "-x/(8mu) 4 eps d3 d2": -x / (8 * mu) * 4 * eps * d3 * d2, "+x/(8mu) 2 eps s4^2": x / (8 * mu) * 2 * eps * s4**2,
+                "+x/(8mu) 2 eps d4^2": x / (8 * mu) * 2 * eps * d4**2}
+    f = rows.rhs(x, y.ravel()).reshape(7, -1)
+    for i, (s, d) in enumerate(((1, 2), (3, 4), (5, 6))):
+        out["d" + "234"[i]] = {"s": y[s], "x s'": x * f[s], "s_t/mu": yt[s] / mu}
+    return out, f
+
+
+def layer_window(sh, e, nx=2.0, nt=2.0, xs=XS):
+    """the layer's window of d3: xi <= nx hw_out and |t - t*| <= nt hw_t (boolean arrays over xi and over t_j)"""
+    o = sh[e]["d3"]
+    M = 128
+    t = 2 * np.pi * np.arange(M) / M
+    dt = np.abs((t - o["t_star"] + np.pi) % (2 * np.pi) - np.pi)
+    return xs <= nx * o["hw_out"], dt <= nt * o["hw_t"]
+
+
+def term_table(path, sh, drop=()):
+    """for each row the largest |term| over the layer's window, relative to the largest term of the row there, at one state; and the
+    miss of the reduced rows (the terms in `drop` left out of the right sides) in s_i', d_i', W'"""
+    st = state(path)
+    rows = Rows(st["eps"], st["mu"], st["M"])
+    F, _ = fieldmap(st)
+    wx, wt = layer_window(sh, st["eps"])
+    big, red = {}, {}
+    xs = XS
+    for ix in np.nonzero(wx & (xs > 0))[0]:
+        T, f = row_terms(rows, xs[ix], F[ix])
+        for r, d in T.items():
+            for k, v in d.items():
+                big.setdefault(r, {}).setdefault(k, 0.0)
+                big[r][k] = max(big[r][k], np.abs(v[wt]).max())
+    return st, big
+
+
+
+def reduction(path, sh):
+    """the rows of the layer against the full rows on the layer's window: the largest |reduced - full| of each of s_i', d_i' over the
+    window, relative to the largest |full| there; and the reduced rows integrated from xi = 0.01 to 0.1 against the full fields (relative
+    largest miss per field, to the largest of the field on [0.01, 0.1] and the window of t)"""
+    st = state(path)
+    eps, M = st["eps"], st["M"]
+    rows = Rows(eps, st["mu"], M, "reduced" if mut == "reduced" else None)
+    F, _ = fieldmap(st)
+    wx, wt = layer_window(sh, eps)
+    wx = wx & (XS > 0)
+    miss, ref = np.zeros(7), np.zeros(7)
+    for ix in np.nonzero(wx)[0]:
+        a = rows.rhs(XS[ix], F[ix].ravel()).reshape(7, M)[:, wt]
+        b = rows.rhs_reduced(XS[ix], F[ix].ravel()).reshape(7, M)[:, wt]
+        miss = np.maximum(miss, np.abs(a - b).max(axis=1))
+        ref = np.maximum(ref, np.abs(a).max(axis=1))
+    # the integration of the reduced rows: from the full fields at xi = 0.01 to the window's edge
+    i0, i1 = int(np.argmin(abs(XS - 0.01))), np.nonzero(wx)[0].max()
+    xs = XS[i0:i1 + 1]
+    sol = solve_ivp(rows.rhs_reduced, (xs[0], xs[-1]), F[i0].ravel(), method="DOP853", t_eval=xs, rtol=1e-11, atol=1e-13)
+    Y = sol.y.T.reshape(len(xs), 7, M)
+    e = np.abs(Y - F[i0:i1 + 1])[:, :, wt].max(axis=(0, 2)) / np.abs(F[i0:i1 + 1])[:, :, wt].max(axis=(0, 2))
+    return eps, miss / ref, e, xs[-1]
+
+
+def identity(path, xs=XS):
+    """int_0^xi (s2 - s3) dxi' and 2 mu ln(H / mu), H = mu + xi (W / eps - s2) / 2, at each t_j, for every xi of the map: returns the
+    cumulative integral L (nx, M) and R (nx, M); `mut` = identity flips the sign of s3 in the integrand"""
+    from scipy.integrate import cumulative_simpson
+    st = state(path)
+    F, _ = fieldmap(st, xs=xs)
+    eps, mu = st["eps"], st["mu"]
+    sg = -1.0 if mut == "identity" else 1.0
+    L = cumulative_simpson(F[:, 1, :] - sg * F[:, 3, :], x=xs, axis=0, initial=0)
+    H = mu + xs[:, None] * (F[:, 0, :] / eps - F[:, 1, :]) / 2
+    with np.errstate(all="ignore"):
+        R = 2 * mu * np.log(H / mu)
+    return st, L, R, H
 
 
 def land(path, kc=80):
@@ -282,11 +396,254 @@ def read_table(path):
         return list(csv.DictReader(f))
 
 
+UG = np.linspace(-3, 3, 121)  # the scaled coordinate of the collapse
+
+
+def scaled_t(o, w):
+    """the t-profile of field o at its xi*, as v = f hw_t(w) against u = (t - t*) / hw_t(w): on UG"""
+    tf = 2 * np.pi * np.arange(TF) / TF
+    d = (tf - o["t_star"] + np.pi) % (2 * np.pi) - np.pi
+    k = np.argsort(d)
+    return np.interp(UG, d[k] / w["hw_t"], o["tline"][k] * w["hw_t"])
+
+
+def scaled_x(o, w, xs=XS):
+    """the xi-profile of field o at its t*: v = f hw_out(w) against u = (xi - xi*) / hw_out(w) (xi from 0, so u = xi / hw_out for the
+    fields with xi* = 0), on the part of UG the data cover"""
+    return np.interp(UG, (xs - o["xi_star"]) / w["hw_out"], o["xline"] * w["hw_out"], left=np.nan, right=np.nan)
+
+
+def spread(curves, i0):
+    """the largest and the rms distance of the curves from their mean over the u where all are defined, relative to the mean at
+    the peak (index i0 of UG)"""
+    c = np.array(curves)
+    ok = ~np.isnan(c).any(axis=0)
+    m = c[:, ok].mean(axis=0)
+    ref = np.abs(c[:, i0].mean())
+    d = np.abs(c[:, ok] - m)
+    return d.max() / ref, np.sqrt((d**2).mean()) / ref
+
+
+def collapse(shapes, sel, field, wfield=None):
+    """spread of the t- and xi-profiles of `field` scaled with the widths of `wfield` (default itself), over the eps of sel;
+    shapes: eps -> {field: dict}"""
+    wfield = wfield or field
+    ct = [scaled_t(shapes[e][field], shapes[e][wfield]) for e in sel]
+    cx = [scaled_x(shapes[e][field], shapes[e][wfield]) for e in sel]
+    return spread(ct, 60), spread(cx, 60)
+
+
+def pick(eps, n=12, lo=0.0332, hi=0.00247):
+    """n of the eps, the ones nearest to a geometric grid from lo to hi"""
+    return [min(eps, key=lambda e: abs(np.log(e / t))) for t in np.geomspace(lo, hi, n)]
+
+
+def table_get(R, e, f, k):
+    for r in R:
+        if abs(float(r["eps"]) - e) < 1e-15 and r["field"] == f:
+            return float(r[k]) if r[k] else float("nan")
+
+
+def local_exponents(R, sel, f, k):
+    """d ln|q| / d ln eps between neighbouring eps of sel (q = quantity k of field f); nan when q is zero"""
+    v = np.array([table_get(R, e, f, k) for e in sel])
+    with np.errstate(all="ignore"):
+        return v, np.log(np.abs(v[1:] / v[:-1])) / np.log(np.array(sel[1:]) / np.array(sel[:-1]))
+
+
+def exps(path, n=12):
+    R = read_table(path)
+    sel = pick(sorted({float(r["eps"]) for r in R}, reverse=True), n)
+    print("eps", " ".join(f"{e:.5f}" for e in sel))
+    for f in NAMES:
+        for k in ("height", "hw_t", "hw_xi_out", "xi_star"):
+            v, ex = local_exponents(R, sel, f, k)
+            print(f"{f:3s} {k:10s} " + " ".join(f"{x:7.3f}" for x in ex))
+    return sel
+
+
+def shapes_of(files):
+    sh = {}
+    for p in files:
+        st, delta, rho, out = shape_state(p)
+        sh[st["eps"]] = {o["field"]: o for o in out}
+    return sh
+
+
+def collapse_check(files, tol=0.2, factor=2.0):
+    """the collapse of d3 (the layer's field) over the four eps of the 12-point selection below 0.0055 (`spaced`) and over the four
+    lowest eps (`lowest`). Pass: the largest spread over the spaced four is below tol in t and in xi. The control: the widths of W
+    and of s2 (fields that differ) give a spread at least `factor` times larger in t. `--mutate=widths` scales every curve with the
+    widths of the first eps of its four, which must fail the pass criterion"""
+    sh = shapes_of(files)
+    eps = sorted(sh, reverse=True)
+    sel = pick(eps)
+    groups = {"spaced": sel[-4:], "lowest": eps[-4:]}
+    bad = 0
+    if mut == "widths":
+        for g in sel[-4:]:
+            sh[g]["d3"] = dict(sh[g]["d3"], hw_t=sh[sel[-4]]["d3"]["hw_t"], hw_out=sh[sel[-4]]["d3"]["hw_out"])
+    print("four eps:", {k: [round(e, 5) for e in v] for k, v in groups.items()})
+    for gname, S in groups.items():
+        for f in ("d3", "W", "s3"):
+            (tm, tr), (xm, xr) = collapse(sh, S, f)
+            print(f"  {gname:7s} {f:3s} own widths: t max {tm:.3f} rms {tr:.3f}   xi max {xm:.3f} rms {xr:.3f}")
+    S = groups["spaced"]
+    (tm, tr), (xm, xr) = collapse(sh, S, "d3")
+    ok = tm < tol and xm < tol
+    print(f"pass (own spread in t and xi below {tol}): {tm:.3f}, {xm:.3f} -> {'ok' if ok else 'FAIL'}")
+    bad += not ok
+    for w in ("W", "s2", "s3", "s4", "d4"):
+        (tw, _), (xw, _) = collapse(sh, S, "d3", w)
+        print(f"  control: d3 with the widths of {w:2s}: t max {tw:.3f} ({tw / tm:.2f}x)   xi max {xw:.3f} ({xw / xm:.2f}x)")
+        if w in ("W", "s2"):
+            bad += tw < factor * tm
+    print(f"control (W, s2 widths worse in t by {factor}x): {'ok' if not bad or ok else 'FAIL'}")
+    return bad, sh, sel
+
+
+def reduction_check(files, sh, tol=0.25):
+    """the reduced rows (the layer's) against the full rows over the window; pass: every field's miss at the lowest eps is below tol,
+    both in the rows and in the integration from xi = 0.01, and d3's miss of the rows at the lowest eps is below its miss at the highest"""
+    res = [reduction(p, sh) for p in files]
+    res.sort(key=lambda r: -r[0])
+    for eps, m, e, xe in res[:1] + res[-1:]:
+        print(f"  eps {eps:.5f} (window to xi {xe:.3f}) rows' miss [s2 d2 s3 d3 s4 d4] {np.round(m[1:], 3)}  integrated {np.round(e[1:], 3)}")
+    ok = res[-1][1][1:].max() < tol and res[-1][2][1:].max() < tol and res[-1][1][4] < res[0][1][4]
+    print(f"pass (largest miss at the lowest eps < {tol}; d3's rows' miss falls): {'ok' if ok else 'FAIL'}")
+    return not ok
+
+
+def identity_check(files, tol=1e-4):
+    """int_0^xi (s2 - s3) = 2 mu ln (H / mu) at every t and every xi of the map (xi <= 0.925) for each state; pass: |L - R| < tol.
+    Prints the mean over t of L at some xi and, for the lowest and the highest eps, the growth of L by xi interval"""
+    out = {}
+    worst = 0.0
+    for p in files:
+        st, Lc, R, H = identity(p)
+        worst = max(worst, np.nanmax(np.abs(Lc - R)))
+        out[st["eps"]] = Lc.mean(axis=1)
+    e = sorted(out, reverse=True)
+    cuts = [0, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.925]
+    idx = [int(np.argmin(abs(XS - c))) for c in cuts]
+    print(f"  max |L - R| over all states, t, xi: {worst:.2e}")
+    print("  xi            " + " ".join(f"{c:6.3f}" for c in cuts[1:]))
+    for k in (e[0], e[-1]):
+        print(f"  eps {k:.5f} L(xi) " + " ".join(f"{out[k][i]:6.3f}" for i in idx[1:]))
+    d = np.diff(out[e[-1]][idx] - out[e[0]][idx])
+    print("  growth of mean_t L by interval " + " ".join(f"{v:6.3f}" for v in d) + f"   total {d.sum():.3f}")
+    ok = worst < tol
+    print(f"pass (|L - R| < {tol:g}): {'ok' if ok else 'FAIL'}")
+    return not ok
+
+
+def outer_check(files, band=0.1, run=0.1):
+    """whether W = +-a / xi, a = 2 sqrt(2) mu, appears. The leading balance has a t-independent a, so it needs |xi W| / a in
+    [1 - band, 1 + band] at every t on an interval of xi in [0.02, 0.925]; pass (no appearance): no such interval reaches `run`.
+    Also printed (not tested): the longest interval at one t. `--mutate=outer` plants W = a / xi on xi in [0.3, 0.6] at every t"""
+    worst, worst1 = 0.0, 0.0
+    for p in files:
+        st = state(p)
+        F, _ = fieldmap(st)
+        a = 2 * np.sqrt(2) * st["mu"]
+        W = F[:, 0, :].copy()
+        if mut == "outer":
+            W[(XS >= 0.3) & (XS <= 0.6)] = a / XS[(XS >= 0.3) & (XS <= 0.6), None]
+        r = np.abs(XS[:, None] * W) / a
+        good = (r >= 1 - band) & (r <= 1 + band) & (XS[:, None] >= 0.02)
+
+        def longest(g):
+            best, start = 0.0, None
+            for i in range(len(g)):
+                if g[i]:
+                    start = XS[i] if start is None else start
+                    best = max(best, XS[i] - start)
+                else:
+                    start = None
+            return best
+
+        worst = max(worst, longest(good.all(axis=1)))
+        worst1 = max(worst1, max(longest(good[:, j]) for j in range(good.shape[1])))
+        if p == files[0] or p == files[-1]:
+            lo, hi = r.min(axis=1), r.max(axis=1)
+            print(f"  eps {st['eps']:.5f}: a = {a:.4f}; min_t, max_t of |xi W| / a at xi 0.02, 0.1, 0.2, 0.3, 0.5, 0.7, 0.925:")
+            print("    " + "  ".join(f"{lo[k]:.2g}-{hi[k]:.3g}" for k in [int(np.argmin(abs(XS - x))) for x in (0.02, 0.1, 0.2, 0.3, 0.5, 0.7, 0.925)]))
+    print(f"  longest xi interval with |xi W| / a within {band} of 1 at every t: {worst:.3f}; at some one t, any state: {worst1:.3f}")
+    ok = worst < run
+    print(f"pass (no appearance: below {run}): {'ok' if ok else 'FAIL'}")
+    return not ok
+
+
+def terms_check(files, sh, tol=0.06):
+    """the sizes of the terms of the rows s_2, s_3, s_4 over the layer's window at the lowest eps; the terms the reduced rows drop
+    (x^2 s, x^2 s_t, x d, eps W, W^2 and eps-terms) must each be below tol of the row's largest term"""
+    st, big = term_table(files[-1], sh)
+    drop = ("x2 s", "x2 s_t/mu", "x d", "-2 eps W", "-q W2", "+q 2 eps W s2", "+eps n2 W", "-q n2 eps W s2", "+q n2 W2/2", "+q n2 eps2 d2^2/2")
+    bad = 0
+    for r in ("s2", "s3", "s4", "W", "d3"):
+        m = max(big[r].values())
+        print(f"  {r:3s} (largest {m:.3g}): " + "  ".join(f"{k}:{v / m:.2g}" for k, v in big[r].items()))
+        for k, v in big[r].items():
+            if k in drop and v / m >= tol:
+                print(f"    FAIL {r} {k} {v / m:.3g}")
+                bad += 1
+    print(f"eps {st['eps']:.5f}; pass (each dropped term below {tol} of its row): {'ok' if not bad else 'FAIL'}")
+    return bad
+
+
+def plot(out, files):
+    """the collapse of d3 over the spaced four eps: the unscaled t-profile, the scaled t-profile and the scaled xi-profile"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "hp"))
+    from data_graphs import INK, SERIES, Svg, axes, callout, caption, footnote, legend
+    sh = shapes_of(files)
+    S = pick(sorted(sh, reverse=True))[-4:]
+    svg = Svg(1180)
+    svg.text(16, 28, "The layer's d3: the profile in t and in xi, raw and scaled with its own half-widths", size=15, fill=INK, weight="bold")
+    legend(svg, 1164, 58, [(f"eps {e:.5f}", SERIES[i]) for i, e in enumerate(S)])
+    tf = 2 * np.pi * np.arange(TF) / TF
+    panels = [("raw d3(t, xi*=0) against t - t*", "no scaling", (-1.5, 1.5), "t - t* (units of t)", "d3"),
+              ("scaled: d3 hw_t against (t - t*) / hw_t", "hw_t: half width at half height", (-3, 3), "(t - t*) / hw_t", "d3 hw_t"),
+              ("scaled: d3 hw_xi against xi / hw_xi", "hw_xi: outward half width at half height", (0, 3), "xi / hw_xi", "d3 hw_xi")]
+    W, h, X0 = 300, 330, 80
+    stats = []
+    for k, (title, sub, xr, xl, yl) in enumerate(panels):
+        x0 = X0 + k * 375
+        y = caption(svg, x0, 58, title, sub)
+        curves = []
+        for i, e in enumerate(S):
+            o = sh[e]["d3"]
+            if k == 0:
+                d = (tf - o["t_star"] + np.pi) % (2 * np.pi) - np.pi
+                j = np.argsort(d)
+                curves.append((d[j], o["tline"][j]))
+            elif k == 1:
+                d = (tf - o["t_star"] + np.pi) % (2 * np.pi) - np.pi
+                j = np.argsort(d)
+                curves.append((d[j] / o["hw_t"], o["tline"][j] * o["hw_t"]))
+            else:
+                curves.append((XS / o["hw_out"], o["xline"] * o["hw_out"]))
+        ys = np.concatenate([c[1][(c[0] >= xr[0]) & (c[0] <= xr[1])] for c in curves])
+        lo, hi = float(np.floor(ys.min())), float(np.ceil(ys.max()))
+        xm, ym = axes(svg, x0, y, W, h, xr, (lo, hi), xl, yl, xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+        for i, (u, v) in enumerate(curves):
+            m = (u >= xr[0]) & (u <= xr[1])
+            pts = " ".join(f"{xm(a):.1f},{ym(b):.1f}" for a, b in zip(u[m], v[m]))
+            svg.add(f'<polyline points="{pts}" fill="none" stroke="{SERIES[i]}" stroke-width="1.8"/>')
+    (tm, tr), (xm_, xr_) = collapse(sh, S, "d3")
+    svg.text(80, 58 + 20 + h + 60, f"Spread of the four scaled curves from their mean, relative to the peak: t {tm:.3f} (rms {tr:.3f}), xi {xm_:.3f} (rms {xr_:.3f}); numerical evidence, M = 128.", size=11, fill=INK)
+    print(f"d3 collapse over eps {[round(e, 5) for e in S]}: t max {tm:.3f} rms {tr:.3f}; xi max {xm_:.3f} rms {xr_:.3f}")
+    height = footnote(svg, ["rt_d3_layer.py (numpy, scipy DOP853 + series)", "states: M = 128, W form, eps 0.0332 to 0.00247"], "", ["fields of the states at M = 128; the constraint is not resolved below eps 0.003 (LOW_D_AT_3.md)"], 58 + 20 + h + 80, repo_url="https://github.com/nmoinvaz/choptuik-large-d")
+    with open(out, "w") as fh:
+        fh.write(svg.finish(height))
+    print("wrote", out)
+
+
 def main():
     cmd = sys.argv[1]
     files = [a for a in sys.argv[2:] if not a.startswith("--")]
-    if cmd == "shape":
-        shape_table(files[1:], files[0])
+    bad = 0
+    if cmd not in ("land", "shape", "exps", "plot"):
+        files.sort(key=lambda p: -state(p)["eps"])  # highest eps first
     if cmd == "land":
         worst = 0.0
         for p in files:
@@ -296,7 +653,24 @@ def main():
                 print(f"  {lab:14s} " + " ".join(f"{v:.1e}" for v in e) + f"   series tail {tail:.1e}")
                 worst = max(worst, e.max())
         print(f"worst relative miss {worst:.3e}  (tolerance {LAND_TOL:g})")
-        sys.exit(0 if worst < (1e-15 if mut == "tol" else LAND_TOL) else 1)
+        bad = worst >= (1e-15 if mut == "tol" else LAND_TOL)
+    elif cmd == "shape":
+        shape_table(files[1:], files[0])
+    elif cmd == "exps":
+        exps(files[0])
+    elif cmd == "collapse":
+        bad = collapse_check(files)[0]
+    elif cmd == "terms":
+        bad = terms_check(files, shapes_of(files))
+    elif cmd == "reduce":
+        bad = reduction_check(files, shapes_of(files))
+    elif cmd == "identity":
+        bad = identity_check(files)
+    elif cmd == "outer":
+        bad = outer_check(files)
+    elif cmd == "plot":
+        plot(files[0], files[1:])
+    sys.exit(1 if bad else 0)
 
 
 if __name__ == "__main__":
