@@ -7,6 +7,8 @@ The entries: the center's Y (each coefficient the sum of the two floats stored f
 taken as exact numbers, and the fields c, W, Z, G and the block's entries are formed from them in 192-bit fixed point (FLINT integer polynomials, one power
 at a time, cut at the powers 130 and harmonics 215 of mode_second.py's fields). Each entry of the scaled block is then rounded once to double-double.
 
+--entries=f64 rounds them to float64 and leaves the rest as it is, to measure what the rounding of the entries alone costs.
+
 The solves: k = Q h/(D2 + z) eliminates the diagonal k-block, and a float64 LU of the remaining system of order N + 1 preconditions a chord Newton iteration
 on the eigenpair (h, k, z) whose residual is formed in double-double from the whole block. The limit is the eigenpair of the double-double block; the float64
 LU only sets the rate. --full=Z checks this once against multidouble's dd_solve of the unreduced real system of order 4N (about 2 GB at J 60, M 31).
@@ -134,7 +136,7 @@ class Block:
     """the scaled block of mode_second.py with the k-block kept diagonal: L = [[A, C], [Q, -diag(d2)]], A, C, Q as (re_hi, re_lo, im_hi, im_lo), and d1, d2 = d1 + 1 as
     (re_hi, re_lo, im_hi, im_lo)"""
 
-    def __init__(s, C, J, M, tj, mutate, say_=say):
+    def __init__(s, C, J, M, tj, mutate, say_=say, entries=""):
         t0 = time.time(); c, W, G = fields(C, J + 2, mutate)
         say_(f"fields in {P}-bit fixed point to power {J + 2} in {time.time() - t0:.0f} s"); t0 = time.time()
         Y = C.Y; rho = C.rho; s.J, s.M, s.om = J, M, C.om; n = s.n = M + 1; N = s.N = (J + 1) * n
@@ -182,10 +184,10 @@ class Block:
         for k in range(4):                                                             # A = G I(Y .) - diag(d1)
             s.A[k][d, d] = -s.d1[k]
         s.float64 = None
-        if mutate == "f64":
+        if mutate == "f64" or entries == "f64":
             for blk in (s.A, s.C, s.Q, s.d1, s.d2):
                 blk[1][:] = 0; blk[3][:] = 0
-            s.float64 = s.floats()                                                    # the residual is formed from these too
+        if mutate == "f64": s.float64 = s.floats()                                     # the residual is formed from these too
         say_(f"block assembled in {time.time() - t0:.0f} s: N = {N}, complex order {2 * N}")
 
     def floats(s):
@@ -466,7 +468,8 @@ def spectrum(path, kw, finish, float_block):
     J, M = int(kw.get("J", 60)), int(kw.get("M", 31)); tj = float(kw.get("tj", 1)); claim = int(kw.get("claim", 3))
     line = float(kw.get("line", 0.5 if mutate == "line" else -0.1)); tol = float(kw.get("tol", 1e-6)); t0 = time.time()
     C = Center(path, mutate); om = float(C.om)
-    B = Block(C, J, M, tj, mutate)
+    entries = kw.get("entries", "")
+    B = Block(C, J, M, tj, mutate, entries=entries)
     lam_planted = None; z_new = None
     if "plant" in kw:
         z_new = complex(kw["plant"]); target = complex(kw.get("from_eig", -1.270058 + 3.415809j))
@@ -481,7 +484,7 @@ def spectrum(path, kw, finish, float_block):
         lam_planted, pinfo = plant(B, B64, z_new, target)
         B64 = B.floats()
         say(f"planted {z_new.real:+.4f}{z_new.imag:+.4f}i in place of {lam_planted.real:+.6f}{lam_planted.imag:+.6f}i by a rank-one change of the double-double block")
-    res = dict(precision="dd", J=J, M=M, n=2 * B.N, omega=om, line=line, tj=tj, center_sha256=C.sha, mutate=mutate, direct=True, assembly_difference=compared)
+    res = dict(precision="dd", J=J, M=M, n=2 * B.N, omega=om, line=line, tj=tj, center_sha256=C.sha, mutate=mutate, entries=entries or "dd", direct=True, assembly_difference=compared)
 
     if "from" in kw and "plant" not in kw:
         old = json.load(open(kw["from"]))
@@ -545,7 +548,7 @@ def spectrum(path, kw, finish, float_block):
         say(f"planted value: nearest refined eigenvalue {found:.1e} away")
         ok = all(p["converged"] for p in claimed) and wn["noise"] < 0.5 and found < 1e-10 and wn["count"] == len(above) == res["float64_count"] == claim
     say(f"total {time.time() - t0:.0f} s")
-    name = f"spectrum_J{J}_M{M}_dd" + ("_plant" if "plant" in kw else "")
+    name = f"spectrum_J{J}_M{M}_dd" + ("_plant" if "plant" in kw else "") + (f"_entries_{entries}" if entries else "")
     return finish(bool(ok), name, res)
 
 
