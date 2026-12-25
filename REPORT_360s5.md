@@ -426,3 +426,19 @@ full rerun with the fix (about 14 h with ray and arc) needs t5's word. Forecasts
   product ball contains the exact products of random points.
 - **Full rerun:** unit `i360s5-boxfix`, started 09:14:54 UTC, nice 10, one process, certify_M2_lohner.py sha256 fe66dd20..., python-flint 0.9.0, FLINT 3.6.0
   (`boxes/box_M5_s2b_1e-16_fix.env`); `fullrun.sh` ends with d2check, d2check --mutate=fd, the selftest and `sets_on_new.py --selftest`, rc in `steps/fix_*.rc`.
+
+### Full rerun with the fixed code: done 15:19 UTC, d2check passes unchanged
+
+Unit `i360s5-boxfix`, 09:14:54 to 15:19:04 UTC (box 21839 s), certify_M2_lohner.py sha256 fe66dd204d97f7b6510a7b336dbc64287fd06ccb04c3c2cb0fe3843f54e2e421,
+python-flint 0.9.0, FLINT 3.6.0, orders [28, 22], steps [2336, 999, 117], new file `data/A_M2_box_M5_s2b_1e-16_fix.json` (raw: `boxes/box_M5_s2b_1e-16_fix.json`).
+
+| Check on the new file | Result |
+|---|---|
+| d2check (thresholds unchanged) | exit 0; worst midpoint ratio 1.39e-4; 0 of 126 entries over 1 (stored box: exit 1, ratio 122, 24 entries) |
+| d2check --mutate=fd | exit 1 |
+| certify_M2_lohner.py selftest | exit 0 |
+| sets check (theorem_A_sets_M5_s2 inputs, `sets_on_new.py --selftest`) | PASS; centre, kbox, six_a, wide mutations fail as before |
+| end constants against the stored order-16 file | q radius 2.280e-22 and V radius 4.314e+03 equal; W radius 1.192e+26 against 1.205e+26 (1.1%); centre c equal to 6e-62; V to 5e-27 relative |
+
+`theorem_A_sets_M5_s2.py` still reads `data/A_M2_box_M5_s2b_1e-16.json`; pointing it at the `_fix` file is t5's choice (the sets check passes on both).
+Forecasts and scores: `forecast.md` (all hit except the time, 8.8 h forecast against 6.07 h).
