@@ -28,11 +28,13 @@ ACCEPTED = {"7c2be77483b3166cd34a10144d1ce724905ddd9a1966091ef3f9b2e6f753315d",
             "a3dba206414672ad"}
 
 
-def code_hash():
-    return hashlib.sha256(open(os.path.abspath(__file__), "rb").read()).hexdigest()
-
-
+# the hashes as the files were when this run read them
+CODE = hashlib.sha256(open(os.path.abspath(__file__), "rb").read()).hexdigest()
 BASE = nk.code_hash()
+
+
+def code_hash():
+    return CODE
 
 
 class Wide(nk.Interval):
@@ -207,8 +209,8 @@ class Wide(nk.Interval):
                 tot += np.abs(Ek).sum(axis=0)
             total[glob] = tot
             rounding[glob] = nk.gam(2 * n + 20) * (s.v @ absD) + nk.gam(2 * nk.PD + 20) * (s.v[:n - 1] @ absPhi) + 1e-14
-            if gi: del Pk, absPhi
-        del s.Pk0, s.absPhi0
+            if gi == 0: del s.Pk0, s.absPhi0
+            del Pk, absPhi
         rr = float(nk.RHO / nk.RHOP)
         far_rows = rr ** (Jw + 1 - q_of) * s.Cp
         far_rows[0] = rr ** (Jw + 1) * s.Cpw
