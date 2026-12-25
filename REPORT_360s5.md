@@ -404,3 +404,25 @@ rerun with the fix, from the arc end (gap there 2.8e-15). The enclosure of the r
 nothing in the covering or the sets check changes; the stored box `data/A_M2_box_M5_s2b_1e-16.json` is not replaced. A
 full rerun with the fix (about 14 h with ray and arc) needs t5's word. Forecasts and scores are in `forecast.md`
 (the first fix's forecast of a pass was missed; the second fix's forecasts hit, the end gap better than forecast).
+
+### Notes for t5 (25 Dec, 09:25 UTC): data file, hybrid box, old enclosures, amplification
+
+- **Amplification:** the amplification reading (a 1e-15 seed grows by 1e3 or more) was wrong: seeds of 1e-15 grow by a factor of about 1.
+- **Which data file the theorem uses:** `theorem_A_sets_M5_s2.py` takes `data/A_M2_box_M5_s2b_1e-16.json` (the stored order-16 box, 737 s,
+  orders [28, 16], made with the ball-midpoint centre). It is unchanged. The full rerun writes a new file,
+  `boxes/box_M5_s2b_1e-16_fix.json` (raw), and a branch change would point `T.CERT[5]` at it. `sets_on_new.py BOX RAWCLONE --selftest` runs the
+  same sets check, with its five mutations, on any box file; on the hybrid `j22fix2` box it passes (09:14 UTC).
+- **The hybrid box (`j22fix2`):** the ray and arc legs (2336 and 999 steps) are those of the order-22 run `j22` with the ball-midpoint centre; only the
+  real leg (117 steps, 1065 s) was rerun with the fixed code from the arc end (W05 gap there 2.8e-15). It is a test, not a record: the full
+  rerun replaces it.
+- **The old enclosures stay valid:** the shifted midpoint lies inside its ball (offset at most 1.5e-11 of the radius), so each old ball contains the
+  true value, and the fixed code puts the same set around another centre. Radii of the three boxes at the end (q 2.280e-22, V 4.314e+03, W
+  1.205e+26 stored and hybrid, 1.192e+26 for `j22`) agree to 1%, so the Krawczyk test, lemmas 6a/6b and the sets check
+  do not depend on which box they read. Only `d2check`'s midpoint form changed.
+- **Controls at the box level:** the real leg from the same arc end with `--mutate=ballmid` (`box_ballmid.py`, ckpt key patched, 485 s) gives
+  d2check exit 1 with the stored box's numbers (ratios 122/114/91/55, 24 entries over 1) and a W05 gap of 6.74e-10; the fixed code gives exit 0,
+  worst ratio 1.33e-4, gap 6.7e-26. `mulmid.py` (solver/proof, exit 0; `--mutate=shift` and `--mutate=enclose` exit 1) pins the python-flint
+  behavior: series and polynomial products move a midpoint by 2.7e-9 of the relative radius at most, a python loop of ball products by 0, and every
+  product ball contains the exact products of random points.
+- **Full rerun:** unit `i360s5-boxfix`, started 09:14:54 UTC, nice 10, one process, certify_M2_lohner.py sha256 fe66dd20..., python-flint 0.9.0, FLINT 3.6.0
+  (`boxes/box_M5_s2b_1e-16_fix.env`); `fullrun.sh` ends with d2check, d2check --mutate=fd, the selftest and `sets_on_new.py --selftest`, rc in `steps/fix_*.rc`.
