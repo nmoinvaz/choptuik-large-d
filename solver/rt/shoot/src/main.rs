@@ -25,12 +25,15 @@ mod eqs;
 use eqs::{Rt, MUT_COEF, MUT_CONE, MUT_NONE, NF};
 use multishoot::lane::{Fun, DV};
 use multishoot::periodic::{sin_cos_grid, spectrum, Parity, Resampler};
-use multishoot::{BlockLanes, Double, ExtraRow, Fl, Native, Plan, Precision, Problem, Quad, Rate, Shooting, Storage, DD};
+use multishoot::{BlockLanes, Double, ExtraRow, Fl, MixedLu, Native, Plan, Precision, Problem, Quad, Rate, Shooting, Storage, DD};
 use multisolver::newton::{NewtonOpts, Stop};
+use multisolver::prec::max_abs;
 use multisolver::quasi::{newton_quasi, QuasiOpts};
 use multisolver::walk::{Point, Taken, Verdict, WalkOpts};
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::io::Write;
+use std::rc::Rc;
 use std::time::Instant;
 
 #[derive(Clone)]
@@ -232,6 +235,8 @@ fn resid<const B: usize>(s: &StateFile, o: &Opts) -> Result<(), String> {
 /// A solve's last state, whether it converged, and its first step's contraction theta_0
 type Solved = (StateFile, bool, f64);
 
+const AT_FLOOR: &str = "the residual is at its floor";
+
 /// Newton's method from a state, the residual in P. The Newton matrix is the f64 Jacobian, factored in the staircase
 /// of its nonzero blocks and kept while Broyden's updates contract; `--jac=full` is the exact Jacobian in P at every
 /// step, which the f64 one falls back to when it does not reach the bar, unless `--jac=f64` is given.
@@ -270,12 +275,36 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
                 b if b == sh.k() => ends[1],
                 _ => BlockLanes::Lanes,
             };
-            let factor = |z: &[&[f64]]| sj.mixed_lu_by::<Fun<8>>(z, Storage::Staircase, opts.par, lanes);
-                println!("  factors, {} lanes, {:.2} s", if four { 4 } else { 8 }, t.elapsed().as_secs_f64());
-                r
+            let (last, formed) = (RefCell::new(None::<Rc<MixedLu>>), Cell::new(0));
+            let factor = |z: &[&[f64]]| -> Result<Rc<MixedLu>, String> {
+                let lu = Rc::new(sj.mixed_lu_by::<Fun<8>>(z, Storage::Staircase, opts.par, lanes)?);
+                *last.borrow_mut() = Some(lu.clone());
+                formed.set(formed.get() + 1);
+                Ok(lu)
             };
-            let (r, i) = newton_quasi::<P, _, _>(&sh, z, &opts, &q, factor)?;
-            (r, format!("{} f64 Jacobians, {} updates", i.factorizations, i.quasi_steps))
+            let near = NewtonOpts { tol: 20.0 * tol, ..opts };
+            let (mut r, i) = newton_quasi::<P, _, _>(&sh, z, &near, &q, factor)?;
+            if r.converged && *r.fnorm.last().unwrap() > tol {
+                // the last digits on the factors at hand: at the residual's floor new ones change nothing
+                let calls = Cell::new(0);
+                let same = |z: &[&[f64]]| {
+                    let lu = last.borrow().clone();
+                    match (calls.replace(calls.get() + 1), lu) {
+                        (0, Some(lu)) => Ok(lu),
+                        (0, None) => factor(z),
+                        _ => Err(AT_FLOOR.to_string()),
+                    }
+                };
+                match newton_quasi::<P, _, _>(&sh, z, &opts, &q, same) {
+                    Ok((e, _)) => r.fnorm.extend(&e.fnorm[1..]),
+                    Err(e) if e == AT_FLOOR => {
+                        let zr: Vec<&[f64]> = z.iter().map(|v| &v[..]).collect();
+                        r.fnorm.push(max_abs::<P>(&Problem::<P>::residual(&sh, &zr, opts.par)?));
+                    }
+                    Err(e) => return Err(e),
+                }
+            }
+            (r, format!("{} f64 Jacobians, {} updates", formed.get(), i.quasi_steps))
         };
         let f = r.fnorm.iter().map(|v| format!("{v:.1e}")).collect::<Vec<_>>().join(" ");
         println!("  Newton |F| {f}; {:?}; {how}; {} unknowns, {:.1} s", r.stop, sh.len(), t.elapsed().as_secs_f64());
