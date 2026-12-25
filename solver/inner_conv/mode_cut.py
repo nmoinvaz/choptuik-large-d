@@ -317,6 +317,92 @@ def cmd_plant(path):
     say(("PASS" if ok else "FAIL") + " plant" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
 
 
+def old_bounds(csvpath, centre, J):
+    """the old note's bounds at head J (N = inf, a_f 0.3, B 0.4, kappa 1e-4, Q 0.7) from data/mode_tail.csv: eps_th, eps_ht, eps_hh2"""
+    for row in csv.DictReader(open(csvpath)):
+        if row["centre"] == centre and int(row["J"]) == J and row["N"] == "inf" and float(row["af"]) == 0.3 and float(row["q"]) == 0.7 and float(row["kappa"]) == 1e-4:
+            return float(row["eps_th"]), float(row["eps_ht"]), float(row["eps_hh2"])
+    return None
+
+
+def cmd_blocks(path, cache):
+    """(b) the real system: the monodromy of the head J = 120 against the heads J0, the measured blocks E_hh, E_ht, E_th of E = M_120 - (M_J0 + 0) and sup_z |R E_hh|, with the new bounds
+    (plain: |E_hh| and |E_ht| themselves; with the resolvent: |R E_hh|) and the old ones of data/mode_tail.csv.  Exit 1 if a bound is below a measured value or the new one is not below the old"""
+    ms, mt = import_modules(); F = ms.fld(path); prof = np.load(cache); om = F["om"]; r = math.exp(-0.1 * math.pi / om); Jf = int(KW.get("J", 120)); K = int(KW.get("K", 400)); J0s = [int(x) for x in KW.get("J0s", "40,48,56,64").split(",")]
+    t0 = time.time(); Cf, Df, sf = head_matrices(ms, F, Jf, 121); Mf, _ = monodromy(A_of(Cf, Df, om), K); nf = Jf + 1; say(f"the J = {Jf} system, |M| = {np.linalg.norm(Mf, 2):.4f} ({time.time() - t0:.0f} s); circle {r:.5f}")
+    ok = True; rows = []; zs = r * np.exp(2j * np.pi * np.arange(24) / 24)
+    say("  J0 | measured |E_hh| |E_ht| |E_th| | new plain bound (E_hh, E_ht) | old eps_hh2, eps_ht | new eps_th (old) | sup|R E_hh| measured, bound")
+    for J0 in J0s:
+        ix = np.concatenate([np.arange(J0 + 1), nf + np.arange(J0 + 1)]); t = np.setdiff1d(np.arange(2 * nf), ix); C0, D0, M0, P0 = head_data(ms, F, Cf, Df, Jf, 121, J0, 121, K)
+        E = Mf.copy(); E[np.ix_(ix, ix)] -= M0; Ehh = E[np.ix_(ix, ix)]; Eht = E[np.ix_(ix, t)]; Eth = E[np.ix_(t, ix)]; nrm = lambda X: float(np.linalg.norm(X, 2))
+        pj = profile_of(prof, J0, [121]); b = math.sqrt(2 * (J0 + 1) / F["rho"]) / om; pl = core(C0, D0, om, b, J0, M0, P0, pj, r, K, [121], plain=True)[0][0]
+        o, R = core(C0, D0, om, b, J0, M0, P0, pj, r, K, [121]); o = o[0]; sup = max(nrm(np.linalg.solve(z * np.eye(len(D0)) - M0, Ehh)) for z in zs); old = old_bounds(KW["old"], os.path.basename(path), J0)
+        sh = 1e-3 if MUT == "shrink" else 1.0; plb = pl["a1"] * sh; eth = pl["eps_th"] * sh; a1r = o["a1"] * sh
+        good = plb >= max(nrm(Ehh), nrm(Eht)) and eth >= nrm(Eth) and a1r >= sup and (old is None or plb < old[2])
+        ok &= good; rows.append(dict(J0=J0, E_hh=nrm(Ehh), E_ht=nrm(Eht), E_th=nrm(Eth), new_plain=plb, old_eps_hh2=old[2] if old else "", old_eps_ht=old[1] if old else "", new_eps_th=eth, old_eps_th=old[0] if old else "", sup_R_Ehh=sup, new_R_bound=a1r, ok=good))
+        say(f"  {J0:3d} | {nrm(Ehh):.2e} {nrm(Eht):.2e} {nrm(Eth):.2e} | {plb:.2e} (x{plb / max(nrm(Ehh), 1e-300):.0f}) | {old[2]:.2e} {old[1]:.2e} | {eth:.2e} ({old[0]:.2e}) | {sup:.2e}, {a1r:.2e}  {'ok' if good else 'FAIL'}  ({time.time() - t0:.0f} s)" if old else f"  {J0}: no old row")
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as f:
+            w = csv.writer(f); w.writerow(list(rows[0].keys()))
+            for d in rows: w.writerow([(f"{v:.6e}" if isinstance(v, float) else v) for v in d.values()])
+    say(("PASS" if ok else "FAIL") + " blocks" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
+def cmd_cost(path):
+    """step 5: the cost of one theta step of the head's monodromy in python-flint at --prec bits (default 128) at head --J and harmonics --N: a Taylor step of order --m with step h = pi / --steps,
+    P_(p+1) = (1/(p+1)) sum_l A_l P_(p-l), A_l the l-th Taylor coefficient of A at the step's start; the step is run once and timed (assembly of the A_l, the matrix products), and the total over
+    the steps and --threads is extrapolated.  The head's size and the memory of one step are printed"""
+    from flint import acb, acb_mat, ctx
+    ms, mt = import_modules(); F = ms.fld(path); om = F["om"]; J = int(KW.get("J", 80)); N = int(KW.get("N", 101)); m = int(KW.get("m", 36)); steps_ = int(KW.get("steps", 256)); thr = int(KW.get("threads", 12)); ctx.prec = int(KW.get("prec", 128))
+    C, D, s = head_matrices(ms, F, J, N); n = len(D); nus = np.arange(-N, N + 1); h = math.pi / steps_; t0 = time.time()
+    to = lambda X: acb_mat(n, n, [acb(float(z.real), float(z.imag)) for z in X.ravel()]); Cs = [to(C[i]) for i in range(len(nus))]; tconv = time.time() - t0; om_a = acb(om)
+    Dm = acb_mat(n, n, [acb(float(D[i // n])) if i // n == i % n else acb(0) for i in range(n * n)]); t1 = time.time(); th = acb(0.3); I = acb(0, 1)
+    ph = [(I * int(nu) * th).exp() for nu in nus]; Al = []
+    for l in range(m + 1):
+        A = None
+        for i, nu in enumerate(nus):
+            c = ph[i] * (I * int(nu)) ** l / math.factorial(l) * (acb(h) ** (l + 1)) / om_a; T = Cs[i] * c; A = T if A is None else A + T
+        if l == 0: A = A - Dm * (acb(h) / om_a)
+        Al.append(A)
+    tasm = time.time() - t1; t2 = time.time(); Pm = [acb_mat(n, n, [acb(1) if i // n == i % n else acb(0) for i in range(n * n)])]
+    for p in range(m):
+        S = None
+        for l in range(p + 1):
+            T = Al[l] * Pm[p - l]; S = T if S is None else S + T
+        Pm.append(S * (acb(1) / (p + 1)))
+    tmm = time.time() - t2; Phi = Pm[0]
+    for p in range(1, m + 1): Phi = Phi + Pm[p]
+    tot = (tasm + tmm) * steps_ / thr; unit = tmm / (m * (m + 1) / 2)
+    say(f"head J = {J}: {n} x {n} matrices, |nu| <= {N} ({len(nus)} harmonic matrices), {ctx.prec} bits; conversion of the data to acb {tconv:.0f} s")
+    say(f"one step (order {m}, h = pi/{steps_}): assembly of A_0..A_{m} {tasm:.1f} s, {m * (m + 1) // 2} products {tmm:.1f} s ({unit:.3f} s each); total over {steps_} steps on {thr} threads {tot / 3600:.1f} h; one matrix of the step {n * n * 2 * 16 / 1e6:.1f} MB at 128 bits, {len(Pm) + len(Al)} kept: {(len(Pm) + len(Al)) * n * n * 32 / 1e9:.2f} GB")
+    say(f"|Phi| entries finite: {bool(np.isfinite(float(abs(Phi[0, 0]))))}")
+    if "out" in KW:
+        new = not os.path.exists(KW["out"])
+        with open(KW["out"], "a", newline="") as f:
+            w = csv.writer(f)
+            if new: w.writerow(["J", "N", "n", "prec", "m", "steps", "assembly_s", "products_s", "per_product_s", "threads", "total_h"])
+            w.writerow([J, N, n, ctx.prec, m, steps_, f"{tasm:.2f}", f"{tmm:.2f}", f"{unit:.4f}", thr, f"{tot / 3600:.2f}"])
+    return 0
+
+
+def cmd_check(path):
+    """the structure the bound rests on, against mode_second.lam_nu (written from the equations): in the system of layers 0..J+1 the head rows (layers <= J) take from layer J+1 only the entry k_J <- h_(J+1),
+    it has no theta dependence, and its value in the scaled coordinates is s_J (b = s_J / omega).  Also: no entry takes from a higher layer except k_j <- h_(j+1)"""
+    ms, mt = import_modules(); F = ms.fld(path); rho = F["rho"]; ok = True
+    for J in (12, 30):
+        N = 121; Lam = ms.lam_nu(F, J + 1, N); n = J + 2; tot = np.abs(Lam).sum(-1); mid = N; down = tot[1, 0, J, J + 1]; s = math.sqrt(2 * (J + 1) / rho) * (1.1 if MUT == "wrongb" else 1.0)
+        tail_col = np.abs(Lam[:, :, :J + 1, J + 1, :]).sum(-1); other = float(tail_col.sum() - down)                # every head row, column layer J + 1, both types, all harmonics
+        scaled = abs(Lam[1, 0, J, J + 1, mid]) / math.sqrt(2 * (J + 1) / rho); nonzero0 = float(np.abs(np.delete(Lam[1, 0, J, J + 1], mid)).sum())
+        above = 0.0
+        for j in range(n):
+            for jp in range(j + 1, n):
+                if not (jp == j + 1): above += tot[:, :, j, jp].sum()
+                else: above += tot[0, 0, j, jp] + tot[0, 1, j, jp] + tot[1, 1, j, jp]
+        good = abs(scaled - s) < 1e-9 * s and other < 1e-9 * down and nonzero0 < 1e-9 * down and above < 1e-9 * down
+        ok &= good; say(f"J = {J}: entry k_J <- h_(J+1): scaled value {scaled:.9f}, s_J {math.sqrt(2 * (J + 1) / rho):.9f}; other harmonics {nonzero0:.1e}; the rest of column J+1 in the head rows {other:.1e}; entries up from a lower layer except k_j <- h_(j+1): {above:.1e}  {'ok' if good else 'FAIL'}")
+    say(("PASS" if ok else "FAIL") + " check" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
 def main():
     if not ARGS: print(__doc__); return 2
     c = ARGS[0]
@@ -324,6 +410,9 @@ def main():
     if c == "run": return cmd_run(ARGS[1], ARGS[2])
     if c == "selftest": return cmd_selftest()
     if c == "plant": return cmd_plant(ARGS[1])
+    if c == "blocks": return cmd_blocks(ARGS[1], ARGS[2])
+    if c == "cost": return cmd_cost(ARGS[1])
+    if c == "check": return cmd_check(ARGS[1])
     print(__doc__); return 2
 
 
