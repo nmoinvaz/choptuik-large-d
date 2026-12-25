@@ -38,11 +38,9 @@ static inline bool isneg(const Fx& a) { return a.d[N - 1] >> 63; }
 struct Acc { u64 d[2 * N]; };
 
 static inline void mac(Acc& s, const Fx& a, const Fx& b) {    // two's complement a * b added to s
-    u64 p[2 * N] = {0};
-    for (int i = 0; i < N; i++) { u64 c = 0; for (int j = 0; j < N; j++) { u128 t = (u128)a.d[i] * b.d[j] + p[i + j] + c; p[i + j] = (u64)t; c = (u64)(t >> 64); } p[i + N] = c; }
-    if (isneg(a)) { u128 c = 1; for (int i = 0; i < N; i++) { c += (u128)p[i + N] + (u64)~b.d[i]; p[i + N] = (u64)c; c >>= 64; } }
-    if (isneg(b)) { u128 c = 1; for (int i = 0; i < N; i++) { c += (u128)p[i + N] + (u64)~a.d[i]; p[i + N] = (u64)c; c >>= 64; } }
-    u128 c = 0; for (int i = 0; i < 2 * N; i++) { c += (u128)s.d[i] + p[i]; s.d[i] = (u64)c; c >>= 64; }
+    mp_limb_t p[2 * N], *q = (mp_limb_t*)p; const mp_limb_t *x = (const mp_limb_t*)a.d, *y = (const mp_limb_t*)b.d;
+    mpn_mul_n(q, x, y, N); if (isneg(a)) mpn_sub_n(q + N, q + N, y, N); if (isneg(b)) mpn_sub_n(q + N, q + N, x, N);
+    mpn_add_n((mp_limb_t*)s.d, (mp_limb_t*)s.d, q, 2 * N);
 }
 static inline Fx take(const Acc& s) { Fx r; for (int i = 0; i < N; i++) r.d[i] = s.d[i + FL]; return r; }
 static inline Fx mul(const Fx& a, const Fx& b) { Acc s; memset(&s, 0, sizeof s); mac(s, a, b); return take(s); }
