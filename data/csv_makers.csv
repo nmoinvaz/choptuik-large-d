@@ -69,6 +69,8 @@ solver/newmath/no_echo_modes.csv,solver/newmath/no_echo_modes.py,python3 solver/
 solver/newmath/no_echo_plane.csv,solver/newmath/no_echo_plane.py,"python3 solver/newmath/no_echo_plane.py --D=4,4.5,5,6,7,8,10,12,16,22 --count=6 --csv=solver/newmath/no_echo_plane.csv",
 solver/newmath/no_echo_rule.csv,solver/newmath/no_echo_rule.py,"python3 solver/newmath/no_echo_rule.py --n=N --m=6,8,10,16,20,24,35,40,60 --tol=1 --csv=FILE","one run for each n = 25, 40, 63, 100, 150; the committed file joins them"
 solver/newmath/no_echo_small_D.csv,solver/newmath/no_echo_large_D.py,python3 solver/newmath/no_echo_large_D.py --members=solver/newmath/no_echo_small_D.csv,
+solver/newmath/no_echo_tip.csv,solver/newmath/no_echo_tip.py,"python3 solver/newmath/no_echo_tip.py --part=ray --csv=solver/newmath/no_echo_tip.csv",needs python-flint; --k=LO:HI does a part of the 128 rows
+solver/newmath/no_echo_whole_D.csv,solver/newmath/no_echo_whole_D.py,"python3 solver/newmath/no_echo_whole_D.py --n=2:3 --csv=FILE, then --n=5:1000 --append",needs python-flint; 25 min on four processes; the committed file joins five runs
 solver/rt/data/rt_values.csv,solver/rt/rt_values.py,python3 solver/rt/rt_values.py collect SOLUTION=LOG ...,"read from the logs of rtshoot (raw I1328-rt-logs), the solver of issue #1328 on branch merge/i1328-rt"
 solver/rt/rt_low_end.csv,raw:I1328-dh170/low_end/mk_low_end.py,python3 mk_low_end.py OUT.csv,"the solved points of the walk to D 3.0000056, read from the logs, walk.csv and states of rtshoot in the same folder"
 solver/rt/rt_rest.csv,solver/rt/rt_rest.py,python3 solver/rt/rt_rest.py OUT.csv STATE...,"the states at 128 points in raw I1328-dh170/states.tar.xz, put on dense nodes by scripts/dense7.sh and fine6.sh of the same folder"

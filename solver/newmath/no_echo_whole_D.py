@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """no_echo_whole_D.py [--n=33:60] [--csv=FILE] [--append] [--mutate=index|linear|tail]: S(n) is not 0 at whole n = D - 2, by ball arithmetic (Theorem C of
-notes/NO_ECHO_LARGE_D.md). With T = w + psi = sum t_i w^i, t_1 = 2, t_i = a_i, the recursion of Theorem 2 at epsilon = 0 is
+notes/NO_ECHO_WHOLE_D.md). With T = w + psi = sum t_i w^i, t_1 = 2, t_i = a_i, the recursion of Theorem 2 at epsilon = 0 is
 
     a_j = -a_(j-1) + q ( (j+1)/3 [T^3]_(j+1) - [T^2]_j ) = (4qj - 1) a_(j-1) + q rest_j,    q = 1/n,
 and every product in rest_j has all its indices <= j - 2.
