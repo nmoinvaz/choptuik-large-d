@@ -6,7 +6,7 @@ linearized equations itself, order by order in u, from proof/A_all.md section 1.
     python3 mode_box_review.py back  POLY                       residual of the Y equation at five e
     python3 mode_box_review.py node  POLY                       K h against mode_box.Node at three lam and two e
     python3 mode_box_review.py count POLY --e=1/4000 --a=-0.1 [--want=3] [--out=F.json]
-    python3 mode_box_review.py norms POLY RECORDS.jsonl ...     |(1-K)^-1| on the block against the records' X
+    python3 mode_box_review.py norms POLY RECORDS.jsonl ... --J=30   |(1-K)^-1| on the block against the records' X
     python3 mode_box_review.py weights FIELDS.npz               a weighted residual between the nodes of y
     python3 mode_box_review.py cover POLY RECORDS.jsonl ... --re=-0.1 --fields=A.npz --cert=nk_box1.json
                                [--fields2=B.npz --poly2=P2.json --cert2=C2.json or join.log]
@@ -14,7 +14,7 @@ linearized equations itself, order by order in u, from proof/A_all.md section 1.
     python3 mode_box_review.py moved POLY --code=mode_box.py [--e=1/2000 --R=1e-7 --N=14]
                                moved_by's bound against the largest change of a field I find with |dY| + |dw| = R
 
---J --M: the block's largest power and odd harmonic.  Exit 0 when the check holds.
+--J --M: the block's largest power (20; norms needs 30 to agree within 1%) and odd harmonic.  Exit 0 when the check holds.
 --mutate= noE (no change of E), B (2j+1 for 2j in the Z equation), c (the background's c' = E c, not E c/2),
 tight (weights: La taken as the Lebesgue
 constant itself, without its margin), drop (cover: the middle record left out), far (cover: the second center's
