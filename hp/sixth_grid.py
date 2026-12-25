@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
 """A solved state of the sixth echoing solution (#1326) solved again on more points in tau, with one Jacobian.
 
-    python3 sixth_grid.py STATE.npz OUT.npz --M 48 [--kf 5 --threads 2 --ks N --it 60 --mutate none|ties] [--allow_unraw]
+    python3 sixth_grid.py STATE.npz OUT.npz --M 48 [--kf 5 --threads 2 --ks N --it 200 --mutate none|ties] [--allow_unraw]
+    python3 sixth_grid.py STATE.npz OUT.json --ks_check=650 [--threads 1] [--allow_unraw]
 
 The state is resampled to --M points (Moebius parameter of the horizon series 0, sixth_walk.py's prep) and its harmonics above
 --kf are tied by its own ratios. The solve is ladder_reduce.py's Lyapunov-Schmidt reduction with every factor frozen: the
-Jacobian is taken once, at the start (with its quad-double columns, minutes at M 48), U and V are its k = kf + 1 weakest left and
-right directions, and the bordered system F(z) + U s = 0, V.(w (z - z0)) = t is iterated with those factors on quad-double
-residuals. ds/dt, k by k, comes from the same factors and is held too: s = 0 does not depend on it, only the speed. The outer
-iteration t <- t - (ds/dt)^-1 s ends at a step of 1e-10 or less. Plain Newton without the held directions takes a step of 5e-2
-from such a start at D 74. Where an inner step is not 2 times shorter than the one before while above 1e-9, the factors are
-taken again. One direction of the highest harmonics sees two almost equal roots and converges linearly, with Delta at rest, so
-an inner step of 1e-11 or less that no longer halves ends the inner iteration. Where the solution's own ties then differ from
-those used by more than 1e-9, it is solved again with them. OUT.npz and OUT.npz.jsonl are ladder_solve.py's state and record,
-so that fourth_solution_low.py reads them. --mutate=ties multiplies the first tie by 1.1: the run then converges to another
-Delta, which the comparison with the unmutated run shows.
+Jacobian is taken once (with its quad-double columns, minutes at M 48; after two steps once more where the start has fewer
+points), U and V are its k = kf + 1 weakest left and right directions, and the bordered system F(z) + U s = 0,
+V.(w (z - z0)) = t is iterated with those factors on quad-double residuals. ds/dt, k by k, comes from the same factors and is
+held too: s = 0 does not depend on it, only the speed. The outer iteration t <- t - (ds/dt)^-1 s ends at a step of 1e-10 or
+less. The inner steps are mixed (Anderson), a direction the factors correct slowly is added to them, and an inner iteration
+whose s has settled ends. All this needs a start close to the solution: the horizon rows are strongly quadratic in the highest
+harmonics, so from a state with another grid or other ties the iteration fails (exit 1) and ladder_8up_double.py is the way.
+Where the solution's own ties then differ from those used by more than 1e-9, it is solved again with them. OUT.npz and
+OUT.npz.jsonl are ladder_solve.py's state and record, so that fourth_solution_low.py reads them. --mutate=ties multiplies the
+first tie by 1.1: the run then converges to another Delta, or not at all, which the comparison with the unmutated run shows.
+--ks_check solves nothing: it writes how far the horizon rows of STATE move between its own horizon series and one of that many
+terms, and exits 1 above 1e-25 (at D 63 a series of 30 terms must fail).
 """
 import argparse
 import hashlib
@@ -28,7 +31,7 @@ sys.path.insert(0, HERE)
 import mpmath as mp  # noqa: E402
 import numpy as np  # noqa: E402
 
-from form_s import resample_s  # noqa: E402
+from form_s import make_solver_s, resample_s  # noqa: E402
 from ladder_reduce import C, Reduced, move  # noqa: E402
 from ladder_solve import setup  # noqa: E402
 from ladder_8up_full import delta  # noqa: E402
@@ -217,17 +220,40 @@ def ties(z, M, kf):
     return {n: v for n, v in own_tail([C(np.asarray(p)) for p in z], M, kf, TOP)[1].items() if n > kf}
 
 
+def ks_check(state, out, ks2, threads, bar=1e-25):
+    """how far the horizon rows of a solved state move between its own horizon series and one of ks2 terms; exit 1 over bar"""
+    z8, meta = load_o(state)
+    M, K, ks = int(meta["M"]), len(meta["nodes"]), int(meta["ks"])
+    with mp.workdps(60):
+        D = mp.mpf(meta["D_str"])
+    rows = {}
+    for n in (ks, ks2):
+        solver = make_solver_s(D, M, meta["nodes"], segs=meta["segs"], mob=float(meta.get("hmob", 0.0) or 0.0),
+                               kfreeze=meta.get("kfreeze", 13), kt=int(meta.get("kt", 36)), kc=int(meta["kc"]), ks=n, threads=threads)
+        rows[n] = [np.asarray(q)[K * 3 * M:(K + 1) * 3 * M] for q in solver.residual_s(z8)]
+    moved = float(np.abs(sum(a - b for a, b in zip(rows[ks], rows[ks2]))).max())
+    rec = dict(state=os.path.basename(state), D=meta["D_str"], M=M, last_node=meta["nodes"][-1], ks=ks, ks2=ks2, moved=moved,
+               horizon_F=float(np.abs(rows[ks][0] + rows[ks][1]).max()))
+    with open(out, "w") as f:
+        json.dump(rec, f)
+    print(f"D {rec['D']}, M {M}, last node {rec['last_node']}: horizon rows move by {moved:.1e} from ks {ks} to {ks2} "
+          f"(all its rows, imposed or not, |F| {rec['horizon_F']:.1e}): {'PASS' if moved <= bar else 'FAIL'}", flush=True)
+    return 0 if moved <= bar else 1
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("state")
     ap.add_argument("out")
-    for name, value in (("M", 48), ("kf", 5), ("threads", 2), ("ks", 0), ("it", 200)):
+    for name, value in (("M", 48), ("kf", 5), ("threads", 2), ("ks", 0), ("it", 200), ("ks_check", 0)):
         ap.add_argument(f"--{name}", type=int, default=value)
     ap.add_argument("--mutate", default="none", choices=["none", "ties"])
     ap.add_argument(FLAG, action="store_true", help=HELP)
     a = ap.parse_args()
     mp.mp.dps = 70
     require_raw(a.out, allow=a.allow_unraw)
+    if a.ks_check:
+        return ks_check(a.state, a.out, a.ks_check, a.threads)
     t0 = time.time()
     z8, meta = load_o(a.state)
     M0, M, K = int(meta["M"]), a.M, len(meta["nodes"])
