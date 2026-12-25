@@ -353,6 +353,87 @@ theorem cone_exists {κ N a b χb : ℝ} (hκ : 0 ≤ κ) (hN : 0 < N) (ha : 1 <
   rw [← this]
   exact hderiv y hy
 
+/-! ### Uniqueness, and the solution on all of (1, b] -/
+
+/-- Two solutions of dχ/dy = `fld` in the cone on [a, b] with the same value at b agree on [a, b]. -/
+theorem cone_unique {κ N a b : ℝ} {χ₁ χ₂ : ℝ → ℝ} (hκ : 0 ≤ κ) (ha : 1 < a)
+    (hf₁ : ∀ y ∈ Icc a b, HasDerivWithinAt χ₁ (fld κ N y (χ₁ y)) (Icc a b) y)
+    (hc₁ : ∀ y ∈ Icc a b, 0 < χ₁ y ∧ y * χ₁ y < 1)
+    (hf₂ : ∀ y ∈ Icc a b, HasDerivWithinAt χ₂ (fld κ N y (χ₂ y)) (Icc a b) y)
+    (hc₂ : ∀ y ∈ Icc a b, 0 < χ₂ y ∧ y * χ₂ y < 1) (hb : χ₁ b = χ₂ b) : EqOn χ₁ χ₂ (Icc a b) := by
+  obtain ⟨K, hK⟩ := clField_lipschitz (κ := κ) (N := N) (b := b) hκ ha
+  have hmem : ∀ {y χ : ℝ}, y ∈ Icc a b → 0 < χ → y * χ < 1 → χ ∈ Icc 0 (1 / y) := by
+    intro y χ hy h0 h1
+    have hyp : 0 < y := by linarith [hy.1]
+    exact ⟨h0.le, by rw [le_div_iff₀ hyp]; linarith⟩
+  have hnhds : ∀ t ∈ Ioc a b, Icc a b ∈ 𝓝[≤] t := fun t ht =>
+    mem_nhdsLE_iff_exists_Icc_subset.2 ⟨a, ht.1, Icc_subset_Icc le_rfl ht.2⟩
+  refine ODE_solution_unique_of_mem_Icc_left (v := fun y χ => fld κ N y χ) (s := fun y => Icc 0 (1 / y)) (K := K)
+    (fun t ht => ?_) (fun y hy => (hf₁ y hy).continuousWithinAt) (fun t ht => ?_)
+    (fun t ht => ?_) (fun y hy => (hf₂ y hy).continuousWithinAt) (fun t ht => ?_) (fun t ht => ?_) hb
+  · refine LipschitzOnWith.of_dist_le_mul fun x hx y hy => ?_
+    have h := (hK t ⟨ht.1.le, ht.2⟩).dist_le_mul x y
+    have ex : clField κ N t x = fld κ N t x := by unfold clField; rw [cl_of_mem hx.1 hx.2]
+    have ey : clField κ N t y = fld κ N t y := by unfold clField; rw [cl_of_mem hy.1 hy.2]
+    rw [ex, ey] at h
+    exact h
+  · exact (hf₁ t ⟨ht.1.le, ht.2⟩).mono_of_mem_nhdsWithin (hnhds t ht)
+  · exact hmem ⟨ht.1.le, ht.2⟩ (hc₁ t ⟨ht.1.le, ht.2⟩).1 (hc₁ t ⟨ht.1.le, ht.2⟩).2
+  · exact (hf₂ t ⟨ht.1.le, ht.2⟩).mono_of_mem_nhdsWithin (hnhds t ht)
+  · exact hmem ⟨ht.1.le, ht.2⟩ (hc₂ t ⟨ht.1.le, ht.2⟩).1 (hc₂ t ⟨ht.1.le, ht.2⟩).2
+
+
+/-- **The solution exists on all of (1, b], down to w = 0.** For κ ≥ 0, N > 0 and a start 0 < χ_b, b χ_b < 1 there is one
+χ on (1, b] with dχ/dy = `fld` and 0 < χ, y χ < 1: the solutions of `cone_exists` for a ↓ 1 agree where they meet
+(`cone_unique`). -/
+theorem cone_exists_Ioc {κ N b χb : ℝ} (hκ : 0 ≤ κ) (hN : 0 < N) (hb : 1 < b) (h0 : 0 < χb) (h1 : b * χb < 1) :
+    ∃ χ : ℝ → ℝ, χ b = χb ∧ (∀ y ∈ Ioc 1 b, HasDerivWithinAt χ (fld κ N y (χ y)) (Ioc 1 b) y) ∧
+      ∀ y ∈ Ioc 1 b, 0 < χ y ∧ y * χ y < 1 := by
+  have hex : ∀ a : ℝ, 1 < a → a ≤ b → ∃ χ : ℝ → ℝ, χ b = χb ∧
+      (∀ y ∈ Icc a b, HasDerivWithinAt χ (fld κ N y (χ y)) (Icc a b) y) ∧
+      ∀ y ∈ Icc a b, 0 < χ y ∧ y * χ y < 1 := fun a ha hab => cone_exists hκ hN ha hab h0 h1
+  choose! sol hsol using hex
+  let χ : ℝ → ℝ := fun y => sol ((1 + y) / 2) y
+  have hagree : ∀ a, 1 < a → a ≤ b → ∀ y ∈ Icc a b, χ y = sol a y := by
+    intro a ha hab y hy
+    have hy1 : 1 < y := lt_of_lt_of_le ha hy.1
+    have ha' : 1 < (1 + y) / 2 := by linarith
+    have ha'y : (1 + y) / 2 ≤ y := by linarith
+    have ha'b : (1 + y) / 2 ≤ b := ha'y.trans hy.2
+    have hm : 1 < max a ((1 + y) / 2) := lt_max_of_lt_left ha
+    have hsub : Icc (max a ((1 + y) / 2)) b ⊆ Icc a b := Icc_subset_Icc (le_max_left _ _) le_rfl
+    have hsub' : Icc (max a ((1 + y) / 2)) b ⊆ Icc ((1 + y) / 2) b := Icc_subset_Icc (le_max_right _ _) le_rfl
+    have hu := cone_unique (κ := κ) (N := N) (a := max a ((1 + y) / 2)) (b := b) hκ hm
+      (χ₁ := sol ((1 + y) / 2)) (χ₂ := sol a)
+      (fun z hz => ((hsol _ ha' ha'b).2.1 z (hsub' hz)).mono hsub')
+      (fun z hz => (hsol _ ha' ha'b).2.2 z (hsub' hz))
+      (fun z hz => ((hsol a ha hab).2.1 z (hsub hz)).mono hsub)
+      (fun z hz => (hsol a ha hab).2.2 z (hsub hz))
+      (by rw [(hsol _ ha' ha'b).1, (hsol a ha hab).1])
+    exact hu ⟨max_le hy.1 ha'y, hy.2⟩
+  have hχb : χ b = χb := (hsol _ (by linarith) (by linarith)).1
+  refine ⟨χ, hχb, fun y hy => ?_, fun y hy => ?_⟩
+  · have ha : 1 < (1 + y) / 2 := by linarith [hy.1]
+    have hay : (1 + y) / 2 < y := by linarith [hy.1]
+    have hab : (1 + y) / 2 ≤ b := hay.le.trans hy.2
+    have h := (hsol _ ha hab).2.1 y ⟨hay.le, hy.2⟩
+    have hnb : Icc ((1 + y) / 2) b ∈ 𝓝[Ioc 1 b] y := by
+      refine mem_nhdsWithin.2 ⟨Ioi ((1 + y) / 2), isOpen_Ioi, hay, ?_⟩
+      intro z hz
+      exact ⟨hz.1.le, hz.2.2⟩
+    have h2 := h.mono_of_mem_nhdsWithin hnb
+    have hev : χ =ᶠ[𝓝[Ioc 1 b] y] sol ((1 + y) / 2) := by
+      filter_upwards [hnb] with z hz
+      exact hagree _ ha hab z hz
+    have hyv : χ y = sol ((1 + y) / 2) y := rfl
+    rw [hyv]
+    exact h2.congr_of_eventuallyEq hev hyv
+  · have ha : 1 < (1 + y) / 2 := by linarith [hy.1]
+    have hay : (1 + y) / 2 < y := by linarith [hy.1]
+    have hab : (1 + y) / 2 ≤ b := hay.le.trans hy.2
+    exact (hsol _ ha hab).2.2 y ⟨hay.le, hy.2⟩
+
+
 /-! ### q > 0 from (S2) -/
 
 /-- **q > 0.** (S2) is x q′ = (n − 1 + q)(P − q) with P = p² + m². If P > 0 on [a, b], n > 1 and q(a) > 0, then q > 0
