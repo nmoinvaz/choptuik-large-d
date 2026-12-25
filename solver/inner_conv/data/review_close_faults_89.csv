@@ -17,8 +17,8 @@ F14,the count of dropped positions divided by 4,0,0,0,0,0
 F15,the scale of the stored integers 2 times too large,0,0,1,43,0
 F16,the radius of Delta 1000 times too small,0,0,0,16,0
 F17,the radius of the change of c 1000 times smaller than r_min,0,0,0,0,0
-F18,the strict check of the vector at r/100,0,0,0,0,0
+F18,the strict check of the vector at r/100,1,0,0,0,0
 F19,the quadratic term of the row of dE dropped,0,0,0,0,0
 F20,the column bound of |mu c| 100 times smaller,0,0,0,0,0
-F21,cone_holds (e m^2 < rho in exact fractions) always false,0,1,0,0,0
-F22,the strict test of the vector accepts every vector,0,0,0,0,0
+F21,cone_holds (e m^2 < rho in exact fractions) always false,0,1,1,0,0
+F22,the strict test of the vector accepts every vector,1,0,0,0,0

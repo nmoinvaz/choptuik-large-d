@@ -50,7 +50,7 @@ FAULTS = [
      "a sign of omega: nk_point's omega read with the wrong sign", None),
     ("F09", CC, [("e1=e / (1 - e)", "e1=e")], "e1 = e/(1-e) taken as e", None),
     ("F10", CC, [('m = n["nc"] + a', 'm = n["nc"]')], "the bound m of |c| without the change a", None),
-    ("F11", PT, [("rt = Fraction(tr) * Fraction(1006, 1000)", "rt = Fraction(tr) * 100")],
+    ("F11", PT, [("rt, ru = Fraction(tr) * Fraction(1006, 1000), Fraction(tr) / Fraction(1006, 1000)", "rt = ru = Fraction(tr) * 100")],
      "nk_point's r read 100 times too large", None),
     ("F12", PT, [("d = distance(Y, w, rho, Yt, wt, rhot, rho, packed=True)", "d = distance(Y, w, rho, Yt, wt, rhot, rho, packed=False)")],
      "pack() slack left out at the call", None),
@@ -61,7 +61,7 @@ FAULTS = [
     ("F16", PT, [('arb(0, rec["rmin"])', 'arb(0, rec["rmin"] / 1000)')], "the radius of Delta 1000 times too small", None),
     ("F17", PT, [('rec["rmax"], "cone" if mutate == "cone" else None)', 'rec["rmin"] / 1000, "cone" if mutate == "cone" else None)')],
      "the radius of the change of c 1000 times smaller than r_min", None),
-    ("F18", CC, [("t = rows(v, r, n, mc, mut)", "t = rows(v, r / 100, n, mc, mut)")],
+    ("F18", CC, [('t = rows(v, r / 100 if mut == "strict_r" else r, n, mc, mut)', "t = rows(v, r / 100, n, mc, mut)")],
      "the strict check of the vector at r/100", None),
     ("F19", CC, [("e2 = p * (1 + e1 * rho * nE) + e1 * rho * ee * (nP + p + 2 * nE) + e1 * rho * ee * ee",
                   "e2 = p * (1 + e1 * rho * nE) + e1 * rho * ee * (nP + p + 2 * nE)")],
@@ -70,7 +70,7 @@ FAULTS = [
      "the column bound of |mu c| 100 times smaller", None),
     ("F21", PT, [('return e * (m * Fraction(1, 2) if FAULT == "c05" else m) ** 2 < rho', "return False")],
      "cone_holds (e m^2 < rho in exact fractions) always false", None),
-    ("F22", CC, [("if all(t[i] < v[i] for i in range(4)):", "if True:")],
+    ("F22", CC, [('return t if mut == "strict" or all(t[i] < v[i] for i in range(4)) else None', "return t")],
      "the strict test of the vector accepts every vector", None),
 ]
 

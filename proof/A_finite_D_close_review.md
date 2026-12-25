@@ -6,6 +6,10 @@ section 1 was derived from [A_all.md](A_all.md) 1, 6, 7 before I read `c_change_
 [AGENTS.md](../AGENTS.md). Code in `solver/inner_conv`: `review_close_89.py`, `review_close_faults_89.py`,
 `data/review_close_faults_89.csv`. No reviewed file is edited.
 
+**Since this review** the diffs of findings 2 to 5 are in the files, and `verified` has the control section 5 asks for.
+The fault table was run again on that code: F18 and F22 are now seen and F21 fails the verdict itself, so the checks see
+7 of the 22 faults, 9 with `--check`. Findings 1 and 6 are left as they are.
+
 ## Verdict
 
 No number moves: a bound, a solver and a distance of my own reproduce every verdict. Six findings, none changes one:
