@@ -15,7 +15,7 @@ NKNodes that shares only the statements with the Lean. Pure Python (complex floa
 
     python3 review/check_leanreal.py                exit 0
     python3 review/check_leanreal.py --mutate=NAME  exit 1, for each NAME in
-                                                    refl_omega refl_conj lip_scale bop gap sign ez tail gain
+                                                    refl_omega refl_conj lip_scale bop gap sign ez tail gain riesz bern ezweak
 """
 import cmath
 import json
@@ -321,9 +321,39 @@ def gain():
               max((1 + abs(m)) / abs(2 * j + 1 + 1j * m * w) for j in (0, 1, 2, 5, 30) for m in (-200, -31, -7, -1, 0, 1, 2, 9, 64, 500)) <= bound)
 
 
+def riesz():
+    for d in (1, 2, 5, 11):
+        a = [random.gauss(0, 1) for _ in range(d + 1)]
+        t = lambda th: sum(a[k] * math.cos(k * th) for k in range(d + 1))
+        dt = lambda th: -sum(k * a[k] * math.sin(k * th) for k in range(d + 1))
+        psi = [(2 * k + 1) * math.pi / (2 * d) for k in range(2 * d)]
+        w = [1 / math.sin(p / 2) ** 2 for p in psi]
+        sgn = (lambda k: (-1) ** k) if MUT != "riesz" else (lambda k: (-1) ** (k + 1))
+        err = max(abs(sum(sgn(k) * w[k] * t(th + psi[k]) for k in range(2 * d)) - 4 * d * dt(th)) for th in (0.0, 0.37, 1.9, 4.4))
+        check(f"riesz d={d}", err < 1e-8 * (1 + 4 * d * d), f"({err:.1e}); sum w = {sum(w):.6f} vs {4 * d * d}")
+        sup = max(abs(t(2 * math.pi * i / 4000)) for i in range(4000))
+        supd = max(abs(dt(2 * math.pi * i / 4000)) for i in range(4000))
+        bound = d * sup if MUT != "bern" else d * sup / 2
+        check(f"bernstein d={d}", supd <= bound * (1 + 1e-9), f"(sup t' {supd:.3f}, d sup t {bound:.3f})")
+    N = 25
+    for d in (2, 6, 11):
+        worst = 0.0
+        for trial in range(30):
+            cf = [random.gauss(0, 1) for _ in range(d + 1)]
+            if trial == 0:
+                cf = [0.0] * d + [1.0]
+            p = lambda x: sum(cf[k] * math.cos(k * math.acos(max(-1, min(1, x)))) for k in range(d + 1))
+            m = max(abs(p(math.cos((2 * j + 1) * math.pi / (2 * N)))) for j in range(N))
+            sup = max(abs(p(-1 + 2 * i / 4000)) for i in range(4001))
+            c = 1 - math.pi * d / (2 * N) if MUT != "ezweak" else 1.0
+            worst = max(worst, sup * c / m)
+        check(f"ez weak d={d}", worst <= 1.0 + 1e-9, f"(largest ratio {worst:.4f})")
+
+
 reflect()
 lip()
 gain()
+riesz()
 bop()
 centers()
 nodes()
