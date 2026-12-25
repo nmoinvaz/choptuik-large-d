@@ -19,6 +19,7 @@ from flint import acb, acb_mat, arb, arb_mat, ctx
 ap = argparse.ArgumentParser()
 ap.add_argument("--mutate", default="")
 ap.add_argument("--scan", action="store_true", help="look for members missing from the table")
+ap.add_argument("--D", type=int, nargs="*", help="dimensions of the scan")
 args = ap.parse_args() if __name__ == "__main__" else ap.parse_args([])
 ctx.prec = 300
 P = 90
@@ -118,13 +119,19 @@ def cone(n, N, w0, jm=220):
 W0 = arb("0.015")
 
 
+SCAN = 24
+
+
 def mismatch(n, N):
     n, N = arb(n), arb(N)
-    F = centre(n, N, 1 / (1 + W0) ** 2)
-    psi = 1 - F / (1 + W0)
-    ps, tail = cone(n, N, W0)
-    if not tail < 1e-30:
-        raise ArithmeticError(f"series at the cone not converged: n = {n}, N = {N}, tail {tail}")
+    w0 = W0
+    ps, tail = cone(n, N, w0)
+    while not tail < 1e-30:                       # the radius of the series falls as N comes near 1
+        w0 = w0 / 2
+        if w0 < 1e-5:
+            raise ArithmeticError(f"series at the cone not converged: n = {n}, N = {N}, tail {tail}")
+        ps, tail = cone(n, N, w0)
+    psi = 1 - centre(n, N, 1 / (1 + w0) ** 2) / (1 + w0)
     return psi - ps
 
 
@@ -194,11 +201,11 @@ if __name__ == "__main__":
 
     if args.scan:
         print("Scan for members between N = n/2 and row 5: sign changes of the mismatch inside each (l, l+1)")
-        for D in (4, 5, 6, 7, 8, 12, 16, 22):
+        for D in args.D or (4, 5, 6, 7, 8, 12, 16, 22):
             n = D - 2
             found = []
             for l in range(n // 2, n // 2 + 7):
-                g = [max(l, n / 2) + (l + 1 - max(l, n / 2)) * (i + 0.5) / 60 for i in range(60)]
+                g = [max(l, n / 2) + (l + 1 - max(l, n / 2)) * (i + 0.5) / SCAN for i in range(SCAN)]
                 g = [x for x in g if x > 1.02]
                 val = [float(mismatch(n, x)) for x in g]
                 for x0, x1, f0, f1 in zip(g, g[1:], val, val[1:]):

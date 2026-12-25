@@ -23,6 +23,8 @@ import paper_review_members as M
 
 MUT = "--mutate" in sys.argv
 KJ = 26
+XI = 0.012
+RT = 1e-10
 bad = 0
 
 
@@ -85,9 +87,9 @@ def cone_series(n, N, xc, K):
 
 def solve(n, N):
     k2, b, rhs, u0, x0 = background(n, N)
-    ev = lambda l, u: u[0] / math.exp(l) - 1 - 0.012
+    ev = lambda l, u: u[0] / math.exp(l) - 1 - XI
     ev.terminal = True
-    s = solve_ivp(rhs, (math.log(x0), 5), u0, method="DOP853", rtol=1e-12, atol=1e-15, events=ev, dense_output=True)
+    s = solve_ivp(rhs, (math.log(x0), 5), u0, method="DOP853", rtol=1e-13, atol=1e-17, events=ev, dense_output=True)
     lm = s.t[-1]
     cm, qm, pm, mm = s.y[:, -1]
     # locate the cone: x_c such that the series evaluated at xm gives c(xm)
@@ -96,7 +98,7 @@ def solve(n, N):
         xi = math.exp(lm) / xc - 1
         return xc * np.polyval(c[::-1], xi) - cm
     xm = math.exp(lm)
-    xc = brentq(miss, xm * 1.0001, xm * 1.35, xtol=1e-14)
+    xc = brentq(miss, xm * 1.0001, xm * 1.6, xtol=1e-14)
     ser = cone_series(n, N, xc, -b)
     xi = xm / xc - 1
     err = max(abs(np.polyval(a[::-1], xi) - v) for a, v in zip(ser[1:], (qm, pm, mm)))
@@ -133,7 +135,7 @@ def det_factory(n, N, S):
         dm = 2 * f2 * x * x - x * lam
         # dq from x dq' = (n-1)(2 P dp + 2 M dm - dq), P dp + M dm ~ x^2: dq = (n-1)(2PdP+2MdM)/(n+1)
         dq = (n - 1) * (2 * P * dp + 2 * Mm * dm) / (n + 1)
-        r = solve_ivp(lin, (math.log(x0), lm), np.array([dq / 2, dq, dp, dm], complex), args=(lam,), method="DOP853", rtol=1e-10, atol=1e-16)
+        r = solve_ivp(lin, (math.log(x0), lm), np.array([dq / 2, dq, dp, dm], complex), args=(lam,), method="DOP853", rtol=RT, atol=1e-20)
         return r.y[:, -1]
 
     def cone(lam):
@@ -231,6 +233,8 @@ if __name__ == "__main__":
         D, js = t.split(":")
         D = float(D)
         n = D - 2
+        # the part that is not analytic is (x/x_cone - 1)^(about N): match further out when N is large
+        XI, KJ, RT = (0.012, 26, 1e-10) if n < 4 else (0.06, 40, 1e-11) if n < 8 else (0.2, 70, 1e-12)
         for j in map(int, js.split(",")):
             if j == 0:
                 N = (n + 1) / 2
