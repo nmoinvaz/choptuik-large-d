@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
-"""mode_cut_ball.py: criterion (**) of proof/A_all_modes_cut.md in ball arithmetic (python-flint arb/acb) for one centre and one head (J, N) (#361, P13).
+"""mode_cut_ball.py: criterion (**) of proof/A_all_modes_cut.md in ball arithmetic (python-flint arb/acb) for one centre and one head (J, N) (#361, P13; proof/A_all_modes_cut.md section 9).
 
-    mode_cut_ball.py check   CENTRE.json --J=12 --N=20 [--prec=192]        the ball matrices of the head against mode_second.lam_nu (float64)
-    mode_cut_ball.py prop    CENTRE.json --J=20 --N=40 --K=64 --m=30 --prec=128 --out=DIR     enclosed Taylor steps, monodromy, radius of the balls
-    mode_cut_ball.py resolv  CENTRE.json --J=.. --N=.. --K=.. --m=.. --dir=DIR               verified Schur form and resolvent bounds (Lemma 4)
-    mode_cut_ball.py run     CENTRE.json --J=.. --N=.. ...                                    everything, one row of data/mode_cut_ball.csv
-    mode_cut_ball.py selftest | controls                                                     planted systems and the mutations (each exits 1)
+    mode_cut_ball.sh CENTRE.json RAWDIR J N [PROCS]       the whole run for solution 2 (profile, steps, chain, Schur form, cells, assembly); appends a row to data/mode_cut_ball.csv; exit 0 when (**) holds and the count is 5
+    mode_cut_ball.py profile CENTRE --Js=80 --JM=128 --NUc=90 --nth=1280 --af=0.2 --q=0.8 --abs=1.37e-20 --tailmult=2e4 --kappa=1e-4 --sigmas=... --Ns=101 --procs=4 --out=CACHE.npz [--ref=FLOAT_CACHE.npz]
+    mode_cut_ball.py run CENTRE --J=80 --N=101 --K=256 --m=40 --prec=128 --sprec=96 --procs=4 --want=5 --cache=CACHE.npz --dir=STEPS --csv=data/mode_cut_ball.csv --label=...   resumable: steps, M.txt, rows.npz, eta.npz, cb_*.npz in --dir
+    mode_cut_ball.py prop CENTRE --J=40 --N=101 --K=256 --m=36 --prec=128 --out=DIR [--only=k,..] [--csv=data/mode_cut_ball_radius.csv]     enclosed Taylor steps and the monodromy's radius (--only: timing)
+    mode_cut_ball.py rem CENTRE --J=80 --N=101                        the remainder bound of Lemma T over K and m
+    mode_cut_ball.py planted [--L=24 --J=12 --beta=3.0 --K=64 --m=24 --expect=close|refuse --csv=data/mode_cut_ball.csv --label=...]    a planted system proved end to end against float64 DOP853
+    mode_cut_ball.py compare --float=mode_cut_RUN.csv --ball=data/mode_cut_ball.csv [--label=..]       float64 numbers of mode_cut.py run against these bounds
+    mode_cut_ball.py check CENTRE --J=8 --N=20 | taylor CENTRE | rescheck CENTRE --dir=STEPS --K=64 | plant CENTRE --dir=STEPS --K=64 | controls CENTRE      checks; `controls` runs each with its mutation (exit 1)
 
-Every bound is made in python-flint balls and rounded outward.  Trusted: python-flint 0.9.0 / FLINT 3.6.0 (arb, acb, acb_mat), the JSON parser (the data), numpy/scipy only to *guess* (a float64
-Schur form, a Sylvester solution, eigenvectors) that is then verified in balls, and the float64 majorants of mode_tail.py (named in the output).  --mutate=NAME makes the check of its command exit 1."""
+Every bound is made in python-flint balls and rounded outward.  Trusted: python-flint 0.9.0 / FLINT 3.6.0 (arb, acb, acb_mat), the JSON parser (the data), numpy/scipy only to *guess* (a float64 Schur form, a Sylvester solution,
+eigenvectors) that is then verified in balls, the float64 majorants of mode_tail.py (sequences, tails, allowances: nonnegative sums, factor 1 + 1e-12 each), float64 sums of the upper bounds made here (factor 1 + 1e-9).
+Needs no 80-bit np.longdouble.  --mutate=NAME makes the check of its command exit 1.  Output goes to the paths given (the raw-data repository's task folder for a real run); data/mode_cut_ball.csv and data/mode_cut_ball_radius.csv
+are written by `run` / `planted` / `prop` with --csv (mode_cut_ball.sh passes it)."""
 import csv
 import json
 import math
@@ -271,7 +276,9 @@ def cmd_prop(path):
     H = build_head(path, J, N); rem = make_steps(H, K, m, d, procs); ctx.prec = PREC
     if "only" in KW: say(f"only steps {KW['only']} done (timing run), peak memory {peak_gb()[0]:.2f} GB, children {peak_gb()[1]:.2f} GB"); return 0
     M = load_chain(d, K); mr = max(max(fup(x.real.rad()), fup(x.imag.rad())) for x in M.entries()); A = abs_up(M)
-    say(f"J={J} N={N} K={K} m={m} prec={PREC}: monodromy |M|_F {np.linalg.norm(A):.4e}, max entry radius {mr:.2e}, Frobenius radius {rad_fro(M):.2e}  ({time.time() - t0:.0f} s)"); return 0
+    fr = rad_fro(M); say(f"J={J} N={N} K={K} m={m} prec={SPREC}: monodromy |M|_F {np.linalg.norm(A):.4e}, max entry radius {mr:.2e}, Frobenius radius {fr:.2e}  ({time.time() - t0:.0f} s)")
+    if "csv" in KW: csv_row(KW["csv"], dict(J=J, N=N, K=K, m=m, step_bits=SPREC, taylor_rem=rem, max_entry_radius=mr, frobenius_radius=fr, amplification=mr / max(rem, 2.0 ** -SPREC), normM_F=float(np.linalg.norm(A))))
+    return 0
 
 
 # ---- Lemma 4: the verified Schur form and the resolvent on the circle -------------------------------------------------------------------------
@@ -375,7 +382,9 @@ def import_ms(JF, MF):
 
 def cmd_check(path):
     J, N = int(KW.get("J", 10)), int(KW.get("N", 20)); JF = J + 3; MF = int(KW.get("Mf", 215)); ctx.prec = int(KW.get("prec", 192)); t0 = time.time()
-    F = Fields(path, JF, MF); say(f"fields J<={JF}: {time.time() - t0:.1f} s"); H = Head(F, J, N); say(f"head n={H.n}, {len(H.ent)} entries, {len(H.nus)} harmonics: {time.time() - t0:.1f} s")
+    F = Fields(path, JF, MF); say(f"fields J<={JF}: {time.time() - t0:.1f} s"); H = Head(F, J, N)
+    if MUT == "dropentry": H.ent.remove((J + 1 + J - 1, J))                 # the entry k_(J-1) <- h_J left out
+    say(f"head n={H.n}, {len(H.ent)} entries, {len(H.nus)} harmonics: {time.time() - t0:.1f} s")
     ms = import_ms(JF, MF); Ff = ms.fld(path); Lam = ms.lam_nu(Ff, J, N); n = J + 1; worst = 0.0; bad = 0; rad = 0.0
     for e, (i, k) in enumerate(H.ent):
         r, j = divmod(i, n); c, jp = divmod(k, n)
@@ -385,7 +394,6 @@ def cmd_check(path):
             if dd > 1e-9 * max(abs(y), 1e-30) + 1e-22: bad += 1
     nz = sum(1 for r_ in range(2) for c_ in range(2) for j in range(n) for jp in range(n) if np.abs(Lam[r_, c_, j, jp]).max() > 0)
     ok = bad == 0 and nz == len(H.ent)
-    if MUT == "dropentry": ok = False
     say(f"entries {len(H.ent)} (float64 nonzero {nz}); relative difference to float64 {worst:.1e} (entries above 1e-12), {bad} out of tolerance; max ball radius {rad:.1e}")
     say(("PASS" if ok else "FAIL") + " check" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
 
