@@ -1,4 +1,4 @@
-log,start,control,D,M,precision,cut,left_out,F,constraint,top_harmonics,Delta,difference,ref_err,missing_Delta,stage_ends,seconds,memory_MB
+log,start,control,D,M,precision,cut,left_out,F,constraint,top_harmonics,Delta,measured_difference,ref_err,first_order_estimate,stage_ends,seconds,memory_MB
 d40_coef,d40n_M32.rts,--mutate=coef,40.020065,32,double-double,1e-2,68,7.95e-7,4.6e-6,5.5e-5,1.88747666549452610351208784,-0.000975,2e-15,,done,190.08,204
 d40_coef,d40n_M32.rts,--mutate=coef,40.020065,32,double-double,1e-3,62,7.41e-11,3.7e-6,5.2e-6,1.88741254387220503689417401,-0.00104,2e-15,,done,190.08,204
 d40_coef,d40n_M32.rts,--mutate=coef,40.020065,32,double-double,1e-7,59,3.04e-11,3.5e-6,4.7e-5,1.88721715904966071314382703,-0.00123,2e-15,,done,190.08,204

@@ -4,10 +4,10 @@
     python3 solver/rt/rt_large_D.py LOGS [--write] [--mutate=ref|dirs]
 
 LOGS is log/ of folder I1328-large-dh610 of the raw-data repository: cut_NAME.log of each `rtshoot newton --cut=...`,
-dirs_*.csv of its --dirs. One row per stage of the cut. difference is Delta minus hp/data/delta_all.csv's at the same D
-(D_exact there), empty where that table has no such D. missing_Delta, at a log's last stage, is the sum over the
-directions left out of |residual / singular value x pull on Delta|: a first-order estimate of what they could still
-change, not an enclosure. seconds and memory_MB are of the whole run, 4 threads.
+dirs_*.csv of its --dirs. One row per stage of the cut. measured_difference is Delta minus hp/data/delta_all.csv's at the same D
+(D_exact there), empty where that table has no such D. first_order_estimate, at a log's last stage, sums over the
+directions left out |residual / singular value x pull on Delta|: a first-order estimate of what they could still
+change, not an enclosure of the error. seconds and memory_MB are of the whole run, 4 threads.
 
 Prints the last stage of every log. Exits 1 when a run called a solve misses delta_all.csv by 1e-12 or more, or has a
 constraint of 1e-12 or more. A run made with --mutate is a control: it exits 1 when one passes. The script's own
@@ -28,7 +28,7 @@ import dd_parts  # noqa: E402
 
 OUT = os.path.join(HERE, "data", "rt_large_D.csv")
 COLUMNS = ["log", "start", "control", "D", "M", "precision", "cut", "left_out", "F", "constraint", "top_harmonics", "Delta",
-           "difference", "ref_err", "missing_Delta", "stage_ends", "seconds", "memory_MB"]
+           "measured_difference", "ref_err", "first_order_estimate", "stage_ends", "seconds", "memory_MB"]
 STAGE = re.compile(r"^stage (\S+) (done|NOT done): D (\S+) M (\d+), (\d+) left out, \|F\| (\S+); Delta (\S+); constraint (\S+), "
                    r"top quarter of harmonics (\S+),")
 BOUND = 1e-12
@@ -90,16 +90,16 @@ def main():
     bad = 0
     last = {r["log"]: r for r in rows}
     for name, r in last.items():
-        good = r["stage_ends"] == "done" and float(r["constraint"]) < BOUND and r["difference"] != "" and abs(float(r["difference"])) < BOUND
+        good = r["stage_ends"] == "done" and float(r["constraint"]) < BOUND and r["measured_difference"] != "" and abs(float(r["measured_difference"])) < BOUND
         control = "mutate" in r["control"] and "--mutate=dirs" not in opts
         if control:
             word = "WRONG: control passes" if good else "control fails, as it must"
         else:
             word = "solved" if good else "not solved"
-        wrong = control == good and (control or name in SOLVED)
+        wrong = good if control else not good and (name in SOLVED or "mutate" in r["control"])
         bad += wrong
         print(f"{name:16s} D {r['D']:>10s} M {r['M']:3s} cut {r['cut']:6s} out {r['left_out']:>3s} constraint {r['constraint']:8s} "
-              f"difference {r['difference'] or '-':10s} missing {r['missing_Delta'] or '-':8s} {r['seconds']:>8s} s {r['memory_MB']:>5s} MB  {word}")
+              f"difference {r['measured_difference'] or '-':10s} estimate {r['first_order_estimate'] or '-':8s} {r['seconds']:>8s} s {r['memory_MB']:>5s} MB  {word}")
     for name in SOLVED:
         if name not in last:
             bad += 1
