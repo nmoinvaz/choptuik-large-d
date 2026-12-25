@@ -159,19 +159,26 @@ def count(out, n0, n1, M, J):
     W, N = float(OPT.get("width", 3)), int(OPT.get("points", 12)); lo, hi = q[n0][2][0] - 1, q[n1][2][0] + 1; sz = lambda p: np.interp(p, [q[n][2][0] for n in q], [q[n][2][1] for n in q]); ra = lambda p: np.interp(p, [q[n][2][0] for n in q], [q[n][3] for n in q])
     cs = [(lo, -W), (hi, -W), (hi, W), (lo, W), (lo, -W)]; P = []
     for (p0, w0), (p1, w1) in zip(cs, cs[1:]): c = int(np.ceil(N * max(abs(p1 - p0) / 2, abs(w1 - w0) / 6))); P += [(p0 + (p1 - p0) * i / c, w0 + (w1 - w0) * i / c) for i in range(c)]
-    P.append(P[0]); _, _, a, wl, Y, Z = S[n0]; a *= float(OPT.get("a", 1)); Y, Z = (fit(revar(F, S[n0][2], a, J) if a != S[n0][2] else F, M, J) for F in (Y, Z)); st = np.array(q[n0][:2]); arg, tot, big = None, 0.0, 0.0
-    path = [(q[n0][2][0] - j / 4, -W * j / 4) for j in range(1, 4)] + P; moves = 3
-    for i, (p, r) in enumerate(path):
-        st = fsolve(lambda z: tail.conditions(*z) - [p, sz(p) + r], st); k, w = map(float, st); A = np.sqrt(ra(p) * law.power(k)) * w; Y = Y * (A / abs(Y[0, 0]))
-        if i > 0:                                                  # a new map keeps g small; it changes g by a factor without zeros, and the last point has the first one's map
-            b = a0 if i == len(path) - 1 else a * float(np.clip((0.1 / size) ** (1 / (J + 1)), 0.93, 1.07)); Y, Z = (fit(revar(F, a, b, J), M, J) for F in (Y, Z)); a = b
-        write(f"{out}/loop.in", M, J, a, w, Y, Z)
-        r_ = subprocess.run(["nice", "-n", "10", EXE, f"{out}/loop.in", f"{out}/loop.out", "1", OPT.get("threads", "1"), "40"], capture_output=True, text=True)
-        if r_.returncode: print(r_.stdout[-600:]); sys.exit("a held solve failed")
-        _, _, _, _, Y, Z = read(f"{out}/loop.out"); g = [complex(*map(float, x.split()[1:])) for x in r_.stdout.splitlines() if x.startswith("g ")][-1]; b1 = cmath.phase(g)
-        size = abs(g); a0 = a if i == moves else (a0 if i > moves else a)
-        if i > moves: d = (b1 - arg + np.pi) % (2 * np.pi) - np.pi; tot += d; big = max(big, abs(d)); print(f"  {i - moves:3d}  phase {p:+.3f}  size {r:+.2f}  A {A:.5f} omega {w:.5f}  |g| {abs(g):.3e}  arg {b1:+.3f}  step {d:+.3f}", flush=True)
-        arg = b1
+    P.append(P[0]); _, _, a, _, Y, Z = S[n0]; cur = dict(a=a * float(OPT.get("a", 1)), g=None, z=np.array(q[n0][:2])); Y, Z = (fit(revar(F, a, cur["a"], J), M, J) for F in (Y, Z)); cur.update(Y=Y, Z=Z)
+
+    def at(p, r, a=None):
+        """g at a point of the plane.  The map keeps |g| near 0.1, which changes g by a factor without zeros"""
+        z = fsolve(lambda z: tail.conditions(*z) - [p, sz(p) + r], cur["z"]); k, w = map(float, z); A = np.sqrt(ra(p) * law.power(k)) * w; Y, Z = cur["Y"] * (A / abs(cur["Y"][0, 0])), cur["Z"]
+        b = a or cur["a"] * (1 if cur["g"] is None else float(np.clip((0.1 / abs(cur["g"])) ** (1 / (J + 1)), 0.95, 1.05))); Y, Z = (fit(revar(F, cur["a"], b, J), M, J) for F in (Y, Z)); f = f"{out}/loop{n0}"
+        write(f + ".in", M, J, b, w, Y, Z); t = subprocess.run(["nice", "-n", "10", EXE, f + ".in", f + ".out", "1", OPT.get("threads", "1"), "40"], capture_output=True, text=True)
+        if t.returncode: return None
+        _, _, _, _, Y, Z = read(f + ".out"); cur.update(a=b, Y=Y, Z=Z, z=z, g=[complex(*map(float, x.split()[1:])) for x in t.stdout.splitlines() if x.startswith("g ")][-1]); return cur["g"]
+
+    for j in range(1, 9): at(q[n0][2][0] - min(j, 4) / 4, -W * min(j, 4) / 4)
+    a0, g0 = cur["a"], cur["g"]; tot, big, last, todo, i = 0.0, 0.0, P[0], [(x, 0) for x in P[1:]], 0
+
+    def turn(g1): return (cmath.phase(g1 / cur["old"]) if g1 is not None else 9.0)
+    while todo:
+        (p, r), depth = todo[0]; keep = dict(cur); cur["old"] = keep["g"]; d = turn(at(p, r))
+        if abs(d) > 0.9 and depth < 5: cur.clear(); cur.update(keep); todo[0] = ((p, r), depth + 1); todo.insert(0, (((last[0] + p) / 2, (last[1] + r) / 2), depth + 1)); continue
+        if abs(d) > 3: sys.exit("a held solve failed")
+        todo.pop(0); tot += d; big = max(big, abs(d)); last = (p, r); i += 1; print(f"  {i:3d}  phase {p:+.3f}  size {r:+.2f}  omega {cur['z'][1]:.5f}  |g| {abs(cur['g']):.3e}  step {d:+.3f}", flush=True)
+    while cur["a"] != a0: cur["old"] = cur["g"]; d = turn(at(*last, a=cur["a"] * float(np.clip(a0 / cur["a"], 0.97, 1.03)) if abs(a0 / cur["a"] - 1) > 0.03 else a0)); tot += d; big = max(big, abs(d))
     print(f"solutions {n0} to {n1}: winding number of g {tot / 2 / np.pi:+.4f} (largest step of the argument {big:.2f}), {n1 - n0 + 1} known zeros inside")
 
 
