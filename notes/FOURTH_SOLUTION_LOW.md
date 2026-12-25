@@ -1,7 +1,7 @@
 # The fourth echoing solution below D 46 (#1326, #1328)
 
 **Verdict.** The fourth echoing solution goes on below D 45, where it had never been solved. In Gundlach's form, on 48
-points, Δ(40) = 1.9678606038 and Δ(30) = 2.201959632. *Numerical evidence*, no bound.
+points, Δ(40) = 1.9678606038 and Δ(30) = 2.2019596329. *Numerical evidence*, no bound.
 
 `hp/data/fourth_solution_low.csv` has every point, written by `hp/fourth_solution_low.py` from the raw-data folder
 `I1326-fourth-macm3`. Its column `grade` marks a row on 48 points as a value and a row on 32 as a start.
@@ -30,7 +30,9 @@ The walk runs on 32 points in τ. At selected D the point is solved again on 48:
 
 The 32-point values are good to these differences only. They serve as starting states.
 
-Holding p1 to harmonic 33 instead of 23 moves Δ on 48 points by −7.8×10⁻¹¹ at D 42.75, +1.9×10⁻¹⁰ at D 35 and +1.3×10⁻⁹ at D 30.
+Holding p1 to harmonic 33 instead of 23 moves Δ on 48 points by −7.8×10⁻¹¹ at D 42.75, +1.9×10⁻¹⁰ at D 35 and +1.3×10⁻⁹
+at D 30. The D 30 row is the harmonic-33 solve, with that 1.3×10⁻⁹ as its error. Its grid error on 48 points is not
+measured: on 64 points the residual stayed at 1×10⁻¹⁷ to 2×10⁻¹⁷, short of the solver's target of 10⁻³¹.
 
 Three smaller changes, at D 39 and 42.75:
 
@@ -42,8 +44,9 @@ Three smaller changes, at D 39 and 42.75:
 
 The 48-point states map to the Reiterer–Trubowitz form (`solver/rt/rt_shoot_map.py`), matching to 2×10⁻⁹. `rtshoot`'s
 Newton leaves out the directions of singular values below 10⁻², which keep the seed's values: 93 to 96 of them at D 30
-to 35. From mapped seeds its Δ is the Gundlach value of the seed to 8×10⁻¹² at D 30, 32 and 35, with a constraint of
-5×10⁻¹¹ to 1.6×10⁻⁹. So there it checks the equations and is no second value of Δ.
+to 35. From mapped seeds its Δ is the Gundlach value of the seed to 9×10⁻¹² at D 30, 32 and 35, with a constraint of
+5×10⁻¹¹ to 1.6×10⁻⁹. So there it checks the equations and is no second value of Δ. The D 32 solve stopped at a
+residual of 9×10⁻¹⁰ and is not in the table.
 
 A walk that predicts each seed from RT's own states at D 35, 32 and 30 does not give one either:
 
