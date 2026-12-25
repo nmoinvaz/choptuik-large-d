@@ -160,8 +160,12 @@ def main():
                 return None
         cur = os.path.join(R, f"release_ls_h{harms[-1]}_D{DF}.npz")
         st = read(cur)
+        steps = {}
+        for r in (json.loads(x) for x in open(os.path.join(R, "release_ls.jsonl"))):
+            if r.get("accepted"):
+                steps[str(r["harm"])] = steps.get(str(r["harm"]), 0.0) + r["dDelta_full"]
         row = dict(solution=a.name, D=D, D_str=st["D_str"], M=int(st["meta"]["M"]), kf=harms[-1], ks=ks, kc=a.kc, mob=mob,
-                   Delta=mp.nstr(delta_of(st), 30), held_Delta=mp.nstr(delta_of(read(held)), 30),
+                   Delta=mp.nstr(delta_of(st), 30), held_Delta=mp.nstr(delta_of(read(held)), 30), steps=steps, F=st["meta"].get("F"),
                    forecast=mp.nstr(forecast, 20), spread=mp.nstr(spread, 3), h13_first_order=st["meta"].get("full_dDelta_first_order"),
                    state=cur, stage_seconds=sec, threads=a.threads, commit=commit, utc=time.strftime("%F %T", time.gmtime()))
         if a.h13 != "none":
