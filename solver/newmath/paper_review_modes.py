@@ -10,6 +10,7 @@ A mode exp(lam tau) from the centre is matched at an inner point to the three-pa
 shift of t.  Double precision, no proof.
 
   python3 solver/newmath/paper_review_modes.py [D:rows ...]     e.g. 4:0,1,2,3
+  python3 solver/newmath/paper_review_modes.py 4:1,2 --horizon   the horizon only, from two starts
   python3 solver/newmath/paper_review_modes.py 4:1 --mutate      drops lam in the p equation: must exit 1
 """
 import math
@@ -205,11 +206,11 @@ def count(n, N, S):
     return zs, w / (2 * math.pi), mx
 
 
-def horizon(n, N, S):
+def horizon(n, N, S, part=1.0):
     """continue past the cone in l = ln x with u = a^-2 = (n-1)/(n-1+q) and G = ln c; a trapped surface is u -> 0"""
     s, lm, xm, xc, ser, err, x0, b = S
     c, q, p, m = ser
-    xi = 0.008
+    xi = part * XI                                                # an error at the start grows like xi^-(about N)
     v0 = [math.log(xc * np.polyval(c[::-1], xi)), (n - 1) / (n - 1 + np.polyval(q[::-1], xi)), np.polyval(p[::-1], xi), np.polyval(m[::-1], xi)]
 
     def rhs(l, v):
@@ -235,7 +236,7 @@ if __name__ == "__main__":
         n = D - 2
         # the part that is not analytic is (x/x_cone - 1)^(about N): match further out when N is large
         XI, KJ, RT = (0.012, 26, 1e-10) if n < 4 else (0.06, 40, 1e-11) if n < 8 else (0.2, 70, 1e-12)
-        for j in map(int, js.split(",")):
+        for j in map(int, js.split(",")) if js else ():
             if j == 0:
                 N = (n + 1) / 2
             else:
@@ -247,6 +248,12 @@ if __name__ == "__main__":
                 N = float(M.root(M.arb(n), max(L + n / 2 - 0.08, fl + 1e-3), min(L + n / 2 + 0.1, fl + 1 - 1e-3)))
             S = solve(n, N)
             hz = horizon(n, N, S) if j else None
+            if j and "--horizon" in sys.argv:
+                h2 = horizon(n, N, S, 0.7)
+                ok = hz[2] and h2[2] and abs(hz[0] / h2[0] - 1) < 1e-3
+                bad += not ok
+                print(f"{'ok   ' if ok else 'FAIL '} D = {D:g} row {j}: a^-2 = 1e-4 at x/x_cone = {hz[0]:.5f}, from another start {h2[0]:.5f}", flush=True)
+                continue
             zs, w, mx = count(n, N, S)
             grow = [z for z in zs if abs(z - 1) > 1e-3]
             ok = len(grow) == j and abs(w - (j + 1)) < 0.02 and any(abs(z - 1) < 1e-4 for z in zs)
