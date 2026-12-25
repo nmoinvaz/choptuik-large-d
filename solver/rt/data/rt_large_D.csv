@@ -1,0 +1,8 @@
+log,start,control,D,M,precision,cut,left_out,F,constraint,top_harmonics,Delta,difference,ref_err,missing_Delta,stage_ends,seconds,memory_MB
+d40_coef,d40n_M32.rts,--mutate=coef,40.020065,32,double-double,1e-2,68,7.95e-7,4.6e-6,5.5e-5,1.88747666549452610351208784,-0.000975,2e-15,,done,190.08,204
+d40_coef,d40n_M32.rts,--mutate=coef,40.020065,32,double-double,1e-3,62,7.41e-11,3.7e-6,5.2e-6,1.88741254387220503689417401,-0.00104,2e-15,,done,190.08,204
+d40_coef,d40n_M32.rts,--mutate=coef,40.020065,32,double-double,1e-7,59,3.04e-11,3.5e-6,4.7e-5,1.88721715904966071314382703,-0.00123,2e-15,,done,190.08,204
+d40_coef,d40n_M32.rts,--mutate=coef,40.020065,32,double-double,1e-8,45,4.61e-14,1.8e-6,4.2e-4,1.88566416150319731433216656,-0.00279,2e-15,,done,190.08,204
+d40_coef,d40n_M32.rts,--mutate=coef,40.020065,32,double-double,1e-9,33,2.12e-18,1.8e-6,4.2e-4,1.88566095557290951788265884,-0.00279,2e-15,,done,190.08,204
+d40_coef,d40n_M32.rts,--mutate=coef,40.020065,32,double-double,1e-14,32,2.76e-22,1.7e-6,1.5e-4,1.88566138362092629258440140,-0.00279,2e-15,1.2e-02,done,190.08,204
+dirs40,d40_31.rts,,40.020065,32,quad-double,1e-31,16,1.02e-39,1.5e-15,9.8e-12,1.88845166449061428912948253,4.51e-16,2e-15,5.8e-15,done,155.68,413
