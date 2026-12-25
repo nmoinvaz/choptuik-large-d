@@ -75,7 +75,7 @@ def table(*flags):
     lim = [r for r in read(f"{d}/third_solution_limit.csv") if r["kind"] == "limit_Delta" and r["used"] == "7"]
     for r in lim: put({"known": "first"}.get(r["solution"], r["solution"]), INF, r["value"], (9,), "third_solution_limit.csv", "inner", err=r["error"])
     for r in read(f"{d}/solutions_newest.csv"):
-        put(NAMES[int(r["solution"]) - 1], INF if r["D"] == "inf" else r["D"], r["Delta"], (10,), r["source"], r["method"], r["M"], r["grade"])
+        put(NAMES[int(r["solution"]) - 1], INF if r["D"] == "inf" else r["D"], r["Delta"], (10,), r["source"], r["method"], r["M"], r["grade"], r["error"])
     for r in read(rt):
         put(NAMES[int(r["solution"]) - 1], r["D"], r["Delta"], (1, int(r["M"])), "solver/rt/data/rt_values.csv", "RT", r["M"], "preliminary" if float(r["constraint"]) > 1e-4 else "solved", secs=r["seconds"])
     best = {}

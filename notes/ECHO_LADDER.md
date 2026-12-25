@@ -77,7 +77,7 @@ rule (section 6). A row's error is the last change of Δ when two more harmonics
    `delta_error` is |F| times the gain of Δ, a worst case that is large at large D, and not the error.
 2. **The tail on its own quotients.** The held harmonics follow quotients read from the solution itself. The rows of the
    earlier stages (`ladder_solutions.csv`) and the own-tail solves (`solutions_newest.csv`) differ by up to 3×10⁻⁷ for
-   solution 3 (D 63 and 68), 3.7×10⁻⁶ for 5 (D 46), 7×10⁻⁵ for 4 (D 50) and 2.0×10⁻⁴ for 7 (D 74):
+   solution 3 (D 63 and 68), 3.9×10⁻⁷ for 5 (D 46, both on 32 points), 7×10⁻⁵ for 4 (D 50) and 2.0×10⁻⁴ for 7 (D 74):
    `hp/data/ladder_compare.csv`. Solution 7 at D 74 has two stages, and the step of the second, −3.9×10⁻⁶, did not
    foretell the 2.0×10⁻⁴. Solution 5 at D 46 frees harmonics 11 to 19 with steps of +2.0×10⁻⁷, −1.4×10⁻⁷, −1.4×10⁻⁷,
    +2.8×10⁻⁷ and +1.0×10⁻⁶: they do not shrink.
@@ -87,10 +87,21 @@ rule (section 6). A row's error is the last change of Δ when two more harmonics
 
 | solution | D | M 32, stage | Δ at M 32 | Δ at the finer grid | difference |
 |---|---|---|---|---|---|
-| 6 | 48 | 7 | 1.898943 | 1.899172 (M 48) | −2.3×10⁻⁴ |
 | 6 | 50 | 7 | 1.868303 | 1.867554 (M 64) | +7.5×10⁻⁴ |
 | 6 | 59 | 7 | 1.757390 | 1.757625 (M 48) | −2.3×10⁻⁴ |
 | 6 | 63 | 7 | 1.719159 | 1.719282 (M 48) | −1.2×10⁻⁴ |
+
+At D 46, with each state's tail tied to its own quotients (raw `I1326-owntails-fleet/records.csv`):
+
+| solution | Δ at M 32 | Δ at M 48 | difference |
+|---|---|---|---|
+| 3 | 1.860955037192 | 1.860955037191 | +1.0×10⁻¹² |
+| 4 | 1.878499439107 | 1.878499468593 | −2.9×10⁻⁸ |
+| 5 | 1.902515223462 | 1.902511965877 | +3.3×10⁻⁶ |
+| 6 | 1.932185032681 | 1.931095822690 | +1.1×10⁻³ |
+
+Each solution loses two to five more digits on 32 points than the one before it. So `solutions_newest.csv` marks the
+32-point rows of 5 and 6 preliminary, and its error column has this difference for the 32-point rows from D 45 to 51.
 
 Solution 6 is not resolved on 32 points: its Δ moves by 1.2×10⁻⁴ to 7.5×10⁻⁴ at 48 and 64. With each state's tail tied
 to its own quotients it moves by −8.8×10⁻⁴ at D 50 and +2.6×10⁻⁴ at D 59, and from 48 to 64 points by 2.0×10⁻⁸ at D 50
@@ -107,7 +118,7 @@ alike. A restart from a perturbed state is not quoted: it needs the raw states.
 |---|---|---|
 | null | the ladder solver on the first solution gives `delta_all.csv`'s Δ | yes: 2.2×10⁻¹⁶ at D 46 and 9.8×10⁻¹⁵ at D 52, inside the rows' `delta_error` of 2.8×10⁻¹⁵ and 5.6×10⁻¹⁴ |
 | smooth in D | each interior D, left out, comes back from its four nearest | solution 3 yes (6.5×10⁻⁷); 5 from D 48 up (3.5×10⁻⁷ there, 5×10⁻⁸ above), not at D 46 and 47 (1.7×10⁻⁶, 1.1×10⁻⁶); 4, 6, 7 no (6.4×10⁻⁵, 1.7×10⁻⁴, 6.9×10⁻⁵) |
-| grid | M 32 against 48 and 64 | solution 6 fails (above); for 3 to 5 no table says which rows used a second grid |
+| grid | M 32 against 48 and 64 | at D 46 solutions 3 and 4 pass (1.0×10⁻¹², 2.9×10⁻⁸); 5 and 6 fail (3.3×10⁻⁶, 1.1×10⁻³) |
 | prediction | solution n, left out, predicted from the three or four below it | misses by 0.015 to 0.11 in A (all low) and 10⁻⁴ to 7×10⁻³ in Δ (section 7) |
 | planted | the same code on cubics in 1/(n + 1) | recovers them to 4×10⁻¹² |
 
@@ -135,9 +146,10 @@ Where the echo periods of two solutions are equal, D from `ladder_solutions.csv`
 | 5 | | | | | 65.526 |
 
 The first solution's crossings from `solutions_all_D.csv`'s best rows (`python3 plot_all_solutions.py`) are 44.43,
-46.50, 48.62, 50.60 and 52.58. The fourth's differs by 0.05, and its rows fail the smoothness test. Δ there is 1.8653,
-1.8559, 1.8472, 1.8394 and 1.8324. Solution 7 crosses none between D 64 and 74. At D 45 the order from the longest
-period down is 6, 5, 4, 3, 1, 2, and at D 74 it is 1, 2, 3, 4, 5, 6, 7.
+46.50, 48.62, 50.60 and 52.58. The fourth's differs by 0.05, and its rows fail the smoothness test. The sixth's rests on
+a 32-point row at D 51, and 32 points are off by 7.5×10⁻⁴ at D 50, so its D is good to about 0.1 only. Δ there is
+1.8653, 1.8559, 1.8472, 1.8394 and 1.8324. Solution 7 crosses none between D 64 and 74. At D 45 the order from the
+longest period down is 6, 5, 4, 3, 1, 2, and at D 74 it is 1, 2, 3, 4, 5, 6, 7.
 
 Only Δ agrees at a crossing: at the first, the second solution's A is 4.31 (D 44) and the first's 3.04 (D 46). No stored
 branch left the first solution for another one: [LARGE_D_WALL.md](LARGE_D_WALL.md), "Were the walls other solutions?".

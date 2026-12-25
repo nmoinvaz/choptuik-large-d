@@ -3244,9 +3244,9 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 2,36,1.9505182785411507072609577,1e-10,Gundlach,32,,solved,1,second_solution_low.csv
 2,39,1.9159417836482156693530662,1e-10,Gundlach,32,,solved,1,second_solution_low.csv
 2,44,1.8688179935707387850880240,3e-11,Gundlach,32,,solved,1,second_solution_low.csv
-2,45,1.86064986135,,Gundlach,32 or 48,,solved,1,own-tail solves (I1326-ladder)
-2,46,1.85283624443,,Gundlach,32 or 48,,solved,1,own-tail solves (I1326-ladder)
-2,47,1.84535433556,,Gundlach,32 or 48,,solved,1,own-tail solves (I1326-ladder)
+2,45,1.86064986135,2.0e-11,Gundlach,32,,solved,1,raw I1326-ladder/second_walk/D45
+2,46,1.852836244436398363833302,,Gundlach,48,,solved,1,raw I1326-owntails-fleet/win2/choptuik-1326c54-out/m48/second_walk_D46_m32
+2,47,1.845354335575752876159152,2.0e-11,Gundlach,48,,solved,1,raw I1326-owntails-fleet/win2/choptuik-1326c54-out/m48/second_walk_D47
 2,48,1.8381832573798395992267414,2.8e-03,Gundlach,32,,solved,1,ladder_solutions.csv
 2,50,1.8246985509551600177634857,1e-10,Gundlach,32,,solved,1,second_solution_low.csv
 2,55,1.7952579988995373580135993,1e-10,Gundlach,32,,solved,1,second_solution_low.csv
@@ -3272,16 +3272,16 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 2,8000,1.4981347938873230609599607,,Gundlach,32,,solved,1,second_solution.csv
 2,inf,1.496022781007737,,series,,,solved,1,"nk_point.py, all harmonics (raw I361-second-dh370, #361)"
 2,inf,1.4960227809787,-2.13e-11,inner,,,solved,0,third_solution_limit.csv
-3,45,1.87158375284,,Gundlach,32 or 48,,solved,1,own-tail solves (I1326-ladder)
-3,46,1.86095503719,,Gundlach,32 or 48,,solved,1,own-tail solves (I1326-ladder)
-3,47,1.85078778414,,Gundlach,32 or 48,,solved,1,own-tail solves (I1326-ladder)
+3,45,1.871583752838641656006981,1.0e-12,Gundlach,32,,solved,1,raw I1326-owntails-fleet/mm5/std_3/D45
+3,46,1.860955037191337961165587,1.0e-12,Gundlach,48,,solved,1,raw I1326-owntails-fleet/dh610/grid_3/D46
+3,47,1.850787784123757212311458,1.0e-12,Gundlach,32,,solved,1,raw I1326-owntails-fleet/mm5/std_3/D47
 3,50,1.8227698270302926627294463,open,Gundlach,32,,solved,1,third_solution.csv
 3,54,1.7903277016463152462109859,open,Gundlach,32,,solved,1,third_solution.csv
 3,58,1.7624138827962456942616034,open,Gundlach,32,,solved,1,third_solution.csv
 3,63,1.7325513824959047158537726,open,Gundlach,32,,solved,1,third_solution.csv
 3,68,1.7071094499748069308903573,open,Gundlach,32,,solved,1,third_solution.csv
 3,73,1.6851685166150229602735374,open,Gundlach,32,,solved,1,third_solution.csv
-3,74,1.6811372963936,,Gundlach,32 or 48,,solved,1,own-tail solves (I1326-ladder)
+3,74,1.6811372963936,,Gundlach,32,,solved,1,raw I1326-win2-ladder/states/s3r/D74
 3,80,1.6590709749637123931734174,open,Gundlach,32,,solved,1,third_solution.csv
 3,85,1.6430647434136388661000040,8.8e-13,Gundlach,32,,solved,1,ladder_solutions.csv
 3,88.9,1.6318299156385972725213562,open,Gundlach,32,,solved,1,third_solution.csv
@@ -3300,15 +3300,15 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 3,896,1.4100479090009689493775765,open,Gundlach,32,,solved,1,third_solution.csv
 3,1291,1.4024862729513069889503583,open,Gundlach,32,,solved,1,third_solution.csv
 3,inf,1.3852985587934,,inner,,,solved,1,third_solution_limit.csv
-4,45,1.8916690978,,Gundlach,32 or 48,,solved,1,own-tail solves (I1326-ladder)
-4,46,1.8784994391052,,Gundlach,32 or 48,,solved,1,own-tail solves (I1326-ladder)
-4,47,1.86591142646,,Gundlach,32 or 48,,solved,1,own-tail solves (I1326-ladder)
-4,50,1.8312722984,,Gundlach,32 or 48,,solved,1,own-tail solves (I1326-ladder)
+4,45,1.8916690978,2.9e-08,Gundlach,32,,solved,1,raw I1326-ladder/fourth_k/D45_h15
+4,46,1.878499468592962755618821,2.9e-08,Gundlach,48,,solved,1,raw I1326-owntails-fleet/dh610/grid_4/D46
+4,47,1.865911426457398534164471,2.9e-08,Gundlach,32,,solved,1,raw I1326-owntails-fleet/mm5/std_4/D47
+4,50,1.831272298382215885077971,2.9e-08,Gundlach,32,,solved,1,raw I1326-owntails-fleet/mm5/std_4/D50
 4,54,1.7911906250244186236688443,1.3e-16,Gundlach,32,,solved,1,ladder_solutions.csv
 4,58,1.7568429996400702429810200,2.0e-16,Gundlach,32,,solved,1,ladder_solutions.csv
 4,63,1.7202352367871243184622700,5.4e-14,Gundlach,32,,solved,1,ladder_solutions.csv
 4,68,1.6889988152296635208311139,7.2e-14,Gundlach,32,,solved,1,ladder_solutions.csv
-4,74,1.6572561270093,,Gundlach,32 or 48,,solved,1,own-tail solves (I1326-ladder)
+4,74,1.6572561270093,,Gundlach,32,,solved,1,raw I1326-win2-ladder/states/s4k9/D74
 4,82,1.6221836217104962506330035,1.7e-15,Gundlach,32,,solved,1,ladder_solutions.csv
 4,92,1.5870178140035790330840791,4.3e-14,Gundlach,32,,solved,1,ladder_solutions.csv
 4,105,1.5513694387568696542757411,1.6e-14,Gundlach,32,,solved,1,ladder_solutions.csv
@@ -3325,20 +3325,20 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 4,1000,1.3253562420714437016919320,,Gundlach,32,,solved,1,ladder_high_D.csv
 4,1291,1.3193362229221906662432805,,Gundlach,32,,solved,1,ladder_high_D.csv
 4,inf,1.2986141345,,inner,,,estimate,1,fit in 1/D of ladder_high_D.csv (#1326)
-5,45,1.918052214022,,Gundlach,32 or 48,,solved,1,own-tail solves (I1326-ladder)
-5,46,1.902511965877,,Gundlach,32 or 48,,solved,1,own-tail solves (I1326-ladder)
-5,47,1.887675199925,,Gundlach,32 or 48,,solved,1,own-tail solves (I1326-ladder)
+5,45,1.918052214021768078207880,3.3e-06,Gundlach,32,,preliminary,1,raw I1326-owntails-fleet/mm5/own_5/D45
+5,46,1.902511965877070585377268,3.3e-06,Gundlach,48,,solved,1,raw I1326-owntails-fleet/dh610/grid_5/D46
+5,47,1.887675199925465068701861,3.3e-06,Gundlach,32,,preliminary,1,raw I1326-owntails-fleet/mm5/own_5/D47
 5,48,1.8734865334190701132293979,3.5e-14,Gundlach,32,,preliminary,1,ladder_solutions.csv
 5,49,1.8599062014574517368901858,4.3e-17,Gundlach,32,,preliminary,1,ladder_solutions.csv
-5,50,1.846894012671,,Gundlach,32 or 48,,solved,1,own-tail solves (I1326-ladder)
-5,51,1.834417026471,,Gundlach,32 or 48,,solved,1,own-tail solves (I1326-ladder)
+5,50,1.846894012670904958745774,3.3e-06,Gundlach,32,,preliminary,1,raw I1326-owntails-fleet/macm3/std_5/D50
+5,51,1.834417026470827086604913,3.3e-06,Gundlach,32,,preliminary,1,raw I1326-owntails-fleet/macm3/std_5/D51
 5,52,1.8224430015486292889614155,7.9e-17,Gundlach,32,,preliminary,1,ladder_solutions.csv
 5,54,1.7998783763437479172818797,2.2e-16,Gundlach,32,,preliminary,1,ladder_solutions.csv
 5,56,1.7789886195946010828679384,5.1e-09,Gundlach,32,,preliminary,1,ladder_solutions.csv
 5,58,1.7595920405690293211957726,2.0e-08,Gundlach,32,,preliminary,1,ladder_solutions.csv
-5,63,1.7166614824,,Gundlach,32 or 48,,solved,1,own-tail solves (I1326-ladder)
-5,68,1.6802200450,,Gundlach,32 or 48,,solved,1,own-tail solves (I1326-ladder)
-5,74,1.6431440885483,,Gundlach,32 or 48,,solved,1,own-tail solves (I1326-ladder)
+5,63,1.716661482427687573608578,,Gundlach,32,,preliminary,1,raw I1326-owntails-fleet/win2/choptuik-1326c84-out/std_5/p1_D63_h9
+5,68,1.680220045046758661132258,,Gundlach,32,,preliminary,1,raw I1326-owntails-fleet/win2/choptuik-1326c84-out/std_5/p1_D68_h9
+5,74,1.6431440885483,9.0e-08,Gundlach,48,,solved,1,raw I1326-win2-ladder/grid/m48_5_74
 5,82,1.6023153068354992829453939,-2.646e-6,Gundlach,32,,preliminary,1,ladder_high_D.csv
 5,92,1.5614176593289153558161314,-6.306e-9,Gundlach,32,,preliminary,1,ladder_high_D.csv
 5,105,1.5200300074584174024307836,-7.006e-9,Gundlach,32,,preliminary,1,ladder_high_D.csv
@@ -3352,9 +3352,9 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 5,250,1.3509287012742182773115489,,Gundlach,32,,preliminary,1,ladder_high_D.csv
 5,inf,1.228212,,series,,,preliminary,1,"convergent series cut at harmonic 25, which moves it by 1.9e-6 (#361)"
 6,45,1.9495603952264860181927607,2.3e-09,Gundlach,32,,preliminary,1,ladder_solutions.csv
-6,46,1.9321883986869222703262156,1.9e-11,Gundlach,32,,preliminary,1,ladder_solutions.csv
+6,46,1.931095822689652981744156,1.1e-03,Gundlach,48,,solved,1,raw I1326-owntails-fleet/dh170/s6_48/D46
 6,47,1.9153731746871060106989192,4.0e-14,Gundlach,32,,preliminary,1,ladder_solutions.csv
-6,48,1.899172321578,,Gundlach,48,,solved,1,own-tail solves (I1326-ladder)
+6,48,1.899172321577839190722162,1.1e-03,Gundlach,32,,preliminary,1,raw I1326-owntails-fleet/mm5/std_6/p1_D48_h9
 6,49,1.8833264709768694073881420,1.6e-14,Gundlach,32,,preliminary,1,ladder_solutions.csv
 6,50,1.8675536802823,,Gundlach,64,,solved,1,own-tail solves (I1326-ladder)
 6,51,1.8538656698890280507281399,7.1e-08,Gundlach,32,,preliminary,1,ladder_solutions.csv
