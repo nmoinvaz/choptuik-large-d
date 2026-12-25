@@ -1,16 +1,24 @@
 """The limit D -> 3 of the first solution in Reiterer and Trubowitz's variables (#1195, #1328); notes/LOW_D_LIMIT.md.
 
-    python3 solver/rt/rt_limit.py eqs [--mutate=r2|split|wave|cone|constraint]        symbolic check of the D = 3 system
-    python3 solver/rt/rt_limit.py fields STATES... [-o CSV]                            per-field scalings of the .rts states
-    python3 solver/rt/rt_limit.py laws CSV [-o CSV] [--mutate=...]                     power laws fitted below D 3.04, held-out misses
-    python3 solver/rt/rt_limit.py delta [-o CSV] [--mutate=...]                        expansions of Delta(D), planted first
-    python3 solver/rt/rt_limit.py graph [-o SVG]                                       Delta and its slope against D
+    python3 solver/rt/rt_limit.py eqs [--mutate=r1|r2|split|wave|cone|constraint|scale]     symbolic check of the D = 3 system, exit 1 on a remainder
+    python3 solver/rt/rt_limit.py fields STATES... -o solver/rt/data/rt_limit_fields.csv     per-field, per-xi scalings of .rts states (rt_shoot.py)
+    python3 solver/rt/rt_limit.py laws solver/rt/data/rt_limit_fields.csv -o solver/rt/data/rt_limit_scalings.csv [--mutate=shift]
+    python3 solver/rt/rt_limit.py delta -o solver/rt/data/rt_limit_delta.csv [--mutate=shift]
+    python3 solver/rt/rt_limit.py extrap -o solver/rt/data/rt_limit_extrap.csv [--mutate=dropW|constraint]
+    python3 solver/rt/rt_limit.py ident [--mutate=sign]                                    Delta from B at the cone against the state's
+    python3 solver/rt/rt_limit.py summary                                                  the note's tables, from the CSVs
+    python3 solver/rt/rt_limit.py graph -o solver/rt/rt_limit.svg                          Delta and its slope (hp/data_graphs.py)
 
-eqs. The system of rt_shoot_eqs_check.py (unknowns w, s_i, d_i, i = 2, 3, 4; n2 = D - 2, n3 = D - 3) with n3 = 0, n2 = 1 written
-out by hand below, and checked against EEG's Omega_i^+- (rt_horizon.Omegas, itself checked against the covariant equations by
-rt_eqs_check.py) at D = 3: the remainders must vanish identically. It also checks that the six (s, d) equations do not contain
-w, that Omega_2^+- at D = 3 is the wave equation of the area radius R (so R = F(u+) + G(u-)), and the condition at the light
-cone. Exit 1 when a remainder is not zero. The mutations break one entry each and must make it exit 1.
+The states are the .rts files of the walk to D 3.003 (rt_shoot.py reads them), kept in ~/in1195 on the machine that made them; STATES
+is their paths, `fields` was run on the list in notes/LOW_D_LIMIT.md. Python 3 with numpy and sympy; no np.longdouble.
+
+eqs. The system of rt_shoot_eqs_check.py (unknowns w, s_i, d_i, i = 2, 3, 4; n2 = D - 2, n3 = D - 3) with n3 = 0, n2 = 1 written out by
+hand below, and checked against EEG's Omega_i^+- (rt_horizon.Omegas, itself checked against the covariant equations by rt_eqs_check.py)
+at D = 3: the remainders must vanish identically. It also checks that the six (s, d) equations lose w, that Omega_2^+- at D = 3 is the
+wave equation of the area radius R (so R = F(u+) + G(u-)), the condition at the light cone, and that with D = 3 + eps^2 and w = W / eps
+every right side is regular at eps = 0. The mutations break one entry each and must make it exit 1.
+
+laws, delta, extrap each run a planted check first (its truth known, same code path) and exit 1 when it fails; the mutations break it.
 """
 import os
 import sys
@@ -322,24 +330,36 @@ def series_of(rows, field, xi, qty):
     return out
 
 
+def planted_laws(mutate=None):
+    """Planted truth: q = 1.5 + 3 n3^(-1/2) on the states' D, through the same fit and held-out code; the pure power must miss, the shifted
+    power must find p to 0.01 and miss the held rows by under 1e-9. --mutate=shift scales the held rows' truth by 1.05, so the check must fail."""
+    Dall = sorted({float(r["D"]) for r in csv.DictReader(open(FIELDS_CSV)) if r["M"] == "96"})
+    d = {D: 1.5 + 3.0 * (D - 3) ** -0.5 for D in Dall}
+    if mutate == "shift":
+        for D in HELD:
+            d[D] *= 1.05
+    Dfit = [D for D in Dall if 0.003 < D - 3 < FIT_HI and D not in HELD]
+    pred, par = law_fit("cpow", np.array(Dfit) - 3, np.array([d[D] for D in Dfit]))
+    miss = max(abs(pred([D - 3])[0] / d[D] - 1) for D in HELD)
+    ok = abs(par["p"] + 0.5) < 0.01 and miss < 1e-9
+    print(f"planted shifted power: p = {par['p']:.4f} (true -0.5), held-out miss {miss:.1e} -> {'ok' if ok else 'FAIL'}")
+    return ok
+
+
 def run_laws(csvin, out, mutate=None):
+    if not planted_laws(mutate):
+        sys.exit(1)
     rows = list(csv.DictReader(open(csvin)))
     keys = sorted({(r["field"], r["xi"]) for r in rows})
     res = []
     for field, xi in keys:
         for qty in ("sup", "l1", "h1"):
             d = series_of(rows, field, xi, qty)
-            if mutate == "heldin":
-                pass
             Dfit = sorted(D for D in d if 0.003 < D - 3 < FIT_HI and D not in HELD)
             if len(Dfit) < 8 or any(D not in d for D in HELD) or not all(np.isfinite(list(d.values()))):
                 continue
             n3 = np.array(Dfit) - 3
             y = np.array([d[D] for D in Dfit])
-            if mutate == "heldin":
-                Dfit_ = Dfit + HELD
-                n3 = np.array(Dfit_) - 3
-                y = np.array([d[D] for D in Dfit_])
             if np.abs(y).max() < 1e-12:
                 continue
             for kind in LAWS:
@@ -348,8 +368,6 @@ def run_laws(csvin, out, mutate=None):
                     continue
                 rms = float(np.sqrt(np.mean((pred(n3) - y) ** 2)) / np.abs(y).max())
                 miss = [float((pred([D - 3])[0] - d[D]) / abs(d[D])) for D in HELD]
-                if mutate == "shift":
-                    miss = [float((pred([D - 3])[0] * 1.0 - d[D] * 1.05) / abs(d[D])) for D in HELD]
                 res.append(dict(field=field, xi=xi, qty=qty, law=kind, **{f"par_{k}": f"{v:.8g}" for k, v in par.items()},
                                 fit_rms_rel=f"{rms:.3g}", miss_3p0035=f"{miss[0]:.3g}", miss_3p003=f"{miss[1]:.3g}"))
     cols = ["field", "xi", "qty", "law", "par_p", "par_a", "par_c0", "par_c1", "par_c2", "fit_rms_rel", "miss_3p0035", "miss_3p003"]
@@ -606,9 +624,40 @@ def lead_constraint(F, x):
     return float(np.abs(Wt - a + b).max() / (np.abs(Wt) + np.abs(a) + np.abs(b)).max())
 
 
+def planted_extrap(mutate=None):
+    """Planted truth for lead_constraint: s2 = s3 = 0, d2 = 0, d3 = -2 c cos t, so W_t = W (xi (s3 - s2)/2 - (d3 - d2)/2) = c cos t W has the
+    periodic solution W = exp(c sin t). The residual must be under 1e-9; --mutate=dropW perturbs W and it must not be."""
+    t = 2 * np.pi * np.arange(96) / 96
+    c = 1.3
+    z = np.zeros(96)
+    F = dict(W=np.exp(c * np.sin(t)), s2=z, s3=z, d2=z, d3=-2 * c * np.cos(t))
+    if mutate == "dropW":
+        F["W"] = F["W"] + 0.3 * np.sin(np.arange(96))
+    r = lead_constraint(F, 0.5)
+    print(f"planted W = exp(c sin t): leading constraint residual {r:.1e} -> {'ok' if r < 1e-9 else 'FAIL'}")
+    return r < 1e-9
+
+
+def full_constraint(st, x, n3, mutate=None):
+    n2 = n3 + 1
+    F = {k: st["f"][k][x] for k in NAMES}
+    w, s2, d2, s3, d3, s4, d4 = (F[k] for k in NAMES)
+    R1 = 2 * n3 * (w**2 + d2**2) - 4 * n2 * w * s2 + 4 * (s3 * w + d3 * d2) - 2 * (s4**2 + d4**2)
+    sg = -1.0 if mutate == "constraint" else 1.0
+    C = dt_of(w, False) + (w - n2 * w) * st["mu"] - x * R1 / 8 + sg * (d3 * w + s3 * d2 - w * d2 - s4 * d4) / 2
+    sc = max(np.abs(dt_of(w, False)).max(), np.abs(x * R1 / 8).max(), np.abs((d3 * w + s3 * d2 - w * d2 - s4 * d4) / 2).max())
+    return float(np.abs(C).max() / sc)
+
+
 def run_extrap(out, mutate=None):
+    ok = planted_extrap(mutate)
     sts = [load_state(os.path.join(os.path.expanduser("~/in1195"), n + ".rts")) for n in EXTRAP_STATES]
     rows = []
+    for st in sts:
+        worst = max(full_constraint(st, x, st["D"] - 3, mutate) for x in st["nodes"])
+        ok = ok and worst < 1e-9
+        rows.append(dict(kind="constraint", D=st["D"], var="", order="", mode="state", pair="nodes", worst=f"{worst:.3g}"))
+        print(f"D {st['D']:.8g}: the constraint's residual over its largest term, worst node {worst:.1e}")
     for st in sts[:6:2]:
         n3 = st["D"] - 3
         for mode in ("full", "limit", "D3"):
@@ -622,16 +671,11 @@ def run_extrap(out, mutate=None):
     for var in ("eps", "n3"):
         for order in (1, 2, 3, 4, 5):
             nodes, mu0, c0, W1 = extrapolate_state(sts, order, var)
-            if mutate == "dropW":
-                for x in nodes:
-                    nodes[x]["W"] = nodes[x]["W"] * 0
             for mode in ("limit", "D3"):
                 for xa, xb in PAIRS:
                     m = trapezoid_misfit(nodes[xa], nodes[xb], xa, xb, 0.0, mode, mu0)
                     rows.append(dict(kind="extrap", D=3.0, var=var, order=order, mode=mode, pair=f"{xa}-{xb}", **{f"mis_{k}": f"{v:.3g}" for k, v in m.items()}))
             lc = [lead_constraint(nodes[x], x) for x in nodes]
-            if mutate == "dropW":
-                lc = [lead_constraint(dict(nodes[x], W=nodes[x]["W"] + 0.3 * np.sin(np.arange(len(nodes[x]["W"]))), ), x) for x in nodes]
             rows.append(dict(kind="lead_constraint", D=3.0, var=var, order=order, mode="extrap", pair="nodes", worst=f"{max(lc):.3g}", at_xi=",".join(f"{v:.2g}" for v in lc)))
             rows.append(dict(kind="horizon", D=3.0, var=var, order=order, mode="extrap", pair="xi=1", mu=f"{mu0:.8g}", c_max=f"{np.abs(c0).max():.4g}",
                              c_plus_W2_max=f"{np.abs(c0 + W1**2).max():.4g}"))
@@ -642,7 +686,7 @@ def run_extrap(out, mutate=None):
         wr.writeheader()
         wr.writerows(rows)
     print("wrote", len(rows), "rows to", out)
-    return rows
+    return 0 if ok else 1
 
 
 # ---------------------------------------------------------------------------------------------------- the figure
@@ -793,7 +837,7 @@ def main():
     if a.cmd == "graph":
         run_graph(a.o)
     if a.cmd == "extrap":
-        run_extrap(a.o, a.mutate)
+        sys.exit(run_extrap(a.o, a.mutate))
     if a.cmd == "delta":
         sys.exit(run_delta(a.o, a.mutate))
 
