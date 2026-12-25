@@ -19,7 +19,8 @@ there (published_delta.csv, published_delta_enclosures.csv and published_lowD_ta
 table exits 1 when two solved values differ by more than 1e-12 and than ten times either's error, or when a solved point is missing; --mutate=shift moves one of each pair by 1e-9 and
 --mutate=drop leaves one point out, and each must exit 1 (they write nothing). A tilted row's error is its change from the next lower M or, on the stretched grid, the change to M 384
 estimated for it, where the source gives one; without that estimate the row is preliminary. An RT row with a constraint above 1e-4 is preliminary. RT's error from D 15 up is the largest
-of its constraint, its spread over the cuts and what the directions left out could move (solver/rt/data/rt_large_D.csv).
+of its constraint, its spread over the cuts, what the directions left out could move and, at D 140, its
+distance from delta_all.csv (solver/rt/data/rt_large_D.csv).
 grade: solved; preliminary (too few grid points or released harmonics; every series row at a finite D); not resolved (solution 7 on 32 points, up to 0.01 from the series; not drawn); estimate (a limit whose fit has not passed its checks); or digits lost (Choptuik's
 form past D 245.64, where its error estimate rises from 4e-11 to order 1). Choptuik's rows from D 74 up are the old chain of delta_replaced.csv: 32 points, harmonics 5 to 13 of p1 held on a fit.
 """
@@ -83,8 +84,8 @@ def table(*flags):
         put(NAMES[int(r["solution"]) - 1], r["D"], r["Delta"], (1, int(r["M"])), "solver/rt/data/rt_values.csv", "RT", r["M"], "preliminary" if float(r["constraint"]) > 1e-4 else "solved", secs=r["seconds"])
     far = {r["log"]: r for r in read(os.path.join(os.path.dirname(rt), "rt_large_D.csv"))}
     for n, r in far.items():
-        if re.fullmatch(r"n_[\d.]+(_low)?_qd", n) and r["stage_ends"] == "done":
-            put("first", r["D"], r["Delta"], (2, -int(r["undetermined"])), "solver/rt/data/rt_large_D.csv", "RT", r["M"], err=max((r[c] for c in ("constraint", "first_order_estimate", "cut_spread") if r[c]), key=float), secs=r["seconds"])
+        if re.fullmatch(r"n_[\d.]+(_low)?_qd|n_140_c1_strong", n) and n != "n_140_qd" and r["stage_ends"] == "done":
+            put("first", r["D"], r["Delta"], (2, -int(r["undetermined"])), "solver/rt/data/rt_large_D.csv", "RT", r["M"], err=max((r[c].lstrip("-") for c in ("constraint", "first_order_estimate", "cut_spread", *(["measured_difference"] if n.startswith("n_140") else [])) if r[c]), key=float), secs=r["seconds"])
     for f in ["third_solution_low.csv", "fourth_solution_low.csv", *sorted(os.path.basename(v) for v in glob.glob(f"{d}/points_*.csv"))]:
         rows = [r for r in read(f"{d}/{f}") if r.get("grade") != "follows its seed"]
         for r in rows:
