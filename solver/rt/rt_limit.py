@@ -3,7 +3,7 @@
     python3 solver/rt/rt_limit.py eqs [--mutate=r1|r2|split|wave|cone|constraint|scale]     symbolic check of the D = 3 system, exit 1 on a remainder
     python3 solver/rt/rt_limit.py fields STATES... -o solver/rt/data/rt_limit_fields.csv     per-field, per-xi scalings of .rts states (rt_shoot.py)
     python3 solver/rt/rt_limit.py laws solver/rt/data/rt_limit_fields.csv -o solver/rt/data/rt_limit_scalings.csv [--mutate=shift]
-    python3 solver/rt/rt_limit.py delta -o solver/rt/data/rt_limit_delta.csv [--mutate=shift]
+    python3 solver/rt/rt_limit.py delta -o solver/rt/data/rt_limit_delta.csv [--mutate=shift]   (also rt_limit_delta_L.csv)
     python3 solver/rt/rt_limit.py extrap -o solver/rt/data/rt_limit_extrap.csv [--mutate=dropW|constraint]
     python3 solver/rt/rt_limit.py ident [--mutate=sign]                                    Delta from B at the cone against the state's
     python3 solver/rt/rt_limit.py summary                                                  the note's tables, from the CSVs
@@ -533,6 +533,14 @@ def run_delta(out, mutate=None):
         wr.writeheader()
         wr.writerows(rows)
     print("wrote", out)
+    Lout = out.replace(".csv", "_L.csv")           # solver/rt/data/rt_limit_delta_L.csv: the local exponent (D - 3) dDelta/dD / Delta
+    mid, sl = (D[1:] + D[:-1]) / 2, np.diff(Y) / np.diff(D)
+    with open(Lout, "w", newline="") as fo:
+        wr = csv.writer(fo)
+        wr.writerow(["D_mid", "gap", "slope_dDelta_dD", "local_exponent"])
+        for m_, g_, s_, y_ in zip(mid, np.diff(D), sl, (Y[1:] + Y[:-1]) / 2):
+            wr.writerow([f"{m_:.8f}", f"{g_:.3g}", f"{s_:.5f}", f"{(m_ - 3) * s_ / y_:.5f}"])
+    print("wrote", Lout)
     return 1 if fail else 0
 
 
