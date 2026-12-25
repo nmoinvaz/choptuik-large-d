@@ -219,9 +219,9 @@ No file of the repository holds the runs these numbers come from.
 ## 10. Where nothing was found, and what the literature says
 
 [OTHER_ZEROS.md](OTHER_ZEROS.md) searched eleven areas of the leading-order problem at D = ∞ for zeros off the ladder.
-None is confirmed. 85.7% of their area has winding 0, and 14.3% is not resolved, all of it at A above 6.01 or ω/ω∞
-below 1.1. `hp/data/search_map.csv` has the cells holding a computed point, 344 from earlier counts and 287 being
-computed, and a point alone excludes nothing. Below solution 1 (A 0.3 to 2.9, ω/ω∞ 0.3 to 1.1) a closed count at three
+None is confirmed. 85.7% of their area has winding 0, and 14.3% is not resolved, all of it at A above 6.01 or ω/ω∞ below
+1.1. `hp/data/search_map.svg` draws them (`hp/plot_search_map.py`), over the 344 cells with a computed point of earlier
+counts, where a point alone excludes nothing. Below solution 1 (A 0.3 to 2.9, ω/ω∞ 0.3 to 1.1) a closed count at three
 harmonics finds only solution 1, with edge cells open (five besides solution 1's; `plot_search_map.py`, `BOXES`).
 
 Gundlach (Phys. Rev. D 55, 695) says of the solution he constructed numerically: "Locally it is unique" (section 2.3),
