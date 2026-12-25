@@ -44,7 +44,7 @@ Let n ≥ 4 and |ω| ≥ 20 in the closed slit strip.
 3. **Below it |c| ≤ 0.351.** c = 2a − 1/(nz²), and |ω| ≥ 20 says n|z|²|g(z)| ≥ 40. For |z| ≤ 0.98, |g| ≤ g(−0.98) \<
    3.06, so 1/(n|z|²) \< 0.077. For |z| ≥ 0.98, 1/(n|z|²) ≤ 1/(4 · 0.98²) \< 0.261.
 
-**Barrier.** On |e| = 0.12, Re (1 + e)⁻² ≥ (1 − 2 · 0.12²)/1.12² > 0.774. Along a horizontal line d|e|²/dx = 2[|e|²
+**Barrier.** On |e| = 0.12, |arg (1 + e)| ≤ arcsin 0.12, so Re (1 + e)⁻² ≥ (1 − 2 · 0.12²)/1.12² > 0.774. Along a horizontal line d|e|²/dx = 2[|e|²
 Re((1 + e)⁻² + c) + Re(ē a)] ≥ 0.24 (0.12 · (0.774 − 0.351) − 0.045) > 0. So **|e| ≤ 0.12 is kept going left** as long
 as |ω| ≥ 20.
 
@@ -55,7 +55,7 @@ because |e| = |a h| ≤ 1.5 |a|.
 
 **Past the bottom line.** For n \< 42/π the center's strip is less than 21 high, and a strip of rows below may reach
 past its bottom line. The rows then follow the analytic continuation of f_c, and start it at Re ω = 22. There, for every
-Im ω, take the root of ζ = e^(ζ − 1 − 2m²ω) with |ζ| ≤ 1/2. Here 2m² Re ω \> 3.28, so |ζ| \< 0.015, |a| =
+Im ω, take the root of ζ = e^(ζ − 1 − 2m²ω) with |ζ| ≤ 1/2. Here 2m² Re ω \> 3.28, so |ζ| \< 0.0141, |a| =
 |ζ|/(n|1 − ζ|²) \< 0.004 and |c| ≤ 2|a| + 1/(n|1 − ζ|²) \< 0.265, within the bounds above. So the barrier's solution
 exists and is analytic on the whole half plane Re ω ≥ 22. It is f_c inside the strip, so it is f_c's continuation.
 
@@ -89,7 +89,8 @@ guessed:
   contracts that disc. It is the slit's root 0 \< ζ \< 1 at h = 0 and moves continuously with h.
 - At x = 22 elsewhere, the root with Im z > 0, since ω maps the upper half plane one to one.
 - After each step, the equation is shown to take no value twice on the hull of the step's box and of the new root's box:
-  the real part of its derivative, over the derivative at the root, is positive there (Noshiro-Warschawski).
+  the real part of its derivative, over the derivative at the root, is positive there (Noshiro-Warschawski). The hull is
+  less than π high in Im ζ, so no root on another branch of the logarithm is in it.
 
 **The computed fact:** e(−1) of f_1 and e(−1) of f_c are disjoint balls, on each of 64 pieces of m.
 
