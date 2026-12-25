@@ -735,7 +735,19 @@ q=d\Big[(1+\varepsilon_1\rho\|E\|)\,e^{\rho\|E\|/2}\,\varepsilon\rho\|Z\|\,\beta
 The first term is the chain dE → dc → dZ → dP; the second is E's own right side. At e = 0.0046, the largest e of a
 disc of radius 5.25×10⁻⁴ about 0.004075, the factors and the columns of the linearized map dE → dG are:
 
-DRAFT16TABLE
+| quantity | bound, J = 60 | bound, J = 72 | measured |
+|---|---|---|---|
+| d, the multiplier of E's equation | 2.34 | 3.16 | 0.993 |
+| e^{ρ‖E‖/2} | 2.65 | 2.65 | not in the linearized map |
+| β | 25.68 | 25.68 | 25.59 |
+| ‖dc‖ per ‖dE‖ | 0.0774 | 0.0774 | 0.0292 |
+| ‖dZ‖ per ‖dE‖ | 24.45 | 24.45 | 3.38 |
+| ‖dP‖ per ‖dE‖ | 0.357 | 0.357 | 0.0314 |
+| q, the part through dZ | 0.844 | 1.140 | 0.0301 |
+| q, E's own right side | 0.0639 | 0.0863 | 0.0085 |
+| q | 0.908 | 1.227 | 0.0281 |
+| q with d = 1 | 0.388 | 0.388 | |
+| q with d = 1, without the exponential | 0.163 | 0.163 | |
 
 (`nk_box_second_lemma1.py`, [nk_box_second_lemma1.csv](../solver/inner_conv/data/nk_box_second_lemma1.csv). The
 measured values are the largest norms over unit columns at the real point e = 0.0046 of the disc, so they are lower
@@ -765,12 +777,21 @@ negative axis, and a disc about m with R ≤ m stays in Re e ≥ 0.
 ### The program
 
 [nk_box_second_wide.py](../solver/inner_conv/nk_box_second_wide.py) imports the program of sections 12 to 15 and
-changes two things.
+changes three things.
 
 - On the disc it takes Lemma 10's constants. It refuses a disc with R > m, m + R ≥ 1 or R ≤ h.
 - It forms the near columns in groups of harmonics, so that the arrays of one group only are held at a time. Each
   column's bound is that of section 7: the block of A† comes from the group with |ν| ≤ M, and the rounding term
   γ_{2n+20} is per column.
+- The degree of the center over one interval is an option (`--kdeg`, default 7). No bound changes: the center is any
+  polynomial, and its defect is computed. `cover` and `nk_box_second_delta.py` rebuild each center at the degree its
+  record names.
 
 It also checks that Lemma 9's Cauchy radii stay below ω̲ − r_* (finding 2 of the review of section 15). Its `cover`
 takes the records of the earlier program by their hash. The earlier file is unchanged.
+
+**Why degree 8.** Near e = 0.005 the new intervals are 1.7×10⁻⁴ wide, against at most 7×10⁻⁵ in section 15. Y₀'s
+low-mode part comes from the first degree the center drops. With degree 7 it is 2.5×10⁻¹³ at half-width 7.1×10⁻⁵, and
+with degree 8 it is 5.5×10⁻¹⁴ at half-width 8.5×10⁻⁵ (`lowdiag.py`, logs in the raw folder).
+
+RESULTS16
