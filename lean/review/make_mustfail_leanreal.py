@@ -42,6 +42,12 @@ def sections(files, emit):
                 continue
             w = mfm.wrong(it)
             if w:
+                name, text = w
+                if "." in name:
+                    # a dotted name `A.b` is declared as `wrong_b` inside `namespace A`, so that the break reaches `A.b`
+                    ns, last = name.rsplit(".", 1)
+                    text = text.replace("theorem wrong_" + name.replace(".", "_"), "theorem wrong_" + last, 1)
+                    w = (name, f"namespace {ns}\n{text}\nend {ns}")
                 out.append(emit(w))
                 count += 1
         out.append("")

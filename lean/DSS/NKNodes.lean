@@ -11,14 +11,17 @@ series, Trefethen's Theorem 8.2), `‖p‖ ≤ max_j ‖p(x_j)‖ / cos(πd/(2N)
 
     sup ‖f‖ ≤ (max_j ‖f(x_j)‖ + ε) / cos(πd/(2N)) + ε.            (`nodes_to_box`)
 
-This file proves the assembly, with the two classical inputs as named hypotheses:
+This file proves the assembly, with the two classical inputs as named hypotheses (a factor `c` replaces `cos(πd/(2N))`):
 
-* `EhlichZeller N d` (scalar, real polynomials): **not proved in Lean** (it needs Bernstein's inequality for trigonometric
-  polynomials, which Mathlib does not have). `ez_banach` derives the Banach-valued case by Hahn–Banach: apply a norm-one
-  functional that attains `‖p(x)‖`, which gives a real polynomial of the same degree.
-* `ChebCoeffs f a B ϱ`: the Chebyshev coefficients of `f` are `a_k` with `‖a_k‖ ≤ 2 B ϱ^{-k}` (`k ≥ 1`), the output of the
-  Cauchy integral on the ellipse of parameter `ϱ` where `‖f‖ ≤ B` (**not proved in Lean**). `tail_bound` gives the note's
-  `ε = 2 B ϱ^{-d}/(ϱ − 1)` from it by a geometric series.
+* `EhlichZellerWith N d c` (scalar, real polynomials). With `c = cos(πd/(2N))` (the note's, `EhlichZeller N d`) it is **not
+  proved in Lean**: its proofs go through the Bernstein–Szegő inequality. With `c = 1 − πd/(2N)` it is proved in
+  `NKBern.lean` (`ehlichZellerWith_weak`, from Bernstein's inequality by Riesz's interpolation formula). `ez_banach`
+  derives the Banach-valued case by Hahn–Banach: apply a norm-one functional that attains `‖p(x)‖`, which gives a real
+  polynomial of the same degree.
+* `ChebCoeffs f a B ϱ`: the Chebyshev coefficients of `f` are `a_k` with `‖a_k‖ ≤ 2 B ϱ^{-k}` (`k ≥ 1`) and the series
+  converges to `f`. It is proved for a function analytic in the ellipse in `NKCheb.lean` (`chebCoeffs_of_ellipse`), by
+  Cauchy's theorem on the annulus and Mathlib's theorem on absolutely summable Fourier series. `tail_bound` gives the
+  note's `ε = 2 B ϱ^{-d}/(ϱ − 1)` from it by a geometric series.
 -/
 
 set_option linter.unusedSectionVars false
