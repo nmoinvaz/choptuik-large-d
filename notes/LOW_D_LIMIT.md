@@ -8,8 +8,9 @@ walk to D 3.003 (`rt_shoot.py` reads them), 96 points in t.
 
 - **Δ has a minimum near D 3.00115, 1.91702, and rises below it** (numerical evidence, section 5.1). At D 3.001 it is
   1.917424356177449, the same at 128 and 192 points to 26 decimals. A second walk in other variables gives the same
-  curve down to D 3.00085 and goes on to D 3.0000097, where Δ is 2.1857 at 192 points and still rises, more steeply
-  than before. No power law goes to zero there. Lower points are being solved; whether the curve turns back is open.
+  curve down to D 3.00085 and goes on to D 3.0000097, where Δ is 2.1857 at 192 points and still rises. No power law
+  goes to zero there. A third walk goes on to D 3.0000055852696, where Δ is 2.9658, and shows no sign of a turn up to Δ
+  2.688 ([RT_LOW_END.md](RT_LOW_END.md)). Whether the curve turns back below that D is open.
 - **Whether Δ has a limit at D = 3 is open** (section 5.2), for both solutions. No law tried follows the first solution
   down to D 3.0000097: a growth without bound and a branch that turns back are not excluded. The first estimate, 1.94
   (1.89–1.99), is withdrawn. The second solution's Δ falls to 6.9987 at D 3.0000498, and its laws' limits no longer
@@ -280,7 +281,8 @@ the first solution and to D 3.0000498 of the second.
 
 ## 7. What would decide, and what is not done
 
-- **Δ below D 3.0000097**, from the walk: whether the rise goes on, levels off or grows without bound (section 5.2).
+- **Δ below D 3.0000055852696**: whether the rise goes on, levels off, grows without bound or turns back. The walk ends
+  there ([RT_LOW_END.md](RT_LOW_END.md)). Its points below D 3.0000097 are not in the laws of section 5.2.
 - **States with nodes at ξ = 0.01, 0.02, 0.1, 0.15** (or the series at the centre): the layer's thickness.
 - **A solve of the limit system** (with W² and W's two equations) at D = 3: it needs values of Δ
   closer to 3 to be set against, and a new multishoot equation set, not done.
