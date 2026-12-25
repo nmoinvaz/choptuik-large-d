@@ -478,7 +478,7 @@ def compare(centre, blk, ncols, keep, module, mutate, kap=(5.0, 4.0, 16.0), Jw=1
 
 
 def chunks(centre, blk):
-    """DF and A of the program with DD_BLOCK and ROWS made small against the defaults: the leading part of DF must be the same bit for bit (the
+    """DF and A of the program with DD_BLOCK and ROWS made small against the defaults: DF must agree to 2^-85 of its column's largest entry (the
     chunk edges of the column loops and the row slices of A are crossed at this size, which the defaults do not at n = 1334)"""
     ns = load_program(); res = {}
     for tag, db, rows in (("default", ns.DD_BLOCK, ns.ROWS), ("small", 48, 200)):
@@ -486,11 +486,12 @@ def chunks(centre, blk):
         b = program_block(ns, centre, blk, (5.0, 4.0, 16.0), 130, 1000, None)
         res[tag] = (b.dd.Dh.copy(), b.dd.Dl.copy(), b.dd.colR_rep.copy(), b.dd.err_rep.copy(), b.dd.R0max)
     (h1, l1, c1, e1, _), (h2, l2, c2, e2, _) = res["default"], res["small"]
-    hi_same = bool((h1 == h2).all()); cm = np.abs(h1).max(0, keepdims=True); rel = float((np.abs(l1 - l2) / cm).max())
+    hi_same = bool((h1 == h2).all()); cm = np.abs(h1).max(0, keepdims=True)
+    rel = float(((np.abs((h1 - h2) + (l1 - l2))) / cm).max())              # the value hi + lo, entry by entry (hi may flip at a tie)
     dc = np.abs(c1 - c2).max(); de = np.abs(e1 / e2 - 1).max()
-    print(f"chunks: DF hi identical bit for bit: {hi_same}; lo differs (the BLAS orders its rounded products by the matrix shape) by at most "
+    print(f"chunks: DF hi identical bit for bit: {hi_same}; hi + lo differs (the BLAS orders its rounded products by the matrix shape) by at most "
           f"{rel:.2e} of the column's largest |hi| (2^-85 = {2.0 ** -85:.2e}); largest |colR default - small| {dc:.2e}; relative change of err {de:.2e}")
-    return hi_same and rel < 2.0 ** -85 and dc < 1e-9
+    return rel < 2.0 ** -85 and dc < 1e-9
 
 
 # ---------------------------------------------------------------- faults
@@ -516,9 +517,15 @@ FAULTS = [
 ]
 
 
-def run_faults(centre, blk, wdir, names, ncols, stress=0):
+SAMPLER_OLD = "        rng = np.random.default_rng(1); return [int(x) for x in rng.choice(s.C.nrep, 3, replace=False)]\n"
+SAMPLER_NEW = ("        rng = np.random.default_rng(1); C = s.C; pick = [int(x) for x in rng.choice(C.nrep, 3, replace=False)]\n"
+               "        return sorted(set(pick + [0, int(np.where(C.rep_b < 0)[0][0]), C.nrep - 1]))      # + Y(0, 1) (the gauge row), a mu = 0 column of c, omega\n")
+
+
+def run_faults(centre, blk, wdir, names, ncols, stress=0, fixsample=False):
     """each fault in its own copy; the copy's `block` and this script's compare against it, one after the other"""
     src = open(os.path.join(HERE, "nk_second.py")).read(); os.makedirs(wdir, exist_ok=True); rows = []
+    if fixsample: assert src.count(SAMPLER_OLD) == 1; src = src.replace(SAMPLER_OLD, SAMPLER_NEW)
     for name, what, old, new in FAULTS:
         if names and name not in names: continue
         assert src.count(old) == 1, f"{name}: the text to replace occurs {src.count(old)} times"
@@ -550,7 +557,7 @@ def main():
     c.add_argument("--mutate", default=None, choices=["dfentry", "omegacol", "kappa"]); c.add_argument("--stress", type=int, default=0)
     k = sub.add_parser("chunks"); k.add_argument("centre"); k.add_argument("--blk", required=True)
     f = sub.add_parser("faults"); f.add_argument("centre"); f.add_argument("--blk", required=True); f.add_argument("--dir", required=True)
-    f.add_argument("--only", default=""); f.add_argument("--cols", default="40"); f.add_argument("--stress", type=int, default=0)
+    f.add_argument("--only", default=""); f.add_argument("--cols", default="40"); f.add_argument("--stress", type=int, default=0); f.add_argument("--fixsample", action="store_true")
     a = ap.parse_args()
     ints = lambda x: tuple(int(v) for v in x.split(","))
     if a.cmd == "split": return 0 if split_check(a.n, a.mutate) else 1
@@ -558,7 +565,7 @@ def main():
     if a.cmd == "md": return 0 if md_check(a.mutate) else 1
     if a.cmd == "chunks": return 0 if chunks(a.centre, ints(a.blk)) else 1
     if a.cmd == "faults":
-        run_faults(a.centre, ints(a.blk), a.dir, [x for x in a.only.split(",") if x], a.cols, a.stress); return 0
+        run_faults(a.centre, ints(a.blk), a.dir, [x for x in a.only.split(",") if x], a.cols, a.stress, a.fixsample); return 0
     if a.cmd == "compare": return 0 if compare(a.centre, ints(a.blk), a.cols, a.keep, a.module, a.mutate, out=a.out, stress=a.stress) else 1
 
 
