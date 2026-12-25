@@ -1,0 +1,331 @@
+part,case,quantity,value,bound
+members,D=4 j=0,N,1.5,
+members,D=4 j=0,r,0.81649658092773,
+members,D=4 j=0,L-j+1/4,0.75,
+members,D=4 j=0,change of N between two truncations,3.75e-56,
+members,D=4 j=1,N,2.359224906275988,
+members,D=4 j=1,r,1.0734355832175,
+members,D=4 j=1,L-j+1/4,0.60922491,
+members,D=4 j=1,change of N between two truncations,3.1e-43,
+members,D=4 j=2,N,3.299012625304048,
+members,D=4 j=2,r,1.1805752850345,
+members,D=4 j=2,L-j+1/4,0.54901263,
+members,D=4 j=2,change of N between two truncations,2.53e-31,
+members,D=4 j=3,N,4.266021826808142,
+members,D=4 j=3,r,1.2374082370296,
+members,D=4 j=3,L-j+1/4,0.51602183,
+members,D=4 j=3,change of N between two truncations,1.35e-24,
+members,D=4 j=4,N,5.245241744838708,
+members,D=4 j=4,r,1.2722822153979,
+members,D=4 j=4,L-j+1/4,0.49524174,
+members,D=4 j=4,change of N between two truncations,4.9e-19,
+members,D=7 j=0,N,3.0,
+members,D=7 j=0,r,0.91287092917528,
+members,D=7 j=0,L-j+1/4,0.75,
+members,D=7 j=0,change of N between two truncations,1.11e-43,
+members,D=7 j=1,N,3.824486832359757,
+members,D=7 j=1,r,1.315898038896,
+members,D=7 j=1,L-j+1/4,0.57448683,
+members,D=7 j=1,change of N between two truncations,1.75e-28,
+members,D=7 j=2,N,4.735218694667017,
+members,D=7 j=2,r,1.5362963259118,
+members,D=7 j=2,L-j+1/4,0.48521869,
+members,D=7 j=2,change of N between two truncations,1.08e-19,
+members,D=7 j=3,N,5.68147572814003,
+members,D=7 j=3,r,1.6732804289609,
+members,D=7 j=3,L-j+1/4,0.43147573,
+members,D=7 j=3,change of N between two truncations,9.19e-14,
+members,D=7 j=4,N,6.645667272293181,
+members,D=7 j=4,r,1.7660903878152,
+members,D=7 j=4,L-j+1/4,0.39566727,
+members,D=7 j=4,change of N between two truncations,9.13e-10,
+members,D=12 j=0,N,5.5,
+members,D=12 j=0,r,0.95346258924559,
+members,D=12 j=0,L-j+1/4,0.75,
+members,D=12 j=0,change of N between two truncations,8.43e-70,
+members,D=12 j=1,N,6.318565798020296,
+members,D=12 j=1,r,1.4445801638075,
+members,D=12 j=1,L-j+1/4,0.5685658,
+members,D=12 j=1,change of N between two truncations,6.23e-51,
+members,D=12 j=2,N,7.222239710507076,
+members,D=12 j=2,r,1.7541208170478,
+members,D=12 j=2,L-j+1/4,0.47223971,
+members,D=12 j=2,change of N between two truncations,1.03e-38,
+members,D=12 j=3,N,8.162174202896017,
+members,D=12 j=3,r,1.9682939877398,
+members,D=12 j=3,L-j+1/4,0.4121742,
+members,D=12 j=3,change of N between two truncations,2.93e-30,
+members,D=12 j=4,N,9.121045562235831,
+members,D=12 j=4,r,2.1255992857743,
+members,D=12 j=4,L-j+1/4,0.37104556,
+members,D=12 j=4,change of N between two truncations,5.06e-24,
+members,D=42 j=0,N,20.5,
+members,D=42 j=0,r,0.98772959664959,
+members,D=42 j=0,L-j+1/4,0.75,
+members,D=42 j=0,change of N between two truncations,2.53e-45,
+members,D=42 j=1,N,21.31644645953791,
+members,D=42 j=1,r,1.5717164268869,
+members,D=42 j=1,L-j+1/4,0.56644646,
+members,D=42 j=1,change of N between two truncations,1.56e-42,
+members,D=42 j=2,N,22.21696599167593,
+members,D=42 j=2,r,1.9978695883266,
+members,D=42 j=2,L-j+1/4,0.46696599,
+members,D=42 j=2,change of N between two truncations,1.23e-40,
+members,D=42 j=3,N,23.15349056481366,
+members,D=42 j=3,r,2.3340896180147,
+members,D=42 j=3,L-j+1/4,0.40349056,
+members,D=42 j=3,change of N between two truncations,1.09e-39,
+members,D=42 j=4,N,24.10901598745524,
+members,D=42 j=4,r,2.6110138089796,
+members,D=42 j=4,L-j+1/4,0.35901599,
+members,D=42 j=4,change of N between two truncations,2.86e-39,
+members,D=42 rule m=6,N,27.02948075470696,
+members,D=42 rule m=8,N,28.99822347351686,
+members,D=42 rule m=10,N,30.97557702772067,
+bounds,kappa=0.01 lambda=2,"max |a_i| d/4, d = min(|w|, pi lambda/4)",0.4583,1
+bounds,kappa=0.01 lambda=2,"max |a_i| d/4 left of 0, d = min(|w|, pi N/2)",0.6142,1
+bounds,kappa=0.01 lambda=2,points,196,
+bounds,kappa=0.01 lambda=400,"max |a_i| d/4, d = min(|w|, pi lambda/4)",0.4379,1
+bounds,kappa=0.01 lambda=400,"max |a_i| d/4 left of 0, d = min(|w|, pi N/2)",0.6152,1
+bounds,kappa=0.01 lambda=400,points,201,
+bounds,kappa=0.01 lambda=400,"max |b| d, |e| <= 1/2, d >= 128",7.0173,34
+bounds,kappa=0.01 lambda=400,max |db/de| d,7.3925,30
+bounds,kappa=1 lambda=2,"max |a_i| d/4, d = min(|w|, pi lambda/4)",0.2635,1
+bounds,kappa=1 lambda=2,"max |a_i| d/4 left of 0, d = min(|w|, pi N/2)",0.6700,1
+bounds,kappa=1 lambda=2,points,184,
+bounds,kappa=1 lambda=400,"max |a_i| d/4, d = min(|w|, pi lambda/4)",0.2578,1
+bounds,kappa=1 lambda=400,"max |a_i| d/4 left of 0, d = min(|w|, pi N/2)",0.6704,1
+bounds,kappa=1 lambda=400,points,194,
+bounds,kappa=1 lambda=400,"max |b| d, |e| <= 1/2, d >= 128",5.6990,34
+bounds,kappa=1 lambda=400,max |db/de| d,6.6577,30
+bounds,kappa=100 lambda=2,"max |a_i| d/4, d = min(|w|, pi lambda/4)",0.4223,1
+bounds,kappa=100 lambda=2,"max |a_i| d/4 left of 0, d = min(|w|, pi N/2)",0.6124,1
+bounds,kappa=100 lambda=2,points,196,
+bounds,kappa=100 lambda=400,"max |a_i| d/4, d = min(|w|, pi lambda/4)",0.3955,1
+bounds,kappa=100 lambda=400,"max |a_i| d/4 left of 0, d = min(|w|, pi N/2)",0.6135,1
+bounds,kappa=100 lambda=400,points,201,
+bounds,kappa=100 lambda=400,"max |b| d, |e| <= 1/2, d >= 128",5.5644,34
+bounds,kappa=100 lambda=400,max |db/de| d,5.2321,30
+phase,kappa=0.01 R=128 lambda=256,max |e| d,3.5029,
+phase,kappa=0.01 R=128 lambda=256,max |E| d^2,1.4467,
+phase,kappa=0.01 R=128 lambda=256,R int |E| |dw|,0.4136,
+phase,kappa=0.01 R=128 lambda=256,residual of (4) over pi: change of arg delta - pi L - bracket - Im int E,-1.29e-10,
+phase,kappa=0.01 R=128 lambda=256,bracket/pi,0.142086,
+phase,kappa=0.01 R=128 lambda=256,R Im int E/pi,0.113343,
+phase,kappa=0.01 R=256 lambda=512,max |e| d,3.4934,
+phase,kappa=0.01 R=256 lambda=512,max |E| d^2,1.4455,
+phase,kappa=0.01 R=256 lambda=512,R int |E| |dw|,0.4126,
+phase,kappa=0.01 R=256 lambda=512,residual of (4) over pi: change of arg delta - pi L - bracket - Im int E,-2.58e-10,
+phase,kappa=0.01 R=256 lambda=512,bracket/pi,0.142086,
+phase,kappa=0.01 R=256 lambda=512,R Im int E/pi,0.113047,
+phase,kappa=1 R=128 lambda=256,max |e| d,2.7091,
+phase,kappa=1 R=128 lambda=256,max |E| d^2,1.5944,
+phase,kappa=1 R=128 lambda=256,R int |E| |dw|,0.6990,
+phase,kappa=1 R=128 lambda=256,residual of (4) over pi: change of arg delta - pi L - bracket - Im int E,-2.56e-10,
+phase,kappa=1 R=128 lambda=256,bracket/pi,0.311159,
+phase,kappa=1 R=128 lambda=256,R Im int E/pi,0.185828,
+phase,kappa=1 R=256 lambda=512,max |e| d,2.7146,
+phase,kappa=1 R=256 lambda=512,max |E| d^2,1.5918,
+phase,kappa=1 R=256 lambda=512,R int |E| |dw|,0.6971,
+phase,kappa=1 R=256 lambda=512,residual of (4) over pi: change of arg delta - pi L - bracket - Im int E,-5.11e-10,
+phase,kappa=1 R=256 lambda=512,bracket/pi,0.311159,
+phase,kappa=1 R=256 lambda=512,R Im int E/pi,0.185232,
+phase,kappa=100 R=128 lambda=256,max |e| d,3.1393,
+phase,kappa=100 R=128 lambda=256,max |E| d^2,4.1502,
+phase,kappa=100 R=128 lambda=256,R int |E| |dw|,1.4140,
+phase,kappa=100 R=128 lambda=256,residual of (4) over pi: change of arg delta - pi L - bracket - Im int E,-1.29e-08,
+phase,kappa=100 R=128 lambda=256,bracket/pi,0.503186,
+phase,kappa=100 R=128 lambda=256,R Im int E/pi,0.272879,
+phase,kappa=100 R=256 lambda=512,max |e| d,3.1358,
+phase,kappa=100 R=256 lambda=512,max |E| d^2,4.1459,
+phase,kappa=100 R=256 lambda=512,R int |E| |dw|,1.4099,
+phase,kappa=100 R=256 lambda=512,residual of (4) over pi: change of arg delta - pi L - bracket - Im int E,-2.59e-08,
+phase,kappa=100 R=256 lambda=512,bracket/pi,0.503186,
+phase,kappa=100 R=256 lambda=512,R Im int E/pi,0.271719,
+phase,kappa=0.01 R=128 lambda=25600,bracket/pi,0.676396,0.75
+phase,kappa=0.01 R=128 lambda=2.56e+06,bracket/pi,0.742625,0.75
+phase,kappa=1 R=128 lambda=25600,bracket/pi,0.702293,0.75
+phase,kappa=1 R=128 lambda=2.56e+06,bracket/pi,0.745225,0.75
+phase,kappa=100 R=128 lambda=25600,bracket/pi,0.728216,0.75
+phase,kappa=100 R=128 lambda=2.56e+06,bracket/pi,0.747825,0.75
+phase,kappa=0.0001 R=8 lambda=1000,arg delta(w0)/pi,-0.442395,
+phase,kappa=0.0001 R=8 lambda=1000,|delta(w0)| e^(2R),43.597026,
+phase,kappa=0.0001 R=8 lambda=100000,arg delta(w0)/pi,-0.494214,
+phase,kappa=0.0001 R=8 lambda=100000,|delta(w0)| e^(2R),44.219384,
+phase,kappa=0.01 R=8 lambda=1000,arg delta(w0)/pi,-0.442895,
+phase,kappa=0.01 R=8 lambda=1000,|delta(w0)| e^(2R),43.601018,
+phase,kappa=0.01 R=8 lambda=100000,arg delta(w0)/pi,-0.494263,
+phase,kappa=0.01 R=8 lambda=100000,|delta(w0)| e^(2R),44.219431,
+phase,kappa=1 R=8 lambda=1000,arg delta(w0)/pi,-0.467908,
+phase,kappa=1 R=8 lambda=1000,|delta(w0)| e^(2R),43.849782,
+phase,kappa=1 R=8 lambda=100000,arg delta(w0)/pi,-0.496784,
+phase,kappa=1 R=8 lambda=100000,|delta(w0)| e^(2R),44.221959,
+phase,kappa=100 R=8 lambda=1000,arg delta(w0)/pi,-0.492968,
+phase,kappa=100 R=8 lambda=1000,|delta(w0)| e^(2R),44.196169,
+phase,kappa=100 R=8 lambda=100000,arg delta(w0)/pi,-0.499305,
+phase,kappa=100 R=8 lambda=100000,|delta(w0)| e^(2R),44.225436,
+phase,n=10 member N=7.222239711,arg delta(wt)/pi minus a whole number,-4.91e-12,
+phase,n=10 member N=7.222239711,L,2.222239711,
+phase,n=10 member N=9.121045562,arg delta(wt)/pi minus a whole number,-5.39e-12,
+phase,n=10 member N=9.121045562,L,4.121045562,
+phase,n=40 member N=27.029480755,arg delta(wt)/pi minus a whole number,-7.77e-12,
+phase,n=40 member N=27.029480755,L,7.029480755,
+phase,n=40 member N=28.998223474,arg delta(wt)/pi minus a whole number,-9.71e-12,
+phase,n=40 member N=28.998223474,L,8.998223474,
+thm1,D=6,k in 3..25 with R_k R_(k+1) > 0,23,22 or 23
+thm1,D=7,k in 3..25 with R_k R_(k+1) > 0,22,22 or 23
+thm1,D=8,k in 4..26 with R_k R_(k+1) > 0,22,22 or 23
+thm1,D=10,k in 5..27 with R_k R_(k+1) > 0,22,22 or 23
+thm1,D=12,k in 6..28 with R_k R_(k+1) > 0,22,22 or 23
+thm1,D=16,k in 8..30 with R_k R_(k+1) > 0,22,22 or 23
+thm1,D=22,k in 11..33 with R_k R_(k+1) > 0,22,22 or 23
+thm1,D=30,k in 15..37 with R_k R_(k+1) > 0,22,22 or 23
+thm1,D=42,k in 21..43 with R_k R_(k+1) > 0,22,22 or 23
+thm1,D=3.5 Q=0.1,N,0.83333333,
+thm1,D=3.5 Q=0.1,"psi/w at 1 - c^2/x^2 = 1e-6, 1e-8, 1e-10",55.6707 125.724 276.638,
+thm1,D=3.5 Q=0.1,d ln psi / d ln w,0.828753,1 if the scalar's derivative is finite
+thm1,D=3.2 Q=0.1,N,0.66666667,
+thm1,D=3.2 Q=0.1,"psi/w at 1 - c^2/x^2 = 1e-6, 1e-8, 1e-10",350.806 1644.44 7649.13,
+thm1,D=3.2 Q=0.1,d ln psi / d ln w,0.666203,1 if the scalar's derivative is finite
+thm1,D=3.5 Q=0.5,N,1.5,
+thm1,D=3.5 Q=0.5,"psi/w at 1 - c^2/x^2 = 1e-6, 1e-8, 1e-10",3.00888 3.00089 3.00009,
+thm1,D=3.5 Q=0.5,d ln psi / d ln w,1.00006,1 if the scalar's derivative is finite
+thm1,D=4 Q=0.1,N,1.1111111,
+thm1,D=4 Q=0.1,"psi/w at 1 - c^2/x^2 = 1e-6, 1e-8, 1e-10",7.9812 8.78977 9.27449,
+thm1,D=4 Q=0.1,d ln psi / d ln w,0.988344,1 if the scalar's derivative is finite
+thm1,D=3.5 Q=0.1,"d ln psi / d ln w, scipy in ln w, w = 1e-8 to 1e-10",0.828174,
+thm1,D=3.2 Q=0.1,"d ln psi / d ln w, scipy in ln w, w = 1e-8 to 1e-10",0.666083,
+thm1,D=3.5 Q=0.5,"d ln psi / d ln w, scipy in ln w, w = 1e-8 to 1e-10",1.000082,
+thm2,"j = 300..419, 600, 1000, 2000; exact inner sum",max (j-1) first term,108.0,167.4
+thm2,"j = 300..419, 600, 1000, 2000; exact inner sum",max (j-1) second term,4.3489933,5.1
+thm2,"j = 300..419, 600, 1000, 2000; exact inner sum",max (j-1) others,0.2087049,41
+thm2,"j = 300..419, 600, 1000, 2000; exact inner sum",max (j-1) all of T_j,112.5577,240
+thm2,"j = 300..419, 600, 1000, 2000; inner sum bounded by 3.1 (l-1)!",max (j-1) first term,167.4,167.4
+thm2,"j = 300..419, 600, 1000, 2000; inner sum bounded by 3.1 (l-1)!",max (j-1) second term,5.0557047,5.1
+thm2,"j = 300..419, 600, 1000, 2000; inner sum bounded by 3.1 (l-1)!",max (j-1) others,0.21530328,41
+thm2,"j = 300..419, 600, 1000, 2000; inner sum bounded by 3.1 (l-1)!",max (j-1) all of T_j,172.67101,240
+thm2,"j = 300, p and s not held below j+1-l",(j-1) T_j,7.055e+18,240
+thm2,D=4,I0,2,
+thm2,D=4,K,0.66666667,
+thm2,D=4,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.536667,below 1
+thm2,D=4,a_j/(a_(j-1) q j) at j = 300,4.0000931,2 to 6
+thm2,D=5,I0,2,
+thm2,D=5,K,1.0,
+thm2,D=5,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.538333,below 1
+thm2,D=5,a_j/(a_(j-1) q j) at j = 420,3.9952628,2 to 6
+thm2,D=5,sign of R_k from k,+1 from 3 to 80,
+thm2,D=7,I0,2,
+thm2,D=7,K,1.6666667,
+thm2,D=7,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.541667,below 1
+thm2,D=7,a_j/(a_(j-1) q j) at j = 300,3.979947,2 to 6
+thm2,D=8,I0,8,
+thm2,D=8,K,2.0,
+thm2,D=8,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.543333,below 1
+thm2,D=8,a_j/(a_(j-1) q j) at j = 300,3.9732231,2 to 6
+thm2,D=9,I0,6,
+thm2,D=9,K,2.3333333,
+thm2,D=9,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.545,below 1
+thm2,D=9,a_j/(a_(j-1) q j) at j = 300,3.9664948,2 to 6
+thm2,D=10,I0,10,
+thm2,D=10,K,2.6666667,
+thm2,D=10,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.546667,below 1
+thm2,D=10,a_j/(a_(j-1) q j) at j = 300,3.9597622,2 to 6
+thm2,D=11,I0,11,
+thm2,D=11,K,3.0,
+thm2,D=11,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.548333,below 1
+thm2,D=11,a_j/(a_(j-1) q j) at j = 300,3.9530252,2 to 6
+thm2,D=12,I0,12,
+thm2,D=12,K,3.3333333,
+thm2,D=12,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.55,below 1
+thm2,D=12,a_j/(a_(j-1) q j) at j = 300,3.9462839,2 to 6
+thm2,D=13,I0,13,
+thm2,D=13,K,3.6666667,
+thm2,D=13,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.551667,below 1
+thm2,D=13,a_j/(a_(j-1) q j) at j = 420,3.9569087,2 to 6
+thm2,D=13,sign of R_k from k,+1 from 7 to 80,
+thm2,D=14,I0,14,
+thm2,D=14,K,4.0,
+thm2,D=14,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.553333,below 1
+thm2,D=14,a_j/(a_(j-1) q j) at j = 300,3.932788,2 to 6
+thm2,D=15,I0,15,
+thm2,D=15,K,4.3333333,
+thm2,D=15,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.555,below 1
+thm2,D=15,a_j/(a_(j-1) q j) at j = 300,3.9260334,2 to 6
+thm2,D=16,I0,18,
+thm2,D=16,K,4.6666667,
+thm2,D=16,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.556667,below 1
+thm2,D=16,a_j/(a_(j-1) q j) at j = 300,3.9192744,2 to 6
+thm2,D=17,I0,17,
+thm2,D=17,K,5.0,
+thm2,D=17,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.558333,below 1
+thm2,D=17,a_j/(a_(j-1) q j) at j = 300,3.9125109,2 to 6
+thm2,D=18,I0,20,
+thm2,D=18,K,5.3333333,
+thm2,D=18,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.56,below 1
+thm2,D=18,a_j/(a_(j-1) q j) at j = 300,3.9057428,2 to 6
+thm2,D=19,I0,21,
+thm2,D=19,K,5.6666667,
+thm2,D=19,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.561667,below 1
+thm2,D=19,a_j/(a_(j-1) q j) at j = 300,3.8989703,2 to 6
+thm2,D=20,I0,22,
+thm2,D=20,K,6.0,
+thm2,D=20,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.563333,below 1
+thm2,D=20,a_j/(a_(j-1) q j) at j = 300,3.8921933,2 to 6
+thm2,D=21,I0,23,
+thm2,D=21,K,6.3333333,
+thm2,D=21,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.565,below 1
+thm2,D=21,a_j/(a_(j-1) q j) at j = 300,3.8854117,2 to 6
+thm2,D=22,I0,26,
+thm2,D=22,K,6.6666667,
+thm2,D=22,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.566667,below 1
+thm2,D=22,a_j/(a_(j-1) q j) at j = 300,3.8786255,2 to 6
+thm2,D=23,I0,27,
+thm2,D=23,K,7.0,
+thm2,D=23,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.568333,below 1
+thm2,D=23,a_j/(a_(j-1) q j) at j = 420,3.9087662,2 to 6
+thm2,D=23,sign of R_k from k,-1 from 12 to 80,
+thm2,D=24,I0,29,
+thm2,D=24,K,7.3333333,
+thm2,D=24,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.57,below 1
+thm2,D=24,a_j/(a_(j-1) q j) at j = 300,3.8650394,2 to 6
+thm2,D=25,I0,29,
+thm2,D=25,K,7.6666667,
+thm2,D=25,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.571667,below 1
+thm2,D=25,a_j/(a_(j-1) q j) at j = 300,3.8582393,2 to 6
+thm2,D=26,I0,32,
+thm2,D=26,K,8.0,
+thm2,D=26,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.573333,below 1
+thm2,D=26,a_j/(a_(j-1) q j) at j = 300,3.8514347,2 to 6
+thm2,D=27,I0,33,
+thm2,D=27,K,8.3333333,
+thm2,D=27,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.575,below 1
+thm2,D=27,a_j/(a_(j-1) q j) at j = 300,3.8446253,2 to 6
+thm2,D=28,I0,34,
+thm2,D=28,K,8.6666667,
+thm2,D=28,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.576667,below 1
+thm2,D=28,a_j/(a_(j-1) q j) at j = 300,3.8378113,2 to 6
+thm2,D=29,I0,35,
+thm2,D=29,K,9.0,
+thm2,D=29,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.578333,below 1
+thm2,D=29,a_j/(a_(j-1) q j) at j = 300,3.8309925,2 to 6
+thm2,D=30,I0,38,
+thm2,D=30,K,9.3333333,
+thm2,D=30,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.58,below 1
+thm2,D=30,a_j/(a_(j-1) q j) at j = 300,3.824169,2 to 6
+thm2,D=31,I0,39,
+thm2,D=31,K,10.069444,
+thm2,D=31,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.627037,below 1
+thm2,D=31,a_j/(a_(j-1) q j) at j = 300,3.8173408,2 to 6
+thm2,D=32,I0,40,
+thm2,D=32,K,10.833333,
+thm2,D=32,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.675926,below 1
+thm2,D=32,a_j/(a_(j-1) q j) at j = 300,3.8105077,2 to 6
+thm2,D=33,I0,40,
+thm2,D=33,K,12.270833,
+thm2,D=33,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.80375,below 1
+thm2,D=33,a_j/(a_(j-1) q j) at j = 300,3.8036699,2 to 6
+thm2,D=34,I0,43,
+thm2,D=34,K,13.82716,
+thm2,D=34,1 + 2880 q^3 K^2 over 2 q J at J = 300,0.949538,below 1
+thm2,D=34,a_j/(a_(j-1) q j) at j = 420,3.8555453,2 to 6
+thm2,D=34,sign of R_k from k,+1 from 25 to 80,
