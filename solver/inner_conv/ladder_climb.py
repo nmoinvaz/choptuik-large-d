@@ -13,7 +13,7 @@ conditions of ladder_law.py or ladder_law_tail.py enters a start or a solve.
     ladder_climb.py again OUT n M J TAG [--a=1.1] [--r=0.8]     the solved state n once more at other M, J or a (times the old a, or r times 4 s0), as OUT/nN_TAG.txt
                                                       J = 0 in walk, ladder and again: the order that the function order() asks for
     ladder_climb.py residual OUT                      each state in the equations of conv_v.py, which shares no code with ladder_newton (its phase: Re Y_(0,1) = 0); exit 1 above 1e-10
-    ladder_climb.py count OUT n0 n1 M J [--width=3] [--points=10]     the zeros of g(A, omega) in a loop around solutions n0..n1, by its winding number
+    ladder_climb.py count OUT n0 n1 M J [--width=3] [--points=10]     the zeros of g(A, omega) in a loop around solutions n0..n1, by its winding number; adds a row to data/ladder_law_count.csv
     ladder_climb.py solutions OUT ...                 data/ladder_law_solutions.csv from the verify.csv of each OUT (a later OUT replaces the row of an earlier one)
     ladder_climb.py table OUT [--write=CSV]           omega, A, <F^2>/2, k, gR, gI of every state in OUT"""
 import cmath
@@ -225,6 +225,7 @@ def count(out, n0, n1, M, J):
         if abs(d) > 3: sys.exit("a held solve failed")
         todo.pop(0); tot += d; big = max(big, abs(d)); last = (p, r); i += 1; low = min(low, abs(cur["g"])); print(f"  {i:3d}  phase {p:+.3f}  size {r:+.2f}  omega {cur['z'][1]:.5f}  |g| {abs(cur['g']):.3e}  step {d:+.3f}", flush=True)
     while cur["a"] != a0: cur["old"] = cur["g"]; d = turn(at(*last, a=cur["a"] * float(np.clip(a0 / cur["a"], 0.97, 1.03)) if abs(a0 / cur["a"] - 1) > 0.03 else a0)); tot += d; big = max(big, abs(d))
+    with open(f"{HERE}/data/ladder_law_count.csv", "a") as f: f.write(f"{n0},{n1},{M},{J},{tot / 2 / np.pi:.4f},{big:.2f},{low:.1e},{i}\n")
     print(f"solutions {n0} to {n1}: winding number of g {tot / 2 / np.pi:+.4f} (J {J}, largest step of the argument {big:.2f}, smallest |g| {low:.1e}), {n1 - n0 + 1} known zeros inside")
 
 

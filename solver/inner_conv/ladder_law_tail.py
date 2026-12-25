@@ -9,8 +9,8 @@ p and q are polynomials in l; everything else has no free number.
 
     ladder_law_tail.py states DIR [...]        data/ladder_law_states.csv and data/ladder_law_shapes.csv (the center's harmonics) from the states DIR/nN.txt of ladder_climb.py
     ladder_law_tail.py table                   phase - 2 n, size and l of each state
-    ladder_law_tail.py forms [--first=1] [--last=9] [--to=60] [--write]     three forms with equal numbers of free constants, fitted to solutions first..last (with --last every n up to --to, in a file of its own)
-    ladder_law_tail.py score [2_9]             the committed forecasts against the states
+    ladder_law_tail.py forms [--first=1] [--last=9] [--to=60] [--write]     three forms with equal numbers of free constants, fitted to solutions first..last (with --last every n up to --to, in a file of its own: data/ladder_law_forms_forecast_2_9.csv, data/ladder_law_forms_forecast_2_14.csv)
+    ladder_law_tail.py score [2_9|2_14]        the committed forecasts against the states
     ladder_law_tail.py scalings                simple scalings y = c0 + c1 n fitted to solutions 3 and up: the largest miss in units of a step
     ladder_law_tail.py held DIR W J A1,A2,... [--m=9] [--exe=FILE]     g of held solves at omega = W against the tail's jump in leading order (no free number): data/ladder_law_held.csv gets the rows
     ladder_law_tail.py check [--mutate=gamma|path]     the tail's jump against late terms of its series, Im E against the power, the interpolations

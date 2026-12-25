@@ -70,7 +70,8 @@ small changes of the center's higher harmonics, one complex number each.
 ```
 
 solves the motion for every constant B (*proved* by insertion). It is Halldórsson's exact solution sin y = e^(−t) sin x [1, Theorem 11.1], which he
-calls in some sense the Minkowski analogue of the Grim Reaper wave; it starts at his t = 0 from the triangle wave. As a curve it is sin(qT) = e^(−q²(S+S₀)) sin(qX) with q² = 2B. At S = −S₀ it is a zigzag of null
+calls in some sense the Minkowski analogue of the Grim Reaper wave; it starts at his t = 0 from the triangle wave. Rozali and Way's oscillating
+star at large D, their Eq. (2.9) [2], is the same curve (`curve_flow_check.py`, C8, and NEW_MATH.md). As a curve it is sin(qT) = e^(−q²(S+S₀)) sin(qX) with q² = 2B. At S = −S₀ it is a zigzag of null
 lines, and at S₁ = −S₀ + iπ/(2B) the same zigzag moved by half a period. Let 2πC(S) be the length of a period. C(0) = 1 fixes B, so one number is
 left, the shape number k = B/a(0) = tanh 2BS₀. *Assumed:* the true center tends to this form. Measured on the solutions, κ² misses it by 0.68% at
 n = 2 and 0.48% at n = 7.
@@ -169,6 +170,16 @@ with six, 8 to 11 with three. **None of the eleven has only one M.** J is the po
 D = J ln(2a) + ln J! + πω/2, is far above the bounded part (about 10⁻³). `ladder_climb.py order` takes the smallest J with D ≥ 40. A solve at too small a J
 converges to a wrong root: at J 100 in a map with D far below 40 it gave a false solution 11 at ω 6.397 (the right one is at 6.459).
 
+## Is every solution on the list, and no other
+
+The solutions are the zeros of g = Y_(J+1),1 at given A and ω, all other harmonics solved. The number of zeros inside a loop is the winding number of g
+along it. The loop around solution n is one cell of the second form: its phase from half a step below n to half a step above, its size within ±2 of the
+solution's. So neighboring cells share a side, and the cells cover the strip along the curve without a gap.
+
+`ladder_climb.py count` at M 13, `data/ladder_law_count.csv`: the winding number is −1 around each of the solutions 2 to 7. The argument of g never turns
+by more than 0.9 between two points of a loop. So there is one solution in each cell, and none is missing between 2 and 7 (*numerical evidence*, at M 13).
+Outside the strip nothing was searched. An earlier run at a smaller J gave 0 around 6 and 7. That J broke the rule above, and the run is withdrawn.
+
 ## Forecasts for every solution from 15 to 25, from 2 to 14
 
 Written 20:36 UTC, before any solve of 15 was read: `data/ladder_law_forms_forecast_2_14.csv` (`ladder_law_tail.py forms --first=2 --last=14 --to=25 --write`), the same
@@ -212,3 +223,6 @@ arithmetic, would prove that a solution lies there. That proves any finite part 
 
 [1] H. P. Halldórsson, Self-similar solutions to the mean curvature flow in the Minkowski plane R^{1,1}, arXiv:1212.0276v2 (2013); abstract, introduction
 and Section 11 read here.
+
+[2] M. Rozali, B. Way, Gravitating scalars and critical collapse in the large D limit, JHEP 11 (2018) 106, arXiv:1807.10283; Eq. (2.9) read by the
+authors of NEW_MATH.md, not here.
