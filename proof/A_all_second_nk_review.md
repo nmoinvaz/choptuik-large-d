@@ -11,9 +11,8 @@ are from before.
 equations of [A_all.md](A_all.md) §2, agrees with the program's R on every column at blocks (30, 21, 20), (45, 21, 20)
 and (60, 31, 30) (sampled at the last two), and the program's value is at or above it by at most its rounding part. The
 real form, the column norms and the rounding bound hold on paper with the constants below (*proved* by hand, *checked*
-by the script at those sizes). The full block (n = 16464) was not run here: the second implementation is *numerical
-evidence* at n ≤ 3844, and `compare` should be repeated at full size on the fleet. Three findings, none
-changes a number of §8.
+by the script at those sizes). `compare` has since been run at the full block too (n = 16464, 43 columns, section 3),
+with the same outcome. The second implementation is *numerical evidence*. Three findings, none changes a number of §8.
 
 ## Findings
 
@@ -102,10 +101,14 @@ radius 10⁻⁷⁶) and normed as in section 2.
 | (30, 21, 20) | 1334 | all 683 | 1.09e-11 | 1.08e-7 | 6.2e3 | 1.215818621 | 1.215818580 |
 | (45, 21, 20) | 1979 | 113 | 1.60e-11 | 1.35e-7 | 6.8e3 | 0.843659717 | 0.843659667 |
 | (60, 31, 30) | 3844 | 78 (edges, ν = 0, worst, random) | 1.49e-11 | 7.80e-7 | 1.6e4 | 0.644886161 | 0.644885882 |
+| (100, 81, 80), after the review | 16464 | 43 (edges, ν = 0, ω, worst, random) | 1.85e-11 | 2.46e-6 | 7.5e4 | 0.395321526 | 0.395320922 |
 | ρ 1/36, (30, 21, 20) | 1334 | 73 | 2.8e-15 | 1.47e-10 | 1.5e4 | 2.423289434 | 2.423289434 |
 
 "Mine" is my R norm plus the program's `leave` (shared); the program's class is its largest column. The program is at
-or above mine in every column, by at most its rounding part. At (60, 31, 30) they are §8's 0.6449 and 7.8×10⁻⁷.
+or above mine in every column, by at most its rounding part. At (60, 31, 30) they are §8's 0.6449 and 7.8×10⁻⁷. The full
+block was run by the coordinator on x86 with the program after its fixes and at the centre of `polish`: 5600 s, 15.7
+GB, largest imaginary part 3.4×10⁻⁹⁰, largest |R − mine| 4.4×10⁻¹². The forecast, written first, had the class to six
+digits and the slack (10⁴ to 10⁶) right, and the largest difference (10⁻¹¹ to 10⁻¹⁰) too large.
 `chunks` (DD_BLOCK 48, ROWS 200 against 512, 4096): DF agrees to 5×10⁻²⁷ of the column maximum (hi not bit for bit:
 the BLAS orders the rounded products by shape); `colR` to 4×10⁻¹².
 

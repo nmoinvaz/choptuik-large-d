@@ -160,7 +160,8 @@ that of the gauge row's Y(0, 1), one with μ = 0, that of ω, and the worst) in 
 difference with the bound. The join also trusts `nk_point.py`, `nk_fixed.py` and `nk_cert.py`. The `--dd` path has an
 independent review, [A_all_second_nk_review.md](A_all_second_nk_review.md): a second DF, built in ball arithmetic from
 A_all.md section 2, gives the program's norms of R on every column of the block (30, 21, 20) and on samples of (45, 21,
-20) and (60, 31, 30). The full block has not been compared that way.
+20) and (60, 31, 30), and on 43 columns of the full block (100, 81, 80), where the program's norm plus its bound is at
+or above the second DF's in every column and its bound is at least 7.5×10⁴ times the difference.
 
 **How each part of Z and Y0 is formed.** No part of the bound uses an FFT convolution. `nk_second.py` calls
 `fftconvolve` only in its float64 operators, which find the centre and serve the `ainv` control, and in the float64
@@ -248,6 +249,12 @@ Y0 to 2×10⁻²³.
 - In the original problem it is unique within ‖Y − Ȳ‖ + |ω − ω̄| ≤ 3.59×10⁻¹⁹.
 - Δ = 1.4960227810077374486 ± 4.7×10⁻²⁰, the certificate's enclosure.
 - `check_dd`, then with three sampled columns and the worst only, passes, its largest difference over bound 7.4×10⁻⁶.
+
+**The same run on x86** (dh610, Linux, OpenBLAS; the run above is on an arm64 Mac with Accelerate), from the centre that
+`polish` gives, has the same Z, Y0, norm of A and radii in every printed digit. It took 1 h 42 min and 15.8 GB. Run
+again from the kept inverse with the sampler of today (the ω column, the column of Y(0, 1) and one with μ = 0 among the
+seven), `check_dd` passes, its largest difference over bound 2.1×10⁻⁵, and the probe's largest measured over bound is
+0.9979. Logs: `I361-second-full-dh610` of the raw-data repository.
 
 **The join with `nk_point.py`.** That program certifies one solution at ρ 1/36. The norm at ρ 1/48 is the weaker one,
 ‖Y‖ at 1/48 ≤ ‖Y‖ at 1/36, so its zero, within r_t of its centre, is within d + r_t of this centre in ‖Y‖ + |ω| at

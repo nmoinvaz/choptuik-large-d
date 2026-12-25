@@ -9,7 +9,7 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 | D = 200, 300, 500, 1000, 10000 and 100000, each alone (section 6) | *certified* | `nk_point.py`, `nk_fixed.py` | the same two; at D = 300, 1000, 10000 and 100000 the second program closes too ([A_finite_D.md](A_finite_D.md), reviewed in [A_finite_D_review.md](A_finite_D_review.md)) |
 | exactly one growing physical mode at D = ∞ ([A_all_modes.md](A_all_modes.md), [A_all_spacetime_review.md](A_all_spacetime_review.md)) | the count is *certified*; at finite D Theorem M is *proved* and gives every D ≥ some N₁ with no value | `mode_cert.py`, `nk_point.py`, `nk_fixed.py` | [A_all_modes_review.md](A_all_modes_review.md) |
 | the growing modes at every D ≥ 2002 ([A_all_modes_box.md](A_all_modes_box.md)) | exactly one growing physical mode (three right of Re λ = −0.1, one of them right of Re λ = 1.5): *certified* | `mode_box.py`, `nk_box.py` | [A_all_modes_box_review.md](A_all_modes_box_review.md) |
-| a second solution at D = ∞, one zero near its own center (section 8) | *certified* | `nk_point.py`, `nk_fixed.py` | [A_all_second_review.md](A_all_second_review.md); a second program, `nk_second.py --dd`, closes on the same zero ([A_all_second_nk.md](A_all_second_nk.md) section 8), not yet reviewed |
+| a second solution at D = ∞, one zero near its own center (section 8) | *certified* | `nk_point.py`, `nk_fixed.py` | [A_all_second_review.md](A_all_second_review.md); a second program, `nk_second.py --dd`, closes on the same zero ([A_all_second_nk.md](A_all_second_nk.md) section 8), reviewed in [A_all_second_nk_review.md](A_all_second_nk_review.md) |
 
 All of it also trusts python-flint, FLINT and the error bound of float64 matrix products. "Near the center" is the ball
 of each section. Nothing here excludes solutions outside the balls, and nothing here is a statement about S₁.
@@ -494,7 +494,8 @@ paper. Two limits remain:
   bound, the largest weight of X′A for every harmonic, closes too.
 - `nk_second.py`, the second program of the first solution, does not close here in float64 with blocks up to (90, 51).
   With its block in double-double (`--dd`) it closes at ρ = 1/48 on the block (100, 81, 80), Z = 0.6345, and holds the
-  same zero ([A_all_second_nk.md](A_all_second_nk.md) section 8). That path has had no independent review.
+  same zero ([A_all_second_nk.md](A_all_second_nk.md) section 8). An independent review of that path found no defect in
+  its bound ([A_all_second_nk_review.md](A_all_second_nk_review.md)), and a run on x86 gives the same numbers.
 
 Earlier runs at ρ = 31/1024 failed in the rounding, in the bound for high harmonics (1.2×10⁹) and in R
 (`data/nk_certificates.csv`; logs in `I361-sprite-z2/logs` of the raw-data repository). A_all_second.md section 12 lists
