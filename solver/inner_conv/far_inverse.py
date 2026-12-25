@@ -13,6 +13,7 @@ the powers J+2..J+N and the odd harmonics |mu| < L, the power the slow index.
     far_inverse.py scan STATE.npz --r=R --J=90 --N=60 --L=14 [--nc=N/2] --csv=FILE.csv    the same with K0 in place of K
     far_inverse_table.sh STATES_DIR LOG_DIR                              writes data/far_inverse.csv (run from solver/inner_conv)
     far_inverse.py factors STATE.npz --r=R --csv=FILE.csv                  the l1 norms of the factors of V1: x_h, 1/k and the series of powers of x_h
+    far_inverse.py svmin STATE.npz --rho=0.04,0.055 --csv=FILE.csv [--mutate=e]   smallest singular values of the block Jacobian of conv.py (all harmonics, ratios r)
     far_inverse.py check                                                    controls; exit 1 when one fails
 
 The parametrices A (the defect is the largest column sum of I - A (I - K) over the first nc powers):
@@ -189,6 +190,18 @@ STATES = "/home/nathan/Source/out-89low/states/"
 CHECK = dict(v3=0.1, v2c=0.2, v3_fail=0.5, col=2e-3)
 
 
+def svmin(f, rhos, out, mut=None):
+    """the three smallest singular values of conv.py's exact Jacobian (pinned, with w) of the state f lifted to each radius rho, and |F| there; --mutate=e uses 1.01 e in the equations"""
+    import conv
+    t, x = conv.load(f); rows = []
+    for rho in rhos:
+        s = conv.Conv(t.M, t.J, rho, t.e * (1.01 if mut == "e" else 1.0)); r, Jm = s.res(s.lift(t, x), True); sv = np.linalg.svd(Jm, compute_uv=False)
+        rows.append((f.rsplit("/", 1)[-1], t.e, t.M, t.J, rho, np.linalg.norm(r), sv[-1], sv[-2], sv[-3], sv[0]))
+    with open(out, "a") as h:
+        for r in rows: h.write(",".join(str(v) for v in r) + "\n")
+    return rows
+
+
 def check(mut, states=STATES):
     """controls on the D 60 state: A = I reproduces the exact l1 column of data/low_columns.csv (D 60, r 0.055, q 91, m 1), V2c and V3 have a defect
     below CHECK at J 90, and --mutate=kappa|noq|nomu must break the second; returns the number of checks that failed"""
@@ -201,6 +214,8 @@ def check(mut, states=STATES):
     R = analyze(K0, K0, b, info, 90, 12, mus, 4, mut, ("V2c", "V3"))
     for v, lim in (("V2c", CHECK["v2c"]), ("V3", CHECK["v3"])):
         d = next(r["defect"] for r in R["rows"] if r["variant"] == v); ok = d < lim; bad += not ok; print(f"{v}: defect {d:.4f} (limit {lim}): {'ok' if ok else 'FAIL'}")
+    rows = svmin(f, [0.04], "/dev/null", mut); r = rows[0]; ok = r[5] < 1e-12 and 1.0e-11 < r[6] < 2.2e-11; bad += not ok
+    print(f"svmin D 60 rho 0.04: |F| {r[5]:.1e}, smallest {r[6]:.2e} (want |F| < 1e-12 and 1.0e-11 to 2.2e-11): {'ok' if ok else 'FAIL'}")
     return bad
 
 
@@ -217,6 +232,11 @@ def main(argv):
     if pos and pos[0] == "scan":
         scan(pos[1], float(o["r"]), int(o.get("J", 90)), int(o["N"]), int(o.get("L", 14)), int(o.get("nc", int(o["N"]) // 2)), o.get("mutate"), o["only"].split(",") if o.get("only") else None, o["csv"]); return 0
     if pos and pos[0] == "factors": factors(pos[1], float(o["r"]), o["csv"]); return 0
+    if pos and pos[0] == "svmin":
+        out = o["csv"]
+        if not __import__("os").path.exists(out): open(out, "w").write("state,e,M,J,rho,F,sv_min,sv_2,sv_3,sv_max\n")
+        for r in svmin(pos[1], [float(v) for v in o["rho"].split(",")], out, o.get("mutate")): print(r)
+        return 0
     if pos and pos[0] == "check": return 1 if check(o.get("mutate")) else 0
     print(__doc__); return 2
 
