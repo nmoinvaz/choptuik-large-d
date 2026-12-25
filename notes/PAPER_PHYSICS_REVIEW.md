@@ -183,12 +183,33 @@ D = 4.2 to 60 to 5e-9, and the count of growing modes is three on both sides (D 
 Solution 2 has no solve between $D=12$ and $36$. One smooth curve fits both parts to $5\times10^{-9}$.
 ```
 
-**8. Lines 264-265, the bound 1/(n - 1 + min q). B, its condition is missing.** The proof needs n - 1 + min q > 0
-(`notes/SLAVING_BOUND.md`, Lemma 1). Here q >= 0 where x >= c, but inside the light cone q can be negative. MINQTABLE Text:
+**8. Lines 264-265, the bound 1/(n - 1 + min q). B, its condition is missing, and it fails at D = 4.** The proof needs
+n - 1 + min q > 0 (`notes/SLAVING_BOUND.md`, Lemma 1). Here q >= 0 where x >= c, but between the center and the light cone q is
+negative in narrow windows of tau. On stored states of the critical solution (`paper_review_phys_minq.py`, values in
+`paper_review_phys_minq.csv`; controls `sign` and `metric` exit 1):
+
+| D | min q | n - 1 + min q | (n - 1) times the largest norm of the inverse |
+|---|---|---|---|
+| 4 | -1.812 | -0.81221 | 0.9943 |
+| 4.25 | -1.376 | -0.12625 | 0.9885 |
+| 4.5 | -1.080 | 0.41962 | 0.9929 |
+| 5 | -0.715 | 1.2854 | 0.9968 |
+| 6 | -0.375 | 2.6254 | 0.9990 |
+| 10 | -7.61e-2 | 6.9239 | 0.9999 |
+| 45.0507 | -8.32e-4 | 42.05 | 0.9996 |
+| 100 | -7.55e-5 | 97 | 0.9999 |
+| 250 | -4.82e-6 | 247 | 1.0000 |
+| 1000 | -7.54e-8 | 997 | 1.0000 |
+
+So the condition holds from about D = 4.3 up, and min q is about -75/n^3 at large D. At D = 4 and 4.25 the formula gives a
+negative number and says nothing. The inverse is harmless there too: its measured norm stays below 1/(n - 1) at every D
+in the table. (The windows are narrow. A minimum over the 64 or 96 stored angles misses them at large D: at D = 1000 it
+reads -2.9e-8 in place of -7.5e-8.) Text:
 
 ```latex
-inverse has $L^2$ norm at most $1/(n-1+\min q)$, provided that $n-1+\min q>0$. This holds on the computed solutions, where
-$q$ is small: MINQTEXT.
+inverse has $L^2$ norm at most $1/(n-1+\min q)$ if $n-1+\min q>0$. This holds on the critical solution for $D\ge4.5$: there
+$\min q=-1.08$ at $D=4.5$, $-0.076$ at $D=10$, $-7.6\times10^{-5}$ at $D=100$ and $-7.5\times10^{-8}$ at $D=1000$. At $D=4$
+it does not, since $\min q=-1.81$, and the bound says nothing.
 ```
 
 **9. Lines 285-287, "Every printed number of three or more digits, and every mode count, is compared with its file". B.**
