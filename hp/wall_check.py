@@ -9,7 +9,7 @@ RAW is a clone of the raw-data repository. --rev reads its files at that commit 
 Every .jsonl line and every .csv row with a D and a Delta (keys delta, delta_new, delta1, dl, period, delta_hi, any case,
 nested at any depth) and 0.5 < Delta < 6 is a record. Files over 60 MB and paths that match --skip (the studies of these
 solutions themselves, I1326 I361 I1328, and the solution tables) are left out. The references are data/solutions_all_D.csv's
-rows with best = 1 and 40 < D < 90, at the record's D from the cubic in 1/D through the four nearest stored D (none outside
+rows with best = 1 and 40 < D < 90 that are resolved, at the record's D from the cubic in 1/D through the four nearest stored D (none outside
 a solution's stored range).
 
 One row per band [lo, hi) of --edges, the last band closed at --dmax, in --out:
@@ -40,7 +40,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TABLE = os.path.join(HERE, "data", "solutions_all_D.csv")
-NAMES = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh"]
+NAMES = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"]
 KEYS = ("delta", "delta_new", "delta1", "dl", "period", "delta_hi")
 D_KEYS = ("d",)
 SKIP = r"I1326|I361|I1328|data/ladder_|second_sol|third_sol|solutions_|inner_conv/data/|wall_check"
@@ -61,7 +61,7 @@ def references(table=TABLE):
     s = collections.defaultdict(dict)
     with open(table, newline="") as fh:
         for r in csv.DictReader(fh):
-            if r["best"] == "1" and r["D"] != "inf" and 40 < float(r["D"]) < 90:
+            if r["best"] == "1" and r["grade"] != "not resolved" and r["D"] != "inf" and 40 < float(r["D"]) < 90:
                 s[NAMES[int(r["solution"]) - 1]][float(r["D"])] = float(r["Delta"])
     return {k: sorted(v.items()) for k, v in s.items()}
 

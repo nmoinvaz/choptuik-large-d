@@ -43,7 +43,7 @@ sys.path.insert(0, HERE)
 from dd_parts import D_exact, D_mp, total  # noqa: E402
 
 DATA = os.path.join(HERE, "data")
-NAMES = ["known", "second", "third", "fourth", "fifth", "sixth", "seventh"]
+NAMES = ["known", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"]
 COLS = ["D", "n", "solution", "kind", "k", "Delta", "A", "h3_over_A", "Delta_solved", "A_solved", "h3_over_A_solved", "M", "released",
         "dDelta", "dA", "last_step", "delta_error", "source"]
 REACH = 12
@@ -217,7 +217,7 @@ def compare(o):
     with open(os.path.join(DATA, "solutions_all_D.csv"), newline="") as fh:
         table = {}
         for r in csv.DictReader(fh):
-            if r["best"] == "1" and r["D"] != "inf":
+            if (r["best"] == "1" or r["grade"] == "not resolved") and r["method"] != "series" and r["D"] != "inf":
                 table[(NAMES[int(r["solution"]) - 1], float(D_exact(r, "direct")))] = r
     rows = []
     for (s, D), (v, r) in sorted(top.items(), key=lambda t: (NAMES.index(t[0][0]), t[0][1])):

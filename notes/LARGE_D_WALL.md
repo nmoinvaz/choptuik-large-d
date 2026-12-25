@@ -182,7 +182,7 @@ of D: 31,078 records at raw-data commit 5d6161567b (`hp/data/wall_check.csv`). A
 | 60 | 65 | 4894 | 94 | 10 | 1.4×10⁻¹ | 63.2460 | `solver/factored_s/join2_m5.csv` | 8.3×10⁻³ | 8.3×10⁻³ |
 | 65 | 68 | 3366 | 52 | 0 | 2.2×10⁻⁷ | 65.0000 | `hp/data/published_delta.csv` | 4.8×10⁻² |  |
 | 68 | 72 | 11312 | 35 | 3 | 1.5×10⁻³ | 70.0000 | `I1088-mac/cond_M6.jsonl` | 5.2×10⁻² | 5.6×10⁻² |
-| 72 | 74 | 4944 | 55 | 8 | 1.4×10⁻¹ | 72.0000 | `solver/factored_s/join2_m5.csv` | 2.2×10⁻³ | 2.2×10⁻³ |
+| 72 | 74 | 4944 | 55 | 8 | 1.4×10⁻¹ | 72.0000 | `solver/factored_s/join2_m5.csv` | 5.1×10⁻³ | 5.1×10⁻³ |
 | 74 | 78 | 200 | 56 | 32 | 2.0×10⁻³ | 76.4800 | `I1212-sprite/raw-clone/T85-mac/x85.jsonl` | 6.0×10⁻² | 6.0×10⁻² |
 | 78 | 82 | 291 | 59 | 62 | 1.4×10⁻¹ | 80.0000 | `solver/factored_s/join2_m5.csv` | 1.5×10⁻³ | 1.5×10⁻³ |
 
@@ -212,10 +212,11 @@ another). It exits 1 when there is a candidate. `--plant` adds a record of the s
 farthest from the first) and must then report it, exit 1; `--selftest` makes a small folder and checks exit 0 without
 the plant and 1 with it.
 
-What this does not show: a record is counted only if its line holds a D and a Δ under the keys of the script's list,
-so a stored branch without them is not seen. The references are interpolated at the record's D, and the seventh solution
-has stored points at D 64 to 74 only. A wall that left the first solution for a state with no echoing solution to match
-is not excluded; it is a wall of the method, as the other walls on this page are.
+What this does not show: a record is counted only if its line holds a D and a Δ under the keys of the script's list, so
+a stored branch without them is not seen. The references are interpolated at the record's D, and the seventh and eighth
+solutions are known to about 2×10⁻⁴ only, the seventh from D 66 up and the eighth at D 74. A wall that left the first
+solution for a state with no echoing solution to match is not excluded; it is a wall of the method, as the other walls
+on this page are.
 
 ## The octo-double wall near D 232–242
 

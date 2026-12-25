@@ -5,6 +5,6 @@ D_lo,D_hi,records,files,off_first,farthest,farthest_D,farthest_file,nearest_othe
 60.0,65.0,4894,94,10,1.4e-01,63.2460,solver/factored_s/join2_m5.csv,8.3e-03,second,8.3e-03,second,0
 65.0,68.0,3366,52,0,2.2e-07,65.0000,hp/data/published_delta.csv,4.8e-02,second,,,0
 68.0,72.0,11312,35,3,1.5e-03,70.0000,I1088-mac/cond_M6.jsonl,5.2e-02,second,5.6e-02,second,0
-72.0,74.0,4944,55,8,1.4e-01,72.0000,solver/factored_s/join2_m5.csv,2.2e-03,seventh,2.2e-03,seventh,0
+72.0,74.0,4944,55,8,1.4e-01,72.0000,solver/factored_s/join2_m5.csv,5.1e-03,seventh,5.1e-03,seventh,0
 74.0,78.0,200,56,32,2.0e-03,76.4800,I1212-sprite/raw-clone/T85-mac/x85.jsonl,6.0e-02,second,6.0e-02,second,0
 78.0,82.0,291,59,62,1.4e-01,80.0000,solver/factored_s/join2_m5.csv,1.5e-03,fourth,1.5e-03,fourth,0
