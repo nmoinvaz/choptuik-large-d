@@ -355,7 +355,8 @@ passes, with a center residual of 1.0×10⁻¹² (SHA-256 `5f6a0bbc…`).
 refinement and the winding agree, and the float64 list has 16 too, within 0.04 of them. But 0, 1, 2 are not among
 them; the nearest are 1.34, 0.34 and 0.063 away. So this block does not give the operator's spectrum. The exact modes
 lie in it to 2×10⁻⁷ and its eigenvalues' condition numbers reach 3×10¹³, so shifts that large are possible; that this
-is the cause is not shown. Larger blocks were not run in double-double.
+is the cause is not shown. The float64 block at (60, 45) misses them by 0.5 to 0.7. Larger blocks were not run in
+double-double.
 
 **The fifth solution has no center.** What was ruled out, at (60, 31):
 
