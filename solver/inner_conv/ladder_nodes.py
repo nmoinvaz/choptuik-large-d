@@ -22,7 +22,7 @@ def nodes(Dlow, n):
     out = []
     for j in range(n):
         c = 1 + math.cos(math.pi * j / (n - 1))
-        out.append("inf" if c < 1e-12 else f"{2 + 2 * (Dlow - 2) / c:.10g}")
+        out.append("inf" if c < 1e-12 else f"{2 + 2 * (Dlow - 2) / c:.6g}")        # the string the solver, the file and the row share
     return out
 
 
