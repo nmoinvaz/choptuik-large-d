@@ -265,3 +265,39 @@ at D = 76 to 97, so those rows carry no error.
 **The eighth in D.** `ninth_walk.py` carries it from D = 74 by the same reduction to D = 76, 79, 83, 89, 97, 110 and
 130, at M = 17 and then M = 21. The rows of both solutions are in `data/conv_ninth.csv`. `ninth_table.py` makes it from
 the states of the raw-data folder `I1326-ninth-mm5`; the command with its state files is `scripts/table.sh` there.
+
+## 8. Finite D by the recursion Newton (#1326)
+
+Verdict: `solver/inner_conv/ladder_newton_n.cpp` solves conv_v.py's equations at any D and agrees with a full grid solve
+to 1e-12 where both are converged. The numbers here are numerical evidence.
+
+With n = D − 2, e = 1/n, e₁ = e/(1 − e), u = a v/(1 − v) and δ = u d/du, the terms that `ladder_newton.cpp` (D = ∞)
+does not have are
+
+```math
+W = Z + e\,[(1+2\delta) Z + u E Z], \qquad Q = Y^2 + e\,u Z^2,
+```
+
+```math
+E + 2 e_1 (1+\delta) E = Q/2 + e_1\, u E\,(Q/2 - E),
+```
+
+where W replaces Z on the right of the first equation. The linear system is still solved exactly by the recursion in the
+power of v. E at power k holds Z below power k only, and Z at power k comes from the first equation divided by
+1 + e (1 + 2k). The program uses fixed point and stops with exit 3 when a homogeneous part comes near its integer bits;
+`ladder_n.py` then takes a build with more (`-DIL=8`, `-DIL=12`).
+
+| check | result |
+|---|---|
+| D = ∞ (solution 6), against `ladder_newton.cpp`, `-DIL=8` | the same file byte for byte |
+| residual read by conv_v.py, 7 states (solutions 6 to 9, D 66 to 130, M 17 to 29) | at most 7.6e-14 |
+| solution 7 at D 74 (M 25 J 130) and D 66 (M 29 J 130), against weak2.py | Δ differs by 1e-12 |
+| solution 8 at D 74 (M 25 J 150), against weak2.py | Δ differs by 2.0e-10 |
+| solution 1 at D 250, M 13 to 25, against the grid solve in `hp/data/delta_all.csv` | 1.684955205942, differs by less than 1e-12 |
+| control: one 1/n term, −2e (k − 1) Z at power k − 1, with the wrong sign (`-DMUTATE`) | no solve at D 74 or 250 (residual 1.8e1 and 1.2e2, Δ 1.6944 at D 250); at D = 1e5 it solves, with residual 1.6e-2 |
+
+The build does not stop at D = ∞ with the 384 integer bits of the default at every state: solution 6 needs `-DIL=8`
+there, as `ladder_newton.cpp` does.
+
+A solve takes a few Newton steps. One core of the Mac mini, loaded, needs 54 s at M 25 J 130, 76 s at M 25 J 150 and
+93 s at M 29 J 130, two steps each.
