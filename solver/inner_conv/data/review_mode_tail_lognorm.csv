@@ -1,0 +1,11 @@
+quantity,J,value
+tail_block_lambda_max,,-34.2850
+norm_M_J,80,4442.5924
+own_I0,80,8.7158
+own_I1_af,80,10.5509
+bound_eps_th_head_only,80,1.0687e-06
+norm_M_J,112,4442.5924
+own_I0,112,8.7216
+own_I1_af,112,10.5582
+bound_eps_th_head_only,112,7.2909e-11
+section_I1_af,200,10.5634

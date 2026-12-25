@@ -1,0 +1,14 @@
+kind,J,value,oblique_estimate
+residual_mode,112,6.9404e-13,
+residual_mode,112,4.0976e-13,
+residual_mode,112,2.3457e-13,
+norm_T12,112,3.0106e+03,
+share_beyond_J,64,3.0712e-11,9.2462e-08
+share_beyond_J,72,1.3482e-12,4.0589e-09
+share_beyond_J,80,5.8812e-14,1.7706e-10
+share_beyond_J,88,2.5502e-15,7.6777e-12
+share_beyond_J,96,1.0994e-16,3.3099e-13
+share_beyond_J,104,4.7126e-18,1.4188e-14
+share_beyond_J,112,2.0103e-19,6.0521e-16
+share_beyond_J,120,8.5624e-21,2.5778e-17
+share_beyond_J,128,2.0543e-22,6.1846e-19
