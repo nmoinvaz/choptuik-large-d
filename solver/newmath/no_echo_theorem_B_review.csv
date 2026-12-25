@@ -1,0 +1,89 @@
+part,case,quantity,value,bound,verdict
+below4,n=1.05,"a_2 = 4/n-1 > 0; a_j >= (4j/n-1) a_(j-1), j=3..60; S > 0",0.012737,> 0,ok
+below4,n=1.5,"a_2 = 4/n-1 > 0; a_j >= (4j/n-1) a_(j-1), j=3..60; S > 0",0.0401714,> 0,ok
+below4,n=2.0,"a_2 = 4/n-1 > 0; a_j >= (4j/n-1) a_(j-1), j=3..60; S > 0",0.0893638,> 0,ok
+below4,n=2.5,"a_2 = 4/n-1 > 0; a_j >= (4j/n-1) a_(j-1), j=3..60; S > 0",0.138697,> 0,ok
+below4,n=3.0,"a_2 = 4/n-1 > 0; a_j >= (4j/n-1) a_(j-1), j=3..60; S > 0",0.153804,> 0,ok
+below4,n=3.5,"a_2 = 4/n-1 > 0; a_j >= (4j/n-1) a_(j-1), j=3..60; S > 0",0.106648,> 0,ok
+below4,n=3.95,"a_2 = 4/n-1 > 0; a_j >= (4j/n-1) a_(j-1), j=3..60; S > 0",0.0123966,> 0,ok
+scan,1<n<=40,changes of sign of S on the grid; forecast 18,18,18,ok
+gaps,1<n<=40,"n = 4, then one zero in each (2m, 2m + 1/2), m = 3..19",True,True,ok
+zero,n=4.000000,zero; recursion's minus it; second setting's minus it,4.000000000000,0.0e+00 0.0e+00,ok
+note,n=4.000000,the zero the notes print,4.000000,4.000000,ok
+shape,n=4.000000,"(2m + 1/2 - zero) sqrt(n), m whole",1.0000,,ok
+delta,n=4.000000,(psi_c - psi_1)/(pi mode) over the large-n envelope,-1.6146,0.5<|.|<2,ok
+delta2,n=4.000000,"delta minus delta from another start, rho and steps",0.0e+00,1e-10,ok
+zero,n=6.109774,zero; recursion's minus it; second setting's minus it,6.109773851998,0.0e+00 0.0e+00,ok
+note,n=6.109774,the zero the notes print,6.109774,6.109774,ok
+shape,n=6.109774,"(2m + 1/2 - zero) sqrt(n), m whole",0.9646,,ok
+delta,n=6.109774,(psi_c - psi_1)/(pi mode) over the large-n envelope,1.3311,0.5<|.|<2,ok
+delta2,n=6.109774,"delta minus delta from another start, rho and steps",0.0e+00,1e-10,ok
+zero,n=8.167782,zero; recursion's minus it; second setting's minus it,8.167782494584,3.6e-15 3.6e-15,ok
+note,n=8.167782,the zero the notes print,8.167782,8.167782,ok
+shape,n=8.167782,"(2m + 1/2 - zero) sqrt(n), m whole",0.9495,,ok
+delta,n=8.167782,(psi_c - psi_1)/(pi mode) over the large-n envelope,-1.2283,0.5<|.|<2,ok
+delta2,n=8.167782,"delta minus delta from another start, rho and steps",0.0e+00,1e-10,ok
+zero,n=10.205442,zero; recursion's minus it; second setting's minus it,10.205442178008,1.8e-15 1.8e-15,ok
+note,n=10.205442,the zero the notes print,10.205442,10.205442,ok
+shape,n=10.205442,"(2m + 1/2 - zero) sqrt(n), m whole",0.9410,,ok
+delta,n=10.205442,(psi_c - psi_1)/(pi mode) over the large-n envelope,1.1747,0.5<|.|<2,ok
+delta2,n=10.205442,"delta minus delta from another start, rho and steps",0.0e+00,1e-10,ok
+zero,n=12.232506,zero; recursion's minus it; second setting's minus it,12.232505910771,0.0e+00 0.0e+00,ok
+note,n=12.232506,the zero the notes print,12.232506,12.232506,ok
+shape,n=12.232506,"(2m + 1/2 - zero) sqrt(n), m whole",0.9356,,ok
+delta,n=12.232506,(psi_c - psi_1)/(pi mode) over the large-n envelope,-1.1416,0.5<|.|<2,ok
+delta2,n=12.232506,"delta minus delta from another start, rho and steps",0.0e+00,1e-10,ok
+zero,n=14.253196,zero; recursion's minus it; second setting's minus it,14.253195508917,1.8e-15 1.8e-15,ok
+shape,n=14.253196,"(2m + 1/2 - zero) sqrt(n), m whole",0.9318,,ok
+delta,n=14.253196,(psi_c - psi_1)/(pi mode) over the large-n envelope,1.1191,0.5<|.|<2,ok
+delta2,n=14.253196,"delta minus delta from another start, rho and steps",0.0e+00,1e-10,ok
+zero,n=16.269689,zero; recursion's minus it; second setting's minus it,16.269689318178,0.0e+00 0.0e+00,ok
+shape,n=16.269689,"(2m + 1/2 - zero) sqrt(n), m whole",0.9290,,ok
+delta,n=16.269689,(psi_c - psi_1)/(pi mode) over the large-n envelope,-1.1028,0.5<|.|<2,ok
+delta2,n=16.269689,"delta minus delta from another start, rho and steps",0.0e+00,1e-10,ok
+zero,n=18.283244,zero; recursion's minus it; second setting's minus it,18.283244158089,3.6e-15 3.6e-15,ok
+shape,n=18.283244,"(2m + 1/2 - zero) sqrt(n), m whole",0.9268,,ok
+delta,n=18.283244,(psi_c - psi_1)/(pi mode) over the large-n envelope,1.0904,0.5<|.|<2,ok
+delta2,n=18.283244,"delta minus delta from another start, rho and steps",0.0e+00,1e-10,ok
+zero,n=20.294644,zero; recursion's minus it; second setting's minus it,20.294644150294,3.6e-15 3.6e-15,ok
+shape,n=20.294644,"(2m + 1/2 - zero) sqrt(n), m whole",0.9251,,ok
+delta,n=20.294644,(psi_c - psi_1)/(pi mode) over the large-n envelope,-1.0807,0.5<|.|<2,ok
+delta2,n=20.294644,"delta minus delta from another start, rho and steps",0.0e+00,1e-10,ok
+zero,n=22.304408,zero; recursion's minus it; second setting's minus it,22.304407785740,-3.6e-15 -3.6e-15,ok
+shape,n=22.304408,"(2m + 1/2 - zero) sqrt(n), m whole",0.9237,,ok
+delta,n=22.304408,(psi_c - psi_1)/(pi mode) over the large-n envelope,1.0729,0.5<|.|<2,ok
+delta2,n=22.304408,"delta minus delta from another start, rho and steps",0.0e+00,1e-10,ok
+zero,n=24.312894,zero; recursion's minus it; second setting's minus it,24.312893710540,-3.6e-15 -3.6e-15,ok
+shape,n=24.312894,"(2m + 1/2 - zero) sqrt(n), m whole",0.9226,,ok
+delta,n=24.312894,(psi_c - psi_1)/(pi mode) over the large-n envelope,-1.0665,0.5<|.|<2,ok
+delta2,n=24.312894,"delta minus delta from another start, rho and steps",0.0e+00,1e-10,ok
+zero,n=26.320359,zero; recursion's minus it; second setting's minus it,26.320359101881,-3.6e-15 -3.6e-15,ok
+shape,n=26.320359,"(2m + 1/2 - zero) sqrt(n), m whole",0.9216,,ok
+delta,n=26.320359,(psi_c - psi_1)/(pi mode) over the large-n envelope,1.0611,0.5<|.|<2,ok
+delta2,n=26.320359,"delta minus delta from another start, rho and steps",0.0e+00,1e-10,ok
+zero,n=28.326994,zero; recursion's minus it; second setting's minus it,28.326993894673,-3.6e-15 -3.6e-15,ok
+shape,n=28.326994,"(2m + 1/2 - zero) sqrt(n), m whole",0.9208,,ok
+delta,n=28.326994,(psi_c - psi_1)/(pi mode) over the large-n envelope,-1.0565,0.5<|.|<2,ok
+delta2,n=28.326994,"delta minus delta from another start, rho and steps",0.0e+00,1e-10,ok
+zero,n=30.332942,zero; recursion's minus it; second setting's minus it,30.332941857641,0.0e+00 0.0e+00,ok
+shape,n=30.332942,"(2m + 1/2 - zero) sqrt(n), m whole",0.9201,,ok
+delta,n=30.332942,(psi_c - psi_1)/(pi mode) over the large-n envelope,1.0526,0.5<|.|<2,ok
+delta2,n=30.332942,"delta minus delta from another start, rho and steps",0.0e+00,1e-10,ok
+zero,n=32.338314,zero; recursion's minus it; second setting's minus it,32.338314108685,0.0e+00 0.0e+00,ok
+shape,n=32.338314,"(2m + 1/2 - zero) sqrt(n), m whole",0.9195,,ok
+delta,n=32.338314,(psi_c - psi_1)/(pi mode) over the large-n envelope,-1.0492,0.5<|.|<2,ok
+delta2,n=32.338314,"delta minus delta from another start, rho and steps",0.0e+00,1e-10,ok
+zero,n=34.343198,zero; recursion's minus it; second setting's minus it,34.343198082820,-7.1e-15 -7.1e-15,ok
+shape,n=34.343198,"(2m + 1/2 - zero) sqrt(n), m whole",0.9189,,ok
+delta,n=34.343198,(psi_c - psi_1)/(pi mode) over the large-n envelope,1.0462,0.5<|.|<2,ok
+delta2,n=34.343198,"delta minus delta from another start, rho and steps",0.0e+00,1e-10,ok
+zero,n=36.347664,zero; recursion's minus it; second setting's minus it,36.347663658840,-7.1e-15 -7.1e-15,ok
+shape,n=36.347664,"(2m + 1/2 - zero) sqrt(n), m whole",0.9184,,ok
+delta,n=36.347664,(psi_c - psi_1)/(pi mode) over the large-n envelope,-1.0435,0.5<|.|<2,ok
+delta2,n=36.347664,"delta minus delta from another start, rho and steps",0.0e+00,1e-10,ok
+zero,n=38.351767,zero; recursion's minus it; second setting's minus it,38.351767451794,0.0e+00 0.0e+00,ok
+shape,n=38.351767,"(2m + 1/2 - zero) sqrt(n), m whole",0.9180,,ok
+delta,n=38.351767,(psi_c - psi_1)/(pi mode) over the large-n envelope,1.0411,0.5<|.|<2,ok
+delta2,n=38.351767,"delta minus delta from another start, rho and steps",0.0e+00,1e-10,ok
+exact,n=4,Re psi_1(rho) - rho,3.9e-111,1e-30,ok
+exact,n=4,psi_c(rho) - rho is not 0,0.0100000,rho = 0.01,ok

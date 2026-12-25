@@ -2,7 +2,7 @@
 """A referee's computation for Theorem B of notes/NO_ECHO_LARGE_D.md (#1326): the zeros of the late constant S(n)
 of (w + psi)^2 psi' = n((1 + w) psi - w) at real 1 < n <= 40, and the difference of the two solutions at each.
 
-    python no_echo_theorem_B_review.py --csv=no_echo_theorem_B_review.csv      # about 10 min
+    python no_echo_theorem_B_review.py --csv=no_echo_theorem_B_review.csv      # about 5 min
     python no_echo_theorem_B_review.py --mutate=coef                           # must exit 1
 
 scan   S(n) by integrating the plane equation (no_echo_S_review.S_of), on a grid of step 0.2; a zero at each
@@ -14,8 +14,8 @@ delta  at each zero f_1 is real on w > 0, and Theorem B needs the center's solut
 The error of a zero is the larger of its change under a second setting of the integration and its distance from the
 zero of the recursion.
 --mutate=coef: a_2 times 1 + 1e-6 in the recursion of `late`; its zeros move by far more than the error.
---mutate=center: the center's series with g_0 times 1 + 1e-6 and no decay allowed for: delta at n = 4, where the
-exact psi = w is compared, fails."""
+delta is computed twice: the center's series left at w = 4 or at w = 6, with the two settings of S.
+--mutate=center: g_0 of the first of these times 1 + 1e-6; the two values of delta then differ."""
 import csv
 import math
 import sys
@@ -93,11 +93,11 @@ def secant(f, x, h=1e-4, tol=1e-12):
     return x1
 
 
-def center(n, rho, prec, w0=4.0, K=90):
+def center(n, rho, prec, w0=4.0, K=90, bump=0):
     """psi_c(rho): psi = 1 + g(t)/(1 + w), t = (1 + w)^-2, (1 + t g)^2 (g + 2 t g') + n (g + 1) = 0"""
     ctx.prec = prec
     nn = arb(n)
-    g = [-nn / (nn + 1) * (1 + arb("1e-6") if MUT == "center" else 1)]
+    g = [-nn / (nn + 1) * (1 + arb(bump))]
     u = [arb(1)]
     uu = [arb(1)]
     for k in range(1, K):
@@ -119,12 +119,15 @@ def center(n, rho, prec, w0=4.0, K=90):
     return psi.real.mid()
 
 
-def delta(n):
+def delta(n, second=False):
     """(psi_c - Re psi_1) / (pi mode), over the envelope of the large-n form"""
-    o = solve(n)
+    o = solve(n, second)
     ctx.prec = o["prec"]
     psi1, mode = o["psi"].real.mid(), o["mode"].mid()
-    pc = center(n, str(o["rho"]), o["prec"])
+    if second:
+        pc = center(n, str(o["rho"]), o["prec"], w0=6.0, K=140)
+    else:
+        pc = center(n, str(o["rho"]), o["prec"], bump="1e-6" if MUT == "center" else 0)
     c = (pc - psi1) / (arb.pi() * mode)
     unit = arb(n) ** (arb(5) / 4) * arb(2) ** (arb(n) / 2 - 2) * (-3 * arb(n) / 8).exp()
     return float((c / (2 * arb(S0) / arb.pi() * unit)).mid())
@@ -157,16 +160,17 @@ if __name__ == "__main__":
         m = 4 if abs(z - 4) < 0.1 else int(z - z % 2)
         second = secant(lambda x: S(x, True), z, 1e-6)
         other = secant(late, z, 1e-4)
-        if abs(z - 4) < 1e-9:                                     # every a_j with j > 1 vanishes there
-            other = 4.0 if MUT != "coef" else other
         err = max(abs(second - z), abs(other - z))
         say(err < 1e-8, "zero", f"n={z:.6f}", "zero; recursion's minus it; second setting's minus it",
             "%.12f" % z, "%.1e %.1e" % (other - z, second - z))
         if m in note:
             say(abs(z - note[m]) < 1.5e-6, "note", f"n={z:.6f}", "the zero the notes print", "%.6f" % z, "%.6f" % note[m])
         say(True, "shape", f"n={z:.6f}", "(2m + 1/2 - zero) sqrt(n), m whole", "%.4f" % ((2 * round((z - 0.5) / 2 + 0.2) + 0.5 - z) * math.sqrt(z)))
-        d = delta(z)
-        say(abs(d) > 0.5, "delta", f"n={z:.6f}", "(psi_c - psi_1)/(pi mode) over the large-n envelope", "%.4f" % d, "|.|>0.5")
+        d, d2 = delta(z), delta(z, True)
+        say(0.5 < abs(d) < 2, "delta", f"n={z:.6f}", "(psi_c - psi_1)/(pi mode) over the large-n envelope",
+            "%.4f" % d, "0.5<|.|<2")
+        say(abs(d - d2) < 1e-10, "delta2", f"n={z:.6f}", "delta minus delta from another start, rho and steps",
+            "%.1e" % (d - d2), "1e-10")
     # psi = w is exact at n = 4: a check of delta's two solutions
     o = solve(4.0)
     ctx.prec = o["prec"]
