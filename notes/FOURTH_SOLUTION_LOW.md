@@ -94,13 +94,31 @@ likely cause, not tested: the weakest gains reach 2×10²⁵ here, more than dou
 `ladder_reduce.py` refines ds/dt against quad-double products for that. The control's Δ is 2.5×10⁻⁷ off the first
 run's, but neither converged, so it shows nothing. The walk below D 28 uses `hp/fourth_low_walk.py`.
 
-## 6. Below D 28
+## 6. The center series below D 28
 
-At D 28 the walk on 64 points (p1 held to harmonic 63) gives Δ = 2.270590708031, with tail 5.3×10⁻⁹. Below it the walk
-runs on 48 points with the last node at 0.8, p1 held to harmonic 47, step 2 in D, and a cubic guess in 1/(D − 2). No
-tight miss limit is used here: the guess is off by about 10⁻⁵ at this step, and each point is solved to its own floor.
+The series from the center converges only below a radius that falls with D (`hp/form_s.py regrid`). The first node of
+these states was at x = 0.15, and `hp/horizon_ks_check.py` looked only at the horizon series. With `--kc2` it now also
+compares the center rows at 330 and 420 terms, and `hp/fourth_low_walk.py --kscheck` does that before each point:
 
-| D | Δ | Δ minus the guess | tail | p1's harmonic 13 over the first |
+| state | points | center rows move |
+|---|---|---|
+| D 30 | 64 | 1.7×10⁻³⁵ |
+| D 28 | 64 | 9.2×10⁻¹⁸ |
+| D 26 | 48 | 1.2×10⁻²⁸ |
+| D 24 | 48 | 1.2×10⁻¹⁸ |
+| D 22 | 48 | 4.2×10⁻⁷ |
+
+At D 24 this moved Δ by +7.1×10⁻⁸ (2.446049438792 with the first node at 0.15, 2.446049367607 at 0.1). The D 22 and
+D 24 solves on the old grid are wrong and are not in the table, and neither is D 28 on 64 points until it is solved
+again. `--mutate=kc` puts the walk's first node at 0.25, where the rows move by 8×10⁷⁶, and the walk exits 4.
+`hp/fourth_low_node.py` moves the first node of a state to 0.1, with the values of the series there.
+
+## 7. Below D 28
+
+The walk runs on 48 points with the last node at 0.8, p1 held to harmonic 47, step 2 in D, and a cubic guess in
+1/(D − 2). No tight miss limit is used here: each point is solved to its own floor.
+
+| D | first node | Δ | tail | p1's harmonic 13 over the first |
 |---|---|---|---|---|
-| 26 | 2.350857552645 | −5.9×10⁻⁶ | 7.7×10⁻⁷ | 4.0×10⁻³ |
-| 24 | 2.446049438792 | −8.6×10⁻⁶ | 1.6×10⁻⁶ | 5.0×10⁻³ |
+| 26 | 0.15 | 2.350857552645 | 7.7×10⁻⁷ | 4.0×10⁻³ |
+| 24 | 0.1 | 2.446049367607 | 1.7×10⁻⁶ | 5.0×10⁻³ |
