@@ -6,6 +6,7 @@ The unknowns are the scaled coefficients Y[j, mu] = Y_(j,mu) rho^j (odd mu), c[p
     A: 1/(2j+1+i mu w),   B: row j from row j+1 by 2(j+1)/(2j+2+i mu w)/rho,   C: row p from row p-1 by rho/p.
 The notes are proof/A_all_second.md.  This file is the float part: the operators and the block of the derivative."""
 import os
+import sys
 import time
 import numpy as np
 from scipy.signal import fftconvolve
@@ -889,6 +890,7 @@ class Bounds:
     def __init__(s, cen, JB, MB, NB, kappa, Jw, Mw, mutate=None, kout=None, kfar=None, dd=False, keep=None):
         s.ko = float(kappa if kout is None else kout); s.kf = float(s.ko if kfar is None else kfar)
         s.cen, s.JB, s.MB, s.NB, s.kappa, s.Jw, s.Mw, s.mut = cen, JB, MB, NB, kappa, Jw, Mw, mutate
+        s.keep, s.classes = keep, {}
         s.rho = cen.rho_num / cen.rho_den; s.e = cen.exact(0.5 if mutate == "cexp" else 0.25)
         s.cA = np.abs(np.array(cen.ci[0], float) + 1j * np.array(cen.ci[1], float)) * 2.0 ** -S * INF
         s.YA = np.abs(np.array(cen.Yi[0], float) + 1j * np.array(cen.Yi[1], float)) * 2.0 ** -S * INF
@@ -898,6 +900,8 @@ class Bounds:
             Yf, cf, wf = cen.floats(); s.B = Block(Float(s.rho, wf), Yf, cf, JB, MB, NB, kappa); s.d = s.B.weights()
             s.n, s.nY, s.nC = s.B.n, s.B.nY, s.B.nC
             s.dd = D = BlockDD(s, mutate, keep=keep)
+            if keep: np.savez(os.path.join(keep, "block.npz"), colR=D.colR_rep, err=D.err_rep, v=D.v, of=D.C.of)
+            D.say(f"block bounded: rounding part {(D.colR_rep + D.err_rep).max():.6e}")
             s.v = D.v[D.C.of]; s.Aw = RealInverse(D.A, D.Al, D.C)
             om = D.exact_column(s.n - 1)[:s.nY]; s.domega = mids(om)
             return
@@ -959,13 +963,21 @@ class Bounds:
         err = gam(n + 1) * (s.v @ np.abs(s.DFw)) + (4e-15 + gam(nin + 8)) * (s.v @ Gabw)
         return colR, err * INF
 
+    def record(s, **classes):
+        """with --dd, print each class as it exists, and with --keep put the ones so far in KEEP/classes.json"""
+        import json
+        if not s.dd: return
+        s.classes.update({k: float(v) for k, v in classes.items()})
+        s.dd.say("  ".join(f"{k} {float(v):.6f}" for k, v in classes.items()))
+        if s.keep:
+            tmp = os.path.join(s.keep, "classes.tmp"); json.dump(s.classes, open(tmp, "w")); os.replace(tmp, os.path.join(s.keep, "classes.json"))
+
     def far_and_total(s):
         """the largest column sum over all columns; returns the pieces for the report"""
         B, k, rho, w = s.B, s.kappa, s.rho, s.w; Jw, Mw = s.Jw, s.Mw
         Jc, Mc = s.cA.shape[0], hw(s.cA); out = {}
-        wY, wC, partsW = s.window(False); bY, bC, partsB = s.window(True)
-        if s.dd: s.dd.say("window and block-window columns bounded")
-        if s.mut == "tabs": wY, wC, bY, bC = wY * 0.5, wC * 0.5, bY * 0.5, bC * 0.5
+        bY, bC, partsB = s.window(True)
+        if s.mut == "tabs": bY, bC = bY * 0.5, bC * 0.5
         colR, err = s.block_part()
         Gw = upper(s.e["Gw"]); mg = hw(Gw)
         jj = np.arange(Gw.shape[0])[:, None]; mm = np.arange(-mg, mg + 1)[None, :]
@@ -976,11 +988,15 @@ class Bounds:
         if s.mut == "tailw": tailw *= 0.5
         tot[-1] = colR[-1] + err[-1] + tailw
         out["block"] = tot.max(); out["block_arg"] = int(tot.argmax()); out["block_cols"] = tot
+        s.record(block=out["block"])
+        wY, wC, partsW = s.window(False)
+        if s.mut == "tabs": wY, wC = wY * 0.5, wC * 0.5
         jw = np.arange(Jw + 1)[:, None]; mw = np.arange(-Mw, Mw + 1)[None, :]
         inB_Y = (jw <= B.JB) & (abs(mw) <= B.MB); inB_c = (jw <= B.JB) & (abs(mw) <= B.NB)
         wYm = np.where((mw % 2 == 1) & ~inB_Y, wY, 0); wCm = np.where((mw % 2 == 0) & ~inB_c, wC, 0)
         out["win_Y"] = wYm.max(); out["win_c"] = wCm.max()
         out["win_Y_arg"] = np.unravel_index(wYm.argmax(), wYm.shape); out["win_c_arg"] = np.unravel_index(wCm.argmax(), wCm.shape)
+        s.record(win_Y=out["win_Y"], win_c=out["win_c"])
         nc, nY1, nZ, nP, nY2 = s.cA.sum() * INF, s.YA.sum() * INF, s.ZA.sum() * INF, s.PA.sum() * INF, s.Y2A.sum() * INF
         qc = s.qc()
         ko = s.kf
@@ -997,6 +1013,7 @@ class Bounds:
         out["wY"], out["wC"], out["tot"], out["tailw"] = wY, wC, tot, tailw
         out["Z"] = max(out["block"], out["win_Y"], out["win_c"], farj_Y, farj_c, farm_Y, farm_c)
         out["parts"] = dict(nc=nc, nY=nY1, nZ=nZ, nP=nP, nY2=nY2)
+        s.record(farj_Y=farj_Y, farj_c=farj_c, farm_Y=farm_Y, farm_c=farm_c, Z=out["Z"])
         return out
 
     def y0(s):
@@ -1228,6 +1245,8 @@ def verify(centre, blk, kap, Jw, Mw, mutate=None, probe=0, out=None, dd=False, k
         print(f"  original problem: unique within |Y - Ybar|_1 + |omega - wbar| <= {rp:.4e}")
         print(f"  omega in {cen.wi * 2.0 ** -S:.16f} +- {rmin:.2e}, Delta = 2 pi / omega in {D.str(18, radius=True)}")
     else: print("  the radii polynomial FAILS: Z >= 1 or no radius")
+    if out: json.dump(res, open(out, "w"), indent=1, default=float)          # before the probe and the dd check
+    sys.stdout.flush()
     good_probe = True
     if probe:
         good_probe, worst, kinds = Probe(b).run(o, probe); res.update(probe_ok=bool(good_probe), probe_worst=float(worst), probe=kinds)
