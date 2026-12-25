@@ -4,6 +4,7 @@
 //!   rtshoot newton STATE OUT [--prec=d|q] [--iter=N]         Newton's method from STATE
 //!   rtshoot regrid STATE OUT [--nodes=x,...] [--M=m]         the state at other nodes, on another number of t points
 //!   rtshoot sigma STATE [--prec=d|q] [--weak=n]              the smallest singular values of the Jacobian (`galerkin`)
+//!   rtshoot predict OUT STATE [STATE2 ...] --to=D          the start at D: Lagrange's polynomial through the states
 //!   rtshoot walk OUTDIR STATE [STATE2 ...] --to=D --step=dD  continuation in D, predicted through the last states
 //!
 //! Options of all: --kt, --kc, --ks (orders), --plan_tol, and of the solves --jac=f64|full and
@@ -438,7 +439,7 @@ fn run() -> Result<bool, String> {
         Some("strong") => strong::MUT_STRONG,
         Some(k) => return Err(format!("--mutate={k}: coef, cone or strong")),
     };
-    let known = ["jac", "ends", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "to", "step", "min_step", "max_step", "order", "M", "nodes", "harm", "weak", "sweeps", "cut", "tol", "perturb", "keep"];
+    let known = ["jac", "ends", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "to", "step", "min_step", "max_step", "order", "M", "nodes", "harm", "weak", "sweeps", "cut", "tol", "perturb", "keep", "dirs"];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
         return Err(format!("unknown option --{k}"));
     }
@@ -467,12 +468,21 @@ fn run() -> Result<bool, String> {
             sized!(s.m, newton(&s, out, &o))
         }
         ["regrid", f, out] => regrid(&StateFile::read(f)?, out, &o),
+        ["predict", out, files @ ..] if !files.is_empty() => {
+            let mut h = files.iter().map(|f| StateFile::read(f)).collect::<Result<Vec<_>, _>>()?;
+            if let Some(f) = h.iter().find(|f| f.m != h[0].m || f.nodes != h[0].nodes) {
+                return Err(format!("predict: the grid at D {} is not the first state's", f.d.hi));
+            }
+            let d = kw.get("to").ok_or("predict needs --to=D")?.parse().map_err(|e| format!("--to: {e}"))?;
+            h.sort_by(|a, b| a.d.hi.total_cmp(&b.d.hi));
+            predict(&h, d).write(out).map(|_| true)
+        }
         ["walk", dir, files @ ..] if !files.is_empty() => {
             let h = files.iter().map(|f| StateFile::read(f)).collect::<Result<Vec<_>, _>>()?;
             let m = h[0].m;
             sized!(m, walk(dir, h.clone(), &o))
         }
-        _ => Err("rtshoot resid STATE | newton STATE OUT | walk OUTDIR STATE... --to=D".into()),
+        _ => Err("rtshoot resid STATE | newton STATE OUT | predict OUT STATE... --to=D | walk OUTDIR STATE... --to=D".into()),
     }
 }
 
