@@ -4,10 +4,11 @@
 From solver/inner_conv, with the parts given to `nk_box_second.py cover` (CENTRE:DIR:CUT, in increasing e):
 
     python3 nk_box_second_table.py --parts=CENTRE:DIR:CUT,... --out=data/nk_box_second.csv [--check]
-        [--mutate=stale|gap|value] [--md]
+        [--mutate=stale|gap|value] [--md] [--start=E]
 
-A part may hold only some intervals of its cut. Every record must close, have been made by the nk_box_second.py beside
-this script or by an earlier one that EARLIER lists, and continue the one before from e = 0. e and D = 2 + 1/e are
+A part may hold only some intervals of its cut. Every record must close, have been made by the nk_box_second.py or the
+nk_box_second_wide.py beside this script or by an earlier one that EARLIER lists, and continue the one before from
+e = --start (0 by default; data/nk_box_second_wide.csv holds the rows from 21/5000 on). e and D = 2 + 1/e are
 exact; Z, Y0, Z2, r_min, r_max are the record's numbers; Delta_at_e_lo and Delta_at_e_hi are the enclosures of the
 solution's Delta at the two ends. --md writes nothing and prints one markdown row per part, the largest Z, Y0, Z2 and
 r_min rounded up and the smallest r_max rounded down. --check compares with the file instead of writing it. The controls
@@ -79,13 +80,15 @@ def main():
     ap.add_argument("--out", default=os.path.join(HERE, "data", "nk_box_second.csv"))
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--md", action="store_true")
+    ap.add_argument("--start", default="0", help="the lower end in e of the first row")
     ap.add_argument("--mutate", choices=["stale", "gap", "value"])
     cfg = ap.parse_args()
-    programs = EARLIER | {hashlib.sha256(open(os.path.join(HERE, "nk_box_second.py"), "rb").read()).hexdigest()}
+    programs = EARLIER | {hashlib.sha256(open(os.path.join(HERE, p), "rb").read()).hexdigest()
+                          for p in ("nk_box_second.py", "nk_box_second_wide.py")}
     if cfg.mutate == "stale": programs = {hashlib.sha256(h.encode()).hexdigest() for h in programs}
     table = rows(cfg.parts, programs)
     if cfg.mutate == "gap": del table[len(table) // 2]
-    pos = "0"
+    pos = cfg.start
     for r in table:
         if r["e_lo"] != pos: raise SystemExit(f"gap or overlap: rows reach e = {pos}, the next starts at {r['e_lo']}")
         pos = r["e_hi"]
@@ -101,7 +104,7 @@ def main():
         print(f"{cfg.out}: {'matches the records' if same else 'DIFFERS from the records'}, {len(table)} rows")
         return 0 if same else 1
     with open(cfg.out, "w", newline="") as f: f.write(text.getvalue())
-    print(f"wrote {cfg.out}: {len(table)} rows, e in [0, {pos}], D from {2 + 1 / Fraction(pos)}")
+    print(f"wrote {cfg.out}: {len(table)} rows, e in [{cfg.start}, {pos}], D from {2 + 1 / Fraction(pos)}")
     return 0
 
 
