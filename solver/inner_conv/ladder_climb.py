@@ -7,6 +7,8 @@ last solutions, and ladder_newton (ladder_newton.cpp) solves from there.  Nothin
     ladder_climb.py seed RAW OUT M J [n ...]          states OUT/nN.txt from s1..s4.json and s5..s7.npz of RAW (floating point, then solved)
     ladder_climb.py climb OUT n0 n1 M J [--from=5] [--threads=1]     solve n0..n1 in turn; J may be J0+dJ*n
     ladder_climb.py again OUT n M J TAG [--a=1.1]     the solved state n once more at other M, J or a (times 4 s0), as OUT/nN_TAG.txt
+    ladder_climb.py residual OUT                      each state in the equations of conv_v.py, which shares no code with ladder_newton (its phase: Re Y_(0,1) = 0); exit 1 above 1e-10
+    ladder_climb.py count OUT n0 n1 M J [--width=3] [--points=10]     the zeros of g(A, omega) in a loop around solutions n0..n1, by its winding number
     ladder_climb.py table OUT [--write=CSV]           omega, A, <F^2>/2, k, gR, gI of every state in OUT"""
 import cmath
 import csv
@@ -92,10 +94,44 @@ def table(out):
         with open(OPT["write"], "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "M", "J", "a", "omega", "Delta", "A", "mean_F2_half", "h3_over_A", "h3_phase", "h5_over_A", "k", "gR", "gI", "tail_J", "tail_M", "state"]] + rows)
 
 
+def residual(out):
+    bad = 0
+    for p in sorted(glob.glob(f"{out}/n*.txt")):
+        M, J, a, w, Y, Z = read(p); s = ConvV(M, J, a, 0.0); q = 1j ** np.arange(1, M + 1, 2); Y, Z = Y * q, Z * q; r = np.abs(s.res(s.pack(Y, Z, w))).max(); d = s.pack(Y * (1 + 1e-6), Z, w); bad += not r < 1e-10
+        print(f"{os.path.basename(p):24s} M {M} J {J}  largest residual by conv_v.py {r:.1e}   (with Y off by 1e-6: {np.abs(s.res(d)).max():.1e})", flush=True)
+    sys.exit(bad > 0)
+
+
+def count(out, n0, n1, M, J):
+    """the loop is a rectangle in gR and gI + 2 pi n, half a step beyond n0 and n1; g is computed by held solves, each started from the last one"""
+    from scipy.optimize import fsolve
+    S = {n: read(f"{out}/n{n}.txt") for n in (n0, n1)}; q = {}
+    for n, s in S.items(): L, k, _ = quantities(s[3], s[4][0]); q[n] = (law.conditions(k, s[3]), abs(s[4][0, 0]) ** 2 / L, k, s[3])
+    W, N = float(OPT.get("width", 3)), int(OPT.get("points", 10)); m = max(1, n1 - n0)
+    f = [(-W, -0.5), (-W, m + 0.5 if n1 > n0 else 0.5), (W, m + 0.5 if n1 > n0 else 0.5), (W, -0.5), (-W, -0.5)]; P = []
+    for (r0, t0), (r1, t1) in zip(f, f[1:]):
+        c = int(np.ceil(N * max(abs(t1 - t0), abs(r1 - r0) / 6))); P += [(r0 + (r1 - r0) * i / c, t0 + (t1 - t0) * i / c) for i in range(c)]
+    P.append(P[0]); c0, c1 = q[n0][0], q[n1][0]; st = (q[n0][2], q[n0][3]); m1, j1, a, _, Y, Z = S[n0]; arg, tot = None, 0.0; Y, Z = fit(Y, M, J), fit(Z, M, J); wl = q[n0][3]
+    for i, (r, t) in enumerate(P):
+        b = c0 + ((c1 - c0) * t / (n1 - n0) if n1 > n0 else np.array([0, 2 * np.pi * t])) + [r, 0]
+        z = fsolve(lambda z: law.conditions(z[0], float(z[1])) - b, st); st = tuple(map(float, z)); k, w = st; A = np.sqrt(q[n0][1] * law.power(k)) * w
+        for h in ([1] if i else [0.25, 0.5, 0.75, 1]):              # the first point is reached in four moves
+            Ah, wh = abs(Y[0, 0]) + (A - abs(Y[0, 0])) * (h if h < 1 else 1), wl + (w - wl) * h; Y1 = Y.copy(); Y1[0, 0] = Ah; write(f"{out}/loop.in", M, J, a, wh, Y1, Z)
+            r = subprocess.run(["nice", "-n", "10", EXE, f"{out}/loop.in", f"{out}/loop.out", "1", OPT.get("threads", "1"), "14"], capture_output=True, text=True)
+            if r.returncode: print(r.stdout); sys.exit("a held solve failed")
+            _, _, _, wl, Y, Z = read(f"{out}/loop.out")
+        g = [complex(*map(float, x.split()[1:])) for x in r.stdout.splitlines() if x.startswith("g ")][-1]; b1 = cmath.phase(g)
+        if arg is not None: d = (b1 - arg + np.pi) % (2 * np.pi) - np.pi; tot += d; print(f"  {i:3d}  A {A:.5f} omega {w:.5f}  |g| {abs(g):.3e}  arg {b1:+.3f}  step {d:+.3f}", flush=True)
+        arg = b1
+    print(f"solutions {n0} to {n1}: winding number of g {tot / 2 / np.pi:+.4f}, {n1 - n0 + 1} known zeros inside")
+
+
 if __name__ == "__main__":
     np.seterr(all="ignore"); v = [a for a in sys.argv[1:] if not a.startswith("--")]
     if v[:1] == ["seed"]: seed(v[1], v[2], int(v[3]), int(v[4]), [int(q) for q in v[5:]] or range(1, 8))
     elif v[:1] == ["climb"]: climb(v[1], int(v[2]), int(v[3]), int(v[4]), v[5], int(OPT.get("from", 5)))
     elif v[:1] == ["again"]: again(v[1], int(v[2]), int(v[3]), int(v[4]), v[5])
+    elif v[:1] == ["residual"]: residual(v[1])
+    elif v[:1] == ["count"]: count(v[1], *map(int, v[2:6]))
     elif v[:1] == ["table"]: table(v[1])
     else: print(__doc__)
