@@ -109,7 +109,8 @@ stated above. By the section above the late a_j have the same sign, so S(n) ≠ 
    - from the ray at x = −7.25 up to 0 ≤ y ≤ 4, then on to x = −36.
 
    Neighboring families meet in connected sets where they agree, and G has no hole. So they give one analytic function
-   on G. It is the contraction's solution on the edge x = 24, hence on the other two edges and on the ray beyond.
+   on G. It is the contraction's solution on the edge x = 24, hence on the other two edges and on the ray beyond. All 32
+   pieces pass, each with 119 to 124 strips and 89 arcs.
 3. *From the end of the ray to the bottom line* (by hand; the constants from `chain`). Go left in ω, then down at Re ω =
    −(nπ/2 + x_0), where −x_0 is Re ω at the end of the ray. The path lies in the outer region of both solutions. Each
    line is one inequality and one line of the script's output:
@@ -141,7 +142,9 @@ of size e^(−2R).
 *Shared with the first note:* the two contractions, the rate of the difference and the reality on the boundary lines
 (steps 2 to 4 of Theorem A). Not shared: Koebe's theorem (C1 to C5 replace it) and step 5.
 
-*For real n* the same bound gives more: for n ≥ 996 all zeros of S(n) lie within 0.37 of n = 2m + 1/2, m whole.
+*For real n ≥ 996* the same computation gives two more facts. All zeros of S(n) lie within 0.37 of n = 2m + 1/2, m
+whole. And f_c ≠ f_1, since the rate of h_c − h_1 is finite on the whole path. So Theorem B of the first note has no
+exception there: **infinitely many members at every real D ≥ 998.**
 
 ## Controls that must fail
 
@@ -156,5 +159,5 @@ Each was run on 2026-12-25 and exits 1.
 ## Reproduce
 
 From the repository root, with python-flint: `python3 solver/newmath/no_echo_tip.py` (parts `form sector ray chain far`,
-about 30 minutes; `--part=chain,far` takes 10 s and reads the ray from the CSV).
+about 25 minutes of one core, 19 of them for `sector`; `--part=chain,far` takes 10 s and reads the ray from the CSV).
 `python3 solver/newmath/no_echo_whole_D.py --n=5:200` takes about 2 minutes, all n to 1000 about 90 minutes of one core.

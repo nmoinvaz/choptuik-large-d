@@ -209,8 +209,8 @@ def sector(k, m):
     ys = [0, 0.25, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4]; right = sum((cover(goes(7.25), *v, 2) for v in zip(ys, ys[1:])), [])
     ys = [4 + 0.125 * j for j in range(8)] + [5 + 0.25 * j for j in range(8)] + [7 + 0.5 * j for j in range(31)]
     lines = sum((cover(goes(-36), *v, 3) for i, v in enumerate(zip(ys, ys[1:])) if not (mut == "drop" and i == 20)), []); N = 10
-    axis = run(acb(1), "3.4", "2.42", [outer(acb(arb("3.4")), e)[1]], e)[0]; r1 = arb("2.42"); arcs = 0
-    while r1 > 0:
+    axis = (run(acb(1), "3.4", "2.42", [outer(acb(arb("3.4")), e)[1]], e) or [None])[0]; r1 = arb("2.42"); arcs = 0; (miss.append("axis") if axis is None else None)
+    while axis is not None and r1 > 0:
         r0 = (r1 - min(0.03, 0.3 / (4 + float(r1) ** 3))).mid(); r0 = r0 if r0 > 0 else arb(0); x = apriori(acb(r1), acb(r0 - r1), axis[0][0] + disc(axis[0][1]), e); rho = acb(hull(r0, r1)); o = None; arcs += 1
         if x is not None:
             c = acb(x.real.mid(), x.imag.mid()); o = [(c, abs(x - c).upper())]; n = 1 + int(float(r1) * 0.07 * (4 + float(r1) ** 3) / 0.12); N = 6

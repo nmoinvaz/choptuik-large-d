@@ -13,14 +13,15 @@ the light cone form one sequence, with exactly one member for every large whole 
 D = ∞ the same holds with r²/2 = m + 3/4 + θ.
 
 **Theorem B (proved by hand below).** There are infinitely many members at every real D > 3 outside a finite set of D.
-The set lies among the zeros of the late constant S(n) of Theorem 2 and is empty as far as computed.
+The set lies among the zeros of the late constant S(n) of Theorem 2 and is empty as far as computed. It has no D ≥ 998
+(computer-assisted, part 2 of [NO_ECHO_WHOLE_D.md](NO_ECHO_WHOLE_D.md)).
 
 *By hand:* both theorems, from Theorem 1 (steps 1 to 3), the Schwarz-Christoffel map, Koebe's quarter theorem and the
 reflection principle (textbook results). The script checks the algebra. *Numerical only:* the size of θ, about b(1 −
 Q/2)/r with b = 0.91026, and the section Tests. Analytic and smooth mean the same here: a solution that is not analytic
 at the cone has a term |distance|^N or distance^N ln there (Theorem 1, steps 2 and 3). N > 1 throughout. For N ≤ 1, that
 is 3 < D < 4 and r² ≤ (D − 2)(4 − D)/2, the scalar's derivatives are not finite at the cone. **Every whole D ≥ 4** is
-Theorem C, in [NO_ECHO_WHOLE_D.md](NO_ECHO_WHOLE_D.md): computer-assisted, by another route.
+Theorem C, in the same note: computer-assisted, by another route.
 
 *Read by* the coordinator session and by an independent reader (`NO_ECHO_LARGE_D_review.md`, Theorem A only): no gap in
 steps 0 to 7, its repairs are in the text, and its members, found by a method of its own, agree with ours to 5e-10.
