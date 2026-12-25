@@ -93,3 +93,14 @@ s stays put while the held coordinates t move by up to 9×10⁻⁸, so the froze
 likely cause, not tested: the weakest gains reach 2×10²⁵ here, more than double-double factors resolve, and
 `ladder_reduce.py` refines ds/dt against quad-double products for that. The control's Δ is 2.5×10⁻⁷ off the first
 run's, but neither converged, so it shows nothing. The walk below D 28 uses `hp/fourth_low_walk.py`.
+
+## 6. Below D 28
+
+At D 28 the walk on 64 points (p1 held to harmonic 63) gives Δ = 2.270590708031, with tail 5.3×10⁻⁹. Below it the walk
+runs on 48 points with the last node at 0.8, p1 held to harmonic 47, step 2 in D, and a cubic guess in 1/(D − 2). No
+tight miss limit is used here: the guess is off by about 10⁻⁵ at this step, and each point is solved to its own floor.
+
+| D | Δ | Δ minus the guess | tail | p1's harmonic 13 over the first |
+|---|---|---|---|---|
+| 26 | 2.350857552645 | −5.9×10⁻⁶ | 7.7×10⁻⁷ | 4.0×10⁻³ |
+| 24 | 2.446049438792 | −8.6×10⁻⁶ | 1.6×10⁻⁶ | 5.0×10⁻³ |
