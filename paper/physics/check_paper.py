@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. Every number of three or more digits must be covered by a check or stand in FREE with its reason.
 The tables come from values.tex, which make_values.py --check compares with the data. Exit 1 on a miss.
-Mutations, each must fail: limit, direct, forms, pivots, weak, offsets, published, modes, join, counts, formula, low, second, lean, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
+Mutations, each must fail: limit, direct, forms, pivots, weak, offsets, minq, published, modes, join, counts, formula, low, second, lean, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
 import csv
 import json
 import math
@@ -166,7 +166,10 @@ for q, t in quotes: has(f"quotation recorded in notes/REF_CHECK.md: {q}", t, ok=
 R = {k: (min(t[0] for t in v), max(t[0] for t in v)) for k in ("RT", "Choptuik tilted", "Choptuik", "Gundlach", "fit") if (v := [t for t in fin["1"] if t[2]["method"] == k])}
 has(f"solver ranges {R}", "$3.0000056$ to $3.0047$ & 96--256", "$3.0048$ to $3.043$ & 256--384", "$3.043$ to $73.3$ & 32--512", "$74$ to $10^5$ & 32--64", "Below $D=3.043$ the coefficient", "Between $D=217$ and $5657$", ok=R["Choptuik tilted"][1] == 3.043 and round(R["Choptuik"][1], 1) == 73.3 and R["Gundlach"] == (74, 1e5) and round(R["fit"][0]) == 217 and round(R["fit"][1]) == 5657)
 has("held-out solves against the fit", "to $2\\times10^{-22}$", ok="differ from it by at most 1.9×10⁻²²" in " ".join((ROOT / "METHODS.md").read_text(encoding="utf-8").split()))
-has("least q (SLAVING_BOUND.md)", "from $D=250$ to $32\\,000$, $q$ is above $-4.8\\times10^{-6}$", ok="q_min = −4.8×10⁻⁶ at D 250" in note("SLAVING_BOUND.md"))
+mq = {float(r["D"]): (float(r["min_q"]), float(r["n_minus_1_plus_min_q"])) for r in rows("solver/newmath/paper_review_phys_minq.csv")}
+if mut == "minq": mq[10.0] = (-8.0, -1.0)
+up45 = [v for d, v in mq.items() if d >= 4.5]; has(f"least q: {len(up45)} dimensions from 4.5, n - 1 + min q at least {min(v[1] for v in up45):.3f}; at D 4 {mq[4.0]}", "eleven dimensions we checked from $D=4.5$ to $1000$", "from $-1.08$ to $-7.5\\times10^{-8}$", "$\\min q=-1.81$",
+    ok=len(up45) == 11 and min(v[1] for v in up45) > 0 and all(v[1] < 0 for d, v in mq.items() if d < 4.5) and all(abs(d - 3 + v[0] - v[1]) < 1e-3 for d, v in mq.items()) and (f"{mq[4.5][0]:.2f}", f"{mq[1000.0][0]:.1e}", f"{mq[4.0][0]:.2f}") == ("-1.08", "-7.5e-08", "-1.81"))
 has("orders at the light cone", "$n+600$", ok="ks ≈ n + 600" in note("FACTORED_FORM_S.md")); has("start of the second solution", "$D=1291$", ok="was started at D 1291" in note("ECHO_LADDER.md"))
 # numbers that are taken from the cited papers or define a range
 FREE = ["$\\Delta=3.445452402(3)$", "$\\gamma\\simeq0.374$", "$3.02\\le D\\le14$", "$3.05\\le D\\le5.5$", "$\\Dinf\\approx1.6439$", "up to $D=200$", "(D-3)^{0.15}$", "$0.15$ as a lower", "$D=3.05$", "$D\\ge200$", "$D\\ge2002$", "32 are enough at $D=70$", "192 to 256 points", "at $D=100$"]
