@@ -12,7 +12,9 @@ and halves after a failure; the walk lands on every --stops D. Each accepted sta
         --mutate=planted: the predictor is moved by 1e-3 before Newton, so the first tries fail and the step shrinks; the walk must reach the same Delta
         --mutate=dropR: the |R| test is skipped, so a point that did not converge is written; its |R| column shows it
 The walks of data/ are the walk.csv of each run: conv_walk_sol3_M13_J80.csv (third solution, stops 100, 250, 1000, 1291), conv_walk_sol4_M17_J100.csv (fourth, to D 250) and
-conv_walk_sol4_M13_J80.csv (fourth, from that D 250 state with --M=13 --J=80 --stops=1000,1291), conv_walk_sol5_M17_J80.csv (fifth, stops 105, 140, 250, 1000, 1291). The older ones have
+conv_walk_sol4_M13_J80.csv (fourth, from that D 250 state with --M=13 --J=80 --stops=1000,1291), conv_walk_sol5_M17_J80.csv (fifth, stops 105, 140, 250, 1000, 1291).
+conv_walk_sol6_M17_J130.csv (sixth, a 0.030, from its D 66 state, --stops=74,100,250,1291 --first=0.1) and conv_walk_sol7_M17_J130.csv (seventh, a 0.030, from its
+D 66 state, --stops=68,70,74 --first=0.1); the two start states are in the raw-data folder I1326-series-win2. The older ones have
 no column R_ulp_floor and tested the step on the absolute miss, not the relative one; the points at the stops do not depend on the step schedule.
 Uses numpy only."""
 import csv

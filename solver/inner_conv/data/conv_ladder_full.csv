@@ -6,7 +6,7 @@ solution,D,Delta,source
 3,300,1.458946854802064478049721690977106881668,ladder_high_D.csv: third D 300 M 32 kf 9
 3,1291,1.402486271165625513590478438077156647535,"hp/data/third_solution.csv, D 1291 (kf 11)"
 3,inf,1.3852986246145,"hp/data/third_solution_limit.csv, range_Delta; the quoted error 1.32e-7 is a spread over fit choices"
-4,46,1.87849943911,t5's brief for this task (full solve; no file found)
+4,46,1.878499468592962755618821,"hp/data/solutions_newest.csv, D 46, 48 points"
 4,140,1.488366984798226457158188318008600502844,ladder_high_D.csv: fourth D 140 M 32 kf 9
 4,170,1.455012369282868729486097423526652426589,ladder_high_D.csv: fourth D 170 M 32 kf 7
 4,200,1.431650510543154232311870957271375762098,ladder_high_D.csv: fourth D 200 M 32 kf 9
@@ -19,7 +19,7 @@ solution,D,Delta,source
 4,1000,1.325356242080828896715687950365663148883,ladder_high_D.csv: fourth D 1000 M 32 kf 5
 4,1291,1.319336222925862099103679836681131439438,ladder_high_D.csv: fourth D 1291 M 32 kf 5
 4,inf,1.2986141,t5's brief for this task (limit; no file found)
-5,46,1.902511966,t5's brief for this task (full solve; no file found)
+5,46,1.902511965877070585377268,"hp/data/solutions_newest.csv, D 46, 48 points"
 5,82,1.602343403804097889431569302858509121826,ladder_high_D.csv: fifth D 82 M 32 kf 7
 5,92,1.561417659010420969857940961240576788722,ladder_high_D.csv: fifth D 92 M 32 kf 11
 5,105,1.520030006984207801518188296060155832317,ladder_high_D.csv: fifth D 105 M 32 kf 11
@@ -32,3 +32,7 @@ solution,D,Delta,source
 5,212,1.372688751610357630104030815231629996074,ladder_high_D.csv: fifth D 212 M 32 kf 5
 5,250,1.350928701274218277311548921689063615777,ladder_high_D.csv: fifth D 250 M 32 kf 5
 5,inf,1.22822,"t5's brief for this task (limit, by judgment, 1e-5; no file found)"
+6,46,1.931095822689652981744156,"hp/data/solutions_newest.csv, D 46, 48 points"
+6,63,1.719281872341486,"hp/data/ladder_8up_march.csv (wip/i1326-ladder8), D 63, 48 points, kf 5"
+6,71.84197,1.650198056153,"hp/data/ladder_8up_march.csv (wip/i1326-ladder8), D 71.841971148564, 48 points, kf 5"
+7,66,1.690460855262618,"I1326-ladder/states/states.csv (raw-data repository), full solve of the seventh solution at D 66, 32 points, kf 5"

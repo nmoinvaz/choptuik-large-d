@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""conv_ladder.py: solutions 3, 4 and 5 by the convergent series, at several D and at D = infinity (#361, #1326).
+"""conv_ladder.py: solutions 3 to 7 by the convergent series, at several D and at D = infinity (#361, #1326).
 
     conv_ladder.py run STATE.npz RAW.csv --solution=N --ladder=M:J,M:J,... [--states=DIR]
         lifts the state along the ladder, one Newton solve each (repeated up to 4 times while |R| is not accepted and falls: newton returns once its step in omega is small), and appends one row per solve to RAW.csv (a point is written only when |R| < 1e-10, tested here)
     conv_ladder.py merge OUT.csv RAW.csv [RAW.csv ...]
         one raw file from several, in the order given: data/conv_ladder_raw.csv
     conv_ladder.py full OUT.csv --high=ladder_high_D.csv [--add=FILE.csv]
-        the full solves each point is compared with: from hp/data/ladder_high_D.csv (wip/i1326-highladder), the row of the largest kf of each
+        the full solves each point is compared with: from hp/data/ladder_high_D.csv, the row of the largest kf of each
         solution and D, the last one in the file; with --add (columns solution,D,Delta,source) the values that are not in it
     conv_ladder.py table RAW.csv[,RAW.csv...] FULL.csv OUT.csv [--mutate=swap]
         data/conv_ladder.csv: for each solution and D the last three solves of its ladder, (M1, J0), (M2, J0), (M2, J1): change by M = Delta(M2, J0) - Delta(M1, J0),
@@ -14,11 +14,12 @@
     conv_ladder.py check [--mutate=swap|full]
         the table on a planted ladder with known changes; exit 1 when a column is wrong. --mutate=swap: the two changes exchanged. --mutate=full: the full value shifted
 
-The files of data/, in the order they are made, from solver/inner_conv (the run files raw3.csv, raw4.csv, raw5a.csv, raw5b.csv, raw5c.csv are the output of `run`; a point of a D takes the last three rows of that D, so the later file wins):
-    python3 conv_ladder.py merge data/conv_ladder_raw.csv raw3.csv raw4.csv raw5a.csv raw5b.csv raw5c.csv
-    python3 conv_ladder.py full data/conv_ladder_full.csv --high=ladder_high_D.csv --add=data/conv_ladder_full_add.csv
+The files of data/, in the order they are made, from solver/inner_conv (the run files raw*.csv are the output of `run`; a point of a D takes the last three rows of that D, so the later file wins):
+    python3 conv_ladder.py merge data/conv_ladder_raw.csv raw3.csv raw4.csv raw5a.csv raw5b.csv raw5c.csv raw6.csv raw7.csv
+    python3 conv_ladder.py full data/conv_ladder_full.csv --high=../../hp/data/ladder_high_D.csv --add=data/conv_ladder_full_add.csv
     python3 conv_ladder.py table data/conv_ladder_raw.csv data/conv_ladder_full.csv data/conv_ladder.csv
-(ladder_high_D.csv: `git show origin/wip/i1326-highladder:hp/data/ladder_high_D.csv`; conv_ladder_full_add.csv is typed by hand, each row names its source.)
+(ladder_high_D.csv is in hp/data; conv_ladder_full_add.csv is typed by hand, each row names its source.
+raw3.csv to raw5c.csv are in the raw-data folder I361-ladder-dh610, raw6.csv and raw7.csv in I1326-series-win2, whose README gives the start of solution 7.)
 Uses numpy and conv_v.py; no 80-bit longdouble."""
 import csv
 import os

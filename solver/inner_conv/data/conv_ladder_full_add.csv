@@ -2,7 +2,11 @@ solution,D,Delta,source
 3,46,1.8609550370,"I1326-mm5/third/t5_values.csv (raw-data repository), full solve of the third solution at D 46"
 3,1291,1.402486271165625513590478438077156647535,"hp/data/third_solution.csv, D 1291 (kf 11)"
 3,inf,1.3852986246145,"hp/data/third_solution_limit.csv, range_Delta; the quoted error 1.32e-7 is a spread over fit choices"
-4,46,1.87849943911,t5's brief for this task (full solve; no file found)
+4,46,1.878499468592962755618821,"hp/data/solutions_newest.csv, D 46, 48 points"
 4,inf,1.2986141,t5's brief for this task (limit; no file found)
-5,46,1.902511966,t5's brief for this task (full solve; no file found)
+5,46,1.902511965877070585377268,"hp/data/solutions_newest.csv, D 46, 48 points"
 5,inf,1.22822,"t5's brief for this task (limit, by judgment, 1e-5; no file found)"
+6,46,1.931095822689652981744156,"hp/data/solutions_newest.csv, D 46, 48 points"
+6,63,1.719281872341486,"hp/data/ladder_8up_march.csv (wip/i1326-ladder8), D 63, 48 points, kf 5"
+6,71.84197,1.650198056153,"hp/data/ladder_8up_march.csv (wip/i1326-ladder8), D 71.841971148564, 48 points, kf 5"
+7,66,1.690460855262618,"I1326-ladder/states/states.csv (raw-data repository), full solve of the seventh solution at D 66, 32 points, kf 5"
