@@ -79,7 +79,7 @@ computed, since X′ commutes with the reflection μ → −μ.
 - **Powers left out.** A contraction at a larger radius X₁ρ shows that E exists and lies close to its first 150
   powers. The residual past u¹⁵⁰ is bounded from norms at a second, larger radius. The program searches for both
   radii and fails if none closes.
-- **Columns.** The derivative obeys the same recursion. A column keeps 120 powers past its own, and the rest is bounded
+- **Columns.** The derivative obeys the same recursion. A column keeps 70 powers past its own, and the rest is bounded
   by the operator's norm at X₁ρ.
 - **X.** A float64 inverse of the block matrix that the script builds itself. Its product with a ball vector carries a
   bound for the radii and the rounding.

@@ -68,7 +68,7 @@ from flint import acb, acb_poly, arb, ctx
 ctx.prec = 128
 L = 180          # harmonics kept in the fields
 N = 150          # powers kept in the fields
-T = 120          # powers kept in a column beyond its own
+T = 70           # powers kept in a column beyond its own
 WIN = 150        # harmonics kept in a column on each side of its own
 I = acb(0, 1)
 T0 = time.time()
