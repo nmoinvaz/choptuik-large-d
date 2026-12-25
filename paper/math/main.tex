@@ -324,7 +324,7 @@ what the norm \eqref{eq:norm} encodes. The selected periods of the $M$-harmonic 
 
 \begin{theorem}[certified]
 \label{th:trunc}
-For every odd $M\ge135$ the $M$-harmonic system at $D=\infty$ has exactly one convergent solution within
+For every odd $M$ the $M$-harmonic system at $D=\infty$ has a convergent solution. For $M\ge135$ exactly one lies within
 $1.08\times10^{-14}$ of an explicit center, and its period differs from $\Dinf$ by at most $6\times10^{-15}$. The
 solutions converge to that of Theorem~\ref{th:branch} as $M\to\infty$.
 \end{theorem}
@@ -349,8 +349,9 @@ $15$ & $1.643893745138347$ & $\phantom{-}1.3\times10^{-11}$\\
 \end{ruledtabular}
 \end{table}
 
-Table~\ref{tab:trunc} gives the smallest cases. We have certificates for every odd $M\le39$, for $M=45$, $61$, $101$, and
-from $135$ on. The remaining 44 odd $M$ are open.
+Table~\ref{tab:trunc} gives the smallest cases. Each odd $M$ up to $181$ has a computation of its own, and one estimate covers
+all $M\ge135$. For $M<135$ the solution is shown to be unique only within the small ball of its computation. We prove no rate
+of convergence in $M$.
 
 With all harmonics the two halves of this picture do not meet yet. Theorem~\ref{th:branch} shows that the known branch
 ends at a convergent series. We cannot exclude other echoing branches whose radius of convergence shrinks to zero as
@@ -745,13 +746,15 @@ Theorem~\ref{th:spacetime}, numbers & \file{cone\_range.py} & \file{review\_cone
 Theorem~\ref{th:modes} & \file{mode\_cert.py}, \file{mode\_box.py} & none & \file{A\_all\_modes.md}, \file{\ldots\_box.md}\\
 Theorem~\ref{th:second} & \file{nk\_point.py} & \file{nk\_second.py}, to $\pm4.7\times10^{-20}$ &
 \file{A\_all\_second.md}\\
-Theorem~\ref{th:trunc} & \file{trunc\_bound2.py} & \file{trunc\_review2\_check.py} & \file{A\_all\_truncation2.md}\\
-Table~\ref{tab:trunc} & \file{nk\_point.py} & \file{nk\_cut\_second.py} & \file{A\_all\_truncation2.md}\\
+Theorem~\ref{th:trunc}, $M\ge135$ & \file{trunc\_bound2.py} & \file{trunc\_review2\_check.py} & \file{A\_all\_truncation2.md}\\
+The same, $M\le181$, and Table~\ref{tab:trunc} & \file{nk\_point.py} & \file{nk\_cut\_second.py}, $M\le25$ & \file{A\_all\_truncation.md}\\
 \end{tabular}
 \end{ruledtabular}
 \end{table*}
 
-\emph{Proof of Theorem~\ref{th:trunc}.} Let $F_M$ be the map $F$ at $e=0$ with every product cut to the harmonics of the
+\emph{Proof of Theorem~\ref{th:trunc}.} For each odd $M\le181$ we run the proof of Theorem~\ref{th:branch} at $D=\infty$ with
+every product cut to the harmonics of the system. In all of them the map contracts, with a constant of at most $0.78$. For
+$M\ge135$, let $F_M$ be the map $F$ at $e=0$ with every product cut to the harmonics of the
 system. Use the center and the matrix $V$ of the run at $D=\infty$, whose block has $|\mu|\le31$. Paths of $K$ that reach
 a harmonic above $M$ carry a factor $e^{-\sigma(M-101)}$ when they start at $|\mu|\le101$, for $\sigma=0.425$. For
 $M=135$ this adds at most $0.3841$ to column norms of at most $0.5204$. Columns with $|\mu|>101$ have norm at most
