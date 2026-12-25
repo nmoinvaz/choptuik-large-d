@@ -5,8 +5,7 @@ import re, sys
 src = open(sys.argv[1]).read().split("\n")
 log = open(sys.argv[2]).read()
 decl = [(i + 1, re.search(r"theorem (wrong_\S+)", l).group(1)) for i, l in enumerate(src) if re.match(r"(omit.*\n)?theorem wrong_", l) or l.startswith("theorem wrong_")]
-errs = [(int(m.group(1)), m.group(3)) for m in re.finditer(r"MustFail_\w+\.lean:(\d+):(\d+): error: ([^\n]*)", log)]
-errs = [(int(m.group(1)), m.group(3)) for m in re.finditer(r"\.lean:(\d+):(\d+): error: ([^\n]*)", log)]
+errs = [(int(m.group(1)), m.group(3)) for m in re.finditer(r"\.lean:(\d+):(\d+): error(?:\([^)]*\))?: ([^\n]*)", log)]
 bounds = [d[0] for d in decl] + [len(src) + 1]
 cnt = {n: 0 for _, n in decl}
 bad = []
