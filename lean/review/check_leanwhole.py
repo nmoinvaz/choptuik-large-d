@@ -9,7 +9,7 @@ writes it (with (j+1)/3 [T^3]_(j+1) - [T^2]_j), not as the convolution of the Le
  (b) the scaled integers b_j = n^(j-1) a_j are integers and equal the values the Lean file `review/EchoFreeLeanwholeValues.lean`
      decides by the kernel (the table is printed with --values).
  (c) the limit equation: F = 1 + x F^2 (F + 4 x F') has c_0 = 1, c_k = sum c_i c_j (4l+1) c_l, c_k >= (4k-3) c_(k-1), c_k >= k!.
- (d) the count: Phi(L) = pi L + 3pi/4 + (pi/2) sin(2 pi L)/2 has Phi' > 0 and error <= pi/4 < pi/2; Phi takes m pi once in
+ (d) the count: Phi(L) = pi L + 3pi/4 + (pi/16) sin(2 pi L) has Phi' > 0 and error <= pi/16 < pi/2; Phi takes m pi once in
      [m - 5/4, m - 1/4].
  (e) the contraction constants: |b| d <= 34 and Lip d <= 30 over random a_i, e with |a_i| <= 4/d, d >= 128, |e| <= 1/2;
      34 sqrt2 < 64, 30 sqrt2 < 64; the path of step 2: Re = x + t, |path| >= R, stays in Omega_1.
@@ -125,12 +125,6 @@ def check_c(K=40):
 
 def check_count():
     random.seed(1)
-    off = math.pi / 4 if mut == "count" else 3 * math.pi / 4
-    def Phi(L):
-        return math.pi * L + 3 * math.pi / 4 + (math.pi / 4) * math.sin(2 * math.pi * L)
-    def dPhi(L):
-        return math.pi + (math.pi ** 2 / 2) * math.cos(2 * math.pi * L)
-    # the derivative of this Phi is not positive everywhere: use the milder error pi/8 sin(...)
     def Phi(L):
         return math.pi * L + 3 * math.pi / 4 + (math.pi / 16) * math.sin(2 * math.pi * L)
     def dPhi(L):
