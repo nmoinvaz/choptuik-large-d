@@ -164,6 +164,7 @@ it.
    [A_all_modes_tail.md](A_all_modes_tail.md) bounds that part for solution 2, *conditional* on its H1 to H4, but not
    well enough: the count tolerates a change of 2.3e-11, and the bound is 8.7e-4 at J = 80, N = 61 and 3.5e-11 at J =
    126, N = 121, the largest head the stored centre allows ([review](A_all_modes_tail_review.md)).
+   [A_all_modes_cut.md](A_all_modes_cut.md) replaces that criterion, and its bound is enough from J = 68, N = 91 on.
 2. The error of the center in the closed forms. They have derivatives (iμ, ∂_u); A_all.md section 6 gives the radius in
    the ρ-norm. I took the error of each field to be as smooth as the field (1e-13). The first program's K has no
    derivatives and does not need this.
@@ -245,7 +246,8 @@ repository.
 (the closed forms of §2) and the pair **2.206976 ± 1.187382 i**. So it has three growing modes besides the two time
 shifts, against one for the first solution. The [review](A_all_modes_s2_review.md) finds the same five with other code
 in ball arithmetic and no eigenvalue routine, for the blocks to power 60 to 80 and harmonic 31 to 45. The count is still
-*numerical evidence*: nothing bounds the part beyond the block.
+*numerical evidence*: the part beyond the block is bounded for solution 2 only, in float64 and *conditional*
+([A_all_modes_cut.md](A_all_modes_cut.md)).
 
 The center is `I361-second-dh370/s2/centre_36_big.json` of the raw-data repository (ρ = 1/36, 130 powers, 121
 harmonics, sha256 `2ca8109c`). `check` passes: center residual 6.0e-15, closed forms 7e-13 to 2.4e-12. The smaller

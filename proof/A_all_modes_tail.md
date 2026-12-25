@@ -14,6 +14,10 @@ So the count (three growing modes for solution 2) stays numerical evidence. The 
 J = 104 and 120, the sizes tried. Its fields fall by 0.743 per power, the weight slope is limited to 0.15, J = 120 gives
 1.9 (§7), and the method would need J near 200, beyond the stored 130 powers.
 
+**Since then** [A_all_modes_cut.md](A_all_modes_cut.md) applies the head's resolvent to the cut before taking norms. Its
+criterion for solution 2 holds in float64 from J = 68, N = 91 on, with the proved decay 0.80. What is left is ball
+arithmetic.
+
 ## 1. Setting and hypotheses
 
 The system of the second note's §3: y′ = A(θ) y, A = (−D + C(θ))/ω on ℓ² over (type h or k, power j), k scaled by
