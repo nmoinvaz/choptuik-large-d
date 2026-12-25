@@ -5,8 +5,8 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 
 ## Verdicts
 
-- **Theorem 1 (proved by hand, algebra checked by `no_echo_proof.py`): smooth solutions without an echo exist, infinitely many, at every real D with 3 < D < 6.** Read by
-  t5, who found one gap (step 3), now closed.
+- **Theorem 1 (proved by hand, algebra checked by `no_echo_proof.py`): smooth solutions without an echo exist, infinitely many, at every real D with 3 < D < 6.** Read by the
+  coordinator session, which found one gap (step 3), now closed.
 - **Theorem 2: infinitely many at each integer D from 4 to 34**, D = 6 included. Computer-assisted (ball arithmetic for the first 300 coefficients at each D, `no_echo_every_D.py`), read by the
   coordinator session, nobody outside. It redid the proof by hand and, with code of its own, the band and the signs at D 5, 6, 12 and 34.
 - **At D = ∞ (2026-12-25 05:36 UTC) the problem is a recursion of one line, that of connected chord diagrams with one number changed**, and 24 smooth members exist there: computer-assisted,
@@ -226,3 +226,12 @@ This section is the working record, failures included. Nothing above rests on it
   - *Forecast:* in the echo's phase, dφ/dθ = σ[1/(θ − θ*) − 1/(2ω) + o(1)]: **the finite part at the pole is −σ/(2ω)**, real, for every solution at D = ∞, each with its own ω. Without the rule it
     would be a complex number of the solution's own. At finite D the same in proper time, times √((D − 2)/(D − 1)).
   - *Fails if* the finite part of any of the five solutions differs from this by more than the error of the tail of its sum.
+  - **Outcome, 05:41 UTC (`finite_part.py`): holds at D = ∞ for all five.** Distance from −1/(2ω), |F| near 0.1: 3.0e-7, 1.7e-7, 9.3e-7, 6.5e-7 for solutions 1 to 4, 4.7e-4 for the fifth (few harmonics).
+    Controls fail: a_1 changed by 1 percent moves F by 0.02, the next solution's ω misses by 0.006 to 0.03. *Disclosed:* the first run, with one fixed cut at ν 47, missed at solution 4, since the
+    cut lay in the noise. The cut is now the one whose fitted C is nearest to ±2i, a rule that does not use F.
+  - *Finite D* (`finite_part_D.csv`): off by 0.6 percent at D 7 and 0.7 percent at D 8, inside the spread of the fits. At D 4 and 5.5 (off by 6 and 1.5 percent) the spread is too wide for a verdict, and
+    the states at D 250 and above keep too few harmonics.
+- **2026-12-25 05:52 UTC, how the D = ∞ list goes on, from a hand calculation, before more members are computed.** With ε = 1/r² the equation is a slow curve with one saddle, and the obstruction is
+  |d| sin(πr²/2 − 3π/4 + O(1/r)). *Forecast:* **r_j² = 2j − 5/2 + b/√j + ...**, so r_j² − 2j tends to −2.5 exactly. (Known when writing: 13 members, r_13² = 23.9229; a guess by eye gave −2.55.)
+  - By the same reason the sign of Theorem 2's limit should flip at n = 2m + 1/2 + O(1/√n), never at an integer once n is large. (Known: flips up to 16.2697.)
+  - *Fails if* extrapolation of more members misses −2.5 by more than its own spread.
