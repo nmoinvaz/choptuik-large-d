@@ -14,7 +14,8 @@ a window, its block holds Y, c and omega.
 join: nk_point's certificate (its centre and the log of its closing run) and this one hold the same zero; each mutation
 must exit 1.  Exit 0 when the radii polynomial closes, 1 when it does not.  --mutate takes nk_second's names (ainv, cexp, tail, wshift,
 tabs, tailw) and `shift` (the centre's omega moved by 1e-6 before the verdict), each of which must fail.  --dd takes the
-block in double-double (nk_second.py), with dfent, norefine and noterm as its own mutations."""
+block in double-double (nk_second.py), with dfent, norefine and noterm as its own mutations.  With --dd --probe=N, pbound
+(the probe's column bounds lowered by 1%) and prow (1e-15 added to one block row of DG e) must fail the probe."""
 import argparse, hashlib, json, os, re, sys
 from fractions import Fraction
 import numpy as np

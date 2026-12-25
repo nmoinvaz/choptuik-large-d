@@ -345,6 +345,7 @@ def corr(kern, g, sh, nj, Mw):
 # (five exact products, three rounded).
 
 EPS_OP = 2.0 ** -98        # relative error of an operand, or of an elementwise step, in double-double
+PROBE_MUTATIONS = ("pbound", "prow")   # these break the probe alone, so a kept inverse is still read
 DD_BLOCK = 512             # columns of DF (counted as complex pairs) formed and multiplied at a time
 ROWS = 4096                # rows of A split at a time
 REFINE_TO, REFINE_MAX = 1e-6, 5     # A is refined until the largest column of I - A DF is below the first, or stalls
@@ -583,7 +584,7 @@ class BlockDD:
         for re, im in (cen.Yi, cen.ci):
             assert (re[:, ::-1] == re).all() and (im[:, ::-1] == -im).all(), "the center is not symmetric under mu -> -mu"
         say = s.say
-        if mutate: keep = None
+        if mutate and mutate not in PROBE_MUTATIONS: keep = None
         kept = lambda name: os.path.join(keep, name + ".npy") if keep else None
         def have(name): return keep is not None and os.path.exists(kept(name))
         def load(name):
@@ -1126,6 +1127,7 @@ class Probe:
         b, B = s.b, s.b.B; dY, dc = s.dG(kind, j0, mu0); n = B.n
         xb = np.concatenate([[at(dY, j, m) for j, m in zip(B.yj, B.ym)], [at(dc, j, m) for j, m in zip(B.cj, B.cm)], [0]])
         inblk = (j0 <= B.JB) and abs(mu0) <= (B.MB if kind == "Y" else B.NB)
+        if b.mut == "prow": xb[int(np.argmax(b.v[:n - 1]))] += 1e-15      # one block row of DG e, where A's column is largest
         ek = np.zeros(n, complex); u = -xb
         if inblk:
             i = np.where((B.yj == j0) & (B.ym == mu0))[0][0] if kind == "Y" else B.nY + np.where((B.cj == j0) & (B.cm == mu0))[0][0]
@@ -1183,7 +1185,9 @@ class Probe:
             if show: print(f"  probe: {n_ - len(cases)} block columns not measured in float64 (the dd check covers the block)")
         for kind, j0, mu0 in cases:
             if kind == "c" and j0 == 0 and mu0 == 0 and False: continue
-            m = s.measure(kind, j0, mu0); bd, where = s.bound(out, kind, j0, mu0); r = m / bd
+            m = s.measure(kind, j0, mu0); bd, where = s.bound(out, kind, j0, mu0)
+            if b.mut == "pbound": bd *= 0.99
+            r = m / bd
             kinds.setdefault(where, []).append(r); worst = max(worst, r)
             if m > bd * (1 + 1e-6) + 1e-12: bad += 1; print(f"  PROBE FAIL {kind} j0={j0} mu0={mu0} {where}: measured {m:.4g} > bound {bd:.4g}")
         tail, tb, dev = s.omega_column(out)
