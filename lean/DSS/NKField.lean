@@ -160,4 +160,111 @@ theorem continuousOn_Hop (f : S ρ) : ContinuousOn (fun e => Hop ρ 0 e f) (Set.
     (Eventually.of_forall hle)
   simpa [hnorm] using this
 
+
+theorem continuousOn_Hop_comp {s : Set ℝ} (hs : s ⊆ Set.Ico 0 1) {Q : ℝ → S ρ} (hQ : ContinuousOn Q s) :
+    ContinuousOn (fun e => Hop ρ 0 e (Q e)) s := by
+  intro e₀ he₀
+  rw [ContinuousWithinAt, tendsto_iff_norm_sub_tendsto_zero]
+  have h1 : Tendsto (fun e => ‖Q e - Q e₀‖) (𝓝[s] e₀) (𝓝 0) := by
+    exact tendsto_iff_norm_sub_tendsto_zero.1 (hQ e₀ he₀)
+  have h2 : Tendsto (fun e => ‖Hop ρ 0 e (Q e₀) - Hop ρ 0 e₀ (Q e₀)‖) (𝓝[s] e₀) (𝓝 0) := by
+    exact tendsto_iff_norm_sub_tendsto_zero.1 (((continuousOn_Hop (Q e₀)).mono hs) e₀ he₀)
+  have h3 := h1.add h2
+  rw [add_zero] at h3
+  refine squeeze_zero (fun e => norm_nonneg _) (fun e => ?_) h3
+  have : Hop ρ 0 e (Q e) - Hop ρ 0 e₀ (Q e₀) =
+      Hop ρ 0 e (Q e - Q e₀) + (Hop ρ 0 e (Q e₀) - Hop ρ 0 e₀ (Q e₀)) := by rw [map_sub]; abel
+  rw [this]
+  refine (norm_add_le _ _).trans (add_le_add ?_ le_rfl)
+  calc ‖Hop ρ 0 e (Q e - Q e₀)‖ ≤ ‖Hop ρ 0 e‖ * ‖Q e - Q e₀‖ := (Hop ρ 0 e).le_opNorm _
+    _ ≤ 1 * ‖Q e - Q e₀‖ := mul_le_mul_of_nonneg_right (norm_Hop_le ρ 0 e) (norm_nonneg _)
+    _ = _ := one_mul _
+
+theorem continuousOn_Phi (ω : ℂ) (Y E : S ρ) : ContinuousOn (fun e => Phi ρ e ω Y E) (Set.Ico 0 1) := by
+  unfold Phi
+  refine continuousOn_Hop_comp subset_rfl ?_
+  have hP : ContinuousOn (fun e : ℝ => Pof ρ e ω Y E) (Set.Ico 0 1) := by
+    unfold Pof
+    have hc : Continuous (fun e : ℝ => Y * Y + (e : ℂ) • (uEl ρ * (Zof ρ ω Y E * Zof ρ ω Y E))) :=
+      continuous_const.add (Complex.continuous_ofReal.smul continuous_const)
+    exact (hc.const_smul (1 / 2 : ℂ)).continuousOn
+  have he1 : ContinuousOn (fun e : ℝ => (e1 e : ℂ)) (Set.Ico 0 1) :=
+    Complex.continuous_ofReal.comp_continuousOn continuousOn_e1
+  exact hP.add (he1.smul (continuousOn_const.mul (continuousOn_const.mul (hP.sub continuousOn_const))))
+
+
+theorem continuous_nuB : Continuous nuB := by
+  have : LipschitzWith 1 nuB := LipschitzWith.of_dist_le_mul fun e e' => by
+    rw [NNReal.coe_one, one_mul, BoundedContinuousFunction.dist_le (dist_nonneg)]
+    intro p
+    rw [nuB_apply, nuB_apply, Complex.dist_eq, ← Complex.ofReal_sub, Complex.norm_real, Real.dist_eq]
+    simp
+  exact this.continuous
+
+theorem continuous_Aop (ω : ℂ) : Continuous (fun e : ℝ => Aop ρ 0 e ω) :=
+  (diagCLM (w := wt ρ 0)).continuous.comp (continuous_nuB.mul continuous_const)
+
+theorem continuous_cOf : Continuous (cOf ρ) := by
+  unfold cOf
+  have hexp : Continuous (NormedSpace.exp : S ρ → S ρ) :=
+    continuous_iff_continuousAt.2 fun x => (hasFDerivAt_exp (𝕂 := ℂ) (x := x)).continuousAt
+  exact hexp.comp (((1 / 2 : ℂ) • integ ρ 0).continuous)
+
+theorem continuous_Gof (ω : ℂ) (Y : S ρ) : Continuous (fun E : S ρ => Gof ρ ω Y E) := by
+  unfold Gof Zof Wof
+  exact (continuous_cOf).mul ((Bop ρ 0 ω).continuous.comp ((continuous_cOf).mul continuous_const))
+
+/-- **Hypothesis** (as `FieldContr`, and also for `e'` near `e` inside the box `P`). -/
+structure FieldContrE (P : Set ℝ) (e : ℝ) (x : S ρ × ℂ) (E₀ : S ρ) (ε : ℝ) (q : NNReal) : Prop
+    extends FieldContr e x E₀ ε q where
+  contr_e : ∀ᶠ e' in 𝓝[P] e, Set.MapsTo (Phi ρ e' x.2 x.1) (closedBall E₀ ε) (closedBall E₀ ε) ∧
+    LipschitzOnWith q (Phi ρ e' x.2 x.1) (closedBall E₀ ε)
+
+theorem continuousWithinAt_Efix_e {P : Set ℝ} (hP : P ⊆ Set.Ico 0 1) {e : ℝ} (he : e ∈ P) {x : S ρ × ℂ}
+    {E₀ : S ρ} {ε : ℝ} {q : NNReal} (h : FieldContrE P e x E₀ ε q) :
+    ContinuousWithinAt (fun e' => Efix ρ e' x.2 x.1) P e := by
+  rw [ContinuousWithinAt, Efix_at h.toFieldContr, tendsto_iff_norm_sub_tendsto_zero]
+  have hq0 : 0 < 1 - (q : ℝ) := by linarith [h.q_lt]
+  have hδ : Tendsto (fun e' => ‖Phi ρ e' x.2 x.1 E₀ - Phi ρ e x.2 x.1 E₀‖) (𝓝[P] e) (𝓝 0) :=
+    tendsto_iff_norm_sub_tendsto_zero.1 (((continuousOn_Phi x.2 x.1 E₀).mono hP) e he)
+  have hδ' := hδ.div_const (1 - (q : ℝ))
+  rw [zero_div] at hδ'
+  refine squeeze_zero' (Eventually.of_forall fun e' => norm_nonneg _) ?_ hδ'
+  filter_upwards [h.contr_e] with e' hy
+  obtain ⟨E, hE, hfix⟩ := exists_fix_of_contr h.q_lt h.ε_pos x.2 x.1 hy.1 hy.2
+  have hu := existsUnique_of_exists e' x.2 x.1 ⟨E, hfix⟩
+  rw [Efix_eq ρ e' x.2 x.1 E hu hfix]
+  have hlip := hy.2.dist_le_mul E hE E₀ (mem_closedBall_self h.ε_pos.le)
+  rw [dist_eq_norm, dist_eq_norm] at hlip
+  have h0 : E₀ = Phi ρ e x.2 x.1 E₀ := h.fix
+  have : E - E₀ = (Phi ρ e' x.2 x.1 E - Phi ρ e' x.2 x.1 E₀) + (Phi ρ e' x.2 x.1 E₀ - Phi ρ e x.2 x.1 E₀) := by
+    rw [sub_add_sub_cancel, ← hfix, ← h0]
+  have h1 : ‖E - E₀‖ ≤ ‖Phi ρ e' x.2 x.1 E - Phi ρ e' x.2 x.1 E₀‖ + ‖Phi ρ e' x.2 x.1 E₀ - Phi ρ e x.2 x.1 E₀‖ := by
+    rw [this]; exact norm_add_le _ _
+  rw [le_div_iff₀ hq0]
+  nlinarith [norm_nonneg (E - E₀)]
+
+
+/-- **`F` is differentiable under the contraction hypothesis, with the note's derivative**: `L h = dFgen` with `d` the
+solution of the linearized equation for `E` (`hasFDerivAt_Efix`). -/
+theorem hasFDerivAt_Fmap {e : ℝ} {x₀ : S ρ × ℂ} {E₀ : S ρ} {ε : ℝ} {q : NNReal} (h : FieldContr e x₀ E₀ ε q) :
+    ∃ (L : S ρ × ℂ →L[ℂ] S ρ × ℂ) (dE : S ρ × ℂ →L[ℂ] S ρ), HasFDerivAt (Fmap ρ e) L x₀ ∧
+      HasFDerivAt (fun y : S ρ × ℂ => Efix ρ e y.2 y.1) dE x₀ ∧
+      (∀ k, dE k - fderiv ℂ (PhiJ ρ e) (E₀, x₀) (dE k, 0) = fderiv ℂ (PhiJ ρ e) (E₀, x₀) (0, k)) ∧
+      ∀ k, L k = dFgen ρ e x₀ E₀ dE k := by
+  obtain ⟨dE, hdE, heq⟩ := hasFDerivAt_Efix h
+  obtain ⟨L, hL, hLf⟩ := hasFDerivAt_Fgen ρ e x₀ h.re (fun y : S ρ × ℂ => Efix ρ e y.2 y.1) dE hdE
+  refine ⟨L, dE, hL, hdE, heq, fun k => ?_⟩
+  rw [hLf k, Efix_at h]
+
+theorem continuousWithinAt_Fmap_e {P : Set ℝ} (hP : P ⊆ Set.Ico 0 1) {e : ℝ} (he : e ∈ P) {x : S ρ × ℂ}
+    {E₀ : S ρ} {ε : ℝ} {q : NNReal} (h : FieldContrE P e x E₀ ε q) :
+    ContinuousWithinAt (fun e' => Fmap ρ e' x) P e := by
+  have hE := continuousWithinAt_Efix_e hP he h
+  have hG : ContinuousWithinAt (fun e' => Gof ρ x.2 x.1 (Efix ρ e' x.2 x.1)) P e :=
+    (continuous_Gof x.2 x.1).continuousAt.comp_continuousWithinAt hE
+  have hA : ContinuousWithinAt (fun e' => Aop ρ 0 e' x.2 (Gof ρ x.2 x.1 (Efix ρ e' x.2 x.1))) P e :=
+    ((continuous_Aop x.2).continuousWithinAt).clm_apply hG
+  exact (continuousWithinAt_const.sub hA).prodMk continuousWithinAt_const
+
 end DSS.NKAlgebra
