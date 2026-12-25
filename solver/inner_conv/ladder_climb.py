@@ -79,8 +79,8 @@ def climb(out, n0, n1, M, Js, q):
         w = float(np.sqrt(sum(ci * s[3] ** 2 * xi**2 for ci, s, xi in zip(c, S, x)) / X**2)); a = float(np.exp(sum(ci * np.log(s[2] * s[3] ** 2) for ci, s in zip(c, S))) / w**2)
         Y, Z = (sum(ci * fit(s[i], M, J) / s[3] ** p for ci, s in zip(c, S)) * w**p for i, p in ((4, 1), (5, 2)))
         print(f"solution {n} from {ns[0]}..{ns[-1]}: M {M} J {J} a {a:.6f}, start omega {w:.6f} A {abs(Y[0, 0]):.6f}", flush=True); write(f"{out}/start{n}.txt", M, J, a, w, Y, Z)
-        if not solve(f"{out}/start{n}.txt", f"{out}/held{n}.txt", 1) or not solve(f"{out}/held{n}.txt", f"{out}/free{n}.txt"): sys.exit(1)
-        got = read(f"{out}/free{n}.txt")[3]                        # A and omega are held first, so that the other harmonics settle near this solution and not at the last one
+        if not solve(f"{out}/start{n}.txt", f"{out}/free{n}.txt"): sys.exit(1)
+        got = read(f"{out}/free{n}.txt")[3]
         if abs(got - w) > 0.3 * (w - S[-1][3]): sys.exit(f"solution {n}: omega {got:.6f} is not the root near {w:.6f}")
         os.replace(f"{out}/free{n}.txt", f"{out}/n{n}.txt")
 
@@ -146,27 +146,29 @@ def residual(out):
 
 
 def count(out, n0, n1, M, J):
-    """the loop is a rectangle in gR and gI + 2 pi n, half a step beyond n0 and n1; g is computed by held solves, each started from the last one"""
+    """The solutions are the zeros of g(A, omega).  The loop is a rectangle in the two conditions of ladder_law_tail.py, half a step of the
+    phase beyond n0 and n1 and +-W in the size; g comes from held solves, each started from the last one."""
     from scipy.optimize import fsolve
-    S = {n: read(f"{out}/n{n}.txt") for n in (n0, n1)}; q = {}
-    for n, s in S.items(): L, k, _ = quantities(s[3], s[4][0]); q[n] = (law.conditions(k, s[3]), abs(s[4][0, 0]) ** 2 / L, k, s[3])
-    W, N = float(OPT.get("width", 3)), int(OPT.get("points", 10)); m = max(1, n1 - n0)
-    f = [(-W, -0.5), (-W, m + 0.5 if n1 > n0 else 0.5), (W, m + 0.5 if n1 > n0 else 0.5), (W, -0.5), (-W, -0.5)]; P = []
-    for (r0, t0), (r1, t1) in zip(f, f[1:]):
-        c = int(np.ceil(N * max(abs(t1 - t0), abs(r1 - r0) / 6))); P += [(r0 + (r1 - r0) * i / c, t0 + (t1 - t0) * i / c) for i in range(c)]
-    P.append(P[0]); c0, c1 = q[n0][0], q[n1][0]; st = (q[n0][2], q[n0][3]); m1, j1, a, _, Y, Z = S[n0]; arg, tot = None, 0.0; Y, Z = fit(Y, M, J), fit(Z, M, J); wl = q[n0][3]
-    for i, (r, t) in enumerate(P):
-        b = c0 + ((c1 - c0) * t / (n1 - n0) if n1 > n0 else np.array([0, 2 * np.pi * t])) + [r, 0]
-        z = fsolve(lambda z: law.conditions(z[0], float(z[1])) - b, st); st = tuple(map(float, z)); k, w = st; A = np.sqrt(q[n0][1] * law.power(k)) * w
-        for h in ([1] if i else [0.25, 0.5, 0.75, 1]):              # the first point is reached in four moves
-            Ah, wh = abs(Y[0, 0]) + (A - abs(Y[0, 0])) * (h if h < 1 else 1), wl + (w - wl) * h; Y1 = Y.copy(); Y1[0, 0] = Ah; write(f"{out}/loop.in", M, J, a, wh, Y1, Z)
-            r = subprocess.run(["nice", "-n", "10", EXE, f"{out}/loop.in", f"{out}/loop.out", "1", OPT.get("threads", "1"), "14"], capture_output=True, text=True)
-            if r.returncode: print(r.stdout); sys.exit("a held solve failed")
-            _, _, _, wl, Y, Z = read(f"{out}/loop.out")
-        g = [complex(*map(float, x.split()[1:])) for x in r.stdout.splitlines() if x.startswith("g ")][-1]; b1 = cmath.phase(g)
-        if arg is not None: d = (b1 - arg + np.pi) % (2 * np.pi) - np.pi; tot += d; print(f"  {i:3d}  A {A:.5f} omega {w:.5f}  |g| {abs(g):.3e}  arg {b1:+.3f}  step {d:+.3f}", flush=True)
+    import ladder_law_tail as tail
+    S = {n: read(f"{out}/n{n}.txt") for n in range(n0, n1 + 1)}; q = {}
+    for n, s in S.items(): L, k, _ = quantities(s[3], s[4][0]); q[n] = (k, s[3], tail.conditions(k, s[3]), abs(s[4][0, 0]) ** 2 / L)
+    W, N = float(OPT.get("width", 3)), int(OPT.get("points", 12)); lo, hi = q[n0][2][0] - 1, q[n1][2][0] + 1; sz = lambda p: np.interp(p, [q[n][2][0] for n in q], [q[n][2][1] for n in q]); ra = lambda p: np.interp(p, [q[n][2][0] for n in q], [q[n][3] for n in q])
+    cs = [(lo, -W), (hi, -W), (hi, W), (lo, W), (lo, -W)]; P = []
+    for (p0, w0), (p1, w1) in zip(cs, cs[1:]): c = int(np.ceil(N * max(abs(p1 - p0) / 2, abs(w1 - w0) / 6))); P += [(p0 + (p1 - p0) * i / c, w0 + (w1 - w0) * i / c) for i in range(c)]
+    P.append(P[0]); _, _, a, wl, Y, Z = S[n0]; a *= float(OPT.get("a", 1)); Y, Z = (fit(revar(F, S[n0][2], a, J) if a != S[n0][2] else F, M, J) for F in (Y, Z)); st = np.array(q[n0][:2]); arg, tot, big = None, 0.0, 0.0
+    path = [(q[n0][2][0] - j / 4, -W * j / 4) for j in range(1, 4)] + P; moves = 3
+    for i, (p, r) in enumerate(path):
+        st = fsolve(lambda z: tail.conditions(*z) - [p, sz(p) + r], st); k, w = map(float, st); A = np.sqrt(ra(p) * law.power(k)) * w; Y = Y * (A / abs(Y[0, 0]))
+        if i > 0:                                                  # a new map keeps g small; it changes g by a factor without zeros, and the last point has the first one's map
+            b = a0 if i == len(path) - 1 else a * float(np.clip((0.1 / size) ** (1 / (J + 1)), 0.93, 1.07)); Y, Z = (fit(revar(F, a, b, J), M, J) for F in (Y, Z)); a = b
+        write(f"{out}/loop.in", M, J, a, w, Y, Z)
+        r_ = subprocess.run(["nice", "-n", "10", EXE, f"{out}/loop.in", f"{out}/loop.out", "1", OPT.get("threads", "1"), "40"], capture_output=True, text=True)
+        if r_.returncode: print(r_.stdout[-600:]); sys.exit("a held solve failed")
+        _, _, _, _, Y, Z = read(f"{out}/loop.out"); g = [complex(*map(float, x.split()[1:])) for x in r_.stdout.splitlines() if x.startswith("g ")][-1]; b1 = cmath.phase(g)
+        size = abs(g); a0 = a if i == moves else (a0 if i > moves else a)
+        if i > moves: d = (b1 - arg + np.pi) % (2 * np.pi) - np.pi; tot += d; big = max(big, abs(d)); print(f"  {i - moves:3d}  phase {p:+.3f}  size {r:+.2f}  A {A:.5f} omega {w:.5f}  |g| {abs(g):.3e}  arg {b1:+.3f}  step {d:+.3f}", flush=True)
         arg = b1
-    print(f"solutions {n0} to {n1}: winding number of g {tot / 2 / np.pi:+.4f}, {n1 - n0 + 1} known zeros inside")
+    print(f"solutions {n0} to {n1}: winding number of g {tot / 2 / np.pi:+.4f} (largest step of the argument {big:.2f}), {n1 - n0 + 1} known zeros inside")
 
 
 if __name__ == "__main__":
