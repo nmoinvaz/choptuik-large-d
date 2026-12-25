@@ -400,11 +400,11 @@ rate does not depend on ξ₁: λ* is the same to 10⁻⁹ at M = 1 and 3, and t
 the exact rates: a real λ = 1.978 and a complex pair 2.438 ± 1.175i (each ±0.003, below), against the known zero's
 one: *numerical evidence*, truncated. The same three are found at M = 5, in multiprecision (next part).
 
-Input: #1272's M = 3 zero, (A, ω/ω∞) = (3.770594581, 1.128592505), polished by `first_order_hier.py 3 --zero-only`
-from `hier.py`'s 9-digit zero, with B₃, C₃ = 0.28036654628721996, 0.010353516673120233 (|r_H| 2.2×10⁻⁶,
-Schur-corrected |r₁| 6×10⁻³; the known zero's are 10⁻¹⁰ and 2×10⁻⁸). With the 9-digit x, the exact rates are not zeros
-of det S (0.96 and 0.09 of its size between them) and the count is 7. At A ± 0.002 `hier.py --fixA` gives |r₁| 2.0×10⁴
-and 2.1×10⁴, against 0.29 at A. The box is |Im λ| < ω/2 = 2.157.
+Input: #1272's M = 3 zero, (A, ω/ω∞) = (3.770594580562508, 1.12859250461275), polished by
+`first_order_hier.py 3 --zero-only` from `hier.py`'s 9-digit zero, with B₃, C₃ = 0.28036654628721996,
+0.010353516673120233 (|r_H| 2.2×10⁻⁶, Schur-corrected |r₁| 6×10⁻³; the known zero's are 10⁻¹⁰ and 2×10⁻⁸). With the
+9-digit x, the exact rates are not zeros of det S (0.96 and 0.09 of its size between them) and the count is 7. At A ±
+0.002 `hier.py --fixA` gives |r₁| 2.0×10⁴ and 2.1×10⁴, against 0.29 at A. The box is |Im λ| < ω/2 = 2.157.
 
 | class | ξ₁ | Re λ box | zeros | roots (Im ≥ 0) |
 |---|---|---|---|---|
@@ -418,6 +418,12 @@ Their dependence on the profile is steep: A + 10⁻⁸ moves the real rate by +0
 and 10⁶; the known zero's rate moves 4.8×10⁻³ for 10⁻⁶). The r₁ floor fixes A to about 6×10⁻¹⁰, so the rates are good
 to ±0.003, an estimate from that slope, not an enclosure. The counts do not change: no zero is within 0.5 of the
 contour. Rows: `solver/inner_pert/data/growth_count.csv`, source `z2_*`; runs: raw `I1326-sprite/`.
+
+*Finer steps, and the digits of the input (2026-12-25).* The program accepts a step when the argument turns by less than
+`--dmax`, which cannot see a whole turn inside one step. With `--dmax=0.2` instead of 0.7 every count to Re λ = 8 at ξ₁
+0.2 repeats: 3 and 2 at M = 1, 3 and 0 at M = 3, 5 and 0 at the second zero (`--dmax=0.1` gives 0 there too). The second
+zero's input needs all its digits. Rounded to (3.770594581, 1.128592505), the count in the opposite parity is 3 instead
+of 0, at `--dmax` 0.7 and 0.2 alike. The deflation residual there is about 10³, so no digit of that class is to spare.
 
 *Checks at the second zero (M = 3).*
 - `check 3` passes: S against `sch_lam` to 7×10⁻⁸ and 1.5×10⁻⁹; |det Sch| at λ = 0 and 1 is 9×10⁻⁷ and 2×10⁻⁷ of its
