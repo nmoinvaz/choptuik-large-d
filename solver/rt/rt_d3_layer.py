@@ -455,7 +455,14 @@ def exps(path, n=12):
     for f in NAMES:
         for k in ("height", "hw_t", "hw_xi_out", "xi_star"):
             v, ex = local_exponents(R, sel, f, k)
-            print(f"{f:3s} {k:10s} " + " ".join(f"{x:7.3f}" for x in ex))
+            print(f"{f:3s} {k:10s} " + " ".join(f"{x:7.3f}" for x in ex) + f"   overall {np.log(abs(v[-1] / v[0])) / np.log(sel[-1] / sel[0]):7.3f}")
+    print("d3: height * hw_t and height * hw_xi_out (a scale-invariant layer keeps both constant)")
+    for k in ("hw_t", "hw_xi_out"):
+        h = np.array([table_get(R, e, "d3", "height") for e in sel])
+        w = np.array([table_get(R, e, "d3", k) for e in sel])
+        print(f"  {k:10s} " + " ".join(f"{x:7.3f}" for x in h * w))
+    sg = [float(next(r["series_radius"] for r in R if abs(float(r["eps"]) - e) < 1e-15)) for e in sel]
+    print("series radius in xi " + " ".join(f"{x:7.4f}" for x in sg) + f"   overall exponent {np.log(sg[-1] / sg[0]) / np.log(sel[-1] / sel[0]):.3f}")
     return sel
 
 
