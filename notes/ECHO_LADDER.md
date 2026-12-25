@@ -4,15 +4,15 @@
 Choptuik's critical solution and is solved from D 3 to 10⁵, the second to D 8000, the third and fourth to D 1291, the
 fifth to D 250. They differ in echo period Δ, in strength A at the center and in the size of the third harmonic. Their
 periods cross each other between D 44 and 66. Solutions 3 to 5 have |F| near the arithmetic's floor on 32 points,
-solution 6 needs more points, and solution 7 rests on one grid of 32 points. An eighth has not been found, and nobody
-has shown whether the list ends. *Numerical evidence*, no bound.
+solution 6 needs 48 points, and solution 7 rests on one grid of 32 points: four tries at 48 points failed. An eighth has
+been looked for and not found, and nobody has shown whether the list ends. *Numerical evidence*, no bound.
 
 ![Echo period and strength of the solutions against D](../hp/data/ladder_solutions.svg)
 
 Solution 1 is the known one, and solution 2 is in [SECOND_SOLUTION.md](SECOND_SOLUTION.md). Solutions 3 to 7 are
 numbered by their strength A, the first harmonic of p1 at the center times √(D − 2). The echo period Δ is the advance of
 the logarithmic time τ after which every field repeats, and h3/A the third harmonic of p1 over the first. Every number
-below is in the CSV named beside it unless it is marked as t5's. The commands are in section 12.
+below is in the CSV named beside it unless the text says that no file holds it. The commands are in section 12.
 
 ## 1. The seven solutions
 
@@ -40,7 +40,7 @@ Where each was solved (`hp/data/solutions_all_D.csv`, the rows marked best; `pyt
 | 3 | 45 to 1291 | 27 | 32 | solved |
 | 4 | 45 to 1291 | 24 | 32 | solved |
 | 5 | 45 to 250 | 25 | 32 | 8 solved, 17 preliminary |
-| 6 | 45 to 74 | 31 | 32 to 64 | 21 solved, 10 preliminary |
+| 6 | 45 to 74 | 72 | 32 to 64 | 61 solved, 11 preliminary |
 | 7 | 64 to 74 | 5 | 32 | unconfirmed |
 
 Preliminary means fewer than 48 points for solutions 5 and 6. At D = ∞ the same solutions are zeros of the selection
@@ -64,8 +64,8 @@ rule (section 6). A row's error is the last change of Δ when two more harmonics
   polynomial in 1/(D − 2) through the nearest solved states.
 - **The held harmonics** follow the last free one: each is tied to the one below, by a table of quotients. Held at fixed
     values they put Δ 10⁻⁴ off at D 51.
-- **The recipe near D 45** (t5's runs): first grid node at x = 0.15, center series of 260 terms, horizon series of 500
-  terms, Möbius horizon variable with parameter 0, tails tied to the solution's own quotients.
+- **The recipe near D 45** (no file holds these runs): first grid node at x = 0.15, center series of 260 terms, horizon
+  series of 500 terms, Möbius horizon variable with parameter 0, tails tied to the solution's own quotients.
 
 ## 3. How a solution is accepted
 
@@ -90,8 +90,14 @@ rule (section 6). A row's error is the last change of Δ when two more harmonics
 | 6 | 59 | 7 | 1.757390 | 1.757625 (M 48) | −2.3×10⁻⁴ |
 | 6 | 63 | 7 | 1.719159 | 1.719282 (M 48) | −1.2×10⁻⁴ |
 
-Solution 6 is not resolved on 32 points: its Δ moves by 1.2×10⁻⁴ to 7.5×10⁻⁴ at 48 and 64. Solution 7 has no
-second grid. A restart from a perturbed state is not quoted: it needs the raw states.
+Solution 6 is not resolved on 32 points: its Δ moves by 1.2×10⁻⁴ to 7.5×10⁻⁴ at 48 and 64. With each state's tail tied
+to its own quotients it moves by −8.8×10⁻⁴ at D 50 and +2.6×10⁻⁴ at D 59, and from 48 to 64 points by 2.0×10⁻⁸ at D 50
+(`hp/data/ladder_8up_grid.csv`). On 48 points it is solved from D 59 to 71.84, there with Δ = 1.650198056153
+(`hp/data/ladder_8up_march.csv`). Extrapolated to D 74 it is 1.6359223 ± 7×10⁻⁸ (`ladder_8up_march74.py`; the spread
+over the degree of the polynomial). Solution 5 at D 74 moves by 9.0×10⁻⁸ from 32 to 48 points. Solution 7 has no second
+grid: two walks and two direct starts on 48 points at D 66 and 74 did not converge. At 48 points Newton's method meets
+two roots that almost coincide, along a direction in the highest harmonics near the horizon, for solutions 3, 5, 6 and 7
+alike. A restart from a perturbed state is not quoted: it needs the raw states.
 
 ## 4. Tests that could have failed
 
@@ -147,7 +153,7 @@ theirs. A at D = ∞ is the strength at the zero, and A at finite D (above) tend
 | 4 | 4.9397 | 1.2659 | 1.298614155639 | convergent series, M 21 |
 | 5 | 5.4394 | 1.3384 | 1.228212343437 | convergent series, M 25 |
 
-Rows 3 to 5 are `solver/inner_conv/data/conv_ladder.csv` on branch `wip/i361-conv-ladder`: solution 4's Δ moves by
+Rows 3 to 5 are `solver/inner_conv/data/conv_ladder.csv` (`solver/inner_conv/conv_ladder.py`): solution 4's Δ moves by
 8.7×10⁻⁶ with M and solution 5's by 1.9×10⁻⁶, and their limits come from a task brief and no stored file. The certified
 balls hold one zero each and say nothing about zeros outside them.
 
@@ -198,7 +204,7 @@ at the second zero". With three growing modes the second solution should not be 
 
 ## 9. Two traps near D 45
 
-The numbers are t5's, from runs that no file of the repository holds.
+No file of the repository holds the runs these numbers come from.
 
 - **The series around the center** converges only up to the nearest singularity, and that radius shrinks as D falls and
   as A grows. For solution 6 at D 55 the first grid node, x = 0.3, sits at 0.98 of it. The error then appears suddenly,
@@ -223,19 +229,21 @@ and in the conclusions "the unique solution of the resulting eigenvalue problem"
 conditions and expects "at most a discrete set of solutions". Ecker, Ecker, Grumiller and Jechtl (arXiv:2602.10185)
 write: "In practice, only a single such solution exists" (section 2), and their method "assumes such a critical solution
 exists (and is unique)" (section 1). Both found one solution by a relaxation or a Newton step from a start near the
-known one, and neither reports a search for another. These quotations are from `notes/SELECTION_PRIOR.md` on branch
-`wip/i361-convergent`, section 6. I did not read the papers.
+known one, and neither reports a search for another. These quotations are from
+[SELECTION_PRIOR.md](SELECTION_PRIOR.md), section 6.
 
 ## 11. What is open
 
 - **Solution 7** rests on one grid of 32 points, and its two ties differ by 2.0×10⁻⁴ in Δ. It is solved at five D, 64 to
-  74. A second grid, or a second route, would settle it.
+  74, and not on 48 points (section 3). A second route, the convergent series at the center, is being tried.
 - **Solution 6** needs 48 or more points. Solutions 5 and 6 are solved only from D 45 to 74.
-- **Solution 8** has not been found. Section 7 gives a start, and whether it finds the solution is not known.
+- **Solution 8** has not been found. From the start of section 7 the walk at D 74 on 32 points did not close: its next
+  step grew at every point. The same walk also failed on solution 7 at 48 points, so this says nothing on whether it
+  exists.
 - **Whether the list ends** is not known, nor whether solutions exist off the ladder (section 10), nor the modes of
   solution 3 and up (section 8).
-- **Below D 45** solutions 3 to 7 are not solved, so how their branches meet the second's, which is solved to D 6.16, is
-  not known. The RT solver's rows for the second solution are under review (branch `wip/i1326-rt-lowd`).
+- **Below D 45** solutions 3 to 7 are not solved, so how their branches meet the second's, which is solved to D 6.16 in
+  Gundlach's form, is not known.
 
 ## 12. Commands
 
