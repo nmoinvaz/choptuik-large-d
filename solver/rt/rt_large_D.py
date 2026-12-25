@@ -115,7 +115,7 @@ def main():
 
 
 # the runs the note calls solved
-SOLVED = ["dirs40"]
+SOLVED = ["dirs40", "d100_dd"]
 
 if __name__ == "__main__":
     sys.exit(main())
