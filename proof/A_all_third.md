@@ -2,7 +2,7 @@
 
 **Not certified.** Two solutions at D = ∞ are certified with every harmonic ([A_all.md](A_all.md),
 [A_all_second.md](A_all_second.md)). The third (Δ = 1.385298615, A 4.3652, ω/ω₁ 1.18667, solved to nine digits in
-[A_all_modes_second.md](A_all_modes_second.md)) is not. Its certificate needs a block of 21,115 unknowns, about 50 GB,
+[A_all_modes_second.md](A_all_modes_second.md)) is not. Its certificate needs a block of 21,115 unknowns, up to 55 GB,
 and the machine used here allows 10 GB. This note gives the forecast, a sharper centre, an independent check of it, and
 the commands for a machine with 64 GB or more. Status words as in [AGENTS.md](../AGENTS.md): everything about the third
 solution here is *numerical evidence*.
@@ -10,9 +10,9 @@ solution here is *numerical evidence*.
 ## 1. What a closing run would certify
 
 Let x̄ = (Y, c, ω) be the centre of §4 in the scaled ℓ¹ norm at ρ = 1/56. A run of §5 that exits 0 certifies a zero of
-the D = ∞ equations, with every harmonic and power, within the printed radius of x̄, unique in the printed larger ball,
-with Δ within 10⁻⁷ of 1.385298615. With the two certified solutions that would make at least three. It says nothing about
-solutions outside the ball.
+the D = ∞ equations, with every harmonic and power, within the printed radius of x̄, unique in the printed larger
+ball, with Δ within 10⁻⁷ of 1.385298615. With the two certified solutions that would make at least three. It says
+nothing about solutions outside the ball.
 
 ## 2. Why the programs did not close as they stood
 
@@ -23,7 +23,8 @@ solutions outside the ball.
 |I − A DF| near u·|A|·|DF|, and at |A| 5×10¹⁷ it gives up: 7.9×10³ before the step and 2.6×10⁴ after it at block
 (60, 31, 30) (`ver56_60_31.log`). `third_361_run.py inverse` keeps A as a pair from the first step and reaches
 7.9×10³, 1.3×10³, 1.1×10⁻², 6.7×10⁻⁷ (`inv56_60_31.log`). Any A gives a valid bound, so this changes what closes and
-not what a closing run proves. `nk_second.py` also imports the Unix module `resource`; the driver supplies it on Windows.
+not what a closing run proves. `nk_second.py` also imports the Unix module `resource`; the driver supplies it on
+Windows.
 
 **ρ.** The c → c coupling is a floor under the window classes, proportional to ρ‖Y²‖ (`floors_s3.log`,
 `floors_s2.log`):
@@ -72,8 +73,8 @@ python third_361_run.py sharpen 192 sharp.exact.json pilot.json inf 100 61 $B --
 python third_361_run.py centre sharp.exact.json third_56.json --rho=1/56
 ```
 
-- |F| falls from 5.0×10⁻¹⁸ to 3.8×10⁻²⁸ in the second run, and its last block step is 9.9×10⁻²³ (`sharpen.log`, 2 h 25 min,
-  4.8 GB). Δ = 1.3852986176814632.
+- |F| falls from 5.0×10⁻¹⁸ to 3.8×10⁻²⁸ in the second run, and its last block step is 9.9×10⁻²³ (`sharpen.log`, 2 h 25
+  min, 4.8 GB). Δ = 1.3852986176814632.
 - `centre` solves c exactly on the box at ρ 1/56: |F_c| there is 1.2×10⁻⁵⁴.
 
 The exact residual of `third_56.json` by region, weighted ℓ¹ at ρ 1/56 (`fsplit.log`):
@@ -93,7 +94,17 @@ matters:** on the first solution, a box of 61 powers and |μ| ≤ 51 left Y0 at 
 `wip/i1326-rule`), a second program that shares the equations and nothing else: M 81, J 130, series in u/(u + a),
 a = 0.035483196.
 
-@@CHECK@@
+```sh
+python third_361_check.py n3_M81_J130.txt third_56.json
+```
+
+| | center | state | difference | limit |
+|---|---|---|---|---|
+| ω | 4.53561797217092723594 | 4.53561797217092723594 | 7.9×10⁻²⁵ | 10⁻¹¹ |
+| Δ | 1.38529861768146314 | 1.38529861768146314 | 2.4×10⁻²⁵ | |
+| Σ\|ΔY\|ρ^j, j ≤ 60, μ ≤ 81 (\|Y\| 19.68) | | | 1.9×10⁻¹⁵ | 10⁻⁹ |
+
+Exit 0 (`check_final.log`).
 
 The same check against an M 49 state fails at that state's cutoff (3.8×10⁻⁸ against 10⁻⁹, rising from 2.5×10⁻¹³ over
 μ ≤ 21 to 2.4×10⁻⁸ at μ = 49, `bymu_pilot.log`).
@@ -115,11 +126,39 @@ python third_361_run.py verify CENTRE $B --keep=KEEP --mutate=inverse
 The first two must exit 0 and the two controls 1. `OPENBLAS_CORETYPE=Haswell` is for Windows, where OpenBLAS's AVX-512
 kernels can corrupt large matrices ([AGENTS.md](../AGENTS.md)).
 
-@@COST@@
+**Cost, not measured on the target machine.**
+
+| | figure | from |
+|---|---|---|
+| memory of `inverse` | about 55 GB | n² above 1.2 GB at n 1,334 and 2.8 GB at n 3,844 (`norefine3.log`, `inv56_60_31.log`) |
+| memory of `verify` | 26 GB or more | 15.8 GB at n 16,464 on Linux (raw folder `I361-second-full-dh610`) |
+| time of `inverse` | about 3.5 h | that run's pass of 1,220 s at 5 threads, times (21,115/16,464)³, four passes |
+| time of each `verify` | about 1.5 h | one such pass and the formation of DF |
+| disk in `KEEP` | 7.1 GB | two matrices of 3.57 GB |
+
+The four commands come to about 8 h at 5 threads.
 
 ## 6. Checks that can fail
 
-@@CONTROLS@@
+The third solution does not close on the machine used, so the driver's `verify` and its two controls were run on the
+first solution, which does: block (50, 41, 40) at ρ 5/128, κ = (4, 4, 16), from a center made by `conv.py`,
+`nk_point.py` with `--Jc=70 --Mc=91`, `sharpen` and `centre`.
+
+| check | what breaks it | result | exit |
+|---|---|---|---|
+| `verify`, first solution | nothing | closes: Z 0.801, Y0 7.3×10⁻¹⁵, radius 3.8×10⁻¹⁴ to 8.9×10⁻¹¹, Δ 1.6438937451254 ± 5.9×10⁻¹⁴ | 0 |
+| `verify --mutate=shift` | Y0 formed at ω + 10⁻⁶ | Y0 1.8×10⁻³, does not close | 1 |
+| `verify --mutate=inverse` | A times 2.1, unrefined | Z 1.81, does not close | 1 |
+| `delta` on that record, `--delta=1.6438937451253575` | nothing | 1.6×10⁻¹⁴ from it | 0 |
+| `delta` on that record | the third solution's Δ | 0.26 from it | 1 |
+| `inverse --mutate=norefine`, third, block (30, 21, 20) | float64 inverse kept | \|I − A DF\| 3.0×10⁻³ above 10⁻⁶ | 1 |
+| `centre --mutate=c` | one c off by 2^(40 − grid) | \|F_c\| 2.1×10⁻⁴⁶ above 1.7×10⁻⁵² | 1 |
+| `third_361_check.py --mutate=omega` | ω off by 10⁻⁹ | difference 10⁻⁹ above 10⁻¹¹ | 1 |
+| `third_361_check.py --mutate=coef` | one coefficient off by 10⁻⁶ | difference 2.0×10⁻⁶ above 10⁻⁹ | 1 |
+| `third_361_columns.py --blk=100,81,80` | block too small | Z 147 | 1 |
+
+`nk_second.py`'s own `wshift` and `ainv` are not controls here. Both drop the kept inverse, and at |A| 10¹⁷ the run then
+fails without any mutation (§2).
 
 ## 7. What a closing run would rest on
 
