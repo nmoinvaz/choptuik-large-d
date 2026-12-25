@@ -126,8 +126,8 @@ A counterpart is the same kind of check on the new programs, not a repeat. Exit 
 | independent assembly (`certify_M_recheck.py`) | the two programs share no code; `nk_cut_second_compare.py`; `--mutate shift` | 0; 1 |
 | independent model | `nk_cut_second_model.py`; `--mutate=early --product=cY` | 0; 1 |
 | first program | `trunc_cut_check.py START_9.npz`; `--mutate=leibniz`, `full` | 0; 1, 1 |
-| planted truth M = 1, 3 | M = 1, 3, 5, 7 balls in A(M)'s sets; `box` and `old` `--mutate=shift|sign|swap|transcribe` | 0; 1 each |
-| planted zero at M = 9 | `m9 --mutate=plant|m7|shift|sign`; `programs --mutate=shift` | 1 each |
+| planted truth M = 1, 3 | M = 1, 3, 5, 7 balls in A(M)'s sets; `box` and `old` `--mutate=shift, sign, swap, transcribe` | 0; 1 each |
+| planted zero at M = 9 | `m9 --mutate=plant, m7, shift, sign`; `programs --mutate=shift` | 1 each |
 
 `--mutate=beyond` of the first program was not run. The #360 comments naming the controls were not read.
 
