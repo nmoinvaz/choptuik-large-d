@@ -356,11 +356,17 @@ The checks below were made by agents too, and no expert outside the project has 
  found no gap. In Proposition~\ref{prop:balls} the program had counted the new terms once, not twice, and in
  Appendix~\ref{app:tip} two constants were too small. The text has the corrected values, and all 996 cases were run again. The
  two parts of Table~\ref{tab:cover} agree at $D=998$ to $1002$.
+\item \emph{A second pair of programs.} A referee, another agent, derived the formulas again and wrote two programs of its own
+ (\repo{paper\_review\_balls.py}, \repo{paper\_review\_tip.py}). The first proves Proposition~\ref{prop:balls} again for all 996
+ values of $n$, with another count of the products, and compares $a_1$ to $a_{14}$ with exact fractions. The second proves
+ the bounds of Proposition~\ref{prop:tip} again, with other steps along the ray, another argument for the sector and its
+ own constants. Both pairs use the same ball arithmetic. Propositions~\ref{prop:between} and~\ref{prop:late} and
+ Lemma~\ref{lem:stokes}, which turn the sign into the theorem, were read again but have no program.
 \item \emph{Reruns.} The checks were run again on other machines. The table behind \eqref{eq:tipphase} came out the same,
  bit for bit, on two of them.
 \item \emph{Planted errors.} Each program was also run with a mistake put in, such as a wrong sign, a strip left out of a
  cover or a singular point inside it, and must then fail. All of them do. The program behind Proposition~\ref{prop:balls} sees a wrong recursion only
- by the sign of $a_J$. A second program, written by the agent that read this paper, sees it by exact fractions. The dimension $D=6$, where $S(4)=0$, is refused
+ by the sign of $a_J$, the referee's by exact fractions. The dimension $D=6$, where $S(4)=0$, is refused
  by the program for whole dimensions, as it must be.
 \end{itemize}
 Trusted are the ball arithmetic of FLINT, the computer algebra and the textbook theorems named in the proofs. Programs and
