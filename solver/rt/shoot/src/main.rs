@@ -203,7 +203,7 @@ impl std::fmt::Display for Quality {
 
 impl Quality {
     /// Whether the constraint is too large for the harmonics left out, or above `cap`: the state has too few points, or
-    /// it is a root of the discrete equations that solves no field equations
+    /// it solves the equations of the unknowns but not the constraint
     fn doubtful(&self, cap: f64) -> bool {
         self.constraint.is_nan() || self.constraint > cap.min((1e3 * self.top).max(1e-24))
     }
@@ -390,7 +390,7 @@ fn newton<const B: usize>(s: &StateFile, out: &str, o: &Opts) -> Result<bool, St
     let q = quality::<B>(&r, o)?;
     if ok && q.doubtful(bar) {
         println!("  the constraint is {:.1e} times the top quarter of harmonics (bars: 1000 times, and {bar:.1e})", q.constraint / q.top);
-        println!("  the state is under-resolved or a false root; solve it at a higher M: the ratio falls for the first and stays for the second");
+        println!("  the state is under-resolved or a false root; solve it at a higher M: the constraint falls for the first and stays for the second");
         ok = false;
     }
     println!("{} D {} Delta {} M {}; {q}", if ok { "SOLVED" } else { "NOT SOLVED" }, r.d.hi, show(delta(&r)), r.m);
