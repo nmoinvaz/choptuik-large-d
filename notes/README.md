@@ -23,6 +23,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [DINF_WINDOW.md](DINF_WINDOW.md) | Δ∞ with the fit window to D = 67.77 (#1189 part 1) |
 | [DIRECTION_REVIEW.md](DIRECTION_REVIEW.md) | which lines can still produce a discovery, and what has not been tried |
 | [ECHO_ANALOGUES.md](ECHO_ANALOGUES.md) | Echo analogues in other fields: discrete self-similarity, log-periodicity and the Hopf route |
+| [ECHO_LADDER.md](ECHO_LADDER.md) | The ladder of echoing solutions near D 46 (#1326) |
 | [EEG_PROFILE.md](EEG_PROFILE.md) | the large-D echo-profile model of arXiv:2611.07007, Eq. (16) |
 | [ERR_SCATTER.md](ERR_SCATTER.md) | The err of the qd rows and of dd run up6 (#1106) |
 | [EXACT_RECIP.md](EXACT_RECIP.md) | The horizon series' exact 1/k (#1043) |
