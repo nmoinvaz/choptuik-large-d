@@ -106,7 +106,29 @@ from above. The difference behaves like e^ω, so at ω_b it is exponentially sma
 
 ## Numbers
 
-RESULTS
+All from `no_echo_every_real_D.py --procs=2 --csv=no_echo_every_real_D.csv`, run from `solver/newmath`: exit 0, 64 of 64
+pieces, 36 minutes on two processes (python-flint 0.9.0, FLINT 3.6.0, 80 bits). Each row is one of the 64
+pieces. Midpoints are rounded to three decimals. Each ± is the radius, rounded up, of an enclosure that holds for every
+n of the piece; the CSV has the full midpoints.
+
+| n | e(−1) of f_1 | e(−1) of f_c | gap between the balls, at least |
+|---|---|---|---|
+| 4 to 4.13 | −0.035 + 0.237i ± 0.0043 | 0.128 − 0.333i ± 0.013 | 0.570 |
+| 16 to 17.0 | −0.003 + 0.243i ± 0.0032 | 0.075 − 0.283i ± 0.0063 | 0.521 |
+| 37 to 41 | 0.009 + 0.247i ± 0.0030 | 0.059 − 0.272i ± 0.0045 | 0.513 |
+| 97 to 114 | 0.018 + 0.251i ± 0.0028 | 0.049 − 0.266i ± 0.0037 | 0.510 |
+| 334 to 455 | 0.025 + 0.254i ± 0.0028 | 0.041 − 0.261i ± 0.0031 | 0.509 |
+| 655 to 1024 | 0.027 + 0.255i ± 0.0028 | 0.038 − 0.260i ± 0.0029 | 0.508 |
+| 16384 on | 0.032 + 0.257i ± 0.0026 | 0.033 − 0.258i ± 0.0026 | 0.509 |
+
+Over all 64 pieces:
+
+| quantity | value | the proof needs |
+|---|---|---|
+| gap between the two balls | at least 0.508 | more than 0 |
+| \|e\| at the left end of a row | at most 0.035 | at most 0.12 |
+| \|e\| on the computed steps | at most 0.370 | under 0.9 |
+| \|1 + e\| on the computed steps | at least 0.845 | more than 0 |
 
 ## Checks and controls
 
