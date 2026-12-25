@@ -16,7 +16,7 @@ from pathlib import Path
 LEAN = Path(__file__).resolve().parents[1]
 OUT = LEAN / "review" / "MustFail_leanmap.lean"
 AXOUT = LEAN / "review" / "Axioms_leanmap.lean"
-ERRORS = 312  # from `lake env lean -DmaxErrors=2000 review/MustFail_leanmap.lean`
+ERRORS = 312  # from `lake env lean -DmaxErrors=3000 review/MustFail_leanmap.lean`
 FILES = ["NKAlgebra", "NKOps", "NKMult", "NKMap", "NKVolterra", "NKFixed", "NKField", "NKSpace", "NKCertLocal",
          "NKConcrete", "NKParity", "NKFinal", "NKEval", "NKLemma1"]
 KEEP = ("variable", "open", "namespace", "section", "end", "set_option", "noncomputable section")
@@ -117,7 +117,7 @@ def build():
             "`NKMult.lean`, `NKMap.lean`, `NKVolterra.lean`, `NKFixed.lean`, `NKField.lean`, `NKSpace.lean`,",
             "`NKCertLocal.lean`, `NKConcrete.lean`, `NKParity.lean`, `NKFinal.lean`, `NKEval.lean` and `NKLemma1.lean`, a copy `wrong_<name>` whose",
             "conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.",
-            "From `lean/`:", "", "    lake env lean -DmaxErrors=2000 review/MustFail_leanmap.lean     -- exit 1, with " + str(ERRORS) + " errors", "",
+            "From `lean/`:", "", "    lake env lean -DmaxErrors=3000 review/MustFail_leanmap.lean     -- exit 1, with " + str(ERRORS) + " errors", "",
             "Made by `review/make_mustfail_leanmap.py` from the sources.", "-/", ""]
     count = 0
     for f in FILES:

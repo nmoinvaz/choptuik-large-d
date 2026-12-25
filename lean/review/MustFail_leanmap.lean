@@ -9,7 +9,7 @@ import DSS.NKLemma1
 conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.
 From `lean/`:
 
-    lake env lean -DmaxErrors=2000 review/MustFail_leanmap.lean     -- exit 1, with 312 errors
+    lake env lean -DmaxErrors=3000 review/MustFail_leanmap.lean     -- exit 1, with 312 errors
 
 Made by `review/make_mustfail_leanmap.py` from the sources.
 -/

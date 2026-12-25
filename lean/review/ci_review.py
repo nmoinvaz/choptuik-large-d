@@ -37,8 +37,8 @@ CAP = "maximum number of errors"
 UNKNOWN = re.compile(r"unknown (identifier|constant|namespace)|Unknown (identifier|constant|namespace)")
 
 
-def run(path):
-    p = subprocess.run(["lake", "env", "lean", path], capture_output=True, text=True)
+def run(path, *options):
+    p = subprocess.run(["lake", "env", "lean", *options, path], capture_output=True, text=True)
     return p.returncode, p.stdout + p.stderr
 
 
@@ -251,7 +251,7 @@ def main():
         mutations.append((f + " without Quot.sound allowed",
                           check_axioms(rc, out, ALLOWED - {"Quot.sound"}) is not None))
     for f in mustfail:
-        rc, out = run(f)
+        rc, out = run(f, "-DmaxErrors=3000")
         want = expected_errors(f)
         results.append((f, check_mustfail(rc, out, want)))
         if want is not None:
