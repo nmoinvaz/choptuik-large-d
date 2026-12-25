@@ -10,32 +10,27 @@
 //! where that fails; in walk f64), --ends=f64|dtn|dd (the arithmetic of the f64 Jacobian's columns at the two ends),
 //! --jkt and --jks (its orders in the steps and in the two series) and --slow=N (stop after N steps in a row with new
 //! Jacobians that each cut |F| by less than 10: 2 in walk, 0, never, in newton). newton calls a root whose constraint
-//! is above --constraint (1e-3) false: NOT SOLVED, exit code 1. A state is a text file: `rtshoot 1`,
-//! then lines `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns in hexadecimal.
+//! is above --constraint (1e-3) false: NOT SOLVED, exit code 1. A state is a text file: `rtshoot 1`, then lines
+//! `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns in hexadecimal.
 //! solver/rt/rt_shoot.py reads and writes them, and maps other states to them.
 //!
-//! walk: each point starts with the last f64 factors, by Broyden's updates, and forms new ones where those stop
-//! contracting (--reuse=0: new ones at every point). --step, --min_step (every step is a multiple of it), --max_step,
-//! --order (the predictor's points), --theta (Newton's first contraction the step aims at, 0.125), --err (the
-//! prediction's error max |dz| it aims at, none), --jump (a larger error refuses the step, none). A point whose
-//! constraint is above both --constraint (1e-6) and --constraint_ratio (1000) times the last point's is a false root and
-//! refuses the step. A point is solved again when a field's top quarter of harmonics exceeds --top of its largest, on
-//! the next number of t points of --Ms, and when an end series' last terms exceed --tail, with 40 more terms: at most
-//! --kmax at the centre, and at most --ks_max at the light cone, whose node then moves nearer to 1. OUTDIR gets
-//! D<D>.rts and a row of walk.csv per point, and last.txt.
+//! walk: --step, --min_step (every step is a multiple of it), --max_step, --order (the predictor's points), --theta
+//! (Newton's first contraction the step aims at, 0.125), --err (the prediction's error max |dz| it aims at, none),
+//! --jump (a larger error refuses the step, none). A point whose constraint is above both --constraint (1e-6) and
+//! --constraint_ratio (1000) times the last point's is a false root and refuses the step. A point is solved again when
+//! a field's top quarter of harmonics exceeds --top of its largest, on the next number of t points of --Ms, and when an
+//! end series' last terms exceed --tail, with 40 more terms: at most --kmax at the centre, and at most --ks_max at the
+//! light cone, whose node then moves nearer to 1. OUTDIR gets D<D>.rts and a row of walk.csv per point, and last.txt.
 mod eqs;
 use eqs::{Rt, MUT_COEF, MUT_CONE, MUT_NONE, NF};
 use multishoot::lane::{Fun, DV};
 use multishoot::periodic::{sin_cos_grid, spectrum, Parity, Resampler};
-use multishoot::{BlockLanes, Double, ExtraRow, Fl, MixedLu, Native, Plan, Precision, Problem, Quad, Rate, Shooting, Storage, DD};
+use multishoot::{BlockLanes, Double, ExtraRow, Fl, Native, Plan, Precision, Problem, Quad, Rate, Shooting, Storage, DD};
 use multisolver::newton::{NewtonOpts, Stop};
-use multisolver::prec::max_abs;
 use multisolver::quasi::{newton_quasi, QuasiOpts};
 use multisolver::walk::{Point, Taken, Verdict, WalkOpts};
-use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::io::Write;
-use std::rc::Rc;
 use std::time::Instant;
 
 #[derive(Clone)]
@@ -237,32 +232,10 @@ fn resid<const B: usize>(s: &StateFile, o: &Opts) -> Result<(), String> {
 /// A solve's last state, whether it converged, and its first step's contraction theta_0
 type Solved = (StateFile, bool, f64);
 
-/// The f64 factors of the last solve on a layout of m points and these nodes, for the next solve on the same one
-#[derive(Default)]
-struct Kept {
-    m: usize,
-    nodes: Vec<f64>,
-    lu: Option<Rc<MixedLu>>,
-    /// theta_0 over the start's error of the solve that formed them, the rate by which a later solve's theta_0 is told:
-    /// its own holds the change of the Jacobian since
-    rate: f64,
-}
-
-/// |a - b| in the 2-norm, of part arrays
-fn distance(a: &[Vec<f64>], b: &[Vec<f64>]) -> f64 {
-    let d = |i: usize| a.iter().zip(b).map(|(x, y)| x[i] - y[i]).sum::<f64>();
-    (0..a[0].len()).map(|i| d(i) * d(i)).sum::<f64>().sqrt()
-}
-
-/// Why a run on kept factors ends where Broyden's updates no longer contract: at the residual's floor or above it
-const AT_FLOOR: &str = "the kept factors reached the floor";
-const STALE: &str = "the kept factors no longer contract";
-
 /// Newton's method from a state, the residual in P. The Newton matrix is the f64 Jacobian, factored in the staircase
 /// of its nonzero blocks and kept while Broyden's updates contract; `--jac=full` is the exact Jacobian in P at every
-/// step, which the f64 one falls back to when it does not reach the bar, unless `--jac=f64` is given. The factors in
-/// `kept` are tried first when they are this layout's, and `kept` holds those of the last f64 Jacobian after.
-fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize, kept: &mut Kept) -> Result<Solved, String> {
+/// step, which the f64 one falls back to when it does not reach the bar, unless `--jac=f64` is given.
+fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<Solved, String> {
     let sh = layout::<B>(s, o)?;
     let (tol, bar) = if np == 4 { (1e-55, 1e-45) } else { (5e-28, 1e-24) };
     // The terms of an end's series grow like exp(z) in the highest harmonic, M / 2, above its sum: f64 tangents keep
@@ -282,16 +255,10 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
     let mut sj = Shooting::new(Rt::<B>::new(s.d, jks.min(o.kc), jks.min(o.ks), sh.eq.first, sh.eq.last), sh.nodes.clone(), jkt);
     sj.eq.mutate = o.mutate;
     (sj.segs, sj.extra) = (sh.segs.clone(), sh.extra.clone());
-    let reuse = o.kw.get("reuse").is_none_or(|v| v != "0");
     let slow_steps = o.kw.get("slow").map_or(Ok(0), |v| v.parse().map_err(|e| format!("--slow: {e}")))?;
-    if (kept.m, &kept.nodes) != (s.m, &s.nodes) || !reuse {
-        *kept = Kept { m: s.m, nodes: s.nodes.clone(), ..Default::default() };
-    }
-    let lu = RefCell::new(kept.lu.take());
     // converged, stopped by the slow rule, theta_0
     let run = |full: bool, z: &mut Vec<Vec<f64>>| -> Result<(bool, bool, f64), String> {
         let t = Instant::now();
-        let old = !full && lu.borrow().is_some();
         let (r, how) = if full {
             let opts = NewtonOpts { tol, floor_cut: 10.0, slow_steps, max_iter: o.iter, ..Default::default() };
             (sh.newton::<P>(z, &opts)?, "full Jacobians".to_string())
@@ -303,23 +270,12 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
                 b if b == sh.k() => ends[1],
                 _ => BlockLanes::Lanes,
             };
-            let calls = Cell::new(0);
-            let factor = |z: &[&[f64]]| -> Result<Rc<MixedLu>, String> {
-                calls.set(calls.get() + 1);
-                if old && calls.get() == 1 {
-                    return Ok(lu.borrow().clone().unwrap());
-                }
-                if old {
-                    let f = max_abs::<P>(&Problem::<P>::residual(&sh, z, opts.par)?);
-                    return Err(format!("{} at |F| {f:.1e}", if f <= 20.0 * tol { AT_FLOOR } else { STALE }));
-                }
-                let new = Rc::new(sj.mixed_lu_by::<Fun<8>>(z, Storage::Staircase, opts.par, lanes)?);
-                *lu.borrow_mut() = Some(new.clone());
-                Ok(new)
+            let factor = |z: &[&[f64]]| sj.mixed_lu_by::<Fun<8>>(z, Storage::Staircase, opts.par, lanes);
+                println!("  factors, {} lanes, {:.2} s", if four { 4 } else { 8 }, t.elapsed().as_secs_f64());
+                r
             };
             let (r, i) = newton_quasi::<P, _, _>(&sh, z, &opts, &q, factor)?;
-            let n = if old { 0 } else { i.factorizations };
-            (r, format!("{n} f64 Jacobians, {} updates", i.quasi_steps))
+            (r, format!("{} f64 Jacobians, {} updates", i.factorizations, i.quasi_steps))
         };
         let f = r.fnorm.iter().map(|v| format!("{v:.1e}")).collect::<Vec<_>>().join(" ");
         println!("  Newton |F| {f}; {:?}; {how}; {} unknowns, {:.1} s", r.stop, sh.len(), t.elapsed().as_secs_f64());
@@ -329,22 +285,6 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
     };
     let mut z = s.parts(np);
     let mut full = o.kw.get("jac").is_some_and(|v| v == "full");
-    if !full && lu.borrow().is_some() {
-        let done = match run(false, &mut z) {
-            Ok((ok, ..)) => ok,
-            Err(e) => {
-                println!("  {e}");
-                e.starts_with(AT_FLOOR)
-            }
-        };
-        if done {
-            kept.lu = lu.take();
-            let theta = kept.rate * distance(&z, &s.parts(np));
-            return Ok((StateFile { z, ..s.clone() }, true, theta));
-        }
-        lu.take();
-        z = s.parts(np);
-    }
     let (mut ok, slow, mut theta) =
         run(full, &mut z).or_else(|e| if full { Err(e) } else { println!("  failed: {e}"); Ok((false, false, 0.0)) })?;
     if !ok && !slow && !o.kw.contains_key("jac") {
@@ -352,25 +292,20 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
         z = s.parts(np);
         (ok, _, theta) = run(full, &mut z)?;
     }
-    let d = distance(&z, &s.parts(np));
-    if ok && d > 0.0 {
-        kept.lu = lu.take();
-        kept.rate = theta / d;
-    }
     Ok((StateFile { z, ..s.clone() }, ok, theta))
 }
 
-fn solve<const B: usize>(s: &StateFile, o: &Opts, kept: &mut Kept) -> Result<Solved, String> {
+fn solve<const B: usize>(s: &StateFile, o: &Opts) -> Result<Solved, String> {
     if o.quad {
-        solve_in::<Quad, B>(s, o, 4, kept)
+        solve_in::<Quad, B>(s, o, 4)
     } else {
-        solve_in::<Double, B>(s, o, 2, kept)
+        solve_in::<Double, B>(s, o, 2)
     }
 }
 
 fn newton<const B: usize>(s: &StateFile, out: &str, o: &Opts) -> Result<bool, String> {
     let bar = o.kw.get("constraint").map_or(Ok(1e-3), |v| v.parse::<f64>().map_err(|e| format!("--constraint: {e}")))?;
-    let (r, mut ok, _) = solve::<B>(s, o, &mut Kept::default())?;
+    let (r, mut ok, _) = solve::<B>(s, o)?;
     r.write(out)?;
     let q = quality::<B>(&r, o)?;
     if ok && (q.constraint.is_nan() || q.constraint > bar) {
@@ -463,8 +398,6 @@ struct Walker {
     constraint_ratio: f64,
     /// the last point's quality
     last: Option<Quality>,
-    /// the last solve's factors
-    lu: Kept,
     from: Instant,
 }
 
@@ -519,7 +452,7 @@ impl<P: Precision<Native>> multisolver::walk::Walk<P> for Walker {
     fn solve(&mut self, p: DD, z: &mut Vec<Vec<f64>>) -> Result<f64, String> {
         let s = self.state(&Point { p, z: z.clone() });
         println!("[{:5.0} s] D {} M {} kc {} ks {}", self.from.elapsed().as_secs_f64(), p.hi, self.m, self.o.kc, self.o.ks);
-        let solved = sized!(self.m, solve(&s, &self.o, &mut self.lu)).inspect_err(|e| println!("  failed: {e}"));
+        let solved = sized!(self.m, solve(&s, &self.o)).inspect_err(|e| println!("  failed: {e}"));
         let (r, true, theta) = solved? else {
             return Err("Newton's method did not converge".into());
         };
@@ -662,7 +595,8 @@ fn walk(dir: &str, files: &[&str], o: &Opts) -> Result<bool, String> {
     let (m, nodes) = (h.iter().map(|s| s.m).max().unwrap(), h[h.len() - 1].nodes.clone());
     // a state may come from another grid
     h = h.iter().map(|s| moved(s, &nodes, m, &o)).collect::<Result<_, _>>()?;
-    let sizes = o.kw.get("Ms").map_or(if cfg!(any(feature = "all-sizes", feature = "large-sizes")) { "48,64,96,128,192" } else { "48,64,96" }, |v| v);
+    let large = cfg!(any(feature = "all-sizes", feature = "large-sizes"));
+    let sizes = o.kw.get("Ms").map_or(if large { "48,64,96,128,192" } else { "48,64,96" }, |v| v);
     let sizes = sizes.split(',').map(|v| v.parse::<usize>().map_err(|e| format!("--Ms: {e}"))).collect::<Result<Vec<_>, _>>()?;
     for &m in &sizes {
         sized!(m, compiled())?;
@@ -688,7 +622,6 @@ fn walk(dir: &str, files: &[&str], o: &Opts) -> Result<bool, String> {
         constraint: get("constraint", 1e-6)?,
         constraint_ratio: get("constraint_ratio", 1e3)?,
         last: None,
-        lu: Kept::default(),
         from: Instant::now(),
         o,
     };
@@ -728,8 +661,8 @@ fn run() -> Result<bool, String> {
         Some(k) => return Err(format!("--mutate={k}: coef or cone")),
     };
     let known = [
-        "jac", "ends", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "slow", "reuse", "M", "nodes", "to",
-        "step", "min_step", "max_step", "order", "theta", "err", "jump", "constraint", "constraint_ratio", "top", "Ms",
+        "jac", "ends", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "slow", "M", "nodes", "to", "step",
+        "min_step", "max_step", "order", "theta", "err", "jump", "constraint", "constraint_ratio", "top", "Ms",
         "tail", "kmax", "ks_max",
     ];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {

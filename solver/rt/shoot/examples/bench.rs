@@ -196,6 +196,10 @@ fn main() {
         48 => bench::<6>(d, nodes, z, &kw),
         64 => bench::<8>(d, nodes, z, &kw),
         96 => bench::<12>(d, nodes, z, &kw),
-        _ => panic!("M = {m}: 48, 64 or 96"),
+        #[cfg(feature = "large-sizes")]
+        128 => bench::<16>(d, nodes, z, &kw),
+        #[cfg(feature = "large-sizes")]
+        192 => bench::<24>(d, nodes, z, &kw),
+        _ => panic!("M = {m}: 48, 64 or 96, and 128 or 192 with the feature large-sizes"),
     }
 }
