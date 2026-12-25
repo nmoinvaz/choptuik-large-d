@@ -29,7 +29,7 @@ FALSE_ROOT = Decimal("1e-3")
 kw = dict(a.lstrip("-").split("=", 1) if "=" in a else (a.lstrip("-"), "") for a in sys.argv[2:] if a.startswith("--"))
 
 LEG = re.compile(r"\bD (\S+) M (\d+) Delta (\S+) theta \S+ step \S+ top (\S+) ends .*constraint ([^;]+); leg (\d+) s")
-HIGHER = re.compile(r"^ +(?:\S+ )?M (\d+) Delta ([^;]+);.*constraint (\S+), top quarter of harmonics (\S+),.*?; ([\d.]+) s")
+HIGHER = re.compile(r"^ *(?:\S+ +)?M (\d+) Delta ([^;]+);.*constraint (\S+), top quarter of harmonics (\S+),.*?; ([\d.]+) s")
 
 
 def rows(path):
