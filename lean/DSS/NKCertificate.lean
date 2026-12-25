@@ -25,9 +25,8 @@ What stands for work outside Lean, as hypotheses with these names:
   and the Chebyshev interpolation estimates that carry the nodes to the whole box are not in Lean.
 * `BoxData.Cont`: the center and the inverse are polynomials in `e` (continuous), `F e x` is continuous in `e`.
 * The three distances: `nk_box_join.py` (boxes 1, 2 at D = 2002, and 2, 3 at D = 771.2) and `review_box4.py join34`
-  (boxes 3, 4 at D = 299.6), as the notes print them (A_all.md §7, A_all_box4_review.md). Their further claim of no
-  other zero within `(1 − Z)/C` is not used: `C` is certified on the ball of radius `r` only (`Point.curvature(r, …)`),
-  and the gluing needs only that the smaller ball lies in the larger. The D = ∞ record (`inf`) is not joined to box 1:
+  (boxes 3, 4 at D = 299.6), as the notes print them (A_all.md §7, A_all_box4_review.md). The gluing needs that the
+  smaller ball lies in the larger one. The D = ∞ record (`inf`) is not joined to box 1:
   no stored distance of their centers at e = 0 exists.
 -/
 

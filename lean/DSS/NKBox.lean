@@ -21,10 +21,8 @@ does not check them; it takes the uniform bounds as given.
    the ball of the second, the branches agree there and paste to one continuous branch on `P₁ ∪ P₂`; for intervals that
    meet in one point `paste_Icc` needs the agreement at that point only. The hypothesis of the join is the inclusion of
    balls, which follows from `dist (x₀₁ e) (x₀₂ e) + r₁ ≤ r₂` (`subset_of_dist`). The stored check that gives the
-   distance is `nk_box_join.py` (boxes 1 to 2 and 2 to 3) and `review_box4.py join34` (boxes 3 to 4): the printed
-   distance of the two centers at the shared end, in the norm of §2. Their further step (no other zero within
-   `(1 − Z)/C`) is not used: `C` is certified on the ball of radius `r` only (`Point.curvature(r, …)`), and the join
-   needs only that the smaller ball lies in the larger one.
+   distance is `nk_box_join.py`: the printed distance of the two centers at the shared end, in the norm of §2
+   (`solver/inner_conv/data/nk_box_joins.csv`). It tests the same inclusion of balls.
 -/
 
 namespace DSS.NKBox
