@@ -125,3 +125,4 @@ import DSS.NKFixed
 import DSS.NKField
 import DSS.NKSpace
 import DSS.NKCertLocal
+import DSS.NKConcrete
