@@ -40,9 +40,9 @@ node from the state, the seconds from the stamps of one folder's records) and RA
 is its solve with the most t points M, then free harmonics kf. error is the largest change among its own checks: the last
 two kf on the most points that have two, the best solve at each other M, RT against Gundlach's form, and Delta's first-order change under longer
 series. grade is "value" where two kf and another M both exist and "preliminary" where only one of the checks does. A
-row with no check of its own is "walk": its error is borrowed, the difference between a walk's solve on 32 points and
-the row's value on more, at the nearest D in 1/(D - 2) that has both. No error is a bound. The neighbor check then uses
---bar (1e-4, the points being far apart) and --mutate=bump adds 100 bars. From hp, on a clone of the raw-data repository:
+row with no check of its own is "walk": its error is borrowed, the difference between the lowest solve and the row's
+value at the nearest D on each side that has two, the larger of them. No error is a bound. The neighbor check then uses
+--bar (1e-4, the points being far apart) plus the errors, and --mutate=bump adds 100 bars. From hp, on a clone of the raw-data repository:
 
     python3 fourth_solution_low.py table ../../choptuik-large-d-raw/I1326-1326s3 --records=jsonl --solution=3 \
         --csv=data/points_1326s3.csv [--check=data/points_1326s3.csv] [--mutate=bump]
@@ -160,16 +160,18 @@ def table_records(raw):
         v["error"] = f"{float(max(kfs + others + [mp.mpf(v['trunc'])])):.1e}" if kfs or others else ""
         v["grade"] = "value" if kfs and others else "preliminary" if kfs or others else "walk"
         v["walk"] = v["Delta"]
-        first = solves[key][min(solves[key])]
-        low = first[min(first)]
-        if low["M"] <= 32 and M > low["M"]:
+        low = solves[key][min(solves[key])]
+        low = low[min(low)]
+        if v is not low and (v["M"], v["kf"]) != (low["M"], low["kf"]):
             gap[key] = abs(v["Delta"] - low["Delta"])
         rows.append(v)
     for v in rows:
         if v["grade"] == "walk":
-            near = [k for k in gap if k[1] == v["form"]]
-            if near:
-                v["error"] = f"{float(gap[min(near, key=lambda k: abs(1 / (k[0] - 2) - 1 / (v['D'] - 2)))]):.1e}"
+            # the measured gaps on either side in D, the larger of the two
+            at = [sorted((k for k in gap if k[1] == v["form"] and side(k[0])), key=lambda k: abs(k[0] - v["D"]))[:1]
+                  for side in (lambda D: D >= v["D"], lambda D: D <= v["D"])]
+            if at[0] or at[1]:
+                v["error"] = f"{float(max(gap[k] for k in at[0] + at[1])):.1e}"
     return rows
 
 
@@ -213,8 +215,9 @@ def cells(p, solution="4"):
             str(p["kf"]), str(p["kc"]), str(p["node"]), str(p["ks"]), p.get("grade") or ("start" if p["M"] < 48 else "value")]
 
 
-def out_of_line(rows, bar):
-    """Rows farther than bar from the polynomial in 1/(D-2) through up to three rows on each side."""
+def out_of_line(rows, bar, errors=False):
+    """Rows farther than bar from the polynomial in 1/(D-2) through up to three rows on each side; with errors, bar plus the
+    row's error and the largest of its neighbors'."""
     bad = []
     for form in ("Gundlach", "RT"):
         r = sorted((p for p in rows if p["form"] == form and p["walk"] is not None), key=lambda p: p["D"])
@@ -224,7 +227,10 @@ def out_of_line(rows, bar):
             at = 1 / (r[i]["D"] - 2)
             fit = mp.fsum(p["walk"] * mp.fprod((at - x[k]) / (x[j] - x[k]) for k in range(len(x)) if k != j)
                           for j, p in enumerate(near))
-            if len(near) >= 4 and abs(fit - r[i]["walk"]) > bar:
+            tol = bar
+            if errors:
+                tol += mp.mpf(r[i]["error"] or 0) + max(mp.mpf(p["error"] or 0) for p in near)
+            if len(near) >= 4 and abs(fit - r[i]["walk"]) > tol:
                 bad.append((form, mp.nstr(r[i]["D"], 17), float(r[i]["walk"] - fit)))
     return bad
 
@@ -278,7 +284,7 @@ def main():
     w = csv.writer(buf, lineterminator="\n")
     w.writerows([COLS, *(cells(p, opt.get("solution", "4")) for p in rows)])
     fail = 0
-    for form, D, miss in out_of_line(rows, bar):
+    for form, D, miss in out_of_line(rows, bar, jsonl):
         print(f"out of line: {form} D {D} is {miss:+.1e} from its neighbours")
         fail = 1
     for D, diff in forms_differ(rows, mp.mpf(opt.get("overlap", "1e-9"))):
