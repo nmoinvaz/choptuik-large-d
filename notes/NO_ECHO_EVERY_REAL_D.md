@@ -50,7 +50,8 @@ as |ω| ≥ 20.
 
 **One solution.** On |e| ≤ 0.12, Re ∂/∂e [e/(1 + e)²] ≥ 0.555 > |c|. So two solutions with |e| ≤ 0.12 for all large Re ω
 separate going right and must be equal. One exists: start at e(X + iy) = 0 and let X → ∞. On each side of the slit it is
-the solution of the other note: the center's e tends to 0 as ζ → 0, and the cone's |e| = |a h| ≤ 1.5 |a| there.
+the solution of the other note, since both of those tend to 0 as Re ω → ∞: the center's because ζ → 0, the cone's
+because |e| = |a h| ≤ 1.5 |a|.
 
 **Past the bottom line.** For n \< 42/π the center's strip is less than 21 high, and a strip of rows below may reach
 past its bottom line. The rows then follow the analytic continuation of f_c, and start it at Re ω = 22. There, for every
