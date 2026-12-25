@@ -370,9 +370,13 @@ boxes not covered)`, EXIT 1. Leaving out one row makes no hole, since the discs 
   print. My box is 0.03 < Re < 6, |Im| < 8, in double precision. Not repeated: row 0, D = 6, D = infinity, row 3 at D
   = 5 and 12, and row 2 at D = 22.
 - **"Out the same, bit for bit, on two of them"** (line 342): I did not repeat the reruns on other machines.
-- **The planted errors of the paper's programs** (line 344): I ran 17, all of `no_echo_whole_D.py`, `no_echo_tip.py`,
-  `no_echo_proof.py` and `check_paper.py`. All exit 1, and the runs without a fault exit 0. Not run: those of
-  `no_echo_large_D.py`, `no_echo_large_D_review.py`, `no_echo_plane.py` and `no_echo_modes.py`.
+- **The planted errors of the paper's programs** (line 344) are all run now, 25 in all. 24 exit 1, and the runs without a
+  fault exit 0. The exception is `no_echo_modes.py` at D = 4. There the program divides by n - 1 - lam, which is zero at
+  the rate lam = 1 that it looks for. So at D = 4 and j = 1 the plain run exits 1 ("no rate 1", rates 0.98805 and
+  1.06396) and the run with `--mutate=shift` exits 0. D = 4 is in the program's default arguments. At D = 5 the plain run
+  gives 1 and 1.251606155 and exits 0, and `--mutate=shift` exits 1. The paper's rates at D = 4 come from
+  `no_echo_colloc.py`, which has no such factor and agrees with my program, so no number of the paper changes. Text for the
+  program: take D = 4 out of the defaults and refuse a D with n - 1 = 1 when lam = 1 is tested.
 - **The programs behind the paper** were read after my own derivation, not checked line by line. My programs replace
   them for the claims in the table above.
 - **FLINT** is shared by both sets of ball programs.
