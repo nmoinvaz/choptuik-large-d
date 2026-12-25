@@ -97,7 +97,7 @@ column is the best of four laws fitted to D 3.004–3.02 and tested on 3.003 and
 - **Where.** ω₁ sits in ξ = 0.3–0.5, in t on a ray: t of the sup is 0.9, 1.6, 3.2, 4.1, 4.6, 5.0, 6.0 at ξ = 0.2 … 0.9.
   It is wide in t (the mean over t is 0.5–0.7 of the sup), not a pulse. ω₁ is 0 at ξ = 0 and rises as ξ² to ξ³ from ξ =
   0.05 to 0.3.
-- **Harmonics.** Every field decays as e^(−βk) in t. β at ξ = 0 of d₂ is 0.615, 0.653, 0.709, 0.771, 0.810 at D 3.003,
+- **Harmonics.** Every field decays as e^(−βk) in t. β at ξ = 0 of d₂ is 0.615, 0.653, 0.709, 0.770, 0.809 at D 3.003,
   3.005, 3.01, 3.02, 3.03, and extrapolates to 0.47–0.50 at D = 3 (quadratic in √n3 over five D, linear over three). The
   other fields decay faster (β 1.1–1.4 at D 3.003). Nothing approaches the real t axis: RT's t does not show the pulse
   that narrows in our τ.

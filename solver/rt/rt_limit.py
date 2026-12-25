@@ -4,13 +4,13 @@
     python3 solver/rt/rt_limit.py fields STATES... -o solver/rt/data/rt_limit_fields.csv     per-field, per-xi scalings of .rts states (rt_shoot.py)
     python3 solver/rt/rt_limit.py laws solver/rt/data/rt_limit_fields.csv -o solver/rt/data/rt_limit_scalings.csv [--mutate=shift]
     python3 solver/rt/rt_limit.py delta -o solver/rt/data/rt_limit_delta.csv [--mutate=shift]   (also rt_limit_delta_L.csv)
-    python3 solver/rt/rt_limit.py extrap -o solver/rt/data/rt_limit_extrap.csv [--mutate=dropW|constraint]
-    python3 solver/rt/rt_limit.py ident [--mutate=sign]                                    Delta from B at the cone against the state's
+    python3 solver/rt/rt_limit.py extrap --dir DIR -o solver/rt/data/rt_limit_extrap.csv [--mutate=dropW|constraint]
+    python3 solver/rt/rt_limit.py ident --dir DIR [--mutate=sign]                                    Delta from B at the cone against the state's
     python3 solver/rt/rt_limit.py summary                                                  the note's tables, from the CSVs
     python3 solver/rt/rt_limit.py graph -o solver/rt/rt_limit.svg                          Delta and its slope (hp/data_graphs.py)
 
-The states are the .rts files of the walk to D 3.003 (rt_shoot.py reads them), kept in ~/in1195 on the machine that made them; STATES
-is their paths, `fields` was run on the list in notes/LOW_D_LIMIT.md. Python 3 with numpy and sympy; no np.longdouble.
+The states are the .rts files of the walk to D 3.003 (rt_shoot.py reads them), not in this repository (raw output goes to the raw-data repository); `fields` takes their paths, and `extrap`
+and `ident` take their folder as --dir DIR. Python 3 with numpy and sympy; no np.longdouble.
 
 eqs. The system of rt_shoot_eqs_check.py (unknowns w, s_i, d_i, i = 2, 3, 4; n2 = D - 2, n3 = D - 3) with n3 = 0, n2 = 1 written out by
 hand below, and checked against EEG's Omega_i^+- (rt_horizon.Omegas, itself checked against the covariant equations by rt_eqs_check.py)
@@ -168,7 +168,15 @@ def run_eqs():
 
 
 # ---------------------------------------------------------------------------------------------------- states
-STATE_DIR_HELP = "the .rts files of ~/in1195 (rt_shoot.py reads them)"
+STATES_DIR = [None]
+
+
+def state_path(name):
+    if not STATES_DIR[0]:
+        sys.exit("give the folder of the .rts states: --dir DIR")
+    return os.path.join(STATES_DIR[0], name + ".rts")
+
+
 HALF = {"s4", "d4"}
 
 
@@ -279,7 +287,7 @@ def run_fields(paths, out):
         wr = csv.DictWriter(fo, FIELD_ROWS)
         wr.writeheader()
         for r in rows:
-            wr.writerow({k: (f"{v:.10g}" if isinstance(v, float) else v) for k, v in r.items()})
+            wr.writerow({k: ((f"{v:.5g}" if k == "beta" else f"{v:.10g}") if isinstance(v, float) else v) for k, v in r.items()})
     print(f"wrote {len(rows)} rows to {out}")
 
 
@@ -659,7 +667,7 @@ def full_constraint(st, x, n3, mutate=None):
 
 def run_extrap(out, mutate=None):
     ok = planted_extrap(mutate)
-    sts = [load_state(os.path.join(os.path.expanduser("~/in1195"), n + ".rts")) for n in EXTRAP_STATES]
+    sts = [load_state(state_path(n)) for n in EXTRAP_STATES]
     rows = []
     for st in sts:
         worst = max(full_constraint(st, x, st["D"] - 3, mutate) for x in st["nodes"])
@@ -815,7 +823,7 @@ def run_ident(mutate=None):
     so the agreement is to the variation of B_h in t, not to rounding. Exit 1 when it is worse than 3e-3."""
     bad = 0
     for name in ["D3.003", "D3.005", "D3.01", "M96_D3.02", "D3.03999267578125_M96_x0.9", "D3.05"]:
-        st = load_state(os.path.join(os.path.expanduser("~/in1195"), name + ".rts"))
+        st = load_state(state_path(name))
         Bh = physical_B(st, mutate)[1.0]
         n3 = st["D"] - 3
         Dl = 4 * np.pi * st["mu"] / (1 - n3 * (np.mean(1 / Bh) - 1))
@@ -831,7 +839,9 @@ def main():
     ap.add_argument("args", nargs="*")
     ap.add_argument("-o", dest="o")
     ap.add_argument("--mutate")
+    ap.add_argument("--dir")
     a = ap.parse_args()
+    STATES_DIR[0] = a.dir
     if a.cmd == "eqs":
         sys.exit(run_eqs())
     if a.cmd == "fields":
