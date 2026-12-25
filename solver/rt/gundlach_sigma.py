@@ -2,9 +2,9 @@
 """The weakest singular value of Gundlach's form S (hp/form_s.py) against the number of p1's harmonics solved for, to set
 beside rtshoot's (notes/RT_LARGE_D.md). Needs hpkernel and multidouble's package (requirements-dd.txt).
 
-    python3 solver/rt/gundlach_sigma.py STATE.npz [...] [--k=3,5,7,9,11,13] [--out=FILE.csv] [--threads=1] [--mutate=dd]
+    python3 solver/rt/gundlach_sigma.py STATE.npz [...] [--k=3,5,7,9,11,13] [--out=solver/rt/data/gundlach_sigma.csv] [--threads=1] [--mutate=dd]
 
---out keeps the rows FILE has for other states and k. One row per state and k: p1's harmonics above k are held, the
+--out keeps the rows the file has for other states and k. One row per state and k: p1's harmonics above k are held, the
 Jacobian is formed and factored in quad-double, and the inverse's largest singular value gives sigma_min. The unknowns
 are scaled as form_s.scale_s does, the rows are not. The harmonic is the largest one in p1's part of the weak
 direction, delta_gain is sum |dDelta/dF|, and check is
