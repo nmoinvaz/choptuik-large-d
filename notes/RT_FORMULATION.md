@@ -2920,7 +2920,18 @@ end series grow like exp(z) in the highest harmonic, and f64 factors lose those 
 | M 64 to 96, D 3.3 | 0.1, 0.8, kept | 28.9, 28.9 | not solved |
 | M 64 to 96, D 3.3 | 0.052, 0.896, placed | 15, 15 | 1 Jacobian, 19.0 s |
 
-The solver keeps end nodes up to z 18 and otherwise places them at 15. The limit of 18 is provisional.
+The solver keeps end nodes up to z 18 and otherwise places them at 15. A table of 33 solves, each from a solved state set
+off by 1e-10 or 1e-7, supports the 18 (states of both solutions at D 6 to 3.003, 64 to 128 points; `rate.log` in
+`I1328-dh170` of the raw-data repository):
+
+| z, the larger of the two | solves | converged | Newton's first contraction from 1e-10 |
+|---|---|---|---|
+| up to 19.5 | 10 | 10 | 1.0e-10 to 2.1e-10, as with an exact Jacobian |
+| 20.6 to 23.4 | 7 | 7 | 1.3e-8 at 20.6, 1.0e-10 to 2.1e-10 in the others |
+| 27.3 to 35.1 | 16 | 11 | up to 6.4e-5 where it converges; failures at 28.2, 30.9 and 31.2 |
+
+So no contraction is lost up to z 19.5, a first loss shows at 20.6, and solves fail from 28 on. z alone does not decide
+above that: two solves at 35.1 converge.
 
 ### 17.9 The constraint decides
 
