@@ -5,6 +5,7 @@ From solver/inner_conv, with the parts given to `nk_box_second.py cover` (CENTRE
 
     python3 nk_box_second_table.py --parts=CENTRE:DIR:CUT,... --out=data/nk_box_second.csv [--check]
         [--mutate=stale|gap|value] [--md] [--start=E]
+    python3 nk_box_second_table.py --parts=CENTRE:DIR:CUT,... --start=21/5000 --out=data/nk_box_second_wide.csv [--check]
 
 A part may hold only some intervals of its cut. Every record must close, have been made by the nk_box_second.py or the
 nk_box_second_wide.py beside this script or by an earlier one that EARLIER lists, and continue the one before from
