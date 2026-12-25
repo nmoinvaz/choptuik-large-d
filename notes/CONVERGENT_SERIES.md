@@ -215,3 +215,53 @@ most 3×10⁻⁴ between M 17 and 21.
 **Other D.** `data/conv_ladder.csv` has the sixth at D 46 and 63 and the seventh at D 66, with changes under 10⁻⁵. Their
 walks in D to D = ∞ at one size (M 17, J 130) are `data/conv_walk_sol6_M17_J130.csv` and `conv_walk_sol7_M17_J130.csv`:
 there Δ = 1.16953 and 1.11937.
+
+## 7. A ninth solution at D = 74 (#1326)
+
+**Verdict.** At D = 74 a ninth echoing solution solves the series equations, *numerical evidence*: Δ = 1.640 and A =
+6.341 at M = 25, J = 150, a = 0.030. It holds over J, over three map parameters and from a second start. Its period
+moves far more with M than the eighth's: the steps from M 17 to 21 and from 21 to 25 are +5.5×10⁻³ and −5.6×10⁻⁴, so Δ
+is quoted with a spread of 5.5×10⁻³.
+
+**Forecast.** `ninth_forecast.py` puts A, ω and the center profile of solutions 3 to 8 in the laws of
+`next_solution.py`, and was committed before any solve of the ninth (`data/conv_ninth_forecast.csv`). It gave A 6.33 to
+6.34, Δ 1.639 to 1.645 and h3/A 0.184 to 0.185. The eighth, left out and predicted from the lower ones the same way, is
+missed by up to 8×10⁻³ in A and 2×10⁻³ in Δ.
+
+**How it was solved.** The start is the blend of solutions 4 to 8 in the law 1/(n + 1). Levenberg-Marquardt stalls on it
+at |R| 3×10⁻⁶, and the reduction on two directions cannot solve its regular system there: the third singular direction
+(3×10⁻⁶) is in the way. `ninth_start.py` borders three directions first (`weak2.py solve --k=3`), then two. At the root
+the two smallest singular values are 4×10⁻¹¹ and 3×10⁻¹⁰. `conv_fast.py` is `conv_v.py`'s Jacobian about three times
+faster; its `check` must pass and `--mutate=clip` must fail.
+
+| test | a | M, J | Δ | A | jstep |
+|---|---|---|---|---|---|
+| first root | 0.030 | 17, 130 | 1.63901629 | 6.34409 | −4.3×10⁻³ |
+| second start: solutions 5 to 8, law √n, no state of the ninth | 0.030 | 17, 130 | 1.63901629 | 6.34409 | |
+| larger J | 0.030 | 17, 150 | 1.63485173 | 6.34817 | +5.0×10⁻⁶ |
+| larger J | 0.030 | 17, 170 | 1.63485671 | 6.34817 | |
+| smaller a, larger J | 0.028 | 17, 170 | 1.63485651 | 6.34817 | +2.1×10⁻⁷ |
+| larger a | 0.033 | 17, 150 | 1.63485692 | 6.34817 | −2.1×10⁻⁷ |
+| larger M | 0.030 | 21, 150 | 1.64037006 | 6.34105 | +5.4×10⁻⁶ |
+| larger M | 0.030 | 25, 150 | 1.63980976 | 6.34132 | +5.6×10⁻⁶ |
+J = 130, enough for the sixth and seventh, is short here by 4×10⁻³, which `jstep` had said; for the eighth the same
+step is 2×10⁻⁵.
+
+**Which solution it is.** `ninth_check.py` compares the center profile Y(0, θ) at the same phase with solutions 1 to
+8 (`data/conv_ninth_check.csv`). The nearest is the eighth, at 0.26, against 4×10⁻⁴ for the ninth's own change from
+M 21 to 25. Its first harmonic is the largest, so it is not a lower solution seen at a half or a third of its period.
+The check fails with `--mutate=known` and `--mutate=parity`.
+
+**What it does not have.** No second program and no full solve on a grid. It is solved at D = 74 and, at M = 17 only,
+at D = 76 to 97, so those rows carry no error.
+
+**What failed.**
+
+- A second start from solutions 6 to 8 alone stalls at |R| 3×10⁻⁵ and the reduction refuses it.
+- Padded with zeros to M = 21, the root leaves |R| at 25 and the reduction walks away from it. `ninth_lift.py` solves
+  the new harmonics first.
+- No solve of the ninth was tried at D = ∞ or at a D where the solutions lie farther apart.
+
+**The eighth in D.** `ninth_walk.py` carries it from D = 74 by the same reduction to D = 76, 79, 83, 89, 97, 110 and
+130, at M = 17 and then M = 21. The rows of both solutions are in `data/conv_ninth.csv`. `ninth_table.py` makes it from
+the states of the raw-data folder `I1326-ninth-mm5`; the command with its state files is `scripts/table.sh` there.
