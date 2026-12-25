@@ -106,7 +106,7 @@ class State:
     @classmethod
     def load_text(cls, text):
         t = text.split()
-        M, J, a, omega = int(t[0]), int(t[1]), arb(t[2]), arb(t[3])
+        M, J, a, omega = int(t[0]), int(t[1]), arb(float(t[2])), arb(t[3])  # the solver reads a as a double
         K = (M + 1) // 2
         if len(t) != 4 + (J + 1) * 4 * K:
             raise ValueError("state of the wrong length")
@@ -389,13 +389,15 @@ def dot(a, b, j, lo=0, hi=None):
     return sum(map(operator.mul, a[lo:hi + 1], b[j - hi:j - lo + 1][::-1]), arb(0))
 
 
-def newton(st, e=None, N=None, rho=arb(1) / 64, limit=None):
+def newton(st, e=None, N=None, rho=arb(1) / 64, limit=None, mutate=None):
     """One Newton step of the system cut at st.M and st.J (second equation exact, first one projected on the
-    harmonics <= M at powers <= J, Y_{J+1} = 0), by elimination in the powers of u: every change of the
+    harmonics <= M at powers <= J, Y_{J+1} = 0), by elimination in the powers of u or of v: every change of the
     coefficients is an affine function of the change of Y(u=0) and of w, and Y_{J+1} = 0 with the gauge fixes
     these.  Returns the new state and what was measured."""
-    if st.a is not None:
-        raise ValueError("the elimination is written in u")
+    al = st.a is not None
+    a = st.a.mid() if al else arb(1)
+    if al and e is not None:
+        raise ValueError("finite n is written in u only")
     y01 = st.Y[(0, 1)]
     if y01.real.abs_upper() > y01.imag.abs_upper():
         st = st.rotated()  # the gauge is Re Y_{0,1} = 0
@@ -411,7 +413,7 @@ def newton(st, e=None, N=None, rho=arb(1) / 64, limit=None):
     def table():
         return [[zero] * (J + 2) for _ in range(N)]
 
-    Y, c, E, Z, P, PE = table(), table(), table(), table(), table(), table()
+    Y, c, E, Z, P, PE, Y2 = table(), table(), table(), table(), table(), table(), table()
     for j in range(J + 2):
         g = gr.synth(y0[j])
         for n in range(N):
@@ -419,11 +421,19 @@ def newton(st, e=None, N=None, rho=arb(1) / 64, limit=None):
     for n in range(N):
         c[n][0] = arb(1)
     zco = [None] * (J + 1)
+    wco = [y0[0]] + [None] * (J + 1)
+    nil = [acb(0)] * nh
 
     def zpow(j):
         """Z at power j from W = cY at power j+1."""
-        W = [dot(c[n], Y[n], j + 1).mid() for n in range(N)]
-        zco[j] = [v * (2 * (j + 1)) / acb(2 * j + 2, mu * w) for v, mu in zip(gr.proj(W), mus)]
+        wco[j + 1] = gr.proj([dot(c[n], Y[n], j + 1).mid() for n in range(N)])
+        col = [v * (j + 1) for v in wco[j + 1]]
+        if al and j >= 1:
+            col = [v - 2 * j * x + (j - 1) * z for v, x, z in zip(col, wco[j], wco[j - 1] if j >= 2 else nil)]
+        col = [v * 2 / a for v in col]
+        if al and j >= 2:
+            col = [v + 2 * (j - 1) * z for v, z in zip(col, zco[j - 1])]
+        zco[j] = [(v / acb(2 * j + 2, mu * w)).mid() for v, mu in zip(col, mus)]
         g = gr.synth(zco[j])
         for n in range(N):
             Z[n][j] = g[n]
@@ -432,6 +442,14 @@ def newton(st, e=None, N=None, rho=arb(1) / 64, limit=None):
     for j in range(J + 1):
         if j:
             zpow(j - 1)
+        if al:
+            for n in range(N):
+                Y2[n][j] = dot(Y[n], Y[n], j).mid()
+                t = dot(c[n], Y2[n], j) * a / 4
+                if j:
+                    t += 2 * j * c[n][j] - (j - 1) * c[n][j - 1]
+                c[n][j + 1] = (t / (j + 1)).mid()
+            continue
         for n in range(N):
             P[n][j] = (dot(Y[n], Y[n], j) / 2).mid()
             if finite and j:
@@ -445,7 +463,8 @@ def newton(st, e=None, N=None, rho=arb(1) / 64, limit=None):
     zpow(J)
     for j in range(J + 1):
         cz = gr.proj([dot(c[n], Z[n], j).mid() for n in range(N)])
-        r1.append([(y0[j][k] * acb(2 * j + 1, mu * w) - cz[k] * (1 + e * (2 * j + 1))).mid()
+        back = y0[j - 1] if al and j >= 2 else nil
+        r1.append([(y0[j][k] * acb(2 * j + 1, mu * w) - 2 * (j - 1) * back[k] - cz[k] * (1 + e * (2 * j + 1))).mid()
                    for k, mu in enumerate(mus)])
     wt, res = arb(1), arb(0)
     for j in range(J + 1):
@@ -457,33 +476,55 @@ def newton(st, e=None, N=None, rho=arb(1) / 64, limit=None):
         dw = p[2 * nh]
         dY, dc, dE, dZ, dP = table(), table(), table(), table(), table()
         dco = [[acb(p[k], p[nh + k]) for k in range(nh)]]
+        dY2, dW, dzs = table(), [dco[0]], []
         g = gr.synth(dco[0])
         for n in range(N):
             dY[n][0] = g[n]
         for j in range(J + 1):
-            for n in range(N):
-                dP[n][j] = dot(Y[n], dY[n], j).mid()
-                if finite and j:
-                    dP[n][j] = (dP[n][j] + e * dot(Z[n], dZ[n], j - 1)).mid()
-                rhs = dP[n][j]
-                if finite and j:
-                    pe = [(a - b).mid() for a, b in zip(dP[n][:j], dE[n][:j])]
-                    rhs = rhs + e1 * (dot(dE[n], PE[n], j - 1) + dot(E[n], pe, j - 1))
-                dE[n][j] = (rhs / (1 + e1 * (2 * j + 2))).mid()
-                dc[n][j + 1] = ((dot(dc[n], E[n], j) + dot(c[n], dE[n], j)) / (2 * (j + 1))).mid()
+            if al:
+                for n in range(N):
+                    dY2[n][j] = (2 * dot(Y[n], dY[n], j)).mid()
+                    t = dot(dc[n], Y2[n], j)
+                    if mutate != "jacobian":
+                        t += dot(c[n], dY2[n], j)
+                    t = t * a / 4
+                    if j:
+                        t += 2 * j * dc[n][j] - (j - 1) * dc[n][j - 1]
+                    dc[n][j + 1] = (t / (j + 1)).mid()
+            else:
+                for n in range(N):
+                    dP[n][j] = dot(Y[n], dY[n], j).mid()
+                    if finite and j:
+                        dP[n][j] = (dP[n][j] + e * dot(Z[n], dZ[n], j - 1)).mid()
+                    rhs = dP[n][j]
+                    if finite and j:
+                        pe = [(a - b).mid() for a, b in zip(dP[n][:j], dE[n][:j])]
+                        rhs = rhs + e1 * (dot(dE[n], PE[n], j - 1) + dot(E[n], pe, j - 1))
+                    dE[n][j] = (rhs / (1 + e1 * (2 * j + 2))).mid()
+                    dc[n][j + 1] = ((dot(dc[n], E[n], j) + (0 if mutate == "jacobian" else dot(c[n], dE[n], j)))
+                                    / (2 * (j + 1))).mid()
             s = gr.proj([(dot(dc[n], Z[n], j, 1) + dot(c[n], dZ[n], j, 1)).mid() for n in range(N)])
             dz = []
             for k, mu in enumerate(mus):
                 lhs = dco[j][k] * acb(2 * j + 1, mu * w) + y0[j][k] * acb(0, mu * dw)
+                if al and j >= 2:
+                    lhs -= 2 * (j - 1) * dco[j - 1][k]
                 if forced:
                     lhs += r1[j][k]
                 dz.append((lhs / (1 + e * (2 * j + 1)) - s[k]).mid())
             g = gr.synth(dz)
             for n in range(N):
                 dZ[n][j] = g[n]
+            dzs.append(dz)
+            col = [dz[k] * acb(2 * j + 2, mu * w) + zco[j][k] * acb(0, mu * dw) for k, mu in enumerate(mus)]
+            if al and j >= 2:
+                col = [v - 2 * (j - 1) * z for v, z in zip(col, dzs[j - 1])]
+            col = [v * a / 2 for v in col]
+            if al and j >= 1:
+                col = [v + 2 * j * x - (j - 1) * z for v, x, z in zip(col, dW[j], dW[j - 1] if j >= 2 else nil)]
+            dW.append([(v / (j + 1)).mid() for v in col])
             s = gr.proj([(dot(dc[n], Y[n], j + 1, 1) + dot(c[n], dY[n], j + 1, 1)).mid() for n in range(N)])
-            dy = [((dz[k] * acb(2 * j + 2, mu * w) + zco[j][k] * acb(0, mu * dw)) / (2 * (j + 1)) - s[k]).mid()
-                  for k, mu in enumerate(mus)]
+            dy = [(dW[j + 1][k] - s[k]).mid() for k in range(nh)]
             dco.append(dy)
             g = gr.synth(dy)
             for n in range(N):
@@ -519,7 +560,7 @@ def newton(st, e=None, N=None, rho=arb(1) / 64, limit=None):
             newY[(j, mu)] = acb((y0[j][k].real + lam * d.real).mid(), (y0[j][k].imag + lam * d.imag).mid())
             step += d.abs_upper().mid() * 2 * wt
         wt *= rho
-    new = State((w + lam * p[2 * nh]).mid(), M, J, newY)
+    new = State((w + lam * p[2 * nh]).mid(), M, J, newY, a if al else None)
     top = max((y.abs_upper().mid() for y in y0[0]), default=arb(0))
     info = {"residual_before": float(res.mid()), "lambda": float(lam.mid()), "step_Y": float(step.mid()), "domega": float(p[2 * nh].mid()),
             "Delta_before": (2 * arb.pi() / w).mid().str(30, radius=False),
@@ -528,9 +569,9 @@ def newton(st, e=None, N=None, rho=arb(1) / 64, limit=None):
     return new, info
 
 
-def resize(st, M=None, J=None):
+def resize(st, M=None, J=None, in_u=True):
     M, J = M or st.M, J or st.J
-    if st.a is not None:
+    if st.a is not None and in_u:
         st = st.in_u(J)
     return State(st.omega, M, J, {(j, mu): v for (j, mu), v in st.Y.items() if j <= J and mu <= M}, st.a)
 
@@ -837,11 +878,13 @@ def main():
         if args.seed:
             st = seed(*args.seed.split(","), args.M, args.J)
         else:
-            st = resize(State.load(args.state), args.M, args.J)
+            st = resize(State.load(args.state), args.M, args.J, in_u=args.var == "u")
         e = None if args.D is None else 1 / (arb(args.D) - 2)
+        steps = []
         for it in range(args.steps):
             t = time.time()
-            st, info = newton(st, e=e, limit=args.limit)
+            st, info = newton(st, e=e, limit=args.limit, mutate=args.mutate)
+            steps.append(info["step_Y"])
             info.update(step=it + 1, M=st.M, J=st.J, D=args.D or "inf", bits=flint.ctx.prec,
                         seconds=round(time.time() - t, 1))
             print(json.dumps(info), flush=True)
@@ -849,6 +892,10 @@ def main():
                 st.save(args.out, digits=80)
             if args.stop and abs(info["dDelta"]) < args.stop and info["lambda"] == 1 and it:
                 break
+        if len(steps) > 1:
+            quadratic = steps[-1] < 1e-25 or steps[-1] < 0.02 * steps[-2] ** 2 / steps[0] or steps[-1] < 1e-2 * steps[-2]
+            print(json.dumps({"steps": steps, "converges_fast": quadratic}))
+            sys.exit(0 if quadratic else 1)
 
 
 if __name__ == "__main__":
