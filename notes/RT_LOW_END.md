@@ -75,6 +75,13 @@ points. If M 192 only repeats M 128, Q is 0.0729, 0.0801 and 0.0958 there and 10
 stays at 0.0749 gives 10⁴ g 0.420, 0.346 and 0.286, so g alone does not tell the two apart. A Q that falls on at 0.20
 gives 0.393, 0.312 and 0.244. A turn needs Q at 0.070 or less on three points in a row.
 
+**One point at M 256**, at Δ 2.688 and the same μ. Forecast, written at 08:08 UTC before the M 192 solve there had
+ended: from M 128 to 192 the constraint fell 640 to 2800 times (away from its zero) and the top quarter about 700 times,
+and the same fall again would give a constraint near 10⁻⁶ (4×10⁻⁷ to 3×10⁻⁶) and a top quarter near 7×10⁻¹¹. M 128 minus
+M 192 was 2×10⁻¹⁰ in ε, 2×10⁻⁸ in Δ and 2×10⁻⁹ in g, so M 192 minus M 256 should be about 10⁻¹³, 10⁻¹¹ and 10⁻¹², and at
+most ten times that. The point fails, and with it any claim about Q, if g moves by a tenth or more of its change from
+2.674 to 2.688, or if the constraint falls less than 100 times.
+
 **The slope at a turn.** With D fixed, J = F_z is singular at a turn, and a refinement of dΔ/dε on its factors diverges
 near one: it did from Δ 2.467 to 2.518. With ε in μ's place among the unknowns the system is regular there. `rtshoot`
 forms the tangent in μ and prints dε/dΔ, which goes through 0 at a turn. The walk goes in μ for the same reason
