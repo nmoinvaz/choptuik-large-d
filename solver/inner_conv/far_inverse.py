@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """far_inverse.py: the far operator K = d Phi at powers q >= J + 2 as a dense matrix, an explicit inverse of its leading part
-(Wiener-Hopf factors of 1 - kappa c^2/u) and the defect of that parametrix (#89, notes/A_FAR_INVERSE.md). float64,
+(Wiener-Hopf factors of 1 - kappa c^2/u) and the defect of that parametrix (#89, proof/A_far_inverse.md). float64,
 *numerical evidence*; nothing here is a bound.
 
 The arrays of low_symbol.py hold the coefficient of u^p times r^p, so the weighted l1 norm of a vector is the plain l1 norm of
@@ -19,7 +19,7 @@ The parametrices A (the defect is the largest column sum of I - A (I - K) over t
     V2    kappa = e + 1/(2q+1) at the column's power q
     V2c   kappa = (1 + e(2q+1))/(2q+1+i nu w) 2q/(2q+i nu w) at the column's power q and harmonic nu
     V3    the exact inverse of K0 (K without the dE and dc terms) with its multipliers frozen at the column's power q
---mutate=kappa multiplies kappa by 1.1 in V1 to V2c (the zero x_h moves by 10%); noq drops the 1/(2q+1) of V2; nomu takes
+--mutate=kappa multiplies kappa by 1.1 in V1 to V2c (the zero x_h moves by 10%); noq drops the 1/(2q+1) of V2 and V2c; nomu takes
 nu = 0 in the multipliers of V2c."""
 import sys
 import time
@@ -98,7 +98,7 @@ def kappa_of(kind, e, w, q, nu, mut):
     elif kind == "V2": k = e + (0 if mut == "noq" else 1 / (2 * q + 1))
     else:
         m = 0 if mut == "nomu" else nu
-        k = (1 + e * (2 * q + 1)) / (2 * q + 1 + 1j * m * w) * 2 * q / (2 * q + 1j * m * w)
+        k = ((0 if mut == "noq" else 1) + e * (2 * q + 1)) / (2 * q + 1 + 1j * m * w) * 2 * q / (2 * q + 1j * m * w)
     return k * (1.1 if mut == "kappa" else 1)
 
 
@@ -132,9 +132,9 @@ def frozen_inverse(b, c, info, J, N, mus, mut=None):
     return A
 
 
-def defect(A, K, nm, nc):
-    """the largest column sum of |I - A (I - K)| over the first nc powers, and where"""
-    n = K.shape[0]; D = np.eye(n) - A @ (np.eye(n) - K); s = np.abs(D).sum(0)[:nc * nm]; i = int(s.argmax()); return float(s.max()), i // nm, i % nm
+def defect(A, K, nm, nc, right=False):
+    """the largest column sum of |I - A (I - K)| (right: |I - (I - K) A|) over the first nc powers, and where"""
+    n = K.shape[0]; D = np.eye(n) - ((np.eye(n) - K) @ A if right else A @ (np.eye(n) - K)); s = np.abs(D).sum(0)[:nc * nm]; i = int(s.argmax()); return float(s.max()), i // nm, i % nm
 
 
 def analyze(K, K0, b, info, J, N, mus, nc, mut, only=None):
@@ -146,9 +146,9 @@ def analyze(K, K0, b, info, J, N, mus, nc, mut, only=None):
         if v == "I": A = np.eye(n, dtype=complex)
         elif v == "V3": A = frozen_inverse(b, info["c"], info, J, N, mus, mut)
         else: A, w0 = parametrix(v, b, info["c"], info, J, N, mus, mut)
-        d, iq, im = defect(A, K, nm, nc); d0 = defect(A, K0, nm, nc)[0]
-        rows.append(dict(variant=v, defect=d, q=J + 2 + iq, nu=mus[im], defect_K0=d0, normA=colnorm(A), neg=w0[0], tail=w0[1]))
-        print(f"  {v:4} defect {d:.4f} at q {J + 2 + iq} nu {mus[im]}, with K0 {d0:.4f}, |A| {colnorm(A):.3f}, factor checks {w0[0]:.1e} {w0[1]:.1e}", flush=True)
+        d, iq, im = defect(A, K, nm, nc); d0 = defect(A, K0, nm, nc)[0]; dr = defect(A, K, nm, nc, True)[0]
+        rows.append(dict(variant=v, defect=d, right=dr, q=J + 2 + iq, nu=mus[im], defect_K0=d0, normA=colnorm(A), neg=w0[0], tail=w0[1]))
+        print(f"  {v:4} defect {d:.4f} at q {J + 2 + iq} nu {mus[im]}, with K0 {d0:.4f}, right {dr:.4f}, |A| {colnorm(A):.3f}, factor checks {w0[0]:.1e} {w0[1]:.1e}", flush=True)
     return dict(K=colnorm(K), K0=colnorm(K0), inv=colnorm(X), rows=rows)
 
 
@@ -166,9 +166,28 @@ def scan(state, r, J, N, L, nc, mut, only, csv_out):
     D = re.search(r"_(\d+)\.npz$", state).group(1); new = not os.path.exists(csv_out)
     with open(csv_out, "a", newline="") as h:
         w = csv.writer(h)
-        if new: w.writerow(["D", "r", "J", "N", "L", "nc", "mutate", "variant", "defect", "q", "nu", "normA", "norm_K", "norm_inv"])
-        for q in R["rows"]: w.writerow([D, r, J, N, L, nc, mut or "", q["variant"], f"{q['defect']:.5g}", q["q"], q["nu"], f"{q['normA']:.5g}", f"{R['K']:.5g}", f"{R['inv']:.5g}"])
+        if new: w.writerow(["D", "r", "J", "N", "L", "nc", "mutate", "variant", "defect", "q", "nu", "right", "normA", "norm_K", "norm_inv"])
+        for q in R["rows"]: w.writerow([D, r, J, N, L, nc, mut or "", q["variant"], f"{q['defect']:.5g}", q["q"], q["nu"], f"{q['right']:.5g}", f"{q['normA']:.5g}", f"{R['K']:.5g}", f"{R['inv']:.5g}"])
     return R
+
+
+STATES = "/home/nathan/Source/out-89low/states/"
+CHECK = dict(v3=0.1, v2c=0.2, v3_fail=0.5, col=2e-3)
+
+
+def check(mut, states=STATES):
+    """controls on the D 60 state: A = I reproduces the exact l1 column of data/low_columns.csv (D 60, r 0.055, q 91, m 1), V2c and V3 have a defect
+    below CHECK at J 90, and --mutate=kappa|noq|nomu must break the second; returns the number of checks that failed"""
+    import csv
+    f = states + "u_13_90_60.npz"; bad = 0
+    b, F, info = far_state(f, 0.055, 14, 151); got = ls.wnorm(F.K(F.unit(91, 1)), 1.0)
+    want = next(float(r["exact_l1"]) for r in csv.DictReader(open(__file__.rsplit("/", 1)[0] + "/data/low_columns.csv")) if (r["D"], r["r"], r["q"], r["m"]) == ("60", "0.055", "91", "1"))
+    ok = abs(got - want) < CHECK["col"]; bad += not ok; print(f"A = I: column {got:.4f}, data/low_columns.csv {want:.4f}: {'ok' if ok else 'FAIL'}")
+    b, F, info = far_state(f, 0.055, 14, 90 + 12 + 1); mus = [m for m in range(-13, 14) if m % 2]; K0 = dense(k0_fun(b, info["c"]), b, 90, 12, mus)
+    R = analyze(K0, K0, b, info, 90, 12, mus, 4, mut, ("V2c", "V3"))
+    for v, lim in (("V2c", CHECK["v2c"]), ("V3", CHECK["v3"])):
+        d = next(r["defect"] for r in R["rows"] if r["variant"] == v); ok = d < lim; bad += not ok; print(f"{v}: defect {d:.4f} (limit {lim}): {'ok' if ok else 'FAIL'}")
+    return bad
 
 
 def main(argv):
@@ -183,6 +202,7 @@ def main(argv):
         report(pos[1], o["state"], int(o.get("nc", 30)), o.get("mutate"), o["only"].split(",") if o.get("only") else None); return 0
     if pos and pos[0] == "scan":
         scan(pos[1], float(o["r"]), int(o.get("J", 90)), int(o["N"]), int(o.get("L", 14)), int(o.get("nc", int(o["N"]) // 2)), o.get("mutate"), o["only"].split(",") if o.get("only") else None, o["csv"]); return 0
+    if pos and pos[0] == "check": return 1 if check(o.get("mutate")) else 0
     print(__doc__); return 2
 
 
