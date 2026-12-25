@@ -1,0 +1,71 @@
+# Review of the certified solutions at D 175 and D 150 (#89, `wip/i89-points-review`)
+
+Review of the two single-dimension certificates of [A_all.md](A_all.md) section 6, made by
+`solver/inner_conv/nk_point.py`. I had not worked on that program. Status words as in [AGENTS.md](../AGENTS.md).
+
+## Verdict
+
+In progress: the derivation below is done, the program runs are not.
+
+## 1. What was checked, and what is shared
+
+- Every bound `nk_point.py` uses at e = 1/n = 1/(D−2) > 0, rederived by hand from the equations of A_all.md section 6
+  (section 2).
+- `solver/inner_conv/review_points_89.py` (section 3) takes the center each certificate saved and finds the residual
+  and 40 columns of I − X·DF in balls, by a recursion in the power of u. It shares no code with `nk_point.py`,
+  `nk_fixed.py` or `nk_cert.py`. It shares the equations, the center and the norm. Its X is its own float64 inverse.
+- It does not bound the second derivative. The closing inequality takes C from the certificate, so C rests on
+  section 2 alone.
+
+The runs under review used `nk_point.py` at 127a62bd8 (hash 653ff95e8380 in their logs). The file on main differs by
+the `--cut` option. The bounds of a run without it are unchanged.
+
+## 2. The bounds at 1/n not 0
+
+Line numbers are those of `nk_point.py` on main. "Holds" means that I derived the bound, or a larger one, myself.
+
+| # | bound | lines | holds |
+|---|---|---|---|
+| 1 | E exists and is the only fixed point near the iterate: ‖Φ′(E)‖ ≤ q on a ball of radius ‖Φ(E₀)−E₀‖/(1−q) | 79–80 | yes |
+| 2 | the error of E carried into c, W, Z, P | 81 | yes |
+| 3 | ‖A_e‖ ≤ 1+e, ‖B‖ ≤ 1/ρ, ‖H‖ ≤ 1; \|A_e\| ≤ Amax at odd μ | 83, 324 | yes |
+| 4 | the equations of DF, with the 1/n terms Y₁, Z₁, R₁ and the column of ω | 89–91, 109–127 | yes |
+| 5 | d₀, β, Op, opz | 215–216 | yes |
+| 6 | R: \|X F\| on the block, the norm outside it, the error of cZ | 321–323 | yes |
+| 7 | a column held by the matrices (block, next to it, up to M₂): \|X(Kh)\| on the block plus the rest | 325–326 | yes |
+| 8 | the paths that leave the harmonic box, and those that come back into the block | 341 | yes |
+| 9 | the paths that end above the power N₁ | 341 | yes |
+| 10 | the errors of the fields in a column (errf) | 327 | yes, see below |
+| 11 | the rounding of the matrix products (errV) | 327–330 | yes |
+| 12 | the column of ω | 344–346 | yes |
+| 13 | high powers, j ≥ J+2 | 348 | yes |
+| 14 | high harmonics past M₂, j ≤ J+1 | 349–356 | yes |
+| 15 | the second derivative, by Cauchy's estimate | 362–366, 167–180 | yes |
+| 16 | R + (Z−1)r + Cr²/2 < 0, Z + Cr < 1, Δ = 2π/(ω ∓ r) | 379–381 | yes |
+
+**Row 1.** For a change k of E the change of Φ is H(Z₁·B(W·Ik) + R₁k) with Z₁ = e u(1+e₁uE)Z and R₁ = e₁u(P−2E). Its
+norm is at most ½‖Z₁‖‖W‖ + ‖R₁‖ because ‖Ik‖ ≤ (ρ/2)‖k‖ and ‖B‖ ≤ 1/ρ. The code's q is above that, and the ball check
+on line 80 asserts that q holds at the far side of the ball.
+
+**Rows 7 to 9 (the columns next to the block).** No separate estimate serves them. The column (j, μ) with j = J+1 is
+computed by the matrices like a block column, and X′ is the identity outside the block. A path that leaves the harmonic
+box |μ| ≤ L_m has shifts of total size at least L_m+1−m, and 2L_m+2−m−M if it returns to the block. A path above N₁+1
+cannot come back, since Z₁ carries a factor u and only the last B lowers the power.
+
+**Row 10.** The term for the rounding of ω counts two factors 1/ω, and a path has more. The relative error of the
+float ω is at most 1.1×10⁻¹⁶, so about a hundred factors stay under the 10⁻¹³ added beside it. It holds numerically.
+
+**Row 13.** Every term of Kh sits at a power of at least j−1 ≥ J+1, outside the block. There |A_e| ≤ 1/(2J+3)+e and
+‖Id‖ ≤ ρ‖d‖/(2(J+3)).
+
+**Row 14.** Paths that shift the harmonic by at most k−1 end at |μ| ≥ M₂+2−k, outside the block for k ≤ M₂+1−M. There
+B·A_e without e is at most 1/(2x) + 1/x² with x = (M₂+2−k)ω. The part with e is at most e·min(1, (2p+1)/x) at the final
+power p ≤ J+1+q, and q ≤ y^q/(exp(1)·ln y) turns the rise q into a weighted norm. Longer paths are bounded by the
+weighted norms, and those that land in the block carry |X′A_e|. Each term decreases with |μ|, so μ = M₂+2 is the worst.
+
+**Row 15.** With |h| ≤ r₂ complex, |2j+2+iμω| falls by at most the factor 1−r₂/ω. `grow` solves a majorant with
+positive coefficients for the change of E, and it is a contraction. Cauchy's estimate on two circles of radius
+(r₂−r)/2 then gives 4·sup/(r₂−r)².
+
+The five classes (block, held by the matrices, high powers, high harmonics, ω) cover every column. Only μ > 0 is
+computed, since X′ commutes with the reflection μ → −μ.
