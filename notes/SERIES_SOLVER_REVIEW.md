@@ -20,8 +20,9 @@ here is a proof, and nothing excludes a further solution between these.
 
 ## What was reviewed, and by what
 
-The solver is `solver/inner_conv/ladder_newton.cpp` with its driver `ladder_climb.py`, on `origin/wip/i1326-rule`.
-It reports echoing solutions 8 to 11 of the center series at D = ∞. The states here were made with commit 47ee44188.
+The solver is `solver/inner_conv/ladder_newton.cpp` with its driver `ladder_climb.py`, on `origin/wip/i1326-rule`. It
+reports echoing solutions 8 to 11 of the center series at D = ∞. The states here were made with commit 47ee44188, and
+the review is of that commit. Main has since taken a later version of both files (read here at 64a117205).
 
 The second program is [series_state_check.py](../solver/inner_conv/series_state_check.py). It was written from
 [proof/A_all.md](../proof/A_all.md) 1 and 2 and [CONVERGENT_SERIES.md](CONVERGENT_SERIES.md) 1 to 3. The author's
@@ -141,8 +142,8 @@ gives the change of Δ at each step ([series_state_newton.csv](../solver/inner_c
 differences between cuts, not bounds: Δ does not approach its limit monotonically in M.
 
 The table `data/ladder_law_states.csv` of 47ee44188 gives solutions 9, 10 and 11 at M = 33. Those values are off by
-5×10⁻⁸, 3×10⁻⁷ and 9×10⁻⁸. A later commit of the same branch (8b87f81c0) replaces them by values at M = 41, which
-agree with the M = 41 values here to 2×10⁻⁹, the size of the J effect.
+5×10⁻⁸, 3×10⁻⁷ and 9×10⁻⁸. The table now on main holds values at M = 41 for them, which differ from the M = 49 values
+here by at most 5×10⁻⁹.
 
 ## Are 1 to 11 all different, and in order
 
@@ -183,9 +184,9 @@ e = 0 in the variable v. The angle grid has G = (3M + 5)/2 points on half a peri
    The exit code 1 and the words "no convergence" are the only signs. The driver does test the exit code and keeps a
    file only on 0 (`ladder_climb.py`, lines 65 to 68).
 
-A later commit (5049c4ce7) writes no file without convergence, which answers item 4, and requires the end residual
-to be below 10⁻¹², which covers part of item 3. I read its diff and did not run it. I did not review the other later
-commits of the solver.
+A later commit (5049c4ce7) writes no file without convergence, which answers item 4, and requires the end residual to be
+below 10⁻¹², which covers part of item 3. I read its diff and did not run it. It is not on main, where the solver still
+writes OUT without convergence and stops on the step of Y alone. I did not review the other later changes of the solver.
 
 **What the driver's own checks do not cover.**
 
@@ -213,4 +214,4 @@ error of the cut itself, in M, is much larger than the solver's tolerance and is
 - The fields at D = ∞ were checked on the M = 33 states only.
 - Finite D was checked at D = 1000 only, at M = 17 (M = 25 for solution 6).
 - Solutions 12 and above were not checked.
-- Solver commits after 47ee44188 were not reviewed.
+- Changes to the solver after 47ee44188 were not reviewed.
