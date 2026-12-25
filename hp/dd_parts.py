@@ -268,6 +268,7 @@ D_SITES = {
     "hp/plot_big_picture.py": "plotting",
     "hp/plot_conditioning.py": "plotting",
     "hp/plot_error_methods.py": "plotting",
+    "hp/plot_ladder.py": "plotting; the ladder's D are integers, and Delta is read as a double for the graph",
     "hp/plot_largeD_times.py": "plotting",
     "hp/plot_solver_limits.py": "plotting",
     "hp/plot_two_solutions.py": "a graph: axis positions, and sqrt(D - 2) as a scale of one curve",

@@ -1,0 +1,679 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="646" viewBox="0 0 900 646" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="900" height="646" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Where we have looked, at infinite dimension</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Shaded cells hold computed points. Numbers mark solutions; crosses are candidates that did not settle as harmonics were added.</text>
+<line x1="78.0" y1="98.0" x2="78.0" y2="568.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="78.0" y="583.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="324.7" y1="98.0" x2="324.7" y2="568.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="324.7" y="583.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="571.3" y1="98.0" x2="571.3" y2="568.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="571.3" y="583.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="818.0" y1="98.0" x2="818.0" y2="568.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="818.0" y="583.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="78.0" y1="568.0" x2="818.0" y2="568.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="72.0" y="572.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="78.0" y1="416.4" x2="818.0" y2="416.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="72.0" y="420.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="78.0" y1="264.8" x2="818.0" y2="264.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="72.0" y="268.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="78.0" y1="113.2" x2="818.0" y2="113.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="72.0" y="117.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="78.0" y1="568.0" x2="818.0" y2="568.0" stroke="#52514e" stroke-width="1"/>
+<line x1="78.0" y1="98.0" x2="78.0" y2="568.0" stroke="#52514e" stroke-width="1"/>
+<text x="448.0" y="602.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">strength at the center A</text>
+<text x="53.6" y="333.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 53.6 333.0)">frequency (solution 1 = 1)</text>
+<rect x="78" y="76" width="12" height="12" fill="#7a7668" fill-opacity="0.45"/>
+<text x="95.0" y="86.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">searched in earlier counts</text>
+<rect x="289.6" y="76" width="12" height="12" fill="#2a78d6" fill-opacity="0.45"/>
+<text x="306.6" y="86.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">closed count: only solution 1, 5 edge cells open</text>
+<rect x="646.4" y="76" width="12" height="12" fill="#eda100" fill-opacity="0.55"/>
+<text x="663.4" y="86.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">being searched now, no answer yet</text>
+<rect x="102.7" y="401.2" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.2, frequency 1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="102.7" y="386.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.2, frequency 1.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="102.7" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.2, frequency 1.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="102.7" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.2, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="102.7" y="340.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.2, frequency 1.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="102.7" y="325.4" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.2, frequency 1.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="102.7" y="310.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.2, frequency 1.6: 1 points, being searched now, no answer yet</title></rect>
+<rect x="102.7" y="295.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.2, frequency 1.7: 1 points, being searched now, no answer yet</title></rect>
+<rect x="102.7" y="279.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.2, frequency 1.8: 1 points, being searched now, no answer yet</title></rect>
+<rect x="102.7" y="264.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.2, frequency 1.9: 1 points, being searched now, no answer yet</title></rect>
+<rect x="102.7" y="249.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.2, frequency 2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="102.7" y="234.5" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.2, frequency 2.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="102.7" y="219.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.2, frequency 2.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="102.7" y="204.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.2, frequency 2.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="102.7" y="189.0" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.2, frequency 2.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="102.7" y="173.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.2, frequency 2.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="102.7" y="158.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.2, frequency 2.6: 1 points, being searched now, no answer yet</title></rect>
+<rect x="102.7" y="143.5" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.2, frequency 2.7: 1 points, being searched now, no answer yet</title></rect>
+<rect x="102.7" y="128.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.2, frequency 2.8: 1 points, being searched now, no answer yet</title></rect>
+<rect x="115.0" y="401.2" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.3, frequency 1: 2 points, being searched now, no answer yet</title></rect>
+<rect x="115.0" y="386.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.3, frequency 1.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="115.0" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.3, frequency 1.2: 2 points, being searched now, no answer yet</title></rect>
+<rect x="115.0" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.3, frequency 1.3: 2 points, being searched now, no answer yet</title></rect>
+<rect x="115.0" y="340.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.3, frequency 1.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="115.0" y="325.4" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.3, frequency 1.5: 2 points, being searched now, no answer yet</title></rect>
+<rect x="115.0" y="310.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.3, frequency 1.6: 2 points, being searched now, no answer yet</title></rect>
+<rect x="115.0" y="295.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.3, frequency 1.7: 1 points, being searched now, no answer yet</title></rect>
+<rect x="115.0" y="279.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.3, frequency 1.8: 2 points, being searched now, no answer yet</title></rect>
+<rect x="115.0" y="264.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.3, frequency 1.9: 1 points, being searched now, no answer yet</title></rect>
+<rect x="115.0" y="249.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.3, frequency 2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="115.0" y="234.5" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.3, frequency 2.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="115.0" y="219.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.3, frequency 2.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="115.0" y="204.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.3, frequency 2.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="115.0" y="189.0" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.3, frequency 2.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="115.0" y="173.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.3, frequency 2.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="115.0" y="158.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.3, frequency 2.6: 1 points, being searched now, no answer yet</title></rect>
+<rect x="127.3" y="401.2" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.4, frequency 1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="127.3" y="386.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.4, frequency 1.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="127.3" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.4, frequency 1.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="127.3" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.4, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="127.3" y="340.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.4, frequency 1.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="127.3" y="325.4" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.4, frequency 1.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="127.3" y="310.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.4, frequency 1.6: 1 points, being searched now, no answer yet</title></rect>
+<rect x="127.3" y="295.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.4, frequency 1.7: 1 points, being searched now, no answer yet</title></rect>
+<rect x="127.3" y="279.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.4, frequency 1.8: 1 points, being searched now, no answer yet</title></rect>
+<rect x="127.3" y="264.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.4, frequency 1.9: 1 points, being searched now, no answer yet</title></rect>
+<rect x="127.3" y="249.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.4, frequency 2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="127.3" y="234.5" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.4, frequency 2.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="127.3" y="219.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.4, frequency 2.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="127.3" y="204.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.4, frequency 2.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="127.3" y="189.0" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.4, frequency 2.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="127.3" y="173.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.4, frequency 2.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="139.7" y="401.2" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.5, frequency 1: 2 points, being searched now, no answer yet</title></rect>
+<rect x="139.7" y="386.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.5, frequency 1.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="139.7" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.5, frequency 1.2: 2 points, being searched now, no answer yet</title></rect>
+<rect x="139.7" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.5, frequency 1.3: 2 points, being searched now, no answer yet</title></rect>
+<rect x="139.7" y="340.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.5, frequency 1.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="139.7" y="325.4" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.5, frequency 1.5: 2 points, being searched now, no answer yet</title></rect>
+<rect x="139.7" y="310.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.5, frequency 1.6: 2 points, being searched now, no answer yet</title></rect>
+<rect x="139.7" y="295.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.5, frequency 1.7: 1 points, being searched now, no answer yet</title></rect>
+<rect x="139.7" y="279.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.5, frequency 1.8: 1 points, being searched now, no answer yet</title></rect>
+<rect x="139.7" y="264.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.5, frequency 1.9: 1 points, being searched now, no answer yet</title></rect>
+<rect x="139.7" y="249.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.5, frequency 2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="139.7" y="234.5" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.5, frequency 2.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="139.7" y="219.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.5, frequency 2.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="139.7" y="204.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.5, frequency 2.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="139.7" y="189.0" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.5, frequency 2.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="139.7" y="173.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.5, frequency 2.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="152.0" y="401.2" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.6, frequency 1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="152.0" y="386.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.6, frequency 1.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="152.0" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.6, frequency 1.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="152.0" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.6, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="152.0" y="340.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.6, frequency 1.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="152.0" y="325.4" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.6, frequency 1.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="152.0" y="310.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.6, frequency 1.6: 1 points, being searched now, no answer yet</title></rect>
+<rect x="152.0" y="295.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.6, frequency 1.7: 1 points, being searched now, no answer yet</title></rect>
+<rect x="152.0" y="279.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.6, frequency 1.8: 1 points, being searched now, no answer yet</title></rect>
+<rect x="152.0" y="264.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.6, frequency 1.9: 1 points, being searched now, no answer yet</title></rect>
+<rect x="152.0" y="249.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.6, frequency 2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="152.0" y="234.5" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.6, frequency 2.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="152.0" y="219.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.6, frequency 2.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="152.0" y="204.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.6, frequency 2.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="152.0" y="189.0" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.6, frequency 2.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="152.0" y="173.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.6, frequency 2.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="152.0" y="158.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.6, frequency 2.6: 1 points, being searched now, no answer yet</title></rect>
+<rect x="164.3" y="401.2" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.7, frequency 1: 2 points, being searched now, no answer yet</title></rect>
+<rect x="164.3" y="386.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.7, frequency 1.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="164.3" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.7, frequency 1.2: 2 points, being searched now, no answer yet</title></rect>
+<rect x="164.3" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.7, frequency 1.3: 2 points, being searched now, no answer yet</title></rect>
+<rect x="164.3" y="340.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.7, frequency 1.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="164.3" y="325.4" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.7, frequency 1.5: 2 points, being searched now, no answer yet</title></rect>
+<rect x="164.3" y="310.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.7, frequency 1.6: 2 points, being searched now, no answer yet</title></rect>
+<rect x="164.3" y="295.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.7, frequency 1.7: 1 points, being searched now, no answer yet</title></rect>
+<rect x="164.3" y="279.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.7, frequency 1.8: 1 points, being searched now, no answer yet</title></rect>
+<rect x="164.3" y="264.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.7, frequency 1.9: 1 points, being searched now, no answer yet</title></rect>
+<rect x="164.3" y="249.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.7, frequency 2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="164.3" y="234.5" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.7, frequency 2.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="164.3" y="219.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.7, frequency 2.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="164.3" y="204.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.7, frequency 2.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="164.3" y="189.0" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.7, frequency 2.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="164.3" y="173.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.7, frequency 2.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="176.7" y="401.2" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.8, frequency 1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="176.7" y="386.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.8, frequency 1.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="176.7" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.8, frequency 1.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="176.7" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.8, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="176.7" y="340.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.8, frequency 1.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="176.7" y="325.4" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.8, frequency 1.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="176.7" y="310.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.8, frequency 1.6: 1 points, being searched now, no answer yet</title></rect>
+<rect x="176.7" y="295.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.8, frequency 1.7: 1 points, being searched now, no answer yet</title></rect>
+<rect x="176.7" y="279.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.8, frequency 1.8: 1 points, being searched now, no answer yet</title></rect>
+<rect x="176.7" y="264.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.8, frequency 1.9: 1 points, being searched now, no answer yet</title></rect>
+<rect x="176.7" y="249.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.8, frequency 2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="176.7" y="234.5" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.8, frequency 2.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="176.7" y="219.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.8, frequency 2.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="176.7" y="204.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.8, frequency 2.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="176.7" y="189.0" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.8, frequency 2.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="176.7" y="173.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.8, frequency 2.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="189.0" y="401.2" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.9, frequency 1: 2 points, being searched now, no answer yet</title></rect>
+<rect x="189.0" y="386.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.9, frequency 1.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="189.0" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.9, frequency 1.2: 2 points, being searched now, no answer yet</title></rect>
+<rect x="189.0" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.9, frequency 1.3: 2 points, being searched now, no answer yet</title></rect>
+<rect x="189.0" y="340.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.9, frequency 1.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="189.0" y="325.4" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.9, frequency 1.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="189.0" y="310.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.9, frequency 1.6: 1 points, being searched now, no answer yet</title></rect>
+<rect x="189.0" y="295.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.9, frequency 1.7: 1 points, being searched now, no answer yet</title></rect>
+<rect x="189.0" y="279.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.9, frequency 1.8: 1 points, being searched now, no answer yet</title></rect>
+<rect x="189.0" y="264.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.9, frequency 1.9: 1 points, being searched now, no answer yet</title></rect>
+<rect x="189.0" y="249.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.9, frequency 2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="189.0" y="234.5" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.9, frequency 2.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="189.0" y="219.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.9, frequency 2.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="189.0" y="204.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.9, frequency 2.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="189.0" y="189.0" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.9, frequency 2.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="189.0" y="173.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 0.9, frequency 2.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="201.3" y="401.2" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1, frequency 1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="201.3" y="386.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1, frequency 1.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="201.3" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1, frequency 1.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="201.3" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="201.3" y="340.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1, frequency 1.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="201.3" y="325.4" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1, frequency 1.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="201.3" y="310.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1, frequency 1.6: 1 points, being searched now, no answer yet</title></rect>
+<rect x="201.3" y="295.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1, frequency 1.7: 1 points, being searched now, no answer yet</title></rect>
+<rect x="201.3" y="279.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1, frequency 1.8: 1 points, being searched now, no answer yet</title></rect>
+<rect x="201.3" y="264.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1, frequency 1.9: 1 points, being searched now, no answer yet</title></rect>
+<rect x="201.3" y="249.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1, frequency 2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="201.3" y="234.5" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1, frequency 2.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="201.3" y="219.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1, frequency 2.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="201.3" y="204.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1, frequency 2.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="201.3" y="189.0" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1, frequency 2.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="201.3" y="173.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1, frequency 2.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="213.7" y="401.2" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.1, frequency 1: 2 points, being searched now, no answer yet</title></rect>
+<rect x="213.7" y="386.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.1, frequency 1.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="213.7" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.1, frequency 1.2: 2 points, being searched now, no answer yet</title></rect>
+<rect x="213.7" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.1, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="213.7" y="340.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.1, frequency 1.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="213.7" y="325.4" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.1, frequency 1.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="213.7" y="310.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.1, frequency 1.6: 1 points, being searched now, no answer yet</title></rect>
+<rect x="213.7" y="295.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.1, frequency 1.7: 1 points, being searched now, no answer yet</title></rect>
+<rect x="213.7" y="279.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.1, frequency 1.8: 1 points, being searched now, no answer yet</title></rect>
+<rect x="213.7" y="264.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.1, frequency 1.9: 1 points, being searched now, no answer yet</title></rect>
+<rect x="213.7" y="249.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.1, frequency 2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="213.7" y="234.5" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.1, frequency 2.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="213.7" y="219.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.1, frequency 2.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="213.7" y="204.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.1, frequency 2.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="213.7" y="189.0" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.1, frequency 2.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="213.7" y="173.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.1, frequency 2.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="226.0" y="401.2" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.2, frequency 1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="226.0" y="386.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.2, frequency 1.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="226.0" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.2, frequency 1.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="226.0" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.2, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="226.0" y="340.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.2, frequency 1.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="226.0" y="325.4" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.2, frequency 1.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="226.0" y="310.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.2, frequency 1.6: 1 points, being searched now, no answer yet</title></rect>
+<rect x="226.0" y="295.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.2, frequency 1.7: 1 points, being searched now, no answer yet</title></rect>
+<rect x="226.0" y="279.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.2, frequency 1.8: 1 points, being searched now, no answer yet</title></rect>
+<rect x="226.0" y="264.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.2, frequency 1.9: 1 points, being searched now, no answer yet</title></rect>
+<rect x="226.0" y="249.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.2, frequency 2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="226.0" y="234.5" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.2, frequency 2.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="226.0" y="219.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.2, frequency 2.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="226.0" y="204.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.2, frequency 2.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="226.0" y="189.0" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.2, frequency 2.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="226.0" y="173.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.2, frequency 2.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="238.3" y="401.2" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.3, frequency 1: 2 points, being searched now, no answer yet</title></rect>
+<rect x="238.3" y="386.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.3, frequency 1.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="238.3" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.3, frequency 1.2: 2 points, being searched now, no answer yet</title></rect>
+<rect x="238.3" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.3, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="238.3" y="340.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.3, frequency 1.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="238.3" y="325.4" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.3, frequency 1.5: 2 points, being searched now, no answer yet</title></rect>
+<rect x="238.3" y="310.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.3, frequency 1.6: 1 points, being searched now, no answer yet</title></rect>
+<rect x="238.3" y="295.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.3, frequency 1.7: 1 points, being searched now, no answer yet</title></rect>
+<rect x="238.3" y="279.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.3, frequency 1.8: 1 points, being searched now, no answer yet</title></rect>
+<rect x="238.3" y="264.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.3, frequency 1.9: 1 points, being searched now, no answer yet</title></rect>
+<rect x="238.3" y="249.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.3, frequency 2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="238.3" y="234.5" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.3, frequency 2.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="238.3" y="219.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.3, frequency 2.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="238.3" y="204.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.3, frequency 2.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="238.3" y="189.0" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.3, frequency 2.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="238.3" y="173.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.3, frequency 2.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="250.7" y="401.2" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.4, frequency 1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="250.7" y="386.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.4, frequency 1.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="250.7" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.4, frequency 1.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="250.7" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.4, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="250.7" y="340.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.4, frequency 1.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="250.7" y="325.4" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.4, frequency 1.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="250.7" y="310.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.4, frequency 1.6: 1 points, being searched now, no answer yet</title></rect>
+<rect x="250.7" y="295.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.4, frequency 1.7: 1 points, being searched now, no answer yet</title></rect>
+<rect x="250.7" y="279.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.4, frequency 1.8: 1 points, being searched now, no answer yet</title></rect>
+<rect x="250.7" y="264.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.4, frequency 1.9: 1 points, being searched now, no answer yet</title></rect>
+<rect x="250.7" y="249.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.4, frequency 2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="250.7" y="234.5" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.4, frequency 2.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="250.7" y="219.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.4, frequency 2.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="250.7" y="204.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.4, frequency 2.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="250.7" y="189.0" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.4, frequency 2.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="250.7" y="173.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.4, frequency 2.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="263.0" y="401.2" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.5, frequency 1: 2 points, being searched now, no answer yet</title></rect>
+<rect x="263.0" y="386.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.5, frequency 1.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="263.0" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.5, frequency 1.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="263.0" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.5, frequency 1.3: 2 points, being searched now, no answer yet</title></rect>
+<rect x="263.0" y="340.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.5, frequency 1.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="263.0" y="325.4" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.5, frequency 1.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="263.0" y="310.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.5, frequency 1.6: 1 points, being searched now, no answer yet</title></rect>
+<rect x="263.0" y="295.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.5, frequency 1.7: 1 points, being searched now, no answer yet</title></rect>
+<rect x="263.0" y="279.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.5, frequency 1.8: 1 points, being searched now, no answer yet</title></rect>
+<rect x="263.0" y="264.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.5, frequency 1.9: 1 points, being searched now, no answer yet</title></rect>
+<rect x="263.0" y="249.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.5, frequency 2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="263.0" y="234.5" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.5, frequency 2.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="263.0" y="219.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.5, frequency 2.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="263.0" y="204.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.5, frequency 2.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="263.0" y="189.0" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.5, frequency 2.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="263.0" y="173.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.5, frequency 2.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="275.3" y="401.2" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.6, frequency 1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="275.3" y="386.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.6, frequency 1.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="275.3" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.6, frequency 1.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="275.3" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.6, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="275.3" y="340.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.6, frequency 1.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="275.3" y="325.4" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.6, frequency 1.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="275.3" y="310.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.6, frequency 1.6: 1 points, being searched now, no answer yet</title></rect>
+<rect x="275.3" y="295.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.6, frequency 1.7: 1 points, being searched now, no answer yet</title></rect>
+<rect x="275.3" y="279.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.6, frequency 1.8: 1 points, being searched now, no answer yet</title></rect>
+<rect x="275.3" y="264.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.6, frequency 1.9: 1 points, being searched now, no answer yet</title></rect>
+<rect x="275.3" y="249.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.6, frequency 2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="275.3" y="234.5" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.6, frequency 2.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="275.3" y="219.3" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.6, frequency 2.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="275.3" y="204.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.6, frequency 2.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="275.3" y="189.0" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.6, frequency 2.4: 1 points, being searched now, no answer yet</title></rect>
+<rect x="275.3" y="173.8" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.6, frequency 2.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="287.7" y="401.2" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.7, frequency 1: 2 points, being searched now, no answer yet</title></rect>
+<rect x="287.7" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.7, frequency 1.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="300.0" y="401.2" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.8, frequency 1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="300.0" y="386.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.8, frequency 1.1: 1 points, being searched now, no answer yet</title></rect>
+<rect x="312.3" y="552.8" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 1.9, frequency 0: 9 points, searched in earlier counts</title></rect>
+<rect x="312.3" y="537.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 1.9, frequency 0.1: 15 points, searched in earlier counts</title></rect>
+<rect x="312.3" y="522.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 1.9, frequency 0.2: 92 points, searched in earlier counts</title></rect>
+<rect x="312.3" y="507.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 1.9, frequency 0.3: 90 points, searched in earlier counts</title></rect>
+<rect x="312.3" y="492.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 1.9, frequency 0.4: 90 points, searched in earlier counts</title></rect>
+<rect x="312.3" y="477.0" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 1.9, frequency 0.5: 90 points, searched in earlier counts</title></rect>
+<rect x="312.3" y="461.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 1.9, frequency 0.6: 90 points, searched in earlier counts</title></rect>
+<rect x="312.3" y="446.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 1.9, frequency 0.7: 90 points, searched in earlier counts</title></rect>
+<rect x="312.3" y="431.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 1.9, frequency 0.8: 60 points, searched in earlier counts</title></rect>
+<rect x="312.3" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 1.9, frequency 0.9: 30 points, searched in earlier counts</title></rect>
+<rect x="312.3" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 1.9, frequency 1: 30 points, searched in earlier counts</title></rect>
+<rect x="312.3" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 1.9, frequency 1.1: 15 points, searched in earlier counts</title></rect>
+<rect x="312.3" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 1.9, frequency 1.2: 1 points, being searched now, no answer yet</title></rect>
+<rect x="324.7" y="552.8" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2, frequency 0: 167 points, searched in earlier counts</title></rect>
+<rect x="324.7" y="537.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2, frequency 0.1: 19 points, searched in earlier counts</title></rect>
+<rect x="324.7" y="522.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2, frequency 0.2: 91 points, searched in earlier counts</title></rect>
+<rect x="324.7" y="507.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2, frequency 0.3: 90 points, searched in earlier counts</title></rect>
+<rect x="324.7" y="492.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2, frequency 0.4: 90 points, searched in earlier counts</title></rect>
+<rect x="324.7" y="477.0" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2, frequency 0.5: 90 points, searched in earlier counts</title></rect>
+<rect x="324.7" y="461.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2, frequency 0.6: 90 points, searched in earlier counts</title></rect>
+<rect x="324.7" y="446.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2, frequency 0.7: 90 points, searched in earlier counts</title></rect>
+<rect x="324.7" y="431.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2, frequency 0.8: 75 points, searched in earlier counts</title></rect>
+<rect x="324.7" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2, frequency 0.9: 30 points, searched in earlier counts</title></rect>
+<rect x="324.7" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2, frequency 1: 30 points, searched in earlier counts</title></rect>
+<rect x="324.7" y="386.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 2, frequency 1.1: 2 points, being searched now, no answer yet</title></rect>
+<rect x="324.7" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 2, frequency 1.2: 2 points, being searched now, no answer yet</title></rect>
+<rect x="337.0" y="552.8" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.1, frequency 0: 143 points, searched in earlier counts</title></rect>
+<rect x="337.0" y="537.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.1, frequency 0.1: 47 points, searched in earlier counts</title></rect>
+<rect x="337.0" y="522.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.1, frequency 0.2: 46 points, searched in earlier counts</title></rect>
+<rect x="337.0" y="507.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.1, frequency 0.3: 32 points, searched in earlier counts</title></rect>
+<rect x="337.0" y="492.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.1, frequency 0.4: 30 points, searched in earlier counts</title></rect>
+<rect x="337.0" y="477.0" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.1, frequency 0.5: 30 points, searched in earlier counts</title></rect>
+<rect x="337.0" y="461.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.1, frequency 0.6: 30 points, searched in earlier counts</title></rect>
+<rect x="337.0" y="446.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.1, frequency 0.7: 30 points, searched in earlier counts</title></rect>
+<rect x="337.0" y="431.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.1, frequency 0.8: 30 points, searched in earlier counts</title></rect>
+<rect x="337.0" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.1, frequency 0.9: 30 points, searched in earlier counts</title></rect>
+<rect x="337.0" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.1, frequency 1: 30 points, searched in earlier counts</title></rect>
+<rect x="337.0" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.1, frequency 1.1: 15 points, searched in earlier counts</title></rect>
+<rect x="337.0" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 2.1, frequency 1.2: 2 points, being searched now, no answer yet</title></rect>
+<rect x="337.0" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 2.1, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="349.3" y="552.8" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.2, frequency 0: 48 points, searched in earlier counts</title></rect>
+<rect x="349.3" y="537.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.2, frequency 0.1: 39 points, searched in earlier counts</title></rect>
+<rect x="349.3" y="522.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.2, frequency 0.2: 36 points, searched in earlier counts</title></rect>
+<rect x="349.3" y="507.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.2, frequency 0.3: 111 points, searched in earlier counts</title></rect>
+<rect x="349.3" y="492.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.2, frequency 0.4: 90 points, searched in earlier counts</title></rect>
+<rect x="349.3" y="477.0" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.2, frequency 0.5: 90 points, searched in earlier counts</title></rect>
+<rect x="349.3" y="461.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.2, frequency 0.6: 90 points, searched in earlier counts</title></rect>
+<rect x="349.3" y="446.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.2, frequency 0.7: 105 points, searched in earlier counts</title></rect>
+<rect x="349.3" y="431.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.2, frequency 0.8: 120 points, searched in earlier counts</title></rect>
+<rect x="349.3" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.2, frequency 0.9: 90 points, searched in earlier counts</title></rect>
+<rect x="349.3" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.2, frequency 1: 60 points, searched in earlier counts</title></rect>
+<rect x="349.3" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.2, frequency 1.1: 15 points, searched in earlier counts</title></rect>
+<rect x="349.3" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 2.2, frequency 1.2: 2 points, being searched now, no answer yet</title></rect>
+<rect x="349.3" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 2.2, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="361.7" y="552.8" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.3, frequency 0: 610 points, searched in earlier counts</title></rect>
+<rect x="361.7" y="537.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.3, frequency 0.1: 448 points, searched in earlier counts</title></rect>
+<rect x="361.7" y="522.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.3, frequency 0.2: 50 points, searched in earlier counts</title></rect>
+<rect x="361.7" y="507.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.3, frequency 0.3: 64 points, searched in earlier counts</title></rect>
+<rect x="361.7" y="492.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.3, frequency 0.4: 60 points, searched in earlier counts</title></rect>
+<rect x="361.7" y="477.0" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.3, frequency 0.5: 60 points, searched in earlier counts</title></rect>
+<rect x="361.7" y="461.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.3, frequency 0.6: 60 points, searched in earlier counts</title></rect>
+<rect x="361.7" y="446.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.3, frequency 0.7: 60 points, searched in earlier counts</title></rect>
+<rect x="361.7" y="431.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.3, frequency 0.8: 60 points, searched in earlier counts</title></rect>
+<rect x="361.7" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.3, frequency 0.9: 45 points, searched in earlier counts</title></rect>
+<rect x="361.7" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.3, frequency 1: 30 points, searched in earlier counts</title></rect>
+<rect x="361.7" y="386.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 2.3, frequency 1.1: 2 points, being searched now, no answer yet</title></rect>
+<rect x="361.7" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 2.3, frequency 1.2: 2 points, being searched now, no answer yet</title></rect>
+<rect x="361.7" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 2.3, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="374.0" y="552.8" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.4, frequency 0: 12 points, searched in earlier counts</title></rect>
+<rect x="374.0" y="537.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.4, frequency 0.1: 158 points, searched in earlier counts</title></rect>
+<rect x="374.0" y="522.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.4, frequency 0.2: 44 points, searched in earlier counts</title></rect>
+<rect x="374.0" y="507.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.4, frequency 0.3: 44 points, searched in earlier counts</title></rect>
+<rect x="374.0" y="492.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.4, frequency 0.4: 94 points, searched in earlier counts</title></rect>
+<rect x="374.0" y="477.0" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.4, frequency 0.5: 90 points, searched in earlier counts</title></rect>
+<rect x="374.0" y="461.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.4, frequency 0.6: 90 points, searched in earlier counts</title></rect>
+<rect x="374.0" y="446.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.4, frequency 0.7: 105 points, searched in earlier counts</title></rect>
+<rect x="374.0" y="431.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.4, frequency 0.8: 180 points, searched in earlier counts</title></rect>
+<rect x="374.0" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.4, frequency 0.9: 120 points, searched in earlier counts</title></rect>
+<rect x="374.0" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.4, frequency 1: 90 points, searched in earlier counts</title></rect>
+<rect x="374.0" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.4, frequency 1.1: 15 points, searched in earlier counts</title></rect>
+<rect x="374.0" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 2.4, frequency 1.2: 2 points, being searched now, no answer yet</title></rect>
+<rect x="374.0" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 2.4, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="386.3" y="552.8" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.5, frequency 0: 1 points, searched in earlier counts</title></rect>
+<rect x="386.3" y="537.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.5, frequency 0.1: 52 points, searched in earlier counts</title></rect>
+<rect x="386.3" y="522.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.5, frequency 0.2: 578 points, searched in earlier counts</title></rect>
+<rect x="386.3" y="507.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.5, frequency 0.3: 18 points, searched in earlier counts</title></rect>
+<rect x="386.3" y="492.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.5, frequency 0.4: 124 points, searched in earlier counts</title></rect>
+<rect x="386.3" y="477.0" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.5, frequency 0.5: 90 points, searched in earlier counts</title></rect>
+<rect x="386.3" y="461.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.5, frequency 0.6: 90 points, searched in earlier counts</title></rect>
+<rect x="386.3" y="446.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.5, frequency 0.7: 105 points, searched in earlier counts</title></rect>
+<rect x="386.3" y="431.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.5, frequency 0.8: 495 points, searched in earlier counts</title></rect>
+<rect x="386.3" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.5, frequency 0.9: 510 points, searched in earlier counts</title></rect>
+<rect x="386.3" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.5, frequency 1: 210 points, searched in earlier counts</title></rect>
+<rect x="386.3" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.5, frequency 1.1: 132 points, searched in earlier counts</title></rect>
+<rect x="386.3" y="370.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.5, frequency 1.2: 20 points, searched in earlier counts</title></rect>
+<rect x="386.3" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 2.5, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="398.7" y="537.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.6, frequency 0.1: 9 points, searched in earlier counts</title></rect>
+<rect x="398.7" y="522.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.6, frequency 0.2: 616 points, searched in earlier counts</title></rect>
+<rect x="398.7" y="507.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.6, frequency 0.3: 34 points, searched in earlier counts</title></rect>
+<rect x="398.7" y="492.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.6, frequency 0.4: 86 points, searched in earlier counts</title></rect>
+<rect x="398.7" y="477.0" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.6, frequency 0.5: 34 points, searched in earlier counts</title></rect>
+<rect x="398.7" y="461.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.6, frequency 0.6: 30 points, searched in earlier counts</title></rect>
+<rect x="398.7" y="446.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.6, frequency 0.7: 30 points, searched in earlier counts</title></rect>
+<rect x="398.7" y="431.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.6, frequency 0.8: 270 points, searched in earlier counts</title></rect>
+<rect x="398.7" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.6, frequency 0.9: 840 points, searched in earlier counts</title></rect>
+<rect x="398.7" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.6, frequency 1: 496 points, searched in earlier counts</title></rect>
+<rect x="398.7" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.6, frequency 1.1: 130 points, searched in earlier counts</title></rect>
+<rect x="398.7" y="370.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.6, frequency 1.2: 20 points, searched in earlier counts</title></rect>
+<rect x="398.7" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 2.6, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="411.0" y="537.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.7, frequency 0.1: 5 points, searched in earlier counts</title></rect>
+<rect x="411.0" y="522.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.7, frequency 0.2: 37 points, searched in earlier counts</title></rect>
+<rect x="411.0" y="507.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.7, frequency 0.3: 30 points, searched in earlier counts</title></rect>
+<rect x="411.0" y="492.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.7, frequency 0.4: 32 points, searched in earlier counts</title></rect>
+<rect x="411.0" y="477.0" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.7, frequency 0.5: 96 points, searched in earlier counts</title></rect>
+<rect x="411.0" y="461.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.7, frequency 0.6: 90 points, searched in earlier counts</title></rect>
+<rect x="411.0" y="446.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.7, frequency 0.7: 90 points, searched in earlier counts</title></rect>
+<rect x="411.0" y="431.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.7, frequency 0.8: 120 points, searched in earlier counts</title></rect>
+<rect x="411.0" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.7, frequency 0.9: 765 points, searched in earlier counts</title></rect>
+<rect x="411.0" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.7, frequency 1: 6641 points, searched in earlier counts</title></rect>
+<rect x="411.0" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.7, frequency 1.1: 72 points, searched in earlier counts</title></rect>
+<rect x="411.0" y="370.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.7, frequency 1.2: 20 points, searched in earlier counts</title></rect>
+<rect x="411.0" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 2.7, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="423.3" y="522.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.8, frequency 0.2: 1976 points, searched in earlier counts</title></rect>
+<rect x="423.3" y="507.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.8, frequency 0.3: 8 points, searched in earlier counts</title></rect>
+<rect x="423.3" y="492.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.8, frequency 0.4: 8 points, searched in earlier counts</title></rect>
+<rect x="423.3" y="477.0" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.8, frequency 0.5: 62 points, searched in earlier counts</title></rect>
+<rect x="423.3" y="461.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.8, frequency 0.6: 60 points, searched in earlier counts</title></rect>
+<rect x="423.3" y="446.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.8, frequency 0.7: 60 points, searched in earlier counts</title></rect>
+<rect x="423.3" y="431.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.8, frequency 0.8: 150 points, searched in earlier counts</title></rect>
+<rect x="423.3" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.8, frequency 0.9: 315 points, searched in earlier counts</title></rect>
+<rect x="423.3" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.8, frequency 1: 364 points, searched in earlier counts</title></rect>
+<rect x="423.3" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.8, frequency 1.1: 102 points, searched in earlier counts</title></rect>
+<rect x="423.3" y="370.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.8, frequency 1.2: 20 points, searched in earlier counts</title></rect>
+<rect x="423.3" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 2.8, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="435.7" y="522.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.9, frequency 0.2: 2283 points, searched in earlier counts</title></rect>
+<rect x="435.7" y="507.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.9, frequency 0.3: 626 points, searched in earlier counts</title></rect>
+<rect x="435.7" y="492.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.9, frequency 0.4: 78 points, searched in earlier counts</title></rect>
+<rect x="435.7" y="477.0" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.9, frequency 0.5: 42 points, searched in earlier counts</title></rect>
+<rect x="435.7" y="461.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.9, frequency 0.6: 72 points, searched in earlier counts</title></rect>
+<rect x="435.7" y="446.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.9, frequency 0.7: 124 points, searched in earlier counts</title></rect>
+<rect x="435.7" y="431.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.9, frequency 0.8: 150 points, searched in earlier counts</title></rect>
+<rect x="435.7" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.9, frequency 0.9: 165 points, searched in earlier counts</title></rect>
+<rect x="435.7" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.9, frequency 1: 140 points, searched in earlier counts</title></rect>
+<rect x="435.7" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 2.9, frequency 1.1: 55 points, searched in earlier counts</title></rect>
+<rect x="435.7" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 2.9, frequency 1.2: 2 points, being searched now, no answer yet</title></rect>
+<rect x="435.7" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 2.9, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="448.0" y="522.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3, frequency 0.2: 870 points, searched in earlier counts</title></rect>
+<rect x="448.0" y="507.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3, frequency 0.3: 374 points, searched in earlier counts</title></rect>
+<rect x="448.0" y="492.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3, frequency 0.4: 102 points, searched in earlier counts</title></rect>
+<rect x="448.0" y="477.0" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3, frequency 0.5: 36 points, searched in earlier counts</title></rect>
+<rect x="448.0" y="461.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3, frequency 0.6: 62 points, searched in earlier counts</title></rect>
+<rect x="448.0" y="446.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3, frequency 0.7: 96 points, searched in earlier counts</title></rect>
+<rect x="448.0" y="431.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3, frequency 0.8: 120 points, searched in earlier counts</title></rect>
+<rect x="448.0" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3, frequency 0.9: 120 points, searched in earlier counts</title></rect>
+<rect x="448.0" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3, frequency 1: 127 points, searched in earlier counts</title></rect>
+<rect x="448.0" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3, frequency 1.1: 72 points, searched in earlier counts</title></rect>
+<rect x="448.0" y="370.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3, frequency 1.2: 37 points, searched in earlier counts</title></rect>
+<rect x="448.0" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 3, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="460.3" y="522.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.1, frequency 0.2: 3890 points, searched in earlier counts</title></rect>
+<rect x="460.3" y="507.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.1, frequency 0.3: 722 points, searched in earlier counts</title></rect>
+<rect x="460.3" y="492.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.1, frequency 0.4: 145 points, searched in earlier counts</title></rect>
+<rect x="460.3" y="477.0" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.1, frequency 0.5: 48 points, searched in earlier counts</title></rect>
+<rect x="460.3" y="461.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.1, frequency 0.6: 188 points, searched in earlier counts</title></rect>
+<rect x="460.3" y="446.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.1, frequency 0.7: 200 points, searched in earlier counts</title></rect>
+<rect x="460.3" y="431.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.1, frequency 0.8: 84 points, searched in earlier counts</title></rect>
+<rect x="460.3" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.1, frequency 0.9: 58 points, searched in earlier counts</title></rect>
+<rect x="460.3" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.1, frequency 1: 56 points, searched in earlier counts</title></rect>
+<rect x="460.3" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.1, frequency 1.1: 28 points, searched in earlier counts</title></rect>
+<rect x="460.3" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 3.1, frequency 1.2: 2 points, being searched now, no answer yet</title></rect>
+<rect x="460.3" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 3.1, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="472.7" y="522.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.2, frequency 0.2: 645 points, searched in earlier counts</title></rect>
+<rect x="472.7" y="507.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.2, frequency 0.3: 3101 points, searched in earlier counts</title></rect>
+<rect x="472.7" y="492.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.2, frequency 0.4: 239 points, searched in earlier counts</title></rect>
+<rect x="472.7" y="477.0" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.2, frequency 0.5: 49 points, searched in earlier counts</title></rect>
+<rect x="472.7" y="461.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.2, frequency 0.6: 180 points, searched in earlier counts</title></rect>
+<rect x="472.7" y="446.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.2, frequency 0.7: 176 points, searched in earlier counts</title></rect>
+<rect x="472.7" y="431.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.2, frequency 0.8: 102 points, searched in earlier counts</title></rect>
+<rect x="472.7" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.2, frequency 0.9: 64 points, searched in earlier counts</title></rect>
+<rect x="472.7" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.2, frequency 1: 56 points, searched in earlier counts</title></rect>
+<rect x="472.7" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.2, frequency 1.1: 11 points, searched in earlier counts</title></rect>
+<rect x="472.7" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 3.2, frequency 1.2: 2 points, being searched now, no answer yet</title></rect>
+<rect x="472.7" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 3.2, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="485.0" y="522.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.3, frequency 0.2: 3739 points, searched in earlier counts</title></rect>
+<rect x="485.0" y="507.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.3, frequency 0.3: 642 points, searched in earlier counts</title></rect>
+<rect x="485.0" y="492.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.3, frequency 0.4: 261 points, searched in earlier counts</title></rect>
+<rect x="485.0" y="477.0" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.3, frequency 0.5: 56 points, searched in earlier counts</title></rect>
+<rect x="485.0" y="461.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.3, frequency 0.6: 180 points, searched in earlier counts</title></rect>
+<rect x="485.0" y="446.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.3, frequency 0.7: 66 points, searched in earlier counts</title></rect>
+<rect x="485.0" y="431.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.3, frequency 0.8: 45 points, searched in earlier counts</title></rect>
+<rect x="485.0" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.3, frequency 0.9: 32 points, searched in earlier counts</title></rect>
+<rect x="485.0" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.3, frequency 1: 30 points, searched in earlier counts</title></rect>
+<rect x="485.0" y="386.1" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 3.3, frequency 1.1: 2 points, being searched now, no answer yet</title></rect>
+<rect x="485.0" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 3.3, frequency 1.2: 2 points, being searched now, no answer yet</title></rect>
+<rect x="485.0" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 3.3, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="497.3" y="522.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.4, frequency 0.2: 349 points, searched in earlier counts</title></rect>
+<rect x="497.3" y="507.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.4, frequency 0.3: 3267 points, searched in earlier counts</title></rect>
+<rect x="497.3" y="492.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.4, frequency 0.4: 144 points, searched in earlier counts</title></rect>
+<rect x="497.3" y="477.0" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.4, frequency 0.5: 147 points, searched in earlier counts</title></rect>
+<rect x="497.3" y="461.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.4, frequency 0.6: 160 points, searched in earlier counts</title></rect>
+<rect x="497.3" y="446.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.4, frequency 0.7: 180 points, searched in earlier counts</title></rect>
+<rect x="497.3" y="431.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.4, frequency 0.8: 181 points, searched in earlier counts</title></rect>
+<rect x="497.3" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.4, frequency 0.9: 155 points, searched in earlier counts</title></rect>
+<rect x="497.3" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.4, frequency 1: 118 points, searched in earlier counts</title></rect>
+<rect x="497.3" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.4, frequency 1.1: 25 points, searched in earlier counts</title></rect>
+<rect x="497.3" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 3.4, frequency 1.2: 2 points, being searched now, no answer yet</title></rect>
+<rect x="497.3" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 3.4, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="509.7" y="522.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.5, frequency 0.2: 2291 points, searched in earlier counts</title></rect>
+<rect x="509.7" y="507.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.5, frequency 0.3: 880 points, searched in earlier counts</title></rect>
+<rect x="509.7" y="492.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.5, frequency 0.4: 2314 points, searched in earlier counts</title></rect>
+<rect x="509.7" y="477.0" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.5, frequency 0.5: 396 points, searched in earlier counts</title></rect>
+<rect x="509.7" y="461.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.5, frequency 0.6: 264 points, searched in earlier counts</title></rect>
+<rect x="509.7" y="446.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.5, frequency 0.7: 264 points, searched in earlier counts</title></rect>
+<rect x="509.7" y="431.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.5, frequency 0.8: 264 points, searched in earlier counts</title></rect>
+<rect x="509.7" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.5, frequency 0.9: 271 points, searched in earlier counts</title></rect>
+<rect x="509.7" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.5, frequency 1: 234 points, searched in earlier counts</title></rect>
+<rect x="509.7" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.5, frequency 1.1: 24 points, searched in earlier counts</title></rect>
+<rect x="509.7" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 3.5, frequency 1.2: 2 points, being searched now, no answer yet</title></rect>
+<rect x="509.7" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 3.5, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="522.0" y="522.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.6, frequency 0.2: 99 points, searched in earlier counts</title></rect>
+<rect x="522.0" y="507.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.6, frequency 0.3: 2192 points, searched in earlier counts</title></rect>
+<rect x="522.0" y="492.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.6, frequency 0.4: 493 points, searched in earlier counts</title></rect>
+<rect x="522.0" y="477.0" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.6, frequency 0.5: 230 points, searched in earlier counts</title></rect>
+<rect x="522.0" y="461.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.6, frequency 0.6: 136 points, searched in earlier counts</title></rect>
+<rect x="522.0" y="446.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.6, frequency 0.7: 236 points, searched in earlier counts</title></rect>
+<rect x="522.0" y="431.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.6, frequency 0.8: 226 points, searched in earlier counts</title></rect>
+<rect x="522.0" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.6, frequency 0.9: 213 points, searched in earlier counts</title></rect>
+<rect x="522.0" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.6, frequency 1: 250 points, searched in earlier counts</title></rect>
+<rect x="522.0" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.6, frequency 1.1: 46 points, searched in earlier counts</title></rect>
+<rect x="522.0" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 3.6, frequency 1.2: 2 points, being searched now, no answer yet</title></rect>
+<rect x="522.0" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 3.6, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="534.3" y="522.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.7, frequency 0.2: 571 points, searched in earlier counts</title></rect>
+<rect x="534.3" y="507.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.7, frequency 0.3: 358 points, searched in earlier counts</title></rect>
+<rect x="534.3" y="492.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.7, frequency 0.4: 1952 points, searched in earlier counts</title></rect>
+<rect x="534.3" y="477.0" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.7, frequency 0.5: 128 points, searched in earlier counts</title></rect>
+<rect x="534.3" y="461.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.7, frequency 0.6: 96 points, searched in earlier counts</title></rect>
+<rect x="534.3" y="446.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.7, frequency 0.7: 180 points, searched in earlier counts</title></rect>
+<rect x="534.3" y="431.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.7, frequency 0.8: 179 points, searched in earlier counts</title></rect>
+<rect x="534.3" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.7, frequency 0.9: 142 points, searched in earlier counts</title></rect>
+<rect x="534.3" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.7, frequency 1: 214 points, searched in earlier counts</title></rect>
+<rect x="534.3" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.7, frequency 1.1: 96 points, searched in earlier counts</title></rect>
+<rect x="534.3" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 3.7, frequency 1.2: 2 points, being searched now, no answer yet</title></rect>
+<rect x="534.3" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 3.7, frequency 1.3: 1 points, being searched now, no answer yet</title></rect>
+<rect x="546.7" y="522.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.8, frequency 0.2: 113 points, searched in earlier counts</title></rect>
+<rect x="546.7" y="507.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.8, frequency 0.3: 2097 points, searched in earlier counts</title></rect>
+<rect x="546.7" y="492.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.8, frequency 0.4: 2544 points, searched in earlier counts</title></rect>
+<rect x="546.7" y="477.0" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.8, frequency 0.5: 444 points, searched in earlier counts</title></rect>
+<rect x="546.7" y="461.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.8, frequency 0.6: 192 points, searched in earlier counts</title></rect>
+<rect x="546.7" y="446.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.8, frequency 0.7: 240 points, searched in earlier counts</title></rect>
+<rect x="546.7" y="431.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.8, frequency 0.8: 223 points, searched in earlier counts</title></rect>
+<rect x="546.7" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.8, frequency 0.9: 178 points, searched in earlier counts</title></rect>
+<rect x="546.7" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.8, frequency 1: 211 points, searched in earlier counts</title></rect>
+<rect x="546.7" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.8, frequency 1.1: 48 points, searched in earlier counts</title></rect>
+<rect x="546.7" y="370.9" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 3.8, frequency 1.2: 2 points, being searched now, no answer yet</title></rect>
+<rect x="546.7" y="355.7" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 3.8, frequency 1.3: 2 points, being searched now, no answer yet</title></rect>
+<rect x="546.7" y="340.6" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 3.8, frequency 1.4: 2 points, being searched now, no answer yet</title></rect>
+<rect x="546.7" y="325.4" width="11.7" height="14.6" fill="#eda100" fill-opacity="0.55"><title>A 3.8, frequency 1.5: 1 points, being searched now, no answer yet</title></rect>
+<rect x="559.0" y="522.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.9, frequency 0.2: 20 points, searched in earlier counts</title></rect>
+<rect x="559.0" y="507.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.9, frequency 0.3: 68 points, searched in earlier counts</title></rect>
+<rect x="559.0" y="492.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.9, frequency 0.4: 192 points, searched in earlier counts</title></rect>
+<rect x="559.0" y="477.0" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.9, frequency 0.5: 148 points, searched in earlier counts</title></rect>
+<rect x="559.0" y="461.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.9, frequency 0.6: 48 points, searched in earlier counts</title></rect>
+<rect x="559.0" y="446.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.9, frequency 0.7: 48 points, searched in earlier counts</title></rect>
+<rect x="559.0" y="431.5" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.9, frequency 0.8: 48 points, searched in earlier counts</title></rect>
+<rect x="559.0" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.9, frequency 0.9: 51 points, searched in earlier counts</title></rect>
+<rect x="559.0" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.9, frequency 1: 49 points, searched in earlier counts</title></rect>
+<rect x="559.0" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.9, frequency 1.1: 17 points, searched in earlier counts</title></rect>
+<rect x="559.0" y="370.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.9, frequency 1.2: 3 points, searched in earlier counts</title></rect>
+<rect x="559.0" y="355.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.9, frequency 1.3: 2 points, searched in earlier counts</title></rect>
+<rect x="559.0" y="340.6" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.9, frequency 1.4: 2 points, searched in earlier counts</title></rect>
+<rect x="559.0" y="325.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 3.9, frequency 1.5: 1 points, searched in earlier counts</title></rect>
+<rect x="571.3" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4, frequency 0.9: 6 points, searched in earlier counts</title></rect>
+<rect x="571.3" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4, frequency 1: 6 points, searched in earlier counts</title></rect>
+<rect x="571.3" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4, frequency 1.1: 6 points, searched in earlier counts</title></rect>
+<rect x="571.3" y="370.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4, frequency 1.2: 3 points, searched in earlier counts</title></rect>
+<rect x="571.3" y="355.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4, frequency 1.3: 2 points, searched in earlier counts</title></rect>
+<rect x="571.3" y="340.6" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4, frequency 1.4: 2 points, searched in earlier counts</title></rect>
+<rect x="571.3" y="325.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4, frequency 1.5: 1 points, searched in earlier counts</title></rect>
+<rect x="583.7" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.1, frequency 0.9: 15 points, searched in earlier counts</title></rect>
+<rect x="583.7" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.1, frequency 1: 24 points, searched in earlier counts</title></rect>
+<rect x="583.7" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.1, frequency 1.1: 8 points, searched in earlier counts</title></rect>
+<rect x="583.7" y="370.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.1, frequency 1.2: 2 points, searched in earlier counts</title></rect>
+<rect x="583.7" y="355.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.1, frequency 1.3: 2 points, searched in earlier counts</title></rect>
+<rect x="583.7" y="340.6" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.1, frequency 1.4: 2 points, searched in earlier counts</title></rect>
+<rect x="583.7" y="325.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.1, frequency 1.5: 1 points, searched in earlier counts</title></rect>
+<rect x="596.0" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.2, frequency 0.9: 4 points, searched in earlier counts</title></rect>
+<rect x="596.0" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.2, frequency 1: 14 points, searched in earlier counts</title></rect>
+<rect x="596.0" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.2, frequency 1.1: 10 points, searched in earlier counts</title></rect>
+<rect x="596.0" y="370.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.2, frequency 1.2: 2 points, searched in earlier counts</title></rect>
+<rect x="596.0" y="355.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.2, frequency 1.3: 2 points, searched in earlier counts</title></rect>
+<rect x="596.0" y="340.6" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.2, frequency 1.4: 2 points, searched in earlier counts</title></rect>
+<rect x="596.0" y="325.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.2, frequency 1.5: 1 points, searched in earlier counts</title></rect>
+<rect x="608.3" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.3, frequency 0.9: 6 points, searched in earlier counts</title></rect>
+<rect x="608.3" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.3, frequency 1: 24 points, searched in earlier counts</title></rect>
+<rect x="608.3" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.3, frequency 1.1: 22 points, searched in earlier counts</title></rect>
+<rect x="608.3" y="370.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.3, frequency 1.2: 3 points, searched in earlier counts</title></rect>
+<rect x="608.3" y="355.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.3, frequency 1.3: 2 points, searched in earlier counts</title></rect>
+<rect x="608.3" y="340.6" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.3, frequency 1.4: 2 points, searched in earlier counts</title></rect>
+<rect x="608.3" y="325.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.3, frequency 1.5: 1 points, searched in earlier counts</title></rect>
+<rect x="620.7" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.4, frequency 0.9: 5 points, searched in earlier counts</title></rect>
+<rect x="620.7" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.4, frequency 1: 5 points, searched in earlier counts</title></rect>
+<rect x="620.7" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.4, frequency 1.1: 21 points, searched in earlier counts</title></rect>
+<rect x="620.7" y="370.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.4, frequency 1.2: 3 points, searched in earlier counts</title></rect>
+<rect x="620.7" y="355.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.4, frequency 1.3: 2 points, searched in earlier counts</title></rect>
+<rect x="620.7" y="340.6" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.4, frequency 1.4: 2 points, searched in earlier counts</title></rect>
+<rect x="620.7" y="325.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.4, frequency 1.5: 1 points, searched in earlier counts</title></rect>
+<rect x="633.0" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.5, frequency 0.9: 4 points, searched in earlier counts</title></rect>
+<rect x="633.0" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.5, frequency 1: 3 points, searched in earlier counts</title></rect>
+<rect x="633.0" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.5, frequency 1.1: 9 points, searched in earlier counts</title></rect>
+<rect x="633.0" y="370.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.5, frequency 1.2: 3 points, searched in earlier counts</title></rect>
+<rect x="633.0" y="355.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.5, frequency 1.3: 2 points, searched in earlier counts</title></rect>
+<rect x="633.0" y="340.6" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.5, frequency 1.4: 2 points, searched in earlier counts</title></rect>
+<rect x="633.0" y="325.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.5, frequency 1.5: 1 points, searched in earlier counts</title></rect>
+<rect x="645.3" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.6, frequency 0.9: 2 points, searched in earlier counts</title></rect>
+<rect x="645.3" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.6, frequency 1: 5 points, searched in earlier counts</title></rect>
+<rect x="645.3" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.6, frequency 1.1: 7 points, searched in earlier counts</title></rect>
+<rect x="645.3" y="370.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.6, frequency 1.2: 2 points, searched in earlier counts</title></rect>
+<rect x="645.3" y="355.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.6, frequency 1.3: 2 points, searched in earlier counts</title></rect>
+<rect x="645.3" y="340.6" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.6, frequency 1.4: 2 points, searched in earlier counts</title></rect>
+<rect x="645.3" y="325.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.6, frequency 1.5: 1 points, searched in earlier counts</title></rect>
+<rect x="657.7" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.7, frequency 0.9: 13 points, searched in earlier counts</title></rect>
+<rect x="657.7" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.7, frequency 1: 14 points, searched in earlier counts</title></rect>
+<rect x="657.7" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.7, frequency 1.1: 4 points, searched in earlier counts</title></rect>
+<rect x="657.7" y="370.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.7, frequency 1.2: 8 points, searched in earlier counts</title></rect>
+<rect x="657.7" y="355.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.7, frequency 1.3: 8 points, searched in earlier counts</title></rect>
+<rect x="657.7" y="340.6" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.7, frequency 1.4: 3 points, searched in earlier counts</title></rect>
+<rect x="657.7" y="325.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.7, frequency 1.5: 1 points, searched in earlier counts</title></rect>
+<rect x="670.0" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.8, frequency 0.9: 28 points, searched in earlier counts</title></rect>
+<rect x="670.0" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.8, frequency 1: 14 points, searched in earlier counts</title></rect>
+<rect x="670.0" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.8, frequency 1.1: 6 points, searched in earlier counts</title></rect>
+<rect x="670.0" y="370.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.8, frequency 1.2: 7 points, searched in earlier counts</title></rect>
+<rect x="670.0" y="355.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.8, frequency 1.3: 4 points, searched in earlier counts</title></rect>
+<rect x="670.0" y="340.6" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.8, frequency 1.4: 2 points, searched in earlier counts</title></rect>
+<rect x="670.0" y="325.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.8, frequency 1.5: 1 points, searched in earlier counts</title></rect>
+<rect x="682.3" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.9, frequency 0.9: 29 points, searched in earlier counts</title></rect>
+<rect x="682.3" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.9, frequency 1: 14 points, searched in earlier counts</title></rect>
+<rect x="682.3" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.9, frequency 1.1: 12 points, searched in earlier counts</title></rect>
+<rect x="682.3" y="370.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.9, frequency 1.2: 8 points, searched in earlier counts</title></rect>
+<rect x="682.3" y="355.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.9, frequency 1.3: 17 points, searched in earlier counts</title></rect>
+<rect x="682.3" y="340.6" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.9, frequency 1.4: 14 points, searched in earlier counts</title></rect>
+<rect x="682.3" y="325.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 4.9, frequency 1.5: 1 points, searched in earlier counts</title></rect>
+<rect x="694.7" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5, frequency 0.9: 28 points, searched in earlier counts</title></rect>
+<rect x="694.7" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5, frequency 1: 18 points, searched in earlier counts</title></rect>
+<rect x="694.7" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5, frequency 1.1: 15 points, searched in earlier counts</title></rect>
+<rect x="694.7" y="370.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5, frequency 1.2: 6 points, searched in earlier counts</title></rect>
+<rect x="694.7" y="355.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5, frequency 1.3: 21 points, searched in earlier counts</title></rect>
+<rect x="694.7" y="340.6" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5, frequency 1.4: 8 points, searched in earlier counts</title></rect>
+<rect x="694.7" y="325.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5, frequency 1.5: 1 points, searched in earlier counts</title></rect>
+<rect x="707.0" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.1, frequency 0.9: 39 points, searched in earlier counts</title></rect>
+<rect x="707.0" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.1, frequency 1: 32 points, searched in earlier counts</title></rect>
+<rect x="707.0" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.1, frequency 1.1: 18 points, searched in earlier counts</title></rect>
+<rect x="707.0" y="370.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.1, frequency 1.2: 8 points, searched in earlier counts</title></rect>
+<rect x="707.0" y="355.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.1, frequency 1.3: 15 points, searched in earlier counts</title></rect>
+<rect x="707.0" y="340.6" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.1, frequency 1.4: 16 points, searched in earlier counts</title></rect>
+<rect x="707.0" y="325.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.1, frequency 1.5: 2 points, searched in earlier counts</title></rect>
+<rect x="719.3" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.2, frequency 0.9: 29 points, searched in earlier counts</title></rect>
+<rect x="719.3" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.2, frequency 1: 38 points, searched in earlier counts</title></rect>
+<rect x="719.3" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.2, frequency 1.1: 20 points, searched in earlier counts</title></rect>
+<rect x="719.3" y="370.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.2, frequency 1.2: 14 points, searched in earlier counts</title></rect>
+<rect x="719.3" y="355.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.2, frequency 1.3: 9 points, searched in earlier counts</title></rect>
+<rect x="719.3" y="340.6" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.2, frequency 1.4: 16 points, searched in earlier counts</title></rect>
+<rect x="719.3" y="325.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.2, frequency 1.5: 2 points, searched in earlier counts</title></rect>
+<rect x="731.7" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.3, frequency 0.9: 26 points, searched in earlier counts</title></rect>
+<rect x="731.7" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.3, frequency 1: 40 points, searched in earlier counts</title></rect>
+<rect x="731.7" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.3, frequency 1.1: 28 points, searched in earlier counts</title></rect>
+<rect x="731.7" y="370.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.3, frequency 1.2: 14 points, searched in earlier counts</title></rect>
+<rect x="731.7" y="355.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.3, frequency 1.3: 6 points, searched in earlier counts</title></rect>
+<rect x="731.7" y="340.6" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.3, frequency 1.4: 19 points, searched in earlier counts</title></rect>
+<rect x="731.7" y="325.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.3, frequency 1.5: 1 points, searched in earlier counts</title></rect>
+<rect x="744.0" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.4, frequency 0.9: 17 points, searched in earlier counts</title></rect>
+<rect x="744.0" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.4, frequency 1: 55 points, searched in earlier counts</title></rect>
+<rect x="744.0" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.4, frequency 1.1: 34 points, searched in earlier counts</title></rect>
+<rect x="744.0" y="370.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.4, frequency 1.2: 14 points, searched in earlier counts</title></rect>
+<rect x="744.0" y="355.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.4, frequency 1.3: 11 points, searched in earlier counts</title></rect>
+<rect x="744.0" y="340.6" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.4, frequency 1.4: 14 points, searched in earlier counts</title></rect>
+<rect x="744.0" y="325.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.4, frequency 1.5: 1 points, searched in earlier counts</title></rect>
+<rect x="756.3" y="416.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.5, frequency 0.9: 3 points, searched in earlier counts</title></rect>
+<rect x="756.3" y="401.2" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.5, frequency 1: 8 points, searched in earlier counts</title></rect>
+<rect x="756.3" y="386.1" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.5, frequency 1.1: 5 points, searched in earlier counts</title></rect>
+<rect x="756.3" y="370.9" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.5, frequency 1.2: 4 points, searched in earlier counts</title></rect>
+<rect x="756.3" y="355.7" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.5, frequency 1.3: 4 points, searched in earlier counts</title></rect>
+<rect x="756.3" y="340.6" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.5, frequency 1.4: 4 points, searched in earlier counts</title></rect>
+<rect x="756.3" y="325.4" width="11.7" height="14.6" fill="#7a7668" fill-opacity="0.45"><title>A 5.5, frequency 1.5: 1 points, searched in earlier counts</title></rect>
+<rect x="115.0" y="408.8" width="172.7" height="113.7" fill="#2a78d6" fill-opacity="0.45"><title>closed count: only solution 1, 5 edge cells open</title></rect>
+<rect x="287.7" y="401.2" width="148.0" height="121.3" fill="#2a78d6" fill-opacity="0.45"><title>closed count: only solution 1, 5 edge cells open</title></rect>
+<g><polygon points="364.3,546.9 368.7,546.9 368.7,551.2 373.0,551.2 373.0,555.6 368.7,555.6 368.7,559.9 364.3,559.9 364.3,555.6 360.0,555.6 360.0,551.2 364.3,551.2" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>A 2.3388, frequency 0.0962: did not settle</title></g>
+<g><polygon points="396.3,527.9 400.7,527.9 400.7,532.2 405.0,532.2 405.0,536.6 400.7,536.6 400.7,540.9 396.3,540.9 396.3,536.6 392.0,536.6 392.0,532.2 396.3,532.2" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>A 2.5986, frequency 0.2218: did not settle</title></g>
+<g><polygon points="426.7,528.4 431.1,528.4 431.1,532.7 435.4,532.7 435.4,537.1 431.1,537.1 431.1,541.4 426.7,541.4 426.7,537.1 422.4,537.1 422.4,532.7 426.7,532.7" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>A 2.8448, frequency 0.218: did not settle</title></g>
+<g><polygon points="507.1,531.4 511.5,531.4 511.5,535.7 515.8,535.7 515.8,540.1 511.5,540.1 511.5,544.4 507.1,544.4 507.1,540.1 502.8,540.1 502.8,535.7 507.1,535.7" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>A 3.4968, frequency 0.1987: did not settle</title></g>
+<g><circle cx="413.4" cy="416.4" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 1: A 2.71924, frequency 1.00003</title></g>
+<text x="422.4" y="408.4" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="bold">1</text>
+<g><circle cx="530.5" cy="401.4" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 2: A 3.66854, frequency 1.09884</title></g>
+<text x="539.5" y="393.4" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="bold">2</text>
+<g><circle cx="615.6" cy="388.2" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 3: A 4.35912, frequency 1.18559</title></g>
+<text x="624.6" y="380.2" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="bold">3</text>
+<g><circle cx="686.7" cy="375.9" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 4: A 4.93522, frequency 1.26693</title></g>
+<text x="695.7" y="367.9" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="bold">4</text>
+<text x="16.0" y="634.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">argcount.py and third_zero.py at 3 harmonics; solutions 1 to 4 at 7 harmonics  ·  Apple M5, 32 GB, macOS 27.0.1</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="884" y="634" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
