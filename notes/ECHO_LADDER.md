@@ -2,7 +2,7 @@
 
 **Verdict.** Eight echoing solutions are solved at D 74, and the first six at D 45 as well. The first is Choptuik's
 critical solution and is solved from D 3 to 10⁵, the second to D 8000, the third and fourth to D 1291, the fifth to D
-250. Downward, the third is solved to D 14.2 ([THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md)) and the fourth to D 30
+250. Downward, the third is solved to D 13.8 ([THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md)) and the fourth to D 30
 ([FOURTH_SOLUTION_LOW.md](FOURTH_SOLUTION_LOW.md)). They differ in echo period Δ, in strength A at the center and in the
 size of the third harmonic. Their periods cross each other between D 44 and 66. Solutions 3 to 5 have |F| near the
 arithmetic's floor on 32 points, and solution 6 needs 48. Solutions 7 and 8 are solved by another method, the series

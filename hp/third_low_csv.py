@@ -9,7 +9,7 @@ One row per converged form S solve (a run folder's direct_s.jsonl, beside its ju
 D is the run's D string; Delta is the sum of the eight stored parts at 40 digits. form is S plus kfreeze (`S kf29`) or `S full` (every harmonic freed) or, from
 RT's walk (the last finished stage of each raw/rt/D*.log), `RT`. M is the number of points in tau. error is the largest of: the row's
 three discretization changes of Delta (kc+20, ks+200, steps halved); the change from the next lower kfreeze at the same D; the
-distance to every other solve at the same D; and the same number at the nearest D at or below where form S was solved on 48 points.
+distance to every other solve at the same D; and the same number at the nearest D at or below where form S was solved on 48 points, or at the lowest such D for a row below it.
 The last is needed because an RT solve starts from the 32-point form S state of its D and keeps part of it: at D 27.1407 the
 two agree to 4e-12, while 48 points move form S by 3e-9 at D 24.1407 and 1.6e-7 at D 19.6407. These are sizes, not bounds.
 constraint is RT's constraint at the point (blank for form S, which solves the constraint exactly).
@@ -117,9 +117,9 @@ def build(raw):
             t["error"] = f"{max(gap, float(t['error']) if t['error'] else 0.0):.3e}"
     checked = sorted((float(t["D"]), float(t["error"])) for t in table if t["form"].startswith("S") and t["M"] >= 48)
     for t in table:
-        below = [e for d, e in checked if d <= float(t["D"])]
-        if below:
-            t["error"] = f"{max(below[-1], float(t['error'] or 0.0)):.3e}"
+        near = [e for d, e in checked if d <= float(t["D"])][-1:] or [e for _, e in checked[:1]]
+        if near:
+            t["error"] = f"{max(near[0], float(t['error'] or 0.0)):.3e}"
     table.sort(key=lambda t: (-float(t["D"]), t["form"], t["M"]))
     return table
 
