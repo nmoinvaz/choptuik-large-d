@@ -3,9 +3,10 @@ import DSS.NKFieldWF
 import DSS.NKCenterData
 import DSS.NKCenters
 import DSS.NKNodes
+import DSS.NKSmooth
 
 /-!
-Axioms of the theorems of `DSS/NKReal.lean`, `NKFieldWF.lean`, `NKCenterData.lean`, `NKCenters.lean`, `NKNodes.lean`
+Axioms of the theorems of `DSS/NKReal.lean`, `NKFieldWF.lean`, `NKCenterData.lean`, `NKCenters.lean`, `NKNodes.lean`, `NKSmooth.lean`
 (#1329, leanreal, proof/FORMAL.md rows 64 to 66). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leanreal.lean
@@ -199,4 +200,45 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 #print axioms nodes_to_box_series
 end Banach
 end DSS.NKNodes
+
+-- NKSmooth
+set_option linter.unusedSectionVars false
+namespace DSS.NKAlgebra
+open UniformSpace
+section Emb
+variable {w w' : Idx → ℝ} [Weight w] [Weight w']
+#print axioms Fin1.cf_idRH
+#print axioms Fin1.norm_idRH_le
+#print axioms Fin1.continuous_idRH
+#print axioms Alg.emb_coe
+#print axioms Alg.continuous_emb
+#print axioms Alg.coef_emb
+#print axioms Alg.norm_emb_le
+end Emb
+section OfCoeff
+variable {w : Idx → ℝ} [Weight w]
+#print axioms Alg.exists_ofCoeff
+end OfCoeff
+section Reg
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms wt_le
+#print axioms coef_embK
+#print axioms embK_smul
+#print axioms embK_integ
+#print axioms embK_Bop
+#print axioms embK_exp
+#print axioms embK_cK
+#print axioms gain_bound
+#print axioms reg_succ
+#print axioms regAll_of_zero
+#print axioms contDiff_ofReal'
+#print axioms contDiff_cexp_real
+#print axioms iteratedDeriv_cexp_real
+#print axioms norm_cexp_I_mul
+#print axioms contDiff_evT_theta
+#print axioms fields_emb
+#print axioms regAll_fields
+#print axioms smooth_of_zero_inf
+end Reg
+end DSS.NKAlgebra
 

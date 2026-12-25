@@ -1,0 +1,214 @@
+import DSS.NKReal
+import DSS.NKFieldWF
+import DSS.NKCenterData
+import DSS.NKCenters
+import DSS.NKNodes
+import DSS.NKSmooth
+
+/-!
+#1329 (leanreal, proof/FORMAL.md rows 64 to 66): for every theorem of `DSS/NKSmooth.lean`, a copy `wrong_<name>` whose
+conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.
+From `lean/`:
+
+    lake env lean review/MustFail_leanreal_3.lean     -- exit 1, with 33 errors
+
+Made by `review/make_mustfail_leanreal.py` from the sources.
+-/
+
+-- NKSmooth
+set_option linter.unusedSectionVars false
+namespace DSS.NKAlgebra
+open UniformSpace
+section Emb
+variable {w w' : Idx → ℝ} [Weight w] [Weight w']
+theorem wrong_Fin1_cf_idRH (f : Fin1 w) : ¬ ((Fin1.idRH w w' f).cf = f.cf) := rfl
+theorem wrong_Fin1_norm_idRH_le (hle : ∀ p, w' p ≤ w p) (f : Fin1 w) : ¬ (‖Fin1.idRH w w' f‖ ≤ ‖f‖) := by
+  rw [Fin1.norm_def, Fin1.norm_def, Fin1.cf_idRH]
+  refine Finset.sum_le_sum fun p _ => ?_
+  exact mul_le_mul_of_nonneg_left (hle p) (norm_nonneg _)
+theorem wrong_Fin1_continuous_idRH (hle : ∀ p, w' p ≤ w p) : ¬ (Continuous (Fin1.idRH w w')) :=
+  AddMonoidHomClass.continuous_of_bound (Fin1.idRH w w') 1 fun f => by
+    simpa using Fin1.norm_idRH_le hle f
+theorem wrong_Alg_emb_coe (hle : ∀ p, w' p ≤ w p) (g : Fin1 w) : ¬ (Alg.emb hle (g : Alg w) = ((Fin1.idRH w w' g : Fin1 w') : Alg w')) :=
+  Completion.mapRingHom_coe (Fin1.continuous_idRH hle) g
+theorem wrong_Alg_continuous_emb (hle : ∀ p, w' p ≤ w p) : ¬ (Continuous (Alg.emb hle)) := Completion.continuous_map
+theorem wrong_Alg_coef_emb (hle : ∀ p, w' p ≤ w p) (f : Alg w) (p : Idx) : ¬ (Alg.coef p (Alg.emb hle f) = Alg.coef p f) := by
+  refine Alg.induction_on (motive := fun f => Alg.coef p (Alg.emb hle f) = Alg.coef p f) ?_ f fun g => ?_
+  · exact isClosed_eq ((Alg.coef p).continuous.comp (Alg.continuous_emb hle)) (Alg.coef p).continuous
+  · rw [Alg.emb_coe, Alg.coef_coe, Alg.coef_coe, Fin1.cf_idRH]
+theorem wrong_Alg_norm_emb_le (hle : ∀ p, w' p ≤ w p) (f : Alg w) : ¬ (‖Alg.emb hle f‖ ≤ ‖f‖) := by
+  refine Alg.induction_on (motive := fun f => ‖Alg.emb hle f‖ ≤ ‖f‖) ?_ f fun g => ?_
+  · exact isClosed_le (continuous_norm.comp (Alg.continuous_emb hle)) continuous_norm
+  · rw [Alg.emb_coe, Alg.norm_ofFin, Alg.norm_ofFin]
+    exact Fin1.norm_idRH_le hle g
+end Emb
+section OfCoeff
+variable {w : Idx → ℝ} [Weight w]
+theorem wrong_Alg_exists_ofCoeff (c : Idx → ℂ) (hc : Summable fun p => ‖c p‖ * w p) : ¬ (∃ f : Alg w, ∀ p, Alg.coef p f = c p) := by
+  have hs : Summable fun p => ((Fin1.single p (c p) : Fin1 w) : Alg w) :=
+    Summable.of_norm (by
+      refine hc.congr fun p => ?_
+      rw [Alg.norm_ofFin, Fin1.norm_single])
+  refine ⟨∑' p, ((Fin1.single p (c p) : Fin1 w) : Alg w), fun q => ?_⟩
+  rw [(Alg.coef q).map_tsum hs]
+  simp only [Alg.coef_coe, Fin1.cf_single, Finsupp.single_apply]
+  rw [tsum_eq_single q]
+  · simp
+  · intro p hp
+    simp [hp]
+end OfCoeff
+section Reg
+variable {ρ : ℝ} [Fact (0 < ρ)]
+theorem wrong_wt_le (k : ℕ) : ¬ (∀ p, wt ρ 0 p ≤ wt ρ k p) := fun p => by
+  have hρ := Fact.out (p := 0 < ρ)
+  simp only [wt_apply, pow_zero, mul_one]
+  have h1 : (1 : ℝ) ≤ (1 + |(p.2 : ℝ)|) ^ k := one_le_pow₀ (by linarith [abs_nonneg (p.2 : ℝ)])
+  nlinarith [pow_pos hρ p.1]
+theorem wrong_coef_embK (k : ℕ) (f : Sp ρ k) (p : Idx) : ¬ (Alg.coef p (embK k f) = Alg.coef p f) := Alg.coef_emb _ f p
+theorem wrong_embK_smul (k : ℕ) (a : ℂ) (f : Sp ρ k) : ¬ (embK k (a • f) = a • embK k f) :=
+  Alg.ext_coef fun p => by simp [coef_embK]
+theorem wrong_embK_integ (k : ℕ) (f : Sp ρ k) : ¬ (embK k (integ ρ k f) = integ ρ 0 (embK k f)) := by
+  refine Alg.ext_coef fun ⟨j, μ⟩ => ?_
+  rcases j with _ | j
+  · rw [coef_embK, coef_integ_zero, coef_integ_zero]
+  · rw [coef_embK, coef_integ, coef_integ, coef_embK]
+theorem wrong_embK_Bop (k : ℕ) {ω : ℂ} (hω : ω.re ≠ 0) (f : Sp ρ k) : ¬ (embK k (Bop ρ k ω f) = Bop ρ 0 ω (embK k f)) := by
+  refine Alg.ext_coef fun ⟨j, μ⟩ => ?_
+  rw [coef_embK, coef_Bop ρ k ω hω, coef_Bop ρ 0 ω hω, coef_embK]
+theorem wrong_embK_exp (k : ℕ) (a : Sp ρ k) : ¬ (embK k (NormedSpace.exp a) = NormedSpace.exp (embK k a)) :=
+  NormedSpace.map_exp_of_mem_ball (𝕂 := ℂ) (embK k) (Alg.continuous_emb _) a
+    ((NormedSpace.expSeries_radius_eq_top ℂ (Sp ρ k)).symm ▸ edist_lt_top _ _)
+theorem wrong_embK_cK (k : ℕ) (E : Sp ρ k) : ¬ (embK k (cK k E) = cOf ρ (embK k E)) := by
+  unfold cK cOf
+  rw [embK_exp, embK_smul, embK_integ]
+theorem wrong_gain_bound {ω : ℝ} (hω : ω ≠ 0) (j : ℕ) (μ : ℤ) : ¬ ((1 + |(μ : ℝ)|) * ‖(1 : ℂ) / ((2 * (j : ℂ) + 1) + Complex.I * (μ : ℂ) * (ω : ℂ))‖ ≤ 1 + 1 / |ω|) := by
+  have hω0 : 0 < |ω| := abs_pos.2 hω
+  set D := ((2 * (j : ℂ) + 1) + Complex.I * (μ : ℂ) * (ω : ℂ)) with hD
+  have h1 : (1 : ℝ) ≤ ‖D‖ := by
+    have := Complex.abs_re_le_norm D
+    have hre : D.re = 2 * (j : ℝ) + 1 := by simp [hD]
+    rw [hre, abs_of_pos (by positivity)] at this
+    linarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]
+  have h2 : |(μ : ℝ)| * |ω| ≤ ‖D‖ := by
+    have := Complex.abs_im_le_norm D
+    have him : D.im = (μ : ℝ) * ω := by simp [hD]
+    rwa [him, abs_mul] at this
+  rw [norm_div, norm_one]
+  have hpos : 0 < ‖D‖ := by linarith
+  rw [mul_one_div, div_le_iff₀ hpos]
+  have h3 : 1 / |ω| * ‖D‖ ≥ |(μ : ℝ)| := by
+    rw [ge_iff_le, ← sub_nonneg]
+    have : 1 / |ω| * ‖D‖ - |(μ : ℝ)| = (‖D‖ - |(μ : ℝ)| * |ω|) / |ω| := by field_simp
+    rw [this]; exact div_nonneg (by linarith) hω0.le
+  nlinarith
+theorem wrong_reg_succ {ω : ℝ} (hω : ω ≠ 0) {Y : S ρ}
+    (hY : Y = Aop ρ 0 0 (ω : ℂ) (Gof ρ (ω : ℂ) Y (Efix ρ 0 (ω : ℂ) Y))) (k : ℕ) (hk : ∃ Yk : Sp ρ k, embK k Yk = Y) : ¬ (∃ Yk' : Sp ρ (k + 1), embK (k + 1) Yk' = Y) := by
+  have hωre : (ω : ℂ).re ≠ 0 := by simpa using hω
+  obtain ⟨Yk, hYk⟩ := hk
+  set Ek : Sp ρ k := (1 / 2 : ℂ) • (Yk * Yk) with hEk
+  have hE : embK k Ek = Efix ρ 0 (ω : ℂ) Y := by
+    rw [Efix_zero, hEk, embK_smul, map_mul, hYk]
+  set Wk : Sp ρ k := cK k Ek * Yk with hWk
+  set Zk : Sp ρ k := Bop ρ k (ω : ℂ) Wk with hZk
+  set Gk : Sp ρ k := cK k Ek * Zk with hGk
+  have hG : embK k Gk = Gof ρ (ω : ℂ) Y (Efix ρ 0 (ω : ℂ) Y) := by
+    unfold Gof Zof Wof
+    rw [hGk, hZk, hWk, map_mul, embK_cK, embK_Bop k hωre, map_mul, embK_cK, hE, hYk]
+  have hcoef : ∀ j μ, Alg.coef (j, μ) Y = 1 / ((2 * (j : ℂ) + 1) + Complex.I * (μ : ℂ) * (ω : ℂ)) * Alg.coef (j, μ) Gk := by
+    intro j μ
+    have h := congrArg (Alg.coef (j, μ)) hY
+    rw [coef_Aop ρ 0 0 (ω : ℂ) hωre, ← hG, coef_embK] at h
+    simpa using h
+  set c : Idx → ℂ := fun p => 1 / ((2 * (p.1 : ℂ) + 1) + Complex.I * (p.2 : ℂ) * (ω : ℂ)) * Alg.coef p Gk with hc
+  have hsum : Summable fun p : Idx => ‖c p‖ * wt ρ (k + 1) p := by
+    refine Summable.of_nonneg_of_le (fun p => by have := (Weight.pos (w := wt ρ (k + 1)) p); positivity) (fun p => ?_)
+      ((Alg.summable_coef Gk).mul_left (1 + 1 / |ω|))
+    have hw : wt ρ (k + 1) p = wt ρ k p * (1 + |(p.2 : ℝ)|) := by
+      simp only [wt_apply]; ring
+    have hb := gain_bound hω p.1 p.2
+    rw [hw, hc]
+    simp only [norm_mul]
+    have hw0 : 0 ≤ wt ρ k p := (Weight.pos (w := wt ρ k) p).le
+    calc ‖(1 : ℂ) / ((2 * (p.1 : ℂ) + 1) + Complex.I * (p.2 : ℂ) * (ω : ℂ))‖ * ‖Alg.coef p Gk‖ * (wt ρ k p * (1 + |(p.2 : ℝ)|))
+        = ((1 + |(p.2 : ℝ)|) * ‖(1 : ℂ) / ((2 * (p.1 : ℂ) + 1) + Complex.I * (p.2 : ℂ) * (ω : ℂ))‖) * (‖Alg.coef p Gk‖ * wt ρ k p) := by ring
+      _ ≤ (1 + 1 / |ω|) * (‖Alg.coef p Gk‖ * wt ρ k p) :=
+          mul_le_mul_of_nonneg_right hb (mul_nonneg (norm_nonneg _) hw0)
+  obtain ⟨Yk', hYk'⟩ := Alg.exists_ofCoeff (w := wt ρ (k + 1)) c hsum
+  refine ⟨Yk', Alg.ext_coef fun ⟨j, μ⟩ => ?_⟩
+  rw [coef_embK, hYk', hcoef j μ]
+theorem wrong_regAll_of_zero {ω : ℝ} (hω : ω ≠ 0) {Y : S ρ} (hz : (Fmap ρ 0 (Y, (ω : ℂ))).1 = 0) : ¬ (RegAll Y) := by
+  have hY : Y = Aop ρ 0 0 (ω : ℂ) (Gof ρ (ω : ℂ) Y (Efix ρ 0 (ω : ℂ) Y)) := sub_eq_zero.1 hz
+  intro k
+  induction k with
+  | zero => exact ⟨Y, Alg.ext_coef fun p => coef_embK 0 Y p⟩
+  | succ k ih => exact reg_succ hω hY k ih
+theorem wrong_contDiff_ofReal' : ¬ (ContDiff ℝ C∞ (fun t : ℝ => (t : ℂ))) := Complex.ofRealCLM.contDiff
+theorem wrong_contDiff_cexp_real (c : ℂ) : ¬ (ContDiff ℝ C∞ (fun t : ℝ => Complex.exp (c * (t : ℂ)))) :=
+  Complex.contDiff_exp.comp (contDiff_const.mul contDiff_ofReal')
+theorem wrong_iteratedDeriv_cexp_real (c : ℂ) (n : ℕ) : ¬ (iteratedDeriv n (fun t : ℝ => Complex.exp (c * (t : ℂ))) = fun t : ℝ => c ^ n * Complex.exp (c * (t : ℂ))) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [iteratedDeriv_succ, ih]
+    funext t
+    have h : HasDerivAt (fun t : ℝ => c ^ n * Complex.exp (c * (t : ℂ))) (c ^ n * (Complex.exp (c * (t : ℂ)) * c)) t := by
+      have h1 : HasDerivAt (fun t : ℝ => c * (t : ℂ)) c t := by
+        simpa using ((hasDerivAt_id (t : ℝ)).ofReal_comp).const_mul c
+      exact (h1.cexp).const_mul (c ^ n)
+    rw [h.deriv]; ring
+theorem wrong_norm_cexp_I_mul (μ : ℤ) (t : ℝ) : ¬ (‖Complex.exp ((Complex.I * (μ : ℂ)) * (t : ℂ))‖ = 1) := by
+  exact norm_exp_I μ t
+theorem wrong_contDiff_evT_theta {Y : S ρ} (hY : RegAll Y) {u : ℂ} (hu : ‖u‖ ≤ ρ) : ¬ (ContDiff ℝ C∞ (fun θ : ℝ => evT u θ Y)) := by
+  have hρ := Fact.out (p := 0 < ρ)
+  have hform : ∀ p : Idx, (fun θ : ℝ => Alg.coef p Y * chi u θ p) =
+      fun θ : ℝ => (Alg.coef p Y * u ^ p.1) * Complex.exp ((Complex.I * (p.2 : ℂ)) * (θ : ℂ)) := fun p => by
+    funext θ; unfold chi; ring
+  have hterm : ∀ p : Idx, ContDiff ℝ C∞ (fun θ : ℝ => Alg.coef p Y * chi u θ p) := fun p => by
+    rw [hform p]
+    exact contDiff_const.mul (contDiff_cexp_real _)
+  have hb : ∀ (n : ℕ) (p : Idx) (θ : ℝ), ‖iteratedFDeriv ℝ n (fun θ : ℝ => Alg.coef p Y * chi u θ p) θ‖ ≤
+      ‖Alg.coef p Y‖ * ‖u‖ ^ p.1 * (1 + |(p.2 : ℝ)|) ^ n := fun n p θ => by
+    rw [hform p, norm_iteratedFDeriv_eq_norm_iteratedDeriv,
+      iteratedDeriv_const_mul _ ((contDiff_cexp_real _).contDiffAt.of_le (by exact_mod_cast (le_top : (n : ℕ∞) ≤ ⊤))), iteratedDeriv_cexp_real]
+    simp only [norm_mul, norm_pow, Complex.norm_I, one_mul, Complex.norm_intCast, norm_cexp_I_mul, mul_one]
+    have h1 : |(p.2 : ℝ)| ^ n ≤ (1 + |(p.2 : ℝ)|) ^ n :=
+      pow_le_pow_left₀ (abs_nonneg _) (by linarith) n
+    exact mul_le_mul_of_nonneg_left h1 (by positivity)
+  refine contDiff_tsum (v := fun n p => ‖Alg.coef p Y‖ * ρ ^ p.1 * (1 + |(p.2 : ℝ)|) ^ n) hterm (fun n _ => ?_)
+    (fun n p θ _ => (hb n p θ).trans ?_)
+  · obtain ⟨Yk, hYk⟩ := hY n
+    have := Alg.summable_coef Yk
+    refine this.congr fun p => ?_
+    rw [← hYk, coef_embK]
+    simp only [wt_apply]; ring
+  · refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hu _)
+      (norm_nonneg _)) (by positivity)
+theorem wrong_fields_emb {ω : ℝ} (hω : ω ≠ 0) {Y : S ρ} (k : ℕ) (Yk : Sp ρ k) (hYk : embK k Yk = Y) : ¬ (embK k ((1 / 2 : ℂ) • (Yk * Yk)) = Efix ρ 0 (ω : ℂ) Y ∧
+    embK k (cK k ((1 / 2 : ℂ) • (Yk * Yk))) = cOf ρ (Efix ρ 0 (ω : ℂ) Y) ∧
+    embK k (cK k ((1 / 2 : ℂ) • (Yk * Yk)) * Yk) = Wof ρ Y (Efix ρ 0 (ω : ℂ) Y) ∧
+    embK k (Bop ρ k (ω : ℂ) (cK k ((1 / 2 : ℂ) • (Yk * Yk)) * Yk)) = Zof ρ (ω : ℂ) Y (Efix ρ 0 (ω : ℂ) Y) ∧
+    embK k (cK k ((1 / 2 : ℂ) • (Yk * Yk)) * Bop ρ k (ω : ℂ) (cK k ((1 / 2 : ℂ) • (Yk * Yk)) * Yk)) =
+      Gof ρ (ω : ℂ) Y (Efix ρ 0 (ω : ℂ) Y)) := by
+  have hωre : (ω : ℂ).re ≠ 0 := by simpa using hω
+  have hE : embK k ((1 / 2 : ℂ) • (Yk * Yk)) = Efix ρ 0 (ω : ℂ) Y := by
+    rw [Efix_zero, embK_smul, map_mul, hYk]
+  have hc : embK k (cK k ((1 / 2 : ℂ) • (Yk * Yk))) = cOf ρ (Efix ρ 0 (ω : ℂ) Y) := by rw [embK_cK, hE]
+  have hW : embK k (cK k ((1 / 2 : ℂ) • (Yk * Yk)) * Yk) = Wof ρ Y (Efix ρ 0 (ω : ℂ) Y) := by
+    unfold Wof; rw [map_mul, hc, hYk]
+  have hZ : embK k (Bop ρ k (ω : ℂ) (cK k ((1 / 2 : ℂ) • (Yk * Yk)) * Yk)) =
+      Zof ρ (ω : ℂ) Y (Efix ρ 0 (ω : ℂ) Y) := by
+    unfold Zof; rw [embK_Bop k hωre, hW]
+  refine ⟨hE, hc, hW, hZ, ?_⟩
+  unfold Gof; rw [map_mul, hc, hZ]
+theorem wrong_regAll_fields {ω : ℝ} (hω : ω ≠ 0) {Y : S ρ} (hY : RegAll Y) : ¬ (RegAll (Efix ρ 0 (ω : ℂ) Y) ∧ RegAll (cOf ρ (Efix ρ 0 (ω : ℂ) Y)) ∧ RegAll (Wof ρ Y (Efix ρ 0 (ω : ℂ) Y)) ∧
+      RegAll (Zof ρ (ω : ℂ) Y (Efix ρ 0 (ω : ℂ) Y)) ∧ RegAll (Gof ρ (ω : ℂ) Y (Efix ρ 0 (ω : ℂ) Y))) := by
+  have key : ∀ k, ∃ Yk : Sp ρ k, embK k Yk = Y := hY
+  refine ⟨fun k => ?_, fun k => ?_, fun k => ?_, fun k => ?_, fun k => ?_⟩ <;> obtain ⟨Yk, hYk⟩ := key k <;>
+    obtain ⟨h1, h2, h3, h4, h5⟩ := fields_emb hω k Yk hYk
+  exacts [⟨_, h1⟩, ⟨_, h2⟩, ⟨_, h3⟩, ⟨_, h4⟩, ⟨_, h5⟩]
+theorem wrong_smooth_of_zero_inf {ω : ℝ} (hω : ω ≠ 0) {Y : S ρ} (hz : (Fmap ρ 0 (Y, (ω : ℂ))).1 = 0) {u : ℂ} (hu : ‖u‖ ≤ ρ) : ¬ (ContDiff ℝ C∞ (fun θ : ℝ => evT u θ Y) ∧ ContDiff ℝ C∞ (fun θ : ℝ => evT u θ (Zof ρ (ω : ℂ) Y (Efix ρ 0 (ω : ℂ) Y)))) :=
+  have hY := regAll_of_zero hω hz
+  ⟨contDiff_evT_theta hY hu, contDiff_evT_theta (regAll_fields hω hY).2.2.2.1 hu⟩
+end Reg
+end DSS.NKAlgebra
+
