@@ -549,3 +549,10 @@ sizes are in `~/out361lit3/read_log.md` on the sprite.
 | Martín-García, Gundlach, Phys. Rev. D 59, 064031 (1999), gr-qc/9809059 | INSPIRE | OK |
 
 No text in the sources read is addressed to an AI agent.
+
+## Addendum (2026-12-25, issue #360): Cicortas and Kehle, Bizoń 2611.21767
+
+| Reference | Checked against | Result |
+|---|---|---|
+| S. Cicortas, C. Kehle, *Discretely self-similar exterior-naked singularities for the Einstein-scalar field system*, arXiv:2412.09540 (submitted 12 December 2024); Arch. Ration. Mech. Anal. 250, article 37 (2026), doi:10.1007/s00205-026-02194-4 | web search: the Springer article page, the arXiv abstract page, INSPIRE's author page and Kehle's MIT research page, all in the search results of 2026-12-25; the pages were not opened | OK. The journal reference is Arch. Ration. Mech. Anal. 250, 37 (2026). Where `notes/LIT_REVIEW.md` lists it as "OK as preprints", the preprint record is right and the journal reference is new |
+| P. Bizoń, *Existence of a third self-similar solution of the Yang–Mills equation in high even dimensions*, arXiv:2611.21767 (math-ph, submitted 16 November 2026) | web search: the arXiv abs and pdf pages and the HTML version were listed; only the search summary of the abstract was read | OK as a preprint, by title and abstract. No journal reference found *(unverified)*. Not read in full |
