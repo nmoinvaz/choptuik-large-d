@@ -1,0 +1,225 @@
+import DSS.NKFinal
+
+/-!
+# `FieldWF` from norms of the fields on the ball (proof/A_all.md §6, "E is well defined"; proof/FORMAL.md row 65; #1329)
+
+`NKConcrete.FieldWF P x₀ r` says that at every `e ∈ P` and every `x` in the ball of radius `r` about the center, the field
+equation `E = Φ(E)` has a solution `E₀` and `Φ(·; x)` contracts a ball about it, also for `y` near `x` and `e'` near `e`
+in `P`. Here it is proved from norms of the fields on a ball of `E` and a ball of `x`, which are numbers of the note:
+
+* `lip_Phi`: on `closedBall E₁ ε₁`, if `‖W‖ ≤ Wb`, `‖Z‖ ≤ Zb`, `‖P‖ ≤ Pb`, `‖E‖ ≤ Eb` there (`W = cY`, `Z = B(ω)W`,
+  `P = ½(Y² + e u Z²)`) and `‖B(ω)‖ ≤ K/ρ`, then `Φ(·; e, ω, Y)` is `qb`-Lipschitz, with
+  `qb = (1 + e₁ ρ Eb) · ½ e ρ K ν Zb Wb + e₁ ρ (Pb + 2 Eb)`, `ν = exp(ρ ε₁)`, `e₁ = e/(1−e)`. This is the `q =
+  ½‖Z₁‖‖W‖ + ‖R₁‖` of §6, with the norms taken on the ball; `ν` and `K` are the only losses (`ν − 1 ≈ 10⁻¹⁰`, `K` is
+  `1/(1 − r/ω̄)`, see `norm_Bop_le_near`).
+* `fieldContrE_of_lip`: if `Φ(E₁; x) − E₁` is smaller than `(1 − q) ε₁` and `Φ` is `q`-Lipschitz on the ball for `y` near `x`
+  (at `e`) and for `e'` near `e` (at `x`), then `FieldContrE`: the fixed point `E₀` is in the ball and the contraction holds
+  on a ball about `E₀`, for the neighbors.
+* `fieldWF_of_numbers`: the uniform version: the bounds on a slightly larger ball of `x` and all `e' ∈ P`, `qb < 1`, and the
+  residual of `E₁` smaller than `(1 − qb) ε₁` at every point of the ball. That is `FieldWF`.
+
+Which numbers `nk_box.py` would have to store is in the report. Nothing about `Φ` is assumed except these inequalities.
+-/
+
+set_option linter.unusedSectionVars false
+
+namespace DSS.NKAlgebra
+
+open Metric Set Filter Topology
+
+variable {ρ : ℝ} [Fact (0 < ρ)]
+
+instance instNormOneClassS : NormOneClass (S ρ) :=
+  ⟨by
+    have h := Alg.norm_ofFin (1 : Fin1 (wt ρ 0))
+    rw [Fin1.norm_one'] at h
+    have h1 : (((1 : Fin1 (wt ρ 0)) : Alg (wt ρ 0))) = (1 : S ρ) := rfl
+    rw [h1] at h
+    exact h⟩
+
+theorem norm_exp_le (a : S ρ) : ‖NormedSpace.exp a‖ ≤ Real.exp ‖a‖ := by
+  rw [NormedSpace.exp_eq_tsum ℂ]
+  have hs : Summable fun n : ℕ => ‖a‖ ^ n / (n.factorial : ℝ) := Real.summable_pow_div_factorial _
+  have h1 : ∀ n : ℕ, ‖((n.factorial : ℂ)⁻¹) • a ^ n‖ ≤ ‖a‖ ^ n / (n.factorial : ℝ) := fun n => by
+    rw [norm_smul, norm_inv, Complex.norm_natCast, div_eq_inv_mul]
+    exact mul_le_mul_of_nonneg_left (norm_pow_le a n) (by positivity)
+  calc ‖∑' n : ℕ, ((n.factorial : ℂ)⁻¹) • a ^ n‖ ≤ ∑' n : ℕ, ‖((n.factorial : ℂ)⁻¹) • a ^ n‖ :=
+        norm_tsum_le_tsum_norm (Summable.of_nonneg_of_le (fun n => norm_nonneg _) h1 hs)
+    _ ≤ ∑' n : ℕ, ‖a‖ ^ n / (n.factorial : ℝ) :=
+        Summable.tsum_le_tsum h1 (Summable.of_nonneg_of_le (fun n => norm_nonneg _) h1 hs) hs
+    _ = Real.exp ‖a‖ := by rw [Real.exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum_div]
+
+theorem norm_exp_sub_one_le (a : S ρ) : ‖NormedSpace.exp a - 1‖ ≤ ‖a‖ * Real.exp ‖a‖ := by
+  have h := Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le (𝕜 := ℂ) (f := fun x : S ρ => NormedSpace.exp x)
+    (f' := fun x => NormedSpace.exp x • (1 : S ρ →L[ℂ] S ρ)) (s := closedBall (0 : S ρ) ‖a‖) (C := Real.exp ‖a‖)
+    (fun x _ => (hasFDerivAt_exp (𝕂 := ℂ)).hasFDerivWithinAt) (fun x hx => by
+      calc ‖NormedSpace.exp x • (1 : S ρ →L[ℂ] S ρ)‖ ≤ ‖NormedSpace.exp x‖ :=
+            ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) (fun y => by
+              simpa [smul_eq_mul] using norm_mul_le (NormedSpace.exp x) y)
+        _ ≤ Real.exp ‖x‖ * 1 := by rw [mul_one]; exact norm_exp_le x
+        _ ≤ Real.exp ‖a‖ := by
+            rw [mul_one]; exact Real.exp_le_exp.2 (by simpa using hx))
+    (convex_closedBall _ _) (mem_closedBall_self (norm_nonneg a)) (by simp) (x := 0) (y := a)
+  simpa [mul_comm] using h
+
+/-- `exp` is Lipschitz on balls. -/
+theorem norm_exp_sub_exp_le {M : ℝ} {a b : S ρ} (ha : ‖a‖ ≤ M) (hb : ‖b‖ ≤ M) :
+    ‖NormedSpace.exp a - NormedSpace.exp b‖ ≤ Real.exp M * ‖a - b‖ := by
+  have h := Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le (𝕜 := ℂ) (f := fun x : S ρ => NormedSpace.exp x)
+    (f' := fun x => NormedSpace.exp x • (1 : S ρ →L[ℂ] S ρ)) (s := closedBall (0 : S ρ) M) (C := Real.exp M)
+    (fun x _ => (hasFDerivAt_exp (𝕂 := ℂ)).hasFDerivWithinAt) (fun x hx => by
+      calc ‖NormedSpace.exp x • (1 : S ρ →L[ℂ] S ρ)‖ ≤ ‖NormedSpace.exp x‖ :=
+            ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) (fun y => by
+              simpa [smul_eq_mul] using norm_mul_le (NormedSpace.exp x) y)
+        _ ≤ Real.exp ‖x‖ * 1 := by rw [mul_one]; exact norm_exp_le x
+        _ ≤ Real.exp M := by
+            rw [mul_one]; exact Real.exp_le_exp.2 (by simpa using hx))
+    (convex_closedBall _ _) (by simpa using hb) (by simpa using ha)
+  exact h
+
+theorem norm_uEl_le : ‖uEl ρ‖ ≤ ρ := by
+  unfold uEl
+  rw [Alg.norm_ofFin, Fin1.norm_single]
+  simp [wt_apply]
+
+theorem norm_uEl_mul_le (f : S ρ) : ‖uEl ρ * f‖ ≤ ρ * ‖f‖ :=
+  (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right norm_uEl_le (norm_nonneg _))
+
+theorem norm_real_smul (r : ℝ) (f : S ρ) : ‖(r : ℂ) • f‖ = |r| * ‖f‖ := by
+  rw [norm_smul, Complex.norm_real, Real.norm_eq_abs]
+
+theorem e1_nonneg {e : ℝ} (he : 0 ≤ e ∧ e < 1) : 0 ≤ e1 e := div_nonneg he.1 (by linarith [he.2])
+
+/-- `c(E) = c(E') · exp(½∫(E − E'))`. -/
+theorem cOf_sub (E E' : S ρ) : cOf ρ E = cOf ρ E' * NormedSpace.exp ((1 / 2 : ℂ) • integ ρ 0 (E - E')) := by
+  unfold cOf
+  rw [← NormedSpace.exp_add_of_commute_of_mem_ball (𝕂 := ℂ) (Commute.all _ _)
+    ((NormedSpace.expSeries_radius_eq_top ℂ (S ρ)).symm ▸ edist_lt_top _ _)
+    ((NormedSpace.expSeries_radius_eq_top ℂ (S ρ)).symm ▸ edist_lt_top _ _)]
+  congr 1
+  rw [map_sub, smul_sub]; abel
+
+/-- The change of `W = cY` with `E`: `W(E) − W(E') = W(E')(exp(½∫(E−E')) − 1)`. -/
+theorem Wof_sub (Y E E' : S ρ) :
+    Wof ρ Y E - Wof ρ Y E' = Wof ρ Y E' * (NormedSpace.exp ((1 / 2 : ℂ) • integ ρ 0 (E - E')) - 1) := by
+  unfold Wof
+  rw [cOf_sub E E']
+  ring
+
+theorem norm_Wof_sub_le (Y E E' : S ρ) {d : ℝ} (hd : ‖E - E'‖ ≤ d) :
+    ‖Wof ρ Y E - Wof ρ Y E'‖ ≤ ‖Wof ρ Y E'‖ * (ρ / 2 * d * Real.exp (ρ / 2 * d)) := by
+  have hρ := Fact.out (p := 0 < ρ)
+  rw [Wof_sub]
+  refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
+  set a := (1 / 2 : ℂ) • integ ρ 0 (E - E') with ha
+  have h1 : ‖a‖ ≤ ρ / 2 * d := by
+    rw [ha, norm_smul]
+    have := (ContinuousLinearMap.le_opNorm (integ ρ 0) (E - E'))
+    have h2 := (norm_integ_le (ρ := ρ) (k := 0))
+    have h3 : ‖integ ρ 0 (E - E')‖ ≤ ρ * d := this.trans (mul_le_mul h2 hd (norm_nonneg _) hρ.le)
+    simp only [norm_div, norm_one, Complex.norm_ofNat]
+    linarith
+  calc ‖NormedSpace.exp a - 1‖ ≤ ‖a‖ * Real.exp ‖a‖ := norm_exp_sub_one_le a
+    _ ≤ ρ / 2 * d * Real.exp (ρ / 2 * d) :=
+        mul_le_mul h1 (Real.exp_le_exp.2 h1) (Real.exp_pos _).le ((norm_nonneg _).trans h1)
+
+/-- The Lipschitz constant of `Φ` on a ball of `E`, from the norms of the fields there (§6: `q = ½‖Z₁‖‖W‖ + ‖R₁‖`):
+`ν = exp(ρ ε)` and `K/ρ` bounds `‖B(ω)‖`. -/
+noncomputable def qb (ρ e K Wb Zb Pb Eb ε : ℝ) : ℝ :=
+  (1 + e1 e * ρ * Eb) * (1 / 2 * e * ρ * K * Real.exp (ρ * ε) * Zb * Wb) + e1 e * ρ * (Pb + 2 * Eb)
+
+theorem Pof_sub (e : ℝ) (ω : ℂ) (Y E E' : S ρ) :
+    Pof ρ e ω Y E - Pof ρ e ω Y E' = (1 / 2 : ℂ) • ((e : ℂ) • (uEl ρ * ((Zof ρ ω Y E + Zof ρ ω Y E') *
+      (Zof ρ ω Y E - Zof ρ ω Y E')))) := by
+  unfold Pof
+  rw [← smul_sub, add_sub_add_left_eq_sub, ← smul_sub, ← mul_sub]
+  congr 3
+  ring
+
+theorem Phi_inner_sub (e : ℝ) (ω : ℂ) (Y E E' : S ρ) :
+    (Pof ρ e ω Y E + (e1 e : ℂ) • (uEl ρ * (E * (Pof ρ e ω Y E - E)))) -
+      (Pof ρ e ω Y E' + (e1 e : ℂ) • (uEl ρ * (E' * (Pof ρ e ω Y E' - E')))) =
+    (Pof ρ e ω Y E - Pof ρ e ω Y E') + (e1 e : ℂ) • (uEl ρ * ((E - E') * (Pof ρ e ω Y E - E) +
+      E' * ((Pof ρ e ω Y E - Pof ρ e ω Y E') - (E - E')))) := by
+  rw [add_sub_add_comm, ← smul_sub, ← mul_sub]
+  congr 3
+  ring
+
+theorem lip_Phi {e : ℝ} (he : 0 ≤ e ∧ e < 1) {ω : ℂ} {Y E₁ : S ρ} {ε₁ K Wb Zb Pb Eb : ℝ} (hε : 0 ≤ ε₁)
+    (hB : ‖Bop ρ 0 ω‖ ≤ K / ρ) (hW : ∀ E ∈ closedBall E₁ ε₁, ‖Wof ρ Y E‖ ≤ Wb)
+    (hZ : ∀ E ∈ closedBall E₁ ε₁, ‖Zof ρ ω Y E‖ ≤ Zb) (hP : ∀ E ∈ closedBall E₁ ε₁, ‖Pof ρ e ω Y E‖ ≤ Pb)
+    (hE : ∀ E ∈ closedBall E₁ ε₁, ‖E‖ ≤ Eb) :
+    ∀ E ∈ closedBall E₁ ε₁, ∀ E' ∈ closedBall E₁ ε₁,
+      ‖Phi ρ e ω Y E - Phi ρ e ω Y E'‖ ≤ qb ρ e K Wb Zb Pb Eb ε₁ * ‖E - E'‖ := by
+  have hρ := Fact.out (p := 0 < ρ)
+  intro E hE₀ E' hE'₀
+  have hc := mem_closedBall_self (x := E₁) hε
+  have hWb : 0 ≤ Wb := (norm_nonneg _).trans (hW _ hc)
+  have hZb : 0 ≤ Zb := (norm_nonneg _).trans (hZ _ hc)
+  have hPb : 0 ≤ Pb := (norm_nonneg _).trans (hP _ hc)
+  have hEb : 0 ≤ Eb := (norm_nonneg _).trans (hE _ hc)
+  have hKr : 0 ≤ K / ρ := (norm_nonneg _).trans hB
+  have hK : 0 ≤ K := by
+    have := mul_nonneg hKr hρ.le
+    rwa [div_mul_cancel₀ _ hρ.ne'] at this
+  have he0 : 0 ≤ e := he.1
+  have he1 := e1_nonneg he
+  set d := ‖E - E'‖ with hd
+  have hd0 : 0 ≤ d := norm_nonneg _
+  have hd2 : d ≤ 2 * ε₁ := by
+    rw [hd, ← dist_eq_norm]
+    calc dist E E' ≤ dist E E₁ + dist E' E₁ := dist_triangle_right _ _ _
+      _ ≤ ε₁ + ε₁ := add_le_add (mem_closedBall.1 hE₀) (mem_closedBall.1 hE'₀)
+      _ = 2 * ε₁ := by ring
+  set ν := Real.exp (ρ * ε₁) with hν
+  have hν1 : 0 ≤ ν := (Real.exp_pos _).le
+  -- ΔW
+  have hΔW : ‖Wof ρ Y E - Wof ρ Y E'‖ ≤ Wb * (ρ / 2 * d * ν) := by
+    refine (norm_Wof_sub_le Y E E' (le_refl d)).trans ?_
+    refine mul_le_mul (hW _ hE'₀) ?_ (by positivity) hWb
+    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by nlinarith)) (by positivity)
+  -- ΔZ
+  have hΔZ : ‖Zof ρ ω Y E - Zof ρ ω Y E'‖ ≤ 1 / 2 * K * ν * Wb * d := by
+    unfold Zof
+    rw [← map_sub]
+    calc ‖Bop ρ 0 ω (Wof ρ Y E - Wof ρ Y E')‖ ≤ ‖Bop ρ 0 ω‖ * ‖Wof ρ Y E - Wof ρ Y E'‖ := ContinuousLinearMap.le_opNorm _ _
+      _ ≤ K / ρ * (Wb * (ρ / 2 * d * ν)) := mul_le_mul hB hΔW (norm_nonneg _) hKr
+      _ = 1 / 2 * K * ν * Wb * d := by field_simp
+  -- ΔP
+  have hΔP : ‖Pof ρ e ω Y E - Pof ρ e ω Y E'‖ ≤ 1 / 2 * e * ρ * K * ν * Zb * Wb * d := by
+    rw [Pof_sub, norm_smul, norm_smul]
+    simp only [norm_div, norm_one, Complex.norm_ofNat, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg he0]
+    have h1 : ‖Zof ρ ω Y E + Zof ρ ω Y E'‖ ≤ 2 * Zb :=
+      (norm_add_le _ _).trans (by linarith [hZ _ hE₀, hZ _ hE'₀])
+    have h2 : ‖uEl ρ * ((Zof ρ ω Y E + Zof ρ ω Y E') * (Zof ρ ω Y E - Zof ρ ω Y E'))‖ ≤
+        ρ * (2 * Zb * (1 / 2 * K * ν * Wb * d)) :=
+      (norm_uEl_mul_le _).trans (mul_le_mul_of_nonneg_left
+        ((norm_mul_le _ _).trans (mul_le_mul h1 hΔZ (norm_nonneg _) (by positivity))) hρ.le)
+    calc 1 / 2 * (e * ‖uEl ρ * ((Zof ρ ω Y E + Zof ρ ω Y E') * (Zof ρ ω Y E - Zof ρ ω Y E'))‖)
+        ≤ 1 / 2 * (e * (ρ * (2 * Zb * (1 / 2 * K * ν * Wb * d)))) := by gcongr
+      _ = 1 / 2 * e * ρ * K * ν * Zb * Wb * d := by ring
+  -- Ψ
+  have hΨ : ‖(Pof ρ e ω Y E + (e1 e : ℂ) • (uEl ρ * (E * (Pof ρ e ω Y E - E)))) -
+      (Pof ρ e ω Y E' + (e1 e : ℂ) • (uEl ρ * (E' * (Pof ρ e ω Y E' - E'))))‖ ≤ qb ρ e K Wb Zb Pb Eb ε₁ * d := by
+    rw [Phi_inner_sub]
+    set ΔP := Pof ρ e ω Y E - Pof ρ e ω Y E' with hΔPdef
+    have h3 : ‖(E - E') * (Pof ρ e ω Y E - E) + E' * (ΔP - (E - E'))‖ ≤ d * (Pb + Eb) + Eb * (‖ΔP‖ + d) := by
+      refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+      · refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans
+          (add_le_add (hP _ hE₀) (hE _ hE₀))) hd0)
+      · refine (norm_mul_le _ _).trans (mul_le_mul (hE _ hE'₀) ((norm_sub_le _ _).trans (le_refl _)) (norm_nonneg _) hEb)
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg he1]
+    have h4 : ‖uEl ρ * ((E - E') * (Pof ρ e ω Y E - E) + E' * (ΔP - (E - E')))‖ ≤
+        ρ * (d * (Pb + Eb) + Eb * (‖ΔP‖ + d)) := (norm_uEl_mul_le _).trans (mul_le_mul_of_nonneg_left h3 hρ.le)
+    have h5 : e1 e * ‖uEl ρ * ((E - E') * (Pof ρ e ω Y E - E) + E' * (ΔP - (E - E')))‖ ≤
+        e1 e * (ρ * (d * (Pb + Eb) + Eb * (‖ΔP‖ + d))) := mul_le_mul_of_nonneg_left h4 he1
+    have h6 : ‖ΔP‖ ≤ 1 / 2 * e * ρ * K * ν * Zb * Wb * d := hΔP
+    unfold qb
+    nlinarith [mul_nonneg he1 hρ.le, mul_nonneg (mul_nonneg he1 hρ.le) hEb, mul_nonneg hEb hd0,
+      mul_nonneg (mul_nonneg he1 hρ.le) (mul_nonneg hEb (norm_nonneg ΔP))]
+  unfold Phi
+  rw [← map_sub]
+  exact (ContinuousLinearMap.le_opNorm _ _).trans ((mul_le_of_le_one_left (norm_nonneg _) (norm_Hop_le ρ 0 e)).trans hΨ)
+
+end DSS.NKAlgebra
