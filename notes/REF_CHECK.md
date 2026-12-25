@@ -609,3 +609,20 @@ Read in the text of the arXiv PDFs, 2026-12-25; the page is that of the PDF.
 | the same | 7 | "One would therefore expect this boundary value problem to have at most a discrete set of solutions. Numerically I have constructed one such solution. Locally it is unique." |
 | Ecker, Ecker, Grumiller, Jechtl, arXiv:2602.10185 | 8 | "In practice, only a single such solution exists, so the CSC and its echoing period ∆ are uniquely determined." |
 | the same | 17 | "it turns out that for any D there exists a unique solution for a specific value of the echoing period ∆" |
+
+### Sources read for the credit sentences of `paper/math` and `paper/echofree`
+
+Read in the text of the arXiv PDFs, 2026-12-25. Journal data are from Crossref.
+
+| Paper | What was read | What it says |
+|---|---|---|
+| Ecker, Ecker, Grumiller, arXiv:2611.07007 | abstract | "dimensions up to D = 200 [...] We find the fit Δ ≈ 1.6439 + 10.37/D − O(1/D²)" |
+| Rozali, Way, J. High Energy Phys. 11 (2018) 106, arXiv:1807.10283 | sections 1, 2 | Eqs. (2.8): the limit equations. γ = 1/2 from the radius where their stars diverge. "it remains unclear whether γ = 1/2 corresponds to the universal critical exponent expected at finite D. Intriguingly, studies of critical collapse in higher dimensions suggest that γ → 1/2 in the large D limit" |
+| Bland, Preston, Becker, Kunstatter, Husain, arXiv:gr-qc/0507088 | abstract | the exponent rises "to an asymptotic value at large D of γ ∼ 0.466". So it is not cited for 1/2 |
+| Sorkin, Oren, arXiv:hep-th/0502034 | abstract | "γ reaches a maximum [...] around 11 ≤ D ≤ 13". So it is not cited for 1/2 |
+| Cicortas, Kehle, Arch. Ration. Mech. Anal. 250, 37 (2026), arXiv:2412.09540 | abstract, section 1 | D = 4. Echoing regions outside the past light cone, smooth on it, with a uniformly small mass aspect ratio. Interior fill-ins are open |
+| Glogić, Hilditch, Wallauch, arXiv:2512.16623 | section 1 | Theorem 1.2: echoing solutions in closed form for every d ≥ 1. The n-th is stable with co-dimension n − 1 for radial data in d ≥ 2 |
+| Cadiot, Ionescu, Palasek, arXiv:2610.06678 | section 1 | Theorem 1.1: profiles for (d, p) = (9, 3), (7, 5), (6, 7). Blow-up for p = 3 in all d ≥ 9, p = 5 in all d ≥ 7, p = 7 in all d ≥ 6 |
+| Halldorsson, J. reine angew. Math. 704 (2015) 209, arXiv:1212.0276 | Theorems 1.1 and 9.1 | all curves in the plane dX² − dT² that move by curvature through scaling and motions of the plane. Theorem 9.1: those that dilate and boost at once |
+| Day, Lessard, Mischaikow, SIAM J. Numer. Anal. 45, 1398 (2007) | Crossref entry only | cited for the method |
+| Lessard, Reinhardt, SIAM J. Numer. Anal. 52, 1 (2014) | Crossref entry only | cited for the method |
