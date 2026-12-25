@@ -29,6 +29,10 @@ empty for a state made outside a walk. grade is "start" for Gundlach's form on 3
 state only, "follows its seed" for an RT row whose left-out directions keep the seed's Delta (walk.csv's column
 grade), which checks the equations and is no second value, and "value" otherwise.
 
+For another solution in the same raw layout: --solution=N names it, --cols=8 writes the first eight columns, --line=Delta
+tests the rows' own Delta in place of the 32-point values, --error=largest takes the error of largest() in place of the one
+below, and --bump sets the size of --mutate=bump.
+
 `table` exits 1 when a D's value (on 32 points for Gundlach's form, so that one grid is compared) is farther than
 --bar (1e-7) from the polynomial in 1/(D-2) through its neighbours' (the ends are not checked), when the two forms
 differ by more than --overlap (1e-9) at a shared D whose RT row is a value, or, with --check, when the rebuilt rows
@@ -130,25 +134,51 @@ def table(raw):
     return rows
 
 
-def cells(p):
+def largest(raw, rows):
+    """Each row's error for --error=largest: the larger of the change from two free harmonics fewer on its grid, and the change of
+    Delta between its grid and the next one at its D, or where only the coarser grid was solved, at the nearest D in 1/(D-2)
+    with a grid finer than the row's. A row with neither check has none."""
+    solved = {}
+    for path, rec, meta in states(raw):
+        if meta is not None:
+            solved.setdefault(mp.mpf(rec["D"]), {})[int(rec["M"]), int(rec["kf"])] = mp.mpf(rec["Delta"])
+    finer = {}                                                      # (M, D): |Delta on the next grid - Delta on M|
+    for D, by in solved.items():
+        on = {M: by[M, max(k for m, k in by if m == M)] for M in {m for m, _ in by}}
+        for a, b in zip(sorted(on), sorted(on)[1:]):
+            finer[a, D] = abs(on[b] - on[a])
+    for p in rows:
+        by, D, M, kf = solved[p["D"]], p["D"], p["M"], p["kf"]
+        terms = [abs(by[M, kf] - by[M, k]) for k in [kf - 2] if (M, k) in by]
+        near = [d for m, d in finer if m == M]
+        below = [m for m, _ in by if m < M]
+        if near:
+            terms.append(finer[M, min(near, key=lambda d: abs(1 / (d - 2) - 1 / (D - 2)))])
+        elif below:
+            terms.append(abs(by[M, kf] - by[max(below), max(k for m, k in by if m == max(below))]))
+        p["error"] = f"{float(max(terms)):.1e}" if terms else ""
+
+
+def cells(p, solution="4", cols=len(COLS)):
     seconds = "" if p["seconds"] is None else f"{p['seconds']:.0f}"
-    return ["4", mp.nstr(p["D"], 17), mp.nstr(p["Delta"], 20), p["form"], str(p["M"]), p["error"], p["constraint"], seconds,
-            str(p["kf"]), str(p["kc"]), str(p["node"]), str(p["ks"]), p.get("grade") or ("start" if p["M"] < 48 else "value")]
+    return [solution, mp.nstr(p["D"], 17), mp.nstr(p["Delta"], 20), p["form"], str(p["M"]), p["error"], p["constraint"], seconds,
+            str(p["kf"]), str(p["kc"]), str(p["node"]), str(p["ks"]), p.get("grade") or ("start" if p["M"] < 48 else "value")][:cols]
 
 
-def out_of_line(rows, bar):
-    """Rows farther than bar from the polynomial in 1/(D-2) through up to three rows on each side."""
+def out_of_line(rows, bar, line="walk"):
+    """Rows farther than bar from the polynomial in 1/(D-2) through up to three rows on each side. line: the value tested, "walk"
+    (one grid) or "Delta" (the row's own)."""
     bad = []
     for form in ("Gundlach", "RT"):
-        r = sorted((p for p in rows if p["form"] == form and p["walk"] is not None), key=lambda p: p["D"])
+        r = sorted((p for p in rows if p["form"] == form and p[line] is not None), key=lambda p: p["D"])
         for i in range(1, len(r) - 1):
             near = r[max(i - 3, 0):i] + r[i + 1:i + 4]
             x = [1 / (p["D"] - 2) for p in near]
             at = 1 / (r[i]["D"] - 2)
-            fit = mp.fsum(p["walk"] * mp.fprod((at - x[k]) / (x[j] - x[k]) for k in range(len(x)) if k != j)
+            fit = mp.fsum(p[line] * mp.fprod((at - x[k]) / (x[j] - x[k]) for k in range(len(x)) if k != j)
                           for j, p in enumerate(near))
-            if len(near) >= 4 and abs(fit - r[i]["walk"]) > bar:
-                bad.append((form, mp.nstr(r[i]["D"], 17), float(r[i]["walk"] - fit)))
+            if len(near) >= 4 and abs(fit - r[i][line]) > bar:
+                bad.append((form, mp.nstr(r[i]["D"], 17), float(r[i][line] - fit)))
     return bad
 
 
@@ -188,17 +218,21 @@ def main():
     if cmd == "ham":
         return ham(raw, int(opt.get("threads", 2)), opt.get("mutate") == "swap")
     rows = table(raw)
+    solution, cols, line = opt.get("solution", "4"), int(opt.get("cols", len(COLS))), opt.get("line", "walk")
+    if opt.get("error") == "largest":
+        largest(raw, rows)
     if not rows:
         raise SystemExit(f"{raw}: no solved points")
     if opt.get("mutate") == "bump":
         mid = sorted((p for p in rows if p["form"] == rows[0]["form"]), key=lambda p: p["D"])
-        mid[len(mid) // 2]["Delta"] += mp.mpf("1e-6")
-        mid[len(mid) // 2]["walk"] += mp.mpf("1e-6")
+        mid[len(mid) // 2]["Delta"] += mp.mpf(opt.get("bump", "1e-6"))
+        if mid[len(mid) // 2]["walk"] is not None:
+            mid[len(mid) // 2]["walk"] += mp.mpf(opt.get("bump", "1e-6"))
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
-    w.writerows([COLS, *map(cells, rows)])
+    w.writerows([COLS[:cols], *(cells(p, solution, cols) for p in rows)])
     fail = 0
-    for form, D, miss in out_of_line(rows, mp.mpf(opt.get("bar", "1e-7"))):
+    for form, D, miss in out_of_line(rows, mp.mpf(opt.get("bar", "1e-7")), line):
         print(f"out of line: {form} D {D} is {miss:+.1e} from its neighbours")
         fail = 1
     for D, diff in forms_differ(rows, mp.mpf(opt.get("overlap", "1e-9"))):
