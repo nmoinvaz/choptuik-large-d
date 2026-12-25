@@ -5,7 +5,7 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 | what | status | trusted code | reviews |
 |---|---|---|---|
 | one solution near the center at D = ∞ (sections 1 to 5) | *certified* | `nk_cert.py` | a second, independent program, `nk_second.py`, closes too ([A_all_second.md](A_all_second.md)) |
-| one solution near the center at every real D ≥ 6292/21 = 299.6 and at D = ∞ (section 7) | *certified* | `nk_box.py`, `nk_point.py`, `nk_fixed.py` | [A_all_box_review.md](A_all_box_review.md), [A_all_finite_review.md](A_all_finite_review.md); a second program, `nk_box_second.py`, closes too ([A_all_box_second.md](A_all_box_second.md)), for every real D ≥ 2 + 2500/9 = 279.78, with its own review of the range from 1/2000 to 9/2500 ([A_all_box_low_review.md](A_all_box_low_review.md)) |
+| one solution near the center at every real D ≥ 200 and at D = ∞ (section 7) | *certified* | `nk_box.py`, `nk_point.py`, `nk_fixed.py` | [A_all_box_review.md](A_all_box_review.md), [A_all_finite_review.md](A_all_finite_review.md) and, for D 200 to 299.6, [A_all_box4_review.md](A_all_box4_review.md); a second program, `nk_box_second.py`, closes too ([A_all_box_second.md](A_all_box_second.md)), for every real D ≥ 2 + 5000/21 = 240.095, with reviews of its own below D = 2002 ([A_all_box_low_review.md](A_all_box_low_review.md), [A_all_box_49_review.md](A_all_box_49_review.md)). **Between D = 200 and 240.1 only the first program does** |
 | D = 200, 300, 500, 1000, 10000 and 100000, each alone (section 6) | *certified* | `nk_point.py`, `nk_fixed.py` | the same two; at D = 300, 1000, 10000 and 100000 the second program closes too ([A_finite_D.md](A_finite_D.md), reviewed in [A_finite_D_review.md](A_finite_D_review.md)) |
 | exactly one growing physical mode at D = ∞ ([A_all_modes.md](A_all_modes.md), [A_all_spacetime_review.md](A_all_spacetime_review.md)) | the count is *certified*; at finite D Theorem M is *proved* and gives every D ≥ some N₁ with no value | `mode_cert.py`, `nk_point.py`, `nk_fixed.py` | [A_all_modes_review.md](A_all_modes_review.md) |
 | the growing modes at every D ≥ 2002 ([A_all_modes_box.md](A_all_modes_box.md)) | exactly one growing physical mode (three right of Re λ = −0.1, one of them right of Re λ = 1.5): *certified* | `mode_box.py`, `nk_box.py` | [A_all_modes_box_review.md](A_all_modes_box_review.md) |
@@ -397,6 +397,10 @@ e^(I·δE), and ‖Z‖ rises by at most ‖W‖(e^(ρε/2) − 1)/ρ. The large
 nodes), against 1.02 allowed. At each node it tries 32 weights and encloses E for 17 to 19 of them. The others are not
 used by the certificate either. The control `--mutate=tight`, which allows a rise of 1.0, fails.
 
+The range D 200 to 299.6 needs no such run. The version of nk_point.py that made it (127a62bd8) bounds the constant on
+the whole ball each time it encloses E, and stops if that bound is above the constant it used. The versions that made
+the other three ranges did not, so there `margin` carries the claim.
+
 *The verdict's arithmetic.* It is done in float64 without directed rounding, after Z and X′F are raised by 1 + 10⁻⁹. It
 has fewer than ten operations, so its own rounding is below 10⁻¹⁴ of its largest term. The programs refuse to run under
 `python -O`, which would skip the conditions they check with `assert`.
@@ -468,6 +472,29 @@ The run used nk_point.py at 93c1f3b11.
 only one within 2.5×10⁻¹⁰. So it is the same branch (`nk_box_join.py`, exit 0; `--mutate=shift`, exit 1). Seventeen rows
 of the full solver and of section 6 lie in the box and agree within r (`nk_box_compare.py`, exit 0; `--mutate=shift`,
 exit 1).
+
+**The fourth box, [21/6250, 1/198], every D from 200 to 6292/21 = 299.6.** K = 12, J 76, M 31, center 130, 71, M₂ 131,
+N₀ = 300 and 55 nodes (`data/nk_box4.json`, written from the run by `nk_box_record.py`).
+
+| part | at the nodes | on the box |
+|---|---|---|
+| near columns and ω | 0.8261 | 0.9589 |
+| high powers | 0.6959 | 0.6959 |
+| high harmonics | 0.9499 | 0.9499 |
+| X′F | 5.54×10⁻¹⁵ | 1.46×10⁻¹⁴ |
+
+C = 5.66×10⁹ and r = 7.11×10⁻¹³, so Δ(200) = 1.695088752462 ± 5.3×10⁻¹³ and Δ(6292/21) = 1.678214217364 ± 8.1×10⁻¹³
+(exit 0). Two parts are near the limit 1: the near columns, where interpolation between the nodes adds 0.13, and the
+high harmonics, largest near D = 200.3.
+
+*Controls:* `--mutate=center` gives Z = 22773 and `--mutate=inverse0` Z = 331978 (both exit 1).
+
+*One branch, and the comparisons.* At D = 299.6 its center is 1.4×10⁻¹⁷ from that of the third box, whose zero is the
+only one within 6.0×10⁻¹¹. So it is the same branch (`review_box4.py join34`, exit 0; `--mutate=shift`, exit 1). On all
+22 intervals that the second program shares with this box, from D = 240.1 up, the two enclosures meet. All 225 stored
+solutions between D = 200 and 299.6 lie inside, one of them the single certificate of section 6 (`nk_box_compare.py`,
+exit 0; `--mutate=shift`, exit 1). Four of the 55 samples were made again on another processor (arm64), each with its
+own inverses, and give the same printed numbers.
 
 ## 8. The second solution at D = ∞
 
