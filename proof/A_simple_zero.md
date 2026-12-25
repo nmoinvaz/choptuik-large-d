@@ -1,4 +1,4 @@
-# A_simple_zero: the multipliers have a nonsingular Jacobian at every M that closes (#360, P3 and P6)
+# A_simple_zero: the jump's fast part at u₁ has a nonsingular Jacobian at every M that closes (#360, P3 and P6)
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
 
@@ -6,7 +6,11 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 
 Let M be odd, and suppose one of the programs of [A_all_truncation.md](A_all_truncation.md) or
 [A_cut_second.md](A_cut_second.md) closes at M, with zero x* = (Y, ω) and data a*. *Conditional* on Braaksma's theorem
-(H1 of [A_stokes_link.md](A_stokes_link.md) section 1.4):
+(H1 of [A_stokes_link.md](A_stokes_link.md) section 1.4) for the M-harmonic system and for its doubled system (section
+2), and on the program's system being the model of [A_lemmas_M.md](A_lemmas_M.md) section 1 (Lemma M of
+[A_cut_second.md](A_cut_second.md), *proved*; A_all_truncation section 11). The note proves a statement about S(a) :=
+f(u₁; a), the fast part of the jump at one point (section 1), not about the multipliers, the coefficients of the first
+exponential: that the multipliers vanish at a zero of S needs Levinson's theorem (A_stokes_link_review, finding 2).
 
 | claim | status |
 |---|---|
@@ -18,10 +22,16 @@ Let M be odd, and suppose one of the programs of [A_all_truncation.md](A_all_tru
 The proposed proof holds with one change at step 4: it needs neither a radius of y* larger than ρ nor a finite norm at
 ρ. The kernel vector is taken at a radius ρ′ a little below ρ, where the program's operator is still injective.
 
-M: every odd M ≥ 261 (Theorem T, *certified*, reviewed in
-[A_all_truncation_review.md](A_all_truncation_review.md)); M from 1 to 37, 45, 61, 101, 199 (first program, one run
-each, A_all_truncation §9.2, not reviewed); odd M from 1 to 25 (second program, *closes*, not reviewed). At M = 1, 3, 5,
-7 the boxes of Theorem A(M) already certify a nonsingular Jacobian without H1 ([A_lemmas_M.md](A_lemmas_M.md) §4.2).
+**Which M.** The review of this note ([A_simple_zero_review.md](A_simple_zero_review.md), finding 9) lists the cases:
+
+| M | program | status | covered |
+|---|---|---|---|
+| 1, 3, 5, 7 | Theorem A(M) boxes ([A_lemmas_M.md](A_lemmas_M.md) §4.2) | *certified* | without H1 |
+| odd ≥ 261 | Theorem T (A_all_truncation) | *certified*, reviewed ([A_all_truncation_review.md](A_all_truncation_review.md)) | yes, given H1 |
+| odd 135 to 259 | Theorem T′ (A_all_truncation2) | *certified*, reviewed ([A_all_truncation2_review.md](A_all_truncation2_review.md)) | yes, given H1 |
+| 1 to 37, 45, 61, 101, 199 | first program, §9.2 runs, one run each, `data/trunc_cut.csv` | *closes*; M = 1 to 13 run again by the review ([A_all_truncation_review2.md](A_all_truncation_review2.md)), the other rows not rerun; `--chain` at M = 3, 5, 7 (§9.3) reviewed ([A_all_truncation_chain_review.md](A_all_truncation_chain_review.md)) | at those M, given H1 |
+| odd 1 to 25 | second program (A_cut_second), *closes* | reviewed: every column of `data/nk_cut_second.csv` rebuilt ([A_cut_second_review.md](A_cut_second_review.md); its §12 not reviewed) | at those M, given H1 |
+| odd 39 to 43, 47 to 59, 63 to 99, 103 to 133 | none | | **no** (45 values) |
 
 ## 1. The data and S: two counts of M + 1 (*proved*)
 
@@ -64,7 +74,10 @@ u^2 Z' = H(u, Z; \omega), \qquad u^2 W' = H_Z(u, Z; \omega)\,W + H_\omega(u, Z; 
 It is polynomial. Its leading matrix at u = 0 has zero rows for P, C and their variations, since the P and C rows of H
 are O(u) for every Z. In the V rows, the coefficient of V is ½I + [(C − 1)·] + ½[(C − 1)[(C − 1)·]], which is ½I at
 C(0) = 1. Its derivative along Ŵ carries δC(0) = 0, as C(0) = 1 for every a. So δV in the doubled V rows has the
-block ½I, and V does not enter them: the leading matrix is diagonalizable with eigenvalues 0 and ½. H1 applies with the
+block ½I, and V does not enter them. The coupling B = ∂_Z(H_Z W) has non-zero rows only in the V rows (the P and C rows
+of H are O(u) for every Z), and its entries there multiply slow columns only. So B maps into the fast block and vanishes
+on it, the leading matrix is block triangular with a ½I block over a zero block, and A₀(A₀ − ½) = 0 gives that it is
+diagonalizable with eigenvalues 0 and ½. H1 applies with the
 same sectors and the one singular direction arg u = 0 (*checked* numerically at random data by
 `simple_zero_check.py`). It gives sums
 (Z^±, W^±) with Ŵ as Gevrey-1 expansion of W^±, and Z^± are the sums of Ẑ as before.
@@ -117,13 +130,20 @@ The derivative of the program's map is injective at ρ: each program closes with
 second-derivative term, A_all.md Lemma 2; A_cut_second §3), A† its approximate inverse acting on the scaled
 coefficients Y_(j,μ)ρ^j.
 
-**Lemma R** (*proved*). Let DF_ρ′ be the derivative at x* in the coefficients scaled by ρ′, with the same A†. Then ‖I −
+**Lemma R** (*proved*). Let DF_ρ′ be the derivative at x* in the coefficients scaled by ρ′, with A† of the scaled space
+(below). Then ‖I −
 A†DF_ρ′(x*)‖ \lt 1 for every ρ′ ≤ ρ close to ρ, so DF_ρ′(x*) is injective.
 
 *Proof.* The coefficients of x* scaled by ρ′ tend in ℓ¹ to those scaled by ρ as ρ′ → ρ from below (dominated
-convergence). DF_ρ′ is composed of the divisions by 2j + 1 + iμω (no ρ), the shift B (a factor 1/ρ′), the integral (a
-factor ρ′), the cuts, and products with those coefficients; ‖fg‖ ≤ ‖f‖‖g‖. In the first program c_M is a series in Y²
-that converges uniformly (A_all_truncation Lemma E). So DF_ρ′ → DF_ρ in operator norm, and A† is bounded. ∎
+convergence). A† is a finite block plus a diagonal tail. On the ρ′-scaled space the tail is the same matrix and the
+finite block is conjugated by diag((ρ′/ρ)^j), which tends to the identity. DF_ρ′ is composed of the divisions by 2j + 1
++ iμω (no ρ), the shift B (a factor 1/ρ′), the integral (a factor ρ′), the cuts, and products with those coefficients;
+‖fg‖ ≤ ‖f‖‖g‖. In the first program c_M is a series in Y² that converges uniformly (A_all_truncation Lemma E). So DF_ρ′
+→ DF_ρ in operator norm, and ‖I − A†DF_ρ′(x*)‖ \lt 1 for ρ′ close to ρ, in the program's own norm. ∎
+
+The inequality is the one at the zero: Z + Cr < 1 of Theorem T and of the second program (κ < 1); in Theorem T′ it is
+Z_M + C_M r_M < 1, which is 0.9045 + 2.3×10⁻⁵ at M = 135 (A_all_truncation2_review.md, point 1). For the second program
+k also has the component δc (section 5).
 
 So h need not have a finite norm at ρ: as a function analytic in |u| < ρ it has one at every ρ′ \lt ρ.
 
@@ -131,7 +151,8 @@ So h need not have a finite norm at ρ: as a function analytic in |u| < ρ it ha
 
 Let k = (δY, ω′), δY the Y-series of h (for the second program, (δY, δc, ω′)). For every a the formal series Y(a) with
 ω(a) satisfies F(Y(a), ω(a)) = 0 coefficient by coefficient, the phase row included, since a lies in the slice C_1 = 0
-(Lemma 0; Lemma M). Differentiating in a along a′ gives DF(x*)k = 0 coefficient by coefficient. k has finite norm at
+(Lemma 0; Lemma M). Differentiating in a along a′ gives DF(x*)k = 0 coefficient by coefficient, where k lies in the
+slice because its phase row is part of DF. k has finite norm at
 ρ′, so by Lemma R k = 0. Then ω′ = 0 and δY_0 = 0, which is a′ = 0.
 
 So DS(a*)a′ = 0 implies a′ = 0. S maps a neighbourhood in ℝ^(M+1) to ℝ^(M+1): **DS(a*) is nonsingular.** ∎
@@ -178,21 +199,34 @@ The script is [simple_zero_check.py](../solver/inner_conv/simple_zero_check.py),
 | jump at ξ = 0.2: ‖J⁻¹δJ‖, δJ between steps h and 2h | 3.0×10⁻⁵ | 5.1×10⁻⁴ |
 
 L is nonsingular at both. That L stands for DS rests on the large-order relation between late coefficients and the first
-exponential, which is used here and not proved. The lateral jump J, in double precision and with no late coefficient, is
-nonsingular at both beyond its difference error.
+exponential, which is used here and not proved, and is not used in sections 1 to 7. The lateral jump J, in double
+precision and with no late coefficient, is nonsingular at both beyond its difference error.
 
 **Against the certified box (M = 3).** At ξ = 0.3 the difference quotient of J agrees with the box's Jacobian in the
-same variables to 2.2×10⁻⁶ of each column; the box's own radius is 3.6×10⁻⁶. That does not check the determinant. The
-certified matrix is ill-conditioned there (smallest scaled singular value 3.0×10⁻⁷), and ‖J_box⁻¹(J − J_box)‖ is 8.7.
-Its nonsingularity rests on the box's Krawczyk test. No change of variables from L to J is computed here (it needs the
-fast solutions at ξ), so L and J are not compared by ratios or by sign.
+same variables to 2.2×10⁻⁶ of each column; the box's own radius is 3.6×10⁻⁶. That does not check the determinant: the
+jump lies inside the box's own radius. The certified matrix is ill-conditioned there (smallest scaled singular value
+3.0×10⁻⁷), and ‖J_box⁻¹(J − J_box)‖ is 8.7, inside the box's radius, so no raw-norm Neumann bound exists even for the
+certified enclosure (Krawczyk preconditions). Its nonsingularity rests on the box's Krawczyk test. No change of
+variables from L to J is computed here (it needs the fast solutions at ξ), so L and J are not compared by ratios or by
+sign.
 
 **Controls,** each exit 1: `--mutate=leading` (C(0) varies) fails the first row; `sign` (one sign in the linearized
 recurrence) the second, sixth and seventh; `moved` (A × 1.001) the fit windows, harmonics, planted column, Newton step
 and box comparison; `column` (two box columns exchanged) the box comparison; `deep` (J at ξ = 0.13, below the noise)
 both jump rows.
 
+The review's own check (`simple_zero_review_check.py`, finding 2) runs the leading-matrix test at M = 1, 3, 5, 7, 9, 11,
+15 and 21: 1.1×10⁻⁷¹ to 3.0×10⁻⁶⁹ against a limit of 10⁻³⁰. The matrix does not depend on V(0) or dV(0), so the test
+checks only the constraint C(0) = 1, dC(0) = 0.
+
 **Two cautions.** `lateral_np.jump` with its default r1 = 0.3 turns to the real axis at |ξ| = 0.3. At the M = 3 zero it
 returns J₁ of order 10³ instead of 0, so the script turns at 0.2, as `certify_M.py` does. And the first criterion on J,
 a scaled singular value above 0.01, fired at M = 3; the certified matrix fails it too, so it measured conditioning. It
-was replaced by ‖J⁻¹δJ‖ \lt 0.1, chosen after the numbers were seen.
+was replaced by ‖J⁻¹δJ‖ \lt 0.1, chosen after the numbers were seen. The script keeps that criterion. It does not test
+the claim by itself: the step ratio ‖J(4h) − J(2h)‖/‖J(2h) − J(h)‖ is 0.41 at M = 1 and 0.81 at M = 3, where truncation
+error would give 4, so the differences are the integrator's noise, and a noise error bounds nothing. The check is
+*numerical evidence* that J is nonsingular to that noise. A Neumann argument needs ‖J⁻¹E‖ \lt 1 with E a bound on J's
+error; the review's criterion, ‖J⁻¹E‖ \lt 1/2 with E the larger of the two differences, gives 4.7×10⁻⁵ (M = 1) and 0.096
+(M = 3) (A_simple_zero_review.md, finding 6; not in the script, which has no control that fails on it). The jump rows of
+the table do not reproduce digit for digit on a rerun (the Newton step at M = 1: 2.3×10⁻¹⁰ against 8.7×10⁻¹¹): quote
+them to their order only.
