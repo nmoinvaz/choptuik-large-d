@@ -11,6 +11,7 @@ W = -int C^2/(4 s^2) ds, and the two zigzags can cancel in its first harmonic on
     ladder_law.py centers DIR         read s1..s4.json and s5..s7.npz of DIR and write data/ladder_law_centers.csv
     ladder_law.py table               the fit of the separable solution, k, gR and gI for n = 1 to 7
     ladder_law.py forecast [--write]  solution 7 from those below it, then 8 and 9; --write saves data/ladder_law_forecast.csv
+    ladder_law.py far [--write]       n = 12 to 40 from solutions 1 to 7 alone: gR and gI linear in ln omega and ln|s1/s0|, against plain polynomials
     ladder_law.py check [--mutate=action|shape|index]   exit 1 when a check fails; each mutation must fail"""
 import csv
 import json
@@ -109,6 +110,25 @@ def forecast(D, n, last, q):
     return dict(k=k, w=w, A=np.sqrt(r * power(k)) * w, ok=ok == 1, A0=extend(ns, [D[m]["A"] for m in ns], n), w0=extend(ns, [D[m]["w"] for m in ns], n))
 
 
+NULLS = {"x in n": (lambda n: n, 1), "x^2 in n": (lambda n: n, 2), "x in sqrt(n+1)": (lambda n: (n + 1) ** 0.5, 1), "x^2 in sqrt(n+1)": (lambda n: (n + 1) ** 0.5, 2),
+         "x in ln(n+1)": (lambda n: np.log(n + 1), 1), "x^2 in ln(n+1)": (lambda n: np.log(n + 1), 2), "x in 1/(n+1)": (lambda n: 1 / (n + 1), 1), "x^2 in 1/(n+1)": (lambda n: 1 / (n + 1), 2)}
+
+
+def far(D, targets, last=7):
+    """omega and A of far solutions from solutions 1..last: the law, and the polynomials of degree 2 and 3 of NULLS"""
+    ns = range(1, last + 1); U = np.array([[1, np.log(D[n]["w"]), action(D[n]["k"])[1]] for n in ns]); g = np.array([D[n]["g"] for n in ns]); C = np.linalg.lstsq(U, g, rcond=None)[0]
+    r = np.polyfit([D[n]["k"] for n in ns], [D[n]["A"] ** 2 / D[n]["L"] / (2 * harmonics(D[n]["k"])[0] ** 2 / power(D[n]["k"]) / 4) for n in ns], 1); out = []; z = [D[last]["k"], D[last]["w"]]
+    for n in range(last + 1, max(targets) + 1):
+        def f(q): k, w = float(q[0]), float(q[1]); return conditions(k, w) - [0, 2 * np.pi * n] - np.array([1, np.log(w), action(k)[1]]) @ C
+        z, _, ok, _ = fsolve(f, [z[0] * 0.97, z[1] + 0.2], full_output=True); k, w = map(float, z)
+        if ok != 1: raise SystemExit(f"the law's two conditions have no root near n = {n}")
+        if n in targets:
+            out.append((n, "law", w, np.sqrt(np.polyval(r, k) * harmonics(k)[0] ** 2 / 2) * w))
+            for name, (x, p) in NULLS.items():
+                for d in (2, 3): out.append((n, f"{name}, degree {d}", *(np.polyval(np.polyfit([x(m) for m in ns], [D[m][q] ** p for m in ns], d), x(n)) ** (1 / p) for q in "wA")))
+    return out, C
+
+
 if __name__ == "__main__":
     np.seterr(all="ignore"); import warnings; warnings.simplefilter("ignore"); cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "centers": write_centers(sys.argv[2])
@@ -121,6 +141,11 @@ if __name__ == "__main__":
                 print(*out[-1], sep="  ", end="") or print(f"   solved: A {D[n]['A']:.6f} omega {D[n]['w']:.6f}" if n in D else "")
         if "write" in OPT:
             with open(FORECAST, "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "from", "A", "omega", "omega_over_omega1", "Delta", "k", "A_polynomial_only", "omega_polynomial_only"]] + out)
+    elif cmd == "far":
+        out, C = far(centers(), (12, 20, 30, 40)); print("gR, gI = c0 + c1 ln omega + c2 ln|s1/s0|:", C.round(4).tolist())
+        for r in out: print(f"{r[0]:3d}  {r[1]:30s} omega {r[2]:.4f}  A {r[3]:.4f}")
+        if "write" in OPT:
+            with open(FORECAST.replace("forecast", "far_forecast"), "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "from_solutions_1_to_7_by", "omega", "A"]] + [[r[0], r[1], f"{r[2]:.6f}", f"{r[3]:.6f}"] for r in out])
     elif cmd == "check":
         D = centers(); bad = 0
         def ok(name, v, lim): global bad; b = not v < lim; bad += b; print("FAIL" if b else "ok  ", f"{name}: {v:.3g} (limit {lim:g})")
