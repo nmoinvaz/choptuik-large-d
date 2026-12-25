@@ -38,6 +38,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [FORMULA_FORMS.md](FORMULA_FORMS.md) | The formula's shorter forms by range, and the earlier power series |
 | [FORMULA_REFIT.md](FORMULA_REFIT.md) | The rational form for Δ refitted on the double-double rows (#1189 part 2) |
 | [FORM_S_NK.md](FORM_S_NK.md) | Form S releases by Newton–Krylov with a reused Jacobian (#1117) |
+| [FOURTH_SOLUTION_LOW.md](FOURTH_SOLUTION_LOW.md) | The fourth echoing solution below D 46 (#1326, #1328) |
 | [GHOST_ADMIXTURE.md](GHOST_ADMIXTURE.md) | Ghost admixture: growth rates of a test scalar field on the DSS solution |
 | [GOOD_LINES.md](GOOD_LINES.md) | Lines on which form A can be integrated inside the light cone (#1326) |
 | [GOOD_LINES_REVIEW.md](GOOD_LINES_REVIEW.md) | a review of GOOD_LINES.md, and where an ingoing ray would close (#1326) |
@@ -130,5 +131,6 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [STOKES_LINES.md](STOKES_LINES.md) | do the zeros of S₁ follow a two-endpoint law in the amplitude down to the physical one? (#357) |
 | [SUPERCRITICAL.md](SUPERCRITICAL.md) | The supercritical branch of Ecker, Ecker & Grumiller at large D |
 | [TAYLOR_DISCS.md](TAYLOR_DISCS.md) | Taylor discs along the real axis, and a series in √(D − 3) for the dip (#1233) |
+| [THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md) | The third echoing solution below D 45 (#1326, #1328) |
 | [WALLS.md](WALLS.md) | Walls of the continuation in D |
 | [YANG_MILLS_AI.md](YANG_MILLS_AI.md) | Yang–Mills results made with AI, 2024–2026, and what they mean for this project |
