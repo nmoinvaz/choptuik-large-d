@@ -283,7 +283,7 @@ def mu_norm_Y(Y, lay):
     return up(sum((abs(z) * abs(mu) for r in Y for z, mu in zip(r, lay.mu)), arb(0)))
 
 
-def certify_interval(P, cheb, lo, hi, r, N, Le, mut=None, say=None):
+def certify_interval(P, cheb, lo, hi, r, N, Le, mut=None, reach=True):
     """the verdict on the e-interval [lo, hi] (Fractions): everything at once; r is an arb (the ball's radius)"""
     rho = fq(P["rho"]); e = ball_of(lo, hi)
     Y, w = build_Y(P, cheb, e)
@@ -302,7 +302,7 @@ def certify_interval(P, cheb, lo, hi, r, N, Le, mut=None, say=None):
     q = lipschitz(e, rho, cn["nY"] + r, cn["nZ"] + z, cn["nc"] + a, cn["nE"] + ee)
     # the largest radius at which the same test still passes (the norm of the ball is not re-derived here: the verdict has a large margin)
     lo_r, hi_r = r, arb(1)
-    for _ in range(40):
+    for _ in range(40 if reach else 0):
         mid = up((lo_r * hi_r).sqrt())
         rs = cc.verified(mid, n, mc, None)
         good = False
@@ -362,9 +362,9 @@ def worker_init(polys):
 
 def interval_job(job):
     """one interval of one box, for the pool: certify_interval without its fields"""
-    (name, lo, hi, box_lo, box_hi, r, N, Le, mut) = job
+    (name, lo, hi, box_lo, box_hi, r, N, Le, mut, reach) = job
     ctx.prec = 100
-    R = certify_interval(G[name], Cheb(box_lo, box_hi), lo, hi, fq(r), N, Le, mut)
+    R = certify_interval(G[name], Cheb(box_lo, box_hi), lo, hi, fq(r), N, Le, mut, reach)
     if R is None: return dict(lo=lo, hi=hi, ok=False, why="the contraction or the rows do not close")
     out = dict(lo=lo, hi=hi, ok=bool(R["ok"]))
     for k in ("m", "cone", "a", "eps", "d", "q_center", "q_ball", "reach", "nc", "nE", "nZ", "nY", "ve"): out[k] = tofrac(R[k])
@@ -421,7 +421,7 @@ def run(cfg):
             parts = split(b["lo"], b["hi"], cfg.sub)
             if mut == "dropsub": parts = parts[:-1]
             cov = covers(parts, b["lo"], b["hi"])
-            jobs = [(b["name"], lo, hi, b["lo"], b["hi"], b["r"], cfg.N, cfg.L, mut) for lo, hi in parts]
+            jobs = [(b["name"], lo, hi, b["lo"], b["hi"], b["r"], cfg.N, cfg.L, mut, not cfg.noreach) for lo, hi in parts]
             res = pool.map(interval_job, jobs, chunksize=1)
             dfc = [(b["name"], b["lo"], b["hi"], b["lo"] + (b["hi"] - b["lo"]) * (i + 1) / (cfg.defect + 1), cfg.N, cfg.L) for i in range(cfg.defect)]
             dres = pool.map(defect_job, dfc, chunksize=1)
@@ -443,20 +443,20 @@ def run(cfg):
             ok = ok and bok
             for end, R in (("lo", res[0]), ("hi", res[-1]), ("all", None)):
                 if R is None:
-                    row = dict(box=b["name"], end=end, e_lo=b["lo"], e_hi=b["hi"], m=m["m"], e_m2=c["cone"], rho_over_e_m2=min((x["ratio"] for x in res), key=float), y01=y["y01"], a=max((x["a"] for x in res), key=float))
+                    row = dict(box=b["name"], end=end, e_lo=b["lo"], e_hi=b["hi"], m=m["m"], e_m2=c["cone"], rho_over_e_m2=min((x["ratio"] for x in res), key=float), y01=y["y01"], a=max((x["a"] for x in res), key=float), reach=min((x["reach"] for x in res), key=float))
                 else:
-                    row = dict(box=b["name"], end=end, e_lo=R["lo"], e_hi=R["hi"], m=R["m"], e_m2=R["cone"], rho_over_e_m2=R["ratio"], y01=R["y01"], a=R["a"])
+                    row = dict(box=b["name"], end=end, e_lo=R["lo"], e_hi=R["hi"], m=R["m"], e_m2=R["cone"], rho_over_e_m2=R["ratio"], y01=R["y01"], a=R["a"], reach=R["reach"])
                 rows.append(row | dict(r=float(b["r"]), intervals=len(parts), N=cfg.N, L=cfg.L, ok=bool(bok)))
     if cfg.csv and not mut:
         import csv
         with open(cfg.csv, "w", newline="") as f:
             w = csv.writer(f)
-            w.writerow(["box", "end", "e_lo", "e_hi", "D_hi", "D_lo", "m_upper", "e_m2_upper", "rho_over_e_m2_lower", "Y01_lower", "dc_upper", "r", "intervals", "N", "L", "ok"])
+            w.writerow(["box", "end", "e_lo", "e_hi", "D_hi", "D_lo", "m_upper", "e_m2_upper", "rho_over_e_m2_lower", "Y01_lower", "dc_upper", "r", "r_reach", "intervals", "N", "L", "ok"])
             for r_ in rows:
                 f_ = lambda x, d=10: f"{float(x):.{d}g}"
                 dd = lambda e: "inf" if e == 0 else str(2 + 1 / e)
                 w.writerow([r_["box"], r_["end"], r_["e_lo"], r_["e_hi"], dd(r_["e_hi"]), dd(r_["e_lo"]), f_(r_["m"], 12), f_(r_["e_m2"], 8), f_(r_["rho_over_e_m2"], 8), f_(r_["y01"], 10),
-                            f_(r_["a"], 4), f"{r_['r']:.4e}", r_["intervals"], r_["N"], r_["L"], int(r_["ok"])])
+                            f_(r_["a"], 4), f"{r_['r']:.4e}", f_(r_["reach"], 3), r_["intervals"], r_["N"], r_["L"], int(r_["ok"])])
     print("PASS" if ok else "FAIL", f"(rho = {rho}, every interval needs e m^2 < rho, |Y(0,1)| > 0, E's contraction on the ball, the selection defect small, and the intervals to cover the box)")
     return 0 if ok else 1
 
@@ -486,7 +486,7 @@ def nodes(cfg):
             K = b["K"]; es = [sample_e(b["lo"], b["hi"], K, i) for i in range(K)]
             smp = [np.load(os.path.join(b["samples"], f"s{K}_{i}.npz")) for i in range(K)]
             bad = max(abs(float(es[i][1]) - float(smp[i]["e"])) for i in range(K))
-            jobs = [(b["name"], es[i][0], es[i][0], b["lo"], b["hi"], b["r"], cfg.N, cfg.L, mut) for i in range(K)]
+            jobs = [(b["name"], es[i][0], es[i][0], b["lo"], b["hi"], b["r"], cfg.N, cfg.L, mut, False) for i in range(K)]
             res = pool.map(interval_job, jobs, chunksize=1)
             rat = {k: [] for k in ("Y", "c", "Z", "E")}
             for i, R in enumerate(res):
@@ -512,7 +512,7 @@ def single(cfg):
     b = parse_box(cfg.box[0]); ok = True
     with mp.get_context("spawn").Pool(cfg.procs, initializer=worker_init, initargs=({b["name"]: b["poly"]},)) as pool:
         pts = [(Fraction(a.split(":")[0]), Fraction(a.split(":")[1])) for a in cfg.at]
-        res = pool.map(interval_job, [(b["name"], e, e, b["lo"], b["hi"], b["r"], cfg.N, cfg.L, cfg.mutate) for e, _ in pts], chunksize=1)
+        res = pool.map(interval_job, [(b["name"], e, e, b["lo"], b["hi"], b["r"], cfg.N, cfg.L, cfg.mutate, False) for e, _ in pts], chunksize=1)
     for (e, theirs), R in zip(pts, res):
         good = abs(float(R["nc"]) - float(theirs)) <= 6e-7
         print(f"D = {2 + 1 / e}: my |c| of the center {float(R['nc']):.9f} (+ change a {float(R['a']):.2e} in my ball, r {float(b['r']):.2e}), their m <= {float(theirs):.6f} (printed to 6 digits; mine must agree to 6e-7); e m^2 <= {float(R['cone']):.5e}; {'ok' if good else 'FAILS'}")
@@ -539,7 +539,7 @@ def planted(cfg):
     fields = cc.make_fields(float(rho), float(e), Pf, Lf)
     f0 = fields(Y0, w0)
     nrm_ = lambda a: float(np.abs(a).sum())
-    R = certify_interval(P, cheb, e, e, fq(rp), cfg.N, cfg.L, mut)
+    R = certify_interval(P, cheb, e, e, fq(rp), cfg.N, cfg.L, mut, False)
     print(f"e = {float(e):.8g}, r' = {float(rp):.3e}: float |c| {nrm_(f0['c']):.12f} (selection residual {f0['res']:.1e}); my |c| of the center <= {fmt(R['nc'], 12)}, m <= {fmt(R['m'], 12)}, a <= {float(R['a']):.3e}")
     ok = nrm_(f0["c"]) <= float(R["nc"]) * (1 + 1e-12) and float(R["nc"]) - nrm_(f0["c"]) < 1e-6 and f0["res"] < 1e-6
     rng = np.random.default_rng(89); odd = [m for m in range(-Lf, Lf + 1) if m % 2]; perts = []
@@ -577,8 +577,9 @@ def fit(cfg):
     for deg in (1, 2, 3, 4):
         co = la.polyfit(t, c, deg); res = np.polyval(co, t) - c
         f = lambda x: x * np.polyval(co, x / 0.005) ** 2 - rho
-        lo, hi = 0.005, 0.2
-        for _ in range(200):
+        xs = np.linspace(0.005, 0.2, 39001); fv = np.array([f(x) for x in xs]); k = int(np.argmax(fv >= 0))         # the first e beyond the data where e c^2 reaches rho
+        lo, hi = xs[k - 1], xs[k]
+        for _ in range(100):
             mid = (lo + hi) / 2
             if f(mid) < 0: lo = mid
             else: hi = mid
@@ -601,6 +602,7 @@ def main():
     ap.add_argument("--defect", type=int, default=3)
     ap.add_argument("--csv")
     ap.add_argument("--rscale", default="1")
+    ap.add_argument("--noreach", action="store_true", help="skip the bisection for the largest radius (controls)")
     ap.add_argument("--at", action="append", default=[], help="E:M (single mode)")
     ap.add_argument("--mutate", choices=MUTATIONS)
     cfg = ap.parse_args()
