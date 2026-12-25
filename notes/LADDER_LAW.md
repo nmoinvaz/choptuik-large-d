@@ -68,3 +68,88 @@ ln|s₁/s₀| in each condition) and A², ω² as quadratics in √(n + 1). "Tai
 solutions 2 to 9 (`data/ladder_law_forms_forecast.csv`, `ladder_law_tail.py forms --first=2 --write`).
 
 **Scored on n ≥ 15 only**, by ω and k, at states whose M step moves ω by less than a tenth of the distance between the forms.
+
+## The derivation, step by step
+
+*Proved* means by hand below, or by the file named. *Assumed* means used without a proof. Nothing here is a proof of the law.
+
+**The problem.** At D = ∞ the center is a curve in the plane with metric dX² − dT² that moves with its curvature κ. With s = r²/(2n) as the time of
+the motion and φ the rapidity of the tangent, φ_s = κ_l, κ = φ_l and κ_s = κ_ll − κ³, where l is the length along the curve and l = t at s = 0.
+Echoing means that κt depends on S = ω²s/t² and has period 2π in ϑ = ω ln|t|. The solution is smooth when its power series in s converges. The
+series in general diverges, and its Borel sums on the two sides of the line S > 0 differ by exponentially small terms, one complex amplitude S_ν for each odd
+harmonic ν. Convergence means that all S_ν vanish. S₁ = 0 is two real conditions, for A and ω. *Assumed:* the conditions for ν ≥ 3 are met by
+small changes of the center's higher harmonics, one complex number each.
+
+**Step 1, the center for large ω.** For ω → ∞ only the derivative in ϑ is left of t∂_t = ω∂_ϑ − 2S∂_S. Then
+
+```math
+\frac{\kappa^2t^2}{\omega^2}=a(S)-B\cosh 2\varphi,\qquad a=B\coth 2B(S+S_0)
+```
+
+solves the motion for every constant B (*proved* by insertion). As a curve it is sin(qT) = e^(−q²(S+S₀)) sin(qX) with q² = 2B. At S = −S₀ it is a zigzag of null
+lines, and at S₁ = −S₀ + iπ/(2B) the same zigzag moved by half a period. Let 2πC(S) be the length of a period. C(0) = 1 fixes B, so one number is
+left, the shape number k = B/a(0) = tanh 2BS₀. *Assumed:* the true center tends to this form. Measured on the solutions, κ² misses it by 0.68% at
+n = 2 and 0.48% at n = 7.
+
+**Step 2, a small disturbance for large ω.** A normal displacement f obeys f_s = f_ll − κ²f. Put f = t e^(iνϑ − W) with W = ω²w₀ + ωw₁ + … .
+
+- Order ω⁴: −w₀′ = (2Sw₀′ − ∂_ϑw₁)²/c² with c = ∂l/∂t. Take the root, multiply by c and average over a period. This gives w₀′ = −C²/(4S²).
+- Order ω³ gives in the same way the mean of w₁, −iν ln S, for every C.
+
+So a disturbance is e^(ω²∫C²/(4S²)dS) S^(iνω) times a factor without ω in the exponent (*proved* as a formal expansion). Near S = 0, c_s = cκ²
+averaged over a period gives C² = 1 + 4(L₂/ω²)S + …, with L₂ = ⟨F²⟩/2. The integral therefore has a simple pole's residue L₂/ω² at S = 0. On the
+half circle above S = 0, from S < 0 to S > 0, it gains exactly −iπL₂/ω². This is why ⟨F²⟩/2 and no other number of the center sets the phase.
+
+**Step 3, the tail (the Kummer step).** For S ≫ 1 the rapidity is small: φ ≈ αe^(−2BS) cos ϑ with α = e^(−2BS₀), and C² → C∞² = 1/(2B). There the motion is
+the heat equation on a line, φ_s = φ_tt/C∞². Put x = C∞²t²/(4s) = C∞²ω²/(4S).
+
+1. Start from |t|^(iω) at s = 0. Each power of s takes two derivatives, so the term s^m carries iω(iω − 1)…(iω − 2m + 1)/(C∞^(2m) m!). In x,
+
+```math
+\varphi=|t|^{i\omega}\sum_{m\ge0}a_mx^{-m},\qquad a_m=\frac{(b)_m(b+\frac12)_m}{m!},\qquad b=-\frac{i\omega}2,\qquad (b)_m=b(b+1)\cdots(b+m-1).
+```
+
+2. This is the asymptotic series of z^b U(b, ½, z) at z = −x, with U Kummer's second function (DLMF 13.7.3). It diverges, since a_m grows like m!.
+3. All a_m x^(−m) have nearly the same phase for x > 0, so x > 0 is the line on which the Borel sums from the two sides differ. The difference is
+
+```math
+\Delta\varphi=\pm\,|t|^{i\omega}\,\frac{2\pi i}{\Gamma(b)\Gamma(b+\frac12)}\,x^{b}e^{-x}\,U(\tfrac12-b,\tfrac12,x),
+\qquad \Gamma(b)\Gamma(b+\tfrac12)=2^{1+i\omega}\sqrt\pi\;\Gamma(-i\omega).
+```
+
+ By hand: (b)_m(b + ½)_m/m! = Γ(m + 2b − ½)(1 + O(1/m))/(Γ(b)Γ(b + ½)). Write Γ(m + β) = ∫₀^∞ y^(m+β−1)e^(−y)dy with β = 2b − ½ = −½ − iω. The sum over m is
+ ∫y^(β−1)e^(−y)/(1 − y/x)dy, and passing the pole y = x on the two sides differs by 2πi x^β e^(−x). That is the formula's leading term, as U(½ − b, ½, x) → x^(b−½).
+4. 1/Γ(−iω) has no zero for ω > 0, so **the tail alone never satisfies S₁ = 0.** An echoing solution needs a second source of the same size.
+
+Items 1 to 4 are *proved* for the heat equation: item 3 is the connection formula of U (DLMF 13.2.41). `ladder_law_tail.py check` compares its two sides (they agree
+to 10⁻²⁰) and the a_m with their growth (3×10⁻⁷), and `--mutate=gamma`, a Γ(+iω) in place of Γ(−iω), fails both. *Assumed:* the true center's tail adds to the jump
+only a factor that depends on ω and k through logarithms and powers. The nonlinear terms at S of order 1/B are not small against 1, only against ω.
+5. For S ≪ 1/B the jump continues as step 2 says: e^(−x) and x^(−iω) are its two factors for C = C∞. *Assumed:* the terms that step 2 leaves out
+stay bounded on the way from S = ∞ to S → 0.
+
+**Step 4, the zigzag at −S₀.** Step 2 fails where S + S₀ is about S₀/ω. The disturbance born there has some amplitude 𝒦. In the variable ω(S + S₀)/S₀ the equations
+hold one number only, ℓ = ln(2ω/artanh k), from C² ≈ (2y/π²) ln²(4/(By)) at y = S + S₀. So 𝒦 = 𝒦(ℓ). *Assumed:* 𝒦 ≠ 0, and ln 𝒦 grows like a power of ℓ.
+
+**Step 5, the balance.** S₁ = 0 when tail and zigzag cancel. Divide the tail's part by the zigzag's, both at small S > 0, and let E(k) be the integral of
+C²/(4S²) from −S₀ to S along a path above 0, plus C∞²/(4S), for S → ∞. The ratio is
+
+```math
+\exp\Bigl[-\omega^2E(k)+i\omega\ln\frac{2S_0e^{i\pi}}{C_\infty^2\omega^2}\Bigr]\,\frac1{\Gamma(-i\omega)}\times\bigl(\text{powers of }\omega,\,k\text{ and }\mathcal K(\ell)\bigr),
+\qquad \frac{2S_0}{C_\infty^2}=4BS_0=2\,\mathrm{artanh}\,k .
+```
+
+Its phase grows by 2π from one solution to the next and its size is 1. With Im E = −πL₂/ω² (step 2), arg Γ(−iω) = π/2 − arg Γ(1 + iω) and |Γ(−iω)|⁻² = ω sinh(πω)/π,
+
+```math
+\pi L_2+\omega\ln\frac{2\,\mathrm{artanh}\,k}{\omega^2}+\arg\Gamma(1+i\omega)=2\pi n+O(\ln^p\omega),\qquad
+\omega^2\,\mathrm{Re}\,E(k)+\frac{\pi\omega}2=O(\ln^p\omega).
+```
+
+These are the two conditions of the second form. The second says that Re E(k) → 0, so k tends to a fixed number k∞ = 0.02752, and then the first says that
+ω² grows by 2/(L₂/ω²) = 1.895 from one solution to the next.
+
+**Step 6, the zigzag at S₁, and which partner wins.** The zigzags at −S₀ + iπm/(2B) send disturbances too. Their size against the tail's is, in the leading
+exponents, e^(0.0066ω² + 0.009ω) for m = 1 at k = 0.0275, with 0.0018, 0.0009 and 0.0005 in place of 0.0066 for m = 2, 3, 4. At ω = 6 the factor for m = 1 is only 1.4.
+For ω → ∞ it must win if its amplitude is not zero, and the balance is then the first form: Φ(k) = ∫C²/(4S²)dS from −S₀ to S₁ replaces E(k). Its limits are
+k∞ = 0.02726 and a step of ω² of 1.932, 2% above the tail's. In the range that can be solved both partners are of the same size, so neither form is exact there.
+The amplitude at S₁ is the complex conjugate problem of step 4, so no new function enters.
