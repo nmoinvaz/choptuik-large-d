@@ -1235,9 +1235,10 @@ def verify(centre, blk, kap, Jw, Mw, mutate=None, probe=0, out=None, dd=False, k
     res = dict(ok=bool(v["ok"]), mutate=mutate, python_flint=flint.__version__, FLINT=flint.__FLINT_VERSION__, blk=blk, kappa=kap, Jw=Jw, Mw=Mw,
                Z={k: float(o[k]) for k in ("block", "win_Y", "win_c", "farj_Y", "farj_c", "farm_Y", "farm_c", "Z")}, Y0=float(Y0), Aop=float(v["Aop"]), n=b.n)
     if v["ok"]:
-        w = b.w; Z = o["Z"]; rs = [10.0 ** (-e / 40) for e in range(320, 640)]; good = []
-        for r in rs:
-            if b.Aop() * b.Kbound(r) * r * r - (1 - Z) * r + Y0 < 0: good.append(r)
+        w = b.w; Z = o["Z"]
+        holds = lambda r: b.Aop() * b.Kbound(r) * r * r - (1 - Z) * r + Y0 < 0
+        good = [r for r in (10.0 ** (-e / 40) for e in range(320, 640)) if holds(r)]
+        if not good: good = [r for r in (10.0 ** (-e / 40) for e in range(640, 1000)) if holds(r)]   # a large |A| puts rmax below 1e-16
         rmin, rmax = min(good), max(good); rp = original_radius(b, rmax)
         ctx.prec = 200; wl = arb(cen.wi) * arb(2) ** (-S); D = 2 * arb.pi() / (wl + arb(0, rmin))
         res.update(rmin=rmin, rmax=rmax, r_original=rp, omega=cen.wi * 2.0 ** -S, Delta=D.str(20, radius=True), Delta_mid=float(D.mid()), Delta_rad=float(D.rad()))
