@@ -12,13 +12,13 @@ import sys
 
 from flint import arb, ctx
 
-kw = dict((a[2:].split("=", 1) + ["1"])[:2] for a in sys.argv[1:] if a.startswith("--")); ctx.prec = 420; B0 = arb("0.91026"); TOL = arb(kw.get("tol", "2"))
+kw = dict((a[2:].split("=", 1) + ["1"])[:2] for a in sys.argv[1:] if a.startswith("--")); ctx.prec = 600; B0 = arb("0.91026"); TOL = arb(kw.get("tol", "2"))
 
 
 def mul(a, b, k): return sum((a[i] * b[k - i] for i in range(k + 1)), arb(0))
 
 
-def center(n, Q, K=160):
+def center(n, Q, K=220):
     """coefficients of F = sum f_k u^-k"""
     f = [n / (n + 1)]; q1 = 1 - Q                      # with y = 1/u: [(1-Q)(1 - y) + Q (1 - yF)^2](-2y F_y - F) = n(F - 1)
     for k in range(1, K):
@@ -28,7 +28,7 @@ def center(n, Q, K=160):
     return f
 
 
-def cone(n, Q, K=220):
+def cone(n, Q, K=260):
     """coefficients of F = sum f_k h^k, h = u - 1, with F(1) = 1; the factor of f_k has a zero at N = k"""
     f = [arb(1)]; q1 = 1 - Q; N = n / (2 * q1); S = []                 # S = (u - F)^2, coefficients below k final
     for k in range(1, K):
@@ -38,7 +38,7 @@ def cone(n, Q, K=220):
     return f
 
 
-def step(n, Q, u0, F0, h, K=60):
+def step(n, Q, u0, F0, h, K=130):
     """Taylor step of F' = (F + n u^2 (F - 1)/P)/(2u)"""
     q1 = 1 - Q; f = [F0]; g = []; U = [u0, arb(1)] + [arb(0)] * K; A = [q1 * (u0 * u0 - u0), q1 * (2 * u0 - 1), q1] + [arb(0)] * K; P = []; R = []; v = []
     for k in range(K):
@@ -53,17 +53,18 @@ def step(n, Q, u0, F0, h, K=60):
 def gap(n, N):
     N = N.mid(); Q = 1 - n / (2 * N); f = center(n, Q); u = arb(6); y = 1 / u; F = arb(0)
     for c in reversed(f): F = F * y + c
-    u1 = 1 + arb("0.3") * (1 - Q); F = F.mid()
+    u1 = 1 + arb("0.3") * (1 - Q); F = F.mid(); worst = 0.0
     while u > u1 * (1 + arb("1e-60")):
-        err = arb(0); h = min((u - 1) * arb("0.18"), u - u1, key=float).mid(); F, err = step(n, Q, u.mid(), F, -h); u = (u - h).mid()
+        h = min((u - 1) * arb("0.18"), u - u1, key=float).mid(); F, e = step(n, Q, u.mid(), F, -h); u = (u - h).mid(); worst = max(worst, float(e / (u - 1)**N))
     g = cone(n, Q); x = (u - 1).mid(); G = arb(0)
     for c in reversed(g): G = G * x + c.mid()
-    return ((F - G) / x**N * (N * arb.pi()).sin()).mid(), float(abs(g[-1]) * x**(len(g) - 1) / x**N), float(err / x**N)
+    return ((F - G) / x**N * (N * arb.pi()).sin()).mid(), float(abs(g[-1]) * x**(len(g) - 1) / x**N), worst
 
 
 def member(n, start):
     """the zero within 0.1 of start, bracketed; None if the sign does not change there"""
-    a, b = (start - arb("0.1")).mid(), (start + arb("0.1")).mid(); fa, fb = gap(n, a)[0], gap(n, b)[0]
+    a, b = (start - arb("0.1")).mid(), (start + arb("0.1")).mid(); (fa, ca, sa), (fb, cb, sb) = gap(n, a), gap(n, b)
+    if max(ca, sa) > 1e-9 * abs(float(fa)) or max(cb, sb) > 1e-9 * abs(float(fb)): raise SystemExit(f"n {float(n):g}: the series' last terms are too large, raise their orders")
     if not fa * fb < 0: return None
     for _ in range(40):                                                         # Illinois rule: the bracket stays
         c = (b - fb * (b - a) / (fb - fa)).mid(); fc = gap(n, c)[0]
