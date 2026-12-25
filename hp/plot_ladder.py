@@ -3,6 +3,9 @@
 
     python3 plot_ladder.py [TABLE.csv] [--out=data/ladder_solutions.svg]
 
+It has no control of its own: the table it plots is checked by ladder_table.py cross --mutate=swap (exit 1). It prints the crossings and the
+echo periods at D 45, 46 and 47, and writes the graph only.
+
 TABLE.csv is ladder_table.py's table (data/ladder_solutions.csv by default). The first solution's period also comes from delta_all.csv,
 and its strength and the second one's points above D 48 from second_solution_low.csv. The curves are polynomials in 1/(D - 2) through the five
 nearest points, drawn between the lowest and the highest solved D. The table printed gives every pair's meeting point.

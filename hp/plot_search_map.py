@@ -4,6 +4,8 @@
     python3 plot_search_map.py collect OUT.csv --NAME=FILE[,FILE...] ...    the cells of 0.1 x 0.1 in (A, w/w_inf) holding a computed point
     python3 plot_search_map.py [data/search_map.csv] [--out=data/search_map.svg]
 
+collect writes data/search_map.csv (columns A_low, w_low, kind, points: one row per cell). Neither collect nor the graph has a control.
+
 FILE is a point list of argcount.py (keys A, wf, re) or third_zero.py (A, w, status), or lines "name A w". NAME is earlier (the counts of #1013,
 #1020, #1021, #1326) or now (being computed). A cell holds a computed point; that alone does not exclude a zero in it: only a closed
 winding count does. The boxes of the closed count below solution 1 are BOXES.

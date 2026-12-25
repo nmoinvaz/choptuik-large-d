@@ -16,6 +16,9 @@ walk starts each D from the polynomial in 1/(D - 2) through the nearest deg + 1 
 with the last stage that converged, and the record's kf says which harmonics are free. --csv=1 compares Delta with
 delta_all.csv's (the known solution) and exits 1 if it is off by 1e-6.
 
+Its records are not a CSV either: ladder_table.py write collects every stage's OUT.npz.jsonl into data/ladder_solutions.csv. Its control
+is --mutate=sign (it needs a start state, so it runs on the raw-data clone only); walk --csv=1 reads delta_all.csv.
+
 The Jacobian's weakest direction, harmonic 13's, is near 1e-22 for the third solution at D 58: a double-double residual
 leaves steps of 1e-8 there. ladder_reduce.py goes further.
 """

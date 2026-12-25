@@ -28,6 +28,9 @@ with_tail's estimate, or --ratios' values per D ({"46": {"7": [re, im], ...}}), 
 1.03, ... for every solution, and change by 1e-3 over ten units of D. Ratios extrapolated in D put the seventh solution's Delta 5e-3 off at D 68.
 On a finer grid (--M) the start's harmonics must be close: free them to 21 or 23 at M 32 first.
 
+Its records are not a CSV: ladder_table.py write collects every stage's OUT.npz.jsonl into data/ladder_solutions.csv. Its control is
+--mutate=left (needs a solved state, so it runs on the raw-data clone only).
+
 --kc is the length of the series from the center (default: the start's own). The series has a finite radius, which shrinks as the amplitude
 grows and as D falls. Near it no length is enough, and the residual does not show the error, since it uses the same series: 220 terms put
 the fifth solution's Delta 7e-5 off at D 51 (A 6.81). Give the start a node at x = 0.15 first, then 260 terms are enough:

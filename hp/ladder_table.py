@@ -4,6 +4,9 @@
     python3 ladder_table.py write RAW/I1326-ladder [-o data/ladder_solutions.csv]
     python3 ladder_table.py cross [--at=46] [--mutate=swap]
 
+write makes data/ladder_solutions.csv (RAW is a clone of the raw-data repository: folder I1326-ladder), cross reads it. write has no control
+of its own; cross has --mutate=swap. cross runs as written from hp/.
+
 write reads every solved stage's record (`*.npz.jsonl`) and names its solution by its folder. `released` is the highest harmonic of the
 center's free data that is solved for (those above it are held at the start's values), and `step` the change of Delta from the
 stage before it.

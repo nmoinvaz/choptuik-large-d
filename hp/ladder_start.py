@@ -8,6 +8,10 @@
     python3 ladder_start.py extrapolate OUT.json --from=IN2.json,IN3.json,IN4.json --A2=29.60 [--check=IN.json]
     python3 ladder_start.py index GUESS.npz RATIOS.json --states=1:S1.npz,2:S2.npz,... --n=7 [--ref=STATE.npz] [--mutate=order]
 
+It writes states (npz) and json, no CSV; the solved states are collected into data/ladder_solutions.csv by ladder_table.py write. Its
+control is --mutate=order (solve, direct and index; it needs solved states, so it runs on the raw-data clone only). extrapolate has none:
+--check compares with a computed zero.
+
 IN*.json are second_seed.py's `inputs`: a zero of the D = infinity selection rule with its harmonics F_nu. The solutions
 have A = 2.72, 3.67, 4.36, 4.94, ..., and at one D their fields change smoothly with A. The start is the target's own D =
 infinity field at D plus the correction (solved state minus that solution's D = infinity field, both in form_s.scale_s's
