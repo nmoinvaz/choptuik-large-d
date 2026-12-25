@@ -10,7 +10,8 @@
 //! where that fails; in walk f64), --ends=f64|dtn|dd (the arithmetic of the f64 Jacobian's columns at the two ends),
 //! --jkt and --jks (its orders in the steps and in the two series) and --slow=N (stop after N steps in a row with new
 //! Jacobians that each cut |F| by less than 10: 2 in walk, 0, never, in newton). newton calls a root whose constraint
-//! is above --constraint (1e-3) false: NOT SOLVED, exit code 1. A state is a text file: `rtshoot 1`, then lines
+//! is above --constraint (1e-3) false: NOT SOLVED, exit code 1. --mutate=early, a control, ends an f64 solve where the
+//! first Jacobian's updates stop contracting, whatever |F| is. A state is a text file: `rtshoot 1`, then lines
 //! `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns in hexadecimal.
 //! solver/rt/rt_shoot.py reads and writes them, and maps other states to them.
 //!
@@ -282,7 +283,8 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
                 formed.set(formed.get() + 1);
                 Ok(lu)
             };
-            let near = NewtonOpts { tol: 20.0 * tol, ..opts };
+            let early = o.kw.get("mutate").is_some_and(|v| v == "early");
+            let near = NewtonOpts { tol: if early { 1e3 } else { 20.0 * tol }, ..opts };
             let (mut r, i) = newton_quasi::<P, _, _>(&sh, z, &near, &q, factor)?;
             if r.converged && *r.fnorm.last().unwrap() > tol {
                 // the last digits on the factors at hand: at the residual's floor new ones change nothing
@@ -687,7 +689,8 @@ fn run() -> Result<bool, String> {
         None => MUT_NONE,
         Some("coef") => MUT_COEF,
         Some("cone") => MUT_CONE,
-        Some(k) => return Err(format!("--mutate={k}: coef or cone")),
+        Some("early") => MUT_NONE,
+        Some(k) => return Err(format!("--mutate={k}: coef, cone or early")),
     };
     let known = [
         "jac", "ends", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "slow", "M", "nodes", "to", "step",
