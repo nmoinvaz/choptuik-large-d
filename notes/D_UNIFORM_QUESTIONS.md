@@ -1,6 +1,6 @@
 # D_UNIFORM_QUESTIONS: questions 3 and 4 of #1128 (what RT's quadratic form gives, and a reduction near the horizon)
 
-Written by Claude (Anthropic) for t5, 2026-12-25, under Nathan Moinvaziri's direction. Not reviewed. Status words are
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-25. Not reviewed. Status words are
 AGENTS.md's. Code: `solver/lit_gaps_dss/uniform_d_questions.py` (`q3` sympy, `q4` stored tables; commands in section 6).
 
 ## Verdict
@@ -22,7 +22,7 @@ AGENTS.md's. Code: `solver/lit_gaps_dss/uniform_d_questions.py` (`q3` sympy, `q4
 
 | the task says | the files say |
 |---|---|
-| `A_all` "now covers every D ≥ 240.1" | the first program covers every D ≥ 299.6 (reviewed); the second D ≥ 279.78 (reviewed, its J = 72 intervals not rerun); D ≥ 240.1 is section 15 of `A_all_box_second.md`, **not reviewed** (`PROOF_QUEUE.md` P10, P12; `A_all_box_second.md` header) |
+| `A_all` "now covers every D ≥ 240.1" | holds: the first program covers every D ≥ 299.6, the second every D ≥ 279.78 and, in `A_all_box_second.md` §15, every D ≥ 240.1; each has a review (`A_all_box_49_review.md` for §15) |
 | "section 18 says larger D has no resolved gap" | §18 has no such sentence. §17 gives the gap factors 9.8 and 5.5 at D 700 and 1000 (M = 3) and 9.0 and 4.2 (M = 5); the sentence is in the issue comment of 2026-12-24T09:32. Every stored join has x_l = 0.7 (`q4` checks it), where E = ((1 − x_l²)/x_l²)^(n/2) = e^(0.02 n) |
 | §17 "M + 1 weak directions up to D 500" | holds: the gap column is 797 to 6.3×10³ from D 30 to 120, 4.7×10³ at D 200 and 153 at D 500 (M = 3, `join2_weak.csv`) |
 | Q3 is unanswered | `SLAVING_REVIEW.md` §7 answers it in a table (unknowns, degree, slaving, conditions at the ends, κ, memory, what each gives) and §8 gives Q4's count (3M + 1 = 97 at M 32, series order 136 to 138). §7's "quartic" is right (degrees 2, 3, 3, 4 below). Not in §7: the powers of n, D → 3, the third system, a verdict by D range |
@@ -62,8 +62,10 @@ z)/z) in closed form, and the horizon branch removed exactly by the series.
   radii polynomial of §13.8 does not close there (‖A‖ ≥ 1.3×10¹⁵). RT's exact quadratic Z₂ would remove one open item
   (H2), but its unknowns, 11201 at EEG's grid, do not fit an interval inverse.
 - **(c) D 3 to 4: RT's.** The one published certificate is its D = 4. At D → 3 form S's factors (n − 1) vanish and its
-  slaving hypothesis degenerates; RT's Ω₁ to Ω₃ lose their (D − 3) terms the same way, and nothing was measured below
-  D = 4 for it. Neither has a certificate there; this is a choice of starting point, not a finding.
+  slaving hypothesis degenerates; RT's Ω₁ to Ω₃ lose their (D − 3) terms the same way, and σ_min was not
+  measured below D = 4 for its spectral grid. Solves in RT's variables by shooting reach D 3.0003
+  (`solver/rt/data/rt_values.csv`). Neither form has a certificate there; this is a choice of starting point, not a
+  finding.
 - **The present certificate's own system** is form A in divergence variables, not form S: the Hamiltonian equation is
   integrated, and the momentum constraint is implied by the series at the center. It relates to S by removing the same
   x^(1−n) mode a different way (analyticity, not slaving), and to RT by being a coefficient-space contraction in a
@@ -114,10 +116,10 @@ of its §2, with X′ a matrix on the block j ≤ 60, odd |μ| ≤ 31 (1953 real
 | 0.7009 | 3.31×10⁸ | 9.17×10⁻¹⁴ | 6.14×10⁻¹³ | 9.04×10⁻¹⁰ | 1.643893745125 ± 6.2×10⁻¹³ |
 
 These satisfy Z + Cr < 1 and R + (Z − 1)r + Cr²/2 < 0 (`q4`). They are *certified* by `nk_box.py` with its reviews. The
-D = ∞ run alone has Z = 0.5185, C = 1.86×10⁷ and r = 1.4×10⁻¹⁸ (`A_all.md` §5). Below D 279.78 the same program's Z is
-unreviewed and climbs to 0.9667 at e = 21/5000. There is no horizon reduction in it: the cone is at u_h ≈ 1/n and e
-c_max² is below ρ = 5/128 from n = 37 (float64 fields, c_max 1.203), so the series that fixes the center also holds
-across the cone (`A_all_spacetime.md` Proposition 3b, *proved* under (H) and e m² < ρ).
+D = ∞ run alone has Z = 0.5185, C = 1.86×10⁷ and r = 1.4×10⁻¹⁸ (`A_all.md` §5). Below D 279.78 the same program's Z
+climbs to 0.9667 (e in [81/20000, 41/10000]; review: `A_all_box_49_review.md`). There is no horizon reduction in it: the
+cone is at u_h ≈ 1/n and e c_max² is below ρ = 5/128 from n = 37 (float64 fields, c_max 1.203), so the series that fixes
+the center also holds across the cone (`A_all_spacetime.md` Proposition 3b, *proved* under (H) and e m² < ρ).
 
 **What it does not give:** that the solver's form S state is the certified zero (`ALL_HARMONICS_MAP.md`, verdict 6, L5).
 
