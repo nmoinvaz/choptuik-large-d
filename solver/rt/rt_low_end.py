@@ -2,10 +2,12 @@
 """How a branch of RT solutions ends as D falls to 3: g = -d eps / d Delta and Q = -g / (dg / d Delta), eps = sqrt(D - 3).
 
     python3 solver/rt/rt_low_end.py [TABLE.csv] [--M=128] [--below=0.0027]     solver/rt/rt_low_end.csv by default
+    python3 solver/rt/rt_low_end.py --exact [--M=192]                          from the exact slopes alone
     python3 solver/rt/rt_low_end.py --selftest                                 planted curves and a control
 
-No law is fitted. eps(Delta) is differentiated twice through the 7, 9 and 11 nearest solved points, and Q is printed only
-as far as the three agree (columns Q and spread). What Q does:
+No law is fitted. eps(Delta) is differentiated twice through the 7, 9 and 11 nearest solved points; the spread is that of
+the three. With --exact g is the slope that rtshoot forms at each point, and Q comes from ln|g| through the 3, 4 and 5
+nearest points that have one, so that a few points at more harmonics stand by themselves. What Q does:
 
   a turn at Delta_t        Q falls to 0 with d Q / d Delta = -1 there, where g changes sign
   a floor, eps -> e_0      Q stays constant: eps - e_0 = g Q falls exponentially in Delta (Delta grows as a logarithm)
@@ -54,6 +56,20 @@ def rows(points):
     return out
 
 
+def exact(points):
+    """The same columns from (eps, Delta, g) with exact slopes g of one sign"""
+    P = sorted(points, key=lambda p: p[1])
+    if min(p[2] for p in P) < 0 < max(p[2] for p in P):
+        sys.exit("g changes sign: the branch turns")
+    X, Y = [p[1] for p in P], [mp.log(abs(p[2])) for p in P]
+    out = []
+    for e, d, g in P:
+        q = [-1 / slopes(X, Y, d, n)[0] for n in (3, 4, 5)]
+        s = (q[1] - out[-1][4]) / (d - out[-1][1]) if out else mpf("nan")
+        out.append((e, d, g, mpf(0), q[1], max(q) - min(q), s))
+    return out
+
+
 def show(R):
     print(f"{'eps':>12} {'Delta':>9} {'g x 1e3':>10} {'spread':>8} {'Q':>9} {'spread':>8} {'dQ/dDelta':>9}")
     for e, d, g, sg, q, sq, s in R:
@@ -77,6 +93,13 @@ def selftest():
         ok = abs(got[4] - q) < mpf("1e-4") and abs(got[6] - s) < mpf("1e-2")
         bad += not ok
         print(f"{name}: Q {float(got[4]):.6f} (planted {float(q):.6f}), dQ/dDelta {float(got[6]):.4f} ({float(s):.4f}): {'pass' if ok else 'FAIL'}")
+        few = grid[-13:-2:2]
+        h = mpf("1e-9")
+        Q = exact([(f(d), d, -(f(d + h) - f(d - h)) / (2 * h)) for d in few])[3]
+        q, s = want(few[3])
+        ok = abs(Q[4] - q) < mpf("2e-3")
+        bad += not ok
+        print(f"  from the exact slopes at {len(few)} points: Q {float(Q[4]):.5f} (planted {float(q):.5f}), spread {float(Q[5]):.1e}: {'pass' if ok else 'FAIL'}")
         # the control: a few points off by 1e-7 must show in the spread
         noisy = rows([(f(d) + (mpf("1e-7") if k % 5 == 0 else 0), d) for k, d in enumerate(grid)])
         seen = noisy[-6][5] > 100 * got[5] and noisy[-6][5] > mpf("1e-3")
@@ -92,6 +115,11 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     path = args[0] if args else os.path.join(os.path.dirname(os.path.abspath(__file__)), "rt_low_end.csv")
     T = [r for r in csv.DictReader(open(path)) if r["M"] == kw.get("M", "128")]
+    if "--exact" in sys.argv:
+        E = [(mp.sqrt(mpf(r["D"]) - 3), mpf(r["Delta"]), -mpf(r["deps_dDelta"])) for r in T if r["deps_dDelta"]]
+        if len(E) < 5:
+            sys.exit(f"{len(E)} rows with a slope: 5 are needed")
+        return show(exact(E))
     if len(T) < 11:
         sys.exit(f"{len(T)} rows: 11 are needed")
     R = [r for r in rows([(mp.sqrt(mpf(r["D"]) - 3), mpf(r["Delta"])) for r in T]) if r[0] < mpf(kw.get("below", "0.0027"))]
