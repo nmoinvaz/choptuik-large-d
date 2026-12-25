@@ -20,7 +20,8 @@ delta_all.csv and the second's also from second_solution_low.csv. --at prints ev
 
 points write makes data/points_1326s34.csv (#1326) from the folder's `*/walk.jsonl` (up_walk.py: solutions 3 and 4 walked up in
 D, M 32), `m48/rows.jsonl` (48-point solves, already in the table's columns) and `grid/sol<n>/D*_M48_x0.8.npz.jsonl` (sixth_grid.py's
-48-point solves: `error` is the larger of the change from the start's Delta and F times the gain). `error` is the largest change among the
+48-point solves: `error` is the larger of the change from the start's Delta and F times the gain; a run that ended on its
+outer-step floor, with no row, comes from its log: the median of the last 50 outer steps' Delta, `error` their spread). `error` is the largest change among the
 point's own checks: the last released harmonic's summed step and harmonic 13's first-order step, a size and no bound. `form` is S
 and the highest harmonic released, `constraint` the end state's max |F|. points check takes each M 32 row against the cubic in
 1/(D - 2) through the four nearest other points of its solution (the stored rows of third_solution.csv and ladder_high_D.csv
@@ -32,6 +33,7 @@ import glob
 import itertools
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -131,20 +133,37 @@ def point_rows(raw):
     return sorted(out, key=lambda r: (r["solution"], int(r["M"]), mp.mpf(r["D"])))
 
 
+def solution_of(path):
+    """the n of the grid/sol<n> folder a path is under"""
+    return next(x[3:] for x in path.split(os.sep) if x.startswith("sol") and x[3:].isdigit())
+
+
 def grid_rows(raw):
     """sixth_grid.py's solves at 48 points: grid/sol<n>/D*_M48_x0.8.npz.jsonl, the last record of each D"""
     best = {}
-    for p in sorted(glob.glob(os.path.join(raw, "grid", "sol*", "D*_M48_x0.8.npz.jsonl"))):
+    for p in sorted(glob.glob(os.path.join(raw, "grid", "sol*", "**", "D*_M48_x0.8.npz.jsonl"), recursive=True)):
         rows = [json.loads(line) for line in open(p) if line.strip()]
         rows = [r for r in rows if r.get("method") == "sixth_grid" and r.get("mutate", "none") == "none"]
         if not rows:
             continue
-        r, sol = rows[-1], os.path.basename(os.path.dirname(p))[3:]
+        r, sol = rows[-1], solution_of(p)
         err = max(abs(mp.mpf(r["Delta"]) - mp.mpf(r["from_Delta"])), mp.mpf(r["F"]) * mp.mpf(r["gain"]))
-        row = dict(solution=sol, D=r["D"], Delta=r["Delta"], form=f"sixth_grid kf{r['kf']} x0.8", M=r["M"], error=mp.nstr(err, 2),
+        row = dict(solution=sol, D=r["D"].removesuffix(".0"), Delta=r["Delta"], form=f"sixth_grid kf{r['kf']} x0.8", M=r["M"], error=mp.nstr(err, 2),
                    constraint=f"{r['F']:.1e}", seconds=r["seconds"])
         if (sol, mp.mpf(r["D"])) not in best or r["utc"] > best[sol, mp.mpf(r["D"])][0]:
             best[sol, mp.mpf(r["D"])] = r["utc"], row
+    solved = set(best)
+    for p in sorted(glob.glob(os.path.join(raw, "grid", "sol*", "**", "D*_M48_x0.8.log"), recursive=True), key=os.path.getmtime):
+        text, sol = open(p).read(), solution_of(p)
+        head = re.match(r"D (\S+), M 48 -> 48, kf (\d+)", text)
+        outer = re.findall(r"^  ties \d+ \|t\| \S+: \|s\| \S+, next step \S+, Delta (\S+), \|F\| (\S+)$", text, re.M)
+        if not (head and "NOT SOLVED" in text and len(outer) >= 150) or (sol, mp.mpf(head[1])) in solved:
+            continue
+        last = [mp.mpf(d) for d, _ in outer[-50:]]
+        sec = re.search(r"NOT SOLVED .* (\d+) s", text)[1]
+        row = dict(solution=sol, D=head[1].removesuffix(".0"), Delta=mp.nstr(sorted(last)[len(last) // 2], 15), form=f"sixth_grid kf{head[2]} x0.8 floor", M=48,
+                   error=mp.nstr(max(last) - min(last), 2), constraint=f"{float(sorted(f for _, f in outer[-50:])[25]):.1e}", seconds=sec)
+        best[sol, mp.mpf(head[1])] = "", row
     return [v[1] for v in best.values()]
 
 
