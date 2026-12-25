@@ -1,25 +1,21 @@
 #!/usr/bin/env python3
-"""mode_tail.py: a bound on the part of the mode determinant's monodromy beyond the kept powers and harmonics (#361, proof/A_all_modes_tail.md).
+"""mode_tail.py: a bound on the part of the monodromy beyond the kept powers and harmonics (#361, proof/A_all_modes_tail.md).
 
-The scaled system of proof/A_all_modes_second.md section 3 is y' = A(theta) y, A = (-D + C(theta))/omega, on l2 over (type h/k, power j), with the entries of C
-written from the fields c, W = cY, Z = B(W), G = cZ.  This program bounds the monodromy M = Phi(pi) of the whole system against the monodromy of the head (powers
-j <= J, theta harmonics |nu| <= N) put in the same space with zeros beyond.  It makes no solve of the system: every number comes from sums of moduli.
+The scaled system of proof/A_all_modes_second.md section 3 is y' = A(theta) y, A = (-D + C(theta))/omega, on l2 over (type h or k, power j), with the entries of C
+written from the fields c, W = cY, Z = B(W), G = cZ.  This program bounds the blocks of E = M - (M_head + 0), M the monodromy of the whole system and M_head that of
+the head (powers j <= J, theta harmonics |nu| <= N) put in the same space with zeros beyond, and the left side of (*) of the note.  It solves nothing in theta: it takes
+the largest eigenvalue of the weighted Hermitian part of the exact block of the system, for the weights exp(a(theta) phi(j)), on cells of theta with an allowance, adds the
+tail beyond the block by Gershgorin and a Schur complement, and the entries beyond |nu| = 90 and the data error by norms of nonnegative matrices of sums of moduli.
 
-    mode_tail.py CENTER.json bound   --J=80 --N=61 [--out=CSV] [--eps=1e-13 --xs=1.1 --JB=128 --JE=1500]
-    mode_tail.py CENTER.json sweep   --Js=40,48,56,64,72,80 --out=CSV       eps_ht, eps_th at several heads, no harmonic cut
-    mode_tail.py CENTER.json check                                          the entry majorants against mode_second's lam_nu (every theta-harmonic of every entry)
-    mode_tail.py CENTER.json measured BLOCKS.json                           the bound against the blocks of mode_second.py blocks --out=...
-    mode_tail.py selftest                                                   planted triangular systems with a known monodromy, and the Duhamel assembly on them
-
-Method (all of it in the note):
-  1. Fourier sums.  For a field f put f^_j = sum_mu |f[j, mu]|.  Then sup_theta |f_j(theta)| <= f^_j, and products and the recursion of c = exp(1/4 int Y^2) carry over
-     as power series with nonnegative coefficients.  The true Y is the stored one plus a slack of weighted size eps (hypothesis H_data): slack_j = eps xs^-j.
-  2. Layers.  Layer j = the pair (h_j, k_j); one more layer holds every j > JB.  The comparison matrix has the log norm of each diagonal block on its diagonal and the norms
-     of the off-diagonal blocks off it.  It is a cooperative matrix, so exp(pi M_c) bounds the layer norms of the blocks of the true monodromy.
-  3. Head and tail.  One block exponential gives the second-order part of the head block, the head-from-tail, tail-from-head and tail blocks of M - (M_head + 0).
-  4. Harmonics.  The entries of C beyond |nu| = N are bounded by exp(-sigma (N+1)) times the entries computed with the weights exp(sigma |mu|).
-Float64 sums of nonnegative terms carry the inflation INF = 1 + 1e-12 at each step (a rounding bound of n u with n <= 2000); the block exponential is in ball arithmetic.
-Exit 0 if the checks of the command pass, 1 if one fails.  The bound is a bound when H_data and the list of section 5 of the note hold; nothing here is sampled in theta."""
+    mode_tail.py CENTER.json bound --Js=80,88 --Ns=inf,61,101 --nth=1200 --JM=128 --af=0.3 --B=0.4 [--q=0.70 --kappa=1e-4 --out=RUN.csv]
+    mode_tail.py CENTER.json check                      the entry bounds against the entries of mode_second.lam_nu (every theta-harmonic of every entry)
+    mode_tail.py CENTER.json measured --measured=DIR/blocks_J80.json --Js=40,48,56,64 ...    the bounds against the blocks of mode_second.py blocks --out=DIR
+    mode_tail.py selftest                               planted systems with a known monodromy, a known largest eigenvalue
+    mode_tail.py merge data/mode_tail.csv RUN.csv...    solver/inner_conv/data/mode_tail.csv is written by this command from the RUN.csv files of the bound and measured runs
+options: --JM (exact block, <= 128), --af, --B (the weight slopes), --q (H_decay), --kappa (H_data), --nth (cells), --NUc (harmonics of the exact block), --mutate=NAME.
+Mutations (each makes selftest or check exit 1): halve (log norms halved; entries h<-k halved), noschur (the Schur correction left out), nosuper (the entry k_j <- h_(j+1) left out).
+Needs numpy and scipy only; the fields come from mode_second.py (float64, direct convolution).  Use OMP_NUM_THREADS=1.
+Exit 0 if the checks of the command pass, 1 if one fails.  The bound is *conditional* on H1 to H4 of the note."""
 import csv
 import json
 import math
@@ -109,6 +105,7 @@ def entries(S, rho, nb):
         B10[j, j + 1] = s[j] * c[0]
     if mutate == "nosuper":
         for j in range(nb + 1): B10[j, j + 1] = 0.0
+    if mutate == "halve": B01 = B01 / 2
     return B00 * INF, B01 * INF, B10 * INF
 
 
@@ -188,7 +185,7 @@ def profile_mu(Cn, D, om, Jlist, a0, a1, tails, allow, nth, Jc):
     for k in range(nth):
         th = (k + 0.5) * h; ak = a0 + adot * th; A = (np.tensordot(np.exp(1j * nus * th), Cn, axes=(0, 0)) - np.diag(D)) / om
         E = np.exp(ak * dj); Aw = A * E; H = (Aw + Aw.conj().T) / 2 + np.diag(adot * ph)
-        dA = np.tensordot(1j * nus * np.exp(1j * nus * th), Cn, axes=(0, 0)) / om; dAw = dA * E + adot * dj * Aw; nd = float(np.linalg.norm((dAw + dAw.conj().T) / 2, 2)); al = allow[0] + h / 2 * (nd + h / 2 * allow[1])
+        dA = np.tensordot(1j * nus * np.exp(1j * nus * th), Cn, axes=(0, 0)) / om; dAw = dA * E + adot * dj * Aw; Hd = np.abs((dAw + dAw.conj().T) / 2); nd = float(math.sqrt(Hd.sum(0).max() * Hd.sum(1).max())); al = allow[0] + h / 2 * (nd + h / 2 * allow[1])
         lam0 = float(np.linalg.eigvalsh(H)[-1])
         lam1 = schur_bound(H, lam0, Dl, d)
         mu[k] = lam1 + al
@@ -275,7 +272,19 @@ def merge(out, ins):
     for f in ins:
         r = list(csv.reader(open(f)))
         if r: head = head or r[0]; rows += r[1:]
-    rows.sort(key=lambda x: (x[0], int(x[1]), x[2])); w = csv.writer(open(out, "w", newline="")); w.writerow(head); w.writerows(rows); return 0
+    for x in rows: x[0] = {"c2.json": "centre_36_m131.json", "c3.json": "s3.json"}.get(os.path.basename(x[0]), os.path.basename(x[0]))     # the runs were made on copies
+    rows.sort(key=lambda x: (x[0], int(x[1]), x[2], x[4], x[5])); w = csv.writer(open(out, "w", newline="")); w.writerow(head); w.writerows(rows); return 0
+
+
+def cmd_measured(path):
+    """the bound at the heads J0 of mode_second.py blocks --out=DIR (--measured=DIR/blocks_J80.json) against the measured blocks of the J = 80 system: |M_ht| (head from tail) and |M_th| (tail from head).
+    Exit 1 if a bound is below a measured value"""
+    meas = json.load(open(kw["measured"]))["blocks"]; J0s = [int(x) for x in kw.get("Js", "40,48,56,64").split(",")]; rows = run_all(path, J0s, [None], float(kw.get("af", 0.3)), float(kw.get("B", 0.4))); ok = True
+    say("  J0   measured |M_ht|   bound     ratio   |   measured |M_th|   bound     ratio")
+    for r in rows:
+        m = meas[str(r["J"])]; okj = r["eps_ht"] >= m[1] and r["eps_th"] >= m[2]; ok &= okj
+        say(f"  {r['J']:3d}   {m[1]:.2e}   {r['eps_ht']:.2e}   {r['eps_ht'] / m[1]:.1e}   |   {m[2]:.2e}   {r['eps_th']:.2e}   {r['eps_th'] / m[2]:.1e}   {'ok' if okj else 'FAIL'}")
+    write_rows(rows, kw.get("out")); say(("PASS" if ok else "FAIL") + " measured" + (f" (mutation {mutate})" if mutate else "")); return 0 if ok else 1
 
 
 def main():
@@ -285,7 +294,7 @@ def main():
     if arg[0] == "merge": return merge(arg[1], arg[2:])
     if len(arg) < 2: print(__doc__); return 2
     kw["_centre"] = arg[0]; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    return dict(bound=cmd_bound, check=cmd_check)[arg[1]](arg[0])
+    return dict(bound=cmd_bound, check=cmd_check, measured=cmd_measured)[arg[1]](arg[0])
 
 
 def planted_profile(A, om, a0, a1, Jc, nth=200):
@@ -332,9 +341,6 @@ def cmd_check(path):
     for nm, L, Bm in (("h<-h", L00, B00[:, :J + 1]), ("h<-k", L01, B01[:, :J + 1]), ("k<-h", L10, B10[:, :J + 1])):
         mask = L > 1e-30; r = float((L[mask] / Bm[mask]).max()); worst = max(worst, r); bad = int((L > Bm * (1 + 1e-9)).sum()); ok &= bad == 0
         say(f"  {nm}: largest ratio sum_nu |entry| / majorant {r:.3f}, entries above the majorant: {bad}")
-    sup = float((L10[np.arange(J), np.arange(J) + 1]).max()) if False else 0
-    L10s = L10[np.arange(J), np.arange(J) + 1] if False else None
-    d = np.array([L10[j, j] for j in range(J + 1)]); say(f"  the up/down entry k_j <- h_(j+1) is not in lam_nu's table (it keeps jp <= j + 1: here checked inside k<-h)")
     say(("PASS" if ok else "FAIL") + " check" + (f" (mutation {mutate})" if mutate else "")); return 0 if ok else 1
 
 
