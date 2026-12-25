@@ -1,5 +1,16 @@
 # Referee's report on paper/echofree (draft of December 2026)
 
+> **Still missing (2026-12-25, 20:06 UTC).** Three runs on dh610-fedora, in `~/Source/out-paperrev/`, are not finished.
+> Until they are, the second program for D >= 998 is confirmed on the ray and for the constants only, not for the sector.
+>
+> | what | log | must end with | fills |
+> |---|---|---|---|
+> | the discs that cover G at eps = 0 | `tip_sector.log` (unit `paperrev-tip2`) | EXIT 0, "the discs cover G (0 of ...)" | TIPSTATUS, SECTORCOVER, TIPTEXT |
+> | control: a pole put into G | `ctl_pole.log` (unit `paperrev-ctl`) | EXIT 1 | TIPTEXT |
+> | control: one row of discs left out | `ctl_gap.log` (unit `paperrev-ctl`, second) | EXIT 1 | TIPTEXT |
+>
+> The sentence for Section 6 (SECTIONSIX) depends on the first. The balls for n = 5 to 1000 are complete.
+
 Read: `paper/echofree/main.tex` at fcd0d272d, 772 lines, 13 pages, before any note or program it rests on. Line
 numbers are those of that file. The paper was not edited. Every formula was derived again and every number computed
 again with the programs `solver/newmath/paper_review_*.py`, which share no code with the paper's programs. What was
@@ -496,4 +507,13 @@ the sentence:
 
 ## A sentence for Section 6
 
-SECTIONSIX
+SECTIONSIX: a draft, to be used only if the cover above ends with EXIT 0:
+
+```latex
+\item \emph{A second pair of programs.} A referee, another agent, derived the formulas again and wrote two programs of its own
+ (\repo{paper\_review\_balls.py}, \repo{paper\_review\_tip.py}). The first proves Proposition~\ref{prop:balls} again for all 996
+ values of $n$, with another count of the products, and compares $a_1$ to $a_{14}$ with exact fractions. The second proves
+ the bounds of Proposition~\ref{prop:tip} again, with other steps along the ray, another argument for the sector and its
+ own constants. Both pairs use the same ball arithmetic. Propositions~\ref{prop:between} and~\ref{prop:late} and
+ Lemma~\ref{lem:stokes}, which turn the sign into the theorem, were read again but have no program.
+```
