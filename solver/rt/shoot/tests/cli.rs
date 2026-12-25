@@ -64,6 +64,14 @@ fn the_growing_rate_at_d_4_is_that_of_48_points() {
 }
 
 #[test]
+fn a_scan_with_too_coarse_a_plan_fails() {
+    let (ok, text) = run(&["modes", STATE, "--scan=0.7,0.7,1", "--kt=8", "--plan_tol=1e-3"]);
+    assert!(!ok && text.contains("NOT SETTLED") && text.contains("ratio"), "{text}");
+    let (ok, text) = run(&["modes", STATE, "--scan=0.7,0.7,1", "--coarse=60,1e-38"]);
+    assert!(!ok && text.contains("the two plans are the same"), "{text}");
+}
+
+#[test]
 fn a_state_in_w_solves_its_equations() {
     let w = temp("w");
     let (ok, text) = run(&["convert", STATE, &w, "--vars=W"]);

@@ -41,7 +41,10 @@
 //! from which rt_shoot_modes.py zeros finds the zeros inside and their vectors. --vectors=FILE --refine=N [--out=FILE]
 //! takes N Newton steps from them and gives |M v|; without --refine the real ones' rates come from products M v alone,
 //! in seconds at any M. --poly=N --span=a,b interpolates the matrix between N real rates of a
-//! short span, --lu=dense eliminates the whole matrix, as a check.
+//! short span, --lu=dense eliminates the whole matrix, as a check. It plans its steps finer than a solve does (--kt=60
+//! --plan_tol=1e-38). --scan and --box form every determinant with a coarser plan too (--coarse=order,tolerance, by default 5/6
+//! of the order at 1e4 times the tolerance), and exit 1 where the ratio of the two differs from 1 by 0.5 or more, or where
+//! the plans have the same order and number of steps. That compares two plans; it bounds no error.
 //!
 //! walk: --var=D|eps (the variable of the steps and of the predictor: D, or sqrt(D - 3), in which the predictor takes
 //! sqrt(D - 3) omega_1), --step, --min_step (every step is a multiple of it, to 12 decimals of D), --max_step, --order
@@ -1593,7 +1596,7 @@ fn run() -> Result<bool, String> {
         "jac", "ends", "lanes", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "slow", "M", "nodes", "to",
         "step", "min_step", "max_step", "var", "order", "theta", "err", "jump", "constraint", "constraint_ratio", "top", "Ms",
         "tail", "kmax", "ks_max", "steps", "ends_in", "keep", "fix", "near", "slope", "det", "vars", "root",
-        "rates", "tol", "scan", "box", "trend", "beyn", "out", "vectors", "refine", "poly", "poly_bar", "span", "lu",
+        "rates", "tol", "scan", "box", "trend", "beyn", "out", "vectors", "refine", "poly", "poly_bar", "span", "lu", "coarse",
         "harm", "cut", "weak", "sweeps", "last", "chord", "inner", "perturb", "stage", "dirs", "by", "taper",
     ];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
