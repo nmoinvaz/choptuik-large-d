@@ -415,8 +415,6 @@ def newton(st, e=None, N=None, rho=arb(1) / 64, limit=None, mutate=None):
     these.  Returns the new state and what was measured."""
     al = st.a is not None
     a = st.a.mid() if al else arb(1)
-    if al and e is not None:
-        raise ValueError("finite n is written in u only")
     y01 = st.Y[(0, 1)]
     if y01.real.abs_upper() > y01.imag.abs_upper():
         st = st.rotated()  # the gauge is Re Y_{0,1} = 0
@@ -458,33 +456,54 @@ def newton(st, e=None, N=None, rho=arb(1) / 64, limit=None, mutate=None):
             Z[n][j] = g[n]
 
     skew = arb("1.001") if mutate == "jacobian" else arb(1)  # a wrong linearization: the control
+
+    def times_u():
+        """A function giving (u F G) at power j of one product; in v it keeps the running sums
+        (u = a v/(1 - v)), so it is to be called for j = 0, 1, 2, ... in turn."""
+        acc = [zero] * N
+
+        def at(F, G, n, j):
+            if not j:
+                return zero
+            if not al:
+                return dot(F[n], G[n], j - 1)
+            acc[n] = (acc[n] + dot(F[n], G[n], j - 1)).mid()
+            return (a * acc[n]).mid()
+
+        return at
+
+    uZZ, uEPE = times_u(), times_u()
+
     r1 = []
     for j in range(J + 1):
         if j:
             zpow(j - 1)
-        if al:
-            for n in range(N):
-                Y2[n][j] = dot(Y[n], Y[n], j).mid()
-                t = dot(c[n], Y2[n], j) * a / 4
-                if j:
-                    t += 2 * j * c[n][j] - (j - 1) * c[n][j - 1]
-                c[n][j + 1] = (t / (j + 1)).mid()
-            continue
         for n in range(N):
             P[n][j] = (dot(Y[n], Y[n], j) / 2).mid()
-            if finite and j:
-                P[n][j] = (P[n][j] + e / 2 * dot(Z[n], Z[n], j - 1)).mid()
+            if finite:
+                P[n][j] = (P[n][j] + e / 2 * uZZ(Z, Z, n, j)).mid()
             rhs = P[n][j]
-            if finite and j:
-                rhs = rhs + e1 * dot(E[n], PE[n], j - 1)
+            if finite:
+                rhs = rhs + e1 * uEPE(E, PE, n, j)
+                if al and j >= 2:
+                    rhs = rhs + e1 * 2 * (j - 1) * E[n][j - 1]
             E[n][j] = (rhs / (1 + e1 * (2 * j + 2))).mid()
             PE[n][j] = (P[n][j] - E[n][j]).mid()
-            c[n][j + 1] = (dot(c[n], E[n], j) / (2 * (j + 1))).mid()
+            t = dot(c[n], E[n], j) / 2
+            if al:
+                t = t * a
+                if j:
+                    t += 2 * j * c[n][j] - (j - 1) * c[n][j - 1]
+            c[n][j + 1] = (t / (j + 1)).mid()
     zpow(J)
+    czs = []
     for j in range(J + 1):
         cz = gr.proj([dot(c[n], Z[n], j).mid() for n in range(N)])
+        czs.append(cz)
         back = y0[j - 1] if al and j >= 2 else nil
-        r1.append([(y0[j][k] * acb(2 * j + 1, mu * w) - 2 * (j - 1) * back[k] - cz[k] * (1 + e * (2 * j + 1))).mid()
+        czb = czs[j - 1] if al and j >= 2 else nil
+        r1.append([(y0[j][k] * acb(2 * j + 1, mu * w) - 2 * (j - 1) * back[k]
+                    - cz[k] * (1 + e * (2 * j + 1)) + czb[k] * (2 * (j - 1) * e)).mid()
                    for k, mu in enumerate(mus)])
     wt, res = arb(1), arb(0)
     for j in range(J + 1):
@@ -496,30 +515,29 @@ def newton(st, e=None, N=None, rho=arb(1) / 64, limit=None, mutate=None):
         dw = p[2 * nh]
         dY, dc, dE, dZ, dP = table(), table(), table(), table(), table()
         dco = [[acb(p[k], p[nh + k]) for k in range(nh)]]
-        dY2, dW, dzs = table(), [dco[0]], []
+        dW, dzs, dczs, dPE = [dco[0]], [], [], table()
+        uZdZ, udEPE, uEdPE = times_u(), times_u(), times_u()
         g = gr.synth(dco[0])
         for n in range(N):
             dY[n][0] = g[n]
         for j in range(J + 1):
-            if al:
-                for n in range(N):
-                    dY2[n][j] = (2 * dot(Y[n], dY[n], j)).mid()
-                    t = dot(dc[n], Y2[n], j) + dot(c[n], dY2[n], j) * skew
-                    t = t * a / 4
+            for n in range(N):
+                dP[n][j] = dot(Y[n], dY[n], j).mid()
+                if finite:
+                    dP[n][j] = (dP[n][j] + e * uZdZ(Z, dZ, n, j)).mid()
+                rhs = dP[n][j]
+                if finite:
+                    rhs = rhs + e1 * (udEPE(dE, PE, n, j) + uEdPE(E, dPE, n, j))
+                    if al and j >= 2:
+                        rhs = rhs + e1 * 2 * (j - 1) * dE[n][j - 1]
+                dE[n][j] = (rhs / (1 + e1 * (2 * j + 2))).mid()
+                dPE[n][j] = (dP[n][j] - dE[n][j]).mid()
+                t = (dot(dc[n], E[n], j) + dot(c[n], dE[n], j) * skew) / 2
+                if al:
+                    t = t * a
                     if j:
                         t += 2 * j * dc[n][j] - (j - 1) * dc[n][j - 1]
-                    dc[n][j + 1] = (t / (j + 1)).mid()
-            else:
-                for n in range(N):
-                    dP[n][j] = dot(Y[n], dY[n], j).mid()
-                    if finite and j:
-                        dP[n][j] = (dP[n][j] + e * dot(Z[n], dZ[n], j - 1)).mid()
-                    rhs = dP[n][j]
-                    if finite and j:
-                        pe = [(a - b).mid() for a, b in zip(dP[n][:j], dE[n][:j])]
-                        rhs = rhs + e1 * (dot(dE[n], PE[n], j - 1) + dot(E[n], pe, j - 1))
-                    dE[n][j] = (rhs / (1 + e1 * (2 * j + 2))).mid()
-                    dc[n][j + 1] = ((dot(dc[n], E[n], j) + dot(c[n], dE[n], j) * skew) / (2 * (j + 1))).mid()
+                dc[n][j + 1] = (t / (j + 1)).mid()
             s = gr.proj([(dot(dc[n], Z[n], j, 1) + dot(c[n], dZ[n], j, 1)).mid() for n in range(N)])
             dz = []
             for k, mu in enumerate(mus):
@@ -528,7 +546,10 @@ def newton(st, e=None, N=None, rho=arb(1) / 64, limit=None, mutate=None):
                     lhs -= 2 * (j - 1) * dco[j - 1][k]
                 if forced:
                     lhs += r1[j][k]
+                if al and j >= 2:
+                    lhs += dczs[j - 1][k] * (2 * (j - 1) * e)
                 dz.append((lhs / (1 + e * (2 * j + 1)) - s[k]).mid())
+            dczs.append([(dz[k] + s[k]).mid() for k in range(nh)])
             g = gr.synth(dz)
             for n in range(N):
                 dZ[n][j] = g[n]
@@ -794,6 +815,8 @@ def check_metric(st, f, n, points, h):
 def field_check(st, D, tol, extra=40, mutate=None):
     """Fields from the series on points between the center and past the light cone, and the field
     equations there.  D None: D = infinity, the line xi in (0, sqrt(u_max)] with u_max a third of the radius."""
+    if D is not None and st.a is not None:
+        st = st.in_u(min(st.J, 40))  # the cone is far inside the radius in u
     f = fields(st, st.J + extra, Lc=2 * st.M + 8, mutate=mutate,
                e=None if D is None else 1 / arb(int(D) - 2))
     R = radius(st)
