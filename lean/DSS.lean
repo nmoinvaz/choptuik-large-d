@@ -114,4 +114,5 @@ import DSS.NKCert
 import DSS.NKBox
 import DSS.NKNumbers
 import DSS.NKStored
+import DSS.NKCertificate
 import DSS.NKWeighted
