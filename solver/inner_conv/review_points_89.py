@@ -8,6 +8,11 @@
     review_points_89.py delta CENTER.json LOG TABLE.csv [--mutate=shift]
         the full solver's row of hp/data/delta_all.csv at the center's D against the certified Delta, in exact decimals
 
+data/review_points_89.csv holds the sample columns at D 175 and 150, written with
+    review_points_89.py check CENTER.json LOG 175 76 31 141 --dump=COLS.npz --csv=data/review_points_89.csv
+    review_points_89.py check CENTER.json LOG 150 84 31 171 --csv=data/review_points_89.csv
+with the centers and logs of the folder I361-box4-win2 of the raw-data repository.
+
 `check` shares no code with nk_point.py, nk_fixed.py or nk_cert.py. It writes the equations of proof/A_all.md section 1
 as recursions in the power of u, which are triangular, so every coefficient up to a chosen power is found in balls
 without a fixed-point iteration:
@@ -17,7 +22,7 @@ Coefficients are stored multiplied by rho^p. A column of DF is found by the same
 The powers left out are bounded by weighted norms; the approximate inverse X of the block is its own, a float64
 inverse of a block matrix built here, and its use on a ball vector carries a rounding bound.
 Exit status 1 if a check fails. Mutations: no_euZ2 (the 1/n term e u Z^2/2 dropped from P), no_Ae (the 1/n term of
-A_e dropped), shift (one center coefficient moved by 1e-10), drop_column (the largest column next to the block taken
+A_e dropped from the residual), shift (one center coefficient moved by 1e-10), drop_column (the largest column next to the block taken
 out of the recorded columns). No 80-bit long double is used."""
 import csv
 import json
@@ -169,7 +174,8 @@ class Fields:
         defect = tau * Phim + 2 * math.fsum(v * X1 ** k for k, v in enumerate(s.E.r))
         c0, Z0, P0, E0, Y = s.c.at(X1), s.Z.at(X1), s.P.at(X1), s.E.at(X1), s.Y.at(X1)
         eps = 2 * defect + 1e-30
-        g = math.exp(r * eps / 2); c = (c0 + tau * cm) * g; W = c * Y; Z = Z0 + tau * Zm + (c0 + tau * cm) * (g - 1) * Y / r; P = P0 + tau * Pm + e * r * (Z - Z0 + 1) * (Z - Z0) * 2; E = E0 + eps
+        g1 = math.expm1(r * eps / 2); c = (c0 + tau * cm) * (1 + g1); W = c * Y; dZ = (c0 + tau * cm) * g1 * Y / r
+        Z = Z0 + tau * Zm + dZ; P = P0 + tau * Pm + e * r * dZ * (Z0 + tau * Zm + dZ); E = E0 + eps
         q = e * r * (1 + e1 * r * E) * Z * W / 2 + e1 * r * (P + 2 * E)
         assert q < 0.9 and defect / (1 - q) <= eps, (q, defect, eps)
         G = c * Z; Zk = Z; Y1 = (1 + e1 * r * E) * Y; Z1 = e * r * (1 + e1 * r * E) * Z; d0 = (Y1 + Z1 * c / r) / (1 - q); beta = (c * W + r * G) / 2
@@ -283,7 +289,6 @@ def block_matrix(F, J, M):
 
     nm = len(mus); n = (J + 1) * nm
     d = np.zeros((J + 1, len(ev), n), complex); dZ = np.zeros((J + 1, len(od), n), complex); Id = np.zeros((J + 2, len(ev), n), complex); K = np.zeros((n, n), complex)
-    Tc_eo = toep
     ccol = [toep(c[a], od, mus) for a in range(J + 2)]; ycol = [toep(Y1[a], ev, mus) for a in range(J + 1)]
     Tz = [toep(Z1[a], ev, od) for a in range(J + 1)]; Tr = [toep(R1[a], ev, ev) for a in range(J + 1)]; Tw = [toep(W[a], od, ev) for a in range(J + 2)]
     Tg = [toep(G[a], od[ob], ev) for a in range(J + 1)]; Tc = [toep(c[a], od[ob], od) for a in range(J + 1)]
