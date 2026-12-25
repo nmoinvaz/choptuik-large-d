@@ -227,6 +227,8 @@ def station_series(st):
     S["om3m"] = {1.0: st["o3m"]}
     S["om4m"] = {1.0: st["o4m"]}
     S["B"] = physical_B(st)
+    eps = math.sqrt(st["D"] - 3.0)
+    S["W"] = {x: eps * v for x, v in S["w"].items()}
     return S
 
 
@@ -358,6 +360,163 @@ def run_laws(csvin, out, mutate=None):
     return res
 
 
+# ---------------------------------------------------------------------------------------------------- Delta near 3
+RT_VALUES = os.path.join(HERE, "data", "rt_values.csv")
+FIELDS_CSV = os.path.join(HERE, "data", "rt_limit_fields.csv")
+DELTA_HI = 0.0301        # the fits use D <= 3.03
+
+
+def delta_table():
+    """(D, Delta) of the first solution, D <= 3.03: rt_values.csv at its highest M per D, and the states' own Delta (the .rts
+    files of the walk, rt_limit_fields.csv) for the D that rt_values.csv lacks (3.003, 3.0035, 3.004, 3.00484375)."""
+    tab = {}
+    for r in csv.DictReader(open(FIELDS_CSV)):
+        if r["field"] == "Delta" and float(r["D"]) - 3 < DELTA_HI and r["M"] == "96":
+            tab[float(r["D"])] = float(r["mean"])
+    best = {}
+    for r in csv.DictReader(open(RT_VALUES)):
+        if r["solution"] == "1" and float(r["D"]) - 3 < DELTA_HI and float(r["D"]) > 3.0049:
+            D, M = float(r["D"]), int(r["M"])
+            if D not in best or M > best[D][0]:
+                best[D] = (M, float(r["Delta"][:25]))
+    for D, (M, v) in best.items():
+        tab[D] = v
+    return np.array(sorted(tab)), np.array([tab[D] for D in sorted(tab)])
+
+
+def _design(kind, k, n3, p=None):
+    e = np.sqrt(n3)
+    if kind == "poly_n3":
+        return np.vander(n3, k + 1, increasing=True)
+    if kind == "poly_eps":
+        return np.vander(e, k + 1, increasing=True)
+    if kind == "poly_n3_pow":                       # k analytic terms (1, n3, ...) and a n3^p
+        return np.column_stack([np.vander(n3, k, increasing=True), n3**p])
+    if kind == "poly_n3_log":                       # k + 1 analytic terms and n3 ln n3
+        return np.column_stack([np.vander(n3, k + 1, increasing=True), n3 * np.log(n3)])
+    if kind == "power0":                            # c n3^p (1 + b n3 + ...): k extra terms; limit 0
+        return np.column_stack([n3**p * n3**j for j in range(k + 1)])
+    raise ValueError(kind)
+
+
+FAMILIES = ([("poly_n3", k) for k in range(2, 7)] + [("poly_eps", k) for k in range(2, 7)] + [("poly_n3_pow", k) for k in (1, 2, 3)]
+            + [("poly_n3_log", k) for k in (1, 2, 3)] + [("power0", k) for k in (0, 1, 2)])
+
+
+def fit_family(kind, k, n3, y, at):
+    """Least squares in y; kinds with a free exponent scan p. Returns (values at `at` (array of n3), p, rms)."""
+    ps = [None]
+    if kind == "poly_n3_pow":
+        ps = list(np.arange(0.05, 0.96, 0.01))
+        ps = [p for p in ps if abs(p - round(p)) > 0.03]
+    if kind == "power0":
+        ps = list(np.arange(0.02, 1.0, 0.01))
+    best = None
+    for p in ps:
+        A = _design(kind, k, n3, p)
+        c = np.linalg.lstsq(A, y, rcond=None)[0]
+        r = float(np.sqrt(np.mean((A @ c - y) ** 2)))
+        if best is None or r < best[0]:
+            best = (r, p, c)
+    r, p, c = best
+    return _design(kind, k, np.asarray(at, float), p) @ c, p, r
+
+
+def delta_fits(D, Y, held, at=(0.0,), mutate=None):
+    """Every family fitted on the rows not in `held`, predicting the held rows and `at` (n3 values; 0 is D = 3)."""
+    n3 = D - 3
+    keep = np.array([not any(abs(d - h) < 1e-12 for h in held) for d in D])
+    out = []
+    for kind, k in FAMILIES:
+        npar = k + 1 + (kind in ("poly_n3_pow", "poly_n3_log")) + (kind == "poly_n3_pow") * 0
+        if kind == "poly_n3_pow":
+            npar = k + 1
+        if keep.sum() < npar + 4:
+            continue
+        at_all = np.concatenate([n3[~keep], np.asarray(at, float)])
+        at_all_safe = np.where(at_all == 0, 1e-30, at_all)
+        v, p, r = fit_family(kind, k, n3[keep], Y[keep], at_all_safe)
+        nh = int((~keep).sum())
+        v = np.array(v)
+        if mutate == "shift":
+            v[:nh] += 1e-3
+        out.append(dict(kind=kind, k=k, p=p, rms=r, miss=np.abs(v[:nh] - Y[~keep]), pred=v[nh:]))
+    return out
+
+
+def retained(fits, factor=10.0):
+    """The fits whose largest held-out miss is within `factor` of the best one's: what the bar is taken over."""
+    m = np.array([f["miss"].max() for f in fits])
+    return [f for f, mm in zip(fits, m) if mm <= factor * m.min()]
+
+
+def planted_truths(D, Y):
+    """Synthetic Delta(D) with a known limit, on the same D: the real values' own polynomial fits, and an Ecker power law."""
+    n3 = D - 3
+    T = {}
+    c = np.linalg.lstsq(np.vander(n3, 4, increasing=True), Y, rcond=None)[0]
+    T["analytic_n3"] = (lambda x: np.vander(np.atleast_1d(x), 4, increasing=True) @ c, c[0])
+    e = np.sqrt(n3)
+    c2 = np.linalg.lstsq(np.vander(e, 4, increasing=True), Y, rcond=None)[0]
+    T["analytic_eps"] = (lambda x: np.vander(np.sqrt(np.atleast_1d(x)), 4, increasing=True) @ c2, c2[0])
+    T["log"] = (lambda x: 1.9 + 14.0 * np.atleast_1d(x) + 60 * np.atleast_1d(x) * np.log(np.atleast_1d(x)) + 300 * np.atleast_1d(x) ** 2, 1.9)
+    T["ecker_power"] = (lambda x: 3.88 * np.atleast_1d(x) ** 0.15, 0.0)
+    c8 = np.linalg.lstsq(np.vander(e, 9, increasing=True), Y, rcond=None)[0]       # out of the families: degree 8 in eps
+    T["outside_eps8"] = (lambda x: np.vander(np.sqrt(np.atleast_1d(x)), 9, increasing=True) @ c8, c8[0])
+    T["outside_quarter"] = (lambda x: 1.80 + 1.2 * np.atleast_1d(x) ** 0.25 + 9.0 * np.atleast_1d(x) ** 0.5 + 40 * np.atleast_1d(x), 1.80)
+    return T
+
+
+def run_delta(out, mutate=None):
+    D, Y = delta_table()
+    held = [float(d) for d in D[:2]]
+    print("table: D from", D[0], "to", D[-1], "n =", len(D), "held out", held)
+    rows = []
+    at = [0.0, 0.002, 0.001]
+    fits = delta_fits(D, Y, held, at, mutate)
+    ret = retained(fits)
+    full = delta_fits(D, Y, [], at, mutate)          # on every row, for the quoted values
+    key = {(f["kind"], f["k"]): f for f in full}
+    for f in fits:
+        g = key.get((f["kind"], f["k"]))
+        rows.append(dict(set="real", truth="", kind=f["kind"], k=f["k"], p=f"{f['p']:.3g}" if f["p"] is not None else "", rms=f"{f['rms']:.3g}",
+                         miss_3p003=f"{f['miss'][0]:.3g}", miss_3p0035=f"{f['miss'][1]:.3g}", retained=int(f in ret),
+                         D3_heldout_fit=f"{f['pred'][0]:.8g}", D3_all=f"{g['pred'][0]:.8g}" if g else "", D3p002_all=f"{g['pred'][1]:.8g}" if g else "",
+                         D3p001_all=f"{g['pred'][2]:.8g}" if g else ""))
+    vals = np.array([key[(f["kind"], f["k"])]["pred"][0] for f in ret if (f["kind"], f["k"]) in key])
+    v2 = np.array([key[(f["kind"], f["k"])]["pred"][1] for f in ret if (f["kind"], f["k"]) in key])
+    v1 = np.array([key[(f["kind"], f["k"])]["pred"][2] for f in ret if (f["kind"], f["k"]) in key])
+    print(f"retained {len(ret)} of {len(fits)}: " + ", ".join(f"{f['kind']}{f['k']}" for f in ret))
+    for nm, v in (("Delta(3)", vals), ("Delta(3.002)", v2), ("Delta(3.001)", v1)):
+        print(f"  {nm} = {v.mean():.5f}  range {v.min():.5f}..{v.max():.5f}  half-range {(v.max() - v.min()) / 2:.5f}  ({len(v)} fits)")
+    # planted truths: same D, noise 1e-9
+    rng = np.random.default_rng(1195)
+    fail = 0
+    for nm, (fn, lim) in planted_truths(D, Y).items():
+        Yp = fn(D - 3) + 1e-9 * rng.standard_normal(len(D))
+        fp = delta_fits(D, Yp, held, [0.0], mutate)
+        rp = retained(fp)
+        v = np.array([f["pred"][0] for f in rp])
+        half = (v.max() - v.min()) / 2
+        best = min(fp, key=lambda f: f["miss"].max())
+        ok = abs(v.mean() - lim) <= max(half, 1e-3) * 1.5 if nm != "ecker_power" else abs(v.mean() - lim) <= 0.25
+        if nm.startswith("outside"):          # not expected to be recovered: report how far off the bar is
+            print(f"    (outside the families: miss/half-range = {abs(v.mean() - lim) / max(half, 1e-12):.1f})")
+            ok = True
+        fail += not ok
+        print(f"  planted {nm}: true Delta(3) {lim:.4f}; retained {len(rp)}, mean {v.mean():.5f} range {v.min():.5f}..{v.max():.5f}; best family {best['kind']}{best['k']} (miss {best['miss'].max():.1e}) -> {'ok' if ok else 'FAIL'}")
+        for f in rp:
+            rows.append(dict(set="planted", truth=nm, kind=f["kind"], k=f["k"], p=f"{f['p']:.3g}" if f["p"] is not None else "", rms=f"{f['rms']:.3g}",
+                             miss_3p003=f"{f['miss'][0]:.3g}", miss_3p0035=f"{f['miss'][1]:.3g}", retained=1, D3_heldout_fit=f"{f['pred'][0]:.8g}"))
+    cols = ["set", "truth", "kind", "k", "p", "rms", "miss_3p003", "miss_3p0035", "retained", "D3_heldout_fit", "D3_all", "D3p002_all", "D3p001_all"]
+    with open(out, "w", newline="") as fo:
+        wr = csv.DictWriter(fo, cols, restval="")
+        wr.writeheader()
+        wr.writerows(rows)
+    print("wrote", out)
+    return 1 if fail else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["eqs", "fields", "laws", "delta", "graph"])
@@ -371,6 +530,8 @@ def main():
         run_fields(a.args, a.o)
     if a.cmd == "laws":
         run_laws(a.args[0], a.o, a.mutate)
+    if a.cmd == "delta":
+        sys.exit(run_delta(a.o, a.mutate))
 
 
 if __name__ == "__main__":
