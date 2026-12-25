@@ -37,8 +37,8 @@ dimensions from $D=3.0000056$ to $10^5$, and the exponent $\gamma$ of the black-
 $3.4668$, at $D=3.756$, as found by Ecker \emph{et al.} Toward $D=3$ it does not go to zero as a power of $D-3$: it has a minimum, $1.917$, at
 $D=3.0011$, and rises to $2.966$ at the last point solved. Whether it has a limit at $D=3$ stays open. The equations
 have at least \Nmore{} further echoing solutions. The second has three growing modes and the third five, so neither is
-the threshold of a one-parameter family. We also show why solvers in Choptuik's form of the equations fail at large $D$,
-and why Gundlach's form does not. All results are numerical. We study spherical symmetry only.
+the threshold of a one-parameter family. We also show how fast a violated constraint grows
+with $D$ in Choptuik's form of the equations, and why it cannot grow in Gundlach's. All results are numerical. We study spherical symmetry only.
 \end{abstract}
 
 \maketitle
@@ -153,8 +153,8 @@ $D$. Dots at $0$: limits $D\to\infty$. Preliminary throughout: \onlyprelim{} (da
 \label{fig:near}
 \end{figure}
 
-Three-dimensional gravity without a negative cosmological constant has no black holes~\cite{Ida2000}. So something must
-happen to the critical solution as $D\to3$. Down to $D=3.05$ the period falls, as in~\cite{EckerEtAl2026}. A power law
+Three-dimensional gravity without a negative cosmological constant has no black holes~\cite{Ida2000}. So at $D=3$
+there is no threshold for the critical solution to describe. Down to $D=3.05$ the period falls, as in~\cite{EckerEtAl2026}. A power law
 $\Delta\propto(D-3)^{0.15}$ was proposed there, with $0.15$ as a lower bound of the exponent.
 
 Our solves go on to $D=3.0000056$. The period has a minimum, $1.917$, at $D=3.0011$, and rises below it. At the lowest
@@ -208,7 +208,7 @@ conjectured an infinite sequence with more and more of them~\cite{BizonChmajSchm
 fluids at $D=\infty$ Clark and Pimentel find a discrete family whose members have one growing mode more each
 time~\cite{ClarkPimentel2026b}. Our counts $1$, $3$ and $5$ fit that picture, in steps of two. We do not know whether the sequence of the scalar field ends.
 
-\section{Why one form of the equations fails at large $D$}
+\section{Two forms of the equations at large $D$}
 \label{sec:forms}
 
 \subsection{The equations}
@@ -270,10 +270,16 @@ What helps at large $D$ is the size of the inverse. Equation~\eqref{eq:slave} is
 inverse has $L^2$ norm at most $1/(n-1+\min q)$. An error in $p$, $m$ or $c$ enters the metric divided by $n$, and the
 metric equation no longer adds a solution that grows toward the center. One remains in every form: near $x=0$
 Eq.~\eqref{eq:pm} gives $p+m$ a singular solution proportional to $x^{-(n-1)}$. So the metric gets easier as $D$ grows, not
-the whole problem. The same estimate lets the
-solver jump. The fields scale as $p\propto n^{-1/2}$ at large $n$, and a solution at one $D$, rescaled this way, is a good
-enough start for Newton's method at a distant $D$. We found neither the comparison of the two violations at large $D$ nor
-such jumps in the papers on critical collapse cited here.
+the whole problem. 
+What is left is a few harmonics of $p$ at the center that the equations fix only weakly. The change of form does not help
+there: at $D=100$ and $200$ the corresponding singular values of the linear system agree in the two forms to $13\%$. They
+limit how close to the solution Newton's method must start.
+
+In Gundlach's form a start can come from distant dimensions. At large $n$ the fields scale as $p\propto n^{-1/2}$ and
+$c-1\propto1/n$. We fit the rescaled solutions by a polynomial in $1/n$, hold the weak harmonics at the values of the fit,
+solve, and then release them. Solutions at $D=226$ to $252$ gave the starts for the
+solves at $D=300$ to $1000$. We found neither the comparison
+of the two forms at large $D$ nor such starts in the papers on critical collapse cited here.
 
 \section{What is not decided}
 \label{sec:open}
@@ -320,9 +326,6 @@ We thank Christian Ecker, Florian Ecker and Daniel Grumiller for discussions, in
 Einstein's equations as the route to large $D$.
 \end{acknowledgments}
 
-\onecolumngrid
-\clearpage
-\twocolumngrid
 \appendix
 
 \section{Numerical method}

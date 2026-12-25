@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. Every number of three or more digits must be covered by a check or stand in FREE with its reason.
 The tables come from values.tex, which make_values.py --check compares with the data. Exit 1 on a miss.
-Mutations, each must fail: limit, forms, pivots, published, modes, counts, formula, low, second, lean, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
+Mutations, each must fail: limit, forms, pivots, weak, published, modes, counts, formula, low, second, lean, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
 import csv
 import json
 import math
@@ -105,6 +105,10 @@ has(f"Choptuik against Gundlach: {len(near)} dimensions, {near[0][0]} to {near[-
 pv = rows("hp/data/form_pivots.csv"); pa, ps = ({round(float(r["D"])): float(r["pivot_max"]) for r in pv if r["form"] == f} for f in "AS")
 if mut == "pivots": pa, ps = ps, pa
 has(f"largest pivots {pa}, {ps}", "from $4.9\\times10^5$ at $D=50$", "$1.1\\times10^{13}$ at $D=100$ and $1.2\\times10^{28}$ at $D=200$", "below $2\\times10^3$", ok=[f"{pa[k]:.1e}" for k in (50, 100, 200)] == ["4.9e+05", "1.1e+13", "1.2e+28"] and max(ps.values()) < 2e3)
+sv = {(round(float(r["D"])), r["form"]): r for r in pv}; wk = [abs(float(sv[d, "S"][h]) / float(sv[d, "A"][h]) - 1) for d in (100, 200) for h in ("sigma_h5", "sigma_h7", "sigma_h9") if sv[d, "A"][h]]
+if mut == "weak": wk[0] = .2
+has(f"weak harmonics, Gundlach over Choptuik - 1: {[round(v, 3) for v in wk]}", "at $D=100$ and $200$ the corresponding singular values of the linear system agree in the two forms to $13\\%$", ok=len(wk) == 5 and max(wk) < .13)
+has("starts from distant dimensions (SECOND_ORDER.md)", "Solutions at $D=226$ to $252$ gave the starts for the solves at $D=300$ to $1000$", ok="D 300 to 1000 from 50 chain states at D 226–252" in " ".join(note("SECOND_ORDER.md").split()))
 has("the stop near 265.08 (F386)", "stopped near $D=265.08$", "at $D=263$, $265.08$ and $267$", "to $D=265.2$", ok=all(t in (ROOT / "FINDINGS.md").read_text(encoding="utf-8") for t in ("full solves at D 263, 265.08 and 267 match", "the held system in form S is smooth through D 265.2")))
 has("orders 130 and 135 (LARGE_D_BASICS.md, D3)", "fixed at $130$", "passed $130$", "Orders $130$ and $135$", "$3.0\\times10^{-7}$ at $D=252.6$", "$3.5\\times10^{-3}$ at $D=258.1$", ok=all(t in note("LARGE_D_BASICS.md") for t in ("| 252.61 | 2.09 | −3.0×10⁻⁷ |", "| 258.07 | −0.65 | −3.5×10⁻³ |", "The order-130 fold at D 259.90 lies at σ_R − ks = +1.55")))
 rc = [(float(r["D"]), float(abs(D(r["Choptuik"]) - D(r["RT"])))) for r in by if num(r["Choptuik"]) is not None and num(r["RT"]) is not None]; up = [t[1] for t in rc if t[0] > 3.0471]
