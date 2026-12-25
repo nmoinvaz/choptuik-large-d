@@ -16,6 +16,10 @@ data/review_points_89.csv holds the sample columns at D 175 and 150, written wit
     review_points_89.py check CENTER.json LOG 150 84 31 171 --csv=data/review_points_89.csv
 with the centers and logs of the folder I361-box4-win2 of the raw-data repository.
 
+data/review_points_89_estimate.csv holds the estimates of the column next to the block, written with
+    review_points_89.py estimate d150.json 31 175:76 140:84 140:100 130:84 130:100 130:116 --csv=data/review_points_89_estimate.csv
+    review_points_89.py estimate d175.json 31 150:84 --csv=data/review_points_89_estimate.csv
+
 `check` shares no code with nk_point.py, nk_fixed.py or nk_cert.py. It writes the equations of proof/A_all.md section 1
 as recursions in the power of u, which are triangular, so every coefficient up to a chosen power is found in balls
 without a fixed-point iteration:
@@ -392,7 +396,7 @@ def estimate(argv, kw):
     center, M = argv[0], int(argv[1])
     o = json.load(open(center))
     rn, rd = (int(v) for v in o["rho"].split("/")); rho = arb(rn) / rd; w = arb(o["omega"]).mid()
-    Y = load_Y(o); rows = []
+    Y = load_Y(o)
     for D, J in (tuple(int(v) for v in a.split(":")) for a in argv[2:]):
         F = Fields(Y, w, arb(1) / (D - 2), rho)
         Kw = Column(F, 0, None, powers=J).split(J, M)[0]
@@ -400,8 +404,8 @@ def estimate(argv, kw):
         row = dict(center_D=o["D"], D=D, J=J, M=M)
         for mu in (1, 3):
             blk, out, rem = Column(F, J + 1, mu).split(J, M); bm, br = as_floats(blk); row[f"next_mu{mu}"] = f"{X.apply(bm, br, 0.0)[0] + out + X.col * rem:.6f}"
-        say("estimate:", ", ".join(f"{k} {v}" for k, v in row.items())); rows.append(row)
-    if "csv" in kw: append(kw["csv"], rows)
+        say("estimate:", ", ".join(f"{k} {v}" for k, v in row.items()))
+        if "csv" in kw: append(kw["csv"], [row])
     return 0
 
 
