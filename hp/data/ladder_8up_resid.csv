@@ -1,0 +1,8 @@
+solution,D,M_state,M_eval,max_F,harmonics_to_15,harmonics_to_31,where,harmonics_32_up,state
+7,74,32,32,7.11e-39,3.75e-39,3.75e-39,"block 5 p, n = 1",0.00e+00,grid/m32_7c_74.npz
+7,74,32,48,4.16e-08,4.62e-11,8.82e-09,"block 1 a, n = 30",1.72e-08,grid/m32_7c_74.npz
+6,74,32,48,1.04e-08,2.48e-12,2.54e-09,"block 1 a, n = 30",4.83e-09,grid/m32_6_74.npz
+6,59,32,48,7.52e-08,1.00e-11,1.41e-08,"block 1 a, n = 30",3.07e-08,grid/m32_6_59.npz
+5,74,32,48,1.80e-09,8.07e-14,5.33e-10,"block 1 a, n = 30",9.86e-10,grid/m32_5_74.npz
+6,59,48,48,2.99e-36,1.21e-36,1.21e-36,"block 5 m, n = 1",1.01e-36,grid/m48_6_59b.npz
+5,74,48,48,2.07e-35,9.78e-36,9.78e-36,"block 6 p, n = 1",3.08e-36,grid/m48_5_74.npz
