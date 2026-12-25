@@ -144,6 +144,22 @@ Lines kept alive first: 1 with 2, 3, and 4.
     0.94 at D 4 to 1/2 at D = ∞, while the echoing solution's rises from 0.374 to the same 1/2. Both limits are the shift of s.
   - *Known and not:* gr-qc/0207096 has, at D 4 only, r_0 (Christodoulou's), r_1 (4πκ² = r²/2) and their mode counts 0 and 1. Harada and Maeda
     (gr-qc/0311014, section II B) name the same two. r_2 and higher, other D and D = ∞ are in neither.
+- **2026-12-25 05:17 UTC, the count over more cases: r_j has exactly j growing modes in all 23 cases tried, and all of them are real.** Status: numerical evidence.
+  - *By winding number* (`no_echo_modes.py`, box as above, `no_echo_modes.csv`): D = ∞ for j = 0 to 5, D 12 for j = 0 to 3, D 7 for j = 0 to 2, D 22 for j = 1, 2.
+  - *By collocation* (`no_echo_colloc.py`, a second method that shares only the field equations), at D 4 and 6 for j = 0 to 3:
+
+| D 4 | r | growing rates | next |
+|---|---|---|---|
+| r_0 (flat cosmology) | 0.8164966 | none | −1.3333 = −2(D − 2)/(D − 1), the curvature of space |
+| r_1 (Brady et al. 0.577) | 1.0734356 | 1.063957 (they give 1.065 and 1.055) | −0.519844 |
+| r_2 | 1.1805753 | 1.242050, 0.669398 | −0.358621 |
+| r_3 | 1.2374082 | 1.339082, 0.813936, 0.495294 | |
+
+  - *At D = ∞* the rates of r_5 are 2, 2.9204, 3.7036, 4.2822, 4.5371, and those of r_3 are 2, 2.8567, 3.4437.
+  - *Horizon:* at D 4 to 16 each of r_0, r_1, r_2 meets an apparent horizon (or, for r_0, the big bang's slice end) at a finite x beyond the cone. So, as Brady et al. say
+    for D 4, these are not threshold solutions of the scalar field.
+  - *The echoing solutions and these* (asked by t5): r is an amplitude, not a rate, so they are not zeros of the echo's selection rule at an imaginary ω. An echo
+    with drift, φ = rτ + periodic, could branch off r_j only where a pair of modes crosses Re λ = 0 with Im λ ≠ 0. None was seen: every mode with Re λ > −0.5 is real.
 - **2026-12-25 05:01 UTC, late harmonics at large D: the crossover from 2 to 1.** Seen first in the first solution at D 4000 and 1000; the formula has no free number.
   - *Reason:* near the big bang the center's φ is ln T. The solver's clock is set at the light cone, and the translating solution
     c = T/√(T² − 2s), read at s = t²/(2n), turns the clock into t = √(T² − t*²/n). So φ = ½ ln(t² + t*²/n): the one point of strength 1 splits
