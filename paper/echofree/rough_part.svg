@@ -24,7 +24,7 @@
 <line x1="78.0" y1="404.0" x2="818.0" y2="404.0" stroke="#52514e" stroke-width="1"/>
 <line x1="78.0" y1="74.0" x2="78.0" y2="404.0" stroke="#52514e" stroke-width="1"/>
 <text x="448.0" y="438.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">N = 1/(1 − k²)</text>
-<text x="40.9" y="239.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.9 239.0)">(solution − analytic curve) / wᴺ, at a small w</text>
+<text x="40.9" y="239.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.9 239.0)">(solution − analytic curve) / w^N, at a small w</text>
 <line x1="78.0" y1="239.0" x2="818.0" y2="239.0" stroke="#52514e" stroke-width="1.5"/>
 <line x1="226.0" y1="404.0" x2="226.0" y2="74.0" stroke="#52514e" stroke-width="1"/>
 <line x1="374.0" y1="404.0" x2="374.0" y2="74.0" stroke="#52514e" stroke-width="1"/>

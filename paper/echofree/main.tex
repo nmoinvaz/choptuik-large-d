@@ -111,14 +111,14 @@ $\ell>\max\bigl(1,\frac n2,\frac2{4-n}\bigr)$.
 lies between $6$ and $998$ \textup{(}the bound $998$ is computer-assisted\textup{)}.
 \end{theorem}
 
-At $D=4$ part (a) covers every $\ell\ge2$. We know no dimension in the finite set of part (b), and it holds no integer.
+At $D=4$ part (a) covers every $\ell\ge2$. We know no dimension in the finite set of part (b), and by Theorem~\ref{thm:whole} it holds no integer.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.94\textwidth]{members.pdf}
 \caption{The first smooth members in each dimension: $k^2N=N-\frac n2$ against $D$. Dots are computed solutions. The
-curves are $m+\frac34+0.9103\,(1-\frac{k^2}2)/(k\sqrt n)$, the rule of Theorem~\ref{thm:large} with a next term that is
-numerical. The lowest row is the flat cosmology, $N=\frac{n+1}2$ in every dimension. The right column is $D=\infty$.}
+curves are $m+\frac34+0.9103\,(1-\frac{k^2}2)/(k\sqrt n)$, the rule of Theorem~\ref{thm:large} with the next term of
+Section~\ref{sec:members}. The lowest row is the flat cosmology, $N=\frac{n+1}2$ in every dimension. The right column is $D=\infty$.}
 \label{fig:members}
 \end{figure}
 
@@ -315,8 +315,15 @@ computed, in dimensions from $4$ to $22$ and at $D=\infty$, and all these modes 
 solution of a collapsing stiff fluid \cite{BCGN}. For the scalar field it is not a threshold, because an apparent horizon
 follows beyond the light cone \cite{BCGN}. We find such a horizon for every member tried in $D=4,5,7,12$ and $16$.
 
-\emph{The next term.} Numerically $\theta=b\,(1-\frac{k^2}2)/(k\sqrt n)+O(1/(nk^2))$ with $b=0.9103$. The factor
-$1-\frac{k^2}2$ is read off computed values at $k\to0$ and $k\to1$. It is not derived.
+\emph{The next term.} With $1+w=\nu^{-1/4}s$, $1-\psi=\nu^{1/4}u$ and $\nu=n/k^2$, \eqref{eq:planar} becomes
+\[
+  \frac{\dd u}{\dd s}=\frac{su-1}{u^2}\Bigl(1+\frac k{\sqrt n}\Bigl(\frac{2s}u+\frac1{\kappa u^2}\Bigr)+\dots\Bigr),\qquad
+  \frac1\kappa=\frac{1-k^2}{k^2}.
+\]
+So to first order $\theta=\frac k{\sqrt n}(A+\frac B\kappa)$ with two numbers $A$ and $B$. At $\frac1\kappa=-\frac12$ the first order is
+a change of the variables $s$ and $u$ by real polynomials in $s$, $u$ and $\frac1u$, which turns no angle. So $B=2A$ and
+$\theta\approx b\,(1-\frac{k^2}2)/(k\sqrt n)$, with the computed number $b=2A=0.9103$ (\repo{paper\_review\_factor.py}). The rest is
+numerically $O(1/(nk^2))$.
 
 \section{Limits and open questions}
 
@@ -353,7 +360,7 @@ The checks below were made by agents too, and no expert outside the project has 
  bit for bit, on two of them.
 \item \emph{Planted errors.} Each program was also run with a mistake put in, such as a wrong sign, a strip left out of a
  cover or a singular point inside it, and must then fail. All of them do. The program behind Proposition~\ref{prop:balls} sees a wrong recursion only
- by the sign of $a_J$, and the referee's program by exact fractions. The dimension $D=6$, where $S(4)=0$, is refused
+ by the sign of $a_J$. A second program, written by the agent that read this paper, sees it by exact fractions. The dimension $D=6$, where $S(4)=0$, is refused
  by the program for whole dimensions, as it must be.
 \end{itemize}
 Trusted are the ball arithmetic of FLINT, the computer algebra and the textbook theorems named in the proofs. Programs and
@@ -639,7 +646,7 @@ same whether it is read at $\zeta_t$ or at $\omega_t$. So the two members are on
 
 \begin{remark}[$D=\infty$]\label{rem:infinity}
 Put $\kappa=0$ and $L=\frac\lambda2$ in \eqref{eq:h}. The center and the cone are then both at $\zeta=0$, and $f_c$ is the solution with $h\to-1$ as
-$\zeta\to0$ from above. The cone is $\zeta=0$, the strip is $\im\omega<\pi L$ without the slit, and the lower side of
+$\zeta\to0$ from above. The strip is $\im\omega<\pi L$ without the slit, and the lower side of
 the slit takes the place of the bottom line in Steps 2 and 3. Smooth now means that $f$ is analytic at $\zeta=0$. A half disc
 around $\zeta=0$ without its center lies in $\Omega_c$, since $\omega\approx L/\zeta$ there. The rest holds with the same constants, and the
 smooth members are at $\frac12nk^2=m+\frac34+o(1)$.
