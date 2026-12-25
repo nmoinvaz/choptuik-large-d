@@ -4,8 +4,8 @@
     python3 plot_all_solutions.py table [--mutate=shift|drop]     data/solutions_all_D.csv and data/solutions_by_method.csv
     python3 plot_all_solutions.py [--out=data/solutions_all_D.svg]
 
-It reads delta_all, delta_tilted_lowD, stretched_walk, second_solution, second_solution_low, third_solution and third_solution_limit, ladder_solutions.csv (D 45 to 140) and
-ladder_high_D.csv, all in data/, solver/rt/data/rt_values.csv and rt_large_D.csv, the values of Reiterer and Trubowitz's equations (#1328), and in solver/inner_conv/data/ conv_weak2.csv and the walks
+It reads delta_all, delta_tilted_lowD, stretched_walk, second_solution, second_solution_low, third_solution and third_solution_limit, ladder_solutions.csv (D 45 to 140),
+ladder_high_D.csv, third_solution_low.csv and fourth_solution_low.csv (D 47 down), all in data/, solver/rt/data/rt_values.csv and rt_large_D.csv, the values of Reiterer and Trubowitz's equations (#1328), and in solver/inner_conv/data/ conv_weak2.csv and the walks
 conv_walk_sol6_M17_J130.csv and conv_walk_sol7_M17_J130.csv. A solution is its number, 1 to 8, in all three tables.
 One row per solution, D and method: the row with the most released harmonics at the largest M. method: Choptuik (the Hamiltonian constraint integrated in x), Choptuik tilted (the same
 on lines tilted against x), Gundlach (the momentum constraint solved in tau), RT (Reiterer and Trubowitz's equations), fit (Gundlach's direct solves, a fit of their differences),
@@ -84,6 +84,11 @@ def table(*flags):
     for n, r in far.items():
         if re.fullmatch(r"n_[\d.]+(_low)?_qd", n) and r["stage_ends"] == "done":
             put("first", r["D"], r["Delta"], (2, -int(r["undetermined"])), "solver/rt/data/rt_large_D.csv", "RT", r["M"], err=max((r[c] for c in ("constraint", "first_order_estimate", "cut_spread") if r[c]), key=float), secs=r["seconds"])
+    for n, f in (("third", "third_solution_low.csv"), ("fourth", "fourth_solution_low.csv")):
+        rows = [r for r in read(f"{d}/{f}") if r.get("grade") != "follows its seed"]
+        for r in rows:
+            rt_row = r["form"] == "RT"; err = r["error"]; fine = int(r["M"]) >= (64 if rt_row else 48)
+            put(n, r["D"], r["Delta"], (3, int(r["M"]), num(r.get("kf") or r["form"])), f, "RT" if rt_row else "Gundlach", r["M"], "solved" if fine and err and float(err) < 1e-6 else "preliminary", err, r["seconds"])
     conv = os.path.join(HERE, "..", "solver", "inner_conv", "data")
     for n in (6, 7):
         for r in read(f"{conv}/conv_walk_sol{n}_M17_J130.csv"): put(NAMES[n - 1], INF if r["D"] == "inf" else r["D"], r["Delta"], (1, int(r["M"])), f"solver/inner_conv/data/conv_walk_sol{n}_M17_J130.csv", "series", r["M"], "preliminary", secs=r["seconds"])
@@ -152,20 +157,20 @@ def main(argv):
         for i, n in enumerate(NAMES):
             keep = [p for p in pts[n] if sel(*p)]; c = SERIES[i]; line = keep[:1]
             for a, b in zip(keep, keep[1:]): line += bend(a, b, max(1, min(16, round(40 * math.log(b[0] / a[0])))))
-            svg.add(f'<path d="M{" L".join(f"{xm(a):.1f},{ym(f(a, b)):.1f}" for a, b in line)}" fill="none" stroke="{c}" stroke-width="2"/>'); last = -99.0
-            for a, b in keep:
-                if xm(a) - last >= step: marker(svg, SHAPE[i], xm(a), ym(f(a, b)), c, f"{n}, D {a:g}: {b:.6f}" + (" (not final)" if (n, a) in open_ else "")); last = xm(a); (n, a) in open_ and svg.add(f'<circle cx="{xm(a):.1f}" cy="{ym(f(a, b)):.1f}" r="2.2" fill="{SURFACE}" pointer-events="none"/>')
+            svg.add(f'<path d="M{" L".join(f"{xm(a):.1f},{ym(f(a, b)):.1f}" for a, b in line)}" fill="none" stroke="{c}" stroke-width="2"/>'); put_ = []
+            for a, b in sorted(keep, key=lambda p: (n, p[0]) in open_):
+                if all(abs(xm(a) - q) >= step for q in put_): marker(svg, SHAPE[i], xm(a), ym(f(a, b)), c, f"{n}, D {a:g}: {b:.6f}" + (" (not final)" if (n, a) in open_ else "")); put_.append(xm(a)); (n, a) in open_ and svg.add(f'<circle cx="{xm(a):.1f}" cy="{ym(f(a, b)):.1f}" r="2.2" fill="{SURFACE}" pointer-events="none"/>')
     names = [(n, SERIES[i]) for i, n in enumerate(NAMES)]
     y = caption(svg, 16, 26, "Every echoing solution found so far", "The echo period by dimension. Marks are solved points (where they are dense, one mark stands for several), a mark with a hole is not final, and dashed lines run to the limit at infinite D."); legend(svg, 985, y + 4, names); y += 26; h = 390
     xm, ym = axes(svg, x0, y, w, h, (3, END, "log"), (1.0, top), "dimension of spacetime D", "echo period Δ", xfmt=lambda v: "" if v == END else f"{v:,.0f}", yfmt=lambda v: f"{v:.1f}"); svg.line(xl, y, xl, y + h, INK_SOFT); svg.text(xl, y + h + 15, "∞", size=13, fill=INK, anchor="middle"); at = -99.0
     for i, n in enumerate(NAMES):
         if n in lim: v, g = lim[n]; a, b = pts[n][-1]; svg.add(f'<path d="M{xm(a):.1f},{ym(b):.1f} L{xl:.1f},{ym(v):.1f}" fill="none" stroke="{SERIES[i]}" stroke-width="1.5" stroke-dasharray="4 4"/>'); marker(svg, SHAPE[i], xl, ym(v), SERIES[i], f"{n}, D = infinity: {v:.6f} ({g})"); at = max(ym(v), at + 14); svg.text(xl + 12, at + 4, f"{v:.4f}" + ("" if g == "solved" else "*"), size=11, fill=SERIES[i], weight="bold", tabular=True)
     curves(xm, ym, lambda D, v: True, lambda D, v: v, 9); y = caption(svg, 16, y + h + 84, "Toward D = 3", "White rings are published values: Bland 2007 at D 3.02, Martín-García and Gundlach 2003 at D 4, Ecker et al. 2026 at the rest."); y += 8; h = 330
-    xm, ym = axes(svg, x0, y, w, h, (2.8, 12), (1.8, top), "dimension of spacetime D", "echo period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}"); curves(xm, ym, lambda D, v: D <= 12, lambda D, v: v, 9)
+    xm, ym = axes(svg, x0, y, w, h, (2.9, 45, "log"), (1.8, top), "dimension of spacetime D", "echo period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}"); curves(xm, ym, lambda D, v: D <= 45, lambda D, v: v, 9)
     for r in read(os.path.join(HERE, "data", "published_lowD_marks.csv")): X, Y = xm(float(r["D"])), ym(float(r["Delta"])); svg.add(f'<circle cx="{X:.1f}" cy="{Y:.1f}" r="7" fill="none" stroke="{INK}" stroke-width="1.5"><title>{r["ref"]}, D {r["D"]}: {r["Delta"]}</title></circle>')
-    a, b = pts["first"][0]; callout(svg, xm(a), ym(b), f"first: {b:.3f} at D {a:.6g}", 40, 4); a, b = min(p for p in pts["second"] if ("second", p[0]) not in open_); callout(svg, xm(a), ym(b), f"second: {b:.3f} at D {a:.6g}", 40, 104); y = caption(svg, 16, y + h + 84, "Where they change order", "The same points, less the first solution's period. From the longest echo down, the order is 6, 5, 4, 3, 1, 2 at D 45 and 1, 2, 3, 4, 5, 6, 8, 7 at D 74."); y += 8; h = 300
+    a, b = pts["first"][0]; callout(svg, xm(a), ym(b), f"first: {b:.3f} at D {a:.6g}", 40, 30); a, b = min(p for p in pts["second"] if ("second", p[0]) not in open_); callout(svg, xm(a), ym(b), f"second: {b:.3f} at D {a:.6g}", 40, 128); y = caption(svg, 16, y + h + 84, "Where they change order", "The same points, less the first solution's period. From the longest echo down, the order is 6, 5, 4, 3, 1, 2 at D 45 and 1, 2, 3, 4, 5, 6, 8, 7 at D 74."); y += 8; h = 300
     xm, ym = axes(svg, x0, y, w, h, (44, 82), (-0.18, 0.1), "dimension of spacetime D", "Δ less Δ of the first", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:+.2f}"); curves(xm, ym, lambda D, v: 44 <= D <= 82, lambda D, v: v - first(D), 9); y += h
-    h = footnote(svg, ["hp/data/solutions_all_D.csv"], host_specs(), ["* not final: a fit that has not passed its checks, or a series at one size", "5 to 8 stop where solving stopped, not where they end", "7 and 8: series only"], y + 50, REPO); open(dest, "w").write(svg.finish(h))
+    h = footnote(svg, ["hp/data/solutions_all_D.csv"], host_specs(), ["* not final: a fit that has not passed its checks, or a series at one size", "3 to 8 stop where solving stopped, not where they end", "7 and 8: series only"], y + 50, REPO); open(dest, "w").write(svg.finish(h))
     print("| solution | lowest D | highest D | points | limit |\n|---|---|---|---|---|"); [print(f"| {n} | {pts[n][0][0]:g} | {pts[n][-1][0]:g} | {len(pts[n])} | {lim.get(n, ('not known', ''))[0]} |") for n in NAMES]
     for n in NAMES[1:]:
         s = [(D, v - first(D)) for D, v in pts[n]]; c = [f"{a[0] + (b[0] - a[0]) * a[1] / (a[1] - b[1]):.2f}" for a, b in zip(s, s[1:]) if a[1] * b[1] < 0]; print(n, "crosses the first at D", ", ".join(c) or "none in the solved range")
