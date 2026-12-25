@@ -339,7 +339,27 @@ fn resid<const B: usize>(s: &StateFile, o: &Opts) -> Result<(), String> {
     }
     println!("  phase {:.1e}; max|F| {:.2e}; Delta {}", amax(&f[sh.row_extra()..]), amax(&f), show(delta(s)));
     println!("  {}", tails(&sh, s));
+    if let Some(out) = o.kw.get("cone") {
+        cone_series(&sh, s, out)?;
+    }
     Ok(())
+}
+
+/// The light cone's series, one line per field and order: the coefficient of (1 - xi)^k / scale^k at the M points, two parts each
+fn cone_series<const B: usize>(sh: &Shooting<Rt<B>, B>, s: &StateFile, out: &str) -> Result<(), String> {
+    let (z, m, or) = (s.parts(2), 8 * B, sh.off_right());
+    let fl = |o: usize| Fl::<DV, B>::load(&z[0][o..o + m], &z[1][o..o + m]);
+    let mu = DD::new(z[0][sh.off_global()], z[1][sh.off_global()]);
+    let p = multishoot::Equations::<B>::try_prepare(&sh.eq, &z[0], &z[1])?;
+    let c = sh.eq.cone::<DV>(&[fl(or), fl(or + m), fl(or + 2 * m), fl(or + 3 * m)], DV::splat(mu), &p);
+    let mut t = format!("scale {}\n", eqs::scale(1.0 - sh.eq.last));
+    for (i, f) in c.iter().enumerate() {
+        for (k, v) in f.iter().enumerate() {
+            let v: Vec<String> = (0..m).map(|j| v.get(j)).map(|x| format!("{:e} {:e}", x.hi, x.lo)).collect();
+            t += &format!("{i} {k} {}\n", v.join(" "));
+        }
+    }
+    std::fs::write(out, t).map_err(|e| format!("{out}: {e}"))
 }
 
 /// The f64 Jacobian's layout, the same steps with fewer orders, and the lanes of its columns
@@ -1598,7 +1618,7 @@ fn run() -> Result<bool, String> {
         "step", "min_step", "max_step", "var", "order", "theta", "err", "jump", "constraint", "constraint_ratio", "top", "Ms",
         "tail", "kmax", "ks_max", "steps", "ends_in", "keep", "fix", "near", "slope", "det", "vars", "root",
         "rates", "tol", "scan", "box", "trend", "beyn", "out", "vectors", "refine", "poly", "poly_bar", "span", "lu", "coarse",
-        "harm", "cut", "weak", "sweeps", "last", "chord", "inner", "perturb", "stage", "dirs", "by", "taper",
+        "harm", "cut", "weak", "sweeps", "last", "chord", "inner", "perturb", "stage", "dirs", "by", "taper", "scaled", "cone",
     ];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
         return Err(format!("unknown option --{k}"));

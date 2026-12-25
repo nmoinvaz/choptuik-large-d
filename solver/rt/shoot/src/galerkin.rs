@@ -183,18 +183,71 @@ pub fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, n
     Ok((StateFile { z, ..s.clone() }, r.converged || *r.fnorm.last().unwrap() < bar, r.first_contraction(), f64::NAN, String::new()))
 }
 
+/// The system in unknowns whose columns of J have a 2-norm between 1/2 and 1 (A. van der Sluis, Numer. Math. 14 (1969) 14)
+struct Scaled<'a, 'b, P: Precision<Native>, const B: usize> {
+    g: &'a Galerkin<'b, P, B>,
+    /// the unknowns over the scaled ones, powers of 2
+    scale: Vec<f64>,
+}
+
+impl<'a, 'b, P: Precision<Native>, const B: usize> Scaled<'a, 'b, P, B> {
+    fn new(g: &'a Galerkin<'b, P, B>, y: &[&[f64]]) -> Result<Self, String> {
+        let (c, ld) = g.jacobian(y, true)?;
+        let norm = |k: usize| c[0][k * ld..k * ld + g.n].iter().map(|v| v * v).sum::<f64>().sqrt();
+        Ok(Scaled { g, scale: (0..g.n).map(|k| (-norm(k).log2().ceil()).exp2()).collect() })
+    }
+    fn times(&self, y: &[&[f64]], inverse: bool) -> Vec<Vec<f64>> {
+        y.iter().map(|p| p.iter().zip(&self.scale).map(|(v, s)| if inverse { v / s } else { v * s }).collect()).collect()
+    }
+}
+
+impl<P: Precision<Native>, const B: usize> Problem<P> for Scaled<'_, '_, P, B> {
+    fn len(&self) -> usize {
+        self.g.n
+    }
+    fn residual(&self, y: &[&[f64]], par: bool) -> Result<Vec<P::Scalar>, String> {
+        self.g.residual(&self.times(y, false).iter().map(|v| &v[..]).collect::<Vec<_>>(), par)
+    }
+    fn jacobian(&self, y: &[&[f64]], par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
+        let (mut c, ld) = self.g.jacobian(&self.times(y, false).iter().map(|v| &v[..]).collect::<Vec<_>>(), par)?;
+        for p in &mut c {
+            p.chunks_mut(ld).zip(&self.scale).for_each(|(v, s)| v.iter_mut().for_each(|a| *a *= s));
+        }
+        Ok((c, ld))
+    }
+}
+
+/// With --scaled=1 of J with its columns scaled to norm 1. Then the size of one more Newton step at the state: |dz| in the unknowns
+/// and in the scaled ones, and Delta's part.
 fn sigma_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<(), String> {
     let sh = layout::<B>(s, o)?;
     let int = |k: &str, d: usize| o.kw.get(k).map_or(Ok(d), |v| v.parse::<usize>().map_err(|e| format!("--{k}: {e}")));
     let (w, sweeps, top) = (int("weak", 4)?, int("sweeps", 3)?, top(o, s.m)?);
     let g = Galerkin::<P, B>::new(&sh, top)?;
     let y = g.coefficients(&s.parts(np));
-    let f = Factors::<P>::new(&g, &y.iter().map(|v| &v[..]).collect::<Vec<_>>(), true)?;
+    let at: Vec<&[f64]> = y.iter().map(|v| &v[..]).collect();
+    let sc = if o.kw.contains_key("scaled") { Scaled::new(&g, &at)? } else { Scaled { g: &g, scale: vec![1.0; g.n] } };
+    let to = sc.times(&at, true);
+    let to: Vec<&[f64]> = to.iter().map(|v| &v[..]).collect();
+    let f = Factors::<P>::new(&sc, &to, true)?;
     let (v, sv) = weak_subspace(&f, w, sweeps, 1);
     let big = |v: &[f64]| (0..v.len()).max_by(|&a, &b| v[a].abs().total_cmp(&v[b].abs())).unwrap();
     println!("svals {} {} M {} harm {} last {} unknowns {} norm1 {:.2e} smallest {} at {}", pname(s.w), s.d.hi, s.m, top as f64 / 2.0, sh.eq.last, g.n, f.norm1,
         sv.iter().map(|x| format!("{x:.3e}")).collect::<Vec<_>>().join(" "),
         v.iter().map(|x| g.name(big(x))).collect::<Vec<_>>().join(", "));
+    let r = sc.residual(&to, true)?;
+    let dz: Vec<f64> = f.solve(&r).iter().map(|&v| -P::part(v, 0)).collect();
+    let max = |x: &mut dyn Iterator<Item = f64>| x.fold(0.0, |a: f64, v| a.max(v.abs()));
+    let full: Vec<f64> = dz.iter().zip(&sc.scale).map(|(v, s)| v * s).collect();
+    let moved = |h: f64| {
+        let mut z = y.clone();
+        z[0].iter_mut().zip(&full).for_each(|(a, d)| *a += h * d);
+        delta(&StateFile { z: g.state(&z.iter().map(|v| &v[..]).collect::<Vec<_>>()), ..s.clone() }).hi
+    };
+    // Delta is linear in the unknowns but for mu, so one step long enough for f64 shows its part
+    let h = 1e-6 / max(&mut full.iter().copied());
+    println!("step |F| {:.1e}, |dz| {:.1e} at {}, scaled {:.1e} at {}, dDelta {:.1e}", max(&mut r.iter().map(|&v| P::part(v, 0))),
+        max(&mut full.iter().copied()), g.name(big(&full)), max(&mut dz.iter().copied()), g.name(big(&dz)), (moved(h) - moved(0.0)) / h);
     Ok(())
 }
 
