@@ -1,0 +1,5 @@
+D,solution,a,M,J,Delta,A,omega,h3_over_A,R,jstep,step_M,step_a,err,grade,start
+74,6,0.03,25,130,1.6358993748,5.5326856,3.840814053,0.15910,2.4e-14,+5.7e-11,4.6e-04,4.3e-07,4.6e-04,"series, preliminary","deflated Newton from a blend of lower solutions"
+74,7,0.03,25,130,1.6338091265,5.8352625,3.845727879,0.16864,3.3e-14,+5.1e-09,1.9e-04,1.4e-04,1.9e-04,"series, preliminary","continued in D from its D 66 state"
+74,8,0.03,25,150,1.6353921695,6.1024503,3.842005254,0.17709,2.8e-14,+1.8e-08,1.6e-04,1.4e-06,1.6e-04,"series, preliminary","blend of solutions 3 to 7; again from a blend of 5 to 7, which reaches it at M 21"
+66,7,0.03,37,140,1.6979452494,5.7773039,3.700464022,0.17481,3.2e-14,-8.5e-08,1.5e-05,,1.5e-05,"series, preliminary","fields of a full solve; again from a blend of solutions 3 to 6"
