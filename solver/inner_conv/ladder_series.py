@@ -45,7 +45,7 @@ def climb(d, sol, D, start, J, Ms):
 
 def predict(states, D, dst):
     """the polynomial in e through the last states, written as a state"""
-    Z = [np.load(p) for p in states[-5:]]; e = [float(z["e"]) for z in Z]; E = 0.0 if D == "inf" else 1 / (float(D) - 2)
+    Z = [np.load(p) for p in states]; Z = [z for z in Z if (z["M"], z["J"]) == (Z[-1]["M"], Z[-1]["J"])][-5:]; e = [float(z["e"]) for z in Z]; E = 0.0 if D == "inf" else 1 / (float(D) - 2)
     c = [np.prod([(E - e[j]) / (e[i] - e[j]) for j in range(len(e)) if j != i]) for i in range(len(e))]
     np.savez(dst, M=Z[-1]["M"], J=Z[-1]["J"], a=Z[-1]["a"], e=E, x=sum(ci * z["x"] for ci, z in zip(c, Z)))
 
