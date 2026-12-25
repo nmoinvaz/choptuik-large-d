@@ -6,7 +6,7 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 ## Verdicts
 
 - **Proved by hand (2026-12-25 05:08 UTC), checked symbolically (`no_echo_proof.py`): smooth solutions without an echo exist, infinitely many, at D = 4 and D = 5.**
-  The theorem and its proof are in the next section. Read by t5, who found one gap (step 3), now closed.
+  The theorem and its proof are in the next section, with a table of prior work. Read by t5, who found one gap (step 3), now closed.
 - The rest is numerical evidence or conjecture, and is marked so where it stands.
 
 ## Theorem: infinitely many smooth solutions without an echo
@@ -46,40 +46,38 @@ At D = 4, k = 2 gives r²/2 in (1/2, 2/3): this is the solution found numericall
    R_j ≥ ((j − 1)κt² − (2N + 1 − j)) a_(j−1) ≥ 2N(j − 2) a_(j−1), and R_k > 0 for every integer k > max(1, 2/(4 − n)). ∎
 
 *What it does not say:* that there is only one per interval (seen numerically: N = 1.5, 2.359, 3.299, 4.266, 5.245, 6.231, 7.221 at D 4), or the count of modes.
-*Read by a second person* (t5): steps 1, 2 and 4 hold as written; step 3 had a gap, closed above as he proposed; his own code finds the same
-r at D 4, 5 and 7. *Prior tools:* Poincaré's and Dulac's normal forms at a node.
+*Read by the coordinator session (t5):* steps 1, 2 and 4 hold as written; step 3 had a gap, closed above as it proposed; its own code finds the same
+r at D 4, 5 and 7. Nobody outside this project has read it. *Prior tools:* Poincaré's and Dulac's normal forms at a node.
 
-*Prior work, read on 2026-12-25 unless marked.*
+### Prior work on solutions without an echo
 
-| text | contains | does not contain |
+| text | how read | contains | not found in it |
+|---|---|---|---|
+| Christodoulou, Annals 140, 607 (1994) | **not read**; its system and expansions as restated in Singh, arXiv:2210.11325, App. A | D 4: the plane system (his k² = Q), the exponent k²/(1 − k²) = N − 1, the rough part not zero for 0 < k² < 1/3 | (in Singh) k² ≥ 1/3, smooth members, other D |
+| Brady, gr-qc/9409035 | full text searched, App. B and C read | D 4: every κ, the same exponent, "a one parameter family of curves" through the cone's point for 4πκ² < 1 | which members are smooth there |
+| Zhao, arXiv:1503.00666 | Secs. 2.1, 2.2 read, rest searched | **the family at every D**: plane system (2.11) to (2.14), fixed points, phase diagrams at D 5 and 6, classes k² ≥ D − 2 and k² < D − 2 (our r²) | any question of smoothness at the cone: he asks regularity at the center only, γ(0) = 0 (2.16) |
+| Brady, Choptuik, Gundlach, Neilsen, gr-qc/0207096 | full text | D 4: smooth members expected at "isolated values" of κ; found 4πκ² = 1/3 (Christodoulou's) and 0.577 by shooting, with 0 and 1 growing modes | a proof, a third member, other D |
+| Harada, Maeda, gr-qc/0311014 | Secs. II B, V | D 4: the same two; kinks grow on both when 4πκ² > 1/2 | a third member, other D |
+| Clark, Pimentel, arXiv:2612.11914, 2612.11918, 2612.11898 | recursion, App. C in part, summary, Table 1; the rest by SELECTION_PRIOR.md | **D = ∞, fluid p = wρ, 0 < w < 1: smoothness at the sonic point selects a discrete list, first the flat cosmology; γ = 1/2; "Each successive higher central density branch examined beyond GRHA has one additional physical growing mode"** | w = 1, a proof, higher members at finite D |
+| Carr, Coley, gr-qc/9806048 (review) | by search | D 4 fluids p = αμ: bands of solutions with "just one solution per band being analytic at the sonic point", numbered by oscillations; credited to Bogoyavlenskii 1985 and Ori, Piran 1990 (neither read) | the scalar beyond a list of names |
+| Sandine, arXiv:2310.18870 | abstract, Theorem 1.1, outline | Newtonian isothermal gas with gravity: "infinitely many radial self-similar implosion profiles", **proved**, analytic. The nearest theorem in kind; its method is another (gluing near the static solution) | relativity, scalar field |
+| Merle, Raphaël, Rodnianski, Szeftel, Annals 196, 567 (2022); Guo, Hadžić, Jang, arXiv:2112.10826 | abstracts in part | smooth self-similar fluids: a sequence without gravity; one with gravity at small pressure | the scalar field |
+
+The sweep for works citing Brady 1995 and Zhao was 8 web searches, no citation index; it found no later work on the scalar's smooth members.
+
+**So the family at every D, the list at D = ∞, the pattern "one more growing mode each" and the exponent 1/2 there are not ours.** Not found in the texts above: the sign
+argument, infinitely many smooth members at 3 < D < 6, the scalar's list at finite D past the second member, and the count j at finite D.
+
+## Ideas and where they stand
+
+| # | idea | state |
 |---|---|---|
-| Christodoulou, Annals 140, 607 (1994), **not read** itself; its system and expansions as restated in Singh, arXiv:2210.11325, App. A (read) | D 4: the plane system (his k² = our Q), the point at the light cone, the exponent k²/(1 − k²) = our N − 1, and that the rough part's coefficient a_1 is not zero for 0 < k² < 1/3 (Prop. A.2, item 5) | in Singh's text: k² between 1/3 and 1, smooth members, other D |
-| Brady, PRD 51, 4168 (1995), gr-qc/9409035 (read) | D 4: the family for every κ, the point z = 1/2 with "a one parameter family of curves" through it for 4πκ² < 1 and the same exponent (App. C); classes above and below 4πκ² = 1 | which members are smooth at that point |
-| Brady, Choptuik, Gundlach, Neilsen, gr-qc/0207096 (read) | D 4: analytic at both places is "impossible for general values of κ, but we expect to find analytic solutions for isolated values"; found by shooting: 1/3 (Christodoulou's) and 0.577; their modes | a proof, more than two values, other D |
-| Zhao, arXiv:1503.00666 (text searched) | the family's plane system in D dimensions | smoothness at the light cone |
-| Merle, Raphaël, Rodnianski, Szeftel, Annals 196 (2022), **abstract only** | for compressible fluids without gravity: smooth self-similar solutions at a sequence of speeds that accumulate at a critical value, so the closest result in kind | gravity |
-| Guo, Hadžić, Jang, arXiv:2112.10826, **abstract only** | existence of a smooth self-similar fluid solution with gravity at small pressure | the scalar field |
-
-So the plane, the node and the exponent at D 4 are not ours. What I did not find in these texts: the sign argument, existence of any smooth member besides the
-flat cosmology, infinitely many of them, and other D.
-
-## The list, ranked by chance times interest
-
-Chance and interest are my guesses, each from 0 to 1. "Own" means the idea is not in the task's brief.
-
-| # | idea | chance | interest | own | first test |
-|---|---|---|---|---|---|
-| 1 | **The equations at D = ∞ are a flow of plane curves.** The scalar is the rapidity (the angle of the Lorentz boost) of the tangent of a spacelike curve in the flat plane with metric dX² − dT², the lapse c is its line element, and s = r²/(2n) is the time of the flow that moves the curve with the speed of its curvature. An echo is a curve that repeats itself at the scale e^(−Δ) and, reflected, at e^(−Δ/2) | 0.95 | 0.8 | yes | sympy; the coordinates X, T from solution 1's series |
-| 2 | **What the plane gives for free.** Two conservation laws (translations), one for the area; the scalar is largest at the center and its zeros per echo cannot increase outward; a perturbation is one displacement f with f_s = f_xx − κ²f, so the exact rates 0, 1, 2 are moves of the plane, of scale and of time | 0.9 | 0.7 | yes | proofs; the maximum on solutions 1 to 5 |
-| 3 | **No solution without an echo, and a bound of the period.** At D = ∞ a continuously self-similar solution (ω = 0) analytic at the center is zero, and there is an explicit lower bound of ω, so an upper bound of Δ, for every echoing solution | 0.6 | 0.9 | partly | the sign of the recursion at ω = 0, then a norm |
-| 4 | **The number of growing modes is 2n − 1** for solution n, made of the exact rate 2 and n − 1 complex pairs, and n is a winding number of the solution | 0.6 | 0.8 | partly | count solution 4 (held back): 7; solution 5: 9 |
-| 5 | **A weighted length that can only grow** (Huisken's formula with the sign of the Minkowski plane) gives an identity with a positive integrand for every echo, and with it statements on what the flow cannot do | 0.7 | 0.6 | yes | sympy, then the identity on solution 1 |
-| 6 | **The ladder as a short-wave limit.** For ω → ∞ the flow over one echo is that of a periodic curve, and ω is fixed by terms beyond all orders in 1/ω, two of which must cancel. That would give the law of (A, ω) for large n | 0.35 | 0.9 | partly | A²/ω², ω² against n on solutions 1 to 3, forecast 4 and 5 |
-| 7 | **Other matter.** The flow of timelike curves in 2+1 flat dimensions is the D = ∞ limit of collapse with a hyperbolic target space of one fixed curvature (axion and dilaton, or the κ-model at one κ) | 0.7 | 0.5 | yes | sympy |
-| 8 | **Identities at finite D** from the currents of mass, of the scalar and of φ²: averages over one echo that tie ω, D and the light cone's values, and an inequality for Δ | 0.6 | 0.6 | no | the states at D 4 to 1000 |
-| 9 | **The crossings** follow from Δ_n(D) = Δ_n(∞) + a_n/(D − 2) + …, with a_n smooth in n, and need no mechanism of their own | 0.7 | 0.2 | no | fit at D ≥ 140, forecast the crossings |
-
-Lines kept alive first: 1 with 2, 3, and 4.
+| 1 | at D = ∞ the equations are the flow of a spacelike curve by its curvature in the plane dX² − dT²; the scalar is the tangent's rapidity, r²/(2n) the time | checked symbolically (`curve_flow_check.py`); an echo is a curve that repeats at the scale e^(−Δ), checked on solutions 1 to 5 (`curve_repeat.py`) |
+| 2 | exact rates 0, 1, 2 are moves of the plane, scale and time; maximum of the scalar at the center | rates checked; maximum not done |
+| 3 | no solution without an echo | **false**; it led to the theorem above |
+| 4 | growing modes of echoing solution n: 2n − 1 at D = ∞ | open; solutions 4 and 5 are the blind test |
+| 10 | late harmonics have a size fixed by a complexified big bang | holds, below |
+| 5 to 9 | weighted length, short waves, other matter, identities at finite D, crossings | not started |
 
 ## Predictions, written before the data
 
@@ -148,22 +146,21 @@ Lines kept alive first: 1 with 2, 3, and 4.
   p = ρ is a scalar field with a timelike gradient. At the center ρt² = r²/2 in units 8πG = 1, at every D. So the roots η_00 of their D = ∞ polynomial a_n(w, η_00) = 0
   at w = 1 should go to r_j²/2 = 0.500000, 1.316289, 2.216529, 3.152698, 4.107818, 5.074258, 6.048050. Seen before writing: their first root 2/(1 + w)² and their spacing 2/(w(1 + w)), which at w = 1 are 1/2 and 1 and agree already.
   They leave w = 1 out. Fails if a root of theirs in this range is missing here, or the reverse, or the values differ by more than their convergence with n.
-- **2026-12-25 05:17 UTC, the count over more cases: r_j has exactly j growing modes in all 23 cases tried, and all of them are real.** Status: numerical evidence.
-  - *By winding number* (`no_echo_modes.py`, box as above, `no_echo_modes.csv`): D = ∞ for j = 0 to 5, D 12 for j = 0 to 3, D 7 for j = 0 to 2, D 22 for j = 1, 2.
-  - *By collocation* (`no_echo_colloc.py`, a second method that shares only the field equations), at D 4 and 6 for j = 0 to 3:
-
-| D 4 | r | growing rates | next |
-|---|---|---|---|
-| r_0 (flat cosmology) | 0.8164966 | none | −1.3333 = −2(D − 2)/(D − 1), the curvature of space |
-| r_1 (Brady et al. 0.577) | 1.0734356 | 1.063957 (they give 1.065 and 1.055) | −0.519844 |
-| r_2 | 1.1805753 | 1.242050, 0.669398 | −0.358621 |
-| r_3 | 1.2374082 | 1.339082, 0.813936, 0.495294 | |
-
-  - *At D = ∞* the rates of r_5 are 2, 2.9204, 3.7036, 4.2822, 4.5371, and those of r_3 are 2, 2.8567, 3.4437.
-  - *Horizon:* at D 4 to 16 each of r_0, r_1, r_2 meets an apparent horizon (or, for r_0, the big bang's slice end) at a finite x beyond the cone. So, as Brady et al. say
-    for D 4, these are not threshold solutions of the scalar field.
-  - *The echoing solutions and these* (asked by t5): r is an amplitude, not a rate, so they are not zeros of the echo's selection rule at an imaginary ω. An echo
-    with drift, φ = rτ + periodic, could branch off r_j only where a pair of modes crosses Re λ = 0 with Im λ ≠ 0. None was seen: every mode with Re λ > −0.5 is real.
+  - **Outcome, 05:20 UTC: holds** (`fluid_limit.py`, `fluid_limit.csv`). At w = 1 the zeros of a_40 and a_60 between 0.3 and 5.5 are these six numbers, to 1e-12, and no
+    others. Controls: w = 1/5 gives the published 50/9; a wrong factor in the recursion fails. So **the D = ∞ list is the w = 1 end of their fluid family**, by code that shares
+    nothing with `no_echo.py`. It confirms the numbers and takes the D = ∞ list off our side.
+- **2026-12-25 05:22 UTC, the count over more cases (numerical evidence; replaces an entry of 05:17 that said too much).** In 27 cases r_j has exactly j growing modes, all real:
+  - *Winding number*, 17 cases, `no_echo_modes.csv`: D = ∞ (j 0 to 5), D 12 (0 to 3), D 7 (0 to 2), D 22 (1, 2), D 5 (0, 1). The box is −0.487 < Re λ < min(6, D − 3.02),
+    |Im λ| < 8, so it cannot see a mode with Re λ above D − 3.
+  - *Collocation*, 11 cases, one of them shared, `no_echo_colloc.csv`: D 4 and 6 (0 to 3), D 5 (1 to 3). It lists the eigenvalues that settle with M and do not move with the grid's outer edge.
+    It proves nothing complete. Growing rates at D 4: r_1 1.063957, r_2 1.242050 and 0.669398, r_3 1.339082, 0.813936 and 0.495294.
+  - *Runs that failed and are not in the count:* winding at D 4 (three; the constraint's pole D − 3 = 1 sits on the rate 1) and D 5 j = 2 (a wrong r from the low-order sign method);
+    collocation at D 5 and 7 j = 0 (Newton did not converge) and D 7 j = 1, 3 (rates not settled). The first collocation version, before the edge test, printed a false rate
+    3.0064 for D 6 j = 0: it is the band D − 3 + q(x), and it moves with the edge. A rate −1.3333 quoted for r_0 at D 4 had not converged and is withdrawn.
+  - *Horizon* (`no_echo_beyond.py`): at D 4, 5, 7, 12, 16 every member tried, the flat cosmology included, meets an apparent horizon beyond the cone. So, as Brady et al. say
+    for D 4, they are not at the scalar's threshold.
+  - *Echo and no echo:* r is an amplitude, not a rate, so these are not zeros of the echo's selection rule at imaginary ω. An echo with drift, φ = rτ + periodic, could branch
+    off only where a complex pair crosses Re λ = 0. No complex mode was seen in the boxes above.
 - **2026-12-25 05:01 UTC, late harmonics at large D: the crossover from 2 to 1.** Seen first in the first solution at D 4000 and 1000; the formula has no free number.
   - *Reason:* near the big bang the center's φ is ln T. The solver's clock is set at the light cone, and the translating solution
     c = T/√(T² − 2s), read at s = t²/(2n), turns the clock into t = √(T² − t*²/n). So φ = ½ ln(t² + t*²/n): the one point of strength 1 splits
