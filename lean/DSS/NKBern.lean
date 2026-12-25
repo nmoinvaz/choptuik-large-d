@@ -202,7 +202,9 @@ section Riesz
 variable (d : ℕ) [NeZero d]
 
 /-- `N = 2d`. -/
-instance : NeZero (2 * d) := ⟨by have := NeZero.ne d; omega⟩
+theorem neZero_two_mul : NeZero (2 * d) := ⟨by have := NeZero.ne d; omega⟩
+
+attribute [instance] neZero_two_mul
 
 /-- The nodes `ψ_k = (2k+1)π/(2d)`. -/
 noncomputable def psi (k : ℕ) : ℝ := (2 * k + 1) * π / (2 * d)

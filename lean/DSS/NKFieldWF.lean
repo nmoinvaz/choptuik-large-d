@@ -30,15 +30,15 @@ open Metric Set Filter Topology
 
 variable {ρ : ℝ} [Fact (0 < ρ)]
 
-instance instNormOneClassS : NormOneClass (S ρ) :=
-  ⟨by
-    have h := Alg.norm_ofFin (1 : Fin1 (wt ρ 0))
-    rw [Fin1.norm_one'] at h
-    have h1 : (((1 : Fin1 (wt ρ 0)) : Alg (wt ρ 0))) = (1 : S ρ) := rfl
-    rw [h1] at h
-    exact h⟩
+theorem norm_one_S : ‖(1 : S ρ)‖ = 1 := by
+  have h := Alg.norm_ofFin (1 : Fin1 (wt ρ 0))
+  rw [Fin1.norm_one'] at h
+  have h1 : (((1 : Fin1 (wt ρ 0)) : Alg (wt ρ 0))) = (1 : S ρ) := rfl
+  rw [h1] at h
+  exact h
 
 theorem norm_exp_le (a : S ρ) : ‖NormedSpace.exp a‖ ≤ Real.exp ‖a‖ := by
+  have : NormOneClass (S ρ) := ⟨norm_one_S⟩
   rw [NormedSpace.exp_eq_tsum ℂ]
   have hs : Summable fun n : ℕ => ‖a‖ ^ n / (n.factorial : ℝ) := Real.summable_pow_div_factorial _
   have h1 : ∀ n : ℕ, ‖((n.factorial : ℂ)⁻¹) • a ^ n‖ ≤ ‖a‖ ^ n / (n.factorial : ℝ) := fun n => by

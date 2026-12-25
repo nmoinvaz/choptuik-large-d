@@ -11,86 +11,77 @@ import DSS.NKBoxStep
 import DSS.NKFinalReal
 
 /-!
-#1329 (leanreal, proof/FORMAL.md rows 64 to 66): for every theorem of `DSS/NKSzego.lean`, a copy `wrong_<name>` whose
+#1329 (leanreal, proof/FORMAL.md rows 64 to 66): for every theorem of `DSS/NKBern.lean`, `DSS/NKBoxStep.lean`, `DSS/NKFinalReal.lean`, a copy `wrong_<name>` whose
 conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.
 From `lean/`:
 
-    lake env lean review/MustFail_leanreal_5.lean     -- exit 1, with 29 errors
+    lake env lean review/MustFail_leanreal_5.lean     -- exit 1, with 40 errors
 
 Made by `review/make_mustfail_leanreal.py` from the sources.
 -/
 
--- NKSzego
+-- NKBern
 set_option linter.unusedSectionVars false
-namespace DSS.NKSzego
-open Complex Finset DSS.NKBern
+namespace DSS.NKBern
+open Complex Finset
 open scoped Real
-section Gen
-variable (d : ℕ) [NeZero d]
-theorem wrong_eta_pow_N (c : ℝ) (k : ℕ) : ¬ (eta d c k ^ (2 * d) = lam c) := by
-  unfold eta lam
+section Roots
+variable (N : ℕ) [NeZero N]
+theorem wrong_zeta_pow_N : ¬ (zeta N ^ N = -1) := by
+  unfold zeta
   rw [← Complex.exp_nat_mul]
-  have hd : (d : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne d
-  have : ((2 * d : ℕ) : ℂ) * ((psiC d c k : ℂ) * I) = ((2 * c : ℝ) : ℂ) * I + (k : ℤ) * (2 * π * I) := by
-    unfold psiC
-    push_cast
-    field_simp
-  rw [this, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
-theorem wrong_eta_eq (c : ℝ) (k : ℕ) : ¬ (eta d c k = Complex.exp ((c / d : ℝ) * I) * Complex.exp ((π / d : ℝ) * I) ^ k) := by
-  unfold eta psiC
-  rw [← Complex.exp_nat_mul, ← Complex.exp_add]
-  congr 1
-  push_cast
-  ring
-theorem wrong_sum_eta_pow_of_not_dvd (c : ℝ) {u : ℕ} (hu : ¬ 2 * d ∣ u) : ¬ (∑ k ∈ range (2 * d), eta d c k ^ u = 0) := by
-  have hd : (d : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne d
+  have hN : (N : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne N
+  rw [show (N : ℂ) * (π * I / N) = π * I by field_simp]
+  exact Complex.exp_pi_mul_I
+theorem wrong_zeta_ne_zero : ¬ (zeta N ≠ 0) := Complex.exp_ne_zero _
+theorem wrong_omega_pow_N (k : ℕ) : ¬ (omega N k ^ N = -1) := by
+  unfold omega
+  have h : (zeta N ^ (2 * k + 1)) ^ N = (zeta N ^ N) ^ (2 * k + 1) := by rw [← pow_mul, ← pow_mul, mul_comm]
+  rw [h, zeta_pow_N, Odd.neg_one_pow ⟨k, rfl⟩]
+theorem wrong_sum_omega_pow_of_not_dvd {u : ℕ} (hu : ¬ N ∣ u) : ¬ (∑ k ∈ range N, omega N k ^ u = 0) := by
+  have hN : (N : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne N
   have hπ : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-  set z : ℂ := Complex.exp ((π / d : ℝ) * I) with hz
-  set r : ℂ := z ^ u with hr
+  set r : ℂ := zeta N ^ (2 * u) with hr
   have hr1 : r ≠ 1 := by
     intro h
-    have h1 : Complex.exp (((u : ℕ) : ℂ) * ((π / d : ℝ) * I)) = 1 := by
+    have h1 : Complex.exp (((2 * u : ℕ) : ℂ) * (π * I / N)) = 1 := by
       rw [Complex.exp_nat_mul]; exact h
     obtain ⟨n, hn⟩ := Complex.exp_eq_one_iff.1 h1
     apply hu
-    have h2 : (u : ℂ) * ((π : ℂ) / d) = n * (2 * π) := by
-      have hn' := hn
-      push_cast at hn'
-      exact mul_right_cancel₀ Complex.I_ne_zero (by linear_combination hn')
-    have h3 : (u : ℂ) = n * (2 * d) := by
-      field_simp at h2
-      linear_combination h2
-    have h4 : (u : ℤ) = n * (2 * d) := by exact_mod_cast h3
-    have h5 : ((2 * d : ℕ) : ℤ) ∣ (u : ℤ) := ⟨n, by rw [h4]; push_cast; ring⟩
-    exact_mod_cast h5
-  have hzN : z ^ (2 * d) = 1 := by
-    rw [hz, ← Complex.exp_nat_mul]
-    have : ((2 * d : ℕ) : ℂ) * (((π / d : ℝ) : ℂ) * I) = 2 * π * I := by push_cast; field_simp
-    rw [this]; exact Complex.exp_two_pi_mul_I
-  have hrN : r ^ (2 * d) = 1 := by
-    rw [hr, ← pow_mul, mul_comm, pow_mul, hzN, one_pow]
-  have hk : ∀ k : ℕ, eta d c k ^ u = Complex.exp ((c / d : ℝ) * I) ^ u * r ^ k := fun k => by
-    rw [eta_eq, mul_pow, ← pow_mul, hr, ← pow_mul, mul_comm k u]
+    have h3 : (u : ℂ) * (2 * π * I) = (n * N : ℤ) * (2 * π * I) := by
+      have := congrArg (fun z => z * (N : ℂ)) hn
+      push_cast at this ⊢
+      field_simp at this
+      linear_combination (2 * (π : ℂ) * I) * this
+    have h4 : (u : ℂ) = ((n * N : ℤ) : ℂ) := mul_right_cancel₀ (by simp [hπ, Complex.I_ne_zero]) h3
+    have h5 : (u : ℤ) = n * N := by exact_mod_cast h4
+    have h6 : (N : ℤ) ∣ (u : ℤ) := ⟨n, by rw [h5]; ring⟩
+    exact_mod_cast h6
+  have hrN : r ^ N = 1 := by
+    rw [hr, ← pow_mul, mul_comm, pow_mul, zeta_pow_N]
+    exact Even.neg_one_pow ⟨u, by ring⟩
+  have hk : ∀ k : ℕ, omega N k ^ u = zeta N ^ u * r ^ k := fun k => by
+    unfold omega
+    rw [← pow_mul, hr, ← pow_mul, ← pow_add]
+    congr 1
+    ring
   simp_rw [hk]
   rw [← mul_sum, geom_sum_eq hr1, hrN]
   simp
-theorem wrong_sum_eta_pow_N (c : ℝ) : ¬ (∑ k ∈ range (2 * d), eta d c k ^ (2 * d) = (2 * d : ℕ) * lam c) := by
-  simp [eta_pow_N]
-theorem wrong_sum_eta_pow_two_N (c : ℝ) : ¬ (∑ k ∈ range (2 * d), eta d c k ^ (2 * (2 * d)) = (2 * d : ℕ) * lam c ^ 2) := by
-  have : ∀ k : ℕ, eta d c k ^ (2 * (2 * d)) = lam c ^ 2 := fun k => by
-    rw [mul_comm 2 (2 * d), pow_mul, eta_pow_N]
-  simp [this]
-theorem wrong_sum_eta_pow (c : ℝ) {u : ℕ} (h1 : 1 ≤ u) (h2 : u ≤ 2 * (2 * d)) : ¬ (∑ k ∈ range (2 * d), eta d c k ^ u =
-      if u = 2 * d then ((2 * d : ℕ) : ℂ) * lam c else if u = 2 * (2 * d) then ((2 * d : ℕ) : ℂ) * lam c ^ 2 else 0) := by
-  have hdpos : 0 < d := Nat.pos_of_ne_zero (NeZero.ne d)
-  by_cases hN : u = 2 * d
-  · subst hN; simp [sum_eta_pow_N]
-  by_cases hN2 : u = 2 * (2 * d)
+theorem wrong_sum_omega_pow_N : ¬ (∑ k ∈ range N, omega N k ^ N = -(N : ℂ)) := by
+  simp [omega_pow_N]
+theorem wrong_sum_omega_pow_two_N : ¬ (∑ k ∈ range N, omega N k ^ (2 * N) = (N : ℂ)) := by
+  simp [pow_mul', omega_pow_N]
+theorem wrong_sum_omega_pow {u : ℕ} (h1 : 1 ≤ u) (h2 : u ≤ 2 * N) : ¬ (∑ k ∈ range N, omega N k ^ u = if u = N then -(N : ℂ) else if u = 2 * N then (N : ℂ) else 0) := by
+  have hNpos : 0 < N := Nat.pos_of_ne_zero (NeZero.ne N)
+  by_cases hN : u = N
+  · subst hN; simp [sum_omega_pow_N]
+  by_cases hN2 : u = 2 * N
   · subst hN2
-    have : ¬ (2 * (2 * d) = 2 * d) := by omega
-    simp [sum_eta_pow_two_N, this]
+    have : ¬ (2 * N = N) := by omega
+    simp [sum_omega_pow_two_N, this]
   · simp only [hN, hN2, ↓reduceIte]
-    apply sum_eta_pow_of_not_dvd
+    apply sum_omega_pow_of_not_dvd
     rintro ⟨q, rfl⟩
     have hq : q = 1 ∨ q = 2 := by
       rcases Nat.eq_zero_or_pos q with rfl | h
@@ -100,413 +91,326 @@ theorem wrong_sum_eta_pow (c : ℝ) {u : ℕ} (h1 : 1 ≤ u) (h2 : u ≤ 2 * (2 
     rcases hq with rfl | rfl
     · exact hN (by simp)
     · exact hN2 (by ring)
-end Gen
+end Roots
 section Poly
-theorem wrong_inv_sq_poly_gen {N : ℕ} {ω lam : ℂ} (hω : ω ^ N = lam) : ¬ ((1 - ω) ^ 2 * ∑ s ∈ range N, (((s : ℂ) + 1) + lam * ((N : ℂ) - 1 - s)) * ω ^ s = (1 - lam) ^ 2) := by
-  have hC : ∑ s ∈ range N, (((s : ℂ) + 1) + lam * ((N : ℂ) - 1 - s)) * ω ^ s =
-      (1 - lam) * ∑ s ∈ range N, ((s : ℂ) + 1) * ω ^ s + lam * N * ∑ s ∈ range N, ω ^ s := by
-    rw [mul_sum, mul_sum, ← sum_add_distrib]
+theorem wrong_sum_mul_geom (ω : ℂ) (N : ℕ) : ¬ ((1 - ω) * ∑ s ∈ range N, ((s : ℂ) + 1) * ω ^ s = ∑ s ∈ range N, ω ^ s - N * ω ^ N) := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    rw [sum_range_succ, sum_range_succ, mul_add, ih]
+    push_cast
+    ring
+theorem wrong_inv_sq_poly {N : ℕ} {ω : ℂ} (hω : ω ^ N = -1) : ¬ ((1 - ω) ^ 2 * ∑ s ∈ range N, (2 * (s : ℂ) + 2 - N) * ω ^ s = 4) := by
+  have hA : ∑ s ∈ range N, (2 * (s : ℂ) + 2 - N) * ω ^ s =
+      2 * ∑ s ∈ range N, ((s : ℂ) + 1) * ω ^ s - N * ∑ s ∈ range N, ω ^ s := by
+    rw [mul_sum, mul_sum, ← sum_sub_distrib]
     refine sum_congr rfl fun s _ => by ring
   have hB := sum_mul_geom ω N
   have hP := mul_neg_geom_sum ω N
-  rw [hC]
-  have h1 : (1 - ω) * ((1 - lam) * ∑ s ∈ range N, ((s : ℂ) + 1) * ω ^ s + lam * N * ∑ s ∈ range N, ω ^ s) =
-      (1 - lam) * ∑ s ∈ range N, ω ^ s := by
-    linear_combination (1 - lam) * hB + (lam * N) * hP - (N : ℂ) * hω
-  calc (1 - ω) ^ 2 * ((1 - lam) * ∑ s ∈ range N, ((s : ℂ) + 1) * ω ^ s + lam * N * ∑ s ∈ range N, ω ^ s)
-      = (1 - ω) * ((1 - ω) * ((1 - lam) * ∑ s ∈ range N, ((s : ℂ) + 1) * ω ^ s + lam * N * ∑ s ∈ range N, ω ^ s)) := by ring
-    _ = (1 - ω) * ((1 - lam) * ∑ s ∈ range N, ω ^ s) := by rw [h1]
-    _ = (1 - lam) * ((1 - ω) * ∑ s ∈ range N, ω ^ s) := by ring
-    _ = (1 - lam) ^ 2 := by rw [hP, hω]; ring
+  rw [hA]
+  have h1 : (1 - ω) * (2 * ∑ s ∈ range N, ((s : ℂ) + 1) * ω ^ s - N * ∑ s ∈ range N, ω ^ s) =
+      2 * ∑ s ∈ range N, ω ^ s := by
+    linear_combination 2 * hB - (N : ℂ) * hP - (N : ℂ) * hω
+  calc (1 - ω) ^ 2 * (2 * ∑ s ∈ range N, ((s : ℂ) + 1) * ω ^ s - N * ∑ s ∈ range N, ω ^ s)
+      = (1 - ω) * ((1 - ω) * (2 * ∑ s ∈ range N, ((s : ℂ) + 1) * ω ^ s - N * ∑ s ∈ range N, ω ^ s)) := by ring
+    _ = (1 - ω) * (2 * ∑ s ∈ range N, ω ^ s) := by rw [h1]
+    _ = 2 * ((1 - ω) * ∑ s ∈ range N, ω ^ s) := by ring
+    _ = 4 := by rw [hP, hω]; norm_num
 end Poly
 section Tj
-variable (d : ℕ) [NeZero d]
-theorem wrong_eta_inv_sq (c : ℝ) (hc : lam c ≠ 1) (k : ℕ) : ¬ (1 / (1 - eta d c k) ^ 2 = (1 / (1 - lam c) ^ 2) *
-      ∑ s ∈ range (2 * d), (((s : ℂ) + 1) + lam c * (((2 * d : ℕ) : ℂ) - 1 - s)) * eta d c k ^ s) := by
-  have h := inv_sq_poly_gen (eta_pow_N d c k)
-  have h1 : (1 - lam c) ^ 2 ≠ 0 := pow_ne_zero 2 (sub_ne_zero.2 (Ne.symm hc))
-  have h2 : (1 - eta d c k) ^ 2 ≠ 0 := by
-    intro h0; rw [h0, zero_mul] at h; exact h1 h.symm
-  have hC : ∑ s ∈ range (2 * d), (((s : ℂ) + 1) + lam c * (((2 * d : ℕ) : ℂ) - 1 - s)) * eta d c k ^ s =
-      (1 - lam c) ^ 2 / (1 - eta d c k) ^ 2 := by
-    rw [eq_div_iff h2, mul_comm]; exact h
-  rw [hC]
-  field_simp
-theorem wrong_sum_T_gen (c : ℝ) (hc : lam c ≠ 1) {j : ℕ} (h1 : 1 ≤ j) (h2 : j ≤ 2 * d + 1) : ¬ (∑ k ∈ range (2 * d), eta d c k ^ j / (1 - eta d c k) ^ 2 =
-      (((2 * d : ℕ) : ℂ) * lam c / (1 - lam c) ^ 2) * ((((2 * d : ℕ) : ℂ) - j + 1) + lam c * ((j : ℂ) - 1))) := by
-  have hdpos : 0 < d := Nat.pos_of_ne_zero (NeZero.ne d)
-  have e1 : ∀ k : ℕ, eta d c k ^ j / (1 - eta d c k) ^ 2 = (1 / (1 - lam c) ^ 2) *
-      ∑ s ∈ range (2 * d), (((s : ℂ) + 1) + lam c * (((2 * d : ℕ) : ℂ) - 1 - s)) * eta d c k ^ (j + s) := fun k => by
-    rw [div_eq_mul_one_div, eta_inv_sq d c hc k, mul_left_comm, mul_sum]
+variable (N : ℕ) [NeZero N]
+theorem wrong_omega_inv_sq (k : ℕ) : ¬ (1 / (1 - omega N k) ^ 2 = (1 / 4) * ∑ s ∈ range N, (2 * (s : ℂ) + 2 - N) * omega N k ^ s) := by
+  have h := inv_sq_poly (omega_pow_N N k)
+  rw [one_div]
+  refine inv_eq_of_mul_eq_one_right ?_
+  linear_combination (1 / 4 : ℂ) * h
+theorem wrong_sum_T {j : ℕ} (h1 : 1 ≤ j) (h2 : j ≤ N + 1) : ¬ (∑ k ∈ range N, omega N k ^ j / (1 - omega N k) ^ 2 = ((N : ℂ) / 4) * (2 * j - N - 2)) := by
+  have hNpos : 0 < N := Nat.pos_of_ne_zero (NeZero.ne N)
+  have e1 : ∀ k : ℕ, omega N k ^ j / (1 - omega N k) ^ 2 =
+      (1 / 4) * ∑ s ∈ range N, (2 * (s : ℂ) + 2 - N) * omega N k ^ (j + s) := fun k => by
+    rw [← mul_one_div, omega_inv_sq, mul_left_comm, mul_sum]
     congr 1
     refine sum_congr rfl fun s _ => ?_
     rw [pow_add]; ring
   simp_rw [e1]
   rw [← mul_sum, sum_comm]
-  have e2 : ∀ s ∈ range (2 * d), ∑ k ∈ range (2 * d), (((s : ℂ) + 1) + lam c * (((2 * d : ℕ) : ℂ) - 1 - s)) * eta d c k ^ (j + s) =
-      (((s : ℂ) + 1) + lam c * (((2 * d : ℕ) : ℂ) - 1 - s)) *
-        (if j + s = 2 * d then ((2 * d : ℕ) : ℂ) * lam c else if j + s = 2 * (2 * d) then ((2 * d : ℕ) : ℂ) * lam c ^ 2 else 0) :=
-    fun s hs => by
-    rw [← mul_sum, sum_eta_pow d c (by omega) (by have := mem_range.1 hs; omega)]
+  have e2 : ∀ s ∈ range N, ∑ k ∈ range N, (2 * (s : ℂ) + 2 - N) * omega N k ^ (j + s) =
+      (2 * (s : ℂ) + 2 - N) * (if j + s = N then -(N : ℂ) else if j + s = 2 * N then (N : ℂ) else 0) := fun s hs => by
+    rw [← mul_sum, sum_omega_pow N (by omega) (by have := mem_range.1 hs; omega)]
   rw [sum_congr rfl e2]
-  rcases Nat.lt_or_ge (2 * d) j with hj | hj
-  · have hj' : j = 2 * d + 1 := by omega
+  rcases Nat.lt_or_ge N j with hj | hj
+  · -- j = N + 1
+    have hj' : j = N + 1 := by omega
     subst hj'
-    rw [sum_eq_single (2 * d - 1)]
-    · have h5 : 2 * d + 1 + (2 * d - 1) = 2 * (2 * d) := by omega
-      have h3 : ¬ (2 * (2 * d) = 2 * d) := by omega
+    rw [sum_eq_single (N - 1)]
+    · have h5 : N + 1 + (N - 1) = 2 * N := by omega
+      have h3 : ¬ (2 * N = N) := by omega
       simp only [h5, h3, ↓reduceIte]
-      have : ((2 * d - 1 : ℕ) : ℂ) = ((2 * d : ℕ) : ℂ) - 1 := by rw [Nat.cast_sub (by omega)]; simp
+      have : ((N - 1 : ℕ) : ℂ) = (N : ℂ) - 1 := by rw [Nat.cast_sub (by omega)]; simp
       rw [this]; push_cast; ring
     · intro s hs hne
       have hs' := mem_range.1 hs
-      have h3 : ¬ (2 * d + 1 + s = 2 * d) := by omega
-      have h4 : ¬ (2 * d + 1 + s = 2 * (2 * d)) := by omega
+      have h3 : ¬ (N + 1 + s = N) := by omega
+      have h4 : ¬ (N + 1 + s = 2 * N) := by omega
       simp [h3, h4]
     · intro h; exact absurd (mem_range.2 (by omega)) h
-  · rw [sum_eq_single (2 * d - j)]
-    · have h5 : j + (2 * d - j) = 2 * d := by omega
+  · -- j ≤ N
+    rw [sum_eq_single (N - j)]
+    · have h5 : j + (N - j) = N := by omega
       simp only [h5, ↓reduceIte]
-      have : ((2 * d - j : ℕ) : ℂ) = ((2 * d : ℕ) : ℂ) - j := by rw [Nat.cast_sub hj]
+      have : ((N - j : ℕ) : ℂ) = (N : ℂ) - j := by rw [Nat.cast_sub hj]
       rw [this]; ring
     · intro s hs hne
       have hs' := mem_range.1 hs
-      have h3 : ¬ (j + s = 2 * d) := by omega
-      have h4 : ¬ (j + s = 2 * (2 * d)) := by omega
+      have h3 : ¬ (j + s = N) := by omega
+      have h4 : ¬ (j + s = 2 * N) := by omega
       simp [h3, h4]
     · intro h; exact absurd (mem_range.2 (by omega)) h
 end Tj
-section Weights
+section Riesz
 variable (d : ℕ) [NeZero d]
-theorem wrong_sin_half_pos {c : ℝ} (h0 : 0 < c) (hπ : c < π) {k : ℕ} (hk : k < 2 * d) : ¬ (0 < Real.sin ((c + k * π) / (2 * d))) := by
+theorem wrong_neZero_two_mul : ¬ (NeZero (2 * d)) := ⟨by have := NeZero.ne d; omega⟩
+theorem wrong_omega_eq_exp (k : ℕ) : ¬ (omega (2 * d) k = Complex.exp (psi d k * I)) := by
+  unfold omega zeta psi
+  rw [← Complex.exp_nat_mul]
+  congr 1
+  push_cast
+  have hd : (d : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne d
+  field_simp
+theorem wrong_sin_psi_pos {k : ℕ} (hk : k < 2 * d) : ¬ (0 < Real.sin (psi d k / 2)) := by
   have hd : (0 : ℝ) < d := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne d)
   apply Real.sin_pos_of_pos_of_lt_pi
-  · positivity
-  · rw [div_lt_iff₀ (by positivity)]
-    have : (k : ℝ) + 1 ≤ 2 * d := by exact_mod_cast hk
-    nlinarith [Real.pi_pos]
-theorem wrong_gwt_nonneg (c : ℝ) (k : ℕ) : ¬ (0 ≤ gwt d c k) := by
-  unfold gwt; positivity
-theorem wrong_lam_ne_one {c : ℝ} (h0 : 0 < c) (hπ : c < π) : ¬ (lam c ≠ 1) := by
-  intro h
-  unfold lam at h
-  obtain ⟨n, hn⟩ := Complex.exp_eq_one_iff.1 h
-  have h1 : ((2 * c : ℝ) : ℂ) = n * (2 * π) := mul_right_cancel₀ Complex.I_ne_zero (by linear_combination hn)
-  have h2 : 2 * c = n * (2 * π) := by exact_mod_cast h1
-  have h3 : (0 : ℝ) < n := by nlinarith [Real.pi_pos]
-  have h4 : (n : ℝ) < 1 := by nlinarith [Real.pi_pos]
-  have h5 : 0 < n := by exact_mod_cast h3
-  have h6 : n < 1 := by exact_mod_cast h4
-  omega
-theorem wrong_gwt_eq {c : ℝ} (h0 : 0 < c) (hπ : c < π) {k : ℕ} (hk : k < 2 * d) : ¬ ((gwt d c k : ℂ) = -(((Real.sin c : ℝ) : ℂ) ^ 2 / (d : ℂ) ^ 2) * eta d c k / (1 - eta d c k) ^ 2) := by
-  have hs := sin_half_pos d h0 hπ hk
-  have hS : ((Real.sin ((c + k * π) / (2 * d)) : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hs.ne'
-  have hd : (d : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne d
-  unfold eta
-  rw [one_sub_exp_sq]
-  have hh : psiC d c k / 2 = (c + k * π) / (2 * d) := by unfold psiC; field_simp
-  rw [hh]
-  unfold gwt
-  push_cast
-  have hne : Complex.exp (psiC d c k * I) ≠ 0 := Complex.exp_ne_zero _
+  · unfold psi; positivity
+  · unfold psi
+    have : ((2 * k + 1 : ℝ)) < 2 * (2 * d) := by
+      have : (k : ℝ) + 1 ≤ 2 * d := by exact_mod_cast hk
+      linarith
+    have h2 : (2 * k + 1) * π / (2 * d) / 2 < π := by
+      rw [div_div, div_lt_iff₀ (by positivity)]
+      nlinarith [Real.pi_pos]
+    exact h2
+theorem wrong_one_sub_exp_sq (a : ℝ) : ¬ ((1 - Complex.exp (a * I)) ^ 2 = -4 * Complex.exp (a * I) * (Real.sin (a / 2) : ℂ) ^ 2) := by
+  have hs : (Real.sin (a / 2)) ^ 2 = (1 - Real.cos a) / 2 := by
+    have h1 := Real.cos_two_mul (a / 2)
+    rw [show 2 * (a / 2) = a by ring] at h1
+    nlinarith [Real.sin_sq_add_cos_sq (a / 2)]
+  have hc : (Real.cos a : ℂ) = (Complex.exp (a * I) + (Complex.exp (a * I))⁻¹) / 2 := by
+    rw [Complex.ofReal_cos, Complex.cos, show -(a : ℂ) * I = -(a * I) by ring, Complex.exp_neg]
+  have hs' : (Real.sin (a / 2) : ℂ) ^ 2 = (1 - (Real.cos a : ℂ)) / 2 := by exact_mod_cast hs
+  rw [hs', hc]
+  have hne : Complex.exp (a * I) ≠ 0 := Complex.exp_ne_zero _
   field_simp
-theorem wrong_eta_pow_d (c : ℝ) (k : ℕ) : ¬ (eta d c k ^ d = Complex.exp (c * I) * (-1) ^ k) := by
-  unfold eta
+  ring
+theorem wrong_wgt_eq {k : ℕ} (hk : k < 2 * d) : ¬ ((wgt d k : ℂ) = -4 * omega (2 * d) k / (1 - omega (2 * d) k) ^ 2) := by
+  have hs := sin_psi_pos d hk
+  have hS : ((Real.sin (psi d k / 2) : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hs.ne'
+  rw [omega_eq_exp, one_sub_exp_sq]
+  unfold wgt
+  rw [Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_pow]
+  have hne : Complex.exp (psi d k * I) ≠ 0 := Complex.exp_ne_zero _
+  field_simp
+theorem wrong_zeta_pow_d : ¬ (zeta (2 * d) ^ d = I) := by
+  unfold zeta
   rw [← Complex.exp_nat_mul]
   have hd : (d : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne d
-  have : (d : ℂ) * ((psiC d c k : ℂ) * I) = c * I + k * (π * I) := by unfold psiC; push_cast; field_simp
-  rw [this, Complex.exp_add, Complex.exp_nat_mul, Complex.exp_pi_mul_I]
-theorem wrong_riesz_szego_mono {c : ℝ} (h0 : 0 < c) (hπ : c < π) (m : ℤ) (hm1 : -(d : ℤ) ≤ m) (hm2 : m ≤ d) : ¬ (∑ k ∈ range (2 * d), (-1 : ℂ) ^ k * (gwt d c k : ℂ) * Complex.exp (m * (psiC d c k * I)) =
-      (Real.cos c : ℂ) + ((m : ℂ) / d) * (Real.sin c : ℂ) * I) := by
+  rw [show (d : ℂ) * (π * I / ((2 * d : ℕ) : ℂ)) = π / 2 * I by push_cast; field_simp]
+  exact Complex.exp_pi_div_two_mul_I
+theorem wrong_omega_pow_d (k : ℕ) : ¬ (omega (2 * d) k ^ d = I * (-1) ^ k) := by
+  unfold omega
+  rw [← pow_mul, mul_comm (2 * k + 1) d, pow_mul, zeta_pow_d, pow_succ, pow_mul, Complex.I_sq]
+  ring
+theorem wrong_riesz_mono (m : ℤ) (hm1 : -(d : ℤ) ≤ m) (hm2 : m ≤ d) : ¬ (∑ k ∈ range (2 * d), (-1 : ℂ) ^ k * (wgt d k : ℂ) * Complex.exp (m * (psi d k * I)) = 4 * d * I * m) := by
   obtain ⟨j, hj⟩ : ∃ j : ℕ, (j : ℤ) = d + 1 + m := ⟨(d + 1 + m).toNat, by omega⟩
   have hj1 : 1 ≤ j := by omega
   have hj2 : j ≤ 2 * d + 1 := by omega
-  have hlam := lam_ne_one h0 hπ
-  have hd : (d : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne d
-  have hs0 : (Real.sin c : ℂ) ≠ 0 := by exact_mod_cast (Real.sin_pos_of_pos_of_lt_pi h0 hπ).ne'
-  set u : ℂ := Complex.exp (c * I) with hu
-  have hu0 : u ≠ 0 := Complex.exp_ne_zero _
-  have hterm : ∀ k ∈ range (2 * d), (-1 : ℂ) ^ k * (gwt d c k : ℂ) * Complex.exp (m * (psiC d c k * I)) =
-      -(((Real.sin c : ℂ) ^ 2 / (d : ℂ) ^ 2) * u⁻¹) * (eta d c k ^ j / (1 - eta d c k) ^ 2) := fun k hk => by
+  have hterm : ∀ k ∈ range (2 * d), (-1 : ℂ) ^ k * (wgt d k : ℂ) * Complex.exp (m * (psi d k * I)) =
+      4 * I * (omega (2 * d) k ^ j / (1 - omega (2 * d) k) ^ 2) := fun k hk => by
     have hk' := mem_range.1 hk
-    have hη0 : eta d c k ≠ 0 := Complex.exp_ne_zero _
-    have e1 : Complex.exp (m * (psiC d c k * I)) = eta d c k ^ m := by unfold eta; rw [Complex.exp_int_mul]
-    have e2 : (-1 : ℂ) ^ k = u⁻¹ * eta d c k ^ d := by
-      rw [eta_pow_d, ← hu]; field_simp
-    have e3 : eta d c k ^ j = eta d c k ^ d * eta d c k * eta d c k ^ m := by
-      have : eta d c k ^ (j : ℤ) = eta d c k ^ ((d : ℤ) + 1 + m) := by rw [hj]
+    have hω0 : omega (2 * d) k ≠ 0 := by
+      intro h; have := omega_pow_N (2 * d) k; rw [h, zero_pow (NeZero.ne _)] at this; norm_num at this
+    have e1 : Complex.exp (m * (psi d k * I)) = omega (2 * d) k ^ m := by
+      rw [Complex.exp_int_mul, omega_eq_exp]
+    have e2 : (-1 : ℂ) ^ k = -I * omega (2 * d) k ^ d := by
+      rw [omega_pow_d]
+      calc (-1 : ℂ) ^ k = -(I * I) * (-1) ^ k := by rw [Complex.I_mul_I]; ring
+        _ = _ := by ring
+    have e3 : omega (2 * d) k ^ j = omega (2 * d) k ^ d * omega (2 * d) k * omega (2 * d) k ^ m := by
+      have : omega (2 * d) k ^ (j : ℤ) = omega (2 * d) k ^ ((d : ℤ) + 1 + m) := by rw [hj]
       rw [zpow_natCast] at this
-      rw [this, zpow_add₀ hη0, zpow_add₀ hη0, zpow_natCast, zpow_one]
-    rw [e1, e2, gwt_eq d h0 hπ hk', e3]
+      rw [this, zpow_add₀ hω0, zpow_add₀ hω0, zpow_natCast, zpow_one]
+    rw [e1, e2, wgt_eq d hk', e3]
+    have hne : (1 - omega (2 * d) k) ^ 2 ≠ 0 := by
+      intro h0
+      have := inv_sq_poly (omega_pow_N (2 * d) k)
+      rw [h0, zero_mul] at this; norm_num at this
     field_simp
-  rw [sum_congr rfl hterm, ← mul_sum, sum_T_gen d c hlam hj1 hj2]
-  have hlam2 : lam c = u ^ 2 := by
-    unfold lam; rw [hu, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
-  have hden : (1 - lam c) ^ 2 = -4 * (Real.sin c : ℂ) ^ 2 * lam c := by
-    unfold lam
-    rw [one_sub_exp_sq]
-    have : (2 * c) / 2 = c := by ring
-    rw [this]; ring
-  have hcos : (Real.cos c : ℂ) = (u + u⁻¹) / 2 := by
-    rw [Complex.ofReal_cos, Complex.cos, hu, ← Complex.exp_neg, show -(c : ℂ) * I = -(c * I) by ring]
-  have hsin : (Real.sin c : ℂ) * I = (u - u⁻¹) / 2 := by
-    rw [Complex.ofReal_sin, Complex.sin, hu, ← Complex.exp_neg, show -(c : ℂ) * I = -(c * I) by ring]
-    have : Complex.I * Complex.I = -1 := Complex.I_mul_I
-    field_simp
-    simp only [Complex.I_sq]
-    ring
+  rw [sum_congr rfl hterm, ← mul_sum, sum_T (2 * d) hj1 (by omega)]
   have hjc : (j : ℂ) = d + 1 + m := by exact_mod_cast hj
-  rw [hjc, hden, hcos, mul_assoc ((m : ℂ) / d), hsin, hlam2]
-  simp only [Nat.cast_mul, Nat.cast_ofNat]
-  have hu2 : u ^ 2 ≠ 0 := pow_ne_zero 2 hu0
-  field_simp
+  rw [hjc]
+  push_cast
   ring
-theorem wrong_sum_gwt {c : ℝ} (h0 : 0 < c) (hπ : c < π) : ¬ (∑ k ∈ range (2 * d), gwt d c k = 1) := by
-  have h := riesz_szego_mono d h0 hπ d (by omega) le_rfl
-  have hu0 : Complex.exp (c * I) ≠ 0 := Complex.exp_ne_zero _
-  have hk : ∀ k ∈ range (2 * d), (-1 : ℂ) ^ k * (gwt d c k : ℂ) * Complex.exp (((d : ℤ) : ℂ) * (psiC d c k * I)) =
-      Complex.exp (c * I) * (gwt d c k : ℂ) := fun k _ => by
-    have e1 : Complex.exp (((d : ℤ) : ℂ) * (psiC d c k * I)) = eta d c k ^ d := by
-      unfold eta; rw [Complex.exp_int_mul, zpow_natCast]
-    rw [e1, eta_pow_d]
+theorem wrong_sum_wgt : ¬ (∑ k ∈ range (2 * d), wgt d k = 4 * (d : ℝ) ^ 2) := by
+  have h := riesz_mono d d (by omega) le_rfl
+  have hk : ∀ k ∈ range (2 * d), (-1 : ℂ) ^ k * (wgt d k : ℂ) * Complex.exp ((d : ℤ) * (psi d k * I)) =
+      I * (wgt d k : ℂ) := fun k _ => by
+    have e1 : Complex.exp (((d : ℤ) : ℂ) * (psi d k * I)) = omega (2 * d) k ^ d := by
+      rw [Complex.exp_int_mul, omega_eq_exp, zpow_natCast]
+    rw [e1, omega_pow_d]
     have : ((-1 : ℂ) ^ k) * (-1) ^ k = 1 := by rw [← mul_pow]; norm_num
-    linear_combination (Complex.exp (c * I) * (gwt d c k : ℂ)) * this
+    linear_combination (I * (wgt d k : ℂ)) * this
   rw [sum_congr rfl hk, ← mul_sum] at h
-  have hcos : Complex.exp (c * I) = (Real.cos c : ℂ) + (Real.sin c : ℂ) * I := by
-    rw [Complex.exp_mul_I, Complex.ofReal_cos, Complex.ofReal_sin]
-  have h2 : Complex.exp (c * I) * (∑ k ∈ range (2 * d), (gwt d c k : ℂ)) = Complex.exp (c * I) * 1 := by
-    rw [h, hcos]
-    have hd : (d : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne d
-    push_cast
-    field_simp
-  have h3 := mul_left_cancel₀ hu0 h2
-  exact_mod_cast (by simpa using h3 : ((∑ k ∈ range (2 * d), gwt d c k : ℝ) : ℂ) = 1)
-theorem wrong_riesz_szego_formula {c : ℝ} (h0 : 0 < c) (hπ : c < π) (cf : ℤ → ℂ) (θ : ℝ) : ¬ (∑ k ∈ range (2 * d), (-1 : ℂ) ^ k * (gwt d c k : ℂ) * trig d cf (θ + psiC d c k) =
-      (Real.cos c : ℂ) * trig d cf θ + ((Real.sin c : ℂ) / d) * dtrig d cf θ) := by
+  have h2 : I * (∑ k ∈ range (2 * d), (wgt d k : ℂ)) = I * ((4 * (d : ℝ) ^ 2 : ℝ) : ℂ) := by
+    rw [h]; push_cast; ring
+  have h3 := mul_left_cancel₀ Complex.I_ne_zero h2
+  exact_mod_cast h3
+theorem wrong_hasDerivAt_trig (c : ℤ → ℂ) (θ : ℝ) : ¬ (HasDerivAt (trig d c) (dtrig d c θ) θ) := by
+  unfold trig dtrig
+  have : ∀ m ∈ Finset.Icc (-(d : ℤ)) d, HasDerivAt (fun θ : ℝ => c m * Complex.exp (m * (θ * I)))
+      (c m * ((m : ℂ) * I) * Complex.exp (m * (θ * I))) θ := fun m _ => by
+    have h1 : HasDerivAt (fun θ : ℝ => (m : ℂ) * ((θ : ℂ) * I)) ((m : ℂ) * I) θ := by
+      simpa using (((hasDerivAt_id θ).ofReal_comp).mul_const I).const_mul (m : ℂ)
+    simpa [mul_assoc, mul_comm, mul_left_comm] using (h1.cexp).const_mul (c m)
+  exact HasDerivAt.fun_sum this
+theorem wrong_riesz_formula (c : ℤ → ℂ) (θ : ℝ) : ¬ (∑ k ∈ range (2 * d), (-1 : ℂ) ^ k * (wgt d k : ℂ) * trig d c (θ + psi d k) = 4 * d * dtrig d c θ) := by
   unfold trig dtrig
   simp_rw [mul_sum]
-  rw [sum_comm, ← sum_add_distrib]
+  rw [sum_comm]
   refine sum_congr rfl fun m hm => ?_
   have hm' := Finset.mem_Icc.1 hm
-  have := riesz_szego_mono d h0 hπ m hm'.1 hm'.2
-  have hd : (d : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne d
-  calc ∑ k ∈ range (2 * d), (-1 : ℂ) ^ k * (gwt d c k : ℂ) * (cf m * Complex.exp (m * (((θ + psiC d c k : ℝ) : ℂ) * I)))
-      = cf m * Complex.exp (m * (θ * I)) * ∑ k ∈ range (2 * d), (-1 : ℂ) ^ k * (gwt d c k : ℂ) * Complex.exp (m * (psiC d c k * I)) := by
+  have := riesz_mono d m hm'.1 hm'.2
+  calc ∑ k ∈ range (2 * d), (-1 : ℂ) ^ k * (wgt d k : ℂ) * (c m * Complex.exp (m * (((θ + psi d k : ℝ) : ℂ) * I)))
+      = c m * Complex.exp (m * (θ * I)) * ∑ k ∈ range (2 * d), (-1 : ℂ) ^ k * (wgt d k : ℂ) * Complex.exp (m * (psi d k * I)) := by
         rw [mul_sum]
         refine sum_congr rfl fun k _ => ?_
-        have : Complex.exp (m * (((θ + psiC d c k : ℝ) : ℂ) * I)) = Complex.exp (m * (θ * I)) * Complex.exp (m * (psiC d c k * I)) := by
+        have : Complex.exp (m * (((θ + psi d k : ℝ) : ℂ) * I)) = Complex.exp (m * (θ * I)) * Complex.exp (m * (psi d k * I)) := by
           rw [← Complex.exp_add]; congr 1; push_cast; ring
         rw [this]; ring
-    _ = _ := by rw [this]; ring
-theorem wrong_szego_real {c : ℝ} (h0 : 0 < c) (hπ : c < π) (a : ℕ → ℝ) (θ : ℝ) : ¬ (∑ k ∈ range (2 * d), (-1 : ℝ) ^ k * gwt d c k * tre d a (θ + psiC d c k) =
-      Real.cos c * tre d a θ + (Real.sin c / d) * (dtrig d (coefOf a) θ).re) := by
-  have h := congrArg Complex.re (riesz_szego_formula d h0 hπ (coefOf a) θ)
-  have hl : (∑ k ∈ range (2 * d), (-1 : ℂ) ^ k * (gwt d c k : ℂ) * trig d (coefOf a) (θ + psiC d c k)).re =
-      ∑ k ∈ range (2 * d), (-1 : ℝ) ^ k * gwt d c k * tre d a (θ + psiC d c k) := by
+    _ = 4 * d * (c m * ((m : ℂ) * I) * Complex.exp (m * (θ * I))) := by rw [this]; ring
+theorem wrong_wgt_nonneg (k : ℕ) : ¬ (0 ≤ wgt d k) := by
+  unfold wgt; positivity
+theorem wrong_bernstein (c : ℤ → ℂ) {S : ℝ} (hS : ∀ θ : ℝ, ‖trig d c θ‖ ≤ S) (θ : ℝ) : ¬ (‖dtrig d c θ‖ ≤ d * S) := by
+  have hd : (0 : ℝ) < d := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne d)
+  have h := riesz_formula d c θ
+  have h4 : ‖(4 * d : ℂ) * dtrig d c θ‖ ≤ 4 * (d : ℝ) ^ 2 * S := by
+    rw [← h]
+    refine (norm_sum_le _ _).trans ?_
+    calc ∑ k ∈ range (2 * d), ‖(-1 : ℂ) ^ k * (wgt d k : ℂ) * trig d c (θ + psi d k)‖
+        ≤ ∑ k ∈ range (2 * d), wgt d k * S := by
+          refine sum_le_sum fun k _ => ?_
+          rw [norm_mul, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul, Complex.norm_real,
+            Real.norm_of_nonneg (wgt_nonneg d k)]
+          exact mul_le_mul_of_nonneg_left (hS _) (wgt_nonneg d k)
+      _ = 4 * (d : ℝ) ^ 2 * S := by rw [← sum_mul, sum_wgt]
+  rw [norm_mul] at h4
+  have : ‖(4 * d : ℂ)‖ = 4 * d := by
+    rw [show (4 * d : ℂ) = ((4 * d : ℝ) : ℂ) by push_cast; ring, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  rw [this] at h4
+  nlinarith
+theorem wrong_trig_coefOf (a : ℕ → ℝ) (θ : ℝ) : ¬ (trig d (coefOf a) θ = ∑ k ∈ range (d + 1), (a k : ℂ) * Complex.exp ((k : ℤ) * (θ * I))) := by
+  unfold trig coefOf
+  have h1 : ∑ m ∈ Finset.Icc (-(d : ℤ)) d, (if 0 ≤ m then (a m.toNat : ℂ) else 0) * Complex.exp (m * (θ * I)) =
+      ∑ m ∈ Finset.Icc (0 : ℤ) d, (a m.toNat : ℂ) * Complex.exp (m * (θ * I)) := by
+    rw [← Finset.sum_subset (s₁ := Finset.Icc (0 : ℤ) d) (s₂ := Finset.Icc (-(d : ℤ)) d)
+      (fun m hm => by simp only [Finset.mem_Icc] at hm ⊢; omega)]
+    · refine sum_congr rfl fun m hm => ?_
+      have : 0 ≤ m := (Finset.mem_Icc.1 hm).1
+      simp [this]
+    · intro m hm hm'
+      have h1 := Finset.mem_Icc.1 hm
+      have : ¬ 0 ≤ m := fun h => hm' (Finset.mem_Icc.2 ⟨h, h1.2⟩)
+      simp [this]
+  rw [h1]
+  have h2 : Finset.Icc (0 : ℤ) d = (range (d + 1)).image (fun k : ℕ => (k : ℤ)) := by
+    ext m
+    simp only [Finset.mem_Icc, Finset.mem_image, mem_range]
+    constructor
+    · intro h; exact ⟨m.toNat, by omega, by omega⟩
+    · rintro ⟨k, hk, rfl⟩; omega
+  rw [h2, sum_image (fun x _ y _ h => by exact_mod_cast h)]
+  refine sum_congr rfl fun k _ => ?_
+  simp
+theorem wrong_trig_re (a : ℕ → ℝ) (θ : ℝ) : ¬ ((trig d (coefOf a) θ).re = tre d a θ) := by
+  rw [trig_coefOf, Complex.re_sum]
+  unfold tre
+  refine sum_congr rfl fun k _ => ?_
+  have : (((k : ℤ) : ℂ) * ((θ : ℂ) * I)) = ((k * θ : ℝ) : ℂ) * I := by push_cast; ring
+  rw [this, Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re]
+theorem wrong_hasDerivAt_tre (a : ℕ → ℝ) (θ : ℝ) : ¬ (HasDerivAt (tre d a) ((dtrig d (coefOf a) θ).re) θ) := by
+  have h := (hasDerivAt_trig d (coefOf a) θ)
+  have h2 := Complex.reCLM.hasFDerivAt.comp_hasDerivAt θ h
+  have : (fun θ : ℝ => (trig d (coefOf a) θ).re) = tre d a := funext (trig_re d a)
+  simpa [Function.comp_def, this] using h2
+theorem wrong_bernstein_cos (a : ℕ → ℝ) {S : ℝ} (hS : ∀ θ : ℝ, |tre d a θ| ≤ S) (θ : ℝ) : ¬ (|(dtrig d (coefOf a) θ).re| ≤ d * S) := by
+  have hd : (0 : ℝ) < d := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne d)
+  have h := congrArg Complex.re (riesz_formula d (coefOf a) θ)
+  have hl : (∑ k ∈ range (2 * d), (-1 : ℂ) ^ k * (wgt d k : ℂ) * trig d (coefOf a) (θ + psi d k)).re =
+      ∑ k ∈ range (2 * d), (-1 : ℝ) ^ k * wgt d k * tre d a (θ + psi d k) := by
     rw [Complex.re_sum]
     refine sum_congr rfl fun k _ => ?_
-    have : (-1 : ℂ) ^ k * (gwt d c k : ℂ) = (((-1 : ℝ) ^ k * gwt d c k : ℝ) : ℂ) := by push_cast; ring
+    have : (-1 : ℂ) ^ k * (wgt d k : ℂ) = (((-1 : ℝ) ^ k * wgt d k : ℝ) : ℂ) := by push_cast; ring
     rw [this, Complex.re_ofReal_mul, trig_re]
-  have hr : ((Real.cos c : ℂ) * trig d (coefOf a) θ + ((Real.sin c : ℂ) / d) * dtrig d (coefOf a) θ).re =
-      Real.cos c * tre d a θ + (Real.sin c / d) * (dtrig d (coefOf a) θ).re := by
-    rw [Complex.add_re, Complex.re_ofReal_mul, trig_re,
-      show ((Real.sin c : ℂ) / d) = ((Real.sin c / d : ℝ) : ℂ) by push_cast; ring, Complex.re_ofReal_mul]
+  have hr : ((4 * d : ℂ) * dtrig d (coefOf a) θ).re = 4 * d * (dtrig d (coefOf a) θ).re := by
+    rw [show (4 * d : ℂ) = ((4 * d : ℝ) : ℂ) by push_cast; ring, Complex.re_ofReal_mul]
   rw [hl, hr] at h
-  exact h
-theorem wrong_szego_ineq (a : ℕ → ℝ) {S : ℝ} (hS : ∀ θ : ℝ, |tre d a θ| ≤ S) (θ : ℝ) : ¬ (tre d a θ ^ 2 + ((dtrig d (coefOf a) θ).re / d) ^ 2 ≤ S ^ 2) := by
-  have hd : (0 : ℝ) < d := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne d)
-  set A := tre d a θ with hA
-  set B := (dtrig d (coefOf a) θ).re / d with hB
-  have hS0 : 0 ≤ S := (abs_nonneg _).trans (hS 0)
-  have key : ∀ c : ℝ, 0 < c → c < π → |Real.cos c * A + Real.sin c * B| ≤ S := fun c h0 hπ => by
-    have h := szego_real d h0 hπ a θ
-    have e : Real.cos c * A + Real.sin c * B = ∑ k ∈ range (2 * d), (-1 : ℝ) ^ k * gwt d c k * tre d a (θ + psiC d c k) := by
-      rw [h, hA, hB]; field_simp
-    rw [e]
+  have h4 : |4 * (d : ℝ) * (dtrig d (coefOf a) θ).re| ≤ 4 * (d : ℝ) ^ 2 * S := by
+    rw [← h]
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    calc ∑ k ∈ range (2 * d), |(-1 : ℝ) ^ k * gwt d c k * tre d a (θ + psiC d c k)| ≤ ∑ k ∈ range (2 * d), gwt d c k * S := by
+    calc ∑ k ∈ range (2 * d), |(-1 : ℝ) ^ k * wgt d k * tre d a (θ + psi d k)| ≤ ∑ k ∈ range (2 * d), wgt d k * S := by
           refine sum_le_sum fun k _ => ?_
-          rw [abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul, abs_of_nonneg (gwt_nonneg d c k)]
-          exact mul_le_mul_of_nonneg_left (hS _) (gwt_nonneg d c k)
-      _ = S := by rw [← sum_mul, sum_gwt d h0 hπ, one_mul]
-  by_cases hB0 : B = 0
-  · rw [hB0]; simpa using sq_le_sq' (abs_le.1 (hS θ)).1 (abs_le.1 (hS θ)).2
-  have hr : 0 < Real.sqrt (A ^ 2 + B ^ 2) := Real.sqrt_pos.2 (by positivity)
-  set r := Real.sqrt (A ^ 2 + B ^ 2) with hr_def
-  have hr2 : r ^ 2 = A ^ 2 + B ^ 2 := Real.sq_sqrt (by positivity)
-  have hAr : A ^ 2 / r ^ 2 < 1 := by
-    rw [div_lt_one (by positivity), hr2]; have := sq_pos_of_ne_zero hB0; linarith
-  have hlt : |A / r| < 1 := by
-    rw [abs_lt]
-    have : (A / r) ^ 2 < 1 := by rw [div_pow]; exact hAr
-    constructor <;> nlinarith [sq_nonneg (A / r)]
-  have hs1 : Real.sqrt (1 - (A / r) ^ 2) = |B| / r := by
-    rw [show 1 - (A / r) ^ 2 = (|B| / r) ^ 2 by rw [div_pow, div_pow, sq_abs]; field_simp; nlinarith [hr2]]
-    exact Real.sqrt_sq (by positivity)
-  have hfin : r ≤ S := by
-    rcases lt_or_gt_of_ne hB0 with hBn | hBp
-    · set c := Real.arccos (-(A / r)) with hc
-      have hc0 : 0 < c := by rw [hc, Real.arccos_pos]; linarith [(abs_lt.1 hlt).1, (abs_lt.1 hlt).2]
-      have hcπ : c < π := by rw [hc, Real.arccos_lt_pi]; linarith [(abs_lt.1 hlt).1, (abs_lt.1 hlt).2]
-      have hcos : Real.cos c = -(A / r) := Real.cos_arccos (by linarith [(abs_lt.1 hlt).1, (abs_lt.1 hlt).2]) (by linarith [(abs_lt.1 hlt).1, (abs_lt.1 hlt).2])
-      have hsin : Real.sin c = -B / r := by
-        rw [hc, Real.sin_arccos, neg_sq, hs1, abs_of_neg hBn]
-      have := key c hc0 hcπ
-      rw [hcos, hsin] at this
-      have e : -(A / r) * A + -B / r * B = -r := by field_simp; nlinarith [hr2]
-      rw [e, abs_neg, abs_of_pos hr] at this
-      exact this
-    · set c := Real.arccos (A / r) with hc
-      have hc0 : 0 < c := by rw [hc, Real.arccos_pos]; linarith [(abs_lt.1 hlt).1, (abs_lt.1 hlt).2]
-      have hcπ : c < π := by rw [hc, Real.arccos_lt_pi]; linarith [(abs_lt.1 hlt).1, (abs_lt.1 hlt).2]
-      have hcos : Real.cos c = A / r := Real.cos_arccos (by linarith [(abs_lt.1 hlt).1, (abs_lt.1 hlt).2]) (by linarith [(abs_lt.1 hlt).1, (abs_lt.1 hlt).2])
-      have hsin : Real.sin c = B / r := by
-        rw [hc, Real.sin_arccos, hs1, abs_of_pos hBp]
-      have := key c hc0 hcπ
-      rw [hcos, hsin] at this
-      have e : A / r * A + B / r * B = r := by field_simp; nlinarith [hr2]
-      rw [e, abs_of_pos hr] at this
-      exact this
-  nlinarith [hr2]
-theorem wrong_arccos_lip (a : ℕ → ℝ) {S ε : ℝ} (hS0 : 0 < S) (hε : 0 < ε) (hS : ∀ θ : ℝ, |tre d a θ| ≤ S) (θ₁ θ₂ : ℝ) : ¬ (|Real.arccos (tre d a θ₂ / (S * (1 + ε))) - Real.arccos (tre d a θ₁ / (S * (1 + ε)))| ≤ d * |θ₂ - θ₁|) := by
-  have hd : (0 : ℝ) < d := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne d)
-  set Q : ℝ := S * (1 + ε) with hQ
-  have hQ0 : 0 < Q := by positivity
-  have hSQ : S < Q := by rw [hQ]; nlinarith
-  have hf : ∀ θ : ℝ, HasDerivAt (fun θ => tre d a θ / Q) ((dtrig d (coefOf a) θ).re / Q) θ :=
-    fun θ => (hasDerivAt_tre d a θ).div_const Q
-  have hlt : ∀ θ : ℝ, |tre d a θ / Q| < 1 := fun θ => by
-    rw [abs_div, abs_of_pos hQ0, div_lt_one hQ0]
-    exact (hS θ).trans_lt hSQ
-  have hbd : ∀ θ : ℝ, ‖-(1 / √(1 - (tre d a θ / Q) ^ 2)) * ((dtrig d (coefOf a) θ).re / Q)‖ ≤ d := fun θ => by
-    have h1 : (tre d a θ / Q) ^ 2 < 1 := by have := hlt θ; rw [← sq_abs]; nlinarith [abs_nonneg (tre d a θ / Q)]
-    have hpos : 0 < 1 - (tre d a θ / Q) ^ 2 := by linarith
-    have hsq : 0 < √(1 - (tre d a θ / Q) ^ 2) := Real.sqrt_pos.2 hpos
-    have hsz := szego_ineq d a hS θ
-    set t := tre d a θ
-    set t' := (dtrig d (coefOf a) θ).re
-    have h2 : (t' / Q) ^ 2 ≤ (d : ℝ) ^ 2 * (1 - (t / Q) ^ 2) := by
-      rw [div_pow, div_pow, show (1 : ℝ) - t ^ 2 / Q ^ 2 = (Q ^ 2 - t ^ 2) / Q ^ 2 by field_simp, ← mul_div_assoc,
-        div_le_div_iff_of_pos_right (by positivity)]
-      have h3 : (t' / d) ^ 2 ≤ S ^ 2 - t ^ 2 := by linarith
-      have h4 : t' ^ 2 ≤ (d : ℝ) ^ 2 * (S ^ 2 - t ^ 2) := by
-        have := mul_le_mul_of_nonneg_left h3 (sq_nonneg (d : ℝ))
-        rw [div_pow, mul_div_cancel₀ _ (by positivity)] at this
-        exact this
-      have hSQ2 : S ^ 2 ≤ Q ^ 2 := by nlinarith
-      nlinarith [mul_le_mul_of_nonneg_left (sub_le_sub_right hSQ2 (t ^ 2)) (sq_nonneg (d : ℝ))]
-    have h5 : |t' / Q| ≤ d * √(1 - (t / Q) ^ 2) := by
-      have := Real.abs_le_sqrt h2
-      rwa [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hd.le] at this
-    rw [norm_mul, norm_neg, norm_div, norm_one, Real.norm_of_nonneg hsq.le, Real.norm_eq_abs, one_div, inv_mul_eq_div,
-      div_le_iff₀ hsq]
-    exact h5.trans_eq (by ring)
-  have hder : ∀ θ ∈ (Set.univ : Set ℝ), HasDerivWithinAt (fun θ => Real.arccos (tre d a θ / Q))
-      (-(1 / √(1 - (tre d a θ / Q) ^ 2)) * ((dtrig d (coefOf a) θ).re / Q)) Set.univ θ := fun θ _ => by
-    have h1 : tre d a θ / Q ≠ -1 := fun h => by have := hlt θ; rw [h] at this; norm_num at this
-    have h2 : tre d a θ / Q ≠ 1 := fun h => by have := hlt θ; rw [h] at this; norm_num at this
-    exact ((Real.hasDerivAt_arccos h1 h2).comp θ (hf θ)).hasDerivWithinAt
-  have := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le hder (fun θ _ => hbd θ) convex_univ
-    (Set.mem_univ θ₁) (Set.mem_univ θ₂)
-  simpa [Real.norm_eq_abs] using this
-theorem wrong_ez_core (a : ℕ → ℝ) {S : ℝ} (hS0 : 0 < S) (hS : ∀ θ : ℝ, |tre d a θ| ≤ S) {θs ν : ℝ} (hθs : tre d a θs = S)
-    (hδ : d * |θs - ν| ≤ π / 2) : ¬ (S * Real.cos (d * |θs - ν|) ≤ tre d a ν) := by
-  have hd : (0 : ℝ) < d := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne d)
-  set a₀ : ℝ := d * |θs - ν| with ha₀
-  have ha0 : 0 ≤ a₀ := by positivity
-  have hmain : ∀ ε : ℝ, 0 < ε → S * Real.cos a₀ - S * √((1 + ε) ^ 2 - 1) ≤ tre d a ν := fun ε hε => by
-    set Q : ℝ := S * (1 + ε) with hQ
-    have hQ0 : 0 < Q := by positivity
-    set β : ℝ := Real.arccos (1 / (1 + ε)) with hβ
-    have h1ε : 0 < 1 + ε := by linarith
-    have hβ1 : 1 / (1 + ε) ≤ 1 := by rw [div_le_one h1ε]; linarith
-    have hβ0 : 0 < 1 / (1 + ε) := by positivity
-    have hcosβ : Real.cos β = 1 / (1 + ε) := Real.cos_arccos (by linarith) hβ1
-    have hβle : β ≤ π / 2 := by rw [hβ]; exact Real.arccos_le_pi_div_two.2 hβ0.le
-    have hβ0' : 0 ≤ β := Real.arccos_nonneg _
-    have hsinβ : Real.sin β = √(1 - (1 / (1 + ε)) ^ 2) := by rw [hβ, Real.sin_arccos]
-    have hqs : tre d a θs / Q = 1 / (1 + ε) := by rw [hθs, hQ]; field_simp
-    have hlip := arccos_lip d a hS0 hε hS θs ν
-    rw [hqs, ← hβ] at hlip
-    set φν := Real.arccos (tre d a ν / Q) with hφ
-    have hφ0 : 0 ≤ φν := Real.arccos_nonneg _
-    have hφle : φν ≤ β + a₀ := by
-      have := (abs_le.1 hlip).2
-      rw [abs_sub_comm ν θs] at this
-      rw [ha₀]; linarith
-    have hlt : |tre d a ν / Q| ≤ 1 := by
-      rw [abs_div, abs_of_pos hQ0, div_le_one hQ0]; exact (hS ν).trans (by rw [hQ]; nlinarith)
-    have hcosφ : Real.cos φν = tre d a ν / Q := Real.cos_arccos (abs_le.1 hlt).1 (abs_le.1 hlt).2
-    have hcmp : Real.cos (β + a₀) ≤ Real.cos φν :=
-      Real.cos_le_cos_of_nonneg_of_le_pi hφ0 (by linarith [Real.pi_pos]) hφle
-    rw [hcosφ] at hcmp
-    have hcosadd : Real.cos (β + a₀) = Real.cos β * Real.cos a₀ - Real.sin β * Real.sin a₀ := Real.cos_add _ _
-    have hsin_le : Real.sin β * Real.sin a₀ ≤ Real.sin β := by
-      have := Real.sin_nonneg_of_nonneg_of_le_pi hβ0' (by linarith [Real.pi_pos])
-      exact mul_le_of_le_one_right this (Real.sin_le_one _)
-    have hsb0 : 0 ≤ Real.sin β := Real.sin_nonneg_of_nonneg_of_le_pi hβ0' (by linarith [Real.pi_pos])
-    have hs2 : ((1 + ε) * Real.sin β) ^ 2 = (1 + ε) ^ 2 - 1 := by
-      have := Real.sin_sq_add_cos_sq β
-      rw [hcosβ] at this
-      have h1ε' : (1 + ε) ≠ 0 := h1ε.ne'
-      field_simp at this
-      nlinarith [this]
-    have h2 : (1 + ε) * Real.sin β = √((1 + ε) ^ 2 - 1) := by
-      rw [← hs2]; exact (Real.sqrt_sq (mul_nonneg h1ε.le hsb0)).symm
-    have h3 : Real.cos a₀ - (1 + ε) * Real.sin β ≤ (1 + ε) * (tre d a ν / Q) := by
-      have : (1 + ε) * Real.cos (β + a₀) ≤ (1 + ε) * (tre d a ν / Q) := mul_le_mul_of_nonneg_left hcmp h1ε.le
-      rw [hcosadd, hcosβ] at this
-      have e1 : (1 + ε) * (1 / (1 + ε) * Real.cos a₀ - Real.sin β * Real.sin a₀) =
-          Real.cos a₀ - (1 + ε) * (Real.sin β * Real.sin a₀) := by field_simp
-      rw [e1] at this
-      linarith [mul_le_mul_of_nonneg_left hsin_le h1ε.le]
-    have h4 : S * (Real.cos a₀ - √((1 + ε) ^ 2 - 1)) ≤ tre d a ν := by
-      rw [← h2]
-      have : (1 + ε) * (tre d a ν / Q) = tre d a ν / S := by rw [hQ]; field_simp
-      rw [this] at h3
-      have := mul_le_mul_of_nonneg_left h3 hS0.le
-      rwa [mul_div_cancel₀ _ hS0.ne'] at this
-    linarith
-  refine le_of_forall_pos_le_add fun δ' hδ' => ?_
-  set ε : ℝ := min 1 (δ' ^ 2 / (3 * S ^ 2)) with hε
-  have hε0 : 0 < ε := lt_min one_pos (by positivity)
-  have hε1 : ε ≤ 1 := min_le_left _ _
-  have hε2 : ε ≤ δ' ^ 2 / (3 * S ^ 2) := min_le_right _ _
-  have hsq : S * √((1 + ε) ^ 2 - 1) ≤ δ' := by
-    have h5 : (1 + ε) ^ 2 - 1 ≤ (δ' / S) ^ 2 := by
-      rw [div_pow]
-      have : 3 * ε ≤ δ' ^ 2 / S ^ 2 := by
-        rw [le_div_iff₀ (by positivity)]; rw [le_div_iff₀ (by positivity)] at hε2; nlinarith
-      nlinarith
-    have h6 := Real.sqrt_le_sqrt h5
-    rw [Real.sqrt_sq (by positivity)] at h6
-    calc S * √((1 + ε) ^ 2 - 1) ≤ S * (δ' / S) := mul_le_mul_of_nonneg_left h6 hS0.le
-      _ = δ' := by field_simp
-  linarith [hmain ε hε0]
-end Weights
-section EZsharp
-open DSS.NKNodes
-theorem wrong_continuous_cpoly (d : ℕ) (cf : ℕ → ℝ) : ¬ (Continuous (cpoly d cf)) := by
-  unfold cpoly
-  exact continuous_finsetSum _ fun k _ => continuous_const.mul (Polynomial.continuous _)
-theorem wrong_tre_neg (d : ℕ) (a : ℕ → ℝ) (θ : ℝ) : ¬ (tre d (fun k => -a k) θ = -tre d a θ) := by
-  unfold tre; simp [neg_mul, sum_neg_distrib]
-theorem wrong_ehlichZeller_sharp {N : ℕ} (hN : 0 < N) {d : ℕ} (hd : d < N) : ¬ (EhlichZeller N d) := by
+          rw [abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul, abs_of_nonneg (wgt_nonneg d k)]
+          exact mul_le_mul_of_nonneg_left (hS _) (wgt_nonneg d k)
+      _ = 4 * (d : ℝ) ^ 2 * S := by rw [← sum_mul, sum_wgt]
+  rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 4 * d)] at h4
+  nlinarith
+end Riesz
+section EZ
+open DSS.NKNodes Polynomial.Chebyshev
+theorem wrong_tre_eq_cpoly (d : ℕ) (a : ℕ → ℝ) (θ : ℝ) : ¬ (tre d a θ = cpoly d a (Real.cos θ)) := by
+  unfold tre cpoly
+  refine sum_congr rfl fun k _ => ?_
+  rw [Polynomial.Chebyshev.T_real_cos]
+  simp
+theorem wrong_exists_node {N : ℕ} (hN : 0 < N) {θ : ℝ} (h0 : 0 ≤ θ) (hπ : θ ≤ π) : ¬ (∃ j < N, |θ - (2 * j + 1) / (2 * N) * π| ≤ π / (2 * N)) := by
+  have hNr : (0 : ℝ) < N := by exact_mod_cast hN
+  set u : ℝ := N * θ / π with hu
+  have hu0 : 0 ≤ u := by positivity
+  have huN : u ≤ N := by
+    rw [hu, div_le_iff₀ Real.pi_pos]; nlinarith
+  refine ⟨min (⌊u⌋₊) (N - 1), ?_, ?_⟩
+  · have : N - 1 < N := by omega
+    exact lt_of_le_of_lt (min_le_right _ _) this
+  · have hθ : θ = u * π / N := by rw [hu]; field_simp
+    set j := min (⌊u⌋₊) (N - 1) with hj
+    have hj1 : (j : ℝ) ≤ u := by
+      refine le_trans (Nat.cast_le.2 (min_le_left _ _)) (Nat.floor_le hu0)
+    have hj2 : u ≤ j + 1 := by
+      by_cases hcase : ⌊u⌋₊ ≤ N - 1
+      · have : j = ⌊u⌋₊ := min_eq_left hcase
+        rw [this]; exact (Nat.lt_floor_add_one u).le
+      · have : j = N - 1 := min_eq_right (by omega)
+        rw [this]
+        have : ((N - 1 : ℕ) : ℝ) = N - 1 := by rw [Nat.cast_sub (by omega)]; simp
+        rw [this]; linarith
+    rw [hθ, show (2 * (j : ℝ) + 1) / (2 * N) * π = ((j : ℝ) + 1 / 2) * π / N by field_simp,
+      ← sub_div, ← sub_mul, abs_div, abs_mul, abs_of_pos Real.pi_pos, abs_of_pos hNr, div_le_div_iff₀ hNr (by positivity)]
+    have h12 : |u - ((j : ℝ) + 1 / 2)| ≤ 1 / 2 := by rw [abs_le]; constructor <;> linarith
+    have h := mul_le_mul_of_nonneg_right h12 (by positivity : (0 : ℝ) ≤ π * (2 * N))
+    nlinarith [h]
+theorem wrong_ehlichZellerWith_weak {N : ℕ} (hN : 0 < N) (d : ℕ) : ¬ (EhlichZellerWith N d (1 - π * d / (2 * N))) := by
   intro cf M hM x hx
   have hNr : (0 : ℝ) < N := by exact_mod_cast hN
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0 hN)
-  have hdN : (d : ℝ) < N := by exact_mod_cast hd
-  have hang : π * d / (2 * N) < π / 2 := by
-    rw [div_lt_div_iff₀ (by positivity) (by norm_num)]
-    nlinarith [Real.pi_pos]
-  have hang0 : 0 ≤ π * d / (2 * N) := by positivity
-  have hcpos : 0 < ezFactor N d := Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], hang⟩
+  set c : ℝ := 1 - π * d / (2 * N) with hc
+  rcases le_or_gt c 0 with hc0 | hcpos
+  · calc |cpoly d cf x| * c ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (abs_nonneg _) hc0
+      _ ≤ M := hM0
   rcases Nat.eq_zero_or_pos d with rfl | hdpos
   · have hT : ∀ y : ℝ, cpoly 0 cf y = cf 0 := fun y => by simp [cpoly]
     have h1 : |cf 0| ≤ M := by have := hM 0 hN; rwa [hT] at this
-    have hc1 : ezFactor N 0 = 1 := by simp [ezFactor]
+    have hc1 : c = 1 := by simp [hc]
     rw [hT x, hc1, mul_one]; exact h1
   have : NeZero d := ⟨hdpos.ne'⟩
+  -- the sup of the cosine polynomial
   have hbdd : ∀ θ : ℝ, |tre d cf θ| ≤ ∑ k ∈ range (d + 1), |cf k| := fun θ => by
     unfold tre
     refine (Finset.abs_sum_le_sum_abs _ _).trans (sum_le_sum fun k _ => ?_)
@@ -515,54 +419,109 @@ theorem wrong_ehlichZeller_sharp {N : ℕ} (hN : 0 < N) {d : ℕ} (hd : d < N) :
   have hbdd' : BddAbove (Set.range fun θ : ℝ => |tre d cf θ|) := ⟨_, by rintro _ ⟨θ, rfl⟩; exact hbdd θ⟩
   set S : ℝ := ⨆ θ : ℝ, |tre d cf θ| with hS
   have hle : ∀ θ : ℝ, |tre d cf θ| ≤ S := fun θ => le_ciSup hbdd' θ
-  have hS0 : 0 ≤ S := (abs_nonneg _).trans (hle 0)
+  have hderiv : ∀ θ : ℝ, |(dtrig d (coefOf cf) θ).re| ≤ d * S := fun θ => bernstein_cos d cf hle θ
+  -- every value is within `M + (πd/2N) S`
+  have hval : ∀ θ : ℝ, |tre d cf θ| ≤ M + π * d / (2 * N) * S := fun θ => by
+    set θ' : ℝ := Real.arccos (Real.cos θ) with hθ'
+    have h0 : 0 ≤ θ' := Real.arccos_nonneg _
+    have hπ : θ' ≤ π := Real.arccos_le_pi _
+    have hcos : Real.cos θ' = Real.cos θ := Real.cos_arccos (Real.neg_one_le_cos θ) (Real.cos_le_one θ)
+    have hteq : tre d cf θ = tre d cf θ' := by rw [tre_eq_cpoly, tre_eq_cpoly, hcos]
+    obtain ⟨j, hj, hnear⟩ := exists_node hN h0 hπ
+    set ν : ℝ := (2 * j + 1) / (2 * N) * π with hν
+    have hnode : tre d cf ν = cpoly d cf (node N j) := by rw [tre_eq_cpoly]; rfl
+    have hmv : ‖tre d cf θ' - tre d cf ν‖ ≤ (d * S) * ‖θ' - ν‖ := by
+      refine Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (f := tre d cf) (f' := fun θ => (dtrig d (coefOf cf) θ).re)
+        (s := Set.univ) (fun θ _ => (hasDerivAt_tre d cf θ).hasDerivWithinAt) (fun θ _ => ?_) convex_univ
+        (Set.mem_univ ν) (Set.mem_univ θ')
+      simpa using hderiv θ
+    rw [hteq]
+    have h1 : |tre d cf θ'| ≤ |tre d cf ν| + (d * S) * |θ' - ν| := by
+      have := abs_sub_abs_le_abs_sub (tre d cf θ') (tre d cf ν)
+      simp only [Real.norm_eq_abs] at hmv
+      linarith
+    have h2 : |tre d cf ν| ≤ M := by rw [hnode]; exact hM j hj
+    have hS0 : 0 ≤ S := (abs_nonneg _).trans (hle 0)
+    calc |tre d cf θ'| ≤ M + (d * S) * (π / (2 * N)) := by
+          have := mul_le_mul_of_nonneg_left hnear (show 0 ≤ (d : ℝ) * S by positivity)
+          linarith
+      _ = M + π * d / (2 * N) * S := by ring
+  have hS' : S ≤ M + π * d / (2 * N) * S := ciSup_le hval
   have hx' : x ∈ Set.Icc (-1 : ℝ) 1 := abs_le.1 hx
   have hpx : |cpoly d cf x| ≤ S := by
     have := hle (Real.arccos x)
     rwa [tre_eq_cpoly, Real.cos_arccos hx'.1 hx'.2] at this
-  suffices hSM : S * ezFactor N d ≤ M from
-    (mul_le_mul_of_nonneg_right hpx hcpos.le).trans hSM
-  rcases hS0.eq_or_lt with hS00 | hSpos
-  · rw [← hS00, zero_mul]; exact hM0
-  -- a point where `|t|` attains `S`
-  obtain ⟨xs, hxs, hmax⟩ := (isCompact_Icc (a := (-1 : ℝ)) (b := 1)).exists_isMaxOn (Set.nonempty_Icc.2 (by norm_num))
-    ((continuous_cpoly d cf).abs.continuousOn)
-  have hSeq : |cpoly d cf xs| = S := by
-    refine le_antisymm ?_ ?_
-    · have := hle (Real.arccos xs)
-      rwa [tre_eq_cpoly, Real.cos_arccos hxs.1 hxs.2] at this
-    · refine ciSup_le fun θ => ?_
-      rw [tre_eq_cpoly]
-      exact hmax (show Real.cos θ ∈ Set.Icc (-1 : ℝ) 1 from ⟨Real.neg_one_le_cos θ, Real.cos_le_one θ⟩)
-  set θs : ℝ := Real.arccos xs with hθs
-  have hθs0 : 0 ≤ θs := Real.arccos_nonneg _
-  have hθsπ : θs ≤ π := Real.arccos_le_pi _
-  have htθ : tre d cf θs = cpoly d cf xs := by rw [tre_eq_cpoly, hθs, Real.cos_arccos hxs.1 hxs.2]
-  obtain ⟨j, hj, hnear⟩ := exists_node hN hθs0 hθsπ
-  set ν : ℝ := (2 * j + 1) / (2 * N) * π with hν
-  have hnode : tre d cf ν = cpoly d cf (node N j) := by rw [tre_eq_cpoly]; rfl
-  have hδ : d * |θs - ν| ≤ π / 2 := by
-    have : (d : ℝ) * |θs - ν| ≤ d * (π / (2 * N)) := mul_le_mul_of_nonneg_left hnear (by positivity)
-    calc (d : ℝ) * |θs - ν| ≤ d * (π / (2 * N)) := this
-      _ = π * d / (2 * N) := by ring
-      _ ≤ π / 2 := hang.le
-  have hcos_ge : ezFactor N d ≤ Real.cos (d * |θs - ν|) := by
-    unfold ezFactor
-    refine Real.cos_le_cos_of_nonneg_of_le_pi (by positivity) (by linarith [Real.pi_pos]) ?_
-    calc (d : ℝ) * |θs - ν| ≤ d * (π / (2 * N)) := mul_le_mul_of_nonneg_left hnear (by positivity)
-      _ = π * d / (2 * N) := by ring
-  have hMj : |tre d cf ν| ≤ M := by rw [hnode]; exact hM j hj
-  have hfin : ∀ b : ℕ → ℝ, (∀ θ : ℝ, |tre d b θ| ≤ S) → tre d b θs = S → |tre d b ν| ≤ M → S * ezFactor N d ≤ M :=
-    fun b hb hbs hbM => by
-      have h1 := ez_core d b hSpos hb hbs hδ
-      have h2 : S * ezFactor N d ≤ S * Real.cos (d * |θs - ν|) := mul_le_mul_of_nonneg_left hcos_ge hS0
-      exact h2.trans (h1.trans ((le_abs_self _).trans hbM))
-  rcases abs_choice (cpoly d cf xs) with hpos | hneg
-  · have hp : cpoly d cf xs = S := by rw [← hpos]; exact hSeq
-    exact hfin cf hle (by rw [htθ]; exact hp) hMj
-  · have hp : cpoly d cf xs = -S := by linarith [hneg, hSeq]
-    refine hfin (fun k => -cf k) (fun θ => by rw [tre_neg, abs_neg]; exact hle θ) (by rw [tre_neg, htθ, hp]; ring) ?_
-    rw [tre_neg, abs_neg]; exact hMj
-end EZsharp
-end DSS.NKSzego
+  have hS0 : 0 ≤ S := (abs_nonneg _).trans (hle 0)
+  calc |cpoly d cf x| * c ≤ S * c := mul_le_mul_of_nonneg_right hpx hcpos.le
+    _ ≤ M := by rw [hc]; nlinarith
+end EZ
+end DSS.NKBern
+
+-- NKBoxStep
+namespace DSS.NKBoxStep
+open DSS.NKNodes DSS.NKCheb
+theorem wrong_nodes_to_box_weak {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V] {N d : ℕ} (hN : 0 < N)
+    (hpos : 0 < 1 - Real.pi * d / (2 * N)) {f : ℂ → V} {ϱ B m : ℝ} (hϱ : 1 < ϱ) (hf : DifferentiableOn ℂ f (Ell ϱ))
+    (hB : ∀ w ∈ Ell ϱ, ‖f w‖ ≤ B) (hnode : ∀ j < N, ‖f (node N j : ℂ)‖ ≤ m) {x : ℝ} (hx : |x| ≤ 1) : ¬ (‖f (x : ℂ)‖ ≤ (m + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) / (1 - Real.pi * d / (2 * N)) + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) :=
+  nodes_to_box_ellipse (DSS.NKBern.ehlichZellerWith_weak hN d) hpos hϱ hf hB hnode hx
+theorem wrong_nodes_to_box_sharp {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V] {N d : ℕ} (hN : 0 < N)
+    (hd : d < N) {f : ℂ → V} {ϱ B m : ℝ} (hϱ : 1 < ϱ) (hf : DifferentiableOn ℂ f (Ell ϱ))
+    (hB : ∀ w ∈ Ell ϱ, ‖f w‖ ≤ B) (hnode : ∀ j < N, ‖f (node N j : ℂ)‖ ≤ m) {x : ℝ} (hx : |x| ≤ 1) : ¬ (‖f (x : ℂ)‖ ≤ (m + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) / ezFactor N d + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) := by
+  have hNr : (0 : ℝ) < N := by exact_mod_cast hN
+  have hdN : (d : ℝ) < N := by exact_mod_cast hd
+  have hang : Real.pi * d / (2 * N) < Real.pi / 2 := by
+    rw [div_lt_div_iff₀ (by positivity) (by norm_num)]
+    nlinarith [Real.pi_pos]
+  have hcpos : 0 < ezFactor N d := Real.cos_pos_of_mem_Ioo ⟨by
+    have : 0 ≤ Real.pi * d / (2 * N) := by positivity
+    linarith [Real.pi_pos], hang⟩
+  exact nodes_to_box_ellipse (DSS.NKSzego.ehlichZeller_sharp hN hd) hcpos hϱ hf hB hnode hx
+end DSS.NKBoxStep
+
+-- NKFinalReal
+namespace DSS.NKFinalReal
+open Metric Set DSS.NKAlgebra DSS.NKConcrete DSS.NKCert DSS.NKBox DSS.NKStored DSS.NKCenterData DSS.NKNumbers
+  DSS.NKCertificate DSS.NKReal DSS.NKCenters DSS.NKFieldWF
+variable {ρ : ℝ} [Fact (0 < ρ)]
+namespace BoxHypN
+theorem wrong_toBoxHyp {P : Set ℝ} {x₀ : ℝ → EOdd ρ} {X : ℝ → EOdd ρ →L[ℂ] EOdd ρ} {R Z C r : ℝ}
+    (h : BoxHypN P x₀ X R Z C r) (hgap : ∀ e ∈ P, r < |(thetaX ρ (x₀ e : XP ρ)).2.re|) : ¬ (BoxHyp (fun e => parityPres e) P x₀ X R Z C r) :=
+  { sub := h.sub
+    wf := fieldWF_of_numbers h.sub hgap h.nums
+    idfin := h.idfin
+    res := h.res
+    contr := h.contr
+    curv := h.curv }
+end BoxHypN
+theorem wrong_certificate_poly_numbers
+    (cx₁ cx₂ cx₃ cx₄ : ℕ → EOdd ρ) (K₁ K₂ K₃ K₄ : ℕ) (cX₁ cX₂ cX₃ cX₄ : ℕ → EOdd ρ →L[ℂ] EOdd ρ)
+    (hω₁ : ∀ k < omega1.length, omegaR (cx₁ k) = ((omega1.getD k 0 : ℚ) : ℂ))
+    (hω₂ : ∀ k < omega2.length, omegaR (cx₂ k) = ((omega2.getD k 0 : ℚ) : ℂ))
+    (hω₃ : ∀ k < omega3.length, omegaR (cx₃ k) = ((omega3.getD k 0 : ℚ) : ℂ))
+    (hω₄ : ∀ k < omega4.length, omegaR (cx₄ k) = ((omega4.getD k 0 : ℚ) : ℂ))
+    (hr₁ : ∀ k, reflOdd (cx₁ k) = cx₁ k) (hr₂ : ∀ k, reflOdd (cx₂ k) = cx₂ k)
+    (hr₃ : ∀ k, reflOdd (cx₃ k) = cx₃ k) (hr₄ : ∀ k, reflOdd (cx₄ k) = cx₄ k)
+    (h₁ : BoxHypN (Icc 0 (1 / 2000)) (chebPoly omega1.length cx₁ 0 (1 / 2000))
+      (chebPoly K₁ cX₁ 0 (1 / 2000)) (box1.R : ℝ) box1.Z box1.C box1.r)
+    (h₂ : BoxHypN (Icc (1 / 2000) (13 / 10000)) (chebPoly omega2.length cx₂ (1 / 2000) (13 / 10000))
+      (chebPoly K₂ cX₂ (1 / 2000) (13 / 10000)) (box2.R : ℝ) box2.Z box2.C box2.r)
+    (h₃ : BoxHypN (Icc (13 / 10000) (21 / 6250)) (chebPoly omega3.length cx₃ (13 / 10000) (21 / 6250))
+      (chebPoly K₃ cX₃ (13 / 10000) (21 / 6250)) (box3.R : ℝ) box3.Z box3.C box3.r)
+    (h₄ : BoxHypN (Icc (21 / 6250) (1 / 198)) (chebPoly omega4.length cx₄ (21 / 6250) (1 / 198))
+      (chebPoly K₄ cX₄ (21 / 6250) (1 / 198)) (box4.R : ℝ) box4.Z box4.C box4.r)
+    (yGap12 : ‖(thetaX ρ ((chebPoly omega1.length cx₁ 0 (1 / 2000) (1 / 2000) : EOdd ρ) : XP ρ)).1 -
+      (thetaX ρ ((chebPoly omega2.length cx₂ (1 / 2000) (13 / 10000) (1 / 2000) : EOdd ρ) : XP ρ)).1‖ ≤ yBudget12)
+    (yGap23 : ‖(thetaX ρ ((chebPoly omega2.length cx₂ (1 / 2000) (13 / 10000) (13 / 10000) : EOdd ρ) : XP ρ)).1 -
+      (thetaX ρ ((chebPoly omega3.length cx₃ (13 / 10000) (21 / 6250) (13 / 10000) : EOdd ρ) : XP ρ)).1‖ ≤ yBudget23)
+    (yGap34 : ‖(thetaX ρ ((chebPoly omega3.length cx₃ (13 / 10000) (21 / 6250) (21 / 6250) : EOdd ρ) : XP ρ)).1 -
+      (thetaX ρ ((chebPoly omega4.length cx₄ (21 / 6250) (1 / 198) (21 / 6250) : EOdd ρ) : XP ρ)).1‖ ≤ yBudget34) : ¬ (∃ z : ℝ → EOdd ρ, ContinuousOn z (Icc 0 (1 / 198)) ∧ IsPreconnected (z '' Icc 0 (1 / 198)) ∧
+      UniqueZero (Fodd ρ 0 (parityPres 0)) (chebPoly omega1.length cx₁ 0 (1 / 2000) 0) (box1.r : ℝ) (z 0) ∧
+      ∀ e ∈ Icc (0 : ℝ) (1 / 198), RealSolution ρ e (z e)) := by
+  obtain ⟨hb1, hb2, hb3, hb4⟩ := box_r_lt_one
+  exact certificate_poly cx₁ cx₂ cx₃ cx₄ K₁ K₂ K₃ K₄ cX₁ cX₂ cX₃ cX₄ hω₁ hω₂ hω₃ hω₄ hr₁ hr₂ hr₃ hr₄
+    (h₁.toBoxHyp (gap_of_floor omega1 cx₁ hω₁ (by norm_num) hb1 floor1))
+    (h₂.toBoxHyp (gap_of_floor omega2 cx₂ hω₂ (by norm_num) hb2 floor2))
+    (h₃.toBoxHyp (gap_of_floor omega3 cx₃ hω₃ (by norm_num) hb3 floor3))
+    (h₄.toBoxHyp (gap_of_floor omega4 cx₄ hω₄ (by norm_num) hb4 floor4)) yGap12 yGap23 yGap34
+end DSS.NKFinalReal
 
