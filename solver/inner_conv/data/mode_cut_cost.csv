@@ -1,0 +1,3 @@
+J,N,n,prec,m_measured,m_full,steps,assembly_s,products_s,per_product_s,step_full_s,threads,total_h
+80,101,162,128,8,36,256,7.57,5.83,0.1619,139,12,0.82
+126,121,254,128,6,36,256,16.54,10.25,0.4881,412,12,2.44
