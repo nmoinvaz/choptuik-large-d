@@ -192,6 +192,16 @@ What is left of the 2.5e−14 is harmonic 2.5 of `d4(0)`, which first order puts
 A step's second-order error grows over the last panel by x^−(D−2): 2e13 at 0.8 and 2e21 at 0.7, D 140. So a nearer node
 keeps the digits but needs a start within about 1e−14. The walk's prediction for D 140 was 4e−13 off.
 
+**The loop that takes D 140 back.** Each round takes one whole step in the weak directions on the grid ending at 0.8
+(`--leap=1`), then solves the strong ones on the grid ending at 0.9, where the same factor is 2e6. A round takes 7 to 8
+min.
+
+| round | cut at 0.8 | max F after the leap | max F after the strong solve | Δ − delta_all.csv |
+|---|---|---|---|---|
+| start | – | – | 9e−55 | 7.2e−10 |
+| 1 | 1e−26 (`mu`) | 1.3e−4 | 6e−55 | −9.0e−11 |
+| 2 | 1e−31 (and harmonics 0.5, 1.5) | 6.5e−4 | 1.5e−54 | −2.6e−12 |
+
 ## What fails
 
 - **The Moebius variable** for the light cone's series, D 100, tail at ξ 0.7: 4.4e−26 against 4.7e−21 at order 90,
