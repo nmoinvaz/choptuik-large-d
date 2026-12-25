@@ -68,7 +68,7 @@ e = 1/(D − 2) the box is one point. *Certified* at the four D, with the truste
 | printed | proved by the text? | status |
 |---|---|---|
 | Δ ± radius, "inside" | yes: r_min is an existence radius, the enclosure is that of ω ± r_min | *certified* |
-| "same solution" (both joins) | yes, if the float64 `distance()` is the distance. The inflation (1 + 10⁻⁹), +10⁻²⁴ is stated in a comment, not derived. I checked it against `pack` (drops |z| ≤ 10⁻⁴⁰, keeps a remainder of about 10⁻³²), and the slack is 10² to 10⁴ everywhere (§5). | *certified*, with that constant argued |
+| "same solution" (both joins) | yes, if the float64 `distance()` is the distance. The inflation (1 + 10⁻⁹), +10⁻²⁴ is stated in a comment, not derived. I checked it against `pack` (drops |z| ≤ 10⁻⁴⁰, keeps a remainder of about 10⁻³²), and the slack of the joins is 7 to 100 (§5). | *certified*, with that constant argued |
 | "Delta balls overlap" | yes, arb | *certified*. It follows from the joins, so it is a check, not a second proof. |
 | |Y(0,1)| = 2.72 | no. It is the center's, not the solution's, and nothing in the text says the solution is not Y = 0. It is: Y = 0 is 2.7 away and r_max ≤ 1.6e-10. | not a claim |
 | e‖c‖² < ρ | for the center only | §3 |
@@ -293,5 +293,5 @@ control: no check of the form "break e and see it fail" exists for that term.
 2. `nk_box_second_point.py`: bound the change of c (`c_change_89.py`) in place of the center's ‖c‖, or state in its
    docstring that the cone line is the center's.
 3. A_finite_D.md: say that the cone line is the center's, and that the verdict does not test the join's distances at
-   these four D (slack of 7 to 10⁴, §5).
+   these four D (slack of 7 to 100, §5).
 4. Add a control to the point script's `--mutate` set that drops d from the join (it passes today).
