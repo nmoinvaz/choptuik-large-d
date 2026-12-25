@@ -15,9 +15,14 @@ later check.
 - **At D = ∞ the problem is a recursion of one line, that of connected chord diagrams with one number changed**, and 24
   smooth members exist there: computer-assisted, given Braaksma's theorem. The list itself is Clark and Pimentel's fluid
   list at w = 1 (below), known before by numerics.
-- **Conjecture, large r: one rule for the members at every large D**, N = (D − 2)/2 + m + 3/4 + b/r, and r_j² = 2j − 5/2
-  + 2b/r at D = ∞. Numerical evidence below; it would give infinitely many members at every large integer D. Not proved,
-  and no bound on "large" is known.
+- **Theorem A: infinitely many at every real D above some value, and at D = ∞, one for each large whole m at N = (D −
+  2)/2 + m + 3/4 + o(1).** Proved by hand in [NO_ECHO_LARGE_D.md](NO_ECHO_LARGE_D.md); an independent reader found no
+  gap ([review](NO_ECHO_LARGE_D_review.md)). Theorem B there: every real D > 3 outside a finite set, by hand, no reader
+  yet.
+- **Theorem C: infinitely many at every whole D ≥ 4.** Computer-assisted, in [NO_ECHO_WHOLE_D.md](NO_ECHO_WHOLE_D.md);
+  its independent review is not finished.
+- **The next term of the rule is numerical:** N = (D − 2)/2 + m + 3/4 + b(1 − Q/2)/r with b = 0.91026, and r_j² = 2j −
+  5/2 + 2b/r at D = ∞ (below).
 - **Late harmonics of the scalar at the center of the echoing solutions**: their size is 2√((D − 2)/(D − 1)) in proper
   time, for every solution and D tried. Numerical evidence with a reason.
 - Everything else is numerical evidence or conjecture, and is marked so where it stands.
@@ -125,13 +130,13 @@ cone side is g = Σ g_j ζ^j:
 - *Members.* At x = 2, 3, 5, 7, ..., 47 the late sign alternates (the band argument again, with ratios in [j, 3j]). The
   late constant S(x) is, up to a factor, the jump of the Borel sum, entire in x (Braaksma's theorem), and where it is 0
   the series converges. So there is a member in each of the 23 gaps, and with r = 1 there are 24. That they are
-  infinitely many is **not proved** at D = ∞.
+  infinitely many is Theorem A of [NO_ECHO_LARGE_D.md](NO_ECHO_LARGE_D.md).
 - *A guess that failed:* one member in each 2m < r² < 2m + 2. It holds up to m = 7; r_8² = 16.0189 and r_9² = 17.9894
   share the next gap, since r_j² − 2j falls toward −1/2.
 - **Conjecture:** as polynomials in x all g_j have only real zeros, all ≥ 1. FLINT isolates them: true for j = 6, 10,
   16, 24, 40, 60, 90, 140. Then all members are real and S has no other zeros. I have no proof.
 
-### Large r: a conjecture for every large D
+### Large r: the rule for every large D
 
 With u = (1 + w)² = QU, ψ = 1 − F/(1 + w), the plane system of Theorem 1 is
 
@@ -144,7 +149,9 @@ cone as C ∝ sin(π(N − n/2) − 3π/4 + O(1/r))/sin πN.
 **Conjecture.** (a) At D = ∞, r_j² = 2j − 5/2 + 2b/r + O(1/r²). (b) At finite D the members with large r are at N = n/2
 + m + 3/4 + b(1 − Q/2)/r + O(1/r²), m whole. (c) The late sign of Theorem 2's limit flips at n = 2m + 1/2 − b/√n +
 O(1/n), so at no large integer n, and there are infinitely many members at every large integer D. "Large" has no number
-here.
+here. *Since then* the leading terms are proved: (a) and (b) without their b terms by Theorem A, for every real D above
+some value and D = ∞, and (c) for n ≥ 996 in NO_ECHO_WHOLE_D.md (each flip within 0.37 of 2m + 1/2). The b terms are
+not.
 
 *Evidence* (`no_echo_infinity.py`, `no_echo_rule.py`), forecasts first, in the diary:
 - (a) Ten members, j = 16 to 128, extrapolate to −2.4999998, −2.4999998 and −2.5000008 for three choices of the first
