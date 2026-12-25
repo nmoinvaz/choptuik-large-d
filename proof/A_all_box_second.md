@@ -717,3 +717,60 @@ in AGENTS.md expects (raw `I361-box49-dh610`).
 **Stored values.** `nk_box_second_delta.py` finds all 216 stored rows with e in [0, 21/5000], 209 of
 hp/data/delta_all.csv and 7 of data/nk_runs.csv, inside the enclosures, each widened by the row's own error. 171 of them
 lie in this section's ranges. With every stored Δ multiplied by 1 + 10⁻⁸ it finds none and exits 1.
+
+## 16. D = 200: the constants on a disc in the right half-plane
+
+DRAFT16
+
+### Where section 15 stopped
+
+Section 15 has Lemma 1 failing first on the complex disc. The contraction constant of Lemma 1 is the derivative of
+its chain at a zero error,
+
+```math
+q=d\Big[(1+\varepsilon_1\rho\|E\|)\,e^{\rho\|E\|/2}\,\varepsilon\rho\|Z\|\,\beta\|Y\|\,\tfrac{\rho}{2}\|c\|
++\varepsilon_1\rho(\|P\|+2\|E\|)\Big],\qquad d=\frac1{1-\varepsilon_1(2J+4)} .
+```
+
+The first term is the chain dE → dc → dZ → dP; the second is E's own right side. At e = 0.0046, the largest e of a
+disc of radius 5.25×10⁻⁴ about 0.004075, the factors and the columns of the linearized map dE → dG are:
+
+DRAFT16TABLE
+
+(`nk_box_second_lemma1.py`, [nk_box_second_lemma1.csv](../solver/inner_conv/data/nk_box_second_lemma1.csv). The
+measured values are the largest norms over unit columns at the real point e = 0.0046 of the disc, so they are lower
+bounds of the sup over the disc.) Two factors carry the growth with J and e: d, which is above 2 and grows with J,
+and e^{ρ‖E‖/2}, about 2.7. The measured multiplier of E's equation never exceeds 1.
+
+### Lemma 10: the multiplier on the disc
+
+**Lemma 10.** Let 0 ≤ R ≤ m, m + R < 1 and |e − m| ≤ R. Then for every integer p ≥ 0
+
+```math
+\Big|\frac{1}{1+e_1(2p+2)}\Big|\le 1,\qquad\Big|\frac{1}{(1-e)(1+e_1(2p+2))}\Big|\le 1 .
+```
+
+*Proof.* e₁ = e/(1 − e), so 1 + e₁(2p+2) = (1 + (2p+1)e)/(1 − e). The disc lies in Re e ≥ m − R ≥ 0, so
+|1 + (2p+1)e| ≥ Re(1 + (2p+1)e) ≥ 1. The second quantity is 1/|1 + (2p+1)e|, which is at most 1. The first is
+|1 − e|/|1 + (2p+1)e|, and |1 − e| ≤ (1 − m) + |e − m| ≤ 1 − m + R ≤ 1. ∎
+
+So on such a disc d = 1 and κ = 1 in Lemmas 1, 3 and 4, at every power, in place of d = 1/(1 − ε₁(2J+4)) and
+κ = d/(1 − e_r) of section 7. Lemma 4's condition ε₁(2J+4) < 1 is not needed: the denominators 1 + e₁(2p+2) do not
+vanish. The other constants of section 7 stand, with e_r = m + R: ε = e_r and ε₁ = e_r/(1 − e_r) ≥ |e|/|1 − e|. Now J
+does not enter the contraction constant at all, except through the norms of the fields up to power J + 1.
+
+The disc of section 7 was taken as a bound on |e| alone, which allows the pole at e₁ = −1/(2p+2). That pole lies on the
+negative axis, and a disc about m with R ≤ m stays in Re e ≥ 0.
+
+### The program
+
+[nk_box_second_wide.py](../solver/inner_conv/nk_box_second_wide.py) imports the program of sections 12 to 15 and
+changes two things.
+
+- On the disc it takes Lemma 10's constants. It refuses a disc with R > m, m + R ≥ 1 or R ≤ h.
+- It forms the near columns in groups of harmonics, so that the arrays of one group only are held at a time. Each
+  column's bound is that of section 7: the block of A† comes from the group with |ν| ≤ M, and the rounding term
+  γ_{2n+20} is per column.
+
+It also checks that Lemma 9's Cauchy radii stay below ω̲ − r_* (finding 2 of the review of section 15). Its `cover`
+takes the records of the earlier program by their hash. The earlier file is unchanged.
