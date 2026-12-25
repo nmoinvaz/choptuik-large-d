@@ -253,6 +253,15 @@ solution was solved (numerical evidence, conditional on Conjecture 1). σ₀…�
   A zero shifted by 0.005 fails. Noise of 10⁻⁶ fails too, on the Kummer family by one seed of three only.
 - **With the number of coefficients** the crossing is 1.1852 ± 0.0022 (20), 1.1856 ± 0.0025 (21), 1.1870 ± 0.0016 (22)
   and 1.1869 ± 0.0008 (23). Below 20 the ± is not defined. Each ± is over approximant choices, not an error bound.
+- **Coefficients 24 to 27 (K 53, raw `I1326-win2-s1z`).** The crossing is 1.18684 ± 0.00050 with 24 and 1.18666 ±
+  0.00034 with 25, and the solves' 1.186670 lies in both. With 26 it is 1.18657 ± 0.00009, which leaves the solves'
+  value out by 2×10⁻⁵, but one approximant alone is admitted at 1.20, so the ± has no spread there. With 27 none is
+  admitted at 1.19 and there is no answer. The forecast written before the run asked for one at 27, so it is undecided.
+- **Why it stops.** The reported relative errors are 2×10⁻¹³ at σ₂₂ and 10⁻¹¹ to 4×10⁻¹¹ from σ₂₃ on. The approximants
+  predict each next coefficient better up to n = 22 and worse after it. Planted in the arc family, these errors leave an
+  answer on 10 seeds of 10 with 22 coefficients, on 8, 3 and 1 with 23, 24 and 25, and on none with 26 and 27. Every
+  answer given is within 8×10⁻⁵ of the planted zero. An error of 4×10⁻¹¹ in all coefficients does no such harm
+  (`solver/independent_second_zero/late_coeffs.py`). Going further needs σ₂₃ and later to about 10⁻¹³.
 - **The fourth zero** (x ≈ 24.4, ω/ω∞ ≈ 1.27) is out of reach of these data. On the stored nodes near 1.10 only 3 to 17
   of 52 plain sums are admitted, and their median depends on the start. A planted fourth zero needs nodes 1.26, 1.27,
   1.28 and 35 coefficients (K 69) with the plain sums. Differential approximants were not tried on it.
