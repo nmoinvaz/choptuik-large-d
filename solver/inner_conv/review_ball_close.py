@@ -239,6 +239,49 @@ def cmd_flatrun(path, outdir):
     r2 = mc.cmd_run(path, os.path.join(outdir, "flat.npz")); return r or r2
 
 
+def cmd_omega(path, cache):
+    """item 4: the bound a_Omega of mode_cut (cell sums of the matrix du (|C| + D) against the rows and column bounds) against the true sup over the circle of |(z - M)^-1 (M(u') - M(u))|, fields fixed and only the factor
+    u = 1/omega of A = u (C - D) changed, at a head where float64 resolves it (J = --J, default 20; |R| about 2e7).  The program's a_Omega is for the radius dom = --abs (1.37e-20); both sides are linear in dom, so the true value is scaled
+    to that radius.  CACHE is a profile made by `mode_cut.py logprofile CENTRE --Js=J --Ns=N ...` with the author's flags (made here if missing).  Exit 0 if the bound is at or above the true value.
+    --mutate=tiny divides the bound by 1e6 (the check must fail)"""
+    import numpy as np
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    J = int(KW.get("J", 20)); N = int(KW.get("N", 41)); K = int(KW.get("K", 128)); R0 = KW.get("abs", "1.37e-20")
+    common = ["--af=0.2", "--q=0.8", f"--abs={R0}", "--tailmult=2e4", "--kappa=1e-4", "--JM=128", "--nth=1200", "--sigmas=0.05,0.1,0.15,0.2,0.3,0.4,0.5,0.6", f"--Js={J}", f"--Ns={N}", f"--Nmax={N}", f"--K={K}", "--h2=plain", "--h3=extend", "--h2env=147:1:0.2231"]
+    sys.argv = ["mode_cut.py"] + common
+    import mode_cut as mc
+    ms, mt = mc.import_modules()
+    if not os.path.exists(cache): mc.KW["out"] = cache; mc.cmd_logprofile(path)
+    F = ms.fld(path); prof = np.load(cache); om = F["om"]; r = math.exp(-0.1 * math.pi / om); Cm, Dm, _ = mc.head_matrices(ms, F, J, N)
+    rows = mc.criterion(ms, F, Cm, Dm, J, N, J, prof, r, K=K, Ns=[N]); d = rows[-1]; aom = d["aom"] / (1e6 if MUT == "tiny" else 1.0); say(f"J {J} N {N}: program: a_Omega {d['aom']:.4e}, a_dat {d['adat']:.3e}, |R|sup {d['Rnorm']:.3e}, count outside {d['sd']}")
+    C, D, M, P = mc.head_data(ms, F, Cm, Dm, J, N, J, N, K)
+    zs = r * np.exp(1j * np.linspace(0, 2 * math.pi, 400, endpoint=False)); worst = []
+    for eps in (1e-4, 1e-5):
+        om2 = om * (1 + eps); M2 = mc.monodromy(mc.A_of(C, D, om2), K)[0]; E = M2 - M; domeq = eps * om
+        sup = max(float(np.linalg.norm(np.linalg.solve(z * np.eye(len(M)) - M, E), 2)) for z in zs); worst.append(sup / domeq * float(R0))
+        say(f"  true sup_z |R (M(omega (1 + {eps:g})) - M)| = {sup:.4e}, per unit of dom: {sup / domeq:.4e}; scaled to dom = {R0}: {worst[-1]:.4e}")
+    ok = aom >= max(worst); say(f"bound {aom:.4e} vs true {max(worst):.4e} (ratio {aom / max(worst):.1f})"); say(("PASS" if ok else "FAIL") + " omega" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
+def cmd_lemmaE(path, fpath):
+    """item 5: the sums per power of the centre's fields c, W, Z, G (sigma = 0) as mode_tail.sequences (the window, powers <= 128, with rounding and overflow allowances) and mode_cut.extend_tail (Lemma E, powers 129 to 800), against my ball
+    sums of the actual fields (`fields`: all harmonics, remainders carried).  Each of the author's values must be at or above mine at every power my balls reach (the author's are upper bounds); prints the worst ratio mine/theirs per field
+    and the values at the hand-over (powers 127 to 131).  --mutate=halveext halves the extension (the check must fail)"""
+    import numpy as np
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    sys.argv = ["mode_cut.py", "--q=0.8", "--abs=1.37e-20", "--JM=128"]
+    import mode_cut as mc
+    ms, mt = mc.import_modules(); rho, om, F, MF, JF = mt.load(path); n = mt.JE + 1; lim = JF - 2
+    tot, Ym, out = mt.sequences(F, MF, JF, rho, 0.0, n); ext = mc.extend_tail(out, rho, lim, JF, n, mt.INF)
+    d, Fb = load_fields(fpath); JE = d["JE"]; ok = True
+    if MUT == "halveext":
+        for k in ext: ext[k] = ext[k].copy(); ext[k][lim + 1:] *= 0.5
+    for k, e in (("c", "ce"), ("W", "We"), ("Z", "Ze"), ("G", "Ge")):
+        mine = np.array([float((Fb[k][j] + Fb[e][j]).upper()) for j in range(JE + 1)]); theirs = ext[k][:JE + 1]; ratio = mine / np.maximum(theirs, 1e-300); jw = int(np.argmax(ratio)); ok = ok and bool(ratio.max() <= 1.0)
+        say(f"{k}: worst mine/theirs {ratio.max():.4g} at power {jw} (window <= {lim}: {ratio[:lim + 1].max():.4g}; extension: {ratio[lim + 1:].max():.4g}); at 127..131 mine " + " ".join(f"{mine[j]:.3e}" for j in range(127, 132)) + " theirs " + " ".join(f"{theirs[j]:.3e}" for j in range(127, 132)))
+    say(("PASS" if ok else "FAIL") + " lemmaE" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
 def np_abs_sum(F):
     import numpy as np
     return np.abs(F["Y"]).sum(1)
@@ -247,7 +290,7 @@ def np_abs_sum(F):
 def main():
     if len(sys.argv) < 2: raise SystemExit(__doc__)
     cmd = sys.argv[1]; args = [a for a in sys.argv[2:] if not a.startswith("--")]
-    return {"fields": cmd_fields, "h2x": cmd_h2x, "tailw": cmd_tailw, "flatrun": cmd_flatrun}[cmd](*args)
+    return {"fields": cmd_fields, "h2x": cmd_h2x, "tailw": cmd_tailw, "flatrun": cmd_flatrun, "omega": cmd_omega, "lemmaE": cmd_lemmaE}[cmd](*args)
 
 
 if __name__ == "__main__": sys.exit(main())
