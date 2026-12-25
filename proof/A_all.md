@@ -130,9 +130,9 @@ A(cB(cY)) around x₀ in (δY, δω) is majorized by |X′A|·(1/ρ)·h(|δω|)�
 |iμA|, |iμ/(2j+2+iμω̄)| ≤ 1/ω̄. Its coefficients are positive, so its second derivatives at (r, r) bound those on the ball
 in any two directions h, k, and the majorant gives C_note, the largest of g″h, g′h′ and gh″ times |X′A|/ρ, for C. The
 programs do not use this value. They use Cauchy's estimate of the second derivative (`Point.curvature` in `nk_point.py`,
-the "Second derivative" paragraph of section 6), which is larger: at the second solution C_note is 1.001×10¹² and the run's C is
-1.20×10¹³, 12.0 times larger ([A_all_second_review.md](A_all_second_review.md) section 6, `check_C_361.py`). The
-inequality of Lemma 2 holds for the larger value, so it is the one that certifies.
+the "Second derivative" paragraph of section 6), which is larger: at the second solution C_note is 1.001×10¹² and the
+run's C is 1.20×10¹³, 12.0 times larger ([A_all_second_review.md](A_all_second_review.md) section 6, `check_C_361.py`).
+The inequality of Lemma 2 holds for the larger value, so it is the one that certifies.
 
 ## 4. What is computed, and how
 
