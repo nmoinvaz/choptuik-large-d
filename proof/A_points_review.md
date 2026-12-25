@@ -69,3 +69,26 @@ positive coefficients for the change of E, and it is a contraction. Cauchy's est
 
 The five classes (block, held by the matrices, high powers, high harmonics, ω) cover every column. Only μ > 0 is
 computed, since X′ commutes with the reflection μ → −μ.
+
+## 3. The second program
+
+`solver/inner_conv/review_points_89.py check` works from the equations of A_all.md section 1.
+
+- **Fields.** Each is a series in u whose coefficient at a power depends on lower powers only, so no fixed-point
+  iteration is needed. The coefficients up to u¹⁵⁰, with harmonics up to 180, are balls at 128 bits.
+- **Powers left out.** A contraction at a larger radius X₁ρ shows that E exists and lies close to its first 150
+  powers. The residual past u¹⁵⁰ is bounded from norms at a second, larger radius. The program searches for both
+  radii and fails if none closes.
+- **Columns.** The derivative obeys the same recursion. A column keeps 120 powers past its own, and the rest is bounded
+  by the operator's norm at X₁ρ.
+- **X.** A float64 inverse of the block matrix that the script builds itself. Its product with a ball vector carries a
+  bound for the radii and the rounding.
+
+It checks that \|X·F\| is below the certificate's R, and that each of 40 sample columns and the column of ω lies below
+the bound printed for its class (with the rounding of the printed digits). The sample holds ten columns of the block,
+ten next to it, ten more that the matrices of `nk_point.py` hold and ten past them. It then recomputes the closing
+inequality and Δ from those parts.
+
+At D = 175 it also reads the bound of every column that `nk_point.py` computed, recorded by `dump`, which runs that
+program unchanged. It checks that no column j ≤ J+1, μ ≤ M₂ is missing, that the printed maxima are theirs, and that
+each sample column lies below its own recorded bound.
