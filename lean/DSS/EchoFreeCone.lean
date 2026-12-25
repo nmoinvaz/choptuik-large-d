@@ -353,6 +353,38 @@ theorem cone_exists {κ N a b χb : ℝ} (hκ : 0 ≤ κ) (hN : 0 < N) (ha : 1 <
   rw [← this]
   exact hderiv y hy
 
+/-! ### q > 0 from (S2) -/
+
+/-- **q > 0.** (S2) is x q′ = (n − 1 + q)(P − q) with P = p² + m². If P > 0 on [a, b], n > 1 and q(a) > 0, then q > 0
+on [a, b]: at a zero of q, q′ = (n − 1) P/x > 0, so q cannot come down to 0 (the barrier argument of
+`pos_of_transversal` run in the other direction). q(a) > 0 for small a is the center's series (a hypothesis here). -/
+theorem q_pos {n a b : ℝ} {q P : ℝ → ℝ} (hn : 1 < n) (ha : 0 < a)
+    (hf : ∀ x ∈ Icc a b, HasDerivWithinAt q ((n - 1 + q x) * (P x - q x) / x) (Icc a b) x)
+    (hP : ∀ x ∈ Icc a b, 0 < P x) (hq : 0 < q a) : ∀ x ∈ Icc a b, 0 < q x := by
+  have hmaps : MapsTo (fun s : ℝ => a + b - s) (Icc a b) (Icc a b) := fun s hs =>
+    ⟨by linarith [hs.2], by linarith [hs.1]⟩
+  have h := pos_of_transversal (f := fun s => q (a + b - s))
+    (f' := fun s => -((n - 1 + q (a + b - s)) * (P (a + b - s) - q (a + b - s)) / (a + b - s))) (a := a) (b := b)
+    (fun s hs => by
+      have h1 : HasDerivWithinAt (fun s : ℝ => a + b - s) (-1) (Icc a b) s :=
+        ((hasDerivWithinAt_id s _).const_sub (a + b)).congr_deriv (by simp)
+      have h2 := (hf (a + b - s) (hmaps hs)).scomp s h1 hmaps
+      exact h2.congr_deriv (by simp))
+    (by simpa using hq)
+    (fun s hs hz => by
+      have hx : a + b - s ∈ Icc a b := hmaps hs
+      have hxp : 0 < a + b - s := by linarith [hx.1]
+      have hz' : q (a + b - s) = 0 := hz
+      simp only [hz']
+      have := hP _ hx
+      have h3 : 0 < (n - 1 + 0) * (P (a + b - s) - 0) / (a + b - s) :=
+        div_pos (mul_pos (by linarith) (by linarith)) hxp
+      linarith)
+  intro x hx
+  have := h (a + b - x) (hmaps hx)
+  simpa using this
+
+
 end
 
 end DSS.EchoFreeCone
