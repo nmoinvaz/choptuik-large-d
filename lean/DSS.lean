@@ -111,4 +111,7 @@ import DSS.ZEqChange
 import DSS.ZEqBridge
 import DSS.RobertsXiBranch
 import DSS.NKCert
+import DSS.NKBox
+import DSS.NKNumbers
+import DSS.NKStored
 import DSS.NKWeighted
