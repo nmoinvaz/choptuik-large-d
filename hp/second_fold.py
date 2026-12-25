@@ -12,7 +12,8 @@ the table's columns (D from 74).
 Prints each m and 1/m^2, and the D where a line through the last three 1/m^2 reaches 0 when they fall. Also prints where the
 two Deltas cross and the second's A there (cubics in s through the four nearest points). Exit 0: no fold called, 1: a fold
 called or a NaN in a slope. --mutate=fold bends the second solution's last points of the table onto a planted square-root
-branch (fold at n = 0.9 (D_min - 2), below the table's lowest D) and must exit 1.
+branch (fold at n = 0.9 (D_min - 2), below the table's lowest D) and must exit 1. Rows without an A (the finer grids below D 36, typed
+from a report) are left out.
 """
 import csv
 import os
@@ -85,7 +86,7 @@ def crossing(Ds, Y, A):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     o = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
-    rows = sorted(csv.DictReader(open(args[0])), key=lambda r: -float(r["D"]))
+    rows = sorted((r for r in csv.DictReader(open(args[0])) if r["A"]), key=lambda r: -float(r["D"]))
     Ds = [float(r["D"]) for r in rows]
     n = [d - 2 for d in Ds]
     Y = {"Delta": [float(r["Delta"]) for r in rows], "A": [float(r["A"]) for r in rows]}
