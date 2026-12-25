@@ -100,7 +100,7 @@ rc = [(float(r["D"]), float(abs(D(r["Choptuik"]) - D(r["RT"])))) for r in by if 
 tl = min(d for d, _, r in fin["1"] if r["method"].startswith("Choptuik")); has(f"third form: {len(rc)} dimensions, {min(rc)[0]} to {max(rc)[0]}, {max(t[1] for t in rc):.2e}; above 3.047 {max(up):.2e}; the others start at {tl}", "to $3.6\\times10^{-10}$ at $50$ dimensions from $3.0048$ to $100$", "to $2.3\\times10^{-13}$ at those above $3.047$", "below $D=3.0048$",
     ok=len(rc) == 50 and max(t[1] for t in rc) < 3.6e-10 and max(up) < 2.3e-13 and f"{min(rc)[0]:.4f}" == "3.0048" and max(rc)[0] == 100 and f"{tl:.4f}" == "3.0048")
 has("D = 4 against 80 digits", "$80$ digits, to $10^{-33}$", ok="| 4 | 64, quad | 1.0×10⁻³³ | 10⁻⁸⁰ |" in note("RT_FORMULATION.md"))
-has("225 stored solutions", "all $225$ stored solutions between $D=200$ and $299.6$", ok="has 225 stored solutions for" in " ".join((ROOT / "paper/math/main.tex").read_text(encoding="utf-8").split()))
+has("224 stored solutions", "all $224$ stored solutions between $D=200$ and $299.6$", ok="has 224 stored solutions for" in " ".join((ROOT / "paper/math/main.tex").read_text(encoding="utf-8").split()))
 has("growth 2^97 at D = 100", "$1.6\\times10^{29}$", ok=f"{2.0 ** 97:.1e}" == "1.6e+29")
 # further solutions
 cr = [(float(r["D"]), r) for r in best]; two = {t[0]: t[1] for t in fin["2"]}; one = {t[0]: t[1] for t in fin["1"]}
