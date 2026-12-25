@@ -57,12 +57,13 @@ S(a) := f(u_1; a)\quad\text{at one small fixed } u_1 > 0.
 ```
 
 **Which reading of S.** D1 (Δ ≡ 0) gives S = 0. The results below hold for every S(a) = 𝔐(a)f(u1; a) with 𝔐(a)
-invertible and continuous at a*, because S(a*) = 0 gives DS(a*) = 𝔐(a*)Df(a*). That covers the jumps at a point
-(Theorem A's J_D) and coefficients against a basis of fast solutions holomorphic in a (Lemma B4.P step 8). D2 is a
-property, not a function. D3 has the same zeros (A_stokes_link §3.2). Its limit c(a) is not shown here to be
-differentiable in a: that needs the limit to be uniform in a. For the linearized jump g below, D3's coefficient exists
-and solution ↦ coefficient is a bijection (Levinson, A_stokes_link §1.2), so a′ ↦ (coefficient of g) is injective.
-Section 8 reads that map from late coefficients, through a large-order relation that is not proved here.
+invertible and continuous at a*, because S(a*) = 0 gives DS(a*) = 𝔐(a*)Df(a*). That covers the jumps at a point (Theorem
+A's J_D, where 𝔐 is known to be invertible: M ≤ 7, lemma 6a) and coefficients against a basis of fast solutions
+holomorphic in a (Lemma B4.P step 8). D2 is a property, not a function. D3 has the same zeros (A_stokes_link §3.2). Its
+limit c(a) is not shown here to be differentiable in a: that needs the limit to be uniform in a. For the linearized jump
+g below, D3's coefficient exists and solution ↦ coefficient is a bijection (Levinson, A_stokes_link §1.2), so a′ ↦
+(coefficient of g) is injective. Section 8 reads that map from late coefficients, through a large-order relation that is
+not proved here.
 
 ## 2. The derivative of the sums (*proved*, given H1)
 

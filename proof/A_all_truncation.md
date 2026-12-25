@@ -369,6 +369,7 @@ beyond the box; the check of Lemma D is the one of section 6.
     M ≥ 35:       nk_point.py I361-modes/center/inf130.json inf 60 31 --Jc=130 --Mc=<min(71,M)> --cut=M --M2=<2M+2> --rho=41/1024 --goal=1e-20
     9 ≤ M < 35:   conv.py zero first 70 0.0402 5,7,…,M --out=START_M.npz
                   nk_point.py START_M.npz inf 60 <M−4> --Jc=130 --Mc=M --cut=M --M2=<2M+2> --rho=41/1024 --goal=1e-20
+    M = 9:        nk_point.py START_9.npz inf 60 9 --Jc=130 --Mc=9 --cut=9 --M2=9 --rho=41/1024 --goal=1e-20 --goal=1e-30 --dN=70
 
 **Forecast** (estimates: scaled from the pilot below and from the 824 s of the full run, which has Lm = 131 and 3163
 columns; only the pilot is measured). The arrays of `Matrices` have the shape (N₁ + 2) × (M + 2) × 62(M + 2) in

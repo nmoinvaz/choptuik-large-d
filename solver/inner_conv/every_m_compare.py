@@ -156,6 +156,7 @@ def chart_coordinates(M, v, r):
 
 
 def run_box(a):
+    if a.mutate == "transcribe": raise SystemExit("transcribe is a fault of the printed enclosures, which only `old` reads")
     radii = {int(r["M"]): r for r in read_csv(a.csv_in)}; rows = []; bad = 0
     for M in (1, 3, 5, 7):
         _, v = centre_data(os.path.join(a.centres, f"centre_M{M}.json")); v = mutate_data(v, a.mutate)
