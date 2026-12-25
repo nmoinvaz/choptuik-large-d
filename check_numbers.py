@@ -285,10 +285,8 @@ def formula_dd():
     finally:
         os.chdir(cwd)
     txt = [("README.md", "above D = 30.2 it matches them to 5.8×10⁻⁸"),
-           ("notes/FORMULA_FORMS.md", "| 30.2 – 67.77, never seen by the fit | ≤ 5.8×10⁻⁸ |"),
-           ("paper/physics/main.tex", "$5.8\\times10^{-8}$ to $D = 61$")]
-    t2 = [("notes/FORMULA_FORMS.md", "2.7×10⁻⁹ or better on 8.25 ≤ D ≤ 21, 7.5×10⁻⁹ up to D = 30, and 5.8×10⁻⁸ from there to"),
-          ("paper/physics.main.tex".replace(".main", "/main"), "the formula holds to $2.7\\times10^{-9}$ on\n$8.25$--$21$, $7.5\\times10^{-9}$ to $D = 30$")]
+           ("notes/FORMULA_FORMS.md", "| 30.2 – 67.77, never seen by the fit | ≤ 5.8×10⁻⁸ |")]
+    t2 = [("notes/FORMULA_FORMS.md", "2.7×10⁻⁹ or better on 8.25 ≤ D ≤ 21, 7.5×10⁻⁹ up to D = 30, and 5.8×10⁻⁸ from there to")]
     return [("formula against the double-double points, D 30.2-67.77", err, 5.8e-8, 1e-9, txt),
             ("formula against the double-double points, D 8.25-21", bands[0], 2.7e-9, 1e-10, t2),
             ("formula against the double-double points, D 21-30", bands[1], 7.5e-9, 1e-10, t2),
@@ -698,7 +696,7 @@ def hopf_law():
 
 @check
 def formula_table():
-    """notes/FORMULA_FORMS.md "The rational formula" and paper/physics Table "Coefficients": every tabulated coefficient
+    """notes/FORMULA_FORMS.md "The rational formula": every tabulated coefficient
     equals the stored one (solver/data/formula_coefficients.json) in units of its last printed digit"""
     C = json.load(open(os.path.join(ROOT, "solver/data/formula_coefficients.json")))
     want = {"a": C["a"], "b": ["1"] + C["b"], "e": C["e"], "f": ["1"] + C["f"]}
@@ -718,9 +716,7 @@ def formula_table():
     out = []
     F = "notes/FORMULA_FORMS.md"
     sec = DOCS[F][DOCS[F].index("## The rational formula: coefficients"):].split("\n## ", 1)[0]
-    for doc, text, pat in ((F, sec, r"^\| (\d) \| ([^|]*) \| ([^|]*) \| ([^|]*) \| ([^|]*) \|$"),
-                           ("paper/physics/main.tex", DOCS["paper/physics/main.tex"],
-                            r"^(\d)\s*&\s*([^&]*?)\s*&\s*([^&]*?)\s*&\s*([^&]*?)\s*&\s*([^&]*?)\s*\\\\$")):
+    for doc, text, pat in ((F, sec, r"^\| (\d) \| ([^|]*) \| ([^|]*) \| ([^|]*) \| ([^|]*) \|$"),):
         rows = [m for m in (re.match(pat, l) for l in text.split("\n")) if m]
         rows = [m for m in rows if parse(m.group(2)) and re.match(r"[+-]\d\.\d{6,}", parse(m.group(2)))]
         worst, n = 0.0, 0
@@ -788,8 +784,8 @@ def ratio_law_drift():
 
 @check
 def css_critical():
-    """README "What is known about the selection" (the free complex scalar's critical solution), LARGE_D.md's D = 4 line and
-    paper/physics/main.tex's complex scalar paragraphs (#378): kappa_c(D) and the kappa = 0 CSS's oscillatory pair from
+    """README "What is known about the selection" (the free complex scalar's critical solution), LARGE_D.md's D = 4 line
+    (#378): kappa_c(D) and the kappa = 0 CSS's oscillatory pair from
     matter/css_critical.csv (solver/matter/export_css_critical.py, raw I377-mac, I376-mac and I95-mac), the D range of the
     imaginary-sector counts with no growing mode, and the gap of the CSS's gamma to HE95b's text (matter/published_compare.csv)"""
     rows = list(csv.DictReader(open(os.path.join(ROOT, "matter/css_critical.csv"))))
@@ -801,14 +797,12 @@ def css_critical():
     unshown = {float(r["D"]) for r in rows if r["kind"] == "imag"} - set(stable)
     pc = next(r for r in csv.DictReader(open(os.path.join(ROOT, "matter/published_compare.csv")))
               if r["model"] == "free complex scalar" and r["quantity"] == "gamma" and r["published"] == "0.387111")
-    R, P = "README.md", "paper/physics/main.tex"
-    kt = [(R, "κ_c = 0.0757 at D = 4, 0.110 at D = 40 and 0.114 at D = ∞"), (P, "$\\kappa_c = 0.0757$ at $D = 4$, rising"),
-          (P, "to $0.114$ at $D = \\infty$.")]
-    it = [(R, "D checked, 4 to 67: its imaginary sector"), (P, "checked from 4 to 67, as Gundlach found")]
-    ot = [(R, "up to 80, and at D = ∞, where it is λ = 0.537 ± 7.932i"), (P, "checked up to 80, and at $D = \\infty$, where it is $\\lambda = 0.537 \\pm 7.932i$")]
-    gt = [(R, "Its γ = 0.3871055 is 5.5×10⁻⁶ below their 0.387111 ± 0.000003, 1.8 times their stated error"),
-          (P, "whose $\\gamma = 0.3871055$ lies $5.5\\times10^{-6}$ below"), (P, "the published $0.387111 \\pm 0.000003$, 1.8 times its")]
-    d4t = [(R, "the oscillatory pair 0.2586698 ± 3.5022488i"), (P, "pair $\\lambda = 0.2586698 \\pm 3.5022488i$")]
+    R = "README.md"
+    kt = [(R, "κ_c = 0.0757 at D = 4, 0.110 at D = 40 and 0.114 at D = ∞")]
+    it = [(R, "D checked, 4 to 67: its imaginary sector")]
+    ot = [(R, "up to 80, and at D = ∞, where it is λ = 0.537 ± 7.932i")]
+    gt = [(R, "Its γ = 0.3871055 is 5.5×10⁻⁶ below their 0.387111 ± 0.000003, 1.8 times their stated error")]
+    d4t = [(R, "the oscillatory pair 0.2586698 ± 3.5022488i")]
     return [("kappa_c(D = 4)", kc["4.0"], 0.0757, 1e-4, kt), ("kappa_c(D = 40)", kc["40.0"], 0.110, 1e-3, kt),
             ("kappa_c(D = inf)", kc["inf"], 0.114, 1e-3, kt),
             ("Re of the kappa = 0 pair at D = inf", float(inf["re"]), 0.537, 1e-3, ot),
@@ -2049,10 +2043,10 @@ def quadform_tables(shift=None, folder=None):
 def omega_quotes():
     w = 2 * math.pi / DINF
     dw = 2 * math.pi * BAR / DINF ** 2
-    ref = 2 * math.pi / 1.64389375   # the codes' reference value (README Theorem A(M = 1), paper/math Section numbers)
+    ref = 2 * math.pi / 1.64389375   # the codes' reference value (README Theorem A(M = 1))
     items = [("omega_inf = 2 pi / Delta_inf", w, 3.822135904, 1e-9, [("README.md", "3.822135904")]),
              ("the codes' reference 2 pi / 1.64389375 differs from 2 pi / Delta_inf by (relative)", abs(ref - w) / w, 2.8e-9, 0.1e-9,
-              [("README.md", "2.8×10⁻⁹ relative."), ("paper/math/main.tex", "$2\\pi/\\Dinf$ by $2.8\\times10^{-9}$ relative)")])]
+              [("README.md", "2.8×10⁻⁹ relative.")])]
     pat = re.compile(r"3\.822135904\s*(?:±|\\pm)\s*([0-9.]+)(?:\s*(?:×|\\times)\s*10\^?\{?([⁻\-−]?[0-9⁰¹²³⁴⁵⁶⁷⁸⁹]+)\}?)?")
     sup = str.maketrans("⁻⁰¹²³⁴⁵⁶⁷⁸⁹−", "-0123456789-")
     for doc in ("README.md", "paper/physics/main.tex", "paper/math/main.tex"):
@@ -2086,31 +2080,20 @@ def selection_range():
     lo17, hi17 = json.load(open(os.path.join(ROOT, "solver/inner_amp/planted_checks_k17.json")))["K17 combine"]["range17"]
     lo16, hi16 = json.load(open(os.path.join(ROOT, "solver/inner_amp/planted_checks_k16.json")))["K16 combine"]["range16"]
     dlo, dhi = DINF / hi, DINF / lo
-    txt = [("README.md", "ω*/ω∞ = 0.999975–1.00005, Δ∞ = 1.64387 ± 0.00006 (1.64381–1.64393)"),
-           ("paper/math/main.tex", "\\Dinf = 1.64387 \\pm 0.00006 \\qquad (1.64381\\text{--}1.64393)"),
-           ("paper/math/main.tex", "$\\omega^*/\\winf = 0.999975$--$1.00005$"),
-           ("paper/physics/main.tex", "$\\omega/\\omega_\\infty = 0.999975$--$1.00005$"),
-           ("paper/physics/main.tex", "\\Dinf = 1.64387 \\pm 0.00006")]
+    txt = [("README.md", "ω*/ω∞ = 0.999975–1.00005, Δ∞ = 1.64387 ± 0.00006 (1.64381–1.64393)")]
     t22 = [("README.md", "the twenty-two-order estimator range is 0.9999988–1.0000004"),
            ("notes/PLANTED_SELECTION.md", "  0.9999988–1.0000004.**"),
-           ("notes/PROOF_QUEUE.md", "K = 22 range 0.9999988–1.0000004"),
-           ("paper/math/main.tex", "the twenty-two-order estimator range is $0.9999988$--$1.0000004$")]
+           ("notes/PROOF_QUEUE.md", "K = 22 range 0.9999988–1.0000004")]
     t21 = [("README.md", "family, the ring-free sums) is 0.999998–1.000002 ([notes/PLANTED_SELECTION.md]"),
            ("notes/PLANTED_SELECTION.md", "**The hull is 0.999998–1.000002.**"),
-           ("notes/PROOF_QUEUE.md", "K = 21 range 0.999998–1.000002"),
-           ("paper/math/main.tex", "the twenty-one-order estimator range is $0.999998$--$1.000002$")]
+           ("notes/PROOF_QUEUE.md", "K = 21 range 0.999998–1.000002")]
     t20 = [("notes/PLANTED_SELECTION.md", "**The hull is 0.999997–1.000002.**"),
-           ("notes/PROOF_QUEUE.md", "K = 20 range 0.999997–1.000002"),
-           ("paper/math/main.tex", "the twenty-order estimator range is $0.999997$--$1.000002$")]
+           ("notes/PROOF_QUEUE.md", "K = 20 range 0.999997–1.000002")]
     t19 = [("notes/PLANTED_SELECTION.md", "**The hull is 0.999996–1.000004.**"),
-           ("notes/PROOF_QUEUE.md", "K = 19 range 0.999996–1.000004"),
-           ("paper/math/main.tex", "the nineteen-order estimator range is $0.999996$--$1.000004$")]
-    t18 = [("notes/PLANTED_SELECTION.md", "**The hull is 0.999992–1.000004.**"),
-           ("paper/math/main.tex", "the eighteen-order estimator range is $0.999992$--$1.000004$")]
-    t17 = [("notes/PLANTED_SELECTION.md", "**The hull is 0.999990–1.000009.**"),
-           ("paper/math/main.tex", "the seventeen-order estimator range is $0.999990$--$1.000009$")]
-    t16 = [("notes/PLANTED_SELECTION.md", "**The hull is 0.999980–1.000014.**"),
-           ("paper/math/main.tex", "the sixteen-order estimator range is $0.999980$--$1.000014$")]
+           ("notes/PROOF_QUEUE.md", "K = 19 range 0.999996–1.000004")]
+    t18 = [("notes/PLANTED_SELECTION.md", "**The hull is 0.999992–1.000004.**")]
+    t17 = [("notes/PLANTED_SELECTION.md", "**The hull is 0.999990–1.000009.**")]
+    t16 = [("notes/PLANTED_SELECTION.md", "**The hull is 0.999980–1.000014.**")]
     t2_22 = [("README.md", "(the last two orders alone give 0.9999984–1.0000016)"),
              ("notes/PLANTED_SELECTION.md", "the last two orders alone, reported as context by item 7, is 0.9999984–1.0000016")]
     t2_21 = [("notes/PLANTED_SELECTION.md", "the last two orders alone, reported as context by item 7, is 0.999997–1.000002")]
@@ -2428,7 +2411,7 @@ def k21_stages():
     import planted_k14 as K14
     sys.path.pop(0)
     import mpmath as mp
-    P, R, M = "notes/PLANTED_SELECTION.md", "README.md", "paper/math/main.tex"
+    P, R = "notes/PLANTED_SELECTION.md", "README.md"
     c = json.load(open(os.path.join(d, "planted_checks_k21.json")))
     cv, pc, rl, rt, cal, rc, pj, cb = (c[k] for k in ("K21 converge", "K21 plants check", "K21 real", "K21 ring test", "K21 calib",
                                                       "K21 recomplete", "K21 project", "K21 combine"))
@@ -2585,8 +2568,7 @@ def k21_stages():
     rf = list(cb["ring_free"].values())
     r20 = json.load(open(os.path.join(d, "planted_checks_k20.json")))["K20 combine"]["range20"]
     r19 = json.load(open(os.path.join(d, "planted_checks_k19.json")))["K19 combine"]["range19"]
-    rfs = [(P, "the ring-free completions, 0.999999998–1.000000009"), (R, "0.999999998–1.000000009. Calibrated on the planted functions"),
-           (M, "put the zero at $0.999999998$--$1.000000009$")]
+    rfs = [(P, "the ring-free completions, 0.999999998–1.000000009"), (R, "0.999999998–1.000000009. Calibrated on the planted functions")]
     out += [("K = 21 hull, low", cb["range21"][0], 0.999998, 1e-6, [(P, "**The hull is 0.999998–1.000002.**")]),
             ("K = 21 hull, high", cb["range21"][1], 1.000002, 1e-6, [(P, "**The hull is 0.999998–1.000002.**")]),
             ("K = 20 hull, low (13.9)", r20[0], 0.999997, 1e-6, [(P, "The K = 21 range lies inside the K = 20 one (0.999997–1.000002)")]),
@@ -2628,7 +2610,7 @@ def k22_stages():
     import planted_k14 as K14
     sys.path.pop(0)
     import mpmath as mp
-    P, R, M = "notes/PLANTED_SELECTION.md", "README.md", "paper/math/main.tex"
+    P, R = "notes/PLANTED_SELECTION.md", "README.md"
     c = json.load(open(os.path.join(d, "planted_checks_k22.json")))
     cv, pc, rl, rt, cal, rc, pj, cb = (c[k] for k in ("K22 converge", "K22 plants check", "K22 real", "K22 ring test", "K22 calib",
                                                       "K22 recomplete", "K22 project", "K22 combine"))
@@ -2786,8 +2768,7 @@ def k22_stages():
     rf = list(cb["ring_free"].values())
     r21 = json.load(open(os.path.join(d, "planted_checks_k21.json")))["K21 combine"]["range21"]
     r20 = json.load(open(os.path.join(d, "planted_checks_k20.json")))["K20 combine"]["range20"]
-    rfs = [(P, "the ring-free completions, 1.0000000019–1.0000000046"), (R, "1.0000000019–1.0000000046. Calibrated on the planted"),
-           (M, "put the zero at $1.0000000019$--$1.0000000046$")]
+    rfs = [(P, "the ring-free completions, 1.0000000019–1.0000000046"), (R, "1.0000000019–1.0000000046. Calibrated on the planted")]
     out += [("K = 22 hull, low", cb["range22"][0], 0.9999988, 1e-7, [(P, "  0.9999988–1.0000004.**")]),
             ("K = 22 hull, high", cb["range22"][1], 1.0000004, 1e-7, [(P, "  0.9999988–1.0000004.**")]),
             ("K = 22 arc range, low", cb["arc"][0], 0.9999988, 1e-7, [(P, "over the arc plants, 0.9999988–1.0000002")]),
@@ -3039,8 +3020,8 @@ def k19_stages():
         out.append((f"{name} sigma_19 error, worst node", max(rt[name]["sigma19_rel"]), hi, u, [(P, sub)]))
         out.append((f"{name} rejected", int(not rt[name]["survives"]), 1, 0.5, []))
     free = [rt[n]["sigma19_rel"] for n in ("C18-BP [6/12]", "C18-BP [7/11]", "C18-BP [8/10]", "C18-BP [9/9]")]
-    out += [("ring-free C18-BP sums, best sigma_19 prediction", min(min(f) for f in free), 4e-9, 1e-9, [(P, "predicted σ₁₉ to 4×10⁻⁹–6×10⁻⁸"), ("paper/math/main.tex", "predicted $\\sigma_{19}$ to $4\\times10^{-9}$--$6\\times10^{-8}$")]),
-            ("ring-free C18-BP sums, worst sigma_19 prediction", max(max(f) for f in free), 6e-8, 1e-8, [(P, "predicted σ₁₉ to 4×10⁻⁹–6×10⁻⁸"), ("paper/math/main.tex", "predicted $\\sigma_{19}$ to $4\\times10^{-9}$--$6\\times10^{-8}$")]),
+    out += [("ring-free C18-BP sums, best sigma_19 prediction", min(min(f) for f in free), 4e-9, 1e-9, [(P, "predicted σ₁₉ to 4×10⁻⁹–6×10⁻⁸")]),
+            ("ring-free C18-BP sums, worst sigma_19 prediction", max(max(f) for f in free), 6e-8, 1e-8, [(P, "predicted σ₁₉ to 4×10⁻⁹–6×10⁻⁸")]),
             ("ring-free C18-BP sums surviving", sum(rt[n]["survives"] for n in ("C18-BP [6/12]", "C18-BP [7/11]", "C18-BP [8/10]", "C18-BP [9/9]")), 4, 0.5, []),
             ("K = 18 rings rejected", sum(1 for n, v in rt.items() if isinstance(v, dict) and v.get("ring") and not v["survives"]), 10, 0.5,
              [(P, "All ten rings of the K = 18 generation are rejected by σ₁₉ under both readings")]),
@@ -3111,8 +3092,8 @@ def k19_stages():
            max(cal["18"]["all 28 arc plants"]["cells"]["arg"]["zero"][1], cal["18"]["BP family (12)"]["cells"]["arg"]["zero"][1]))
     out += [("K = 19 hull, low", cb["range19"][0], 0.999996, 1e-6, [(P, "**The hull is 0.999996–1.000004.**")]),
             ("K = 19 hull, high", cb["range19"][1], 1.000004, 1e-6, [(P, "**The hull is 0.999996–1.000004.**")]),
-            ("ring-free completions, low", min(rf), 0.99999998, 1e-8, [(P, "the ring-free completions, 0.99999998–1.00000009"), ("paper/math/main.tex", "put the zero at $0.99999998$--$1.00000009$")]),
-            ("ring-free completions, high", max(rf), 1.00000009, 1e-8, [(P, "the ring-free completions, 0.99999998–1.00000009"), ("paper/math/main.tex", "put the zero at $0.99999998$--$1.00000009$")]),
+            ("ring-free completions, low", min(rf), 0.99999998, 1e-8, [(P, "the ring-free completions, 0.99999998–1.00000009")]),
+            ("ring-free completions, high", max(rf), 1.00000009, 1e-8, [(P, "the ring-free completions, 0.99999998–1.00000009")]),
             ("ring-free completions counted", len(rf), 4, 0.5, [(P, "C19-BP [6/13], [7/12], [8/11], [9/10],")]),
             ("headline, low", cb["headline"][0], 0.999975, 1e-6, [(P, "**0.999975–1.000050, unchanged.**")]),
             ("headline, high", cb["headline"][1], 1.000050, 1e-6, [(P, "**0.999975–1.000050, unchanged.**")]),
@@ -3286,8 +3267,8 @@ def k20_stages():
            max(c18["all 28 arc plants"]["cells"]["arg"]["zero"][1], c18["BP family (12)"]["cells"]["arg"]["zero"][1]))
     out += [("K = 20 hull, low", cb["range20"][0], 0.999997, 1e-6, [(P, "**The hull is 0.999997–1.000002.**")]),
             ("K = 20 hull, high", cb["range20"][1], 1.000002, 1e-6, [(P, "**The hull is 0.999997–1.000002.**")]),
-            ("ring-free completions at K = 20, low", min(rf), 0.999999997, 1e-9, [(P, "the ring-free completions, 0.999999997–1.000000028"), ("paper/math/main.tex", "put the zero at $0.999999997$--$1.000000028$")]),
-            ("ring-free completions at K = 20, high", max(rf), 1.000000028, 1e-9, [(P, "the ring-free completions, 0.999999997–1.000000028"), ("paper/math/main.tex", "put the zero at $0.999999997$--$1.000000028$")]),
+            ("ring-free completions at K = 20, low", min(rf), 0.999999997, 1e-9, [(P, "the ring-free completions, 0.999999997–1.000000028")]),
+            ("ring-free completions at K = 20, high", max(rf), 1.000000028, 1e-9, [(P, "the ring-free completions, 0.999999997–1.000000028")]),
             ("ring-free completions counted at K = 20", len(rf), 5, 0.5, [(P, "C20-BP [6/14], [7/13], [8/12], [9/11], [10/10],")]),
             ("headline overlap at K = 20", int(bool(cb["overlap_k19"])), 1, 0.5, []),
             ("last two orders at K = 20, low", min(r19[0], cb["range20"][0]), 0.999996, 1e-6, [(P, "reported as context by item 7, is 0.999996–1.000004")]),
@@ -3457,8 +3438,7 @@ def _gamma_fit_rows():
     return np.array(good), np.array([rows[d]["lam"] for d in good])
 
 
-GAMMA_FIT_TXT = [("GAMMA.md", "| 2.4×10⁻⁴ | 6.7×10⁻⁵ | 1.9×10⁻⁵ | 5.5×10⁻⁶ | (1.6 ± 3.1)×10⁻⁶ |"),
-                 ("paper/physics/main.tex", "$5.5\\times10^{-6}$ and $(1.6 \\pm 3.1)\\times10^{-6}$")]
+GAMMA_FIT_TXT = [("GAMMA.md", "| 2.4×10⁻⁴ | 6.7×10⁻⁵ | 1.9×10⁻⁵ | 5.5×10⁻⁶ | (1.6 ± 3.1)×10⁻⁶ |")]
 GAMMA_FIT_Q = ((4, 2.4e-4, 1e-5), (5, 6.7e-5, 1e-6), (6, 1.9e-5, 1e-6), (7, 5.5e-6, 1e-7), (8, 1.6e-6, 1e-7))
 
 
@@ -4371,30 +4351,22 @@ def full_solves():
              if r["kind"] == "direct" and r["err_kind"].startswith("held bias,")]       # the ladder fit's value replaced three of the four
     d20 = sorted(float(d) for d in j20["points"])
     e20 = [float(rows[d]["err"]) for d in d20]
-    R, P, M = "README.md", "paper/physics/main.tex", "paper/math/main.tex"
+    R = "README.md"
     DI, BASE = "1.643893745125357513722869", "1.6438937451"
     t_dinf = [(R, "Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, inside that bar."),
               (R, "Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, from 20 full solves, D = 250–8000"),
               (R, "| ∞, full solves | 1.643893745125357513722869 ± 5.9×10⁻²⁴ |"),
-              (R, "\\Delta_\\infty = 1.643893745125357513722869 \\pm 5.9\\times10^{-24} \\qquad"),
-              (P, "$\\Dinf = 1.643893745125357513722869 \\pm 5.9\\times10^{-24}$, inside that bar."),
-              (P, "\\Dinf = 1.643893745125357513722869 \\pm 5.9\\times10^{-24},"),
-              (M, "$\\Dinf = 1.643893745125357513722869 \\pm 5.9\\times10^{-24}$ (a spread over fit choices")]
-    t_F = [(R, "times a factor of 2.7 calibrated on planted truths"), ("notes/DINF_FITS.md", "F = 2.7 calibrated on planted truths"),
-           (P, "times a factor $2.7$ calibrated on planted truths")]
-    t_22 = [("notes/DINF_FITS.md", "give the same 25 digits, with a bar of 1.9×10⁻²⁴ (F = 3.21,"),
-            (P, "$1.9\\times10^{-24}$ (\\texttt{hp/data/ladder\\_fit\\_real22.json})")]
-    t_loo = [("notes/DINF_FITS.md", "+0.44 at D = 10⁴ and −0.35 at 2×10⁴"), (P, "by $+0.44$ and $-0.35$ times its spread")]
-    t_10k = [("notes/DINF_FITS.md", "Δ = 1.644930989750304408592326 (error sum 4.4×10⁻²⁶)"),
-             (P, "$\\Delta = 1.644930989750304408592326$ (error sum $4.4\\times10^{-26}$)")]
-    t_20k = [("notes/DINF_FITS.md", "Δ = 1.644412438391850587614423 (1.8×10⁻²⁵)"),
-             (P, "$\\Delta = 1.644412438391850587614423$ ($1.8\\times10^{-25}$)")]
-    t_1k = [(R, "| 1000 | 1.654240854146 | 0.499250 |"), (P, "1000 & 1.654240854146 & 0.499250")]
+              (R, "\\Delta_\\infty = 1.643893745125357513722869 \\pm 5.9\\times10^{-24} \\qquad")]
+    t_F = [(R, "times a factor of 2.7 calibrated on planted truths"), ("notes/DINF_FITS.md", "F = 2.7 calibrated on planted truths")]
+    t_22 = [("notes/DINF_FITS.md", "give the same 25 digits, with a bar of 1.9×10⁻²⁴ (F = 3.21,")]
+    t_loo = [("notes/DINF_FITS.md", "+0.44 at D = 10⁴ and −0.35 at 2×10⁴")]
+    t_10k = [("notes/DINF_FITS.md", "Δ = 1.644930989750304408592326 (error sum 4.4×10⁻²⁶)")]
+    t_20k = [("notes/DINF_FITS.md", "Δ = 1.644412438391850587614423 (1.8×10⁻²⁵)")]
+    t_1k = [(R, "| 1000 | 1.654240854146 | 0.499250 |")]
     t_50k = [("notes/DINF_FITS.md", "Δ = 1.644101239472611795919200 (error sum 2.2×10⁻²⁵)"), (R, "and 2.2×10⁻²⁵ at\n  D = 5×10⁴,")]
     t_32k = [("notes/DINF_FITS.md", "Δ = 1.644217945056575517198659 (error sum 2.5×10⁻²⁵)")]
-    t_n = [(R, "195 full solves, D = 74–10⁵"), (P, "reach from $D = 74$ to $10^5$"),
-           (M, "and by full solves to $D = 10^5$")]
-    t_err = [(R, "4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves"), (P, "$4.7\\times10^{-26}$ to $2.1\\times10^{-25}$")]
+    t_n = [(R, "195 full solves, D = 74–10⁵")]
+    t_err = [(R, "4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves")]
     t_held = [(R, "Four held the high harmonics instead")]
     t_low = [(R, "9.9×10⁻²⁵ to 9.9×10⁻²⁰ on the 156 from D = 74 to 215")]
     t_cf = [(R, "replace all of its rows; at D = 166, 167, 170–172 and 176 the full")]
@@ -5171,7 +5143,7 @@ def pinned_qd_table():
 
 @check
 def profile_table():
-    """README "How the solution scales with D" and the physics paper's Table tab:scaling: the profile F and the centre
+    """README "How the solution scales with D": the profile F and the centre
     lapse on the double-double states nearest D = 20, 30, 40, 50, 60 (hp/data/largeD_F_all.csv, hp/largeD_F_all.py)"""
     import csv
     rows = list(csv.DictReader(open(os.path.join(ROOT, "hp/data/largeD_F_all.csv"))))
@@ -5182,8 +5154,7 @@ def profile_table():
     cols = ("F1", "F3_over_F1", "F5_over_F1", "n_one_minus_c0", "F2_mean")
     for D, q in quoted.items():
         r = min(rows, key=lambda r: abs(float(r["D"]) - D))
-        txt = [("README.md", f"| {D} | " + " | ".join(q) + " |"),
-               ("paper/physics/main.tex", f"{D} & " + " & ".join(q) + " \\\\")]
+        txt = [("README.md", f"| {D} | " + " | ".join(q) + " |")]
         for c, s in zip(cols, q):
             unit = 10.0 ** -len(s.split(".")[1])
             out.append((f"{c} at D {float(r['D']):.2f}", float(r[c]), float(s), unit, txt))
@@ -5192,7 +5163,7 @@ def profile_table():
 
 @check
 def ell_table():
-    """README "Scalar multiplet with ℓ = 1" and the physics paper's table: Δ and γ of the ℓ = 1 multiplet at D = 4-9
+    """README "Scalar multiplet with ℓ = 1": Δ and γ of the ℓ = 1 multiplet at D = 4-9
     (solver/matter/data/l1_kc23r.jsonl for D = 5-9, k_c = 23; l1_D4_kc47.jsonl for D = 4, k_c = 47, converged in k_c
     (#811); matter/ELL.md's table, solver/matter/ell_table.py)"""
     d = os.path.join(ROOT, "solver/matter/data")
@@ -5203,9 +5174,7 @@ def ell_table():
     g4 = d4 = json.loads(open(os.path.join(d, "l1_D4_kc47.jsonl")).readline())
     dq = ("0.4598611", "0.7833439", "0.9115281", "0.9639878", "0.9837905", "0.988205")
     gq = ("0.118904", "0.215509", "0.265565", "0.295733", "0.316203", "0.331286")
-    txt = [("README.md", "| Δ | " + " | ".join(dq) + " |"), ("README.md", "| γ | " + " | ".join(gq) + " |"),
-           ("paper/physics/main.tex", "$\\Delta$ & " + " & ".join(dq) + " \\\\"),
-           ("paper/physics/main.tex", "$\\gamma$ & " + " & ".join(gq) + " \\\\")]
+    txt = [("README.md", "| Δ | " + " | ".join(dq) + " |"), ("README.md", "| γ | " + " | ".join(gq) + " |")]
     delta = [d4["Delta"]] + [rows[D]["Delta"] for D in (5.0, 6.0, 7.0, 8.0, 9.0)]
     gamma = [g4["gamma"]] + [rows[D]["gamma"] for D in (5.0, 6.0, 7.0, 8.0, 9.0)]
     out = []
@@ -5233,7 +5202,7 @@ def d4_ladder():
     q = "3.4454524022278213499715"
     txt = [("notes/PUBLISHED_WORK.md", f"Δ =\n  {q} at M = 192 τ points"),
            ("notes/PUBLISHED_WORK.md", "are\n  −1.3×10⁻¹¹, −9.0×10⁻¹⁴, −2.8×10⁻¹⁸ and +1.1×10⁻²²")]
-    tv = [("README.md", "| 4 | 3.445452402 | 0.37396072 |"), ("paper/physics/main.tex", "4 & 3.445452402 & 0.37396072")]
+    tv = [("README.md", "| 4 | 3.445452402 | 0.37396072 |")]
     ch = {M: float(rows[M]["change_from_lower_M"]) for M in (96, 128, 160, 192)}
     return [("Delta(4) at M 192 minus the quoted 22 decimals", float(v192 - Decimal(q)), 0.0, 1e-22, txt),
             ("change M 80 -> 96", ch[96], -1.3e-11, 0.1e-11, txt),
@@ -5361,6 +5330,22 @@ def float64_audit_fresh(rename=None, drop=None, requote=None):
             ("audited rows of data/float64_audit.csv whose margin is not margin(unit, quoted, err)", len(margins), 0, 1, [])]
 
 
+def papers(mutate=None):
+    """each paper's own check script (paper/*/check_paper.py: every number of the text against its file), its exit code,
+    which must be 0. With mutate, the math and the physics paper only, and an exit code counts as failing only if both fail. Not in CHECKS, since it recomputes nothing here: main() adds it after them"""
+    import glob
+    import subprocess
+    scripts = sorted(p for p in glob.glob(os.path.join(ROOT, "paper", "*", "check_paper.py")) if not mutate or os.path.basename(os.path.dirname(p)) in ("math", "physics"))
+    runs = [subprocess.Popen([sys.executable, p] + ([f"--mutate={mutate}"] if mutate else []), stdout=subprocess.PIPE, text=True) for p in scripts]
+    out = [r.communicate()[0] for r in runs]
+    if mutate and not all(r.returncode for r in runs):
+        return [("every mutated paper fails (0: no)", 0, 0, 1, [])]
+    for r, o in zip(runs, out):
+        if r.returncode and not mutate:
+            print("\n".join(l for l in o.split("\n") if l.startswith("FAIL")))
+    return [(f"{os.path.relpath(p, ROOT)}, exit code", r.returncode, 0, 1, []) for p, r in zip(scripts, runs)]
+
+
 # Input mutations for --selftest: each reruns a check with one input changed and demands that the check then fail.
 MUTATIONS_TILTED = [("lowD_tilted", "the stored Delta at D 3.02 moved by 0.01", lambda: lowD_tilted(shift=0.01)),
                     ("lowD_tilted", "the local exponent drawn from the double-double table alone", lambda: lowD_tilted(tilted_L=False))]
@@ -5397,6 +5382,7 @@ MUTATIONS = [("gamma_large_limit", "the reading at the highest D moved by 1e-20"
              ("quadform_cut_compare", "the dated numbers read from the file of the 11 December table", lambda: quadform_cut_compare(dated="cut_compare.json")),
              ("quadform_tables", "the 24-constant refit's chi2/dof in data/formula_q24_refit_1211.json moved by 10%", lambda: quadform_tables(shift=0.1)),
              ("quadform_tables", "the 11 December tables printed from the folder of the 18 November files", lambda: quadform_tables(folder=os.path.join("data", "table_459180e6"))),
+             ("papers", "one digit of the text of the math and the physics paper changed", lambda: papers(mutate="digit")),
              ("float64_audit_fresh", "the first row's anchor renamed to a function that is not there", lambda: float64_audit_fresh(rename="check_numbers.py:gone")),
              ("float64_audit_fresh", "the first row of float64_audit.csv dropped", lambda: float64_audit_fresh(drop=1)),
              ("float64_audit_fresh", "the first audited row's quoted value doubled in float64_audit.csv", lambda: float64_audit_fresh(requote=2.0))] + MUTATIONS_TILTED
@@ -5404,7 +5390,7 @@ MUTATIONS = [("gamma_large_limit", "the reading at the highest D moved by 1e-20"
 
 @check
 def gamma_61():
-    """GAMMA.md and the physics paper: γ at the highest double-double D of hp/data/gamma_dd.jsonl and
+    """GAMMA.md: γ at the highest double-double D of hp/data/gamma_dd.jsonl and
     hp/data/local/gamma_dd.jsonl (61.03)"""
     pts = {}
     for fn in ("hp/data/gamma_dd.jsonl", "hp/data/local/gamma_dd.jsonl"):
@@ -5413,8 +5399,7 @@ def gamma_61():
             if r.get("gamma"):
                 pts[r["D"]] = r["gamma"]
     top = max(pts)
-    txt = [("GAMMA.md", "γ(61) = 0.48935 and the points keep rising"),
-           ("paper/physics/main.tex", "At $D = 61$, $\\gamma = 0.48935$")]
+    txt = [("GAMMA.md", "γ(61) = 0.48935 and the points keep rising")]
     return [("gamma at the highest D", pts[top], 0.48935, 1e-5, txt), ("that D", top, 61, 1, txt)]
 
 
@@ -5529,13 +5514,12 @@ def m5_enclosure():
 @check
 def m7_enclosure():
     """The M = 7 point certificate's zero (#360): the enclosure, rounded outward, in solver/proof/logs/
-    A_M2_krawczyk_M7_ord28.log (the kit's main box at Taylor orders 28/16), against the README, the paper and
+    A_M2_krawczyk_M7_ord28.log (the kit's main box at Taylor orders 28/16), against the README and
     notes/P6_scope.md section 8.7"""
     b = _box_lines("solver/proof/logs/A_M2_krawczyk_M7_ord28.log", "the zero (endpoints rounded outward)")
     wl, wh = _outward(*b["w/w_inf"], 14)
     al, ah = _outward(*b["A"], 14)
-    tw = [("README.md", "ω/ω∞ ∈ [1.00002556319903, 1.00002556319904]"),
-          ("paper/math/main.tex", "$\\omega/\\winf \\in [1.00002556319903, 1.00002556319904]$")]
+    tw = [("README.md", "ω/ω∞ ∈ [1.00002556319903, 1.00002556319904]")]
     ta = [("notes/P6_scope.md", "A ∈ [2.71923774123696, 2.71923774123697]")]
     return [("A(7) point certificate omega/omega_inf, lower end", wl, 1.00002556319903, 1e-14, tw),
             ("A(7) point certificate omega/omega_inf, upper end", wh, 1.00002556319904, 1e-14, tw),
@@ -5560,13 +5544,11 @@ def m9_zero():
 def m3_enclosure():
     """Theorem A(M = 3)'s zero (#658): the point certificate's enclosure in solver/proof/logs/A_M_krawczyk_M3_1e-10.log,
     and the same box from the independent mpmath-interval recheck (A_M_recheck_M3_1e-10.log) rounded outward, against
-    the README, the math paper and proof/A_M.md"""
+    the README and proof/A_M.md"""
     k = _box_lines("solver/proof/logs/A_M_krawczyk_M3_1e-10.log")
     r = _box_lines("solver/proof/logs/A_M_recheck_M3_1e-10.log")
     q = {"A": (2.72647588563034, 2.72647588563142), "w/w_inf": (1.01560309485744, 1.01560309485803)}
-    t = [("README.md", "A ∈ [2.72647588563034, 2.72647588563142], ω/ω∞ ∈ [1.01560309485744, 1.01560309485803]."),
-         ("paper/math/main.tex",
-          "$A \\in [2.72647588563034, 2.72647588563142]$, $\\omega/\\winf \\in [1.01560309485744, 1.01560309485803]$")]
+    t = [("README.md", "A ∈ [2.72647588563034, 2.72647588563142], ω/ω∞ ∈ [1.01560309485744, 1.01560309485803].")]
     out = []
     for nm in ("A", "w/w_inf"):
         rl, rh = _outward(*r[nm], 14)
@@ -5595,7 +5577,7 @@ def first_order_lam():
 
 @check
 def sigma_fold():
-    """matter/SIGMA.md section 5 and the physics paper: the fold of the sigma model's CSS branch at eta = 0.14, the
+    """matter/SIGMA.md section 5: the fold of the sigma model's CSS branch at eta = 0.14, the
     maximum of D along solver/matter/data/sigma_fold_eta0.14.jsonl (a parabola in the path parameter q through the
     point of largest D and its two neighbours), and lambda, gamma at that point"""
     rows = [json.loads(l) for l in open(os.path.join(ROOT, "solver/matter/data/sigma_fold_eta0.14.jsonl"))]
@@ -5606,8 +5588,7 @@ def sigma_fold():
     b = (d1 - d0) / (q1 - q0) - a * (q1 + q0)
     qm = -b / (2 * a)
     dmax = d1 + a * (qm * qm - q1 * q1) + b * (qm - q1)
-    t = [("matter/SIGMA.md", "D_f = 8.5444**, where γ = 0.5135"), ("paper/physics/main.tex", "$0.5135$ at a fold at"),
-         ("paper/physics/main.tex", "$D = 8.5444$")]
+    t = [("matter/SIGMA.md", "D_f = 8.5444**, where γ = 0.5135")]
     tab = [("matter/SIGMA.md", "| **8.5444 (fold)** | 6.2607 | 1.51227 | **1.94724** | **0.51355** |")]
     return [("fold D", dmax, 8.5444, 1e-4, t), ("gamma at the fold", f["gamma"], 0.5135, 1e-4, t),
             ("fold D, README", dmax, 8.544, 1e-3, [("README.md", "at a fold at D = 8.544,")]),
@@ -5617,15 +5598,14 @@ def sigma_fold():
 
 @check
 def css_omega():
-    """matter/CSS.md section 7, the README and the papers: omega_inf of the axion-dilaton (kappa = 1) and the free
+    """matter/CSS.md section 7 and the README: omega_inf of the axion-dilaton (kappa = 1) and the free
     complex scalar (kappa = 0) from the D = inf inner Stokes zero (solver/matter/data/css_inner_kpath.jsonl) against
     the median of css_fit.py's converged fits (data/css_fit_k*.json), and their relative difference"""
     d = os.path.join(ROOT, "solver/matter/data")
     inner = {r["kappa"]: r["omega"] for r in (json.loads(l) for l in open(os.path.join(d, "css_inner_kpath.jsonl")))}
     C = "matter/CSS.md"
     tag = [("README.md", "(agreement 1.6×10⁻⁴ and 1.3×10⁻⁴, relative)"),
-           (C, "agree to 1.6×10⁻⁴ (κ = 1) and 1.3×10⁻⁴ (κ = 0) in ω"),
-           ("paper/math/main.tex", "$1.6\\times10^{-4}$ and $1.3\\times10^{-4}$ (relative)")]
+           (C, "agree to 1.6×10⁻⁴ (κ = 1) and 1.3×10⁻⁴ (κ = 0) in ω")]
     out = []
     for k, w_in, w_x, rng, ag in ((1.0, 3.1998939020, 3.1994, (3.1985, 3.1999), 1.6e-4),
                                   (0.0, 3.9789695074, 3.9784, (3.9776, 3.9787), 1.3e-4)):
@@ -5895,7 +5875,7 @@ def lemma6a_cert_rho():
     t3 = [(A, "at ξ₁ = 0.3: ρ₆ₐ = 0.034 (`lemmas_M_runs/lemma6a_M3_cert.*`)"), (A, "**ρ₆ₐ = 0.034 < 1**"),
           (A, "| **certified**: ρ₆ₐ = 0.034 (below) |"), ("PROOF.md", "state box at ξ₁ = 0.3 (ρ₆ₐ = 0.034)."),
           ("proof/A_M.md", "(ρ₆ₐ = 0.034) and the other lemmas"), ("proof/A_certify.md", "ξ₁ = 0.3 passes (ρ₆ₐ = 0.034)"),
-          ("LARGE_D.md", "(6a with ρ₆ₐ = 0.034, 6b₁ by 183 discs)"), ("paper/math/main.tex", "(6a with $\\rho_{6a} = 0.034$, 6b$_1$")]
+          ("LARGE_D.md", "(6a with ρ₆ₐ = 0.034, 6b₁ by 183 discs)")]
     t5 = [(A, "k = 20: ρ₆ₐ = 0.0790 (`lemmas_M_runs/lemma6a_M5_cert.json`, #413)"), (A, "| ρ₆ₐ < 1 (0.0790 at p̂;")]
     tb = [(A, "gives ρ₆ₐ = 0.03405363788 and `lemma6a_M5_cert.json`"), (A, "gives 0.07900219374, each")]
     tg = [(A, "|G_slow⁻¹| ≤ 1.59, |H| ≤ 11.2) and proves")]
@@ -6186,6 +6166,7 @@ def main():
     groups = [(fn.__name__, fn()) for fn in CHECKS]
     GROUPS[:] = groups
     groups.append(("float64_audit_fresh", float64_audit_fresh()))
+    groups.append(("papers", papers()))
     if full:
         groups.append(("full_dinf", full_dinf()))
         groups.append(("full_cut_compare", full_cut_compare()))
