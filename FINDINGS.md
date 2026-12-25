@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 589 result · 88 negative · 107 correction · 8 retraction · 51 superseded
+58 discovery · 590 result · 88 negative · 107 correction · 8 retraction · 51 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f985"></a>F985 | 2026-12-25 | At D = 300, 1000, 10^4 and 10^5 the cone condition of the certified all-harmonics solutions (e m^2 from 7.8e-3 to 2.4e-5, against 0.040) and the join of the two programs are reviewed: a second bound, a float64 solver and a second distance give every verdict. Six findings, none changes one; the verdict now also tests the cone in exact fractions. | certified | selection rule | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f982"></a>F982 | 2026-12-25 | Solution 6 needs 48 points: from 32 its Delta moves by -8.8e-4 at D 50 and +2.6e-4 at D 59, from 48 to 64 by 2.0e-8 at D 50. With its tail tied to its own ratios it is solved on 48 points from D 63 to 71.84 (Delta 1.650198056153); extrapolated, Delta(74) = 1.6359223 +- 7e-8 (spread over the degree). Solution 5 at D 74 moves by 9.0e-8. | numerical evidence | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f981"></a>F981 | 2026-12-25 | Seven echoing solutions are solved at D 64 to 74, six of them from D 45 (the first from D 3, the second to 8000, the third and fourth to 1291, the fifth to 250). Their periods cross between D 44.4 and 65.5, where only Delta agrees and the strengths A differ. The ladder solver returns the first solution to 2.2e-16 at D 46 (notes/ECHO_LADDER.md). | numerical evidence | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f980"></a>F980 | 2026-12-25 | At D = 300, 1000, 10^4 and 10^5 the cone condition e m^2 < rho holds for the certified solution and not only for its center: the change of c in the ball is at most 1.51e-10 in ball arithmetic, m at most 1.5368, and rho/(e m^2) at least 5.14. The other five gaps of the review are closed too. The new code has no independent review yet (proof/A_finite_D.md). | certified | selection rule | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
