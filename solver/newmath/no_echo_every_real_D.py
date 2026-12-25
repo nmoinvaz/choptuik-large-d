@@ -200,6 +200,8 @@ def log_root(m, w, guess):
         return q, u
     # q = z/m takes m twice, so the quotient is far wider than the roots: the mean value in m about mm is not
     k0 = krawczyk(L, expm1(L) - L - 2 * w * mm * mm, expm1(L), expm1, failed)
+    if not k.contains(k0):                                     # the root at mm must be the one of the family k
+        return q, u
     q_m, u_m = by_m(q, u, w, m)
     dm = arb(0, m.rad())
     return expm1(k0) / mm + q_m * dm, k0.exp() + u_m * dm
@@ -247,11 +249,12 @@ def same_root(flow, root_, m):
     (Q, U), (q, u) = flow, root_
     if bool(abs(u) < arb("0.5")):
         H, at = U.union(u), acb(u.real.mid(), u.imag.mid())
-        ratio = (H - 1) * inv(H) * at / (at - 1)
+        ratio, height_ = (H - 1) * inv(H) * at / (at - 1), H.imag.rad()
     else:
         H, at = Q.union(q), acb(q.real.mid(), q.imag.mid())
-        ratio = H * inv(1 + m * H) * (1 + m.mid() * at) / at
-    return bool(ratio.real > 0)
+        ratio, height_ = H * inv(1 + m * H) * (1 + m.mid() * at) / at, m.upper() * H.imag.rad()
+    # two roots on different branches of the logarithm differ by at least pi in the imaginary part of u = 1 + mq
+    return bool(ratio.real > 0) and bool(2 * height_ < 3)
 
 
 def q_guess(m, w, side):
