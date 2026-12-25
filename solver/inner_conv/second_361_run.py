@@ -5,6 +5,7 @@ a window, its block holds Y, c and omega.
 
   second_361_run.py centre CENTRE.json OUT.json [--blk=J,M,N] [--steps=3]
   second_361_run.py verify OUT.json [--blk=J,M,N] [--kappa=4,4,16] [--Jw=130] [--Mw=300] [--mutate=NAME] [--probe=N] [--dd]
+                       [--out=RECORD.json] [--keep=DIR]
 
 Exit 0 when the radii polynomial closes, 1 when it does not.  --mutate takes nk_second's names (ainv, cexp, tail, wshift,
 tabs, tailw) and `shift` (the centre's omega moved by 1e-6 before the verdict), each of which must fail.  --dd takes the
@@ -43,12 +44,12 @@ def centre(src, out, blk, steps, show=True):
     ns.save_centre(cen, out)
 
 
-def verify(path, blk, kap, Jw, Mw, mutate, probe, dd=False):
+def verify(path, blk, kap, Jw, Mw, mutate, probe, dd=False, out=None, keep=None):
     d = json.load(open(path)); ns.RHO = tuple(d["rho"])
     if mutate == "shift":
         cen = ns.load_centre(path); cen = ns.Centre(cen.Yi, cen.ci, cen.wi + int(round(1e-6 * 2.0 ** ns.S)), *ns.RHO)
         ns.load_centre = lambda p, cen=cen: cen; mutate = None
-    return ns.verify(path, blk, kap, Jw, Mw, mutate, probe, None, dd)
+    return ns.verify(path, blk, kap, Jw, Mw, mutate, probe, out, dd, keep)
 
 
 def main():
@@ -57,9 +58,10 @@ def main():
     v = sub.add_parser("verify"); v.add_argument("path"); v.add_argument("--blk", default="90,41,40"); v.add_argument("--kappa", default="4,4,16")
     v.add_argument("--Jw", type=int, default=130); v.add_argument("--Mw", type=int, default=300); v.add_argument("--mutate", default=None)
     v.add_argument("--probe", type=int, default=0); v.add_argument("--dd", action="store_true")
+    v.add_argument("--out", default=None); v.add_argument("--keep", default=None)
     a = p.parse_args(); ints = lambda s: tuple(int(x) for x in s.split(","))
     if a.cmd == "centre": centre(a.src, a.out, ints(a.blk), a.steps); return 0
-    return 0 if verify(a.path, ints(a.blk), tuple(float(x) for x in a.kappa.split(",")), a.Jw, a.Mw, a.mutate, a.probe, a.dd) else 1
+    return 0 if verify(a.path, ints(a.blk), tuple(float(x) for x in a.kappa.split(",")), a.Jw, a.Mw, a.mutate, a.probe, a.dd, a.out, a.keep) else 1
 
 
 if __name__ == "__main__": sys.exit(main())
