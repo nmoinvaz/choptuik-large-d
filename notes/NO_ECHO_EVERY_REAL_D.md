@@ -94,8 +94,8 @@ and agree at ω_b. Both are regular on the line Re ω = x_b from ω_b up to the 
 barrier). So they agree at ω = −1. The computation says they do not. ∎
 
 The tip ω = 0 needs nothing: both solutions are compared at ω = −1, which the center's reaches from below and the cone's
-from above. The difference behaves like e^ω, so at ω_b it is exponentially small, too small to separate two balls. At ω = −1 it is
-of order 1.
+from above. The difference behaves like e^ω, so at ω_b it is exponentially small, too small to separate two balls. At
+ω = −1 it is of order 1.
 
 ## Numbers
 
