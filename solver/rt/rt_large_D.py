@@ -40,7 +40,7 @@ import dd_parts  # noqa: E402
 OUT = os.path.join(HERE, "data", "rt_large_D.csv")
 CONSTANTS = os.path.join(HERE, "data", "rt_constants.csv")
 # the programs whose constants have the solve's precision
-NEW = ("n", "r", "s", "u", "w", "x", "y", "z")
+NEW = ("n", "r", "s", "t", "u", "w", "x", "y", "z")
 COLUMNS = ["log", "start", "control", "D", "M", "precision", "cut", "left_out", "undetermined", "F", "constraint", "top_harmonics", "Delta",
            "measured_difference", "ref_err", "cut_spread", "first_order_estimate", "stage_ends", "seconds", "memory_MB"]
 STAGE = re.compile(r"^stage (\S+) (done|NOT done): D (\S+) M (\d+), (\d+) left out, \|F\| (\S+); Delta (\S+); constraint (\S+), "

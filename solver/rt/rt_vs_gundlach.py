@@ -4,8 +4,8 @@ the digits rtshoot would need at larger D (notes/RT_LARGE_D.md). Needs multidoub
 
     python3 solver/rt/rt_vs_gundlach.py RAW [--write] [--mutate=ref|sigma]
 
-RAW is folder I1328-large-dh610 of the raw-data repository: bench/NAME/run.log of each run (form S's failed jumps are left out), and log/dirs_n_D.csv, the
-singular directions of the walk's states. One row per run and stage, 4 threads on the same 4 performance cores:
+RAW is folder I1328-large-dh610 of the raw-data repository: bench/NAME/run.log of each run (form S's failed jumps are left
+out), and log/dirs_n_D.csv, the singular directions of the walk's states. One row per run and stage, 4 threads on the same 4 performance cores:
 
     stage              guess: Delta before any solve; pinned: form S with p1's harmonics 5 to 13 held at the guess's
                        values; released: the same with the harmonics up to the named one solved for; cut: rtshoot
@@ -16,6 +16,9 @@ singular directions of the walk's states. One row per run and stage, 4 threads o
 The fit, solver/rt/data/rt_digits_needed.csv: log10 of the singular values of the harmonics 0.5 and 1.5 of omega_4 at the
 center, last node 0.9, for D 60 to 100, in the shapes a + b D and a + b D + c ln D. The rows past D 100 are an
 extrapolation, with the walk's own value beside them where it has one. The gap between the shapes is no error bar.
+
+solver/rt/data/rt_weak_by_harmonic.csv: from D 100, the smallest singular value among those led by mu and by each harmonic
+of omega_4 at the center, for the last node at 0.9 and at 0.7. Harmonics from 3.5 up are at quad-double's floor from D 122.
 
 Exits 1 when a run called solved misses the table by 1e-11, one called not solved is within it, or a fit misses a
 value by a factor 10. The controls must exit 1: ref moves the table by 1e-10, sigma scales one singular value by 1e3."""
@@ -37,6 +40,7 @@ import dd_parts  # noqa: E402
 import la  # noqa: E402
 
 OUT = os.path.join(HERE, "data", "rt_vs_gundlach_seconds.csv")
+WEAK = os.path.join(HERE, "data", "rt_weak_by_harmonic.csv")
 DIGITS = os.path.join(HERE, "data", "rt_digits_needed.csv")
 COLUMNS = ["run", "form", "stage", "D", "M", "precision", "threads", "seconds_to_1e-12", "seconds_end", "steps", "memory_MB", "Delta",
            "difference", "state"]
@@ -115,6 +119,24 @@ class Run:
                          delta, "solved")
 
 
+def weakest(raw):
+    """The smallest singular value led by mu and by each harmonic of d4(0), at every D from 100 and every last node."""
+    rows = []
+    names = [(0.7, "100", "dirs_L0.7_100.csv")]
+    for f in glob.glob(os.path.join(raw, "log", "dirs_n_*.csv")):
+        if m := re.fullmatch(r"dirs_n_([\d.]+?)(?:_L(0\.\d))?\.csv", os.path.basename(f)):
+            names += [(float(m[2] or 0.9), m[1], m[0])] if float(m[1]) >= 100 else []
+    for last, D, name in sorted(names, key=lambda x: (float(x[1]), -x[0])):
+        found = {}
+        for r in csv.DictReader(open(os.path.join(raw, "log", name))):
+            if m := re.match(r"-?[\d.]+ (?:(mu)|d4\(0\) harmonic ([\d.]+));", r["unknowns"]):
+                k = m[1] or m[2]
+                found[k] = min(float(r["sigma"]), found.get(k, 1.0))
+        rows += [dict(D=D, last_node=last, direction=k, sigma=f"{found[k]:.2e}")
+                 for k in sorted(found, key=lambda k: -1 if k == "mu" else float(k))]
+    return rows
+
+
 def fits(raw, mutate):
     sigma = {0.5: {}, 1.5: {}}
     for f in glob.glob(os.path.join(raw, "log", "dirs_n_*.csv")):
@@ -174,8 +196,11 @@ def main():
             bad |= (abs(float(r["difference"])) < 1e-11) != (r["state"] == "solved")
     missed, digits = fits(pos[0], kw.get("mutate"))
     bad |= missed
+    weak = weakest(pos[0])
+    for r in weak:
+        print(*r.values())
     if "write" in kw and not bad:
-        for path, table_rows in ((OUT, rows), (DIGITS, digits)):
+        for path, table_rows in ((OUT, rows), (DIGITS, digits), (WEAK, weak)):
             with open(path, "w", newline="") as f:
                 w = csv.DictWriter(f, list(table_rows[0]), lineterminator="\n")
                 w.writeheader()
