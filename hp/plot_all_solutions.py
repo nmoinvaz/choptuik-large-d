@@ -17,7 +17,7 @@ none of the three: fit, series, inner, or interpolated between our solved points
 there (published_delta.csv, published_delta_enclosures.csv and published_lowD_table.csv state the sources and uncertainties). note names each value that is not solved in the sense below.
 table exits 1 when two solved values differ by more than 1e-12 and than ten times either's error, or when a solved point is missing; --mutate=shift moves one of each pair by 1e-9 and
 --mutate=drop leaves one point out, and each must exit 1 (they write nothing). A tilted row's error is its change from the next lower M or, on the stretched grid, the change to M 384
-estimated for it, where the source gives one. An RT row with a constraint above 1e-4 is preliminary.
+estimated for it, where the source gives one; without that estimate the row is preliminary. An RT row with a constraint above 1e-4 is preliminary.
 grade: solved; preliminary (too few grid points or released harmonics); unconfirmed (one grid only); estimate (a limit whose fit has not passed its checks); or digits lost (Choptuik's
 form past D 245.64, where its error estimate rises from 4e-11 to order 1). Choptuik's rows from D 74 up are the old chain of delta_replaced.csv: 32 points, harmonics 5 to 13 of p1 held on a fit.
 """
@@ -63,7 +63,7 @@ def table(*flags):
     for f in ("delta_tilted_lowD.csv", "stretched_walk.csv"):
         for r in read(f"{d}/{f}"):
             if (r.get("resolved") == "1" and r.get("best") == "1" and float(r["D"]) >= 3.0089) or r.get("verdict") == "PASS":
-                put("first", r["D"], r["Delta"] if "Delta" in r else str(Decimal(float(r["Delta_hi"])) + Decimal(float(r["Delta_lo"]))), (2, num(r["M"])), f, "Choptuik tilted", r["M"], err=(r.get("change_from_lower_M") or r.get("e320_estimate") or "").lstrip("+-"), secs=r["wall_s"])
+                put("first", r["D"], r["Delta"] if "Delta" in r else str(Decimal(float(r["Delta_hi"])) + Decimal(float(r["Delta_lo"]))), (2, num(r["M"])), f, "Choptuik tilted", r["M"], "solved" if r.get("e320_estimate", "x") else "preliminary", err=(r.get("change_from_lower_M") or r.get("e320_estimate") or "").lstrip("+-"), secs=r["wall_s"])
     for r in read(f"{d}/second_solution_low.csv"): put("second", r["D"], r["Delta"], (3,), "second_solution_low.csv", M=r["M"], grade="preliminary" if r["err_kind"].startswith("unconverged") else "solved", err=r["err"])
     for n, f in (("second", "second_solution.csv"), ("third", "third_solution.csv")):
         for r in read(f"{d}/{f}"):
