@@ -515,8 +515,8 @@ def cmd_resolvent(F):
 
 
 def float_block(path, J, M, tj):
-    """the scaled block of spectrum, in float64 (mode_dd.py --compare)"""
-    F = fld(path); L = hill(lam_nu(F, J, 2 * M + 4), F["om"], J, M)[0]; Ls = scaling(L, J, M, F["rho"])[0]
+    """the scaled block of spectrum, in float64 (mode_dd.py --compare), the fields by direct convolution"""
+    kw["direct"] = "1"; F = fld(path); L = hill(lam_nu(F, J, 2 * M + 4), F["om"], J, M)[0]; Ls = scaling(L, J, M, F["rho"])[0]
     d = tj ** np.tile(np.repeat(np.arange(J + 1), M + 1), 2); Ls *= d[None, :]; Ls /= d[:, None]; return Ls
 
 
