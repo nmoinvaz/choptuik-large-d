@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The sixth echoing solution (#1326) solved at a list of D, one after the other, with ladder_reduce.py on its own quotients.
 
-    python3 sixth_walk.py OUTDIR --states 'GLOB[,GLOB]' --grid D1,D2,... [--M 32 --kf 9,13 --check_kf 15 --deg 4
+    python3 sixth_walk.py OUTDIR --states 'GLOB[,GLOB]' --grid D1,D2,... [--M 32 --kf 7 --check_kf 9 --deg 4
         --kc 260 --ks 500 --threads 2 --jump 3e-3 --mid 6 --cap 7200 --mutate none|jump] [--allow_unraw]
     python3 sixth_walk.py --prep STATE.npz OUT.npz --M 48
 
@@ -98,7 +98,7 @@ def point(D, states, a, mutate):
     q = quotients(near[0]["path"], "from")
     first = at(f"D{Ds}.npz")
     ok = q is not None and solve(["walk", a.outdir, "--states=" + ",".join(p["path"] for p in near), f"--deg={len(near) - 1}",
-                                  f"--kf={a.kf}", "--tail=5", f"--quot={q}", *options], first)
+                                  f"--kf={a.kf}", f"--tail={a.kf.split(',')[0]}", f"--quot={q}", *options], first)
     best, kf = first, int(a.kf.split(",")[-1])
     if ok:
         walked = mp.mpf(last_record(first)["Delta"])
@@ -167,9 +167,9 @@ def main():
     ap.add_argument("--prep", nargs=2)
     ap.add_argument("--states")
     ap.add_argument("--grid")
-    for name, value in (("M", 32), ("check_kf", 15), ("deg", 4), ("kc", 260), ("ks", 500), ("threads", 2), ("mid", 6)):
+    for name, value in (("M", 32), ("check_kf", 9), ("deg", 4), ("kc", 260), ("ks", 500), ("threads", 2), ("mid", 6)):
         ap.add_argument(f"--{name}", type=int, default=value)
-    ap.add_argument("--kf", default="9,13")
+    ap.add_argument("--kf", default="7")
     ap.add_argument("--jump", type=float, default=3e-3)
     ap.add_argument("--cap", type=float, default=7200.0)
     ap.add_argument("--mutate", default="none", choices=["none", "jump"])
