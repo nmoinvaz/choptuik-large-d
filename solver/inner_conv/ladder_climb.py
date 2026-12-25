@@ -15,7 +15,7 @@ conditions of ladder_law.py or ladder_law_tail.py enters a start or a solve.
     ladder_climb.py residual OUT                      each state in the equations of conv_v.py, which shares no code with ladder_newton (its phase: Re Y_(0,1) = 0); exit 1 above 1e-10
     ladder_climb.py rungs OUT [...]              data/ladder_law_rungs.csv: omega and A of every state OUT/nN_Mm.txt, so that each step in M can be read (a later OUT replaces a row)
     ladder_climb.py count OUT n0 n1 M J [--width=3] [--points=10]     the zeros of g(A, omega) in a loop around solutions n0..n1, by its winding number; adds a row to data/ladder_law_count.csv
-    ladder_climb.py solutions OUT ...                 data/ladder_law_solutions.csv from the verify.csv of each OUT (a later OUT replaces the row of an earlier one)
+    ladder_climb.py solutions OUT ...                 data/ladder_law_solutions.csv from the verify.csv of each OUT (a later OUT replaces the row of an earlier one), with the decimals that stand and a verdict; exit 1 and no table when a row is not good
     ladder_climb.py table OUT [--write=CSV]           omega, A, <F^2>/2, k, gR, gI of every state in OUT"""
 import cmath
 import csv
@@ -163,12 +163,19 @@ def verify(out, n):
 
 
 def solutions(dirs):
+    """decimals: how many decimals of Delta both changes (the last step in M, J + 30) leave alone.  A row is good when that is 6 or more, the change with 0.8 a
+    agrees with the one without, and the other code's residual is below 1e-12"""
     R = {}
     for d in dirs:
         for r in csv.DictReader(open(f"{d}/verify.csv")):
             n, M = int(r["solution"]), int(r["M"]); w, Y = (read(f"{d}/n{n}.txt")[i] for i in (3, 4)); L, k, _ = quantities(w, Y[0]); ch = r["Delta_change_at_each_M"].split()
-            R[n] = [n, M, r["J"], r["a"], repr(float(w)), r["Delta"], r["A"], repr(float(L)), repr(float(k)), "/".join([str(min(read_M(f) for f in glob.glob(f"{d}/n{n}_M*.txt")))] + [c.split(":")[0] for c in ch]), ch[-1].split(":")[1] if ch else "", r["change_J_plus_30"], r["change_J_plus_30_a_times_0.8"], r["residual_by_conv_v"], r["minus_certified"]]
-    with open(f"{HERE}/data/ladder_law_solutions.csv", "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "M", "J", "a", "omega", "Delta", "A", "half_mean_F2", "k", "M_solved", "Delta_change_at_last_M", "Delta_change_J_plus_30", "Delta_change_J_plus_30_a_times_0.8", "residual_by_conv_v", "Delta_minus_certified"]] + [R[n] for n in sorted(R)])
+            dM, dJ, da, rs = (float(q) if q else np.inf for q in (ch[-1].split(":")[1] if ch else "", r["change_J_plus_30"], r["change_J_plus_30_a_times_0.8"], r["residual_by_conv_v"])); top = max(abs(dM), abs(dJ), abs(da), 1e-25)
+            dec = min(24, max(0, int(np.floor(-np.log10(2 * top))))) if np.isfinite(top) else 0; bad = [q for q, t in (("one M only", not np.isfinite(dM)), ("fewer than 6 decimals", dec < 6), ("0.8 a disagrees", not abs(da - dJ) <= 0.1 * max(abs(dJ), 1e-24)), ("residual", not rs < 1e-12)) if t]
+            R[n] = [n, M, r["J"], r["a"], repr(float(w)), r["Delta"], r["A"], repr(float(L)), repr(float(k)), "/".join([str(min(read_M(f) for f in glob.glob(f"{d}/n{n}_M*.txt")))] + [c.split(":")[0] for c in ch]), ch[-1].split(":")[1] if ch else "", r["change_J_plus_30"], r["change_J_plus_30_a_times_0.8"], r["residual_by_conv_v"], r["minus_certified"], dec, "good" if not bad else "not good: " + "; ".join(bad)]
+    out = [["solution", "M", "J", "a", "omega", "Delta", "A", "half_mean_F2", "k", "M_solved", "Delta_change_at_last_M", "Delta_change_J_plus_30", "Delta_change_J_plus_30_a_times_0.8", "residual_by_conv_v", "Delta_minus_certified", "decimals_that_stand", "verdict"]] + [R[n] for n in sorted(R)]
+    for r in out: print(r[0], r[5], r[-2], r[-1], sep="  ")
+    if any(r[-1] != "good" for r in out[1:]): sys.exit("a row is not good: the table is not written")
+    with open(f"{HERE}/data/ladder_law_solutions.csv", "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows(out)
 
 
 def rungs(dirs):
