@@ -6,10 +6,11 @@ import DSS.NKNodes
 import DSS.NKSmooth
 import DSS.NKCheb
 import DSS.NKBern
+import DSS.NKSzego
 import DSS.NKBoxStep
 
 /-!
-Axioms of the theorems of `DSS/NKReal.lean`, `NKFieldWF.lean`, `NKCenterData.lean`, `NKCenters.lean`, `NKNodes.lean`, `NKSmooth.lean`, `NKCheb.lean`, `NKBern.lean`, `NKBoxStep.lean`
+Axioms of the theorems of `DSS/NKReal.lean`, `NKFieldWF.lean`, `NKCenterData.lean`, `NKCenters.lean`, `NKNodes.lean`, `NKSmooth.lean`, `NKCheb.lean`, `NKBern.lean`, `NKSzego.lean`, `NKBoxStep.lean`
 (#1329, leanreal, proof/FORMAL.md rows 64 to 66). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leanreal.lean
@@ -322,9 +323,55 @@ open DSS.NKNodes Polynomial.Chebyshev
 end EZ
 end DSS.NKBern
 
+-- NKSzego
+set_option linter.unusedSectionVars false
+namespace DSS.NKSzego
+open Complex Finset DSS.NKBern
+open scoped Real
+section Gen
+variable (d : ℕ) [NeZero d]
+#print axioms eta_pow_N
+#print axioms eta_eq
+#print axioms sum_eta_pow_of_not_dvd
+#print axioms sum_eta_pow_N
+#print axioms sum_eta_pow_two_N
+#print axioms sum_eta_pow
+end Gen
+section Poly
+#print axioms inv_sq_poly_gen
+end Poly
+section Tj
+variable (d : ℕ) [NeZero d]
+#print axioms eta_inv_sq
+#print axioms sum_T_gen
+end Tj
+section Weights
+variable (d : ℕ) [NeZero d]
+#print axioms sin_half_pos
+#print axioms gwt_nonneg
+#print axioms lam_ne_one
+#print axioms gwt_eq
+#print axioms eta_pow_d
+#print axioms riesz_szego_mono
+#print axioms sum_gwt
+#print axioms riesz_szego_formula
+#print axioms szego_real
+#print axioms szego_ineq
+#print axioms arccos_lip
+#print axioms ez_core
+end Weights
+section EZsharp
+open DSS.NKNodes
+#print axioms continuous_cpoly
+#print axioms tre_neg
+#print axioms ehlichZeller_sharp
+end EZsharp
+end DSS.NKSzego
+
 -- NKBoxStep
 namespace DSS.NKBoxStep
 open DSS.NKNodes DSS.NKCheb
 #print axioms nodes_to_box_weak
+#print axioms nodes_to_box_sharp
 end DSS.NKBoxStep
 

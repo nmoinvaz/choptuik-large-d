@@ -6,6 +6,7 @@ import DSS.NKNodes
 import DSS.NKSmooth
 import DSS.NKCheb
 import DSS.NKBern
+import DSS.NKSzego
 import DSS.NKBoxStep
 
 /-!
@@ -13,7 +14,7 @@ import DSS.NKBoxStep
 conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.
 From `lean/`:
 
-    lake env lean review/MustFail_leanreal_4.lean     -- exit 1, with 36 errors
+    lake env lean review/MustFail_leanreal_4.lean     -- exit 1, with 37 errors
 
 Made by `review/make_mustfail_leanreal.py` from the sources.
 -/
@@ -461,5 +462,17 @@ theorem wrong_nodes_to_box_weak {V : Type*} [NormedAddCommGroup V] [NormedSpace 
     (hpos : 0 < 1 - Real.pi * d / (2 * N)) {f : ℂ → V} {ϱ B m : ℝ} (hϱ : 1 < ϱ) (hf : DifferentiableOn ℂ f (Ell ϱ))
     (hB : ∀ w ∈ Ell ϱ, ‖f w‖ ≤ B) (hnode : ∀ j < N, ‖f (node N j : ℂ)‖ ≤ m) {x : ℝ} (hx : |x| ≤ 1) : ¬ (‖f (x : ℂ)‖ ≤ (m + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) / (1 - Real.pi * d / (2 * N)) + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) :=
   nodes_to_box_ellipse (DSS.NKBern.ehlichZellerWith_weak hN d) hpos hϱ hf hB hnode hx
+theorem wrong_nodes_to_box_sharp {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V] {N d : ℕ} (hN : 0 < N)
+    (hd : d < N) {f : ℂ → V} {ϱ B m : ℝ} (hϱ : 1 < ϱ) (hf : DifferentiableOn ℂ f (Ell ϱ))
+    (hB : ∀ w ∈ Ell ϱ, ‖f w‖ ≤ B) (hnode : ∀ j < N, ‖f (node N j : ℂ)‖ ≤ m) {x : ℝ} (hx : |x| ≤ 1) : ¬ (‖f (x : ℂ)‖ ≤ (m + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) / ezFactor N d + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) := by
+  have hNr : (0 : ℝ) < N := by exact_mod_cast hN
+  have hdN : (d : ℝ) < N := by exact_mod_cast hd
+  have hang : Real.pi * d / (2 * N) < Real.pi / 2 := by
+    rw [div_lt_div_iff₀ (by positivity) (by norm_num)]
+    nlinarith [Real.pi_pos]
+  have hcpos : 0 < ezFactor N d := Real.cos_pos_of_mem_Ioo ⟨by
+    have : 0 ≤ Real.pi * d / (2 * N) := by positivity
+    linarith [Real.pi_pos], hang⟩
+  exact nodes_to_box_ellipse (DSS.NKSzego.ehlichZeller_sharp hN hd) hcpos hϱ hf hB hnode hx
 end DSS.NKBoxStep
 
