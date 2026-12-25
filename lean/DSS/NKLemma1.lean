@@ -162,4 +162,62 @@ theorem gen (f g : S ρ) {u : ℂ} (hu : ‖u‖ < ρ) (θ : ℝ) (a₁ a₂ b�
   rw [← h3, h4]
   exact h2
 
+
+theorem tsum_shift (F : Idx → ℂ) (h0 : ∀ μ : ℤ, F (0, μ) = 0) :
+    ∑' p : Idx, F (p.1 + 1, p.2) = ∑' p : Idx, F p := by
+  refine Function.Injective.tsum_eq (g := fun p : Idx => (p.1 + 1, p.2)) ?_ ?_
+  · intro p q h
+    simp only [Prod.mk.injEq] at h
+    exact Prod.ext (by omega) h.2
+  · intro p hp
+    obtain ⟨j, μ⟩ := p
+    rcases j with _ | j
+    · exact absurd (h0 μ) hp
+    · exact ⟨(j, μ), rfl⟩
+
+/-- `d/du` of the series of `∫₀^u E` is the series of `E`. -/
+theorem hasDerivAt_ev_integ (E : S ρ) {u : ℂ} (hu : ‖u‖ < ρ) (θ : ℝ) :
+    HasDerivAt (fun v : ℂ => evT v θ (integ ρ 0 E)) (evT u θ E) u := by
+  have h := hasDerivAt_ev_u (integ ρ 0 E) hu θ
+  convert h using 1
+  have key := tsum_shift (fun p : Idx => Alg.coef p (integ ρ 0 E) *
+    ((p.1 : ℂ) * u ^ (p.1 - 1) * Complex.exp (Complex.I * (p.2 : ℂ) * (θ : ℂ)))) (fun μ => by simp)
+  rw [← key, evT]
+  refine tsum_congr fun p => ?_
+  obtain ⟨j, μ⟩ := p
+  simp only [Nat.add_sub_cancel]
+  rw [coef_integ]
+  simp only [chi]
+  have hj : ((j : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero j
+  push_cast
+  field_simp
+
+theorem evT_half_period {u : ℂ} (θ : ℝ) {f : S ρ} (hf : sigma ρ f = -f) : evT u (θ + Real.pi) f = -evT u θ f := by
+  unfold evT
+  rw [← tsum_neg]
+  refine tsum_congr fun p => ?_
+  have h1 := congrArg (Alg.coef p) hf
+  rw [coef_sigma, map_neg] at h1
+  have h2 : chi u (θ + Real.pi) p = chi u θ p * (-1 : ℂ) ^ p.2 := by
+    unfold chi
+    push_cast
+    rw [mul_add, show Complex.I * (p.2 : ℂ) * (θ : ℂ) + Complex.I * (p.2 : ℂ) * (Real.pi : ℂ) =
+      Complex.I * (p.2 : ℂ) * (θ : ℂ) + (p.2 : ℂ) * ((Real.pi : ℂ) * Complex.I) by ring, Complex.exp_add,
+      Complex.exp_int_mul, Complex.exp_pi_mul_I]
+    ring
+  rw [h2]
+  calc Alg.coef p f * (chi u θ p * (-1 : ℂ) ^ p.2) = chi u θ p * ((-1 : ℂ) ^ p.2 * Alg.coef p f) := by ring
+    _ = -(Alg.coef p f * chi u θ p) := by rw [h1]; ring
+
+theorem evT_period {u : ℂ} (θ : ℝ) (f : S ρ) : evT u (θ + 2 * Real.pi) f = evT u θ f := by
+  unfold evT
+  refine tsum_congr fun p => ?_
+  unfold chi
+  push_cast
+  rw [mul_add, Complex.exp_add]
+  have : Complex.exp (Complex.I * (p.2 : ℂ) * (2 * (Real.pi : ℂ))) = 1 := by
+    rw [show Complex.I * (p.2 : ℂ) * (2 * (Real.pi : ℂ)) = (p.2 : ℂ) * (2 * Real.pi * Complex.I) by ring]
+    exact Complex.exp_int_mul_two_pi_mul_I p.2
+  rw [this]; ring
+
 end DSS.NKAlgebra
