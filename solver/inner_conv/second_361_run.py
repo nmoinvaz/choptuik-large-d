@@ -15,7 +15,7 @@ join: nk_point's certificate (its centre and the log of its closing run) and thi
 must exit 1.  Exit 0 when the radii polynomial closes, 1 when it does not.  --mutate takes nk_second's names (ainv, cexp, tail, wshift,
 tabs, tailw) and `shift` (the centre's omega moved by 1e-6 before the verdict), each of which must fail.  --dd takes the
 block in double-double (nk_second.py), with dfent, norefine and noterm as its own mutations."""
-import argparse, json, re, sys
+import argparse, hashlib, json, os, re, sys
 from fractions import Fraction
 import numpy as np
 from scipy.signal import fftconvolve
@@ -102,36 +102,76 @@ def point(bits, args):
     import nk_fixed as F
     import nk_point as P
     F.P, F.ONE, F.ULP, F.TINY = bits, F.fmpz(1) << bits, 2.0 ** -bits, F.arb(2) ** -bits; P.ctx.prec = bits
-    print(f"nk_fixed at {bits} bits", flush=True)
-    if test: F.drop_error = mutated; return F.main()
-    return P.main()
+    here = os.path.dirname(os.path.abspath(__file__))
+    print(f"precision {bits} bits (nk_fixed.P = {F.P}, flint ctx.prec = {P.ctx.prec})", flush=True)
+    for v in ("nk_point.py", "nk_fixed.py", "nk_cert.py", os.path.basename(__file__)):
+        print(f"sha256 {hashlib.sha256(open(os.path.join(here, v), 'rb').read()).hexdigest()}  {v}", flush=True)
+    if test: F.drop_error = mutated
+    code = F.main() if test else P.main()
+    print(f"precision at the end: nk_fixed.P = {F.P}, flint ctx.prec = {P.ctx.prec}", flush=True)
+    return code
 
 
-def join(mine_path, record, theirs_path, log, mutate=None):
-    """nk_point's zero x has |Y - Y_t| + |w - w_t| <= r_t at its rho, so also at this rho when that is no larger.  It is
-    this certificate's zero when d + r_t <= r_original, d the distance of the two centres at this rho and r_original the
-    radius in |Y| + |w| around this centre that lies in the uniqueness ball"""
-    from decimal import Decimal
+def original_norm(cen, km, x):
+    """upper bound, rounded outward, of |Y - Ybar| + km |c - cbar| + |w - wbar| over the zeros (Y, c(Y), w) with
+    |Y - Ybar| + |w - wbar| <= x:  c - cbar = (I - L_Y)^-1 (rho C((Y^2 - Ybar^2) cbar) / 4 - F_c),
+    ||(I - L_Y)^-1|| <= exp(rho |Y|^2 / 4)"""
+    from flint import acb, arb
+    import nk_second as N
+    rho = arb(cen.rho_num) / cen.rho_den; unit = arb(2) ** -N.S
+    total = lambda ints, q: sum((abs(acb(arb(a), arb(b))) for a, b in zip(ints[0].ravel(), ints[1].ravel()) if a or b), arb(0)) * q
+    Y2c = N.conv_int(N.conv_int(cen.Yi, cen.Yi), cen.ci); J3, W3 = Y2c[0].shape; m3 = (W3 - 1) // 2; q = arb(2) ** (-3 * N.S)
+    Fc = {(p, m - m3): -acb(arb(Y2c[0][p - 1, m]), arb(Y2c[1][p - 1, m])) * q * rho / (4 * p) for p in range(1, J3 + 1) for m in range(W3)}
+    for p in range(cen.J):
+        for m in range(2 * cen.M + 1):
+            v = acb(arb(cen.ci[0][p, m]), arb(cen.ci[1][p, m])) * unit
+            Fc[p, m - cen.M] = Fc.get((p, m - cen.M), acb(0)) + v
+    Fc[0, 0] -= 1
+    Yb, cb, res = total(cen.Yi, unit), total(cen.ci, unit), sum((abs(v) for v in Fc.values()), arb(0))
+    E = (rho * (Yb + x) ** 2 / 4).exp()
+    return x + km * E * (rho * (2 * Yb + x) * x * cb / 4 + res), res
+
+
+def join(mine_path, record, theirs_path, log, kappa="5,4,16", mutate=None):
+    """nk_point's zero x_t has |Y - Y_t| + |w - w_t| <= r_t at its rho, so at this smaller rho too (factor at most 1).
+    So it is within d + r_t of this centre in |Y| + |w|, d the distance of the two centres, and it is this certificate's
+    zero when original_norm(d + r_t) lies under rmax, the radius of this certificate's uniqueness ball"""
     from flint import acb, arb, ctx
+    import nk_second as N
     ctx.prec = 250
     mine, run, theirs = (json.load(open(f)) for f in (mine_path, record, theirs_path))
     rm, rt = Fraction(*mine["rho"]), Fraction(theirs["rho"]); assert rm <= rt, "their norm has to be the stronger one"
-    line = re.search(r"^CLOSES: D (\S+) .* rho (\S+): one solution within (\S+) of the centre; Delta = (\[.*\])$", open(log).read(), re.M)
+    text = open(log).read()
+    line = re.search(r"^CLOSES: D (\S+) .* rho (\S+): one solution within (\S+) of the centre; Delta = (\[.*\])$", text, re.M)
     assert line and line[1] == "inf" and Fraction(line[2]) == rt, "no closing line of nk_point for this centre"
-    radius = float(line[3]) * 1.05 * (10 if mutate == "radius" else 1)                 # printed to two digits
+    first = re.search(r"centre 0: \|F\| (\S+) ", text)
+    assert first and float(first[1]) < 1e-14 and "centre 1:" not in text, "nk_point moved the centre from the stored file"
+    cuts = re.search(r"centre (\d+), (\d+): \|Y\|", text); assert cuts, "no cuts in nk_point's log"
+    assert max(v[0] for v in theirs["Y"]) <= int(cuts[1]) and max(abs(v[1]) for v in theirs["Y"]) <= int(cuts[2]), "nk_point cut the centre"
+    radius = arb(line[3]) * arb(105) / 100 * (10 if mutate == "radius" else 1)          # printed to two digits
     S, M = mine["S"], (len(mine["Yre"][0]) - 1) // 2; g = arb((rm / rt).numerator) / (rm / rt).denominator
     A = {(j, m - M): acb(arb(int(a)), arb(int(b))) / arb(2) ** S for j, (p, q) in enumerate(zip(mine["Yre"], mine["Yim"]))
          for m, (a, b) in enumerate(zip(p, q)) if int(a) or int(b)}
-    T = {(v[0], v[1]): acb(arb(v[2]) + (v[4] if len(v) > 4 else 0), arb(v[3]) + (v[5] if len(v) > 4 else 0)).mid() * g ** v[0] for v in theirs["Y"]}
+    T = {(v[0], v[1]): acb(arb(v[2]) + (v[4] if len(v) > 4 else 0), arb(v[3]) + (v[5] if len(v) > 4 else 0)) * g ** v[0] for v in theirs["Y"]}
     zero = acb(0); B = {(j, m): (T.get((j, m), zero) + T.get((j, -m), zero).conjugate()) / 2 for j, m in T if m % 2}            # nk_point's real()
     a = (B[0, 1] - B[0, 1].conjugate()) / 2; B[0, 1], B[0, -1] = a, -a
     if mutate == "shift": B[1, 3] += arb("1e-17")
     d = sum((abs(A.get(k, zero) - B.get(k, zero)) for k in set(A) | set(B)), arb(0))
-    d += abs(arb(int(mine["w"])) / arb(2) ** S - arb(theirs["omega"])); d = float(d.abs_upper()) * (1 + 1e-12)
+    d += abs(arb(int(mine["w"])) / arb(2) ** S - arb(theirs["omega"])) + arb("1e-40")   # 1e-40: nk_point's rounding of its centre
+    cen = N.load_centre(mine_path); km = max(float(v) for v in kappa.split(",")); rmax = arb(run["rmax"])
+    x = d + radius; full, res = original_norm(cen, km, x)
+    lo, hi = 0.0, run["rmax"]
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        if original_norm(cen, km, arb(mid))[0] < rmax: lo = mid
+        else: hi = mid
+    up = lambda v: float(v.abs_upper())
     D = arb(line[4]) + (arb("1e-12") if mutate == "delta" else 0); Dm = arb(run["Delta"])
-    good = run["ok"] and d + radius <= run["r_original"]
-    print(f"rho {rm} (mine), {rt} (nk_point): centres apart {d:.3e}, nk_point's radius {radius:.3e}, mine in |Y| + |omega| {run['r_original']:.3e}"
-          f" (uniqueness {run['rmax']:.3e}), sum / radius {(d + radius) / run['r_original']:.3f}")
+    good = bool(run["ok"]) and bool(full < rmax)
+    print(f"rho {rm} (mine), {rt} (nk_point): |Y| at rho {rm} is at most 1 x |Y| at rho {rt}")
+    print(f"centres apart d <= {up(d):.6e}, nk_point's radius r_t <= {up(radius):.6e}, d + r_t <= {up(x):.6e}")
+    print(f"|F_c| <= {up(res):.3e}; kappa {km:g}: that ball lies within {up(full):.6e} of this centre in the full norm (factor {up(full / x):.6f}), rmax {run['rmax']:.6e}")
+    print(f"largest |Y| + |w| radius that fits, rounded down: {lo:.6e} (float64 r_original {run['r_original']:.6e}); margin {lo / up(x):.4f}")
     print(f"Delta: nk_point {D.str(22)}, here {run['Delta']}, balls {'overlap' if D.overlaps(Dm) else 'ARE DISJOINT'}")
     print("SAME ZERO" if good and D.overlaps(Dm) else "NOT JOINED"); return 0 if good and D.overlaps(Dm) else 1
 
@@ -145,11 +185,11 @@ def main():
     v.add_argument("--Jw", type=int, default=130); v.add_argument("--Mw", type=int, default=300); v.add_argument("--mutate", default=None)
     v.add_argument("--probe", type=int, default=0); v.add_argument("--dd", action="store_true")
     v.add_argument("--out", default=None); v.add_argument("--keep", default=None)
-    j = sub.add_parser("join"); j.add_argument("mine"); j.add_argument("record"); j.add_argument("theirs"); j.add_argument("log"); j.add_argument("--mutate", default=None, choices=["shift", "radius", "delta"])
+    j = sub.add_parser("join"); j.add_argument("mine"); j.add_argument("record"); j.add_argument("theirs"); j.add_argument("log"); j.add_argument("--kappa", default="5,4,16"); j.add_argument("--mutate", default=None, choices=["shift", "radius", "delta"])
     a = p.parse_args(); ints = lambda s: tuple(int(x) for x in s.split(","))
     if a.cmd == "centre": centre(a.src, a.out, ints(a.blk), a.steps); return 0
     if a.cmd == "polish": polish(a.src, a.out, ints(a.blk), a.steps); return 0
-    if a.cmd == "join": return join(a.mine, a.record, a.theirs, a.log, a.mutate)
+    if a.cmd == "join": return join(a.mine, a.record, a.theirs, a.log, a.kappa, a.mutate)
     return 0 if verify(a.path, ints(a.blk), tuple(float(x) for x in a.kappa.split(",")), a.Jw, a.Mw, a.mutate, a.probe, a.dd, a.out, a.keep) else 1
 
 
