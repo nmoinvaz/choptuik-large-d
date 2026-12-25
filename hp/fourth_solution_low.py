@@ -132,7 +132,9 @@ def records(raw):
             # on 32 points p1's tail held at zero moves Delta by 6e-4 at D 13 (tied to its own ratios it agrees with 48 points)
             if r.get("mutate", "none") == "none" and (int(r["M"]) > 32 or r.get("tail")):
                 out.append(dict(D=mp.mpf(r["D"]), form="Gundlach", M=int(r["M"]), kf=int(r["kf"]), Delta=mp.mpf(r["Delta"]),
-                                constraint="", seconds=None if before is None else at - before, kc=meta["kc"],
+                                constraint="", kc=meta["kc"],
+                                # a chk folder waits on the walk between its solves, so its stamps do not time them
+                                seconds=None if before is None or os.path.basename(folder[:-1]).startswith("chk") else at - before,
                                 node=meta["nodes"][-1], ks=r["ks"], trunc=0.0))
             before = at
     for path in sorted(glob.glob(os.path.join(raw, "rt", "rt.jsonl"))):
