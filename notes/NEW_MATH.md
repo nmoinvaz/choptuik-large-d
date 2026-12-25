@@ -46,9 +46,22 @@ At D = 4, k = 2 gives r²/2 in (1/2, 2/3): this is the solution found numericall
    R_j ≥ ((j − 1)κt² − (2N + 1 − j)) a_(j−1) ≥ 2N(j − 2) a_(j−1), and R_k > 0 for every integer k > max(1, 2/(4 − n)). ∎
 
 *What it does not say:* that there is only one per interval (seen numerically: N = 1.5, 2.359, 3.299, 4.266, 5.245, 6.231, 7.221 at D 4), or the count of modes.
-*Read by a second person* (t5, 05:20 UTC): steps 1, 2 and 4 hold as written; step 3 had a gap, closed above as he proposed; his own code finds the same
-r at D 4, 5 and 7. *Prior tools:* Poincaré's and Dulac's normal forms at a node. *To compare with:* Christodoulou 1993 and 1994, Brady 1995, and, for fluids, the discrete lists of Ori and Piran
-and the existence proof of Guo, Hadžić and Jang (all by name only, not read by me).
+*Read by a second person* (t5): steps 1, 2 and 4 hold as written; step 3 had a gap, closed above as he proposed; his own code finds the same
+r at D 4, 5 and 7. *Prior tools:* Poincaré's and Dulac's normal forms at a node.
+
+*Prior work, read on 2026-12-25 unless marked.*
+
+| text | contains | does not contain |
+|---|---|---|
+| Christodoulou, Annals 140, 607 (1994), **not read** itself; its system and expansions as restated in Singh, arXiv:2210.11325, App. A (read) | D 4: the plane system (his k² = our Q), the point at the light cone, the exponent k²/(1 − k²) = our N − 1, and that the rough part's coefficient a_1 is not zero for 0 < k² < 1/3 (Prop. A.2, item 5) | in Singh's text: k² between 1/3 and 1, smooth members, other D |
+| Brady, PRD 51, 4168 (1995), gr-qc/9409035 (read) | D 4: the family for every κ, the point z = 1/2 with "a one parameter family of curves" through it for 4πκ² < 1 and the same exponent (App. C); classes above and below 4πκ² = 1 | which members are smooth at that point |
+| Brady, Choptuik, Gundlach, Neilsen, gr-qc/0207096 (read) | D 4: analytic at both places is "impossible for general values of κ, but we expect to find analytic solutions for isolated values"; found by shooting: 1/3 (Christodoulou's) and 0.577; their modes | a proof, more than two values, other D |
+| Zhao, arXiv:1503.00666 (text searched) | the family's plane system in D dimensions | smoothness at the light cone |
+| Merle, Raphaël, Rodnianski, Szeftel, Annals 196 (2022), **abstract only** | for compressible fluids without gravity: smooth self-similar solutions at a sequence of speeds that accumulate at a critical value, so the closest result in kind | gravity |
+| Guo, Hadžić, Jang, arXiv:2112.10826, **abstract only** | existence of a smooth self-similar fluid solution with gravity at small pressure | the scalar field |
+
+So the plane, the node and the exponent at D 4 are not ours. What I did not find in these texts: the sign argument, existence of any smooth member besides the
+flat cosmology, infinitely many of them, and other D.
 
 ## The list, ranked by chance times interest
 
