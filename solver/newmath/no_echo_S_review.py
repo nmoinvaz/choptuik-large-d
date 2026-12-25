@@ -9,10 +9,10 @@ a_j = S (4/n)^(j+2-n/2) Gamma(j+2-n/2) (1 + O(1/j)), so sign a_j = sign S for la
 This is floating point (the midpoints of flint balls), not a certificate.
 
     python no_echo_S_review.py --csv=no_echo_S_review.csv      # n = 5..60, 100, 200, 500, 1000
-    python no_echo_S_review.py 5 6 --mutate=ode                # must exit 1
+    python no_echo_S_review.py 5 6 --mutate=alpha              # must exit 1
 
---mutate=ode: a factor 1 + 1e-6 on the right side of the ODE in the integration; the two settings no longer
-matter, the late-term check fails.  --mutate=coef: one coefficient a_2 times 1 + 1e-6 in the start series.
+--mutate=alpha: the exponent of w off by 1e-6, so the two radii disagree.  --mutate=coef: a_2 times 1 + 1e-6 in
+the recursion whose late terms are compared, so that check fails.
 """
 import csv, math, subprocess, sys, time
 from pathlib import Path
@@ -21,7 +21,7 @@ from flint import acb, arb, ctx
 HERE = Path(__file__).resolve().parent
 MUTATE = None
 
-def formal(n, J):
+def formal(n, J, bump=0):
     """a_j of (w + psi)^2 psi' = n((1 + w) psi - w), a_1 = 1"""
     n = arb(n)
     a = [arb(0), arb(1)]; u = [arb(0), arb(2)]; v = [arb(0), arb(0), arb(4)]
@@ -33,7 +33,7 @@ def formal(n, J):
         if j > 2:
             v.append(sum((u[p] * u[j - p] for p in range(1, j)), arb(0)))
         s += v[j] * a[1]
-        a.append(s / n - a[j - 1]); u.append(a[j])
+        a.append((s / n - a[j - 1]) * (1 + bump if j == 2 else 1)); u.append(a[j])
     return a
 
 def prefactor(n, a, rho, K):
@@ -67,8 +67,6 @@ def step(n, w0, c0, h, prec):
     floor = -(prec - 100) * math.log(2); small = 0; k = 0
     while True:
         rhs = n * ((1 + w0) * c[k] + (c[k - 1] if k else 0) - (w0 if k == 0 else 0) - (1 if k == 1 else 0))
-        if MUTATE == "ode":
-            rhs *= 1 + arb("1e-6")
         for i in range(1, k + 1):
             rhs -= v[i] * ((k - i + 1) * c[k - i + 1])
         c.append((rhs / (v[0] * (k + 1))).mid())
@@ -105,8 +103,6 @@ def S_of(n, rho=None, frac=0.3, K=60, extra=None, theta0=0.75):
     e = acb(0, arb.pi() * arb(str(theta0))).exp()
     w = (r0 * e).mid()
     # start: the formal series, all its terms; the last ones must be negligible
-    if MUTATE == "coef":
-        a[2] *= 1 + arb("1e-6")
     psi = acb(0); p = acb(1); tail = 0.0
     for j in range(1, K + 4):
         p *= w
@@ -135,13 +131,13 @@ def S_of(n, rho=None, frac=0.3, K=60, extra=None, theta0=0.75):
         w1 = (r * acb(0, arb.pi() * th).exp()).mid() if i < m else acb(r.mid())
         psi, k = step(nn, w, psi, w1 - w, prec)
         w = w1; nsteps += 1
-    s = psi.imag / (r**alpha * (-nn / (4 * r)).exp() * B.exp())
+    s = psi.imag / (r**(alpha + (arb("1e-6") if MUTATE == "alpha" else 0)) * (-nn / (4 * r)).exp() * B.exp())
     return dict(S=s / arb.pi(), alpha=float(alpha.mid()), trunc=last, used=used, prec=prec, steps=nsteps, rho=rho)
 
 def late(n, J=420, order=10):
     """S from the recursion's late terms, Richardson in 1/j; usable for n <= 60"""
     ctx.prec = 900
-    a = formal(n, J)
+    a = formal(n, J, arb("1e-6") if MUTATE == "coef" else 0)
     js = list(range(J - order, J + 1))
     tab = [a[j] / ((arb(4) / n)**(arb(j + 2) - arb(n) / 2) * (arb(j + 2) - arb(n) / 2).gamma()) for j in js]
     for k in range(1, order + 1):
@@ -165,7 +161,7 @@ def main(argv):
     for arg in argv:
         if arg.startswith("--mutate="):
             MUTATE = arg.split("=")[1]
-            assert MUTATE in ("ode", "coef")
+            assert MUTATE in ("alpha", "coef")
         elif arg.startswith("--csv="):
             out = arg.split("=")[1]
         else:
@@ -195,14 +191,14 @@ def main(argv):
         bad = [] if same else ["sign"]
         if not diff < 1e-8:
             bad.append("two settings")
-        if lt is not None and not abs(ratio - 1) < 1e-5:
+        if lt is not None and not abs(ratio - 1) < (1e-8 if n <= 40 else 1e-5):
             bad.append("late terms")
         if n >= 20 and not abs(value / form - 1) < 1.65 / math.sqrt(n):
             bad.append("large-n form")
         fails += bool(bad)
         rows.append([n, S.str(20, radius=False), "%.2e" % diff, "%.12f" % ratio, "%.6f" % (value / form), sign[n],
                      "yes" if same else "no"])
-        print(n, rows[-1][1][:18], "settings", rows[-1][2], "late/S", rows[-1][3], "over form", rows[-1][4],
+        print(n, S.str(16, radius=False), "settings", rows[-1][2], "late/S", rows[-1][3], "over form", rows[-1][4],
               "FAIL " + ",".join(bad) if bad else "OK", "%.0fs" % (time.time() - t), flush=True)
     if out:
         with open(out, "w", newline="") as f:

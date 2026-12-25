@@ -126,9 +126,11 @@ def covers(a, n, J, x, far):
 
 
 def part_faults():
+    """each check passes only if a planted fault is seen; --mutate=none plants nothing, so they all fail"""
     src = show("solver/newmath/no_echo_whole_D.py")
-    T, ok, J, _ = bounds_of(src, 4)
-    say(ok is False or MUT == "none", "fault", "n=4", "their certificate refuses n = 4", str(ok), "False")
+    none = MUT == "none"
+    T, ok, J, _ = bounds_of(src, 5 if none else 4)
+    say(ok is False, "fault", "n=4", "their certificate refuses n = 4", str(ok), "False")
     for n in (7, 40, 100):
         T, ok, J, (x, y, z) = bounds_of(src, n)
         ctx.prec = int(3.8 * n) + 400
@@ -137,33 +139,27 @@ def part_faults():
         say(ok and ratio <= 1, "fault", f"n={n}", "largest actual deviation / their bound", "%.3f" % ratio, "1")
         ctx.prec = int(3.8 * n) + 260
         t = T.series(n, J, ctx.prec)
-        same = all(t[i].overlaps(a[i]) for i in range(1, J + 1) if i != 1)
+        same = all(t[i].overlaps(a[i]) for i in range(2, J + 1))
         say(same, "fault", f"n={n}", "their a_2..a_J are this file's balls", str(same), "True")
-        if MUT == "none":
-            tail, small, coef = x, True, src
-        else:
-            tail, small = x / 4, False
+        cut, small, coef = 1, src, src
+        if not none:
+            cut = 4
+            small = patched(src, "J = math.ceil(1.2 * n) if mut ==", "J = math.ceil(1.2 * n) if True or mut ==")
             coef = patched(src, "t.append(lin * (t[j - 1] if j > 2 else arb(1))",
                            "t.append(lin * (t[j - 1] * (1 + arb('1e-6') if j == 20 else 1) if j > 2 else arb(1))")
-        # the tail of the bound thrown away: a quarter of q X is below the true deviation
         ctx.prec = int(3.8 * n) + 400
-        ratio = covers(a, n, J, tail, y + 2 * z if MUT == "none" else (y + 2 * z) / 4)
-        say(ratio > 1 or MUT == "none", "fault", f"n={n}", "bound cut to a quarter: deviation / bound", "%.3f" % ratio,
-            "> 1")
-        if MUT != "none":
-            S = module(patched(src, "J = math.ceil(1.2 * n) if mut ==", "J = math.ceil(1.2 * n) if True or mut =="),
-                       "no_echo_whole_D")
-            okj = S.certify(n)[0]
-            say(not okj, "fault", f"n={n}", "J = 1.2 n: their certificate refuses", str(okj), "False")
+        ratio = covers(a, n, J, x / cut, (y + 2 * z) / cut)
+        say(ratio > 1, "fault", f"n={n}", "bound cut to a quarter: deviation / bound", "%.3f" % ratio, "> 1")
+        ok = module(small, "no_echo_whole_D").certify(n)[0]
+        say(not ok, "fault", f"n={n}", "J = 1.2 n: their certificate refuses", str(ok), "False")
         C = module(coef, "no_echo_whole_D")
-        ok6 = C.certify(n)[0]
+        ok = C.certify(n)[0]
         ctx.prec = int(3.8 * n) + 260
         t = C.series(n, J, ctx.prec)
         same = all(t[i].overlaps(a[i]) for i in range(2, J + 1))
-        say(not same or MUT == "none", "fault", f"n={n}",
-            "a_20 term times 1+1e-6: this file's balls differ", str(not same), "True")
-        if MUT != "none":
-            say(True, "fault", f"n={n}", "the same fault: their certificate alone says", str(ok6), "(not a test)")
+        say(not same, "fault", f"n={n}", "a_20 term times 1+1e-6: this file's balls differ", str(not same), "True")
+        if not none:
+            say(True, "fault", f"n={n}", "the same fault: their certificate alone says", str(ok), "(not a test)")
 
 
 # ------------------------------------------------------------------------------------------------ cert
