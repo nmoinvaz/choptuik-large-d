@@ -27,12 +27,16 @@ Lines kept alive first: 1 with 2, 3, and 4.
 
 ## Predictions, written before the data
 
-- **2026-12-25 04:21 UTC, growing modes at D = ∞ (idea 4).** 2n − 1 growing modes besides the gauge modes λ = 0 and 1: **5 for
-  solution 3, 7 for solution 4, 9 for solution 5**, each the exact rate 2 and n − 1 complex pairs.
-  - *Solution 3 is not a blind prediction.* I had read `solver/inner_conv/data/modes_by_solution.csv` at 04:19 UTC, before
-    writing this. It lists 2.758 ± 2.280i, 2.167 ± 1.150i, 2, 1 and 0 for solution 3: seven roots, five of them growing and
-    not gauge. The recount under way is a check of that file, not of my guess. Solutions 4 and 5 are not in it, so
-    those two are blind.
+- **2026-12-25 04:22 UTC, growing modes at D = ∞ (idea 4), the convention added at 04:22.** Count the modes with
+  Re λ > −0.1. Two of them, λ = 0 and λ = 1, are shifts of the echo's phase and of time and are not counted as growing.
+  The prediction is 2n − 1 growing modes, 2n + 1 in all: **solution 4 has 7 growing (9 in all), solution 5 has 9 growing (11
+  in all)**, each the exact rate 2 and n − 1 complex pairs.
+  - *Solutions 1 to 3 are not blind.* Solutions 1 and 2 have 1 and 3 by reviewed counts. For solution 3 I had read
+    `solver/inner_conv/data/modes_by_solution.csv` at 04:19 UTC, before writing this: 0, 1, 2, 2.167 ± 1.150i and
+    2.758 ± 2.280i, so 5 growing. A recount is under way, because the walk that found them could miss turns.
+  - *Evidence against, at finite D.* A preliminary count of solution 3 at D 58 gives 7 growing modes (told by t5; I have
+    not read the report). If it holds, 2n − 1 is false there, or a pair crosses Re λ = 0 between D = ∞ and 58. Solution 2
+    has 3 at D 8, 55, 65 and ∞. So the claim is for D = ∞ only, and an index would have to change along D for solution 3.
   - *Where the new pairs should lie*, a guess from the pairs of solutions 2 and 3 (2.207 ± 1.187i; 2.167 ± 1.150i and
     2.758 ± 2.280i): the k-th pair near 2 + (0.15 to 0.17)k² ± (1.13 to 1.15)ki for solution 4, so near 2.15 ± 1.13i,
     2.65 ± 2.27i and 3.4 ± 3.4i, the last to about 0.2.
