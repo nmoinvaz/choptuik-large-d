@@ -598,3 +598,14 @@ page showed the record. No paper was bought and no site needed a login.
 | Ida 2000 | arXiv page and ADS with the journal reference, Phys. Rev. Lett. 85, 3758–3760 (search) |
 | Winicour 2009 | ADS (2009LRR....12....3W) and the publisher's PDF (search) |
 | Morrison, Riley, Zancanaro 1962; Wengert 1964; Dekker 1971; Hida, Li, Bailey 2001 | publisher pages and first pages (lines 191 to 193 and 317) |
+
+### Two quotations of `paper/physics/main.tex`, Section II D
+
+Read in the text of the arXiv PDFs, 2026-12-25; the page is that of the PDF.
+
+| Paper | Page | Words |
+|---|---|---|
+| Gundlach, Phys. Rev. D 55, 695 (1997), arXiv:gr-qc/9604019 | 14 | "they are justified by the fact that the unique solution of the resulting eigenvalue problem coincides with Choptuik's attractor to numerical precision [16]" |
+| the same | 7 | "One would therefore expect this boundary value problem to have at most a discrete set of solutions. Numerically I have constructed one such solution. Locally it is unique." |
+| Ecker, Ecker, Grumiller, Jechtl, arXiv:2602.10185 | 8 | "In practice, only a single such solution exists, so the CSC and its echoing period ∆ are uniquely determined." |
+| the same | 17 | "it turns out that for any D there exists a unique solution for a specific value of the echoing period ∆" |

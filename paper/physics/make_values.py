@@ -10,7 +10,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]
 rows = lambda f: list(csv.DictReader(open(ROOT / f, newline="", encoding="utf-8")))
-best = [r for r in rows("hp/data/solutions_all_D.csv") if r["best"] == "1"]; sol = {}
+best = [r for r in rows("hp/data/solutions_all_D.csv") if r["best"] == "1" and r["grade"] != "not resolved"]; sol = {}
 for r in best: sol.setdefault(r["solution"], {})[r["D"]] = r
 for s in sol.values():
     assert len({float(d) for d in s}) == len(s), "two best rows at one D"
@@ -20,9 +20,11 @@ def cut(value, err, top=12):
     k = min(top, math.floor(-math.log10(2 * err) + 1e-12)); return str(D(value).quantize(D(1).scaleb(-k)))
 
 
-# errors of rows whose error column is empty: the change to the next grid or cut, with its source
-OWN = {("1", "3.00000558527"): 3.5e-8, ("1", "3.001"): 1e-15, ("1", "3.003"): 1e-9, ("1", "3.01"): 1e-9, ("3", "74"): 1e-9, ("4", "74"): 4e-7, ("6", "74"): 1.2e-4, ("2", "inf"): 5.3e-16, ("1", "inf"): 8.7e-19,
-       ("3", "inf"): 1.3e-7, ("4", "inf"): 8.7e-6, ("5", "inf"): 1.9e-6, ("6", "inf"): 1e-4, ("7", "inf"): 1e-4}
+# errors of rows whose error column is empty: the change to the next grid or cut, and the start of the row's source, so that a new row needs its own
+RT, WIN, WALK = "solver/rt/data/rt_values.csv", "raw I1326-win2-ladder/states/", "solver/inner_conv/data/conv_walk_sol"
+OWN = {("1", "3.00000558527"): (3.5e-8, RT), ("1", "3.001"): (1e-15, RT), ("1", "3.003"): (1e-9, RT), ("1", "3.01"): (1e-9, RT), ("3", "74"): (1e-9, WIN + "s3r"), ("4", "74"): (4e-7, WIN + "s4k9"), ("6", "74"): (1.2e-4, "own-tail solves"),
+       ("2", "inf"): (5.3e-16, "nk_point.py"), ("1", "inf"): (8.7e-19, "proof/A_all.md"), ("3", "inf"): (1.3e-7, "third_solution_limit.csv"), ("4", "inf"): (8.7e-6, "fit in 1/D of ladder_high_D.csv"),
+       ("5", "inf"): (1.9e-6, "convergent series cut at harmonic 25"), ("6", "inf"): (1e-4, WALK + "6_M17"), ("7", "inf"): (1e-4, WALK + "7_M17")}
 # 3.00000558527: 128 against 192 points (RT_LOW_END.md). 3.001: 128 against 192 points (rt_values.csv). 3.01: the tilted solver's rows, 3.5e-10 at most. Solutions 3 to 7: ECHO_LADDER.md 3, 6 and solutions_newest.csv
 
 
@@ -30,7 +32,10 @@ def val(s, d, top=12):
     r = sol[s][d]; e = r["error"]
     try: e = abs(float(e))
     except ValueError: e = 0
-    return cut(r["Delta"], max(e, OWN.get((s, d), 0)) or 1 / 0, top)
+    if not e:
+        e, source = OWN.get((s, d), (0, ""))
+        if not e or not r["source"].startswith(source): sys.exit(f"solution {s} at D {d} has a new row without an error ({r['source']}): put its error into OWN")
+    return cut(r["Delta"], e, top)
 
 
 gam = {}
@@ -74,11 +79,33 @@ def interp(s, d0, k=8):
 
 
 a, b = interp("2", 74), interp("2", 74, 7); assert abs(a - b) < 2e-7, (a, b)
+def near(s, x, step, k=6):
+    """the period at x, from the polynomial in 1/(D - 2) through k of the nearest rows, every step-th"""
+    p = sorted(((1 / (d - 2), float(sol[s][t]["Delta"])) for d, t in fin[s]), key=lambda q: abs(q[0] - 1 / (x - 2)))[::step][:k]; u = 1 / (x - 2)
+    return sum(y * math.prod((u - v) / (w - v) for v, _ in p if v != w) for w, y in p)
+
+
+lo, hi = 40.0, 50.0; gap = lambda x: near("2", x, 1) - near("1", x, 10); assert gap(lo) > 0 > gap(hi)
+while hi - lo > 1e-6: m = (lo + hi) / 2; lo, hi = (m, hi) if gap(m) > 0 else (lo, m)
+mac("Dcross", f"{lo:.2f}")
+t = [(d, float(sol["2"][k]["Delta"])) for d, k in fin["2"]]; i = max(range(len(t)), key=lambda i: t[i][1]); (a0, b0), (a1, b1), (a2, b2) = t[i - 1:i + 2]
+q = ((b2 - b1) / (a2 - a1) - (b1 - b0) / (a1 - a0)) / (a2 - a0); top2 = (a0 + a1) / 2 - (b1 - b0) / (a1 - a0) / (2 * q); mac("Dpeak", f"{top2:.2f}"); mac("Deltapeak", f"{b1 - q * (top2 - a1) ** 2:.2f}")
+mac("Dtwolow", f"{t[0][0]:.5f}"); mac("Deltatwolow", f"{t[0][1]:.3f}")
 MODES = {"1": "1", "2": "3", "3": "5"}; lines = []
+grade = lambda s, d: "" if sol[s][d]["grade"] == "solved" else r"\footnotemark[2]"
+listed = lambda v: v[0] if len(v) == 1 else ", ".join(v[:-1]) + " and " + v[-1]
+allsol = [str(s) for s in range(1, N + 1)]; plain = [s for s in allsol if not any(r["grade"] == "solved" for r in sol[s].values())]; one = [s for s in allsol if len(fin[s]) == 1]
+assert plain and one, "no solution is only preliminary, or at one D only: change the caption of Figure 2"
+mac("onlyprelim", ("solution " if len(plain) == 1 else "solutions ") + listed(plain)); mac("onlyone", "Solution " + "; solution ".join(f"{s} is computed at $D={short(fin[s][0][1])}$ only" for s in one))
+series = [s for s in allsol if all(sol[s][d]["method"] == "series" for _, d in fin[s])]; mac("seriessols", ("Solution " if len(series) == 1 else "Solutions ") + listed(series) + (" comes" if len(series) == 1 else " come"))
+number = lambda v: v.replace(".", "", 1).replace("-", "", 1).isdigit()
+both = [abs(float(r["Gundlach"]) - float(r["other"])) for r in rows("hp/data/solutions_by_method.csv") if r["solution"] == "7" and number(r["Gundlach"]) and number(r["other"])]
+e = math.floor(math.log10(max(both))); mac("sevendiff", f"{math.ceil(max(both) / 10 ** e)}\\times10^{{{e}}}"); mac("sevencount", WORDS[len(both)])
+mac("uncounted", "first second third fourth fifth sixth seventh eighth ninth tenth".split()[len(MODES)])
 for s in map(str, range(1, N + 1)):
-    lo, hi = fin[s][0][1], fin[s][-1][1]; span = f"${short(lo)}$ to ${big(hi)}$" if lo != hi else f"${short(lo)}$ only"
-    at74 = f"{a:.6f}" if "74" not in sol[s] else val(s, "74", 6); star = r"\footnotemark[1]" if "74" not in sol[s] else ""
-    lines.append(f"{s} & {span} & ${at74}${star} & " + (f"${val(s, 'inf', 9)}$" if "inf" in sol[s] else "--") + f" & {MODES.get(s, '--')}" + r" \\")
+    lo, hi = fin[s][0][1], fin[s][-1][1]; span = f"${short(lo)}${grade(s, lo)} to ${big(hi)}${grade(s, hi)}" if lo != hi else f"${short(lo)}${grade(s, lo)} only"
+    at74 = f"{a:.6f}" if "74" not in sol[s] else val(s, "74", 6); star = r"\footnotemark[1]" if "74" not in sol[s] else grade(s, "74")
+    lines.append(f"{s} & {span} & ${at74}${star} & " + (f"${val(s, 'inf', 9)}${grade(s, 'inf')}" if "inf" in sol[s] else "--") + f" & {MODES.get(s, '--')}" + r" \\")
 mac("tabsolutions", "%\n" + "\n".join(lines))
 import json
 c = json.load(open(ROOT / "solver/data/formula_coefficients.json")); r8 = lambda v: str(D(v).quantize(D(1).scaleb(D(v).adjusted() - 7)))

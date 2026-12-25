@@ -6,20 +6,22 @@
 \usepackage{booktabs}
 \usepackage{xurl}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
-\raggedbottom
 \emergencystretch=2em
 \widowpenalty=10000 \clubpenalty=10000
 \renewcommand{\topfraction}{0.85}
 \renewcommand{\textfraction}{0.1}
 \renewcommand{\floatpagefraction}{0.75}
 \makeatletter
-\let\kept@itemize\itemize \def\itemize{\@beginparpenalty\@M\kept@itemize\setlength\itemsep{1pt}\setlength\parsep{1pt}}
-\let\kept@enumerate\enumerate \def\enumerate{\@beginparpenalty\@M\kept@enumerate\setlength\itemsep{1pt}\setlength\parsep{1pt}}
+\let\kept@itemize\itemize \def\itemize{\@beginparpenalty\@M\kept@itemize\itemsep=1pt\relax\parsep=2pt\relax\parskip=2pt\relax}
+\let\kept@enumerate\enumerate \def\enumerate{\@beginparpenalty\@M\kept@enumerate\itemsep=1pt\relax\parsep=2pt\relax\parskip=2pt\relax}
 \makeatother
 \newcommand{\Dinf}{\Delta_\infty}
 \newcommand{\file}[1]{\texttt{#1}}
 \input{values.tex}
 
+% the two theorems of lean/DSS/MomentumConstraint.lean
+\newcommand{\LeanChoptuik}{\file{formA\_identity}}
+\newcommand{\LeanGundlach}{\file{formS\_identity}}
 \begin{document}
 
 \title{Critical collapse of a scalar field from three to infinitely many dimensions}
@@ -136,9 +138,8 @@ grows at the rate $2$~\cite{math}.
 
 \begin{figure*}[t]
 \includegraphics[width=\textwidth]{solutions.pdf}
-\caption{The echo periods of the \Nsol{} solutions. Left: over all dimensions solved. Right: against $1/(D-2)$ at large
-$D$. Dots at $0$: limits $D\to\infty$. Dashed: solution 7, known to about three decimals. Solution 8 is solved at $D=74$
-only.}
+\caption{The echo periods of the \Nsol{} solutions. Left: over all dimensions computed. Right: against $1/(D-2)$ at large
+$D$. Dots at $0$: limits $D\to\infty$. Preliminary throughout: \onlyprelim{} (dashed). \onlyone.}
 \label{fig:solutions}
 \end{figure*}
 
@@ -162,31 +163,29 @@ A period that goes to zero needs a second turn, below $D=3.0000056$. We see no s
 the lowest points from the others. So we do not know whether $\Delta$ has a limit at $D=3$, grows without bound or turns
 back. The exponent is $\gamma=0.0934$ at $D=3.003$, the lowest dimension where we have it, and still falls.
 
-As $D\to3$ the echo of the field at the center sharpens from a smooth wave to a narrow pulse. That is what makes low $D$
-expensive: the lowest points need 192 to 256 points in time per period of the field, where 32 are enough at $D=70$.
-
 \subsection{More echoing solutions}
 \label{sec:more}
 
 \begin{table}[t]
 \caption{The echoing solutions, numbered by their strength at the center. The last column counts growing modes, without the
-two that only shift the coordinates; a dash means not counted.}
+two that only shift the coordinates; a dash means not counted. Several ranges end at preliminary values.}
 \label{tab:solutions}
 \begin{ruledtabular}
 \begin{tabular}{lllll}
- & solved for $D$ & $\Delta(74)$ & $\Delta(\infty)$ & modes \\ \hline
+ & computed for $D$ & $\Delta(74)$ & $\Delta(\infty)$ & modes \\ \hline
 \tabsolutions
 \end{tabular}
 \end{ruledtabular}
 \footnotetext[1]{Interpolated between solved dimensions.}
+\footnotetext[2]{Preliminary: a coarse grid, few harmonics, or an unconfirmed fit.}
 \end{table}
 
 The equations have more than one echoing solution that is regular at the center and at the light cone.
 Figure~\ref{fig:solutions} and Table~\ref{tab:solutions} show the \Nsol{} we have. Each is stronger at the center than
 the one before. In the limit $D\to\infty$ their periods decrease with the number. At finite $D$ the periods cross: those
-of the first two are equal at $D=44.42$. The solutions do not meet there, since their strengths differ. Below the crossing
-the second solution has the longer period. It reaches $9.122$ at $D=3.193$ and falls to $6.999$ at $D=3.00005$, the lowest
-dimension solved.
+of the first two are equal at $D=\Dcross$. The solutions do not meet there, since their strengths differ. Below the crossing
+the second solution has the longer period. It reaches $\Deltapeak$ at $D=\Dpeak$ and falls to $\Deltatwolow$ at $D=\Dtwolow$, the
+lowest dimension computed.
 
 A critical solution must have exactly one growing mode, because one parameter is tuned. We counted the modes from the
 zeros of the determinant of the linearized problem, with the argument principle.
@@ -200,9 +199,9 @@ $1.213$. At $D=55$ they are $1.951$ and $2.237\pm0.764i$.
 So the second and third solutions are not thresholds of one-parameter families. A family with three tuned parameters could
 reach the second.
 
-For the scalar field we found no earlier report of a second echoing solution in the papers cited here. Gundlach calls the
-solution of his eigenvalue problem unique~\cite{Gundlach1997}, and Ref.~\cite{EckerEtAl2026} writes that only one exists in
-practice. In five-dimensional vacuum gravity Bizo\'n, Chmaj and Schmidt found a second one with two growing modes, and
+For the scalar field we found no earlier report of a second echoing solution in the papers cited here. Gundlach writes of
+``the unique solution'' of his eigenvalue problem~\cite{Gundlach1997}, and Ref.~\cite{EckerEtAl2026} writes: ``In practice, only a
+single such solution exists.'' In five-dimensional vacuum gravity Bizo\'n, Chmaj and Schmidt found a second one with two growing modes, and
 conjectured an infinite sequence with more and more of them~\cite{BizonChmajSchmidt2006}. For perfect
 fluids at $D=\infty$ Clark and Pimentel find a discrete family whose members have one growing mode more each
 time~\cite{ClarkPimentel2026b}. Our counts $1$, $3$ and $5$ fit that picture, in steps of two. We do not know whether the sequence of the scalar field ends.
@@ -274,7 +273,7 @@ such jumps in the papers on critical collapse cited here.
 
 \begin{itemize}
 \item How $\Delta$ and $\gamma$ behave below the lowest $D$.
-\item Whether the sequence of solutions goes on, and how many growing modes the fourth and later ones have.
+\item Whether the sequence of solutions goes on, and how many growing modes the \uncounted{} and later ones have.
 \item What collapse does at large $D$. We evolved no initial data and studied no modes without spherical symmetry. Published
 evolutions reach $D=14$. Continuously self-similar solutions also exist at large $D$~\cite{ClarkPimentel2025}.
 \end{itemize}
@@ -283,7 +282,9 @@ evolutions reach $D=14$. Continuously self-similar solutions also exist at large
 \label{sec:checks}
 
 Claude (Anthropic) wrote the solvers and this text and ran the solvers on the author's computers. The results were then
-compared with each other and with published values, as follows. No human expert has reviewed the work.
+compared with each other and with published values, as follows. Every number printed
+here is compared with its file by \file{paper/physics/check\_paper.py} in Ref.~\cite{repo}. No human expert has reviewed
+the work.
 
 \begin{itemize}
 \item \emph{Three forms of the equations.} The third is that of Reiterer and
@@ -299,10 +300,8 @@ differ by up to $2.0\times10^{-3}$.
 \item \emph{Synthetic data.} The fit behind Eq.~\eqref{eq:limit} was fixed on data with a known limit before it saw the
 solves. Two solves made later, at $D=10^4$ and $2\times10^4$, agree with its prediction.
 \item \emph{Proofs.} Equations \eqref{eq:viol} and \eqref{eq:hviol} are proved in Lean~4 with Mathlib, without \file{sorry}
-(\file{formA\_identity} and \file{formS\_identity} in \file{lean/DSS/MomentumConstraint.lean}). The bound on the inverse
+(\LeanChoptuik{} and \LeanGundlach{} in \file{lean/DSS/MomentumConstraint.lean}). The bound on the inverse
 of Eq.~\eqref{eq:slave} is proved by hand (\file{notes/SLAVING\_BOUND.md}).
-\item \emph{This text.} \file{paper/physics/check\_paper.py} compares every number printed here with its file in the
-repository~\cite{repo}.
 \end{itemize}
 
 \begin{acknowledgments}
@@ -338,6 +337,9 @@ like $(1-x)^\sigma$ with $\sigma\approx n/2$. A condition on the first few deriv
 light cone to an order of about $n+600$, in the variable $(1-x^2)/(1+\kappa x^2)$ with a constant $\kappa\ge8$. In powers
 of $1-x^2$ itself the recurrence loses $n/2$ binary digits.
 
+\emph{Low dimensions.} As $D\to3$ the echo of the field at the center sharpens from a smooth wave to a narrow pulse. That is what makes low $D$
+expensive: the lowest points need 192 to 256 points in time per period of the field, where 32 are enough at $D=70$.
+
 \emph{Which solver where.} Table~\ref{tab:solvers} lists the forms used for the first solution.
 
 \begin{table}[t]
@@ -372,8 +374,9 @@ unknowns. We hold those, solve the rest, and then solve a small system for the h
 
 A solution is accepted when the residual is at the level of the arithmetic, when the
 harmonics that were held fixed follow the solution's own decay, and when it returns to the same period after a
-perturbation. Solutions 7 and 8 come from a power series around the center, by another program. For solution 7 it differs
-from the direct solve by up to $8\times10^{-3}$ at the four dimensions compared.
+perturbation. \seriessols{} from a power series around the center, by another program. Direct solves of
+solution 7 on 32 points do not resolve it: they differ from the series by up to $\sevendiff$ at the \sevencount{} dimensions
+compared, and are not used.
 
 \section{The formula for $D\ge4$}
 \label{app:formula}
@@ -401,6 +404,7 @@ $\Delta$ is at most $3\times10^{-7}$ up to $D=100$. At larger $D$ it tends to it
 above $\Dinf$. A series of 57 terms that fits all dimensions from $3.03$ to $5\times10^4$ more closely is in the
 repository~\cite{repo}.
 
+\clearpage
 \begin{thebibliography}{99}
 \bibitem{Choptuik1993} M. W. Choptuik, Universality and scaling in gravitational collapse of a massless scalar field,
 Phys.\ Rev.\ Lett.\ \textbf{70}, 9 (1993).
