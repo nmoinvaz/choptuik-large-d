@@ -2,6 +2,22 @@
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction.
 
+## Verdict
+
+Solutions 6 to 11 hold, as numerical evidence. A second program converges on each one from the solver's state and
+finds the field equations satisfied, at D = ∞ and at D = 1000. No error was found in the solver's equations or in its
+recursion. Three values of Δ in the table of the reviewed commit are less accurate than their digits suggest. Nothing
+here is a proof, and nothing excludes a further solution between these.
+
+| solution | Δ | verdict | the table of 47ee44188 |
+|---|---|---|---|
+| 6 | 1.16941764478512 | holds | agrees to 1×10⁻¹⁴ |
+| 7 | 1.1192519034447 | holds | agrees to 1×10⁻¹³ |
+| 8 | 1.07571925557 | holds | agrees to 4×10⁻¹¹ |
+| 9 | 1.0374245032 | holds | off by 5×10⁻⁸ (M = 33) |
+| 10 | 1.003357826 | holds | off by 3×10⁻⁷ (M = 33) |
+| 11 | 0.97276694 | holds | off by 9×10⁻⁸ (M = 33) |
+
 ## What was reviewed, and by what
 
 The solver is `solver/inner_conv/ladder_newton.cpp` with its driver `ladder_climb.py`, on `origin/wip/i1326-rule`.
@@ -87,7 +103,7 @@ from the D = ∞ states. For 9 and 10 that start did not converge, so 9 to 11 we
 
 The fields are formed with the metric, and all the field equations are taken by differences at points out to 1.05 times
 the radius of the light cone ([series_state_fields_D1000.csv](../solver/inner_conv/data/series_state_fields_D1000.csv)).
-The cone lies inside 0.08 of the radius in u. The ray that bounds it closes after a period to 5×10⁻¹¹, and a = 1 − 2m/r
+The cone lies inside 0.09 of the radius in u. The ray that bounds it closes after a period to 2×10⁻¹⁰, and a = 1 − 2m/r
 is at least 0.9999. A factor 2 wrong in one product gives a defect of 1.2 in the momentum equation.
 
 | solution | M | Δ | Hamiltonian | slicing | momentum, wave | cone / radius |
@@ -97,9 +113,14 @@ is at least 0.9999. A factor 2 wrong in one product gives a defect of 1.2 in the
 | 7 | 17 | 1.15716 | 5.4e-18 | 3.4e-15 | 7.4e-7 | 0.060 |
 | 8 | 17 | 1.11662 | 1.3e-17 | 8.1e-15 | 1.0e-6 | 0.068 |
 | 9 | 17 | 1.08105 | 2.5e-17 | 1.7e-14 | 1.4e-6 | 0.075 |
+| 10 | 17 | 1.04958 | 4.5e-17 | 3.1e-14 | 1.8e-6 | 0.082 |
+| 11 | 17 | 1.02165 | 7.5e-17 | 5.3e-14 | 2.2e-6 | 0.090 |
 
 The momentum and wave defects are those of the cut: from M 17 to 25 they fall by a factor 9000 for solution 6. Its Δ
-moves by 1×10⁻⁴ between the two, so the Δ of the M = 17 states is good to no more digits than the table shows.
+moves by 1×10⁻⁴ between the two, so the digits of Δ for the M = 17 states are not all correct.
+
+Δ at D = 1000 is above its value at D = ∞ by 0.035 for solution 6 and by 0.049 for solution 11, and the difference
+rises evenly between them. So each state is the continuation of its own D = ∞ solution.
 
 ## The independent value
 
@@ -184,3 +205,11 @@ refuses that (lines 118 and 119).
 
 **The tolerance that matters.** No tolerance in the solver hides an error of the cut system that was seen here. The
 error of the cut itself, in M, is much larger than the solver's tolerance and is not measured by any of its tests.
+
+## Not done
+
+- No search for a solution between neighbours, and no winding count.
+- The fields at D = ∞ were checked on the M = 33 states only.
+- Finite D was checked at D = 1000 only, at M = 17 (M = 25 for solution 6).
+- Solutions 12 and above were not checked.
+- Solver commits after 47ee44188 were not reviewed.
