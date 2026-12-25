@@ -11,6 +11,7 @@ p and q are polynomials in l; everything else has no free number.
     ladder_law_tail.py table                   phase - 2 n, size and l of each state
     ladder_law_tail.py forms [--first=1] [--last=9] [--to=60] [--write]     three forms with equal numbers of free constants, fitted to solutions first..last (with --last every n up to --to, in a file of its own: data/ladder_law_forms_forecast_2_9.csv, data/ladder_law_forms_forecast_2_14.csv)
     ladder_law_tail.py score [2_9|2_14]        the committed forecasts against the states, with the last step in M of omega and A (data/ladder_law_rungs.csv)
+    ladder_law_tail.py amplitude [--first=2] [--last=9] [--to=25] [--write]     the zigzag form with one amplitude for both zigzags, four constants: data/ladder_law_amplitude_2_9.csv, data/ladder_law_amplitude_2_16.csv
     ladder_law_tail.py bases [--first=2] [--last=9]     each form with each basis of its remainder, and with a condition made wrong on purpose: omega minus solved, to data/ladder_law_bases.csv
     ladder_law_tail.py scalings                simple scalings y = c0 + c1 n fitted to solutions 3 and up: the largest miss in units of a step
     ladder_law_tail.py held DIR W J A1,A2,... [--m=9] [--exe=FILE]     g of held solves at omega = W against the tail's jump in leading order (no free number): data/ladder_law_held.csv gets the rows
@@ -111,6 +112,21 @@ def solve(cond, basis, D, ns, targets, tail_like=None):
     return out, C
 
 
+def amplitude(D, ns, targets, deg=2, off=False):
+    """The zigzag form with one function for both zigzags: ln K(l) = c1 l + c2 l^2 (+ a constant that drops out), c complex, at l_m = ln(omega^2/(B |S_m|)) - i arg.
+    Then gR + i gI = ln K(l_1) - ln K(l_0): two real numbers per degree; off frees a constant phase, which must come out as 0."""
+    def rows(k, w):
+        a, B = map(float, law.shape(k)); s0 = float(np.arctanh(k)) / (2 * B); l0 = np.log(w * w / (B * s0)); l1 = l0 - np.log(complex(s0, -np.pi / (2 * B)) / s0); d = [l1**p - l0**p for p in range(1, deg + 1)]
+        return np.array([[f for z in d for f in (z.real, -z.imag)] + [0] * off, [f for z in d for f in (z.imag, z.real)] + [1] * off])
+    at = lambda k, w, n: zigzag(k, w) - [0, 2 * np.pi * n]; ns = list(ns); x = np.linalg.lstsq(np.concatenate([rows(D[n]["k"], D[n]["w"]) for n in ns]), np.concatenate([at(D[n]["k"], D[n]["w"], n) for n in ns]), rcond=None)[0]
+    R = np.polyfit([D[n]["k"] for n in ns], [D[n]["A"] ** 2 / D[n]["w"] ** 2 / law.harmonics(D[n]["k"])[0] ** 2 for n in ns], 2); out = {}; z = np.array([D[max(ns)]["k"], D[max(ns)]["w"]])
+    for n in range(max(ns) + 1, max(targets) + 1):
+        z, _, ok, _ = fsolve(lambda q: at(*q, n) - rows(*q) @ x, z * [0.98, 1 + 0.4 / n], full_output=True)
+        if ok != 1: raise SystemExit(f"no root near n = {n}")
+        if n in targets: out[n] = (z[1], np.sqrt(np.polyval(R, z[0])) * law.harmonics(z[0])[0] * z[1], z[0])
+    return out, x
+
+
 def plain(D, ns, targets, deg):
     x = lambda n: np.sqrt(np.asarray(n) + 1.0); v = {q: np.polyfit(x(list(ns)), [D[n][q] ** 2 for n in ns], deg) for q in "wA"}
     return {n: (np.sqrt(np.polyval(v["w"], x(n))), np.sqrt(np.polyval(v["A"], x(n))), np.nan) for n in targets}
@@ -144,6 +160,11 @@ if __name__ == "__main__":
         def step(n): q = sorted(R.get(n, [])); return f"   last step M {q[-2][0]} to {q[-1][0]}: {q[-1][1] - q[-2][1]:+.5f} {q[-1][2] - q[-2][2]:+.5f}" if len(q) > 1 else "   one M only"
         for r in csv.reader(open(FORMS if len(v) < 2 else FORMS.replace(".csv", f"_{v[1]}.csv"))):
             if r[0].isdigit() and int(r[0]) in D: d = D[int(r[0])]; print(f"{r[0]:>3s}  {r[1]:10s} omega {float(r[2]) - d['w']:+.5f}  A {float(r[3]) - d['A']:+.5f}  k {float(r[4]) - d['k']:+.6f}{step(int(r[0]))}")
+    elif cmd == "amplitude":
+        D, a, b = states(), int(OPT.get("first", 2)), int(OPT.get("last", 9)); T = range(b + 1, int(OPT.get("to", 25)) + 1); o, x = amplitude(D, range(a, b + 1), T); f, y = amplitude(D, range(a, b + 1), T, off=True); print("constants", x.round(4), "  with a free phase", y.round(4))
+        for n in T: print(f"{n:3d}  omega {o[n][0]:.6f}  A {o[n][1]:.6f}  k {o[n][2]:.6f}" + (f"   minus solved {o[n][0] - D[n]['w']:+.5f} {o[n][1] - D[n]['A']:+.5f} {o[n][2] - D[n]['k']:+.6f}" if n in D else ""))
+        if "write" in OPT:
+            with open(f"{HERE}/data/ladder_law_amplitude_{a}_{b}.csv", "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", f"form_and_free_constants_fitted_to_{a}_to_{b}", "omega", "A", "k"]] + [[n, "one amplitude 4"] + [f"{q:.6f}" for q in o[n]] for n in T])
     elif cmd == "bases":
         D, last = states(), int(OPT.get("last", 9)); ns = range(int(OPT.get("first", 2)), last + 1); T = [n for n in D if n > last]; B = {"1, l, l^2": quad, "1, ln w, ln|s1/s0|": zz, "1, ln w, l": lambda k, w: [1, np.log(w), ell(k, w)], "1, 1/w, 1/w^2": lambda k, w: [1, 1 / w, 1 / w**2], "1, l": lin}
         wrong = {"zigzag, size + 1% of w^2": lambda k, w: zigzag(k, w) + [0.01 * w * w, 0], "zigzag, no ln|s1/s0|": lambda k, w: zigzag(k, w) + [0, w * lnr(k)], "zigzag, no term in w": lambda k, w: zigzag(k, w) + [w * ths(k), w * lnr(k)], "tail, no arg Gamma": lambda k, w: conditions(k, w) - [float(mp.im(mp.loggamma(1 + 1j * mp.mpf(w)))) / np.pi, 0]}
