@@ -91,7 +91,18 @@ mac("Dcross", f"{lo:.2f}")
 t = [(d, float(sol["2"][k]["Delta"])) for d, k in fin["2"]]; i = max(range(len(t)), key=lambda i: t[i][1]); (a0, b0), (a1, b1), (a2, b2) = t[i - 1:i + 2]
 q = ((b2 - b1) / (a2 - a1) - (b1 - b0) / (a1 - a0)) / (a2 - a0); top2 = (a0 + a1) / 2 - (b1 - b0) / (a1 - a0) / (2 * q); mac("Dpeak", f"{top2:.2f}"); mac("Deltapeak", f"{b1 - q * (top2 - a1) ** 2:.2f}")
 mac("Dtwolow", f"{t[0][0]:.5f}"); mac("Deltatwolow", f"{t[0][1]:.3f}")
-MODES = {"1": "1", "2": "3", "3": "5"}; lines = []
+def growing():
+    """solution -> growing modes at D = infinity, from the finest run of modes_by_solution.csv, without the two at 0 and 1 that only change the coordinates"""
+    run = {}
+    for r in rows("solver/inner_conv/data/modes_by_solution.csv"):
+        if r["role"] == "above": run.setdefault(r["solution"], {}).setdefault((int(r["J"]), int(r["M"]), r["precision"] == "dd"), []).append((float(r["re"]), float(r["im"])))
+    count = {}
+    for s, v in run.items():
+        z = v[max(v)]; assert all(sum(abs(a - g) + abs(b) < 1e-6 for a, b in z) == 1 for g in (0, 1)), (s, z); count[s] = str(len(z) - 2)
+    return count
+
+
+MODES = growing(); lines = []
 grade = lambda s, d: "" if sol[s][d]["grade"] == "solved" else r"\footnotemark[2]"
 listed = lambda v: v[0] if len(v) == 1 else ", ".join(v[:-1]) + " and " + v[-1]
 allsol = [str(s) for s in range(1, N + 1)]; plain = [s for s in allsol if not any(r["grade"] == "solved" for r in sol[s].values())]; one = [s for s in allsol if len(fin[s]) == 1]

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. Every number of three or more digits must be covered by a check or stand in FREE with its reason.
 The tables come from values.tex, which make_values.py --check compares with the data. Exit 1 on a miss.
-Mutations, each must fail: limit, forms, published, modes, formula, low, second, lean, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
+Mutations, each must fail: limit, forms, published, modes, counts, formula, low, second, lean, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
 import csv
 import json
 import math
@@ -117,6 +117,11 @@ if mut == "modes": r8d.append(0.5)
 lm = {r["D"]: r for r in rows("hp/data/second_solution_low_modes.csv")}
 has(f"second solution's rates at 8: {r8d}; at 55: {lm['55']['real_rates']}, {lm['55']['complex_rates']}; first at 4: {len(r1)}", "$2.883$, $1.920$ and $1.213$", "$1.951$ and $2.237\\pm0.764i$", ok=[f"{v:.3f}" for v in r8d] == ["2.883", "1.920", "1.213"] and len(r1) == 1 and lm["55"]["growing"] == lm["65"]["growing"] == "3" and lm["55"]["real_rates"].startswith("1.9512") and lm["55"]["complex_rates"].startswith("2.2368") and "0.76369" in lm["55"]["complex_rates"])
 md3 = [(float(r["re"]), abs(float(r["im"]))) for r in rows("solver/inner_conv/data/modes_by_solution.csv") if r["solution"] == "3" and r["precision"] == "dd" and r["J"] == "80" and float(r["re"]) > 1.5]
+tab = {k: re.search(rf"^{k} & .* & (\d+) \\\\", (HERE / "values.tex").read_text(encoding="utf-8").split("tabsolutions")[1], re.M)[1] for k in "123"}
+if mut == "counts": tab["2"] = "4"
+up = {k: [(float(r["re"]), float(r["im"])) for r in rows("solver/inner_conv/data/modes_by_solution.csv") if r["solution"] == k and (r["precision"], r["J"], r["M"]) == run and r["role"] == "above" and min(abs(float(r["re"]) - g) + abs(float(r["im"])) for g in (0, 1)) > 1e-6] for k, run in (("1", ("dd", "60", "31")), ("2", ("f64", "60", "45")), ("3", ("dd", "80", "45")))}
+has(f"growing modes at D = infinity {[len(v) for v in up.values()]}, Table II {tab}", "three, at $D=8$, $55$ and $65$ and at $D=\\infty$", "five at $D=\\infty$", "Our counts $1$, $3$ and $5$", ok=[len(v) for v in up.values()] == [1, 3, 5] and list(tab.values()) == ["1", "3", "5"])
+has("first solution: one growing mode at D 30, 45 and 61 (MODE_COUNT.md), and at 4 above", "one, at $D=4$, $30$, $45$ and $61$", ok="Checked at D = 30 and 45, and at D = 61 at one resolution: one physical unstable mode." in note("MODE_COUNT.md"))
 has(f"third solution's rates {sorted(md3)}", "$2$, $2.167\\pm1.150i$ and $2.758\\pm2.280i$", ok=len(md3) == 5 and sorted({(f"{a:.3f}", f"{b:.3f}") for a, b in md3 if b > .01}) == [("2.167", "1.150"), ("2.758", "2.280")])
 s7 = [(float(r["D"]), float(abs(D(r["Gundlach"]) - D(r["other"])))) for r in rows("hp/data/solutions_by_method.csv") if r["solution"] == "7" and num(r["Gundlach"]) is not None and num(r["other"]) is not None]
 has(f"solution 7, two programs: {s7}, printed {VAL['sevendiff']}", "up to $\\sevendiff$ at the \\sevencount{} dimensions", ok=max(t[1] for t in s7) <= float(VAL["sevendiff"].replace("\\times10^{", "e").rstrip("}")) and all(r["M"] == "32" and r["grade"] == "not resolved" for r in rows("hp/data/solutions_all_D.csv") if r["solution"] == "7" and r["method"] == "Gundlach"))
