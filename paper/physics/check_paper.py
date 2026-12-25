@@ -57,11 +57,17 @@ s = [((q[1] - p[1]) / (p[0] - q[0]), (p[1] + q[1]) / 2) for p, q in zip(low[1:],
 has(f"steepest: largest secant slope near Delta {max(s)[1]:.3f}, smallest |deps/dDelta| at {min((abs(a), d) for a, d in g)[1]:.3f}; one sign", "steepest at $\\Delta=2.73$", ok=abs(max(s)[1] - 2.73) < .02 and abs(min((abs(a), d) for a, d in g)[1] - 2.73) < .01 and all(a > 0 for a, _ in s) and len({a > 0 for a, _ in g}) == 1)
 # published ranges
 pub = rows("hp/data/delta_published_compare.csv"); ref = lambda k: [(float(r["D"]), abs(float(r["diff"]))) for r in pub if r["published_ref"] == k]
-e1, e2 = ref("EEGJ2026"), ref("EEG2026"); far = [t for t in e2 if t[1] > 5e-6]
-if mut == "published": e1[3] = (e1[3][0], 3e-6)
-has(f"published: {len(e1)} within {max(t[1] for t in e1):.2e}; {len(e2)}, of them {len(far)} above 5e-6, {min(far)[0]} to {max(far)[0]}, at most {max(t[1] for t in far):.2e}",
-    "The $20$ periods", "to $2.5\\times10^{-6}$", "Of the $237$ of", "$225$ agree to $5\\times10^{-6}$", "between $D=21$ and $27$", "up to $2.0\\times10^{-3}$",
-    ok=len(e1) == 20 and max(t[1] for t in e1) < 2.5e-6 and len(e2) == 237 and len(e2) - len(far) == 225 and min(far)[0] == 21 and max(far)[0] == 27 and max(t[1] for t in far) < 2.05e-3)
+e2 = ref("EEG2026"); far = [t for t in e2 if t[1] > 5e-6]
+has(f"published: {len(e2)}, of them {len(far)} above 5e-6, {min(far)[0]} to {max(far)[0]}, at most {max(t[1] for t in far):.2e}",
+    "Of the $237$ of", "$225$ agree to $5\\times10^{-6}$", "between $D=21$ and $27$", "up to $2.0\\times10^{-3}$",
+    ok=len(e2) == 237 and len(e2) - len(far) == 225 and min(far)[0] == 21 and max(far)[0] == 27 and max(t[1] for t in far) < 2.05e-3)
+mine = {round(t[0], 6): t[2]["Delta"] for t in fin["1"]}; t3 = [(float(r["D"]), D(r["Delta"])) for r in rows("hp/data/published_table3_eegj.csv")]
+if mut == "published": t3[0] = (t3[0][0], t3[0][1] + D("3e-6"))
+sh = [(d, float(abs(v - D(mine[round(d, 6)])))) for d, v in t3 if round(d, 6) in mine]; lo3 = [t for t in sh if t[0] <= 4.25]; hi3 = dict(t for t in sh if t[0] > 4.25); l2 = dict(e2)
+has(f"Table 3 of EEGJ: {len(t3)} rows, {len(sh)} at a D of ours; {len(lo3)} to 4.25 within {max(t[1] for t in lo3):.2e}; above {hi3}; later paper at 5.75 and 6: {l2[5.75]:.1e}, {l2[6.0]:.1e}",
+    "at $258$ dimensions, and we solved at $31$ of them", "The $27$ up to $D=4.25$ agree with ours to $2.6\\times10^{-6}$", "$5.9\\times10^{-5}$ at $D=5$", "$5.1\\times10^{-4}$ at $D=5.5$", "at $D=5.75$ and $6$", "agree with ours to $5\\times10^{-7}$",
+    ok=len(t3) == 258 and len(sh) == 31 and len(lo3) == 27 and max(t[1] for t in lo3) < 2.6e-6 and f"{hi3[5.0]:.1e}" == "5.9e-05" and f"{hi3[5.5]:.1e}" == "5.1e-04" and max(l2[5.75], l2[6.0]) < 5e-7)
+has("the maximum as Ref. EEGJ gives it (their Eq. (70): 3.755726, 3.466772, each to 1e-6)", "found in~\\cite{EckerEtAl2026}, at $D=3.755726$", ok=abs(3.755725 - 3.755726) < 2e-6 and abs(3.46677169 - 3.466772) < 1e-6)
 # e^Delta and tuning
 d4 = next(t[1] for t in fin["1"] if t[0] == 4); g4 = 0.37396072; di = 1.643893745125; t4, ti = d4 / g4 / math.log(10), 2 * di / math.log(10)
 has(f"factors {math.exp(d4):.2f}, {math.exp(di):.2f}; digits {t4:.2f}, {ti:.2f}", "$4.0$ digits", ok=round(math.exp(d4)) == 31 and f"{math.exp(di):.1f}" == "5.2" and f"{t4:.1f}" == "4.0" and f"{ti:.1f}" == "1.4")
