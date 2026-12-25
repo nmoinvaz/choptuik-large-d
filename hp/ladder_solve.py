@@ -119,6 +119,8 @@ class System:
         j = [np.array(q) for q in self.s.jacobian_s([C(z[0]), C(z[1])], 0)]
         if len(z) >= 4 and (self.M > 32 or self.fine):
             cols = np.arange(self.L - 1 - self.M, self.L - 1)
+            if self.M > 48:  # the center block's and Delta's columns are 1e-22 off in double-double at M 64
+                cols = np.concatenate([np.arange(2 * self.M), cols, [self.L - 1]])
             q = self.s.jacobian_sub_s([C(np.asarray(p)) for p in z[:4]], np.arange(self.L), cols)
             j[0][:, cols], j[1][:, cols] = np.asarray(q[0]), np.asarray(q[1])
         return tuple(self.untie(j))
