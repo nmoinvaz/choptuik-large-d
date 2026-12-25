@@ -184,6 +184,7 @@ leaves out the points below D 3.0012, exits 1):
 | 3.0015 | 1.918710097293813 | 96 |
 | 3.00125 | 1.917195197981170 | 96 |
 | 3.001 | 1.917424356177449 | 128 |
+| 3.00085 | 1.918907148610056 | 128 |
 
 - **Place.** Polynomials through the lowest 3 to 8 points, in D − 3 and in √(D − 3), have one minimum each, at D
   3.001146 to 3.001158 with Δ 1.917024 to 1.917077 (a spread over the interpolations). The higher degrees agree on D
