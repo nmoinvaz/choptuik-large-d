@@ -440,7 +440,6 @@ theorem boxHyp_realSolution {P : Set ℝ} {x₀ : ℝ → EOdd ρ} {X : ℝ → 
     exact ⟨E₀, hq.fix⟩
   exact realSolution_of_fixed (h.sub he) hsym (hz e he).2.1 (re_ne_zero_of_mem_ball (hgap e he) hmem) hex
 
-variable (ρ) in
 /-- **The certificate for every real `D ≥ 200` and `D = ∞` with the zero real** (`e = 1/(D − 2)`): the branch `z` is
 continuous with connected image, and every `z e` is a `RealSolution`. Added to the hypotheses of `certificate_final`: the
 centers are fixed by the reflection (the program's centers have real coefficients) and `r < |Re ω̄|` (`ω̄ ≈ 3.8`). -/

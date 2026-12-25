@@ -118,7 +118,7 @@ theorem tail_bound {f : ℝ → V} {a : ℕ → V} {B ϱ : ℝ} (h : ChebCoeffs 
 theorem nodes_to_box_series {N d : ℕ} (hEZ : EhlichZeller N d) (hpos : 0 < ezFactor N d) {f : ℝ → V} {a : ℕ → V}
     {B ϱ m : ℝ} (hc : ChebCoeffs f a B ϱ) (hϱ : 1 < ϱ) (hnode : ∀ j < N, ‖f (node N j)‖ ≤ m) {x : ℝ} (hx : |x| ≤ 1) :
     ‖f x‖ ≤ (m + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) / ezFactor N d + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1) :=
-  nodes_to_box hEZ hpos f a (fun y hy => tail_bound hc hϱ d hy) hnode hx
+  nodes_to_box hEZ hpos f a (fun _ hy => tail_bound hc hϱ d hy) hnode hx
 
 end Banach
 
