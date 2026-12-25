@@ -50,3 +50,14 @@ Lines kept alive first: 1 with 2, 3, and 4.
   - (b) With the solver's own time (c = 1 at the light cone), the limit is √((D−1)/(D−2)): 1.2247 at D 4, 1.0954 at D 7, 1.0607 at D 10. At
     large D it is reached only for harmonics ν well above √D, after a stretch near 2.
   - It should hold for the second solution too, and for no other constant.
+  - **First check, 04:29 UTC, D 4 at 96 points** (`late_harmonics.py`, state `d4hm_D4.0000_M96`): in the solver's time the size is 1.22418 at
+    ν 31, 1.22450 at ν 37 and 1.22480 at ν 43, against the forecast 1.224745. In proper time it falls through 1.6651 (ν 19) and
+    1.6624 (ν 25) toward 1.6330 before the grid ends it. A law that says 2 misses by 18% and 39%.
+  - *Prior here:* at D = ∞ the weight 1 was already found and derived in #397 (EEG_PROFILE.md section 10, the residue ω/√2 of
+    the first solution's profile). What this notebook adds is the finite-D law, its reason, and solutions 2 to 5.
+- **2026-12-25 04:30 UTC, the next term of the late harmonics.** Written after seeing the D 4 table above, before fitting any exponent and
+  before any other D. Reason: the next term near the big bang is the curvature of space, whose mode has a double root and so a
+  logarithm. For a cosmology with curvature K (exact solution) the center's φ is ½√((D−1)/(D−2)) ln tanh(K-scale × u) with u regular in the solver's
+  time, which has no first-order term.
+  - In the solver's time the correction to the size falls as **ν^(−2)** (up to ln ν), with no 1/ν term, at every D.
+  - In proper time it falls as **ν^(−2(D−2)/(D−1))** (up to ln ν): 4/3 at D 4, 16/9 at D 10.
