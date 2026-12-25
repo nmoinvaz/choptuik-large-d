@@ -43,6 +43,7 @@ does the difference of the two resolutions). There M 192's own constraint is the
 | 0.0023834408 | 2.7028265625 | 3.1 | 6.6×10⁻⁴ | 4.6×10⁻⁸ | 9.4×10⁻¹¹ | −3.4×10⁻⁹ |
 | 0.0023830918 | 2.7172755445 | 2.8 | 1.1×10⁻⁴ | 4.6×10⁻⁸ | 5.7×10⁻¹¹ | 2.3×10⁻¹⁰ |
 | 0.0023827559 | 2.7317463530 | 2.4 | 5.6×10⁻⁴ | 4.6×10⁻⁸ | 3.1×10⁻¹¹ | 2.7×10⁻⁹ |
+| 0.0023820351 | 2.7607526259 | 1.3 | 2.2×10⁻³ | 4.6×10⁻⁸ | 6.6×10⁻¹² | 3.8×10⁻⁹ |
 
 The last two columns compare both resolutions at one μ, with M 128's curve through its 9 nearest points.
 
@@ -68,7 +69,8 @@ three and returns each, and an error of 10⁻⁷ in every fifth point shows in t
 | 0.0023838261 | 2.688400 | 0.285473 | 0.0967 | 1.8×10⁻³ | 1.174 |
 | 0.0023834408 | 2.702827 | 0.251509 | 0.1420 | 3.8×10⁻³ | 3.138 |
 | 0.0023830918 | 2.717276 | 0.234186 | 0.3564 | 0.014 | 14.842 |
-| 0.0023827559 | 2.731746 | 0.232644 | −0.5003 | 0.059 | −59.205 |
+| 0.0023827559 | 2.731746 | 0.232644 | −0.5960 | 0.042 | −65.819 |
+| 0.0023820351 | 2.760753 | 0.273901 | −0.1068 | 0.013 | 16.865 |
 
 **Q has a minimum near Δ 2.64 and rises after it, so this gives no sign of a turn up to Δ 2.688** (numerical evidence, M
 192, with one point at M 256). Q falls from its peak of 0.1049 at Δ 2.40 to 0.0709 near Δ 2.64, by interpolation of g
@@ -133,6 +135,11 @@ again after that.
 Forecast for M 192 at Δ 2.761 and 2.790, written at 08:38 UTC before either solve had ended: 10⁵ g = 2.7390 and 3.7000,
 each ± 0.0003, which is M 128's g less a difference that goes through zero there. The rise counts as confirmed if
 g(2.790) − g(2.7317) at M 192 is positive and more than 10 times M 128 − M 192 in g at equal μ.
+
+**The last point**, at the μ of M 128's Δ 2.9658, at M 192 and M 256. Forecast, written at 08:45 UTC before either solve
+had ended. M 192: Δ 2.96582, 10⁵ g = 18.990 ± 0.002, constraint 10⁻³ to 5×10⁻³, top quarter 5×10⁻⁸ to 10⁻⁷. M 256:
+constraint 10⁻⁶ to 5×10⁻⁶, and it moves Δ by at most 10⁻¹⁴ and g by at most 10⁻¹³. The marks are those of 2.688: the
+constraint at least 100 times below M 192's, and g within a tenth of its change from the solved point before.
 
 **The slope at a turn.** With D fixed, J = F_z is singular at a turn, and a refinement of dΔ/dε on its factors diverges
 near one: it did from Δ 2.467 to 2.518. With ε in μ's place among the unknowns the system is regular there. `rtshoot`
