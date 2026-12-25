@@ -3,6 +3,8 @@
 
     python3 ladder_pattern.py [--at=46,74] [--k=3,4,5] [--out=data/ladder_pattern.csv]      exit 0
     python3 ladder_pattern.py --selftest [--mutate=order]                                 exit 0; with --mutate=order exit 1
+    python3 ladder_pattern.py smooth [--k=4] [--tol=1e-6] [--require=third] [--mutate=bump]   data/ladder_smooth.csv
+    python3 ladder_pattern.py compare                                                     data/ladder_compare.csv
 
 Reads data/ladder_solutions.csv (solutions 3 to 7, and the first and second at some D), data/delta_all.csv (the first's Delta),
 and data/second_solution_low.csv (the second's Delta and A, the first's A from D 80). At each D in --at the table has, for each
@@ -15,6 +17,12 @@ The prediction for the next solution n + 1 is the polynomial in 1/(n + 1) throug
 (kind predicted, one row per k). The same is done for each solved n from the k solutions before it, and set beside its solved
 value (kind check): that is how far the extrapolation misses one step out. The spread over k is a spread over fit choices, not
 a bound, and the solved values have their own errors (the table's delta_error column).
+
+smooth leaves each interior D of a solution out and predicts its Delta from the k nearest others (polynomial in 1/(D - 2)), from the
+rows of ladder_solutions.csv with the most harmonics. A misfit that alternates in sign from row to row means the rows are on different
+truncations. Exit 1 when a solution of --require has a misfit above --tol; --mutate=bump adds 1e-3 to the third solution at D 54 first,
+and must fail. compare sets those rows beside the rows of solutions_all_D.csv for the same solution and D (kept for the own-tail
+solves and the finer grids) where the two differ in M or in value: it is a table, it decides nothing.
 
 --selftest runs the same code on a made table whose Delta, A and h3/A are cubics in 1/(n + 1): the prediction must equal the
 cubic to 1e-10 for k = 4. --mutate=order exchanges the numbers 5 and 6 first, and the misfit must then exceed 1e-10 (exit 1).
@@ -155,9 +163,76 @@ def selftest(mutate):
     return 0 if worst < 1e-10 else 1
 
 
+def best_rows():
+    """{(solution, D): (M, released, row)} of ladder_solutions.csv, the most harmonics on the finest grid"""
+    top = {}
+    for r in read("ladder_solutions.csv"):
+        k, v = (r["solution"], float(D_exact(r, "direct"))), (int(r["M"]), int(r["released"]))
+        if k not in top or v > top[k][0]:
+            top[k] = v, r
+    return top
+
+
+def smooth(o):
+    k, tol, need = int(o.get("k", 4)), float(o.get("tol", "1e-6")), o.get("require", "third").split(",")
+    top = best_rows()
+    if o.get("mutate") == "bump":
+        v, r = top[("third", 54.0)]
+        top[("third", 54.0)] = v, dict(r, Delta=str(mp.mpf(r["Delta"]) + mp.mpf("1e-3")))
+    rows, worst = [], {}
+    for s in ("third", "fourth", "fifth", "sixth", "seventh"):
+        pts = sorted((D, mp.mpf(r["Delta"]), v, r) for (n, D), (v, r) in top.items() if n == s)
+        for i in range(1, len(pts) - 1):
+            D, d, v, r = pts[i]
+            pred = lagrange([(1 / (mp.mpf(t[0]) - 2), t[1]) for j, t in enumerate(pts) if j != i], 1 / (mp.mpf(D) - 2), k)
+            miss = pred - d
+            worst[s] = max(worst.get(s, 0), abs(miss))
+            rows.append(dict(solution=s, D=f"{D:g}", M=v[0], released=v[1], Delta=mp.nstr(d, 16), misfit=mp.nstr(miss, 3), last_step=r["step"]))
+    with open(o.get("out", os.path.join(DATA, "ladder_smooth.csv")), "w", newline="") as fh:
+        w = csv.DictWriter(fh, ["solution", "D", "M", "released", "Delta", "misfit", "last_step"], lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    for s, m in worst.items():
+        print(f"{s:8s} largest misfit {mp.nstr(m, 3)}  {'within' if m <= tol else 'above'} {tol:g}")
+    return 1 if any(worst.get(s, 0) > tol for s in need) else 0
+
+
+def compare(o):
+    top = best_rows()
+    with open(os.path.join(DATA, "solutions_all_D.csv"), newline="") as fh:
+        table = {}
+        for r in csv.DictReader(fh):
+            if r["best"] == "1" and r["D"] != "inf":
+                table[(r["solution"], float(D_exact(r, "direct")))] = r
+    rows = []
+    for (s, D), (v, r) in sorted(top.items(), key=lambda t: (NAMES.index(t[0][0]), t[0][1])):
+        t = table.get((s, D))
+        if s in ("known", "second") or t is None:
+            continue
+        diff = mp.mpf(r["Delta"]) - mp.mpf(t["Delta"])
+        if t["M"] != str(v[0]) or abs(diff) > 1e-12:
+            rows.append(dict(solution=s, D=f"{D:g}", ladder_M=v[0], ladder_released=v[1], ladder_Delta=mp.nstr(mp.mpf(r["Delta"]), 14),
+                             table_M=t["M"], table_method=t["method"], table_Delta=mp.nstr(mp.mpf(t["Delta"]), 14),
+                             ladder_minus_table=mp.nstr(diff, 3), table_source=t["source"][:60]))
+    cols = ["solution", "D", "ladder_M", "ladder_released", "ladder_Delta", "table_M", "table_method", "table_Delta", "ladder_minus_table",
+            "table_source"]
+    with open(o.get("out", os.path.join(DATA, "ladder_compare.csv")), "w", newline="") as fh:
+        w = csv.DictWriter(fh, cols, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    for r in rows:
+        print(f"{r['solution']:8s} D {r['D']:>5}  ladder M {r['ladder_M']} rel {r['ladder_released']:>2} {r['ladder_Delta']}   table M {r['table_M']:>8}"
+              f" {r['table_Delta']}   difference {r['ladder_minus_table']}")
+    return 0
+
+
 def main(argv):
     o = dict((a[2:].split("=", 1) + ["1"])[:2] for a in argv if a.startswith("--"))
     mp.mp.dps = 30
+    if "smooth" in argv:
+        return smooth(o)
+    if "compare" in argv:
+        return compare(o)
     if "selftest" in o:
         return selftest(o.get("mutate", ""))
     Ds = [float(v) for v in o.get("at", "46,74").split(",")]
