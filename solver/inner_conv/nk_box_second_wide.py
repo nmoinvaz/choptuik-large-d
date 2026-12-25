@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """nk_box_second_wide.py: nk_box_second.py with the sharper constants on the complex disc (Lemma 10 of
-proof/A_all_box_second.md, section 16) and with the near columns computed in groups, so that a larger block fits in
-memory (#361).  Every other line of the certificate is nk_box_second.py's, which this file imports and does not change.
+proof/A_all_box_second.md, section 16), with the near columns computed in groups, so that a larger block fits in
+memory, and with the degree of the centre over one interval as an option (#361).  Every other line of the certificate is nk_box_second.py's, which this file imports and does not change.
 
-    nk_box_second_wide.py interval K --centre=FILE --out=DIR [--group=10] [the options of nk_box_second.py interval]
+    nk_box_second_wide.py interval K --centre=FILE --out=DIR [--group=10] [--kdeg=7] [the options of nk_box_second.py interval]
         [--mutate=e0centre|drope|ainv|disc] [--probe=N [--probe_mutate=noinverse]]
     nk_box_second_wide.py cover --parts=CENTRE:DIR:CUT,... --out=DIR [--mutate=gap|join|radius|code]
     nk_box_second_wide.py centre ...                                  as nk_box_second.py centre
@@ -244,9 +244,19 @@ class Wide(nk.Interval):
 # ---- the cover, which also takes the records of the accepted earlier programs ----
 
 def cover(cfg):
+    """nk_box_second.py's cover, with each record's own cut of its centre: the earlier records hold degree 7"""
     known = {code_hash()}
     if cfg.mutate != "code": known |= ACCEPTED
-    inner = json.load
+    inner, shift = json.load, nk.shift_to
+    degree = {}                                                # (a, b) -> the degree the record cut its centre at
+    for part in cfg.parts.split(","):
+        _, folder, cut = part.split(":")
+        for k in range(int(cut)):
+            path = nk.record_path(argparse.Namespace(out=folder, cut=int(cut), mutate=None), k)
+            if not os.path.exists(path): continue
+            with open(path) as f: r = inner(f)
+            degree[Fraction(r["a"]), Fraction(r["b"])] = r["KDEG"]
+    nk.KDEG = max(degree.values())
 
     def load(f):
         r = inner(f)
@@ -254,7 +264,15 @@ def cover(cfg):
         else: r["closes"] = False                              # a program this cover does not know
         return r
 
+    def shift_own(cen, a, b, top):
+        own = degree[a, b]
+        c = shift(cen, a, b, own)
+        out = {k: tuple(nk.pad_to(x, (top + 1,) + x.shape[1:]) for x in c[k]) for k in ("Y", "c", "E", "Z")}
+        out["w"] = c["w"] + [0] * (top - own)
+        return out
+
     nk.json = argparse.Namespace(load=load, dump=json.dump, loads=json.loads, dumps=json.dumps)
+    nk.shift_to = shift_own
     if cfg.mutate == "code":                                   # its cover.json goes beside the real one, not over it
         cfg.mutate, cfg.out = None, cfg.out + "_code"
     return nk.cover(cfg)
@@ -283,8 +301,9 @@ def main():
     ap.add_argument("--probe", type=int, default=0)
     ap.add_argument("--probe_mutate", choices=["noinverse"])
     ap.add_argument("--redo", action="store_true")
+    ap.add_argument("--kdeg", type=int, default=nk.KDEG, help="degree of the centre over one interval")
     cfg = ap.parse_args(argv)
-    nk.RATIO, nk.PD = Fraction(cfg.ratio), cfg.pd
+    nk.RATIO, nk.PD, nk.KDEG = Fraction(cfg.ratio), cfg.pd, cfg.kdeg
     if not nk.RATIO > 1: raise SystemExit("the second radius must be above rho")
     nk.ctx.prec = 200
     nk.code_hash = code_hash

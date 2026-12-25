@@ -48,7 +48,7 @@ def intervals(parts):
             rec = json.load(open(path))
             a, b = Fraction(rec["a"]), Fraction(rec["b"])
             if not rec["closes"] or rec["centre_sha256"] != h: raise SystemExit(f"[{a}, {b}] is not certified here")
-            yield a, b, nk.shift_to(cen, a, b, nk.KDEG), rec["rmin"]
+            yield a, b, nk.shift_to(cen, a, b, rec["KDEG"]), rec["rmin"]
 
 
 def enclosure(a, b, c, rmin, e):
