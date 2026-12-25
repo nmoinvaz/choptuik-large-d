@@ -2,8 +2,8 @@
 """The fourth echoing solution (#1326, #1328) walked down in D with ladder_reduce.py, one D at a time.
 
     python3 fourth_low_walk.py OUTDIR --states 'GLOB[,GLOB]' --to 40 [--h 1 --hmax 1 --hmin 0.0625 --kc 330 --ks 500
-        --M 32 --kf 9,13 --tail 5 --deg 4 --threads 4 --floor 3e-9 --scatter 3e-11 --cap 3600 --mutate none|miss]
-        [--allow_unraw]
+        --M 32 --kf 9,13 --tail 5 --deg 4 --threads 4 --floor 3e-9 --scatter 3e-11 --cap 3600 --top 0
+        --tailmax 0 --mutate none|miss|tail] [--allow_unraw]
 
 Each D is the lowest one so far minus the step, never below --to. The guess is the polynomial in 1/(D - 2) through the
 --deg + 1 nearest states. p1's harmonics above the last free one are held by the quotients of the nearest state
@@ -17,10 +17,15 @@ miss. A miss under --up (3e-10) takes a step 1.5 times longer, one over --down (
 solve or takes over --cap seconds is renamed D<D>.failed<n>* and the step halved, and below --hmin the walk stops,
 exit 1. It stops, exit 2, after a point whose miss is over --floor (3e-9). --mutate=miss multiplies the first point's
 miss by 1e6 for this test, which must exit 2. One row per point in OUTDIR/walk.jsonl with its grid.
+
+--top holds p1 to that harmonic, the quotients above 23 continuing ladder_start.py's power law. top_quarter is the
+largest harmonic of p1 from 3M/4 up over the first. A point where it is above --tailmax ends the walk, exit 3: the grid
+is too coarse from there. --mutate=tail multiplies the first point's by 1e12 for that test, which must exit 3.
 """
 import argparse
 import glob
 import json
+import math
 import os
 import subprocess
 import sys
@@ -29,8 +34,10 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import mpmath as mp  # noqa: E402
+import numpy as np  # noqa: E402
 
 import second_full as sf  # noqa: E402
+from octo_corrector import load_o  # noqa: E402
 from raw_out import FLAG, HELP, require_raw  # noqa: E402
 
 ENV = dict(HP_EXACT_RECIP="1", HP_EXACT_DMAT="1", HP_HORIZON_RELAXED="1", OPENBLAS_NUM_THREADS="1")
@@ -45,18 +52,41 @@ def run(script, argv, log, cap):
         return "cap"
 
 
+def extend(path, top):
+    """the quotients of --quot's file continued to harmonic top, by the power law of its last one"""
+    d = json.load(open(path))
+    q = d["quotients"]
+    last = max(int(j) for j in q)
+    lg = lambda j: math.log((j - 2) ** 2 / (j * (j - 4)))  # noqa: E731
+    power = math.log(abs(complex(*q[str(last)]))) / lg(last)
+    for j in range(last + 2, top + 1, 2):
+        q[str(j)] = [math.exp(power * lg(j)), 0.0]
+    with open(path, "w") as f:
+        json.dump(d, f)
+
+
+def top_quarter(path):
+    """p1's largest odd harmonic from 3M/4 up, over its first"""
+    z, m = load_o(path)
+    M = int(m["M"])
+    p = sum(np.asarray(q)[:M] for q in z[::-1])
+    th = np.pi * np.arange(M) / M
+    size = {n: abs(complex(p @ np.cos(n * th), p @ np.sin(n * th))) for n in range(1, M, 2)}
+    return max(v for n, v in size.items() if n >= 3 * M / 4) / size[1]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("outdir")
     ap.add_argument("--states", required=True)
     ap.add_argument("--to", type=float, required=True)
     for name, value in (("h", 1.0), ("hmax", 1.0), ("hmin", 0.0625), ("up", 3e-10), ("down", 1.5e-9), ("floor", 3e-9),
-                        ("scatter", 3e-11), ("cap", 3600.0)):
+                        ("scatter", 3e-11), ("cap", 3600.0), ("tailmax", 0.0)):
         ap.add_argument(f"--{name}", type=float, default=value)
-    for name, value in (("M", 32), ("tail", 5), ("ks", 500), ("kc", 330), ("threads", 4), ("deg", 4)):
+    for name, value in (("M", 32), ("tail", 5), ("ks", 500), ("kc", 330), ("threads", 4), ("deg", 4), ("top", 0)):
         ap.add_argument(f"--{name}", type=int, default=value)
     ap.add_argument("--kf", default="9,13")
-    ap.add_argument("--mutate", default="none", choices=["none", "miss"])
+    ap.add_argument("--mutate", default="none", choices=["none", "miss", "tail"])
     ap.add_argument(FLAG, action="store_true", help=HELP)
     a = ap.parse_args()
     walk = os.path.join(a.outdir, "walk.jsonl")
@@ -84,9 +114,11 @@ def main():
         t0 = time.time()
         rc = run("ladder_start.py", ["index", os.path.join(a.outdir, "index_guess.npz"), quot, f"--states=4:{near[0]['path']}",
                                      "--n=4"], log, a.cap)
+        if rc == 0 and a.top:
+            extend(quot, a.top)
         if rc == 0:
             rc = run("ladder_reduce.py", ["walk", a.outdir, "--states=" + ",".join(p["path"] for p in near),
-                                          f"--kf={a.kf}", f"--quot={quot}", f"--deg={len(near) - 1}", *solver], log, a.cap)
+                                          f"--kf={a.kf}", f"--top={a.top}", f"--quot={quot}", f"--deg={len(near) - 1}", *solver], log, a.cap)
         row = dict(D=Ds, M=a.M, kf=a.kf, tail=a.tail, kc=a.kc, ks=a.ks, node=near[0]["meta"]["nodes"][0], step=step,
                    exit=rc, states=[mp.nstr(p["D"], 8) for p in near], quot_from=mp.nstr(near[0]["D"], 8),
                    guess=mp.nstr(guess, 20), weights=[round(w, 3) for w in weights], scatter_in_miss=spread,
@@ -95,18 +127,25 @@ def main():
         if solved:
             p = sf.read(out)
             row.update(Delta=mp.nstr(p["Delta"], 36), miss=float(p["Delta"] - guess), A=p["A"], F=p["meta"].get("F"),
-                       miss_lower=float(p["Delta"] - sf.lagrange(near[:-1], mp.mpf(Ds))))
+                       miss_lower=float(p["Delta"] - sf.lagrange(near[:-1], mp.mpf(Ds))) if len(near) > 1 else None,
+                       top_quarter=top_quarter(out))
         miss = abs(row.get("miss", float("nan"))) * (1e6 if mutate == "miss" else 1)
         jumped = solved and miss > a.floor
-        row.update(passed=solved, jumped=jumped)
+        tail = row.get("top_quarter", 0.0) * (1e12 if mutate == "tail" else 1)
+        coarse = solved and a.tailmax > 0 and tail > a.tailmax
+        row.update(passed=solved, jumped=jumped, coarse=coarse)
         with open(walk, "a") as f:
             f.write(json.dumps(row) + "\n")
         print(f"D {Ds} step {step:g}: {'PASS' if solved else 'FAIL exit ' + str(rc)} Delta {row.get('Delta')} "
               f"miss {row.get('miss')} (one degree less {row.get('miss_lower')}), weights {row['weights']}, "
-              f"{row['seconds']} s", flush=True)
+              f"top quarter {row.get('top_quarter')}, {row['seconds']} s", flush=True)
         if jumped:
             print(f"STOP at D {Ds}: miss {miss:.2e} is over {a.floor:g}; the states' scatter gives {spread:.1e} of it", flush=True)
             return 2
+        if coarse:
+            print(f"STOP at D {Ds}: the top quarter of p1's harmonics, {tail:.1e}, is over {a.tailmax:g}: {a.M} points are too few",
+                  flush=True)
+            return 3
         if solved:
             states[p["D"]] = p
             mutate = "none"
