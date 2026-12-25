@@ -136,7 +136,8 @@ pub const MUT_STRONG: u8 = 3;
 /// Newton's method without the weak directions, once per value of --cut, each from the last one's solution.
 /// Options: --weak=n directions followed (all those below the cut must be among them), --sweeps=n of inverse iteration,
 /// --perturb=e random changes up to e of every coefficient of the start, --keep=PATH the state after each stage. A stage
-/// ends when the residual kept is below 1e-14 cut. The control --mutate=strong leaves out mu's direction as well.
+/// ends when a step is below --tol (or the rounding's share of it); one that would bring no direction in is passed over.
+/// The control --mutate=strong leaves out mu's direction as well.
 pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<(StateFile, bool), String> {
     let sh = layout::<B>(s, o)?;
     let num = |k: &str, d: f64| o.kw.get(k).map_or(Ok(d), |v| v.parse::<f64>().map_err(|e| format!("--{k}: {e}")));
@@ -144,7 +145,7 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let cuts = o.kw["cut"].split(',').map(|v| v.parse::<f64>().map_err(|e| format!("--cut: {e}"))).collect::<Result<Vec<_>, _>>()?;
     let g = Galerkin::<P, B>::new(&sh, top(o, s.m)?)?;
     let n = g.len();
-    let tol = num("tol", if np == 4 { 1e-55 } else { 5e-28 })?;
+    let (eps, near) = (if np == 4 { 1e-62 } else { 1e-31 }, num("tol", 1e-16)?);
     let read = |y: &[Vec<f64>]| (0..n).map(|i| P::new(&y.iter().map(|p| p[i]).collect::<Vec<_>>())).collect::<Vec<_>>();
     let parts = |x: &[P::Scalar]| (0..P::PARTS).map(|q| x.iter().map(|&v| P::part(v, q)).collect()).collect::<Vec<Vec<f64>>>();
     let state = |x: &[P::Scalar]| StateFile { z: g.state(&parts(x).iter().map(|v| &v[..]).collect::<Vec<_>>()), ..s.clone() };
@@ -160,11 +161,14 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let mut v: Vecs<P> = (0..w).map(|_| (0..n).map(|_| random(1.0)).collect()).collect();
     let e = num("perturb", 0.0)?;
     x.iter_mut().for_each(|a| *a = *a + random(e));
-    let mut done = false;
-    let mut first = true;
+    let (mut done, mut first) = (false, true);
+    // the singular values at the end of the last stage, and how many of them it left out
+    let (mut seen, mut out): (Vec<f64>, usize) = (vec![], usize::MAX);
     let t = Instant::now();
-    for cut in cuts {
-        let mut last = f64::INFINITY;
+    for (i, &cut) in cuts.iter().enumerate() {
+        if i + 1 < cuts.len() && seen.iter().filter(|&&x| x < cut).count() == out {
+            continue;
+        }
         done = false;
         for it in 0..=o.iter {
             let f = residual(&x)?;
@@ -175,7 +179,10 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             if vw.len() == w {
                 return Err(format!("all {w} directions are below the cut {cut:e} (largest {:.1e}): raise --weak", sv[w - 1]));
             }
-            let (mut held, mut uw) = (vw.clone(), uw);
+            let next = sv[vw.len()];
+            let (low, count) = (sv[0], vw.len());
+            (seen, out) = (sv, count);
+            let (mut held, mut uw) = (vw, uw);
             if o.mutate == MUT_STRONG {
                 let mut e = vec![P::ZERO; n];
                 e[n - 1] = P::ONE;
@@ -184,34 +191,44 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
                 orthonormal::<P>(&mut held);
                 orthonormal::<P>(&mut uw);
             }
-            let mut r = f.clone();
-            remove::<P>(&mut r, &uw);
-            let strong = max::<P>(&r);
-            println!("  cut {cut:.0e} step {it}: {} weak of sigma {:.1e} up, next {:.1e}; |F| {:.1e}, strong {strong:.1e}; Delta {}; {:.0} s",
-                vw.len(), sv[0], sv[vw.len()], max::<P>(&f), show(delta(&state(&x))), t.elapsed().as_secs_f64());
-            done = strong < tol.max(1e-14 * cut);
-            if done || it == o.iter || !(strong < 0.5 * last || it < 3) {
-                break;
-            }
-            last = strong;
-            let mut dz = j.solve(&r);
-            dz.iter_mut().for_each(|a| *a = -*a);
-            remove::<P>(&mut dz, &held);
-            // halved until the strong residual falls
+            // the least-squares step from the residual f, and its size
+            let step = |mut f: Vec<P::Scalar>| {
+                remove::<P>(&mut f, &uw);
+                let mut dz = j.solve(&f);
+                dz.iter_mut().for_each(|a| *a = -*a);
+                remove::<P>(&mut dz, &held);
+                let size = max::<P>(&dz);
+                (dz, size)
+            };
+            let fmax = max::<P>(&f);
+            let (mut dz, mut size) = step(f);
+            println!("  cut {cut:.0e} step {it}: {count} weak of sigma {low:.1e} up, next {next:.1e}; |F| {fmax:.1e}, |dz| {size:.1e}; Delta {}; {:.0} s",
+                show(delta(&state(&x))), t.elapsed().as_secs_f64());
+            // what the rounding of F leaves in the step
+            let near = near.max(100.0 * eps / next);
+            // the step is halved until the same J's step from there is shorter (P. Deuflhard, Numer. Math. 22 (1974) 289)
             let mut lam = 1.0;
-            loop {
+            let mut trail = vec![];
+            while size.is_finite() && lam > 1e-4 {
                 let mut to = x.clone();
                 add::<P>(&mut to, of::<P>(lam), &dz);
-                let ok = residual(&to).is_ok_and(|mut f| {
-                    remove::<P>(&mut f, &uw);
-                    max::<P>(&f) < strong
-                });
-                if ok || lam < 1e-3 {
-                    println!("    |dz| {:.1e}; scale {lam}", max::<P>(&dz));
-                    x = to;
-                    break;
+                match residual(&to).map(step) {
+                    Ok((d, s)) if s <= (1.0 - 0.5 * lam) * size || (lam == 1.0 && size < near) => {
+                        x = to;
+                        trail.push(format!("{s:.1e}"));
+                        done = lam == 1.0 && size < near;
+                        if lam < 1.0 || !(s < 0.5 * size) {
+                            break;
+                        }
+                        (dz, size) = (d, s);
+                    }
+                    _ if trail.is_empty() => lam *= 0.5,
+                    _ => break,
                 }
-                lam *= 0.5;
+            }
+            println!("    scale {lam}, then the steps {}", trail.join(" "));
+            if done || trail.is_empty() {
+                break;
             }
         }
         let r = state(&x);
