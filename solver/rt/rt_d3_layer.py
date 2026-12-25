@@ -607,9 +607,19 @@ def strip(files, kmin=20, kmax=50):
         out.append((st["eps"], -np.polyfit(k[m], np.log(c[m]), 1)[0]))
     sel = pick([e for e, _ in out])
     d = dict(out)
-    print("eps      delta_t   (d3(t, 0), fit over k 20..50)")
+    byeps = {state(p)["eps"]: p for p in files}
+    print("eps      delta_t   top modes   (delta_t: d3(t, 0), fit over k 20..50; top modes: the largest |c_k| with |k| >= 56 of any")
+    print("                               field at any xi of the map, over that field's largest |.|, M = 128)")
     for e in sel:
-        print(f"{e:.5f}  {d[e]:.4f}")
+        F, _ = fieldmap(state(byeps[e]))
+        t = 2 * np.pi * np.arange(F.shape[2]) / F.shape[2]
+        top = 0.0
+        for i in range(7):
+            g = F[:, i, :] * (np.exp(-0.5j * t) if i >= 5 else 1)
+            c = np.abs(np.fft.fft(g, axis=1)) / g.shape[1]
+            kk = np.abs(np.fft.fftfreq(g.shape[1], 1.0 / g.shape[1]) + (0.5 if i >= 5 else 0))
+            top = max(top, c[:, kk >= 56].max() / np.abs(F[:, i]).max())
+        print(f"{e:.5f}  {d[e]:.4f}    {top:.1e}")
     return out
 
 
