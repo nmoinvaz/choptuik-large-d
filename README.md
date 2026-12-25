@@ -25,12 +25,14 @@ finding in one line. The companion files:
 
 Papers (drafts, not yet reviewed):
 
-- Physics: [*Choptuik's echo period and critical exponent at large dimension: evidence for Δ∞ = 1.643893745 and an
-  r²-shift symmetry behind γ∞ = 1/2*](paper/physics/dss_physics.pdf). The computed Δ(D) and γ(D), the formula, the
-  limit D → ∞, the large-D picture and other matter.
-- Mathematics: [*The echo period of Choptuik's critical solution at large dimension: a selection rule and a
-  computer-assisted proof*](paper/math/dss_math.pdf). Propositions 1–5 with proofs, the selection rule (Conjecture 1)
-  and Theorems A(M = 1) and A(M = 3).
+- Physics: [*Critical collapse of a scalar field from three to infinitely many
+  dimensions*](paper/physics/dss_physics.pdf). The computed Δ(D) and γ(D) near D = 3 and at large D, the further echoing
+  solutions, and why one form of the equations fails at large D.
+- Mathematics: [*The echoing solution of critical collapse in every dimension D ≥ 200 and in the limit
+  D → ∞*](paper/math/dss_math.pdf). The computer-assisted proof, the one growing mode, a second solution at D = ∞, and
+  what selects the period.
+- Mathematics: [*Infinitely many smooth self-similar solutions of the Einstein–scalar equations in every dimension
+  D ≥ 4*](paper/echofree/echofree.pdf). The solutions without an echo.
 
 ## Main results
 
