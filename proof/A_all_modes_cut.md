@@ -380,10 +380,10 @@ Schur form, X₁, T₂₂ powers, column bounds, rows, η, the cells of μ (1280
 against the float64 values: the series, entries and Gershgorin d of `mode_tail.py` (the review), the tail extension and
 the slack series (`majcheck`), the slack matrix (`slackcheck`). Trusted, not checked in balls: the float64 sums of
 nonnegative terms of `mode_tail.py` that make Δ and the allowances (the tail's Schur step takes their SVD norms in
-float64 and adds 10⁻⁹), the float64 sums of bounds made here (factor 1 + 10⁻⁹), the constants of `h2x` and `h1const`,
-numpy/scipy for guesses that are then verified, FLINT. The premise of `sequences` ("the stored float64 fields are within
-10⁻¹⁰ of the cancellation-free majorant") is checked against the ball fields in `profile` (6.3×10⁻¹⁷). The theorem
-numbers of §12 are *(unverified)*.
+float64 and adds 10⁻⁹), the float64 sums of bounds made here (factor 1 + 10⁻⁹), the constants of `h2x`, numpy/scipy for
+guesses that are then verified, FLINT. The premise of `sequences` ("the stored float64 fields are within 10⁻¹⁰ of the
+cancellation-free majorant") is checked against the ball fields in `profile` (6.3×10⁻¹⁷). §12 cites no theorem by number
+(the first version's *(unverified)* numbers are gone with its route).
 
 Monodromy radius (`data/mode_cut_ball_radius.csv`, K = 256): the largest entry radius is 2.0e7 × the remainder bound
 where that exceeds 2^−bits, else (4 to 6)e7 × 2^−bits (J = 20, 30, 40; 64 to 192 bits; m = 24 to 48). At J = 80 the
