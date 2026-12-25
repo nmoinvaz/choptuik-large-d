@@ -25,64 +25,39 @@ W0 = 2 * np.pi / 1.64389375
 
 
 class Basis:
-    """arrays F[k, mu + L] (power k of u, or of v, harmonic mu); abs=True gives the majorant operators"""
-    def __init__(s, kind, e, w, N, L, a=None, ab=False, mutate=None, r=1.0):
-        s.r = r; s.kind, s.e, s.w, s.N, s.L, s.a, s.ab = kind, e, w, N, L, a, ab; s.e1 = e / (1 - e); s.mu = np.arange(-L, L + 1); s.mutate = mutate
-        s.k = np.arange(N)[:, None]; s.sg = 1.0 if ab else -1.0
-        if mutate == "e" and not ab: s.e = e * 1.01; s.e1 = s.e / (1 - s.e)
+    """arrays F[k, mu + L] (power k of u in units of r, harmonic mu); ab=True gives the majorant operators (absolute values)"""
+    def __init__(s, e, w, N, L, ab=False, mutate=None, r=1.0):
+        s.r, s.e, s.w, s.N, s.L, s.ab = r, e, w, N, L, ab; s.mu = np.arange(-L, L + 1); s.k = np.arange(N)[:, None]
+        if mutate == "e" and not ab: e = e * 1.01
+        s.e, s.e1 = e, e / (1 - e)
 
     def z(s): return np.zeros((s.N, 2 * s.L + 1), complex)
-    def ab_(s, F): return np.abs(F) if s.ab else F
-    def mul(s, F, G):
-        r = fftconvolve(F, G)[:s.N, s.L:3 * s.L + 1]
-        return r
+    def mul(s, F, G): return fftconvolve(F, G)[:s.N, s.L:3 * s.L + 1]
 
     def up(s, F):
         """u F"""
-        g = s.z()
-        if s.kind == "u": g[1:] = s.r * F[:-1]
-        else: g[1:] = s.r * s.a * np.cumsum(F, 0)[:-1]
-        return g
-
-    def T(s, F):
-        if s.kind == "u": return s.k * F
-        g = s.k * F; g[1:] += s.sg * (s.k[:-1]) * F[:-1]; return g           # (T F)_k = k F_k - (k - 1) F_(k-1): row k - 1 below k, written as k[:-1] = (k + 1) - 1
+        g = s.z(); g[1:] = s.r * F[:-1]; return g
 
     def den(s, base, lam):
-        """|base + lam i mu w| per (k, mu)"""
         d = base + lam * 1j * s.mu[None, :] * s.w
         return np.abs(d) if s.ab else d
 
-    def solve(s, F, base, lam, coup):
-        """g_k (base_k + lam i mu w) - coup (k - 1) g_(k-1) = F_k, forward in k (a bidiagonal system; coup = 0 in u)"""
-        d = s.den(base, lam); g = s.z()
-        for k in range(s.N):
-            g[k] = (F[k] + (0 if k == 0 or not coup else coup * (k - 1) * g[k - 1])) / d[k]
-        return g
-
     def Dop(s, F):
         """(1 + e1 (2T + 2))^-1"""
-        return s.solve(F, 1 + s.e1 * (2 * s.k + 2.0), 0, 2 * s.e1 if s.kind == "v" else 0)
+        return F / (1 + s.e1 * (2 * s.k + 2.0))
 
     def A(s, F):
         """(1 + e (2T + 1)) (2T + 1 + i mu w)^-1"""
-        n = (1 + s.e) * F + 2 * s.e * s.T(F)
-        return s.solve(n, 2 * s.k + 1.0, 1, 2 if s.kind == "v" else 0)
+        return (1 + s.e * (2 * s.k + 1.0)) * F / s.den(2 * s.k + 1.0, 1)
 
     def B(s, F):
         """[u (2T + 2 + i mu w)]^-1 2T"""
-        t = 2 * s.T(F); r = s.z()
-        if s.kind == "u": r[:-1] = t[1:] / s.r
-        else: r[:-1] = (t[1:] / s.r + s.sg * t[:-1]) / s.a
-        return s.solve(r, 2 * s.k + 2.0, 1, 2 if s.kind == "v" else 0)
+        r = s.z(); r[:-1] = (2 * s.k * F)[1:] / s.r
+        return r / s.den(2 * s.k + 2.0, 1)
 
     def I(s, F):
         """(1/2) int_0^u F du"""
-        g = s.z()
-        if s.kind == "v":
-            F = s.a * np.cumsum(np.cumsum(F, 0), 0)
-        g[1:] = s.r * F[:-1] / (2 * (s.k[:-1] + 1.0))
-        return g
+        g = s.z(); g[1:] = s.r * F[:-1] / (2 * (s.k[:-1] + 1.0)); return g
 
     def exp(s, g):
         one = s.z(); one[0, s.L] = 1; c, t = one.copy(), one.copy()
@@ -90,20 +65,6 @@ class Basis:
             t = s.mul(t, g) / n; c = c + t
             if np.abs(t).max() < 1e-19: break
         return c
-
-    def fields(s, Y, Z):
-        """E, c, P from Y and Z (arrays of this basis)"""
-        P = (s.mul(Y, Y) + s.e * s.up(s.mul(Z, Z))) / 2; E = s.Dop(P)
-        for _ in range(40):
-            En = s.Dop(P + s.e1 * s.up(s.mul(E, P - E)))
-            if np.abs(En - E).max() < 1e-17: E = En; break
-            E = En
-        return E, s.exp(s.I(E)), P
-
-
-def to_basis(b, F):
-    G = b.z(); n, m = min(b.N, F.shape[0]), min(F.shape[1], 2 * b.L + 1); o = (b.L) - (F.shape[1] - 1) // 2
-    G[:n, o:o + F.shape[1]] = F[:n]; return G
 
 
 class Far:
@@ -174,3 +135,53 @@ def column(F, b, q, nu, M=1, near=None):
     for m in range(M):
         h = F.K(h); out.append(h)
     return out
+
+
+class VBasis:
+    """the fields in v = u/(u + a) (conv_v.py's equations); arrays F[k, mu + L] hold the coefficient of v^k times r^k"""
+    def __init__(s, a, e, w, N, L, r=1.0, mutate=None):
+        s.a, s.w, s.N, s.L, s.r = a, w, N, L, r; s.mu = np.arange(-L, L + 1); s.k = np.arange(N)[:, None]
+        if mutate == "e": e = e * 1.01
+        s.e, s.e1 = e, e / (1 - e)
+
+    def z(s): return np.zeros((s.N, 2 * s.L + 1), complex)
+    def mul(s, F, G): return fftconvolve(F, G)[:s.N, s.L:3 * s.L + 1]
+
+    def up(s, F):
+        """u F = a (v + v^2 + ...) F"""
+        g = s.z(); acc = np.zeros(2 * s.L + 1, complex)
+        for k in range(1, s.N): acc = s.r * (acc + F[k - 1]); g[k] = s.a * acc
+        return g
+
+    def dl(s, F):
+        """delta F = v (1 - v) F_v"""
+        g = s.k * F; g[1:] -= s.r * s.k[:-1] * F[:-1]; return g
+
+    def sweep(s, R, d, c1):
+        """G_k d_k = R_k + c1 (k - 1) r G_(k-1)"""
+        G = s.z()
+        for k in range(s.N): G[k] = (R[k] + (c1 * s.r * (k - 1) * G[k - 1] if k else 0)) / d[k]
+        return G
+
+    def step(s, Y, E, c, Z):
+        """one pass of E, c, Z from the previous pass (each pass fixes one more power)"""
+        Qh = (s.mul(Y, Y) + s.e * s.up(s.mul(Z, Z))) / 2
+        En = s.sweep(Qh + s.e1 * s.up(s.mul(E, Qh - E)), 1 + 2 * s.e1 * (1 + s.k), 2 * s.e1)
+        g = s.mul(c, En); S = s.z(); h = s.z(); a1 = np.zeros(2 * s.L + 1, complex); a2 = a1.copy()
+        for k in range(s.N): a1 = s.r * a1 + g[k]; a2 = s.r * a2 + a1; S[k] = a2
+        cn = s.z(); cn[0, s.L] = 1; cn[1:] = s.r * s.a * S[:-1] / (2 * s.k[1:])
+        dY = s.z(); dY[:-1] = s.k[1:] * Y[1:] / s.r; d1 = dY.copy(); d1[1:] -= 2 * s.r * dY[:-1]; d1[2:] += s.r ** 2 * dY[:-2]
+        Zn = s.sweep(s.mul(cn, 2 * d1 / s.a + s.mul(En, Y)), 2 + 2 * s.k + 1j * s.mu[None, :] * s.w, 2.0)
+        return En, cn, Zn
+
+    def fields(s, Y, its=None):
+        E, c, Z = s.z(), s.z(), s.z()
+        for _ in range(its or s.N + 20):
+            En, cn, Zn = s.step(Y, E, c, Z); d = max(np.abs(En - E).max(), np.abs(cn - c).max(), np.abs(Zn - Z).max()); E, c, Z = En, cn, Zn
+            if d < 1e-17: break
+        return E, c, Z
+
+    def phi(s, Y):
+        """Phi(Y): (1 + 2 delta + i mu w) Phi = c (Z + e [(1 + 2 delta) Z + u E Z]), and the fields"""
+        E, c, Z = s.fields(Y); R = s.mul(c, Z + s.e * (Z + 2 * s.dl(Z) + s.up(s.mul(E, Z))))
+        return s.sweep(R, 1 + 2 * s.k + 1j * s.mu[None, :] * s.w, 2.0), (E, c, Z)
