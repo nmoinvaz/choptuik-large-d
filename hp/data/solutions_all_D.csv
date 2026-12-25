@@ -1,4 +1,7 @@
 solution,D,Delta,error,method,M,seconds,grade,best,source
+first,3.001,1.9174243561774488959726773,,RT,128,385,solved,1,solver/rt/data/rt_values.csv
+first,3.00125,1.9171951979811702411368095,,RT,96,107,solved,1,solver/rt/data/rt_values.csv
+first,3.0015,1.9187100972938125146859880,,RT,96,94,solved,1,solver/rt/data/rt_values.csv
 first,3.002,1.9245709934937477424931916,,RT,128,584,solved,1,solver/rt/data/rt_values.csv
 first,3.0025,1.9323656891193556394133578,,RT,96,88,solved,1,solver/rt/data/rt_values.csv
 first,3.003,1.9410649884747195863487732,,RT,96,87,solved,1,solver/rt/data/rt_values.csv
@@ -3096,6 +3099,8 @@ second,5.53125,5.2785449869230500019109975,,RT,64,7.7,solved,1,solver/rt/data/rt
 second,5.63125,5.1774893622151863906780603,,RT,48,98.1,solved,1,solver/rt/data/rt_values.csv
 second,5.73125,5.0816384421714212101354811,,RT,48,72.6,solved,1,solver/rt/data/rt_values.csv
 second,5.83125,4.9906474209048957554691103,,RT,48,74.8,solved,1,solver/rt/data/rt_values.csv
+second,5.87890625,4.948899570039003083119445,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,5.88671875,4.942151608970706513524318,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
 second,5.89453125,4.935430284308037779727837,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
 second,5.90625,4.925397927606841830421072,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
 second,5.9140625,4.918742569326139881717905,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
