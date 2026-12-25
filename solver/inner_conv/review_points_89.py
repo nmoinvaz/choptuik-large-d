@@ -70,7 +70,6 @@ L = 180          # harmonics kept in the fields
 N = 150          # powers kept in the fields
 T = 90           # powers kept in a column beyond its own
 WIN = 150        # harmonics kept in a column on each side of its own
-X1, X2 = 1.3, 1.55   # larger radii, in units of rho, for the powers left out; the fields at D 175 reach about 1.66
 I = acb(0, 1)
 T0 = time.time()
 MUTATE = None
@@ -171,21 +170,34 @@ class Fields:
         s.tails()
 
     def tails(s):
-        """bounds at the radius X1 rho of the exact fields, every power: E is the only solution of E = Phi(E) near the powers kept"""
+        """bounds at a radius X1 rho of the exact fields, every power; X1 is the one that makes the residual's tail smallest among the radii that close"""
+        best = None
+        for X1 in np.arange(1.0, 1.41, 0.02):
+            for X2 in np.arange(X1 + 0.04, 1.63, 0.02):
+                try:
+                    v = s.radii(float(X1), float(X2))
+                except OverflowError:
+                    continue
+                if v and (best is None or v["tail"] < best["tail"]): best = v
+        assert best, "no pair of radii closes"
+        s.big, s.X1 = best, best["X1"]
+        say("  at {X1:.2f} rho: |E| {E:.1f} |c| {c:.3f} |Y| {Y:.2f}, q {q:.3f}, E within {eps:.1e} of its first powers (bound from {X2:.2f} rho, |E| {E2:.0f} there)".format(**best))
+
+    def radii(s, X1, X2):
+        """E is the only solution of E = Phi(E) near the powers kept, at the radius X1 rho; None where that is not shown"""
         e, e1, rho = up(s.e), up(s.e1), up(s.rho); r2 = X2 * rho; r = X1 * rho; tau = (X1 / X2) ** (N + 1)
         E2, Y2 = s.E.at(X2), s.Y.at(X2); cm = math.exp(r2 * E2 / 2); Zm = cm * Y2 / r2; Pm = Y2 ** 2 / 2 + e * r2 * Zm ** 2 / 2; Phim = Pm + e1 * r2 * E2 * (Pm + E2)
         defect = tau * Phim + 2 * math.fsum(v * X1 ** k for k, v in enumerate(s.E.r))
         c0, Z0, P0, E0, Y = s.c.at(X1), s.Z.at(X1), s.P.at(X1), s.E.at(X1), s.Y.at(X1)
         eps = 2 * defect + 1e-30
+        if not eps < 1e-3: return None
         g1 = math.expm1(r * eps / 2); c = (c0 + tau * cm) * (1 + g1); W = c * Y; dZ = (c0 + tau * cm) * g1 * Y / r
         Z = Z0 + tau * Zm + dZ; P = P0 + tau * Pm + e * r * dZ * (Z0 + tau * Zm + dZ); E = E0 + eps
         q = e * r * (1 + e1 * r * E) * Z * W / 2 + e1 * r * (P + 2 * E)
-        assert q < 0.9 and defect / (1 - q) <= eps, (q, defect, eps)
-        G = c * Z; Zk = Z; Y1 = (1 + e1 * r * E) * Y; Z1 = e * r * (1 + e1 * r * E) * Z; d0 = (Y1 + Z1 * c / r) / (1 - q); beta = (c * W + r * G) / 2
-        s.big = dict(c=c, W=W, Z=Zk, G=G, E=E, q=q, Op=(1 + e) * (c * c / r + d0 * beta), d0=d0)
-        dw = Z1 * Zk / up_low(s.w) / (1 - q)
-        s.big["Opw"] = (1 + e) * (G * r / 2 * dw + c * (Zk / up_low(s.w) + W / 2 * dw) + G / up_low(s.w))
-        say(f"  at {X1} rho: |E| {E:.1f} |c| {c:.3f} |Y| {Y:.2f}, q {q:.2f}, E within {eps:.1e} of its first {N} powers; |E| at {X2} rho {E2:.0f}")
+        if not (q < 0.9 and defect / (1 - q) <= eps): return None
+        G = c * Z; Y1 = (1 + e1 * r * E) * Y; Z1 = e * r * (1 + e1 * r * E) * Z; d0 = (Y1 + Z1 * c / r) / (1 - q); beta = (c * W + r * G) / 2
+        w = up_low(s.w); dw = Z1 * Z / w / (1 - q)
+        return dict(X1=X1, X2=X2, E=E, E2=E2, c=c, Y=Y, q=q, eps=eps, G=G, tail=G * X1 ** -(N + 1), Op=(1 + e) * (c * c / r + d0 * beta), Opw=(1 + e) * (G * r / 2 * dw + c * (Z / w + W / 2 * dw) + G / w))
 
     def residual(s, J, M, Yrows):
         """F = Y - A_e(G): the block as a list in the order (j, mu), and the norm of everything outside it, with every power"""
@@ -200,7 +212,7 @@ class Fields:
                 mu = i - L
                 if p <= J and abs(mu) <= M and mu % 2: blk[p, mu] = x
                 elif not x == 0: out += up(x)
-        tail = (1 / (2 * N + 3) + up(e)) * X1 ** -(N + 1) * s.big["G"]
+        tail = (1 / (2 * N + 3) + up(e)) * s.big["tail"]
         return [blk[p, mu] for p in range(J + 1) for mu in range(-M, M + 1, 2)], out + tail, tail
 
 
@@ -258,7 +270,7 @@ class Column:
                 g = diag(F.G.p[p], -L, lambda v: -I * v / (2 * p + 1 + I * v * w) * A(v))
                 g += [acb(0)] * (n - len(g)); row += [acb(0)] * (n - len(row)); row = [a + b for a, b in zip(row, g)]; rem += F.G.r[p] * (1 + up(e)) / up_low(w)
             K[p] = (row, rem)
-        s.K = K; s.tail = F.big["Opw" if omega else "Op"] * X1 ** -(last + 1 - j)
+        s.K = K; s.tail = F.big["Opw" if omega else "Op"] * F.X1 ** -(last + 1 - j)
 
     def split(s, J, M):
         """the block entries in the order (j, mu), the norm outside the block, and the bound of the errors in the block"""
