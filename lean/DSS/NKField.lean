@@ -1,6 +1,7 @@
 import DSS.NKVolterra
 import DSS.NKFixed
 import Mathlib.Topology.MetricSpace.Contracting
+import Mathlib.Analysis.Normed.Group.Tannery
 
 /-!
 # The field `E` of §6 is differentiable in `(Y, ω)` where `Φ` contracts (proof/A_all.md §6; row 62; #1329)
@@ -97,5 +98,66 @@ theorem hasFDerivAt_Efix {e : ℝ} {x₀ : S ρ × ℂ} {E₀ : S ρ} {ε : ℝ}
     exact hy.2
   · filter_upwards [Efix_mem h] with y hy
     exact hy.1
+
+
+/-! ### Continuity in `e` -/
+
+theorem hBdd_apply (e : ℝ) (he : 0 ≤ e ∧ e < 1) (p : Idx) :
+    hBdd e p = ((1 / (1 + e1 e * (2 * (p.1 : ℝ) + 2)) : ℝ) : ℂ) := by
+  simp [hBdd, he]
+
+theorem continuousOn_e1 : ContinuousOn e1 (Set.Ico (0 : ℝ) 1) := by
+  unfold e1
+  refine ContinuousOn.div continuousOn_id (continuousOn_const.sub continuousOn_id) fun e he => ?_
+  have := he.2; show (1 : ℝ) - e ≠ 0; linarith
+
+theorem continuousOn_hBdd (p : Idx) : ContinuousOn (fun e => hBdd e p) (Set.Ico 0 1) := by
+  have h1 : ContinuousOn (fun e : ℝ => ((1 / (1 + e1 e * (2 * (p.1 : ℝ) + 2)) : ℝ) : ℂ)) (Set.Ico 0 1) := by
+    refine Complex.continuous_ofReal.comp_continuousOn (ContinuousOn.div continuousOn_const
+      (continuousOn_const.add (continuousOn_e1.mul continuousOn_const)) fun e he => ?_)
+    have h0 : 0 ≤ e1 e := div_nonneg he.1 (by linarith [he.2])
+    nlinarith [(Nat.cast_nonneg p.1 : (0 : ℝ) ≤ p.1)]
+  exact h1.congr fun e he => hBdd_apply e ⟨he.1, he.2⟩ p
+
+theorem norm_hBdd_le (e : ℝ) : ‖hBdd e‖ ≤ 1 := by
+  unfold hBdd; split_ifs with h
+  · exact BoundedContinuousFunction.norm_ofNormedAddCommGroup_le _ zero_le_one _
+  · simp
+
+/-- `e ↦ H_e f` is continuous on `[0, 1)` for each `f` (strongly, not in the operator norm: `‖H_e − 1‖ = 1`). -/
+theorem continuousOn_Hop (f : S ρ) : ContinuousOn (fun e => Hop ρ 0 e f) (Set.Ico 0 1) := by
+  intro e₀ he₀
+  rw [ContinuousWithinAt, tendsto_iff_norm_sub_tendsto_zero]
+  have hnorm : ∀ e : ℝ, ‖Hop ρ 0 e f - Hop ρ 0 e₀ f‖ =
+      ∑' p : Idx, ‖(hBdd e p - hBdd e₀ p)‖ * (‖Alg.coef p f‖ * wt ρ 0 p) := by
+    intro e
+    rw [Alg.norm_eq_tsum]
+    refine tsum_congr fun p => ?_
+    have : Alg.coef p (Hop ρ 0 e f - Hop ρ 0 e₀ f) = (hBdd e p - hBdd e₀ p) * Alg.coef p f := by
+      rw [map_sub]; unfold Hop; rw [coef_diagA, coef_diagA]; ring
+    rw [this, norm_mul]; ring
+  have hle : ∀ e : ℝ, ∀ p : Idx,
+      ‖‖(hBdd e p - hBdd e₀ p)‖ * (‖Alg.coef p f‖ * wt ρ 0 p)‖ ≤ 2 * (‖Alg.coef p f‖ * wt ρ 0 p) := by
+    intro e p
+    have hnn : 0 ≤ ‖(hBdd e p - hBdd e₀ p)‖ * (‖Alg.coef p f‖ * wt ρ 0 p) :=
+      mul_nonneg (norm_nonneg _) (mul_nonneg (norm_nonneg _) (Weight.pos p).le)
+    rw [Real.norm_of_nonneg hnn]
+    refine mul_le_mul_of_nonneg_right ?_ (mul_nonneg (norm_nonneg _) (Weight.pos p).le)
+    calc ‖hBdd e p - hBdd e₀ p‖ ≤ ‖hBdd e p‖ + ‖hBdd e₀ p‖ := norm_sub_le _ _
+      _ ≤ ‖hBdd e‖ + ‖hBdd e₀‖ := add_le_add (BoundedContinuousFunction.norm_coe_le_norm _ _)
+          (BoundedContinuousFunction.norm_coe_le_norm _ _)
+      _ ≤ 1 + 1 := add_le_add (norm_hBdd_le e) (norm_hBdd_le e₀)
+      _ = 2 := by norm_num
+  have hlim : ∀ p : Idx, Tendsto (fun e => ‖(hBdd e p - hBdd e₀ p)‖ * (‖Alg.coef p f‖ * wt ρ 0 p))
+      (𝓝[Set.Ico 0 1] e₀) (𝓝 (0 * (‖Alg.coef p f‖ * wt ρ 0 p))) := by
+    intro p
+    have hc := continuousOn_hBdd p e₀ he₀
+    have h2 : Tendsto (fun e => hBdd e p - hBdd e₀ p) (𝓝[Set.Ico 0 1] e₀) (𝓝 0) := by
+      simpa using hc.tendsto.sub_const (hBdd e₀ p)
+    exact (tendsto_norm_zero.comp h2 |>.mul_const _ |> fun h => by simpa using h)
+  have := tendsto_tsum_of_dominated_convergence (𝓕 := 𝓝[Set.Ico 0 1] e₀)
+    (bound := fun p : Idx => 2 * (‖Alg.coef p f‖ * wt ρ 0 p)) ((Alg.summable_coef f).mul_left 2) hlim
+    (Eventually.of_forall hle)
+  simpa [hnorm] using this
 
 end DSS.NKAlgebra
