@@ -141,3 +141,4 @@ import DSS.EchoFreeCount
 import DSS.EchoFreeContractPath
 import DSS.EchoFreeContractInt
 import DSS.NKReal
+import DSS.NKFieldWF
