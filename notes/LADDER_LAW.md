@@ -70,8 +70,9 @@ small changes of the center's higher harmonics, one complex number each.
 ```
 
 solves the motion for every constant B (*proved* by insertion). It is Halldórsson's exact solution sin y = e^(−t) sin x [1, Theorem 11.1], which he
-calls in some sense the Minkowski analogue of the Grim Reaper wave; it starts at his t = 0 from the triangle wave. Rozali and Way's oscillating
-star at large D, their Eq. (2.9) [2], is the same curve (`curve_flow_check.py`, C8, and NEW_MATH.md). As a curve it is sin(qT) = e^(−q²(S+S₀)) sin(qX) with q² = 2B. At S = −S₀ it is a zigzag of null
+calls in some sense the Minkowski analogue of the Grim Reaper wave; it starts at his t = 0 from the triangle wave. The oscillaton of
+Rozali and Way's limit equations, their Eq. (2.9) [2], is the same curve (`curve_flow_check.py`, C8). No paper read for this work links the two, which is
+a statement about the reading and not a claim of priority.
 lines, and at S₁ = −S₀ + iπ/(2B) the same zigzag moved by half a period. Let 2πC(S) be the length of a period. C(0) = 1 fixes B, so one number is
 left, the shape number k = B/a(0) = tanh 2BS₀. *Assumed:* the true center tends to this form. Measured on the solutions, κ² misses it by 0.68% at
 n = 2 and 0.48% at n = 7.
@@ -170,6 +171,12 @@ with six, 8 to 11 with three. **None of the eleven has only one M.** J is the po
 D = J ln(2a) + ln J! + πω/2, is far above the bounded part (about 10⁻³). `ladder_climb.py order` takes the smallest J with D ≥ 40. A solve at too small a J
 converges to a wrong root: at J 100 in a map with D far below 40 it gave a false solution 11 at ω 6.397 (the right one is at 6.459).
 
+**How far the series variable may reach.** The scale a of the series variable is given as r = a/(4S₀/ω²), and r = 1 is the limit: there the harmonics stop
+falling. r = 0.8 was **found by trying** on solutions 8 to 11: r = 0.65 needs a much larger J, r = 1 leaves the last harmonic at 4% of the first. No argument
+gives 0.8. The walk to the next solution adjusts a at each held solve to keep |g| near 10. On the way to solution 17 this moved r up to 0.94, and the root came
+out at ω 7.4695, where 7.503 was expected. The walk's guard refused it (off by 0.2 of a step). At that r neither more powers nor more harmonics repair it: J 147
+in place of 116 gives 7.4813, M 25 in place of 17 gives 7.4690. The walk now keeps r ≤ 0.84. That cap is a 5% margin on 0.8, chosen by hand.
+
 ## Is every solution on the list, and no other
 
 The solutions are the zeros of g = Y_(J+1),1 at given A and ω, all other harmonics solved. The number of zeros inside a loop is the winding number of g
@@ -224,5 +231,5 @@ arithmetic, would prove that a solution lies there. That proves any finite part 
 [1] H. P. Halldórsson, Self-similar solutions to the mean curvature flow in the Minkowski plane R^{1,1}, arXiv:1212.0276v2 (2013); abstract, introduction
 and Section 11 read here.
 
-[2] M. Rozali, B. Way, Gravitating scalars and critical collapse in the large D limit, JHEP 11 (2018) 106, arXiv:1807.10283; Eq. (2.9) read by the
-authors of NEW_MATH.md, not here.
+[2] M. Rozali, B. Way, Gravitating scalars and critical collapse in the large D limit, JHEP 11 (2018) 106, arXiv:1807.10283; Eq. (2.9), the oscillaton
+of the limit equations, read by the coordinator of #1326 and not for this note.
