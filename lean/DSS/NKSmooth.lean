@@ -278,6 +278,22 @@ theorem smooth_of_zero_inf {ω : ℝ} (hω : ω ≠ 0) {Y : S ρ} (hz : (Fmap ρ
   have hY := regAll_of_zero hω hz
   ⟨contDiff_evT_theta hY hu, contDiff_evT_theta (regAll_fields hω hY).2.2.2.1 hu⟩
 
+/-- **A real zero at `D = ∞` is smooth in `θ`**: a `RealSolution` at `e = 0` that is a zero of `F` has `y(u, ·)`, `z(u, ·)` of
+class `C^∞` for `‖u‖ ≤ ρ`. -/
+theorem smooth_of_realSolution_inf {x : EOdd ρ} (h : RealSolution ρ 0 x) (hz : Fodd ρ 0 (parityPres 0) x = 0) {u : ℂ}
+    (hu : ‖u‖ ≤ ρ) :
+    ∃ (ω : ℝ) (Y : S ρ), ω ≠ 0 ∧ thetaX ρ (x : XP ρ) = (Y, (ω : ℂ)) ∧
+      ContDiff ℝ C∞ (fun θ : ℝ => evT u θ Y) ∧
+      ContDiff ℝ C∞ (fun θ : ℝ => evT u θ (Zof ρ (ω : ℂ) Y (Efix ρ 0 (ω : ℂ) Y))) := by
+  obtain ⟨ω, Y, E, hω, hx, -⟩ := h
+  refine ⟨ω, Y, hω, hx, ?_⟩
+  have hF1 : (Fmap ρ 0 (Y, (ω : ℂ))).1 = 0 := by
+    have h1 : (Fx ρ 0 (x : XP ρ)) = 0 := congrArg Subtype.val hz
+    have h2 : thetaX ρ (Fx ρ 0 (x : XP ρ)) = Fmap ρ 0 (thetaX ρ (x : XP ρ)) := by simp [Fx]
+    rw [h1, map_zero, hx] at h2
+    simpa using congrArg Prod.fst h2.symm
+  exact smooth_of_zero_inf hω hF1 hu
+
 end Reg
 
 end DSS.NKAlgebra

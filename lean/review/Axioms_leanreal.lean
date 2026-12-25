@@ -244,6 +244,7 @@ variable {ρ : ℝ} [Fact (0 < ρ)]
 #print axioms fields_emb
 #print axioms regAll_fields
 #print axioms smooth_of_zero_inf
+#print axioms smooth_of_realSolution_inf
 end Reg
 end DSS.NKAlgebra
 
