@@ -6,6 +6,7 @@ last solutions, and ladder_newton (ladder_newton.cpp) solves from there.  Nothin
 
     ladder_climb.py seed RAW OUT M J [n ...]          states OUT/nN.txt from s1..s4.json and s5..s7.npz of RAW (floating point, then solved)
     ladder_climb.py climb OUT n0 n1 M J [--from=5] [--threads=1]     solve n0..n1 in turn; J may be J0+dJ*n
+    ladder_climb.py ladder OUT n M1,M2,... J          the solved state n at each M in turn, as OUT/nN_Mm.txt, and the last one as OUT/nN.txt
     ladder_climb.py again OUT n M J TAG [--a=1.1]     the solved state n once more at other M, J or a (times 4 s0), as OUT/nN_TAG.txt
     ladder_climb.py residual OUT                      each state in the equations of conv_v.py, which shares no code with ladder_newton (its phase: Re Y_(0,1) = 0); exit 1 above 1e-10
     ladder_climb.py count OUT n0 n1 M J [--width=3] [--points=10]     the zeros of g(A, omega) in a loop around solutions n0..n1, by its winding number
@@ -16,6 +17,7 @@ import glob
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -26,7 +28,7 @@ import numpy as np
 import ladder_law as law
 from conv_v import ConvV, revar
 
-HERE = os.path.dirname(os.path.abspath(__file__)); OPT = law.OPT; EXE = OPT.get("exe", os.path.expanduser("~/Source/out-1326law/ladder_newton"))
+HERE = os.path.dirname(os.path.abspath(__file__)); OPT = law.OPT; EXE = os.path.abspath(OPT.get("exe", os.path.expanduser("~/Source/out-1326law/ladder_newton")))
 
 
 def write(p, M, J, a, w, Y, Z):
@@ -48,7 +50,7 @@ def fit(F, M, J): P = np.zeros((J + 1, (M + 1) // 2), complex); j, k = min(J + 1
 
 
 def solve(src, dst, hold=0):
-    t = time.time(); r = subprocess.run(["nice", "-n", "10", EXE, src, dst + ".part", str(hold), OPT.get("threads", "1"), "14"], capture_output=True, text=True)
+    t = time.time(); r = subprocess.run(["nice", "-n", "10", EXE, src, dst + ".part", str(hold), OPT.get("threads", "1"), "24"], capture_output=True, text=True)
     out = r.stdout.strip().splitlines(); print("\n".join("   " + s for s in out[-4 if r.returncode == 0 else -14:]), f"\n   {len(out)} steps, {time.time() - t:.0f} s, exit {r.returncode}", flush=True)
     if r.returncode == 0: os.replace(dst + ".part", dst)
     return r.returncode == 0
@@ -61,7 +63,7 @@ def seed(raw, out, M, J, ns):
             c = Center(f"{raw}/s{n}.json", N=512, J=30); w = c.w; Y0, Z0 = ((c.co(F) * c.rho ** -np.arange(c.J + 1.0)[:, None])[:26, 1:c.N // 3:2] for F in (c.Y, c.Z)); ao = np.inf
         else:
             z = np.load(f"{raw}/s{n}.npz"); s = ConvV(int(z["M"]), int(z["J"]), float(z["a"]), float(z["e"])); Y, Z, w = s.unpack(z["x"]); Y0, Z0, ao = Y[:, s.o[s.p]], Z[:, s.o[s.p]], s.a
-        q = cmath.phase(Y0[0, 0]); Y0, Z0 = (F * np.exp(-1j * q * (2 * np.arange(F.shape[1]) + 1)) for F in (Y0, Z0)); a = 4 * quantities(w, Y0[0])[2]
+        q = cmath.phase(Y0[0, 0]); Y0, Z0 = (F * np.exp(-1j * q * (2 * np.arange(F.shape[1]) + 1)) for F in (Y0, Z0)); a = 4 * float(OPT.get("a", 0.65)) * quantities(w, Y0[0])[2]
         Y, Z = (fit(revar(F, ao, a, 24 if n <= 4 else J), M, J) for F in (Y0, Z0)); print(f"solution {n}: M {M} J {J} a {a:.6f}", flush=True)
         for j in ([40, 60, J] if n <= 4 else [J]):                 # a short series in u starts a short one in v, which is then lengthened
             write(f"{out}/start{n}.txt", M, j, a, w, fit(Y, M, j), fit(Z, M, j))
@@ -77,6 +79,15 @@ def climb(out, n0, n1, M, Js, q):
         Y, Z = (sum(ci * fit(s[i], M, J) / s[3] ** p for ci, s in zip(c, S)) * w**p for i, p in ((4, 1), (5, 2)))
         print(f"solution {n} from {ns[0]}..{ns[-1]}: M {M} J {J} a {a:.6f}, start omega {w:.6f} A {abs(Y[0, 0]):.6f}", flush=True); write(f"{out}/start{n}.txt", M, J, a, w, Y, Z)
         if not solve(f"{out}/start{n}.txt", f"{out}/n{n}.txt"): sys.exit(1)
+
+
+def ladder(out, n, Ms, J):
+    _, _, a, w, Y, Z = read(f"{out}/n{n}.txt"); last = None
+    for M in map(int, Ms.split(",")):
+        p = f"{out}/n{n}_M{M}.txt"; print(f"solution {n}: M {M} J {J} a {a:.6f}", flush=True); write(f"{out}/start{n}.txt", M, J, a, w, fit(Y, M, J), fit(Z, M, J))
+        if not solve(f"{out}/start{n}.txt", p): sys.exit(1)
+        _, _, a, w, Y, Z = read(p); D = 2 * np.pi / w; print(f"solution {n}  M {M}  J {J}  Delta {D:.15f}  A {Y[0, 0].real:.13f}  change {D - last if last else np.nan:+.2e}", flush=True); last = D
+    shutil.copy(p, f"{out}/n{n}.txt")
 
 
 def again(out, n, M, J, tag):
@@ -131,6 +142,7 @@ if __name__ == "__main__":
     if v[:1] == ["seed"]: seed(v[1], v[2], int(v[3]), int(v[4]), [int(q) for q in v[5:]] or range(1, 8))
     elif v[:1] == ["climb"]: climb(v[1], int(v[2]), int(v[3]), int(v[4]), v[5], int(OPT.get("from", 5)))
     elif v[:1] == ["again"]: again(v[1], int(v[2]), int(v[3]), int(v[4]), v[5])
+    elif v[:1] == ["ladder"]: ladder(v[1], int(v[2]), v[3], int(v[4]))
     elif v[:1] == ["residual"]: residual(v[1])
     elif v[:1] == ["count"]: count(v[1], *map(int, v[2:6]))
     elif v[:1] == ["table"]: table(v[1])
