@@ -1,5 +1,6 @@
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import DSS.NKNodes
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Algebra.Field.GeomSum
@@ -372,6 +373,177 @@ theorem bernstein (c : ℤ → ℂ) {S : ℝ} (hS : ∀ θ : ℝ, ‖trig d c θ
   rw [this] at h4
   nlinarith
 
+/-- The one-sided polynomial `u(θ) = Σ_{k ≤ d} a_k e^{ikθ}` as a `trig`. -/
+noncomputable def coefOf (a : ℕ → ℝ) : ℤ → ℂ := fun m => if 0 ≤ m then (a m.toNat : ℂ) else 0
+
+theorem trig_coefOf (a : ℕ → ℝ) (θ : ℝ) :
+    trig d (coefOf a) θ = ∑ k ∈ range (d + 1), (a k : ℂ) * Complex.exp ((k : ℤ) * (θ * I)) := by
+  unfold trig coefOf
+  have h1 : ∑ m ∈ Finset.Icc (-(d : ℤ)) d, (if 0 ≤ m then (a m.toNat : ℂ) else 0) * Complex.exp (m * (θ * I)) =
+      ∑ m ∈ Finset.Icc (0 : ℤ) d, (a m.toNat : ℂ) * Complex.exp (m * (θ * I)) := by
+    rw [← Finset.sum_subset (s₁ := Finset.Icc (0 : ℤ) d) (s₂ := Finset.Icc (-(d : ℤ)) d)
+      (fun m hm => by simp only [Finset.mem_Icc] at hm ⊢; omega)]
+    · refine sum_congr rfl fun m hm => ?_
+      have : 0 ≤ m := (Finset.mem_Icc.1 hm).1
+      simp [this]
+    · intro m hm hm'
+      have h1 := Finset.mem_Icc.1 hm
+      have : ¬ 0 ≤ m := fun h => hm' (Finset.mem_Icc.2 ⟨h, h1.2⟩)
+      simp [this]
+  rw [h1]
+  have h2 : Finset.Icc (0 : ℤ) d = (range (d + 1)).image (fun k : ℕ => (k : ℤ)) := by
+    ext m
+    simp only [Finset.mem_Icc, Finset.mem_image, mem_range]
+    constructor
+    · intro h; exact ⟨m.toNat, by omega, by omega⟩
+    · rintro ⟨k, hk, rfl⟩; omega
+  rw [h2, sum_image (fun x _ y _ h => by exact_mod_cast h)]
+  refine sum_congr rfl fun k _ => ?_
+  simp
+
+/-- The real cosine polynomial `Σ_{k≤d} a_k cos(kθ)`. -/
+noncomputable def tre (a : ℕ → ℝ) (θ : ℝ) : ℝ := ∑ k ∈ range (d + 1), a k * Real.cos (k * θ)
+
+theorem trig_re (a : ℕ → ℝ) (θ : ℝ) : (trig d (coefOf a) θ).re = tre d a θ := by
+  rw [trig_coefOf, Complex.re_sum]
+  unfold tre
+  refine sum_congr rfl fun k _ => ?_
+  have : (((k : ℤ) : ℂ) * ((θ : ℂ) * I)) = ((k * θ : ℝ) : ℂ) * I := by push_cast; ring
+  rw [this, Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re]
+
+theorem hasDerivAt_tre (a : ℕ → ℝ) (θ : ℝ) : HasDerivAt (tre d a) ((dtrig d (coefOf a) θ).re) θ := by
+  have h := (hasDerivAt_trig d (coefOf a) θ)
+  have h2 := Complex.reCLM.hasFDerivAt.comp_hasDerivAt θ h
+  have : (fun θ : ℝ => (trig d (coefOf a) θ).re) = tre d a := funext (trig_re d a)
+  simpa [Function.comp_def, this] using h2
+
+/-- **Bernstein for `Σ a_k cos(kθ)`**: `|t′| ≤ d sup |t|`. -/
+theorem bernstein_cos (a : ℕ → ℝ) {S : ℝ} (hS : ∀ θ : ℝ, |tre d a θ| ≤ S) (θ : ℝ) :
+    |(dtrig d (coefOf a) θ).re| ≤ d * S := by
+  have hd : (0 : ℝ) < d := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne d)
+  have h := congrArg Complex.re (riesz_formula d (coefOf a) θ)
+  have hl : (∑ k ∈ range (2 * d), (-1 : ℂ) ^ k * (wgt d k : ℂ) * trig d (coefOf a) (θ + psi d k)).re =
+      ∑ k ∈ range (2 * d), (-1 : ℝ) ^ k * wgt d k * tre d a (θ + psi d k) := by
+    rw [Complex.re_sum]
+    refine sum_congr rfl fun k _ => ?_
+    have : (-1 : ℂ) ^ k * (wgt d k : ℂ) = (((-1 : ℝ) ^ k * wgt d k : ℝ) : ℂ) := by push_cast; ring
+    rw [this, Complex.re_ofReal_mul, trig_re]
+  have hr : ((4 * d : ℂ) * dtrig d (coefOf a) θ).re = 4 * d * (dtrig d (coefOf a) θ).re := by
+    rw [show (4 * d : ℂ) = ((4 * d : ℝ) : ℂ) by push_cast; ring, Complex.re_ofReal_mul]
+  rw [hl, hr] at h
+  have h4 : |4 * (d : ℝ) * (dtrig d (coefOf a) θ).re| ≤ 4 * (d : ℝ) ^ 2 * S := by
+    rw [← h]
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+    calc ∑ k ∈ range (2 * d), |(-1 : ℝ) ^ k * wgt d k * tre d a (θ + psi d k)| ≤ ∑ k ∈ range (2 * d), wgt d k * S := by
+          refine sum_le_sum fun k _ => ?_
+          rw [abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul, abs_of_nonneg (wgt_nonneg d k)]
+          exact mul_le_mul_of_nonneg_left (hS _) (wgt_nonneg d k)
+      _ = 4 * (d : ℝ) ^ 2 * S := by rw [← sum_mul, sum_wgt]
+  rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 4 * d)] at h4
+  nlinarith
+
 end Riesz
+
+section EZ
+
+open DSS.NKNodes Polynomial.Chebyshev
+
+theorem tre_eq_cpoly (d : ℕ) (a : ℕ → ℝ) (θ : ℝ) : tre d a θ = cpoly d a (Real.cos θ) := by
+  unfold tre cpoly
+  refine sum_congr rfl fun k _ => ?_
+  rw [Polynomial.Chebyshev.T_real_cos]
+  simp
+
+/-- **Nearest node**: every `θ ∈ [0, π]` is within `π/(2N)` of some `ν_j = (2j+1)π/(2N)`, `j < N`. -/
+theorem exists_node {N : ℕ} (hN : 0 < N) {θ : ℝ} (h0 : 0 ≤ θ) (hπ : θ ≤ π) :
+    ∃ j < N, |θ - (2 * j + 1) / (2 * N) * π| ≤ π / (2 * N) := by
+  have hNr : (0 : ℝ) < N := by exact_mod_cast hN
+  set u : ℝ := N * θ / π with hu
+  have hu0 : 0 ≤ u := by positivity
+  have huN : u ≤ N := by
+    rw [hu, div_le_iff₀ Real.pi_pos]; nlinarith
+  refine ⟨min (⌊u⌋₊) (N - 1), ?_, ?_⟩
+  · have : N - 1 < N := by omega
+    exact lt_of_le_of_lt (min_le_right _ _) this
+  · have hθ : θ = u * π / N := by rw [hu]; field_simp
+    set j := min (⌊u⌋₊) (N - 1) with hj
+    have hj1 : (j : ℝ) ≤ u := by
+      refine le_trans (Nat.cast_le.2 (min_le_left _ _)) (Nat.floor_le hu0)
+    have hj2 : u ≤ j + 1 := by
+      by_cases hcase : ⌊u⌋₊ ≤ N - 1
+      · have : j = ⌊u⌋₊ := min_eq_left hcase
+        rw [this]; exact (Nat.lt_floor_add_one u).le
+      · have : j = N - 1 := min_eq_right (by omega)
+        rw [this]
+        have : ((N - 1 : ℕ) : ℝ) = N - 1 := by rw [Nat.cast_sub (by omega)]; simp
+        rw [this]; linarith
+    rw [hθ, show (2 * (j : ℝ) + 1) / (2 * N) * π = ((j : ℝ) + 1 / 2) * π / N by field_simp,
+      ← sub_div, ← sub_mul, abs_div, abs_mul, abs_of_pos Real.pi_pos, abs_of_pos hNr, div_le_div_iff₀ hNr (by positivity)]
+    have h12 : |u - ((j : ℝ) + 1 / 2)| ≤ 1 / 2 := by rw [abs_le]; constructor <;> linarith
+    have h := mul_le_mul_of_nonneg_right h12 (by positivity : (0 : ℝ) ≤ π * (2 * N))
+    nlinarith [h]
+
+/-- **Ehlich–Zeller with the factor `1 − πd/(2N)`**, proved from Bernstein's inequality: a real polynomial of degree `≤ d`
+bounded by `M` at the zeros of `T_N` is at most `M/(1 − πd/(2N))` on `[−1, 1]` (the sharp factor is `cos(πd/(2N))`). -/
+theorem ehlichZellerWith_weak {N : ℕ} (hN : 0 < N) (d : ℕ) : EhlichZellerWith N d (1 - π * d / (2 * N)) := by
+  intro cf M hM x hx
+  have hNr : (0 : ℝ) < N := by exact_mod_cast hN
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0 hN)
+  set c : ℝ := 1 - π * d / (2 * N) with hc
+  rcases le_or_gt c 0 with hc0 | hcpos
+  · calc |cpoly d cf x| * c ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (abs_nonneg _) hc0
+      _ ≤ M := hM0
+  rcases Nat.eq_zero_or_pos d with rfl | hdpos
+  · have hT : ∀ y : ℝ, cpoly 0 cf y = cf 0 := fun y => by simp [cpoly]
+    have h1 : |cf 0| ≤ M := by have := hM 0 hN; rwa [hT] at this
+    have hc1 : c = 1 := by simp [hc]
+    rw [hT x, hc1, mul_one]; exact h1
+  have : NeZero d := ⟨hdpos.ne'⟩
+  -- the sup of the cosine polynomial
+  have hbdd : ∀ θ : ℝ, |tre d cf θ| ≤ ∑ k ∈ range (d + 1), |cf k| := fun θ => by
+    unfold tre
+    refine (Finset.abs_sum_le_sum_abs _ _).trans (sum_le_sum fun k _ => ?_)
+    rw [abs_mul]
+    exact mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one _)
+  have hbdd' : BddAbove (Set.range fun θ : ℝ => |tre d cf θ|) := ⟨_, by rintro _ ⟨θ, rfl⟩; exact hbdd θ⟩
+  set S : ℝ := ⨆ θ : ℝ, |tre d cf θ| with hS
+  have hle : ∀ θ : ℝ, |tre d cf θ| ≤ S := fun θ => le_ciSup hbdd' θ
+  have hderiv : ∀ θ : ℝ, |(dtrig d (coefOf cf) θ).re| ≤ d * S := fun θ => bernstein_cos d cf hle θ
+  -- every value is within `M + (πd/2N) S`
+  have hval : ∀ θ : ℝ, |tre d cf θ| ≤ M + π * d / (2 * N) * S := fun θ => by
+    set θ' : ℝ := Real.arccos (Real.cos θ) with hθ'
+    have h0 : 0 ≤ θ' := Real.arccos_nonneg _
+    have hπ : θ' ≤ π := Real.arccos_le_pi _
+    have hcos : Real.cos θ' = Real.cos θ := Real.cos_arccos (Real.neg_one_le_cos θ) (Real.cos_le_one θ)
+    have hteq : tre d cf θ = tre d cf θ' := by rw [tre_eq_cpoly, tre_eq_cpoly, hcos]
+    obtain ⟨j, hj, hnear⟩ := exists_node hN h0 hπ
+    set ν : ℝ := (2 * j + 1) / (2 * N) * π with hν
+    have hnode : tre d cf ν = cpoly d cf (node N j) := by rw [tre_eq_cpoly]; rfl
+    have hmv : ‖tre d cf θ' - tre d cf ν‖ ≤ (d * S) * ‖θ' - ν‖ := by
+      refine Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (f := tre d cf) (f' := fun θ => (dtrig d (coefOf cf) θ).re)
+        (s := Set.univ) (fun θ _ => (hasDerivAt_tre d cf θ).hasDerivWithinAt) (fun θ _ => ?_) convex_univ
+        (Set.mem_univ ν) (Set.mem_univ θ')
+      simpa using hderiv θ
+    rw [hteq]
+    have h1 : |tre d cf θ'| ≤ |tre d cf ν| + (d * S) * |θ' - ν| := by
+      have := abs_sub_abs_le_abs_sub (tre d cf θ') (tre d cf ν)
+      simp only [Real.norm_eq_abs] at hmv
+      linarith
+    have h2 : |tre d cf ν| ≤ M := by rw [hnode]; exact hM j hj
+    have hS0 : 0 ≤ S := (abs_nonneg _).trans (hle 0)
+    calc |tre d cf θ'| ≤ M + (d * S) * (π / (2 * N)) := by
+          have := mul_le_mul_of_nonneg_left hnear (show 0 ≤ (d : ℝ) * S by positivity)
+          linarith
+      _ = M + π * d / (2 * N) * S := by ring
+  have hS' : S ≤ M + π * d / (2 * N) * S := ciSup_le hval
+  have hx' : x ∈ Set.Icc (-1 : ℝ) 1 := abs_le.1 hx
+  have hpx : |cpoly d cf x| ≤ S := by
+    have := hle (Real.arccos x)
+    rwa [tre_eq_cpoly, Real.cos_arccos hx'.1 hx'.2] at this
+  have hS0 : 0 ≤ S := (abs_nonneg _).trans (hle 0)
+  calc |cpoly d cf x| * c ≤ S * c := mul_le_mul_of_nonneg_right hpx hcpos.le
+    _ ≤ M := by rw [hc]; nlinarith
+
+end EZ
 
 end DSS.NKBern
