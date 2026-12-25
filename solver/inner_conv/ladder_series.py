@@ -23,7 +23,7 @@ EXE = os.environ.get("LADDER_NEWTON_N", os.path.expanduser("~/Source/out-1326n9/
 
 def one(start, dst, D, M, J):
     """solve at (M, J) from a state; returns Delta, residual, seconds, or None"""
-    L.start(start, dst[:-4] + ".in", M, J); rc, line, sec = L.solve(dst[:-4] + ".in", dst, D, EXE); print(f"   D {D} M {M} J {J}: {line}  {sec:.0f} s, exit {rc}", flush=True)
+    L.start(start, dst[:-4] + ".in", M, J); rc, line, sec = L.solve(dst[:-4] + ".in", dst, D, EXE, int(os.environ.get("LADDER_THREADS", "1"))); print(f"   D {D} M {M} J {J}: {line}  {sec:.0f} s, exit {rc}", flush=True)
     if rc: return None
     s, x, r = L.residual(dst); h = s.report(x); print(f"{os.path.basename(dst)}  Delta {h['Delta']:.12f}  A {h['A']:.9f}  residual {r:.1e}", flush=True)
     return h["Delta"], r, sec

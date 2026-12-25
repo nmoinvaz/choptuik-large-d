@@ -10,6 +10,8 @@ Rows go to DIR/rows.csv, which `ladder_series.py rows DIR... --write=CSV` collec
 import os
 import sys
 
+import numpy as np
+
 import ladder_series as S
 
 
@@ -34,9 +36,19 @@ def chain(d, sol, J, Ds, start, Ms, slow):
         S.row(d, sol, D, row[0], row[1], row[2])
 
 
+def jstep(d, sol, D, M, J, dJ):
+    """Delta at (M, J) against (M, J + dJ), the second solved from the first; appended to DIR/jsteps.csv"""
+    src = f"{d}/s{sol}_D{D}_M{M}_J{J}.npz"; dst = f"{d}/s{sol}_D{D}_M{M}_J{J + dJ}.npz"; new = S.one(src, dst, D, M, J + dJ)
+    if new is None: print(f"solution {sol}: J step stopped at D {D}", flush=True); sys.exit(1)
+    z = np.load(src); h = S.ConvV(int(z["M"]), int(z["J"]), float(z["a"]), float(z["e"])).report(z["x"])["Delta"]
+    with open(f"{d}/jsteps.csv", "a") as f: f.write(f"{sol},{D},{M},{J},{J + dJ},{h:.12f},{new[0]:.12f},{abs(new[0] - h):.1e},{new[2]:.0f}\n")
+    print(f"solution {sol} D {D}: M {M} J {J} -> {J + dJ} step {abs(new[0] - h):.2e}", flush=True)
+
+
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]; kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
     if "exe" in kw: S.EXE = kw["exe"]
+    if a[0] == "jstep": jstep(a[1], int(a[2]), a[3], int(a[4]), int(a[5]), int(a[6]))
     if a[0] == "chain":
         os.makedirs(a[1], exist_ok=True)
         chain(a[1], int(a[2]), int(a[3]), a[4:], kw["from"].split(","), [int(m) for m in kw.get("Ms", "41,49,57").split(",")], float(kw.get("slow", 1800)))
