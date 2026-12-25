@@ -127,5 +127,6 @@ import DSS.NKSpace
 import DSS.NKParity
 import DSS.NKFinal
 import DSS.NKEval
+import DSS.NKLemma1
 import DSS.NKCertLocal
 import DSS.NKConcrete
