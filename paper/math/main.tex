@@ -408,7 +408,7 @@ reviewed the work.
 \item \emph{Programs.} Table~\ref{tab:programs} lists them. The bounds use ball arithmetic~\cite{Arb}, and double
 precision with explicit rounding bounds for the large matrices. We trust that arithmetic and the lemmas of the Appendices.
 \item \emph{One program only.} The branch between $D=\Dlow$ and $240.1$ and the mode count of Theorem~\ref{th:modes} rest
-on one program each. For the count, \file{mode\_box\_review.py} in ordinary double precision finds the same numbers at three $D$.
+on one program each, and so do the harmonic systems with $27\le M\le133$. For the count of modes, \file{mode\_box\_review.py} in ordinary double precision finds the same numbers at three $D$.
 \item \emph{Mutations.} The programs are also run on input broken on purpose, such as a shifted center or a dropped error
 term, and must then fail.
 \item \emph{Comparison with direct solves.} A separate solver, which imposes regularity at the center and at the light
@@ -747,7 +747,7 @@ Theorem~\ref{th:modes} & \file{mode\_cert.py}, \file{mode\_box.py} & none & \fil
 Theorem~\ref{th:second} & \file{nk\_point.py} & \file{nk\_second.py}, to $\pm4.7\times10^{-20}$ &
 \file{A\_all\_second.md}\\
 Theorem~\ref{th:trunc}, $M\ge135$ & \file{trunc\_bound2.py} & \file{trunc\_review2\_check.py} & \file{A\_all\_truncation2.md}\\
-The same, $M\le181$, and Table~\ref{tab:trunc} & \file{nk\_point.py} & \file{nk\_cut\_second.py}, $M\le25$ & \file{A\_all\_truncation.md}\\
+Table~\ref{tab:trunc}, odd $M\le181$ & \file{nk\_point.py} & \file{nk\_cut\_second.py}, $M\le25$ & \file{A\_all\_truncation.md}\\
 \end{tabular}
 \end{ruledtabular}
 \end{table*}
