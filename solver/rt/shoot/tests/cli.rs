@@ -101,6 +101,8 @@ fn a_cut_with_nothing_below_it_is_the_plain_solve() {
     let (plain, _) = on_three_nodes("plain", &["--jac=full"]);
     let (all, text) = on_three_nodes("all", &["--cut=1e-14", "--weak=4"]);
     assert!(all == plain && text.contains("\nSOLVED D 4 "), "{text}");
+    let (inner, text) = on_three_nodes("inner", &["--cut=1e-14", "--weak=60", "--inner=1e-2"]);
+    assert!(inner == plain, "{text}");
     let (without_mu, text) = on_three_nodes("strong", &["--cut=1e-14", "--weak=4", "--mutate=strong"]);
     assert!(without_mu != plain, "{text}");
     let (_, text) = on_three_nodes("some", &["--cut=1e-2", "--weak=60"]);

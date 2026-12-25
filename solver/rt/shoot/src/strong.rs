@@ -141,7 +141,7 @@ pub const MUT_STRONG: u8 = 3;
 /// those of the lowest cut.
 /// --dirs=PATH writes the directions followed at the solution: the singular value s, whether it is left out, the state's
 /// component along it, what a unit change moves Delta by, the residual r on its left side, the step -r / s it would ask for,
-/// Delta's change with that, and its largest unknowns.
+/// Delta's change with that, how much a unit change breaks the constraint, and its largest unknowns.
 /// --chord=s starts a stage, and writes --dirs, with the Jacobian of the step before, and forms a new one only when that does not
 /// end it, and at the first cut below s: a Jacobian formed at a start with an error e shows no singular value below about e^2.
 /// --inner=s solves the directions above s again after each step of a cut below s. The square of a step in weak directions is a
@@ -302,7 +302,7 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
         let f = residual(&x)?;
         let d0 = delta(&state(&x));
         let mut moves = 0.0;
-        let mut text = "sigma,left_out,component,dDelta,residual,missing_step,missing_Delta,unknowns\n".to_string();
+        let mut text = "sigma,left_out,component,dDelta,residual,missing_step,missing_Delta,dconstraint,unknowns\n".to_string();
         for (i, ((q, u), s)) in q.iter().zip(u).zip(sv).enumerate() {
             let mut to = x.clone();
             add::<P>(&mut to, of::<P>(1e-3), q);
@@ -310,9 +310,12 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             at.sort_by(|a, b| b.0.abs().total_cmp(&a.0.abs()));
             let names: Vec<String> = at[..4].iter().map(|&(a, i)| format!("{:.2} {}", a, g.name(i))).collect();
             let (c, r, pull) = (hi::<P>(dot::<P>(q, &x)), hi::<P>(dot::<P>(u, &f)), (delta(&state(&to)) - d0).hi / 1e-3);
+            let mut to = x.clone();
+            add::<P>(&mut to, of::<P>(1e-6), q);
+            let breaks = tails(&sh, &state(&to)).constraint / 1e-6;
             let missing = -r / s * pull;
             moves += if i < out { missing.abs() } else { 0.0 };
-            text += &format!("{s:.2e},{},{c:.2e},{pull:.2e},{r:.2e},{:.2e},{missing:.2e},{}\n", u8::from(i < out), -r / s, names.join("; "));
+            text += &format!("{s:.2e},{},{c:.2e},{pull:.2e},{r:.2e},{:.2e},{missing:.2e},{breaks:.2e},{}\n", u8::from(i < out), -r / s, names.join("; "));
         }
         if out > 0 {
             left_out = format!(" ({out} directions left out, up to s {:.1e}, Delta can move by {moves:.1e})", sv[out - 1]);
