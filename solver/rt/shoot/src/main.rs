@@ -3,6 +3,8 @@
 //!   rtshoot resid STATE [--mutate=coef|cone]                 the residual by block, the constraint, the tails
 //!   rtshoot newton STATE OUT [--prec=d|q] [--iter=N]         Newton's method from STATE
 //!   rtshoot regrid STATE OUT [--nodes=x,...] [--M=m]         the state at other nodes, on another number of t points
+//!   rtshoot modes STATE [--rates=r,..] [--scan=a,b,n] [--box=re0,re1,im0,im1] ...   the modes exp(rate t) (below)
+//!   rtshoot jac STATE OUT                                    the Jacobian, as f64 values by columns
 //!   rtshoot walk OUTDIR STATE [STATE2 ...] --to=D            continuation in D (multisolver's `walk`) from solved states
 //!   rtshoot walk OUTDIR --to=D                               the same walk, resumed from OUTDIR/last.txt
 //!   rtshoot mirror STATE OUT                                 (eps, W) -> (-eps, -W) of a state in W and eps: the same w, D and Delta
@@ -26,6 +28,14 @@
 //! eps in T_2) are controls of the W equations. --root=sgn takes the light cone's root of W^2 + 2 eps h W + c = 0 with the sign of
 //! eps, so that (eps, W) -> (-eps, -W) (`mirror`) is a symmetry of the residual; without it the root is the smooth one in eps.
 //!
+//! modes: --rates=r,r:i,... finds a zero of the mode matrix's determinant from each rate r + i im (--tol), --scan=a,b,n
+//! prints the determinant's sign at n real rates, --box counts its zeros less its poles in a rectangle (--trend, the degree
+//! of the growth divided out). --beyn=re,im,a,b,n,k --out=FILE writes M^-1 V at n points of an ellipse for k columns V,
+//! from which rt_shoot_modes.py zeros finds the zeros inside and their vectors. --vectors=FILE --refine=N [--out=FILE]
+//! takes N Newton steps from them and gives |M v|; without --refine the real ones' rates come from products M v alone,
+//! in seconds at any M. --poly=N --span=a,b interpolates the matrix between N real rates of a
+//! short span, --lu=dense eliminates the whole matrix, as a check.
+//!
 //! walk: --var=D|eps (the variable of the steps and of the predictor: D, or sqrt(D - 3), in which the predictor takes
 //! sqrt(D - 3) omega_1), --step, --min_step (every step is a multiple of it, to 12 decimals of D), --max_step, --order
 //! (the predictor's points), --theta (Newton's first contraction the step aims at, 0.125), --err (the prediction's error
@@ -36,6 +46,8 @@
 //! at most --ks_max at the light cone, whose node then moves nearer to 1), and when mu has fallen so far that the end
 //! nodes are too far in. OUTDIR gets D<D>.rts and a row of walk.csv per point, and last.txt.
 mod eqs;
+mod modes;
+mod stair;
 use eqs::{Rt, MUT_COEF, MUT_CONE, MUT_EPS, MUT_NONE, MUT_WSRC, NF};
 use multishoot::lane::{Fun, DV};
 use multishoot::periodic::{sin_cos_grid, spectrum, Parity, Resampler};
@@ -956,26 +968,26 @@ fn newton<const B: usize>(s: &StateFile, out: &str, o: &Opts) -> Result<bool, St
 }
 
 macro_rules! sized {
-    ($m:expr, $f:ident ( $($a:expr),* )) => {
+    ($m:expr, $($f:ident)::+ ( $($a:expr),* )) => {
         match $m {
-            32 => $f::<4>($($a),*),
-            48 => $f::<6>($($a),*),
-            64 => $f::<8>($($a),*),
-            96 => $f::<12>($($a),*),
+            32 => $($f)::+::<4>($($a),*),
+            48 => $($f)::+::<6>($($a),*),
+            64 => $($f)::+::<8>($($a),*),
+            96 => $($f)::+::<12>($($a),*),
             #[cfg(feature = "all-sizes")]
-            16 => $f::<2>($($a),*),
+            16 => $($f)::+::<2>($($a),*),
             #[cfg(feature = "all-sizes")]
-            24 => $f::<3>($($a),*),
+            24 => $($f)::+::<3>($($a),*),
             #[cfg(feature = "all-sizes")]
-            40 => $f::<5>($($a),*),
+            40 => $($f)::+::<5>($($a),*),
             #[cfg(feature = "all-sizes")]
-            80 => $f::<10>($($a),*),
+            80 => $($f)::+::<10>($($a),*),
             #[cfg(any(feature = "all-sizes", feature = "large-sizes"))]
-            128 => $f::<16>($($a),*),
+            128 => $($f)::+::<16>($($a),*),
             #[cfg(any(feature = "all-sizes", feature = "large-sizes"))]
-            192 => $f::<24>($($a),*),
+            192 => $($f)::+::<24>($($a),*),
             #[cfg(any(feature = "all-sizes", feature = "large-sizes"))]
-            256 => $f::<32>($($a),*),
+            256 => $($f)::+::<32>($($a),*),
             m => Err(format!("M = {m} is not compiled (cargo features large-sizes and all-sizes)")),
         }
     };
@@ -1485,6 +1497,7 @@ fn run() -> Result<bool, String> {
         "jac", "ends", "lanes", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "slow", "M", "nodes", "to",
         "step", "min_step", "max_step", "var", "order", "theta", "err", "jump", "constraint", "constraint_ratio", "top", "Ms",
         "tail", "kmax", "ks_max", "steps", "ends_in", "keep", "fix", "near", "slope", "det", "vars", "root",
+        "rates", "tol", "scan", "box", "trend", "beyn", "out", "vectors", "refine", "poly", "poly_bar", "span", "lu",
     ];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
         return Err(format!("unknown option --{k}"));
@@ -1522,13 +1535,22 @@ fn run() -> Result<bool, String> {
             let to = o.kw.get("vars").ok_or("convert needs --vars=W or --vars=w")?;
             convert(&StateFile::read(f)?, to == "W")?.write(out).map(|_| true)
         }
+        ["modes", f] => {
+            let s = StateFile::read(f)?;
+            sized!(s.m, modes::modes(&s, &o))
+        }
+        ["jac", f, out] => {
+            let s = StateFile::read(f)?;
+            sized!(s.m, modes::jacobian(&s, out, &o)).map(|_| true)
+        }
         ["walk", dir, files @ ..] => walk(dir, files, &o),
-        _ => Err("rtshoot resid STATE | newton STATE OUT | regrid STATE OUT | convert STATE OUT --vars=W|w | mirror STATE OUT | sigma STATE... | walk OUTDIR [STATE...] --to=D".into()),
+        _ => Err("rtshoot resid STATE | newton STATE OUT | regrid STATE OUT | convert STATE OUT --vars=W|w | mirror STATE OUT | sigma STATE... | modes STATE | jac STATE OUT | walk OUTDIR [STATE...] --to=D".into()),
     }
 }
 
 fn main() {
-    // Windows gives the main thread 1 MB
+    // Windows gives the main thread 1 MB, and rayon's threads get 2 MB: debug frames need more
+    rayon::ThreadPoolBuilder::new().stack_size(64 << 20).build_global().unwrap();
     let worker = std::thread::Builder::new().stack_size(64 << 20).spawn(run).unwrap();
     match worker.join().unwrap_or_else(|_| std::process::exit(101)) {
         Ok(true) => {}

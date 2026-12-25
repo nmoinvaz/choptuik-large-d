@@ -50,6 +50,20 @@ fn end_nodes_too_far_in_are_named_and_moved() {
 }
 
 #[test]
+fn the_growing_rate_at_d_4_is_that_of_48_points() {
+    // the growing mode's vector; its file gives the rate 0.7, only a start
+    let vector = concat!("--vectors=", env!("CARGO_MANIFEST_DIR"), "/tests/d4_M32_growing.bin");
+    let off = |args: &[&str]| -> f64 {
+        let (ok, text) = run(&[&["modes", STATE, vector], args].concat());
+        assert!(ok, "{text}");
+        let rate: f64 = text.split("best rate ").nth(1).unwrap().split(',').next().unwrap().parse().unwrap();
+        (rate - 0.733179659683779).abs()
+    };
+    assert!(off(&[]) < 1e-12);
+    assert!(off(&["--mutate=coef"]) > 1e-4);
+}
+
+#[test]
 fn a_state_in_w_solves_its_equations() {
     let w = temp("w");
     let (ok, text) = run(&["convert", STATE, &w, "--vars=W"]);
@@ -63,6 +77,8 @@ fn a_state_in_w_solves_its_equations() {
     assert!(worst(&["--mutate=wsrc"]) > 1e-3);
     assert!(worst(&["--mutate=eps"]) > 1e-3);
     let (ok, text) = run(&["walk", &temp("dir"), &w, "--to=3.9"]);
+    assert!(!ok && text.contains("a state in W"), "{text}");
+    let (ok, text) = run(&["modes", &w, "--scan=0.7,0.8,2"]);
     assert!(!ok && text.contains("a state in W"), "{text}");
     let _ = std::fs::remove_file(w);
 }

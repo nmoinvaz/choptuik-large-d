@@ -463,7 +463,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/rt/` | 66 | The map from our gauge (hp/src/model.rs: x, tau, p, m, a, c, Delta) to the Reiterer-Trubowitz gauge (t, xi, mu, omega_i), applied to an hp state. |
 | `solver/rt/review/` | 9 | d1_check4.py [--mutate]: my own warped-product reduction of Ric = 2 dphi dphi, box phi = 0 in the (tau, xi) gauge of Reiterer-Trubowitz (1203.3766), n = D-2 … |
 | `solver/rt/shoot/examples/` | 3 |  |
-| `solver/rt/shoot/src/` | 2 | Command line of the RT shooting solver (solver/rt/shoot, the equations in `eqs`). |
+| `solver/rt/shoot/src/` | 4 | Command line of the RT shooting solver (solver/rt/shoot, the equations in `eqs`). |
 | `solver/rt/shoot/tests/` | 1 |  |
 | `solver/supercrit/` | 24 | The full coordinate map from this repository's CSS solutions at D = 4 (n = 2) to Brady's homothetic family (P. |
 | `src/` | 7 | Rust port of the DSSSpec multiple-shooting residual. |
