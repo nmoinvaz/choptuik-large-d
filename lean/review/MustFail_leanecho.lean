@@ -1,11 +1,11 @@
 import DSS
 
 /-!
-#1329: 61 mutated statements under the proof scripts of the true ones in `DSS/EchoFreeSigns.lean`,
+#1329: 63 mutated statements under the proof scripts of the true ones in `DSS/EchoFreeSigns.lean`,
 `DSS/EchoFreeAlgebra.lean`, `DSS/EchoFreeCone.lean` and `DSS/EchoFreeZero.lean` (Theorem 1 of notes/NEW_MATH.md,
 proof/FORMAL.md rows 55 to 57). This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail_leanecho.lean     -- exit 1, with 74 errors
+    lake env lean review/MustFail_leanecho.lean     -- exit 1, with 77 errors
 
 It shows that those proof scripts do not close a false goal. Each mutation changes only the statement, as the
 `wrong_*` name says: `wrong_x` in namespace N breaks `N.x`. The controls of the library files are proved false there
@@ -943,6 +943,74 @@ theorem wrong_normalForm_of_data {n : ℝ} {C : ℝ → ℝ} {k₀ : ℕ} (H : N
     have := limit_of_rep hξ hρ hρk hη hC
     push_cast at this
     exact this.mono_left (nhdsWithin_mono _ (fun x hx => ne_of_lt hx))
+
+theorem wrong_Cmodel_of_mem {n N : ℝ} {k : ℕ} (h0 : (k : ℝ) ≤ N) (h1 : N < k + 1) :
+    Cmodel n N = (Rk n k) / (2 * (N - k)) + Rk n (k + 1) / (2 * ((k : ℝ) + 1 - N)) := by
+  have hf : ⌊N⌋₊ = k := (Nat.floor_eq_iff (le_trans (Nat.cast_nonneg k) h0)).2 ⟨h0, h1⟩
+  simp [Cmodel, hf]
+
+theorem wrong_Cmodel_data (n : ℝ) (k₀ : ℕ) : NormalFormData n (fun N => Cmodel n N + 1 / (N - 1)) k₀ := by
+  refine ⟨fun k _ => ?_, fun k _ => ?_⟩
+  · have hon : EqOn (Cmodel n) (fun N => -(Rk n k) / (2 * (N - k)) + Rk n (k + 1) / (2 * ((k : ℝ) + 1 - N)))
+        (Ioo (k : ℝ) (k + 1)) := fun N hN => Cmodel_of_mem hN.1.le hN.2
+    refine ContinuousOn.congr ?_ hon
+    refine ContinuousOn.add (ContinuousOn.div continuousOn_const (by fun_prop) fun N hN => ?_)
+      (ContinuousOn.div continuousOn_const (by fun_prop) fun N hN => ?_)
+    · have := hN.1; intro h; linarith
+    · have := hN.2; intro h; linarith
+  · refine ⟨1, |Rk n (k + 1)| + |Rk n (k - 1)|, fun N => Cmodel n N - Rk n k / (2 * ((k : ℝ) - N)),
+      fun _ => -(Rk n k), one_pos, continuousAt_const, rfl, ?_, ?_⟩
+    · filter_upwards [Ioo_mem_nhds (show (k : ℝ) - 1 / 2 < k by linarith) (show (k : ℝ) < k + 1 / 2 by linarith)]
+        with N hN
+      have hA : 0 ≤ |Rk n (k + 1)| := abs_nonneg _
+      have hB : 0 ≤ |Rk n (k - 1)| := abs_nonneg _
+      by_cases hge : (k : ℝ) ≤ N
+      · rw [Cmodel_of_mem hge (by linarith [hN.2])]
+        have e : -(Rk n k) / (2 * (N - k)) + Rk n (k + 1) / (2 * ((k : ℝ) + 1 - N)) -
+            Rk n k / (2 * ((k : ℝ) - N)) = Rk n (k + 1) / (2 * ((k : ℝ) + 1 - N)) := by
+          rcases eq_or_lt_of_le hge with h | h
+          · rw [← h]; simp
+          · have h1 : N - k ≠ 0 := by linarith
+            have h2 : (k : ℝ) - N ≠ 0 := by linarith
+            field_simp
+            ring
+        rw [e, abs_div]
+        have hd : 1 ≤ |2 * ((k : ℝ) + 1 - N)| := by
+          rw [abs_of_pos (by linarith [hN.2])]; linarith [hN.2]
+        calc |Rk n (k + 1)| / |2 * ((k : ℝ) + 1 - N)| ≤ |Rk n (k + 1)| := div_le_self hA hd
+          _ ≤ _ := by linarith
+      · push Not at hge
+        rcases Nat.eq_zero_or_pos k with hk0 | hk0
+        · subst hk0
+          have hN0 : N ≤ 0 := by simpa using hge.le
+          have hf : ⌊N⌋₊ = 0 := Nat.floor_of_nonpos hN0
+          have e : Cmodel n N - Rk n 0 / (2 * (((0 : ℕ) : ℝ) - N)) = Rk n (0 + 1) / (2 * (1 - N)) := by
+            simp only [Cmodel, hf, Nat.cast_zero, zero_add, zero_sub, sub_zero]
+            have h1 : N ≠ 0 := by
+              intro h; simp at hge; linarith
+            field_simp
+            ring
+          rw [e, abs_div]
+          have hd : 1 ≤ |2 * (1 - N)| := by rw [abs_of_pos (by linarith)]; linarith
+          calc |Rk n (0 + 1)| / |2 * (1 - N)| ≤ |Rk n (0 + 1)| := div_le_self hA hd
+            _ ≤ _ := by linarith [hB]
+        · have hkr : ((k - 1 : ℕ) : ℝ) = (k : ℝ) - 1 := by
+            rw [Nat.cast_sub hk0]; simp
+          have h0 : ((k - 1 : ℕ) : ℝ) ≤ N := by rw [hkr]; linarith [hN.1]
+          have h1 : N < ((k - 1 : ℕ) : ℝ) + 1 := by rw [hkr]; linarith
+          have hk1 : k - 1 + 1 = k := by omega
+          have e : Cmodel n N - Rk n k / (2 * ((k : ℝ) - N)) = -(Rk n (k - 1)) / (2 * (N - ((k - 1 : ℕ) : ℝ))) := by
+            rw [Cmodel_of_mem h0 h1, hk1, hkr]
+            have h2 : (k : ℝ) - N ≠ 0 := by linarith
+            have h3 : ((k : ℝ) - 1 + 1 - N) = (k : ℝ) - N := by ring
+            rw [h3]
+            ring
+          rw [e, abs_div, abs_neg]
+          have hd : 1 ≤ |2 * (N - ((k - 1 : ℕ) : ℝ))| := by
+            rw [hkr, abs_of_pos (by linarith [hN.1])]; linarith [hN.1]
+          calc |Rk n (k - 1)| / |2 * (N - ((k - 1 : ℕ) : ℝ))| ≤ |Rk n (k - 1)| := div_le_self hB hd
+            _ ≤ _ := by linarith
+    · exact Filter.Eventually.of_forall fun N => by simp only [Real.one_rpow]; ring
 
 theorem wrong_zero_in_gap {n : ℝ} {C : ℝ → ℝ} {k₀ : ℕ} (h1 : 1 < n) (h4 : n < 4) (hk1 : 1 < k₀)
     (hk : 2 / (4 - n) < k₀ + 5) (H : NormalForm n C k₀) {k : ℕ} (hkk : k₀ ≤ k) :

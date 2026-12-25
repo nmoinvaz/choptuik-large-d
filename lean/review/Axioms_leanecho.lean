@@ -56,6 +56,8 @@ Each must print only propext, Classical.choice and Quot.sound.
 #print axioms DSS.EchoFreeZero.zero_between
 #print axioms DSS.EchoFreeZero.limit_of_rep
 #print axioms DSS.EchoFreeZero.normalForm_of_data
+#print axioms DSS.EchoFreeZero.Cmodel_of_mem
+#print axioms DSS.EchoFreeZero.Cmodel_data
 #print axioms DSS.EchoFreeZero.zero_in_gap
 #print axioms DSS.EchoFreeZero.echoFree_zeros
 #print axioms DSS.EchoFreeZero.echoFree_rsq
