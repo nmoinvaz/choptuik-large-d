@@ -4,11 +4,21 @@
     python3 fourth_solution_low.py ham RAW/I1326-fourth-macm3 [--threads=2] [--mutate=swap]
     python3 fourth_solution_low.py table RAW/I1326-fourth-macm3 --csv=data/fourth_solution_low.csv
     python3 fourth_solution_low.py table RAW/I1326-fourth-macm3 --check=data/fourth_solution_low.csv [--mutate=bump]
+    python3 fourth_solution_low.py points RAW/I1326-1326s5up --sol=5 --csv=data/points_1326s5up.csv [--bar=1e-5] [--refs=DIR]
+    python3 fourth_solution_low.py points RAW/I1326-1326s5up --sol=5 --check=data/points_1326s5up.csv [--mutate=bump]
 
 `ham` needs the hp build (hpkernel); it writes <state>.ham.json beside each form-S state on 48 points or more: form A's
 segment residual in double-double with a slaved. `table` needs mpmath only.
 Its control --mutate=swap swaps two terms in a's slaving, writes nothing and must fail (exit 1, some residual above
 1e-6).
+
+`points` makes the table of one solution walked over chosen D by points_walk.py (#1326): one row per D from the passed rows
+of s/<run>/walk.jsonl, with solution, D, Delta, form, M, error, constraint and seconds. error is the grid term, the change of
+Delta from the 32 states of --refs (D<D>.npz or any state, found by its D) at the same D or the nearest in 1/(D-2), plus the
+change of the last harmonics stage (a size, no bound); constraint is the state's .ham.json as for `table`. It exits 1 when a
+row is farther than --bar (1e-5) from the polynomial in 1/(D-2) through up to three rows on each side (no row is checked
+with fewer than 4 neighbours in all), or with --check when the rebuilt rows differ from the file. --mutate=bump adds 100
+times --bar to the middle row and must fail.
 
 A solve on another D's quotients (<state>_lag) is not a row.
 
@@ -130,6 +140,51 @@ def table(raw):
     return rows
 
 
+def points(raw, sol, refs):
+    """one row per D from the passed rows of every s/<run>/walk.jsonl of solution sol"""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    rows = {}
+    for walk in sorted(glob.glob(os.path.join(raw, "s", "*", "walk.jsonl"))):
+        for r in lines(walk):
+            if r.get("solution") == sol and r["passed"]:
+                rows[mp.mpf(r["D"]), r["M"]] = dict(r, run=os.path.basename(os.path.dirname(walk)), Ds=r["D"], D=mp.mpf(r["D"]))
+    coarse = {}
+    if refs:
+        import second_full as sf
+        for f in sorted(glob.glob(os.path.join(refs, "*.npz"))):
+            p = sf.read(f)
+            if int(p["meta"]["M"]) < 48:
+                coarse[p["D"]] = p["Delta"]
+    out = []
+    for (D, M), r in sorted(rows.items()):
+        Delta = mp.mpf(r["Delta"])
+        stage = r.get("stage_Delta") or {}
+        last = mp.mpf(stage[max(stage, key=int)]) if stage else None
+        cut = abs(Delta - last) if last is not None else mp.mpf(0)
+        grid = None
+        if coarse:
+            near = min(coarse, key=lambda c: abs(1 / (c - 2) - 1 / (D - 2)))
+            grid = abs(Delta - coarse[near]) if near == D else None
+        ham = os.path.join(raw, "s", r["run"], f"D{r['Ds']}.ham.json")
+        constraint = ""
+        if os.path.exists(ham):
+            with open(ham) as f:
+                constraint = f"{json.load(f)['worst']:.1e}"
+        out.append(dict(solution=sol, D=D, Delta=Delta, form="Gundlach", M=M, cut=cut, grid=grid, constraint=constraint,
+                        seconds=r["seconds"], walk=Delta))
+    known = {p["D"]: p["grid"] for p in out if p["grid"] is not None}
+    for p in out:
+        g = p["grid"] if p["grid"] is not None else (known[min(known, key=lambda c: abs(1 / (c - 2) - 1 / (p["D"] - 2)))]
+                                                      if known else 0)
+        p["error"] = f"{float(g + p['cut']):.1e}"
+    return out
+
+
+def point_cells(p):
+    return [str(p["solution"]), mp.nstr(p["D"], 17), mp.nstr(p["Delta"], 20), p["form"], str(p["M"]), p["error"], p["constraint"],
+            f"{p['seconds']:.0f}"]
+
+
 def cells(p):
     seconds = "" if p["seconds"] is None else f"{p['seconds']:.0f}"
     return ["4", mp.nstr(p["D"], 17), mp.nstr(p["Delta"], 20), p["form"], str(p["M"]), p["error"], p["constraint"], seconds,
@@ -185,20 +240,23 @@ def main():
     opt = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--"))
     mp.dps = 40
     cmd, raw = pos
+    bar = mp.mpf(opt.get("bar", "1e-5" if cmd == "points" else "1e-7"))
     if cmd == "ham":
         return ham(raw, int(opt.get("threads", 2)), opt.get("mutate") == "swap")
-    rows = table(raw)
+    pts = cmd == "points"
+    rows = points(raw, int(opt["sol"]), opt.get("refs")) if pts else table(raw)
     if not rows:
         raise SystemExit(f"{raw}: no solved points")
     if opt.get("mutate") == "bump":
         mid = sorted((p for p in rows if p["form"] == rows[0]["form"]), key=lambda p: p["D"])
-        mid[len(mid) // 2]["Delta"] += mp.mpf("1e-6")
-        mid[len(mid) // 2]["walk"] += mp.mpf("1e-6")
+        bump = 100 * bar if pts else mp.mpf("1e-6")
+        mid[len(mid) // 2]["Delta"] += bump
+        mid[len(mid) // 2]["walk"] += bump
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
-    w.writerows([COLS, *map(cells, rows)])
+    w.writerows([COLS[:8], *map(point_cells, rows)] if pts else [COLS, *map(cells, rows)])
     fail = 0
-    for form, D, miss in out_of_line(rows, mp.mpf(opt.get("bar", "1e-7"))):
+    for form, D, miss in out_of_line(rows, bar):
         print(f"out of line: {form} D {D} is {miss:+.1e} from its neighbours")
         fail = 1
     for D, diff in forms_differ(rows, mp.mpf(opt.get("overlap", "1e-9"))):
