@@ -238,6 +238,21 @@ def root_once(m, w, q):
     return q, 1 + m * q
 
 
+def same_root(flow, root_, m):
+    """whether the root that the step's box (q, u) holds is the one that Krawczyk's (q, u) holds. On the hull H of the
+    two, the derivative of the equation over its value at the root must have a positive real part: then it takes no
+    value twice there (Noshiro, Warschawski). By the center the variable is u, with u - 1 - ln u = 2 omega m^2, else
+    q, with q^2 g(mq) = 2 omega"""
+    (Q, U), (q, u) = flow, root_
+    if bool(abs(u) < arb("0.5")):
+        H, at = U.union(u), acb(u.real.mid(), u.imag.mid())
+        ratio = (H - 1) * inv(H) * at / (at - 1)
+    else:
+        H, at = Q.union(q), acb(q.real.mid(), q.imag.mid())
+        ratio = H * inv(1 + m * H) * (1 + m.mid() * at) / at
+    return bool(ratio.real > 0)
+
+
 def q_guess(m, w, side):
     """a float start for the root"""
     if abs(m) < 1e-9:
@@ -422,7 +437,7 @@ def step_e(state, w0, H, m):
     if not (mid.is_finite() and rad.is_finite() and dmid.is_finite() and drad.is_finite()):
         return None
     grow = x.exp()
-    return q1, mid, (rad + grow * r).upper(), dmid, (drad + grow * sd).upper(), E, rho
+    return q1, mid, (rad + grow * r).upper(), dmid, (drad + grow * sd).upper(), E, rho, (Q, U)
 
 
 class Walk:
@@ -489,10 +504,10 @@ class Walk:
             if step < abs(target - at):
                 self.last = step
             x2, h2 = (new, self.h) if along_x else (self.x, new)
-            q1, self.c, self.r, self.d, self.sd, E, rho = o
+            q1, self.c, self.r, self.d, self.sd, E, rho, flow = o
             q0, u0 = self.q_at(self.m.mid(), x2, h2, q1.mid())
             q, u = self.q_at(self.m, x2, h2, q1.mid())
-            if not (q0.overlaps(q1) and q.overlaps(q0)):
+            if not (same_root(flow, (q0, u0), self.m.mid()) and same_root(flow, (q, u), self.m)):
                 raise Stop("the root left its branch at omega = %g + %g i" % (x2, h2))
             self.q, self.u, self.q0, self.u0, self.x, self.h = q, u, q0, u0, x2, h2
             self.seen["steps"] += 1
@@ -797,6 +812,17 @@ def overlap1000():
     return ok, "n = 1000: e(-1) of f_1 %s; of f_c %s" % tuple(text)
 
 
+def other_root():
+    """the root test on the two roots near omega = 0: it must take each for itself and refuse the other"""
+    cases = 0
+    for m, w in ((arb("0.1"), acb(10, 1)), (arb("0.5"), acb(3, 1)), (arb("0.05"), acb(-4, 2))):
+        a, b = (root(m, w, q_guess(float(m), complex(float(w.real), float(w.imag)), side)) for side in (1, -1))
+        if not (same_root(a, a, m) and same_root(b, b, m) and not same_root(a, b, m) and not same_root(b, a, m)):
+            return False, "the root test fails at m = %s, omega = %s" % (m.str(3), w.str(3))
+        cases += 1
+    return True, "the root test takes each of the two roots for itself and refuses the other, at %d points" % cases
+
+
 def pieces():
     """[0, 1/2] in 64 pieces of m"""
     return [(j, j / 128, (j + 1) / 128) for j in range(64)]
@@ -813,6 +839,7 @@ def main():
     t0 = time.time()
     say(*form())
     say(*lemma())
+    say(*other_root())
     say(*exact4())
     say(*overlap1000())
     todo = pieces()
