@@ -347,8 +347,10 @@ was given for its first step says the aim is "a computer-assisted existence proo
 at one finite D" (not in the repository; t5 should check it against the issue). If that is the "Done when": it is **met
 in the sense of L4** by T2 (D = 200 to 1000) and the single-D run at D = 2231 (this note), for the exact equations with
 every harmonic, in the class of T3, with *closes* for *certified*; it is **not met** for "critical" if that means one
-growing mode (the count of `A_all_modes.md` is another unreviewed note, and a mode count at finite D needs the box's
-Theorem M, not read here) and not met for "the computed solution", which is L5.
+growing mode, and not met for "the computed solution", which is L5. The count at D = ∞ is `A_all_modes.md` (reviewed in
+`A_all_modes_review.md`). The count at finite D is `A_all_modes_box.md` (reviewed in `A_all_modes_box_review.md`): one
+mode right of Re λ = 1.5 for every D ≥ 2002 is *certified*, but the count of three right of Re λ = −0.1 is *numerical
+evidence* only, since the line Re λ = −0.1 is not complete, so "one growing mode" is not yet shown.
 
 ## 7. Are the computed solutions the certified ones?
 

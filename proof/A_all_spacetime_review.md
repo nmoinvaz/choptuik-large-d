@@ -260,6 +260,14 @@ strength this needs.
 
 - *To prove.* That the zeros at all 0 ≤ 1/n ≤ 1/N₀ form one curve. Overlapping boxes of `nk_box.py` with unique zeros
   give this at once, by continuity. That a floating-point solution lies on the curve is a comparison, not a theorem.
+- *Done since this review was written.* The boxes exist: the zeros form one family for every real D ≥ 6292/21 = 299.6
+  and at D = ∞ ([A_all.md](A_all.md) 7, reviewed in [A_all_box_review.md](A_all_box_review.md)), and the second program
+  `nk_box_second.py` gives one family for every real D ≥ 2 + 2500/9 = 279.78 ([A_all_box_second.md](A_all_box_second.md)
+  12 and 14; section 14 reviewed in [A_all_box_low_review.md](A_all_box_low_review.md)). The comparison of a stored
+  solution with the certified ball is made at D = 2231 and the other rungs of the ladder in
+  [ALL_HARMONICS_MAP.md](../notes/ALL_HARMONICS_MAP.md) 7: ω agrees to 8.5×10⁻¹⁸ and Y(0, ·) to 2.6×10⁻¹³ over all
+  harmonics, which is 0.083 of r. It is a comparison of digits of the first row, not of the rows j ≥ 1, so "the computed
+  solution lies in the ball" is still not proved.
 - *What exists.* Y(0, ·) and ω determine the solution. At D = 1000 `center_compare.py` finds the full solver's
   48-harmonic solution and the series with 23 harmonics to differ by 4.8×10⁻¹⁴ in Y(0, ·), of size 5.8, and by 2.5×10⁻¹⁴
   in ω (*numerical evidence*). The solver's center data cannot be continued to |u| = ρ by the forward recursion: the

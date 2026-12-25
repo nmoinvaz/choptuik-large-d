@@ -4,7 +4,12 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-24 (i
 [AGENTS.md](../AGENTS.md).
 
 **Status:** *certified* at D = 300, 1000, 10000 and 100000 (computer-assisted, with the trusted code of section 3). This
-note, the one-dimension use of the second program and the script that joins the results are **not reviewed**.
+note and the one-dimension use of the second program are reviewed once, by an independent program of the reviewer's own
+([A_finite_D_review.md](A_finite_D_review.md)): the enclosures reproduce at D = 1000 and 300 in every digit that does
+not come from a float64 matrix product, and the author's records at 10⁴ and 10⁵ are read by the point script, not rerun.
+The script that joins the results is not reviewed past that: its constants 10⁻⁹ and 10⁻²⁴ are argued, not proved, and
+the review lists four changes it proposes (its section 8). Section 14 of [A_all_box_second.md](A_all_box_second.md),
+which gives D down to 279.8, has its own review ([A_all_box_low_review.md](A_all_box_low_review.md)).
 
 ## In short
 

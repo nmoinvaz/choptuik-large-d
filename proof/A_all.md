@@ -5,9 +5,10 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 | what | status | trusted code | reviews |
 |---|---|---|---|
 | one solution near the center at D = ∞ (sections 1 to 5) | *certified* | `nk_cert.py` | a second, independent program, `nk_second.py`, closes too ([A_all_second.md](A_all_second.md)) |
-| one solution near the center at every real D ≥ 6292/21 = 299.6 and at D = ∞ (section 7) | *certified* | `nk_box.py`, `nk_point.py`, `nk_fixed.py` | [A_all_box_review.md](A_all_box_review.md), [A_all_finite_review.md](A_all_finite_review.md); for D ≥ 2002 a second program, `nk_box_second.py`, closes too ([A_all_box_second.md](A_all_box_second.md)) |
-| D = 200, 300, 500, 1000, 10000 and 100000, each alone (section 6) | *certified* | `nk_point.py`, `nk_fixed.py` | the same two |
-| exactly one growing physical mode at D = ∞ and, by Theorem M, at every D ≥ some N₁ ([A_all_modes.md](A_all_modes.md), [A_all_spacetime_review.md](A_all_spacetime_review.md)) | the count is *certified*, Theorem M *proved*; N₁ has no value yet | `mode_cert.py`, `nk_point.py`, `nk_fixed.py` | [A_all_modes_review.md](A_all_modes_review.md) |
+| one solution near the center at every real D ≥ 6292/21 = 299.6 and at D = ∞ (section 7) | *certified* | `nk_box.py`, `nk_point.py`, `nk_fixed.py` | [A_all_box_review.md](A_all_box_review.md), [A_all_finite_review.md](A_all_finite_review.md); a second program, `nk_box_second.py`, closes too ([A_all_box_second.md](A_all_box_second.md)), for every real D ≥ 2 + 2500/9 = 279.78, with its own review of the range from 1/2000 to 9/2500 ([A_all_box_low_review.md](A_all_box_low_review.md)) |
+| D = 200, 300, 500, 1000, 10000 and 100000, each alone (section 6) | *certified* | `nk_point.py`, `nk_fixed.py` | the same two; at D = 300, 1000, 10000 and 100000 the second program closes too ([A_finite_D.md](A_finite_D.md), reviewed in [A_finite_D_review.md](A_finite_D_review.md)) |
+| exactly one growing physical mode at D = ∞ ([A_all_modes.md](A_all_modes.md), [A_all_spacetime_review.md](A_all_spacetime_review.md)) | the count is *certified*; at finite D Theorem M is *proved* and gives every D ≥ some N₁ with no value | `mode_cert.py`, `nk_point.py`, `nk_fixed.py` | [A_all_modes_review.md](A_all_modes_review.md) |
+| the growing modes at every D ≥ 2002 ([A_all_modes_box.md](A_all_modes_box.md)) | one mode right of Re λ = 1.5: *certified*. Three right of Re λ = −0.1 (so "exactly one growing physical mode" at finite D): **not certified**, since the line Re λ = −0.1 is not complete; *numerical evidence* | `mode_box.py`, `nk_box.py` | [A_all_modes_box_review.md](A_all_modes_box_review.md) |
 | a second solution at D = ∞, one zero near its own center (section 8) | *certified* | `nk_point.py`, `nk_fixed.py` | [A_all_second_review.md](A_all_second_review.md); no second program closes yet |
 
 All of it also trusts python-flint, FLINT and the error bound of float64 matrix products. "Near the center" is the ball
@@ -127,7 +128,11 @@ tails above, without any gain. What lands in the block moves by more than M₂+1
 **Second derivative.** Put g(t) = ‖c‖² e^{ρ(‖Ȳ‖t + t²/2)}(‖Ȳ‖ + t) and h(s) = (1 − s/ω̄)^{−2}. The power series of
 A(cB(cY)) around x₀ in (δY, δω) is majorized by |X′A|·(1/ρ)·h(|δω|)·g(‖δY‖), because ‖c(Ȳ+δ)‖ ≤ ‖c‖e^{ρ(2‖Ȳ‖t+t²)/4} and
 |iμA|, |iμ/(2j+2+iμω̄)| ≤ 1/ω̄. Its coefficients are positive, so its second derivatives at (r, r) bound those on the ball
-in any two directions h, k, and C is the largest of g″h, g′h′ and gh″ times |X′A|/ρ.
+in any two directions h, k, and the majorant gives C_note, the largest of g″h, g′h′ and gh″ times |X′A|/ρ, for C. The
+programs do not use this value. They use Cauchy's estimate of the second derivative (`Point.curvature` in `nk_point.py`,
+the "Second derivative" paragraph of section 6), which is larger: at the second solution C_note is 1.001×10¹² and the run's C is
+1.20×10¹³, 12.0 times larger ([A_all_second_review.md](A_all_second_review.md) section 6, `check_C_361.py`). The
+inequality of Lemma 2 holds for the larger value, so it is the one that certifies.
 
 ## 4. What is computed, and how
 
@@ -283,7 +288,8 @@ ball arithmetic of `nk_cert.py` (exit 0; `--mutate=1`, which drops the error of 
 | 300 | 66, 31 / 110, 61 (121) | 0.7589 | 4.2×10⁻¹¹ | 1.6781710154 ± 1.95×10⁻¹¹ |
 | 200 | 72, 33 / 130, 71 (151) | 0.8856 | 1.4×10⁻¹³ | 1.6950887524622 ± 6.48×10⁻¹⁴ |
 
-All exit 0, and the full solver's Δ lies inside each. Controls at D = 1000, both exit 1: `--mutate=shift` gives
+All exit 0, and the full solver's Δ lies inside each. The r column is the CSV's radius rounded up in its second digit.
+Controls at D = 1000, both exit 1: `--mutate=shift` gives
 r = 9.2×10⁻³ and Z + Cr = 4.2×10⁶, `--mutate=inverse` Z = 1.21.
 
 ## 7. One certificate for a box of dimensions
