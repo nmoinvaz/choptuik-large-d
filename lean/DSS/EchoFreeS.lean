@@ -5,13 +5,14 @@ import DSS.EchoFreeSQ
 # S(n) ≠ 0 at whole n (notes/NO_ECHO_LARGE_D.md, "A second route for whole D"; proof/FORMAL.md row 58; #1329 part 3)
 
 The sequence a_j(n) of the note's recursion at ε = 0 (`aQ`: a₁ = 1, a_j = −a_(j−1) + (1/n) [T²ψ′]_j) has, for the
-whole numbers n in `rangeLo..rangeHi`, a late sign: there are σ = ±1 and J with σ a_j > 0 and
+whole numbers n from 5 to 20, a late sign: there are σ = ±1 and J with σ a_j > 0 and
 |a_j/a_(j−1) − (4j/n − 1)| ≤ 3 for every j > J. This is what the second route uses of "S(n) ≠ 0" (it decides the
 sign of a_j for all large j; the limit that defines S(n) itself, by Borel summation, is not constructed here).
 
 * `LateSign n`: that statement.
 * `lateSign_of_check`: `check n = true` gives it (the tail lemma of `EchoFreeSMain.lean` and a finite computation).
-* `lateSign_5` … : `check n = true` by `decide +kernel`, one theorem for each n of the range.
+* `check_5` … `check_20`: `check n = true` by `decide +kernel`, one theorem for each n of the range;
+  `lateSign_range`: `LateSign n` for 5 ≤ n ≤ 20.
 * `not_lateSign_four`: the control S(4) = 0: a_j(4) = 0 for all j ≥ 2, so no late sign.
 
 What is not in Lean: that this a_j is the series of ψ at the cone for D = n + 2 (the note's derivation), and the
@@ -102,13 +103,5 @@ theorem not_lateSign_four : ¬ LateSign 4 := by
   rw [e] at this
   rw [h0] at this
   simp at this
-
-set_option maxRecDepth 100000
-
-theorem check_5 : check 5 = true := by decide +kernel
-theorem check_6 : check 6 = true := by decide +kernel
-
-theorem lateSign_5 : LateSign 5 := lateSign_of_check 5 (by norm_num) check_5
-theorem lateSign_6 : LateSign 6 := lateSign_of_check 6 (by norm_num) check_6
 
 end DSS.EchoFreeS
