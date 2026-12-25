@@ -97,6 +97,12 @@ impl<'a, P: Precision<Native>, const B: usize> Galerkin<'a, P, B> {
         split::<P>(&x)
     }
 
+    /// the harmonic of unknown i, 0 for mu
+    pub fn harmonic(&self, i: usize) -> f64 {
+        let Some(b) = self.cols.iter().rposition(|c| c.1 <= i).filter(|_| i + 1 < self.n) else { return 0.0 };
+        self.basis[self.cols[b].2].0[i - self.cols[b].1].abs() as f64 / 2.0
+    }
+
     /// what unknown i is: its place, field and harmonic
     pub fn name(&self, i: usize) -> String {
         let Some(b) = self.cols.iter().rposition(|c| c.1 <= i).filter(|_| i + 1 < self.n) else { return "mu".into() };

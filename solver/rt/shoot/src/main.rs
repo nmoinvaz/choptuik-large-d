@@ -8,11 +8,13 @@
 //!
 //! Options of all: --kt, --kc, --ks (orders), --plan_tol, and of the solves --jac=f64|full and
 //! --ends=f64|dtn|dd (the arithmetic of the f64 Jacobian's columns at the two ends), --jkt and --jks (its orders in the
-//! steps and in the two series). --harm=h solves for the harmonics of t up to h only (`galerkin`). A state is a text file: `rtshoot 1`, then lines
+//! steps and in the two series). --harm=h solves for the harmonics of t up to h only (`galerkin`),
+//! --cut=s[,...] without the directions of singular values below s (`strong`). A state is a text file: `rtshoot 1`, then lines
 //! `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns in hexadecimal.
 //! solver/rt/rt_shoot.py reads and writes them, and maps other states to them.
 mod eqs;
 mod galerkin;
+mod strong;
 use eqs::{Rt, MUT_COEF, MUT_CONE, MUT_NONE, NF};
 use multishoot::lane::{Fun, DV};
 use multishoot::periodic::{sin_cos_grid, spectrum, Parity, Resampler};
@@ -256,6 +258,9 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
 }
 
 fn solve<const B: usize>(s: &StateFile, o: &Opts) -> Result<(StateFile, bool), String> {
+    if o.kw.contains_key("cut") {
+        return if o.quad { strong::solve_in::<Quad, B>(s, o, 4) } else { strong::solve_in::<Double, B>(s, o, 2) };
+    }
     if o.kw.contains_key("harm") {
         return if o.quad { galerkin::solve_in::<Quad, B>(s, o, 4) } else { galerkin::solve_in::<Double, B>(s, o, 2) };
     }
@@ -430,9 +435,10 @@ fn run() -> Result<bool, String> {
         None => MUT_NONE,
         Some("coef") => MUT_COEF,
         Some("cone") => MUT_CONE,
-        Some(k) => return Err(format!("--mutate={k}: coef or cone")),
+        Some("strong") => strong::MUT_STRONG,
+        Some(k) => return Err(format!("--mutate={k}: coef, cone or strong")),
     };
-    let known = ["jac", "ends", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "to", "step", "min_step", "max_step", "order", "M", "nodes", "harm", "weak", "sweeps"];
+    let known = ["jac", "ends", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "to", "step", "min_step", "max_step", "order", "M", "nodes", "harm", "weak", "sweeps", "cut", "tail", "tol", "perturb"];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
         return Err(format!("unknown option --{k}"));
     }
