@@ -168,7 +168,7 @@ def run_box(a):
         ro = max(float(abs(x).upper() / arb(h)) for x in xo)
         _, xc = chart_coordinates(M, v, arb(0))
         rc = max([float(abs(x).upper() / w) for x, w in zip(xc, wid)] or [0.0])
-        bad += (not ok_o) + (a.require_inner and not ok_i)
+        bad += (not ok_o) + (not (rc < 1)) + ((a.require_inner or M <= 3) and not ok_i)
         rows.append([M, f"{float(rmin.upper()):.3e}", h, f"{ro:.3g}", ok_o, ",".join(ws), f"{ratio:.3g}", ok_i, f"{rc:.3g}", src])
         print(f"M {M}: outer |x| / half-width {ro:.3g} {'inside' if ok_o else 'OUTSIDE'};  inner |x| / half-width {ratio:.3g} "
               f"{'inside' if ok_i else 'NOT inside'}; the centre point alone: {rc:.3g}  ({src})")
