@@ -77,6 +77,30 @@ states at M = 33 pass. The worst defect, relative to the largest term, is 1.8×1
 from a root test, is above 1 for all six: 1.045 for solution 6 down to 1.012 for solution 11. A radius above 1 covers
 all u ≥ 0.
 
+At D = ∞ the metric function a is 1, and the past light cone, at u = x²/n with x near 1, falls on u = 0. So these
+points test the fields, not the cone. The cone is tested at finite D.
+
+## The cone, at D = 1000
+
+The second program solves finite D in v as well. Its states at D = 1000 are at M = 17. Those of solutions 6 to 8 come
+from the D = ∞ states. For 9 and 10 that start did not converge, so 9 to 11 went through D = 4000 and 2000.
+
+The fields are formed with the metric, and all the field equations are taken by differences at points out to 1.05
+times the radius of the light cone ([series_state_fields_D1000.csv](../solver/inner_conv/data/series_state_fields_D1000.csv)).
+The cone lies inside 0.08 of the radius in u. The ray that bounds it closes after a period to 5×10⁻¹¹, and
+a = 1 − 2m/r is at least 0.9999. A factor 2 wrong in one product gives a defect of 1.2 in the momentum equation.
+
+| solution | M | Δ | Hamiltonian | slicing | momentum, wave | cone / radius |
+|---|---|---|---|---|---|---|
+| 6 | 17 | 1.203959 | 1.9e-18 | 1.2e-15 | 4.8e-7 | 0.053 |
+| 6 | 25 | 1.203863 | 1.3e-25 | 1.3e-22 | 5.5e-11 | 0.056 |
+| 7 | 17 | 1.15716 | 5.4e-18 | 3.4e-15 | 7.4e-7 | 0.060 |
+| 8 | 17 | 1.11662 | 1.3e-17 | 8.1e-15 | 1.0e-6 | 0.068 |
+| 9 | 17 | 1.08105 | 2.5e-17 | 1.7e-14 | 1.4e-6 | 0.075 |
+
+The momentum and wave defects are those of the cut: from M 17 to 25 they fall by a factor 9000 for solution 6. Its Δ
+moves by 1×10⁻⁴ between the two, so the Δ of the M = 17 states is good to no more digits than the table shows.
+
 ## The independent value
 
 One Newton step of the second program on M + 8 harmonics, from the solver's state at M and then from its own.
@@ -113,6 +137,8 @@ It falls smoothly. A member of this sequence left out would show as one step abo
 Nothing here excludes a gap. A solution that does not belong to this smooth sequence would not be found, because the
 driver starts from an extrapolation and refuses a far root. I did not search between neighbours and did not repeat
 the winding count.
+A later commit of the branch (f2ef77831) numbers each solution by the turns of a phase of the author's law; I did not
+review it.
 
 ## The solver line by line
 
