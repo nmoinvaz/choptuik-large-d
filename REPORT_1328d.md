@@ -81,8 +81,9 @@ At D 100 from the mapped state, 33 directions still carry the start's own values
 | D 145: strong solve near 1e−8 off, round 1 about 1e−9, round 2 1e−10 or better | right: 4.0e−9, −2.8e−10, −6.6e−11 |
 | D 130 at .8: below 1e−17 | wrong: 2.5e−14, as at .9. The miss is harmonic 2.5 of d4(0), first-order −3e−14 and −5e−14 |
 
-## Commits (branch wip/i1328-rt-large-d, tip 4e6273384 before this file)
+## Commits (branch wip/i1328-rt-large-d, tip 602cd3f02 before this file)
 
+- 602cd3f02 rtshoot: take D 145's rounds into the table
 - 4e6273384 notes: the loop's rounds at D 140, 145 and 150
 - 24a0e9811 rtshoot: read the loop at D 140 as a solve
 - f84eb0518 notes: D 140 by a leap at 0.8 and a strong solve at 0.9
@@ -99,7 +100,7 @@ At D 100 from the mapped state, 33 directions still carry the start's own values
 
 | check | exit | line |
 |---|---|---|
-| `rt_large_D.py RAW/log --write` | 0 | PASS, 455 rows |
+| `rt_large_D.py RAW/log --write` | 0 | PASS, 463 rows |
 | the same, `--mutate=dirs`, `--mutate=ref` | 1, 1 | |
 | `rt_vs_gundlach.py RAW --write` | 0 | three CSVs |
 | the same, `--mutate=ref`, `--mutate=sigma` | 1, 1 | |
