@@ -13,8 +13,9 @@ singular directions of the walk's states. One row per run and stage, 4 threads o
     seconds_end        to the end of the stage; steps counts Newton's steps to there (for a release, its outer steps)
     difference         Delta minus the table's
 
-The fit: log10 of the singular values of the harmonics 0.5 and 1.5 of omega_4 at the center for D 60 to 100, in the shapes
-a + b D and a + b D + c ln D, carried to 250 and 1000. The gap between the shapes is no error bar.
+The fit, solver/rt/data/rt_digits_needed.csv: log10 of the singular values of the harmonics 0.5 and 1.5 of omega_4 at the
+center, last node 0.9, for D 60 to 100, in the shapes a + b D and a + b D + c ln D. The rows past D 100 are an
+extrapolation, with the walk's own value beside them where it has one. The gap between the shapes is no error bar.
 
 Exits 1 when a run called solved misses the table by 1e-11, one called not solved is within it, or a fit misses a
 value by a factor 10. The controls must exit 1: ref moves the table by 1e-10, sigma scales one singular value by 1e3."""
@@ -36,6 +37,7 @@ import dd_parts  # noqa: E402
 import la  # noqa: E402
 
 OUT = os.path.join(HERE, "data", "rt_vs_gundlach_seconds.csv")
+DIGITS = os.path.join(HERE, "data", "rt_digits_needed.csv")
 COLUMNS = ["run", "form", "stage", "D", "M", "precision", "threads", "seconds_to_1e-12", "seconds_end", "steps", "memory_MB", "Delta",
            "difference", "state"]
 BAR = 1e-12
@@ -117,15 +119,15 @@ def fits(raw, mutate):
     sigma = {0.5: {}, 1.5: {}}
     for f in glob.glob(os.path.join(raw, "log", "dirs_n_*.csv")):
         m = re.fullmatch(r"dirs_n_([\d.]+)\.csv", os.path.basename(f))
-        if not m or not 60 <= float(m[1]) <= 100:
+        if not m or float(m[1]) < 60:
             continue
         for r in csv.DictReader(open(f)):
             for h, v in sigma.items():
                 if re.match(rf"-?[\d.]+ d4\(0\) harmonic {h};", r["unknowns"]):
                     v[float(m[1])] = min(float(r["sigma"]), v.get(float(m[1]), 1.0))
-    bad = False
+    bad, rows = False, []
     for h, v in sigma.items():
-        D = np.array(sorted(v))
+        D = np.array([d for d in sorted(v) if d <= 100])
         y = np.log10([v[d] for d in D])
         if mutate == "sigma":
             y[len(y) // 2] += 3
@@ -134,9 +136,12 @@ def fits(raw, mutate):
             c = np.asarray(la.lstsq(A, y)[0]).ravel()
             miss = np.abs(A @ c - y).max()
             bad |= miss > 1
-            to = ", ".join(f"1e{np.dot(base(d), c):.0f} at {d}" for d in (100.0, 250.0, 1000.0))
-            print(f"harmonic {h}, {len(D)} values from D {D[0]} to {D[-1]}, {name}: {to}; largest miss {miss:.2f} digits")
-    return bad
+            rows += [dict(harmonic=h, shape=name, D=d, log10_sigma=f"{np.dot(base(d), c):.1f}",
+                          measured=f"{np.log10(v[d]):.1f}" if d in v else "", largest_miss=f"{miss:.2f}")
+                     for d in (100.0, 130.0, 150.0, 250.0, 1000.0)]
+    for r in rows:
+        print(*r.values())
+    return bad, rows
 
 
 def main():
@@ -160,18 +165,22 @@ def main():
         elif "rss_kb" in run.text:
             run.rt()
         rows += run.rows
-    bad = not rows
+    if not rows:
+        sys.exit("no bench/*/run.log in " + pos[0])
+    bad = False
     for r in rows:
         print(" ".join(f"{str(r[c]):>{w}}" for c, w in zip(COLUMNS, (13, 8, 14, 5, 3, 13, 2, 8, 7, 3, 5, 28, 10, 14))))
         if r["state"] != "not solved for" and r["stage"] != "pinned" and not r["stage"].endswith((" 5", " 7")):
             bad |= (abs(float(r["difference"])) < 1e-11) != (r["state"] == "solved")
-    bad |= fits(pos[0], kw.get("mutate"))
+    missed, digits = fits(pos[0], kw.get("mutate"))
+    bad |= missed
     if "write" in kw and not bad:
-        with open(OUT, "w", newline="") as f:
-            w = csv.DictWriter(f, COLUMNS, lineterminator="\n")
-            w.writeheader()
-            w.writerows(rows)
-        print("wrote", os.path.relpath(OUT, ROOT))
+        for path, table_rows in ((OUT, rows), (DIGITS, digits)):
+            with open(path, "w", newline="") as f:
+                w = csv.DictWriter(f, list(table_rows[0]), lineterminator="\n")
+                w.writeheader()
+                w.writerows(table_rows)
+            print("wrote", os.path.relpath(path, ROOT))
     sys.exit(int(bad))
 
 
