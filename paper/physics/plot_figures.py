@@ -54,6 +54,7 @@ line(svg, [(X + W * 0.86, ym(inf["1"])), (X + W, ym(inf["1"]))], INK, 1, ' strok
 pub = [(float(r["D"]), float(r["published"]), r["paper"]) for r in rows("solutions_by_method.csv") if r["solution"] == "1" and r["published"]]
 gp = [(float(r["D"]), float(r["published_lo"]), float(r["published_hi"])) for r in rows("gamma_published_compare.csv") if r["quantity"] == "gamma" and r["published_lo"]]
 dp = [(float(r["D"]), float(r["published_lo"])) for r in rows("gamma_published_compare.csv") if r["quantity"] == "Delta" and r["published_lo"]]
+dp += [(float(r["D"]), float(r["Delta"])) for r in rows("published_table3_eegj.csv") if float(r["D"]) > 4]
 last = None
 for d, v in sorted([(d, v) for d, v, _ in pub] + dp):
     q = (xm(d - 3), ym(v))
