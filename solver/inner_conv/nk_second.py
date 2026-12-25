@@ -1089,21 +1089,38 @@ def at(a, j, mu):
     m = hw(a); return a[j, m + mu] if 0 <= j < a.shape[0] and abs(mu) <= m else 0
 
 
+def conv_direct(a, b):
+    """full 2D convolution by direct sums: an entry with no term is exactly zero and its rounding is relative to its own
+    terms, where fftconvolve leaves noise near 1e-16 of the largest entry everywhere, which |A| = 1e14 makes visible"""
+    out = np.zeros((a.shape[0] + b.shape[0] - 1, a.shape[1] + b.shape[1] - 1), np.result_type(a, b))
+    boxes = []
+    for x in (a, b):                                         # a unit column is nearly all zeros
+        r, k = np.nonzero(x)
+        if not len(r): return out
+        boxes.append((r.min(), r.max() + 1, k.min(), k.max() + 1))
+    (r0, r1, k0, k1), (s0, s1, l0, l1) = boxes; x, y = a[r0:r1, k0:k1], b[s0:s1, l0:l1]
+    for i in range(len(x)):
+        for j in range(len(y)):
+            out[r0 + s0 + i + j, k0 + l0:k0 + l0 + x.shape[1] + y.shape[1] - 1] += np.convolve(x[i], y[j])
+    return out
+
+
 class Probe:
     """applies the exact derivative at the center to one unit column and measures the weighted norm of (I - A DF) e_k
     with its own FFT operators, to be compared with the bounds the tables give for that column"""
 
     def __init__(s, b):
         s.b = b; s.Y, s.c, s.w = b.cen.floats(); s.fl = Float(b.rho, s.w); s.B = b.B
-        s.P1 = fftconvolve(s.c, s.Y); s.Zb = s.fl.B(s.P1); s.Y2 = fftconvolve(s.Y, s.Y)
+        s.conv = conv_direct if b.dd else fftconvolve
+        s.P1 = s.conv(s.c, s.Y); s.Zb = s.fl.B(s.P1); s.Y2 = s.conv(s.Y, s.Y)
 
     def dG(s, kind, j0, mu0):
         fl, Y, c = s.fl, s.Y, s.c; e = np.zeros((j0 + 1, 2 * abs(mu0) + 1), complex); e[j0, abs(mu0) + mu0] = 1
         if kind == "Y":
-            inner = fl.B(addc(fftconvolve(c, e)))
-            return fl.A(fftconvolve(c, inner)), fl.C(0.25 * 2 * fftconvolve(s.P1, e))
-        inner = fl.B(addc(fftconvolve(e, Y)))
-        return fl.A(addc(fftconvolve(e, s.Zb), fftconvolve(c, inner))), fl.C(0.25 * fftconvolve(s.Y2, e))
+            inner = fl.B(addc(s.conv(c, e)))
+            return fl.A(s.conv(c, inner)), fl.C(0.25 * 2 * s.conv(s.P1, e))
+        inner = fl.B(addc(s.conv(e, Y)))
+        return fl.A(addc(s.conv(e, s.Zb), s.conv(c, inner))), fl.C(0.25 * s.conv(s.Y2, e))
 
     def measure(s, kind, j0, mu0):
         b, B = s.b, s.b.B; dY, dc = s.dG(kind, j0, mu0); n = B.n
