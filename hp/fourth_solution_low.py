@@ -12,12 +12,15 @@ Its control --mutate=swap swaps two terms in a's slaving, writes nothing and mus
 
 A solve on another D's quotients (<state>_lag) is not a row.
 
-Raw layout: s/<run>/<state>.npz with <state>.npz.jsonl (ladder_reduce.py's state and record; the record alone for a solve
+Raw layout: s/<run>/<state>.npz with <state>.npz.jsonl (ladder_reduce.py's or sixth_grid.py's state and record; the record alone for a solve
 that only gives an error) and the run's walk.jsonl (fourth_low_walk.py's, for the seconds), and rt/<walk>/walk.csv
 (rtshoot's) for RT. A run whose name starts top<N> holds p1 up to harmonic N (ladder_reduce.py --top=N), any other run up to 23. The
 table has one row per D and form, the solve with the highest harmonic of p1, then the most t points M, then the most free
 harmonics kf. A D solved in Gundlach's form on more than one M from 48 up has a row for each. kc is the length of the series from the center, node the first matching point, last the last one, ks the length of the
 horizon series.
+
+last_free is |p1's harmonic kf| over |its first| and fall |harmonic kf| over |harmonic kf - 2|, for Gundlach's form: how
+the last free harmonic falls.
 
 A D solved on 48 points with its last node below 0.75 and again at 0.75 or more, on the same harmonics, has one 48-point
 row. The first solve stays if the two differ by less than its stated error, which is |Delta on 64 - its Delta| at the
@@ -63,7 +66,7 @@ import sys
 
 from mpmath import mp
 
-COLS = ["solution", "D", "Delta", "form", "M", "error", "constraint", "seconds", "kf", "kc", "node", "ks", "grade", "tail", "last"]
+COLS = ["solution", "D", "Delta", "form", "M", "error", "constraint", "seconds", "kf", "kc", "node", "ks", "grade", "tail", "last", "last_free", "fall"]
 
 
 def lines(path):
@@ -108,6 +111,12 @@ def states(raw):
             yield path, rec, meta
 
 
+def ratio(rec, under):
+    """the record's last free harmonic of p1, kf, over harmonic under"""
+    h, kf = rec.get("h", {}), str(int(rec["kf"]))
+    return h[kf] / h[str(under)] if kf in h and str(under) in h else None
+
+
 def gundlach(raw):
     for path, rec, meta in states(raw):
         walk, seconds = os.path.join(os.path.dirname(path), "walk.jsonl"), None
@@ -124,7 +133,7 @@ def gundlach(raw):
                    top=int(re.match(r"top(\d+)", run)[1]) if run.startswith("top") else 23,
                    last=None if meta is None else meta["nodes"][-1],
                    constraint=constraint, seconds=seconds, kc=None if meta is None else int(meta["kc"]),
-                   tail=None if meta is None else tail(path),
+                   tail=None if meta is None else tail(path), last_free=ratio(rec, 1), fall=ratio(rec, int(rec["kf"]) - 2),
                    node=None if meta is None else meta["nodes"][0], ks=int(rec["ks"]))
 
 
@@ -231,7 +240,8 @@ def cells(p):
     seconds = "" if p["seconds"] is None else f"{p['seconds']:.0f}"
     return ["4", mp.nstr(p["D"], 17), mp.nstr(p["Delta"], 20), p["form"], str(p["M"]), p["error"], p["constraint"], seconds,
             str(p["kf"]), str(p["kc"]), str(p["node"]), str(p["ks"]), p.get("grade") or ("start" if p["M"] < 48 else "value"),
-            "" if p["tail"] is None else f"{p['tail']:.1e}", str(p["last"])]
+            "" if p["tail"] is None else f"{p['tail']:.1e}", str(p["last"]),
+            *("" if p.get(k) is None else f"{p[k]:.3g}" for k in ("last_free", "fall"))]
 
 
 def out_of_line(rows, bar, sparse):
