@@ -43,7 +43,7 @@ sys.path.insert(0, HERE)
 from dd_parts import D_exact, D_mp, total  # noqa: E402
 
 DATA = os.path.join(HERE, "data")
-NAMES = ["known", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"]
+NAMES = ["known", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh"]
 COLS = ["D", "n", "solution", "kind", "k", "Delta", "A", "h3_over_A", "Delta_solved", "A_solved", "h3_over_A_solved", "M", "released",
         "dDelta", "dA", "last_step", "delta_error", "source"]
 REACH = 12

@@ -9,7 +9,6 @@ solution,D,Delta,method,M,grade,source,error
 2,7,4.19606179661,Gundlach,64,preliminary,"form S, dh370 (I1326 second solution toward D 3)",
 2,6.9375,4.22895814985,Gundlach,64,preliminary,"form S, dh370 (I1326 second solution toward D 3)",
 2,6.875,4.26271022262,Gundlach,64,preliminary,"form S, dh370 (I1326 second solution toward D 3)",
-2,6.5,4.485220692029,Gundlach,48,preliminary,"form S, 13 harmonics free, dh370",
 2,45,1.86064986135,Gundlach,32,solved,raw I1326-ladder/second_walk/D45,2.0e-11
 2,46,1.852836244436398363833302,Gundlach,48,solved,raw I1326-owntails-fleet/win2/choptuik-1326c54-out/m48/second_walk_D46_m32,
 2,47,1.845354335575752876159152,Gundlach,48,solved,raw I1326-owntails-fleet/win2/choptuik-1326c54-out/m48/second_walk_D47,2.0e-11
@@ -51,7 +50,6 @@ solution,D,Delta,method,M,grade,source,error
 6,62.74345049756,1.72158932440393069009694441682,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)",
 6,62.97345049756,1.71952078072393932398314238695,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)",
 4,inf,1.2986141345,inner,,estimate,fit in 1/D of ladder_high_D.csv (#1326),
-5,inf,1.228212,series,,preliminary,"convergent series cut at harmonic 25, which moves it by 1.9e-6 (#361)",
 2,inf,1.496022781007737,series,,solved,"nk_point.py, all harmonics (raw I361-second-dh370, #361)",
 1,inf,1.6438937451253575,series,,solved,proof/A_all.md,
 2,7.6875,3.8825514520222217,Gundlach,96,solved,"form S, dh370 (I1326 second solution toward D 3)",

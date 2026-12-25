@@ -2966,7 +2966,6 @@ solution,D,RT,Choptuik,Gundlach,other,other_method,difference,published,paper,pu
 2,6.44140625,,4.523376708911376863664681,,,,,,,,
 2,6.46875,,4.505427265477678310526862,,,,,,,,
 2,6.49609375,,4.487698049198930388783322,,,,,,,,
-2,6.5,,,4.485220692029,,,,,,,Gundlach: preliminary
 2,6.52734375,,4.467700759461954143629898,,,,,,,,
 2,6.53125,4.4652206810169502965416446,,,,,,,,,
 2,6.56640625,,4.443092849740560173148761,,,,,,,,
@@ -3103,7 +3102,7 @@ solution,D,RT,Choptuik,Gundlach,other,other_method,difference,published,paper,pu
 3,747,,,1.4149726728183713059978957,,,,,,,
 3,896,,,1.4100479090009689493775765,,,,,,,
 3,1291,,,1.4024862729513069889503583,,,,,,,
-3,inf,,,,1.3852985587934,inner,,,,,
+3,inf,,,,1.3852986176814631453387461,series,,,,,inner: estimate
 4,30,,,2.2019596328808818935,,,,,,,
 4,30.3125,,,2.1921221286652230783,,,,,,,Gundlach: preliminary
 4,30.875,,,2.1749583560045553427,,,,,,,Gundlach: preliminary
@@ -3150,7 +3149,7 @@ solution,D,RT,Choptuik,Gundlach,other,other_method,difference,published,paper,pu
 4,747,,,1.3343938594083700564845545,,,,,,,
 4,1000,,,1.3253562420714437016919320,,,,,,,
 4,1291,,,1.3193362229221906662432805,,,,,,,
-4,inf,,,,1.2986141345,inner,,,,,inner: estimate
+4,inf,,,,1.2986142107235038465428767,series,,,,,inner: estimate
 5,45,,,1.918052214021768078207880,,,,,,,Gundlach: preliminary
 5,46,,,1.902511965877070585377268,,,,,,,
 5,47,,,1.887675199925465068701861,,,,,,,Gundlach: preliminary
@@ -3164,19 +3163,19 @@ solution,D,RT,Choptuik,Gundlach,other,other_method,difference,published,paper,pu
 5,58,,,1.7595920405690293211957726,,,,,,,Gundlach: preliminary
 5,63,,,1.716661482427687573608578,,,,,,,Gundlach: preliminary
 5,68,,,1.680220045046758661132258,,,,,,,Gundlach: preliminary
-5,74,,,1.6431440885483,,,,,,,
-5,82,,,1.6023153068354992829453939,,,,,,,Gundlach: preliminary
-5,92,,,1.5614176593289153558161314,,,,,,,Gundlach: preliminary
-5,105,,,1.5200300074584174024307836,,,,,,,Gundlach: preliminary
-5,120,,,1.4835083218827519336416543,,,,,,,Gundlach: preliminary
-5,140,,,1.4470504840481275047534545,,,,,,,Gundlach: preliminary
+5,74,,,1.6431440885483,1.643144249192,series,,,,,
+5,82,,,1.6023153068354992829453939,1.602316478329,series,,,,,Gundlach: preliminary; series: preliminary
+5,92,,,1.5614176593289153558161314,1.561418516345,series,,,,,Gundlach: preliminary; series: preliminary
+5,105,,,1.5200300074584174024307836,1.520030559745,series,,,,,Gundlach: preliminary; series: preliminary
+5,120,,,1.4835083218827519336416543,1.483508711377,series,,,,,Gundlach: preliminary; series: preliminary
+5,140,,,1.4470504840481275047534545,1.447050753602,series,,,,,Gundlach: preliminary; series: preliminary
 5,155,,,1.4259020263761408487015806,,,,,,,Gundlach: preliminary
-5,170,,,1.4084929285240331718098575,,,,,,,Gundlach: preliminary
+5,170,,,1.4084929285240331718098575,1.408493069477,series,,,,,Gundlach: preliminary; series: preliminary
 5,185,,,1.3939098506855637810390383,,,,,,,Gundlach: preliminary
-5,200,,,1.3815147957205245790702938,,,,,,,Gundlach: preliminary
+5,200,,,1.3815147957205245790702938,1.381514918914,series,,,,,Gundlach: preliminary; series: preliminary
 5,212,,,1.3726887516103576301040308,,,,,,,Gundlach: preliminary
-5,250,,,1.3509287012742182773115489,,,,,,,Gundlach: preliminary
-5,inf,,,,1.228212,series,,,,,series: preliminary
+5,250,,,1.3509287012742182773115489,1.350936072436,series,,,,,Gundlach: preliminary
+5,inf,,,,1.2282123363690319647066331,series,,,,,
 6,45,,,1.9495603952264860181927607,,,,,,,Gundlach: preliminary
 6,46,,,1.931095822689652981744156,,,,,,,
 6,47,,,1.9153731746871060106989192,,,,,,,Gundlach: preliminary
@@ -3249,14 +3248,20 @@ solution,D,RT,Choptuik,Gundlach,other,other_method,difference,published,paper,pu
 6,71.5719711486,,,1.6520466506293764824355303,,,,,,,
 6,71.8419711486,,,1.6501980561532596476016770,,,,,,,
 6,73.11111111,,,,1.642065880656,series,,,,,series: preliminary
-6,74,,,1.6359689697732,1.6358993748,series,,,,,Gundlach: preliminary; series: preliminary
+6,74,,,1.6359689697732,1.635899374850,series,,,,,Gundlach: preliminary; series: preliminary
+6,92,,,,1.543516967046,series,,,,,series: preliminary
 6,94.90322581,,,,1.532314786606,series,,,,,series: preliminary
 6,100,,,,1.513673392571,series,,,,,series: preliminary
+6,105,,,,1.496840684224,series,,,,,series: preliminary
+6,120,,,,1.455710170656,series,,,,,series: preliminary
+6,140,,,,1.414703511530,series,,,,,series: preliminary
 6,143.2612613,,,,1.409382057527,series,,,,,series: preliminary
-6,250,,,,1.307018855223,series,,,,,series: preliminary
+6,170,,,,1.371388378209,series,,,,,series: preliminary
+6,200,,,,1.341111763163,series,,,,,series: preliminary
+6,250,,,,1.306821714412,series,,,,,series: preliminary
 6,1104.222222,,,,1.200742515376,series,,,,,series: preliminary
 6,1291,,,,1.196231141110,series,,,,,series: preliminary
-6,inf,,,,1.169525703456,series,,,,,series: preliminary
+6,inf,,,,1.1694176447850851446464105,series,,,,,
 7,64,,,1.7079328560226047939412047,,,,,,,Gundlach: not resolved
 7,66,,,1.6900575118982508873639843,1.6979452494,series,,,,,Gundlach: not resolved; series: preliminary
 7,68,,,1.6740734780545993666255851,1.680232727677,series,,,,,Gundlach: not resolved; series: preliminary
@@ -3270,5 +3275,11 @@ solution,D,RT,Choptuik,Gundlach,other,other_method,difference,published,paper,pu
 7,223.5384615,,,,1.288204959490,series,,,,,series: preliminary
 7,340.8235294,,,,1.230159021875,series,,,,,series: preliminary
 7,722,,,,1.171734634437,series,,,,,series: preliminary
-7,inf,,,,1.119365959039,series,,,,,series: preliminary
+7,inf,,,,1.1192519034455138389471891,series,,,,,
 8,74,,,,1.6353921695,series,,,,,series: preliminary
+8,inf,,,,1.0757192556054054797637937,series,,,,,
+9,74,,,,1.639969245196,series,,,,,series: preliminary
+9,100000,,,,1.037863886606,series,,,,,series: preliminary
+9,inf,,,,1.0374245029912857064249068,series,,,,,
+10,inf,,,,1.0033578250455291978641586,series,,,,,
+11,inf,,,,0.97276694453826477712344336,series,,,,,
