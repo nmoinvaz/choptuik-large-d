@@ -21,7 +21,7 @@ without a fixed-point iteration:
 Coefficients are stored multiplied by rho^p. A column of DF is found by the same recursion for the derivative.
 The powers left out are bounded by weighted norms; the approximate inverse X of the block is its own, a float64
 inverse of a block matrix built here, and its use on a ball vector carries a rounding bound.
-Exit status 1 if a check fails. Mutations: no_euZ2 (the 1/n term e u Z^2/2 dropped from P), no_Ae (the 1/n term of
+Exit status 1 if a check fails; a mutated run stops at its first failure. Mutations: no_euZ2 (the 1/n term e u Z^2/2 dropped from P), no_Ae (the 1/n term of
 A_e dropped from the residual), shift (one center coefficient moved by 1e-10), drop_column (the largest column next to the block taken
 out of the recorded columns). No 80-bit long double is used."""
 import csv
@@ -388,6 +388,7 @@ def check(argv, kw):
     def test(name, ok, text):
         say(f"{'ok  ' if ok else 'FAIL'} {name}: {text}")
         if not ok: fails.append(name)
+        if not ok and MUTATE: say(f"D {D}: stopped at the first failure of a mutated run"); sys.exit(1)
 
     odd = all(mu % 2 for row in Y for mu in row)
     asym = max((up(v - Y[j].get(-mu, acb(0)).conjugate()) for j, row in enumerate(Y) for mu, v in row.items()), default=0.0)
