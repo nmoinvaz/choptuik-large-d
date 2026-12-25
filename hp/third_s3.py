@@ -14,7 +14,8 @@ about 1e10; --hq=1 takes the center block's and Delta's columns in quad above M 
 --node is the last node before the light cone, which sets the grid error on 48 points (at 0.7 it is far above that at
 0.8, #1326); a state on another one is re-noded first.
 
-A step is Newton's, damped until the next one from the same factors is shorter (Deuflhard's natural test). The end is a
+A step is Newton's with each block's part cut to 0.2 in the scaled variables, as ladder_solve.newton does it; once the
+steps are below 1e-4 the factors are kept while they contract. The end is a
 step below 1e-10, or max |F| <= --tol with a step below 1e-6 after at least one step. The record also has the gain (the sum of
 |dDelta/dF|), Delta's first-order change under 300 more horizon terms and under 40 more center terms, and whether it solved.
 --ks=0 takes 704 up to M 48 and 1100 above.
@@ -37,7 +38,7 @@ import mpmath as mp  # noqa: E402
 import numpy as np  # noqa: E402
 
 from form_s import a_to_s, resample_s, s_to_a, scale_s  # noqa: E402
-from ladder_solve import C, System  # noqa: E402
+from ladder_solve import C, System, blocks  # noqa: E402
 from octo_corrector import load_o, save_o  # noqa: E402
 from raw_out import FLAG, HELP, require_raw  # noqa: E402
 from second_walk import plain  # noqa: E402
@@ -79,42 +80,44 @@ def setup(meta, D, kf, ks, kc, threads, zh, hq=0):
     return c
 
 
-def solve(c, z, tol, it_max, sign=1.0, say=""):
-    """damped Newton in four parts; (z, max |F|, solved, DDLu of the last Jacobian)"""
+def solve(c, z, tol, it_max, sign=1.0, say="", cap=0.2):
+    """Newton in four parts with ladder_solve.newton's rule, each block's step cut to cap in the scaled variables, and the
+    factors kept while steps are small; (z, max |F|, solved, DDLu of the last Jacobian)"""
     from multidouble import DDLu, qd_axpy
-    w = np.abs(scale_s(np.ones(c.L), c.D, c.M, c.K) - scale_s(np.zeros(c.L), c.D, c.M, c.K))
-    size = lambda d: float(np.linalg.norm(w * d[0]))
     o = np.zeros(c.L)
-    move = lambda z, d, q: [C(np.asarray(p)) for p in qd_axpy(q, C(d[0]), C(d[1]), o, o, *z)]
-    f, q, lu, t0 = c.F(z), 1.0, None, time.time()
+    f, lu, last, t0 = c.F(z), None, np.inf, time.time()
     for it in range(it_max):
         nF = float(np.abs(np.asarray(f[0])).max())
         if not np.isfinite(nF):
-            return z, nF, False, lu
-        J = c.J(z)
-        lu = DDLu(C(J[0]), C(J[1]))
-        step = lambda f: [sign * np.asarray(v) for v in lu.solve(C(-np.asarray(f[0])), C(-np.asarray(f[1])))]
-        d = step(f)
-        d0, big = size(d), float(np.abs(w * d[0]).max())
+            break
+        kept = lu is not None and last < 1e-4
+        if not kept:
+            J = c.J(z)
+            lu = DDLu(C(J[0]), C(J[1]))
+        d = [sign * np.asarray(v) for v in lu.solve(C(-np.asarray(f[0])), C(-np.asarray(f[1])))]
+        y = np.abs(scale_s(z[0] + d[0], c.D, c.M, c.K) - scale_s(z[0], c.D, c.M, c.K))
+        size = [float(y[b].max()) for b in blocks(c.M, c.K)]
+        big = max(size)
+        if not np.isfinite(big) or size[-1] > 100.0:
+            print(f"    {say}it {it}: |F| {nF:.1e}, steps by block " + " ".join(f"{v:.0e}" for v in size), flush=True)
+            break
         # at least one step: a newly freed harmonic can leave |F| below --tol with its own directions unsolved
         if it and nF <= tol and big < 1e-6 or big < 1e-10 and nF <= tol:
             return z, nF, True, lu
-        q = min(1.0, 4.0 * q, 0.5 / big if big > 0 else 1.0)
-        for _ in range(10):
-            zn = move(z, d, q)
-            fn = c.F(zn)
-            fine = np.isfinite(np.asarray(fn[0])).all()
-            theta = size(step(fn)) / d0 if fine and d0 > 0 else np.inf
-            if theta <= 1.0 - 0.25 * q:
-                break
-            q *= 0.5
-        else:
-            print(f"    {say}it {it}: no damping of the step {big:.1e} shortens the next one, |F| {nF:.1e}", flush=True)
-            return z, nF, big < 1e-10, lu
-        print(f"    {say}it {it}: |F| {nF:.2e} step {big:.1e} damping {q:.3g} theta {theta:.2g} Delta {zn[0][-1]:.13f} "
-              f"{time.time() - t0:.0f} s", flush=True)
-        z, f = zn, fn
-        if big < 1e-10 and q == 1.0:
+        if size[-1] > cap:
+            d = [v * cap / size[-1] for v in d]
+            size = [v * cap / size[-1] for v in size]
+        for bl, v in zip(blocks(c.M, c.K), size):
+            if v > cap:
+                for q in d:
+                    q[bl] *= cap / v
+        z = [C(np.asarray(p)) for p in qd_axpy(1.0, C(d[0]), C(d[1]), o, o, *z)]
+        f = c.F(z)
+        print(f"    {say}it {it}: |F| {nF:.2e} steps by block " + " ".join(f"{v:.0e}" for v in size)
+              + f"{' (factors kept)' if kept else ''} Delta {z[0][-1]:.13f} {time.time() - t0:.0f} s", flush=True)
+        # a kept factor that no longer contracts is dropped
+        last = np.inf if kept and big > 0.3 * last else big
+        if big < 1e-10:
             return z, float(np.abs(np.asarray(f[0])).max()), True, lu
     return z, float(np.abs(np.asarray(f[0])).max()), False, lu
 
