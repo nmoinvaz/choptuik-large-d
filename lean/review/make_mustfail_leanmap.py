@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""#1329 (leanmap, rows 61 to 63): writes lean/review/MustFail_leanmap.lean from the sources of the library.
+"""#1329 (leanmap, rows 61 to 63): writes lean/review/MustFail_leanmap*.lean (four files) from the sources of the library.
 
 For every theorem of the files of the map F (NKAlgebra .. NKFinal) it emits `wrong_<name>`: the same binders, the
 conclusion `P` replaced by `¬ (P)`, and the proof script of the true theorem. The proof of `P` cannot prove `¬ P`, so
 each copy must fail. The file keeps the namespaces, `open`, `variable`, `section` and `omit` lines of the sources, so a
 copy elaborates in the same context as the theorem. Definitions are not copied (they come from the imports).
 
-    python3 review/make_mustfail_leanmap.py            write review/MustFail_leanmap.lean
+    python3 review/make_mustfail_leanmap.py            write the four MustFail_leanmap*.lean
     python3 review/make_mustfail_leanmap.py --check    exit 1 if the file differs from what the sources give
 """
 import re
@@ -14,9 +14,13 @@ import sys
 from pathlib import Path
 
 LEAN = Path(__file__).resolve().parents[1]
-OUT = LEAN / "review" / "MustFail_leanmap.lean"
 AXOUT = LEAN / "review" / "Axioms_leanmap.lean"
-ERRORS = 312  # from `lake env lean -DmaxErrors=3000 review/MustFail_leanmap.lean`
+# Lean stops at 100 errors and `set_option maxErrors` in a file does not lift that (the option is read from the command
+# line only), so the copies are split into files of fewer than 100 errors each; `ERRORS` is read off a run of each.
+PARTS = [("MustFail_leanmap", ["NKAlgebra", "NKOps", "NKMult"], 98),
+         ("MustFail_leanmap_2", ["NKMap", "NKVolterra", "NKFixed"], 96),
+         ("MustFail_leanmap_3", ["NKField", "NKSpace", "NKCertLocal", "NKConcrete"], 40),
+         ("MustFail_leanmap_4", ["NKParity", "NKFinal", "NKEval", "NKLemma1"], 78)]
 FILES = ["NKAlgebra", "NKOps", "NKMult", "NKMap", "NKVolterra", "NKFixed", "NKField", "NKSpace", "NKCertLocal",
          "NKConcrete", "NKParity", "NKFinal", "NKEval", "NKLemma1"]
 KEEP = ("variable", "open", "namespace", "section", "end", "set_option", "noncomputable section")
@@ -110,17 +114,15 @@ def wrong(item):
     return name, f"{omit}theorem {wn}{binders} : ¬ ({concl.strip()}) {proof}"
 
 
-def build():
+def build(name, files, errors):
     out = ["import DSS.NKFinal", "import DSS.NKCertLocal", "import DSS.NKLemma1", ""]
     out += ["/-!",
-            "#1329 (leanmap, proof/FORMAL.md rows 61 to 63): for every theorem of `DSS/NKAlgebra.lean`, `NKOps.lean`,",
-            "`NKMult.lean`, `NKMap.lean`, `NKVolterra.lean`, `NKFixed.lean`, `NKField.lean`, `NKSpace.lean`,",
-            "`NKCertLocal.lean`, `NKConcrete.lean`, `NKParity.lean`, `NKFinal.lean`, `NKEval.lean` and `NKLemma1.lean`, a copy `wrong_<name>` whose",
+            "#1329 (leanmap, proof/FORMAL.md rows 61 to 63): for every theorem of " + ", ".join(f"`DSS/{f}.lean`" for f in files) + ", a copy `wrong_<name>` whose",
             "conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.",
-            "From `lean/`:", "", "    lake env lean -DmaxErrors=3000 review/MustFail_leanmap.lean     -- exit 1, with " + str(ERRORS) + " errors", "",
+            "From `lean/`:", "", f"    lake env lean review/{name}.lean     -- exit 1, with {errors} errors", "",
             "Made by `review/make_mustfail_leanmap.py` from the sources.", "-/", ""]
     count = 0
-    for f in FILES:
+    for f in files:
         text = (LEAN / "DSS" / f"{f}.lean").read_text()
         out.append(f"-- {f}")
         for it in items(text):
@@ -177,9 +179,14 @@ if __name__ == "__main__":
     else:
         AXOUT.write_text(sa)
         print(f"wrote {AXOUT} with {na} #print axioms")
-    s, n = build()
+    bad = False
+    for name, files, errors in PARTS:
+        path = LEAN / "review" / f"{name}.lean"
+        s, n = build(name, files, errors)
+        if "--check" in sys.argv:
+            bad |= (path.read_text() if path.exists() else "") != s
+        else:
+            path.write_text(s)
+            print(f"wrote {path} with {n} wrong_ theorems")
     if "--check" in sys.argv:
-        cur = OUT.read_text() if OUT.exists() else ""
-        sys.exit(0 if cur == s else 1)
-    OUT.write_text(s)
-    print(f"wrote {OUT} with {n} wrong_ theorems")
+        sys.exit(1 if bad else 0)
