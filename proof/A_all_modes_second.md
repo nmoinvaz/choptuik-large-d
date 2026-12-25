@@ -160,15 +160,16 @@ it.
 
 1. The part beyond power J. The monodromy at J = 80 splits at J₀ into head and tail blocks (`blocks`, float64): for J₀ =
    40, 48, 56, 64 the block head-from-tail is 2.4e-8, 1.1e-11, 3.4e-15, 7.6e-19, tail-from-head 7.4e-8, 1.2e-9, 1.9e-11,
-   2.4e-13 and tail-tail below 6e-17. This says the cut is harmless, but values below the bound 2e-8 are not resolved,
-   and no Duhamel estimate over all j > J was made. This is the largest gap.
+   2.4e-13 and tail-tail below 6e-17. Values below the bound 2e-8 are not resolved. This is the largest gap.
+   [A_all_modes_tail.md](A_all_modes_tail.md) bounds that part for solution 2, *conditional* on its H1 to H4: the bound
+   is 4e4 too large at J = 80, N = 61 and passes at J = 112, N = 101, for an assumed margin of 2e-8.
 2. The error of the center in the closed forms. They have derivatives (iμ, ∂_u); A_all.md section 6 gives the radius in
    the ρ-norm. I took the error of each field to be as smooth as the field (1e-13). The first program's K has no
    derivatives and does not need this.
 3. The Lipschitz constants of the data term are crude sums of moduli (Young's inequality for ℓ¹ ⊂ operators on ℓ²), with
    the scaling s_j at most 63.6.
 4. The cut |ν| ≤ 70 of the θ harmonics: the omitted part is estimated by the outer band, 2·band/(1 − 0.06) per entry,
-   not bounded.
+   not bounded here. The tail note bounds it for solution 2: 8.3e-4 beyond 61 harmonics, 3.9e-10 beyond 101.
 5. Floquet theory for the infinite system (the monodromy is compact, its generalized eigenspaces are the modes,
    multiplicities agree) is quoted, not proved.
 6. The error bound of float64 and 80-bit products, γ|A||B| with u = 2⁻⁵³ and 2⁻⁶⁴, is trusted; eigvals, Schur and

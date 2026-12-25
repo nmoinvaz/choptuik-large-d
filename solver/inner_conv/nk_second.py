@@ -769,7 +769,7 @@ class BlockDD:
                 hi, lo, parts = L.times(Dh, low)
                 r = -hi; d = cols - i0; k = np.where((d >= 0) & (d < len(r)))[0]; r[d[k], k] += 1; r -= lo
                 e = sum(a @ np.abs(z) for a, z in zip(sums, parts)) * gam(n + 8)
-                e += 16 * U * U * (sum(sums) @ np.abs(Dh))                      # the two_sum errors added into lo
+                e += 32 * U * U * (sum(sums) @ np.abs(Dh))                      # the two_sum errors added into lo
                 e += 4 * U * np.abs(lo).sum(0)
                 if Al is not None:
                     t = Al[rows] @ Dh; r -= t                                     # Al Dl is dropped: below U |Al| |Dh|
@@ -792,7 +792,8 @@ class BlockDD:
         s.kept = {k: R[:, C.columns(np.array([k]))[0]].copy() for k in set(s.checks + [int(np.argmax(colR + err))])}
 
     def sample(s):
-        rng = np.random.default_rng(1); return [int(x) for x in rng.choice(s.C.nrep, 3, replace=False)]
+        rng = np.random.default_rng(1); C = s.C; pick = [int(x) for x in rng.choice(C.nrep, 3, replace=False)]
+        return sorted(set(pick + [0, int(np.where(C.rep_b < 0)[0][0]), C.nrep - 1]))   # Y(0, 1), a mu = 0 column, omega
 
     # ---- the check of a few columns by another route ----
 

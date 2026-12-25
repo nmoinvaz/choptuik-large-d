@@ -2,7 +2,8 @@
 
 Scope: the `--dd` path (the block in double-double, its inverse refined, R = I − A·DF bounded), not the window, far and
 Y0 parts, `nk_point.py` or the join. Status words as in [AGENTS.md](../AGENTS.md). Code:
-`solver/inner_conv/review_second_dd.py` (`nk_second.py` was not edited).
+`solver/inner_conv/review_second_dd.py`. The program was changed for findings 1 and 2 after the review; the tables below
+are from before.
 
 ## Verdict
 
@@ -11,7 +12,7 @@ equations of [A_all.md](A_all.md) §2, agrees with the program's R on every colu
 and (60, 31, 30) (sampled at the last two), and the program's value is at or above it by at most its rounding part. The
 real form, the column norms and the rounding bound hold on paper with the constants below (*proved* by hand, *checked*
 by the script at those sizes). The full block (n = 16464) was not run here: the second implementation is *numerical
-evidence* at n ≤ 3844, and `compare` should be repeated at full size on the fleet (finding 1). Three findings, none
+evidence* at n ≤ 3844, and `compare` should be repeated at full size on the fleet. Three findings, none
 changes a number of §8.
 
 ## Findings
@@ -21,8 +22,8 @@ changes a number of §8.
    4238, 3918, 6255 of 8283), none with ν = 0. A wrong sign of the omega column of DF, and a gauge row 1 for 2, passed
    `block` and `check_dd` at (30, 21, 20) and were seen only by `compare` (section 4). The column of R of omega is in
    the block class, and a wrong DF there gives a wrong class by |A| ≈ 10¹⁴. The code of §8 has neither fault: `compare`
-   reads the omega column, the gauge row and ν = 0 columns of all three blocks as right. Fix (not applied; the script's
-   `faults --fixsample` shows it makes both faults fail `check_dd`):
+   reads the omega column, the gauge row and ν = 0 columns of all three blocks as right. The fix is in the
+   program now; `faults --oldsample` puts the old sample back into the copies, and both faults pass again:
    ```diff
         def sample(s):
    -        rng = np.random.default_rng(1); return [int(x) for x in rng.choice(s.C.nrep, 3, replace=False)]
@@ -30,7 +31,7 @@ changes a number of §8.
    +        return sorted(set(pick + [0, int(np.where(C.rep_b < 0)[0][0]), C.nrep - 1]))   # Y(0,1), a ν = 0 column, omega
    ```
 2. **Info: the two-sum term of R's bound is 16U² where the worst case is 32U²** (section 1, row 2): below 10⁻¹⁵ against
-   a rounding part of 2.5×10⁻⁶ and a margin of 0.37. Change 16 to 32.
+   a rounding part of 2.5×10⁻⁶ and a margin of 0.37. The program has 32 now.
 3. **Info: no check shows a rounding constant that is wrong by less than 10³** (section 4): at every size tried the
    bound exceeds the measured error of R by 6×10³ to 1.5×10⁴. This leaves the verdict untouched: the measured error is
    10⁻¹² against a margin of 0.37, and the block class is the leave 0.395322 plus a rounding part of 2.5×10⁻⁶.

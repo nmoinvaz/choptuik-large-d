@@ -23,10 +23,10 @@
   review_second_dd.py chunks CENTRE.json --blk=J,M,N
       DF and its inverse in the program with DD_BLOCK and ROWS made small against the defaults: DF must agree to 2^-85 of
       its column's largest entry (the BLAS orders its rounded products by the matrix shape, so not bit for bit)
-  review_second_dd.py faults CENTRE.json --blk=J,M,N --dir=DIR [--only=a,b] [--cols=40] [--stress=K] [--fixsample]
+  review_second_dd.py faults CENTRE.json --blk=J,M,N --dir=DIR [--only=a,b] [--cols=40] [--stress=K] [--oldsample]
       plants each fault of FAULTS in a copy of nk_second.py under DIR, runs the copy's `block` command and `compare` against it,
-      and prints one JSON line per fault (block exit code, check_dd, compare exit code and slack); --fixsample first puts the
-      sampler of the review's finding 1 into the copy
+      and prints one JSON line per fault (block exit code, check_dd, compare exit code and slack); --oldsample first puts
+      back the sample of three random columns (the review's finding 1): omega_sign and gauge then pass check_dd
 
 The script needs python-flint and, for the program's parts, multidouble.  It does not need an 80-bit longdouble."""
 import argparse, importlib.util, json, os, re, subprocess, sys, time
@@ -523,7 +523,7 @@ FAULTS = [
     ("df_not_with_A", "DF's error term not contracted with |A|", "wform = [(a_abs @ r, t) for r, t in s.form]", "wform = [(r.max(), t) for r, t in s.form]"),
     ("al_term", "the rounding of Al Dh left out", "if i0 == 0: e += (gam(n + 8) + 2 * U) * (wl @ np.abs(Dh))", "if i0 == -1: e += (gam(n + 8) + 2 * U) * (wl @ np.abs(Dh))"),
     ("beta_nolog", "beta without the log2 n term", "s.beta = (53 - int(np.ceil(np.log2(m)))) // 2 - 1", "s.beta = 53 // 2 - 1"),
-    ("twosum_term", "the two-sum term left out", "e += 16 * U * U * (sum(sums) @ np.abs(Dh))", "e += 0"),
+    ("twosum_term", "the two-sum term left out", "e += 32 * U * U * (sum(sums) @ np.abs(Dh))", "e += 0"),
     ("eps_op", "EPS_OP at 2^-120", "EPS_OP = 2.0 ** -98 ", "EPS_OP = 2.0 ** -120 "),
     ("df_factor", "the 1/2 of the c rows' Y columns taken as 1/4 (a wrong DF)", '((Y, 0, "P1", "0.5"), (c, Y.nr, "Y2", "0.25"))', '((Y, 0, "P1", "0.25"), (c, Y.nr, "Y2", "0.25"))'),
     ("gauge", "the gauge row 2 a taken as a", "Dh[n - 1, i01] = 2.0", "Dh[n - 1, i01] = 1.0"),
@@ -535,13 +535,13 @@ FAULTS = [
 
 SAMPLER_OLD = "        rng = np.random.default_rng(1); return [int(x) for x in rng.choice(s.C.nrep, 3, replace=False)]\n"
 SAMPLER_NEW = ("        rng = np.random.default_rng(1); C = s.C; pick = [int(x) for x in rng.choice(C.nrep, 3, replace=False)]\n"
-               "        return sorted(set(pick + [0, int(np.where(C.rep_b < 0)[0][0]), C.nrep - 1]))      # + Y(0, 1) (the gauge row), a mu = 0 column of c, omega\n")
+               "        return sorted(set(pick + [0, int(np.where(C.rep_b < 0)[0][0]), C.nrep - 1]))   # Y(0, 1), a mu = 0 column, omega\n")
 
 
-def run_faults(centre, blk, wdir, names, ncols, stress=0, fixsample=False):
+def run_faults(centre, blk, wdir, names, ncols, stress=0, oldsample=False):
     """each fault in its own copy; the copy's `block` and this script's compare against it, one after the other"""
     src = open(os.path.join(HERE, "nk_second.py")).read(); os.makedirs(wdir, exist_ok=True); rows = []
-    if fixsample: assert src.count(SAMPLER_OLD) == 1; src = src.replace(SAMPLER_OLD, SAMPLER_NEW)
+    if oldsample: assert src.count(SAMPLER_NEW) == 1; src = src.replace(SAMPLER_NEW, SAMPLER_OLD)
     for name, what, old, new in FAULTS:
         if names and name not in names: continue
         assert src.count(old) == 1, f"{name}: the text to replace occurs {src.count(old)} times"
@@ -573,7 +573,7 @@ def main():
     c.add_argument("--mutate", default=None, choices=["dfentry", "omegacol", "kappa"]); c.add_argument("--stress", type=int, default=0)
     k = sub.add_parser("chunks"); k.add_argument("centre"); k.add_argument("--blk", required=True)
     f = sub.add_parser("faults"); f.add_argument("centre"); f.add_argument("--blk", required=True); f.add_argument("--dir", required=True)
-    f.add_argument("--only", default=""); f.add_argument("--cols", default="40"); f.add_argument("--stress", type=int, default=0); f.add_argument("--fixsample", action="store_true")
+    f.add_argument("--only", default=""); f.add_argument("--cols", default="40"); f.add_argument("--stress", type=int, default=0); f.add_argument("--oldsample", action="store_true")
     a = ap.parse_args()
     ints = lambda x: tuple(int(v) for v in x.split(","))
     if a.cmd == "split": return 0 if split_check(a.n, a.mutate) else 1
@@ -581,7 +581,7 @@ def main():
     if a.cmd == "md": return 0 if md_check(a.mutate) else 1
     if a.cmd == "chunks": return 0 if chunks(a.centre, ints(a.blk)) else 1
     if a.cmd == "faults":
-        run_faults(a.centre, ints(a.blk), a.dir, [x for x in a.only.split(",") if x], a.cols, a.stress, a.fixsample); return 0
+        run_faults(a.centre, ints(a.blk), a.dir, [x for x in a.only.split(",") if x], a.cols, a.stress, a.oldsample); return 0
     if a.cmd == "compare": return 0 if compare(a.centre, ints(a.blk), a.cols, a.keep, a.module, a.mutate, out=a.out, stress=a.stress) else 1
 
 

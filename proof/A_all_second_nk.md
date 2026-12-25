@@ -155,9 +155,12 @@ printed before.
 - Any A gives a valid bound, so A can be kept on disk (`--keep`) and read back.
 
 The bound trusts IEEE double arithmetic, a BLAS that forms each entry as a classical sum of products (no Strassen;
-Accelerate on the runs here), python-flint and multidouble. `check_dd` recomputes three sampled columns of R and the
-worst one in arb from the centre and compares the difference with the bound. The join also trusts `nk_point.py`,
-`nk_fixed.py` and `nk_cert.py`. The `--dd` path has had no independent review.
+Accelerate on the runs here), python-flint and multidouble. `check_dd` recomputes seven columns of R (three sampled,
+that of the gauge row's Y(0, 1), one with μ = 0, that of ω, and the worst) in arb from the centre and compares the
+difference with the bound. The join also trusts `nk_point.py`, `nk_fixed.py` and `nk_cert.py`. The `--dd` path has an
+independent review, [A_all_second_nk_review.md](A_all_second_nk_review.md): a second DF, built in ball arithmetic from
+A_all.md section 2, gives the program's norms of R on every column of the block (30, 21, 20) and on samples of (45, 21,
+20) and (60, 31, 30). The full block has not been compared that way.
 
 **How each part of Z and Y0 is formed.** No part of the bound uses an FFT convolution. `nk_second.py` calls
 `fftconvolve` only in its float64 operators, which find the centre and serve the `ainv` control, and in the float64
@@ -191,6 +194,9 @@ machine):
 | (30, 21, 20) | 1334 | 1.204 | 6.1×10⁻¹⁰ | 1.1×10⁻⁷ | 1.2158 |
 | (60, 31, 30) | 3844 | 0.776 | 1.1×10⁻⁹ | 7.8×10⁻⁷ | 0.6449 |
 | (90, 31, 30) | 5734 | 0.703 | 1.2×10⁻⁹ | 1.2×10⁻⁶ | 0.4377 |
+
+The two middle columns of R belong to the platform's LAPACK (Accelerate here; with OpenBLAS the review has 0.631 and
+1.1×10⁻¹¹ at the first block). The bounds do not use them.
 
 At (90, 31, 30) the class is the forecast's leave, 0.4377, where the float64 path gives 447 (§5).
 
@@ -241,7 +247,7 @@ Y0 to 2×10⁻²³.
   and no other lies within 3.98×10⁻¹⁸.
 - In the original problem it is unique within ‖Y − Ȳ‖ + |ω − ω̄| ≤ 3.59×10⁻¹⁹.
 - Δ = 1.4960227810077374486 ± 4.7×10⁻²⁰, the certificate's enclosure.
-- `check_dd` passes, its largest difference over bound 7.4×10⁻⁶.
+- `check_dd`, then with three sampled columns and the worst only, passes, its largest difference over bound 7.4×10⁻⁶.
 
 **The join with `nk_point.py`.** That program certifies one solution at ρ 1/36. The norm at ρ 1/48 is the weaker one,
 ‖Y‖ at 1/48 ≤ ‖Y‖ at 1/36, so its zero, within r_t of its centre, is within d + r_t of this centre in ‖Y‖ + |ω| at
