@@ -248,7 +248,7 @@ the first solution and to D 3.0000498 of the second.
   still falls. The first solution's limits had settled too, at 2.25 to 2.46, before its points below D 3.0008 were in.
 - **The laws as a forecast** (`rt_near3.py held`). The laws that follow the points above a cut forecast the points below
   it. The middle of their range stays below the solved values, and by more at each lower point, in both solutions: from
-  0.8 to 11.9 half-widths for the first (`--above=1:3.00084`, 23 of 28 within the 3 set beforehand) and from −0.1 to 1.8
+  0.9 to 13.2 half-widths for the first (`--above=1:3.00084`, 21 of 28 within the 3 set beforehand) and from −0.1 to 1.8
   for the second (`--above=2:3.0004`, 25 of 25). No cause is known.
 - **Planted first** (exit 0): for a function analytic in s, one with s^k ln s terms and one in powers of s^0.62, at the
   same D, the code finds the right class, and the kept range, widened three times, holds the known limit.
