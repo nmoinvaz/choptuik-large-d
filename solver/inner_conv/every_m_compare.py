@@ -4,6 +4,7 @@
     python3 every_m_compare.py box --centres <dir of centre_M*.json> --csv data/every_m_compare_box.csv
     python3 every_m_compare.py m9 --centre <dir>/centre_M9.json --selection <I360-macm3/m9/newton_p3_320.json> --csv data/every_m_compare_m9.csv
     python3 every_m_compare.py programs --csv data/every_m_compare_programs.csv
+    python3 every_m_compare.py programs --first_log <nk_point.log of M = 9> --second_json <verify json of the 2^-160 centre> --csv data/every_m_compare_programs_m9.csv
 
 old: the centre of nk_cut_second.py (program 2) at M = 1, 3, 5, 7 with its radius r_min (data/nk_cut_second.csv),
 as a ball in every datum (A, omega/omega_inf, B_nu, C_nu), inside the enclosure printed in Theorem A(M); the endpoints
@@ -13,7 +14,7 @@ box: the centre's ball against the set on which Theorem A(M) says the zero of S 
 A(3), X_c = p(X) of A(5) and A(7) (charts of solver/proof/data), in the chart's coordinates, outer and inner apart.
 m9: the ten data of the centre against the selection rule's zero (hier.py's M = 9 zero, 60 digits) and the doubles of
 inner_stokes/data/zeros_by_M.csv. The selection value is a Newton iterate, not an enclosure.
-programs: Delta of program 1 and of program 2 at every M both ran.
+programs: Delta of program 1 and of program 2 at every M both ran; with --first_log and --second_json, one run of each at M = 9.
 
 Radii: r_min bounds |Y - Y_c| + |omega - omega_c|, so each datum is within r_min (omega/omega_inf within r_min / W_INF).
 Needs python-flint; no 80-bit np.longdouble. --mutate=NAME plants a fault and the script must exit 1.
@@ -218,6 +219,18 @@ def run_programs(a):
         ok = bool(d <= r); bad += not ok
         rows.append([M, D1.mid().str(22, radius=False), D2.mid().str(22, radius=False), f"{float(d):.3e}", f"{float(r):.3e}", ok])
         print(f"M {M:>2}: |Delta_1 - Delta_2| {float(d):.2e}  radii {float(r):.2e}  {'ok' if ok else 'FAIL'}")
+    if a.first_log:
+        import re
+        t = open(a.first_log).read()
+        m = re.search(r"^CLOSES: .*cut at (\d+).*Delta = \[([\d.]+) \+/- ([\d.e+-]+)\]", t, re.M)
+        v = json.load(open(a.second_json))
+        D1 = arb(m[2]) + arb(0, arb(m[3]).upper()); D2 = arb(v["Delta"])
+        if a.mutate == "shift": D1 = D1 + arb("1e-9")
+        ok = bool(abs(D1.mid() - D2.mid()) <= D1.rad() + D2.rad()); bad += not ok
+        print(f"M {m[1]}: first program (its log, radius {float(D1.rad()):.2e}) against the second's finer run: "
+              f"|difference| {float(abs(D1.mid() - D2.mid())):.2e}, radii {float(D1.rad() + D2.rad()):.2e}  {'ok' if ok else 'FAIL'}")
+        rows.append([int(m[1]), D1.mid().str(22, radius=False), D2.mid().str(30, radius=False), f"{float(abs(D1.mid() - D2.mid())):.3e}",
+                     f"{float(D1.rad() + D2.rad()):.3e}", ok])
     write_csv(a.csv, ["M", "Delta_program1", "Delta_program2", "difference", "radii_sum", "agree"], rows)
     print("PROGRAMS AGREE" if not bad else f"{bad} FAILED")
     return 1 if bad else 0
@@ -230,6 +243,7 @@ def main():
     ap.add_argument("--csv", default=None); ap.add_argument("--require_inner", action="store_true")
     ap.add_argument("--csv_in", default=os.path.join(ROOT, "solver/inner_conv/data/nk_cut_second.csv"))
     ap.add_argument("--csv_trunc", default=os.path.join(ROOT, "solver/inner_conv/data/trunc_cut.csv"))
+    ap.add_argument("--first_log"); ap.add_argument("--second_json")
     ap.add_argument("--zeros", default=os.path.join(ROOT, "solver/inner_stokes/data/zeros_by_M.csv"))
     ap.add_argument("--mutate", default=None, choices=["shift", "sign", "swap", "transcribe", "plant", "m7"])
     a = ap.parse_args()
