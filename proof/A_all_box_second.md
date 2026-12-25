@@ -2,10 +2,9 @@
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-24 (issue #361).
 
-**Status:** closes on all of [0, 1/2000] (*certified*: computer-assisted, with the trusted
-code of section 11). Reviewed once, with a program of the reviewer's own:
-[A_all_box_second_review.md](A_all_box_second_review.md).
-The results are in section 12. Section 14 carries the program on to e = 9/2500 (D = 279.8); it is not reviewed.
+**Status:** closes on all of [0, 1/2000] (*certified*: computer-assisted, with the trusted code of section 11). Reviewed
+once, with a program of the reviewer's own: [A_all_box_second_review.md](A_all_box_second_review.md). The results are in
+section 12. Sections 14 and 15 carry the program on to e = 21/5000 (D = 240.1); they are not reviewed.
 
 Sections 1 to 12 were worked out, and the verdict printed, without reading section 7 of [A_all.md](A_all.md), its
 programs or their reviews; section 13 compares the two. The equations are those of section 1 there, and the starting
@@ -505,12 +504,12 @@ python3 nk_box_second.py interval 0 --cut=4 --J=72 --Jw=160 --L=151 --ratio=11/1
 # likewise every k below --cut, then
 P=centre.json.gz:box:4,centre_r1.json.gz:box_r1:7,centre_r2b.json.gz:box_r2b:17,centre_r3b.json.gz:box_r3b:4
 python3 nk_box_second.py cover --parts=$P --out=cover
-python3 nk_box_second_table.py --parts=$P --out=data/nk_box_second.csv --check
 python3 nk_box_second_delta.py --parts=$P
 ```
 
-The records, centers, logs and controls are in folder `I361-box-lower-macm3` of choptuik-large-d-raw. The rows of the 32
-intervals are in [nk_box_second.csv](../solver/inner_conv/data/nk_box_second.csv).
+The records, centers, logs and controls are in folder `I361-box-lower-macm3` of choptuik-large-d-raw. The rows of these
+32 intervals and of section 15's are in [nk_box_second.csv](../solver/inner_conv/data/nk_box_second.csv), and section 15
+gives the command that checks it.
 
 **Changes to the program.** `centre` takes a lower end (`--amin`) and a degree (`--cdeg`), `cover` takes several ranges
 (`--parts`), and the second radius, the disc and the degree of DF's interpolant are options (`--ratio`, `--rdisc`,
@@ -570,7 +569,7 @@ The range ends there because one repair was tried. Two things limit the next ste
   1.00 for J = 72. The program tries three trial radii and gives up at a q between 0.90 and 0.95 (`contraction.py` and
   `contraction_cut8.log` in the raw folder).
 
-So the next things to try are J = 66 at the same disc, then a smaller disc with narrower intervals. Neither was run.
+Section 15 runs J = 66, first at the same disc and then on smaller discs with narrower intervals.
 
 The run with J = 60 at e = 1/250, which exits 1:
 
@@ -598,3 +597,98 @@ the largest at 0.87 of its bound.
 **Stored values.** `nk_box_second_delta.py` finds all 45 stored rows with e in [0, 9/2500], 38 of hp/data/delta_all.csv
 and 7 of data/nk_runs.csv, inside the enclosures, each widened by the row's own error. With every stored Δ multiplied by
 1 + 10⁻⁸ it finds none and exits 1.
+
+## 15. Toward D = 200: to e = 21/5000 (D = 240.1)
+
+The same program with J = 66 certifies [9/2500, 21/5000] in seventeen intervals. With sections 12 and 14 they cover
+every real e in [0, 21/5000], so every D from 2 + 5000/21 = 240.10 up. e = 1/198 (D = 200) is not reached.
+
+**Run** from `solver/inner_conv`, with `P` of section 14. The records of sections 12, 14 and 15 were made before the
+program learned intervals of zero width, which changes no number at nonzero width.
+`git show b1e7dc032:solver/inner_conv/nk_box_second.py` gives the file that made them, sha256 7c2be77483b3166c…. The
+current file has another hash, so the table's script takes `--program-sha`.
+
+```
+python3 nk_box_second.py centre --amin=21/6250 --bmax=1/250 --JC=80 --cdeg=11 --out=centre_r3.json.gz
+python3 nk_box_second.py centre --amin=1/250 --bmax=41/10000 --JC=80 --cdeg=9 --out=centre_r4.json.gz
+python3 nk_box_second.py centre --amin=41/10000 --bmax=21/5000 --JC=80 --cdeg=9 --out=centre_r5.json.gz
+python3 nk_box_second.py interval 6 --cut=16 --J=66 --Jw=160 --L=151 --ratio=11/10 --rdisc=1/2000 --pd=9 \
+    --centre=centre_r3.json.gz --out=box_r4      # likewise 7, 8, 9
+python3 nk_box_second.py interval 10 --cut=16 --J=66 --Jw=160 --L=151 --ratio=11/10 --rdisc=1/4000 --pd=11 \
+    --centre=centre_r3.json.gz --out=box_r4      # likewise 11 to 15
+python3 nk_box_second.py interval 0 --cut=2 --J=66 --Jw=160 --L=151 --ratio=11/10 --rdisc=1/4000 --pd=11 \
+    --centre=centre_r4.json.gz --out=box_r5      # likewise 1
+python3 nk_box_second.py interval 0 --cut=5 --J=66 --Jw=160 --L=151 --ratio=11/10 --rdisc=1/8000 --pd=11 \
+    --centre=centre_r5.json.gz --out=box_r6      # likewise 1 to 4
+Q=$P,centre_r3.json.gz:box_r4:16,centre_r4.json.gz:box_r5:2,centre_r5.json.gz:box_r6:5
+python3 nk_box_second.py cover --parts=$Q --out=cover
+python3 nk_box_second_table.py --parts=$Q --out=data/nk_box_second.csv --check \
+    --program-sha=7c2be77483b3166cd34a10144d1ce724905ddd9a1966091ef3f9b2e6f753315d
+python3 nk_box_second_delta.py --parts=$Q
+```
+
+The records, centers, logs and controls are in folder `I361-box-lower2-macm3` of choptuik-large-d-raw. Of the 16 cuts of
+[21/6250, 1/250], intervals 6 to 15 are run: the first six lie below 9/2500, which section 14 holds.
+
+**Sizes.** M = 51, ν₁ = 91, ρ = 5/128, J = 66, J_c = 80, J_w = 160, L = 151, ρ′/ρ = 11/10, as in the columns of
+section 14.
+
+| e | cut of the range | deg | disc | p | peak memory |
+|---|---|---|---|---|---|
+| [9/2500, 47/12500] | 6 to 9 of 16 on [21/6250, 1/250] | 11 | 1/2000 | 9 | 9.4 GB |
+| [47/12500, 1/250] | 10 to 15 of 16 | 11 | 1/4000 | 11 | 10.5 GB |
+| [1/250, 41/10000] | 0, 1 of 2 | 9 | 1/4000 | 11 | 10.5 GB |
+| [41/10000, 21/5000] | 0 to 4 of 5 | 9 | 1/8000 | 11 | 10.5 GB |
+
+The disc shrinks as e grows, so that it stays within the reach of Lemma 1 (below). DF's interpolation error grows as the
+disc gets close to the interval. Its part of Z is 1×10⁻⁴ on intervals 6 to 9, 8×10⁻⁴ on 10 to 15, and 0.013 on [1/250,
+41/10000], where the disc is 10 half-widths, and 9×10⁻⁴ on [41/10000, 21/5000]. The Newton residual at the nodes of the
+three new centers is at most 2.1×10⁻²⁵.
+
+**Results.** As in section 14.
+
+| e | D | intervals | Z | Y₀ | Z₂ | r_min | r_max | Δ = 2π/ω at the upper e |
+|---|---|---|---|---|---|---|---|---|
+| [9/2500, 1/250] | 252 to 279.78 | 10 | 0.9430 | 1.19×10⁻¹⁴ | 2.30×10¹⁰ | 2.18×10⁻¹³ | 2.48×10⁻¹² | 1.684632670448 ± 1.9×10⁻¹³ |
+| [1/250, 41/10000] | 245.90 to 252 | 2 | 0.9668 | 1.26×10⁻¹⁴ | 2.43×10¹⁰ | 4.51×10⁻¹³ | 1.36×10⁻¹² | 1.685632227529 ± 5.3×10⁻¹³ |
+| [41/10000, 21/5000] | 240.10 to 245.90 | 5 | 0.9663 | 1.32×10⁻¹⁴ | 2.57×10¹⁰ | 4.74×10⁻¹³ | 1.31×10⁻¹² | 1.686630891318 ± 6.8×10⁻¹³ |
+
+The joins of section 10 pass at 9/2500, 1/250 and 41/10000, where the centers differ by at most 2.6×10⁻²⁵, and at every
+end inside a range. **So for every real e in [0, 21/5000] the system of section 1 has a real solution within r_min of
+the center of each interval that holds e, the only one within r_max of it, and it is one family in e** (*certified*,
+with the trusted code of section 11). Over all 49 intervals r_min is at most 3.29×10⁻¹² and r_max at least 1.31×10⁻¹²,
+on different intervals.
+
+**Where it stops.** Z at the near column (67, 1) rises with e, to 0.9663 at e = 21/5000, and (1 − Z)² = 1.1×10⁻³ there
+against 2Z₂Y₀ = 6.7×10⁻⁴. So every interval closes, and the range ends for lack of run time. Two limits lie ahead, and
+Lemma 1 on the complex disc is the first. Its contraction constant grows with J and with e_r, the largest e the disc
+reaches (the midpoint plus the disc radius). On [81/20000, 41/10000], with the radius changed and nothing else
+(`diag/scan_lemma.sh` in the raw folder):
+
+| J | Lemma 1 closes at e_r | and does not at e_r |
+|---|---|---|
+| 60 | 0.004551 | 0.004601 |
+| 66 | 0.004338 | 0.004361 |
+| 72 | not at any tried | 0.004200, the smallest tried |
+
+- With J = 66, e_r stops near 0.0043. Past 21/5000 the discs must shrink, and the intervals with them: a disc of ten
+  half-widths allows a width of about 2×10⁻⁵ at e = 0.00425 and below 10⁻⁵ at e = 0.0043. Neither was run.
+- e = 1/198 = 0.00505 is out of reach by any choice of J, on these trends. Lemma 1 already fails at e_r = 0.0046 with J
+  = 60, and a larger J lowers that. A smaller J puts Z above 1: at J = 60 and e = 1/250 it is 1.041 (section 14). So D =
+  200 needs a change to the program, to the Lemma's constants on the disc or to the near columns' bound, and no setting
+  of it.
+
+**Controls.** Each fails and exits 1, on the upper interval of [1/250, 41/10000].
+
+| `--mutate=e0centre` | `--mutate=drope` | `--mutate=ainv` | `--probe_mutate=noinverse` |
+|---|---|---|---|
+| Lemma 1 does not close | Y₀ = 3.2×10² | Z = 2.2×10⁴ | 5 of 12 above |
+
+Over all 49 intervals, `cover` fails with `--mutate=gap`, `join` and `radius`, and the CSV's script with
+`--mutate=stale`, `--mutate=gap` and `--check --mutate=value`.
+
+**Probe.** `--probe=12` on the same interval finds all 12 norms below the bounds used, the largest at 0.86 of its bound.
+
+**Stored values.** `nk_box_second_delta.py` finds all 216 stored rows with e in [0, 21/5000], 209 of
+hp/data/delta_all.csv and 7 of data/nk_runs.csv, inside the enclosures, each widened by the row's own error. 171 of them
+lie in this section's ranges. With every stored Δ multiplied by 1 + 10⁻⁸ it finds none and exits 1.
