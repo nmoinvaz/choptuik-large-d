@@ -184,8 +184,9 @@ leaves out the points below D 3.0012, exits 1):
 |---|---|---|
 | 3.0025 | 1.932365689119356 | 96 |
 | 3.002 | 1.924570993493748 | 128 |
-| 3.0015 | 1.918710097293813 | 96 |
-| 3.00125 | 1.917195197981170 | 96 |
+| 3.00175 | 1.921294705781237 | 128 |
+| 3.0015 | 1.918710097293813 | 128 |
+| 3.00125 | 1.917195197981170 | 128 |
 | 3.001 | 1.917424356177449 | 192 |
 | 3.00085 | 1.918907148610056 | 128 |
 | 3.000448264 | 1.933800225526796 | 128 |
@@ -195,11 +196,12 @@ leaves out the points below D 3.0012, exits 1):
 | 3.000009748 | 2.185696769346651 | 192 |
 
 - **Place.** Polynomials through the lowest 3 to 8 points, in D − 3 and in √(D − 3), have one minimum each, at D
-  3.001146 to 3.001158 with Δ 1.917024 to 1.917077 (a spread over the interpolations). The higher degrees agree on D
+  3.001146 to 3.001158 with Δ 1.917023 to 1.917077 (a spread over the interpolations). The higher degrees agree on D
   3.001146 and Δ 1.91702.
-- **Resolution.** From 96 to 128 points Δ moves by 3.4e-22 at D 3.002 and by 1.7e-19 at 3.001. The constraint, which the
-  solver does not impose, falls from 4.1e-7 to 7.3e-11 and, at 192 points, to 5.7e-18 at 3.001. The rise from 3.00125
-  to 3.001 is 2.3e-4. A false root keeps its constraint as the points grow (0.23 at D 3.43 with 64, 96 and 128).
+- **Resolution.** From 96 to 128 points Δ moves by 3.4e-22 at D 3.002, 8.1e-21 at 3.0015, 3.7e-20 at 3.00125 and 1.7e-19
+  at 3.001. The constraint, which the solver does not impose, falls from 4.1e-7 to 7.3e-11 and, at 192 points, to
+  5.7e-18 at 3.001. The rise from 3.00125 to 3.001 is 2.3e-4. A false root keeps its constraint as the points grow (0.23
+  at D 3.43 with 64, 96 and 128).
 - **The points from D 3.00079 down** come from a separate walk in W = √(D − 3) ω₁ and √(D − 3), at 128 points. At D
   3.0000787 the constraint, in ω₁'s units, is 3.7e-6 there. Solved again at 192 points it is 4.5e-12, and Δ moves by
   4.6e-19. At D 3.0000327 it goes from 2.7e-4 to 3.8e-9 and at 3.0000097 from 3.0e-2 to 4.4e-6, and Δ moves by 5e-16 and
@@ -219,8 +221,8 @@ leaves out the points below D 3.0012, exits 1):
 - **The fits.** Their Δ(3.002), 1.923 ± 0.001, is low by 0.0016, and their Δ(3.001), 1.909 ± 0.005, by 0.0084. Both
   misses are inside the bars widened by the planted factor 3. The three fits in √(D − 3) have a minimum too, but lower,
   at D 3.0004 to 3.0009. The one in D − 3 has none.
-- **Below 3.001.** The same polynomials, extrapolated, give Δ(3.0005) 1.9266 to 1.9303 in √(D − 3) and 1.9231 to 1.9285
-  in D − 3, for 3 to 8 points (a forecast). At D = 3 they do not settle: 2.00 to 2.15 in √(D − 3) and 1.94 to 1.97 in
+- **Below 3.001.** The same polynomials, extrapolated, give Δ(3.0005) 1.9266 to 1.9303 in √(D − 3) and 1.9231 to 1.9289
+  in D − 3, for 3 to 8 points (a forecast). At D = 3 they do not settle: 2.00 to 2.15 in √(D − 3) and 1.94 to 1.98 in
   D − 3, rising with the number of points. Section 5.2 gives the reason.
 
 ### 5.2 Which law near 3
