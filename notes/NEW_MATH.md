@@ -144,8 +144,8 @@ solution is the flat cosmology filled by the scalar, φ = ±√((D − 2)/(D −
 ![Late harmonics in solver time against proper time](../solver/newmath/crossover.svg)
 
 - **Off the center at D = ∞** (`off_center.py`). At u = 2s/t² the harmonic ν of φ is the center's times ½[(1 + √u)^(iνω) + (1 − √u)^(iνω)], so it beats. Solution 1, √u 0.05, ν 13: −0.774 against −0.791.
-- **The finite part** (`finite_part.py`). dφ/dθ = σ[1/(θ − θ*) − 1/(2ω) + o(1)] at D = ∞: the pole's finite part gives the echo's frequency. Solutions 1 to 4 agree to 1e-6, the fifth to 5e-4. The
-  rule for the cut of the sum was changed after a miss (diary), so this needs a test it has not seen.
+- **The finite part** (`finite_part.py`). dφ/dθ = σ[1/(θ − θ*) − 1/(2ω) + o(1)] at D = ∞: the pole's finite part gives the echo's frequency. Solutions 1 to 4 agree to 1e-6, the fifth to 5e-4, by a
+  rule for the cut of the sum that was changed after a miss. *At finite D there is no evidence:* on four states it had not seen (D 9 to 10) the same method missed all four (diary).
 
 ## Checks
 
@@ -215,3 +215,5 @@ The working record, failures included, times from `date -u` on 2026-12-25. Nothi
 - **06:13, a test of the changed cut rule of the finite part on states it has not seen.** Four states never used here: the first solution at D 10 (48 points) and the second at D 9, 9.5 and 10 (64 points, `I1326-dh370/scan/full/lift`). Only
   their Δ was read. `finite_part_D.py` as committed, all harmonics allowed. Forecast √((D − 2)/(D − 1))/(2ω): 0.18915; 0.25731, 0.24920, 0.24205. A hit is within 3 percent; anything else is a miss, a wide spread included.
   I expect a hit for the first solution and doubt the second, whose fits had failed at D 8.
+  - **Outcome 06:13: four misses of four.** Off by 6.3 for the first solution at D 10 and by 270 to 350 for the second. The fits fail before the finite part: the strength itself, 2√((D − 2)/(D − 1)), comes out wrong by 0.15 to 1.3.
+    So `finite_part_D.py` is not a method, its two hits at D 7 and 8 count for little, and the law stands on the five solutions at D = ∞ alone. No solution 6 is stored to test the cut rule there.
