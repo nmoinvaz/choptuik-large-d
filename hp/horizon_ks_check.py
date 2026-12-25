@@ -11,7 +11,7 @@ takes the series at another D than the state's, as before a solve there.
 
 --kc2 also evaluates the center rows (the first node's fields less the series from the center) at --kc and --kc2 terms, on
 --first-node's x if given, with the same bound. The center series converges only below a radius that shrinks with D
-(form_s.py regrid). The failing control is a first node far out (--first-node 0.4).
+(form_s.py regrid). The failing control is a first node far out (--first-node 0.25, before the second node).
 
 On 64 points with the last node at 0.7, 500 terms are not enough: the fourth's D 30 rows move by 4e-16, and a full
 Newton solve stalls at |F| 2.5e-18. At 0.8 they do not move. That first case (--points 64 on a 48-point state with
