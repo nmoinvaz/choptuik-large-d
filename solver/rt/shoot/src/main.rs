@@ -44,7 +44,8 @@
 //! short span, --lu=dense eliminates the whole matrix, as a check. It plans its steps finer than a solve does (--kt=60
 //! --plan_tol=1e-38). --scan, --box and --beyn form the determinants with a coarser plan too (--coarse=order,tolerance, by
 //! default 5/6 of the order at 1e4 times the tolerance), and exit 1 where the ratio of the two differs from 1 by 0.5 or
-//! more, or where the plans have the same order and number of steps. That compares two plans; it bounds no error.
+//! more, or where the plans have the same order and number of steps. That compares two plans; it bounds no error. Where it
+//! says NOT SETTLED, go on to --plan_tol=1e-42: the solved state at D 3.003 and M 48 needs it.
 //!
 //! walk: --var=D|eps (the variable of the steps and of the predictor: D, or sqrt(D - 3), in which the predictor takes
 //! sqrt(D - 3) omega_1), --step, --min_step (every step is a multiple of it, to 12 decimals of D), --max_step, --order

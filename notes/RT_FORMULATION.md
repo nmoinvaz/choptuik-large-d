@@ -2854,25 +2854,57 @@ so three zeros and the pole 0.106 + i/2. From 1.1 to 2.5: 0 at both. D 8, σ fro
 from six zeros and ten poles, ω_2's 0.157 and 0.295 being double (two small boxes wind −2: measured, not derived). At M
 16 false zeros fill the strip below 0.3. So the second solution has three growing modes at D 8, all real, where D 55 and
 65 have one real and a pair (F914). Two of them lie below the pole 0.760 + i/2: there the definition alone excludes
-solutions with Re s = 1.3 and 2.9. At D 12 three growing modes are found, all real, and no box is done. The gap between
+solutions with Re s = 1.3 and 2.9. At D 12 three growing modes are found, all real, and are not counted. The gap between
 the upper two falls from 0.963 at D 8 to 0.762 at D 12.
+
+**The plan of the steps.** A count and a sign need det M itself, and with it the smallest singular values of M, far
+below the others. The Taylor steps between the nodes are planned so that the state's last terms stay below a tolerance.
+The solver's 10⁻³⁰, at order 40, leaves too much of a perturbation's last terms at some states. det M then has false
+zeros, even in a box that resolves: at D 12 and M 48 one from 0.72 to 2.5 wound 10, where −1 or −2 was expected.
+
+| state | ln abs(det M) at σ = 0.3, 1.0, 1.7, 2.4, change from 10⁻³⁰ to 10⁻³⁸ |
+|---|---|
+| second, D 12, M 32 | −5.9, −10.0, −4.5, 12.0 |
+| first, D 3.003, M 48, solved | −12.4, −81.6, −93.4, −61.8 |
+| first, D 3.003, M 32; D 4 and second, D 8, M 16 and 24 | 0 in nine decimals |
+
+`modes` now plans for itself, at order 60 and 10⁻³⁸. That plan has fewer steps than before, at a higher order and a
+smaller tolerance. `--scan`, `--box` and `--beyn` form each determinant with a coarser plan too, order 50 and 10⁻³⁴,
+and exit 1 where the ratio of the two differs from 1 by 0.5 or more. That compares two plans and bounds no error. The
+default is not enough everywhere: at D 3.003 and M 48 the ratio is off by 0.55, and with `--plan_tol=1e-42` by
+2.0×10⁻⁵. So where `modes` says NOT SETTLED, go on to 10⁻⁴².
+
+`ring` counts the zeros less the poles in an ellipse from the determinants of `--beyn`; the counts are in
+`rt_rings.csv`.
+
+The fault changed no count in `rt_boxes.csv` and no sign in `rt_modes.csv`. Every box and every sign was formed again
+with the new plan, and the column `ratio` of `rt_boxes.csv` is 9.1×10⁻¹³ at most. The signs at D 3.003 now come from
+the solved state, at 10⁻⁴². The rates that repeat over M are safe, since each M has its own plan: the three growing
+rates at D 12 agree to 16 digits between M 32 and 48, both on the old plan, and at D 3.003 and M 64 the growing rate
+has the same 16 digits on both plans. One zero was seen at one M alone, 0.7965 at D 12 and M 32, which breaks the
+constraint. The new plan confirms it: det M winds 1 around a circle of radius 0.008 about it, on 16 points with a ratio
+within 6.8×10⁻³ of 1. The sum of one box, the pole's at D 4 and M 16, moved from −0.105913 to −0.105894, since its
+trend now has degree 6 and not 1.
 
 The third gauge vector's rate −μ is itself a pole: its residual, 6.6×10⁻⁷ in the light cone's segment, is 10⁻¹⁸ in the
 others.
 
 Near D = 3 the first solution keeps one growing mode at D 3.003. States solved at M 48, 64 and 96 give σ =
 1.65291960206, 1.6529196016075 and 1.6529196016075, with its constraint at 1.0×10⁻⁴, 1.5×10⁻⁶ and 4.9×10⁻¹¹. So 1/λ =
-0.0934498228 from M 48 and 64, and 0.09344982280987 from M 64 and 96. The state cut to M 48 gives a rate 5.4×10⁻¹²
-from M 96's, nearer than the solved one's 4.5×10⁻¹⁰: its samples are the finer solution's. The other zeros there are
-the gauge vector 0.1134434 and three that break the constraint at both M (0.977, 1.341 and 0.537 + 0.044i). The box σ
-from 0.05 to 2.5 holds these five zeros and no pole, and winds 5 at M 32. The count by winding number at M 48 is not
-done.
+0.0934498228 from M 48 and 64, and 0.09344982280987 from M 64 and 96. The state cut to M 48 gives a rate 5.4×10⁻¹² from
+M 96's, nearer than the solved one's 4.5×10⁻¹⁰: its samples are the finer solution's. The other zeros there are the
+gauge vector 0.1134434 and three that break the constraint at both M (0.977, 1.341 and 0.537 + 0.044i). The box σ from
+0.05 to 2.5 holds these five zeros and no pole, and winds 5 at M 32. At M 48 det M also winds 6 on the ellipse about
+1.275 with half-axes 1.225 and 0.25 (64 points, 10⁻⁴², ratio within 1.8×10⁻⁵ of 1): the same five and the conjugate of
+0.537 + 0.044i.
 
 **Does a mode cross rate 0 below D 3.003?** A real zero that crosses a fixed rate between two D changes the sign of det
 M there, at the same M and nodes. At M 64, D 3.0000787 and 3.0000327 have the same signs: − at σ = −0.045 and −0.015, +
-at 0.015 and 0.045, so the gauge zero at 0 alone. Two zeros crossing together, or one below D 3.0000327, would not show.
-These states miss the equations by 5.1×10⁻⁴ and 2.5×10⁻³. At M 96, where they miss by 1.7×10⁻⁶ and 2.2×10⁻⁵, both have
-the same signs at ∓0.015.
+at 0.015 and 0.045, so the gauge zero at 0 alone. These states miss the equations by 5.1×10⁻⁴ and 2.5×10⁻³. At M 96,
+where they miss by 1.7×10⁻⁶ and 2.2×10⁻⁵, both have the same signs at ∓0.015. The signs do not show two zeros crossing
+together. At D 3.0000787 and M 64 the ellipse about σ = 0.18 with half-axes 0.24 and 0.12 answers that: det M winds 2
+on it (32 points, where both plans agree in all printed digits), and a contour integral finds the gauge zeros 0 and μ
+inside. So no growing mode lies in it. There is no such count at D 3.0000327, and nothing is checked below it.
 
 ### 17.6 Large D
 
@@ -2953,9 +2985,13 @@ python3 solver/rt/rt_shoot_map.py OUR.npz OUT.rts               # exit 0; --muta
 python3 solver/rt/rt_shoot_harmonics.py fit                     # 17.4's rates; --mutate=swap exits 1
 RTSHOOT modes STATE.rts --rates=0.7                             # a zero near this rate; --mutate=coef|cone moves it
 RTSHOOT modes STATE.rts --box=0.05,1.1,-0.05,0.55 > LOG         # a count; --scan=-0.045,0.045,4 gives signs
+RTSHOOT modes STATE.rts --scan=0.7,0.7,1 --kt=8 --plan_tol=1e-3 # exit 1, NOT SETTLED; with --coarse=60,1e-38 alone too
+RTSHOOT modes STATE.rts --beyn=RE,0,A,B,32,0 > LOG              # det M on an ellipse
+python3 solver/rt/rt_shoot_modes.py ring LOG --count=2          # its zeros less poles; --mutate=zero exits 1
+python3 solver/rt/rt_shoot_modes.py ring SOLUTION STATE.rts LOG      # into rt_rings.csv
 RTSHOOT modes STATE.rts --beyn=RE,IM,A,B,32,12 --out=COLUMNS    # then rt_shoot_modes.py zeros STATE.rts COLUMNS
 python3 solver/rt/rt_shoot_modes.py boxes SOLUTION STATE.rts LOG     # into rt_boxes.csv; signs, for a scan's LOG
-python3 solver/rt/rt_shoot_modes.py check                       # 17.5's tables; --mutate=drop|basis|sign exits 1
+python3 solver/rt/rt_shoot_modes.py check                       # 17.5's tables; --mutate=drop|basis|sign|ratio|ring exits 1
 python3 solver/rt/rt_shoot_poles.py STATE.rts --log=LOG         # small boxes; --mutate=k|mean|omega_2 exits 1
 python3 solver/rt/rt_shoot_cond.py RTSHOOT STATE.rts            # 17.6's singular values and gains
 ```
