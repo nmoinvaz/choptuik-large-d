@@ -35,6 +35,14 @@ does the difference of the two resolutions). There M 192's own constraint is the
 | 0.0023935105 | 2.5595897235 | 3 | 2.0×10⁻³ | 4.2×10⁻⁸ | 2.6×10⁻¹¹ | −1.1×10⁻⁹ |
 | 0.0023897940 | 2.5880482863 | 3.5 | 2.2×10⁻³ | 4.3×10⁻⁸ | 9.5×10⁻¹¹ | −9.2×10⁻⁹ |
 | 0.0023883790 | 2.6023140492 | 3.6 | 2.2×10⁻³ | 4.3×10⁻⁸ | 1.5×10⁻¹⁰ | −1.3×10⁻⁸ |
+| 0.0023872070 | 2.6166036783 | 3.8 | 2.2×10⁻³ | 4.4×10⁻⁸ | 1.9×10⁻¹⁰ | −1.7×10⁻⁸ |
+| 0.0023862425 | 2.6309168631 | 3.8 | 2.1×10⁻³ | 4.4×10⁻⁸ | 2.2×10⁻¹⁰ | −1.8×10⁻⁸ |
+| 0.0023848052 | 2.6596127595 | 3.8 | 1.7×10⁻³ | 4.5×10⁻⁸ | 2.1×10⁻¹⁰ | −1.6×10⁻⁸ |
+| 0.0023842722 | 2.6739949429 | 3.6 | 1.5×10⁻³ | 4.6×10⁻⁸ | 1.8×10⁻¹⁰ | −1.2×10⁻⁸ |
+| 0.0023838261 | 2.6883996212 | 3.4 | 1.1×10⁻³ | 4.6×10⁻⁸ | 1.4×10⁻¹⁰ | −7.6×10⁻⁹ |
+| 0.0023834408 | 2.7028265625 | 3.1 | 6.6×10⁻⁴ | 4.6×10⁻⁸ | 9.4×10⁻¹¹ | −3.4×10⁻⁹ |
+| 0.0023830918 | 2.7172755445 | 2.8 | 1.1×10⁻⁴ | 4.6×10⁻⁸ | 5.7×10⁻¹¹ | 2.3×10⁻¹⁰ |
+| 0.0023827559 | 2.7317463530 | 2.4 | 5.6×10⁻⁴ | 4.6×10⁻⁸ | 3.1×10⁻¹¹ | 2.7×10⁻⁹ |
 
 The last two columns compare both resolutions at one μ, with M 128's curve through its 9 nearest points.
 
@@ -50,13 +58,22 @@ three and returns each, and an error of 10⁻⁷ in every fifth point shows in t
 | 0.0024326753 | 2.437756 | 5.585966 | 0.1035 | 1.6×10⁻³ |  |
 | 0.0024130740 | 2.480730 | 3.657118 | 0.0989 | 7.4×10⁻⁴ | −0.108 |
 | 0.0023987017 | 2.531250 | 2.142932 | 0.0898 | 4.5×10⁻⁴ | −0.179 |
-| 0.0023935105 | 2.559590 | 1.546182 | 0.0838 | 1.3×10⁻⁴ | −0.213 |
-| 0.0023897940 | 2.588048 | 1.086834 | 0.0778 | 4.4×10⁻⁵ | −0.210 |
-| 0.0023883790 | 2.602314 | 0.901627 | 0.0749 | 6.1×10⁻⁵ | −0.201 |
+| 0.0023935105 | 2.559590 | 1.546182 | 0.0838 | 1.9×10⁻⁴ | −0.213 |
+| 0.0023897940 | 2.588048 | 1.086834 | 0.0777 | 5.5×10⁻⁵ | −0.212 |
+| 0.0023883790 | 2.602314 | 0.901627 | 0.0750 | 8.0×10⁻⁵ | −0.193 |
+| 0.0023872070 | 2.616604 | 0.742935 | 0.0728 | 1.3×10⁻⁴ | −0.156 |
+| 0.0023862425 | 2.630917 | 0.608776 | 0.0713 | 3.9×10⁻⁴ | −0.100 |
+| 0.0023848052 | 2.659613 | 0.407277 | 0.0729 | 1.4×10⁻³ | 0.056 |
+| 0.0023842722 | 2.673995 | 0.337037 | 0.0798 | 1.2×10⁻³ | 0.478 |
+| 0.0023838261 | 2.688400 | 0.285473 | 0.0967 | 1.8×10⁻³ | 1.174 |
+| 0.0023834408 | 2.702827 | 0.251509 | 0.1420 | 3.8×10⁻³ | 3.138 |
+| 0.0023830918 | 2.717276 | 0.234186 | 0.3564 | 0.014 | 14.842 |
+| 0.0023827559 | 2.731746 | 0.232644 | −0.5003 | 0.059 | −59.205 |
 
-**No turn to Δ 2.6023** (numerical evidence, M 192). Q falls from its peak of 0.1049 at Δ 2.40 to 0.0749, so ε neither
-blows Δ up as a power nor runs into a floor as a plain exponential over this range. But its slope stopped at −0.21, far
-from the −1 of a turn. Forecasts written down at Δ 2.531, scored at Δ 2.60:
+**Q has a minimum near Δ 2.64 and rises after it, so this gives no sign of a turn up to Δ 2.688** (numerical evidence, M
+192, with one point at M 256). Q falls from its peak of 0.1049 at Δ 2.40 to 0.0709 near Δ 2.64, by interpolation of g
+between the solved points. Its slope never went below −0.21, far from the −1 of a turn. This says nothing about what
+happens at D = 3. Forecasts written down at Δ 2.531, scored at Δ 2.60:
 
 | law | 10⁴ g | Q | |
 |---|---|---|---|
@@ -75,12 +92,43 @@ points. If M 192 only repeats M 128, Q is 0.0729, 0.0801 and 0.0958 there and 10
 stays at 0.0749 gives 10⁴ g 0.420, 0.346 and 0.286, so g alone does not tell the two apart. A Q that falls on at 0.20
 gives 0.393, 0.312 and 0.244. A turn needs Q at 0.070 or less on three points in a row.
 
+The marks pass. Q's smallest value on a solved point is 0.0713 at Δ 2.631, and the rows after it, scored with the points
+to 2.688 only, are:
+
+| Δ | Q | above 0.0713 by | spread of Q | g, M 128 − M 192, over its change from the row before |
+|---|---|---|---|---|
+| 2.660 | 0.0729 | 0.0016 | 0.0014 | 9×10⁻⁵ |
+| 2.674 | 0.0801 | 0.0088 | 0.0011 | 4×10⁻⁴ |
+| 2.688 | 0.0958 | 0.0245 | 0.0032 | 6×10⁻⁴ |
+
+The first is narrow. It does not carry the result, since the walk at M 128 agrees with g there and its spread is far
+smaller.
+
 **One point at M 256**, at Δ 2.688 and the same μ. Forecast, written at 08:08 UTC before the M 192 solve there had
 ended: from M 128 to 192 the constraint fell 640 to 2800 times (away from its zero) and the top quarter about 700 times,
 and the same fall again would give a constraint near 10⁻⁶ (4×10⁻⁷ to 3×10⁻⁶) and a top quarter near 7×10⁻¹¹. M 128 minus
 M 192 was 2×10⁻¹⁰ in ε, 2×10⁻⁸ in Δ and 2×10⁻⁹ in g, so M 192 minus M 256 should be about 10⁻¹³, 10⁻¹¹ and 10⁻¹², and at
 most ten times that. The point fails, and with it any claim about Q, if g moves by a tenth or more of its change from
 2.674 to 2.688, or if the constraint falls less than 100 times.
+
+It passes. Both Newton solves end at |F| near 10⁻²³ or below:
+
+| at Δ 2.688, one μ | M 192 | M 256 | M 192 − M 256 | forecast |
+|---|---|---|---|---|
+| constraint | 1.1×10⁻³ | 9.3×10⁻⁷ | falls 1200 times | 4×10⁻⁷ to 3×10⁻⁶ |
+| top quarter | 4.6×10⁻⁸ | 1.5×10⁻¹⁰ | falls 300 times | 7×10⁻¹¹ |
+| ε | 0.00238382607 | same | 1.2×10⁻¹⁷ | 10⁻¹³ |
+| Δ | 2.688399621182 | same | −4.7×10⁻¹⁶ | 10⁻¹¹ |
+| 10⁵ g | 2.854727984 | same | 8×10⁻¹⁶ in g | 10⁻¹² |
+
+The three differences are far below the forecast, so its rule, a fall like the constraint's, is wrong for them. They are
+also no larger than what the solver leaves (two solves of one μ from different starts differed by 1.3×10⁻¹⁵ in Δ), so
+they bound the error of M 192 and give no rate. `rtshoot` still exits 1 at M 256: 9.3×10⁻⁷ is under 10⁻³ but over 1000
+times the top quarter.
+
+**Past the marks.** g has a smallest value too, 2.314×10⁻⁵ near Δ 2.726, at M 128 and at M 192. Q goes through infinity
+there and is negative after it, so it says nothing more about a turn, and g itself is what to read. At M 128 g rises
+again after that.
 
 **The slope at a turn.** With D fixed, J = F_z is singular at a turn, and a refinement of dΔ/dε on its factors diverges
 near one: it did from Δ 2.467 to 2.518. With ε in μ's place among the unknowns the system is regular there. `rtshoot`
