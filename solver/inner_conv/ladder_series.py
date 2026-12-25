@@ -4,8 +4,9 @@
     ladder_series.py climb DIR SOLUTION D START.npz J M...   solve at each M in turn until Delta moves by less than 1e-9
     ladder_series.py walk DIR SOLUTION J M D... --from=A.npz[,B.npz,...]   walk in D; the start is the polynomial in e = 1/(D - 2) through
                                                              the last states (up to 5); stops at the first D that does not solve.
-                                                             --single: at M only, and no row
-    ladder_series.py rows DIR... [--write=CSV]               the rows of every DIR/rows.csv
+                                                             --single: at M only, and no row; --points=2: a line in e
+    ladder_series.py high DIR SOLUTION J D... --states=DIR2   at each D climb M = 17, 25, 33 (--Ms=) from DIR2's state of M 17
+    ladder_series.py rows DIR... [--write=CSV] [--min=S:M,..] the rows of every DIR/rows.csv, the largest M of each solution and D
 Columns: solution, D, Delta (at the last M), form, M, error (the last step in M), constraint (the largest residual of conv_v.py's equations),
 seconds (of the last solve)."""
 import csv
@@ -44,9 +45,12 @@ def climb(d, sol, D, start, J, Ms):
         old, start = new, dst
 
 
+PTS = 5                                                              # --points=K: states in the prediction
+
+
 def predict(states, D, dst):
     """the polynomial in e through the last states, written as a state"""
-    Z = [np.load(p) for p in states]; Z = [z for z in Z if (z["M"], z["J"]) == (Z[-1]["M"], Z[-1]["J"])][-5:]; e = [float(z["e"]) for z in Z]; E = 0.0 if D == "inf" else 1 / (float(D) - 2)
+    Z = [np.load(p) for p in states]; Z = [z for z in Z if (z["M"], z["J"], z["a"]) == (Z[-1]["M"], Z[-1]["J"], Z[-1]["a"])][-PTS:]; e = [float(z["e"]) for z in Z]; E = 0.0 if D == "inf" else 1 / (float(D) - 2)
     c = [np.prod([(E - e[j]) / (e[i] - e[j]) for j in range(len(e)) if j != i]) for i in range(len(e))]
     np.savez(dst, M=Z[-1]["M"], J=Z[-1]["J"], a=Z[-1]["a"], e=E, x=sum(ci * z["x"] for ci, z in zip(c, Z)))
 
@@ -67,14 +71,19 @@ def walk(d, sol, J, M, Ds, start, single=False):
 
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]; kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
+    PTS = int(kw.get("points", PTS))
     if a[0] == "climb": os.makedirs(a[1], exist_ok=True); climb(a[1], int(a[2]), a[3], a[4], int(a[5]), [int(m) for m in a[6:]])
     elif a[0] == "walk": os.makedirs(a[1], exist_ok=True); walk(a[1], int(a[2]), int(a[3]), int(a[4]), a[5:], kw["from"].split(","), "single" in kw)
+    elif a[0] == "high":
+        os.makedirs(a[1], exist_ok=True)
+        for D in a[4:]: climb(a[1], int(a[2]), D, f"{kw['states']}/s{a[2]}_D{D}_M17_J{a[3]}.npz", int(a[3]), [int(m) for m in kw.get("Ms", "17,25,33").split(",")])
     elif a[0] == "rows":
         best = {}
         for d in a[1:]:
-            for r in csv.reader(open(f"{d}/rows.csv")): 
+            for r in csv.reader(open(f"{d}/rows.csv") if os.path.exists(f"{d}/rows.csv") else []):
                 if (r[0], r[1]) not in best or int(r[4]) >= int(best[r[0], r[1]][4]): best[r[0], r[1]] = r
-        out = [best[k] for k in sorted(best, key=lambda k: (int(k[0]), float(k[1])))]
+        low = dict(v.split(":") for v in kw.get("min", "").split(",") if v)           # --min=9:33,5:25: leave out rows below this M
+        out = [best[k] for k in sorted(best, key=lambda k: (int(k[0]), float(k[1]))) if int(best[k][4]) >= int(low.get(k[0], 0))]
         for r in out: print(*r)
         if "write" in kw:
             with open(kw["write"], "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([HEAD] + out)
