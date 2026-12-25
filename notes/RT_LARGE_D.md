@@ -20,8 +20,8 @@ D 70, where the table's errors are as large, to 1.1e−16 from D 72 to 100, to 2
   7.2e−10 off: `mu`'s own singular value, 2e−53, is below the last cut, and nothing fixes Δ. The loop with a second grid
   ending at 0.8 brings Δ to 2.6e−13 off. At D 145 it is at −6.6e−11 after two rounds, and it did not
   start at D 150 ([below](#the-last-node-nearer-to-the-center)).
-- **Against Gundlach's form.** From the same rough start RT needs more digits and more time, and at D 100 it fails where
-  Gundlach's form takes 24 s. Its weak low harmonics come from its last node at ξ 0.9 (below).
+- **Against the Gundlach form.** From the same rough start RT needs more digits and more time, and at D 100 it fails
+  where the Gundlach form takes 24 s. Its weak low harmonics come from its last node at ξ 0.9 (below).
 
 ## The solve
 
@@ -100,11 +100,11 @@ breaks it by 1e−7 or less, along strong ones by 1e−3 (`dconstraint` of `--di
 |---|---|
 | D 4, 6, 10 with the new constants (`reg_*`) | every digit of solver/rt/data/rt_values.csv |
 | D 20.04, prediction 3.3e−6 off in Δ (`n_20.043653_d`) | the walk's Δ in all 27 digits, nothing left out |
-| D 100 from a mapped state of Gundlach's form (`d100_dd`) | 7.1e−18 from the table; 33 directions still carry the start's own values, `d4` at the center among them |
+| D 100 from a mapped state of the Gundlach form (`d100_dd`) | 7.1e−18 from the table; 33 directions still carry the start's own values, `d4` at the center among them |
 | control: no cut, from the walk's predictions (`zero_*`) | not solved at D 20.04 and D 100, as it must |
 | control: `mu`'s direction left out, D 20.04 (`strong_*`) | not solved, 1.1e−7 off |
 
-## Against Gundlach's form S (hp/form_s.py), M 32, the same 4 cores
+## Against the Gundlach form (hp/form_s.py), M 32, the same 4 cores
 
 *Pinned* solves for harmonics 1 and 3 of p₁, holds 5 to 13 at the neighbors' values and has zeros above.
 solver/rt/data/rt_vs_gundlach_seconds.csv.
@@ -132,30 +132,31 @@ thousands of times closer than the best start of Gundlach's. "Seconds in all" le
 the neighbors were sparse, so 101 s to 3.0e−10 shows how rough a start the form takes, not its best. The runs past
 harmonic 7 there and 11 at D 100 were stopped at their time limits.
 
-## Why Gundlach's form does not need the digits
+## Why the Gundlach form does not need the digits
 
-The weakest singular values. Form S's columns are scaled (`scale_s`) and RT's are not, so compare trends, not sizes
-(solver/rt/data/gundlach_sigma.csv, rt_weak_by_harmonic.csv):
+The weakest singular values. The Gundlach form's columns are scaled (`scale_s`) and RT's are not, so compare trends, not
+sizes (solver/rt/data/gundlach_sigma.csv, rt_weak_by_harmonic.csv):
 
 | system | D 100 | D 1000 |
 |---|---|---|
-| form S, harmonics 1 and 3 of p₁ solved, the rest held (pinned) | 2.0e−11 | 3.6e−12 |
-| form S, up to harmonic 13 solved | 6.3e−28 | 2.6e−26 |
-| form S, all 31 solved | 6.5e−38 | 5.3e−27 |
+| The Gundlach form, harmonics 1 and 3 of p₁ solved, the rest held (pinned) | 2.0e−11 | 3.6e−12 |
+| The Gundlach form, up to harmonic 13 solved | 6.3e−28 | 2.6e−26 |
+| The Gundlach form, all 31 solved | 6.5e−38 | 5.3e−27 |
 | RT, last node 0.9: `mu`, harmonics 0.5 and 1.5 of `d4(0)` | 3.4e−40, 5.5e−41, 2.9e−44 | – |
 | RT, last node 0.7: the same | 1.3e−12, 2.4e−13, 1.5e−11 | – |
 | RT, last node 0.7: harmonic 14.5 | 7.3e−44 | – |
 
-- **The high harmonics are weak in both forms, and both hold them:** form S at the neighbors' values, RT by its cut.
-  Form S needs no more digits at D 1000 than at D 100: with all 31 solved its weakest value is larger there.
-- **The low ones are weak in RT because of its last node.** Form S's weakest value goes like E(x) = ((1 −
+- **The high harmonics are weak in both forms, and both hold them:** the Gundlach form at the neighbors' values, RT by
+  its cut. The Gundlach form needs no more digits at D 1000 than at D 100: with all 31 solved its weakest value is
+  larger there.
+- **The low ones are weak in RT because of its last node.** The Gundlach form's weakest value goes like E(x) = ((1 −
   x²)/x²)^((D−2)/2) at the last node x ([FACTORED_FORM_S.md](FACTORED_FORM_S.md) §12, measured at M 3). At 0.7, form
   S's, E is above 1 at every D. At 0.9 it loses 0.31 digits per unit of D; RT's harmonics 0.5 and 1.5 lose 0.34. E
   predicts a gain of 31 digits at D 100 for RT's node moved from 0.9 to 0.7. The gain is 28 to 33.
 - **What RT pays at 0.7.** Its equations do not impose the constraint, and an error grows like ξ^−(D−2) over the last
   panel: 1.5e15 at D 100, 1e154 at D 1000. The largest singular value grows alike (2e7 to 3e19 at D 100), so the net
-  gain is about 16 digits. Form S computes 1/a² from the momentum constraint at every x and has no such growth (an
-  argument, not a test).
+  gain is about 16 digits. The Gundlach form computes 1/a² from the momentum constraint at every x and has no such
+  growth (an argument, not a test).
 - **So RT would need** its last node at 0.7 or less, the constraint imposed in the last panel, and its high harmonics
   held.
 
@@ -235,8 +236,8 @@ falling when the time ran out.
 
 Logs, states and job files: folder `I1328-large-dh610` of the raw-data repository. This writes both tables and exits 0;
 with `--mutate=ref` (reference moved by 2e−12) or `--mutate=dirs` (controls read as solves) it exits 1. The second
-writes the three tables against Gundlach's form, with `--mutate=ref` or `sigma` as controls, the third form S's singular
-values:
+writes the three tables against the Gundlach form, with `--mutate=ref` or `sigma` as controls, the third the Gundlach
+form's singular values:
 
     python3 solver/rt/rt_large_D.py ../choptuik-large-d-raw/I1328-large-dh610/log --write
     python3 solver/rt/rt_vs_gundlach.py ../choptuik-large-d-raw/I1328-large-dh610 --write

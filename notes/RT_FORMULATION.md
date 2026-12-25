@@ -2914,12 +2914,9 @@ From mapped starts at M 32, D 20.04 solves (floor 3.4×10⁻²⁷), and D 30.07,
 the centre, in the top harmonics (`rt_shoot_cond.py`). The light cone's block loses only 0.11 digits per unit of D, as
 ξ^{−(D−2)} does (0.097).
 
-Moving the last node from 0.9 to 0.7 lifts this wall: D 28 to 40 then solves and matches our stored Δ (branch
-`wip/i1328-rt-large-d`, still running, not reviewed).
-
-**Open question.** A regular harmonic falls like z^{−ν}J_ν(z), ν = (D − 3)/2, away from the centre, so the loss could be
-a matter of scale. From D 4 to 10 that factor gives 3.90 digits (z = mξ/μ) or 4.31 (z = m artanh ξ/μ) against 6.67
-measured.
+**The cause and the cure** are in [RT_LARGE_D.md](RT_LARGE_D.md): an ingoing wave is focused at the centre, so the
+equations at the first node see ω₄ there only through the inverse of a large factor. Newton without these weak
+directions solves up to D 130, and a loop over two grids reaches D 140.
 
 ### 17.7 Speed
 
