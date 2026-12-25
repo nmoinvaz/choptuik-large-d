@@ -9,7 +9,7 @@ import DSS.EchoFreeContractPath
 #1329 part 3: mutated statements of `DSS/EchoFreeS*.lean`, `EchoFreeLimit.lean`, `EchoFreeCount.lean`,
 `EchoFreeContract*.lean` (proof/FORMAL.md rows 58 to 60). This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail_leanwhole.lean     -- exit 1, with 40 errors
+    lake env lean review/MustFail_leanwhole.lean     -- exit 1, with 41 errors
 
 Each `wrong_x` is the statement of the theorem `x` with one number, one inequality or one hypothesis changed, so that
 it is false or unprovable; the proof is `by apply x <;> assumption`, which must fail to unify. The helper lemmas
@@ -220,3 +220,7 @@ theorem wrong_T_ball (a1 a2 a3 g u : ℝ → ℂ)
 
 open DSS.EchoFreeContract in
 theorem wrong_sqrt2_17 : 17 / 64 * Real.sqrt 2 < 1 / 4 := by apply sqrt2_17
+
+-- the table of values: b_1(5) is 1, not 0
+open DSS.EchoFreeS in
+example : (run (5 : ℤ) 0).last = 0 := by decide +kernel
