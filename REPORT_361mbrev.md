@@ -45,7 +45,7 @@ the same box of e.
   `python3 make_doc_index.py write`.
 - The branch was reviewed on base 7e407acdf. Since then `mode_path.py` changed only its short control (c0a566823, which
   the review names).
-- Drop the last commit (`REPORT_361mbrev.md`).
+- Drop the last two commits (`REPORT_361mbrev.md`).
 
 ## Commits
 
@@ -121,7 +121,8 @@ of 0.99 and 1.03 (`mb2/top2.log`). The line may be slow to finish.
 ## Proposed findings row
 
 The review of the count of growing modes at large D (#361) finds no fault in the argument, operator or bounds that
-changes a count. Certified (mode_box.py): one mode right of Re λ = 1.5 for every D ≥ 2002. The line Re −0.1 was incomplete (3.215 of
+changes a count. Certified (mode_box.py): one mode right of Re λ = 1.5 for every D ≥ 2002. 
+The line Re −0.1 was incomplete (3.215 of
 3.822 at 22:00 UTC), so three modes right of −0.1 is numerical evidence only: a float64 count gives 3.
 
 ## Proposed issue comment
