@@ -219,6 +219,12 @@ family, and (n − 1)² max|B − 1| follows it. The lemma's hypothesis q_min > 
 5×10⁷ (q_min = −4.8×10⁻⁶ at D 250) at every node (q_min is the worst over the nodes and the horizon). From D 2000 up q ≥
 0 at every node.
 
+The minima in the table are over the stored grid, so they are no lower bounds of q. Between the grid points q goes lower:
+−4.82×10⁻⁶ at D 250 and −7.5×10⁻⁸ at D 1000 (`solver/newmath/paper_review_phys_minq.py`). The sign of q between the
+nodes from D 2000 up is not shown. Near D = 4 the hypothesis fails: q_min is −1.81 at D 4 and −1.38 at D 4.25, below
+−(n − 1), and it holds at the eleven dimensions checked from D 4.5 to 1000 (`paper_review_phys_minq.csv`). The lemmas are
+unaffected.
+
 | D | n − 1 | q_min | q_max | (n − 1) q_max | (n − 1)² max\|B − 1\| |
 |---|---|---|---|---|---|
 | 250 | 247 | -4.81e-06 | 5.070e-02 | 12.5228 | 12.5183 |
