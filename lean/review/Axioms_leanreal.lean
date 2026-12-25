@@ -5,9 +5,11 @@ import DSS.NKCenters
 import DSS.NKNodes
 import DSS.NKSmooth
 import DSS.NKCheb
+import DSS.NKBern
+import DSS.NKBoxStep
 
 /-!
-Axioms of the theorems of `DSS/NKReal.lean`, `NKFieldWF.lean`, `NKCenterData.lean`, `NKCenters.lean`, `NKNodes.lean`, `NKSmooth.lean`, `NKCheb.lean`
+Axioms of the theorems of `DSS/NKReal.lean`, `NKFieldWF.lean`, `NKCenterData.lean`, `NKCenters.lean`, `NKNodes.lean`, `NKSmooth.lean`, `NKCheb.lean`, `NKBern.lean`, `NKBoxStep.lean`
 (#1329, leanreal, proof/FORMAL.md rows 64 to 66). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leanreal.lean
@@ -268,4 +270,61 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V
 #print axioms chebCoeffs_of_ellipse
 #print axioms nodes_to_box_ellipse
 end DSS.NKCheb
+
+-- NKBern
+set_option linter.unusedSectionVars false
+namespace DSS.NKBern
+open Complex Finset
+open scoped Real
+section Roots
+variable (N : ℕ) [NeZero N]
+#print axioms zeta_pow_N
+#print axioms zeta_ne_zero
+#print axioms omega_pow_N
+#print axioms sum_omega_pow_of_not_dvd
+#print axioms sum_omega_pow_N
+#print axioms sum_omega_pow_two_N
+#print axioms sum_omega_pow
+end Roots
+section Poly
+#print axioms sum_mul_geom
+#print axioms inv_sq_poly
+end Poly
+section Tj
+variable (N : ℕ) [NeZero N]
+#print axioms omega_inv_sq
+#print axioms sum_T
+end Tj
+section Riesz
+variable (d : ℕ) [NeZero d]
+#print axioms omega_eq_exp
+#print axioms sin_psi_pos
+#print axioms one_sub_exp_sq
+#print axioms wgt_eq
+#print axioms zeta_pow_d
+#print axioms omega_pow_d
+#print axioms riesz_mono
+#print axioms sum_wgt
+#print axioms hasDerivAt_trig
+#print axioms riesz_formula
+#print axioms wgt_nonneg
+#print axioms bernstein
+#print axioms trig_coefOf
+#print axioms trig_re
+#print axioms hasDerivAt_tre
+#print axioms bernstein_cos
+end Riesz
+section EZ
+open DSS.NKNodes Polynomial.Chebyshev
+#print axioms tre_eq_cpoly
+#print axioms exists_node
+#print axioms ehlichZellerWith_weak
+end EZ
+end DSS.NKBern
+
+-- NKBoxStep
+namespace DSS.NKBoxStep
+open DSS.NKNodes DSS.NKCheb
+#print axioms nodes_to_box_weak
+end DSS.NKBoxStep
 

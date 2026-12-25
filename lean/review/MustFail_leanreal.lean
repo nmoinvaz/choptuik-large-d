@@ -5,6 +5,8 @@ import DSS.NKCenters
 import DSS.NKNodes
 import DSS.NKSmooth
 import DSS.NKCheb
+import DSS.NKBern
+import DSS.NKBoxStep
 
 /-!
 #1329 (leanreal, proof/FORMAL.md rows 64 to 66): for every theorem of `DSS/NKReal.lean`, `DSS/NKFieldWF.lean`, a copy `wrong_<name>` whose

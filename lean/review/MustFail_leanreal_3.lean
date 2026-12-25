@@ -5,6 +5,8 @@ import DSS.NKCenters
 import DSS.NKNodes
 import DSS.NKSmooth
 import DSS.NKCheb
+import DSS.NKBern
+import DSS.NKBoxStep
 
 /-!
 #1329 (leanreal, proof/FORMAL.md rows 64 to 66): for every theorem of `DSS/NKSmooth.lean`, `DSS/NKCheb.lean`, a copy `wrong_<name>` whose
@@ -558,9 +560,9 @@ theorem wrong_chebCoeffs_of_ellipse {f : ℂ → V} {ϱ B : ℝ} (hϱ : 1 < ϱ) 
   refine ⟨fun x hx => ?_, h.2⟩
   have := h.1 x hx
   rwa [hcirc x hx] at this
-theorem wrong_nodes_to_box_ellipse {N d : ℕ} (hEZ : DSS.NKNodes.EhlichZeller N d) (hpos : 0 < DSS.NKNodes.ezFactor N d) {f : ℂ → V}
+theorem wrong_nodes_to_box_ellipse {N d : ℕ} {c : ℝ} (hEZ : DSS.NKNodes.EhlichZellerWith N d c) (hpos : 0 < c) {f : ℂ → V}
     {ϱ B m : ℝ} (hϱ : 1 < ϱ) (hf : DifferentiableOn ℂ f (Ell ϱ)) (hB : ∀ w ∈ Ell ϱ, ‖f w‖ ≤ B)
-    (hnode : ∀ j < N, ‖f (DSS.NKNodes.node N j : ℂ)‖ ≤ m) {x : ℝ} (hx : |x| ≤ 1) : ¬ (‖f (x : ℂ)‖ ≤ (m + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) / DSS.NKNodes.ezFactor N d + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) :=
+    (hnode : ∀ j < N, ‖f (DSS.NKNodes.node N j : ℂ)‖ ≤ m) {x : ℝ} (hx : |x| ≤ 1) : ¬ (‖f (x : ℂ)‖ ≤ (m + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) / c + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) :=
   DSS.NKNodes.nodes_to_box_series (f := fun x : ℝ => f (x : ℂ)) hEZ hpos (chebCoeffs_of_ellipse hϱ hf hB) hϱ hnode hx
 end DSS.NKCheb
 
