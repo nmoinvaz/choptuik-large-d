@@ -22,9 +22,10 @@ walk to D 3.003 (`rt_shoot.py` reads them), 96 points in t.
 - **F454's exponents do not go on.** B at the horizon runs as (D − 3)^0.81 at D 3.04–3.05 and as (D − 3)^0.95 at D
   3.003–3.005; B/(D − 3) at the horizon is 3.7, finite, up 8% from D 3.005 to 3.003, so B = (D − 3) β has a finite β
   there. The minimum of B runs as (D − 3)^1.4, and B/(D − 3) there falls.
-- **Not decided:** the law of Δ near D = 3 and its limit (section 5.2); how thick the
-  layer at the centre is (no state has nodes between ξ = 0 and 0.05); whether the leading-order problem has a solution.
-  What decides is in section 7.
+- **Not decided:** the law of Δ near D = 3 and its limit (section 5.2). What decides is in section 7.
+- **At D = 3 itself** no root was found: with a regular center the leading-order equations force W = 0
+  ([LOW_D_AT_3.md](LOW_D_AT_3.md); a center layer is not excluded). [LOW_D_LAYER.md](LOW_D_LAYER.md) measures how the
+  fields grow near the center.
 
 ## 1. Forecast and score
 
