@@ -1,13 +1,20 @@
 # Report: rtshoot at large D (#1328), dh610, 2026-12-25
 
-**Verdict.** RT's solver now walks from its own solutions at D 4, 6 and 10 to D 130, with Δ inside 1e−12 of
-hp/data/delta_all.csv at every D (1.1e−16 at D 100, 2.5e−14 at D 130). It does not reach D 250 or 1000: with the last
-node at ξ 0.9 the rounding left in the equations, 1e−55, over `mu`'s own singular value, 2e−53, no longer fixes Δ at D
-140.
+**Verdict.** RT's solver now walks from its own solutions at D 4, 6 and 10 to D 130, and reaches D 140 by a loop over
+two grids, with Δ inside 1e−12 of hp/data/delta_all.csv at every D (1.1e−16 at D 100, 2.5e−14 at D 130, 2.6e−13 at D
+140). It does not reach D 250 or 1000: with the last node at ξ 0.9 the rounding left in the equations, 1e−55, over
+`mu`'s own singular value, 2e−53, no longer fixes Δ at D 140, and past it the loop's start is too far off.
 
-**D 140 is nearly back.** With one weak step on a grid ending at ξ 0.8 and the strong directions solved on the one
-ending at 0.9, Δ goes from 7.2e−10 to −9.0e−11 to −2.6e−12 off in two rounds of 7 to 8 min. The test runs until 20:00
-UTC.
+**D 140, by the loop.** One weak step on a grid ending at ξ 0.8, then the strong directions solved on the one ending at
+0.9, 5 to 8 min a round. Δ − table goes from 7.2e−10 to −9.0e−11, −2.6e−12, −2.15e−12 and −2.6e−13 in four rounds, as
+`mu`, then harmonics 0.5 and 1.5, then 2.5 of d4(0) are solved. Harmonics from 3.5 up are the predictor's. The solve
+does not know its own error: it said SOLVED at −9.0e−11 too, so the table is what shows the goal is met.
+
+**D 150 did not start.** Its strong solve from the prediction stood 2.3e−7 off at step 4 and I stopped it by hand (my
+forecast called 1e−8 a failure).
+
+**D 145 is not at the goal.** Its strong solve ends 4.0e−9 off; two rounds of the loop give −2.8e−10 and −6.6e−11. Still
+falling when the time ran out. D 170 was not tried.
 
 ## What was asked
 
@@ -54,7 +61,7 @@ At D 100 from the mapped state, 33 directions still carry the start's own values
 | rows on the series at the center or at the light cone | they separate no direction |
 | one global series in RT's variables, D 100 | fails, or Δ 0.02 to 0.14 off |
 | Moebius variable | saves a quarter of the orders, no digits |
-| last node .7 or .8 at D 140 from the .9 state | the last panel multiplies the second-order error by 2e21 or 2e13 |
+| last node .7 or .8 alone at D 140 from the .9 state | the last panel multiplies the second-order error by 2e21 or 2e13 |
 | Gundlach's form without pins, or releasing them jointly | the jump fails |
 | RT from Gundlach's rough start, D 100 | a false root 3.7e−6 off, constraint 1.1e−11 |
 
@@ -67,10 +74,17 @@ At D 100 from the mapped state, 33 directions still carry the start's own values
 | Δ inside 1e−15 up to D 122 | wrong: 1.5e−15 at 110, 7.9e−15 at 122 |
 | D 140 solves at .7 | wrong |
 | mu's singular value 1e−26 or above at .8, D 140 | right: it enters at the cut 1e−26 |
+| D 140, one round of the loop: 1e−15 | wrong: −9.0e−11 |
+| D 140, cut 1e−31: below 1e−12, then near 1e−14 | wrong: −2.6e−12, then −2.15e−12 |
+| D 140, cut 1e−34: below 1e−13 | wrong: −2.6e−13, inside the goal of 1e−12 |
+| D 150 fails if its first strong solve is more than 1e−8 off | it failed: 2.3e−7 |
+| D 145: strong solve near 1e−8 off, round 1 about 1e−9, round 2 1e−10 or better | right: 4.0e−9, −2.8e−10, −6.6e−11 |
 | D 130 at .8: below 1e−17 | wrong: 2.5e−14, as at .9. The miss is harmonic 2.5 of d4(0), first-order −3e−14 and −5e−14 |
 
-## Commits (branch wip/i1328-rt-large-d, tip f84eb0518 before this file)
+## Commits (branch wip/i1328-rt-large-d, tip 4e6273384 before this file)
 
+- 4e6273384 notes: the loop's rounds at D 140, 145 and 150
+- 24a0e9811 rtshoot: read the loop at D 140 as a solve
 - f84eb0518 notes: D 140 by a leap at 0.8 and a strong solve at 0.9
 - da14af1e5 rtshoot: leave D 140's spoiled singular values out of the table
 - f42904d07 notes: the singular values at D 130 with the last node at 0.8
@@ -85,7 +99,7 @@ At D 100 from the mapped state, 33 directions still carry the start's own values
 
 | check | exit | line |
 |---|---|---|
-| `rt_large_D.py RAW/log --write` | 0 | PASS, 437 rows |
+| `rt_large_D.py RAW/log --write` | 0 | PASS, 455 rows |
 | the same, `--mutate=dirs`, `--mutate=ref` | 1, 1 | |
 | `rt_vs_gundlach.py RAW --write` | 0 | three CSVs |
 | the same, `--mutate=ref`, `--mutate=sigma` | 1, 1 | |
@@ -102,24 +116,27 @@ package (requirements-dd.txt).
 
 ## Not done
 
-- D 250 and D 1000. M 48 in quad-double at D 100 (jobs/after/60.sh, about 1 h): it would not have ended before 18:45.
+- D 145 to the goal. D 150, D 250 and D 1000. M 48 in quad-double at D 100 (jobs/after/60.sh, about 1 h): it would not
+  have ended before 18:45.
 - The harmonics of d4(0) from 3.5 up are the predictor's at D 100; no solve here checks those above 5.5.
 
 ## Next command
 
-From out-1328d (a round more at D 140, from the last state): `T=4 ./lift2.sh 140 1e-31 1 st/n_140_b1_qd.rts c`.
+From out-1328d (a third round at D 145, 4.5 min): `T=4 ./lift2.sh 145 1e-33 1 st/n_145_c1_qd.rts d`.
 
 ## Proposed findings row
 
 *Numerical evidence.* RT's shooting solver reaches D 130 from its own D 4, 6, 10 by Newton with the weak singular
-directions held (cut lowered in stages): Δ 1.1e−16 off delta_all.csv at D 100, 2.5e−14 at D 130. At D 140 mu is lost.
+directions held (cut lowered in stages): Δ 1.1e−16 off delta_all.csv at D 100, 2.5e−14 at D 130, 2.6e−13 at
+D 140 by a loop over two grids (last nodes ξ 0.8 and 0.9).
 The digits needed grow by 0.33 to 0.35 per unit of D with the last node at ξ 0.9. Gundlach's form at D 1000 takes 101 s
 (3.0e−10). notes/RT_LARGE_D.md.
 
 ## Proposed issue comment
 
 RT's solver now walks from its own solutions at D 4, 6 and 10 to D 130 at M 32. Δ − delta_all.csv: 1.7e−17 at D 30.5,
-1.6e−15 at D 40, −1.1e−16 at D 100, 2.5e−14 at D 130. It fails at D 140: the last node at ξ 0.9 loses 0.33 to 0.35
-digits per unit of D, and quad-double runs out. Gundlach's form at D 100 takes 28 s against RT's 202 s, and at D 1000
-101 s for 3.0e−10, where RT has no start. The nearer last nodes, the digits needed and the failures are in
+1.6e−15 at D 40, −1.1e−16 at D 100, 2.5e−14 at D 130. There the walk ends: the last node at ξ 0.9 loses 0.33 to 0.35
+digits per unit of D, and quad-double runs out. A loop over grids ending at 0.8 and 0.9 gives D 140 to −2.6e−13. D 145
+is at −6.6e−11 after two rounds, and D 150 did not start. Gundlach's form at D 100 takes 28 s against RT's 202 s, and at
+D 1000 101 s for 3.0e−10, where RT has no start. The nearer last nodes, the digits needed and the failures are in
 notes/RT_LARGE_D.md. Branch wip/i1328-rt-large-d.
