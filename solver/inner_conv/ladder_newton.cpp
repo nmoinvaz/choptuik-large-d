@@ -157,10 +157,11 @@ int main(int argc, char** argv) {
             for (int r = 0; r < m; r++) if (r != c) { mpfr_div(q.x, A[r][c].x, A[c][c].x, MPFR_RNDN); for (int k = c; k <= m; k++) { mpfr_mul(s.x, q.x, A[c][k].x, MPFR_RNDN); mpfr_sub(A[r][k].x, A[r][k].x, s.x, MPFR_RNDN); } } }
         std::vector<Vec> dy(J + 1), dz(J + 1); std::vector<Fx> al(n, Fx{}); for (int r = 0; r < m; r++) { mpfr_div(q.x, A[r][m].x, A[r][r].x, MPFR_RNDN); al[r + o] = from(q.x); }
         double big = 0; for (int k = 0; k <= J; k++) { dy[k] = ty[n][k]; dz[k] = tz[n][k]; for (int j = 0; j < n; j++) { Acc sy, sz; memset(&sy, 0, sizeof sy); memset(&sz, 0, sizeof sz); for (int p = o; p < n; p++) { mac(sy, al[p], ty[p][k][j]); mac(sz, al[p], tz[p][k][j]); } add(dy[k][j], dy[k][j], take(sy)); add(dz[k][j], dz[k][j], take(sz)); big = std::max(big, fabs(dbl(dy[k][j]))); } }
-        double sw = dbl(al[1]); double lam = std::min(1.0, std::min(1.0 / big, 0.1 / (fabs(sw) + 1e-300))); Fx L = fromd(lam);
+        double sw = dbl(al[1]); double c0 = 1e-300; for (int j = 0; j < n; j++) c0 = std::max(c0, fabs(dbl(dy[0][j])));      // the step is limited by the center and omega; the late powers follow them
+        double lam = std::min(1.0, std::min(0.5 / c0, 0.1 / (fabs(sw) + 1e-300))); Fx L = fromd(lam);
         for (int k = 0; k <= J; k++) for (int j = 0; j < n; j++) { Fx x = lam < 1 ? mul(L, dy[k][j]) : dy[k][j]; add(y[k][j], y[k][j], x); x = lam < 1 ? mul(L, dz[k][j]) : dz[k][j]; add(z[k][j], z[k][j], x); }
         Fx x = lam < 1 ? mul(L, al[1]) : al[1]; add(w, w, x);
-        printf("it %d%s%s  |R| %.2e  step %.2e  d omega %.2e  grow %.1e  A %.15f  omega %.15f\n", it, H ? " held" : "", fresh ? "" : " kept", res, big, sw, grow, dbl(y[0][0]), dbl(w)); fflush(stdout);
+        printf("it %d%s%s  |R| %.2e  step %.2e  center %.2e  d omega %.2e  grow %.1e  A %.15f  omega %.15f\n", it, H ? " held" : "", fresh ? "" : " kept", res, big, c0, sw, grow, dbl(y[0][0]), dbl(w)); fflush(stdout);
         if (H) { Fx g[2]; for (int j = 0; j < 2; j++) { Acc q1; memset(&q1, 0, sizeof q1); for (int p = o; p < n; p++) mac(q1, al[p], ty[p][J + 1][j]); g[j] = take(q1); add(g[j], g[j], ty[n][J + 1][j]); } printf("g %.15e %.15e\n", dbl(g[0]), dbl(g[1])); }
         if (!(big < 1e60)) break; if (big < 1e-18) { rc = 0; break; } fresh = big > 3e-3 || (!fresh && big > 0.02 * prev); prev = big;
     }
