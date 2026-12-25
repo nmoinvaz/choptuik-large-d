@@ -136,7 +136,8 @@ pub const MUT_STRONG: u8 = 3;
 /// Newton's method without the weak directions, once per value of --cut, each from the last one's solution.
 /// Options: --weak=n directions followed (all those below the cut must be among them), --sweeps=n of inverse iteration,
 /// --perturb=e random changes up to e of every coefficient of the start, --keep=PATH the state after each stage. A stage
-/// ends when a step is below --tol (or the rounding's share of it); one that would bring no direction in is passed over.
+/// ends when a step is below --tol, or --last with nothing left out (or the rounding's share of it); one that would bring no
+/// direction in is passed over.
 /// --dirs=PATH writes the directions followed at the solution: the singular value s, whether it is left out, the state's
 /// component along it, what a unit change moves Delta by, the residual r on its left side, the step -r / s it would ask for,
 /// Delta's change with that, and its largest unknowns.
@@ -148,7 +149,8 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let cuts = o.kw["cut"].split(',').map(|v| v.parse::<f64>().map_err(|e| format!("--cut: {e}"))).collect::<Result<Vec<_>, _>>()?;
     let g = Galerkin::<P, B>::new(&sh, top(o, s.m)?)?;
     let n = g.len();
-    let (eps, near) = (if np == 4 { 1e-62 } else { 1e-31 }, num("tol", 1e-16)?);
+    let (eps, tol) = (if np == 4 { 1e-62 } else { 1e-31 }, num("tol", 1e-16)?);
+    let last = num("last", tol)?;
     let read = |y: &[Vec<f64>]| (0..n).map(|i| P::new(&y.iter().map(|p| p[i]).collect::<Vec<_>>())).collect::<Vec<_>>();
     let parts = |x: &[P::Scalar]| (0..P::PARTS).map(|q| x.iter().map(|&v| P::part(v, q)).collect()).collect::<Vec<Vec<f64>>>();
     let state = |x: &[P::Scalar]| StateFile { z: g.state(&parts(x).iter().map(|v| &v[..]).collect::<Vec<_>>()), ..s.clone() };
@@ -208,7 +210,7 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             println!("  cut {cut:.0e} step {it}: {count} weak of sigma {low:.1e} up, next {next:.1e}; |F| {fmax:.1e}, |dz| {size:.1e}; Delta {}; {:.0} s",
                 show(delta(&state(&x))), t.elapsed().as_secs_f64());
             // what the rounding of F leaves in the step
-            let near = near.max(100.0 * eps / next);
+            let near = (if count == 0 { last } else { tol }).max(100.0 * eps / next);
             // the step is halved until the same J's step from there is shorter (P. Deuflhard, Numer. Math. 22 (1974) 289)
             let mut lam = 1.0;
             let mut trail = vec![];
