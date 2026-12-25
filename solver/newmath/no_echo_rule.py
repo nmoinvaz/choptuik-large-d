@@ -56,7 +56,7 @@ def gap(n, N):
     u1 = 1 + arb("0.3") * (1 - Q); F = F.mid(); worst = 0.0
     while u > u1 * (1 + arb("1e-60")):
         h = min((u - 1) * arb("0.18"), u - u1, key=float).mid(); F, e = step(n, Q, u.mid(), F, -h); u = (u - h).mid(); worst = max(worst, float(e / (u - 1)**N))
-    g = cone(n, Q); x = (u - 1).mid(); G = arb(0)
+    g = cone(n, Q, max(260, int(3 * float(N)))); x = (u - 1).mid(); G = arb(0)
     for c in reversed(g): G = G * x + c.mid()
     return ((F - G) / x**N * (N * arb.pi()).sin()).mid(), float(abs(g[-1]) * x**(len(g) - 1) / x**N), worst
 

@@ -107,7 +107,8 @@ Theorem 2's limit flips at n = 2m + 1/2 − b/√n + O(1/n), so at no large inte
 *Evidence* (`no_echo_infinity.py`, `no_echo_rule.py`), forecasts first, in the diary:
 - (a) Ten members, j = 16 to 128, extrapolate to −2.4999998, −2.4999998 and −2.5000008 for three choices of the first point; b = 0.91026.
 - (c) Eight flips, n = 16.27 to 80.40, extrapolate to 0.5000001, 0.4999993, 0.5000020; b = 0.91028. *Caveat:* the flips up to 16.27 were known and had already suggested 1/2.
-- (b) At n = 40 and 100, m = 6 to 60, all twelve members are within 0.51/r² of the rule, with b from (a).
+- (b) At n = 25, 40, 63, 100 and 150, m = 6 to 60, all 45 members tried are within 0.56/r² of the rule, with b from (a). For nine of them, at n = 25, 63 and 150, a number and a tolerance were
+  written down first.
 - The step from b at Q = 0 to b/2 at Q = 1 is read off the two lists; it is not derived.
 
 ### Prior work on solutions without an echo
@@ -199,7 +200,7 @@ The working record, failures included, times from `date -u` on 2026-12-25. Nothi
     since the cut lay in the noise, and solution 3 was off by 0.007. The cut is now the one whose fitted strength is nearest to 2, a rule that does not use the finite part.
   - *Finite D:* off by 0.6 percent at D 7 and 0.7 at D 8, inside the fits' spread. At D 4 and 5.5 the spread is too wide for a verdict; the states at D 250 and above keep too few harmonics.
 - **05:52, the D = ∞ list at large r.** Forecast −5/2, known then 13 members, r_13² = 23.9229, and a guess by eye of −2.55. **Outcome 05:53: holds** (above).
-- **05:55, one rule for every D.** Forecast N = n/2 + m + 3/4 + b(Q)/r, b linear in Q, a miss if members at n = 40 and 100 leave it by more than about 2/r². **Outcome 05:58: holds**, largest distance 0.503/r². *Said plainly:*
+- **05:55, one rule for every D.** Forecast N = n/2 + m + 3/4 + b(Q)/r, b linear in Q, a miss if members at n = 40 and 100 leave it by more than about 2/r². **Outcome 05:58: holds**, largest distance 0.50/r². *Said plainly:*
   b(1) came from the flips at 05:55, before any member, and no value was written per m. The first run printed wrong zeros (a rounding mix-up in N, off by up to 0.05); the cause was found and fixed.
 - **06:04, a test with a number for each m, before any member is computed at these n.** The rule with b = 0.91026, tolerance 1/r². A miss: no zero within 0.1, or a distance above the tolerance.
 
@@ -208,3 +209,9 @@ The working record, failures included, times from `date -u` on 2026-12-25. Nothi
 | 25 | 21.4753 ± 0.0971 | 33.4085 ± 0.0641 | 48.3831 ± 0.0540 |
 | 63 | 40.4692 ± 0.0730 | 52.3958 ± 0.0400 | 67.3655 ± 0.0299 |
 | 150 | 83.9679 ± 0.0638 | 95.8924 ± 0.0308 | 110.8597 ± 0.0207 |
+
+  **Outcome 06:04: no miss.** Found, row by row: 21.5023, 33.4251, 48.3943, 40.4963, 52.4123, 67.3763, 83.9950, 95.9088, 110.8705; distances 0.21/r² to 0.56/r². The run of 06:04 printed 110.8588
+  for n = 150, m = 35, because a series was cut too early. The script now stops when the last terms of its series are not small, and the values are those of 06:13.
+- **06:13, a test of the changed cut rule of the finite part on states it has not seen.** Four states never used here: the first solution at D 10 (48 points) and the second at D 9, 9.5 and 10 (64 points, `I1326-dh370/scan/full/lift`). Only
+  their Δ was read. `finite_part_D.py` as committed, all harmonics allowed. Forecast √((D − 2)/(D − 1))/(2ω): 0.18915; 0.25731, 0.24920, 0.24205. A hit is within 3 percent; anything else is a miss, a wide spread included.
+  I expect a hit for the first solution and doubt the second, whose fits had failed at D 8.
