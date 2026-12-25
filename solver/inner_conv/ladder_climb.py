@@ -9,11 +9,12 @@ conditions of ladder_law.py or ladder_law_tail.py enters a start or a solve.
                                                       to the point that quadratics in sqrt(n + 1) give for A^2 and omega^2 (no condition of a law enters), then set free (at --m harmonics up to here).  A root that is
                                                       already in OUT, or far from the point, is refused (--stay starts from the solution below itself: must be refused)
     ladder_climb.py ladder OUT n M1,M2,... J          the solved state n at each M in turn, as OUT/nN_Mm.txt, and the last one as OUT/nN.txt
-    ladder_climb.py verify OUT n ...                  the solved state n at J + 30 and at J + 30 with 0.8 a, and its residual by conv_v.py: one row of OUT/verify.csv
+    ladder_climb.py verify OUT n ... [--m=25]         the solved state n (or its rung at --m harmonics) at J + 30 and at J + 30 with 0.8 a, and its residual by conv_v.py: one row of OUT/verify.csv
     ladder_climb.py again OUT n M J TAG [--a=1.1] [--r=0.8]     the solved state n once more at other M, J or a (times the old a, or r times 4 s0), as OUT/nN_TAG.txt
                                                       J = 0 in walk, ladder and again: the order that the function order() asks for
     ladder_climb.py residual OUT                      each state in the equations of conv_v.py, which shares no code with ladder_newton (its phase: Re Y_(0,1) = 0); exit 1 above 1e-10
     ladder_climb.py count OUT n0 n1 M J [--width=3] [--points=10]     the zeros of g(A, omega) in a loop around solutions n0..n1, by its winding number
+    ladder_climb.py solutions OUT ...                 data/ladder_law_solutions.csv from the verify.csv of each OUT (a later OUT replaces the row of an earlier one)
     ladder_climb.py table OUT [--write=CSV]           omega, A, <F^2>/2, k, gR, gI of every state in OUT"""
 import cmath
 import csv
@@ -143,11 +144,12 @@ def reside(p, s=1.0): M, J, a, w, Y, Z = read(p); c = ConvV(M, J, a, 0.0); q = 1
 
 
 def verify(out, n):
-    p = f"{out}/n{n}.txt"; M, J, a, w, Y, Z = read(p); d = delta(p); got = []; mp = law.mp
+    p = f"{out}/n{n}.txt"; f = f"{out}/n{n}_M{OPT['m']}.txt" if "m" in OPT else p; M, J, a, w, Y, Z = read(f); d = delta(f); got = []; mp = law.mp
     for tag, j, b in (("J", J + 30, a), ("a", J + 30, 0.8 * a)):
         Y1, Z1 = (fit(F if b == a else revar(F, a, b, j), M, j) for F in (Y, Z)); q = f"{out}/v{n}_{tag}.txt"; print(f"solution {n}: M {M} J {j} a {b:.6f}", flush=True); write(f"{out}/start{n}.txt", M, j, b, w, Y1, Z1)
         if not solve(f"{out}/start{n}.txt", q): sys.exit(1)
         got.append(delta(q) - d)
+    M, J, a, w, Y, Z = read(p); d = delta(p)
     lad = sorted((read_M(f), f) for f in glob.glob(f"{out}/n{n}_M*.txt")); steps = [(m, delta(f)) for m, f in lad]; mp.mp.dps = 30
     ch = " ".join(f"{m1}:{mp.nstr(d1 - d0, 3)}" for (m0, d0), (m1, d1) in zip(steps, steps[1:])); L, k, s0 = quantities(w, Y[0])
     row = [n, M, J, f"{a:.8f}", mp.nstr(d, 26), f"{Y[0, 0].real:.14f}", ch, mp.nstr(got[0], 3), mp.nstr(got[1], 3), f"{reside(p):.1e}", mp.nstr(d - mp.mpf(CERTIFIED[n]), 3) if n in CERTIFIED else "", f"{np.abs(Y[:, -1]).max() / np.abs(Y[0]).max():.1e}"]; mp.mp.dps = 15
@@ -157,6 +159,15 @@ def verify(out, n):
         if new: c.writerow(["solution", "M", "J", "a", "Delta", "A", "Delta_change_at_each_M", "change_J_plus_30", "change_J_plus_30_a_times_0.8", "residual_by_conv_v", "minus_certified", "last_harmonic_over_first"])
         c.writerow(row)
     print(*row, flush=True)
+
+
+def solutions(dirs):
+    R = {}
+    for d in dirs:
+        for r in csv.DictReader(open(f"{d}/verify.csv")):
+            n, M = int(r["solution"]), int(r["M"]); w, Y = (read(f"{d}/n{n}.txt")[i] for i in (3, 4)); L, k, _ = quantities(w, Y[0]); ch = r["Delta_change_at_each_M"].split()
+            R[n] = [n, M, r["J"], r["a"], repr(float(w)), r["Delta"], r["A"], repr(float(L)), repr(float(k)), "/".join([str(min(read_M(f) for f in glob.glob(f"{d}/n{n}_M*.txt")))] + [c.split(":")[0] for c in ch]), ch[-1].split(":")[1] if ch else "", r["change_J_plus_30"], r["change_J_plus_30_a_times_0.8"], r["residual_by_conv_v"], r["minus_certified"]]
+    with open(f"{HERE}/data/ladder_law_solutions.csv", "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "M", "J", "a", "omega", "Delta", "A", "half_mean_F2", "k", "M_solved", "Delta_change_at_last_M", "Delta_change_J_plus_30", "Delta_change_J_plus_30_a_times_0.8", "residual_by_conv_v", "Delta_minus_certified"]] + [R[n] for n in sorted(R)])
 
 
 def read_M(p): return int(open(p).readline().split()[0])
@@ -223,6 +234,7 @@ if __name__ == "__main__":
     elif v[:1] == ["again"]: again(v[1], int(v[2]), int(v[3]), int(v[4]), v[5])
     elif v[:1] == ["walk"]: walk(v[1], *map(int, v[2:5]))
     elif v[:1] == ["ladder"]: ladder(v[1], int(v[2]), v[3], int(v[4]))
+    elif v[:1] == ["solutions"]: solutions(v[1:])
     elif v[:1] == ["verify"]: [verify(v[1], int(n)) for n in v[2:]]
     elif v[:1] == ["residual"]: residual(v[1])
     elif v[:1] == ["count"]: count(v[1], *map(int, v[2:6]))
