@@ -8,9 +8,10 @@ import DSS.NKCheb
 import DSS.NKBern
 import DSS.NKSzego
 import DSS.NKBoxStep
+import DSS.NKFinalReal
 
 /-!
-Axioms of the theorems of `DSS/NKReal.lean`, `NKFieldWF.lean`, `NKCenterData.lean`, `NKCenters.lean`, `NKNodes.lean`, `NKSmooth.lean`, `NKCheb.lean`, `NKBern.lean`, `NKSzego.lean`, `NKBoxStep.lean`
+Axioms of the theorems of `DSS/NKReal.lean`, `NKFieldWF.lean`, `NKCenterData.lean`, `NKCenters.lean`, `NKNodes.lean`, `NKSmooth.lean`, `NKCheb.lean`, `NKBern.lean`, `NKSzego.lean`, `NKBoxStep.lean`, `NKFinalReal.lean`
 (#1329, leanreal, proof/FORMAL.md rows 64 to 66). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leanreal.lean
@@ -374,4 +375,13 @@ open DSS.NKNodes DSS.NKCheb
 #print axioms nodes_to_box_weak
 #print axioms nodes_to_box_sharp
 end DSS.NKBoxStep
+
+-- NKFinalReal
+namespace DSS.NKFinalReal
+open Metric Set DSS.NKAlgebra DSS.NKConcrete DSS.NKCert DSS.NKBox DSS.NKStored DSS.NKCenterData DSS.NKNumbers
+  DSS.NKCertificate DSS.NKReal DSS.NKCenters DSS.NKFieldWF
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms BoxHypN.toBoxHyp
+#print axioms certificate_poly_numbers
+end DSS.NKFinalReal
 
