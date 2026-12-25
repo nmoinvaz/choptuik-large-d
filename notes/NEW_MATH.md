@@ -235,3 +235,8 @@ This section is the working record, failures included. Nothing above rests on it
   |d| sin(πr²/2 − 3π/4 + O(1/r)). *Forecast:* **r_j² = 2j − 5/2 + b/√j + ...**, so r_j² − 2j tends to −2.5 exactly. (Known when writing: 13 members, r_13² = 23.9229; a guess by eye gave −2.55.)
   - By the same reason the sign of Theorem 2's limit should flip at n = 2m + 1/2 + O(1/√n), never at an integer once n is large. (Known: flips up to 16.2697.)
   - *Fails if* extrapolation of more members misses −2.5 by more than its own spread.
+  - **Outcome, 05:53 UTC: holds.** Ten members, j = 16 to 128 (r_128² = 253.6214), extrapolated in powers of 1/r: −2.4999998, and −2.4999998, −2.5000008, −2.5000039 with the first ones left out.
+- **2026-12-25 05:55 UTC, one rule for every D, from the same calculation, before any member is computed at D above 14 or any flip above 16.27.** With u = (1 + w)² and T = (u − F)/√u the plane system is
+  [(1 − Q)u(u − 1) + Q(u − F)²](2uF_u − F) = n u²(F − 1), and at D = ∞ (u/Q for u) (F² − u)(2uF_u − F) = r²u²(F − 1). The large parameter is r² = nQ in both. *Forecast:* the smooth members are at
+  **N = (D − 2)/2 + m + 3/4 + b(Q)/r + O(1/r²)**, m whole, b linear in Q with the D = ∞ value at Q = 0; and the flips of Theorem 2's limit are at n = 2m + 1/2 − 2b(1)/√n.
+  Hence R_k keeps one sign, and there are infinitely many members, at every large integer D. *Fails if* members at n = 40 and 100 leave the rule by more than about 2/r².
