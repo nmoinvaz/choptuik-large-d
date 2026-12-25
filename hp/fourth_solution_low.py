@@ -31,7 +31,7 @@ grade), which checks the equations and is no second value, and "value" otherwise
 
 For another solution in the same raw layout: --solution=N names it, --cols=8 writes the first eight columns, --line=Delta
 tests the rows' own Delta in place of the 32-point values, --error=largest takes the error of largest() in place of the one
-below, and --bump sets the size of --mutate=bump.
+below, --also=S.npz,... adds another solver's states to largest()'s checks and no row, and --bump sets the size of --mutate=bump.
 
 `table` exits 1 when a D's value (on 32 points for Gundlach's form, so that one grid is compared) is farther than
 --bar (1e-7) from the polynomial in 1/(D-2) through its neighbours' (the ends are not checked), when the two forms
@@ -134,7 +134,15 @@ def table(raw):
     return rows
 
 
-def largest(raw, rows):
+def alone(path):
+    """(D, M, kf, Delta) of a state without a record"""
+    import numpy as np
+    with np.load(path) as d:
+        m = json.loads(str(d["meta"]))
+        return mp.mpf(m.get("D_str") or m["D"]), int(m["M"]), int(m["kfreeze"]), mp.fsum(float(d[k][-1]) for k in d.files if k != "meta")
+
+
+def largest(raw, rows, also=()):
     """Each row's error for --error=largest: the larger of the change from two free harmonics fewer on its grid, and the change of
     Delta between its grid and the next one at its D, or where only the coarser grid was solved, at the nearest D in 1/(D-2)
     with a grid finer than the row's. A row with neither check has none."""
@@ -142,6 +150,8 @@ def largest(raw, rows):
     for path, rec, meta in states(raw):
         if meta is not None:
             solved.setdefault(mp.mpf(rec["D"]), {})[int(rec["M"]), int(rec["kf"])] = mp.mpf(rec["Delta"])
+    for D, M, kf, Delta in map(alone, also):                        # another solver's states: they check rows and make none
+        solved.setdefault(D, {})[M, kf] = Delta
     finer = {}                                                      # (M, D): |Delta on the next grid - Delta on M|
     for D, by in solved.items():
         on = {M: by[M, max(k for m, k in by if m == M)] for M in {m for m, _ in by}}
@@ -220,7 +230,7 @@ def main():
     rows = table(raw)
     solution, cols, line = opt.get("solution", "4"), int(opt.get("cols", len(COLS))), opt.get("line", "walk")
     if opt.get("error") == "largest":
-        largest(raw, rows)
+        largest(raw, rows, [p for p in opt.get("also", "").split(",") if p])
     if not rows:
         raise SystemExit(f"{raw}: no solved points")
     if opt.get("mutate") == "bump":
