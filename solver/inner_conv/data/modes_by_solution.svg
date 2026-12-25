@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="677" viewBox="0 0 900 677" font-family="system-ui, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="663" viewBox="0 0 900 663" font-family="system-ui, sans-serif">
 <style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
-<rect width="900" height="677" fill="#fcfcfb"/>
+<rect width="900" height="663" fill="#fcfcfb"/>
 <text x="70.0" y="24.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Eigenvalues of the perturbations of echoing solutions 1, 2, 3 at D = ∞</text>
 <text x="70.0" y="40.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Re λ ≥ −1.5, |Im λ| ≤ ω, the largest block of each solution; right of the dashed line: the count. Numerical evidence.</text>
 <line x1="158.7" y1="70.0" x2="158.7" y2="550.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -57,6 +57,5 @@
 <g><polygon points="596.0,595.5 602.5,602.0 596.0,608.5 589.5,602.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3: 7, double-double</title></g>
 <text x="608.0" y="606.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 3: 7, double-double</text>
 <text x="70.0" y="628.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">Filled: within 1e-4 (float64) or 1e-6 (double-double) of the next smaller block. Open: not. Shared eigenvalues are set side by side.</text>
-<text x="16.0" y="665.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz, 32 GB, Windows 11 10.0.26200</text>
-<text x="16.0" y="651.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">data/modes_by_solution.csv (modes_all_csv.py)  ·  mode_second.py --direct, --prec=dd</text>
+<text x="16.0" y="651.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">data/modes_by_solution.csv (modes_all_csv.py)  ·  mode_second.py --direct, --prec=dd  ·  Apple M5 Pro, 48 GB, macOS 27.2.1</text>
 </svg>
