@@ -641,7 +641,7 @@ section 14.
 | [41/10000, 21/5000] | 0 to 4 of 5 | 9 | 1/8000 | 11 | 10.5 GB |
 
 The disc shrinks as e grows, so that it stays within the reach of Lemma 1 (below). DF's interpolation error grows as the
-disc gets close to the interval. Its part of Z is 1×10⁻⁴ on intervals 6 to 9, 8×10⁻⁴ on 10 to 15, and 0.013 on [1/250,
+disc gets close to the interval. Its part of Z is 1×10⁻⁴ on intervals 6 to 9, 8×10⁻⁴ on 10 to 15, 0.013 on [1/250,
 41/10000], where the disc is 10 half-widths, and 9×10⁻⁴ on [41/10000, 21/5000]. The Newton residual at the nodes of the
 three new centers is at most 2.1×10⁻²⁵.
 
@@ -649,8 +649,8 @@ three new centers is at most 2.1×10⁻²⁵.
 
 | e | D | intervals | Z | Y₀ | Z₂ | r_min | r_max | Δ = 2π/ω at the upper e |
 |---|---|---|---|---|---|---|---|---|
-| [9/2500, 1/250] | 252 to 279.78 | 10 | 0.9430 | 1.19×10⁻¹⁴ | 2.30×10¹⁰ | 2.18×10⁻¹³ | 2.48×10⁻¹² | 1.684632670448 ± 1.9×10⁻¹³ |
-| [1/250, 41/10000] | 245.90 to 252 | 2 | 0.9668 | 1.26×10⁻¹⁴ | 2.43×10¹⁰ | 4.51×10⁻¹³ | 1.36×10⁻¹² | 1.685632227529 ± 5.3×10⁻¹³ |
+| [9/2500, 1/250] | 252 to 279.77 | 10 | 0.9430 | 1.19×10⁻¹⁴ | 2.30×10¹⁰ | 2.18×10⁻¹³ | 2.48×10⁻¹² | 1.684632670448 ± 1.9×10⁻¹³ |
+| [1/250, 41/10000] | 245.91 to 252 | 2 | 0.9668 | 1.26×10⁻¹⁴ | 2.43×10¹⁰ | 4.51×10⁻¹³ | 1.36×10⁻¹² | 1.685632227529 ± 5.3×10⁻¹³ |
 | [41/10000, 21/5000] | 240.10 to 245.90 | 5 | 0.9663 | 1.32×10⁻¹⁴ | 2.57×10¹⁰ | 4.74×10⁻¹³ | 1.31×10⁻¹² | 1.686630891318 ± 6.8×10⁻¹³ |
 
 The joins of section 10 pass at 9/2500, 1/250 and 41/10000, where the centers differ by at most 2.6×10⁻²⁵, and at every
