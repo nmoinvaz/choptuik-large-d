@@ -31,6 +31,11 @@ kw = dict(a.lstrip("-").split("=", 1) if "=" in a else (a.lstrip("-"), "") for a
 LEG = re.compile(r"\bD (\S+) M (\d+) Delta (\S+) theta \S+ step \S+ top (\S+) ends .*constraint ([^;]+); leg (\d+) s")
 HIGHER = re.compile(r"^ *(?:\S+ +)?M (\d+) Delta ([^;]+);.*constraint (\S+), top quarter of harmonics (\S+),.*?; ([\d.]+) s")
 
+# the later walk prints a point on five lines: its D and M, Newton, the bounds, and SOLVED with Delta
+AT = re.compile(r"^\[ *[\d.]+ s\] D (\S+) M (\d+) kc")
+BOUNDS = re.compile(r"^ *prediction off by \S+; constraint (\S+), top quarter of harmonics (\S+),")
+POINT = re.compile(r"^\[ *[\d.]+ s\] SOLVED D (\S+) Delta (\S+) next step")
+
 
 def rows(path):
     if not os.path.exists(path):
@@ -49,8 +54,15 @@ def place(D):
 
 
 def read(sol, path):
-    secs = size = D = None
+    secs = size = D = at = bounds = None
     for line in open(path):
+        m = AT.search(line)
+        if m:
+            at, bounds = m, None
+        bounds = BOUNDS.search(line) or bounds
+        m = POINT.search(line)
+        if m and at and bounds and at[1] == m[1]:
+            yield dict(solution=sol, **place(m[1]), M=int(at[2]), Delta=m[2], constraint=bounds[1], top_harmonics=bounds[2], seconds=secs)
         m = LEG.search(line)
         if m:
             D = m[1]
