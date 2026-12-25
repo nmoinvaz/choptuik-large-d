@@ -20,7 +20,7 @@ scripts). The points above are in [LOW_D_LIMIT.md](LOW_D_LIMIT.md).
 Here ε = √(D − 3), W = ε ω₁, M is the number of points in t, g = −dε/dΔ and Q = −g/(dg/dΔ). 1/g is the size of Δ's slope
 in ε, so Δ rises fastest per unit of ε where g is smallest.
 
-![Δ of the first solution against D − 3](../solver/rt/rt_low_end.svg)
+![Δ of the first solution at every D, from 3 to 4, and stretched toward 3](../solver/rt/rt_low_end.svg)
 
 (`python3 solver/rt/rt_low_end.py --plot`)
 

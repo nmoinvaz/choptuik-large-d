@@ -4,7 +4,7 @@
     python3 solver/rt/rt_low_end.py [TABLE.csv] [--M=128] [--below=0.0027]     solver/rt/rt_low_end.csv by default
     python3 solver/rt/rt_low_end.py --exact [--M=192]                          from the exact slopes alone
     python3 solver/rt/rt_low_end.py --selftest                                 planted curves and a control
-    python3 solver/rt/rt_low_end.py --plot[=FILE.svg]                          Delta against D - 3, solver/rt/rt_low_end.svg by default
+    python3 solver/rt/rt_low_end.py --plot[=FILE.svg]                          Delta at every D, and enlarged toward D = 3
 
 No law is fitted. eps(Delta) is differentiated twice through the 7, 9 and 11 nearest solved points; the spread is that of
 the three. With --exact g is the slope that rtshoot forms at each point, and Q comes from ln|g| through the 3, 4 and 5
@@ -26,6 +26,7 @@ from mpmath import mp, mpf
 
 mp.dps = 40
 HERE = os.path.dirname(os.path.abspath(__file__))
+SPAN = (1.5, 3.7)                # the echo period's range in all three panels
 
 
 def slopes(X, Y, x, n):
@@ -110,6 +111,52 @@ def selftest():
     return bad
 
 
+def frame(svg, xm, ym, y, h, ticks, xlabel):
+    """Grid, tick labels at chosen D and the axis titles of a panel; ticks: (D, position on xm)"""
+    from data_graphs import GRID, INK, INK_SOFT
+    for d, v in ticks:
+        svg.line(xm(v), y, xm(v), y + h, GRID)
+        svg.text(xm(v), y + h + 15, f"{d:,}", size=11, anchor="middle", tabular=True)
+    for v in (1.5, 2.0, 2.5, 3.0, 3.5):
+        svg.line(xm.p0, ym(v), xm.p1, ym(v), GRID)
+        svg.text(xm.p0 - 6, ym(v) + 4, f"{v:.1f}", size=11, anchor="end", tabular=True)
+    svg.line(xm.p0, y + h, xm.p1, y + h, INK_SOFT)
+    svg.line(xm.p0, y, xm.p0, y + h, INK_SOFT)
+    svg.text((xm.p0 + xm.p1) / 2, y + h + 34, xlabel, size=12, fill=INK, anchor="middle")
+    svg.add(f'<text x="{xm.p0 - 42}" y="{y + h / 2:.1f}" font-size="12" fill="{INK}" text-anchor="middle" transform="rotate(-90 {xm.p0 - 42} {y + h / 2:.1f})">echo period</text>')
+
+
+def overview(svg, y, x0, w, low):
+    """The first solution at every solved D, then D = 3 to 4 on a plain scale, each with the strip shaded that the next panel enlarges.
+    low: (D, Delta) at D <= 4. Returns the next panel's y and all points"""
+    from data_graphs import INK_SOFT, SERIES, Axis, callout, caption
+    rest = [(float(r["D"]), float(r["Delta"])) for r in csv.DictReader(open(os.path.join(HERE, "..", "..", "hp", "data", "solutions_all_D.csv")))
+            if r["solution"] == "1" and r["grade"] == "solved" and mpf(r["D"]) < 1e6]
+    P, h = sorted({round(d, 12): (d, v) for d, v in low + rest}.values()), 210
+    shade = lambda a, b: svg.add(f'<rect x="{a:.1f}" y="{y:.1f}" width="{b - a:.1f}" height="{h}" fill="{SERIES[1]}" fill-opacity="0.25"/>')
+    curve = lambda xm, ym, Q: svg.add(f'<path d="M{" L".join(f"{xm(d):.1f},{ym(v):.1f}" for d, v in Q)}" fill="none" stroke="{SERIES[0]}" stroke-width="2.4" stroke-linejoin="round"/>')
+    four, top = min(P, key=lambda q: abs(q[0] - 4)), max(P, key=lambda q: q[1])
+
+    y = caption(svg, 16, y, "1. The critical solution's echo period at every D", f"{len(P)} solved dimensions, whole numbers and between, from D = {P[0][0]:.8g} to {P[-1][0]:,.0f}. Large D is squeezed together.") + 2
+    xl, ym = Axis(0.93, 1.25e5, x0, x0 + w, log=True), Axis(*SPAN, y + h, y)
+    shade(xl(1), xl(2))
+    frame(svg, xl, ym, y, h, [(d, d - 2) for d in (3, 4, 5, 6, 8, 10, 20, 50, 100, 1000, 10000, 100000)], "dimension of spacetime D")
+    curve(lambda d: xl(d - 2), ym, P)
+    callout(svg, xl(four[0] - 2), ym(four[1]), f"D = 4, Choptuik's case: {four[1]:.4f}", 60, 6)
+    svg.text(xl(2) + 10, ym(1.68), "enlarged in 2", 12, SERIES[1], "start")
+    svg.text(x0 + w - 6, ym(P[-1][1]) - 10, f"{P[-1][1]:.4f} at D = {P[-1][0]:,.0f}", 12, INK_SOFT, "end")
+
+    y = caption(svg, 16, y + h + 72, "2. D = 3 to 4, on an ordinary scale", "Equal steps in D. All of the fall and the rise next to D = 3 is squeezed against the left edge.") + 2
+    xm, ym = Axis(2.985, 4.015, x0, x0 + w), Axis(*SPAN, y + h, y)
+    shade(xm(3), xm(3.1))
+    frame(svg, xm, ym, y, h, [(v, v) for v in (3, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 4)], "dimension of spacetime D")
+    curve(xm, ym, [q for q in P if q[0] <= 4])
+    callout(svg, xm(top[0]), ym(top[1]), f"highest: {top[1]:.4f} at D = {top[0]:g}", -30, 50)
+    svg.text(xm(3.1) + 10, ym(1.68), "enlarged in 3", 12, SERIES[1], "start")
+    print(f"overview: {len(P)} solved D, {P[0][0]:.12g} to {P[-1][0]:g}; D 4: {four[1]:.10f}; highest {top[1]:.10f} at D {top[0]:g}")
+    return y + h + 72, P
+
+
 def plot(path, dest):
     """Delta of the first solution against D - 3 from data/rt_values.csv and, at 192 points and more, from the table, with the
     values and the fit in print (hp/data/published_lowD_table.csv, its sources; the fit: Eq. (110) of arXiv:2602.10185); prints what it draws"""
@@ -126,20 +173,23 @@ def plot(path, dest):
     print_ = [(float(mpf(r["D"]) - 3), float(r["Delta" if "Delta" in r else "value"]), float(r["err"] or 0), r["source"]) for r in
               csv.DictReader(open(os.path.join(HERE, "..", "..", "hp", "data", "published_lowD_table.csv"))) if r["quantity"] == "Delta" and mpf(r["D"]) > 3]
     kinds = [(256, "triangle", SERIES[3]), (192, "circle", SERIES[0]), (128, "square", SERIES[1]), (96, "diamond", SERIES[2]), (64, "cross", SERIES[4])]
-    svg, x0, w, h = Svg(860), 78, 740, 380
-    y = caption(svg, 16, 26, "The critical solution's echo period as D goes to 3", "Read it from right to left: D = 4 is at the right end, and each step of 10 to the left is ten times closer to D = 3. Color: points in t.")
+    svg, x0, w, h = Svg(860), 78, 740, 340
+    y, every = overview(svg, 26, x0, w, [(3 + a, d) for a, d, _ in P])
+    y = caption(svg, 16, y, "3. D = 3 to 3.1, stretched toward D = 3", "Read it from right to left: each labeled step to the left is ten times closer to D = 3. Color: points in t.")
     legend(svg, x0 + w, y - 4, [(f"{m} points", c) for m, _, c in kinds] + [("in print", INK_SOFT)])
     y += 16
-    xm, ym = axes(svg, x0, y, w, h, (4e-6, 1.3, "log"), (1.8, 3.6), "D - 3, log scale (D = 3 itself is never reached)", "echo period", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}")
-    svg.add(f'<path d="M{" L".join(f"{xm(a):.1f},{ym(d):.1f}" for a, d, _ in P)}" fill="none" stroke="{INK_SOFT}" stroke-width="1.2"/>')
+    xm, ym = axes(svg, x0, y, w, h, (4e-6, 0.115, "log"), SPAN, "dimension of spacetime D (D = 3 itself is never reached)", "echo period", xfmt=lambda v: f"{3 + v:g}" if f"{v:e}"[0] == "1" else "", yfmt=lambda v: f"{v:.1f}")
+    svg.add(f'<rect x="{x0}" y="{y:.1f}" width="{xm(0.1) - x0:.1f}" height="{h}" fill="{SERIES[1]}" fill-opacity="0.07"/>')
+    svg.add(f'<path d="M{" L".join(f"{xm(d - 3):.1f},{ym(v):.1f}" for d, v in every if d <= 3.1125)}" fill="none" stroke="{INK_SOFT}" stroke-width="1.2"/>')
     fit = [(a, 3.88 * a ** 0.15) for a in (10 ** (i / 20 - 2.3) for i in range(37))]
-    svg.add(f'<path d="M{" L".join(f"{xm(a):.1f},{ym(d):.1f}" for a, d in fit if 1.8 < d < 3.6)}" fill="none" stroke="{INK_SOFT}" stroke-width="1.6" stroke-dasharray="6 4"/>')
-    svg.text(xm(0.0095), ym(1.845), "published fit, 3.88 (D - 3)^0.15", 12, INK_SOFT, "start")
+    svg.add(f'<path d="M{" L".join(f"{xm(a):.1f},{ym(d):.1f}" for a, d in fit if SPAN[0] < d and a <= 0.1125)}" fill="none" stroke="{INK_SOFT}" stroke-width="1.6" stroke-dasharray="6 4"/>')
+    svg.text(xm(0.0052), ym(1.6), "published fit, 3.88 (D - 3)^0.15", 12, INK_SOFT, "start")
     svg.text(xm(0.0225), ym(2.06), "Bland 2007", 12, INK_SOFT, "start")
     ya, xa = ym(3.4), xm(3e-4)
     svg.line(xa, ya, xa - 120, ya, INK_SOFT, 1.6)
     svg.add(f'<path d="M{xa - 128:.1f},{ya:.1f} l10,-5 v10 z" fill="{INK_SOFT}"/>')
     svg.text(xa + 8, ya + 4, "toward D = 3", 13, INK_SOFT, "start")
+    print_, P = [p for p in print_ if p[0] < 0.115], [p for p in P if p[0] < 0.115]
     for a, d, e, src in print_:
         if src.startswith("Bland"):
             svg.line(xm(a), ym(d - e), xm(a), ym(d + e), INK_SOFT, 2)
@@ -157,7 +207,7 @@ def plot(path, dest):
     callout(svg, xm(low[0]), ym(low[1]), "smallest: 1.9170 near D 3.00115", -40, -60)
     end = max(P[:20], key=lambda p: p[1])
     callout(svg, xm(end[0]), ym(end[1]), f"last point: {end[1]:.4f} at D {3 + end[0]:.8g}", 40, -34)
-    out = footnote(svg, ["solver/rt/data/rt_values.csv, rt_low_end.csv; in print: hp/data/published_lowD_table.csv"], host_specs(), [], y + h + 44, "https://github.com/nmoinvaz/choptuik-large-d")
+    out = footnote(svg, ["rt_values.csv, rt_low_end.csv, solutions_all_D.csv; in print: published_lowD_table.csv"], host_specs(), [], y + h + 44, "https://github.com/nmoinvaz/choptuik-large-d")
     with open(dest, "w") as f:
         f.write(svg.finish(out))
 
