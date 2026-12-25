@@ -653,7 +653,7 @@ Here $\kappa=\infty$, that is $k=1$ and $N=\infty$: the limit recursion \eqref{e
 \end{equation}
 Now $\omega=\frac n2(z-\ln\zeta)$, the strip is $\im\omega>-\frac{\pi n}2$ without the slit, the top line is gone, and $w\to0$ is
 $\zeta\approx-\frac1{2w}\to\infty$. The solution $f_1$ of Step 2 is real on the upper side of the slit, that is for $w<0$.
-It exists for every $n>1$, since Lemma~\ref{lem:koebe} holds with $d=|\omega|$ above the slit (Appendix~\ref{app:real}, item 1).
+It exists for every $n>1$, since Lemma~\ref{lem:koebe} holds with $d=|\omega|$ on $\Omega_1$ (Appendix~\ref{app:real}, item 1).
 
 \begin{lemma}\label{lem:stokes}
 On $w>0$, as the limit from $\im w>0$, $f_1$ gives $\im\psi=s\,w^{\frac n2-2}\e^{-n/(4w)}(1+O(w))$ with a real number $s$, and
@@ -711,8 +711,9 @@ phase from the tip to $|s|=4.5$. In each of 128 pieces of $0\le\varepsilon\le0.0
 \emph{2. No singular point in between.} Item 1 starts from the values at the tip, which come from integrating
 \eqref{eq:short} along the real axis from $s=3.4$. The contraction defines the solution further out. The two are one function
 if the sector $0\le\arg s\le\frac\pi4$ holds no singular point. Let $G$ be the set $\frac14s^4=x+\iu y$ with $-36\le x\le24$,
-$0\le y\le22$. (These $x$ and $y$ belong to $\frac14s^4$, not to $\omega$.) Its three outer edges, and the axis and the ray beyond
-it, lie where $\re\omega-\im\omega\le-16\sqrt2$, and the contraction of Step 2 needs no more than that. Four families of paths
+$0\le y\le22$. (These $x$ and $y$ belong to $\frac14s^4$, not to $\omega$.) On its three outer edges, and on the axis and the ray
+beyond it, $\im\omega\ge16$, or $\im\omega\ge0$ and $\re\omega\ge16$, or $\re\omega-\im\omega\le-16\sqrt2$. The contraction of Step 2 needs
+no more than that, since its path then keeps $|\omega|\ge16$. Four families of paths
 cover $G$: arcs from the axis to the ray for $|s|\le2.42$, lines from $x=24$ to $x=7.25$ for $0\le y\le4$, lines from $x=24$ to
 $x=-36$ for $4\le y\le22$, and paths from the ray at $x=-7.25$ up and on to $x=-36$ for $0\le y\le4$. The program encloses the
 solution along whole strips of such paths, for each of 32 pieces of $|\varepsilon|\le0.0317$. Neighboring families overlap in connected
@@ -757,7 +758,8 @@ Fix $n>1$ and let $\kappa\to\infty$, so $k\to1$ and $L\to\infty$.
  analytic in $n$. For $1<n<4$ all $a_j$ of \eqref{eq:limit} are positive and the series diverges, so $S(n)$ is not zero
  there and its zeros are isolated. For large $n$, Steps 1, 2 and 5 at $\kappa=\infty$ give $\delta\ne0$. So finitely many
  exceptions are left. By Appendix~\ref{app:tip}, for $n\ge996$ the rate of $h_c-h_1$ is finite on the whole path from the
- tip, where the two solutions differ. So there is no exception with $n\ge996$.\qed
+ tip, where the two solutions differ. So there is no exception with $n\ge996$. There is none with $n\le4$ by part (a) and
+Proposition~\ref{prop:late}.\qed
 \end{enumerate}
 
 \begin{thebibliography}{99}

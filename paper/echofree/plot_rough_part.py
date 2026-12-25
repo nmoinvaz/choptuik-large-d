@@ -19,7 +19,7 @@ for k in range(2, 7):
     for _ in range(40): m = (a + b) / 2; a, b = (m, b) if (P.gap(n, m) < 0) == (P.gap(n, a) < 0) else (a, m)
     zeros.append((a + b) / 2); print(f"l {k}: R_l {2 * s:.6g}, C at both ends {ys[0]:+.3g} {ys[-1]:+.3g}, zero at N = {zeros[-1]:.6f}, k^2 = {1 - 1 / zeros[-1]:.6f}")
 svg = G.Svg(860, surface="#ffffff"); G.caption(svg, 24, 30, "Between two neighboring integers the term that is not smooth vanishes", "D = 4; each branch divided by ½R at the left integer; cut off at 14")
-xm, ym = G.axes(svg, 78, 74, 740, 330, (2, 7), (-CLIP, CLIP), "N = 1/(1 − k²)", "C(N), coefficient of the term that is not smooth", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}".replace("-", "−"))
+xm, ym = G.axes(svg, 78, 74, 740, 330, (2, 7), (-CLIP, CLIP), "N = 1/(1 − k²)", "(solution − analytic curve) / wᴺ, at a small w", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}".replace("-", "−"))
 svg.line(xm(2), ym(0), xm(7), ym(0), G.INK_SOFT, 1.5)
 for k in range(3, 7): svg.line(xm(k), ym(-CLIP), xm(k), ym(CLIP), G.INK_SOFT, 1)
 for k, xs, ys in rows:
