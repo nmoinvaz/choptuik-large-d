@@ -4,6 +4,7 @@ hp/data/corrector_attempts.csv,hp/kantorovich_log.py,cd hp && python3 kantorovic
 hp/data/i1153_sigma_by_M.csv,hp/i1153/sigma_by_M.py,cd hp && python3 i1153/sigma_by_M.py DIR data/i1153_sigma_by_M.csv,DIR is I1153-mm5/out/weak of the raw-data repository
 hp/data/i1153_weak_rule.csv,hp/i1153/weak_rule_csv.py,cd hp && python3 i1153/weak_rule_csv.py DIR data/i1153_weak_rule.csv,DIR is I1153-dh610/nh/D3.010875 of the raw-data repository
 hp/data/ladder_compare.csv,hp/ladder_pattern.py,cd hp && python3 ladder_pattern.py compare,ladder_solutions.csv's rows beside solutions_all_D.csv's best rows where M or Delta differ
+hp/data/ladder_null.csv,hp/ladder_pattern.py,cd hp && python3 ladder_pattern.py null,"the ladder's solves of the first solution (D 46, 52) against delta_all.csv"
 hp/data/ladder_pattern.csv,hp/ladder_pattern.py,"cd hp && python3 ladder_pattern.py --at=46,74 --out=data/ladder_pattern.csv","from data/ladder_solutions.csv, delta_all.csv and second_solution_low.csv; kind is solved, interpolated, check (a solution predicted from the k below it, beside its solved value) or predicted"
 hp/data/ladder_smooth.csv,hp/ladder_pattern.py,cd hp && python3 ladder_pattern.py smooth,leave-one-out misfit of Delta in 1/(D - 2) for solutions 3 to 7; exit 1 if the third's exceeds 1e-6
 hp/data/ladder_solutions.csv,hp/ladder_table.py,cd hp && python3 ladder_table.py write RAW/I1326-ladder -o data/ladder_solutions.csv,RAW is the raw-data clone; the records are ladder_reduce.py's and ladder_solve.py's OUT.npz.jsonl in its I1326-ladder folder

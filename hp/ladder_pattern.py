@@ -5,6 +5,7 @@
     python3 ladder_pattern.py --selftest [--mutate=order]                                 exit 0; with --mutate=order exit 1
     python3 ladder_pattern.py smooth [--k=4] [--tol=1e-6] [--require=third] [--mutate=bump]   data/ladder_smooth.csv
     python3 ladder_pattern.py compare                                                     data/ladder_compare.csv
+    python3 ladder_pattern.py null [--mutate=shift]                                       data/ladder_null.csv; exit 0; with --mutate=shift 1
 
 Reads data/ladder_solutions.csv (solutions 3 to 7, and the first and second at some D), data/delta_all.csv (the first's Delta),
 and data/second_solution_low.csv (the second's Delta and A, the first's A from D 80). At each D in --at the table has, for each
@@ -23,6 +24,10 @@ rows of ladder_solutions.csv with the most harmonics. A misfit that alternates i
 truncations. Exit 1 when a solution of --require has a misfit above --tol; --mutate=bump adds 1e-3 to the third solution at D 54 first,
 and must fail. compare sets those rows beside the rows of solutions_all_D.csv for the same solution and D (kept for the own-tail
 solves and the finer grids) where the two differ in M or in value: it is a table, it decides nothing.
+
+null is the ladder's own control: its solves of the first solution (D 46 and 52 in ladder_solutions.csv) against the polynomial in 1/(D - 2)
+through the 6 nearest rows of delta_all.csv (err below 1e-12). The difference must be within the row's delta_error (exit 1 if not);
+--mutate=shift moves the ladder's values by 1e-9 and must fail.
 
 --selftest runs the same code on a made table whose Delta, A and h3/A are cubics in 1/(n + 1): the prediction must equal the
 cubic to 1e-10 for k = 4. --mutate=order exchanges the numbers 5 and 6 first, and the misfit must then exceed 1e-10 (exit 1).
@@ -226,6 +231,33 @@ def compare(o):
     return 0
 
 
+def null(o):
+    pts = []
+    for r in read("delta_all.csv"):
+        D = D_mp(r, r.get("kind") or "direct")
+        if 40 < D < 58 and r.get("err") and float(r["err"]) < 1e-12:
+            pts.append((1 / (D - 2), total(r)))
+    shift = mp.mpf("1e-9") if o.get("mutate") == "shift" else 0
+    rows, bad = [], 0
+    for r in read("ladder_solutions.csv"):
+        if r["solution"] != "known":
+            continue
+        D = mp.mpf(r["D"])
+        ref = lagrange(pts, 1 / (D - 2), 6)
+        diff = mp.mpf(r["Delta"]) + shift - ref
+        ok = abs(diff) <= mp.mpf(r["delta_error"])
+        bad += not ok
+        rows.append(dict(D=r["D"], M=r["M"], released=r["released"], ladder_Delta=mp.nstr(mp.mpf(r["Delta"]) + shift, 22), delta_all_Delta=mp.nstr(ref, 22),
+                         difference=mp.nstr(diff, 3), delta_error=r["delta_error"], within="yes" if ok else "no"))
+        print(f"known at D {r['D']}: ladder minus delta_all {mp.nstr(diff, 3)}, the row's delta_error {r['delta_error']}: {'within' if ok else 'NOT within'}")
+    cols = ["D", "M", "released", "ladder_Delta", "delta_all_Delta", "difference", "delta_error", "within"]
+    with open(o.get("out", os.path.join(DATA, "ladder_null.csv")), "w", newline="") as fh:
+        w = csv.DictWriter(fh, cols, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    return 1 if bad else 0
+
+
 def main(argv):
     o = dict((a[2:].split("=", 1) + ["1"])[:2] for a in argv if a.startswith("--"))
     mp.mp.dps = 30
@@ -233,6 +265,8 @@ def main(argv):
         return smooth(o)
     if "compare" in argv:
         return compare(o)
+    if "null" in argv:
+        return null(o)
     if "selftest" in o:
         return selftest(o.get("mutate", ""))
     Ds = [float(v) for v in o.get("at", "46,74").split(",")]
