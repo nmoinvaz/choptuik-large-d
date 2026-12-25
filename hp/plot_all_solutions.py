@@ -5,7 +5,7 @@
     python3 plot_all_solutions.py [--out=data/solutions_all_D.svg]
 
 It reads delta_all, delta_tilted_lowD, stretched_walk, second_solution, second_solution_low, third_solution and third_solution_limit, ladder_solutions.csv (D 45 to 140),
-ladder_high_D.csv, third_solution_low.csv and fourth_solution_low.csv (D 47 down), all in data/, solver/rt/data/rt_values.csv and rt_large_D.csv, the values of Reiterer and Trubowitz's equations (#1328), and in solver/inner_conv/data/ conv_weak2.csv and the walks
+ladder_high_D.csv, third_solution_low.csv and fourth_solution_low.csv (D 47 down) and points_*.csv (one table per walk of solutions 3 to 8), all in data/, solver/rt/data/rt_values.csv and rt_large_D.csv, the values of Reiterer and Trubowitz's equations (#1328), and in solver/inner_conv/data/ conv_weak2.csv and the walks
 conv_walk_sol6_M17_J130.csv and conv_walk_sol7_M17_J130.csv. A solution is its number, 1 to 8, in all three tables.
 One row per solution, D and method: the row with the most released harmonics at the largest M. method: Choptuik (the Hamiltonian constraint integrated in x), Choptuik tilted (the same
 on lines tilted against x), Gundlach (the momentum constraint solved in tau), RT (Reiterer and Trubowitz's equations), fit (Gundlach's direct solves, a fit of their differences),
@@ -24,6 +24,7 @@ grade: solved; preliminary (too few grid points or released harmonics; every ser
 form past D 245.64, where its error estimate rises from 4e-11 to order 1). Choptuik's rows from D 74 up are the old chain of delta_replaced.csv: 32 points, harmonics 5 to 13 of p1 held on a fit.
 """
 import csv
+import glob
 import math
 import os
 import re
@@ -84,11 +85,12 @@ def table(*flags):
     for n, r in far.items():
         if re.fullmatch(r"n_[\d.]+(_low)?_qd", n) and r["stage_ends"] == "done":
             put("first", r["D"], r["Delta"], (2, -int(r["undetermined"])), "solver/rt/data/rt_large_D.csv", "RT", r["M"], err=max((r[c] for c in ("constraint", "first_order_estimate", "cut_spread") if r[c]), key=float), secs=r["seconds"])
-    for n, f in (("third", "third_solution_low.csv"), ("fourth", "fourth_solution_low.csv")):
+    for f in ["third_solution_low.csv", "fourth_solution_low.csv", *sorted(os.path.basename(v) for v in glob.glob(f"{d}/points_*.csv"))]:
         rows = [r for r in read(f"{d}/{f}") if r.get("grade") != "follows its seed"]
         for r in rows:
-            rt_row = r["form"] == "RT"; err = r["error"]; fine = int(r["M"]) >= (64 if rt_row else 48)
-            put(n, r["D"], r["Delta"], (3, int(r["M"]), num(r.get("kf") or r["form"])), f, "RT" if rt_row else "Gundlach", r["M"], "solved" if fine and err and float(err) < 1e-6 else "preliminary", err, r["seconds"])
+            rt_row = r["form"] == "RT"; err = r["error"]; wide = f.startswith("points_") and int(r["solution"]) < 5 and float(r["D"]) >= 45
+            fine = int(r["M"]) >= (64 if rt_row else 32 if wide else 48)
+            put(NAMES[int(r["solution"]) - 1], r["D"], r["Delta"], (3, int(r["M"]), num(r.get("kf") or r["form"])), f, "RT" if rt_row else "Gundlach", r["M"], "solved" if fine and err and float(err) < 1e-6 else "preliminary", err, r["seconds"])
     conv = os.path.join(HERE, "..", "solver", "inner_conv", "data")
     for n in (6, 7):
         for r in read(f"{conv}/conv_walk_sol{n}_M17_J130.csv"): put(NAMES[n - 1], INF if r["D"] == "inf" else r["D"], r["Delta"], (1, int(r["M"])), f"solver/inner_conv/data/conv_walk_sol{n}_M17_J130.csv", "series", r["M"], "preliminary", secs=r["seconds"])
