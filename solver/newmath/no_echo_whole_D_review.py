@@ -3,8 +3,8 @@
 with git show from that commit; nothing of them is in this tree.
 
     python no_echo_whole_D_review.py --csv=no_echo_whole_D_review.csv     # map, faults, cover, hand, ray
-    python no_echo_whole_D_review.py --part=log                           # writes no_echo_sector_pieces.csv (20 min)
-    python no_echo_whole_D_review.py --part=cert --n=2:1000 --csv=no_echo_cert_review.csv     # about 40 min
+    python no_echo_whole_D_review.py --part=log                           # writes no_echo_sector_pieces.csv (15 min)
+    python no_echo_whole_D_review.py --part=cert --n=2:1000 --csv=no_echo_cert_review.csv     # about 30 min
 
 map     the variables of part 2 from the plane equation (w + psi)^2 psi' = n((1 + w) psi - w), at random points.
 faults  their certificate of part 1 against this file's recursion, with planted faults.

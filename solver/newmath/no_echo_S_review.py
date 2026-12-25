@@ -8,7 +8,7 @@ equation, Im psi = pi S w^alpha e^(-n/(4w)) e^(B(w)), which gives S.  By Cauchy'
 a_j = S (4/n)^(j+2-n/2) Gamma(j+2-n/2) (1 + O(1/j)), so sign a_j = sign S for late j.
 This is floating point (the midpoints of flint balls), not a certificate.
 
-    python no_echo_S_review.py --csv=no_echo_S_review.csv      # n = 5..60, 100, 200, 500, 1000
+    python no_echo_S_review.py --csv=no_echo_S_review.csv      # n = 5..60, 100, 200, 500, 1000; an hour
     python no_echo_S_review.py 5 6 --mutate=alpha              # must exit 1
 
 --mutate=alpha: the exponent of w off by 1e-6, so the two radii disagree.  --mutate=coef: a_2 times 1 + 1e-6 in
