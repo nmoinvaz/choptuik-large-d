@@ -19,12 +19,13 @@ delta_all.csv and the second's also from second_solution_low.csv. --at prints ev
 --mutate=swap exchanges the third and the fourth at D 50 (--swap), and the spread must pass --tol (exit 1).
 
 points write makes data/points_1326s34.csv (#1326) from the folder's `*/walk.jsonl` (up_walk.py: solutions 3 and 4 walked up in
-D, M 32) and `m48/rows.jsonl` (the 48-point solves, already in the table's columns). `error` is the largest change among the
+D, M 32), `m48/rows.jsonl` (48-point solves, already in the table's columns) and `grid/sol<n>/D*_M48_x0.8.npz.jsonl` (sixth_grid.py's
+48-point solves: `error` is the larger of the change from the start's Delta and F times the gain). `error` is the largest change among the
 point's own checks: the last released harmonic's summed step and harmonic 13's first-order step, a size and no bound. `form` is S
 and the highest harmonic released, `constraint` the end state's max |F|. points check takes each M 32 row against the cubic in
 1/(D - 2) through the four nearest other points of its solution (the stored rows of third_solution.csv and ladder_high_D.csv
-too), and each M 48 row against the M 32 row at its D; a miss over --tol fails (exit 1). --mutate=shift adds 1e-4 to the
-largest-D M 32 row's Delta, and the check must then fail.
+too), and each M 48 row against that cubic and against the M 32 row at its D; a miss over --tol fails (exit 1). --mutate=shift adds 1e-4 to the
+largest-D row's Delta, and the check must then fail.
 """
 import csv
 import glob
@@ -126,7 +127,25 @@ def point_rows(raw):
                             error=f"{err:.1e}", constraint=f"{r['F']:.1e}", seconds=round(sum(r["stage_seconds"].values()))))
     p = os.path.join(raw, "m48", "rows.jsonl")
     out += [json.loads(line) for line in open(p)] if os.path.exists(p) else []
+    out += grid_rows(raw)
     return sorted(out, key=lambda r: (r["solution"], int(r["M"]), mp.mpf(r["D"])))
+
+
+def grid_rows(raw):
+    """sixth_grid.py's solves at 48 points: grid/sol<n>/D*_M48_x0.8.npz.jsonl, the last record of each D"""
+    best = {}
+    for p in sorted(glob.glob(os.path.join(raw, "grid", "sol*", "D*_M48_x0.8.npz.jsonl"))):
+        rows = [json.loads(line) for line in open(p) if line.strip()]
+        rows = [r for r in rows if r.get("method") == "sixth_grid" and r.get("mutate", "none") == "none"]
+        if not rows:
+            continue
+        r, sol = rows[-1], os.path.basename(os.path.dirname(p))[3:]
+        err = max(abs(mp.mpf(r["Delta"]) - mp.mpf(r["from_Delta"])), mp.mpf(r["F"]) * mp.mpf(r["gain"]))
+        row = dict(solution=sol, D=r["D"], Delta=r["Delta"], form=f"sixth_grid kf{r['kf']} x0.8", M=r["M"], error=mp.nstr(err, 2),
+                   constraint=f"{r['F']:.1e}", seconds=r["seconds"])
+        if (sol, mp.mpf(r["D"])) not in best or r["utc"] > best[sol, mp.mpf(r["D"])][0]:
+            best[sol, mp.mpf(r["D"])] = r["utc"], row
+    return [v[1] for v in best.values()]
 
 
 def stored(sol):
@@ -136,14 +155,19 @@ def stored(sol):
     for r in csv.DictReader(open(os.path.join(HERE, "data", path), newline="")):
         if r["solution"] == name and int(r["M"]) == 32 and int(float(r[key])) >= best_kf.get(r["D"], (-1,))[0] and r.get("tail", "none") in ("none", "5", ""):
             best_kf[r["D"]] = int(float(r[key])), mp.mpf(r["Delta"])
-    return {mp.mpf(d): v[1] for d, v in best_kf.items()}
+    out = {mp.mpf(d): v[1] for d, v in best_kf.items()}
+    if sol == "4":
+        for r in csv.DictReader(open(os.path.join(HERE, "data", "ladder_solutions.csv"), newline="")):
+            if r["solution"] == "fourth" and int(r["M"]) == 32 and int(r["released"]) == 5:
+                out.setdefault(mp.mpf(r["D"]), mp.mpf(r["Delta"]))
+    return out
 
 
 def points_check(rows, tol, mutate):
     """the misses of the points against their neighbors' curves, worst first; (misses, failed)"""
     rows = [dict(r) for r in rows]
     if mutate == "shift":
-        top = max((r for r in rows if int(r["M"]) == 32), key=lambda r: mp.mpf(r["D"]))
+        top = max(rows, key=lambda r: mp.mpf(r["D"]))
         top["Delta"] = mp.nstr(mp.mpf(top["Delta"]) + mp.mpf("1e-4"), 30)
     misses = []
     for sol in sorted({r["solution"] for r in rows}):
@@ -153,8 +177,12 @@ def points_check(rows, tol, mutate):
             others = {k: v for k, v in pts.items() if k != D}
             misses.append((abs(d - value(others, D, 4)), f"solution {sol} D {mp.nstr(D, 8)} M 32 against the cubic through its neighbors"))
         for r in rows:
-            if r["solution"] == sol and int(r["M"]) == 48 and mp.mpf(r["D"]) in mine:
-                misses.append((abs(mp.mpf(r["Delta"]) - mine[mp.mpf(r["D"])]), f"solution {sol} D {r['D']} M 48 against M 32"))
+            if r["solution"] == sol and int(r["M"]) == 48:
+                D, d = mp.mpf(r["D"]), mp.mpf(r["Delta"])
+                others = {k: v for k, v in pts.items() if k != D}
+                misses.append((abs(d - value(others, D, 4)), f"solution {sol} D {r['D']} M 48 against the cubic through its neighbors"))
+                if D in pts:
+                    misses.append((abs(d - pts[D]), f"solution {sol} D {r['D']} M 48 against M 32"))
     misses.sort(key=lambda m: -m[0])
     return misses, bool(misses) and misses[0][0] > tol
 
