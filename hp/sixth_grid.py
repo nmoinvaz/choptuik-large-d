@@ -180,7 +180,7 @@ def cached_J(c, path):
     c.J = J
 
 
-def solve(c, z, k, it_max, say, warm=False, depth=0):
+def solve(c, z, k, it_max, say, warm=False, depth=0, shift=0.0):
     """(z, |F|, last outer step, the factors) at s(t) = 0 from z, or None. A start whose top harmonics are still 0 (resampled
     from fewer points) gives a Jacobian that is wrong along several directions, so after two steps it is taken once more"""
     if warm:
@@ -190,6 +190,9 @@ def solve(c, z, k, it_max, say, warm=False, depth=0):
         z = got[0]
     fr = Frozen(c, z, k)
     s, t, fresh = (np.zeros(k), np.zeros(k)), np.zeros(k), True
+    if shift:
+        t = np.full(k, shift)
+        z = move(z, (fr.r.V @ t) / fr.r.w, np.zeros(c.L))
     hist, bigs = [], []
     for n in range(it_max):
         got = fr.inner(z, s, t, it_max, f"{say} t{n}")
@@ -209,10 +212,10 @@ def solve(c, z, k, it_max, say, warm=False, depth=0):
         print(f"  {say} |t| {np.abs(t).max():.3e}: |s| {np.abs(s[0]).max():.1e}, next step {big:.1e}, Delta "
               f"{mp.nstr(delta(z), 20)}, |F| {nF:.1e}", flush=True)
         bigs.append(big)
-        floor = len(bigs) >= 14 and big <= 1e-5 and min(bigs[-6:]) >= 0.7 * min(bigs[:-6])
+        floor = len(bigs) >= 15 and max(bigs[-15:]) <= 1e-5 and min(bigs[-15:]) >= 0.7 * max(bigs[-15:])
         if big <= 1e-10 or floor:
             if floor:
-                print(f"  {say}: the outer step stays at {min(bigs[-6:]):.1e}, its floor from s at {np.abs(s[0]).max():.0e}", flush=True)
+                print(f"  {say}: the outer step stays within {min(bigs[-15:]):.1e}-{max(bigs[-15:]):.1e}, its floor from s at {np.abs(s[0]).max():.0e}", flush=True)
             return z, nF, big, fr
         if big > 1e-2:
             return None
@@ -245,6 +248,7 @@ def main():
     ap.add_argument("--tol_in", type=float, default=1e-30, help="the inner solve's |F| (its step: 1e6 times this) at which it stops")
     ap.add_argument("--turns", type=int, default=3, help="most re-solves with the solution's own ties")
     ap.add_argument("--damp", type=float, default=1.0, help="the share of the ties' change taken at each turn")
+    ap.add_argument("--shift", type=float, default=0.0, help="moves the start by this along every direction of V: a solved state must come back to its own Delta")
     ap.add_argument("--warm", type=int, default=0, help="1: take the Jacobian again after two steps, as for a state resampled to --M")
     ap.add_argument(FLAG, action="store_true", help=HELP)
     a = ap.parse_args()
@@ -269,18 +273,21 @@ def main():
     print(f"D {D}, M {M0} -> {M}, kf {a.kf}, ks {ks}, from {os.path.basename(a.state)}: Delta {mp.nstr(start, 20)}", flush=True)
     apart = None
     for turn in range(a.turns):
-        got = solve(c, z, a.kf + 1, a.it, f"ties {turn}", warm=turn == 0 and (M0 < M or bool(a.warm)), depth=a.anderson)
+        got = solve(c, z, a.kf + 1, a.it, f"ties {turn}", warm=turn == 0 and (M0 < M or bool(a.warm)), depth=a.anderson, shift=a.shift if turn == 0 else 0.0)
         if got is None:
             print(f"NOT SOLVED D {D}: the iteration fails, {time.time() - t0:.0f} s", flush=True)
             return 1
         z, nF, step, fr = got
         now = ties(z, M, a.kf)
-        apart = max(float(abs(now[n] - held[n])) for n in held)
+        apart = max(float(abs(now[n] - held[n]) / max(abs(now[n]), abs(held[n]), mp.mpf(10) ** -60)) for n in held)
         print(f"  Delta {mp.nstr(delta(z), 34)}, |F| {nF:.1e}, ties {apart:.1e} from the solution's own", flush=True)
         if apart <= 1e-9 or a.mutate == "ties":
             break
         held = {n: held[n] + mp.mpf(a.damp) * (now[n] - held[n]) for n in held}
         c.tie_tail(held)
+    if apart > 1e-6 and a.mutate != "ties" and a.turns > 1:
+        print(f"NOT SOLVED D {D}: the ties are still {apart:.1e} from the solution's own after {a.turns} turns, {time.time() - t0:.0f} s", flush=True)
+        return 1
     L = c.L
     e = np.zeros(L + a.kf + 1)
     e[L - 1] = 1.0
