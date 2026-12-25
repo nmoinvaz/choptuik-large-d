@@ -42,7 +42,10 @@ two kf on the most points that have two, the best solve at each other M, RT agai
 series. grade is "value" where two kf and another M both exist and "preliminary" where only one of the checks does. A
 row with no check of its own is "walk": its error is borrowed, the difference between a walk's solve on 32 points and
 the row's value on more, at the nearest D in 1/(D - 2) that has both. No error is a bound. The neighbor check then uses
---bar (1e-4, the points being far apart) and --mutate=bump adds 100 bars.
+--bar (1e-4, the points being far apart) and --mutate=bump adds 100 bars. From hp, on a clone of the raw-data repository:
+
+    python3 fourth_solution_low.py table ../../choptuik-large-d-raw/I1326-1326s3 --records=jsonl --solution=3 \
+        --csv=data/points_1326s3.csv [--check=data/points_1326s3.csv] [--mutate=bump]
 """
 import calendar
 import csv
