@@ -158,3 +158,17 @@ they are the printed ones rounded up. The radius then gives Δ = 1.702296195606 
 
 In the sample the high-harmonic columns are twenty times or more below their class bound, which is what sets Z at
 D = 175. The column next to the block is within 0.02 to 0.04 of its bound.
+
+## 7. Mutations
+
+Each run stops at its first failure.
+
+| `--mutate=` | what is broken | caught by | exit |
+|---|---|---|---|
+| `no_euZ2` | the term e·u·Z²/2 of P is dropped | residual outside the block 2.1×10⁻⁸, R is 8.80×10⁻¹⁵ | 1 |
+| `no_Ae` | the 1/n term of A_e is dropped from the residual | residual outside the block 8.1×10⁻⁸ | 1 |
+| `shift` | the center's coefficient (3, ±1) is moved by 10⁻¹⁰ | \|X·F\| = 2.0×10⁻¹⁰ | 1 |
+| `drop_column` | the largest recorded column next to the block, (77, 1), is left out | the columns are not all there | 1 |
+
+All four are at D = 175, and all are caught by the second program. `nk_point.py` cannot catch a moved center in this
+way: the center it is given is only the start of its own Newton iteration.
