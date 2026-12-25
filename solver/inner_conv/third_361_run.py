@@ -21,7 +21,9 @@ peak-memory report a source on Windows, which has no `resource` module.
       nk_second.py rounds its first refinement step to one float64 matrix, which leaves |I - A DF| near 1e-16 |A| |DF|, and
       gives up when that step does not halve it (at |A| near 1e18).  Here every step is kept as a pair.  Exit 1 above 1e-6;
       --mutate=norefine stops at the float64 inverse, saves nothing and must exit 1
-  third_361_run.py block CENTRE.json --blk=J,M,N [...]     nk_second.py block: the block class alone"""
+  third_361_run.py block CENTRE.json --blk=J,M,N [...]     nk_second.py block: the block class alone
+  third_361_run.py delta R.json [--delta=D]
+      `verify`'s test of Delta alone, on a record it wrote.  Exit 0 within 1e-7 of D, else 1"""
 import argparse
 import ctypes
 import json
@@ -215,7 +217,9 @@ def main():
             v.add_argument("--probe", type=int, default=0); v.add_argument("--keep", default=None); v.add_argument("--delta", default=None)
     i = sub.add_parser("inverse"); i.add_argument("path"); i.add_argument("--blk", required=True); i.add_argument("--keep", required=True)
     i.add_argument("--kappa", default="5,4,16"); i.add_argument("--mutate", default=None, choices=["norefine"])
+    t = sub.add_parser("delta"); t.add_argument("record"); t.add_argument("--delta", default=None)
     a = p.parse_args(); ints = lambda s: tuple(int(x) for x in s.split(",")); floats = lambda s: tuple(float(x) for x in s.split(","))
+    if a.cmd == "delta": return 0 if check_delta(a.record, a.delta) else 1
     if a.cmd == "centre": return centre(a.src, a.out, Fraction(a.rho), a.grid, a.mutate)
     if a.cmd == "inverse": return inverse(a.path, ints(a.blk), floats(a.kappa), a.keep, a.mutate)
     ns = load(a.path)

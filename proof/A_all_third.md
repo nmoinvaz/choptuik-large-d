@@ -1,0 +1,134 @@
+# The third solution at D = ∞: a forecast of its certificate, and the run that is ready (#361)
+
+**Not certified.** Two solutions at D = ∞ are certified with every harmonic ([A_all.md](A_all.md),
+[A_all_second.md](A_all_second.md)). The third (Δ = 1.385298615, A 4.3652, ω/ω₁ 1.18667, solved to nine digits in
+[A_all_modes_second.md](A_all_modes_second.md)) is not. Its certificate needs a block of 21,115 unknowns, about 50 GB,
+and the machine used here allows 10 GB. This note gives the forecast, a sharper centre, an independent check of it, and
+the commands for a machine with 64 GB or more. Status words as in [AGENTS.md](../AGENTS.md): everything about the third
+solution here is *numerical evidence*.
+
+## 1. What a closing run would certify
+
+Let x̄ = (Y, c, ω) be the centre of §4 in the scaled ℓ¹ norm at ρ = 1/56. A run of §5 that exits 0 certifies a zero of
+the D = ∞ equations, with every harmonic and power, within the printed radius of x̄, unique in the printed larger ball,
+with Δ within 10⁻⁷ of 1.385298615. With the two certified solutions that would make at least three. It says nothing about
+solutions outside the ball.
+
+## 2. Why the programs did not close as they stood
+
+**`nk_point.py`** forms its block in float64. At block (40, 21) and ρ 1/45 the pilot forecast has |X′| 1.06×10¹²,
+|X′A| 1.68×10¹⁰ and a rounding term of 2.90, above 1 on its own (`fc_40_21.log`).
+
+**`nk_second.py --dd`** refines the float64 inverse, but stores the first refined A as one float64 matrix. That leaves
+|I − A DF| near u·|A|·|DF|, and at |A| 5×10¹⁷ it gives up: 7.9×10³ before the step and 2.6×10⁴ after it at block
+(60, 31, 30) (`ver56_60_31.log`). `third_361_run.py inverse` keeps A as a pair from the first step and reaches
+7.9×10³, 1.3×10³, 1.1×10⁻², 6.7×10⁻⁷ (`inv56_60_31.log`). Any A gives a valid bound, so this changes what closes and
+not what a closing run proves. `nk_second.py` also imports the Unix module `resource`; the driver supplies it on Windows.
+
+**ρ.** The c → c coupling is a floor under the window classes, proportional to ρ‖Y²‖ (`floors_s3.log`,
+`floors_s2.log`):
+
+| ρ | 1/36 | 1/45 | 1/48 | 1/56 | 1/64 | 1/72 |
+|---|---|---|---|---|---|---|
+| second solution | 0.779 | | 0.458 | | | |
+| third solution | | 0.955 | | 0.608 | 0.483 | 0.402 |
+
+A smaller ρ lowers it and raises |A|, and with it the powers the block needs. At ρ 1/64 the block (100, 101, 100) fails
+at power 101 (`fc64_100_101_100.log`); 1/56 is the setting used.
+
+## 3. The forecast
+
+`solver/inner_conv/third_361_columns.py` computes every column class of `nk_second.py`'s bound that does not need the
+block's inverse, with the centre's products formed by direct sums. The weights v of the block's rows come from smaller
+blocks (`v_profile_361.py`, `merge_v_361.py`). `second_forecast_361.py` is not usable here: it forms Z by FFT, and the
+FFT's noise times |A| 10¹⁷ read one column as 7.89 where direct sums give 0.70 (`col_check.log`, `col_direct.log`).
+
+Block (101, 103, 102), κ = (5, 6, 16), Jw 130, Mw 1000 (`columns_101_103_102.log`):
+
+| class | Y columns | c columns |
+|---|---|---|
+| leaving the block | 0.338 | 0.824 |
+| window, past the block in μ | 0.723 | 0.815 |
+| window, past the block in powers | 0.896 | 0.710 |
+| far powers | 0.529 | 0.457 |
+| far μ | 0.715 | 0.701 |
+
+- **Z = 0.896**, at the Y column of power 102, μ = −1. The rounding part of the block class adds to the leaving classes
+  only; scaled from the second solution by |A| it is 0.017, and §4 has a measurement.
+- |A| 5.25×10¹⁷ and K 1638, so the radii polynomial needs **Y0 below 3.2×10⁻²⁴**.
+- The control block (100, 81, 80) exits 1: its columns past μ read 21 (Y) and 147 (c) (`columns_100_81_80.log`).
+
+The window scans five powers past the block and every μ up to Mw; past the edge the columns fall.
+
+## 4. The centre
+
+`nk_point.py` at 192 bits (`third_361_run.py sharpen`), ρ 1/45, box of 151 powers and |μ| ≤ 131, block (70, 45) from
+`s3.json` (sha256 aff82ac6, raw folder `I361-modes345-surface`) and then block (100, 61):
+
+```sh
+B="--Jc=150 --Mc=131 --rho=1/45 --tj=0.7 --fresh=1 --centre=1"
+python third_361_run.py sharpen 192 pilot.exact.json s3.json inf 70 45 $B --goal=1e-45 --its=3 --save=pilot.json
+python third_361_run.py sharpen 192 sharp.exact.json pilot.json inf 100 61 $B --goal=1e-36 --its=14 --save=sharp.json
+python third_361_run.py centre sharp.exact.json third_56.json --rho=1/56
+```
+
+- |F| falls from 5.0×10⁻¹⁸ to 3.8×10⁻²⁸ in the second run, and its last block step is 9.9×10⁻²³ (`sharpen.log`, 2 h 25 min,
+  4.8 GB). Δ = 1.3852986176814632.
+- `centre` solves c exactly on the box at ρ 1/56: |F_c| there is 1.2×10⁻⁵⁴.
+
+The exact residual of `third_56.json` by region, weighted ℓ¹ at ρ 1/56 (`fsplit.log`):
+
+| | block (101, 103, 102) | rest of the box | powers beyond the box | μ beyond the box |
+|---|---|---|---|---|
+| F_Y | 1.2×10⁻³³ | 5.6×10⁻²⁸ | 5.1×10⁻³⁴ | 1.05×10⁻²⁵ |
+| F_c | 6.3×10⁻⁵⁵ | 5.6×10⁻⁵⁵ | 2.0×10⁻³⁵ | 9.1×10⁻²⁷ |
+
+Outside the block A† is the identity, so those terms enter Y0 as they stand, 20 times under the limit. **The box
+matters:** on the first solution, a box of 61 powers and |μ| ≤ 51 left Y0 at 6.0×10⁻¹² and the run did not close, and
+71 and 91 gave 7.3×10⁻¹⁵ (§6).
+
+@@Y0@@
+
+**Independent check.** `third_361_check.py` compares the centre with a state of `ladder_newton.cpp` (branch
+`wip/i1326-rule`), a second program that shares the equations and nothing else: M 81, J 130, series in u/(u + a),
+a = 0.035483196.
+
+@@CHECK@@
+
+The same check against an M 49 state fails at that state's cutoff (3.8×10⁻⁸ against 10⁻⁹, rising from 2.5×10⁻¹³ over
+μ ≤ 21 to 2.4×10⁻⁸ at μ = 49, `bymu_pilot.log`).
+
+## 5. The run
+
+In a venv from `requirements.txt` and `requirements-dd.txt`, from `solver/inner_conv`, with `CENTRE` the file
+`third_56.json` of raw folder `I361-361nk3` and `KEEP` an empty folder with 8 GB free:
+
+```sh
+export OPENBLAS_NUM_THREADS=8 OMP_NUM_THREADS=8 OPENBLAS_CORETYPE=Haswell
+B="--blk=101,103,102 --kappa=5,6,16"
+python third_361_run.py inverse CENTRE $B --keep=KEEP
+python third_361_run.py verify CENTRE $B --keep=KEEP --probe=8 --out=third.json
+python third_361_run.py verify CENTRE $B --keep=KEEP --mutate=shift
+python third_361_run.py verify CENTRE $B --keep=KEEP --mutate=inverse
+```
+
+The first two must exit 0 and the two controls 1. `OPENBLAS_CORETYPE=Haswell` is for Windows, where OpenBLAS's AVX-512
+kernels can corrupt large matrices ([AGENTS.md](../AGENTS.md)).
+
+@@COST@@
+
+## 6. Checks that can fail
+
+@@CONTROLS@@
+
+## 7. What a closing run would rest on
+
+- `nk_second.py`, whose `--dd` path has an independent review
+  ([A_all_second_nk_review.md](A_all_second_nk_review.md)), and the assumptions it lists: IEEE double arithmetic, a BLAS
+  that forms each entry as a classical sum of products, python-flint and multidouble.
+- `third_361_run.py`, which makes the centre and A and reads Δ from the record. A is an input the bound does not trust.
+  The centre is checked by the bound itself (Y0).
+- That the equations `nk_second.py` implements are those of the problem.
+
+Raw output, with the scratch scripts behind the logs named above: folder `I361-361nk3` of
+[choptuik-large-d-raw](https://github.com/nmoinvaz/choptuik-large-d-raw).
