@@ -9,7 +9,10 @@ fault cannot silently be a copy of the original.
 A run catches a fault when it exits 1.  --check compares every printed number with data/nk_box_second_point.csv, so it
 catches any change of a printed value; the run without --check catches only what flips a verdict (PASS / FAIL).  A fault
 that neither catches is reported as UNCAUGHT: it is a part of the script that the four D do not test.
-Exit 0 when the unmodified copy passes and the faults named EXPECT_CAUGHT below are all caught, 1 otherwise."""
+Exit 0 when the unmodified copy passes and the faults named EXPECT_CAUGHT below are all caught, 1 otherwise.
+
+The pieces are those of the script as reviewed: run it from a checkout of 523544d9. The present nk_box_second_point.py has
+its own faults in --selftest."""
 import argparse
 import os
 import subprocess
@@ -69,6 +72,7 @@ def main():
     ap.add_argument("--out", default="/tmp/faulty_copies_89.csv")
     cfg = ap.parse_args()
     text = open(SRC).read()
+    if "norm_c(path)" not in text: sys.exit("nk_box_second_point.py is not the reviewed one: run this from 523544d9")
     names = cfg.only.split(",") if cfg.only else None
     rows, ok = [], True
     scratch = cfg.out + ".scratch"
