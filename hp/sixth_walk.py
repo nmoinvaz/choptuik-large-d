@@ -4,6 +4,7 @@
     python3 sixth_walk.py OUTDIR --states 'GLOB[,GLOB]' --grid D1,D2,... [--M 32 --kf 7 --check_kf 9 --deg 4
         --kc 260 --ks 500 --threads 2 --jump 3e-3 --mid 6 --cap 7200 --mutate none|jump] [--allow_unraw]
     python3 sixth_walk.py --prep STATE.npz OUT.npz --M 48
+    python3 sixth_walk.py --guess D OUT.npz --states 'GLOB[,GLOB]' --M 48 [--deg 4]
 
 The D of --grid are taken in their order, up or down. A state on --M points is the guess's source: the guess is the polynomial
 in 1/(D - 2) through the --deg + 1 nearest of them, and every solved D joins them. At each D: the stages of --kf with the tail
@@ -16,7 +17,8 @@ row (kept as a row too). Exit 1 when a D cannot be reached, exit 2 where |Delta 
 another solution. --mutate=jump adds 1 to the first guess, which must exit 2.
 
 --prep writes a state resampled to --M points in tau with the Moebius parameter of the horizon series set to 0: with 8, a
-good state's residual on 48 points is of order 1 (notes/ECHO_LADDER.md section 9).
+good state's residual on 48 points is of order 1 (notes/ECHO_LADDER.md section 9). --guess writes the polynomial in
+1/(D - 2) through the --deg + 1 states nearest to D, each brought to --M points first: a start for sixth_grid.py.
 """
 import argparse
 import glob
@@ -43,6 +45,29 @@ def prep(src, out, M):
     if int(meta["M"]) != M:
         z = resample_s(z, int(meta["M"]), M, len(meta["nodes"]))
     save_o(out, z, dict(meta, M=M, hmob=0.0, solved=False))
+
+
+def paths_of(globs):
+    return [os.path.abspath(p) for g in globs.split(",") for p in sorted(glob.glob(os.path.expanduser(g)))]
+
+
+def guess_state(D_str, out, globs, M, deg):
+    from form_s import resample_s
+    from octo_corrector import load_o, save_o
+    from second_walk import plain
+    D = mp.mpf(D_str)
+    states = list({p["D"]: p for p in map(sf.read, paths_of(globs))}.values())
+    near = sorted(states, key=lambda p: abs(1 / (p["D"] - 2) - 1 / (D - 2)))[:deg + 1]
+    sts = []
+    for p in near:
+        z, meta = load_o(p["path"])
+        K = len(meta["nodes"])
+        if int(meta["M"]) != M:
+            z, meta = resample_s(z, int(meta["M"]), M, K), dict(meta, M=M)
+        sts.append((z, meta))
+    z = plain(sts, D_str, M, len(sts[0][1]["nodes"]))
+    save_o(out, z, dict(sts[0][1], D=float(D), D_str=D_str, hmob=0.0 if M > 32 else sts[0][1]["hmob"], solved=False))
+    print(f"guess at D {D_str} from D {' '.join(name_of(p['D']) for p in near)}: Delta {mp.nstr(mp.fsum(mp.mpf(float(q[-1])) for q in z), 20)}")
 
 
 def run(script, argv, log, cap):
@@ -128,8 +153,7 @@ def walk(a):
     path = os.path.join(a.outdir, "walk.jsonl")
     require_raw(path, allow=a.allow_unraw)
     os.makedirs(a.outdir, exist_ok=True)
-    paths = [os.path.abspath(p) for g in a.states.split(",") for p in sorted(glob.glob(os.path.expanduser(g)))]
-    states = list({p["D"]: p for p in map(sf.read, paths)}.values())
+    states = list({p["D"]: p for p in map(sf.read, paths_of(a.states))}.values())
     states = [p for p in states if int(p["meta"]["M"]) == a.M]
     if not states:
         raise SystemExit(f"STOP: no state on {a.M} points")
@@ -165,6 +189,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("outdir", nargs="?")
     ap.add_argument("--prep", nargs=2)
+    ap.add_argument("--guess", nargs=2)
     ap.add_argument("--states")
     ap.add_argument("--grid")
     for name, value in (("M", 32), ("check_kf", 9), ("deg", 4), ("kc", 260), ("ks", 500), ("threads", 2), ("mid", 6)):
@@ -178,6 +203,9 @@ def main():
     mp.mp.dps = 60
     if a.prep:
         prep(*a.prep, a.M)
+        return 0
+    if a.guess:
+        guess_state(*a.guess, a.states, a.M, a.deg)
         return 0
     return walk(a)
 

@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
-"""A solved state of the sixth echoing solution (#1326) solved again on more points in tau, by Newton with one Jacobian kept.
+"""A solved state of the sixth echoing solution (#1326) solved again on more points in tau, with one Jacobian.
 
-    python3 sixth_grid.py STATE.npz OUT.npz --M 48 [--kf 5 --threads 2 --ks N --it 30 --mutate none|ties] [--allow_unraw]
+    python3 sixth_grid.py STATE.npz OUT.npz --M 48 [--kf 5 --threads 2 --ks N --it 60 --mutate none|ties] [--allow_unraw]
 
 The state is resampled to --M points (Moebius parameter of the horizon series 0, sixth_walk.py's prep) and its harmonics above
---kf are tied by its own ratios. A 32-point solution is within 5e-5 in Delta of the 48-point one at D 74 and closer above, so
-Newton starts inside its radius. The quad-double residual is taken at every step and the Jacobian (with its quad-double columns,
-minutes at M 48) once, again only where a step is not 3 times shorter than the one before while above 1e-9. After the first
-converged point the ties are taken from the solution and, where they differ by more than 1e-9, it is solved again with the same
-factors. It ends at a step of 1e-13 or less in the weighted unknowns, or one of 1e-11 or less that no longer halves; one
-direction of the highest harmonics sees two almost equal roots and converges linearly there, with Delta at rest. OUT.npz and
-OUT.npz.jsonl are ladder_solve.py's state and record, so that fourth_solution_low.py reads them. --mutate=ties multiplies the
-first tie by 1.1: the run then converges to another Delta, which the comparison with the unmutated run shows.
+--kf are tied by its own ratios. The solve is ladder_reduce.py's Lyapunov-Schmidt reduction with every factor frozen: the
+Jacobian is taken once, at the start (with its quad-double columns, minutes at M 48), U and V are its k = kf + 1 weakest left and
+right directions, and the bordered system F(z) + U s = 0, V.(w (z - z0)) = t is iterated with those factors on quad-double
+residuals. ds/dt, k by k, comes from the same factors and is held too: s = 0 does not depend on it, only the speed. The outer
+iteration t <- t - (ds/dt)^-1 s ends at a step of 1e-10 or less. Plain Newton without the held directions takes a step of 5e-2
+from such a start at D 74. Where an inner step is not 2 times shorter than the one before while above 1e-9, the factors are
+taken again. One direction of the highest harmonics sees two almost equal roots and converges linearly, with Delta at rest, so
+an inner step of 1e-11 or less that no longer halves ends the inner iteration. Where the solution's own ties then differ from
+those used by more than 1e-9, it is solved again with them. OUT.npz and OUT.npz.jsonl are ladder_solve.py's state and record,
+so that fourth_solution_low.py reads them. --mutate=ties multiplies the first tie by 1.1: the run then converges to another
+Delta, which the comparison with the unmutated run shows.
 """
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -24,8 +28,8 @@ sys.path.insert(0, HERE)
 import mpmath as mp  # noqa: E402
 import numpy as np  # noqa: E402
 
-from form_s import resample_s, scale_s  # noqa: E402
-from ladder_reduce import C, move  # noqa: E402
+from form_s import resample_s  # noqa: E402
+from ladder_reduce import C, Reduced, move  # noqa: E402
 from ladder_solve import setup  # noqa: E402
 from ladder_8up_full import delta  # noqa: E402
 from ladder_8up_same import own_tail  # noqa: E402
@@ -35,34 +39,116 @@ from raw_out import FLAG, HELP, require_raw  # noqa: E402
 TOP = 23
 
 
-def newton(c, z, lu, w, say, it_max):
-    """(z, |F|, step, the factors) after Newton with the factors lu, taken again where the steps stall above 1e-9; None where
-    it fails"""
-    from multidouble import DDLu
-    last = None
-    f = c.F(z)
-    for it in range(it_max):
+class Frozen:
+    """ladder_reduce.py's reduced system of c at z with its factors held: inner() solves for z and s at a given t. The frozen
+    iteration is accelerated by Anderson's mixing of the last steps (D. G. Anderson, J. ACM 12 (1965) 547), which the slow
+    direction of two almost equal roots needs: a residual costs seconds at M 48, a Jacobian minutes"""
+
+    def __init__(self, c, z, k, depth=8):
+        from multidouble import DDLu
+        self.r = Reduced(c, z, None, k)
+        B = self.r.border(z)
+        self.lu, self.k, self.L, self.depth = DDLu(*B), k, c.L, depth
+        E = np.zeros((c.L + k, k))
+        E[c.L:] = np.eye(k)
+        self.S = np.asarray(self.lu.solve(C(E), C(0 * E))[0])[c.L:]
+        self.W = np.append(self.r.w, np.ones(k))
+
+    def inner(self, z, s, t, it_max, say):
+        """(z, s, |F|, last step, whether it converged) or None where it fails"""
+        r, L, W = self.r, self.L, self.W
+        zref, sref = z, s
+        where = lambda z, s: np.append(sum(np.asarray(a) - np.asarray(b) for a, b in zip(z, zref)),   # noqa: E731
+                                       (s[0] - sref[0]) + (s[1] - sref[1]))
+        f, X, G, best = r.F(z, s), [], [], np.inf
+        for it in range(it_max):
+            t0 = time.time()
+            nF = float(np.abs(np.asarray(f[0])).max())
+            g = r.along(z) - t
+            g = np.where(np.abs(g) <= 1e-16 * np.maximum(1.0, np.abs(t)), 0.0, g)
+            d = self.lu.solve(C(-np.append(np.asarray(f[0]), g)), C(-np.append(np.asarray(f[1]), 0 * g)))
+            dh, dl = np.asarray(d[0]), np.asarray(d[1])
+            big = float(np.abs(r.w * dh[:L]).max())
+            if not np.isfinite(big) or big > 1e-2:
+                return None
+            X.append(W * where(z, s))
+            G.append(W * dh)
+            X, G = X[-self.depth:], G[-self.depth:]
+            mixed = 0
+            if len(G) > 1:
+                dX = np.array([b - a for a, b in zip(X, X[1:])]).T
+                dG = np.array([b - a for a, b in zip(G, G[1:])]).T
+                size = np.linalg.norm(dG, axis=0)
+                size[size == 0] = 1.0
+                gamma = np.linalg.lstsq(dG / size, G[-1], rcond=1e-10)[0] / size
+                corr = (dX + dG) @ gamma / W
+                if np.abs(W[:L] * corr[:L]).max() <= 100 * big:
+                    dh, mixed = dh - corr, len(gamma)
+                else:
+                    X, G = X[-1:], G[-1:]
+            new = s[0] + dh[L:]
+            low = (s[0] - new) + dh[L:] + s[1] + dl[L:]
+            hi = new + low
+            z, s = move(z, dh[:L], dl[:L]), (hi, (new - (hi - (hi - new))) + (low - (hi - new)))
+            f = r.F(z, s)
+            top = float(np.abs(np.asarray(f[0])).max())
+            print(f"    {say} it {it}: |F| {nF:.2e}, step {big:.1e}, mixed {mixed}, then |F| {top:.1e}, |s| {np.abs(s[0]).max():.3e}, "
+                  f"Delta {mp.nstr(delta(z), 20)}, {time.time() - t0:.0f} s", flush=True)
+            if top <= 1e-30 or float(np.abs(W * dh)[:L].max()) <= 1e-24:
+                return z, s, top, big, True
+            if big > 1e-7 and it > 3 and top > 10 * best:
+                return z, s, top, big, False
+            best = min(best, top)
+        return z, s, float(np.abs(np.asarray(f[0])).max()), big, False
+
+
+def cached_J(c, path):
+    """c.J backed by a file: a restart at the same state and ties does not build the Jacobian again"""
+    plain_J = c.J
+
+    def J(z):
+        key = hashlib.sha256(repr((c.D_str, c.M, c.kw, [np.asarray(q).tobytes() for q in z[:4]],
+                                   [np.asarray(q).tobytes() for q in c.tie or []])).encode()).hexdigest()
+        if os.path.exists(path):
+            with np.load(path) as d:
+                if str(d["key"]) == key:
+                    return d["hi"], d["lo"]
         t0 = time.time()
-        nF = float(np.abs(np.asarray(f[0])).max())
-        if lu is None:
-            J = c.J(z)
-            lu = DDLu(C(J[0]), C(J[1]))
-        d = lu.solve(C(-np.asarray(f[0])), C(-np.asarray(f[1])))
-        dh, dl = np.asarray(d[0]), np.asarray(d[1])
-        big = float(np.abs(w * dh).max())
-        print(f"    {say} it {it}: |F| {nF:.2e}, step {big:.1e}, Delta {mp.nstr(delta(z) + mp.mpf(float(dh[-1])), 18)}, "
-              f"{time.time() - t0:.0f} s", flush=True)
-        if not np.isfinite(big) or big > 1e-2:
+        j = plain_J(z)
+        print(f"  Jacobian {time.time() - t0:.0f} s", flush=True)
+        np.savez(path, hi=j[0], lo=j[1], key=key)
+        return j
+
+    c.J = J
+
+
+def solve(c, z, k, it_max, say):
+    """(z, |F|, last outer step, the factors) at s(t) = 0 from z, or None"""
+    fr = Frozen(c, z, k)
+    s, t, fresh = (np.zeros(k), np.zeros(k)), np.zeros(k), True
+    for n in range(it_max):
+        got = fr.inner(z, s, t, it_max, f"{say} t{n}")
+        if got is None:
             return None
-        if big <= 1e-13 or (last is not None and big <= 1e-11 and big > last / 2):
-            z = move(z, dh, dl)
-            f = c.F(z)
-            return z, float(np.abs(np.asarray(f[0])).max()), big, lu
-        if last is not None and big > last / 3 and big > 1e-9:
-            lu, last = None, None
+        z, s, nF, step, good = got
+        if not good:
+            if fresh:
+                return None
+            fr, fresh = Frozen(c, z, k), True
+            s, t = (np.zeros(k), np.zeros(k)), np.zeros(k)
             continue
-        z, last = move(z, dh, dl), big
-        f = c.F(z)
+        fresh = False
+        scale = np.abs(fr.S).max(axis=1)
+        dt = -np.linalg.solve(fr.S / scale[:, None], s[0] / scale)
+        big = float(np.abs(dt).max())
+        print(f"  {say} |t| {np.abs(t).max():.3e}: |s| {np.abs(s[0]).max():.1e}, next step {big:.1e}, Delta "
+              f"{mp.nstr(delta(z), 20)}, |F| {nF:.1e}", flush=True)
+        if big <= 1e-10:
+            return z, nF, big, fr
+        if big > 1e-2:
+            return None
+        t = t + dt
+        z = move(z, (fr.r.V @ dt) / fr.r.w, np.zeros(c.L))
     return None
 
 
@@ -74,7 +160,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("state")
     ap.add_argument("out")
-    for name, value in (("M", 48), ("kf", 5), ("threads", 2), ("ks", 0), ("it", 30)):
+    for name, value in (("M", 48), ("kf", 5), ("threads", 2), ("ks", 0), ("it", 60)):
         ap.add_argument(f"--{name}", type=int, default=value)
     ap.add_argument("--mutate", default="none", choices=["none", "ties"])
     ap.add_argument(FLAG, action="store_true", help=HELP)
@@ -94,16 +180,15 @@ def main():
         held[min(held)] *= mp.mpf("1.1")
     c = setup(meta, D, a.kf, ks, a.threads, z[0])
     c.tie_tail(held)
-    o = np.zeros(c.L)
-    w = scale_s(o + 1.0, c.D, M, K) - scale_s(o, c.D, M, K)
+    cached_J(c, a.out + ".J.npz")
     print(f"D {D}, M {M0} -> {M}, kf {a.kf}, ks {ks}, from {os.path.basename(a.state)}: Delta {mp.nstr(start, 20)}", flush=True)
-    lu, apart = None, None
+    apart = None
     for turn in range(3):
-        got = newton(c, z, lu, w, f"ties {turn}", a.it)
+        got = solve(c, z, a.kf + 1, a.it, f"ties {turn}")
         if got is None:
-            print(f"NOT SOLVED D {D}: Newton fails, {time.time() - t0:.0f} s", flush=True)
+            print(f"NOT SOLVED D {D}: the iteration fails, {time.time() - t0:.0f} s", flush=True)
             return 1
-        z, nF, step, lu = got
+        z, nF, step, fr = got
         now = ties(z, M, a.kf)
         apart = max(float(abs(now[n] - held[n])) for n in held)
         print(f"  Delta {mp.nstr(delta(z), 34)}, |F| {nF:.1e}, ties {apart:.1e} from the solution's own", flush=True)
@@ -111,9 +196,10 @@ def main():
             break
         held = now
         c.tie_tail(held)
-    e = np.zeros(c.L)
-    e[-1] = 1.0
-    gain = float(np.abs(np.asarray(lu.solve(C(e), C(0 * e), transpose=True)[0])).sum())
+    L = c.L
+    e = np.zeros(L + a.kf + 1)
+    e[L - 1] = 1.0
+    gain = float(np.abs(np.asarray(fr.lu.solve(C(e), C(0 * e), transpose=True)[0])).sum())
     amp = c.amp(z)
     rec = dict(D=D, M=M, kf=a.kf, ks=ks, Delta=mp.nstr(delta(z), 40), A=abs(amp[1]), h={k: abs(v) for k, v in amp.items()}, F=nF,
                gain=gain, utc=time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()), step=step, ties_apart=apart,
