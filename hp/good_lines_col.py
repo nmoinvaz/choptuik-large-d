@@ -16,6 +16,20 @@ is above its bar.
 
 planted: omega = 2, lines x = s h0(theta), h0 = 1 + 0.1 cos 2 theta + 0.01 cos 10 theta, lam(s) = s + 0.2 sin(2 pi s), not monotone in s. --exact compares
 with these.
+
+The runs of notes/GOOD_LINES_REVIEW.md, from hp/, with $R a clone of choptuik-large-d-raw; the number is the exit code of the
+line's last command:
+
+    python3 good_lines_col.py planted /tmp/planted.npz && python3 good_lines.py check /tmp/planted.npz --lines=/tmp/planted_lines.npz   # 0
+    python3 good_lines_col.py solve /tmp/planted.npz --exact --against=/tmp/planted_lines.npz           # 0; with --mutate=coarse: 1
+    python3 good_lines.py made /tmp/patch.npz && python3 good_lines.py check /tmp/patch.npz --lines=/tmp/patch_lines.npz               # 0
+    python3 good_lines_col.py solve /tmp/patch.npz --against=/tmp/patch_lines.npz             # 0; with --mutate=half or --mutate=sign: 1
+    python3 good_lines.py made /tmp/closed.npz --closed && python3 good_lines.py check /tmp/closed.npz --lines=/tmp/closed_lines.npz   # 1
+    python3 good_lines_col.py solve /tmp/closed.npz --against=/tmp/closed_lines.npz                                                    # 1
+    python3 good_lines_col.py field $R/I1326-dh370/scan/full/lift/M64_knone_D7.5_d5/jump_s_D7.5000.npz /tmp/second.npz                 # 0
+    python3 good_lines_col.py field $R/I1231-macm3e/states/lift1231e_D7.5000_M96.npz /tmp/first.npz                                    # 0
+    python3 good_lines_col.py fine /tmp/patch.npz /tmp/patch_fine.npz                                   # 0; then check and solve as above
+    python3 good_lines_col.py nyquist /tmp/second.npz                                                                                  # 1
 """
 import os
 import sys

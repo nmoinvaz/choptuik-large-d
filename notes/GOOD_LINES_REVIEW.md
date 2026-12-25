@@ -1,8 +1,8 @@
 # GOOD_LINES_REVIEW: a review of GOOD_LINES.md (#1326)
 
-A review of [GOOD_LINES.md](GOOD_LINES.md) at 23d3f80cf and of `hp/good_lines.py`. Written 2026-12-24 by Claude
+A review of [GOOD_LINES.md](GOOD_LINES.md) at 23d3f80cf and of `hp/good_lines.py`, written 2026-12-24 by Claude
 (Anthropic) under Nathan Moinvaziri's direction. The reviewer did not write the note and is a Claude session like its
-author. Status words as in [AGENTS.md](../AGENTS.md). The note and its program are unchanged; section 6 proposes diffs.
+author. Status words as in [AGENTS.md](../AGENTS.md). The note and its program are unchanged.
 
 ## Verdict
 
@@ -41,8 +41,7 @@ which need not rise. So $`\lambda`$ is not a coordinate, and lines may share it.
 
 **Half period, horizon.** $`c`$ has period $`\pi`$. The return map over $`2\pi`$ is that over $`\pi`$ applied twice,
 with the same fixed points, so the lines have period $`\pi`$. $`P_1(1)=1`$ with slope
-$`\exp((2\pi/\omega)(1-\langle c_x(\cdot,1)\rangle))`$, so no closed ray inside forces
-$`\langle c_x(\cdot,1)\rangle \le 1`$.
+$`\exp((2\pi/\omega)(1-\langle c_x(\cdot,1)\rangle))`$: no closed ray inside forces $`\langle c_x(\cdot,1)\rangle \le 1`$.
 
 ## 2. The note's proof, line by line
 
@@ -58,16 +57,15 @@ $`\langle c_x(\cdot,1)\rangle \le 1`$.
 
 ## 3. `hp/good_lines.py`
 
-1. **Highest mode.** `fine` pads the spectrum without halving mode $`M/2`$. On the second solution at D 7.5 (M 64) the
-   refined $`c`$ misses its own data by 5.0×10⁻⁶, that mode's amplitude (halved: 4.4×10⁻¹⁶). No result depends on it.
-2. **Range.** The $`P_1`$ test and the lines start only in $`[1.35\,\xi_0, 0.8\,\xi_{end}]`$, inside the state's end
-   nodes: $`x_0`$ from 0.047 to 0.56 for that solution. A PASS says nothing near the center or the horizon.
-3. **Cap.** $`\lambda`$ is bisected in $`[0,1]`$. With a closed ray inside, a line needing $`\lambda \gt 1`$ (here
-   1.0009) comes out unclosed (miss 2.5×10⁻³). The FAIL is right; the printed `1.000` is the cap.
-4. **Linear interpolation** of $`c`$ in $`x`$ is its error against the second program: a ten times finer grid lowers the
-   difference about a hundredfold. It is far below the margins.
-5. **Untested test.** No `--mutate` makes "none cross" fail. Curves leaving the data are dropped, and only the printed
-   count shows it (all runs here kept 80).
+1. `fine` pads the spectrum without halving mode $`M/2`$. On the second solution at D 7.5 (M 64) the refined $`c`$
+   misses its own data by 5.0×10⁻⁶, that mode's amplitude (halved: 4.4×10⁻¹⁶). No result depends on it.
+2. The $`P_1`$ test and the lines start only in $`[1.35\,\xi_0, 0.8\,\xi_{end}]`$: $`x_0`$ from 0.047 to 0.56 for that
+   solution. A PASS says nothing near the center or the horizon.
+3. $`\lambda`$ is bisected in $`[0,1]`$. With a closed ray inside, a line needing $`\lambda \gt 1`$ (here 1.0009) comes
+   out unclosed (miss 2.5×10⁻³). The FAIL is right; the printed `1.000` is the cap.
+4. Linear interpolation of $`c`$ in $`x`$ is its error against the second program: a ten times finer grid lowers the
+   difference about a hundredfold, far below the margins.
+5. No `--mutate` makes "none cross" fail. Curves leaving the data are dropped; only the printed count shows it.
 
 The note's row "second solution, D 7.5, M 96" names no state file, and I found no such state in the raw data. The M 64
 state of `I1326-dh370/scan`, converted to form A, gives 0.0568 and 0.2182 against the note's 0.0567 and 0.2183.
@@ -93,27 +91,23 @@ starts falls exactly where $`\lambda \lt 1`$ (5 of 6 on the closed-ray field). C
 
 ## 5. Literature
 
-- Gundlach and Martín-García, gr-qc/0306001, Sec. III.B (ar5iv text), after "CSS lines are timelike for $`A<0`$, null
-  for $`A=0`$, and spacelike for $`A>0`$": "If the sign of $`A`$ changes with $`\tau`$ along a DSS line, the line can be
-  moved (“straightened out”) until $`A`$ is either strictly positive, strictly negative or zero for all $`\tau`$. In the
-  following we always assume that the spacetime is covered by one global coordinate patch with this property. This can
-  always be done". This is the closest statement found: asserted without proof, with no criterion and no family.
+- Gundlach and Martín-García, gr-qc/0306001, Sec. III.B (ar5iv text): "If the sign of $`A`$ changes with $`\tau`$ along
+  a DSS line, the line can be moved (“straightened out”) until $`A`$ is either strictly positive, strictly negative or
+  zero for all $`\tau`$. In the following we always assume that the spacetime is covered by one global coordinate patch
+  with this property. This can always be done". The closest statement found: no proof, criterion or family.
 - Martín-García and Gundlach, gr-qc/0304070, Sec. II: "We also make all SSHs into lines of constant $`x`$ where
-  $`A=0`$", and in the 4D solution "the $`x`$ lines are at first timelike". A closed ingoing ray is an SSH in their
-  sense.
-- Minguzzi, *The boundary of the chronology violating set*, arXiv:1603.08190, Lemma 2.8: a class's future boundary "is
-  closed, achronal, and generated by future lightlike rays"; the classes are credited to Carter. So the bounding of
-  closed timelike curves by null rays is classical causality theory.
-- Dirmeier, arXiv:1103.5960: on a conformally flat cylinder, whether the closed direction of the flat metric is
-  timelike, lightlike or spacelike decides the step of the causal ladder.
+  $`A=0`$", and in the 4D solution "the $`x`$ lines are at first timelike". A closed ingoing ray is an SSH.
+- Minguzzi, arXiv:1603.08190, Lemma 2.8: a chronology class's future boundary "is closed, achronal, and generated by
+  future lightlike rays" (the classes are Carter's). Null rays bounding closed timelike curves is classical causality.
+- Dirmeier, arXiv:1103.5960: on a conformally flat cylinder, the causal character of the closed direction of the flat
+  metric decides the step of the causal ladder.
 - Wikipedia, *Taut foliation*: a Reeb component "would act like a 'dead-end' from which a transverse curve could never
   escape". Closed lines across the ingoing rays are closed transversals, and a closed ray is the obstruction.
 
 Not read: S. E. Goodman, *Closed leaves in foliations of codimension one*, Comment. Math. Helv. 50 (1975) 383 (EuDML
-record only). The mathematics is classical: return maps of a periodic first-order equation, the implicit function
-theorem, closed transversals. The family $`\omega x_\theta = x - \lambda c`$ and the criterion for self-similar collapse
-were not found in these sources, which is not a claim that they are new. The two Gundlach and Martín-García passages
-belong in [LIT_REVIEW.md](LIT_REVIEW.md), which this review does not edit.
+record only). The mathematics is classical: return maps, the implicit function theorem, closed transversals. The family
+and the criterion for self-similar collapse were not found in these sources, which is not a claim that they are new. The
+Gundlach and Martín-García passages belong in [LIT_REVIEW.md](LIT_REVIEW.md), which this review does not edit.
 
 ## 6. Proposed diffs
 
@@ -136,15 +130,4 @@ it says nothing near the center or the horizon, and name the state file.
 
 ## Reproduce
 
-From `hp/`, with `$R` a clone of the raw-data repository; the number is the exit code of the line's last command.
-
-    python3 good_lines_col.py planted /tmp/planted.npz && python3 good_lines.py check /tmp/planted.npz --lines=/tmp/planted_lines.npz   # 0
-    python3 good_lines_col.py solve /tmp/planted.npz --exact --against=/tmp/planted_lines.npz           # 0; with --mutate=coarse: 1
-    python3 good_lines.py made /tmp/patch.npz && python3 good_lines.py check /tmp/patch.npz --lines=/tmp/patch_lines.npz               # 0
-    python3 good_lines_col.py solve /tmp/patch.npz --against=/tmp/patch_lines.npz             # 0; with --mutate=half or --mutate=sign: 1
-    python3 good_lines.py made /tmp/closed.npz --closed && python3 good_lines.py check /tmp/closed.npz --lines=/tmp/closed_lines.npz   # 1
-    python3 good_lines_col.py solve /tmp/closed.npz --against=/tmp/closed_lines.npz                                                    # 1
-    python3 good_lines_col.py field $R/I1326-dh370/scan/full/lift/M64_knone_D7.5_d5/jump_s_D7.5000.npz /tmp/second.npz                 # 0
-    python3 good_lines_col.py field $R/I1231-macm3e/states/lift1231e_D7.5000_M96.npz /tmp/first.npz                                    # 0
-    python3 good_lines_col.py fine /tmp/patch.npz /tmp/patch_fine.npz                                   # 0; then check and solve as above
-    python3 good_lines_col.py nyquist /tmp/second.npz                                                                                  # 1
+Part 1's commands and their exit codes are in `hp/good_lines_col.py`'s docstring.
