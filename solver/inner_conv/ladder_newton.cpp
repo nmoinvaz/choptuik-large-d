@@ -1070,26 +1070,22 @@ int main(int argc, char** argv) {
         if (!(big < 1e60)) break;
         // steps shrink quadratically: the next one is estimated from the last two
         if (big < 100 * tol || (it && lam == 1 && big < 1e-6 && big * (big / prev) * (big / prev) < tol)) {
-            rc = 0;
-            break;
+            Run u;  // small steps alone do not show that the equations hold
+            u.init(J, false);
+            u.y = y;
+            u.z = z;
+            values(u, J, T, w, R1, R2);
+            res = 0;
+            for (int k = 0; k <= J; k++)
+                for (int j = 0; j < n; j++) {
+                    res = std::max(res, fabs(dbl(R1[k][j])) / (1 + 2 * k));
+                    if (!(H && k == J && j < 2)) res = std::max(res, fabs(dbl(R2[k][j])) / (1 + 2 * k));
+                }
+            rc = !(res < 1e-12);
+            printf("%s |R| %.2e\n", rc ? "one more step:" : "solved to", res);
+            if (!rc) break;
         }
         prev = big;
-    }
-    if (!rc) {  // small steps alone do not show that the equations hold
-        Run v;
-        v.init(J, false);
-        v.y = y;
-        v.z = z;
-        std::vector<Vec> R1(J + 1), R2(J + 1);
-        values(v, J, T, w, R1, R2);
-        double res = 0;
-        for (int k = 0; k <= J; k++)
-            for (int j = 0; j < n; j++) {
-                res = std::max(res, fabs(dbl(R1[k][j])) / (1 + 2 * k));
-                if (!(H && k == J && j < 2)) res = std::max(res, fabs(dbl(R2[k][j])) / (1 + 2 * k));
-            }
-        printf("solved to |R| %.2e\n", res);
-        rc = !(res < 1e-12);
     }
     if (rc) {
         puts("no convergence, nothing written");

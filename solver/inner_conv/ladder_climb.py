@@ -34,13 +34,14 @@ ladder_newton, and take --threads=T and --tol=1e-20.  OUT is a folder of states.
     count OUT n0 n1 M J [--width=3] [--points=10]
         the zeros of g(A, omega) in a loop around solutions n0..n1, by its winding number; adds a row to
         data/ladder_law_count.csv
-    solutions OUT ...             data/ladder_law_solutions.csv from the verify.csv of each OUT (a later OUT replaces
-        the row of an earlier one), with the decimals that stand and a verdict; exit 1 and no table when a row is not
-        good
+    solutions OUT ... [--last=]   data/ladder_law_solutions.csv, with the decimals that stand and a verdict: to 11
+        from the verify.csv of each OUT (a later OUT replaces the row of an earlier one), from 12 on from the tables of
+        rungs; exit 1 and no table when a row is not good, such as one whose last step in M or J is not known
     rungs OUT ...                 data/ladder_law_rungs.csv: omega and A of every state OUT/nN_Mm.txt and
         OUT/nN_Jup.txt, so that each step in M and J can be read; data/ladder_law_second_a.csv: the same for
         OUT/nN_a2.txt, solved in another map, with its change of omega
     jerror                        the change of Delta with more powers against ln|g|, from the tables in data/
+    noise OUT n1,n2,..            what an error of 1e-30 in the equations does to a state: data/ladder_law_noise.csv
     compare FILE1 FILE2           two states number by number; exit 1 when omega differs by more than 1e-15
     table OUT [--write=CSV]       omega, A, <F^2>/2, k, gR, gI of every state in OUT
 """
@@ -446,9 +447,9 @@ def leap(out, n, M):
 
 
 def ladder(out, n, Ms, J):
-    _, _, a, w, Y, Z = read(f"{out}/n{n}.txt")
-    last = None
+    m, j, a, w, Y, Z = read(f"{out}/n{n}.txt")
     J = J or order(a, w)
+    last = 2 * np.pi / w if j == J and str(m) != Ms.split(",")[0] else None
     for M in map(int, Ms.split(",")):
         p = f"{out}/n{n}_M{M}.txt"
         print(f"solution {n}: M {M} J {J} a {a:.6f}", flush=True)
@@ -457,11 +458,8 @@ def ladder(out, n, Ms, J):
             sys.exit(1)
         _, _, a, w, Y, Z = read(p)
         D = 2 * np.pi / w
-        print(
-            f"solution {n}  M {M}  J {J}  Delta {D:.15f}  A {Y[0, 0].real:.13f}  change "
-            f"{D - last if last else np.nan:+.2e}",
-            flush=True,
-        )
+        ch = f"{D - last:+.2e}" if last else "not known"
+        print(f"solution {n}  M {M}  J {J}  Delta {D:.15f}  A {Y[0, 0].real:.13f}  change {ch}", flush=True)
         last = D
     shutil.copy(p, f"{out}/n{n}.txt")
 
@@ -546,64 +544,102 @@ def verify(out, n):
     print(*row, flush=True)
 
 
+def row_of(p, r, least):
+    n, M = int(r["solution"]), int(r["M"])
+    w, Y = (read(p)[i] for i in (3, 4))
+    L, k, _ = quantities(w, Y[0])
+    ch = r["Delta_change_at_each_M"].split()
+    second = r.get("change_J_plus_30_a_times_0.8", r.get("change_in_another_map"))
+    steps = ch[-1].split(":")[1] if ch else "", r["change_J_plus_30"], second, r["residual_by_conv_v"]
+    dM, dJ, da, rs = (float(q) if q else np.inf for q in steps)
+    if second is None:
+        da = dJ
+    G = grown(float(r["a"]), float(w), int(r["J"]))
+    few = np.exp(-G - 7.4) > 0.5 * 10.0**-least
+    top = max(abs(dM), abs(dJ), abs(da), 1e-25, np.exp(-G - 7.4))
+    dec = min(24, max(0, int(np.floor(-np.log10(2 * top))))) if np.isfinite(top) else 0
+    near = 0.1 * max(abs(dJ), 1e-24) if least == 6 else 0.5 * 10.0**-least
+    tests = (
+        ("one M only", not np.isfinite(dM)),
+        ("one J only", not np.isfinite(dJ)),
+        (f"fewer than {least} decimals", dec < least),
+        (f"growing part too small, ln|g| {G:.1f}", few),
+        ("the other map disagrees", not abs(da - dJ) <= near),
+        ("residual", not rs < 1e-12),
+    )
+    bad = [q for q, t in tests if t]
+    rungs = [r["M_first"] if "M_first" in r else str(min(read_M(f) for f in glob.glob(p[:-4] + "_M*.txt")))]
+    return [
+        n,
+        M,
+        r["J"],
+        r["a"],
+        repr(float(w)),
+        r["Delta"],
+        r["A"],
+        repr(float(L)),
+        repr(float(k)),
+        "/".join(rungs + [c.split(":")[0] for c in ch]),
+        steps[0],
+        steps[1],
+        second or "",
+        r["residual_by_conv_v"],
+        r["minus_certified"],
+        f"{G:.1f}",
+        dec,
+        "good" if not bad else "not good: " + "; ".join(bad),
+    ]
+
+
+def from_rungs(n, dirs):
+    """The row that `verify` would write, from the tables of `rungs`: the last step in M at one J, the step to a higher
+    J at one M, and the change in another map where it was solved.  A step that was not solved stays empty."""
+    P = {}
+    for r in csv.DictReader(open(f"{HERE}/data/ladder_law_rungs.csv")):
+        if int(r["solution"]) == n:
+            P[int(r["M"]), int(r["J"])] = 2 * np.pi / float(r["omega"])
+    p = next((f"{d}/n{n}.txt" for d in dirs if os.path.exists(f"{d}/n{n}.txt")), None)
+    if not P or not p:
+        return None
+    _, J, a, w, Y, _ = read(p)
+    M = read_M(p)
+    if (M, J) not in P or M < max(m for m, _ in P):
+        sys.exit(f"{p} is not the state of solution {n} with the most harmonics")
+    Ms = sorted(m for m, j in P if j == J)
+    up = max(((m, j) for m, j in P if j >= J + 10 and (m, J) in P), default=None)
+    other = [r for r in csv.DictReader(open(f"{HERE}/data/ladder_law_second_a.csv")) if int(r["solution"]) == n]
+    return p, dict(
+        solution=n,
+        M_first=str(Ms[0]),
+        M=M,
+        J=J,
+        a=f"{a:.8f}",
+        Delta=law.mp.nstr(delta(p), 26),
+        A=f"{Y[0, 0].real:.14f}",
+        Delta_change_at_each_M=" ".join(f"{q}:{P[q, J] - P[m, J]:.3g}" for m, q in zip(Ms, Ms[1:])),
+        change_J_plus_30=f"{P[up] - P[up[0], J]:.3g}" if up else "",
+        change_in_another_map=f"{-2 * np.pi / w**2 * float(other[0]['omega_change']):.3g}" if other else None,
+        residual_by_conv_v=f"{reside(p):.1e}",
+        minus_certified="",
+    )
+
+
 def solutions(dirs):
     """decimals: how many decimals of Delta three things leave alone: the last step in M, the change with J + 30, and
-    what the size of the growing part allows.
-    Over solutions 2 to 16 the change with J + 30 was e^(-ln|g| - 7.4) at most, with ln|g| from the rule.  A row is good
-    when 6 or more decimals stand, the
-    change with 0.8 a agrees with the one without, and the other code's residual is below 1e-12"""
+    what the size of the growing part allows.  Over solutions 2 to 16 the change with J + 30 was e^(-ln|g| - 7.4) at
+    most, with ln|g| from the rule.  A row is good when 6 or more decimals stand (4 from solution 12 on, where J + 20 is
+    solved and another a only at some n), the change in the other map agrees, and the other code's residual is below
+    1e-12.  A row whose last step in M or in J was not solved is never good."""
     R = {}
+    for n in range(12, int(OPT.get("last", 999)) + 1):
+        got = from_rungs(n, dirs)
+        if not got:
+            break
+        R[n] = row_of(*got, 4)
     for d in dirs:
-        for r in csv.DictReader(open(f"{d}/verify.csv")):
-            n, M = int(r["solution"]), int(r["M"])
-            w, Y = (read(f"{d}/n{n}.txt")[i] for i in (3, 4))
-            L, k, _ = quantities(w, Y[0])
-            ch = r["Delta_change_at_each_M"].split()
-            dM, dJ, da, rs = (
-                float(q) if q else np.inf
-                for q in (
-                    ch[-1].split(":")[1] if ch else "",
-                    r["change_J_plus_30"],
-                    r["change_J_plus_30_a_times_0.8"],
-                    r["residual_by_conv_v"],
-                )
-            )
-            top = max(abs(dM), abs(dJ), abs(da), 1e-25)
-            G = grown(float(r["a"]), float(w), int(r["J"]))
-            few = np.exp(-G - 7.4) > 0.5e-6
-            top = max(top, np.exp(-G - 7.4))
-            dec = min(24, max(0, int(np.floor(-np.log10(2 * top))))) if np.isfinite(top) else 0
-            bad = [
-                q
-                for q, t in (
-                    ("one M only", not np.isfinite(dM)),
-                    ("fewer than 6 decimals", dec < 6),
-                    (f"growing part too small, ln|g| {G:.1f}", few),
-                    ("0.8 a disagrees", not abs(da - dJ) <= 0.1 * max(abs(dJ), 1e-24)),
-                    ("residual", not rs < 1e-12),
-                )
-                if t
-            ]
-            R[n] = [
-                n,
-                M,
-                r["J"],
-                r["a"],
-                repr(float(w)),
-                r["Delta"],
-                r["A"],
-                repr(float(L)),
-                repr(float(k)),
-                "/".join([str(min(read_M(f) for f in glob.glob(f"{d}/n{n}_M*.txt")))] + [c.split(":")[0] for c in ch]),
-                ch[-1].split(":")[1] if ch else "",
-                r["change_J_plus_30"],
-                r["change_J_plus_30_a_times_0.8"],
-                r["residual_by_conv_v"],
-                r["minus_certified"],
-                f"{G:.1f}",
-                dec,
-                "good" if not bad else "not good: " + "; ".join(bad),
-            ]
+        if os.path.exists(f"{d}/verify.csv"):
+            for r in csv.DictReader(open(f"{d}/verify.csv")):
+                R[int(r["solution"])] = row_of(f"{d}/n{r['solution']}.txt", r, 6)
     out = [
         [
             "solution",
@@ -617,8 +653,8 @@ def solutions(dirs):
             "k",
             "M_solved",
             "Delta_change_at_last_M",
-            "Delta_change_J_plus_30",
-            "Delta_change_J_plus_30_a_times_0.8",
+            "Delta_change_at_higher_J",
+            "Delta_change_in_another_map",
             "residual_by_conv_v",
             "Delta_minus_certified",
             "ln_abs_g_by_rule",
@@ -641,7 +677,7 @@ def jerror():
         (
             int(r["solution"]),
             grown(float(r["a"]), float(r["omega"]), int(r["J"])),
-            abs(float(r["Delta_change_J_plus_30"])),
+            abs(float(r["Delta_change_at_higher_J"])),
         )
         for r in csv.DictReader(open(f"{HERE}/data/ladder_law_solutions.csv"))
     ]
@@ -694,6 +730,31 @@ def again(out, n, M, J, tag):
     write(f"{out}/start{n}_{tag}.txt", M, J, b, w, Y, Z)
     print(f"solution {n}: M {m} -> {M}, J {j} -> {J}, a {a:.6f} -> {b:.6f}", flush=True)
     sys.exit(not solve(f"{out}/start{n}_{tag}.txt", f"{out}/n{n}_{tag}.txt"))
+
+
+def noise(out, ns):
+    """One Newton step from a solved state with and without an error of 1e-30 in every equation: the step is what the
+    error makes of the solution."""
+    p = f"{HERE}/data/ladder_law_noise.csv"
+    R = {r["solution"]: list(r.values()) for r in csv.DictReader(open(p))} if os.path.exists(p) else {}
+    for n in ns.split(","):
+        M, J = open(f"{out}/n{n}.txt").readline().split()[:2]
+        big = []
+        for e in ("0", "1e-30"):
+            r = subprocess.run(
+                ["nice", "-n", "10", EXE, f"{out}/n{n}.txt", f"{out}/noise.txt", "0", OPT.get("threads", "1"), "1"],
+                capture_output=True,
+                text=True,
+                env={**os.environ, "LADDER_NOISE": e},
+            )
+            big.append(float(re.search(r"step (\S+)", r.stdout)[1]))
+        R[n] = [n, M, J, f"{big[0]:.1e}", f"{big[1]:.1e}", f"{big[1] / 1e-30:.1e}"]
+        print(*R[n], flush=True)
+        with open(p, "w", newline="") as f:
+            csv.writer(f, lineterminator="\n").writerows(
+                [["solution", "M", "J", "step_without", "step_with_noise_1e-30", "factor"]]
+                + [R[k] for k in sorted(R, key=int)]
+            )
 
 
 def compare(p, q):
@@ -888,7 +949,7 @@ if __name__ == "__main__":
     v = [a for a in sys.argv[1:] if not a.startswith("--")]
     if (
         v[:1]
-        and v[0] in ("seed", "walk", "jump", "leap", "ladder", "verify", "again", "growth", "count")
+        and v[0] in ("seed", "walk", "jump", "leap", "ladder", "verify", "again", "growth", "count", "noise")
         and not (EXE and os.path.exists(EXE))
     ):
         sys.exit("give the solver as --exe=FILE; its build line is in ladder_newton.cpp")
@@ -918,6 +979,8 @@ if __name__ == "__main__":
         residual(v[1])
     elif v[:1] == ["count"]:
         count(v[1], *map(int, v[2:6]))
+    elif v[:1] == ["noise"]:
+        noise(*v[1:3])
     elif v[:1] == ["compare"]:
         compare(*v[1:3])
     elif v[:1] == ["table"]:

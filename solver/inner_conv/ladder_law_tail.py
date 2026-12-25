@@ -23,6 +23,11 @@ p and q are polynomials in l; everything else has no free number.
     amplitude [--first=2] [--last=9] [--to=25] [--write]
         the zigzag form with one amplitude for both zigzags, four constants: data/ladder_law_amplitude_2_9.csv,
         data/ladder_law_amplitude_2_16.csv
+    next [--first=15] [--last=30] [--to=100] [--write]
+        both forms with a remainder in powers of ln omega, fitted to the later solutions only, against quadratics and
+        cubics fitted to the same: data/ladder_law_next_forecast_15_30.csv
+    marks                         the forecasts from 2 to 20 at 30, 40 and 50 against the marks fixed before 21 was
+        solved (half the distance between the zigzag and the tail form): data/ladder_law_marks.csv
     remainders [--first=2] [--last=9] [--to=60] [--write]
         the forecasts of the zigzag and the tail form with each way to write the remainder, and the misses of the
         committed ones: data/ladder_law_remainders_2_20.csv
@@ -256,6 +261,16 @@ def write_states(dirs):
         )
 
 
+def logs(d):
+    return lambda k, w: [np.log(w) ** i for i in range(d + 1)]
+
+
+def by_root(D, ns, targets, deg):
+    x = np.sqrt(np.array(ns) + 1.0)
+    P = [np.polyfit(x, [D[n][q] ** 2 for n in ns], deg) for q in ("w", "A")]
+    return {n: [np.sqrt(np.polyval(p, np.sqrt(n + 1.0))) for p in P] for n in targets}
+
+
 def solve(cond, basis, D, ns, targets, tail_like=None):
     """fit the remainders of cond at ns in the given basis, then solve for (k, omega) at each target"""
     tail_like = cond is conditions if tail_like is None else tail_like
@@ -471,6 +486,56 @@ if __name__ == "__main__":
                     [["solution", f"form_and_free_constants_fitted_to_{a}_to_{b}", "omega", "A", "k"]]
                     + [[n, "one amplitude 4"] + [f"{q:.6f}" for q in o[n]] for n in T]
                 )
+    elif cmd == "next":
+        D, a, b = states(), int(OPT.get("first", 15)), int(OPT.get("last", 30))
+        ns, T = list(range(a, b + 1)), list(range(b + 1, int(OPT.get("to", 100)) + 1))
+        rows = []
+        for f, cond in (("zigzag", zigzag), ("tail", conditions)):
+            for d in (2, 3):
+                o, C = solve(cond, logs(d), D, ns, T)
+                rows += [[n, f"{f} {2 * d + 2}"] + [f"{x:.6f}" for x in o[n]] for n in T]
+                first = "size, then phase" if f == "zigzag" else "phase, then size"
+                print(f"{f}: {first}, by powers of ln omega:", np.array2string(C.T, precision=4))
+        for d in (2, 3):
+            o = by_root(D, ns, T, d)
+            rows += [
+                [n, f"{'quadratics' if d == 2 else 'cubics'} {2 * d + 2}", *(f"{x:.6f}" for x in o[n]), ""] for n in T
+            ]
+        path = f"{HERE}/data/ladder_law_next_forecast_{a}_{b}.csv"
+        if "write" in OPT and not os.path.exists(path):
+            head = ["solution", f"form_and_free_constants_fitted_to_{a}_to_{b}", "omega", "A", "k"]
+            with open(path, "w", newline="") as f:
+                csv.writer(f, lineterminator="\n").writerows([head] + sorted(rows, key=lambda r: r[0]))
+        for r in list(csv.reader(open(path)))[1:] if os.path.exists(path) else rows:
+            n = int(r[0])
+            q = f"   minus solved {float(r[2]) - D[n]['w']:+.6f} {float(r[3]) - D[n]['A']:+.6f}" if n in D else ""
+            if q or n % 10 == 0:
+                print(f"{n:3d}  {r[1]:13s} omega {float(r[2]):.5f}  A {float(r[3]):.5f}{q}")
+    elif cmd == "marks":
+        F, D, rows = {}, states(), []
+        for r in csv.DictReader(open(f"{HERE}/data/ladder_law_forms_forecast_2_20.csv")):
+            name = next(v for k, v in r.items() if k.startswith("form"))
+            F[int(r["solution"]), name] = float(r["omega"]), float(r["A"])
+        for n in (30, 40, 50):
+            if n not in D:
+                continue
+            q = D[n]["w"], abs(D[n]["A"])
+            z, t = (np.array(F[n, f]) - q for f in ("zigzag 6", "tail 6"))
+            half = abs(z - t) / 2
+            ok = [" and ".join(v for v, m, h in zip(("omega", "A"), x, half) if abs(m) < h) or "none" for x in (z, t)]
+            fs = [f for m, f in F if m == n]
+            near = [min(fs, key=lambda f: abs(F[n, f][i] - q[i])) for i in (0, 1)]
+            rows.append([n, *(f"{x:.6f}" for x in (*q, *half, *z, *t)), *ok, *near])
+        rows.insert(
+            0,
+            "solution omega A mark_omega mark_A zigzag_omega_minus_solved zigzag_A_minus_solved tail_omega_minus_solved "
+            "tail_A_minus_solved "
+            "zigzag_inside tail_inside nearest_in_omega nearest_in_A".split(),
+        )
+        with open(f"{HERE}/data/ladder_law_marks.csv", "w", newline="") as f:
+            csv.writer(f, lineterminator="\n").writerows(rows)
+        for r in rows:
+            print(*r)
     elif cmd == "remainders":
         D, a, b = states(), int(OPT.get("first", 2)), int(OPT.get("last", 9))
         T, rows, miss = list(range(b + 1, int(OPT.get("to", 60)) + 1)), [], {}
