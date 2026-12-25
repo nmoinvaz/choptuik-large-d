@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 597 result · 89 negative · 107 correction · 8 retraction · 51 superseded
+58 discovery · 598 result · 89 negative · 107 correction · 8 retraction · 51 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f994"></a>F994 | 2026-12-25 | Questions 3 and 4 of #1128. Checked symbolically: form S has n^1 and degree 2 to 4, RT is quadratic with n^2 in Omega_3, the all-harmonics system is analytic in 1/n. No reduction near the horizon with constants free of D is shown: the slaved block is bounded at x_l 0.707 (82 D, M 3) and falls like n^-1/2 at 0.7; the weak block falls like n^-3.3 to n^-3.5. | numerical evidence | selection rule | [#1128](https://github.com/nmoinvaz/choptuik-large-d/issues/1128) |
 | <a id="f993"></a>F993 | 2026-12-25 | F990 (one solution for every real D from 240.1) was reviewed by scripts that import none of its program: Z, Y0, the radii, end points and 48 joins of the 49 records rebuilt in ball arithmetic, and 20 columns at each of four e, ratio at most 0.867. No wrong bound. Two conditions the program does not test hold at every record. Lemmas 1 and 3 were checked on real e only. | certified | Krawczyk certificates | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f992"></a>F992 | 2026-12-25 | S1's third real zero with more coefficients: omega/omega_inf 1.18684 +- 0.00050 (24) and 1.18666 +- 0.00034 (25), each holding the solves' 1.186670 for the third solution. Undecided at 27, where a forecast was fixed: the fits' errors of sigma_23 to sigma_26 (1e-11 to 4e-11) leave no answer in planted tests at 26 and 27. The +- are over approximant choices. | numerical evidence | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f991"></a>F991 | 2026-12-25 | With nine harmonics the rule has a simple, isolated zero a*: two programs find the convergent series, and Braaksma's theorem (also for the doubled system) with Lemma B4.P gives simplicity. Reviewed; the review's own sums and Stokes jump agree. No radius in the data can come from this: series next to a* diverge, and the Jacobian's condition number is 2e19. 44 odd M below 135 have no run. | conditional | P2 certificate | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
