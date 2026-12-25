@@ -3237,7 +3237,6 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 2,6.44140625,4.523376708911376863664681,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
 2,6.46875,4.505427265477678310526862,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
 2,6.49609375,4.487698049198930388783322,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
-2,6.5,4.485220692029,,Gundlach,48,,preliminary,1,"form S, 13 harmonics free, dh370"
 2,6.52734375,4.467700759461954143629898,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
 2,6.53125,4.4652206810169502965416446,,RT,48,84.9,solved,1,solver/rt/data/rt_values.csv
 2,6.56640625,4.443092849740560173148761,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
@@ -3387,7 +3386,8 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 3,747,1.4149726728183713059978957,1.95e-10,Gundlach,32,,solved,1,third_solution.csv
 3,896,1.4100479090009689493775765,open,Gundlach,32,,solved,1,third_solution.csv
 3,1291,1.4024862729513069889503583,open,Gundlach,32,,solved,1,third_solution.csv
-3,inf,1.3852985587934,,inner,,,solved,1,third_solution_limit.csv
+3,inf,1.3852986176814631453387461,1e-19,series,49,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
+3,inf,1.3852985587934,,inner,,,estimate,0,third_solution_limit.csv
 4,30,2.2019596328808818935,1.3e-09,Gundlach,48,,solved,1,fourth_solution_low.csv
 4,30.3125,2.1921221286652230783,8.2e-07,Gundlach,32,471,preliminary,1,fourth_solution_low.csv
 4,30.875,2.1749583560045553427,8.2e-07,Gundlach,32,533,preliminary,1,fourth_solution_low.csv
@@ -3434,7 +3434,8 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 4,747,1.3343938594083700564845545,,Gundlach,32,,solved,1,ladder_high_D.csv
 4,1000,1.3253562420714437016919320,,Gundlach,32,,solved,1,ladder_high_D.csv
 4,1291,1.3193362229221906662432805,,Gundlach,32,,solved,1,ladder_high_D.csv
-4,inf,1.2986141345,,inner,,,estimate,1,fit in 1/D of ladder_high_D.csv (#1326)
+4,inf,1.2986142107235038465428767,1e-13,series,49,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
+4,inf,1.2986141345,,inner,,,estimate,0,fit in 1/D of ladder_high_D.csv (#1326)
 5,45,1.918052214021768078207880,3.3e-06,Gundlach,32,,preliminary,1,raw I1326-owntails-fleet/mm5/own_5/D45
 5,46,1.902511965877070585377268,3.3e-06,Gundlach,48,,solved,1,raw I1326-owntails-fleet/dh610/grid_5/D46
 5,47,1.887675199925465068701861,3.3e-06,Gundlach,32,,preliminary,1,raw I1326-owntails-fleet/mm5/own_5/D47
@@ -3449,18 +3450,27 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 5,63,1.716661482427687573608578,,Gundlach,32,,preliminary,1,raw I1326-owntails-fleet/win2/choptuik-1326c84-out/std_5/p1_D63_h9
 5,68,1.680220045046758661132258,,Gundlach,32,,preliminary,1,raw I1326-owntails-fleet/win2/choptuik-1326c84-out/std_5/p1_D68_h9
 5,74,1.6431440885483,9.0e-08,Gundlach,48,,solved,1,raw I1326-win2-ladder/grid/m48_5_74
+5,74,1.643144249192,2.7e-09,series,33,353,solved,0,points_series.csv
 5,82,1.6023153068354992829453939,-2.646e-6,Gundlach,32,,preliminary,1,ladder_high_D.csv
+5,82,1.602316478329,8.5e-05,series,25,125,preliminary,0,points_series.csv
 5,92,1.5614176593289153558161314,-6.306e-9,Gundlach,32,,preliminary,1,ladder_high_D.csv
+5,92,1.561418516345,5.9e-05,series,25,138,preliminary,0,points_series.csv
 5,105,1.5200300074584174024307836,-7.006e-9,Gundlach,32,,preliminary,1,ladder_high_D.csv
+5,105,1.520030559745,3.9e-05,series,25,148,preliminary,0,points_series.csv
 5,120,1.4835083218827519336416543,-8.103e-9,Gundlach,32,,preliminary,1,ladder_high_D.csv
+5,120,1.483508711377,2.7e-05,series,25,148,preliminary,0,points_series.csv
 5,140,1.4470504840481275047534545,1.013e-8,Gundlach,32,,preliminary,1,ladder_high_D.csv
+5,140,1.447050753602,1.8e-05,series,25,145,preliminary,0,points_series.csv
 5,155,1.4259020263761408487015806,2.232e-8,Gundlach,32,,preliminary,1,ladder_high_D.csv
 5,170,1.4084929285240331718098575,3.168e-8,Gundlach,32,,preliminary,1,ladder_high_D.csv
+5,170,1.408493069477,1.2e-05,series,25,223,preliminary,0,points_series.csv
 5,185,1.3939098506855637810390383,2.367e-4,Gundlach,32,,preliminary,1,ladder_high_D.csv
 5,200,1.3815147957205245790702938,-6.245e-11,Gundlach,32,,preliminary,1,ladder_high_D.csv
+5,200,1.381514918914,8.8e-06,series,25,229,preliminary,0,points_series.csv
 5,212,1.3726887516103576301040308,,Gundlach,32,,preliminary,1,ladder_high_D.csv
-5,250,1.3509287012742182773115489,,Gundlach,32,,preliminary,1,ladder_high_D.csv
-5,inf,1.228212,,series,,,preliminary,1,"convergent series cut at harmonic 25, which moves it by 1.9e-6 (#361)"
+5,250,1.3509287012742182773115489,,Gundlach,32,,preliminary,0,ladder_high_D.csv
+5,250,1.350936072436,8.6e-08,series,33,339,solved,1,points_series.csv
+5,inf,1.2282123363690319647066331,1e-12,series,49,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
 6,45,1.9495603952264860181927607,2.3e-09,Gundlach,32,,preliminary,1,ladder_solutions.csv
 6,46,1.931095822689652981744156,1.1e-03,Gundlach,48,,solved,1,raw I1326-owntails-fleet/dh170/s6_48/D46
 6,47,1.9153731746871060106989192,4.0e-14,Gundlach,32,,preliminary,1,ladder_solutions.csv
@@ -3534,14 +3544,20 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 6,71.8419711486,1.6501980561532596476016770,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
 6,73.11111111,1.642065880656,,series,17,366,preliminary,1,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
 6,74,1.6359689697732,,Gundlach,32,,preliminary,1,own-tail solves (I1326-ladder)
-6,74,1.6358993748,4.6e-04,series,25,,preliminary,0,solver/inner_conv/data/conv_weak2.csv
+6,74,1.635899374850,3.9e-04,series,25,280,preliminary,0,points_series.csv
+6,92,1.543516967046,3.6e-04,series,25,128,preliminary,1,points_series.csv
 6,94.90322581,1.532314786606,,series,17,286,preliminary,1,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
 6,100,1.513673392571,,series,17,226,preliminary,1,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
+6,105,1.496840684224,3.3e-04,series,25,129,preliminary,1,points_series.csv
+6,120,1.455710170656,3.0e-04,series,25,140,preliminary,1,points_series.csv
+6,140,1.414703511530,2.8e-04,series,25,149,preliminary,1,points_series.csv
 6,143.2612613,1.409382057527,,series,17,304,preliminary,1,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
-6,250,1.307018855223,,series,17,302,preliminary,1,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
+6,170,1.371388378209,2.4e-04,series,25,231,preliminary,1,points_series.csv
+6,200,1.341111763163,2.2e-04,series,25,225,preliminary,1,points_series.csv
+6,250,1.306821714412,2.0e-04,series,25,232,preliminary,1,points_series.csv
 6,1104.222222,1.200742515376,,series,17,321,preliminary,1,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
 6,1291,1.196231141110,,series,17,230,preliminary,1,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
-6,inf,1.169525703456,,series,17,151,preliminary,1,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
+6,inf,1.1694176447850851446464105,1e-9,series,41,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
 7,64,1.7079328560226047939412047,3.7e-13,Gundlach,32,,not resolved,1,ladder_solutions.csv
 7,66,1.6900575118982508873639843,3.7e-15,Gundlach,32,,not resolved,0,ladder_solutions.csv
 7,66,1.6979452494,1.5e-05,series,37,,preliminary,1,solver/inner_conv/data/conv_weak2.csv
@@ -3559,5 +3575,11 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 7,223.5384615,1.288204959490,,series,17,304,preliminary,1,solver/inner_conv/data/conv_walk_sol7_M17_J130.csv
 7,340.8235294,1.230159021875,,series,17,305,preliminary,1,solver/inner_conv/data/conv_walk_sol7_M17_J130.csv
 7,722,1.171734634437,,series,17,356,preliminary,1,solver/inner_conv/data/conv_walk_sol7_M17_J130.csv
-7,inf,1.119365959039,,series,17,231,preliminary,1,solver/inner_conv/data/conv_walk_sol7_M17_J130.csv
+7,inf,1.1192519034455138389471891,1e-8,series,41,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
 8,74,1.6353921695,1.6e-04,series,25,,preliminary,1,solver/inner_conv/data/conv_weak2.csv
+8,inf,1.0757192556054054797637937,1e-7,series,41,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
+9,74,1.639969245196,2.0e-05,series,41,1681,preliminary,1,points_series.csv
+9,100000,1.037863886606,4.7e-06,series,33,338,preliminary,1,points_series.csv
+9,inf,1.0374245029912857064249068,1e-7,series,41,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
+10,inf,1.0033578250455291978641586,1e-6,series,41,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
+11,inf,0.97276694453826477712344336,1e-6,series,41,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
