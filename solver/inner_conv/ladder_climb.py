@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """ladder_climb.py: climb the list of echoing solutions at D = infinity, each one started from those below it (#1326).
 
-Every coefficient of a state (Y/omega and Z/omega^2 in v = u/(u + a), a = 4 s0 of the separable solution) is continued in 1/sqrt(n + 1) through the
-last solutions, and ladder_newton (ladder_newton.cpp) solves from there.  Nothing of ladder_law.py's two conditions enters a start or a solve.
+A state is a series in v = u/(u + a), a = 4 r s0 with s0 of the separable solution, solved by ladder_newton (ladder_newton.cpp).  Nothing of the two
+conditions of ladder_law.py or ladder_law_tail.py enters a start or a solve.
 
     ladder_climb.py seed RAW OUT M J [n ...]          states OUT/nN.txt from s1..s4.json and s5..s7.npz of RAW (floating point, then solved)
-    ladder_climb.py climb OUT n0 n1 M dJ [--from=5] [--threads=1] [--start=m]     solve n0..n1 in turn, refusing a root that is already in OUT (--start=m starts from m, a test of that)
-    ladder_climb.py walk OUT n0 n1 M [--points=8] [--r=0.8]     n0..n1 in turn, each reached from the one below by held solves on the straight line in the plane of A and omega
-                                                      to the point that quadratics in sqrt(n + 1) give for A^2 and omega^2 (no condition of a law enters), then set free; the same refusals
+    ladder_climb.py walk OUT n0 n1 M [--m=17] [--points=8] [--r=0.8] [--stay]     n0..n1 in turn, each reached from the one below by held solves on the straight line in the plane of A and omega
+                                                      to the point that quadratics in sqrt(n + 1) give for A^2 and omega^2 (no condition of a law enters), then set free (at --m harmonics up to here).  A root that is
+                                                      already in OUT, or far from the point, is refused (--stay starts from the solution below itself: must be refused)
     ladder_climb.py ladder OUT n M1,M2,... J          the solved state n at each M in turn, as OUT/nN_Mm.txt, and the last one as OUT/nN.txt
     ladder_climb.py verify OUT n ...                  the solved state n at J + 30 and at J + 30 with 0.8 a, and its residual by conv_v.py: one row of OUT/verify.csv
     ladder_climb.py again OUT n M J TAG [--a=1.1] [--r=0.8]     the solved state n once more at other M, J or a (times the old a, or r times 4 s0), as OUT/nN_TAG.txt
@@ -82,28 +82,6 @@ def seed(raw, out, M, J, ns):
             _, _, a, w, Y, Z = read(f"{out}/n{n}.txt")
 
 
-def climb(out, n0, n1, M, Js, q):
-    for n in range(n0, n1 + 1):
-        ns = list(range(n - q, n)); S = [read(f"{out}/n{m}.txt") for m in ns]; x = np.array([(m + 1) ** -0.5 for m in ns]); X = (n + 1) ** -0.5
-        c = np.array([np.prod([(X - x[j]) / (x[i] - x[j]) for j in range(q) if j != i]) for i in range(q)])        # Lagrange weights
-        w = float(np.sqrt(sum(ci * s[3] ** 2 * xi**2 for ci, s, xi in zip(c, S, x)) / X**2)); a = float(np.exp(sum(ci * np.log(s[2] * s[3] ** 2) for ci, s in zip(c, S))) / w**2)
-        # a coefficient of power J feels an error of the start (2 a)^J J! e^(pi w/2) times: the first solve is at the J where that is about 100
-        J = next(j for j in range(20, 999) if j * np.log(2 * a) + math.lgamma(j + 1) + np.pi * w / 2 > 4.6)
-        Y, Z = (sum(ci * fit(s[i], M, J) / s[3] ** p for ci, s in zip(c, S)) * w**p for i, p in ((4, 1), (5, 2)))
-        if "start" in OPT: _, _, a, w, Y, Z = read(f"{out}/n{OPT['start']}.txt"); Y, Z = fit(Y, M, J), fit(Z, M, J)
-        print(f"solution {n} from {ns[0]}..{ns[-1]}: M {M} J {J} a {a:.6f}, start omega {w:.6f} A {abs(Y[0, 0]):.6f}", flush=True); write(f"{out}/start{n}.txt", M, J, a, w, Y, Z)
-        if not solve(f"{out}/start{n}.txt", f"{out}/free{n}.txt"): sys.exit(1)
-        _, _, _, wg, Yg, Zg = read(f"{out}/free{n}.txt"); dw, dA = S[-1][3] - S[-2][3], abs(S[-1][4][0, 0]) - abs(S[-2][4][0, 0])
-        for p in glob.glob(f"{out}/n*.txt"):                       # the same root under a new number
-            o = read(p)
-            if os.path.basename(p) != f"n{n}.txt" and np.hypot((wg - o[3]) / dw, (abs(Yg[0, 0]) - abs(o[4][0, 0])) / dA) < 0.1: sys.exit(f"REFUSED: solution {n} came out as {os.path.basename(p)}, omega {wg:.9f}")
-        if abs(wg - w) > 0.1 * dw: sys.exit(f"REFUSED: solution {n}: omega {wg:.6f} is not the root near {w:.6f}")
-        J += int(Js); print(f"solution {n}: J {J}", flush=True); write(f"{out}/start{n}.txt", M, J, a, wg, fit(Yg, M, J), fit(Zg, M, J))
-        if not solve(f"{out}/start{n}.txt", f"{out}/n{n}.txt"): sys.exit(1)
-        w2 = read(f"{out}/n{n}.txt")[3]; print(f"solution {n}: omega {w2:.12f}, moved by {w2 - wg:+.1e} from J {J - int(Js)} to {J}", flush=True)
-        if abs(w2 - wg) > 0.01 * dw: sys.exit(f"REFUSED: solution {n} moved with J")
-
-
 def listed(out, n, w, A, dw, dA):
     """the number of a solution of OUT within a tenth of a step of (omega, A), or None"""
     for p in glob.glob(f"{out}/n*.txt"):
@@ -113,8 +91,8 @@ def listed(out, n, w, A, dw, dA):
             if np.hypot((w - o[3]) / dw, (A - abs(o[4][0, 0])) / dA) < 0.1: return int(m)
 
 
-def walk(out, n0, n1, M):
-    N, GT = int(OPT.get("points", 8)), float(OPT.get("g", 10))
+def walk(out, n0, n1, M1):
+    M, N, GT = int(OPT.get("m", M1)), int(OPT.get("points", 8)), float(OPT.get("g", 10))
     for n in range(n0, n1 + 1):
         ns = [n - 3, n - 2, n - 1]; S = {m: read(f"{out}/n{m}.txt") for m in ns}; P = [float(np.sqrt(np.polyval(np.polyfit([np.sqrt(m + 1) for m in ns], [v(S[m]) ** 2 for m in ns], 2), np.sqrt(n + 1)))) for v in (lambda s: s[3], lambda s: abs(s[4][0, 0]))]
         _, _, a, w0, Y, Z = S[n - 1]; A0 = abs(Y[0, 0]); d = np.array([P[0] - w0, P[1] - A0]); b = 4 * float(OPT.get("r", 0.8)) * quantities(w0, Y[0])[2]; J = order(b, w0, 12); Y, Z = (fit(revar(F, a, b, J), M, J) for F in (Y, Z)); st = dict(a=b, Y=Y, Z=Z); print(f"solution {n} from {n - 1}: M {M} J {J} a {b:.6f}, omega {w0:.5f} -> {P[0]:.5f}, A {A0:.5f} -> {P[1]:.5f}", flush=True)
@@ -127,9 +105,11 @@ def walk(out, n0, n1, M):
             if t.returncode: print(t.stdout[-500:]); sys.exit(f"solution {n}: a held solve failed at omega {w:.6f} A {A:.6f}")
             Y, Z = read(f"{out}/w{n}.txt")[4:]; g = [complex(*map(float, x.split()[1:])) for x in t.stdout.splitlines() if x.startswith("g ")][-1]; st.update(a=a, Y=Y, Z=Z, g=g); return np.array([g.real, g.imag])
 
-        for i in range(1, N + 1): g = held(i / N, i / N)
-        x = np.array([1.0, 1.0]); g = held(*x, False); h = 0.02; B = np.array([(held(*(x + e), False) - g) / h for e in h * np.eye(2)]).T; gs = [np.hypot(*g)]      # then the two numbers by Broyden's method at a fixed map
-        for i in range(12):
+        for i in range(1, N + 1): g = held(*(0, 0) if "stay" in OPT else (i / N, i / N))
+        x = np.array([1.0, 1.0]); h = 0.02
+        if "stay" not in OPT: g = held(*x, False); B = np.array([(held(*(x + e), False) - g) / h for e in h * np.eye(2)]).T
+        gs = [np.hypot(*g)]                                        # then the two numbers by Broyden's method at a fixed map
+        for i in range(0 if "stay" in OPT else 12):
             e = -np.linalg.solve(B, g); e *= min(1, 0.25 / np.hypot(*e)); g1 = held(*(x + e), False); B += np.outer(g1 - g - B @ e, e) / (e @ e); x, g = x + e, g1; gs.append(np.hypot(*g))
             if np.hypot(*e) < 1e-6: break
         print("   |g| " + " ".join(f"{v:.0e}" for v in gs), flush=True)
@@ -137,10 +117,10 @@ def walk(out, n0, n1, M):
         w, Y = (read(f"{out}/free{n}.txt")[i] for i in (3, 4)); A = abs(Y[0, 0]); same = listed(out, n, w, A, *d)
         if same: sys.exit(f"REFUSED: solution {n} came out as {same}, omega {w:.9f}")
         if np.hypot((w - P[0]) / d[0], (A - P[1]) / d[1]) > 0.2: sys.exit(f"REFUSED: solution {n}: omega {w:.6f} A {A:.6f} is not the root near {P[0]:.6f} {P[1]:.6f}")
-        _, _, a, w, Y, Z = read(f"{out}/free{n}.txt"); b = 4 * float(OPT.get("r", 0.8)) * quantities(w, Y[0])[2]; J1 = order(b, w); w1, A1 = w, A; write(f"{out}/start{n}.txt", M, J1, b, w, *(fit(revar(F, a, b, J1), M, J1) for F in (Y, Z)))
+        _, _, a, w, Y, Z = read(f"{out}/free{n}.txt"); b = 4 * float(OPT.get("r", 0.8)) * quantities(w, Y[0])[2]; J1 = order(b, w); w1, A1 = w, A; write(f"{out}/start{n}.txt", M1, J1, b, w, *(fit(revar(F, a, b, J1), M1, J1) for F in (Y, Z)))
         if not solve(f"{out}/start{n}.txt", f"{out}/free{n}.txt"): sys.exit(1)
-        w, Y = (read(f"{out}/free{n}.txt")[i] for i in (3, 4)); A = abs(Y[0, 0]); print(f"solution {n}  M {M}  J {J} -> {J1}  a {b:.6f}  omega {w:.12f} ({w - w1:+.1e})  A {A:.12f}  off the quadratics by {(w - P[0]) / d[0]:+.4f} {(A - P[1]) / d[1]:+.4f} steps", flush=True)
-        if np.hypot((w - w1) / d[0], (A - A1) / d[1]) > 0.1: sys.exit(f"REFUSED: solution {n} moved with the order")
+        w, Y = (read(f"{out}/free{n}.txt")[i] for i in (3, 4)); A = abs(Y[0, 0]); print(f"solution {n}  M {M} -> {M1}  J {J} -> {J1}  a {b:.6f}  omega {w:.12f} ({w - w1:+.1e})  A {A:.12f}  off the quadratics by {(w - P[0]) / d[0]:+.4f} {(A - P[1]) / d[1]:+.4f} steps", flush=True)
+        if np.hypot((w - w1) / d[0], (A - A1) / d[1]) > 0.1: sys.exit(f"REFUSED: solution {n} moved with M and J")
         os.replace(f"{out}/free{n}.txt", f"{out}/n{n}.txt")
 
 
@@ -240,7 +220,6 @@ def count(out, n0, n1, M, J):
 if __name__ == "__main__":
     np.seterr(all="ignore"); v = [a for a in sys.argv[1:] if not a.startswith("--")]
     if v[:1] == ["seed"]: seed(v[1], v[2], int(v[3]), int(v[4]), [int(q) for q in v[5:]] or range(1, 8))
-    elif v[:1] == ["climb"]: climb(v[1], int(v[2]), int(v[3]), int(v[4]), v[5], int(OPT.get("from", 5)))
     elif v[:1] == ["again"]: again(v[1], int(v[2]), int(v[3]), int(v[4]), v[5])
     elif v[:1] == ["walk"]: walk(v[1], *map(int, v[2:5]))
     elif v[:1] == ["ladder"]: ladder(v[1], int(v[2]), v[3], int(v[4]))
