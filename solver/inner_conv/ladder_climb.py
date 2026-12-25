@@ -39,6 +39,7 @@ enters a start or a solve.  Commands that solve need --exe=FILE, the built ladde
     OUT/nN_Jup.txt,
         so that each step in M and J can be read
     jerror                        the change of Delta with more powers against ln|g|, from the tables in data/
+    compare FILE1 FILE2           two states number by number; exit 1 when omega differs by more than 1e-15
     table OUT [--write=CSV]       omega, A, <F^2>/2, k, gR, gI of every state in OUT
 """
 
@@ -667,6 +668,20 @@ def again(out, n, M, J, tag):
     sys.exit(not solve(f"{out}/start{n}_{tag}.txt", f"{out}/n{n}_{tag}.txt"))
 
 
+def compare(p, q):
+    """two states of the same M, J and a, number by number at 80 digits; exit 1 when omega differs by over 1e-15"""
+    mp = law.mp
+    mp.mp.dps = 80
+    P, Q = ([mp.mpf(x) for x in open(f).read().split()] for f in (p, q))
+    if P[:3] != Q[:3]:
+        sys.exit("M, J or a differ")
+    d = abs(P[3] - Q[3])
+    print(
+        f"omega off by {mp.nstr(d, 3)}, a coefficient by {mp.nstr(max(abs(x - y) for x, y in zip(P, Q)), 3)} at most"
+    )
+    sys.exit(int(d > 1e-15))
+
+
 def table(out):
     rows = []
     for p in sorted(glob.glob(f"{out}/n*.txt"), key=lambda p: (int(re.search(r"/n(\d+)", p)[1]), p)):
@@ -877,6 +892,8 @@ if __name__ == "__main__":
         residual(v[1])
     elif v[:1] == ["count"]:
         count(v[1], *map(int, v[2:6]))
+    elif v[:1] == ["compare"]:
+        compare(*v[1:3])
     elif v[:1] == ["table"]:
         table(v[1])
     else:

@@ -18,8 +18,9 @@
 // IN, OUT: "M J a", omega, then for each power j = 0..J the re and im of the K harmonics of Y_j and then of Z_j.
 // hold=1 keeps A = Y_(0,1) and omega and leaves the first harmonic of Y_(J+1) free.  Prints the residual, the step, the
 // number of eliminations and the time, and with hold=1 also g, the first harmonic of Y_(J+1), whose zeros in the plane
-// of A and omega are the solutions.  Exit 1 without convergence.  LADDER_FAULT=1 in the environment puts a fault of
-// 1e-6 into one coefficient of a product.
+// of A and omega are the solutions.  Without convergence it exits 1 and writes nothing.
+// Two controls: LADDER_FAULT=1 in the environment puts an error of 1e-6 into one coefficient of a product, which
+// conv_v.py must find; LADDER_FAULT=2 leaves omega's weights out of the elimination, and the solver must exit 1.
 #include <gmp.h>
 #include <mpfr.h>
 #include <algorithm>
@@ -236,7 +237,7 @@ static void parallel(int T, int n, F f) {
     for (auto& t : th) t.join();
 }
 
-bool fault = false;
+int fault = 0;    // 1: an error in the equations, 2: one in the elimination
 int M, K, G, Ke;  // K odd harmonics, Ke even ones, G points on half a period
 typedef std::vector<Fx> Vec;
 Vec co, so, ce, se;  // cos and -sin of mu theta_i, odd and even mu; [mu * G + i]
@@ -325,7 +326,7 @@ static void metric(int k, Run& v, Run* t) {
     for (int i = 0; i < G; i++)
         f[i] = t ? conv(t->Y.at(i), v.Y.at(i), k, t->first) : divi(conv(v.Y.at(i), v.Y.at(i), k, 0), 2);
     project(f, h, false);
-    if (fault && !t && k == 3) {
+    if (fault == 1 && !t && k == 3) {
         x = mul(h[2], fromd(1e-6));
         add(h[2], h[2], x);
     }
@@ -530,7 +531,7 @@ static int eliminate(std::vector<Run*>& P, int k, int r0, int T) {
         mix([&](int q) -> Fx& { return P[q]->y[k][j]; });
         mix([&](int q) -> Fx& { return P[q]->z[k][j]; });
     }
-    mix([&](int q) -> Fx& { return P[q]->dw; });
+    if (fault != 2) mix([&](int q) -> Fx& { return P[q]->dw; });
     std::vector<std::vector<int>> low(5 * G, std::vector<int>(m, k + 2));
     int l0 = *std::min_element(first.begin(), first.end());
     parallel(T, 5 * G, [&](int job) {
@@ -571,7 +572,7 @@ int main(int argc, char** argv) {
         puts("ladder_newton IN OUT [hold=0|1] [threads=1] [steps=12]");
         return 2;
     }
-    fault = getenv("LADDER_FAULT") != nullptr;
+    fault = getenv("LADDER_FAULT") ? atoi(getenv("LADDER_FAULT")) : 0;
     const double noise = getenv("LADDER_NOISE") ? atof(getenv("LADDER_NOISE")) : 0;
     bool H = argc > 3 && atoi(argv[3]);
     int T = argc > 4 ? atoi(argv[4]) : 1, steps = argc > 5 ? atoi(argv[5]) : 12, J;
@@ -773,6 +774,22 @@ int main(int argc, char** argv) {
             break;
         }
         prev = big;
+    }
+    if (!rc) {  // small steps alone do not show that the equations hold
+        Run v;
+        v.init(J, false);
+        v.y = y;
+        v.z = z;
+        std::vector<Vec> R1(J + 1), R2(J + 1);
+        values(v, J, w, R1, R2);
+        double res = 0;
+        for (int k = 0; k <= J; k++)
+            for (int j = 0; j < n; j++) {
+                res = std::max(res, fabs(dbl(R1[k][j])) / (1 + 2 * k));
+                if (!(H && k == J && j < 2)) res = std::max(res, fabs(dbl(R2[k][j])) / (1 + 2 * k));
+            }
+        printf("solved to |R| %.2e\n", res);
+        rc = !(res < 1e-12);
     }
     if (rc) {
         puts("no convergence, nothing written");

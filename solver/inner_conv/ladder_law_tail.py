@@ -366,7 +366,7 @@ if __name__ == "__main__":
             if "last" not in OPT
             else list(range(last + 1, to + 1))
         )
-        F = forms(D, range(int(OPT.get("first", 1)), last + 1), T)
+        F = forms(D, [n for n in range(int(OPT.get("first", 1)), last + 1) if n in D], T)
         for n in T:
             for f, o in F.items():
                 print(
