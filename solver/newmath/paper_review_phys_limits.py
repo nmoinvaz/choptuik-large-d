@@ -27,6 +27,8 @@ import numpy as np
 from flint import arb, arb_mat, arb_series, ctx
 from scipy.linalg import lu_factor, lu_solve
 
+from paper_review_phys_powers import Powers
+
 HERE = os.path.dirname(os.path.abspath(__file__)); src = open(os.path.join(HERE, "paper_review_math_num.py")).read(); env = {"__name__": "part"}
 keep = sys.argv; sys.argv = ["x"]; exec(src[: src.index("\nrho = 41 / 1024")], env); sys.argv = keep; Sys = env["Sys"]
 opt = dict((v[2:].split("=", 1) + ["1"])[:2] for v in sys.argv[1:] if v.startswith("--")); mut = opt.get("mutate", ""); ctx.prec = 240; W1 = 3.82213590495805; np.seterr(all="ignore")
@@ -109,39 +111,6 @@ def down(S, y, w):
     return Y, float(w)
 
 
-class Powers:
-    """The linearized equations with (A, omega) free, eliminated from the highest power down to the lowest: solutions that grow with the power decay in
-    this direction, so double precision is enough. f holds the harmonics -L..L of Y, c, c Y, c Z and Z by power, J powers, odd harmonics to M."""
-
-    def __init__(s, f, J, M, rho, w):
-        Y, c, W, G, Z = f; L = Y.shape[1] // 2; s.J = J; s.odd = np.arange(-M, M + 1, 2); ev = np.arange(-M - 1, M + 2, 2); s.k, s.q = k, q = len(s.odd), len(ev); T = lambda a, o, i: np.concatenate(list(a[::-1, (o[:, None] - i[None]) + L]), 1)
-        fC, fW, fG, s.fY = T(c, s.odd, s.odd), T(W, s.odd, ev), T(G, s.odd, ev), T(Y, ev, s.odd); s.rho = rho; iw = 1j * s.odd * w; s.d = 2 * np.arange(J + 1)[:, None] + 1 + iw; s.up, s.lo = [None] * (J + 1), [None] * (J + 1); row = s.row
-        zy = zz = ze = 0
-        for j in range(J, -1, -1):
-            # y_j = Ay y_(<=j) + Az z_(<j) + Ae g_(<=j) with g = 1/2 int Y y; z_j is gone, by the second equation (z_J = 0)
-            Az = row(fC, j, k)[:, : j * k] + zz; Ae = row(fG, j, q) + ze; Ay = np.zeros((k, (j + 1) * k), complex) + zy
-            if j: Ay[:, : j * k] += Ae[:, j * q:] @ s.g(j)
-            if j == 0: s.small = np.diag(s.d[0]) - Ay; return
-            lu = lu_factor(np.diag(s.d[j]) - Ay[:, j * k:]); Xy, Xz, Xe = lu_solve(lu, Ay[:, : j * k]), lu_solve(lu, Az), lu_solve(lu, Ae[:, : j * q]); s.up[j] = lu, Xy, Xz, Xe
-            b = 2 * j / rho; We = row(fW, j, q); By = row(fC, j, k)[:, : j * k] + Xy + We[:, j * q:] @ s.g(j); lu = lu_factor(np.diag(2 * j + iw) - b * Xz[:, (j - 1) * k:])
-            zy, zz, ze = lu_solve(lu, b * By), lu_solve(lu, b * Xz[:, : (j - 1) * k]), lu_solve(lu, b * (We[:, : j * q] + Xe)); s.lo[j - 1] = lu, zy, zz, ze
-
-    def row(s, f, n, k): return f[:, (s.J - n) * k:]
-
-    def g(s, j): return s.row(s.fY, j - 1, s.k) * (s.rho / 2 / j)
-
-    def solve(s, r, Y, Z):
-        """the step (x, d omega) for the defect r of Y = A(c Z), with Y_(0,1) + Y_(0,-1) = 0 kept"""
-        J, k, q = s.J, s.k, s.q; mu = 1j * s.odd; b1 = np.stack([s.d * r, -mu * Y], 2); b2 = np.stack([0 * Z, -mu * Z], 2); et, ze = [0] * (J + 1), [0] * (J + 1)
-        for j in range(J, 0, -1): et[j] = lu_solve(s.up[j][0], b1[j] + ze[j]); ze[j - 1] = lu_solve(s.lo[j - 1][0], 2 * j / s.rho * et[j] + b2[j - 1])
-        b = b1[0] + ze[0]; P = np.zeros((k + 1, k + 1), complex); P[:k, :k] = s.small; P[:k, k] = -b[:, 1]; P[k, :k][abs(s.odd) == 1] = 1; v = np.linalg.solve(P, np.append(b[:, 0], 0)); dw = v[k].real; t = np.array([1, dw])
-        y, z, g = np.zeros((J + 1) * k, complex), np.zeros((J + 1) * k, complex), np.zeros((J + 1) * q, complex); y[:k] = v[:k]
-        for j in range(J + 1):
-            if j: _, Xy, Xz, Xe = s.up[j]; g[j * q: (j + 1) * q] = s.g(j) @ y[: j * k]; y[j * k: (j + 1) * k] = Xy @ y[: j * k] + Xz @ z[: j * k] + Xe @ g[: j * q] + et[j] @ t
-            if j < J: _, a, b, c = s.lo[j]; z[j * k: (j + 1) * k] = a @ y[: (j + 1) * k] + b @ z[: j * k] + c @ g[: (j + 1) * q] + ze[j] @ t
-        return y.reshape(J + 1, k), dw
-
-
 def exact(rho0, y0, w, J, M, N):
     """Newton from the field y0 with residuals at ctx.prec bits and the matrix of Powers, formed again when a step is not 1000 times smaller than the last"""
     ctx.cap = J + 2; ms = list(range(1, M + 1, 2)); H = len(ms); L = 2 * M + 2; pi = arb.pi(); rho = arb(rho0); quarter = arb(1) / 4 * (1 + (arb("1e-4") if mut == "weight" else 0)); mid = lambda s, n: (lambda v: v + [arb(0)] * (n - len(v)))([x.mid() for x in s.coeffs()][:n])
@@ -178,7 +147,7 @@ def exact(rho0, y0, w, J, M, N):
 
     def step(y, w):
         r = rest(y, w); size = max(abs(float(v)) for x in r for v in x); sc = arb(2) ** int(math.log2(size)) if size else arb(1); f = np.array([[complex(float(x[h] / sc), float(x[h + H] / sc)) for h in range(H)] for x in r])
-        x, dw = lin[0].solve(np.concatenate([f[:, ::-1].conj(), f], 1), lin[1], lin[2]); x = x[:, H:]
+        x, dw = lin[0].newton(np.concatenate([f[:, ::-1].conj(), f], 1), lin[1], lin[2]); x = x[:, H:]
         return [[arb(float(v)) * sc for v in np.append(a.real, a.imag)] for a in x], arb(float(dw)) * sc, max(size, float(sc) * max(abs(x).max(), abs(dw)))
     go = lambda y, x, t: [[(a - t * b).mid() for a, b in zip(p, q)] for p, q in zip(y, x)]; old = np.inf; lin = form(y, w)
     for it in range(40):
