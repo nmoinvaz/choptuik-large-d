@@ -176,7 +176,7 @@ def main():
 
 
 # the runs the note calls solved, those that must be there, and the controls without a --mutate
-SOLVED = re.compile(r"d100_(dd|mapped_qd)|n_[\d.]+(_p|_d|_e|_low|_24|_48)?_qd|n_\d+_c1_strong")
+SOLVED = re.compile(r"d100_(dd|mapped_qd)|n_[\d.]+(_p|_d|_e|_low|_24|_48)?_qd|n_140_c1_strong")
 NEEDED = ["d100_dd", "d100_mapped_qd"] + [f"n_{d}_qd" for d in ("15.5", "20.043653", "30.464812", "40.020065", "63.70336", "100")] + ["n_140_c1_strong"]
 FAR = ["far20_dd", "n_140_qd", "n_140_r1_strong"]
 
