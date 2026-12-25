@@ -24,3 +24,15 @@ Chance and interest are my guesses, each from 0 to 1. "Own" means the idea is no
 | 9 | **The crossings** follow from Δ_n(D) = Δ_n(∞) + a_n/(D − 2) + …, with a_n smooth in n, and need no mechanism of their own | 0.7 | 0.2 | no | fit at D ≥ 140, forecast the crossings |
 
 Lines kept alive first: 1 with 2, 3, and 4.
+
+## Predictions, written before the data
+
+- **2026-12-25 04:21 UTC, growing modes at D = ∞ (idea 4).** 2n − 1 growing modes besides the gauge modes λ = 0 and 1: **5 for
+  solution 3, 7 for solution 4, 9 for solution 5**, each the exact rate 2 and n − 1 complex pairs.
+  - *Solution 3 is not a blind prediction.* I had read `solver/inner_conv/data/modes_by_solution.csv` at 04:19 UTC, before
+    writing this. It lists 2.758 ± 2.280i, 2.167 ± 1.150i, 2, 1 and 0 for solution 3: seven roots, five of them growing and
+    not gauge. The recount under way is a check of that file, not of my guess. Solutions 4 and 5 are not in it, so
+    those two are blind.
+  - *Where the new pairs should lie*, a guess from the pairs of solutions 2 and 3 (2.207 ± 1.187i; 2.167 ± 1.150i and
+    2.758 ± 2.280i): the k-th pair near 2 + (0.15 to 0.17)k² ± (1.13 to 1.15)ki for solution 4, so near 2.15 ± 1.13i,
+    2.65 ± 2.27i and 3.4 ± 3.4i, the last to about 0.2.
