@@ -549,7 +549,31 @@ def cmd_limit():
     return ok
 
 
+def cmd_float64():
+    """the float64 eigenvalues of mode_second.py (solver/inner_conv/data/second_modes_all.csv, second solution, role above) against
+    the exact zeros given as --exact=Z0,Z1,Z2,PAIR (complex, as RE+IMi; use `zeros` for them): distance of each float64 eigenvalue
+    from the nearest of these, for tj = 1 (the program as it was) and tj = 0.7"""
+    import csv
+    import os
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    J, M = int(kw["J"]), int(kw["M"])
+    ex = [complex(x.replace("i", "j")) for x in kw["exact"].split(",")]
+    ex = ex + [z.conjugate() for z in ex[3:]]
+    for tj in ("1", "0.7"):
+        rows = [r for r in csv.DictReader(open(os.path.join(root, "solver", "inner_conv", "data", "second_modes_all.csv")))
+                if r["solution"] == "second" and r["tj"] == tj and r["J"] == str(J) and r["M"] == str(M) and r["role"] == "above"]
+        d = []
+        for r in rows:
+            z = complex(float(r["re"]), float(r["im"]))
+            d.append(min(abs(z - e) for e in ex))
+        say(f"tj = {tj}, (J, M) = ({J}, {M}): distance of the {len(rows)} float64 eigenvalues above the line from the exact zeros: "
+            + ", ".join(f"{x:.1e}" for x in sorted(d, reverse=True)))
+    return True
+
+
 def main():
+    if len(pos) == 1 and pos[0] == "float64":
+        return 0 if cmd_float64() else 1
     if len(pos) == 1 and pos[0] == "limit":
         return 0 if cmd_limit() else 1
     if len(pos) < 2:
