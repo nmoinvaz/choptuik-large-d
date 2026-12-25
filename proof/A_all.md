@@ -274,8 +274,8 @@ tk), on two circles of radius (r₂−r)/2, gives |X′F″(x)(h, k)| ≤ 4S/(r�
 is missing. Every bound here is a sum of moduli, so this loses nothing. `nk_fixed.py` compares each operation with the
 ball arithmetic of `nk_cert.py` (exit 0; `--mutate=1`, which drops the error of the products, exits 1).
 
-**Runs at one D** (`nk_point.py START D J M --rho=41/1024 …`), all with nk_point.py at 1b21213ef. The logs give
-`data/nk_runs.csv` (`nk_runs.py`).
+**Runs at one D** (`nk_point.py START D J M --rho=41/1024 …`), with nk_point.py at 1b21213ef for D ≥ 200
+and at 127a62bd8 below. The logs give `data/nk_runs.csv` (`nk_runs.py`).
 
 | D | J, M / Jc, Mc (M₂) | Z | r | Δ |
 |---|---|---|---|---|
@@ -287,10 +287,14 @@ ball arithmetic of `nk_cert.py` (exit 0; `--mutate=1`, which drops the error of 
 | 500 | 60, 31 / 110, 61 (113) | 0.6959 | 9.8×10⁻¹² | 1.66453255699 ± 4.81×10⁻¹² |
 | 300 | 66, 31 / 110, 61 (121) | 0.7589 | 4.2×10⁻¹¹ | 1.6781710154 ± 1.95×10⁻¹¹ |
 | 200 | 72, 33 / 130, 71 (151) | 0.8856 | 1.4×10⁻¹³ | 1.6950887524622 ± 6.48×10⁻¹⁴ |
+| 175 | 76, 31 / 130, 71 (141) | 0.9476 | 3.4×10⁻¹³ | 1.702296195606 ± 3.45×10⁻¹³ |
+| 150 | 84, 31 / 130, 71 (171) | 0.9575 | 8.1×10⁻¹³ | 1.711867026614 ± 4.63×10⁻¹³ |
 
-All exit 0, and the full solver's Δ lies inside each. The r column is the CSV's radius rounded up in its second digit.
-Controls at D = 1000, both exit 1: `--mutate=shift` gives
-r = 9.2×10⁻³ and Z + Cr = 4.2×10⁶, `--mutate=inverse` Z = 1.21.
+All exit 0, and the full solver's Δ lies inside each. The runs at D 175 and 150 have had no independent review and no
+second program. They are single dimensions: nothing is certified between them, or between 175 and 200. Toward lower D
+the first columns next to the block grow (0.83 at D = 200 with the settings of D = 175, then 0.91 and 0.96), and Z must
+stay below 1. The r column is the CSV's radius rounded up in its second digit. Controls at D = 1000, both exit 1:
+`--mutate=shift` gives r = 9.2×10⁻³ and Z + Cr = 4.2×10⁶, `--mutate=inverse` Z = 1.21.
 
 ## 7. One certificate for a box of dimensions
 

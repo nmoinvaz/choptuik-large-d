@@ -39,8 +39,8 @@ def main():
     rect(svg, 78, 858, ym(z), ym(0.4), SERIES[1], 0.14); line(svg, 78, 858, ym(z), SERIES[1], 4); top = max(nodes, key=big)
     for r in nodes:
         if lo <= float(r["D"]) <= hi: marker(svg, "circle", xm(float(r["D"])), ym(big(r)), SERIES[0], f"D = {r['D']}: {big(r):.4f}")
-    svg.text(468, ym(z) - 9, f"nothing in this range can rise above {z:.2f}", size=12, fill=INK, anchor="middle"); print(f"| {len(nodes)} points inside, largest | {big(top):.4f} |")
-    h = footnote(svg, ["data/nk_runs.csv, data/nk_box*.json, data/nk_box_nodes.csv (nk_point.py, nk_box.py)"], "runs: Apple M5 Pro and Linux x86", [], y + h + 50, "https://github.com/nmoinvaz/choptuik-large-d"); open(os.path.join(kw.get("out", DATA), "proof_ranges.svg"), "w").write(svg.finish(h))
+    svg.text(468, ym(z) + 17, f"nothing in this range can rise above {z:.2f}", size=12, fill=INK, anchor="middle"); print(f"| {len(nodes)} points inside, largest | {big(top):.4f} |")
+    h = footnote(svg, ["data/nk_runs.csv, data/nk_box*.json, data/nk_box_nodes.csv (nk_point.py, nk_box.py)"], "runs: Apple M5 Pro, Linux x86 and Windows x86", [], y + h + 50, "https://github.com/nmoinvaz/choptuik-large-d"); open(os.path.join(kw.get("out", DATA), "proof_ranges.svg"), "w").write(svg.finish(h))
 
 
 if __name__ == "__main__": main()

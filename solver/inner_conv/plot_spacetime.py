@@ -93,7 +93,7 @@ def test(out):
     y = caption(svg, 16, 26, "The test, by dimension", "How far one step of the method can stretch an error, bounded over all infinitely many terms. Below 1 on all three parts, an exact solution must exist.")
     legend(svg, 860, y + 4, [(v, SERIES[i]) for i, (_, v) in enumerate(kinds)]); y += 26; x0, w, h = 78, 780, 260; xm, ym = axes(svg, x0, y, w, h, (0, len(runs)), (0, 1.25), "dimension of spacetime D", "bound (below 1 passes)", xfmt=lambda v: "", yfmt=lambda v: f"{v:.2f}"); step = w / len(runs); print("| D | " + " | ".join(v for _, v in kinds) + " | passes |\n|---|---|---|---|---|")
     for i, r in enumerate(runs):
-        for k, (key, label) in enumerate(kinds): v = float(r[key]); segment(svg, x0 + i * step + 22 + k * 30, x0 + i * step + 48 + k * 30, ym(v), ym(0) - ym(v), SERIES[k], f"D {r['D']}, {label}: {v:.4f}")
+        for k, (key, label) in enumerate(kinds): v = float(r[key]); segment(svg, x0 + (i + 0.12 + 0.26 * k) * step, x0 + (i + 0.35 + 0.26 * k) * step, ym(v), ym(0) - ym(v), SERIES[k], f"D {r['D']}, {label}: {v:.4f}")
         name = "∞" if r["D"] == "inf" else f"{int(r['D']):,}"; svg.text(x0 + (i + 0.5) * step, y + h + 15, name + ("" if r["closes"] == "yes" else " (fails)"), size=11, fill=INK, anchor="middle", tabular=True); print(f"| {name} | " + " | ".join(r[k] for k, _ in kinds) + f" | {r['closes']} |")
     svg.line(x0, ym(1), x0 + w, ym(1), INK, 1.5); svg.text(x0 + w - 4, ym(1) - 6, "limit", size=11, fill=INK_SOFT, anchor="end"); save(svg, y + h + 50, ["data/nk_runs.csv (nk_point.py)"], out, "certificate_test.svg")
 
