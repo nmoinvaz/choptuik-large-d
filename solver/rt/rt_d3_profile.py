@@ -3,7 +3,7 @@ range of W at the light cone from its quadratic W^2 + 2 eps h W + c = 0, c's ran
 
     python3 solver/rt/rt_d3_profile.py solver/rt/data/rt_d3_profile.csv STATE_W.rts [STATE_W.rts ...]
 
-The table solver/rt/data/rt_d3_profile.csv is made from every 3rd state of the three walks of rt_d3.csv (the files DIR/eps<eps>.rts
+The table solver/rt/data/rt_d3_profile.csv is made from every 3rd state of the three walks of rt_d3.csv at M 96 and 128 (the M 192 states have other nodes) (the files DIR/eps<eps>.rts
 that rtshoot walk writes). Columns: eps, M, Delta, mu, node1 (the first node), d3max and d4max (largest |d_3|, |d_4| at xi = 0
 over t), wmax_node1 and wmax_0.2 ... wmax_0.9 (largest |W| over t at the nodes), W1_min and W1_max (W at xi = 1), c_min and c_max
 (c = 4 (mu m - p_t) + (1 + eps^2) (p - m)^2 - (p + m)^2 with p = omega_2^+ and m = omega_2^- at xi = 1; p_t by the Fourier
