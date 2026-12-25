@@ -2,8 +2,8 @@
 
 Read: `paper/physics/main.tex` at 5edfaa3f2, 474 lines, 6 pages, with its check program and `values.tex`, before the
 notes. Line numbers are those of that file. The paper was not edited. My programs are
-`solver/newmath/paper_review_phys_*.py`. While I wrote this, the papers agent applied findings 1 to 3 and 12 (cb47a5a54). I
-read the new lines too, and they are right.
+`solver/newmath/paper_review_phys_*.py`. While I wrote this, the papers agent applied findings 1 to 3 and 12
+(cb47a5a54). I read the new lines too, and they are right.
 
 **Verdict.** The equations are right: I derived (6) to (10) again from the metric. The periods, the exponents and the
 limit hold, and the limit can now be stated without an assumption (finding 4). Section III.B gives the wrong cause for
@@ -14,10 +14,10 @@ Severity: **A** wrong as printed. **B** more is claimed than was run or shown. *
 
 ## A. Wrong as printed
 
-**1. Lines 242-245, the stop at D = 259.9. A, wrong cause.** The text gives the fold at 259.9, and the parting of the two
-forms by 3.5e-8 at D = 253 and 0.049 at 259.9, as what the growing violation does. The repository says otherwise. That run
-summed the series at the light cone to order 130 at every D. The exponent of the unwanted solution, n/2 + 2.6, passes 130
-near D = 257, and the cut then removes the condition of analyticity.
+**1. Lines 242-245, the stop at D = 259.9. A, wrong cause.** The text gives the fold at 259.9, and the parting of the
+two forms by 3.5e-8 at D = 253 and 0.049 at 259.9, as what the growing violation does. The repository says otherwise.
+That run summed the series at the light cone to order 130 at every D. The exponent of the unwanted solution, n/2 + 2.6,
+passes 130 near D = 257, and the cut then removes the condition of analyticity.
 
 | D | order minus exponent | period, order 130 minus order 135, both in Choptuik's form |
 |---|---|---|
@@ -26,25 +26,26 @@ near D = 257, and the cut then removes the condition of analyticity.
 | 256.95 | -0.1 | -2.7e-4 |
 | 258.07 | -0.7 | -3.5e-3 |
 
-The table is `notes/LARGE_D_BASICS.md` section 5, D3. `notes/WALLS.md` says "the cut is most of the wall". A run at order
-293 in the same form goes past 259.9. So these numbers say nothing on the momentum constraint. Appendix A of the paper
-itself names this difficulty as one of "every form".
+The table is `notes/LARGE_D_BASICS.md` section 5, D3. `notes/WALLS.md` says "the cut is most of the wall". A run at
+order 293 in the same form goes past 259.9. So these numbers say nothing on the momentum constraint. Appendix A of the
+paper itself names this difficulty as one of "every form".
 
 There is clean evidence, and it is better than the fold:
 
-- *One state, both forms, the same orders* (`hp/data/form_pivots.csv`, raw `I1088-dh610/out/cond.log`). The largest pivot
-  of the linear system is 4.9e5, 1.1e13, 1.2e28 and 6.4e44 at D = 50, 100, 200 and 245.56 in Choptuik's form. In
+- *One state, both forms, the same orders* (`hp/data/form_pivots.csv`, raw `I1088-dh610/out/cond.log`). The largest
+  pivot of the linear system is 4.9e5, 1.1e13, 1.2e28 and 6.4e44 at D = 50, 100, 200 and 245.56 in Choptuik's form. In
   Gundlach's it is 23, 406, 1564 and 875. The growth follows 0.7^-(n-1), and 0.7 is the last node.
 - *One guess at D = 250, both forms* (issue #1088, F271). The residual of the start is 1.5e-11 in Gundlach's form and
   1e192 in Choptuik's.
 - *Which error does it* (`notes/LIT_GAPS_DSS.md` 2.1, `solver/lit_gaps_dss/pole_mc.py`, D = 68). A relative change of
-  1e-8 in a at the light cone, which breaks the momentum constraint, reduces the radius of convergence of the series there
-  from 0.585 to 0.214. The series is needed at 0.3. A change of 1e-2 in m with a computed again from the constraint leaves
-  0.404.
+  1e-8 in a at the light cone, which breaks the momentum constraint, reduces the radius of convergence of the series
+  there from 0.585 to 0.214. The series is needed at 0.3. A change of 1e-2 in m with a computed again from the
+  constraint leaves 0.404.
 - *The second stop, D = 265.08* (F386, issue #1087). At D = 263.5987 Choptuik's form, order 293, has its period 4.4e-7
-  from the fit of direct solves. Gundlach's form on the same nodes, orders and held harmonics has it at 7e-12. Orders 250
-  to 350 change nothing. Gundlach's form with these held harmonics passes 265.08 without a fold. This comparison isolates
-  the form at D = 263.6. It does not at 265.08, where the nodes and the series variable differ too, as the issue says.
+  from the fit of direct solves. Gundlach's form on the same nodes, orders and held harmonics has it at 7e-12. Orders
+  250 to 350 change nothing. Gundlach's form with these held harmonics passes 265.08 without a fold. This comparison
+  isolates the form at D = 263.6. It does not at 265.08, where the nodes and the series variable differ too, as the
+  issue says.
 
 Text for lines 242-245:
 
@@ -73,10 +74,10 @@ the same run goes on.
 **2. Lines 265-266, "nothing is left that grows like x^-n toward the center". A, false.** The scalar field has such a
 solution in every form. At a = c = 1 and small x, Eq. (pm) reads x p' = p - (n/2)(p + m), x m' = m - (n/2)(p + m). Its
 exponents are 1 and -(n - 1), and the second belongs to p = m, which is the static field phi ~ x^-(n-1). The repository
-knows it: `notes/FACTORED_FORM_S.md` ("E grows like x^-n"), `notes/LARGE_D_INNER.md` ("the fast scalar mode x^-n"). It also
-decides the period, by the condition that it is absent at the center. What Gundlach's form removes is the second growing
-solution, that of the metric. The reader will ask why one of the two hurts and the other does not, so the text must say
-that the one that remains is a property of the solution and is held by the regularity at the center. Text:
+knows it: `notes/FACTORED_FORM_S.md` ("E grows like x^-n"), `notes/LARGE_D_INNER.md` ("the fast scalar mode x^-n"). It
+also decides the period, by the condition that it is absent at the center. What Gundlach's form removes is the second
+growing solution, that of the metric. The reader will ask why one of the two hurts and the other does not, so the text
+must say that the one that remains is a property of the solution and is held by the regularity at the center. Text:
 
 ```latex
 An error in $p$, $m$ or $c$ enters the metric divided by $n$. The violation of the constraint, which grows like
@@ -96,15 +97,15 @@ whole table and compared it with ours (interpolated where we have no row).
 | above 4.5, to 5 | 70 | 6.1e-5 |
 | above 5, to 5.5 | 39 | 5.1e-4 |
 
-The papers agent then read the same table on its own. The two readings have the same 258 dimensions, and no value differs.
-Its file is the one kept.
+The papers agent then read the same table on its own. The two readings have the same 258 dimensions, and no value
+differs. Its file is the one kept.
 
 At D = 5 they print 3.22176 +- 1e-5 and 0.41322 +- 1e-5. We have 3.2217019 and 0.4131269, six and nine of their errors
-away. The authors' later paper settles it without our data. I fitted one polynomial to Table 3 at D from 3.6 to 4.3 and to
-Ref. [14] from D = 5.75 to 9, 10 or 12, 22 fits with residuals below 2e-6 (`paper_review_phys_table3.py`, which reads
-`hp/data/published_table3_eegj.csv`; its control `--mutate=shift` exits 1). They give 3.22170 (from 3.22167 to 3.22173) at
-D = 5 and 3.10968 at 5.5. Ours are 3.221702 and 3.109683, theirs 3.221761 and 3.110196. So Table 3 is off there, and the
-cause is known: both papers say that their expansion at the light cone, cut at low order, cannot tell the analytic
+away. The authors' later paper settles it without our data. I fitted one polynomial to Table 3 at D from 3.6 to 4.3 and
+to Ref. [14] from D = 5.75 to 9, 10 or 12, 22 fits with residuals below 2e-6 (`paper_review_phys_table3.py`, which reads
+`hp/data/published_table3_eegj.csv`; its control `--mutate=shift` exits 1). They give 3.22170 (from 3.22167 to 3.22173)
+at D = 5 and 3.10968 at 5.5. Ours are 3.221702 and 3.109683, theirs 3.221761 and 3.110196. So Table 3 is off there, and
+the cause is known: both papers say that their expansion at the light cone, cut at low order, cannot tell the analytic
 solution from the singular one as D grows. Text for line 298:
 
 ```latex
@@ -132,9 +133,9 @@ The value itself is better than the text says. I solved the equations at D = inf
 | 41 | 120 | 96 | 4.9e-30 | 9.0e-11 | 1.6438937451253575137228694094290632659 |
 | 61 | 170 | 128 | 1.9e-41 | 3.0e-15 | 1.6438937451253575137228694094290632738 |
 
-Here M is the highest harmonic of the field, J the highest power of u, and the series are scaled by rho = 41/1024. The two
-agree to 8e-36. The value is 4.1e-25 above Eq. (1), 0.07 of its error, and 2.8e-19 inside the certified ball. A third
-program has it too: row 1 of `solver/inner_conv/data/ladder_law_solutions.csv` (origin/wip/i1326-rule, M 49, J 70)
+Here M is the highest harmonic of the field, J the highest power of u, and the series are scaled by rho = 41/1024. The
+two agree to 8e-36. The value is 4.1e-25 above Eq. (1), 0.07 of its error, and 2.8e-19 inside the certified ball. A
+third program has it too: row 1 of `solver/inner_conv/data/ladder_law_solutions.csv` (origin/wip/i1326-rule, M 49, J 70)
 gives 1.6438937451253575137228694, the same distance 4.09e-25. The control `--mutate=weight` changes one coefficient by
 1e-20 of itself and exits 1. Text for lines 119-126, and "if Delta is a power series in 1/D" goes in line 66:
 
@@ -153,9 +154,9 @@ measured on synthetic data with a known limit. The first correction is $\Delta\a
 
 ## B. More claimed than run or shown
 
-**5. Line 105, "We solved for the critical solution at 2727 values of D". B.** 196 of the 2727 rows have the method "fit":
-they lie between D = 217 and 5657 and are values of the fit in 1/D, as Appendix A says. 35 more, near D = 3, are graded
-preliminary. Text:
+**5. Line 105, "We solved for the critical solution at 2727 values of D". B.** 196 of the 2727 rows have the method
+"fit": they lie between D = 217 and 5657 and are values of the fit in 1/D, as Appendix A says. 35 more, near D = 3, are
+graded preliminary. Text:
 
 ```latex
 We solved for the critical solution at 2531 values of $D$, not all of them integers.
@@ -163,8 +164,8 @@ We solved for the critical solution at 2531 values of $D$, not all of them integ
 
 `make_values.py` should count the rows whose method is not "fit". Appendix A can then say "196 further values".
 
-**6. Lines 38-39 and 70, "at least seven further echoing solutions", "at least eight". B.** The paper's own grades do not
-support the words "at least". Solution 7 has no solved point (12 preliminary, 1 not resolved), solution 8 has one
+**6. Lines 38-39 and 70, "at least seven further echoing solutions", "at least eight". B.** The paper's own grades do
+not support the words "at least". Solution 7 has no solved point (12 preliminary, 1 not resolved), solution 8 has one
 preliminary point and no limit, and solution 5 has two solved points. If the new values of tonight do not raise the
 grades, the abstract should count the solved ones:
 
@@ -172,24 +173,25 @@ grades, the abstract should count the solved ones:
 We find at least five further echoing solutions, and preliminary signs of two more.
 ```
 
-The limits at D = infinity come from another program and are stronger: `ladder_law_solutions.csv` (origin/wip/i1326-rule)
-has nine of them, solutions 1 to 5 with 49 harmonics. If the merged table takes them in, "at least eight further limits
-at D = infinity" would be right as soon as each is stable under a change of M and J.
+The limits at D = infinity come from another program and are stronger: `ladder_law_solutions.csv`
+(origin/wip/i1326-rule) has nine of them, solutions 1 to 5 with 49 harmonics. If the merged table takes them in, "at
+least eight further limits at D = infinity" would be right as soon as each is stable under a change of M and J.
 
-**7. Table II, "computed for D: 3.00005 to 8000" for solution 2. B, a gap.** There is no solve between D = 12 and 36. The
-rows below were found from the side of low D with another program and form, so the reader should know why the two parts are one
-solution. They are, as far as I can see: one polynomial of degree 16 in 1/(D - 1) passes through all solved rows from
-D = 4.2 to 60 to 5e-9, and the count of growing modes is three on both sides (D = 8 and 55). The row at D = 6.5 (Gundlach,
-48 points, graded preliminary) lies 3.8e-5 off that curve and should be replaced or dropped. Text for the caption:
+**7. Table II, "computed for D: 3.00005 to 8000" for solution 2. B, a gap.** There is no solve between D = 12 and 36.
+The rows below were found from the side of low D with another program and form, so the reader should know why the two
+parts are one solution. They are, as far as I can see: one polynomial of degree 16 in 1/(D - 1) passes through all
+solved rows from D = 4.2 to 60 to 5e-9, and the count of growing modes is three on both sides (D = 8 and 55). The row at
+D = 6.5 (Gundlach, 48 points, graded preliminary) lies 3.8e-5 off that curve and should be replaced or dropped. Text for
+the caption:
 
 ```latex
 Solution 2 has no solve between $D=12$ and $36$. One smooth curve fits both parts to $5\times10^{-9}$.
 ```
 
-**8. Lines 264-265, the bound 1/(n - 1 + min q). B, its condition is missing, and it fails at D = 4.** The proof needs
-n - 1 + min q > 0 (`notes/SLAVING_BOUND.md`, Lemma 1). Here q >= 0 where x >= c, but between the center and the light cone q is
-negative in narrow windows of tau. On stored states of the critical solution (`paper_review_phys_minq.py`, values in
-`paper_review_phys_minq.csv`; controls `sign` and `metric` exit 1):
+**8. Lines 264-265, the bound 1/(n - 1 + min q). B, its condition is missing, and it fails at D = 4.** The proof needs n
+- 1 + min q > 0 (`notes/SLAVING_BOUND.md`, Lemma 1). Here q >= 0 where x >= c, but between the center and the light cone
+q is negative in narrow windows of tau. On stored states of the critical solution (`paper_review_phys_minq.py`, values
+in `paper_review_phys_minq.csv`; controls `sign` and `metric` exit 1):
 
 | D | min q | n - 1 + min q | (n - 1) times the largest norm of the inverse |
 |---|---|---|---|
@@ -204,10 +206,10 @@ negative in narrow windows of tau. On stored states of the critical solution (`p
 | 250 | -4.82e-6 | 247 | 1.0000 |
 | 1000 | -7.54e-8 | 997 | 1.0000 |
 
-So the condition holds from about D = 4.3 up, and min q is about -75/n^3 at large D. At D = 4 and 4.25 the formula gives a
-negative number and says nothing. The inverse is harmless there too: its measured norm stays below 1/(n - 1) at every D
-in the table. (The windows are narrow. A minimum over the 64 or 96 stored angles misses them at large D: at D = 1000 it
-reads -2.9e-8 in place of -7.5e-8.) Text:
+So the condition holds from about D = 4.3 up, and min q is about -75/n^3 at large D. At D = 4 and 4.25 the formula gives
+a negative number and says nothing. The inverse is harmless there too: its measured norm stays below 1/(n - 1) at every
+D in the table. (The windows are narrow. A minimum over the 64 or 96 stored angles misses them at large D: at D = 1000
+it reads -2.9e-8 in place of -7.5e-8.) Text:
 
 ```latex
 inverse has $L^2$ norm at most $1/(n-1+\min q)$ if $n-1+\min q>0$. This holds on the critical solution for $D\ge4.5$: there
@@ -215,27 +217,27 @@ $\min q=-1.08$ at $D=4.5$, $-0.076$ at $D=10$, $-7.6\times10^{-5}$ at $D=100$ an
 it does not, since $\min q=-1.81$, and the bound says nothing.
 ```
 
-**9. Lines 285-287, "Every printed number of three or more digits, and every mode count, is compared with its file". B.**
-Several are compared with a sentence of a note, of METHODS.md, README.md or of the math paper: the held-out solves (2e-22),
-the check at 80 digits (1e-33), the 224 stored solutions, the two later solves, the first solution's counts at D = 30, 45
-and 61. And a list `FREE` of fourteen numbers is exempt. 225 for 224 came through this way. Text:
+**9. Lines 285-287, "Every printed number of three or more digits, and every mode count, is compared with its file".
+B.** Several are compared with a sentence of a note, of METHODS.md, README.md or of the math paper: the held-out solves
+(2e-22), the check at 80 digits (1e-33), the 224 stored solutions, the two later solves, the first solution's counts at
+D = 30, 45 and 61. And a list `FREE` of fourteen numbers is exempt. 225 for 224 came through this way. Text:
 
 ```latex
 Every printed number of three or more digits, and every mode count, is compared with its file, or with the note that
 records it, by \file{paper/physics/check\_paper.py} in Ref.~\cite{repo}.
 ```
 
-**10. Line 356, "Gundlach ... 48-64 points". B, small.** Six of the best rows have 32 points (D = 250, 300, 360, 432, 519
-and 1414). It is "32--64".
+**10. Line 356, "Gundlach ... 48-64 points". B, small.** Six of the best rows have 32 points (D = 250, 300, 360, 432,
+519 and 1414). It is "32--64".
 
 **11. Line 193, "one, at D = 4, 30, 45 and 61". B.** `notes/MODE_COUNT.md` has D = 61 at one resolution only, and its
 box covers 0 < Re lambda < 6.6. Text: "one, at $D=4$, $30$ and $45$, and at $D=61$ at one resolution".
 
 ## C. Credit
 
-**12. Lines 37 and 107, the largest period. C, missing.** The maximum is a result of Ref. [12]: "D_crit = 3.755726 +- 1e-6:
-Delta = 3.466772 +- 1e-6" (its Eq. (70), Sec. 5.2). The paper prints the same with more digits and names nobody. Text for
-line 107:
+**12. Lines 37 and 107, the largest period. C, missing.** The maximum is a result of Ref. [12]: "D_crit = 3.755726 +-
+1e-6: Delta = 3.466772 +- 1e-6" (its Eq. (70), Sec. 5.2). The paper prints the same with more digits and names nobody.
+Text for line 107:
 
 ```latex
 The period is largest at $D=3.755725$, where it is $3.46677169$. Ref.~\cite{EckerEtAl2026} found this maximum, at
@@ -244,11 +246,11 @@ $D=3.755726(1)$ with $\Delta=3.466772(1)$.
 
 In the abstract: "The period has its known maximum, $3.4668$, at $D=3.756$."
 
-**13. Lines 57-58, "Evolutions gave them to a few percent for 3.5 <= D <= 14". C, wrong range.** Bland's thesis, which the
-sentence cites, goes down to D = 3.02: Table 4.4 has ten rows from 3.02 to 4, the lowest with Delta = 2.083 +- 0.024 and
-gamma = 0.1379 +- 0.0042 (`notes/LIT_REVIEW.md`, row B1). So evolutions saw the fall below the maximum first. They came
-closer to D = 3 than the direct solves of Ref. [12]. Our value at 3.02 is 2.2033, five of his errors higher. The figure
-does not show these points, and the caption cites the thesis. Text:
+**13. Lines 57-58, "Evolutions gave them to a few percent for 3.5 <= D <= 14". C, wrong range.** Bland's thesis, which
+the sentence cites, goes down to D = 3.02: Table 4.4 has ten rows from 3.02 to 4, the lowest with Delta = 2.083 +- 0.024
+and gamma = 0.1379 +- 0.0042 (`notes/LIT_REVIEW.md`, row B1). So evolutions saw the fall below the maximum first. They
+came closer to D = 3 than the direct solves of Ref. [12]. Our value at 3.02 is 2.2033, five of his errors higher. The
+figure does not show these points, and the caption cites the thesis. Text:
 
 ```latex
 Evolutions gave them to a few percent for $3.02\le D\le14$~\cite{...}. Bland's thesis~\cite{Bland2007} has the lowest
@@ -268,10 +270,11 @@ Rozali and Way found it for scalar stars at large $D$~\cite{RozaliWay2018}, and 
 **15. Lines 202-204, "Gundlach writes of 'the unique solution'". C, exact but one-sided.** Both quotations are exact:
 Gundlach, arXiv p. 14, "the unique solution of the resulting eigenvalue problem coincides with Choptuik's attractor to
 numerical precision", and Ref. [12], p. 8, "In practice, only a single such solution exists, so the CSC and its echoing
-period Delta are uniquely determined." But neither excludes a second one, and both say so on the page before. Gundlach, p. 7:
-"One would therefore expect this boundary value problem to have at most a discrete set of solutions. Numerically I have
-constructed one such solution. Locally it is unique." Ref. [12], p. 7: regularity "reduces the continuum of solutions to a
-discrete set of allowed echoing periods". Quoting only the first halves makes them say more than they did. Text:
+period Delta are uniquely determined." But neither excludes a second one, and both say so on the page before. Gundlach,
+p. 7: "One would therefore expect this boundary value problem to have at most a discrete set of solutions. Numerically I
+have constructed one such solution. Locally it is unique." Ref. [12], p. 7: regularity "reduces the continuum of
+solutions to a discrete set of allowed echoing periods". Quoting only the first halves makes them say more than they
+did. Text:
 
 ```latex
 For the scalar field we found no earlier report of a second echoing solution in the papers cited here. Both
@@ -280,15 +283,16 @@ and conditions, and both found one: Gundlach writes that ``locally it is unique'
 practice, only a single such solution exists''.
 ```
 
-**16. Credits that I checked and that stand.** Koike, Hara and Adachi (gamma from the growing mode). Gundlach 1995 and 1997
-(the constraint solved for a at each x, his Eq. (19); one mode at D = 4; gamma = 0.374 +- 0.001). Martin-Garcia and Gundlach
-(3.445452402(3), their Eq. (58); a from a linear equation in tau with a^-2; the argument on a homogeneous equation with
-periodic solutions is their case j, for the metric function C). Ref. [12] (the step in x with its Eq. (32e), the range 3.05
-to 5.5, the exponent "alpha >~ 0.15" as a lower bound, Delta -> 0 as D -> 3 as conjecture 4). Ref. [14] (up to D = 200). Bizon,
-Chmaj and Schmidt (a second echoing solution, two growing modes, the conjectured family). Clark and Pimentel, whose words are
-"each successive higher central density branch examined ... has one additional physical growing mode": add "of the branches
-they examined". Winicour (the Bianchi identity as an equation in r for the constraint, his Eqs. around (40)). Ida (no black hole,
-under the dominant energy condition). Hirschmann and Eardley (the argument principle).
+**16. Credits that I checked and that stand.** Koike, Hara and Adachi (gamma from the growing mode). Gundlach 1995 and
+1997 (the constraint solved for a at each x, his Eq. (19); one mode at D = 4; gamma = 0.374 +- 0.001). Martin-Garcia and
+Gundlach (3.445452402(3), their Eq. (58); a from a linear equation in tau with a^-2; the argument on a homogeneous
+equation with periodic solutions is their case j, for the metric function C). Ref. [12] (the step in x with its Eq.
+(32e), the range 3.05 to 5.5, the exponent "alpha >~ 0.15" as a lower bound, Delta -> 0 as D -> 3 as conjecture 4). Ref.
+[14] (up to D = 200). Bizon, Chmaj and Schmidt (a second echoing solution, two growing modes, the conjectured family).
+Clark and Pimentel, whose words are "each successive higher central density branch examined ... has one additional
+physical growing mode": add "of the branches they examined". Winicour (the Bianchi identity as an equation in r for the
+constraint, his Eqs. around (40)). Ida (no black hole, under the dominant energy condition). Hirschmann and Eardley (the
+argument principle).
 
 ## D. Unclear, or small
 
@@ -297,20 +301,20 @@ Table II and line 184 it is the size of the field at the center, which the paper
 has a larger first harmonic of the field at the center than the one before", or the quantity that was used.
 
 **18. Terms that a reader cannot resolve.** "Choptuik, tilted" (Table III) is never explained. "Three forms": the list
-names the third only, by its authors. "Points" in Table III and "harmonics" in the text count the same thing in two ways,
-and the rule is not given. "Held" harmonics appear before the text says why any are held.
+names the third only, by its authors. "Points" in Table III and "harmonics" in the text count the same thing in two
+ways, and the rule is not given. "Held" harmonics appear before the text says why any are held.
 
 **19. Line 238, "That is a factor of 1.6e29".** Say "at least a factor of": the exponent has a^2 >= 1 in it.
 
-**20. Line 154, "has no black holes".** Ida's theorem assumes the dominant energy condition. Text: "has no black holes if
-the matter satisfies the dominant energy condition~\cite{Ida2000}, as the scalar field does".
+**20. Line 154, "has no black holes".** Ida's theorem assumes the dominant energy condition. Text: "has no black holes
+if the matter satisfies the dominant energy condition~\cite{Ida2000}, as the scalar field does".
 
-**21. Line 327, "We ask that phi changes sign after half a period".** This restricts the search, and the reader of Sec. II D
-should know it. Text to add there: "All our solutions change the sign of the field after half a period. We did not look for
-others."
+**21. Line 327, "We ask that phi changes sign after half a period".** This restricts the search, and the reader of Sec.
+II D should know it. Text to add there: "All our solutions change the sign of the field after half a period. We did not
+look for others."
 
-**22. Line 206, "whose members have one growing mode more each time".** Clark and Pimentel say it of the branches that they
-examined. Add these words.
+**22. Line 206, "whose members have one growing mode more each time".** Clark and Pimentel say it of the branches that
+they examined. Add these words.
 
 **23. Lines 307-310, the acknowledgments. A question for Nathan, not for the text.** They name three people and say what
 they said in private. Each should have agreed to that sentence before the paper goes out.
