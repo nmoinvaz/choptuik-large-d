@@ -6,8 +6,8 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-24 (i
 once, with a program of the reviewer's own: [A_all_box_second_review.md](A_all_box_second_review.md). The results are in
 section 12. Section 14 carries the program on to e = 9/2500 (D ≥ 2 + 2500/9 = 279.78). It was reviewed once, with a
 program of the reviewer's own: [A_all_box_low_review.md](A_all_box_low_review.md). No wrong bound; two of the 32
-intervals were made again, and the J = 72 intervals were not (the program needs 11.2 GB).
-Section 15 carries it on to e = 21/5000 (D = 240.1) and is not reviewed.
+intervals were made again, and the J = 72 intervals were not (the program needs 11.2 GB). Section 15 carries it on to e
+= 21/5000 (D = 240.095) and was reviewed once ([A_all_box_49_review.md](A_all_box_49_review.md)).
 
 Sections 1 to 12 were worked out, and the verdict printed, without reading section 7 of [A_all.md](A_all.md), its
 programs or their reviews; section 13 compares the two. The equations are those of section 1 there, and the starting
@@ -621,7 +621,7 @@ and 7 of data/nk_runs.csv, inside the enclosures, each widened by the row's own 
 ## 15. Toward D = 200: to e = 21/5000 (D = 240.1)
 
 The same program with J = 66 certifies [9/2500, 21/5000] in seventeen intervals. With sections 12 and 14 they cover
-every real e in [0, 21/5000], so every D from 2 + 5000/21 = 240.10 up. e = 1/198 (D = 200) is not reached.
+every real e in [0, 21/5000], so every D from 2 + 5000/21 = 240.095… up. e = 1/198 (D = 200) is not reached.
 
 **Run** from `solver/inner_conv`, with `P` of section 14. The records of sections 12, 14 and 15 were made before the
 program learned intervals of zero width, which changes no number at nonzero width.
@@ -668,9 +668,9 @@ three new centers is at most 2.1×10⁻²⁵.
 
 | e | D | intervals | Z | Y₀ | Z₂ | r_min | r_max | Δ = 2π/ω at the upper e |
 |---|---|---|---|---|---|---|---|---|
-| [9/2500, 1/250] | 252 to 279.77 | 10 | 0.9430 | 1.19×10⁻¹⁴ | 2.30×10¹⁰ | 2.18×10⁻¹³ | 2.48×10⁻¹² | 1.684632670448 ± 1.9×10⁻¹³ |
-| [1/250, 41/10000] | 245.91 to 252 | 2 | 0.9668 | 1.26×10⁻¹⁴ | 2.43×10¹⁰ | 4.51×10⁻¹³ | 1.36×10⁻¹² | 1.685632227529 ± 5.3×10⁻¹³ |
-| [41/10000, 21/5000] | 240.10 to 245.90 | 5 | 0.9663 | 1.32×10⁻¹⁴ | 2.57×10¹⁰ | 4.74×10⁻¹³ | 1.31×10⁻¹² | 1.686630891318 ± 6.8×10⁻¹³ |
+| [9/2500, 1/250] | 252 to 279.78 | 10 | 0.9430 | 1.19×10⁻¹⁴ | 2.30×10¹⁰ | 2.18×10⁻¹³ | 2.48×10⁻¹² | 1.684632670448 ± 1.9×10⁻¹³ |
+| [1/250, 41/10000] | 245.902 to 252 | 2 | 0.9668 | 1.26×10⁻¹⁴ | 2.43×10¹⁰ | 4.51×10⁻¹³ | 1.36×10⁻¹² | 1.685632227529 ± 5.3×10⁻¹³ |
+| [41/10000, 21/5000] | 240.095 to 245.903 | 5 | 0.9663 | 1.32×10⁻¹⁴ | 2.57×10¹⁰ | 4.74×10⁻¹³ | 1.31×10⁻¹² | 1.686630891318 ± 6.8×10⁻¹³ |
 
 The joins of section 10 pass at 9/2500, 1/250 and 41/10000, where the centers differ by at most 2.6×10⁻²⁵, and at every
 end inside a range. **So for every real e in [0, 21/5000] the system of section 1 has a real solution within r_min of
@@ -678,8 +678,9 @@ the center of each interval that holds e, the only one within r_max of it, and i
 with the trusted code of section 11). Over all 49 intervals r_min is at most 3.29×10⁻¹² and r_max at least 1.31×10⁻¹²,
 on different intervals.
 
-**Where it stops.** Z at the near column (67, 1) rises with e, to 0.9663 at e = 21/5000, and (1 − Z)² = 1.1×10⁻³ there
-against 2Z₂Y₀ = 6.7×10⁻⁴. So every interval closes, and the range ends for lack of run time. Two limits lie ahead, and
+**Where it stops.** Z at the near column (67, 1) is at most 0.96671, on [81/20000, 41/10000]. On the last interval it is
+0.9663, where (1 − Z)² = 1.1×10⁻³ against 2Z₂Y₀ = 6.7×10⁻⁴. Their ratio falls from 3.0 to 1.7 over the last five
+intervals, and a fit puts it at 1 near e = 0.00426, so little is left on this setting. Two limits lie ahead, and
 Lemma 1 on the complex disc is the first. Its contraction constant grows with J and with e_r, the largest e the disc
 reaches (the midpoint plus the disc radius). On [81/20000, 41/10000], with the radius changed and nothing else
 (`diag/scan_lemma.sh` in the raw folder):
@@ -692,10 +693,10 @@ reaches (the midpoint plus the disc radius). On [81/20000, 41/10000], with the r
 
 - With J = 66, e_r stops near 0.0043. Past 21/5000 the discs must shrink, and the intervals with them: a disc of ten
   half-widths allows a width of about 2×10⁻⁵ at e = 0.00425 and below 10⁻⁵ at e = 0.0043. Neither was run.
-- e = 1/198 = 0.00505 is out of reach by any choice of J, on these trends. Lemma 1 already fails at e_r = 0.0046 with J
-  = 60, and a larger J lowers that. A smaller J puts Z above 1: at J = 60 and e = 1/250 it is 1.041 (section 14). So D =
-  200 needs a change to the program, to the Lemma's constants on the disc or to the near columns' bound, and no setting
-  of it.
+- e = 1/198 = 0.00505 is out of reach for J = 60, 66 and 72, and on these trends for any other. Lemma 1 already fails at
+  e_r = 0.0046 with J = 60, and a larger J lowers that. A smaller J puts Z above 1: at J = 60 and e = 1/250 it is 1.041
+  (section 14). So D = 200 needs a change to the program, to the Lemma's constants on the disc or to the near columns'
+  bound, and no setting of it.
 
 **Controls.** Each fails and exits 1, on the upper interval of [1/250, 41/10000].
 
@@ -708,8 +709,8 @@ Over all 49 intervals, `cover` fails with `--mutate=gap`, `join` and `radius`, a
 
 **Repeat on another machine.** The last interval, [209/50000, 21/5000], was made again on x86-64 Linux (dh610) with the
 present program, sha256 a3dba206414672ad…. It closes with Z = 0.96626646267, r_min 4.73458801×10⁻¹³ and r_max
-1.31580069×10⁻¹², as on the first machine. The bounds differ from the 9th digit on, as the note on machines in AGENTS.md
-expects (raw `I361-box49-dh610`).
+1.31580069×10⁻¹², as on the first machine. The bounds differ by at most 6.2×10⁻¹¹ of their size, as the note on machines
+in AGENTS.md expects (raw `I361-box49-dh610`).
 
 **Probe.** `--probe=12` on the same interval finds all 12 norms below the bounds used, the largest at 0.86 of its bound.
 
