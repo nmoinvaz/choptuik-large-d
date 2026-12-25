@@ -116,3 +116,5 @@ import DSS.NKNumbers
 import DSS.NKStored
 import DSS.NKCertificate
 import DSS.NKWeighted
+import DSS.NKAlgebra
+import DSS.NKOps
