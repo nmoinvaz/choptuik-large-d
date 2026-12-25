@@ -1,4 +1,5 @@
 import DSS.NKRot
+import DSS.NKFieldWF
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import Mathlib.Analysis.Normed.Ring.Units
 
@@ -101,5 +102,126 @@ theorem fixedpoint_graph (Φ : X × X → X) (y₀ x₀ : X) (hΦ : ContDiffAt �
     simp [hloc, h2]
 
 end Abstract
+
+section Phi
+
+variable {ρ : ℝ} [Fact (0 < ρ)]
+
+theorem contDiff_exp_S : ContDiff ℂ C∞ (NormedSpace.exp : S ρ → S ρ) :=
+  contDiff_iff_contDiffAt.2 fun x => (NormedSpace.exp_analytic (𝕂 := ℂ) x).contDiffAt
+
+/-- **`Φ` is `C^∞` jointly in `(Y, E)`** (`ω` fixed with `Re ω ≠ 0`). -/
+theorem contDiff_Phi (e : ℝ) (ω : ℂ) :
+    ContDiff ℂ C∞ (fun p : S ρ × S ρ => Phi ρ e ω p.1 p.2) := by
+  have hY : ContDiff ℂ C∞ (fun p : S ρ × S ρ => p.1) := contDiff_fst
+  have hE : ContDiff ℂ C∞ (fun p : S ρ × S ρ => p.2) := contDiff_snd
+  have hc : ContDiff ℂ C∞ (fun p : S ρ × S ρ => cOf ρ p.2) := by
+    unfold cOf
+    exact contDiff_exp_S.comp (((1 / 2 : ℂ) • integ ρ 0).contDiff.comp hE)
+  have hW : ContDiff ℂ C∞ (fun p : S ρ × S ρ => Wof ρ p.1 p.2) := hc.mul hY
+  have hZ : ContDiff ℂ C∞ (fun p : S ρ × S ρ => Zof ρ ω p.1 p.2) := (Bop ρ 0 ω).contDiff.comp hW
+  have hP : ContDiff ℂ C∞ (fun p : S ρ × S ρ => Pof ρ e ω p.1 p.2) := by
+    unfold Pof
+    exact ((hY.mul hY).add ((contDiff_const.mul (hZ.mul hZ)).const_smul (e : ℂ))).const_smul (1 / 2 : ℂ)
+  unfold Phi
+  exact (Hop ρ 0 e).contDiff.comp (hP.add ((contDiff_const.mul (hE.mul (hP.sub hE))).const_smul (e1 e : ℂ)))
+
+/-- The slack `(ρ/2)δ exp((ρ/2)δ)` of `W = cY` on a ball of radius `δ` of `E`. -/
+noncomputable def etaB (ρ δ : ℝ) : ℝ := ρ / 2 * δ * Real.exp (ρ / 2 * δ)
+
+/-- **The norm of `∂_EΦ` is at most `q = ½‖Z₁‖‖W‖ + ‖R₁‖` with the norms at the point** (`K = 1`: `ω` real). It is the limit `ε → 0` of
+the Lipschitz constant `qb` of `lip_Phi` on the ball of radius `ε` about `E`. -/
+theorem norm_fderiv_Phi_le {e : ℝ} (he : 0 ≤ e ∧ e < 1) {ω : ℝ} (hω : ω ≠ 0) (Y E : S ρ) :
+    ‖fderiv ℂ (Phi ρ e (ω : ℂ) Y) E‖ ≤
+      qb ρ e 1 ‖Wof ρ Y E‖ ‖Zof ρ (ω : ℂ) Y E‖ ‖Pof ρ e (ω : ℂ) Y E‖ ‖E‖ 0 := by
+  have hρ := Fact.out (p := 0 < ρ)
+  set W0 := ‖Wof ρ Y E‖ with hW0
+  set Z0 := ‖Zof ρ (ω : ℂ) Y E‖ with hZ0
+  set P0 := ‖Pof ρ e (ω : ℂ) Y E‖ with hP0
+  set E0 := ‖E‖ with hE0
+  have hB : ‖Bop ρ 0 (ω : ℂ)‖ ≤ 1 / ρ := norm_Bop_real_le ρ 0 hω
+  let Δ : ℝ → ℝ := fun δ => 1 / ρ * (W0 * etaB ρ δ)
+  let q : ℝ → ℝ := fun δ => qb ρ e 1 (W0 + W0 * etaB ρ δ) (Z0 + Δ δ) (P0 + 1 / 2 * e * ρ * (2 * Z0 + Δ δ) * Δ δ) (E0 + δ) δ
+  have hq0 : q 0 = qb ρ e 1 W0 Z0 P0 E0 0 := by simp [q, Δ, etaB]
+  have hqc : Continuous q := by
+    simp only [q, Δ, etaB, qb]
+    fun_prop
+  have hbound : ∀ δ : ℝ, 0 < δ → ‖fderiv ℂ (Phi ρ e (ω : ℂ) Y) E‖ ≤ q δ := by
+    intro δ hδ
+    have hη : 0 ≤ etaB ρ δ := by unfold etaB; positivity
+    have hΔ : 0 ≤ Δ δ := by simp only [Δ]; positivity
+    have hW : ∀ E' ∈ Metric.closedBall E δ, ‖Wof ρ Y E'‖ ≤ W0 + W0 * etaB ρ δ := fun E' hE' => by
+      have h1 := norm_Wof_sub_le Y E' E (d := δ) (by simpa [dist_eq_norm] using hE')
+      have h2 : ‖Wof ρ Y E'‖ ≤ ‖Wof ρ Y E' - Wof ρ Y E‖ + ‖Wof ρ Y E‖ := by
+        simpa using norm_add_le (Wof ρ Y E' - Wof ρ Y E) (Wof ρ Y E)
+      unfold etaB at *
+      nlinarith
+    have hZd : ∀ E' ∈ Metric.closedBall E δ, ‖Zof ρ (ω : ℂ) Y E' - Zof ρ (ω : ℂ) Y E‖ ≤ Δ δ := fun E' hE' => by
+      have h1 := norm_Wof_sub_le Y E' E (d := δ) (by simpa [dist_eq_norm] using hE')
+      have h2 : Zof ρ (ω : ℂ) Y E' - Zof ρ (ω : ℂ) Y E = Bop ρ 0 (ω : ℂ) (Wof ρ Y E' - Wof ρ Y E) := by
+        unfold Zof; rw [map_sub]
+      rw [h2]
+      refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
+      calc ‖Bop ρ 0 (ω : ℂ)‖ * ‖Wof ρ Y E' - Wof ρ Y E‖ ≤ 1 / ρ * (W0 * etaB ρ δ) :=
+            mul_le_mul hB (by unfold etaB at *; simpa using h1) (norm_nonneg _) (by positivity)
+        _ = Δ δ := rfl
+    have hZ : ∀ E' ∈ Metric.closedBall E δ, ‖Zof ρ (ω : ℂ) Y E'‖ ≤ Z0 + Δ δ := fun E' hE' => by
+      have := norm_add_le (Zof ρ (ω : ℂ) Y E' - Zof ρ (ω : ℂ) Y E) (Zof ρ (ω : ℂ) Y E)
+      have h3 := hZd E' hE'
+      simp only [sub_add_cancel] at this
+      linarith
+    have hP : ∀ E' ∈ Metric.closedBall E δ, ‖Pof ρ e (ω : ℂ) Y E'‖ ≤ P0 + 1 / 2 * e * ρ * (2 * Z0 + Δ δ) * Δ δ := fun E' hE' => by
+      have h1 := Pof_sub e (ω : ℂ) Y E' E
+      have h2 : ‖Pof ρ e (ω : ℂ) Y E' - Pof ρ e (ω : ℂ) Y E‖ ≤ 1 / 2 * e * ρ * (2 * Z0 + Δ δ) * Δ δ := by
+        rw [h1, norm_smul, norm_real_smul, abs_of_nonneg he.1]
+        simp only [norm_div, norm_one, Complex.norm_ofNat]
+        have hz1 := hZ E' hE'
+        have hz2 := hZd E' hE'
+        have hn : ‖(Zof ρ (ω : ℂ) Y E' + Zof ρ (ω : ℂ) Y E) * (Zof ρ (ω : ℂ) Y E' - Zof ρ (ω : ℂ) Y E)‖ ≤
+            (2 * Z0 + Δ δ) * Δ δ := by
+          refine (norm_mul_le _ _).trans (mul_le_mul ?_ hz2 (norm_nonneg _) (by positivity))
+          have := norm_add_le (Zof ρ (ω : ℂ) Y E') (Zof ρ (ω : ℂ) Y E)
+          linarith
+        have hu := norm_uEl_mul_le (ρ := ρ) ((Zof ρ (ω : ℂ) Y E' + Zof ρ (ω : ℂ) Y E) * (Zof ρ (ω : ℂ) Y E' - Zof ρ (ω : ℂ) Y E))
+        calc 1 / 2 * (e * ‖uEl ρ * ((Zof ρ (ω : ℂ) Y E' + Zof ρ (ω : ℂ) Y E) * (Zof ρ (ω : ℂ) Y E' - Zof ρ (ω : ℂ) Y E))‖)
+            ≤ 1 / 2 * (e * (ρ * ((2 * Z0 + Δ δ) * Δ δ))) :=
+              mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hu.trans (mul_le_mul_of_nonneg_left hn hρ.le)) he.1)
+                (by norm_num)
+          _ = 1 / 2 * e * ρ * (2 * Z0 + Δ δ) * Δ δ := by ring
+      have h3 := norm_add_le (Pof ρ e (ω : ℂ) Y E' - Pof ρ e (ω : ℂ) Y E) (Pof ρ e (ω : ℂ) Y E)
+      simp only [sub_add_cancel] at h3
+      linarith
+    have hEb : ∀ E' ∈ Metric.closedBall E δ, ‖E'‖ ≤ E0 + δ := fun E' hE' => by
+      have := norm_add_le (E' - E) E
+      simp only [sub_add_cancel] at this
+      have h4 : ‖E' - E‖ ≤ δ := by simpa [dist_eq_norm] using hE'
+      linarith
+    have hlip := lip_Phi he hδ.le hB hW hZ hP hEb
+    have hqnn : 0 ≤ q δ := by
+      have := hlip E (Metric.mem_closedBall_self hδ.le) E (Metric.mem_closedBall_self hδ.le)
+      simp only [sub_self, norm_zero, mul_zero, le_refl] at this
+      -- nonnegativity of qb from nonnegative arguments
+      have hW' : 0 ≤ W0 + W0 * etaB ρ δ := by positivity
+      have hZ' : 0 ≤ Z0 + Δ δ := by positivity
+      have hP' : 0 ≤ P0 + 1 / 2 * e * ρ * (2 * Z0 + Δ δ) * Δ δ := by
+        have := he.1; positivity
+      have hE' : 0 ≤ E0 + δ := by positivity
+      have h0 := e1_nonneg he
+      simp only [q, qb]
+      have := he.1
+      positivity
+    have hL : LipschitzOnWith ⟨q δ, hqnn⟩ (Phi ρ e (ω : ℂ) Y) (Metric.closedBall E δ) :=
+      LipschitzOnWith.of_dist_le_mul fun a ha b hb => by
+        rw [dist_eq_norm, dist_eq_norm]
+        exact hlip a ha b hb
+    exact norm_fderiv_le_of_lipschitzOn ℂ (Metric.closedBall_mem_nhds E hδ) hL
+  have hlim : Filter.Tendsto q (𝓝[>] 0) (𝓝 (q 0)) := (hqc.tendsto 0).mono_left nhdsWithin_le_nhds
+  have hev : ∀ᶠ δ in 𝓝[>] (0 : ℝ), ‖fderiv ℂ (Phi ρ e (ω : ℂ) Y) E‖ ≤ q δ :=
+    eventually_nhdsWithin_of_forall fun δ hδ => hbound δ hδ
+  have := ge_of_tendsto hlim hev
+  rw [hq0] at this
+  exact this
+
+end Phi
 
 end DSS.NKAlgebra
