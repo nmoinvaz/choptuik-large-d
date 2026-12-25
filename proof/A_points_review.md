@@ -123,3 +123,38 @@ in exact decimals. The rows come from `hp/`, which shares no code with `nk_point
 
 Both rows lie inside the certified intervals, and both runs exit 0. With `--mutate=shift`, which moves the center's ω
 by 10⁻¹⁰, each exits 1.
+
+## 6. The second program's results
+
+Both runs pass every check and exit 0 (D = 175 in 2956 s with 2.5 GB, D = 150 in 2906 s with 3.0 GB, one thread).
+
+The residual is |X·F| ≤ 9.7×10⁻¹⁶ at D = 175 and 1.1×10⁻¹⁵ at D = 150. The certificates have R = 8.80×10⁻¹⁵ and
+1.72×10⁻¹⁴, which also carry the errors of their arithmetic.
+
+The sample columns, each an upper bound, are in
+[review_points_89.csv](../solver/inner_conv/data/review_points_89.csv). The largest of each group, with the bound that
+the certificate printed for its class:
+
+| group | columns | D = 175, column (j, μ) | bound | D = 150, column (j, μ) | bound |
+|---|---|---|---|---|---|
+| block | 10 | 0.1238 (76, 1) | 0.1436 | 0.1257 (84, 1) | 0.1562 |
+| next to the block | 10 | 0.8853 (77, 1) | 0.9076 | 0.9238 (85, 1) | 0.9575 |
+| more held by the matrices | 10 | 0.2840 (76, 45) | 0.9076 | 0.3245 (84, 45) | 0.9575 |
+| high powers | 5 | 0.6084 (78, 1) | 0.7392 | 0.6256 (86, 1) | 0.7645 |
+| high harmonics | 5 | 0.0393 (77, 161) | 0.9476 | 0.0361 (85, 191) | 0.9089 |
+| the column of ω | 1 | 2.1×10⁻⁷ | 0.011 | 2.3×10⁻⁷ | 0.020 |
+
+All 82 are below their class bound, and at D = 175 each sample column with j ≤ 77 and μ ≤ 141 is below the bound that
+`nk_point.py` computed for that column. The values hold the bound of the powers not computed, about 3×10⁻⁴ at D = 175
+and 10⁻³ at D = 150: the column (0, 1), which is almost zero, comes out as that much.
+
+At D = 175 all 5538 columns with j ≤ 77, μ ≤ 141 are recorded. The printed maxima of the block and next to it are
+theirs, and the two other printed bounds are the recorded ones.
+
+With Z, C and R of the certificates the closing inequality holds again: R + (Z−1)r + Cr²/2 = −8.3×10⁻¹⁵ with
+Z + Cr = 0.9506 at D = 175, and −1.2×10⁻¹⁴ with 0.9715 at D = 150. At D = 175 they are the recorded ones; at D = 150
+they are the printed ones rounded up. The radius then gives Δ = 1.702296195606 ± 3.45×10⁻¹³ and
+1.711867026614 ± 4.66×10⁻¹³, the printed intervals but for the rounding of r at D = 150.
+
+In the sample the high-harmonic columns are twenty times or more below their class bound, which is what sets Z at
+D = 175. The column next to the block is within 0.02 to 0.04 of its bound.
