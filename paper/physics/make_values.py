@@ -10,7 +10,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]
 rows = lambda f: list(csv.DictReader(open(ROOT / f, newline="", encoding="utf-8")))
-best = [r for r in rows("hp/data/solutions_all_D.csv") if r["best"] == "1" and r["grade"] != "not resolved"]; sol = {}
+best = [r for r in rows("hp/data/solutions_all_D.csv") if r["best"] == "1" and r["grade"] != "not resolved" and (r["solution"], r["D"]) != ("2", "6.5")]; sol = {}
 for r in best: sol.setdefault(r["solution"], {})[r["D"]] = r
 for s in sol.values():
     assert len({float(d) for d in s}) == len(s), "two best rows at one D"
@@ -54,9 +54,10 @@ def gval(d, dig=12):
 
 
 out = ["% written by make_values.py; do not edit"]; mac = lambda n, v: out.append(f"\\newcommand{{\\{n}}}{{{v}}}")
-WORDS = "zero one two three four five six seven eight nine ten eleven twelve".split(); N = max(int(s) for s in sol); mac("Nsol", WORDS[N]); mac("Nmore", WORDS[N - 1])
+WORDS = "zero one two three four five six seven eight nine ten eleven twelve".split(); N = max(int(s) for s in sol); mac("Nsol", WORDS[N])
 fin = {s: sorted((float(d), d) for d in v if d != "inf") for s, v in sol.items()}
-mac("Npoints", f"{len(fin['1'])}")
+fitted = sum(r["method"] == "fit" for r in sol["1"].values()); mac("Npoints", f"{len(fin['1']) - fitted}"); mac("Nfit", f"{fitted}")
+firm = [s for s in sol if s != "1" and any(sol[s][k]["grade"] == "solved" for _, k in fin[s])]; mac("Nfirm", WORDS[len(firm)]); mac("Nsigns", WORDS[len(sol) - 1 - len(firm)])
 short = lambda d: (f"{float(d):.10f}".rstrip("0") if float(d) < 3.001 else f"{float(d):.3f}" if float(d) < 3.01 else f"{float(d):.2f}".rstrip("0")).rstrip(".")
 big = lambda d: "10^5" if d == "100000" else short(d)
 # Table I

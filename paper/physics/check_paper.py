@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. Every number of three or more digits must be covered by a check or stand in FREE with its reason.
 The tables come from values.tex, which make_values.py --check compares with the data. Exit 1 on a miss.
-Mutations, each must fail: limit, direct, forms, pivots, weak, offsets, published, modes, counts, formula, low, second, lean, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
+Mutations, each must fail: limit, direct, forms, pivots, weak, offsets, published, modes, join, counts, formula, low, second, lean, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
 import csv
 import json
 import math
@@ -41,7 +41,7 @@ def num(x):
 
 
 say(subprocess.run([sys.executable, str(HERE / "make_values.py"), "--check"], capture_output=True).returncode == 0, "values.tex is what make_values.py writes")
-best = [r for r in rows("hp/data/solutions_all_D.csv") if r["best"] == "1" and r["grade"] != "not resolved"]; sol = {}
+best = [r for r in rows("hp/data/solutions_all_D.csv") if r["best"] == "1" and r["grade"] != "not resolved" and (r["solution"], r["D"]) != ("2", "6.5")]; sol = {}
 for r in best: sol.setdefault(r["solution"], []).append(r)
 fin = {s: sorted(((float(r["D"]), float(r["Delta"]), r) for r in v if r["D"] != "inf"), key=lambda t: t[0]) for s, v in sol.items()}
 # range, maximum, minimum, low end
@@ -133,6 +133,16 @@ def at(s, x, k=6):
 if mut == "second": fin["2"] = [(d, v + (1e-3 if 40 < d < 50 else 0), r) for d, v, r in fin["2"]]
 VAL = dict(re.findall(r"\\newcommand\{\\(\w+)\}\{([^{}\n]+(?:\{[^{}]*\})?)\}", (HERE / "values.tex").read_text(encoding="utf-8"))); X = float(VAL["Dcross"])
 sg = [at("2", x) - at("1", x) for x in (X - .005, X + .005)]; has(f"crossing of the first two at {X}: difference {sg[0]:+.1e} and {sg[1]:+.1e} half a unit to each side", "equal at $D=\\Dcross$", ok=sg[0] > 0 > sg[1])
+import mpmath as mp
+J2 = sorted((mp.mpf(r["D"]), mp.mpf(r["Delta"])) for r in sol["2"] if r["grade"] == "solved" and r["D"] != "inf" and 4.2 <= float(r["D"]) <= 60)
+def miss(pts):
+    """largest miss of the degree 16 least-squares polynomial in 1/(D - 1), 40 digits"""
+    with mp.workdps(40):
+        u = [1 / (d - 1) for d, _ in pts]; a, b = min(u), max(u); T = mp.matrix([[mp.chebyt(j, (2 * v - a - b) / (b - a)) for j in range(17)] for v in u]); y = mp.matrix([v for _, v in pts])
+        return float(max(abs(v) for v in T * mp.qr_solve(T, y)[0] - y))
+def other(s): return [(d, v if d < 20 else mp.mpf(at(s, float(d), 4))) for d, v in J2 if d < 20 or d >= 44]
+gapped = miss(other("1") if mut == "join" else J2); wrong = [miss(other(s)) for s in "134"]; between = [float(d) for d, *_ in fin["2"] if 12 < d < 36]
+has(f"solution 2 across the gap: {len(J2)} periods, {float(J2[0][0])} to {float(J2[-1][0])}, miss {gapped:.2e}; another solution above it {[f'{v:.1e}' for v in wrong]}", "from $D=4.3$ to $55$ to $4\\times10^{-9}$", "more than $3\\times10^{-5}$", "a gap from $D=12$ to $36$", "degree $16$", ok=gapped < 4e-9 and min(wrong) > 3e-5 and not between)
 pk = max(fin["2"], key=lambda t: t[1]); has(f"second: peak {pk[:2]}, printed {VAL['Deltapeak']} at {VAL['Dpeak']}; lowest {fin['2'][0][:2]}, printed {VAL['Deltatwolow']} at {VAL['Dtwolow']}", "$\\Deltapeak$ at $D=\\Dpeak$", "$\\Deltatwolow$ at $D=\\Dtwolow$",
     ok=abs(pk[1] - float(VAL["Deltapeak"])) < .006 and abs(pk[0] - float(VAL["Dpeak"])) < .03 and f"{fin['2'][0][1]:.3f}" == VAL["Deltatwolow"] and f"{fin['2'][0][0]:.5f}" == VAL["Dtwolow"] and "peaks at 9.122 near D 3.193" in (ROOT / "FINDINGS.md").read_text(encoding="utf-8"))
 r8d = sorted((float(r["lambda"]) for r in rt if r["solution"] == "2" and float(r["D"]) == 8 and r["M"] == "24" and r["basis"] == "winding"), reverse=True); r1 = [r for r in rt if r["solution"] == "1" and float(r["D"]) == 4 and r["M"] == "24" and r["basis"] == "winding"]
@@ -144,21 +154,22 @@ tab = {k: re.search(rf"^{k} & .* & (\d+) \\\\", (HERE / "values.tex").read_text(
 if mut == "counts": tab["2"] = "4"
 up = {k: [(float(r["re"]), float(r["im"])) for r in rows("solver/inner_conv/data/modes_by_solution.csv") if r["solution"] == k and (r["precision"], r["J"], r["M"]) == run and r["role"] == "above" and min(abs(float(r["re"]) - g) + abs(float(r["im"])) for g in (0, 1)) > 1e-6] for k, run in (("1", ("dd", "60", "31")), ("2", ("f64", "60", "45")), ("3", ("dd", "80", "45")))}
 has(f"growing modes at D = infinity {[len(v) for v in up.values()]}, Table II {tab}", "three, at $D=8$, $55$ and $65$ and at $D=\\infty$", "five at $D=\\infty$", "Our counts $1$, $3$ and $5$", ok=[len(v) for v in up.values()] == [1, 3, 5] and list(tab.values()) == ["1", "3", "5"])
-has("first solution: one growing mode at D 30, 45 and 61 (MODE_COUNT.md), and at 4 above", "one, at $D=4$, $30$, $45$ and $61$", ok="Checked at D = 30 and 45, and at D = 61 at one resolution: one physical unstable mode." in note("MODE_COUNT.md"))
+has("first solution: one growing mode at D 30, 45 and 61 (MODE_COUNT.md), and at 4 above", "one, at $D=4$, $30$ and $45$, and at $D=61$ at one resolution", ok="Checked at D = 30 and 45, and at D = 61 at one resolution: one physical unstable mode." in note("MODE_COUNT.md"))
 has(f"third solution's rates {sorted(md3)}", "$2$, $2.167\\pm1.150i$ and $2.758\\pm2.280i$", ok=len(md3) == 5 and sorted({(f"{a:.3f}", f"{b:.3f}") for a, b in md3 if b > .01}) == [("2.167", "1.150"), ("2.758", "2.280")])
 s7 = [(float(r["D"]), float(abs(D(r["Gundlach"]) - D(r["other"])))) for r in rows("hp/data/solutions_by_method.csv") if r["solution"] == "7" and num(r["Gundlach"]) is not None and num(r["other"]) is not None]
 has(f"solution 7, two programs: {s7}, printed {VAL['sevendiff']}", "up to $\\sevendiff$ at the \\sevencount{} dimensions", ok=max(t[1] for t in s7) <= float(VAL["sevendiff"].replace("\\times10^{", "e").rstrip("}")) and all(r["M"] == "32" and r["grade"] == "not resolved" for r in rows("hp/data/solutions_all_D.csv") if r["solution"] == "7" and r["method"] == "Gundlach"))
 lean = (ROOT / "lean/DSS/MomentumConstraint.lean").read_text(encoding="utf-8"); names = re.findall(r"\\newcommand\{\\Lean\w+\}\{\\file\{([^}]*)\}\}", (HERE / "main.tex").read_text(encoding="utf-8")); names = [n.replace("\\_", "_") for n in names]
 has(f"theorems {names} stand in MomentumConstraint.lean", "\\LeanChoptuik{} and \\LeanGundlach{}", ok=len(names) == 2 and all(re.search(rf"theorem {n}\b", lean) for n in names) and mut != "lean")
-quotes = [("the unique solution", "``the unique solution'' of his eigenvalue problem"), ("In practice, only a single such solution exists", "``In practice, only a single such solution exists.''")]
+quotes = [("Locally it is unique.", "``Locally it is unique.''"), ("In practice, only a single such solution exists", "``In practice, only a single such solution exists.''")]
 for q, t in quotes: has(f"quotation recorded in notes/REF_CHECK.md: {q}", t, ok=q in " ".join(note("REF_CHECK.md").split()))
 # solvers and fits
 R = {k: (min(t[0] for t in v), max(t[0] for t in v)) for k in ("RT", "Choptuik tilted", "Choptuik", "Gundlach", "fit") if (v := [t for t in fin["1"] if t[2]["method"] == k])}
-has(f"solver ranges {R}", "$3.0000056$ to $3.0047$ & 96--256", "$3.0048$ to $3.043$ & 256--384", "$3.043$ to $73.3$ & 32--512", "$74$ to $10^5$ & 48--64", "Between $D=217$ and $5657$", ok=R["Choptuik tilted"][1] == 3.043 and round(R["Choptuik"][1], 1) == 73.3 and R["Gundlach"] == (74, 1e5) and round(R["fit"][0]) == 217 and round(R["fit"][1]) == 5657)
+has(f"solver ranges {R}", "$3.0000056$ to $3.0047$ & 96--256", "$3.0048$ to $3.043$ & 256--384", "$3.043$ to $73.3$ & 32--512", "$74$ to $10^5$ & 32--64", "Between $D=217$ and $5657$", ok=R["Choptuik tilted"][1] == 3.043 and round(R["Choptuik"][1], 1) == 73.3 and R["Gundlach"] == (74, 1e5) and round(R["fit"][0]) == 217 and round(R["fit"][1]) == 5657)
 has("held-out solves against the fit", "to $2\\times10^{-22}$", ok="differ from it by at most 1.9×10⁻²²" in " ".join((ROOT / "METHODS.md").read_text(encoding="utf-8").split()))
+has("least q (SLAVING_BOUND.md)", "from $D=250$ to $32\\,000$, $q$ is above $-4.8\\times10^{-6}$", ok="q_min = −4.8×10⁻⁶ at D 250" in note("SLAVING_BOUND.md"))
 has("orders at the light cone", "$n+600$", ok="ks ≈ n + 600" in note("FACTORED_FORM_S.md")); has("start of the second solution", "$D=1291$", ok="was started at D 1291" in note("ECHO_LADDER.md"))
 # numbers that are taken from the cited papers or define a range
-FREE = ["$\\Delta=3.445452402(3)$", "$\\gamma\\simeq0.374$", "$3.5\\le D\\le14$", "$3.05\\le D\\le5.5$", "$\\Dinf\\approx1.6439$", "up to $D=200$", "(D-3)^{0.15}$", "$0.15$ as a lower", "$D=3.05$", "$D\\ge200$", "$D\\ge2002$", "32 are enough at $D=70$", "192 to 256 points", "at $D=100$"]
+FREE = ["$\\Delta=3.445452402(3)$", "$\\gamma\\simeq0.374$", "$3.02\\le D\\le14$", "$3.05\\le D\\le5.5$", "$\\Dinf\\approx1.6439$", "up to $D=200$", "(D-3)^{0.15}$", "$0.15$ as a lower", "$D=3.05$", "$D\\ge200$", "$D\\ge2002$", "32 are enough at $D=70$", "192 to 256 points", "at $D=100$"]
 for t in FREE: left = left.replace(t, " @ ")
 rest = [x for x in re.findall(r"(?<![\w.])\d[\d.]*\d", re.sub(r"\\(cite|ref|eqref|label|includegraphics)(\[[^\]]*\])?\{[^}]*\}", " ", left)) if len(re.sub(r"\D", "", x)) >= 3]
 say(not rest, f"no uncovered number of three or more digits: {rest}")
