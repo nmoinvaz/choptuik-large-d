@@ -1,14 +1,15 @@
 # Referee's report on paper/echofree (draft of December 2026)
 
-Read: `paper/echofree/main.tex` at fcd0d272d, 772 lines, 13 pages, before any note or program it rests on. Line numbers are
-those of that file. The paper was not edited. Every formula was derived again and every number computed again with the
-programs `solver/newmath/paper_review_*.py`, which share no code with the paper's programs. What was not checked is listed at
-the end.
+Read: `paper/echofree/main.tex` at fcd0d272d, 772 lines, 13 pages, before any note or program it rests on. Line
+numbers are those of that file. The paper was not edited. Every formula was derived again and every number computed
+again with the programs `solver/newmath/paper_review_*.py`, which share no code with the paper's programs. What was
+not checked is listed at the end.
 
-**Outcome.** No theorem, proposition or lemma of the paper is false, and I found no step that fails. Three printed
-statements are wrong and need a changed sentence (findings 1, 2, 3), one figure does not show what its caption says
-(finding 4), and four printed numbers are wrong in the last digit or rounded the wrong way (findings 3, 5, 6). The gaps
-(7 to 13) are closed by the sentences given here. One paper is missing that is closer in method than any cited (finding 22).
+**Outcome.** No theorem, proposition or lemma of the paper is false, and I found no step that fails beyond repair. Two
+printed statements are wrong and need a changed sentence (findings 1, 2). The constants of one proof are wrong, but
+the proof stands with the right ones (3). Figure 2 does not show what its caption says (4). Two more numbers are wrong
+in the last digit or rounded the wrong way (5, 6). The gaps (7 to 13) are closed by the sentences given here. One
+paper is missing that is closer in method than any that is cited (22).
 
 ## Findings
 
@@ -16,18 +17,19 @@ Grades: *wrong* (the printed statement is false), *gap* (true, but the text does
 
 ### Wrong
 
-**1. Table 1, line 236. Wrong.** "4, 5: all R_l > 0". At D = 5 (n = 3) and N = 2 the number R_2 is 0: the identity of line
-421 has the factor (4 - n)N - 2, which is 0 there. This is the flat cosmology, N = (n+1)/2 = 2. Theorem 3(a) itself is right,
-since it asks for l > 2/(4-n) = 2. Exact fractions at D = 5: R_2 = 0 and R_3 to R_6 > 0 (`paper_review_members.py`).
+**1. Table 1, line 236. Wrong.** "4, 5: all R_l > 0". At D = 5 (n = 3) and N = 2 the number R_2 is 0: the identity of
+line 421 has the factor (4 - n)N - 2, which is 0 there. This is the flat cosmology, N = (n+1)/2 = 2. Theorem 3(a)
+itself is right, since it asks for l > 2/(4-n) = 2. Exact fractions at D = 5: R_2 = 0 and R_3 to R_6 > 0
+(`paper_review_members.py`).
 
 ```diff
 -4, 5 & all $R_\ell>0$ & by hand (Theorem~\ref{thm:real}(a))\\
 +4, 5 & $R_\ell>0$ for every $\ell\ge2$, or $\ell\ge3$ at $D=5$ & by hand (Theorem~\ref{thm:real}(a))\\
 ```
 
-**2. Abstract, lines 51 to 53. Wrong as it reads.** "In large dimensions there is exactly one for each large integer m, at
-k^2 N = m + 3/4 + o(1)". In a fixed dimension the offset does not tend to 0 as m grows. It tends to about b/(2 sqrt n), for
-example 0.0144 at n = 1000. Theorem 2 has it right: theta -> 0 as nk^2 -> infinity, and nk^2 < n.
+**2. Abstract, lines 51 to 53. Wrong as it reads.** "In large dimensions there is exactly one for each large integer
+m, at k^2 N = m + 3/4 + o(1)". In a fixed dimension the offset does not tend to 0 as m grows. It tends to about b/(2
+sqrt n), for example 0.0144 at n = 1000. Theorem 2 has it right: theta -> 0 as nk^2 -> infinity, and nk^2 < n.
 
 ```diff
 -large dimensions there is exactly one for each large integer $m$, at $k^2N=m+\frac34+o(1)$, where
@@ -76,13 +78,13 @@ Either plot the limit (`paper_review_numbers.py rough` has it, from w = 10^-4 in
 +smooth member.}
 ```
 
-**5. Lines 119, 310, 715: b = 0.91026. Wrong in the last digit.** The slope of the phase at n = infinity gives
-b = -(2/pi) dTheta/d eps = 0.910272. It is stable to six digits over eps = 0.0015 to 0.024 (Theta - pi/4 is odd in eps, so the
-extrapolation is in eps^2). The value 0.91026 comes from fits to members at D = infinity. Nothing else changes: the figure's
-0.08 and the -0.0452 stay. Print 0.9103, or 0.91027.
+**5. Lines 119, 310, 715: b = 0.91026. Wrong in the last digit.** The slope of the phase at n = infinity gives b =
+-(2/pi) dTheta/d eps = 0.910272. It is stable to six digits over eps = 0.0015 to 0.024 (Theta - pi/4 is odd in eps, so
+the extrapolation is in eps^2). The value 0.91026 comes from fits to members at D = infinity. Nothing else changes:
+the figure's 0.08 and the -0.0452 stay. Print 0.9103, or 0.91027.
 
-**6. Line 498: "1.383". Rounded inward.** The program's largest value is 1.383197 (mine 1.383050). A bound must be printed as
-1.384. The first number, 2.249, is right (theirs 2.248769, mine 2.247862).
+**6. Line 498: "1.383". Rounded inward.** The program's largest value is 1.383197 (mine 1.383050). A bound must be
+printed as 1.384. The first number, 2.249, is right (theirs 2.248769, mine 2.247862).
 
 ```diff
 -Over all $n$ from 5 to 1000 the bound is at most $2.249$ in the first case and $1.383$ in the other two together.
@@ -92,10 +94,10 @@ extrapolation is in eps^2). The value 0.91026 comes from fits to members at D = 
 ### Gaps
 
 **7. Appendix C, item 3, lines 495, 496. Gap.** The text does not say that a new product counts twice. The products of
-rest_j are labelled: an index triple stands for all its orders. A product with indices (p, m, m) has a child (p, m, m+1) at
-j + 1, reached by raising either of its two largest indices. So from the next j on it stands for two products of the earlier
-kind. My count is a weight of at most 6 for each {p, m, m}, against 3 orders. The corrected program does this. The old text and
-the old program did not.
+rest_j are labelled: an index triple stands for all its orders. A product with indices (p, m, m) has a child (p, m,
+m+1) at j + 1, reached by raising either of its two largest indices. So from the next j on it stands for two products
+of the earlier kind. My count is a weight of at most 6 for each {p, m, m}, against 3 orders. The corrected program
+does this. The old text and the old program did not.
 
 ```diff
 -\item \emph{$j\ge2J$, the new terms.} A product that does not come from an earlier one has two equal largest indices. It
@@ -106,9 +108,9 @@ the old program did not.
 + computes.
 ```
 
-**8. Appendix C, item 2, lines 491 to 494. Gap (small).** Two facts are used and not said. The factor (j+2)/(j+1) belongs to
-the majorant (j+1)/3 [T^3]_(j+1), in which a_1 is replaced by t_1 = 2. And mu_i > 0 is needed for every index that a largest
-index can have, i >= (2J+1)/3. The program computes it. One sentence is enough:
+**8. Appendix C, item 2, lines 491 to 494. Gap (small).** Two facts are used and not said. The factor (j+2)/(j+1)
+belongs to the majorant (j+1)/3 [T^3]_(j+1), in which a_1 is replaced by t_1 = 2. And mu_i > 0 is needed for every
+index that a largest index can have, i >= (2J+1)/3. The program computes it. One sentence is enough:
 
 ```diff
 - (for $i\le J$) and $l_i$ (beyond). Keep the two smaller indices of a product and raise $m$ and $j$ by one. Its bound
@@ -117,8 +119,8 @@ index can have, i >= (2J+1)/3. The program computes it. One sentence is enough:
 ```
 
 **9. Equation (3.4), line 224. Gap.** At S(n) = 0 the formula says a_j = 0 for every large j. That is false at the
-zeros 6.1098, 8.1678 and 10.2054, where a_j grows more slowly. Also S(n) and c_n are fixed only as a product. One change
-repairs both, and line 643 becomes shorter:
+zeros 6.1098, 8.1678 and 10.2054, where a_j grows more slowly. Also S(n) and c_n are fixed only as a product. One
+change repairs both, and line 643 becomes shorter:
 
 ```diff
 -a_j=S(n)\Bigl(\frac4n\Bigr)^{j}\Gamma\bigl(j+2-\tfrac n2\bigr)\bigl(c_n+O(1/j)\bigr),\qquad c_n>0 .
@@ -128,10 +130,10 @@ repairs both, and line 643 becomes shorter:
 +\eqref{eq:growth} holds with $S(n)=\frac s\pi(\frac4n)^{2-n/2}$. So $S(n)=0$ exactly if $f_1$ is real on the bottom line.
 ```
 
-**10. Lemma E.1, lines 639 to 647. Gap.** It uses "the solution f_1 of Step 2" for every n > 1. Step 2 asks for
-lambda >= 2M >= 256, and here lambda = n. For smaller n the solution comes from item 1 of Appendix F, where Lemma D.1 holds
-with d = |omega| (kappa = infinity: a disc of radius |omega| around a point above the slit meets only the bottom line or only
-the slit). Equation (3.4) for small n, and Theorem 3(b), need this.
+**10. Lemma E.1, lines 639 to 647. Gap.** It uses "the solution f_1 of Step 2" for every n > 1. Step 2 asks for lambda
+>= 2M >= 256, and here lambda = n. For smaller n the solution comes from item 1 of Appendix F, where Lemma D.1 holds
+with d = |omega| (kappa = infinity: a disc of radius |omega| around a point above the slit meets only the bottom line
+or only the slit). Equation (3.4) for small n, and Theorem 3(b), need this.
 
 ```diff
 -$\zeta\approx-\frac1{2w}\to\infty$. The solution $f_1$ of Step 2 is real on the upper side of the slit, that is for $w<0$.
@@ -139,9 +141,9 @@ the slit). Equation (3.4) for small n, and Theorem 3(b), need this.
 +It exists for every $n>1$, since Lemma~\ref{lem:koebe} holds with $d=|\omega|$ above the slit (Appendix~\ref{app:real}, item 1).
 ```
 
-**11. Appendix E, line 678. Gap.** "At eps = 0 the symmetry gives Theta = pi/4". The symmetry gives h_c = conj(h_1) on the
-ray, so arg(h_c - h_1) is pi/2 or -pi/2, and Theta is pi/4 or -3pi/4 modulo 2 pi. Which one is a computed sign: at the tip
-y_1(0) = 0.784 and y_c(0) = 0.784 i, which gives +pi/2. It decides the sign of S(n), not S(n) != 0.
+**11. Appendix E, line 678. Gap.** "At eps = 0 the symmetry gives Theta = pi/4". The symmetry gives h_c = conj(h_1) on
+the ray, so arg(h_c - h_1) is pi/2 or -pi/2, and Theta is pi/4 or -3pi/4 modulo 2 pi. Which one is a computed sign: at
+the tip y_1(0) = 0.784 and y_c(0) = 0.784 i, which gives +pi/2. It decides the sign of S(n), not S(n) != 0.
 
 ```diff
 -At $\varepsilon=0$ the symmetry gives $\Theta=\frac\pi4$ on the ray $\arg s=\frac\pi4$. On the bottom line $\arg z=\arg\zeta=\pi$ and
@@ -149,14 +151,14 @@ y_1(0) = 0.784 and y_c(0) = 0.784 i, which gives +pi/2. It decides the sign of S
 +give its sign. So $\Theta=\frac\pi4$ there. On the bottom line $\arg z=\arg\zeta=\pi$ and
 ```
 
-**12. Proposition E.2, item 2, line 696. Gap.** "Its three outer edges ... lie where the contraction holds." The region of
-Step 2 is x - y <= -2M = -32 with M = 16. At eps = -0.0317 the corner x = -36, y = 0 of G has omega = -33.6 - 8.4i, so
-x - y = -25.2, which is outside. The contraction still holds there, because it needs only |omega| >= M on the diagonal
-path, that is x - y <= -sqrt(2) M = -22.7. The program tests that weaker condition. The text
-should state it, and say that G is drawn in s^4/4 and not in omega (both are called x + iy).
+**12. Proposition E.2, item 2, line 696. Gap.** "Its three outer edges ... lie where the contraction holds." The
+region of Step 2 is x - y <= -2M = -32 with M = 16. At eps = -0.0317 the corner x = -36, y = 0 of G has omega = -33.6
+- 8.4i, so x - y = -25.2, which is outside. The contraction still holds there, because it needs only |omega| >= M on
+the diagonal path, that is x - y <= -sqrt(2) M = -22.7. The program tests that weaker condition. The text should state
+it, and say that G is drawn in s^4/4 and not in omega (both are called x + iy).
 
-**13. Step 7, lines 619 to 622. Gap (tiny).** Cauchy's estimate bounds dB/dL' inside the disc |L' - L| <= 1, not up to its
-edge. Two members may differ by up to 2 sup|theta|, so take 2 sup|theta| <= 1/2, which is free.
+**13. Step 7, lines 619 to 622. Gap (tiny).** Cauchy's estimate bounds dB/dL' inside the disc |L' - L| <= 1, not up to
+its edge. Two members may differ by up to 2 sup|theta|, so take 2 sup|theta| <= 1/2, which is free.
 
 ```diff
 -$2\sup|\theta|<1$, so one such disc holds both. Since $\delta$ is real and not zero on the top line at a member, $m$ is the
@@ -165,8 +167,9 @@ edge. Two members may differ by up to 2 sup|theta|, so take 2 sup|theta| <= 1/2,
 
 ### Claims against evidence
 
-**14. Abstract, lines 54, 55: "They share only the equation". Too strong.** Both parts go through Propositions A.3 and B.1,
-through (3.4), and through the same library (FLINT). What shares only the equation is the two computations of the sign.
+**14. Abstract, lines 54, 55: "They share only the equation". Too strong.** Both parts go through Propositions A.3 and
+B.1, through (3.4), and through the same library (FLINT). What shares only the equation is the two computations of the
+sign.
 
 ```diff
 -computer-assisted. One part treats $7\le D\le1002$ and the other $D\ge998$. They share only the equation, and they agree
@@ -175,43 +178,45 @@ through (3.4), and through the same library (FLINT). What shares only the equati
 +they agree where they overlap. We do not study the future of the singularity, and what we say on stability is numerical.
 ```
 
-**15. Section 6, lines 344, 345: "must then fail. All of them do". Too strong for one program.** With a fault planted in the
-recursion (`no_echo_whole_D.py --mutate=index` or `linear`), the bounds of Proposition C.1 still pass. At n = 50 to 53 two of
-the four n are even printed "certified". The run fails only because the sign is compared with a forecast in floating point.
-So this program does not see a wrong recursion by its own proof. My second program compares a_1 to a_14 with exact fractions
-and stops there. Say: "A fault in the recursion is seen by the sign, and by exact fractions in the second program."
+**15. Section 6, lines 344, 345: "must then fail. All of them do". Too strong for one program.** With a fault planted
+in the recursion (`no_echo_whole_D.py --mutate=index` or `linear`), the bounds of Proposition C.1 still pass. At n =
+50 to 53 two of the four n are even printed "certified". The run fails only because the sign is compared with a
+forecast in floating point. So this program does not see a wrong recursion by its own proof. My second program
+compares a_1 to a_14 with exact fractions and stops there. Say: "A fault in the recursion is seen by the sign, and by
+exact fractions in the second program."
 
-**16. Section 6, lines 339 to 341. Out of date.** The reader has finished these parts, and a second program for the ball
-computations now exists (`paper_review_balls.py`, see below).
+**16. Section 6, lines 339 to 341. Out of date.** The reader has finished these parts, and a second program for the
+ball computations now exists (`paper_review_balls.py`, see below).
 
-**17. Lines 305, 306, growing modes. Unclear.** Every member also has the rate 1, the shift of time. Row j has j + 1 growing
-rates if it is counted. The text should say "apart from the rate 1, which is a shift of t".
+**17. Lines 305, 306, growing modes. Unclear.** Every member also has the rate 1, the shift of time. Row j has j + 1
+growing rates if it is counted. The text should say "apart from the rate 1, which is a shift of t".
 
-**18. Lines 282 to 284. Unclear.** "The first five" are rows 0 to 4. Row 5 of Table 2 was not in that comparison. My values
-confirm all six rows, and agree with the second method to all its printed digits (14 or more).
+**18. Lines 282 to 284. Unclear.** "The first five" are rows 0 to 4. Row 5 of Table 2 was not in that comparison. My
+values confirm all six rows, and agree with the second method to all its printed digits (14 or more).
 
-**19. Lines 310, 311: "It is not derived". A suggestion.** Most of the factor can be derived. In Step 5 the first order in z
-enters through a_1, a_2, a_3 with the coefficients (2 - k^2)/3, 1 and 1 - k^2 times z_omega. So the next term is
-(alpha + beta k^2)/(k sqrt n) with two numbers alpha and beta. Only the ratio beta/alpha = -1/2 is read off.
+**19. Lines 310, 311: "It is not derived". A suggestion.** Most of the factor can be derived. In Step 5 the first
+order in z enters through a_1, a_2, a_3 with the coefficients (2 - k^2)/3, 1 and 1 - k^2 times z_omega. So the next
+term is (alpha + beta k^2)/(k sqrt n) with two numbers alpha and beta. Only the ratio beta/alpha = -1/2 is read off.
 
 ### Earlier work
 
-**20. Lines 133 to 137, Clark and Pimentel. Unclear credit.** I read the paper. Their range is 0 < w < 1 for the equation of
-state, so the stiff fluid w = 1 is the limit and not a member of the range. They also expand at large D and find the
-discrete list by asking that a Stokes jump vanishes. That is the idea of the number s in Lemma E.1, and they should be
-named there too. The quotation is right. The full sentence ends "at present".
+**20. Lines 133 to 137, Clark and Pimentel. Unclear credit.** I read the paper. Their range is 0 < w < 1 for the
+equation of state, so the stiff fluid w = 1 is the limit and not a member of the range. They also expand at large D
+and find the discrete list by asking that a Stokes jump vanishes. That is the idea of the number s in Lemma E.1, and
+they should be named there too. The quotation is right. The full sentence ends "at present".
 
-**21. Line 81. Unclear.** BCGN print k^2 as 4 pi kappa^2 = 0.577 (approximately). The paper's own table has 0.576132. A reader
-will ask. Write "at k^2 = 0.577 (0.576132 in Table 2)".
+**21. Line 81. Unclear.** BCGN print k^2 as 4 pi kappa^2 = 0.577 (approximately). The paper's own table has 0.576132.
+A reader will ask. Write "at k^2 = 0.577 (0.576132 in Table 2)".
 
-**22. Lines 138 to 144. The closest work in method is not cited. Gap in credit.** Buckmaster, Cao-Labora and Gomez-Serrano,
-*Smooth imploding solutions for 3D compressible fluids*, Forum Math. Pi 13 (2025), e6, arXiv:2208.09445. Their Theorem 1.2:
-for gamma = 7/5 and every large odd n there is a smooth self-similar implosion with r_n < r < r_(n+1), where r_j is the value
-at which the j-th Taylor coefficient at the sonic point has the denominator 0. The proof has the plan of Theorem 1, closer
-than MRRS: a sign change between two neighboring resonances, the sign of the late coefficients from the limit problem, the
-first 10000 coefficients in interval arithmetic, an induction on ratios for the rest, and continuity in the parameter
-(their Section 1.4 and Lemma 5.1). The project knows the paper (notes/DINF_ANALYTIC.md, notes/LIT_REVIEW.md). What is
-different here: gravity, one planar equation for every dimension, all whole dimensions, and the phase argument.
+**22. Lines 138 to 144. The closest work in method is not cited. Gap in credit.** Buckmaster, Cao-Labora and
+Gomez-Serrano, *Smooth imploding solutions for 3D compressible fluids*, Forum Math. Pi 13 (2025), e6,
+arXiv:2208.09445. Their Theorem 1.2: for gamma = 7/5 and every large odd n there is a smooth self-similar implosion
+with r_n < r < r_(n+1), where r_j is the value at which the j-th Taylor coefficient at the sonic point has the
+denominator 0. The proof has the plan of Theorem 1, closer than MRRS: a sign change between two neighboring
+resonances, the sign of the late coefficients from the limit problem, the first 10000 coefficients in interval
+arithmetic, an induction on ratios for the rest, and continuity in the parameter (their Section 1.4 and Lemma 5.1).
+The project knows the paper (notes/DINF_ANALYTIC.md, notes/LIT_REVIEW.md). What is different here: gravity, one planar
+equation for every dimension, all whole dimensions, and the phase argument.
 
 ```diff
  that their coefficient is not zero. Here that number is a function of the dimension, and most of our work goes into it.
@@ -223,12 +228,12 @@ different here: gravity, one planar equation for every dimension, all whole dime
 +fluids}, Forum Math. Pi \textbf{13} (2025), e6, \href{https://arxiv.org/abs/2208.09445}{arXiv:2208.09445}.
 ```
 
-**23. Line 144, Bizon.** He also proves that the number of unstable modes of the j-th map is j, which is what line 323 asks
-for here. One clause would help the reader.
+**23. Line 144, Bizon.** He also proves that the number of unstable modes of the j-th map is j, which is what line 323
+asks for here. One clause would help the reader.
 
-**24. Lines 765, 766.** Sandine's paper has appeared: Commun. Math. Phys. 405 (2024), 248. The other entries agree with
-Crossref (Arb, Arnold, Bizon, Brady, BCGN 6359-6375, Christodoulou, GHJ, MRRS). SymPy, Zhao, GHM and Clark-Pimentel were
-compared with arXiv or the project's record only.
+**24. Lines 765, 766.** Sandine's paper has appeared: Commun. Math. Phys. 405 (2024), 248. The other entries agree
+with Crossref (Arb, Arnold, Bizon, Brady, BCGN 6359-6375, Christodoulou, GHJ, MRRS). SymPy, Zhao, GHM and
+Clark-Pimentel were compared with arXiv or the project's record only.
 
 ### Unclear and typos
 
@@ -240,26 +245,30 @@ compared with arXiv or the project's record only.
 +$[(w+\psi)^2\psi']_j$. Then $R_j\ge((j-1)\kappa s^2-(2N+1-j))a_{j-1}>2N(j-2)a_{j-1}$ if $a_{j-1}>0$. So
 ```
 
-**26. Lines 73 to 78 and Lemma A.2. Unclear.** Integers N are left out. There the general term is w^N ln w, and a member can
-sit at an integer: row 0 does in every odd dimension (N = 2 at D = 5, N = 3 at D = 7, which is in Table 2). So "which rates k
-give C = 0" is not the whole question. Say "an integer N needs a separate look; the flat cosmology has one when D is odd".
+**26. Lines 73 to 78 and Lemma A.2. Unclear.** Integers N are left out. There the general term is w^N ln w, and a
+member can sit at an integer: row 0 does in every odd dimension (N = 2 at D = 5, N = 3 at D = 7, which is in Table 2).
+So "which rates k give C = 0" is not the whole question. Say "an integer N needs a separate look; the flat cosmology
+has one when D is odd".
 
-**27. Remark D.3, lines 625 to 630. Unclear.** The equation at D = infinity is never written, and the reader is not told what
-takes the place of "regular at the center", since the center and the cone are now both at zeta = 0. It is the limit of (D.2)
-at kappa = 0 with 2L = lambda, and f_c is its solution with h -> -1 as zeta -> 0 from above. Two sentences would do.
+**27. Remark D.3, lines 625 to 630. Unclear.** The equation at D = infinity is never written, and the reader is not
+told what takes the place of "regular at the center", since the center and the cone are now both at zeta = 0. It is
+the limit of (D.2) at kappa = 0 with 2L = lambda, and f_c is its solution with h -> -1 as zeta -> 0 from above. Two
+sentences would do.
 
-**28. Proof of Proposition B.1, line 452. Unclear.** J_0 is not introduced. "Let the hypothesis hold beyond J_0" is missing.
+**28. Proof of Proposition B.1, line 452. Unclear.** J_0 is not introduced. "Let the hypothesis hold beyond J_0" is
+missing.
 
 **29. Lemma A.1, line 376. Unclear.** "The other exponent is -(n+1)/2" does not say in which variable. It is 1/y^2.
 
-**30. Letters with several meanings.** s: the sum index (B.1), 1 + a_1 (line 419), the Stokes number (642), the integration
-variable (546), the scaled tip variable (660). p: the derivative (159), an index (434), (a_1 - a_2)/2 (518). a: the metric,
-the coefficients, a_1 to a_3 of Step 0. m: the derivative (357), an index (453), the label of a member. q: 1/n and the metric
-function of (A.1). epsilon: 1/N, n^(-1/2), and a small number in Appendix F. y: 1 + w, Im omega, the scaled K. The text warns
-of two of them (lines 503 and 520). The worst for a reader is y with s in Appendix E, item 2, next to x + iy.
+**30. Letters with several meanings.** s: the sum index (B.1), 1 + a_1 (line 419), the Stokes number (642), the
+integration variable (546), the scaled tip variable (660). p: the derivative (159), an index (434), (a_1 - a_2)/2
+(518). a: the metric, the coefficients, a_1 to a_3 of Step 0. m: the derivative (357), an index (453), the label of a
+member. q: 1/n and the metric function of (A.1). epsilon: 1/N, n^(-1/2), and a small number in Appendix F. y: 1 + w,
+Im omega, the scaled K. The text warns of two of them (lines 503 and 520). The worst for a reader is y with s in
+Appendix E, item 2, next to x + iy.
 
-**31. Figure 1.** The legend shows the rule as a dot while the plot shows a line. The sign for infinity on the axis is much
-smaller than the other labels.
+**31. Figure 1.** The legend shows the rule as a dot while the plot shows a line. The sign for infinity on the axis is
+much smaller than the other labels.
 
 ## Statements
 
@@ -291,7 +300,7 @@ All from my own programs, on the Mac and on dh610. Each program has a planted fa
 | printed | place | my value | verdict |
 |---|---|---|---|
 | R_2 to R_5 at D = 4 | l. 207-210 | 12, 405/2, 42560/9, 8859375/64 | right |
-| Table 2, 24 members, N and k^2 | l. 295-300 | every digit; 14 more digits agree with the second method where it exists | right |
+| Table 2, 24 members, N and k^2 | l. 295-300 | every printed digit; the stored values of the second method (D = 4, 7, 12, rows 0 to 4) agree to all their 14 digits | right |
 | no member is missing from Table 2 | l. 286 | one sign change per interval up to row 5 or 6, at D = 4, 7, 12, 22, in steps of 1/24 in N | right |
 | no member with k^2 < 1/3 at D = 4 | l. 131 | none for 1.02 < N < 3/2, same steps | right |
 | 5e-10 between the two methods | l. 284 | largest 4.9e-10, all of it in the first method's rounding | right |
@@ -310,31 +319,31 @@ All from my own programs, on the Mac and on dh610. Each program has a planted fa
 | row j has j growing modes, all real | l. 305 | 12 members (10 of the 27), rates equal to five digits | right, see 17 |
 | a horizon beyond the cone in D = 4, 5, 7, 12, 16 | l. 308 | a^2 blows up at 1.21 to 4.46 times the cone's x in 17 members | right |
 
-**The second program for dimensions 7 to 1002** is `paper_review_balls.py`. It has the hypotheses of Proposition C.1 but counts
-the products by labels, one by one, and compares a_1 to a_14 with exact fractions. BALLTEXT
+**The second program for dimensions 7 to 1002** is `paper_review_balls.py`. It has the hypotheses of Proposition C.1
+but counts the products by labels, one by one, and compares a_1 to a_14 with exact fractions. BALLTEXT
 
-**The second program for D >= 998** is `paper_review_tip.py`. On the ray it steps from midpoints with Cauchy's remainder. For
-the sector it needs one value of eps only: the solution is bounded on the edge of G for every eps in [-0.0317, 0.0317], by
-the ray, the axis and the contraction. By the maximum principle it is bounded inside, so the eps without a singular point
-form a closed set. The set is also open. So it is enough to cover G at eps = 0. This would also shorten item 2 of the
-proof. TIPTEXT
+**The second program for D >= 998** is `paper_review_tip.py`. On the ray it steps from midpoints with Cauchy's
+remainder. For the sector it needs one value of eps only: the solution is bounded on the edge of G for every eps in
+[-0.0317, 0.0317], by the ray, the axis and the contraction. By the maximum principle it is bounded inside, so the eps
+without a singular point form a closed set. The set is also open. So it is enough to cover G at eps = 0. This would
+also shorten item 2 of the proof. TIPTEXT
 
 ## Not checked
 
-- **Christodoulou 1994** was not read (no free copy). The range 0 < k^2 < 1/3 is confirmed by a second paper only
+- **Christodoulou 1994** was not read (not on arXiv). The range 0 < k^2 < 1/3 is confirmed by a second paper only
   (arXiv:1008.4238), and the statement on the cone by the review the draft names (GHM), which I read.
-- **Arnold's book** was not read. I used the theorems of Poincare and Poincare-Dulac with a parameter as they are commonly
-  stated. The paper should give the section numbers.
-- **Zhao, Brady, Sandine, GHJ, Bizon, Clark-Pimentel, MRRS**: the abstract, the introduction and the places cited, not the
-  whole papers. The Arb and SymPy papers were not opened.
-- **Growing modes**: I repeated 10 of the 27 cases, and two more at D = 16. All rates agree to the five digits I print. My box
-  is 0.03 < Re < 6, |Im| < 8, in double precision. Not repeated: row 0, D = 6, D = infinity, row 3 at D = 5 and 12, and
-  row 2 at D = 22.
+- **Arnold's book** was not read. I used the theorems of Poincare and Poincare-Dulac with a parameter as they are
+  commonly stated. The paper should give the section numbers.
+- **Zhao, Brady, Sandine, GHJ, Bizon, Clark-Pimentel, MRRS**: the abstract, the introduction and the places cited, not
+  the whole papers. The Arb and SymPy papers were not opened.
+- **Growing modes**: I repeated 10 of the 27 cases, and two more at D = 16. All rates agree to the five digits I
+  print. My box is 0.03 < Re < 6, |Im| < 8, in double precision. Not repeated: row 0, D = 6, D = infinity, row 3 at D
+  = 5 and 12, and row 2 at D = 22.
 - **"Out the same, bit for bit, on two of them"** (line 342): I did not repeat the reruns on other machines.
 - **The planted errors of the paper's programs** (line 344): I ran 17, all of `no_echo_whole_D.py`, `no_echo_tip.py`,
   `no_echo_proof.py` and `check_paper.py`. All exit 1, and the runs without a fault exit 0. Not run: those of
   `no_echo_large_D.py`, `no_echo_large_D_review.py`, `no_echo_plane.py` and `no_echo_modes.py`.
-- **The programs behind the paper** were read after my own derivation, not checked line by line. My programs replace them
-  for the claims in the table above.
+- **The programs behind the paper** were read after my own derivation, not checked line by line. My programs replace
+  them for the claims in the table above.
 - **FLINT** is shared by both sets of ball programs.
 - **How large l must be** in Theorem 1, and lambda_0 in Theorem 2: the paper gives no value and I looked for none.
