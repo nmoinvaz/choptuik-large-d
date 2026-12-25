@@ -303,6 +303,124 @@ theorem fieldContrE_of_lip {P : Set ℝ} (hP : P ⊆ Ico 0 1) {e : ℝ} (he : e 
 
 end DSS.NKAlgebra
 
+namespace DSS.NKAlgebra
+
+variable {ρ : ℝ} [Fact (0 < ρ)]
+
+/-- **`‖B(ω)‖` near a real `ω₀`**: if `|ω − ω₀| ≤ s |ω₀|` with `s < 1`, then `‖B(ω)‖ ≤ (1/ρ) / (1 − s)`. This is the
+`k = 1/(1 − w₁/w)` of the note's `grow`: the constant `K` of `FieldNumsAt` is `1/(1 − s)`. -/
+theorem norm_Bop_near {ω₀ : ℝ} (hω₀ : ω₀ ≠ 0) {ω : ℂ} {s : ℝ} (hs : s < 1) (hω : ‖ω - (ω₀ : ℂ)‖ ≤ s * |ω₀|) :
+    ‖Bop ρ 0 ω‖ ≤ 1 / ρ * (1 / (1 - s)) := by
+  have hρ := Fact.out (p := 0 < ρ)
+  have hω0 : 0 < |ω₀| := abs_pos.2 hω₀
+  have hs0 : 0 ≤ s := by
+    by_contra h
+    push Not at h
+    nlinarith [norm_nonneg (ω - (ω₀ : ℂ))]
+  have hre : ω.re ≠ 0 := by
+    intro h0
+    have h1 : |ω₀| ≤ ‖ω - (ω₀ : ℂ)‖ := by
+      have := Complex.abs_re_le_norm (ω - (ω₀ : ℂ))
+      simpa [h0, abs_sub_comm] using this
+    nlinarith
+  have hC : 0 < 1 - s := by linarith
+  have hrr : ‖rr aB ω‖ ≤ 1 / (1 - s) := by
+    refine BoundedContinuousFunction.norm_le (by positivity) |>.2 fun p => ?_
+    rw [rr_apply aB aB_nonneg ω hre]
+    unfold rrf
+    set a := aB p with ha
+    have ha0 : 0 ≤ a := aB_nonneg p
+    set D := (a : ℂ) + Complex.I * (p.2 : ℂ) * ω with hD
+    set D₀ := (a : ℂ) + Complex.I * (p.2 : ℂ) * (ω₀ : ℂ) with hD₀
+    have h1 : ‖D - D₀‖ ≤ s * ‖D₀‖ := by
+      have : D - D₀ = Complex.I * (p.2 : ℂ) * (ω - (ω₀ : ℂ)) := by rw [hD, hD₀]; ring
+      rw [this, norm_mul, norm_mul, Complex.norm_I, one_mul, Complex.norm_intCast]
+      calc |(p.2 : ℝ)| * ‖ω - (ω₀ : ℂ)‖ ≤ |(p.2 : ℝ)| * (s * |ω₀|) := mul_le_mul_of_nonneg_left hω (abs_nonneg _)
+        _ = s * (|(p.2 : ℝ)| * |ω₀|) := by ring
+        _ ≤ s * ‖D₀‖ := mul_le_mul_of_nonneg_left (DSS.NKAlgebra.norm_den_ge a p.2 ω₀) hs0
+    have h2 : a ≤ ‖D₀‖ := by
+      have := Complex.abs_re_le_norm D₀
+      have hre0 : D₀.re = a := by simp [hD₀]
+      rw [hre0, abs_of_nonneg ha0] at this
+      exact this
+    have h3 : (1 - s) * ‖D₀‖ ≤ ‖D‖ := by
+      have := norm_sub_norm_le D₀ D
+      rw [norm_sub_rev] at this
+      linarith
+    rw [norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg ha0]
+    by_cases hD0 : ‖D‖ = 0
+    · rw [hD0, div_zero]; positivity
+    · have hpos : 0 < ‖D‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hD0)
+      rw [div_le_div_iff₀ hpos hC]
+      nlinarith
+  unfold Bop
+  calc ‖(shiftDown ρ 0).comp (diagA (rr aB ω))‖ ≤ ‖shiftDown ρ 0‖ * ‖diagA (rr aB ω)‖ :=
+        ContinuousLinearMap.opNorm_comp_le _ _
+    _ ≤ 1 / ρ * (1 / (1 - s)) := mul_le_mul (norm_shiftDown_le ρ 0) ((norm_diagA_le _).trans hrr) (norm_nonneg _)
+        (by positivity)
+
+end DSS.NKAlgebra
+
+namespace DSS.NKAlgebra
+
+variable {ρ : ℝ} [Fact (0 < ρ)]
+
+theorem e1_mono {e b : ℝ} (he : 0 ≤ e) (heb : e ≤ b) (hb : b < 1) : e1 e ≤ e1 b := by
+  unfold e1
+  exact div_le_div₀ (he.trans heb) heb (by linarith) (by linarith)
+
+/-- `qb` grows with `e`, so the check for `e = b = sup P` covers every `e' ∈ P` (`nk_box.py` takes the box's right end). -/
+theorem qb_mono {e b K Wb Zb Pb Eb ε : ℝ} (he : 0 ≤ e) (heb : e ≤ b) (hb : b < 1) (hK : 0 ≤ K) (hW : 0 ≤ Wb)
+    (hZ : 0 ≤ Zb) (hP : 0 ≤ Pb) (hE : 0 ≤ Eb) : qb ρ e K Wb Zb Pb Eb ε ≤ qb ρ b K Wb Zb Pb Eb ε := by
+  have hρ := Fact.out (p := 0 < ρ)
+  have h1 := e1_mono he heb hb
+  have h0 : 0 ≤ e1 e := e1_nonneg ⟨he, by linarith⟩
+  have h0b : 0 ≤ e1 b := h0.trans h1
+  unfold qb
+  gcongr
+
+/-- Crude bounds of the fields on a ball: `‖Y‖ ≤ Yb`, `‖E‖ ≤ M`, `‖B(ω)‖ ≤ K/ρ`. These are the fallback when the program's
+norms of `W` and `Z` are not available; they lose the factor `‖cY‖ ≤ ‖c‖‖Y‖` and `‖Z‖ ≤ ‖W‖/ρ`, which at the
+certificate's `Y` (‖Y‖ ≈ 12, ρ = 41/1024) is too much, so the note's norms are the ones to use there. -/
+theorem norm_Wof_le {Y E : S ρ} {Yb M : ℝ} (hY : ‖Y‖ ≤ Yb) (hE : ‖E‖ ≤ M) :
+    ‖Wof ρ Y E‖ ≤ Real.exp (ρ / 2 * M) * Yb := by
+  have hρ := Fact.out (p := 0 < ρ)
+  unfold Wof cOf
+  refine (norm_mul_le _ _).trans (mul_le_mul ?_ hY (norm_nonneg _) (Real.exp_pos _).le)
+  refine (norm_exp_le _).trans (Real.exp_le_exp.2 ?_)
+  rw [norm_smul]
+  have := (ContinuousLinearMap.le_opNorm (integ ρ 0) E).trans (mul_le_mul (norm_integ_le (ρ := ρ) (k := 0)) hE
+    (norm_nonneg _) hρ.le)
+  simp only [norm_div, norm_one, Complex.norm_ofNat]
+  linarith
+
+theorem norm_Zof_le {ω : ℂ} {Y E : S ρ} {Yb M K : ℝ} (hY : ‖Y‖ ≤ Yb) (hE : ‖E‖ ≤ M) (hB : ‖Bop ρ 0 ω‖ ≤ K / ρ)
+    (hK : 0 ≤ K / ρ) : ‖Zof ρ ω Y E‖ ≤ K / ρ * (Real.exp (ρ / 2 * M) * Yb) := by
+  unfold Zof
+  exact (ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul hB (norm_Wof_le hY hE) (norm_nonneg _) hK)
+
+theorem norm_Pof_le {e : ℝ} (he : 0 ≤ e) {ω : ℂ} {Y E : S ρ} {Yb Zb : ℝ} (hY : ‖Y‖ ≤ Yb) (hZ : ‖Zof ρ ω Y E‖ ≤ Zb) :
+    ‖Pof ρ e ω Y E‖ ≤ 1 / 2 * (Yb ^ 2 + e * ρ * Zb ^ 2) := by
+  have hρ := Fact.out (p := 0 < ρ)
+  unfold Pof
+  rw [norm_smul]
+  simp only [norm_div, norm_one, Complex.norm_ofNat]
+  refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
+  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+  · calc ‖Y * Y‖ ≤ ‖Y‖ * ‖Y‖ := norm_mul_le _ _
+      _ ≤ Yb ^ 2 := by nlinarith [norm_nonneg Y]
+  · rw [norm_real_smul, abs_of_nonneg he]
+    calc e * ‖uEl ρ * (Zof ρ ω Y E * Zof ρ ω Y E)‖ ≤ e * (ρ * (‖Zof ρ ω Y E‖ * ‖Zof ρ ω Y E‖)) :=
+          mul_le_mul_of_nonneg_left ((norm_uEl_mul_le _).trans (mul_le_mul_of_nonneg_left (norm_mul_le _ _) hρ.le)) he
+      _ ≤ e * ρ * Zb ^ 2 := by
+          have h0 := norm_nonneg (Zof ρ ω Y E)
+          have h2 : ‖Zof ρ ω Y E‖ * ‖Zof ρ ω Y E‖ ≤ Zb ^ 2 := (mul_le_mul hZ hZ h0 (h0.trans hZ)).trans_eq (by ring)
+          calc e * (ρ * (‖Zof ρ ω Y E‖ * ‖Zof ρ ω Y E‖)) ≤ e * (ρ * Zb ^ 2) :=
+                mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h2 hρ.le) he
+            _ = e * ρ * Zb ^ 2 := by ring
+
+end DSS.NKAlgebra
+
 namespace DSS.NKFieldWF
 
 open Metric Set Filter Topology DSS.NKAlgebra DSS.NKConcrete DSS.NKReal
