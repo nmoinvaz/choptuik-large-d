@@ -18,10 +18,11 @@ another solution. --mutate=jump adds 1 to the first guess, which must exit 2. A 
 solver's tolerance never computes s and so checks nothing: it is run again with --shift=1e-4.
 
 The table hp/data/points_1326s6.csv is written from these states, those of sixth_grid.py and another solver's states of D 50
-on 48 and 64 points (checks only), and checked by the same line with --check in place of --csv (--mutate=bump must fail):
+on 48 and 64 points and of D 74 with 11 free harmonics (checks only), and checked by the same line with --check in place of --csv (--mutate=bump must fail):
 
     python3 fourth_solution_low.py table RAW/I1326-1326s6 --solution=6 --cols=8 --line=Delta --error=largest --bar=1e-3 \
-        --also=RAW/I1326-1326s6/prior/t5_grid6_D50.npz,RAW/I1326-1326s6/prior/m64_6_50.npz --csv=data/points_1326s6.csv
+        --also=RAW/I1326-1326s6/prior/t5_grid6_D50.npz,RAW/I1326-1326s6/prior/m64_6_50.npz,RAW/I1326-1326s6/prior/m48_6_74f_point.npz \\
+        --csv=data/points_1326s6.csv
 
 --prep writes a state resampled to --M points in tau with the Moebius parameter of the horizon series set to 0: with 8, a
 good state's residual on 48 points is of order 1 (notes/ECHO_LADDER.md section 9). --guess writes the polynomial in

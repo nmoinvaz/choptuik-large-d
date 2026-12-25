@@ -143,29 +143,34 @@ def alone(path):
 
 
 def largest(raw, rows, also=()):
-    """Each row's error for --error=largest: the larger of the change from two free harmonics fewer on its grid, and the change of
-    Delta between its grid and the next one at its D, or where only the coarser grid was solved, at the nearest D in 1/(D-2)
-    with a grid finer than the row's. A row with neither check has none."""
+    """Each row's error for --error=largest: the larger of two changes of Delta, each at the row's D where it was measured there and
+    at the nearest D in 1/(D-2) otherwise: between the numbers of free harmonics solved on the row's grid, and between that grid
+    and the next finer one, or for the finest grid from the next coarser one at its D. A row with neither check has none."""
     solved = {}
     for path, rec, meta in states(raw):
         if meta is not None:
             solved.setdefault(mp.mpf(rec["D"]), {})[int(rec["M"]), int(rec["kf"])] = mp.mpf(rec["Delta"])
     for D, M, kf, Delta in map(alone, also):                        # another solver's states: they check rows and make none
         solved.setdefault(D, {})[M, kf] = Delta
-    finer = {}                                                      # (M, D): |Delta on the next grid - Delta on M|
+    freed, finer = {}, {}                                           # (M, D): the change of Delta
     for D, by in solved.items():
+        for M in {m for m, _ in by}:
+            values = [v for (m, _), v in by.items() if m == M]
+            if len(values) > 1:
+                freed[M, D] = max(values) - min(values)
         on = {M: by[M, max(k for m, k in by if m == M)] for M in {m for m, _ in by}}
         for a, b in zip(sorted(on), sorted(on)[1:]):
             finer[a, D] = abs(on[b] - on[a])
     for p in rows:
         by, D, M, kf = solved[p["D"]], p["D"], p["M"], p["kf"]
-        terms = [abs(by[M, kf] - by[M, k]) for k in [kf - 2] if (M, k) in by]
-        near = [d for m, d in finer if m == M]
-        below = [m for m, _ in by if m < M]
-        if near:
-            terms.append(finer[M, min(near, key=lambda d: abs(1 / (d - 2) - 1 / (D - 2)))])
-        elif below:
-            terms.append(abs(by[M, kf] - by[max(below), max(k for m, k in by if m == max(below))]))
+
+        def near(terms):
+            at = [d for m, d in terms if m == M]
+            return terms[M, min(at, key=lambda d: abs(1 / (d - 2) - 1 / (D - 2)))] if at else None
+        terms, below = [near(freed), near(finer)], [m for m, _ in by if m < M]
+        if terms[1] is None and below:
+            terms[1] = abs(by[M, kf] - by[max(below), max(k for m, k in by if m == max(below))])
+        terms = [t for t in terms if t is not None]
         p["error"] = f"{float(max(terms)):.1e}" if terms else ""
 
 
