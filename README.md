@@ -51,7 +51,7 @@ Each ± says what kind of bar it is, and the second table gives the details.
 | The 1/D expansion | fixes no period (Propositions 1–4) | proved | [Large D](LARGE_D.md#large-d-what-the-1d-expansion-can-and-cannot-see) |
 | Conjecture 1 | the selection rule at D = ∞; its amplitude expansion gives Δ∞ = 1.64387 ± 0.00006 (an estimator range) | conjecture; the value numerical evidence | [The inner problem](LARGE_D.md#the-inner-problem-at-large-x) |
 | Theorems A(M = 1), A(M = 3), A(M = 5), A(M = 7) | with M harmonics kept, the selection condition has exactly one zero in its box, and it is simple | certified | [PROOF.md](PROOF.md) |
-| Theorem B(1) | with one harmonic, exactly one solution for n = D − 2 ≥ e<sup>65</sup> | certified | [The selection at D = ∞](#the-selection-at-d---and-its-proofs) |
+| Theorem B(1) | with one harmonic, exactly one solution for n = D − 2 ≥ e<sup>62.5</sup> | certified | [The selection at D = ∞](#the-selection-at-d---and-its-proofs) |
 | Proofs in Lean 4 | 33 of the 39 formal results | proved in Lean | [In Lean](#what-is-proved-and-how) |
 | Δ near D = 4 | agrees with the published values at D = 4; largest at D = 3.755725 | numerical evidence | [Published work](#relation-to-published-work) |
 | Other echoing solutions | six more; the second solved at points from D = 3.00005 to 8000 | numerical evidence | [More than one solution](#more-than-one-solution) |
@@ -173,7 +173,7 @@ What the symbols and the shading are: [METHODS.md](METHODS.md#the-points-of-the-
 | 70 | 1.78693476494 | 0.490552 |
 | 100 | 1.7450264844 | 0.493134 |
 | 1000 | 1.654240854146 | 0.499250 |
-| ∞ | 1.6438937454 ± 0.0000000030 | 1/2 (free fits: to about 3×10⁻²³) |
+| ∞ | 1.6438937454 ± 0.0000000030 | 1/2 (free fits: to about 3×10⁻²⁴) |
 | ∞, full solves | 1.643893745125357513722869 ± 5.9×10⁻²⁴ | |
 
 Every value of Δ we computed, from D = 3.04315 to 10⁵, is in [`hp/data/delta_all.csv`](hp/data/delta_all.csv), one

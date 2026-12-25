@@ -173,9 +173,9 @@ an error in a bound and not in a column; that needs a certificate run.
 value, reviewed"). The enclosures of the solution and of Δ exist at D = 300, 1000, 10⁴ and 10⁵ and contain the
 double-double value. What the issue still lacks:
 
-1. **A D near 40 to 60.** Nothing on the full equations: the lowest certified D is 279.8 here, and 200 with the first
-   program alone ([A_all.md](A_all.md) 6). At D = 50 only the M = 3 truncation is certified
-   ([FACTORED_FORM_S.md](../notes/FACTORED_FORM_S.md) 13).
+1. **A D near 40 to 60.** Nothing on the full equations: the lowest certified D is 279.8 here, and with the first
+   program alone 200 for the family ([A_all.md](A_all.md) 7) and 175 and 150 as single points. At D = 50 only the M = 3
+   truncation is certified ([FACTORED_FORM_S.md](../notes/FACTORED_FORM_S.md) 13).
 2. **The basin of Theorem B's construction.** That the solution lies in it is not shown.
 3. **A review of the first program's code** (`nk_point.py`) at finite D since it changed.
 4. **A check of N2** (a 1% error in a bound of e inside `consts`), which only a certificate run sees.
@@ -190,11 +190,11 @@ double-double value. What the issue still lacks:
 5. **The solution lies in Theorem B's uniqueness class** at that n. Not started.
 6. **Theorem B's solutions form one branch in n.** Not stated.
 7. **Braaksma's summability theorem.** Assumed.
-8. Corollary C speaks of the solutions computed for D = 8.25 to 67.77. The certified family stops at D = 279.8, so that
+8. Corollary C speaks of the solutions computed for D = 8.25 to 67.77. The certified family stops at D = 200, so that
    they are on it is *numerical evidence* only. Without Theorem B, the family already gives a certified Δ at D = ∞ (its
-   e = 0), and what is missing is the continuation from D = 279.8 down to that range.
-9. "Critical" means one growing mode. The count is *certified* at D = ∞, and holds for all D above a bound that has no
-   value ([A_all_modes.md](A_all_modes.md)).
+   e = 0), and what is missing is the continuation from D = 200 down to that range.
+9. "Critical" means one growing mode. The count is *certified* at D = ∞ and at every real D ≥ 2002
+   ([A_all_modes_box.md](A_all_modes_box.md)).
 
 ## 6. The cone condition over the whole range D ≥ 200 (#89, P10 and P12)
 

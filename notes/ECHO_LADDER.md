@@ -264,11 +264,11 @@ known one, and neither reports a search for another. These quotations are from
 - **Solutions 7 and 8** are solved by the series only, and Δ at D 74 still moves by 1.9×10⁻⁴ and 1.6×10⁻⁴ with the last
   harmonics added. No full solve on a grid confirms either: 7 needs more than 32 points, and 8 has not been tried from
   the series' fields.
-- **Solution 8** is solved at D 74 alone. A ninth has not been looked for by the series.
+- **Solution 8** is solved at D 74 alone.
 - **Whether the list ends** is not known, nor whether solutions exist off the ladder (section 10), nor the modes of
   solution 4 and up (section 8).
-- **Below D 45** solutions 3 to 7 are not solved, so how their branches meet the second's, which is solved to D 6.16 in
-  Gundlach's form, is not known.
+- **Below D 45** the third is solved to D 13.8 and the fourth to D 30, solutions 5 to 8 not at all. So how these
+  branches meet the second's, which is solved to D 6.16 in Gundlach's form, is not known.
 
 ## 12. Commands
 
