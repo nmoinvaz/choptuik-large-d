@@ -19,8 +19,11 @@ and θ → 0 as r → ∞, uniformly in D. So there are infinitely many at each 
 **Theorem B (proved by hand below).** There are infinitely many members at every real D > 3 outside a finite set of D.
 The set lies among the zeros of the late constant S(n) of Theorem 2. Numerically it is empty.
 
-*What they do not say.* No value of r₀ is given. In A, members with r < r₀ are not counted. The size of θ, about b(1 −
-Q/2)/r with b = 0.91026, is numerical.
+*By hand:* both theorems and the second route, from Theorem 1 (steps 1 to 3), Koebe's quarter theorem and the reflection
+principle. The script checks the algebra. *Numerical only:* the size of θ, about b(1 − Q/2)/r with b = 0.91026, the
+empty exceptional set of B, and the section Tests. *Not said:* no value of r₀ is given. In A, members with r < r₀ are
+not counted. Analytic and smooth mean the same here: a solution that is not analytic at the cone has a term |distance|^N
+or distance^N ln there (Theorem 1, steps 2 and 3).
 
 ## Proof of Theorem A
 
@@ -128,14 +131,17 @@ with θ continuous in r and D and as small as we like: take R large first, then 
 cone exactly if L = m + 3/4 + θ with m whole. At fixed D let r² grow to D − 2. Then L = nκ/2 grows to ∞ continuously,
 and L − 3/4 − θ takes every large whole value.
 
-**Step 7. Only one for each m.** Two members with the same m have |L − L′| < 1. Fix n, R, a real L and the variable ω
-belonging to L, and let L′ be complex with |L′ − L| ≤ 1. Then κ′ − κ = 2(L′ − L)/n. For x ≥ −X one has |ζ + κ| ≥ κ/C, so
-(ζ + κ′)/(ζ + κ) = 1 + O(1/L). In the old variable ω the equation of L′ is (2) with two changes: the first term gets the
-factor 1 + μ = dω′/dω, and g the factor c/c′, both 1 + O(1/L) and analytic in L′. Steps 2 to 5 hold on x ≥ −X with 1/d +
-1/L for 1/d, and ∫|μ|/d |dω| ≤ C ln(L)/L. So ln δ − ω′ − ½ ln(z/ζ) − 2 ln z at the fixed point ζ(ω_t) is analytic in L′
-and within C/R + o(1) of a constant. By Cauchy's estimate its derivative at real L′ near L is at most C/R + o(1). For
-real L′ the point ζ(ω_t) lies on the top line of L′ with x′ ≤ −πL′ − 2R, since |x′ + X| ≤ C, so step 3 applies there. So
-the defect θ taken at this point has |∂θ/∂L′| < 1/2, L′ − 3/4 − θ increases, and it takes the value m once. ∎
+**Step 7. Only one for each m.** Two members with the same m have |L − L′| < 1. Fix n, R and a real L, and let L′ be
+complex, |L′ − L| ≤ 1, κ′ = 2L′/n. Where x ≥ −X in the strip of L, |ζ + κ| ≥ κ/C. So at the same ζ the quotients (ζ +
+κ′)/(ζ + κ), dω′/dω and a_i′/a_i are 1 + O(1/L). Equation (2) holds exactly in ω′ with the a_i′. So the images of the
+old paths serve in (3), with (4 + C/L)/d in Lemma 1, and steps 2, 4 and 5 give at the fixed point ζ_t = ζ(ω_t)
+
+  ln δ = ω′ + ½ ln(z/ζ) + 2 ln z + B,
+
+with B analytic in L′ and within C/R + o(1) of a constant. By Cauchy's estimate |dB/dL′| ≤ C/R + o(1). For real L′ the
+point ζ_t is on the top line of L′. There ω′ differs from ω_t by at most C, so x′ ≤ −πL′ − 2R (this is why X has 4R),
+and step 3 applies at ζ_t. As Im ω′ = πL′, the defect θ taken at ζ_t changes only with Im B. So |∂θ/∂L′| < 1/2, L′ − 3/4
+− θ increases, and it takes the value m once. ∎
 
 **D = ∞.** Put κ = 0, n = N = ∞, L = r²/2. The strip is Im ω < πL without the slit, and (1) is the system of NEW_MATH.md
 with F = Ak/r (check A6). Its series g = Σ g_j ζ^j is the formal solution at ζ = 0, where ω = L(ln ζ + 1/ζ − 1) is
@@ -179,13 +185,13 @@ at n = 2m + 1/2 + o(1).
 e^(−n/(4w))(1 + O(w)) with s real, and s ≠ 0 by 1. Cauchy's formula on a circle cut along w > 0 gives a_j = (1/π)∫_0^ρ
 Im ψ w^(−j−1) dw + O(ρ^(−j)) = (s/π)(4/n)^γ Γ(γ)(1 + O(1/j)), γ = j + 2 − n/2. So a_j/a_(j−1) = (4j/n)(1 + O(1/j)).
 
-*3. The recursion with ε = 1/N,* q = 1/n: ρ_j = (1 − jε)a_j/a_(j−1) = 4qj + O(1) + (q − ε/2) rest_j/a_(j−1). Let ρ_i lie in
-[3.5qi, 4.5qi] for I_0 < i < j. In a product a_p a_s a_u of rest_j let m be the largest index and i = j − 1 − m ≥ 1. The
-factors 1 − lε cancel as in Theorem 2, step 3, and p! s! m!/(j − 1)! ≤ (i + 1)/B with B = binomial(j − 1, i) ≥ ((j −
-1)/i)(3/2)^(i−1), since i < 2(j − 1)/3. So
-rest_j/a_(j−1) is at most C_n Σ_i (i + 1)³ (9/7)^i (2/3)^i in modulus, finite and free of j and ε. So there is a J, free
-of ε, beyond which the band passes from i < j to j. Up to J it holds for small ε by continuity. At j = N = k this gives R_k the sign of S(n) for all
-large k, and Theorem 1, step 3, gives a member with k < N < k + 1. ∎
+*3. The recursion with ε = 1/N,* q = 1/n: ρ_j = (1 − jε)a_j/a_(j−1) = 4qj + O(1) + (q − ε/2) rest_j/a_(j−1). Let ρ_i lie
+in [3.5qi, 4.5qi] for I_0 < i < j. In a product a_p a_s a_u of rest_j let m be the largest index and i = j − 1 − m ≥ 1.
+The factors 1 − lε cancel as in Theorem 2, step 3, and p! s! m!/(j − 1)! ≤ (i + 1)/B with B = binomial(j − 1, i) ≥ ((j −
+1)/i)(3/2)^(i−1), since i < 2(j − 1)/3. So rest_j/a_(j−1) is at most C_n Σ_i (i + 1)³ (9/7)^i (2/3)^i in modulus, finite
+and free of j and ε. So there is a J, free of ε, beyond which the band passes from i < j to j. Up to J it holds for
+small ε by continuity. At j = N = k this gives R_k the sign of S(n) for all large k, and Theorem 1, step 3, gives a
+member with k < N < k + 1. ∎
 
 ## Tests
 
