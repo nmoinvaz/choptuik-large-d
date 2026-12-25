@@ -66,4 +66,8 @@ solver/newmath/no_echo_modes.csv,solver/newmath/no_echo_modes.py,python3 solver/
 solver/newmath/no_echo_plane.csv,solver/newmath/no_echo_plane.py,"python3 solver/newmath/no_echo_plane.py --D=4,4.5,5,6,7,8,10,12,16,22 --count=6 --csv=solver/newmath/no_echo_plane.csv",
 solver/newmath/no_echo_rule.csv,solver/newmath/no_echo_rule.py,"python3 solver/newmath/no_echo_rule.py --n=N --m=6,8,10,16,20,24,35,40,60 --tol=1 --csv=FILE","one run for each n = 25, 40, 63, 100, 150; the committed file joins them"
 solver/rt/data/rt_values.csv,solver/rt/rt_values.py,python3 solver/rt/rt_values.py collect SOLUTION=LOG ...,"read from the logs of rtshoot (raw I1328-rt-logs), the solver of issue #1328 on branch merge/i1328-rt"
+solver/rt/rt_low_end.csv,raw:I1328-dh170/mk_low_end.py,python3 mk_low_end.py OUT.csv,"the solved points of the walk to D 3.0000056, read from the logs, walk.csv and states of rtshoot in the same folder"
+solver/rt/rt_rest.csv,solver/rt/rt_rest.py,python3 solver/rt/rt_rest.py OUT.csv STATE...,the states at 128 points are in raw I1328-dh170/states.tar.xz
+solver/rt/rt_sizes.csv,solver/rt/rt_sizes.py,python3 solver/rt/rt_sizes.py OUT.csv STATE...,the states at 128 points on dense nodes are in raw I1328-dh170/states.tar.xz
+solver/rt/rt_turn.csv,solver/rt/rt_turn.py,python3 solver/rt/rt_turn.py OUT.csv STATE...,the states at 128 points are in raw I1328-dh170/states.tar.xz
 tests/gmpy2_backend/runs.csv,tests/gmpy2_backend/runs_csv.py,python3 tests/gmpy2_backend/runs_csv.py SCRATCH tests/gmpy2_backend/runs.csv,"SCRATCH holds the outputs of run.sh (runs/) and run_script.sh (scripts/), which are not committed; the 45th table: t5's substring count matched runs.csv inside float64_audit_runs.csv"
