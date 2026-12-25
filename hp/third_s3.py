@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The third echoing solution below D 14 (#1326) in form S: one solve per D and grid, by damped Newton.
 
-    python3 third_s3.py OUTDIR --D=14,12 --states=S1.npz,S2.npz,... [--M=48 --kf=25 --deg=3 --ks=0 --kc=400 --threads=4
-        --tol=1e-19 --it=30 --hq=0 --mutate=none|sign] [--allow_unraw]
+    python3 third_s3.py OUTDIR --D=14,12 --states=S1.npz,S2.npz,... [--M=48 --kf=25 --deg=3 --ks=0 --kc=400 --node=0.8
+        --threads=4 --tol=1e-19 --it=30 --hq=0 --mutate=none|sign] [--allow_unraw]
     python3 third_s3.py OUTDIR --D=14.2032 --states=S.npz --stages=15,19,23,25 [...]
 
 Each D starts from the polynomial in 1/(D - 2) through the --deg + 1 nearest states (second_walk.plain), each brought to
@@ -10,6 +10,9 @@ Each D starts from the polynomial in 1/(D - 2) through the --deg + 1 nearest sta
 frees them in turn, each stage starting from the last. The Jacobian is double-double, enough below D 20, where Delta's gain is
 about 1e10; --hq=1 takes the center block's and Delta's columns in quad above M 48 (ladder_solve.py's rule for large D) and
 --hq=2 is ladder_solve.py's own Jacobian.
+
+--node is the last node before the light cone, which sets the grid error on 48 points (at 0.7 it is far above that at
+0.8, #1326); a state on another one is re-noded first.
 
 A step is Newton's, damped until the next one from the same factors is shorter (Deuflhard's natural test). The end is a
 step below 1e-10, or max |F| <= --tol with a step below 1e-6 after at least one step. The record also has the gain (the sum of
@@ -33,7 +36,7 @@ sys.path.insert(0, HERE)
 import mpmath as mp  # noqa: E402
 import numpy as np  # noqa: E402
 
-from form_s import resample_s, scale_s  # noqa: E402
+from form_s import a_to_s, resample_s, s_to_a, scale_s  # noqa: E402
 from ladder_solve import C, System  # noqa: E402
 from octo_corrector import load_o, save_o  # noqa: E402
 from raw_out import FLAG, HELP, require_raw  # noqa: E402
@@ -53,6 +56,20 @@ class Lean(System):
             q = self.s.jacobian_sub_s([C(np.asarray(p)) for p in z[:4]], np.arange(self.L), cols)
             j[0][:, cols], j[1][:, cols] = np.asarray(q[0]), np.asarray(q[1])
         return tuple(self.untie(j))
+
+
+def renode_last(z8, meta, x, threads):
+    """the state with its last node moved to x, the new node read from the series (double-double at best: a start)"""
+    from hpkernel.driver import make_solver, renode
+    nodes = list(meta["nodes"])
+    if nodes[-1] == x:
+        return z8, meta
+    M, K, D = int(meta["M"]), len(nodes), mp.mpf(meta["D_str"])
+    new = nodes[:-1] + [x]
+    za = s_to_a(sum(np.asarray(q) for q in z8[::-1]), float(D), M, K, nodes)
+    sa = make_solver(D, M, nodes=nodes, kt=int(meta.get("kt", 36)), kc=int(meta["kc"]), ks=int(meta["ks"]), threads=threads)
+    zs = a_to_s(renode(sa, za, np.zeros_like(za), nodes, new, M), M, K)
+    return zs + [np.zeros_like(zs[0])] * 6, {k: v for k, v in dict(meta, nodes=new).items() if k != "segs"}
 
 
 def setup(meta, D, kf, ks, kc, threads, zh, hq=0):
@@ -132,6 +149,7 @@ def main():
     ap.add_argument("--deg", type=int, default=3)
     ap.add_argument("--ks", type=int, default=0)
     ap.add_argument("--kc", type=int, default=400)
+    ap.add_argument("--node", type=float, default=0.8)
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--tol", type=float, default=1e-19)
     ap.add_argument("--it", type=int, default=30)
@@ -146,7 +164,7 @@ def main():
     ks = a.ks or (704 if a.M <= 48 else 1100)
     states = []
     for path in a.states.split(","):
-        z, m = load_o(path)
+        z, m = renode_last(*load_o(path), a.node, a.threads)
         states.append((z, m, path))
     bad = 0
     for D in a.D.split(","):
