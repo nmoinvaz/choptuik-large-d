@@ -79,7 +79,10 @@ def climb(out, n0, n1, M, Js, q):
         w = float(np.sqrt(sum(ci * s[3] ** 2 * xi**2 for ci, s, xi in zip(c, S, x)) / X**2)); a = float(np.exp(sum(ci * np.log(s[2] * s[3] ** 2) for ci, s in zip(c, S))) / w**2)
         Y, Z = (sum(ci * fit(s[i], M, J) / s[3] ** p for ci, s in zip(c, S)) * w**p for i, p in ((4, 1), (5, 2)))
         print(f"solution {n} from {ns[0]}..{ns[-1]}: M {M} J {J} a {a:.6f}, start omega {w:.6f} A {abs(Y[0, 0]):.6f}", flush=True); write(f"{out}/start{n}.txt", M, J, a, w, Y, Z)
-        if not solve(f"{out}/start{n}.txt", f"{out}/n{n}.txt"): sys.exit(1)
+        if not solve(f"{out}/start{n}.txt", f"{out}/held{n}.txt", 1) or not solve(f"{out}/held{n}.txt", f"{out}/free{n}.txt"): sys.exit(1)
+        got = read(f"{out}/free{n}.txt")[3]                        # A and omega are held first, so that the other harmonics settle near this solution and not at the last one
+        if abs(got - w) > 0.3 * (w - S[-1][3]): sys.exit(f"solution {n}: omega {got:.6f} is not the root near {w:.6f}")
+        os.replace(f"{out}/free{n}.txt", f"{out}/n{n}.txt")
 
 
 def ladder(out, n, Ms, J):
