@@ -88,9 +88,8 @@ def inside(x, lo, hi):
 
 def write_csv(path, header, rows):
     if path:
-        with open(path, "w") as h:
-            h.write(",".join(header) + "\n")
-            for r in rows: h.write(",".join(str(c) for c in r) + "\n")
+        with open(path, "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n"); w.writerow(header); w.writerows(rows)
 
 
 def run_old(a):
@@ -170,7 +169,7 @@ def run_box(a):
         _, xc = chart_coordinates(M, v, arb(0))
         rc = max([float(abs(x).upper() / w) for x, w in zip(xc, wid)] or [0.0])
         bad += (not ok_o) + (not (rc < 1)) + ((a.require_inner or M <= 3) and not ok_i)
-        rows.append([M, f"{float(rmin.upper()):.3e}", h, f"{ro:.3g}", ok_o, ",".join(ws), f"{ratio:.3g}", ok_i, f"{rc:.3g}", src])
+        rows.append([M, f"{float(rmin.upper()):.3e}", h, f"{ro:.3g}", ok_o, ";".join(ws), f"{ratio:.3g}", ok_i, f"{rc:.3g}", src])
         print(f"M {M}: outer |x| / half-width {ro:.3g} {'inside' if ok_o else 'OUTSIDE'};  inner |x| / half-width {ratio:.3g} "
               f"{'inside' if ok_i else 'NOT inside'}; the centre point alone: {rc:.3g}  ({src})")
     write_csv(a.csv, ["M", "r_min", "outer_half_width", "outer_ratio", "outer_inside", "inner_half_widths", "inner_ratio", "inner_inside", "centre_inner_ratio", "set"], rows)
