@@ -9,8 +9,8 @@ p and q are polynomials in l; everything else has no free number.
 
     ladder_law_tail.py states DIR [...]        data/ladder_law_states.csv from the states DIR/nN.txt of ladder_climb.py
     ladder_law_tail.py table                   phase - 2 n, size and l of each state
-    ladder_law_tail.py forms [--first=1] [--last=9] [--to=60] [--write]     three forms with equal numbers of free constants, fitted to solutions first..last
-    ladder_law_tail.py score                   the committed forecasts against the states
+    ladder_law_tail.py forms [--first=1] [--last=9] [--to=60] [--write]     three forms with equal numbers of free constants, fitted to solutions first..last (with --last every n up to --to, in a file of its own)
+    ladder_law_tail.py score [2_9]             the committed forecasts against the states
     ladder_law_tail.py scalings                simple scalings y = c0 + c1 n fitted to solutions 3 and up: the largest miss in units of a step
     ladder_law_tail.py check [--mutate=gamma|path]     the tail's jump against late terms of its series, Im E against the power, the interpolations
 """
@@ -112,10 +112,10 @@ if __name__ == "__main__":
         for n in T:
             for f, o in F.items(): print(f"{n:3d}  {f:10s} omega {o[n][0]:.5f}  A {o[n][1]:.5f}  k {o[n][2]:.5f}" + (f"   minus solved {o[n][0] - D[n]['w']:+.5f} {o[n][1] - D[n]['A']:+.5f} {o[n][2] - D[n]['k']:+.6f}" if n in D else ""))
         if "write" in OPT:
-            with open(FORMS, "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", f"form_and_free_constants_fitted_to_{OPT.get("first", 1)}_to_{last}", "omega", "A", "k"]] + [[n, g.replace(",", ""), f"{o[n][0]:.6f}", f"{o[n][1]:.6f}", f"{o[n][2]:.6f}"] for n in T for g, o in F.items()])
+            with open(FORMS if "last" not in OPT else FORMS.replace(".csv", f"_{OPT.get('first', 1)}_{last}.csv"), "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", f"form_and_free_constants_fitted_to_{OPT.get("first", 1)}_to_{last}", "omega", "A", "k"]] + [[n, g.replace(",", ""), f"{o[n][0]:.6f}", f"{o[n][1]:.6f}", f"{o[n][2]:.6f}"] for n in T for g, o in F.items()])
     elif cmd == "score":
         D = states()
-        for r in csv.reader(open(FORMS)):
+        for r in csv.reader(open(FORMS if len(v) < 2 else FORMS.replace(".csv", f"_{v[1]}.csv"))):
             if r[0].isdigit() and int(r[0]) in D: d = D[int(r[0])]; print(f"{r[0]:>3s}  {r[1]:10s} omega {float(r[2]) - d['w']:+.5f}  A {float(r[3]) - d['A']:+.5f}  k {float(r[4]) - d['k']:+.6f}")
     elif cmd == "scalings":
         D = {n: d for n, d in states().items() if n >= 3}; n = np.array(sorted(D)); g = lambda f: np.array([f(D[m]) for m in n]); ln = lambda d: np.log(np.e * d["w"] / 2 / np.arctanh(d["k"]))
