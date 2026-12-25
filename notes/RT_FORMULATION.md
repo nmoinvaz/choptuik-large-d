@@ -2864,8 +2864,8 @@ Near D = 3 the first solution keeps one growing mode at D 3.003. States solved a
 1.65291960206, 1.6529196016075 and 1.6529196016075, with its constraint at 1.0×10⁻⁴, 1.5×10⁻⁶ and 4.9×10⁻¹¹. So 1/λ =
 0.0934498228 from M 48 and 64, and 0.09344982280987 from M 64 and 96. The state cut to M 48 gives a rate 5.4×10⁻¹²
 from M 96's, nearer than the solved one's 4.5×10⁻¹⁰: its samples are the finer solution's. The other zeros there are
-the gauge vector 0.113443412 and three that break the constraint at both M (0.977, 1.341 and 0.537 + 0.044i). The box
-σ from 0.05 to 2.5 holds these five zeros and no pole, and winds 5 at M 32. The count by winding number at M 48 is not
+the gauge vector 0.1134434 and three that break the constraint at both M (0.977, 1.341 and 0.537 + 0.044i). The box σ
+from 0.05 to 2.5 holds these five zeros and no pole, and winds 5 at M 32. The count by winding number at M 48 is not
 done.
 
 **Does a mode cross rate 0 below D 3.003?** A real zero that crosses a fixed rate between two D changes the sign of det
