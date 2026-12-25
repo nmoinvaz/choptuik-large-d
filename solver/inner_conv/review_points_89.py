@@ -357,7 +357,7 @@ class Inverse:
         """|unit - X (v, gauge)|_1 bounded from above"""
         v = np.append(mid, gauge); r = np.append(rad, 0.0); y = s.X @ v
         if unit is not None: y = -y; y[unit] += 1
-        err = (s.A @ r).sum() + 4 * (s.n + 5) * 2.0 ** -53 * ((s.A @ np.abs(v)).sum() + 1)
+        err = (s.A @ r).sum() + 4 * (s.n + 5) * 2.0 ** -53 * ((s.A @ np.abs(v)).sum() + (unit is not None))   # the 1: unit minus the product
         return float(np.abs(y).sum() * (1 + 1e-10) + err), float(err)
 
 
