@@ -44,6 +44,7 @@ gives every zero of det M inside it with its vector, by the contour integrals of
 Singular values under 1e-12 of the largest entry of M^-1 V are rounding, so an empty ellipse gives no zeros. For each zero:
   shift       how far it moves with every second point of the ellipse left out, a measure of its error
 --out writes the vectors, for `rtshoot modes STATE --vectors=VECTORS --refine=2 --out=REFINED`, whose LOG holds |M v| / |M| |v|.
+A real zero's vector is written as exactly real, so that the refinement forms real matrices, at half the cost.
 Zeros outside the ellipse or --im are dropped; the rates repeat modulo i, so the default holds each once and conjugates apart.
 
 lift puts the vectors of STATE with Re rate above --real on STATE2's points of t (the same solution and nodes at another
@@ -382,7 +383,10 @@ def zeros(state, path, im, out=None, tol=1e-9):
     for r, v in sorted(zip(e, V.T), key=lambda q: (round(q[0].imag, 6), q[0].real)):
         if ((r - c).real / ax) ** 2 + ((r - c).imag / ay) ** 2 > 1 or not im[0] <= r.imag <= im[1]:
             continue
-        vectors.append((r, v / np.abs(v).max()))
+        v = v / v[np.abs(v).argmax()]
+        if abs(r.imag) < 1e-9 and np.abs(v.imag).max() < 1e-3:
+            r, v = complex(r.real), v.real + 0j
+        vectors.append((r, v))
         la = r * 4 * math.pi / De
         print(f"   {r.real:.12f} {r.imag:+.12f}i   {la.real:.8f} {la.imag:+.8f}i   {np.abs(half - r).min():.1e}")
     if out:
