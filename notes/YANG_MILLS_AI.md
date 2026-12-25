@@ -64,6 +64,7 @@ test of the D = ∞ inner selection (a lead, §4).
 | N3 | Santos, Marouda, Hilditch, EYM in D = 4 | none | Phys. Rev. D 2026 | full text, parts | none |
 | N4 | stability, heat-flow and other gauge-flow papers | none | preprints | abstracts | none |
 | N5 | large-D collapse papers of 2024–2026 | none | various | abstracts | (b) unchanged |
+| N6 | Bizoń, third profile in even d ≥ 12 | none stated | preprint | abstract, as a search result | (b) notes, (c) lead |
 
 ## 1. Results made with AI
 
@@ -306,6 +307,24 @@ Reissner–Nordström interior for 4 ≤ D ≤ 9 and find γ ≃ 1/(D − 2) for
 inside a black hole, not collapse at large D. L. Bridera, E. Gallo, T. Mädler, Gen. Relativ. Gravit. 58, 83 (2026),
 [arXiv:2606.13636](https://arxiv.org/abs/2606.13636), set up the n-dimensional charged scalar but run no collapse. The
 README sentence stands.
+
+### N6. Bizoń: a third self-similar profile in every even d ≥ 12
+
+**What.** [arXiv:2611.21767](https://arxiv.org/abs/2611.21767), "Existence of a third self-similar solution of the
+Yang–Mills equation in high even dimensions". For the spherically symmetric SO(d) equation, a proof of a third smooth
+self-similar profile in every even d ≥ 12, beside the two known explicit ones. In d = 10, where one explicit profile
+degenerates to the zero solution, a formal argument for a second nontrivial smooth profile. The proof solves a nonlinear
+connection problem, where the odd-d case (N1, A5) counts the roots of an explicit resonance polynomial.
+
+**Status.** Preprint, math-ph, submitted 16 November 2026 (the date from the search result's summary of the abstract
+page). No journal reference found *(unverified)*. No use of AI is stated in the part read.
+
+**Read.** The title, authors and abstract, from a web search result. The paper itself was not opened, so the proof
+and any acknowledgment are not read.
+
+**Bearing.** (b) The notes' statement that the flat-space landscape is known for d = 5, 7, 9 and odd d ≥ 11 is now also
+true of even d ≥ 12, with the same caveat: no gravity and no limit d → ∞. (c) The even-d connection problem is the kind
+of inner problem the D = ∞ selection here solves; whether its method carries over is not checked.
 
 ## 3. Bearing, by question
 
