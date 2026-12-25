@@ -6,21 +6,21 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 
 ## Verdict
 
-**Theorem A(M) for M = 9 and the other M below is *conditional*, weaker than Theorem A(M ≤ 7) in one respect, and does
-not close #360.** At each M of the table below a program closes, so the M-harmonic system at D = ∞ has a solution a*
-whose series converges (*certified*, one run per program, the second program not reviewed). Given the conditions of
-the next section, y⁺ ≡ y⁻ there, S(a*) = 0, the real Jacobian DS(a*) is nonsingular, and a* is an isolated zero of S
-modulo the phase. **No radius of uniqueness in the data is given, except at M ≤ 7**, where the box of Theorem A(M)
-supplies one and the new zero lies in it.
+**At M = 9 the M-harmonic system at D = ∞ has a solution a* whose series converges** (*certified* by two programs, the
+second reviewed at M = 9, [A_cut_second_review.md](A_cut_second_review.md)). **Given the conditions of the section after
+next, a* is a simple zero of the Stokes jump:** y⁺ ≡ y⁻ there, S(a*) = 0, the real Jacobian DS(a*) is nonsingular, and
+a* is an isolated zero of S modulo the phase (*conditional*). The same holds at each M of the table that a program
+closes. It is weaker than Theorem A(M ≤ 7) in one respect: **no radius of uniqueness in the data is given**, except at
+M ≤ 7, where the box of Theorem A(M) supplies one and the new zero lies in it.
 
 | M | by | what is certified |
 |---|---|---|
 | 1, 3, 5, 7 | Theorem A(M) (boxes), and both programs | the zero is unique in X_c and simple; the second program's ball lies inside X_c (below) |
 | odd 9 to 25 | both programs | existence, simple, isolated; Δ of the two programs agrees (`every_m_compare_programs.csv`) |
-| 27 to 37, 45, 61, 101, 199 | the first program, one run each | the same |
-| odd 135 to 259 | T′ (A_all_truncation2, on another branch) | not reviewed |
+| 27 to 39, 45, 61, 101, 199, 259 | the first program, one run each | the same |
+| odd 135 to 259 | Theorem T′, reviewed ([A_all_truncation2_review.md](A_all_truncation2_review.md)) | the same, given the conditions |
 | odd ≥ 261 | Theorem T, reviewed | the same, given the conditions |
-| 39 to 43, 47 to 59, 63 to 99, 103 to 133 | none | **nothing** (45 values) |
+| 41, 43, 47 to 59, 63 to 99, 103 to 133 | none | **nothing** (44 values) |
 
 ## What S is
 
@@ -38,11 +38,11 @@ A_simple_zero §6 that is DF(x*) injective on the program's series space.
    still has y⁺ ≡ y⁻ (item 1), but the Jacobian's nonsingularity is not proved.
 3. **B3_borel Lemma B4.P** ([B3_borel.md](B3_borel.md) §7.2), *proved* given H1.
 4. **The model.** The program's system is the model of A_lemmas_M §1: [A_cut_second.md](A_cut_second.md) §1 Lemma M
-   (*proved*, not reviewed; `nk_cut_second_model.py` exit 0, `--mutate=early --product=cY` exit 1) for the second
+   (*proved*, reviewed; `nk_cut_second_model.py` exit 0, `--mutate=early --product=cY` exit 1) for the second
    program, A_all_truncation §11 and Lemma 0 for the first.
 5. **Levinson** is used only for the D3 reading of S (A_stokes_link §1.2), not by the theorem.
-6. **The closing inequality** of each program (Z + C·r < 1) and its code; each ran once at each M. The second program
-   has no independent review (A_cut_second §13): a review is what turns *closes* into *certified*.
+6. **The closing inequality** of each program (Z + C·r < 1) and its code; each ran once at each M. The second program is
+   reviewed ([A_cut_second_review.md](A_cut_second_review.md); not its §12 and §13), and its table is rebuilt.
 
 Nothing in the theorem at M = 9 is unconditional. Theorem A(M ≤ 7) is conditional on item 1 alone.
 
@@ -131,10 +131,9 @@ A counterpart is the same kind of check on the new programs, not a repeat. Exit 
 
 `--mutate=beyond` of the first program was not run. The #360 comments naming the controls were not read.
 
-## What keeps #360 open
+## What is not given
 
-1. Theorem A(9) has no box, so the identification of the new zero with the selection rule's is numerical at M = 9, and
-   a radius of isolation in the data is not given at any M above 7.
-2. The conditions of item 2 to 4, and that the second program and Lemma M are not reviewed.
-3. 45 odd M below 135 with no run; T′ unreviewed.
-4. Not done: a data-space radius (it needs a modulus of Y(a) in the series norm) or an old-way certificate at M = 9.
+1. A radius of isolation in the data at any M above 7. It needs a modulus of the series Y(a) in the series norm, or a
+   box by the older route. So "the selection rule's zero" and a* are identified numerically only (to 2.7×10⁻²⁴).
+2. Conditions 1 to 3 are theorems about the system that are used and not proved here.
+3. 44 odd M below 135 have no run.
