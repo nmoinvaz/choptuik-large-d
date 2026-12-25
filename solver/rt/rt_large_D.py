@@ -40,7 +40,7 @@ import dd_parts  # noqa: E402
 OUT = os.path.join(HERE, "data", "rt_large_D.csv")
 CONSTANTS = os.path.join(HERE, "data", "rt_constants.csv")
 # the programs whose constants have the solve's precision
-NEW = ("n", "r", "s", "u", "w", "x", "y")
+NEW = ("n", "r", "s", "u", "w", "x", "y", "z")
 COLUMNS = ["log", "start", "control", "D", "M", "precision", "cut", "left_out", "undetermined", "F", "constraint", "top_harmonics", "Delta",
            "measured_difference", "ref_err", "cut_spread", "first_order_estimate", "stage_ends", "seconds", "memory_MB"]
 STAGE = re.compile(r"^stage (\S+) (done|NOT done): D (\S+) M (\d+), (\d+) left out, \|F\| (\S+); Delta (\S+); constraint (\S+), "
@@ -175,7 +175,7 @@ def main():
 
 
 # the runs the note calls solved, those that must be there, and the controls without a --mutate
-SOLVED = re.compile(r"d100_(dd|mapped_qd)|n_[\d.]+(_p|_24|_48)?_qd")
+SOLVED = re.compile(r"d100_(dd|mapped_qd)|n_[\d.]+(_p|_d|_e|_low|_24|_48)?_qd")
 NEEDED = ["d100_dd", "d100_mapped_qd"] + [f"n_{d}_qd" for d in ("15.5", "20.043653", "30.464812", "40.020065", "63.70336", "100")]
 FAR = ["far20_dd"]
 
