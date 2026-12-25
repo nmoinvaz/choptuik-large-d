@@ -20,8 +20,8 @@ constants, Delta with constants of the solve's own precision, change the first m
 
 Prints the last stage of every log. Exits 1 when a run called a solve misses delta_all.csv by 1e-12 or more, has a
 constraint of 1e-12 or more, or did not end, or when the constants change Delta by 1e-17 or less at D 40.020065. The
-controls are the runs made with --mutate, those with nothing left out (--cut=1e-90) and the start from farther points
-(far20): it exits 1 when one passes. The script's own controls must exit 1: ref moves the reference by 2e-12, dirs reads
+controls are the runs made with --mutate, those with nothing left out (--cut=1e-90), the start from farther points (far20)
+and the walk's D 140, where mu itself is left out: it exits 1 when one passes. The script's own controls must exit 1: ref moves the reference by 2e-12, dirs reads
 the controls as solves."""
 import csv
 import glob
@@ -177,7 +177,7 @@ def main():
 # the runs the note calls solved, those that must be there, and the controls without a --mutate
 SOLVED = re.compile(r"d100_(dd|mapped_qd)|n_[\d.]+(_p|_d|_e|_low|_24|_48)?_qd")
 NEEDED = ["d100_dd", "d100_mapped_qd"] + [f"n_{d}_qd" for d in ("15.5", "20.043653", "30.464812", "40.020065", "63.70336", "100")]
-FAR = ["far20_dd"]
+FAR = ["far20_dd", "n_140_qd"]
 
 if __name__ == "__main__":
     sys.exit(main())
