@@ -38,6 +38,9 @@ J in certify_M_lohner.LohnerM.
         LohnerM C^1 point steps; step halving at M = 1 and 3 (one step of h against 8 of h / 8 from W = 0, every
         enclosure must overlap). Each mutation must FAIL: lin2 one sign in secondvar flipped; psiR H's Lagrange
         remainder dropped; remJ the step Jacobian's remainder dropped.
+    ballmid (a control, not a selftest mutation: every enclosure still holds) restores the centre of W as the midpoint of
+        its ball product. python-flint 0.9.0's acb_series product moves a midpoint by about 2^-30 of the relative radius,
+        so with it certify_M2.py d2check fails by a fixed 5e-9 of the mixed pairs' |FD|; without it, d2check passes.
 """
 import json
 import os
@@ -301,6 +304,29 @@ class LohnerM2(CL.LohnerM):
             out.append(acc)
         return out
 
+    @staticmethod
+    def _zero_mid(M):
+        """the same enclosure centred at 0: each entry's midpoint goes into its radius, so c + Q q keeps the centre c"""
+        return arb_mat([[arb(0, (abs(M[i, j].mid()) + M[i, j].rad()).upper()) for j in range(M.ncols())]
+                        for i in range(M.nrows())])
+
+    def _centre_W(self, leg, t0, hh, NJ, cV, cW, remJ, remH):
+        """the centre of the new W: JX cW + H evaluated in point arithmetic at the centre trajectory with V(X) = cV
+        (the midpoint of a ball product of series is not the product of the midpoints: acb_poly's multiplication keeps
+        it only to about 2^-30 of the radius, and V(X)'s outer columns have a large relative radius), with the
+        midpoints of the two remainders. Any centre inside JW is valid; the q part is formed from JW - centre."""
+        s, n = self.s, self.s.n
+        P = len(self.pairs)
+        Xm = [acb(x.real.mid(), x.imag.mid()) for x in self.c]
+        _, ctxm = CL.taylor_Y(s, leg, acb(t0), Xm, NJ)
+        Vkm, Akm = taylor_VA(s, ctxm, NJ)
+        betam = pair_sources(s, ctxm, Vkm, cV, self.pairs, NJ - 1)
+        Hm = horner(psi_coeffs(Akm, betam, acb_mat(n, P), NJ), hh, NJ)
+        mid = lambda M: acb_mat([[acb(M[i, j].real.mid(), M[i, j].imag.mid()) for j in range(M.ncols())]
+                                 for i in range(M.nrows())])
+        JM = horner(Vkm, hh, NJ) + mid(remJ)
+        return mid(JM * cW + Hm + mid(remH))
+
     def _step(self, leg, t0, h):
         s, N, n, nd = self.s, self.N, self.s.n, self.s.nd
         VI.require_zero_in_q(self.q)
@@ -367,12 +393,18 @@ class LohnerM2(CL.LohnerM):
         varn = (cVn, QVn, (QVi * AV) * qV + QVi * VI.stack(JC - cVn))
         cW, QW, qW = self.w2
         JW = JX * cW + H
-        cWn = acb_mat([[acb(JW[i, p].mid()) for p in range(P)] for i in range(n)])
+        if "ballmid" in MUTATE:
+            cWn = acb_mat([[acb(JW[i, p].mid()) for p in range(P)] for i in range(n)])
+        else:
+            cWn = self._centre_W(leg, t0, hh, NJ, cV, cW, remJ, remH)
         AW = JXR * QW
         QWn = VI.from_np_r(VI.qr_pivot(VI.to_np_r(AW), [max(float(abs(qW[i, p]).upper()) for p in range(P))
                                                          for i in range(2 * n)]))
         QWi = QWn.inv()
-        w2n = (cWn, QWn, (QWi * AW) * qW + QWi * VI.stack(JW - cWn))
+        qWn = (QWi * AW) * qW + QWi * VI.stack(JW - cWn)
+        if "ballmid" not in MUTATE:
+            qWn = self._zero_mid(qWn)
+        w2n = (cWn, QWn, qWn)
         self.c, self.Q, self.q, self.var, self.w2 = cnew, Qn, [qn[i, 0] for i in range(2 * n)], varn, w2n
         return True
 
