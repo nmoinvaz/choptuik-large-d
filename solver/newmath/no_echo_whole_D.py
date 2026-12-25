@@ -9,8 +9,9 @@ J < j < 2J:  X_j from the cube and the square of V = sum v_i w^i, v_i = |t_i| up
 j >= 2J:     X_j <= Y + Z. Y is the sum at j = 2J with |a_m/a_(j-1)| <= prod 1/w_i, w the largest nondecreasing sequence below r_i and l_i: each term falls when m and j go up by
              one. Z is the sum of the terms with two equal largest indices, which enter later: geometric in both directions, with ratios g1 and g2 as computed.
 PASS: q max X_j <= E and q (Y + Z) <= E, all in balls. Then a_j keeps the sign of a_J, S(n) has that sign, and it is not 0.
-The sign is compared with the forecast of no_echo_late.py: + for n = 0, 3 mod 4, - for n = 1, 2 mod 4.
-Controls that must fail: n = 4 (S(4) = 0: a_j = 0 there); --mutate=index forgets the terms with an index 2, linear flips the sign of -a_(j-1), tail stops at J = 1.2 n."""
+From n = 5 on the sign must also be the forecast of no_echo_late.py: + for n = 0, 3 mod 4, - for n = 1, 2 mod 4.
+Controls that must fail: n = 4 (S(4) = 0: a_j = 0 there); --mutate=tail stops at J = 1.2 n; by the forecast, --mutate=index (forgets the terms with an index 2) and
+linear (flips the sign of -a_(j-1)), at n = 50 to 53."""
 import csv
 import math
 import sys
@@ -74,13 +75,13 @@ def certify(n):
 
 
 if __name__ == "__main__":
-    a = kw.get("n", "33:60").split(":"); bad = 0; rows = []; t0 = time.time()
+    a = kw.get("n", "33:60").split(":"); bad = 0; t0 = time.time(); f = open(kw["csv"], "a" if "append" in kw else "w", newline="") if "csv" in kw else None
+    out = csv.writer(f, lineterminator="\n") if f else None
+    if f and "append" not in kw: out.writerow(["D", "n", "sign", "J", "bits", "bound_J_2J", "bound_2J_up", "certified"])
     for n in range(int(a[0]), int(a[-1]) + 1):
-        ok, sg, J, prec, E, x, y = certify(n); fc = 1 if n % 4 in (0, 3) else -1; good = ok and sg == fc; bad += not good
-        rows.append([n + 2, n, "+" if sg > 0 else "-" if sg < 0 else "?", J, prec] + ["" if u is None else f"{float(u):.3f}" for u in (x, y)] + ["yes" if good else "no"])
-        if n % int(kw.get("show", 1)) == 0 or not good: print(f"n {n:5d}  D {n + 2:5d}  sign {rows[-1][2]} (forecast {'+' if fc > 0 else '-'})  J {J}  bits {prec}  bounds {rows[-1][5]} {rows[-1][6]} of {E}  {'certified' if good else 'NOT certified'}  {time.time() - t0:.1f} s", flush=True)
-    if "csv" in kw:
-        new = "append" not in kw
-        with open(kw["csv"], "w" if new else "a", newline="") as f:
-            o = csv.writer(f, lineterminator="\n"); (o.writerow(["D", "n", "sign", "J", "bits", "bound_J_2J", "bound_2J_up", "certified"]) if new else None); o.writerows(rows)
+        ok, sg, J, prec, E, x, y = certify(n); fc = 0 if n < 5 else 1 if n % 4 in (0, 3) else -1; good = ok and fc in (0, sg); bad += not good
+        r = [n + 2, n, "+" if sg > 0 else "-" if sg < 0 else "?", J, prec] + ["" if u is None else f"{float(u):.3f}" for u in (x, y)] + ["yes" if good else "no"]
+        if f: out.writerow(r); f.flush()
+        if n % int(kw.get("show", 1)) == 0 or not good:
+            print(f"n {n:5d}  D {n + 2:5d}  sign {r[2]} (forecast {'+' if fc > 0 else '-' if fc else 'none'})  J {J}  bits {prec}  bounds {r[5]} {r[6]} of 3  {'certified' if good else 'NOT certified'}  {time.time() - t0:.1f} s", flush=True)
     print("PASS" if not bad else "FAIL"); sys.exit(bad > 0)
