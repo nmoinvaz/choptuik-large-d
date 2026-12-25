@@ -10,12 +10,12 @@ D is the run's D string; Delta is the sum of the eight stored parts at 40 digits
 RT's walk (the last finished stage of each raw/rt/D*.log), `RT`. M is the number of points in tau. error is the larger of the row's three
 discretization changes of Delta (kc+20, ks+200, steps halved; the first-order bounds of jump's discretization line) and the
 change of Delta from the next lower kfreeze solved at the same D (a size, not a bound: the next shift is smaller); blank
-where a row has neither. For an RT row error is the change of Delta to the same D at another M, blank where none was solved.
+where a row has neither; for every row it is at least the distance of Delta to every other solve at the same D, the form S M 32 solve of the walk (every harmonic freed) included, a size, not a bound: an M 96 solve regridded from the M 64 state does not make it smaller.
 constraint is RT's constraint at the point (blank for form S, which solves the constraint exactly).
 seconds is the sum of the Newton iterations' times, one machine, threads as set by the run.
 
 --check rebuilds the table and exits 1 when any row of OUT.csv differs, or when a form's Delta, as a quartic in 1/(D-2) through
-the five nearest other rows of that form and M, is off by more than 1e-6 (the RT rows 1 apart in D are within 4e-8 of it); a row whose five nearest rows are over 2.5 apart in D is not checked this way (the M 64 rows are 1 to 3 apart). An RT M 64 row must lie within 1e-5 of the M 48 row at the same D (the change grows from 2e-13 at D 25 to 2e-6 at D 15; a sanity bound, not an error bar).
+the five nearest other rows of that form and M, is off by more than 1e-6 plus the row's own error plus its neighbours' errors weighted by the quartic's Lagrange weights (the RT rows 1 apart in D are within 4e-8 of it); a row whose five nearest rows are over 2.5 apart in D is not checked this way (the M 64 rows are 1 to 3 apart). An RT M 64 row must lie within 1e-5 of the M 48 row at the same D (the change grows from 2e-13 at D 25 to 2e-6 at D 15; a sanity bound, not an error bar).
 --mutate=low adds 1e-3 to one row's Delta, --mutate=neighbour 1e-5, and --mutate=m64 1e-4 to an RT M 64 row; each must make --check exit 1. The script needs no long double and runs on any machine.
 """
 import csv
@@ -107,6 +107,13 @@ def build(raw):
         other = [abs(mp.mpf(r["Delta"]) - mp.mpf(o["Delta"])) for o in rt if o["D"] == r["D"] and o["M"] != r["M"]]
         table.append(dict(solution=3, D=r["D"], Delta=r["Delta"], form="RT", M=r["M"],
                           error=f"{float(max(other)):.3e}" if other else "", constraint=r["constraint"], seconds=f"{r['seconds']:.0f}"))
+    solves = [(r["D"], (r["M"], 0, r["kf"]), r["Delta"]) for r in rows_s(raw, full32=True)] + [(r["D"], (r["M"], 1, 0), r["Delta"]) for r in rt]
+    for t in table:
+        own = (t["M"], int(t["form"] == "RT"), int(t["form"].split("kf")[1]) if "kf" in t["form"] else 0)
+        cand = [o for o in solves if o[0] == t["D"] and o[1] != own]
+        if cand:
+            gap = max(float(abs(mp.mpf(t["Delta"]) - mp.mpf(o[2]))) for o in cand)
+            t["error"] = f"{max(gap, float(t['error']) if t['error'] else 0.0):.3e}"
     table.sort(key=lambda t: (-float(t["D"]), t["form"], t["M"]))
     return table
 
@@ -128,8 +135,11 @@ def line_check(table):
             span = max(x) - min(x)
             if span > 0.25 * abs(1.0 / (float(t["D"]) - 2.0)) + 0.05:
                 continue
-            pred = np.polyval(np.polyfit(x, y, NB - 1), 1.0 / (float(t["D"]) - 2.0))
-            if abs(pred - float(t["Delta"])) > LINE_TOL:
+            x0 = 1.0 / (float(t["D"]) - 2.0)
+            pred = np.polyval(np.polyfit(x, y, NB - 1), x0)
+            w = [np.prod([(x0 - x[m]) / (x[k] - x[m]) for m in range(NB) if m != k]) for k in range(NB)]
+            tol = LINE_TOL + float(t["error"] or 0.0) + sum(abs(w[k]) * float(o["error"] or 0.0) for k, o in enumerate(others))
+            if abs(pred - float(t["Delta"])) > tol:
                 bad.append((t["D"], t["form"], t["M"], float(t["Delta"]) - float(pred)))
     for t in table:
         if t["form"] == "RT" and t["M"] == 64:
@@ -172,7 +182,7 @@ def main():
         if bad or diff:
             print("check failed:", "line", bad, "rows differing", diff[:10])
             return 1
-        print(f"{len(table)} rows match {opts['check']}; every row is on its neighbours' quartic to {LINE_TOL:g}")
+        print(f"{len(table)} rows match {opts['check']}; every row is on its neighbours' quartic to {LINE_TOL:g} plus the errors")
         return 0
     raise SystemExit(__doc__)
 

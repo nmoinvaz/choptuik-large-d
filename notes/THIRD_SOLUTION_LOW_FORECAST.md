@@ -45,7 +45,7 @@ node moves inward as D falls, because the centre series converges only within a 
 |---|---|---|---|
 | 44.75 to 40.08 | 0.3 | 330 | walk13b, walk13d |
 | 39.9 to 37.58 | 0.3 | 400 | walk13e (kc 330 fails the kc+20 bar from D 39.9) |
-| 41.84 to 28.14 (regridded `--x 0.2`) | 0.2 | 400 | x02, walk13f (0.3 fails at D 37.5157 and 37.6407 at kc 400: kc+20 moves Delta by 2.3e-12 and 1.1e-12; M 48 and 64 regrids of the 0.3 layout start at max |F| 4.7e3 to 3e18, so it is the node, not M) |
+| 41.84 to 28.14 (regridded `--x 0.2`) | 0.2 | 400 | x02, walk13f (0.3 fails at D 37.5157 and 37.6407 at kc 400: kc+20 moves Delta by 2.3e-12 and 1.1e-12; M 48 and 64 regrids of the 0.3 layout start at max \|F\| 4.7e3 to 3e18, so it is the node, not M) |
 | 27.14 to 14.39 (regridded `--x 0.1`, node 0.14) | 0.14 | 400 | x01, walk13g, walk13h, walk13i (0.2 fails at D 20.1407, kc+20 2.5e-12) |
 
 Nodes after the first are 0.2..0.7 (0.2 layout) with M 32, ks 504, mob 8, kfreeze 13. Higher kf is a ratio-start ladder
