@@ -272,9 +272,8 @@ Commands, from `solver/inner_conv`, after §7's first two:
 ```
 python3 second_361_run.py polish centre48_ns.json centre48_full.json
 MallocLargeCache=0 python3 second_361_run.py verify centre48_full.json --blk=100,81,80 --kappa=5,4,16 --Jw=130 --Mw=1000 --dd --probe=8 --out=full.json --keep=keep_full
-P="python3 second_361_run.py point 160"; C="inf 90 41 --Jc=130 --Mc=131 --rho=1/36 --M2=161 --dN=120 --dL=130"
-$P <I361-second-dh370>/s2/centre_36_big.json $C --centre=1 --save=centre_36_m131.json --goal=1e-33
-$P centre_36_m131.json $C > point_160.log
+python3 second_361_run.py point 160 <I361-second-dh370>/s2/centre_36_big.json inf 90 41 --Jc=130 --Mc=131 --rho=1/36 --M2=161 --dN=120 --dL=130 --centre=1 --save=centre_36_m131.json --goal=1e-33
+python3 second_361_run.py point 160 centre_36_m131.json inf 90 41 --Jc=130 --Mc=131 --rho=1/36 --M2=161 --dN=120 --dL=130 > point_160.log
 python3 second_361_run.py join centre48_full.json full.json centre_36_m131.json point_160.log
 ```
 
