@@ -147,6 +147,13 @@ variable (ρ : ℝ) (k : ℕ) [Fact (0 < ρ)]
 #print axioms coef_Bop
 #print axioms coef_Hop
 #print axioms norm_Hop_le
+#print axioms norm_integ_le
+#print axioms norm_shiftDown_le
+#print axioms norm_rrf_le_one
+#print axioms norm_rr_le_one
+#print axioms norm_nuB_le
+#print axioms norm_Aop_real_le
+#print axioms norm_Bop_real_le
 #print axioms hasDerivAt_Aop
 #print axioms hasDerivAt_Bop
 end Ops
@@ -362,4 +369,5 @@ variable {ρ : ℝ} [Fact (0 < ρ)]
 #print axioms evT_sub'
 #print axioms evT_smul'
 #print axioms lemma1
+#print axioms lemma1_of_zero
 end DSS.NKAlgebra

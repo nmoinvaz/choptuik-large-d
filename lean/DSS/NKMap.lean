@@ -189,6 +189,54 @@ theorem norm_Hop_le (e : ℝ) : ‖Hop ρ k e‖ ≤ 1 := by
     · simp
   exact (norm_diagA_le _).trans this
 
+theorem norm_integ_le : ‖integ ρ k‖ ≤ ρ := Alg.opNorm_opA_le _ _ _
+
+theorem norm_shiftDown_le : ‖shiftDown ρ k‖ ≤ 1 / ρ := Alg.opNorm_opA_le _ _ _
+
+/-- For real `ω`, `|a/(a+iμω)| ≤ 1` (`a ≥ 0`). -/
+theorem norm_rrf_le_one {a : Idx → ℝ} (ha : ∀ p, 0 ≤ a p) (ω : ℝ) (p : Idx) : ‖rrf a ω p‖ ≤ 1 := by
+  unfold rrf
+  by_cases h0 : (a p : ℂ) + I * (p.2 : ℂ) * (ω : ℂ) = 0
+  · rw [h0]; simp
+  · rw [norm_div, div_le_one (norm_pos_iff.2 h0), Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (ha p)]
+    have := Complex.abs_re_le_norm ((a p : ℂ) + I * (p.2 : ℂ) * (ω : ℂ))
+    rw [den_re] at this
+    simpa [abs_of_nonneg (ha p)] using this
+
+theorem norm_rr_le_one {a : Idx → ℝ} (ha : ∀ p, 0 ≤ a p) {ω : ℝ} (hω : ω ≠ 0) : ‖rr a (ω : ℂ)‖ ≤ 1 := by
+  refine (BoundedContinuousFunction.norm_le zero_le_one).2 fun p => ?_
+  rw [rr_apply a ha (ω : ℂ) (by simpa using hω)]
+  exact norm_rrf_le_one ha ω p
+
+theorem norm_nuB_le (e : ℝ) : ‖nuB e‖ ≤ 1 + |e| :=
+  (BoundedContinuousFunction.norm_le (by positivity)).2 fun p => by
+    rw [nuB_apply, Complex.norm_real, Real.norm_eq_abs]
+    have h1 : 0 < 2 * (p.1 : ℝ) + 1 := by positivity
+    have h2 : 1 / (2 * (p.1 : ℝ) + 1) ≤ 1 := by
+      rw [div_le_one h1]; linarith [(Nat.cast_nonneg p.1 : (0 : ℝ) ≤ p.1)]
+    have h3 : 0 ≤ 1 / (2 * (p.1 : ℝ) + 1) := by positivity
+    calc |1 / (2 * (p.1 : ℝ) + 1) + e| ≤ |1 / (2 * (p.1 : ℝ) + 1)| + |e| := abs_add_le _ _
+      _ ≤ 1 + |e| := by rw [abs_of_nonneg h3]; linarith
+
+/-- **`‖A_e(ω)‖ ≤ 1 + e`** for real `ω ≠ 0`, `e ≥ 0` (the note's `‖A‖ ≤ 1` at `e = 0`). -/
+theorem norm_Aop_real_le {e : ℝ} (he : 0 ≤ e) {ω : ℝ} (hω : ω ≠ 0) : ‖Aop ρ 0 e (ω : ℂ)‖ ≤ 1 + e := by
+  unfold Aop
+  refine (norm_diagA_le _).trans ?_
+  calc ‖nuB e * rr aA (ω : ℂ)‖ ≤ ‖nuB e‖ * ‖rr aA (ω : ℂ)‖ := norm_mul_le _ _
+    _ ≤ (1 + |e|) * 1 := by
+        exact mul_le_mul (norm_nuB_le e) (norm_rr_le_one aA_nonneg hω) (norm_nonneg _) (by positivity)
+    _ = 1 + e := by rw [abs_of_nonneg he]; ring
+
+/-- **`‖B(ω)‖ ≤ 1/ρ`** for real `ω ≠ 0`. -/
+theorem norm_Bop_real_le {ω : ℝ} (hω : ω ≠ 0) : ‖Bop ρ k (ω : ℂ)‖ ≤ 1 / ρ := by
+  have hρ := Fact.out (p := 0 < ρ)
+  unfold Bop
+  calc ‖(shiftDown ρ k).comp (diagA (rr aB (ω : ℂ)))‖ ≤ ‖shiftDown ρ k‖ * ‖diagA (rr aB (ω : ℂ))‖ :=
+        ContinuousLinearMap.opNorm_comp_le _ _
+    _ ≤ 1 / ρ * 1 := mul_le_mul (norm_shiftDown_le ρ k) ((norm_diagA_le _).trans (norm_rr_le_one aB_nonneg hω))
+        (norm_nonneg _) (by positivity)
+    _ = 1 / ρ := mul_one _
+
 theorem hasDerivAt_Aop (e : ℝ) (ω : ℂ) (hω : ω.re ≠ 0) :
     HasDerivAt (fun ω => Aop ρ k e ω) (diagA (nuB e * (-(gg aA ω * rr aA ω)))) ω := by
   have h1 := HasDerivAt.const_mul (nuB e) (hasDerivAt_rr aA aA_nonneg ω hω)
