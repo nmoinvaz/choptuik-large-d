@@ -164,7 +164,7 @@ quotes = [("Locally it is unique.", "``Locally it is unique.''"), ("In practice,
 for q, t in quotes: has(f"quotation recorded in notes/REF_CHECK.md: {q}", t, ok=q in " ".join(note("REF_CHECK.md").split()))
 # solvers and fits
 R = {k: (min(t[0] for t in v), max(t[0] for t in v)) for k in ("RT", "Choptuik tilted", "Choptuik", "Gundlach", "fit") if (v := [t for t in fin["1"] if t[2]["method"] == k])}
-has(f"solver ranges {R}", "$3.0000056$ to $3.0047$ & 96--256", "$3.0048$ to $3.043$ & 256--384", "$3.043$ to $73.3$ & 32--512", "$74$ to $10^5$ & 32--64", "Between $D=217$ and $5657$", ok=R["Choptuik tilted"][1] == 3.043 and round(R["Choptuik"][1], 1) == 73.3 and R["Gundlach"] == (74, 1e5) and round(R["fit"][0]) == 217 and round(R["fit"][1]) == 5657)
+has(f"solver ranges {R}", "$3.0000056$ to $3.0047$ & 96--256", "$3.0048$ to $3.043$ & 256--384", "$3.043$ to $73.3$ & 32--512", "$74$ to $10^5$ & 32--64", "Below $D=3.043$ the coefficient", "Between $D=217$ and $5657$", ok=R["Choptuik tilted"][1] == 3.043 and round(R["Choptuik"][1], 1) == 73.3 and R["Gundlach"] == (74, 1e5) and round(R["fit"][0]) == 217 and round(R["fit"][1]) == 5657)
 has("held-out solves against the fit", "to $2\\times10^{-22}$", ok="differ from it by at most 1.9×10⁻²²" in " ".join((ROOT / "METHODS.md").read_text(encoding="utf-8").split()))
 has("least q (SLAVING_BOUND.md)", "from $D=250$ to $32\\,000$, $q$ is above $-4.8\\times10^{-6}$", ok="q_min = −4.8×10⁻⁶ at D 250" in note("SLAVING_BOUND.md"))
 has("orders at the light cone", "$n+600$", ok="ks ≈ n + 600" in note("FACTORED_FORM_S.md")); has("start of the second solution", "$D=1291$", ok="was started at D 1291" in note("ECHO_LADDER.md"))
