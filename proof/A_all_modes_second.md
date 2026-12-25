@@ -315,8 +315,8 @@ The third's center has ρ = 1/45, 130 powers, 121 harmonics, residual 7.8×10⁻
 `aff82ac6…`).
 
 **The third solution in float64** gives the count 7 at (60, 31), (60, 45) and (80, 45), but 0, 1, 2 miss the bar of
-10⁻⁶: their errors are 1×10⁻⁵ to 1.7×10⁻³. The cause is float64's residual and solve: with the residual formed in
-double-double, entries rounded to float64 still give them within 4.3×10⁻⁷ at (60, 31).
+10⁻⁶: their errors are 1×10⁻⁵ to 1.7×10⁻³. The cause is float64's residual and solve. With the residual formed in
+double-double, entries rounded to float64 (`--entries=f64`) still give them within 4.3×10⁻⁷ at (60, 31).
 
 **The third solution in double-double** (`--prec=dd`, `mode_dd.py`):
 
