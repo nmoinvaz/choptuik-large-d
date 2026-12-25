@@ -120,3 +120,4 @@ import DSS.NKAlgebra
 import DSS.NKOps
 import DSS.NKMult
 import DSS.NKMap
+import DSS.NKVolterra
