@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""ninth_start.py OUT.npz N STATE... [--law=1/(n+1)] [--W=10:4,0.1:4,...] [--start=STATE.npz] [--free=60]: a start for solution N from others and its solve (#1326).
+"""ninth_start.py OUT.npz N STATE... [--law=1/(n+1)] [--W=10:4,0.1:4,...] [--start=STATE.npz] [--free=60] [--it3=5]: a start for solution N from others and its solve (#1326).
 
 STATE: K=FILE, the states of the solutions K at one D, map parameter a and size. Their blend in the law, or --start, is taken by Levenberg-Marquardt with the blend's
 first four center harmonics and omega held, with falling weight (as scripts/lmrow.py of the raw folder I1326-series-win2, by the normal equations), then free, then by
-weak2.py's reduction, all with conv_fast.py's Jacobian. Each stage writes OUT. Exit 0 when the last |R| is below 1e-12."""
+weak2.py's reduction on k directions, all with conv_fast.py's Jacobian. Each stage writes OUT. Exit 0 when the last |R| is below 1e-12."""
 import sys
 import time
 
@@ -54,7 +54,9 @@ def main():
     for W, its in ((float(p), int(k)) for p, k in (c.split(":") for c in kw.get("W", "10:4,0.1:4,0.01:6,0.001:6").split(",") if c)):
         z = lm(s, z, B, d, W, its, keep, "held", near)
     z = lm(s, z, np.zeros((0, len(z))), d[:0], 0.0, int(kw.get("free", 60)), keep, "free", near)
-    x, g = weak2.solve(s, z, say=lambda t, x=None: (print("   ", t, flush=True), x is None or line(s, "weak", x, near)), keep=keep); keep(x); line(s, "end", x, near)
+    say = lambda t, x=None: (print("   ", t, flush=True), x is None or line(s, "weak", x, near))
+    if int(kw.get("it3", 5)): z = weak2.solve(s, z, k=3, it=int(kw.get("it3", 5)), say=say, keep=keep)[0]      # to the plane of the two weakest first: the third is in the way of a blend
+    x, g = weak2.solve(s, z, say=say, keep=keep); keep(x); line(s, "end", x, near)
     return 0 if np.linalg.norm(s.res(x)) < 1e-12 else 1
 
 
