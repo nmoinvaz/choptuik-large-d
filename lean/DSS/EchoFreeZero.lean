@@ -125,7 +125,9 @@ theorem limit_of_rep {C η ρ : ℝ → ℝ} {ξ₀ M j R : ℝ} (hξ : 0 < ξ�
     rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos hpos]
     have : |η N| ≤ |M| := hηN.trans (le_abs_self M)
     have h3 : 0 ≤ |N - j| := abs_nonneg _
-    calc ξ₀ ^ (-N) * |η N| * |N - j| ≤ (ξ₀ ^ (-j) + 1) * |M| * |N - j| := by gcongr
+    have hA : ξ₀ ^ (-N) * |η N| ≤ (ξ₀ ^ (-j) + 1) * |M| :=
+      mul_le_mul hN this (abs_nonneg _) (hpos.le.trans hN)
+    exact mul_le_mul_of_nonneg_right hA h3
   have h3 := Filter.Tendsto.add h1 h2
   rw [zero_add] at h3
   refine h3.congr' ?_
