@@ -36,7 +36,8 @@ differ from the file. --mutate=bump adds 1e-6 to the middle row and must fail.
 
 `table --records=jsonl --solution=3` reads another layout, for the third solution below D 14 (#1326,
 data/points_1326s3.csv): every RAW/runs/*/s3.jsonl (third_s3.py), RAW/runs/*/D*.npz.jsonl (ladder_reduce.py's stages; the
-node from the state, the seconds from the stamps of one folder's records) and RAW/rt/rt.jsonl (third_s3_rt.py). A D's row
+node from the state, the seconds from the stamps of one folder's records; on 32 points only those with a tied tail) and
+RAW/rt/rt.jsonl (third_s3_rt.py). A D's row
 is its solve with the most t points M, then free harmonics kf. error is the largest change among its own checks: the last
 two kf on the most points that have two, the best solve at each other M, RT against Gundlach's form, and Delta's first-order change under longer
 series. grade is "value" where two kf and another M both exist and "preliminary" where only one of the checks does. A
@@ -128,7 +129,8 @@ def records(raw):
         for r, path in found:
             at = calendar.timegm(time.strptime(r["utc"], "%Y-%m-%d %H:%M:%S"))
             meta = load_o(path[:-6])[1]
-            if r.get("mutate", "none") == "none":
+            # on 32 points p1's tail held at zero moves Delta by 6e-4 at D 13 (tied to its own ratios it agrees with 48 points)
+            if r.get("mutate", "none") == "none" and (int(r["M"]) > 32 or r.get("tail")):
                 out.append(dict(D=mp.mpf(r["D"]), form="Gundlach", M=int(r["M"]), kf=int(r["kf"]), Delta=mp.mpf(r["Delta"]),
                                 constraint="", seconds=None if before is None else at - before, kc=meta["kc"],
                                 node=meta["nodes"][-1], ks=r["ks"], trunc=0.0))
