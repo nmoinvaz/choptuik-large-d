@@ -1,8 +1,10 @@
 # The echoing solution as a convergent series at the center (#361)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction; not reviewed. Status words as in
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in
 [AGENTS.md](../AGENTS.md). Everything in sections 2 and 3 is *numerical evidence*, section 4 is an argument and not a
-proof. Code: `solver/inner_conv/conv.py`,
+proof. Section 4 has been read against a second, blind implementation, which finds it sound with repairs
+([series_second.md](../proof/series_second.md), section 6, itself not reviewed); the repairs are made below. The
+all-harmonics certificate it asks for is [A_all.md](../proof/A_all.md). Code: `solver/inner_conv/conv.py`,
 `conv_v.py`. Table: `solver/inner_conv/data/conv_solutions.csv`.
 
 ## 1. The idea
@@ -82,7 +84,9 @@ The differences have the size of the harmonics left out at M = 13 (2.7×10⁻¹�
 - **Low D, series in u.** The nearest singularities lie at |u| = 0.09 to 0.10, about 127° away from the positive axis
   (three-term fits of the coefficients, D = 100 to 28). The light cone moves out to u = 0.036 to 0.060 at D = 30, and
   the number of powers needed grows fast: at D = 30, M = 9, the period moves from 1.96536 (J = 70) to 1.96496 (J = 84).
-  At D = 27 with J = 80 Newton ends at a small residual on a wrong period. The residual does not show this failure.
+  At D = 27 with J = 80 Newton ends at a small residual on a wrong period, and the residual does not show it. The
+  failure at D = 27 is that of M = 9, not of the radius of convergence: with M = 15 at J = 80 the value is 2.0006 and
+  the wall is at D about 26 (series_second.md 5.2).
 - **Low D, series in v = u/(u + a).** This variable maps 0 ≤ u < ∞ onto 0 ≤ v < 1, and a ≤ −2 Re u_* keeps the
   singularities outside |v| = 1, so the light cone is always inside. `conv_v.py` solves the same equations in it (cut
   differently at a finite M: at D = ∞ and M = 9 Δ differs by 3×10⁻⁷), with the coefficients of both fields as unknowns.
@@ -95,23 +99,30 @@ The differences have the size of the harmonics left out at M = 13 (2.7×10⁻¹�
 ## 4. What it could prove, and what is missing
 
 **At D = ∞ (all harmonics).** Work in the space of coefficients with norm Σ |D_{j,μ}| ρ^j e^{s|μ|}. The backward map is
-compact there: the diagonal gains 1/|2j+1+iμω| and the c-terms are bounded multiplications. If so, a Newton-Kantorovich
-argument with a finite block and explicit tail bounds would give a solution with every harmonic, with no Stokes
-multiplier and without Braaksma's theorem.
+not compact there as written: the diagonal gains 1/|2j+1+iμω|, but the c-terms are bounded multiplications, and its
+tail tends to the norm of the multiplier c⁻¹ − 1 (0.22, 0.54 and 1.18 at ρ = 0.02, 0.035 and 0.05, M = 7), not to 0
+(series_second.md 6.1). What holds is that this tail is below 1/2 for ρ ≲ 0.03 and a block j ≥ j* (j* ≈ 100 at ρ =
+0.02), and that the pair (a, s), with s kept and the weight (ρ(2j + 2))^(−1/2) on it, is compact with the bound
+‖c‖_ρ/√(ρ(2j′ + 1)) (6.2). Either is enough for a Newton-Kantorovich argument with a finite block and explicit tail
+bounds, which gives a solution with every harmonic, with no Stokes multiplier and without Braaksma's theorem: that
+argument is carried out, with interval arithmetic, in A_all.md.
 
 **At finite n.** The 1/n terms gain one power of j and the diagonal loses one, so they change the map by a bounded
-amount of order 1/(nρ), although they look singular in the differential equation. The solution at D = ∞ would then
+amount of order 1/(nρ), with a constant of about 2.3 (2.3 ε/ρ, ε = 1/n, measured at M = 15, J = 46, ρ = 0.035:
+series_second.md 6.3), although they look singular in the differential equation. The solution at D = ∞ would then
 continue to every large n by the implicit function theorem, with |Δ(D) − Δ∞| ≤ C/n. The threshold would be set by ρ, not
 by exponentials, and small steps in 1/n could carry it down to dimensions that are computed directly.
 
 **Not shown yet.**
 
-1. The bounds. No interval arithmetic has been run. The tail in μ falls only like 1/(2ρωμ) times the norm of c.
+1. The bounds. They are no longer missing: [A_all.md](../proof/A_all.md) encloses them in ball arithmetic and certifies
+   the solution at D = ∞ and at finite D (sections 5 to 7 there), with the tail in μ, which falls only like 1/(2ρωμ)
+   times the norm of c, as part of the bounds.
 2. That the solution found this way is the one the numerical family converges to. The table is evidence for it.
 3. The converse and uniqueness: a solution whose radius shrinks to zero as n grows is not excluded.
 4. An independent review of the equations in section 1 and a second implementation.
-5. The closest prior work has not been read for this method (Reiterer and Trubowitz's proof at D = 4 first), so nothing
-   here is claimed to be new.
+5. The closest prior work is Reiterer and Trubowitz's proof at D = 4, read in full and set against this note line by
+   line in the addendum of 2026-12-24 in [LIT_REVIEW.md](LIT_REVIEW.md) (R1). Nothing here is claimed to be new.
 
 ## 5. A table from D = 1000 to where it stops
 
