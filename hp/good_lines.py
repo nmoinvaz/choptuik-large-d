@@ -2,7 +2,7 @@
 """Lines on which form A can be integrated: closed curves omega x_theta = x - lam c(theta, x), one through each x0 (#1326).
 
     python3 good_lines.py read STATE.npz FIELD.npz [--span=0.035,0.7] [--n=240]    c on a grid, from a form A state (hp's kernel)
-    python3 good_lines.py check FIELD.npz [--lines=OUT.npz] [--mutate=straight]    exit 1 if a line leaves the light cone or two cross
+    python3 good_lines.py check FIELD.npz [--lines=OUT.npz] [--mutate=straight|cross]    exit 1 if a line leaves the light cone or two cross
     python3 good_lines.py made OUT.npz [--closed]                                  a made field with c < x on a patch; --closed puts a closed ingoing ray inside
 
 On such a curve x - c - omega x_theta = -(1 - lam) c and x + c - omega x_theta = (1 + lam) c, so it is timelike for |lam| < 1.
@@ -53,7 +53,8 @@ def check():
     X = xi[:, None] + np.outer(16 * s ** 2 * (1 - s) ** 2, f["h"])
     N = 4 * M                                                          # fine angles over c's period pi, two to a step
     H = 2 * np.pi / N
-    fine = lambda a: irfft(np.pad(rfft(a, axis=1), ((0, 0), (0, N // 2 - M // 2))), N, axis=1) * N / M  # noqa: E731
+    half = np.r_[np.ones(M // 2), 0.5]
+    fine = lambda a: irfft(np.pad(rfft(a, axis=1) * half, ((0, 0), (0, N // 2 - M // 2))), N, axis=1) * N / M  # noqa: E731
     Xf, cf = fine(X), fine(c)
     cone = lambda j, x: np.interp(x, Xf[:, j % N], cf[:, j % N])  # noqa: E731
 
@@ -75,6 +76,8 @@ def check():
         lo, hi = np.where(up, mid, lo), np.where(up, hi, mid)
     lam = (lo + hi) / 2
     P = run(x0, lam) if kw.get("mutate") != "straight" else np.repeat(x0[None], N // 2 + 1, 0)
+    if kw.get("mutate") == "cross":
+        P[:, [40, 41]] = P[:, [41, 40]]
     keep = (P.min(0) > X.max(1)[0]) & (P.max(0) < X.min(1)[-1])
     P, lam = P[:, keep], lam[keep]
     cc = np.array([cone(2 * i, x) for i, x in enumerate(P[:-1])])

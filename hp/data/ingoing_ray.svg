@@ -134,6 +134,6 @@
 <circle cx="393.8" cy="68" r="4.5" fill="#eb6834"/>
 <text x="377.8" y="72.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">first solution</text>
 <circle cx="278.4" cy="68" r="4.5" fill="#2a78d6"/>
-<text x="16.0" y="702.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">hp/data/ingoing_ray.csv (hp/ingoing_ray.py table)  ·  states read in float64 on Apple M3, 24 GB, macOS 26.3.1</text>
+<text x="16.0" y="702.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">hp/data/ingoing_ray.csv (hp/ingoing_ray.py table)  ·  states read in float64 on Apple M5, 32 GB, macOS 27.0.1</text>
 <a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="844" y="702" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
 </svg>

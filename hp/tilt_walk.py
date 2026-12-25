@@ -203,7 +203,7 @@ def walk():
         cen, hor = tails(s, zh, zl, meta)
         p1, mar = tops(y, meta), inner(y, meta)
         write(f"{d}/D{float(D)}.npz", zh, zl, dict(meta, F=F))
-        w.writerow([float(D), meta["M"], f"{zh[-1]!r}{zl[-1]:+.17g}", f"{F:.1e}", f"{err:.1e}", len(meta["segs"]), " ".join(f"{v:.3f}" for v in mar), f"{p1:.1e}", f"{cen:.0e}", f"{hor:.0e}",
+        w.writerow([float(D), meta["M"], f"{float(zh[-1])!r}{float(zl[-1]):+.17g}", f"{F:.1e}", f"{err:.1e}", len(meta["segs"]), " ".join(f"{v:.3f}" for v in mar), f"{p1:.1e}", f"{cen:.0e}", f"{hor:.0e}",
                     meta["kc"], meta["ks"], " ".join(f"{x:g}" for x in meta["nodes"]), round(time.time() - t)])
         out.flush()
         say(f"SOLVED D {float(D)} Delta {zh[-1] + zl[-1]:.15f} M {meta['M']} start error {err:.1e} smallest margin {min(mar):.4f} p1 top {p1:.1e} tails {cen:.0e} {hor:.0e} {time.time() - t:.0f} s")

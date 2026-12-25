@@ -2,7 +2,7 @@
 
 A review of [GOOD_LINES.md](GOOD_LINES.md) at 23d3f80cf and of `hp/good_lines.py`, written 2026-12-24 by Claude
 (Anthropic) under Nathan Moinvaziri's direction. The reviewer did not write the note and is a Claude session like its
-author. Status words as in [AGENTS.md](../AGENTS.md). The note and its program are unchanged.
+author. Status words as in [AGENTS.md](../AGENTS.md). The changes of section 7 have since been made.
 
 ## Verdict
 
