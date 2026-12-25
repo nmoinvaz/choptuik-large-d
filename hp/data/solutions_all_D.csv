@@ -3067,6 +3067,12 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,100000,1.6439974951400694168067097,1.2e-24,Gundlach,48,,solved,1,delta_all.csv
 1,inf,1.6438937451253575,,series,,,solved,1,proof/A_all.md
 1,inf,1.6438937451261,7.25e-13,inner,,,solved,0,third_solution_limit.csv
+2,3.0000498436,6.9987412099653860357837984,,RT,192,707.0,preliminary,1,solver/rt/data/rt_values.csv
+2,3.0000779689,7.0470101048529869443094227,,RT,192,540.6,preliminary,1,solver/rt/data/rt_values.csv
+2,3.0000811801,7.0516285174299509282901862,,RT,192,539.4,preliminary,1,solver/rt/data/rt_values.csv
+2,3.0000850084,7.0569558748866488153158689,,RT,192,263.7,preliminary,1,solver/rt/data/rt_values.csv
+2,3.0000889249,7.0622196721123567715537348,,RT,192,216.2,solved,1,solver/rt/data/rt_values.csv
+2,3.00009409,7.0688971208776596727923796,,RT,192,285.6,solved,1,solver/rt/data/rt_values.csv
 2,3.0001,7.0762018065095965930517071,,RT,192,310.8,solved,1,solver/rt/data/rt_values.csv
 2,3.0001024706,7.0791576156785791133748200,,RT,192,159.6,solved,1,solver/rt/data/rt_values.csv
 2,3.00010655972,7.0839319115118454979320750,,RT,192,314.5,solved,1,solver/rt/data/rt_values.csv
