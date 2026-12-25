@@ -104,10 +104,9 @@ def wind(f, c, n):
 
 def rates(S, lams, want=12):
     """eigenvalues with |Im| <= omega nearest to each of lams, by Arnoldi's method with the inverse of the equations at that lam"""
-    k, n, near, out = S.k, (S.J + 1) * S.k, [], []; keep = 0 if mut == "half" else 1; Y = S.f[0]; f = [Y, *S.f[1:]] if mut != "quarter" else None
-    if f is None: return []
+    k, n, near, out = S.k, (S.J + 1) * S.k, [], []; keep = 0 if mut == "half" else 1
     for l in lams:
-        P = Powers(f, S.J, S.M, S.rho, S.w, l, l * keep); b = lambda x: x.reshape(2, S.J + 1, k)
+        P = Powers(S.f, S.J, S.M, S.rho, S.w, l, l * keep, S.quarter); b = lambda x: x.reshape(2, S.J + 1, k)
 
         def inv(x): u = b(x.astype(complex)); y, z = P.solve(u[0], u[1] * keep); return np.concatenate([y.ravel(), z.ravel()])
         v = eigs(LinearOperator((2 * n, 2 * n), matvec=inv, dtype=complex), k=want, ncv=4 * want, tol=1e-11, v0=np.ones(2 * n, complex), return_eigenvectors=False)
@@ -124,7 +123,7 @@ if __name__ == "__main__":
         W, big, cnt = wind(S.det, [complex(x0, sh - w), complex(x1, sh - w), complex(x1, sh + w), complex(x0, sh + w), complex(x0, sh - w)], 6 if mut == "step" else 16); ok = abs(W - round(W)) < 1e-6 and big < 1.5; bad += not ok
         print(("ok    " if ok else "FAIL  ") + f"solution {s}, J {J}, M {M}: winding number {W:.6f} on -0.3 < Re < {x1:g}, {W - 2:.0f} growing modes besides the two shifts; {cnt} points, largest step {big:.2f} rad  ({time.time() - t0:.0f} s)", flush=True)
         inside = lambda z: x0 < z.real < x1; found = [z for z in rates(S, [1.5 + 1j * b for b in np.arange(0, w + 0.75, 1.5)]) if inside(z)]
-        ok = all(min(abs(z - e) for z in found) < 1e-3 for e in (0, 1, 2)) and len([z for z in found if inside(z)]) == round(W); bad += not ok
+        ok = all(min((abs(z - e) for z in found), default=9) < 1e-3 for e in (0, 1, 2)) and len([z for z in found if inside(z)]) == round(W); bad += not ok
         print(("ok    " if ok else "FAIL  ") + f"  eigenvalues: " + ", ".join(f"{z.real:.7f}{z.imag:+.7f}i" for z in found) + f"  ({time.time() - t0:.0f} s)", flush=True); out.append([s, J, M, opt.get("scale", "1"), f"{W:.6f}", round(W) - 2, f"{big:.2f}", cnt, " ".join(f"{z.real:.7f}{z.imag:+.7f}i" for z in found)])
     if "csv" in opt:
         with open(opt["csv"], "w", newline="") as g: csv.writer(g, lineterminator="\n").writerows(out)

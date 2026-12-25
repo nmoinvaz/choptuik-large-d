@@ -7,11 +7,11 @@ Equations at e = 0 (paper/math, App. A): Y = A(c Z), Z = B(c Y), c = exp(1/4 int
  1 Solution 1 by Newton with 1, 3, 5, 9 harmonics, in double precision.
  2 From solution s - 1 to s: (A, omega) moves in a straight line to START[s], with the last equation (power J, first harmonic) left open, so that the
    first harmonic grows freely there. Double precision, J from order(), M = 15.
- 3 The powers above 0.6 J, where the growing part sits, are dropped. All equations are closed, (A, omega) is free: Newton at 240 bits, J + 10, M = 33.
+ 3 The powers above 0.6 J, where the growing part sits, are dropped. The same solve at 240 bits with 33 harmonics, for J + 10, J + 20, .... Once
+   the change of (A, omega) that would close the open equation is below 1e-4 it is made, until it is below 1e-6. Then all equations are closed.
  4 The runs dJ:M, with the powers to J + dJ and the harmonics to M. The period of each, its change from the run before, and the difference from
    ladder_law_solutions.csv (KNOWN).
-At 240 bits (python-flint) products and exp are formed at N theta of half a period; the matrix is in double precision, for M = 33 in 3
-and M = 21 or 29 in 4, and the identity beyond it.
+At 240 bits (python-flint) products and exp are formed at N theta of half a period. The Newton matrix is in double-double (paper_review_phys_powers.py).
 Shared with the ladder's program (solver/inner_conv/ladder_climb.py): the equations, START, the scale RADIUS of the powers (its column a), and order(), the
 rule of notes/LADDER_LAW.md for the least J. No code. --save writes the field of the last run in 60 digits to DIR/sol<s>.npz, --from=S goes on from DIR/sol<S-1>.npz.
 The changes are estimates of the error, not bounds. Exit 1 if a run does not converge, if omega ends more than 1e-3 from its start (relative), or if the
@@ -22,6 +22,7 @@ import math
 import os
 import sys
 import time
+from fractions import Fraction
 
 import numpy as np
 from flint import arb, arb_mat, arb_series, ctx
@@ -111,7 +112,7 @@ def down(S, y, w):
     return Y, float(w)
 
 
-def exact(rho0, y0, w, J, M, N):
+def exact(rho0, y0, w, J, M, N, hold=False):
     """Newton from the field y0 with residuals at ctx.prec bits and the matrix of Powers, formed again when a step is not 1000 times smaller than the last"""
     ctx.cap = J + 2; ms = list(range(1, M + 1, 2)); H = len(ms); L = 2 * M + 2; pi = arb.pi(); rho = arb(rho0); quarter = arb(1) / 4 * (1 + (arb("1e-4") if mut == "weight" else 0)); mid = lambda s, n: (lambda v: v + [arb(0)] * (n - len(v)))([x.mid() for x in s.coeffs()][:n])
     cos = [[(pi * m * k / N).cos().mid() for k in range(N)] for m in ms]; sin = [[(pi * m * k / N).sin().mid() for k in range(N)] for m in ms]
@@ -126,10 +127,12 @@ def exact(rho0, y0, w, J, M, N):
             out.append(p + q)
         return out
 
-    def table(v, ms):              # harmonics ms and -ms by power, in double precision, from the values v[theta][power]
-        t = (arb_mat([[x[j] for x in v] for j in range(J + 1)]) * arb_mat([[(pi * m * k / N).cos().mid() / N for m in ms] + [-(pi * m * k / N).sin().mid() / N for m in ms] for k in range(N)])).table(); o = np.zeros((J + 1, 2 * L + 1), complex); h = len(ms)
+    def two(x): h = float(x); return h, float(x - arb(h))
+
+    def table(v, ms):              # harmonics ms by power in double-double, from the values v[theta][power]
+        t = (arb_mat([[x[j] for x in v] for j in range(J + 1)]) * arb_mat([[(pi * m * k / N).cos().mid() / N for m in ms] + [-(pi * m * k / N).sin().mid() / N for m in ms] for k in range(N)])).table(); o = np.zeros((4, J + 1, L + 1)); h = len(ms)
         for j in range(J + 1):
-            for i, m in enumerate(ms): a = complex(float(t[j][i]), float(t[j][i + h])); o[j, L + m] = a; o[j, L - m] = a.conjugate()
+            for i, m in enumerate(ms): o[:2, j, m], o[2:, j, m] = two(t[j][i]), two(t[j][i + h])
         return o
 
     def rest(y, w, want=False):
@@ -143,21 +146,24 @@ def exact(rho0, y0, w, J, M, N):
     for j in range(min(J + 1, len(y0))):
         for h in range(min(k, H)): y[j][h], y[j][h + H] = y0[j][h], y0[j][h + k]
 
-    def form(y, w): f = rest(y, w, True); return Powers(f, J, M, float(rho), float(w)), f[0][:, L - M: L + M + 1: 2], f[4][:, L - M: L + M + 1: 2]
+    def form(y, w): f = rest(y, w, True); h, l = two(w); field = lambda t: [np.concatenate([t[n][:, 1: M + 1: 2], t[n + 2][:, 1: M + 1: 2]], 1) for n in (0, 1)]; return Powers(f, J, M, rho0, Fraction(h) + Fraction(l)), field(f[0]), field(f[4])
 
-    def step(y, w):
-        r = rest(y, w); size = max(abs(float(v)) for x in r for v in x); sc = arb(2) ** int(math.log2(size)) if size else arb(1); f = np.array([[complex(float(x[h] / sc), float(x[h + H] / sc)) for h in range(H)] for x in r])
-        x, dw = lin[0].newton(np.concatenate([f[:, ::-1].conj(), f], 1), lin[1], lin[2]); x = x[:, H:]
-        return [[arb(float(v)) * sc for v in np.append(a.real, a.imag)] for a in x], arb(float(dw)) * sc, max(size, float(sc) * max(abs(x).max(), abs(dw)))
+    def step(y, w, hold=hold):
+        r = rest(y, w)
+        if hold: r[J][0] = r[J][H] = arb(0)
+        size = max(abs(float(v)) for x in r for v in x); sc = arb(2) ** int(math.log2(size)) if size else arb(1); f = np.array([[two(v / sc) for v in x] for x in r]).transpose(2, 0, 1)
+        x, dw = lin[0].held(f) if hold else lin[0].newton(f, lin[1], lin[2])
+        return [[arb(float(v)) * sc for v in a] for a in x], arb(float(dw)) * sc, max(size, float(sc) * max(abs(x).max(), abs(dw)))
     go = lambda y, x, t: [[(a - t * b).mid() for a, b in zip(p, q)] for p, q in zip(y, x)]; old = np.inf; lin = form(y, w)
     for it in range(40):
         x, dw, n = step(y, w)
-        if n < 1e-50 or not np.isfinite(n): break
+        if n < (1e-25 if hold else 1e-50) or not np.isfinite(n): break
         if it and n > 1e-3 * old: lin = form(y, w); x, dw, n = step(y, w)
         t = 1.0; y2, w2 = go(y, x, arb(1)), (w - dw).mid(); n2 = step(y2, w2)[2] if n > 1e-3 else 0
         while n2 > (1 - t / 4) * n and t > 0.01: t /= 2; y2, w2 = go(y, x, arb(t)), (w - arb(t) * dw).mid(); n2 = step(y2, w2)[2]
         if "trace" in opt: print(f"        step {it}: |dx| {n:.1e}, t {t:.2g}, Delta {float(2 * pi / w2):.14f}", flush=True)
         y, w, old = y2, w2, n
+    if hold: lin = form(y, w); x, dw, n = step(y, w, False); return y, float(x[0][H]), float(dw), n, it
     if "save" in opt: np.savez(os.path.join(opt["save"], f"sol{s}.npz"), Y=np.array([[float(v[h]) + 1j * float(v[h + H]) for h in range(H)] for v in y]), re=np.array([[v[h].str(60, radius=False) for h in range(H)] for v in y]), im=np.array([[v[h + H].str(60, radius=False) for h in range(H)] for v in y]), w=w.str(60, radius=False), rho=rho0)
     return 2 * pi / w, n, it, -float(y[0][H]), y, w
 
@@ -180,7 +186,15 @@ for s in range(first, int(opt.get("to", "11")) + 1):
     except (RuntimeError, np.linalg.LinAlgError, ValueError) as e: bad += 1; print(f"FAIL  solution {s}: {e}", flush=True); break
     last = None
     y = [[arb(float(v.real)) for v in x[S.L + 1: S.L + S.M + 1: 2]] + [arb(float(v.imag)) for v in x[S.L + 1: S.L + S.M + 1: 2]] for x in Y]
-    y = y[: int(0.6 * J)]; J += 10; D, n, it, a, y, w = exact(SC * RADIUS[s], y, arb(w1), J, 33, 104); conv = n < 1e-40
+    y, w = y[: int(0.6 * J)], arb(w1); J += 10; near = False
+    for k in range(25):                               # held at (A, omega) with 33 harmonics
+        y, dA, dw, n, it = exact(SC * RADIUS[s], y, w, J, 33, 104, True)
+        print(f"      solution {s} held, J {J}, M 33: last step {n:.0e} after {it}, top power {max(abs(float(v)) for v in y[J]):.0e}; at omega {float(w):.9f} the open equation asks for a change of A {dA:.1e}, of omega {-dw:.1e}  ({time.time() - t1:.0f} s)", flush=True)
+        small = abs(dw) < 1e-4 * w1 and abs(dA) < 3e-4 * A1
+        if near and small and abs(dw) < 1e-6 * w1: break
+        if small: y[0][len(y[0]) // 2] -= arb(dA); w = (w - arb(dw)).mid()
+        J += 0 if small and not near else 10; near = small
+    D, n, it, a, y, w = exact(SC * RADIUS[s], y, w, J, 33, 104); conv = n < 1e-40
     print(("      " if conv else "FAIL  ") + f"solution {s} set free, J {J}, M 33: Delta {D.str(16, radius=False)}, A {a:.9f}, last step {n:.0e} after {it}  ({time.time() - t1:.0f} s)", flush=True)
     if not conv: bad += 1; break
     for run in opt.get("runs", "10:33,10:41,22:41").split(","):
