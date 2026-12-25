@@ -99,6 +99,7 @@ set_option linter.unusedSectionVars false
 namespace DSS.NKAlgebra
 open Metric Set Filter Topology
 variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms norm_one_S
 #print axioms norm_exp_le
 #print axioms norm_exp_sub_one_le
 #print axioms norm_exp_sub_exp_le
@@ -300,6 +301,7 @@ variable (N : ℕ) [NeZero N]
 end Tj
 section Riesz
 variable (d : ℕ) [NeZero d]
+#print axioms neZero_two_mul
 #print axioms omega_eq_exp
 #print axioms sin_psi_pos
 #print axioms one_sub_exp_sq

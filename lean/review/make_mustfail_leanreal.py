@@ -23,10 +23,12 @@ IMPORTS = ["import DSS.NKReal", "import DSS.NKFieldWF", "import DSS.NKCenterData
 FILES = ["NKReal", "NKFieldWF", "NKCenterData", "NKCenters", "NKNodes", "NKSmooth", "NKCheb", "NKBern", "NKSzego", "NKBoxStep", "NKFinalReal"]
 AXOUT = LEAN / "review" / "Axioms_leanreal.lean"
 # (file, source modules, errors read off a run)
-PARTS = [("MustFail_leanreal", ["NKReal", "NKFieldWF"], 98), ("MustFail_leanreal_2", ["NKCenterData", "NKCenters", "NKNodes"], 40),
-         ("MustFail_leanreal_3", ["NKSmooth", "NKCheb"], 56),
-         ("MustFail_leanreal_4", ["NKBern", "NKBoxStep", "NKFinalReal"], 39),
-         ("MustFail_leanreal_5", ["NKSzego"], 29)]
+PARTS = [("MustFail_leanreal", ["NKReal"], 75),
+         ("MustFail_leanreal_2", ["NKFieldWF"], 24),
+         ("MustFail_leanreal_3", ["NKCenterData", "NKCenters", "NKNodes"], 40),
+         ("MustFail_leanreal_4", ["NKSmooth", "NKCheb"], 56),
+         ("MustFail_leanreal_5", ["NKBern", "NKBoxStep", "NKFinalReal"], 40),
+         ("MustFail_leanreal_6", ["NKSzego"], 29)]
 
 
 def sections(files, emit):

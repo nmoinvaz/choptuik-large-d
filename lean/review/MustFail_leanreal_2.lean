@@ -11,279 +11,391 @@ import DSS.NKBoxStep
 import DSS.NKFinalReal
 
 /-!
-#1329 (leanreal, proof/FORMAL.md rows 64 to 66): for every theorem of `DSS/NKCenterData.lean`, `DSS/NKCenters.lean`, `DSS/NKNodes.lean`, a copy `wrong_<name>` whose
+#1329 (leanreal, proof/FORMAL.md rows 64 to 66): for every theorem of `DSS/NKFieldWF.lean`, a copy `wrong_<name>` whose
 conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.
 From `lean/`:
 
-    lake env lean review/MustFail_leanreal_2.lean     -- exit 1, with 40 errors
+    lake env lean review/MustFail_leanreal_2.lean     -- exit 1, with 24 errors
 
 Made by `review/make_mustfail_leanreal.py` from the sources.
 -/
 
--- NKCenterData
-namespace DSS.NKCenterData
-open DSS.NKStored
-theorem wrong_floor1 : ¬ (1 ≤ floor omega1) := by decide +kernel
-theorem wrong_floor2 : ¬ (1 ≤ floor omega2) := by decide +kernel
-theorem wrong_floor3 : ¬ (1 ≤ floor omega3) := by decide +kernel
-theorem wrong_floor4 : ¬ (1 ≤ floor omega4) := by decide +kernel
-theorem wrong_omega_gap12 : ¬ (-gap12 ≤ atRight omega1 - atLeft omega2 ∧ atRight omega1 - atLeft omega2 ≤ gap12) := by
-  decide +kernel
-theorem wrong_control_gap12_not : ¬ (¬ (-(gap12 / 10) ≤ atRight omega1 - atLeft omega2 ∧ atRight omega1 - atLeft omega2 ≤ gap12 / 10)) := by
-  decide +kernel
-theorem wrong_yBudget12_pos : ¬ (0 < yBudget12) := by decide +kernel
-theorem wrong_omega_gap23 : ¬ (-gap23 ≤ atRight omega2 - atLeft omega3 ∧ atRight omega2 - atLeft omega3 ≤ gap23) := by
-  decide +kernel
-theorem wrong_control_gap23_not : ¬ (¬ (-(gap23 / 10) ≤ atRight omega2 - atLeft omega3 ∧ atRight omega2 - atLeft omega3 ≤ gap23 / 10)) := by
-  decide +kernel
-theorem wrong_yBudget23_pos : ¬ (0 < yBudget23) := by decide +kernel
-theorem wrong_omega_gap34 : ¬ (-gap34 ≤ atRight omega3 - atLeft omega4 ∧ atRight omega3 - atLeft omega4 ≤ gap34) := by
-  decide +kernel
-theorem wrong_control_gap34_not : ¬ (¬ (-(gap34 / 10) ≤ atRight omega3 - atLeft omega4 ∧ atRight omega3 - atLeft omega4 ≤ gap34 / 10)) := by
-  decide +kernel
-theorem wrong_yBudget34_pos : ¬ (0 < yBudget34) := by decide +kernel
-end DSS.NKCenterData
-
--- NKCenters
+-- NKFieldWF
 set_option linter.unusedSectionVars false
-namespace DSS.NKCenters
-open Metric Set DSS.NKAlgebra DSS.NKConcrete DSS.NKCert DSS.NKBox DSS.NKStored DSS.NKCenterData DSS.NKNumbers
-  DSS.NKCertificate Polynomial.Chebyshev
-section Poly
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-theorem wrong_sOf_right {a b : ℝ} (hab : a < b) : ¬ (sOf a b b = 1) := by
-  unfold sOf
-  rw [div_eq_one_iff_eq (by linarith)]; ring
-theorem wrong_sOf_left {a b : ℝ} (hab : a < b) : ¬ (sOf a b a = -1) := by
-  unfold sOf
-  rw [div_eq_iff (by linarith)]; ring
-theorem wrong_continuous_chebPoly (K : ℕ) (c : ℕ → V) (a b : ℝ) : ¬ (Continuous (chebPoly K c a b)) := by
-  unfold chebPoly
-  refine continuous_finsetSum _ fun k _ => Continuous.smul ?_ continuous_const
-  exact (Polynomial.continuous (T ℝ (k : ℤ))).comp (by unfold sOf; fun_prop)
-theorem wrong_chebPoly_right (K : ℕ) (c : ℕ → V) {a b : ℝ} (hab : a < b) : ¬ (chebPoly K c a b b = ∑ k ∈ Finset.range K, c k) := by
-  unfold chebPoly
-  simp [sOf_right hab, T_eval_one]
-theorem wrong_chebPoly_left (K : ℕ) (c : ℕ → V) {a b : ℝ} (hab : a < b) : ¬ (chebPoly K c a b a = ∑ k ∈ Finset.range K, ((-1 : ℝ) ^ k) • c k) := by
-  unfold chebPoly
-  simp [sOf_left hab]
-end Poly
-section Parts
+namespace DSS.NKAlgebra
+open Metric Set Filter Topology
 variable {ρ : ℝ} [Fact (0 < ρ)]
-theorem wrong_omegaR_apply (x : EOdd ρ) : ¬ (omegaR x = (thetaX ρ (x : XP ρ)).2) := rfl
-theorem wrong_omegaR_chebPoly (K : ℕ) (c : ℕ → EOdd ρ) (a b e : ℝ) : ¬ (omegaR (chebPoly K c a b e) = ∑ k ∈ Finset.range K, ((T ℝ (k : ℤ)).eval (sOf a b e) : ℝ) • omegaR (c k)) := by
-  unfold chebPoly
-  rw [map_sum]
-  simp only [map_smul]
-theorem wrong_dist_eq_parts (x y : EOdd ρ) : ¬ (dist x y = ‖(thetaX ρ (x : XP ρ)).1 - (thetaX ρ (y : XP ρ)).1‖ + ‖omegaR x - omegaR y‖) := by
-  rw [dist_eq_norm]
-  have h3 := norm_XP ρ ((x - y : EOdd ρ) : XP ρ)
-  have h4 : thetaX ρ ((x - y : EOdd ρ) : XP ρ) = thetaX ρ (x : XP ρ) - thetaX ρ (y : XP ρ) := by
-    rw [Submodule.coe_sub, map_sub]
-  rw [h4, Prod.fst_sub, Prod.snd_sub] at h3
-  have : ‖(x - y : EOdd ρ)‖ = ‖((x - y : EOdd ρ) : XP ρ)‖ := rfl
-  rw [this, h3]
-  rfl
-theorem wrong_omegaR_right (l : List ℚ) (c : ℕ → EOdd ρ) (hω : ∀ k < l.length, omegaR (c k) = ((l.getD k 0 : ℚ) : ℂ))
-    {a b : ℝ} (hab : a < b) : ¬ (omegaR (chebPoly l.length c a b b) = ((atRight l : ℚ) : ℂ)) := by
-  rw [omegaR_chebPoly, sOf_right hab]
-  unfold atRight
-  push_cast
-  refine Finset.sum_congr rfl fun k hk => ?_
-  rw [hω k (Finset.mem_range.1 hk), T_eval_one]
-  simp
-theorem wrong_omegaR_left (l : List ℚ) (c : ℕ → EOdd ρ) (hω : ∀ k < l.length, omegaR (c k) = ((l.getD k 0 : ℚ) : ℂ))
-    {a b : ℝ} (hab : a < b) : ¬ (omegaR (chebPoly l.length c a b a) = ((atLeft l : ℚ) : ℂ)) := by
-  rw [omegaR_chebPoly, sOf_left hab]
-  unfold atLeft
-  push_cast
-  refine Finset.sum_congr rfl fun k hk => ?_
-  rw [hω k (Finset.mem_range.1 hk), T_eval_neg_one]
-  simp [Complex.real_smul]
-theorem wrong_omega_join (l₁ l₂ : List ℚ) (c₁ c₂ : ℕ → EOdd ρ) (h₁ : ∀ k < l₁.length, omegaR (c₁ k) = ((l₁.getD k 0 : ℚ) : ℂ))
-    (h₂ : ∀ k < l₂.length, omegaR (c₂ k) = ((l₂.getD k 0 : ℚ) : ℂ)) {a₁ b₁ a₂ b₂ : ℝ} (h₁' : a₁ < b₁) (h₂' : a₂ < b₂)
-    {g : ℚ} (hg : -g ≤ atRight l₁ - atLeft l₂ ∧ atRight l₁ - atLeft l₂ ≤ g) : ¬ (‖omegaR (chebPoly l₁.length c₁ a₁ b₁ b₁) - omegaR (chebPoly l₂.length c₂ a₂ b₂ a₂)‖ ≤ g) := by
-  rw [omegaR_right l₁ c₁ h₁ h₁', omegaR_left l₂ c₂ h₂ h₂', ← Complex.ofReal_ratCast, ← Complex.ofReal_ratCast,
-    ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, ← Rat.cast_sub, abs_le]
-  exact ⟨by exact_mod_cast hg.1, by exact_mod_cast hg.2⟩
-theorem wrong_floor_le (l : List ℚ) (c : ℕ → EOdd ρ) (hω : ∀ k < l.length, omegaR (c k) = ((l.getD k 0 : ℚ) : ℂ))
-    {a b e : ℝ} (hab : a < b) (he : e ∈ Icc a b) : ¬ (((floor l : ℚ) : ℝ) ≤ |(omegaR (chebPoly l.length c a b e)).re|) := by
-  have hs : |sOf a b e| ≤ 1 := by
-    unfold sOf
-    rw [abs_div, abs_of_pos (show 0 < (b - a) / 2 by linarith), div_le_one (by linarith)]
-    rw [abs_le]; constructor <;> linarith [he.1, he.2]
-  have hT : ∀ k : ℕ, |(T ℝ (k : ℤ)).eval (sOf a b e)| ≤ 1 := fun k => abs_eval_T_real_le_one _ hs
-  rw [omegaR_chebPoly]
-  have hval : (∑ k ∈ Finset.range l.length, ((T ℝ (k : ℤ)).eval (sOf a b e) : ℝ) • omegaR (c k)).re =
-      ∑ k ∈ Finset.range l.length, (T ℝ (k : ℤ)).eval (sOf a b e) * ((l.getD k 0 : ℚ) : ℝ) := by
-    rw [Complex.re_sum]
-    refine Finset.sum_congr rfl fun k hk => ?_
-    rw [hω k (Finset.mem_range.1 hk), ← Complex.ofReal_ratCast, Complex.smul_re, Complex.ofReal_re, smul_eq_mul]
-  rw [hval]
-  rcases Nat.eq_zero_or_pos l.length with h0 | hpos
-  · simp [floor, h0]
-  · have hsplit : ∑ k ∈ Finset.range l.length, (T ℝ (k : ℤ)).eval (sOf a b e) * ((l.getD k 0 : ℚ) : ℝ) =
-        ((l.getD 0 0 : ℚ) : ℝ) + ∑ k ∈ Finset.Ico 1 l.length, (T ℝ (k : ℤ)).eval (sOf a b e) * ((l.getD k 0 : ℚ) : ℝ) := by
-      rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot hpos]
-      simp
-    rw [hsplit]
-    have hrest : |∑ k ∈ Finset.Ico 1 l.length, (T ℝ (k : ℤ)).eval (sOf a b e) * ((l.getD k 0 : ℚ) : ℝ)| ≤
-        ∑ k ∈ Finset.Ico 1 l.length, |((l.getD k 0 : ℚ) : ℝ)| := by
-      refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => ?_)
-      rw [abs_mul]
-      calc _ ≤ 1 * |((l.getD k 0 : ℚ) : ℝ)| := mul_le_mul_of_nonneg_right (hT k) (abs_nonneg _)
-        _ = _ := one_mul _
-    unfold floor
-    push_cast
-    have h1 := abs_sub_abs_le_abs_sub (((l.getD 0 0 : ℚ) : ℝ)) (-(∑ k ∈ Finset.Ico 1 l.length, (T ℝ (k : ℤ)).eval (sOf a b e) * ((l.getD k 0 : ℚ) : ℝ)))
-    simp only [abs_neg, sub_neg_eq_add] at h1
-    have h2 : ((l.getD 0 0 : ℚ) : ℝ) ≤ |((l.getD 0 0 : ℚ) : ℝ)| := le_abs_self _
-    have h3 : |((l.getD 0 0 : ℚ) : ℝ)| - |∑ k ∈ Finset.Ico 1 l.length, (T ℝ (k : ℤ)).eval (sOf a b e) * ((l.getD k 0 : ℚ) : ℝ)| ≤
-        |((l.getD 0 0 : ℚ) : ℝ) + ∑ k ∈ Finset.Ico 1 l.length, (T ℝ (k : ℤ)).eval (sOf a b e) * ((l.getD k 0 : ℚ) : ℝ)| := h1
-    have h4 : ∑ k ∈ Finset.Ico 1 l.length, |((l.getD k 0 : ℚ) : ℝ)| = ∑ k ∈ Finset.Ico 1 l.length, ((|l.getD k 0| : ℚ) : ℝ) := by
-      push_cast; rfl
+theorem wrong_norm_one_S : ¬ (‖(1 : S ρ)‖ = 1) := by
+  have h := Alg.norm_ofFin (1 : Fin1 (wt ρ 0))
+  rw [Fin1.norm_one'] at h
+  have h1 : (((1 : Fin1 (wt ρ 0)) : Alg (wt ρ 0))) = (1 : S ρ) := rfl
+  rw [h1] at h
+  exact h
+theorem wrong_norm_exp_le (a : S ρ) : ¬ (‖NormedSpace.exp a‖ ≤ Real.exp ‖a‖) := by
+  have : NormOneClass (S ρ) := ⟨norm_one_S⟩
+  rw [NormedSpace.exp_eq_tsum ℂ]
+  have hs : Summable fun n : ℕ => ‖a‖ ^ n / (n.factorial : ℝ) := Real.summable_pow_div_factorial _
+  have h1 : ∀ n : ℕ, ‖((n.factorial : ℂ)⁻¹) • a ^ n‖ ≤ ‖a‖ ^ n / (n.factorial : ℝ) := fun n => by
+    rw [norm_smul, norm_inv, Complex.norm_natCast, div_eq_inv_mul]
+    exact mul_le_mul_of_nonneg_left (norm_pow_le a n) (by positivity)
+  calc ‖∑' n : ℕ, ((n.factorial : ℂ)⁻¹) • a ^ n‖ ≤ ∑' n : ℕ, ‖((n.factorial : ℂ)⁻¹) • a ^ n‖ :=
+        norm_tsum_le_tsum_norm (Summable.of_nonneg_of_le (fun n => norm_nonneg _) h1 hs)
+    _ ≤ ∑' n : ℕ, ‖a‖ ^ n / (n.factorial : ℝ) :=
+        Summable.tsum_le_tsum h1 (Summable.of_nonneg_of_le (fun n => norm_nonneg _) h1 hs) hs
+    _ = Real.exp ‖a‖ := by rw [Real.exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum_div]
+theorem wrong_norm_exp_sub_one_le (a : S ρ) : ¬ (‖NormedSpace.exp a - 1‖ ≤ ‖a‖ * Real.exp ‖a‖) := by
+  have h := Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le (𝕜 := ℂ) (f := fun x : S ρ => NormedSpace.exp x)
+    (f' := fun x => NormedSpace.exp x • (1 : S ρ →L[ℂ] S ρ)) (s := closedBall (0 : S ρ) ‖a‖) (C := Real.exp ‖a‖)
+    (fun x _ => (hasFDerivAt_exp (𝕂 := ℂ)).hasFDerivWithinAt) (fun x hx => by
+      calc ‖NormedSpace.exp x • (1 : S ρ →L[ℂ] S ρ)‖ ≤ ‖NormedSpace.exp x‖ :=
+            ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) (fun y => by
+              simpa [smul_eq_mul] using norm_mul_le (NormedSpace.exp x) y)
+        _ ≤ Real.exp ‖x‖ * 1 := by rw [mul_one]; exact norm_exp_le x
+        _ ≤ Real.exp ‖a‖ := by
+            rw [mul_one]; exact Real.exp_le_exp.2 (by simpa using hx))
+    (convex_closedBall _ _) (mem_closedBall_self (norm_nonneg a)) (by simp) (x := 0) (y := a)
+  simpa [mul_comm] using h
+theorem wrong_norm_exp_sub_exp_le {M : ℝ} {a b : S ρ} (ha : ‖a‖ ≤ M) (hb : ‖b‖ ≤ M) : ¬ (‖NormedSpace.exp a - NormedSpace.exp b‖ ≤ Real.exp M * ‖a - b‖) := by
+  have h := Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le (𝕜 := ℂ) (f := fun x : S ρ => NormedSpace.exp x)
+    (f' := fun x => NormedSpace.exp x • (1 : S ρ →L[ℂ] S ρ)) (s := closedBall (0 : S ρ) M) (C := Real.exp M)
+    (fun x _ => (hasFDerivAt_exp (𝕂 := ℂ)).hasFDerivWithinAt) (fun x hx => by
+      calc ‖NormedSpace.exp x • (1 : S ρ →L[ℂ] S ρ)‖ ≤ ‖NormedSpace.exp x‖ :=
+            ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) (fun y => by
+              simpa [smul_eq_mul] using norm_mul_le (NormedSpace.exp x) y)
+        _ ≤ Real.exp ‖x‖ * 1 := by rw [mul_one]; exact norm_exp_le x
+        _ ≤ Real.exp M := by
+            rw [mul_one]; exact Real.exp_le_exp.2 (by simpa using hx))
+    (convex_closedBall _ _) (by simpa using hb) (by simpa using ha)
+  exact h
+theorem wrong_norm_uEl_le : ¬ (‖uEl ρ‖ ≤ ρ) := by
+  unfold uEl
+  rw [Alg.norm_ofFin, Fin1.norm_single]
+  simp [wt_apply]
+theorem wrong_norm_uEl_mul_le (f : S ρ) : ¬ (‖uEl ρ * f‖ ≤ ρ * ‖f‖) :=
+  (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right norm_uEl_le (norm_nonneg _))
+theorem wrong_norm_real_smul (r : ℝ) (f : S ρ) : ¬ (‖(r : ℂ) • f‖ = |r| * ‖f‖) := by
+  rw [norm_smul, Complex.norm_real, Real.norm_eq_abs]
+theorem wrong_e1_nonneg {e : ℝ} (he : 0 ≤ e ∧ e < 1) : ¬ (0 ≤ e1 e) := div_nonneg he.1 (by linarith [he.2])
+theorem wrong_cOf_sub (E E' : S ρ) : ¬ (cOf ρ E = cOf ρ E' * NormedSpace.exp ((1 / 2 : ℂ) • integ ρ 0 (E - E'))) := by
+  unfold cOf
+  rw [← NormedSpace.exp_add_of_commute_of_mem_ball (𝕂 := ℂ) (Commute.all _ _)
+    ((NormedSpace.expSeries_radius_eq_top ℂ (S ρ)).symm ▸ edist_lt_top _ _)
+    ((NormedSpace.expSeries_radius_eq_top ℂ (S ρ)).symm ▸ edist_lt_top _ _)]
+  congr 1
+  rw [map_sub, smul_sub]; abel
+theorem wrong_Wof_sub (Y E E' : S ρ) : ¬ (Wof ρ Y E - Wof ρ Y E' = Wof ρ Y E' * (NormedSpace.exp ((1 / 2 : ℂ) • integ ρ 0 (E - E')) - 1)) := by
+  unfold Wof
+  rw [cOf_sub E E']
+  ring
+theorem wrong_norm_Wof_sub_le (Y E E' : S ρ) {d : ℝ} (hd : ‖E - E'‖ ≤ d) : ¬ (‖Wof ρ Y E - Wof ρ Y E'‖ ≤ ‖Wof ρ Y E'‖ * (ρ / 2 * d * Real.exp (ρ / 2 * d))) := by
+  have hρ := Fact.out (p := 0 < ρ)
+  rw [Wof_sub]
+  refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
+  set a := (1 / 2 : ℂ) • integ ρ 0 (E - E') with ha
+  have h1 : ‖a‖ ≤ ρ / 2 * d := by
+    rw [ha, norm_smul]
+    have := (ContinuousLinearMap.le_opNorm (integ ρ 0) (E - E'))
+    have h2 := (norm_integ_le (ρ := ρ) (k := 0))
+    have h3 : ‖integ ρ 0 (E - E')‖ ≤ ρ * d := this.trans (mul_le_mul h2 hd (norm_nonneg _) hρ.le)
+    simp only [norm_div, norm_one, Complex.norm_ofNat]
     linarith
-end Parts
-end DSS.NKCenters
-namespace DSS.NKCenters
-open Metric Set DSS.NKAlgebra DSS.NKConcrete DSS.NKCert DSS.NKBox DSS.NKStored DSS.NKCenterData DSS.NKNumbers
-  DSS.NKCertificate DSS.NKReal Polynomial.Chebyshev
+  calc ‖NormedSpace.exp a - 1‖ ≤ ‖a‖ * Real.exp ‖a‖ := norm_exp_sub_one_le a
+    _ ≤ ρ / 2 * d * Real.exp (ρ / 2 * d) :=
+        mul_le_mul h1 (Real.exp_le_exp.2 h1) (Real.exp_pos _).le ((norm_nonneg _).trans h1)
+theorem wrong_Pof_sub (e : ℝ) (ω : ℂ) (Y E E' : S ρ) : ¬ (Pof ρ e ω Y E - Pof ρ e ω Y E' = (1 / 2 : ℂ) • ((e : ℂ) • (uEl ρ * ((Zof ρ ω Y E + Zof ρ ω Y E') *
+      (Zof ρ ω Y E - Zof ρ ω Y E'))))) := by
+  unfold Pof
+  rw [← smul_sub, add_sub_add_left_eq_sub, ← smul_sub, ← mul_sub]
+  congr 3
+  ring
+theorem wrong_Phi_inner_sub (e : ℝ) (ω : ℂ) (Y E E' : S ρ) : ¬ ((Pof ρ e ω Y E + (e1 e : ℂ) • (uEl ρ * (E * (Pof ρ e ω Y E - E)))) -
+      (Pof ρ e ω Y E' + (e1 e : ℂ) • (uEl ρ * (E' * (Pof ρ e ω Y E' - E')))) =
+    (Pof ρ e ω Y E - Pof ρ e ω Y E') + (e1 e : ℂ) • (uEl ρ * ((E - E') * (Pof ρ e ω Y E - E) +
+      E' * ((Pof ρ e ω Y E - Pof ρ e ω Y E') - (E - E'))))) := by
+  rw [add_sub_add_comm, ← smul_sub, ← mul_sub]
+  congr 3
+  ring
+theorem wrong_lip_Phi {e : ℝ} (he : 0 ≤ e ∧ e < 1) {ω : ℂ} {Y E₁ : S ρ} {ε₁ K Wb Zb Pb Eb : ℝ} (hε : 0 ≤ ε₁)
+    (hB : ‖Bop ρ 0 ω‖ ≤ K / ρ) (hW : ∀ E ∈ closedBall E₁ ε₁, ‖Wof ρ Y E‖ ≤ Wb)
+    (hZ : ∀ E ∈ closedBall E₁ ε₁, ‖Zof ρ ω Y E‖ ≤ Zb) (hP : ∀ E ∈ closedBall E₁ ε₁, ‖Pof ρ e ω Y E‖ ≤ Pb)
+    (hE : ∀ E ∈ closedBall E₁ ε₁, ‖E‖ ≤ Eb) : ¬ (∀ E ∈ closedBall E₁ ε₁, ∀ E' ∈ closedBall E₁ ε₁,
+      ‖Phi ρ e ω Y E - Phi ρ e ω Y E'‖ ≤ qb ρ e K Wb Zb Pb Eb ε₁ * ‖E - E'‖) := by
+  have hρ := Fact.out (p := 0 < ρ)
+  intro E hE₀ E' hE'₀
+  have hc := mem_closedBall_self (x := E₁) hε
+  have hWb : 0 ≤ Wb := (norm_nonneg _).trans (hW _ hc)
+  have hZb : 0 ≤ Zb := (norm_nonneg _).trans (hZ _ hc)
+  have hPb : 0 ≤ Pb := (norm_nonneg _).trans (hP _ hc)
+  have hEb : 0 ≤ Eb := (norm_nonneg _).trans (hE _ hc)
+  have hKr : 0 ≤ K / ρ := (norm_nonneg _).trans hB
+  have hK : 0 ≤ K := by
+    have := mul_nonneg hKr hρ.le
+    rwa [div_mul_cancel₀ _ hρ.ne'] at this
+  have he0 : 0 ≤ e := he.1
+  have he1 := e1_nonneg he
+  set d := ‖E - E'‖ with hd
+  have hd0 : 0 ≤ d := norm_nonneg _
+  have hd2 : d ≤ 2 * ε₁ := by
+    rw [hd, ← dist_eq_norm]
+    calc dist E E' ≤ dist E E₁ + dist E' E₁ := dist_triangle_right _ _ _
+      _ ≤ ε₁ + ε₁ := add_le_add (mem_closedBall.1 hE₀) (mem_closedBall.1 hE'₀)
+      _ = 2 * ε₁ := by ring
+  set ν := Real.exp (ρ * ε₁) with hν
+  have hν1 : 0 ≤ ν := (Real.exp_pos _).le
+  -- ΔW
+  have hΔW : ‖Wof ρ Y E - Wof ρ Y E'‖ ≤ Wb * (ρ / 2 * d * ν) := by
+    refine (norm_Wof_sub_le Y E E' (le_refl d)).trans ?_
+    refine mul_le_mul (hW _ hE'₀) ?_ (by positivity) hWb
+    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by nlinarith)) (by positivity)
+  -- ΔZ
+  have hΔZ : ‖Zof ρ ω Y E - Zof ρ ω Y E'‖ ≤ 1 / 2 * K * ν * Wb * d := by
+    unfold Zof
+    rw [← map_sub]
+    calc ‖Bop ρ 0 ω (Wof ρ Y E - Wof ρ Y E')‖ ≤ ‖Bop ρ 0 ω‖ * ‖Wof ρ Y E - Wof ρ Y E'‖ := ContinuousLinearMap.le_opNorm _ _
+      _ ≤ K / ρ * (Wb * (ρ / 2 * d * ν)) := mul_le_mul hB hΔW (norm_nonneg _) hKr
+      _ = 1 / 2 * K * ν * Wb * d := by field_simp
+  -- ΔP
+  have hΔP : ‖Pof ρ e ω Y E - Pof ρ e ω Y E'‖ ≤ 1 / 2 * e * ρ * K * ν * Zb * Wb * d := by
+    rw [Pof_sub, norm_smul, norm_smul]
+    simp only [norm_div, norm_one, Complex.norm_ofNat, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg he0]
+    have h1 : ‖Zof ρ ω Y E + Zof ρ ω Y E'‖ ≤ 2 * Zb :=
+      (norm_add_le _ _).trans (by linarith [hZ _ hE₀, hZ _ hE'₀])
+    have h2 : ‖uEl ρ * ((Zof ρ ω Y E + Zof ρ ω Y E') * (Zof ρ ω Y E - Zof ρ ω Y E'))‖ ≤
+        ρ * (2 * Zb * (1 / 2 * K * ν * Wb * d)) :=
+      (norm_uEl_mul_le _).trans (mul_le_mul_of_nonneg_left
+        ((norm_mul_le _ _).trans (mul_le_mul h1 hΔZ (norm_nonneg _) (by positivity))) hρ.le)
+    calc 1 / 2 * (e * ‖uEl ρ * ((Zof ρ ω Y E + Zof ρ ω Y E') * (Zof ρ ω Y E - Zof ρ ω Y E'))‖)
+        ≤ 1 / 2 * (e * (ρ * (2 * Zb * (1 / 2 * K * ν * Wb * d)))) := by gcongr
+      _ = 1 / 2 * e * ρ * K * ν * Zb * Wb * d := by ring
+  -- Ψ
+  have hΨ : ‖(Pof ρ e ω Y E + (e1 e : ℂ) • (uEl ρ * (E * (Pof ρ e ω Y E - E)))) -
+      (Pof ρ e ω Y E' + (e1 e : ℂ) • (uEl ρ * (E' * (Pof ρ e ω Y E' - E'))))‖ ≤ qb ρ e K Wb Zb Pb Eb ε₁ * d := by
+    rw [Phi_inner_sub]
+    set ΔP := Pof ρ e ω Y E - Pof ρ e ω Y E' with hΔPdef
+    have h3 : ‖(E - E') * (Pof ρ e ω Y E - E) + E' * (ΔP - (E - E'))‖ ≤ d * (Pb + Eb) + Eb * (‖ΔP‖ + d) := by
+      refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+      · refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans
+          (add_le_add (hP _ hE₀) (hE _ hE₀))) hd0)
+      · refine (norm_mul_le _ _).trans (mul_le_mul (hE _ hE'₀) ((norm_sub_le _ _).trans (le_refl _)) (norm_nonneg _) hEb)
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg he1]
+    have h4 : ‖uEl ρ * ((E - E') * (Pof ρ e ω Y E - E) + E' * (ΔP - (E - E')))‖ ≤
+        ρ * (d * (Pb + Eb) + Eb * (‖ΔP‖ + d)) := (norm_uEl_mul_le _).trans (mul_le_mul_of_nonneg_left h3 hρ.le)
+    have h5 : e1 e * ‖uEl ρ * ((E - E') * (Pof ρ e ω Y E - E) + E' * (ΔP - (E - E')))‖ ≤
+        e1 e * (ρ * (d * (Pb + Eb) + Eb * (‖ΔP‖ + d))) := mul_le_mul_of_nonneg_left h4 he1
+    have h6 : ‖ΔP‖ ≤ 1 / 2 * e * ρ * K * ν * Zb * Wb * d := hΔP
+    unfold qb
+    nlinarith [mul_nonneg he1 hρ.le, mul_nonneg (mul_nonneg he1 hρ.le) hEb, mul_nonneg hEb hd0,
+      mul_nonneg (mul_nonneg he1 hρ.le) (mul_nonneg hEb (norm_nonneg ΔP))]
+  unfold Phi
+  rw [← map_sub]
+  exact (ContinuousLinearMap.le_opNorm _ _).trans ((mul_le_of_le_one_left (norm_nonneg _) (norm_Hop_le ρ 0 e)).trans hΨ)
+theorem wrong_continuousAt_Phi_y (e : ℝ) {x : S ρ × ℂ} (hx : x.2.re ≠ 0) (E : S ρ) : ¬ (ContinuousAt (fun y : S ρ × ℂ => Phi ρ e y.2 y.1 E) x) := by
+  have h := (differentiableAt_PhiJ (ρ := ρ) e (E, x) hx).continuousAt
+  exact h.comp (f := fun y : S ρ × ℂ => (E, y)) (continuousAt_const.prodMk continuousAt_id)
+theorem wrong_fieldContrE_of_lip {P : Set ℝ} (hP : P ⊆ Ico 0 1) {e : ℝ} (he : e ∈ P) {x : S ρ × ℂ} (hx : x.2.re ≠ 0)
+    {E₁ : S ρ} {ε₁ q : ℝ} (hq0 : 0 ≤ q) (hq : q < 1) (hε : 0 < ε₁)
+    (hLy : ∀ᶠ y in 𝓝 x, ∀ E ∈ closedBall E₁ ε₁, ∀ E' ∈ closedBall E₁ ε₁,
+      ‖Phi ρ e y.2 y.1 E - Phi ρ e y.2 y.1 E'‖ ≤ q * ‖E - E'‖)
+    (hLe : ∀ᶠ e' in 𝓝[P] e, ∀ E ∈ closedBall E₁ ε₁, ∀ E' ∈ closedBall E₁ ε₁,
+      ‖Phi ρ e' x.2 x.1 E - Phi ρ e' x.2 x.1 E'‖ ≤ q * ‖E - E'‖)
+    (hres : ‖Phi ρ e x.2 x.1 E₁ - E₁‖ < (1 - q) * ε₁) : ¬ (∃ (E₀ : S ρ) (ε : ℝ) (q' : NNReal), FieldContrE P e x E₀ ε q') := by
+  have hq1 : 0 < 1 - q := by linarith
+  have hlip : ∀ E ∈ closedBall E₁ ε₁, ∀ E' ∈ closedBall E₁ ε₁,
+      ‖Phi ρ e x.2 x.1 E - Phi ρ e x.2 x.1 E'‖ ≤ q * ‖E - E'‖ := hLy.self_of_nhds
+  set Φ := Phi ρ e x.2 x.1 with hΦ
+  have hmap : MapsTo Φ (closedBall E₁ ε₁) (closedBall E₁ ε₁) := fun E hE => by
+    rw [mem_closedBall, dist_eq_norm]
+    have h1 := hlip E hE E₁ (mem_closedBall_self hε.le)
+    have h2 : ‖E - E₁‖ ≤ ε₁ := by simpa [dist_eq_norm] using mem_closedBall.1 hE
+    calc ‖Φ E - E₁‖ = ‖(Φ E - Φ E₁) + (Φ E₁ - E₁)‖ := by congr 1; abel
+      _ ≤ ‖Φ E - Φ E₁‖ + ‖Φ E₁ - E₁‖ := norm_add_le _ _
+      _ ≤ q * ε₁ + (1 - q) * ε₁ := add_le_add (h1.trans (mul_le_mul_of_nonneg_left h2 hq0)) hres.le
+      _ = ε₁ := by ring
+  have hLip : LipschitzOnWith q.toNNReal Φ (closedBall E₁ ε₁) := by
+    refine LipschitzOnWith.of_dist_le_mul fun E hE E' hE' => ?_
+    rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal q hq0]
+    exact hlip E hE E' hE'
+  have hqn : (q.toNNReal : ℝ) < 1 := by rwa [Real.coe_toNNReal q hq0]
+  obtain ⟨E₀, hE₀, hfix⟩ := exists_fix_of_contr hqn hε x.2 x.1 hmap hLip
+  have hdist : ‖E₀ - E₁‖ < ε₁ := by
+    have h1 := hlip E₀ hE₀ E₁ (mem_closedBall_self hε.le)
+    have h3 : ‖E₀ - E₁‖ ≤ q * ‖E₀ - E₁‖ + ‖Φ E₁ - E₁‖ := by
+      calc ‖E₀ - E₁‖ = ‖(Φ E₀ - Φ E₁) + (Φ E₁ - E₁)‖ := by
+            rw [sub_add_sub_cancel, show Φ E₀ = E₀ from hfix.symm]
+        _ ≤ ‖Φ E₀ - Φ E₁‖ + ‖Φ E₁ - E₁‖ := norm_add_le _ _
+        _ ≤ _ := add_le_add h1 le_rfl
+    nlinarith [norm_nonneg (E₀ - E₁)]
+  set ε := ε₁ - ‖E₀ - E₁‖ with hεdef
+  have hεpos : 0 < ε := by linarith
+  have hsub : closedBall E₀ ε ⊆ closedBall E₁ ε₁ := fun E hE => by
+    rw [mem_closedBall, dist_eq_norm] at hE ⊢
+    calc ‖E - E₁‖ = ‖(E - E₀) + (E₀ - E₁)‖ := by congr 1; abel
+      _ ≤ ‖E - E₀‖ + ‖E₀ - E₁‖ := norm_add_le _ _
+      _ ≤ ε + ‖E₀ - E₁‖ := add_le_add hE le_rfl
+      _ = ε₁ := by rw [hεdef]; ring
+  have hmapsto : ∀ (Ψ : S ρ → S ρ), (∀ E ∈ closedBall E₁ ε₁, ∀ E' ∈ closedBall E₁ ε₁, ‖Ψ E - Ψ E'‖ ≤ q * ‖E - E'‖) →
+      ‖Ψ E₀ - E₀‖ < (1 - q) * ε → MapsTo Ψ (closedBall E₀ ε) (closedBall E₀ ε) := fun Ψ hΨ hr E hE => by
+    rw [mem_closedBall, dist_eq_norm] at hE ⊢
+    have h1 := hΨ E (hsub (by simpa [dist_eq_norm] using hE)) E₀ hE₀
+    calc ‖Ψ E - E₀‖ = ‖(Ψ E - Ψ E₀) + (Ψ E₀ - E₀)‖ := by congr 1; abel
+      _ ≤ ‖Ψ E - Ψ E₀‖ + ‖Ψ E₀ - E₀‖ := norm_add_le _ _
+      _ ≤ q * ε + (1 - q) * ε := add_le_add (h1.trans (mul_le_mul_of_nonneg_left hE hq0)) hr.le
+      _ = ε := by ring
+  have hlipsub : ∀ (Ψ : S ρ → S ρ), (∀ E ∈ closedBall E₁ ε₁, ∀ E' ∈ closedBall E₁ ε₁, ‖Ψ E - Ψ E'‖ ≤ q * ‖E - E'‖) →
+      LipschitzOnWith q.toNNReal Ψ (closedBall E₀ ε) := fun Ψ hΨ => by
+    refine LipschitzOnWith.of_dist_le_mul fun E hE E' hE' => ?_
+    rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal q hq0]
+    exact hΨ E (hsub hE) E' (hsub hE')
+  have hr0 : 0 < (1 - q) * ε := mul_pos hq1 hεpos
+  have hfix' : Phi ρ e x.2 x.1 E₀ = E₀ := hfix.symm
+  have hcy : ∀ᶠ y in 𝓝 x, ‖Phi ρ e y.2 y.1 E₀ - E₀‖ < (1 - q) * ε := by
+    have h := (continuousAt_Phi_y e hx E₀).tendsto
+    rw [hfix'] at h
+    exact (tendsto_iff_norm_sub_tendsto_zero.1 h).eventually_lt_const hr0
+  have hce : ∀ᶠ e' in 𝓝[P] e, ‖Phi ρ e' x.2 x.1 E₀ - E₀‖ < (1 - q) * ε := by
+    have h := (((continuousOn_Phi x.2 x.1 E₀).mono hP) e he).tendsto
+    rw [hfix'] at h
+    exact (tendsto_iff_norm_sub_tendsto_zero.1 h).eventually_lt_const hr0
+  refine ⟨E₀, ε, q.toNNReal, ⟨⟨hx, hqn, hεpos, hfix, ?_⟩, ?_⟩⟩
+  · filter_upwards [hLy, hcy] with y hy hy'
+    exact ⟨hmapsto _ hy hy', hlipsub _ hy⟩
+  · filter_upwards [hLe, hce] with e' hy hy'
+    exact ⟨hmapsto _ hy hy', hlipsub _ hy⟩
+end DSS.NKAlgebra
+namespace DSS.NKAlgebra
 variable {ρ : ℝ} [Fact (0 < ρ)]
-theorem wrong_reflOdd_real_smul (r : ℝ) (x : EOdd ρ) : ¬ (reflOdd (r • x) = r • reflOdd x) := by
-  rw [RCLike.real_smul_eq_coe_smul (K := ℂ), RCLike.real_smul_eq_coe_smul (K := ℂ), map_smulₛₗ]
-  simp
-theorem wrong_reflOdd_chebPoly (K : ℕ) (c : ℕ → EOdd ρ) (hc : ∀ k, reflOdd (c k) = c k) (a b e : ℝ) : ¬ (reflOdd (chebPoly K c a b e) = chebPoly K c a b e) := by
-  unfold chebPoly
-  rw [map_sum]
-  exact Finset.sum_congr rfl fun k _ => by rw [reflOdd_real_smul, hc]
-theorem wrong_join_le (x y : EOdd ρ) {yb g : ℝ} (hY : ‖(thetaX ρ (x : XP ρ)).1 - (thetaX ρ (y : XP ρ)).1‖ ≤ yb)
-    (hω : ‖omegaR x - omegaR y‖ ≤ g) : ¬ (dist x y ≤ yb + g) := by
-  rw [dist_eq_parts]; exact add_le_add hY hω
-theorem wrong_inf_zero_eq_branch {E : Type*} [NormedAddCommGroup E] {F : E → E} {xi x₁ z zi : E}
-    (hz : UniqueZero F x₁ (box1.r : ℝ) z) (hzi : UniqueZero F xi (inf.r : ℝ) zi)
-    (hd : dist xi x₁ ≤ (box1.r : ℝ) - inf.r) : ¬ (zi = z) := by
-  refine (hz.2.2 zi ?_ hzi.2.1)
-  rw [mem_closedBall]
-  calc dist zi x₁ ≤ dist zi xi + dist xi x₁ := dist_triangle _ _ _
-    _ ≤ inf.r + ((box1.r : ℝ) - inf.r) := add_le_add (mem_closedBall.1 hzi.1) hd
-    _ = box1.r := by ring
-end DSS.NKCenters
-namespace DSS.NKCenters
-open Metric Set DSS.NKAlgebra DSS.NKConcrete DSS.NKCert DSS.NKBox DSS.NKStored DSS.NKCenterData DSS.NKNumbers
-  DSS.NKCertificate DSS.NKReal Polynomial.Chebyshev
+theorem wrong_norm_Bop_near {ω₀ : ℝ} (hω₀ : ω₀ ≠ 0) {ω : ℂ} {s : ℝ} (hs : s < 1) (hω : ‖ω - (ω₀ : ℂ)‖ ≤ s * |ω₀|) : ¬ (‖Bop ρ 0 ω‖ ≤ 1 / ρ * (1 / (1 - s))) := by
+  have hρ := Fact.out (p := 0 < ρ)
+  have hω0 : 0 < |ω₀| := abs_pos.2 hω₀
+  have hs0 : 0 ≤ s := by
+    by_contra h
+    push Not at h
+    nlinarith [norm_nonneg (ω - (ω₀ : ℂ))]
+  have hre : ω.re ≠ 0 := by
+    intro h0
+    have h1 : |ω₀| ≤ ‖ω - (ω₀ : ℂ)‖ := by
+      have := Complex.abs_re_le_norm (ω - (ω₀ : ℂ))
+      simpa [h0, abs_sub_comm] using this
+    nlinarith
+  have hC : 0 < 1 - s := by linarith
+  have hrr : ‖rr aB ω‖ ≤ 1 / (1 - s) := by
+    refine BoundedContinuousFunction.norm_le (by positivity) |>.2 fun p => ?_
+    rw [rr_apply aB aB_nonneg ω hre]
+    unfold rrf
+    set a := aB p with ha
+    have ha0 : 0 ≤ a := aB_nonneg p
+    set D := (a : ℂ) + Complex.I * (p.2 : ℂ) * ω with hD
+    set D₀ := (a : ℂ) + Complex.I * (p.2 : ℂ) * (ω₀ : ℂ) with hD₀
+    have h1 : ‖D - D₀‖ ≤ s * ‖D₀‖ := by
+      have : D - D₀ = Complex.I * (p.2 : ℂ) * (ω - (ω₀ : ℂ)) := by rw [hD, hD₀]; ring
+      rw [this, norm_mul, norm_mul, Complex.norm_I, one_mul, Complex.norm_intCast]
+      calc |(p.2 : ℝ)| * ‖ω - (ω₀ : ℂ)‖ ≤ |(p.2 : ℝ)| * (s * |ω₀|) := mul_le_mul_of_nonneg_left hω (abs_nonneg _)
+        _ = s * (|(p.2 : ℝ)| * |ω₀|) := by ring
+        _ ≤ s * ‖D₀‖ := mul_le_mul_of_nonneg_left (DSS.NKAlgebra.norm_den_ge a p.2 ω₀) hs0
+    have h2 : a ≤ ‖D₀‖ := by
+      have := Complex.abs_re_le_norm D₀
+      have hre0 : D₀.re = a := by simp [hD₀]
+      rw [hre0, abs_of_nonneg ha0] at this
+      exact this
+    have h3 : (1 - s) * ‖D₀‖ ≤ ‖D‖ := by
+      have := norm_sub_norm_le D₀ D
+      rw [norm_sub_rev] at this
+      linarith
+    rw [norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg ha0]
+    by_cases hD0 : ‖D‖ = 0
+    · rw [hD0, div_zero]; positivity
+    · have hpos : 0 < ‖D‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hD0)
+      rw [div_le_div_iff₀ hpos hC]
+      nlinarith
+  unfold Bop
+  calc ‖(shiftDown ρ 0).comp (diagA (rr aB ω))‖ ≤ ‖shiftDown ρ 0‖ * ‖diagA (rr aB ω)‖ :=
+        ContinuousLinearMap.opNorm_comp_le _ _
+    _ ≤ 1 / ρ * (1 / (1 - s)) := mul_le_mul (norm_shiftDown_le ρ 0) ((norm_diagA_le _).trans hrr) (norm_nonneg _)
+        (by positivity)
+end DSS.NKAlgebra
+namespace DSS.NKAlgebra
 variable {ρ : ℝ} [Fact (0 < ρ)]
-theorem wrong_box_r_lt_one : ¬ (box1.r < 1 ∧ box2.r < 1 ∧ box3.r < 1 ∧ box4.r < 1) := by decide +kernel
-theorem wrong_gap_of_floor (l : List ℚ) (c : ℕ → EOdd ρ) (hω : ∀ k < l.length, omegaR (c k) = ((l.getD k 0 : ℚ) : ℂ))
-    {a b : ℝ} (hab : a < b) {r : ℚ} (hr : r < 1) (hf : 1 ≤ floor l) : ¬ (∀ e ∈ Icc a b, (r : ℝ) < |(thetaX ρ ((chebPoly l.length c a b e : EOdd ρ) : XP ρ)).2.re|) := fun e he => by
-  have h1 := floor_le l c hω hab he
-  have h2 : (1 : ℝ) ≤ ((floor l : ℚ) : ℝ) := by exact_mod_cast hf
-  have h3 : (r : ℝ) < 1 := by exact_mod_cast hr
-  exact lt_of_lt_of_le h3 (h2.trans h1)
-theorem wrong_certificate_poly
-    (cx₁ cx₂ cx₃ cx₄ : ℕ → EOdd ρ) (K₁ K₂ K₃ K₄ : ℕ) (cX₁ cX₂ cX₃ cX₄ : ℕ → EOdd ρ →L[ℂ] EOdd ρ)
-    (hω₁ : ∀ k < omega1.length, omegaR (cx₁ k) = ((omega1.getD k 0 : ℚ) : ℂ))
-    (hω₂ : ∀ k < omega2.length, omegaR (cx₂ k) = ((omega2.getD k 0 : ℚ) : ℂ))
-    (hω₃ : ∀ k < omega3.length, omegaR (cx₃ k) = ((omega3.getD k 0 : ℚ) : ℂ))
-    (hω₄ : ∀ k < omega4.length, omegaR (cx₄ k) = ((omega4.getD k 0 : ℚ) : ℂ))
-    (hr₁ : ∀ k, reflOdd (cx₁ k) = cx₁ k) (hr₂ : ∀ k, reflOdd (cx₂ k) = cx₂ k)
-    (hr₃ : ∀ k, reflOdd (cx₃ k) = cx₃ k) (hr₄ : ∀ k, reflOdd (cx₄ k) = cx₄ k)
-    (h₁ : BoxHyp (fun e => parityPres e) (Icc 0 (1 / 2000)) (chebPoly omega1.length cx₁ 0 (1 / 2000))
-      (chebPoly K₁ cX₁ 0 (1 / 2000)) (box1.R : ℝ) box1.Z box1.C box1.r)
-    (h₂ : BoxHyp (fun e => parityPres e) (Icc (1 / 2000) (13 / 10000)) (chebPoly omega2.length cx₂ (1 / 2000) (13 / 10000))
-      (chebPoly K₂ cX₂ (1 / 2000) (13 / 10000)) (box2.R : ℝ) box2.Z box2.C box2.r)
-    (h₃ : BoxHyp (fun e => parityPres e) (Icc (13 / 10000) (21 / 6250)) (chebPoly omega3.length cx₃ (13 / 10000) (21 / 6250))
-      (chebPoly K₃ cX₃ (13 / 10000) (21 / 6250)) (box3.R : ℝ) box3.Z box3.C box3.r)
-    (h₄ : BoxHyp (fun e => parityPres e) (Icc (21 / 6250) (1 / 198)) (chebPoly omega4.length cx₄ (21 / 6250) (1 / 198))
-      (chebPoly K₄ cX₄ (21 / 6250) (1 / 198)) (box4.R : ℝ) box4.Z box4.C box4.r)
-    (yGap12 : ‖(thetaX ρ ((chebPoly omega1.length cx₁ 0 (1 / 2000) (1 / 2000) : EOdd ρ) : XP ρ)).1 -
-      (thetaX ρ ((chebPoly omega2.length cx₂ (1 / 2000) (13 / 10000) (1 / 2000) : EOdd ρ) : XP ρ)).1‖ ≤ yBudget12)
-    (yGap23 : ‖(thetaX ρ ((chebPoly omega2.length cx₂ (1 / 2000) (13 / 10000) (13 / 10000) : EOdd ρ) : XP ρ)).1 -
-      (thetaX ρ ((chebPoly omega3.length cx₃ (13 / 10000) (21 / 6250) (13 / 10000) : EOdd ρ) : XP ρ)).1‖ ≤ yBudget23)
-    (yGap34 : ‖(thetaX ρ ((chebPoly omega3.length cx₃ (13 / 10000) (21 / 6250) (21 / 6250) : EOdd ρ) : XP ρ)).1 -
-      (thetaX ρ ((chebPoly omega4.length cx₄ (21 / 6250) (1 / 198) (21 / 6250) : EOdd ρ) : XP ρ)).1‖ ≤ yBudget34) : ¬ (∃ z : ℝ → EOdd ρ, ContinuousOn z (Icc 0 (1 / 198)) ∧ IsPreconnected (z '' Icc 0 (1 / 198)) ∧
-      UniqueZero (Fodd ρ 0 (parityPres 0)) (chebPoly omega1.length cx₁ 0 (1 / 2000) 0) (box1.r : ℝ) (z 0) ∧
-      ∀ e ∈ Icc (0 : ℝ) (1 / 198), RealSolution ρ e (z e)) := by
-  obtain ⟨hb1, hb2, hb3, hb4⟩ := box_r_lt_one
-  refine certificate_real _ _ _ _ _ _ _ _ h₁ h₂ h₃ h₄
-    ⟨(continuous_chebPoly _ _ _ _).continuousOn, (continuous_chebPoly _ _ _ _).continuousOn⟩
-    ⟨(continuous_chebPoly _ _ _ _).continuousOn, (continuous_chebPoly _ _ _ _).continuousOn⟩
-    ⟨(continuous_chebPoly _ _ _ _).continuousOn, (continuous_chebPoly _ _ _ _).continuousOn⟩
-    ⟨(continuous_chebPoly _ _ _ _).continuousOn, (continuous_chebPoly _ _ _ _).continuousOn⟩
-    ?_ ?_ ?_ (fun e _ => reflOdd_chebPoly _ _ hr₁ _ _ _) (fun e _ => reflOdd_chebPoly _ _ hr₂ _ _ _)
-    (fun e _ => reflOdd_chebPoly _ _ hr₃ _ _ _) (fun e _ => reflOdd_chebPoly _ _ hr₄ _ _ _)
-    (gap_of_floor omega1 cx₁ hω₁ (by norm_num) hb1 floor1) (gap_of_floor omega2 cx₂ hω₂ (by norm_num) hb2 floor2)
-    (gap_of_floor omega3 cx₃ hω₃ (by norm_num) hb3 floor3) (gap_of_floor omega4 cx₄ hω₄ (by norm_num) hb4 floor4)
-  · have := join_le _ _ yGap12 (omega_join omega1 omega2 cx₁ cx₂ hω₁ hω₂ (by norm_num : (0 : ℝ) < 1 / 2000)
-      (by norm_num : (1 / 2000 : ℝ) < 13 / 10000) (omega_gap12))
-    simpa [yBudget12] using this
-  · have := join_le _ _ yGap23 (omega_join omega2 omega3 cx₂ cx₃ hω₂ hω₃ (by norm_num : (1 / 2000 : ℝ) < 13 / 10000)
-      (by norm_num : (13 / 10000 : ℝ) < 21 / 6250) (omega_gap23))
-    simpa [yBudget23] using this
-  · have := join_le _ _ yGap34 (omega_join omega3 omega4 cx₃ cx₄ hω₃ hω₄ (by norm_num : (13 / 10000 : ℝ) < 21 / 6250)
-      (by norm_num : (21 / 6250 : ℝ) < 1 / 198) (omega_gap34))
-    simpa [yBudget34] using this
-end DSS.NKCenters
-
--- NKNodes
-set_option linter.unusedSectionVars false
-namespace DSS.NKNodes
-open Polynomial.Chebyshev Finset
-section Banach
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-theorem wrong_ez_banach {N d : ℕ} {c : ℝ} (hEZ : EhlichZellerWith N d c) (a : ℕ → V) {M : ℝ} (hM : ∀ j < N, ‖vpoly d a (node N j)‖ ≤ M)
-    {x : ℝ} (hx : |x| ≤ 1) : ¬ (‖vpoly d a x‖ * c ≤ M) := by
-  obtain ⟨g, hg1, hgx⟩ := exists_dual_vector'' ℝ (vpoly d a x)
-  have hc : ∀ y, cpoly d (fun k => g (a k)) y = g (vpoly d a y) := fun y => by
-    unfold cpoly vpoly
-    rw [map_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [map_smul, smul_eq_mul, mul_comm]
-  have h := hEZ (fun k => g (a k)) M (fun j hj => by
-    rw [hc]
-    exact ((g.le_opNorm _).trans (mul_le_of_le_one_left (norm_nonneg _) hg1)).trans (hM j hj) |>.trans' (by
-      rw [Real.norm_eq_abs])) x hx
-  rw [hc, hgx] at h
-  simpa [abs_of_nonneg (norm_nonneg _)] using h
-theorem wrong_nodes_to_box {N d : ℕ} {c : ℝ} (hEZ : EhlichZellerWith N d c) (hpos : 0 < c) (f : ℝ → V) (a : ℕ → V) {ε m : ℝ}
-    (happ : ∀ x : ℝ, |x| ≤ 1 → ‖f x - vpoly d a x‖ ≤ ε) (hnode : ∀ j < N, ‖f (node N j)‖ ≤ m) {x : ℝ} (hx : |x| ≤ 1) : ¬ (‖f x‖ ≤ (m + ε) / c + ε) := by
-  have hnodes : ∀ j < N, |node N j| ≤ 1 := fun j _ => by
-    unfold node; exact Real.abs_cos_le_one _
-  have hp : ‖vpoly d a x‖ ≤ (m + ε) / c := by
-    rw [le_div_iff₀ hpos]
-    exact ez_banach hEZ a (M := m + ε) (fun j hj => by
-      have h1 := happ (node N j) (hnodes j hj)
-      calc ‖vpoly d a (node N j)‖ ≤ ‖f (node N j)‖ + ‖f (node N j) - vpoly d a (node N j)‖ := by
-            calc ‖vpoly d a (node N j)‖ = ‖f (node N j) - (f (node N j) - vpoly d a (node N j))‖ := by congr 1; abel
-              _ ≤ _ := norm_sub_le _ _
-        _ ≤ m + ε := add_le_add (hnode j hj) h1) hx
-  calc ‖f x‖ ≤ ‖vpoly d a x‖ + ‖f x - vpoly d a x‖ := by
-        calc ‖f x‖ = ‖vpoly d a x + (f x - vpoly d a x)‖ := by congr 1; abel
-          _ ≤ _ := norm_add_le _ _
-    _ ≤ (m + ε) / c + ε := add_le_add hp (happ x hx)
-theorem wrong_tail_bound {f : ℝ → V} {a : ℕ → V} {B ϱ : ℝ} (h : ChebCoeffs f a B ϱ) (hϱ : 1 < ϱ) (d : ℕ)
-    {x : ℝ} (hx : |x| ≤ 1) : ¬ (‖f x - vpoly d a x‖ ≤ 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) := by
-  have hr0 : 0 < ϱ⁻¹ := inv_pos.2 (by linarith)
-  have hr1 : ϱ⁻¹ < 1 := inv_lt_one_of_one_lt₀ hϱ
-  have hu := (hasSum_nat_add_iff' (d + 1)).2 (h.1 x hx)
-  have hg : HasSum (fun k : ℕ => 2 * B * (ϱ⁻¹) ^ (k + (d + 1))) (2 * B * (ϱ⁻¹) ^ (d + 1) * (1 - ϱ⁻¹)⁻¹) := by
-    have := (hasSum_geometric_of_lt_one hr0.le hr1).mul_left (2 * B * (ϱ⁻¹) ^ (d + 1))
-    convert this using 1
-    funext k; ring
-  have hbd := hu.norm_le_of_bounded hg (fun k => by
-    calc ‖(T ℝ ((k + (d + 1) : ℕ) : ℤ)).eval x • a (k + (d + 1))‖ ≤ ‖a (k + (d + 1))‖ := by
-          rw [norm_smul, Real.norm_eq_abs]
-          exact mul_le_of_le_one_left (norm_nonneg _) (abs_eval_T_real_le_one _ hx)
-      _ ≤ 2 * B * (ϱ⁻¹) ^ (k + (d + 1)) := h.2 _ (by omega))
-  have hsum : f x - ∑ i ∈ range (d + 1), (T ℝ (i : ℤ)).eval x • a i = f x - vpoly d a x := rfl
-  rw [hsum] at hbd
-  refine hbd.trans (le_of_eq ?_)
-  have hϱ0 : ϱ ≠ 0 := by positivity
-  have h1 : 1 - ϱ⁻¹ = (ϱ - 1) / ϱ := by field_simp
-  rw [h1, pow_succ]
-  field_simp
-theorem wrong_nodes_to_box_series {N d : ℕ} {c : ℝ} (hEZ : EhlichZellerWith N d c) (hpos : 0 < c) {f : ℝ → V} {a : ℕ → V}
-    {B ϱ m : ℝ} (hc : ChebCoeffs f a B ϱ) (hϱ : 1 < ϱ) (hnode : ∀ j < N, ‖f (node N j)‖ ≤ m) {x : ℝ} (hx : |x| ≤ 1) : ¬ (‖f x‖ ≤ (m + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) / c + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) :=
-  nodes_to_box hEZ hpos f a (fun _ hy => tail_bound hc hϱ d hy) hnode hx
-end Banach
-end DSS.NKNodes
+theorem wrong_e1_mono {e b : ℝ} (he : 0 ≤ e) (heb : e ≤ b) (hb : b < 1) : ¬ (e1 e ≤ e1 b) := by
+  unfold e1
+  exact div_le_div₀ (he.trans heb) heb (by linarith) (by linarith)
+theorem wrong_qb_mono {e b K Wb Zb Pb Eb ε : ℝ} (he : 0 ≤ e) (heb : e ≤ b) (hb : b < 1) (hK : 0 ≤ K) (hW : 0 ≤ Wb)
+    (hZ : 0 ≤ Zb) (hP : 0 ≤ Pb) (hE : 0 ≤ Eb) : ¬ (qb ρ e K Wb Zb Pb Eb ε ≤ qb ρ b K Wb Zb Pb Eb ε) := by
+  have hρ := Fact.out (p := 0 < ρ)
+  have h1 := e1_mono he heb hb
+  have h0 : 0 ≤ e1 e := e1_nonneg ⟨he, by linarith⟩
+  have h0b : 0 ≤ e1 b := h0.trans h1
+  unfold qb
+  gcongr
+theorem wrong_norm_Wof_le {Y E : S ρ} {Yb M : ℝ} (hY : ‖Y‖ ≤ Yb) (hE : ‖E‖ ≤ M) : ¬ (‖Wof ρ Y E‖ ≤ Real.exp (ρ / 2 * M) * Yb) := by
+  have hρ := Fact.out (p := 0 < ρ)
+  unfold Wof cOf
+  refine (norm_mul_le _ _).trans (mul_le_mul ?_ hY (norm_nonneg _) (Real.exp_pos _).le)
+  refine (norm_exp_le _).trans (Real.exp_le_exp.2 ?_)
+  rw [norm_smul]
+  have := (ContinuousLinearMap.le_opNorm (integ ρ 0) E).trans (mul_le_mul (norm_integ_le (ρ := ρ) (k := 0)) hE
+    (norm_nonneg _) hρ.le)
+  simp only [norm_div, norm_one, Complex.norm_ofNat]
+  linarith
+theorem wrong_norm_Zof_le {ω : ℂ} {Y E : S ρ} {Yb M K : ℝ} (hY : ‖Y‖ ≤ Yb) (hE : ‖E‖ ≤ M) (hB : ‖Bop ρ 0 ω‖ ≤ K / ρ)
+    (hK : 0 ≤ K / ρ) : ¬ (‖Zof ρ ω Y E‖ ≤ K / ρ * (Real.exp (ρ / 2 * M) * Yb)) := by
+  unfold Zof
+  exact (ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul hB (norm_Wof_le hY hE) (norm_nonneg _) hK)
+theorem wrong_norm_Pof_le {e : ℝ} (he : 0 ≤ e) {ω : ℂ} {Y E : S ρ} {Yb Zb : ℝ} (hY : ‖Y‖ ≤ Yb) (hZ : ‖Zof ρ ω Y E‖ ≤ Zb) : ¬ (‖Pof ρ e ω Y E‖ ≤ 1 / 2 * (Yb ^ 2 + e * ρ * Zb ^ 2)) := by
+  have hρ := Fact.out (p := 0 < ρ)
+  unfold Pof
+  rw [norm_smul]
+  simp only [norm_div, norm_one, Complex.norm_ofNat]
+  refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
+  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+  · calc ‖Y * Y‖ ≤ ‖Y‖ * ‖Y‖ := norm_mul_le _ _
+      _ ≤ Yb ^ 2 := by nlinarith [norm_nonneg Y]
+  · rw [norm_real_smul, abs_of_nonneg he]
+    calc e * ‖uEl ρ * (Zof ρ ω Y E * Zof ρ ω Y E)‖ ≤ e * (ρ * (‖Zof ρ ω Y E‖ * ‖Zof ρ ω Y E‖)) :=
+          mul_le_mul_of_nonneg_left ((norm_uEl_mul_le _).trans (mul_le_mul_of_nonneg_left (norm_mul_le _ _) hρ.le)) he
+      _ ≤ e * ρ * Zb ^ 2 := by
+          have h0 := norm_nonneg (Zof ρ ω Y E)
+          have h2 : ‖Zof ρ ω Y E‖ * ‖Zof ρ ω Y E‖ ≤ Zb ^ 2 := (mul_le_mul hZ hZ h0 (h0.trans hZ)).trans_eq (by ring)
+          calc e * (ρ * (‖Zof ρ ω Y E‖ * ‖Zof ρ ω Y E‖)) ≤ e * (ρ * Zb ^ 2) :=
+                mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h2 hρ.le) he
+            _ = e * ρ * Zb ^ 2 := by ring
+end DSS.NKAlgebra
+namespace DSS.NKFieldWF
+open Metric Set Filter Topology DSS.NKAlgebra DSS.NKConcrete DSS.NKReal
+variable {ρ : ℝ} [Fact (0 < ρ)]
+theorem wrong_fieldWF_of_numbers {P : Set ℝ} (hP : P ⊆ Ico 0 1) {x₀ : ℝ → EOdd ρ} {r : ℝ}
+    (hgap : ∀ e ∈ P, r < |(thetaX ρ (x₀ e : XP ρ)).2.re|) (h : ∀ e ∈ P, FieldNumsAt P e (x₀ e) r) : ¬ (FieldWF P x₀ r) := by
+  intro e he x hx
+  obtain ⟨R', E₁, ε₁, K, Wb, Zb, Pb, Eb, q, hR, hε, hq0, hq1, hqb, hbd, hres⟩ := h e he
+  have hre := re_ne_zero_of_mem_ball (hgap e he) hx
+  have hd : dist x (x₀ e) ≤ r := mem_closedBall.1 hx
+  have hcoord : ‖(thetaX ρ (x : XP ρ)).1 - (thetaX ρ (x₀ e : XP ρ)).1‖ + ‖(thetaX ρ (x : XP ρ)).2 -
+      (thetaX ρ (x₀ e : XP ρ)).2‖ ≤ r := by
+    have h3 := norm_XP ρ ((x : XP ρ) - (x₀ e : XP ρ))
+    have h4 : thetaX ρ ((x : XP ρ) - (x₀ e : XP ρ)) = thetaX ρ (x : XP ρ) - thetaX ρ (x₀ e : XP ρ) := map_sub _ _ _
+    rw [h4, Prod.fst_sub, Prod.snd_sub] at h3
+    rw [← h3]
+    simpa [dist_eq_norm] using hd
+  have hlip : ∀ e' ∈ P, ∀ y : S ρ × ℂ, ‖y.1 - (thetaX ρ (x₀ e : XP ρ)).1‖ < R' →
+      ‖y.2 - (thetaX ρ (x₀ e : XP ρ)).2‖ < R' → ∀ E ∈ closedBall E₁ ε₁, ∀ E' ∈ closedBall E₁ ε₁,
+        ‖Phi ρ e' y.2 y.1 E - Phi ρ e' y.2 y.1 E'‖ ≤ q * ‖E - E'‖ := by
+    intro e' he' y hy1 hy2 E hE E' hE'
+    obtain ⟨hB, hW, hZ, hPp, hEe⟩ := hbd e' he' y hy1 hy2
+    have := lip_Phi (hP he') hε.le hB hW hZ hPp hEe E hE E' hE'
+    exact this.trans (mul_le_mul_of_nonneg_right (hqb e' he') (norm_nonneg _))
+  have hU : ∀ᶠ y in 𝓝 (thetaX ρ (x : XP ρ)), ‖y.1 - (thetaX ρ (x₀ e : XP ρ)).1‖ < R' ∧
+      ‖y.2 - (thetaX ρ (x₀ e : XP ρ)).2‖ < R' := by
+    have hopen : IsOpen {y : S ρ × ℂ | ‖y.1 - (thetaX ρ (x₀ e : XP ρ)).1‖ < R' ∧
+        ‖y.2 - (thetaX ρ (x₀ e : XP ρ)).2‖ < R'} :=
+      have hc1 : Continuous fun y : S ρ × ℂ => ‖y.1 - (thetaX ρ (x₀ e : XP ρ)).1‖ := by fun_prop
+      have hc2 : Continuous fun y : S ρ × ℂ => ‖y.2 - (thetaX ρ (x₀ e : XP ρ)).2‖ := by fun_prop
+      (isOpen_lt hc1 continuous_const).inter (isOpen_lt hc2 continuous_const)
+    refine hopen.mem_nhds ⟨?_, ?_⟩ <;> linarith [norm_nonneg ((thetaX ρ (x : XP ρ)).1 - (thetaX ρ (x₀ e : XP ρ)).1),
+      norm_nonneg ((thetaX ρ (x : XP ρ)).2 - (thetaX ρ (x₀ e : XP ρ)).2)]
+  refine fieldContrE_of_lip hP he hre hq0 hq1 hε ?_ ?_ (hres x hx)
+  · filter_upwards [hU] with y hy
+    exact hlip e he y hy.1 hy.2
+  · filter_upwards [eventually_mem_nhdsWithin] with e' he'
+    exact hlip e' he' _ hU.self_of_nhds.1 hU.self_of_nhds.2
+end DSS.NKFieldWF
 
