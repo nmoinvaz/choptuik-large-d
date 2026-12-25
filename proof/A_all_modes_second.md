@@ -161,8 +161,9 @@ it.
 1. The part beyond power J. The monodromy at J = 80 splits at J₀ into head and tail blocks (`blocks`, float64): for J₀ =
    40, 48, 56, 64 the block head-from-tail is 2.4e-8, 1.1e-11, 3.4e-15, 7.6e-19, tail-from-head 7.4e-8, 1.2e-9, 1.9e-11,
    2.4e-13 and tail-tail below 6e-17. Values below the bound 2e-8 are not resolved. This is the largest gap.
-   [A_all_modes_tail.md](A_all_modes_tail.md) bounds that part for solution 2, *conditional* on its H1 to H4: the bound
-   is 4e4 too large at J = 80, N = 61 and passes at J = 112, N = 101, for an assumed margin of 2e-8.
+   [A_all_modes_tail.md](A_all_modes_tail.md) bounds that part for solution 2, *conditional* on its H1 to H4, but not
+   well enough: the count tolerates a change of 2.3e-11, and the bound is 8.7e-4 at J = 80, N = 61 and 3.5e-11 at J =
+   126, N = 121, the largest head the stored centre allows ([review](A_all_modes_tail_review.md)).
 2. The error of the center in the closed forms. They have derivatives (iμ, ∂_u); A_all.md section 6 gives the radius in
    the ρ-norm. I took the error of each field to be as smooth as the field (1e-13). The first program's K has no
    derivatives and does not need this.

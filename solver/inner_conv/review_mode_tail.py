@@ -201,7 +201,7 @@ def cmd_direct(path):
 
 
 def stability_radius(Mq, npts=1440):
-    """min over |z| = 1 of sigma_min(z - Mq): the largest delta such that every change of norm <= delta keeps the eigenvalues of Mq off the circle (the best any weighted norm can give).
+    """min over |z| = 1 of sigma_min(z - Mq): the largest delta such that every change of norm <= delta keeps the eigenvalues of Mq off the circle (the best a weighted norm can give for a change measured in the 2-norm).
     A grid of npts and a golden-section refinement around the three lowest; float64, so good to about 1e-13 |Mq| in absolute terms"""
     from scipy.optimize import minimize_scalar
     I = np.eye(len(Mq)); f = lambda t: np.linalg.svd(np.exp(1j * t) * I - Mq, compute_uv=False)[-1]

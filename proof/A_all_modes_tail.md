@@ -5,13 +5,14 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Code: `solver
 
 **Verdict.** *Conditional*, and not enough at the blocks the count was made with. The part of the monodromy beyond power
 J and harmonic N is bounded for every theta by sums of moduli of the centre's fields and the largest eigenvalue of
-weighted Hermitian parts of the system's matrices (§3 to §6). The count needs (★) of §2. Its margin is not known for
-solution 2; 2e-8 is assumed (§2). For solution 2 (ρ = 1/36) at J = 80, N = 61 its left side is **8.7e-4**, 4e4 above the
-margin: 4.0e-5 from the powers beyond J and 8.3e-4 from the harmonics beyond N. It first passes at **J = 112, N = 101**
-(2.8e-9; J = 104 gives 2.7e-8, just above). So the count (three growing modes for solution 2) is not shown at J = 80 and
-would be, conditional on H1 to H4 and on the head's arithmetic, for a head of 113 powers and 101 harmonics. Solution 3
-(ρ = 1/45): no passing bound at J = 104 and 120, the sizes tried. Its fields fall by 0.743 per power, the weight slope
-is limited to 0.15, J = 120 gives 1.9 (§7), and the method would need J near 200, beyond the stored 130 powers.
+weighted Hermitian parts of the system's matrices (§3 to §6). The count needs (★) of §2, and **no head the stored centre
+allows satisfies it for solution 2**: the margin is 2.3e-11 ([review](A_all_modes_tail_review.md), §5), and the left
+side is 8.7e-4 at J = 80, N = 61 (4.0e-5 from the powers beyond J, 8.3e-4 from the harmonics beyond N), 2.8e-9 at J =
+112, N = 101 and 3.5e-11 at J = 126, N = 121, the largest. H3 at Q = 0.70 has no proof either (the review proves 0.80).
+So the count (three growing modes for solution 2) stays numerical evidence. The bound on ε_hh is the loose part, about
+1e6 above the measured block, and the margin is larger in other weights (§2). Solution 3 (ρ = 1/45): no passing bound at
+J = 104 and 120, the sizes tried. Its fields fall by 0.743 per power, the weight slope is limited to 0.15, J = 120 gives
+1.9 (§7), and the method would need J near 200, beyond the stored 130 powers.
 
 ## 1. Setting and hypotheses
 
@@ -23,11 +24,12 @@ E_ht, E_th, E_tt (row then column, head or tail), and ε_·· are their norm bou
 
 - **H1.** The entries of C are the ones written from the equations (`check`, §8); the evolution family exists on ℓ²;
   M is compact, with the multiplicities of the second note's §7 item 5.
-- **H2 (data).** True Y = stored Y + δ with sum_μ |δ_j| ≤ κ sum_μ |Y_j| at every power, κ = 1e-4. Only the ρ-norm radius
-  2e-15 of A_all.md §6 (solution 1) supports it, at low powers.
+- **H2 (data).** True Y = stored Y + δ with sum_μ |δ_j| ≤ κ sum_μ |Y_j| at every power, κ = 1e-4. The certificate of
+  solution 2 (radius 1.37e-20 at 1/36) gives it to power 97. Its radius put in directly serves better (review, §3).
 - **H3 (decay).** Beyond power 128 every field's sum of moduli per power falls by at least Q per power, and Y beyond
   130.
-  Measured for Y from 60 to 130: 0.685 (ρ = 1/36), 0.743 (ρ = 1/45). Q = 0.70, 0.75.
+  Measured for Y from 60 to 130: 0.685 (ρ = 1/36), 0.743 (ρ = 1/45). Q = 0.70, 0.75. Proved for ρ = 1/36: 0.80 only
+  (review, §4).
 - **H4 (arithmetic).** Float64 sums of nonnegative terms carry 1 + 1e-12 a step; `eigvalsh` is good to 1e-9.
 
 Status: the lemmas are *proved*, the numbers *conditional* on H1 to H4; nothing is sampled in theta (§4).
@@ -48,9 +50,11 @@ perturbed quotient is [[a₀ + κ_C ε_hh, ‖C‖ε_ht/τ], [τ‖C⁻¹‖ε_t
 budget}.
 ```
 
-The ε are norms in the scaled ℓ² (times the line's scale 1.08, near 1). ε_hh contains the cut in ν. The head's
-allowance 1.7e-8 for that cut (second note §5) is replaced by ε_Δ of §6. δ_budget is not known for solution 2 (no
-80-bit run at J = 80 exists). The value 2e-8 used here is assumed, not derived.
+The ε are norms in the scaled ℓ², times the line's scale 1.08, which the code leaves out: its ε_hh is 8% low, its
+product term 16%. ε_hh contains the cut in ν. The head's allowance 1.7e-8 for that cut (second note §5) is replaced by
+ε_Δ of §6. For solution 2 δ_allowed is **2.3e-11** in the weighted norm and 5.5e-11 at most in this ℓ² (an estimate in
+float64, two programs: `review_mode_tail.py margin`, `mode_margin_check.py`). With the coefficient of power j taken
+times 0.8^−j the most is 3.7e-9, 67 times larger (`data/mode_margin.csv`); the ε were not bounded in that weight.
 
 ## 3. The tool: a weighted log norm
 
@@ -105,7 +109,7 @@ the least over σ ∈ {0.05, …, 0.4} of e^{−σ(N+1)} times the entry made wi
 ## 7. Numbers
 
 Solution 2, `centre_36_m131.json`: a_f = 0.3, B = 0.4, J_M = 128, 1200 cells, κ = 1e-4, Q = 0.70; I₁ = 11.2, I₂ = 14.1.
-The left side of (★); the assumed margin is 2e-8:
+The left side of (★); the margin is 2.3e-11 (§2):
 
 | J | ε_th = ε_tt | ε_ht | ε_hh² | (★) N = ∞ | N = 101 | N = 121 |
 |---|---|---|---|---|---|---|
@@ -155,8 +159,7 @@ a_f = 0.15, B = 0.2, J = 120: ε_th 1.1e-3, ε_ht 6.9e-3, ε_hh² 1.9, ε_Δ(101
 
 ## 9. Text changes for the second note (not made)
 
-1. §7 item 1: replace "the largest gap" by a pointer here: bounded, *conditional* on H1 to H4, with a head of J ≈
-   112, N ≈ 101.
+1. §7 item 1: replace "the largest gap" by a pointer here: bounded, *conditional* on H1 to H4, but not below the margin.
 2. §5, end: the 1.7e-8 for harmonics beyond 70 is replaced by ε_Δ(N) (solution 2: 3.9e-10 at N = 101).
 3. §9 table, "tail beyond the box": "not bounded" becomes "bounded by sums of moduli and a weighted log norm;
    conditional".

@@ -11,7 +11,7 @@ blind derivation; the independence is in §2. Everything below is float64 *numer
 and F9 (§1, §2); its inputs are not.
 
 - *Margin.* For solution 2 the change of the monodromy the count tolerates is **2.3e-11** (weighted norm, head J = 80,
-  |ν| ≤ 60; the same at J = 48), and **5.5e-11** at the very most by any method. The note assumes 2e-8, 870 times more
+  |ν| ≤ 60; the same at J = 48), and **5.5e-11** at the very most in this ℓ². The note assumes 2e-8, 870 times more
   (solution 1: 1.1e-7). (★) at J = 112, N = 101 is 2.8e-9, 120 times over.
 - *Head size.* With the stored 130 powers J = 126 is the largest head the method evaluates: (★) = 3.5e-11 at N = 121.
   That fails 2.3e-11 and passes 5.5e-11 only generously. J = 128 is outside the method (ε_th = 4.6).
@@ -112,12 +112,13 @@ X − MqᴴXMq/ρ′² = 1 in arb at 700 bits (own Cholesky) on the quotient as 
 | 0.9 | 0.9 | 4.4e9 | **2.29e-11** |
 | 0.95 | 0.95 | 3.0e9 | 1.65e-11 |
 
-The best any norm could give is the stability radius, min over \|z\| = 1 of σ_min(z − Mq): 1.9e-10 for the quotient by
-five, **5.5e-11** by the three closed forms (the pair stays inside Mq), 7.8e-13 for M itself (mode 0 at 1.078 sits 8%
-off the circle at condition 5e9). So δ_allowed ≤ 5.5e-11 and the weighted norm gives 2.3e-11. Also needed, not in (★):
-the oblique term, the share of the closed forms beyond J times |T₁₂| = 3.0e3: 1.8e-10 at J = 80, 7.7e-12 at 88, 6e-16 at
-112 (`oblique`), so J ≥ 88; and the head's own arithmetic: my float64 floor is 1.3e-12 and the note's 80-bit bound for
-solution 1 is 9e-9, so the head must be computed to about 128 bits.
+The best any norm could give for a change measured in this ℓ² is the stability radius, min over \|z\| = 1 of σ_min(z −
+Mq): 1.9e-10 for the quotient by five, **5.5e-11** by the three closed forms (the pair stays inside Mq), 7.8e-13 for M
+itself (mode 0 at 1.078 sits 8% off the circle at condition 5e9). So δ_allowed ≤ 5.5e-11 and the weighted norm gives
+2.3e-11. `mode_margin_check.py` (another monodromy, the change planted) gives 5.45e-11, and 3.7e-9 when power j is
+weighted by 0.8^−j. Also needed, not in (★): the oblique term, the share of the closed forms beyond J times |T₁₂| =
+3.0e3: 1.8e-10 at J = 80, 7.7e-12 at 88, 6e-16 at 112 (`oblique`), so J ≥ 88; and the head's own arithmetic: my float64
+floor is 1.3e-12 and the note's 80-bit bound for solution 1 is 9e-9, so the head must be computed to about 128 bits.
 
 (★) from `data/mode_tail.csv` and `sens` (the note's hypotheses):
 
