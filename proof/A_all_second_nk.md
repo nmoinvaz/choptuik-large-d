@@ -11,8 +11,8 @@ centre, and the runs of `nk_second.py` named below are float64 runs of the code,
 lowers it, and at ρ 1/48 the forecast has every class below 1 at block (100, 81, 80) (§4). But |A_B⁻¹| grows 10 times
 per step of 4 in 1/ρ (7.2e10, 7.5e11, 7.5e13 at 1/36, 1/40, 1/48), so the block's float64 inverse and the two float64
 rounding terms of `block_part` grow with it and the block class is 3.3, 32 and 447 at ρ 1/40, 1/44, 1/48 (§5). The
-closing needs the block inverse and those products in extended precision, which is a change in `nk_second.py` that I did
-not make.
+closing needs the block inverse and those products in extended precision. Section 8 makes that change and gives the
+full block's run; sections 1 to 7 were written before it.
 
 Code: `solver/inner_conv/second_forecast_361.py` (the forecast), `v_profile_361.py` (v from a smaller block's inverse),
 `merge_v_361.py`, `rescale_centre_361.py`. Raw output: the `p13` and `p15` folders of the review's out directory.
@@ -131,3 +131,151 @@ core (n = 7554 and n = 9374 took 794 s and 1250 s of user time and 8.2 and 11.1 
 with exit 1 on the block class, which scales from the n = 5734 value 447 to about 1300 at n = 16 465 (an extrapolation,
 not a run). The closing at ρ 1/48 certifies the centre in a smaller polydisc than `nk_point.py`'s at ρ 1/36, and
 `nk_point.py` has not been run at ρ 1/48; whether the proof needs ρ 1/36 for the second solution is not decided here.
+
+## 8. The block in double-double (`--dd`)
+
+`nk_second.py verify --dd` makes the change section 5 asks for. The float64 path is the default and prints what it
+printed before.
+
+**How the block is bounded.**
+
+- DF commutes with x(j, μ) → conj x(j, −μ), so in the coordinates x(j, ±μ) = a ± i b it is a real matrix of the same
+  size.
+- Its entries are kept in double-double. The centre's products are exact integers, α, β and ρ/p come from arb at 700
+  bits, and the products that form the Y rows take five exact and three rounded float64 products (Ozaki's splitting).
+- A is the float64 inverse, refined. The first step solves (I − R) A′ = A when a column of R = I − A DF is above 1/2,
+  which a plain step A ← A + R A does not get past. The next steps keep A as a pair of float64 matrices, until the
+  largest column of R is below 10⁻⁶.
+- R is formed by the same splitting with six float64 products. The bound of what it misses has the rounding of the
+  three rounded products (gam(n + 8) times their absolute values), of the two-sum errors, and the error of DF contracted
+  with the column sums of |A|.
+- The block class is the column norm of the computed R, plus that bound, plus the mass that leaves the block.
+- Any A gives a valid bound, so A can be kept on disk (`--keep`) and read back.
+
+The bound trusts IEEE double arithmetic, a BLAS that forms each entry as a classical sum of products (no Strassen;
+Accelerate on the runs here), python-flint and multidouble. `check_dd` recomputes three sampled columns of R and the
+worst one in arb from the centre and compares the difference with the bound.
+
+**How each part of Z and Y0 is formed.** No part of the bound uses an FFT convolution. `nk_second.py` calls
+`fftconvolve` only in its float64 operators, which find the centre and serve the `ainv` control, and in the float64
+path's probe.
+
+| part | formed by | where its rounding is counted |
+|---|---|---|
+| block | DF and R as above, from exact centre products (`fmpz_poly`, `acb_poly`) and arb α, β, ρ/p | the terms above, then a factor 1 + 10⁻⁹ |
+| window (the path sums) | direct float64 sums of nonnegative numbers (`corr`) | each input array is taken times 1 + 10⁻⁹ |
+| far j, far μ | closed forms in float64 of sums of nonnegative numbers | the same factor on each sum |
+| ω column's tail, Y0 | sums of arb upper bounds | a factor 1 + 10⁻⁹ |
+| column norms of A, K(r) | float64 sums of nonnegative numbers | a factor 1 + 10⁻⁹ |
+
+A sum of n nonnegative terms comes out low by at most n·2⁻⁵³ relative. The longest sum here has fewer than 10⁶ terms,
+so the factor 1 + 10⁻⁹ covers it.
+
+At n = 1334 the ways to form the product compare as follows (`speed_1334.log`, one thread of BLAS asked, a loaded
+machine):
+
+| way | time |
+|---|---|
+| one float64 product | 0.06 s |
+| the splitting, six float64 products (used) | 0.41 s |
+| `multidouble.dd_matmul` | 33.1 s |
+| `arb_mat` at 106 bits, scaled from 64 columns | 13 s |
+
+**Small blocks**, ρ 1/48, κ (5, 4, 16), Jw 130, Mw 1000 (`block --centre centre48_ns.json --blk=J,M,N`):
+
+| block | n | R, float64 inverse | R, A as used | rounding part | block class |
+|---|---|---|---|---|---|
+| (30, 21, 20) | 1334 | 1.204 | 6.1×10⁻¹⁰ | 1.1×10⁻⁷ | 1.2158 |
+| (60, 31, 30) | 3844 | 0.776 | 1.1×10⁻⁹ | 7.8×10⁻⁷ | 0.6449 |
+| (90, 31, 30) | 5734 | 0.703 | 1.2×10⁻⁹ | 1.2×10⁻⁶ | 0.4377 |
+
+At (90, 31, 30) the class is the forecast's leave, 0.4377, where the float64 path gives 447 (§5).
+
+**The first solution** (ρ 5/128, block (60, 51, 50), the setting of [A_all_second.md](A_all_second.md) §9) closes on
+both paths with Z 0.724332, radii [1.6788×10⁻¹⁴, 1.2589×10⁻¹⁰] and Δ = 1.6438937451253575. The block class is
+0.598720 on both, the `--dd` one higher by 2.5×10⁻¹². Y0 is 4.38×10⁻¹⁵ on both, against the 4.03×10⁻¹⁵ of that
+section; the start file of that run is not in the repository, so this one was made again (`start_first.py` in the raw
+folder).
+
+**Controls**, `block` at (30, 21, 20), each exit 1:
+
+| `--mutate=` | what it does | what fires |
+|---|---|---|
+| `dfent` | one entry of DF off by 10⁻¹⁰ relative | the arb check, difference 46 times the bound |
+| `norefine` | A left as the float64 inverse | rounding part 1.204 |
+| `noterm` | the low part of DF left out of R | the arb check, difference 1.4×10³ times the bound |
+
+**The probe** (`--probe=N`) applies DF to unit columns with its own operators and compares the norm of (I − A DF) e_k
+with the bound of that column's class. On the `--dd` path it forms its convolutions by direct sums. An FFT leaves about
+10⁻¹⁷ on block rows that hold no term, and columns of A reach 7.5×10¹³. With `fftconvolve` two columns of the full
+block read 1.0053 and 1.0041 times their bounds; with direct sums the same two read 0.9914 and 0.9979. The probe's
+limit is unchanged. Block columns are left to `check_dd`.
+
+Three controls fail it on the full block:
+
+| `--mutate=` | what it does | columns that fail |
+|---|---|---|
+| `tabs` | the path sums halved | 48, up to 2.00 times the bound |
+| `pbound` | the probe's column bounds lowered by 1% | 3, up to 1.008 times |
+| `prow` | 10⁻¹⁵ added to one block row of DG e, where A's column is largest | 33, up to 7.95 times |
+
+`prow` does not show that an error on any row would be seen. The tightest column has 5×10⁻⁵ to spare, so 10⁻¹⁵ passes
+unseen on a row whose column of A is below about 5×10¹⁰. 523 of the 16463 block rows are above that.
+
+**The centre needs one more step.** §7's `centre` command moves the block's unknowns only and leaves F near 10⁻¹⁶
+outside the block. With |A| = 1.2×10¹⁴ that gives Y0 1.5×10⁻¹⁵, and the radii polynomial needs Y0 ≤ 1.2×10⁻¹⁹.
+`second_361_run.py polish` runs Newton on the whole stored box (the block by its inverse, x −= F outside), which brings
+Y0 to 2×10⁻²³.
+
+**The full block** (100, 81, 80), n = 16464, at ρ 1/48 and κ (5, 4, 16):
+
+| class | block | window Y | window c | far j Y | far j c | far μ Y | far μ c |
+|---|---|---|---|---|---|---|---|
+| bound | 0.395322 | 0.634530 | 0.609117 | 0.386707 | 0.265613 | 0.450606 | 0.542959 |
+
+- Z = 0.634530, Y0 = 1.86×10⁻²³ and the norm of A is 7.5×10¹³. The rounding part of the block class is 2.5×10⁻⁶.
+- The radii polynomial holds on [5.31×10⁻²³, 3.98×10⁻¹⁸]. A zero lies within 5.31×10⁻²³ of the centre in the full norm,
+  and no other lies within 3.98×10⁻¹⁸.
+- In the original problem it is unique within ‖Y − Ȳ‖ + |ω − ω̄| ≤ 3.59×10⁻¹⁹.
+- Δ = 1.4960227810077374486 ± 4.7×10⁻²⁰, the certificate's enclosure.
+- `check_dd` passes, its largest difference over bound 7.4×10⁻⁶.
+
+**The join with `nk_point.py`.** That program certifies one solution at ρ 1/36. The norm at ρ 1/48 is the weaker one,
+‖Y‖ at 1/48 ≤ ‖Y‖ at 1/36, so its zero, within r_t of its centre, is within d + r_t of this centre in ‖Y‖ + |ω| at
+1/48, where d is the distance of the two centres. It is this certificate's zero when d + r_t fits inside the
+uniqueness ball. The inclusion the other way does not follow from the norms, and `nk_point.py` at 1/48 does not close
+for the same reason the float64 path here does not (Z 2.2×10⁷ on its block (60, 31), I361-second-dh370
+`s2/forecast.md`).
+
+A zero (Y, c(Y), ω) with |Y − Ȳ| + |ω − ω̄| ≤ x lies within x + κ e^(ρ(|Ȳ|+x)²/4) (ρ (2|Ȳ|+x) x |c̄|/4 + |F_c|) of the
+centre in the full norm, with κ = 16. `second_361_run.py join` evaluates this in ball arithmetic from the centre's
+integers. Here the factor over x is 11.07, so the uniqueness radius in ‖Y‖ + |ω| is rmax/11.07.
+
+`nk_point.py`'s stored run has radius 2.1×10⁻¹⁶, far wider than that. Its residual bound had two terms to remove: the
+field error AG.e, which its 128-bit fields and its series cut dN 80 leave near 6×10⁻²⁸, and the defect beyond its
+centre's harmonic 121. `second_361_run.py point 160` runs the same files with the fields at 160 bits, after a centre
+step to harmonic 131 with dN 120.
+
+At 160 bits it closes: one solution within 1.3×10⁻²⁰ of the new centre at ρ 1/36 (Z 0.6520), with
+Δ = 1.49602278100773744865 ± 8.47×10⁻²¹, the certificate's enclosure. The stored run's 1.496022781007737 ± 5.22×10⁻¹⁶
+contains it. The new centre is `centre_36_m131.json` (sha256 `59812453…214f731`), whose ω differs from the stored
+one's by 3.2×10⁻²⁷.
+
+The two programs' centres are d ≤ 2.6×10⁻²⁹ apart and r_t ≤ 1.37×10⁻²⁰. The uniqueness radius in ‖Y‖ + |ω| is at
+least 3.59×10⁻¹⁹. d + r_t fits inside it 26 times: **the two certificates hold the same solution**. r_t is taken as 1.05
+times the two digits `nk_point.py` prints, the comparison with rmax is in ball arithmetic, and the radius is rounded
+down. The join's controls (the other centre moved by 10⁻¹⁷, r_t taken 100 times larger, Δ moved by 10⁻¹²) each exit 1,
+and `nk_point.py`'s own `--mutate=shift` does not close at 160 bits.
+
+Commands, from `solver/inner_conv`, after §7's first two:
+
+```
+python3 second_361_run.py polish centre48_ns.json centre48_full.json
+MallocLargeCache=0 python3 second_361_run.py verify centre48_full.json --blk=100,81,80 --kappa=5,4,16 --Jw=130 --Mw=1000 --dd --probe=8 --out=full.json --keep=keep_full
+P="python3 second_361_run.py point 160"; C="inf 90 41 --Jc=130 --Mc=131 --rho=1/36 --M2=161 --dN=120 --dL=130"
+$P <I361-second-dh370>/s2/centre_36_big.json $C --centre=1 --save=centre_36_m131.json --goal=1e-33
+$P centre_36_m131.json $C > point_160.log
+python3 second_361_run.py join centre48_full.json full.json centre_36_m131.json point_160.log
+```
+
+On macOS `MallocLargeCache=0` halves the peak memory: the allocator otherwise keeps the large temporaries it has freed.
