@@ -280,7 +280,7 @@ def patch_hypotheses(mt, ysum_stored, om_lo=None):
     --h2=plain (default): the certificate's bound is used as it is given, |dY|_j <= R for every power j (the norm is sum |Y_(j,mu)| rho^j, so each power's sum of moduli is at most R) and |d omega| <= R, in
     the plain sums only; dZ carries the factor of B_omega, |B_omega' - B_omega| <= |d omega| / (rho omega_lo) per coefficient.  --h2=legacy: the relative form of the first version (R / plain sum of the stored power
     times the weighted sum; 1e-4 relative beyond the stored powers), kept to reproduce old runs"""
-    R = float(KW["abs"]) if "abs" in KW else None; mult = float(KW.get("tailmult", 1.0)); orig_seq = mt.sequences; plain = KW.get("h2", "plain") == "plain"
+    R = float(KW["abs"]) if "abs" in KW else None; mult = float(KW.get("tailmult", 1.0)); orig_seq = mt.sequences; plain = KW.get("h2", "plain" if om_lo is not None else "legacy") == "plain"      # a caller that gives no om_lo (review_mode_ball.py) gets the first version
     if plain and (R is None or om_lo is None): raise SystemExit("--h2=plain needs --abs (the certificate's radius) and the centre's omega")
     def slack(Ys, S, rho_):
         n = len(Ys); dl = mt.KAPPA * Ys
@@ -297,7 +297,7 @@ def patch_hypotheses(mt, ysum_stored, om_lo=None):
         DG = (np.convolve(Dc, S["Z"] + DZ)[:n] + np.convolve(S["c"], DZ)[:n]) * mt.INF; return dict(Y=dl, c=Dc, W=DW, Z=DZ, G=DG)
     def seq(F, MF_, JF, rho_, sig, n):
         tot, Ym, out = orig_seq(F, MF_, JF, rho_, sig, n); lim = JF - 2
-        if KW.get("h3", "extend") == "extend":
+        if KW.get("h3", "extend" if om_lo is not None else "legacy") == "extend":
             ext = extend_tail(out, rho_, lim, JF, n, mt.INF)
             for k in out: out[k] = ext[k]
             dl = mt.slack_series(out["Y"], dict(c=out["c"], Z=out["Z"]), rho_); tot.clear(); tot.update({k: out[k] + dl[k] for k in out}); return tot, Ym, out
