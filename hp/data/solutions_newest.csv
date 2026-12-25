@@ -32,7 +32,7 @@ fifth,68,1.6802200450,Gundlach,32 or 48,solved,own-tail solves (I1326-ladder)
 fifth,74,1.6431440885483,Gundlach,32 or 48,solved,own-tail solves (I1326-ladder)
 sixth,48,1.899172321578,Gundlach,48,solved,own-tail solves (I1326-ladder)
 sixth,50,1.8675536802823,Gundlach,64,solved,own-tail solves (I1326-ladder)
-sixth,74,1.6359689697732,Gundlach,32,solved,own-tail solves (I1326-ladder)
+sixth,74,1.6359689697732,Gundlach,32,preliminary,own-tail solves (I1326-ladder)
 seventh,74,1.632482890953,Gundlach,32,unconfirmed,own-tail solves (I1326-ladder)
 sixth,59.00000001,1.75762481324431568122649064651,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
 sixth,59.00100001,1.75761454883145579207500804025,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
@@ -50,7 +50,7 @@ sixth,62.01145049756,1.72827907687980288534504452234,Gundlach,48,solved,"march a
 sixth,62.37745049756,1.72491375952495522133654110666,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
 sixth,62.74345049756,1.72158932440393069009694441682,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
 sixth,62.97345049756,1.71952078072393932398314238695,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
-fourth,inf,1.2986141345,inner,,estimate,"fit in 1/D of ladder_high_D.csv (#1326)"
+fourth,inf,1.2986141345,inner,,estimate,fit in 1/D of ladder_high_D.csv (#1326)
 fifth,inf,1.228212,series,,preliminary,"convergent series cut at harmonic 25, which moves it by 1.9e-6 (#361)"
 second,inf,1.496022781007737,series,,solved,"nk_point.py, all harmonics (raw I361-second-dh370, #361)"
 first,inf,1.6438937451253575,series,,solved,proof/A_all.md
@@ -73,6 +73,48 @@ first,3.00503125,1.9787299711134268748,Choptuik tilted,384,solved,"stretched wal
 first,3.00496875,1.9775706896615173018,Choptuik tilted,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
 sixth,59,1.757624813346961642,Gundlach,48,solved,own-tail solves (I1326-ladder)
 sixth,63,1.719281872341486,Gundlach,48,solved,own-tail solves (I1326-ladder)
+sixth,63.0,1.71928187234148608253256720004,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,63.03225002,1.71899331608844805726392211572,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,63.047122604522,1.71886034744487612136679462107,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,63.06853383231,1.71866903445377350359009249397,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,63.089722560131,1.71847984247488646937233808216,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,63.119722560131,1.7182122014428205651827918528,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,63.179722560131,1.71767771224221806212110117724,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,63.224992635978,1.71727513760897534507912554556,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,63.271337998717,1.71686362119421414382985784611,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,63.351337998717,1.71615474650156851571295961645,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,63.511337998717,1.71474256607268356687331905079,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,63.651122178855,1.71351485231506551239386330127,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,63.772573822171,1.71245269266084533599124573882,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,63.972573822171,1.71071271725340662053790888862,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,64.242573822171,1.70838160122502850560705706626,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,64.583612513736,1.70546608186810032151773553536,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,64.837174178569,1.70331903534944244780635097277,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,65.107174178569,1.70105187684406430045172041484,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,65.275554089608,1.69964786302542024158388189025,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,65.502120661168,1.69777048440520597498253965505,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,65.740925730384,1.69580622335450126536393476632,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,65.980238318829,1.69385257868873503734108620959,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,66.222667848945,1.69188841405678223491961812717,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,66.464180580849,1.68994644427970325576183232729,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,66.706121994217,1.6880156377098573298364097402,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,66.941971148564,1.68614736764145966244030163689,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,67.171971148564,1.68433851879720142209305765603,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,67.481971148564,1.68192070687509519182870699164,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,67.821971148564,1.67929522205192141006884989467,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,68.161971148564,1.67669684321527864636176969769,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,68.501971148564,1.67412514931665069132972070529,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,68.841971148564,1.6715797280177049919850887605,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,69.181971148564,1.66906017545307768163282845647,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,69.521971148564,1.66656609601727773678884299689,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,69.861971148564,1.66409710217173069974604912887,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,70.201971148564,1.6616528142582577290611894162,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,70.541971148564,1.6592328603052588054489972616,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,70.781971148564,1.65753911018304350658330168129,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,71.031971148564,1.65578735123220883554584772364,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,71.301971148564,1.65390969184763062550926048065,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,71.571971148564,1.65204665062937648243553027421,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+sixth,71.841971148564,1.65019805615325964760167702004,Gundlach,48,solved,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
 first,3.00490625,1.9764101264856530880784608885,Choptuik tilted,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
 second,7.46875,3.973634974709797573283977,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
 second,7.4453125,3.983834007143587361637125,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
