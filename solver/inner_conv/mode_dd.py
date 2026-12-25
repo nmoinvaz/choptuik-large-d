@@ -270,12 +270,32 @@ def factor(B64, z, h, k):
     return sl.lu_factor(M, overwrite_a=True, check_finite=False), p, w
 
 
-def refine(B, B64, z0, max_factor=30, max_it=120):
+def inverse_iteration(B, B64, z0, max_it=80):
+    """inverse iteration at the fixed shift z0, each solve of (L - z0) y = x refined with the residual in double-double: the float64 block has eigenvalues of its
+    own near z0 where the double-double one has none, so plain float64 solves would not leave them. Returns the eigenvector (h, k), its eigenvalue's estimate and the steps"""
+    A, C, Q, _, d2 = B64; S, p = schur(B64, z0); lu = sl.lu_factor(S, check_finite=False); del S; N = B.N; z = [z0.real, 0.0, z0.imag, 0.0]
+
+    def solve(a, b):
+        h = sl.lu_solve(lu, a - C @ (b / p), check_finite=False); return h, (b - Q @ h) / p
+    rng = np.random.default_rng(5); x = rng.normal(size=2 * N) + 1j * rng.normal(size=2 * N); x /= np.linalg.norm(x); est = None
+    for it in range(max_it):
+        h, k = solve(x[:N], x[N:]); h, k = cfrom(h), cfrom(k)
+        for _ in range(8):
+            rh, rk = residual(B, h, k, z); dh, dk = solve(x[:N] - ctop(rh), x[N:] - ctop(rk)); h = cadd(h, cfrom(dh)); k = cadd(k, cfrom(dk))
+            if np.linalg.norm(dh) < 1e-9 * np.linalg.norm(ctop(h)): break
+        y = np.concatenate([ctop(h), ctop(k)]); old, est = est, z0 + 1 / complex(np.vdot(x, y)); x = y / np.linalg.norm(y)
+        if old is not None and abs(est - old) < 1e-8: break
+    return x[:N], x[N:], est, it + 1
+
+
+def refine(B, B64, z0, max_factor=30, max_it=120, shift=False):
     """chord Newton on (L - z) x = 0, w^H h = 1: the residual in double-double, the correction from a float64 LU that is formed again when the steps stop falling.
     Returns z (four floats), h, k (double-double), and what it saw"""
-    A, C, Q, _, d2 = B64; z0 = complex(z0); h0, k0, cond = start(B, B64, z0)
-    m = np.argmax(np.abs(h0)); ph = np.abs(h0[m]) / h0[m]; h0 = h0 * ph; k0 = k0 * ph
-    h, k = cfrom(h0), cfrom(k0); z = [z0.real, 0.0, z0.imag, 0.0]
+    A, C, Q, _, d2 = B64; z0 = complex(z0); h0, k0, cond = start(B, B64, z0); zs, its_shift = z0, 0
+    if shift:
+        h0, k0, zs, its_shift = inverse_iteration(B, B64, z0)
+    m = np.argmax(np.abs(h0)); scale = np.abs(h0[m]) / h0[m] / np.linalg.norm(h0); h0 = h0 * scale; k0 = k0 * scale
+    h, k = cfrom(h0), cfrom(k0); z = [zs.real, 0.0, zs.imag, 0.0]
     lu = None; nf = 0; steps = []; w = None; its = 0
     for its in range(max_it):
         if lu is None:
@@ -287,13 +307,16 @@ def refine(B, B64, z0, max_factor=30, max_it=120):
         g = complex(np.vdot(w, ctop(h)) - 1)
         rhf, rkf = ctop(rh), ctop(rk)
         rhs = np.concatenate([-rhf + C @ (rkf / p), [-g]])
-        sol = sl.lu_solve(lu, rhs, check_finite=False); dh, dz = sol[:-1], complex(sol[-1])
+        sol = sl.lu_solve(lu, rhs, check_finite=False)
+        if abs(sol[-1]) > 0.1: sol = sol * (0.1 / abs(sol[-1]))                                     # a step that long is not yet in the region of convergence
+        dh, dz = sol[:-1], complex(sol[-1])
         dk = (-rkf - Q @ dh + ctop(k) * dz) / p
         h = cadd(h, cfrom(dh)); k = cadd(k, cfrom(dk))
         zr = md.add(np.array([z[0]]), np.array([z[1]]), np.array([dz.real]), np.zeros(1)); zi = md.add(np.array([z[2]]), np.array([z[3]]), np.array([dz.imag]), np.zeros(1))
         z = [float(zr[0][0]), float(zr[1][0]), float(zi[0][0]), float(zi[1][0])]
         size = max(abs(dz) / (1 + abs(z[0] + 1j * z[2])), float(np.linalg.norm(dh) / np.linalg.norm(ctop(h))))
         steps.append(size)
+        if not np.isfinite(size): break
         if size < 1e-24 or (len(steps) > 3 and size < 1e-13 and size > 0.3 * steps[-3]): break       # converged, or at the floor of the double-double residual
         if not fresh and len(steps) > 2 and size > 0.1 * steps[-2]:
             if nf >= max_factor: break
@@ -302,8 +325,10 @@ def refine(B, B64, z0, max_factor=30, max_it=120):
     rh, rk = residual(B, h, k, z)
     rel = float(np.sqrt(np.linalg.norm(ctop(rh)) ** 2 + np.linalg.norm(ctop(rk)) ** 2) / np.sqrt(np.linalg.norm(ctop(h)) ** 2 + np.linalg.norm(ctop(k)) ** 2))
     zf = z[0] + 1j * z[2]
+    if not np.isfinite(zf):                                                                 # the iteration ran away: the start stands, marked
+        z, zf, steps = [z0.real, 0.0, z0.imag, 0.0], z0, steps + [float("inf")]
     info = dict(re=z[0], im=z[2], re_lo=z[1], im_lo=z[3], start_re=z0.real, start_im=z0.imag, moved=abs(zf - z0), step=steps[-1], steps=len(steps),
-                factorizations=nf, residual=rel, cond=cond, converged=bool(steps[-1] < 1e-10))
+                factorizations=nf, inverse_steps=its_shift, residual=rel, cond=cond, converged=bool(steps[-1] < 1e-10))
     return z, h, k, info
 
 
@@ -355,6 +380,10 @@ def log_f(B64, z):
     return val, float(np.sqrt(g * g2))
 
 
+class Unsettled(Exception):
+    """the determinant's argument moves too fast somewhere on the contour: an eigenvalue on it, or rounding"""
+
+
 def rescaled(B64, r, n):
     """the float64 blocks at another radial scaling (the similarity h_j -> r^j h_j, k_j -> r^j k_j): the same determinant in exact arithmetic, other roundings"""
     A, C, Q, d1, d2 = B64; rj = r ** (np.arange(len(d1)) // n); f = rj[None, :] / rj[:, None]
@@ -386,7 +415,7 @@ def winding(B64, line, om, right, other=None, symmetric=True, say_=say):
             d1, d2 = turn(a, m), turn(m, b)
             if abs(d1) < 0.7 and abs(d2) < 0.7 and abs(d1 + d2 - d) < 1e-6:
                 total += d; continue
-        if abs(b - a) < 1e-4: raise SystemExit(f"winding: the argument does not settle near {a}")
+        if abs(b - a) < 1e-4: raise Unsettled(f"winding: the argument does not settle near {a}")
         stack.append((m, b)); stack.append((a, m))
     w = total / (np.pi if symmetric else 2 * np.pi)
     noise = 0.0; worst = sorted(cache, key=lambda z: -cache[z][1])[:8]
@@ -454,15 +483,15 @@ def spectrum(path, kw, finish, float_block):
 
     pairs = []
     for z0 in floats:
-        t = time.time(); z, h, k, info = refine(B, B64, z0)
+        t = time.time(); z, h, k, info = refine(B, B64, z0, shift=z0.real < line)
         pairs.append(info); zf = info["re"] + 1j * info["im"]
         say(f"  {z0.real:+.6f}{z0.imag:+.6f}i -> {zf.real:+.15f}{zf.imag:+.15f}i  moved {info['moved']:.1e}  step {info['step']:.1e}  residual {info['residual']:.1e}  "
             f"condition {info['cond']:.1e}  {info['factorizations']} LU, {time.time() - t:.0f} s{'' if info['converged'] else '  NOT CONVERGED'}")
         if "full" in kw and abs(zf - complex(kw["full"])) < 1e-2:
             res["full_solve_difference"] = full_check(B, z, h, k); res["full_solve_of"] = [info["re"], info["im"]]
     refined = [p["re"] + 1j * p["im"] for p in pairs]
-    if mutate == "lost":
-        i = next(i for i, z in enumerate(refined) if z.real >= line and min(abs(z - a) for a in (0, 1, 2)) > 0.1); del refined[i]; del pairs[i]
+    if mutate == "lost":                                                                       # the one farthest right leaves the count; the errors of 0, 1, 2 keep it
+        del refined[max(range(len(refined)), key=lambda i: refined[i].real)]
     same = [i for i, a in enumerate(refined) if any(abs(a - b) < 1e-6 for b in refined[:i])]
     refined = [z for i, z in enumerate(refined) if i not in same]
     close = min((abs(a - b) for i, a in enumerate(refined) for b in refined[i + 1:]), default=float("inf"))
@@ -479,7 +508,12 @@ def spectrum(path, kw, finish, float_block):
     tc = float(kw.get("tj_count", tj)); n = B.n
     Bc = rescaled(B64, tc / tj, n); Bo = rescaled(B64, (tc - 0.05) / tj, n)
     say(f"winding count along Re {line} and {right:.0f} (the largest row sum of moduli plus 1), |Im| <= {om:.6f}, at the radial scaling {tc}, checked against {tc - 0.05:.2f}")
-    wn = winding(Bc, line, om, right, other=Bo, symmetric="plant" not in kw); del Bc, Bo
+    try:
+        wn = winding(Bc, line, om, right, other=Bo, symmetric="plant" not in kw)
+    except Unsettled as e:
+        say(str(e)); res["winding"] = None; say(f"total {time.time() - t0:.0f} s")
+        return finish(False, f"spectrum_J{J}_M{M}_dd" + ("_plant" if "plant" in kw else ""), res)
+    del Bc, Bo
     wn["tj_count"] = tc; res["winding"] = wn
     say(f"winding {wn['winding']:.4f} from {wn['points']} points in {time.time() - t:.0f} s: {wn['count']} eigenvalues with Re >= {line}; largest |M^-1| on the contour {wn['inverse_norm']:.1e} "
         f"at {wn['worst']}; the two scalings differ by {wn['noise']:.1e} in log f at the eight worst points")

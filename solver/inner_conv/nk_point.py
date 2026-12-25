@@ -9,7 +9,7 @@ Derivative along h:  d = H(Y1 h + Z1 dZ + R1 d),  dZ = B(W I d + c h),  dK = A_e
 What the matrices leave out is bounded with weighted norms: a path that moves the harmonic by s in all costs exp(-sigma s) times the operator's bound
 Op = |c|^2/rho + d0 (|c||W| + rho|G|)/2, d0 = (|Y1| + |Z1||c|/rho)/(1 - q), q = |Z1||W|/2 + |R1|, taken with the weights exp(sigma|mu|); powers likewise with x^j.
 
-    nk_point.py START D J M [--rho=41/1024] [--Jc=J --Mc=M] [--M2=...] [--save=FILE.json] [--centre=1] [--cut=M] [--mutate=...]      START: conv.py state or saved centre; D = inf allowed; --centre=1 stops once the centre is saved;
+    nk_point.py START D J M [--rho=41/1024] [--Jc=J --Mc=M] [--M2=...] [--save=FILE.json] [--centre=1] [--cut=M] [--mutate=...] [--trace=1]      START: conv.py state or saved centre; D = inf allowed; --centre=1 stops once the centre is saved;
 --cut=M (odd M, D = inf): the M-harmonic system of proof/A_all_truncation.md in place of the full one: every product keeps |mu| <= M + 1, c solves its projected equation, the block's M and the centre's Mc are
 cut to M, and the box of the matrices ends at M + 1; the bounds of what leaves the box are then 0 and the linearized exponential is bounded by its propagator exp(rho |E| / 2) (Norms); the output states the cut.
 --chain=1 with --cut: the rounding of the matrices is bounded column by column (weighted, gamma) as without --cut, not by one norm; needed where |X'A| is large (the second solution and the later ones).
@@ -266,6 +266,12 @@ class Point:
         for i in p: k = half[(int(jj[i]), int(m[i]))]; k2 = half[(int(jj[i]), -int(m[i]))]; full[:n, k] = -K[:, i]; full[:n, k2] = -K[g, i].conj()
         full[:n, n] = -K[:, -1]; full[np.arange(n), np.arange(n)] += 1; full[n, [half[(0, 1)], half[(0, -1)]]] = 1; X = np.linalg.inv(full); g = np.append(g, n); return (X + X[np.ix_(g, g)].conj()) / 2
 
+    def trace(s, what, a):
+        """--trace=1: a[j, mu] >= 0 on the center's box; its sum inside and outside the block, and by power and by |harmonic| in tens"""
+        j = np.arange(s.Jc + 1); mu = np.abs(np.arange(-s.Mc, s.Mc + 1)); inside = (j[:, None] <= s.J) & (mu[None, :] <= s.M)
+        tens = lambda i, v: " ".join(f"{v[(i >= k) & (i < k + 10)].sum():.1e}" for k in range(0, int(i.max()) + 1, 10))
+        s.say(f"  {what}: block {a[inside].sum():.2e}, outside {a[~inside].sum():.2e}\n      by power   {tens(j, a.sum(1))}\n      by |mu|    {tens(mu, a.sum(0))}")
+
     def newton(s, full, w, Eh, goal, its):
         s.defect([[v.mid() for v in p] for p in s.real(full)], arb(w).mid(), Eh); s.st.derivative_fields(); J, M, Mc = s.J, s.M, s.Mc; dm, o1 = Mc - M, (Mc + 1) % 2
         X = s.inverse(Matrices(s.st, J, M, max(M + 14, 41), J + 6, 1e-3)); s.say("inverse of the block:", s.n + 1); past = [np.inf] * 3        # the lag of E makes the steps gain in pairs
@@ -273,6 +279,10 @@ class Point:
             size = up(sum((abs(v) for p in s.big for v in p), arb(0))); s.say(f"centre {it}: |F| {size:.1e}  Delta {float(2 * arb.pi() / s.w):.17g}")
             if size < goal or it > 8 and size > past[-3] / 1.3: break
             past.append(size); d = X @ np.array([complex(z.mid()) for z in s.inblock()] + [0]); k = 0; Ya = [list(p) for p in s.Ya]
+            if "trace" in kw:
+                F = np.array([[abs(complex(v)) for v in p] for p in s.big]); step = F.copy(); i0 = dm + (M + 1) % 2
+                step[:J + 1, i0:dm + 2 * M + 1:2] = np.abs(d[:-1]).reshape(J + 1, -1)                # inside the block the Newton step, outside it F itself
+                s.trace("|F|", F); s.trace("step", step); s.say(f"  step of omega {abs(d[-1]):.2e}")
             for j in range(s.Jc + 1):
                 for i in range(o1, 2 * Mc + 1, 2):
                     if j <= J and dm <= i <= dm + 2 * M: Ya[j][i] = Ya[j][i] - acb(float(d[k].real), float(d[k].imag)); k += 1
