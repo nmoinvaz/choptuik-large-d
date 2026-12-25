@@ -3,8 +3,11 @@
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-24 (issue #89). Status words as in
 [AGENTS.md](../AGENTS.md).
 
-**Status:** *certified* at D = 300, 1000, 10000 and 100000 (computer-assisted, with the trusted code of section 3). This
-note, the one-dimension use of the second program and the script that joins the results are **not reviewed**.
+**Status:** *certified* at D = 300, 1000, 10000 and 100000 (computer-assisted, with the trusted code of section 3), for
+the solution and not only for its center: section 2 bounds the change of c and checks the cone condition for every
+solution in the ball. The review of 2026-12-24 ([A_finite_D_review.md](A_finite_D_review.md)) covers the second
+program's use at one e, the join script as it was and the formulas of section 2. The changes made after it (section 3,
+last table) are **not reviewed**.
 
 ## In short
 
@@ -44,20 +47,64 @@ is a spherically symmetric solution of Einstein's equations with a massless scal
 with the enclosed Δ, regular at the center, smooth across its past light cone, singular at (0, 0) and the only one in
 its ball.
 
-c_max is at most the norm of the field c. At the four centers ‖c‖ is 1.52 to 1.54, and e‖c‖² is at most 7.8×10⁻³
-against ρ = 0.040. The change of c between center and solution, a distance of at most 4.1×10⁻¹³, is not bounded by any
-line of code; the condition has a factor of 5 to spare. The singularity needs Y(0, ·) ≢ 0: |Y(0, 1)| is 2.72 or 2.73.
+c_max is at most the sup of c over the ball of radius r_max around the center. `c_change_89.py` bounds it in ball
+arithmetic (python-flint, 256 bits) from the stored integer arrays of the center, with the four-row bound of the change
+of c that [A_finite_D_review.md](A_finite_D_review.md) 3 derived (*proved* by hand, there). The vector of bounds is
+*verified*: every row at the vector is strictly below the vector, and the true changes are continuous along the segment
+from the center to the solution. The μ-weighted term of ΔZ is bounded by the column bound along the shift in θ, so no
+tail of c in harmonics is needed. Then e m² < ρ is tested for the bound m = ‖c‖ + ‖Δc‖, in ball arithmetic there and
+again in exact fractions by `nk_box_second_point.py`.
+
+| D | r_max | ‖Δc‖ ≤ | m ≤ | e m² ≤ | ρ / (e m²) |
+|---|---|---|---|---|---|
+| 100000 | 3.765×10⁻¹⁰ | 1.501×10⁻¹⁰ | 1.536706 | 2.362×10⁻⁵ | 1695 |
+| 10000 | 3.468×10⁻¹⁰ | 1.450×10⁻¹⁰ | 1.536317 | 2.361×10⁻⁴ | 170 |
+| 1000 | 1.540×10⁻¹⁰ | 9.556×10⁻¹¹ | 1.532498 | 2.353×10⁻³ | 17.0 |
+| 300 | 1.495×10⁻¹¹ | 1.886×10⁻¹¹ | 1.523104 | 7.785×10⁻³ | 5.14 |
+
+So the cone condition holds at all four D for every solution in the ball, and with it the theorem above, *certified*
+with the trusted code of section 3. The bound m is above the center's ‖c‖ by ‖Δc‖, at most 1.5×10⁻¹⁰. Each bound here is
+an upper bound by hand in ball arithmetic, not an estimate.
+
+**Checks of that bound.** `c_change_89.py --planted` (D = 300, 2 minutes) solves the fields of the equations with a
+float64 FFT solver at the center and at perturbed points and requires every actual change below the bound (largest
+actual/bound 0.318). `--selftest` does the same on four made centers, each with one term of the bound as the largest (e
+= 0.01 with Y at (0, ±1): the term nc·r of ΔZ; e = 0.45: the loop through ΔP; Y = 1: the exponential; ω₀ = 0.01: the
+change in ω). Each of `--mutate=noyc`, `noloop`, `noexp`, `now` (a term dropped), `small` and `r10` exits 1; they were
+three misses of the first planted check. At D = 300 the μ-weighted norm of c at the center is 0.905 and its bound 9.62.
+
+The singularity needs Y(0, ·) ≢ 0: |Y(0, 1)| is 2.72 or 2.73 at the center, and Y = 0 is 2.7 away from it with
+r_max ≤ 1.6×10⁻¹⁰.
 
 ## 3. What is certified, by which code
 
 | code, in `solver/inner_conv` | what it does here | review |
 |---|---|---|
-| `nk_box_second.py` (second program) | an interval of e of zero width: the certificates of section 1 | over intervals: [A_all_box_second_review.md](A_all_box_second_review.md), no wrong bound. The zero-width edit and section 14 there: none |
+| `nk_box_second.py` (second program) | an interval of e of zero width: the certificates of section 1 | over intervals: [A_all_box_second_review.md](A_all_box_second_review.md), no wrong bound. The zero-width edit and section 14 there: [A_finite_D_review.md](A_finite_D_review.md) 2, correct for a degree-0 center; its one missing guard is added below |
 | `nk_point.py` (first program) | its own certificate at the same D, rerun | [A_all_finite_review.md](A_all_finite_review.md), which calls its bounds *numerical evidence* from one reading; the code has changed since |
-| `nk_box_second_point.py` | reads both, the stored Δ and the box records; writes `data/nk_box_second_point.csv` | none |
+| `nk_box_second_point.py` | reads both, the stored Δ and the box records; writes `data/nk_box_second_point.csv` | [A_finite_D_review.md](A_finite_D_review.md) 2 and 6, as it was before the changes below |
 
 **Trusted:** python-flint 0.9.0 with FLINT 3.6.0, the standard error bound of float64 matrix products (numpy 2.5.4 with
 Apple Accelerate here) and IEEE arithmetic. The bounds are those of the reviewed notes.
+
+**Changed after the review (2026-12-25), not reviewed.** The review's six gaps are closed by these, each with a control
+that exits 1 (section 4). No record of either program was rerun, and `--check` on them gives the same
+verdicts.
+
+| change | file | what it does |
+|---|---|---|
+| change of c | `c_change_89.py` (new), used by `nk_box_second_point.py` | section 2: norms of the stored arrays as upper bounds in arb, the μ-weighted tail, a verified vector, the cone condition for the solution |
+| `distance()` | `nk_box_second_point.py` | upper bound in arb at 256 bits from exact fractions, with the slack of `pack()` (relative 2⁻¹⁰⁰, 10⁻⁴⁰ per dropped entry, 10⁻⁴⁸ on ω) added only when an input is packed; the joins are exact fractions. It replaces (1 + 10⁻⁹) and +10⁻²⁴ |
+| missing guard | `nk_box_second.py` (one line), `shift_guard_89.py` (new) | `shift_to` refuses a center of degree above 0 and zero width |
+| faults that passed | `nk_box_second_point.py --selftest` | made centers with a known distance; six faults, each exits 1 |
+| 1% error of e | `columns_89.py` (new) | the program's columns of dΦ at its e against differences of the fixed-point map at the exact e = 1/(D − 2) |
+
+What the changes do to the printed numbers (`data/nk_box_second_point.csv`, regenerated from the stored records). The
+column `norm_c` is now `c_bound`, the sup of |c| over the ball (1.5367, 1.5363, 1.5325, 1.5231 became 1.536706,
+1.536317, 1.532498, 1.523104), and `e_norm_c_squared` is `e_c_bound_squared`, equal at the printed digits. The box
+distance at D = 300 is 3.156×10⁻²⁴, not 4.156×10⁻²⁴ (the old +10⁻²⁴ is gone). No other cell moved, the distances of the
+centers included, and no verdict. The `code_sha256` of the stored box records is the hash of the file before the
+one-line guard; no computed value depends on it.
 
 **The join test** is the one `cover` uses: if ‖x̄₁ − x̄₂‖ + r_min(1) ≤ r_max(2), both balls hold the same solution.
 
@@ -66,7 +113,7 @@ Apple Accelerate here) and IEEE arithmetic. The bounds are those of the reviewed
 | 100000 | 9.9×10⁻¹² | 7.4×10⁻¹¹ | yes | yes | 2.8×10⁻¹⁶ |
 | 10000 | 1.0×10⁻¹¹ | 1.6×10⁻¹⁰ | yes | yes | 2.8×10⁻¹⁶ |
 | 1000 | 9.6×10⁻¹⁶ | 1.2×10⁻¹¹ | yes | yes | 2.6×10⁻¹⁶ |
-| 300 | 1.0×10⁻¹³ | 4.1×10⁻¹¹ | no (our ball is smaller) | yes | 4.2×10⁻²⁴ |
+| 300 | 1.0×10⁻¹³ | 4.1×10⁻¹¹ | no (our ball is smaller) | yes | 3.2×10⁻²⁴ |
 
 One direction is enough to make the two solutions equal. The Δ enclosures overlap at all four. The solution of the
 certificate over intervals of e (the box) is also the same one at all four.
@@ -94,14 +141,36 @@ On an Apple M3, one thread each: a center takes 2 to 4 minutes, a certificate 7 
 program 5 to 23 minutes. **Controls** of the last command, without `--check`. Each exits 1 and fails at all four D:
 `--mutate=stored` (stored Δ moved by 10 radii: outside), `--mutate=e` (center at e(1 + 10⁻⁶): no join, with the first
 program or the box), `--mutate=overlap` (first program's Δ moved away: the enclosures do not overlap) and
-`--mutate=cone` (‖c‖ times 100: e‖c‖² is above ρ).
+`--mutate=cone` (the norm of c times 3: e m² is above ρ at D = 300 and not at the others, so it exits 1 there).
+
+**New checks** (all from `solver/inner_conv`; each takes a `--mutate` that exits 1):
+
+```
+python3 c_change_89.py --selftest                  # four made centers, one largest term each; mutations noyc, noloop, noexp, now, small
+python3 c_change_89.py $R/I89-macm3/centre/e_300.json.gz $R/I89-macm3/box/300/interval_0_of_1.json $R/I89-macm3/nkp/c_300.json --planted
+python3 nk_box_second_point.py --selftest          # mutations nod, r09, c05, nodb, rmin, now
+python3 shift_guard_89.py                          # mutation noguard
+python3 columns_89.py 300 $R/I89-macm3/centre/e_300.json.gz $R/I89-macm3/box/300/interval_0_of_1.json   # mutation e101
+```
+
+The last takes 8 minutes: the program's columns of dΦ at its e differ from differences at the exact e = 1/298 by 3×10⁻¹⁶
+of the column's largest entry (six columns), and with e × 1.01 in `node_fields` by 2×10⁻⁵ to 3×10⁻³. The test fails
+above 10⁻⁹. It sees the review's fault N1 (e at the nodes × 1.01). It does not see N2 (b × 0.99 in `consts`), which is
+an error in a bound and not in a column; that needs a certificate run.
 
 ## 5. What is missing for Corollary C
 
-**Of what #89 asked.** Nothing on the full equations at D = 40 to 60: the lowest certified D is 279.8 here, and 200 with
-the first program alone ([A_all.md](A_all.md) 6). At D = 50 only the M = 3 truncation is certified
-([FACTORED_FORM_S.md](../notes/FACTORED_FORM_S.md) 13). That the solution is in the basin of Theorem B's construction is
-not shown. The reviews are only those marked in section 3.
+**Of what #89 asked** ("A certified enclosure of the solution and of Delta at that D, containing our double-double
+value, reviewed"). The enclosures of the solution and of Δ exist at D = 300, 1000, 10⁴ and 10⁵ and contain the
+double-double value. What the issue still lacks:
+
+1. **A D near 40 to 60.** Nothing on the full equations: the lowest certified D is 279.8 here, and 200 with the first
+   program alone ([A_all.md](A_all.md) 6). At D = 50 only the M = 3 truncation is certified
+   ([FACTORED_FORM_S.md](../notes/FACTORED_FORM_S.md) 13).
+2. **The basin of Theorem B's construction.** That the solution lies in it is not shown.
+3. **A review of the changes of section 3**, the change of c included, by someone who did not write them; the first
+   program's code at finite D has had no review since it changed.
+4. **A check of N2** (a 1% error in a bound of e inside `consts`), which only a certificate run sees.
 
 **Beyond a certificate at D = 300.** Items 1 to 7 are the links of [P7_scope.md](../notes/P7_scope.md) 1.
 
@@ -109,7 +178,7 @@ not shown. The reviews are only those marked in section 3.
 2. **Theorem B for these equations** with an explicit n₀. It is *certified* only for the one-harmonic model, which the
    solution certified here does not solve.
 3. **n₀ ≤ n at the certified D.** n₀ = e^{62.5} for M = 1, against n = 298 here.
-4. **A certified finite-D solution:** this note, at D ≥ 279.8, with the reviews of section 3.
+4. **A certified finite-D solution:** this note, at D ≥ 279.8, with the reviews of section 3 and the gaps above.
 5. **The solution lies in Theorem B's uniqueness class** at that n. Not started.
 6. **Theorem B's solutions form one branch in n.** Not stated.
 7. **Braaksma's summability theorem.** Assumed.
