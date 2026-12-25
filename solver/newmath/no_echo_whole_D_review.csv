@@ -1,0 +1,44 @@
+part,case,quantity,value,bound,verdict
+map,n=5,"dy/ds against y(y-s)(y^2+e)/(1+es^2), 20 points",3.4e-26,1e-12,ok
+map,n=996,"dy/ds against y(y-s)(y^2+e)/(1+es^2), 20 points",2.0e-24,1e-12,ok
+map,n=40000,"dy/ds against y(y-s)(y^2+e)/(1+es^2), 20 points",2.7e-22,1e-12,ok
+fault,n=4,their certificate refuses n = 4,False,False,ok
+fault,n=7,largest actual deviation / their bound,0.947,1,ok
+fault,n=7,their a_2..a_J are this file's balls,True,True,ok
+fault,n=7,bound cut to a quarter: deviation / bound,3.790,> 1,ok
+fault,n=7,J = 1.2 n: their certificate refuses,False,False,ok
+fault,n=7,a_20 term times 1+1e-6: this file's balls differ,True,True,ok
+fault,n=7,the same fault: their certificate alone says,True,(not a test),ok
+fault,n=40,largest actual deviation / their bound,0.842,1,ok
+fault,n=40,their a_2..a_J are this file's balls,True,True,ok
+fault,n=40,bound cut to a quarter: deviation / bound,3.368,> 1,ok
+fault,n=40,J = 1.2 n: their certificate refuses,False,False,ok
+fault,n=40,a_20 term times 1+1e-6: this file's balls differ,True,True,ok
+fault,n=40,the same fault: their certificate alone says,True,(not a test),ok
+fault,n=100,largest actual deviation / their bound,0.794,1,ok
+fault,n=100,their a_2..a_J are this file's balls,True,True,ok
+fault,n=100,bound cut to a quarter: deviation / bound,3.174,> 1,ok
+fault,n=100,J = 1.2 n: their certificate refuses,False,False,ok
+fault,n=100,a_20 term times 1+1e-6: this file's balls differ,True,True,ok
+fault,n=100,the same fault: their certificate alone says,True,(not a test),ok
+cover,e,32 pieces cover |e| <= 0.0317; n >= 996 inside,32,32,ok
+cover,families,"strips of y and radii without a gap, all 32 k",[],[],ok
+cover,corners,"|W| of the corners -7.25+4i, 7.25+4i; arcs reach",8.2802,8.5560,ok
+cover,outside G,boxes of |s| <= 4.5 outside G in the outer region,201460,bad: [],ok
+hand,C1,"largest |omega A|, Im z >= 0",0.57185,0.575,ok
+hand,C2,"least |omega|/n, |z| >= 1/2",0.047267,0.0465,ok
+hand,C2,"|omega A|, |omega B| on |z| = 1/2","0.2836, 0.1931","0.31, 0.2",ok
+hand,C3,"A <= 0.31/d, B <= 0.2/d",12.366,12.4,ok
+hand,C4,sqrt2 |b| with |2 - x| <= 2 + x; contraction,"0.2998, 0.306","0.3, 1",ok
+hand,C5,|omega B| where Re omega <= 0; least |1+z|,"1.229, 0.2785","1.25, 0.278",ok
+hand,C6,"end of the ray: -Re, Im, |omega|","85.844, 35.45, 92.876",">=84.6, <=36.8, >=91",ok
+hand,C7,|omega| |h+1| with the first |omega|/10 of the path,10.59,10.6,ok
+hand,C7,|omega| |h+1| with the first |omega|/20 of the path,8.99,9.12,ok
+hand,C8,|omega|^2 |E|,24.31,24.7,ok
+hand,C9,"int |E| |d omega|: quadrature, their formula","0.2654, 0.2988",0.309,ok
+hand,C10,ray + path,0.2686 + 0.2988,0.7853,ok
+ray,piece 1,"Theta - pi/4 at the middle e; their mid, bound",-0.000672,"-0.00067, 0.15204",ok
+ray,piece 37,"Theta - pi/4 at the middle e; their mid, bound",-0.016792,"-0.01679, 0.19086",ok
+ray,piece 90,"Theta - pi/4 at the middle e; their mid, bound",-0.040528,"-0.04053, 0.23585",ok
+ray,piece 127,"Theta - pi/4 at the middle e; their mid, bound",-0.057104,"-0.05711, 0.26784",ok
+ray,e=0.031623,n = 1000: Theta - pi/4 at the end of the ray,-0.057189,,ok
