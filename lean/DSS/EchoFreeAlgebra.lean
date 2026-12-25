@@ -303,6 +303,44 @@ theorem coeff_ser_echoA {n N : ℝ} (hN : N ≠ 1) (j : ℕ) (hj : (j : ℝ) ≠
     push_cast at this ⊢
     linarith
 
+/-! ### Controls -/
+
+/-- The point x = 1, c = 2, p = 1, m = 0, b = 1/2 at n = 3 satisfies E1–E4 with M = 0 (derivatives b′ = 1, c′ = −2,
+p′ = 1, m′ = −1), with β = 1/2 and Q = 1/2. -/
+theorem point_eqs : Eqs 3 1 (1 / 2) 2 1 0 1 (-2) 1 (-1) := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> norm_num
+
+theorem point_M : Mc 3 1 (1 / 2) 2 1 0 = 0 := by norm_num [Mc]
+
+/-- Control (`no_echo_proof.py --mutate=eq` in spirit): S3 with N in place of 2N is false at that point. -/
+theorem S3_control : ¬ ∀ {n x b c p m b' c' p' m' : ℝ}, Eqs n x b c p m b' c' p' m' → x ≠ 0 → x - c ≠ 0 →
+    x + c ≠ 0 → Mc n x b c p m = 0 → beta x c p m ≠ 0 → 1 - QQ x c p m ≠ 0 →
+    (W x c * (W x c + 2) + kappa x c p m * (W x c + psi x c p m) ^ 2) * dpsi x c p m c' p' =
+      NN n x c p m * ((1 + W x c) * psi x c p m - W x c) * dW x c c' := by
+  intro h
+  have := h point_eqs (by norm_num) (by norm_num) (by norm_num) point_M
+    (by norm_num [beta]) (by norm_num [QQ, beta])
+  norm_num [W, kappa, QQ, beta, psi, dpsi, dW, NN] at this
+
+/-- Control: S2 with q in place of n − 1 + q is false at that point. -/
+theorem S2_control : ¬ ∀ {n x b c p m b' c' p' m' : ℝ}, Eqs n x b c p m b' c' p' m' → x ≠ 0 → x - c ≠ 0 →
+    x + c ≠ 0 → Mc n x b c p m = 0 →
+    x * dqq x c p m c' p' m' = qq x c p m * (p ^ 2 + m ^ 2 - qq x c p m) := by
+  intro h
+  have := h point_eqs (by norm_num) (by norm_num) (by norm_num) point_M
+  norm_num [dqq, qq] at this
+
+/-- Control: S7 with the sign of 2N flipped in the (j − 1 − 2N) a_(j−1) term is false for ψ = w, N = 1, n = 2. -/
+theorem S7_control : ¬ ∀ {n N : ℝ} {a : ℕ → ℝ}, a 0 = 0 → coeff 2 (Eser n N a) =
+    2 * (((2 : ℕ) : ℝ) - N) * a 2 + (((2 : ℕ) : ℝ) - 1 + 2 * N) * a (2 - 1) +
+      EchoFreeSigns.kap n N * EchoFreeSigns.cub a 2 := by
+  intro h
+  have ha : (fun j : ℕ => if j = 1 then (1 : ℝ) else 0) 0 = 0 := by simp
+  have h1 := h (n := 2) (N := 1) (a := fun j : ℕ => if j = 1 then (1 : ℝ) else 0) ha
+  have h2 := (coeff_ser (n := 2) (N := 1) (a := fun j : ℕ => if j = 1 then (1 : ℝ) else 0) ha).2.2 2 le_rfl
+  rw [h1] at h2
+  norm_num [EchoFreeSigns.kap] at h2
+
 end
 
 end DSS.EchoFreeAlgebra
