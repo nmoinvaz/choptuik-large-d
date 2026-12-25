@@ -153,6 +153,11 @@ def show(rows):
               + (f"   solved: Delta {r['Delta_solved']} A {r['A_solved']}" if r.get("Delta_solved") else ""))
 
 
+def out_path(o, name):
+    """--out, or the CSV of data/, which a --mutate run does not write"""
+    return o.get("out") or (os.devnull if o.get("mutate") else os.path.join(DATA, name))
+
+
 def selftest(mutate):
     """a made table: every quantity a cubic in 1/(n + 1)"""
     mp.mp.dps = 30
@@ -198,7 +203,7 @@ def smooth(o):
             miss = pred - d
             worst[s] = max(worst.get(s, 0), abs(miss))
             rows.append(dict(solution=s, D=f"{D:g}", M=v[0], released=v[1], Delta=mp.nstr(d, 16), misfit=mp.nstr(miss, 3), last_step=r["step"]))
-    with open(o.get("out", os.path.join(DATA, "ladder_smooth.csv")), "w", newline="") as fh:
+    with open(out_path(o, "ladder_smooth.csv"), "w", newline="") as fh:
         w = csv.DictWriter(fh, ["solution", "D", "M", "released", "Delta", "misfit", "last_step"], lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
@@ -226,7 +231,7 @@ def compare(o):
                              ladder_minus_table=mp.nstr(diff, 3), table_source=t["source"][:60]))
     cols = ["solution", "D", "ladder_M", "ladder_released", "ladder_Delta", "table_M", "table_method", "table_Delta", "ladder_minus_table",
             "table_source"]
-    with open(o.get("out", os.path.join(DATA, "ladder_compare.csv")), "w", newline="") as fh:
+    with open(out_path(o, "ladder_compare.csv"), "w", newline="") as fh:
         w = csv.DictWriter(fh, cols, lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
@@ -256,7 +261,7 @@ def null(o):
                          difference=mp.nstr(diff, 3), delta_error=r["delta_error"], within="yes" if ok else "no"))
         print(f"known at D {r['D']}: ladder minus delta_all {mp.nstr(diff, 3)}, the row's delta_error {r['delta_error']}: {'within' if ok else 'NOT within'}")
     cols = ["D", "M", "released", "ladder_Delta", "delta_all_Delta", "difference", "delta_error", "within"]
-    with open(o.get("out", os.path.join(DATA, "ladder_null.csv")), "w", newline="") as fh:
+    with open(out_path(o, "ladder_null.csv"), "w", newline="") as fh:
         w = csv.DictWriter(fh, cols, lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
@@ -278,7 +283,7 @@ def main(argv):
     ks = [int(v) for v in o.get("k", "3,4,5").split(",")]
     rows = table(rows_by_solution(), Ds, ks, o.get("mutate", ""))
     show(rows)
-    out = o.get("out", os.path.join(DATA, "ladder_pattern.csv"))
+    out = out_path(o, "ladder_pattern.csv")
     with open(out, "w", newline="") as fh:
         w = csv.DictWriter(fh, COLS, lineterminator="\n")
         w.writeheader()
