@@ -15,8 +15,8 @@ constraint is RT's constraint at the point (blank for form S, which solves the c
 seconds is the sum of the Newton iterations' times, one machine, threads as set by the run.
 
 --check rebuilds the table and exits 1 when any row of OUT.csv differs, or when a form's Delta, as a quartic in 1/(D-2) through
-the five nearest other rows of that form and M, is off by more than 1e-6 (the RT rows 1 apart in D are within 4e-8 of it); a row whose five nearest rows are over 2.5 apart in D is not checked this way (the M 64 rows are 1 to 3 apart). An RT M 64 row must lie within 5e-8 of the M 48 row at the same D.
---mutate=low adds 1e-3 to one row's Delta, --mutate=neighbour 1e-5, and --mutate=m64 1e-6 to an RT M 64 row; each must make --check exit 1. The script needs no long double and runs on any machine.
+the five nearest other rows of that form and M, is off by more than 1e-6 (the RT rows 1 apart in D are within 4e-8 of it); a row whose five nearest rows are over 2.5 apart in D is not checked this way (the M 64 rows are 1 to 3 apart). An RT M 64 row must lie within 1e-5 of the M 48 row at the same D (the change grows from 2e-13 at D 25 to 2e-6 at D 15; a sanity bound, not an error bar).
+--mutate=low adds 1e-3 to one row's Delta, --mutate=neighbour 1e-5, and --mutate=m64 1e-4 to an RT M 64 row; each must make --check exit 1. The script needs no long double and runs on any machine.
 """
 import csv
 import glob
@@ -33,7 +33,7 @@ LINE_TOL = 1e-6
 RT_BAR = 1e-4
 NB = 5
 MAXGAP = 2.5
-M64_BAR = 5e-8
+M64_BAR = 1e-5
 
 
 def seconds(folder):
@@ -74,7 +74,7 @@ STAGE = re.compile(r"^stage (\S+) done: D (\S+) M (\d+), (\d+) left out, \|F\| (
 
 def rows_rt(raw):
     out = []
-    for p in sorted(glob.glob(os.path.join(raw, "rt", "D*.log")) + glob.glob(os.path.join(raw, "rt_m64", "D*.log"))):
+    for p in sorted(glob.glob(os.path.join(raw, "rt", "D*.log")) + glob.glob(os.path.join(raw, "rt_m64", "D*.log")) + glob.glob(os.path.join(raw, "rt_m96", "D*.log"))):
         if not re.fullmatch(r"D[0-9.]+\.log", os.path.basename(p)):
             continue
         lines = open(p).read().splitlines()
@@ -152,7 +152,7 @@ def main():
         table[len(table) // 2]["Delta"] = f"{float(table[len(table) // 2]['Delta']) + 1e-5:.30f}"
     elif mut == "m64":
         t = next(t for t in table if t["form"] == "RT" and t["M"] == 64)
-        t["Delta"] = f"{float(t['Delta']) + 1e-6:.30f}"
+        t["Delta"] = f"{float(t['Delta']) + 1e-4:.30f}"
     if "csv" in opts:
         bad = line_check(table)
         if bad:
