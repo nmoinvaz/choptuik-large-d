@@ -201,6 +201,11 @@ min.
 | start | – | – | 9e−55 | 7.2e−10 |
 | 1 | 1e−26 (`mu`) | 1.3e−4 | 6e−55 | −9.0e−11 |
 | 2 | 1e−31 (and harmonics 0.5, 1.5) | 6.5e−4 | 1.5e−54 | −2.6e−12 |
+| 3 | 1e−31 | 7.0e−12 | 5.73e−55 | −2.15e−12 |
+| 4 | 1e−34 (and harmonic 2.5) | 3.6e−5 | 7.5e−55 | −2.6e−13 |
+
+Δ is −2.6e−13 off at D 140, inside the goal of 1e−12. Harmonics 3.5 and up are still the predictor's. Their singular
+values at 0.8, 1e−36 and less, are too near what the equations' rounding leaves, 1e−37 to 1e−39.
 
 ## What fails
 

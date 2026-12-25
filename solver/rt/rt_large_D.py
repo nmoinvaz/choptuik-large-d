@@ -20,9 +20,10 @@ constants, Delta with constants of the solve's own precision, change the first m
 
 Prints the last stage of every log. Exits 1 when a run called a solve misses delta_all.csv by 1e-12 or more, has a
 constraint of 1e-12 or more, or did not end, or when the constants change Delta by 1e-17 or less at D 40.020065. The
-controls are the runs made with --mutate, those with nothing left out (--cut=1e-90), the start from farther points (far20)
-and the walk's D 140, where mu itself is left out: it exits 1 when one passes. The script's own controls must exit 1: ref moves the reference by 2e-12, dirs reads
-the controls as solves."""
+controls are the runs made with --mutate, those with nothing left out (--cut=1e-90), the start from farther points
+(far20) the walk's D 140, where mu itself is left out, and the first round of the loop at D 140, where harmonics 0.5
+and 1.5 are: it exits 1 when one passes. The script's own controls must exit 1: ref moves the reference by 2e-12, dirs
+reads the controls as solves."""
 import csv
 import glob
 import os
@@ -40,7 +41,7 @@ import dd_parts  # noqa: E402
 OUT = os.path.join(HERE, "data", "rt_large_D.csv")
 CONSTANTS = os.path.join(HERE, "data", "rt_constants.csv")
 # the programs whose constants have the solve's precision
-NEW = ("n", "r", "s", "t", "u", "w", "x", "y", "z")
+NEW = ("n", "q", "r", "s", "t", "u", "w", "x", "y", "z")
 COLUMNS = ["log", "start", "control", "D", "M", "precision", "cut", "left_out", "undetermined", "F", "constraint", "top_harmonics", "Delta",
            "measured_difference", "ref_err", "cut_spread", "first_order_estimate", "stage_ends", "seconds", "memory_MB"]
 STAGE = re.compile(r"^stage (\S+) (done|NOT done): D (\S+) M (\d+), (\d+) left out, \|F\| (\S+); Delta (\S+); constraint (\S+), "
@@ -175,9 +176,9 @@ def main():
 
 
 # the runs the note calls solved, those that must be there, and the controls without a --mutate
-SOLVED = re.compile(r"d100_(dd|mapped_qd)|n_[\d.]+(_p|_d|_e|_low|_24|_48)?_qd")
-NEEDED = ["d100_dd", "d100_mapped_qd"] + [f"n_{d}_qd" for d in ("15.5", "20.043653", "30.464812", "40.020065", "63.70336", "100")]
-FAR = ["far20_dd", "n_140_qd"]
+SOLVED = re.compile(r"d100_(dd|mapped_qd)|n_[\d.]+(_p|_d|_e|_low|_24|_48)?_qd|n_\d+_c1_strong")
+NEEDED = ["d100_dd", "d100_mapped_qd"] + [f"n_{d}_qd" for d in ("15.5", "20.043653", "30.464812", "40.020065", "63.70336", "100")] + ["n_140_c1_strong"]
+FAR = ["far20_dd", "n_140_qd", "n_140_r1_strong"]
 
 if __name__ == "__main__":
     sys.exit(main())
