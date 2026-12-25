@@ -2,15 +2,18 @@
 """no_echo_large_D_review.py [PART ...] [--mutate=sign|term|corner] [--csv=FILE]: a referee's checks of
 notes/NO_ECHO_LARGE_D.md and notes/NEW_MATH.md, sharing no code with the author's scripts.
 
-PART is algebra, members, bounds, phase or thm2; all of them without a part. Exit 1 when a check fails.
+PART is algebra, members, bounds, phase, thm1 or thm2; all of them without a part. Exit 1 when a check fails.
   algebra  sympy: the plane equation from the field equations, then (1), (2), M, (T).
   members  smooth solutions from the Taylor series at the center alone: with z = c/x, chi = psi - 1 = g(t)/z,
            t = 1/z^2, a smooth member has g analytic past the cone t = 1, so it is a zero in N of a high
            Taylor coefficient of g taken at a point t0 whose nearest singularity would be the cone.
   bounds   |a_i| <= 4/d, |b| <= 34/d, |db/de| <= 30/d, |e| and |E| on the path of step 4, at kappa 0.01, 1, 100.
   phase    formula (4), and the count of step 6 at members found by the series method.
+  thm1     Theorem 1: the identities of steps 1 and 4, the signs of part (c), and part (a) at N <= 1.
   thm2     the band of Theorem 2's step 2, its sums, and the late signs at D = 5, 13, 23, 34.
 Numerical checks in mpmath or double precision, no enclosures.
+The table of quoted numbers, from the repository root (about 3 minutes):
+    python3 solver/newmath/no_echo_large_D_review.py --csv=solver/newmath/no_echo_large_D_review.csv
 --mutate=sign flips the sign of the constant term of (1 + w) psi - w, term drops a3 from (2), corner gives the
 strip map the wrong exponent at the center; each must fail."""
 import csv
@@ -506,38 +509,106 @@ def phase():
         check(f"step 6 at the member n {n}, N {N:.9f} (L {S.L:.4f}): arg delta(wt)/pi = {v:.8f}", abs(off) < 2e-5)
 
 
+# ---------------------------------------------------------------- Theorem 1
+
+def thm1():
+    x, c, p, m, n, w, s, N = sp.symbols("x c p m n w psi N")
+    zero = lambda e: sp.simplify(sp.together(e)) == 0
+    q = ((x - c) * p**2 + (x + c) * m**2) / x
+    dot = {x: x, c: c * q, p: c * (q * p - p + n / 2 * (p + m)) / (x - c), m: c * (-q * m + m - n / 2 * (p + m)) / (x + c)}
+    D = lambda f: sum(sp.diff(f, v) * e for v, e in dot.items())
+    check("S2 x q' = (n - 1 + q)(p^2 + m^2 - q)", zero(D(q) - (n - 1 + q) * (p**2 + m**2 - q)))
+    ka = 2 * N / n - 1
+    Q = ka / (1 + ka)
+    bracket = w * (w + 2) + ka * (w + s)**2
+    b2 = Q / 2
+    qp = 2 * b2 * (2 * w * (1 - s) - s**2) / (w * (w + 2))
+    check("S4 1 - q = (1 - Q) bracket/(w(w+2))", zero((1 - qp) * w * (w + 2) - (1 - Q) * bracket))
+    y, chi = sp.symbols("y chi")
+    lhs = (bracket.subs({w: y - 1, s: 1 - chi}), 2 * N * ((1 + w) * s - w).subs({w: y - 1, s: 1 - chi}))
+    check("step 1: bracket = y^2 - 1 + kappa (y - chi)^2, (1+w) psi - w = 1 - y chi",
+          zero(lhs[0] - (y**2 - 1 + ka * (y - chi)**2)) and zero(lhs[1] - 2 * N * (1 - y * chi)))
+    t = (2 * N - 1) / (N - 1)
+    check("S6 kappa t^2 - (2N - 1)", zero(ka * t**2 - (2 * N - 1) - N * (2 * N - 1) * ((4 - n) * N - 2) / (n * (N - 1)**2)))
+    j = sp.Symbol("j")
+    check("step 4: (j-1)(2N-1) - (2N+1-j) = 2N(j-2)", zero((j - 1) * (2 * N - 1) - (2 * N + 1 - j) - 2 * N * (j - 2)))
+    from fractions import Fraction
+    check("step 4: R_2 = 0 at n = 3, N = 2, and R_2 > 0 at n = 2", Rk(3, 2) == 0 and Rk(2, 2) > 0)
+    for nn in (4, 5, 6, 8, 10, 14, 20, 28, 40):
+        lo = nn // 2 + 1
+        sg = [Rk(nn, k) for k in range(lo, lo + 24)]
+        same = sum(1 for u, v in zip(sg, sg[1:]) if u * v > 0)
+        row("thm1", f"D={nn + 2}", f"k in {lo}..{lo + 22} with R_k R_(k+1) > 0", same, "22 or 23")
+        check(f"(c) D {nn + 2}: R_k and R_(k+1) share a sign for {same} of 23 k from {lo}", same >= 22)
+
+    # (a): the cone at N <= 1, by the series continuation
+    mp.mp.dps = 40
+    for D_, Qv in (("3.5", "0.1"), ("3.2", "0.1"), ("3.5", "0.5"), ("4", "0.1")):
+        nn = mp.mpf(D_) - 2
+        Nv = nn / (2 * (1 - mp.mpf(Qv)))
+        out = []
+        for delta in (mp.mpf("1e-6"), mp.mpf("1e-8"), mp.mpf("1e-10")):
+            t0 = 1 - delta
+            g = walk(Nv, nn, t0, wk=30, frac=5, start=80)
+            W = 1 / mp.sqrt(t0) - 1
+            out.append((W, 1 + g * mp.sqrt(t0)))
+        ratio = [v / W for W, v in out]
+        expo = mp.log(out[2][1] / out[1][1]) / mp.log(out[2][0] / out[1][0])
+        case = f"D={D_} Q={Qv}"
+        row("thm1", case, "N", mp.nstr(Nv, 8))
+        row("thm1", case, "psi/w at 1 - c^2/x^2 = 1e-6, 1e-8, 1e-10", " ".join(mp.nstr(v, 6) for v in ratio))
+        row("thm1", case, "d ln psi / d ln w", mp.nstr(expo, 6), "1 if the scalar's derivative is finite")
+        if Nv < 1:
+            check(f"(a) fails at {case} (N {mp.nstr(Nv, 4)}): psi ~ w^{mp.nstr(expo, 4)}, psi/w = "
+                  f"{', '.join(mp.nstr(v, 4) for v in ratio)}", abs(expo - Nv) < 0.03 and ratio[2] > 2 * ratio[1])
+        else:
+            a1 = Nv / (Nv - 1)
+            check(f"(a) holds at {case} (N {mp.nstr(Nv, 4)}): psi/w = {mp.nstr(ratio[2], 6)}, a_1 = {mp.nstr(a1, 6)}",
+                  abs(ratio[2] / a1 - 1) < 0.1)
+
+
 # ---------------------------------------------------------------- Theorem 2
 
 def thm2():
     from math import factorial
-    # the sums of the band inequality
-    def Tj(j):
+    # the sums of the band inequality: p + s = l with 1 <= p, s <= m = j + 1 - l, m the largest of the three indices
+    def Tj(j, restrict=True, bound=False):
         fac = [mp.mpf(factorial(i)) for i in range(j + 2)]
         terms = []
-        for l in range(3, int(2 * (j + 1) // 3) + 1):
-            inner = mp.fsum(fac[p] * fac[l - p] for p in range(l + 1))
-            terms.append(3**l * inner * fac[j + 1 - l] / fac[j - 1])
+        for l in range(3, 2 * (j + 1) // 3 + 1):
+            m = j + 1 - l
+            top = min(l - 1, m) if restrict else l - 1
+            if bound:
+                inner = mp.mpf("3.1") * fac[l - 1] if l <= m + 1 else l * fac[l - m] * fac[m]
+            else:
+                inner = mp.fsum(fac[p] * fac[l - p] for p in range(l - top, top + 1))
+            terms.append(mp.mpf(3)**l * inner * fac[m] / fac[j - 1])
         return terms
 
     mp.mp.dps = 30
-    worst = [0, 0, 0, 0]
-    for j in list(range(300, 420)) + [600, 1000, 3000]:
-        t = Tj(j)
-        worst[0] = max(worst[0], t[0] * (j - 1))
-        worst[1] = max(worst[1], t[1] * (j - 1))
-        worst[2] = max(worst[2], mp.fsum(t[2:]) * (j - 1))
-        worst[3] = max(worst[3], mp.fsum(t) * (j - 1))
-    for name, v, b in zip(("first term", "second term", "others", "all of T_j"), worst, (167.4, 5.1, 41, 240)):
-        row("thm2", "j = 300..419, 600, 1000, 3000", f"max (j-1) {name}", mp.nstr(v, 8), b)
-    check(f"(j - 1) T_j: terms {', '.join(mp.nstr(v, 6) for v in worst)}",
-          worst[0] <= 167.45 and worst[1] <= 5.15 and worst[2] < 41 and worst[3] < 240)
+    for bound, name in ((False, "exact inner sum"), (True, "inner sum bounded by 3.1 (l-1)!")):
+        worst = [0, 0, 0, 0]
+        for j in list(range(300, 420)) + [600, 1000, 2000]:
+            t = Tj(j, bound=bound)
+            for i, v in enumerate((t[0], t[1], mp.fsum(t[2:]), mp.fsum(t))):
+                worst[i] = max(worst[i], v * (j - 1))
+        for q_, v, b in zip(("first term", "second term", "others", "all of T_j"), worst, (167.4, 5.1, 41, 240)):
+            row("thm2", f"j = 300..419, 600, 1000, 2000; {name}", f"max (j-1) {q_}", mp.nstr(v, 8), b)
+        check(f"(j - 1) T_j, {name}: terms {', '.join(mp.nstr(v, 6) for v in worst)}",
+              worst[0] <= 167.45 and worst[1] <= 5.15 and worst[2] < 41 and worst[3] < 240)
+    ends = all(max(t[2:]) <= max(t[2], t[-1]) for j in range(300, 1200, 7) for t in (Tj(j, bound=True),))
+    check("(j - 1) T_j: no middle term exceeds both end values, j = 300..1196 in steps of 7", ends)
+    loose = mp.fsum(Tj(300, restrict=False)) * 299
+    row("thm2", "j = 300, p and s not held below j+1-l", "(j-1) T_j", mp.nstr(loose, 4), 240)
+    check(f"without p, s <= j + 1 - l the bound is false: (j - 1) T_300 = {mp.nstr(loose, 4)}", loose > 240)
 
     # the band at eps = 0 and the late signs, from the cone's recursion
     mp.mp.dps = 60
-    for D in (5, 13, 23, 34):
+    for D in [d for d in range(4, 35) if d != 6]:
         n = D - 2
+        mp.mp.dps = 60
         q = mp.mpf(1) / n
-        J = 420 if D != 5 else 420
+        J = 420 if D in (5, 13, 23, 34) else 300
         a = [mp.mpf(0), mp.mpf(1)]
         T = [mp.mpf(0), mp.mpf(2)]
         T2 = [mp.mpf(0), mp.mpf(0), mp.mpf(4)]
@@ -560,13 +631,14 @@ def thm2():
         row("thm2", f"D={D}", "I0", I0)
         row("thm2", f"D={D}", "K", mp.nstr(K, 8))
         row("thm2", f"D={D}", "1 + 2880 q^3 K^2 over 2 q J at J = 300", mp.nstr(ineq / (2 * q * 300), 6), "below 1")
-        row("thm2", f"D={D}", "a_j/(a_{j-1} q j) at j = 420", mp.nstr(ratios[-1], 8), "2 to 6")
+        row("thm2", f"D={D}", f"a_j/(a_(j-1) q j) at j = {J}", mp.nstr(ratios[-1], 8), "2 to 6")
         sigma = mp.sign(a[J])
         check(f"D {D}: I0 {I0}, K {mp.nstr(K, 5)}, (1 + 2880 q^3 K^2)/(2 q 300) = {mp.nstr(ineq / (600 * q), 4)}, "
               f"band from I0 to {J}, sign of a_J {int(sigma):+d}", ineq < 2 * q * 300 and 300 >= 3 * I0 + 3 and in_band)
 
+        if D not in (5, 13, 23, 34):
+            continue
         # exact late signs R_k at N = k
-        mp.mp.dps = 60
         signs = []
         for k in range(2, 81):
             signs.append(int(mp.sign(Rk(n, k))))
@@ -592,7 +664,7 @@ def Rk(n, k):
         T.append(a[j])
 
 
-PARTS = dict(algebra=algebra, members=members, bounds=bounds, phase=phase, thm2=thm2)
+PARTS = dict(algebra=algebra, members=members, bounds=bounds, phase=phase, thm1=thm1, thm2=thm2)
 
 if __name__ == "__main__":
     for name in args or PARTS:
