@@ -1,8 +1,17 @@
 """The layer at the centre of the branch toward D = 3 (issues #1195, #1328): fields between the nodes of a state, the shape of the
 layer against eps, the size of each term of each row in it, and the identity int (s2 - s3) dxi = 2 mu ln(H1 / mu).
 
-    python3 solver/rt/rt_d3_layer.py land  STATE.rts [STATE.rts ...]     [--mutate=coef|series|tol|node] (integrator vs the stored nodes)
-    python3 solver/rt/rt_d3_layer.py shape OUT.csv STATE.rts ...         (the shape table, one row per field and eps)
+    python3 solver/rt/rt_d3_layer.py land STATE.rts ...            integrator against the stored nodes (exit 1 above 1e-8)
+    python3 solver/rt/rt_d3_layer.py shape solver/rt/data/rt_d3_layer_shape.csv STATE.rts ...   the shape table (the CSV)
+    python3 solver/rt/rt_d3_layer.py exps solver/rt/data/rt_d3_layer_shape.csv                  local exponents between neighbouring eps
+    python3 solver/rt/rt_d3_layer.py collapse|terms|reduce|identity|outer|strip STATE.rts ...    the checks of notes/LOW_D_LAYER.md
+    python3 solver/rt/rt_d3_layer.py plot solver/rt/data/rt_d3_layer_collapse.svg STATE.rts ...  the figure
+
+The STATE files are the walk's states (M 128, W form, eps 0.0332 to 0.0026, and two in the old form, `D hi lo` with w in the first
+field), not in this repository. Each check exits 1 when it fails; `--mutate=` breaks one input of each on purpose and must exit 1:
+land: coef (a coefficient of the T_4 row), series (of the series' R_2), tol (a tolerance of 1e-15); collapse: widths (the widths of the
+first eps for all); reduce: reduced (the s_2^2 term of the layer's rows dropped); identity: identity (the sign of s_3 flipped); outer: outer
+(W = a / xi planted). Needs numpy and scipy; no 80-bit np.longdouble.
 
 A state holds, on M points t_j = 2 pi j / M, d_i(t, 0) (i = 2, 3, 4), then at each node W = eps w, s_2, d_2, s_3, d_3, s_4, d_4, then
 omega_2^+, omega_2^-, omega_3^-, omega_4^- at xi = 1, then mu (rt_shoot.py). A file in the old form (`D hi lo`, w in the first field)
@@ -24,18 +33,6 @@ import rt_shoot as rs
 mut = next((a.split("=")[1] for a in sys.argv[1:] if a.startswith("--mutate=")), None)
 NAMES = ["W", "s2", "d2", "s3", "d3", "s4", "d4"]
 LAND_TOL = 1e-8  # fixed before any run: max |integrated - stored| over t, relative to the field's max |.| at that node
-
-
-def load(path):
-    """dict: eps, mu, M, nodes, d0 (3, M), nodes' fields F (K, 7, M), tail (4, M); converts the old form (w, D)"""
-    h, z = rs.read(path, W=True)
-    z = z.sum(axis=0)
-    M, K = h["M"], len(h["nodes"])
-    if h["wvars"]:
-        eps = h["eps"]
-    else:
-        eps = float(np.sqrt(h["D"] - 3 + z[0] * 0))  # D = hi + lo is summed below
-    return h, z, M, K
 
 
 def state(path):
@@ -591,6 +588,24 @@ def terms_check(files, sh, tol=0.06):
     return bad
 
 
+def strip(files, kmin=20, kmax=50):
+    """the decay of the Fourier coefficients of d3(t, 0): |c_k| ~ exp(-k delta), delta the distance in t from the real axis to the
+    nearest singularity (a fit of ln |c_k| over k in [kmin, kmax]); a measurement, with the series' radius in xi (the table's)"""
+    out = []
+    for p in sorted(files, key=lambda p: -state(p)["eps"]):
+        st = state(p)
+        c = np.abs(np.fft.fft(st["d0"][1])[1:kmax + 1]) / st["M"]
+        k = np.arange(1, kmax + 1)
+        m = (k >= kmin) & (c > 0)
+        out.append((st["eps"], -np.polyfit(k[m], np.log(c[m]), 1)[0]))
+    sel = pick([e for e, _ in out])
+    d = dict(out)
+    print("eps      delta_t   (d3(t, 0), fit over k 20..50)")
+    for e in sel:
+        print(f"{e:.5f}  {d[e]:.4f}")
+    return out
+
+
 def plot(out, files):
     """the collapse of d3 over the spaced four eps: the unscaled t-profile, the scaled t-profile and the scaled xi-profile"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "hp"))
@@ -599,7 +614,7 @@ def plot(out, files):
     S = pick(sorted(sh, reverse=True))[-4:]
     svg = Svg(1180)
     svg.text(16, 28, "The layer's d3: the profile in t and in xi, raw and scaled with its own half-widths", size=15, fill=INK, weight="bold")
-    legend(svg, 1164, 58, [(f"eps {e:.5f}", SERIES[i]) for i, e in enumerate(S)])
+    legend(svg, 1164, 46, [(f"eps {e:.5f}", SERIES[i]) for i, e in enumerate(S)])
     tf = 2 * np.pi * np.arange(TF) / TF
     panels = [("raw d3(t, xi*=0) against t - t*", "no scaling", (-1.5, 1.5), "t - t* (units of t)", "d3"),
               ("scaled: d3 hw_t against (t - t*) / hw_t", "hw_t: half width at half height", (-3, 3), "(t - t*) / hw_t", "d3 hw_t"),
@@ -642,7 +657,7 @@ def main():
     cmd = sys.argv[1]
     files = [a for a in sys.argv[2:] if not a.startswith("--")]
     bad = 0
-    if cmd not in ("land", "shape", "exps", "plot"):
+    if cmd not in ("land", "shape", "exps", "plot", "strip"):
         files.sort(key=lambda p: -state(p)["eps"])  # highest eps first
     if cmd == "land":
         worst = 0.0
@@ -668,6 +683,8 @@ def main():
         bad = identity_check(files)
     elif cmd == "outer":
         bad = outer_check(files)
+    elif cmd == "strip":
+        strip(files)
     elif cmd == "plot":
         plot(files[0], files[1:])
     sys.exit(1 if bad else 0)
