@@ -14,18 +14,23 @@ A solve on another D's quotients (<state>_lag) is not a row.
 
 Raw layout: s/<run>/<state>.npz with <state>.npz.jsonl (ladder_reduce.py's state and record; the record alone for a solve
 that only gives an error) and the run's walk.jsonl (fourth_low_walk.py's, for the seconds), and rt/<walk>/walk.csv
-(rtshoot's) for RT. A run named top<N> holds p1 up to harmonic N (ladder_reduce.py --top=N), any other run up to 23. The
+(rtshoot's) for RT. A run whose name starts top<N> holds p1 up to harmonic N (ladder_reduce.py --top=N), any other run up to 23. The
 table has one row per D and form, the solve with the highest harmonic of p1, then the most t points M, then the most free
-harmonics kf. A D solved in Gundlach's form on more than one M from 48 up has a row for each. kc is the length of the series from the center, node the first matching point, ks the length of the
+harmonics kf. A D solved in Gundlach's form on more than one M from 48 up has a row for each. kc is the length of the series from the center, node the first matching point, last the last one, ks the length of the
 horizon series.
 
-error is a change under refinement, not a bound. For Gundlach's form:
-- on 64 points or more: |Delta on 80 points - Delta on 64| at the highest D, not above the row's, where 80 were solved;
-  without one, |Delta on 64 - Delta on 48| where both were solved at the row's D, else empty. One D's step serves the D
-  above it because tail grows down D, which `table` checks on 64 points.
-- on 48 points: |Delta on 64 - Delta on 48| at the highest D, not above the row's, where both were solved; it serves
-  the D above it for the same reason.
-- below that D, solved to harmonic 33: the cut term |Delta held to harmonic 33 - Delta held to 23| (48 points) there.
+A D solved on 48 points with its last node below 0.75 and again at 0.75 or more, on the same harmonics, has one 48-point
+row. The first solve stays if the two differ by less than its stated error, which is |Delta on 64 - its Delta| at the
+highest D, not above its own, where both were solved; otherwise the second replaces it.
+
+error is a change under refinement, not a bound. In the terms below a step is taken at the highest D, not above the
+row's, where it was measured: it serves the D above because tail grows down D, which `table` checks. For Gundlach's form:
+- on 64 points or more: |Delta on 80 points - Delta on 64|, and without one |Delta on 64 - Delta on 48 with the last
+  node at 0.75 or more|, else empty;
+- on 48 points, last node at 0.75 or more: |Delta on 64 - its Delta|;
+- on 48 points, last node below 0.75: |its Delta - Delta with the last node at 0.75 or more|, and without one
+  |Delta on 64 - its Delta|;
+- below those D, solved to harmonic 33: the cut term |Delta held to harmonic 33 - Delta held to 23| (48 points) there.
 - elsewhere: the grid term |Delta on 48 points - Delta on 32| plus the cut term, each at the nearest D in 1/(D-2)
   where it was measured. That grid term overstates the error of a row solved on 48 points.
 For RT, error is |Delta - Delta of the next smaller M at the same D|.
@@ -46,18 +51,19 @@ field: the grid's resolution. p1's harmonics above the free ones are held by a l
 - when tail falls with D on 48 points or on 64;
 - with --check, when the rebuilt rows differ from the file.
 --mutate=bump adds 1e-6 to the middle row, --mutate=jump adds 1e-4 to the second lowest value of the sparse set, and
---mutate=tail multiplies the highest D's tail on 48 points by 1e6. Each must fail.
+--mutate=tail multiplies the highest D's tail on 48 points (last node below 0.75) by 1e6. Each must fail.
 """
 import csv
 import glob
 import io
 import json
 import os
+import re
 import sys
 
 from mpmath import mp
 
-COLS = ["solution", "D", "Delta", "form", "M", "error", "constraint", "seconds", "kf", "kc", "node", "ks", "grade", "tail"]
+COLS = ["solution", "D", "Delta", "form", "M", "error", "constraint", "seconds", "kf", "kc", "node", "ks", "grade", "tail", "last"]
 
 
 def lines(path):
@@ -115,7 +121,8 @@ def gundlach(raw):
                 constraint = f"{json.load(f)['worst']:.1e}"
         run = os.path.basename(os.path.dirname(path))
         yield dict(D=mp.mpf(rec["D"]), form="Gundlach", M=int(rec["M"]), kf=int(rec["kf"]), Delta=mp.mpf(rec["Delta"]),
-                   top=int(run[3:]) if run.startswith("top") else 23,
+                   top=int(re.match(r"top(\d+)", run)[1]) if run.startswith("top") else 23,
+                   last=None if meta is None else meta["nodes"][-1],
                    constraint=constraint, seconds=seconds, kc=None if meta is None else int(meta["kc"]),
                    tail=None if meta is None else tail(path),
                    node=None if meta is None else meta["nodes"][0], ks=int(rec["ks"]))
@@ -127,24 +134,64 @@ def rt(raw):
             for r in csv.DictReader(f):
                 M = int(r["M"])
                 yield dict(D=mp.mpf(r["D"]), form="RT", M=M, kf=M, top=0, Delta=mp.mpf(r["Delta"]),
-                           constraint=f"{float(r['constraint']):.1e}", seconds=float(r["seconds"]), kc=r["kc"], node="", tail=None,
+                           constraint=f"{float(r['constraint']):.1e}", seconds=float(r["seconds"]), kc=r["kc"], node="", last="", tail=None,
                            ks=r["ks"], grade=r["grade"])
+
+
+def late(p):
+    """whether the last node is at 0.75 or more, where 48 points hold the value to 3e-12 at D 30"""
+    return p["last"] is not None and p["last"] >= 0.75
+
+
+def below(terms, D):
+    """the term at the highest D not above this one, or None"""
+    at = [d for d in terms if d <= D]
+    return terms[max(at)] if at else None
 
 
 def table(raw):
     solves = {}
     for p in [*gundlach(raw), *rt(raw)]:
-        solves.setdefault((p["D"], p["form"]), {})[p["top"], p["M"], p["kf"]] = p
-    rows, grid, fine, cut, finer = [], {}, {}, {}, {}
+        solves.setdefault((p["D"], p["form"]), {})[p["top"], p["M"], p["kf"], p.get("last") or 0] = p
+    grid, fine, gap, off, cut, finer, pair = {}, {}, {}, {}, {}, {}, {}
+    for key, found in solves.items():
+        if key[1] != "Gundlach":
+            continue
+        by, D = [found[k] for k in sorted(found)], key[0]
+        high = {p["M"]: p for p in by if p["M"] >= 64}
+        a, b = ([p for p in by if p["M"] == 48 and late(p) == side] for side in (False, True))
+        a, b = a[-1] if a else None, b[-1] if b else None
+        pair[D] = a, b
+        if a and b:
+            off[D] = abs(a["Delta"] - b["Delta"])
+        if 64 in high and b:
+            fine[D] = abs(high[64]["Delta"] - b["Delta"])
+        if 64 in high and a:
+            gap[D] = abs(high[64]["Delta"] - a["Delta"])
+        if 64 in high and 80 in high:
+            finer[D] = abs(high[80]["Delta"] - high[64]["Delta"])
+        on = {p["M"]: p["Delta"] for p in by if p["top"] == 23 and not (p["M"] == 48 and late(p))}
+        if 48 in on:
+            if any(p["M"] < 48 for p in by):
+                grid[D] = abs(on[48] - [p for p in by if p["M"] < 48][-1]["Delta"])
+            if a and a["top"] > 23:
+                cut[D] = abs(a["Delta"] - on[48])
+    rows = []
     for key in sorted(solves, key=lambda k: (-k[0], k[1])):
-        by = [solves[key][k] for k in sorted(solves[key])]
+        by, D = [solves[key][k] for k in sorted(solves[key])], key[0]
         best = dict(by[-1])
         low = [p for p in by if p["M"] < 48]
         high = {p["M"]: p for p in by if p["M"] >= 48}
+        if best["form"] == "Gundlach":
+            a, b = pair[D]
+            stated = below(gap, D)
+            keep = a and b and stated is not None and float(f"{float(off[D]):.1e}") < float(f"{float(stated):.1e}")
+            if a or b:
+                high[48] = a if a and (not b or keep) else b
         own = [dict(high[M]) for M in sorted(high)] if best["form"] == "Gundlach" and high else [best]
         for p in own:
             if p["kc"] is None:
-                raise SystemExit(f"D {mp.nstr(key[0], 17)}: the state of the M {p['M']} kf {p['kf']} solve is missing")
+                raise SystemExit(f"D {mp.nstr(D, 17)}: the state of the M {p['M']} kf {p['kf']} solve is missing")
             p["walk"] = p["Delta"] if p["form"] == "RT" else None
             p["best"] = None
             p["error"] = f"{float(abs(p['Delta'] - by[-2]['Delta'])):.1e}" if p["form"] == "RT" and len(by) > 1 else ""
@@ -152,31 +199,31 @@ def table(raw):
             own[-1]["walk"] = low[-1]["Delta"] if low else None
             own[-1]["best"] = own[-1]["Delta"] if high else None
         rows.extend(own)
-        on = {p["M"]: p["Delta"] for p in by if p["top"] == 23}
-        if best["form"] == "Gundlach" and 48 in on:
-            if low:
-                grid[key[0]] = abs(on[48] - low[-1]["Delta"])
-            if any(p["top"] > 23 and p["M"] == 48 for p in by):
-                cut[key[0]] = abs(next(p["Delta"] for p in reversed(by) if p["top"] > 23 and p["M"] == 48) - on[48])
-        if 48 in high and 64 in high:
-            fine[key[0]] = abs(high[64]["Delta"] - high[48]["Delta"])
-        if 64 in high and 80 in high:
-            finer[key[0]] = abs(high[80]["Delta"] - high[64]["Delta"])
     for p in rows:
-        if p["form"] == "Gundlach":
-            def near(terms):
-                return terms[min(terms, key=lambda D: abs(1 / (D - 2) - 1 / (p["D"] - 2)))] if terms else None
-            g, c = near(grid), near(cut)
-            below = [D for D in finer if D <= p["D"]]
-            if p["M"] >= 64:
-                step = finer[max(below)] if below else fine.get(p["D"])
-                p["error"] = "" if step is None else f"{float(step):.1e}"
-            elif p["M"] == 48 and any(D <= p["D"] for D in fine):
-                p["error"] = f"{float(fine[max(D for D in fine if D <= p['D'])]):.1e}"
-            elif p["D"] in cut:
-                p["error"] = f"{float(cut[p['D']]):.1e}"
-            else:
-                p["error"] = "" if g is None or c is None else f"{float(g + c):.1e}"
+        if p["form"] != "Gundlach":
+            continue
+        D = p["D"]
+
+        def near(terms):
+            return terms[min(terms, key=lambda d: abs(1 / (d - 2) - 1 / (D - 2)))] if terms else None
+
+        if p["M"] >= 64:
+            step = below(finer, D)
+            step = below(fine, D) if step is None else step
+        elif p["M"] == 48 and late(p):
+            step = below(fine, D)
+        elif p["M"] == 48:
+            step = below(off, D)
+            step = below(gap, D) if step is None else step
+        else:
+            step = None
+        g, c = near(grid), near(cut)
+        if step is not None:
+            p["error"] = f"{float(step):.1e}"
+        elif p["M"] < 64 and D in cut:
+            p["error"] = f"{float(cut[D]):.1e}"
+        else:
+            p["error"] = "" if p["M"] >= 64 or g is None or c is None else f"{float(g + c):.1e}"
     return rows
 
 
@@ -184,7 +231,7 @@ def cells(p):
     seconds = "" if p["seconds"] is None else f"{p['seconds']:.0f}"
     return ["4", mp.nstr(p["D"], 17), mp.nstr(p["Delta"], 20), p["form"], str(p["M"]), p["error"], p["constraint"], seconds,
             str(p["kf"]), str(p["kc"]), str(p["node"]), str(p["ks"]), p.get("grade") or ("start" if p["M"] < 48 else "value"),
-            "" if p["tail"] is None else f"{p['tail']:.1e}"]
+            "" if p["tail"] is None else f"{p['tail']:.1e}", str(p["last"])]
 
 
 def out_of_line(rows, bar, sparse):
@@ -204,10 +251,11 @@ def out_of_line(rows, bar, sparse):
 
 
 def tail_falls(rows):
-    """(M, D, tail) of each row on 48 or 64 points whose tail is below that of the next row above it on the same grid"""
+    """(M, D, tail) of each row whose tail is below that of the next row above it on the same grid and side of last node 0.75"""
     out = []
-    for M in (48, 64):
-        r = sorted((p for p in rows if p["form"] == "Gundlach" and p["M"] == M and p["tail"] is not None), key=lambda p: -p["D"])
+    for M, side in ((48, False), (48, True), (64, True)):
+        r = sorted((p for p in rows if p["form"] == "Gundlach" and p["M"] == M and late(p) == side and p["tail"] is not None),
+                   key=lambda p: -p["D"])
         out += [(M, mp.nstr(q["D"], 17), q["tail"]) for p, q in zip(r, r[1:]) if q["tail"] < p["tail"]]
     return out
 
@@ -261,7 +309,7 @@ def main():
         low["best"] += mp.mpf("1e-4")
         low["Delta"] += mp.mpf("1e-4")
     if opt.get("mutate") == "tail":
-        max((p for p in rows if p["form"] == "Gundlach" and p["M"] == 48), key=lambda p: p["D"])["tail"] *= 1e6
+        max((p for p in rows if p["form"] == "Gundlach" and p["M"] == 48 and not late(p)), key=lambda p: p["D"])["tail"] *= 1e6
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
     w.writerows([COLS, *map(cells, rows)])

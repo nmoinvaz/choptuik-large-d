@@ -1,10 +1,11 @@
 # The fourth echoing solution below D 46 (#1326, #1328)
 
-**Verdict.** The fourth echoing solution goes on below D 45, where it had never been solved. In Gundlach's form, on 48
-points, Δ(40) = 1.9678606038 and Δ(30) = 2.2019596329. *Numerical evidence*, no bound.
+**Verdict.** The fourth echoing solution goes on below D 45, where it had never been solved. In Gundlach's form,
+Δ(40) = 1.9678606038 on 48 points and Δ(30) = 2.2019596422 on 64. *Numerical evidence*, no bound.
 
 `hp/data/fourth_solution_low.csv` has every point, written by `hp/fourth_solution_low.py` from the raw-data folder
-`I1326-fourth-macm3`. Its column `grade` marks a row on 48 points as a value and a row on 32 as a start.
+`I1326-fourth-macm3`. Its column `grade` marks a row on 48 points or more as a value and a row on 32 as a start. Its
+column `tail` is the largest of the solved fields' harmonics from 3M/4 up over the largest.
 
 ## 1. The solves
 
@@ -31,14 +32,25 @@ The walk runs on 32 points in τ. At selected D the point is solved again on 48:
 The 32-point values are good to these differences only. They serve as starting states.
 
 Holding p1 to harmonic 33 instead of 23 moves Δ on 48 points by −7.8×10⁻¹¹ at D 42.75, +1.9×10⁻¹⁰ at D 35 and +1.3×10⁻⁹
-at D 30. The D 30 row is the harmonic-33 solve, with that 1.3×10⁻⁹ as its error. Its grid error on 48 points is not
-measured: on 64 points the residual stayed at 1×10⁻¹⁷ to 2×10⁻¹⁷, short of the solver's target of 10⁻³¹.
+at D 30.
 
-Three smaller changes, at D 39 and 42.75:
+The last node, where the steps from the center meet the horizon series, sets the grid error. At D 30:
 
-- 400 center terms instead of 330, and 700 horizon terms instead of 500, give the same Δ to 1.4×10⁻²⁵.
-- A point solved on its own quotients, not those of the point above, moves by −8×10⁻¹¹ at D 39.
-- A second solve on its own quotients at 48 points moves D 42.75 by 2×10⁻¹³.
+| points | last node x | Δ | minus the 64-point value |
+|---|---|---|---|
+| 48 | 0.7 | 2.201959632881 | −9.3×10⁻⁹ |
+| 48 | 0.8 | 2.201959642202 | −3.1×10⁻¹² |
+| 64 | 0.8 | 2.201959642205 | |
+
+Every other row on 48 points so far has its last node at 0.7. Its error in the table is D 30's 9.3×10⁻⁹, which `table`
+takes to the D above because `tail` grows down D.
+
+On 64 points with the last node at 0.7 the residual stays at 10⁻¹⁷. The horizon series is not converged at 500 terms
+there: its rows move by 4×10⁻¹⁶ from 500 to 650 terms. `hp/horizon_ks_check.py STATE.npz --points=64` exits 1 on such a
+state, and `hp/fourth_low_walk.py --kscheck` runs it before each point. On 48 points they move at neither node.
+
+Three smaller changes: 400 center and 700 horizon terms give the same Δ to 1.4×10⁻²⁵; its own quotients, not those of
+the point above, move D 39 by −8×10⁻¹¹; a second solve on its own quotients moves D 42.75 by 2×10⁻¹³ (48 points).
 
 ## 3. The RT form
 
