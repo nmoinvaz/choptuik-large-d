@@ -172,7 +172,7 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let (mut done, mut first) = (false, true);
     // the singular values at the end of the last stage, and how many of them it left out
     let (mut seen, mut out): (Vec<f64>, usize) = (vec![], usize::MAX);
-    let mut least = usize::MAX;
+    let (mut lowest, mut least) = (f64::INFINITY, 0);
     let near = num("chord", 0.0)?;
     let chord = near != 0.0;
     let mut far = true;
@@ -265,7 +265,9 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
         if !done {
             break;
         }
-        least = least.min(out);
+        if cut < lowest {
+            (lowest, least) = (cut, out);
+        }
     }
     if done {
         out = least;
