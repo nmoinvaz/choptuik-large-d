@@ -384,8 +384,12 @@ def main():
     dd, positions, nb, slack, rec = join(run, D, mut)
     print(f"D = {D}: centres {float(dd):.6e} apart (exact upper bound, slack of pack() {float(slack):.3e}, {positions} positions, {nb} saved)")
     r0, r1 = Fraction(rec["rmin"]), Fraction(rec["rmax"])
-    print(f"  mine: r_min {float(r0):.4e}, r_max {float(r1):.4e}")
-    return 0
+    tr = re.search(r"; r ([-+.\de]+): R \+", open(os.path.join(run, "logs", f"nkp_{D}.log")).read()).group(1)
+    r_exist, r_unique = Fraction(tr) * Fraction(1006, 1000), Fraction(tr) / Fraction(1006, 1000)   # the log prints 3 digits
+    a_in = dd + r_exist <= r1            # their zero is within r_exist of their centre; mine is unique within r_max
+    b_in = dd + r0 <= r_unique           # my zero is within r_min of mine; theirs is unique within the printed r
+    print(f"  mine: r_min {float(r0):.4e}, r_max {float(r1):.4e}; their r {tr}: theirs in mine {a_in}, mine in theirs {b_in}")
+    return 0 if (a_in or b_in) else 1
 
 
 if __name__ == "__main__":
