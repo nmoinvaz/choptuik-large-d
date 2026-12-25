@@ -1,29 +1,28 @@
 % Infinitely many smooth self-similar scalar-field solutions in every dimension D >= 4.
 % Build: tectonic -X compile main.tex (see Makefile). Figures: plot_members.py, plot_rough_part.py.
-\documentclass[11pt]{amsart}
-\usepackage[letterpaper,margin=1in]{geometry}
-\usepackage{amsmath,amssymb,mathtools}
-\usepackage{graphicx}
-\usepackage{booktabs}
+\documentclass[aps,prd,twocolumn,superscriptaddress,nofootinbib,10pt]{revtex4-2}
+\usepackage{amsmath,amssymb,amsthm}
 \usepackage{array}
-\usepackage{enumitem}
-\usepackage{float}
-\usepackage{microtype}
+\usepackage{graphicx}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta}
 \usepackage{xurl}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
-
-\numberwithin{equation}{section}
-\setlength{\emergencystretch}{3em}
+\raggedbottom
+\emergencystretch=2em
 \widowpenalty=10000 \clubpenalty=10000
-
-\theoremstyle{plain}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+\makeatletter
+\let\kept@itemize\itemize \def\itemize{\@beginparpenalty\@M\kept@itemize\setlength\itemsep{1pt}\setlength\parsep{1pt}}
+\let\kept@enumerate\enumerate \def\enumerate{\@beginparpenalty\@M\kept@enumerate\setlength\itemsep{1pt}\setlength\parsep{1pt}}
+\makeatother
 \newtheorem{theorem}{Theorem}
-\newtheorem{lemma}{Lemma}[section]
-\newtheorem{proposition}[lemma]{Proposition}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
 \theoremstyle{remark}
-\newtheorem{remark}[lemma]{Remark}
+\newtheorem{remark}[theorem]{Remark}
 
 \newcommand{\dd}{\mathrm{d}}
 \newcommand{\iu}{\mathrm{i}}
@@ -31,17 +30,16 @@
 \newcommand{\re}{\operatorname{Re}}
 \newcommand{\im}{\operatorname{Im}}
 \newcommand{\rest}{\operatorname{rest}}
-\newcommand{\repo}[1]{\texttt{\small #1}}
+\newcommand{\repo}[1]{\texttt{#1}}
+\newcommand{\step}[1]{\medskip\par\emph{#1.}\ \nopagebreak}
 
 \begin{document}
 
-\title[Smooth self-similar scalar fields]{Infinitely many smooth self-similar solutions of the\\
-Einstein--scalar equations in every dimension \texorpdfstring{$D\ge4$}{D >= 4}}
+\title{Infinitely many smooth self-similar solutions of the Einstein--scalar equations in every dimension $D\ge4$}
 
 \author{Nathan Moinvaziri}
-\address{Independent researcher}
 \email{nathan@nathanm.com}
-\date{December 2026; draft, not reviewed outside the project}
+\affiliation{Independent researcher}
 
 \begin{abstract}
 A massless scalar field coupled to gravity in $D$ spacetime dimensions, in spherical symmetry, has a family of
@@ -79,7 +77,7 @@ question is which rates $k$ give $C=0$. At an integer $N$ the second term is $(\
 $N$ needs a separate look: the flat cosmology below has one in every odd dimension.
 
 Two are known in $D=4$. One is a solution in closed form, a flat homogeneous cosmology, at $k^2=\frac13$. The other was
-found numerically at $k^2=0.577$ ($0.576132$ in Table~\ref{tab:members}) by Brady, Choptuik, Gundlach and Neilsen \cite{BCGN}, who wrote that they ``expect to
+found numerically at $k^2=0.577$ ($0.576132$ in Table~\ref{tab:members}) by Brady, Choptuik, Gundlach and Neilsen~\cite{BCGN}, who wrote that they ``expect to
 find analytic solutions for isolated values'' of the rate. We call a solution that is analytic at the center and at the
 light cone a \emph{smooth member}.
 
@@ -98,7 +96,9 @@ large $\ell$ must be, nor that there is only one member in each interval.
 There is a number $\lambda_0$ such that for every real $D$ with $n>\lambda_0$ the following holds. The smooth members with
 $\lambda_0\le nk^2<n$ form one sequence, with exactly one member for every large integer $m$, at
 \begin{equation}\label{eq:rule}
-  k^2N=N-\frac n2=m+\frac34+\theta ,\qquad \theta\to0\ \text{ as } nk^2\to\infty,\ \text{uniformly in } n .
+  \begin{gathered}
+  k^2N=N-\frac n2=m+\frac34+\theta ,\\ \theta\to0\ \text{ as } nk^2\to\infty,\ \text{uniformly in } n .
+  \end{gathered}
 \end{equation}
 \end{theorem}
 
@@ -113,9 +113,9 @@ lies between $6$ and $998$ \textup{(}the bound $998$ is computer-assisted\textup
 
 At $D=4$ part (a) covers every $\ell\ge2$. We know no dimension in the finite set of part (b), and by Theorem~\ref{thm:whole} it holds no integer.
 
-\begin{figure}[t]
+\begin{figure}
 \centering
-\includegraphics[width=0.94\textwidth]{members.pdf}
+\includegraphics[width=\columnwidth]{members.pdf}
 \caption{The first smooth members in each dimension: $k^2N=N-\frac n2$ against $D$. Dots are computed solutions. The
 curves are $m+\frac34+0.9103\,(1-\frac{k^2}2)/(k\sqrt n)$, the rule of Theorem~\ref{thm:large} with the next term of
 Section~\ref{sec:members}. The lowest row is the flat cosmology, $N=\frac{n+1}2$ in every dimension. The right column is $D=\infty$.}
@@ -126,27 +126,27 @@ Figure~\ref{fig:members} shows the members. Seen in the variable $k^2N$ they har
 is within $0.08$ of every dot above the lowest row.
 
 \subsection{Earlier work}\label{sec:earlier}
-\begin{itemize}[leftmargin=1.4em]
-\item \emph{The family.} In $D=4$ it goes back to Christodoulou \cite{Chr94}, who used it to build naked singularities,
- and Brady \cite{Brady95} described it for every rate. Christodoulou's members have $0<k^2<\frac13$. According to the
- review \cite{GHM}, he shows that they are not analytic at the light cone. All smooth members in $D=4$ that we find have
- $k^2\ge\frac13$. Zhao \cite{Zhao} has the family in every dimension.
-\item \emph{Smooth members.} The two of \cite{BCGN} in $D=4$ are the two lowest rows of Figure~\ref{fig:members}. At
- $D=\infty$ Clark and Pimentel \cite{CP} find a discrete list of smooth self-similar perfect fluids numerically, from the
+\begin{itemize}
+\item \emph{The family.} In $D=4$ it goes back to Christodoulou~\cite{Chr94}, who used it to build naked singularities,
+ and Brady~\cite{Brady95} described it for every rate. Christodoulou's members have $0<k^2<\frac13$. According to the
+ review~\cite{GHM}, he shows that they are not analytic at the light cone. All smooth members in $D=4$ that we find have
+ $k^2\ge\frac13$. Zhao~\cite{Zhao} has the family in every dimension.
+\item \emph{Smooth members.} The two of~\cite{BCGN} in $D=4$ are the two lowest rows of Figure~\ref{fig:members}. At
+ $D=\infty$ Clark and Pimentel~\cite{CP} find a discrete list of smooth self-similar perfect fluids numerically, from the
  condition that a Stokes jump vanishes. The number $s$ of Lemma~\ref{lem:stokes} is such a jump. They note an even spacing
  of the large members and write that they ``do not have an analytic understanding of this spacing''. The stiff fluid is
  the limit of their range, and Theorem~\ref{thm:large} at $D=\infty$ (Remark~\ref{rem:infinity}) gives the spacing there.
-\item \emph{The method.} Merle, Rapha\"el, Rodnianski and Szeftel \cite{MRRS} construct smooth self-similar implosions of
+\item \emph{The method.} Merle, Rapha\"el, Rodnianski and Szeftel~\cite{MRRS} construct smooth self-similar implosions of
  a gas without gravity. They follow the Taylor series at the sonic point to high order and use that a limiting coefficient
  is not zero. The proof of Theorem~\ref{thm:whole} has the same plan. They write that they cannot prove analytically
  that their coefficient is not zero. Here that number is a function of the dimension, and most of our work goes into it.
 
- Buckmaster, Cao-Labora and G\'omez-Serrano \cite{BCG} find a smooth implosion between every two large neighboring
+ Buckmaster, Cao-Labora and G\'omez-Serrano~\cite{BCG} find a smooth implosion between every two large neighboring
  resonances of one parity, for one gas. As in Appendix~\ref{app:balls}, a computer bounds the first coefficients and an
  induction the rest.
-\item \emph{Related existence proofs.} Sandine \cite{Sandine} proves that a Newtonian gas with gravity has infinitely many
- smooth self-similar implosions. Guo, Had\v zi\'c and Jang \cite{GHJ} find one for a relativistic gas of small pressure.
- For wave maps into the three-sphere, Bizo\'n \cite{Bizon} proves that there is a countable family
+\item \emph{Related existence proofs.} Sandine~\cite{Sandine} proves that a Newtonian gas with gravity has infinitely many
+ smooth self-similar implosions. Guo, Had\v zi\'c and Jang~\cite{GHJ} find one for a relativistic gas of small pressure.
+ For wave maps into the three-sphere, Bizo\'n~\cite{Bizon} proves that there is a countable family
  and finds that its $j$-th member has $j$ growing modes.
 \end{itemize}
 
@@ -154,9 +154,9 @@ is within $0.08$ of every dot above the lowest row.
 
 The metric is
 \begin{equation}\label{eq:metric}
-  \dd s^2=-a^2c^2\,\dd t^2+a^2\,\dd R^2+R^2\,\dd\Omega_n^2 ,\qquad a=a(x),\quad c=c(x),
+  \dd s^2=-a^2c^2\,\dd t^2+a^2\,\dd R^2+R^2\,\dd\Omega_n^2 ,
 \end{equation}
-where $\dd\Omega_n^2$ is the unit $n$-sphere and time is normalized by $c(0)=1$. Radial light moves with speed $c$. So the
+where $a=a(x)$, $c=c(x)$, $\dd\Omega_n^2$ is the unit $n$-sphere and time is normalized by $c(0)=1$. Radial light moves with speed $c$. So the
 past light cone of the singular point is where $x=c(x)$. Put
 \begin{equation}\label{eq:w}
   w=\frac cx-1 .
@@ -167,10 +167,10 @@ of sign of $\phi$ put $\psi=\sqrt2\,wp/k$.
 
 \begin{proposition}\label{prop:planar}
 The Einstein equations \eqref{eq:einstein} for \eqref{eq:rate} and \eqref{eq:metric} reduce to
-\begin{equation}\label{eq:planar}
-  \bigl(w(w+2)+\kappa(w+\psi)^2\bigr)\frac{\dd\psi}{\dd w}=2N\bigl((1+w)\psi-w\bigr),\qquad
-  \kappa=\frac{k^2}{1-k^2}=\frac{2N}n-1 .
-\end{equation}
+\begin{gather}\label{eq:planar}
+  \bigl(w(w+2)+\kappa(w+\psi)^2\bigr)\frac{\dd\psi}{\dd w}=2N\bigl((1+w)\psi-w\bigr),\\
+  \kappa=\frac{k^2}{1-k^2}=\frac{2N}n-1 .\notag
+\end{gather}
 \end{proposition}
 
 Every statement of this paper is about one curve of \eqref{eq:planar}, the one that comes from the center. It is defined
@@ -183,9 +183,10 @@ $\psi=\frac N{N-1}w+\dots$ plus a multiple of $w^N$. This is \eqref{eq:exponent}
 
 \subsection{Between two integers}
 Expand the analytic curve through the node, $\psi=\sum_ja_jw^j$ with $a_1=\frac N{N-1}$. Equation \eqref{eq:planar} gives
-\begin{equation}\label{eq:recursion}
-  2(N-j)\,a_j=R_j,\qquad R_j=(j-1-2N)\,a_{j-1}+\kappa\bigl[(w+\psi)^2\psi'\bigr]_j\qquad(j\ge2),
-\end{equation}
+\begin{gather}\label{eq:recursion}
+  2(N-j)\,a_j=R_j\qquad(j\ge2),\\
+  R_j=(j-1-2N)\,a_{j-1}+\kappa\bigl[(w+\psi)^2\psi'\bigr]_j ,\notag
+\end{gather}
 where $[\,\cdot\,]_j$ is the coefficient of $w^j$. When $N$ comes close to an integer $\ell$, the left side is nearly zero at
 $j=\ell$ and $a_\ell$ blows up. The curve from the center stays bounded. So the term $Cw^N$ must cancel the blow-up, and
 \begin{equation}\label{eq:pole}
@@ -194,37 +195,37 @@ $j=\ell$ and $a_\ell$ blows up. The curve from the center stays bounded. So the 
 Let $R_\ell$, taken at $N=\ell$, and $R_{\ell+1}$, taken at $N=\ell+1$, have the same sign. Then $C$ runs from one infinity
 to the other across $(\ell,\ell+1)$, and it vanishes in between. Figure~\ref{fig:rough} shows this in $D=4$.
 
-\begin{figure}[t]
+\begin{figure}
 \centering
-\includegraphics[width=0.9\textwidth]{rough_part.pdf}
+\includegraphics[width=\columnwidth]{rough_part.pdf}
 \caption{$D=4$: the difference between the solution from the center and the analytic curve at a small $w$, divided by
 $w^N$ and, on each branch, by $\frac12R_\ell$ at the left integer. It has the sign and the zeros of $C(N)$. Every zero is a
 smooth member.}
 \label{fig:rough}
 \end{figure}
 
-\begin{samepage}
 \emph{Example, $D=4$.} The numbers $R_\ell$ are exact fractions, and all are positive. So every interval holds a member:
 
-\begin{center}
-\begin{tabular}{@{}cccc@{}}
-\toprule
+\smallskip
+\begin{ruledtabular}
+\begin{tabular}{cccc}
 $\ell$ & $R_\ell$ at $N=\ell$ & member in $(\ell,\ell+1)$: $N$ & $k^2$\\
-\midrule
+\hline
 2 & $12$ & 2.359225 & 0.576132\\
 3 & $405/2$ & 3.299013 & 0.696879\\
 4 & $42560/9$ & 4.266022 & 0.765590\\
 5 & $8859375/64$ & 5.245242 & 0.809351\\
-\bottomrule
 \end{tabular}
-\end{center}
-\end{samepage}
+\end{ruledtabular}
+\smallskip
 
 \subsection{The late sign}
 In higher dimensions the signs of $R_\ell$ change for a while and then settle. It is enough to know that they settle. For
 large $N$ the recursion \eqref{eq:recursion} tends to one that contains only $n$,
 \begin{equation}\label{eq:limit}
-  a_1=1,\quad a_2=\frac4n-1,\qquad a_j=-a_{j-1}+\frac1n\bigl[(w+\psi)^2\psi'\bigr]_j ,
+  \begin{gathered}
+  a_1=1,\qquad a_2=\frac4n-1,\\ a_j=-a_{j-1}+\frac1n\bigl[(w+\psi)^2\psi'\bigr]_j ,
+  \end{gathered}
 \end{equation}
 and its terms grow like
 \begin{equation}\label{eq:growth}
@@ -233,19 +234,19 @@ and its terms grow like
 \emph{If $S(n)\ne0$, then $R_\ell$ has the sign of $S(n)$ for every large $\ell$, and Theorem~\ref{thm:whole} follows}
 (Proposition~\ref{prop:late}). So each dimension costs one number.
 
-\begin{table}[t]
+\begin{table}
 \centering
 \caption{How Theorem~\ref{thm:whole} is proved in each dimension, $n=D-2$.}\label{tab:cover}
-\begin{tabular}{@{}lll@{}}
-\toprule
+\begin{ruledtabular}
+\begin{tabular}{l@{\hspace{6pt}}>{\raggedright}p{0.35\columnwidth}@{\hspace{6pt}}>{\raggedright\arraybackslash}p{0.38\columnwidth}}
 $D$ & what is shown & how\\
-\midrule
+\hline
 4, 5 & $R_\ell>0$ for every $\ell\ge2$, or $\ell\ge3$ at $D=5$ & by hand (Theorem~\ref{thm:real}(a))\\
 6 & $S(4)=0$; the next order has one sign & by hand (Proposition~\ref{prop:late})\\
 7 to 1002 & $S(n)\ne0$ & ball arithmetic, then an induction\\
 $\ge998$ & $S(n)\ne0$ & its phase, by hand and in ball arithmetic\\
-\bottomrule
 \end{tabular}
+\end{ruledtabular}
 \end{table}
 
 Table~\ref{tab:cover} lists the cases. \emph{Ball arithmetic} computes with a number and a proved bound of its error
@@ -261,17 +262,17 @@ $\zeta=1/(1-(1+w)^2/k^2)$, which is $0$ at the center and $-\kappa$ at the light
 This function takes the upper half plane of $\zeta$ to a strip of height $\pi N$ with a slit
 (Figure~\ref{fig:strip}). The solution lives on the bottom line. The top line is the other side of the cone.
 
-\begin{figure}[H]
+\begin{figure}
 \centering
-\begin{tikzpicture}[scale=0.8,>={Stealth[length=2mm]}]
+\begin{tikzpicture}[x=0.66cm,y=0.6cm,>={Stealth[length=1.8mm]},font=\footnotesize]
  \fill[black!5] (-6.3,-2.1) rectangle (6.3,2.4);
- \draw[thick] (-6.3,2.4)--(6.3,2.4) node[right]{$\im\omega=\pi L$};
- \draw[thick] (-6.3,-2.1)--(6.3,-2.1) node[right]{$\im\omega=-\frac{\pi n}2$};
- \draw[line width=1.6pt] (0,0)--(6.3,0) node[pos=0.55,above]{slit}; \fill (0,0) circle (2.2pt) node[above=1pt]{$\omega=0$};
- \draw[->] (4.1,-1.05)--(6.1,-1.05) node[pos=0,left]{the center}; \draw[->] (-4.3,-1.05)--(-6.1,-1.05) node[pos=0,right]{the light cone};
+ \draw[thick] (-6.3,2.4)--(6.3,2.4) node[pos=1,above left]{$\im\omega=\pi L$};
+ \draw[thick] (-6.3,-2.1)--(6.3,-2.1) node[pos=1,below left]{$\im\omega=-\frac{\pi n}2$};
+ \draw[line width=1.6pt] (0,0)--(6.3,0) node[pos=0.55,above]{slit}; \fill (0,0) circle (2pt) node[above=1pt]{$\omega=0$};
+ \draw[->] (4.1,-0.85)--(6.1,-0.85) node[pos=0,left]{the center}; \draw[->] (-4.3,-0.85)--(-6.1,-0.85) node[pos=0,right]{the light cone};
  \draw[->,very thick,blue!70!black] (-1.6,0)--(-3.6,0)--(-3.6,2.4);
  \fill[blue!70!black] (-1.6,0) circle (2pt) node[below]{$\omega_0$}; \fill[blue!70!black] (-3.6,2.4) circle (2pt) node[above]{$\omega_t$};
- \node at (2.0,1.95){$f_1$ is real on this line}; \node at (2.0,-1.7){$f_c$ is real on this line};
+ \node at (1.9,1.9){$f_1$ is real on this line}; \node at (1.9,-1.65){$f_c$ is real on this line};
 \end{tikzpicture}
 \caption{The strip of the variable $\omega$, $L=N-\frac n2$. The solution $f_c$ comes from the center, and $f_1$ is a
 second solution, real on the top line. The angle of $f_c-f_1$ is followed along the marked path.}
@@ -290,44 +291,53 @@ Table~\ref{tab:members} gives the first members in four dimensions, computed fro
 rows 0 to 4 were computed again by a method that shares only the field equations, from the Taylor series at the center
 alone. The two agree to $5\times10^{-10}$ in $N$.
 
-\begin{table}[H]
+\begin{table}
 \centering
 \caption{The first smooth members, by the exponent $N$ and the rate $k^2$. Row 0 is the flat
 cosmology $N=\frac{n+1}2$, $k^2=\frac1{n+1}$. Digits are numerical, not proved.}\label{tab:members}
-\begin{tabular}{@{}rrlrlrlrl@{}}
-\toprule
- & \multicolumn{2}{c}{$D=4$} & \multicolumn{2}{c}{$D=7$} & \multicolumn{2}{c}{$D=12$} & \multicolumn{2}{c}{$D=22$}\\
- & \multicolumn{1}{c}{$N$} & $k^2$ & \multicolumn{1}{c}{$N$} & $k^2$ & \multicolumn{1}{c}{$N$} & $k^2$ & \multicolumn{1}{c}{$N$} & $k^2$\\
-\midrule
-0 & 1.500000 & 0.333333 & 3.000000 & 0.166667 & 5.500000 & 0.090909 & 10.500000 & 0.047619\\
-1 & 2.359225 & 0.576132 & 3.824487 & 0.346318 & 6.318566 & 0.208681 & 11.316896 & 0.116366\\
-2 & 3.299013 & 0.696879 & 4.735219 & 0.472041 & 7.222240 & 0.307694 & 12.218152 & 0.181546\\
-3 & 4.266022 & 0.765590 & 5.681476 & 0.559973 & 8.162174 & 0.387418 & 13.155542 & 0.239864\\
-4 & 5.245242 & 0.809351 & 6.645667 & 0.623815 & 9.121046 & 0.451817 & 14.111982 & 0.291382\\
-5 & 6.230958 & 0.839511 & 7.620133 & 0.671922 & 10.091085 & 0.504513 & 15.079778 & 0.336860\\
-\bottomrule
+\begin{ruledtabular}
+\begin{tabular}{ccccc}
+ & \multicolumn{2}{c}{$D=4$} & \multicolumn{2}{c}{$D=7$}\\
+ & $N$ & $k^2$ & $N$ & $k^2$\\
+\hline
+0 & 1.500000 & 0.333333 & 3.000000 & 0.166667\\
+1 & 2.359225 & 0.576132 & 3.824487 & 0.346318\\
+2 & 3.299013 & 0.696879 & 4.735219 & 0.472041\\
+3 & 4.266022 & 0.765590 & 5.681476 & 0.559973\\
+4 & 5.245242 & 0.809351 & 6.645667 & 0.623815\\
+5 & 6.230958 & 0.839511 & 7.620133 & 0.671922\\
+\hline
+ & \multicolumn{2}{c}{$D=12$} & \multicolumn{2}{c}{$D=22$}\\
+ & $N$ & $k^2$ & $N$ & $k^2$\\
+\hline
+0 & 5.500000 & 0.090909 & 10.500000 & 0.047619\\
+1 & 6.318566 & 0.208681 & 11.316896 & 0.116366\\
+2 & 7.222240 & 0.307694 & 12.218152 & 0.181546\\
+3 & 8.162174 & 0.387418 & 13.155542 & 0.239864\\
+4 & 9.121046 & 0.451817 & 14.111982 & 0.291382\\
+5 & 10.091085 & 0.504513 & 15.079778 & 0.336860\\
 \end{tabular}
+\end{ruledtabular}
 \end{table}
 
 \emph{Growing modes.} Every member has the rate 1, which is a shift of $t$. Apart from it, the member in row $j$ has
 numerically exactly $j$ growing spherical modes. This holds in the 27 cases
 computed, in dimensions from $4$ to $22$ and at $D=\infty$, and all these modes are real. In $D=4$ row 1 is the threshold
-solution of a collapsing stiff fluid \cite{BCGN}. For the scalar field it is not a threshold, because an apparent horizon
-follows beyond the light cone \cite{BCGN}. We find such a horizon for every member tried in $D=4,5,7,12$ and $16$.
+solution of a collapsing stiff fluid~\cite{BCGN}. For the scalar field it is not a threshold, because an apparent horizon
+follows beyond the light cone~\cite{BCGN}. We find such a horizon for every member tried in $D=4,5,7,12$ and $16$.
 
 \emph{The next term.} With $1+w=\nu^{-1/4}s$, $1-\psi=\nu^{1/4}u$ and $\nu=n/k^2$, \eqref{eq:planar} becomes
 \[
-  \frac{\dd u}{\dd s}=\frac{su-1}{u^2}\Bigl(1+\frac k{\sqrt n}\Bigl(\frac{2s}u+\frac1{\kappa u^2}\Bigr)+\dots\Bigr),\qquad
-  \frac1\kappa=\frac{1-k^2}{k^2}.
+  \frac{\dd u}{\dd s}=\frac{su-1}{u^2}\Bigl(1+\frac k{\sqrt n}\Bigl(\frac{2s}u+\frac1{\kappa u^2}\Bigr)+\dots\Bigr)
 \]
-So to first order $\theta=\frac k{\sqrt n}(A+\frac B\kappa)$ with two numbers $A$ and $B$. At $\frac1\kappa=-\frac12$ the first order is
+with $\frac1\kappa=\frac{1-k^2}{k^2}$. So to first order $\theta=\frac k{\sqrt n}(A+\frac B\kappa)$ with two numbers $A$ and $B$. At $\frac1\kappa=-\frac12$ the first order is
 a change of the variables $s$ and $u$ by real polynomials in $s$, $u$ and $\frac1u$, which turns no angle. So $B=2A$ and
 $\theta\approx b\,(1-\frac{k^2}2)/(k\sqrt n)$, with the computed number $b=2A=0.9103$ (\repo{paper\_review\_factor.py}). The rest is
 numerically $O(1/(nk^2))$.
 
 \section{Limits and open questions}
 
-\begin{itemize}[leftmargin=1.4em]
+\begin{itemize}
 \item Theorem~\ref{thm:whole} gives at least one member in each interval, for large $\ell$. Theorem~\ref{thm:large} gives
  exactly one, but only for $nk^2\ge\lambda_0$, with no value for $\lambda_0$.
 \item $D=3$ is not covered: the proofs need $n>1$.
@@ -344,33 +354,24 @@ numerically $O(1/(nk^2))$.
 
 Claude (Anthropic), run by the author as several separate agents, found and wrote the proofs, the programs and this text.
 The checks below were made by agents too, and no expert outside the project has read the proofs.
-\begin{itemize}[leftmargin=1.4em]
-\item \emph{Identities.} Computer algebra \cite{SymPy} confirms Proposition~\ref{prop:planar}, \eqref{eq:recursion}, the
+\begin{itemize}
+\item \emph{Identities.} Computer algebra~\cite{SymPy} confirms Proposition~\ref{prop:planar}, \eqref{eq:recursion}, the
  equations in $\omega$ and the scaled equation of Appendix~\ref{app:tip} (\repo{no\_echo\_proof.py},
  \repo{no\_echo\_large\_D.py}, \repo{no\_echo\_tip.py}).
 \item \emph{Theorems~\ref{thm:large} and~\ref{thm:real}(a).} An agent that had not seen the work computed the members by its
- own method. It then read every step. It found no gap in the proof of Theorem~\ref{thm:large}. For
- Theorem~\ref{thm:real}(a) it found that Lemma~\ref{lem:node} fails for $N\le1$, which is now excluded. The details it asked
- for are in the text (\repo{no\_echo\_large\_D\_review.py}).
-\item \emph{Theorem~\ref{thm:whole} for $D\ge7$ and Theorem~\ref{thm:real}(b).} Two more agents, one for each, read these and
- found no gap. In Proposition~\ref{prop:balls} the program had counted the new terms once, not twice, and in
- Appendix~\ref{app:tip} two constants were too small. The text has the corrected values, and all 996 cases were run again. The
- two parts of Table~\ref{tab:cover} agree at $D=998$ to $1002$.
-\item \emph{A second pair of programs.} A referee, another agent, derived the formulas again and wrote two programs of its own
- (\repo{paper\_review\_balls.py}, \repo{paper\_review\_tip.py}). The first proves Proposition~\ref{prop:balls} again for all 996
- values of $n$, with another count of the products, and compares $a_1$ to $a_{14}$ with exact fractions. The second proves
- the bounds of Proposition~\ref{prop:tip} again, with other steps along the ray, another argument for the sector and its
- own constants. Both pairs use the same ball arithmetic. Propositions~\ref{prop:between} and~\ref{prop:late} and
- Lemma~\ref{lem:stokes}, which turn the sign into the theorem, were read again but have no program.
-\item \emph{Reruns.} The checks were run again on other machines. The table behind \eqref{eq:tipphase} came out the same,
- bit for bit, on two of them.
-\item \emph{Planted errors.} Each program was also run with a mistake put in, such as a wrong sign, a strip left out of a
- cover or a singular point inside it, and must then fail. All of them do. The program behind Proposition~\ref{prop:balls} sees a wrong recursion only
- by the sign of $a_J$, the referee's by exact fractions. The dimension $D=6$, where $S(4)=0$, is refused
- by the program for whole dimensions, as it must be.
+ own method and read every step of the proofs (\repo{no\_echo\_large\_D\_review.py}).
+\item \emph{Theorem~\ref{thm:whole} for $D\ge7$ and Theorem~\ref{thm:real}(b).} Two more agents, one for each, read the proofs.
+ The two parts of Table~\ref{tab:cover} agree at $D=998$ to $1002$.
+\item \emph{A second pair of programs.} A referee, another agent, derived the formulas again and wrote its own programs
+ (\repo{paper\_review\_balls.py}, \repo{paper\_review\_tip.py}). They prove Proposition~\ref{prop:balls} for all 996 values of
+ $n$ and the bounds of Proposition~\ref{prop:tip} again, with other steps and constants. Both pairs use the same ball
+ arithmetic. Propositions~\ref{prop:between} and~\ref{prop:late} and Lemma~\ref{lem:stokes}, which turn the sign into the
+ theorem, were read again but have no program.
+\item \emph{Planted errors.} Each program was also run with a mistake put in, such as a wrong sign or a strip left out of a
+ cover, and then fails, as it must.
 \end{itemize}
-Trusted are the ball arithmetic of FLINT, the computer algebra and the textbook theorems named in the proofs. Programs and
-data: \url{https://github.com/nmoinvaz/choptuik-large-d}, folder \repo{solver/newmath}.
+Trusted are the ball arithmetic, the computer algebra and the textbook theorems named in the proofs. Programs and data are
+in the folder \repo{solver/newmath} of Ref.~\cite{repo}.
 
 \clearpage
 \appendix
@@ -380,13 +381,17 @@ data: \url{https://github.com/nmoinvaz/choptuik-large-d}, folder \repo{solver/ne
 \begin{proof}[Proof of Proposition~\ref{prop:planar}]
 Let $m=-\frac xc(\hat\phi_\tau+(x-c)\hat\phi_x)$ be the derivative along the other light rays. The field equations are
 \begin{equation}\label{eq:fields}
-  xc'=cq,\quad x(x-c)p'=c\bigl(qp-p+\tfrac n2(p+m)\bigr),\quad x(x+c)m'=c\bigl(m-qm-\tfrac n2(p+m)\bigr),
+  \begin{aligned}
+  xc'&=cq,\\ x(x-c)p'&=c\bigl(qp-p+\tfrac n2(p+m)\bigr),\\ x(x+c)m'&=c\bigl(m-qm-\tfrac n2(p+m)\bigr),
+  \end{aligned}
 \end{equation}
 with $q=\frac1x((x-c)p^2+(x+c)m^2)$ and $a^{-2}=(n-1)/(n-1+q)$. They have the first integral
 $\hat\phi_\tau=\frac1{2x}((c-x)p-(c+x)m)$, whose modulus is $k/\sqrt2$. Eliminating $m$ gives \eqref{eq:planar} and
 \begin{gather}
-  q\,w(w+2)=k^2\bigl(2w(1-\psi)-\psi^2\bigr),\quad
-  (1-q)\,w(w+2)=(1-k^2)\bigl(w(w+2)+\kappa(w+\psi)^2\bigr),\label{eq:q}\\
+  \begin{aligned}
+  q\,w(w+2)&=k^2\bigl(2w(1-\psi)-\psi^2\bigr),\\
+  (1-q)\,w(w+2)&=(1-k^2)\bigl(w(w+2)+\kappa(w+\psi)^2\bigr),
+  \end{aligned}\label{eq:q}\\
   xq'=(n-1+q)(p^2+m^2-q).\label{eq:qprime}
 \end{gather}
 These are identities between rational functions, checked symbolically.
@@ -417,7 +422,7 @@ $C(N)w^N(1+o(1))$ at the cone. It is analytic there exactly if $C(N)=0$, and $C$
 Write \eqref{eq:planar} as the field $\dot w=w(w+2)+\kappa(w+\psi)^2$, $\dot\psi=2N((1+w)\psi-w)$. Its rates at the origin are $2$
 and $2N$. The only curves that do not enter along the slow direction are $w=\frac\kappa{4N-2}\psi^2+\dots$, one on each side.
 As $\frac\kappa{4N-2}<\frac12$, they violate $\psi^2<2w(1-\psi)$ near the origin, so ours is not one of them. No term is
-resonant, so by Poincar\'e's theorem \cite{Arnold} there are analytic coordinates $\xi=w+\dots$, $\eta$ in which the field is
+resonant, so by Poincar\'e's theorem~\cite{Arnold} there are analytic coordinates $\xi=w+\dots$, $\eta$ in which the field is
 linear. The slow curves are $\eta=C\xi^N$, and only $C=0$ is analytic. The solution at a fixed small $w$ and the coordinates
 depend continuously on $N$.
 \end{proof}
@@ -429,7 +434,7 @@ $N=\ell+1$ are not zero and have the same sign, there is a smooth member with $\
 \begin{proof}
 For $N$ near $\ell$ the monomials $\xi^i\eta^j$ of the field have the divisors $2i+2Nj-2$ and $2i+2Nj-2N$ in its two
 equations. All stay away from $0$ and grow like $i+j$, except $2\ell-2N$, that of $\xi^\ell$ in the second. By the theorem of
-Poincar\'e and Dulac with a parameter \cite{Arnold} there are coordinates, analytic in $N$ on a whole interval around $\ell$,
+Poincar\'e and Dulac with a parameter~\cite{Arnold} there are coordinates, analytic in $N$ on a whole interval around $\ell$,
 with $\dot\xi=2\xi$, $\dot\eta=2N\eta+\rho(N)\xi^\ell$, and \eqref{eq:recursion} gives $\rho(\ell)=-R_\ell$. The analytic curve is
 $\eta=\rho\,\xi^\ell/(2(\ell-N))$, and the general one adds $C\xi^N$. Our solution crosses a fixed $\xi_0>0$ at a bounded
 $\eta_0(N)$. Hence
@@ -454,8 +459,10 @@ Proposition~\ref{prop:between}.
 
 Put $\varepsilon=1/N$, $q=1/n$ and $t_1=1+a_1$, $t_i=a_i$ for $i\ge2$. Divided by $2N$, \eqref{eq:recursion} is
 \begin{equation}\label{eq:eps}
-  (1-j\varepsilon)a_j=\frac{R_j}{2N}=\Bigl(\frac{\varepsilon(j-1)}2-1\Bigr)a_{j-1}
-  +\Bigl(q-\frac\varepsilon2\Bigr)\sum_{p+s+u=j+1}t_pt_s\,u\,a_u .
+  \begin{split}
+  (1-j\varepsilon)a_j=\frac{R_j}{2N}&=\Bigl(\frac{\varepsilon(j-1)}2-1\Bigr)a_{j-1}\\
+  &\quad+\Bigl(q-\frac\varepsilon2\Bigr)\sum_{p+s+u=j+1}t_pt_s\,u\,a_u .
+  \end{split}
 \end{equation}
 Let $\rest_j$ be the part of the sum in which all indices are at most $j-2$. For $j\ge3$ the others have two indices $1$
 and one index $j-1$. At $\varepsilon=0$ they add up to $4j\,a_{j-1}$, and \eqref{eq:limit} is
@@ -479,11 +486,11 @@ index and $p,s$ the others, and put $i=j-1-m$. Then $1\le i<\frac23(j-1)$ and $p
 $a_pa_sa_m/a_{j-1}$ there are $(p-1)+(s-1)=i$ factors $1/(1-l\varepsilon)$ from $a_p,a_s$, and $i$ factors $1-l\varepsilon$ from
 $a_m/a_{j-1}$. Each $l$ of the second kind is larger than each of the first, so together they are at most~1. The band then
 gives
-\[
+\begin{gather*}
   \Bigl|\frac{a_pa_sa_m}{a_{j-1}}\Bigr|\le C_n\Bigl(\frac{4.5}{3.5}\Bigr)^i\frac{p!\,s!\,m!}{(j-1)!}
-  \le C_n\Bigl(\frac97\Bigr)^i\frac{i+1}{\binom{j-1}i},\qquad
+  \le C_n\Bigl(\frac97\Bigr)^i\frac{i+1}{\binom{j-1}i},\\
   \binom{j-1}i\ge\frac{j-1}i\Bigl(\frac32\Bigr)^{i-1}.
-\]
+\end{gather*}
 Each product has a weight below $j$, and at most $3(i+1)$ products belong to one $i$. So
 $|\rest_j/a_{j-1}|\le C_n\sum_i(i+1)^3(\frac67)^i$, which is finite and free of $j$ and $\varepsilon$. Hence there is a $J$ beyond
 which the band passes from all $i<j$ to $j$. Up to $J$ it holds for small $\varepsilon$ by continuity.
@@ -509,7 +516,7 @@ $l_i=4qi-4$, which is positive for $i>J$. Assume the claim for all indices in $(
 \[
   \rest_j=\tfrac{j+1}3\bigl([T^3]_{j+1}-12a_{j-1}\bigr)-\bigl([T^2]_j-4a_{j-1}\bigr).
 \]
-\begin{enumerate}[leftmargin=1.8em]
+\begin{enumerate}
 \item \emph{$J<j<2J$.} The indices add up to $j+1$, so at most one of them exceeds $J$. Let $v_i=|t_i|$ for $i\le J$ and
  $v_i=l_iv_{i-1}$ beyond. Then the bound is the same expression in $\sum v_iw^i$, divided by $v_{j-1}$. The program
  computes all of these.
@@ -530,8 +537,7 @@ Over all $n$ from 5 to 1000 the bound is at most $2.250$ in the first case and $
 
 In this appendix $C$ is an absolute constant that may change from line to line, not the coefficient $C(N)$.
 
-\subsection*{Step 0: variables}
-Put $\lambda=nk^2$ and $L=N-\frac n2=\frac{n\kappa}2=k^2N=\frac{\lambda(1+\kappa)}2$. So $L\ge\frac\lambda2$ and
+\step{Step 0: variables}Put $\lambda=nk^2$ and $L=N-\frac n2=\frac{n\kappa}2=k^2N=\frac{\lambda(1+\kappa)}2$. So $L\ge\frac\lambda2$ and
 $\frac n2\ge\frac\lambda2$. Let $1+f=(1+w)(1-\psi)$, let $\zeta$ and $\omega$ be as in Section~\ref{sec:why}, and $z=\zeta-1$.
 Then
 \begin{equation}\label{eq:domega}
@@ -541,10 +547,10 @@ With arguments in $[0,\pi]$, $\omega$ is a Schwarz--Christoffel map. It takes th
 $-\frac{\pi n}2<\im\omega<\pi L$ without the slit $\omega\ge0$, whose tip is $\zeta=1$. The bottom line is $-\kappa<\zeta<0$,
 where the solution lives. The top line is $\zeta<-\kappa$. The slit's lower side is $0<\zeta<1$ and its upper side $\zeta>1$.
 Put
-\[
-  a_1=(\ln z)_\omega,\quad a_2=(\ln\zeta)_\omega,\quad a_3=(\ln(\zeta+\kappa))_\omega,\quad
+\begin{gather*}
+  a_1=(\ln z)_\omega,\quad a_2=(\ln\zeta)_\omega,\quad a_3=(\ln(\zeta+\kappa))_\omega,\\
   p=\tfrac12(a_1-a_2),\quad g=\tfrac14a_1(a_1-a_3),\quad f=ph .
-\]
+\end{gather*}
 (These $a_i$ and $p$ replace the coefficients and the derivative of the same name.) Equation \eqref{eq:planar} becomes
 \begin{equation}\label{eq:h}
   h_\omega=\frac h{1+a_1h+gh^2}+1+\Bigl(\frac{5a_1-a_2}2-a_3\Bigr)h .
@@ -552,8 +558,7 @@ Put
 At $\zeta=0$ it says $\zeta f_\zeta=-\frac{n+1}2(f-f_0)+O(\zeta)$ with $f_0=-\frac1{n+1}$. So the solution regular at the
 center is the only one that is bounded at $\zeta=0$. The others grow like $|\zeta|^{-(n+1)/2}$.
 
-\subsection*{Step 1: three small functions}
-\begin{lemma}\label{lem:koebe}
+\step{Step 1: three small functions}\begin{lemma}\label{lem:koebe}
 At each $\omega\ne0$ of the closed slit strip $|a_i|\le4/d$ with $d=\min(|\omega|,\frac{\pi\lambda}4)$, and where
 $\re\omega\le0$ also with $d=\min(|\omega|,\frac{\pi N}2)$.
 \end{lemma}
@@ -565,8 +570,7 @@ line. This gives a one-to-one analytic function on $B$ that omits $0$, $1$ and $
 one-to-one function $G\ne0$ on $B$ has $|G'/G|\le4/d$ at the center. Use $G=\zeta-1$, $\zeta$ and $\zeta+\kappa$.
 \end{proof}
 
-\subsection*{Step 2: two solutions}
-Let $M\ge128$, $\lambda\ge2M$ and $\omega=x+\iu y$. Let $\Omega_1$ be the part of the closed slit strip above the slit with
+\step{Step 2: two solutions}Let $M\ge128$, $\lambda\ge2M$ and $\omega=x+\iu y$. Let $\Omega_1$ be the part of the closed slit strip above the slit with
 $y\ge M$, or $x-y\le-2M$, or $0\le y\le M$ and $x\ge M$. Let $\Omega_c$ be the mirror image below it: $y\le-M$, or $x+y\le-2M$,
 or $-M\le y\le0$ and $x\ge M$. Put $h=-1+e$. Then $e_\omega=e+b(\omega,e)$, and for $|e|\le\frac12$ Lemma~\ref{lem:koebe} gives
 $|b|\le34/d$ and $|\partial b/\partial e|\le30/d$. Solve
@@ -578,32 +582,31 @@ In $\Omega_c$ it is mirrored. The path stays in the region, $d\ge M$ on it, and 
 $34\sqrt2/128<\frac12$, the right side is a contraction of the bounded analytic functions with $|e|\le\frac12$. Both regions are simply
 connected, so the path does not matter. This gives analytic solutions $f_c$ on $\Omega_c$ and $f_1$ on $\Omega_1$. Horizontal
 paths on boundary lines are real, hence:
-\begin{itemize}[leftmargin=1.4em]
+\begin{itemize}
 \item $f_c$ is real on the bottom line and bounded as $\zeta\to0$, so it is the solution from the center;
 \item $f_1$ is real on the top line and on the upper side of the slit.
 \end{itemize}
 If $x\le-2M$ and $|y|\le|x|$, then $|e|\le C/d$ with $d=\min(|\omega|,\frac{\pi N}2)$, since the first half of the path has
 $|s|\ge\frac13|\omega|$ and the rest has the weight $\e^{-|x|/2}$.
 
-\subsection*{Step 3: what smooth means}
-Let $X=\pi L+4M$ and $\omega_t=-X+\iu\pi L$, a point of the top line. \emph{The solution is analytic at the cone exactly if
+\step{Step 3: what smooth means}Let $X=\pi L+4M$ and $\omega_t=-X+\iu\pi L$, a point of the top line. \emph{The solution is analytic at the cone exactly if
 $f_c(\omega_t)$ is real.} Indeed $\Omega_c$ contains the part $x\le-X$ of the strip, a half disc around $\zeta=-\kappa$, and
 $f_c\to0$ there because $p\to0$. If $f_c(\omega_t)$ is real, then $f_c$ is real on the top line for $x\le-X$, as \eqref{eq:h} is
 real there. It is real on the bottom line too. So reflection makes it single-valued around $\zeta=-\kappa$, and a bounded
 single-valued function is analytic. The converse is clear. Since $f_1$ is real at $\omega_t$, \emph{the solution is a smooth
 member exactly if $\delta=f_c-f_1$ is real at $\omega_t$.}
 
-\subsection*{Step 4: the angle of the difference}
-Go from $\omega_0=-2M$ to $-X$ on the negative axis, then up to $\omega_t$. The path lies in both regions. There
+\step{Step 4: the angle of the difference}Go from $\omega_0=-2M$ to $-X$ on the negative axis, then up to $\omega_t$. The path lies in both regions. There
 $\delta_\omega=(1+p+2a_1+E)\,\delta$ with $|E|\le C/d^2$, $d=\min(|\omega|,\frac{\pi N}2)$, and $\int|E||\dd\omega|\le C/M$. Since
 $1+p+2a_1$ is the derivative of $\omega+\frac12\ln\frac z\zeta+2\ln z$,
 \begin{equation}\label{eq:angle}
-  \arg\delta(\omega_t)=\arg\delta(\omega_0)+\pi L+\Bigl[\tfrac12\arg\tfrac z\zeta+2\arg z\Bigr]_{\omega_0}^{\omega_t}
-  +O\Bigl(\frac1M\Bigr).
+  \begin{split}
+  \arg\delta(\omega_t)={}&\arg\delta(\omega_0)+\pi L\\
+  &+\Bigl[\tfrac12\arg\tfrac z\zeta+2\arg z\Bigr]_{\omega_0}^{\omega_t}+O\Bigl(\frac1M\Bigr).
+  \end{split}
 \end{equation}
 
-\subsection*{Step 5: the start}
-Keep $M$ and let $\lambda\to\infty$. By \eqref{eq:domega} $\omega=\frac\lambda4z^2(1+O(z))$ with a constant free of $\kappa$. So
+\step{Step 5: the start}Keep $M$ and let $\lambda\to\infty$. By \eqref{eq:domega} $\omega=\frac\lambda4z^2(1+O(z))$ with a constant free of $\kappa$. So
 near $\omega_0$ one has $z\to0$, $a_1\to\frac1{2\omega}$ and $a_2,a_3\to0$, uniformly in $\kappa$, and \eqref{eq:h} tends to
 \begin{equation}\label{eq:tip}
   f_\omega=\frac f{(1+f)^2}+\frac{1+f}{4\omega},\qquad f=\frac h{4\omega}.
@@ -626,8 +629,7 @@ to $0$. Its series converges and solves \eqref{eq:tip}, a contradiction.
 
 So $\arg\delta(\omega_0)\to\pm\frac\pi2$, with one sign for all $M$, since $\im f_+$ has no zero on the negative axis.
 
-\subsection*{Step 6: the count}
-As $\lambda\to\infty$, at $\omega_0$ one has $\arg z\to\frac\pi2$ and $\arg\zeta\to0$. At $\omega_t$ both are $\pi$. So the bracket in
+\step{Step 6: the count}As $\lambda\to\infty$, at $\omega_0$ one has $\arg z\to\frac\pi2$ and $\arg\zeta\to0$. At $\omega_t$ both are $\pi$. So the bracket in
 \eqref{eq:angle} tends to $2\pi-\frac{5\pi}4=\frac{3\pi}4$, and
 \[
   \frac1\pi\arg\delta(\omega_t)\equiv L+\frac34\pm\frac12-\theta\equiv L+\frac14-\theta\pmod1 ,
@@ -636,8 +638,7 @@ with $\theta$ continuous, and as small as we like if first $M$ and then $\lambda
 exactly if $L=m+\frac34+\theta$ with an integer $m$. For fixed $n$, as $k\to1$, $L$ grows to $\infty$ continuously, so every large
 $m$ occurs.
 
-\subsection*{Step 7: only one for each $m$}
-Fix $n$, $M$ and a real $L$, and let $L'$ be complex with $|L'-L|\le1$, $\kappa'=2L'/n$. Where $x\ge-X$ in the strip of $L$,
+\step{Step 7: only one for each $m$}Fix $n$, $M$ and a real $L$, and let $L'$ be complex with $|L'-L|\le1$, $\kappa'=2L'/n$. Where $x\ge-X$ in the strip of $L$,
 $|\zeta+\kappa|\ge\kappa/C$ with $C=\e^{\pi+2}$. Take $M$ large against this $C$. Then at the same $\zeta$ the quotients
 $(\zeta+\kappa')/(\zeta+\kappa)$, $\dd\omega'/\dd\omega$ and $a_i'/a_i$ are $1+O(1/L)$, and Steps 2, 4 and 5 work along the images of
 the old paths. At the fixed point $\zeta_t=\zeta(\omega_t)$ they give
@@ -678,29 +679,29 @@ reflection extends it to a disc $|w|<r$ cut along $w>0$, and $2\iu\im\psi$ is th
 \eqref{eq:planarlimit} with the same series. The equation for a small difference $\delta$ is
 $\delta'/\delta=\frac n{4w^2}+(\frac n2-2)\frac1w+O(1)$, as $a_2=\frac4n-1$. This gives the first formula. Cauchy's formula on the cut
 disc gives
-\[
-  a_j=\frac1\pi\int_0^r\im\psi\;w^{-j-1}\,\dd w+O(r^{-j})
-     =\frac s\pi\Bigl(\frac4n\Bigr)^{\gamma}\Gamma(\gamma)\bigl(1+O(1/j)\bigr),\qquad\gamma=j+2-\tfrac n2 .\qedhere
-\]
+\begin{align*}
+  a_j&=\frac1\pi\int_0^r\im\psi\;w^{-j-1}\,\dd w+O(r^{-j})\\
+     &=\frac s\pi\Bigl(\frac4n\Bigr)^{\gamma}\Gamma(\gamma)\bigl(1+O(1/j)\bigr),\qquad\gamma=j+2-\tfrac n2 .\qedhere
+\end{align*}
 \end{proof}
 
-\subsection*{The tip is a regular point}
-Put $z=\sigma^2$ and define $K$ by $1+f=\sigma(\frac1K+\sigma)/(1+\sigma^2)$. Then \eqref{eq:planarlimit} becomes the short equation
+\step{The tip is a regular point}Put $z=\sigma^2$ and define $K$ by $1+f=\sigma(\frac1K+\sigma)/(1+\sigma^2)$. Then \eqref{eq:planarlimit} becomes the short equation
 $K_\sigma=K(K-\sigma)(1+nK^2)/(1+\sigma^2)$, whose right side is analytic at the tip $\sigma=0$. With $\varepsilon=n^{-1/2}$ (a new meaning of
 $\varepsilon$), $s=n^{1/4}\sigma$ and $y=n^{1/4}K$ it is
 \begin{equation}\label{eq:short}
-  y'=\frac{y(y-s)(y^2+\varepsilon)}{1+\varepsilon s^2},\qquad \omega=\frac{\varepsilon s^2-\ln(1+\varepsilon s^2)}{2\varepsilon^2}.
+  y'=\frac{y(y-s)(y^2+\varepsilon)}{1+\varepsilon s^2},\quad \omega=\frac{\varepsilon s^2-\ln(1+\varepsilon s^2)}{2\varepsilon^2}.
 \end{equation}
 So $n\to\infty$ is the regular limit $\varepsilon\to0$. In these variables $h=(\frac sy-1)/A$ and
 \begin{equation}\label{eq:hAB}
-  h_\omega=\frac h{(1+Ah)^2}+1+(5A-B)h,\qquad A=\frac{1+\varepsilon s^2}{s^4},\quad B=\frac\varepsilon{s^2}.
+  \begin{gathered}
+  h_\omega=\frac h{(1+Ah)^2}+1+(5A-B)h,\\ A=\frac{1+\varepsilon s^2}{s^4},\qquad B=\frac\varepsilon{s^2}.
+  \end{gathered}
 \end{equation}
 Let $h_1$ and $h_c$ be the solutions with $h\to-1$ above and below the slit, made by \eqref{eq:contraction} with $M=16$ on
 $|h+1|\le0.3$. The map $s\mapsto\iu\bar s$, $y\mapsto\iu\bar y$, $\varepsilon\mapsto-\varepsilon$ keeps \eqref{eq:short} and exchanges them, so one
 computation for $|\varepsilon|\le0.0317$ covers both.
 
-\subsection*{The phase}
-The difference has the rate $1+9A-B+E$, where $E$ is of second order, and $1+9A-B$ is the derivative of
+\step{The phase}The difference has the rate $1+9A-B+E$, where $E$ is of second order, and $1+9A-B$ is the derivative of
 $\omega+\frac92\ln z-\frac12\ln\zeta$. Define $\Theta$ by
 \[
   \arg(h_c-h_1)=\Theta+\im\omega+\tfrac92\arg z-\tfrac12\arg\zeta .
@@ -734,7 +735,7 @@ sets, and $G$ has no hole, so they define one analytic function on $G$.
 
 \emph{3. From the ray to the bottom line.} Go left in $\omega$, then down to the bottom line. Put $d=\min(|\omega|,\frac n{40})$. The
 following inequalities are proved by hand, and the program computes their constants.
-\begin{itemize}[leftmargin=1.4em]
+\begin{itemize}
 \item $|\omega A|\le0.575$ for $\im z>0$, by the maximum principle, and $|\omega|\ge0.0465\,n$, $|B|\le2/n$ for $|z|\ge\frac12$. For
  $|z|\le\frac12$ the power series give $|\omega A|\le0.31$ and $|\omega B|\le0.2$. Hence $|A|\le0.31/d$ and $|B|\le0.2/d$.
 \item So the ball $|h+1|\le0.3$ goes into itself, with contraction factor $0.31$.
@@ -751,7 +752,7 @@ Section~\ref{sec:members}, found by other means, $-\frac\pi2b/\sqrt n$ is $-0.04
 \section{Real dimensions: proof of Theorem~\ref{thm:real}(b)}\label{app:real}
 
 Fix $n>1$ and let $\kappa\to\infty$, so $k\to1$ and $L\to\infty$.
-\begin{enumerate}[leftmargin=1.8em]
+\begin{enumerate}
 \item For all large $\kappa\le\infty$ Step 2 of Appendix~\ref{app:strip} gives $f_1$ on $\Omega_1$, where Lemma~\ref{lem:koebe} holds
  with $d=\min(|\omega|,\frac{\pi L}2)$. $\Omega_1$ contains the bottom line for $x\le-2M-\frac{\pi n}2$, and $f_1$ is continuous in $\kappa$ up
  to $\kappa=\infty$.
@@ -776,36 +777,33 @@ Proposition~\ref{prop:late}.\qed
 \end{enumerate}
 
 \begin{thebibliography}{99}
-\bibitem{Arb} F. Johansson, \emph{Arb: efficient arbitrary-precision midpoint-radius interval arithmetic}, IEEE Trans.
- Comput. \textbf{66} (2017), 1281--1292.
-\bibitem{Arnold} V. I. Arnold, \emph{Geometrical methods in the theory of ordinary differential equations}, 2nd ed.,
- Grundlehren der mathematischen Wissenschaften \textbf{250}, Springer, 1988.
-\bibitem{Bizon} P. Bizo\'n, \emph{Equivariant self-similar wave maps from Minkowski spacetime into 3-sphere}, Commun. Math.
- Phys. \textbf{215} (2000), 45--56.
-\bibitem{Brady95} P. R. Brady, \emph{Self-similar scalar field collapse: naked singularities and critical behavior}, Phys.
- Rev. D \textbf{51} (1995), 4168--4176, \href{https://arxiv.org/abs/gr-qc/9409035}{arXiv:gr-qc/9409035}.
-\bibitem{BCG} T. Buckmaster, G. Cao-Labora and J. G\'omez-Serrano, \emph{Smooth imploding solutions for 3D compressible
- fluids}, Forum Math. Pi \textbf{13} (2025), e6, \href{https://arxiv.org/abs/2208.09445}{arXiv:2208.09445}.
-\bibitem{BCGN} P. R. Brady, M. W. Choptuik, C. Gundlach and D. W. Neilsen, \emph{Black-hole threshold solutions in stiff
- fluid collapse}, Class. Quantum Grav. \textbf{19} (2002), 6359--6375,
- \href{https://arxiv.org/abs/gr-qc/0207096}{arXiv:gr-qc/0207096}.
-\bibitem{Chr94} D. Christodoulou, \emph{Examples of naked singularity formation in the gravitational collapse of a scalar
- field}, Ann. of Math. \textbf{140} (1994), 607--653.
-\bibitem{CP} C. R. Clark and G. L. Pimentel, \emph{To infinity and beyond: the perfect fluid critical spacetime},
- \href{https://arxiv.org/abs/2612.11914}{arXiv:2612.11914} (2026).
-\bibitem{GHM} C. Gundlach, D. Hilditch and J. M. Mart\'in-Garc\'ia, \emph{Critical phenomena in gravitational collapse},
- \href{https://arxiv.org/abs/2507.07636}{arXiv:2507.07636} (2025).
-\bibitem{GHJ} Y. Guo, M. Had\v zi\'c and J. Jang, \emph{Naked singularities in the Einstein--Euler system}, Ann. PDE
- \textbf{9} (2023), article 4, \href{https://arxiv.org/abs/2112.10826}{arXiv:2112.10826}.
-\bibitem{MRRS} F. Merle, P. Rapha\"el, I. Rodnianski and J. Szeftel, \emph{On the implosion of a compressible fluid I: smooth
- self-similar inviscid profiles}, Ann. of Math. \textbf{196} (2022), 567--778,
- \href{https://arxiv.org/abs/1912.10998}{arXiv:1912.10998}.
-\bibitem{Sandine} E. Sandine, \emph{Hunter self-similar implosion profiles for the gravitational Euler--Poisson system},
- Commun. Math. Phys. \textbf{405} (2024), article 248,
- \href{https://arxiv.org/abs/2310.18870}{arXiv:2310.18870}.
-\bibitem{SymPy} A. Meurer et al., \emph{SymPy: symbolic computing in Python}, PeerJ Comput. Sci. \textbf{3} (2017), e103.
-\bibitem{Zhao} W. Zhao, \emph{Homothety and quasi self similarity in asymptotically flat and AdS spacetimes},
- \href{https://arxiv.org/abs/1503.00666}{arXiv:1503.00666} (2015).
+\bibitem{BCGN} P. R. Brady, M. W. Choptuik, C. Gundlach and D. W. Neilsen, Black-hole threshold solutions in stiff fluid
+collapse, Class.\ Quantum Grav.\ \textbf{19}, 6359 (2002), arXiv:gr-qc/0207096.
+\bibitem{Chr94} D. Christodoulou, Examples of naked singularity formation in the gravitational collapse of a scalar field, Ann.\
+Math.\ \textbf{140}, 607 (1994).
+\bibitem{Brady95} P. R. Brady, Self-similar scalar field collapse: naked singularities and critical behavior, Phys.\ Rev.\ D
+\textbf{51}, 4168 (1995), arXiv:gr-qc/9409035.
+\bibitem{GHM} C. Gundlach, D. Hilditch and J. M. Mart\'in-Garc\'ia, Critical phenomena in gravitational collapse,
+arXiv:2507.07636 (2025).
+\bibitem{Zhao} W. Zhao, Homothety and quasi self similarity in asymptotically flat and AdS spacetimes, arXiv:1503.00666 (2015).
+\bibitem{CP} C. R. Clark and G. L. Pimentel, To infinity and beyond: the perfect fluid critical spacetime, arXiv:2612.11914
+(2026).
+\bibitem{MRRS} F. Merle, P. Rapha\"el, I. Rodnianski and J. Szeftel, On the implosion of a compressible fluid I: smooth
+self-similar inviscid profiles, Ann.\ Math.\ \textbf{196}, 567 (2022), arXiv:1912.10998.
+\bibitem{BCG} T. Buckmaster, G. Cao-Labora and J. G\'omez-Serrano, Smooth imploding solutions for 3D compressible fluids, Forum
+Math.\ Pi \textbf{13}, e6 (2025), arXiv:2208.09445.
+\bibitem{Sandine} E. Sandine, Hunter self-similar implosion profiles for the gravitational Euler--Poisson system, Commun.\ Math.\
+Phys.\ \textbf{405}, 248 (2024), arXiv:2310.18870.
+\bibitem{GHJ} Y. Guo, M. Had\v zi\'c and J. Jang, Naked singularities in the Einstein--Euler system, Ann.\ PDE \textbf{9}, 4
+(2023), arXiv:2112.10826.
+\bibitem{Bizon} P. Bizo\'n, Equivariant self-similar wave maps from Minkowski spacetime into 3-sphere, Commun.\ Math.\ Phys.\
+\textbf{215}, 45 (2000).
+\bibitem{Arb} F. Johansson, Arb: efficient arbitrary-precision midpoint-radius interval arithmetic, IEEE Trans.\ Comput.\
+\textbf{66}, 1281 (2017).
+\bibitem{SymPy} A. Meurer \emph{et al.}, SymPy: symbolic computing in Python, PeerJ Comput.\ Sci.\ \textbf{3}, e103 (2017).
+\bibitem{repo} N. Moinvaziri, choptuik-large-d: data, code and proofs, \url{https://github.com/nmoinvaz/choptuik-large-d}.
+\bibitem{Arnold} V. I. Arnold, \emph{Geometrical Methods in the Theory of Ordinary Differential Equations}, 2nd ed. (Springer, New York,
+1988).
 \end{thebibliography}
 
 \end{document}

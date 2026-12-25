@@ -18,8 +18,8 @@ for k in range(2, 7):
     i = next(i for i in range(len(ys) - 1) if ys[i] * ys[i + 1] < 0); a, b = xs[i], xs[i + 1]
     for _ in range(40): m = (a + b) / 2; a, b = (m, b) if (P.gap(n, m) < 0) == (P.gap(n, a) < 0) else (a, m)
     zeros.append((a + b) / 2); print(f"l {k}: R_l {2 * s:.6g}, C at both ends {ys[0]:+.3g} {ys[-1]:+.3g}, zero at N = {zeros[-1]:.6f}, k^2 = {1 - 1 / zeros[-1]:.6f}")
-svg = G.Svg(860, surface="#ffffff"); G.caption(svg, 24, 30, "Between two neighboring integers the term that is not smooth vanishes", "D = 4; each branch divided by ½R at the left integer; cut off at 14")
-xm, ym = G.axes(svg, 78, 74, 740, 330, (2, 7), (-CLIP, CLIP), "N = 1/(1 − k²)", "(solution − analytic curve) / w^N, at a small w", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}".replace("-", "−"))
+svg = G.Svg(360, surface="#ffffff"); X, Y, W, H = 46, 12, 300, 186
+xm, ym = G.axes(svg, X, Y, W, H, (2, 7), (-CLIP, CLIP), "N = 1/(1 − k²)", "rough part / w^N", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}".replace("-", "−"))
 svg.line(xm(2), ym(0), xm(7), ym(0), G.INK_SOFT, 1.5)
 for k in range(3, 7): svg.line(xm(k), ym(-CLIP), xm(k), ym(CLIP), G.INK_SOFT, 1)
 for k, xs, ys in rows:
@@ -29,7 +29,5 @@ for k, xs, ys in rows:
         if abs(u) > CLIP: a, u = b + (a - b) * (np.copysign(CLIP, u) - v) / (u - v), np.copysign(CLIP, u)
         if abs(v) > CLIP: b, v = a + (b - a) * (np.copysign(CLIP, v) - u) / (v - u), np.copysign(CLIP, v)
         svg.line(xm(a), ym(u), xm(b), ym(v), G.SERIES[0], 2.5)
-for z in zeros: G.marker(svg, "circle", xm(z), ym(0), G.SERIES[1], f"N = {z:.6f}"); svg.text(xm(z) + 9, ym(0) + 18, f"{z:.4f}", 11, G.INK)
-G.callout(svg, xm(zeros[0]), ym(0), "Brady et al. 2002", 8, 78)
-h = G.footnote(svg, ["solver/newmath/no_echo_plane.py, double precision"], None, [], 456)
-out.write_text(svg.finish(h), encoding="utf-8")
+for z in zeros: G.marker(svg, "circle", xm(z), ym(0), G.SERIES[1], f"N = {z:.6f}"); svg.text(xm(z) + 6, ym(0) + 15, f"{z:.2f}", 11, G.INK)
+out.write_text(svg.finish(Y + H + 44), encoding="utf-8")

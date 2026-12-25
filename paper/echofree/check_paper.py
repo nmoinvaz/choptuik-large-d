@@ -30,7 +30,8 @@ plane = {}
 for v in read("no_echo_plane.csv"): plane.setdefault(float(v["D"]), []).append(float(v["N"]))
 for D in plane: plane[D] = sorted({round(N, 9) for N in plane[D]} | {(D - 1) / 2})
 for j in range(6):
-    row = f"{j} & " + " & ".join(f"{plane[D][j] + (1e-6 if mut == 'table' and D == 12 else 0):.6f} & {1 - (D - 2) / (2 * plane[D][j]):.6f}" for D in (4, 7, 12, 22)); say(row in tex, "table of members, row " + str(j))
+    for pair in ((4, 7), (12, 22)):
+        row = f"{j} & " + " & ".join(f"{plane[D][j] + (1e-6 if mut == 'table' and D == 12 else 0):.6f} & {1 - (D - 2) / (2 * plane[D][j]):.6f}" for D in pair); say(row in tex, f"table of members, row {j}, D = {pair[0]} and {pair[1]}")
 for l in range(2, 6): N = plane[4][l - 1]; say(f"{l} & ${R(2, l)}$ & {N:.6f} & {1 - 1 / N:.6f}" in tex, f"example D = 4, l = {l}: R = {R(2, l)}")
 rev = [(int(m[1]), int(m[2]), float(v["value"])) for v in read("no_echo_large_D_review.csv") if v["quantity"] == "N" and (m := re.fullmatch(r"D=(\d+) j=(\d+)", v["case"]))]
 d = [abs(plane[D][j] - N) for D, j, N in rev if D in (4, 7, 12)]; say(len(d) == 15 and max(d) <= 5.01e-10, f"second method at D 4, 7, 12: {len(d)} members, largest difference {max(d):.1e}")
