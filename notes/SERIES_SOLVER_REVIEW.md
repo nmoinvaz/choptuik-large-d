@@ -38,7 +38,8 @@ It reads the coefficients of a state and forms everything else itself, in python
 - **The solver's cut.** `as_cut` repeats the solver's truncation with the second program's own polynomials. It is
   zero up to rounding on a converged state.
 - **Newton step.** Its own recursion in the power and its own elimination, at 900 bits, on a larger cut.
-- **Fields.** Values of the fields at points between the center and the light cone, and the field equations there
+- **Fields.** Values of the fields at points away from the center, at finite D out past the light cone, and the field
+  equations there
   by differences in space and time.
 
 ## Tests of the second program
@@ -93,7 +94,7 @@ states at M = 33 pass. The worst defect, relative to the largest term, is 1.8×1
 from a root test, is above 1 for all six: 1.045 for solution 6 down to 1.012 for solution 11. A radius above 1 covers
 all u ≥ 0.
 
-At D = ∞ the metric function a is 1, and the past light cone, at u = x²/n with x near 1, falls on u = 0. So these
+At D = ∞ the factor 1 − 2m/r is 1, and the past light cone, at u = x²/n with x near 1, falls on u = 0. So these
 points test the fields, not the cone. The cone is tested at finite D.
 
 ## The cone, at D = 1000
@@ -103,8 +104,8 @@ from the D = ∞ states. For 9 and 10 that start did not converge, so 9 to 11 we
 
 The fields are formed with the metric, and all the field equations are taken by differences at points out to 1.05 times
 the radius of the light cone ([series_state_fields_D1000.csv](../solver/inner_conv/data/series_state_fields_D1000.csv)).
-The cone lies inside 0.09 of the radius in u. The ray that bounds it closes after a period to 2×10⁻¹⁰, and a = 1 − 2m/r
-is at least 0.9999. A factor 2 wrong in one product gives a defect of 1.2 in the momentum equation.
+The cone lies inside 0.09 of the radius in u. The ray that bounds it closes after a period to 2×10⁻¹⁰, and 1 − 2m/r is
+at least 0.9999.
 
 | solution | M | Δ | Hamiltonian | slicing | momentum, wave | cone / radius |
 |---|---|---|---|---|---|---|
