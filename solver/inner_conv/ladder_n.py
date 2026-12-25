@@ -40,10 +40,10 @@ def start(path, out, M=None, J=None, a=None):
     q = -np.angle(Y[0, 0]); Y, Z = fit(turn(Y, q), M, J), fit(turn(Z, q), M, J); Y[0, 0] = abs(Y[0, 0]); write(out, M, J, a, w, Y, Z)
 
 
-def solve(src, dst, D, exe, threads=1):
+def solve(src, dst, D, exe, threads=int(os.environ.get("LADDER_THREADS", 4))):
     """the solved state as conv_v.py's npz at dst; returns the program's exit code, its last line and the seconds"""
     n = "0" if D == "inf" else repr(float(D) - 2); txt = dst[:-4] + ".txt"; t = time.time()
-    for bits in ("", "8", "12", "16"):                                 # exit 3, or 1 from an overflow inside: try a build with more integer bits (-DIL=)
+    for bits in ("", "8"):                                 # exit 3, or 1 from an overflow inside: try a build with more integer bits (ladder_newton_e8: -DFL=6 -DIL=4)
         if bits and not os.path.exists(exe + bits): continue
         r = subprocess.run(["nice", "-n", "10", exe + bits, src, txt + ".part", n, "0", str(threads), "20"], capture_output=True, text=True)
         if r.returncode not in (1, 3) or (r.returncode == 1 and bits): break
@@ -59,9 +59,9 @@ def residual(path):
 
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]; kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
-    exe = kw.get("exe", os.path.expanduser("~/Source/out-1326n9/bin/ladder_newton_n"))
+    exe = kw.get("exe", os.path.expanduser("~/Source/out-1326n9/bin/ladder_newton_e"))
     if a[0] == "from": start(a[1], a[2], int(kw["M"]) if "M" in kw else None, int(kw["J"]) if "J" in kw else None, float(kw["a"]) if "a" in kw else None)
-    elif a[0] == "solve": rc, line, sec = solve(a[1], a[2], a[3], exe, int(kw.get("threads", 1))); print(line, f"  {sec:.0f} s, exit {rc}"); sys.exit(rc)
+    elif a[0] == "solve": rc, line, sec = solve(a[1], a[2], a[3], exe, int(kw.get("threads", 4))); print(line, f"  {sec:.0f} s, exit {rc}"); sys.exit(rc)
     elif a[0] == "residual":
         bad = 0
         for p in a[1:]:

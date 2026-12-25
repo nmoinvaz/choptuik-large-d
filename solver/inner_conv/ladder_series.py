@@ -27,7 +27,7 @@ import ladder_n as L
 from conv_v import ConvV
 
 HEAD = ["solution", "D", "Delta", "form", "M", "J", "a", "error", "J_step", "constraint", "seconds"]
-EXE = os.path.expanduser("~/Source/out-1326n9/bin/ladder_newton_n")
+EXE = os.path.expanduser("~/Source/out-1326n9/bin/ladder_newton_e")
 
 
 def one(start, dst, D, M, J):
