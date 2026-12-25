@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]; sys.path.insert(
 import data_graphs as G
 
 out = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE
-rows = lambda f: list(csv.DictReader(open(ROOT / "hp/data" / f, newline="", encoding="utf-8")))
+rows = lambda f: list(csv.DictReader(x for x in open(ROOT / "hp/data" / f, newline="", encoding="utf-8") if x[0] != "#"))
 sup = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
 p10 = lambda v: "1" if v == 1 else "10" + str(round(__import__("math").log10(v))).translate(sup)
 allrows = [r for r in rows("solutions_all_D.csv") if r["best"] == "1" and r["grade"] != "not resolved"]; NAMES = sorted({r["solution"] for r in allrows}, key=int)
