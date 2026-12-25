@@ -236,17 +236,17 @@ one solution is not checked.
   below 1: a fixed point, the E of x, since the formal E is unique. So sup |c| ≤ nc + v_a = m.
 - |Y(0, 1)| ≥ |Ȳ(0, 1)| − r, from the ball of Ȳ(0, 1) over the interval.
 
-**e → 0, and which D.** e m² ≤ 2.365 e on every box, so ρ/(e m²) ≥ 0.01694 (D − 2). The theorem claims nothing at e = 0:
+**e → 0, and which D.** e m² ≤ 2.365 e on every box, so ρ/(e m²) ≥ 0.01693 (D − 2). The theorem claims nothing at e = 0:
 the cases are every real D ≥ 200 and none at D = ∞. For integer D the theorem gives a spacetime of dimension D. For real
 D that is not an integer there is no manifold: the result is a solution of the equations of spherical symmetry
 (Hamiltonian, slicing, momentum and wave, [A_all_spacetime.md](A_all_spacetime.md) 1) with n = D − 2 a real parameter,
 on Ω_ρ, with the properties 1 to 4 of its theorem.
 
 **Checks.** `nodes`: at all 190 nodes my ‖c‖ + a is below the samples' n[1] (ratio 0.9988 to 0.99995; theirs is raised
-for the neighborhood), and ‖Y‖, ‖Z‖, ‖E‖ too. `planted`: `c_change_89.py`'s float64 FFT solver at D = 200 gives ‖c‖ =
-1.516985483, mine 1.516985483 (1.9×10⁻¹⁰ above), and at r′ = 10⁶ r every |Δc| is at most 0.07 of my a. The defect of Y =
-A(cZ) at 3 points per box is below 6.1×10⁻¹². Controls, each exit 1: `--mutate=cone`, `dropsub`, `wrongbox` (defect
-0.086), `nodes --mutate=cone`, `planted --mutate=nochange`.
+for the neighborhood), and ‖Y‖, ‖Z‖, ‖E‖ too. `planted`: `c_change_89.py`'s float64 FFT solver at e = 1/200 (D 202)
+gives ‖c‖ = 1.516985483, mine 1.516985483 (1.9×10⁻¹⁰ above), and at r′ = 10⁶ r every |Δc| is at most 0.07 of my a. The
+defect of Y = A(cZ) at 3 points per box is below 6.1×10⁻¹². Controls, each exit 1: `--mutate=cone`, `dropsub`,
+`wrongbox` (defect 0.086), `nodes --mutate=cone`, `planted --mutate=nochange`.
 
 **How low could it go** (*numerical evidence*). Polynomials in e (degrees 2 to 4, residual 8×10⁻⁶ to 5×10⁻⁹) through ‖c‖
 at the 190 nodes meet e‖c‖² = ρ at D = 56.4 to 56.8 (spread over the degree; at e = 0, n = ‖c‖²/ρ = 59.0, D = 61.0). It
