@@ -340,8 +340,8 @@ for M = 1 on a box in A_certify.md §4.5).
 *The series and its multipliers (fixed M).* The inner formal series converges if and only if the two lateral sums are
 equal, y⁺ ≡ y⁻ (Theorem A(M)'s reading of "every S_ν = 0"). Convergent ⇒ equal is Watson's uniqueness on a sector of
 opening more than π. Equal ⇒ convergent: the lateral sums glue to a single-valued bounded function on a punctured disc.
-Both are *proved*, *conditional* on Braaksma's theorem as read above, in `proof/A_stokes_link.md` and its review
-`proof/A_stokes_link_review.md` (branch wip/i361-convergent). Reading S_ν as the coefficients of the first exponential
+Both are *proved*, *conditional* on Braaksma's theorem as read above, in [A_stokes_link.md](A_stokes_link.md) and
+[its review](A_stokes_link_review.md). Reading S_ν as the coefficients of the first exponential
 of the difference needs Levinson's theorem (cited, not reproved). Nothing is claimed at M = ∞.
 
 *Remark.* The repeated fast eigenvalue makes the first exponential term a vector over harmonics. Its N complex
@@ -1032,25 +1032,25 @@ This section is the canonical statement of layer B's status; PROOF.md and the RE
 
 ### 13.0 The all-harmonics line is not a link of this chain
 
-The notes `proof/A_all.md` and its companions (on `wip/i361-join` and later `wip/i361-*` and `wip/i89-*` branches, not
-yet on main; map: `notes/ALL_HARMONICS_MAP.md`) prove a different theorem. The unknown is the solution whose center
-series converges, in a weighted ℓ¹ space with every harmonic, and no Stokes multiplier S_ν appears in it. What stands,
-by status word:
+The note [A_all.md](A_all.md) and its companions (map: [ALL_HARMONICS_MAP.md](../notes/ALL_HARMONICS_MAP.md)) prove a
+different theorem. The unknown is the solution whose center series converges, in a weighted ℓ¹ space with every
+harmonic, and no Stokes multiplier S_ν appears in it. What stands, by status word:
 
 | Result | Status | Where |
 |---|---|---|
-| a solution at D = ∞, unique in a ball | *certified* (`nk_cert.py`), reviewed | `A_all.md`, `A_all_box_review.md` |
-| the same for every real D ≥ 6292/21 = 299.6; a second program for every real D ≥ 279.8 | *certified*, reviewed; the review did not rerun the J = 72 intervals | `A_all.md` §7, `A_all_box_second.md`, `A_all_box_low_review.md` |
-| the M-harmonic systems have one zero near it for every odd M ≥ 135 (Theorem T′; T had M ≥ 261) | *certified*, reviewed; the odd M 41 to 133 have no certificate | `A_all_truncation2.md`, `A_all_truncation2_review.md` |
-| a second solution at D = ∞ (Δ = 1.496022781007737 ± 5.2×10⁻¹⁶) | *certified* by one program only | `A_all_second.md` §12, `A_all_second_review.md` |
-| single D = 300, 1000, 10⁴, 10⁵, same solution as the family | *certified* by two programs, reviewed; one gap closing | `A_finite_D.md`, `A_finite_D_review.md` |
-| exactly one growing mode at D = ∞ | *certified* (count), reviewed; Theorem M *proved* | `A_all_modes.md`, `A_all_modes_review.md` |
-| the same count at every D ≥ 2002 | **not closed**: N₁ has a value only as *numerical evidence*, and the box line Re λ = −0.1 was incomplete | `A_all_modes_n1.md`, `A_all_modes_box_review.md` |
+| a solution at D = ∞, unique in a ball | *certified* (`nk_cert.py`), reviewed | [A_all.md](A_all.md), [A_all_box_review.md](A_all_box_review.md) |
+| the same for every real D ≥ 6292/21 = 299.6; a second program for every real D ≥ 279.78 | *certified*, reviewed; the review did not rerun the J = 72 intervals | [A_all.md](A_all.md) §7, [A_all_box_second.md](A_all_box_second.md), [A_all_box_low_review.md](A_all_box_low_review.md) |
+| the M-harmonic systems have one zero near it for every odd M ≥ 135 (Theorem T′; T had M ≥ 261) | *certified*, reviewed; the odd M 41 to 133 have no certificate | [A_all_truncation2.md](A_all_truncation2.md), [A_all_truncation2_review.md](A_all_truncation2_review.md) |
+| a second solution at D = ∞ (Δ = 1.496022781007737 ± 5.3×10⁻¹⁶) | *certified* by one program only | [A_all_second.md](A_all_second.md) §12, [A_all_second_review.md](A_all_second_review.md) |
+| single D = 300, 1000, 10⁴, 10⁵, same solution as the family | *certified* by two programs, reviewed; the code that closes the review's gaps is not reviewed | [A_finite_D.md](A_finite_D.md), [A_finite_D_review.md](A_finite_D_review.md) |
+| exactly one growing mode at D = ∞ | *certified* (count), reviewed; Theorem M *proved* | [A_all_modes.md](A_all_modes.md), [A_all_modes_review.md](A_all_modes_review.md) |
+| the same count at every D ≥ 2002 | **not closed**: N₁ has a value only as *numerical evidence*, and the box line Re λ = −0.1 was incomplete | [A_all_modes_n1.md](A_all_modes_n1.md), [A_all_modes_box_review.md](A_all_modes_box_review.md) |
 
 What this does for the chain. The link B4 is not used there, and R-conv and R-S are two rules for choosing the zero. At
 fixed M they agree (the *proved*, *conditional* link of Section 4.1's last paragraph). At M = ∞ that link stops, so the
-identification of the all-harmonics solution with the zero of S needs its own argument (`ALL_HARMONICS_MAP.md` §3,
-*conjecture*). A certified solution at D near 40 to 60, inside Theorem B's class, is not made (P7).
+identification of the all-harmonics solution with the zero of S needs its own argument
+([ALL_HARMONICS_MAP.md](../notes/ALL_HARMONICS_MAP.md) §3, *conjecture*). A certified solution at D near 40 to 60,
+inside Theorem B's class, is not made (P7).
 
 ### 13.1 Theorem B(1): the status of the chain
 

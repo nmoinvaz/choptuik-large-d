@@ -28,9 +28,8 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. **Not reviewe
    |Δ(D) − Δ(∞)| ≤ 10.38/(D − 2) + 5.3×10⁻¹³, a rate with a floor. A rate O(1/n) with no floor needs the box at a
    second radius ρ′ > ρ; the D = ∞ certificate at ρ′ = 46/1024 exists, the finite-e box does not.
 5. **(d) Of the seven links of `P7_scope.md`** L4 and L6 are closed in the new reading, L3 and L2 are closed for the new
-   class only, L1 for the new selection condition at D = ∞, L5 is open, L7 is not used (section 6). The D range: D =
-   200, 300, 500, 1000 (single D, and 2231 here), every real D ≥ 2002 (box). There is no certificate for 1000 < D < 2002
-   except at those points, and none below 200.
+   class only, L1 for the new selection condition at D = ∞, L5 is open, L7 is not used (section 6). The D range:
+   every real D ≥ 299.6 (boxes; ≥ 279.78 with the second program) and D = 200 alone. There is no certificate below 200.
 6. **Are the computed solutions the certified ones?** At D = 2231, a stored full-solver state against the center of a
    single-D run that closes here (J 60, M 31, Z = 0.557, r = 3.07×10⁻¹², exit 0): ω agrees to 8.5×10⁻¹⁸ and to
    1.6×10⁻¹⁸ against the box polynomial; Y(0, ·) agrees to 1.7×10⁻¹⁶ in harmonics 1 to 19 and to 2.6×10⁻¹³ over all

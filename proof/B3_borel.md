@@ -770,14 +770,14 @@ matrices, never from their differences, and asks nothing of their multiplicity. 
 block is ½ I of size M + 1, and the zero eigenvalues sit in the level-0 block, which has no condition. So arg u = 0 is
 the only singular direction, whatever the repetition of ½. That, and not the fact that only a formal power series is
 summed, is why the repeated and the zero eigenvalues do not matter. The summability of the inner series is therefore
-**cited**, *conditional* on Braaksma's theorem in this form; the account is in `proof/A_stokes_link.md` §1.3 to 1.4 and
-its review (finding 1) on the branch wip/i361-convergent. Parameter dependence is not covered.
+**cited**, *conditional* on Braaksma's theorem in this form; the account is in [A_stokes_link.md](A_stokes_link.md) §1.3
+to 1.4 and [its review](A_stokes_link_review.md) (finding 1). Parameter dependence is not covered.
 
 **What the lateral sums say about the series (fixed M).** The series converges if and only if its two lateral sums are
 equal, y⁺ ≡ y⁻. Convergent ⇒ equal is Watson's uniqueness: the sum of the convergent series and a lateral sum are
 asymptotic to the same series on a sector of opening more than π, so they agree. Equal ⇒ convergent: the two sums glue
 to a single-valued bounded function on a punctured disc, which is analytic at the center. Both directions are *proved*,
-*conditional* on Braaksma's theorem, in `proof/A_stokes_link.md` §§2 and 3.1 (wip/i361-convergent); a Gronwall lemma
+*conditional* on Braaksma's theorem, in [A_stokes_link.md](A_stokes_link.md) §§2 and 3.1; a Gronwall lemma
 there (Lemma C) shows that a nonzero difference is at least e^{−1/(2u)} times a power of u. Reading the multipliers as
 the coefficients of the first exponential, so that all S_ν = 0 means y⁺ ≡ y⁻, needs Levinson's theorem (Coddington and
 Levinson, ch. 3, Thm 8.1), which is cited and not reproved. None of this holds at M = ∞: no Braaksma theorem is known
