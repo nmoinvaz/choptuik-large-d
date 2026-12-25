@@ -2762,3 +2762,166 @@ RAW/I105-mac/cont/cont_32x101_D20.0000_32x101.npz --D 20.043653 --reps 2   # 16.
 python3 solver/rt/rt_dd.py --bench RAW/I145-mac/cont/cont_32x101_D59.0000_32x101.npz,\
 RAW/I145-mac/cont/cont_32x101_D60.0000_32x101.npz --D 60.5 --reps 1 --max_products 250   # 16.5: dz 2.12e-01
 ```
+
+## 17. Checks of the shooting solver (`rtshoot`, #1328)
+
+`solver/rt/shoot` solves the RT equations by multiple shooting in ξ. This section checks it with code that shares none
+of its lines, and measures its reach at low and large D. A second reader derived the equations again, checked the states
+with their own program and planted eight faults: [RT_SHOOT_REVIEW.md](RT_SHOOT_REVIEW.md). All numbers are numerical
+evidence.
+
+### 17.1 The equations
+
+`rt_shoot_check.py` types Ω_i^± from EEG's Eq. (5) in the fields ω_i^±, integrates from node to node with DOP853, and
+finds the two end series by probing the equations. It shares the state's file format with the solver and nothing else.
+On the D 20.04 start, which is not a solution, its 63 mismatches and `rtshoot resid`'s agree in both printed digits. On
+the D 4, M 48 solve it finds at most 9.8×10⁻¹², and 9.1×10⁻¹⁴ in Ω_5^±, which no solver uses. A coefficient of Ω_1 to
+Ω_4 scaled by 1 + 10⁻³, or an end value by 1 + 10⁻⁶, exits 1 (1.6×10⁻⁶ to 5.6×10⁻⁴).
+
+### 17.2 Δ and μ
+
+`rt_shoot_table.py`, nodes 0.1 to 0.8, double-double. The reference at D 4 is Reiterer and Trubowitz's enclosure (radius
+10⁻⁸⁰), elsewhere `hp/data/delta_all.csv`. The constraint is Ω_1^+ − Ω_1^−, which the solver does not impose, in f64.
+
+| D | M | Δ − reference | reference's error | μ − RT's μ | constraint |
+|---|---|---|---|---|---|
+| 4 | 32 | −1.0×10⁻¹⁶ | 10⁻⁸⁰ | 2.3×10⁻¹⁹ | 1.2×10⁻⁸ |
+| 4 | 48 | −7.5×10⁻²⁶ | 10⁻⁸⁰ | 2.3×10⁻²⁸ | 5.1×10⁻¹³ |
+| 4 | 64 | 1.1×10⁻³⁰ | 10⁻⁸⁰ | 4.1×10⁻³² | 2.4×10⁻¹⁵ |
+| 4 | 64, quad | 1.0×10⁻³³ | 10⁻⁸⁰ | −5.4×10⁻³⁵ | 2.4×10⁻¹⁵ |
+| 6 | 32 | 6.5×10⁻²⁰ | 3.0×10⁻¹⁸ | | 6.7×10⁻¹¹ |
+| 10 | 48 | 1.7×10⁻²² | 10⁻¹⁶ | | 5.4×10⁻¹⁷ |
+| 20.043653 | 32 | 1.7×10⁻²⁰ | 10⁻¹⁶ | | 6.3×10⁻¹⁶ |
+
+At D 4, M 48, eight solves with other orders (kt 30, 50; kc and ks 60, 120) or 5 and 16 nodes agree to 2.6×10⁻³⁰.
+
+Controls: `--mutate=coef` moves Δ by −2.7×10⁻³ at D 4 and `--mutate=cone` by −0.055, and the solver reports both as
+solved. The table exits 1 on each, on Δ alone and on the constraint alone (3.5×10⁻⁴ and 4.7×10⁻³ at M 32 and 48).
+
+### 17.3 The map from our solutions
+
+`rt_shoot_map.py` takes a form A state, solves the light-ray equations for w^± in x at our angles, and inverts to (t,
+ξ). Harmonics below the state's own floor are cut, since the end series amplify harmonic m by about e^{mh/μ} (h the
+distance to the end). The largest mismatch of the mapped state by 17.1's check, ends included, is 6.9×10⁻¹¹ at D 8,
+7.1×10⁻¹⁰ at D 6, 1.0×10⁻¹¹ at D 3.7 (our M 256), and from 2.0×10⁻⁷ to 1.2×10⁻⁵ between D 3.5 and 3.0475 (M 160 to 384).
+The size is our state's truncation. At D 100 float64 fails (the state misses its own nodes by 0.36) and 106 bits pass
+(4.0×10⁻¹⁷). The map does not read states on tilted lines or on the stretched τ grid, so it has not been run below D
+3.0475.
+
+### 17.4 The points of t needed at low D
+
+In 21 solved states (M 64 or 96, D 3.0025 to 4) harmonic m falls as A e^{−rm}, with A from 1.0 to 2.1, largest at ξ = 0.
+The rate r falls from 1.337 (D 4) to 0.862 (D 3.05), 0.771 (3.02) and 0.602 (3.0025), and the error of Δ is 390 to 760
+times (A e^{−rM/2})². r is fitted by a power of D − 3 and by a logarithm, to the states up to D 3.1. Fitted down to D
+3.0051, before the three lower states were solved, the power gave r there to 0.4% and the logarithm to 3.5%.
+Extrapolated by the logarithm, the worse of the two, the error of Δ at M 96 is 5×10⁻²¹ at D 3.002 and 2×10⁻¹⁸ at D 3.001
+(M 64: 4×10⁻¹³ and 2×10⁻¹¹).
+
+### 17.5 Growing modes
+
+`rtshoot modes` finds the rates σ at which a perturbation e^{σt} times a function of period 2π in t solves the
+linearized equations; λ = 4πσ/Δ is the rate per our τ. **Definition.** A mode is a power series in ξ at the centre and
+in 1 − ξ at the past light cone, as the solution itself is. The other solutions there go like (1 − ξ)^s, s = −(σ + ⟨κ_i⟩
++ im)/μ, with ⟨κ_3⟩ = μ and κ_2, κ_4 from the background. For s < 0 they diverge; for s > 0 they are continuous, and
+only the definition excludes them.
+
+At s = 0, 1, 2, … the determinant det M(σ) has a pole, so a winding number counts zeros minus poles (`rt_shoot_poles.py`
+lists
+the poles). The zeros and their vectors come from [contour integrals of M⁻¹](https://arxiv.org/abs/1003.1580) (Beyn 2012). The
+solver does not impose Ω_1^+ = Ω_1^−, so some zeros break the linearized constraint. A zero counts as a mode when its
+relative constraint falls with M. Rates repeat modulo i.
+
+| solution, D | λ | what | constraint, M 16, 24, 32 |
+|---|---|---|---|
+| first, 4 | 2.674077669608 | growing, 1/γ | 4.7×10⁻³, 5.4×10⁻⁵ |
+| | 0.6139, 0, −0.6139 | gauge, u → f(u), f = 1, s, s² | 1.6×10⁻³, 1.7×10⁻⁵ or less |
+| | 0.257 + 1.712i | breaks the constraint | 1.2, 1.1 |
+| second, 8 | 2.8834773894 | growing | 2.4×10⁻³, 1.9×10⁻⁵, 1.8×10⁻⁷ |
+| | 1.9199803790 | growing | 0.13, 1.0×10⁻⁴, 1.8×10⁻⁶ |
+| | 1.2132435667 | growing | 0.53, 3.8×10⁻⁴, 1.3×10⁻⁷ |
+| | 2.012, 2.1108 | break the constraint | 1.0 and 0.027 at M 24 and 32 |
+
+**Counts** (`--box`, zeros minus poles; every pole lies at Im σ = 1/2 or 0). D 4, σ from 0.05 to 1.1: 2 at M 16 and 24,
+so three zeros and the pole 0.106 + i/2. From 1.1 to 2.5: 0 at both. D 8, σ from 0.04 to 2.5: −4 at M 24, as predicted
+from six zeros and ten poles, ω_2's 0.157 and 0.295 being double (two small boxes wind −2: measured, not derived). At M
+16 false zeros fill the strip below 0.3. So the second solution has three growing modes at D 8, all real, where D 55 and
+65 have one real and a pair (F914). Two of them lie below the pole 0.760 + i/2: there the definition alone excludes
+solutions with Re s = 1.3 and 2.9.
+
+The third gauge vector's rate −μ is itself a pole: its residual, 6.6×10⁻⁷ in the light cone's segment, is 10⁻¹⁸ in the
+others.
+
+Near D = 3 the first solution keeps one growing mode at D 3.003: σ = 1.652919602, with the constraint at 1.1×10⁻³ and
+5.8×10⁻⁵ at M 32 and 48. The other zeros there are the gauge vector 0.113443412 and three that break the constraint at
+both M (0.977, 1.341 and 0.537 + 0.044i). The count by winding number at M 48 is not done.
+
+### 17.6 Large D
+
+From mapped starts at M 32, D 20.04 solves (floor 3.4×10⁻²⁷), and D 30.07, 40.02 and 100.12 are refused from |F|
+4.9×10⁻¹³ to 3.0×10⁻⁶. The system's smallest singular value at M 32 is 6.6×10⁻⁴, 2.3×10⁻⁶ and 1.4×10⁻¹⁰ at D 4, 6 and
+10: 1.1 digits per unit of D, which would use up 32 digits near D 30. Its vectors join a mismatch near ξ = 0.8 to ω_4 at
+the centre, in the top harmonics (`rt_shoot_cond.py`). The light cone's block loses only 0.11 digits per unit of D, as
+ξ^{−(D−2)} does (0.097).
+
+Moving the last node from 0.9 to 0.7 lifts this wall: D 28 to 40 then solves and matches our stored Δ (branch
+`wip/i1328-rt-large-d`, still running, not reviewed).
+
+**Open question.** A regular harmonic falls like z^{−ν}J_ν(z), ν = (D − 3)/2, away from the centre, so the loss could be
+a matter of scale. From D 4 to 10 that factor gives 3.90 digits (z = mξ/μ) or 4.31 (z = m artanh ξ/μ) against 6.67
+measured.
+
+### 17.7 Speed
+
+The Jacobian and the factors are formed in f64, the residual in quad-double. D 3.05, first solution, dh370 (i7-8700, 4
+threads, shared, load 10 to 15), one run each, from the solution at M 48 unless stated (raw data `I1326-rtspeed-dh370`):
+
+| M | unknowns | seconds | memory (MB) |
+|---|---|---|---|
+| 48, from a stored state | 3025 | 2.45 | 58 |
+| 64 | 4033 | 11.0 | 90 |
+| 96 | 6049 | 28.8 | 181 |
+| 128 | 8065 | 57.0 | 303 |
+| 192 | 12097 | 211.8 | 653 |
+
+- Each took one Jacobian. Δ is 2.48492716378791258222281157 at M 96, 128 and 192. With quad-double Jacobians a point
+  took 51.0 s at M 48 and 108.7 s at M 64. It now takes 2.1 s (−95.9%) and 6.5 s (−94.0%).
+- Keeping the factors from one point of a walk to the next is not worth it: −10% to +21%.
+- Four lanes against eight: −15.0% at M 128, −9% to −22% at M 192.
+
+### 17.8 The end nodes
+
+Let z = (M/2) h/μ at the center, with h the first node, and z = (M/2)(1 − last)/(2μ) at the light cone. The terms of the
+end series grow like exp(z) in the highest harmonic, and f64 factors lose those digits:
+
+| case | end nodes | z (center, cone) | result |
+|---|---|---|---|
+| M 64, D 3.05 | 0.1, 0.8 | 23.5, 23.5 | 7 Jacobians, 51.8 s |
+| M 64, D 3.05 | 0.05, 0.91 | 11.8, 10.6 | 1 Jacobian, 12.0 s |
+| M 192, D 3.05 | 0.04, 0.93 | 28.3, 24.7 | refused |
+| M 64 to 96, D 3.3 | 0.1, 0.8, kept | 28.9, 28.9 | not solved |
+| M 64 to 96, D 3.3 | 0.052, 0.896, placed | 15, 15 | 1 Jacobian, 19.0 s |
+
+The solver keeps end nodes up to z 18 and otherwise places them at 15. The limit of 18 is provisional.
+
+### 17.9 The constraint decides
+
+The solver does not impose the constraint, so it is a check. For a state with too few points it falls as M grows. At a
+false root it stays: 0.23 at D 3.43 for M 64, 96 and 128, while Δ there settles to 2e-21. So a settled Δ proves nothing.
+A solve is accepted when the constraint is at most 1000 times the top quarter of the harmonics, with a cap of 1e-3. Near
+D 3 that ratio grows at fixed M: 107, 332, 535 and 799 at M 96 for D 3.002, 3.0015, 3.00125 and 3.001. At D 3.002 it is
+12 at M 128 and 0.1 at M 192, so the remedy is more points.
+
+### 17.10 Reproduction
+
+From the repository root; RTSHOOT is `solver/rt/shoot`'s binary with `tests/modes_jac.patch` applied, STATE a solved
+state.
+
+```
+python3 solver/rt/rt_shoot_check.py STATE.rts --ends=1          # exit 0; --mutate=o1|o2|o3|o4|end exits 1
+python3 solver/rt/rt_shoot_table.py d4_M32.rts d4_M48.rts d4_M64.rts     # exit 0; the coef and cone states exit 1
+python3 solver/rt/rt_shoot_map.py OUR.npz OUT.rts               # exit 0; --mutate=lam|n|w exits 1
+python3 solver/rt/rt_shoot_harmonics.py fit                     # 17.4's rates; --mutate=swap exits 1
+python3 solver/rt/rt_shoot_modes.py check                       # 17.5's table; --mutate=w rows and coef logs exit 1
+python3 solver/rt/rt_shoot_poles.py STATE.rts --log=BOXES.log   # exit 0; --mutate=k|mean|omega_2 exits 1
+python3 solver/rt/rt_shoot_cond.py RTSHOOT STATE.rts            # 17.6's singular values and gains
+```

@@ -74,6 +74,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [LOW_D_BELOW.md](LOW_D_BELOW.md) | what is critical below the sonic closing, 3 < D < D* (#1152) |
 | [LOW_D_CONTINUE.md](LOW_D_CONTINUE.md) | continuing the family through the sonic closing toward D = 3 (#1153) |
 | [LOW_D_FORM_S.md](LOW_D_FORM_S.md) | is there a low-D analogue of form S? (#1153) |
+| [LOW_D_LIMIT.md](LOW_D_LIMIT.md) | the limit D → 3 in Reiterer and Trubowitz's variables |
 | [LOW_D_SONIC.md](LOW_D_SONIC.md) | getting the low-D solution below the sonic closing (#997, experiment (b)) |
 | [LOW_D_SPEEDUP.md](LOW_D_SPEEDUP.md) | Faster low-D points: two analyses and their synthesis (2026-11-04) |
 | [MIXED_PRECISION.md](MIXED_PRECISION.md) | Mixed-precision Newton for the double-double solver (`hp/`) |
@@ -109,6 +110,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [RESEED.md](RESEED.md) | Re-seeding the horizon data from the last node |
 | [REVIEW_GHMG25.md](REVIEW_GHMG25.md) | our results against the 2025 critical-phenomena review (#380, part 1) |
 | [RT_FORMULATION.md](RT_FORMULATION.md) | the Reiterer–Trubowitz formulation of arXiv:2611.07007, evaluated for the large-D chain |
+| [RT_SHOOT_REVIEW.md](RT_SHOOT_REVIEW.md) | independent review of the RT shooting solver |
 | [SECOND_ORDER.md](SECOND_ORDER.md) | The 1/n² coefficients of Δ and γ from the inner problem, and EEG's NNLO |
 | [SECOND_SOLUTION.md](SECOND_SOLUTION.md) | The second echoing solution at finite D (#1326) |
 | [SELECTION_PRIOR.md](SELECTION_PRIOR.md) | The closest published selection rule, read in full against ours (#1326) |
