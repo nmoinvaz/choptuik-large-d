@@ -79,7 +79,7 @@ pub fn modes<const B: usize>(s: &StateFile, o: &Opts) -> Result<bool, String> {
     println!("modes: D {} M {} mu {:.16} Delta {}", s.d.hi, s.m, z[0][sh.off_global()], show(delta(s)));
     let dense = o.kw.get("lu").is_some_and(|v| v == "dense");
     let mut a = Modes { sh, coarse, z, m: s.m, per_tau: 2.0 * TAU / delta(s).hi, poly: vec![], dense };
-    if o.kw.contains_key("scan") || o.kw.contains_key("box") {
+    if ["scan", "box", "beyn"].iter().any(|k| o.kw.contains_key(*k)) {
         let steps = |sh: &Shooting<Rt<B>, B>| sh.segs.iter().map(|s| s.len() - 1).sum::<usize>();
         let (n, k) = (steps(&a.sh), steps(&a.coarse));
         println!("  plans: order {} at {:.0e}, {n} steps; the coarser, order {} at {:.0e}, {k} steps", fine.0, fine.1, plan.kt, plan.plan_tol);
@@ -92,7 +92,7 @@ pub fn modes<const B: usize>(s: &StateFile, o: &Opts) -> Result<bool, String> {
     let mut ok = a.scan(o)?;
     ok &= a.zeros(o)?;
     a.vectors(o)?;
-    a.ellipse(o)?;
+    ok &= a.ellipse(o)?;
     ok &= a.count(o)?;
     Ok(ok)
 }
@@ -358,15 +358,14 @@ impl<const B: usize> Modes<B> {
 
     /// --beyn=re,im,a,b,n,k: M^-1 V at n points of the ellipse about re + i im with half-axes a and b, V k fixed columns, to
     /// the file --out: n rows, k, points as u64, then per point the rate and the k solutions, each by real and imaginary
-    /// parts (Beyn, arXiv:1003.1580)
-    fn ellipse(&self, o: &Opts) -> Result<(), String> {
+    /// parts (Beyn, arXiv:1003.1580). It prints the determinants there, which --beyn with k = 0 does alone
+    fn ellipse(&self, o: &Opts) -> Result<bool, String> {
         let e = list(o, "beyn")?;
         if e.is_empty() {
-            return Ok(());
+            return Ok(true);
         }
         let &[cr, ci, a, b, points, k] = &e[..] else { return Err("--beyn=re,im,a,b,points,columns".into()) };
         let t = Instant::now();
-        let out = o.kw.get("out").ok_or("--beyn needs --out=FILE")?;
         let n = self.sh.off_global();
         // splitmix64, as numbers in -1..1
         let mut seed = 1u64;
@@ -382,6 +381,18 @@ impl<const B: usize> Modes<B> {
             (cr + a * th.cos(), ci + b * th.sin())
         };
         let rates: Vec<C64> = (0..points as usize).map(at).collect();
+        // about a real rate the lower half has the conjugate values
+        let upper: Vec<C64> = rates.iter().copied().filter(|l| ci != 0.0 || l.1 >= 0.0).collect();
+        let mut worst = 0.0;
+        for (l, v) in upper.iter().zip(self.compared(&upper, &mut worst)) {
+            let (ln, arg) = v?;
+            println!("  at {} {:+}i ln|det| {ln:.9} arg {arg:.9}", l.0, l.1);
+        }
+        println!("  {} values, {:.0} s, {}", upper.len(), t.elapsed().as_secs_f64(), agreement(worst));
+        if v.is_empty() {
+            return Ok(worst < AGREE);
+        }
+        let out = o.kw.get("out").ok_or("--beyn needs --out=FILE")?;
         let x = Self::each(&rates, |l, par| stair::solve(self.exact(l, par)?, &v, par));
         let mut bytes: Vec<u8> = [n, v.len(), rates.len()].iter().flat_map(|&v| (v as u64).to_le_bytes()).collect();
         for (l, x) in rates.iter().zip(x) {
@@ -390,7 +401,7 @@ impl<const B: usize> Modes<B> {
         }
         std::fs::write(out, bytes).map_err(|e| format!("{out}: {e}"))?;
         println!("  ellipse about {cr} {ci:+}i, half-axes {a}, {b}: {} points, {} columns; {:.0} s", rates.len(), v.len(), t.elapsed().as_secs_f64());
-        Ok(())
+        Ok(worst < AGREE)
     }
 
     /// --box=re0,re1,im0,im1: the zeros less the poles in a rectangle, by the argument principle
