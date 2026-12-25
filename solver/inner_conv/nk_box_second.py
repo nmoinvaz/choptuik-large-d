@@ -373,6 +373,7 @@ def shift_to(cen, a, b, kdeg):
     wide = cen["bmax"] - cen["amin"]
     if not wide:
         assert a == b == cen["amin"], "a centre at one e serves that e only"
+        assert len(cen["w"]) == 1, "a centre of degree above 0 needs a width"
         return shift_poly(cen, Fraction(0), Fraction(0), kdeg)
     return shift_poly(cen, (a + b - 2 * cen["amin"]) / wide - 1, (b - a) / wide, kdeg)
 
