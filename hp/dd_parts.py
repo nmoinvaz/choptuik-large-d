@@ -281,6 +281,7 @@ D_SITES = {
     "solver/harmony/dss_explosions/compare.py": "float64 interpolation, printed to 6 digits",
     "solver/harmony/dss_explosions/hopf_vs_delta.py": "float64 interpolation, printed to 8 digits",
     "solver/rt/rt_run.py": "matches a row within 1e-9",
+    "solver/rt/rt_values.py": "keys of 12 digits to match a stored D; the D each solve used is its own column, D_solved",
     "video/quest_large_d.py": "video",
 }
 TABLE_NAME = re.compile(r"""["'](?:[\w/.]*/)?delta_(?:all|qd|series|replaced)\.csv["']""")
