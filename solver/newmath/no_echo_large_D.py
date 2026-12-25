@@ -7,8 +7,10 @@ A3  the equation of h = f/p.                              A4  the difference's r
 A5  the limit at the critical point is (T), its series.   A6  D = infinity: F = Ak/r obeys (1) at kappa = 0.
 Numerical, double precision, no enclosures:
 B   |a1|, |a2|, |a3| <= 4/d at 60000 points of the half plane, kappa from 1e-4 to 1e4 (Lemma 2).
-C   the phase of the difference: theta = arg(delta)/pi - L - 1/4 mod 1 tends to 0 as r grows, and r theta to -b(1 - Q/2) with b = 0.91026 of no_echo_infinity.py:
-    PASS if |theta| < 1.2/r and |r theta + b (1 - Q/2)| < 1/r.
+C   the phase of the difference: theta = L + 1/4 - arg(delta)/pi mod 1 tends to 0 as r grows, and r theta to b(1 - Q/2) with b = 0.91026 of no_echo_infinity.py:
+    PASS if |theta| < 1.2/r and |r theta - b (1 - Q/2)| < 1/r.
+D   the criterion "delta is real at omega_t" against members made by other code (no_echo_rule.csv, series at the center and at the cone, 600 bits): |L - m - 3/4 - theta| < 1e-9.
+E   kappa = infinity, n = 1.5 to 11: the difference at zeta = -2 over its large-n form, 2 s0 n^(5/4) |z|^(5/2) |zeta|^(-1/2) e^(Re omega), is not 0 (PASS above 0.5).
 --mutate=ode changes a coefficient of (1), koebe leaves the strip's height out of d, phase leaves the factor zeta^(-1/2) out of theta's count; each must fail."""
 import csv
 import sys
@@ -77,15 +79,29 @@ def phase(lam, ka, R=4.0):
         s, a, b = y[0], y[1], y[2]; c = (s + ka) / (1 + ka); D = lambda f: 1 + 2 * s * f + s * s * f * f / c
         return [ds(s), rhs(s, a), rhs(s, b), c / (lam * (s - 1)**2) + (1 - s * s * a * b / c) / (D(a) * D(b))]
     d0 = out[0][1] - out[1][1]; X = L * np.pi + 2 * R; y = go(-2 * R + 0j, np.array([out[0][0], out[0][1], out[1][1], np.log(d0)]), -X + 0j, both); y = go(-X + 0j, y, -X + 1j * L * np.pi, both)
-    th = y[3].imag / np.pi - L - (0.25 if mut != "phase" else 0.75); return n, L, np.angle(d0) / np.pi, th - round(th), abs(out[0][0] - out[1][0]), y[0]
+    th = L + (0.25 if mut != "phase" else 0.75) - y[3].imag / np.pi; return n, L, np.angle(d0) / np.pi, th - round(th), abs(out[0][0] - out[1][0]), y[0]
+
+
+def small(n, rho=2.0):
+    """delta over its large-n form at zeta = -rho, kappa = infinity"""
+    def seg(f, path, d): return solve_ivp(lambda t, y: [d(t) * (1 + y[0] + n * (path(t) - 1)**2 * y[0] / (1 + path(t) * y[0])**2) / (2 * path(t) * (path(t) - 1))], (0, 1), [f + 0j], method="DOP853", rtol=1e-13, atol=1e-18).y[0, -1]
+    f0 = -1 / (n + 1); e = -1e-4; fc = seg(f0 + 2 * n * f0 * (1 + f0) / (n + 3) * e, lambda t: e - (rho + e) * t, lambda t: -rho - e)
+    A = rho + 80 / n; f = seg(-1 / (n * (A - 1)**2), lambda t: A + (rho - A) * t, lambda t: rho - A); f = seg(f, lambda t: rho * np.exp(1j * np.pi * t), lambda t: 1j * np.pi * rho * np.exp(1j * np.pi * t))
+    return (fc - f) / (2 * 0.13281292462752 * n**1.25 * (rho + 1)**2.5 * rho**-0.5 * np.exp(-n / 2 * (rho + np.log(rho) + 1)))
 
 
 if __name__ == "__main__":
     symbolic(); koebe(); rows = []
     for ka in (0.05, 1.0, 30.0):
         for lam in ((50.0, 200.0) if "quick" in kw else (50.0, 200.0, 800.0, 3200.0)):
-            n, L, a0, th, e, s = phase(lam, ka); Q = ka / (1 + ka); r = lam**.5; want = -0.91026 * (1 - Q / 2); ok = abs(th) < 1.2 / r and abs(th * r - want) < 1 / r and e < 1e-10 and abs(s.imag) < 1e-8 and s.real < -ka
+            n, L, a0, th, e, s = phase(lam, ka); Q = ka / (1 + ka); r = lam**.5; want = 0.91026 * (1 - Q / 2); ok = abs(th) < 1.2 / r and abs(th * r - want) < 1 / r and e < 1e-10 and abs(s.imag) < 1e-8 and s.real < -ka
             check(f"C  Q {Q:.4f}, r^2 {lam:g}, n {n:.1f}, L {L:.1f}: arg delta(-8)/pi {a0:.4f}, theta {th:.6f}, r theta {th * r:.5f} (rule {want:.5f})", ok); rows.append([f"{Q:.6f}", f"{lam:g}", f"{n:.6f}", f"{L:.6f}", f"{a0:.6f}", f"{th:.8f}", f"{th * r:.6f}", f"{want:.6f}"])
+    here = __file__.rsplit("/", 1)[0] if "/" in __file__ else "."; T = [v for v in csv.DictReader(open(here + "/no_echo_rule.csv")) if float(v["r2"]) > 12]; T = T[::9] if "quick" in kw else T; worst = 0
+    for v in T:
+        n, N = float(v["n"]), float(v["N"]); Q = 1 - n / (2 * N); o = phase(n * Q, Q / (1 - Q), 3.0); worst = max(worst, abs(o[1] - 0.75 - int(v["m"]) - o[3]), o[4])
+    check(f"D  {len(T)} members of no_echo_rule.csv, largest miss {worst:.1e}", worst < 1e-9)
+    ns = (1.5, 2, 3, 4, 5, 6.109774, 7, 8.167782, 9, 10.205442, 11); v = [small(n) for n in ns]; print("   " + ", ".join(f"n {n:g}: {abs(u):.3f}" for n, u in zip(ns, v)))
+    check(f"E  least |delta| over its large-n form {min(abs(u) for u in v):.3f}; real at the zeros of S(n), n = 4, 6.109774, 8.167782, 10.205442", min(abs(u) for u in v) > 0.5 and all(abs(v[i].imag) < 1e-4 for i in (3, 5, 7, 9)))
     if "csv" in kw:
         with open(kw["csv"], "w", newline="") as g: csv.writer(g, lineterminator="\n").writerows([["Q", "r2", "n", "L", "arg_delta0_over_pi", "theta", "r_theta", "rule"]] + rows)
     print("PASS" if not bad else "FAIL"); sys.exit(bad > 0)
