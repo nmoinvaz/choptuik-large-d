@@ -111,7 +111,8 @@ def selftest():
 
 
 def plot(path, dest):
-    """Delta of the first solution against D - 3 from data/rt_values.csv and, at 192 points and more, from the table; prints what it draws"""
+    """Delta of the first solution against D - 3 from data/rt_values.csv and, at 192 points and more, from the table, with the
+    values and the fit in print (hp/data/published_lowD_table.csv, its sources; the fit: Eq. (110) of arXiv:2602.10185); prints what it draws"""
     sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
     from data_graphs import INK_SOFT, SERIES, Svg, axes, callout, caption, footnote, host_specs, legend, marker
     best = {}
@@ -122,13 +123,27 @@ def plot(path, dest):
         if int(r["M"]) >= 192:
             best.setdefault(round(mpf(r["D"]) - 3, 12), []).append((int(r["M"]), mpf(r["Delta"])))
     P = sorted((float(x), float(max(v)[1]), max(v)[0]) for x, v in best.items())
+    print_ = [(float(mpf(r["D"]) - 3), float(r["Delta" if "Delta" in r else "value"]), float(r["err"] or 0), r["source"]) for r in
+              csv.DictReader(open(os.path.join(HERE, "..", "..", "hp", "data", "published_lowD_table.csv"))) if r["quantity"] == "Delta" and mpf(r["D"]) > 3]
     kinds = [(256, "triangle", SERIES[3]), (192, "circle", SERIES[0]), (128, "square", SERIES[1]), (96, "diamond", SERIES[2]), (64, "cross", SERIES[4])]
     svg, x0, w, h = Svg(860), 78, 740, 380
-    y = caption(svg, 16, 26, "The first solution's echo period as D goes to 3", "Reiterer and Trubowitz's equations. The color says how many points in t the solve had.")
-    legend(svg, x0 + w, y - 4, [(f"{m} points", c) for m, _, c in kinds])
+    y = caption(svg, 16, 26, "The critical solution's echo period as D goes to 3", "Reiterer and Trubowitz's equations. The color says how many points in t the solve had.")
+    legend(svg, x0 + w, y - 4, [(f"{m} points", c) for m, _, c in kinds] + [("in print", INK_SOFT)])
     y += 16
     xm, ym = axes(svg, x0, y, w, h, (4e-6, 1.3, "log"), (1.8, 3.6), "D - 3", "echo period", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}")
     svg.add(f'<path d="M{" L".join(f"{xm(a):.1f},{ym(d):.1f}" for a, d, _ in P)}" fill="none" stroke="{INK_SOFT}" stroke-width="1.2"/>')
+    fit = [(a, 3.88 * a ** 0.15) for a in (10 ** (i / 20 - 2.3) for i in range(37))]
+    svg.add(f'<path d="M{" L".join(f"{xm(a):.1f},{ym(d):.1f}" for a, d in fit if 1.8 < d < 3.6)}" fill="none" stroke="{INK_SOFT}" stroke-width="1.6" stroke-dasharray="6 4"/>')
+    svg.text(xm(0.0095), ym(1.845), "published fit, 3.88 (D - 3)^0.15", 12, INK_SOFT, "start")
+    svg.text(xm(0.0225), ym(2.06), "Bland 2007", 12, INK_SOFT, "start")
+    for a, d, e, src in print_:
+        if src.startswith("Bland"):
+            svg.line(xm(a), ym(d - e), xm(a), ym(d + e), INK_SOFT, 2)
+            marker(svg, "circle", xm(a), ym(d), INK_SOFT, f"Bland 2007, D {3 + a:.6g}: {d} +- {e}")
+            print(f"D - 3 = {a:.6g}: in print {d} +- {e}, Bland 2007")
+        elif abs(a * 40 - round(a * 40)) < 1e-9 or a < 0.0461:
+            marker(svg, "diamond", xm(a), ym(d), INK_SOFT, f"arXiv:2602.10185, D {3 + a:.6g}: {d:.7g}")
+            print(f"D - 3 = {a:.6g}: in print {d:.7g}, arXiv:2602.10185")
     for a, d, M in sorted(P, key=lambda p: p[2]):
         shape, color = next((s, c) for m, s, c in kinds if M >= m)
         marker(svg, shape, xm(a), ym(d), color, f"D {3 + a:.10g}: {d:.10f}, {M} points")
@@ -138,7 +153,7 @@ def plot(path, dest):
     callout(svg, xm(low[0]), ym(low[1]), "smallest: 1.9170 near D 3.00115", -40, -60)
     end = max(P[:20], key=lambda p: p[1])
     callout(svg, xm(end[0]), ym(end[1]), f"last point: {end[1]:.4f} at D {3 + end[0]:.8g}", 40, -34)
-    out = footnote(svg, ["solver/rt/data/rt_values.csv, rt_low_end.csv"], host_specs(), [], y + h + 44, "https://github.com/nmoinvaz/choptuik-large-d")
+    out = footnote(svg, ["solver/rt/data/rt_values.csv, rt_low_end.csv; in print: hp/data/published_lowD_table.csv"], host_specs(), [], y + h + 44, "https://github.com/nmoinvaz/choptuik-large-d")
     with open(dest, "w") as f:
         f.write(svg.finish(out))
 
