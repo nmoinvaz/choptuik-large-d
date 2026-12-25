@@ -208,17 +208,20 @@ open by (b): the type bound, and that B has no other branch at finite distance.
 
 ### 4.1 At fixed M
 
-**Corollary 4** (*proved*, given H1 and the certificates). For the M-harmonic system with real F and ω (only then is
-y⁻, the reflection of y⁺, the lateral sum Z⁻), (F, ω) has a convergent center
-series ⇔ y⁺ ≡ y⁻ ⇔ S_ν = 0 for all odd ν ≤ M. So: (a) the zero x* of Theorem A(M), M = 1, 3, 5, 7
-([A_lemmas_M.md](A_lemmas_M.md) lines 1226–1252, [A_certify.md](A_certify.md) §11.7), is a solution analytic at the
-center, with positive radius (Theorem 2); (b) a point of a certified box whose series converges is x* (uniqueness in the
-box); (c) the Jacobian of the multipliers at x* is nonsingular ([A_lemmas_M.md](A_lemmas_M.md) §4.2). Not proved here:
-that `conv_mp.py`'s system is the M-model of A_lemmas_M.md §1 (by reading, C7, C8, C9; no symbolic comparison under the
-product projections). C8: the zero of the closed series system lies in the certified box at M = 1 (A 2.542148047616561
-in 2.54214804761338 to 2.54214804761975; ω/ω∞ 0.776994013609724 in 0.776994013607438 to 0.776994013612010) and at M = 3
-(rows `in_certified_box`). A midpoint in an enclosure: *numerical evidence* that the selections agree, an identity if
-the systems agree.
+**Corollary 4** (*proved*, given H1 and the certificates). For the M-harmonic system with real F and ω (only then is y⁻,
+the reflection of y⁺, the lateral sum Z⁻), (F, ω) has a convergent center series ⇔ y⁺ ≡ y⁻ ⇔ S_ν = 0 for all odd ν ≤ M.
+So: (a) the zero x* of Theorem A(M), M = 1, 3, 5, 7 ([A_lemmas_M.md](A_lemmas_M.md) lines 1226–1252,
+[A_certify.md](A_certify.md) §11.7), is a solution analytic at the center, with positive radius (Theorem 2); (b) a point
+of a certified box whose series converges is x* (uniqueness in the box); (c) the Jacobian of the multipliers at x* is
+nonsingular ([A_lemmas_M.md](A_lemmas_M.md) §4.2). That the system of `conv.py` (of which `conv_mp.py` solves the first
+coefficients) is the M-model of A_lemmas_M.md §1 is *proved* in [A_all_truncation.md](A_all_truncation.md) section 2
+(reviewed, point 1 of [A_all_truncation_review.md](A_all_truncation_review.md)) and *checked symbolically* under the
+product projections by `trunc_review_model.py`; the cut order is [[CÊ]P]
+([A_cut_second_review.md](A_cut_second_review.md) section 1). It is a condition of the corollary where the corollary is
+used for M > 7. C8: the zero of the closed series system lies in the certified box at M = 1 (A 2.542148047616561 in
+2.54214804761338 to 2.54214804761975; ω/ω∞ 0.776994013609724 in 0.776994013607438 to 0.776994013612010) and at M = 3
+(rows `in_certified_box`). A midpoint in an enclosure: *numerical evidence* that the selections agree, and with the
+systems the same, an identity.
 
 ### 4.2 At M = ∞ (this step fails, and why)
 

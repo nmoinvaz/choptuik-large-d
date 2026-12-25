@@ -1,8 +1,10 @@
 # Do the solutions with M harmonics converge to the solution with all of them? (#361, problem P6)
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
-Reviewed in [A_all_truncation_review.md](A_all_truncation_review.md): Theorem T stands. Section 9.2 is not in that
-review.
+Reviewed in [A_all_truncation_review.md](A_all_truncation_review.md): Theorem T stands. Section 9.2 is reviewed in
+[A_all_truncation_review2.md](A_all_truncation_review2.md) (M = 1 to 13 run again), section 9.3 in
+[A_all_truncation_chain_review.md](A_all_truncation_chain_review.md), and the note of Theorem T′, which carries the
+theorem down to M = 135, in [A_all_truncation2_review.md](A_all_truncation2_review.md).
 
 ## Verdict
 
@@ -80,9 +82,9 @@ J − 1 = 29, ρ = 0.06). Four wrongly placed cuts, each one a mutation, leave 1
 | `nocutc`: c's equation not cut | 1.2×10⁻³ |
 | `end`: only the last product cut | 1.3×10⁻² |
 
-What is not shown: that the cuts of `conv.py` are those of A_lemmas_M.md section 1, whose variables (P, V, Q, C) differ.
-The zeros agree (A and ω/ω∞ to 10⁻¹⁰ with the stored zeros at M = 1, 3, 5, 7: ALL_HARMONICS_MAP.md section 3 table,
-`conv.py check`), which is *numerical evidence* only.
+That the cuts of `conv.py` are those of A_lemmas_M.md section 1, whose variables (P, V, Q, C) differ, is *proved* (the
+table of the verdict; the review, point 1) and *checked symbolically* by `trunc_review_model.py`. The zeros also agree
+(A and ω/ω∞ to 10⁻¹⁰ with the stored zeros at M = 1, 3, 5, 7: ALL_HARMONICS_MAP.md section 3 table, `conv.py check`).
 
 ## 3. Weighted norms
 
@@ -560,18 +562,21 @@ does not reach it: it stops at a weight near 0.3 (section 8) and has no weighted
 ## 11. What it says about S_ν (step 6)
 
 For odd M ≥ 261, x_M is a real zero of F_M. By Lemma 0 its coefficients solve the M-system with a series that converges
-for |u| < ρ. By [A_stokes_link.md](A_stokes_link.md) Corollary 4, *conditional* on H1 for that M (and on `conv.py`'s
-system being the model of A_lemmas_M.md section 1), a convergent center series is equivalent to y⁺ ≡ y⁻, i.e. S_ν^(M) =
-0 for every odd ν ≤ M, at the profile (A, ω, B_ν, C_ν) read from Y_M(0, ·) and ω_M. So:
+for |u| < ρ. By [A_stokes_link.md](A_stokes_link.md) Corollary 4, *conditional* on H1 for that M (`conv.py`'s system is
+the model of A_lemmas_M.md section 1: *proved*, section 2), a convergent center series is equivalent to y⁺ ≡ y⁻, i.e.
+S_ν^(M) = 0 for every odd ν ≤ M, at the profile (A, ω, B_ν, C_ν) read from Y_M(0, ·) and ω_M. So:
 
 - *Follows* (conditional on H1(M)): for every M ≥ 261 the point x_M is a zero of all S_ν^(M) at once, within 1.55×10⁻¹⁴
   of the full solution's profile and period, and the profiles Y_M(0, ·) converge to the full solution's Y(0, ·) (section
   7.3).
 - Does not follow: (a) any statement about the S_ν of the full problem, which A_stokes_link.md section 4.2 items 1 to 4
-  say is not defined; (b) that these zeros are simple zeros of S^(M) (A_lemmas_M.md section 4.2 certifies that for M ≤ 7
-  only); (c) a bound on S_ν^(M) at points near x_M uniform in M: Lemma C of A_stokes_link.md has K ≥ (M + 1)ω, so u₁
-  shrinks with M; (d) the Stokes weights e^(π|ν|ω/2) against the decay of the harmonics, the original form of P6
-  (P6_scope.md). This is the convergent-series form of the uniformity, not the Stokes form; (e) M between 9 and 259.
+  say is not defined; (b) that these zeros are simple zeros of S^(M) from this note alone (A_lemmas_M.md section 4.2
+  certifies that for M ≤ 7 only). The lemma of [A_simple_zero.md](A_simple_zero.md) gives it at every M that closes,
+  *conditional* on H1 for the M-harmonic system and its doubled system (reviewed in
+  [A_simple_zero_review.md](A_simple_zero_review.md)); (c) a bound on S_ν^(M) at points near x_M uniform in M: Lemma C
+  of A_stokes_link.md has K ≥ (M + 1)ω, so u₁ shrinks with M; (d) the Stokes weights e^(π|ν|ω/2) against the decay of
+  the harmonics, the original form of P6 (P6_scope.md). This is the convergent-series form of the uniformity, not the
+  Stokes form; (e) M between 9 and 259.
 
 ## 12. Wrong or unclear in the notes
 

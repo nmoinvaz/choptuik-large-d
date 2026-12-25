@@ -7,10 +7,12 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 Let M be odd, and suppose one of the programs of [A_all_truncation.md](A_all_truncation.md) or
 [A_cut_second.md](A_cut_second.md) closes at M, with zero x* = (Y, ω) and data a*. *Conditional* on Braaksma's theorem
 (H1 of [A_stokes_link.md](A_stokes_link.md) section 1.4) for the M-harmonic system and for its doubled system (section
-2), and on the program's system being the model of [A_lemmas_M.md](A_lemmas_M.md) section 1 (Lemma M of
-[A_cut_second.md](A_cut_second.md), *proved*; A_all_truncation section 11). The note proves a statement about S(a) :=
-f(u₁; a), the fast part of the jump at one point (section 1), not about the multipliers, the coefficients of the first
-exponential: that the multipliers vanish at a zero of S needs Levinson's theorem (A_stokes_link_review, finding 2).
+2), and on the program's system being the model of [A_lemmas_M.md](A_lemmas_M.md) section 1 (*proved*: A_all_truncation
+section 2, reviewed in [A_all_truncation_review.md](A_all_truncation_review.md), point 1; Lemma M of
+[A_cut_second.md](A_cut_second.md), reviewed in [A_cut_second_review.md](A_cut_second_review.md), section 1). The note
+proves a statement about S(a) := f(u₁; a), the fast part of the jump at one point (section 1), not about the
+multipliers, the coefficients of the first exponential: that the multipliers vanish at a zero of S needs Levinson's
+theorem (A_stokes_link_review, finding 2).
 
 | claim | status |
 |---|---|
