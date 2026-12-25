@@ -15,6 +15,8 @@ for the forms of the norm:
     way2   ||(1 - v) c^2|| / a in the disc |v| = r
 
     low_symbol.py table STATE_U.npz... [--v=STATE_V.npz,...] --out=FILE.csv   the table; the u states give D, the v states a
+    (data/low_symbol.csv: five states u_13_90_<D>.npz of conv.py at D 200, 100, 60, 50, 40 and v_13_90_60, va0.08_13_90_60,
+    va0.10_13_90_60 of conv_v.py, notes/A_FINITE_D_LOW.md section 6 gives the chain)
     low_symbol.py check [--mutate=e|abs|denominator]     controls on D 200 (u) and D 60 (v) states; exit 1 when one fails"""
 import sys
 
