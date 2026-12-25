@@ -79,37 +79,42 @@ def monodromy(A, K=400):
 # ---- the resolvent of the head on the circle |z| = r, without sampling z -------------------------------------------------------------------
 
 class Resolvent:
-    """Bounds, for every z on |z| = r at once, of |(z - M) X| for a matrix X.  M = Q T Q^H (ordered Schur, the eigenvalues outside the circle first, T11 of size sd),
-    (z - M)^-1 X = Q [ (z-T11)^-1 (X1 + T12 u) ; u ],  u = (z - T22)^-1 X2 = sum_k z^-(k+1) T22^k X2.
-    |(z-T11)^-1| <= cond(V) / delta (T11 = V diag V^-1, delta the least distance of an eigenvalue to the circle).  For u the series is summed to K0 terms and the rest by
-    sub-multiplicativity with theta = |T22^K0| r^-K0 < 1:  sum_k r^-(k+1) |T22^k x| <= (1 / (1 - theta)) sum_(j<K0) r^-(j+1) |T22^j x|."""
-    def __init__(self, M, r, K0max=400):
+    """Bounds, for every z on |z| = r at once, of |(z - M) X| for a matrix X.  M = Q T Q^H (ordered Schur, the eigenvalues outside the circle first, T11 of size sd), and X1 solves the
+    Sylvester equation T11 X1 - X1 T22 = T12, so that  (z - M)^-1 = Q [[R11, R11 X1 - X1 R22], [0, R22]] Q^H,  R11 = (z-T11)^-1, R22 = (z-T22)^-1.  Then for x = Q (x1, x2)
+        |(z-M)^-1 x| <= |R11 (x1 + X1 x2)| + |X1 u| + |u|,   u = R22 x2 = sum_k z^-(k+1) T22^k x2.
+    R11 is rational with the poles of T11 = V diag(w) V^-1, so |R11 y| <= sum_i |v_i| |(V^-1 y)_i| / (|w_i| - r) for every z on the circle; the series of u is summed to K1 terms by moduli and the
+    rest through R22 bounds with theta = |T22^K0| r^-K0 < 1 (sub-multiplicativity); likewise |X1 T22^i| for the term with X1."""
+    def __init__(self, M, r, K0max=400, K2=160):
         self.r = r; n = len(M); T, Q, sd = schur(M, output="complex", sort=lambda x: abs(x) > r); self.n, self.sd, self.Q, self.T = n, sd, Q, T
-        self.T11, self.T12, self.T22 = T[:sd, :sd], T[:sd, sd:], T[sd:, sd:]; self.ev = np.diag(T)[:sd].copy(); self.evin = np.diag(T)[sd:]
-        w, V = np.linalg.eig(self.T11); self.delta = float(np.min(np.abs(w) - r)) if sd else 1.0; self.cV = float(np.linalg.cond(V)) if sd else 1.0
-        self.R11 = self.cV / self.delta if sd else 0.0; self.t12 = float(np.linalg.norm(self.T12, 2)) if sd else 0.0
+        self.T11, self.T12, self.T22 = T[:sd, :sd], T[:sd, sd:], T[sd:, sd:]; self.ev = np.diag(T)[:sd].copy()
+        w, V = np.linalg.eig(self.T11); self.w, self.V, self.Vi = w, V, np.linalg.inv(V); self.dist = np.abs(w) - r; self.delta = float(self.dist.min()) if sd else 1.0; self.vn = np.linalg.norm(V, axis=0)
+        self.R11 = float(np.linalg.cond(V)) / self.delta if sd else 0.0; self.t12 = float(np.linalg.norm(self.T12, 2)) if sd else 0.0
         P = np.eye(n - sd, dtype=complex); acc = 0.0; self.K0 = None; self.theta = None; self.R22 = None
         for k in range(1, K0max + 1):
             acc += float(np.linalg.norm(P, 2)) / r ** (k); P = self.T22 @ P; th = float(np.linalg.norm(P, 2)) / r ** k
             if th < 0.5 and k >= 4: self.K0 = k; self.theta = th; self.R22 = acc / (1 - th); break
         if self.K0 is None: raise RuntimeError("the interior block's Neumann series does not close: |T22^k| r^-k >= 0.5 to k = %d" % K0max)
-        self.Rnorm = self.R11 * (1 + self.t12 * self.R22) + self.R22
+        from scipy.linalg import solve_sylvester
+        self.X1 = solve_sylvester(self.T11, -self.T22, self.T12) if sd else np.zeros((0, n - sd), complex); Y = self.X1.copy(); acc = 0.0
+        for k in range(1, K2 + 1): acc += float(np.linalg.norm(Y, 2)) / r ** k; Y = Y @ self.T22
+        self.S2 = acc + float(np.linalg.norm(Y, 2)) / r ** K2 * self.R22
+        self.RX = float(sum(self.vn[i] * np.linalg.norm(self.Vi[i] @ self.X1) / self.dist[i] for i in range(sd))) if sd else 0.0
+        self.Rnorm = self.R11 + self.RX + self.S2 + self.R22                                  # |(z-M)^-1| <= |R11| + |R11 X1| + |X1 R22| + |R22|
 
     def apply(self, X, K1=None, plain=False):
-        """per column c of X, an upper bound of sup_z |(z - M)^-1 X[:, c]|: the first K1 terms of the series exactly (moduli), the rest by |T22^i| (R22 below)"""
+        """per column c of X, an upper bound of sup_z |(z - M)^-1 X[:, c]|"""
         if plain: return np.linalg.norm(X, axis=0)
         if MUT == "noresolvent": return np.linalg.norm(X, axis=0) / self.r
-        K1 = K1 or 2 * self.K0; Xt = self.Q.conj().T @ X; X1, X2 = Xt[:self.sd], Xt[self.sd:]; r = self.r; S = np.zeros(X.shape[1]); V = np.zeros(X.shape[1]); Y = X2.copy()
+        K1 = K1 or 2 * self.K0; Xt = self.Q.conj().T @ X; x1, x2 = Xt[:self.sd], Xt[self.sd:]; r = self.r; U = np.zeros(X.shape[1]); V = np.zeros(X.shape[1]); Y = x2.copy()
         for j in range(K1):
-            S += np.linalg.norm(Y, axis=0) / r ** (j + 1)
-            if self.sd: V += np.linalg.norm(self.T12 @ Y, axis=0) / r ** (j + 1)
+            U += np.linalg.norm(Y, axis=0) / r ** (j + 1)
+            if self.sd: V += np.linalg.norm(self.X1 @ Y, axis=0) / r ** (j + 1)
             Y = self.T22 @ Y
-        rest = np.linalg.norm(Y, axis=0) / r ** K1 * self.R22; U = S + rest; V = V + self.t12 * rest
-        return self.R11 * (np.linalg.norm(X1, axis=0) + V) + U
+        ty = np.linalg.norm(Y, axis=0) / r ** K1; U = U + ty * self.R22; V = V + ty * self.S2
+        A = (self.vn[:, None] * np.abs(self.Vi @ (x1 + self.X1 @ x2)) / self.dist[:, None]).sum(0) if self.sd else 0.0
+        return A + V + U
 
-    def norm_bound(self):
-        """an upper bound of sup_z |(z - M)^-1| in the 2-norm: the Frobenius norm of the column bounds of the identity (cheaper bounds in terms of the factors are in Rnorm)"""
-        b = self.apply(np.eye(self.n, dtype=complex)); return float(np.sqrt((b ** 2).sum()))
+    def norm_bound(self): return self.Rnorm
 
 
 # ---- the criterion ---------------------------------------------------------------------------------------------------------------------
@@ -137,20 +142,20 @@ def core(C, D, om, b, J, M, P, pj, r, K, Ns, plain=False, R=None):
     af = float(pj["af"]); nth = len(pj["mu1"]); hf = math.pi / nth; h = math.pi / K; n = len(D); nh = n // 2; kJ = nh + J
     R = R or (None if plain else Resolvent(M, r)); Wm = majorant(C, D, om, h); Fc = pj["Fcell"] if "Fcell" in pj else cell_F(pj["mu1"], af, J, K, hf); rows = np.zeros((K + 1, n)); Ph = np.eye(n, dtype=complex); rows[0] = 1.0
     for k in range(K): Ph = P[k] @ Ph; rows[k + 1] = np.linalg.norm(Ph, axis=1)
-    I1 = float(pj["mu1"].sum() * hf); eth = math.exp(-af * (J + 1) + I1); I0J = pj["I0J"]; Ns = list(Ns); eta = {N: math.exp(I0J) * (b * math.pi * Fc.max() + math.exp(pj["I0"]) * math.pi * (pj["nd"][N] + pj["slk"])) for N in Ns}
+    I1 = float(pj["mu1"].sum() * hf); eth = math.exp(-af * (J + 1) + I1); I0J = pj["I0J"]; Ns = list(Ns); eta = {N: float(KW.get("etascale", 1)) * math.exp(I0J) * (b * math.pi * Fc.max() + math.exp(pj["I0"]) * math.pi * (pj["nd"][N] + pj["slk"])) for N in Ns}
     Psi = np.eye(n, dtype=complex); a1 = 0.0; aD = {N: 0.0 for N in Ns}; aT = 0.0; intF = 0.0; first = None; wk = Wm[:, kJ]
     for k in range(K - 1, -1, -1):
         cb = (R.apply(Psi) if not plain else np.linalg.norm(Psi, axis=0)); cg = float(cb @ wk); a1 += b * h * cg * Fc[k]; intF += h * Fc[k]
         if k == K - 1: first = float(cb[kJ])
         if not plain:
-            c = cb @ Wm; rho_k = Wm @ rows[k]; aT += h * float(c @ (pj["sl"] @ (rho_k + eta[Ns[0]])))
-            for N in Ns: aD[N] += h * float(c @ (pj["bd"][N] @ (rho_k + eta[N])))
+            c = cb @ Wm; rho_k = np.minimum(Wm @ rows[k] + eta[Ns[0]], math.exp(pj['I0'])) - eta[Ns[0]]; aT += h * float(c @ (pj["sl"] @ np.minimum(rho_k + eta[Ns[0]], math.exp(pj['I0']))))
+            for N in Ns: aD[N] += h * float(c @ (pj["bd"][N] @ np.minimum(rho_k + eta[N], math.exp(pj['I0']))))
         Psi = Psi @ P[k]
     if MUT == "nosuper": a1 = 0.0
     out = []; a21 = a22 = eth / r; Rn = R.norm_bound() if R else 0.0
     for N in Ns:
         lhs = a1 + aD[N] + aT + a1 * a21 / (1 - a22) if a22 < 1 else float("inf")
-        out.append(dict(J=J, N=N, a1=a1, aD=aD[N], adat=aT, eps_th=eth, lhs=lhs, Rnorm=Rn, Rfactors=R.Rnorm if R else 0.0, K0=R.K0 if R else 0, theta=R.theta if R else 0.0, sd=R.sd if R else 0, first_cb=first, b=b,
+        out.append(dict(J=J, N=N, a1=a1, aD=aD[N], adat=aT, eps_th=eth, lhs=lhs, Rnorm=Rn, Rfactors=R.R22 if R else 0.0, K0=R.K0 if R else 0, theta=R.theta if R else 0.0, sd=R.sd if R else 0, first_cb=first, b=b,
                         intF=intF, I0J=I0J, I1=I1, nd=pj["nd"][N], slk=pj["slk"], eta=eta[N], eps_num_allowed=0.1 / Rn if Rn else 0.0, tail_ok=pj["tail_ok"]))
     return out, R
 
@@ -281,7 +286,7 @@ def cmd_run(path, cache):
     for J in Js:
         for d in criterion(ms, F, Cm, Dm, Jmax, Nmax, J, prof, r, K=K, Ns=Ns):
             rows.append(d)
-        d = rows[-1]; say(f"J={J}: outside {d['sd']}  |R|sup {d['Rnorm']:.2e} (R11 {d['R11']:.1e}, R22 {d['R22']:.1e}, K0 {d['K0']})  a1 {d['a1']:.2e}  eps_th {d['eps_th']:.2e}  b {d['b']:.1f}  intF {d['intF']:.2e}  " +
+        d = rows[-1]; say(f"J={J}: outside {d['sd']}  a_D {d['aD']:.1e} a_dat {d['adat']:.1e} |R|sup {d['Rnorm']:.2e} (factors {d['Rfactors']:.1e}, K0 {d['K0']})  a1 {d['a1']:.2e}  eps_th {d['eps_th']:.2e}  b {d['b']:.1f}  intF {d['intF']:.2e}  " +
                           "  ".join(f"N={x['N']}: {x['lhs']:.2e}" for x in rows if x['J'] == J) + f"  ({time.time() - t0:.0f} s)")
     if "out" in KW:
         new = not os.path.exists(KW["out"])
@@ -292,12 +297,33 @@ def cmd_run(path, cache):
     return 0
 
 
+def cmd_plant(path):
+    """(c) the planted change of mode_margin_check.py: the smallest change of the quotient (by the three closed-form modes) that puts a multiplier on the circle, planted into the whole head.
+    At 0.5 times it the count stays, at +-1.5 times it moves; the criterion's bound of sup |R E| must be >= 1 where the count moves (refused) and >= the true sup |R E|"""
+    from scipy.linalg import qr
+    ms, mt = import_modules(); F = ms.fld(path); om = F["om"]; r = math.exp(-0.1 * math.pi / om); J = int(KW.get("J", 80)); N = int(KW.get("N", 60)); K = int(KW.get("K", 400))
+    C, D, s = head_matrices(ms, F, J, N); M, _ = monodromy(A_of(C, D, om), K); Rm, share = ms.sel_vectors(F, J, s); Q = qr(Rm)[0][:, 3:]; Mq = Q.conj().T @ M @ Q; I = np.eye(len(Mq))
+    f = lambda t: np.linalg.svd(r * np.exp(1j * t) * I - Mq, compute_uv=False)[-1]; ts = np.linspace(0, 2 * np.pi, 361); t = ts[int(np.argmin([f(x) for x in ts]))]
+    for step in (2e-3, 2e-4, 2e-5):
+        g = t + np.linspace(-10, 10, 21) * step; t = g[int(np.argmin([f(x) for x in g]))]
+    U, S, V = np.linalg.svd(r * np.exp(1j * t) * I - Mq); E0 = Q @ (S[-1] * np.outer(U[:, -1], V[-1])) @ Q.conj().T; sig = S[-1]
+    say(f"J={J}, |nu| <= {N}: smallest change of the quotient that reaches the circle {sig:.3e} (mode_margin_check's weights T = 1: 5.4e-11 on the scaled circle, here the circle is {r:.4f})")
+    R = Resolvent(M, r); count = lambda X: int((np.abs(np.linalg.eigvals(X)) > r).sum()); ok = True; zs = r * np.exp(2j * np.pi * np.arange(48) / 48)
+    for fac in (0.5, 1.0, 1.5, -1.5):
+        X = M + fac * E0; c = count(X); b = abs(fac) * float(np.sqrt((R.apply(E0) ** 2).sum())); tr = max(np.linalg.norm(np.linalg.solve(z * np.eye(len(M)) - M, fac * E0), 2) for z in zs); moved = c != count(M)
+        refused = b >= 1.0; good = refused or not moved; good &= b >= tr * 0.999
+        if abs(fac) >= 1.0: good &= refused
+        ok &= good; say(f"  planted {fac:+.1f} x the change: multipliers outside {c} (unplanted {count(M)}), true sup|R E| >= {tr:.2e}, bound {b:.2e}: {'refused' if refused else 'accepted'}  {'ok' if good else 'FAIL'}")
+    say(("PASS" if ok else "FAIL") + " plant" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
 def main():
     if not ARGS: print(__doc__); return 2
     c = ARGS[0]
     if c == "logprofile": return cmd_logprofile(ARGS[1])
     if c == "run": return cmd_run(ARGS[1], ARGS[2])
     if c == "selftest": return cmd_selftest()
+    if c == "plant": return cmd_plant(ARGS[1])
     print(__doc__); return 2
 
 
