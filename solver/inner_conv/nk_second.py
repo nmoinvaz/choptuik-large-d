@@ -334,13 +334,16 @@ def corr(kern, g, sh, nj, Mw):
 #
 # DF commutes with x(j, mu) -> conj x(j, -mu), so in the coordinates x(j, +-m) = a +- i b it is a real matrix of the
 # same size.  Rounding A to float64 alone leaves |I - A DF| near U |A| |DF|, so A is a pair A + Al of float64 matrices
-# and DF is kept in double-double.  R = I - A DF then needs a product far beyond float64.  Ozaki's splitting does it with six float64 products: A = A0 + A1 + Ar and the same for
-# DF, where the leading parts keep so few bits of their row's (column's) largest entry that A0 D0, A0 D1 and A1 D0 are
-# exact in any order of summation.  This trusts the BLAS to form each entry as a classical sum of products in IEEE
-# double (no Strassen).  Only the three other products round; gam(m + 6) times their absolute values bounds that.
+# and DF is kept in double-double.  R = I - A DF then needs a product far beyond float64.  Ozaki's splitting does it
+# with six float64 products: A = A0 + A1 + Ar and the same for DF, where the leading parts keep so few bits of their
+# row's (column's) largest entry that A0 D0, A0 D1 and A1 D0 are exact in any order of summation.  This trusts the BLAS
+# to form each entry as a classical sum of products in IEEE double (no Strassen).  Only the three other products round;
+# gam(m + 8) times their absolute values bounds that.  The products that form DF take a third split of the right factor
+# (five exact products, three rounded).
 
 EPS_OP = 2.0 ** -98        # relative error of an operand, or of an elementwise step, in double-double
 DD_BLOCK = 512             # columns of DF (counted as complex pairs) formed and multiplied at a time
+ROWS = 4096                # rows of A split at a time
 REFINE_TO, REFINE_MAX = 1e-6, 5     # A is refined until the largest column of I - A DF is below the first, or stalls
 
 
@@ -539,13 +542,18 @@ class Left:
         """column sums of |part| (w: row weights)"""
         return [np.abs(x).sum(0) if w is None else w @ np.abs(x) for x in s.P]
 
-    def times(s, Zh, Zl):
-        """(hi, lo) of X (Zh + Zl) and the three parts of Z that went into the rounded products"""
+    def times(s, Zh, Zl, deep=False):
+        """(hi, lo) of X (Zh + Zl) and the three parts of Z that went into the rounded products; deep takes a third split
+        of Z, two more exact products and rounded parts 2^-beta smaller"""
         Z0, r = split(Zh, 0, s.beta); Z1, r2 = split(r, 0, s.beta)
-        parts = (r2 + Zl, r + Zl, Zh + Zl)                                     # paired with X0, X1, Xr
         X0, X1, Xr = s.P
+        exact = [(X0, Z1), (X1, Z0)]
+        if deep:
+            Z2, r3 = split(r2, 0, s.beta); exact += [(X0, Z2), (X1, Z1)]
+            parts = (r3 + Zl, r2 + Zl, Zh + Zl)                                # paired with X0, X1, Xr
+        else: parts = (r2 + Zl, r + Zl, Zh + Zl)
         hi = X0 @ Z0; lo = np.zeros_like(hi)
-        for x, z in ((X0, Z1), (X1, Z0)):
+        for x, z in exact:
             hi, e = md().two_sum(hi, x @ z); lo += e
         for x, z in zip(s.P, parts): lo += x @ z
         hi, lo = md().two_sum(hi, lo)
@@ -588,8 +596,12 @@ class BlockDD:
                 R = None; R, rnd, worst = s.residual_all(A, Al); s.history.append(worst)
                 say(f"after step {it + 1} the largest column is {worst:.3e}")
                 if worst < REFINE_TO or worst > 0.5 * s.history[-2] or it == REFINE_MAX - 1: break
-                hi, lo = md().two_sum(A, R @ A)
-                A, Al = md().two_sum(hi, lo if Al is None else lo + Al)
+                P = R @ A; R = None
+                if Al is None: Al = np.zeros_like(A)
+                for i0 in range(0, s.C.n, ROWS):                             # A + Al += P, renormalized, in place
+                    rows = slice(i0, i0 + ROWS); hi, lo = md().two_sum(A[rows], P[rows])
+                    A[rows], Al[rows] = md().two_sum(hi, lo + Al[rows])
+                del P
         s.A, s.Al = A, np.zeros((1, 1)) if Al is None else Al
         s.v = np.empty(s.C.nrep); lo_sums = None if Al is None else np.abs(Al).sum(0)
         for reps, cols, p in s.blocks():
@@ -642,7 +654,7 @@ class BlockDD:
                 op = opsum(l1(T1).sum(0), p); Z = E.real(T1, p); del T1
                 col = np.concatenate([offset + np.arange(sel_set.nrep)[sel],
                                       offset + sel_set.nrep + (np.cumsum(sel_set.pair) - 1)[sel][p]])
-                hi, lo, parts = L.times(Z[0], Z[1])
+                hi, lo, parts = L.times(Z[0], Z[1], deep=True)
                 for k in range(3): sc[k][col] = np.abs(parts[k]).sum(0)
                 s_op[col] = op
                 if src is s.Yc:
@@ -711,21 +723,26 @@ class BlockDD:
             yield reps, cols, p
 
     def residual_all(s, Ah, Al):
-        """I - (Ah + Al) DF, the column sums of the bound of its product's rounding, and its largest complex column"""
-        n = s.C.n; L = Left(Ah, None, n); sums = L.abs_sums(); wl = None if Al is None else np.abs(Al).sum(0)
-        R, rnd, worst = np.empty((n, n)), np.empty(n), 0.0
-        for reps, cols, p in s.blocks():
-            Dh = np.ascontiguousarray(s.Dh[:, cols])
-            low = np.zeros((n, len(cols))) if s.mut == "noterm" else np.ascontiguousarray(s.Dl[:, cols])
-            hi, lo, parts = L.times(Dh, low)
-            r = -hi; r[cols, np.arange(len(cols))] += 1; r -= lo
-            e = sum(a @ np.abs(z) for a, z in zip(sums, parts)) * gam(n + 8)
-            e += 16 * U * U * (sum(sums) @ np.abs(Dh))                      # the two_sum errors added into lo
-            e += 4 * U * np.abs(lo).sum(0)
-            if Al is not None:
-                t = Al @ Dh; r -= t                                           # Al Dl is dropped: below U |Al| |Dh|
-                e += (gam(n + 8) + 2 * U) * (wl @ np.abs(Dh)) + 4 * U * np.abs(t).sum(0)
-            R[:, cols] = r; rnd[cols] = e; worst = max(worst, s.C.norms(r, p).max())
+        """I - (Ah + Al) DF, the column sums of the bound of its product's rounding, and its largest complex column.  Ah is
+        split a few thousand rows at a time, to hold one copy of those rows and not three of the matrix"""
+        n = s.C.n; wl = None if Al is None else np.abs(Al).sum(0)
+        R, rnd, worst = np.empty((n, n)), np.zeros(n), 0.0
+        for i0 in range(0, n, ROWS):
+            rows = slice(i0, i0 + ROWS); L = Left(Ah[rows], None, n); sums = L.abs_sums()
+            for reps, cols, p in s.blocks():
+                Dh = np.ascontiguousarray(s.Dh[:, cols])
+                low = np.zeros((n, len(cols))) if s.mut == "noterm" else np.ascontiguousarray(s.Dl[:, cols])
+                hi, lo, parts = L.times(Dh, low)
+                r = -hi; d = cols - i0; k = np.where((d >= 0) & (d < len(r)))[0]; r[d[k], k] += 1; r -= lo
+                e = sum(a @ np.abs(z) for a, z in zip(sums, parts)) * gam(n + 8)
+                e += 16 * U * U * (sum(sums) @ np.abs(Dh))                      # the two_sum errors added into lo
+                e += 4 * U * np.abs(lo).sum(0)
+                if Al is not None:
+                    t = Al[rows] @ Dh; r -= t                                     # Al Dl is dropped: below U |Al| |Dh|
+                    e += 4 * U * np.abs(t).sum(0)
+                    if i0 == 0: e += (gam(n + 8) + 2 * U) * (wl @ np.abs(Dh))
+                R[rows, cols] = r; rnd[cols] += e
+        for reps, cols, p in s.blocks(): worst = max(worst, s.C.norms(R[:, cols], p).max())
         return R, rnd, float(worst)
 
     def final(s, R, rnd):
@@ -1093,6 +1110,10 @@ class Probe:
         if i < B.nY: cases.append(("Y", int(B.yj[i]), int(B.ym[i])))
         elif i < B.nY + B.nC: cases.append(("c", int(B.cj[i - B.nY]), int(B.cm[i - B.nY])))
         worst = 0.0; bad = 0; kinds = {}
+        if b.dd:
+            # measure() forms DG e in float64, so A applied to it carries U |A| |DG e|: above the bounds when |A| is large
+            n_ = len(cases); cases = [c for c in cases if s.bound(out, *c)[1] != "block"]
+            if show: print(f"  probe: {n_ - len(cases)} block columns not measured in float64 (the dd check covers the block)")
         for kind, j0, mu0 in cases:
             if kind == "c" and j0 == 0 and mu0 == 0 and False: continue
             m = s.measure(kind, j0, mu0); bd, where = s.bound(out, kind, j0, mu0); r = m / bd
