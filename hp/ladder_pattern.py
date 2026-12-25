@@ -11,7 +11,7 @@ Reads data/ladder_solutions.csv (solutions 3 to 7, and the first and second at s
 and data/second_solution_low.csv (the second's Delta and A, the first's A from D 80). At each D in --at the table has, for each
 solution n, Delta, the strength A (harmonic 1 of p1 times sqrt(D - 2)) and h3/A, from the row with the most harmonics on the finest
 grid. Where a solution has no row at that D but five within 12 of it on both sides, the values are the polynomial in 1/(D - 2)
-through the five nearest (kind interpolated). last_step is the change of Delta at the row's last stage (two more harmonics freed), delta_error the
+through the five nearest (kind interpolated). dDelta and dA are the changes from the solution n - 1 at the same D. last_step is the change of Delta at the row's last stage (two more harmonics freed), delta_error the
 table's |F| times the gain.
 
 The prediction for the next solution n + 1 is the polynomial in 1/(n + 1) through the k last solutions, evaluated at the next
@@ -45,7 +45,7 @@ from dd_parts import D_exact, D_mp, total  # noqa: E402
 DATA = os.path.join(HERE, "data")
 NAMES = ["known", "second", "third", "fourth", "fifth", "sixth", "seventh"]
 COLS = ["D", "n", "solution", "kind", "k", "Delta", "A", "h3_over_A", "Delta_solved", "A_solved", "h3_over_A_solved", "M", "released",
-        "last_step", "delta_error", "source"]
+        "dDelta", "dA", "last_step", "delta_error", "source"]
 REACH = 12
 
 
@@ -125,6 +125,11 @@ def table(rows, Ds, ks, mutate=""):
                             h3_over_A=mp.nstr(h, 8) if h is not None else "", M=m, released=rel, last_step=step, delta_error=err, source=src))
             for q, v in zip(vals, (d, a, h)):
                 vals[q][n] = v
+        for r in out:
+            if r["D"] == f"{D:g}" and r["kind"] in ("solved", "interpolated") and r["n"] - 1 in vals["Delta"]:
+                r["dDelta"] = mp.nstr(vals["Delta"][r["n"]] - vals["Delta"][r["n"] - 1], 6)
+                if vals["A"].get(r["n"]) is not None and vals["A"].get(r["n"] - 1) is not None:
+                    r["dA"] = mp.nstr(vals["A"][r["n"]] - vals["A"][r["n"] - 1], 6)
         last = max(n for n, v in vals["A"].items() if v is not None)
         for k in ks:
             for target in range(3, last + 2):
