@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ninth_walk.py STATE.npz DIR D,D,...|inf [--mutate=dropR]: a solution with two weak directions carried in D, each point solved by weak2.py's reduction, since
+"""ninth_walk.py [PREV.npz,]STATE.npz DIR D,D,...|inf [--mutate=dropR]: a solution with two weak directions carried in D, each point solved by weak2.py's reduction, since
 conv_walk.py's Newton stalls there (#1326).
 
 Each point starts from the line in e = 1/(D - 2) through the two solved states before it. It is taken only when |R| < 1e-12 and Delta is within 0.02 of the
@@ -12,18 +12,24 @@ import time
 
 import numpy as np
 
-from conv_v import ConvV
-from weak2 import jstep, load, solve
+import weak2
+from conv_fast import ConvF
+from weak2 import jstep, solve
+
+
+def load(path):
+    z = np.load(path); return ConvF(int(z["M"]), int(z["J"]), float(z["a"]), float(z["e"])), z["x"]
 
 
 def main():
-    a = [v for v in sys.argv[1:] if not v.startswith("--")]; drop = "--mutate=dropR" in sys.argv; s0, x0 = load(a[0]); M, J, A = s0.M, s0.J, s0.a; out = a[1]; os.makedirs(out, exist_ok=True)
+    weak2.ConvV = ConvF
+    a = [v for v in sys.argv[1:] if not v.startswith("--")]; drop = "--mutate=dropR" in sys.argv; prior = [load(p) for p in a[0].split(",")]; s0, x0 = prior[-1]; M, J, A = s0.M, s0.J, s0.a; out = a[1]; os.makedirs(out, exist_ok=True)
     goals = [0.0 if v == "inf" else 1 / (float(v) - 2) for v in a[2].split(",")]
     new = not os.path.exists(f"{out}/walk.csv"); f = open(f"{out}/walk.csv", "a", newline=""); wr = csv.writer(f)
     if new: wr.writerow(["D", "e", "M", "J", "a", "R", "Delta", "A", "omega", "h3_over_A", "h5_over_h3", "jstep", "predictor_miss_Delta", "seconds"])
-    hist = [(s0.e, x0)]; cuts = 0
+    hist = [(s.e, x) for s, x in prior]; cuts = 0
     while goals:
-        t0 = time.time(); e = hist[-1][0]; en = goals[0]; s = ConvV(M, J, A, en)
+        t0 = time.time(); e = hist[-1][0]; en = goals[0]; s = ConvF(M, J, A, en)
         if len(hist) > 1: (ea, xa), (eb, xb) = hist[-2], hist[-1]; xp = xb + (xb - xa) * (en - eb) / (eb - ea)
         else: xp = hist[-1][1]
         x, g = solve(s, xp, outer=not drop, say=lambda t, x=None: print("   ", t, flush=True))
