@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""series_low.py: solutions of D = infinity followed to low D with the center series, ladder_newton_n.cpp (#1326).
+
+    series_low.py walk OUT SOL D... --seed=DIR      solve at each D in turn (D as written is the D solved, at most six digits)
+    series_low.py table OUT... --write=CSV          the points that count, from each OUT/walk.jsonl; exit 1 if a check fails
+        [--main=CSV] [--mutate=jump|main|step]
+
+At each D three solves: (M 33, J), (M 41, J) and (M 41, J + 40), at a = --a (0.08).  J starts at --J (170) and goes up by 40 when the last J step is
+above 1e-8.  Each solve starts from the polynomial in x = 1/(D - 2) through the last four solved states of its own level; the first points start
+from the M 17 states in --seed.  A point is not taken when its omega or first coefficient miss the prediction by more than 0.4%, or a solve fails;
+the step in x is then halved.  OUT/threads, if present, gives the solver's threads at each solve.
+
+A point counts in the table when (1) the M step and the J step each move Delta by less than 1e-6, (2) the cubic in x through the four nearest other
+points of its solution meets its Delta to 1e-3 (at the two ends the check is one-sided and the limit 1e-2), and (3) where --main has a solved value of
+this solution at the same D, the two agree to 1e-5.  Columns are those of hp/data/points_series.csv: Delta at (M 41, J + 40), error the larger of
+the two steps, constraint the largest residual of conv_v.py's equations on that state (code that shares nothing with the solver), seconds of the
+last solve."""
+import csv
+import glob
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+import time
+from decimal import Decimal
+
+import numpy as np
+
+import ladder_n as L
+from conv_v import ConvV, revar
+
+HEAD = ["solution", "D", "Delta", "form", "M", "J", "a", "error", "J_step", "constraint", "seconds"]
+
+
+def x_of(D):
+    return 1 / (float(D) - 2)
+
+
+def D_of(x):
+    return f"{2 + 1 / x:.6g}"
+
+
+def load(path, M, J, a):
+    """a state as (w, Y, Z) at this M, J and a"""
+    M0, J0, a0, w, Y, Z = L.read(path)
+    if a != a0: Y, Z = revar(Y, a0, a, J), revar(Z, a0, a, J)
+    return w, L.fit(Y, M, J), L.fit(Z, M, J)
+
+
+def predict(known, x, M, J, a):
+    """the polynomial in x through the four states of known [(x, path)] nearest to x"""
+    near = sorted(known, key=lambda k: abs(k[0] - x))[:4]
+    X = [k[0] for k in near]
+    states = [load(p, M, J, a) for _, p in near]
+    c = [np.prod([(x - X[j]) / (X[i] - X[j]) for j in range(len(X)) if j != i]) for i in range(len(X))]
+    return tuple(sum(ci * s[n] for ci, s in zip(c, states)) for n in range(3))
+
+
+def solve(out, sol, D, M, J, a, guess):
+    """returns (state path, record) or (None, record)"""
+    dst = f"{out}/states/s{sol}_D{D}_M{M}_J{J}.txt"
+    L.write(dst + ".in", M, J, a, guess[0], guess[1], guess[2])
+    threads = "2"
+    if os.path.exists(f"{out}/threads"):
+        with open(f"{out}/threads") as f: threads = f.read().strip()
+    exe = os.path.join(out, "bin", "ladder_newton_e")
+    t = time.time()
+    r = subprocess.run(["nice", "-n", "12", exe, dst + ".in", dst + ".part", str(Decimal(D) - 2), "0", threads, "20"], capture_output=True, text=True)
+    sec = time.time() - t
+    os.remove(dst + ".in")
+    with open(f"{out}/solver.log", "a") as f: f.write(f"== solution {sol} D {D} M {M} J {J} a {a:g} threads {threads}: exit {r.returncode}, {sec:.0f} s\n{r.stdout}{r.stderr}")
+    rec = dict(M=M, J=J, seconds=round(sec, 1), steps=len(re.findall(r"^it ", r.stdout, re.M)), exit=r.returncode)
+    if r.returncode: return None, rec
+    os.replace(dst + ".part", dst)
+    with open(dst) as f: head = f.read(4000).split()
+    _, _, _, w, Y, _ = L.read(dst)
+    rec.update(omega=head[3], Delta=2 * math.pi / w, A=abs(complex(Y[0, 0])))
+    return dst, rec
+
+
+def walk(out, sol, Ds, seed, a, J):
+    os.makedirs(f"{out}/states", exist_ok=True)
+    log = f"{out}/walk.jsonl"
+    hist = {0: [], 1: [], 2: []}                                       # per level: [(x, state path)]
+    done = []
+    if os.path.exists(log):
+        with open(log) as f: done = [r for r in map(json.loads, f) if r["solution"] == sol]
+    for r in done:
+        for n in range(3): hist[n].append((x_of(r["D"]), f"{out}/states/{r['states'][n]}"))
+        J = r["J_next"]
+    seeds = []
+    for p in glob.glob(f"{seed}/s{sol}_D*_M17_*.txt"):
+        m = re.search(r"_D([0-9.]+)_M", p)
+        if m: seeds.append((x_of(m[1]), p))
+    todo = list(Ds)
+    while todo:
+        D = todo.pop(0)
+        x = x_of(D)
+        if any(r["D"] == D for r in done): continue
+        states, recs, guess0 = [], [], None
+        for n, (M, Jn) in enumerate(((33, J), (41, J), (41, J + 40))):
+            own = hist[n]
+            if len(own) >= 3: guess = predict(own, x, M, Jn, a)
+            elif n: guess = load(states[-1], M, Jn, a)
+            else: guess = predict(own + [s for s in seeds if all(abs(s[0] - o[0]) > 1e-9 for o in own)], x, M, Jn, a)
+            if n == 0: guess0 = guess
+            path, rec = solve(out, sol, D, M, Jn, a, guess)
+            recs.append(rec)
+            if path is None: break
+            states.append(path)
+        miss = None
+        if len(states) == 3:
+            w, A = float(recs[0]["omega"]), recs[0]["A"]
+            miss = max(abs(w - guess0[0]) / w, abs(A - abs(guess0[1][0, 0])) / A)
+        tol = 0.004 if len(hist[0]) > 2 else 0.01
+        if miss is None or miss > tol:
+            why = f"no solve, exit {recs[-1]['exit']}" if miss is None else f"{miss:.1e} from the prediction"
+            print(f"solution {sol} D {D}: not taken, {why}", flush=True)
+            for p in states: os.replace(p, p + ".rejected")
+            if not hist[0]: return
+            below = min(hist[0], key=lambda k: abs(k[0] - x))[0]
+            mid = (below + x) / 2
+            if abs(mid - below) < 2e-4: print(f"solution {sol}: stopped before D {D}", flush=True); return
+            todo = [D_of(mid), D] + todo
+            continue
+        d33, d41, d = (r["Delta"] for r in recs)
+        Ms, Js = d41 - d33, d - d41
+        if abs(Js) >= 1e-6 and J + 40 <= 330:                            # the point again at a larger J
+            print(f"solution {sol} D {D}: J step {Js:+.1e} at J {J + 40}, again", flush=True)
+            J += 40
+            todo = [D] + todo
+            continue
+        J_next = J + 40 if abs(Js) > 1e-8 else J
+        rec = dict(solution=sol, D=D, Delta=f"{d:.12f}", M_step=Ms, J_step=Js, M=41, J=J + 40, a=a, miss=miss, states=[os.path.basename(p) for p in states],
+                   solves=recs, J_next=J_next, utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()))
+        with open(log, "a") as f: f.write(json.dumps(rec) + "\n")
+        print(f"solution {sol} D {D}: Delta {d:.12f}  M step {Ms:+.1e}  J step {Js:+.1e}  J {J + 40}  miss {miss:.1e}  "
+              f"{'/'.join(str(r['steps']) for r in recs)} steps  {'/'.join(format(r['seconds'], '.0f') for r in recs)} s", flush=True)
+        for n in range(3): hist[n].append((x, states[n]))
+        done.append(rec)
+        J = J_next
+
+
+def constraint(rec):
+    """the largest residual of conv_v.py's equations on the point's last state"""
+    M, J, a, w, Y, Z = L.read(rec["last"])
+    s = ConvV(M, J, a, x_of(rec["D"]))
+    return float(np.abs(s.res(s.pack(L.turn(Y, np.pi / 2), L.turn(Z, np.pi / 2), w))).max())
+
+
+def table(outs, write, main, mutate):
+    pts = {}
+    for out in outs:
+        with open(f"{out}/walk.jsonl") as f:
+            for r in map(json.loads, f): pts[r["solution"], r["D"]] = dict(r, last=f"{out}/states/{r['states'][2]}")
+    pts = sorted(pts.values(), key=lambda r: (r["solution"], -float(r["D"])))
+    ref = {}
+    if main:
+        with open(main) as f:
+            for r in csv.DictReader(f):
+                if r["grade"] == "solved" and r["D"] != "inf": ref.setdefault((int(r["solution"]), Decimal(r["D"])), []).append(float(r["Delta"]))
+    values = {(r["solution"], r["D"]): float(r["Delta"]) for r in pts}
+    if mutate:
+        r = pts[len(pts) // 2]
+        k = (r["solution"], r["D"])
+        if mutate == "jump": values[k] += 1e-2
+        if mutate == "step": r["J_step"] = 2e-6
+        if mutate == "main":
+            k = next((r["solution"], r["D"]) for r in pts if (r["solution"], Decimal(r["D"])) in ref)
+            values[k] += 3e-5
+    rows, failed, compared = [], [], 0
+    for r in pts:
+        sol, D, x = r["solution"], r["D"], x_of(r["D"])
+        bad = []
+        if not (abs(r["M_step"]) < 1e-6 and abs(r["J_step"]) < 1e-6): bad.append("step")
+        others = [(x_of(o["D"]), values[sol, o["D"]]) for o in pts if o["solution"] == sol and o["D"] != D]
+        near = sorted(others, key=lambda o: abs(o[0] - x))[:4]
+        pred = sum(v * np.prod([(x - b[0]) / (u - b[0]) for b in near if b[0] != u]) for u, v in near)
+        inside = min(o[0] for o in others) < x < max(o[0] for o in others)
+        cont = float(values[sol, D] - pred)
+        if len(near) < 4 or not abs(cont) < (1e-3 if inside else 1e-2): bad.append("continuation")
+        agree = ""
+        if (sol, Decimal(D)) in ref:
+            compared += 1
+            diff = min((values[sol, D] - v for v in ref[sol, Decimal(D)]), key=abs)
+            agree = f"  main {diff:+.1e}"
+            if not abs(diff) < 1e-5: bad.append("main")
+        res = constraint(r)
+        if not res < 1e-10: bad.append("constraint")
+        print(f"solution {sol} D {D}: Delta {values[sol, D]:.12f}  M {r['M_step']:+.1e}  J {r['J_step']:+.1e}  leave-one-out {cont:+.1e}{'' if inside else ' (end)'}{agree}"
+              f"  constraint {res:.1e}{'  FAILS ' + ','.join(bad) if bad else ''}", flush=True)
+        if bad: failed.append((sol, D, bad))
+        else:
+            rows.append([sol, D, f"{values[sol, D]:.12f}", "series", r["M"], r["J"], f"{r['a']:g}", f"{max(abs(r['M_step']), abs(r['J_step'])):.1e}",
+                         f"{abs(r['J_step']):.1e}", f"{res:.1e}", f"{r['solves'][2]['seconds']:.0f}"])
+    if write:
+        with open(write, "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([HEAD] + rows)
+    print(f"{len(rows)} points count, {len(failed)} fail, {compared} compared with main")
+    return failed
+
+
+if __name__ == "__main__":
+    args = [v for v in sys.argv[1:] if not v.startswith("--")]
+    kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
+    if args[0] == "walk":
+        out = os.path.abspath(args[1])
+        walk(out, int(args[2]), args[3:], kw["seed"], float(kw.get("a", 0.08)), int(kw.get("J", 170)))
+    elif args[0] == "table":
+        sys.exit(1 if table(args[1:], kw.get("write"), kw.get("main"), kw.get("mutate")) else 0)
+    else:
+        sys.exit(__doc__)
