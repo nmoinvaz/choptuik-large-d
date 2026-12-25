@@ -40,6 +40,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TABLE = os.path.join(HERE, "data", "solutions_all_D.csv")
+NAMES = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh"]
 KEYS = ("delta", "delta_new", "delta1", "dl", "period", "delta_hi")
 D_KEYS = ("d",)
 SKIP = r"I1326|I361|I1328|data/ladder_|second_sol|third_sol|solutions_|inner_conv/data/|wall_check"
@@ -61,7 +62,7 @@ def references(table=TABLE):
     with open(table, newline="") as fh:
         for r in csv.DictReader(fh):
             if r["best"] == "1" and r["D"] != "inf" and 40 < float(r["D"]) < 90:
-                s[r["solution"]][float(r["D"])] = float(r["Delta"])
+                s[NAMES[int(r["solution"]) - 1]][float(r["D"])] = float(r["Delta"])
     return {k: sorted(v.items()) for k, v in s.items()}
 
 

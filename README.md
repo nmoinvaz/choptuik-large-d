@@ -402,8 +402,8 @@ The equations have more than one echoing solution (*numerical evidence*). Seven 
 Choptuik's critical solution, the subject of the rest of this page: it has a single growing disturbance. The second has
 three at D = 55 and 65.
 
-The second is solved at points from D = 6.4 to 8000, the others at D = 45 and above, and the seventh on one grid only.
-Each has its own echo period, and the order of the periods changes between D = 44 and 66. Every point is in
+The second is solved at points from D = 3.0001 to 8000, the others at D = 45 and above, and the seventh on one grid
+only. Each has its own echo period, and the order of the periods changes between D = 44 and 66. Every point is in
 [hp/data/solutions_all_D.csv](hp/data/solutions_all_D.csv), and [notes/SECOND_SOLUTION.md](notes/SECOND_SOLUTION.md) has
 the details.
 

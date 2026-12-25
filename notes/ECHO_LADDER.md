@@ -35,15 +35,17 @@ Where each was solved (`hp/data/solutions_all_D.csv`, the rows marked best; `pyt
 
 | n | D solved | points | grid M | grade |
 |---|---|---|---|---|
-| 1 | 3.00491 to 10⁵ | 2655 | 32 to 512 | solved |
-| 2 | 6.15625 to 8000 | 95 | 32 to 128 | 85 solved, 10 preliminary |
+| 1 | 3.00001 to 10⁵ | 2706 | 32 to 512 | 2688 solved, 18 preliminary |
+| 2 | 3.0001 to 8000 | 188 | 32 to 192 | 178 solved, 10 preliminary |
 | 3 | 45 to 1291 | 27 | 32 | solved |
 | 4 | 45 to 1291 | 24 | 32 | solved |
 | 5 | 45 to 250 | 25 | 32 | 8 solved, 17 preliminary |
 | 6 | 45 to 74 | 72 | 32 to 64 | 61 solved, 11 preliminary |
 | 7 | 64 to 74 | 5 | 32 | unconfirmed |
 
-Preliminary means fewer than 48 points for solutions 5 and 6. At D = ∞ the same solutions are zeros of the selection
+Preliminary means fewer than 48 points for solutions 5 and 6, and for solution 1 an RT row whose constraint is above
+10⁻⁴ or a row of the old walk near D 3.005, which RT finds off by up to 1.2×10⁻¹⁰. `solutions_by_method.csv` has the
+same points with one column per method and the published values. At D = ∞ the same solutions are zeros of the selection
 rule (section 6). A row's error is the last change of Δ when two more harmonics at the center are freed (`last_step` in
 `ladder_pattern.csv`), an estimate and no bound. At D 46 it is 3×10⁻¹⁵ for solution 1 (its `delta_error`), 3×10⁻⁸ for 4,
 1×10⁻⁶ for 5 and 7×10⁻⁶ for 6.

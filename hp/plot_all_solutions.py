@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
 """Every echoing solution found so far in one graph, over all dimensions: the echo period, and its difference from the first solution's (#1326).
 
-    python3 plot_all_solutions.py table [RT]     data/solutions_all_D.csv
+    python3 plot_all_solutions.py table [--mutate=shift|drop]     data/solutions_all_D.csv and data/solutions_by_method.csv
     python3 plot_all_solutions.py [--out=data/solutions_all_D.svg]
 
 It reads delta_all, delta_tilted_lowD, stretched_walk, second_solution, second_solution_low, third_solution and third_solution_limit, ladder_solutions.csv (D 45 to 140) and
-ladder_high_D.csv, all in data/. RT: the values of Reiterer and Trubowitz's equations (#1328), columns solution, D, M, Delta, seconds.
+ladder_high_D.csv, all in data/, and solver/rt/data/rt_values.csv, the values of Reiterer and Trubowitz's equations (#1328). A solution is its number, 1 to 7, in all three tables.
 One row per solution, D and method: the row with the most released harmonics at the largest M. method: Choptuik (the Hamiltonian constraint integrated in x), Choptuik tilted (the same
 on lines tilted against x), Gundlach (the momentum constraint solved in tau), RT (Reiterer and Trubowitz's equations), fit (Gundlach's direct solves, a fit of their differences),
 series (the convergent series at D = inf) or inner (the limit of the inner problem or of a fit in 1/D). best marks one row per solution and D, the one the graph draws: for the first
 solution delta_all.csv's row where there is one, then RT's, then the rest in the order above. error is the source's own estimate, empty where it states none; Delta has 26 digits at most.
 data/published_lowD_marks.csv: the published values ringed in the second panel (rows of main's published_delta.csv, and Bland's thesis, Table 4.4).
 data/solutions_newest.csv gives the rows that no other table has yet, and they win over the rest.
-data/solutions_by_method.csv sets RT, Choptuik (tilted or not) and Gundlach side by side where two have solved the same point, and beside them the published value where
-there is one (data/published_delta.csv names the papers and their stated uncertainties); table exits 1 when two of our methods differ by more than 1e-12 and
-than ten times either's error. A tilted row's error is its change from the next lower M or, on the stretched grid, the change to M 384 estimated for it, where the source gives one.
+data/solutions_by_method.csv has every solution and D of that list and every published D, with one column each for RT, Choptuik (tilted or not) and Gundlach. other holds a value from
+none of the three: fit, series, inner, or interpolated between our solved points (compare_published.py) where only a paper has the D. published is the most accurate published value
+there (published_delta.csv, published_delta_enclosures.csv and published_lowD_table.csv state the sources and uncertainties). note names each value that is not solved in the sense below.
+table exits 1 when two solved values differ by more than 1e-12 and than ten times either's error, or when a solved point is missing; --mutate=shift moves one of each pair by 1e-9 and
+--mutate=drop leaves one point out, and each must exit 1 (they write nothing). A tilted row's error is its change from the next lower M or, on the stretched grid, the change to M 384
+estimated for it, where the source gives one. An RT row with a constraint above 1e-4 is preliminary.
 grade: solved; preliminary (too few grid points or released harmonics); unconfirmed (one grid only); estimate (a limit whose fit has not passed its checks); or digits lost (Choptuik's
 form past D 245.64, where its error estimate rises from 4e-11 to order 1). Choptuik's rows from D 74 up are the old chain of delta_replaced.csv: 32 points, harmonics 5 to 13 of p1 held on a fit.
 """
@@ -48,8 +51,8 @@ def digits(v, n=26):
 def coarse(r): return "preliminary" if r["solution"] in ("fifth", "sixth") and int(r["M"]) < 48 else "solved"
 
 
-def table(rt=None):
-    out = {}; num = lambda v: int(re.sub(r"\D", "", v or "") or 0)  # noqa: E731
+def table(*flags):
+    rt = os.path.join(HERE, "..", "solver", "rt", "data", "rt_values.csv"); mutate = next((v[9:] for v in flags if v.startswith("--mutate=")), None); out = {}; num = lambda v: int(re.sub(r"\D", "", v or "") or 0)  # noqa: E731
     def put(sol, D, delta, rank, src, method="Gundlach", M="", grade="solved", err="", secs=""):
         k = (NAMES.index(sol), float(D), method)
         if k not in out or rank > out[k][0]: out[k] = (rank, digits(delta), err, method, M, secs, "unconfirmed" if sol == "seventh" else grade, src)
@@ -72,40 +75,60 @@ def table(rt=None):
     lim = [r for r in read(f"{d}/third_solution_limit.csv") if r["kind"] == "limit_Delta" and r["used"] == "7"]
     for r in lim: put({"known": "first"}.get(r["solution"], r["solution"]), INF, r["value"], (9,), "third_solution_limit.csv", "inner", err=r["error"])
     for r in read(f"{d}/solutions_newest.csv"):
-        put(r["solution"], INF if r["D"] == "inf" else r["D"], r["Delta"], (10,), r["source"], r["method"], r["M"], r["grade"])
-    for r in read(rt) if rt else []: put({"1": "first", "2": "second"}[r["solution"]], r["D"], r["Delta"], (1, int(r["M"])), "solver/rt/data/rt_values.csv", "RT", r["M"], secs=r["seconds"])
+        put(NAMES[int(r["solution"]) - 1], INF if r["D"] == "inf" else r["D"], r["Delta"], (10,), r["source"], r["method"], r["M"], r["grade"])
+    for r in read(rt):
+        put(NAMES[int(r["solution"]) - 1], r["D"], r["Delta"], (1, int(r["M"])), "solver/rt/data/rt_values.csv", "RT", r["M"], "preliminary" if float(r["constraint"]) > 1e-4 else "solved", secs=r["seconds"])
     best = {}
     for i, D, m in out:
         rank = (out[i, D, m][6] != "solved", not (i == 0 and out[i, D, m][7] == "delta_all.csv"), ORDER.index(m))
         if (i, D) not in best or rank < best[i, D][0]: best[i, D] = (rank, m)
-    with open(TABLE, "w", newline="") as f:
+    with open(TABLE if not mutate else os.devnull, "w", newline="") as f:
         q = csv.writer(f, lineterminator="\n"); q.writerow(["solution", "D", "Delta", "error", "method", "M", "seconds", "grade", "best", "source"])
-        q.writerows([NAMES[i], "inf" if D == INF else f"{D:.12g}", *v[1:7], int(best[i, D][1] == m), v[7]] for (i, D, m), v in sorted(out.items(), key=lambda e: (e[0][0], e[0][1], ORDER.index(e[0][2]))))
+        q.writerows([i + 1, "inf" if D == INF else f"{D:.12g}", *v[1:7], int(best[i, D][1] == m), v[7]] for (i, D, m), v in sorted(out.items(), key=lambda e: (e[0][0], e[0][1], ORDER.index(e[0][2]))))
     print(len(out), "rows,", len(best), "points")
-    return by_method(out)
+    return by_method(out, mutate)
 
 
-def by_method(out):
-    """data/solutions_by_method.csv: the points that two of RT, Choptuik (on tilted lines or not) and Gundlach have solved, one column each, and the published values at our points; exit 1 when two of our methods differ by more than BAR and ten times their errors"""
-    both, bad, used = {}, 0, ["RT", "Choptuik", "Gundlach"]
-    for (i, D, m), v in sorted(out.items(), key=lambda e: e[0][2] == "Choptuik"):
-        if (m := m.split()[0]) in used and D != INF: both.setdefault((i, D), {})[m] = v
-    pub = {(0, float(r["D"])): r for r in csv.DictReader(v for v in open(os.path.join(HERE, "data", "published_delta.csv")) if v[0] != "#")}
-    both = {k: v for k, v in sorted(both.items()) if len(v) > 1 or k in pub}; far = []
-    with open(os.path.join(HERE, "data", "solutions_by_method.csv"), "w", newline="") as f:
-        q = csv.writer(f, lineterminator="\n"); q.writerow(["solution", "D", *used, "difference", "published", "paper", "published_less_ours"])
-        for (i, D), v in both.items():
-            x = [Decimal(r[1]) for r in v.values()]; gap = max(x) - min(x); r = pub.get((i, D)); ours = Decimal(next(v[m] for m in used if m in v)[1])
-            if r: far.append((abs(Decimal(r["Delta"]) - ours), D, r["ref"]))
-            q.writerow([NAMES[i], f"{D:.12g}", *[v[m][1] if m in v else "" for m in used], f"{gap:.1e}" if len(v) > 1 else "", *([r["Delta"], r["ref"], f"{Decimal(r['Delta']) - ours:.1e}"] if r else [""] * 3)])
-            if gap > max([BAR, *[10 * abs(Decimal(r[2])) for r in v.values() if r[2]]]) and all(r[6] == "solved" for r in v.values()): bad += 1; print(f"{NAMES[i]} D {D:.12g}: the methods differ by {gap:.1e} FAIL")
-    print(f"{sum(len(v) > 1 for v in both.values())} points solved by two methods or more, {bad} apart by more than {BAR}; {len(far)} published values, the farthest from ours", *(f"{max(far)[0]:.1e} at D {max(far)[1]:g} ({max(far)[2]})" if far else "",)); return int(bad > 0)
+def published():
+    """{D: (Delta, uncertainty, paper)}: the most accurate published value at each D, and {D: our value there by interpolation} where compare_published.py gives one"""
+    pub, near = {}, {}; d = os.path.join(HERE, "data"); short = {"EEGJ arXiv:2602.10185": "EEGJ2026", "Bland thesis 2007": "Bland2007"}  # noqa: E702
+    for r in read(f"{d}/delta_published_compare.csv"):
+        pub.setdefault(float(r["D"]), []).append((Decimal(r["published_unc"]), r["published_Delta"], r["published_ref"]))
+        if r["ours_how"].startswith("interp"): near[float(r["D"])] = (r["ours_Delta"], r["ours_err"])
+    for r in read(f"{d}/published_lowD_table.csv"):
+        if r["quantity"] == "Delta" and r["D"] != "3" and r["source"] in short: pub.setdefault(float(r["D"]), []).append((Decimal(r["err"]), r["value"], short[r["source"]]))
+    return {D: (v[1], v[0], v[2]) for D, v in ((D, min(v)) for D, v in pub.items())}, near
+
+
+def by_method(out, mutate=None):
+    """data/solutions_by_method.csv: every solution and D, one column per method; exit 1 when two of our methods disagree or a solved point is missing"""
+    points, bad, used, rest = {}, 0, ["RT", "Choptuik", "Gundlach"], ["fit", "series", "inner"]
+    for (i, D, m), v in sorted(out.items(), key=lambda e: e[0][2] == "Choptuik"): points.setdefault((i, D), {})[m.split()[0]] = v
+    pub, near = published(); far = []
+    for D in pub: points.setdefault((0, D), {})
+    if mutate == "drop": points.pop(next(k for k in points if k[0] == 1))
+    with open(os.path.join(HERE, "data", "solutions_by_method.csv") if not mutate else os.devnull, "w", newline="") as f:
+        q = csv.writer(f, lineterminator="\n"); q.writerow(["solution", "D", *used, "other", "other_method", "difference", "published", "paper", "published_less_ours", "note"])
+        for (i, D), v in sorted(points.items()):
+            both = [v[m] for m in used if m in v]; x = [Decimal(r[1]) for r in both]
+            if mutate == "shift" and len(x) > 1: x[0] *= 1 + Decimal("1e-9")
+            gap = max(x) - min(x) if x else 0; o = next((m for m in rest if m in v), None); solved = [r for r in both if r[6] == "solved"]
+            other = (v[o][1], o) if o else (near[D][0], "interpolated") if not v and D in near else ("", "")
+            r = pub.get(D) if i == 0 else None; ours = (next((v[m] for m in ("RT", "Gundlach", "Choptuik") if m in v and v[m][6] == "solved"), [0, other[0]])[1]) if r else ""
+            if r and ours: far.append((abs(Decimal(r[0]) - Decimal(ours)), D, r[2]))
+            q.writerow([i + 1, "inf" if D == INF else f"{D:.12g}", *[v[m][1] if m in v else "" for m in used], *other, f"{gap:.1e}" if len(x) > 1 else "",
+                        *([r[0], r[2], f"{Decimal(r[0]) - Decimal(ours):.1e}" if ours else ""] if r else [""] * 3), "; ".join(f"{m}: {v[m][6]}" for m in [*used, *rest] if m in v and v[m][6] != "solved")])
+            if len(solved) > 1 and gap > max([BAR, *[10 * abs(Decimal(r[2])) for r in both if r[2]]]) and len(solved) == len(both): bad += 1; print(f"solution {i + 1} D {D:.12g}: the methods differ by {gap:.1e} FAIL")
+    lost = {(i, D) for i, D, _ in out} - set(points)
+    print(len(points), "points,", sum(sum(m in v for m in used) > 1 for v in points.values()), f"solved by two methods or more, {bad} apart by more than {BAR};", len(lost), "solved points missing;",
+          f"{len(pub)} published values, the farthest from ours", *(f"{a:.1e} at D {b:g} ({c})" for a, b, c in sorted(far, reverse=True)[:3]))
+    return 1 if bad or lost else 0
 
 
 def main(argv):
     if argv and argv[0] == "table": return table(*argv[1:])
     dest = next((v[6:] for v in argv if v.startswith("--out=")), os.path.join(HERE, "data", "solutions_all_D.svg")); pts = {n: [] for n in NAMES}; lim = {}; open_ = set()
-    for r in (r for r in read(TABLE) if r["best"] == "1"):
+    for r in ({**r, "solution": NAMES[int(r["solution"]) - 1]} for r in read(TABLE) if r["best"] == "1"):
         if r["D"] == "inf": lim[r["solution"]] = (float(r["Delta"]), r["grade"])
         else:
             pts[r["solution"]].append((float(r["D"]), float(r["Delta"])))
@@ -130,7 +153,7 @@ def main(argv):
     curves(xm, ym, lambda D, v: True, lambda D, v: v, 9); y = caption(svg, 16, y + h + 84, "Toward D = 3", "White rings are published values: Bland 2007 at D 3.02, Martín-García and Gundlach 2003 at D 4, Ecker et al. 2026 at the rest."); y += 8; h = 330
     xm, ym = axes(svg, x0, y, w, h, (2.8, 12), (1.8, top), "dimension of spacetime D", "echo period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}"); curves(xm, ym, lambda D, v: D <= 12, lambda D, v: v, 9)
     for r in read(os.path.join(HERE, "data", "published_lowD_marks.csv")): X, Y = xm(float(r["D"])), ym(float(r["Delta"])); svg.add(f'<circle cx="{X:.1f}" cy="{Y:.1f}" r="7" fill="none" stroke="{INK}" stroke-width="1.5"><title>{r["ref"]}, D {r["D"]}: {r["Delta"]}</title></circle>')
-    a, b = pts["first"][0]; callout(svg, xm(a), ym(b), f"first: {b:.3f} at D {a:.3f}", 40, 4); a, b = min(p for p in pts["second"] if ("second", p[0]) not in open_); callout(svg, xm(a), ym(b), f"second: last final point, {b:.4f} at D {a:g}", 60, -20); y = caption(svg, 16, y + h + 84, "Where they change order", "The same points, less the first solution's period. From the longest echo down, the order is 6, 5, 4, 3, 1, 2 at D 45 and 1, 2, 3, 4, 5, 6, 7 at D 74."); y += 8; h = 300
+    a, b = pts["first"][0]; callout(svg, xm(a), ym(b), f"first: {b:.3f} at D {a:.6g}", 40, 4); a, b = min(p for p in pts["second"] if ("second", p[0]) not in open_); callout(svg, xm(a), ym(b), f"second: {b:.3f} at D {a:.6g}", 40, 104); y = caption(svg, 16, y + h + 84, "Where they change order", "The same points, less the first solution's period. From the longest echo down, the order is 6, 5, 4, 3, 1, 2 at D 45 and 1, 2, 3, 4, 5, 6, 7 at D 74."); y += 8; h = 300
     xm, ym = axes(svg, x0, y, w, h, (44, 82), (-0.18, 0.1), "dimension of spacetime D", "Δ less Δ of the first", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:+.2f}"); curves(xm, ym, lambda D, v: 44 <= D <= 82, lambda D, v: v - first(D), 9); y += h
     h = footnote(svg, ["hp/data/solutions_all_D.csv"], host_specs(), ["* estimate: the fit has not passed its checks", "solutions 5 to 7 stop where they have not been solved further, not where they end", "solution 7 is solved on one grid only"], y + 50, REPO); open(dest, "w").write(svg.finish(h))
     print("| solution | lowest D | highest D | points | limit |\n|---|---|---|---|---|"); [print(f"| {n} | {pts[n][0][0]:g} | {pts[n][-1][0]:g} | {len(pts[n])} | {lim.get(n, ('not known', ''))[0]} |") for n in NAMES]
