@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A solved state of the sixth echoing solution (#1326) solved again on more points in tau, with one Jacobian.
 
-    python3 sixth_grid.py STATE.npz OUT.npz --M 48 [--kf 5 --threads 2 --ks N --it 60 --mutate none|ties] [--allow_unraw]
+    python3 sixth_grid.py STATE.npz OUT.npz --M 48 [--kf 5 --threads 2 --ks N --it 60 --warm 0|1 --mutate none|ties] [--allow_unraw]
 
 The state is resampled to --M points (Moebius parameter of the horizon series 0, sixth_walk.py's prep) and its harmonics above
 --kf are tied by its own ratios. The solve is ladder_reduce.py's Lyapunov-Schmidt reduction with every factor frozen: the
@@ -177,7 +177,7 @@ def cached_J(c, path):
     c.J = J
 
 
-def solve(c, z, k, it_max, say, warm=False):
+def solve(c, z, k, it_max, say, warm=False, depth=0):
     """(z, |F|, last outer step, the factors) at s(t) = 0 from z, or None. A start whose top harmonics are still 0 (resampled
     from fewer points) gives a Jacobian that is wrong along several directions, so after two steps it is taken once more"""
     if warm:
@@ -187,6 +187,7 @@ def solve(c, z, k, it_max, say, warm=False):
         z = got[0]
     fr = Frozen(c, z, k)
     s, t, fresh = (np.zeros(k), np.zeros(k)), np.zeros(k), True
+    hist = []
     for n in range(it_max):
         got = fr.inner(z, s, t, it_max, f"{say} t{n}")
         if got is None:
@@ -196,7 +197,7 @@ def solve(c, z, k, it_max, say, warm=False):
             if fresh:
                 return None
             fr, fresh = Frozen(c, z, k), True
-            s, t = (np.zeros(k), np.zeros(k)), np.zeros(k)
+            s, t, hist = (np.zeros(k), np.zeros(k)), np.zeros(k), []
             continue
         fresh = False
         scale = np.abs(fr.S).max(axis=1)
@@ -208,6 +209,15 @@ def solve(c, z, k, it_max, say, warm=False):
             return z, nF, big, fr
         if big > 1e-2:
             return None
+        if depth:
+            hist = (hist + [(t, dt)])[-(depth + 1):]
+            if len(hist) > 1:
+                dT = np.array([b[0] - a[0] for a, b in zip(hist, hist[1:])]).T
+                dR = np.array([b[1] - a[1] for a, b in zip(hist, hist[1:])]).T
+                g = np.linalg.lstsq(dR, dt, rcond=None)[0]
+                mixed = dt - (dT + dR) @ g
+                if np.abs(mixed).max() <= 10 * big:
+                    dt = mixed
         t = t + dt
         z = move(z, (fr.r.V @ dt) / fr.r.w, np.zeros(c.L))
     return None
@@ -224,6 +234,8 @@ def main():
     for name, value in (("M", 48), ("kf", 5), ("threads", 2), ("ks", 0), ("it", 200)):
         ap.add_argument(f"--{name}", type=int, default=value)
     ap.add_argument("--mutate", default="none", choices=["none", "ties"])
+    ap.add_argument("--anderson", type=int, default=0, help="depth of Anderson mixing on the outer loop's t (0: plain Newton steps)")
+    ap.add_argument("--warm", type=int, default=0, help="1: take the Jacobian again after two steps, as for a state resampled to --M")
     ap.add_argument(FLAG, action="store_true", help=HELP)
     a = ap.parse_args()
     mp.mp.dps = 70
@@ -245,7 +257,7 @@ def main():
     print(f"D {D}, M {M0} -> {M}, kf {a.kf}, ks {ks}, from {os.path.basename(a.state)}: Delta {mp.nstr(start, 20)}", flush=True)
     apart = None
     for turn in range(3):
-        got = solve(c, z, a.kf + 1, a.it, f"ties {turn}", warm=turn == 0 and M0 < M)
+        got = solve(c, z, a.kf + 1, a.it, f"ties {turn}", warm=turn == 0 and (M0 < M or bool(a.warm)), depth=a.anderson)
         if got is None:
             print(f"NOT SOLVED D {D}: the iteration fails, {time.time() - t0:.0f} s", flush=True)
             return 1
