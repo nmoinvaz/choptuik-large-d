@@ -2920,8 +2920,8 @@ end series grow like exp(z) in the highest harmonic, and f64 factors lose those 
 | M 64 to 96, D 3.3 | 0.1, 0.8, kept | 28.9, 28.9 | not solved |
 | M 64 to 96, D 3.3 | 0.052, 0.896, placed | 15, 15 | 1 Jacobian, 19.0 s |
 
-The solver keeps end nodes up to z 18 and otherwise places them at 15. A table of 33 solves, each from a solved state set
-off by 1e-10 or 1e-7, supports the 18 (states of both solutions at D 6 to 3.003, 64 to 128 points; `rate.log` in
+The solver keeps end nodes up to z 18 and otherwise places them at 15. A table of 33 solves, each from a solved state
+set off by 1e-10 or 1e-7, supports the 18 (states of both solutions at D 6 to 3.003, 64 to 128 points; `rate.log` in
 `I1328-dh170` of the raw-data repository):
 
 | z, the larger of the two | solves | converged | Newton's first contraction from 1e-10 |
