@@ -131,7 +131,7 @@ fn weak<P: TransposeSolve<Native>>(f: &Factors<P>, v: &mut Vecs<P>, sweeps: usiz
 }
 
 /// mu's direction left out with the weak ones, the control of the cut
-pub const MUT_STRONG: u8 = 3;
+pub const MUT_STRONG: u8 = 5;
 
 /// Newton's method without the weak directions, once per value of --cut, each from the last one's solution.
 /// Options: --weak=n directions followed (all those below the cut must be among them), --sweeps=n of inverse iteration,
