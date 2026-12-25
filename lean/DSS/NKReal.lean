@@ -319,4 +319,189 @@ theorem Fodd_reflOdd (e : ℝ) (hp : ParityPres ρ e) (x : EOdd ρ) :
   show Fx ρ e (reflX (x : XP ρ)) = reflX (Fx ρ e (x : XP ρ))
   exact Fx_reflX e _
 
+/-! ### Reality of the series -/
+
+theorem conj_chi (u : ℂ) (θ : ℝ) (p : Idx) : starRingEnd ℂ (chi u θ p) = chi (starRingEnd ℂ u) θ (rf p) := by
+  unfold chi
+  rw [map_mul, map_pow, ← Complex.exp_conj]
+  congr 2
+  simp [rf]
+
+/-- The series at `(u, θ)` of the reflected `f` is the conjugate of the series of `f` at `(conj u, θ)`. -/
+theorem conj_evT (u : ℂ) (θ : ℝ) (f : S ρ) :
+    starRingEnd ℂ (evT u θ f) = evT (starRingEnd ℂ u) θ (tau ρ f) := by
+  unfold evT
+  rw [Complex.conj_tsum]
+  simp_rw [map_mul, conj_chi, coef_tau]
+  have := rfE.tsum_eq (fun q => starRingEnd ℂ (Alg.coef (rf q) f) * chi (starRingEnd ℂ u) θ q)
+  simp only [rfE, Equiv.coe_fn_mk, rf_rf] at this
+  exact this
+
+theorem evT_real {u : ℝ} (θ : ℝ) {f : S ρ} (hf : tau ρ f = f) : (evT (u : ℂ) θ f).im = 0 := by
+  have h := conj_evT (u : ℂ) θ f
+  rw [hf, Complex.conj_ofReal] at h
+  exact Complex.conj_eq_iff_im.1 h
+
+/-! ### A fixed point of the reflection is a real solution -/
+
+/-- **The conclusion for one zero**: `x = (Y, ω)` has `ω` real and nonzero, `Y` and the field `E = Efix` are real (invariant
+under the reflection, `Y_{j,−μ} = conj Y_{j,μ}`), so are `c`, `Z`, `G = cZ`, and for every real `u` and `θ` with `|u| < ρ`
+their series take real values; and Lemma 1 holds. -/
+def RealSolution (ρ : ℝ) [Fact (0 < ρ)] (e : ℝ) (x : EOdd ρ) : Prop :=
+  ∃ (ω : ℝ) (Y E : S ρ), ω ≠ 0 ∧ thetaX ρ (x : XP ρ) = (Y, (ω : ℂ)) ∧ E = Efix ρ e (ω : ℂ) Y ∧
+    tau ρ Y = Y ∧ tau ρ E = E ∧ (∀ u : ℂ, ‖u‖ < ρ → ∀ θ : ℝ, Lemma1 e ω Y E u θ) ∧
+    ∀ u : ℝ, |u| < ρ → ∀ θ : ℝ, ∀ f ∈ ({Y, E, cOf ρ E, Zof ρ (ω : ℂ) Y E, Gof ρ (ω : ℂ) Y E} : Set (S ρ)),
+      (evT (u : ℂ) θ f).im = 0
+
+theorem realSolution_of_fixed {e : ℝ} (he : 0 ≤ e ∧ e < 1) {x : EOdd ρ} (hx : reflOdd x = x)
+    (hz : Fodd ρ e (parityPres e) x = 0) (hω : (thetaX ρ (x : XP ρ)).2.re ≠ 0)
+    (hex : ∃ E, E = Phi ρ e (thetaX ρ (x : XP ρ)).2 (thetaX ρ (x : XP ρ)).1 E) : RealSolution ρ e x := by
+  have hxX : reflX (x : XP ρ) = (x : XP ρ) := congrArg Subtype.val hx
+  have hP : reflP (thetaX ρ (x : XP ρ)) = thetaX ρ (x : XP ρ) := by rw [← thetaX_reflX, hxX]
+  have hY : tau ρ (thetaX ρ (x : XP ρ)).1 = (thetaX ρ (x : XP ρ)).1 := congrArg Prod.fst hP
+  have hωc : starRingEnd ℂ (thetaX ρ (x : XP ρ)).2 = (thetaX ρ (x : XP ρ)).2 := congrArg Prod.snd hP
+  have hωim : (thetaX ρ (x : XP ρ)).2.im = 0 := Complex.conj_eq_iff_im.1 hωc
+  set Y := (thetaX ρ (x : XP ρ)).1 with hYdef
+  set ω := (thetaX ρ (x : XP ρ)).2 with hωdef
+  have hωr : ω = ((ω.re : ℝ) : ℂ) := Complex.ext (by simp) (by simp [hωim])
+  have hωne : ω.re ≠ 0 := hω
+  have hF1 : (Fmap ρ e (Y, ω)).1 = 0 := by
+    have h1 : (Fx ρ e (x : XP ρ)) = 0 := congrArg Subtype.val hz
+    have h2 : thetaX ρ (Fx ρ e (x : XP ρ)) = Fmap ρ e (thetaX ρ (x : XP ρ)) := by simp [Fx]
+    rw [h1, map_zero] at h2
+    have h3 := congrArg Prod.fst h2.symm
+    simpa using h3
+  have hex' : ∃ E, E = Phi ρ e ((ω.re : ℝ) : ℂ) Y E := by rw [← hωr]; exact hex
+  have hF1' : (Fmap ρ e (Y, ((ω.re : ℝ) : ℂ))).1 = 0 := by rw [← hωr]; exact hF1
+  refine ⟨ω.re, Y, Efix ρ e ((ω.re : ℝ) : ℂ) Y, hωne, by rw [← hωr], rfl, hY, ?_, ?_, ?_⟩
+  · have := tau_Efix e ((ω.re : ℝ) : ℂ) Y
+    rwa [Complex.conj_ofReal, hY] at this
+  · intro u hu θ
+    exact lemma1_of_zero he hωne hex' hF1' hu θ
+  · intro u hu θ f hf
+    have hE : tau ρ (Efix ρ e ((ω.re : ℝ) : ℂ) Y) = Efix ρ e ((ω.re : ℝ) : ℂ) Y := by
+      have := tau_Efix e ((ω.re : ℝ) : ℂ) Y
+      rwa [Complex.conj_ofReal, hY] at this
+    have hc : tau ρ (cOf ρ (Efix ρ e ((ω.re : ℝ) : ℂ) Y)) = cOf ρ (Efix ρ e ((ω.re : ℝ) : ℂ) Y) := by
+      rw [tau_cOf, hE]
+    have hZ : tau ρ (Zof ρ ((ω.re : ℝ) : ℂ) Y (Efix ρ e ((ω.re : ℝ) : ℂ) Y)) =
+        Zof ρ ((ω.re : ℝ) : ℂ) Y (Efix ρ e ((ω.re : ℝ) : ℂ) Y) := by
+      rw [tau_Zof, Complex.conj_ofReal, hY, hE]
+    have hG : tau ρ (Gof ρ ((ω.re : ℝ) : ℂ) Y (Efix ρ e ((ω.re : ℝ) : ℂ) Y)) =
+        Gof ρ ((ω.re : ℝ) : ℂ) Y (Efix ρ e ((ω.re : ℝ) : ℂ) Y) := by
+      rw [tau_Gof, Complex.conj_ofReal, hY, hE]
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hf
+    rcases hf with rfl | rfl | rfl | rfl | rfl
+    · exact evT_real θ hY
+    · exact evT_real θ hE
+    · exact evT_real θ hc
+    · exact evT_real θ hZ
+    · exact evT_real θ hG
+
 end DSS.NKAlgebra
+
+/-! ### The certificate with real zeros -/
+
+namespace DSS.NKReal
+
+open Metric Set DSS.NKCert DSS.NKBox DSS.NKNumbers DSS.NKStored DSS.NKCertificate DSS.NKAlgebra DSS.NKConcrete
+
+variable {ρ : ℝ} [Fact (0 < ρ)]
+
+/-- A point within `r` of `x₀`, where `x₀` has `|Re ω| > r`, has `Re ω ≠ 0`. -/
+theorem re_ne_zero_of_mem_ball {x₀ x : EOdd ρ} {r : ℝ} (hr : r < |(thetaX ρ (x₀ : XP ρ)).2.re|)
+    (hx : x ∈ closedBall x₀ r) : (thetaX ρ (x : XP ρ)).2.re ≠ 0 := by
+  have hd : dist x x₀ ≤ r := hx
+  have h1 : ‖(thetaX ρ (x : XP ρ)).2 - (thetaX ρ (x₀ : XP ρ)).2‖ ≤ r := by
+    have h2 : ‖(x : XP ρ) - (x₀ : XP ρ)‖ ≤ r := by simpa [dist_eq_norm] using hd
+    have h3 := norm_XP ρ ((x : XP ρ) - (x₀ : XP ρ))
+    have h4 : thetaX ρ ((x : XP ρ) - (x₀ : XP ρ)) = thetaX ρ (x : XP ρ) - thetaX ρ (x₀ : XP ρ) := map_sub _ _ _
+    rw [h4, Prod.fst_sub, Prod.snd_sub] at h3
+    nlinarith [norm_nonneg ((thetaX ρ (x : XP ρ)).1 - (thetaX ρ (x₀ : XP ρ)).1), norm_nonneg ((thetaX ρ (x : XP ρ)).2 -
+      (thetaX ρ (x₀ : XP ρ)).2)]
+  have h5 : |(thetaX ρ (x₀ : XP ρ)).2.re| - |(thetaX ρ (x : XP ρ)).2.re| ≤ ‖(thetaX ρ (x : XP ρ)).2 -
+      (thetaX ρ (x₀ : XP ρ)).2‖ := by
+    have := Complex.abs_re_le_norm ((thetaX ρ (x : XP ρ)).2 - (thetaX ρ (x₀ : XP ρ)).2)
+    rw [Complex.sub_re] at this
+    calc _ ≤ |(thetaX ρ (x₀ : XP ρ)).2.re - (thetaX ρ (x : XP ρ)).2.re| := abs_sub_abs_le_abs_sub _ _
+      _ = |(thetaX ρ (x : XP ρ)).2.re - (thetaX ρ (x₀ : XP ρ)).2.re| := abs_sub_comm _ _
+      _ ≤ _ := this
+  intro h0; rw [h0] at h5; simp at h5; linarith
+
+/-- **Every zero of a box branch is a real solution**, when the centers are fixed by the reflection and `r < |Re ω̄|`. -/
+theorem boxHyp_realSolution {P : Set ℝ} {x₀ : ℝ → EOdd ρ} {X : ℝ → EOdd ρ →L[ℂ] EOdd ρ} {R Z C r : ℝ}
+    (h : BoxHyp (fun e => parityPres e) P x₀ X R Z C r) {z : ℝ → EOdd ρ}
+    (hz : IsBranch (fun e => Fodd ρ e (parityPres e)) P x₀ r z) (hreal : ∀ e ∈ P, reflOdd (x₀ e) = x₀ e)
+    (hgap : ∀ e ∈ P, r < |(thetaX ρ (x₀ e : XP ρ)).2.re|) : ∀ e ∈ P, RealSolution ρ e (z e) := fun e he => by
+  have hsym := hz.fixed_of_sym (𝕜 := ℂ) reflOdd norm_reflOdd (fun e x => Fodd_reflOdd e _ x) hreal e he
+  have hmem := (hz e he).1
+  have hex : ∃ E, E = Phi ρ e (thetaX ρ (z e : XP ρ)).2 (thetaX ρ (z e : XP ρ)).1 E := by
+    obtain ⟨E₀, ε, q, hq⟩ := h.wf e he (z e) hmem
+    exact ⟨E₀, hq.fix⟩
+  exact realSolution_of_fixed (h.sub he) hsym (hz e he).2.1 (re_ne_zero_of_mem_ball (hgap e he) hmem) hex
+
+variable (ρ) in
+/-- **The certificate for every real `D ≥ 200` and `D = ∞` with the zero real** (`e = 1/(D − 2)`): the branch `z` is
+continuous with connected image, and every `z e` is a `RealSolution`. Added to the hypotheses of `certificate_final`: the
+centers are fixed by the reflection (the program's centers have real coefficients) and `r < |Re ω̄|` (`ω̄ ≈ 3.8`). -/
+theorem certificate_real
+    (x₁ x₂ x₃ x₄ : ℝ → EOdd ρ) (X₁ X₂ X₃ X₄ : ℝ → EOdd ρ →L[ℂ] EOdd ρ)
+    (h₁ : BoxHyp (fun e => parityPres e) (Icc 0 (1 / 2000)) x₁ X₁ (box1.R : ℝ) box1.Z box1.C box1.r)
+    (h₂ : BoxHyp (fun e => parityPres e) (Icc (1 / 2000) (13 / 10000)) x₂ X₂ (box2.R : ℝ) box2.Z box2.C box2.r)
+    (h₃ : BoxHyp (fun e => parityPres e) (Icc (13 / 10000) (21 / 6250)) x₃ X₃ (box3.R : ℝ) box3.Z box3.C box3.r)
+    (h₄ : BoxHyp (fun e => parityPres e) (Icc (21 / 6250) (1 / 198)) x₄ X₄ (box4.R : ℝ) box4.Z box4.C box4.r)
+    (c₁ : ContinuousOn x₁ (Icc 0 (1 / 2000)) ∧ ContinuousOn X₁ (Icc 0 (1 / 2000)))
+    (c₂ : ContinuousOn x₂ (Icc (1 / 2000) (13 / 10000)) ∧ ContinuousOn X₂ (Icc (1 / 2000) (13 / 10000)))
+    (c₃ : ContinuousOn x₃ (Icc (13 / 10000) (21 / 6250)) ∧ ContinuousOn X₃ (Icc (13 / 10000) (21 / 6250)))
+    (c₄ : ContinuousOn x₄ (Icc (21 / 6250) (1 / 198)) ∧ ContinuousOn X₄ (Icc (21 / 6250) (1 / 198)))
+    (j₁₂ : dist (x₁ (1 / 2000)) (x₂ (1 / 2000)) ≤ delta12)
+    (j₂₃ : dist (x₂ (13 / 10000)) (x₃ (13 / 10000)) ≤ delta23)
+    (j₃₄ : dist (x₃ (21 / 6250)) (x₄ (21 / 6250)) ≤ delta34)
+    (r₁ : ∀ e ∈ Icc (0 : ℝ) (1 / 2000), reflOdd (x₁ e) = x₁ e)
+    (r₂ : ∀ e ∈ Icc (1 / 2000 : ℝ) (13 / 10000), reflOdd (x₂ e) = x₂ e)
+    (r₃ : ∀ e ∈ Icc (13 / 10000 : ℝ) (21 / 6250), reflOdd (x₃ e) = x₃ e)
+    (r₄ : ∀ e ∈ Icc (21 / 6250 : ℝ) (1 / 198), reflOdd (x₄ e) = x₄ e)
+    (g₁ : ∀ e ∈ Icc (0 : ℝ) (1 / 2000), (box1.r : ℝ) < |(thetaX ρ (x₁ e : XP ρ)).2.re|)
+    (g₂ : ∀ e ∈ Icc (1 / 2000 : ℝ) (13 / 10000), (box2.r : ℝ) < |(thetaX ρ (x₂ e : XP ρ)).2.re|)
+    (g₃ : ∀ e ∈ Icc (13 / 10000 : ℝ) (21 / 6250), (box3.r : ℝ) < |(thetaX ρ (x₃ e : XP ρ)).2.re|)
+    (g₄ : ∀ e ∈ Icc (21 / 6250 : ℝ) (1 / 198), (box4.r : ℝ) < |(thetaX ρ (x₄ e : XP ρ)).2.re|) :
+    ∃ z : ℝ → EOdd ρ, ContinuousOn z (Icc 0 (1 / 198)) ∧ IsPreconnected (z '' Icc 0 (1 / 198)) ∧
+      ∀ e ∈ Icc (0 : ℝ) (1 / 198), RealSolution ρ e (z e) := by
+  obtain ⟨z, hc, hpc, b₁, b₂, b₃, b₄, -, -⟩ := certificate_concrete (fun e => parityPres e) x₁ x₂ x₃ x₄ X₁ X₂ X₃ X₄
+    h₁ h₂ h₃ h₄ c₁ c₂ c₃ c₄ j₁₂ j₂₃ j₃₄
+  refine ⟨z, hc, hpc, fun e he => ?_⟩
+  rcases le_or_gt e (1 / 2000) with h | h
+  · exact boxHyp_realSolution h₁ b₁ r₁ g₁ e ⟨he.1, h⟩
+  rcases le_or_gt e (13 / 10000) with h' | h'
+  · exact boxHyp_realSolution h₂ b₂ r₂ g₂ e ⟨h.le, h'⟩
+  rcases le_or_gt e (21 / 6250) with h'' | h''
+  · exact boxHyp_realSolution h₃ b₃ r₃ g₃ e ⟨h'.le, h''⟩
+  · exact boxHyp_realSolution h₄ b₄ r₄ g₄ e ⟨h''.le, he.2⟩
+
+end DSS.NKReal
+
+namespace DSS.NKReal
+
+open Metric Set DSS.NKCert DSS.NKBox DSS.NKNumbers DSS.NKStored DSS.NKCertificate DSS.NKAlgebra DSS.NKConcrete DSS.NKFinal
+
+variable {ρ : ℝ} [Fact (0 < ρ)]
+
+/-- **The D = ∞ zero is real**: the unique zero of `certificate_inf_final` is a `RealSolution` at `e = 0`, when the center is
+fixed by the reflection. At `e = 0` the field is `E = Y²/2`, so no contraction hypothesis enters. -/
+theorem certificate_inf_real (x₀ : EOdd ρ) (X : EOdd ρ →L[ℂ] EOdd ρ)
+    (hr : (inf.r : ℝ) < |(thetaX ρ (x₀ : XP ρ)).2.re|)
+    (hid : IdPlusFinRank X)
+    (hres : ‖X (Fodd ρ 0 (parityPres 0) x₀)‖ ≤ (inf.R : ℝ))
+    (hcon : ‖ContinuousLinearMap.id ℂ (EOdd ρ) - X ∘L dFodd (fun e => parityPres e) 0 x₀‖ ≤ inf.Z)
+    (hcur : ∀ x ∈ closedBall x₀ (inf.r : ℝ),
+      ‖X ∘L (dFodd (fun e => parityPres e) 0 x - dFodd (fun e => parityPres e) 0 x₀)‖ ≤ inf.C * ‖x - x₀‖)
+    (hreal : reflOdd x₀ = x₀) :
+    ∃ x ∈ closedBall x₀ (inf.r : ℝ), RealSolution ρ 0 x := by
+  obtain ⟨x, ⟨hx, hx0⟩, huniq⟩ := certificate_inf_final x₀ X hr hid hres hcon hcur
+  have hU : UniqueZero (Fodd ρ 0 (parityPres 0)) x₀ (inf.r : ℝ) x :=
+    ⟨hx, hx0, fun y hy hy0 => huniq y ⟨hy, hy0⟩⟩
+  have hsym := hU.fixed_of_sym (𝕜 := ℂ) reflOdd norm_reflOdd (fun x => Fodd_reflOdd 0 _ x) hreal
+  refine ⟨x, hx, realSolution_of_fixed ⟨le_rfl, one_pos⟩ hsym hx0 (re_ne_zero_of_mem_ball hr hx) ?_⟩
+  exact (existsUnique_zero ρ (thetaX ρ (x : XP ρ)).2 (thetaX ρ (x : XP ρ)).1).exists
+
+end DSS.NKReal
