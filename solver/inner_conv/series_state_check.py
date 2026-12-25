@@ -18,7 +18,7 @@ the certified centers of nk_point.py (JSON with rho; powers of u) and this scrip
                                              Newton by my own elimination on a larger cut (--D needs --var=u)
     fields --state=F [--D=..] [--mutate=product]  the field equations by differences, center to light cone
     count --state=F                          extrema of the scalar field at the center, harmonics, radius
-    table --what=W --states F ... --csv=C [--newton=DIR]     one CSV row per state
+    table --what=W --states F ... --csv=C [--newton=DIR] [--D=..]  one CSV row per state
 
 The CSVs in data/ were written by these commands, run from this directory.  N is the folder of states and K that of
 the Newton logs, both in the folder I1326-1326serchk of the raw-data repository (lad/ and nk/):
@@ -27,6 +27,12 @@ the Newton logs, both in the folder I1326-1326serchk of the raw-data repository 
     python3 series_state_check.py table --what=fields --csv=data/series_state_fields.csv --states $N/n*_M33.txt
     python3 series_state_check.py table --what=newton --csv=data/series_state_newton.csv --newton=$K \
         --states $N/n*_M25.txt $N/n*_M33.txt
+    python3 series_state_check.py table --what=fields --D 1000 --csv=data/series_state_fields_D1000.csv \
+        --states $K/n*_D1000.json
+
+    python3 series_state_check.py table --what=count --csv=data/series_state_count.csv --states $N/n*_M33.txt
+
+The states at D = 1000 were written by newton --var=u --D 1000 from $N/n*_M33.txt with M 9 and J 60 or more.
 
 Needs python-flint and mpmath; no numpy and no long double.
 """
@@ -848,7 +854,7 @@ def count(st, points=20000):
             "Delta": (2 * arb.pi() / st.omega).mid().str(20, radius=False), "radius_in_u": radius(st) if st.a is None else None}
 
 
-def table(what, files, out, newton_dir):
+def table(what, files, out, newton_dir, D=None):
     """One row for each state file n<solution>_M<harmonics>[_J30].txt, added to the CSV as soon as it is made."""
     new = not os.path.exists(out)
     for path in files:
@@ -859,13 +865,22 @@ def table(what, files, out, newton_dir):
         w = float(st.omega.mid())
         y01 = st.Y[(0, 1)]
         row = {"state": name, "solution": int(name[1:].split("_")[0]), "M": st.M, "J": st.J,
-               "a": repr(float(st.a.mid())), "omega": st.omega.mid().str(25, radius=False),
+               "a": "" if st.a is None else repr(float(st.a.mid())), "omega": st.omega.mid().str(25, radius=False),
                "Delta": (2 * arb.pi() / st.omega).mid().str(25, radius=False),
                "A": repr(float((y01.real ** 2 + y01.imag ** 2).sqrt().mid()))}
         if what == "residual":
             r = residual_row(st, arb("0.25"), extra=20, Lc=3 * st.M)
             row.update({k: f"{r[k]:.3e}" for k in ("eq1_kept", "eq1_harm", "eq1_power", "eq2_kept", "eq2_harm", "eq2_power")})
             row["as_cut"] = f"{as_cut(st):.3e}"
+        elif what == "count":
+            r = count(st)
+            row.update(extrema_half_period=r["extrema_half_period"], h3=f"{r['h3']:.6f}", h5=f"{r['h5']:.6f}",
+                       radius_v=f"{radius(st):.4f}")
+        elif what == "fields" and D is not None:
+            r = field_check(st, D, 1e-2)
+            row = {k: row[k] for k in ("state", "solution", "M", "J", "omega", "Delta")}
+            row.update({k: v if k in ("state", "failed") else f"{v:.6e}" for k, v in r.items() if k != "failed"})
+            row.update(D=D, failed=len(r["failed"]))
         elif what == "fields":
             r = field_check(st, None, 1e-2)
             row = {k: row[k] for k in ("state", "solution", "M", "J", "a")}
@@ -916,13 +931,13 @@ def main():
     ap.add_argument("--extra", type=int, default=60, help="powers formed past J")
     ap.add_argument("--Lc", type=int, help="harmonics kept in c and E (default 4 M)")
     ap.add_argument("--tol", type=float, default=1e-8)
-    ap.add_argument("--what", choices=["residual", "fields", "newton"], help="table: which columns")
+    ap.add_argument("--what", choices=["residual", "fields", "newton", "count"], help="table: which columns")
     ap.add_argument("--states", nargs="+", help="table: state files n<solution>_M<harmonics>.txt")
     ap.add_argument("--newton", help="table: folder of the logs of newton, <state>_to<M>.log")
     ap.add_argument("--csv", help="table: the CSV to add rows to")
     args = ap.parse_args()
     if args.cmd == "table":
-        table(args.what, args.states, args.csv, args.newton)
+        table(args.what, args.states, args.csv, args.newton, args.D)
     if args.cmd == "count":
         print(json.dumps(count(State.load(args.state))))
     if args.cmd == "residual":
