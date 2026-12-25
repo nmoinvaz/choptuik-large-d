@@ -69,3 +69,6 @@ Lines kept alive first: 1 with 2, 3, and 4.
     r = √((D−2)/(D−1)) → 1, solutions without an echo that are analytic at the center and at the light cone at a discrete list of r, and these
     r tend to 1.622522, 2.105483, ... as D → ∞, with an error of order 1/D.
   - *What would kill it:* no solution near 1.6225 at D 100 and 1000, or one that does not converge to it.
+  - *Outcome, 2026-12-25 04:55 UTC: the forecast holds.* `no_echo.py` finds the discrete list at every D tried, with r_1 = 1.0734356 (D 4), 1.1890134 (D 5),
+    1.3158980 (D 7), 1.4445802 (D 12), 1.5255524 (D 22), 1.5717164 (D 42), going to 1.6225221 like 2/D. A second route (Runge-Kutta from the
+    center and from the cone, matched) gives the same r to 1e-9 at D 4, 5, 12. Control: the first entry is the Friedmann value to 1e-12.
