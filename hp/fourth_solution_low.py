@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Delta of the fourth echoing solution below D 46 (#1326), from the states in the raw-data folder I1326-fourth-macm3.
 
-    python3 fourth_solution_low.py ham RAW/I1326-fourth-macm3 [--threads=2]
+    python3 fourth_solution_low.py ham RAW/I1326-fourth-macm3 [--threads=2] [--mutate=swap]
     python3 fourth_solution_low.py table RAW/I1326-fourth-macm3 --csv=data/fourth_solution_low.csv
     python3 fourth_solution_low.py table RAW/I1326-fourth-macm3 --check=data/fourth_solution_low.csv [--mutate=bump]
 
 `ham` needs the hp build (hpkernel); it writes <state>.ham.json beside each form-S state on 48 points or more: form A's
 segment residual in double-double with a slaved. `table` needs mpmath only.
+Its control --mutate=swap swaps two terms in a's slaving, writes nothing and must fail (exit 1, some residual above
+1e-6).
 
 Raw layout: s/<run>/<state>.npz with <state>.npz.jsonl (ladder_reduce.py's state and record) and the run's walk.jsonl
 (fourth_low_walk.py's, for the seconds), and rt/<walk>/walk.csv (rtshoot's) for RT. The table has one row per D and
@@ -122,19 +124,26 @@ def forms_differ(rows, bar):
             if p["form"] == "Gundlach" and p["D"] in other and abs(p["Delta"] - other[p["D"]]) > bar]
 
 
-def ham(raw, threads):
+def ham(raw, threads, swap=False):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from form_s import ham_check
     from octo_corrector import load_o
     for path, rec, _ in states(raw):
         out = path[:-4] + ".ham.json"
-        if os.path.exists(out) or int(rec["M"]) < 48:
+        if (os.path.exists(out) and not swap) or int(rec["M"]) < 48:
             continue
         z8, meta = load_o(path)
-        hc = ham_check(z8, meta, threads=threads)
+        hc = ham_check(z8, meta, threads=threads, swap=swap)
+        worst = max(max(r.values()) for r in hc.values())
+        if swap:
+            print(f"{os.path.basename(path)}: largest residual {worst:.1e}, {'FAIL' if worst > 1e-6 else 'PASS'}", flush=True)
+            if worst > 1e-6:
+                return 1
+            continue
         with open(out, "w") as f:
-            json.dump(dict(blocks={str(b): r for b, r in hc.items()}, worst=max(max(r.values()) for r in hc.values())), f)
+            json.dump(dict(blocks={str(b): r for b, r in hc.items()}, worst=worst), f)
         print(f"{os.path.basename(path)}: {out}", flush=True)
+    return 0
 
 
 def main():
@@ -143,8 +152,7 @@ def main():
     mp.dps = 40
     cmd, raw = pos
     if cmd == "ham":
-        ham(raw, int(opt.get("threads", 2)))
-        return 0
+        return ham(raw, int(opt.get("threads", 2)), opt.get("mutate") == "swap")
     rows = table(raw)
     if not rows:
         raise SystemExit(f"{raw}: no solved points")

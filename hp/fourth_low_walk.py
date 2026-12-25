@@ -2,10 +2,10 @@
 """The fourth echoing solution (#1326) walked down in D with ladder_reduce.py, one D at a time.
 
     python3 fourth_low_walk.py OUTDIR --states=S1.npz[,S2.npz,...] --to=30 [--h=0.25 --hmax=2 --hmin=0.125 --M=48 --kf=17
-        --ks=500 --kc=330 --threads=5 --deg=3 --cap=3600] [--allow_unraw]
+        --ks=500 --kc=330 --threads=5 --deg=3 --cap=3600 --approach=held] [--allow_unraw]
 
 Each D is the lowest one so far minus the step. p1's harmonics above --kf are tied by the quotients of the nearest
-state's own ratios (ladder_start.py index, rewritten before each D). The guess is the polynomial in 1/(D - 2) through
+state's own ratios (ladder_start.py index, rewritten before each D). Plain Newton from the guess slides along the weak directions, so the default approach is held. The guess is the polynomial in 1/(D - 2) through
 the --deg + 1 nearest states (ladder_reduce.py walk). A point whose Delta lands within --up (1e-4) of the guess's
 takes a step 1.5 times longer, one beyond --down (2e-3) half. A point that does not solve, takes longer than --cap
 seconds or lands beyond --jump (1e-2) is renamed to D<D>.failed<n>.* and the step halved; below --hmin the walk
@@ -56,6 +56,7 @@ def main():
         ap.add_argument(f"--{name}", type=float, default=value)
     for name, value in (("M", 48), ("kf", 17), ("ks", 500), ("kc", 330), ("threads", 5), ("deg", 3)):
         ap.add_argument(f"--{name}", type=int, default=value)
+    ap.add_argument("--approach", default="held", choices=["held", "newton"])
     ap.add_argument(FLAG, action="store_true", help=HELP)
     a = ap.parse_args()
     walk = os.path.join(a.outdir, "walk.jsonl")
@@ -74,7 +75,7 @@ def main():
         if rc == 0:
             rc = run("ladder_reduce.py", ["walk", a.outdir, "--states=" + ",".join(states.values()), f"--D={Ds}", f"--M={a.M}",
                                           f"--kf={a.kf}", f"--tail={a.kf}", f"--quot={quot}", f"--ks={a.ks}", f"--kc={a.kc}",
-                                          f"--deg={a.deg}", f"--threads={a.threads}", "--show=1"], log, a.cap)
+                                          f"--deg={a.deg}", f"--approach={a.approach}", f"--threads={a.threads}", "--show=1"], log, a.cap)
         with open(log) as f:
             text = f.read()
         start = re.findall(rf"^D {re.escape(Ds)}, M \d+, from .*: Delta (\S+)$", text, re.M)
