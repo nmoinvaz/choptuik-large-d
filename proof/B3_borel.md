@@ -763,8 +763,25 @@ without ε. B3 as stated needs:
 
 **Hypothesis check for B4.** The inner problem is u²Z′ = H(u, Z) with H polynomial (C_selection.md §4.1). That is
 Braaksma's form with ν = 1, F = H analytic everywhere, and a formal power-series solution (the inner series, unique
-given F). So **summability is covered by Braaksma 1992 as read**. Its only level is 1, and its singular direction is arg
-u = 0, since the only nonzero eigenvalue of the linear part is ½ in 1/u. Parameter dependence is not covered.
+given F). The pages read are 517 (the system and its formal solution), 523 (the normal form of the linear part, with the
+blocks of level k ≥ 1 invertible) and 525 (Definition 2, Theorem 1 and its corollary), from the page images; his proof
+(§§3 to 8) was not read. Definition 2 takes the singular directions from the eigenvalues of the invertible leading
+matrices, never from their differences, and asks nothing of their multiplicity. Here the only level is 1, the leading
+block is ½ I of size M + 1, and the zero eigenvalues sit in the level-0 block, which has no condition. So arg u = 0 is
+the only singular direction, whatever the repetition of ½. That, and not the fact that only a formal power series is
+summed, is why the repeated and the zero eigenvalues do not matter. The summability of the inner series is therefore
+**cited**, *conditional* on Braaksma's theorem in this form; the account is in `proof/A_stokes_link.md` §1.3 to 1.4 and
+its review (finding 1) on the branch wip/i361-convergent. Parameter dependence is not covered.
+
+**What the lateral sums say about the series (fixed M).** The series converges if and only if its two lateral sums are
+equal, y⁺ ≡ y⁻. Convergent ⇒ equal is Watson's uniqueness: the sum of the convergent series and a lateral sum are
+asymptotic to the same series on a sector of opening more than π, so they agree. Equal ⇒ convergent: the two sums glue
+to a single-valued bounded function on a punctured disc, which is analytic at the center. Both directions are *proved*,
+*conditional* on Braaksma's theorem, in `proof/A_stokes_link.md` §§2 and 3.1 (wip/i361-convergent); a Gronwall lemma
+there (Lemma C) shows that a nonzero difference is at least e^{−1/(2u)} times a power of u. Reading the multipliers as
+the coefficients of the first exponential, so that all S_ν = 0 means y⁺ ≡ y⁻, needs Levinson's theorem (Coddington and
+Levinson, ch. 3, Thm 8.1), which is cited and not reproved. None of this holds at M = ∞: no Braaksma theorem is known
+for the infinite system, and Lemma C's constant grows like Mω.
 
 **Lemma B4.P (analytic dependence of the lateral sums on (F, ω); proved, given Braaksma's theorem).** Let λ = (F's
 harmonics, ω) range over a complex neighbourhood U of a compact set of real data on which the inner recursion's divisors
@@ -822,7 +839,7 @@ of Z⁺ and its asymptotics on the sector), as in A_certify.md.
 | B3 formal half | | **proved** (B3.7) |
 | B3 actual solution, fixed order | | = B8 on the real segment, written with constants in [B8_constants.md](B8_constants.md) (**certified** for M = 1, n ≥ e^{62}) |
 | B3 strong form (1-sum) | | ⇔ (H-σ) (Nevanlinna–Sokal), **open** |
-| B4 summability | | **cited**, Braaksma 1992, hypotheses checked against the paper |
+| B4 summability | | **cited**, *conditional* on Braaksma 1992; its pp. 517, 523, 525 read, his proof (§§3 to 8) not read |
 | B4 parameter-analyticity | | **proved** given Braaksma (Lemma B4.P); not in Braaksma 1992 or the Ramis–Sibuya 1994 abstract |
 
 ## 9. Proposed text for the other files
@@ -850,10 +867,10 @@ bullets:**
 **C_selection.md §4.1, the paragraph "To check in the paper: whether Braaksma's statement covers parameter-analytic
 dependence":**
 
-> Braaksma's theorem (checked against the paper) is stated for x^{ν+1}y′ = F(x, y) without parameters, and neither it
-> nor the abstract of Ramis–Sibuya (1994) addresses parameter dependence. Analytic dependence on (F, ω) follows from
-> uniqueness on a ray where e^{−1/(2u)} is large and a contraction uniform in the parameters (B3_borel.md, Lemma B4.P;
-> carried out for M = 1 on a box in A_certify.md §4.5).
+> Braaksma's theorem (pp. 517, 523 and 525 read; his proof not read) is stated for x^{ν+1}y′ = F(x, y) without
+> parameters, and neither it nor the abstract of Ramis–Sibuya (1994) addresses parameter dependence. Analytic
+> dependence on (F, ω) follows from uniqueness on a ray where e^{−1/(2u)} is large and a contraction uniform in the
+> parameters (B3_borel.md, Lemma B4.P; carried out for M = 1 on a box in A_certify.md §4.5).
 
 **C_selection.md §8:** add at the top: "*Superseded by B3_borel.md §5: the double-precision Padé readings below are
 unreliable. The M = 1 'cluster' is the u-mode singulant itself, which at x = 0.8 and 0.95 lies at |arg| 0.44π and 0.30π
@@ -868,8 +885,8 @@ needed)".
 **C_selection.md §13, row H-a1/H-a2:** "replaced by (H-σ) (B3_borel.md): proved in the linear case and near ζ = 0 for
 every M (Gevrey-1 on every disc; 2Φ excluded near 1/√2, certified for M = 1); conjecture beyond, with ball-arithmetic
 numerical evidence (M = 1, 3); not used by Theorem B(M)". Row B3: "formal half proved (B3_borel.md, B3.7); existence =
-B8 on the real segment; 1-sum = (H-σ)". Row B4: "cited (Braaksma 1992, checked); parameter-analyticity proved given
-Braaksma (B4.P)".
+B8 on the real segment; 1-sum = (H-σ)". Row B4: "cited (Braaksma 1992, pp. 517, 523, 525 read; conditional);
+parameter-analyticity proved given Braaksma (B4.P)".
 
 **C_selection.md References:**
 - "Braaksma … 517–540" add doi:10.5802/aif.1301.

@@ -41,7 +41,7 @@ the computed solution at D_c lies on Theorem B's branch, whose frequency converg
 | L4 | a certified solution z_c of the full equations at D_c | none in this repository. RT's D = 4 certificate is published (arXiv:1203.3766), and our D = 4 μ matches it to 7.7×10⁻²⁸ (*numerical evidence*, `solver/rt/mu_check.py`) | section 2 |
 | L5 | z_c lies in Theorem B's uniqueness class at n_c | not started. For M = 1 the class is Lemma LC's 𝒦_h, a neighbourhood of the formal 1/n series in B8's weighted norms. No criterion that a computed state can be checked against is written | B_chain.md §§13, 15 |
 | L6 | Theorem B's solutions form one branch in n, so that "the branch through z_c" is defined | not stated. B_chain.md §15 gives one p_n for each n, and continuity in n is not written | B_chain.md §15 |
-| L7 | Braaksma's summability theorem | assumed (cited, its hypotheses checked against the paper) | C_selection.md §4.1 |
+| L7 | Braaksma's summability theorem | assumed (cited; pp. 517, 523 and 525 read, the proof not read) | C_selection.md §4.1 |
 
 L1 to L3 are the theorem side and need no finite-D solution. L4 to L6 are P7's own. Two consequences follow.
 

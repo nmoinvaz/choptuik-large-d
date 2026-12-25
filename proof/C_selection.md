@@ -190,7 +190,7 @@ power-series* solutions (Section 4.1), and that is enough to define the multipli
 
 **Braaksma** (Ann. Inst. Fourier 42 (1992) 517–540): formal power-series solutions of nonlinear meromorphic
 differential equations are multisummable. This is Écalle's theorem, proved without nonresonance assumptions; its
-hypotheses were checked against the paper ([B3_borel.md](B3_borel.md) §7.2).
+hypotheses were read on pp. 517, 523 and 525, and his proof was not read ([B3_borel.md](B3_borel.md) §7.2).
 
 **Singular perturbation in a parameter.** These are the results for $`\varepsilon y' = f(x, y, \varepsilon)`$ and their
 doubly singular versions:
@@ -327,12 +327,22 @@ recursion, `solver/largeD_inner.py`).
 
 *Hypothesis check.* Braaksma's theorem needs a meromorphic system at the singular point and a formal power-series
 solution. Both hold (H rational in u, polynomial in Z; the recursion gives the series). The repeated fast eigenvalue and
-the zero eigenvalues that block Costin's sharper theorems do not matter here, because only the formal power series, not
-a general transseries, is summed. Braaksma's theorem (checked against the paper) is stated for $`x^{\nu+1}y' = F(x, y)`$
+the zero eigenvalues that block Costin's sharper theorems do not matter here, for the paper's own reason: Definition 2
+and Theorem 1 take the singular directions from the eigenvalues of the invertible leading blocks, with no condition on
+their multiplicity, and the level-0 block holding the zero eigenvalues is unrestricted
+([B3_borel.md](B3_borel.md) §7.2).
+Braaksma's theorem (pp. 517, 523 and 525 read; his proof not read) is stated for $`x^{\nu+1}y' = F(x, y)`$
 without parameters, and neither it nor the abstract of Ramis–Sibuya (1994) addresses parameter dependence. Analytic
 dependence on (F, ω), which B7 needs, follows from uniqueness on a ray where $`e^{-1/(2u)}`$ is large and a contraction
 uniform in the parameters ([B3_borel.md](B3_borel.md) §7.2, Lemma B4.P, **proved** given Braaksma's theorem; carried out
 for M = 1 on a box in A_certify.md §4.5).
+
+*The series and its multipliers (fixed M).* The inner formal series converges if and only if the two lateral sums are
+equal, y⁺ ≡ y⁻ (Theorem A(M)'s reading of "every S_ν = 0"). Convergent ⇒ equal is Watson's uniqueness on a sector of
+opening more than π. Equal ⇒ convergent: the lateral sums glue to a single-valued bounded function on a punctured disc.
+Both are *proved*, *conditional* on Braaksma's theorem as read above, in `proof/A_stokes_link.md` and its review
+`proof/A_stokes_link_review.md` (branch wip/i361-convergent). Reading S_ν as the coefficients of the first exponential
+of the difference needs Levinson's theorem (cited, not reproved). Nothing is claimed at M = ∞.
 
 *Remark.* The repeated fast eigenvalue makes the first exponential term a vector over harmonics. Its N complex
 coefficients are the $`S_\nu`$, which is the count the selection needs. This is the rigorous version of the README's
@@ -1010,7 +1020,7 @@ This section is the canonical statement of layer B's status; PROOF.md and the RE
 |---|---|---|
 | H-a1, H-a2 (for B3) | **false as stated, harmlessly; replaced by (H-σ)**: proved in the linear case and near ζ = 0 for every M (Gevrey-1 on every disc; 2Φ excluded near 1/√2, certified for M = 1 in the truncation with b, c θ-independent); conjecture beyond, with ball-arithmetic numerical evidence (M = 1, 3); not used by Theorem B(M). The first version's numerical check is withdrawn | Sections 4.2, 8; [B3_borel.md](B3_borel.md) |
 | B3: formal series Gevrey-1; actual solution | formal half **proved** for every M (B3.7); existence with fixed-order asymptotics = B8 on the real segment; the 1-sum ⇔ (H-σ), open and not needed | Section 4.2; B3_borel.md §7.1 |
-| B4: inner multipliers | **cited** (Braaksma 1992, hypotheses checked against the paper); parameter-analyticity **proved** given Braaksma (B4.P) | Section 4.1; B3_borel.md §7.2 |
+| B4: inner multipliers | **cited**, *conditional* on Braaksma 1992 (pp. 517, 523, 525 read, his proof not read); parameter-analyticity **proved** given Braaksma (B4.P) | Section 4.1; B3_borel.md §7.2 |
 | B5.0: exact equations = inner problem + n⁻¹𝓠₁ + n⁻²𝓠₂ | **proved**; **checked symbolically** | Section 9 |
 | B5.1: fast variable, label continuation, matching factor κ | **proved** | Section 10.1 |
 | B5(1): sectorial identification on $`\mathcal M^\pm`$ | **proved conditional on (H8)** for fixed M; **certified** for M = 1, n ≥ max(e^{73.89}, n₈) | Section 10.4; [B5_inner.md](B5_inner.md) |
