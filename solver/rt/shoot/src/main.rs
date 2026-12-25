@@ -4,8 +4,8 @@
 //!   rtshoot newton STATE OUT [--prec=d|q] [--iter=N]         Newton's method from STATE
 //!   rtshoot regrid STATE OUT [--nodes=x,...] [--M=m]         the state at other nodes, on another number of t points
 //!   rtshoot sigma STATE [--prec=d|q] [--weak=n]              the smallest singular values of the Jacobian (`galerkin`)
-//!   rtshoot predict OUT STATE [STATE2 ...] --to=D [--by=1/D] the start at D, extrapolated from the states
-//!   rtshoot walk OUTDIR STATE [STATE2 ...] --to=D --step=dD  continuation in D, predicted through the last states (--by=1/D)
+//!   rtshoot predict OUT STATE [STATE2 ...] --to=D [--by=1/D|D^-1/2] the start at D, extrapolated from the states
+//!   rtshoot walk OUTDIR STATE [STATE2 ...] --to=D --step=dD  continuation in D, predicted through the last states (--by as above)
 //!
 //! Options of all: --kt, --kc, --ks (orders), --plan_tol, and of the solves --jac=f64|full and
 //! --ends=f64|dtn|dd (the arithmetic of the f64 Jacobian's columns at the two ends), --jkt and --jks (its orders in the
@@ -280,10 +280,22 @@ fn newton<const B: usize>(s: &StateFile, out: &str, o: &Opts) -> Result<bool, St
     Ok(ok)
 }
 
-/// The state at D predicted by Lagrange's polynomial through the given ones (their grids alike): in D, or with inv in 1/D
-/// for the fields times sqrt(D) and for mu
-fn predict(h: &[StateFile], d: f64, inv: bool) -> StateFile {
-    let at = |d: DD| if inv { DD::ONE / d } else { d };
+/// The variable of the prediction in D
+#[derive(Clone, Copy, PartialEq)]
+enum By {
+    D,
+    Inverse,
+    InverseRoot,
+}
+
+/// The state at D predicted by Lagrange's polynomial through the given ones (their grids alike): in D, or in 1/D or
+/// D^-1/2 for the fields times sqrt(D) and for mu
+fn predict(h: &[StateFile], d: f64, by: By) -> StateFile {
+    let at = |d: DD| match by {
+        By::D => d,
+        By::Inverse => DD::ONE / d,
+        By::InverseRoot => DD::ONE / d.sqrt(),
+    };
     let t = at(DD::from_f64(d));
     let n = h[0].z[0].len();
     let mut out = StateFile { d: DD::from_f64(d), z: vec![vec![0.0; n]; 2], ..h[0].clone() };
@@ -298,7 +310,7 @@ fn predict(h: &[StateFile], d: f64, inv: bool) -> StateFile {
             a
         })
         .collect();
-    let size: Vec<DD> = h.iter().map(|s| if inv { (s.d / DD::from_f64(d)).sqrt() } else { DD::ONE }).collect();
+    let size: Vec<DD> = h.iter().map(|s| if by == By::D { DD::ONE } else { (s.d / DD::from_f64(d)).sqrt() }).collect();
     for i in 0..n {
         let mut v = DD::ZERO;
         for ((s, wi), size) in h.iter().zip(&w).zip(&size) {
@@ -311,17 +323,18 @@ fn predict(h: &[StateFile], d: f64, inv: bool) -> StateFile {
     out
 }
 
-fn by_inverse(kw: &HashMap<String, String>) -> Result<bool, String> {
+fn by(kw: &HashMap<String, String>) -> Result<By, String> {
     match kw.get("by").map(|v| v.as_str()) {
-        None | Some("D") => Ok(false),
-        Some("1/D") => Ok(true),
-        Some(v) => Err(format!("--by={v}: D or 1/D")),
+        None | Some("D") => Ok(By::D),
+        Some("1/D") => Ok(By::Inverse),
+        Some("D^-1/2") => Ok(By::InverseRoot),
+        Some(v) => Err(format!("--by={v}: D, 1/D or D^-1/2")),
     }
 }
 
 fn walk<const B: usize>(dir: &str, mut h: Vec<StateFile>, o: &Opts) -> Result<bool, String> {
     let get = |k: &str, d: f64| o.kw.get(k).map_or(Ok(d), |v| v.parse::<f64>().map_err(|e| format!("--{k}: {e}")));
-    let inv = by_inverse(&o.kw)?;
+    let by = by(&o.kw)?;
     let (to, mut step) = (get("to", f64::NAN)?, get("step", 0.03125)?);
     let (smin, smax, order) = (get("min_step", 1.0 / 4096.0)?, get("max_step", 0.25)?, get("order", 4.0)? as usize);
     if to.is_nan() {
@@ -341,7 +354,7 @@ fn walk<const B: usize>(dir: &str, mut h: Vec<StateFile>, o: &Opts) -> Result<bo
             return Ok(true);
         }
         let d = if (to - d0) * sgn < step * 1.0001 { to } else { d0 + sgn * step };
-        let s = predict(&h[h.len().saturating_sub(order)..], d, inv);
+        let s = predict(&h[h.len().saturating_sub(order)..], d, by);
         println!("[{:5.0} s] D {d}: step {step}, {} states", t.elapsed().as_secs_f64(), h.len().min(order));
         let dp = delta(&s);
         match solve::<B>(&s, o) {
@@ -488,7 +501,7 @@ fn run() -> Result<bool, String> {
             }
             let d = kw.get("to").ok_or("predict needs --to=D")?.parse().map_err(|e| format!("--to: {e}"))?;
             h.sort_by(|a, b| a.d.hi.total_cmp(&b.d.hi));
-            predict(&h, d, by_inverse(&kw)?).write(out).map(|_| true)
+            predict(&h, d, by(&kw)?).write(out).map(|_| true)
         }
         ["walk", dir, files @ ..] if !files.is_empty() => {
             let h = files.iter().map(|f| StateFile::read(f)).collect::<Result<Vec<_>, _>>()?;
