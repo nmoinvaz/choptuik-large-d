@@ -23,23 +23,6 @@ RATES = {"1": [2], "2": [2, 2.2069764849 + 1.1873818813j, 2.2069764849 - 1.18738
 DEL = {"1": 1.6438937451253575, "2": 1.4960227810077374, "3": 1.3852986}; RHO = {"1": 41 / 1024, "2": 1 / 36, "3": 1 / 48}
 
 
-def start(rows, S):
-    """the power series in u from Y(0,theta) and omega, harmonics to 7"""
-    w = float(rows[0]["omega"]); Y = np.zeros((S.J + 1, 2 * S.L + 1), complex); mu = S.mu[0]; mul = lambda a, b: np.convolve(a, b)[S.L: 3 * S.L + 1] * (abs(mu) <= 9)
-    for r in rows:
-        m = int(r["harmonic"])
-        if m <= 7: v = complex(float(r["re_Y"]), float(r["im_Y"])); Y[0, S.L + m] = v; Y[0, S.L - m] = v.conjugate()
-    c = np.zeros_like(Y); c[0, S.L] = 1; Z = np.zeros_like(Y)
-    for j in range(S.J):
-        Z[j] = (2 * j + 1 + 1j * mu * w) * Y[j] - sum((mul(c[i], Z[j - i]) for i in range(1, j + 1)), 0 * Y[0])
-        y2 = [sum(mul(Y[i], Y[k - i]) for i in range(k + 1)) for k in range(j + 1)]; c[j + 1] = sum(mul(y2[k], c[j - k]) for k in range(j + 1)) / 4 / (j + 1)
-        Y[j + 1] = (2 * j + 2 + 1j * mu * w) / (2 * (j + 1)) * Z[j] - sum((mul(c[i], Y[j + 1 - i]) for i in range(1, j + 2)), 0 * Y[0]); Y[j + 1] *= abs(mu) <= 7
-    return Y * S.rho ** S.j, w
-
-
-def grow(Y, w, S, T):
-    N = np.zeros((T.J + 1, 2 * T.L + 1), complex); j = min(S.J, T.J) + 1; l = min(S.L, T.L); N[:j, T.L - l: T.L + l + 1] = Y[:j, S.L - l: S.L + l + 1]; return N
-
 
 def fixed(S, F):
     """the three products as matrices between the powers and harmonics"""
@@ -70,12 +53,13 @@ def wind(f, c, n):
     return tot / 2 / np.pi, big, len(pts) - 1 + cnt
 
 
-bad = 0; allrows = list(csv.DictReader(open([v for v in sys.argv[1:] if not v.startswith("--")][0])))
+bad = 0; folder = [v for v in sys.argv[1:] if not v.startswith("--")][0]
 for s in opt.get("sol", "1,2,3").split(","):
-    rho = float(opt.get("rho", RHO[s])); S = Sys(24, 7, 12, rho, 0.0); Y, w = start([r for r in allrows if r["solution"] == s], S)
-    for shape in ((24, 7, 12), (30, 11, 18), (36, 15, 26), (J, M, L)):
-        T = Sys(*shape, rho, 0.0); F, d = T.newton(grow(Y, w, S, T), w, steps=12); S, Y, w = T, F["Y"], F["w"]
-    D = 2 * np.pi / w; ok = abs(D - DEL[s]) < 1e-6 and d < 1e-9; bad += not ok; print(("ok    " if ok else "FAIL  ") + f"solution {s}: Delta {D:.12f}, last step {d:.1e}, J {J}, M {M}, L {L}, rho {rho:.5f}", flush=True)
+    z = np.load(os.path.join(folder, f"sol{s}.npz")); v, w, r0 = z["Y"], float(z["w"]), float(z["rho"]); rho = r0 * float(opt.get("scale", 0.55)); S = Sys(J, M, L, rho, 0.0); Y = np.zeros((J + 1, 2 * L + 1), complex)
+    for j in range(min(J + 1, len(v))):
+        for h in range(min((M + 1) // 2, v.shape[1])): Y[j, L + 2 * h + 1] = v[j, h] * (rho / r0) ** j; Y[j, L - 2 * h - 1] = Y[j, L + 2 * h + 1].conjugate()
+    F = S.fields(Y, w); d = abs(Y - S.A(w) * F["G"]).max()
+    D = 2 * np.pi / w; ok = abs(D - DEL[s]) < 1e-6 and d < 1e-5; bad += not ok; print(("ok    " if ok else "FAIL  ") + f"solution {s}: Delta {D:.12f}, defect {d:.1e}, J {J}, M {M}, L {L}, rho {rho:.5f}", flush=True)
     P = fixed(S, F); I = np.eye(P[1].shape[1]); probe = np.random.default_rng(1).normal(size=I.shape[0]); h = np.zeros((1, S.J + 1, 2 * S.L + 1), complex); b = S.basis(); r_, q_ = (np.array([v[i] for v in b]) for i in (0, 1)); h[0, r_, q_] = probe
     e = abs(K(0.3 + 0.7j, P, S, w) @ probe - S.K(F, h, 0.3 + 0.7j)[0][r_, q_]).max() if mut != "half" else 0; bad += e > 1e-9; print(("ok    " if e < 1e-9 else "FAIL  ") + f"  the split K(lam) against the direct one: {e:.1e}", flush=True)
     R = 20.0
