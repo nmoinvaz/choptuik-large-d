@@ -67,6 +67,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [LOW_D_BELOW.md](LOW_D_BELOW.md) | what is critical below the sonic closing, 3 < D < D* (#1152) |
 | [LOW_D_CONTINUE.md](LOW_D_CONTINUE.md) | continuing the family through the sonic closing toward D = 3 (#1153) |
 | [LOW_D_FORM_S.md](LOW_D_FORM_S.md) | is there a low-D analogue of form S? (#1153) |
+| [LOW_D_LIMIT.md](LOW_D_LIMIT.md) | the limit D → 3 in Reiterer and Trubowitz's variables |
 | [LOW_D_SONIC.md](LOW_D_SONIC.md) | getting the low-D solution below the sonic closing (#997, experiment (b)) |
 | [LOW_D_SPEEDUP.md](LOW_D_SPEEDUP.md) | Faster low-D points: two analyses and their synthesis (2026-11-04) |
 | [MIXED_PRECISION.md](MIXED_PRECISION.md) | Mixed-precision Newton for the double-double solver (`hp/`) |
