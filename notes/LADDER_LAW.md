@@ -153,3 +153,8 @@ exponents, e^(0.0066ω² + 0.009ω) for m = 1 at k = 0.0275, with 0.0018, 0.0009
 For ω → ∞ it must win if its amplitude is not zero, and the balance is then the first form: Φ(k) = ∫C²/(4S²)dS from −S₀ to S₁ replaces E(k). Its limits are
 k∞ = 0.02726 and a step of ω² of 1.932, 2% above the tail's. In the range that can be solved both partners are of the same size, so neither form is exact there.
 The amplitude at S₁ is the complex conjugate problem of step 4, so no new function enters.
+
+## Forecasts for every solution from 15 to 25, from 2 to 14
+
+Written 20:38 UTC, before any solve of 15 was read: `data/ladder_law_forms_forecast_2_14.csv` (`ladder_law_tail.py forms --first=2 --last=14 --to=25 --write`), the same
+three forms with the same numbers of constants. `data/ladder_law_forms_forecast_2_9.csv` holds the rows for every n from the earlier fit to 2 to 9.
