@@ -24,6 +24,9 @@ Each must print only propext, Classical.choice and Quot.sound.
 #print axioms DSS.EchoFreeAlgebra.S1
 #print axioms DSS.EchoFreeAlgebra.S2
 #print axioms DSS.EchoFreeAlgebra.S3
+#print axioms DSS.EchoFreeAlgebra.hasDerivAt_W
+#print axioms DSS.EchoFreeAlgebra.hasDerivAt_beta
+#print axioms DSS.EchoFreeAlgebra.S3_fields
 #print axioms DSS.EchoFreeAlgebra.S4a
 #print axioms DSS.EchoFreeAlgebra.S4b
 #print axioms DSS.EchoFreeAlgebra.S4_ineq

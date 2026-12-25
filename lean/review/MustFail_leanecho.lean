@@ -1,11 +1,11 @@
 import DSS
 
 /-!
-#1329: 48 mutated statements under the proof scripts of the true ones in `DSS/EchoFreeSigns.lean`,
+#1329: 61 mutated statements under the proof scripts of the true ones in `DSS/EchoFreeSigns.lean`,
 `DSS/EchoFreeAlgebra.lean`, `DSS/EchoFreeCone.lean` and `DSS/EchoFreeZero.lean` (Theorem 1 of notes/NEW_MATH.md,
 proof/FORMAL.md rows 55 to 57). This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail_leanecho.lean     -- exit 1, with 65 errors
+    lake env lean review/MustFail_leanecho.lean     -- exit 1, with 74 errors
 
 It shows that those proof scripts do not close a false goal. Each mutation changes only the statement, as the
 `wrong_*` name says: `wrong_x` in namespace N breaks `N.x`. The controls of the library files are proved false there
@@ -67,6 +67,8 @@ theorem wrong_P_of_le (n N : ℝ) : ∀ {j i : ℕ}, i ≤ j → P n N j i = ech
 theorem wrong_echoA_eq_step (n N : ℝ) (j : ℕ) : echoA n N (j + 1) = stepA n N (echoA n N) j := by
   simp only [echoA, P, Function.update_self]
   exact stepA_congr fun i hi => P_of_le n N (by omega)
+
+theorem wrong_echoA_zero (n N : ℝ) : echoA n N 0 = 1 := rfl
 
 theorem wrong_echoA_one (n N : ℝ) : echoA n N 1 = N / (N + 1) := by
   rw [echoA_eq_step]; rfl
@@ -198,6 +200,48 @@ noncomputable section
 theorem wrong_beta_eq (x c p m : ℝ) (hx : x ≠ 0) : beta x c p m = Kc x c p m := by
   unfold beta Kc; field_simp; ring
 
+theorem wrong_derivs {n x b c p m b' c' p' m' : ℝ} (h : Eqs n x b c p m b' c' p' m') (hx : x ≠ 0) (h1 : x - c ≠ 0)
+    (h2 : x + c ≠ 0) (hM : Mc n x b c p m = 0) :
+    c' = 2 * c * qq x c p m / x ∧
+    p' = (c * qq x c p m * p - c * p + n / 2 * c * (p + m)) / (x * (x - c)) ∧
+    m' = (-(c * qq x c p m) * m + c * m - n / 2 * c * (p + m)) / (x * (x + c)) := by
+  have hG := G_eq hx hM
+  refine ⟨?_, ?_, ?_⟩
+  · have := h.e1
+    rw [show (n - 1) * c * (b - 1) = c * ((n - 1) * (b - 1)) by ring, hG] at this
+    field_simp; linarith
+  · have := h.e3
+    rw [show (n - 1) * c * (b - 1) * p = c * ((n - 1) * (b - 1)) * p by ring, hG] at this
+    field_simp; linarith
+  · have := h.e4
+    rw [show -((n - 1) * c * (b - 1)) * m = -(c * ((n - 1) * (b - 1))) * m by ring, hG] at this
+    field_simp; linarith
+
+theorem wrong_hasDerivAt_beta {n x : ℝ} {b c p m : ℝ → ℝ} {b' c' p' m' : ℝ}
+    (hc : HasDerivAt c c' x) (hp : HasDerivAt p p' x) (hm : HasDerivAt m m' x)
+    (h : Eqs n x (b x) (c x) (p x) (m x) b' c' p' m') (hx : x ≠ 0) (h1 : x - c x ≠ 0) (h2 : x + c x ≠ 0) :
+    HasDerivAt (fun y => beta y (c y) (p y) (m y)) 1 x := by
+  have hK := hasDerivAt_Kc (n := n) (b := b) hc hp hm h hx h1 h2
+  have h3 := hK.div_const 2
+  rw [zero_div] at h3
+  refine h3.congr_of_eventuallyEq ?_
+  filter_upwards [eventually_ne_nhds hx] with y hy
+  exact beta_eq y (c y) (p y) (m y) hy
+
+open PowerSeries in
+theorem wrong_coeff_ser_eq (a : ℕ → ℝ) (n : ℕ) : coeff n (ser a) = a (n + 1) := coeff_mk n a
+
+open PowerSeries in
+theorem wrong_coeff_X_add_ser (a : ℕ → ℝ) (i : ℕ) : coeff i (X + ser a : PowerSeries ℝ) = EchoFreeSigns.tt a (i + 1) := by
+  simp [ser, EchoFreeSigns.tt, coeff_X, add_comm]
+
+open PowerSeries in
+theorem wrong_Eser_eq (n N : ℝ) (a : ℕ → ℝ) :
+    Eser n N a = X * (X * d⁄dX (ser a)) + 2 * (X * d⁄dX (ser a))
+      + C (EchoFreeSigns.kap n N) * ((X + ser a) ^ 2 * d⁄dX (ser a))
+      - C (2 * N) * ser a - C (2 * N) * (X * ser a) - C (2 * N) * X := by
+  unfold Eser; ring
+
 theorem wrong_S1 {n x b c p m b' c' p' m' : ℝ} (h : Eqs n x b c p m b' c' p' m') (hx : x ≠ 0) (h1 : x - c ≠ 0)
     (h2 : x + c ≠ 0) : dKc x c p m c' p' m' / 2 = 1 := by
   rw [jet_K h hx h1 h2]; simp
@@ -230,6 +274,27 @@ theorem wrong_S3 {n x b c p m b' c' p' m' : ℝ} (h : Eqs n x b c p m b' c' p' m
   unfold qq W
   field_simp
   ring
+
+theorem wrong_hasDerivAt_W {x : ℝ} {c : ℝ → ℝ} {c' : ℝ} (hc : HasDerivAt c c' x) (hx : x ≠ 0) :
+    HasDerivAt (fun y => W y (c y)) (dW x (c x) c' + 1) x := by
+  have h := (hc.div (hasDerivAt_id' x) hx).sub_const 1
+  exact h.congr_deriv (by unfold dW; ring)
+
+theorem wrong_S3_fields {n x : ℝ} {b c p m : ℝ → ℝ} {b' c' p' m' : ℝ}
+    (hc : HasDerivAt c c' x) (hp : HasDerivAt p p' x) (hm : HasDerivAt m m' x)
+    (h : Eqs n x (b x) (c x) (p x) (m x) b' c' p' m') (hx : x ≠ 0) (h1 : x - c x ≠ 0) (h2 : x + c x ≠ 0)
+    (hM : Mc n x (b x) (c x) (p x) (m x) = 0) (hβ : beta x (c x) (p x) (m x) ≠ 0)
+    (hQ : 1 - QQ x (c x) (p x) (m x) ≠ 0) :
+    HasDerivAt (fun y => W y (c y)) (dW x (c x) c') x ∧
+    HasDerivAt (fun y => psi y (c y) (p y) (m y)) (dpsi x (c x) (p x) (m x) c' p' + 1) x ∧
+    (W x (c x) * (W x (c x) + 2) + kappa x (c x) (p x) (m x) * (W x (c x) + psi x (c x) (p x) (m x)) ^ 2) *
+        dpsi x (c x) (p x) (m x) c' p' =
+      2 * NN n x (c x) (p x) (m x) * ((1 + W x (c x)) * psi x (c x) (p x) (m x) - W x (c x)) * dW x (c x) c' := by
+  have hW := hasDerivAt_W hc hx
+  have hbeta := hasDerivAt_beta hc hp hm h hx h1 h2
+  refine ⟨hW, ?_, S3 h hx h1 h2 hM hβ hQ⟩
+  have h3 := ((hW.mul hp).div hbeta hβ)
+  exact h3.congr_deriv (by unfold dpsi; field_simp; ring)
 
 theorem wrong_S4a {x c p m : ℝ} (hx : x ≠ 0) (hβ : beta x c p m ≠ 0) :
     qq x c p m * (W x c * (W x c + 2)) =
@@ -381,6 +446,72 @@ namespace DSS.EchoFreeCone
 open Set Filter Topology
 
 noncomputable section
+
+theorem wrong_cone_invariant_Ioc {κ N b : ℝ} {χ : ℝ → ℝ} (hκ : 0 ≤ κ) (hN : 0 < N)
+    (hf : ∀ y ∈ Ioc 1 b, HasDerivWithinAt χ (fld κ N y (χ y)) (Ioc 1 b) y)
+    (h0 : 0 < χ b) (h1 : b * χ b < 1) : ∀ y ∈ Ioc 1 b, 0 < χ y ∧ 1 < y * χ y := by
+  intro y hy
+  have hb : b ∈ Ioc 1 b := ⟨by linarith [hy.1, hy.2], le_rfl⟩
+  exact cone_invariant hκ hN hy.1 (fun z hz => (hf z ⟨lt_of_lt_of_le hy.1 hz.1, hz.2⟩).mono
+    (fun t ht => ⟨lt_of_lt_of_le hy.1 ht.1, ht.2⟩)) h0 h1 y ⟨le_rfl, hy.2⟩
+
+theorem wrong_cl_lipschitz (y : ℝ) : LipschitzWith 0 (cl y) := by
+  have h1 : LipschitzWith 1 (fun χ : ℝ => min χ (1 / y)) := by
+    simpa using (LipschitzWith.id.min (LipschitzWith.const (1 / y)))
+  have h2 : LipschitzWith 1 (fun χ : ℝ => max 0 χ) := by
+    simpa using ((LipschitzWith.const (0 : ℝ)).max LipschitzWith.id)
+  have h3 : LipschitzWith 1 (fun χ : ℝ => max 0 (min χ (1 / y))) := by
+    simpa [Function.comp_def, one_div] using h2.comp h1
+  exact h3
+
+theorem wrong_fld_contDiffOn {κ N a b : ℝ} (hκ : 0 ≤ κ) (ha : 0 < a) :
+    ContDiffOn ℝ 1 (fun p : ℝ × ℝ => fld κ N p.1 p.2) (Icc a b ×ˢ Icc 0 (1 / a)) := by
+  unfold fld br
+  refine ContDiffOn.div ?_ ?_ ?_
+  · fun_prop
+  · fun_prop
+  · intro p hp
+    have := br_pos hκ (lt_of_lt_of_le ha hp.1.1) p.2
+    unfold br at this
+    exact this.ne'
+
+theorem wrong_clField_lipschitz {κ N a b : ℝ} (hκ : 0 ≤ κ) (ha : 1 < a) :
+    ∃ K : NNReal, ∀ y ∈ Icc a b, LipschitzWith 0 (clField κ N y) := by
+  have hcpt : IsCompact (Icc a b ×ˢ Icc 0 (1 / a)) := isCompact_Icc.prod isCompact_Icc
+  have hcvx : Convex ℝ (Icc a b ×ˢ Icc 0 (1 / a)) := (convex_Icc _ _).prod (convex_Icc _ _)
+  obtain ⟨K, hK⟩ := (fld_contDiffOn (N := N) hκ ha (b := b)).exists_lipschitzOnWith (by norm_num) hcvx hcpt
+  refine ⟨K, fun y hy => LipschitzWith.of_dist_le_mul fun c₁ c₂ => ?_⟩
+  have hyp : 0 < y := by linarith [hy.1]
+  have hmem : ∀ c, (y, cl y c) ∈ Icc a b ×ˢ Icc 0 (1 / a) := by
+    intro c
+    obtain ⟨h0, h1⟩ := cl_mem hyp c
+    refine ⟨hy, h0, h1.trans ?_⟩
+    exact one_div_le_one_div_of_le (by linarith) hy.1
+  have := hK.dist_le_mul _ (hmem c₁) _ (hmem c₂)
+  simp only [clField]
+  calc dist (fld κ N y (cl y c₁)) (fld κ N y (cl y c₂)) ≤ K * dist (y, cl y c₁) (y, cl y c₂) := this
+    _ = K * dist (cl y c₁) (cl y c₂) := by simp [Prod.dist_eq]
+    _ ≤ K * (1 * dist c₁ c₂) := by
+        gcongr
+        exact (cl_lipschitz y).dist_le_mul c₁ c₂
+    _ = _ := by ring
+
+theorem wrong_clField_continuousOn {κ N a b : ℝ} (hκ : 0 ≤ κ) (ha : 1 < a) (x : ℝ) :
+    ContinuousOn (fun y => clField κ N y x) (Icc 0 b) := by
+  have hy0 : ∀ y ∈ Icc a b, y ≠ 0 := fun y hy => by linarith [hy.1]
+  have hcl : ContinuousOn (fun y : ℝ => cl y x) (Icc a b) := by
+    unfold cl
+    have hφ : Continuous (fun t : ℝ => max 0 (min x t)) :=
+      Continuous.max continuous_const (Continuous.min continuous_const continuous_id)
+    exact hφ.comp_continuousOn (ContinuousOn.div continuousOn_const continuousOn_id hy0)
+  unfold clField fld
+  refine ContinuousOn.div ?_ ?_ ?_
+  · exact continuousOn_const.mul (continuousOn_const.sub (continuousOn_id.mul hcl))
+  · unfold br
+    exact (continuousOn_id.pow 2).sub continuousOn_const |>.add
+      (continuousOn_const.mul ((continuousOn_id.sub hcl).pow 2))
+  · intro y hy
+    exact (br_pos hκ (lt_of_lt_of_le ha hy.1) _).ne'
 
 theorem wrong_fld_eq (κ N w ψ : ℝ) : fld κ N (1 + w) (1 - ψ) = planeField κ N w ψ := by
   unfold fld planeField br
@@ -791,7 +922,9 @@ theorem wrong_limit_of_rep {C η ρ : ℝ → ℝ} {ξ₀ M j R : ℝ} (hξ : 0 
     rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos hpos]
     have : |η N| ≤ |M| := hηN.trans (le_abs_self M)
     have h3 : 0 ≤ |N - j| := abs_nonneg _
-    calc ξ₀ ^ (-N) * |η N| * |N - j| ≤ (ξ₀ ^ (-j) + 1) * |M| * |N - j| := by gcongr
+    have hA : ξ₀ ^ (-N) * |η N| ≤ (ξ₀ ^ (-j) + 1) * |M| :=
+      mul_le_mul hN this (abs_nonneg _) (hpos.le.trans hN)
+    exact mul_le_mul_of_nonneg_right hA h3
   have h3 := Filter.Tendsto.add h1 h2
   rw [zero_add] at h3
   refine h3.congr' ?_
