@@ -9,7 +9,7 @@ JOIN is the folder of poly.json and the samples s55_<i>.npz of the run (raw-data
     review_box4.py wide JOIN L NJ CACHE [NODES]      my high-harmonic and high-power bounds at nodes and the ends of their neighborhoods (PROCS=3, 1 minute per point)
     review_box4.py end JOIN C                        Lemma 2 with my Z and X'F and the program's C; the end values of Delta
     review_box4.py delta JOIN delta_all.csv          Delta of the polynomial against every row with D in [200, 6292/21]
-    review_box4.py join34 JOIN BOX3 Z3 C3 r3 r4      one zero on both boxes at e = 21/6250
+    review_box4.py join34 JOIN BOX3 r3 r4      one zero on both boxes at e = 21/6250
     review_box4.py curv JOIN XA C L NJ               second differences of cZ against the program's C
     review_box4.py record JOIN nk_box4.json nk_box_nodes.csv IN CODE      the record and the CSV rows against the samples and logs
     review_box4.py margin JOIN EPS                   the rise of q on E's ball
@@ -315,7 +315,7 @@ def compare_delta(d, csv_path):
     return 0 if n > 100 and bad == 0 else 1
 
 
-def join34(d, d3, Z3, C3, r3, r4):
+def join34(d, d3, r3, r4):
     """one zero on both boxes at e = 21/6250, from the two polynomials: the distance of the two centers in the norm of section 2"""
     def end(poly, sg):
         T = [sg ** k for k in range(len(poly["w"]))]; w = sum((arb(v) * t for v, t in zip(poly["w"], T)), arb(0)); Y = {}
@@ -327,9 +327,8 @@ def join34(d, d3, Z3, C3, r3, r4):
     w4, Y4 = end(p4, -1); w3, Y3 = end(p3, 1)
     if mutate == "shift": w3 = w3 + arb("1e-6")
     dist = abs(w4 - w3) + sum((abs(Y4.get(k, acb(0)) - Y3.get(k, acb(0))) for k in set(Y4) | set(Y3)), arb(0))
-    uniq = (1 - arb(Z3)) / arb(C3)
-    ok = dist + arb(r4) < uniq and arb(r3) < uniq
-    print(f"centers {dist.str(3)} apart (norm of section 2), radii {r3:.3g} and {r4:.3g}, box 3 has one zero within (1 - Z)/C = {float(uniq.lower()):.3e}: {'one solution on both boxes' if ok else 'NOT JOINED'}")
+    ok = dist + arb(min(r3, r4)) < arb(max(r3, r4))
+    print(f"centers {dist.str(3)} apart (norm of section 2), radii {r3:.3g} and {r4:.3g}: {'one ball lies in the other, one solution on both boxes' if ok else 'NOT JOINED'}")
     return 0 if ok else 1
 
 
@@ -455,7 +454,7 @@ if __name__ == "__main__":
     if cmd == "wide": sys.exit(wide_check(args[1], int(args[2]), int(args[3]), args[4], tuple(int(v) for v in args[5].split(",")) if len(args) > 5 else (0, 1, 2, 3, 4, 54)))
     if cmd == "end": sys.exit(end_check(args[1], float(args[2])))
     if cmd == "delta": sys.exit(compare_delta(args[1], args[2]))
-    if cmd == "join34": sys.exit(join34(args[1], args[2], float(args[3]), float(args[4]), float(args[5]), float(args[6])))
+    if cmd == "join34": sys.exit(join34(args[1], args[2], float(args[3]), float(args[4])))
     if cmd == "curv": sys.exit(curv_check(args[1], float(args[2]), float(args[3]), int(args[4]), int(args[5])))
     if cmd == "centres": sys.exit(centres_check(args[1], args[2]))
     if cmd == "record": sys.exit(record_check(args[1], args[2], args[3], args[4], args[5]))

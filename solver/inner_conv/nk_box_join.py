@@ -3,8 +3,8 @@
 
     python3 nk_box_join.py LEFT.json LEFT_poly.json RIGHT.json RIGHT_poly.json [--mutate=shift]
 
-LEFT holds the smaller e: a record like data/nk_box1.json (box, radius, Z, C) and nk_box.py's poly.json, the center in the norm sum |Y_(j,mu)| rho^j + |w|.
-At the common end each box has one zero within its radius r of its center, and LEFT has no other within u = (1 - Z)/C. The zeros are one if |center - center| + r(RIGHT) < u(LEFT).
+LEFT holds the smaller e: a record like data/nk_box1.json (box, radius) and nk_box.py's poly.json, the center in the norm sum |Y_(j,mu)| rho^j + |w|.
+At the common end each box has one zero within its radius r of its center. The zeros are one if one ball lies in the other: |center - center| + (smaller r) <= (larger r).
 Exit 1 if not. --mutate=shift moves w of RIGHT by 1e-8 and must fail.
 """
 import json
@@ -31,7 +31,7 @@ def at_end(o, s):
 if "--mutate=shift" in sys.argv: w2 += arb("1e-8")
 both = min(m for _, m in Y1) < 0 and min(m for _, m in Y2) < 0      # the harmonics of both signs are stored; else each counts twice
 gap = sum((abs(Y1.get(k, acb(0)) - Y2.get(k, acb(0))) for k in Y1.keys() | Y2.keys()), arb(0)) * (1 if both else 2) + abs(w1 - w2)
-u = (1 - (arb(p["Z"]) + arb("1e-4"))) / (arb(p["C"]) * arb("1.01"))   # Z and C are printed rounded
-need = gap + arb(q["radius"]) * arb("1.01"); ok = bool(need < u)
-print(f"at D = {Fraction(2) + 1 / Fraction(p['box'][1])}: centers {gap.str(3)} apart, radii {p['radius']} and {q['radius']}, only one zero within {u.str(3)}: {'one solution on both boxes' if ok else 'NOT SHOWN'}")
+small, large = sorted((Fraction(p["radius"]), Fraction(q["radius"])))      # printed to three digits, hence the 1%
+need = gap + arb(small.numerator) / small.denominator * arb("1.01"); room = arb(large.numerator) / large.denominator * arb("0.99"); ok = bool(need < room)
+print(f"at D = {Fraction(2) + 1 / Fraction(p['box'][1])}: centers {gap.str(3)} apart, radii {p['radius']} and {q['radius']}: {'one ball lies in the other, one solution on both boxes' if ok else 'NOT SHOWN'}")
 sys.exit(int(not ok))

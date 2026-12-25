@@ -452,8 +452,8 @@ agree within their errors (`nk_box_compare.py`, exit 0; `--mutate=shift`, exit 1
 *Controls:* `--mutate=center` gives Z = 2831 and `--mutate=inverse0` Z = 41635 (both exit 1).
 
 *One solution across the boxes* (`nk_box_join.py`): at D = 2002 the two centers are 6.3×10⁻¹⁹ apart in the norm of
-section 2, and the first box has no other zero within (1 − Z)/C = 8.9×10⁻¹⁰ of its center. The zero of the second box
-lies within 3.35×10⁻¹¹ of its center, so it is the same zero (exit 0; `--mutate=shift`, which moves ω by 10⁻⁸, exits 1).
+section 2. The first box's ball, of radius 6.14×10⁻¹³, therefore lies in the second's, of radius 3.35×10⁻¹¹, which holds
+only one zero. So it is the same zero (exit 0; `--mutate=shift`, which moves ω by 10⁻⁸, exits 1).
 The solutions of both boxes therefore form one branch.
 
 **The third box, [13/10000, 21/6250], every D from 6292/21 = 299.6 to 771.2.** K = 10, J 66, M 31, center 130, 71, M₂
@@ -472,10 +472,10 @@ The run used nk_point.py at 93c1f3b11.
 
 *Controls:* `--mutate=center` gives Z = 14428 and `--mutate=inverse0` Z = 199184 (both exit 1).
 
-*One branch, and the comparison.* At D = 771.2 its center is 1.4×10⁻¹⁷ from that of the second box, whose zero is the
-only one within 2.5×10⁻¹⁰. So it is the same branch (`nk_box_join.py`, exit 0; `--mutate=shift`, exit 1). Seventeen rows
-of the full solver and of section 6 lie in the box and agree within r (`nk_box_compare.py`, exit 0; `--mutate=shift`,
-exit 1).
+*One branch, and the comparison.* At D = 771.2 its center is 1.4×10⁻¹⁷ from that of the second box, whose ball is the
+larger one and holds only one zero. So it is the same branch (`nk_box_join.py`, exit 0; `--mutate=shift`, exit 1).
+Seventeen rows of the full solver and of section 6 lie in the box and agree within r (`nk_box_compare.py`, exit 0;
+`--mutate=shift`, exit 1).
 
 **The fourth box, [21/6250, 1/198], every D from 200 to 6292/21 = 299.6.** K = 12, J 76, M 31, center 130, 71, M₂ 131,
 N₀ = 300 and 55 nodes (`data/nk_box4.json`, written from the run by `nk_box_record.py`).
@@ -493,12 +493,12 @@ high harmonics, largest near D = 200.3.
 
 *Controls:* `--mutate=center` gives Z = 22773 and `--mutate=inverse0` Z = 331978 (both exit 1).
 
-*One branch, and the comparisons.* At D = 299.6 its center is 1.4×10⁻¹⁷ from that of the third box, whose zero is the
-only one within 6.0×10⁻¹¹. So it is the same branch (`review_box4.py join34`, exit 0; `--mutate=shift`, exit 1). On all
-22 intervals that the second program shares with this box, from D = 240.1 up, the two enclosures meet. All 225 stored
-solutions between D = 200 and 299.6 lie inside, one of them the single certificate of section 6 (`nk_box_compare.py`,
-exit 0; `--mutate=shift`, exit 1). Four of the 55 samples were made again on another processor (arm64), each with its
-own inverses, and give the same printed numbers.
+*One branch, and the comparisons.* At D = 299.6 its center is 1.4×10⁻¹⁷ from that of the third box, whose ball is the
+larger one and holds only one zero. So it is the same branch (`review_box4.py join34`, exit 0; `--mutate=shift`, exit
+1). On all 22 intervals that the second program shares with this box, from D = 240.1 up, the two enclosures meet. All
+225 stored solutions between D = 200 and 299.6 lie inside, one of them the single certificate of section 6
+(`nk_box_compare.py`, exit 0; `--mutate=shift`, exit 1). Four of the 55 samples were made again on another processor
+(arm64), each with its own inverses, and give the same printed numbers.
 
 ## 8. The second solution at D = ∞
 

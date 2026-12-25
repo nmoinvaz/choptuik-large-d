@@ -474,10 +474,9 @@ def cmd_cover(poly, files):
         second = center_terms(kw["poly2"])
         if kw.get("mutate") == "far":
             second[1][0] += Fraction(1, 10 ** 8)
-        d = distance(first, second) + float(cert2["radius"])
-        unique = (1 - float(cert["Z"])) / float(cert["C"])
-        print(f"centers: distance + second radius = {d:.3e}, the first box's zero is unique within {unique:.3e}")
-        if not d < unique:
+        d, (small, large) = distance(first, second), sorted((float(cert["radius"]), float(cert2["radius"])))
+        print(f"centers: distance {d:.3e}, radii {small:.3e} and {large:.3e}: one ball lies in the other if {d + small:.3e} is below the larger")
+        if not d + small < large:
             bad.append("the second center may be another solution")
     for b in bad[:6]:
         print(" ", b)
