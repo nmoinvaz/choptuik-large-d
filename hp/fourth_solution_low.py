@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Delta of the fourth echoing solution below D 46 (#1326), from the states in the raw-data folder I1326-fourth-macm3.
+With --sol=5 the same for the fifth, from I1326-fifth-dh170.
 
     python3 fourth_solution_low.py ham RAW/I1326-fourth-macm3 [--threads=2] [--mutate=swap]
     python3 fourth_solution_low.py table RAW/I1326-fourth-macm3 --csv=data/fourth_solution_low.csv
     python3 fourth_solution_low.py table RAW/I1326-fourth-macm3 --check=data/fourth_solution_low.csv [--mutate=bump]
+    python3 fourth_solution_low.py table RAW/I1326-fifth-dh170 --sol=5 --csv=data/fifth_solution_low.csv
 
 `ham` needs the hp build (hpkernel); it writes <state>.ham.json beside each form-S state on 48 points or more: form A's
 segment residual in double-double with a slaved. `table` needs mpmath only.
@@ -130,9 +132,9 @@ def table(raw):
     return rows
 
 
-def cells(p):
+def cells(p, sol="4"):
     seconds = "" if p["seconds"] is None else f"{p['seconds']:.0f}"
-    return ["4", mp.nstr(p["D"], 17), mp.nstr(p["Delta"], 20), p["form"], str(p["M"]), p["error"], p["constraint"], seconds,
+    return [sol, mp.nstr(p["D"], 17), mp.nstr(p["Delta"], 20), p["form"], str(p["M"]), p["error"], p["constraint"], seconds,
             str(p["kf"]), str(p["kc"]), str(p["node"]), str(p["ks"]), p.get("grade") or ("start" if p["M"] < 48 else "value")]
 
 
@@ -184,6 +186,7 @@ def main():
     pos = [a for a in sys.argv[1:] if not a.startswith("--")]
     opt = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--"))
     mp.dps = 40
+    sol = opt.get("sol", "4")
     cmd, raw = pos
     if cmd == "ham":
         return ham(raw, int(opt.get("threads", 2)), opt.get("mutate") == "swap")
@@ -196,7 +199,7 @@ def main():
         mid[len(mid) // 2]["walk"] += mp.mpf("1e-6")
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
-    w.writerows([COLS, *map(cells, rows)])
+    w.writerows([COLS, *(cells(p, sol) for p in rows)])
     fail = 0
     for form, D, miss in out_of_line(rows, mp.mpf(opt.get("bar", "1e-7"))):
         print(f"out of line: {form} D {D} is {miss:+.1e} from its neighbours")
