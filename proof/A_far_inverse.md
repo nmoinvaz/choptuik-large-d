@@ -1,4 +1,4 @@
-# An explicit inverse of the far operator, and what else stops the certificate below D 60 (#89, #361)
+# An explicit inverse of the far operator, and what else stops the certificate below D 100 (#89, #361)
 
 Status words as in [AGENTS.md](../AGENTS.md). Numbers are *numerical evidence* (float64,
 `solver/inner_conv/far_inverse.py`, `far_whole.py`, states of `conv.py`) unless a status word says otherwise. Nothing
@@ -6,23 +6,38 @@ here is a certificate.
 
 ## Verdict
 
-**The explicit inverse removes the far operator as the obstacle at D 60 (r 0.04) and D 50 (r 0.055), but the certificate
-still does not close below D 100 in the present program: the block of the near powers and the norms around it fail for
-reasons the inverse does not touch.**
+**The explicit inverse removes the far operator as the obstacle at D 60 (r 0.04) and D 50 (r 0.055). The certificate
+does not close there in the present program. At D 60, ρ 41/1024 the terms that fail are cuts of the harmonic range, each
+of the form |X'A| · Op · e^(−σk) with σ = 0.15, not rounding, so D 60 is not excluded. What is missing is listed at the
+end of this section.**
 
 - *Far operator.* Replacing the identity on the far space by the inverse A of its leading part brings the largest column
   of I − A(I − K) from 1.09 (A = I, D 60, r 0.04, J 90) to 0.13 with the Wiener–Hopf inverse with frozen multipliers
   (V2c) and to 0.033 with the exact dense inverse of the leading part (V3). Table 1. At D 40 it needs J ≥ 150 and r ≥
   0.055.
-- *Block.* The two smallest singular values of the Jacobian of the near block are 1.5e-11 and 5.3e-11 at D 60, ρ 0.04.
-  They do not depend on M (section 4). So |X'| is 1.7e10, and it multiplies every rounding term of nk_point.py: block
-  13826, next 9.2e5, wide(M2 141) 661 (`data/far_whole_runs.csv`). The true float64 residual |X'V − 1| of the same
-  matrices is at most 8.0e-5. So these terms are a precision and size cost: V would have to be known to far better than
-  float64, and the wide column needs M2 near 185 (an extrapolation of the wide column, section 4).
+- *Block.* The two smallest singular values of the Jacobian of the near block are 1.5e-11 and 5.3e-11 at D 60, ρ 0.04,
+  for every M (section 4), so |X'| is 1.7e10 and |X'A| is 5.3e8. The float64 residual |X'V − 1| of the block columns is
+  at most 8.0e-5. With `--exact_rounding=1 --tol=1e-14` (row `exact_tol1e-14` of `data/far_whole_runs.csv`; terms by
+  `far_whole.py save … --parts=1`, log `k/fc60_p.log` of the raw folder I89-farinv-dh370) err falls from 6.96 to 0.0152,
+  of which 0.0149 is |X'A| · Op · 1e-13, a constant in errf; the err of the matrices' tolerance (2e-9) was the rest. The
+  gap to float64 rounding is 0.34 in err (7.30 against 6.96 at tol 2e-9). Block (13818) and next (9.2e5) are the term
+  |X'A| · Op · e^(−σk) of the harmonics that leave the box (k = 2Lm + 2 − m − M, Lm 91): 13820 and 9.2e5. It is linear in
+  |X'A|, and σ = 0.15 is the largest weight whose norms contract. By that formula, not run, Lm near 127 (block) and 141
+  (next) bring them below 0.3. High falls from 8.28 to 1.34, its terms being the far operator with A = I (0.0231 · 57.4)
+  and err. Wide is its landing term (1.06e8 at M2 61, 651 of 654 at M2 141), linear in |X'A| and σ-limited the same way:
+  M2 near 192 by extrapolation.
 - *Radius.* The smallest singular value rises by a factor of 47 from ρ 0.040 to 0.045 at D 60, and is 5.8e-7 at 0.065.
   But the machinery does not run there: the contraction number of the E equation (State) is 1.06 at ρ 51/1024
   (`data/far_whole_q.csv`), and the near norms stop contracting at 0.047 (Op 983, block and next "inf"). Op_eff of
   A_FINITE_D_LOW.md puts the best ρ at 0.040 for the same reason.
+
+*What a certificate at D 60 still needs*, none of it run:
+1. Harmonic ranges Lm near 141 and M2 near 192. The terms of the table then add up to block 0.49 and next 0.74 with
+   exact rounding, and about 0.34 more each in float64, so next needs Lm a little larger or a double-double block.
+2. The far inverse as part of the bound, with the varying multipliers of section 3 bounded. High is 1.34 with A = I.
+3. The second-order condition 2 Z₂ R < (1 − Z)², which was not computed. R is 1.5e-3 with a float64 center, and Z₂
+   carries the factor |X'A| = 5.3e8. If the rest of Z₂ is of order one or more, R has to fall by six orders of magnitude
+   or more: a double-double center, and more powers and harmonics in it.
 
 So the lowest D for the present form is not decided by the far symbol alone; the inverse is necessary and not
 sufficient. Weighted ℓ² (A_FINITE_D_LOW.md section 5) takes the far column below 1 without an inverse (0.60 at D 60,
@@ -43,9 +58,9 @@ where κ(q,ν) = (1 + e(2q+1))/(2q+1+iνω) · 2q/(2q+iνω) → e as q → ∞,
 ## 2. Lemma 1 (frozen κ): the inverse of 1 − κ c²/x
 
 *Hypotheses.* 𝒜 = ℓ¹(odd and even harmonics) with convolution: a commutative Banach algebra whose characters are the
-points of the circle of τ. Let c² = Σ g_k x^k with g_k ∈ 𝒜 (k ≥ 0), κ a complex number, and (H1) |κ| sup_τ |c(x,τ)|² < 1
-for |x| = 1 (the cone condition; with x = u/r this is e·sup|c|²/r < 1 for κ = e); (H2) the equation x_h = κ g(x_h) has a
-solution x_h ∈ 𝒜 with ‖x_h‖_𝒜 < 1.
+points of the circle of τ. Let c² = Σ g_k x^k with g_k ∈ 𝒜 (k ≥ 0) and Σ‖g_k‖_𝒜 < ∞ (so c² ∈ W₊ and the g_k sum
+absolutely), κ a complex number, and (H1) |κ| sup_τ |c(x,τ)|² < 1 for |x| = 1 (the cone condition; with x = u/r this is
+e·sup|c|²/r < 1 for κ = e); (H2) the equation x_h = κ g(x_h) has a solution x_h ∈ 𝒜 with ‖x_h‖_𝒜 < 1.
 
 *Statement.* T(f) = (f_{p−q})_{p,q ≥ 0} on ℓ¹(ℕ; 𝒜) for f = Σ f_k x^k, f_k ∈ 𝒜. Then x − κ g(x) = (x − x_h) k(x), k ∈ W₊
 = ℓ¹(ℕ; 𝒜), k is invertible in W₊, and T(1 − κ c²/x) is invertible with
@@ -124,12 +139,13 @@ at D 60, M 33, J 84, M2 61 (`data/far_whole_runs.csv`):
 
 | ρ | \|X'\| | err | block | next | high (A = I) | wide(M2 141) |
 |---|---|---|---|---|---|---|
-| 41/1024 | 1.7e10 | 7.3 | 13826 | 9.2e5 | 8.28 | 661 |
+| 41/1024, tol 2e-9 | 1.7e10 | 7.3 | 13826 | 9.2e5 | 8.28 | 661 |
+| 41/1024, tol 1e-14 | 1.7e10 | 0.015 | 13818 | 9.2e5 | 1.34 | 654 |
 | 48/1024 | 2.8e8 | 0.35 | inf | inf | 1.94 | 6.8e7 |
 
 `far_whole.py sv` (exit 0; `--mutate=pin` exits 1): the top singular values of X' are 2.1e10 and 6.9e9 and the residual
-|X'V − 1| of the saved matrices is at most 8.0e-5 (median 3.2e-10), so the inverse of the block is good and its rounding
-bound is what fails.
+|X'V − 1| of the saved matrices is at most 8.0e-5 (median 3.2e-10), so the inverse of the block is good. The terms that fail
+are truncation terms, not rounding (verdict).
 
 ## 5. What the inverse would give for high powers
 
