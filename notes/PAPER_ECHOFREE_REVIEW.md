@@ -459,7 +459,7 @@ I read the changed places only. *Yes* means that the new text is right as it sta
 | 17 zeros of S(n) up to D = 42, none in the set (Section 5) | yes, by my own code: 17 zeros for 4 < n <= 40, and at each the two solutions at k = 1 differ |
 | Appendix F, item 4: M >= 128 + pi n/2 | yes |
 | Appendix F, item 4: abs(h_c + 1) <= exp(Re(omega - omega_b))/4 + C/d | yes |
-| "all 996 cases were run again" (Section 6) | not shown: `no_echo_whole_D.csv` was last committed before the correction. The new terms are too small to change its three decimals |
+| "all 996 cases were run again" (Section 6) | yes, on the author's word (a sprite, 19:05 UTC); I have not seen that log. It fits: the corrected program is on main (79e530b14), the table there is the same file, and the doubled terms are below 1e-28 |
 | page 7 holds seven lines, page 15 half a list | the page break before Appendix A costs a page |
 
 **Why item 4 is right.** Left of omega_b the integral equation reads e(omega) = e(omega_b) e^(omega - omega_b) + the
@@ -504,6 +504,17 @@ the sentence:
 + tip, where the two solutions differ. So there is no exception with $n\ge996$. There is none with $n\le4$ by part (a) and
 + Proposition~\ref{prop:late}.\qed
 ```
+
+## Third reading: 778ee8ba0
+
+Diffs A to D are in the source as I wrote them. Three things are left, none in the mathematics:
+
+1. **The PDF is older than the source.** `echofree.pdf` was last committed at 0e025f07b, so it lacks diffs B, C and D.
+2. **Figure 2 still has the old axis label.** The label was changed in `plot_rough_part.py`, but `rough_part.svg` and
+   `rough_part.pdf` were last committed at fcd0d272d and say "C(N), coefficient of the term that is not smooth".
+3. **The branch holds the uncorrected ball program.** On wip/paper-echo-free `no_echo_whole_D.py` counts the new terms
+   once, while Appendix C, item 3 says twice. The corrected program is 79e530b14 on main. Rebase the branch on main
+   before the paper is read against its programs. The table does not change.
 
 ## A sentence for Section 6
 
