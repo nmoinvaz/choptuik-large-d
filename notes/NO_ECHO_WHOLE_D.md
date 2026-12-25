@@ -97,7 +97,7 @@ bottom line with a total error below π/4 = 0.7853. Then Im ψ = −Im F/(1 + w)
 stated above. By the section above the late a_j have the same sign, so S(n) ≠ 0.
 
 1. *From the tip along the ray* arg s = π/4 to |s| = 4.5 (`ray`, ball arithmetic: Taylor steps of order 10 with a proved
-   remainder). In 128 pieces of 0 ≤ ε ≤ 0.0317, |Θ − π/4| ≤ 0.2686 (`no_echo_tip.csv`).
+   remainder). In 128 pieces of 0 ≤ ε ≤ 0.0317, |Θ − π/4| ≤ 0.2685 (`no_echo_tip.csv`).
 2. *No singular point on the way* (`sector`, ball arithmetic). Item 1 follows the solution from s = 3.4 on the real axis
    to the tip and out along the ray. The contraction gives it on the outer region. The two are one function if the
    sector 0 ≤ arg s ≤ π/4 holds no singular point. Let G = {s⁴/4 = x + iy, −36 ≤ x ≤ 24, 0 ≤ y ≤ 22}. Its edges x = 24,
@@ -127,7 +127,7 @@ stated above. By the section above the late a_j have the same sign, so S(n) ≠ 
    - C8: the rate of h_c − h_1 is 1 + 9A − B + E with |E| ≤ 24.53/|ω|². The first terms are the derivative of ω + (9/2)
      ln z − ½ ln ζ.
    - C9: ∫|E||dω| ≤ 24.53 (1/84.6 + 2/(πn)) ≤ 0.3057.
-   - C10: 0.2686 + 0.3057 = 0.5743 < 0.7853. ∎
+   - C10: 0.2685 + 0.3057 = 0.5742 < 0.7853. ∎
 
 Item 3 is not done in balls: the path has a length of about 3n and n is unbounded. The part `far` follows it in floats
 at n = 1000 and 3000. The phase gained there is +0.0120 and +0.0069. Im h_c on the bottom line is 0 to 1e-14, as it must

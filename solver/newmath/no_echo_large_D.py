@@ -67,9 +67,11 @@ def koebe():
 def phase(lam, ka, R=4.0):
     n = lam * (1 + ka) / ka; L = n * ka / 2; N = n / 2 + L; ds = lambda s: s * (s + ka) / (L * (s - 1))
     def inverse(w, s):
+        old = np.inf
         for _ in range(80):
             d = (N * np.log1p((s - 1) / (1 + ka)) - n / 2 * np.log1p(s - 1) - w) * ds(s); s -= d
-            if abs(d) < 1e-14 * abs(s): return s
+            if abs(d) < 1e-14 * abs(s) or old <= abs(d) < 1e-11 * abs(s): return s
+            old = abs(d)
         raise RuntimeError("no inverse")
     def rhs(s, f): c = (s + ka) / (1 + ka); return c / (lam * (s - 1)**2) * (1 + f) + f / (1 + 2 * s * f + s * s * f * f / c)
     def go(w0, y, w1, G): d = w1 - w0; return solve_ivp(lambda t, y: [d * v for v in G(y)], (0, 1), y, method="DOP853", rtol=1e-12, atol=1e-16).y[:, -1]
