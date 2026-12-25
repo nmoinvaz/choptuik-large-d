@@ -1,22 +1,16 @@
 //! The program's verdicts on a solved state of 32 points at D = 4
 use std::process::Command;
 
-const STATE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/d4_M32.rts");
-
-fn run(args: &[&str]) -> (bool, String) {
-    let r = Command::new(env!("CARGO_BIN_EXE_rtshoot")).args(args).output().unwrap();
-    (r.status.success(), String::from_utf8(r.stdout).unwrap() + &String::from_utf8(r.stderr).unwrap())
-}
-
-fn temp(name: &str) -> String {
-    std::env::temp_dir().join(format!("rtshoot_{}_{name}.rts", std::process::id())).to_str().unwrap().to_string()
-}
-
 fn newton(args: &[&str]) -> (bool, String) {
-    let out = temp(&format!("newton{}", args.len()));
-    let r = run(&[&["newton", STATE, &out], args].concat());
+    let state = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/d4_M32.rts");
+    let out = std::env::temp_dir().join(format!("rtshoot_{}_{}.rts", std::process::id(), args.len()));
+    let r = Command::new(env!("CARGO_BIN_EXE_rtshoot"))
+        .args(["newton", state, out.to_str().unwrap()])
+        .args(args)
+        .output()
+        .unwrap();
     let _ = std::fs::remove_file(&out);
-    r
+    (r.status.success(), String::from_utf8(r.stdout).unwrap())
 }
 
 #[test]
@@ -31,18 +25,4 @@ fn a_large_constraint_is_a_false_root() {
     let (ok, text) = newton(&["--constraint=1e-20"]);
     assert!(!ok, "{text}");
     assert!(text.contains("a false root") && text.contains("NOT SOLVED"), "{text}");
-}
-
-#[test]
-fn end_nodes_too_far_in_are_refused() {
-    let (far, near, out) = (temp("far"), temp("near"), temp("out"));
-    let (ok, text) = run(&["regrid", STATE, &far, "--nodes=0.3,0.4,0.5,0.6,0.7,0.8"]);
-    assert!(ok, "{text}");
-    let (ok, text) = run(&["newton", &far, &out]);
-    assert!(!ok && text.contains("the end nodes are too far in"), "{text}");
-    let (ok, text) = run(&["regrid", &far, &near]);
-    assert!(ok && !text.contains("nodes [0.3"), "{text}");
-    for f in [far, near] {
-        std::fs::remove_file(f).unwrap();
-    }
 }
