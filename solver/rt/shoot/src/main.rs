@@ -1572,7 +1572,7 @@ fn run() -> Result<bool, String> {
         "step", "min_step", "max_step", "var", "order", "theta", "err", "jump", "constraint", "constraint_ratio", "top", "Ms",
         "tail", "kmax", "ks_max", "steps", "ends_in", "keep", "fix", "near", "slope", "det", "vars", "root",
         "rates", "tol", "scan", "box", "trend", "beyn", "out", "vectors", "refine", "poly", "poly_bar", "span", "lu",
-        "harm", "cut", "weak", "sweeps", "last", "chord", "perturb", "stage", "dirs", "by",
+        "harm", "cut", "center_top", "weak", "sweeps", "last", "chord", "perturb", "stage", "dirs", "by",
     ];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
         return Err(format!("unknown option --{k}"));
