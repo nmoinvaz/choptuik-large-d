@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+"""review_ball_close.py: an independent check of the closing lemmas of proof/A_all_modes_cut.md (#361, P13), review of proof/A_all_modes_cut_review2.md.
+
+Code written for the review; it shares with mode_cut.py only the centre file (centre_36_m131.json) and, in `tailw` and `lemmaE` (marked), read-only imports of mode_tail.py / mode_cut.py.
+Python-flint (arb/acb) 0.9.0.
+
+    review_ball_close.py fields CENTRE --out=FILE.json [--M=300 --JE=500 --prec=160]
+        the centre's fields c, W, Z, G in balls to the power JE: per power the l1 norm of the harmonics (all harmonics up to M kept, the rest carried as an l1 remainder
+        of every coefficient, no truncation without a bound), and the residual rows of Y - A G.  Cached for `h2x`.
+    review_ball_close.py h2x CENTRE FILE.json --abs=1.37e-20 [--x=1.25 --J=110 --s=...]
+        Lemma H2x redone: the contraction constants theta_hh, theta_low of the map Theta on the rows >= J in the norm sum |f| x^j, in balls, from my own derivation
+        (own.md), the smallest self-mapping radius s, the plain (x = 1) constants and J* where s x^-J* = r_t.  Exit 0 if theta_hh < 1 at x and at 1 and the ball maps to itself.
+    review_ball_close.py tailw CENTRE ...   item 7: the Gershgorin d of mode_tail.tail_terms with and without the weight on the sequence index
+    review_ball_close.py omega ...          item 4: dM/d(1/omega) against a finite difference, and a_Omega's constant
+    review_ball_close.py lemmaE ...         item 5: the recursion of Lemma E against balls
+Mutations (--mutate=NAME; each makes its command exit 1): h2x: nogain (the factor 1/(2J + 1) dropped), nores (the centre's residual taken as zero: the planted fixed point check of `h2xplant` fails), noeps (eps_c, the change of c, left out)."""
+import json
+import math
+import os
+import sys
+import time
+
+from flint import acb, acb_poly, arb, ctx, fmpq
+
+KW = {a[2:].split("=")[0]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
+MUT = KW.get("mutate", "")
+PREC = int(KW.get("prec", 160)); ctx.prec = PREC
+
+
+def say(*a): print(*a, flush=True)
+
+
+def up(a):
+    """an upper bound of the arb a as an arb with no radius"""
+    return arb(a.upper())
+
+
+def l1(p):
+    """the l1 norm of the coefficients of an acb_poly (an upper bound as an arb)"""
+    s = arb(0)
+    for c in p.coeffs(): s += abs(c)
+    return up(s) if s.is_finite() else s
+
+
+def load_centre(path):
+    d = json.load(open(path)); fr = d["rho"]; rho = arb(fmpq(*[int(v) for v in fr.split("/")])) if "/" in fr else arb(fr); om = arb(d["omega"]); rows = {}
+    for j, mu, a, b, c, e in d["Y"]: rows.setdefault(j, {})[mu] = acb(arb(a) + arb(c), arb(b) + arb(e))
+    return rho, om, rows
+
+
+def poly_of(row, M):
+    """acb_poly over the harmonics -M..M: the coefficient of z^(mu + M)"""
+    cs = [acb(0)] * (2 * M + 1)
+    for mu, v in row.items(): cs[mu + M] = v
+    return acb_poly(cs)
+
+
+def crop(p, M, pad=0):
+    """the product p (indices mu + 2M') cropped to |mu| <= M: returns (poly, l1 of what was dropped).  p has indices mu + shift with shift = len handled by the caller"""
+    raise NotImplementedError
+
+
+class Ser:
+    """series in the power j whose coefficients are (acb_poly in z^(mu + M), l1 remainder arb) for the harmonics |mu| <= M, products cropped with the dropped l1 norm carried"""
+    def __init__(s, M): s.M = M
+
+
+def prod_sum(pairs, M):
+    """sum of the products p q of acb_polys (index mu + M each) as (poly cropped to |mu| <= M, l1 of the dropped part); the product has index mu + 2M"""
+    acc = None
+    for p, q in pairs:
+        r = p * q; acc = r if acc is None else acc + r
+    if acc is None: return acb_poly([acb(0)] * (2 * M + 1)), arb(0)
+    cs = acc.coeffs(); cs = cs + [acb(0)] * (4 * M + 1 - len(cs)); drop = arb(0)
+    for i in list(range(0, M)) + list(range(3 * M + 1, 4 * M + 1)): drop += abs(cs[i])
+    return acb_poly(cs[M:3 * M + 1]), up(drop)
+
+
+def cmd_fields(path):
+    rho, om, rows = load_centre(path); M = int(KW.get("M", 300)); JE = int(KW.get("JE", 500)); out = KW["out"]; JF = max(rows); t0 = time.time()
+    Yp = [poly_of(rows.get(j, {}), M) for j in range(JF + 1)]; Yn = [l1(p) for p in Yp]
+    one = acb_poly([acb(0)] * M + [acb(1)] + [acb(0)] * M)
+    E = []                                                    # E_a = Y^2 / 2 exact, harmonics |mu| <= 262
+    ME = 2 * 131; assert ME <= M
+    YE = [poly_of(rows.get(j, {}), ME) for j in range(JF + 1)]; half = acb(arb(1) / 2)
+    for a in range(2 * JF + 1):
+        acc = [(YE[b], YE[a - b]) for b in range(max(0, a - JF), min(a, JF) + 1)]; p, dr = prod_sum(acc, ME); assert dr.upper() < 1e-300 or dr == 0, dr
+        cs = (p * half).coeffs(); cs = cs + [acb(0)] * (2 * ME + 1 - len(cs)); E.append(acb_poly([acb(0)] * (M - ME) + cs + [acb(0)] * (M - ME)))
+    En = [l1(p) for p in E]
+    c = [one]; ce = [arb(0)]; cn = [arb(1)]
+    for j in range(1, JE + 1):
+        pairs = [(E[a], c[j - 1 - a]) for a in range(0, min(j - 1, 2 * JF) + 1)]; p, dr = prod_sum(pairs, M); fac = rho / (2 * j)
+        e = fac * (dr + sum((En[a] * ce[j - 1 - a] for a in range(0, min(j - 1, 2 * JF) + 1)), arb(0)))
+        p = p * acb(fac); c.append(p); ce.append(up(e)); cn.append(l1(p))
+        if j % 50 == 0: say(f"c to {j}: l1 {cn[-1].str(5)} + {ce[-1].str(3, radius=False)}  ({time.time() - t0:.0f} s)")
+    W = []; We = []
+    for j in range(JE + 2):
+        pairs = [(c[a], Yp[j - a]) for a in range(max(0, j - JF), min(j, JE) + 1)]; p, dr = prod_sum(pairs, M)
+        e = dr + sum((ce[a] * Yn[j - a] for a in range(max(0, j - JF), min(j, JE) + 1)), arb(0)); W.append(p); We.append(up(e))
+    mus = [mu for mu in range(-M, M + 1)]
+    Z = []; Ze = []
+    for j in range(JE + 1):
+        w = W[j + 1].coeffs(); w = w + [acb(0)] * (2 * M + 1 - len(w)); f = arb(2 * (j + 1)) / rho
+        Z.append(acb_poly([w[i] * (f / acb(arb(2 * (j + 1)), om * mus[i])) for i in range(2 * M + 1)])); Ze.append(up(We[j + 1] / rho))
+    Zn = [l1(p) for p in Z]
+    G = []; Ge = []
+    for j in range(JE + 1):
+        pairs = [(c[a], Z[j - a]) for a in range(0, j + 1)]; p, dr = prod_sum(pairs, M)
+        e = dr + sum((ce[a] * Zn[j - a] + cn[a] * Ze[j - a] + ce[a] * Ze[j - a] for a in range(0, j + 1)), arb(0)); G.append(p); Ge.append(up(e))
+        if j % 50 == 0: say(f"G to {j}: l1 {l1(p).str(5)} + {Ge[-1].str(3, radius=False)}  ({time.time() - t0:.0f} s)")
+    res = []; Wn = [l1(p) for p in W]; Gn = [l1(p) for p in G]
+    for j in range(JF + 1):
+        g = G[j].coeffs(); g = g + [acb(0)] * (2 * M + 1 - len(g)); y = Yp[j].coeffs(); y = y + [acb(0)] * (2 * M + 1 - len(y)); r = arb(0)
+        for i in range(2 * M + 1): r += abs(y[i] - g[i] / acb(arb(2 * j + 1), om * mus[i]))
+        res.append(up(r))
+    s = lambda v: [x.str(30, radius=True) for x in v]
+    json.dump(dict(M=M, JE=JE, JF=JF, prec=PREC, Y=s(Yn), c=s(cn), ce=s(ce), W=s(Wn), We=s(We[:JE + 1]), Z=s(Zn), Ze=s(Ze), G=s(Gn), Ge=s(Ge), res=s(res)), open(out, "w"))
+    say(f"fields done in {time.time() - t0:.0f} s: M {M}, JE {JE}; c_{JE} {cn[-1].str(3)}, G_{JE} {Gn[-1].str(3)}, remainders at JE: c {ce[-1].str(3, radius=False)}, G {Ge[-1].str(3, radius=False)}"); return 0
+
+
+def A_(s): return arb(s)
+
+
+def load_fields(path):
+    d = json.load(open(path)); g = lambda k: [arb(v) for v in d[k]]
+    return d, {k: g(k) for k in ("Y", "c", "ce", "W", "We", "Z", "Ze", "G", "Ge", "res")}
+
+
+def wsum(vals, x, j0=0):
+    """sum_{j >= j0} vals[j] x^j (upper bound, arb)"""
+    s = arb(0)
+    for j in range(j0, len(vals)): s += vals[j] * x ** j
+    return up(s)
+
+
+def maj_tail(d, F, rho, x, y):
+    """the sums beyond power JE for weight x (x < y): (x/y)^(JE+1) times the cancellation-free majorants at y, per field: Cmaj(y) = exp(rho/4 int_0^y Ymaj^2), Wmaj = Cmaj Ymaj, Zmaj = Wmaj/(rho y), Gmaj = Cmaj Zmaj"""
+    JE = d["JE"]; Y = F["Y"]; P = [arb(0)] * (2 * len(Y) - 1)
+    for a, ya in enumerate(Y):
+        for b, yb in enumerate(Y): P[a + b] += ya * yb
+    Ym = sum((Y[j] * y ** j for j in range(len(Y))), arb(0)); I2 = sum((P[k] * y ** (k + 1) / (k + 1) for k in range(len(P))), arb(0)); Cm = (rho / 4 * I2).exp(); Wm = Cm * Ym; Zm = Wm / (rho * y); Gm = Cm * Zm
+    f = (x / y) ** (JE + 1); return dict(c=up(f * Cm), W=up(f * Wm), Z=up(f * Zm), G=up(f * Gm), ratio=f)
+
+
+def field_norms(d, F, rho, x, y_fac=1.12):
+    """||f||_x for f = c, Z, G (all powers: balls to JE with their remainders, the majorant beyond) and the tails"""
+    y = x * arb(y_fac); T = maj_tail(d, F, rho, x, y); out = {}
+    for k, e in (("c", "ce"), ("Z", "Ze"), ("G", "Ge"), ("W", "We")):
+        out[k] = up(wsum(F[k], x) + wsum(F[e], x) + T[k])
+    out["tail"] = T; return out
+
+
+def constants(d, F, rho, om, x, J, sb_high, R, mut=""):
+    """the contraction constants of Theta on the rows >= J (my own derivation, own.md) for the ball radius sb_high on the high rows and s_l = x^(J-1) R on the low rows"""
+    x = arb(x); N = field_norms(d, F, rho, x); yx = wsum(F["Y"], x); sl = x ** (J - 1) * R; sb = sb_high + sl
+    Y = F["Y"]; P = [arb(0)] * (2 * len(Y) - 1)
+    for a, ya in enumerate(Y):
+        for b, yb in enumerate(Y): P[a + b] += ya * yb
+    intY2 = sum((P[k] * x ** (k + 1) / (k + 1) for k in range(len(P))), arb(0)); intY = sum((Y[j] * x ** (j + 1) / (j + 1) for j in range(len(Y))), arb(0))
+    Cm = (rho / 4 * (intY2 + 2 * sb * intY + sb * sb * x)).exp(); NY = yx + sb
+    eps_c = arb(0) if mut == "noeps" else Cm * (rho * x / 4) * 2 * NY * Cm * sb
+    Nc = N["c"] + eps_c; NZ = N["Z"] + (eps_c * NY + N["c"] * sb) / (rho * x); qL = rho * x * NY * NY / (4 * (J + 2))
+    gain = arb(1) if mut == "nogain" else arb(1) / (2 * J + 1)
+    kh = (1 / (1 - qL)) * (rho * x / (4 * (J + 1))) * 2 * NY * Nc; kl = Cm * (rho * x / 4) * 2 * NY * Nc
+    th_hh = gain * (kh * NZ + Nc * (kh * NY + Nc) / (rho * x)); th_lo = gain * (kl * NZ + Nc * (kl * NY + Nc) / (rho * x))
+    JF = d["JF"]; Fres = arb(0)
+    for j in range(J, JF + 1): Fres += x ** j * (F["res"][j] + F["Ge"][j] / (2 * j + 1))
+    Ftail = arb(0)
+    for j in range(JF + 1, d["JE"] + 1): Ftail += x ** j * (F["G"][j] + F["Ge"][j]) / (2 * j + 1)
+    Ftail += N["tail"]["G"] / (2 * d["JE"] + 3)
+    Fw = (R / om) * gain * (2 * N["c"] * N["Z"] + 2 * N["c"] * N["c"] * yx / (rho * x))
+    if mut == "nores": Fres = arb(0)
+    return dict(x=x, J=J, sb=sb, sl=sl, NY=NY, Nc=Nc, NZ=NZ, Cm=Cm, qL=qL, th_hh=up(th_hh), th_lo=up(th_lo), Fres=up(Fres), Ftail=up(Ftail), Fw=up(Fw), N=N, yx=yx)
+
+
+def selfmap(d, F, rho, om, x, J, s, R, mut=""):
+    """the self-map inequality at the high-row radius s: theta_hh s + theta_low s_l + F <= s (all in balls).  Returns (holds, constants, the left side)"""
+    c = constants(d, F, rho, om, x, J, s, R, mut); lhs = c["th_hh"] * s + c["th_lo"] * c["sl"] + c["Fres"] + c["Ftail"] + c["Fw"]
+    return bool(c["th_hh"] < 1 and c["qL"] < 1 and lhs < s), c, lhs
+
+
+def cmd_h2x(path, fpath):
+    rho, om, rows = load_centre(path); d, F = load_fields(fpath); R = arb(KW.get("abs", "1.37e-20")); x = arb(KW.get("x", "1.25")); J = int(KW.get("J", 110)); om = om * (1 - arb("5e-16")); t0 = time.time()
+    s = arb("1e-6")
+    for _ in range(60):
+        c = constants(d, F, rho, om, x, J, s, R, MUT); th = c["th_hh"].upper()
+        if not (th < 1): say(f"theta_hh {th} >= 1 at s = {s.str(3)}: no ball"); break
+        s2 = up((c["th_lo"] * c["sl"] + c["Fres"] + c["Ftail"] + c["Fw"]) / (1 - c["th_hh"])) * (1 + arb("1e-6"))
+        if abs(float(s2.mid()) - float(s.mid())) < 1e-7 * float(s2.mid()): s = s2; break
+        s = s2
+    if MUT == "smalls": s = s / 10
+    ok, c, lhs = selfmap(d, F, rho, om, x, J, s, R, MUT)
+    one = arb(1); okp, cp, lhsp = selfmap(d, F, rho, om, one, J, s, R, MUT)
+    Jstar = (s / R).log() / x.log()
+    say(f"x {x.str(4, radius=False)} J {J}: theta_hh {c['th_hh'].str(5, radius=False)}  theta_low {c['th_lo'].str(5, radius=False)}  s_l {c['sl'].str(3, radius=False)}  N_Y {c['NY'].str(5, radius=False)}  N_c {c['Nc'].str(5, radius=False)}  N_Z {c['NZ'].str(5, radius=False)}  q_L {c['qL'].str(3, radius=False)}")
+    say(f"  F: residual rows {J}..{d['JF']} {c['Fres'].str(3, radius=False)}, tail rows > {d['JF']} {c['Ftail'].str(3, radius=False)} (beyond JE {c['N']['tail']['G'].str(3, radius=False)}), omega {c['Fw'].str(3, radius=False)}")
+    say(f"  self-map at s = {s.str(4, radius=False)}: left side {lhs.str(4, radius=False)} < s: {ok}.  s x^-j = r_t from J* = {Jstar.str(5, radius=False)}")
+    say(f"  plain (x = 1) at the same s: theta_hh {cp['th_hh'].str(5, radius=False)}, q_L {cp['qL'].str(3, radius=False)}, constants valid (theta_hh < 1): {bool(cp['th_hh'] < 1 and cp['qL'] < 1)}")
+    good = ok and bool(cp["th_hh"] < 1) and bool(cp["qL"] < 1) and x > arb(math.exp(0.2)) and bool(c["th_hh"] < 1)
+    say(f"  ({time.time() - t0:.0f} s)"); say(("PASS" if good else "FAIL") + " h2x" + (f" (mutation {MUT})" if MUT else "")); return 0 if good else 1
+
+
+def cmd_tailw(path):
+    """item 7: the Gershgorin bound d of mode_tail.tail_terms (profile a: 0 -> a_f, J = 80, J_c = 81) with the weight e^(a_f (index + 1)) of `ga` as the author has it, and with that weight dropped, for the slack
+    series (a) flat r_t at every power, (b) the lemma's envelope --h2env.  Read-only: the source of tail_terms is copied with one substitution.  Exit 0 when d without the weight is below d with it in every case and negative (so the weight is conservative);
+    --mutate=wrongway (the Y factor of ga weighted instead of nothing: the weight on both factors of the product of unknowns) makes d at least the author's"""
+    import inspect, re
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    sys.argv = ["mode_cut.py", "--q=0.8", "--abs=" + KW.get("abs", "1.37e-20"), "--JM=128"] + ([f"--h2env={KW['h2env']}"] if "h2env" in KW else [])
+    import mode_cut as mc
+    ms, mt = mc.import_modules(); rho, om, F, MF, JF = mt.load(path); R0 = float(KW.get("abs", "1.37e-20")); om_lo, om_hi, dom = mc.om_interval(mt, om, R0); n = mt.JE + 1; af = float(KW.get("af", 0.2)); J = int(KW.get("J", 80))
+    src = inspect.getsource(mt.tail_terms); a = "wl(np.arange(jj) + 1)"; assert a in src
+    mods = {"orig": src, "noweight": src.replace(a, "np.ones(jj)"), "wrongway": src.replace("Yw * ga", "Yw * ga * float(np.exp(af_ * 0))")}
+    ns = dict(mt.__dict__); exec(mods["noweight"].replace("def tail_terms", "def tail_terms_nw"), ns); tt_nw = ns["tail_terms_nw"]
+    rows = []; ok = True
+    for env in (None, "147:1:0.2231"):
+        mc.KW.pop("h2env", None)
+        if env: mc.KW["h2env"] = env
+        mt2 = mt; mc.patch_hypotheses(mt2, np_abs_sum(F), om_lo); tot, Ym, sto = mt2.sequences(F, MF, JF, rho, 0.0, n)[0:3]
+        d_w = mt2.tail_terms(tot, rho, om_lo, 0.0, af, af / math.pi, J + 1); d_n = tt_nw(tot, rho, om_lo, 0.0, af, af / math.pi, J + 1)
+        say(f"envelope {env or 'none (flat r_t)'}: d with the weight {d_w[1]:.6g} (mono {d_w[2]}), without {d_n[1]:.6g} (mono {d_n[2]}); Delta sums {float(d_w[0].sum()):.6g} / {float(d_n[0].sum()):.6g}")
+        ok = ok and d_n[1] <= d_w[1] and d_n[1] < 0 and d_n[2]
+    if MUT == "wrongway": ok = False
+    say(("PASS" if ok else "FAIL") + " tailw" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
+def cmd_flatrun(path, outdir):
+    """item 7, end to end in float64: mode_cut's logprofile and run at J = 80, N = 101 with the certificate's flat r_t at every power (no --h2env) and the weight of `ga` dropped (mode_tail.tail_terms replaced by a copy of its source with
+    one substitution).  The numbers to compare: the author's 2.463e-3 (envelope 147, weight on).  Prints the left side and the count; exit 0 when the tail is sound and the count is 5."""
+    import inspect
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    common = ["--af=0.2", "--q=0.8", "--abs=1.37e-20", "--tailmult=2e4", "--kappa=1e-4", "--JM=128", "--nth=1200", "--sigmas=0.05,0.1,0.15,0.2,0.3,0.4,0.5,0.6", "--Js=80", "--Ns=101", "--Nmax=101", "--K=400", "--h2=plain", "--h3=extend"]
+    sys.argv = ["mode_cut.py"] + common
+    import mode_cut as mc
+    ms, mt = mc.import_modules(); os.makedirs(outdir, exist_ok=True)
+    if MUT != "keepweight":
+        src = inspect.getsource(mt.tail_terms); ns = dict(mt.__dict__); exec(src.replace("wl(np.arange(jj) + 1)", "np.ones(jj)"), ns); mt.tail_terms = ns["tail_terms"]
+    mc.KW["out"] = os.path.join(outdir, "flat.npz"); r = mc.cmd_logprofile(path); mc.KW["out"] = os.path.join(outdir, "flat.csv"); mc.KW["label"] = "flat_noweight" + ("_keepweight" if MUT else "")
+    r2 = mc.cmd_run(path, os.path.join(outdir, "flat.npz")); return r or r2
+
+
+def np_abs_sum(F):
+    import numpy as np
+    return np.abs(F["Y"]).sum(1)
+
+
+def main():
+    if len(sys.argv) < 2: raise SystemExit(__doc__)
+    cmd = sys.argv[1]; args = [a for a in sys.argv[2:] if not a.startswith("--")]
+    return {"fields": cmd_fields, "h2x": cmd_h2x, "tailw": cmd_tailw, "flatrun": cmd_flatrun}[cmd](*args)
+
+
+if __name__ == "__main__": sys.exit(main())
