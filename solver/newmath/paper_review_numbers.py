@@ -3,7 +3,7 @@
 members at D = infinity, the zeros and signs of S(n), the constant b = 0.91026 and the phase -0.0452 at n = 1000, the zeros of S(n)
 against the finite set of Theorem 3(b) (except) and the curve of Figure 2 (rough).
 
-  python3 solver/newmath/paper_review_numbers.py [rule] [inf] [zeros] [phase] [except] [rough]     exit 0 when all printed digits are right
+  python3 solver/newmath/paper_review_numbers.py [rule] [inf] [zeros] [phase] [except] [rough] [seventeen]   exit 0 when all printed digits are right
   python3 solver/newmath/paper_review_numbers.py phase --mutate eps               must exit 1
 """
 import cmath
@@ -18,7 +18,7 @@ import paper_review_members as M
 ctx.prec = 300
 B = 0.91026
 MUT = "eps" if "--mutate" in sys.argv else ""
-what = [a for a in sys.argv[1:] if a in ("rule", "inf", "zeros", "phase", "except", "rough")] or ["rule", "inf", "zeros", "phase", "except", "rough"]
+what = [a for a in sys.argv[1:] if a in ("rule", "inf", "zeros", "phase", "except", "rough", "seventeen")] or ["rule", "inf", "zeros", "phase", "except", "rough"]
 fails = []
 
 
@@ -291,6 +291,56 @@ if "rough" in what:
         c0 = 2 * c[1] - c[0]
         print(f"      N = {N}: C = {c0:+.3f}, plotted {fig:+.3f} ({100 * (fig / c0 - 1):+.0f}%), pole alone {-1 / (N - l):+.1f}")
         say((c0 > 0) == (fig > 0), f"N = {N}: same sign")
+
+# ---------------------------------------------------------------- every zero of S(n) with 4 < n <= 40
+if "seventeen" in what:
+    from scipy.integrate import solve_ivp
+    ctx.prec = 500
+    mp.mp.dps = 60
+
+    def late(n, J):
+        """a_1 .. a_J of (3.3)"""
+        an = arb(mp.nstr(n, 50))
+        t, s2 = [arb(0), arb(2), 4 / an - 1], [arb(0), arb(0), arb(4)]
+        for j in range(3, J + 1):
+            s2.append(M.dot(t[1:j], t[j - 1:0:-1]))
+            t.append(M.mid(-t[j - 1] + (M.dot(t[1:j], s2[j:1:-1]) * (j + 1) / 3 - s2[j]) / an))
+        return t
+
+    def Sv(n, J=560):
+        t = late(n, J)
+        js = [J - 30 * i for i in range(10)]
+        v = [mp.mpf(t[j].str(60, radius=False)) / ((4 / n) ** j * mp.gamma(j + 2 - n / 2)) for j in js]
+        for k in range(1, 10):
+            for i in range(10 - k):
+                v[i] = (js[i] * v[i] - js[i + k] * v[i + 1]) / (js[i] - js[i + k])
+        return v[0]
+    grid = [mp.mpf("4.3") + mp.mpf("0.42") * i for i in range(86)]
+    grid = [x for x in grid if x < 40] + [mp.mpf(40)]
+    vals = [Sv(x) for x in grid]
+    zs = []
+    for a, b, fa, fb in zip(grid, grid[1:], vals, vals[1:]):
+        if fa * fb < 0:
+            zs.append(mp.findroot(Sv, (a, b), solver="anderson", tol=1e-24, verify=False))
+    print(f"      zeros of S(n) for 4.3 < n <= 40: {[mp.nstr(z, 9) for z in zs]}")
+    say(len(zs) == 17, f"{len(zs)} zeros between n = 4 and n = 40, printed 17")
+    good = 0
+    for z in zs:
+        n = float(z)
+        a = [0.0, 1.0] + [float(x) for x in late(z, 150)[2:]]
+        ws = [n / d for d in (20, 28, 36, 46, 58, 72)]              # exp(-n/(4w)) from 7e-3 to 2e-8
+        r = solve_ivp(lambda y, c: n * (y * c - 1) / (y - c) ** 2, (2000, 1 + ws[-1]), [n / (n + 1) / 2000], method="DOP853", rtol=3e-14, atol=1e-18,
+                      t_eval=[1 + w for w in ws])
+        out = []
+        for w, c in zip(ws, r.y[0]):
+            term = [a[j] * w**j for j in range(1, 151)]
+            k = min(range(4, 149), key=lambda j: max(abs(term[j]), abs(term[j - 1])))
+            out.append((1 - c - sum(term[:k]), 3 * max(abs(term[k]), abs(term[k - 1])) + 1e-12))
+        w, (v, q) = max(zip(ws, out), key=lambda t: abs(t[1][0]) / t[1][1])
+        ok = abs(v) > 10 * q
+        good += ok
+        print(f"      n = {n:.6f}: at w = {w:.3f} the solution minus the series is {v:+.2e} (error {q:.0e}){'' if ok else '  too close'}", flush=True)
+    say(good == len(zs), f"the two solutions differ at {good} of {len(zs)} zeros")
 
 print(f"\n{len(fails)} failures")
 sys.exit(1 if fails else 0)
