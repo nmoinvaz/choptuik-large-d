@@ -280,16 +280,17 @@ if "except" in what:
 
 # ---------------------------------------------------------------- Figure 2
 if "rough" in what:
-    print("D = 4: C(N) / (R_l/2) from the mismatch at w = 0.015 and 0.0075")
-    for N, l in ((2.1, 2), (2.359224906, 2), (2.6, 2), (2.9, 2), (3.2, 3), (3.7, 3), (4.5, 4), (5.05, 5), (6.5, 6)):
+    print("D = 4: C(N)/(R_l/2), C = limit of (solution - analytic curve)/w^N for w -> 0, and what Figure 2 plots, the same at a finite w")
+    for N, l, fig in ((2.02, 2, -45.0761), (2.1, 2, -8.5821), (2.6, 2, 9.7843), (3.2, 3, -2.6915), (3.7, 3, 27.3288), (4.5, 4, 8.5403), (5.05, 5, -11.9373)):
         R = float(M.R_exact(2, l)) / 2
         c = []
-        for w in ("0.015", "0.0075"):
+        for w in (2e-4, 1e-4):
             M.W0 = arb(w)
-            c.append(float(M.mismatch(2, arb(N))) / float(w) ** N / R)
+            c.append(float(M.mismatch(2, arb(N)) / arb(w) ** arb(N)) / R)
         M.W0 = arb("0.015")
         c0 = 2 * c[1] - c[0]
-        print(f"      N = {N}: {c0:+.4f}   (pole alone {-1 / (N - l):+.3f})")
+        print(f"      N = {N}: C = {c0:+.3f}, plotted {fig:+.3f} ({100 * (fig / c0 - 1):+.0f}%), pole alone {-1 / (N - l):+.1f}")
+        say((c0 > 0) == (fig > 0), f"N = {N}: same sign")
 
 print(f"\n{len(fails)} failures")
 sys.exit(1 if fails else 0)
