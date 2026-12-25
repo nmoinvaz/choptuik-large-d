@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""The third echoing solution below D 14 (#1326) in form S: one solve per D and grid, by damped Newton.
+
+    python3 third_s3.py OUTDIR --D=14,12 --states=S1.npz,S2.npz,... [--M=48 --kf=25 --deg=3 --ks=0 --kc=400 --threads=4
+        --tol=1e-22 --it=30 --hq=0 --mutate=none|sign] [--allow_unraw]
+    python3 third_s3.py OUTDIR --D=14.2032 --states=S.npz --stages=15,19,23,25 [...]
+
+Each D starts from the polynomial in 1/(D - 2) through the --deg + 1 nearest states (second_walk.plain), each brought to
+--M points, and every solve joins the states. p1's harmonics 1 to --kf are free and those above are held at zero. --stages
+frees them in turn, each stage starting from the last. The Jacobian is double-double, with the center block's and Delta's
+columns in quad above M 48 (ladder_solve.py); --hq=1 takes the horizon's second block in quad as well.
+
+A step is Newton's, damped until the next one from the same factors is shorter (Deuflhard's natural test). The end is
+max |F| <= --tol, or a full step below 1e-13. The record also has the gain (Delta's first-order change per unit of |F|),
+the change of the residual under 300 more horizon terms and 40 more center terms, times the gain, and whether it solved.
+--ks=0 takes 704 up to M 48 and 1100 above.
+
+One record per solve in OUTDIR/s3.jsonl and the state in OUTDIR/D<D>_M<M>_k<kf>.npz. --mutate=sign flips every step
+and must fail.
+"""
+import argparse
+import json
+import os
+import sys
+import time
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.update(HP_EXACT_RECIP="1", HP_EXACT_DMAT="1", HP_HORIZON_RELAXED="1")
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import mpmath as mp  # noqa: E402
+import numpy as np  # noqa: E402
+
+from form_s import resample_s, scale_s  # noqa: E402
+from ladder_solve import C, System  # noqa: E402
+from octo_corrector import load_o, save_o  # noqa: E402
+from raw_out import FLAG, HELP, require_raw  # noqa: E402
+from second_walk import plain  # noqa: E402
+
+
+class Lean(System):
+    """System with a double-double Jacobian; quad columns only where double-double is known to fail"""
+    hq = False
+
+    def jacobian(self, z):
+        if self.hq:
+            return System.jacobian(self, z)
+        j = [np.array(q) for q in self.s.jacobian_s([C(z[0]), C(z[1])], 0)]
+        if self.M > 48:  # as ladder_solve.py: the center block's and Delta's columns are 1e-22 off in double-double
+            cols = np.concatenate([np.arange(2 * self.M), [self.L - 1]])
+            q = self.s.jacobian_sub_s([C(np.asarray(p)) for p in z[:4]], np.arange(self.L), cols)
+            j[0][:, cols], j[1][:, cols] = np.asarray(q[0]), np.asarray(q[1])
+        return tuple(self.untie(j))
+
+
+def setup(meta, D, kf, ks, kc, threads, zh, hq=False):
+    c = Lean(dict(meta, kc=kc), D, kf, threads, ks)
+    c.hq = hq
+    c.plan(zh, 1e-38)
+    return c
+
+
+def solve(c, z, tol, it_max, sign=1.0, say=""):
+    """damped Newton in four parts; (z, max |F|, solved, DDLu of the last Jacobian)"""
+    from multidouble import DDLu, qd_axpy
+    w = np.abs(scale_s(np.ones(c.L), c.D, c.M, c.K) - scale_s(np.zeros(c.L), c.D, c.M, c.K))
+    size = lambda d: float(np.linalg.norm(w * d[0]))
+    o = np.zeros(c.L)
+    move = lambda z, d, q: [C(np.asarray(p)) for p in qd_axpy(q, C(d[0]), C(d[1]), o, o, *z)]
+    f, q, lu, t0 = c.F(z), 1.0, None, time.time()
+    for it in range(it_max):
+        nF = float(np.abs(np.asarray(f[0])).max())
+        if not np.isfinite(nF):
+            return z, nF, False, lu
+        if nF <= tol and lu is not None:
+            return z, nF, True, lu
+        J = c.J(z)
+        lu = DDLu(C(J[0]), C(J[1]))
+        step = lambda f: [sign * np.asarray(v) for v in lu.solve(C(-np.asarray(f[0])), C(-np.asarray(f[1])))]
+        if nF <= tol:
+            return z, nF, True, lu
+        d = step(f)
+        d0, big = size(d), float(np.abs(w * d[0]).max())
+        q = min(1.0, 4.0 * q, 0.5 / big if big > 0 else 1.0)
+        for _ in range(10):
+            zn = move(z, d, q)
+            fn = c.F(zn)
+            fine = np.isfinite(np.asarray(fn[0])).all()
+            theta = size(step(fn)) / d0 if fine and d0 > 0 else np.inf
+            if theta <= 1.0 - 0.25 * q:
+                break
+            q *= 0.5
+        else:
+            print(f"    {say}it {it}: no damping of the step {big:.1e} shortens the next one, |F| {nF:.1e}", flush=True)
+            return z, nF, big < 1e-13, lu
+        print(f"    {say}it {it}: |F| {nF:.2e} step {big:.1e} damping {q:.3g} theta {theta:.2g} Delta {zn[0][-1]:.13f} "
+              f"{time.time() - t0:.0f} s", flush=True)
+        z, f = zn, fn
+        if big < 1e-13 and q == 1.0:
+            return z, float(np.abs(np.asarray(f[0])).max()), True, lu
+    return z, float(np.abs(np.asarray(f[0])).max()), False, lu
+
+
+def record(c, z, nF, lu, meta, ks, kc, threads):
+    """gain, Delta and the two series' changes"""
+    e = np.zeros(c.L)
+    e[-1] = 1.0
+    gain = float(np.abs(np.asarray(lu.solve(C(e), C(0 * e), transpose=True)[0])).sum())
+    F0 = [np.asarray(q) for q in c.F(z)]
+    trunc = {}
+    for name, ks1, kc1 in (("ks+300", ks + 300, kc), ("kc+40", ks, kc + 40)):
+        c1 = setup(dict(meta, kc=kc1), c.D_str, c.kw["kfreeze"], ks1, kc1, threads, z[0])
+        F1 = [np.asarray(q) for q in c1.F(z)]
+        trunc[name] = gain * float(np.abs(sum(a - b for a, b in zip(F1, F0))).max())
+    with mp.workdps(60):
+        D_str = mp.nstr(mp.fsum(mp.mpf(float(q[-1])) for q in z), 40)
+    p = z[0][:c.M] * np.sqrt(c.n)
+    h = {k: abs(2.0 / c.M * complex(p @ np.cos(k * c.th), p @ np.sin(k * c.th))) for k in range(1, c.kw["kfreeze"] + 1, 2)}
+    return D_str, gain, trunc, h
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("outdir")
+    ap.add_argument("--D", required=True)
+    ap.add_argument("--states", required=True)
+    ap.add_argument("--M", type=int, default=48)
+    ap.add_argument("--kf", type=int, default=25)
+    ap.add_argument("--stages", default="")
+    ap.add_argument("--deg", type=int, default=3)
+    ap.add_argument("--ks", type=int, default=0)
+    ap.add_argument("--kc", type=int, default=400)
+    ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--tol", type=float, default=1e-22)
+    ap.add_argument("--it", type=int, default=30)
+    ap.add_argument("--hq", type=int, default=0)
+    ap.add_argument("--mutate", default="none", choices=["none", "sign"])
+    ap.add_argument(FLAG, action="store_true", help=HELP)
+    a = ap.parse_args()
+    log = os.path.join(a.outdir, "s3.jsonl")
+    require_raw(log, allow=a.allow_unraw)
+    os.makedirs(a.outdir, exist_ok=True)
+    mp.mp.dps = 60
+    ks = a.ks or (704 if a.M <= 48 else 1100)
+    states = []
+    for path in a.states.split(","):
+        z, m = load_o(path)
+        states.append((z, m, path))
+    bad = 0
+    for D in a.D.split(","):
+        x = 1 / (mp.mpf(D) - 2)
+        near = sorted(states, key=lambda s: (abs(1 / (mp.mpf(s[1]["D_str"]) - 2) - x), -int(s[1]["M"])))
+        use = []
+        for s in near:
+            if all(abs(mp.mpf(s[1]["D_str"]) - mp.mpf(u[1]["D_str"])) > 1e-9 for u in use):
+                use.append(s)
+            if len(use) == a.deg + 1:
+                break
+        sts = [(z if int(m["M"]) == a.M else resample_s(z, int(m["M"]), a.M, len(m["nodes"])), dict(m, M=a.M)) for z, m, _ in use]
+        meta = dict(sts[0][1])
+        z8 = sts[0][0] if len(sts) == 1 and abs(mp.mpf(meta["D_str"]) - mp.mpf(D)) < 1e-9 else plain(sts, D, a.M, len(meta["nodes"]))
+        z = [C(np.array(q)) for q in z8[:4]]
+        for kf in [int(v) for v in a.stages.split(",")] if a.stages else [a.kf]:
+            t0 = time.time()
+            c = setup(meta, D, kf, ks, a.kc, a.threads, z[0], bool(a.hq))
+            z, nF, ok, lu = solve(c, z, a.tol, a.it, -1.0 if a.mutate == "sign" else 1.0, say=f"D {D} M {a.M} kf {kf} ")
+            row = dict(D=D, M=a.M, kf=kf, ks=ks, kc=a.kc, solved=bool(ok), F=nF, start=[os.path.basename(p) for _, _, p in use],
+                       start_D=[s[1]["D_str"] for s in use], mutate=a.mutate)
+            out = os.path.join(a.outdir, f"D{D}_M{a.M}_k{kf}{'' if a.mutate == 'none' else '_' + a.mutate}.npz")
+            if ok:
+                Delta, gain, trunc, h = record(c, z, nF, lu, meta, ks, a.kc, a.threads)
+                row.update(Delta=Delta, gain=gain, trunc=trunc, h=h)
+                m = {k: meta[k] for k in ("nodes", "kt", "form", "hmob") if k in meta}
+                m.update(M=a.M, D=float(c.D), D_str=D, ks=ks, kc=a.kc, kfreeze=kf, segs=c.segs, F=nF, solved=True, parts=4,
+                         plan_tol=1e-38, source="third_s3.py")
+                save_o(out, list(z) + [np.zeros(c.L)] * 4, m)
+                row["state"] = os.path.basename(out)
+            row["seconds"] = round(time.time() - t0)
+            row["utc"] = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())
+            with open(log, "a") as f:
+                f.write(json.dumps(row) + "\n")
+            print(f"D {D} M {a.M} kf {kf}: {'SOLVED' if ok else 'NOT SOLVED'} |F| {nF:.1e} Delta {row.get('Delta', '')[:22]} "
+                  f"gain {row.get('gain', 0):.1e} trunc {row.get('trunc')} {row['seconds']} s", flush=True)
+            if not ok:
+                bad += 1
+                break
+        if ok:
+            states.append((list(z) + [np.zeros(len(z[0]))] * 4, dict(meta, D_str=D, M=a.M), out))
+        else:
+            print(f"STOP: D {D} not solved", flush=True)
+            break
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
