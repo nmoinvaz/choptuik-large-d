@@ -40,3 +40,13 @@ Lines kept alive first: 1 with 2, 3, and 4.
   - *Where the new pairs should lie*, a guess from the pairs of solutions 2 and 3 (2.207 ± 1.187i; 2.167 ± 1.150i and
     2.758 ± 2.280i): the k-th pair near 2 + (0.15 to 0.17)k² ± (1.13 to 1.15)ki for solution 4, so near 2.15 ± 1.13i,
     2.65 ± 2.27i and 3.4 ± 3.4i, the last to about 0.2.
+- **2026-12-25 04:28 UTC, late harmonics at the center, every D (idea 10, came out of the curve picture).** At D = ∞ I have looked at the
+  data already: the harmonics a_ν of dφ/dθ at the center, φ normalized by Ric = dφ dφ, satisfy |a_ν| q^(−ν/2) → 2 for all
+  five solutions (2.00008 at ν = 47), with q the limit of |a_(ν+2)/a_ν|. Reading: φ has logarithms ±1·ln(t − t_*) at complex times.
+  - *The forecast for finite D, from no finite-D data:* the point t_* is a complexified big bang. Near it the solution is
+    the flat, homogeneous cosmology filled by the scalar, so φ = ±√((D−2)/(D−1)) ln T, T the proper time at the center.
+  - (a) With the echo's phase measured in **proper time at the center**, |a_ν| q^(−ν/2) → 2√((D−2)/(D−1)): 1.6330 at D 4, 1.8257 at
+    D 7, 1.8856 at D 10, 1.9899 at D 100.
+  - (b) With the solver's own time (c = 1 at the light cone), the limit is √((D−1)/(D−2)): 1.2247 at D 4, 1.0954 at D 7, 1.0607 at D 10. At
+    large D it is reached only for harmonics ν well above √D, after a stretch near 2.
+  - It should hold for the second solution too, and for no other constant.
