@@ -20,7 +20,8 @@ for the forms of the norm:
     low_symbol.py columns STATE_U.npz... --out=FILE.csv [--q=91 --N=151 --m=6]   (data/low_columns.csv: the u_13_90_<D>.npz
     of D 200, 100, 60 and 40, as above)   K^m h from a unit h at power q, harmonic 1: the
     weighted l1 norm (exact, and with every coefficient and operator in absolute value) and the weighted l2 norm, at two radii
-    low_symbol.py check [--mutate=e|abs|denominator]     controls on D 200 (u) and D 60 (v) states; exit 1 when one fails"""
+    low_symbol.py check --u=u_13_90_200.npz --v=v_13_90_60.npz [--mutate=e|abs|denominator]
+        controls on these two states (raw I89-low-dh370/states); exit 1 when one fails"""
 import sys
 
 import numpy as np
@@ -284,8 +285,7 @@ def main(argv):
     if pos and pos[0] == "columns":
         columns(pos[1:], o["out"], int(o.get("q", 91)), int(o.get("N", 151)), int(o.get("m", 6))); return 0
     if pos and pos[0] == "check":
-        base = "/home/nathan/Source/out-89low/states/"
-        return check(o.get("mutate"), o.get("u", base + "u_13_90_200.npz"), o.get("v", base + "v_13_90_60.npz"))
+        return check(o.get("mutate"), o["u"], o["v"])
     print(__doc__); return 2
 
 

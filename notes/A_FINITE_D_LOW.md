@@ -75,7 +75,7 @@ checked against the central difference of Φ (relative 6e-8; with e off by 1% 1.
 ## 3. The whole bound for the present form (D 100, M 33, J 84)
 
 `nk_forecast.py` on the M 33 centre of D 100 (state of the conv.py chain, Δ 1.74502648443 as in the table), rho
-41/1024, J 84 powers, harmonics M 33 and M2 61 (raw log `fc100.log`, to go to I89-low-dh370). Time 27.0 min, peak
+41/1024, J 84 powers, harmonics M 33 and M2 61 (raw log I89-low-dh370/`fc100.log`). Time 27.0 min, peak
 memory 1.27 GB.
 
 | quantity | value | needed |
@@ -115,5 +115,5 @@ conv_v.py go u_13_90_60.npz 13:90:0.06:60 --from=conv --out=v          (then a 0
 python3 solver/inner_conv/low_symbol.py table u_13_90_{200,100,60,50,40}.npz --v=v_13_90_60.npz,va0.08_13_90_60.npz,va0.10_13_90_60.npz --out=solver/inner_conv/data/low_symbol.csv
 python3 solver/inner_conv/low_symbol.py columns u_13_90_{200,100,60,40}.npz --out=solver/inner_conv/data/low_columns.csv
 python3 solver/inner_conv/low_symbol_plot.py
-python3 solver/inner_conv/low_symbol.py check [--mutate=e|abs|denominator]       exit 0; the three controls exit 1
+python3 solver/inner_conv/low_symbol.py check --u=u_13_90_200.npz --v=v_13_90_60.npz [--mutate=e|abs|denominator]       exit 0; the three controls exit 1
 ```
