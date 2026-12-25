@@ -384,8 +384,16 @@ def compare(centre, blk, ncols, keep, module, mutate, kap=(5.0, 4.0, 16.0), Jw=1
         mine = max(m1, m2); pairs_ok = max(pairs_ok, abs(m1 - m2) / max(mine, 1e-300))
         worst_under = max(worst_under, mine - (a + e))              # > 0: the program is below this
         worst_over = max(worst_over, (a + e) - mine)
-    # v: weighted column norms of A, from this side
-    Aw_cols = None
+    sa = np.array(sel); mm = np.maximum(mine_p[sa], mine_m[sa]); dif = np.abs(prog_R[sa] - mm)
+    slack = float(np.min(prog_e[sa] / np.maximum(dif, 1e-300)))
+    say(f"|program's R norm - mine| over the compared columns: largest {dif.max():.3e}; the bound err over that difference, smallest {slack:.3e}")
+    if out: np.savez(out + ".npz", sel=sa, mine=mm, colR=prog_R[sa], err=prog_e[sa], v=D.v[sa])
+    # v: the weighted complex column norms of A (Ah + Al) found here, against the program's v (which feeds every window class)
+    Af = D.A + (D.Al if D.Al.shape[0] > 1 else 0.0)
+    vmine = np.maximum(complex_norms(Af, L, "plus"), complex_norms(Af, L, "minus")); vprog = D.v
+    v_under = float(np.max(vmine[sel] / vprog[sel]))
+    say(f"largest (my column norm of A) / (the program's v) over the compared columns: {v_under:.12f}; largest mine {vmine.max():.4e}, program's {vprog.max():.4e}")
+    say(f"largest R norm found here {max(mine_p[sel].max(), mine_m[sel].max()):.3e}")
     say(f"columns compared {len(sel)}; largest (mine - program's R norm plus bound) {worst_under:.3e}; largest (program's - mine) {worst_over:.3e}; "
         f"largest relative difference between my e(+mu) and e(-mu) norms {pairs_ok:.2e}")
     # block class per column: mine plus the program's leave
@@ -394,12 +402,71 @@ def compare(centre, blk, ncols, keep, module, mutate, kap=(5.0, 4.0, 16.0), Jw=1
     prog_cls = (colR[:-1] + err[:-1] + leave); cl_prog = float(prog_cls.max())
     mine_cls = max(float(max(mine_p[t], mine_m[t]) + leave[min(np.where(of == t)[0][0], len(leave) - 1)]) for t in sel if reps_all[t][0] != "w")
     say(f"block class (without the omega column): program's {cl_prog:.9f} (all columns); mine over the compared columns {mine_cls:.9f}")
-    good = worst_under <= 0 and worst_over <= 1e-5 and imax < 1e-60 and asym < 1e-60
+    good = worst_under <= 0 and slack >= 1.0 and worst_over <= 1e-5 and imax < 1e-60 and asym < 1e-60 and v_under <= 1.0
     rec = dict(blk=blk, n=b.n, columns=len(sel), imag=imax, asym=asym, worst_under=worst_under, worst_over=worst_over, prog_class=cl_prog, mine_class=mine_cls,
-               rounding=float((colR + err).max()), seconds=time.time() - t0, mutate=mutate, ok=bool(good))
+               rounding=float((colR + err).max()), slack=slack, maxdiff=float(dif.max()), v_ratio=v_under, R_mine=float(max(mine_p[sel].max(), mine_m[sel].max())), seconds=time.time() - t0, mutate=mutate, ok=bool(good))
     if out: json.dump(rec, open(out, "w"), indent=1)
     print(f"compare {'passes' if good else 'FAILS'}")
     return good
+
+
+
+
+def chunks(centre, blk):
+    """DF and A of the program with DD_BLOCK and ROWS made small against the defaults: DF must be the same bit for bit (the
+    chunk edges of the column loops and the row slices of A are crossed at this size, which the defaults do not at n = 1334)"""
+    ns = load_program(); res = {}
+    for tag, db, rows in (("default", ns.DD_BLOCK, ns.ROWS), ("small", 48, 200)):
+        ns.DD_BLOCK, ns.ROWS = db, rows
+        b = program_block(ns, centre, blk, (5.0, 4.0, 16.0), 130, 1000, None)
+        res[tag] = (b.dd.Dh.copy(), b.dd.Dl.copy(), b.dd.colR_rep.copy(), b.dd.err_rep.copy(), b.dd.R0max)
+    same = (res["default"][0] == res["small"][0]).all() and (res["default"][1] == res["small"][1]).all()
+    dc = np.abs(res["default"][2] - res["small"][2]).max(); de = np.abs(res["default"][3] / res["small"][3] - 1).max()
+    print(f"chunks: DF hi and lo identical bit for bit: {bool(same)}; largest |colR default - small| {dc:.2e}; largest relative change of err {de:.2e}; "
+          f"R0max {res['default'][4]:.6e} {res['small'][4]:.6e}")
+    return bool(same) and dc < 1e-9
+
+# ---------------------------------------------------------------- faults
+
+FAULTS = [
+    ("splitpart", "a split part dropped from the product", "        for x, z in zip(s.P, parts): lo += x @ z\n", "        for x, z in list(zip(s.P, parts))[:2]: lo += x @ z\n"),
+    ("gam_n1", "gam(n + 8) taken at n = 1", "for a, z in zip(sums, parts)) * gam(n + 8)", "for a, z in zip(sums, parts)) * gam(1 + 8)"),
+    ("colsum_rows", "column sums of A taken over rows", "a_abs = np.abs(s.A).sum(0) + (np.abs(s.Al).sum(0) if s.Al.shape[0] > 1 else 0)", "a_abs = np.abs(s.A).sum(1) + (np.abs(s.Al).sum(1) if s.Al.shape[0] > 1 else 0)"),
+    ("mu0_bound", "mu = 0 column counted once in the error bound", "out[p] += cs[n:]; out[~p] *= 2", "out[p] += cs[n:]; out[~p] *= 1"),
+    ("mu0_norm", "mu = 0 column counted once in the norm of R and of A", "out[~p] = 2 * np.hypot(x[ra], x[rb]).sum(0) + np.abs(x[r1]).sum(0)", "out[~p] = 1 * np.hypot(x[ra], x[rb]).sum(0) + np.abs(x[r1]).sum(0)"),
+    ("al_not_in_a", "the second part of A left out of the column sums of |A|", "a_abs = np.abs(s.A).sum(0) + (np.abs(s.Al).sum(0) if s.Al.shape[0] > 1 else 0)", "a_abs = np.abs(s.A).sum(0)"),
+    ("al_not_in_v", "the second part of A left out of the column norms v", "if Al is not None: s.v[reps] += s.C.bound(lo_sums[cols], p)", "if False: s.v[reps] += s.C.bound(lo_sums[cols], p)"),
+    ("df_not_with_A", "DF's error term not contracted with |A|", "wform = [(a_abs @ r, t) for r, t in s.form]", "wform = [(r.max(), t) for r, t in s.form]"),
+    ("al_term", "the rounding of Al Dh left out", "if i0 == 0: e += (gam(n + 8) + 2 * U) * (wl @ np.abs(Dh))", "if i0 == -1: e += (gam(n + 8) + 2 * U) * (wl @ np.abs(Dh))"),
+    ("beta_nolog", "beta without the log2 n term", "s.beta = (53 - int(np.ceil(np.log2(m)))) // 2 - 1", "s.beta = 53 // 2 - 1"),
+    ("twosum_term", "the two-sum term left out", "e += 16 * U * U * (sum(sums) @ np.abs(Dh))", "e += 0"),
+    ("eps_op", "EPS_OP at 2^-120", "EPS_OP = 2.0 ** -98 ", "EPS_OP = 2.0 ** -120 "),
+    ("df_factor", "the 1/2 of the c rows' Y columns taken as 1/4 (a wrong DF)", '((Y, 0, "P1", "0.5"), (c, Y.nr, "Y2", "0.25"))', '((Y, 0, "P1", "0.25"), (c, Y.nr, "Y2", "0.25"))'),
+    ("gauge", "the gauge row 2 a taken as a", "Dh[n - 1, i01] = 2.0", "Dh[n - 1, i01] = 1.0"),
+]
+
+
+def run_faults(centre, blk, wdir, names, ncols):
+    """each fault in its own copy; the copy's `block` and this script's compare against it, one after the other"""
+    src = open(os.path.join(HERE, "nk_second.py")).read(); os.makedirs(wdir, exist_ok=True); rows = []
+    for name, what, old, new in FAULTS:
+        if names and name not in names: continue
+        assert src.count(old) == 1, f"{name}: the text to replace occurs {src.count(old)} times"
+        d = os.path.join(wdir, name); os.makedirs(d, exist_ok=True); path = os.path.join(d, "nk_second.py")
+        open(path, "w").write(src.replace(old, new))
+        r1 = subprocess.run([sys.executable, path, "block", "--centre", centre, "--blk", ",".join(map(str, blk)), "--out", os.path.join(d, "block.json")],
+                            capture_output=True, text=True)
+        chk = re.findall(r"dd check (passes|FAILS) \(largest difference/bound ([0-9.e+-]+)\)", r1.stdout)
+        rnd = re.findall(r"rounding part \(largest column\) ([0-9.e+-]+)", r1.stdout)
+        cls = re.findall(r"block class without the omega column ([0-9.]+)", r1.stdout)
+        r2 = subprocess.run([sys.executable, os.path.abspath(__file__), "compare", centre, "--blk", ",".join(map(str, blk)), "--cols", str(ncols),
+                             "--module", path, "--keep", os.path.join(d, "keep"), "--out", os.path.join(d, "compare.json")], capture_output=True, text=True)
+        rec = json.load(open(os.path.join(d, "compare.json"))) if os.path.exists(os.path.join(d, "compare.json")) else {}
+        row = dict(name=name, what=what, block_exit=r1.returncode, check_dd=(chk[0] if chk else ("error",)), rounding=rnd[0] if rnd else "", cls=cls[0] if cls else "",
+                   compare_exit=r2.returncode, slack=rec.get("slack"), worst_under=rec.get("worst_under"), maxdiff=rec.get("maxdiff"), v_ratio=rec.get("v_ratio"), prog_class=rec.get("prog_class"))
+        if r1.returncode not in (0, 1) or not chk: row["block_err"] = r1.stderr[-300:]
+        print(json.dumps(row), flush=True); rows.append(row)
+    return rows
 
 
 def main():
@@ -409,9 +476,15 @@ def main():
     c = sub.add_parser("compare"); c.add_argument("centre"); c.add_argument("--blk", required=True); c.add_argument("--cols", default="all")
     c.add_argument("--keep", default=None); c.add_argument("--module", default=None); c.add_argument("--out", default=None)
     c.add_argument("--mutate", default=None, choices=["dfentry", "omegacol", "kappa"])
+    k = sub.add_parser("chunks"); k.add_argument("centre"); k.add_argument("--blk", required=True)
+    f = sub.add_parser("faults"); f.add_argument("centre"); f.add_argument("--blk", required=True); f.add_argument("--dir", required=True)
+    f.add_argument("--only", default=""); f.add_argument("--cols", default="40")
     a = ap.parse_args()
     ints = lambda x: tuple(int(v) for v in x.split(","))
     if a.cmd == "split": return 0 if split_check(a.n, a.mutate) else 1
+    if a.cmd == "chunks": return 0 if chunks(a.centre, ints(a.blk)) else 1
+    if a.cmd == "faults":
+        run_faults(a.centre, ints(a.blk), a.dir, [x for x in a.only.split(",") if x], a.cols); return 0
     if a.cmd == "compare": return 0 if compare(a.centre, ints(a.blk), a.cols, a.keep, a.module, a.mutate, out=a.out) else 1
 
 
