@@ -1,5 +1,7 @@
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Algebra.Field.GeomSum
 import Mathlib.Algebra.Ring.GeomSum
 
@@ -298,6 +300,77 @@ theorem riesz_mono (m : ℤ) (hm1 : -(d : ℤ) ≤ m) (hm2 : m ≤ d) :
   rw [hjc]
   push_cast
   ring
+
+theorem sum_wgt : ∑ k ∈ range (2 * d), wgt d k = 4 * (d : ℝ) ^ 2 := by
+  have h := riesz_mono d d (by omega) le_rfl
+  have hk : ∀ k ∈ range (2 * d), (-1 : ℂ) ^ k * (wgt d k : ℂ) * Complex.exp ((d : ℤ) * (psi d k * I)) =
+      I * (wgt d k : ℂ) := fun k _ => by
+    have e1 : Complex.exp (((d : ℤ) : ℂ) * (psi d k * I)) = omega (2 * d) k ^ d := by
+      rw [Complex.exp_int_mul, omega_eq_exp, zpow_natCast]
+    rw [e1, omega_pow_d]
+    have : ((-1 : ℂ) ^ k) * (-1) ^ k = 1 := by rw [← mul_pow]; norm_num
+    linear_combination (I * (wgt d k : ℂ)) * this
+  rw [sum_congr rfl hk, ← mul_sum] at h
+  have h2 : I * (∑ k ∈ range (2 * d), (wgt d k : ℂ)) = I * ((4 * (d : ℝ) ^ 2 : ℝ) : ℂ) := by
+    rw [h]; push_cast; ring
+  have h3 := mul_left_cancel₀ Complex.I_ne_zero h2
+  exact_mod_cast h3
+
+/-- The trigonometric polynomial `Σ_{|m|≤d} c_m e^{imθ}`. -/
+noncomputable def trig (c : ℤ → ℂ) (θ : ℝ) : ℂ := ∑ m ∈ Finset.Icc (-(d : ℤ)) d, c m * Complex.exp (m * (θ * I))
+
+/-- Its derivative. -/
+noncomputable def dtrig (c : ℤ → ℂ) (θ : ℝ) : ℂ := ∑ m ∈ Finset.Icc (-(d : ℤ)) d, c m * ((m : ℂ) * I) * Complex.exp (m * (θ * I))
+
+theorem hasDerivAt_trig (c : ℤ → ℂ) (θ : ℝ) : HasDerivAt (trig d c) (dtrig d c θ) θ := by
+  unfold trig dtrig
+  have : ∀ m ∈ Finset.Icc (-(d : ℤ)) d, HasDerivAt (fun θ : ℝ => c m * Complex.exp (m * (θ * I)))
+      (c m * ((m : ℂ) * I) * Complex.exp (m * (θ * I))) θ := fun m _ => by
+    have h1 : HasDerivAt (fun θ : ℝ => (m : ℂ) * ((θ : ℂ) * I)) ((m : ℂ) * I) θ := by
+      simpa using (((hasDerivAt_id θ).ofReal_comp).mul_const I).const_mul (m : ℂ)
+    simpa [mul_assoc, mul_comm, mul_left_comm] using (h1.cexp).const_mul (c m)
+  exact HasDerivAt.fun_sum this
+
+/-- **Riesz's interpolation formula**: `4d · t′(θ) = Σ_k (−1)^k w_k t(θ + ψ_k)`. -/
+theorem riesz_formula (c : ℤ → ℂ) (θ : ℝ) :
+    ∑ k ∈ range (2 * d), (-1 : ℂ) ^ k * (wgt d k : ℂ) * trig d c (θ + psi d k) = 4 * d * dtrig d c θ := by
+  unfold trig dtrig
+  simp_rw [mul_sum]
+  rw [sum_comm]
+  refine sum_congr rfl fun m hm => ?_
+  have hm' := Finset.mem_Icc.1 hm
+  have := riesz_mono d m hm'.1 hm'.2
+  calc ∑ k ∈ range (2 * d), (-1 : ℂ) ^ k * (wgt d k : ℂ) * (c m * Complex.exp (m * (((θ + psi d k : ℝ) : ℂ) * I)))
+      = c m * Complex.exp (m * (θ * I)) * ∑ k ∈ range (2 * d), (-1 : ℂ) ^ k * (wgt d k : ℂ) * Complex.exp (m * (psi d k * I)) := by
+        rw [mul_sum]
+        refine sum_congr rfl fun k _ => ?_
+        have : Complex.exp (m * (((θ + psi d k : ℝ) : ℂ) * I)) = Complex.exp (m * (θ * I)) * Complex.exp (m * (psi d k * I)) := by
+          rw [← Complex.exp_add]; congr 1; push_cast; ring
+        rw [this]; ring
+    _ = 4 * d * (c m * ((m : ℂ) * I) * Complex.exp (m * (θ * I))) := by rw [this]; ring
+
+theorem wgt_nonneg (k : ℕ) : 0 ≤ wgt d k := by
+  unfold wgt; positivity
+
+/-- **Bernstein's inequality**: `‖t′‖ ≤ d ‖t‖` for a trigonometric polynomial of degree `≤ d`. -/
+theorem bernstein (c : ℤ → ℂ) {S : ℝ} (hS : ∀ θ : ℝ, ‖trig d c θ‖ ≤ S) (θ : ℝ) : ‖dtrig d c θ‖ ≤ d * S := by
+  have hd : (0 : ℝ) < d := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne d)
+  have h := riesz_formula d c θ
+  have h4 : ‖(4 * d : ℂ) * dtrig d c θ‖ ≤ 4 * (d : ℝ) ^ 2 * S := by
+    rw [← h]
+    refine (norm_sum_le _ _).trans ?_
+    calc ∑ k ∈ range (2 * d), ‖(-1 : ℂ) ^ k * (wgt d k : ℂ) * trig d c (θ + psi d k)‖
+        ≤ ∑ k ∈ range (2 * d), wgt d k * S := by
+          refine sum_le_sum fun k _ => ?_
+          rw [norm_mul, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul, Complex.norm_real,
+            Real.norm_of_nonneg (wgt_nonneg d k)]
+          exact mul_le_mul_of_nonneg_left (hS _) (wgt_nonneg d k)
+      _ = 4 * (d : ℝ) ^ 2 * S := by rw [← sum_mul, sum_wgt]
+  rw [norm_mul] at h4
+  have : ‖(4 * d : ℂ)‖ = 4 * d := by
+    rw [show (4 * d : ℂ) = ((4 * d : ℝ) : ℂ) by push_cast; ring, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  rw [this] at h4
+  nlinarith
 
 end Riesz
 
