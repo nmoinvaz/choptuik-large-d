@@ -130,6 +130,10 @@ times the top quarter.
 there and is negative after it, so it says nothing more about a turn, and g itself is what to read. At M 128 g rises
 again after that.
 
+Forecast for M 192 at Δ 2.761 and 2.790, written at 08:38 UTC before either solve had ended: 10⁵ g = 2.7390 and 3.7000,
+each ± 0.0003, which is M 128's g less a difference that goes through zero there. The rise counts as confirmed if
+g(2.790) − g(2.7317) at M 192 is positive and more than 10 times M 128 − M 192 in g at equal μ.
+
 **The slope at a turn.** With D fixed, J = F_z is singular at a turn, and a refinement of dΔ/dε on its factors diverges
 near one: it did from Δ 2.467 to 2.518. With ε in μ's place among the unknowns the system is regular there. `rtshoot`
 forms the tangent in μ and prints dε/dΔ, which goes through 0 at a turn. The walk goes in μ for the same reason
