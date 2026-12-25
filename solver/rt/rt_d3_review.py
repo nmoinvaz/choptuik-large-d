@@ -226,6 +226,12 @@ def numbers():
     report("c_max at the resolved end (eps 0.003) is farther from 0 than at eps 0.0252", cmax[res][-1] < cmax[np.argmin(np.abs(eps - 0.0252))],
            f"{cmax[res][-1]:.5f} against {cmax[np.argmin(np.abs(eps - 0.0252))]:.5f}")
 
+    print("6e. what the identity xi W / H = eps int G / H asks of s2 - s3: int_0^1 (s2 - s3) dxi = 2 mu ln(H1 / mu), H1 = mu + (W1 / eps - s2(1)) / 2")
+    print("    (H1 taken as W1 / (2 eps) + mu: s2(1) and the eps h term are not in the table, so these are values to a few percent in H1, not results)")
+    print(f"    {'eps':>9} {'2 mu ln(H1/mu) at W1_min':>26} {'at W1_max':>10}")
+    for r in prof[:: 5]:
+        e_, m_ = float(r["eps"]), float(r["mu"])
+        print(f"    {e_:9.5f} {2 * m_ * math.log((float(r['W1_min']) / (2 * e_) + m_) / m_):26.3f} {2 * m_ * math.log((float(r['W1_max']) / (2 * e_) + m_) / m_):10.3f}")
     walk = [r for r in load_csv(os.path.join(data, "rt_d3.csv")) if r["solved"] == "yes"]
     print("6b. the newer solves against the walk's rows at the same D (the walk's M 128 rows below eps 0.003 are called unresolved)")
     Dw = {round(float(r["D"]) - 3, 12): r for r in walk if int(r["M"]) == 128}
@@ -236,7 +242,7 @@ def numbers():
     agree = True
     for d, dl, m in new:
         key = round(d, 12)
-        near = [k for k in Dw if abs(k - d) < 2e-10 * 1e0 * max(1.0, 1e-5 / d) and abs(k - d) / d < 5e-6]
+        near = [k for k in Dw if abs(k - d) / d < 2e-5]                    # the D of four rows is given to 5 digits
         wrow = Dw[near[0]] if near else None
         wd = float(wrow["Delta"]) if wrow else float("nan")
         diff = dl - wd if wrow else float("nan")
