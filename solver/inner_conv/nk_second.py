@@ -5,6 +5,8 @@ The unknowns are the scaled coefficients Y[j, mu] = Y_(j,mu) rho^j (odd mu), c[p
     F_Y = Y - A(c B(c Y)),   F_c = c - 1 - C(Y^2 c)/4,   F_w = Y[0,1] + Y[0,-1]
     A: 1/(2j+1+i mu w),   B: row j from row j+1 by 2(j+1)/(2j+2+i mu w)/rho,   C: row p from row p-1 by rho/p.
 The notes are proof/A_all_second.md.  This file is the float part: the operators and the block of the derivative."""
+import os
+import time
 import numpy as np
 from scipy.signal import fftconvolve
 
@@ -569,46 +571,68 @@ class BlockDD:
     """the block's matrix in double-double, its approximate inverse A as a pair of float64 matrices, v, the column norms
     of I - A DF and the bound of what those norms miss"""
 
-    def __init__(s, b, mutate=None, show=True):
-        import time
-        s.b, s.mut = b, mutate; s.C = Coords(b.B); t0 = time.time()
+    def say(s, msg):
+        if s.show: print(f"  dd: {msg} ({time.time() - s.t0:.0f} s, peak {peak_GB():.2f} GB, {time.strftime('%H:%M:%S', time.gmtime())} UTC)", flush=True)
+
+    def __init__(s, b, mutate=None, show=True, keep=None):
+        """keep: a folder that holds A as soon as it exists, and from which a later run takes it up.  Any A gives a
+        rigorous bound, so a stale or damaged file can make the run fail and not pass"""
+        s.b, s.mut, s.show = b, mutate, show; s.C = Coords(b.B); s.t0 = time.time()
         cen = b.cen; M = cen.M
         for re, im in (cen.Yi, cen.ci):
             assert (re[:, ::-1] == re).all() and (im[:, ::-1] == -im).all(), "the center is not symmetric under mu -> -mu"
-        def say(msg):
-            if show: print(f"  dd: {msg} ({time.time() - t0:.0f} s, peak {peak_GB():.2f} GB)", flush=True)
+        say = s.say
+        if mutate: keep = None
+        kept = lambda name: os.path.join(keep, name + ".npy") if keep else None
+        def have(name): return keep is not None and os.path.exists(kept(name))
+        def load(name):
+            a = np.load(kept(name)); assert a.shape == (s.C.n, s.C.n), f"{kept(name)} is of another block"
+            return a
+        def save(name, a):
+            if keep is None or a is None: return
+            tmp = os.path.join(keep, name + ".tmp.npy"); np.save(tmp, a); os.replace(tmp, kept(name))
+        if keep: os.makedirs(keep, exist_ok=True)
         s.tables()
         s.assemble(cen.wi)
         say("DF formed")
+        Al, loaded = None, have("A")
         if mutate == "ainv":
-            keep = s.Dh, s.Dl, s.form
+            held = s.Dh, s.Dl, s.form
             s.assemble(cen.wi + int(round(1e-3 * cen.wi)))
-            A = np.linalg.inv(s.Dh); s.Dh, s.Dl, s.form = keep
+            A = np.linalg.inv(s.Dh); s.Dh, s.Dl, s.form = held
+        elif loaded:
+            A = load("A"); Al = load("Al") if have("Al") else None
+        elif have("A0"):
+            A = load("A0")
         else:
-            A = np.linalg.inv(s.Dh)
+            A = np.linalg.inv(s.Dh); save("A0", A)
         s.checks = s.sample()
         if mutate == "dfent":
             k = s.C.columns(np.array([s.checks[0]]))[0][0]; i = int(np.abs(s.Dh[:, k]).argmax())
             s.Dh[i, k] *= 1 + 1e-10
-        say("float64 inverse")
-        R, rnd, worst = s.residual_all(A, None); s.R0max = worst; s.history = [worst]
-        say(f"largest column of I - A DF before the refinement {worst:.3e}")
-        Al = None
+        say("refined inverse read" if loaded else "float64 inverse")
+        R, rnd, worst = s.residual_all(A, Al); s.R0max = worst; s.history = [worst]
+        say(f"largest column of I - A DF {'with A as read' if loaded else 'before the refinement'} {worst:.3e}")
         if mutate not in ("norefine", "ainv"):
-            # the first step solves (I - R) A' = A, which a column of R above 1 does not stop; then A <- A + R A, A a pair
-            if worst > 0.5:
-                R *= -1; R[np.diag_indices(s.C.n)] += 1; A = np.linalg.solve(R, A)      # I - R in R's memory
-            else: A = A + R @ A
-            for it in range(REFINE_MAX):
+            if not loaded:
+                # the first step solves (I - R) A' = A, which a column of R above 1 does not stop; then A <- A + R A, A a pair
+                if worst > 0.5:
+                    R *= -1; R[np.diag_indices(s.C.n)] += 1; A = np.linalg.solve(R, A)      # I - R in R's memory
+                else: A = A + R @ A
+                save("A", A); say("first refinement step solved")
                 R = None; R, rnd, worst = s.residual_all(A, Al); s.history.append(worst)
-                say(f"after step {it + 1} the largest column is {worst:.3e}")
-                if worst < REFINE_TO or worst > 0.5 * s.history[-2] or it == REFINE_MAX - 1: break
+                say(f"after step 1 the largest column is {worst:.3e}")
+            for it in range(1, REFINE_MAX):
+                if worst < REFINE_TO or (len(s.history) > 1 and worst > 0.5 * s.history[-2]): break
                 P = R @ A; R = None
                 if Al is None: Al = np.zeros_like(A)
                 for i0 in range(0, s.C.n, ROWS):                             # A + Al += P, renormalized, in place
                     rows = slice(i0, i0 + ROWS); hi, lo = md().two_sum(A[rows], P[rows])
                     A[rows], Al[rows] = md().two_sum(hi, lo + Al[rows])
                 del P
+                save("A", A); save("Al", Al); say(f"refinement step {it + 1} applied")
+                R, rnd, worst = s.residual_all(A, Al); s.history.append(worst)
+                say(f"after step {it + 1} the largest column is {worst:.3e}")
         s.A, s.Al = A, np.zeros((1, 1)) if Al is None else Al
         s.v = np.empty(s.C.nrep); lo_sums = None if Al is None else np.abs(Al).sum(0)
         for reps, cols, p in s.blocks():
@@ -862,7 +886,7 @@ def acb_real(x):
 class Bounds:
     """column bounds of A^dagger DG over the whole space, in the weighted norm |Y| + kappa |c| + |omega|"""
 
-    def __init__(s, cen, JB, MB, NB, kappa, Jw, Mw, mutate=None, kout=None, kfar=None, dd=False):
+    def __init__(s, cen, JB, MB, NB, kappa, Jw, Mw, mutate=None, kout=None, kfar=None, dd=False, keep=None):
         s.ko = float(kappa if kout is None else kout); s.kf = float(s.ko if kfar is None else kfar)
         s.cen, s.JB, s.MB, s.NB, s.kappa, s.Jw, s.Mw, s.mut = cen, JB, MB, NB, kappa, Jw, Mw, mutate
         s.rho = cen.rho_num / cen.rho_den; s.e = cen.exact(0.5 if mutate == "cexp" else 0.25)
@@ -873,7 +897,7 @@ class Bounds:
         if dd:
             Yf, cf, wf = cen.floats(); s.B = Block(Float(s.rho, wf), Yf, cf, JB, MB, NB, kappa); s.d = s.B.weights()
             s.n, s.nY, s.nC = s.B.n, s.B.nY, s.B.nC
-            s.dd = D = BlockDD(s, mutate)
+            s.dd = D = BlockDD(s, mutate, keep=keep)
             s.v = D.v[D.C.of]; s.Aw = RealInverse(D.A, D.Al, D.C)
             om = D.exact_column(s.n - 1)[:s.nY]; s.domega = mids(om)
             return
@@ -940,6 +964,7 @@ class Bounds:
         B, k, rho, w = s.B, s.kappa, s.rho, s.w; Jw, Mw = s.Jw, s.Mw
         Jc, Mc = s.cA.shape[0], hw(s.cA); out = {}
         wY, wC, partsW = s.window(False); bY, bC, partsB = s.window(True)
+        if s.dd: s.dd.say("window and block-window columns bounded")
         if s.mut == "tabs": wY, wC, bY, bC = wY * 0.5, wC * 0.5, bY * 0.5, bC * 0.5
         colR, err = s.block_part()
         Gw = upper(s.e["Gw"]); mg = hw(Gw)
@@ -1180,12 +1205,12 @@ def block_only(centre, blk, kap, Jw, Mw, mutate=None, out=None):
     return ok
 
 
-def verify(centre, blk, kap, Jw, Mw, mutate=None, probe=0, out=None, dd=False):
-    import json, time, flint
+def verify(centre, blk, kap, Jw, Mw, mutate=None, probe=0, out=None, dd=False, keep=None):
+    import json, flint
     from flint import arb, ctx
     t0 = time.time(); cen = load_centre(centre)
     if mutate == "wshift": cen = Centre(cen.Yi, cen.ci, cen.wi + int(round(1e-6 * 2.0 ** S)), *RHO)
-    b = Bounds(cen, *blk, kap[0], Jw, Mw, mutate=mutate, kout=kap[1], kfar=kap[2], dd=dd)
+    b = Bounds(cen, *blk, kap[0], Jw, Mw, mutate=mutate, kout=kap[1], kfar=kap[2], dd=dd, keep=keep)
     o = b.far_and_total(); Y0 = b.y0(); v = b.verdict(o["Z"], Y0)
     print(f"python-flint {flint.__version__}, FLINT {flint.__FLINT_VERSION__}, block j<={blk[0]} |mu|<={blk[1]} |nu|<={blk[2]} (n = {b.n}), kappa {kap}, Jw {Jw}, Mw {Mw}, mutate {mutate}")
     for k in ("block", "win_Y", "win_c", "farj_Y", "farj_c", "farm_Y", "farm_c", "Z"): print(f"  {k:7s} {o[k]:.6f}")
@@ -1225,6 +1250,7 @@ def main():
     v.add_argument("--mutate", default=None, choices=["ainv", "cexp", "tail", "wshift", "tabs", "tailw", "dfent", "norefine", "noterm"]); v.add_argument("--probe", type=int, default=0)
     v.add_argument("--out", default=None)
     v.add_argument("--dd", action="store_true", help="the block in double-double: for a block too ill-conditioned for float64")
+    v.add_argument("--keep", default=None, help="with --dd: a folder for the inverse, read back by a later run")
     k = sub.add_parser("block", help="the block class alone, in double-double")
     k.add_argument("--centre", required=True); k.add_argument("--blk", required=True); k.add_argument("--kappa", default="5,4,16")
     k.add_argument("--Jw", type=int, default=130); k.add_argument("--Mw", type=int, default=1000)
@@ -1235,7 +1261,7 @@ def main():
     if a.cmd == "block":
         return 0 if block_only(a.centre, ints(a.blk), floats(a.kappa), a.Jw, a.Mw, a.mutate, a.out) else 1
     if a.mutate in ("dfent", "norefine", "noterm") and not a.dd: ap.error(f"--mutate={a.mutate} needs --dd")
-    return 0 if verify(a.centre, ints(a.blk), floats(a.kappa), a.Jw, a.Mw, a.mutate, a.probe, a.out, a.dd) else 1
+    return 0 if verify(a.centre, ints(a.blk), floats(a.kappa), a.Jw, a.Mw, a.mutate, a.probe, a.out, a.dd, a.keep) else 1
 
 
 if __name__ == "__main__":
