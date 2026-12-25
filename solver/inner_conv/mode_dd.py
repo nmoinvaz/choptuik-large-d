@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """mode_dd.py: the eigenvalues of mode_second.py's block in double-double (#361, #1326, proof/A_all_modes_second.md). Run through
 
-    mode_second.py CENTER.json spectrum --prec=dd --J=60 --M=31 --tj=0.7 --claim=7 --out=DIR [--from=FLOAT64.json] [--plant=Z] [--full=Z] [--tj_count=T] [--compare] [--mutate=...]
+    mode_second.py CENTER.json spectrum --prec=dd --J=60 --M=31 --tj=0.7 --claim=7 --out=DIR [--from=FLOAT64.json] [--seeds=SMALLER_dd.json] [--plant=Z] [--full=Z] [--tj_count=T] [--compare] [--mutate=...]
 
 The entries: the center's Y (each coefficient the sum of the two floats stored for its real and imaginary part), omega (its decimal string) and rho (the fraction) are
 taken as exact numbers, and the fields c, W, Z, G and the block's entries are formed from them in 192-bit fixed point (FLINT integer polynomials, one power
@@ -270,9 +270,10 @@ def factor(B64, z, h, k):
     return sl.lu_factor(M, overwrite_a=True, check_finite=False), p, w
 
 
-def inverse_iteration(B, B64, z0, max_it=80):
+def inverse_iteration(B, B64, z0, max_it=30):
     """inverse iteration at the fixed shift z0, each solve of (L - z0) y = x refined with the residual in double-double: the float64 block has eigenvalues of its
-    own near z0 where the double-double one has none, so plain float64 solves would not leave them. Returns the eigenvector (h, k), its eigenvalue's estimate and the steps"""
+    own near z0 where the double-double one has none, so plain float64 solves would not leave them. It only has to reach refine's region of convergence, so it stops
+    at three digits. Returns the eigenvector (h, k), its eigenvalue's estimate and the steps"""
     A, C, Q, _, d2 = B64; S, p = schur(B64, z0); lu = sl.lu_factor(S, check_finite=False); del S; N = B.N; z = [z0.real, 0.0, z0.imag, 0.0]
 
     def solve(a, b):
@@ -280,11 +281,11 @@ def inverse_iteration(B, B64, z0, max_it=80):
     rng = np.random.default_rng(5); x = rng.normal(size=2 * N) + 1j * rng.normal(size=2 * N); x /= np.linalg.norm(x); est = None
     for it in range(max_it):
         h, k = solve(x[:N], x[N:]); h, k = cfrom(h), cfrom(k)
-        for _ in range(8):
+        for _ in range(4):
             rh, rk = residual(B, h, k, z); dh, dk = solve(x[:N] - ctop(rh), x[N:] - ctop(rk)); h = cadd(h, cfrom(dh)); k = cadd(k, cfrom(dk))
-            if np.linalg.norm(dh) < 1e-9 * np.linalg.norm(ctop(h)): break
+            if np.linalg.norm(dh) < 1e-4 * np.linalg.norm(ctop(h)): break
         y = np.concatenate([ctop(h), ctop(k)]); old, est = est, z0 + 1 / complex(np.vdot(x, y)); x = y / np.linalg.norm(y)
-        if old is not None and abs(est - old) < 1e-8: break
+        if old is not None and abs(est - old) < 1e-3: break
     return x[:N], x[N:], est, it + 1
 
 
@@ -393,7 +394,7 @@ def rescaled(B64, r, n):
 def winding(B64, line, om, right, other=None, symmetric=True, say_=say):
     """the number of eigenvalues of the block in line <= Re <= right, |Im| <= om: the winding of log_f along the rectangle. symmetric: the block is real in cos and
     sin of theta, so f(conj z) = conj f(z) and the upper half is walked and doubled. A segment is halved until the argument moves by less than 0.7 along it and
-    by the same along its two halves. other: the same block at another scaling, compared at the eight points where the eliminated matrix is worst"""
+    by the same along its two halves. other: makes the same block at another scaling, compared at the eight points where the eliminated matrix is worst"""
     top = om * (1 + 1e-9)
     xs = [float(v) for v in line + np.geomspace(right - line, 0.5, 12)]; xs[0] = right                   # the long sides: geometric steps toward the eigenvalues
     ys = [top * i / 4 for i in range(5)]
@@ -420,8 +421,9 @@ def winding(B64, line, om, right, other=None, symmetric=True, say_=say):
     w = total / (np.pi if symmetric else 2 * np.pi)
     noise = 0.0; worst = sorted(cache, key=lambda z: -cache[z][1])[:8]
     if other is not None:
+        again = other()
         for z in worst:
-            d = log_f(other, z)[0] - cache[z][0]
+            d = log_f(again, z)[0] - cache[z][0]
             noise = max(noise, abs(d.real) + abs(float(np.angle(np.exp(1j * d.imag)))))
     return dict(count=int(round(w)), winding=float(w), points=len(cache), noise=float(noise), inverse_norm=float(cache[worst[0]][1]), worst=repr(complex(worst[0])),
                 line=line, right=right, symmetric=symmetric)
@@ -481,9 +483,15 @@ def spectrum(path, kw, finish, float_block):
     floats.sort(key=lambda z: (-z.real, -z.imag))
     say(f"float64 list: {len(floats)} eigenvalues with Re >= -1.5, |Im| <= {om:.6f}, {sum(z.real >= line for z in floats)} of them with Re >= {line}")
 
+    seeds = []
+    if "seeds" in kw:                                                                  # the smaller block's refined values, as starts for the float64 values left of the line
+        seeds = [complex(z) for z in json.load(open(kw["seeds"]))["strip"]]
     pairs = []
     for z0 in floats:
-        t = time.time(); z, h, k, info = refine(B, B64, z0, shift=z0.real < line)
+        near = min((v for v in seeds if v.real < line), key=lambda v: abs(v - z0), default=None) if z0.real < line else None
+        seeded = near is not None and abs(near - z0) < 1.5
+        t = time.time(); z, h, k, info = refine(B, B64, near if seeded else z0, shift=z0.real < line and not seeded)
+        if seeded: info.update(seed_re=near.real, seed_im=near.imag, start_re=z0.real, start_im=z0.imag, moved=abs(info["re"] + 1j * info["im"] - z0))
         pairs.append(info); zf = info["re"] + 1j * info["im"]
         say(f"  {z0.real:+.6f}{z0.imag:+.6f}i -> {zf.real:+.15f}{zf.imag:+.15f}i  moved {info['moved']:.1e}  step {info['step']:.1e}  residual {info['residual']:.1e}  "
             f"condition {info['cond']:.1e}  {info['factorizations']} LU, {time.time() - t:.0f} s{'' if info['converged'] else '  NOT CONVERGED'}")
@@ -506,14 +514,14 @@ def spectrum(path, kw, finish, float_block):
     say("errors of the modes 0, 1, 2: " + ", ".join(f"{e:.2e}" for e in errs))
     t = time.time(); right = B.norm_inf() + 1
     tc = float(kw.get("tj_count", tj)); n = B.n
-    Bc = rescaled(B64, tc / tj, n); Bo = rescaled(B64, (tc - 0.05) / tj, n)
+    del B.A, B.C, B.Q                                                             # the refinements are done: the walk needs the float64 blocks alone
+    B64 = rescaled(B64, tc / tj, n)
     say(f"winding count along Re {line} and {right:.0f} (the largest row sum of moduli plus 1), |Im| <= {om:.6f}, at the radial scaling {tc}, checked against {tc - 0.05:.2f}")
     try:
-        wn = winding(Bc, line, om, right, other=Bo, symmetric="plant" not in kw)
+        wn = winding(B64, line, om, right, other=lambda: rescaled(B64, (tc - 0.05) / tc, n), symmetric="plant" not in kw)
     except Unsettled as e:
         say(str(e)); res["winding"] = None; say(f"total {time.time() - t0:.0f} s")
         return finish(False, f"spectrum_J{J}_M{M}_dd" + ("_plant" if "plant" in kw else ""), res)
-    del Bc, Bo
     wn["tj_count"] = tc; res["winding"] = wn
     say(f"winding {wn['winding']:.4f} from {wn['points']} points in {time.time() - t:.0f} s: {wn['count']} eigenvalues with Re >= {line}; largest |M^-1| on the contour {wn['inverse_norm']:.1e} "
         f"at {wn['worst']}; the two scalings differ by {wn['noise']:.1e} in log f at the eight worst points")
