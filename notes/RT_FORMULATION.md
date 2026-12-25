@@ -2868,11 +2868,11 @@ the gauge vector 0.113443412 and three that break the constraint at both M (0.97
 σ from 0.05 to 2.5 holds these five zeros and no pole, and winds 5 at M 32. The count by winding number at M 48 is not
 done.
 
-**Does a mode cross rate 0 below D 3.003?** A real zero that crosses a fixed rate between two D changes the sign of
-det M there, at the same M and nodes. At M 64, D 3.0000787 and 3.0000327 have the same signs: − at σ = −0.045 and
-−0.015, + at 0.015 and 0.045, so the gauge zero at 0 alone. Two zeros crossing together, or one below D 3.0000327, would
-not show. These states miss the equations by 5.1×10⁻⁴ and 2.5×10⁻³. At M 96, where D 3.0000787 misses by 1.7×10⁻⁶, its
-signs at ∓0.015 are the same.
+**Does a mode cross rate 0 below D 3.003?** A real zero that crosses a fixed rate between two D changes the sign of det
+M there, at the same M and nodes. At M 64, D 3.0000787 and 3.0000327 have the same signs: − at σ = −0.045 and −0.015, +
+at 0.015 and 0.045, so the gauge zero at 0 alone. Two zeros crossing together, or one below D 3.0000327, would not show.
+These states miss the equations by 5.1×10⁻⁴ and 2.5×10⁻³. At M 96, where they miss by 1.7×10⁻⁶ and 2.2×10⁻⁵, both have
+the same signs at ∓0.015.
 
 ### 17.6 Large D
 
