@@ -107,9 +107,9 @@ fn rotate<P: Precision<Native>>(a: &mut Vecs<P>, v: &mut Vecs<P>) {
     }
 }
 
-/// The right directions with singular values below the cut, the matching left ones, and all the singular values found,
-/// ascending. v is the subspace carried from step to step.
-fn weak<P: TransposeSolve<Native>>(f: &Factors<P>, v: &mut Vecs<P>, sweeps: usize, cut: f64) -> (Vecs<P>, Vecs<P>, Vec<f64>) {
+/// The right directions followed, the matching left ones and their singular values, ascending. v is the subspace carried
+/// from step to step.
+fn weak<P: TransposeSolve<Native>>(f: &Factors<P>, v: &mut Vecs<P>, sweeps: usize) -> (Vecs<P>, Vecs<P>, Vec<f64>) {
     let mut a: Vecs<P> = vec![];
     for i in 0..=sweeps {
         orthonormal::<P>(v);
@@ -122,12 +122,12 @@ fn weak<P: TransposeSolve<Native>>(f: &Factors<P>, v: &mut Vecs<P>, sweeps: usiz
     rotate::<P>(&mut a, v);
     let mut s: Vec<(f64, usize)> = a.iter().enumerate().map(|(i, x)| (1.0 / hi::<P>(dot::<P>(x, x)).sqrt(), i)).collect();
     s.sort_by(|x, y| x.0.total_cmp(&y.0));
-    let pick = |m: &Vecs<P>| {
-        let mut q: Vecs<P> = s.iter().filter(|x| x.0 < cut).map(|x| m[x.1].clone()).collect();
+    let sorted = |m: &Vecs<P>| {
+        let mut q: Vecs<P> = s.iter().map(|x| m[x.1].clone()).collect();
         orthonormal::<P>(&mut q);
         q
     };
-    (pick(v), pick(&a), s.iter().map(|x| x.0).collect())
+    (sorted(v), sorted(&a), s.iter().map(|x| x.0).collect())
 }
 
 /// mu's direction left out with the weak ones, the control of the cut
@@ -141,6 +141,7 @@ pub const MUT_STRONG: u8 = 3;
 /// --dirs=PATH writes the directions followed at the solution: the singular value s, whether it is left out, the state's
 /// component along it, what a unit change moves Delta by, the residual r on its left side, the step -r / s it would ask for,
 /// Delta's change with that, and its largest unknowns.
+/// --chord=1 starts a stage, and writes --dirs, with the Jacobian of the step before, and forms a new one only when that does not end it.
 /// The control --mutate=strong leaves out mu's direction as well.
 pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<(StateFile, bool), String> {
     let sh = layout::<B>(s, o)?;
@@ -169,6 +170,8 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let (mut done, mut first) = (false, true);
     // the singular values at the end of the last stage, and how many of them it left out
     let (mut seen, mut out): (Vec<f64>, usize) = (vec![], usize::MAX);
+    let chord = num("chord", 0.0)? != 0.0;
+    let mut kept = None;
     let t = Instant::now();
     for &cut in &cuts {
         if seen.iter().filter(|&&x| x < cut).count() == out {
@@ -177,17 +180,21 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
         done = false;
         for it in 0..=o.iter {
             let f = residual(&x)?;
-            let y = parts(&x);
-            let j = Factors::<P>::new(&g, &y.iter().map(|v| &v[..]).collect::<Vec<_>>(), true)?;
-            let (vw, uw, sv) = weak::<P>(&j, &mut v, if first { sweeps + 2 } else { sweeps }, cut);
+            if kept.is_none() || !chord || it > 0 {
+                let y = parts(&x);
+                let j = Factors::<P>::new(&g, &y.iter().map(|v| &v[..]).collect::<Vec<_>>(), true)?;
+                let found = weak::<P>(&j, &mut v, if first { sweeps + 2 } else { sweeps });
+                kept = Some((j, found));
+            }
+            let (j, (vs, us, sv)) = kept.as_ref().unwrap();
             first = false;
-            if vw.len() == w {
+            let count = sv.iter().filter(|&&s| s < cut).count();
+            if count == w {
                 return Err(format!("all {w} directions are below the cut {cut:e} (largest {:.1e}): raise --weak", sv[w - 1]));
             }
-            let next = sv[vw.len()];
-            let (low, count) = (sv[0], vw.len());
-            (seen, out) = (sv, count);
-            let (mut held, mut uw) = (vw, uw);
+            let (low, next) = (sv[0], sv[count]);
+            (seen, out) = (sv.clone(), count);
+            let (mut held, mut uw) = (vs[..count].to_vec(), us[..count].to_vec());
             if o.mutate == MUT_STRONG {
                 let mut e = vec![P::ZERO; n];
                 e[n - 1] = P::ONE;
@@ -247,13 +254,17 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
         }
     }
     if let Some(p) = o.kw.get("dirs") {
-        let y = parts(&x);
-        let j = Factors::<P>::new(&g, &y.iter().map(|v| &v[..]).collect::<Vec<_>>(), true)?;
-        let (q, u, sv) = weak::<P>(&j, &mut v, 0, f64::INFINITY);
+        if kept.is_none() || !chord {
+            let y = parts(&x);
+            let j = Factors::<P>::new(&g, &y.iter().map(|v| &v[..]).collect::<Vec<_>>(), true)?;
+            let found = weak::<P>(&j, &mut v, 0);
+            kept = Some((j, found));
+        }
+        let (_, (q, u, sv)) = kept.as_ref().unwrap();
         let f = residual(&x)?;
         let d0 = delta(&state(&x));
         let mut text = "sigma,left_out,component,dDelta,residual,missing_step,missing_Delta,unknowns\n".to_string();
-        for (i, ((q, u), s)) in q.iter().zip(&u).zip(&sv).enumerate() {
+        for (i, ((q, u), s)) in q.iter().zip(u).zip(sv).enumerate() {
             let mut to = x.clone();
             add::<P>(&mut to, of::<P>(1e-3), q);
             let mut at: Vec<(f64, usize)> = q.iter().enumerate().map(|(i, &a)| (hi::<P>(a), i)).collect();
