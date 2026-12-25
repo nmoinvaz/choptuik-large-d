@@ -220,4 +220,119 @@ theorem evT_period {u : ℂ} (θ : ℝ) (f : S ρ) : evT u (θ + 2 * Real.pi) f 
     exact Complex.exp_int_mul_two_pi_mul_I p.2
   rw [this]; ring
 
+
+theorem den_ne {a : ℝ} (ha : 0 < a) (μ : ℤ) {ω : ℝ} (hω : ω ≠ 0) :
+    ((a : ℂ) + Complex.I * (μ : ℂ) * (ω : ℂ)) ≠ 0 := fun h =>
+  ha.ne' ((den_eq_zero_iff a ha.le μ (ω : ℂ) (by simpa using hω)).1 h).1
+
+theorem evT_add' {u : ℂ} (hu : ‖u‖ ≤ ρ) (θ : ℝ) (f g : S ρ) : evT u θ (f + g) = evT u θ f + evT u θ g :=
+  (evCLM hu θ).map_add f g
+
+theorem evT_sub' {u : ℂ} (hu : ‖u‖ ≤ ρ) (θ : ℝ) (f g : S ρ) : evT u θ (f - g) = evT u θ f - evT u θ g :=
+  (evCLM hu θ).map_sub f g
+
+theorem evT_smul' {u : ℂ} (hu : ‖u‖ ≤ ρ) (θ : ℝ) (a : ℂ) (f : S ρ) : evT u θ (a • f) = a * evT u θ f :=
+  (evCLM hu θ).map_smul a f
+
+/-- **Lemma 1** (proof/A_all.md §2, with the equations of §6): see the file's docstring. The equation (b) is
+`u(2T+2+ω∂_θ)Z = 2T(cY)` written for `ζ = uZ`, as `(2T + ω∂_θ)ζ = 2T(cY)` (they are the same operator identity,
+`u(2T+2) = 2T u`). -/
+theorem lemma1 {e : ℝ} (he : 0 ≤ e ∧ e < 1) {ω : ℝ} (hω : ω ≠ 0) {Y E : S ρ}
+    (hE : E = Phi ρ e (ω : ℂ) Y E) (hY : Y = Aop ρ 0 e (ω : ℂ) (Gof ρ (ω : ℂ) Y E)) {u : ℂ} (hu : ‖u‖ < ρ) (θ : ℝ) :
+    -- (a)
+    (∃ yu yθ gu : ℂ, HasDerivAt (fun v : ℂ => evT v θ Y) yu u ∧ HasDerivAt (fun t : ℝ => evT u t Y) yθ θ ∧
+        HasDerivAt (fun v : ℂ => evT v θ (Gof ρ (ω : ℂ) Y E)) gu u ∧
+        evT u θ (Gof ρ (ω : ℂ) Y E) = evT u θ (cOf ρ E) * evT u θ (Zof ρ (ω : ℂ) Y E) ∧
+        2 * (u * yu) + evT u θ Y + ω * yθ =
+          evT u θ (Gof ρ (ω : ℂ) Y E) + e * (2 * (u * gu) + evT u θ (Gof ρ (ω : ℂ) Y E))) ∧
+    -- (b)
+    (∃ ζu ζθ wu : ℂ, HasDerivAt (fun v : ℂ => evT v θ (uEl ρ * Zof ρ (ω : ℂ) Y E)) ζu u ∧
+        HasDerivAt (fun t : ℝ => evT u t (uEl ρ * Zof ρ (ω : ℂ) Y E)) ζθ θ ∧
+        HasDerivAt (fun v : ℂ => evT v θ (Wof ρ Y E)) wu u ∧
+        evT u θ (uEl ρ * Zof ρ (ω : ℂ) Y E) = u * evT u θ (Zof ρ (ω : ℂ) Y E) ∧
+        evT u θ (Wof ρ Y E) = evT u θ (cOf ρ E) * evT u θ Y ∧
+        2 * (u * ζu) + ω * ζθ = 2 * (u * wu)) ∧
+    -- (c)
+    (∃ Eu : ℂ, HasDerivAt (fun v : ℂ => evT v θ E) Eu u ∧
+        (1 + 2 * (e1 e : ℂ)) * evT u θ E + 2 * (e1 e : ℂ) * (u * Eu) =
+          (1 / 2 : ℂ) * (evT u θ Y * evT u θ Y + e * (u * (evT u θ (Zof ρ (ω : ℂ) Y E) * evT u θ (Zof ρ (ω : ℂ) Y E)))) +
+          (e1 e : ℂ) * (u * (evT u θ E * ((1 / 2 : ℂ) * (evT u θ Y * evT u θ Y + e * (u * (evT u θ (Zof ρ (ω : ℂ) Y E) *
+            evT u θ (Zof ρ (ω : ℂ) Y E)))) - evT u θ E)))) ∧
+    -- (d)
+    (∃ cu : ℂ, HasDerivAt (fun v : ℂ => evT v θ (cOf ρ E)) cu u ∧ 2 * (u * cu) = evT u θ (cOf ρ E) * (u * evT u θ E)) ∧
+    -- periodic in θ
+    (∀ f : S ρ, evT u (θ + 2 * Real.pi) f = evT u θ f) := by
+  have hωre : (ω : ℂ).re ≠ 0 := by simpa using hω
+  have hue : ‖u‖ ≤ ρ := hu.le
+  refine ⟨?_, ?_, ?_, ?_, fun f => evT_period θ f⟩
+  · -- (a)
+    obtain ⟨yu, yθ, gu, h1, h2, h3, h4⟩ := gen Y (Gof ρ (ω : ℂ) Y E) hu θ 2 1 (2 * e) (1 + e) ω hω (fun p => by
+      obtain ⟨j, μ⟩ := p
+      have h := congrArg (Alg.coef (j, μ)) hY
+      rw [coef_Aop ρ 0 e (ω : ℂ) hωre] at h
+      have hpos : (0 : ℝ) < 2 * (j : ℝ) + 1 := by positivity
+      have hd := den_ne hpos μ hω
+      push_cast at hd ⊢
+      rw [h]
+      field_simp
+      ring)
+    refine ⟨yu, yθ, gu, h1, h2, h3, ?_, ?_⟩
+    · unfold Gof; exact evT_mul hue θ _ _
+    · push_cast at h4; linear_combination h4
+  · -- (b)
+    obtain ⟨zu, zθ, wu, h1, h2, h3, h4⟩ := gen (uEl ρ * Zof ρ (ω : ℂ) Y E) (Wof ρ Y E) hu θ 2 0 2 0 ω hω (fun p => by
+      obtain ⟨j, μ⟩ := p
+      rw [uEl_mul]
+      rcases j with _ | j
+      · simp [coef_uMul_zero]
+      · rw [coef_uMul_succ]
+        unfold Zof
+        rw [coef_Bop ρ 0 (ω : ℂ) hωre]
+        have hpos : (0 : ℝ) < 2 * ((j : ℝ) + 1) := by positivity
+        have hd := den_ne hpos μ hω
+        push_cast at hd ⊢
+        field_simp
+        ring)
+    refine ⟨zu, zθ, wu, h1, h2, h3, ?_, ?_, ?_⟩
+    · rw [evT_mul hue θ, evT_U]
+    · unfold Wof; exact evT_mul hue θ _ _
+    · push_cast at h4; linear_combination h4
+  · -- (c)
+    set Q := Pof ρ e (ω : ℂ) Y E + (e1 e : ℂ) • (uEl ρ * (E * (Pof ρ e (ω : ℂ) Y E - E))) with hQ
+    have hEQ : E = Hop ρ 0 e Q := hE
+    obtain ⟨Eu, Qu, h1, h3, h4⟩ := gen0 E Q hu θ (2 * (e1 e : ℂ)) (1 + 2 * (e1 e : ℂ)) 0 1 (fun p => by
+      obtain ⟨j, μ⟩ := p
+      have h := congrArg (Alg.coef (j, μ)) hEQ
+      rw [coef_Hop ρ 0 e he] at h
+      have h0 : (0 : ℝ) ≤ e1 e := div_nonneg he.1 (by linarith [he.2])
+      have hpos : (1 + (e1 e : ℂ) * (2 * (j : ℂ) + 2)) ≠ 0 := by
+        have : (1 + e1 e * (2 * (j : ℝ) + 2) : ℝ) ≠ 0 := by positivity
+        exact_mod_cast this
+      simp only
+      have hD : (2 * (e1 e : ℂ) * (j : ℂ) + (1 + 2 * (e1 e : ℂ))) = 1 + (e1 e : ℂ) * (2 * (j : ℂ) + 2) := by ring
+      rw [h, hD, zero_mul, zero_add, one_mul, ← mul_assoc, mul_one_div_cancel hpos, one_mul])
+    refine ⟨Eu, h1, ?_⟩
+    have hv : evT u θ Q = (1 / 2 : ℂ) * (evT u θ Y * evT u θ Y + e * (u * (evT u θ (Zof ρ (ω : ℂ) Y E) *
+        evT u θ (Zof ρ (ω : ℂ) Y E)))) + (e1 e : ℂ) * (u * (evT u θ E * ((1 / 2 : ℂ) * (evT u θ Y * evT u θ Y +
+        e * (u * (evT u θ (Zof ρ (ω : ℂ) Y E) * evT u θ (Zof ρ (ω : ℂ) Y E)))) - evT u θ E))) := by
+      have hP : evT u θ (Pof ρ e (ω : ℂ) Y E) = (1 / 2 : ℂ) * (evT u θ Y * evT u θ Y + e * (u *
+          (evT u θ (Zof ρ (ω : ℂ) Y E) * evT u θ (Zof ρ (ω : ℂ) Y E)))) := by
+        unfold Pof
+        rw [evT_smul' hue, evT_add' hue, evT_smul' hue, evT_mul hue, evT_mul hue, evT_mul hue, evT_U]
+      rw [hQ, evT_add' hue, evT_smul' hue, evT_mul hue, evT_U, evT_mul hue, evT_sub' hue, hP]
+    rw [← hv]
+    linear_combination h4
+  · -- (d)
+    have hI := hasDerivAt_ev_integ E hu θ
+    have hexp := (hI.const_mul (1 / 2 : ℂ)).cexp
+    have hn : ∀ᶠ v in 𝓝 u, ‖v‖ < ρ := (isOpen_lt continuous_norm continuous_const).mem_nhds hu
+    have heq : (fun v : ℂ => evT v θ (cOf ρ E)) =ᶠ[𝓝 u] fun v : ℂ => Complex.exp ((1 / 2 : ℂ) * evT v θ (integ ρ 0 E)) := by
+      filter_upwards [hn] with v hv
+      unfold cOf
+      rw [evT_exp hv.le, evT_smul' hv.le]
+    refine ⟨_, hexp.congr_of_eventuallyEq heq, ?_⟩
+    have hc : evT u θ (cOf ρ E) = Complex.exp ((1 / 2 : ℂ) * evT u θ (integ ρ 0 E)) := by
+      unfold cOf; rw [evT_exp hue, evT_smul' hue]
+    rw [hc]; ring
+
 end DSS.NKAlgebra
