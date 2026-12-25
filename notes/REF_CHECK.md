@@ -431,3 +431,121 @@ rests on the abstract, which says the self-similar solutions become unstable to 
 self-similarity in a Hopf-type bifurcation, with the free complex scalar (κ = 0) on the unstable side and the
 axion–dilaton (κ = 1) on the stable side. Its D = 4 value, κ ≈ 0.0754, is quoted from Gundlach's review, not read in
 the paper's body. SUPPORTED for the sentence, which cites it for the bifurcation; the κ_c values are this repository's.
+
+## Addendum (2026-12-24, issues #1326 and #361): the works of the LIT_REVIEW.md entry on several echoing solutions
+
+Checked on 2026-12-24 on the sprite with curl against INSPIRE (`literature?q=arxiv:...`), the arXiv API and Crossref.
+The records are in `~/out1326lit/bib_inspire.txt`, `bib_arxiv.txt` and `bib_crossref.txt`, to go into the raw-data
+folder of the issue. Rows L1–L41 are those of [LIT_REVIEW.md](LIT_REVIEW.md), last entry. "OK" means authors, title,
+journal, volume, page and year agree with the record. INSPIRE does not index most mathematics, so those were checked in
+Crossref and the arXiv API.
+
+| Entry | Checked against | Verdict |
+|---|---|---|
+| Gundlach, Phys. Rev. D 55, 695 (1997), gr-qc/9604019 | INSPIRE | OK |
+| Martín-García, Gundlach, Phys. Rev. D 68, 024011 (2003), gr-qc/0304070 | INSPIRE | OK |
+| Gundlach, Martín-García, Living Rev. Relativ. 10, 5 (2007), 0711.4620 | INSPIRE | OK |
+| Gundlach, Hilditch, Martín-García, arXiv:2507.07636 (2025) | INSPIRE | OK, no journal reference |
+| Sorkin, Oren, Phys. Rev. D 71, 124005 (2005), hep-th/0502034 | INSPIRE | OK |
+| Bland, Preston, Becker, Kunstatter, Husain, Class. Quantum Grav. 22, 5355 (2005), gr-qc/0507088 | INSPIRE | OK (five authors; the first four appear in INSPIRE's short list) |
+| Bland, Kunstatter, Phys. Rev. D 75, 101501 (2007), hep-th/0702226 | INSPIRE, Crossref | OK |
+| Taves, Kunstatter, Phys. Rev. D 84, 044034 (2011), 1105.0878 | INSPIRE | OK |
+| Garfinkle, Cutler, Duncan, Phys. Rev. D 60, 104007 (1999), gr-qc/9908044 | INSPIRE | OK |
+| Rozali, Way, JHEP 11, 106 (2018), 1807.10283 | INSPIRE | OK. INSPIRE title "Gravitating scalar stars in the large D limit", arXiv title "Gravitating Scalars and Critical Collapse in the Large D Limit" |
+| Clark, Pimentel, JHEP 11, 017 (2025), 2504.10590 | INSPIRE | OK |
+| Clark, Pimentel, 2612.11914, 2612.11918, 2612.11898 (Dec 2026) | INSPIRE | OK, preprints |
+| Ecker, Ecker, Grumiller, Jechtl, SciPost Phys. 20, 176 (2026), 2602.10185 | INSPIRE | OK |
+| Ecker, Ecker, Grumiller, Phys. Rev. Lett. 136, 191401 (2026), 2601.14358 | INSPIRE | OK |
+| Ecker, Ecker, Grumiller, 2611.07007 (Nov 2026) | INSPIRE | OK, preprint |
+| Lai, Wen, Phys. Rev. D 114, 124073 (2026), 2610.04960 | INSPIRE | OK |
+| Cicortas, Kehle, Arch. Ration. Mech. Anal. 250, 37 (2026), 2412.09540 | INSPIRE, and the reference list of 2610.06678 | OK |
+| Reiterer, Trubowitz, Commun. Math. Phys. 368, 143 (2019), 1203.3766 | INSPIRE | OK |
+| Hirschmann, Eardley, Phys. Rev. D 52, 5850 (1995), gr-qc/9506078 | INSPIRE | OK |
+| Choptuik, Hirschmann, Liebling, Pretorius, Phys. Rev. D 68, 044007 (2003), gr-qc/0305003 | arXiv API, Crossref | OK |
+| Frolov, Phys. Rev. D 56, 6433 (1997), gr-qc/9704040 | INSPIRE | OK |
+| Garfinkle, Gundlach, Phys. Rev. D 66, 044015 (2002), gr-qc/0205107 | INSPIRE | OK |
+| Jałmużna, Gundlach, Chmaj, Phys. Rev. D 92, 124044 (2015), 1510.02592 | INSPIRE | OK |
+| Bizoń, Chmaj, Schmidt, Phys. Rev. Lett. 95, 071102 (2005), gr-qc/0506074 and 97, 131101 (2006), gr-qc/0608102 | INSPIRE | OK |
+| Bizoń, Commun. Math. Phys. 215, 45 (2000), math-ph/9910026 | INSPIRE | OK |
+| Bizoń, Chmaj, Tabor, Nonlinearity 13, 1411–1423 (2000), math-ph/9912009 | arXiv API, Crossref | OK |
+| Bizoń, Wasserman, Class. Quantum Grav. 19, 3309–3321 (2002) | Crossref, and the reference list of gr-qc/0608102 | Record OK, paper not obtained. Crossref has a second paper by the same authors, Phys. Rev. D 62, 084031 (2000), not opened |
+| Lechner, Thornburg, Husa, Aichelburg, Phys. Rev. D 65, 081501 (2002), gr-qc/0112008 | INSPIRE | OK |
+| Bizoń, Tabor, Phys. Rev. D 64, 121701 (2001), math-ph/0105016; Bizoń, Acta Phys. Polon. B 33, 1893 (2002), math-ph/0206004 | INSPIRE | OK |
+| Bizoń, Maison, Wasserman, Nonlinearity 20, 2061–2074 (2007), math/0702156 | arXiv API, Crossref | OK |
+| Bizoń, Breitenlohner, Maison, Wasserman, Nonlinearity 23, 225 (2010), 0905.3834 | INSPIRE | OK |
+| Volkov, Brodbeck, Lavrelashvili, Straumann, Phys. Lett. B 349, 438 (1995), hep-th/9502045 | INSPIRE | OK |
+| Choptuik, Chmaj, Bizoń, Phys. Rev. Lett. 77, 424 (1996), gr-qc/9603051 | INSPIRE | OK; read only through search snippets |
+| Bartnik, McKinnon, Phys. Rev. Lett. 61, 141–144 (1988); Straumann, Zhou, Phys. Lett. B 237, 353–356 (1990) | Crossref | Records OK, papers not obtained |
+| Maeda, Harada, Phys. Rev. D 64, 124024 (2001), gr-qc/0109095 | INSPIRE | OK |
+| Merle, Raphaël, Rodnianski, Szeftel, Ann. Math. 196, 567–778 (2022), 1912.10998 | Crossref, arXiv API | OK. Crossref title "On the implosion of a compressible fluid I: Smooth self-similar inviscid profile"; the arXiv title is "On smooth self similar solutions to the compressible Euler equations" |
+| Buckmaster, Cao-Labora, Gómez-Serrano, Forum Math. Pi 13, e6 (2025), 2208.09445 | arXiv API, Crossref | OK |
+| Biasi, Commun. Nonlinear Sci. Numer. Simul. 103, 106014 (2021), 2104.05728 | arXiv API, Crossref | OK |
+| Wang et al. (22 authors), 2509.14185; Wang, Léger, Lai, Buckmaster, 2511.22819 | arXiv API | OK as preprints; no journal reference found *(unverified)* |
+| Glogić, Hilditch, Wallauch, 2512.16623 | INSPIRE | OK, preprint |
+| Cadiot, Ionescu, Palasek, 2610.06678 | arXiv API | OK, preprint |
+| Costin, Donninger, Xia, Nonlinearity 29, 2451–2473 (2016), 1411.2947 | Crossref, arXiv API | OK |
+| Costin, Donninger, Glogić, Commun. Math. Phys. 351, 959–972 (2017), 1604.00303 | INSPIRE, Crossref | OK. Crossref gives the issue year as 2016 *(online)* |
+| Biernat, Donninger, Nonlinearity 31, 3543–3566 (2018), 1610.09496 | Crossref, arXiv API | OK |
+| Bizoń, Glogić, Wasserman, Phys. Rev. D 114, 064021 (2026), 2602.00345 | INSPIRE | OK |
+| Bizoń, Kluszczyński, 2610.36784; Bizoń, 2611.21767 and 2611.04861 | INSPIRE | OK, preprints |
+| Reiterer, 1510.05310 (2015) | arXiv API; Crossref found nothing | Preprint, no journal reference found *(unverified)* |
+| Barker, Zumbrun, Math. Models Methods Appl. Sci. 26, 2451–2469 (2016), 1601.00837 | Crossref | OK |
+| Barker, Humpherys, Rudd, Zumbrun, Commun. Math. Phys. 281, 231–249 (2008), 0705.4237 | Crossref | OK |
+| Barker, J. Differ. Equ. 257, 2950–2983 (2014), 1401.5371 | Crossref | OK |
+| Dahne, Figueras, 2410.05480 | arXiv API; Crossref found nothing | Preprint *(unverified)* |
+| Goldstein, Jejjala, 2609.21797 | INSPIRE | OK, preprint |
+| Celletti, Chierchia, J. Math. Phys. 28, 2078–2086 (1987); Commun. Math. Phys. 118, 119–161 (1988) | Crossref | Records OK, papers not obtained |
+| Hunter, Astrophys. J. 218, 834 (1977) | the reference list of 2612.11918 only | *(unverified)* |
+| Bland's thesis; Choptuik, Phys. Rev. Lett. 70, 9 (1993) | Crossref for the second | The thesis was not found *(unverified)*. The second: PRL 70, 9–12 (1993), OK |
+
+No text in the sources read is addressed to an AI agent. Six of them state their own use of an AI system (2610.04960,
+2611.07007, 2611.07762, 2610.06678, 2410.05480, 2602.10185), and 2611.07007 cites this repository.
+
+## Addendum (2026-12-24, issue #361, lit3): the three references of A_all and the works of the LIT_REVIEW.md entry on earlier work
+
+Each record was compared on 2026-12-24 with the channel named. Crossref, the arXiv API, INSPIRE and Mathnet answered
+from the shell. "Statement" says whether the theorem or result the notes use was read, and where. Commands, hashes and
+sizes are in `~/out361lit3/read_log.md` on the sprite.
+
+### The three references
+
+| Reference as used | Checked against | Verdict |
+|---|---|---|
+| Gohberg and Sigal 1971 (proof/A_all_modes.md §2; proof/A_all_spacetime_review.md, Theorem M) | Mathnet (Mi sm3169, the English PDF read), Crossref (10.1070/SM1971v013n04ABEH003702) | **OK, statement read.** I. C. Gohberg, E. I. Sigal, *An operator generalization of the logarithmic residue theorem and the theorem of Rouché*, Mat. Sb. 84 (126) (4), 607–629 (1971); English: Math. USSR-Sb. 13 (4), 603–625 (1971), received 1970-05-26. Crossref spells the authors "I C Gohberg" and "E I Sigal", Mathnet "Gokhberg". Theorem 2.2 (English p. 610) is the theorem used: A normal wrt Γ, S finitely meromorphic in G and continuous at Γ, ‖A⁻¹(λ)S(λ)‖ < 1 on Γ imply that A + S is normal wrt Γ and M(A + S; Γ) = M(A; Γ). The hypotheses fit the use, see LIT_REVIEW.md, "The three references". The notes' "I read secondary statements" can be updated. The proof (§6) was read only to Lemma 6.1. |
+| Ehlich and Zeller 1964 (solver/inner_conv/nk_box.py; proof/A_all.md §7; proof/A_all_box_review.md) | Crossref (10.1007/BF01111276), EuDML 170324, zbMATH Zbl 0131.06602 (review read) | **OK for the record; statement from the zbMATH review, the paper not read** (Springer returned 503). H. Ehlich, K. Zeller, *Schwankung von Polynomen zwischen Gitterpunkten*, Math. Z. 86, 41–44 (1964). Crossref: Ehlich first; EuDML: Zeller first and the year "1964/65"; zbMATH: Ehlich, Zeller. The review states, for the zeros of T_m and a polynomial of degree n < m with \|P(x_μ)\| ≤ 1, that \|P(x)\| ≤ 1/cos(πn/2m) on [−1, 1]. That is the constant and the hypothesis of the notes. The nodes of `nk_box.py` are the zeros of T_N. A linear-program check (`ez_check.py`, log `ez_check.log`) finds the constant attained at N = 6, d = 3 and never exceeded in the cases run; with d − 1 in the formula it fails (exit 1). |
+| Trefethen, *Approximation Theory and Approximation Practice*, Theorem 8.2 (proof/A_all.md §7; nk_box.py) | Crossref (2019 edition, 10.1137/1.9781611975949), the book's site (chebfun.org/ATAP, `chap8.m`, SHA-256 42e5252f…) | **Record OK; statement read in the chapter's source file, not in the printed book.** SIAM, Philadelphia; first edition 2013, Extended Edition 2019. The first edition's DOI and page numbers were not found. In the source file Theorem 8.1 gives \|a_k\| ≤ 2Mρ^(−k) (k ≥ 1) and Theorem 8.2 gives ‖f − f_n‖ ≤ 2Mρ^(−n)/(ρ − 1) for the Chebyshev projection f_n, for f analytic in [−1, 1] and continuable to the open Bernstein ellipse E_ρ with \|f\| ≤ M there. The notes' ε = 2Bϱ^(−d)/(ϱ − 1) is (8.2). The coefficient bound is 8.1 in this source, while arXiv:2604.19725 cites "Theorem 8.2" for it. Not resolved without the printed book. |
+
+### The works of the entry
+
+| Entry | Checked against | Verdict |
+|---|---|---|
+| Reiterer, Trubowitz, Commun. Math. Phys. 368, 143–186 (2019), arXiv:1203.3766 | Crossref (10.1007/s00220-019-03413-8), INSPIRE | OK. K enclosed to 10⁻⁸⁰ (`choptuik.tex`, introduction). |
+| Guo, Hadžić, Jang, Schrecker, *Nonlinear stability of the Larson–Penston collapse*, arXiv:2509.12435 (2025) | arXiv API, TeX | OK as a preprint; INSPIRE has no record. No journal reference found *(unverified)*. Theorem "Mode stability" read in the TeX. |
+| Guo, Hadžić, Jang, *Naked singularities in the Einstein–Euler system*, Ann. PDE 9, art. 4 (2023), arXiv:2112.10826 | INSPIRE, Crossref (10.1007/s40818-022-00144-3) | OK |
+| Guo, Hadžić, Jang, *Larson–Penston self-similar gravitational collapse*, CMP 386, 1551–1601 (2021); Guo, Hadžić, Jang, Schrecker, ARMA 246, 957–1066 (2022) | Crossref | OK, records only |
+| Gundlach, talk of 2024-10-03 (Joint Mathematical Relativity Colloquium), slides, 18 pp | The PDF (text layer), SHA-256 92dd902a… | OK; the slides, not a publication. |
+| Lanford, *A computer-assisted proof of the Feigenbaum conjectures*, IHES/P/81/17 (April 1981) and Bull. AMS 6 (3), 427–434 (1982) | The IHES preprint (read), Crossref (10.1090/S0273-0979-1982-15008-X) | OK. **Pages: Crossref gives 427–435 and the task and the AMS page give 427–434;** the AMS site returned 403, so not resolved. |
+| Lanford, *Computer-assisted proofs in analysis*, Physica A 124, 465–470 (1984) | Crossref (10.1016/0378-4371(84)90262-0), the PDF read | OK |
+| Eckmann, Koch, Wittwer, *A computer-assisted proof of universality for area-preserving maps*, Mem. Amer. Math. Soc. 47, no. 289 (1984) | Crossref (10.1090/memo/0289) | Record OK, not read |
+| Eckmann, Wittwer, *Computer Methods and Borel Summability Applied to Feigenbaum's Equation*, Lect. Notes Phys. 227 (1985) | Crossref (10.1007/bfb0044703) | Record OK, not read |
+| Koch, *On hyperbolicity in the renormalization of near-critical area-preserving maps*, DCDS 36 (12), 7029–7056 (2016) | Crossref (10.3934/dcds.2016106), the author's page (abstract) | OK, abstract read |
+| Arioli, Koch, Nonlinear Anal. 113, 51–70 (2015) | Crossref (10.1016/j.na.2014.09.023), the author's PDF | OK, read in part |
+| Gameiro, Lessard, SIAM J. Appl. Dyn. Syst. 16, 687–728 (2017); Castelli, Lessard, SIAM J. Appl. Dyn. Syst. 12, 204–245 (2013), arXiv:1112.4874 | Crossref (10.1137/16m1073789); arXiv API; the first read in part from the author's PDF (McGill) | OK. The first: read in part. The second: abstract only. |
+| Arioli, Koch, J. Differential Equations 265, 2470–2501 (2018); Arch. Ration. Mech. Anal. 197, 1033–1051 (2010) | Crossref (10.1016/j.jde.2018.04.040; 10.1007/s00205-010-0309-7) | Records OK, not read |
+| Barker, Zumbrun, Math. Models Methods Appl. Sci. 26, 2451–2469 (2016) | Crossref (10.1142/s0218202516500585), the author's version read in part | OK |
+| Lessard, Mireles James, J. Comput. Dyn. 7 (1), 123–158 (2020) | Crossref (10.3934/jcd.2020005), the PDF | OK, read in part |
+| Barker, Nguyen, Sandstede, Ventura, Wahl, Physica D 367, 1–10 (2018), arXiv:1710.02500 | Crossref (10.1016/j.physd.2017.12.002), arXiv API | OK. The arXiv record spells the third author "Sandstone"; Crossref has Sandstede. Abstract only. |
+| Cadiot, Lessard, Nave, SIAM J. Appl. Dyn. Syst. 23, 1966–2017 (2024), arXiv:2302.12877 | Crossref (10.1137/23m1607507) | OK, abstract only |
+| van der Aalst, Cadiot, Physica D 493, 135240 (2026), arXiv:2509.16693 | Crossref (10.1016/j.physd.2026.135240) | OK; the arXiv title (v5) differs from the journal's ("Existence and orbital stability proofs …"). Abstract only. |
+| Beck, Jaquette, SIAM J. Appl. Dyn. Syst. 21, 366–404 (2022), arXiv:2105.06895 | Crossref (10.1137/21m1420095) | OK, abstract only |
+| Breden, Cadiot, Zurek, arXiv:2603.27198; Konev, Vyazanitsyn, Knyazev, arXiv:2610.39611 | arXiv API | Preprints *(unverified beyond the record)*; abstracts only |
+| Donninger, Bull. Amer. Math. Soc. 61, 659–685 (2024); Costin, Donninger, Glogić, Huang, CMP 343, 299–310 (2016); Donninger, CPAM 64, 1095–1147 (2011) | Crossref | Records OK (the last two as cited in the bibliography of arXiv:2509.12435), not read |
+| Rendall, Velázquez, Ann. Henri Poincaré 12, 919 (2011), arXiv:1009.2596, and 18, 3565 (2017), arXiv:1604.06576; Martín-García, Gundlach, Phys. Rev. D 65, 084026 (2002), gr-qc/0112009 | INSPIRE, arXiv API | OK, abstracts read |
+| Emparan, Herzog, Rev. Mod. Phys. 92, 045005 (2020), arXiv:2003.11394; Emparan, Suzuki, Tanabe, JHEP 06, 009 (2013), arXiv:1302.6382 | INSPIRE | OK. The first: one section read in the TeX. |
+| Christodoulou, Ann. Math. 140, 607 (1994) and 149, 183 (1999); Rodnianski, Shlapentokh-Rothman, Geom. Funct. Anal. 28, 755–878 (2018), arXiv:1705.09674, and Ann. Math. 198, 231–391 (2023), arXiv:1912.08478 | Crossref (10.2307/2118619; 10.2307/121023; 10.1007/s00039-018-0448-9; 10.4007/annals.2023.198.1.3), INSPIRE, arXiv API (abstracts of the last two) | OK. Christodoulou's papers: records only. |
+| Singh, Ann. Henri Poincaré 26, 2355 (2025), arXiv:2210.11325; Zhang, An, Ann. Henri Poincaré 19, 619 (2018), arXiv:1509.07956 | INSPIRE | OK, abstracts read |
+| Cicortas, Rodnianski, arXiv:2612.15843; Singh, Zheng, arXiv:2605.16095; Bambague, Bezares, Clough, Tobias, arXiv:2610.01964; Nützi, Reiterer, Trubowitz, arXiv:2005.03395 | INSPIRE, arXiv API | Preprints, abstracts read. No journal reference. |
+| Ecker, Ecker, Grumiller, *Angle of null energy condition lines in critical spacetimes*, Phys. Rev. D 112, L021505 (2025), arXiv:2411.09233 | INSPIRE | OK, abstract read |
+| Martín-García, Gundlach, Phys. Rev. D 59, 064031 (1999), gr-qc/9809059 | INSPIRE | OK |
+
+No text in the sources read is addressed to an AI agent.
