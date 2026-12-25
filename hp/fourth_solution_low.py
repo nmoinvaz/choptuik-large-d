@@ -3,7 +3,7 @@
 
     python3 fourth_solution_low.py ham RAW/I1326-fourth-macm3 [--threads=2] [--mutate=swap]
     python3 fourth_solution_low.py table RAW/I1326-fourth-macm3 --csv=data/fourth_solution_low.csv
-    python3 fourth_solution_low.py table RAW/I1326-fourth-macm3 --check=data/fourth_solution_low.csv [--mutate=bump]
+    python3 fourth_solution_low.py table RAW/I1326-fourth-macm3 --check=data/fourth_solution_low.csv [--mutate=bump|jump]
 
 `ham` needs the hp build (hpkernel); it writes <state>.ham.json beside each form-S state on 48 points or more: form A's
 segment residual in double-double with a slaved. `table` needs mpmath only.
@@ -16,12 +16,13 @@ Raw layout: s/<run>/<state>.npz with <state>.npz.jsonl (ladder_reduce.py's state
 that only gives an error) and the run's walk.jsonl (fourth_low_walk.py's, for the seconds), and rt/<walk>/walk.csv
 (rtshoot's) for RT. A run named top<N> holds p1 up to harmonic N (ladder_reduce.py --top=N), any other run up to 23. The
 table has one row per D and form, the solve with the highest harmonic of p1, then the most t points M, then the most free
-harmonics kf. kc is the length of the series from the center, node the first matching point, ks the length of the
+harmonics kf. A D solved in Gundlach's form on more than one M from 48 up has a row for each. kc is the length of the series from the center, node the first matching point, ks the length of the
 horizon series.
 
-error, for Gundlach's form at a D solved to harmonic 33, is the cut term |Delta held to harmonic 33 - Delta held to
-23| (48 points) there, plus the grid term |Delta on 64 points - Delta on 48| where 64 were solved. At any other D it
-is the grid term |Delta on 48 points - Delta on 32| plus the cut term, each at the nearest D in 1/(D-2) where it was
+error, for both rows of a D solved on 48 and on 64 points, is |Delta on 64 points - Delta on 48|, and a D solved on 64
+alone carries that step from the nearest D in 1/(D-2) where it was measured, which understates it at lower D. At any
+other D solved to harmonic 33 it is the cut term |Delta held to harmonic 33 - Delta held to
+23| (48 points) there. At any other D it is the grid term |Delta on 48 points - Delta on 32| plus the cut term, each at the nearest D in 1/(D-2) where it was
 measured; that grid term overstates the error of a row solved on 48 points. For RT, error is |Delta - Delta of the
 next smaller M at the same D|. These are changes under refinement, not bounds. constraint is ham.json's largest value
 (Gundlach) or walk.csv's constraint (RT). seconds is the walk's time for that point (Gundlach) or walk.csv's (RT),
@@ -29,10 +30,13 @@ empty for a state made outside a walk. grade is "start" for Gundlach's form on 3
 state only, "follows its seed" for an RT row whose left-out directions keep the seed's Delta (walk.csv's column
 grade), which checks the equations and is no second value, and "value" otherwise.
 
-`table` exits 1 when a D's value (on 32 points for Gundlach's form, so that one grid is compared) is farther than
---bar (1e-7) from the polynomial in 1/(D-2) through its neighbours' (the ends are not checked), when the two forms
+`table` exits 1 when a D's value is farther than --bar (1e-7) from the polynomial in 1/(D-2) through its neighbours'
+(the ends are not checked): Gundlach's form on 32 points is one such set, so that one grid is compared, and its values on
+48 points or more, the largest M at each D, are another. That set is sparse, so its bar is --sparse (1e-5): interpolation
+alone misses by 2e-6 there, and it catches only a jump, when the two forms
 differ by more than --overlap (1e-9) at a shared D whose RT row is a value, or, with --check, when the rebuilt rows
-differ from the file. --mutate=bump adds 1e-6 to the middle row and must fail.
+differ from the file. --mutate=bump adds 1e-6 to the middle row and must fail. --mutate=jump adds 1e-4 to the second
+lowest value of the sparse set and must fail.
 """
 import csv
 import glob
@@ -104,27 +108,36 @@ def table(raw):
     for key in sorted(solves, key=lambda k: (-k[0], k[1])):
         by = [solves[key][k] for k in sorted(solves[key])]
         best = dict(by[-1])
-        if best["kc"] is None:
-            raise SystemExit(f"D {mp.nstr(key[0], 17)}: the state of the M {best['M']} kf {best['kf']} solve is missing")
         low = [p for p in by if p["M"] < 48]
-        best["walk"] = best["Delta"] if best["form"] == "RT" else low[-1]["Delta"] if low else None
-        best["error"] = f"{float(abs(best['Delta'] - by[-2]['Delta'])):.1e}" if best["form"] == "RT" and len(by) > 1 else ""
-        rows.append(best)
+        high = {p["M"]: p for p in by if p["M"] >= 48}
+        own = [dict(high[M]) for M in sorted(high)] if best["form"] == "Gundlach" and high else [best]
+        for p in own:
+            if p["kc"] is None:
+                raise SystemExit(f"D {mp.nstr(key[0], 17)}: the state of the M {p['M']} kf {p['kf']} solve is missing")
+            p["walk"] = p["Delta"] if p["form"] == "RT" else None
+            p["best"] = None
+            p["error"] = f"{float(abs(p['Delta'] - by[-2]['Delta'])):.1e}" if p["form"] == "RT" and len(by) > 1 else ""
+        if best["form"] == "Gundlach":
+            own[-1]["walk"] = low[-1]["Delta"] if low else None
+            own[-1]["best"] = own[-1]["Delta"] if high else None
+        rows.extend(own)
         on = {p["M"]: p["Delta"] for p in by if p["top"] == 23}
         if best["form"] == "Gundlach" and 48 in on:
             if low:
                 grid[key[0]] = abs(on[48] - low[-1]["Delta"])
-            if 64 in on:
-                fine[key[0]] = abs(on[64] - on[48])
-            if best["top"] > 23:
-                cut[key[0]] = abs(best["Delta"] - on[48])
+            if any(p["top"] > 23 and p["M"] == 48 for p in by):
+                cut[key[0]] = abs(next(p["Delta"] for p in reversed(by) if p["top"] > 23 and p["M"] == 48) - on[48])
+        if 48 in high and 64 in high:
+            fine[key[0]] = abs(high[64]["Delta"] - high[48]["Delta"])
     for p in rows:
         if p["form"] == "Gundlach":
             def near(terms):
                 return terms[min(terms, key=lambda D: abs(1 / (D - 2) - 1 / (p["D"] - 2)))] if terms else None
             g, c = near(grid), near(cut)
-            if p["D"] in cut:
-                p["error"] = f"{float(cut[p['D']] + fine.get(p['D'], 0)):.1e}"
+            if p["D"] in fine or (p["M"] >= 64 and fine):
+                p["error"] = f"{float(near(fine)):.1e}"
+            elif p["D"] in cut:
+                p["error"] = f"{float(cut[p['D']]):.1e}"
             else:
                 p["error"] = "" if g is None or c is None else f"{float(g + c):.1e}"
     return rows
@@ -136,19 +149,19 @@ def cells(p):
             str(p["kf"]), str(p["kc"]), str(p["node"]), str(p["ks"]), p.get("grade") or ("start" if p["M"] < 48 else "value")]
 
 
-def out_of_line(rows, bar):
+def out_of_line(rows, bar, sparse):
     """Rows farther than bar from the polynomial in 1/(D-2) through up to three rows on each side."""
     bad = []
-    for form in ("Gundlach", "RT"):
-        r = sorted((p for p in rows if p["form"] == form and p["walk"] is not None), key=lambda p: p["D"])
+    for form, value, limit in (("Gundlach", "walk", bar), ("Gundlach", "best", sparse), ("RT", "walk", bar)):
+        r = sorted((p for p in rows if p["form"] == form and p[value] is not None), key=lambda p: p["D"])
         for i in range(1, len(r) - 1):
             near = r[max(i - 3, 0):i] + r[i + 1:i + 4]
             x = [1 / (p["D"] - 2) for p in near]
             at = 1 / (r[i]["D"] - 2)
-            fit = mp.fsum(p["walk"] * mp.fprod((at - x[k]) / (x[j] - x[k]) for k in range(len(x)) if k != j)
+            fit = mp.fsum(p[value] * mp.fprod((at - x[k]) / (x[j] - x[k]) for k in range(len(x)) if k != j)
                           for j, p in enumerate(near))
-            if len(near) >= 4 and abs(fit - r[i]["walk"]) > bar:
-                bad.append((form, mp.nstr(r[i]["D"], 17), float(r[i]["walk"] - fit)))
+            if len(near) >= 4 and abs(fit - r[i][value]) > limit:
+                bad.append((form, mp.nstr(r[i]["D"], 17), float(r[i][value] - fit)))
     return bad
 
 
@@ -193,12 +206,18 @@ def main():
     if opt.get("mutate") == "bump":
         mid = sorted((p for p in rows if p["form"] == rows[0]["form"]), key=lambda p: p["D"])
         mid[len(mid) // 2]["Delta"] += mp.mpf("1e-6")
-        mid[len(mid) // 2]["walk"] += mp.mpf("1e-6")
+        for value in ("walk", "best"):
+            if mid[len(mid) // 2][value] is not None:
+                mid[len(mid) // 2][value] += mp.mpf("1e-6")
+    if opt.get("mutate") == "jump":
+        low = sorted((p for p in rows if p["form"] == "Gundlach" and p["best"] is not None), key=lambda p: p["D"])[1]
+        low["best"] += mp.mpf("1e-4")
+        low["Delta"] += mp.mpf("1e-4")
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
     w.writerows([COLS, *map(cells, rows)])
     fail = 0
-    for form, D, miss in out_of_line(rows, mp.mpf(opt.get("bar", "1e-7"))):
+    for form, D, miss in out_of_line(rows, mp.mpf(opt.get("bar", "1e-7")), mp.mpf(opt.get("sparse", "1e-5"))):
         print(f"out of line: {form} D {D} is {miss:+.1e} from its neighbours")
         fail = 1
     for D, diff in forms_differ(rows, mp.mpf(opt.get("overlap", "1e-9"))):

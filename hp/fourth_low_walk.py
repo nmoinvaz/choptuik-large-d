@@ -3,7 +3,8 @@
 
     python3 fourth_low_walk.py OUTDIR --states 'GLOB[,GLOB]' --to 40 [--h 1 --hmax 1 --hmin 0.0625 --kc 330 --ks 500
         --M 32 --kf 9,13 --tail 5 --deg 4 --threads 4 --floor 3e-9 --scatter 3e-11 --cap 3600 --top 0
-        --tailmax 0 --mutate none|miss|tail] [--allow_unraw]
+        --tailmax 0 --kscheck --mutate none|miss|tail|ks]
+        [--allow_unraw]
 
 Each D is the lowest one so far minus the step, never below --to. The guess is the polynomial in 1/(D - 2) through the
 --deg + 1 nearest states. p1's harmonics above the last free one are held by the quotients of the nearest state
@@ -21,6 +22,10 @@ miss by 1e6 for this test, which must exit 2. One row per point in OUTDIR/walk.j
 --top holds p1 to that harmonic, the quotients above 23 continuing ladder_start.py's power law. top_quarter is the
 largest harmonic of p1 from 3M/4 up over the first. A point where it is above --tailmax ends the walk, exit 3: the grid
 is too coarse from there. --mutate=tail multiplies the first point's by 1e12 for that test, which must exit 3.
+
+--kscheck runs horizon_ks_check.py before each solve, on the nearest state at the new D, with --ks against 1.3 times it.
+A series that has not converged ends the walk, exit 4. --mutate=ks moves the check's last node to 0.7 for that test,
+which on 64 points must exit 4.
 """
 import argparse
 import glob
@@ -86,7 +91,8 @@ def main():
     for name, value in (("M", 32), ("tail", 5), ("ks", 500), ("kc", 330), ("threads", 4), ("deg", 4), ("top", 0)):
         ap.add_argument(f"--{name}", type=int, default=value)
     ap.add_argument("--kf", default="9,13")
-    ap.add_argument("--mutate", default="none", choices=["none", "miss", "tail"])
+    ap.add_argument("--mutate", default="none", choices=["none", "miss", "tail", "ks"])
+    ap.add_argument("--kscheck", action="store_true")
     ap.add_argument(FLAG, action="store_true", help=HELP)
     a = ap.parse_args()
     walk = os.path.join(a.outdir, "walk.jsonl")
@@ -110,6 +116,14 @@ def main():
         step = float(min(states) - mp.mpf(Ds))
         solver = [f"--D={Ds}", f"--M={a.M}", f"--tail={a.tail}", f"--ks={a.ks}", f"--kc={a.kc}", "--approach=held",
                   f"--threads={a.threads}", "--show=1"]
+
+        if a.kscheck:
+            moved_node = ["--node=0.7"] if a.mutate == "ks" else []
+            rc = run("horizon_ks_check.py", [near[0]["path"], f"--D={Ds}", f"--ks={a.ks},{a.ks * 13 // 10}", f"--kc={a.kc}",
+                                             f"--points={a.M}", f"--threads={a.threads}", *moved_node], log, a.cap)
+            if rc != 0:
+                print(f"STOP at D {Ds}: the horizon series' check gives exit {rc}; see {log}", flush=True)
+                return 4
 
         t0 = time.time()
         rc = run("ladder_start.py", ["index", os.path.join(a.outdir, "index_guess.npz"), quot, f"--states=4:{near[0]['path']}",
