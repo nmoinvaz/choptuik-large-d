@@ -25,7 +25,6 @@
 //! omega_2^+, a quadratic whose root has (w - s_2) / 2 + mu > 0 (the factor mu + Q of the area radius).
 //!
 //! t = 2 theta on multishoot's half grid theta_j = pi j / M: the periodic fields are its even ones, omega_4 odd.
-use multishoot::multidouble::dual::Param;
 use multishoot::multidouble::od::OD;
 use multishoot::periodic::{dmat_c, DMatC, Parity};
 use multishoot::lane::Lane;
@@ -97,11 +96,11 @@ type Sums<T, const B: usize> = [Fl<T, B>; 7];
 
 /// (R_1, R_2, R_3, R_4) from their sums
 #[inline(always)]
-fn quads<T: Lane, const B: usize>(s: &Sums<T, B>, n3: T::P, n2: T::P) -> [Fl<T, B>; 4] {
+fn quads<T: Lane, const B: usize>(s: &Sums<T, B>, n3: LaneConst, n2: LaneConst) -> [Fl<T, B>; 4] {
     let [we, ss, dd, uu, vv, cross, r4] = *s;
-    let a = (we + dd).mulp(n3);
+    let a = n3.mul(we + dd);
     let r1 = (a + cross.mul_pwr2(2.0) - (uu + vv)).mul_pwr2(2.0);
-    let r2 = we.mulp(n3) - ss + dd.mulp(n2);
+    let r2 = n3.mul(we) - ss + n2.mul(dd);
     let r3 = -(a + (uu - vv)).mul_pwr2(0.5);
     [r1, r2, r3, r4]
 }
@@ -155,12 +154,19 @@ impl<const B: usize> Rt<B> {
         Rt { dim, de, od, kc, ks, first, last, dd_factors: false, mutate: MUT_NONE }
     }
 
-    fn dims<T: Lane>(&self) -> (T::P, T::P, T::P) {
-        let d = T::P::var(self.dim);
-        let n2 = d - T::P::from_f64(2.0);
-        let n3 = d - T::P::from_f64(3.0);
-        let c3 = if self.mutate == MUT_COEF { (n3 * n2).mul_f(1.0 + 1e-3) } else { n3 * n2 };
-        (n3, n2, c3)
+    /// D + k as each lane reads it: a double-double rounding of a constant moves the centre by 1e-32 / sigma_min
+    fn plus(&self, k: f64) -> OD {
+        OD::from_dd(self.dim) + OD::from_f64(k)
+    }
+
+    /// D - 3, D - 2 and their product
+    fn dims(&self) -> [LaneConst; 3] {
+        let (n3, n2) = (self.plus(-3.0), self.plus(-2.0));
+        let mut c3 = n3 * n2;
+        if self.mutate == MUT_COEF {
+            c3 = c3 * OD::from_f64(1.0 + 1e-3);
+        }
+        [n3, n2, c3].map(LaneConst::new)
     }
 
     /// d/dt of a field, omega_4's parts by the odd matrix
@@ -172,7 +178,7 @@ impl<const B: usize> Rt<B> {
 
     /// Orders 0..=kc in xi / scale(first) of the seven fields about the centre from d_i(t, 0)
     pub fn centre<T: Lane>(&self, data: &[Fl<T, B>], mu: T, rate: &Rate) -> [Vec<Fl<T, B>>; NF] {
-        let (n3, n2, c3) = self.dims::<T>();
+        let [n3, n2, c3] = self.dims();
         let sig = scale(self.first);
         let one = Fl::<T, B>::splat(DD::ONE);
         let imu = (one / one.mul_t(mu)).0[0];
@@ -192,13 +198,13 @@ impl<const B: usize> Rt<B> {
                     quads(&join(o, even_sums([d2, d3, d4], q)), n3, n2)
                 };
                 let lift = |g: &Fl<T, B>, odd: bool| nn.mul(*g) + self.dt(g, odd, rate).mul_t(imu);
-                let pn = T::P::one() / (T::P::from_f64(n as f64) + n2);
-                let w = -(r1.mul_t(imu).mulp(pn)).mul_pwr2(sig * 0.125);
+                let pn = LaneConst::new(OD::ONE / self.plus(n as f64 - 2.0));
+                let w = -pn.mul(r1.mul_t(imu)).mul_pwr2(sig * 0.125);
                 let s2 = LaneConst::recip(n as u64 + 2)
-                    .mul((lift(&h[D2][q], false) - r2.mul_t(imu).mul_pwr2(0.5)).mul_pwr2(sig) - w.mulp(n3).mul_pwr2(2.0));
+                    .mul((lift(&h[D2][q], false) - r2.mul_t(imu).mul_pwr2(0.5)).mul_pwr2(sig) - n3.mul(w).mul_pwr2(2.0));
                 let s3 = LaneConst::recip(n as u64)
-                    .mul((lift(&h[D3][q], false) - r3.mul_t(imu).mulp(n2).mul_pwr2(0.5)).mul_pwr2(sig) + w.mulp(c3));
-                let s4 = (lift(&h[D4][q], true) + r4.mul_t(imu).mulp(n2).mul_pwr2(0.5)).mul_pwr2(sig).mulp(pn);
+                    .mul((lift(&h[D3][q], false) - n2.mul(r3.mul_t(imu)).mul_pwr2(0.5)).mul_pwr2(sig) + c3.mul(w));
+                let s4 = pn.mul((lift(&h[D4][q], true) + n2.mul(r4.mul_t(imu)).mul_pwr2(0.5)).mul_pwr2(sig));
                 let [e, v] = combined(&w, &s2, &s3);
                 for (i, x) in [(W, w), (S2, s2), (S3, s3), (S4, s4), (NF, e), (NF + 1, v)] {
                     h[i].push(x);
@@ -218,21 +224,21 @@ impl<const B: usize> Rt<B> {
 
     /// omega_1 at the light cone from omega_2^+ = p and omega_2^- = m there
     pub fn cone_w<T: Lane>(&self, p: &Fl<T, B>, m: &Fl<T, B>, mu: T, rate: &Rate) -> Fl<T, B> {
-        let (n3, n2, _) = self.dims::<T>();
+        let [_, n2, _] = self.dims();
         let mf = Fl::<T, B>::splat(DD::ONE).mul_t(mu);
         let (s, d) = (*p + *m, *p - *m);
         let h = mf.mul_pwr2(2.0) - s;
-        let c = (mf * *m - self.dt(p, false, rate)).mul_pwr2(4.0) + (d * d).mulp(n2) - s * s;
-        (h * h - c.mulp(T::P::one() / n3)).sqrt() - h
+        let c = (mf * *m - self.dt(p, false, rate)).mul_pwr2(4.0) + n2.mul(d * d) - s * s;
+        (h * h - LaneConst::new(OD::ONE / self.plus(-3.0)).mul(c)).sqrt() - h
     }
 
     /// The zeroth-order parts of the solves' diagonals: order k's are kappa + k mu
     fn cone_kappas<T: Lane>(&self, p2: &Fl<T, B>, m2: &Fl<T, B>, w: &Fl<T, B>, mu: T) -> [Fl<T, B>; 3] {
-        let (n3, n2, _) = self.dims::<T>();
-        let n1 = n2 + T::P::one();
+        let [n3, n2, _] = self.dims();
+        let n1 = LaneConst::new(self.plus(-1.0));
         let mf = Fl::<T, B>::splat(DD::ONE).mul_t(mu);
-        let k2 = if self.mutate == MUT_CONE { Fl::zero() } else { (m2.mulp(n1) - (*p2 - *w).mulp(n3)).mul_pwr2(0.5) };
-        let k4 = mf - (mf - *m2).mulp(n2).mul_pwr2(0.5);
+        let k2 = if self.mutate == MUT_CONE { Fl::zero() } else { (n1.mul(*m2) - n3.mul(*p2 - *w)).mul_pwr2(0.5) };
+        let k4 = mf - n2.mul(mf - *m2).mul_pwr2(0.5);
         [k2, mf, k4]
     }
 
@@ -240,7 +246,7 @@ impl<const B: usize> Rt<B> {
     /// (omega_2^+, omega_2^-, omega_3^-, omega_4^-) there
     pub fn cone<T: Lane>(&self, data: &[Fl<T, B>], mu: T, prep: &Prep) -> [Vec<Fl<T, B>>; NF] {
         let rate = &prep.rate.0;
-        let (n3, n2, c3) = self.dims::<T>();
+        let [n3, n2, c3] = self.dims();
         let ks = self.ks;
         let sig = scale(1.0 - self.last);
         let one = Fl::<T, B>::splat(DD::ONE);
@@ -292,9 +298,9 @@ impl<const B: usize> Rt<B> {
             let src = |f: &[Vec<Fl<T, B>>; NF + 2], r: &[Fl<T, B>; 4], i: usize| -> Fl<T, B> {
                 let r = r[i + 1] - prev[i + 1];
                 match i {
-                    0 => (f[W][k].mulp(n3) + f[S2][k]).mul_t(mu) + r.mul_pwr2(0.25),
-                    1 => (-(f[W][k].mulp(c3).mul_t(mu)) + r.mulp(n2).mul_pwr2(0.5)).mul_pwr2(0.5),
-                    _ => (f[S4][k].mul_t(mu) - r.mul_pwr2(0.5)).mulp(n2).mul_pwr2(0.5),
+                    0 => (n3.mul(f[W][k]) + f[S2][k]).mul_t(mu) + r.mul_pwr2(0.25),
+                    1 => (-(c3.mul(f[W][k]).mul_t(mu)) + n2.mul(r).mul_pwr2(0.5)).mul_pwr2(0.5),
+                    _ => n2.mul(f[S4][k].mul_t(mu) - r.mul_pwr2(0.5)).mul_pwr2(0.5),
                 }
             };
             // omega_2^+ first, then omega_4^+, then omega_3^+, whose source holds the other two
@@ -325,9 +331,9 @@ impl<const B: usize> Rt<B> {
                 h[i] = hs - sk;
             }
             if k < ks {
-                let kn = T::P::from_f64(k as f64) + n2;
+                let kn = LaneConst::new(self.plus(k as f64 - 2.0));
                 f[W][k + 1] = LaneConst::recip(k as u64 + 1)
-                    .mul(f[W][k].mulp(kn) + (r[0] - prev[0]).mul_t(imu).mul_pwr2(0.125))
+                    .mul(kn.mul(f[W][k]) + (r[0] - prev[0]).mul_t(imu).mul_pwr2(0.125))
                     .mul_pwr2(sig);
             }
             last = r;
@@ -342,7 +348,7 @@ impl<const B: usize> Rt<B> {
 
     /// The constraint C at a point xi of a state: w_t + mu xi w' + mu w + (R_1^+ - R_1^-) / 8, zero on the solution
     pub fn constraint<T: Lane>(&self, x: f64, s: &State<T, B>, mu: T) -> Fl<T, B> {
-        let (n3, n2, _) = self.dims::<T>();
+        let [n3, n2, _] = self.dims();
         let mut v: [Vec<Fl<T, B>>; NF + 2] = std::array::from_fn(|i| s.get(i).map_or(Vec::new(), |f| vec![*f]));
         let ev = combined(&s[W], &s[S2], &s[S3]);
         v[NF].push(ev[0]);
@@ -352,7 +358,7 @@ impl<const B: usize> Rt<B> {
         // mu xi w' = -mu n2 w - xi R_1 / 8
         let odd = (d3 * w + s3 * d2 - w * d2 - s4 * d4).mul_pwr2(0.5);
         let xf = LaneConst::from_f64(x);
-        self.dt(&w, false, &Rate::ZERO) + (w - w.mulp(n2)).mul_t(mu) - xf.mul(r1).mul_pwr2(0.125) + odd
+        self.dt(&w, false, &Rate::ZERO) + (w - n2.mul(w)).mul_t(mu) - xf.mul(r1).mul_pwr2(0.125) + odd
     }
 }
 
@@ -404,7 +410,7 @@ impl<const B: usize> Equations<B> for Rt<B> {
     fn taylor_coeffs<T: Lane>(&self, x0: f64, g: &[T], w: &mut Work<T, B>) {
         let kt = w.kt;
         let rate = w.rate;
-        let (n3, n2, c3) = self.dims::<T>();
+        let [n3, n2, c3] = self.dims();
         let one = Fl::<T, B>::splat(DD::ONE);
         let imu = (one / one.mul_t(g[0])).0[0];
         let x = OD::from_f64(x0);
@@ -434,7 +440,7 @@ impl<const B: usize> Equations<B> for Rt<B> {
             let (xr1, xr2, xr3, xr4) = (xr(0), xr(1), xr(2), xr(3));
             let rk = LaneConst::recip(k as u64 + 1);
             let wk = c[W][k];
-            c[W][k + 1] = -ix0.mul(rk.mul(wk.mulp(T::P::from_f64(kf) + n2) + xr1.mul_t(imu).mul_pwr2(0.125)));
+            c[W][k + 1] = -ix0.mul(rk.mul(LaneConst::new(self.plus(kf - 2.0)).mul(wk) + xr1.mul_t(imu).mul_pwr2(0.125)));
             for i in 0..3 {
                 let (si, di) = (1 + 2 * i, 2 + 2 * i);
                 let ts = self.dt(&c[si][k], i == 2, &rate).mul_t(imu);
@@ -453,9 +459,9 @@ impl<const B: usize> Equations<B> for Rt<B> {
                     rhs = rhs + c[si][k - 2].mulf(kf - 2.0);
                 }
                 let t = match i {
-                    0 => (wk.mulp(n3) + c[S2][k]).mul_pwr2(2.0) + xr2.mul_t(imu).mul_pwr2(0.5),
-                    1 => xr3.mul_t(imu).mulp(n2).mul_pwr2(0.5) - wk.mulp(c3),
-                    _ => (c[S4][k] - xr4.mul_t(imu).mul_pwr2(0.5)).mulp(n2),
+                    0 => (n3.mul(wk) + c[S2][k]).mul_pwr2(2.0) + xr2.mul_t(imu).mul_pwr2(0.5),
+                    1 => n2.mul(xr3.mul_t(imu)).mul_pwr2(0.5) - c3.mul(wk),
+                    _ => n2.mul(c[S4][k] - xr4.mul_t(imu).mul_pwr2(0.5)),
                 };
                 let s1 = ic0.mul(rk.mul(rhs - t));
                 c[di][k + 1] = lx.mul(s1) + c[si][k] + rk.mul(ts);
