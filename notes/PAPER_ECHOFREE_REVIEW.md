@@ -1,0 +1,280 @@
+# Referee's report on paper/echofree (draft of December 2026)
+
+Read: `paper/echofree/main.tex` at fcd0d272d, 772 lines, 13 pages, before any note or program it rests on. Line numbers are
+those of that file. The paper was not edited. Every formula was derived again and every number computed again with the
+programs `solver/newmath/paper_review_*.py`, which share no code with the paper's programs. What was not checked is listed at
+the end.
+
+**Outcome.** No theorem, proposition or lemma of the paper is false, and I found no step that fails. Three printed
+statements are wrong and need a changed sentence (findings 1, 2, 3), one figure does not show what its caption says
+(finding 4), and four printed numbers are wrong in the last digit or rounded the wrong way (findings 3, 5, 6). The gaps
+(7 to 13) are closed by the sentences given here.
+
+## Findings
+
+Grades: *wrong* (the printed statement is false), *gap* (true, but the text does not prove it), *unclear*, *typo*.
+
+### Wrong
+
+**1. Table 1, line 236. Wrong.** "4, 5: all R_l > 0". At D = 5 (n = 3) and N = 2 the number R_2 is 0: the identity of line
+421 has the factor (4 - n)N - 2, which is 0 there. This is the flat cosmology, N = (n+1)/2 = 2. Theorem 3(a) itself is right,
+since it asks for l > 2/(4-n) = 2. Exact fractions at D = 5: R_2 = 0 and R_3 to R_6 > 0 (`paper_review_members.py`).
+
+```diff
+-4, 5 & all $R_\ell>0$ & by hand (Theorem~\ref{thm:real}(a))\\
++4, 5 & $R_\ell>0$ for every $\ell\ge2$, or $\ell\ge3$ at $D=5$ & by hand (Theorem~\ref{thm:real}(a))\\
+```
+
+**2. Abstract, lines 51 to 53. Wrong as it reads.** "In large dimensions there is exactly one for each large integer m, at
+k^2 N = m + 3/4 + o(1)". In a fixed dimension the offset does not tend to 0 as m grows. It tends to about b/(2 sqrt n), for
+example 0.0144 at n = 1000. Theorem 2 has it right: theta -> 0 as nk^2 -> infinity, and nk^2 < n.
+
+```diff
+-large dimensions there is exactly one for each large integer $m$, at $k^2N=m+\frac34+o(1)$, where
+-$N=(D-2)/(2(1-k^2))$ is the exponent of the term that is not smooth. For $D\ge7$ the proof in whole dimensions is
++large dimensions there is exactly one for each large integer $m$, at $k^2N=m+\frac34$ up to an error that is small when
++$(D-2)k^2$ is large. Here $N=(D-2)/(2(1-k^2))$ is the exponent of the term that is not smooth. For $D\ge7$ the proof in whole dimensions is
+```
+
+**3. Appendix E, lines 685, 709, 710. Wrong constants, the conclusion holds.** The bound |1/(1+u)^2 - 1| needs
+|u|(2 + |u|)/(1 - |u|)^2, since |2 + u| <= 2 + |u|. The program used 2 - |u| (now corrected on `wip/theorem-c`). My own
+derivation gives: the ball goes into itself with 0.29977 < 0.3, |h+1| <= 10.6122/|omega| and then 9.0991/|omega|, and
+|E| <= 24.5735/|omega|^2. The corrected program has 0.2998, 10.61, 9.098848 and 24.572551, so the two agree.
+Its printed 24.57 and 84.6 are rounded inward (24.572551 and 84.571102). Rounded outward the numbers are:
+
+```diff
+-  \Bigl|\Theta-\frac\pi4\Bigr|\le0.2685+0.3057=0.5742<\frac\pi4=0.7853\dots
++  \Bigl|\Theta-\frac\pi4\Bigr|\le0.2685+0.3067=0.5752<\frac\pi4=0.7853\dots
+@@
+-\item At the end of the ray $\re\omega\le-84.6$, $\im\omega\le36.8$ and $|\omega|\ge91.0$. On the path $|h+1|\le9.08/|\omega|$.
+-\item $|E|\le24.53/|\omega|^2$, so $\int|E||\dd\omega|\le24.53\bigl(\frac1{84.6}+\frac2{\pi n}\bigr)\le0.3057$.
++\item At the end of the ray $\re\omega\le-84.5$, $\im\omega\le36.8$ and $|\omega|\ge91.0$. On the path $|h+1|\le9.10/|\omega|$.
++\item $|E|\le24.58/|\omega|^2$, so $\int|E||\dd\omega|\le24.58\bigl(\frac1{84.5}+\frac2{\pi n}\bigr)\le0.3067$.
+```
+
+`check_paper.py` line 47 has 24.53, 0.3057 and 0.5742 written in and must change with them.
+
+**4. Figure 2, lines 191 to 197. The curve is not C(N).** Lemma A.2 defines C(N) by the limit w -> 0. The plot shows
+(solution - analytic curve)/w^N at one finite w, 0.35 of the radius of convergence, which changes with N
+(`no_echo_plane.py`, `gap`). The zeros and the signs are right. The heights are 12 to 45 percent too small:
+
+| N | C(N)/(R/2), limit | plotted |
+|---|---|---|
+| 2.02 | -51.49 | -45.08 |
+| 2.6 | 14.32 | 9.78 |
+| 3.7 | 42.67 | 27.33 |
+| 4.5 | 15.55 | 8.54 |
+| 5.05 | -19.83 | -11.94 |
+
+Either plot the limit (`paper_review_numbers.py rough` has it, from w = 10^-4 in 300 bits), or say it in the caption:
+
+```diff
+-\caption{$D=4$: the coefficient $C(N)$ of the term that is not smooth, each branch divided by its strength
+-$\frac12R_\ell$ at the left integer. Every zero is a smooth member.}
++\caption{$D=4$: the difference between the solution from the center and the analytic curve at a small $w$, divided by
++$w^N$ and, on each branch, by $\frac12R_\ell$ at the left integer. It has the sign and the zeros of $C(N)$. Every zero is a
++smooth member.}
+```
+
+**5. Lines 119, 310, 715: b = 0.91026. Wrong in the last digit.** The slope of the phase at n = infinity gives
+b = -(2/pi) dTheta/d eps = 0.910272. It is stable to six digits over eps = 0.0015 to 0.024 (Theta - pi/4 is odd in eps, so the
+extrapolation is in eps^2). The value 0.91026 comes from fits to members at D = infinity. Nothing else changes: the figure's
+0.08 and the -0.0452 stay. Print 0.9103, or 0.91027.
+
+**6. Line 498: "1.383". Rounded inward.** The program's largest value is 1.383197 (mine 1.383050). A bound must be printed as
+1.384. The first number, 2.249, is right (theirs 2.248769, mine 2.247862).
+
+```diff
+-Over all $n$ from 5 to 1000 the bound is at most $2.249$ in the first case and $1.383$ in the other two together.
++Over all $n$ from 5 to 1000 the bound is at most $2.249$ in the first case and $1.384$ in the other two together.
+```
+
+### Gaps
+
+**7. Appendix C, item 3, lines 495, 496. Gap.** The text does not say that a new product counts twice. The products of
+rest_j are labelled: an index triple stands for all its orders. A product with indices (p, m, m) has a child (p, m, m+1) at
+j + 1, reached by raising either of its two largest indices. So from the next j on it stands for two products of the earlier
+kind. My count is a weight of at most 6 for each {p, m, m}, against 3 orders. The corrected program does this. The old text and
+the old program did not.
+
+```diff
+-\item \emph{$j\ge2J$, the new terms.} A product that does not come from an earlier one has two equal largest indices. It
+- enters once and then falls. All of these together are at most two geometric series, whose ratios the program computes.
++\item \emph{$j\ge2J$, the new terms.} A product that does not come from an earlier one has two equal largest indices.
++ Either of the two may be the one that is raised at the next step, so it is counted twice. Then it falls as in item 2.
++ For $i>J$ also $r_i\le4qi+2$. So all of these together are at most two geometric series, whose ratios the program
++ computes.
+```
+
+**8. Appendix C, item 2, lines 491 to 494. Gap (small).** Two facts are used and not said. The factor (j+2)/(j+1) belongs to
+the majorant (j+1)/3 [T^3]_(j+1), in which a_1 is replaced by t_1 = 2. And mu_i > 0 is needed for every index that a largest
+index can have, i >= (2J+1)/3. The program computes it. One sentence is enough:
+
+```diff
+- (for $i\le J$) and $l_i$ (beyond). Keep the two smaller indices of a product and raise $m$ and $j$ by one. Its bound
++ (for $i\le J$) and $l_i$ (beyond). It is positive for $i\ge\frac23J$, which holds every largest index. Bound $|\rest_j|$ by
++ $\frac{j+1}3\sum|t_pt_st_m|$. Keep the two smaller indices of a product and raise $m$ and $j$ by one. Its bound
+```
+
+**9. Equation (3.4), line 224. Gap.** At S(n) = 0 the formula says a_j = 0 for every large j. That is false at the
+zeros 6.1098, 8.1678 and 10.2054, where a_j grows more slowly. Also S(n) and c_n are fixed only as a product. One change
+repairs both, and line 643 becomes shorter:
+
+```diff
+-a_j=S(n)\Bigl(\frac4n\Bigr)^{j}\Gamma\bigl(j+2-\tfrac n2\bigr)\bigl(c_n+O(1/j)\bigr),\qquad c_n>0 .
++a_j=\Bigl(\frac4n\Bigr)^{j}\Gamma\bigl(j+2-\tfrac n2\bigr)\bigl(S(n)+O(1/j)\bigr)\qquad(j>\tfrac n2) .
+@@
+-\eqref{eq:growth} holds with $S(n)c_n=\frac s\pi(\frac4n)^{2-n/2}$. So $S(n)=0$ exactly if $f_1$ is real on the bottom line.
++\eqref{eq:growth} holds with $S(n)=\frac s\pi(\frac4n)^{2-n/2}$. So $S(n)=0$ exactly if $f_1$ is real on the bottom line.
+```
+
+**10. Lemma E.1, lines 639 to 647. Gap.** It uses "the solution f_1 of Step 2" for every n > 1. Step 2 asks for
+lambda >= 2M >= 256, and here lambda = n. For smaller n the solution comes from item 1 of Appendix F, where Lemma D.1 holds
+with d = |omega| (kappa = infinity: a disc of radius |omega| around a point above the slit meets only the bottom line or only
+the slit). Equation (3.4) for small n, and Theorem 3(b), need this.
+
+```diff
+-$\zeta\approx-\frac1{2w}\to\infty$. The solution $f_1$ of Step 2 is real on the upper side of the slit, that is for $w<0$.
++$\zeta\approx-\frac1{2w}\to\infty$. The solution $f_1$ of Step 2 is real on the upper side of the slit, that is for $w<0$.
++It exists for every $n>1$, since Lemma~\ref{lem:koebe} holds with $d=|\omega|$ above the slit (Appendix~\ref{app:real}, item 1).
+```
+
+**11. Appendix E, line 678. Gap.** "At eps = 0 the symmetry gives Theta = pi/4". The symmetry gives h_c = conj(h_1) on the
+ray, so arg(h_c - h_1) is pi/2 or -pi/2, and Theta is pi/4 or -3pi/4 modulo 2 pi. Which one is a computed sign (K_1(0) =
+0.784 e^(0 i), K_c(0) = 0.784 i). It decides the sign of S(n), not S(n) != 0.
+
+```diff
+-At $\varepsilon=0$ the symmetry gives $\Theta=\frac\pi4$ on the ray $\arg s=\frac\pi4$. On the bottom line $\arg z=\arg\zeta=\pi$ and
++At $\varepsilon=0$ the symmetry makes $h_c-h_1$ imaginary on the ray $\arg s=\frac\pi4$, and the computed values at the tip
++give its sign. So $\Theta=\frac\pi4$ there. On the bottom line $\arg z=\arg\zeta=\pi$ and
+```
+
+**12. Proposition E.2, item 2, line 696. Gap.** "Its three outer edges ... lie where the contraction holds." The region of
+Step 2 is x - y <= -2M = -32 with M = 16. At eps = -0.0317 the corner x = -36, y = 0 of G has omega = -33.6 - 8.4i, so in the
+mirrored inequality x + |y| = -25.2, which is outside. The contraction still holds there, because it needs only
+|omega| >= M on the diagonal path, that is |x| - |y| >= sqrt(2) M = 22.7. The program tests that weaker condition. The text
+should state it, and say that G is drawn in s^4/4 and not in omega (both are called x + iy).
+
+**13. Step 7, lines 619 to 622. Gap (tiny).** Cauchy's estimate bounds dB/dL' inside the disc |L' - L| <= 1, not up to its
+edge. Two members may differ by up to 2 sup|theta|, so take 2 sup|theta| <= 1/2, which is free.
+
+```diff
+-$2\sup|\theta|<1$, so one such disc holds both. Since $\delta$ is real and not zero on the top line at a member, $m$ is the
++$2\sup|\theta|<\frac12$, so half of one such disc holds both. Since $\delta$ is real and not zero on the top line at a member, $m$ is the
+```
+
+### Claims against evidence
+
+**14. Abstract, lines 54, 55: "They share only the equation". Too strong.** Both parts go through Propositions A.3 and B.1,
+through (3.4), and through the same library (FLINT). What shares only the equation is the two computations of the sign.
+
+```diff
+-computer-assisted. One part treats $7\le D\le1002$ and the other $D\ge998$. They share only the equation, and they agree
+-where they overlap. We do not study the future of the singularity, and what we say on stability is numerical.
++computer-assisted. One part treats $7\le D\le1002$ and the other $D\ge998$. The two compute one sign in unrelated ways, and
++they agree where they overlap. We do not study the future of the singularity, and what we say on stability is numerical.
+```
+
+**15. Section 6, lines 344, 345: "must then fail. All of them do". Too strong for one program.** With a fault planted in the
+recursion (`no_echo_whole_D.py --mutate=index` or `linear`), the bounds of Proposition C.1 still pass. At n = 50 to 53 two of
+the four n are even printed "certified". The run fails only because the sign is compared with a forecast in floating point.
+So this program does not see a wrong recursion by its own proof. My second program compares a_1 to a_14 with exact fractions
+and stops there. Say: "A fault in the recursion is seen by the sign, and by exact fractions in the second program."
+
+**16. Section 6, lines 339 to 341. Out of date.** The reader has finished these parts, and a second program for the ball
+computations now exists (`paper_review_balls.py`, see below).
+
+**17. Lines 305, 306, growing modes. Unclear.** Every member also has the rate 1, the shift of time. Row j has j + 1 growing
+rates if it is counted. The text should say "apart from the rate 1, which is a shift of t".
+
+**18. Lines 282 to 284. Unclear.** "The first five" are rows 0 to 4. Row 5 of Table 2 was not in that comparison. My values
+confirm all six rows, and agree with the second method to all its printed digits (14 or more).
+
+**19. Lines 310, 311: "It is not derived". A suggestion.** Most of the factor can be derived. In Step 5 the first order in z
+enters through a_1, a_2, a_3 with the coefficients (2 - k^2)/3, 1 and 1 - k^2 times z_omega. So the next term is
+(alpha + beta k^2)/(k sqrt n) with two numbers alpha and beta. Only the ratio beta/alpha = -1/2 is read off.
+
+### Earlier work
+
+**20. Lines 133 to 137, Clark and Pimentel. Unclear credit.** I read the paper. Their range is 0 < w < 1 for the equation of
+state, so the stiff fluid w = 1 is the limit and not a member of the range. They also expand at large D and find the
+discrete list by asking that a Stokes jump vanishes. That is the idea of the number s in Lemma E.1, and they should be
+named there too. The quotation is right. The full sentence ends "at present".
+
+**21. Line 81. Unclear.** BCGN print k^2 as 4 pi kappa^2 = 0.577 (approximately). The paper's own table has 0.576132. A reader
+will ask. Write "at k^2 = 0.577 (0.576132 in Table 2)".
+
+**22. Lines 138 to 144. Missing work.** Buckmaster, Cao-Labora and Gomez-Serrano, *Smooth imploding solutions for 3D
+compressible fluids*, Forum Math. Pi 13 (2025), e6, arXiv:2208.09445, is the closest in method: a limit problem for the late
+Taylor coefficients at the sonic point, the first 10000 of them by interval arithmetic and the rest by induction, and
+from it a sequence of smooth solutions at gamma = 7/5. It should stand next to MRRS. I read its introduction and Section 5.1,
+not the whole.
+
+**23. Line 144, Bizon.** He also proves that the number of unstable modes of the j-th map is j, which is what line 323 asks
+for here. One clause would help the reader.
+
+**24. Lines 765, 766.** Sandine's paper has appeared: Commun. Math. Phys. 405 (2024), 248. The other entries agree with
+Crossref (Arb, Arnold, Bizon, Brady, BCGN 6359-6375, Christodoulou, GHJ, MRRS). SymPy, Zhao, GHM and Clark-Pimentel were
+compared with arXiv or the project's record only.
+
+### Unclear and typos
+
+**25. Line 424: "the first step is strict at j = 2". Wrong word.** At j = 2 the first inequality is an equality, since
+[(w+psi)^2 psi']_2 has only the kept term. The second is strict.
+
+```diff
+-$[(w+\psi)^2\psi']_j$. Then $R_j\ge((j-1)\kappa s^2-(2N+1-j))a_{j-1}\ge2N(j-2)a_{j-1}$, and the first step is strict at $j=2$. So
++$[(w+\psi)^2\psi']_j$. Then $R_j\ge((j-1)\kappa s^2-(2N+1-j))a_{j-1}>2N(j-2)a_{j-1}$ if $a_{j-1}>0$. So
+```
+
+**26. Lines 73 to 78 and Lemma A.2. Unclear.** Integers N are left out. There the general term is w^N ln w, and a member can
+sit at an integer: row 0 does in every odd dimension (N = 2 at D = 5, N = 3 at D = 7, which is in Table 2). So "which rates k
+give C = 0" is not the whole question. Say "an integer N needs a separate look; the flat cosmology has one when D is odd".
+
+**27. Remark D.3, lines 625 to 630. Unclear.** The equation at D = infinity is never written, and neither is what "smooth
+member" means when the center region has shrunk to nothing. One line would do: the limit of (D.2) at kappa = 0 with
+2L = lambda, and "smooth means analytic at zeta = 0 and at zeta = 1 from both sides of the slit's end".
+
+**28. Proof of Proposition B.1, line 452. Unclear.** J_0 is not introduced. "Let the hypothesis hold beyond J_0" is missing.
+
+**29. Lemma A.1, line 376. Unclear.** "The other exponent is -(n+1)/2" does not say in which variable. It is 1/y^2.
+
+**30. Letters with several meanings.** s: the sum index (B.1), 1 + a_1 (line 419), the Stokes number (642), the integration
+variable (546), the scaled tip variable (660). p: the derivative (159), an index (434), (a_1 - a_2)/2 (518). a: the metric,
+the coefficients, a_1 to a_3 of Step 0. m: the derivative (357), an index (453), the label of a member. q: 1/n and the metric
+function of (A.1). epsilon: 1/N, n^(-1/2), and a small number in Appendix F. y: 1 + w, Im omega, the scaled K. The text warns
+of two of them (lines 503 and 520). The worst for a reader is y with s in Appendix E, item 2, next to x + iy.
+
+**31. Figure 1.** The legend shows the rule as a dot while the plot shows a line. The sign for infinity on the axis is much
+smaller than the other labels.
+
+## Statements
+
+*As written*: every line was derived again and holds. *With a fix*: the finding named must be applied.
+
+| statement | verdict | how |
+|---|---|---|
+| Theorem 1, D = 4, 5 | proved as written | hand; exact R_l |
+| Theorem 1, D = 6 | proved as written | hand |
+| Theorem 1, 7 <= D <= 1002 | proved with a fix (6, 7) | own ball program, BALLSTATUS |
+| Theorem 1, D >= 998 | proved with a fix (3, 11, 12) | own ball program, TIPSTATUS |
+| Theorem 2 | proved with a fix (13) | hand |
+| Theorem 3(a) | proved with a fix (25) | hand; symbolic |
+| Theorem 3(b), all but D >= 998 | proved with a fix (10) | hand |
+| Theorem 3(b), D >= 998 | proved with a fix (3, 10) | own ball program |
+| Proposition 2.1 | proved as written | symbolic, from the metric's Ricci tensor |
+| Lemma A.1, Lemma A.2, Proposition A.3 | proved as written | hand |
+| Proposition B.1 | proved as written | hand |
+| Proposition C.1 | proved with a fix (6, 7, 8) | hand; own ball program |
+| Lemma D.1, Lemma D.2 | proved as written | hand; symbolic |
+| Remark D.3 | holds, needs its definitions (27) | hand; members at D = infinity computed |
+| Lemma E.1 | proved with a fix (9, 10) | hand |
+| Proposition E.2 | proved with a fix (3, 11, 12) | hand; own ball program |
+
+## Numbers
+
+NUMBERS
+
+## Not checked
+
+NOTCHECKED
