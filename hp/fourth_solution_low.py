@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
-"""Delta of the fourth echoing solution below D 46 (#1326), from the solve logs in the raw-data folder I1326-fourth-macm3.
+"""Delta of the fourth echoing solution below D 46 (#1326), from the states in the raw-data folder I1326-fourth-macm3.
 
     python3 fourth_solution_low.py ham RAW/I1326-fourth-macm3 [--threads=2]
     python3 fourth_solution_low.py table RAW/I1326-fourth-macm3 --csv=data/fourth_solution_low.csv
     python3 fourth_solution_low.py table RAW/I1326-fourth-macm3 --check=data/fourth_solution_low.csv [--mutate=bump]
 
-`ham` needs the hp build (hpkernel); it writes ham.json beside each form-S state: form A's segment residual in
-double-double with a slaved. `table` needs mpmath only.
+`ham` needs the hp build (hpkernel); it writes <state>.ham.json beside each form-S state on 48 points or more: form A's
+segment residual in double-double with a slaved. `table` needs mpmath only.
 
-Raw layout: s/<point>/{jump.log, jump_s.jsonl, jump_s_D*.npz, ham.json} for form S (Gundlach), one folder per solve, and
-rt/<walk>/walk.csv (rtshoot's) for RT. The table has one row per D and form, the solve with the most t points M and then
-the most free harmonics. error is |Delta - Delta of the next smaller (M, harmonics) solve at the same D|: a truncation
+Raw layout: s/<run>/<state>.npz with <state>.npz.jsonl (ladder_reduce.py's state and record) and the run's walk.jsonl
+(fourth_low_walk.py's, for the seconds), and rt/<walk>/walk.csv (rtshoot's) for RT. The table has one row per D and
+form, the solve with the most t points M and then the most free harmonics kf of p1; for Gundlach's form only D solved
+on 48 points or more are listed. kc is the length of the series from the center, node the first matching point, ks the
+length of the horizon series. error is |Delta - Delta of the next smaller (M, kf) solve at the same D|: a truncation
 change, not a bound, and empty where there is only one solve. constraint is ham.json's largest value (Gundlach) or
-walk.csv's constraint (RT). seconds sums the Newton steps (Gundlach) or is walk.csv's (RT).
+walk.csv's constraint (RT). seconds is the walk's time for that point (Gundlach) or walk.csv's (RT), empty for a state
+made outside a walk.
 
 `table` exits 1 when a row is farther than --bar (1e-7) from the polynomial in 1/(D-2) through its nearest rows (end rows
 are not checked), when the two forms differ by more than --overlap (1e-9) at a shared D, or, with --check, when the
@@ -27,17 +30,12 @@ import sys
 
 from mpmath import mp
 
-COLS = ["solution", "D", "Delta", "form", "M", "error", "constraint", "seconds"]
+COLS = ["solution", "D", "Delta", "form", "M", "error", "constraint", "seconds", "kf", "kc", "node", "ks"]
 
 
 def lines(path):
     with open(path) as f:
         return [json.loads(x) for x in f if x.strip()]
-
-
-def state_path(folder):
-    found = glob.glob(os.path.join(folder, "jump_s_D*.npz"))
-    return found[0] if len(found) == 1 else None
 
 
 def meta_of(path):
@@ -46,23 +44,29 @@ def meta_of(path):
         return json.loads(str(d["meta"]))
 
 
+def states(raw):
+    """(state's path, its record, its meta) for every solved state of Gundlach's form"""
+    for path in sorted(glob.glob(os.path.join(raw, "s", "*", "*.npz"))):
+        if not os.path.exists(path + ".jsonl"):
+            continue
+        rec, meta = lines(path + ".jsonl")[-1], meta_of(path)
+        if meta.get("solved") and rec.get("mutate", "none") == "none":
+            yield path, rec, meta
+
+
 def gundlach(raw):
-    for folder in sorted(glob.glob(os.path.join(raw, "s", "*"))):
-        path = state_path(folder)
-        if path is None:
-            continue
-        meta = meta_of(path)
-        if not meta.get("solved"):
-            continue
-        steps = [r for r in lines(os.path.join(folder, "jump_s.jsonl")) if "it" in r]
-        ham = os.path.join(folder, "ham.json")
-        constraint = ""
+    for path, rec, meta in states(raw):
+        walk, seconds = os.path.join(os.path.dirname(path), "walk.jsonl"), None
+        if os.path.exists(walk):
+            for r in lines(walk):
+                if r["passed"] and mp.mpf(r["D"]) == mp.mpf(rec["D"]) and (r["M"], r["kf"]) == (rec["M"], rec["kf"]):
+                    seconds = r["seconds"]
+        ham, constraint = path[:-4] + ".ham.json", ""
         if os.path.exists(ham):
             with open(ham) as f:
                 constraint = f"{json.load(f)['worst']:.1e}"
-        D = mp.mpf(meta.get("D_str") or repr(meta["D"]))
-        yield dict(D=D, form="Gundlach", M=int(meta["M"]), kf=int(meta["kfreeze"]), Delta=mp.mpf(steps[-1]["Delta"]),
-                   constraint=constraint, seconds=sum(r["s"] for r in steps))
+        yield dict(D=mp.mpf(rec["D"]), form="Gundlach", M=int(rec["M"]), kf=int(rec["kf"]), Delta=mp.mpf(rec["Delta"]),
+                   constraint=constraint, seconds=seconds, kc=int(meta["kc"]), node=meta["nodes"][0], ks=int(rec["ks"]))
 
 
 def rt(raw):
@@ -71,7 +75,8 @@ def rt(raw):
             for r in csv.DictReader(f):
                 M = int(r["M"])
                 yield dict(D=mp.mpf(r["D"]), form="RT", M=M, kf=M, Delta=mp.mpf(r["Delta"]),
-                           constraint=f"{float(r['constraint']):.1e}", seconds=float(r["seconds"]))
+                           constraint=f"{float(r['constraint']):.1e}", seconds=float(r["seconds"]), kc=r["kc"], node="",
+                           ks=r["ks"])
 
 
 def table(raw):
@@ -82,14 +87,17 @@ def table(raw):
     for key in sorted(solves, key=lambda k: (-k[0], k[1])):
         by = [solves[key][k] for k in sorted(solves[key])]
         best = dict(by[-1])
+        if best["form"] == "Gundlach" and best["M"] < 48:
+            continue
         best["error"] = f"{float(abs(best['Delta'] - by[-2]['Delta'])):.1e}" if len(by) > 1 else ""
         rows.append(best)
     return rows
 
 
 def cells(p):
-    return ["4", mp.nstr(p["D"], 17), mp.nstr(p["Delta"], 20), p["form"], str(p["M"]), p["error"], p["constraint"],
-            f"{p['seconds']:.0f}"]
+    seconds = "" if p["seconds"] is None else f"{p['seconds']:.0f}"
+    return ["4", mp.nstr(p["D"], 17), mp.nstr(p["Delta"], 20), p["form"], str(p["M"]), p["error"], p["constraint"], seconds,
+            str(p["kf"]), str(p["kc"]), str(p["node"]), str(p["ks"])]
 
 
 def out_of_line(rows, bar):
@@ -118,17 +126,15 @@ def ham(raw, threads):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from form_s import ham_check
     from octo_corrector import load_o
-    for folder in sorted(glob.glob(os.path.join(raw, "s", "*"))):
-        path, out = state_path(folder), os.path.join(folder, "ham.json")
-        if path is None or os.path.exists(out):
+    for path, rec, _ in states(raw):
+        out = path[:-4] + ".ham.json"
+        if os.path.exists(out) or int(rec["M"]) < 48:
             continue
         z8, meta = load_o(path)
-        if not meta.get("solved"):
-            continue
         hc = ham_check(z8, meta, threads=threads)
         with open(out, "w") as f:
             json.dump(dict(blocks={str(b): r for b, r in hc.items()}, worst=max(max(r.values()) for r in hc.values())), f)
-        print(f"{os.path.basename(folder)}: {out}", flush=True)
+        print(f"{os.path.basename(path)}: {out}", flush=True)
 
 
 def main():
