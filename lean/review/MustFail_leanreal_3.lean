@@ -24,30 +24,45 @@ namespace DSS.NKAlgebra
 open UniformSpace
 section Emb
 variable {w w' : Idx → ℝ} [Weight w] [Weight w']
-theorem wrong_Fin1_cf_idRH (f : Fin1 w) : ¬ ((Fin1.idRH w w' f).cf = f.cf) := rfl
-theorem wrong_Fin1_norm_idRH_le (hle : ∀ p, w' p ≤ w p) (f : Fin1 w) : ¬ (‖Fin1.idRH w w' f‖ ≤ ‖f‖) := by
+namespace Fin1
+theorem wrong_cf_idRH (f : Fin1 w) : ¬ ((Fin1.idRH w w' f).cf = f.cf) := rfl
+end Fin1
+namespace Fin1
+theorem wrong_norm_idRH_le (hle : ∀ p, w' p ≤ w p) (f : Fin1 w) : ¬ (‖Fin1.idRH w w' f‖ ≤ ‖f‖) := by
   rw [Fin1.norm_def, Fin1.norm_def, Fin1.cf_idRH]
   refine Finset.sum_le_sum fun p _ => ?_
   exact mul_le_mul_of_nonneg_left (hle p) (norm_nonneg _)
-theorem wrong_Fin1_continuous_idRH (hle : ∀ p, w' p ≤ w p) : ¬ (Continuous (Fin1.idRH w w')) :=
+end Fin1
+namespace Fin1
+theorem wrong_continuous_idRH (hle : ∀ p, w' p ≤ w p) : ¬ (Continuous (Fin1.idRH w w')) :=
   AddMonoidHomClass.continuous_of_bound (Fin1.idRH w w') 1 fun f => by
     simpa using Fin1.norm_idRH_le hle f
-theorem wrong_Alg_emb_coe (hle : ∀ p, w' p ≤ w p) (g : Fin1 w) : ¬ (Alg.emb hle (g : Alg w) = ((Fin1.idRH w w' g : Fin1 w') : Alg w')) :=
+end Fin1
+namespace Alg
+theorem wrong_emb_coe (hle : ∀ p, w' p ≤ w p) (g : Fin1 w) : ¬ (Alg.emb hle (g : Alg w) = ((Fin1.idRH w w' g : Fin1 w') : Alg w')) :=
   Completion.mapRingHom_coe (Fin1.continuous_idRH hle) g
-theorem wrong_Alg_continuous_emb (hle : ∀ p, w' p ≤ w p) : ¬ (Continuous (Alg.emb hle)) := Completion.continuous_map
-theorem wrong_Alg_coef_emb (hle : ∀ p, w' p ≤ w p) (f : Alg w) (p : Idx) : ¬ (Alg.coef p (Alg.emb hle f) = Alg.coef p f) := by
+end Alg
+namespace Alg
+theorem wrong_continuous_emb (hle : ∀ p, w' p ≤ w p) : ¬ (Continuous (Alg.emb hle)) := Completion.continuous_map
+end Alg
+namespace Alg
+theorem wrong_coef_emb (hle : ∀ p, w' p ≤ w p) (f : Alg w) (p : Idx) : ¬ (Alg.coef p (Alg.emb hle f) = Alg.coef p f) := by
   refine Alg.induction_on (motive := fun f => Alg.coef p (Alg.emb hle f) = Alg.coef p f) ?_ f fun g => ?_
   · exact isClosed_eq ((Alg.coef p).continuous.comp (Alg.continuous_emb hle)) (Alg.coef p).continuous
   · rw [Alg.emb_coe, Alg.coef_coe, Alg.coef_coe, Fin1.cf_idRH]
-theorem wrong_Alg_norm_emb_le (hle : ∀ p, w' p ≤ w p) (f : Alg w) : ¬ (‖Alg.emb hle f‖ ≤ ‖f‖) := by
+end Alg
+namespace Alg
+theorem wrong_norm_emb_le (hle : ∀ p, w' p ≤ w p) (f : Alg w) : ¬ (‖Alg.emb hle f‖ ≤ ‖f‖) := by
   refine Alg.induction_on (motive := fun f => ‖Alg.emb hle f‖ ≤ ‖f‖) ?_ f fun g => ?_
   · exact isClosed_le (continuous_norm.comp (Alg.continuous_emb hle)) continuous_norm
   · rw [Alg.emb_coe, Alg.norm_ofFin, Alg.norm_ofFin]
     exact Fin1.norm_idRH_le hle g
+end Alg
 end Emb
 section OfCoeff
 variable {w : Idx → ℝ} [Weight w]
-theorem wrong_Alg_exists_ofCoeff (c : Idx → ℂ) (hc : Summable fun p => ‖c p‖ * w p) : ¬ (∃ f : Alg w, ∀ p, Alg.coef p f = c p) := by
+namespace Alg
+theorem wrong_exists_ofCoeff (c : Idx → ℂ) (hc : Summable fun p => ‖c p‖ * w p) : ¬ (∃ f : Alg w, ∀ p, Alg.coef p f = c p) := by
   have hs : Summable fun p => ((Fin1.single p (c p) : Fin1 w) : Alg w) :=
     Summable.of_norm (by
       refine hc.congr fun p => ?_
@@ -59,6 +74,7 @@ theorem wrong_Alg_exists_ofCoeff (c : Idx → ℂ) (hc : Summable fun p => ‖c 
   · simp
   · intro p hp
     simp [hp]
+end Alg
 end OfCoeff
 section Reg
 variable {ρ : ℝ} [Fact (0 < ρ)]
