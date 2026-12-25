@@ -143,15 +143,16 @@ int main(int argc, char** argv) {
     { mpfr_t p, q, s, c; mpfr_inits2(64 * N + 64, p, q, s, c, (mpfr_ptr)0); mpfr_const_pi(p, MPFR_RNDN); mpfr_set_ui(q, 1, MPFR_RNDN); mpfr_div_ui(q, q, G, MPFR_RNDN); inv_G = from(q);
       auto fill = [&](Vec& C, Vec& S, int m, int m0) { C.resize(m * G); S.resize(m * G); for (int k = 0; k < m; k++) for (int i = 0; i < G; i++) { mpfr_mul_ui(q, p, (unsigned long)(m0 + 2 * k) * i % (2 * G), MPFR_RNDN); mpfr_div_ui(q, q, G, MPFR_RNDN); mpfr_sin_cos(s, c, q, MPFR_RNDN); C[k * G + i] = from(c); S[k * G + i] = from(s); } };
       fill(co, so, K, 1); fill(ce, se, Ke, 0); mpfr_clears(p, q, s, c, (mpfr_ptr)0); }
-    double prev = 1e300; int rc = 1;
+    double prev = 1e300; int rc = 1; std::vector<std::vector<Vec>> ty(n + 1), tz(n + 1); bool fresh = true; Run base; Fx wb = w;      // the linearization and its homogeneous parts are kept while the steps are small
     for (int it = 0; it < steps; it++) {
         Run v; v.init(J); v.y = y; v.z = z; std::vector<Vec> R1(J + 1), R2(J + 1); values(v, J, w, R1, R2);
         double res = 0; for (int k = 0; k <= J; k++) for (int j = 0; j < n; j++) res = std::max(res, std::max(fabs(dbl(R1[k][j])), fabs(dbl(R2[k][j]))) / (1 + 2 * k));
-        std::vector<std::vector<Vec>> ty(n + 1), tz(n + 1); Fx one = fromi(1);
-        auto work = [&](int t0) { for (int p = t0; p <= n; p += T) { if (H && p < 2) continue; Run t; t.init(J); if (p < n && p != 1) t.y[0][p] = one; linear(v, t, J, w, p == 1, p == n ? &R1 : nullptr, p == n ? &R2 : nullptr); ty[p] = std::move(t.y); tz[p] = std::move(t.z); } };
+        if (fresh) { base = v; wb = w; } Fx one = fromi(1);
+        auto work = [&](int t0) { for (int p = t0; p <= n; p += T) { if ((H || !fresh) && p < (fresh ? 2 : n)) continue; Run t; t.init(J); if (p < n && p != 1) t.y[0][p] = one; linear(base, t, J, wb, p == 1, p == n ? &R1 : nullptr, p == n ? &R2 : nullptr); ty[p] = std::move(t.y); tz[p] = std::move(t.z); } };
         std::vector<std::thread> th; for (int t = 0; t < T; t++) th.emplace_back(work, t); for (auto& t : th) t.join();
         int o = H ? 2 : 0, m = n - o; std::vector<std::vector<Num>> A(m, std::vector<Num>(m + 1)); double grow = 0;
         for (int r = 0; r < m; r++) { for (int c = 0; c < m; c++) { to(A[r][c].x, ty[c + o][J + 1][r + o]); grow = std::max(grow, fabs(mpfr_get_d(A[r][c].x, MPFR_RNDN))); } to(A[r][m].x, ty[n][J + 1][r + o]); mpfr_neg(A[r][m].x, A[r][m].x, MPFR_RNDN); }
+        if (log2(grow) > 64 * std::min(FL, IL) - 70) { printf("the homogeneous parts reach %.1e: too large for FL %d, IL %d\n", grow, FL, IL); break; }
         Num q, s; for (int c = 0; c < m; c++) { int pv = c; for (int r = c; r < m; r++) if (mpfr_cmpabs(A[r][c].x, A[pv][c].x) > 0) pv = r; std::swap(A[c], A[pv]);
             for (int r = 0; r < m; r++) if (r != c) { mpfr_div(q.x, A[r][c].x, A[c][c].x, MPFR_RNDN); for (int k = c; k <= m; k++) { mpfr_mul(s.x, q.x, A[c][k].x, MPFR_RNDN); mpfr_sub(A[r][k].x, A[r][k].x, s.x, MPFR_RNDN); } } }
         std::vector<Vec> dy(J + 1), dz(J + 1); std::vector<Fx> al(n, Fx{}); for (int r = 0; r < m; r++) { mpfr_div(q.x, A[r][m].x, A[r][r].x, MPFR_RNDN); al[r + o] = from(q.x); }
@@ -159,9 +160,9 @@ int main(int argc, char** argv) {
         double sw = dbl(al[1]); double lam = std::min(1.0, std::min(1.0 / big, 0.1 / (fabs(sw) + 1e-300))); Fx L = fromd(lam);
         for (int k = 0; k <= J; k++) for (int j = 0; j < n; j++) { Fx x = lam < 1 ? mul(L, dy[k][j]) : dy[k][j]; add(y[k][j], y[k][j], x); x = lam < 1 ? mul(L, dz[k][j]) : dz[k][j]; add(z[k][j], z[k][j], x); }
         Fx x = lam < 1 ? mul(L, al[1]) : al[1]; add(w, w, x);
-        printf("it %d%s  |R| %.2e  step %.2e  d omega %.2e  grow %.1e  A %.15f  omega %.15f\n", it, H ? " held" : "", res, big, sw, grow, dbl(y[0][0]), dbl(w)); fflush(stdout);
+        printf("it %d%s%s  |R| %.2e  step %.2e  d omega %.2e  grow %.1e  A %.15f  omega %.15f\n", it, H ? " held" : "", fresh ? "" : " kept", res, big, sw, grow, dbl(y[0][0]), dbl(w)); fflush(stdout);
         if (H) { Fx g[2]; for (int j = 0; j < 2; j++) { Acc q1; memset(&q1, 0, sizeof q1); for (int p = o; p < n; p++) mac(q1, al[p], ty[p][J + 1][j]); g[j] = take(q1); add(g[j], g[j], ty[n][J + 1][j]); } printf("g %.15e %.15e\n", dbl(g[0]), dbl(g[1])); }
-        if (!(big < 1e60)) break; if (big < 1e-25 || (big < 1e-14 && prev < 1e-6)) { rc = 0; break; } prev = big;
+        if (!(big < 1e60)) break; if (big < 1e-18) { rc = 0; break; } fresh = big > 3e-3 || (!fresh && big > 0.02 * prev); prev = big;
     }
     FILE* fo = fopen(argv[2], "w"); fprintf(fo, "%d %d %.17g\n", M, J, a); auto wr = [&](const Fx& r) { to(tmp.x, r); mpfr_fprintf(fo, "%.40Re\n", tmp.x); };
     wr(w); for (int k = 0; k <= J; k++) { for (Fx& r : y[k]) wr(r); for (Fx& r : z[k]) wr(r); } fclose(fo); if (rc) puts("no convergence"); return rc;
