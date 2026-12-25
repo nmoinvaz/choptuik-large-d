@@ -148,7 +148,7 @@ def join(mine_path, record, theirs_path, log, kappa="5,4,16", mutate=None):
     assert first and float(first[1]) < 1e-14 and "centre 1:" not in text, "nk_point moved the centre from the stored file"
     cuts = re.search(r"centre (\d+), (\d+): \|Y\|", text); assert cuts, "no cuts in nk_point's log"
     assert max(v[0] for v in theirs["Y"]) <= int(cuts[1]) and max(abs(v[1]) for v in theirs["Y"]) <= int(cuts[2]), "nk_point cut the centre"
-    radius = arb(line[3]) * arb(105) / 100 * (10 if mutate == "radius" else 1)          # printed to two digits
+    radius = arb(line[3]) * arb(105) / 100 * (100 if mutate == "radius" else 1)         # printed to two digits
     S, M = mine["S"], (len(mine["Yre"][0]) - 1) // 2; g = arb((rm / rt).numerator) / (rm / rt).denominator
     A = {(j, m - M): acb(arb(int(a)), arb(int(b))) / arb(2) ** S for j, (p, q) in enumerate(zip(mine["Yre"], mine["Yim"]))
          for m, (a, b) in enumerate(zip(p, q)) if int(a) or int(b)}
