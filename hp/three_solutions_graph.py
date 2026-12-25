@@ -92,7 +92,7 @@ def main():
     legend(svg, x0 + pw, top - 8, [(n + " solution", SERIES[i]) for i, n in enumerate(names)])
     h = footnote(svg, ["hp/data/delta_all.csv, hp/data/second_solution_low.csv, hp/data/third_solution_low.csv, solver/rt/data/rt_values.csv",
                        "hp/three_solutions_graph.py"],
-                 None, ["the third's points from D 19 to 27 are RT at M 48 (stage cut 1e-2); the second solution has no value in the repository between D 8 and D 36, so its line breaks there"],
+                 None, ["the third's points from D 14.2 to 27 are RT at M 48 or 64 (stage cut 1e-2; error about 1e-5 below D 15.2); the second solution has no value in the repository between D 8 and D 36, so its line breaks there"],
                  top + ph + 50, "https://github.com/nmoinvaz/choptuik-large-d")
     open(out, "w").write(svg.finish(max(H, h)))
     print("wrote", out)

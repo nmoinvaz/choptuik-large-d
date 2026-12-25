@@ -365,7 +365,7 @@ The tree above names the main files. The table below lists every folder that hol
 
 | folder | files | what it holds |
 |---|---|---|
-| `hp/` | 420 | #784: replay a refusal rule at Newton iteration 1 over anm_run.py logs of the octo-double corrector's natural test. |
+| `hp/` | 425 | #784: replay a refusal rule at Newton iteration 1 over anm_run.py logs of the octo-double corrector's natural test. |
 | `hp/compare/` | 2 | Ecker et al. (CriticalSpacetimeCrystal repo, FortranData/dimX/{256,512}/Delta.out and DeltaList.dat) against our Delta(D) (README rational formula, fitted on … |
 | `hp/data/loader_fix/` | 5 | Attribute the changes in the held-out table (dd_fits_mp.py 10 45 --clean --dmax=60.1) to (a) the values (exact vs decimal-parsed) and (b) the cleaning set (D … |
 | `hp/data/multidouble/` | 1 | The driver's old numpy double-double helpers against multidouble's package: bitwise equal on random inputs (with signs, wide exponents, zeros and the edge of … |
@@ -457,7 +457,9 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/proof/review_p2c/` | 13 | P2c review (#1019): Lemma B5(1) (B5_inner.md sections 1-4) recomputed independently (P2_remaining.md section 6). |
 | `solver/proof/review_p6/` | 8 | PC1 of notes/P6_route3_review.md: the review's model against amp_flint.py's own passes and S_at. |
 | `solver/quadform/` | 5 | Algebraic approximants of Delta(D) fitted to points: sum_k A_k(eps) Delta^k = 0, eps = 1 / (D - 2). |
-| `solver/rt/` | 41 | The map from our gauge (hp/src/model.rs: x, tau, p, m, a, c, Delta) to the Reiterer-Trubowitz gauge (t, xi, mu, omega_i), applied to an hp state. |
+| `solver/rt/` | 43 | The map from our gauge (hp/src/model.rs: x, tau, p, m, a, c, Delta) to the Reiterer-Trubowitz gauge (t, xi, mu, omega_i), applied to an hp state. |
+| `solver/rt/shoot/examples/` | 1 |  |
+| `solver/rt/shoot/src/` | 2 | Command line of the RT shooting solver (solver/rt/shoot, the equations in `eqs`). |
 | `solver/supercrit/` | 24 | The full coordinate map from this repository's CSS solutions at D = 4 (n = 2) to Brady's homothetic family (P. |
 | `src/` | 7 | Rust port of the DSSSpec multiple-shooting residual. |
 | `src/simd/` | 3 | Explicit SIMD backends for AVX2 (4 f64 lanes) and NEON (2 lanes), written once over a lane type. |

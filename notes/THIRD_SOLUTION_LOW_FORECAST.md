@@ -155,3 +155,24 @@ D 30 and D 28.1407: wrong. The starts missed by |F| 3.6e-3 (D 27.9) to 2.8e-2 (D
 first stage in 8 steps (|F| 6e-7 after a restart). The RT walk is instead started from each D's form S kf 13 M 32 state
 mapped to RT (|F| of the mapped start: 1.2e-6 at D 24.14, 7.7e-6 at D 20.14, 9.4e-5 at D 16.27, 2.4e-4 at D 15.14),
 solved with cuts 1e-2, 1e-6, 1e-10, 2 threads, about 16 min a point at D 27.14 (forecast 10 min).
+
+## Forecast, RT Delta at D 15 and D 12 (written 2026-12-25 12:05 UTC, before those points are solved)
+
+Extrapolation of the nine RT M 48 Deltas of D 19.1407-27.1407 (stage 1e-2) in 1/(D-2), 1/D and D^-1/2, cubic to quintic.
+The range of the nine extrapolations is a spread over fit choices, not an error bar. D 15: Delta 2.9324 (range
+2.9313-2.9330). D 14.2032: 3.0325 (3.0306-3.0337), against form S M 48 kf 13 ks 704 at 3.0325694. D 12: 3.395
+(3.387-3.402). The RT walk must get to D 15 with the constraint below 1e-5 on 48 points; I expect the constraint to pass
+1e-5 near D 16-17 and M 64 to be needed from there (constraint grows 5-fold per 0.4 in D at D 19). RT M 48 at D 14.2032,
+if it solves, differs from form S M 48 by under 1e-7 (the form S M 32 value is 9.4e-7 below it).
+
+### Scores (2026-12-25 15:20 UTC)
+
+RT Delta at D 15 and D 14.2032 (forecast of 12:05): D 15, quartic through the nine RT M 64 and M 96 rows (cubic to
+quintic, 5 and 7 rows) gives 2.93245 at every degree, forecast 2.9324 (2.9313-2.9330): held. D 14.2032: RT M 64
+3.0325627 (M 48 not solved, 3.0325609), forecast 3.0325 (3.0306-3.0337): held; form S M 48 ks 704 is 3.0325694, so RT M
+64 differs from it by 6.7e-6, not under 1e-7: wrong, and the scatter of RT below D 15.2 (4e-7 to 1.1e-5 from the form S
+M 32 curve) is the reason. D 12: not reached (form S M 32 reaches D 13.5; RT M 64 stops at D 14.2). The same quartic
+through the M 64 rows gives 3.397 at D 12, unscored. M 64 needed from D 16-17: held (M 48 constraint 1.2e-5 at D 17.64,
+2.8e-5 at D 16.52, M 64 3.0e-6). Constraint grows 5-fold per 0.4 in D at D 19 (forecast): M 64 constraint goes 5.2e-7 (D
+19.14), 3.0e-6 (16.52), 8.8e-6 (15.14), 2.1e-5 (14.20): a factor 4 over 5 in D, slower than forecast. Constraint not
+falling with M (M 96 9.5e-6 against M 64 8.8e-6 at D 15.14): not forecast.
