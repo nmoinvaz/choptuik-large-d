@@ -2878,13 +2878,13 @@ default is not enough everywhere: at D 3.003 and M 48 the ratio is off by 0.55, 
 `rt_rings.csv`.
 
 The fault changed no count in `rt_boxes.csv` and no sign in `rt_modes.csv`. Every box and every sign was formed again
-with the new plan, and the column `ratio` of `rt_boxes.csv` is 9.1×10⁻¹³ at most. The signs at D 3.003 now come from
-the solved state, at 10⁻⁴². The rates that repeat over M are safe, since each M has its own plan: the three growing
-rates at D 12 agree to 16 digits between M 32 and 48, both on the old plan, and at D 3.003 and M 64 the growing rate
-has the same 16 digits on both plans. One zero was seen at one M alone, 0.7965 at D 12 and M 32, which breaks the
-constraint. The new plan confirms it: det M winds 1 around a circle of radius 0.008 about it, on 16 points with a ratio
-within 6.8×10⁻³ of 1. The sum of one box, the pole's at D 4 and M 16, moved from −0.105913 to −0.105894, since its
-trend now has degree 6 and not 1.
+with the new plan. The column `ratio` of `rt_boxes.csv` is 9.1×10⁻¹³ at most for them, and 3.3×10⁻⁵ for the box at D
+3.003 and M 48, which has no older count. The signs at D 3.003 now come from the solved state, at 10⁻⁴². The rates that
+repeat over M are safe, since each M has its own plan: the three growing rates at D 12 agree to 16 digits between M 32
+and 48, both on the old plan, and at D 3.003 and M 64 the growing rate has the same 16 digits on both plans. One zero
+was seen at one M alone, 0.7965 at D 12 and M 32, which breaks the constraint. The new plan confirms it: det M winds 1
+around a circle of radius 0.008 about it, on 16 points with a ratio within 6.8×10⁻³ of 1. The sum of one box, the
+pole's at D 4 and M 16, moved from −0.105913 to −0.105894, since its trend now has degree 6 and not 1.
 
 The third gauge vector's rate −μ is itself a pole: its residual, 6.6×10⁻⁷ in the light cone's segment, is 10⁻¹⁸ in the
 others.
@@ -2894,9 +2894,9 @@ Near D = 3 the first solution keeps one growing mode at D 3.003. States solved a
 0.0934498228 from M 48 and 64, and 0.09344982280987 from M 64 and 96. The state cut to M 48 gives a rate 5.4×10⁻¹² from
 M 96's, nearer than the solved one's 4.5×10⁻¹⁰: its samples are the finer solution's. The other zeros there are the
 gauge vector 0.1134434 and three that break the constraint at both M (0.977, 1.341 and 0.537 + 0.044i). The box σ from
-0.05 to 2.5 holds these five zeros and no pole, and winds 5 at M 32. At M 48 det M also winds 6 on the ellipse about
-1.275 with half-axes 1.225 and 0.25 (64 points, 10⁻⁴², ratio within 1.8×10⁻⁵ of 1): the same five and the conjugate of
-0.537 + 0.044i.
+0.05 to 2.5 holds these five zeros and no pole, and winds 5 at M 32 and at M 48 (10⁻⁴², ratio within 3.3×10⁻⁵ of 1). At
+M 48 det M also winds 6 on the ellipse about 1.275 with half-axes 1.225 and 0.25 (64 points, ratio within 1.8×10⁻⁵):
+the same five and the conjugate of 0.537 + 0.044i.
 
 **Does a mode cross rate 0 below D 3.003?** A real zero that crosses a fixed rate between two D changes the sign of det
 M there, at the same M and nodes. At M 64, D 3.0000787 and 3.0000327 have the same signs: − at σ = −0.045 and −0.015, +
