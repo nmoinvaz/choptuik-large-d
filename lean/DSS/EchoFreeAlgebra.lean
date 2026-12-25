@@ -12,7 +12,9 @@ Fields c, p, m of x (and b) obey E1–E4 (`DSS/CssConstraint.lean`, `Eqs`) with 
 * `S1`: β is constant along E1–E4 (from `jet_K`, `betaConst`).
 * `S2`: x q′ = (n − 1 + q)(p² + m² − q), with q′ the derivative of q = ((x − c) p² + (x + c) m²)/x.
 * `S3`: (W(W + 2) + κ (W + ψ)²) ψ′ = 2N ((1 + W) ψ − W) W′, with W′ and ψ′ the derivatives along the flow, so that
-  the plane system is dψ/dW = 2N ((1 + W) ψ − W)/(W(W + 2) + κ (W + ψ)²) where W′ ≠ 0 (`S3`).
+  the plane system is dψ/dW = 2N ((1 + W) ψ − W)/(W(W + 2) + κ (W + ψ)²) where W′ ≠ 0 (`S3`). For fields differentiable
+  at x, `S3_fields` says W and ψ have the derivatives `dW` and `dpsi` (`hasDerivAt_W`, and `hasDerivAt_beta`: β is
+  constant) and gives the same identity.
 * `S4`: q W (W + 2) = 2β² (2W (1 − ψ) − ψ²) and (1 − q) W (W + 2) = (1 − Q)(W (W + 2) + κ (W + ψ)²) (`S4a`, `S4b`);
   with q > 0, W > 0 the first gives ψ² < 2W (1 − ψ) (`S4_ineq`).
 * `S5`: the fast curve w = g s²: the s² coefficient of F − 2 g s G is 2g + κ − 4N g, so g = κ/(4N − 2), and
@@ -192,6 +194,43 @@ theorem S5_lt_half {n N : ℝ} (hn : 1 < n) (hN : 1 / 2 < N) :
     have : 0 < n - 1 := by linarith
     positivity
   linarith
+
+/-! ### The plane system for differentiable fields -/
+
+theorem hasDerivAt_W {x : ℝ} {c : ℝ → ℝ} {c' : ℝ} (hc : HasDerivAt c c' x) (hx : x ≠ 0) :
+    HasDerivAt (fun y => W y (c y)) (dW x (c x) c') x := by
+  have h := (hc.div (hasDerivAt_id' x) hx).sub_const 1
+  exact h.congr_deriv (by unfold dW; ring)
+
+/-- β is constant along E1–E4: its derivative is 0 (S1, for fields). -/
+theorem hasDerivAt_beta {n x : ℝ} {b c p m : ℝ → ℝ} {b' c' p' m' : ℝ}
+    (hc : HasDerivAt c c' x) (hp : HasDerivAt p p' x) (hm : HasDerivAt m m' x)
+    (h : Eqs n x (b x) (c x) (p x) (m x) b' c' p' m') (hx : x ≠ 0) (h1 : x - c x ≠ 0) (h2 : x + c x ≠ 0) :
+    HasDerivAt (fun y => beta y (c y) (p y) (m y)) 0 x := by
+  have hK := hasDerivAt_Kc (n := n) (b := b) hc hp hm h hx h1 h2
+  have h3 := hK.div_const 2
+  rw [zero_div] at h3
+  refine h3.congr_of_eventuallyEq ?_
+  filter_upwards [eventually_ne_nhds hx] with y hy
+  exact beta_eq y (c y) (p y) (m y) hy
+
+/-- **S3 for fields.** If b, c, p, m are differentiable at x ≠ 0 with E1–E4 and M = 0 there (and x ± c, β, 1 − Q
+non-zero), then W and ψ have the derivatives `dW`, `dpsi`, and (W (W + 2) + κ (W + ψ)²) ψ′ = 2N ((1 + W) ψ − W) W′. -/
+theorem S3_fields {n x : ℝ} {b c p m : ℝ → ℝ} {b' c' p' m' : ℝ}
+    (hc : HasDerivAt c c' x) (hp : HasDerivAt p p' x) (hm : HasDerivAt m m' x)
+    (h : Eqs n x (b x) (c x) (p x) (m x) b' c' p' m') (hx : x ≠ 0) (h1 : x - c x ≠ 0) (h2 : x + c x ≠ 0)
+    (hM : Mc n x (b x) (c x) (p x) (m x) = 0) (hβ : beta x (c x) (p x) (m x) ≠ 0)
+    (hQ : 1 - QQ x (c x) (p x) (m x) ≠ 0) :
+    HasDerivAt (fun y => W y (c y)) (dW x (c x) c') x ∧
+    HasDerivAt (fun y => psi y (c y) (p y) (m y)) (dpsi x (c x) (p x) (m x) c' p') x ∧
+    (W x (c x) * (W x (c x) + 2) + kappa x (c x) (p x) (m x) * (W x (c x) + psi x (c x) (p x) (m x)) ^ 2) *
+        dpsi x (c x) (p x) (m x) c' p' =
+      2 * NN n x (c x) (p x) (m x) * ((1 + W x (c x)) * psi x (c x) (p x) (m x) - W x (c x)) * dW x (c x) c' := by
+  have hW := hasDerivAt_W hc hx
+  have hbeta := hasDerivAt_beta hc hp hm h hx h1 h2
+  refine ⟨hW, ?_, S3 h hx h1 h2 hM hβ hQ⟩
+  have h3 := ((hW.mul hp).div hbeta hβ)
+  exact h3.congr_deriv (by unfold dpsi; field_simp; ring)
 
 /-! ### S7: the series -/
 
