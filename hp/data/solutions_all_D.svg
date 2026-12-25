@@ -692,6 +692,6 @@
 <circle cx="678.0" cy="1355.5" r="2.2" fill="#fcfcfb" pointer-events="none"/>
 <text x="16.0" y="1476.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">hp/data/solutions_all_D.csv  ·  Apple M5, 32 GB, macOS 27.0.1</text>
 <text x="16.0" y="1460.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
-<text x="30.0" y="1460.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">no line is drawn where two points are more than a factor of 10 apart in D · 3 to 9 stop where solving stopped, not where they end · 10 and 11 are solved at infinite D only</text>
+<text x="30.0" y="1460.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">no line is drawn where two points are more than a factor of 10 apart in D · 3 to 8 stop where solving stopped, not where they end · 9 to 11 are solved at infinite D only</text>
 <a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="1476" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
 </svg>
