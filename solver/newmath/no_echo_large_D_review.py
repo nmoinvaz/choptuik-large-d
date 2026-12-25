@@ -566,6 +566,25 @@ def thm1():
             check(f"(a) holds at {case} (N {mp.nstr(Nv, 4)}): psi/w = {mp.nstr(ratio[2], 6)}, a_1 = {mp.nstr(a1, 6)}",
                   abs(ratio[2] / a1 - 1) < 0.1)
 
+    # the same by a second route: the plane equation in ln w, from the center's leading term at y = 200
+    for D_, Qv in ((3.5, 0.1), (3.2, 0.1), (3.5, 0.5)):
+        nn = D_ - 2
+        Nv = nn / (2 * (1 - Qv))
+        kv = Qv / (1 - Qv)
+
+        def f(u, v, Nv=Nv, kv=kv):
+            W = np.exp(u)
+            return [W * 2 * Nv * ((1 + W) * v[0] - W) / (W * (W + 2) + kv * (W + v[0])**2)]
+
+        ev = [np.log(1e-8), np.log(1e-10)]
+        sol = solve_ivp(f, (np.log(199.0), ev[-1]), [1 - nn / (nn + 1) / 200], t_eval=ev, method="DOP853",
+                        rtol=1e-12, atol=1e-30)
+        expo = np.log(sol.y[0][1] / sol.y[0][0]) / np.log(1e-2)
+        case = f"D={D_} Q={Qv}"
+        row("thm1", case, "d ln psi / d ln w, scipy in ln w, w = 1e-8 to 1e-10", f"{expo:.6f}")
+        want = min(Nv, 1.0)
+        check(f"(a) second route at {case}: psi ~ w^{expo:.4f}, min(N, 1) = {want:.4f}", abs(expo - want) < 0.02)
+
 
 # ---------------------------------------------------------------- Theorem 2
 
