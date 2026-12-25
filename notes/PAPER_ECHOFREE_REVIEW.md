@@ -301,12 +301,12 @@ All from my own programs, on the Mac and on dh610. Each program has a planted fa
 | bounds 2.249 and 1.383 | l. 498 | 2.247862 and 1.383050 | finding 6 |
 | Theta - pi/4 = -0.0452 at n = 1000 | l. 715 | -0.045231 | right |
 | b = 0.91026 | l. 119, 310, 715 | 0.910272 | finding 5 |
-| 0.2685 on the ray | l. 685, 691 | RAYVALUE | right |
+| 0.2685 on the ray | l. 685, 691 | 0.2004 in 128 pieces | right, not sharp |
 | 24.53, 9.08, 84.6, 0.3057, 0.5742 | l. 685-710 | 24.5735, 9.0991, 84.571, 0.3066, 0.5751 | finding 3 |
 | 0.575, 0.0465, 0.31, 0.2, 1.25, 36.8, 91.0 | l. 705-709 | 0.5723, 0.04725, 0.3069, 0.1931, 1.2291, 35.66, 92.59 | right |
 | Figure 2 | l. 191 | zeros right, heights not C(N) | finding 4 |
-| row j has j growing modes, all real | l. 305 | MODES | right |
-| a horizon beyond the cone in D = 4, 5, 7, 12, 16 | l. 308 | a^2 blows up at 1.21 to HORMAX times the cone's x in every member tried | right |
+| row j has j growing modes, all real | l. 305 | 12 members at D = 4, 5, 7, 12, 16, 22, rows 1 to 3 | right, see 17 |
+| a horizon beyond the cone in D = 4, 5, 7, 12, 16 | l. 308 | a^2 blows up at 1.21 to 4.46 times the cone's x in 17 members | right |
 
 **The second program for dimensions 7 to 1002** is `paper_review_balls.py`. It has the hypotheses of Proposition C.1 but counts
 the products by labels, one by one, and compares a_1 to a_14 with exact fractions. BALLTEXT
@@ -325,7 +325,7 @@ proof. TIPTEXT
   stated. The paper should give the section numbers.
 - **Zhao, Brady, Sandine, GHJ, Bizon, Clark-Pimentel, MRRS**: the abstract, the introduction and the places cited, not the
   whole papers. The Arb and SymPy papers were not opened.
-- **Growing modes**: MODECOUNT of the 27 cases, in the box 0.03 < Re < 6, |Im| < 8, in double precision. D = 22 above row 1,
+- **Growing modes**: 12 members, of which eight are among the 27 cases or more, in the box 0.03 < Re < 6, |Im| < 8, in double precision. D = 22 above row 1,
   the rows above 3 and D = infinity were not repeated.
 - **"Out the same, bit for bit, on two of them"** (line 342): I did not repeat the reruns on other machines.
 - **The planted errors of the paper's programs** (line 344): I ran those of `no_echo_whole_D.py` only.
