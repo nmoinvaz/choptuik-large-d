@@ -3,7 +3,8 @@
 (-t)^-lam, by the same test: at a trial rate lam the mode's series in x^2 (c fixed to 1 at the center; at D = infinity c = 1 at s = 0) is analytic at the
 light cone only if its late coefficients lose their growing part. The late coefficient is an entire function of lam: real modes are its sign changes,
 and its winding around the box -0.487 < Re lam < 6, |Im lam| < 8 counts all of them, real or not (--count; steps are halved until the phase moves by
-less than 1 between points). A rate that moves with --K is a zero of the cut series, not a mode.
+less than 1 between points). A rate that moves with --K is a zero of the cut series, not a mode, and
+so is a strength: one that moves by 1e-3 from K to 5K/4 is refused.
 Expected in every case: lam = 1 (shift of t); at D = infinity also lam = 0 (shift of phi, which finite D does not see, since the unknowns there are the
 derivatives of phi) and, for r not +-1, lam = 2 (shift of s). --mutate=shift leaves out one term and must lose lam = 1."""
 import csv
@@ -93,9 +94,9 @@ if __name__ == "__main__":
     for D in kw.get("D", "inf,4").split(","):
         n = None if D == "inf" else int(D) - 2
         for j in map(int, kw.get("j", "0,1").split(",")):
-            r = strength(n, j, K); B = back_inf(r, K) if n is None else back(n, r, K); f = (lambda l: mode_inf(B, l, K)) if n is None else (lambda l: mode(B, l, K))
-            m = real_modes(f, -0.487, X); w, big = winding(f, -0.487, X, Y) if "count" in kw else (float("nan"), 0); one = any(abs(v - 1) < 1e-6 for v in m); sure = "count" not in kw or big < 1.6; bad += not (one and sure)
-            print(f"D {D}  r_{j} = {float(r):.12f}  real rates {[round(v, 9) for v in m]}  winding {w:.6f} (largest step {big:.2f})  {'FAIL: no rate 1' if not one else 'OK' if sure else 'FAIL: the phase jumps, no count'}", flush=True); rows.append([D, j, f"{float(r):.15g}", " ".join(f"{v:.10g}" for v in m), f"{w:.4f}", K])
+            r = strength(n, j, K); r2 = ne.roots(n, K + K // 4, j + 1)[j]; still = abs(float(r2) - float(r)) < 1e-3; B = back_inf(r, K) if n is None else back(n, r, K); f = (lambda l: mode_inf(B, l, K)) if n is None else (lambda l: mode(B, l, K))
+            m = real_modes(f, -0.487, X); w, big = winding(f, -0.487, X, Y) if "count" in kw else (float("nan"), 0); one = any(abs(v - 1) < 1e-6 for v in m); sure = "count" not in kw or big < 1.6; bad += not (one and sure and still)
+            print(f"D {D}  r_{j} = {float(r):.12f}  real rates {[round(v, 9) for v in m]}  winding {w:.6f} (largest step {big:.2f})  {f'FAIL: the strength moves to {float(r2):.6f} at K = {K + K // 4}, no member' if not still else 'FAIL: no rate 1' if not one else 'OK' if sure else 'FAIL: the phase jumps, no count'}", flush=True); rows.append([D, j, f"{float(r):.15g}", " ".join(f"{v:.10g}" for v in m), f"{w:.4f}", K])
     if "csv" in kw:
         with open(kw["csv"], "w", newline="") as g: csv.writer(g, lineterminator="\n").writerows([["D", "j", "r", "real_rates", "winding", "K"]] + rows)
     print("PASS" if not bad else "FAIL"); sys.exit(bad > 0)
