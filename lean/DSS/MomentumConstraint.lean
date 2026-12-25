@@ -1,7 +1,9 @@
 import Mathlib
 
 /-!
-# The momentum constraint in form A and form S (notes/LIT_GAPS_DSS.md §2; #1130)
+# The momentum constraint in the Choptuik form and the Gundlach form (notes/LIT_GAPS_DSS.md §2; #1130)
+
+The notes and the solvers call these two form A and form S.
 
 Variables of `solver/dss.py` and `hp/src/model.rs`: n = D − 2, x = r/(−t), τ = −ln(−t), fields p, m, a, c, and
 
@@ -51,19 +53,19 @@ def peq (n x p m c pτ px cx : ℝ) : Prop :=
 def meq (n x p m c mτ mx cx : ℝ) : Prop :=
   x * (x + c) * mx = -x * mτ - x * cx * m + c * m - n * c * (p + m) / 2
 
-/-! ## 1. Form A: the momentum residual obeys x E_x = −(n − 1) a² E -/
+/-! ## 1. The Choptuik form: the momentum residual obeys x E_x = −(n − 1) a² E -/
 
-/-- Form A's momentum residual E = (a_τ + x a_x)/a − flux. -/
+/-- The Choptuik form's momentum residual E = (a_τ + x a_x)/a − flux. -/
 def resA (x p m a c aτ ax : ℝ) : ℝ := (aτ + x * ax) / a - flux x p m c
 
 /-- ∂_x E by the chain rule (`hasDerivAt_resA` proves it is the derivative). -/
 def resAx (x p m a c aτ ax px mx cx aτx axx : ℝ) : ℝ :=
   (aτx + ax + x * axx) / a - (aτ + x * ax) * ax / a ^ 2 - fluxx x p m c px mx cx
 
-/-- **Form A identity.** Along form A's x-equations, with the Hamiltonian constraint x a_x = a H_rhs integrated for a
-(`ha`), its x-derivative (`hax`) and its τ-derivative (`haτ`, where ∂_x a_τ = ∂_τ a_x), the momentum residual
-E = (a_τ + x a_x)/a − flux satisfies x E_x = −(n − 1) a² E. Replaces check A of `mc_check.py`. -/
-theorem formA_identity (n x p m a c pτ mτ aτ px mx ax cx aτx axx : ℝ) (hx : x ≠ 0) (ha0 : a ≠ 0)
+/-- **Choptuik form identity.** Along the Choptuik form's x-equations, with the Hamiltonian constraint x a_x = a H_rhs
+integrated for a (`ha`), its x-derivative (`hax`) and its τ-derivative (`haτ`, where ∂_x a_τ = ∂_τ a_x), the momentum
+residual E = (a_τ + x a_x)/a − flux satisfies x E_x = −(n − 1) a² E. Replaces check A of `mc_check.py`. -/
+theorem choptuik_identity (n x p m a c pτ mτ aτ px mx ax cx aτx axx : ℝ) (hx : x ≠ 0) (ha0 : a ≠ 0)
     (hc : ceq n x a c cx) (hp : peq n x p m c pτ px cx) (hm : meq n x p m c mτ mx cx)
     (ha : x * ax = a * hrhs n p m a)
     (hax : ax + x * axx = ax * hrhs n p m a + a * hrhsx n p m a px mx ax)
@@ -77,20 +79,20 @@ theorem formA_identity (n x p m a c pτ mτ aτ px mx ax cx aτx axx : ℝ) (hx 
   field_simp
   ring
 
-/-! ## 2. Form S: the Hamiltonian residual obeys H_τ = (n − 1) a² H -/
+/-! ## 2. The Gundlach form: the Hamiltonian residual obeys H_τ = (n − 1) a² H -/
 
-/-- Form S's Hamiltonian residual H = x a_x/a − H_rhs. -/
+/-- The Gundlach form's Hamiltonian residual H = x a_x/a − H_rhs. -/
 def resS (n x p m a ax : ℝ) : ℝ := x * ax / a - hrhs n p m a
 
 /-- ∂_τ H by the chain rule, with a_{xτ} = `aτx` (`hasDerivAt_resS` proves it is the derivative). -/
 def resSτ (n x p m a pτ mτ aτ ax aτx : ℝ) : ℝ :=
   x * aτx / a - x * ax * aτ / a ^ 2 - hrhsτ n p m a pτ mτ aτ
 
-/-- **Form S identity.** Along form S's x-equations of c, p and m, with a slaved at each x by the momentum constraint
-with a_x replaced by H_rhs, a_τ/a = flux − H_rhs (`hs`, times a), and the x-derivative of that slaving (`hsx`, where
-∂_x a_τ = ∂_τ a_x), the Hamiltonian residual H = x a_x/a − H_rhs satisfies H_τ = (n − 1) a² H. Here a_x is free.
-Replaces check S of `mc_check.py`. -/
-theorem formS_identity (n x p m a c pτ mτ aτ px mx ax cx aτx : ℝ) (hx : x ≠ 0) (ha0 : a ≠ 0)
+/-- **Gundlach form identity.** Along the Gundlach form's x-equations of c, p and m, with a slaved at each x by the
+momentum constraint with a_x replaced by H_rhs, a_τ/a = flux − H_rhs (`hs`, times a), and the x-derivative of that
+slaving (`hsx`, where ∂_x a_τ = ∂_τ a_x), the Hamiltonian residual H = x a_x/a − H_rhs satisfies H_τ = (n − 1) a² H.
+Here a_x is free. Replaces check S of `mc_check.py`. -/
+theorem gundlach_identity (n x p m a c pτ mτ aτ px mx ax cx aτx : ℝ) (hx : x ≠ 0) (ha0 : a ≠ 0)
     (hc : ceq n x a c cx) (hp : peq n x p m c pτ px cx) (hm : meq n x p m c mτ mx cx)
     (hs : aτ = a * (flux x p m c - hrhs n p m a))
     (hsx : aτx = ax * (flux x p m c - hrhs n p m a)
@@ -104,15 +106,15 @@ theorem formS_identity (n x p m a c pτ mτ aτ px mx ax cx aτx : ℝ) (hx : x 
   field_simp
   ring
 
-/-! ## 3. Form S's slaving in terms of B = 1/a² -/
+/-! ## 3. The Gundlach form's slaving in terms of B = 1/a² -/
 
 /-- q = ((x − c) p² + (x + c) m²)/x. -/
 def qS (x p m c : ℝ) : ℝ := ((x - c) * p ^ 2 + (x + c) * m ^ 2) / x
 
-/-- **Slaving forms.** With B = 1/a² and B_τ = −2 a_τ/a³ (its chain rule; B_τ = ω B_θ), the three forms of form S's
-slaving are equivalent: a_τ/a = flux − H_rhs, ω B_θ = [(n − 1) + q] B − (n − 1), and
-(ω∂_θ − (n − 1) − q)(B − 1) = q. Replaces the slaving of `mc_check.py` (form S) against notes/LIT_GAPS_DSS.md §2 (S)
-and `derive_s.py`'s E5 and check 1. -/
+/-- **Slaving forms.** With B = 1/a² and B_τ = −2 a_τ/a³ (its chain rule; B_τ = ω B_θ), the three forms of the
+Gundlach form's slaving are equivalent: a_τ/a = flux − H_rhs, ω B_θ = [(n − 1) + q] B − (n − 1), and (ω∂_θ − (n − 1) −
+q)(B − 1) = q. Replaces the slaving of `mc_check.py` (the Gundlach form) against notes/LIT_GAPS_DSS.md §2 (S) and
+`derive_s.py`'s E5 and check 1. -/
 theorem slaving_forms (n x p m a c aτ B Bτ : ℝ) (hx : x ≠ 0) (ha0 : a ≠ 0) (hB : B = 1 / a ^ 2)
     (hBτ : Bτ = -2 * aτ / a ^ 3) :
     (aτ / a = flux x p m c - hrhs n p m a ↔ Bτ = ((n - 1) + qS x p m c) * B - (n - 1)) ∧
@@ -147,8 +149,8 @@ theorem hasDerivAt_B {A : ℝ → ℝ} {τ aτ : ℝ} (hA : HasDerivAt A aτ τ)
 
 /-! ## The derivatives in the conclusions are the chain rule -/
 
-/-- `resAx` is the x-derivative of form A's residual, for differentiable fields of x (τ fixed). `Aτ` is a_τ and `Ax`
-is a_x as functions of x; a's derivative is `Ax x`. -/
+/-- `resAx` is the x-derivative of the Choptuik form's residual, for differentiable fields of x (τ fixed). `Aτ` is a_τ
+and `Ax` is a_x as functions of x; a's derivative is `Ax x`. -/
 theorem hasDerivAt_resA {P M A C Aτ Ax : ℝ → ℝ} {x px mx cx aτx axx : ℝ} (hx : x ≠ 0) (ha0 : A x ≠ 0)
     (hP : HasDerivAt P px x) (hM : HasDerivAt M mx x) (hA : HasDerivAt A (Ax x) x) (hC : HasDerivAt C cx x)
     (hAτ : HasDerivAt Aτ aτx x) (hAx : HasDerivAt Ax axx x) :
@@ -163,8 +165,8 @@ theorem hasDerivAt_resA {P M A C Aτ Ax : ℝ → ℝ} {x px mx cx aτx axx : �
   field_simp
   ring
 
-/-- `resSτ` is the τ-derivative of form S's residual, for differentiable fields of τ (x fixed). `Ax` is a_x as a
-function of τ, and its τ-derivative is a_{xτ} = `aτx`. -/
+/-- `resSτ` is the τ-derivative of the Gundlach form's residual, for differentiable fields of τ (x fixed). `Ax` is a_x
+as a function of τ, and its τ-derivative is a_{xτ} = `aτx`. -/
 theorem hasDerivAt_resS {P M A Ax : ℝ → ℝ} {n x τ pτ mτ aτ aτx : ℝ} (ha0 : A τ ≠ 0)
     (hP : HasDerivAt P pτ τ) (hM : HasDerivAt M mτ τ) (hA : HasDerivAt A aτ τ) (hAx : HasDerivAt Ax aτx τ) :
     HasDerivAt (fun s => resS n x (P s) (M s) (A s) (Ax s))
@@ -210,9 +212,9 @@ theorem hasDerivAt_flux {P M C : ℝ → ℝ} {x px mx cx : ℝ} (hx : x ≠ 0) 
 
 /-! ## The differential consequences are derivatives of the equations -/
 
-/-- `formA_identity`'s `hax` is the x-derivative of the Hamiltonian constraint: if y a_x(y) = a(y) H_rhs(y) at every
+/-- `choptuik_identity`'s `hax` is the x-derivative of the Hamiltonian constraint: if y a_x(y) = a(y) H_rhs(y) at every
 y near x (τ fixed), then a_x + x a_xx = a_x H_rhs + a ∂_x H_rhs at x. -/
-theorem formA_hax {P M A Ax : ℝ → ℝ} {n x px mx axx : ℝ} (hP : HasDerivAt P px x)
+theorem choptuik_hax {P M A Ax : ℝ → ℝ} {n x px mx axx : ℝ} (hP : HasDerivAt P px x)
     (hM : HasDerivAt M mx x) (hA : HasDerivAt A (Ax x) x) (hAx : HasDerivAt Ax axx x)
     (ha : ∀ᶠ y in 𝓝 x, y * Ax y = A y * hrhs n (P y) (M y) (A y)) :
     Ax x + x * axx = Ax x * hrhs n (P x) (M x) (A x) + A x * hrhsx n (P x) (M x) (A x) px mx (Ax x) := by
@@ -220,17 +222,17 @@ theorem formA_hax {P M A Ax : ℝ → ℝ} {n x px mx axx : ℝ} (hP : HasDerivA
     ((hA.fun_mul (hasDerivAt_hrhs hP hM hA)).congr_of_eventuallyEq ha)
   linear_combination h
 
-/-- `formA_identity`'s `haτ` is the τ-derivative of the Hamiltonian constraint at fixed x: if x a_x(s) = a(s) H_rhs(s)
-at every s near τ, and a_x has τ-derivative a_xτ, then x a_xτ = a_τ H_rhs + a ∂_τ H_rhs at τ. -/
-theorem formA_haτ {P M A Ax : ℝ → ℝ} {n x τ pτ mτ aτ axτ : ℝ} (hP : HasDerivAt P pτ τ)
+/-- `choptuik_identity`'s `haτ` is the τ-derivative of the Hamiltonian constraint at fixed x: if x a_x(s) = a(s)
+H_rhs(s) at every s near τ, and a_x has τ-derivative a_xτ, then x a_xτ = a_τ H_rhs + a ∂_τ H_rhs at τ. -/
+theorem choptuik_haτ {P M A Ax : ℝ → ℝ} {n x τ pτ mτ aτ axτ : ℝ} (hP : HasDerivAt P pτ τ)
     (hM : HasDerivAt M mτ τ) (hA : HasDerivAt A aτ τ) (hAx : HasDerivAt Ax axτ τ)
     (ha : ∀ᶠ s in 𝓝 τ, x * Ax s = A s * hrhs n (P s) (M s) (A s)) :
     x * axτ = aτ * hrhs n (P τ) (M τ) (A τ) + A τ * hrhsτ n (P τ) (M τ) (A τ) pτ mτ aτ :=
   (hAx.const_mul x).unique ((hA.fun_mul (hasDerivAt_hrhsτ hP hM hA)).congr_of_eventuallyEq ha)
 
-/-- `formS_identity`'s `hsx` is the x-derivative of the slaving: if a_τ(y) = a(y) (flux − H_rhs)(y) at every y near x
+/-- `gundlach_identity`'s `hsx` is the x-derivative of the slaving: if a_τ(y) = a(y) (flux − H_rhs)(y) at every y near x
 (τ fixed), and a_τ has x-derivative a_τx, then a_τx = a_x (flux − H_rhs) + a ∂_x(flux − H_rhs) at x. -/
-theorem formS_hsx {P M A C Aτ : ℝ → ℝ} {n x px mx ax cx aτx : ℝ} (hx : x ≠ 0) (hP : HasDerivAt P px x)
+theorem gundlach_hsx {P M A C Aτ : ℝ → ℝ} {n x px mx ax cx aτx : ℝ} (hx : x ≠ 0) (hP : HasDerivAt P px x)
     (hM : HasDerivAt M mx x) (hA : HasDerivAt A ax x) (hC : HasDerivAt C cx x) (hAτ : HasDerivAt Aτ aτx x)
     (hs : ∀ᶠ y in 𝓝 x, Aτ y = A y * (flux y (P y) (M y) (C y) - hrhs n (P y) (M y) (A y))) :
     aτx = ax * (flux x (P x) (M x) (C x) - hrhs n (P x) (M x) (A x))
@@ -245,10 +247,10 @@ x-derivative of a_τ (`haTx`) and the τ-derivative of a_x (`haXτ`): equal mixe
 Schwarz's theorem and are assumed here. The x-equations of c, p and m are needed only at the point; the constraint
 that each form integrates or imposes is needed on a neighbourhood, so that its derivative can be taken. -/
 
-/-- **Form A identity for fields.** If the Hamiltonian constraint x a_x = a H_rhs holds near (τ, x) along x and along
-τ, and c, p, m obey their x-equations at (τ, x), then E(x) = (a_τ + x a_x)/a − flux satisfies
-x E'(x) = −(n − 1) a² E, where E' is Mathlib's `deriv` of E along x at fixed τ. -/
-theorem formA_fields {p m a c aT aX : ℝ → ℝ → ℝ} {n τ x pτ mτ px mx cx aτx axx : ℝ} (hx : x ≠ 0)
+/-- **Choptuik form identity for fields.** If the Hamiltonian constraint x a_x = a H_rhs holds near (τ, x) along x and
+along τ, and c, p, m obey their x-equations at (τ, x), then E(x) = (a_τ + x a_x)/a − flux satisfies x E'(x) = −(n − 1)
+a² E, where E' is Mathlib's `deriv` of E along x at fixed τ. -/
+theorem choptuik_fields {p m a c aT aX : ℝ → ℝ → ℝ} {n τ x pτ mτ px mx cx aτx axx : ℝ} (hx : x ≠ 0)
     (ha0 : a τ x ≠ 0)
     (hpτ : HasDerivAt (fun s => p s x) pτ τ) (hmτ : HasDerivAt (fun s => m s x) mτ τ)
     (haτ : HasDerivAt (fun s => a s x) (aT τ x) τ) (haXτ : HasDerivAt (fun s => aX s x) aτx τ)
@@ -261,15 +263,15 @@ theorem formA_fields {p m a c aT aX : ℝ → ℝ → ℝ} {n τ x pτ mτ px mx
     x * deriv (fun y => resA y (p τ y) (m τ y) (a τ y) (c τ y) (aT τ y) (aX τ y)) x
       = -(n - 1) * a τ x ^ 2 * resA x (p τ x) (m τ x) (a τ x) (c τ x) (aT τ x) (aX τ x) := by
   rw [(hasDerivAt_resA (Ax := aX τ) hx ha0 hpx hmx hax hcx haTx haXx).deriv]
-  exact formA_identity n x (p τ x) (m τ x) (a τ x) (c τ x) pτ mτ (aT τ x) px mx (aX τ x) cx aτx axx hx ha0
-    hc hp hm hHx.self_of_nhds (formA_hax hpx hmx hax haXx hHx)
-    (formA_haτ (P := fun s => p s x) (M := fun s => m s x) (A := fun s => a s x) (Ax := fun s => aX s x)
+  exact choptuik_identity n x (p τ x) (m τ x) (a τ x) (c τ x) pτ mτ (aT τ x) px mx (aX τ x) cx aτx axx hx ha0
+    hc hp hm hHx.self_of_nhds (choptuik_hax hpx hmx hax haXx hHx)
+    (choptuik_haτ (P := fun s => p s x) (M := fun s => m s x) (A := fun s => a s x) (Ax := fun s => aX s x)
       hpτ hmτ haτ haXτ hHτ)
 
-/-- **Form S identity for fields.** If form S's slaving a_τ = a (flux − H_rhs) holds near (τ, x) along x, and c, p, m
-obey their x-equations at (τ, x), then H(τ) = x a_x/a − H_rhs satisfies H'(τ) = (n − 1) a² H, where H' is Mathlib's
-`deriv` of H along τ at fixed x. a_x is free. -/
-theorem formS_fields {p m a c aT aX : ℝ → ℝ → ℝ} {n τ x pτ mτ px mx cx aτx : ℝ} (hx : x ≠ 0)
+/-- **Gundlach form identity for fields.** If the Gundlach form's slaving a_τ = a (flux − H_rhs) holds near (τ, x)
+along x, and c, p, m obey their x-equations at (τ, x), then H(τ) = x a_x/a − H_rhs satisfies H'(τ) = (n − 1) a² H,
+where H' is Mathlib's `deriv` of H along τ at fixed x. a_x is free. -/
+theorem gundlach_fields {p m a c aT aX : ℝ → ℝ → ℝ} {n τ x pτ mτ px mx cx aτx : ℝ} (hx : x ≠ 0)
     (ha0 : a τ x ≠ 0)
     (hpτ : HasDerivAt (fun s => p s x) pτ τ) (hmτ : HasDerivAt (fun s => m s x) mτ τ)
     (haτ : HasDerivAt (fun s => a s x) (aT τ x) τ) (haXτ : HasDerivAt (fun s => aX s x) aτx τ)
@@ -282,13 +284,13 @@ theorem formS_fields {p m a c aT aX : ℝ → ℝ → ℝ} {n τ x pτ mτ px mx
       = (n - 1) * a τ x ^ 2 * resS n x (p τ x) (m τ x) (a τ x) (aX τ x) := by
   rw [(hasDerivAt_resS (P := fun s => p s x) (M := fun s => m s x) (A := fun s => a s x)
     (Ax := fun s => aX s x) ha0 hpτ hmτ haτ haXτ).deriv]
-  exact formS_identity n x (p τ x) (m τ x) (a τ x) (c τ x) pτ mτ (aT τ x) px mx (aX τ x) cx aτx hx ha0
-    hc hp hm hS.self_of_nhds (formS_hsx hx hpx hmx hax hcx haTx hS)
+  exact gundlach_identity n x (p τ x) (m τ x) (a τ x) (c τ x) pτ mτ (aT τ x) px mx (aX τ x) cx aτx hx ha0
+    hc hp hm hS.self_of_nhds (gundlach_hsx hx hpx hmx hax hcx haTx hS)
 
 /-! ## Controls: each mutated statement is false at one rational point -/
 
-/-- Control of `formA_identity`: with n in place of n − 1 the identity fails (x E_x = 18, −n a² E = 27). -/
-theorem formA_control :
+/-- Control of `choptuik_identity`: with n in place of n − 1 the identity fails (x E_x = 18, −n a² E = 27). -/
+theorem choptuik_control :
     ¬ ∀ n x p m a c pτ mτ aτ px mx ax cx aτx axx : ℝ, x ≠ 0 → a ≠ 0 →
       ceq n x a c cx → peq n x p m c pτ px cx → meq n x p m c mτ mx cx →
       x * ax = a * hrhs n p m a →
@@ -301,9 +303,9 @@ theorem formA_control :
     (by norm_num [hrhs]) (by norm_num [hrhs, hrhsx]) (by norm_num [hrhs, hrhsτ])
   norm_num [resAx, resA, fluxx, flux] at this
 
-/-- Control of `formS_identity` (`mc_check.py --mutate=flux`): with the flux term of the slaving flipped, in `hs` and
+/-- Control of `gundlach_identity` (`mc_check.py --mutate=flux`): with the flux term of the slaving flipped, in `hs` and
 in its x-derivative `hsx`, the identity fails (H_τ = 9, (n − 1) a² H = 22). -/
-theorem formS_control :
+theorem gundlach_control :
     ¬ ∀ n x p m a c pτ mτ aτ px mx ax cx aτx : ℝ, x ≠ 0 → a ≠ 0 →
       ceq n x a c cx → peq n x p m c pτ px cx → meq n x p m c mτ mx cx →
       aτ = a * (-flux x p m c - hrhs n p m a) →
@@ -396,9 +398,9 @@ theorem hasDerivAt_B_control :
     (hasDerivAt_B (A := fun s => s) (hasDerivAt_id' (1 : ℝ)) one_ne_zero)
   norm_num at this
 
-/-- Control of `formA_hax`: without the a_x of (x a_x)' the consequence fails for n = 1, p = m = 1, a(y) = y,
+/-- Control of `choptuik_hax`: without the a_x of (x a_x)' the consequence fails for n = 1, p = m = 1, a(y) = y,
 a_x = 1 at x = 1, where x a_x = a H_rhs holds everywhere (0 against 1). -/
-theorem formA_hax_control :
+theorem choptuik_hax_control :
     ¬ ∀ (P M A Ax : ℝ → ℝ) (n x px mx axx : ℝ), HasDerivAt P px x → HasDerivAt M mx x →
       HasDerivAt A (Ax x) x → HasDerivAt Ax axx x →
       (∀ᶠ y in 𝓝 x, y * Ax y = A y * hrhs n (P y) (M y) (A y)) →
@@ -409,9 +411,9 @@ theorem formA_hax_control :
     (Eventually.of_forall fun y => by norm_num [hrhs])
   norm_num [hrhs, hrhsx] at this
 
-/-- Control of `formA_haτ`: without the term a_τ H_rhs the consequence fails for n = 1, p = m = 1, a(s) = s,
+/-- Control of `choptuik_haτ`: without the term a_τ H_rhs the consequence fails for n = 1, p = m = 1, a(s) = s,
 a_x(s) = s at τ = 1, x = 1, where x a_x = a H_rhs holds everywhere (1 against 0). -/
-theorem formA_haτ_control :
+theorem choptuik_haτ_control :
     ¬ ∀ (P M A Ax : ℝ → ℝ) (n x τ pτ mτ aτ axτ : ℝ), HasDerivAt P pτ τ → HasDerivAt M mτ τ →
       HasDerivAt A aτ τ → HasDerivAt Ax axτ τ →
       (∀ᶠ s in 𝓝 τ, x * Ax s = A s * hrhs n (P s) (M s) (A s)) →
@@ -422,9 +424,9 @@ theorem formA_haτ_control :
     (Eventually.of_forall fun s => by norm_num [hrhs])
   norm_num [hrhsτ] at this
 
-/-- Control of `formS_hsx` (`mc_check.py --mutate=flux`): with the flux term flipped the consequence fails for n = 1,
+/-- Control of `gundlach_hsx` (`mc_check.py --mutate=flux`): with the flux term flipped the consequence fails for n = 1,
 p = 1, m = 0, c = 1, a = 1 and a_τ = a (flux − H_rhs) at x = 1 (−1/2 against 1/2). -/
-theorem formS_hsx_control :
+theorem gundlach_hsx_control :
     ¬ ∀ (P M A C Aτ : ℝ → ℝ) (n x px mx ax cx aτx : ℝ), x ≠ 0 → HasDerivAt P px x → HasDerivAt M mx x →
       HasDerivAt A ax x → HasDerivAt C cx x → HasDerivAt Aτ aτx x →
       (∀ᶠ y in 𝓝 x, Aτ y = A y * (flux y (P y) (M y) (C y) - hrhs n (P y) (M y) (A y))) →
@@ -440,9 +442,9 @@ theorem formS_hsx_control :
     (Eventually.of_forall fun y => rfl)
   norm_num [flux, fluxx, hrhs, hrhsx] at this
 
-/-- Control of `formA_fields`: with n in place of n − 1 the identity fails for the fields p = m = 1, a(τ, x) = x,
+/-- Control of `choptuik_fields`: with n in place of n − 1 the identity fails for the fields p = m = 1, a(τ, x) = x,
 c = 1/2, a_τ = 0, a_x = 1 at (τ, x) = (0, 1), n = 1, which meet every hypothesis (x E' = 0 against −n a² E = −1). -/
-theorem formA_fields_control :
+theorem choptuik_fields_control :
     ¬ ∀ (p m a c aT aX : ℝ → ℝ → ℝ) (n τ x pτ mτ px mx cx aτx axx : ℝ), x ≠ 0 → a τ x ≠ 0 →
       HasDerivAt (fun s => p s x) pτ τ → HasDerivAt (fun s => m s x) mτ τ →
       HasDerivAt (fun s => a s x) (aT τ x) τ → HasDerivAt (fun s => aX s x) aτx τ →
@@ -461,7 +463,7 @@ theorem formA_fields_control :
     (hasDerivAt_id' _) (hasDerivAt_const _ _) (hasDerivAt_const _ _) (hasDerivAt_const _ _)
     (by norm_num [ceq]) (by norm_num [peq]) (by norm_num [meq])
     (Eventually.of_forall fun y => by norm_num [hrhs]) (Eventually.of_forall fun s => by norm_num [hrhs])
-  have hT := formA_fields (p := fun _ _ => 1) (m := fun _ _ => 1) (a := fun _ y => y) (c := fun _ _ => 1 / 2)
+  have hT := choptuik_fields (p := fun _ _ => 1) (m := fun _ _ => 1) (a := fun _ y => y) (c := fun _ _ => 1 / 2)
     (aT := fun _ _ => 0) (aX := fun _ _ => 1) (n := 1) (τ := 0) (x := 1) (pτ := 0) (mτ := 0) (px := 0) (mx := 0)
     (cx := 0) (aτx := 0) (axx := 0) one_ne_zero one_ne_zero (hasDerivAt_const _ _) (hasDerivAt_const _ _)
     (hasDerivAt_const _ _) (hasDerivAt_const _ _) (hasDerivAt_const _ _) (hasDerivAt_const _ _)
@@ -471,9 +473,9 @@ theorem formA_fields_control :
   have := hF.symm.trans hT
   norm_num [resA, flux] at this
 
-/-- Control of `formS_fields`: with n in place of n − 1 the identity fails for the fields p = m = 1, a(τ, x) = 1 − τ,
+/-- Control of `gundlach_fields`: with n in place of n − 1 the identity fails for the fields p = m = 1, a(τ, x) = 1 − τ,
 c = 1/2, a_τ = −1, a_x = 0 at (τ, x) = (0, 1), n = 1, which meet every hypothesis (H' = 0 against n a² H = −1). -/
-theorem formS_fields_control :
+theorem gundlach_fields_control :
     ¬ ∀ (p m a c aT aX : ℝ → ℝ → ℝ) (n τ x pτ mτ px mx cx aτx : ℝ), x ≠ 0 → a τ x ≠ 0 →
       HasDerivAt (fun s => p s x) pτ τ → HasDerivAt (fun s => m s x) mτ τ →
       HasDerivAt (fun s => a s x) (aT τ x) τ → HasDerivAt (fun s => aX s x) aτx τ →
@@ -493,7 +495,7 @@ theorem formS_fields_control :
     (hasDerivAt_const _ _) (hasDerivAt_const _ _)
     (by norm_num [ceq]) (by norm_num [peq]) (by norm_num [meq])
     (Eventually.of_forall fun y => by norm_num [flux, hrhs])
-  have hT := formS_fields (p := fun _ _ => 1) (m := fun _ _ => 1) (a := fun s _ => 1 - s) (c := fun _ _ => 1 / 2)
+  have hT := gundlach_fields (p := fun _ _ => 1) (m := fun _ _ => 1) (a := fun s _ => 1 - s) (c := fun _ _ => 1 / 2)
     (aT := fun _ _ => -1) (aX := fun _ _ => 0) (n := 1) (τ := 0) (x := 1) (pτ := 0) (mτ := 0) (px := 0) (mx := 0)
     (cx := 0) (aτx := 0) one_ne_zero (by norm_num) (hasDerivAt_const _ _) (hasDerivAt_const _ _)
     ha (hasDerivAt_const _ _) (hasDerivAt_const _ _) (hasDerivAt_const _ _) (hasDerivAt_const _ _)

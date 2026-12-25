@@ -5,15 +5,15 @@ import DSS
 
     lake env lean review/MustFail1130.lean      -- exit 1, with five errors
 
-It shows that the proof scripts of `DSS/MomentumConstraint.lean`, `DSS/FactoredFormS.lean` and `DSS/MobiusForm.lean`
+It shows that the proof scripts of `DSS/MomentumConstraint.lean`, `DSS/FactoredGundlach.lean` and `DSS/MobiusForm.lean`
 do not close a false goal. Each mutation is also proved false at a rational point there (the `_control` theorems).
 -/
 
 namespace DSS.Review1130
 
-open Matrix DSS.MomentumConstraint DSS.FactoredFormS
+open Matrix DSS.MomentumConstraint DSS.FactoredGundlach
 
-/-- Form A with n in place of n − 1. -/
+/-- The Choptuik form with n in place of n − 1. -/
 theorem wrongA (n x p m a c pτ mτ aτ px mx ax cx aτx axx : ℝ) (hx : x ≠ 0) (ha0 : a ≠ 0)
     (hc : ceq n x a c cx) (hp : peq n x p m c pτ px cx) (hm : meq n x p m c mτ mx cx)
     (ha : x * ax = a * hrhs n p m a)
@@ -28,7 +28,7 @@ theorem wrongA (n x p m a c pτ mτ aτ px mx ax cx aτx axx : ℝ) (hx : x ≠ 
   field_simp
   ring
 
-/-- Form S with the flux term of the slaving flipped (`mc_check.py --mutate=flux`). -/
+/-- The Gundlach form with the flux term of the slaving flipped (`mc_check.py --mutate=flux`). -/
 theorem wrongS (n x p m a c pτ mτ aτ px mx ax cx aτx : ℝ) (hx : x ≠ 0) (ha0 : a ≠ 0)
     (hc : ceq n x a c cx) (hp : peq n x p m c pτ px cx) (hm : meq n x p m c mτ mx cx)
     (hs : aτ = a * (-flux x p m c - hrhs n p m a))

@@ -1,9 +1,9 @@
 import Mathlib
 
 /-!
-# Form S with the fast mode factored out: phase matrix, bands and centre exponents (notes/FACTORED_FORM_S.md; #1130)
+# The Gundlach form, fast mode factored out: phase matrix, bands, centre exponents (notes/FACTORED_FORM_S.md; #1130)
 
-Form S's p and m rows (`hp/src/form_s.rs`, `solver/factored_s/derive_s.py`), with n = D − 2 and ω = 2π/Δ:
+The Gundlach form's p and m rows (`hp/src/form_s.rs`, `solver/factored_s/derive_s.py`), with n = D − 2 and ω = 2π/Δ:
 
   E3 = x (x − c) p_x + ω x p_θ − G p + c p − (n/2) c (p + m),
   E4 = x (x + c) m_x + ω x m_θ + G m − c m + (n/2) c (p + m).
@@ -15,17 +15,17 @@ the O(n) part of the rows.
 Each identity has a control: a mutated statement shown false at one rational point.
 -/
 
-namespace DSS.FactoredFormS
+namespace DSS.FactoredGundlach
 
 open Matrix
 
 noncomputable section
 
-/-- Form S's p row E3 in jets. -/
+/-- The Gundlach form's p row E3 in jets. -/
 def rowP (n x ω c G p m px pθ : ℝ) : ℝ :=
   x * (x - c) * px + ω * x * pθ - G * p + c * p - n / 2 * c * (p + m)
 
-/-- Form S's m row E4 in jets. -/
+/-- The Gundlach form's m row E4 in jets. -/
 def rowM (n x ω c G p m mx mθ : ℝ) : ℝ :=
   x * (x + c) * mx + ω * x * mθ + G * m - c * m + n / 2 * c * (p + m)
 
@@ -174,13 +174,14 @@ def g0 (n c0 B0 : ℝ) : ℝ := (n - 1) * c0 * (1 / B0 - 1)
 /-- The linearization of G: dG = (n − 1)(c1 (1/B0 − 1) − c0 B1/B0²) (checked inside `hasDerivAt_rowGp`). -/
 def dg (n c0 B0 c1 B1 : ℝ) : ℝ := (n - 1) * (c1 * (1 / B0 - 1) - c0 * B1 / B0 ^ 2)
 
-/-- The G-frame p row of F1 (`derive_s.py` G13, λ = n/(x (x² − 1))); `hasDerivAt_rowGp` proves it is form S's p row
-linearized. -/
+/-- The G-frame p row of F1 (`derive_s.py` G13, λ = n/(x (x² − 1))); `hasDerivAt_rowGp` proves it is the Gundlach
+form's p row linearized. -/
 def rowGp (n x ω c0 B0 p0 m0 p0x c1 B1 p1 m1 p1x p1θ : ℝ) : ℝ :=
   x * (x - c0) * (p1x + n / (x * (x ^ 2 - 1)) * p1) - x * c1 * p0x + ω * x * p1θ - dg n c0 B0 c1 B1 * p0
     - g0 n c0 B0 * p1 + c1 * p0 + c0 * p1 - n / 2 * (c1 * (p0 + m0) + c0 * (p1 + m1))
 
-/-- The G-frame m row of F1 (`derive_s.py` G13); `hasDerivAt_rowGm` proves it is form S's m row linearized. -/
+/-- The G-frame m row of F1 (`derive_s.py` G13); `hasDerivAt_rowGm` proves it is the Gundlach form's m row linearized.
+-/
 def rowGm (n x ω c0 B0 p0 m0 m0x c1 B1 p1 m1 m1x m1θ : ℝ) : ℝ :=
   x * (x + c0) * (m1x + n / (x * (x ^ 2 - 1)) * m1) + x * c1 * m0x + ω * x * m1θ + dg n c0 B0 c1 B1 * m0
     + g0 n c0 B0 * m1 - c1 * m0 - c0 * m1 + n / 2 * (c1 * (p0 + m0) + c0 * (p1 + m1))
@@ -208,9 +209,9 @@ theorem centre_rows (n x ω cz pz s X P M C Bt Pθ Mθ p1x m1x : ℝ) (hx : x �
   subst ep em
   constructor <;> simp [rowGp, rowGm, dg, g0, muC, mulVec, dotProduct, Fin.sum_univ_two] <;> field_simp <;> ring
 
-/-- **The G frame is form S linearized.** Along F0 + ε E F1, where the fast factor E has x-derivative E λ with
-λ = n S0' (`DSS.MobiusForm.hasDerivAt_E`), and G = g0(c, B), the ε-derivative at 0 of form S's p row is E times
-`rowGp`. The perturbation of p_x is (E p1)_x = E_x p1 + E p1_x; B0 ≠ 0. Replaces the p row of `derive_s.py`
+/-- **The G frame is the Gundlach form linearized.** Along F0 + ε E F1, where the fast factor E has x-derivative E λ
+with λ = n S0' (`DSS.MobiusForm.hasDerivAt_E`), and G = g0(c, B), the ε-derivative at 0 of the Gundlach form's p row
+is E times `rowGp`. The perturbation of p_x is (E p1)_x = E_x p1 + E p1_x; B0 ≠ 0. Replaces the p row of `derive_s.py`
 check 13. -/
 theorem hasDerivAt_rowGp (n x ω c0 B0 p0 m0 p0x p0θ c1 B1 p1 m1 p1x p1θ E Ex : ℝ) (hB : B0 ≠ 0)
     (hEx : Ex = E * (n * S0d x)) :
@@ -236,8 +237,8 @@ theorem hasDerivAt_rowGp (n x ω c0 B0 p0 m0 p0x p0θ c1 B1 p1 m1 p1x p1θ E Ex 
   field_simp
   ring
 
-/-- **The G frame, m row**: as `hasDerivAt_rowGp`, the ε-derivative at 0 of form S's m row is E times `rowGm`.
-Replaces the m row of `derive_s.py` check 13. -/
+/-- **The G frame, m row**: as `hasDerivAt_rowGp`, the ε-derivative at 0 of the Gundlach form's m row is E times
+`rowGm`. Replaces the m row of `derive_s.py` check 13. -/
 theorem hasDerivAt_rowGm (n x ω c0 B0 p0 m0 m0x m0θ c1 B1 p1 m1 m1x m1θ E Ex : ℝ) (hB : B0 ≠ 0)
     (hEx : Ex = E * (n * S0d x)) :
     HasDerivAt (fun ε => rowM n x ω (c0 + ε * (E * c1)) (g0 n (c0 + ε * (E * c1)) (B0 + ε * (E * B1)))
@@ -453,4 +454,4 @@ theorem centre_jet_control :
 
 end
 
-end DSS.FactoredFormS
+end DSS.FactoredGundlach

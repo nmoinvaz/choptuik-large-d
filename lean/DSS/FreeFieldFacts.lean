@@ -12,10 +12,11 @@ import DSS.Proposition2
    statement of row 2 has (it takes every n : ℕ); the paper's Proposition 2 may.
    The note's numerical check (the solution, both first-order equations and Gauss's formula at 40 digits for μ = 1, 3, 5)
    is not in Lean; `Proposition2*.lean` proves the connection formula.
-2. **The binomial series of form A** (notes/LARGE_D_FACTORED.md §3). Σ_{k ≥ N} C(k, N) λ^(k−N) = (1 − λ)^(−N−1) for
-   |λ| < 1, in a complete normed field (`binom_series` with k = N + j, `binom_series_ge` over k ≥ N, `binom_series_zpow` with
-   the power (1 − λ)^(−N−1) written as a `zpow`). At λ = 1/2 the sum is 2^(N+1) (`half_series`): the note's "2^(N+1)". The
-   note's statements about the gain's size at n = 98 and about `anchor_noise.py` are numerical and are not here.
+2. **The binomial series of the Choptuik form** (notes/LARGE_D_FACTORED.md §3). Σ_{k ≥ N} C(k, N) λ^(k−N) = (1 −
+   λ)^(−N−1) for |λ| < 1, in a complete normed field (`binom_series` with k = N + j, `binom_series_ge` over k ≥ N,
+   `binom_series_zpow` with the power (1 − λ)^(−N−1) written as a `zpow`). At λ = 1/2 the sum is 2^(N+1)
+   (`half_series`): the note's "2^(N+1)". The note's statements about the gain's size at n = 98 and about
+   `anchor_noise.py` are numerical and are not here.
 
 Each theorem that is not a control has a mutation in `review/MustFail1313d.lean`; the controls are statements proved
 false: `C1_control` (C(1, s) = 0 at s = −1/2, a pole of Γ(s + ½): Lean's Γ is 0 there) and `binom_control`
@@ -78,7 +79,7 @@ theorem binom_series_zpow (N : ℕ) {l : 𝕜} (hl : ‖l‖ < 1) :
   rw [show (-((N : ℤ) + 1)) = -((N + 1 : ℕ) : ℤ) by push_cast; ring, zpow_neg, zpow_natCast, ← inv_pow]
   exact binom_series N hl
 
-/-- **The binomial series of form A.** Over k ≥ N: Σ_{k ≥ N} C(k, N) λ^(k−N) = (1 − λ)^(−N−1), as a sum over
+/-- **The binomial series of the Choptuik form.** Over k ≥ N: Σ_{k ≥ N} C(k, N) λ^(k−N) = (1 − λ)^(−N−1), as a sum over
 all k ∈ ℕ with the terms k < N, which are C(k, N) = 0, left out (set to 0). -/
 theorem binom_series_ge (N : ℕ) {l : 𝕜} (hl : ‖l‖ < 1) :
     HasSum (fun k : ℕ => if N ≤ k then (k.choose N : 𝕜) * l ^ (k - N) else 0) (((1 - l)⁻¹) ^ (N + 1)) := by
@@ -93,7 +94,7 @@ theorem binom_series_ge (N : ℕ) {l : 𝕜} (hl : ‖l‖ < 1) :
 
 end series
 
-/-- At λ = 1/2 the sum is 2^(N+1): the gain of the note's form A. -/
+/-- At λ = 1/2 the sum is 2^(N+1): the gain of the note's Choptuik form. -/
 theorem half_series (N : ℕ) :
     HasSum (fun j : ℕ => ((N + j).choose N : ℝ) * (1 / 2) ^ j) (2 ^ (N + 1)) := by
   have := binom_series N (l := (1 / 2 : ℝ)) (by norm_num [abs_of_pos])

@@ -1,10 +1,10 @@
-import DSS.FactoredFormS
+import DSS.FactoredGundlach
 
 /-!
 # The phase S0 at c = 1 and its Möbius form (notes/FACTORED_FORM_S.md; #1130)
 
 S0 = −ln x + ln(1 − x²)/2 on 0 < x < 1 is the fast root's phase at c = 1 (S0' = 1/(x (x² − 1)), the `S0d` of
-`DSS.FactoredFormS`), and the fast factor is E = e^{n S0} = x^{−n} (1 − x²)^{n/2}. In the Möbius variable t,
+`DSS.FactoredGundlach`), and the fast factor is E = e^{n S0} = x^{−n} (1 − x²)^{n/2}. In the Möbius variable t,
 x² = z = (1 − t)/(1 + a t), the factor is E = ((1 + a) t/(1 − t))^{n/2}. Powers with a real exponent are `Real.rpow`,
 and n is any real number.
 
@@ -13,7 +13,7 @@ Each identity has a control: a mutated statement shown false at one rational poi
 
 namespace DSS.MobiusForm
 
-open DSS.FactoredFormS
+open DSS.FactoredGundlach
 
 noncomputable section
 
@@ -33,7 +33,7 @@ theorem hasDerivAt_S0 {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) : HasDerivAt S0 (S0d
   ring
 
 /-- The fast factor E = e^{n S0} has x-derivative E λ, λ = n S0' = n/(x (x² − 1)), on 0 < x < 1: the E_x that
-`DSS.FactoredFormS.hasDerivAt_rowGp` assumes. -/
+`DSS.FactoredGundlach.hasDerivAt_rowGp` assumes. -/
 theorem hasDerivAt_E {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) (n : ℝ) :
     HasDerivAt (fun y => Real.exp (n * S0 y)) (Real.exp (n * S0 x) * (n * S0d x)) x :=
   ((hasDerivAt_S0 hx0 hx1).const_mul n).exp

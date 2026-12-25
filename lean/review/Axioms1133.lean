@@ -1,7 +1,8 @@
 import DSS
 
 /-!
-Axioms of the #1133 lemmas (band 1 of the factored form S) and their controls. Run from `lean/` after `lake build`:
+Axioms of the #1133 lemmas (band 1 of the factored Gundlach form) and their controls. Run from `lean/` after `lake
+build`:
 
     lake env lean review/Axioms1133.lean
 -/

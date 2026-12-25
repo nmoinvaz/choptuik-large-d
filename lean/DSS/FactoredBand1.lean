@@ -1,11 +1,11 @@
 import Mathlib
 
 /-!
-# Band 1 of the factored form S (#1129's `hp/derive_band1.py`; #1133)
+# Band 1 of the factored Gundlach form (#1129's `hp/derive_band1.py`; #1133)
 
-The horizon series of form S in the Möbius variable t splits as Y = A_0 + E_N A_1 + E_N² A_2 + …, with the fast factor
-E_N(t) = ((1 + a) t/(1 − t))^N and deg A_j < N (notes/FACTORED_FORM_S.md 2). This file proves the parts of the split
-that `derive_band1.py` checks with sympy:
+The horizon series of the Gundlach form in the Möbius variable t splits as Y = A_0 + E_N A_1 + E_N² A_2 + …, with the
+fast factor E_N(t) = ((1 + a) t/(1 − t))^N and deg A_j < N (notes/FACTORED_FORM_S.md 2). This file proves the parts of
+the split that `derive_band1.py` checks with sympy:
 
 1. the log-derivative E_N'/E_N = N/(t (1 − t)) (its check 2), for natural N and, with `Real.rpow`, for real N;
 2. the conjugation E_N L_E[f] = L[E_N f] (its check 3) for a first-order operator L in d/dt and d/dθ with arbitrary

@@ -15,7 +15,7 @@ import DSS.M3exc2
 import DSS.M3exc2Wide
 import DSS.NonVacuous
 import DSS.MomentumConstraint
-import DSS.FactoredFormS
+import DSS.FactoredGundlach
 import DSS.MobiusForm
 import DSS.FactoredBand1
 import DSS.Proposition1
