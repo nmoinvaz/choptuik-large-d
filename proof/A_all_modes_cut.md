@@ -4,24 +4,23 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Code: `solver
 `solver/inner_conv/data/mode_cut.csv`. It answers findings F1, F2, F3, F4 and F8 of
 [A_all_modes_tail_review.md](A_all_modes_tail_review.md).
 
-**Verdict.** *Conditional*, and now inside reach. The count of three growing modes of solution 2 (five with the two
-shifts) needs the cut part of the monodromy to satisfy criterion (★★) of §2, a bound below 1 on the head's resolvent
-applied to the cut. With the certificate's radius for H2 and the proved decay 0.80 for H3 (no unproved hypothesis added)
-the left side is **7.2e-2 at J = 68, N = 91**, 6.6e-3 at J = 72, N = 101 and 1.6e-3 at J = 80, N = 101, against 1
-allowed (the old note: 3.5e-11 against 2.3e-11, at its best J = 126). The smallest head with a factor 10 to spare is **J
-= 68 with N = 91** (J = 64 gives 1.4, N = 86 gives 0.99). The floors are the harmonics beyond N (4.9e-2 at N = 91,
-1.2e-4 at 101) and the data slack (2.2e-4). What stays open is arithmetic, not analysis (§6): the head's monodromy must
-be known to 6.9e-14 in norm (float64 gives 1e-9 here, 128 bits suffice), and every number is float64 *numerical
-evidence*. Solution 1 (three modes certified elsewhere) passes the cut at J = 48 and N = 81 (§4), but its stored radius
-2.15e-15 is too large for the tail bound (§4). The count stays *numerical evidence* until the arithmetic of §6 is done.
+**Verdict.** *Conditional*, and inside reach. The count of three growing modes of solution 2 (five with the two shifts)
+needs criterion (★★) of §2: a bound below 1 on the head's resolvent applied to the cut. With the certificate's radius
+for H2 and the proved decay 0.80 for H3 (no unproved hypothesis added) its left side is **7.2e-2 at J = 68, N = 91**,
+6.6e-3 at J = 72, N = 101 and 1.6e-3 at J = 80, N = 101, against 1 allowed (the old note: 3.5e-11 against 2.3e-11, at
+its best J = 126). The smallest head with a factor 10 to spare is **J = 68 with N = 91** (J = 64 gives 1.4, N = 86 gives
+0.99). The floors are the harmonics beyond N (4.9e-2 at N = 91, 1.2e-4 at 101) and the data slack (2.2e-4). What stays
+open is arithmetic (§6): the head's monodromy must be known to 6.9e-14 in norm (float64 gives 1e-9, 128 bits suffice).
+Solution 1 (three modes certified elsewhere) passes the cut at J = 48 with a hypothetical relative slack 1e-14, and
+fails with its stored radius (§4). Every number is float64 *numerical evidence*; the count stays so until §6 is done.
 
 ## 1. What is shared, what is new
 
 Shared with `mode_second.py` and `mode_tail.py` (imported, not edited): the centre `centre_36_m131.json`, the matrices
 `lam_nu` (written from the equations), the weighted log norm of the whole system with its cell allowances (`profile_mu`,
 Lemma 2 of the tail note), its entry majorants `cut_matrix` for the harmonics beyond N, and the wrapping of H2 and H3 of
-the review's `sens`. New: Lemmas 1 to 5, the resolvent bound, the cells, the criterion, and the monodromy (own Magnus
-steps). Nothing here is independent of the tail note's log norm; the planted systems of §5 are.
+the review's `sens`. New: Lemmas 1 to 6, the criterion, and the head's monodromy (own Magnus steps). Nothing here is
+independent of the tail note's log norm; the planted systems of §5 are.
 
 ## 2. The lemmas (y′ = A(θ) y, A = (−D + C(θ))/ω, layers j, head j ≤ J, tail j > J, circle |z| = r = e^(−0.1π/ω) = 0.92793)
 
@@ -101,18 +100,23 @@ fields at power 130).
 
 | command | what it does | exit |
 |---|---|---|
-| `selftest` | planted systems (L = 30, 2 outside the circle, the real structure): bound ≥ true \|E_hh\|, \|E_ht\|, sup\|R E_hh\|, sup\|(z − M₀)⁻¹E\|; with the true tail row in F the bound is 1.4 to 1.5 times the truth (log norm: 8e2 to 9e3, as for the real system) | 0 |
-| `selftest --mutate=shrink` | bounds × 1e-3 | 1 |
-| `selftest --mutate=nosuper` | entry k_J ← h_(J+1) left out (a₁ = 0) | 1 |
-| `plant CENTRE --J=80 --N=60` | the change of mode_margin_check.py (5.06e-11, the smallest that puts a quotient multiplier on the circle) planted: count 5, 5, 6, 7 at 0.5, 1, 1.5, −1.5 times; bound ≥ 1 and ≥ true sup\|R E\| every time | 0 |
+| `selftest` | planted systems (L = 30, 2 outside the circle, the real structure): bound ≥ true \|E_hh\|, \|E_ht\|, sup\|R E_hh\|, sup\|(z − M₀)⁻¹E\|; with the true tail row in F the bound is 1.4 to 1.5 times the truth (with the log norm 8e2 to 9e3) | 0 |
+| `selftest --mutate=shrink`, `--mutate=nosuper` | bounds × 1e-3; the entry k_J ← h_(J+1) left out | 1, 1 |
+| `rescheck CENTRE` | Lemma 4: column bounds of R Ψ(s) at five s and \|R\| against 96 values of z: 1.00 to 1.66 times the sampled maximum, \|R\| 1.457e12 against 1.287e12 | 0 |
+| `rescheck --mutate=halve` | bounds halved | 1 |
+| `plant CENTRE --J=80 --N=60` | mode_margin_check's change (5.06e-11, the smallest that reaches the circle) planted: multipliers outside 5, 5, 6, 7 at 0.5, 1, 1.5, −1.5 times; bound ≥ 1 and ≥ the true sup\|R E\| each time | 0 |
 | `plant --mutate=noresolvent` | R replaced by 1/r: the bound is 5e-11 and accepts | 1 |
-| `blocks` (J = 120 against J₀ = 40, 48, 56, 64, old hypotheses) | measured \|E_hh\| 1.8e-5, 7.8e-7, 3.4e-8, 1.4e-9 (the review's values); new plain bound 0.56, 4.7e-2, 4.1e-3, 3.6e-4 (old 11, 0.83, 6.7e-2, 5.6e-3) | 0 |
-| `blocks --mutate=shrink`, `--mutate=nosuper` | | 1, 1 |
+| `blocks` (J = 120 against J₀ = 40 … 64) | see below | 0 |
+| `blocks --mutate=shrink`, `--mutate=nosuper` | bounds × 1e-3; the entry left out (the integral of Lemma 2 is 0) | 1, 1 |
 
-Blocks: the new bound of |E_hh| is above every measured block, 15 to 20 times below the old one, and still 3e4 to 2.5e5
-above the measured value: the loss left is the log norm of the tail rows (ε_th 2.5e-4 against the measured 6.6e-9 at J₀
-= 64), not the method. The measured sup |R E_hh| is 2.3e6, 3.8e3, 1.5, 1.3e-3 at J₀ = 40 … 64: the true criterion
-already fails at J₀ = 56.
+Blocks, old hypotheses (a_f 0.3, Q 0.7, κ 1e-4): measured \|E_hh\| 1.8e-5, 7.8e-7, 3.4e-8, 1.4e-9 at J₀ = 40, 48, 56, 64
+(the review's values); b ∫ g ρ_h of Lemma 2, from the J = 120 system's own Φ_th, reproduces them to 0.7, 0.9, 1.2, 1.4
+%; the new plain bound 0.56, 4.7e-2, 4.1e-3, 3.6e-4 is above every measured \|E_hh\|, \|E_ht\|, 15 to 20 times below the
+old one (11, 0.83, 6.7e-2, 5.6e-3) and still 3e4 to 2.5e5 above the measured value: what is left is the log norm of the
+tail rows (ε_th 2.5e-4 against the measured 6.6e-9 at J₀ = 64). Measured sup \|R E_hh\|: 2.3e6, 3.8e3, 1.5, then 1.3e-3
+at J₀ = 64 … 80, which is float64 noise times \|R\| (unresolved): the true criterion already fails at J₀ = 56. Proved
+hypotheses (a_f 0.2): J₀ = 68, 72, 80: measured \|E_hh\| 2.1e-10, 6.2e-11, 3.7e-12 (the last is noise), plain bound
+1.3e-2, 5.8e-3, 1.1e-3, a₁ 2.3e-2, 6.3e-3, 1.2e-3.
 
 ## 6. What a certificate needs
 
@@ -128,21 +132,19 @@ already fails at J₀ = 56.
 
 ## 7. Status of H1 to H4
 
-- H1 (entries, evolution family, compactness): unchanged; the one-entry structure is *checked* against `lam_nu` (Lemma
-  1); the pair needs no statement.
+- H1 (entries, evolution family, compactness): unchanged; the one-entry structure is *checked*; the pair needs no claim.
 - H2 (data): used as the radius 1.37e-20 flat in the power (the certificate); open: sums weighted by e^(σ|μ|), σ ≤ 0.6,
   and harmonics above the stored 131 (F5).
 - H3 (decay): only the proved 0.80 is used (a_f = 0.2); the unproved 0.70 is not needed.
 - H4 (arithmetic): float64 evidence; a certificate needs 128 bits and enclosures for M̃_J, Ψ, the Schur and Sylvester
   bounds and the row norms.
-- New: the cut and cells (Lemmas 1 to 6) are *proved* here for exact arithmetic; the computed matrices, the 400-cell
-  integration of Ψ and the 1200-cell log norm are not enclosed.
+- New: Lemmas 1 to 6 are *proved* for exact arithmetic; the computed matrices, the 400-cell integration of Ψ and the log
+  norm are not enclosed.
 
 ## 8. Commands (from the root; CENTRE is `centre_36_m131.json`, OMP_NUM_THREADS=1; profiles take 3 to 5 minutes a head, the run 1 to 5)
 
     python3 solver/inner_conv/mode_cut.py logprofile CENTRE --Js=68,72,80 --af=0.2 --q=0.8 --abs=1.37e-20 --tailmult=2e4 --kappa=1e-4 --JM=128 --nth=1200 --sigmas=0.05,0.1,0.15,0.2,0.3,0.4,0.5,0.6 --Ns=81,86,91,96,101 --out=CACHE.npz
     python3 solver/inner_conv/mode_cut.py run CENTRE CACHE.npz --Ns=81,86,91,96,101 --label=sol2_new --out=RUN.csv
-    python3 solver/inner_conv/mode_cut.py merge solver/inner_conv/data/mode_cut.csv RUN.csv ...
-    python3 solver/inner_conv/mode_cut.py selftest | check CENTRE | plant CENTRE --J=80 --N=60
+    python3 solver/inner_conv/mode_cut.py merge solver/inner_conv/data/mode_cut.csv RUN.csv ...    (then selftest | check | rescheck | plant CENTRE)
     python3 solver/inner_conv/mode_cut.py blocks CENTRE CACHE_OLD.npz --J=120 --J0s=40,48,56,64 --old=solver/inner_conv/data/mode_tail.csv --out=solver/inner_conv/data/mode_cut_blocks.csv
     python3 solver/inner_conv/mode_cut.py cost CENTRE --J=80 --N=101 --m=8 --out=solver/inner_conv/data/mode_cut_cost.csv

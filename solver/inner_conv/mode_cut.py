@@ -6,7 +6,7 @@ bounded after the head's resolvent has been applied to the one column that coupl
 
     mode_cut.py logprofile CENTER.json --Js=64,80 --af=0.2 --B=0.4 --q=0.8 --abs=1.37e-20 --tailmult=2e4 --out=CACHE.npz
     mode_cut.py run CENTER.json CACHE.npz [--Ns=81,...,121] --out=FILE.csv
-    mode_cut.py selftest | check CENTER.json | plant CENTER.json | blocks CENTER.json CACHE.npz --old=data/mode_tail.csv --out=data/mode_cut_blocks.csv | cost CENTER.json --out=data/mode_cut_cost.csv
+    mode_cut.py selftest | check CENTER.json | rescheck CENTER.json | plant CENTER.json | blocks CENTER.json CACHE.npz --old=data/mode_tail.csv --out=data/mode_cut_blocks.csv (old hypotheses; with the proved ones --old=/dev/null --J0s=68,72,80 --out=data/mode_cut_blocks_cert.csv) | cost CENTER.json --out=data/mode_cut_cost.csv
     mode_cut.py merge data/mode_cut.csv RUN.csv...                   data/mode_cut.csv is written by this command from the RUN.csv files of `run`
 
 Float64 throughout: numerical evidence, not a certificate.  --mutate=NAME makes the check of its command fail (exit 1).  Needs numpy and scipy; OMP_NUM_THREADS=1 or 2."""
@@ -347,18 +347,26 @@ def cmd_blocks(path, cache):
     """(b) the real system: the monodromy of the head J = 120 against the heads J0, the measured blocks E_hh, E_ht, E_th of E = M_120 - (M_J0 + 0) and sup_z |R E_hh|, with the new bounds
     (plain: |E_hh| and |E_ht| themselves; with the resolvent: |R E_hh|) and the old ones of data/mode_tail.csv.  Exit 1 if a bound is below a measured value or the new one is not below the old"""
     ms, mt = import_modules(); F = ms.fld(path); prof = np.load(cache); om = F["om"]; r = math.exp(-0.1 * math.pi / om); Jf = int(KW.get("J", 120)); K = int(KW.get("K", 400)); J0s = [int(x) for x in KW.get("J0s", "40,48,56,64").split(",")]
-    t0 = time.time(); Cf, Df, sf = head_matrices(ms, F, Jf, 121); Mf, _ = monodromy(A_of(Cf, Df, om), K); nf = Jf + 1; say(f"the J = {Jf} system, |M| = {np.linalg.norm(Mf, 2):.4f} ({time.time() - t0:.0f} s); circle {r:.5f}")
-    ok = True; rows = []; zs = r * np.exp(2j * np.pi * np.arange(24) / 24)
+    t0 = time.time(); Cf, Df, sf = head_matrices(ms, F, Jf, 121); Mf, Pfull = monodromy(A_of(Cf, Df, om), K); Phi_k = [np.eye(2 * (Jf + 1), dtype=complex)]
+    for k in range(K): Phi_k.append(Pfull[k] @ Phi_k[-1])
+    nf = Jf + 1; say(f"the J = {Jf} system, |M| = {np.linalg.norm(Mf, 2):.4f} ({time.time() - t0:.0f} s); circle {r:.5f}")
+    ok = True; rows = []; zs = r * np.exp(2j * np.pi * np.arange(24) / 24); floor = float(KW.get("floor", 3e-3))      # sup |R E_hh| below the floor is the float64 noise of the difference of two monodromies times |R| (a plateau at 1.3e-3 for J0 = 64 to 80)
     say("  J0 | measured |E_hh| |E_ht| |E_th| | new plain bound (E_hh, E_ht) | old eps_hh2, eps_ht | new eps_th (old) | sup|R E_hh| measured, bound")
     for J0 in J0s:
         ix = np.concatenate([np.arange(J0 + 1), nf + np.arange(J0 + 1)]); t = np.setdiff1d(np.arange(2 * nf), ix); C0, D0, M0, P0 = head_data(ms, F, Cf, Df, Jf, 121, J0, 121, K)
         E = Mf.copy(); E[np.ix_(ix, ix)] -= M0; Ehh = E[np.ix_(ix, ix)]; Eht = E[np.ix_(ix, t)]; Eth = E[np.ix_(t, ix)]; nrm = lambda X: float(np.linalg.norm(X, 2))
         pj = profile_of(prof, J0, [121]); b = math.sqrt(2 * (J0 + 1) / F["rho"]) / om; pl = core(C0, D0, om, b, J0, M0, P0, pj, r, K, [121], plain=True)[0][0]
+        Psi = np.eye(len(D0), dtype=complex); Eid = np.zeros((len(D0), len(D0)), complex); hh = math.pi / K; kJ0 = J0 + 1 + J0                      # Lemma 2: E_hh = b int g rho_h ds, trapezoid in s on the 400 nodes
+        for k in range(K, -1, -1):
+            g = Psi[:, kJ0]; rho_h = Phi_k[k][J0 + 1, ix]; Eid += (0.5 if k in (0, K) else 1.0) * hh * np.outer(g, rho_h)
+            if k > 0: Psi = Psi @ P0[k - 1]
+        Eid *= b * (0.0 if MUT == "nosuper" else 1.0); idrel = nrm(Eid - Ehh) / nrm(Ehh) if nrm(Ehh) > 0 else 0.0
         o, R = core(C0, D0, om, b, J0, M0, P0, pj, r, K, [121]); o = o[0]; sup = max(nrm(np.linalg.solve(z * np.eye(len(D0)) - M0, Ehh)) for z in zs); old = old_bounds(KW["old"], os.path.basename(path), J0)
         sh = 1e-3 if MUT == "shrink" else 1.0; plb = pl["a1"] * sh; eth = pl["eps_th"] * sh; a1r = o["a1"] * sh
-        good = plb >= max(nrm(Ehh), nrm(Eht)) and eth >= nrm(Eth) and a1r >= sup and (old is None or plb < old[2])
-        ok &= good; rows.append(dict(J0=J0, E_hh=nrm(Ehh), E_ht=nrm(Eht), E_th=nrm(Eth), new_plain=plb, old_eps_hh2=old[2] if old else "", old_eps_ht=old[1] if old else "", new_eps_th=eth, old_eps_th=old[0] if old else "", sup_R_Ehh=sup, new_R_bound=a1r, ok=good))
-        say(f"  {J0:3d} | {nrm(Ehh):.2e} {nrm(Eht):.2e} {nrm(Eth):.2e} | {plb:.2e} (x{plb / max(nrm(Ehh), 1e-300):.0f}) | {old[2]:.2e} {old[1]:.2e} | {eth:.2e} ({old[0]:.2e}) | {sup:.2e}, {a1r:.2e}  {'ok' if good else 'FAIL'}  ({time.time() - t0:.0f} s)" if old else f"  {J0}: no old row")
+        good = (idrel < 0.1 or nrm(Ehh) < 1e-10) and plb >= max(nrm(Ehh), nrm(Eht)) and eth >= nrm(Eth) and (a1r >= sup or sup < floor) and (old is None or plb < old[2])
+        ok &= good; rows.append(dict(J0=J0, identity_rel_err=idrel, E_hh=nrm(Ehh), E_ht=nrm(Eht), E_th=nrm(Eth), new_plain=plb, old_eps_hh2=old[2] if old else "", old_eps_ht=old[1] if old else "", new_eps_th=eth, old_eps_th=old[0] if old else "", sup_R_Ehh=sup, new_R_bound=a1r, ok=good))
+        ob = f"{old[2]:.2e} {old[1]:.2e}" if old else "-"; oe = f"({old[0]:.2e})" if old else ""
+        say(f"  {J0:3d} | {nrm(Ehh):.2e} (b int g rho_h: {idrel:.1e} off) {nrm(Eht):.2e} {nrm(Eth):.2e} | {plb:.2e} (x{plb / max(nrm(Ehh), 1e-300):.0f}) | {ob} | {eth:.2e} {oe} | {sup:.2e}{'(noise)' if sup < floor else ''}, {a1r:.2e}  {'ok' if good else 'FAIL'}  ({time.time() - t0:.0f} s)")
     if "out" in KW:
         with open(KW["out"], "w", newline="") as f:
             w = csv.writer(f); w.writerow(list(rows[0].keys()))
@@ -433,6 +441,23 @@ def cmd_merge(out, ins):
     rows.sort(key=lambda x: (x[0], int(x[1]), int(x[2]))); w = csv.writer(open(out, "w", newline=""), lineterminator="\n"); w.writerow(head); w.writerows(rows); return 0
 
 
+def cmd_rescheck(path):
+    """Lemma 4 against sampling: the bounds of sup_z |R(z) x| for columns x of Psi(s) (the top 8 layers and 12 lower ones, at five nodes) and the bound of |R| must be at least the maximum over 96 values of z
+    on the circle (exact solves) and within a factor 3 of it where that maximum exceeds 1e-8.  --mutate=halve halves the bounds (exit 1)"""
+    ms, mt = import_modules(); F = ms.fld(path); om = F["om"]; r = math.exp(-0.1 * math.pi / om); J = int(KW.get("J", 80)); K = int(KW.get("K", 400)); Nh = int(KW.get("N", 121))
+    C, D, s = head_matrices(ms, F, J, Nh); M, P = monodromy(A_of(C, D, om), K); R = Resolvent(M, r); n = len(D); nh = J + 1; zs = r * np.exp(2j * np.pi * (np.arange(96) + 0.5) / 96)
+    sh = 0.5 if MUT == "halve" else 1.0; cols = np.concatenate([np.arange(nh - 8, nh), nh + np.arange(nh - 8, nh), np.linspace(0, nh - 9, 12).astype(int)]); Ls = [np.linalg.inv(z * np.eye(n) - M) for z in zs]
+    ok = True; worst = 0.0; low = 1e9
+    for k in (K - 1, K - 2, K - 10, K - 40, K // 2):
+        Psi = np.eye(n, dtype=complex)
+        for kk in range(K - 1, k, -1): Psi = Psi @ P[kk]
+        X = Psi[:, cols]; b = sh * R.apply(X); t = np.max([np.linalg.norm(Li @ X, axis=0) for Li in Ls], axis=0); sig = t > 1e-8
+        good = bool(np.all(b >= t * 0.999)) and (not sig.any() or bool(np.all(b[sig] <= 3 * t[sig]))); ok &= good; worst = max(worst, float((b[sig] / t[sig]).max()) if sig.any() else 0.0); low = min(low, float((b / t).min()))
+        say(f"  node {k}: {sig.sum()} columns above 1e-8, bound / sampled from {(b / t).min():.2f} to {(b[sig] / t[sig]).max() if sig.any() else 0:.2f}  {'ok' if good else 'FAIL'}")
+    tn = max(np.linalg.norm(Li, 2) for Li in Ls[::6]); bn = sh * R.norm_bound(); good = bn >= 0.999 * tn and bn <= 3 * tn; ok &= good
+    say(f"  |R|: bound {bn:.3e}, sampled (16 of 96 values of z) {tn:.3e}  {'ok' if good else 'FAIL'}"); say(("PASS" if ok else "FAIL") + " rescheck" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
 def main():
     if not ARGS: print(__doc__); return 2
     c = ARGS[0]
@@ -443,6 +468,7 @@ def main():
     if c == "blocks": return cmd_blocks(ARGS[1], ARGS[2])
     if c == "cost": return cmd_cost(ARGS[1])
     if c == "check": return cmd_check(ARGS[1])
+    if c == "rescheck": return cmd_rescheck(ARGS[1])
     if c == "merge": return cmd_merge(ARGS[1], ARGS[2:])
     print(__doc__); return 2
 
