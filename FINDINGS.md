@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 592 result · 89 negative · 107 correction · 8 retraction · 51 superseded
+58 discovery · 593 result · 89 negative · 107 correction · 8 retraction · 51 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f989"></a>F989 | 2026-12-25 | Second solution at D = infinity, every harmonic: its five modes with Re lambda >= -0.1 (0, 1, 2 and the pair 2.206976486157 +- 1.187381881067 i) found again by other code in ball arithmetic, as a winding count of a determinant with no eigenvalue routine: 5.00000 up to Re 5, none from 5 to 15, at powers to 60 and harmonics to 31. The part beyond the block is not bounded. | numerical evidence | stability mode count | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f988"></a>F988 | 2026-12-25 | No solved state has a closed ingoing ray inside the light cone (first solution D 100 to 3.0088, second 80 to 7). kappa = 1-(D-3)<a_h^2-1> would be 0 at one: first 0.721 at D 3.0088, 0.715-0.735 extrapolated to 3 (a spread over fits). Second 0.435 at D 7, 0.18-0.36 at 3 by the forms that pass a hidden-point test, so weakly decided. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f987"></a>F987 | 2026-12-25 | The Choptuik form can be integrated inside the light cone on some family of non-crossing lines exactly when no ingoing light ray there closes after one period. Then x' = x - lambda c, one lambda per line, gives the lines, and they are smooth coordinates. Proved twice by hand, the second time before the first proof was read; a second program finds the same lines. | proved | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f985"></a>F985 | 2026-12-25 | At D = 300, 1000, 10^4 and 10^5 the cone condition of the certified all-harmonics solutions (e m^2 from 7.8e-3 to 2.4e-5, against 0.040) and the join of the two programs are reviewed: a second bound, a float64 solver and a second distance give every verdict. Six findings, none changes one; the verdict now also tests the cone in exact fractions. | certified | selection rule | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
