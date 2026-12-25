@@ -3982,3 +3982,10 @@ cone, and how each was read, is the table in [NEW_MATH.md](NEW_MATH.md), section
 echo" (Christodoulou 1994, not read; Brady 1994; Zhao 2015; Brady, Choptuik, Gundlach and Neilsen 2002; Harada and Maeda
 2003; Clark and Pimentel 2026; Carr and Coley 1998; Sandine 2023; Merle, Raphaël, Rodnianski and Szeftel 2022; Guo,
 Hadžić and Jang 2021). No citation index was searched, so no claim of priority may rest on it.
+
+## Addendum (2026-12-25, #1326): the curve flow at D = ∞
+
+The link between the D = ∞ equations and curves that move by their curvature in the Minkowski plane, with the papers
+read and what each contains, is in [NEW_MATH.md](NEW_MATH.md), section "At D = ∞ the problem is a moving curve"
+(Halldórsson, arXiv:1212.0276, Sections 1, 9 and 11 read; Rozali and Way, arXiv:1807.10283, read; Vogiatzi and Zhou,
+arXiv:2611.30208, introduction read: entire spacelike curves with bounded slopes, no gravity).

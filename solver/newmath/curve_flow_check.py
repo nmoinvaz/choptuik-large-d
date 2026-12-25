@@ -9,7 +9,9 @@ With phi the scalar and c the lapse of form L (notes/DINF_ANALYTIC.md 1.1), kapp
   C5  as a graph over the null coordinate q = X - T, v = dp/dq = e^(2 phi), p = X + T: v_s = (ln v)_qq
   C6  a normal displacement f changes phi by D f and c by kappa f c, up to a shift along the curve, and f_s = D D f - kappa^2 f
       exact f: e^(+-phi) (translations), kappa (shift of s), <X, N> + 2 s kappa (scale), <JX, N> with J(X, T) = (T, X) (boost)
-Exit 1 when a residual is not zero.   --mutate=sign|cubic|normal|scale breaks one input each and must exit 1."""
+  C7  the flow is the limit n -> infinity of Einstein's equations at fixed t and s = r^2/(2n), scalar phi/sqrt(2n)
+  C8  Rozali and Way's oscillaton (arXiv:1807.10283, Eq. (2.9)) is Halldorsson's curve sin y = e^(-t) sin x (arXiv:1212.0276, Theorem 11.1)
+Exit 1 when a residual is not zero.   --mutate=sign|cubic|normal|scale|limit|graph breaks one input each and must exit 1."""
 import sys
 
 import sympy as sp
@@ -107,4 +109,45 @@ def jac(g, name):
 
 jac(sp.exp(phi), "e^phi (translation)"); jac(sp.exp(-phi), "e^-phi (translation)"); jac(kap, "kappa (shift of s)")
 jac(X * sh - T * ch + (0 if MUT == "scale" else 2) * s * kap, "X sinh phi - T cosh phi + 2 s kappa (scale)"); jac(T * sh - X * ch, "T sinh phi - X cosh phi (boost)")
+
+
+def zero(name, ok):
+    global bad
+    bad += not ok; print("ok  " if ok else "FAIL", name)
+
+
+def limit():
+    """C7, for ds^2 = -c^2 b dt^2 + b dr^2 + r^2 dOmega_n, b = 1 + B/n and G_ab = 2n (d_a u d_b u - g_ab (d u)^2/2), u = phi/sqrt(2n)"""
+    r, n, e, z = sp.symbols("r n e s", positive=True)
+    P, C, B = (sp.Function(g)(t, z) for g in ("P", "C", "B"))
+    b, u = 1 + B / n, P / (2 * n)**sp.Rational(1, 3 if MUT == "limit" else 2)
+    a, N = sp.sqrt(b), C * sp.sqrt(b)
+    dr = lambda g: sp.diff(g, r) + sp.diff(g, z) * r / n
+    lim = lambda g: sp.simplify(sp.limit(sp.simplify(g.subs(r, sp.sqrt(2 * n * z))).subs(n, 1 / e), e, 0))
+    box = (-sp.diff(a / N * sp.diff(u, t), t) + dr(r**n * N / a * dr(u)) / r**n) / (N * a)
+    src = n * (sp.diff(u, t)**2 / N**2 + dr(u)**2 / b)
+    gtt = n / r**2 * ((n - 1) / 2 * (1 - 1 / b) + r * dr(b) / (2 * b**2)) - src
+    grr = n / r**2 * (r * dr(N) / (N * b) - (n - 1) / 2 * (1 - 1 / b)) - src
+    dl = lambda g: sp.diff(g, t) / C
+    zero("C7 wave equation: phi_s = D D phi", sp.simplify(lim(box * sp.sqrt(2 * n)) - sp.diff(P, z) + dl(dl(P))) == 0)
+    zero("C7 G_tt + G_rr: c_s = kappa^2 c", sp.simplify(lim(gtt + grr) - sp.diff(C, z) / C + dl(P)**2) == 0)
+    zero("C7 G_tt: B = 2 s kappa^2", sp.simplify(lim(gtt) - B / (4 * z) + dl(P)**2 / 2) == 0)
+
+
+def oscillaton():
+    """C8 at one point to 30 digits: the fields solve the flow, sin(w T) = x sin(w X) with x = K e^(-w^2 s) moves by its curvature, and
+    kappa^2 is the same function of the rapidity for both"""
+    w, K, z, h = sp.symbols("w K s h", positive=True)
+    x = K * sp.exp(-w**2 * z); P = sp.atanh(x * sp.sin(w * h)); C = sp.sqrt((1 - x**2) / (1 - x**2 * sp.sin(w * h)**2))
+    dl = lambda g: sp.diff(g, h) / C
+    vanishes = lambda g: abs(sp.N(g.subs({w: sp.Rational(7, 5), K: sp.Rational(3, 5), z: sp.Rational(1, 7), h: sp.Rational(2, 3)}), 40)) < 1e-30
+    k2 = lambda th2: w**2 * (x**2 - th2) / ((1 - th2) * (1 - x**2))
+    zero("C8 oscillaton: phi_s = D D phi and c_s = kappa^2 c", vanishes(sp.diff(P, z) - dl(dl(P))) and vanishes(sp.diff(C, z) - C * dl(P)**2))
+    zero("C8 oscillaton: kappa^2 = w^2 (x^2 cosh^2 phi - sinh^2 phi)/(1 - x^2)", vanishes(dl(P)**2 - k2(sp.tanh(P)**2)))
+    y = sp.asin(x * sp.sin(w * h)) / w; y1, y2 = sp.diff(y, h), sp.diff(y, h, 2)          # T over X = h
+    zero("C8 curve sin(w T) = x sin(w X): T_s = T_XX/(1 - T_X^2)", vanishes(sp.diff(y, z) - y2 / (1 + (1 if MUT == "graph" else -1) * y1**2)))
+    zero("C8 curve: the same kappa^2 of the rapidity", vanishes(y2**2 / (1 - y1**2)**3 - k2(y1**2)))
+
+
+limit(); oscillaton()
 print("PASS" if not bad else f"{bad} FAILED"); sys.exit(1 if bad else 0)

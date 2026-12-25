@@ -184,6 +184,44 @@ scalar's smooth members.
 not ours.** Not found in the texts above: the sign argument, infinitely many smooth members at 3 < D < 6, the scalar's
 list at finite D past the second member, and the count j at finite D.
 
+## At D = ∞ the problem is a moving curve
+
+*Checked symbolically* (`curve_flow_check.py`). Let n = D − 2 → ∞ at fixed time t and fixed s = r²/(2n), with the scalar
+scaled by √(2n) and proper time at the center. Einstein's equations with a massless scalar in spherical symmetry then
+become
+
+```math
+\phi_s=\phi_{ll},\qquad c_s=\kappa^2c,\qquad \kappa=\phi_l,\qquad dl=c\,dt .
+```
+
+These are the equations of a curve in the plane with metric dX² − dT² that moves along its normal with a speed equal to
+its curvature κ (C2 and C4 of the script, in both directions).
+
+| gravity at D = ∞ | the curve |
+|---|---|
+| the scalar field, times √(2n) | the rapidity of the tangent, the hyperbolic angle |
+| proper time at a fixed radius | arc length |
+| r²/(2n) | the time of the motion |
+| the metric function n(g_rr − 1) | 2sκ² |
+| Rozali and Way's oscillating star, their Eq. (2.9) | Halldórsson's curve sin y = e^(−t) sin x, which comes out of a triangle wave |
+| the solutions without an echo | curves that expand and boost at the same time (Halldórsson's Theorem 9.1) |
+| Choptuik's solution and the other echoing ones | curves that repeat themselves at the scale e^(−Δ) (`curve_repeat.py`, solutions 1 to 5) |
+| the growing mode of rate 2, so γ = 1/2 | a shift of the time of the motion |
+
+**What fixes the period in this picture.** The echoing curve is smooth except at one point at s = 0, and it is an
+analytic function of s there: the motion can be followed to both sides of s = 0. We know nothing that stops an echoing
+curve with another period from moving forward from s = 0. What it lacks is an analytic past. This says the condition of
+[A_all.md](../proof/A_all.md) in other words and proves nothing new.
+
+**Who has what.** The limit equations are Rozali and Way's (arXiv:1807.10283, Eqs. (2.8)), who say that the scalar
+equation "resembles a heat equation with spatial and temporal coordinates swapped". The curves are Halldórsson's
+(arXiv:1212.0276): he classifies those that move by scaling and by motions of the plane, and lists other exact ones.
+Neither names the other subject. Rozali and Way was read in full, and Halldórsson in Sections 1, 9 and 11. The texts of
+Ecker, Ecker and Grumiller (arXiv:2611.07007 and 2601.14358) and of Clark and Pimentel (arXiv:2504.10590 and 2612.11914)
+were searched for the flow, and six web searches were made on 2026-12-25. None of them shows the link, or a curve in
+this plane that repeats itself at a discrete scale. No citation index was searched, so no claim of priority may rest on
+it.
+
 ## Late harmonics at the center of the echoing solutions
 
 Let a_ν (ν odd) be the harmonics of dφ/dθ at the center, θ the echo's phase, Ric = dφ dφ. *Reason:* the center's φ has
@@ -232,7 +270,7 @@ The working record, failures included, times from `date -u` on 2026-12-25. Nothi
 
 | # | idea | state |
 |---|---|---|
-| 1 | at D = ∞ the equations are the flow of a spacelike curve by its curvature in the plane dX² − dT²; the scalar is the tangent's rapidity, r²/(2n) the time | checked symbolically (`curve_flow_check.py`); an echo is a curve that repeats at the scale e^(−Δ), checked on solutions 1 to 5 (`curve_repeat.py`) |
+| 1 | at D = ∞ the equations are the flow of a spacelike curve by its curvature in the plane dX² − dT²; the scalar is the tangent's rapidity, r²/(2n) the time | **holds**, section above (`curve_flow_check.py`); an echo is a curve that repeats at the scale e^(−Δ), checked on solutions 1 to 5 (`curve_repeat.py`) |
 | 2 | exact rates 0, 1, 2 are moves of the plane, scale and time; maximum of the scalar at the center | rates checked; maximum not done |
 | 3 | no solution without an echo | **false**; it led to the theorems above |
 | 4 | growing modes of echoing solution n: 2n − 1 at D = ∞ | open; solutions 4 and 5 are the blind test |
