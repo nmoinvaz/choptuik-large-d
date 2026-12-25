@@ -13,12 +13,18 @@ NKIdFin that shares only the statements with the Lean. Pure Python (exact fracti
             (`idPlusFinRank_chebPoly`)
   joint     the tails of the derivative series ∂_u^a ∂_θ^b Σ f_{jμ} u^j e^{iμθ} for f_{jμ} = 2^{-j}(1+|μ|)^{-12} on |u| ≤ 0.9
             are small for every order tested (`contDiffOn_series`)
+  rot       the rotation f ↦ Σ e^{iμt} f_{jμ} u^j e^{iμθ} is a ring homomorphism and a group on a truncated algebra
+            (`rotS`, `rotS_Phi`'s ingredients `map_mul`, `rotS_add`)
+  ift       the fixed point x = g(y) of a contraction has g′ = Φ_y/(1 − Φ_x) (`fixedpoint_graph`, toy scalar map)
+  dphi      the largest column of the derivative of Φ in E, on a truncated algebra with B, I, H, u, exp, is at most
+            q = qb ρ e 1 ‖W‖ ‖Z‖ ‖P‖ ‖E‖ 0 (`norm_fderiv_Phi_le`)
+  moment    (1+x)^k ≤ 2^k (1 + x^k) (`one_add_pow_le`)
   numbers   `gen_nk_box_numbers.py --selftest` on its invented data accepts, and the controls below are refused:
             ctl_eps, ctl_tau, ctl_cos: invented numbers that pass only without the term ε, τ or the factor cos.
 
     python3 review/check_leansmooth.py                exit 0
     python3 review/check_leansmooth.py --mutate=NAME  exit 1, for each NAME in
-                                                      gain geom cospi qb cols idfin joint ctl_eps ctl_tau ctl_cos
+                                                      gain geom cospi qb cols idfin joint rot ift dphi moment ctl_eps ctl_tau ctl_cos
 """
 import cmath
 import importlib.util
@@ -215,6 +221,149 @@ ok = True
 for a, b in ((0, 0), (1, 1), (2, 3), (3, 4)):
     ok = ok and tail_bound(a, b, 60, 60) < 1e-3
 check("joint: derivative series of orders (a,b) have small tails on |u| ≤ 0.9", ok)
+
+# ------------------------------------------------------------------------------------------------ truncated algebra
+JJ = 5
+
+
+def amul(f, g):
+    out = {}
+    for (j1, m1), a in f.items():
+        for (j2, m2), b in g.items():
+            if j1 + j2 <= JJ:
+                k = (j1 + j2, m1 + m2)
+                out[k] = out.get(k, 0) + a * b
+    return out
+
+
+def aadd(f, g, c=1):
+    out = dict(f)
+    for k, v in g.items():
+        out[k] = out.get(k, 0) + c * v
+    return out
+
+
+def ascal(c, f):
+    return {k: c * v for k, v in f.items()}
+
+
+def anorm(f, rho):
+    return sum(abs(v) * rho ** j for (j, m), v in f.items())
+
+
+def rot(f, t):
+    if MUT == "rot":
+        return {(j, m): v * cmath.exp(1j * m * m * t) for (j, m), v in f.items()}
+    return {(j, m): v * cmath.exp(1j * m * t) for (j, m), v in f.items()}
+
+
+def rnd_alg(jmax, mmax, scale):
+    return {(j, m): complex(random.uniform(-1, 1), random.uniform(-1, 1)) * scale / (1 + j) for j in range(jmax + 1) for m in range(-mmax, mmax + 1)}
+
+
+bad = 0
+for _ in range(20):
+    f, g = rnd_alg(3, 3, 1.0), rnd_alg(3, 3, 1.0)
+    t, u = random.uniform(-3, 3), random.uniform(-3, 3)
+    lhs, rhs = rot(amul(f, g), t), amul(rot(f, t), rot(g, t))
+    keys = set(lhs) | set(rhs)
+    if max(abs(lhs.get(k, 0) - rhs.get(k, 0)) for k in keys) > 1e-10:
+        bad += 1
+    if max(abs(rot(rot(f, t), u).get(k, 0) - rot(f, t + u).get(k, 0)) for k in f) > 1e-10:
+        bad += 1
+check("rot: ring homomorphism and group law on a truncated algebra", bad == 0, f"{bad} violations")
+
+# ------------------------------------------------------------------------------------------------ ift
+def fixed(y, x0=0.0):
+    x = x0
+    for _ in range(400):
+        x = y + 0.3 * math.sin(x) + 0.1 * x * y
+    return x
+
+
+bad = 0
+for y in (-1.0, 0.0, 0.7, 1.9):
+    x = fixed(y)
+    phix = 0.3 * math.cos(x) + 0.1 * y
+    phiy = 1 + 0.1 * x
+    gp = phiy / (1 - phix) if MUT != "ift" else phiy / (1 + phix)
+    h = 1e-6
+    fd = (fixed(y + h) - fixed(y - h)) / (2 * h)
+    if abs(gp - fd) > 1e-5:
+        bad += 1
+check("ift: g′ = Φ_y/(1 − Φ_x) for the fixed point of a contraction", bad == 0, f"{bad} violations")
+
+# ------------------------------------------------------------------------------------------------ dphi
+def build(rho, e, om):
+    e1 = e / (1 - e)
+
+    def integ(f):
+        return {(j + 1, m): v / (j + 1) for (j, m), v in f.items() if j + 1 <= JJ}
+
+    def expo(a):
+        out, term = {(0, 0): 1.0}, {(0, 0): 1.0}
+        for n in range(1, JJ + 1):
+            term = ascal(1 / n, amul(term, a))
+            out = aadd(out, term)
+        return out
+
+    def B(f):
+        return {(j, m): 2 * (j + 1) / (2 * j + 2 + 1j * m * om) * f.get((j + 1, m), 0) for j in range(JJ) for m in range(-60, 61) if (j + 1, m) in f}
+
+    def H(f):
+        return {(j, m): v / (1 + e1 * (2 * j + 2)) for (j, m), v in f.items()}
+
+    def uf(f):
+        return {(j + 1, m): v for (j, m), v in f.items() if j + 1 <= JJ}
+
+    def fields(Y, E):
+        c = expo(ascal(0.5, integ(E)))
+        W = amul(c, Y)
+        Z = B(W)
+        P = ascal(0.5, aadd(amul(Y, Y), ascal(e, uf(amul(Z, Z)))))
+        return c, W, Z, P
+
+    def Phi(Y, E):
+        c, W, Z, P = fields(Y, E)
+        inner = aadd(P, ascal(e1, uf(amul(E, aadd(P, E, -1)))))
+        return H(inner)
+
+    return fields, Phi
+
+
+def qb(rho, e, K, Wb, Zb, Pb, Eb):
+    e1 = e / (1 - e)
+    return (1 + e1 * rho * Eb) * (0.5 * e * rho * K * Zb * Wb) + e1 * rho * (Pb + 2 * Eb)
+
+
+worst = 0.0
+for rho, e, om, ys, es in ((0.3, 0.1, 1.7, 0.8, 0.6), (0.2, 0.4, 0.9, 1.2, 1.0), (41 / 1024, 1 / 198, 3.8, 3.0, 2.0)):
+    fields, Phi = build(rho, e, om)
+    Y = {k: v for k, v in rnd_alg(JJ, 4, ys).items() if k[1] % 2 == 1}
+    E = rnd_alg(JJ, 4, es)
+    c, W, Z, P = fields(Y, E)
+    q = qb(rho, e, 1.0, anorm(W, rho), anorm(Z, rho), anorm(P, rho), anorm(E, rho))
+    if MUT == "dphi":
+        q *= 0.3
+    h = 1e-5
+    col = 0.0
+    for j in range(JJ + 1):
+        for m in range(-4, 5):
+            Ep = aadd(E, {(j, m): h})
+            Em = aadd(E, {(j, m): -h})
+            d = aadd(Phi(Y, Ep), Phi(Y, Em), -1)
+            col = max(col, anorm(d, rho) / (2 * h) / rho ** j)
+    worst = max(worst, col / q)
+check("dphi: the largest column of ∂_EΦ is at most q = ½‖Z₁‖‖W‖ + ‖R₁‖ (as qb with ε = 0)", worst <= 1.0, f"largest column/q = {worst:.3f}")
+
+# ------------------------------------------------------------------------------------------------ moment
+bad = 0
+for k in range(0, 12):
+    for x in (Fraction(0), Fraction(1, 3), Fraction(1), Fraction(5, 2), Fraction(17)):
+        c = 2 ** max(k - 2, 0) if MUT == "moment" else 2 ** k
+        if (1 + x) ** k > c * (1 + x ** k):
+            bad += 1
+check("moment: (1+x)^k ≤ 2^k (1 + x^k)", bad == 0, f"{bad} violations")
 
 # ------------------------------------------------------------------------------------------------ numbers
 spec = importlib.util.spec_from_file_location("gen", ROOT / "lean" / "tools" / "gen_nk_box_numbers.py")
