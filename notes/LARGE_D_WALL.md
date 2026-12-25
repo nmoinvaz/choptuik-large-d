@@ -160,6 +160,62 @@ What the solver has shown:
   D 40 to 64 (0.11 and 0.2 at 66.0 and 67.5), the rounding floor of evaluating F at a double-double z; σ_max grows
   1.36 times per unit of D at D = 60.
 
+## Were the walls other solutions? (#1326)
+
+**No.** *Numerical evidence.* The continuation stalls at D 35.2, 60.96 and 67.75 and fails near 73 and 78. One reading
+is that the stored branch left the first solution at a wall and followed another echoing solution. Every stored record
+with 44 ≤ D ≤ 82 was therefore compared with the solutions of
+[hp/data/solutions_all_D.csv](../hp/data/solutions_all_D.csv) at its D. The periods of the solutions cross in this
+range, so Δ alone cannot tell them apart at a crossing, and the check looks for a record that has left the first
+solution and sits on another. None does.
+
+`hp/wall_check.py` reads every `.jsonl` line and `.csv` row of the raw-data clone (and of this repository's tracked
+files) that holds a D and a Δ, and counts them by band of D. The first run, with its earlier script `wall.py` that is
+not kept, read 9,774 records. The table is that run's output (`wall_output.txt`, kept by t5, not a file of this
+repository). Its records and files are the first two numbers of each line, which is my reading of its columns. The
+bands add up to 9,757 records, so 17 lie outside the bands as written there.
+
+| D from | to | records | files | farthest from the first solution | at D | file | nearest to another solution |
+|---|---|---|---|---|---|---|---|
+| 44 | 50 | 541 | 38 | 4.7×10⁻⁷ | 49.0000 | `hp/data/published_delta.csv` | 1.3×10⁻⁵ |
+| 50 | 55 | 648 | 65 | 5.0×10⁻⁷ | 50.0000 | `hp/data/published_delta.csv` | 2.0×10⁻⁵ |
+| 55 | 60 | 1033 | 55 | 4.7×10⁻⁷ | 57.0000 | `hp/data/published_delta.csv` | 2.3×10⁻² |
+| 60 | 65 | 1872 | 66 | 2.8×10⁻⁶ | 61.0264 | `I254-mac/table.csv` | 3.9×10⁻² |
+| 65 | 68 | 1340 | 23 | 2.2×10⁻⁷ | 65.0000 | `hp/data/published_delta.csv` | 4.8×10⁻² |
+| 68 | 72 | 2984 | 14 | 9.6×10⁻⁴ | 71.5000 | `anm-mac/anm_J3.jsonl` | 5.2×10⁻² |
+| 72 | 74 | 1034 | 39 | 5.1×10⁻³ | 73.2832 | `T84-mac/x85.jsonl` | 5.4×10⁻² |
+| 74 | 78 | 110 | 31 | 2.0×10⁻³ | 76.4800 | `T85-mac/x85.jsonl` | 6.0×10⁻² |
+| 78 | 82 | 195 | 34 | 3.6×10⁻² | 80.6290 | `anm-mac/run_t101_pin3/anm_run.jsonl` | 4.1×10⁻² |
+
+- **Up to D 60 the records stay on the first solution** to 5×10⁻⁷, and to 2.8×10⁻⁶ at the
+  stall at D 61.03. The nearest other solution is 1.3×10⁻⁵ and 2.0×10⁻⁵ away in the first two bands. That is a record
+  of the first solution near a crossing of two periods (the second at D 44.43, the third at 46.50: section 5 of
+  [ECHO_LADDER.md](ECHO_LADDER.md)), not a record on another solution.
+- **Above D 60 the records that left are far from every other solution.** The nearest any record comes to another
+  solution's Δ is 2.3×10⁻² from D 55, and at least 3.9×10⁻² above D 60. The farthest, 3.6×10⁻² below the first solution
+  at D 80.629, is 4.1×10⁻² from the nearest other.
+- **That branch is a spoiled state.** It is the one stored branch that left the first solution (raw
+  `anm-mac/run_t101_pin3`, D 78.6 to 80.6). At D 80 its main wave is 0.2947, against 0.2910 for the first solution and
+  0.4115 for the second, and its fifth harmonic is 0.0606 against 0.0408. These are t5's readings of the raw states and
+  stand in no file here. The second solution's amplitude A is 4.02 at D 80 and the first's 2.90
+  (`hp/data/second_solution_low.csv`), so the fields of two solutions differ by a factor 1.4 where their periods
+  differ by 6.7×10⁻² at D 80.
+- **So the periods cross, and the fields do not.** At the crossing of the first and the second solution (D 44.43) only Δ agrees:
+  the second's A is 4.31 at D 44 (`hp/data/second_solution_low.csv`), and the first's is 3.04 at D 46, the lowest D of
+  its row in `hp/data/ladder_solutions.csv`.
+
+`python3 hp/wall_check.py RAW --repo=. --out=hp/data/wall_check.csv` writes one row per band: records, files, records
+farther than 10⁻⁶ from the first solution, the farthest, the nearest other solution over all records and over those
+that left, and the number of candidates (a record that left the first solution and is within 10⁻⁶ of another). It
+exits 1 when there is a candidate. `--plant` adds a record of the second solution (the D where it is farthest from the
+first) and must then report it, exit 1; `--selftest` makes a small folder and checks exit 0 without the plant and 1 with
+it. The CSV from the clone is for t5 to write: this session had no raw data, and the table above is the earlier run's.
+
+What this does not show: a record is counted only if its line holds a D and a Δ under the keys of the script's list,
+so a stored branch without them is not seen. The references are interpolated at the record's D, and the seventh solution
+has stored points at D 64 to 74 only. A wall that left the first solution for a state with no echoing solution to match
+is not excluded; it is a wall of the method, as the other walls on this page are.
+
 ## The octo-double wall near D 232–242
 
 The octo-double chains refuse steps near D 242.5 (win2's crawlJ and its probes) and, on one of two held fits, at
