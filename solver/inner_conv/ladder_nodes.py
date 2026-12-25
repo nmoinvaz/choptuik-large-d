@@ -9,6 +9,7 @@ import glob
 import math
 import os
 import time
+from decimal import Decimal
 import re
 import sys
 
@@ -37,15 +38,16 @@ def run(sol, Dlow, walk, out, Ms, Js, n, held):
     for D, kind in todo:
         if D in done: continue
         x = W.x_of(D); near = sorted(sorted(known, key=lambda u: abs(u - x))[:4]); g = W.guess([(u, W.load(known[u])) for u in near], x)
-        got, sec = [], 0.0
+        got, ws, sec = [], [], 0.0
         J1, J2 = (Js[0] - 30, Js[1] - 30) if x <= 1 / 38 else Js                                     # D = 40 and up needs fewer powers
         for M, J in ((Ms[0], J1), (Ms[1], J1), (Ms[1], J2)):
             t = time.time(); s = W.solve(out, sol, x, W.shape(g, M, J, a)); sec += time.time() - t
             if s is None: break
-            g = s; got.append(2 * np.pi / s["w"])
+            g = s; got.append(2 * np.pi / s["w"]); ws.append(s["wd"])
         if len(got) < 3: print(f"solution {sol} D {D}: no node", flush=True); continue
-        with open(f"{out}/nodes.csv", "a") as f: f.write(f"{sol},{D},{kind},{got[2]:.12f},{Ms[1]},{J2},{a:g},{abs(got[1] - got[0]):.1e},{abs(got[2] - got[1]):.1e},{sec:.0f}\n")
-        print(f"solution {sol} D {D}: Delta {got[2]:.12f}  M step {got[1] - got[0]:+.1e}  J step {got[2] - got[1]:+.1e}  {sec:.0f} s", flush=True)
+        dM, dJ = (float(Decimal(got[2]) * (ws[i] - ws[i + 1]) / ws[2]) for i in (0, 1))                   # changes of Delta = 2 pi/omega
+        with open(f"{out}/nodes.csv", "a") as f: f.write(f"{sol},{D},{kind},{got[2]:.12f},{Ms[1]},{J2},{a:g},{abs(dM):.1e},{abs(dJ):.1e},{sec:.0f}\n")
+        print(f"solution {sol} D {D}: Delta {got[2]:.12f}  M step {dM:+.1e}  J step {dJ:+.1e}  {sec:.0f} s", flush=True)
 
 
 if __name__ == "__main__":
