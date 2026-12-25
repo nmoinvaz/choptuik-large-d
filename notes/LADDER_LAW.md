@@ -73,7 +73,8 @@ solutions 2 to 9 (`data/ladder_law_forms_forecast.csv`, `ladder_law_tail.py form
 
 *Proved* means by hand below, or by the file named. *Assumed* means used without a proof. Nothing here is a proof of the law.
 
-**The problem.** At D = ∞ the center is a curve in the plane with metric dX² − dT² that moves with its curvature κ. With s = r²/(2n) as the time of
+**The problem.** At D = ∞ the center is a curve in the plane with metric dX² − dT² that moves with its curvature κ. This picture is taken from idea 1 of
+[NEW_MATH.md](NEW_MATH.md) (*checked symbolically*, `solver/newmath/curve_flow_check.py`). It is the mean curvature flow in the Minkowski plane [1]. With s = r²/(2n) as the time of
 the motion and φ the rapidity of the tangent, φ_s = κ_l, κ = φ_l and κ_s = κ_ll − κ³, where l is the length along the curve and l = t at s = 0.
 Echoing means that κt depends on S = ω²s/t² and has period 2π in ϑ = ω ln|t|. The solution is smooth when its power series in s converges. The
 series in general diverges, and its Borel sums on the two sides of the line S > 0 differ by exponentially small terms, one complex amplitude S_ν for each odd
@@ -86,7 +87,8 @@ small changes of the center's higher harmonics, one complex number each.
 \frac{\kappa^2t^2}{\omega^2}=a(S)-B\cosh 2\varphi,\qquad a=B\coth 2B(S+S_0)
 ```
 
-solves the motion for every constant B (*proved* by insertion). As a curve it is sin(qT) = e^(−q²(S+S₀)) sin(qX) with q² = 2B. At S = −S₀ it is a zigzag of null
+solves the motion for every constant B (*proved* by insertion). It is Halldórsson's exact solution sin y = e^(−t) sin x [1, Theorem 11.1], which he
+calls in some sense the Minkowski analogue of the Grim Reaper wave; it starts at his t = 0 from the triangle wave. As a curve it is sin(qT) = e^(−q²(S+S₀)) sin(qX) with q² = 2B. At S = −S₀ it is a zigzag of null
 lines, and at S₁ = −S₀ + iπ/(2B) the same zigzag moved by half a period. Let 2πC(S) be the length of a period. C(0) = 1 fixes B, so one number is
 left, the shape number k = B/a(0) = tanh 2BS₀. *Assumed:* the true center tends to this form. Measured on the solutions, κ² misses it by 0.68% at
 n = 2 and 0.48% at n = 7.
@@ -182,3 +184,18 @@ What this needs, in order:
 
 Bounds of o(ω²) suffice, which is much less than the law's own error (powers of ln ω). For each single n the winding number of one cell, computed with interval
 arithmetic, would prove that a solution lies there. That proves any finite part of the list, never the whole of it.
+
+## What the flow says about the law
+
+- The length of one period grows at the rate ∫κ² dl. So L₂, whose value at the solutions grows by about 2 from one to the next, is that growth rate at
+  s = 0 in the units of step 2, and the action ∫C²/(4S²) dS is an integral over the squared length of a period.
+- Both ends of the zigzag form's action are times at which the period has length 0: all its pieces are null. The law compares two such times.
+- The area under half a period changes at the rate ∫κ dl, the difference of the largest and the smallest rapidity. This gives no condition on k.
+- No conserved or monotone quantity was found that fixes k∞. It comes only from the equal size of the two contributions, Re ∫ = 0.
+- Each corner of the triangle wave opens like the expanding hyperbola [1, after Theorem 11.1]. A disturbance of that hyperbola is the local problem behind
+  the zigzag's amplitude, step 4 of the table above. It is not worked out here.
+
+## Reference
+
+[1] H. P. Halldórsson, Self-similar solutions to the mean curvature flow in the Minkowski plane R^{1,1}, arXiv:1212.0276v2 (2013); abstract, introduction
+and Section 11 read here.
