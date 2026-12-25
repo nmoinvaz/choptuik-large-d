@@ -1,6 +1,13 @@
 # A_all_modes_box: how many growing modes the solution has at every large D (#361)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Not reviewed.
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
+
+**Reviewed once** ([A_all_modes_box_review.md](A_all_modes_box_review.md), sections 1 to 4 and `mode_box.py`): no fault
+found in the argument, the operator, the fields' error terms or the bounds that changes a count. The line Re λ = 1.5 is
+complete: *certified*, one mode right of Re λ = 1.5 for every D ≥ 2002. **The line Re λ = −0.1 is not complete.** At the
+review's first reading it reached Im λ = 3.215 of 3.822, so the count of three modes right of Re λ = −0.1 is not
+certified: a float64 count gives 3 at e = 0, 1/4000 and 1/2000 (*numerical evidence*), and "one physical growing mode"
+waits for that line. Section 5 lists the points of the review that are open.
 
 [A_all_modes.md](A_all_modes.md) counts the growing modes at D = ∞. [A_all.md](A_all.md) section 7 has the solution for
 every real D in a box. This note joins the two: if no mode crosses a line Re λ = a for any D of a box that starts at
@@ -15,8 +22,10 @@ Let I f = ½∫₀^u f, H = (1 − e)/(1 + e(2j + 1)) on the power j, and
 A_{\lambda,e} = \frac{1+e(2j+1)}{2j+1+\lambda+i\mu\omega},\qquad B_{\lambda,e}:\ u^{j+1}\mapsto\frac{2(j+1)}{2j+2+\lambda+i\mu\omega}\,u^j .
 ```
 
-A perturbation e^{λτ}h of the solution at n is a mode exactly when h = K(λ, e)h, where K(λ, e)h = A(G·I d + c·z) and
-d, z solve
+A perturbation e^{λτ}h of the solution at n with odd harmonics is a mode exactly when h = K(λ, e)h; those with even
+harmonics are those with odd ones at λ + iω. The counts below are counts for odd harmonics, which is all the program
+works on (on all harmonics every mode would count twice per period). Here K(λ, e)h = A(G·I d + c·z), where
+d and z solve
 
 ```math
 d = H\,(Y_1 h + Z_1 z + R_1 d),\qquad z = B\,(W\cdot I d + c\,h),
@@ -37,7 +46,8 @@ Let Σ(e) be the set of λ with Re λ > −1 for which 1 − K(λ, e) is not inv
   (`mode_box.py sides`). So 1 − K is a finite-rank change of an invertible operator, and Σ(e) is discrete there.
 - **Continuity.** The solution is continuous in e, because each box has one zero in its ball for every e. A and B change
   by a bounded factor times a small number when e and ω change, so K(λ, e) is continuous in e in norm, and analytic in
-  λ.
+  λ. H itself is not continuous in norm at e = 0 (H_j(e) → 0 as j → ∞ while H_j(0) = 1), but d enters K only through
+  I d, and ‖I (H(e) − H(0))‖ ≤ ρe. The other terms with e (Z₁, R₁, e₁uE Y) are O(e) in norm.
 
 **Lemma 1.** Let the box be 0 ≤ e ≤ e₂. If 1 − K(λ, e) is invertible for Re λ = a, 0 ≤ Im λ ≤ ω(e) and every e in the
 box, then the number of points of Σ(e) with Re λ > a, on the cylinder and with multiplicity, is the same for every e in
@@ -61,7 +71,8 @@ A box that does not start at e = 0 has to share its first e with one that does.
 ## 3. One piece of the line
 
 A piece is λ = l + rx, |x| ≤ 1, with Re l = a, and e = e_c + hy for all real y in [−1, 1] at once. X′ is the exact
-inverse of the block of 1 − K̄(λ, e), with K̄ the operator of the fields below, and the identity elsewhere. If every
+inverse of the block of 1 − K̄(λ, e), with K̄ the operator of the fields below on the finite box of powers and harmonics
+(the paths that leave the box are added afterwards, section 4), and the identity elsewhere. If every
 column of 1 − X′(1 − K) has norm below 1, then X′(1 − K) is invertible, and so is 1 − K, because X′ is a bijection.
 
 **The fields.** The box certificate gives the solution as polynomials in y. The program evaluates the state in ball
@@ -90,13 +101,27 @@ B̂(x, y) = ((F, 50W̃), (V*, 0)), B̂⁻¹ = ((T, Z), (Y, s)), F⁻¹ = T − Z
   linear in the unknowns with polynomial coefficients. The coefficient of each x^m is formed with products whose main
   part is exact: both factors are split on grids so coarse that every partial sum is a float64 number (`xmul`). What is
   left is bounded with γ_k. Between the nodes of y the residual is a polynomial of known degree; its interpolant is
-  bounded by the Lebesgue constant and its aliased orders by the Chebyshev norms of the factors.
+  bounded by the Lebesgue constant and its aliased orders by the Chebyshev norms of the factors. The program divides
+  each residual by a weight v = 1 + e(2j + 1) at a node of y, takes the largest, and multiplies by the Lebesgue constant
+  La. With weights that depend on y the factor needed is max_y Σ_n |L_n(y)| v(y_n)/v(y), which is 2.3873 here, and the
+  program's La is 2.4228. So the step holds by the 1% margin in La (1.46% to spare) and would not at the Lebesgue
+  constant itself (2.3619). The aliasing weight is 1.3h, which covers (2j + 1)h/(|D₁| − r) for r ≤ 0.13, the radius the
+  lines were run with (`--rmax=0.13`); the default `--rmax` is 0.2 and the cap 0.29 + Re λ allows r = 0.19, where the
+  factor is 1.41, so a run at those radii needs 1.5. The program has 1.3.
 - *From residuals to errors.* If B̂Z̄ = (0, 1) + r_Z after d and z are eliminated, then Z − Z̄ = −B̂⁻¹r_Z. The same
   holds for Y, and s has the error |Y|r_Z.
 
 **Columns.** As in [A_all_modes.md](A_all_modes.md) section 3: for e in the block the part of Ke outside the block; for
 e outside, that part, ‖X̂K̄e‖ + ‖N X̂K̄e‖/(1 − ν) and Σ_p‖Z_p‖|(s⁻¹q)_p|. Then come the paths that leave the box, the
 columns beyond it, and ‖X′A‖ times the change of K when the fields and ω move by their errors.
+
+*Paths that leave the box.* A path from a harmonic |μ| ≥ z with shifts s_i ends at |m| ≥ z − Σ|s_i|. Let T(t) bound the
+weight of all paths with Σ|s_i| ≥ t, and χ(m) the largest column of X′A at harmonics ≥ m, which does not increase. The
+paths that end in the block weigh at most
+```math
+\sum_{m\ \text{odd}}^{M}\big(\chi(m)-\chi(m+2)\big)\,T(z-m),\qquad \chi(M+2)=0 .
+```
+The program's `into` is this sum. A path may leave and return any number of times, because only Σ|s_i| is used.
 
 ## 4. The rest of the space
 
@@ -111,3 +136,19 @@ of what shifts the harmonic by more than k or raises the power by more than k (`
 norms by order. Every column beyond the box is bounded as in [A_all.md](A_all.md) section 3, with the factor 1 + e(2j+1)
 of A bounded by its two terms apart.
 
+## 5. Open points
+
+Of the review's repairs, those of the text are made above. Three are not made, and none changes a count:
+
+- `fields` reads no certificate: the radius of the box is typed on its command line, so a field file does not record
+  that the certificate's radius covers it. It should read the certificate and compare ω (review, section 4).
+- `mode_box.py join` refuses two field files for one line. `mode_path.py` accepts them but checks no radius, only the
+  box's ends and the hash of one file, and a field file does not record its center. `fields` should store the hash of
+  `poly.json`, and `mode_path.py` should match every file's hash, box and radius. The two versions of `mode_box.py`
+  (sha256 ac5c21eabd5c and 6fe8b216c208) differ in `fields` alone (review, section 7).
+- `nk_box.py margin` was not run on the second field file's box (`nk/box1p`), whose samples come from code older than
+  83eee7bdd. On the center of the same box it found a rise of 1.0000313 at the 8 nodes of largest e, of 1.02 allowed
+  (`nk/margin1.log`) (review, section 7).
+
+The line Re λ = −0.1 past Im λ = 3.215 is the larger open point: until its records join to Im λ = ω, the count of three
+modes right of that line is *numerical evidence* only.
