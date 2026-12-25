@@ -173,23 +173,35 @@ def krawczyk(x, res, slope, derivative, failed):
     raise Stop(failed)
 
 
+def flt(z):
+    return complex(float(z.real.mid()), float(z.imag.mid()))
+
+
 def log_root(m, w, guess):
     """the same q by L = ln(1 + z), z = m q: exp(L) - 1 - L = 2 w m^2, whose right side holds m and w only once;
     for |z| not small, near the center (z = -1) as well"""
     mm, wm = m.mid(), acb(w.real.mid(), w.imag.mid())
     c = 2 * wm * mm * mm
-    near_center = bool(abs(1 + mm * guess) < arb("0.3")) and bool(c.real > arb("1.5"))
-    L = -1 - c if near_center else log1(mm * guess)            # z = -1 + exp(L), L = -1 - c + exp(L)
-    L = acb(L.real.mid(), L.imag.mid())
-    for _ in range(60):
-        d = (expm1(L) - L - 2 * wm * mm * mm) / expm1(L)
-        L = L - d
-        L = acb(L.real.mid(), L.imag.mid())
-        if bool(abs(d) < arb("1e-17")):
+    near_center = bool(abs(1 + mm * guess) < arb("0.5")) and bool(c.real > arb("0.25"))
+    L = mm * guess - c if near_center else log1(mm * guess)    # z = -1 + exp(L), L = -1 - c + exp(L)
+    L, fc_ = flt(L), flt(c)
+    for _ in range(60):                                        # Newton in floats: Krawczyk certifies the result
+        v = cmath.exp(L)
+        d = (v - 1 - L - fc_) / (v - 1) if abs(L) > 1e-2 else (L * L * (0.5 + L / 6 + L * L / 24) - fc_) / (v - 1)
+        L -= d
+        if abs(d) < 1e-15 * (1 + abs(L)):
             break
-    k = krawczyk(L, expm1(L) - L - 2 * w * m * m, expm1(L), expm1,
-                 "no root in L at omega = %s, m = %s" % (w.str(5), m.str(5)))
-    return expm1(k) / m, k.exp()
+    L = acb(L.real, L.imag)
+    failed = "no root in L at omega = %s, m = %s" % (w.str(5), m.str(5))
+    k = krawczyk(L, expm1(L) - L - 2 * w * m * m, expm1(L), expm1, failed)
+    q, u = expm1(k) / m, k.exp()
+    if not bool(m.rad() > 0):
+        return q, u
+    # q = z/m takes m twice, so the quotient is far wider than the roots: the mean value in m about mm is not
+    k0 = krawczyk(L, expm1(L) - L - 2 * w * mm * mm, expm1(L), expm1, failed)
+    q_m, u_m = by_m(q, u, w, m)
+    dm = arb(0, m.rad())
+    return expm1(k0) / mm + q_m * dm, k0.exp() + u_m * dm
 
 
 def root(m, w, guess, depth=0):
@@ -209,13 +221,15 @@ def root_once(m, w, q):
     mm, wm = m.mid(), acb(w.real.mid(), w.imag.mid())
     if bool(m.lower() > 0) and bool(abs(mm * q) > arb("0.5")):
         return log_root(m, w, q)
-    for _ in range(40):
-        z = mm * q
-        d = (q * q * gfun(z) - 2 * wm) * (1 + z) / q          # d/dq (q^2 g(mq)) = q/(1 + mq)
-        q = q - d
-        q = acb(q.real.mid(), q.imag.mid())
-        if bool(abs(d) < arb("1e-17") * (1 + abs(q))):
+    fm, fw, v = float(mm), flt(wm), flt(q)
+    for _ in range(40):                                        # Newton in floats: Krawczyk certifies the result
+        z = fm * v
+        g = sum((-z) ** k / (k + 2) for k in range(24)) if abs(z) < 0.2 else (z - cmath.log(1 + z)) / (z * z)
+        d = (v * v * g - 2 * fw) * (1 + z) / v                 # d/dq (q^2 g(mq)) = q/(1 + mq)
+        v -= d
+        if abs(d) < 1e-15 * (1 + abs(v)):
             break
+    q = acb(v.real, v.imag)
     res = q * q * gfun(mm * q) - 2 * w
     if bool(m.rad() > 0):
         res += q * q * q * gprime(m * q) * arb(0, m.rad())    # d/dm = q^3 g'(mq), by the mean value
@@ -231,8 +245,11 @@ def q_guess(m, w, side):
     c = 2 * w * m * m
     if abs(c) < 1:
         z = cmath.sqrt(2 * c) * side + 2 * c / 3
-    elif side < 0 and c.real > 2:
-        return (-1 + cmath.exp(-1 - c)) / m                    # near the center; Newton on z would leave the sheet
+    elif side < 0 and c.real > 0.2:
+        u = 0j                                                 # near the center: u = exp(u - 1 - c), |u| < 1/2
+        for _ in range(100):
+            u = cmath.exp(u - 1 - c)
+        return (u - 1) / m
     else:
         z = c + cmath.log(1 + c)
     for _ in range(100):
@@ -248,18 +265,35 @@ def q_guess(m, w, side):
 CF = arb("1.001") if MUT == "coef" else arb(1)       # the factor on c
 
 
-def fc(q, u):
-    """c = (1 + 2 m q)/q^2 = (2 u - 1)/q^2; a = u/q^2"""
-    return (2 * u - 1) / (q * q) * CF
+def inv(z):
+    """1/z for a wide ball: the image of its disc is a disc. acb's own division is far wider on such balls"""
+    x, y, rx, ry = z.real.mid(), z.imag.mid(), z.real.rad(), z.imag.rad()
+    rho = (rx * rx + ry * ry).sqrt().upper()
+    d = x * x + y * y - rho * rho
+    if not bool(d > 0):
+        return acb(arb("nan"), arb("nan"))
+    r = arb(0, (rho / d).upper())
+    return acb(x / d + r, -y / d + r)
+
+
+def fc(p, u):
+    """c = (1 + 2 m q)/q^2 = (2 u - 1)/q^2 with p = 1/q; a = u/q^2"""
+    return p * p * (2 * u - 1) * CF
 
 
 def fe(p2, u, e):
-    """de/domega with p2 = 1/q^2"""
+    """de/domega on series, with p2 = 1/q^2"""
     return e / ((1 + e) * (1 + e)) + p2 * ((2 * u - 1) * CF * e + u)
 
 
+def fe_ball(p, u, e):
+    """de/domega on balls, with p = 1/q and e/(1 + e)^2 = s (1 - s), s = 1/(1 + e)"""
+    s = inv(1 + e)
+    return s * (1 - s) + p * p * ((2 * u - 1) * CF * e + u)
+
+
 def fq(q, u):
-    return 2 * u / q                                           # dq/domega; du/domega = m dq/domega
+    return 2 * u / q
 
 
 def series_e(start, H, m):
@@ -278,32 +312,69 @@ def series_e(start, H, m):
     return q, u, e
 
 
-def apriori_e(q0, u0, e0, H, m):
-    """balls holding q, u and e on the whole step, for every start in the balls, or None"""
+def disc_of(c, r, d, sd, m):
+    """a disc (center, radius) holding e = c + eps + (m' - m0) d(m') for every m' of the ball m"""
+    mid = c.mid()
+    return mid, (abs(c - mid).upper() + r + (abs(d).upper() + sd) * m.rad()).upper()
+
+
+def apriori_e(q0, u0, c0, r0, H, m):
+    """balls Q and U and a disc for e holding the solution on omega + [0, 1] H, for every start q in q0, u in u0 and
+    e in the disc |e - c0| <= r0: (Q, U, a ball holding e, sup |e|), or None. Picard: a set that the integral map
+    takes into itself holds the solution"""
     S = H * UNIT
-    flow = S * fq(q0, u0)
-    Q, U, E = widen(q0 + flow), widen(u0 + m * flow), widen(e0 + S * fe(1 / (q0 * q0), u0, e0))
+    flow = S * 2 * u0 * inv(q0)
+    Q, U = widen(q0 + flow), widen(u0 + m * flow)
     for _ in range(10):
-        flow = S * fq(Q, U)
-        V, Y, W = q0 + flow, u0 + m * flow, e0 + S * fe(1 / (Q * Q), U, E)
-        if Q.contains(V) and U.contains(Y) and E.contains(W):
-            return V, Y, W
+        flow = S * 2 * U * inv(Q)
+        V, Y = q0 + flow, u0 + m * flow
+        if Q.contains(V) and U.contains(Y):
+            break
         Q = Q if Q.contains(V) else widen(Q.union(V))          # widen only what does not yet hold its image
         U = U if U.contains(Y) else widen(U.union(Y))
-        E = E if E.contains(W) else widen(E.union(W))
-        if not (E.is_finite() and Q.is_finite() and U.is_finite()) or bool(abs(E).upper() > 4):
+        if not (Q.is_finite() and U.is_finite()):
+            return None
+    else:
+        return None
+    p = inv(Q)
+    p2 = p * p
+    A, C = p2 * U, p2 * (2 * U - 1) * CF                       # de/domega = e/(1 + e)^2 + C e + A
+    w0 = 1 + c0
+    h = abs(H).upper()
+    rho = r0
+    for _ in range(10):
+        den = abs(w0) * abs(w0) - rho * rho                    # s = 1/(1 + e) on the disc: center a, radius b
+        if not bool(den > 0):
+            return None
+        a, b = w0.conjugate() / den, rho / den
+        value = a * (1 - a) + C * c0 + A
+        spread = (abs(1 - 2 * a) * b + b * b + abs(C) * rho)
+        new = (r0 + h * (abs(value).upper() + spread.upper())).upper()
+        if bool(new <= rho):
+            return V, Y, c0 + disc(new), (abs(c0) + new).upper()
+        rho = (new * arb("1.05") + arb("1e-18")).upper()
+        if not bool(rho < 2):
             return None
     return None
 
 
+def tighter(a, b):
+    """of two balls holding the same values, the narrower"""
+    return b if b.is_finite() and not (a.is_finite() and bool(a.rad() <= b.rad())) else a
+
+
 def by_m(q, u, w, m):
-    """dq/dm and du/dm at fixed omega, from q^2 g(mq) = 2 omega: dq/dm = -q^2 u g'(mq); away from mq = 0 without the
-    logarithm, dq/dm = -q/m + 4 omega u/(mq) and du/dm = 4 omega u/q"""
-    z = u - 1
-    if bool(abs(z) < arb("0.6")) or not bool(m.lower() > 0):
-        q_m = -q * q * u * gprime(m * q)
-        return q_m, q + m * q_m
-    return -q / m + 4 * w * u / (m * q), 4 * w * u / q
+    """dq/dm and du/dm at fixed omega, from q^2 g(mq) = 2 omega: both dq/dm = -q^2 u g'(mq) and, without the
+    logarithm, dq/dm = -q/m + 4 omega u/(mq), du/dm = 4 omega u/q. The first is wide by mq = -1 and the second cancels
+    near mq = 0, so each part takes the narrower"""
+    q_m = -q * q * u * gprime(u - 1)
+    u_m = q + m * q_m
+    if not bool(m.lower() > 0):
+        return q_m, u_m
+    p_m = -q / m + 4 * w * u / (m * q)
+    v_m = 4 * w * u / q
+    return (acb(tighter(q_m.real, p_m.real), tighter(q_m.imag, p_m.imag)),
+            acb(tighter(u_m.real, v_m.real), tighter(u_m.imag, v_m.imag)))
 
 
 def step_e(state, w0, H, m):
@@ -315,16 +386,16 @@ def step_e(state, w0, H, m):
     Returns (q at m0 by series, c, r, d, s, box of e on the step), or None."""
     q, u, q0, u0, c, r, d, sd = state
     m0 = m.mid()
-    dm = arb(0, m.rad())
-    box = apriori_e(q, u, c + disc(r) + (d + disc(sd)) * dm, H, m)
+    box = apriori_e(q, u, *disc_of(c, r, d, sd, m), H, m)
     if box is None:
         return None
-    Q, U, E = box                                              # every solution, on the whole step
-    rho = abs(E).upper()
+    Q, U, E, rho = box                                         # every solution, on the whole step
     if not bool(rho < arb("0.9")):
         return None
-    C = fc(Q, U)
-    F_e = (1 - E) / ((1 + E) * (1 + E) * (1 + E)) + C
+    p = inv(Q)
+    C = fc(p, U)
+    s = inv(1 + E)
+    F_e = s * s * (2 * s - 1) + C
     x = (H * F_e).real.upper()
     angle = 4 * rho.asin()                                    # the same derivative from the disc |e| <= rho alone
     if bool(angle < arb("1.5")):
@@ -346,13 +417,12 @@ def step_e(state, w0, H, m):
     mid, rad = split(e1)
     # F_m = dc/dm e + da/dm along q(m), u(m), with a = u/q^2, c = (2u - 1)/q^2
     q_m, u_m = by_m(Q, U, w0 + H * UNIT, m)
-    p = 1 / Q
     F_m = p * p * (u_m * (1 + 2 * E) - 2 * p * q_m * ((2 * U - 1) * E + U))
     dmid, drad = split(d * (H * F_e).exp() + H * (H * F_e * UNIT).exp() * F_m)
     if not (mid.is_finite() and rad.is_finite() and dmid.is_finite() and drad.is_finite()):
         return None
     grow = x.exp()
-    return q1, mid, (rad + grow * r).upper(), dmid, (drad + grow * sd).upper(), E
+    return q1, mid, (rad + grow * r).upper(), dmid, (drad + grow * sd).upper(), E, rho
 
 
 class Walk:
@@ -362,10 +432,12 @@ class Walk:
     def __init__(self, m, side, x, h, seen, start=(acb(0), EMAX, acb(0), arb(0)), w=0.0):
         self.m, self.side, self.x, self.h, self.seen, self.w = m, side, x, h, seen, w
         self.c, self.r, self.d, self.sd = start
+        self.last = 1.0                                        # the last step taken
         (self.q, self.u), (self.q0, self.u0) = self.q_at(m, x, h), self.q_at(m.mid(), x, h)
-        # which root a start at XS takes: by the center the one with |1 + mq| < 1/2, unique there since u = exp(u - 1 - c)
-        # contracts; away from it the one with Im z > 0, since omega(zeta) maps the upper half plane one to one
-        near_center = side < 0 and bool(2 * XS * m * m > 2)
+        # which root a start at XS takes: by the center the one with |u| < 1/2, u = 1 + mq, unique there since
+        # u = exp(u - 1 - c), c = 2 omega m^2, contracts for Re c > 0.2, and it is the slit's root 0 < u < 1 at h = 0;
+        # away from the center the one with Im z > 0, since omega(zeta) maps the upper half plane one to one
+        near_center = side < 0 and bool(2 * XS * m * m > arb("0.25"))
         if x == float(XS) and not bool(abs(self.u) < arb("0.5") if near_center else self.q.imag > 0):
             raise Stop("the start at Re omega = %g is not certified on its sheet, h = %g" % (x, h))
 
@@ -386,7 +458,7 @@ class Walk:
 
     def box(self, H):
         """balls of q, u, e over omega + [0, 1] H"""
-        return apriori_e(self.q, self.u, self.e(), H, self.m)
+        return apriori_e(self.q, self.u, *disc_of(self.c, self.r, self.d, self.sd, self.m), H, self.m)
 
     def go(self, x=None, h=None):
         """to Re omega = x at the same height, or to height h at the same Re omega (both exact)"""
@@ -395,7 +467,7 @@ class Walk:
         while (self.x if along_x else self.h) != target:
             at = self.x if along_x else self.h
             sign = 1 if target > at else -1
-            step = min(1.0, 0.1 + 0.12 * math.hypot(self.x, self.h), abs(target - at))
+            step = min(1.0, 0.1 + 0.12 * math.hypot(self.x, self.h), 1.5 * self.last, abs(target - at))
             w0 = acb(self.x, self.side * arb(self.h))
             for _ in range(12):
                 new = target if step >= abs(target - at) else at + sign * step
@@ -409,17 +481,22 @@ class Walk:
                 if o is not None:
                     break
                 step /= 2
+                if self.w and step < 0.01:                     # a strip too wide: split it rather than crawl
+                    raise Stop("steps under 0.01 at omega = %g + %g i, side %d, m = %s"
+                               % (self.x, self.h, self.side, self.m.str(5)))
             else:
                 raise Stop("no step at omega = %g + %g i, side %d, m = %s" % (self.x, self.h, self.side, self.m.str(5)))
+            if step < abs(target - at):
+                self.last = step
             x2, h2 = (new, self.h) if along_x else (self.x, new)
-            q1, self.c, self.r, self.d, self.sd, E = o
+            q1, self.c, self.r, self.d, self.sd, E, rho = o
             q0, u0 = self.q_at(self.m.mid(), x2, h2, q1.mid())
             q, u = self.q_at(self.m, x2, h2, q1.mid())
             if not (q0.overlaps(q1) and q.overlaps(q0)):
                 raise Stop("the root left its branch at omega = %g + %g i" % (x2, h2))
             self.q, self.u, self.q0, self.u0, self.x, self.h = q, u, q0, u0, x2, h2
             self.seen["steps"] += 1
-            self.seen["emax"] = max(self.seen["emax"], float(abs(E).upper()))
+            self.seen["emax"] = max(self.seen["emax"], float(rho))
             self.seen["near"] = min(self.seen["near"], float(abs(1 + E).lower()))
             if not bool(self.size() < arb("0.5")):
                 raise Stop("the enclosure grew too wide at omega = %g + %g i, side %d, m = %s"
@@ -428,17 +505,17 @@ class Walk:
     def left_end(self):
         """on to Re omega = -X, where |e| <= 0.12 must hold over the whole strip"""
         self.go(x=-float(X))
-        E = self.e()
+        mid, radius = disc_of(self.c, self.r, self.d, self.sd, self.m)
+        left = (abs(mid) + radius).upper()
         if self.w:
             for sign in (1, -1):
                 box = self.box(acb(0, sign * self.w))
                 if box is None:
                     raise Stop("no box at the left end, height %g" % self.h)
-                E = E.union(box[2])
-        left = abs(E)
+                left = left.max(box[3])
         if not bool(left <= EMAX):
             raise Stop("|e| = %s at the left end, height %g" % (left.str(3), self.h))
-        self.seen["left"] = max(self.seen["left"], float(left.upper()))
+        self.seen["left"] = max(self.seen["left"], float(left))
 
 
 # ------------------------------------------------------------------ (S), at the tip
