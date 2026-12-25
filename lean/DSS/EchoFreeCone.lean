@@ -385,6 +385,44 @@ theorem q_pos {n a b : ℝ} {q P : ℝ → ℝ} (hn : 1 < n) (ha : 0 < a)
   simpa using this
 
 
+/-! ### Controls -/
+
+/-- Control: the sign of the transversality condition cannot be flipped: f(x) = x − 1/2 on [0, 1] has f(1) > 0 and
+f′ = 1 > 0 at its zero, and takes negative values. -/
+theorem transversal_control : ¬ ∀ {f f' : ℝ → ℝ} {a b : ℝ},
+    (∀ x ∈ Icc a b, HasDerivWithinAt f (f' x) (Icc a b) x) → 0 < f b →
+    (∀ x ∈ Icc a b, f x = 0 → 0 < f' x) → ∀ x ∈ Icc a b, 0 < f x := by
+  intro h
+  have := h (f := fun x => x - 1 / 2) (f' := fun _ => 1) (a := 0) (b := 1)
+    (fun x _ => ((hasDerivWithinAt_id x _).sub_const (1 / 2)).congr_deriv (by simp)) (by norm_num)
+    (fun _ _ _ => one_pos) 0 ⟨le_rfl, zero_le_one⟩
+  norm_num at this
+
+/-- Control: q(a) > 0 cannot be weakened to q(a) ≥ 0 in `q_pos`: q = x − 1 solves x q′ = (n − 1 + q)(P − q) with
+n = 2 and P = x > 0 on [1, 2], and q(1) = 0. -/
+theorem q_pos_control : ¬ ∀ {n a b : ℝ} {q P : ℝ → ℝ}, 1 < n → 0 < a →
+    (∀ x ∈ Icc a b, HasDerivWithinAt q ((n - 1 + q x) * (P x - q x) / x) (Icc a b) x) →
+    (∀ x ∈ Icc a b, 0 < P x) → 0 ≤ q a → ∀ x ∈ Icc a b, 0 < q x := by
+  intro h
+  have := h (n := 2) (a := 1) (b := 2) (q := fun x => x - 1) (P := fun x => x) (by norm_num) one_pos
+    (fun x hx => by
+      have hx0 : x ≠ 0 := by linarith [hx.1]
+      refine ((hasDerivWithinAt_id x _).sub_const 1).congr_deriv ?_
+      field_simp
+      ring)
+    (fun x hx => by linarith [hx.1]) (by norm_num) 1 ⟨le_rfl, by norm_num⟩
+  norm_num at this
+
+/-- Control: without (S4), ψ need not tend to 0: χ = 1/2 is in the cone on (1, 3/2] and ψ = 1/2. -/
+theorem psi_tendsto_control : ¬ ∀ {χ : ℝ → ℝ} {b : ℝ}, 1 < b → (∀ y ∈ Ioc 1 b, 0 < χ y ∧ y * χ y < 1) →
+    Tendsto (fun y => 1 - χ y) (𝓝[>] 1) (𝓝 0) := by
+  intro h
+  have := h (χ := fun _ => 1 / 2) (b := 3 / 2) (by norm_num)
+    (fun y hy => ⟨by norm_num, by linarith [hy.2]⟩)
+  have h2 : Tendsto (fun _ : ℝ => (1 : ℝ) - 1 / 2) (𝓝[>] (1 : ℝ)) (𝓝 ((1 : ℝ) - 1 / 2)) := tendsto_const_nhds
+  have := tendsto_nhds_unique this h2
+  norm_num at this
+
 end
 
 end DSS.EchoFreeCone
