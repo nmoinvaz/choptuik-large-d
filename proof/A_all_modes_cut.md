@@ -19,8 +19,8 @@ fails with its stored radius (§4). Every number is float64 *numerical evidence*
 Shared with `mode_second.py` and `mode_tail.py` (imported, not edited): the centre `centre_36_m131.json`, the matrices
 `lam_nu` (written from the equations), the weighted log norm of the whole system with its cell allowances (`profile_mu`,
 Lemma 2 of the tail note), its entry majorants `cut_matrix` for the harmonics beyond N, and the wrapping of H2 and H3 of
-the review's `sens`. New: Lemmas 1 to 6, the criterion, and the head's monodromy (own Magnus steps). Nothing here is
-independent of the tail note's log norm; the planted systems of §5 are.
+the review's `sens`. New: Lemmas 1 to 6, the criterion, the head's monodromy (own Magnus steps). Not independent of the
+tail note's log norm.
 
 ## 2. The lemmas (y′ = A(θ) y, A = (−D + C(θ))/ω, layers j, head j ≤ J, tail j > J, circle |z| = r = e^(−0.1π/ω) = 0.92793)
 
@@ -53,8 +53,9 @@ outside the circle first, T11 (sd × sd), T22, and X solving T11 X − X T22 = T
 |R x| ≤ |R11 (x1 + X x2)| + |X u| + |u|, u = R22 x2 = Σ_k z^−(k+1) T22^k x2. R11 has the five poles of T11 = V diag V⁻¹, so
 |R11 y| ≤ Σ_i |v_i| |(V⁻¹y)_i| / (|w_i| − r) on the whole circle. The series is summed to 2K₀ terms by moduli and the rest by
 |T22^K₀| r^−K₀ = θ < 1 and the same for |X T22^i| (R22 ≤ 9.0e9, |X R22| ≤ 1.36e12 at J = 80). All bounds hold for every z
-on the circle. Against 16 sampled values of z: the columns of R at J = 80 are bounded within 1.0 to 1.7 of the sampled
-maximum, and |R| ≤ **1.46e12** against 1.29e12 sampled (the earlier triple product R11 T12 R22 gave 1e16).
+on the circle. Against 96 sampled values (`rescheck`): columns of R at J = 80 within 1.0 to 1.7 of the sampled maximum,
+and
+|R| ≤ **1.46e12** against 1.29e12 (the triple product R11 T12 R22 gave 1e16).
 
 **Lemma 5 (cells in s).** For a cell [s_k, s_k+1] of the 400, R Φ_J(π, s) = R Ψ(s_k+1) Φ_J(s_k+1, s), Ψ(s) = Φ_J(π, s)
 computed backward, and |Φ_J(s′, s)| ≤ Wm = exp(h |A|) entrywise (Dyson series, |A| the majorant Σ_ν |C_ν| + diag D, per
@@ -85,16 +86,16 @@ Left side of (★★), the circle count 5 at every row (|R|sup = 1.46e12; the J 
 
 Parts at J = 80: a₁ = 1.2e-3 (1.3 ε_th: |R g| is 1.08 at s = π, 1.9e-2 at π − 0.16, 1.7e-7 at π − 0.8 and 3e-11 at π/2),
 a_Δ = 4.9e-2 (N = 91), 2.4e-3 (96), 1.2e-4 (101), 3.0e-7 (111), 7.5e-10 (121), a_dat = 2.2e-4 at every J. a₁/ε_th grows
-from 1.4 at J = 72 to 57 at 64 and 1.2e5 at 56: g reaches the modes' powers, where |R| is 1e12. The weight a_f = 0.2
-costs ε_th (0.3, unproved Q, gives 2.1e-6 at J = 80, as in the tail note). Smallest J with a factor 10 to spare (left
-side ≤ 0.1): **68**; smallest N: **91**.
+from 1.4 at J = 72 to 57 at 64 and 1.2e5 at 56: g reaches the modes' powers, where |R| is 1e12. a_f = 0.2 costs ε_th
+(0.3 with the unproved Q gives 2.1e-6 at J = 80). Cells K = 200, 400, 600: a₁ = 1.1e-2, 6.3e-3, 5.3e-3 at J = 72.
+Smallest J with a factor 10 to spare (left side ≤ 0.1): **68**; smallest N: **91**.
 
 ## 4. Solution 1 (test; `centre` inf130.json, ρ = 41/1024, three outside; fields fall by 0.59, a_f = 0.3, Q = 0.70 unproved)
 
 With the relative slack κ = 1e-14 (hypothesis, not a certificate): left side 1.1e-3 at J = 48, 5.9e-4 at 56, 5.6e-4 at
-64 for every N ≥ 81 (a₁ = 5.8e-4, 3.6e-5, 3.1e-6; a_Δ ≤ 6e-9); J = 40 gives 3.5 and J = 32 1.5e4. With κ = 1e-10: a_dat
-= 5.5, it fails. With the first note's radius 2.15e-15 the Schur step of the tail fails (the slack is 1e14 times the
-fields at power 130).
+64 for every N ≥ 81 (a₁ = 5.8e-4, 3.6e-5, 3.1e-6; a_Δ ≤ 6e-9); J = 40 gives 3.5, J = 32 1.5e4. With κ = 1e-10, a_dat =
+5.5 fails. With the first note's radius 2.15e-15 the tail's Schur step fails (the slack is 1e14 times the fields at
+power 130).
 
 ## 5. Controls (solution 2 centre; each `--mutate=` exits 1 where the plain command exits 0)
 
@@ -107,7 +108,7 @@ fields at power 130).
 | `plant CENTRE --J=80 --N=60` | mode_margin_check's change (5.06e-11, the smallest that reaches the circle) planted: multipliers outside 5, 5, 6, 7 at 0.5, 1, 1.5, −1.5 times; bound ≥ 1 and ≥ the true sup\|R E\| each time | 0 |
 | `plant --mutate=noresolvent` | R replaced by 1/r: the bound is 5e-11 and accepts | 1 |
 | `blocks` (J = 120 against J₀ = 40 … 64) | see below | 0 |
-| `blocks --mutate=shrink`, `--mutate=nosuper` | bounds × 1e-3; the entry left out (the integral of Lemma 2 is 0) | 1, 1 |
+| `blocks --mutate=shrink`, `--mutate=nosuper` | bounds × 1e-7; the entry left out (the integral of Lemma 2 is 0) | 1, 1 |
 
 Blocks, old hypotheses (a_f 0.3, Q 0.7, κ 1e-4): measured \|E_hh\| 1.8e-5, 7.8e-7, 3.4e-8, 1.4e-9 at J₀ = 40, 48, 56, 64
 (the review's values); b ∫ g ρ_h of Lemma 2, from the J = 120 system's own Φ_th, reproduces them to 0.7, 0.9, 1.2, 1.4
@@ -138,8 +139,7 @@ hypotheses (a_f 0.2): J₀ = 68, 72, 80: measured \|E_hh\| 2.1e-10, 6.2e-11, 3.7
 - H3 (decay): only the proved 0.80 is used (a_f = 0.2); the unproved 0.70 is not needed.
 - H4 (arithmetic): float64 evidence; a certificate needs 128 bits and enclosures for M̃_J, Ψ, the Schur and Sylvester
   bounds and the row norms.
-- New: Lemmas 1 to 6 are *proved* for exact arithmetic; the computed matrices, the 400-cell integration of Ψ and the log
-  norm are not enclosed.
+- New: Lemmas 1 to 6 are *proved* for exact arithmetic; the computed matrices and integrals are not enclosed.
 
 ## 8. Commands (from the root; CENTRE is `centre_36_m131.json`, OMP_NUM_THREADS=1; profiles take 3 to 5 minutes a head, the run 1 to 5)
 

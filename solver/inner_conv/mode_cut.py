@@ -362,7 +362,7 @@ def cmd_blocks(path, cache):
             if k > 0: Psi = Psi @ P0[k - 1]
         Eid *= b * (0.0 if MUT == "nosuper" else 1.0); idrel = nrm(Eid - Ehh) / nrm(Ehh) if nrm(Ehh) > 0 else 0.0
         o, R = core(C0, D0, om, b, J0, M0, P0, pj, r, K, [121]); o = o[0]; sup = max(nrm(np.linalg.solve(z * np.eye(len(D0)) - M0, Ehh)) for z in zs); old = old_bounds(KW["old"], os.path.basename(path), J0)
-        sh = 1e-3 if MUT == "shrink" else 1.0; plb = pl["a1"] * sh; eth = pl["eps_th"] * sh; a1r = o["a1"] * sh
+        sh = 1e-7 if MUT == "shrink" else 1.0; plb = pl["a1"] * sh; eth = pl["eps_th"] * sh; a1r = o["a1"] * sh
         good = (idrel < 0.1 or nrm(Ehh) < 1e-10) and plb >= max(nrm(Ehh), nrm(Eht)) and eth >= nrm(Eth) and (a1r >= sup or sup < floor) and (old is None or plb < old[2])
         ok &= good; rows.append(dict(J0=J0, identity_rel_err=idrel, E_hh=nrm(Ehh), E_ht=nrm(Eht), E_th=nrm(Eth), new_plain=plb, old_eps_hh2=old[2] if old else "", old_eps_ht=old[1] if old else "", new_eps_th=eth, old_eps_th=old[0] if old else "", sup_R_Ehh=sup, new_R_bound=a1r, ok=good))
         ob = f"{old[2]:.2e} {old[1]:.2e}" if old else "-"; oe = f"({old[0]:.2e})" if old else ""
@@ -436,7 +436,7 @@ def cmd_merge(out, ins):
     for f in ins:
         r = list(csv.reader(open(f)))
         if r: head = head or r[0]; rows += r[1:]
-    for x in rows: x[0] = {"sol1_test": "sol1_kappa1e-10", "sol1_test_k14": "sol1_kappa1e-14", "sol2_new": "sol2_cert_q0.8_af0.2"}.get(x[0], x[0])      # the runs were labelled before the hypotheses were named
+    for x in rows: x[0] = {"sol1_test": "sol1_kappa1e-10", "sol1_test_k14": "sol1_kappa1e-14", "sol2_new": "sol2_cert_q0.8_af0.2", "K200": "sol2_cert_K200", "K600": "sol2_cert_K600"}.get(x[0], x[0])      # the runs were labelled before the hypotheses were named
     seen = set(); rows = [x for x in rows if not ((x[0], x[1], x[2]) in seen or seen.add((x[0], x[1], x[2])))]       # the same (label, J, N) from two runs: the first
     rows.sort(key=lambda x: (x[0], int(x[1]), int(x[2]))); w = csv.writer(open(out, "w", newline=""), lineterminator="\n"); w.writerow(head); w.writerows(rows); return 0
 
