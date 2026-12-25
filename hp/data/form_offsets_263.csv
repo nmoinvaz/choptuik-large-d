@@ -1,0 +1,5 @@
+# Delta of the held system at D = 263.598712891785983761 minus the ladder fit's 1.682857740504525474118 (error 4.2e-20), #1087.
+# Both forms: the chain's nodes, 23 Taylor steps, series order 293 at the light cone, harmonics 5 to 13 held at the chain's values.
+form,Delta,diff,source
+Choptuik,1.6828573051733966,-4.35331e-7,raw I1087-mac/chain/chain_vs_ladder.csv (ks_chain3b)
+Gundlach,1.682857740511191044162515964473061225074,6.66557e-12,raw I1087-mm5/control/control_U.csv (arm U)

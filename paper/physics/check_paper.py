@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. Every number of three or more digits must be covered by a check or stand in FREE with its reason.
 The tables come from values.tex, which make_values.py --check compares with the data. Exit 1 on a miss.
-Mutations, each must fail: limit, forms, pivots, weak, published, modes, counts, formula, low, second, lean, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
+Mutations, each must fail: limit, forms, pivots, weak, offsets, published, modes, counts, formula, low, second, lean, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
 import csv
 import json
 import math
@@ -109,7 +109,11 @@ sv = {(round(float(r["D"])), r["form"]): r for r in pv}; wk = [abs(float(sv[d, "
 if mut == "weak": wk[0] = .2
 has(f"weak harmonics, Gundlach over Choptuik - 1: {[round(v, 3) for v in wk]}", "at $D=100$ and $200$ the corresponding singular values of the linear system agree in the two forms to $13\\%$", ok=len(wk) == 5 and max(wk) < .13)
 has("starts from distant dimensions (SECOND_ORDER.md)", "Solutions at $D=226$ to $252$ gave the starts for the solves at $D=300$ to $1000$", ok="D 300 to 1000 from 50 chain states at D 226–252" in " ".join(note("SECOND_ORDER.md").split()))
-has("the stop near 265.08 (F386)", "stopped near $D=265.08$", "at $D=263$, $265.08$ and $267$", "to $D=265.2$", ok=all(t in (ROOT / "FINDINGS.md").read_text(encoding="utf-8") for t in ("full solves at D 263, 265.08 and 267 match", "the held system in form S is smooth through D 265.2")))
+has("the stop near 265.08 (F386)", "stopped near $D=265.08$", "at $D=263$, $265.08$ and $267$", ok="full solves at D 263, 265.08 and 267 match" in (ROOT / "FINDINGS.md").read_text(encoding="utf-8"))
+of = {r["form"]: abs(D(r["Delta"]) - D("1.682857740504525474118")) for r in rows("hp/data/form_offsets_263.csv")}
+if mut == "offsets": of["Gundlach"] *= 10
+has(f"both forms at D 263.6: off by { {k: f'{v:.2e}' for k, v in of.items()} }", "At $D=263.6$", "off by $4.4\\times10^{-7}$", "by $7\\times10^{-12}$, with the same nodes", ok=f"{of['Choptuik']:.1e}" == "4.4e-7" and f"{of['Gundlach']:.0e}" == "7e-12")
+has("radius of the light-cone series at D 68 (LIT_GAPS_DSS.md 2.1)", "At $D=68$", "from $0.585$ to $0.214$", "at $0.404$", ok=all(t in note("LIT_GAPS_DSS.md") for t in ("| 0 | 0.585 | 0.467 |", "| 10⁻⁸ | 0.214 |", "| 10⁻² | 0.027 | 0.404 |")))
 has("orders 130 and 135 (LARGE_D_BASICS.md, D3)", "fixed at $130$", "passed $130$", "Orders $130$ and $135$", "$3.0\\times10^{-7}$ at $D=252.6$", "$3.5\\times10^{-3}$ at $D=258.1$", ok=all(t in note("LARGE_D_BASICS.md") for t in ("| 252.61 | 2.09 | −3.0×10⁻⁷ |", "| 258.07 | −0.65 | −3.5×10⁻³ |", "The order-130 fold at D 259.90 lies at σ_R − ks = +1.55")))
 rc = [(float(r["D"]), float(abs(D(r["Choptuik"]) - D(r["RT"])))) for r in by if num(r["Choptuik"]) is not None and num(r["RT"]) is not None]; up = [t[1] for t in rc if t[0] > 3.0471]
 tl = min(d for d, _, r in fin["1"] if r["method"].startswith("Choptuik")); has(f"third form: {len(rc)} dimensions, {min(rc)[0]} to {max(rc)[0]}, {max(t[1] for t in rc):.2e}; above 3.047 {max(up):.2e}; the others start at {tl}", "to $3.6\\times10^{-10}$ at $50$ dimensions from $3.0048$ to $100$", "to $2.3\\times10^{-13}$ at those above $3.047$", "below $D=3.0048$",
