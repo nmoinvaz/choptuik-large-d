@@ -613,6 +613,8 @@ Read in the text of the arXiv PDFs, 2026-12-25; the page is that of the PDF.
 | the same | 26 | the exponent at large D "is compatible with the conjecture limD→∞ γ = 1/2, see for instance [12]" (Emparan and Herzog) |
 | Emparan, Herzog, Rev. Mod. Phys. 92, 045005 (2020), arXiv:2003.11394 (arXiv page: journal and DOI) | Sec. X.C | "as D grows large, γ approaches the value 1/2. In fact, the data are well approximated by" (1 − 1/D)/2, Eq. (10.3); "more accurate fits are given in (Rozali and Way, 2018)" |
 | the same | 17 | "it turns out that for any D there exists a unique solution for a specific value of the echoing period ∆" |
+| Bland, PhD thesis, University of Manitoba (2007), handle 1993/20437 | 161 (printed), Eqs. (4.43)–(4.45) | γ(∞) = 0.493 ± 0.007 from Fit 12, whose constant is free; then "it is hypothesized that the functional form of γ (using the results of Fit 13)" has the constant 1/2. The abstract: "a constant of 1/2" |
+| Rozali, Way, JHEP 11 (2018) 106, arXiv:1807.10283 | Sec. 2.3, Fig. 2 | "implying a critical exponent γ = 1/2" for the solutions at large D. Fig. 2, the trend of the exponents to 1/2, is "Plot from [47]", Bland's thesis, with its Fit 13 |
 
 ### Sources read for the credit sentences of `paper/math` and `paper/echofree`
 

@@ -137,8 +137,9 @@ The growth rate $\lambda=1/\gamma$ at 21 dimensions from $250$ to $32\,000$ foll
 \label{eq:lambda}
 \end{equation}
 so $\gamma=\frac12-0.7581130419/n+\cdots$. With its constant left free the fit gives $2$ to within $10^{-23}$. The value
-$1/2$ was expected. Emparan and Herzog read the exponents known then as tending to it~\cite{EmparanHerzog2020}, Rozali and Way
-found it for scalar stars at large $D$~\cite{RozaliWay2018}, and Ref.~\cite{EckerEtAl2026} calls it a conjecture. A
+$1/2$ was expected. Bland extrapolated his exponents to $0.493\pm0.007$ and proposed the limit $1/2$~\cite{Bland2007}.
+Rozali and Way found it for scalar stars at large $D$~\cite{RozaliWay2018}, Emparan and Herzog read the known exponents as
+tending to it~\cite{EmparanHerzog2020}, and Ref.~\cite{EckerEtAl2026} states it as a conjecture. A
 symmetry explains it: at $D=\infty$ the equations do not contain $r^2$ explicitly, and a shift of $r^2$ is a mode that
 grows at the rate $2$~\cite{math}.
 
@@ -212,7 +213,7 @@ reach the second.
 
 For the scalar field we found no earlier report of a second echoing solution in the papers cited here. Both Gundlach
 and Ref.~\cite{EckerEtAl2026} expect a discrete set of solutions, and each found one. Gundlach adds: ``Locally it is
-unique.''~\cite{Gundlach1997} Ref.~\cite{EckerEtAl2026} adds: ``In practice, only a single such solution exists.''
+unique.''~\cite{Gundlach1997} Ref.~\cite{EckerEtAl2026} adds: ``In practice, only a single such solution exists''.
 In five-dimensional vacuum gravity Bizo\'n, Chmaj and Schmidt found a second one with two growing modes, and
 conjectured an infinite sequence with more and more of them~\cite{BizonChmajSchmidt2006}. For perfect
 fluids at $D=\infty$ Clark and Pimentel find a discrete family, and each branch they examined has one growing mode more than
@@ -237,7 +238,7 @@ An echoing solution has all fields periodic in $\tau$ with period $\Delta$. The 
  \frac{x a_x}{a}&=\tfrac12\bigl[p^2+m^2+(n-1)(1-a^2)\bigr]=:R,\label{eq:ham}\\
  \frac{a_\tau+x a_x}{a}&=\frac{c\,(p^2-m^2)}{2x}=:J.\label{eq:mom}
 \end{align}
-They are the Hamiltonian and the momentum constraint. Those for $c$, $p$ and $m$ are in Appendix~\ref{app:method}.
+They are the Hamiltonian and the momentum constraint. The equations for $c$, $p$ and $m$ are in Appendix~\ref{app:method}.
 
 \subsection{Choptuik's form}
 
@@ -290,9 +291,10 @@ metric equation no longer adds a solution that grows toward the center. So the m
 $D$ grows. The scalar field still has such a solution in every form: near $x=0$ Eq.~\eqref{eq:pm} lets $p+m$ grow like
 $x^{-(n-1)}$. That one belongs to the problem, and regularity at the center excludes it.
  
-What is left is a few harmonics of $p$ at the center that the equations fix only weakly. The change of form does not help
-there: at $D=100$ and $200$ the corresponding singular values of the linear system agree in the two forms to $13\%$. They
-limit how close to the solution Newton's method must start.
+What is left is a few harmonics of $p$ at the center that the equations fix only weakly. The change of form does not
+remove them: at $D=100$ and $200$ the corresponding singular values of the linear system agree in the two forms to $12\%$.
+At $D=50$ and $245.6$ some differ by factors from $8$ to $10^5$, in either direction. In both forms they limit how close to
+the solution Newton's method must start.
 
 In Gundlach's form a start can come from distant dimensions. At large $n$ the fields scale as $p\propto n^{-1/2}$ and
 $c-1\propto1/n$. We fit the rescaled solutions by a polynomial in $1/n$, hold the weak harmonics at the values of the fit,
@@ -367,8 +369,9 @@ quad-double~\cite{HidaLiBailey2001} or, at the largest $D$, the same in eight pa
 
 \emph{The light cone.} In every form one difficulty remains. At the light cone the solution must be analytic, while the unwanted solution behaves
 like $(1-x)^\sigma$ with $\sigma\approx n/2$. A condition on the first few derivatives does not see it. We expand at the
-light cone to an order of about $n+600$, in the variable $(1-x^2)/(1+\kappa x^2)$ with a constant $\kappa\ge8$. In powers
-of $1-x^2$ itself the recurrence loses $n/2$ binary digits.
+light cone to an order well above $\sigma$: $422$ at $D=250$, $1517$ at $D=1000$ and about $n+600$ at the largest $D$. The
+variable is $1-x$, and in Gundlach's form at larger $D$ it is $(1-x^2)/(1+\kappa x^2)$ with a constant $\kappa\ge8$. A series
+in powers of $1-x^2$ multiplies rounding errors by less than $10^2$ at $D=100$, but by more than $10^{14}$ at $D=245$.
 
 The order must exceed $\sigma$, or the cut series does not select the analytic solution. In Choptuik's form with the order
 fixed at $130$ the period was wrong by $3.5\times10^{-8}$ at $D=253$ and by $0.049$ at $D=259.9$, where the continuation ended
@@ -379,8 +382,8 @@ and by $3.5\times10^{-3}$ at $D=258.1$.
 expensive: the lowest points need 192 to 256 points in time per period of the field, where 32 are enough at $D=70$.
 
 \emph{Which solver where.} Table~\ref{tab:solvers} lists the forms used for the first solution. With $N$ points per
-period the harmonics below $N/2$ are resolved. Below $D=3.043$ the coefficient $x-c$ of $p_x$ in Eq.~\eqref{eq:pm} nearly vanishes at
-some $x<1$. The tilted version of Choptuik's form replaces $x$ there by a variable that depends on $\theta$ too, which keeps the
+period the harmonics below $N/2$ are resolved. Below $D=3.043$ the coefficient $x-c$ of $p_x$ in Eq.~\eqref{eq:pm} vanishes at
+some points with $x<1$. The tilted version of Choptuik's form replaces $x$ there by a variable that depends on $\theta$ too, which keeps the
 coefficient away from zero.
 
 \begin{table}[t]
@@ -394,6 +397,17 @@ Reiterer--Trubowitz & $3.0000056$ to $3.0047$ & 96--256 \\
 Choptuik, tilted & $3.0048$ to $3.043$ & 256--384 \\
 Choptuik & $3.043$ to $73.3$ & 32--512 \\
 Gundlach & $74$ to $10^5$ & 32--64 \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Constants of Eq.~\eqref{eq:formula}, cut to eight digits.}
+\label{tab:formula}
+\begin{ruledtabular}
+\begin{tabular}{lrr}
+$k$ & $a_k$ & $e_k$ \\ \hline
+\tabformula
 \end{tabular}
 \end{ruledtabular}
 \end{table}
@@ -419,19 +433,9 @@ perturbation. \seriessols{} from a power series around the center, by another pr
 solution 7 on 32 points do not resolve it: they differ from the series by up to $\sevendiff$ at the \sevencount{} dimensions
 compared, and are not used.
 
+\vspace{\baselineskip}
 \section{The formula for $D\ge4$}
 \label{app:formula}
-
-\begin{table}[t]
-\caption{Constants of Eq.~\eqref{eq:formula}, cut to eight digits.}
-\label{tab:formula}
-\begin{ruledtabular}
-\begin{tabular}{lrr}
-$k$ & $a_k$ & $e_k$ \\ \hline
-\tabformula
-\end{tabular}
-\end{ruledtabular}
-\end{table}
 
 With $\epsilon=1/(D-2)$ the two functions are
 \begin{equation}

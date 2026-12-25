@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. Every number of three or more digits must be covered by a check or stand in FREE with its reason.
 The tables come from values.tex, which make_values.py --check compares with the data. Exit 1 on a miss.
-Mutations, each must fail: limit, direct, forms, pivots, weak, offsets, minq, published, modes, join, counts, formula, low, second, lean, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
+Mutations, each must fail: limit, direct, forms, pivots, weak, far, offsets, minq, published, modes, join, counts, formula, low, second, lean, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
 import csv
 import json
 import math
@@ -111,7 +111,10 @@ if mut == "pivots": pa, ps = ps, pa
 has(f"largest pivots {pa}, {ps}", "from $4.9\\times10^5$ at $D=50$", "$1.1\\times10^{13}$ at $D=100$ and $1.2\\times10^{28}$ at $D=200$", "below $2\\times10^3$", ok=[f"{pa[k]:.1e}" for k in (50, 100, 200)] == ["4.9e+05", "1.1e+13", "1.2e+28"] and max(ps.values()) < 2e3)
 sv = {(round(float(r["D"])), r["form"]): r for r in pv}; wk = [abs(float(sv[d, "S"][h]) / float(sv[d, "A"][h]) - 1) for d in (100, 200) for h in ("sigma_h5", "sigma_h7", "sigma_h9") if sv[d, "A"][h]]
 if mut == "weak": wk[0] = .2
-has(f"weak harmonics, Gundlach over Choptuik - 1: {[round(v, 3) for v in wk]}", "at $D=100$ and $200$ the corresponding singular values of the linear system agree in the two forms to $13\\%$", ok=len(wk) == 5 and max(wk) < .13)
+has(f"weak harmonics, Gundlach over Choptuik - 1: {[round(v, 3) for v in wk]}", "at $D=100$ and $200$ the corresponding singular values of the linear system agree in the two forms to $12\\%$", ok=len(wk) == 5 and .115 < max(wk) < .12)
+far = {d: [float(sv[d, "S"][h]) / float(sv[d, "A"][h]) for h in ("sigma_h7", "sigma_h9")] for d in (50, 246)}
+if mut == "far": far[50] = [1 / v for v in far[50]]
+has(f"weak harmonics at 50 and 245.6, Gundlach over Choptuik: {far}", "At $D=50$ and $245.6$ some differ by factors from $8$ to $10^5$, in either direction", ok=max(far[50]) < 1 < min(far[246]) and f"{1 / max(far[50]):.0f}" == "8" and f"{max(far[246]):.0e}" == "1e+05" and max(1 / min(far[50]), 1 / max(far[50]), *far[246]) == max(far[246]))
 has("starts from distant dimensions (SECOND_ORDER.md)", "Solutions at $D=226$ to $252$ gave the starts for the solves at $D=300$ to $1000$", ok="D 300 to 1000 from 50 chain states at D 226–252" in " ".join(note("SECOND_ORDER.md").split()))
 has("the stop near 265.08 (F386)", "stopped near $D=265.08$", "at $D=263$, $265.08$ and $267$", ok="full solves at D 263, 265.08 and 267 match" in (ROOT / "FINDINGS.md").read_text(encoding="utf-8"))
 of = {r["form"]: abs(D(r["Delta"]) - D("1.682857740504525474118")) for r in rows("hp/data/form_offsets_263.csv")}
@@ -160,7 +163,8 @@ s7 = [(float(r["D"]), float(abs(D(r["Gundlach"]) - D(r["other"])))) for r in row
 has(f"solution 7, two programs: {s7}, printed {VAL['sevendiff']}", "up to $\\sevendiff$ at the \\sevencount{} dimensions", ok=max(t[1] for t in s7) <= float(VAL["sevendiff"].replace("\\times10^{", "e").rstrip("}")) and all(r["M"] == "32" and r["grade"] == "not resolved" for r in rows("hp/data/solutions_all_D.csv") if r["solution"] == "7" and r["method"] == "Gundlach"))
 lean = (ROOT / "lean/DSS/MomentumConstraint.lean").read_text(encoding="utf-8"); names = re.findall(r"\\newcommand\{\\Lean\w+\}\{\\file\{([^}]*)\}\}", (HERE / "main.tex").read_text(encoding="utf-8")); names = [n.replace("\\_", "_") for n in names]
 has(f"theorems {names} stand in MomentumConstraint.lean", "\\LeanChoptuik{} and \\LeanGundlach{}", ok=len(names) == 2 and all(re.search(rf"theorem {n}\b", lean) for n in names) and mut != "lean")
-quotes = [("Locally it is unique.", "``Locally it is unique.''"), ("In practice, only a single such solution exists", "``In practice, only a single such solution exists.''")]
+quotes = [("Locally it is unique.", "``Locally it is unique.''"), ("In practice, only a single such solution exists", "``In practice, only a single such solution exists''.")]
+has("Bland's extrapolation (notes/REF_CHECK.md)", "$0.493\\pm0.007$ and proposed the limit $1/2$", ok="γ(∞) = 0.493 ± 0.007 from Fit 12" in note("REF_CHECK.md"))
 for q, t in quotes: has(f"quotation recorded in notes/REF_CHECK.md: {q}", t, ok=q in " ".join(note("REF_CHECK.md").split()))
 # solvers and fits
 R = {k: (min(t[0] for t in v), max(t[0] for t in v)) for k in ("RT", "Choptuik tilted", "Choptuik", "Gundlach", "fit") if (v := [t for t in fin["1"] if t[2]["method"] == k])}
@@ -170,7 +174,9 @@ mq = {float(r["D"]): (float(r["min_q"]), float(r["n_minus_1_plus_min_q"])) for r
 if mut == "minq": mq[10.0] = (-8.0, -1.0)
 up45 = [v for d, v in mq.items() if d >= 4.5]; has(f"least q: {len(up45)} dimensions from 4.5, n - 1 + min q at least {min(v[1] for v in up45):.3f}; at D 4 {mq[4.0]}", "eleven dimensions we checked from $D=4.5$ to $1000$", "from $-1.08$ to $-7.5\\times10^{-8}$", "$\\min q=-1.81$",
     ok=len(up45) == 11 and min(v[1] for v in up45) > 0 and all(v[1] < 0 for d, v in mq.items() if d < 4.5) and all(abs(d - 3 + v[0] - v[1]) < 1e-3 for d, v in mq.items()) and (f"{mq[4.5][0]:.2f}", f"{mq[1000.0][0]:.1e}", f"{mq[4.0][0]:.2f}") == ("-1.08", "-7.5e-08", "-1.81"))
-has("orders at the light cone", "$n+600$", ok="ks ≈ n + 600" in note("FACTORED_FORM_S.md")); has("start of the second solution", "$D=1291$", ok="was started at D 1291" in note("ECHO_LADDER.md"))
+ffs, ldi = note("FACTORED_FORM_S.md"), note("LARGE_D_INNER.md"); has("orders at the light cone", "$422$ at $D=250$, $1517$ at $D=1000$ and about $n+600$", ok=all(t in ffs for t in ("ks ≈ n + 600", "| D 250 | 0 | 422 |", "| 1000 | 48 | 1517 |")))
+has("rounding in powers of 1 - x^2 (LARGE_D_INNER.md 2 and 4)", "less than $10^2$ at $D=100$, but by more than $10^{14}$ at $D=245$", ok="| affine, amplification of noise on U, V | 7.2e1 | 2.5e4 | 7.2e9 | 8.4e14 |" in ldi and "| 2.3e+01 | 108 |" in ldi and "| 2.9e+15 | 146 |" in ldi)
+has("start of the second solution", "$D=1291$", ok="was started at D 1291" in note("ECHO_LADDER.md"))
 # numbers that are taken from the cited papers or define a range
 FREE = ["$\\Delta=3.445452402(3)$", "$\\gamma\\simeq0.374$", "$3.02\\le D\\le14$", "$3.05\\le D\\le5.5$", "$\\Dinf\\approx1.6439$", "up to $D=200$", "(D-3)^{0.15}$", "$0.15$ as a lower", "$D=3.05$", "$D\\ge200$", "$D\\ge2002$", "32 are enough at $D=70$", "192 to 256 points", "at $D=100$"]
 for t in FREE: left = left.replace(t, " @ ")
