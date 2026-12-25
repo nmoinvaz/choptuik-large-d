@@ -170,6 +170,178 @@ Files: `data/A_M2_fd_M5_s2b_d18.json`, `data/A_M2_fd_M5_s2b_d20.json` (k = 0 to 
   while the radius covers it. The real leg takes h up to 6.6×10⁻³ (log line `real t 0.135515 h 6.62e-03`), where the cut
   h^17 relative to h^23 is a factor of about 10¹³ for a unit ratio of coefficients. Whether this is the 5×10⁻⁷ |FD| is
   what the order 22 run decides.
+- The order 16 repeat (`boxes/box_M5_s2b_1e-16_rep16.json`, unit `i360s5-boxj22`, by mistake) is not bit-identical to
+  the stored box. Same `steps` [2336, 999, 117], `orders`, `prec`, `p`, `chart`, `w`; the `sets` differ from the 90th
+  digit (centre of the first entry -0.000211039304872288722594228320309274106075568231538351813100102924… against
+  …103570…, radius 2.85e-91 against 2.26e-91). No setting differs that I found: same command line, worktree, venv
+  (python-flint 0.9.0), thread variables (`OPENBLAS_NUM_THREADS=OMP_NUM_THREADS=1`), `NTAY` 28 and `NJAC` 16; no commit
+  touched `certify_M*.py`, `validated_int.py`, `lemma6_common.py` or `fixed_point_M.py` between them. What differs is
+  the history: the stored run was stopped in the real leg (step 25) and resumed from the end-of-arc checkpoint
+  (`logs/box_1e-16_stopped.log`, `box_1e-16r.log`), the repeat ran uninterrupted. The ray and arc legs match in rejected
+  steps (752, 1071) and in every printed radius; the real leg does not: 33 rejected trials and state radius 3.86e-7 in
+  the resumed run, 1104 and 3.82e-7 in the repeat. `integrate2` starts the real leg at h0 in both (the checkpoint stores
+  h0 at a leg end), so the start step is not the cause; the reloaded sets are. Not tested: that the checkpoint's string
+  form of the sets differs from the in-memory balls in the last digits (needs a save/load comparison). So a resumed run
+  does not give the stored bits of an uninterrupted one here, and the stored box is the resumed one.
+
+#### What each outcome of the order 22 run means (written 05:45 UTC 25 Dec, before the run ends)
+
+| Outcome of `d2new.sh` on the order 22 box | Reading | Next |
+|---|---|---|
+| deviation at (1,1,5) etc. falls about as the order 16 to 22 change predicts (at least 100x) and `d2check` exits 0 | the Taylor remainder of H: it sits in the radius, not in the midpoint; with order 22 the check passes at the thresholds as they are | 7.3 says so |
+| deviation stays within 2x (3.5×10⁻⁸, 2.8×10⁻⁸, 5.3×10⁻⁷, 9.6×10⁻⁹) | not the cut in NJ: the cause is in `secondvar`/`pair_sources`, the start data's second derivatives, or the differences | claim stays open; t5's next test: the same check with the chart's Gamma set to the finite differences' own, k = 4 and 5 only (see the chart term below) |
+| in between (10x to 100x) | part of it | report the numbers; no further run |
+
+Three checks made while it runs (no integration; scripts `remest.py`, `startd2.py` in the raw folder):
+
+- **Size of the first remainder term** (`remest.py`, one Taylor series of H at a stored state, Psi_0 = 0 as in `_step`,
+  columns of the stored first variation): at the stored final state (real leg, t0 = 1) the relative size of the first
+  remainder, max over rows of |h^17 Psi_17| against the sum of |h^l Psi_l| for l ≤ 16, is 2.8×10⁻⁴⁰ at h = 10⁻³,
+  2.3×10⁻²⁴ at 10⁻² and 1.4×10⁻²¹ at 1.5×10⁻² (the largest h of the real leg is 1.46×10⁻²; the coefficient ratio
+  h|Psi_17/Psi_16| is 0.026). At the mid-arc state of the order 22 run (t0 0.3356, the arc takes h of 7×10⁻⁴) it is
+  1.3×10⁻³⁶ at 7×10⁻⁴ and 1.4×10⁻¹⁵ at 1.5×10⁻². The h at the mid-arc checkpoint is 7×10⁻⁴ and grows ×1.25 per step, so
+  1.5×10⁻² is an upper test case there. One step's first remainder is thus 16 orders below the offset (3.5×10⁻⁸ to
+  5.4×10⁻⁷ of
+  |FD|) on the real leg and 8 orders below it at the largest h tried on the arc. The failing pairs and the others give
+  the same numbers to three digits, so this estimate does not tell them apart (a maximum over pairs and rows, which I
+  did not split further). It is an estimate at the centre point, with relative sizes, not a bound of the accumulated
+  midpoint offset, not a bound: the run's remainder uses the a-priori sets. It says the order 16 cut is
+  not the offset; I expect the order 22 run to leave the deviation where it is. My forecast of 35% for a drop was
+  written before this estimate and is now lower, about 5%.
+- **The chart term cannot be the cause of these entries** (read, `certify_M2.py` lines 605 to 610): `d2check` adds
+  `D1[:, i] Gamma[i-2][j+k]` to the converted differences only for j, k in {0, 1}, so entries with a direction 4 or 5
+  take no chart term from the differences' side. Counted from the stored box (`d2count.py`): 24 of 126 entries fail,
+  all with the pair (j, k) in {(0, 4), (0, 5), (1, 4), (1, 5)} and each of the six rows i, so one of the two wide
+  directions against one narrow one. (4, 4), (4, 5), (5, 5) and every pair with 2 or 3 pass. The chart-Gamma test t5
+  names, with Gamma changed for k = 4, 5 only, would not move them unless it enters through the first-variation
+  columns D1; I did not check that.
+- **The start's second-derivative truncation bound against the start columns** (`startd2.py`, one `start_data2` call,
+  507 s): the bound `eta_d2` is 1.97×10⁻¹³ (absolute, N = 135); the start columns W0 have max |mid| of 5.8×10⁻⁵ (pair
+  (4, 5)) to 0.50 (pair (1, 5)), so eta_d2 is 4×10⁻¹³ to 3.4×10⁻⁹ of them, 1.4×10⁻¹¹ at (0, 5) and 4×10⁻¹³ at (1, 5),
+  where the deviation is the largest (5.3×10⁻⁷ of |FD| at (1,1,5)). A rigorous bound, not the midpoint's error. The
+  offsets of the first entries are 3.5×10⁻⁸ and 5.3×10⁻⁷ of |FD| at (0, 5) and (1, 5), so the start bound would have to
+  be amplified by about 2.5×10³ and 1.3×10⁶ to reach them (a comparison of maxima over the columns, rough). Not an
+  obvious cause; only a run settles that, and t5 stopped the N = 160 run.
+
+#### t5's H hypothesis (05:46 UTC): the fit and what it leaves (written 05:52 UTC 25 Dec)
+
+Forecast written before the fit (forecast.md): residual stays near the offsets 85%; absorbed 10%; in between 5%.
+
+1. **Same H in all three files** (strings, all stored digits): the first-order chart's H (4 x 2) is read by the finite
+   differences from the refinement record `data/A_M_refine_M5_s2b.json` (`certify_M2_fd.chart1`, exact arb) and by the
+   box from `chart_M5_s2b.json` (`C`, exact arb; the box file's C and Gamma are equal to the chart file's as strings).
+   The two C are equal as strings. The chart's p^ and the refinement's p^ differ only in the 51st digit of component 4
+   (1e-51). So no dH exists in the stored inputs.
+2. **The fit** (`d2hfit.py`, Y D2 of the finite differences as regressors, rows divided by |FD|, 24 equations and 4
+   unknowns per j, `la.lstsq`): residual over offset 0.28 for j = 0 and 0.13 for j = 1. The largest remaining |residual|
+   over tolerance is 49 and 59 (the offsets are 122 and 114). Fitted dH is 1e-15 to 2e-15. Controls: a planted dH comes
+   back to all printed digits (both j); a random vector of the offsets' norm keeps 0.92 and 0.94 of its norm. By the
+   scoring written first this is the in-between case (5% forecast), but read table by table (`logs/d2hfit_table.log`)
+   the fit absorbs only the two largest entries ((0,5) row 0 and (1,5) row 1); the other 14 equations of k = 4, 5 stay
+   at 5 to 60 tolerances (the 12 of k = 2, 3 are inside it from the start). Not supported: dH is zero in the files, and
+   the fit does not reach tolerance.
+3. **The offset is not specific to k = 4, 5** (`logs/d2hfit_pairs.log`, `d2hfit.py --pairs`). The relative offset
+   |mid - FD| / |FD|, median over rows, is 5e-9 to 8e-9 for every mixed pair (j in {0, 1}, k in 2..5), k = 2, 3 included. Those
+   pass only because their finite-difference error is 1e-7 of |FD| (3 Y err; 1e-10 at k = 4, 5). The inner-inner pairs
+   (2..5, 2..5) agree to 1e-16. The outer-outer pairs have huge finite-difference errors and say nothing. The two copies
+   (j, k) and (k, j) of the finite differences (taken with different steps) agree with each other to 4e-12 to 6e-9, and
+   the box midpoint differs from both by the same amount (`d2hfit.py --sym`). So the finite differences are
+   self-consistent and the box midpoint carries about 5e-9 relative in the mixed entries only. The signs alternate by
+   row, with similar sizes in rows 2 to 5 for every k (`--scale`); it is not one scale factor per outer direction.
+4. **Not the numerics' accuracy** (looked at, ruled out): the finite-difference points are integrated at tol 1e-32 with
+   N = 30 (`certify_M.py` line 721). The means of the ± points of directions 4 and 5 differ in the outer columns of Dgt
+   by 7.7e-10 and 1.7e-9 of the column maximum, but the ± points differ by 4.6e-3 and 1.1e-2 of it, so that is the
+   delta^2 term of the mean, and the comparison of the box's first variation with those means (3.8e-10, 8.5e-10 in the
+   outer columns; 7e-14 in the inner ones) cannot tell 1e-9 effects (`d1cmp.py`). It is no evidence either way.
+
+What is left: a bias of the box midpoint of about 5e-9 relative, only in mixed outer-inner entries, independent of k, of
+the box width (1e-16, 1e-18, 1e-20 gave the same), of delta and of the order 16 cut (remainder estimate). The shared
+sources of the outer-inner second variation are the outer first-variation columns and the start data's mixed
+second-derivative columns W0 for those pairs. A test I have not made, and that needs an integration, is the point-run FD
+with the start data's N raised (the finite differences use the same `start_data` series start as the box).
+
+#### Start and end first variation cleared (t5's 05:52 UTC test, written 06:14 UTC 25 Dec)
+
+Forecast first (forecast.md): start cleared 60%, start gap near 5e-9 25%; end outer columns agree to 1e-12 85%.
+
+1. **Start** (`startcmp.py`, log `logs/startcmp.log`). The box's W0 midpoint for the eight mixed pairs (j in 0, 1; k in
+   2..5; start_data2, N = 135, 320 bits) against the Richardson derivative (error delta^4, delta 1e-10, s = +-1, +-2) of
+   the first-variation columns that `certify_M.start_data` feeds the finite differences' integrator, taken at p^ + s
+   delta T_j. Largest |difference|  over max|W0|: 1.6e-24 or less in all eight pairs (worst
+   single entry, relative: 1.1e-22). The control, the finite-difference side times 1 +
+   5e-9, shows 5.00e-9 in all eight. The start is cleared.
+2. **First variation at the end point** (`d1rich.py`, `logs/d1rich.log`). The box's LV0 midpoint against Dg(p^) T from
+   the point files of directions 4 and 5, as (4 m(delta) - m(2 delta)) / 3 of the means of the +- points (error delta^4;
+   the plain means differ by 3.8e-10 and 8.5e-10 in the outer columns through their delta^2 term, 7e-14 in the inner
+   ones). Column gap over column maximum: outer 2.6e-16 and 7.0e-16, inner 2.7e-26, the same for both directions. The
+   outer gaps are of the size of the box width (1e-16), as expected for a midpoint over a box. The control, column 0
+   times 1 + 5e-9, shows 5.00e-9. This replaces the uninformative first-variation comparison above. The box record keeps
+   the first variation at the end point only, so the transport is checked there.
+3. **What is left.** The 5e-9 does not come from the start, from H, from the chart term, from the order of the
+   remainder, from delta or from the box width, and the outer first variations are right at the end. The sources of the
+   mixed second variation are then right, and the entry itself is wrong by 5e-9 relative against two independent copies
+   of the finite differences. The remaining places are the transport of W_jk along the path (source assembly D2F[V_j,
+   V_k] in the Lohner step, the mixed part of the remainder) or a bias shared by the finite-difference points (their
+   second derivative along inner directions is of the integrator at tol 1e-32, N = 30; the Richardson errors there are
+   1e-10 to 1e-7). The next test needs an integration: one box leg with the mixed source term replaced by the finite
+   differences' own, or a finite-difference point at a smaller delta with a higher N.
+
+#### Order 22 result and the stations along the path (t5's 06:15 UTC bisection; written 06:58 UTC 25 Dec)
+
+**Order 22 run** (unit `i360s5-boxj22b`, ended about 06:51 UTC; `.orders` [28, 22], steps 2336 / 999 / 117). `d2new.sh`
+(`logs/d2new_j22_summary.log`): unchanged from order 16. Ratios 122, 114, 91, 55 at (0,0,5), (0,1,5), (1,1,5), (1,1,4);
+dev/|FD| 3.5e-8, 2.8e-8, 5.3e-7, 9.6e-9; `d2check` exits 1 and `--mutate=fd` exits 1. The containment form (Y⊗W(X)
+contains Y D²gt(0) from the differences) is True; only the midpoint form fails. My forecast (no change, 5% for a drop)
+was right. The order of the remainder is not the cause.
+
+**Readings that cost nothing.**
+- (a) Box and finite differences share no step sequence: 2336 / 999 / 117 Lohner steps on the 2^-30 grid against 217 /
+  104 / 36 Taylor steps (N = 30, tol 1e-32) on the 2^-40 grid, over the same legs. A bug in the transport common to both
+  is not possible.
+- (b) `logs/d2hfit_copies.log`: in 34 of the 48 entries (j in 0, 1; k in 2..5) the offset is at least 10 x the
+  disagreement of the finite differences' (j,k) and (k,j) copies (forecast: at least 38 of 48, missed). All 16 entries
+  with j = 0 qualify, 18 of 32 with j = 1. Median offset/|FD| of those entries 5.6e-9.
+- Radius (`logs/rad_vs_off_all.log`): the enclosure radius of the mixed pairs is 500 to 1000 x |FD| (median over the six
+  rows), and the offset over the radius is at most about 1.5e-11, the same at h 1e-16, 1e-18 and 1e-20. The inner-inner
+  radius is about 2e-6 of |FD|. The certificate's enclosure is not affected: it contains every difference, and the
+  offset is at most 1.5e-11 of the radius in the mixed pairs. Only the midpoint form of `d2check` fires.
+
+**Stations** (`station_cmp.py`; the box is stopped at a step and the finite differences of direction 5 (s = +-1, +-2,
+delta 1e-22, Richardson (8(f1 - f-1) - (f2 - f-2)) / 12 delta of V_0) are stopped at the same t of the same leg). Gap =
+largest |box W_05 midpoint - differences| over max |W_05|. The control, a factor 1 + 5e-9 on one side, reads 5.00e-9 at
+every station.
+
+| Station | Where | max abs W_05 | Gap in W_05 | Gap in V_0 |
+|---|---|---|---|---|
+| E | ray, t 0.00352 | | 8.1e-25 | 2e-34 |
+| A | arc, t 0.3356 | | 2.9e-20 | |
+| B | arc, t 0.6926 | | 1.2e-18 | |
+| C | arc end | 2e13 | 2.8e-15 | 9.4e-31 |
+| R10 | real leg, t 0.0333, step 10 | 4e13 | 1.6e-15 | 1.8e-30 |
+| R30 | real leg, t 0.1736, step 30 | 6e14 | 5.3e-14 | 2.2e-29 |
+| D | real leg, t 0.6268, step 83 | 3e17 | 1.7e-11 | 9.3e-27 |
+| F16 | real leg end, order 16 box | 1.2e19 | 6.7e-10 | 2.9e-16 |
+| F22 | real leg end, order 22 box | 1.2e19 | 6.7e-10 | 5.1e-22 |
+
+- The gap is not early: ray, arc and the start of the real leg are at 1e-15 or below (E, A, B, C, R10). It grows
+  smoothly through the real leg, about as max|W_05| does, with no jump at a station or at a leg boundary. R10 (1.6e-15)
+  is below C (2.8e-15), so the arc-to-real change of leg adds nothing.
+- Order 16 against 22 changes V_0 at the end by 6 orders (2.9e-16 to 5.1e-22) and W_05 by none. So the remainder in
+  the radius is not the source, as the unchanged `d2check` says.
+- The finite differences are not the noise: ±1 against ±2 central quotients agree to 5.4e-13 at the end, 3.9e-16 at D
+  and 1.6e-24 at C (`logs/station_fdnoise.log`), far below the gap.
+- A simple displacement along x_5 does not explain it: (box - FD)/(d²V_0/dx_5²) per row at the end is not one number
+  (spread 22 x the median; `station_shift.py`, no planted control, not relied on).
+- Forecasts for A, B, C and R10 hit; R30 (60% for 1e-13 to 1e-11) missed at 5.3e-14 (`forecast.md`).
+
+**Where this leaves the cause.** The 5e-9 relative offset of the mixed outer × inner second variations is made inside
+the real leg, where |W| grows from 1e13 to 1e19, not at the start, not in the ray or arc, not in the chart term, H,
+the order of the remainder, delta or the box width. The relative gap grows with |W|, as a bias that the transport
+amplifies. The box midpoint of a set whose radius is 500 to 1000 x |W| is meaningful only to a small fraction of the
+radius (the offset is 1e-11 of it), and the finite differences' quotient is exact to 1e-13 here; so either the box
+midpoint of W_jk carries a rounding or averaging bias of the mixed source term (D2F[V_j, V_k] assembled with radii), or
+the differences do. Not tested: the box with the mixed source term replaced by the finite differences' own over the
+real leg (117 steps, 840 s), which needs t5's word. The certificate does not rest on the midpoint.
 
 ## Proposed findings row
 
