@@ -73,6 +73,9 @@ pub struct Rt<const B: usize> {
     pub mutate: u8,
     /// whether the field W holds eps w and `dim` is eps, not D
     pub wvar: bool,
+    /// with W and eps < 0: the light cone's root with the sign of eps, which keeps w = W / eps the same root of its quadratic, so
+    /// that (eps, W) -> (-eps, -W) maps solutions to solutions; without it the root is the smooth one, W = -eps h + sqrt(...)
+    pub sgn_root: bool,
 }
 
 /// The coefficients of the quadratic terms: R_1 = 2 [g a + 2 (wv + k23 d23) - g (uu + vv)], a = kw we + kd dd,
@@ -198,7 +201,7 @@ impl<const B: usize> Rt<B> {
         let (mut de, mut od) = (dmat_c::<B>(Parity::Even), dmat_c::<B>(Parity::Odd));
         // the f64 lanes' products by halves
         let _ = (de.d.use_halves(), od.d.use_halves());
-        Rt { dim, de, od, kc, ks, first, last, dd_factors: false, mutate: MUT_NONE, wvar: false }
+        Rt { dim, de, od, kc, ks, first, last, dd_factors: false, mutate: MUT_NONE, wvar: false, sgn_root: false }
     }
 
     pub fn dims<T: Lane>(&self) -> Dm<T::P> {
@@ -287,7 +290,9 @@ impl<const B: usize> Rt<B> {
         let c = (mf * *m - self.dt(p, false, rate)).mul_pwr2(4.0) + (d * d).mulp(dm.n2) - s * s;
         if self.wvar {
             // W^2 + 2 eps h W + c = 0, the root of w = W / eps with (w + h)^2 = h^2 - c / n3
-            return ((h * h).mulp(dm.k3 * dm.k3) - c).sqrt() - h.mulp(dm.k3);
+            let r = ((h * h).mulp(dm.k3 * dm.k3) - c).sqrt();
+            let r = if self.sgn_root && self.dim.hi < 0.0 { -r } else { r };
+            return r - h.mulp(dm.k3);
         }
         (h * h - c.mulp(T::P::one() / dm.k3)).sqrt() - h
     }

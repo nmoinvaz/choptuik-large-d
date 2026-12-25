@@ -2,7 +2,13 @@
 
     python3 solver/rt/rt_d3_csv.py OUT.csv --walk=DIR/walk.csv[:NODE1] [--walk=...] --newton=LOG:STATE.rts[:NODE1] [--newton=...]
 
-Columns: eps, D (= 3 + eps^2, 12 digits), M, Delta, mu, constraint (eps times the constraint C of the old variables, the
+The table solver/rt/data/rt_d3.csv is made by
+
+    python3 solver/rt/rt_d3_csv.py solver/rt/data/rt_d3.csv --walk=RAW/walk_eps/walk.csv:0.05 --walk=RAW/walk_eps2/walk.csv:0.05 \\
+        --walk=RAW/walk_eps3/walk.csv:0.02 --newton=RAW/LOG:RAW/STATE.rts:NODE1 ...
+
+from the walks of `rtshoot walk` in W and eps (96 and 128 points in t, at the nodes 0.05 and then 0.02 first) and the Newton solves
+that check them (M 96 and 128 at the same eps, and the solves at eps = 0.01 and 0.02). Columns: eps, D (= 3 + eps^2, 12 digits), M, Delta, mu, constraint (eps times the constraint C of the old variables, the
 constraint rtshoot checks in W and eps), top (the largest top-quarter harmonic of a field, relative), seconds, source.
 A walk's rows come from its walk.csv (seconds are the time between its points); a solve's from its log (the SOLVED line,
 the sum of the Newton times in it) and its state (mu, from the last unknown).

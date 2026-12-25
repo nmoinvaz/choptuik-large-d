@@ -5,6 +5,7 @@
 //!   rtshoot regrid STATE OUT [--nodes=x,...] [--M=m]         the state at other nodes, on another number of t points
 //!   rtshoot walk OUTDIR STATE [STATE2 ...] --to=D            continuation in D (multisolver's `walk`) from solved states
 //!   rtshoot walk OUTDIR --to=D                               the same walk, resumed from OUTDIR/last.txt
+//!   rtshoot mirror STATE OUT                                 (eps, W) -> (-eps, -W) of a state in W and eps: the same w, D and Delta
 //!   rtshoot convert STATE OUT --vars=W|w                     a state in W = eps w and eps, or back in w and D (double-double)
 //!
 //! Options of all: --kt, --kc, --ks (orders), --plan_tol, and of the solves --jac=f64|full (without it f64, then full
@@ -18,7 +19,8 @@
 //! equations have no pole at D = 3: solver/rt/rt_shoot_weqs_check.py) has the line `vars W` and `eps hi lo` in place of
 //! `D hi lo`, and its field slot W holds eps w; every command takes either kind and a walk's parameter is then eps. The
 //! constraint printed for it is eps times the old one. --mutate=wsrc (W^2's source dropped) and --mutate=eps (the sign of
-//! eps in T_2) are controls of the W equations.
+//! eps in T_2) are controls of the W equations. --root=sgn takes the light cone's root of W^2 + 2 eps h W + c = 0 with the sign of
+//! eps, so that (eps, W) -> (-eps, -W) (`mirror`) is a symmetry of the residual; without it the root is the smooth one in eps.
 //!
 //! walk: --step, --min_step (every step is a multiple of it), --max_step, --order (the predictor's points), --theta
 //! (Newton's first contraction the step aims at, 0.125), --err (the prediction's error max |dz| it aims at, none),
@@ -140,6 +142,7 @@ struct Opts {
 fn layout<const B: usize>(s: &StateFile, o: &Opts) -> Result<Shooting<Rt<B>, B>, String> {
     let mut eq = Rt::<B>::new(s.d, o.kc, o.ks, s.nodes[0], *s.nodes.last().unwrap());
     (eq.mutate, eq.wvar) = (o.mutate, s.w);
+    eq.sgn_root = o.kw.get("root").is_some_and(|v| v == "sgn");
     let mut sh = Shooting::new(eq, s.nodes.clone(), o.kt);
     let m = 8 * B;
     // t's origin: the first harmonic of omega_4^-(t, 0) has no cosine part
@@ -293,6 +296,7 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
     // the f64 Jacobian's layout: the same steps, fewer orders
     let mut sj = Shooting::new(Rt::<B>::new(s.d, jks.min(o.kc), jks.min(o.ks), sh.eq.first, sh.eq.last), sh.nodes.clone(), jkt);
     (sj.eq.mutate, sj.eq.wvar) = (o.mutate, s.w);
+    sj.eq.sgn_root = sh.eq.sgn_root;
     (sj.segs, sj.extra) = (sh.segs.clone(), sh.extra.clone());
     let slow_steps = o.kw.get("slow").map_or(Ok(0), |v| v.parse().map_err(|e| format!("--slow: {e}")))?;
     // converged, stopped by the slow rule, theta_0
@@ -436,6 +440,22 @@ fn convert(s: &StateFile, to_w: bool) -> Result<StateFile, String> {
         }
     }
     Ok(StateFile { d: p, w: to_w, z: vec![h, l], ..s.clone() })
+}
+
+/// The state of (-eps, -W): the same w and D, so the same solution; every row of the system but the W row's sign is even in (eps, W)
+fn mirror(s: &StateFile) -> Result<StateFile, String> {
+    if !s.w {
+        return Err("mirror: the state is in w and D".into());
+    }
+    let (m, k) = (s.m, s.nodes.len());
+    let mut z = s.parts(2);
+    for i in 0..k {
+        for j in 0..m {
+            let at = 3 * m + 7 * m * i + j;
+            (z[0][at], z[1][at]) = (-z[0][at], -z[1][at]);
+        }
+    }
+    Ok(StateFile { d: DD { hi: -s.d.hi, lo: -s.d.lo }, z, ..s.clone() })
 }
 
 /// A state moved to other nodes in double-double, by the end series and the Taylor paths
@@ -773,7 +793,7 @@ fn run() -> Result<bool, String> {
     let known = [
         "jac", "ends", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "slow", "M", "nodes", "to", "step",
         "min_step", "max_step", "order", "theta", "err", "jump", "constraint", "constraint_ratio", "top", "Ms",
-        "tail", "kmax", "ks_max", "vars",
+        "tail", "kmax", "ks_max", "vars", "root",
     ];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
         return Err(format!("unknown option --{k}"));
@@ -799,12 +819,13 @@ fn run() -> Result<bool, String> {
             sized!(s.m, newton(&s, out, &o))
         }
         ["regrid", f, out] => regrid(&StateFile::read(f)?, out, &o),
+        ["mirror", f, out] => mirror(&StateFile::read(f)?)?.write(out).map(|_| true),
         ["convert", f, out] => {
             let to = o.kw.get("vars").ok_or("convert needs --vars=W or --vars=w")?;
             convert(&StateFile::read(f)?, to == "W")?.write(out).map(|_| true)
         }
         ["walk", dir, files @ ..] => walk(dir, files, &o),
-        _ => Err("rtshoot resid STATE | newton STATE OUT | regrid STATE OUT | convert STATE OUT --vars=W|w | walk OUTDIR [STATE...] --to=D".into()),
+        _ => Err("rtshoot resid STATE | newton STATE OUT | regrid STATE OUT | convert STATE OUT --vars=W|w | mirror STATE OUT | walk OUTDIR [STATE...] --to=D".into()),
     }
 }
 

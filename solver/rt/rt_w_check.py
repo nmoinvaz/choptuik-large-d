@@ -4,7 +4,8 @@
 
 Each state (in w and D, solved) is converted to W and eps with `rtshoot convert` (double-double). The check needs:
 the residual of the converted state at the floor (max|F| below 1e-27, the old one's 2e-28), Delta equal to that of the original in all
-printed digits (26 after the point), and the same digits after a conversion back. --mutate runs the residual of the W state with a
+printed digits (26 after the point), and the same digits after a conversion back and for the mirror state (-eps, -W), which is the same solution (with --root=sgn: the light cone's root takes the sign of eps;
+without it the mirror is the other root's state and its residual is 1, which is what the symmetry does not give). --mutate runs the residual of the W state with a
 deliberate error (W^2's source dropped, eps with the wrong sign in T_2, or T_3's coefficient scaled by 1 + 1e-3);
 the check then fails, exit 1.
 """
@@ -37,12 +38,15 @@ def main():
         w, back = os.path.join(tmp, "W_" + name), os.path.join(tmp, "back_" + name)
         c1, _ = run(binary, "convert", s, w, "--vars=W")
         c2, _ = run(binary, "convert", w, back, "--vars=w")
+        mir = os.path.join(tmp, "mirror_" + name)
+        c3, _ = run(binary, "mirror", w, mir)
         _, fo, do = resid(binary, s)
         _, fw, dw = resid(binary, w, extra)
         _, fb, db = resid(binary, back)
-        ok = c1 == c2 == 0 and fw < 1e-27 and dw == do and db == do
+        _, fm, dm = resid(binary, mir, extra + ["--root=sgn"])
+        ok = c1 == c2 == c3 == 0 and fw < 1e-27 and dw == do and db == do and fm < 1e-27 and dm == do
         bad += not ok
-        print(f"{'ok  ' if ok else 'FAIL'} {name}: w and D max|F| {fo:.1e}, W and eps {fw:.1e}, back {fb:.1e}; Delta {do} / {dw} / {db}")
+        print(f"{'ok  ' if ok else 'FAIL'} {name}: w and D max|F| {fo:.1e}, W and eps {fw:.1e}, back {fb:.1e}, mirrored (-eps, -W) {fm:.1e}; Delta {do} / {dw} / {db} / {dm}")
     sys.exit(1 if bad else 0)
 
 

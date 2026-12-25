@@ -123,7 +123,7 @@ def at_d(path, ds, mutate=None):
         co = la.polyfit(xo, vo, 3)
         miss = float(np.polyval(co, eps[near[0]] - e0) - y[near[0]])
         bad += abs(miss) > 1e-4
-        print(f"D {D}: eps {e0:.6f}, Delta {c[-1]:.6f}, held-out miss {miss:.1e} (rows from eps {eps[near].min():.5f} to {eps[near].max():.5f})")
+        print(f"D {D}: eps {e0:.6f}, Delta {c[-1]:.6f}, dDelta/deps {c[-2]:.3f}, held-out miss {miss:.1e} (rows from eps {eps[near].min():.5f} to {eps[near].max():.5f})")
     return bad
 
 
