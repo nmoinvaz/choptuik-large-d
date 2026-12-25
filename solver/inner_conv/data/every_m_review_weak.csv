@@ -1,0 +1,17 @@
+quantity,value
+sigma_9,1.1473e-19
+linear_part_9,1.1473e-19
+quadratic_part_9,2.5418e+03
+radius_quadratic_9,9.0271e-23
+sigma_8,1.7561e-18
+linear_part_8,1.7561e-18
+quadratic_part_8,4.3108e+03
+radius_quadratic_8,8.1476e-22
+sigma_7,5.8875e-14
+linear_part_7,5.8875e-14
+quadratic_part_7,2.7938e+03
+radius_quadratic_7,4.2146e-17
+sigma_6,1.7322e-12
+linear_part_6,1.7322e-12
+quadratic_part_6,8.6277e+03
+radius_quadratic_6,4.0154e-16
