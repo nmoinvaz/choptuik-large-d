@@ -77,3 +77,19 @@ At 29.75 the top quarter of harmonics is 1.2×10⁻⁶, against 5×10⁻⁹ at D
 - A guess from one state does not reach the solution: at D 45.75 the held approach ends at 1.88840, against 1.88174.
 - The stored states at D 45 to 47 sit 5×10⁻¹⁰ to 9×10⁻¹⁰ above the same solver on its own quotients. Mixed with the
   walk's own points they made the miss at D 42.75 −1.9×10⁻⁸: degree 3 gave −1.1×10⁻⁸ of it and the mix −8.6×10⁻⁹.
+
+## 5. `hp/sixth_grid.py` fails at D 28
+
+It takes one Jacobian and holds its factors. Three runs on 48 points, from one guess through D 30, 32, 35 and 40
+(`runs/top47s`, `runs/top23`, `runs/ctl47` in the raw folder):
+
+| p1 held to | outer steps | weak residual s | last Δ | minus the 64-point Δ | end |
+|---|---|---|---|---|---|
+| 47 | 200 | 1.3×10⁻²⁰ | 2.270647669921 | +5.7×10⁻⁵ | not solved, 1397 s |
+| 23 | 46 | 1.3×10⁻²⁰ | 2.270647678476 | +5.7×10⁻⁵ | stopped by hand |
+| 47, `--mutate=ties` | 127 | 1.2×10⁻²⁰ | 2.270647916515 | +5.7×10⁻⁵ | stopped by hand |
+
+s stays put while the held coordinates t move by up to 9×10⁻⁸, so the frozen factors' ds/dt is not the true one. The
+likely cause, not tested: the weakest gains reach 2×10²⁵ here, more than double-double factors resolve, and
+`ladder_reduce.py` refines ds/dt against quad-double products for that. The control's Δ is 2.5×10⁻⁷ off the first
+run's, but neither converged, so it shows nothing. The walk below D 28 uses `hp/fourth_low_walk.py`.
