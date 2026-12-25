@@ -261,7 +261,9 @@ AGENTS.md           conventions for the AI sessions that run computations here (
                     are checked, where raw output goes)
 paper/physics/      the physics paper (main.tex, built as dss_physics.pdf with make)
 paper/math/         the mathematics paper (main.tex, built as dss_math.pdf with make)
-paper/figures/      the PDF figures both papers share (conversions of the repo's SVG figures; make figures in paper/)
+paper/echofree/     the paper on self-similar solutions without an echo (main.tex)
+                    Each paper's figure scripts and check_paper.py, which compares its numbers with their files, are beside it
+                    (make check in paper/).
 PROOF.md            roadmap for a proof of the selection rule (computer-assisted inner zero; analytic selection theorem)
 GAMMA.md            why gamma_inf = 1/2 (solver/inner_pert/heat_form.py: the heat-equation form; rw_map.py: it is Rozali-Way's
                     system; pert_check3.py: the exact lambda = 2 mode)

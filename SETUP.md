@@ -31,7 +31,7 @@ Optional:
 | | used by |
 |---|---|
 | MPFR and GMP development headers, a C++ compiler | CAPD, `solver/proof/capd_check/build.sh` |
-| pdflatex with amsart (TeX Live) | the papers, `make` in `paper/math/` and `paper/physics/` |
+| tectonic | the papers, `make` in `paper/` |
 | cairosvg | `paper/svg2pdf.py` |
 | numba | `solver/inner_stokes/inner_nb.py`, `solver/matter/ell_collapse.py` |
 | matplotlib | `solver/plot_convergence.py` |
