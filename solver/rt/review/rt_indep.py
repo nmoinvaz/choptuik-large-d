@@ -114,6 +114,19 @@ def main():
     base = 3 + 7 * nn
     cone = [blk(base), blk(base + 1), blk(base + 2), blk(base + 3, kk)]  # w2+, w2-, w3-, w4-
 
+    # Delta = 2K, K = 2 pi mu - int_0^{2 pi} omega_3^-(t, 0) dt (RT eq. 15b), omega_3^- = -omega_3^+ at xi = 0 by parity
+    w3m = [-cen[1][j] / 2 for j in range(M)]
+    Kpap = 2 * gmpy2.const_pi() * mu - 2 * gmpy2.const_pi() * sum(w3m, mpf(0)) / M
+    solver_form = 4 * gmpy2.const_pi() * mu + 2 * gmpy2.const_pi() * sum(cen[1], mpf(0)) / M
+    print("Delta = 2K from the paper's K:", nstr(2 * Kpap, 28), " solver's 4 pi mu + 2 pi <d3>:", nstr(solver_form, 28),
+          " diff", nstr(abs(2 * Kpap - solver_form), 3), flush=True)
+    # D^- = -d/dt at xi = 1 as well, so omega_3^-(t, 1) = mu - d_t zeta(t, 1) and K = 2 pi mu - int omega_3^-(t, 1) dt from the cone data
+    _bn = 3 + 7 * nn
+    w3m_cone = z[(_bn + 2) * M:(_bn + 3) * M]
+    Kcone = 2 * gmpy2.const_pi() * mu - 2 * gmpy2.const_pi() * sum(w3m_cone, mpf(0)) / M
+    out_delta = {"centre": nstr(2 * Kpap, 28), "cone": nstr(2 * Kcone, 28), "diff": nstr(abs(2 * Kcone - 2 * Kpap), 3)}
+    print("Delta = 2K from the cone data omega_3^-(t, 1):", nstr(2 * Kcone, 28), " minus the centre's:", nstr(2 * Kcone - 2 * Kpap, 3), flush=True)
+
     def mul(*a):
         r = a[0]
         for b in a[1:]:
@@ -357,6 +370,13 @@ def main():
 
     pp, mm, Ek, Sd, wk, vk = cone_series(KS)
 
+    def lastterm(dcts, x, order):
+        return max(max(abs(v) for v in dct.get(order, Z)) for dct in dcts) * abs(x) ** order
+
+    out["centre_last_term"] = nstr(lastterm([w, E] + [S[i] for i in (2, 3, 4)] + [d[i] for i in (2, 3, 4)], mpf(nodes[0]), KC), 3)
+    out["cone_last_term"] = nstr(lastterm([pp[i] for i in (2, 3, 4)] + [mm[i] for i in (2, 3, 4)] + [Ek], 1 - mpf(nodes[-1]), KS), 3)
+    print("last series terms: centre at", nodes[0], "order", KC, out["centre_last_term"], "; cone at", nodes[-1], "order", KS, out["cone_last_term"], flush=True)
+
     def cone_at(xi):
         e = 1 - xi
         P = {i: horner_eval(pp[i], e, KS) for i in (2, 3, 4)}
@@ -371,6 +391,8 @@ def main():
     print("cone series at xi =", nodes[-2], "vs state", out["cone_to_node_m2"], flush=True)
 
     # ---------------- interior segments (Taylor) ----------------
+    TERMS = []
+
     def taylor_step(xi0, f0v, E0v, xi1, kt):
         """my system, Taylor series about xi0 evaluated at xi1; unknowns S_2,3,4, d_2,3,4, E, with w from E"""
         c = [xi0 * (1 - xi0 ** 2), 1 - 3 * xi0 ** 2, -3 * xi0, mpf(-1)]
@@ -431,6 +453,7 @@ def main():
             T["E"].append(cs(sm, f["E"], k) / (2 * mu * (k + 1)))
             T["w"].append((2 * T["E"][k + 1] + xi0 * T["S2"][k + 1] + T["S2"][k] - T["w"][k]) / xi0)
         x = xi1 - xi0
+        TERMS.append(max(max(abs(v) for v in arr[-1]) * abs(x) ** (len(arr) - 1) for arr in T.values()))
         res = {name: horner_eval({j: a for j, a in enumerate(arr)}, x, len(arr) - 1) for name, arr in T.items()}
         return [res["w"], res["S2"], res["d2"], res["S3"], res["d3"], res["S4"], res["d4"]], res["E"]
 
@@ -439,7 +462,7 @@ def main():
         g = vec([mpf("0.37") + mpf("0.1") * mp.cos(t) for t in tj])
         h = vec([mpf("0.21") * mp.cos(t / 2) + mpf("0.05") * mp.cos(3 * t / 2) for t in tj])
         Sp, dp, Ep, wp = centre([g, g, h], KP)
-        pts = [mpf(x) / 10 for x in range(1, 6)]
+        pts = [mpf(x) * mpf(opt.get("pl", "0.1")) for x in range(1, 6)]
         fl = [fields_from_centre(Sp, dp, Ep, wp, x, KP) for x in pts]
         pl = []
         for q in range(len(pts) - 1):
@@ -455,13 +478,16 @@ def main():
         phase = float((M // 2) * (xi1 - xi0) / (mu * (1 - xi1)))
         nsub = max(1, int(phase / PH) + 1)
         cur, Ecur = node_f[q], Efrom(xi0, node_f[q])
+        n_terms0 = len(TERMS)
         for ss in range(nsub):
             a_ = xi0 + (xi1 - xi0) * ss / nsub
             b_ = xi0 + (xi1 - xi0) * (ss + 1) / nsub
             cur, Ecur = taylor_step(a_, cur, Ecur, b_, KT)
         e = cmp(cur, node_f[q + 1])
         seg.append(e)
-        print(f"segment {nodes[q]} -> {nodes[q + 1]} in {nsub}:", e, "E", nstr(max(abs(a - b) for a, b in zip(Ecur, Efrom(xi1, node_f[q + 1])))), flush=True)
+        lt = max(TERMS[n_terms0:])
+        out.setdefault("segment_last_term", []).append(nstr(lt, 3))
+        print(f"segment {nodes[q]} -> {nodes[q + 1]} in {nsub}: last term {nstr(lt, 3)}", e, "E", nstr(max(abs(a - b) for a, b in zip(Ecur, Efrom(xi1, node_f[q + 1])))), flush=True)
     out["segments"] = seg
 
     # ---------------- constraints at the nodes ----------------
