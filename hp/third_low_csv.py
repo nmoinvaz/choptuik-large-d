@@ -115,7 +115,7 @@ def build(raw):
         if cand:
             gap = max(float(abs(mp.mpf(t["Delta"]) - mp.mpf(o[2]))) for o in cand)
             t["error"] = f"{max(gap, float(t['error']) if t['error'] else 0.0):.3e}"
-    checked = sorted((float(t["D"]), float(t["error"])) for t in table if t["form"] == "S full" and t["M"] >= 48)
+    checked = sorted((float(t["D"]), float(t["error"])) for t in table if t["form"].startswith("S") and t["M"] >= 48)
     for t in table:
         below = [e for d, e in checked if d <= float(t["D"])]
         if below:
