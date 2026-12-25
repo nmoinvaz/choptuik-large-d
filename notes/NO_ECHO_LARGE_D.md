@@ -18,8 +18,10 @@ computed: S has 18 zeros up to D = 42, and none is an exception. It has no D ≤
 (computer-assisted, part 2 of [NO_ECHO_WHOLE_D.md](NO_ECHO_WHOLE_D.md)).
 
 *By hand:* both theorems, from Theorem 1 (steps 1 to 3), the Schwarz-Christoffel map, Koebe's quarter theorem and the
-reflection principle (textbook results). The script checks the algebra. *Numerical only:* the size of θ, about b(1 −
-Q/2)/r with b = 0.91026, and the section Tests. Analytic and smooth mean the same here: a solution that is not analytic
+reflection principle (textbook results). The script checks the algebra. The size of θ is b(1 − Q/2)/r to first order,
+with b = 0.9102722. The factor is derived formally in [PAPER_ECHOFREE_REVIEW.md](PAPER_ECHOFREE_REVIEW.md), finding 19,
+and b is computed (`solver/newmath/paper_review_factor.py`). *Numerical only:* the next terms of θ, and the section
+Tests. Analytic and smooth mean the same here: a solution that is not analytic
 at the cone has a term |distance|^N or distance^N ln there (Theorem 1, steps 2 and 3). N > 1 throughout. For N ≤ 1, that
 is 3 < D < 4 and r² ≤ (D − 2)(4 − D)/2, the scalar's derivatives are not finite at the cone. **Every whole D ≥ 4** is
 Theorem C, in the same note: computer-assisted, by another route.

@@ -105,6 +105,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [PAPER_ECHOFREE_REVIEW.md](PAPER_ECHOFREE_REVIEW.md) | Referee's report on paper/echofree (draft of December 2026) |
 | [PAPER_FIXES.md](PAPER_FIXES.md) | Fixes applied to the two papers from notes/PAPER_CROSSCHECK.md |
 | [PAPER_MATH_REVIEW.md](PAPER_MATH_REVIEW.md) | Referee's report on paper/math (draft of December 2026) |
+| [PAPER_PHYSICS_REVIEW.md](PAPER_PHYSICS_REVIEW.md) | Referee's report on paper/physics (draft of December 2026) |
 | [PLANTED_SELECTION.md](PLANTED_SELECTION.md) | Planted-truth test of the D = ∞ selection estimators |
 | [PRECISION_SURVEY.md](PRECISION_SURVEY.md) | Decimals read before the precision is set, in solver/proof (#879) |
 | [PROOF_QUEUE.md](PROOF_QUEUE.md) | The queue of work toward a proof of the selection rule |

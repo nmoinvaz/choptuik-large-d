@@ -367,7 +367,7 @@ The tree above names the main files. The table below lists every folder that hol
 
 | folder | files | what it holds |
 |---|---|---|
-| `hp/` | 454 | #784: replay a refusal rule at Newton iteration 1 over anm_run.py logs of the octo-double corrector's natural test. |
+| `hp/` | 456 | #784: replay a refusal rule at Newton iteration 1 over anm_run.py logs of the octo-double corrector's natural test. |
 | `hp/compare/` | 2 | Ecker et al. (CriticalSpacetimeCrystal repo, FortranData/dimX/{256,512}/Delta.out and DeltaList.dat) against our Delta(D) (README rational formula, fitted on … |
 | `hp/data/` | 1 | How close an ingoing ray comes to closing, against D (ingoing_ray.csv, written by hp/ingoing_ray.py table), and each solution's extrapolation to D = 3. |
 | `hp/data/loader_fix/` | 5 | Attribute the changes in the held-out table (dd_fits_mp.py 10 45 --clean --dmax=60.1) to (a) the values (exact vs decimal-parsed) and (b) the cleaning set (D … |
@@ -443,7 +443,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/lowd_sonic/` | 5 | Sideways marching on warped curves through the sonic valley of the low-D states (notes/LOW_D_SONIC.md). |
 | `solver/matter/` | 145 | Every published value of matter/published_values.csv against ours, in matter/published_compare.csv. |
 | `solver/matter/ellrs/src/` | 7 | ellrs: block 12 (horizon) of the l = 1 mode matrix in double-double, ell_ddm.DDEll's discrete operator in Rust (#1102). |
-| `solver/newmath/` | 39 | center.py: the center series of an echoing solution at D = infinity on a grid in theta, with the plane curve built from it (#1326). |
+| `solver/newmath/` | 46 | center.py: the center series of an echoing solution at D = infinity on a grid in theta, with the plane curve built from it (#1326). |
 | `solver/proof/` | 245 | The amplitude expansion with the harmonics truncated at \|mu\| <= M (the analogue of the M-harmonic lateral model), to measure order by order how much the … |
 | `solver/proof/capd_check/` | 3 | capd_check: an independent CAPD check of the M = 1 certificate |
 | `solver/proof/capd_flow/` | 7 | Start sets of capd_flow for the point certificate's path at M harmonics, and the certified state further along the start ray that a run's first leg is … |
