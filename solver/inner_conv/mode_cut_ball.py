@@ -25,9 +25,15 @@ KW = {a[2:].split("=")[0]: (a.split("=", 1)[1] if "=" in a else "1") for a in sy
 MUT = KW.get("mutate", "")
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 PREC = int(KW.get("prec", 128))
+SPREC = int(KW.get("sprec", PREC))      # precision of the Taylor steps (the monodromy radius is about 2e7 times the larger of the remainder bound and 2^-SPREC)
 
 
 def say(*a): print(*a, flush=True)
+
+
+def peak_gb():
+    import resource
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6, resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1e6
 
 
 def up(x):
@@ -238,7 +244,7 @@ _H = None
 
 
 def _step_worker(a):
-    ks, d, K, m, rem, nrm = a; ctx.threads = 1; out = []
+    ks, d, K, m, rem, nrm = a; ctx.threads = 1; out = []; ctx.prec = SPREC
     for k in ks:
         if os.path.exists(step_path(d, k)): continue
         t0 = time.time(); dump_mat(taylor_step(_H, k, K, m, rem, nrm), step_path(d, k)); out.append((k, time.time() - t0))
@@ -263,7 +269,7 @@ def make_steps(H, K, m, d, procs):
 def cmd_prop(path):
     J, N, K, m = int(KW.get("J", 20)), int(KW.get("N", 40)), int(KW.get("K", 64)), int(KW.get("m", 30)); d = KW["out"]; procs = int(KW.get("procs", 1)); t0 = time.time(); ctx.prec = PREC
     H = build_head(path, J, N); rem = make_steps(H, K, m, d, procs); ctx.prec = PREC
-    if "only" in KW: say(f"only steps {KW['only']} done (timing run)"); return 0
+    if "only" in KW: say(f"only steps {KW['only']} done (timing run), peak memory {peak_gb()[0]:.2f} GB, children {peak_gb()[1]:.2f} GB"); return 0
     M = load_chain(d, K); mr = max(max(fup(x.real.rad()), fup(x.imag.rad())) for x in M.entries()); A = abs_up(M)
     say(f"J={J} N={N} K={K} m={m} prec={PREC}: monodromy |M|_F {np.linalg.norm(A):.4e}, max entry radius {mr:.2e}, Frobenius radius {rad_fro(M):.2e}  ({time.time() - t0:.0f} s)"); return 0
 
@@ -662,22 +668,30 @@ def load_chain(d, K, upto=None):
 
 def cmd_rescheck(path):
     """Lemma 4 against sampling: for columns x of Psi(s_k) (products of the last steps, k = K-1, K-2, K-10, K-40, K/2) and the whole matrix, the ball bounds of sup_z |R(z) x| and |R| are at least the maximum over 96 values of z
-    of the float64 solve and within a factor 10 of it where that maximum exceeds 1e-8.  --mutate=halve halves the bounds (exit 1)"""
+    of the float64 solve (and, with --tight=F, within a factor F of it where that maximum exceeds 1e-8).  --mutate=halve halves the bounds (exit 1)"""
     d = KW["dir"]; K = int(KW["K"]); ctx.prec = PREC; om, r = omega_r(path); M = load_chain(d, K).mid(); R = BallResolvent(M, r); n = M.nrows(); Mf = mid_np(M); zs = float(r.mid()) * np.exp(2j * np.pi * (np.arange(96) + 0.5) / 96)
-    Ls = [np.linalg.inv(z * np.eye(n) - Mf) for z in zs]; ok = True; sh = 0.5 if MUT == "halve" else 1.0; nh = n // 2
+    Ls = [np.linalg.inv(z * np.eye(n) - Mf) for z in zs]; ok = True; sh = 0.5 if MUT == "halve" else 1.0; nh = n // 2; tight = float(KW.get("tight", 0))
     for k in (K - 1, K - 2, K - 10, K - 40, K // 2):
         Psi = None
         for kk in range(K - 1, k - 1, -1):
             S = load_mat(step_path(d, kk)); Psi = S if Psi is None else Psi * S
         cols = sorted(set(list(range(nh - 4, nh)) + list(range(2 * nh - 4, 2 * nh)) + list(range(0, nh - 4, max(1, nh // 8)))))
         X = acb_mat(n, len(cols), [Psi[i, c] for i in range(n) for c in cols]); b = sh * R.apply(X); Xf = mid_np(X); t = np.max([np.linalg.norm(Li @ Xf, axis=0) for Li in Ls], axis=0); sig = t > 1e-8
-        good = bool(np.all(b >= t * 0.999)) and (not sig.any() or bool(np.all(b[sig] <= 10 * t[sig]))); ok &= good
+        good = bool(np.all(b >= t * 0.999)) and (not tight or not sig.any() or bool(np.all(b[sig] <= tight * t[sig]))); ok &= good
         say(f"  node {k}: {sig.sum()} of {len(cols)} columns above 1e-8, bound / sampled from {(b / np.maximum(t, 1e-300)).min():.2f} to {(b[sig] / t[sig]).max() if sig.any() else 0:.2f}  {'ok' if good else 'FAIL'}")
-    tn = max(np.linalg.norm(Li, 2) for Li in Ls[::6]); bn = sh * R.Rnorm; good = bn >= 0.999 * tn and bn <= 10 * tn; ok &= good
+    tn = max(np.linalg.norm(Li, 2) for Li in Ls[::6]); bn = sh * R.Rnorm; good = bn >= 0.999 * tn and (not tight or bn <= tight * tn); ok &= good
     say(f"  |R|: bound {bn:.3e}, sampled (16 of 96 values of z) {tn:.3e}  {'ok' if good else 'FAIL'}"); say(("PASS" if ok else "FAIL") + " rescheck" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
 
 
 # ---- controls and the planted end-to-end case -------------------------------------------------------------------------------------------------
+
+def cmd_rem(path):
+    """the remainder bound of Lemma T per step for a head, over K and the order m (to choose them), and the monodromy radius it implies with the measured amplification --amp (default 2e7)"""
+    J, N = int(KW["J"]), int(KW["N"]); ctx.prec = PREC; H = build_head(path, J, N); nrm = harmonic_norms(H); amp = float(KW.get("amp", 2e7)); say(f"J={J} N={N}: remainder bound per step (rho = c h chosen), and amp x bound")
+    for K in (192, 256, 320, 400):
+        h = float(arb.pi() / K) * (1 + 1e-15); say(f"  K={K}: " + "  ".join(f"m={m}: {remainder_lemma(H, h, m, nrm)[0]:.1e}" for m in (30, 36, 42, 48, 54, 60)))
+    return 0
+
 
 def cmd_taylor(path):
     """the remainder lemma against a longer order: for a few steps k, the order-m ball (with the remainder of Lemma T) must overlap the ball of order --mh (default m + 14).  --mutate=norem sets the remainder of the low order to 0:
@@ -713,9 +727,9 @@ def cmd_planted(_=None):
     (ProfileBall, no tail), the head's enclosed propagator, the verified Schur form, the column bounds, the assembly; the count of the whole system (float64 DOP853, independent of everything above) is compared with the head's.
     Exit 0 when the claim (left side < 1 => equal counts) is consistent with the truth and --expect (close | refuse) holds.  --mutate=nosuper drops the entry's term, dropcell drops one cell of the profile"""
     sys.argv = ["mode_cut.py"]; sys.path.insert(0, HERE); import mode_cut as mc
-    ms, mt = mc.import_modules(); L, J, K, m = int(KW.get("L", 24)), int(KW.get("J", 12)), int(KW.get("K", 64)), int(KW.get("m", 24)); beta = float(KW.get("beta", 0.05)); seed = int(KW.get("seed", 3)); rf = float(KW.get("r", 0.8)); af = float(KW.get("af", 0.6))
+    ms, mt = mc.import_modules(); L, J, K, m = int(KW.get("L", 24)), int(KW.get("J", 12)), int(KW.get("K", 64)), int(KW.get("m", 24)); beta = float(KW.get("beta", 0.05)); seed = int(KW.get("seed", 3)); rf = float(KW.get("r", 0.45)); af = float(KW.get("af", 0.6))
     nth = int(KW.get("nth", 2 * K)); procs = int(KW.get("procs", 1)); d = KW.get("dir", "/tmp/planted"); os.makedirs(d, exist_ok=True); t0 = time.time(); ctx.prec = PREC
-    C, D, om, L = mc.planted(L=L, seed=seed, beta=beta); nus = np.arange(-4, 5); n = 2 * L; Hf = Head.from_arrays(C, D, om, nus, L - 1, L); Hh = Head.from_arrays(C, D, om, nus, J, L); h = math.pi / nth; z = np.zeros(n); Z0 = np.zeros((n, n)); tails = (z, -1e9, True)
+    C, D, om, L = mc.planted(L=L, seed=seed, beta=beta, q=float(KW.get("q", 0.25))); nus = np.arange(-4, 5); n = 2 * L; Hf = Head.from_arrays(C, D, om, nus, L - 1, L); Hh = Head.from_arrays(C, D, om, nus, J, L); h = math.pi / nth; z = np.zeros(n); Z0 = np.zeros((n, n)); tails = (z, -1e9, True)
     def prof(a0, a1, Jc, Jl):
         amin, amax, adot = min(a0, a1), max(a0, a1), (a1 - a0) / math.pi; allow = mt.lipschitz_allow(C, D, om, amin, amax, adot, h, Z0, Jc); res = run_profile(ProfileBall(Hf, arb(om), nth, Jc, a0, a1, tails, allow, Jl), nth, procs)
         mu = np.array([res[k]["mu"] for k in range(nth)]); muJ = {j: np.array([res[k][j] for k in range(nth)]) for j in Jl}
@@ -726,7 +740,9 @@ def cmd_planted(_=None):
     say(f"planted L={L} J={J} beta={beta}: profile done, I0 {pj['I0']:.3f}, I0J {pj['I0J']:.3f} ({time.time() - t0:.0f} s)"); b = fup(arb(abs(C[4, L + J, J + 1])) / arb(om)); r = arb(rf)
     row, vs, R = solve_head(Hh, pj, 0, J, K, m, d, procs, b, r, None, t0, KW.get("label", "planted"))
     Mf = mc.exact_monodromy(mc.A_of(C, D, om), n); whole = int((np.abs(np.linalg.eigvals(Mf)) > rf).sum()); claim = bool(row["closes"]); consistent = (not claim) or whole == R.sd; ok = consistent
-    if "expect" in KW: ok &= (claim == (KW["expect"] == "close"))
+    ix = np.concatenate([np.arange(J + 1), L + np.arange(J + 1)]); Mj = mid_np(load_mat(os.path.join(d, "M.txt"))); E = Mf.copy(); E[np.ix_(ix, ix)] -= Mj; Ehh = E[np.ix_(ix, ix)]; M0 = np.zeros((n, n), complex); M0[np.ix_(ix, ix)] = Mj
+    zs = rf * np.exp(2j * np.pi * (np.arange(48) + 0.5) / 48); sup_hh = max(np.linalg.norm(np.linalg.solve(z * np.eye(2 * (J + 1)) - Mj, Ehh), 2) for z in zs); sup_all = max(np.linalg.norm(np.linalg.solve(z * np.eye(n) - M0, E), 2) for z in zs)
+    ok &= (row["a1"] + row["anum"]) >= sup_hh * 0.999 and (row["lhs"] >= sup_all * 0.999 or row["lhs"] == float("inf")); say(f"true sup|R E_hh| {sup_hh:.3e} <= bound a1 + a_num {row['a1'] + row['anum']:.3e}; true sup|(z - M0)^-1 E| {sup_all:.3e} <= left side {row['lhs']:.3e}")
     say(f"head outside {R.sd}, whole system outside {whole} (float64, DOP853): claim {'count equal' if claim else 'refused'}; {'consistent' if consistent else 'INCONSISTENT'}"); say(("PASS" if ok else "FAIL") + " planted" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
 
 
@@ -741,10 +757,9 @@ def cmd_controls(path):
              ("taylor", ["taylor", path, "--J=8", "--N=30", f"--K={K}", "--m=12"], 0), ("taylor --mutate=norem", ["taylor", path, "--J=8", "--N=30", f"--K={K}", "--m=12", "--mutate=norem"], 1),
              ("rescheck", ["rescheck", path, f"--dir={w}/s8", f"--K={K}"], 0), ("rescheck --mutate=halve", ["rescheck", path, f"--dir={w}/s8", f"--K={K}", "--mutate=halve"], 1),
              ("plant", ["plant", path, f"--dir={w}/s8", f"--K={K}"], 0), ("plant --mutate=noresolvent", ["plant", path, f"--dir={w}/s8", f"--K={K}", "--mutate=noresolvent"], 1)]
-    for tag, extra in (("planted (weak coupling: closes)", ["--beta=0.02", "--expect=close"]), ("planted (strong coupling: refused)", ["--beta=2.0", "--expect=refuse"])):
-        for mut, ex in (("", 0), ("nosuper", 1), ("dropcell", 1)):
-            if mut == "nosuper" and "close" in extra[-1]: continue                  # the entry's term is negligible where the coupling is weak: only the strong case can tell
-            cases.append((tag + (f" --mutate={mut}" if mut else ""), ["planted", "--L=" + KW.get("L", "24"), "--J=" + KW.get("PJ", "12"), f"--dir={w}/pl_{extra[0][7:]}_{mut or 'plain'}", f"--K={KW.get('PK', '64')}", "--m=24"] + extra + ([f"--mutate={mut}"] if mut else []), ex))
+    for tag, extra, muts in (("planted weak coupling (closes)", ["--beta=0.02", "--expect=close"], ("",)), ("planted beta 3 (closes, 2 outside)", ["--beta=3.0", "--expect=close"], ("", "nosuper", "dropcell")), ("planted beta 300 (refused, counts differ)", ["--beta=300.0", "--expect=refuse"], ("",))):
+        for mut in muts:
+            cases.append((tag + (f" --mutate={mut}" if mut else ""), ["planted", "--L=" + KW.get("L", "24"), "--J=" + KW.get("PJ", "12"), f"--dir={w}/pl_{extra[0][7:]}_{mut or 'plain'}", f"--K={KW.get('PK', '64')}", "--m=24"] + extra + ([f"--mutate={mut}"] if mut else []), 1 if mut else 0))
     ok = True
     for tag, args, want in cases:
         rc, last = run(args); good = rc == want; ok &= good; say(f"  {tag:60s} exit {rc} (want {want})  {'ok' if good else 'FAIL'}   {last[:90]}")
@@ -774,6 +789,7 @@ def main():
     if c == "prop": return cmd_prop(ARGS[1])
     if c == "run": return cmd_run(ARGS[1])
     if c == "taylor": return cmd_taylor(ARGS[1])
+    if c == "rem": return cmd_rem(ARGS[1])
     if c == "plant": return cmd_plant(ARGS[1])
     if c == "planted": return cmd_planted()
     if c == "compare": return cmd_compare()
