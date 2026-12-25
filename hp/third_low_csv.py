@@ -44,14 +44,14 @@ def seconds(folder):
     return t
 
 
-def rows_s(raw):
+def rows_s(raw, full32=False):
     out = []
     for p in sorted(glob.glob(os.path.join(raw, "**", "direct_s.jsonl"), recursive=True)):
         if "failed" in p or "/pilot/" in p or "/trial_" in p:
             continue
         r = json.loads(open(p).read().strip().splitlines()[-1])
         kf = int(r["system"].split()[-1]) if r.get("system", "").startswith("kfreeze") else 0
-        if "D_str" not in r or "Delta_parts" not in r or (kf < 21 and int(r["M"]) == 32):
+        if "D_str" not in r or "Delta_parts" not in r or (kf < 21 and int(r["M"]) == 32 and not (full32 and kf == 0)):
             continue
         with mp.workdps(60):
             delta = mp.nstr(mp.fsum(mp.mpf(x) for x in r["Delta_parts"]), 40)
@@ -72,7 +72,7 @@ STAGE = re.compile(r"^stage (\S+) done: D (\S+) M (\d+), (\d+) left out, \|F\| (
 
 def rows_rt(raw):
     out = []
-    for p in sorted(glob.glob(os.path.join(raw, "rt", "D*.log"))):
+    for p in sorted(glob.glob(os.path.join(raw, "rt", "D*.log")) + glob.glob(os.path.join(raw, "rt_m64", "D*.log"))):
         if not re.fullmatch(r"D[0-9.]+\.log", os.path.basename(p)):
             continue
         lines = open(p).read().splitlines()
@@ -104,7 +104,7 @@ def build(raw):
     for r in rt:
         other = [abs(mp.mpf(r["Delta"]) - mp.mpf(o["Delta"])) for o in rt if o["D"] == r["D"] and o["M"] != r["M"]]
         table.append(dict(solution=3, D=r["D"], Delta=r["Delta"], form="RT", M=r["M"],
-                          error=f"{max(other):.3e}" if other else "", constraint=r["constraint"], seconds=f"{r['seconds']:.0f}"))
+                          error=f"{float(max(other)):.3e}" if other else "", constraint=r["constraint"], seconds=f"{r['seconds']:.0f}"))
     table.sort(key=lambda t: (-float(t["D"]), t["form"], t["M"]))
     return table
 
