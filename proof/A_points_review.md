@@ -92,3 +92,34 @@ inequality and Δ from those parts.
 At D = 175 it also reads the bound of every column that `nk_point.py` computed, recorded by `dump`, which runs that
 program unchanged. It checks that no column j ≤ J+1, μ ≤ M₂ is missing, that the printed maxima are theirs, and that
 each sample column lies below its own recorded bound.
+
+## 4. The rerun at D = 175
+
+`nk_point.py` with the settings of the run under review, on an Apple M3, one thread, at main's file:
+
+```sh
+cd solver/inner_conv
+python3 nk_point.py d175.json 175 76 31 --M2=141 --d1=28 --Jc=130 --Mc=71 --rho=41/1024 --goal=1e-27 --save=OUT.json
+```
+
+`d175.json` is the start the certificate was made from (folder `I361-box4-win2` of the raw-data repository).
+
+It closes and exits 0 (1351 s, peak memory 5.5 GB). With carriage returns removed from the stored log, every line
+after the first is the same but for the times. The first line differs in the hash of `nk_point.py` and in the paths.
+The saved center is byte for byte the stored one (sha256 688252905bc8a59e…).
+
+So the run is reproduced, with the same interval Δ(175) = 1.702296195606 ± 3.45×10⁻¹³. This repeats the certificate's
+own code and arithmetic. It is no independent check of them.
+
+## 5. The full solver's rows
+
+`review_points_89.py delta` compares 2π/ω of each saved center with the row of `hp/data/delta_all.csv` at that D, both
+in exact decimals. The rows come from `hp/`, which shares no code with `nk_point.py`.
+
+| D | the row's Δ | row − center | the radius allows | row − printed Δ | printed ± |
+|---|---|---|---|---|---|
+| 175 | 1.702296195606189383303025 | 1.8×10⁻²⁷ | 1.6×10⁻¹³ | 1.9×10⁻¹³ | 3.45×10⁻¹³ |
+| 150 | 1.711867026613914795203557 | 2.6×10⁻²⁷ | 3.8×10⁻¹³ | −8.5×10⁻¹⁴ | 4.63×10⁻¹³ |
+
+Both rows lie inside the certified intervals, and both runs exit 0. With `--mutate=shift`, which moves the center's ω
+by 10⁻¹⁰, each exits 1.
