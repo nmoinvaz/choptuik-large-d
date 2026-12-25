@@ -9,19 +9,25 @@ The plane system (S1, S3) of the note, in the variables y = 1 + w and χ = 1 −
 
 The solution of the center starts (y → ∞) with 0 < χ < 1/y, and y decreases to 1 at the cone (w = 0).
 
-* `fld_eq`: `fld` is −(the plane system's right side) in the variables w, ψ.
+* `fld_eq`: `fld` is −(the plane system's right side) in the variables w, ψ. `br_pos`: the bracket is positive for
+  y > 1 (w > 0) when κ ≥ 0.
 * `pos_of_transversal`: a function on [a, b] with f(b) > 0 and f′ < 0 wherever f = 0 stays positive on [a, b]
   (the one-sided barrier argument, by the supremum of the set where f ≤ 0).
-* `cone_invariant`: for κ ≥ 0, N > 0, 1 < a, and a solution χ of dχ/dy = `fld` on [a, b] with 0 < χ(b) and
-  b χ(b) < 1: 0 < χ(y) and y χ(y) < 1 for every y in [a, b] (the curve χ = 1/y has dχ/dy = 0 > −1/y² there).
-  `cone_invariant_Ioc` is the same on (1, b]: the solution stays in the cone down to w = 0.
-* `psi_to_zero`: with (S4), ψ² < 2 w (1 − ψ), the solution ends in the point (w, ψ) = (0, 0) (`psi_tendsto`).
-* `br_pos`: the bracket is positive for w > 0, so `fld` is the field on the whole cone.
+* `cone_invariant_gen`, `cone_invariant`, `cone_invariant_Ioc`: for κ ≥ 0, N > 0 and a solution χ of dχ/dy = `fld` with
+  0 < χ(b) and b χ(b) < 1: 0 < χ(y) and y χ(y) < 1 for every y in [a, b], 1 < a, and on (1, b] (the curve χ = 1/y has
+  dχ/dy = 0 > −1/y² there, and χ = 0 has dχ/dy < 0).
+* `cone_exists`, `cone_unique`, `cone_exists_Ioc`: for κ ≥ 0, N > 0 and a start 0 < χ(b), b χ(b) < 1 there is a solution
+  on [a, b] for every 1 < a ≤ b (Picard–Lindelöf for the field clamped to the strip 0 ≤ χ ≤ 1/y, which the barrier
+  argument shows is not used); two solutions in the cone with one value at b agree; so one solution exists on all of
+  (1, b], that is, for every w > 0: the solution exists down to w = 0.
+* `psi_tendsto`: with (S4), ψ² < 2 w (1 − ψ), the solution ends in the point (w, ψ) = (0, 0).
+* `q_pos`: from (S2), x q′ = (n − 1 + q)(P − q) with P = p² + m² > 0, q > 0 on [a, b] when q(a) > 0.
 
-Not in Lean here: the existence of the center's solution (a series in x) with 0 < χ < 1/y at the start, and
-(S4) as a consequence of q > 0 (the identity of S4 is `DSS/EchoFreeAlgebra.lean`); each is a hypothesis of the statements
-above (`h0`, `h1`, `hS4`). Controls: a start above the barrier leaves the cone (`cone_control`), and the transversality
-is false for a barrier that is a solution (`transversal_control`).
+Not in Lean here: the existence of the center's solution (a series in x) with 0 < χ < 1/y at the start (`h0`, `h1` of
+the statements above, a start at some y = b far from 1), and q(a) > 0 for small a (`hq` of `q_pos`); S4's identity is in
+`DSS/EchoFreeAlgebra.lean` and its use here is the hypothesis `hS4` of `psi_tendsto`. Controls: the sign of the
+transversality condition (`transversal_control`), q(a) ≥ 0 in place of q(a) > 0 (`q_pos_control`), and ψ → 0 without
+(S4) (`psi_tendsto_control`).
 -/
 
 namespace DSS.EchoFreeCone
