@@ -302,7 +302,8 @@ def certify_interval(P, cheb, lo, hi, r, N, Le, mut=None, reach=True):
     eu = e.upper(); e1 = up(eu / (1 - eu))
     n = dict(e=eu, rho=rho, e1=e1, nY=cn["nY"], nZ=cn["nZ"], nE=cn["nE"], nc=cn["nc"], mY=cn["mY"])
     n["nP"] = (cn["nY"] ** 2 + eu * rho * cn["nZ"] ** 2) / 2
-    mc = cc.column_c(n, n["mY"])
+    try: mc = cc.column_c(n, n["mY"])
+    except SystemExit: return None
     res = cc.verified(r, n, mc, None)
     if res is None: return None
     (a, z, p, ee), margin = res

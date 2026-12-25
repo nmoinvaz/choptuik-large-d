@@ -195,14 +195,14 @@ double-double value. What the issue still lacks:
 
 ## 6. The cone condition over the whole range D ≥ 200 (#89, P10 and P12)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-25. Code `solver/inner_conv/cone_range.py`, data
-`data/cone_range.csv` and `data/cone_range_nodes.csv`. The program has no independent review yet.
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-25. Code `solver/inner_conv/cone_range.py`
+(no independent review yet), data `data/cone_range.csv` and `data/cone_range_nodes.csv`.
 
-**Verdict.** For every real e in (0, 1/198], that is every real D ≥ 200, and every solution in the ball of its box (table),
-sup |c| ≤ m ≤ 1.5376 and e m² ≤ 0.011661 < ρ = 41/1024 = 0.040039 (ρ/(e m²) ≥ 3.43), and |Y(0, 1)| ≥ 2.719. So the theorem of
-[A_all_spacetime.md](A_all_spacetime.md) 5 applies to the whole family D ≥ 200, *conditional* on (H) and (H₂) there. The numbers
-are *certified*: each bound is a python-flint ball (0.9.0, FLINT 3.6.0, 100 bits). Trusted: `cone_range.py` and the four rows of
-[A_finite_D_review.md](A_finite_D_review.md) 3 (*proved* by hand).
+**Verdict.** For every real e in (0, 1/198], that is every real D ≥ 200, and every solution in the ball of its box
+(table), sup |c| ≤ m ≤ 1.5376 and e m² ≤ 0.011661 < ρ = 41/1024 = 0.040039 (ρ/(e m²) ≥ 3.43), and |Y(0, 1)| ≥ 2.719. So
+the theorem of [A_all_spacetime.md](A_all_spacetime.md) 5 applies to the whole family D ≥ 200, *conditional* on (H) and
+(H₂) there. The numbers are *certified*: each bound is a python-flint ball (0.9.0, FLINT 3.6.0, 100 bits). Trusted:
+`cone_range.py` and the four rows of [A_finite_D_review.md](A_finite_D_review.md) 3 (*proved* by hand).
 
 | box | e | D | r (join log) | largest m | largest e m² | least ρ/(e m²) | least \|Y(0, 1)\| | holds up to r = |
 |---|---|---|---|---|---|---|---|---|
@@ -211,46 +211,45 @@ are *certified*: each bound is a python-flint ball (0.9.0, FLINT 3.6.0, 100 bits
 | 3 | [13/10000, 21/6250] | 299.6 to 771.2 | 2.71×10⁻¹³ | 1.53450 | 7.8296×10⁻³ | 5.114 | 2.7224 | 0.10 |
 | 4 | [21/6250, 1/198] | 200 to 299.6 | 7.11×10⁻¹³ | 1.52558 | 1.16603×10⁻² | 3.434 | 2.7274 | 0.058 |
 
-**Which ball.** Boxes 1 to 3 are the later runs with the radii of their join logs, not the older records `data/nk_box1.json` to
-`nk_box3.json` (6.14×10⁻¹³, 3.35×10⁻¹¹, 2.45×10⁻¹²); box 4 is `nk_box4.json`. The program takes 1.01 r (the log prints three
-digits). The test holds up to the last column, so a solution of another ball within that distance of these centers is covered
-too. The older polynomials were not at hand: that the two runs hold the same solution is not checked here.
+**Which ball.** Boxes 1 to 3 are the later runs (radii of their join logs; the program takes 1.01 r), not the older
+records `data/nk_box1.json` to `nk_box3.json` (6.14×10⁻¹³, 3.35×10⁻¹¹, 2.45×10⁻¹²); box 4 is `nk_box4.json`. The test
+holds up to the last column, so any solution within that distance of these centers is covered. That the two runs hold
+one solution is not checked.
 
-**Derivation.** (1) *An interval of e.* Each box is cut into 32 intervals (widths 1.6×10⁻⁵ to 6.4×10⁻⁵), e a ball on each. The rows of
-`c_change_89.py` have nonnegative coefficients in e, e₁ = e/(1 − e) and the norms, so a vector verified at the upper end of an
-interval holds on all of it. The norms of the center are balls over it, from Y(e) and ω(e) as Chebyshev sums.
-(2) *The center's fields*, by `cone_range.py` alone (it does not read the samples' norms n). Φ(E)_p depends on E_q, q < p, only, so
-E is the one formal series. c = exp(IE), Z = B(cY), P and E are made power by power in a window of 100 powers and |μ| ≤ 64: a
-field is the window plus a bound of the norm of the rest (a product's coefficients outside the window are known and their norms
-added; a factor's remainder enters through the norms). With E₀ the midpoint of E, d = ‖Φ(E₀) − E₀‖ (radii, remainders, and the
-powers above 100: at most x^−101 times the norm at radius xρ, by the exponential majorant, x from 1.05 to 1.6) and q the
-Lipschitz constant of Φ on ‖E − E₀‖ ≤ ε, using ‖B‖ ≤ 1/ρ and ‖I‖ ≤ ρ/2: q = dp(1 + e₁ρ nE) + e₁ρ(nP + 2nE), dp = eρ nZ nc nY/2,
-nP = (nY² + eρ nZ²)/2. If q < 1 and d + qε ≤ ε, the center's E is within ε of E₀ (ε ≤ 0.11, q ≤ 0.205 here); nc ≤ ‖c₀‖e^{ρε/2}.
-(3) *The change in the ball, with no continuity along a segment* (finding 2 of [A_finite_D_close_review.md](A_finite_D_close_review.md)).
-Let ‖ΔY‖ + |Δω| ≤ r and E any point of ‖E − Ē‖ ≤ v_ε. The rows, read as bounds of the fields at (E, x), give ‖Δc‖ ≤ nc expm1(ρ v_ε/2)
-< v_a, then ‖ΔZ‖ < v_z, ‖ΔP‖ < v_p, and ‖Φ_x(E) − Ē‖ < v_ε since Φ_x̄(Ē) = Ē. So Φ_x maps that ball into itself, and q at nc + v_a,
-nZ + v_z, nE + v_ε, nY + r is below 1 (at most 0.205): Banach gives a fixed point, which is the E of x since the formal E is unique.
-Then sup |c| ≤ ‖c‖ ≤ nc + v_a = m. (4) |Y(0, 1)| ≥ |Ȳ(0, 1)| − r, from the ball of Ȳ(0, 1) over the interval.
+**Derivation.**
+- *An interval of e.* Each box is cut into 32 intervals (widths 1.6×10⁻⁵ to 6.4×10⁻⁵), e a ball on each. The rows of
+  `c_change_89.py` have nonnegative coefficients in e, e₁ = e/(1 − e) and the norms, so a vector verified at the upper
+  end holds on the interval.
+- *The center's fields*, by `cone_range.py` alone (it does not read the samples' norms). Φ(E)_p uses E_q, q < p, only,
+  so E is the one formal series. c, Z, P and E are made power by power in a window of 100 powers and |μ| ≤ 64, each with
+  a bound of the norm of what it does not hold (powers above 100: at most x^−101 times the norm at radius xρ, by the
+  exponential majorant). With E₀ the midpoint, d = ‖Φ(E₀) − E₀‖ and q the Lipschitz constant of Φ on ‖E − E₀‖ ≤ ε (‖B‖ ≤
+  1/ρ, ‖I‖ ≤ ρ/2): q < 1 and d + qε ≤ ε put the center's E within ε of E₀ (ε ≤ 0.11, q ≤ 0.205 here), and nc ≤
+  ‖c₀‖e^{ρε/2}.
+- *The change in the ball, with no continuity along a segment* (finding 2 of
+  [A_finite_D_close_review.md](A_finite_D_close_review.md)). Let ‖ΔY‖ + |Δω| ≤ r and E any point of ‖E − Ē‖ ≤ v_ε. The
+  rows, read as bounds of the fields at (E, x), give ‖Δc‖ ≤ nc expm1(ρ v_ε/2) < v_a, ‖ΔZ‖ < v_z, ‖ΔP‖ < v_p, and ‖Φ_x(E)
+  − Ē‖ < v_ε, since Φ_x̄(Ē) = Ē. So Φ_x maps that ball into itself, and q at nc + v_a, nZ + v_z, nE + v_ε, nY + r is
+  below 1: a fixed point, the E of x, since the formal E is unique. So sup |c| ≤ nc + v_a = m.
+- |Y(0, 1)| ≥ |Ȳ(0, 1)| − r, from the ball of Ȳ(0, 1) over the interval.
 
-**e → 0, and which D.** e m² ≤ 2.365 e on every box, so ρ/(e m²) ≥ 0.01694 (D − 2): the margin grows without limit. The theorem claims
-nothing at e = 0, so the cases are every real D ≥ 200 and none at D = ∞. For integer D the theorem gives a spacetime of dimension D.
-For a real D that is not an integer there is no manifold: the result is a solution of the equations of spherical symmetry
-(Hamiltonian, slicing, momentum and wave, [A_all_spacetime.md](A_all_spacetime.md) 1) with n = D − 2 a real parameter, on Ω_ρ,
-discretely self-similar, regular at the center, smooth across its past light cone, singular at (0, 0).
+**e → 0, and which D.** e m² ≤ 2.365 e on every box, so ρ/(e m²) ≥ 0.01694 (D − 2). The theorem claims nothing at e = 0:
+the cases are every real D ≥ 200 and none at D = ∞. For integer D the theorem gives a spacetime of dimension D. For real
+D that is not an integer there is no manifold: the result is a solution of the equations of spherical symmetry
+(Hamiltonian, slicing, momentum and wave, [A_all_spacetime.md](A_all_spacetime.md) 1) with n = D − 2 a real parameter,
+on Ω_ρ, with the properties 1 to 4 of its theorem.
 
-**Checks.** `nodes`: at all 190 nodes my ‖c‖ + a is below the samples' n[1] (ratio 0.9988 to 0.99995; theirs is raised for the
-neighborhood), and ‖Y‖, ‖Z‖, ‖E‖ too. `single`: my ‖c‖ at D = 10⁵, 10⁴, 1000, 300 is 1.536705695, 1.536317450, 1.532498460, 1.523103535
-against section 2's 1.536706, 1.536317, 1.532498, 1.523104. `planted`: the float64 FFT solver of `c_change_89.py` at D = 200 gives
-‖c‖ = 1.516985483 against my 1.516985483 (1.9×10⁻¹⁰ above), and at r′ = 10⁶ r every |Δc| is at most 0.07 of my a. The defect of
-Y = A(cZ) at 3 points per box is below 6.1×10⁻¹². Controls, each exit 1: `--mutate=cone` (m × 3), `dropsub` (an interval left out), `wrongbox`
-(box 3's polynomial for box 4: defect 0.086), `planted --rscale=1e6 --mutate=nochange`, `nodes --mutate=cone`. Shared with the earlier
-programs: the equations, ρ, the polynomials, python-flint, the four rows. Not shared: the code that makes the fields and norms.
+**Checks.** `nodes`: at all 190 nodes my ‖c‖ + a is below the samples' n[1] (ratio 0.9988 to 0.99995; theirs is raised
+for the neighborhood), and ‖Y‖, ‖Z‖, ‖E‖ too. `planted`: `c_change_89.py`'s float64 FFT solver at D = 200 gives ‖c‖ =
+1.516985483, mine 1.516985483 (1.9×10⁻¹⁰ above), and at r′ = 10⁶ r every |Δc| is at most 0.07 of my a. The defect of Y =
+A(cZ) at 3 points per box is below 6.1×10⁻¹². Controls, each exit 1: `--mutate=cone`, `dropsub`, `wrongbox` (defect
+0.086), `nodes --mutate=cone`, `planted --mutate=nochange`.
 
-**How low could it go** (*numerical evidence*). ‖c‖ at the 190 nodes, fitted by a polynomial in e (degrees 2 to 4, double-double least
-squares, residual 8×10⁻⁶ to 5×10⁻⁹), meets e‖c‖² = ρ at D = 56.4 to 56.8 (degree 1: 55.4; at e = 0, n = ‖c‖²/ρ = 59.0, D = 61.0). The spread is
-over the degree. It is a 3.6-fold extrapolation in e of a bound of sup c (1.2 at D = ∞), and no claim below D = 200.
+**How low could it go** (*numerical evidence*). Polynomials in e (degrees 2 to 4, residual 8×10⁻⁶ to 5×10⁻⁹) through ‖c‖
+at the 190 nodes meet e‖c‖² = ρ at D = 56.4 to 56.8 (spread over the degree; at e = 0, n = ‖c‖²/ρ = 59.0, D = 61.0). It
+is a 3.6-fold extrapolation in e of a bound of sup c, and no claim below D = 200.
 
-**Commands**, from `solver/inner_conv`, IN holding each box's `poly.json`, join log and (for `nodes`) samples:
-`python3 cone_range.py run --sub=32 --csv=data/cone_range.csv --box=1,0,1/2000,IN/box1/poly.json,IN/box1/join33.log ...` (boxes 2 to 4 as in the
-table; 6 minutes on 4 processes), `... nodes --csv=data/cone_range_nodes.csv --box=1,...,IN/box1/samples,33 ...` (K = 41, 61, 55; 12 minutes),
-`... fit --csv=data/cone_range_nodes.csv`, `... planted --box=4,... --at=1/200 --rscale=1e6`.
+**Commands**, from `solver/inner_conv`, IN holding each box's `poly.json`, join log and samples:
+`python3 cone_range.py run --sub=32 --csv=data/cone_range.csv --box=1,0,1/2000,IN/box1/poly.json,IN/box1/join33.log ...`
+(boxes 2 to 4 alike; 6 minutes), `nodes --csv=data/cone_range_nodes.csv` with `--box=...,IN/box1/samples,33` (12
+minutes), `fit --csv=data/cone_range_nodes.csv`.
