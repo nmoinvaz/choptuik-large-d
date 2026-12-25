@@ -560,6 +560,11 @@ class Left:
         return hi, lo, parts
 
 
+def peak_GB():
+    import resource, sys
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1e9 if sys.platform == "darwin" else 1e6)
+
+
 class BlockDD:
     """the block's matrix in double-double, its approximate inverse A as a pair of float64 matrices, v, the column norms
     of I - A DF and the bound of what those norms miss"""
@@ -571,7 +576,7 @@ class BlockDD:
         for re, im in (cen.Yi, cen.ci):
             assert (re[:, ::-1] == re).all() and (im[:, ::-1] == -im).all(), "the center is not symmetric under mu -> -mu"
         def say(msg):
-            if show: print(f"  dd: {msg} ({time.time() - t0:.0f} s)", flush=True)
+            if show: print(f"  dd: {msg} ({time.time() - t0:.0f} s, peak {peak_GB():.2f} GB)", flush=True)
         s.tables()
         s.assemble(cen.wi)
         say("DF formed")
@@ -591,7 +596,9 @@ class BlockDD:
         Al = None
         if mutate not in ("norefine", "ainv"):
             # the first step solves (I - R) A' = A, which a column of R above 1 does not stop; then A <- A + R A, A a pair
-            A = np.linalg.solve(np.eye(s.C.n) - R, A) if worst > 0.5 else A + R @ A
+            if worst > 0.5:
+                R *= -1; R[np.diag_indices(s.C.n)] += 1; A = np.linalg.solve(R, A)      # I - R in R's memory
+            else: A = A + R @ A
             for it in range(REFINE_MAX):
                 R = None; R, rnd, worst = s.residual_all(A, Al); s.history.append(worst)
                 say(f"after step {it + 1} the largest column is {worst:.3e}")
@@ -689,7 +696,7 @@ class BlockDD:
         g = pick(Gw, lambda a: coefs(a, Y.j, Y.m))
         Dh[:Y.nr, n - 1] = np.concatenate([g[0][0], g[1][0]]); Dl[:Y.nr, n - 1] = np.concatenate([g[0][1], g[1][1]])
         # DF = I - G, and the gauge row Y(0, 1) + Y(0, -1) = 2 a
-        rowmax = np.abs(Dh).max(1)
+        rowmax = np.concatenate([np.abs(Dh[i:i + DD_BLOCK]).max(1) for i in range(0, n, DD_BLOCK)])
         Dh *= -1; Dl *= -1
         d = np.arange(n - 1)
         Dh[d, d], Dl[d, d] = add2((Dh[d, d], Dl[d, d]), (np.ones(n - 1), np.zeros(n - 1)))
@@ -1143,12 +1150,11 @@ def original_radius(b, r):
 
 def check_dd(b):
     """the report of the double-double block and its check by the exact columns; returns (passed, the numbers)"""
-    import resource, sys
     D = b.dd
     good, worst = D.check()
     res = dict(R0max=D.R0max, Rmax=float(D.colR_rep.max()), errmax=float(D.err_rep.max()), rounding=float((D.colR_rep + D.err_rep).max()),
                vmax=float(D.v.max()), check_ok=good, check_worst=worst,
-               peak_GB=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1e9 if sys.platform == "darwin" else 1e6))
+               peak_GB=peak_GB())
     print(f"  dd: |I - A DF| with the float64 inverse {D.R0max:.3e}, with A as used {res['Rmax']:.3e}; bound of what it misses {res['errmax']:.3e}")
     print(f"  dd: rounding part (largest column) {res['rounding']:.3e}, max v {res['vmax']:.3e}, peak {res['peak_GB']:.2f} GB")
     print(f"  dd check {'passes' if good else 'FAILS'} (largest difference/bound {worst:.3e})")
