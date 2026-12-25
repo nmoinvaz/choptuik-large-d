@@ -31,12 +31,13 @@ xm, ym = G.axes(svg, X, Y, W, H, (3.6, 60, "log"), (0, 5.6), "D, number of space
 for m in range(0, 5):
     g = [3.6 * (60 / 3.6) ** (i / 120) for i in range(121)]; c = [(D, rule(D - 2, m)) for D in g]; c = [p for p in c if p[1] < 5.6]
     for (a, u), (b, v) in zip(c, c[1:]): svg.line(xm(a), ym(u), xm(b), ym(v), G.SERIES[1], 1.5)
-svg.line(XI, Y, XI, Y + H, G.GRID); svg.text(XI, Y + H + 15, "∞", 11, anchor="middle")
+svg.line(XI, Y, XI, Y + H, G.GRID); svg.text(XI, Y + H + 18, "∞", 17, anchor="middle")
 for D, L in pts: G.marker(svg, "circle", xm(D), ym(L), G.SERIES[0], f"D = {D:g}, k²N = {L:.6f}")
 for L in inf:
     if L < 5.6: G.marker(svg, "circle", XI, ym(L), G.SERIES[0], f"D = infinity, k²N = {L:.6f}")
 svg.text(xm(9.1), ym(0.5) + 20, "flat cosmology, ½ in every dimension", 11, G.INK)
-G.legend(svg, X + W, 60, [("computed", G.SERIES[0]), ("rule with m = 0 to 4", G.SERIES[1])])
+LX = X + W - 215; G.marker(svg, "circle", LX, 56, G.SERIES[0], "computed"); svg.text(LX + 10, 60, "computed", 11)
+svg.line(LX + 80, 56, LX + 104, 56, G.SERIES[1], 1.8); svg.text(LX + 110, 60, "rule, m = 0 to 4", 11)
 h = G.footnote(svg, ["solver/newmath: no_echo_plane.csv, no_echo_large_D_review.csv, no_echo_modes.csv"], None, [], 500)
 Path(sys.argv[1] if len(sys.argv) > 1 else HERE / "members.svg").write_text(svg.finish(h), encoding="utf-8")
 for D, L in pts:
