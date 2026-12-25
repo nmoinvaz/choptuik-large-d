@@ -43,18 +43,20 @@ field equations are the plane system (S1, S3)
 
   (w(w + 2) + κ(w + ψ)²) dψ/dw = 2N((1 + w)ψ − w).
 
-1. *Reaching the cone.* For each r there is one solution analytic at the center (its series in x; n may be any real
-   number > 1). There y → ∞ and χ = 1 − ψ = (n/(n + 1))/y + O(y^−3), so 0 < χ < 1/y at the start. The bracket is
-   positive for w > 0. Moving inward χ grows, and it cannot meet 1/y, because there dχ/dy = 0 > −1/y². So the solution
-   exists down to w = 0. Also x q′ = (n − 1 + q)(p² + m² − q) (S2), so q > 0, which says ψ² < 2w(1 − ψ) (S4). So ψ → 0
-   as w → 0: the solution ends in the point (0, 0). Also 1 − q > 0, and 1 − q → 1 − Q there (S4), so x is finite at the
-   cone and is an analytic coordinate along any curve that is analytic in w.
-2. *The end point is a node* of the field w′ = bracket, ψ′ = 2N((1 + w)ψ − w), with rates 2 and 2N, N > 1. All curves
-   but two enter it along the slow direction. The exceptional ones are w = κψ²/(4N − 2) + … (S5), and they break ψ² <
-   2w. For N not an integer there are analytic coordinates (ξ, η) in which the field is linear (Poincaré's theorem: both
-   rates have one sign and no monomial is resonant). The slow curves are η = C ξ^N, and only C = 0 is analytic. So the
-   center's solution has a finite C(N), and it is smooth at the cone exactly where C(N) = 0. C is continuous between
-   integers: at a fixed small w the center's solution depends continuously on N, and so do the coordinates.
+1. *Reaching the cone.* For each r there is one solution analytic at the center (its series in x, Briot and Bouquet; the
+   other exponent there is −(n + 1)/2; n may be any real number > 1). There y → ∞ and χ = 1 − ψ = (n/(n + 1))/y +
+   O(y^−3), so 0 < χ < 1/y at the start. The bracket is positive for w > 0. Moving inward χ grows, and it cannot meet
+   1/y, because there dχ/dy = 0 > −1/y². So the solution exists down to w = 0. Also x q′ = (n − 1 + q)(p² + m² − q)
+   (S2), so q > 0, which says ψ² < 2w(1 − ψ) (S4). So ψ → 0 as w → 0: the solution ends in the point (0, 0). Also κ > 0,
+   so 1 − q ≥ 1 − Q > 0 (S4): x is finite at the cone, and it is an analytic coordinate along any curve that is analytic
+   in w.
+2. *The end point is a node* of the field w′ = bracket, ψ′ = 2N((1 + w)ψ − w), with rates 2 and 2N. If N < 1 then ψ goes
+   like w^N and p = bψ/w diverges; from here on N > 1. All curves but two enter it along the slow direction. The
+   exceptional ones are w = κψ²/(4N − 2) + … (S5), and they break ψ² < 2w. For N not an integer there are analytic
+   coordinates (ξ, η) in which the field is linear (Poincaré's theorem: both rates have one sign and no monomial is
+   resonant). The slow curves are η = C ξ^N, and only C = 0 is analytic. So the center's solution has a finite C(N), and
+   it is smooth at the cone exactly where C(N) = 0. C is continuous between integers: at a fixed small w the center's
+   solution depends continuously on N, and so do the coordinates.
 3. *Near an integer k ≥ 2 keep one more term.* The field's monomials ξ^i η^j have the divisors 2i + 2Nj − 2 in the first
    equation and 2i + 2Nj − 2N in the second. For N in a small interval around k all of them stay away from 0 and grow
    like i + j, except 2k − 2N, that of ξ^k in the second. By the theorem of Poincaré and Dulac with a parameter, there
@@ -82,9 +84,11 @@ the right side at j = N = k.
    + 1, has all its indices ≤ j − 2.
 2. *The band.* Suppose 2qi ≤ a_i/a_(i−1) ≤ 6qi for I_0 < i < j, and |a_i| ≤ K(6q)^i i! for i < j (with 2 in place of
    a_1). Then |rest_j/a_(j−1)| ≤ 12q²K²(j − 2)T_j, where T_j = Σ_l 3^l (Σ_(p+s=l) p! s!)(j + 1 − l)!/(j − 1)!, 3 ≤ l ≤
-   2(j + 1)/3. The first two terms are 167.4/(j − 1) and 5.1/(j − 1), the others lie between their end values and add up
-   to less than 41/(j − 1), for j ≥ 300. So T_j < 240/(j − 1), and if 1 + 2880q³K² < 2qJ and J ≥ max(300, 3I_0 + 3) the
-   band holds for all j > J. The script checks the start in ball arithmetic.
+   2(j + 1)/3 and 1 ≤ p, s ≤ j + 1 − l (u is the largest index). Up to l = (j + 2)/2 the inner sum is at most 3.1 (l −
+   1)!, beyond it at most j (j + 1 − l)! (2l − j − 1)!. With these bounds the first two terms are 167.4/(j − 1) and
+   5.1/(j − 1). The others are log-convex in l on each side of (j + 2)/2, so they lie below their end values, and they
+   add up to less than 41/(j − 1), for j ≥ 300. So T_j < 240/(j − 1), and if 1 + 2880q³K² < 2qJ and J ≥ max(300, 3I_0 +
+   3) the band holds for all j > J. The script checks the start in ball arithmetic.
 3. *Small ε.* Up to J everything is continuous in ε. Beyond J put ρ_i = (1 − iε)a_i/a_(i−1), and let K(ε) be the maximum
    over i ≤ J of |a_i|/((6q)^i i!) times (1 − 2ε)(1 − 3ε)...(1 − iε). J is fixed, so K(ε) → K. In the bound of rest_j
    the two smaller indices p, s bring (p − 1) + (s − 1) = l − 2 factors 1/(1 − iε), each with i ≥ 2. The largest index m
