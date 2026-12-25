@@ -55,6 +55,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [L2_C2_REVIEW.md](L2_C2_REVIEW.md) | independent review of c₂ = −λ₁ (#1010) |
 | [L2_MODE.md](L2_MODE.md) | is the ℓ = 2 mode exactly marginal at D = ∞? |
 | [LADDER_BAND.md](LADDER_BAND.md) | The ladder fit's rows in the band D 253 to 260 (#1177 step 3, option C) |
+| [LADDER_LAW.md](LADDER_LAW.md) | A law for the list of echoing solutions at D = ∞ (#1326) |
 | [LARGE_D_BASICS.md](LARGE_D_BASICS.md) | the large-D DSS problem from basics, set against our solver and EEG26b |
 | [LARGE_D_FACTORED.md](LARGE_D_FACTORED.md) | a series formulation of the large-D problem, form S, and what still grows with D (#1088) |
 | [LARGE_D_INNER.md](LARGE_D_INNER.md) | a horizon variable whose rounding does not grow with D (#1090) |
