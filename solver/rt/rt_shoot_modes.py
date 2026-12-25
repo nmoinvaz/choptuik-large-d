@@ -4,8 +4,10 @@
     python3 solver/rt/rt_shoot_modes.py boxes SOLUTION STATE LOG ... [--boxes=solver/rt/data/rt_boxes.csv]
     python3 solver/rt/rt_shoot_modes.py signs SOLUTION STATE LOG [--csv=...]
     python3 solver/rt/rt_shoot_modes.py states SOLUTION STATE ... [--csv=...]
-    python3 solver/rt/rt_shoot_modes.py check [--csv=...] [--bar=1e-9] [--mutate=drop|basis|sign]
+    python3 solver/rt/rt_shoot_modes.py check [--csv=...] [--bar=1e-9] [--mutate=drop|basis|sign|ratio|ring]
     python3 solver/rt/rt_shoot_modes.py zeros STATE FILE [--im=-0.02,0.52] [--cut=1e-9] [--out=VECTORS]
+    python3 solver/rt/rt_shoot_modes.py ring LOG [--count=N] [--mutate=zero]
+    python3 solver/rt/rt_shoot_modes.py ring SOLUTION STATE LOG [--rings=solver/rt/data/rt_rings.csv]
     python3 solver/rt/rt_shoot_modes.py lift STATE VECTORS STATE2 OUT [--real=-0.05]
     python3 solver/rt/rt_shoot_modes.py kinds SOLUTION STATE VECTORS LOG [--csv=...] [--mutate=w]
 
@@ -26,8 +28,9 @@ signs write it, and states fills it in for the rows of the same solution, D, M a
 
 boxes puts the winding boxes of the logs of `rtshoot modes STATE --box=...` into rt_boxes.csv, with the state's poles
 inside (rt_shoot_poles.py). A box closes when its winding number is the table's zeros inside less the poles, and the
-winding's sum is that of the zeros less that of the poles, to 0.005. signs puts the values of a log of --scan=a,b,n into
-the table.
+winding's sum is that of the zeros less that of the poles, to 0.005. Its ratio is the largest |det M / det M' - 1| on the
+boundary, M' formed with a coarser plan of the steps: it compares two plans and bounds no error, but from 0.5 on the plan is too
+coarse and the count says nothing. signs puts the values of a log of --scan=a,b,n into the table, under the same condition.
 
 check, exit 1 when one fails: a gauge row's rate is mu, to the bar at the largest M and to 1e-6 below it; the first
 solution's gamma at its largest M is hp/data/gamma_all.csv's, best row at that D, to that row's error or the bar,
@@ -35,8 +38,10 @@ whichever is larger; the rates of the largest two M of a mode agree to 1e-6; and
 more from each M to the next. A zero that violates the constraint at both M is no mode and is not compared. Every box
 closes, every row's basis is the one the boxes give, and every row has its state's residual. The signs change once at
 each D and M, between the rates next to 0 (the gauge zero), and are the same at every D of one M: an odd number of real
-zeros crossing a rate between two D would change one. A log made with --mutate=coef must fail the second; --mutate=drop
-takes a zero out of a closed box, basis calls a found row winding, and sign turns one sign: each must fail.
+zeros crossing a rate between two D would change one. An ellipse of rt_rings.csv counts the table's zeros and the gauge zeros 0
+and mu inside it, conjugates too, less the state's poles. A log made with --mutate=coef must fail the second; --mutate=drop
+takes a zero out of a closed box, basis calls a found row winding, sign turns one sign, ratio sets a box's to 0.6, and
+ring adds 1 to an ellipse's count: each must fail.
 
 zeros takes FILE of `rtshoot modes STATE --beyn=re,im,a,b,points,columns --out=FILE`, the columns M(rate)^-1 V on an ellipse, and
 gives every zero of det M inside it with its vector, by the contour integrals of W.-J. Beyn (arXiv:1003.1580, Linear Algebra Appl.
@@ -46,6 +51,11 @@ Singular values under 1e-12 of the largest entry of M^-1 V are rounding, so an e
 --out writes the vectors, for `rtshoot modes STATE --vectors=VECTORS --refine=2 --out=REFINED`, whose LOG holds |M v| / |M| |v|.
 A real zero's vector is written as exactly real, so that the refinement forms real matrices, at half the cost.
 Zeros outside the ellipse or --im are dropped; the rates repeat modulo i, so the default holds each once and conjugates apart.
+
+ring reads the determinants a log of `rtshoot modes STATE --beyn=re,0,a,b,points,0` has on an ellipse about a real rate, and counts
+the zeros less the poles inside by the turns of det M's phase, less that of e^p, p a polynomial fitted to ln|det M|. It exits 1
+where the phase turns by a quarter turn or more between two points, where the log's plans are not settled, or where the count is
+not N. --mutate=zero multiplies det M by rate - re, one more zero. With SOLUTION and STATE it puts the count into rt_rings.csv.
 
 lift puts the vectors of STATE with Re rate above --real on STATE2's points of t (the same solution and nodes at another
 M), to start a refinement there.
@@ -75,7 +85,10 @@ BOXES = os.path.join(HERE, "data", "rt_boxes.csv")
 COLS = ["solution", "D", "M", "rate", "rate_im", "mu", "lambda", "lambda_im", "gamma", "kind", "basis", "residual", "constraint", "angle",
         "state_residual", "seconds"]
 BOX_COLS = ["solution", "D", "M", "re0", "re1", "im0", "im1", "winding", "sum", "sum_im", "poles", "poles_sum", "poles_sum_im", "values",
-            "seconds"]
+            "seconds", "ratio"]
+RINGS = os.path.join(HERE, "data", "rt_rings.csv")
+RING_COLS = ["solution", "D", "M", "mu", "re", "a", "b", "points", "count", "poles", "step", "ratio"]
+RATIO = re.compile(r"ratio to a coarser plan within (\S+) of 1")
 SCAN = re.compile(r"scan (\S+) ln\|det\| \S+ sign ([+-])")
 HEAD = re.compile(r"modes: D (\S+) M (\d+) mu (\S+) Delta (\S+)")
 ROW = re.compile(r"from \S+ rate (\S+) (\S+)i, lambda (\S+) (\S+)i, 1/lambda [^,;]+(?:, det (\S+?))?; (\d+) s")
@@ -136,10 +149,12 @@ def add_boxes(sol, state, logs, path):
             if m := HEAD.search(line):
                 head = m
             elif m := BOX.search(line):
-                if m[6] != "resolved" or float(head[1]) != at or abs(float(head[3]) - mu) > 1e-9:
-                    sys.exit(f"{log}: a box that is not resolved, or of another state than {state}")
+                ratio = RATIO.search(line)
+                if m[6] != "resolved" or not ratio or float(head[1]) != at or abs(float(head[3]) - mu) > 1e-9:
+                    sys.exit(f"{log}: a box that is not resolved, has no ratio to a coarser plan, or is of another state than {state}")
                 p = inside(ps, [float(v) for v in m.groups()[:4]])
-                new = [sol, f"{at:.17g}", head[2], *m.groups()[:5], m[7], m[8], str(len(p)), f"{sum(p).real:.6f}", f"{sum(p).imag:.6f}", m[9], m[10]]
+                new = [sol, f"{at:.17g}", head[2], *m.groups()[:5], m[7], m[8], str(len(p)), f"{sum(p).real:.6f}", f"{sum(p).imag:.6f}", m[9], m[10],
+                       ratio[1]]
                 rows = [r for r in rows if [r[k] for k in BOX_COLS[:7]] != new[:7]] + [dict(zip(BOX_COLS, new))]
     rows.sort(key=lambda r: (int(r["solution"]), float(r["D"]), int(r["M"]), float(r["re0"]), float(r["re1"])))
     write(path, BOX_COLS, rows)
@@ -172,12 +187,15 @@ def signs(sol, state, log, path):
     h, z = read(state)
     left = misses(h, z)
     rows = load(path)
-    for line in open(log):
+    text = open(log).read()
+    if len(RATIO.findall(text)) != len(HEAD.findall(text)) or any(float(r) >= 0.5 for r in RATIO.findall(text)):
+        sys.exit(f"{log}: a scan whose determinants differ from those of a coarser plan, or without the comparison")
+    for line in text.splitlines():
         if m := HEAD.search(line):
             here, M, mu = (float(m[1]), int(m[2])) == (h["D"], h["M"]), m[2], m[3]
         elif (m := SCAN.search(line)) and here:
             D = f"{h['D']:.17g}"
-            new = dict.fromkeys(COLS, "") | dict(solution=sol, D=D, M=M, rate=repr(float(m[1])), rate_im="0", mu=mu,
+            new = dict.fromkeys(COLS, "") | dict(solution=sol, D=D, M=M, rate=repr(round(float(m[1]), 12)), rate_im="0", mu=mu,
                                                  kind="det > 0" if m[2] == "+" else "det < 0", basis="sign", state_residual=left)
             rows = [r for r in rows if [r[k] for k in ("solution", "D", "M", "rate", "basis")] != [sol, D, M, new["rate"], "sign"]] + [new]
     save(path, rows)
@@ -198,7 +216,7 @@ def save(path, rows):
     write(path, COLS, rows)
 
 
-def mutated(rows, how):
+def mutated(rows, boxes, rings, how):
     if how == "drop":
         rows.remove(next(r for r in rows if r["basis"] == "winding" and r["kind"] == "physical"))
     elif how == "basis":
@@ -206,8 +224,12 @@ def mutated(rows, how):
     elif how == "sign":
         r = next(r for r in rows if r["basis"] == "sign")
         r["kind"] = {"det > 0": "det < 0", "det < 0": "det > 0"}[r["kind"]]
+    elif how == "ratio":
+        boxes[0]["ratio"] = "0.6"
+    elif how == "ring":
+        rings[0]["count"] = str(int(rings[0]["count"]) + 1)
     elif how:
-        sys.exit(f"--mutate={how}: drop, basis or sign")
+        sys.exit(f"--mutate={how}: drop, basis, sign, ratio or ring")
 
 
 def check_basis(rows, boxes):
@@ -215,9 +237,10 @@ def check_basis(rows, boxes):
     bad = 0
     for b in boxes:
         inside, ok = closes(b, rows)
+        ok &= float(b.get("ratio") or "inf") < 0.5
         bad += not ok
         print(f"solution {b['solution']} D {b['D'][:12]:12s} M {b['M']:>3s} box {b['re0']}..{b['re1']} + ({b['im0']}..{b['im1']})i: winding "
-              f"{b['winding']}, {len(inside)} zeros, {b['poles']} poles{'' if ok else ' FAIL'}")
+              f"{b['winding']}, {len(inside)} zeros, {b['poles']} poles, ratio within {b.get('ratio') or '?'} of 1{'' if ok else ' FAIL'}")
     was = [r["basis"] for r in modes(rows)]
     set_basis(rows, boxes)
     for a, r in zip(was, modes(rows)):
@@ -240,10 +263,32 @@ def check_basis(rows, boxes):
     return bad
 
 
+def in_ring(z, re0, a, b):
+    return ((z.real - re0) / a) ** 2 + (z.imag / b) ** 2 < 1
+
+
+def check_rings(rows, rings):
+    """The number of ellipses whose count is not that of the table's zeros and the gauge zeros inside, less the poles"""
+    bad = 0
+    for g in rings:
+        e = [float(g[k]) for k in ("re", "a", "b")]
+        zeros = [0j, complex(float(g["mu"]))]
+        for r in modes(rows):
+            if (r["solution"], float(r["D"]), r["M"]) == (g["solution"], float(g["D"]), g["M"]):
+                z = complex(float(r["rate"]), float(r["rate_im"]))
+                zeros += [w for w in {z, z.conjugate()} if all(abs(w - v) > 1e-6 for v in zeros)]
+        n = sum(in_ring(z, *e) for z in zeros)
+        ok = int(g["count"]) == n - int(g["poles"]) and float(g["ratio"]) < 0.5 and float(g["step"]) < math.pi / 2
+        bad += not ok
+        print(f"solution {g['solution']} D {g['D'][:12]:12s} M {g['M']:>3s} ellipse about {g['re'][:8]}, {g['a']} by {g['b']}: winding {g['count']}, "
+              f"{n} zeros, {g['poles']} poles, ratio within {g['ratio']} of 1{'' if ok else ' FAIL'}")
+    return bad
+
+
 def check(path, bar, how=None):
-    rows = load(path)
-    mutated(rows, how)
-    bad = check_basis(rows, load(BOXES))
+    rows, boxes, rings = load(path), load(BOXES), load(RINGS)
+    mutated(rows, boxes, rings, how)
+    bad = check_basis(rows, boxes) + check_rings(rows, rings)
     for r in rows:
         if not r["state_residual"]:
             bad += 1
@@ -463,6 +508,43 @@ def kinds(sol, state, path, log, out, mutate):
         save(out, rows)
 
 
+def ring(log, count=None, mutate=None, sol=None, state=None, path=RINGS, deg=6):
+    text = open(log).read()
+    a = np.array([[float(v) for v in m] for m in re.findall(r"^  at (\S+) (\S+)i ln\|det\| (\S+) arg (\S+)$", text, re.M)])
+    ratio = re.search(r"within (\S+) of 1", text)
+    z, ln, arg = a[:, 0] + 1j * a[:, 1], a[:, 2], a[:, 3]
+    mid = (z.real.max() + z.real.min()) / 2
+    if mutate == "zero":
+        ln, arg = ln + np.log(abs(z - mid)), arg + np.angle(z - mid)
+    # the points run counterclockwise over the upper half; the lower half has the conjugate values
+    low = z.imag > 0
+    z, ln, arg = (np.concatenate([v, w[low][::-1]]) for v, w in ((z, z.conj()), (ln, ln), (arg, -arg)))
+    u = ((z - mid) / abs(z - mid).max())[:, None] ** np.arange(deg + 1)
+    p = np.linalg.lstsq(u.real, ln, rcond=None)[0]
+    g = arg - (u @ p).imag
+    step = np.angle(np.exp(1j * (np.roll(g, -1) - g)))
+    turns = step.sum() / (2 * math.pi)
+    ok = ratio and float(ratio[1]) < 0.5 and abs(step).max() < math.pi / 2 and count in (None, round(turns))
+    print(f"{len(z)} points about {mid:.4g}: {round(turns)} zeros less poles ({turns:.6f} turns), at most {abs(step).max():.2f} rad between two "
+          f"points, ratio to a coarser plan {ratio[1] if ratio else 'missing'}: {'ok' if ok else 'FAILED'}")
+    if not ok:
+        sys.exit(1)
+    if state:
+        from rt_shoot_poles import inside, poles
+        ps, at, mu = poles(state)
+        h = HEAD.search(text)
+        if float(h[1]) != at or abs(float(h[3]) - mu) > 1e-9:
+            sys.exit(f"{log}: another state than {state}")
+        # the points lie half a step off the ends of the axes
+        c = math.cos(math.pi / len(z))
+        e = [round(float(v), 9) for v in (mid, (z.real.max() - mid) / c, z.imag.max() / c)]
+        n = sum(in_ring(p, *e) for p in inside(ps, [e[0] - e[1], e[0] + e[1], -e[2], e[2]]))
+        new = [sol, f"{at:.17g}", h[2], h[3], *map(repr, e), str(len(z)), str(round(turns)), str(n), f"{abs(step).max():.2f}", ratio[1]]
+        rows = [r for r in load(path) if [r[k] for k in RING_COLS[:7]] != new[:7]] + [dict(zip(RING_COLS, new))]
+        rows.sort(key=lambda r: (int(r["solution"]), float(r["D"]), int(r["M"]), float(r["re"]), float(r["a"])))
+        write(path, RING_COLS, rows)
+
+
 def main():
     pos = [a for a in sys.argv[1:] if not a.startswith("--")]
     kw = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--"))
@@ -470,6 +552,10 @@ def main():
         add(pos[1], pos[2:], kw.get("csv", CSV))
     elif pos[:1] == ["zeros"] and len(pos) == 3:
         zeros(pos[1], pos[2], [float(v) for v in kw.get("im", "-0.02,0.52").split(",")], kw.get("out"), float(kw.get("cut", 1e-9)))
+    elif pos[:1] == ["ring"] and len(pos) == 2:
+        ring(pos[1], int(kw["count"]) if "count" in kw else None, kw.get("mutate"))
+    elif pos[:1] == ["ring"] and len(pos) == 4 and not kw.get("mutate"):
+        ring(pos[3], sol=pos[1], state=pos[2], path=kw.get("rings", RINGS))
     elif pos[:1] == ["lift"] and len(pos) == 5:
         lift(*pos[1:], float(kw.get("real", -0.05)))
     elif pos[:1] == ["kinds"] and len(pos) == 5:
