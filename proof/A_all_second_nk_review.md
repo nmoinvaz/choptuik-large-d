@@ -145,6 +145,6 @@ sum is a multiple of a power of two below 2⁵³; γ(n+8) covers the rounded one
 or a reduced-precision kernel; OpenBLAS 0.3.34 (numpy 2.5, here) and Accelerate are classical; threads that split the
 inner dimension only change the tree. On python-flint/FLINT (arb balls at 700 bits for α, β, ρ and the centre's
 products; the `acb_poly` convolutions and the radii assertion) and on multidouble's `two_sum`, `two_prod` (exact, tested
-on 3000 pairs), `dd_add` (≤ 1.4·2⁻¹⁰⁶ of the operands) and `dd_matvec` (1.4×10⁻³² of the absolute sum), through `md`.
+on 3000 pairs), `dd_add` (≤ 1.4·2⁻¹⁰⁶ of the operands) and `dd_matvec` (2.6×10⁻³² of the absolute sum), through `md`.
 Not checked here: the window, far and Y0 parts, `nk_point.py`, `nk_fixed.py`, `nk_cert.py`. The review adds to §8: DF is
 the derivative of A_all.md §2 (second implementation); the real form and the rounding bound hold as in sections 1 and 2.

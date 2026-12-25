@@ -98,6 +98,10 @@ def md_check(mutate=None, N=3000, seed=11):
     for i in range(N):
         if F(float(s_[i])) + F(float(e_[i])) != F(float(x[0][i])) + F(float(y[0][i])): bad += 1
         if F(float(p_[i])) + F(float(q_[i])) != F(float(x[0][i])) * F(float(y[0][i])): bad += 1
+    x2, y2 = rdd(N), rdd(N); a2 = ns.add2(x2, y2); worst_add2 = 0.0
+    for i in range(N):                                              # dd_add on operands of unrelated size (no cancellation)
+        ex = F(float(x2[0][i])) + F(float(x2[1][i])) + F(float(y2[0][i])) + F(float(y2[1][i]))
+        worst_add2 = max(worst_add2, float(abs(F(float(a2[0][i])) + F(float(a2[1][i])) - ex) / (abs(F(float(x2[0][i]))) + abs(F(float(y2[0][i]))))))
     a = ns.add2(x, y); m = ns.mul2(x, y)
     for i in range(N):
         X = F(float(x[0][i])) + F(float(x[1][i])); Y = F(float(y[0][i])) + F(float(y[1][i]))
@@ -109,6 +113,7 @@ def md_check(mutate=None, N=3000, seed=11):
         ex = sum((F(float(A[i, j])) + F(float(Al[i, j]))) * (F(float(v[j])) + F(float(vl[j]))) for j in range(k)); ab = sum(abs(F(float(A[i, j]) * float(v[j]))) for j in range(k))
         wv = max(wv, float(abs(F(float(h[i])) + F(float(l[i])) - ex) / ab))
     lim_add, lim_mul = (2.0 ** -98 if mutate != "eps" else 2.0 ** -108), (2.0 ** -98 if mutate != "eps" else 2.0 ** -108)
+    worst_add = max(worst_add, worst_add2)
     print(f"multidouble: two_sum/two_prod inexact {bad}; dd_add error/(|x|+|y|) {worst_add:.2e} ({worst_add / 2.0 ** -106:.2f} 2^-106); "
           f"mul2 relative error {worst_mul:.2e} ({worst_mul / 2.0 ** -106:.2f} 2^-106); dd_matvec error/abs sum {wv:.2e}; limit {lim_add:.2e}")
     return bad == 0 and worst_add <= lim_add and worst_mul <= lim_mul and wv <= 2.0 ** -90
@@ -342,12 +347,13 @@ def to_real_columns(eq, L, cols_c, reps, mutate=None):
     return out, imax
 
 
-def complex_norms(Rf, L, kind="plus"):
+def complex_norms(Rf, L, kind="plus", only=None):
     """weighted complex l1 norms of the columns e_(j, mu) (the program's representatives) of the real matrix Rf (n x n,
     already weighted): e(+mu) has a = 1/2, b = 1/(2i); e(-mu) has a = 1/2, b = -1/(2i); e(0) has a = 1; then U on the result"""
     n = L.n; out = np.zeros(L.nrep); sign = 1 if kind == "plus" else -1
     pairs = [(k, L.ia[k], L.ib.get(k)) for k in L.reps]
     for t, (k, ia, ib) in enumerate(pairs):
+        if only is not None and t not in only: continue
         if ib is None: y = Rf[:, ia].astype(complex)
         else: y = 0.5 * Rf[:, ia] + sign * (1 / (2j)) * Rf[:, ib]
         tot = 0.0
@@ -449,7 +455,7 @@ def compare(centre, blk, ncols, keep, module, mutate, kap=(5.0, 4.0, 16.0), Jw=1
         say(f"rows {i0}..{rows[-1]} of A times DF")
     say(f"largest radius of an entry of R: {rad:.2e}")
     # the weights in A are the program's own (kappa on c rows and columns); Vm was weighted with mine, so a disagreement shows in R
-    mine_p, mine_m = complex_norms(Rf, L, "plus"), complex_norms(Rf, L, "minus")
+    selset = set(sel); mine_p, mine_m = complex_norms(Rf, L, "plus", selset), complex_norms(Rf, L, "minus", selset)
     # program: columns of the representatives in its order
     prog_R, prog_e = D.colR_rep, D.err_rep
     ok = True; worst_under = 0.0; worst_over = 0.0; rows_out = []
@@ -465,9 +471,9 @@ def compare(centre, blk, ncols, keep, module, mutate, kap=(5.0, 4.0, 16.0), Jw=1
     if out: np.savez(out + ".npz", sel=sa, mine=mm, colR=prog_R[sa], err=prog_e[sa], v=D.v[sa])
     # v: the weighted complex column norms of A (Ah + Al) found here, against the program's v (which feeds every window class)
     Af = D.A + (D.Al if D.Al.shape[0] > 1 else 0.0)
-    vmine = np.maximum(complex_norms(Af, L, "plus"), complex_norms(Af, L, "minus")); vprog = D.v
+    vmine = np.maximum(complex_norms(Af, L, "plus", selset), complex_norms(Af, L, "minus", selset)); vprog = D.v
     v_under = float(np.max(vmine[sel] / vprog[sel]))
-    say(f"largest (my column norm of A) / (the program's v) over the compared columns: {v_under:.12f}; largest mine {vmine.max():.4e}, program's {vprog.max():.4e}")
+    say(f"largest (my column norm of A) / (the program's v) over the compared columns: {v_under:.12f}; largest mine {vmine[sel].max():.4e}, program's {vprog[sel].max():.4e}")
     say(f"largest R norm found here {max(mine_p[sel].max(), mine_m[sel].max()):.3e}")
     say(f"columns compared {len(sel)}; largest (mine - program's R norm plus bound) {worst_under:.3e}; largest (program's - mine) {worst_over:.3e}; "
         f"largest relative difference between my e(+mu) and e(-mu) norms {pairs_ok:.2e}")
