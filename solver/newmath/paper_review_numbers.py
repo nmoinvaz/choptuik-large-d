@@ -14,7 +14,7 @@ from flint import acb, arb, ctx
 
 import paper_review_members as M
 
-ctx.prec = 200
+ctx.prec = 300
 B = 0.91026
 MUT = "eps" if "--mutate" in sys.argv else ""
 what = [a for a in sys.argv[1:] if a in ("rule", "inf", "zeros", "phase")] or ["rule", "inf", "zeros", "phase"]
