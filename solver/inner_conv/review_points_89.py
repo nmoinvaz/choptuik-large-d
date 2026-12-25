@@ -450,20 +450,6 @@ def check(argv, kw):
     test("center", odd and asym < 1e-30 and up(gauge) < 1e-30, f"odd harmonics {odd}, |Y(-mu) - conj Y(mu)| {asym:.1e}, gauge {up(gauge):.1e}")
     if MUTATE == "shift": Y[3][1] = Y[3][1] + arb("1e-10"); Y[3][-1] = Y[3][-1] + arb("1e-10")
     pr = printed(log)
-    say(f"D {D} J {J} M {M} M2 {M2}, center to power {len(Y) - 1}; fields to power {N}, harmonics {L}")
-    F = Fields(Y, w, e, rho)
-
-    Fblk, Fout, Ftail = F.residual(J, M, Y)
-    say("residual done; omega's column")
-    om = Column(F, 0, None, powers=N); Kw, om_out, om_rem = om.split(J, M)
-    say("block matrix")
-    K = block_matrix(F, J, M)
-    Kwm, Kwr = as_floats(Kw)
-    X = Inverse(K, Kwm, J, M); say(f"inverse of the block: {X.n + 1}, largest column of |X| {X.col:.2e}")
-    Fm, Fr = as_floats(Fblk); R_blk, R_err = X.apply(Fm, Fr, float(gauge.real.mid()) + 1j * float(gauge.imag.mid()))
-    R = R_blk + Fout
-    test("residual", R <= pr["R"] * 1.005, f"|X F| <= {R:.3e} (block {R_blk:.3e} of which its error {R_err:.1e}, outside {Fout:.3e}, powers past {N} {Ftail:.1e}); printed R {pr['R']:.2e}")
-
     dmp = np.load(kw["dump"]) if "dump" in kw else None
     if dmp is not None:
         jj, mc, z, inside = (dmp[k] for k in ("jj", "mc", "z", "inside"))
@@ -477,7 +463,23 @@ def check(argv, kw):
             test(f"printed {k}", abs(v - pr[k]) <= 5.1e-5, f"largest recorded {v:.6f}, printed {pr[k]:.4f}")
         each = {(int(a), int(b)): float(v) for a, b, v in zip(jj, mc, z)}
 
-    rows, values = [], {}
+    say(f"D {D} J {J} M {M} M2 {M2}, center to power {len(Y) - 1}; fields to power {N}, harmonics {L}")
+    F = Fields(Y, w, e, rho)
+
+    Fblk, Fout, Ftail = F.residual(J, M, Y)
+    # X is the identity outside the block, so |X F| is at least the residual there
+    test("residual outside the block", Fout <= pr["R"] * 1.005, f"<= {Fout:.3e}; printed R {pr['R']:.2e}")
+    say("residual done; omega's column")
+    om = Column(F, 0, None, powers=N); Kw, om_out, om_rem = om.split(J, M)
+    say("block matrix")
+    K = block_matrix(F, J, M)
+    Kwm, Kwr = as_floats(Kw)
+    X = Inverse(K, Kwm, J, M); say(f"inverse of the block: {X.n + 1}, largest column of |X| {X.col:.2e}")
+    Fm, Fr = as_floats(Fblk); R_blk, R_err = X.apply(Fm, Fr, float(gauge.real.mid()) + 1j * float(gauge.imag.mid()))
+    R = R_blk + Fout
+    test("residual", R <= pr["R"] * 1.005, f"|X F| <= {R:.3e} (block {R_blk:.3e} of which its error {R_err:.1e}, outside {Fout:.3e}, powers past {N} {Ftail:.1e}); printed R {pr['R']:.2e}")
+
+    rows = []
     groups = sample(J, M, M2)
     chosen = [(g, j, mu) for g, cols in zip(("block", "next", "matrices", "far"), groups) for j, mu in cols] + [("omega", 0, None)]
     for i, (group, j, mu) in enumerate(chosen):
