@@ -452,3 +452,28 @@ unbroken DSS.Krawczyk.krawczyk_box rows-1-17-24
 unbroken DSS.Krawczyk.krawczyk_of_check rows-1-17-24
 unbroken DSS.inner_weber_constant rows-1-17-24
 unbroken DSS.two_cpow_neg_half rows-1-17-24
+
+# leanmap Rows 61-63 (#1329), the map F: breaks of the lemmas Van.* and BoxHyp.*, named with an underscore.
+target DSS.NKAlgebra.wrong_Van_add DSS.NKAlgebra.Van.add
+target DSS.NKAlgebra.wrong_Van_Bop DSS.NKAlgebra.Van.Bop
+target DSS.NKAlgebra.wrong_Van_diagA DSS.NKAlgebra.Van.diagA
+target DSS.NKAlgebra.wrong_Van_eq_mul DSS.NKAlgebra.Van.eq_mul
+target DSS.NKAlgebra.wrong_Van_exp_sub DSS.NKAlgebra.Van.exp_sub
+target DSS.NKAlgebra.wrong_Van_integ DSS.NKAlgebra.Van.integ
+target DSS.NKAlgebra.wrong_Van_mono DSS.NKAlgebra.Van.mono
+target DSS.NKAlgebra.wrong_Van_mul DSS.NKAlgebra.Van.mul
+target DSS.NKAlgebra.wrong_Van_Phi_sub DSS.NKAlgebra.Van.Phi_sub
+target DSS.NKAlgebra.wrong_Van_shiftDown DSS.NKAlgebra.Van.shiftDown
+target DSS.NKAlgebra.wrong_Van_smul DSS.NKAlgebra.Van.smul
+target DSS.NKAlgebra.wrong_Van_sub DSS.NKAlgebra.Van.sub
+target DSS.NKAlgebra.wrong_Van_uEl_mul DSS.NKAlgebra.Van.uEl_mul
+target DSS.NKAlgebra.wrong_Van_uMul DSS.NKAlgebra.Van.uMul
+target DSS.NKAlgebra.wrong_Van_zero_order DSS.NKAlgebra.Van.zero_order
+target DSS.NKConcrete.wrong_BoxHyp_boxEncl DSS.NKConcrete.BoxHyp.boxEncl
+target DSS.NKConcrete.wrong_BoxHyp_local_cont DSS.NKConcrete.BoxHyp.local_cont
+
+# instance Instances that Lean counts as theorems, and the ext_iff that @[ext] makes, with no lemma written by hand.
+unbroken DSS.NKAlgebra.Fin1.ext_iff instance
+unbroken DSS.NKAlgebra.Fin1.instNormOneClass instance
+unbroken DSS.NKAlgebra.instCompleteSpaceEOdd instance
+unbroken DSS.NKAlgebra.weight_wt instance

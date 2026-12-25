@@ -371,3 +371,9 @@ variable {ρ : ℝ} [Fact (0 < ρ)]
 #print axioms lemma1
 #print axioms lemma1_of_zero
 end DSS.NKAlgebra
+
+-- instances and the generated ext_iff
+#print axioms DSS.NKAlgebra.Fin1.ext_iff
+#print axioms DSS.NKAlgebra.Fin1.instNormOneClass
+#print axioms DSS.NKAlgebra.instCompleteSpaceEOdd
+#print axioms DSS.NKAlgebra.weight_wt
