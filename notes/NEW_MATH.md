@@ -5,8 +5,11 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 
 ## Verdicts
 
-- **Proved by hand (2026-12-25 05:08 UTC), checked symbolically (`no_echo_proof.py`): smooth solutions without an echo exist, infinitely many, at D = 4 and D = 5.**
-  The theorem and its proof are in the next section, with a table of prior work. Read by t5, who found one gap (step 3), now closed.
+- **Theorem 1 (proved by hand, algebra checked by `no_echo_proof.py`): smooth solutions without an echo exist, infinitely many, at every real D with 3 < D < 6.** Read by
+  t5, who found one gap (step 3), now closed.
+- **Theorem 2 (2026-12-25 05:36 UTC, computer-assisted, read by nobody but me): infinitely many at each integer D from 4 to 34**, D = 6 included. `no_echo_every_D.py`.
+- **At D = ∞ (2026-12-25 05:36 UTC) the problem is a recursion of one line, that of connected chord diagrams with one number changed**, and 24 smooth members exist there: computer-assisted,
+  given Braaksma's theorem. `no_echo_chords.py`. The list itself is Clark and Pimentel's fluid list at w = 1 (below), known before by numerics.
 - The rest is numerical evidence or conjecture, and is marked so where it stands.
 
 ## Theorem: infinitely many smooth solutions without an echo
@@ -48,6 +51,38 @@ At D = 4, k = 2 gives r²/2 in (1/2, 2/3): this is the solution found numericall
 *What it does not say:* that there is only one per interval (seen numerically: N = 1.5, 2.359, 3.299, 4.266, 5.245, 6.231, 7.221 at D 4), or the count of modes.
 *Read by the coordinator session (t5):* steps 1, 2 and 4 hold as written; step 3 had a gap, closed above as it proposed; its own code finds the same
 r at D 4, 5 and 7. Nobody outside this project has read it. *Prior tools:* Poincaré's and Dulac's normal forms at a node.
+
+### Theorem 2: each integer D from 4 to 34
+
+**Theorem.** Let D be an integer, 4 ≤ D ≤ 34. For every large integer k there is a smooth solution without an echo with k < N < k + 1.
+*Proof.* By step 3 it is enough that R_k has one sign σ for all large k. Put ε = 1/N, q = 1/n, T = w + ψ. The cone's series ψ = Σ a_j w^j obeys
+(1 − jε) a_j = (ε(j − 1)/2 − 1) a_(j−1) + (q − ε/2) [T²ψ′]_j, and R_k is 2N times the right side at j = N = k.
+1. *The limit ε = 0* is a_1 = 1, a_j = (4qj − 1) a_(j−1) + q·rest_j. In rest_j every product a_p a_s a_u, p + s + u = j + 1, has all its indices ≤ j − 2.
+2. *The band.* Suppose 2qi ≤ a_i/a_(i−1) ≤ 6qi for I_0 < i < j, and |a_i| ≤ K(6q)^i i! for i < j (with 2 in place of a_1). Then |rest_j/a_(j−1)| ≤ 12q²K²(j − 2)T_j, where
+   T_j = Σ_l 3^l (Σ_(p+s=l) p! s!)(j + 1 − l)!/(j − 1)!, 3 ≤ l ≤ 2(j + 1)/3. The first two terms are 167.4/(j − 1) and 5.1/(j − 1), the others lie between their end values and add up to
+   less than 41/(j − 1), for j ≥ 300. So T_j < 240/(j − 1), and if 1 + 2880q³K² < 2qJ and J ≥ max(300, 3I_0 + 3) the band holds for all j > J. The script checks the start in ball arithmetic.
+3. *Small ε.* Up to J everything is continuous in ε. Beyond J put ρ_i = (1 − iε)a_i/a_(i−1). In the bound of rest_j each factor 1/(1 − iε) of the two smaller indices is paired
+   with a factor (1 − iε) of a larger index, so the same bound holds, and the first coefficient changes by a relative O(ε). The inequality is strict with room that grows like j, so
+   ρ_j stays in the band for all j ≤ N once N is large. All a_j then keep the sign σ of a_J, up to j = N = k. ∎
+4. *D = 6 is special.* There the limit is ψ = w exactly, since ψ = a_1 w solves the equation when N = 2/(4 − n). To first order in ε, a_j = εb_j with b_2 = −1/2, b_j = (j − 1)b_(j−1), which is in the band.
+
+*Where it could fail:* the late sign of the limit flips at n = 4, 6.109774, 8.167782, 10.205442, 12.232506, ... (`--zeros`), so only D = 6 among the integers in the range. At D 42, 52 and 62 the bound does not close with J = 300; 35 to 41 were not tried.
+*Checks:* the exact R_k have the predicted sign from some k ≤ 25 to k = 60 at all 31 values of D. A K forty times too large fails, and so does the sign of the next D at D = 5. My first
+version tested the tail only at some j, which proves nothing between them; the closed bound replaced it.
+
+### D = ∞: a recursion of chord diagrams
+
+With r²/(2n) = s, z = t/√(2s), k = √(2s)φ_t/c, A = zc and ′ = (1/c)d/dz the solutions φ = r ln t + f(z) obey **k′ = r − Ak, A′ = 1 − k²** (checked symbolically). These are Halldórsson's curves that
+expand and boost (arXiv:1212.0276, Theorem 9.1 and Section 9, read), with his two saddles. With x = r², k² = xζ, Ak = r(1 + g), the solution that is regular on the cone side is g = Σ g_j ζ^j:
+
+  **g_1 = 1, g_2 = 1 − x, g_j = (j − 1) Σ_i g_i g_(j−i) for j ≥ 3.**
+
+- At x = 0 these are 1, 1, 4, 27, 248, 2830, ..., the numbers of connected chord diagrams (Stein's recursion; Courtiel and Yeats, arXiv:1603.08596, Proposition 5, read). At x = 1 all vanish: the flat cosmology.
+- For x < 1 all g_j > 0 and g_j ≥ 2(j − 1)g_(j−1), so the series diverges: **no smooth member with 0 < r < 1.** One line, proved.
+- *Members.* At x = 2, 3, 5, 7, ..., 47 the late sign alternates (the band argument again, with ratios in [j, 3j]). The late constant S(x) is, up to a factor, the jump of the Borel sum, entire in x (Braaksma's
+  theorem), and where it is 0 the series converges. So there is a member in each of the 23 gaps, and with r = 1 there are 24. That they are infinitely many is **not proved** at D = ∞.
+- *A guess that failed:* one member in each 2m < r² < 2m + 2. It holds up to m = 7; r_8² = 16.0189 and r_9² = 17.9894 share the next gap, since r_j² − 2j falls toward −1/2.
+- **Conjecture:** as polynomials in x all g_j have only real zeros, all ≥ 1. FLINT isolates them: true for j = 6, 10, 16, 24, 40, 60, 90, 140. Then all members are real and S has no other zeros. I have no proof.
 
 ### Prior work on solutions without an echo
 
@@ -115,33 +150,14 @@ argument, infinitely many smooth members at 3 < D < 6, the scalar's list at fini
   time, which has no first-order term.
   - In the solver's time the correction to the size falls as **ν^(−2)** (up to ln ν), with no 1/ν term, at every D.
   - In proper time it falls as **ν^(−2(D−2)/(D−1))** (up to ln ν): 4/3 at D 4, 16/9 at D 10.
-- **2026-12-25 04:45 UTC, solutions without an echo.** The conjecture "at D = ∞ a solution without an echo, φ = r ln(−t) at the center, is regular only for
-  r = 0 and r = ±1" is **dead**. The Stokes multiplier of its series, computed for real r, also vanishes at r = 1.622522, 2.105483, 2.511055,
-  2.866293, 3.185674, 3.477945, ... and the series converge there. For 0 < |r| < 1 the coefficients all have one sign and grow like k!, so no
-  solution exists there (proof below).
-  - *Forecast for finite D, before any such solve:* the equations at dimension D have, besides the Friedmann solution
-    r = √((D−2)/(D−1)) → 1, solutions without an echo that are analytic at the center and at the light cone at a discrete list of r, and these
-    r tend to 1.622522, 2.105483, ... as D → ∞, with an error of order 1/D.
-  - *What would kill it:* no solution near 1.6225 at D 100 and 1000, or one that does not converge to it.
-  - *Outcome, 2026-12-25 04:55 UTC: the forecast holds.* `no_echo.py` finds the discrete list at every D tried, with r_1 = 1.0734356 (D 4), 1.1890134 (D 5),
-    1.3158980 (D 7), 1.4445802 (D 12), 1.5255524 (D 22), 1.5717164 (D 42), going to 1.6225221 like 2/D. A second route (Runge-Kutta from the
-    center and from the cone, matched) gives the same r to 1e-9 at D 4, 5, 12. Control: the first entry is the Friedmann value to 1e-12.
-  - *Known at D 4:* r_1²/2 = 0.57613 is the self-similar stiff-fluid solution of Brady, Choptuik, Gundlach and Neilsen (2002), 4πκ² ≈ 0.577
-    (SUPERCRITICAL.md section 4.2, which leaves its large-D counterpart open). So the D 4 member is theirs, and the check is an outside one.
-- **2026-12-25 04:56 UTC, growing modes of the solutions without an echo, before computing any.**
-  - *D 4, r_1:* the published count is one growing mode with exponent near 0.94, so a rate near 1.06 (from memory of the paper, to be checked).
-  - *D = ∞:* the shift of s gives every solution a mode λ = 2, the shift of t gives λ = 1, the shift of φ gives λ = 0. My guess: r_j has j further
-    growing modes, all real, so j + 1 in all besides λ = 1 and 0. If r_1 has one at D 4 and two at D = ∞, one must cross zero between.
-- **Outcome, 2026-12-25 05:00 UTC** (`no_echo_modes.py`):
-  - *D 4, r_1:* one growing mode, rate 1.064 at order 140. The paper (gr-qc/0207096, section II) gives "one physical unstable mode with λ ≃ 1.065",
-    and 1.055 by a second method. Read in the paper, not recalled. The check from outside holds.
-  - *D = ∞:* the guess j + 1 is **wrong by one**. The winding number in −0.5 < Re λ < 6, |Im λ| < 8 is 2, 3, 4 for r_0, r_1, r_2, and all are real: 0 and 1
-    (shifts), then λ = 2 from r_1 on, then 2.7847052 for r_2. So **r_j has exactly j growing modes**, for j = 0, 1, 2. The reason for the error:
-    the shift of s, put back in the gauge c = 1 at s = 0, has amplitude r(r² − 1), so at r = 1 it is only a change of gauge.
-  - *Rate of r_1's mode:* 1.064 (D 4), 1.25161 (D 5), 1.46467 (D 7), 1.68644 (D 12), 2 (D = ∞). So the stiff fluid's exponent at the threshold falls from
-    0.94 at D 4 to 1/2 at D = ∞, while the echoing solution's rises from 0.374 to the same 1/2. Both limits are the shift of s.
-  - *Known and not:* gr-qc/0207096 has, at D 4 only, r_0 (Christodoulou's), r_1 (4πκ² = r²/2) and their mode counts 0 and 1. Harada and Maeda
-    (gr-qc/0311014, section II B) name the same two. r_2 and higher, other D and D = ∞ are in neither.
+- **2026-12-25 04:45 UTC, solutions without an echo.** The conjecture "at D = ∞ only r = 0 and r = ±1 are regular" is **dead**: the late coefficients also vanish at
+  r = 1.622522, 2.105483, 2.511055, 2.866293, ... *Forecast for finite D, before any such solve:* a discrete list at each D that tends to these like 1/D.
+  - **Outcome, 04:55 UTC: holds.** r_1 = 1.0734356 (D 4), 1.1890134 (D 5), 1.3158980 (D 7), 1.4445802 (D 12), 1.5255524 (D 22), 1.5717164 (D 42). A second route (Runge-Kutta from
+    the center and from the cone, matched) gives the same r to 1e-9 at D 4, 5, 12. At D 4, r_1²/2 = 0.57613 is Brady et al.'s 0.577: a check from outside.
+- **2026-12-25 04:56 UTC, their growing modes, before computing any.** Guess: r_j has j + 1 at D = ∞ besides the shifts, all real.
+  - **Outcome, 05:00 UTC: wrong by one, it is j** (`no_echo_modes.py`). The shift of s, put back in the gauge c = 1 at s = 0, has amplitude r(r² − 1), so at r = 1 it is only gauge.
+  - Rate of r_1's mode: 1.064 (D 4; the paper gives 1.065 and 1.055), 1.25161 (D 5), 1.46467 (D 7), 1.68644 (D 12), 2 (D = ∞). So the exponent falls from 0.94 to 1/2, while the
+    echoing solution's rises from 0.374 to 1/2.
 - **2026-12-25 05:19 UTC, forecast against Clark and Pimentel, arXiv:2612.11914, written before their recursion (2.23) was opened.** A stiff fluid
   p = ρ is a scalar field with a timelike gradient. At the center ρt² = r²/2 in units 8πG = 1, at every D. So the roots η_00 of their D = ∞ polynomial a_n(w, η_00) = 0
   at w = 1 should go to r_j²/2 = 0.500000, 1.316289, 2.216529, 3.152698, 4.107818, 5.074258, 6.048050. Seen before writing: their first root 2/(1 + w)² and their spacing 2/(w(1 + w)), which at w = 1 are 1/2 and 1 and agree already.
@@ -179,3 +195,5 @@ argument, infinitely many smooth members at 3 < D < 6, the scalar's list at fini
   splits into two of strength ½, now along the real direction of the echo's phase.
   - *Forecast:* with u = 2s/t², the harmonic ν of φ at u is the center's times ½[(1 + √u)^(iνω) + (1 − √u)^(iνω)], for small √u and large ν. So it
     beats and nearly vanishes where νω√u = π/2, 3π/2, ... Test: solution 1 and 2, √u from 0.02 to 0.3, ν 9 to 31. Control: ω of the other solution.
+  - **Outcome, 05:03 UTC (`off_center.py`): holds near the center.** Solution 1: √u 0.02, ν 13: +0.5466 against +0.5454; √u 0.05, ν 13: −0.774 against −0.791; √u 0.1, ν 17: 0.900 against
+    0.921. The error grows with √u, to 0.1 to 0.4 at 0.15. Solutions 2 and 4 behave alike. Control with ω = 4.2 for solution 1: off by 0.05 to 0.97.
