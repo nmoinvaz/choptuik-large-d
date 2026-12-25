@@ -169,8 +169,8 @@ equations. It shares no code.
 Controls: a = 0.5 gives 2, a = 2.5 gives 0, and three faulty copies at e = 1/4000, a = −0.1 give 1, 2 and 8, not 3.
 
 The norm of (1 − K)⁻¹ on the block agrees with the records' X at five points of each line, at e = 1/4000: within 0.059%
-at a = −0.1 and 0.002% at a = 1.5. With `--mutate=noE` it is off by 80% and fails. This is numerical evidence, not a
-bound.
+at a = −0.1 and 0.001% at a = 1.5, with J = 30 (at J = 20 the first is 3.9% off). The counts there are 3 and 1 at both
+J. With `--mutate=noE` the norm is off by 80% and fails. This is numerical evidence, not a bound.
 
 ## 9. Faulty copies
 
@@ -203,7 +203,7 @@ the line Re −0.1 made with them, and R15 those of Re 1.5. J2 is what `nk_box.p
 33 --rho=41/1024 --Jc=130 --Mc=71 --M2=101 --dN=80` prints, run in a copy of `out-361/boxcode14`.
 
 ```sh
-python3 mode_box_review.py back P; python3 mode_box_review.py node P; python3 mode_box_review.py norms P R
+python3 mode_box_review.py back P; python3 mode_box_review.py node P; python3 mode_box_review.py norms P R --J=30
 python3 mode_box_review.py count P --e=1/4000 --a=-0.1 --want=3      # and --a=1.5 --want=1
 python3 mode_box_review.py weights /Users/nathan/Source/out-361/mb/f1.npz
 python3 mode_box_review.py moved P --code=mode_box.py --e=1/4000
