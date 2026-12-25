@@ -31,7 +31,7 @@
 <polyline fill="none" stroke="#eb6834" stroke-width="1.8" points="52.00,219.78 52.74,219.12 54.94,217.13 56.56,215.67 58.58,213.86 59.89,212.69 63.37,209.58 68.42,205.10 71.73,202.18 73.54,200.59 74.62,199.64 75.71,198.68 76.71,197.81 78.97,195.83 81.70,193.45 87.00,188.85 94.61,182.30 101.83,176.13 112.00,167.53 127.38,154.67 145.33,139.90 162.94,125.63 174.50,116.36 179.83,112.12 182.67,109.86 185.64,107.51 188.74,105.05 192.00,102.48 210.92,87.65 224.94,76.77"/>
 <g><circle cx="52.0" cy="219.8" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>certified at D = infinity: 1.496022781007737</title></g>
 <g><circle cx="81.7" cy="157.1" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>certified at D = 200</title></g>
-<text x="86.7" y="240.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">D ≥ 200: proved</text>
+<text x="86.7" y="240.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">D ≥ 200: first solution proved</text>
 <text x="228.4" y="124.1" font-size="11" fill="#2a78d6" text-anchor="start" font-weight="normal">first solution</text>
-<text x="113.7" y="105.3" font-size="11" fill="#eb6834" text-anchor="start" font-weight="normal">second solution</text>
+<text x="178.4" y="143.0" font-size="11" fill="#eb6834" text-anchor="start" font-weight="normal">second solution</text>
 </svg>
