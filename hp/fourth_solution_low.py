@@ -10,13 +10,15 @@ segment residual in double-double with a slaved. `table` needs mpmath only.
 Its control --mutate=swap swaps two terms in a's slaving, writes nothing and must fail (exit 1, some residual above
 1e-6).
 
+A solve on another D's quotients (<state>_lag) is not a row.
+
 Raw layout: s/<run>/<state>.npz with <state>.npz.jsonl (ladder_reduce.py's state and record; the record alone for a solve
 that only gives an error) and the run's walk.jsonl (fourth_low_walk.py's, for the seconds), and rt/<walk>/walk.csv
 (rtshoot's) for RT. The table has one row per D and
-form, the solve with the most t points M and then the most free harmonics kf of p1; for Gundlach's form only D solved
-on 48 points or more are listed. kc is the length of the series from the center, node the first matching point, ks the
+form, the solve with the most t points M and then the most free harmonics kf of p1. kc is the length of the series from the center, node the first matching point, ks the
 length of the horizon series. error is |Delta - Delta of the next smaller (M, kf) solve at the same D|: a truncation
-change, not a bound, and empty where there is only one solve. constraint is ham.json's largest value (Gundlach) or
+change, not a bound, and empty where there is only one solve. It is also empty for Gundlach's form below 48 points,
+where the grid's error is the larger one and the lifts to 48 points give its size. constraint is ham.json's largest value (Gundlach) or
 walk.csv's constraint (RT). seconds is the walk's time for that point (Gundlach) or walk.csv's (RT), empty for a state
 made outside a walk.
 
@@ -50,6 +52,8 @@ def meta_of(path):
 def states(raw):
     """(state's path, its record, its meta) for every solve of Gundlach's form; meta is None where only the record is kept"""
     for jsonl in sorted(glob.glob(os.path.join(raw, "s", "*", "*.npz.jsonl"))):
+        if ".failed" in os.path.basename(jsonl) or "_lag" in os.path.basename(jsonl):
+            continue
         path = jsonl[:-6]
         rec, meta = lines(jsonl)[-1], meta_of(path) if os.path.exists(path) else None
         if (meta is None or meta.get("solved")) and rec.get("mutate", "none") == "none":
@@ -61,7 +65,7 @@ def gundlach(raw):
         walk, seconds = os.path.join(os.path.dirname(path), "walk.jsonl"), None
         if os.path.exists(walk):
             for r in lines(walk):
-                if r["passed"] and mp.mpf(r["D"]) == mp.mpf(rec["D"]) and (r["M"], r["kf"]) == (rec["M"], rec["kf"]):
+                if r["passed"] and mp.mpf(r["D"]) == mp.mpf(rec["D"]) and (r["M"], int(str(r["kf"]).split(",")[-1])) == (rec["M"], rec["kf"]):
                     seconds = r["seconds"]
         ham, constraint = path[:-4] + ".ham.json", ""
         if os.path.exists(ham):
@@ -90,11 +94,9 @@ def table(raw):
     for key in sorted(solves, key=lambda k: (-k[0], k[1])):
         by = [solves[key][k] for k in sorted(solves[key])]
         best = dict(by[-1])
-        if best["form"] == "Gundlach" and best["M"] < 48:
-            continue
         if best["kc"] is None:
             raise SystemExit(f"D {mp.nstr(key[0], 17)}: the state of the M {best['M']} kf {best['kf']} solve is missing")
-        best["error"] = f"{float(abs(best['Delta'] - by[-2]['Delta'])):.1e}" if len(by) > 1 else ""
+        best["error"] = f"{float(abs(best['Delta'] - by[-2]['Delta'])):.1e}" if len(by) > 1 and (best["form"] == "RT" or best["M"] >= 48) else ""
         rows.append(best)
     return rows
 
