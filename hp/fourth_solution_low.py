@@ -74,7 +74,7 @@ def states(raw):
 
 def gundlach(raw):
     for path, rec, meta in states(raw):
-        walk, seconds = os.path.join(os.path.dirname(path), "walk.jsonl"), None
+        walk, seconds = os.path.join(os.path.dirname(path), "walk.jsonl"), rec.get("seconds")
         if os.path.exists(walk):
             for r in lines(walk):
                 if r["passed"] and mp.mpf(r["D"]) == mp.mpf(rec["D"]) and (r["M"], int(str(r["kf"]).split(",")[-1])) == (rec["M"], rec["kf"]):
