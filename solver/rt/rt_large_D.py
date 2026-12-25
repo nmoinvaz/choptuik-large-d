@@ -6,11 +6,14 @@
 
 LOGS is log/ of folder I1328-large-dh610 of the raw-data repository: cut_NAME.log of each `rtshoot newton --cut=...`,
 dirs_*.csv of its --dirs. One row per stage of the cut. undetermined is left_out at the lowest cut so far: the
-directions that still carry the start's values (a last cut above the others leaves more out for its own step). measured_difference is Delta minus hp/data/delta_all.csv's at the same D
-(D_exact there), empty where that table has no such D. first_order_estimate, at a log's last stage, sums over the
-undetermined directions |residual / singular value x pull on Delta|: a first-order estimate of what they could still
-change, not an enclosure of the error. seconds and memory_MB are of the whole run, 4 threads on a machine shared with
-other jobs. Quad-double solves made with the constants of D rounded to double-double are left out.
+directions that still carry the start's values (a last cut above the others leaves more out for its own step).
+measured_difference is Delta minus hp/data/delta_all.csv's at the same D (D_exact there), empty where that table has no
+such D. cut_spread, at a log's last stage, is Delta's largest minus its smallest value over the three lowest cuts.
+first_order_estimate, also there, sums over the undetermined directions |pull on Delta| times the smaller of |residual /
+singular value|, the step the equations ask for, and the state's own component along the direction: an estimate of what
+they could still change, not an enclosure of the error. Past D 70 the residual is quad-double's rounding, so the estimate
+is that rounding over the singular value, and far too large. seconds and memory_MB are of the whole run, 4 threads on a
+machine shared with other jobs. Quad-double solves made with the constants of D rounded to double-double are left out.
 
 rt_constants.csv has Delta of both kinds of quad-double solve at one D and M: Delta_dd_constants with those rounded
 constants, Delta with constants of the solve's own precision, change the first minus the second.
@@ -37,9 +40,9 @@ import dd_parts  # noqa: E402
 OUT = os.path.join(HERE, "data", "rt_large_D.csv")
 CONSTANTS = os.path.join(HERE, "data", "rt_constants.csv")
 # the programs whose constants have the solve's precision
-NEW = ("n", "r", "s", "u", "w", "x")
+NEW = ("n", "r", "s", "u", "w", "x", "y")
 COLUMNS = ["log", "start", "control", "D", "M", "precision", "cut", "left_out", "undetermined", "F", "constraint", "top_harmonics", "Delta",
-           "measured_difference", "ref_err", "first_order_estimate", "stage_ends", "seconds", "memory_MB"]
+           "measured_difference", "ref_err", "cut_spread", "first_order_estimate", "stage_ends", "seconds", "memory_MB"]
 STAGE = re.compile(r"^stage (\S+) (done|NOT done): D (\S+) M (\d+), (\d+) left out, \|F\| (\S+); Delta (\S+); constraint (\S+), "
                    r"top quarter of harmonics (\S+),")
 BOUND = 1e-12
@@ -63,7 +66,14 @@ def missing(folder, text, count):
     if "missing_Delta" not in rows[0]:
         return ""
     rows.sort(key=lambda r: float(r["sigma"]))
-    return "%.1e" % sum(abs(float(r["missing_Delta"])) for r in rows[:count])
+    size = [[abs(float(r[k])) for k in ("dDelta", "missing_step", "component")] for r in rows[:count]]
+    return "%.1e" % sum(pull * min(step, own) for pull, step, own in size)
+
+
+def spread(stages):
+    low = {float(s[0]): mp.mpf(s[6]) for s in stages}
+    d = [low[c] for c in sorted(low)[:3]]
+    return mp.nstr(max(d) - min(d), 2)
 
 
 def program(text):
@@ -102,6 +112,7 @@ def read(folder, ref, shift):
         control = " ".join(re.findall(r"--(?:mutate|perturb)=\S+", first))
         lowest, least = 1.0, 0
         for k, (cut, ends, d, m, out, fmax, delta, c, top) in enumerate(stages):
+            at_end = k == len(stages) - 1
             if float(cut) < lowest:
                 lowest, least = float(cut), int(out)
             diff = err = ""
@@ -114,7 +125,8 @@ def read(folder, ref, shift):
             rows.append(dict(zip(COLUMNS, [
                 os.path.basename(p)[4:-4], os.path.basename(first.split()[4]), control, d, m,
                 "quad-double" if "--prec=q" in first else "double-double", cut, out, least, fmax, c, top, delta, diff, err,
-                missing(folder, first, least) if k == len(stages) - 1 else "", ends, end.group(1), "%.0f" % (int(end.group(2)) / 1024)])))
+                spread(stages) if at_end else "", missing(folder, first, least) if at_end else "", ends, end.group(1),
+                "%.0f" % (int(end.group(2)) / 1024)])))
     return rows
 
 
@@ -138,7 +150,8 @@ def main():
         wrong = good if control else not good and (fails or bool(SOLVED.fullmatch(name)))
         bad += wrong
         print(f"{name:16s} D {r['D']:>10s} M {r['M']:3s} cut {r['cut']:6s} undetermined {r['undetermined']:>3d} constraint {r['constraint']:8s} "
-              f"difference {r['measured_difference'] or '-':10s} estimate {r['first_order_estimate'] or '-':8s} {r['seconds']:>8s} s {r['memory_MB']:>5s} MB  {word}")
+              f"difference {r['measured_difference'] or '-':10s} spread {r['cut_spread']:8s} "
+              f"estimate {r['first_order_estimate'] or '-':8s} {r['seconds']:>8s} s {r['memory_MB']:>5s} MB  {word}")
     for name in NEEDED:
         if name not in last:
             bad += 1

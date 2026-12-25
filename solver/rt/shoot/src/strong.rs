@@ -144,6 +144,8 @@ pub const MUT_STRONG: u8 = 3;
 /// Delta's change with that, and its largest unknowns.
 /// --chord=s starts a stage, and writes --dirs, with the Jacobian of the step before, and forms a new one only when that does not
 /// end it, and at the first cut below s: a Jacobian formed at a start with an error e shows no singular value below about e^2.
+/// --inner=s solves the directions above s again after each step of a cut below s. The square of a step in weak directions is a
+/// residual in the strong ones, too large for the next cut.
 /// The control --mutate=strong leaves out mu's direction as well.
 pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<Solved, String> {
     let sh = layout::<B>(s, o)?;
@@ -176,6 +178,7 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let near = num("chord", 0.0)?;
     let chord = near != 0.0;
     let mut far = true;
+    let inner = num("inner", 0.0)?;
     let mut kept = None;
     // the first step's contraction
     let mut theta = None;
@@ -214,14 +217,29 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
                 orthonormal::<P>(&mut held);
                 orthonormal::<P>(&mut uw);
             }
-            // the least-squares step from the residual f, and its size
-            let step = |mut f: Vec<P::Scalar>| {
-                remove::<P>(&mut f, &uw);
+            // the least-squares step from the residual f without some directions, and its size
+            let without = |mut f: Vec<P::Scalar>, held: &[Vec<P::Scalar>], uw: &[Vec<P::Scalar>]| {
+                remove::<P>(&mut f, uw);
                 let mut dz = j.solve(&f);
                 dz.iter_mut().for_each(|a| *a = -*a);
-                remove::<P>(&mut dz, &held);
+                remove::<P>(&mut dz, held);
                 let size = max::<P>(&dz);
                 (dz, size)
+            };
+            let step = |f: Vec<P::Scalar>| without(f, &held, &uw);
+            let hold = sv.iter().filter(|&&s| s < inner).count();
+            // the residual, after steps in the directions above --inner alone
+            let settled = |to: &mut Vec<P::Scalar>| {
+                let (mut f, mut past) = (residual(to)?, f64::INFINITY);
+                for _ in 0..if cut < inner { 5 } else { 0 } {
+                    let (d, size) = without(f.clone(), &vs[..hold], &us[..hold]);
+                    if !(size < 0.5 * past) {
+                        break;
+                    }
+                    add::<P>(to, P::ONE, &d);
+                    (f, past) = (residual(to)?, size);
+                }
+                Ok::<_, String>(f)
             };
             let fmax = max::<P>(&f);
             let (mut dz, mut size) = step(f);
@@ -235,7 +253,7 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             while size.is_finite() && lam > 1e-4 {
                 let mut to = x.clone();
                 add::<P>(&mut to, of::<P>(lam), &dz);
-                match residual(&to).map(step) {
+                match settled(&mut to).map(step) {
                     Ok((d, s)) if s <= (1.0 - 0.5 * lam) * size || (lam == 1.0 && size < floor) => {
                         x = to;
                         theta.get_or_insert(s / size);
