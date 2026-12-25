@@ -12,6 +12,19 @@ The second program is [series_state_check.py](../solver/inner_conv/series_state_
 files were first opened after its commit 3258e1f8c (2026-12-25 19:39 UTC). Its later parts read the solver's state
 files, so they share the file format and the variable v = u/(u + a) with it, and no code.
 
+## What the second program does
+
+It reads the coefficients of a state and forms everything else itself, in python-flint at 300 bits.
+
+- **Residual.** Y and Z are the state's, cut at M harmonics and J powers. c and E are formed from their own
+  equations up to 3M harmonics and 20 powers past J, and both equations are taken with every product in full. The
+  part at powers up to J and harmonics up to M is what the solver meant to set to 0. The rest is what it dropped.
+- **The solver's cut.** `as_cut` repeats the solver's truncation with the second program's own polynomials. It is
+  zero up to rounding on a converged state.
+- **Newton step.** Its own recursion in the power and its own elimination, at 900 bits, on a larger cut.
+- **Fields.** Values of the fields at points between the center and the light cone, and the field equations there
+  by differences in space and time.
+
 ## The solver line by line
 
 Line numbers are those of commit 47ee44188.
