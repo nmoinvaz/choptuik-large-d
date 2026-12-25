@@ -281,7 +281,10 @@ strength this needs.
 ### (d) All large D at once
 
 Section 4. The soft statement needs only the D = ∞ certificate. The explicit N₀ is `nk_box.py`'s. At single D,
-`nk_point.py` closes at D = 100000, 10000, 1000 and 500 and not at 300 (A_all.md 6 at 34fc5c69d, not reviewed).
+`nk_point.py` closes at D = 100000, 10000, 1000 and 500 and not at 300 (A_all.md 6 at 34fc5c69d, not reviewed). Since
+then it closes at 300 and 200 as well (A_all.md 6, the table of runs), and the explicit N₀ exists: every real D ≥ 299.6
+by `nk_box.py` (A_all.md 7) and every real D ≥ 279.78 by `nk_box_second.py` ([A_all_box_second.md](A_all_box_second.md)
+14, reviewed in [A_all_box_low_review.md](A_all_box_low_review.md)).
 
 ## 7. The gaps ranked by value over effort
 
