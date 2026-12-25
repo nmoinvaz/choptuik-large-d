@@ -16,6 +16,7 @@ Reiterer and Trubowitz, arXiv:1203.3766 (read in full; the paper's file is not i
 | second_a (D 3.05, M 128, Δ 8.7655…) | solves Einstein's equations at the accuracy of the state (constraints ≤ 4×10⁻¹⁰, state accuracy about 10⁻⁹): a second solution, not the first one |
 | second_b (D 3.43125, M 64, Δ 8.9336…) | does not solve Einstein's equations: constraints 0.05–0.14, d₃ − d₂ at the centre 0.25. It solves the solver's constraint-free system to 7×10⁻²⁹ |
 | turn-claim states (D 3.0015 … 3.0000787) | all six solve the equations as well as their M allows; no constraint stands out |
+| faults (section 4) | six of eight faults move the residual of the true state to 0.1–1.6 and the faulted Newton fails; the Δ factor on μ (F3) is caught only by Δ against the csv; reading d₂ for d₃ in Δ (F8) is caught by nothing, it is an identity on a solution |
 | what the solver's checks miss | the residual does not test three constraint modes; only the constraint printout (and Δ against the csv) is sensitive to them (section 2) |
 
 ## 1. The system, derived before reading the solver (item 1)
@@ -128,12 +129,44 @@ differs from the csv by 2.9×10⁻¹⁷ (the csv's own err 1.9×10⁻¹³, M 512
 
 ## 4. Faults, one per copy (item 4)
 
-Scratch copies `faults/F0…F7` of `solver/rt/shoot` (F0 unmodified), one edit each (`mk.sh`). Each is run through
+Scratch copies `faults/F0…F8` of `solver/rt/shoot` (F0 unmodified), one edit each (`mk.sh`). Each is run through
 `faultruns/run_fault.sh`: its residual at the true state, its own Newton from the true state, its residual at its
 result. Checks: the solver's residual (max|F|), its constraint printout C, Δ against `delta_all.csv`, and my program on
-the faulted result. (Table filled below.)
+the faulted result. True references: Δ(D 4, M 48) = 3.4454524022278213499715119 and Δ(D 3.05, M 64) = 2.4849271637879126112, both
+`hp/data/delta_all.csv`. "Newton" is the faulted solver's own Newton from the true state (6 steps, 3 for the reruns F6b and
+F2b, 50 min cap per run on a shared machine). Constraint C is the solver's printout of the result's state.
 
-FAULT_TABLE
+| copy | edit | residual max\|F\| at the true state | faulted Newton | Δ of its result (true) | caught by |
+|---|---|---|---|---|---|
+| F1 | R3: `uu - vv` to `uu + vv` (D 4, M 48) | 1.6 | no result in 50 min, stopped | – | residual (1.6 at the true state) |
+| F2 | R3's `c3 = n3*n2` to `n3*2` (D 3.05, M 64) | 1.7×10⁻¹ | no result in 50 min (6 steps) and 55 min (3 steps) | – | residual; invisible at D 4 (n = 2) |
+| F3 | `delta()` without the factor 2 on μ (both states) | 3×10⁻³⁰ / 4×10⁻²⁹ (unchanged) | – | 2.3879 (3.4455); 1.6307 (2.4849) | Δ against the csv only; residual and C unchanged |
+| F4 | cone κ₄: `mf - m2` to `mf + m2` (D 4, M 48) | 2.1×10⁻¹ | \|F\| 2.1×10⁻¹ to 9.8×10⁻³, "Refused", NOT SOLVED | 2.2748 (3.4455) | residual (not solved), Δ, C 4.4×10⁻³ |
+| F5 | R4: `cs(s4,s2) - cs(d4,d2)` to `+` (D 4, M 48) | 6.3×10⁻¹ | \|F\| 6.3×10⁻¹ to 5.1×10⁻¹, "Refused", NOT SOLVED | 3.7658 (3.4455) | residual (not solved), Δ, C 2.6×10⁻¹ |
+| F6 | R2: `mul_pwr2(2)` to `(4)` (D 4, M 48) | 1.9×10⁻¹ | 3 steps: \|F\| 1.9×10⁻¹ to 1.0×10⁻¹, MaxIter, NOT SOLVED | 3.1716 (3.4455) | residual (not solved), Δ, C 2.2×10⁻² |
+| F7 | cone `w` divisor `n3` to `n2` (D 4, M 48) | 3.0×10⁻¹ | stops: `series_lus: order 0: singular or non-finite pivot (NaN)` | – | residual; the solver's own error |
+| F8 | `delta()` sums `d₂` (`g(j)`) instead of `d₃` (`g(M+j)`) | 3×10⁻³⁰ / 4×10⁻²⁹ (unchanged) | – | at D 4 3.44545240222782134997151193 (F0 …151187); at D 3.05 it differs from F0 by 3×10⁻²⁵ | **none**: d₃ = d₂ at ξ = 0 on a solution (the regularity condition), so the fault changes Δ only by the constraint mode d₃ − d₂ |
+
+My program on the faulted results (`faultruns/F4_D4.indep.log`, `F5_D4.indep.log`): F4: series at ξ = 0.1 vs state 3×10⁻³ to 1×10⁻²,
+|d₃ − d₂|(0) 1.4×10⁻², segments 2×10⁻³ to 9×10⁻³, constraints Ω₂♯ 2×10⁻³; F5: series 2×10⁻² to 1×10⁻¹, |d₃ − d₂|(0) 0.41,
+segments 2×10⁻² to 2×10⁻¹. Both fail. The residual that is not driven to 10⁻²⁸ already says so.
+
+Reading:
+
+* A fault in the equations moves the residual of the true state to O(0.1–1) (F1, F2 at D 3.05, F4–F7). It is caught by the
+  residual alone, because the true state is a root of the correct equations and of nothing else. The faulted Newton then
+  does not converge (F4, F5, F6), stops (F7) or is too slow to finish in 50 min (F1, F2).
+* A faulted solver that did converge to its own solution would show the fault in C, Δ and my program, not in the residual.
+  None did, so this is not exercised here; it is why the check on Δ and C must stay.
+* A fault in the output (F3) is invisible to the residual and to C and is caught only by Δ against the csv (a factor of 2
+  on μ is 30–40% of Δ).
+* F8 is not caught by any check, at any accuracy that can be tested: Δ moves by 3×10⁻²⁵, below every reference (the csv's
+  err is 10⁻¹³). On a solved state d₃(t, 0) = d₂(t, 0) exactly, so `delta()` reads the same number from either. It matters
+  only on a state off the constraint surface (second_b: d₃ − d₂ = 0.25 at the centre, where `delta()` reads the d₃ it
+  was given). Reported, not a defect in a solution.
+* F2 shows what a D-dependent coefficient hides: at D 4 the fault is the identity, so a comparison made only at D 4 (the
+  paper's own case) cannot see it. Every coefficient with n = D − 2 must be tested at a second D (the first_D3.05
+  resid 1.7×10⁻¹).
 
 ## 5. What the agreement with our own forms shows (item 5)
 
@@ -142,8 +175,8 @@ RT agrees with our form at D 3.1 to 8×10⁻²⁴ and at D 3.05 to 3×10⁻¹⁷
 It shows:
 
 * The RT equations of eqs.rs and our equations have the same solution at those D, to the digits quoted, within the
-  neighborhood Newton explores. A wrong coefficient in eqs.rs would not leave our mapped state a root (faults F1, F5, F6, F7
-  move the residual of the true state to O(1)).
+  neighborhood Newton explores. A wrong coefficient in eqs.rs would not leave our mapped state a root (faults F1, F2, F4–F7
+  move the residual of the true state to 0.1–1.6).
 * The mapping `gg_to_rt.py` and the reading of Δ are right there.
 * Newton did not wander: the solved state is within roundoff of the mapped one.
 
@@ -179,11 +212,38 @@ series).
 * Every state solves the equations as well as the known good first_D3.05 state does, scaled by its M. Going from 96 to
   128 points at D 3.001 lowers the mismatch from 2.5×10⁻⁹ to 1.4×10⁻¹³ and the constraints from 2.6×10⁻¹⁰ to 3.4×10⁻¹⁴
   (the false root does not scale: at second_b the constraint is O(0.1) and top harmonics of 10⁻⁶).
-* No constraint stands out against the harmonics; at the false root they exceed them by 10⁵.
+* No constraint stands out against the harmonics; at the false root they exceed them by 10⁴ (0.05–0.14 against top harmonics of 2.6×10⁻⁶).
 * **Δ at D 3.001 agrees between M 96 and M 128** to 1.7×10⁻¹⁹ (my K, my reader; t5's 1.7×10⁻¹⁹). The minimum of Δ near D 3.00115
-  therefore does not depend on the resolution. Mutations of my program on w_D3.001 all fire (MUT_TABLE).
+  therefore does not depend on the resolution. Mutations of my program on w_D3.001, its M128 state and w_D3.0015 all fire (below).
 
-MUT_TURN
+Mutations of my program (`mut.sh`, `mut128.sh`, `mut15.sh`; planted wrong by one edit each: `dtau` the sign of the ∂τ term in the
+centre series, `mu` μ(1 + 10⁻⁶), `nolin` the linear n μ/2 term of the series recursion dropped, `shift` the state read one grid point late (in t),
+`kk1` ω₄'s scale √(n/2) set to 1). "Constraints" is the largest of Ω₂♯^± and the E τ-relation over the nodes. Each fires where it should:
+`dtau` touches the centre series only (the cone, segments and constraints do not use it), `mu` everything at 10⁻⁶ to 10⁻⁴, the others O(1) or more.
+
+| state | mutation | centre meets | cone meets | segments | constraints |
+|---|---|---|---|---|---|
+| w_D3.001 | none | 1.7e-10 | 9.9e-13 | 2.5e-09 | 6.2e-08 |
+| w_D3.001 | dtau | 7.6e+00 | 9.9e-13 | 2.5e-09 | 6.2e-08 |
+| w_D3.001 | mu | 3.2e-06 | 4.1e-06 | 1.6e-04 | 9.9e-07 |
+| w_D3.001 | nolin | 2.5e+00 | 5.1e-03 | 2.5e-09 | 6.2e-08 |
+| w_D3.001 | shift | 2.0e+21 | 7.5e+18 | 8.6e+00 | 6.2e-08 |
+| w_D3.001 | kk1 | 4.3e+00 | 7.8e-03 | 1.1e+02 | 2.8e+00 |
+| w_D3.001_M128 | none | 9.3e-15 | 5.6e-17 | 1.4e-13 | 1.1e-11 |
+| w_D3.001_M128 | dtau | 5.6e+00 | 5.6e-17 | 1.4e-13 | 1.1e-11 |
+| w_D3.001_M128 | mu | 2.7e-06 | 3.5e-06 | 1.6e-04 | 9.9e-07 |
+| w_D3.001_M128 | nolin | 1.6e+00 | 3.2e-03 | 1.4e-13 | 1.1e-11 |
+| w_D3.001_M128 | shift | 2.3e+11 | 5.2e+05 | 7.2e+00 | 1.1e-11 |
+| w_D3.001_M128 | kk1 | 2.5e+00 | 3.4e-03 | 2.3e+01 | 2.8e+00 |
+| w_D3.0015 | none | 4.1e-11 | 2.7e-13 | 5.0e-10 | 1.0e-08 |
+| w_D3.0015 | dtau | 7.1e+00 | 2.7e-13 | 5.0e-10 | 1.0e-08 |
+| w_D3.0015 | mu | 3.1e-06 | 3.1e-06 | 1.2e-04 | 9.4e-07 |
+| w_D3.0015 | nolin | 2.3e+00 | 4.5e-03 | 5.0e-10 | 1.0e-08 |
+| w_D3.0015 | shift | 7.0e+21 | 2.1e+19 | 6.3e+00 | 1.0e-08 |
+| w_D3.0015 | kk1 | (no result) |
+
+Baselines: the unmutated rows are the first row of each state. `mu` is the weakest control (10⁻⁶ in a series and 10⁻⁴ in
+the segments), still 10²–10⁹ above the unmutated residuals of the M128 and M96 states.
 
 ## Discrepancies and items reported, not fixed
 
@@ -204,5 +264,8 @@ MUT_TURN
       step1_derivation.md                  item 1, timestamped
       d1_*.py                              derivation checks, d1_compare.py
       rt_indep.py                          my program (items 2, 3, turn claim)
-      mk.sh build.sh run_fault.sh          fault copies
+      mk.sh build.sh run_fault.sh batch.sh fault copies and their runs
+      delta_cone.py                        Δ from the cone data (formula check)
+      mut.sh mut128.sh mut15.sh mut_table.py  mutation controls of my program
+      stage_raw.sh                         copies the outputs into the raw folder
     raw: I1328-review-dh370/               logs, json, resid logs, fault logs, state hashes
