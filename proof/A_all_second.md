@@ -1,8 +1,8 @@
 # A_all_second: a second, blind closing of the echoing solution at D = ∞ with every harmonic (#361)
 
-This note is written before the code's verdict and is the method of `solver/inner_conv/nk_second.py`. It uses
+This note was written before the code's verdict and is the method of `solver/inner_conv/nk_second.py`. It uses
 nothing of `nk_cert.py` or `nk_pilot.py` except the equations of the task, which were not read from them. Its status
-words are those of AGENTS.md. Until t5 reviews it, what the code does is called *closes*, not *certified*.
+words are those of AGENTS.md. What the code does is called *closes* here, not *certified*.
 
 ## 1. What is closed
 

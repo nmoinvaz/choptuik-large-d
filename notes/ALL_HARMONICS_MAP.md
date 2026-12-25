@@ -463,7 +463,8 @@ only.
 
 ## 8. Not done
 
-- No review of `A_all.md` and its companions. The status words are those they carry.
+- `A_all.md` and its companions are reviewed since; the table at the top of [A_all.md](../proof/A_all.md) names each
+  review.
 - No certificate at the other ladder D (the run is 10 minutes and 4.4 GB at J 60, M 31).
 - `nk_point.py` at the uniqueness radius (only the relative change of C, 3×10⁻⁹, is computed above), and the box at ρ′
   for Proposition C3.

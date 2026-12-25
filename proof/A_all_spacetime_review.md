@@ -1,17 +1,18 @@
 # Is the certified solution a spacetime, and is it the critical one? Review of A_all_spacetime.md (#361)
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. The checks here were written without the code of
-`spacetime_check.py`. This note itself is not reviewed. Status words as in [AGENTS.md](../AGENTS.md). Nothing that
-rests on `nk_cert.py` or `nk_point.py` is *certified* yet. Code: `solver/inner_conv/einstein_check.py`,
+`spacetime_check.py`. It was written before the certificates it rests on were reviewed; they are now (the table of
+[A_all.md](A_all.md)). Status words as in [AGENTS.md](../AGENTS.md). Code: `solver/inner_conv/einstein_check.py`,
 `mode_pilot.py`, `center_compare.py`.
 
 ## 1. Verdict
 
 - **A spacetime?** Yes, if the certificate at the same finite D is right. Then the fields of [A_all.md](A_all.md) are an
   exact solution of Einstein's equations with a massless scalar field, regular at the center and real analytic through
-  the past light cone. Such certificates close at D = 500, 1000, 10000 and 100000 (A_all.md 6 on wip/i361-convergent at
-  34fc5c69d, not reviewed). At D = ∞ itself there is no spacetime. But the D = ∞ certificate alone gives one in every
-  dimension above some bound (section 4), with a bound that is not made explicit there.
+  the past light cone. Such certificates close at D = 200, 300, 500, 1000, 10000 and 100000 (A_all.md 6) and for every
+  real D ≥ 279.78 (A_all.md 7, [A_all_box_second.md](A_all_box_second.md)). At D = ∞ itself there is no spacetime. But
+  the D = ∞ certificate alone gives one in every dimension above some bound (section 4), with a bound that is not made
+  explicit there.
 - **No wrong statement was found** in [A_all_spacetime.md](A_all_spacetime.md). One proof has a step to repair (section
   2, finding 1), one condition is stronger than needed (2), and three remarks are out of date or too cautious (3 to 5).
 - **The two small gaps close on paper** (section 3): smoothness in θ, and the uniqueness and place of the cone.
@@ -60,9 +61,9 @@ the rate at which light rays leave it. The full solver has the same number as th
    1.084.
 
 Exact, given a solution of the four equations with the stated convergence: Statements 1 and 2, Lemma 3a, Proposition 3b
-as repaired, Statement 3. Resting on the unreviewed certificate: that such a solution exists, its Δ, and its uniqueness
-in a ball. Resting on float64 fields: the numbers c_max and c_x, so also the D from which the cone lies inside. The
-certificate can give both, since max c ≤ ‖c‖ and ‖c‖ is in its output.
+as repaired, Statement 3. Resting on the certificate: that such a solution exists, its Δ, and its uniqueness in a ball.
+Resting on float64 fields: the numbers c_max and c_x, so also the D from which the cone lies inside. The certificate
+can give both, since max c ≤ ‖c‖ and ‖c‖ is in its output.
 
 ## 3. The two small gaps
 
@@ -281,10 +282,9 @@ strength this needs.
 ### (d) All large D at once
 
 Section 4. The soft statement needs only the D = ∞ certificate. The explicit N₀ is `nk_box.py`'s. At single D,
-`nk_point.py` closes at D = 100000, 10000, 1000 and 500 and not at 300 (A_all.md 6 at 34fc5c69d, not reviewed). Since
-then it closes at 300 and 200 as well (A_all.md 6, the table of runs), and the explicit N₀ exists: every real D ≥ 299.6
-by `nk_box.py` (A_all.md 7) and every real D ≥ 279.78 by `nk_box_second.py` ([A_all_box_second.md](A_all_box_second.md)
-14, reviewed in [A_all_box_low_review.md](A_all_box_low_review.md)).
+`nk_point.py` closes at D = 100000, 10000, 1000, 500, 300 and 200 (A_all.md 6, the table of runs), and the explicit N₀
+exists: every real D ≥ 299.6 by `nk_box.py` (A_all.md 7) and every real D ≥ 279.78 by `nk_box_second.py`
+([A_all_box_second.md](A_all_box_second.md) 14, reviewed in [A_all_box_low_review.md](A_all_box_low_review.md)).
 
 ## 7. The gaps ranked by value over effort
 

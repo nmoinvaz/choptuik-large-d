@@ -576,7 +576,7 @@ S_ν^(M) = 0 for every odd ν ≤ M, at the profile (A, ω, B_ν, C_ν) read fro
   [A_simple_zero_review.md](A_simple_zero_review.md)); (c) a bound on S_ν^(M) at points near x_M uniform in M: Lemma C
   of A_stokes_link.md has K ≥ (M + 1)ω, so u₁ shrinks with M; (d) the Stokes weights e^(π|ν|ω/2) against the decay of
   the harmonics, the original form of P6 (P6_scope.md). This is the convergent-series form of the uniformity, not the
-  Stokes form; (e) M between 9 and 259.
+  Stokes form; (e) the odd M below 135 with no run of their own (sections 9.2 and 9.3 list the runs).
 
 ## 12. Wrong or unclear in the notes
 
@@ -584,8 +584,8 @@ S_ν^(M) = 0 for every odd ν ≤ M, at the profile (A, ω, B_ν, C_ν) read fro
 - A_stokes_link.md section 4.2 item 5 says to run `nk_cert.py`'s contraction for the M-model. What section 7 does is
   different: the constants of the full certificate are reused and the difference is bounded, so that one certificate
   serves every M ≥ M₀.
-- A_stokes_link.md section 4.1 says that `conv_mp.py`'s system is the M-model of A_lemmas_M.md by reading. That is still
-  so (section 2).
+- A_stokes_link.md section 4.1 said that `conv_mp.py`'s system is the M-model of A_lemmas_M.md by reading. The
+  identification of `conv.py` with that model is now *checked symbolically* (section 2).
 
 ## 13. Reproduce
 

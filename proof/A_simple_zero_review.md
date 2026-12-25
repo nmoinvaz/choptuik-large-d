@@ -136,7 +136,7 @@ says simplicity does not follow for M > 7; add "(it follows from A_simple_zero, 
 | odd 135 to 259 | T′ (A_all_truncation2, at 5048c72ce) | not reviewed | only if T′ passes review |
 | 1 to 37, 45, 61, 101, 199 | first program, §9.2 runs, `data/trunc_cut.csv` | not reviewed, one run each | at those M |
 | odd 1 to 25 | second program (A_cut_second) | not reviewed | at those M |
-| odd 39 to 43, 47 to 59, 63 to 99, 103 to 133 | none | | **no** (45 values) |
+| odd 39 to 43, 47 to 59, 63 to 99, 103 to 133 | none | | **no** (45 values; 44 since the run at M = 39) |
 
 R2 reads `trunc_cut.csv` (23 rows, all `closes=True`) against the note's list: equal; `--mutate=cover` (199 dropped)
 exit 1. The verdict's "every odd M ≥ 261" is the only reviewed range; the note should list the 45 uncovered values.
