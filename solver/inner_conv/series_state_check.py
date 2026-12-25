@@ -438,6 +438,7 @@ def newton(st, e=None, N=None, rho=arb(1) / 64, limit=None, mutate=None):
         for n in range(N):
             Z[n][j] = g[n]
 
+    skew = arb("1.001") if mutate == "jacobian" else arb(1)  # a wrong linearization: the control
     r1 = []
     for j in range(J + 1):
         if j:
@@ -484,9 +485,7 @@ def newton(st, e=None, N=None, rho=arb(1) / 64, limit=None, mutate=None):
             if al:
                 for n in range(N):
                     dY2[n][j] = (2 * dot(Y[n], dY[n], j)).mid()
-                    t = dot(dc[n], Y2[n], j)
-                    if mutate != "jacobian":
-                        t += dot(c[n], dY2[n], j)
+                    t = dot(dc[n], Y2[n], j) + dot(c[n], dY2[n], j) * skew
                     t = t * a / 4
                     if j:
                         t += 2 * j * dc[n][j] - (j - 1) * dc[n][j - 1]
@@ -501,8 +500,7 @@ def newton(st, e=None, N=None, rho=arb(1) / 64, limit=None, mutate=None):
                         pe = [(a - b).mid() for a, b in zip(dP[n][:j], dE[n][:j])]
                         rhs = rhs + e1 * (dot(dE[n], PE[n], j - 1) + dot(E[n], pe, j - 1))
                     dE[n][j] = (rhs / (1 + e1 * (2 * j + 2))).mid()
-                    dc[n][j + 1] = ((dot(dc[n], E[n], j) + (0 if mutate == "jacobian" else dot(c[n], dE[n], j)))
-                                    / (2 * (j + 1))).mid()
+                    dc[n][j + 1] = ((dot(dc[n], E[n], j) + dot(c[n], dE[n], j) * skew) / (2 * (j + 1))).mid()
             s = gr.proj([(dot(dc[n], Z[n], j, 1) + dot(c[n], dZ[n], j, 1)).mid() for n in range(N)])
             dz = []
             for k, mu in enumerate(mus):
@@ -892,9 +890,11 @@ def main():
                 st.save(args.out, digits=80)
             if args.stop and abs(info["dDelta"]) < args.stop and info["lambda"] == 1 and it:
                 break
-        if len(steps) > 1:
-            quadratic = steps[-1] < 1e-25 or steps[-1] < 0.02 * steps[-2] ** 2 / steps[0] or steps[-1] < 1e-2 * steps[-2]
-            print(json.dumps({"steps": steps, "converges_fast": quadratic}))
+        if len(steps) > 2:
+            # Newton's ratio of steps squares from one step to the next; a wrong linearization repeats it
+            small = steps[0] < 0.01 * info["abs_Y01_before"]
+            quadratic = small and steps[2] / steps[1] < 10 * (steps[1] / steps[0]) ** 2
+            print(json.dumps({"steps": steps, "first_step_small": small, "quadratic": quadratic}))
             sys.exit(0 if quadratic else 1)
 
 
