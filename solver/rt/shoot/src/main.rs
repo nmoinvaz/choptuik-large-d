@@ -8,12 +8,12 @@
 //!
 //! Options of all: --kt, --kc, --ks (orders), --plan_tol, and of the solves --jac=f64|full (without it f64, then full
 //! where that fails; in walk f64), --ends=f64|dtn|dd (the arithmetic of the f64 Jacobian's columns at the two ends),
-//! --jkt and --jks (its orders in the steps and in the two series) and --slow=N (stop after N steps in a row with new
-//! Jacobians that each cut |F| by less than 10: 2 in walk, 0, never, in newton). newton calls a root whose constraint
-//! is above --constraint (1e-3) false: NOT SOLVED, exit code 1. --mutate=early, a control, ends an f64 solve where the
-//! first Jacobian's updates stop contracting, whatever |F| is. A state is a text file: `rtshoot 1`, then lines
-//! `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns in hexadecimal.
-//! solver/rt/rt_shoot.py reads and writes them, and maps other states to them.
+//! --lanes=4|8 (its columns formed at a time), --jkt and --jks (its orders in the steps and in the series) and --slow=N
+//! (stop after N steps in a row with new Jacobians that each cut |F| by less than 10: 2 in walk, 0, never, in newton).
+//! newton calls a root whose constraint is above --constraint (1e-3) false: NOT SOLVED, exit code 1. --mutate=early, a
+//! control, ends an f64 solve where the first Jacobian's updates stop contracting, whatever |F| is. A state is a text
+//! file: `rtshoot 1`, then lines `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns
+//! in hexadecimal. solver/rt/rt_shoot.py reads and writes them, and maps other states to them.
 //!
 //! walk: --step, --min_step (every step is a multiple of it), --max_step, --order (the predictor's points), --theta
 //! (Newton's first contraction the step aims at, 0.125), --err (the prediction's error max |dz| it aims at, none),
@@ -261,6 +261,11 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
     let mut sj = Shooting::new(Rt::<B>::new(s.d, jks.min(o.kc), jks.min(o.ks), sh.eq.first, sh.eq.last), sh.nodes.clone(), jkt);
     sj.eq.mutate = o.mutate;
     (sj.segs, sj.extra) = (sh.segs.clone(), sh.extra.clone());
+    let eight = match int("lanes", 4)? {
+        4 => false,
+        8 => true,
+        n => return Err(format!("--lanes={n}: 4 or 8")),
+    };
     let slow_steps = o.kw.get("slow").map_or(Ok(0), |v| v.parse().map_err(|e| format!("--slow: {e}")))?;
     // converged, stopped by the slow rule, theta_0
     let run = |full: bool, z: &mut Vec<Vec<f64>>| -> Result<(bool, bool, f64), String> {
@@ -278,7 +283,10 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
             };
             let (last, formed) = (RefCell::new(None::<Rc<MixedLu>>), Cell::new(0));
             let factor = |z: &[&[f64]]| -> Result<Rc<MixedLu>, String> {
-                let lu = Rc::new(sj.mixed_lu_by::<Fun<8>>(z, Storage::Staircase, opts.par, lanes)?);
+                let lu = Rc::new(match eight {
+                    true => sj.mixed_lu_by::<Fun<8>>(z, Storage::Staircase, opts.par, lanes)?,
+                    false => sj.mixed_lu_by::<Fun<4>>(z, Storage::Staircase, opts.par, lanes)?,
+                });
                 *last.borrow_mut() = Some(lu.clone());
                 formed.set(formed.get() + 1);
                 Ok(lu)
@@ -693,8 +701,8 @@ fn run() -> Result<bool, String> {
         Some(k) => return Err(format!("--mutate={k}: coef, cone or early")),
     };
     let known = [
-        "jac", "ends", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "slow", "M", "nodes", "to", "step",
-        "min_step", "max_step", "order", "theta", "err", "jump", "constraint", "constraint_ratio", "top", "Ms",
+        "jac", "ends", "lanes", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "slow", "M", "nodes",
+        "to", "step", "min_step", "max_step", "order", "theta", "err", "jump", "constraint", "constraint_ratio", "top", "Ms",
         "tail", "kmax", "ks_max",
     ];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
