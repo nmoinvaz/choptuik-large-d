@@ -3,7 +3,8 @@
 
     ladder_series.py climb DIR SOLUTION D START.npz J M...   solve at each M in turn until Delta moves by less than 1e-9
     ladder_series.py walk DIR SOLUTION J M D... --from=A.npz[,B.npz,...]   walk in D; the start is the polynomial in e = 1/(D - 2) through
-                                                             the last states (up to 5); stops at the first D that does not solve
+                                                             the last states (up to 5); stops at the first D that does not solve.
+                                                             --single: at M only, and no row
     ladder_series.py rows DIR... [--write=CSV]               the rows of every DIR/rows.csv
 Columns: solution, D, Delta (at the last M), form, M, error (the last step in M), constraint (the largest residual of conv_v.py's equations),
 seconds (of the last solve)."""
@@ -50,24 +51,24 @@ def predict(states, D, dst):
     np.savez(dst, M=Z[-1]["M"], J=Z[-1]["J"], a=Z[-1]["a"], e=E, x=sum(ci * z["x"] for ci, z in zip(c, Z)))
 
 
-def walk(d, sol, J, M, Ds, start):
+def walk(d, sol, J, M, Ds, start, single=False):
     done = {M: list(start)}; lo = M - 8; done[lo] = []
     for D in Ds:
         out = {}
-        for m in (lo, M):
+        for m in ((M,) if single else (lo, M)):
             src = done[M][-1]
             if len(done[m]) > 1: src = f"{d}/pred.npz"; predict(done[m], D, src)
             elif done[m]: src = done[m][-1]
             dst = f"{d}/s{sol}_D{D}_M{m}_J{J}.npz"; out[m] = one(src, dst, D, m, J)
             if out[m] is None: print(f"solution {sol}: stopped at D {D}, M {m}", flush=True); sys.exit(1)
             done[m].append(dst)
-        row(d, sol, D, M, out[M], out[lo])
+        if not single: row(d, sol, D, M, out[M], out[lo])
 
 
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]; kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
     if a[0] == "climb": os.makedirs(a[1], exist_ok=True); climb(a[1], int(a[2]), a[3], a[4], int(a[5]), [int(m) for m in a[6:]])
-    elif a[0] == "walk": os.makedirs(a[1], exist_ok=True); walk(a[1], int(a[2]), int(a[3]), int(a[4]), a[5:], kw["from"].split(","))
+    elif a[0] == "walk": os.makedirs(a[1], exist_ok=True); walk(a[1], int(a[2]), int(a[3]), int(a[4]), a[5:], kw["from"].split(","), "single" in kw)
     elif a[0] == "rows":
         best = {}
         for d in a[1:]:
