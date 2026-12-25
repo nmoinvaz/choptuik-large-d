@@ -13,14 +13,20 @@ k_j, the equation of k at j gives h_(j+1).  So h_(J+1) = S_J(lam) h_0 with S_J a
 the Hill block of mode_second.py (the same truncation: h_(J+1) = 0) have the eigenvalues that are the zeros of det S_J.  No
 eigenvalue routine and no float64 is used: python-flint balls (acb) at --prec bits; every entry carries its radius.
 
-    mode_s2_check.py CENTRE check  --J=12 --M=11                 the three exact modes through the recursion, symmetry of det S
-    mode_s2_check.py CENTRE zeros  --J=60 --M=31 --start=0,1,2,2.2+1.19i     secant on det S from the starts
-    mode_s2_check.py CENTRE count  --J=60 --M=31 --re=5 --procs=3 --claim=5   winding count of det S round
-                                   -0.1 <= Re lam <= RE, |Im lam| <= omega, by the integral of d log det S, and its moments
-    options: --prec=384  --NU (not used)  --fc=150 (harmonics of the fields kept)  --omega_double=1 (omega as the float64 of the
-             file's text, as mode_second.py does)  --out=FILE (json)  --claim=N
+    mode_s2_check.py CENTRE check  --J=12 --M=11        the three exact modes through the recursion, the center in my fields, the reflection of det S
+    mode_s2_check.py CENTRE zeros  --J=60 --M=31 --start=0.003,1.003,2.003,2.2+1.19i [--expect=0,1,2 --tol=1e-6]
+                                   Newton's method on det S from the starts (22 digits); with --expect it exits 1 when a zero is off
+    mode_s2_check.py CENTRE count  --J=60 --M=31 --re=5 [--left=-0.1] --gl=8 --procs=4 --claim=5 [--polish=0] [--out=FILE]
+                                   winding count of det S round LEFT <= Re lam <= RE, |Im lam| <= omega, by the integral of d log det S
+                                   (the lower half by the reflection), its power sums and the zeros they give
+    mode_s2_check.py CENTRE vector --J=60 --M=31 --lam=RE,IM    the null vector of S at a zero: sizes of h_j, k_j along j and h_0 along mu
+    mode_s2_check.py moments --json=FILE --zeros=Z1,Z2,...      the power sums of a count's json against those of the zeros listed
+    mode_s2_check.py limit --pair=RE,IM                         the pair against the finite-D rates and the inner problem's M = 3, 5, 7
+    mode_s2_check.py float64 --J=60 --M=31 --exact=Z0,Z1,Z2,PAIR   the float64 eigenvalues of data/second_modes_all.csv against exact zeros
+    options: --prec=384 (bits; 512 at J = 80, M = 31)  --fc=150 (harmonics of the fields kept)  --omega_double=1 (omega as the float64
+             of the file's text, as mode_second.py does)  --out=FILE (json)  --claim=N  --procs=N (fork)
     mutations (each must exit 1): omega (omega + 1e-3), scale (G * (1 + 1e-3)), drop (no c h term), rho (rho * (1 + 1e-6)),
-             prec (--prec=24: the balls are too wide), swap (the conjugate harmonics of Y exchanged: det S(conj lam) differs),
+             prec (--prec=24: the balls are too wide), swap (mu -> -mu in the power-1 row of Y),
              line (the line at Re lam = 0.5 with the claim kept), claim (claim + 1).
 Exit 0 if the command's checks pass, 1 if one fails.  Needs python-flint; no 80-bit longdouble."""
 import json
@@ -44,10 +50,6 @@ def say(*a):
     print(*a, flush=True)
 
 
-def arb_str(s):
-    return arb(s)
-
-
 def load(path):
     d = json.load(open(path))
     num, den = (d["rho"].split("/") + ["1"])[:2]
@@ -58,18 +60,6 @@ def load(path):
     if MUT == "rho":
         rho = rho * (1 + arb("1e-6"))
     return d, rho, om
-
-
-def poly_from(vals):
-    return acb_poly(vals)
-
-
-def mulpoly(a, b, lo=0, hi=None):
-    """product of two Laurent polynomials stored with index t = mu + FC, cut to |mu| <= FC again"""
-    p = a * b
-    cs = p.coeffs()
-    out = cs[FC:3 * FC + 1]
-    return out + [acb(0)] * (2 * FC + 1 - len(out))
 
 
 def Pfield(lst):
