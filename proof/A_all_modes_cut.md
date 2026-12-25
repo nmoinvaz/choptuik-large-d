@@ -156,46 +156,59 @@ hypotheses (a_f 0.2): J₀ = 68, 72, 80: measured \|E_hh\| 2.1e-10, 6.2e-11, 3.7
 
 ## 9. In balls: the program of §6 (#361, P13)
 
-Code `solver/inner_conv/mode_cut_ball.py` (python-flint 0.9.0, FLINT 3.6.0: arb, acb, acb_mat), commands in its docstring, one run
-`solver/inner_conv/mode_cut_ball.sh`, tables `data/mode_cut_ball.csv` (one row per run) and `data/mode_cut_ball_radius.csv`. Status: the
-planted system of row 1 to 3 is **certified** end to end (the count of the whole system agrees with float64 DOP853). For solution 2 every stage has run
-in balls, but the full run at J = 80, N = 101 has not been made (cost below): the count 3 + 2 stays *numerical evidence* until it is.
+Code `solver/inner_conv/mode_cut_ball.py` (python-flint 0.9.0, FLINT 3.6.0; commands in its docstring), run
+`mode_cut_ball.sh`, tables `data/mode_cut_ball.csv` (a row per run) and `data/mode_cut_ball_radius.csv`. The planted
+system below is **certified** end to end (its count agrees with float64 DOP853). For solution 2 every stage has run in
+balls, but not the full run at J = 80, N = 101 (cost below): the count stays *numerical evidence*.
 
-**Lemma T (one Taylor step, proved).** A(θ₀ + t) = Σ a_l t^l, A = (Σ C_ν e^{iνθ} − D)/ω, α_l = Σ_ν ‖C_ν‖ |ν|^l/(l! ω) + [l = 0] max D/ω ≥ ‖a_l‖.
-The coefficients of Φ′ = AΦ obey (p + 1)Φ_{p+1} = Σ_{l ≤ p} a_l Φ_{p−l}, so ‖Φ_p‖ ≤ q_p, the coefficients of q = exp ∫α ≥ 0. As every q_p ≥ 0,
-q_p ρ^p ≤ q(ρ) ≤ Q(ρ) = exp((ρ(‖C₀‖ + max D) + Σ_{ν≠0} ‖C_ν‖ (e^{|ν|ρ} − 1)/|ν|)/ω), hence for 0 ≤ t ≤ h < ρ
-‖Φ(t) − Σ_{p ≤ m} Φ_p t^p‖₂ ≤ Q(ρ)(h/ρ)^{m+1}/(1 − h/ρ), least over ρ = ch. The step is the ball Taylor polynomial plus ±ε in every entry.
-**Lemma Q (verified Schur form, proved).** Q is a dyadic matrix (float64 guess, then Newton steps for the invariant subspace and Newton–Schulz steps),
-G = QᴴQ − 1 and δ = ‖G‖_F < 1 in balls, B = Qᴴ M̃ Q, T = B with B₂₁ set to 0 (midpoints). Then M̃ = Q T Q⁻¹ + ΔM, ‖ΔM‖ ≤ ε_Q =
-‖Q‖‖Q⁻¹‖(‖B − T‖ + δ‖T‖)/(1 − δ) since B_true = (1 + G)⁻¹B. The criterion's head is M̂ = Q T Q⁻¹, exactly block triangular; ε_Q joins the radius of the
-monodromy ball in ε_num and enters (★★) as a_num = |R|ε_num (added to a₁₁, and to a₁₂ ≤ a₁₁). T₁₁ (5 × 5): `acb_mat.eig` isolates the eigenvalues and encloses the
-eigenvectors, V⁻¹ by ball inversion, |w_i| − r by ball lower bounds. T₂₂: ‖T₂₂^{K₀}‖r^{−K₀} < 1/2 (least of the Frobenius and √(‖·‖₁‖·‖_∞) norms of ball
-powers). X₁ solves T₁₁X − XT₂₂ = T₁₂ up to a ball residual: R₁₁T₁₂R₂₂ = R₁₁X̃ − X̃R₂₂ − R₁₁ Res R₂₂, the last term carried. The sums of Lemma 4 are over ball column norms.
-**Lemma L (λ_max in balls, proved).** For a Hermitian ball matrix H and a float64 guess V: G = VᴴV − 1, B = VᴴHV, δ = ‖G‖_F < 1. H = SᴴBS, S = V⁻¹ has
-squared singular values in [1/(1 + δ), 1/(1 − δ)] (Ostrowski) and λ_max(B) ≤ max B_ii + ‖B − diag B‖₂ (Weyl): λ_max(H) ≤ ℓ/(1 − δ) (ℓ > 0, else ℓ/(1 + δ)).
-The Schur step of the tail needs only a number in (d, λ_max(H)]: the Rayleigh quotient B_ii/(1 + δ). The 1280 cells of μ tile [0, π] (asserted).
+**Lemma T (a Taylor step, proved).** A(θ₀ + t) = Σ a_l t^l, A = (Σ C_ν e^{iνθ} − D)/ω, ‖a_l‖ ≤ α_l = Σ_ν ‖C_ν‖|ν|^l/(l!
+ω) + [l = 0] max D/ω. Φ′ = AΦ gives (p + 1)Φ_{p+1} = Σ_{l ≤ p} a_l Φ_{p−l}, so ‖Φ_p‖ ≤ q_p, the coefficients of q = exp
+∫α ≥ 0, and q_p ρ^p ≤ Q(ρ) = exp((ρ(‖C₀‖ + max D) + Σ_{ν≠0} ‖C_ν‖(e^{|ν|ρ} − 1)/|ν|)/ω). For 0 ≤ t ≤ h < ρ: ‖Φ(t) − Σ_{p
+≤ m} Φ_p t^p‖₂ ≤ Q(ρ)(h/ρ)^{m+1}/(1 − h/ρ), least over ρ = ch. The step is the ball polynomial with ±ε added to every
+entry.
 
-**Data and trust.** H2's slack is carried once, **in the majorant** (a_dat, and the allowance of the log norm): the balls hold the centre's fields as exact
-double-double values (ω to 50 digits) and only their own rounding. Enclosed: fields, matrices, steps, monodromy, Schur form, X₁, T₁₁, T₂₂ powers, column bounds,
-rows, η, the Hermitian parts of the log norm. Trusted: FLINT; the float64 majorants of `mode_tail.py` (sequences, tails Dl and d, allowances, B_Δ and SL; nonnegative sums,
-factor 1 + 1e-12 each), whose assumption "float64 fields within 1e-10 of the majorant" is checked here against the ball fields (6.3e-17); float64 sums of upper bounds
-(factor 1 + 1e-9); numpy/scipy only for guesses. The profile keeps `mode_tail`'s ω − 1e-4 (κ) in the log norm.
+**Lemma Q (verified Schur form, proved).** Q a dyadic matrix (float64 guess, Newton steps for the invariant
+subspace and for Q Qᴴ = 1), G = QᴴQ − 1, δ = ‖G‖_F < 1, B = Qᴴ M̃ Q, T = B with B₂₁ set to 0 (midpoints): M̃ = Q T Q⁻¹ +
+ΔM, ‖ΔM‖ ≤ ε_Q = ‖Q‖‖Q⁻¹‖(‖B − T‖ + δ‖T‖)/(1 − δ) (B_true = (1 + G)⁻¹B). M̂ = Q T Q⁻¹ is the criterion's head, exactly
+block triangular; ε_Q joins the monodromy's radius in ε_num, and (★★) gets a_num = |R| ε_num in a₁₁ and a₁₂. T₁₁ (5 ×
+5): `acb_mat.eig` isolates the eigenvalues, V⁻¹ by ball inversion, |w_i| − r by ball lower bounds. T₂₂: ‖T₂₂^{K₀}‖
+r^{−K₀} < 1/2 from ball powers (least of the Frobenius and √(‖·‖₁‖·‖_∞) norms). X₁ solves T₁₁X − XT₂₂ = T₁₂ up to a ball
+residual Res, and R₁₁Res R₂₂ is carried.
+
+**Lemma L (λ_max in balls, proved).** H Hermitian (balls), V a float64 guess,
+G = VᴴV − 1, B = VᴴHV, δ = ‖G‖_F < 1: H = SᴴBS, S = V⁻¹ has squared singular values in [1/(1 + δ), 1/(1 − δ)] (Ostrowski),
+λ_max(B) ≤ max B_ii + ‖B − diag B‖₂ (Weyl), so λ_max(H) ≤ ℓ/(1 − δ) (ℓ > 0). The tail's Schur step uses B_ii/(1 + δ).
+
+**Data and trust.** H2's slack is carried once, **in the majorant** (a_dat and the log norm's allowance); the balls hold
+the centre's fields exactly (ω to 50 digits) and their rounding. Enclosed: fields, matrices, steps, monodromy, Schur
+form, X₁, T₂₂ powers, column bounds, rows, η, the cells of μ (1280, tiling [0, π], asserted). Trusted: FLINT; the
+float64 majorants of `mode_tail.py` (nonnegative sums, factor 1 + 1e-12), whose premise "fields within 1e-10 of the
+majorant" is checked against the ball fields (6.3e-17); float64 sums of bounds (factor 1 + 1e-9); numpy/scipy for
+guesses only. Open: H1, H2 (σ ≤ 0.6 sums, harmonics above 131, ω in the radius), H3.
 
 | run | result |
 |---|---|
-| planted L = 24, J = 12, 1 multiplier outside, β = 0.02 | left side 2.0e-3, count 1 = whole system's (DOP853) |
-| planted β = 3, 2 outside | left side 0.23, count 2 = whole system's; bounds above the true 4e-9, 1.3e-7 |
-| planted β = 300 | refused: head 13 outside, whole system 4 |
-| sol. 2, J = 40, N = 101, K = 256 (profile 256 cells) | a₁ 6.121e10 (float64 6.120e10), a_Δ 1.386e-4 (same), a_dat 2.677e-4 (2.676e-4), \|R\| 1.465e12 (1.464e12), ε_th 3.81: refused, 5 outside |
-| sol. 2, J = 80, N = 101: ball \|R\| from the float64 monodromy | 1.4572e12 (float64 1.4569e12), K₀ 36, 5 outside (5.21 twice, 4.46, 2.11, 1.00), 15 s |
-| sol. 1 with its stored radius 2.15e-15 | the tail's Schur step fails (slack 2e-13 in norm): no (J, N) closes; planted system used instead |
+| planted L = 24, J = 12, β = 0.02 (1 outside) | left side 2.0e-3; β = 3 (2 outside): 0.23, bounds above the true 4e-9, 1.3e-7; both counts = the whole system's |
+| planted β = 300 | refused (head 13 outside, whole system 4) |
+| sol. 2, J = 40, N = 101, K = 256 | a₁ 6.121e10 (float64 6.120e10), a_Δ 1.386e-4 (same), a_dat 2.677e-4 (2.676e-4), \|R\| 1.465e12 (1.464e12), ε_th 3.81: refused, 5 outside |
+| sol. 2, J = 80, N = 101: \|R\| from the float64 monodromy | 1.4572e12 (float64 1.4569e12), K₀ 36, 5 outside (5.21 twice, 4.46, 2.11, 1.00), 15 s |
+| sol. 1 with its stored radius 2.15e-15 | the tail's Schur step fails (slack 2e-13): no (J, N) closes; the planted system stands in |
 
-Monodromy radius (K = 256, N = 101, `data/mode_cut_ball_radius.csv`): the largest entry radius is 2.0e7 × the remainder bound of Lemma T where that exceeds 2^−bits, else
-(4 to 6)e7 × 2^−bits (J = 20, 30, 40; 64 to 192 bits; orders 24 to 48). At J = 80, K = 256 the bound per step is 3.5e-24 (m = 36), 1.7e-28 (m = 40), 2.5e-37 (m = 48): m = 40 at
-96 bits gives about 3e-21 (|R| ε_num about 1e-7), against 6.9e-14 allowed. It grows 1e5 per 10 in J; J = 72, m = 40: 4.2e-30.
+Monodromy radius (`data/mode_cut_ball_radius.csv`, K = 256): the largest entry radius is 2.0e7 × the remainder bound
+where that exceeds 2^−bits, else (4 to 6)e7 × 2^−bits (J = 20, 30, 40; 64 to 192 bits; m = 24 to 48). At J = 80 the
+bound is 3.5e-24 (m = 36), 1.7e-28 (m = 40), 2.5e-37 (m = 48), and grows 1e5 per 10 in J: m = 40 at 96 bits gives about
+3e-21 (|R|ε_num about 1e-7) against 6.9e-14 allowed.
 
-Controls (`mode_cut_ball.py controls`: each plain command exits 0, each mutation exits 1): CONTROLS_TABLE
+Controls (`mode_cut_ball.py controls CENTRE`; every plain command exits 0, its mutation 1; `compare` finds float64's
+numbers at or below the bounds at J = 30, 40):
 
-Cost (one core; `mode_cut_ball.sh CENTRE RAW J N 4`, resumable): head 100 s, step 55.7 s (J = 80) and 46.4 s (J = 72) at m = 40, 96 bits, 0.46 GB; 256 steps 4.0 and 3.3 core hours;
-Schur form 15 s; column bounds 18.2 s a cell (J = 80): 1.3 core hours; η 0.4; log-norm profile (JM = 128, 2 × 1280 cells, 2.6 s each) 1.9, build 4.5 min.
-Total 7.6 (J = 80) and 6.5 (J = 72) core hours: 1.9 and 1.6 hours on 4 processes. Memory PROFILE_GB.
+| command | mutation (exit 1) |
+|---|---|
+| `check` (entries against `lam_nu`); `taylor` (order 12 against 26) | `dropentry` (k_{J−1} ← h_J left out); `norem` (remainder 0) |
+| `rescheck` (bounds against 96 values of z); `plant` (a change that moves a multiplier is refused) | `halve`; `noresolvent` |
+| `planted` β = 3 (bounds above the truth, counts agree) | `nosuper` (a₁ = 0); `dropcell` (a cell of μ) |
+
+Cost (one core, `mode_cut_ball.sh CENTRE RAW J N 4`, resumable): a step 55.7 s (J = 80) and 46.4 s (J = 72) at m = 40,
+96 bits, 0.5 GB; 256 steps 4.0 and 3.3 core hours; Schur form 15 s; column bounds 18.2 s a cell (1.3 core hours at J =
+80); η 0.4; profile (JM = 128, 2 × 1280 cells at 2.6 s, build 4.5 min) 1.9: in all 7.6 (J = 80) and 6.5 (J = 72) core
+hours, 1.9 and 1.6 hours on 4 processes. Memory: 1.7 GB for the profile (4 workers, PSS), about 2 GB for the cells.
