@@ -132,6 +132,8 @@ if __name__ == "__main__":
             z = mp.mpc(0, w); G = mp.gamma(z if mut == "gamma" else -z); f = lambda m: mp.rf(-z / 2, m) * mp.rf((1 - z) / 2, m) / mp.factorial(m) / (mp.gamma(m - mp.mpf(1) / 2 - z) / (2 ** (1 + z) * mp.sqrt(mp.pi) * G)); ms = [200, 400, 800, 1600]; t = [f(m) for m in ms]
             for j in range(1, 4): t = [(2**j * b - a) / (2**j - 1) for a, b in zip(t, t[1:])]
             ok(f"late terms of the tail over its jump, omega {w}", float(abs(t[0] - 1)), 1e-5)
+            x = mp.mpf(3) * w; a = -z / 2; F = [mp.exp(a * (mp.log(x) + q * mp.pi * 1j)) * mp.hyperu(a, mp.mpf(1) / 2, mp.mpc(-x, q * mp.mpf(10) ** -25)) for q in (1, -1)]       # the Borel sums on both sides of x > 0
+            e = 2j * mp.pi * mp.exp(a * mp.log(x) - x) * mp.hyperu(mp.mpf(1) / 2 - a, mp.mpf(1) / 2, x) * 1 / (2 ** (1 + z) * mp.sqrt(mp.pi) * G); ok(f"jump of the tail between the two sides, omega {w}", float(min(abs((F[0] - F[1]) / e - 1), abs((F[1] - F[0]) / e - 1))), 1e-10)
         mp.dps = 15
         for k in (0.03, 0.1, 0.25): e = tail(k)[0]; ok(f"Im E + pi L2/omega^2, k {k}", abs((e.conjugate() if mut == "path" else e).imag + np.pi * law.power(k)), 1e-6); ok(f"interpolated Re E, k {k}", abs(reE(k) - e.real), 1e-9)
         for k in (0.05,): w = 1e4; ok("arg Gamma(1 + iw) against w ln w - w + pi/4", abs(float(mp.im(mp.loggamma(1 + 1j * mp.mpf(w)))) - (w * np.log(w) - w + np.pi / 4)), 1e-4)
