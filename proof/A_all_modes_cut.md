@@ -959,6 +959,12 @@ since S′/ω = S/π. So v_m = v_(z_m) and 𝒢(λ) = {v_z : z ∈ V}.
 Jordan structure: (L − λ)v_z = v_(S′z) and S′ = (ω/π)log(ν⁻¹M_V) has, on V, the same chain lengths as M_V − ν = ν(e^S −
 1) = νSφ̃(S) (φ̃ invertible): the kernels of the powers are those of S^k. ∎
 
+**One λ per multiplier in the strip.** ν depends on λ only through λ mod 2iω. For λ and λ + 2iω both root spaces are
+isomorphic to V by Lemma I (the isomorphism of the two root spaces is the multiplication of the functions by e^(2iθ),
+which maps odd harmonics to odd harmonics: A_all_modes_second.md Lemma 2), and the strip −ω < Im λ ≤ ω contains exactly
+one λ with a given ν. So the modes of the strip, with multiplicity, are in bijection with the eigenvalues ν ≠ 0 of M,
+with Re λ = (ω/π) ln|ν|: |ν| > e^(λ₀π/ω) iff Re λ > λ₀.
+
 *Check* (`ball_ident_check.py jordan`). Planted systems y′ = ((a + iκ)·1 + f(θ)N)y with N nilpotent of size n, f = f₀ +
 2f₂cos 2θ, on odd harmonics |μ| ≤ 13, ω = 5/2 and 7/3: the exact ranks over ℚ (real embedding of the complex matrices)
 of (L − λ)^k, λ = ωa, k = 1 … n + 1, against the numerical ranks of (M − ν)^k with M integrated by an ODE solver
