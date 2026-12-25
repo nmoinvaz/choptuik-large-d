@@ -15,14 +15,9 @@ large-sizes = []
 [dependencies]
 # the newest releases
 multidouble = "=10.5.1"
-# 11.0.0 with f64 factors of the periodic solves and the staircase Jacobian's lanes by block
-multishoot = { git = "https://github.com/nmoinvaz/multishoot", rev = "9bf29829bfdc1427881ff0e8ff251eb477889e94" }
-multisolver = "=0.9.3"
+multishoot = "=12.0.0"
+multisolver = "=0.10.0"
 rayon = "1.10"
-
-# multisolver's `walk`, until its release
-[patch.crates-io]
-multisolver = { git = "https://github.com/nmoinvaz/multisolver", rev = "970e2993234a4b4556e07720561fb835ba1d00d0" }
 
 [profile.release]
 opt-level = 3
