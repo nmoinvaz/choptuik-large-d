@@ -8,7 +8,17 @@ inverse0, on samples in which only the two end nodes are made with the wrong pol
 range. The options are those the samples were made with. A row of nk_box_nodes.csv is the sample of one node: e is the largest e it serves, D = 2 + 1/e, near the
 largest column near the block and of omega, high the high powers, wide the high harmonics. The rows of range n are replaced.
 --check writes nothing and exits 1 unless the stored record and rows are what the run gives; with --mutate=z, which alters the
-run's Z before the comparison, it must exit 1."""
+run's Z before the comparison, it must exit 1.
+
+Recorded (range 4; BOX is the folder of poly.json and the samples, LOGS holds the three join logs, CODE the programs' copy with its COMMIT file):
+
+    python3 nk_box_record.py 4 BOX 55 LOGS/box4-join.log --center=LOGS/box4-join-center.log --inverse0=LOGS/box4-join-inverse0.log --code=CODE \
+        --Jc=130 --Mc=71 --M2=131 --dN=170 --d1=28
+
+BOX was made by "nk_point.py START D 66 31 --Jc=130 --Mc=71 --rho=41/1024 --goal=1e-27 --its=100 --centre=1 --save=BOX/ck.json" at the 12 D of
+"nk_box.py nodes 21/6250 1/198 12". START is the center at D = 250, walked from the raw-data file I361-modes/center/inf130.json (D = inf) to D = 300 and
+then to 250 with the same options. Then "nk_box.py inverse 21/6250 1/198 12 BOX 76 31 k --Jc=130 --Mc=71 --M2=33 --d1=28 --rho=41/1024" for each k, and
+"poly" and "sample ... 55 i" of nk_box.py with the options above and --rho=41/1024."""
 import csv
 import hashlib
 import io
