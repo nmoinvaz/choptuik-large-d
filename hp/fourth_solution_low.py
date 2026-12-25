@@ -10,8 +10,9 @@ segment residual in double-double with a slaved. `table` needs mpmath only.
 Its control --mutate=swap swaps two terms in a's slaving, writes nothing and must fail (exit 1, some residual above
 1e-6).
 
-Raw layout: s/<run>/<state>.npz with <state>.npz.jsonl (ladder_reduce.py's state and record) and the run's walk.jsonl
-(fourth_low_walk.py's, for the seconds), and rt/<walk>/walk.csv (rtshoot's) for RT. The table has one row per D and
+Raw layout: s/<run>/<state>.npz with <state>.npz.jsonl (ladder_reduce.py's state and record; the record alone for a solve
+that only gives an error) and the run's walk.jsonl (fourth_low_walk.py's, for the seconds), and rt/<walk>/walk.csv
+(rtshoot's) for RT. The table has one row per D and
 form, the solve with the most t points M and then the most free harmonics kf of p1; for Gundlach's form only D solved
 on 48 points or more are listed. kc is the length of the series from the center, node the first matching point, ks the
 length of the horizon series. error is |Delta - Delta of the next smaller (M, kf) solve at the same D|: a truncation
@@ -47,12 +48,11 @@ def meta_of(path):
 
 
 def states(raw):
-    """(state's path, its record, its meta) for every solved state of Gundlach's form"""
-    for path in sorted(glob.glob(os.path.join(raw, "s", "*", "*.npz"))):
-        if not os.path.exists(path + ".jsonl"):
-            continue
-        rec, meta = lines(path + ".jsonl")[-1], meta_of(path)
-        if meta.get("solved") and rec.get("mutate", "none") == "none":
+    """(state's path, its record, its meta) for every solve of Gundlach's form; meta is None where only the record is kept"""
+    for jsonl in sorted(glob.glob(os.path.join(raw, "s", "*", "*.npz.jsonl"))):
+        path = jsonl[:-6]
+        rec, meta = lines(jsonl)[-1], meta_of(path) if os.path.exists(path) else None
+        if (meta is None or meta.get("solved")) and rec.get("mutate", "none") == "none":
             yield path, rec, meta
 
 
@@ -68,7 +68,8 @@ def gundlach(raw):
             with open(ham) as f:
                 constraint = f"{json.load(f)['worst']:.1e}"
         yield dict(D=mp.mpf(rec["D"]), form="Gundlach", M=int(rec["M"]), kf=int(rec["kf"]), Delta=mp.mpf(rec["Delta"]),
-                   constraint=constraint, seconds=seconds, kc=int(meta["kc"]), node=meta["nodes"][0], ks=int(rec["ks"]))
+                   constraint=constraint, seconds=seconds, kc=None if meta is None else int(meta["kc"]),
+                   node=None if meta is None else meta["nodes"][0], ks=int(rec["ks"]))
 
 
 def rt(raw):
@@ -91,6 +92,8 @@ def table(raw):
         best = dict(by[-1])
         if best["form"] == "Gundlach" and best["M"] < 48:
             continue
+        if best["kc"] is None:
+            raise SystemExit(f"D {mp.nstr(key[0], 17)}: the state of the M {best['M']} kf {best['kf']} solve is missing")
         best["error"] = f"{float(abs(best['Delta'] - by[-2]['Delta'])):.1e}" if len(by) > 1 else ""
         rows.append(best)
     return rows
@@ -128,9 +131,9 @@ def ham(raw, threads, swap=False):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from form_s import ham_check
     from octo_corrector import load_o
-    for path, rec, _ in states(raw):
+    for path, rec, meta in states(raw):
         out = path[:-4] + ".ham.json"
-        if (os.path.exists(out) and not swap) or int(rec["M"]) < 48:
+        if meta is None or (os.path.exists(out) and not swap) or int(rec["M"]) < 48:
             continue
         z8, meta = load_o(path)
         hc = ham_check(z8, meta, threads=threads, swap=swap)
