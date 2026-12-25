@@ -126,5 +126,6 @@ import DSS.NKField
 import DSS.NKSpace
 import DSS.NKParity
 import DSS.NKFinal
+import DSS.NKEval
 import DSS.NKCertLocal
 import DSS.NKConcrete
