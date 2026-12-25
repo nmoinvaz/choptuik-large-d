@@ -20,6 +20,8 @@
 \newtheorem{corollary}[theorem]{Corollary}
 \newtheorem{proposition}[theorem]{Proposition}
 \newtheorem{lemma}[theorem]{Lemma}
+% the lowest dimension with a certificate; Table I, the ranges of e and Figure 1 follow it by hand
+\newcommand{\Dlow}{200}
 \newcommand{\Dinf}{\Delta_\infty}
 \newcommand{\A}{\mathcal{A}}
 \newcommand{\dth}{\partial_\theta}
@@ -28,7 +30,7 @@
 
 \begin{document}
 
-\title{The echoing solution of critical collapse in every dimension $D\ge200$ and in the limit $D\to\infty$}
+\title{The echoing solution of critical collapse in every dimension $D\ge\Dlow$ and in the limit $D\to\infty$}
 
 \author{Nathan Moinvaziri}
 \email{nathan@nathanm.com}
@@ -37,7 +39,7 @@
 \begin{abstract}
 At the threshold of black-hole formation a collapsing massless scalar field approaches a solution that repeats itself on
 ever smaller scales, by a factor $e^{-\Delta}$ each time. We prove, with computer assistance, that such an echoing
-solution exists in every dimension $D\ge200$. Its period is enclosed at every $D$, for example
+solution exists in every dimension $D\ge\Dlow$. Its period is enclosed at every $D$, for example
 $\Delta(1000)=1.65424085414589\pm5.2\times10^{-14}$. The solutions form one continuous branch that ends, at $D=\infty$,
 at a solution with period $\Dinf=1.643893745125357514\pm8.7\times10^{-19}$. For $D\ge2002$ the solution has exactly one
 growing spherical mode that is analytic up to and across the past light cone, apart from the two shifts of the
@@ -71,7 +73,7 @@ rigorous error bounds.
 
 \begin{theorem}[certified]
 \label{th:main}
-In every dimension $D\ge200$ the Einstein equations with a massless scalar field have a discretely self-similar,
+In every dimension $D\ge\Dlow$ the Einstein equations with a massless scalar field have a discretely self-similar,
 spherically symmetric solution that is regular at the center and real analytic across the past light cone of its
 singular point. Its period satisfies
 \begin{equation}
@@ -81,13 +83,13 @@ singular point. Its period satisfies
 with $\Dinf=1.643893745125357514\pm8.7\times10^{-19}$.
 \end{theorem}
 
-Section~\ref{sec:results} gives the full statements, including the enclosure of $\Delta$ at every $D\ge200$, the count of
+Section~\ref{sec:results} gives the full statements, including the enclosure of $\Delta$ at every $D\ge\Dlow$, the count of
 growing modes and a second solution. Figure~\ref{fig:branches} shows both solutions. Section~\ref{sec:selects} explains
 what fixes the period. The proofs are in the Appendices.
 
 \begin{figure}
 \includegraphics[width=\columnwidth]{branches.pdf}
-\caption{Echo period of the first two solutions against $1/(D-2)$. In the shaded range, $D\ge200$, the first solution is
+\caption{Echo period of the first two solutions against $1/(D-2)$. In the shaded range, $D\ge\Dlow$, the first solution is
 proved to exist and its period is enclosed to at most $5\times10^{-11}$. The dots at $1/(D-2)=0$ are the two certified
 limits. The lines join computed solutions, 2375 for the first and 29 for the second. The two periods cross near
 $D=44$.}
@@ -150,7 +152,7 @@ $|u|\le\rho$. The origin of $\theta$ is fixed by $Y_{0,1}+Y_{0,-1}=0$.
 
 \begin{theorem}[certified]
 \label{th:branch}
-For every real $D\ge200$, and for $D=\infty$, Eqs.~\eqref{eq:Y}--\eqref{eq:c} have exactly one solution $(Y,\omega)$ in
+For every real $D\ge\Dlow$, and for $D=\infty$, Eqs.~\eqref{eq:Y}--\eqref{eq:c} have exactly one solution $(Y,\omega)$ in
 an explicit ball of the norm \eqref{eq:norm}, with the radius given in Table~\ref{tab:boxes}. It is real. These solutions
 form one curve, continuous in $1/(D-2)$ down to and including $0$. At its end
 \begin{equation}
@@ -171,7 +173,7 @@ $D$ & $\kappa$ & radius & $\Delta$ at the lower end\\
 $2002$ to $\infty$ & $0.7009$ & $6.14\times10^{-13}$ & $1.649069145382(1)$\\
 $771.2$ to $2002$ & $0.8577$ & $3.35\times10^{-11}$ & $1.65729938601(1)$\\
 $299.6$ to $771.2$ & $0.8824$ & $2.45\times10^{-12}$ & $1.678214217364(1)$\\
-$200$ to $299.6$ & $0.9589$ & $7.11\times10^{-13}$ & $1.695088752462(1)$\\
+$\Dlow$ to $299.6$ & $0.9589$ & $7.11\times10^{-13}$ & $1.695088752462(1)$\\
 \end{tabular}
 \end{ruledtabular}
 \end{table}
@@ -199,7 +201,7 @@ $\infty$ & $1.643893745125357514$ & $8.7\times10^{-19}$\\
 
 \begin{theorem}[certified]
 \label{th:spacetime}
-Let $D\ge200$ be an integer. The solution of Theorem~\ref{th:branch} gives, through Eqs.~\eqref{eq:metric} and
+Let $D\ge\Dlow$ be an integer. The solution of Theorem~\ref{th:branch} gives, through Eqs.~\eqref{eq:metric} and
 \eqref{eq:dict}, a solution $(g,\phi)$ of the Einstein equations with a massless scalar field on
 $\Omega=\{t<0,\ 0\le r\le|t|\sqrt{n\rho}\}$ with these properties.
 \begin{enumerate}
@@ -370,8 +372,8 @@ known from the stability of viscous shocks~\cite{BarkerZumbrun2016}.
 
 The theorems leave the following open.
 \begin{itemize}
-\item Below $D=200$ there is a certificate at $D=175$ and at $150$, by one program, and nothing between. The range
-$4<D<200$ is open. The computed solution continues there without a gap~\cite{companion}.
+\item Below $D=\Dlow$ there is a certificate at $D=175$ and at $150$, by one program, and nothing between. The range
+$4<D<\Dlow$ is open. The computed solution continues there without a gap~\cite{companion}.
 \item The mode count has no certificate for $D<2002$. It covers spherical modes that are analytic up to $u=\rho$. Modes
 that are smooth but not analytic at the light cone, and non-spherical modes, are not covered.
 \item The solution is constructed up to $r=|t|\sqrt{n\rho}$. We do not prove what happens beyond, so we do not claim that
@@ -390,7 +392,7 @@ reviewed the work.
 \begin{itemize}
 \item \emph{Programs.} Table~\ref{tab:programs} lists them. The bounds use ball arithmetic~\cite{Arb}, and double
 precision with explicit rounding bounds for the large matrices. We trust that arithmetic and the lemmas of the Appendices.
-\item \emph{Between $D=200$ and $240.1$} the branch rests on one program.
+\item \emph{Between $D=\Dlow$ and $240.1$} the branch rests on one program.
 \item \emph{Mutations.} The programs are also run on input broken on purpose, such as a shifted center or a dropped error
 term, and must then fail.
 \item \emph{Comparison with direct solves.} A separate solver, which imposes regularity at the center and at the light
@@ -546,8 +548,8 @@ centers are $6.3\times10^{-19}$, $1.4\times10^{-17}$ and $1.5\times10^{-17}$ apa
 larger, and both hold the same zero. At $e=0$ a run on the first range with a smaller radius, $8.26\times10^{-15}$, has
 its center $1.05\times10^{-15}$ from that of the run at $D=\infty$. So that run's ball, of radius
 $1.4\times10^{-18}$, lies inside, and the curve ends at the solution of Eq.~\eqref{eq:Dinf}. This proves
-Theorem~\ref{th:branch}. The centers are explicit polynomials in $e$, and the derivative of $2\pi/\bar\omega(e)$ on the
-first range gives Eq.~\eqref{eq:rate}.
+Theorem~\ref{th:branch}. The centers are explicit polynomials in $e$, and Eq.~\eqref{eq:rate} is a bound of the derivative of
+$2\pi/\bar\omega(e)$ over the whole first range by interval arithmetic.
 
 \section{The spacetime}
 \label{app:spacetime}
@@ -589,7 +591,7 @@ $\theta$ no ray leaves $[1,m]$, and the backward map over one period has a fixed
 \end{proof}
 
 Interval arithmetic over the balls of Theorem~\ref{th:branch}, in twelve pieces that cover all $e$ in $[0,1/198]$, gives
-$m\le1.5376$ and $em^2\le0.01167$, against $\rho=0.04003\ldots$ So the lemma applies at every $D\ge200$. The same run gives
+$m\le1.5376$ and $em^2\le0.01167$, against $\rho=0.04003\ldots$ So the lemma applies at every $D\ge\Dlow$. The same run gives
 $|Y_{0,1}|\ge2.719$. The curvature at the center follows from $R=2n(\partial\phi)^2$. This proves
 Theorem~\ref{th:spacetime}.
 
@@ -597,7 +599,8 @@ Theorem~\ref{th:spacetime}.
 factor of size at most $e$. $H$ changes by an amount that is not small, but $E$ enters only through $IE$ and with factors
 $e$, $e_1$, and $\norm{I(1-H)}\le\rho e_1$. So $F$ and its first two derivatives change by $O(e)$. The inequalities of
 Lemma~\ref{lem:contraction} are strict and survive with the same $V$. For both solutions this gives one zero at every
-large $n$, at a distance $O(1/n)$ from its limit. There $em^2\to0$ and Lemma~\ref{lem:cone} applies. \qed
+large $n$, at a distance $O(1/n)$ from its limit. There $em^2\to0$ and Lemma~\ref{lem:cone} applies. The field at the center $Y(0,\theta)$ is not identically zero, since by
+Proposition~\ref{prop:formal} $Y$ would then vanish, so the curvature grows as in Theorem~\ref{th:spacetime}. \qed
 
 \section{The modes}
 \label{app:modes}
@@ -697,7 +700,7 @@ statement & program & second program & note\\
 \hline
 Theorem~\ref{th:branch}, $D=\infty$ & \file{nk\_cert.py} & \file{nk\_second.py}, to $\pm8.93\times10^{-15}$ &
 \file{A\_all.md}, \file{A\_all\_second.md}\\
-Theorem~\ref{th:branch}, real $D\ge200$ & \file{nk\_box.py} & \file{nk\_box\_second.py}, $D\ge240.1$ &
+Theorem~\ref{th:branch}, real $D\ge\Dlow$ & \file{nk\_box.py} & \file{nk\_box\_second.py}, $D\ge240.1$ &
 \file{A\_all.md}, \file{A\_all\_box\_second.md}\\
 Table~\ref{tab:single}, finite $D$ & \file{nk\_box\_second.py} & \file{nk\_point.py} & \file{A\_finite\_D.md}\\
 Eq.~\eqref{eq:rate} & \file{box\_rate.py} & none & \file{A\_all.md}\\

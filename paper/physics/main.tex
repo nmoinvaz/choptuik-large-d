@@ -1,960 +1,469 @@
-% Choptuik's critical solution at large dimension: the physics paper. Build: see Makefile (pdflatex three times).
-% Companion: the mathematics paper in ../math/ (cited as [math]).
-\documentclass[aps,prd,onecolumn,superscriptaddress,nofootinbib,10pt]{revtex4-2}
+% Critical collapse of a scalar field over all D: periods, exponents, further solutions. Build: see Makefile (tectonic).
+% values.tex is written by make_values.py; every other number printed here is compared with its file by check_paper.py.
+\documentclass[aps,prd,twocolumn,superscriptaddress,nofootinbib,10pt]{revtex4-2}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{dcolumn}
 \usepackage{xurl}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
-
-\newcommand{\Dinf}{\Delta_\infty}
-\newcommand{\eps}{\varepsilon}
+\raggedbottom
+\emergencystretch=2em
+\widowpenalty=10000 \clubpenalty=10000
 \renewcommand{\topfraction}{0.85}
-\renewcommand{\bottomfraction}{0.6}
 \renewcommand{\textfraction}{0.1}
 \renewcommand{\floatpagefraction}{0.75}
+\makeatletter
+\let\kept@itemize\itemize \def\itemize{\@beginparpenalty\@M\kept@itemize\setlength\itemsep{1pt}\setlength\parsep{1pt}}
+\let\kept@enumerate\enumerate \def\enumerate{\@beginparpenalty\@M\kept@enumerate\setlength\itemsep{1pt}\setlength\parsep{1pt}}
+\makeatother
+\newcommand{\Dinf}{\Delta_\infty}
+\newcommand{\file}[1]{\texttt{#1}}
+\input{values.tex}
 
 \begin{document}
 
-\title{Choptuik's echo period and critical exponent at large dimension:\\
-evidence for $\Delta_\infty = 1.643893745$ and an $r^2$-shift symmetry behind $\gamma_\infty = 1/2$}
+\title{Critical collapse of a scalar field from three to infinitely many dimensions}
 
 \author{Nathan Moinvaziri}
 \email{nathan@nathanm.com}
 \affiliation{Independent researcher}
-\date{October 2026; unreviewed draft}
 
 \begin{abstract}
-We compute the echo period $\Delta(D)$ of Choptuik's critical solution of massless scalar collapse in $D$ dimensions at
-1199 points $8.25 \le D \le 67.77$ with a double-double (about 32-digit) solver, and the critical exponent $\gamma$ of the
-black-hole radius at 67 points up to $D = 61$; an independent double-precision solver covers $3.6 \le D \le 40$. One
-rational function of $1/(D-2)$ reproduces both for all $D \ge 4$ and agrees with the published values; a
-$6\times10^{-5}$ difference at $D = 5$ is traced to resolution in the published data. Held-out tests support, but do not
-prove, analyticity in $1/D$, which gives $\Dinf = 1.6438937454 \pm 3.0\times10^{-9}$; an approach to $\Delta = 0$, as
-conjectured in the literature, is excluded by the data if it is a power law (exponent at least $0.01$) and disfavoured if
-it is logarithmic. Full solves at $250 \le D \le 8000$ give, under the same assumption,
-$\Dinf = 1.643893745125357513722869 \pm 5.9\times10^{-24}$, inside that bar.
-The exponent tends to $\gamma_\infty = 1/2$ to about $5\times10^{-7}$. Within the measured large-$D$ scaling the $1/D$
-expansion is unobstructed for every period, so $\Delta$ and $\gamma$ are selected beyond all orders in $1/D$, at radii of
-order $\sqrt D$ times the time to the singularity, where the field equations are Rozali and Way's nonlinear heat equation.
-Its shift symmetry in $r^2$ gives an exact unstable mode with $1/\gamma = 2$ at $D = \infty$, which explains
-$\gamma_\infty = 1/2$ given a conjectured selection rule, the uniqueness of the unstable mode and continuity in $1/D$; that
-rule, evaluated on
-the $D = \infty$ equations alone, gives $\Dinf \approx 1.644$ and the shape of the echo. For
-the axion--dilaton, whose large-$D$ equations keep the symmetry, $\gamma \to 1/2$ (computed to $D = 80$); for matter with
-a centrifugal term, which breaks it, the computations so far do not decide $\gamma_\infty$.
+At the threshold of black-hole formation a massless scalar field approaches Choptuik's solution, which repeats itself on
+ever smaller scales, by a factor $e^{-\Delta}$ each time. We compute the echo period $\Delta$ for spacetime
+dimensions from $D=3.0000056$ to $10^5$, and the exponent $\gamma$ of the black-hole size from $D=3.003$ to $32\,000$. Toward large $D$ the period falls to $\Dinf=1.643893745$ and $\gamma$ rises to $1/2$. The period is largest,
+$3.4668$, at $D=3.756$. Toward $D=3$ it does not go to zero as a power of $D-3$: it has a minimum, $1.917$, at
+$D=3.0011$, and rises to $2.966$ at the last point solved. Whether it has a limit at $D=3$ stays open. The equations
+have at least \Nmore{} further echoing solutions. The second has three growing modes and the third five, so neither is
+the threshold of a one-parameter family. We also show why solvers in Choptuik's form of the equations fail at large $D$,
+and why Gundlach's form does not. All results are numerical. We study spherical symmetry only.
 \end{abstract}
 
 \maketitle
 
-\tableofcontents
-
 \section{Introduction}
 \label{sec:intro}
 
-Fine-tuning a one-parameter family of initial data for a massless scalar field to the threshold of black-hole formation,
-Choptuik found that the evolution approaches a universal critical solution that repeats itself on ever smaller scales: it
-is discretely self-similar (DSS) with echo period $\Delta$, and black holes formed just above threshold have a size that
-scales as a power of $p - p^*$~\cite{Choptuik1993}. The scaling follows from the critical solution having a single
-unstable mode, with exponent $\gamma = 1/\lambda$ for its growth rate $\lambda$~\cite{KoikeHaraAdachi1995}. Throughout,
-$\gamma$ is the \emph{radius} exponent, $r_{\rm BH} \propto (p - p^*)^\gamma$; in $D$ spacetime dimensions the mass then
-scales as $M \propto (p - p^*)^{(D-3)\gamma}$, and in four dimensions the two exponents coincide. In four dimensions
-$\Delta = 3.445452402(3)$~\cite{MartinGarciaGundlach2003} and $\gamma \simeq 0.374$~\cite{Gundlach1997}; see the
-review~\cite{GundlachReview2025}.
+Tune the strength $\eta$ of a collapsing massless scalar field to the threshold $\eta^*$ of black-hole formation. Choptuik
+found that the field then approaches one solution, whatever the family of initial data~\cite{Choptuik1993}. That solution
+echoes: after the logarithmic time $\Delta$ it repeats itself, smaller by the factor $e^{-\Delta}$. Just above the
+threshold the radius of the black hole scales as $(\eta-\eta^*)^\gamma$. The solution has one growing mode, and $\gamma$ is the
+inverse of its rate~\cite{KoikeHaraAdachi1995}. In four dimensions
+$\Delta=3.445452402(3)$~\cite{MartinGarciaGundlach2003} and $\gamma\simeq0.374$~\cite{Gundlach1997}. A recent review
+is~\cite{GundlachReview2025}.
 
-The dependence on the spacetime dimension $D$ has been studied numerically, mostly at percent-level precision, for
-$3.5 \le D \le 14$ (mostly integer $D$)~\cite{GarfinkleCutlerDuncan1999,SorkinOren2005,BlandEtAl2005,BlandKunstatter2007,Bland2007,TavesKunstatter2011},
-and to about $10^{-6}$ for continuous $3.05 < D < 5.5$ by Ecker, Ecker, Grumiller and Jechtl~\cite{EckerEtAl2026}, who
-find a maximum of $\Delta$ near $D = 3.756$. Large $D$ has been a fruitful limit in gravity~\cite{EmparanHerzog2020}.
-For critical collapse, Rozali and Way~\cite{RozaliWay2018} derived the leading-order large-$D$ equations of a
-self-gravitating scalar field, observed that they are parabolic with the roles of space and time swapped, and estimated
-$\gamma = 1/2$ from the divergence of their oscillating solutions. Clark and Pimentel~\cite{ClarkPimentel2025}
-constructed continuously self-similar (CSS) critical solutions at large $D$ by matched asymptotics. Ecker, Ecker and
-Grumiller~\cite{EckerEckerGrumiller2026} constructed analytic DSS solutions at large $D$, found that at leading order any
-periodic profile with any period solves the equations, and, with~\cite{EckerEtAl2026}, conjectured $\Delta \to 0$ as
-$D \to \infty$; they also report the expectation $\gamma \to 1/2$. Wu~\cite{Wu2026} studied a quantum growing mode of the
-collapsing matter in continuously and discretely self-similar critical spacetimes at large $D$. Bland's
-thesis~\cite{Bland2007} hypothesised
-$\Delta \to 5/2$.
+How do the two numbers depend on the spacetime dimension $D$? Evolutions gave them to a few percent for
+$3.5\le D\le14$~\cite{GarfinkleCutlerDuncan1999,SorkinOren2005,BlandEtAl2005,BlandKunstatter2007,Bland2007,TavesKunstatter2011}.
+Ecker, Ecker, Grumiller and Jechtl solved for the periodic solution directly for $3.05\le D\le5.5$, and proposed that
+$\Delta$ goes to zero as a power of $D-3$~\cite{EckerEtAl2026}. Ecker, Ecker and Grumiller expanded it in
+$1/D$~\cite{EckerEckerGrumiller2026} and computed $\Delta$ up to $D=200$, with the limit $\Dinf\approx1.6439$ from a
+fit~\cite{EckerEckerGrumiller2026b}.
 
-This paper computes $\Delta(D)$ and $\gamma(D)$ to high precision up to $D = 61$, asks what happens as $D \to \infty$,
-and explains what it can from the structure of the equations at large $D$. It reports:
-\begin{enumerate}
-\item $\Delta(D)$ at 1199 points $8.25 \le D \le 67.77$ from a double-double (about 32-digit) solver, $\gamma(D)$ at 67
-points up to $D = 61$, and both for $3.6 \le D \le 40$ from an independent double-precision solver; one rational
-function of $1/(D-2)$ that reproduces them for all $D \ge 4$; and the comparison with published values, including a
-$6\times10^{-5}$ difference at $D = 5$ that the published higher-resolution data trace to resolution
-(Sec.~\ref{sec:results}).
-\item Held-out tests that support analyticity of $\Delta$ in $1/D$, giving $\Dinf = 1.6438937454 \pm 3.0\times10^{-9}$; a
-power-law approach to $\Delta = 0$ (exponent at least $0.01$) is excluded and a logarithmic one disfavoured by the data
-to $D = 61$; given analyticity, nine constants tested as closed forms for $\Dinf$ are excluded; and $\gamma_\infty = 1/2$
-to about $5\times10^{-7}$ (Sec.~\ref{sec:limit}).
-\item A physical picture of the large-$D$ limit (Sec.~\ref{sec:picture}). Inside the light cone the echo becomes a weak
-free wave, which on its own cannot echo; the period is fixed by effects smaller than every power of $1/D$, in an inner
-region at radii of order $\sqrt D$ times the time to the singularity, where the equations become Rozali and Way's
-nonlinear heat equation. Its shift symmetry
-in $r^2$ gives an exact unstable mode with $\lambda = 2$, which explains $\gamma_\infty = 1/2$ under stated conditions,
-and a conjectured selection rule posed there reproduces $\Dinf$ to about $10^{-4}$ and the shape of the echo from the
-$D = \infty$ equations alone.
-\item Tests on other matter (Sec.~\ref{sec:matter}): the axion--dilaton and the complex scalar keep the $r^2$-shift at
-large $D$; for the axion--dilaton $\gamma \to 1/2$, and for both the selection rule reproduces the limiting frequency. For
-models with a centrifugal term, which breaks the symmetry, the computations so far do not decide $\gamma_\infty$.
-\end{enumerate}
-The theory behind item 3 (the large-$D$ expansion and its Stokes structure, the selection rule with its hypotheses, and a
-computer-assisted proof in a model case) is developed in a companion paper~\cite{math}; here we state its results in
-physical terms, with the numerical evidence, and refer there for proofs. We assume, without checking it at large $D$,
-that the branch we follow remains the critical solution, with a single unstable mode (Sec.~\ref{sec:discussion}).
+This paper covers the whole range (Fig.~\ref{fig:all}). Its results are these.
+\begin{itemize}
+\item \emph{Large $D$.} Direct solves up to $D=10^5$ fix $\Dinf$ to 24 digits, if $\Delta$ is a power series in $1/D$.
+The exponent tends to $1/2$.
+\item \emph{Near $D=3$.} The period has a minimum and rises again below it. A power law that ends at zero does not
+describe it.
+\item \emph{More solutions.} Choptuik's solution is the first of at least \Nsol{}. They differ in period, strength and
+number of growing modes.
+\item \emph{Method.} In Choptuik's form of the equations a small violation of the momentum constraint grows like
+$x^{-(D-3)}$ toward the center. In Gundlach's form the constraint holds by construction.
+\end{itemize}
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{../figures/echo.pdf}
-\caption{The echo across dimensions: the centre slope of the field,
-$F(\tau) = \sqrt{D-2}\,\partial_x p$ at $r = 0$, over the same stretch of logarithmic time $\tau$ for $D = 4$, 10, 20
-and 60, each scaled to its peak (dashed: its first harmonic). At $D = 4$ the profile is close to a square wave and
-each echo is $e^{\Delta} = 31\times$ smaller than the last; at $D = 60$ it is nearly a pure sine and the factor is
-$6.1$. The $D = 4$ profile is from the double-precision solver (39 harmonics); the others are double-double
-solutions.}
-\label{fig:echo}
+A companion paper proves, with computer assistance, that the first solution exists for every $D\ge200$ and at $D=\infty$,
+and that it has one growing mode for $D\ge2002$~\cite{math}. Here everything is numerical evidence. An error of a computed
+value is the change of that value on a finer grid or with more harmonics, unless we say otherwise. It is an estimate, not a
+bound.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{delta_gamma.pdf}
+\caption{Echo period $\Delta$ (top) and exponent $\gamma$ (bottom) of the critical solution against $D-3$. Circles:
+published values, from evolutions and from direct solves~\cite{GarfinkleCutlerDuncan1999,BirukouEtAl2002,HusainEtAl2003,SorkinOren2005,BlandEtAl2005,BlandKunstatter2007,Bland2007,TavesKunstatter2011,EckerEtAl2026,EckerEckerGrumiller2026b}.}
+\label{fig:all}
 \end{figure}
 
-% =====================================================================================================
-\section{Equations and numerical method}
-\label{sec:method}
-
-We use the self-similar radius $x$ (radius over time to the singularity, normalized so that the past light cone of
-the singularity is at $x = 1$) and $\tau = -\ln(-t)$, or the phase $\theta = \omega\tau$ with $\omega = 2\pi/\Delta$.
-With $n = D - 2$, $p$ and $m$ the (scaled) derivatives of the scalar field along the two radial null directions, $a$
-the radial metric function ($b = a^2$) and $c$ the lapse-type function that sets the light cones, the equations are
-\begin{align}
-x c_x &= (n-1)\,c\,(b-1), &
-x b_x &= b\,(p^2+m^2) - (n-1)\,b\,(b-1), \label{eq:E12}\\
-x(x-c)\,p_x &= -\omega x\,p_\theta + G p - c p + \tfrac{n}{2}\,c\,(p+m), &
-x(x+c)\,m_x &= -\omega x\,m_\theta - G m + c m - \tfrac{n}{2}\,c\,(p+m), \label{eq:E34}
-\end{align}
-with $G = (n-1)\,c\,(b-1)$, on $0 \le x \le 1$; $p$, $m$ contain only odd harmonics of $\theta$ and $b$, $c$ only even
-ones; the solution is regular at $x = 0$, analytic at the past light cone $x = 1$, and $c(1) = 1$ fixes the gauge: a
-periodic boundary-value problem with $\Delta$ as an eigenvalue~\cite{Gundlach1995}.
-
-\emph{Double-precision solver} ($3.6 \le D \le 40$): spectral multiple shooting~\cite{MorrisonRileyZancanaro1962} in $x$ with
-Fourier modes in $\tau$ (23--47 modes), with the integration-step error extrapolated out; near $D = 4$ the points are
-extrapolated in the mode count. Above $D \approx 26$ rounding at $10^{-16}$ in the residual moves $\Delta$ by
-$10^{-7}$--$10^{-6}$ at $D = 30$--$40$.
-
-\emph{Double-double solver} ($8.25 \le D \le 67.77$ for the fits, and the values at $D = 4$--$8$ of Table~\ref{tab:values}): double-double arithmetic~\cite{Dekker1971} (about 32 digits) on SIMD vectors;
-Taylor series in $x$ of order 36 with truncation $10^{-32}$; centre and horizon series to $10^{-33}$; collocation in
-$\tau$ on the half period (32 points); an exact Jacobian by forward-mode duals~\cite{Wengert1964} with a double-double LU; continuation in
-$D$ with deflated Newton steps. The Jacobian has a ladder of near-null directions (high $\tau$-harmonics of the centre
-data, singular values falling roughly like $e^{-0.7k}$ with the harmonic $k$); from $D = 35$ the centre harmonics above
-13 are pinned, which moves $\Delta$ by $5\times10^{-15}$ at $D = 35$ and about $10^{-15}$ at $D = 40$--$60$, and $\Dinf$ by at most
-$5.5\times10^{-10}$. The checks are
-listed in Table~\ref{tab:checks}. The 857 points fit smooth curves to about $4\times10^{-15}$; the estimated error per
-point is about $10^{-16}$ below $D = 27$ and up to a few $10^{-15}$ above (from the weak directions on $27$--$35$, the
-pinning above $D = 35$, and the relaxed tolerance above $D = 60.1$). The independent double-precision solver stops at
-$D = 40$. Above it, besides the double-double solver's own checks (resolution, pinning, a second build on a second
-machine), a collocation code in Reiterer and Trubowitz's formulation reproduces $\Delta$ to $3\times10^{-15}$ at
-$D = 40$ and $50$ and to $10^{-12}$ at $D = 60$ (in the repository, \texttt{notes/RT\_FORMULATION.md}).
-
-Why the extra precision is needed is itself a physical result. The sensitivity of $\Delta$ to the residual,
-$\max|\partial\Delta/\partial F|$, grows about 1.8-fold per unit of $D$ below $D = 27$ and 1.5-fold at $D = 56$--$61$, to
-$9\times10^{13}$ at $D = 60$: the condition that selects the period weakens with $D$. The falling factors are those of a
-power law: with the harmonic set fixed ($D = 40$--$61$) the sensitivity is $n^{21.7}$ to 2\%, and an exponential
-$e^{n/2}n^p$ misses by 17\% (Sec.~\ref{sec:picture} explains the selection itself).
-
-\emph{Critical exponent.} For perturbations $\propto e^{\lambda\tau}$ every $\tau$-derivative in the linearized equations
-gains $+\lambda$; the growth-mode matrix $M(\lambda)$ of the discretized problem is singular at a growth rate, and
-$\gamma = 1/\lambda$. The double-double solver gives $M(\lambda)$ exactly (forward-mode duals), and $\gamma$ is the root
-of $\det M(\lambda)$ near its predicted value: 67 points for $8.25 \le D \le 61$, accurate to about $10^{-12}$ for
-$D = 16$--$58$ and agreeing with the double-precision values to $10^{-8}$--$10^{-12}$. The double-precision $\gamma$
-scatters by up to $6\times10^{-5}$ above $D \approx 36$.
-
-\begin{table}[htbp]
-\caption{Checks of the double-double solver.}
-\label{tab:checks}
-\footnotesize
-\begin{ruledtabular}
-\begin{tabular}{ll}
-Check & Result \\ \hline
-double-double arithmetic against mpmath & $1.3$--$1.6\times10^{-32}$ relative \\
-horizon series against 40-digit mpmath & $2\times10^{-32}$ \\
-Newton at $D = 8$ & quadratic, $|F| = 5\times10^{-31}$ in 4 steps \\
-$\Delta(7)$, $\Delta(7.75)$ against 39-mode double-precision references ($\pm3\times10^{-11}$) & $+3.1\times10^{-12}$, $-2.8\times10^{-12}$ \\
-32 / 48 / 64 collocation points in $\tau$, $D = 7$--$17$ & $\Delta$ agrees to $10^{-16}$ \\
-32 / 48 collocation points, $D = 40$ & $9\times10^{-22}$ \\
-harmonics pinned above 13 / above 15, $D = 40$, $50$, $60$ & $+1.5$, $-1.1$, $-1.2\times10^{-15}$ \\
-second machine (separate build), $D = 59.84$--$60.09$ & $7.2\times10^{-18}$ rms \\
-the 94 points above $D = 60.1$ against the $1/D$ fit on $D \le 60.1$ & $2.6\times10^{-15}$ \\
-\end{tabular}
-\end{ruledtabular}
-\end{table}
-
-% =====================================================================================================
-\section{The echo period and critical exponent for $D \ge 4$}
+\section{Results}
 \label{sec:results}
 
-\subsection{One formula for all $D \ge 4$}
+\subsection{The critical solution at every dimension}
 
-With $\eps = 1/n = 1/(D-2)$,
-\begin{equation}
-\Delta(D) = \frac{\sum_{k=0}^{8} a_k \eps^k}{1 + b_1\eps + b_2\eps^2}, \qquad
-\gamma(D) = \frac{\tfrac12 + \sum_{k=1}^{7} e_k \eps^k}{1 + f_1\eps + f_2\eps^2},
-\label{eq:formula}
-\end{equation}
-with the coefficients of Table~\ref{tab:coef} (11 fitted for $\Delta$ and 9 for $\gamma$), fitted on the
-double-precision points $4 \le D \le 30.2$. It is an empirical fit, not a law derived from the equations; no earlier
-formula for $\Delta(D)$ was found (Kol's analytic $2\pi/\Delta = \sqrt{(10-D)/(D-2)}$ is for the black-string merger, not
-for scalar collapse~\cite{Kol2006}), and the earlier fit for $\gamma$, $0.466\,(1 - e^{-0.408D})$ on
-$3.5 \le D \le 14$~\cite{BlandEtAl2005}, has a different form and limit. The formulas reproduce $\Delta$ to
-$5\times10^{-10}$ ($4 \le D \le 4.3$), $4.3\times10^{-9}$ ($4.3$--$20$) and $10^{-8}$
-($20$--$30$), and $\gamma$ to $3.4\times10^{-7}$, $3.3\times10^{-8}$ and $2.3\times10^{-9}$, each within the precision
-of the points. Against the double-double points, which the fit never saw, the formula holds to $2.7\times10^{-9}$ on
-$8.25$--$21$, $7.5\times10^{-9}$ to $D = 30$ and $5.8\times10^{-8}$ to $D = 61$ (Fig.~\ref{fig:delta}). The
-coefficients are the fit of 2026-10-19, kept with the code; the least-squares valley is flat, and a refit in another
-environment moves the values by $10^{-9}$ on the fitted range and about $10^{-7}$ at $D = 80$. Its constant
-$a_0$ is not $\Dinf$: it lies $4\times10^{-6}$ above the double-double limit of Sec.~\ref{sec:limit}, which its fitting
-range could not see. The limit $\gamma_\infty = 1/2$ is imposed in the $\gamma$ fit, not derived (Sec.~\ref{sec:gammainf}
-tests it). The denominators vanish only at $D = -3.2, -11.0$ ($\Delta$) and $D = -13.3, -20.4$ ($\gamma$). Values are
-listed in Table~\ref{tab:values}. Both $\Delta$ and $\gamma$ are monotonic up to $D = 61$: Sorkin and Oren's reading of
-their $D \le 11$ values as a minimum of $\Delta$ and a maximum of $\gamma$ near $D = 11$--$13$~\cite{SorkinOren2005} is
-not borne out.
-
-\begin{table}[htbp]
-\caption{Coefficients of Eq.~\eqref{eq:formula}.}
-\label{tab:coef}
-\footnotesize
-\begin{ruledtabular}
-\begin{tabular}{rllll}
-$k$ & $a_k$ & $b_k$ & $e_k$ & $f_k$ \\ \hline
-0 & $+1.6438975180$ & $1$ & $+0.5$ (fixed) & $1$ \\
-1 & $+4.0378045077\times10^{1}$ & $+1.8251453626\times10^{1}$ & $+1.8083629635\times10^{1}$ & $+3.7683686025\times10^{1}$ \\
-2 & $+2.5233285989\times10^{2}$ & $+6.8182050167\times10^{1}$ & $+1.5241588758\times10^{2}$ & $+3.4245505235\times10^{2}$ \\
-3 & $+2.0673502321\times10^{2}$ & & $-5.2341588541\times10^{1}$ & \\
-4 & $-3.5709850575\times10^{2}$ & & $+9.9259594505$ & \\
-5 & $+3.1347320996\times10^{2}$ & & $-9.8386450353\times10^{1}$ & \\
-6 & $-4.1891374574\times10^{2}$ & & $+7.4529506074\times10^{1}$ & \\
-7 & $+3.2695252782\times10^{2}$ & & $-4.8272358903\times10^{1}$ & \\
-8 & $-1.6050467699\times10^{2}$ & & & \\
-\end{tabular}
-\end{ruledtabular}
-\end{table}
-
-\begin{table}[htbp]
-\caption{Values. $\Delta$ for $D = 10$--$60$ is double-double (interpolated to $10^{-14}$ where $D$ is not a computed
-point); $\Delta$ and $\gamma$ for $D = 5$--$8$ are double-double (the run T79, $M = 48$) and $D = 4$ is double-double
-at $M = 192$; $\gamma$ for $D = 10$--$60$ is double-double (interpolated where $D$ is not
-a computed point), and $\gamma(70)$, $\gamma(100)$, $\gamma(1000)$ extrapolate it with $\lambda_\infty = 2$ fixed. $\Delta(70)$ and $\Delta(100)$ are
-extrapolations on which all models fitting the double-double points agree (to $10^{-11}$, $2\times10^{-8}$);
-$\Delta(1000)$ is a full solve (Sec.~\ref{sec:far}); $\gamma(1000)$ and $D = \infty$ assume analyticity in $1/D$.}
+\begin{table}[t]
+\caption{Echo period and exponent of the critical solution. Shown are the digits that
+the error estimates leave. The row $\infty$ is an extrapolation.}
 \label{tab:values}
-\small
 \begin{ruledtabular}
-\begin{tabular}{rll|rll}
-$D$ & $\Delta$ & $\gamma$ & $D$ & $\Delta$ & $\gamma$ \\ \hline
-4 & 3.445452402 & 0.37396072 & 20 & 2.112080154580 & 0.4737106 \\
-5 & 3.2217019 & 0.4131269 & 30 & 1.964957899258 & 0.48079268 \\
-6 & 3.0094832 & 0.4300795 & 40 & 1.888568197910 & 0.484776464 \\
-7 & 2.8427532 & 0.4399912 & 50 & 1.841659503007 & 0.487364941 \\
-8 & 2.711790054444 & 0.4467164 & 60 & 1.809889459975 & 0.4891910657 \\
-10 & 2.521078919562 & 0.4555879375 & 70 & 1.78693476494 & 0.490552 \\
-12 & 2.389188553641 & 0.4614055891 & 100 & 1.7450264844 & 0.493134 \\
-15 & 2.253098407194 & 0.4673655689 & 1000 & 1.654240854146 & 0.499250 \\
- & & & $\infty$ & $1.6438937454 \pm 3.0\times10^{-9}$ & $1/2$ (fits: $\pm5\times10^{-7}$) \\
+\begin{tabular}{lll}
+$D$ & $\Delta$ & $\gamma$ \\ \hline
+\tabvalues
 \end{tabular}
 \end{ruledtabular}
 \end{table}
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{../figures/delta.pdf}
-\caption{$\Delta(D)$ and $\gamma(D)$ with the rational formula~\eqref{eq:formula} (dashed), fitted on
-$4 \le D \le 30.2$; hollow points are held out, and green diamonds are double-double points up to $D = 61$.}
-\label{fig:delta}
-\end{figure}
+We solved for the critical solution at \Npoints{} values of $D$, not all of them integers. The dimension enters the
+spherically symmetric equations as a number, so it can be varied continuously. Table~\ref{tab:values} gives a selection,
+and every value is in the repository~\cite{repo}. The largest period is $3.46677169$, at $D=3.755725$.
 
-\subsection{Comparison with published values}
-\label{sec:published}
+Two consequences can be read off directly. Each echo is $31$ times smaller than the last at $D=4$, and $5.2$ times at
+$D=\infty$. One more echo needs $|\eta-\eta^*|$ smaller by the factor $e^{\Delta/\gamma}$. That costs $4.0$ digits of fine-tuning
+at $D=4$ and $1.4$ at $D=\infty$.
 
-At $D = 4$ the formula gives $\Delta = 3.4454524$ and $\gamma = 0.3739610$, in agreement with
-$\Delta = 3.445452402(3)$~\cite{MartinGarciaGundlach2003} to about $10^{-8}$ and with
-$\gamma = 0.373961 \pm 10^{-6}$~\cite{EckerEtAl2026} to about $10^{-7}$. Below $D = 4$ polynomial fits to double-double
-points at $D = 3.70$--$3.80$ put the maximum of $\Delta$ at $D = 3.755725$, $\Delta = 3.46677169$ (spread over fits
-$6\times10^{-9}$), in agreement with $D = 3.755726$, $\Delta = 3.466772$ of~\cite{EckerEtAl2026} within their $\pm10^{-6}$.
+For $D\ge4$ one rational function of $1/(D-2)$ with eleven constants reproduces every computed period to
+$4\times10^{-6}$. A second one, with nine constants, gives $\gamma$ to $3\times10^{-7}$. Appendix~\ref{app:formula} lists
+them.
 
-At $D = 5$, Ref.~\cite{EckerEtAl2026} gives $\Delta = 3.22176$ and $\gamma = 0.41322$, which are $5.8\times10^{-5}$ and
-$9.3\times10^{-5}$ above our values. Our $\Delta(5) = 3.2217019446$ comes from two independent codes that agree to
-$2\times10^{-10}$: the double-precision solver at 31, 39 and 47 Fourier modes, extrapolated, and the double-double solver at 48
-and 64 collocation points. The published data of~\cite{EckerEtAl2026} (repository CriticalSpacetimeCrystal) show their $D = 5$ value
-still moving by $-1.66\times10^{-4}$ between 256 and 512 modes, toward ours, in the range $D \gtrsim 4.8$ where they
-note that their light-cone expansion order must be increased; their offset from our values grows smoothly from
-$2.7\times10^{-7}$ at $D = 4$ (within their stated $\pm10^{-6}$) to $5\times10^{-4}$ at $D = 5.5$, and at $D = 3.7$ the two
-agree to $8\times10^{-8}$, so there is no difference of convention. Their $\gamma$ list has no points for
-$4.79 < D < 5.49$, where they report that their perturbation method fails, so their $\gamma(5)$ is not a direct
-computation in the published data; ours, $0.41312694$ (stable to $10^{-7}$ across resolutions), agrees with Bland and
-Kunstatter's $0.4131 \pm 0.0001$~\cite{BlandKunstatter2007}. Below $D = 4$ the double-double solver, with its matching nodes moved to $x = 0.005$
-and $0.8$, gives $\Delta(3.7) = 3.46520048 \pm 3\times10^{-8}$ and $\gamma(3.7) = 0.34865019 \pm 8\times10^{-8}$, converged in
-the $\tau$ resolution (48, 64 and 80 points); our 47-mode f64 points there are $2$--$5\times10^{-6}$ high in $\Delta$.
-At $D = 3.5$ the double-double solver gives $\gamma = 0.3223856$, which moves by $3.8\times10^{-9}$ from 96 to 128
-points in $\tau$, in agreement with~\cite{EckerEtAl2026} ($0.32239$) and not with $0.349 \pm 0.003$
-in~\cite{BlandEtAl2005}. Below our lowest converged point, $D = 3.04315$, near the family's sonic closing at $D \approx 3.0431$, Bland's thesis has one evolution, at
-$D = 3.02$: $\Delta = 2.083 \pm 0.024$ and $\gamma = 0.1379 \pm 0.0042$~\cite[Table~4.4]{Bland2007}. It lies $0.12$
-below the analytic continuation of our $\Delta(D)$, $2.2033$, while at larger $D$ his values agree with ours within
-$1.7$ of his error bars. The modes needed grow from about 73 at $D = 4$ to
-about 110 at $D = 3.5$ and several hundred near $D = 3.05$; at $D = 3$ the scalar field decouples from gravity in these
-equations, so the family cannot reach a regular $D = 3$ limit.
+\subsection{The limit of large $D$}
 
-\subsection{Physical reading}
-
-Each echo is a factor $e^{\Delta}$ smaller than the last: 31 at $D = 4$, 12 at $D = 10$, 5.2 at $D = \infty$. A
-near-critical collapse makes about $\gamma\ln(1/|p-p^*|)/\Delta$ echoes before it forms a black hole or disperses, so
-each further echo costs $\Delta/(\gamma\ln10)$ decimal digits of fine-tuning: 4.0 at $D = 4$, 2.4 at $D = 10$ and 1.43 at
-$D = \infty$. In higher dimensions the echoes thus come closer together in scale and are cheaper to resolve. The shape
-of the echo simplifies too (Fig.~\ref{fig:echo}): at $D = 4$ the centre slope is almost a square wave, with a third
-harmonic 44\% of the first, while at $D = 60$ the third harmonic is 8\% of the first, and the $D = \infty$ theory of
-Sec.~\ref{sec:selection} gives 5.5\%.
-
-% =====================================================================================================
-\section{The limit $D \to \infty$}
-\label{sec:limit}
-
-\subsection{Is the period analytic in $1/D$?}
-
-Each model in Table~\ref{tab:analytic} is a polynomial in one variable, fitted at 60 digits on the cleaned
-double-double points $10 \le D \le 45$ (or $\le 37.5$) and compared with every point above, up to $D = 60.1$, which it
-never saw (the data snapshot when the table and Fig.~\ref{fig:heldout} were made). Every
-model fits its range to the level of the points, so the fit alone decides nothing; the unseen points do. Fitted on
-$D \le 45$, the $1/D$ series predicts $\Delta$ fifteen units of $D$ ahead to $6\times10^{-13}$, while the series in
-half-integer powers miss by 20 to 250 times more, and their limits jump with the degree. Adding one non-analytic term
-($D^{-1/2}$, $D^{-3/2}$, $\ln D/D$, $\ln D/D^2$ or $e^{-D/4}$) to the degree-16 series neither degrades the prediction nor
-moves the limit outside its uncertainty, and the term's coefficient is not determined. The only structure the points show is a singularity on the
-negative $D$ axis, near $D \approx -9$ to $-11$.
-
-\begin{table}[htbp]
-\caption{Held-out test of large-$D$ models (cleaned double-double points; snapshot $D \le 60.1$).}
-\label{tab:analytic}
-\footnotesize
-\begin{ruledtabular}
-\begin{tabular}{lllll}
-Model & max residual, $10 \le D \le 45$ & worst error, $45 < D \le 60.1$ & fitted on $D \le 37.5$: worst error & limit \\ \hline
-$1/D$, degree 16 & $4.1\times10^{-15}$ & $5.6\times10^{-13}$ & $4.2\times10^{-11}$ & 1.64389375 \\
-$1/D$, degree 18 & $4.1\times10^{-15}$ & $1.6\times10^{-12}$ & $1.4\times10^{-10}$ & 1.64389377 \\
-$1/(D-2)$, degree 18 & $4.0\times10^{-15}$ & $3.1\times10^{-12}$ & $7.7\times10^{-11}$ & 1.64389377 \\
-$(D-2)^{-1/2}$, degree 20 & $4.0\times10^{-15}$ & $1.3\times10^{-11}$ & $6.6\times10^{-10}$ & 1.638 \\
-$D^{-1/2}$, degree 20 & $3.9\times10^{-15}$ & $1.4\times10^{-10}$ & $5.3\times10^{-9}$ & 1.556 \\
-\end{tabular}
-\end{ruledtabular}
-\end{table}
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{../figures/heldout.pdf}
-\caption{$|\text{model} - \text{computed}\ \Delta|$ on every double-double point above the fitted range, for fits on
-$10 \le D \le 37.5$ (top) and $10 \le D \le 45$ (bottom); shaded: the level of the points.}
-\label{fig:heldout}
-\end{figure}
-
-\subsection{The limit and its error bar}
-
-Fitted on all cleaned points, power series in $1/D$ of degree 16--20 and in $1/(D-2)$ of degree 18--20 fit to the
-noise and give limits from $1.643893744$ to $1.643893753$ (snapshot $D \le 60.1$) and from $1.643893745$ to
-$1.643893752$ (all 823 cleaned points to $D = 61.03$). Over 48 choices of model ($1/D$, $1/(D-2)$), degree, fit range
-(upper ends $D \le 65.0$ and $D \le 67.77$, on 1199 points) and cleaning, the limit ranges over
-$1.6438937450$--$1.6438937506$, centred on $1.6438937478$; fitting on $D \le 45$ alone
-pins it only to $2.5\times10^{-7}$. A spread over fit choices is not an error with a stated coverage, so we tested the
-procedure on synthetic data with a known limit: the real $D$ grid, noise and junk points like the real ones, and added
-structures ranging from a distant pole to a complex pole pair and a logarithmic branch point near the data, plus one
-term outside the fitted model class, with the pass rules written before the first run. In the five graded cases the 48
-fits put the known limit inside their range, with the centre $1.7$--$2.6\times10^{-9}$ above it; two further seeds,
-held out, grade the correction and the bar. A second test, whose planted truth is not made by the fitting code (the
-rational formula of Sec.~\ref{sec:results} with the real data's residual pattern, independent noise per band, and a
-coherent $3\times10^{-15}$ above $D = 60.1$), finds $+3.4\times10^{-9}$, $-1.6\times10^{-10}$ and $+5\times10^{-11}$. We
-therefore lower the centre by $2.4\times10^{-9}$ and quote, if $\Delta$ is analytic in $1/D$,
+Put $n=D-2$. Twenty direct solves between $D=250$ and $8000$, fitted by polynomials in $1/D$, $1/(D-1)$ and $1/(D-2)$, give
 \begin{equation}
-\Dinf = 1.6438937454 \pm 3.0\times10^{-9}, \qquad \omega_\infty = 2\pi/\Dinf = 3.822135904 \pm 7\times10^{-9},
-\label{eq:dinf}
+ \Dinf=1.643893745125357513722869\pm5.9\times10^{-24}.
+\label{eq:limit}
 \end{equation}
-and $\Delta(D) \approx \Dinf + 10.37/n + \dots$. The bar is an estimator range, not a calibrated error: it contains
-the planted limit in every graded case of both tests and the 48-fit range except its top $2.2\times10^{-9}$, which is one
-fit, the lower of the two degrees used, moved by $4.6\times10^{-9}$ by the next. The margin of the second test is thin
-and its offset depends on the noise structure, and the bar is conditional on the points above $D = 60.1$ being good to
-about $3\times10^{-15}$. Other reasonable rules for choosing the fits, or removing the points the runs themselves flag,
-widened the bar of the fits on $D \le 61.03$ to $0.7$--$1\times10^{-7}$ (an independent review of the numerics, in the
-repository); they have not been run on the window to $D = 67.77$. Analyticity is the natural default, since the large-$D$ expansion of the equations has
-no other scale, but it is not proven: as Sec.~\ref{sec:picture} explains, the period is selected by an effect that the
-$1/D$ expansion does not see.
+The error is the spread of twelve fits, times a factor of $2.7$ measured on synthetic data with a known limit. It assumes
+that $\Delta$ is a power series in $1/D$ at $D=\infty$. The value lies inside the proved interval
+$1.643893745125357514\pm8.7\times10^{-19}$ of Ref.~\cite{math}, which assumes no such thing. The first correction is
+$\Delta\approx\Dinf+10.375286/n$.
 
-\subsection{The limit from full solves at large $D$}
-\label{sec:far}
-
-Full solves of the whole system at one $D$ each, in quad- and octo-double precision with the metric function set by the
-momentum constraint as in~\cite{Gundlach1997}, reach from $D = 74$ to $10^5$. Each carries an error sum, a
-first-order estimate up to the released harmonics and an extrapolated tail past them, of
-$4.7\times10^{-26}$ to $2.1\times10^{-25}$ on the 20 solves $250 \le D \le 8000$. A rule fixed on planted truths before
-any real point was fitted (polynomials in $1/D$, $1/(D-1)$ and $1/(D-2)$, the degree and the lowest point chosen by
-nested tests, the value the median of up to 12 candidate fits) gives on these 20 solves, if $\Delta$ is analytic in
-$1/D$ (\texttt{hp/data/ladder\_fit\_real.json}),
+The growth rate $\lambda=1/\gamma$ at 21 dimensions from $250$ to $32\,000$ follows
 \begin{equation}
-\Dinf = 1.643893745125357513722869 \pm 5.9\times10^{-24},
-\label{eq:dinf-far}
-\end{equation}
-inside the bar of Eq.~\eqref{eq:dinf}. Its bar is the larger of the candidates' half range and the central fit's
-propagated data error, times a factor $2.7$ calibrated on planted truths with rational parts, a nearer complex pole
-pair, a branch point and exponentially small terms; it is an estimator, not a bound. The solves at $D = 10^4$,
-$\Delta = 1.644930989750304408592326$ (error sum $4.4\times10^{-26}$), and $D = 2\times10^4$,
-$\Delta = 1.644412438391850587614423$ ($1.8\times10^{-25}$), came after that fit. In the fit of all 22 solves each
-differs from the prediction of the rule run without it by $+0.44$ and $-0.35$ times its spread (the point's error, the
-prediction's and its truncation), against an alarm at 10; that fit keeps all 25 digits, with a bar of
-$1.9\times10^{-24}$ (\texttt{hp/data/ladder\_fit\_real22.json}). The solve at $D = 5\times10^4$,
-$\Delta = 1.644101239472611795919200$ (error sum $2.2\times10^{-25}$), is in neither fit. The error sums at $D = 10^4$,
-$2\times10^4$ and $5\times10^4$ are first-order estimates, not bounds, and carry no cross-check term.
-
-\subsection{The conjecture $\Delta \to 0$}
-
-The conjecture $\Delta \to 0$~\cite{EckerEckerGrumiller2026,EckerEtAl2026} comes with no rate. Fitted on
-$10 \le D \le 45$ and compared with $45 < D \le 61$: a power-law approach to 0, $D^{-p}$ times a series in $1/D$ with
-$p \ge 0.01$, misses the held-out points by $6\times10^{-8}$ or more, against $7\times10^{-13}$ for the analytic series;
-a series in $1/\ln D$ with zero limit misses them by $1.3\times10^{-11}$ and still gives $\Delta \approx 0.88$ at
-$D = 10^{30}$; adding a $c/\ln D$ term to the analytic series gives $c \approx 4\times10^{-7}$ and leaves the limit at
-$1.6438937$. A power-law approach to 0 with $p \ge 0.01$ is excluded; a logarithmic one is disfavoured but cannot be
-excluded from $D \le 61$ alone, and neither can a crossover far beyond the data. Bland's hypothesis
-$\Dinf = 5/2$~\cite{Bland2007} is excluded by $\Delta(14) = 2.29$ and decreasing.
-
-\subsection{Candidate closed forms}
-
-Five constants that a product search placed inside the window of the earlier double-precision estimate (about nine
-such coincidences are expected by chance in that search), and four classical constants, were tested. Each was forced as
-the limit of a power series in $1/D$ fitted on $10 \le D \le 45$ (degree 14 to 26) and compared with the 352 cleaned
-points from 45 to 59.8 (Table~\ref{tab:cand}). All nine are excluded, given analyticity in $1/D$: the closest sits
-$1.3\times10^{-5}$ from the limit, about 840 times its uncertainty, and every forced fit predicts the unseen points at
-least 100 times worse than the free fit. Nor is $\Dinf$ a product of two of the listed constants with rational prefactor
-$i/j$ ($i, j \le 12$) and exponents $\pm\tfrac12, \pm1, \pm2$ (514\,332 expressions; about 0.02 chance hits would be
-expected in the window, so this null has little power). At eight known digits no integer-relation search could support
-a closed form, so whether $\Dinf$ has one is open.
-
-\begin{table}[htbp]
-\caption{Candidate closed forms for $\Dinf$, forced as the limit: best held-out error and its ratio to the free fit.
-$G$ is Catalan's constant, $j_{\nu,k}$ the $k$-th zero of $J_\nu$.}
-\label{tab:cand}
-\small
-\begin{ruledtabular}
-\begin{tabular}{llll}
-Candidate & value & minus $\Dinf$ & held-out error (ratio) \\ \hline
-none (free fit) & $1.6438937454 \pm 3.0\times10^{-9}$ & & $4.8\times10^{-13}$ \\
-$\tfrac57\sqrt{G}\,j_{0,1}$ & 1.6439747 & $+8.1\times10^{-5}$ & $6.3\times10^{-11}$ (130) \\
-$\tfrac75(\ln2)^{-2}\pi^{-1/2}$ & 1.6440014 & $+1.1\times10^{-4}$ & $1.1\times10^{-10}$ (230) \\
-$\tfrac72\sqrt{\ln2/\pi}$ & 1.6440152 & $+1.2\times10^{-4}$ & $1.3\times10^{-10}$ (280) \\
-$\tfrac98\sqrt{j_{2,1}/j_{0,1}}$ & 1.6440207 & $+1.3\times10^{-4}$ & $1.4\times10^{-10}$ (300) \\
-$\tfrac{10}{9}\sqrt{j_{0,1}/\ln3}$ & 1.6439063 & $+1.3\times10^{-5}$ & $5.3\times10^{-11}$ (110) \\
-$\pi^2/6$ & 1.6449341 & $+1.0\times10^{-3}$ & $1.7\times10^{-9}$ (3500) \\
-$2\pi/j_{1,1}$ & 1.6397880 & $-4.1\times10^{-3}$ & $7.0\times10^{-9}$ (15000) \\
-$\sqrt e$ & 1.6487213 & $+4.8\times10^{-3}$ & $8.1\times10^{-9}$ (17000) \\
-$(1+\sqrt5)/2$ & 1.6180340 & $-2.6\times10^{-2}$ & $4.4\times10^{-8}$ (92000) \\
-\end{tabular}
-\end{ruledtabular}
-\end{table}
-
-\subsection{The critical exponent tends to $1/2$}
-\label{sec:gammainf}
-
-Unconstrained fits of the double-precision $\gamma$ on $D \ge 8$--$12$ give $\gamma_\infty = 0.4996$--$0.4998$. The
-double-double $\gamma$ pins the limit much more tightly. In free fits of $\lambda = 1/\gamma$ in powers of $1/n$,
-$\lambda_\infty - 2$ falls by a factor of about 3.5 with each added power: on $D \ge 30$, $2.4\times10^{-4}$,
-$6.7\times10^{-5}$, $1.9\times10^{-5}$, $5.5\times10^{-6}$ and $(1.6 \pm 3.1)\times10^{-6}$ for four to eight powers, with no
-sign of levelling off (Fig.~\ref{fig:gamma}), and at every order fixing $\lambda_\infty = 2$ fits better than leaving it
-free with the same number of parameters. So $\lambda_\infty = 2$ to about $10^{-6}$ and $\gamma_\infty = 1/2$ to about
-$5\times10^{-7}$, with
-\begin{equation}
-\lambda = 2 + \frac{3.0324}{n} - \frac{34.3}{n^2} + \dots, \qquad \gamma = \frac12 - \frac{0.7581}{n} + \dots
+ \lambda=2+\frac{3.0324521676}{n}-\frac{34.381300}{n^2}+\cdots,
 \label{eq:lambda}
 \end{equation}
-(the $1/n$ coefficient is stable to about $10^{-3}$ across fit choices: $3.0313$--$3.0324$). At $D = 61$, $\gamma = 0.48935$, and the points
-keep rising, which excludes the limit $0.466$ of the fit of~\cite{BlandEtAl2005}. The value $1/2$ itself is not new: it
-is Rozali and Way's estimate~\cite{RozaliWay2018}, and is discussed
-in~\cite{ClarkPimentel2025,EckerEckerGrumiller2026,EckerEtAl2026}. Like
-$\Dinf$, it is not fixed at any finite order of the $1/n$ expansion (Sec.~\ref{sec:allorders}); its explanation is in
-Sec.~\ref{sec:r2shift}.
+so $\gamma=\frac12-0.7581130419/n+\cdots$. With its constant left free the fit gives $2$ to within $10^{-23}$. The value
+$1/2$ was expected from the scalar stars of Rozali and Way at large $D$~\cite{RozaliWay2018} and in~\cite{EckerEtAl2026}. A
+symmetry explains it: at $D=\infty$ the equations do not contain $r^2$ explicitly, and a shift of $r^2$ is a mode that
+grows at the rate $2$~\cite{math}.
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{../figures/gamma.pdf}
-\caption{Left: $\lambda = 1/\gamma$ against $1/(D-2)$ for 67 double-double points, with a fit fixing $\lambda_\infty = 2$ (solid,
-over its range $D \ge 16$) and its leading term $2 + 3.03/n$ (dashed); at $D = \infty$, $\lambda = 2$ is an exact growth
-rate of the inner problem, from the $r^2$-shift symmetry of the inner heat equation (Sec.~\ref{sec:r2shift}). Right: with $\lambda_\infty$ left free, the
-fitted $\lambda_\infty - 2$ falls about 3.5-fold per added power of $1/n$, for three fit ranges.}
-\label{fig:gamma}
+\begin{figure*}[t]
+\includegraphics[width=\textwidth]{solutions.pdf}
+\caption{The echo periods of the \Nsol{} solutions. Left: over all dimensions solved. Right: against $1/(D-2)$ at large
+$D$. Dots at $0$: limits $D\to\infty$. Dashed: solution 7, known to about three decimals. Solution 8 is solved at $D=74$
+only.}
+\label{fig:solutions}
+\end{figure*}
+
+\subsection{The limit $D\to3$}
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{near_three.pdf}
+\caption{The echo period of the critical solution at the lowest dimensions solved. The dots are solved points.}
+\label{fig:near}
 \end{figure}
 
-\section{The large-$D$ picture}
-\label{sec:picture}
+Three-dimensional gravity without a negative cosmological constant has no black holes~\cite{Ida2000}. So something must
+happen to the critical solution as $D\to3$. Down to $D=3.05$ the period falls, as in~\cite{EckerEtAl2026}. A power law
+$\Delta\propto(D-3)^{0.15}$ was proposed there, with $0.15$ as a lower bound of the exponent.
 
-The numerics fix $\Dinf$ and $\gamma_\infty$; this section asks where they come from in the equations. The theory is
-developed, with proofs where they exist, in the companion paper~\cite{math}; here we state its results as physics and
-give the numerical evidence for each.
+Our solves go on to $D=3.0000056$. The period has a minimum, $1.917$, at $D=3.0011$, and rises below it. At the lowest
+dimensions the rise is steep (Fig.~\ref{fig:near}): $\Delta$ goes from $2.27$ to $2.97$ while $D-3$ falls by $22\%$. The
+rise is steepest at $\Delta=2.73$ and slower after it. The sign of the slope does not change down to the last point.
 
-\subsection{How the solution scales with $D$}
-\label{sec:scaling}
+A period that goes to zero needs a second turn, below $D=3.0000056$. We see no sign of one, and no law we tried predicts
+the lowest points from the others. So we do not know whether $\Delta$ has a limit at $D=3$, grows without bound or turns
+back. The exponent is $\gamma=0.0934$ at $D=3.003$, the lowest dimension where we have it, and still falls.
 
-On the double-double solutions at $D = 12$--$60$: $p \approx x F(\theta)/\sqrt n$ near the centre, and $p + m$ is
-smaller by a further factor of order $1/n$; $c = 1 - O(1/n)$ and $b - 1 = (p^2+m^2)/(n-1)$ to about 3\%; near the light
-cone $c$ stays within $10^{-3}$ of 1. The profile $F = \sqrt n\,\partial_x p(x = 0)$ converges as $D$ grows
-(Table~\ref{tab:scaling}). So the field and its gravity weaken inside the light cone: the centre slope falls like
-$2.72/\sqrt n$ and the departure of $c$ from 1 at the centre like $3.65/n$, and the last two columns of the table
-approach the same limit, as the large-$D$ expansion requires ($c = 1 - \eps F^2(1-x^2) + \dots$). At $D = \infty$ the
-echo inside the light cone is therefore a free scalar wave on flat space. (In four dimensions Price and Pullin approximated
-the critical solution, in each of two regions, by flat-space scalar-field solutions~\cite{PricePullin1996}.)
+As $D\to3$ the echo of the field at the center sharpens from a smooth wave to a narrow pulse. That is what makes low $D$
+expensive: the lowest points need 192 to 256 points in time per period of the field, where 32 are enough at $D=70$.
 
-\begin{table}[htbp]
-\caption{The echo profile $F = \sqrt n\,\partial_x p(0)$ and the strength of gravity at the centre on the double-double
-solutions, and their $D = \infty$ extrapolations.}
-\label{tab:scaling}
-\small
+\subsection{More echoing solutions}
+\label{sec:more}
+
+\begin{table}[t]
+\caption{The echoing solutions, numbered by their strength at the center. The last column counts growing modes, without the
+two that only shift the coordinates; a dash means not counted.}
+\label{tab:solutions}
 \begin{ruledtabular}
-\begin{tabular}{rlllll}
-$D$ & first harmonic of $F$ & $|F_3/F_1|$ & $|F_5/F_1|$ & $n(1 - \langle c(0)\rangle)$ & $\langle F^2\rangle$ \\ \hline
-20 & 3.480 & 0.130 & 0.024 & 3.021 & 6.162 \\
-30 & 3.212 & 0.105 & 0.016 & 3.201 & 5.218 \\
-40 & 3.086 & 0.093 & 0.012 & 3.304 & 4.804 \\
-50 & 3.011 & 0.085 & 0.0097 & 3.372 & 4.568 \\
-60 & 2.962 & 0.080 & 0.0085 & 3.421 & 4.416 \\
-$\infty$ (extrapolated) & $\approx 2.72$ & 0.0549--0.0552 & 0.0032--0.0034 & $\approx 3.65$ & $\approx 3.7$ \\
+\begin{tabular}{lllll}
+ & solved for $D$ & $\Delta(74)$ & $\Delta(\infty)$ & modes \\ \hline
+\tabsolutions
 \end{tabular}
 \end{ruledtabular}
+\footnotetext[1]{Interpolated between solved dimensions.}
 \end{table}
 
-\subsection{A free wave cannot echo, and the period is selected beyond all orders}
-\label{sec:allorders}
+The equations have more than one echoing solution that is regular at the center and at the light cone.
+Figure~\ref{fig:solutions} and Table~\ref{tab:solutions} show the \Nsol{} we have. Each is stronger at the center than
+the one before. In the limit $D\to\infty$ their periods decrease with the number. At finite $D$ the periods cross: those
+of the first two are equal at $D=44.42$. The solutions do not meet there, since their strengths differ. Below the crossing
+the second solution has the longer period. It reaches $9.122$ at $D=3.193$ and falls to $6.999$ at $D=3.00005$, the lowest
+dimension solved.
 
-At leading order ($c = b = 1$) a single harmonic $e^{i\mu\theta}$ of the field, with $s = i\mu\omega$, solves
-Gauss's hypergeometric equation: the solution regular at the centre is $p - m = x\,{}_2F_1\big(\tfrac{1+s}{2},
-\tfrac{2+s}{2}; \tfrac{n+1}{2}; x^2\big)$, and by Gauss's connection formula~\cite{DLMF} it contains, near the
-light cone, the non-analytic branch $(1-x^2)^{n/2-1-s}$ with coefficient
+A critical solution must have exactly one growing mode, because one parameter is tuned. We counted the modes from the
+zeros of the determinant of the linearized problem, with the argument principle.
+\begin{itemize}
+\item \emph{First solution:} one, at $D=4$, $30$, $45$ and $61$. Gundlach found one at $D=4$~\cite{Gundlach1997}.
+Ref.~\cite{math} proves it for $D\ge2002$.
+\item \emph{Second solution:} three, at $D=8$, $55$ and $65$ and at $D=\infty$. At $D=8$ the rates are $2.883$, $1.920$ and
+$1.213$. At $D=55$ they are $1.951$ and $2.237\pm0.764i$.
+\item \emph{Third solution:} five at $D=\infty$, with the rates $2$, $2.167\pm1.150i$ and $2.758\pm2.280i$.
+\end{itemize}
+So the second and third solutions are not thresholds of one-parameter families. A family with three tuned parameters could
+reach the second.
+
+For the scalar field we found no earlier report of a second echoing solution in the papers cited here. Gundlach calls the
+solution of his eigenvalue problem unique~\cite{Gundlach1997}, and Ref.~\cite{EckerEtAl2026} writes that only one exists in
+practice. In five-dimensional vacuum gravity Bizo\'n, Chmaj and Schmidt found a second one with two growing modes, and
+conjectured an infinite sequence with more and more of them~\cite{BizonChmajSchmidt2006}. For perfect
+fluids at $D=\infty$ Clark and Pimentel find a discrete family whose members have one growing mode more each
+time~\cite{ClarkPimentel2026b}. Our counts $1$, $3$ and $5$ fit that picture, in steps of two. We do not know whether the sequence of the scalar field ends.
+
+\section{Why one form of the equations fails at large $D$}
+\label{sec:forms}
+
+\subsection{The equations}
+
+Let $t<0$ be the time to the singular point, $r$ the area radius, $x=r/(-t)$ and $\tau=-\ln(-t)$. The metric is
 \begin{equation}
-C(n,s) = \frac{\Gamma\!\left(\frac{n+1}{2}\right)\Gamma\!\left(s+1-\frac n2\right)}{\Gamma\!\left(\frac{1+s}{2}\right)\Gamma\!\left(\frac{2+s}{2}\right)} ,
-\label{eq:C}
+ ds^2=a^2\bigl(-c^2dt^2+dr^2\bigr)+r^2d\Omega_n^2 ,
 \end{equation}
-which is finite and non-zero for every real $\omega \ne 0$, odd $\mu$ and $n \ge 2$~\cite[Prop.~2]{math}. So a free wave
-that is periodic in $\tau$ and regular at the centre is never analytic at the light cone: on its own it cannot echo, in
-any $D \ge 4$. (The free wave equation in similarity coordinates was analysed in 3+1 dimensions by
-Donninger~\cite{Donninger2009}, which contains the $D = 4$ case.) For the fundamental at $\omega_\infty$,
-$|C| = 0.0114$--$0.0405$ for $n = 18$--$1000$~\cite{math}: small, through a factor of order $e^{-\pi\omega/2}$, but never
-zero. Gravity has to cancel this coefficient harmonic by harmonic, and that cancellation is what selects $\Delta$ and the
-profile $F$.
-
-The $1/n$ expansion of the field equations never sees it. Within the scaling measured above (integer powers of $1/n$
-after an overall $n^{-1/2}$ in the field), the expansion can be carried to all orders for \emph{any} periodic profile $F$
-and \emph{any} period, regular at the centre and analytic at the light cone at every order~\cite[Prop.~1]{math}; the
-leading-order
-part of this freedom, any periodic profile with any period, is in Ecker, Ecker and
-Grumiller~\cite{EckerEckerGrumiller2026}. Numerically: substituting the expansion through third order into the exact
-equations, with $F$ from the $D = 60$ solution, the relative residuals fall like $n^{-3}$ for $n = 50$--$800$, both for
-$\omega_0 = 2\pi/1.64389$ and for a wrong $\omega_0 = 2\pi/1.4$. The same holds for growing perturbations
-$e^{\lambda\tau}$ with any $\lambda$. So if $\Delta(D)$ and $\gamma(D)$ are analytic in $1/D$, their expansion coefficients
-cannot be computed order by order from the field equations: they are selected by effects smaller than every power of
-$1/n$. The solver does not see them as exponentially small: it matches at $x = 0.7$, where the fast mode
-$e^{-n\Phi(x)}$, $\Phi = \ln x - \tfrac12\ln(1-x^2)$, is of order one ($|e^{-n\Phi}| = 1$ on $\mathrm{Re}\,x^2 = \tfrac12$),
-and its sensitivity grows like a power of $n$ (Sec.~\ref{sec:method}).
-Non-perturbative, trans-series corrections in $1/D$ are familiar in large-$D$ gravity~\cite{EmparanHerzog2020}; here they
-decide the period itself.
-
-The non-analytic piece is a fast WKB mode, $e^{-n\Phi(x)}$ with $\Phi = \ln x - \tfrac12\ln(1-x^2)$, which is
-exponentially small near the light cone ($x > 1/\sqrt2$) and is the singular branch $x^{2-n}$ at the centre. Gravity acts
-on it at order one~\cite[Prop.~3]{math}: along its characteristics it multiplies the mode by a factor that never
-vanishes (about 40 over $0.72 \le x \le 0.9$ at the $D = \infty$ amplitude, checked by direct integration with errors
-falling like $1/n$) and shifts its light-cone exponent by $\langle F^2\rangle \approx 3.7$, so an expansion in the wave
-amplitude cannot capture the selection, and gravity cannot cancel the piece on its way to the light cone. Every
-characteristic of the mode reaches the centre, where it is singular, so a solution regular at the centre carries none of
-it inside the light cone, at any order of the WKB expansion. The late orders of the leading-order (gravity-free) $1/n$
-series locate its origin~\cite{Dingle1973}, \cite[Prop.~4]{math}: $C(n,s)$ is the Stokes multiplier of a mode born at infinite self-similar radius and switched
-on across a Stokes line along $x > 1$ that ends at the light cone. The period is therefore decided outside the past
-light cone, where the fast mode and the slow solution meet: at $x \sim \sqrt n$.
-
-\subsection{The inner region: Rozali and Way's heat equation}
-\label{sec:inner}
-
-At $x \sim \sqrt n$ the expansion is not uniform: $\eps x^2F^2 = O(1)$, so gravity is of order one there, and fast and
-slow modes are not separated. In physical variables this is the region $r = O(\sqrt n)$ at fixed $t$, which is Rozali
-and Way's regime~\cite{RozaliWay2018} (they keep $r$ fixed and rescale time by $\sqrt D$). Put $\rho = r/\sqrt n$,
+with the time chosen so that $c=1$ at $x=1$, the past light cone of the singular point. With
+$G_{ab}=2n(\partial_a\phi\,\partial_b\phi-\frac12g_{ab}(\partial\phi)^2)$ let
 \begin{equation}
-s = \frac{\rho^2}{2} = \frac{r^2}{2n}, \qquad p - m = \sqrt s\;Y, \qquad \sqrt n\,(p + m) = \sqrt2\,s\,W ,
+ p=r(\partial_r\phi+c^{-1}\partial_t\phi),\qquad m=r(\partial_r\phi-c^{-1}\partial_t\phi).
 \end{equation}
-with $t$ the time and $c$ the lapse-type function as before (this $s$ is unrelated to the $s = i\mu\omega$ in $C(n,s)$,
-Sec.~\ref{sec:allorders}). At leading order in $1/n$ the field equations become~\cite[Prop.~5(i)]{math}
+An echoing solution has all fields periodic in $\tau$ with period $\Delta$. The field equations contain two constraints:
+\begin{align}
+ \frac{x a_x}{a}&=\tfrac12\bigl[p^2+m^2+(n-1)(1-a^2)\bigr]=:R,\label{eq:ham}\\
+ \frac{a_\tau+x a_x}{a}&=\frac{c\,(p^2-m^2)}{2x}=:J.\label{eq:mom}
+\end{align}
+They are the Hamiltonian and the momentum constraint. Those for $c$, $p$ and $m$ are in Appendix~\ref{app:method}.
+
+\subsection{Choptuik's form}
+
+Here $a$ is integrated in $x$ from Eq.~\eqref{eq:ham}, as in~\cite{Choptuik1993}, and the momentum constraint is left to
+hold by itself. Let $E=(a_\tau+xa_x)/a-J$ be its violation. The other equations give
 \begin{equation}
-Y_t = c\,W, \qquad W_t = c\,\Big(Y_s + \frac{Y^3}{4}\Big), \qquad c_s = \frac{c\,Y^2}{4},
-\qquad\text{i.e.}\qquad Y_s = \frac1c\,\partial_t\Big(\frac1c\,\partial_t Y\Big) - \frac{Y^3}{4},
-\label{eq:heat}
+ x\,E_x=-(n-1)\,a^2E .
+\label{eq:viol}
 \end{equation}
-with $b - 1 = (p - m)^2/(2n)$: a nonlinear heat equation in which $s = r^2/(2n)$ plays the role of time and $t$ that of
-space, with no large parameter left. These are the leading-order large-$D$ equations of Rozali and Way, who noted this
-parabolic character, in other variables (the map between the two, checked symbolically, is in the proof of
-Prop.~5(i) of~\cite{math}). A
-discretely self-similar solution depends on $\xi = \rho/(-t) = x/\sqrt n$ and $\theta$; its series at $\xi = 0$
-reproduces the top-degree terms of the outer $1/n$ expansion (to $2\times10^{-13}$ at orders 1--10). The outer fast mode
-$e^{-n/(2x^2)} = e^{-t^2/(4s)}$ is the heat kernel, and without gravity the inner problem is Weber's equation, whose
-classical Stokes constant~\cite{DLMF} reproduces $C(n,s)$ at large $n$~\cite{math}: the light-cone obstruction is a
-property of this $n$-free problem. What this work adds to Rozali and Way's equations is the discretely
-self-similar problem posed on them: the selection rule (Sec.~\ref{sec:selection}) and the $r^2$-shift argument for
-$\gamma_\infty$.
+Since $a\ge1$, a violation at the light cone grows toward the center at least like $x^{-(n-1)}$. That is a factor of
+$1.6\times10^{29}$ between $x=1$ and $x=\frac12$ at $D=100$. An identity of the same kind is known for characteristic
+evolution~\cite{Winicour2009}.
 
-\subsection{The $r^2$-shift and $\gamma_\infty = 1/2$}
-\label{sec:r2shift}
+The solver then has to start very close to the solution, and closer with each dimension. In quadruple precision and with
+continuation in $D$ we could follow this form to $D=259.9$, where it stopped at a fold. The fold is an artifact. The
+periods from the two forms agree to $4.1\times10^{-12}$ at $155$ dimensions from $74$ to $228$. Then they part: by
+$3.5\times10^{-8}$ at $D=253$ and by $0.049$ at $D=259.9$.
 
-Equations~\eqref{eq:heat} contain no explicit $s$ or $t$. They are invariant under $t$-translation, $s$-translation, the
-scaling $(t, s, Y, W) \to (at, a^2s, Y/a, W/a^2)$, and the time reparametrizations $t \to T(t)$, $c \to T'c$, which are
-gauge. A self-similar solution is invariant under (a discrete subgroup of) the scaling, and a continuous symmetry of
-scaling weight $k$ acting on it produces a linear perturbation $\propto e^{k\tau}$, because $\partial_t \propto e^{\tau}$
-and $\partial_s \propto e^{2\tau}$ at fixed $\xi$, $\theta$. The $t$-translation ($k = 1$) is the familiar $\lambda = 1$
-mode, a shift of the time of the singularity. The $s$-translation ($k = 2$) gives $\lambda = 2$. It moves the lapse at the
-centre, which the normalization $c = 1$ there forbids, but composed with the time reparametrization
-$t \to t + e^{\tau}P(\theta)$, where $P + \omega P' = -2F^2$, it leaves the centre lapse alone. The combination is an exact
-perturbation of the $D = \infty$ inner solution with $\lambda = 2$, regular at the centre~\cite[Prop.~5(ii)]{math}. As a
-check, a
-perturbation recursion with gravity that builds in nothing about symmetries, run at $\lambda = 2$, reproduces the mode to
-$10^{-180}$ in every resolved harmonic, while $\lambda = 1.9$ or $2.1$ miss by 7.5\% at the third order. Because the mode
-is the derivative of a family of exact solutions (shifted and reparametrized copies of the background), its fast-mode
-Stokes multipliers vanish whenever the background's do, wherever these multipliers are defined (by Borel summation, which
-is not yet proved in general)~\cite[Prop.~5(iii)]{math}: if the selection rule of Sec.~\ref{sec:selection} picks the
-background, $\lambda = 2$ is one of its growth rates, with no transcendental condition involved.
+\subsection{Gundlach's form}
 
-The mode is physical, not gauge: the reparametrization is pure gauge and $t$-translation only shifts the accumulation
-time, but $s$-translation shifts $r^2$, with $r$ the areal radius. In the inner region critical collapse is diffusion in
-$s = r^2/(2n)$, and the unstable mode moves the solution along $s$. A supercritical evolution therefore forms its horizon
-at $r_{\rm BH}^2 \propto p - p^*$, so $r_{\rm BH} \propto (p - p^*)^{1/2}$ and $\gamma_\infty = 1/2$: the discretely
-self-similar counterpart of Rozali and Way's estimate~\cite{RozaliWay2018}, which came from the divergence radius of their
-oscillating solutions. This also explains why $\lambda_\infty$ is a simple number while $\omega_\infty$ is not: $\omega$ is
-fixed by the vanishing of a Stokes multiplier, $\lambda$ by a symmetry. The statement is
-conditional~\cite[Cor.~1]{math}: \emph{if the
-$D = \infty$ critical solution is selected by the rule of Sec.~\ref{sec:selection}, has no unstable mode other than
-$\lambda = 2$ and the gauge mode $\lambda = 1$, and $\lambda(D)$ is continuous at $1/n = 0$, then $\gamma_\infty = 1/2$.}
-The uniqueness of the unstable mode at $D = \infty$ is not shown. At finite $D$ the outer region and the $1/n$
-corrections to Eqs.~\eqref{eq:heat} depend on $r$ explicitly, so the symmetry is broken and the mode survives as an
-ordinary unstable mode with $\lambda = 2 + O(1/n)$; the data give $2 + 3.0324/n$ [Eq.~\eqref{eq:lambda}]. The $O(1/n)$
-inner equations truncated to $M = 1$, 3 and 5 harmonics give $7.76$, $3.080$ and $3.023$, approaching it (numerical
-evidence, conditional on the selection rule at that order); without truncation it is not computed.
-
-\subsection{The selection rule at $D = \infty$}
-\label{sec:selection}
-
-The $D = \infty$ form of the condition that the solution be analytic at the light cone is conjectured to
-be~\cite[Conj.~1]{math}: \emph{the $D = \infty$ critical solution is the discretely self-similar solution of the inner
-problem~\eqref{eq:heat}, regular at the centre, whose fast-mode Stokes multipliers vanish.} That is one complex condition
-per odd harmonic, for unknowns that are the harmonics of the profile $F$ (less one phase) and $\omega$, so the count
-balances; it uses no input from finite $D$. Without gravity it reduces to $C = 0$, which has no solution, so the
-selection is gravity's doing even at $D = \infty$. The companion paper states the hypotheses under which the rule should
-follow from analyticity at the light cone, the points where a proof is still missing (its Conjecture~1 and Theorem~B),
-and the numerical evidence for the rule~\cite{math}, which we summarize. For the model truncated to one harmonic, its
-Theorem~B is certified, assuming Braaksma's summability theorem, for $D - 2 \ge e^{89.75}$, far beyond any dimension
-computed here.
-
-Evaluated on the $D = \infty$ equations alone, with every harmonic kept exactly order by order in the amplitude, the rule
-gives the shape of the echo and its period. With the higher-harmonic multipliers tuned to zero at $A = 2.72$ and
-$\omega = \omega_\infty$, the profile has $|F_3/F_1| = 0.0551$ and $|F_5/F_1| = 0.00314$, against $0.0549$--$0.0552$ and
-$0.0032$--$0.0034$ extrapolated from the solutions (Table~\ref{tab:scaling}); and the harmonic-1
-multiplier has a real zero at amplitude $A_0 = 2.720$ at twelve orders (the solutions extrapolate to 2.70--2.72) and,
-at fourteen to twenty-two orders, at $\omega/\omega_\infty = 0.999975$--$1.00005$, that is
+Gundlach never integrates $a$ in $x$. At each $x$ he solves the momentum constraint for it, with $xa_x/a$ replaced
+by $R$~\cite{Gundlach1995,Gundlach1997}. Refs.~\cite{MartinGarciaGundlach2003,EckerEtAl2026} use the same step or a close
+one. With $B=1/a^2$ it is a linear equation in $\tau$ with periodic coefficients:
 \begin{equation}
-\Dinf = 1.64387 \pm 0.00006
+ B_\tau=(n-1+q)B-(n-1),
+\label{eq:slave}
 \end{equation}
-from the $D = \infty$ inner equations alone, against $1.6438937454$ from the finite-$D$ solutions, which lies inside
-the range. The $\pm0.00006$ is the range of estimators calibrated on planted functions of the same class and of the
-ring-free completions of the series, over those orders, not an error bound, and it assumes the selection function
-has no zeros closer to the origin than the selected one. The fourteenth to twenty-second coefficients rejected every
-alternative with such zeros constructed so far; the alternatives with zeros just beyond the selected one, which
-survived one coefficient at a time through the sixteenth, are all rejected by the seventeenth, those rebuilt
-from the first eighteen coefficients by the eighteenth, those rebuilt from the first nineteen by the
-nineteenth, those rebuilt from the first twenty by the twentieth (one of them by the bracket detector
-alone), those rebuilt from the first twenty-one by the twenty-first and those rebuilt from the first twenty-two by
-the twenty-second~\cite{math}. The leading-order ratio of successive tuned harmonics, $|q|A^2 \approx 0.063$,
-is the same for every harmonic, and summed in the amplitude the tuned profile decays by about $0.057$ per pair of
-harmonics, a rate of $1.43$ per harmonic, within the predicted $D = \infty$ band of Fig.~\ref{fig:spectrum}. The
-$D = \infty$ echo profile is then not an entire function of $\theta$: it has singularities at a finite distance,
-$|\mathrm{Im}\,\theta| \approx 1.4$, from the real axis.
-
-Truncated to $M = 1$, 3 and 5 harmonics, the rule selects frequencies that approach $\omega_\infty$ with alternating
-offsets~\cite{math}. For the one-harmonic truncation, whose zero is not the physical one, the companion paper certifies
-(computer-assisted, following the template of Baldom\'a et al.~\cite{BaldomaEtAl2023}, conditional on Braaksma's
-summability theorem~\cite{Braaksma1992}) that the selection condition has exactly one zero in a small box around it, and
-that it is simple~\cite[Thm.~A]{math} (Reiterer and Trubowitz gave a computer-assisted existence proof of the $D = 4$
-critical solution itself~\cite{ReitererTrubowitz2019}).
-
-The matter models of Sec.~\ref{sec:matter} give two further, truncation-free tests of the rule.
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{../figures/spectrum.pdf}
-\caption{Left: amplitude $|F_\nu|$ of each odd harmonic of the echo profile for $D = 4$--$60$ and the $D = \infty$
-prediction of the inner problem (dashed; beyond $\nu = 5$ the leading-order ratio, conjectured). Right: the decay rate
-per harmonic, $\frac12\ln|F_\nu/F_{\nu+2}|$, against $1/(D-2)$, with extrapolations from $D \ge 20$ and the predicted
-$D = \infty$ band.}
-\label{fig:spectrum}
-\end{figure}
-
-\subsection{The next-to-leading-order condition of Ref.~\cite{EckerEckerGrumiller2026}}
-\label{sec:eeg}
-
-Ecker, Ecker and Grumiller use the same gauge: their $f = \alpha/a$ is our $c$, with $f = 1$ at the self-similarity horizon
-$x = 1$, and their profile is $\beta(\tau) \approx \sqrt{2/n}\,F(\omega\tau)$. At next-to-leading order they require
-$f \le 1$ near the horizon at the zeros of $\beta$, which leads to their Eq.~(20); in our variables the condition is
-$\omega^2F'' + 3\omega F' = 0$ at the zeros of $F$. This condition does not select $\Delta$. The inequality $f \le 1$
-holds for every regular solution, whatever the period: from $xb_x = b(p^2+m^2) - (n-1)b(b-1)$ with $b(0) = 1$, $b$ can
-never drop below 1, so $xc_x = (n-1)c(b-1) \ge 0$ and $c \le c(1) = 1$. In the large-$D$ expansion, near a zero of $F$,
+with $q=(1-c/x)\,p^2+(1+c/x)\,m^2$. Now the Hamiltonian constraint is the one left to itself. Its violation $H=xa_x/a-R$ obeys
 \begin{equation}
-b - 1 = 2\eps^2x^2F(\theta - \delta\theta)^2 + 2\eps^4\omega^2x^4F'^2 + \dots, \qquad
-\delta\theta(x) = -\eps\omega x^2\,\frac{3F' + \omega F''}{2F'},
+ H_\tau=(n-1)\,a^2H .
+\label{eq:hviol}
 \end{equation}
-so the next-to-leading-order term is the cross term of a square whose square term arrives one order later. The
-double-double solutions bear this out: they violate the condition [$(\omega^2F''+3\omega F')/(3\omega F') = 0.98$--$1.06$
-at $D = 12$--$60$, since $F$ is nearly antisymmetric about its zeros], the zero line of $p - m$ tilts as $\delta\theta(x)$
-predicts (measured over predicted at $x = 1$: 0.69 to 0.88 for $D = 20$--$60$), and the maximum of $c$ at the centre
-approaches $1 - (\eps^3/2)\omega^2F'^2$, their Eq.~(22) in this scaling (ratio 0.36 to 0.86). The same condition is used
-by Lai and Wen~\cite{LaiWen2026}, who take it to select the period; the argument applies to that use as well.
+The only periodic solution is $H=0$, so periodicity enforces the constraint. Mart\'in-Garc\'ia and Gundlach use this
+argument for another constraint~\cite{MartinGarciaGundlach2003}.
 
-\section{Other matter at large $D$}
-\label{sec:matter}
+What helps at large $D$ is the size of the inverse. Equation~\eqref{eq:slave} is solved for $B-1$ by an operator whose
+inverse has $L^2$ norm at most $1/(n-1+\min q)$. An error in $p$, $m$ or $c$ enters the metric divided by $n$, and nothing
+is left that grows like $x^{-n}$ toward the center. So the metric gets easier as $D$ grows. The same estimate lets the
+solver jump. The fields scale as $p\propto n^{-1/2}$ at large $n$, and a solution at one $D$, rescaled this way, is a good
+enough start for Newton's method at a distant $D$. We found neither the comparison of the two violations at large $D$ nor
+such jumps in the papers on critical collapse cited here.
 
-Does the mechanism behind $\gamma_\infty = 1/2$ carry over to other matter? The deciding term is a centrifugal or
-potential term $V/r^2$ in the field equation: in the inner variable $s = r^2/(2n)$ it becomes $V/(2ns)$, so a $V$ of order
-$n$ leaves an order-one $1/s$ term in the $D = \infty$ inner equations, which breaks the $s$-translation. The inner
-problems of several models were derived and checked symbolically (Table~\ref{tab:matter}). For the multiplet with
-$\ell \ge 1$ and for wave maps, a search for Lie point symmetries of the inner equations (with polynomial infinitesimals
-of bounded degree) finds no replacement for the $s$-translation: the only exact positive growth rate left is the time
-translation, $\lambda = 1$. For these models $\gamma_\infty$ is not fixed by a symmetry, and $\gamma_\infty \ne 1/2$ is the
-generic expectation (a conjecture). The predictions were tested numerically as follows; each solver reproduces the
-published four-dimensional values first.
+\section{What is not decided}
+\label{sec:open}
 
-\begin{table}[htbp]
-\caption{The $D = \infty$ inner problem of several matter models and what it implies for $\gamma_\infty$.}
-\label{tab:matter}
-\footnotesize
-\begin{ruledtabular}
-\begin{tabular}{p{0.22\linewidth}p{0.25\linewidth}p{0.1\linewidth}p{0.33\linewidth}}
-Model & $D = \infty$ inner problem & $s$-shift & expectation for $\gamma_\infty$ \\ \hline
-real scalar & autonomous heat system~\eqref{eq:heat} & yes & 1/2 (data: $1/2$ to $5\times10^{-7}$) \\
-complex scalar, axion--dilaton & the same, plus a target-curvature term & yes & 1/2 (axion--dilaton to $D = 80$: $1/2$ to
-about $3\times10^{-6}$) \\
-scalar multiplet, $\ell \ge 1$ & heat system plus $\ell\varphi/(2s)$ & broken & not fixed by a symmetry ($\ell = 1$ to
-$D \approx 23$: undecided) \\
-Yang--Mills (type II) & that of the $\ell = 1$ multiplet & broken & the $\ell = 1$ value \\
-wave maps ($\sigma$-model), coupling $\eta$ & a $\sin 2u/(4s)$ term & broken & $\eta$-dependent (CSS branch ends near
-$D = 8.5$) \\
-\end{tabular}
-\end{ruledtabular}
-\end{table}
+\begin{itemize}
+\item How $\Delta$ and $\gamma$ behave below the lowest $D$.
+\item Whether the sequence of solutions goes on, and how many growing modes the fourth and later ones have.
+\item What collapse does at large $D$. We evolved no initial data and studied no modes without spherical symmetry. Published
+evolutions reach $D=14$. Continuously self-similar solutions also exist at large $D$~\cite{ClarkPimentel2025}.
+\end{itemize}
 
-\subsection{Axion--dilaton and complex scalar}
-
-The Hirschmann--Eardley family~\cite{HirschmannEardley1997}, whose $\kappa = 1$ member is the axion--dilaton
-system~\cite{HamadeHorneStewart1996} and $\kappa = 0$ the free complex scalar~\cite{HirschmannEardley1995a}, consists of
-spherically symmetric scalars with no potential. Its candidate critical solutions rotate in phase and are continuously
-self-similar, $\phi = (-t)^{i\omega}f(x)$ for the complex field $\phi$, so they solve ordinary differential equations,
-with $\omega$ selected by analyticity at the past light cone. At $D = 4$ our codes reproduce $\omega = 1.176952724$ and
-$\gamma = 0.2641066$ for the axion--dilaton~\cite{HamadeHorneStewart1996}, and $\omega = 1.9154447$ and the oscillatory
-pair $\lambda = 0.2586698 \pm 3.5022488i$ for the free complex scalar's
-solution~\cite{HirschmannEardley1995a,HirschmannEardley1995b}, whose $\gamma = 0.3871055$ lies $5.5\times10^{-6}$ below
-the published $0.387111 \pm 0.000003$, 1.8 times its stated error. The axion--dilaton solution was followed to $D = 80$
-by complex-path shooting (with collocation as an independent check to $D \approx 8$), with its growth rate at each $D$.
-Its $\gamma$ rises monotonically from $0.2641$ at $D = 4$ to $0.4896$ at $D = 80$. In free fits of $\lambda$ in powers
-of $1/n$, $\lambda_\infty - 2$ falls about threefold per added power, to $8.6\times10^{-6}$, and at every order fixing
-$\lambda_\infty = 2$ fits better: $\lambda = 2 + 3.60/n - 27/n^2 + \dots$, i.e.\ $\gamma = 1/2 - 0.900/n + \dots$
-(against $1/2 - 0.758/n$ for the real scalar), so $\gamma_\infty = 1/2$ to about $3\times10^{-6}$, an extrapolation from
-$D \le 80$. The solution has the real scalar's large-$D$ structure: gravity is weak inside the light cone, the field is
-of order one and varies on $x \sim \sqrt n$, and there the equations become the heat system~\eqref{eq:heat} for a
-complex field, with the target curvature as one extra term and no explicit $s$, so the $r^2$-shift gives $\lambda = 2$;
-the finite-$D$ solutions continued past the light cone converge to the $D = \infty$ inner solution with $O(1/n)$
-corrections. Unlike for the real scalar, the uniqueness of the unstable mode was checked at finite $D$: besides the
-exact symmetry modes there is a single growing mode, from the full collocation spectra at $D = 4$--$8$ and from winding
-numbers of the growth-rate determinant at $D = 4$, 10, 20 and 40 (in boxes up to $\mathrm{Re}\,\lambda = 4.5$--$6$,
-$|\mathrm{Im}\,\lambda| = 1.2$--$2.9$). Finally, the selection rule passes a test without harmonic truncation, because
-the phase-rotating solution closes on one harmonic: the zero of the $D = \infty$ Stokes jump gives $\omega_\infty =
-3.1998939$ for the axion--dilaton and $3.9789695$ for the free complex scalar, and the finite-$D$ frequencies
-extrapolate to $3.1994$ and $3.9784$: before rounding, an agreement to $1.6\times10^{-4}$ and $1.3\times10^{-4}$
-(relative).
-
-Two caveats. The published axion--dilaton values for $5 \le D \le 10$~\cite{AlvarezGaumeHatefi2012} are not reproduced:
-shooting with those parameters reaches the light cone, but not analytically, so they appear to satisfy a weaker horizon
-condition; we have not checked this against the authors' code. And for $\kappa = 0$ the phase-rotating solution is not
-critical: its second, oscillatory pair of unstable modes~\cite{HirschmannEardley1995b} stays unstable at every $D$
-checked up to 80, and at $D = \infty$, where it is $\lambda = 0.537 \pm 7.932i$. It can be critical only above a
-coupling $\kappa_c(D)$ where the pair turns stable~\cite{HirschmannEardley1997}, $\kappa_c = 0.0757$ at $D = 4$, rising
-to $0.114$ at $D = \infty$. The free complex scalar's critical solution is instead the real scalar's discretely
-self-similar one: its imaginary part, a free test field on that solution's metric, has no growing mode at any $D$
-checked from 4 to 67, as Gundlach found at $D = 4$~\cite{Gundlach1997}. The large-$D$ CSS solution of Clark and
-Pimentel~\cite{ClarkPimentel2025}, whose radius exponents tend to 0, is a different solution (a real scalar with no
-phase rotation, no regular centre and no analytic light cone), so it does not contradict the mechanism; it shows that
-the mechanism needs a regular centre, an analytic light cone and the inner scaling, as well as the absence of a $1/r^2$
-term.
-
-\subsection{The $\sigma$-model: the CSS branch ends near $D = 8.5$}
-
-For the self-gravitating hedgehog wave map into $S^{D-1}$, with the dimensionless coupling $\eta = 4\pi Gf^2$, the CSS
-solver reproduces the published four-dimensional values (e.g.\ $\gamma = 0.179$--$0.188$ for $\eta = 0.10$--$0.14$ against
-$\approx 0.18$~\cite{LechnerEtAl2002}; also~\cite{BizonWasserman2000,BizonChmajTabor2000,BiernatBizonMaliborski2017}).
-At fixed $\eta = 0.14$ the CSS critical solution has
-one growing mode all along its branch, and $\gamma$ rises monotonically from 0.188 at $D = 4$ to $0.5135$ at a fold at
-$D = 8.5444$, where the branch ends. Without gravity ($\eta = 0$) the branch instead collapses onto the singular equator
-cone as $D \to 8$, with $\gamma \to 1/2$; that value is inherited from the cone, not from an $r^2$-shift. So this branch never
-reaches large $D$ and cannot test $\gamma_\infty$; the test needs the $\sigma$-model's DSS branch, so far continued in $D$
-at $\eta = 1$ and $0.3$ to $D = 10.5$--$11$ (no fold; $\gamma$ below the $\ell = 1$ value by a nearly $D$-independent
-$-0.003$ and $-0.015$ to $-0.017$), too low in $D$ to decide. A by-product checks the selection rule in a second model: at $\eta = 0.14$ the zero of the $D = \infty$ Stokes
-multiplier for the CSS ground state, $A_0 = 1.9225686$, matches the finite-$D$ ground state extrapolated to $D = \infty$,
-$1.9226 \pm 0.0003$.
-
-\subsection{The $\ell = 1$ scalar multiplet: undecided}
-
-A multiplet of massless scalars $\phi_m = \psi(t,r)\,Y_m$, with $Y_m$ the degree-$\ell$ harmonics on $S^{n}$, has a
-spherically symmetric stress tensor and a centrifugal term $\ell(\ell + n - 1)\psi/r^2$ of order $n$. The DSS solver,
-adapted to it and checked against the main solver at $\ell = 0$ (to rounding, $9\times10^{-14}$), reproduces the published
-$D = 4$ values for $\ell = 1$: $\Delta = 0.4598611$ and $\gamma = 0.118904$, against $0.460 \pm 0.002$ and
-$0.119 \pm 0.001$~\cite{OlabarrietaEtAl2007}. Followed up in $D$:
-\begin{center}
-\small
-\begin{tabular}{lllllll}
-\toprule
-$D$ & 4 & 5 & 6 & 7 & 8 & 9 \\ \hline
-$\Delta$ & 0.4598611 & 0.7833439 & 0.9115281 & 0.9639878 & 0.9837905 & 0.988205 \\
-$\gamma$ & 0.118904 & 0.215509 & 0.265565 & 0.295733 & 0.316203 & 0.331286 \\
-\bottomrule
-\end{tabular}
-\end{center}
-Beyond $D = 9$ the period is selected ever more weakly ($|\partial\Delta/\partial F| \approx 4\times10^5$, a level the
-$\ell = 0$ solution reaches only near $D = 21$). Six points do not decide $\gamma_\infty$: free fits put
-$\lambda_\infty$ anywhere from 0.55 to 3.95, and fixing $\lambda_\infty = 2$ fits as well. Compared with $\ell = 0$ at the
-same $D$, $\lambda_1 - \lambda_0$ falls roughly like $5.6/n$ up to $D = 9$, and windowed fits of its limit suggested
-$\lambda_{1,\infty} - 2$ in 0.09--0.31. The family continued to $D = 23.06$ contradicts that: $\lambda_1$ falls at
-every $D$ from 10.5 on, below 2 between $D = 17$ and 17.5 and to 0 near $D = 23$. The branch is not yet asymptotic
-there, so $\gamma_\infty$ for $\ell = 1$ is open. The period peaks near $0.988$ at $D \approx 9$, has a minimum near
-$D = 12.8$ and then rises, to $1.1762$ at $D = 23.06$, so its limit is not determined either.
-
-% =====================================================================================================
-\section{Discussion}
-\label{sec:discussion}
-
-The numerics favour a finite $\Dinf$ strongly, under the assumption of analyticity in $1/D$ that they support but cannot
-prove, and give $\gamma_\infty = 1/2$. One assumption and the open problems remain.
-
-\emph{One unstable mode.} At $D = 30$, $45$ and $61$ an argument-principle
-count~\cite{HirschmannEardley1995b,Gundlach1997} of the zeros of the growth-mode
-determinant in $-0.08 < \mathrm{Re}\,\lambda < 6.18$, over a full period in $\mathrm{Im}\,\lambda$ (both symmetry sectors), finds
-besides $\lambda_{\rm phys}$ only the $\tau$ translation ($\lambda = 0$) and a gauge mode of the formulation at
-$\lambda = 1 + \langle c_1\rangle$; a planted-zero test of the same code counts correctly in all 8 cases. A second resolution
-shows one extra pair at $D = 30$, absent at the production resolution and with the high-harmonic cut; on a layout whose
-centre series converges it is absent at that resolution too. Extra zeros at $D = 54$, 55 and 61 at the second resolution
-are absent at a third, as truncation artifacts are. Lower $D$ with complex $\lambda$, larger $\mathrm{Re}\,\lambda$ and
-non-spherical perturbations are not covered, and no collapse has been evolved above $D = 14$, so a continuously
-self-similar solution~\cite{ClarkPimentel2025} taking over the threshold is not excluded; in that case $1/\lambda$ would
-not be the critical exponent. For the axion--dilaton the corresponding check was made at $D \le 40$
-(Sec.~\ref{sec:matter}).
-
-\emph{Open.} Higher orders of the selection rule, which would give $\Dinf$ (and possibly a closed form) to more digits;
-a proof of the rule (Conjecture~1 of~\cite{math}); the uniqueness of the $\lambda = 2$ mode at $D = \infty$ and its $1/n$
-coefficient without truncation; and the $\ell = 1$ multiplet
-beyond $D = 23$ and the $\sigma$-model's DSS branch beyond $D = 11$, which would show whether a centrifugal term moves $\gamma_\infty$ away
-from $1/2$.
-
-% =====================================================================================================
 \section{Computations and checks}
 \label{sec:checks}
 
-The code, the derivations, the proofs and this text were written by Claude (Anthropic), running as agents on the
-author's machines. Their results were then checked as follows.
+Claude (Anthropic) wrote the solvers and this text and ran the solvers on the author's computers. The results were then
+compared with each other and with published values, as follows. No human expert has reviewed the work.
 
-\emph{Checks of the results.} Two independent solvers agree where they overlap; two machines with separate builds agree
-to $7\times10^{-18}$ rms; an independent review re-derived the solver's equations and re-evaluated its residual in
-200-bit arithmetic; every fit table reproduces from the data with the stated command; synthetic data with known limits
-test the error bar on $\Dinf$; the large-$D$ expansion and the inner equations were re-derived by separate agents (with
-sympy where possible); the inner Stokes multiplier was computed by two implementations that share no code; and values at
-$D = 4$ and the maximum of $\Delta$ agree with the literature, and each matter solver reproduces the published
-four-dimensional values before it is continued in $D$. The heat form of the inner equations and their $\lambda = 2$
-mode (Sec.~\ref{sec:r2shift}) are also proved in Lean~4 with Mathlib, using only Lean's standard axioms, as are parts
-of the proofs of~\cite{math} (\texttt{lean/DSS/}; \texttt{proof/FORMAL.md} lists each with what it takes as given).
+\begin{itemize}
+\item \emph{Three forms of the equations.} The third is that of Reiterer and
+Trubowitz~\cite{ReitererTrubowitz2019,EckerEckerGrumiller2026b}, in other coordinates and with a separate program. It
+agrees with Choptuik's form to $3.6\times10^{-10}$ at $50$ dimensions from $3.0048$ to $100$, and to $2.3\times10^{-13}$ at
+those above $3.047$. It carries the solves below $D=3.0048$ alone.
+\item \emph{Proved values.} At $D=4$ the third program gives the period of Ref.~\cite{ReitererTrubowitz2019}, known to $80$
+digits, to $10^{-33}$. The intervals of Ref.~\cite{math} for $D\ge200$ contain all $225$ stored solutions between
+$D=200$ and $299.6$.
+\item \emph{Published values.} The $20$ periods of Ref.~\cite{EckerEtAl2026} agree with ours to $2.5\times10^{-6}$. Of the
+$237$ of Ref.~\cite{EckerEckerGrumiller2026b}, $225$ agree to $5\times10^{-6}$. The others lie between $D=21$ and $27$ and
+differ by up to $2.0\times10^{-3}$.
+\item \emph{Synthetic data.} The fit behind Eq.~\eqref{eq:limit} was fixed on data with a known limit before it saw the
+solves. Two solves made later, at $D=10^4$ and $2\times10^4$, agree with its prediction.
+\item \emph{Proofs.} Equations \eqref{eq:viol} and \eqref{eq:hviol} are proved in Lean~4 with Mathlib, without \file{sorry}
+(\file{formA\_identity} and \file{formS\_identity} in \file{lean/DSS/MomentumConstraint.lean}). The bound on the inverse
+of Eq.~\eqref{eq:slave} is proved by hand (\file{notes/SLAVING\_BOUND.md}).
+\item \emph{This text.} \file{paper/physics/check\_paper.py} compares every number printed here with its file in the
+repository~\cite{repo}.
+\end{itemize}
 
-\emph{Checks of the text.} A separate agent wrote a simulated referee report on the combined draft from which this paper
-and its companion~\cite{math} were split. The citations of that draft were checked against publisher or arXiv records,
-and its novelty claims against the closest prior work, read rather than recalled; the references added since were checked
-by web search against arXiv, publisher or catalogue records, and the fields that could not be confirmed are marked. After
-the split, the two papers were cross-checked against each other. A script (\texttt{numbers\_diff.py}) compares each
-number in them that the README or a data file of the repository also states with that statement and fails on any
-difference; its control moves agreeing numbers by one unit of their last digit and requires every move to be flagged.
-No human expert has reviewed the work, and corrections are welcome.
-
-\emph{Data and code.} All data, code and derivation scripts are at
-\url{https://github.com/nmoinvaz/choptuik-large-d}, with a reproduction script (\texttt{./reproduce.sh}); the
-double-double points are in \texttt{hp/data/}, the matter computations in \texttt{solver/matter/}.
-
-\section*{Acknowledgments}
-
+\begin{acknowledgments}
 We thank Christian Ecker, Florian Ecker and Daniel Grumiller for discussions, in which they pointed to a reworking of
 Einstein's equations as the route to large $D$.
+\end{acknowledgments}
+
+\onecolumngrid
+\clearpage
+\twocolumngrid
+\appendix
+
+\section{Numerical method}
+\label{app:method}
+
+\emph{Equations.} With $\omega=2\pi/\Delta$, $\theta=\omega\tau$ and $G=(n-1)\,c\,(a^2-1)$ the equations for $c$, $p$ and
+$m$ are
+\begin{align}
+ x c_x&=G,\notag\\
+ x(x-c)\,p_x&=-\omega x\,p_\theta+(G-c)\,p+\tfrac n2c\,(p+m),\label{eq:pm}\\
+ x(x+c)\,m_x&=-\omega x\,m_\theta-(G-c)\,m-\tfrac n2c\,(p+m).\notag
+\end{align}
+We ask that $\phi$ changes sign after half a period, so $p$ and $m$ have odd harmonics in $\theta$ and $a$ and $c$ even
+ones. The solution is regular at $x=0$ and analytic at $x=1$. That makes $\Delta$ an eigenvalue~\cite{Gundlach1995}.
+
+\emph{Discretization.} We use multiple shooting~\cite{MorrisonRileyZancanaro1962}: power series at the center and at the
+light cone, Taylor steps between a few nodes in $x$, and values at equidistant $\theta$. The Jacobian is exact, by
+automatic differentiation~\cite{Wengert1964}. The arithmetic is double-double~\cite{Dekker1971} (about 32 digits),
+quad-double~\cite{HidaLiBailey2001} or, at the largest $D$, the same in eight parts.
+
+\emph{The light cone.} In every form one difficulty remains. At the light cone the solution must be analytic, while the unwanted solution behaves
+like $(1-x)^\sigma$ with $\sigma\approx n/2$. A condition on the first few derivatives does not see it. We expand at the
+light cone to an order of about $n+600$, in the variable $(1-x^2)/(1+\kappa x^2)$ with a constant $\kappa\ge8$. In powers
+of $1-x^2$ itself the recurrence loses $n/2$ binary digits.
+
+\emph{Which solver where.} Table~\ref{tab:solvers} lists the forms used for the first solution.
+
+\begin{table}[t]
+\caption{Forms of the equations used for the critical solution. The last two columns give the range of $D$ and the number
+of points per period of $\phi$.}
+\label{tab:solvers}
+\begin{ruledtabular}
+\begin{tabular}{lll}
+form & range of $D$ & points \\ \hline
+Reiterer--Trubowitz & $3.0000056$ to $3.0047$ & 96--256 \\
+Choptuik, tilted & $3.0048$ to $3.043$ & 256--384 \\
+Choptuik & $3.043$ to $73.3$ & 32--512 \\
+Gundlach & $74$ to $10^5$ & 48--64 \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\emph{Dimensions between solves.} Between $D=217$ and $5657$ some of the listed periods are values of a fit in $1/D$
+through the direct solves. They are marked in the data. Direct solves held out of that fit agree with it to
+$2\times10^{-22}$.
+
+\emph{Modes.} A perturbation proportional to $e^{\lambda\tau}$ replaces $\omega\partial_\theta$ by
+$\omega\partial_\theta+\lambda$ in the linearized equations. The rates are the zeros of the determinant of the discretized
+problem. The zeros in a box of the complex $\lambda$ plane are counted by the argument principle, as
+in~\cite{HirschmannEardley1995b,Gundlach1997}. Besides the physical modes there are $\lambda=0$, the shift of $\tau$, and
+one mode of the choice of time.
+
+\emph{Further solutions.} The second solution was started at $D=1291$ from its $D=\infty$ limit and followed in $D$.
+Every number that describes the solution of index $k$ is close to a polynomial in $1/(k+1)$, at fixed $D$. The polynomial
+through the known solutions starts the next one. At large $D$ the equations hardly depend on a few directions of the
+unknowns. We hold those, solve the rest, and then solve a small system for the held ones.
+
+A solution is accepted when the residual is at the level of the arithmetic, when the
+harmonics that were held fixed follow the solution's own decay, and when it returns to the same period after a
+perturbation. Solutions 7 and 8 come from a power series around the center, by another program. For solution 7 it differs
+from the direct solve by up to $8\times10^{-3}$ at the four dimensions compared.
+
+\section{The formula for $D\ge4$}
+\label{app:formula}
+
+\begin{table}[t]
+\caption{Constants of Eq.~\eqref{eq:formula}, cut to eight digits.}
+\label{tab:formula}
+\begin{ruledtabular}
+\begin{tabular}{lrr}
+$k$ & $a_k$ & $e_k$ \\ \hline
+\tabformula
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+With $\epsilon=1/(D-2)$ the two functions are
+\begin{equation}
+ \Delta=\frac{\sum_{k=0}^8a_k\epsilon^k}{1+b_1\epsilon+b_2\epsilon^2},\qquad
+ \gamma=\frac{\sum_{k=0}^7e_k\epsilon^k}{1+f_1\epsilon+f_2\epsilon^2}.
+\label{eq:formula}
+\end{equation}
+Table~\ref{tab:formula} gives $a_k$ and $e_k$. The denominators have $b_1=\bone$, $b_2=\btwo$, $f_1=\fone$ and $f_2=\ftwo$.
+The constants were fitted on $4\le D\le30.2$ only. The formula is a summary of the data and has no derivation. Its error in
+$\Delta$ is at most $3\times10^{-7}$ up to $D=100$. At larger $D$ it tends to its own limit $a_0$, which is $3.8\times10^{-6}$
+above $\Dinf$. A series of 57 terms that fits all dimensions from $3.03$ to $5\times10^4$ more closely is in the
+repository~\cite{repo}.
 
 \begin{thebibliography}{99}
-\bibitem{Choptuik1993} M. W. Choptuik, Phys.\ Rev.\ Lett.\ \textbf{70}, 9 (1993).
-\bibitem{KoikeHaraAdachi1995} T. Koike, T. Hara and S. Adachi, Phys.\ Rev.\ Lett.\ \textbf{74}, 5170 (1995),
-arXiv:gr-qc/9503007.
-\bibitem{MartinGarciaGundlach2003} J. M. Mart\'in-Garc\'ia and C. Gundlach, Phys.\ Rev.\ D \textbf{68}, 024011 (2003),
-arXiv:gr-qc/0304070.
-\bibitem{Gundlach1997} C. Gundlach, Phys.\ Rev.\ D \textbf{55}, 695 (1997), arXiv:gr-qc/9604019.
-\bibitem{GundlachReview2025} C. Gundlach, D. Hilditch and J. M. Mart\'in-Garc\'ia, Critical phenomena in
-gravitational collapse, arXiv:2507.07636 (2025).
-\bibitem{GarfinkleCutlerDuncan1999} D. Garfinkle, C. Cutler and G. C. Duncan, Phys.\ Rev.\ D \textbf{60}, 104007 (1999),
-arXiv:gr-qc/9908044.
-\bibitem{SorkinOren2005} E. Sorkin and Y. Oren, Phys.\ Rev.\ D \textbf{71}, 124005 (2005), arXiv:hep-th/0502034.
-\bibitem{BlandEtAl2005} J. Bland, B. Preston, M. Becker, G. Kunstatter and V. Husain, Class.\ Quantum Grav.\ \textbf{22},
-5355 (2005) (page \emph{unverified}), arXiv:gr-qc/0507088.
-\bibitem{BlandKunstatter2007} J. Bland and G. Kunstatter, Phys.\ Rev.\ D \textbf{75}, 101501 (2007), arXiv:hep-th/0702226.
-\bibitem{Bland2007} J. Bland, Dimension dependence of the critical phenomena in gravitational collapse of massless
-scalar field, PhD thesis, University of Manitoba (2007), \url{http://hdl.handle.net/1993/20437}.
+\bibitem{Choptuik1993} M. W. Choptuik, Universality and scaling in gravitational collapse of a massless scalar field,
+Phys.\ Rev.\ Lett.\ \textbf{70}, 9 (1993).
+\bibitem{KoikeHaraAdachi1995} T. Koike, T. Hara and S. Adachi, Critical behavior in gravitational collapse of radiation
+fluid, Phys.\ Rev.\ Lett.\ \textbf{74}, 5170 (1995), arXiv:gr-qc/9503007.
+\bibitem{MartinGarciaGundlach2003} J. M. Mart\'in-Garc\'ia and C. Gundlach, Global structure of Choptuik's critical
+solution in scalar field collapse, Phys.\ Rev.\ D \textbf{68}, 024011 (2003), arXiv:gr-qc/0304070.
+\bibitem{Gundlach1997} C. Gundlach, Understanding critical collapse of a scalar field, Phys.\ Rev.\ D \textbf{55}, 695
+(1997), arXiv:gr-qc/9604019.
+\bibitem{GundlachReview2025} C. Gundlach, D. Hilditch and J. M. Mart\'in-Garc\'ia, Critical phenomena in gravitational
+collapse, arXiv:2507.07636 (2025).
+\bibitem{GarfinkleCutlerDuncan1999} D. Garfinkle, C. Cutler and G. C. Duncan, Choptuik scaling in six dimensions, Phys.\
+Rev.\ D \textbf{60}, 104007 (1999), arXiv:gr-qc/9908044.
+\bibitem{SorkinOren2005} E. Sorkin and Y. Oren, Choptuik's scaling in higher dimensions, Phys.\ Rev.\ D \textbf{71},
+124005 (2005), arXiv:hep-th/0502034.
+\bibitem{BlandEtAl2005} J. Bland, B. Preston, M. Becker, G. Kunstatter and V. Husain, Dimension-dependence of the critical
+exponent in spherically symmetric gravitational collapse, Class.\ Quantum Grav.\ \textbf{22}, 5355 (2005),
+arXiv:gr-qc/0507088.
+\bibitem{BlandKunstatter2007} J. Bland and G. Kunstatter, The 5-D Choptuik critical exponent and holography, Phys.\ Rev.\
+D \textbf{75}, 101501 (2007), arXiv:hep-th/0702226.
+\bibitem{Bland2007} J. Bland, Dimension dependence of the critical phenomena in gravitational collapse of massless scalar
+field, PhD thesis, University of Manitoba (2007), \url{http://hdl.handle.net/1993/20437}.
 \bibitem{TavesKunstatter2011} T. Taves and G. Kunstatter, Higher dimensional Choptuik scaling in Painlev\'e--Gullstrand
-coordinates, arXiv:1105.0878.
-\bibitem{EckerEtAl2026} C. Ecker, F. Ecker, D. Grumiller and T. Jechtl, SciPost Phys.\ \textbf{20}, 176 (2026),
+coordinates, Phys.\ Rev.\ D \textbf{84}, 044034 (2011), arXiv:1105.0878.
+\bibitem{EckerEtAl2026} C. Ecker, F. Ecker, D. Grumiller and T. Jechtl, Critical spacetime crystals in continuous dimensions, SciPost Phys.\ \textbf{20}, 176 (2026),
 arXiv:2602.10185.
-\bibitem{EmparanHerzog2020} R. Emparan and C. P. Herzog, Rev.\ Mod.\ Phys.\ \textbf{92}, 045005 (2020), arXiv:2003.11394.
+\bibitem{EckerEckerGrumiller2026} C. Ecker, F. Ecker and D. Grumiller, Analytic discrete self-similar solutions of
+Einstein--Klein--Gordon at large $D$, Phys.\ Rev.\ Lett.\ \textbf{136}, 191401 (2026), arXiv:2601.14358.
+\bibitem{EckerEckerGrumiller2026b} C. Ecker, F. Ecker and D. Grumiller, Critical collapse remains discretely self-similar
+at large $D$, arXiv:2611.07007 (2026).
+\bibitem{math} N. Moinvaziri, The echoing solution of critical collapse in every dimension $D\ge200$ and in the limit
+$D\to\infty$ (in preparation).
+\bibitem{BirukouEtAl2002} M. Birukou, V. Husain, G. Kunstatter, E. Vaz and M. Olivier, Spherically symmetric scalar field collapse in any dimension, Phys.\ Rev.\ D \textbf{65},
+104036 (2002), arXiv:gr-qc/0201026.
+\bibitem{HusainEtAl2003} V. Husain, G. Kunstatter, B. Preston and M. Birukou, Anti-de Sitter gravitational collapse, Class.\ Quantum Grav.\ \textbf{20},
+L23 (2003), arXiv:gr-qc/0210011.
+\bibitem{repo} N. Moinvaziri, choptuik-large-d: data, code and proofs, \url{https://github.com/nmoinvaz/choptuik-large-d}.
 \bibitem{RozaliWay2018} M. Rozali and B. Way, Gravitating scalar stars in the large $D$ limit, J.\ High Energy Phys.\
 \textbf{11} (2018) 106, arXiv:1807.10283.
-\bibitem{ClarkPimentel2025} C. R. Clark and G. L. Pimentel, Black hole critical collapse in infinite dimensions: continuous
-self-similar solutions, JHEP \textbf{11} (2025) 017, arXiv:2504.10590.
-\bibitem{EckerEckerGrumiller2026} C. Ecker, F. Ecker and D. Grumiller, Phys.\ Rev.\ Lett.\ \textbf{136}, 191401 (2026),
-arXiv:2601.14358.
-\bibitem{Wu2026} C.-H. Wu, Quantum critical collapse in the large $D$ limit, arXiv:2610.20705 (2026).
-\bibitem{math} N. Moinvaziri, The echo period of Choptuik's critical solution at large dimension: a selection rule and
-a computer-assisted proof (in preparation).
-\bibitem{Gundlach1995} C. Gundlach, Phys.\ Rev.\ Lett.\ \textbf{75}, 3214 (1995), arXiv:gr-qc/9507054.
-\bibitem{Kol2006} B. Kol, Choptuik scaling and the merger transition, J.\ High Energy Phys.\ \textbf{10} (2006) 017,
-arXiv:hep-th/0502033.
-\bibitem{DLMF} NIST Digital Library of Mathematical Functions, \S\S2.11, 12.9, 13.7, 15.8, \url{https://dlmf.nist.gov}.
-\bibitem{Donninger2009} R. Donninger, J.\ Evol.\ Equ.\ \textbf{9}, 511 (2009), arXiv:0809.5177.
-\bibitem{PricePullin1996} R. H. Price and J. Pullin, Phys.\ Rev.\ D \textbf{54}, 3792 (1996), arXiv:gr-qc/9601009.
-\bibitem{Dingle1973} R. B. Dingle, \emph{Asymptotic Expansions: Their Derivation and Interpretation} (Academic Press,
-1973).
-\bibitem{BaldomaEtAl2023} I. Baldom\'a, M. J. Capi\'nski, M. Guardia and T. M. Seara, Breakdown of heteroclinic connections
-in the analytic Hopf-zero singularity: rigorous computation of the Stokes constant, J.\ Nonlinear Sci.\ \textbf{33} (2023),
-doi:10.1007/s00332-022-09882-x, arXiv:2206.13840.
-\bibitem{Braaksma1992} B. L. J. Braaksma, Ann.\ Inst.\ Fourier \textbf{42}, 517 (1992).
-\bibitem{ReitererTrubowitz2019} M. Reiterer and E. Trubowitz, Choptuik's critical spacetime exists, Commun.\ Math.\ Phys.\
-\textbf{368}, 143 (2019), arXiv:1203.3766.
-\bibitem{LaiWen2026} S.-H. Lai and W.-Y. Wen, Polyakov backreaction in large $D$ discretely self-similar collapse,
-arXiv:2610.04960.
-\bibitem{HirschmannEardley1997} E. W. Hirschmann and D. M. Eardley, Phys.\ Rev.\ D \textbf{56}, 4696 (1997),
-arXiv:gr-qc/9511052.
-\bibitem{HamadeHorneStewart1996} R. S. Hamad\'e, J. H. Horne and J. M. Stewart, Class.\ Quantum Grav.\ \textbf{13}, 2241
-(1996), arXiv:gr-qc/9511024.
-\bibitem{HirschmannEardley1995a} E. W. Hirschmann and D. M. Eardley, Phys.\ Rev.\ D \textbf{51}, 4198 (1995),
-arXiv:gr-qc/9412066.
-\bibitem{HirschmannEardley1995b} E. W. Hirschmann and D. M. Eardley, Phys.\ Rev.\ D \textbf{52}, 5850 (1995),
-arXiv:gr-qc/9506078.
-\bibitem{AlvarezGaumeHatefi2012} L. \'Alvarez-Gaum\'e and E. Hatefi, Class.\ Quantum Grav.\ \textbf{29}, 025006 (2012),
-arXiv:1108.0078.
-\bibitem{LechnerEtAl2002} C. Lechner, J. Thornburg, S. Husa and P. C. Aichelburg, Phys.\ Rev.\ D \textbf{65}, 081501
-(2002), arXiv:gr-qc/0112008.
-\bibitem{BizonWasserman2000} P. Bizo\'n and A. Wasserman, Phys.\ Rev.\ D \textbf{62}, 084031 (2000), arXiv:gr-qc/0006034.
-\bibitem{BizonChmajTabor2000} P. Bizo\'n, T. Chmaj and Z. Tabor, Nonlinearity \textbf{13}, 1411 (2000),
-arXiv:math-ph/9912009.
-\bibitem{BiernatBizonMaliborski2017} P. Biernat, P. Bizo\'n and M. Maliborski, Nonlinearity \textbf{30}, no.~4 (2017)
-(page \emph{unverified}), doi:10.1088/1361-6544/aa61ab, arXiv:1608.07707.
-\bibitem{OlabarrietaEtAl2007} I. Olabarrieta, J. F. Ventrella, M. W. Choptuik and W. G. Unruh, Phys.\ Rev.\ D \textbf{76},
-124014 (2007), arXiv:0708.0513.
-\bibitem{MorrisonRileyZancanaro1962} D. D. Morrison, J. D. Riley and J. F. Zancanaro, Commun.\ ACM \textbf{5}, 613
-(1962), doi:10.1145/355580.369128.
-\bibitem{Wengert1964} R. E. Wengert, Commun.\ ACM \textbf{7}, 463 (1964).
-\bibitem{Dekker1971} T. J. Dekker, Numer.\ Math.\ \textbf{18}, 224 (1971), doi:10.1007/BF01397083.
+\bibitem{Ida2000} D. Ida, No black-hole theorem in three-dimensional gravity, Phys.\ Rev.\ Lett.\ \textbf{85}, 3758 (2000),
+arXiv:gr-qc/0005129.
+\bibitem{ClarkPimentel2026b} C. R. Clark and G. L. Pimentel, Gravitational collapse, criticality and universality in
+infinite dimensions, arXiv:2612.11918 (2026).
+\bibitem{BizonChmajSchmidt2006} P. Bizo\'n, T. Chmaj and B. G. Schmidt, Codimension-two critical behavior in vacuum
+gravitational collapse, Phys.\ Rev.\ Lett.\ \textbf{97}, 131101 (2006), arXiv:gr-qc/0608102.
+\bibitem{Winicour2009} J. Winicour, Characteristic evolution and matching, Living Rev.\ Relativ.\ \textbf{12}, 3 (2009),
+arXiv:0810.1903.
+\bibitem{Gundlach1995} C. Gundlach, Choptuik spacetime as an eigenvalue problem, Phys.\ Rev.\ Lett.\ \textbf{75}, 3214
+(1995), arXiv:gr-qc/9507054.
+\bibitem{ClarkPimentel2025} C. R. Clark and G. L. Pimentel, Black hole critical collapse in infinite dimensions:
+continuous self-similar solutions, J.\ High Energy Phys.\ \textbf{11} (2025) 017, arXiv:2504.10590.
+\bibitem{ReitererTrubowitz2019} M. Reiterer and E. Trubowitz, Choptuik's critical spacetime exists, Commun.\ Math.\
+Phys.\ \textbf{368}, 143 (2019), arXiv:1203.3766.
+\bibitem{MorrisonRileyZancanaro1962} D. D. Morrison, J. D. Riley and J. F. Zancanaro, Multiple shooting method for
+two-point boundary value problems, Commun.\ ACM \textbf{5}, 613 (1962).
+\bibitem{Wengert1964} R. E. Wengert, A simple automatic derivative evaluation program, Commun.\ ACM \textbf{7}, 463
+(1964).
+\bibitem{Dekker1971} T. J. Dekker, A floating-point technique for extending the available precision, Numer.\ Math.\
+\textbf{18}, 224 (1971).
+\bibitem{HidaLiBailey2001} Y. Hida, X. S. Li and D. H. Bailey, Algorithms for quad-double precision floating point
+arithmetic, in \emph{Proc.\ 15th IEEE Symposium on Computer Arithmetic} (2001), p.~155.
+\bibitem{HirschmannEardley1995b} E. W. Hirschmann and D. M. Eardley, Critical exponents and stability at the black hole
+threshold for a complex scalar field, Phys.\ Rev.\ D \textbf{52}, 5850 (1995), arXiv:gr-qc/9506078.
 \end{thebibliography}
 
 \end{document}

@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. Every number of three or more digits must be covered by a check or stand in FREE with its reason.
+The tables come from values.tex, which make_values.py --check compares with the data. Exit 1 on a miss.
+Mutations, each must fail: limit, forms, published, modes, formula, low, second, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
+import csv
+import json
+import math
+import re
+import subprocess
+import sys
+from decimal import Decimal as D
+from decimal import getcontext
+from pathlib import Path
+
+getcontext().prec = 60
+HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]
+mut = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), "")
+tex = " ".join((HERE / "main.tex").read_text(encoding="utf-8").split("\\begin{document}")[1].split("\\begin{thebibliography}")[0].split())
+if mut == "digit": tex = tex.replace("3.46677169", "3.46677196")
+if mut == "extra": tex += " and $0.12345$"
+left, bad = tex, 0
+rows = lambda f: list(csv.DictReader((x for x in open(ROOT / f, newline="", encoding="utf-8") if not x.startswith("#"))))
+note = lambda f: (ROOT / "notes" / f).read_text(encoding="utf-8")
+
+
+def say(ok, text):
+    global bad
+    bad += not ok; print(("ok    " if ok else "FAIL  ") + text)
+
+
+def has(label, *texts, ok=True):
+    """every text stands in the paper; it is then covered"""
+    global left
+    miss = [t for t in texts if t not in tex]; say(bool(ok) and not miss, label + (f"  not in the text: {miss}" if miss else ""))
+    for t in texts: left = left.replace(t, " @ ")
+
+
+def num(x):
+    try: return D(x)
+    except Exception: return None
+
+
+say(subprocess.run([sys.executable, str(HERE / "make_values.py"), "--check"], capture_output=True).returncode == 0, "values.tex is what make_values.py writes")
+best = [r for r in rows("hp/data/solutions_all_D.csv") if r["best"] == "1"]; sol = {}
+for r in best: sol.setdefault(r["solution"], []).append(r)
+fin = {s: sorted(((float(r["D"]), float(r["Delta"]), r) for r in v if r["D"] != "inf"), key=lambda t: t[0]) for s, v in sol.items()}
+# range, maximum, minimum, low end
+lo, hi = fin["1"][0], fin["1"][-1]
+has("lowest and highest D", "$D=3.0000056$", "$D=3.0000056$ to $10^5$", "$2.966$", ok=f"{lo[0]:.7f}" == "3.0000056" and hi[0] == 1e5 and f"{lo[1]:.3f}" == "2.966")
+m = [t for t in fin["1"] if 3.7 <= t[0] <= 3.81]; top = max(m, key=lambda t: t[1]); mx = re.search(r"\| double-double points at D = 3\.70–3\.80[^|]*\| ([\d.]+) \| ([\d.]+) \|", (ROOT / "README.md").read_text(encoding="utf-8"))
+has(f"maximum {mx.groups()} (lowD_max.py), highest solved point {top[:2]}", "$3.46677169$, at $D=3.755725$", "$3.4668$, at $D=3.756$", ok=mx.groups() == ("3.755725", "3.46677169") and 0 <= 3.46677169 - top[1] < 1e-5 and abs(top[0] - 3.755725) < .005)
+b = min((t for t in fin["1"] if t[0] < 4), key=lambda t: t[1]); has(f"minimum {b[:2]}", "minimum, $1.917$, at $D=3.0011$", ok=abs(b[1] - 1.917) < 5e-4 and "Δ has a minimum near D 3.00115, 1.91702" in note("LOW_D_LIMIT.md"))
+low = sorted((float(r["D"]) - 3, float(r["Delta"]), r) for r in rows("solver/rt/rt_low_end.csv") if r["M"] == "192" and float(r["D"]) - 3 < 7.3e-6)
+if mut == "low": low[-1] = (low[-1][0] * .9, low[-1][1], low[-1][2])
+fall = 1 - low[0][0] / low[-1][0]; has(f"rise {low[-1][1]:.3f} to {low[0][1]:.3f} while D - 3 falls by {fall:.4f}", "from $2.27$ to $2.97$ while $D-3$ falls by $22\\%$", ok=f"{low[-1][1]:.2f}" == "2.27" and f"{low[0][1]:.2f}" == "2.97" and round(100 * fall) == 22)
+s = [((q[1] - p[1]) / (p[0] - q[0]), (p[1] + q[1]) / 2) for p, q in zip(low[1:], low)]; g = [(float(r["deps_dDelta"]) if r["deps_dDelta"] else None, d) for _, d, r in low]; g = [t for t in g if t[0]]
+has(f"steepest: largest secant slope near Delta {max(s)[1]:.3f}, smallest |deps/dDelta| at {min((abs(a), d) for a, d in g)[1]:.3f}; one sign", "steepest at $\\Delta=2.73$", ok=abs(max(s)[1] - 2.73) < .02 and abs(min((abs(a), d) for a, d in g)[1] - 2.73) < .01 and all(a > 0 for a, _ in s) and len({a > 0 for a, _ in g}) == 1)
+# published ranges
+pub = rows("hp/data/delta_published_compare.csv"); ref = lambda k: [(float(r["D"]), abs(float(r["diff"]))) for r in pub if r["published_ref"] == k]
+e1, e2 = ref("EEGJ2026"), ref("EEG2026"); far = [t for t in e2 if t[1] > 5e-6]
+if mut == "published": e1[3] = (e1[3][0], 3e-6)
+has(f"published: {len(e1)} within {max(t[1] for t in e1):.2e}; {len(e2)}, of them {len(far)} above 5e-6, {min(far)[0]} to {max(far)[0]}, at most {max(t[1] for t in far):.2e}",
+    "The $20$ periods", "to $2.5\\times10^{-6}$", "Of the $237$ of", "$225$ agree to $5\\times10^{-6}$", "between $D=21$ and $27$", "up to $2.0\\times10^{-3}$",
+    ok=len(e1) == 20 and max(t[1] for t in e1) < 2.5e-6 and len(e2) == 237 and len(e2) - len(far) == 225 and min(far)[0] == 21 and max(far)[0] == 27 and max(t[1] for t in far) < 2.05e-3)
+# e^Delta and tuning
+d4 = next(t[1] for t in fin["1"] if t[0] == 4); g4 = 0.37396072; di = 1.643893745125; t4, ti = d4 / g4 / math.log(10), 2 * di / math.log(10)
+has(f"factors {math.exp(d4):.2f}, {math.exp(di):.2f}; digits {t4:.2f}, {ti:.2f}", "$4.0$ digits", ok=round(math.exp(d4)) == 31 and f"{math.exp(di):.1f}" == "5.2" and f"{t4:.1f}" == "4.0" and f"{ti:.1f}" == "1.4")
+# limit
+fit = json.load(open(ROOT / "hp/data/ladder_fit_real.json")); inf = fit["Delta_inf"]
+if mut == "limit": inf = inf.replace("869", "896")
+has(f"limit {inf} +- {fit['E']:.2e}, F {fit['F']}, {len(fit['points'])} solves, {len(fit['cands'])} fits", f"\\Dinf={inf}\\pm5.9\\times10^{{-24}}", "$\\Dinf=1.643893745$", "a factor of $2.7$", "between $D=250$ and $8000$", "Twenty direct solves",
+    ok=f"{fit['E']:.1e}" == "5.9e-24" and f"{fit['F']:.1f}" == "2.7" and len(fit["points"]) == 20 and len(fit["cands"]) == 12 and min(map(float, fit["points"])) == 250 and max(map(float, fit["points"])) == 8000)
+has("proved interval contains it", "$1.643893745125357514\\pm8.7\\times10^{-19}$", ok=abs(D(inf) - D("1.643893745125357514")) < D("8.7e-19") and "\\Dinf=1.643893745125357514\\pm8.7\\times10^{-19}" in (ROOT / "paper/math/main.tex").read_text(encoding="utf-8"))
+p = [(D(1) / (D(k) - 2), D(v["Delta"])) for k, v in fit["points"].items()]; p = sorted(((1 / (D(r["D"]) - 2), D(r["Delta"])) for r in sol["1"] if r["D"] in {str(int(float(k))) for k in fit["points"]}))[:12]
+slope = sum((y - D(fit["Delta_inf"])) / x * math.prod([xj / (xj - x) for xj, _ in p if xj != x]) for x, y in p); has(f"first correction {slope:.8f}", "10.375286/n", ok=abs(slope - D("10.375286")) < D("5e-7"))
+has("later solves agree", "at $D=10^4$ and $2\\times10^4$", ok="differ from its prediction by +0.44 and −0.35 times their spread" in " ".join((ROOT / "README.md").read_text(encoding="utf-8").split()))
+# gamma
+gf = next(r for r in rows("hp/data/gamma_form_s_fit.csv") if r["points"] == "all" and r["constant"] == "free"); gr = rows("hp/data/gamma_form_s.csv"); a1, a2 = D(gf["a1"]), D(gf["a2"])
+has(f"rate: {gf['points']}, {len(gr)} readings, a1 {a1}, a2 {a2}, -a1/4 = {-a1 / 4:.10f}, constant {gf['lam_inf_minus_2']}", "3.0324521676", "34.381300", "0.7581130419/n", "at 21 dimensions from $250$ to $32\\,000$", "within $10^{-23}$",
+    ok=f"{a1:.10f}" == "3.0324521676" and f"{-a2:.6f}" == "34.381300" and f"{a1 / 4:.10f}" == "0.7581130419" and len(gr) == 21 and abs(float(gf["lam_inf_minus_2"])) < 1e-23 and min(float(r["D"]) for r in gr) == 250 and max(float(r["D"]) for r in gr) == 32000)
+rt = [r for r in rows("solver/rt/data/rt_modes.csv") if r["kind"] == "physical"]; g3 = [float(r["gamma"]) for r in rt if r["solution"] == "1" and r["D"].startswith("3.0030000")]
+has(f"gamma(3.003) = {g3}", "$\\gamma=0.0934$ at $D=3.003$", "from $D=3.003$ to $32\\,000$", ok=len(g3) >= 2 and all(f"{v:.4f}" == "0.0934" for v in g3))
+# formula
+c = json.load(open(ROOT / "solver/data/formula_coefficients.json"))
+if mut == "formula": c["a"][3] = "206.74"
+r8 = lambda v: D(v).quantize(D(1).scaleb(D(v).adjusted() - 7)); A, B, E, F = ([r8(v) for v in c[k]] for k in "abef")
+rat = lambda p, q, e: sum(v * e ** i for i, v in enumerate(p)) / (1 + sum(v * e ** (i + 1) for i, v in enumerate(q)))
+md = [(abs(rat(A, B, 1 / (D(r["D"]) - 2)) - D(r["Delta"])), d) for d, _, r in fin["1"] if d >= 4]; mg = [abs(rat(E, F, 1 / (D(r["D"]) - 2)) - D(r["gamma"])) for r in rows("hp/data/gamma_all.csv") if r["kind"] in ("dd", "form_s")] + [abs(rat(E, F, D("0.5")) - D("0.37396072"))]
+has(f"formula at 8 digits: Delta to {max(md)[0]:.2e}, to {max(t for t in md if t[1] <= 100)[0]:.2e} up to D 100, gamma to {max(mg):.2e}; a_0 - limit {A[0] - D(inf):.2e}", "to $4\\times10^{-6}$", "to $3\\times10^{-7}$", "at most $3\\times10^{-7}$ up to $D=100$", "$3.8\\times10^{-6}$ above",
+    ok=max(md)[0] < 4e-6 and max(t for t in md if t[1] <= 100)[0] <= D("3.0e-7") and max(mg) < 3e-7 and f"{A[0] - D(inf):.1e}" == "3.8e-6" and len(c["a"]) + len(c["b"]) == 11 and len(c["e"]) + len(c["f"]) - 1 == 9)
+has("fitted range", "$4\\le D\\le30.2$", ok="4 <= D <= 30.2" in c["fitted_on"])
+ks = json.load(open(ROOT / "hp/data/formula_cut_refit_ns-18.2_K56_allrows.json")); has("series of 57 terms", "57 terms", "from $3.03$ to $5\\times10^4$", ok=len(ks["c"]) == 57)
+# the two forms
+by = [r for r in rows("hp/data/solutions_by_method.csv") if r["solution"] == "1"]; cg = sorted((float(r["D"]), float(abs(D(r["Choptuik"]) - D(r["Gundlach"])))) for r in by if num(r["Choptuik"]) is not None and num(r["Gundlach"]) is not None)
+if mut == "forms": cg[7] = (cg[7][0], 5e-12)
+near = [t for t in cg if t[0] < 230]; after = {round(t[0], 1): t[1] for t in cg}
+has(f"Choptuik against Gundlach: {len(near)} dimensions, {near[0][0]} to {near[-1][0]}, {max(t[1] for t in near):.2e}; {after[253.1]:.1e} at 253, {after[259.9]:.3f} at 259.9", "agree to $4.1\\times10^{-12}$ at $155$ dimensions from $74$ to $228$", "$3.5\\times10^{-8}$ at $D=253$ and by $0.049$ at $D=259.9$", "to $D=259.9$",
+    ok=len(near) == 155 and near[0][0] == 74 and round(near[-1][0]) == 228 and max(t[1] for t in near) < 4.15e-12 and f"{after[253.1]:.1e}" == "3.5e-08" and f"{after[259.9]:.3f}" == "0.049")
+rc = [(float(r["D"]), float(abs(D(r["Choptuik"]) - D(r["RT"])))) for r in by if num(r["Choptuik"]) is not None and num(r["RT"]) is not None]; up = [t[1] for t in rc if t[0] > 3.0471]
+tl = min(d for d, _, r in fin["1"] if r["method"].startswith("Choptuik")); has(f"third form: {len(rc)} dimensions, {min(rc)[0]} to {max(rc)[0]}, {max(t[1] for t in rc):.2e}; above 3.047 {max(up):.2e}; the others start at {tl}", "to $3.6\\times10^{-10}$ at $50$ dimensions from $3.0048$ to $100$", "to $2.3\\times10^{-13}$ at those above $3.047$", "below $D=3.0048$",
+    ok=len(rc) == 50 and max(t[1] for t in rc) < 3.6e-10 and max(up) < 2.3e-13 and f"{min(rc)[0]:.4f}" == "3.0048" and max(rc)[0] == 100 and f"{tl:.4f}" == "3.0048")
+has("D = 4 against 80 digits", "$80$ digits, to $10^{-33}$", ok="| 4 | 64, quad | 1.0×10⁻³³ | 10⁻⁸⁰ |" in note("RT_FORMULATION.md"))
+has("225 stored solutions", "all $225$ stored solutions between $D=200$ and $299.6$", ok="has 225 stored solutions for" in " ".join((ROOT / "paper/math/main.tex").read_text(encoding="utf-8").split()))
+has("growth 2^97 at D = 100", "$1.6\\times10^{29}$", ok=f"{2.0 ** 97:.1e}" == "1.6e+29")
+# further solutions
+cr = [(float(r["D"]), r) for r in best]; two = {t[0]: t[1] for t in fin["2"]}; one = {t[0]: t[1] for t in fin["1"]}
+def at(s, x, k=6):
+    q = sorted(fin[s], key=lambda t: abs(1 / (t[0] - 2) - 1 / (x - 2)))[:60 if s == "1" else k]; q = q[:: 10] if s == "1" else q
+    return sum(y * math.prod((1 / (x - 2) - 1 / (v - 2)) / (1 / (u - 2) - 1 / (v - 2)) for v, *_ in q if v != u) for u, y, _ in q)
+if mut == "second": fin["2"] = [(d, v + (1e-3 if 40 < d < 50 else 0), r) for d, v, r in fin["2"]]
+sg = [at("2", x) - at("1", x) for x in (44.415, 44.425)]; has(f"crossing of the first two: difference {sg[0]:+.1e} at 44.415, {sg[1]:+.1e} at 44.425", "equal at $D=44.42$", ok=sg[0] > 0 > sg[1])
+pk = max(fin["2"], key=lambda t: t[1]); has(f"second: peak {pk[:2]}, lowest {fin['2'][0][:2]}", "$9.122$ at $D=3.193$", "$6.999$ at $D=3.00005$", ok=f"{pk[1]:.3f}" == "9.122" and abs(pk[0] - 3.193) < .005 and f"{fin['2'][0][1]:.3f}" == "6.999" and f"{fin['2'][0][0]:.5f}" == "3.00005" and "peaks at 9.122 near D 3.193" in (ROOT / "FINDINGS.md").read_text(encoding="utf-8"))
+r8d = sorted((float(r["lambda"]) for r in rt if r["solution"] == "2" and float(r["D"]) == 8 and r["M"] == "24" and r["basis"] == "winding"), reverse=True); r1 = [r for r in rt if r["solution"] == "1" and float(r["D"]) == 4 and r["M"] == "24" and r["basis"] == "winding"]
+if mut == "modes": r8d.append(0.5)
+lm = {r["D"]: r for r in rows("hp/data/second_solution_low_modes.csv")}
+has(f"second solution's rates at 8: {r8d}; at 55: {lm['55']['real_rates']}, {lm['55']['complex_rates']}; first at 4: {len(r1)}", "$2.883$, $1.920$ and $1.213$", "$1.951$ and $2.237\\pm0.764i$", ok=[f"{v:.3f}" for v in r8d] == ["2.883", "1.920", "1.213"] and len(r1) == 1 and lm["55"]["growing"] == lm["65"]["growing"] == "3" and lm["55"]["real_rates"].startswith("1.9512") and lm["55"]["complex_rates"].startswith("2.2368") and "0.76369" in lm["55"]["complex_rates"])
+md3 = [(float(r["re"]), abs(float(r["im"]))) for r in rows("solver/inner_conv/data/modes_by_solution.csv") if r["solution"] == "3" and r["precision"] == "dd" and r["J"] == "80" and float(r["re"]) > 1.5]
+has(f"third solution's rates {sorted(md3)}", "$2$, $2.167\\pm1.150i$ and $2.758\\pm2.280i$", ok=len(md3) == 5 and sorted({(f"{a:.3f}", f"{b:.3f}") for a, b in md3 if b > .01}) == [("2.167", "1.150"), ("2.758", "2.280")])
+s7 = [(float(r["D"]), float(abs(D(r["Gundlach"]) - D(r["other"])))) for r in rows("hp/data/solutions_by_method.csv") if r["solution"] == "7" and num(r["Gundlach"]) is not None and num(r["other"]) is not None]
+has(f"solution 7, two programs: {s7}", "up to $8\\times10^{-3}$ at the four dimensions", ok=len(s7) == 4 and max(t[1] for t in s7) < 8e-3)
+# solvers and fits
+R = {k: (min(t[0] for t in v), max(t[0] for t in v)) for k in ("RT", "Choptuik tilted", "Choptuik", "Gundlach", "fit") if (v := [t for t in fin["1"] if t[2]["method"] == k])}
+has(f"solver ranges {R}", "$3.0000056$ to $3.0047$ & 96--256", "$3.0048$ to $3.043$ & 256--384", "$3.043$ to $73.3$ & 32--512", "$74$ to $10^5$ & 48--64", "Between $D=217$ and $5657$", ok=R["Choptuik tilted"][1] == 3.043 and round(R["Choptuik"][1], 1) == 73.3 and R["Gundlach"] == (74, 1e5) and round(R["fit"][0]) == 217 and round(R["fit"][1]) == 5657)
+has("held-out solves against the fit", "to $2\\times10^{-22}$", ok="differ from it by at most 1.9×10⁻²²" in " ".join((ROOT / "METHODS.md").read_text(encoding="utf-8").split()))
+has("orders at the light cone", "$n+600$", ok="ks ≈ n + 600" in note("FACTORED_FORM_S.md")); has("start of the second solution", "$D=1291$", ok="was started at D 1291" in note("ECHO_LADDER.md"))
+# numbers that are taken from the cited papers or define a range
+FREE = ["$\\Delta=3.445452402(3)$", "$\\gamma\\simeq0.374$", "$3.5\\le D\\le14$", "$3.05\\le D\\le5.5$", "$\\Dinf\\approx1.6439$", "up to $D=200$", "(D-3)^{0.15}$", "$0.15$ as a lower", "$D=3.05$", "$D\\ge200$", "$D\\ge2002$", "32 are enough at $D=70$", "192 to 256 points", "at $D=100$"]
+for t in FREE: left = left.replace(t, " @ ")
+rest = [x for x in re.findall(r"(?<![\w.])\d[\d.]*\d", re.sub(r"\\(cite|ref|eqref|label|includegraphics)(\[[^\]]*\])?\{[^}]*\}", " ", left)) if len(re.sub(r"\D", "", x)) >= 3]
+say(not rest, f"no uncovered number of three or more digits: {rest}")
+print("PASS" if not bad else f"{bad} FAILED"); sys.exit(bool(bad))

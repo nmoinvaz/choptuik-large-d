@@ -13,7 +13,8 @@ from pathlib import Path
 getcontext().prec = 40
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]; DATA = ROOT / "solver/inner_conv/data"
 mut = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), "")
-tex = " ".join((HERE / "main.tex").read_text(encoding="utf-8").split("\\begin{document}")[1].split("\\begin{thebibliography}")[0].split())
+src = (HERE / "main.tex").read_text(encoding="utf-8"); src = src.replace("\\Dlow", re.search(r"\\newcommand\{\\Dlow\}\{(\d+)\}", src)[1])
+tex = " ".join(src.split("\\begin{document}")[1].split("\\begin{thebibliography}")[0].split())
 if mut == "digit": tex = tex.replace("0.9589", "0.9598")
 if mut == "extra": tex += " and $0.12345$"
 left, bad = tex, 0
