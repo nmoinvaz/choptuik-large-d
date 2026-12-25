@@ -127,15 +127,19 @@ def plot(path, dest):
               csv.DictReader(open(os.path.join(HERE, "..", "..", "hp", "data", "published_lowD_table.csv"))) if r["quantity"] == "Delta" and mpf(r["D"]) > 3]
     kinds = [(256, "triangle", SERIES[3]), (192, "circle", SERIES[0]), (128, "square", SERIES[1]), (96, "diamond", SERIES[2]), (64, "cross", SERIES[4])]
     svg, x0, w, h = Svg(860), 78, 740, 380
-    y = caption(svg, 16, 26, "The critical solution's echo period as D goes to 3", "Reiterer and Trubowitz's equations. The color says how many points in t the solve had.")
+    y = caption(svg, 16, 26, "The critical solution's echo period as D goes to 3", "Read it from right to left: D = 4 is at the right end, and each step of 10 to the left is ten times closer to D = 3. Color: points in t.")
     legend(svg, x0 + w, y - 4, [(f"{m} points", c) for m, _, c in kinds] + [("in print", INK_SOFT)])
     y += 16
-    xm, ym = axes(svg, x0, y, w, h, (4e-6, 1.3, "log"), (1.8, 3.6), "D - 3", "echo period", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}")
+    xm, ym = axes(svg, x0, y, w, h, (4e-6, 1.3, "log"), (1.8, 3.6), "D - 3, log scale (D = 3 itself is never reached)", "echo period", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}")
     svg.add(f'<path d="M{" L".join(f"{xm(a):.1f},{ym(d):.1f}" for a, d, _ in P)}" fill="none" stroke="{INK_SOFT}" stroke-width="1.2"/>')
     fit = [(a, 3.88 * a ** 0.15) for a in (10 ** (i / 20 - 2.3) for i in range(37))]
     svg.add(f'<path d="M{" L".join(f"{xm(a):.1f},{ym(d):.1f}" for a, d in fit if 1.8 < d < 3.6)}" fill="none" stroke="{INK_SOFT}" stroke-width="1.6" stroke-dasharray="6 4"/>')
     svg.text(xm(0.0095), ym(1.845), "published fit, 3.88 (D - 3)^0.15", 12, INK_SOFT, "start")
     svg.text(xm(0.0225), ym(2.06), "Bland 2007", 12, INK_SOFT, "start")
+    ya, xa = ym(3.4), xm(3e-4)
+    svg.line(xa, ya, xa - 120, ya, INK_SOFT, 1.6)
+    svg.add(f'<path d="M{xa - 128:.1f},{ya:.1f} l10,-5 v10 z" fill="{INK_SOFT}"/>')
+    svg.text(xa + 8, ya + 4, "toward D = 3", 13, INK_SOFT, "start")
     for a, d, e, src in print_:
         if src.startswith("Bland"):
             svg.line(xm(a), ym(d - e), xm(a), ym(d + e), INK_SOFT, 2)
