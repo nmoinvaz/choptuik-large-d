@@ -6,9 +6,12 @@ last solutions, and ladder_newton (ladder_newton.cpp) solves from there.  Nothin
 
     ladder_climb.py seed RAW OUT M J [n ...]          states OUT/nN.txt from s1..s4.json and s5..s7.npz of RAW (floating point, then solved)
     ladder_climb.py climb OUT n0 n1 M dJ [--from=5] [--threads=1] [--start=m]     solve n0..n1 in turn, refusing a root that is already in OUT (--start=m starts from m, a test of that)
+    ladder_climb.py walk OUT n0 n1 M [--points=8] [--r=0.8]     n0..n1 in turn, each reached from the one below by held solves on the straight line in the plane of A and omega
+                                                      to the point that quadratics in sqrt(n + 1) give for A^2 and omega^2 (no condition of a law enters), then set free; the same refusals
     ladder_climb.py ladder OUT n M1,M2,... J          the solved state n at each M in turn, as OUT/nN_Mm.txt, and the last one as OUT/nN.txt
     ladder_climb.py verify OUT n ...                  the solved state n at J + 30 and at J + 30 with 0.8 a, and its residual by conv_v.py: one row of OUT/verify.csv
-    ladder_climb.py again OUT n M J TAG [--a=1.1]     the solved state n once more at other M, J or a (times 4 s0), as OUT/nN_TAG.txt
+    ladder_climb.py again OUT n M J TAG [--a=1.1] [--r=0.8]     the solved state n once more at other M, J or a (times the old a, or r times 4 s0), as OUT/nN_TAG.txt
+                                                      J = 0 in walk, ladder and again: the order that the function order() asks for
     ladder_climb.py residual OUT                      each state in the equations of conv_v.py, which shares no code with ladder_newton (its phase: Re Y_(0,1) = 0); exit 1 above 1e-10
     ladder_climb.py count OUT n0 n1 M J [--width=3] [--points=10]     the zeros of g(A, omega) in a loop around solutions n0..n1, by its winding number
     ladder_climb.py table OUT [--write=CSV]           omega, A, <F^2>/2, k, gR, gI of every state in OUT"""
@@ -49,6 +52,12 @@ def quantities(w, y):
 
 
 def fit(F, M, J): P = np.zeros((J + 1, (M + 1) // 2), complex); j, k = min(J + 1, len(F)), min(P.shape[1], F.shape[1]); P[:j, :k] = F[:j, :k]; return P
+
+
+def order(a, w, D=None):
+    """The condition Y_(J+1) = 0 selects a solution only where the growing part of Y_J, about e^D with D = J ln(2 a) + ln J! + pi omega/2, is far above
+    the bounded part (about 1e-3, falling like a power of J).  The smallest J with D above --dom (40: Delta then stands to 1e-14 or so)."""
+    D = float(OPT.get("dom", 40)) if D is None else D; return next(j for j in range(20, 2000) if j * np.log(2 * a) + math.lgamma(j + 1) + np.pi * w / 2 > D)
 
 
 def solve(src, dst, hold=0):
@@ -95,8 +104,48 @@ def climb(out, n0, n1, M, Js, q):
         if abs(w2 - wg) > 0.01 * dw: sys.exit(f"REFUSED: solution {n} moved with J")
 
 
+def listed(out, n, w, A, dw, dA):
+    """the number of a solution of OUT within a tenth of a step of (omega, A), or None"""
+    for p in glob.glob(f"{out}/n*.txt"):
+        m = os.path.basename(p)[1:-4]
+        if m.isdigit() and int(m) != n:
+            o = read(p)
+            if np.hypot((w - o[3]) / dw, (A - abs(o[4][0, 0])) / dA) < 0.1: return int(m)
+
+
+def walk(out, n0, n1, M):
+    N, GT = int(OPT.get("points", 8)), float(OPT.get("g", 10))
+    for n in range(n0, n1 + 1):
+        ns = [n - 3, n - 2, n - 1]; S = {m: read(f"{out}/n{m}.txt") for m in ns}; P = [float(np.sqrt(np.polyval(np.polyfit([np.sqrt(m + 1) for m in ns], [v(S[m]) ** 2 for m in ns], 2), np.sqrt(n + 1)))) for v in (lambda s: s[3], lambda s: abs(s[4][0, 0]))]
+        _, _, a, w0, Y, Z = S[n - 1]; A0 = abs(Y[0, 0]); d = np.array([P[0] - w0, P[1] - A0]); b = 4 * float(OPT.get("r", 0.8)) * quantities(w0, Y[0])[2]; J = order(b, w0, 12); Y, Z = (fit(revar(F, a, b, J), M, J) for F in (Y, Z)); st = dict(a=b, Y=Y, Z=Z); print(f"solution {n} from {n - 1}: M {M} J {J} a {b:.6f}, omega {w0:.5f} -> {P[0]:.5f}, A {A0:.5f} -> {P[1]:.5f}", flush=True)
+
+        def held(x, y, scale=True):
+            """g at omega = w0 + x (step), A = A0 + y (step), started from the last state"""
+            w, A = w0 + d[0] * x, A0 + d[1] * y; Y, Z, a = st["Y"] * (A / abs(st["Y"][0, 0])), st["Z"], st["a"]
+            if scale and "g" in st: b = a * float(np.clip((GT / abs(st["g"])) ** (1 / (J + 1)), 0.93, 1.07)); Y, Z = (fit(revar(F, a, b, J), M, J) for F in (Y, Z)); a = b
+            write(f"{out}/w{n}.in", M, J, a, w, Y, Z); t = subprocess.run(["nice", "-n", "10", EXE, f"{out}/w{n}.in", f"{out}/w{n}.txt", "1", OPT.get("threads", "1"), "40"], capture_output=True, text=True)
+            if t.returncode: print(t.stdout[-500:]); sys.exit(f"solution {n}: a held solve failed at omega {w:.6f} A {A:.6f}")
+            Y, Z = read(f"{out}/w{n}.txt")[4:]; g = [complex(*map(float, x.split()[1:])) for x in t.stdout.splitlines() if x.startswith("g ")][-1]; st.update(a=a, Y=Y, Z=Z, g=g); return np.array([g.real, g.imag])
+
+        for i in range(1, N + 1): g = held(i / N, i / N)
+        x = np.array([1.0, 1.0]); g = held(*x, False); h = 0.02; B = np.array([(held(*(x + e), False) - g) / h for e in h * np.eye(2)]).T; gs = [np.hypot(*g)]      # then the two numbers by Broyden's method at a fixed map
+        for i in range(12):
+            e = -np.linalg.solve(B, g); e *= min(1, 0.25 / np.hypot(*e)); g1 = held(*(x + e), False); B += np.outer(g1 - g - B @ e, e) / (e @ e); x, g = x + e, g1; gs.append(np.hypot(*g))
+            if np.hypot(*e) < 1e-6: break
+        print("   |g| " + " ".join(f"{v:.0e}" for v in gs), flush=True)
+        if not solve(f"{out}/w{n}.txt", f"{out}/free{n}.txt"): sys.exit(1)
+        w, Y = (read(f"{out}/free{n}.txt")[i] for i in (3, 4)); A = abs(Y[0, 0]); same = listed(out, n, w, A, *d)
+        if same: sys.exit(f"REFUSED: solution {n} came out as {same}, omega {w:.9f}")
+        if np.hypot((w - P[0]) / d[0], (A - P[1]) / d[1]) > 0.2: sys.exit(f"REFUSED: solution {n}: omega {w:.6f} A {A:.6f} is not the root near {P[0]:.6f} {P[1]:.6f}")
+        _, _, a, w, Y, Z = read(f"{out}/free{n}.txt"); b = 4 * float(OPT.get("r", 0.8)) * quantities(w, Y[0])[2]; J1 = order(b, w); w1, A1 = w, A; write(f"{out}/start{n}.txt", M, J1, b, w, *(fit(revar(F, a, b, J1), M, J1) for F in (Y, Z)))
+        if not solve(f"{out}/start{n}.txt", f"{out}/free{n}.txt"): sys.exit(1)
+        w, Y = (read(f"{out}/free{n}.txt")[i] for i in (3, 4)); A = abs(Y[0, 0]); print(f"solution {n}  M {M}  J {J} -> {J1}  a {b:.6f}  omega {w:.12f} ({w - w1:+.1e})  A {A:.12f}  off the quadratics by {(w - P[0]) / d[0]:+.4f} {(A - P[1]) / d[1]:+.4f} steps", flush=True)
+        if np.hypot((w - w1) / d[0], (A - A1) / d[1]) > 0.1: sys.exit(f"REFUSED: solution {n} moved with the order")
+        os.replace(f"{out}/free{n}.txt", f"{out}/n{n}.txt")
+
+
 def ladder(out, n, Ms, J):
-    _, _, a, w, Y, Z = read(f"{out}/n{n}.txt"); last = None
+    _, _, a, w, Y, Z = read(f"{out}/n{n}.txt"); last = None; J = J or order(a, w)
     for M in map(int, Ms.split(",")):
         p = f"{out}/n{n}_M{M}.txt"; print(f"solution {n}: M {M} J {J} a {a:.6f}", flush=True); write(f"{out}/start{n}.txt", M, J, a, w, fit(Y, M, J), fit(Z, M, J))
         if not solve(f"{out}/start{n}.txt", p): sys.exit(1)
@@ -134,7 +183,7 @@ def read_M(p): return int(open(p).readline().split()[0])
 
 
 def again(out, n, M, J, tag):
-    m, j, a, w, Y, Z = read(f"{out}/n{n}.txt"); b = a * float(OPT.get("a", 1)); Y, Z = (fit(F if b == a else revar(F, a, b, J), M, J) for F in (Y, Z)); write(f"{out}/start{n}_{tag}.txt", M, J, b, w, Y, Z)
+    m, j, a, w, Y, Z = read(f"{out}/n{n}.txt"); b = 4 * float(OPT["r"]) * quantities(w, Y[0])[2] if "r" in OPT else a * float(OPT.get("a", 1)); J = J or order(b, w); Y, Z = (fit(F if b == a else revar(F, a, b, J), M, J) for F in (Y, Z)); write(f"{out}/start{n}_{tag}.txt", M, J, b, w, Y, Z)
     print(f"solution {n}: M {m} -> {M}, J {j} -> {J}, a {a:.6f} -> {b:.6f}", flush=True); sys.exit(not solve(f"{out}/start{n}_{tag}.txt", f"{out}/n{n}_{tag}.txt"))
 
 
@@ -162,15 +211,15 @@ def count(out, n0, n1, M, J):
     import ladder_law_tail as tail
     S = {n: read(f"{out}/n{n}.txt") for n in range(n0, n1 + 1)}; q = {}
     for n, s in S.items(): L, k, _ = quantities(s[3], s[4][0]); q[n] = (k, s[3], tail.conditions(k, s[3]), abs(s[4][0, 0]) ** 2 / L)
-    W, N = float(OPT.get("width", 3)), int(OPT.get("points", 12)); lo, hi = q[n0][2][0] - 1, q[n1][2][0] + 1; sz = lambda p: np.interp(p, [q[n][2][0] for n in q], [q[n][2][1] for n in q]); ra = lambda p: np.interp(p, [q[n][2][0] for n in q], [q[n][3] for n in q])
+    W, N, GT, low = float(OPT.get("width", 3)), int(OPT.get("points", 12)), float(OPT.get("g", 10)), np.inf; lo, hi = q[n0][2][0] - 1, q[n1][2][0] + 1; sz = lambda p: np.interp(p, [q[n][2][0] for n in q], [q[n][2][1] for n in q]); ra = lambda p: np.interp(p, [q[n][2][0] for n in q], [q[n][3] for n in q])
     cs = [(lo, -W), (hi, -W), (hi, W), (lo, W), (lo, -W)]; P = []
     for (p0, w0), (p1, w1) in zip(cs, cs[1:]): c = int(np.ceil(N * max(abs(p1 - p0) / 2, abs(w1 - w0) / 6))); P += [(p0 + (p1 - p0) * i / c, w0 + (w1 - w0) * i / c) for i in range(c)]
-    P.append(P[0]); _, _, a, _, Y, Z = S[n0]; cur = dict(a=a * float(OPT.get("a", 1)), g=None, z=np.array(q[n0][:2])); Y, Z = (fit(revar(F, a, cur["a"], J), M, J) for F in (Y, Z)); cur.update(Y=Y, Z=Z)
+    P.append(P[0]); _, _, a, _, Y, Z = S[n0]; cur = dict(a=4 * float(OPT.get("r", 0.8)) * quantities(S[n0][3], Y[0])[2], g=None, z=np.array(q[n0][:2])); J = J or order(cur["a"], S[n0][3], 12); Y, Z = (fit(revar(F, a, cur["a"], J), M, J) for F in (Y, Z)); cur.update(Y=Y, Z=Z)
 
     def at(p, r, a=None):
-        """g at a point of the plane.  The map keeps |g| near 0.1, which changes g by a factor without zeros"""
+        """g at a point of the plane.  The map keeps |g| near --g (10), far above the bounded part of Y_J (1e-3), which changes g by a factor without zeros"""
         z = fsolve(lambda z: tail.conditions(*z) - [p, sz(p) + r], cur["z"]); k, w = map(float, z); A = np.sqrt(ra(p) * law.power(k)) * w; Y, Z = cur["Y"] * (A / abs(cur["Y"][0, 0])), cur["Z"]
-        b = a or cur["a"] * (1 if cur["g"] is None else float(np.clip((0.1 / abs(cur["g"])) ** (1 / (J + 1)), 0.95, 1.05))); Y, Z = (fit(revar(F, cur["a"], b, J), M, J) for F in (Y, Z)); f = f"{out}/loop{n0}"
+        b = a or cur["a"] * (1 if cur["g"] is None else float(np.clip((GT / abs(cur["g"])) ** (1 / (J + 1)), 0.93, 1.07))); Y, Z = (fit(revar(F, cur["a"], b, J), M, J) for F in (Y, Z)); f = f"{out}/loop{n0}"
         write(f + ".in", M, J, b, w, Y, Z); t = subprocess.run(["nice", "-n", "10", EXE, f + ".in", f + ".out", "1", OPT.get("threads", "1"), "40"], capture_output=True, text=True)
         if t.returncode: return None
         _, _, _, _, Y, Z = read(f + ".out"); cur.update(a=b, Y=Y, Z=Z, z=z, g=[complex(*map(float, x.split()[1:])) for x in t.stdout.splitlines() if x.startswith("g ")][-1]); return cur["g"]
@@ -183,9 +232,9 @@ def count(out, n0, n1, M, J):
         (p, r), depth = todo[0]; keep = dict(cur); cur["old"] = keep["g"]; d = turn(at(p, r))
         if abs(d) > 0.9 and depth < 5: cur.clear(); cur.update(keep); todo[0] = ((p, r), depth + 1); todo.insert(0, (((last[0] + p) / 2, (last[1] + r) / 2), depth + 1)); continue
         if abs(d) > 3: sys.exit("a held solve failed")
-        todo.pop(0); tot += d; big = max(big, abs(d)); last = (p, r); i += 1; print(f"  {i:3d}  phase {p:+.3f}  size {r:+.2f}  omega {cur['z'][1]:.5f}  |g| {abs(cur['g']):.3e}  step {d:+.3f}", flush=True)
+        todo.pop(0); tot += d; big = max(big, abs(d)); last = (p, r); i += 1; low = min(low, abs(cur["g"])); print(f"  {i:3d}  phase {p:+.3f}  size {r:+.2f}  omega {cur['z'][1]:.5f}  |g| {abs(cur['g']):.3e}  step {d:+.3f}", flush=True)
     while cur["a"] != a0: cur["old"] = cur["g"]; d = turn(at(*last, a=cur["a"] * float(np.clip(a0 / cur["a"], 0.97, 1.03)) if abs(a0 / cur["a"] - 1) > 0.03 else a0)); tot += d; big = max(big, abs(d))
-    print(f"solutions {n0} to {n1}: winding number of g {tot / 2 / np.pi:+.4f} (largest step of the argument {big:.2f}), {n1 - n0 + 1} known zeros inside")
+    print(f"solutions {n0} to {n1}: winding number of g {tot / 2 / np.pi:+.4f} (J {J}, largest step of the argument {big:.2f}, smallest |g| {low:.1e}), {n1 - n0 + 1} known zeros inside")
 
 
 if __name__ == "__main__":
@@ -193,6 +242,7 @@ if __name__ == "__main__":
     if v[:1] == ["seed"]: seed(v[1], v[2], int(v[3]), int(v[4]), [int(q) for q in v[5:]] or range(1, 8))
     elif v[:1] == ["climb"]: climb(v[1], int(v[2]), int(v[3]), int(v[4]), v[5], int(OPT.get("from", 5)))
     elif v[:1] == ["again"]: again(v[1], int(v[2]), int(v[3]), int(v[4]), v[5])
+    elif v[:1] == ["walk"]: walk(v[1], *map(int, v[2:5]))
     elif v[:1] == ["ladder"]: ladder(v[1], int(v[2]), v[3], int(v[4]))
     elif v[:1] == ["verify"]: [verify(v[1], int(n)) for n in v[2:]]
     elif v[:1] == ["residual"]: residual(v[1])
