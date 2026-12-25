@@ -78,7 +78,7 @@ def prove(n):
         J = n + 5
     t = series(n, J, 4 * n + 300)
     for j, x in enumerate(exact(n, 14)):            # the same coefficients from the differential equation, in fractions
-        if j > 1 and not t[j].contains(arb(x.numerator) / x.denominator):
+        if j > 1 and j <= J and not (t[j] * x.denominator - x.numerator).contains(0):
             return dict(n=n, ok=False, why="recursion")
     if t[J].contains(0):
         return dict(n=n, ok=False, why="a_J not separated from 0")
