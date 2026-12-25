@@ -313,9 +313,9 @@ walks give the same Δ to 1e-12 at D = 200 and 250.
 **A state solved at too small a J looks solved.** Its equations hold to 1e-14 all the same. The walk of solution 9 down
 from D = ∞ (map parameter a = 0.01516, J = 130) gave Δ = 1.253157 at D = 200, and the walk up from D = 74 (a = 0.03)
 gave 1.256080. At J = 180 the first is 1.256080069746 too, so there is one state. At D = 250, J = 130 was off by 5.4e-6.
-The sign is the size of the homogeneous part of the linear solve at the power J. At D = 74, M = 17, a part of 7e63 left Δ
-off by 5e-6, 5e71 by 4e-9, and 5e75 by less than 1e-12. A row is written only after a second J, and only when the growth
-there is at least 1e75.
+The sign is the size of the homogeneous part of the linear solve at the power J. At D = 74, M = 17, a part of 7e63 left
+Δ off by 5e-6, 5e71 by 4e-9, and 5e75 by less than 1e-12. A row is written only after a second J, and only when the
+growth there is at least 1e75.
 
 **Convergence in M.**
 
