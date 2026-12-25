@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 586 result · 86 negative · 107 correction · 8 retraction · 51 superseded
+58 discovery · 587 result · 86 negative · 107 correction · 8 retraction · 51 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f980"></a>F980 | 2026-12-25 | At D = 300, 1000, 10^4 and 10^5 the cone condition e m^2 < rho holds for the certified solution and not only for its center: the change of c in the ball is at most 1.51e-10 in ball arithmetic, m at most 1.5368, and rho/(e m^2) at least 5.14. The other five gaps of the review are closed too. The new code has no independent review yet (proof/A_finite_D.md). | certified | selection rule | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f979"></a>F979 | 2026-12-25 | Solutions 3, 4 and 5 at D = infinity by the convergent center series with every harmonic kept to M 13-21: Delta 1.38529861, 1.29861416 and 1.22821234 (changes with M: 2.6e-7, 8.7e-6, 1.9e-6). At D 46 and D 1291 the third agrees with the full solver to 1.4e-7 and better (conv_ladder.csv). | numerical evidence | selection rule | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f978"></a>F978 | 2026-12-25 | Clark and Pimentel (arXiv:2612.11914, 2612.11918), read in full, select the critical perfect fluid at large D by a vanishing Stokes jump: the same class of mechanism, another problem (sonic point, one real unknown, no period). Neither rule is an instance of the other. Their estimator needs 41 coefficients at the second zero on planted data; our series has 23 (notes/SELECTION_PRIOR.md). | numerical evidence | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f977"></a>F977 | 2026-12-25 | On the box [0, 1/2000] (every D >= 2002) Delta(D) differs from Delta(infinity) by at most 10.3753/(D - 2) + 5.31e-13 (box_rate.py on data/nk_box1.json). The rate has a floor because the box has one radius. | certified | selection rule | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
