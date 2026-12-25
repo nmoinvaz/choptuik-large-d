@@ -245,23 +245,27 @@ class Strip:
         return s * (s + self.ka) / (self.L * z * z), (s + self.ka) / (self.L * z), s / (self.L * z)
 
     def polish(self, s, w):
-        for _ in range(60):
+        last = np.inf
+        for _ in range(40):
             step = (self.omega(s) - w) * self.ds(s)
             scale = min(abs(s), abs(s + self.ka), abs(s - 1))
-            if abs(step) > 0.3 * scale:
-                step *= 0.3 * scale / abs(step)
+            size = abs(step) / scale
+            if size > 0.3:
+                step *= 0.3 / size
             s = s - step
             if s.imag < 0:
                 s = complex(s.real, -s.imag)
-            if abs(step) < 1e-14 * scale:
+            # stop at convergence, or where rounding stops the steps from shrinking
+            if size < 1e-13 or (size < 1e-7 and size >= 0.5 * last):
                 return s
+            last = size
         return s
 
     def follow(self, s, w0, w1):
         w = w0
         while w != w1:
             scale = min(abs(s), abs(s + self.ka), abs(s - 1))
-            room = 0.15 * scale / abs(self.ds(s))
+            room = 0.25 * scale / abs(self.ds(s))
             d = w1 - w
             if abs(d) > room:
                 d *= room / abs(d)
@@ -276,6 +280,7 @@ class Strip:
 
     def at(self, w):
         """zeta(w): from the negative axis, up or down, then across"""
+        assert w.imag != 0 or w.real < 0, "on the slit, say which side"
         w0 = -1e-3 + 0j
         s = self.polish(1 + 2j * np.sqrt(1e-3 / self.lam), w0)
         A = max(1.0, -w.real)
@@ -310,7 +315,7 @@ def samples(S):
     big = min(3 * S.N * np.pi, 20 * min(S.L, S.n / 2))
     out = []
     for r in np.geomspace(2e-3, big, 9):
-        for th in np.linspace(-np.pi + 1e-6, np.pi - 1e-6, 17):
+        for th in np.linspace(-np.pi + 1e-6, np.pi - 1e-6, 18):
             w = r * np.exp(1j * th)
             if low < w.imag < up:
                 out.append(w)
@@ -449,19 +454,32 @@ def phase():
             S = Strip(2 * R, ka)
             o = run(S, R)
             case = f"kappa={ka:g} R={R:g} lambda={2 * R:g}"
-            res = (o["arg_t"] - np.angle(o["delta0"]) - np.pi * S.L - 0.75 * np.pi) / np.pi
+            # formula (4): the change of arg delta is pi L + bracket + Im int E, the bracket taken from zeta at the two ends
+            res = (o["arg_t"] - np.angle(o["delta0"]) - np.pi * S.L - o["bracket"] - o["Iim"]) / np.pi
             row("phase", case, "max |e| d", f"{o['e']:.4f}")
             row("phase", case, "max |E| d^2", f"{o['E']:.4f}")
             row("phase", case, "R int |E| |dw|", f"{R * o['Iabs']:.4f}")
-            row("phase", case, "(arg delta(wt) - arg delta(w0))/pi - L - 3/4", f"{res:.6f}")
-            row("phase", case, "bracket/pi", f"{o['bracket'] / np.pi:.6f}", 0.75)
+            row("phase", case, "residual of (4) over pi: change of arg delta - pi L - bracket - Im int E", f"{res:.2e}")
+            row("phase", case, "bracket/pi", f"{o['bracket'] / np.pi:.6f}")
+            row("phase", case, "R Im int E/pi", f"{R * o['Iim'] / np.pi:.6f}")
             print(f"   {case}: |e|d {o['e']:.3f}  |E|d^2 {o['E']:.3f}  R int|E| {R * o['Iabs']:.3f}  "
-                  f"bracket/pi {o['bracket'] / np.pi:.4f}  Im int E/pi {o['Iim'] / np.pi:.2e}  residual {res:.5f}", flush=True)
+                  f"bracket/pi {o['bracket'] / np.pi:.4f}  Im int E/pi {o['Iim'] / np.pi:.2e}  residual {res:.1e}", flush=True)
             check(f"(4) {case}: |e| <= C/d, |E| <= C/d^2, int|E| <= C/R with C = 30", o["e"] < 30 and o["E"] < 200
                   and R * o["Iabs"] < 30)
-            check(f"(4) {case}: the phase is pi L + 3 pi/4 within {abs(res):.4f} pi", abs(res) < 0.1)
-    # Stokes side: arg delta(w0) -> +-pi/2 as lambda grows
+            check(f"(4) {case}: the phase's residual {abs(res):.1e} pi", abs(res) < 1e-6)
+    # the bracket of (4) tends to 3 pi/4 as lambda grows at fixed R
     for ka in (0.01, 1.0, 100.0):
+        for lam in (2.56e4, 2.56e6):
+            S = Strip(lam, ka)
+            R = 128.0
+            s0 = S.at(-2 * R + 0j)
+            st = S.at(complex(-(S.L * np.pi + 2 * R), S.L * np.pi * (1 - 1e-12)))
+            br = [0.5 * (np.angle(v - 1) - np.angle(v)) + 2 * np.angle(v - 1) for v in (s0, st)]
+            v = (br[1] - br[0]) / np.pi
+            row("phase", f"kappa={ka:g} R=128 lambda={lam:g}", "bracket/pi", f"{v:.6f}", 0.75)
+            check(f"step 6, kappa {ka:g}, lambda {lam:g}: bracket/pi = {v:.5f}", abs(v - 0.75) < 2 * np.sqrt(R / lam))
+    # Stokes side: arg delta(w0) -> +-pi/2 as lambda grows
+    for ka in (1e-4, 0.01, 1.0, 100.0):
         for lam in (1e3, 1e5):
             S = Strip(lam, ka)
             R = 8.0
