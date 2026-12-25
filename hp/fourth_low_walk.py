@@ -19,9 +19,9 @@ solve or takes over --cap seconds is renamed D<D>.failed<n>* and the step halved
 exit 1. It stops, exit 2, after a point whose miss is over --floor (3e-9). --mutate=miss multiplies the first point's
 miss by 1e6 for this test, which must exit 2. One row per point in OUTDIR/walk.jsonl with its grid.
 
---top holds p1 to that harmonic, the quotients above 23 continuing ladder_start.py's power law. top_quarter is the
-largest harmonic of p1 from 3M/4 up over the first. A point where it is above --tailmax ends the walk, exit 3: the grid
-is too coarse from there. --mutate=tail multiplies the first point's by 1e12 for that test, which must exit 3.
+--top holds p1 to that harmonic, the quotients above 23 continuing ladder_start.py's power law. tail is the solved
+fields' largest harmonic from 3M/4 up (fourth_solution_low.py). A point where it is above --tailmax ends the walk,
+exit 3: the grid is too coarse from there. --mutate=tail multiplies the first point's by 1e12 for that test, which must exit 3.
 
 --kscheck runs horizon_ks_check.py before each solve, on the nearest state at the new D, with --ks against 1.3 times it.
 A series that has not converged ends the walk, exit 4. --mutate=ks moves the check's last node to 0.7 for that test,
@@ -39,10 +39,9 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import mpmath as mp  # noqa: E402
-import numpy as np  # noqa: E402
 
 import second_full as sf  # noqa: E402
-from octo_corrector import load_o  # noqa: E402
+from fourth_solution_low import tail as grid_tail  # noqa: E402
 from raw_out import FLAG, HELP, require_raw  # noqa: E402
 
 ENV = dict(HP_EXACT_RECIP="1", HP_EXACT_DMAT="1", HP_HORIZON_RELAXED="1", OPENBLAS_NUM_THREADS="1")
@@ -68,16 +67,6 @@ def extend(path, top):
         q[str(j)] = [math.exp(power * lg(j)), 0.0]
     with open(path, "w") as f:
         json.dump(d, f)
-
-
-def top_quarter(path):
-    """p1's largest odd harmonic from 3M/4 up, over its first"""
-    z, m = load_o(path)
-    M = int(m["M"])
-    p = sum(np.asarray(q)[:M] for q in z[::-1])
-    th = np.pi * np.arange(M) / M
-    size = {n: abs(complex(p @ np.cos(n * th), p @ np.sin(n * th))) for n in range(1, M, 2)}
-    return max(v for n, v in size.items() if n >= 3 * M / 4) / size[1]
 
 
 def main():
@@ -142,22 +131,22 @@ def main():
             p = sf.read(out)
             row.update(Delta=mp.nstr(p["Delta"], 36), miss=float(p["Delta"] - guess), A=p["A"], F=p["meta"].get("F"),
                        miss_lower=float(p["Delta"] - sf.lagrange(near[:-1], mp.mpf(Ds))) if len(near) > 1 else None,
-                       top_quarter=top_quarter(out))
+                       tail=grid_tail(out))
         miss = abs(row.get("miss", float("nan"))) * (1e6 if mutate == "miss" else 1)
         jumped = solved and miss > a.floor
-        tail = row.get("top_quarter", 0.0) * (1e12 if mutate == "tail" else 1)
+        tail = row.get("tail", 0.0) * (1e12 if mutate == "tail" else 1)
         coarse = solved and a.tailmax > 0 and tail > a.tailmax
         row.update(passed=solved, jumped=jumped, coarse=coarse)
         with open(walk, "a") as f:
             f.write(json.dumps(row) + "\n")
         print(f"D {Ds} step {step:g}: {'PASS' if solved else 'FAIL exit ' + str(rc)} Delta {row.get('Delta')} "
               f"miss {row.get('miss')} (one degree less {row.get('miss_lower')}), weights {row['weights']}, "
-              f"top quarter {row.get('top_quarter')}, {row['seconds']} s", flush=True)
+              f"tail {row.get('tail')}, {row['seconds']} s", flush=True)
         if jumped:
             print(f"STOP at D {Ds}: miss {miss:.2e} is over {a.floor:g}; the states' scatter gives {spread:.1e} of it", flush=True)
             return 2
         if coarse:
-            print(f"STOP at D {Ds}: the top quarter of p1's harmonics, {tail:.1e}, is over {a.tailmax:g}: {a.M} points are too few",
+            print(f"STOP at D {Ds}: the fields' last harmonics, {tail:.1e}, are over {a.tailmax:g}: {a.M} points are too few",
                   flush=True)
             return 3
         if solved:
