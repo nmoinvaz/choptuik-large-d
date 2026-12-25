@@ -13,7 +13,8 @@ conditions of ladder_law.py or ladder_law_tail.py enters a start or a solve.
     ladder_climb.py again OUT n M J TAG [--a=1.1] [--r=0.8]     the solved state n once more at other M, J or a (times the old a, or r times 4 s0), as OUT/nN_TAG.txt
                                                       J = 0 in walk, ladder and again: the order that the function order() asks for
     ladder_climb.py residual OUT                      each state in the equations of conv_v.py, which shares no code with ladder_newton (its phase: Re Y_(0,1) = 0); exit 1 above 1e-10
-    ladder_climb.py rungs OUT [...]              data/ladder_law_rungs.csv: omega and A of every state OUT/nN_Mm.txt, so that each step in M can be read (a later OUT replaces a row)
+    ladder_climb.py growth OUT n1,n2,.. M G1,G2,.. [--mutate=loss]     ln|g| of held solves halfway to each n against the rule that sets J: data/ladder_law_growth.csv, exit 1 when it is off by more than 4 (a factor 55); --mutate=loss uses the nominal size and must fail
+    ladder_climb.py rungs OUT [...]              data/ladder_law_rungs.csv: omega and A of every state OUT/nN_Mm.txt and OUT/nN_Jup.txt, so that each step in M and J can be read
     ladder_climb.py count OUT n0 n1 M J [--width=3] [--points=10]     the zeros of g(A, omega) in a loop around solutions n0..n1, by its winding number; adds a row to data/ladder_law_count.csv
     ladder_climb.py solutions OUT ...                 data/ladder_law_solutions.csv from the verify.csv of each OUT (a later OUT replaces the row of an earlier one), with the decimals that stand and a verdict; exit 1 and no table when a row is not good
     ladder_climb.py table OUT [--write=CSV]           omega, A, <F^2>/2, k, gR, gI of every state in OUT"""
@@ -56,10 +57,37 @@ def quantities(w, y):
 def fit(F, M, J): P = np.zeros((J + 1, (M + 1) // 2), complex); j, k = min(J + 1, len(F)), min(P.shape[1], F.shape[1]); P[:j, :k] = F[:j, :k]; return P
 
 
-def order(a, w, D=None):
-    """The condition Y_(J+1) = 0 selects a solution only where the growing part of Y_J, about e^D with D = J ln(2 a) + ln J! + pi omega/2, is far above
-    the bounded part (about 1e-3, falling like a power of J).  The smallest J with D above --dom (40: Delta then stands to 1e-14 or so)."""
-    D = float(OPT.get("dom", 40)) if D is None else D; return next(j for j in range(20, 2000) if j * np.log(2 * a) + math.lgamma(j + 1) + np.pi * w / 2 > D)
+RULE, HALF = (-15.573, 1.016, 0.2543), 4.0                          # the measured ln|g| must lie within HALF of the rule
+
+
+def nominal(a, w, J): return J * np.log(2 * a) + math.lgamma(J + 1) + np.pi * w / 2
+
+
+def grown(a, w, J):
+    """ln|g| halfway between two solutions: the nominal size less a loss c0 + c1 omega^2 + c2 ln|g|, fitted to `growth` at solutions 3 to 10, M 9 (data/ladder_law_growth.csv)"""
+    return (nominal(a, w, J) - RULE[0] - RULE[1] * w * w) / (1 + RULE[2])
+
+
+def order(a, w, G=None):
+    """The condition Y_(J+1) = 0 selects a solution only where the growing part of Y_J is far above the bounded part.  The smallest J whose growing part,
+    halfway to the next solution, is e^G by the measured rule (--dom, 12 when not given)."""
+    G = float(OPT.get("dom", 12)) if G is None else G; return next(j for j in range(20, 2000) if grown(a, w, j) > G)
+
+
+def growth(out, ns, M, Gs):
+    """held solves halfway between solutions n - 1 and n in the map r = 0.8: ln|g| against the rule"""
+    p = f"{HERE}/data/ladder_law_growth.csv"; new = not os.path.exists(p); off = 0.0
+    for n in ns:
+        S = [read(f"{out}/n{m}.txt") for m in (n - 1, n)]; _, _, a, w0, Y, Z = S[0]; w1, A0, A1 = S[1][3], abs(Y[0, 0]), abs(S[1][4][0, 0]); b = 3.2 * quantities(w0, Y[0])[2]; w, A = (w0 + w1) / 2, (A0 + A1) / 2
+        for G in Gs:
+            J = order(b, w, G); q = A / A0; write(f"{out}/g{n}.in", M, J, b, w, *(fit(revar(F, a, b, J), M, J) * q for F in (Y, Z))); t = subprocess.run(["nice", "-n", "10", EXE, f"{out}/g{n}.in", f"{out}/g{n}.txt", "1", "1", "40"], capture_output=True, text=True)
+            if t.returncode: sys.exit(f"the held solve at {n} failed")
+            g = [complex(*map(float, x.split()[1:])) for x in t.stdout.splitlines() if x.startswith("g ")][-1]; m, r = np.log(abs(g)), (nominal(b, w, J) if OPT.get("mutate") == "loss" else grown(b, w, J)); off = max(off, abs(m - r))
+            print(f"halfway to {n}: omega {w:.4f}  M {M}  J {J}  ln|g| {m:.2f}  the rule says {r:.2f}  off by {m - r:+.2f}", flush=True)
+            if "mutate" not in OPT:
+                with open(p, "a", newline="") as f: csv.writer(f, lineterminator="\n").writerows(([["halfway_to", "omega", "A", "a", "M", "J", "nominal", "ln_abs_g", "loss"]] if new else []) + [[n, f"{w:.6f}", f"{A:.6f}", f"{b:.8f}", M, J, f"{nominal(b, w, J):.2f}", f"{m:.2f}", f"{nominal(b, w, J) - m:.2f}"]])
+                new = False
+    print(f"largest miss of the rule {off:.2f}, allowed {HALF}"); sys.exit(int(off > HALF))
 
 
 def solve(src, dst, hold=0):
@@ -97,7 +125,7 @@ def walk(out, n0, n1, M1):
     M, N, GT = int(OPT.get("m", M1)), int(OPT.get("points", 8)), float(OPT.get("g", 10))
     for n in range(n0, n1 + 1):
         ns = [n - 3, n - 2, n - 1]; S = {m: read(f"{out}/n{m}.txt") for m in ns}; P = [float(np.sqrt(np.polyval(np.polyfit([np.sqrt(m + 1) for m in ns], [v(S[m]) ** 2 for m in ns], 2), np.sqrt(n + 1)))) for v in (lambda s: s[3], lambda s: abs(s[4][0, 0]))]
-        _, _, a, w0, Y, Z = S[n - 1]; A0 = abs(Y[0, 0]); d = np.array([P[0] - w0, P[1] - A0]); b = 4 * float(OPT.get("r", 0.8)) * quantities(w0, Y[0])[2]; J = order(b, w0, 14); cap = 1.05 * b; Y, Z = (fit(revar(F, a, b, J), M, J) for F in (Y, Z)); st = dict(a=b, Y=Y, Z=Z); print(f"solution {n} from {n - 1}: M {M} J {J} a {b:.6f}, omega {w0:.5f} -> {P[0]:.5f}, A {A0:.5f} -> {P[1]:.5f}", flush=True)
+        _, _, a, w0, Y, Z = S[n - 1]; A0 = abs(Y[0, 0]); d = np.array([P[0] - w0, P[1] - A0]); b = 4 * float(OPT.get("r", 0.8)) * quantities(w0, Y[0])[2]; J = order(b, w0, 8); cap = 1.05 * b; Y, Z = (fit(revar(F, a, b, J), M, J) for F in (Y, Z)); st = dict(a=b, Y=Y, Z=Z); print(f"solution {n} from {n - 1}: M {M} J {J} a {b:.6f}, omega {w0:.5f} -> {P[0]:.5f}, A {A0:.5f} -> {P[1]:.5f}", flush=True)
 
         def held(x, y, scale=True):
             """g at omega = w0 + x (step), A = A0 + y (step), started from the last state"""
@@ -163,16 +191,17 @@ def verify(out, n):
 
 
 def solutions(dirs):
-    """decimals: how many decimals of Delta both changes (the last step in M, J + 30) leave alone.  A row is good when that is 6 or more, the change with 0.8 a
-    agrees with the one without, and the other code's residual is below 1e-12"""
+    """decimals: how many decimals of Delta three things leave alone: the last step in M, the change with J + 30, and what the size of the growing part allows.
+    Over solutions 2 to 16 the change with J + 30 was e^(-ln|g| - 7.9) at most, with ln|g| from the rule.  A row is good when 6 or more decimals stand, the
+    change with 0.8 a agrees with the one without, and the other code's residual is below 1e-12"""
     R = {}
     for d in dirs:
         for r in csv.DictReader(open(f"{d}/verify.csv")):
             n, M = int(r["solution"]), int(r["M"]); w, Y = (read(f"{d}/n{n}.txt")[i] for i in (3, 4)); L, k, _ = quantities(w, Y[0]); ch = r["Delta_change_at_each_M"].split()
             dM, dJ, da, rs = (float(q) if q else np.inf for q in (ch[-1].split(":")[1] if ch else "", r["change_J_plus_30"], r["change_J_plus_30_a_times_0.8"], r["residual_by_conv_v"])); top = max(abs(dM), abs(dJ), abs(da), 1e-25)
-            dec = min(24, max(0, int(np.floor(-np.log10(2 * top))))) if np.isfinite(top) else 0; bad = [q for q, t in (("one M only", not np.isfinite(dM)), ("fewer than 6 decimals", dec < 6), ("0.8 a disagrees", not abs(da - dJ) <= 0.1 * max(abs(dJ), 1e-24)), ("residual", not rs < 1e-12)) if t]
-            R[n] = [n, M, r["J"], r["a"], repr(float(w)), r["Delta"], r["A"], repr(float(L)), repr(float(k)), "/".join([str(min(read_M(f) for f in glob.glob(f"{d}/n{n}_M*.txt")))] + [c.split(":")[0] for c in ch]), ch[-1].split(":")[1] if ch else "", r["change_J_plus_30"], r["change_J_plus_30_a_times_0.8"], r["residual_by_conv_v"], r["minus_certified"], dec, "good" if not bad else "not good: " + "; ".join(bad)]
-    out = [["solution", "M", "J", "a", "omega", "Delta", "A", "half_mean_F2", "k", "M_solved", "Delta_change_at_last_M", "Delta_change_J_plus_30", "Delta_change_J_plus_30_a_times_0.8", "residual_by_conv_v", "Delta_minus_certified", "decimals_that_stand", "verdict"]] + [R[n] for n in sorted(R)]
+            G = grown(float(r["a"]), float(w), int(r["J"])); few = np.exp(-G - 7.9) > 0.5e-6; top = max(top, np.exp(-G - 7.9)); dec = min(24, max(0, int(np.floor(-np.log10(2 * top))))) if np.isfinite(top) else 0; bad = [q for q, t in (("one M only", not np.isfinite(dM)), ("fewer than 6 decimals", dec < 6), (f"growing part too small, ln|g| {G:.1f}", few), ("0.8 a disagrees", not abs(da - dJ) <= 0.1 * max(abs(dJ), 1e-24)), ("residual", not rs < 1e-12)) if t]
+            R[n] = [n, M, r["J"], r["a"], repr(float(w)), r["Delta"], r["A"], repr(float(L)), repr(float(k)), "/".join([str(min(read_M(f) for f in glob.glob(f"{d}/n{n}_M*.txt")))] + [c.split(":")[0] for c in ch]), ch[-1].split(":")[1] if ch else "", r["change_J_plus_30"], r["change_J_plus_30_a_times_0.8"], r["residual_by_conv_v"], r["minus_certified"], f"{G:.1f}", dec, "good" if not bad else "not good: " + "; ".join(bad)]
+    out = [["solution", "M", "J", "a", "omega", "Delta", "A", "half_mean_F2", "k", "M_solved", "Delta_change_at_last_M", "Delta_change_J_plus_30", "Delta_change_J_plus_30_a_times_0.8", "residual_by_conv_v", "Delta_minus_certified", "ln_abs_g_by_rule", "decimals_that_stand", "verdict"]] + [R[n] for n in sorted(R)]
     for r in out: print(r[0], r[5], r[-2], r[-1], sep="  ")
     if any(r[-1] != "good" for r in out[1:]): sys.exit("a row is not good: the table is not written")
     with open(f"{HERE}/data/ladder_law_solutions.csv", "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows(out)
@@ -181,9 +210,9 @@ def solutions(dirs):
 def rungs(dirs):
     R = {}
     for d in dirs:
-        for p in glob.glob(f"{d}/n*_M*.txt"):
-            n, m = os.path.basename(p)[1:-4].split("_M")
-            if n.isdigit() and m.isdigit(): M, J, a, w, Y, _ = read(p); R[int(n), M] = [int(n), M, J, f"{a:.8f}", repr(float(w)), repr(float(abs(Y[0, 0])))]
+        for p in glob.glob(f"{d}/n*_M*.txt") + glob.glob(f"{d}/n*_Jup.txt"):
+            n, m = os.path.basename(p)[1:-4].split("_")
+            if n.isdigit() and (m == "Jup" or m[1:].isdigit()): M, J, a, w, Y, _ = read(p); R[int(n), J, M] = [int(n), M, J, f"{a:.8f}", repr(float(w)), repr(float(abs(Y[0, 0])))]
     with open(f"{HERE}/data/ladder_law_rungs.csv", "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "M", "J", "a", "omega", "A"]] + [R[k] for k in sorted(R)])
 
 
@@ -253,6 +282,7 @@ if __name__ == "__main__":
     elif v[:1] == ["walk"]: walk(v[1], *map(int, v[2:5]))
     elif v[:1] == ["ladder"]: ladder(v[1], int(v[2]), v[3], int(v[4]))
     elif v[:1] == ["rungs"]: rungs(v[1:])
+    elif v[:1] == ["growth"]: growth(v[1], list(map(int, v[2].split(","))), int(v[3]), list(map(float, v[4].split(","))))
     elif v[:1] == ["solutions"]: solutions(v[1:])
     elif v[:1] == ["verify"]: [verify(v[1], int(n)) for n in v[2:]]
     elif v[:1] == ["residual"]: residual(v[1])
