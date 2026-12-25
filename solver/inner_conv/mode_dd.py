@@ -16,8 +16,12 @@ Each float64 eigenvalue with Re >= -1.5 (from --from, or from np.linalg.eigvals 
 (float64 LU at each point, at the radial scaling --tj_count, default --tj; the determinant does not depend on it, the rounding does, and it is compared at
 --tj_count - 0.05 where the matrix is worst). The command exits 1 unless the refinements from float64 values right of the line converge, the winding count,
 the number of distinct refined eigenvalues there, the float64 count and --claim agree, and 0, 1, 2 are within --tol (1e-6) of an eigenvalue.
---mutate=f64 (entries rounded to float64 first), lost (one refined eigenvalue above the line is left out before the counts are compared), plant (with
---plant: the rank-one change left out), omega, scale, drop, line (as in mode_second.py). Numerical evidence, not a certificate."""
+--mutate=coarse (the sides of the contour start in 4 pieces), f64 (entries rounded to float64 and the residual formed in float64), lost (one refined eigenvalue above the line is left out before the counts are compared), plant (with
+--plant: the rank-one change left out), omega, scale, drop, line (as in mode_second.py). Numerical evidence, not a certificate.
+
+    mode_dd.py walk [--mutate=coarse]
+
+is the walk's planted check: a matrix with 16 known eigenvalues right of the line, which the count must give. --mutate=coarse, 4 pieces a side, must exit 1."""
 import hashlib
 import json
 import sys
@@ -177,9 +181,11 @@ class Block:
         d = np.arange(N)
         for k in range(4):                                                             # A = G I(Y .) - diag(d1)
             s.A[k][d, d] = -s.d1[k]
+        s.float64 = None
         if mutate == "f64":
             for blk in (s.A, s.C, s.Q, s.d1, s.d2):
                 blk[1][:] = 0; blk[3][:] = 0
+            s.float64 = s.floats()                                                    # the residual is formed from these too
         say_(f"block assembled in {time.time() - t0:.0f} s: N = {N}, complex order {2 * N}")
 
     def floats(s):
@@ -232,6 +238,9 @@ def full_z(z, n):
 
 def residual(B, h, k, z):
     """(L - z)(h, k) in double-double"""
+    if B.float64 is not None:
+        A, C, Q, _, d2 = B.float64; x, y, w = ctop(h), ctop(k), z[0] + 1j * z[2]
+        return cfrom(A @ x + C @ y - w * x), cfrom(Q @ x - (d2 + w) * y)
     Z = full_z(z, B.N)
     rh = cadd(cadd(mv(B.A, h), mv(B.C, k)), cmul(Z, h), -1)
     rk = cadd(cadd(mv(B.Q, h), cmul(B.d2, k), -1), cmul(Z, k), -1)
@@ -391,15 +400,17 @@ def rescaled(B64, r, n):
     return A * f, C * f, Q * f, d1, d2
 
 
-def winding(B64, line, om, right, other=None, symmetric=True, say_=say):
+def winding(B64, line, om, right, other=None, symmetric=True, say_=say, pieces=48):
     """the number of eigenvalues of the block in line <= Re <= right, |Im| <= om: the winding of log_f along the rectangle. symmetric: the block is real in cos and
     sin of theta, so f(conj z) = conj f(z) and the upper half is walked and doubled. A segment is halved until the argument moves by less than 0.7 along it and
-    by the same along its two halves. other: makes the same block at another scaling, compared at the eight points where the eliminated matrix is worst"""
+    by the same along its two halves. That test cannot see a turn of 4 pi across one step, so the sides start cut in many pieces (with 4 on the line side, a
+    block with 16 eigenvalues right of it read 4). other: makes the same block at another scaling, compared at the eight points where the eliminated matrix is
+    worst"""
     top = om * (1 + 1e-9)
-    xs = [float(v) for v in line + np.geomspace(right - line, 0.5, 12)]; xs[0] = right                   # the long sides: geometric steps toward the eigenvalues
-    ys = [top * i / 4 for i in range(5)]
-    up = [complex(right, y) for y in ys] + [complex(x, top) for x in xs[1:]] + [complex(line, y) for y in ys[::-1]]
-    pts = up if symmetric else up + [complex(line, -y) for y in ys[1:]] + [complex(x, -top) for x in xs[::-1]] + [complex(right, -y) for y in ys[::-1][1:]]
+    xs = [float(v) for v in line + np.geomspace(right - line, 0.5, pieces)]; xs[0] = right               # the top side: geometric steps toward the eigenvalues
+    ys = [top * i / 4 for i in range(5)]; yl = [top * i / pieces for i in range(pieces + 1)]            # the right side, and the line side
+    up = [complex(right, y) for y in ys] + [complex(x, top) for x in xs[1:]] + [complex(line, y) for y in yl[::-1]]
+    pts = up if symmetric else up + [complex(line, -y) for y in yl[1:]] + [complex(x, -top) for x in xs[::-1]] + [complex(right, -y) for y in ys[::-1][1:]]
     cache = {}
 
     def f(z):
@@ -518,7 +529,7 @@ def spectrum(path, kw, finish, float_block):
     B64 = rescaled(B64, tc / tj, n)
     say(f"winding count along Re {line} and {right:.0f} (the largest row sum of moduli plus 1), |Im| <= {om:.6f}, at the radial scaling {tc}, checked against {tc - 0.05:.2f}")
     try:
-        wn = winding(B64, line, om, right, other=lambda: rescaled(B64, (tc - 0.05) / tc, n), symmetric="plant" not in kw)
+        wn = winding(B64, line, om, right, other=lambda: rescaled(B64, (tc - 0.05) / tc, n), symmetric="plant" not in kw, pieces=4 if mutate == "coarse" else 48)
     except Unsettled as e:
         say(str(e)); res["winding"] = None; say(f"total {time.time() - t0:.0f} s")
         return finish(False, f"spectrum_J{J}_M{M}_dd" + ("_plant" if "plant" in kw else ""), res)
@@ -536,3 +547,22 @@ def spectrum(path, kw, finish, float_block):
     say(f"total {time.time() - t0:.0f} s")
     name = f"spectrum_J{J}_M{M}_dd" + ("_plant" if "plant" in kw else "")
     return finish(bool(ok), name, res)
+
+
+def walk_check(coarse):
+    """winding() on a diagonal block whose argument turns by 2 pi in each half of every one of 4 equal steps of the line side, with |f| level there: an
+    eigenvalue 0.02 right of the line at the middle of each half step, a zero of det(z + D1) at its mirror image in the line, and both conjugates"""
+    om = 4.8; step = om / 4
+    upper = [-0.08 + 1j * (k + f) * step for k in range(4) for f in (0.25, 0.75)]; eig = np.array(upper + [z.conjugate() for z in upper])
+    pole = 0.2 + eig.conj()                                                          # det(z + d1) = 0 at -0.2 - conj(eig), its mirror image in Re = -0.1
+    zero = np.zeros((len(eig), len(eig)), complex)
+    w = winding((np.diag(eig), zero, zero, pole, pole), -0.1, om, 3.0, pieces=4 if coarse else 48, say_=lambda *a: None)
+    print(f"walk: {w['count']} eigenvalues right of the line from {w['points']} points, {len(eig)} planted")
+    print("PASS" if w["count"] == len(eig) else "FAIL")
+    return 0 if w["count"] == len(eig) else 1
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] != ["walk"]:
+        print(__doc__); sys.exit(2)
+    sys.exit(walk_check("--mutate=coarse" in sys.argv))
