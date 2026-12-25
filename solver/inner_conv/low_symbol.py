@@ -17,7 +17,8 @@ for the forms of the norm:
     low_symbol.py table STATE_U.npz... [--v=STATE_V.npz,...] --out=FILE.csv   the table; the u states give D, the v states a
     (data/low_symbol.csv: five states u_13_90_<D>.npz of conv.py at D 200, 100, 60, 50, 40 and v_13_90_60, va0.08_13_90_60,
     va0.10_13_90_60 of conv_v.py, notes/A_FINITE_D_LOW.md section 6 gives the chain)
-    low_symbol.py columns STATE_U.npz... --out=FILE.csv [--q=91 --N=151 --m=6]   K^m h from a unit h at power q, harmonic 1: the
+    low_symbol.py columns STATE_U.npz... --out=FILE.csv [--q=91 --N=151 --m=6]   (data/low_columns.csv: the u_13_90_<D>.npz
+    of D 200, 100, 60 and 40, as above)   K^m h from a unit h at power q, harmonic 1: the
     weighted l1 norm (exact, and with every coefficient and operator in absolute value) and the weighted l2 norm, at two radii
     low_symbol.py check [--mutate=e|abs|denominator]     controls on D 200 (u) and D 60 (v) states; exit 1 when one fails"""
 import sys
