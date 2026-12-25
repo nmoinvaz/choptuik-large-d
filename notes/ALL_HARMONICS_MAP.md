@@ -305,7 +305,7 @@ in 1/D" as a double-double finding).
 | Δ(∞), from w(0) | 1.6438937451253575 ± 2.64×10⁻¹³ | `box_rate.py` |
 | Δ(2002), from w(1/2000) | 1.649069145382026 ± 2.66×10⁻¹³ | the same |
 | Δ′(e) at 0, and the largest on 201 grid points | 10.37528563, the same | the same |
-| bound | \|Δ(e) − Δ(0)\| ≤ 10.3753 e + 5.31×10⁻¹³ | the same |
+| bound | \|Δ(e) − Δ(0)\| ≤ 10.3753 e + 5.32×10⁻¹³ | the same |
 | e at which the two terms are equal | 5.1×10⁻¹⁴, D = 1.9×10¹³ | the same |
 
 So the box gives a rate O(e) with an explicit constant, down to D of about 2×10¹³ and with a floor of 5.3×10⁻¹³ below

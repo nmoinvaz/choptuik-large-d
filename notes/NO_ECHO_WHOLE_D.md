@@ -72,7 +72,7 @@ j > J = 2.3n + 40** (rounded up). So r_j > 0 there and the sign of a_J stays. Th
    then falls. After it enters, either of the two M can be the index that grows, so it counts twice. All of them
    together are at most two geometric series, whose ratios the script computes, and q times their sum is below 10⁻²².
 
-Over all 998 values of n the larger of the bounds is 2.249 in 1 and 1.383 in 2 and 3, against 3 (`no_echo_whole_D.csv`).
+Over all 998 values of n the larger of the bounds is 2.25 in 1 and 1.384 in 2 and 3, against 3 (`no_echo_whole_D.csv`).
 ∎
 
 n = 4 is refused, as it must be. The signs agree with `no_echo_every_D.csv` at the 30 values of D that both have (D = 6
@@ -130,13 +130,13 @@ stated above. By the section above the late a_j have the same sign, so S(n) ≠ 
    - C3: so |A| ≤ 0.31/d and |B| ≤ 0.2/d with d = min(|ω|, n/40), and n/40 ≥ 24.9 > R = 16.
    - C4: so the ball |h + 1| ≤ 0.3 goes into itself (0.2998) with contraction factor 0.31.
    - C5: |ωB| ≤ 1.25 where Re ω ≤ 0, since there |1 + z| ≥ 0.278.
-   - C6: at the end of the ray Re ω ≤ −84.6, Im ω ≤ 36.8, |ω| ≥ 91.0.
+   - C6: at the end of the ray Re ω ≤ −84.5, Im ω ≤ 36.8, |ω| ≥ 91.0.
    - C7: |h + 1| ≤ 10.61/|ω|, then 9.10/|ω|, on the path: (3) with the bounds of C1, C5 on the first |ω|/10 (then
      |ω|/20) of its own path, and e^(−|ω|/10) for the rest.
-   - C8: the rate of h_c − h_1 is 1 + 9A − B + E with |E| ≤ 24.57/|ω|². The first terms are the derivative of ω + (9/2)
+   - C8: the rate of h_c − h_1 is 1 + 9A − B + E with |E| ≤ 24.58/|ω|². The first terms are the derivative of ω + (9/2)
      ln z − ½ ln ζ.
-   - C9: ∫|E||dω| ≤ 24.57 (1/84.6 + 2/(πn)) ≤ 0.3063, since Im ω ≤ 84.6 at the end of the ray.
-   - C10: 0.2685 + 0.3063 = 0.5748 < 0.7853. ∎
+   - C9: ∫|E||dω| ≤ 24.58 (1/84.5 + 2/(πn)) ≤ 0.3067, since Im ω ≤ 84.5 at the end of the ray.
+   - C10: 0.2685 + 0.3067 = 0.5752 < 0.7853. ∎
 
 Item 3 is not done in balls: the path has a length of about 3n and n is unbounded. The part `far` follows it in floats
 at n = 1000 and 3000. The phase gained there is +0.0120 and +0.0069. Im h_c on the bottom line is 0 to 1e-14, as it must
@@ -144,7 +144,7 @@ be. And the whole of Θ − π/4 is −0.04523 and −0.02611, against −(π/2)
 the first note, a number from other code and another path.
 
 *What limits n here.* The true value of Θ − π/4 is about −1.43/√n, which stays within π/4 down to n = 4. The proof stops
-at 996 because the ball arithmetic needs a short range of ε, and because the bound 0.3063 is 25 times the true 0.0120.
+at 996 because the ball arithmetic needs a short range of ε, and because the bound 0.3067 is 25 times the true 0.0120.
 The proof of Theorem A cannot give a usable number: its step 5 goes around the tip at a distance R ≥ 128, and there δ is
 of size e^(−2R).
 
