@@ -268,6 +268,45 @@ def cmd_check(mod):
                 worst = max(worst, max(float((abs(g - w)).mid() / sc) for g, w in zip(got, want)))
         say(f"mode {i} ({name}): recursion from the exact h_0 against the closed h_j, j <= {J // 2}: relative {worst:.2e}")
         ok &= worst < 1e-9
+    # mode 2, the shift of r^2 with the time change: (h, k) = (d_u Y - zeta G / 4, d_u Z - zeta d_u W / 2), (1 + w d_theta) zeta = Y_0^2
+    rho = mod.rho
+    Y0 = mod.YP[0]
+    y0sq = (Y0 * Y0).coeffs()[FC:3 * FC + 1]
+    zeta = acb_poly([y0sq[t] / (1 + acb(0, om) * (t - FC)) for t in range(len(y0sq))] + [acb(0)] * (2 * FC + 1 - len(y0sq)))
+
+    def conv(a, b):
+        cs = (a * b).coeffs()[FC:3 * FC + 1]
+        return cs + [acb(0)] * (2 * FC + 1 - len(cs))
+    h2, k2 = [], []
+    for j in range(J // 2 + 1):
+        gz = conv(zeta, mod.G[j])
+        wz = conv(zeta, acb_poly([x * (j + 1) / rho for x in mod.W[j + 1].coeffs()]))
+        Yc = mod.YP[j + 1].coeffs()
+        Yc = Yc + [acb(0)] * (2 * FC + 1 - len(Yc))
+        Zn = mod.Z[j + 1].coeffs() if j + 1 < len(mod.Z) else []
+        Zn = Zn + [acb(0)] * (2 * FC + 1 - len(Zn))
+        h2.append([(j + 1) * Yc[t] / rho - gz[t] / 4 for t in range(2 * FC + 1)])
+        k2.append([(j + 1) * Zn[t] / rho - wz[t] / 2 for t in range(2 * FC + 1)])
+    S = mod.S(acb(2))
+    h0 = [h2[0][FC + mu[a]] for a in range(n)]
+    worst = 0
+    for j in range(1, J // 2 + 1):
+        got = [sum((mod.H[j][a, b] * h0[b] for b in range(n)), acb(0)) for a in range(n)]
+        want = [h2[j][FC + mu[a]] for a in range(n)]
+        sc = max(float(abs(w).mid()) for w in want)
+        if sc > 1e-30:
+            worst = max(worst, max(float(abs(g - w).mid()) for g, w in zip(got, want)) / sc)
+    say(f"mode 2 (shift of r^2): recursion from the exact h_0 against the closed h_j, j <= {J // 2}: relative {worst:.2e}")
+    ok &= worst < 1e-9
+    # the centre in my own fields: |(2j + 1 + i mu w) Y_j - G_j|
+    res = 0
+    for j in range(min(J, 40) + 1):
+        yc, gc = mod.YP[j].coeffs(), mod.G[j].coeffs()
+        yc = yc + [acb(0)] * (2 * FC + 1 - len(yc))
+        gc = gc + [acb(0)] * (2 * FC + 1 - len(gc))
+        res = max(res, max(float(abs((2 * j + 1 + acb(0, om) * (t - FC)) * yc[t] - gc[t]).mid()) for t in range(0, 2 * FC + 1) if abs(t - FC) <= 120))
+    say(f"centre in my fields: max |(2j + 1 + i mu w) Y - G| for j <= {min(J, 40)}, |mu| <= 120: {res:.2e}")
+    ok &= res < 1e-11
     # reflection: det S(conj lam) = conj det S(lam)
     lam = acb(1.3, 0.7)
     d1, d2 = mod.detS(lam), mod.detS(lam.conjugate())
@@ -337,17 +376,17 @@ def cmd_zeros(mod):
 
 
 def cmd_vector(mod):
-    """the eigenvector at lam = --lam=RE+IMi of det S's zero: the null vector v of S (SVD in mpmath), and the sizes of h_j, k_j
+    """the eigenvector at lam = --lam=RE+IMi of det S's zero: the null vector v of S (SVD in mpmath; --lam=RE,IM in decimals), and the sizes of h_j, k_j
     (scaled coefficients) along j and of h_0 along mu, which show what the cut at J and M leaves out"""
     import mpmath as mpm
-    mpm.mp.dps = 60
-    lam = complex(kw["lam"].replace("i", "j"))
-    S = mod.S(acb(lam.real, lam.imag) if "lamx" not in kw else acb(kw["lamx"]))
+    mpm.mp.dps = 300
+    re_s, im_s = kw["lam"].split(",")                          # --lam=RE,IM as decimal strings
+    S = mod.S(acb(arb(re_s), arb(im_s)))
     n = mod.n
     A = mpm.matrix(n, n)
     for a in range(n):
         for b in range(n):
-            A[a, b] = mpm.mpc(mpm.mpf(S[a, b].real.mid().str(70, radius=False)), mpm.mpf(S[a, b].imag.mid().str(70, radius=False)))
+            A[a, b] = mpm.mpc(mpm.mpf(S[a, b].real.mid().str(250, radius=False)), mpm.mpf(S[a, b].imag.mid().str(250, radius=False)))
     U, sv, Vh = mpm.svd_c(A)
     say(f"singular values of S: largest {float(sv[0]):.3e}, smallest {float(sv[n - 1]):.3e}, next {float(sv[n - 2]):.3e}")
     v = [Vh[n - 1, b].conjugate() for b in range(n)]
