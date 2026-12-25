@@ -4,20 +4,24 @@ Issues #1195 and #1328, 2026-12-25. Solver: `solver/rt/shoot` (`vars W`). Checks
 `rt_w_check.py`, `examples/jac_check.rs`. Data: `solver/rt/data/rt_d3.csv`, `rt_d3_profile.csv`. Fits: `rt_d3_fit.py`.
 
 **Verdict.**
-- **Δ(3) was not obtained, and the system at eps = 0 has no root with W not zero** (homogeneity checked symbolically,
-  the rest by hand: section 1). At eps = 0 the row of W is linear and homogeneous, so a regular centre gives W = 0
-  everywhere, and the light cone then needs c = 0 (W² = −c there). Every Newton start at eps = 0 ended in a non-finite
-  pivot (section 4), as forecast.
-- **The walk in eps from D 3.003 down to eps = 0.003 (D − 3 = 9 × 10⁻⁶) does not go to Δ ≈ 1.94** (numerical evidence).
-  Δ has a minimum 1.9171 at eps ≈ 0.033 (D − 3 = 1.1 × 10⁻³), then rises: 2.0052 at eps 0.01 and 2.198 at 0.00302,
-  dΔ/deps = −140 there and growing. Rows below eps 0.003 (down to 0.00262) are not resolved at M 128 (constraint over
-  eps above 0.1) and are not used for claims. A square-root turning point, Δ = Δₛ − b √(eps − eps_s) + c (eps − eps_s),
-  fitted to the resolved rows eps 0.0047–0.0097 gives eps_s = 0.0030 (0.0027–0.0032), Δₛ = 2.22 (2.20–2.24); μ(eps)
-  gives eps_s = 0.0028 (0.0026–0.0031). Other windows give 0.0025 to 0.0032 (spread over windows, not a bound). So the
-  branch seems to turn at eps_s ≈ 0.003, not to reach eps = 0; past it is not done.
-- **The limit is singular at the centre.** max_t |d₃(t, 0)| goes as eps^−0.38 (3.47 at eps 0.059, 8.6 at 0.0047), and
-  the series about ξ = 0 from the node 0.05 stops converging (tail 3 × 10⁻²² with 240 terms at eps 0.0045; radius about
-  0.06).
+- **Δ(3) was not obtained, and the system at eps = 0 has no root with W not zero and a regular centre** (W = o(1/ξ),
+  s₂ − s₃ integrable; homogeneity checked symbolically, the rest proved by hand: section 1). There the row of W is linear
+  and homogeneous, so W = 0 on the whole half line, and the light cone then needs c = 0 (W² = −c there). Roots with a
+  singular centre or a centre layer, and a root of the plain D = 3 system (W = 0, c = 0), are not excluded. Every Newton
+  start at eps = 0 ended in a non-finite pivot (section 4), as forecast.
+- **The walk in eps from D 3.003 down to eps = 0.0025 (D − 3 = 6 × 10⁻⁶) does not go to Δ ≈ 1.94** (numerical
+  evidence). Δ has a minimum 1.9171 at eps ≈ 0.033 (D − 3 = 1.1 × 10⁻³), then rises: 2.0052 at eps 0.01 and 2.198 at
+  0.00302. Later solves, at 192 points, give 2.18570 (eps 0.003122), 2.26544 (0.002684), 2.33188 (0.002535) and 2.35741
+  (eps² = 6.251193 × 10⁻⁶); at 128 points 2.38733 (eps² = 6.09540 × 10⁻⁶, eps 0.002469). dΔ/deps grows in size from −140
+  at eps 0.00302 to −536 at 0.00257 (neighbour differences). No turning point is reached, and the square-root fits of the
+  resolved rows (eps_s 0.0027 to 0.0032, 12 windows) are refuted by these rows. How Δ behaves as eps → 0 is not decided.
+  Rows below eps 0.003 are not resolved by their constraint at M 128 (eps C over 0.1), but their Δ agrees with the 192-point
+  solves to 3 × 10⁻¹⁰ (a spread between two M, at four matching D from eps 0.00312 to 0.00262).
+- **The fields grow in a layer at the centre.** max_t |d₃(t, 0)| goes as eps^−0.38 (3.47 at eps 0.059, 8.6 at 0.0047),
+  and the series about ξ = 0 from the node 0.05 stops converging (tail 3 × 10⁻²² with 240 terms at eps 0.0045; radius
+  about 0.06), while |W|/ξ at ξ = 0.02 stays 0.32–0.35 (the regular form W₁ ξ). At eps = 0 the identity
+  ∫₀¹ (s₂ − s₃) dξ = 2 μ ln(H₁/μ), H₁ = μ + (W₁/eps − s₂(1))/2, grows like 2 μ ln(1/eps) while W(1) is fixed, so no limit
+  with s₂ − s₃ bounded in L¹ and W(1) ≠ 0 exists. A singular centre is not shown: LOW_D_LAYER.md gives the shape.
 - **LOW_D_LIMIT's Δ(3) = 1.94 ± 0.15 and Δ(3.001) = 1.909 ± 0.005 do not hold:** Δ(3.001) = 1.91742, Δ(3.002) = 1.92457.
   The W and eps form reproduces the old Δ at D 3.01 and 3.003 to all 27 digits printed (section 2).
 
@@ -29,7 +33,9 @@ eps (s₄² + d₄²), are the old rows with w = W / eps (the W row times eps) a
 becomes eps C. The cone is W² + 2 eps h W + c = 0, h = 2 μ − s₂(1), c = 4 (μ m − p_t) + n₂ (p − m)² − (p + m)².
 
 - **At eps = 0:** R₂ = W² − s₂² + d₂², R₃ = −W²/2 − (s₄² − d₄²)/2, T₃ has W only through R₃, R₁ᵗ = 4 W (s₃ − s₂).
-  Centre: W₁ = −R₁ᵗ₀/(16 μ) = 0, so W = 0 at all orders. Light cone: W(1) = √(−c). The phase row is unchanged.
+  Centre: W₁ = −R₁ᵗ₀/(16 μ) = 0, so W = 0 at all orders. The row integrates to ξ W = A(t) H, H = μ + Q ξ²
+  (s₂ − s₃ = 2 μ H_ξ/H), and A = 0 for a regular centre. W = a/ξ is the homogeneous solution and the row does not exclude
+  it (LOW_D_AT_3_review.md, section 2). Light cone: W(1) = √(−c). The phase row is unchanged.
 - **Symmetry (eps, W) → (−eps, −W):** R₂, R₃, R₄, T₂, T₃, T₄ are even; R₁ᵗ, the W row and the constraint odd. w stays
   the same, so a solution at D maps to one at D. The map exchanges the two cone roots. With the smooth root (W = −eps h
   + √(…) for both signs of eps) the image of the branch at +eps is the other root's solution, so odd powers of eps are
@@ -58,12 +64,12 @@ with `vars W` has `eps hi lo` in place of `D hi lo`, and `rt_shoot.read` refuses
 | 0.05407 | 2.9e-3 | 96 | 1.939704 | 0.11340 | 4e-11 | 4e-11 |
 | 0.00467 | 2.2e-5 | 128 | 2.101743 | 0.12667 | 6e-6 | 8e-8 |
 | 0.00302 | 9.1e-6 | 128 | 2.197684 | 0.13257 | 2e-4 | 3e-6 |
-| 0.00262, not resolved | 6.9e-6 | 128 | 2.286815 | 0.13762 | 1.5e-3 | 1e-5 |
+| 0.00262, constraint not resolved | 6.9e-6 | 128 | 2.286815 | 0.13762 | 1.5e-3 | 1e-5 |
 
 - **Error of Δ** (a spread over M, not a bound): M 96 against 128 differs by 4 × 10⁻¹⁹ at eps 0.0292, 2 × 10⁻¹³ at
   0.0089 (M 96's constraint 1.7 × 10⁻⁵) and 6 × 10⁻⁹ at 0.00347. The walk stops at eps 0.00262 (top quarter 10⁻⁵ at M
-  128); there and below 0.003 the constraint over eps is 0.14 to 0.57, so those rows are not resolved (M 192 not solved
-  here). The column constraint is eps C; above 10⁻⁶ below eps 0.006.
+  128); there and below 0.003 the constraint over eps is 0.14 to 0.57, so those rows are not resolved by it, though their Δ
+  agrees with M 192 to 3 × 10⁻¹⁰ (see the verdict). The column constraint is eps C; above 10⁻⁶ below eps 0.006.
 - **Interpolated Δ** (cubic through 6 rows, held-out miss at most 1.2 × 10⁻⁵): D 3.003 1.941061, 3.002 1.924565, 3.001
   1.917422, 3.0004 1.937733, 3.0001 2.005209; direct solves at eps 0.01 and 0.02 (M 96): 2.00520986 and 1.93772921.
 - **Fields:** B at the horizon over D − 3 goes 3.70 (eps 0.059), 3.97 (0.0177), 4.06 (0.0072), 4.09 (0.0035); B_min over
@@ -88,13 +94,15 @@ with `vars W` has `eps hi lo` in place of `D hi lo`, and `rt_shoot.read` refuses
   and divergences are not results. The planted control (`rt_d3_fit.py planted`) recovers each family to 10⁻⁶;
   `--mutate=shift` exits 1.
 - **Ecker et al.'s Δ ≈ 3.88 (D − 3)^0.15** (data at D ≥ 3.046): Δ's local exponent changes sign at D − 3 = 1.1 × 10⁻³.
-  **The plain D = 3 system** needs c = 0 at the horizon; c ≤ −0.034 along the walk and falling.
+  **The plain D = 3 system** needs c = 0 at the horizon; c_max ≤ −0.0341 on the 31 profile rows, not monotone (−0.0459 at
+  eps 0.0035, −0.0341 at 0.0026), and c_min falls monotonically from eps 0.04.
 - **The physical metric:** B at the horizon is 4.0 to 4.1 times (D − 3) for eps ≤ 0.0072 (a spread over states), so a
   limit with a trapped region is not supported; B at its minimum falls faster than (D − 3).
 
 ## 6. Not done, and what would cure it
 
-- Past the turning point: arclength continuation (the walk steps in eps only). M 128 needs
+- Below eps 0.0025: the walk steps in eps only, and a turning point would need arclength continuation. M 128 needs
   `--ends=dd --kc=160 --ks=160`; at M 192 the f64 Jacobian refused three steps (|F| 9e-5 to 2e-3), so Δ near eps 0.0026
-  needs a double-double Jacobian of 12097 unknowns (about 35 min per solve, scaled from M 128's 193 s). A centre layer
-  of width about eps^0.3 (rescaled ξ) would remove the series trouble.
+  needs a double-double Jacobian of 12097 unknowns (about 35 min per solve, scaled from M 128's 193 s). A centre
+  layer of width about eps^0.3 (rescaled ξ) is a reading, not a result. The leading balance at the centre with W = a/ξ gives
+  a² = 8 μ² and s₂ = s₃ = −2 μ/ξ (formal, `rt_d3_review.py derive`).
