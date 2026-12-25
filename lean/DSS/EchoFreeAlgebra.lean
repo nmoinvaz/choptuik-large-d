@@ -9,7 +9,7 @@ Fields c, p, m of x (and b) obey E1–E4 (`DSS/CssConstraint.lean`, `Eqs`) with 
 (`Mc`); there G = (n − 1)(b − 1) is q = ((x − c) p² + (x + c) m²)/x. With W = c/x − 1 (the note's w), the constant
 β = ((c − x) p − (c + x) m)/(2x) (the note's b), ψ = W p/β, Q = 2β², κ = Q/(1 − Q) and N = n/(2 (1 − Q)):
 
-* `S1`: β is constant along E1–E4 (from `jet_K`, `betaConst`).
+* `S1`: β is constant along E1–E4 (from `jet_K`; `hasDerivAt_beta` for fields).
 * `S2`: x q′ = (n − 1 + q)(p² + m² − q), with q′ the derivative of q = ((x − c) p² + (x + c) m²)/x.
 * `S3`: (W(W + 2) + κ (W + ψ)²) ψ′ = 2N ((1 + W) ψ − W) W′, with W′ and ψ′ the derivatives along the flow, so that
   the plane system is dψ/dW = 2N ((1 + W) ψ − W)/(W(W + 2) + κ (W + ψ)²) where W′ ≠ 0 (`S3`). For fields differentiable
@@ -24,9 +24,9 @@ Fields c, p, m of x (and b) obey E1–E4 (`DSS/CssConstraint.lean`, `Eqs`) with 
 * S6 is `DSS.EchoFreeSigns.S6`.
 
 Identities of the real numbers at a point (jets: values and derivatives as independent numbers, E1–E4 as hypotheses),
-as in `DSS/CssConstraint.lean`. Not in Lean: that E1–E4 are the Einstein–scalar equations. Controls: with n/3 for n/2
-in the fields' equation (`no_echo_proof.py --mutate=eq`) (S3) fails (`S3_control`), and S7 fails with the sign of κ
-flipped (`S7_control`).
+as in `DSS/CssConstraint.lean`. Not in Lean: that E1–E4 are the Einstein–scalar equations. Controls, false at a point
+that satisfies E1–E4 and M = 0 (`point_eqs`, `point_M`): S3 with N in place of 2N, S2 with q in place of n − 1 + q, and S7
+with the sign of 2N flipped in the a_(j−1) term (`S3_control`, `S2_control`, `S7_control`).
 -/
 
 namespace DSS.EchoFreeAlgebra
