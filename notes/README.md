@@ -100,8 +100,11 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [P6_scope.md](P6_scope.md) | P6 scoping note: uniformity in the number of harmonics |
 | [P7_scope.md](P7_scope.md) | P7 scoping note: what Corollary C needs, and the RT system at D 40.02 |
 | [PADE_FAR_END.md](PADE_FAR_END.md) | The Borel geometry of S₁ from 23 coefficients: the far end (#547), and chord against arc (#548) |
+| [PAPERS_AUDIT.md](PAPERS_AUDIT.md) | The papers: what each claims, what still holds, and what to print |
 | [PAPER_CROSSCHECK.md](PAPER_CROSSCHECK.md) | Cross-check of the physics and mathematics papers |
+| [PAPER_ECHOFREE_REVIEW.md](PAPER_ECHOFREE_REVIEW.md) | Referee's report on paper/echofree (draft of December 2026) |
 | [PAPER_FIXES.md](PAPER_FIXES.md) | Fixes applied to the two papers from notes/PAPER_CROSSCHECK.md |
+| [PAPER_MATH_REVIEW.md](PAPER_MATH_REVIEW.md) | Referee's report on paper/math (draft of December 2026) |
 | [PLANTED_SELECTION.md](PLANTED_SELECTION.md) | Planted-truth test of the D = ∞ selection estimators |
 | [PRECISION_SURVEY.md](PRECISION_SURVEY.md) | Decimals read before the precision is set, in solver/proof (#879) |
 | [PROOF_QUEUE.md](PROOF_QUEUE.md) | The queue of work toward a proof of the selection rule |

@@ -403,6 +403,9 @@ The tree above names the main files. The table below lists every folder that hol
 | `matter/sigma_ms/review_922/` | 4 | Review of smdriver.newton_band (#922): the reviewer's mutations of the function, run through the author's planted test. |
 | `matter/sigma_ms/src/` | 5 | The self-gravitating hedgehog sigma-model's DSS (echoing) critical solution on the multishoot engine. |
 | `paper/` | 1 | An SVG figure to PDF with cairosvg, its text set in one font that has every glyph the figures use (Greek, ∞, →, super- and subscripts). |
+| `paper/echofree/` | 3 | check_paper.py [--mutate=table\|modes\|bound\|quote]: the numbers printed in main.tex against the files of solver/newmath. |
+| `paper/math/` | 3 | check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. |
+| `paper/physics/` | 3 | check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. |
 | `python/rustkernel/` | 1 | Rust port of the DSSSpec multiple-shooting residual F(z) (spec_long.make_long variant with spec_c.freeze_steps step counts). |
 | `solver/` | 110 | DSS solver (Python side) |
 | `solver/basics/` | 8 | Symbolic checks of the large-D structure of the DSS equations (#1086, notes/LARGE_D_BASICS.md). |
@@ -440,7 +443,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/lowd_sonic/` | 5 | Sideways marching on warped curves through the sonic valley of the low-D states (notes/LOW_D_SONIC.md). |
 | `solver/matter/` | 145 | Every published value of matter/published_values.csv against ours, in matter/published_compare.csv. |
 | `solver/matter/ellrs/src/` | 7 | ellrs: block 12 (horizon) of the l = 1 mode matrix in double-double, ell_ddm.DDEll's discrete operator in Rust (#1102). |
-| `solver/newmath/` | 28 | center.py: the center series of an echoing solution at D = infinity on a grid in theta, with the plane curve built from it (#1326). |
+| `solver/newmath/` | 39 | center.py: the center series of an echoing solution at D = infinity on a grid in theta, with the plane curve built from it (#1326). |
 | `solver/proof/` | 245 | The amplitude expansion with the harmonics truncated at \|mu\| <= M (the analogue of the M-harmonic lateral model), to measure order by order how much the … |
 | `solver/proof/capd_check/` | 3 | capd_check: an independent CAPD check of the M = 1 certificate |
 | `solver/proof/capd_flow/` | 7 | Start sets of capd_flow for the point certificate's path at M harmonics, and the certified state further along the start ray that a run's first leg is … |
