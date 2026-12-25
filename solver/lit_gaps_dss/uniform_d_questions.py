@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""d_uniform_questions.py: the two open questions of #1128 (notes/D_UNIFORM_QUESTIONS.md).
+"""uniform_d_questions.py: the two open questions of #1128 (notes/D_UNIFORM_QUESTIONS.md).
 
-    d_uniform_questions.py q3 [--mutate=rt_n2|s_sign|s_degree]    sympy, exact; about 1 minute, under ulimit -v 4500000
-    d_uniform_questions.py q4 [--mutate=jll_flat|rescale_flat]    stored tables only; seconds
+    uniform_d_questions.py q3 [--mutate=rt_n2|s_sign|s_degree]    sympy, exact; about 1 minute, under ulimit -v 4500000
+    uniform_d_questions.py q4 [--mutate=jll_flat|rescale_flat]    stored tables only; seconds
 
 q3 compares four systems on the points of the note's table, each read from the code that holds it:
   S    form S (hp/src/form_s.rs, module comment): E1, E3, E4, E5 below, checked against solver/lit_gaps_dss/mc_check.py's
