@@ -119,3 +119,4 @@ import DSS.NKWeighted
 import DSS.NKAlgebra
 import DSS.NKOps
 import DSS.NKMult
+import DSS.NKMap
