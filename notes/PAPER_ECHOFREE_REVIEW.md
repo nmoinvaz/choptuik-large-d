@@ -194,9 +194,35 @@ growing rates if it is counted. The text should say "apart from the rate 1, whic
 **18. Lines 282 to 284. Unclear.** "The first five" are rows 0 to 4. Row 5 of Table 2 was not in that comparison. My
 values confirm all six rows, and agree with the second method to all its printed digits (14 or more).
 
-**19. Lines 310, 311: "It is not derived". A suggestion.** Most of the factor can be derived. In Step 5 the first
-order in z enters through a_1, a_2, a_3 with the coefficients (2 - k^2)/3, 1 and 1 - k^2 times z_omega. So the next
-term is (alpha + beta k^2)/(k sqrt n) with two numbers alpha and beta. Only the ratio beta/alpha = -1/2 is read off.
+**19. Lines 310, 311: "It is not derived". It can be derived, to first order.** Put y = 1 + w = nu^(-1/4) s and
+1 - psi = nu^(1/4) u with nu = n/k^2. Then (2.3) becomes u' = F (1 + (k/sqrt n)(2s/u + (1/kappa)/u^2) + second order), with
+F = (su - 1)/u^2 and 1/kappa = (1 - k^2)/k^2. So to first order theta = (k/sqrt n)(A + B/kappa) with two numbers A and B
+that depend on nothing. For 1/kappa = -1/2 the first order is only a change of variables, u -> u + e T and s -> s + e xi with
+
+    T = -1/(2u) + (5/4) s - (1/2) s^2 u + (1/4) u^3,    xi = -s^3/4,    e = k/sqrt n.
+
+Both are real, keep the slow curve su = 1 far from the tip, and change sign once more than u and s under s -> is, u -> -iu.
+So ln(u_c - u_1) changes only by real multiples of s^6, s^2, s^-2 and so on, with no constant, and no angle is left over.
+Hence A - B/2 = 0, and
+
+    theta = 2A (1 - k^2/2)/(k sqrt n) to first order, b = 2A.
+
+From the tip in double precision A = 0.4551361 and B = 0.9102722, computed separately (`paper_review_factor.py`, which also
+checks the identity by computer algebra; `--mutate` takes 1/kappa = -1/3 and exits 1). This b agrees with the slope of the
+phase in finding 5. The size of the rest, O(1/(nk^2)), is still numerical: I did not bound the second order.
+
+```diff
+-\emph{The next term.} Numerically $\theta=b\,(1-\frac{k^2}2)/(k\sqrt n)+O(1/(nk^2))$ with $b=0.9103$. The factor
+-$1-\frac{k^2}2$ is read off computed values at $k\to0$ and $k\to1$. It is not derived.
++\emph{The next term.} With $1+w=\nu^{-1/4}s$, $1-\psi=\nu^{1/4}u$ and $\nu=n/k^2$, \eqref{eq:planar} is
++\[
++  u'=\frac{su-1}{u^2}\Bigl(1+\frac k{\sqrt n}\Bigl(\frac{2s}u+\frac1{\kappa u^2}\Bigr)+\dots\Bigr),\qquad
++  \frac1\kappa=\frac{1-k^2}{k^2}.
++\]
++So to first order $\theta=\frac k{\sqrt n}(A+\frac B\kappa)$ with two numbers $A$ and $B$. At $\frac1\kappa=-\frac12$ the first order is
++a change of the variables $s$, $u$ by real polynomials in $s$, $u$, $\frac1u$, and it turns no angle. So $B=2A$ and
++$\theta\approx b\,(1-\frac{k^2}2)/(k\sqrt n)$ with $b=2A=0.91027$, a computed number. The rest is numerically $O(1/(nk^2))$.
+```
 
 ### Earlier work
 
@@ -278,7 +304,7 @@ much smaller than the other labels.
 |---|---|---|
 | Theorem 1, D = 4, 5 | proved as written | hand; exact R_l |
 | Theorem 1, D = 6 | proved as written | hand |
-| Theorem 1, 7 <= D <= 1002 | proved with a fix (6, 7) | own ball program, BALLSTATUS |
+| Theorem 1, 7 <= D <= 1002 | proved with a fix (6, 7) | own ball program, every n from 5 to 1000 |
 | Theorem 1, D >= 998 | proved with a fix (3, 11, 12) | own ball program, TIPSTATUS |
 | Theorem 2 | proved with a fix (13) | hand |
 | Theorem 3(a) | proved with a fix (25) | hand; symbolic |
@@ -308,10 +334,10 @@ All from my own programs, on the Mac and on dh610. Each program has a planted fa
 | members at D = infinity (Figure 1) | l. 120 | nk^2/2 = 0.5, 1.316289, 2.216529, 3.152698, 4.107818, 5.074258 | right |
 | zeros of S(n) | l. 320 | 4, 6.109773852, 8.167782495, 10.205442178 | right |
 | those zeros are not exceptions of Theorem 3(b) | l. 320 | the two solutions at k = 1 differ at all four | right |
-| signs of S(n) by n mod 4 | l. 245 | BALLSIGNS | right |
+| signs of S(n) by n mod 4 | l. 245 | + for n = 0, 3 and - for n = 1, 2 mod 4 at every n from 5 to 1000 | right |
 | bounds 2.249 and 1.383 | l. 498 | 2.247862 and 1.383050 | finding 6 |
 | Theta - pi/4 = -0.0452 at n = 1000 | l. 715 | -0.045231 | right |
-| b = 0.91026 | l. 119, 310, 715 | 0.910272 | finding 5 |
+| b = 0.91026 | l. 119, 310, 715 | 0.910272, by two computations | finding 5 |
 | 0.2685 on the ray | l. 685, 691 | 0.2004 in 128 pieces | right, not sharp |
 | 24.53, 9.08, 84.6, 0.3057, 0.5742 | l. 685-710 | 24.5735, 9.0991, 84.571, 0.3066, 0.5751 | finding 3 |
 | 0.575, 0.0465, 0.31, 0.2, 1.25, 36.8, 91.0 | l. 705-709 | 0.5723, 0.04725, 0.3069, 0.1931, 1.2291, 35.66, 92.59 | right |
@@ -320,7 +346,7 @@ All from my own programs, on the Mac and on dh610. Each program has a planted fa
 | a horizon beyond the cone in D = 4, 5, 7, 12, 16 | l. 308 | a^2 blows up at 1.21 to 4.46 times the cone's x in 17 members | right |
 
 **The second program for dimensions 7 to 1002** is `paper_review_balls.py`. It has the hypotheses of Proposition C.1
-but counts the products by labels, one by one, and compares a_1 to a_14 with exact fractions. BALLTEXT
+but counts the products by labels, one by one, and compares a_1 to a_14 with exact fractions. All 996 cases n = 5 to 1000 pass, with the paper's signs: the bound is at most 2.247862 in the first case and 1.383050 in the other two, both at n = 1000. The table is `paper_review_balls.csv` (2.3 hours of one core, dh610). Controls that exit 1: n = 4 (a_J is not separated from 0); `--mutate sign`, a wrong sign in the recursion, stopped by the exact fractions; `--mutate coef` and `--mutate short`, stopped by the induction.
 
 **The second program for D >= 998** is `paper_review_tip.py`. On the ray it steps from midpoints with Cauchy's
 remainder. For the sector it needs one value of eps only: the solution is bounded on the edge of G for every eps in
