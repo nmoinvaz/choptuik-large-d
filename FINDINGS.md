@@ -2,12 +2,13 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 633 result · 91 negative · 115 correction · 8 retraction · 58 superseded
+59 discovery · 633 result · 91 negative · 115 correction · 8 retraction · 58 superseded
 
 ## Discovery
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1047"></a>F1047 | 2026-12-25 | As D -> infinity at fixed t and r^2/(2(D - 2)), the spherically symmetric Einstein-scalar equations become the motion of a curve in the plane dX^2 - dT^2 with normal speed equal to its curvature: the scaled scalar is the tangent's rapidity, proper time the arc length, r^2 the time of the motion. An echoing solution is a curve that repeats itself at the scale e^-Delta. | checked symbolically | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f549"></a>F549 | 2026-12-11 | At D 3.010875 the tilted Newton step at M 384 fails by amplification: its weakest Jacobian direction is a top-order p1 harmonic (k 373, sigma 5.21e-7, against 7.25e-7 and k 63 at M 320), and 0.60 of the step lies in the 8 weakest directions, whose p1 energy is 0.61 at k >= 0.9 M. F carries only 0.015 of its p1 energy there. At M 320 the same rule reads MIXED. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f544"></a>F544 | 2026-12-11 | At D 3.0220 the smallest singular value of the Jacobian falls smoothly with M, 2.24e-7 at M 192 to 1.38e-7 at M 384, then drops 48x to 2.88e-9 at M 512. The M 512 weak vectors are odd centre-block modes in mid-spectrum, not at the band edge as below. The M 512 state is a resample with \|F\|_2 4.4e-4, so operator against state is open. | numerical evidence | lowD | [#1217](https://github.com/nmoinvaz/choptuik-large-d/issues/1217) |
 | <a id="f458"></a>F458 | 2026-12-05 | The full form S system has no fold at the order-130 wall W = 259.9033: direct solves at D 259.903 (3e-4 below W) and 259.0 match the ladder's prediction to 2.0e-22 (bars 8e-20), and the weakest Delta-carrying singular value stays at 1.39 and 0.99 times D 255.055's, where a fold would give 0.006-0.016; not covered: the last 3e-4 below W and fold structures outside the 6 weakest modes | numerical evidence | Delta(D) large D | [#1177](https://github.com/nmoinvaz/choptuik-large-d/issues/1177) |
