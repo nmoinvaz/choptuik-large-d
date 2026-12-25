@@ -1,4 +1,4 @@
-# GOOD_LINES_REVIEW: a review of GOOD_LINES.md (#1326)
+# GOOD_LINES_REVIEW: a review of GOOD_LINES.md, and where an ingoing ray would close (#1326)
 
 A review of [GOOD_LINES.md](GOOD_LINES.md) at 23d3f80cf and of `hp/good_lines.py`, written 2026-12-24 by Claude
 (Anthropic) under Nathan Moinvaziri's direction. The reviewer did not write the note and is a Claude session like its
@@ -6,75 +6,55 @@ author. Status words as in [AGENTS.md](../AGENTS.md). The note and its program a
 
 ## Verdict
 
-The statement is true (*proved*, by an argument written before the note's proof was read). The note's proof is right
-apart from one unstated step, and its family is a smooth coordinate system with $`\partial x/\partial x_0 \gt 0`$
-(*proved*), which the note does not claim. A second program finds the same lines (*numerical evidence*). A PASS of
-`good_lines.py` covers only the lines it samples, inside the state's nodes, not the whole region.
+- The statement is true (*proved*, before the note's proof was read). The note's proof is right apart from one unstated
+  step. Its family is a smooth coordinate system, $`\partial x/\partial x_0 \gt 0`$ (*proved*), which the note does not
+  claim. A second program finds the same lines. A PASS of `good_lines.py` covers only the lines it samples.
+- No state read has a closed ingoing ray, and no form that passes a test on hidden points sends either solution to one
+  above D = 3 (*numerical evidence*). For the first solution the states reach D 3.0088. For the second they stop at D 7,
+  and a straight line in 1/(D−2), which fails that test on the first solution, puts a closed ray at D 3.55 to 3.75.
 
 ## 1. The statement, proved directly
 
-$`c \gt 0`$ is smooth, $`c(\theta,1)=1`$, and $`P_\lambda(x_0)`$ is the value at $`\theta = 2\pi`$ of
-$`\omega x_\theta = x-\lambda c`$ from $`x_0`$. $`P_\lambda`$ rises strictly with $`x_0`$ and falls strictly with
-$`\lambda`$. A ray that reaches $`x=0`$ counts as $`P_1 \lt x_0`$.
+$`c \gt 0`$ is smooth, $`c(\theta,1)=1`$, and $`P_\lambda(x_0)`$ is $`x`$ at $`\theta = 2\pi`$ for
+$`\omega x_\theta = x-\lambda c`$ from $`x_0`$, rising with $`x_0`$ and falling with $`\lambda`$.
 
 **Pointwise form.** A closed line with $`x-c \lt \omega x_\theta \lt x+c`$ passes through $`(0,x_0)`$,
 $`0 \lt x_0 \lt 1`$, if and only if $`P_1(x_0) \lt x_0`$. Only if: the ingoing ray from that point stays below the line,
-whose slope is larger wherever they meet, so after one period it is below $`x_0`$. If:
-$`P_0(x_0) = x_0 e^{2\pi/\omega} \gt x_0`$, and for $`0 \lt \lambda \lt 1`$ the field points down at $`x=0`$ and up at
-$`x=1`$, so an exit is never undone. One $`\lambda`$ in $`(0,1)`$ therefore closes the line.
-
-$`P_1(x)-x`$ is negative near 0 and can change sign only at a closed ingoing ray. So there is no closed ray exactly
-when every point lies on such a line. This needs neither filling nor non-crossing for "only if".
+whose slope is larger wherever they meet. If: $`P_0(x_0) = x_0 e^{2\pi/\omega} \gt x_0`$, and for
+$`0 \lt \lambda \lt 1`$ the field points down at $`x=0`$ and up at $`x=1`$, so an exit is never undone. One $`\lambda`$
+in $`(0,1)`$ therefore closes the line. $`P_1(x)-x`$ is negative near 0 and changes sign only at a closed ingoing ray,
+so there is no closed ray exactly when every point lies on such a line.
 
 **Coordinates.** With no closed ray, $`\partial P_\lambda/\partial\lambda \lt 0`$ makes $`\lambda(x_0)`$ smooth,
 with $`\lambda(0)=0`$, $`\lambda(1)=1`$. The derivative $`y = \partial x/\partial x_0`$ solves
+$`\omega y_\theta = (1-\lambda c_x)\,y - \lambda'(x_0)\,c`$ with $`y(0)=y(2\pi)=1`$. If $`\lambda' = 0`$, $`y`$ is an
+exponential. Otherwise all zeros of $`y`$ cross in the same direction, which a periodic function cannot do. So
+$`y \gt 0`$: a diffeomorphism of the strip. $`\lambda`$ need not rise (for $`c`$ of $`x`$ alone it is $`x/c`$).
 
-```math
-\omega y_\theta = (1-\lambda c_x)\,y - \lambda'(x_0)\,c, \qquad y(0)=y(2\pi)=1 .
-```
-
-If $`\lambda' = 0`$, $`y`$ is an exponential. Otherwise all zeros of $`y`$ cross in the same direction, which a
-periodic function cannot do. So $`y \gt 0`$, and $`(\theta,x_0) \to (\theta,x)`$ is a diffeomorphism of the strip.
-
-**$`\lambda`$ is not monotone.** For $`c`$ independent of $`\theta`$ the lines are $`x`$ = const, $`\lambda = x/c(x)`$,
-which need not rise. So $`\lambda`$ is not a coordinate, and lines may share it. It rises on the solved fields below.
-
-**Half period, horizon.** $`c`$ has period $`\pi`$. The return map over $`2\pi`$ is that over $`\pi`$ applied twice,
-with the same fixed points, so the lines have period $`\pi`$. $`P_1(1)=1`$ with slope
-$`\exp((2\pi/\omega)(1-\langle c_x(\cdot,1)\rangle))`$: no closed ray inside forces $`\langle c_x(\cdot,1)\rangle \le 1`$.
+**Half period, horizon.** $`c`$ has period $`\pi`$ and the return map over $`2\pi`$ is that over $`\pi`$ twice, so the
+lines have period $`\pi`$. $`P_1(1)=1`$ with slope $`\exp((2\pi/\omega)(1-\langle c_x(\cdot,1)\rangle))`$, so no closed
+ray inside forces $`\langle c_x(\cdot,1)\rangle \le 1`$.
 
 ## 2. The note's proof, line by line
 
-| the note | finding |
-|---|---|
-| only if: maximum of the line label on the ray, then tangency | right; uses filling and non-crossing, which section 1 does not need |
-| $`x=0`$ is fallen, $`x=1`$ risen; $`P_0 = e^\Delta x_0`$ | right for $`0 \lt \lambda \lt 1`$, with $`\Delta = 2\pi/\omega`$ |
-| $`\lambda=1`$ falls because $`P_1-x_0`$ is continuous while the ray stays above 0 | one step unstated: the surviving starts form an interval $`(a,1)`$, and $`P_1 \to 0`$ at $`a`$, so the sign is negative there |
-| one $`\lambda`$ per point, no crossing | right |
-| $`\partial P_\lambda/\partial\lambda \lt 0`$ makes $`\lambda(x_0)`$ smooth | right; it does not give $`\partial x/\partial x_0 \gt 0`$ (section 1 does) |
-| the two factors on a line; they vanish only at the horizon | right |
-| the center, the horizon, the limit $`\lambda \to 1`$ | right |
+Every step is right (sides, one $`\lambda`$ per point, no crossing, smoothness, the factors on a line, center, horizon).
+Two remarks. (a) "Only if" uses filling and non-crossing, which section 1 does not need. (b) At $`\lambda=1`$ one step
+is unstated: the surviving starts form an interval $`(a,1)`$ with $`P_1 \to 0`$ at $`a`$, so $`P_1-x_0 \lt 0`$ there.
 
 ## 3. `hp/good_lines.py`
 
-1. `fine` pads the spectrum without halving mode $`M/2`$. On the second solution at D 7.5 (M 64) the refined $`c`$
-   misses its own data by 5.0×10⁻⁶, that mode's amplitude (halved: 4.4×10⁻¹⁶). No result depends on it.
-2. The $`P_1`$ test and the lines start only in $`[1.35\,\xi_0, 0.8\,\xi_{end}]`$: $`x_0`$ from 0.047 to 0.56 for that
-   solution. A PASS says nothing near the center or the horizon.
-3. $`\lambda`$ is bisected in $`[0,1]`$. With a closed ray inside, a line needing $`\lambda \gt 1`$ (here 1.0009) comes
-   out unclosed (miss 2.5×10⁻³). The FAIL is right; the printed `1.000` is the cap.
-4. Linear interpolation of $`c`$ in $`x`$ is its error against the second program: a ten times finer grid lowers the
-   difference about a hundredfold, far below the margins.
-5. No `--mutate` makes "none cross" fail. Curves leaving the data are dropped; only the printed count shows it.
+1. `fine` pads the spectrum without halving mode $`M/2`$: on the second solution at D 7.5 (M 64) the refined $`c`$
+   misses its own data by 5.0×10⁻⁶ (halved: 4.4×10⁻¹⁶). No result depends on it.
+2. The lines start only in $`[1.35\,\xi_0, 0.8\,\xi_{end}]`$: $`x_0`$ from 0.047 to 0.56 for that solution.
+3. No `--mutate` makes "none cross" fail, and curves leaving the data are dropped.
 
-The note's row "second solution, D 7.5, M 96" names no state file, and I found no such state in the raw data. The M 64
-state of `I1326-dh370/scan`, converted to form A, gives 0.0568 and 0.2182 against the note's 0.0567 and 0.2183.
+The note's "second solution, D 7.5, M 96" names no state. The M 64 one of `I1326-dh370/scan`, converted to form A, gives
+0.0568 and 0.2182 against the note's 0.0567 and 0.2183.
 
 ## 4. A second program: `hp/good_lines_col.py`
 
 It solves for $`x`$ at $`2M+1`$ angles and $`\lambda`$ together by Newton, with a Fourier derivative and a cubic spline
-in $`x`$. It shares with `good_lines.py` numpy, the field files (made by its `made` and `read`) and the tilt formula
-$`X = \xi + 16 s^2 (1-s)^2 h`$, copied. Differences are the largest over 24 lines.
+in $`x`$. It shares with `good_lines.py` numpy, its field files and its tilt formula. Differences over 24 lines:
 
 | field | least margin, $`x`$ = const | on the lines | $`\lambda`$ | difference in $`\lambda`$ | in $`x/x_0`$ | $`\lambda`$, fine grid |
 |---|---|---|---|---|---|---|
@@ -84,32 +64,65 @@ $`X = \xi + 16 s^2 (1-s)^2 h`$, copied. Differences are the largest over 24 line
 | first solution, D 7.5, M 96 | 0.111 | 0.187 | 0.024 to 0.814 | 9.6×10⁻⁷ | 1.2×10⁻⁶ | not run |
 | made, closed ray inside | −10.0 | −3.3 | up to 1.0009 | 9.2×10⁻⁴ | 4.2×10⁻³ | not run |
 
-On the planted field its own errors are 1.5×10⁻¹⁰ in $`\lambda`$ and 9.6×10⁻¹¹ in $`x/x_0`$. The least
-$`\partial x/\partial x_0`$ is 0.67 or more (0.21 on the closed-ray field). An ingoing ray integrated by scipy from six
-starts falls exactly where $`\lambda \lt 1`$ (5 of 6 on the closed-ray field). Controls, each exit 1: `--mutate=half`
-(field shifted by a half period), `sign` ($`\lambda`$ negated), `coarse` (9 angles).
+Own errors on the planted field: 1.5×10⁻¹⁰ in $`\lambda`$. The differences are `good_lines.py`'s linear interpolation in
+$`x`$. Least $`\partial x/\partial x_0`$: 0.67 (0.21, closed ray). Controls, exit 1: `--mutate=half`, `sign`, `coarse`.
 
 ## 5. Literature
 
-- Gundlach and Martín-García, gr-qc/0306001, Sec. III.B (ar5iv text): "If the sign of $`A`$ changes with $`\tau`$ along
-  a DSS line, the line can be moved (“straightened out”) until $`A`$ is either strictly positive, strictly negative or
-  zero for all $`\tau`$. In the following we always assume that the spacetime is covered by one global coordinate patch
-  with this property. This can always be done". The closest statement found: no proof, criterion or family.
-- Martín-García and Gundlach, gr-qc/0304070, Sec. II: "We also make all SSHs into lines of constant $`x`$ where
-  $`A=0`$", and in the 4D solution "the $`x`$ lines are at first timelike". A closed ingoing ray is an SSH.
+- Gundlach and Martín-García, gr-qc/0306001, III.B (ar5iv): "If the sign of $`A`$ changes with $`\tau`$ along a DSS
+  line, the line can be moved (“straightened out”) until $`A`$ is either strictly positive, strictly negative or zero
+  for all $`\tau`$. [...] This can always be done". The closest statement found: no proof, criterion or family.
+- Martín-García and Gundlach, gr-qc/0304070, II: "We also make all SSHs into lines of constant $`x`$ where $`A=0`$".
 - Minguzzi, arXiv:1603.08190, Lemma 2.8: a chronology class's future boundary "is closed, achronal, and generated by
-  future lightlike rays" (the classes are Carter's). Null rays bounding closed timelike curves is classical causality.
-- Dirmeier, arXiv:1103.5960: on a conformally flat cylinder, the causal character of the closed direction of the flat
-  metric decides the step of the causal ladder.
-- Wikipedia, *Taut foliation*: a Reeb component "would act like a 'dead-end' from which a transverse curve could never
-  escape". Closed lines across the ingoing rays are closed transversals, and a closed ray is the obstruction.
+  future lightlike rays". Dirmeier, arXiv:1103.5960, treats closed causal curves on a conformally flat cylinder.
+  Wikipedia, *Taut foliation*: a Reeb component is "like a 'dead-end' from which a transverse curve could never escape".
 
-Not read: S. E. Goodman, *Closed leaves in foliations of codimension one*, Comment. Math. Helv. 50 (1975) 383 (EuDML
-record only). The mathematics is classical: return maps, the implicit function theorem, closed transversals. The family
-and the criterion for self-similar collapse were not found in these sources, which is not a claim that they are new. The
-Gundlach and Martín-García passages belong in [LIT_REVIEW.md](LIT_REVIEW.md), which this review does not edit.
+The mathematics is classical (return maps, implicit function theorem, closed transversals). The family and criterion for
+self-similar collapse were not found in these sources, which is not a claim that they are new. Not read: Goodman,
+Comment. Math. Helv. 50 (1975) 383. The relativity passages belong in [LIT_REVIEW.md](LIT_REVIEW.md), not edited here.
 
-## 6. Proposed diffs
+## 6. Where an ingoing ray would close
+
+$`P_1`$ is now over one period $`\pi`$ of $`c`$. $`P_1/x_0 \to 1`$ at the horizon, so its supremum says nothing. The
+measure is the drop $`\ln[x_0(1-P_1)/((1-x_0)P_1)]`$, least over $`x_0`$ and eight phases: a ray closes iff it is
+$`\le 0`$. At the horizon $`(1-P_1)/(1-x_0) \to e^{\pi\kappa/\omega}`$ ("ratio"),
+$`\kappa = 1-(D-3)\langle a_h^2-1\rangle`$. The drop is least there in every state. `hp/ingoing_ray.py` (made fields:
+$`P_1`$ off by 3.5×10⁻¹⁴) writes `hp/data/ingoing_ray.csv`; "max" is the largest $`P_1/x_0`$, at $`x_0 = 0.999`$.
+
+| D, first | κ | drop | ratio | max | D, second | κ | drop | ratio | max |
+|---|---|---|---|---|---|---|---|---|---|
+| 100 | 0.934 | 0.815 | 2.259 | 0.99874 | 80 | 0.863 | 0.735 | 2.085 | 0.99891 |
+| 30.07 | 0.826 | 0.812 | 2.252 | 0.99875 | 44 | 0.783 | 0.732 | 2.079 | 0.99892 |
+| 10 | 0.680 | 0.857 | 2.357 | 0.99864 | 36 | 0.751 | 0.732 | 2.080 | 0.99892 |
+| 6 | 0.627 | 0.943 | 2.568 | 0.99843 | 12 | 0.544 | 0.789 | 2.202 | 0.99880 |
+| 4 | 0.614 | 1.058 | 2.879 | 0.99812 | 10 | 0.507 | 0.819 | 2.267 | 0.99873 |
+| 3.5 | 0.625 | 1.070 | 2.915 | 0.99809 | 8 | 0.462 | 0.870 | 2.387 | 0.99861 |
+| 3.2 | 0.649 | 1.005 | 2.731 | 0.99827 | 7.5 | 0.449 | 0.890 | 2.434 | 0.99857 |
+| 3.05 | 0.688 | 0.854 | 2.350 | 0.99865 | 7 | 0.435 | 0.913 | 2.492 | 0.99851 |
+| 3.02 | 0.708 | 0.780 | 2.181 | 0.99882 | | | | | |
+| 3.0088 | 0.721 | 0.738 | 2.092 | 0.99891 | | | | | |
+
+Errors, as largest changes: 4.2×10⁻¹¹ in the drop over $`x_0 \le 0.9`$ (fewer nodes, more points and steps); 3.9×10⁻⁸ at
+the horizon between truncations M. No D 40 state was read. The second solution at D 6.75 and 6.375 (M 48) is left out:
+$`c`$ from neighboring nodes differs by 1.0×10⁻⁴ and 2.8×10⁻⁴, above a bar set after the first such states were read.
+
+**Toward D = 3.** Each form is fitted to a solution's five lowest D, with all five and with each left out
+(`hp/data/plot_ingoing_ray.py`, figure `hp/data/ingoing_ray.svg`). The test fits the first solution at D 7 to 30 and
+compares κ at D 3.2 to 4; its bar, 0.2, was chosen after the numbers were seen. Ranges are spreads, not error bounds.
+
+| form | test miss | κ at D 3, first | drop at D 3, first | κ at D 3, second | drop at D 3, second |
+|---|---|---|---|---|---|
+| linear in D | 0.060 | 0.715 to 0.727 | 0.717 to 0.755 | 0.342 to 0.357 | 0.983 to 1.028 |
+| quadratic in D | 0.067 | 0.728 to 0.735 | 0.700 to 0.713 | 0.296 to 0.310 | 1.114 to 1.201 |
+| linear in ln(D−2) | 0.176 | 0.716 to 0.727 | 0.716 to 0.752 | 0.179 to 0.187 | 1.172 to 1.228 |
+| quadratic in ln(D−2) | 0.089 | 0.728 to 0.735 | 0.699 to 0.712 | 0.237 to 0.244 | 1.570 to 1.638 |
+| linear in 1/(D−2), fails | 0.835 | 0.717 to 0.728 | 0.715 to 0.749 | −0.493 to −0.347 | 1.892 to 1.920 |
+
+The first solution's $`\kappa`$ rises again toward D = 3: $`\langle a_h^2-1\rangle`$ grows to 31.5 at D 3.0088, and
+$`(D-3)\langle a_h^2-1\rangle`$ stays near 0.28. The second's $`\kappa`$ falls all the way down to D 7, and its drop
+rises only because $`\Delta`$ grows. So the second solution is weakly decided; states below D 7 would decide more.
+
+## 7. Proposed diffs
 
 `hp/good_lines.py`: halve the highest mode, and let the ordering test fail (run on a copy: patch and second solution
 PASS as before, `--mutate=cross` FAIL, exit 1):
@@ -124,10 +137,14 @@ PASS as before, `--mutate=cross` FAIL, exit 1):
 +        P[:, [40, 41]] = P[:, [41, 40]]
 ```
 
-`notes/GOOD_LINES.md`: end the proof with "$`\partial x/\partial x_0 \gt 0`$, and $`\lambda`$ need not be monotone in
-$`x_0`$ (GOOD_LINES_REVIEW.md 1)". In Check, add that `good_lines.py` samples starts inside the state's nodes only, so
-it says nothing near the center or the horizon, and name the state file.
+`notes/GOOD_LINES.md`: end the proof with "$`\partial x/\partial x_0 \gt 0`$; $`\lambda`$ need not be monotone
+(GOOD_LINES_REVIEW.md 1)". In Check, name the state file and say that only starts inside its nodes are sampled.
 
 ## Reproduce
 
-Part 1's commands and their exit codes are in `hp/good_lines_col.py`'s docstring.
+Part 1: `good_lines_col.py`'s docstring. Section 6, from `hp/`, with the clone in `../../choptuik-large-d-raw`
+(`git clone https://github.com/nmoinvaz/choptuik-large-d-raw`):
+
+    python3 ingoing_ray.py planted                          # 0; with --mutate=k or --mutate=sign: 1
+    python3 ingoing_ray.py table ../../choptuik-large-d-raw # 0; `state` with --mutate=node, kappa or slope: 1
+    python3 data/plot_ingoing_ray.py                        # 0; with --mutate=low or --mutate=line: 1
