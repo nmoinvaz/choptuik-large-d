@@ -4,7 +4,7 @@
 A state is a series in v = u/(u + a), a = 4 r s0 with s0 of the separable solution, solved by ladder_newton
 (ladder_newton.cpp, which holds its build line).  Nothing of the two conditions of ladder_law.py or ladder_law_tail.py
 enters a start or a solve; leap numbers its result by one of them.  Commands that solve need --exe=FILE, the built
-ladder_newton.  OUT is a folder of states.
+ladder_newton, and take --threads=T and --tol=1e-20.  OUT is a folder of states.
 
     seed RAW OUT M J [n ...]      states OUT/nN.txt from s1..s4.json and s5..s7.npz of RAW (floating point, then solved)
     walk OUT n0 n1 M [--m=17] [--points=8] [--r=0.8] [--stay]
@@ -173,14 +173,25 @@ def growth(out, ns, M, Gs):
 def solve(src, dst, hold=0):
     t = time.time()
     r = subprocess.run(
-        ["nice", "-n", "10", EXE, src, dst + ".part", str(hold), OPT.get("threads", "1"), "24"],
+        [
+            "nice",
+            "-n",
+            "10",
+            EXE,
+            src,
+            dst + ".part",
+            str(hold),
+            OPT.get("threads", "1"),
+            "24",
+            OPT.get("tol", "1e-20"),
+        ],
         capture_output=True,
         text=True,
     )
     out = r.stdout.strip().splitlines()
     print(
         "\n".join("   " + s for s in out[-4 if r.returncode == 0 else -14 :]),
-        f"\n   {len(out)} steps, {time.time() - t:.0f} s, exit {r.returncode}",
+        f"\n   {sum(x.startswith('it ') for x in out)} steps, {time.time() - t:.0f} s, exit {r.returncode}",
         flush=True,
     )
     if r.returncode == 0:
