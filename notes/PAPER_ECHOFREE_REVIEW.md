@@ -14,6 +14,29 @@ the proof stands with the right ones (3). Figure 2 does not show what its captio
 in the last digit or rounded the wrong way (5, 6). The gaps (7 to 13) are closed by the sentences given here. One
 paper is missing that is closer in method than any that is cited (22).
 
+## Numbers then and now
+
+The report uses the numbers of the one-column draft it read. The two-column paper counts theorems, propositions, lemmas
+and the remark in one sequence, and has Roman section and table numbers. The labels in `main.tex` did not change.
+
+| Then | Now |
+|---|---|
+| Sections 1, 1.3, 2, 3, 4 | I, I C, II, III, IV |
+| Appendices A to F | the same |
+| Theorems 1, 2, 3 | the same |
+| Proposition 2.1 | Proposition 4 |
+| Lemma A.1, Lemma A.2, Proposition A.3 | Lemma 5, Lemma 6, Proposition 7 |
+| Proposition B.1 | Proposition 8 |
+| Proposition C.1 | Proposition 9 |
+| Lemma D.1, Lemma D.2, Remark D.3 | Lemma 10, Lemma 11, Remark 12 |
+| Lemma E.1, Proposition E.2 | Lemma 13, Proposition 14 |
+| Equations (1.1) to (1.4) | (1) to (4) |
+| Equations (2.1) to (2.3) | (5) to (7) |
+| Equations (3.1) to (3.5) | (8) to (12) |
+| Equations (A.1), (B.1), ... (E.4) | (A1), (B1), ... (E4) |
+| Tables 1, 2 | Tables I, II |
+| Figures 1, 2, 3 | the same |
+
 ## Findings
 
 Grades: *wrong* (the printed statement is false), *gap* (true, but the text does not prove it), *unclear*, *typo*.
