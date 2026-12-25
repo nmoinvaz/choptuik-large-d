@@ -12,8 +12,8 @@ about 1e10; --hq=1 takes the center block's and Delta's columns in quad above M 
 --hq=2 is ladder_solve.py's own Jacobian.
 
 A step is Newton's, damped until the next one from the same factors is shorter (Deuflhard's natural test). The end is
-max |F| <= --tol, or a full step below 1e-10. The record also has the gain (Delta's first-order change per unit of |F|),
-the change of the residual under 300 more horizon terms and 40 more center terms, times the gain, and whether it solved.
+max |F| <= --tol, or a full step below 1e-10. The record also has the gain (the sum of
+|dDelta/dF|), Delta's first-order change under 300 more horizon terms and under 40 more center terms, and whether it solved.
 --ks=0 takes 704 up to M 48 and 1100 above.
 
 One record per solve in OUTDIR/s3.jsonl and the state in OUTDIR/D<D>_M<M>_k<kf>.npz. --mutate=sign flips every step
@@ -107,13 +107,14 @@ def record(c, z, nF, lu, meta, ks, kc, threads):
     """gain, Delta and the two series' changes"""
     e = np.zeros(c.L)
     e[-1] = 1.0
-    gain = float(np.abs(np.asarray(lu.solve(C(e), C(0 * e), transpose=True)[0])).sum())
+    g = np.asarray(lu.solve(C(e), C(0 * e), transpose=True)[0])
+    gain = float(np.abs(g).sum())
     F0 = [np.asarray(q) for q in c.F(z)]
     trunc = {}
     for name, ks1, kc1 in (("ks+300", ks + 300, kc), ("kc+40", ks, kc + 40)):
         c1 = setup(dict(meta, kc=kc1), c.D_str, c.kw["kfreeze"], ks1, kc1, threads, z[0])
         F1 = [np.asarray(q) for q in c1.F(z)]
-        trunc[name] = gain * float(np.abs(sum(a - b for a, b in zip(F1, F0))).max())
+        trunc[name] = float(abs(g @ sum(a - b for a, b in zip(F1, F0))))      # Delta's first-order change
     with mp.workdps(60):
         D_str = mp.nstr(mp.fsum(mp.mpf(float(q[-1])) for q in z), 40)
     p = z[0][:c.M] * np.sqrt(c.n)

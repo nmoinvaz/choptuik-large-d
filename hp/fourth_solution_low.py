@@ -33,6 +33,13 @@ grade), which checks the equations and is no second value, and "value" otherwise
 --bar (1e-7) from the polynomial in 1/(D-2) through its neighbours' (the ends are not checked), when the two forms
 differ by more than --overlap (1e-9) at a shared D whose RT row is a value, or, with --check, when the rebuilt rows
 differ from the file. --mutate=bump adds 1e-6 to the middle row and must fail.
+
+`table --records=jsonl --solution=3` reads another layout: every RAW/runs/*/s3.jsonl (third_s3.py) and RAW/rt/rt.jsonl
+(third_s3_rt.py), for the third solution below D 14 (#1326, data/points_1326s3.csv). A D's row is its solve with the highest
+t points M, then free harmonics kf. error is the largest change among its checks: the solve with the next lower kf at that
+M, the best solve at each other M, RT against Gundlach's form, and the change of Delta under longer series (gain times
+the residual's change). grade is "value" where a lower kf and another M both exist, "preliminary" otherwise. The neighbor
+check then uses --bar (1e-4 there, the points being far apart) and --mutate=bump adds 100 bars.
 """
 import csv
 import glob
@@ -96,6 +103,45 @@ def rt(raw):
                            ks=r["ks"], grade=r["grade"])
 
 
+def records(raw):
+    """third_s3.py's and third_s3_rt.py's records as solves (dicts as gundlach() and rt() give them)"""
+    out = []
+    for path in sorted(glob.glob(os.path.join(raw, "runs", "*", "s3.jsonl"))):
+        for r in lines(path):
+            if r["solved"] and r.get("mutate", "none") == "none":
+                trunc = max(r.get("trunc", {}).values(), default=0.0)
+                out.append(dict(D=mp.mpf(r["D"]), form="Gundlach", M=int(r["M"]), kf=int(r["kf"]), Delta=mp.mpf(r["Delta"]),
+                                constraint="", seconds=r["seconds"], kc=r["kc"], node="", ks=r["ks"], trunc=trunc))
+    for path in sorted(glob.glob(os.path.join(raw, "rt", "rt.jsonl"))):
+        for r in lines(path):
+            if r["solved"] and r.get("mutate", "none") == "none":
+                out.append(dict(D=mp.mpf(r["D"]), form="RT", M=int(r["M"]), kf=int(r["M"]), Delta=mp.mpf(r["Delta"]),
+                                constraint=f"{r['constraint']:.1e}", seconds=r["seconds"], kc="", node="", ks="", trunc=0.0))
+    return out
+
+
+def table_records(raw):
+    solves = {}
+    for p in records(raw):
+        solves.setdefault((p["D"], p["form"]), {}).setdefault(p["M"], {})[p["kf"]] = p
+    best = {key: {M: by[M][max(by[M])] for M in by} for key, by in solves.items()}
+    rows = []
+    for key in sorted(solves, key=lambda k: (-k[0], k[1])):
+        M = max(solves[key])
+        v = dict(solves[key][M][max(solves[key][M])])
+        lower = [k for k in solves[key][M] if k < v["kf"]]
+        changes = [abs(v["Delta"] - solves[key][M][max(lower)]["Delta"])] if lower else []
+        others = [abs(v["Delta"] - best[key][m]["Delta"]) for m in best[key] if m != M]
+        cross = best.get((key[0], "Gundlach" if key[1] == "RT" else "RT"))
+        if cross:
+            changes.append(abs(v["Delta"] - cross[max(cross)]["Delta"]))
+        v["error"] = f"{float(max(changes + others + [mp.mpf(v['trunc'])])):.1e}" if changes or others else ""
+        v["grade"] = "value" if (lower or key[1] == "RT") and others else "preliminary"
+        v["walk"] = v["Delta"]
+        rows.append(v)
+    return rows
+
+
 def table(raw):
     solves = {}
     for p in [*gundlach(raw), *rt(raw)]:
@@ -130,9 +176,9 @@ def table(raw):
     return rows
 
 
-def cells(p):
+def cells(p, solution="4"):
     seconds = "" if p["seconds"] is None else f"{p['seconds']:.0f}"
-    return ["4", mp.nstr(p["D"], 17), mp.nstr(p["Delta"], 20), p["form"], str(p["M"]), p["error"], p["constraint"], seconds,
+    return [solution, mp.nstr(p["D"], 17), mp.nstr(p["Delta"], 20), p["form"], str(p["M"]), p["error"], p["constraint"], seconds,
             str(p["kf"]), str(p["kc"]), str(p["node"]), str(p["ks"]), p.get("grade") or ("start" if p["M"] < 48 else "value")]
 
 
@@ -187,18 +233,21 @@ def main():
     cmd, raw = pos
     if cmd == "ham":
         return ham(raw, int(opt.get("threads", 2)), opt.get("mutate") == "swap")
-    rows = table(raw)
+    jsonl = opt.get("records") == "jsonl"
+    rows = table_records(raw) if jsonl else table(raw)
+    bar = mp.mpf(opt.get("bar", "1e-4" if jsonl else "1e-7"))
     if not rows:
         raise SystemExit(f"{raw}: no solved points")
     if opt.get("mutate") == "bump":
         mid = sorted((p for p in rows if p["form"] == rows[0]["form"]), key=lambda p: p["D"])
-        mid[len(mid) // 2]["Delta"] += mp.mpf("1e-6")
-        mid[len(mid) // 2]["walk"] += mp.mpf("1e-6")
+        step = 100 * bar if jsonl else mp.mpf("1e-6")
+        mid[len(mid) // 2]["Delta"] += step
+        mid[len(mid) // 2]["walk"] += step
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
-    w.writerows([COLS, *map(cells, rows)])
+    w.writerows([COLS, *(cells(p, opt.get("solution", "4")) for p in rows)])
     fail = 0
-    for form, D, miss in out_of_line(rows, mp.mpf(opt.get("bar", "1e-7"))):
+    for form, D, miss in out_of_line(rows, bar):
         print(f"out of line: {form} D {D} is {miss:+.1e} from its neighbours")
         fail = 1
     for D, diff in forms_differ(rows, mp.mpf(opt.get("overlap", "1e-9"))):
