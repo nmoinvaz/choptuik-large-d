@@ -3033,10 +3033,12 @@ first,50000,1.6441012394726117959192000,2.2e-25,Gundlach,48,,solved,1,delta_all.
 first,100000,1.6439974951400694168067097,1.2e-24,Gundlach,48,,solved,1,delta_all.csv
 first,inf,1.6438937451253575,,series,,,solved,1,proof/A_all.md
 first,inf,1.6438937451261,7.25e-13,inner,,,solved,0,third_solution_limit.csv
+second,3.001,7.4469088930475478906650558,,RT,128,359.0,solved,1,solver/rt/data/rt_values.csv
+second,3.0015,7.5377948689845612082943622,,RT,128,305.6,solved,1,solver/rt/data/rt_values.csv
 second,3.002,7.6085759158240146770373774,,RT,128,175.0,solved,1,solver/rt/data/rt_values.csv
 second,3.0025,7.6673626653273663402601807,,RT,128,163.9,solved,1,solver/rt/data/rt_values.csv
 second,3.003,7.7180288542594528654967106,,RT,128,117.0,solved,1,solver/rt/data/rt_values.csv
-second,3.003125,7.7297047362076680541116920,,RT,128,168.5,solved,1,solver/rt/data/rt_values.csv
+second,3.003125,7.7297047362076680407015358,,RT,192,432.3,solved,1,solver/rt/data/rt_values.csv
 second,3.00375,7.7833539575201304600032895,,RT,128,167.1,solved,1,solver/rt/data/rt_values.csv
 second,3.004375,7.8306424202932994238613682,,RT,128,162.0,solved,1,solver/rt/data/rt_values.csv
 second,3.005,7.8730380202243330805797849,,RT,192,445.6,solved,1,solver/rt/data/rt_values.csv
@@ -3093,6 +3095,8 @@ second,5.63125,5.1774893622151863906780603,,RT,48,98.1,solved,1,solver/rt/data/r
 second,5.73125,5.0816384421714212101354811,,RT,48,72.6,solved,1,solver/rt/data/rt_values.csv
 second,5.83125,4.9906474209048957554691103,,RT,48,74.8,solved,1,solver/rt/data/rt_values.csv
 second,5.93125,4.9041925919429296866717115,,RT,48,75.3,solved,1,solver/rt/data/rt_values.csv
+second,5.94140625,4.895653738861690364874095,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,5.95703125,4.882601583690514782283349,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
 second,5.9765625,4.866429005334062842359408,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
 second,5.99609375,4.850412914244647031017425,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
 second,6.015625,4.834551223633580641918204,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
