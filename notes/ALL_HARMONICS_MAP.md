@@ -66,10 +66,12 @@ said.
 The equations are exact: `form_check.py` (section 1 of `A_all.md`) and `spacetime_check.py` check them against the
 covariant ones. There is no 1/n expansion and no truncation in harmonics.
 
-Status of the inputs: `A_all.md` calls itself unreviewed in its header. Reviews exist
+Status of the inputs: the header of `A_all.md` names a review for each row. Reviews exist
 ([A_all_box_review.md](../proof/A_all_box_review.md), [A_all_finite_review.md](../proof/A_all_finite_review.md),
-[A_all_second.md](../proof/A_all_second.md), [A_all_spacetime_review.md](../proof/A_all_spacetime_review.md)). I did not
-redo them. Everything below inherits that status.
+[A_all_second.md](../proof/A_all_second.md), [A_all_spacetime_review.md](../proof/A_all_spacetime_review.md),
+[A_all_box_low_review.md](../proof/A_all_box_low_review.md),
+[A_all_modes_box_review.md](../proof/A_all_modes_box_review.md)). I did not redo them. Everything below inherits that
+status.
 
 ## 2. The rows
 
