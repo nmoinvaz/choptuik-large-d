@@ -7,7 +7,8 @@
                                                              --single: at M only; --points=2: a line in e
     ladder_series.py high DIR SOLUTION J D... --states=DIR2   at each D climb M = 17, 25, 33 (--Ms=) from DIR2's state of M 17
     ladder_series.py jrow OUT SOLUTION D... --from=DIR,DIR2  the table's row at each D: the state of the largest M in the DIRs, solved once more
-                                                             at J + 40 (--dJ=), again until the growing part there reaches --grow=1e75
+                                                             at J + 40 (--dJ=), again until the growing part there reaches --grow=1e75;
+                                                             --dJ=-30: once at J - 30, which must itself reach it
     ladder_series.py rows OUT... [--write=CSV]               the rows of every OUT/jrows.csv, the largest M of each solution and D
 Columns: solution, D, Delta (at the last M and the larger J), form, M, J, a, error (the larger of the last step in M and J_step), J_step (the
 change of Delta from the next smaller J, at the same M), constraint (the largest residual of conv_v.py's equations), seconds (of the last solve).
@@ -65,7 +66,14 @@ def jrow(out, sol, D, dirs, dJ, need):
     for k in (1, 2, 3):
         dst = f"{out}/s{sol}_D{D}_M{M}_J{J + k * dJ}.npz"; L.start(start, dst[:-4] + ".in", M, J + k * dJ); rc, line, sec = L.solve(dst[:-4] + ".in", dst, D, EXE); print(f"   D {D} M {M} J {J + k * dJ}: {line}  {sec:.0f} s, exit {rc}", flush=True)
         if rc: return
-        t, x, res = L.residual(dst); new = t.report(x)["Delta"]; step, grow = new - prev, float(re.search(r"grow ([0-9.e+]+)", line)[1])
+        t, x, res = L.residual(dst); new = t.report(x)["Delta"]
+        if dJ < 0:                                                   # the check is the smaller J, and the row stays at J
+            grow = float(re.search(r"grow ([0-9.e+]+)", line)[1])
+            if grow < need: print(f"solution {sol} D {D}: refused: homogeneous part {grow:.1e} at J {J + dJ} below {need:.0e}", flush=True); return
+            _, _, res = L.residual(p); step = Dm - new
+            with open(f"{out}/jrows.csv", "a") as f: f.write(f"{sol},{D},{Dm:.12f},series,{M},{J},{t.a:.10g},{max(abs(step), Ml):.1e},{abs(step):.1e},{res:.1e},{sec:.0f}\n")
+            print(f"solution {sol} D {D}: M step {Ml:.1e}, J step {step:+.1e}", flush=True); return
+        step, grow = new - prev, float(re.search(r"grow ([0-9.e+]+)", line)[1])
         if grow >= need:
             with open(f"{out}/jrows.csv", "a") as f: f.write(f"{sol},{D},{new:.12f},series,{M},{J + k * dJ},{t.a:.10g},{max(abs(step), Ml):.1e},{abs(step):.1e},{res:.1e},{sec:.0f}\n")
             print(f"solution {sol} D {D}: M step {Ml:.1e}, J step {step:+.1e}", flush=True); return
