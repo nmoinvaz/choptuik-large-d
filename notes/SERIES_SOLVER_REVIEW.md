@@ -25,6 +25,21 @@ It reads the coefficients of a state and forms everything else itself, in python
 - **Fields.** Values of the fields at points between the center and the light cone, and the field equations there
   by differences in space and time.
 
+## Tests of the second program
+
+- **Planted.** For a closed-form Y the program's defect of the first equation is compared with a quadrature that shares
+  nothing with it. They differ by 5×10⁻²⁹ in u and 1×10⁻³⁰ in v. With one coefficient changed (`--mutate=coef`)
+  they differ by 2×10⁻¹³ and the check fails (exit 1).
+- **Solutions 1 and 2.** Its Newton step at M = 25 from the solver's M = 17 state gives Δ = 1.643893745125357513734
+  for solution 1 and 1.49602278100773 for solution 2. These differ from the certified values by 1.1×10⁻²⁰ and
+  7×10⁻¹⁵.
+- **One coefficient changed by 10⁻⁹** in solution 6 at M = 33 raises the residual of the solver's cut from 2×10⁻²⁶ to
+  6×10⁻⁸ (`residual --tol 1e-18 --mutate=coef`, exit 1; unchanged state, exit 0).
+- **A wrong linearization** (`newton --mutate=jacobian`) makes the steps 3×10⁻¹³, 2×10⁻¹⁶ and 7×10⁻¹⁹, which do
+  not square (exit 1).
+- **A factor 2 in one product** (`fields --mutate=product`) gives defects of 0.1 to 0.5 at D = ∞ and of 1.2 in the
+  momentum equation at D = 1000 (exit 1 both).
+
 ## The dropped part
 
 [series_state_residual.csv](../solver/inner_conv/data/series_state_residual.csv) holds one row for each state. The
@@ -61,6 +76,43 @@ states at M = 33 pass. The worst defect, relative to the largest term, is 1.8×1
 4.7×10⁻¹³ for c ([series_state_fields.csv](../solver/inner_conv/data/series_state_fields.csv)). The radius in v,
 from a root test, is above 1 for all six: 1.045 for solution 6 down to 1.012 for solution 11. A radius above 1 covers
 all u ≥ 0.
+
+## The independent value
+
+One Newton step of the second program on M + 8 harmonics, from the solver's state at M and then from its own.
+The table gives the change of Δ at each step ([series_state_newton.csv](../solver/inner_conv/data/series_state_newton.csv)).
+
+| solution | M 25 → 33 | M 33 → 41 | M 41 → 49 | J + 30 at M 33 | Δ |
+|---|---|---|---|---|---|
+| 6 | 4.5e-7 | 2.6e-10 | 9.3e-14 | 1.3e-14 | 1.16941764478512 |
+| 7 | 3.5e-7 | 1.0e-9 | 6.9e-13 | 1.3e-13 | 1.1192519034447 |
+| 8 | 5.9e-6 | 2.5e-8 | 2.4e-11 | 7.4e-12 | 1.07571925557 |
+| 9 | 4.7e-6 | 4.6e-8 | 1.4e-10 | 9.8e-12 | 1.0374245032 |
+| 10 | 1.1e-5 | 3.5e-7 | 1.1e-9 | 3.1e-10 | 1.003357826 |
+| 11 | 3.1e-5 | 8.7e-8 | 3.6e-9 | 3.1e-9 | 0.97276694 |
+
+Δ is the value after the step to M = 49. Its digits are those that the last step and the J shift leave. These are
+differences between cuts, not bounds: Δ does not approach its limit monotonically in M.
+
+The table `data/ladder_law_states.csv` of 47ee44188 gives solutions 9, 10 and 11 at M = 33. Those values are off by
+5×10⁻⁸, 3×10⁻⁷ and 9×10⁻⁸. A later commit of the same branch (8b87f81c0) replaces them by values at M = 41, which
+agree with the M = 41 values here to 2×10⁻⁹, the size of the J effect.
+
+## Are 1 to 11 all different, and in order
+
+They are all different: from each solution to the next Δ falls, and ω and |Y₀₁| rise
+([series_state_count.csv](../solver/inner_conv/data/series_state_count.csv)).
+
+The extrema of the scalar field at the center do not number them. All eleven have exactly one extremum over half a
+period. The third harmonic over the first does order them, rising from 0.055 to 0.120, and the fifth from 0.0031 to
+0.0161.
+
+The step of ω from one solution to the next is 0.378, 0.336, 0.303, 0.277, 0.257, 0.241, 0.227, 0.216, 0.206 and 0.197.
+It falls smoothly. A member of this sequence left out would show as one step about twice its neighbours, and none does.
+
+Nothing here excludes a gap. A solution that does not belong to this smooth sequence would not be found, because the
+driver starts from an extrapolation and refuses a far root. I did not search between neighbours and did not repeat
+the winding count.
 
 ## The solver line by line
 
