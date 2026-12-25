@@ -249,6 +249,7 @@ theorem certificate_poly
     (yGap34 : ‖(thetaX ρ ((chebPoly omega3.length cx₃ (13 / 10000) (21 / 6250) (21 / 6250) : EOdd ρ) : XP ρ)).1 -
       (thetaX ρ ((chebPoly omega4.length cx₄ (21 / 6250) (1 / 198) (21 / 6250) : EOdd ρ) : XP ρ)).1‖ ≤ yBudget34) :
     ∃ z : ℝ → EOdd ρ, ContinuousOn z (Icc 0 (1 / 198)) ∧ IsPreconnected (z '' Icc 0 (1 / 198)) ∧
+      UniqueZero (Fodd ρ 0 (parityPres 0)) (chebPoly omega1.length cx₁ 0 (1 / 2000) 0) (box1.r : ℝ) (z 0) ∧
       ∀ e ∈ Icc (0 : ℝ) (1 / 198), RealSolution ρ e (z e) := by
   obtain ⟨hb1, hb2, hb3, hb4⟩ := box_r_lt_one
   refine certificate_real _ _ _ _ _ _ _ _ h₁ h₂ h₃ h₄

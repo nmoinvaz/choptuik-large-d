@@ -15,7 +15,7 @@ NKNodes that shares only the statements with the Lean. Pure Python (complex floa
 
     python3 review/check_leanreal.py                exit 0
     python3 review/check_leanreal.py --mutate=NAME  exit 1, for each NAME in
-                                                    refl_omega refl_conj lip_scale bop gap sign ez tail
+                                                    refl_omega refl_conj lip_scale bop gap sign ez tail gain
 """
 import cmath
 import json
@@ -310,8 +310,20 @@ def nodes():
     check("tail: ||f - p_d|| <= 2 B rho^-d/(rho-1)", worst <= 1.0, f"(largest ratio {worst:.3f})")
 
 
+def gain():
+    top = 0.0
+    for w in (0.3, 1.0, 3.8, 17.0, -2.5):
+        for j in (0, 1, 2, 5, 30):
+            for m in (-200, -31, -7, -1, 0, 1, 2, 9, 64, 500):
+                top = max(top, (1 + abs(m)) / abs(2 * j + 1 + 1j * m * w))
+        bound = 1 + 1 / abs(w) if MUT != "gain" else 1 / abs(w)
+        check(f"gain: (1+|mu|)/|2j+1+i mu w| <= 1 + 1/|w|, w = {w}",
+              max((1 + abs(m)) / abs(2 * j + 1 + 1j * m * w) for j in (0, 1, 2, 5, 30) for m in (-200, -31, -7, -1, 0, 1, 2, 9, 64, 500)) <= bound)
+
+
 reflect()
 lip()
+gain()
 bop()
 centers()
 nodes()
