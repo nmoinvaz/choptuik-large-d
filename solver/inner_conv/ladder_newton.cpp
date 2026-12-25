@@ -5,9 +5,10 @@
 // the correction as one particular part and 2K homogeneous ones (K = (M + 1)/2), and Y_(J+1) = 0 fixes their weights.  The homogeneous parts grow
 // by many orders, so numbers are fixed point with 64 IL bits before the point and 64 FL behind it.  No dense matrix, no loss from weak directions.
 //
-//     ladder_newton IN OUT [hold=0|1] [threads=1] [steps=12]
+//     ladder_newton IN OUT [hold=0|1] [threads=1] [steps=12]          LADDER_FAULT=1 in the environment puts a fault of 1e-6 into one coefficient of a product
 // IN, OUT: "M J a", omega, then for each power j = 0..J the re and im of the K harmonics of Y_j and then of Z_j.  hold=1 keeps A = Y_(0,1) and
-// omega and leaves the first harmonic of Y_(J+1) free.  Prints the residual, the step and the size of the homogeneous parts.  Exit 1 without convergence.
+// omega and leaves the first harmonic of Y_(J+1) free.  Prints the residual, the step and the size of the homogeneous parts, and with
+// hold=1 also g, the first harmonic of Y_(J+1), whose zeros in the plane of A and omega are the solutions.  Exit 1 without convergence.
 #include <gmp.h>
 #include <mpfr.h>
 #include <algorithm>
@@ -55,7 +56,7 @@ static double dbl(const Fx& a) { mpfr_t x; mpfr_init2(x, 64); to(x, a); double r
 static Fx fromi(u64 k) { Fx r; memset(&r, 0, sizeof r); r.d[FL] = k; return r; }
 static Fx fromd(double v) { mpfr_t x; mpfr_init2(x, 64); mpfr_set_d(x, v, MPFR_RNDN); Fx r = from(x); mpfr_clear(x); return r; }
 
-int M, K, G, Ke;                                                // K odd harmonics, Ke even ones, G points on half a period
+bool fault = false; int M, K, G, Ke;                                                // K odd harmonics, Ke even ones, G points on half a period
 std::vector<Fx> co, so, ce, se;                                 // cos, sin (mu theta_i), odd and even mu; [mu * G + i]
 Fx half_a, two_a, inv_G;
 
@@ -93,7 +94,7 @@ static Vec lhs(const std::vector<Vec>& a, int k, int s, const Fx& w, const std::
 static void metric(int k, Run& v, Run* t) {
     Run& r = t ? *t : v; Vec f(G), h; Fx x, p;
     for (int i = 0; i < G; i++) f[i] = t ? conv(v.Y.at(i), t->Y.at(i), k, 0, k) : divi(conv(v.Y.at(i), v.Y.at(i), k, 0, k), 2);
-    project(f, h, false); grid(h, f, false); put(r.E, k, f);
+    project(f, h, false); if (fault && !t && k == 3) { x = mul(h[2], fromd(1e-6)); add(h[2], h[2], x); } grid(h, f, false); put(r.E, k, f);
     for (int i = 0; i < G; i++) { f[i] = conv(v.c.at(i), r.E.at(i), k, 0, k); if (t) { x = conv(t->c.at(i), v.E.at(i), k, 0, k); add(f[i], f[i], x); } }
     project(f, h, false); grid(h, f, false);
     for (int i = 0; i < G; i++) { Fx* c = r.c.at(i); x = mul(half_a, f[i]); p = muli(c[k], 2 * k); add(x, x, p); if (k) { p = muli(c[k - 1], k - 1); sub(x, x, p); } c[k + 1] = divi(x, k + 1); }
@@ -134,7 +135,7 @@ struct Num { mpfr_t x; Num() { mpfr_init2(x, 64 * N); mpfr_set_zero(x, 1); } Num
 
 int main(int argc, char** argv) {
     if (argc < 3) { puts("ladder_newton IN OUT [hold=0|1] [threads=1] [steps=12]"); return 2; }
-    bool H = argc > 3 && atoi(argv[3]); int T = argc > 4 ? atoi(argv[4]) : 1, steps = argc > 5 ? atoi(argv[5]) : 12, J; double a;
+    fault = getenv("LADDER_FAULT") != nullptr; bool H = argc > 3 && atoi(argv[3]); int T = argc > 4 ? atoi(argv[4]) : 1, steps = argc > 5 ? atoi(argv[5]) : 12, J; double a;
     FILE* fp = fopen(argv[1], "r"); static char buf[4096]; if (!fp || fscanf(fp, "%d %d %lf", &M, &J, &a) != 3) { puts("no input"); return 2; }
     K = (M + 1) / 2; Ke = K + 1; G = (3 * M + 5) / 2; int n = 2 * K; Num tmp; auto rd = [&](Fx& r) { if (fscanf(fp, "%4000s", buf) != 1) { puts("short input"); exit(2); } mpfr_set_str(tmp.x, buf, 10, MPFR_RNDN); r = from(tmp.x); };
     Fx w; rd(w); std::vector<Vec> y(J + 3, Vec(n, Fx{})), z = y; for (int k = 0; k <= J; k++) { for (Fx& x : y[k]) rd(x); for (Fx& x : z[k]) rd(x); } fclose(fp);
@@ -159,6 +160,7 @@ int main(int argc, char** argv) {
         for (int k = 0; k <= J; k++) for (int j = 0; j < n; j++) { Fx x = lam < 1 ? mul(L, dy[k][j]) : dy[k][j]; add(y[k][j], y[k][j], x); x = lam < 1 ? mul(L, dz[k][j]) : dz[k][j]; add(z[k][j], z[k][j], x); }
         Fx x = lam < 1 ? mul(L, al[1]) : al[1]; add(w, w, x);
         printf("it %d%s  |R| %.2e  step %.2e  d omega %.2e  grow %.1e  A %.15f  omega %.15f\n", it, H ? " held" : "", res, big, sw, grow, dbl(y[0][0]), dbl(w)); fflush(stdout);
+        if (H) { Fx g[2]; for (int j = 0; j < 2; j++) { Acc q1; memset(&q1, 0, sizeof q1); for (int p = o; p < n; p++) mac(q1, al[p], ty[p][J + 1][j]); g[j] = take(q1); add(g[j], g[j], ty[n][J + 1][j]); } printf("g %.15e %.15e\n", dbl(g[0]), dbl(g[1])); }
         if (!(big < 1e60)) break; if (big < 1e-25 || (big < 1e-14 && prev < 1e-6)) { rc = 0; break; } prev = big;
     }
     FILE* fo = fopen(argv[2], "w"); fprintf(fo, "%d %d %.17g\n", M, J, a); auto wr = [&](const Fx& r) { to(tmp.x, r); mpfr_fprintf(fo, "%.40Re\n", tmp.x); };
