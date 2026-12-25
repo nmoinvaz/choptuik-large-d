@@ -78,3 +78,13 @@ Lines kept alive first: 1 with 2, 3, and 4.
   - *D 4, r_1:* the published count is one growing mode with exponent near 0.94, so a rate near 1.06 (from memory of the paper, to be checked).
   - *D = ∞:* the shift of s gives every solution a mode λ = 2, the shift of t gives λ = 1, the shift of φ gives λ = 0. My guess: r_j has j further
     growing modes, all real, so j + 1 in all besides λ = 1 and 0. If r_1 has one at D 4 and two at D = ∞, one must cross zero between.
+- **Outcome, 2026-12-25 05:00 UTC** (`no_echo_modes.py`):
+  - *D 4, r_1:* one growing mode, rate 1.064 at order 140. The paper (gr-qc/0207096, section II) gives "one physical unstable mode with λ ≃ 1.065",
+    and 1.055 by a second method. Read in the paper, not recalled. The check from outside holds.
+  - *D = ∞:* the guess j + 1 is **wrong by one**. The winding number in −0.5 < Re λ < 6, |Im λ| < 8 is 2, 3, 4 for r_0, r_1, r_2, and all are real: 0 and 1
+    (shifts), then λ = 2 from r_1 on, then 2.7847052 for r_2. So **r_j has exactly j growing modes**, for j = 0, 1, 2. The reason for the error:
+    the shift of s, put back in the gauge c = 1 at s = 0, has amplitude r(r² − 1), so at r = 1 it is only a change of gauge.
+  - *Rate of r_1's mode:* 1.064 (D 4), 1.25161 (D 5), 1.46467 (D 7), 1.68644 (D 12), 2 (D = ∞). So the stiff fluid's exponent at the threshold falls from
+    0.94 at D 4 to 1/2 at D = ∞, while the echoing solution's rises from 0.374 to the same 1/2. Both limits are the shift of s.
+  - *Known and not:* gr-qc/0207096 has, at D 4 only, r_0 (Christodoulou's), r_1 (4πκ² = r²/2) and their mode counts 0 and 1. Harada and Maeda
+    (gr-qc/0311014, section II B) name the same two. r_2 and higher, other D and D = ∞ are in neither.
