@@ -299,49 +299,95 @@ Commands, from the root (CENTER is the file above; (80, 45) takes 10 minutes and
 
 ## The third, fourth and fifth solutions
 
-*Numerical evidence.* The same program at D = ∞ with `--direct`, which forms the fields' products by direct convolution
-in place of the FFT. The FFT's error is a fraction of the largest entry, so it swamps the small ones, which the block's
-scaling then raises. With `--direct` the second solution's 0, 1, 2 are within 4×10⁻⁸ at (60, 31) and 9×10⁻⁸ at (60, 45),
-against 3×10⁻⁷ above, with the same count and pair.
+*Numerical evidence*, not a certificate. The same program at D = ∞ with `--direct`, which forms the fields' products by
+direct convolution in place of the FFT. The FFT's error is a fraction of the largest entry, so it swamps the small ones,
+which the block's scaling then raises. With `--direct` the second solution's 0, 1, 2 are within 4×10⁻⁸ at (60, 31) and
+9×10⁻⁸ at (60, 45), against 3×10⁻⁷ above, with the same count and pair.
 
 | solution | eigenvalues with Re λ ≥ −0.1 | status |
 |---|---|---|
-| third | 7: 0, 1, 2, 2.1670 ± 1.1495 i, 2.7578 ± 2.2804 i | **not resolved** |
-| fourth | not counted | no center |
+| third | 7: 0, 1, 2, 2.167013 ± 1.149527 i, 2.757804 ± 2.280365 i | resolved in double-double |
+| fourth | not counted | center; (60, 31) does not hold 0, 1, 2 |
 | fifth | not counted | no center |
 
-**The solutions** were remade with `solver/inner_conv/conv_ladder.py` and its starts (branch `wip/i361-conv-ladder`);
-each Δ at D = ∞ agrees with its `conv_ladder.csv` to 10⁻¹². The third's center has ρ = 1/45, 130 powers, 121 harmonics,
-residual 7.8×10⁻¹³ and Δ = 1.3852986177 (SHA-256 `aff82ac6…`).
+**The solutions** were remade with `solver/inner_conv/conv_ladder.py` and its starts (branch `wip/i361-conv-ladder`).
+The third's center has ρ = 1/45, 130 powers, 121 harmonics, residual 7.8×10⁻¹³ and Δ = 1.3852986177 (SHA-256
+`aff82ac6…`).
 
-**The third solution**, at `--tj=0.7`:
+**The third solution in float64** gives the count 7 at (60, 31), (60, 45) and (80, 45), but 0, 1, 2 miss the bar of
+10⁻⁶: their errors are 1×10⁻⁵ to 1.7×10⁻³. The cause is float64's residual and solve: with the residual formed in
+double-double, entries rounded to float64 still give them within 4.3×10⁻⁷ at (60, 31).
 
-| (J, M) | count | errors of 0, 1, 2 |
-|---|---|---|
-| (60, 31) | 7 | 3.3×10⁻⁴, 9×10⁻⁵, 4×10⁻⁵ |
-| (60, 45) | 7 | 1.7×10⁻³, 4×10⁻⁴, 1×10⁻⁴ |
-| (80, 45) | 7 | 2.9×10⁻⁴, 2.4×10⁻⁴, 1×10⁻⁵ |
+**The third solution in double-double** (`--prec=dd`, `mode_dd.py`):
 
-The bar is 10⁻⁶ on 0, 1, 2, and they miss it. Between the two larger blocks the pair 2.7578 ± 2.2804 i moves by
-2×10⁻⁶ and 2.1670 ± 1.1495 i by 4×10⁻⁵, inside 10⁻⁴; 0 moves by 2×10⁻³. The cause is float64: at λ = 0 the block's
-componentwise condition number, which no diagonal rescaling changes, times 2⁻⁵³ is 3×10⁻⁴ at (60, 31). The eigenvalues
-left of the line do not agree between blocks.
+- The center's coefficients, ω and ρ are taken as exact numbers. The fields and the block's entries are formed from
+  them in 192-bit fixed point, and each scaled entry is rounded once to double-double.
+- Each float64 eigenvalue with Re λ ≥ −1.5 is refined on the eigenpair. The residual is formed in double-double from
+  the whole block, and a float64 LU only preconditions it, so the limit is the double-double block's eigenpair.
+- A count that uses neither list is the winding of det(z − L)/det(z + D) along a rectangle that holds every eigenvalue
+  of the block right of the line. It is computed in float64 at the radial scaling 0.85 and compared at 0.80.
+- The rectangle's long sides start cut in 48 pieces. Halving a step until its two halves add up cannot see a turn of
+  4π across it: with 4 pieces a side, a block with 16 eigenvalues right of the line counted 4, and the two scalings
+  agreed. `mode_dd.py walk` plants that case.
 
-**The fourth and fifth.** The Newton step of `nk_point.py` overflows at its second step, so no center passes `check`.
-Tried: the fourth at ρ = 1/60 (blocks (60, 31), (80, 41), (120, 41)) and 1/45 ((80, 41), (80, 61)); the fifth at ρ =
-1/55 and 1/63 ((80, 41)). At (60, 31), on the unrefined start, the block's condition number at λ = 0 is at best 3×10¹³
-for the fourth, against 3.5×10¹¹ for the third. The fifth's best is 1×10¹¹, so conditioning alone does not explain its
-failure; the cause is not established.
+| (J, M) | count | winding | errors of 0, 1, 2 |
+|---|---|---|---|
+| (60, 31) | 7 | 7.0000 | 1.2×10⁻⁷, 3.8×10⁻⁸, 5.8×10⁻¹⁰ |
+| (60, 45) | 7 | 7.0000 | 2.8×10⁻⁸, 2.8×10⁻⁸, 2.7×10⁻¹⁰ |
+| (80, 45) | 7 | 7.0000 | 4.6×10⁻⁹, 1.1×10⁻⁹, 4.7×10⁻¹⁰ |
 
-**Controls** (third): `check --direct` passes and exits 1 with `--mutate=omega`, `scale`, `drop`. At (60, 31) the pair
-member 2.7578 − 2.2804 i, moved to 0.5 + i by a rank-one change (`--plant=0.5+1j`), is found within 5×10⁻⁵, and with
-`--mutate=plant` it is not. Moving an unresolved eigenvalue from left of the line is not found. The table's script exits
-1 with `--mutate=count`, `mode`, `stable`, and `conv_center.py check` with `--mutate=sign`.
+The bar is 10⁻⁶. Between (60, 45) and (80, 45) no eigenvalue above the line moves by more than 3.2×10⁻⁸, and the pairs
+by no more than 7×10⁻¹⁰ (a spread between blocks, not an enclosure). The float64 list has the same seven at each block.
+A lost or extra eigenvalue would show as a winding number that differs from the refined count.
 
-Table of every eigenvalue with Re λ ≥ −1.5 for the first three: `solver/inner_conv/data/modes_by_solution.csv` and its
-figure `modes_by_solution.svg`. Commands, from the root (DIR is `I361-modes345-surface/` of the raw-data repository):
+**Left of the line** the third solution's next pair is −1.1247 ± 4.1242 i at (80, 45), with a margin of 1.02 to the
+line. It moves by 7×10⁻³ from (60, 31) to (60, 45) and by 1.4×10⁻³ from there to (80, 45), so it is not converged. The
+float64 list's other values left of the line refine to it or to −1.52 ± 2.00 i, moving by 0.14 to 1.2: in the
+double-double block there is nothing where float64 puts them. The count says nothing about this side.
+
+**The fourth solution's center.** `nk_point.py` formed the block's inverse once, at the start. The start's block has a
+condition number of 10¹⁸ to 10²¹ at (80, 41), and the steps of that stale inverse grew until it overflowed. With the
+inverse formed at every iterate (`--fresh=1`) it converges at (80, 41): residual 5.9×10⁻¹², Δ = 1.29861420658. That is
+5×10⁻⁸ from `conv_ladder.csv`'s value at M = 21, whose own estimate of the harmonic cut is 9×10⁻⁶. `check --direct`
+passes, with a center residual of 1.0×10⁻¹² (SHA-256 `5f6a0bbc…`).
+
+**The fourth solution's count is open.** At (60, 31) the double-double block has 16 eigenvalues right of the line: the
+refinement and the winding agree, and the float64 list has 16 too, within 0.04 of them. But 0, 1, 2 are not among them; the nearest
+are 1.34, 0.34 and 0.063 away. So this block does not give the operator's spectrum. The exact modes lie in it to
+2×10⁻⁷ and its eigenvalues' condition numbers reach 3×10¹³, so shifts that large are possible; that this is the cause
+is not shown. Larger blocks were not run in double-double.
+
+**The fifth solution has no center.** What was ruled out, at (60, 31):
+
+- *Rounding in the inverse.* Two radial scalings, with condition numbers 9×10¹⁵ and 7×10¹³ (`--tj=0.85`), give the
+  same first iterate, and it goes to Δ = 1.278.
+- *The block's matrix.* It is the derivative of the residual: a step of t times Newton's step changes the residual by
+  −t F, with a relative error that falls with t to 3×10⁻⁵.
+- *The phase condition.* Y₍₀,₁₎ is imaginary, and the condition fixes its real part, which a time shift changes.
+
+The cause is the size of the basin. Starting from a `conv.py` state lifted to M = 33, Newton's step on the block is
+1.2×10⁵ times the residual there (the third solution: 1.2 times). The linearization holds only for steps shorter than
+about 3×10⁻⁵, and the step asked for is 0.29. The start's residual is at harmonics 20 to 39, above those it was solved
+with. At (80, 41) the condition number is 10²⁰ to 10²², and no step length from 1 to 2⁻⁸ passed the natural monotonicity
+test (`--damp=8`). Not tried: a start with many more harmonics, or continuation in the number of harmonics.
+
+**Controls.** For `--prec=dd`, on the first solution at (40, 21): a rank-one plant at 0.5 + i is found within
+3×10⁻¹⁶, and `--mutate=plant`, `omega`, `scale`, `drop`, `line` and `lost` each exit 1. One refined eigenvalue agrees
+within 6×10⁻²³ with multidouble's `dd_solve` of the unreduced system (`--full`). The assembled block agrees with the
+float64 one, built by other code, to 4×10⁻¹⁶ (`--compare`). On the third solution at (60, 31), `--mutate=f64` (the
+residual and the entries in float64) exits 1. `mode_dd.py walk` passes and exits 1 with `--mutate=coarse`.
+`check --direct` exits 1 with `--mutate=omega`, `scale`, `drop`, and the table's script with `--mutate=count`, `mode`,
+`stable`, `ddcount`, `ddmode` and `ddstable`.
+
+Table of every eigenvalue with Re λ ≥ −1.5: `solver/inner_conv/data/modes_by_solution.csv` and its figure
+`modes_by_solution.svg`. Commands, from the root (DIR is `I361-modes345-surface/` and DIR_DD is
+`I361-modesdd-surface/` of the raw-data repository; `--prec=dd` needs `requirements-dd.txt`; the (80, 45) run takes
+90 minutes and 3.2 GB on one thread; the diagnostics of the fifth are in `DIR_DD/scripts/`):
 
     python3 solver/inner_conv/conv_center.py DIR/states/s3_walk_Dinf.npz start3.json --rho=1/45
     python3 solver/inner_conv/nk_point.py start3.json inf 60 31 --Jc=130 --Mc=121 --rho=1/45 --goal=1e-20 --its=14 --centre=1 --save=s3.json
+    python3 solver/inner_conv/nk_point.py DIR_DD/center/start4.json inf 80 41 --Jc=130 --Mc=121 --rho=1/60 --goal=1e-20 --centre=1 --fresh=1 --its=10 --save=s4.json
     python3 solver/inner_conv/mode_second.py DIR/center/s3.json spectrum --J=80 --M=45 --tj=0.7 --direct --cond=1 --claim=7 --out=DIR/res/s3_J80_M45
-    python3 solver/inner_conv/modes_all_csv.py DIR
+    python3 solver/inner_conv/mode_second.py DIR/center/s3.json spectrum --prec=dd --J=80 --M=45 --tj=0.7 --tj_count=0.85 --claim=7 --from=DIR/res/s3_J80_M45/spectrum_J80_M45.json --seeds=DIR_DD/res/s3_J60_M45/spectrum_J60_M45_dd.json --out=DIR_DD/res/s3_J80_M45
+    python3 solver/inner_conv/mode_dd.py walk
+    python3 solver/inner_conv/modes_all_csv.py DIR DIR_DD

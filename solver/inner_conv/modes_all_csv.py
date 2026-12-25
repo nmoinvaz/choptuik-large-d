@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """modes_all_csv.py: every eigenvalue with Re lambda >= -1.5 of mode_second.py's blocks for echoing solutions 1, 2 and 3 at D = infinity, as one table and
-one figure, with the bars of proof/A_all_modes_second.md's section "The third, fourth and fifth solutions" (#361, #1326). Solutions 4 and 5 have no
-center that passes mode_second.py's check, and so no rows.
+one figure, with the bars of proof/A_all_modes_second.md's section "The third, fourth and fifth solutions" (#361, #1326). Solution 4 has a center but no
+block that holds the modes 0, 1, 2, and solution 5 has no center; neither has rows.
 
     modes_all_csv.py DIR DIR_DD [--csv=data/modes_by_solution.csv] [--svg=data/modes_by_solution.svg] [--check]
                      [--mutate=count|mode|stable|ddcount|ddmode|ddstable]
@@ -45,7 +45,7 @@ def load(d, dd):
     out = {}
     for prec, folder, tail in (("f64", d, ""), ("dd", dd, "_dd")):
         for path in sorted(glob.glob(os.path.join(folder, "res", "*", "spectrum_J*_M*.json"))):
-            name = re.fullmatch(r"s([1-5])_J\d+_M\d+", os.path.basename(os.path.dirname(path)))
+            name = re.fullmatch(r"s([1-3])_J\d+_M\d+", os.path.basename(os.path.dirname(path)))
             if not name or not re.fullmatch(rf"spectrum_J\d+_M\d+{tail}\.json", os.path.basename(path)):   # another control's folder, or a mutation's file
                 continue
             r = json.load(open(path))
