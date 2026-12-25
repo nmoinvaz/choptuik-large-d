@@ -69,13 +69,14 @@ fn f64_jac<T: Lane, const B: usize>(
     }
 }
 
-fn bench<const B: usize>(d: DD, nodes: Vec<f64>, z: Vec<Vec<f64>>, kw: &HashMap<String, String>) {
+fn bench<const B: usize>(d: DD, nodes: Vec<f64>, z: Vec<Vec<f64>>, kw: &HashMap<String, String>, wvar: bool) {
     let g = |k: &str, v: f64| kw.get(k).map_or(v, |s| s.parse::<f64>().unwrap());
     let (kt, kc, ks) = (g("kt", 40.0) as usize, g("kc", 80.0) as usize, g("ks", 80.0) as usize);
     let m = 8 * B;
     let mut sh = Shooting::new(Rt::<B>::new(d, kc, ks, nodes[0], *nodes.last().unwrap()), nodes, kt);
     let terms = (0..m).map(|j| (2 * m + j, sin_cos_grid(Parity::Odd, m, j, 1).1)).collect();
     sh.extra.push(ExtraRow { terms, rhs: DD::ZERO });
+    sh.eq.wvar = wvar;
     sh.eq.dd_factors = kw.get("factors").is_some_and(|v| v == "dd");
     match kw.get("mat").map(|v| v.as_str()) {
         Some("dense") => (sh.eq.de, sh.eq.od) = (dmat_c(Parity::Even), dmat_c(Parity::Odd)),
@@ -173,12 +174,13 @@ fn main() {
     let t = std::fs::read_to_string(&pos[0]).unwrap();
     let mut it = t.lines();
     assert_eq!(it.next(), Some("rtshoot 1"));
-    let (mut d, mut m, mut nodes, mut z) = (DD::ZERO, 0, vec![], vec![]);
+    let (mut d, mut m, mut nodes, mut z, mut wvar) = (DD::ZERO, 0, vec![], vec![], false);
     for line in it.by_ref() {
         let w: Vec<&str> = line.split_whitespace().collect();
         let num = |i: usize| w[i].parse::<f64>().unwrap();
         match w[0] {
-            "D" => d = DD { hi: num(1), lo: num(2) },
+            "D" | "eps" => d = DD { hi: num(1), lo: num(2) },
+            "vars" => wvar = w[1] == "W",
             "M" => m = num(1) as usize,
             "nodes" => nodes = (1..w.len()).map(num).collect(),
             "parts" => z = vec![vec![]; num(1) as usize],
@@ -193,13 +195,13 @@ fn main() {
     let n = z[0].len();
     z.resize(2, vec![0.0; n]);
     match m {
-        48 => bench::<6>(d, nodes, z, &kw),
-        64 => bench::<8>(d, nodes, z, &kw),
-        96 => bench::<12>(d, nodes, z, &kw),
+        48 => bench::<6>(d, nodes, z, &kw, wvar),
+        64 => bench::<8>(d, nodes, z, &kw, wvar),
+        96 => bench::<12>(d, nodes, z, &kw, wvar),
         #[cfg(feature = "large-sizes")]
-        128 => bench::<16>(d, nodes, z, &kw),
+        128 => bench::<16>(d, nodes, z, &kw, wvar),
         #[cfg(feature = "large-sizes")]
-        192 => bench::<24>(d, nodes, z, &kw),
+        192 => bench::<24>(d, nodes, z, &kw, wvar),
         _ => panic!("M = {m}: 48, 64 or 96, and 128 or 192 with the feature large-sizes"),
     }
 }
