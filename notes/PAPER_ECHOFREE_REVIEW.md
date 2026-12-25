@@ -1,8 +1,5 @@
 # Referee's report on paper/echofree (draft of December 2026)
 
-> One control is still running on dh610-fedora: the cover with five neighboring rows of discs left out. It must end with
-> EXIT 1 (`~/Source/out-paperrev/ctl_gap.log`, GAPSTATUS below). The cover itself is complete.
-
 Read: `paper/echofree/main.tex` at fcd0d272d, 772 lines, 13 pages, before any note or program it rests on. Line
 numbers are those of that file. The paper was not edited. Every formula was derived again and every number computed
 again with the programs `solver/newmath/paper_review_*.py`, which share no code with the paper's programs. What was
@@ -358,7 +355,8 @@ without a singular point form a closed set. The set is also open. So it is enoug
 also shorten item 2 of the proof. The cover closes: from the tip, 50811 discs on 233 rays, each with a Picard bound at 420
 bits, leave none of the 1369 boxes of G uncovered (19 minutes of one core, dh610). Controls that exit 1: `--mutate sign` on
 the ray, `--mutate rate` in the constants, `--mutate pole` (a pole put at |s| = 2.5, arg s = pi/8: 210 boxes uncovered), and
-`--mutate gap` (five neighboring rows left out): GAPSTATUS. Leaving out one row makes no hole, since the discs overlap.
+`--mutate gap` (five neighboring rows left out: 9 boxes uncovered). The last line of its log: `FAIL  sector: the discs cover G (9 of 1369
+boxes not covered)`, EXIT 1. Leaving out one row makes no hole, since the discs overlap.
 
 ## Not checked
 
