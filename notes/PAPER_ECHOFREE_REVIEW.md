@@ -7,7 +7,7 @@
 > |---|---|---|---|
 > | the discs that cover G at eps = 0 | `tip_sector.log` (unit `paperrev-tip2`) | EXIT 0, "the discs cover G (0 of ...)" | TIPSTATUS, SECTORCOVER, TIPTEXT |
 > | control: a pole put into G | `ctl_pole.log` (unit `paperrev-ctl`) | EXIT 1 | TIPTEXT |
-> | control: one row of discs left out | `ctl_gap.log` (unit `paperrev-ctl`, second) | EXIT 1 | TIPTEXT |
+> | control: five neighboring rows of discs left out | `ctl_gap.log` (unit `paperrev-ctl`, second) | EXIT 1 | TIPTEXT |
 >
 > The sentence for Section 6 (SECTIONSIX) depends on the first. The balls for n = 5 to 1000 are complete.
 
