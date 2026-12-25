@@ -16,7 +16,8 @@ A D is solved, and Newton ends, at |F| 1e-31 or less within --it steps. One of 6
 it, though not below --keep. One not solved is retried at half the step; under 1e-10 the march ends. With --stop_over, a solved start of degree 3 or more that needed over
 that many steps ends it with exit 3. A solve whose first step is 1e-6 or more, or whose
 fourth or later step is not 2 times shorter than the one before, is given up. With --own, a solved state whose tail ratios
-are over APART from ladder_reduce.py's rule is tied to its own (ladder_8up_ties.py) and solved again before it is used. Exit 0 where --to is reached.
+are over APART from ladder_reduce.py's rule is tied to its own (ladder_8up_ties.py) and solved again before it is used; short of
+--to Newton then ends at 1e-26, and at --to the state is tied to 1e-11. Exit 0 where --to is reached.
 """
 import json
 import os
@@ -153,7 +154,8 @@ def main(argv):
         print(f"D {name} (step {mp.nstr(h, 3)}, degree {k}): starts at Delta {mp.nstr(delta(start), 14)}", flush=True)
         at_D = dict(meta, D=float(next_D), D_str=name)
         z, nF, n, need, first = solve(at_D, name, start, int(o["kf"]), int(o["threads"]), int(o["it"]),
-                                      ties=ties_at(table, next_D) if table else None, tol=1e-22 if o["own"] else 1e-31)
+                                      ties=ties_at(table, next_D) if table else None,
+                                      tol=1e-26 if o["own"] and next_D < to else 1e-31)
         took = time.time() - t0
         if z is None:
             print(f"  NOT SOLVED after {n} steps, first step {first:.1e}, {took:.0f} s", flush=True)
@@ -162,13 +164,12 @@ def main(argv):
                 print(f"STOP: no step of 1e-10 or more from D {mp.nstr(D, 14)}", flush=True)
                 return 1
             continue
-        full = not o["own"]
-        for _ in range(3 if o["own"] and z is not None else 0):
+        for _ in range(3 if o["own"] else 0):
             from ladder_8up_retie import both
             from ladder_8up_ties import meet
             has, rule = both(z, M, int(o["kf"]))
             apart = max(float(abs(rule[n] - has[n])) for n in has)
-            if apart <= float(o["own"]) and full:
+            if apart <= (float(o["own"]) if next_D < to else min(float(o["own"]), 1e-11)):
                 break
             _, pred, ties, _ = meet(z, at_D, int(o["kf"]), int(o["threads"]), "", "")
             z2, nF2, n2, _, first2 = solve(at_D, name, pred, int(o["kf"]), int(o["threads"]), int(o["it"]), ties=ties)
@@ -176,7 +177,7 @@ def main(argv):
                 print(f"  re-tie NOT SOLVED after {n2} steps, first step {first2:.1e}, from ties {apart:.1e} off", flush=True)
                 z = None
                 break
-            z, nF, full = z2, nF2, True
+            z, nF = z2, nF2
         if z is None:
             retry = h / 2
             continue
