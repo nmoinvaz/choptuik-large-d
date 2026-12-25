@@ -7,6 +7,7 @@ last solutions, and ladder_newton (ladder_newton.cpp) solves from there.  Nothin
     ladder_climb.py seed RAW OUT M J [n ...]          states OUT/nN.txt from s1..s4.json and s5..s7.npz of RAW (floating point, then solved)
     ladder_climb.py climb OUT n0 n1 M J [--from=5] [--threads=1]     solve n0..n1 in turn; J may be J0+dJ*n
     ladder_climb.py ladder OUT n M1,M2,... J          the solved state n at each M in turn, as OUT/nN_Mm.txt, and the last one as OUT/nN.txt
+    ladder_climb.py verify OUT n ...                  the solved state n at J + 30 and at 1.25 a, and its residual by conv_v.py: one row of OUT/verify.csv
     ladder_climb.py again OUT n M J TAG [--a=1.1]     the solved state n once more at other M, J or a (times 4 s0), as OUT/nN_TAG.txt
     ladder_climb.py residual OUT                      each state in the equations of conv_v.py, which shares no code with ladder_newton (its phase: Re Y_(0,1) = 0); exit 1 above 1e-10
     ladder_climb.py count OUT n0 n1 M J [--width=3] [--points=10]     the zeros of g(A, omega) in a loop around solutions n0..n1, by its winding number
@@ -90,6 +91,35 @@ def ladder(out, n, Ms, J):
     shutil.copy(p, f"{out}/n{n}.txt")
 
 
+CERTIFIED = {1: "1.643893745125357513722869", 2: "1.4960227810084"}     # proof/A_all.md, proof/A_all_second.md section 12
+
+
+def delta(p): mp = law.mp; mp.mp.dps = 45; w = mp.mpf(open(p).read(4000).split()[3]); d = 2 * mp.pi / w; mp.mp.dps = 15; return d
+
+
+def reside(p, s=1.0): M, J, a, w, Y, Z = read(p); c = ConvV(M, J, a, 0.0); q = 1j ** np.arange(1, M + 1, 2); return float(np.abs(c.res(c.pack(Y * q * s, Z * q, w))).max())
+
+
+def verify(out, n):
+    p = f"{out}/n{n}.txt"; M, J, a, w, Y, Z = read(p); d = delta(p); got = []; mp = law.mp
+    for tag, j, b in (("J", J + 30, a), ("a", J, 1.25 * a)):
+        Y1, Z1 = (fit(F if b == a else revar(F, a, b, J), M, j) for F in (Y, Z)); q = f"{out}/v{n}_{tag}.txt"; print(f"solution {n}: M {M} J {j} a {b:.6f}", flush=True); write(f"{out}/start{n}.txt", M, j, b, w, Y1, Z1)
+        if not solve(f"{out}/start{n}.txt", q): sys.exit(1)
+        got.append(delta(q) - d)
+    lad = sorted((read_M(f), f) for f in glob.glob(f"{out}/n{n}_M*.txt")); steps = [(m, delta(f)) for m, f in lad]; mp.mp.dps = 30
+    ch = " ".join(f"{m1}:{mp.nstr(d1 - d0, 3)}" for (m0, d0), (m1, d1) in zip(steps, steps[1:])); L, k, s0 = quantities(w, Y[0])
+    row = [n, M, J, f"{a:.8f}", mp.nstr(d, 26), f"{Y[0, 0].real:.14f}", ch, mp.nstr(got[0], 3), mp.nstr(got[1], 3), f"{reside(p):.1e}", mp.nstr(d - mp.mpf(CERTIFIED[n]), 3) if n in CERTIFIED else "", f"{np.abs(Y[:, -1]).max() / np.abs(Y[0]).max():.1e}"]; mp.mp.dps = 15
+    new = not os.path.exists(f"{out}/verify.csv")
+    with open(f"{out}/verify.csv", "a", newline="") as f:
+        c = csv.writer(f, lineterminator="\n")
+        if new: c.writerow(["solution", "M", "J", "a", "Delta", "A", "Delta_change_at_each_M", "change_J_plus_30", "change_a_times_1.25", "residual_by_conv_v", "minus_certified", "last_harmonic_over_first"])
+        c.writerow(row)
+    print(*row, flush=True)
+
+
+def read_M(p): return int(open(p).readline().split()[0])
+
+
 def again(out, n, M, J, tag):
     m, j, a, w, Y, Z = read(f"{out}/n{n}.txt"); b = a * float(OPT.get("a", 1)); Y, Z = (fit(F if b == a else revar(F, a, b, J), M, J) for F in (Y, Z)); write(f"{out}/start{n}_{tag}.txt", M, J, b, w, Y, Z)
     print(f"solution {n}: M {m} -> {M}, J {j} -> {J}, a {a:.6f} -> {b:.6f}", flush=True); sys.exit(not solve(f"{out}/start{n}_{tag}.txt", f"{out}/n{n}_{tag}.txt"))
@@ -108,8 +138,7 @@ def table(out):
 def residual(out):
     bad = 0
     for p in sorted(glob.glob(f"{out}/n*.txt")):
-        M, J, a, w, Y, Z = read(p); s = ConvV(M, J, a, 0.0); q = 1j ** np.arange(1, M + 1, 2); Y, Z = Y * q, Z * q; r = np.abs(s.res(s.pack(Y, Z, w))).max(); d = s.pack(Y * (1 + 1e-6), Z, w); bad += not r < 1e-10
-        print(f"{os.path.basename(p):24s} M {M} J {J}  largest residual by conv_v.py {r:.1e}   (with Y off by 1e-6: {np.abs(s.res(d)).max():.1e})", flush=True)
+        r = reside(p); bad += not r < 1e-10; print(f"{os.path.basename(p):24s} largest residual by conv_v.py {r:.1e}   (with Y off by 1e-6: {reside(p, 1 + 1e-6):.1e})", flush=True)
     sys.exit(bad > 0)
 
 
@@ -143,6 +172,7 @@ if __name__ == "__main__":
     elif v[:1] == ["climb"]: climb(v[1], int(v[2]), int(v[3]), int(v[4]), v[5], int(OPT.get("from", 5)))
     elif v[:1] == ["again"]: again(v[1], int(v[2]), int(v[3]), int(v[4]), v[5])
     elif v[:1] == ["ladder"]: ladder(v[1], int(v[2]), v[3], int(v[4]))
+    elif v[:1] == ["verify"]: [verify(v[1], int(n)) for n in v[2:]]
     elif v[:1] == ["residual"]: residual(v[1])
     elif v[:1] == ["count"]: count(v[1], *map(int, v[2:6]))
     elif v[:1] == ["table"]: table(v[1])
