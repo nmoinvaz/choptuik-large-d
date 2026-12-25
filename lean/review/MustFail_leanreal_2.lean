@@ -3,6 +3,7 @@ import DSS.NKFieldWF
 import DSS.NKCenterData
 import DSS.NKCenters
 import DSS.NKNodes
+import DSS.NKSmooth
 
 /-!
 #1329 (leanreal, proof/FORMAL.md rows 64 to 66): for every theorem of `DSS/NKCenterData.lean`, `DSS/NKCenters.lean`, `DSS/NKNodes.lean`, a copy `wrong_<name>` whose
