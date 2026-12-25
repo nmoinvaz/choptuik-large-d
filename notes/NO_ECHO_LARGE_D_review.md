@@ -103,7 +103,8 @@ give 108 and 4.35). "The others lie between their end values" holds in the cases
 log-convex in l on each side of l = (j + 2)/2, is not given. 12q²K²(j − 2)T_j is right.
 
 Step 3 is right: the pairing of factors gives a product at most 1 because j ≤ N keeps every 1 − iε ≥ 0. The band and
-its start hold at all 31 values of D (my recursion in mpmath, not ball arithmetic). Late signs at D 5, 13, 23, 34:
+its start hold at the 30 values of D other than 6 (my recursion in mpmath, not ball arithmetic); D = 6 is step 4,
+checked by hand. Late signs at D 5, 13, 23, 34:
 +, +, −, +, equal to the sign of R_k from k = 3, 7, 12, 25 to 80.
 
 ## Members, computed before reading the proof
@@ -120,7 +121,7 @@ in N of a high Taylor coefficient of g, taken at a point t₀ near 1. Only the c
 
 They agree with `no_echo_plane.csv` to 5 × 10⁻¹⁰ (the digits it prints), and with `no_echo_rule.csv` at D 42,
 m = 6, 8, 10, to 10⁻¹⁰. `no_echo_plane.csv` leaves out N = 3 at D 7 (and N = 2 at D 5): the flat cosmology, which its
-script allows to be missing where N is whole. The note's m is the place in this list less one.
+script allows to be missing where N is whole. The note's m = 0 is the second member of each row.
 
 ## Measured bounds, κ = 0.01, 1 and 100
 
@@ -135,9 +136,9 @@ script allows to be missing where N is whole. The note's m is the place in this 
 
 (4) closes to 3 × 10⁻⁸ π with Im ∫E included, and R Im ∫E/π is 0.11, 0.19, 0.27 at both R. The bracket reaches 0.743,
 0.745, 0.748 π at λ = 2.56 × 10⁶, R = 128. arg δ(ω₀)/π at R = 8, λ = 10⁵ is −0.4943 (κ = 0.01, and 0.0001 alike),
-−0.4968, −0.4993. At four members from the list above (L = 2.22 to 9.00) arg δ(ω_t)/π is whole to 10⁻¹¹: the map, (2),
-M and the members agree exactly, at parameters far below R ≥ 128. These are double-precision and mpmath checks, not
-enclosures.
+−0.4968, −0.4993. At four members found by the method above (D 12 and 42, L = 2.22 to 9.00) arg δ(ω_t)/π is whole to
+10⁻¹¹: the map, (2), M and the members agree, at parameters far below R ≥ 128. These are double-precision and mpmath
+checks, not enclosures.
 
 ## Reproduce
 
