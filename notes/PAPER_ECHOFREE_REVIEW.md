@@ -292,6 +292,8 @@ All from my own programs, on the Mac and on dh610. Each program has a planted fa
 |---|---|---|---|
 | R_2 to R_5 at D = 4 | l. 207-210 | 12, 405/2, 42560/9, 8859375/64 | right |
 | Table 2, 24 members, N and k^2 | l. 295-300 | every digit; 14 more digits agree with the second method where it exists | right |
+| no member is missing from Table 2 | l. 286 | one sign change per interval up to row 5 or 6, at D = 4, 7, 12, 22, in steps of 1/24 in N | right |
+| no member with k^2 < 1/3 at D = 4 | l. 131 | none for 1.02 < N < 3/2, same steps | right |
 | 5e-10 between the two methods | l. 284 | largest 4.9e-10, all of it in the first method's rounding | right |
 | rule within 0.08 of every dot | l. 125 | largest 0.0722 (D = 4, m = 4) | right |
 | members at D = infinity (Figure 1) | l. 120 | nk^2/2 = 0.5, 1.316289, 2.216529, 3.152698, 4.107818, 5.074258 | right |
@@ -329,7 +331,9 @@ proof. TIPTEXT
   is 0.03 < Re < 6, |Im| < 8, in double precision. Not repeated: row 0, D = 6, D = infinity, row 3 at D = 5 and 12, and
   row 2 at D = 22.
 - **"Out the same, bit for bit, on two of them"** (line 342): I did not repeat the reruns on other machines.
-- **The planted errors of the paper's programs** (line 344): I ran those of `no_echo_whole_D.py` only.
+- **The planted errors of the paper's programs** (line 344): I ran 17, all of `no_echo_whole_D.py`, `no_echo_tip.py`,
+  `no_echo_proof.py` and `check_paper.py`. All exit 1, and the runs without a fault exit 0. Not run: those of
+  `no_echo_large_D.py`, `no_echo_large_D_review.py`, `no_echo_plane.py` and `no_echo_modes.py`.
 - **The programs behind the paper** were read after my own derivation, not checked line by line. My programs replace them
   for the claims in the table above.
 - **FLINT** is shared by both sets of ball programs.
