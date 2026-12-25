@@ -1,0 +1,17 @@
+run,form,stage,D,M,precision,threads,seconds_to_1e-12,seconds_end,steps,memory_MB,Delta,difference,state
+g1000,Gundlach,guess,1000,32,double-double,4,,,0,,1.65424085391173103578312916,-2.34e-10,not solved for
+g1000,Gundlach,pinned,1000,32,double-double,4,,101.0,3,285,1.65424085384760524915967712,-2.98e-10,solved
+g1000,Gundlach,released to 5,1000,32,double-double,4,,478.0,5,,1.65424085406332747587811493,-8.26e-11,solved
+g1000,Gundlach,released to 7,1000,32,double-double,4,,1034.0,7,,1.65424085419905613895313570,5.32e-11,solved
+g100_A,Gundlach,guess,100,32,double-double,4,,,0,,1.74502648443351171918501351,6.89e-13,not solved for
+g100_A,Gundlach,pinned,100,32,double-double,4,14.0,28.0,1,185,1.74502648443351171837576825,6.89e-13,solved
+g100_A,Gundlach,released to 5,100,32,double-double,4,14.0,134.0,3,,1.74502648443291121676182614,8.81e-14,solved
+g100_A,Gundlach,released to 7,100,32,double-double,4,14.0,256.0,5,,1.74502648443273439680288958,-8.87e-14,solved
+g100_A,Gundlach,released to 9,100,32,double-double,4,14.0,495.0,8,,1.74502648443275594934139067,-6.72e-14,solved
+g100_A,Gundlach,released to 11,100,32,double-double,4,14.0,805.0,12,,1.74502648443282182475840354,-1.29e-15,solved
+g100_B,Gundlach,guess,100,32,double-double,4,,,0,,1.74502648440381288859959013,-2.9e-11,not solved for
+g100_B,Gundlach,pinned,100,32,double-double,4,10.0,24.0,2,226,1.74502648443351283336101295,6.9e-13,solved
+r100_A,RT,guess,100,32,quad-double,4,,,0,,1.74502648443282296877694581,-1.44e-16,not solved for
+r100_A,RT,cut,100,32,quad-double,4,101.0,202,8,433,1.74502648443282300455935683,-1.08e-16,solved
+r100_B,RT,guess,100,32,quad-double,4,,,0,,1.74502648473385157406100538,3.01e-10,not solved for
+r100_B,RT,cut,100,32,quad-double,4,,396,7,596,1.74502277586142734810178345,-3.71e-6,not solved
