@@ -148,4 +148,77 @@ theorem Gq_step (n : ℕ) (e : ℕ → ℤ) (M μ : ℕ) (hMn : n + 2 ≤ M) (h�
     _ ≤ 3 / 4 * ell n (2 * M + μ - 1) * (e μ : ℚ) := by gcongr
     _ = _ := by ring
 
+theorem PI_mono (n a a' k : ℕ) (hn : n < a) (h : a ≤ a') : PI n a (a + k) ≤ PI n a' (a' + k) := by
+  unfold PI
+  rw [Finset.prod_Ico_eq_prod_range, Finset.prod_Ico_eq_prod_range]
+  simp only [Nat.add_sub_cancel_left]
+  apply Finset.prod_le_prod₀
+  · intro i _
+    exact (ell_pos n _ (by omega)).le
+  · intro i _
+    unfold ell
+    have : ((a + i : ℕ) : ℚ) ≤ ((a' + i : ℕ) : ℚ) := by exact_mod_cast (by omega)
+    push_cast at this ⊢
+    linarith
+
+theorem Gq_mono (n : ℕ) (e : ℕ → ℤ) (y0 M μ : ℕ) (hn : n < 2 * y0) (hy : y0 ≤ M) (hμ : 1 ≤ μ)
+    (h0 : 0 ≤ e μ) : Gq n e M μ ≤ Gq n e y0 μ := by
+  unfold Gq
+  have h1 : 2 * M + μ - 1 = 2 * M + (μ - 1) := by omega
+  have h2 : 2 * y0 + μ - 1 = 2 * y0 + (μ - 1) := by omega
+  rw [h1, h2]
+  have hP := PI_pos n (2 * y0) (2 * y0 + (μ - 1)) hn
+  have hle := PI_mono n (2 * y0) (2 * M) (μ - 1) hn (by omega)
+  exact div_le_div_of_nonneg_left (by exact_mod_cast h0) hP hle
+
+theorem inner_le (n J y0 M : ℕ) (e : ℕ → ℤ) (hJ : 3 * n + 8 ≤ 2 * J) (hJy : J ≤ y0) (hyM : y0 ≤ M)
+    (he0 : ∀ k, 0 ≤ e k) (hu : ∀ k, J ≤ k → (e (k + 1) : ℚ) ≤ uu n (k + 1) * (e k : ℚ)) :
+    ∑ μ ∈ Ico 1 (M + 1), Gq n e M μ ≤ ∑ μ ∈ Ico 1 J, Gq n e y0 μ + 4 * Gq n e y0 J := by
+  rw [← Finset.sum_Ico_consecutive _ (show 1 ≤ J by omega) (show J ≤ M + 1 by omega)]
+  have hn2 : n < 2 * y0 := by omega
+  have p1 : ∑ μ ∈ Ico 1 J, Gq n e M μ ≤ ∑ μ ∈ Ico 1 J, Gq n e y0 μ :=
+    Finset.sum_le_sum fun μ hμ => by
+      rw [mem_Ico] at hμ
+      exact Gq_mono n e y0 M μ hn2 hyM hμ.1 (he0 μ)
+  have p2 : ∑ μ ∈ Ico J (M + 1), Gq n e M μ ≤ 4 * Gq n e y0 J := by
+    have hgeo := geom_sum (Gq n e M) J M (3 / 4) (by norm_num) (by norm_num)
+      (by unfold Gq; exact div_nonneg (by exact_mod_cast he0 J) (PI_pos n _ _ (by omega)).le)
+      (fun μ _ _ => by unfold Gq; exact div_nonneg (by exact_mod_cast he0 μ) (PI_pos n _ _ (by omega)).le)
+      (fun μ hμ hμM => Gq_step n e M μ (by omega) (by omega) hμM (he0 μ) (hu μ hμ))
+    have : Gq n e M J / (1 - 3 / 4) = 4 * Gq n e M J := by ring
+    rw [this] at hgeo
+    have := Gq_mono n e y0 M J hn2 hyM (by omega) (he0 J)
+    linarith
+  linarith
+
+theorem tgt_sum_le (n J y0 T : ℕ) (e : ℕ → ℤ) (hJ : 3 * n + 8 ≤ 2 * J) (hJy : J ≤ y0)
+    (he0 : ∀ k, 0 ≤ e k) (hu : ∀ k, J ≤ k → (e (k + 1) : ℚ) ≤ uu n (k + 1) * (e k : ℚ)) :
+    ∑ M ∈ Ico y0 (T + 1), ∑ μ ∈ Ico 1 (M + 1), 3 * Aq n e M * Gq n e M μ ≤
+      6 * Aq n e y0 * (∑ μ ∈ Ico 1 J, Gq n e y0 μ + 4 * Gq n e y0 J) := by
+  set H := ∑ μ ∈ Ico 1 J, Gq n e y0 μ + 4 * Gq n e y0 J with hH
+  have hAnn : ∀ M, y0 ≤ M → 0 ≤ Aq n e M := fun M hM => by
+    unfold Aq
+    exact div_nonneg (mul_nonneg (by positivity) (by exact_mod_cast he0 M)) (PI_pos n _ _ (by omega)).le
+  have hgeo := geom_sum (Aq n e) y0 T (1 / 2) (by norm_num) (by norm_num) (hAnn y0 le_rfl)
+    (fun M hM _ => hAnn M hM)
+    (fun M hM _ => Aq_step n e M (by omega) (he0 M) (hu M (by omega)))
+  have step1 : ∀ M ∈ Ico y0 (T + 1),
+      ∑ μ ∈ Ico 1 (M + 1), 3 * Aq n e M * Gq n e M μ ≤ 3 * Aq n e M * H := by
+    intro M hM
+    rw [mem_Ico] at hM
+    rw [← Finset.mul_sum]
+    gcongr
+    · have := hAnn M hM.1; linarith
+    · exact inner_le n J y0 M e hJ hJy hM.1 he0 hu
+  refine le_trans (Finset.sum_le_sum step1) ?_
+  rw [← Finset.sum_mul, ← Finset.mul_sum]
+  have hH0 : 0 ≤ H := by
+    rw [hH]
+    refine add_nonneg (Finset.sum_nonneg fun μ _ => ?_) (mul_nonneg (by norm_num) ?_)
+    · unfold Gq; exact div_nonneg (by exact_mod_cast he0 μ) (PI_pos n _ _ (by omega)).le
+    · unfold Gq; exact div_nonneg (by exact_mod_cast he0 J) (PI_pos n _ _ (by omega)).le
+  have : Aq n e y0 / (1 - 1 / 2) = 2 * Aq n e y0 := by ring
+  rw [this] at hgeo
+  nlinarith
+
 end DSS.EchoFreeS
