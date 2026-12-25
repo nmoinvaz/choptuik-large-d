@@ -50,3 +50,21 @@ ln|s₁/s₀| in each condition) and A², ω² as quadratics in √(n + 1). "Tai
 solutions 2 to 9 (`data/ladder_law_forms_forecast.csv`, `ladder_law_tail.py forms --first=2 --write`).
 
 **Scored on n ≥ 15 only**, by ω and k, at states whose M step moves ω by less than a tenth of the distance between the forms.
+
+## The second form, written 19:43 UTC as a new hypothesis
+
+It was made after states up to 11 at M 17 to 33 had been seen, and after 12, 13 and 14 at M 17 (ω off by up to 4×10⁻³). Nothing above 14 has
+been seen. In it the partner of the zigzag at −s₀ is the tail s → ∞, not the zigzag shifted by half a period (derivation below). With
+L₂ = ⟨F²⟩/2, k the shape number of the center, ℓ = ln(2ω/artanh k) and E(k) the integral of `ladder_law_tail.py`:
+
+```math
+L_2+\frac1\pi\Bigl[\arg\Gamma(1+i\omega)+\omega\ln\frac{2\,\mathrm{artanh}\,k}{\omega^2}\Bigr]-\frac12=2n+p(\ell),\qquad
+\omega^2\,\mathrm{Re}\,E(k)+\frac{\pi\omega}{2}=q(\ell).
+```
+
+For large ω the bracket is −ω ln(eω/(2 artanh k)) + π/4 and vanishing terms. p and q are quadratics in ℓ, so six free numbers. A follows from k
+by the shape's first harmonic times a quadratic in k (three more, for A only). The rivals carry six too: the first form (zigzag, 1, ln ω and
+ln|s₁/s₀| in each condition) and A², ω² as quadratics in √(n + 1). "Tail, 4" has p and q linear, "plain, 8" cubics. All are fitted to
+solutions 2 to 9 (`data/ladder_law_forms_forecast.csv`, `ladder_law_tail.py forms --first=2 --write`).
+
+**Scored on n ≥ 15 only**, by ω and k, at states whose M step moves ω by less than a tenth of the distance between the forms.
