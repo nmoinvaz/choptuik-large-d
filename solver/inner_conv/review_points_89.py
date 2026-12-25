@@ -7,6 +7,9 @@
         runs nk_point.py's own main() unchanged and records its bound of every column in OUT.npz
     review_points_89.py delta CENTER.json LOG TABLE.csv [--mutate=shift]
         the full solver's row of hp/data/delta_all.csv at the center's D against the certified Delta, in exact decimals
+    review_points_89.py estimate CENTER.json M D:J [D:J ...] [--csv=FILE.csv]
+        the column (J+1, 1) next to the block at another D and J, with the Y and omega of the saved center, which need not
+        solve the equations there: an estimate of its growth, no bound of a certificate
 
 data/review_points_89.csv holds the sample columns at D 175 and 150, written with
     review_points_89.py check CENTER.json LOG 175 76 31 141 --dump=COLS.npz --csv=data/review_points_89.csv
@@ -365,6 +368,40 @@ def delta(argv, kw):
     return 0 if ok else 1
 
 
+def estimate(argv, kw):
+    center, M = argv[0], int(argv[1])
+    o = json.load(open(center))
+    rn, rd = (int(v) for v in o["rho"].split("/")); rho = arb(rn) / rd; w = arb(o["omega"]).mid()
+    Y = load_Y(o); rows = []
+    for D, J in (tuple(int(v) for v in a.split(":")) for a in argv[2:]):
+        F = Fields(Y, w, arb(1) / (D - 2), rho)
+        Kw = Column(F, 0, None, powers=J).split(J, M)[0]
+        X = Inverse(block_matrix(F, J, M), as_floats(Kw)[0], J, M)
+        row = dict(center_D=o["D"], D=D, J=J, M=M)
+        for mu in (1, 3):
+            blk, out, rem = Column(F, J + 1, mu).split(J, M); bm, br = as_floats(blk); row[f"next_mu{mu}"] = f"{X.apply(bm, br, 0.0)[0] + out + X.col * rem:.6f}"
+        say("estimate:", ", ".join(f"{k} {v}" for k, v in row.items())); rows.append(row)
+    if "csv" in kw: append(kw["csv"], rows)
+    return 0
+
+
+def append(path, rows):
+    new = not os.path.exists(path)
+    with open(path, "a", newline="") as fh:
+        wr = csv.DictWriter(fh, list(rows[0]), lineterminator="\n")
+        if new: wr.writeheader()
+        wr.writerows(rows)
+
+
+def load_Y(o):
+    """per power a dict mu -> coefficient, scaled by rho^p"""
+    Y = []
+    for j, mu, a, b, at, bt in o["Y"]:
+        while len(Y) <= j: Y.append({})
+        Y[j][int(mu)] = acb(arb(a) + at, arb(b) + bt).mid()
+    return Y
+
+
 def sample(J, M, M2):
     """40 columns: 10 of the block, 10 next to it, 10 more that the matrices hold, 10 past them"""
     return ([(J, 1), (0, 1), (0, M), (J, M), (J // 2, 1), (J // 2, 15), (10, 5), (2 * J // 3, 25), (1, 3), (J - 16, 9)],
@@ -379,10 +416,7 @@ def check(argv, kw):
     center, log = argv[0], argv[1]; D, J, M, M2 = (int(v) for v in argv[2:6])
     o = json.load(open(center)); assert int(o["D"]) == D
     rn, rd = (int(v) for v in o["rho"].split("/")); rho = arb(rn) / rd; w = arb(o["omega"]).mid(); e = arb(1) / (D - 2)
-    Y = []
-    for j, mu, a, b, at, bt in o["Y"]:
-        while len(Y) <= j: Y.append({})
-        Y[j][int(mu)] = acb(arb(a) + at, arb(b) + bt).mid()
+    Y = load_Y(o)
     fails = []
 
     def test(name, ok, text):
@@ -454,16 +488,11 @@ def check(argv, kw):
     test("closing with this program's residual", left2 < 0, f"R {R:.3e}: {left2:.2e}")
     Dl = 2 * arb.pi() / arb(w, r); claim = arb(pr["D0"], arb(pr["dD"]))
     test("Delta", claim.contains(Dl) or (abs(Dl - arb(pr["D0"])) < arb(pr["dD"]) * arb("1.02")), f"2 pi/(w +- r) = {Dl.str(20)}, printed {pr['D0']} +- {pr['dD']}")
-    if "csv" in kw:
-        new = not os.path.exists(kw["csv"])
-        with open(kw["csv"], "a", newline="") as fh:
-            wr = csv.DictWriter(fh, list(rows[0]), lineterminator="\n")
-            if new: wr.writeheader()
-            wr.writerows(rows)
+    if "csv" in kw: append(kw["csv"], rows)
     say(f"D {D}: {'every check passed' if not fails else 'FAILED: ' + ', '.join(fails)}")
     return 1 if fails else 0
 
 
 if __name__ == "__main__":
     args = [v for v in sys.argv[2:] if not v.startswith("--")]; kw = dict(v[2:].split("=", 1) for v in sys.argv[2:] if v.startswith("--"))
-    sys.exit(dict(check=check, delta=delta)[sys.argv[1]](args, kw))
+    sys.exit(dict(check=check, delta=delta, estimate=estimate)[sys.argv[1]](args, kw))
