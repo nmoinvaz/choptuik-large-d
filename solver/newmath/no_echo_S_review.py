@@ -132,7 +132,7 @@ def S_of(n, rho=None, frac=0.3, K=60, extra=None, theta0=0.75):
         psi, k = step(nn, w, psi, w1 - w, prec)
         w = w1; nsteps += 1
     s = psi.imag / (r**(alpha + (arb("1e-6") if MUTATE == "alpha" else 0)) * (-nn / (4 * r)).exp() * B.exp())
-    return dict(S=s / arb.pi(), alpha=float(alpha.mid()), trunc=last, used=used, prec=prec, steps=nsteps, rho=rho)
+    return dict(psi=psi, mode=psi.imag / s, S=s / arb.pi(), alpha=float(alpha.mid()), trunc=last, used=used, prec=prec, steps=nsteps, rho=rho)
 
 def late(n, J=420, order=10):
     """S from the recursion's late terms, Richardson in 1/j; usable for n <= 60"""
