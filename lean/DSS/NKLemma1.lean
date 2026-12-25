@@ -234,11 +234,9 @@ theorem evT_sub' {u : ℂ} (hu : ‖u‖ ≤ ρ) (θ : ℝ) (f g : S ρ) : evT u
 theorem evT_smul' {u : ℂ} (hu : ‖u‖ ≤ ρ) (θ : ℝ) (a : ℂ) (f : S ρ) : evT u θ (a • f) = a * evT u θ f :=
   (evCLM hu θ).map_smul a f
 
-/-- **Lemma 1** (proof/A_all.md §2, with the equations of §6): see the file's docstring. The equation (b) is
-`u(2T+2+ω∂_θ)Z = 2T(cY)` written for `ζ = uZ`, as `(2T + ω∂_θ)ζ = 2T(cY)` (they are the same operator identity,
-`u(2T+2) = 2T u`). -/
-theorem lemma1 {e : ℝ} (he : 0 ≤ e ∧ e < 1) {ω : ℝ} (hω : ω ≠ 0) {Y E : S ρ}
-    (hE : E = Phi ρ e (ω : ℂ) Y E) (hY : Y = Aop ρ 0 e (ω : ℂ) (Gof ρ (ω : ℂ) Y E)) {u : ℂ} (hu : ‖u‖ < ρ) (θ : ℝ) :
+/-- The conclusion of Lemma 1: see the file's docstring. The equation (b) is `u(2T+2+ω∂_θ)Z = 2T(cY)` written for
+`ζ = uZ`, as `(2T + ω∂_θ)ζ = 2T(cY)` (they are the same operator identity, `u(2T+2) = 2T u`). -/
+def Lemma1 (e ω : ℝ) (Y E : S ρ) (u : ℂ) (θ : ℝ) : Prop :=
     -- (a)
     (∃ yu yθ gu : ℂ, HasDerivAt (fun v : ℂ => evT v θ Y) yu u ∧ HasDerivAt (fun t : ℝ => evT u t Y) yθ θ ∧
         HasDerivAt (fun v : ℂ => evT v θ (Gof ρ (ω : ℂ) Y E)) gu u ∧
@@ -261,7 +259,14 @@ theorem lemma1 {e : ℝ} (he : 0 ≤ e ∧ e < 1) {ω : ℝ} (hω : ω ≠ 0) {Y
     -- (d)
     (∃ cu : ℂ, HasDerivAt (fun v : ℂ => evT v θ (cOf ρ E)) cu u ∧ 2 * (u * cu) = evT u θ (cOf ρ E) * (u * evT u θ E)) ∧
     -- periodic in θ
-    (∀ f : S ρ, evT u (θ + 2 * Real.pi) f = evT u θ f) := by
+    (∀ f : S ρ, evT u (θ + 2 * Real.pi) f = evT u θ f)
+
+/-- **Lemma 1** (proof/A_all.md §2, with the equations of §6): see the file's docstring. The equation (b) is
+`u(2T+2+ω∂_θ)Z = 2T(cY)` written for `ζ = uZ`, as `(2T + ω∂_θ)ζ = 2T(cY)` (they are the same operator identity,
+`u(2T+2) = 2T u`). -/
+theorem lemma1 {e : ℝ} (he : 0 ≤ e ∧ e < 1) {ω : ℝ} (hω : ω ≠ 0) {Y E : S ρ}
+    (hE : E = Phi ρ e (ω : ℂ) Y E) (hY : Y = Aop ρ 0 e (ω : ℂ) (Gof ρ (ω : ℂ) Y E)) {u : ℂ} (hu : ‖u‖ < ρ) (θ : ℝ) : Lemma1 e ω Y E u θ := by
+  unfold Lemma1
   have hωre : (ω : ℂ).re ≠ 0 := by simpa using hω
   have hue : ‖u‖ ≤ ρ := hu.le
   refine ⟨?_, ?_, ?_, ?_, fun f => evT_period θ f⟩
@@ -334,5 +339,13 @@ theorem lemma1 {e : ℝ} (he : 0 ≤ e ∧ e < 1) {ω : ℝ} (hω : ω ≠ 0) {Y
     have hc : evT u θ (cOf ρ E) = Complex.exp ((1 / 2 : ℂ) * evT u θ (integ ρ 0 E)) := by
       unfold cOf; rw [evT_exp hue, evT_smul' hue]
     rw [hc]; ring
+
+
+/-- **A real zero of `F` gives the hypotheses of Lemma 1**: if `E = Φ(E)` has a solution and the first component of
+`F(Y, ω)` vanishes, then `E = Efix` and `Y = A_e(ω)(cZ)`. -/
+theorem lemma1_of_zero {e : ℝ} (he : 0 ≤ e ∧ e < 1) {ω : ℝ} (hω : ω ≠ 0) {Y : S ρ}
+    (hex : ∃ E, E = Phi ρ e (ω : ℂ) Y E) (hz : (Fmap ρ e (Y, (ω : ℂ))).1 = 0) {u : ℂ} (hu : ‖u‖ < ρ) (θ : ℝ) :
+    Lemma1 e ω Y (Efix ρ e (ω : ℂ) Y) u θ :=
+  lemma1 he hω (Efix_spec ρ e (ω : ℂ) Y (existsUnique_of_exists e (ω : ℂ) Y hex)) (sub_eq_zero.1 hz) hu θ
 
 end DSS.NKAlgebra

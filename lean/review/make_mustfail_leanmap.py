@@ -16,7 +16,7 @@ from pathlib import Path
 LEAN = Path(__file__).resolve().parents[1]
 OUT = LEAN / "review" / "MustFail_leanmap.lean"
 AXOUT = LEAN / "review" / "Axioms_leanmap.lean"
-ERRORS = 303  # from `lake env lean -DmaxErrors=2000 review/MustFail_leanmap.lean`
+ERRORS = 312  # from `lake env lean -DmaxErrors=2000 review/MustFail_leanmap.lean`
 FILES = ["NKAlgebra", "NKOps", "NKMult", "NKMap", "NKVolterra", "NKFixed", "NKField", "NKSpace", "NKCertLocal",
          "NKConcrete", "NKParity", "NKFinal", "NKEval", "NKLemma1"]
 KEEP = ("variable", "open", "namespace", "section", "end", "set_option", "noncomputable section")
