@@ -6,8 +6,8 @@ From solver/inner_conv, with the parts given to `nk_box_second.py cover` (CENTRE
     python3 nk_box_second_table.py --parts=CENTRE:DIR:CUT,... --out=data/nk_box_second.csv [--check]
         [--mutate=stale|gap|value] [--md]
 
-Every record must close, have been made by the nk_box_second.py beside this script, and continue the one before from
-e = 0. e and D = 2 + 1/e are exact; Z, Y0, Z2, r_min, r_max are the record's numbers; Delta_at_e_lo and Delta_at_e_hi
+Every record must close, have been made by the nk_box_second.py beside this script or by an earlier one that EARLIER
+lists, and continue the one before from e = 0. e and D = 2 + 1/e are exact; Z, Y0, Z2, r_min, r_max are the record's numbers; Delta_at_e_lo and Delta_at_e_hi
 are the enclosures of the solution's Delta at the two ends. --md writes nothing and prints one markdown row per part, the
 largest Z, Y0, Z2 and r_min rounded up and the smallest r_max rounded down. --check compares with the file instead of
 writing it. The
@@ -29,7 +29,11 @@ COLUMNS = ["e_lo", "e_hi", "D_lo", "D_hi", "Z", "Y0", "Z2", "r_min", "r_max", "D
            "PD", "centre_sha256", "program_sha256"]
 
 
-def rows(parts, program):
+# d1489f908: the later changes are all in the branch for one value of e (an interval of zero width)
+EARLIER = {"7c2be77483b3166cd34a10144d1ce724905ddd9a1966091ef3f9b2e6f753315d"}
+
+
+def rows(parts, programs):
     out = []
     for part in parts.split(","):
         _, folder, cut = part.split(":")
@@ -37,7 +41,7 @@ def rows(parts, program):
             r = json.load(open(os.path.join(folder, f"interval_{k}_of_{cut}.json")))
             a, b = Fraction(r["a"]), Fraction(r["b"])
             if not r["closes"]: raise SystemExit(f"[{a}, {b}] does not close")
-            if r["code_sha256"] != program: raise SystemExit(f"[{a}, {b}] was made by another program")
+            if r["code_sha256"] not in programs: raise SystemExit(f"[{a}, {b}] was made by another program")
             out.append(dict(e_lo=str(a), e_hi=str(b), D_lo=str(2 + 1 / b), D_hi=str(2 + 1 / a) if a else "inf",
                             Z=repr(r["Z"]), Y0=repr(r["Y0"]), Z2=repr(r["Z2"]), r_min=repr(r["rmin"]),
                             r_max=repr(r["rmax"]), Delta_at_e_lo=r["Delta_a"], Delta_at_e_hi=r["Delta_b"],
@@ -73,9 +77,9 @@ def main():
     ap.add_argument("--md", action="store_true")
     ap.add_argument("--mutate", choices=["stale", "gap", "value"])
     cfg = ap.parse_args()
-    program = hashlib.sha256(open(os.path.join(HERE, "nk_box_second.py"), "rb").read()).hexdigest()
-    if cfg.mutate == "stale": program = hashlib.sha256(program.encode()).hexdigest()
-    table = rows(cfg.parts, program)
+    programs = EARLIER | {hashlib.sha256(open(os.path.join(HERE, "nk_box_second.py"), "rb").read()).hexdigest()}
+    if cfg.mutate == "stale": programs = {hashlib.sha256(h.encode()).hexdigest() for h in programs}
+    table = rows(cfg.parts, programs)
     if cfg.mutate == "gap": del table[len(table) // 2]
     pos = "0"
     for r in table:
