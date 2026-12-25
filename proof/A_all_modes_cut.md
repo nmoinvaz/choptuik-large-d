@@ -176,8 +176,8 @@ r^{−K₀} < 1/2 from ball powers (least of the Frobenius and √(‖·‖₁�
 residual Res, and R₁₁Res R₂₂ is carried.
 
 **Lemma L (λ_max in balls, proved).** H Hermitian (balls), V a float64 guess,
-G = VᴴV − 1, B = VᴴHV, δ = ‖G‖_F < 1: H = SᴴBS, S = V⁻¹ has squared singular values in [1/(1 + δ), 1/(1 − δ)] (Ostrowski),
-λ_max(B) ≤ max B_ii + ‖B − diag B‖₂ (Weyl), so λ_max(H) ≤ ℓ/(1 − δ) (ℓ > 0). The tail's Schur step uses B_ii/(1 + δ).
+G = VᴴV − 1, B = VᴴHV, δ = ‖G‖_F < 1: H = SᴴBS, S = V⁻¹ has squared singular values in [1/(1 + δ), 1/(1 − δ)]
+(Ostrowski), λ_max(B) ≤ max B_ii + ‖B − diag B‖₂ (Weyl), so λ_max(H) ≤ ℓ/(1 − δ) (ℓ > 0). The tail's Schur step uses B_ii/(1 + δ).
 
 **Data and trust.** H2's slack is carried once, **in the majorant** (a_dat and the log norm's allowance); the balls hold
 the centre's fields exactly (ω to 50 digits) and their rounding. Enclosed: fields, matrices, steps, monodromy, Schur
