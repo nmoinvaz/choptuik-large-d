@@ -1,5 +1,5 @@
 solution,D,Delta,error,method,M,seconds,grade,best,source
-first,3.002,1.9245709934937477424935328,,RT,96,173,solved,1,solver/rt/data/rt_values.csv
+first,3.002,1.9245709934937477424931916,,RT,128,584,solved,1,solver/rt/data/rt_values.csv
 first,3.0025,1.9323656891193556394133578,,RT,96,88,solved,1,solver/rt/data/rt_values.csv
 first,3.003,1.9410649884747195863487732,,RT,96,87,solved,1,solver/rt/data/rt_values.csv
 first,3.0035,1.9501903154901911141299936,,RT,96,64,solved,1,solver/rt/data/rt_values.csv
@@ -117,7 +117,7 @@ first,3.00875,2.0442495400399154098069033,7.179e-11,Choptuik tilted,320,6708,sol
 first,3.00878125,2.0447682580692493786271401,7.012e-11,Choptuik tilted,320,13598,solved,1,stretched_walk.csv
 first,3.0088125,2.0452864484218571801547053,6.850e-11,Choptuik tilted,320,13418,solved,1,stretched_walk.csv
 first,3.01,2.0645943613553334307263602,,RT,96,118,solved,1,solver/rt/data/rt_values.csv
-first,3.015,2.1386198874922458052590937,,RT,64,28,solved,1,solver/rt/data/rt_values.csv
+first,3.015,2.1386198874922458025665266,,RT,96,55,solved,1,solver/rt/data/rt_values.csv
 first,3.02,2.2033044691175502584059755,,RT,64,25,solved,1,solver/rt/data/rt_values.csv
 first,3.022,2.2271229458000276002936430,,RT,64,22,solved,1,solver/rt/data/rt_values.csv
 first,3.024,2.2499424269977593133804215,,RT,64,22,solved,1,solver/rt/data/rt_values.csv
@@ -125,7 +125,7 @@ first,3.026,2.2718554565447569602510569,,RT,64,18,solved,1,solver/rt/data/rt_val
 first,3.026,2.2718554568967523985633238,7.256266525787297e-09,Choptuik tilted,384,18.1,solved,0,delta_tilted_lowD.csv
 first,3.028,2.2929411615036376666297318,,RT,64,15,solved,1,solver/rt/data/rt_values.csv
 first,3.028,2.2929411616664630018837680,3.974165166962243e-09,Choptuik tilted,384,24.5,solved,0,delta_tilted_lowD.csv
-first,3.03,2.3132677443467551000583548,,RT,64,37,solved,1,solver/rt/data/rt_values.csv
+first,3.03,2.3132677443467551000149570,,RT,96,45,solved,1,solver/rt/data/rt_values.csv
 first,3.0425,2.4262710359508275300753394,1.1638998258822419e-10,Choptuik tilted,384,24702.3,solved,1,delta_tilted_lowD.csv
 first,3.043,2.4303673605151752215821793,1.0415691864852703e-10,Choptuik tilted,384,19918.8,solved,1,delta_tilted_lowD.csv
 first,3.04315,2.4315907417830865812401972,9.1e-13,Choptuik,512,8914.7,solved,1,delta_all.csv
@@ -3096,6 +3096,7 @@ second,5.53125,5.2785449869230500019109975,,RT,64,7.7,solved,1,solver/rt/data/rt
 second,5.63125,5.1774893622151863906780603,,RT,48,98.1,solved,1,solver/rt/data/rt_values.csv
 second,5.73125,5.0816384421714212101354811,,RT,48,72.6,solved,1,solver/rt/data/rt_values.csv
 second,5.83125,4.9906474209048957554691103,,RT,48,74.8,solved,1,solver/rt/data/rt_values.csv
+second,5.89453125,4.935430284308037779727837,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
 second,5.90625,4.925397927606841830421072,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
 second,5.9140625,4.918742569326139881717905,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
 second,5.91796875,4.915424701022737529141650,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
