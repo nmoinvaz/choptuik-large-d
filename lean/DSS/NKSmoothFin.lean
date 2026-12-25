@@ -16,13 +16,11 @@ the weight `s^j (1+|μ|)^{k+1}` of `Y` for every `s < ρ₁` (`wfin_gain`, the f
   `s < ρ` and every `k`**, hence so have `E`, `c`, `W`, `Z`, `G` (`regFields_of_zero`).
 * `efixReg_zero`: at `e = 0` the hypothesis holds (`E = Y²/2`), with no assumption.
 
-**Hypothesis `EfixReg e ω Y`** (stands for something not proved in Lean): the fixed point `E = Efix Y` of `Φ` is as regular as
-`Y`: if `Y` has `WFin s k` (`s < ρ`) then so has `E`. At `e = 0` it is trivial. At `e > 0` it is the statement that the
-implicit function `Y ↦ Efix Y` maps the weighted space `(s, k)` into itself, which needs the contraction of `Φ` in that
-weight (the program checks `q < 1` in the weight `k = 0` only). The route to prove it: the implicit function theorem for
-`E − Φ(E; Y)` on `S_s`, which is `C^∞` with the derivative `1 − Φ_E` invertible (`‖Φ_E‖ ≤ ½‖Z₁‖‖W‖ + ‖R₁‖ < 1` is
-monotone in the radius), and the rotation `θ ↦ θ + t`, a group of isometries that commutes with `Φ`: `t ↦ T_t E = E*(T_t Y)`
-is then as smooth as `t ↦ T_t Y`.
+**Hypothesis `EfixReg e ω Y`** (`NKEfixIFT.lean` proves it from `q < 1`): the fixed point `E = Efix Y` of `Φ` is as regular as
+`Y`: if `Y` has `WFin s k` (`s < ρ`) then so has `E`. At `e = 0` it is trivial (`efixReg_zero`). At `e > 0` it is
+`NKEfixIFT.efixReg_of_contraction`: with the program's `q = ½‖Z₁‖‖W‖ + ‖R₁‖ < 1` at the zero (`qb ρ e 1 ‖W‖ ‖Z‖ ‖P‖ ‖E‖ 0 < 1`), the
+implicit function theorem for `E − Φ(E; Y)` on `𝒜_s` (`C^∞`, derivative `1 − Φ_E` invertible, `‖Φ_E‖ ≤ q` at every radius `s ≤ ρ`) and
+the rotation `θ ↦ θ + t` (a group of isometries commuting with `Φ`) give `t ↦ T_t E = E*(T_t Y)`, as smooth as `t ↦ T_t Y`.
 -/
 
 set_option linter.unusedSectionVars false

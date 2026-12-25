@@ -340,6 +340,67 @@ theorem efixReg_of_contraction {e : ℝ} (he : 0 ≤ e ∧ e < 1) {ω : ℝ} (h�
   have hmom := moment_of_contDiffAt Es (k := k) (by exact_mod_cast hE')
   exact (wfin_embR hsρ').1 (wfin_of_moment hmom)
 
+/-- **`q ≤ q'` from the numbers**: the program's norms of the fields at the zero, `‖W‖ ≤ Wb` etc. with `qb ρ e K Wb Zb Pb Eb ε ≤ q < 1`
+(`K ≥ 1`, `ε ≥ 0`), give the `q` of `efixReg_of_contraction`. -/
+theorem qb_point_lt_one {e : ℝ} (he : 0 ≤ e ∧ e < 1) {ω : ℂ} {Y E : S ρ} {K Wb Zb Pb Eb ε q : ℝ} (hK : 1 ≤ K) (hε : 0 ≤ ε)
+    (hqb : qb ρ e K Wb Zb Pb Eb ε ≤ q) (hq : q < 1) (hW : ‖Wof ρ Y E‖ ≤ Wb) (hZ : ‖Zof ρ ω Y E‖ ≤ Zb)
+    (hP : ‖Pof ρ e ω Y E‖ ≤ Pb) (hE : ‖E‖ ≤ Eb) : qb ρ e 1 ‖Wof ρ Y E‖ ‖Zof ρ ω Y E‖ ‖Pof ρ e ω Y E‖ ‖E‖ 0 < 1 := by
+  have hρ := Fact.out (p := 0 < ρ)
+  have h1 := e1_nonneg he
+  have he0 := he.1
+  have hW0 := norm_nonneg (Wof ρ Y E)
+  have hZ0 := norm_nonneg (Zof ρ ω Y E)
+  have hP0 := norm_nonneg (Pof ρ e ω Y E)
+  have hE0 := norm_nonneg E
+  have hWb : 0 ≤ Wb := hW0.trans hW
+  have hZb : 0 ≤ Zb := hZ0.trans hZ
+  have hEb : 0 ≤ Eb := hE0.trans hE
+  have hexp : 1 ≤ Real.exp (ρ * ε) := Real.one_le_exp (by positivity)
+  refine lt_of_le_of_lt (le_trans ?_ hqb) hq
+  unfold qb
+  simp only [mul_zero, Real.exp_zero, mul_one]
+  generalize e1 e = a at h1 ⊢
+  have hK' : 1 ≤ K * Real.exp (ρ * ε) := one_le_mul_of_one_le_of_one_le hK hexp
+  have hZW : ‖Zof ρ ω Y E‖ * ‖Wof ρ Y E‖ ≤ (K * Real.exp (ρ * ε)) * Zb * Wb := by
+    calc ‖Zof ρ ω Y E‖ * ‖Wof ρ Y E‖ ≤ Zb * Wb := mul_le_mul hZ hW hW0 hZb
+      _ ≤ (K * Real.exp (ρ * ε)) * (Zb * Wb) := le_mul_of_one_le_left (mul_nonneg hZb hWb) hK'
+      _ = (K * Real.exp (ρ * ε)) * Zb * Wb := by ring
+  have l1 : (1 + a * ρ * ‖E‖) * (1 / 2 * e * ρ * ‖Zof ρ ω Y E‖ * ‖Wof ρ Y E‖) =
+      (1 + a * ρ * ‖E‖) * (1 / 2 * e * ρ * (‖Zof ρ ω Y E‖ * ‖Wof ρ Y E‖)) := by ring
+  have l2 : (1 + a * ρ * Eb) * (1 / 2 * e * ρ * K * Real.exp (ρ * ε) * Zb * Wb) =
+      (1 + a * ρ * Eb) * (1 / 2 * e * ρ * ((K * Real.exp (ρ * ε)) * Zb * Wb)) := by ring
+  rw [l1, l2]
+  have hρ0 := hρ.le
+  gcongr
+
 end Transfer
+
+section Final
+
+variable {ρ : ℝ} [Fact (0 < ρ)]
+
+/-- **A zero at finite `D` has every weight at every interior radius**, from `q < 1` at the zero. -/
+theorem regFin_of_zero_q {e : ℝ} (he : 0 ≤ e ∧ e < 1) {ω : ℝ} (hω : ω ≠ 0) {Y : S ρ}
+    (hz : (Fmap ρ e (Y, (ω : ℂ))).1 = 0) (hex : ∃ E, E = Phi ρ e (ω : ℂ) Y E)
+    (hq : qb ρ e 1 ‖Wof ρ Y (Efix ρ e (ω : ℂ) Y)‖ ‖Zof ρ (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y)‖
+      ‖Pof ρ e (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y)‖ ‖Efix ρ e (ω : ℂ) Y‖ 0 < 1) :
+    ∀ s : ℝ, 0 < s → s < ρ → ∀ k : ℕ, WFin s k Y :=
+  regFin_of_zero he.1 hω hz (efixReg_of_contraction he hω hex hq)
+
+/-- **A real solution at finite `D` is `C^∞` in `(u, θ)` for `|u| < s < ρ`**, `y, E, c, z, cz`: from the program's `q < 1` at the zero
+(`hq`; the existence of the field `E`, `hex`, is `FieldWF`). -/
+theorem smooth_realSolution_q {e : ℝ} (he : 0 ≤ e ∧ e < 1) {x : EOdd ρ} (h : RealSolution ρ e x)
+    (hz : Fodd ρ e (parityPres e) x = 0)
+    (hq : ∀ (ω : ℝ) (Y : S ρ), ω ≠ 0 → thetaX ρ (x : XP ρ) = (Y, (ω : ℂ)) →
+      (∃ E, E = Phi ρ e (ω : ℂ) Y E) ∧
+        qb ρ e 1 ‖Wof ρ Y (Efix ρ e (ω : ℂ) Y)‖ ‖Zof ρ (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y)‖
+          ‖Pof ρ e (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y)‖ ‖Efix ρ e (ω : ℂ) Y‖ 0 < 1) :
+    ∃ (ω : ℝ) (Y : S ρ), ω ≠ 0 ∧ thetaX ρ (x : XP ρ) = (Y, (ω : ℂ)) ∧ ∀ s : ℝ, 0 < s → s < ρ →
+      ∀ f ∈ ({Y, Efix ρ e (ω : ℂ) Y, cOf ρ (Efix ρ e (ω : ℂ) Y), Zof ρ (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y),
+        Gof ρ (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y)} : Set (S ρ)),
+        ContDiffOn ℝ C∞ (fun q : ℝ × ℝ => (evT (q.1 : ℂ) q.2 f).re) {q : ℝ × ℝ | |q.1| < s} :=
+  smooth_realSolution he.1 h hz fun ω Y hω hx => efixReg_of_contraction he hω (hq ω Y hω hx).1 (hq ω Y hω hx).2
+
+end Final
 
 end DSS.NKAlgebra

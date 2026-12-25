@@ -279,10 +279,10 @@ section Solution
 variable {ρ : ℝ} [Fact (0 < ρ)]
 
 /-- **The solution of a zero is `C^∞` in `(u, θ)` for `|u| < s < ρ`**, `y, E, c, z, cz` (the real parts; the imaginary parts vanish
-by `RealSolution`). At `e > 0` this needs `EfixReg` (the regularity of the field `E`, see `NKSmoothFin.lean`); at `e = 0`
-(`smooth_realSolution_inf`) nothing. -/
+by `RealSolution`). At `e > 0` this needs `EfixReg` (the regularity of the field `E`, proved from `q < 1` in `NKEfixIFT.lean`,
+`smooth_realSolution_q`); at `e = 0` (`smooth_realSolution_inf`) nothing. -/
 theorem smooth_realSolution {e : ℝ} (he : 0 ≤ e) {x : EOdd ρ} (h : RealSolution ρ e x)
-    (hz : Fodd ρ e (parityPres e) x = 0) (hE : ∀ (ω : ℝ) (Y : S ρ), thetaX ρ (x : XP ρ) = (Y, (ω : ℂ)) → EfixReg e (ω : ℂ) Y) :
+    (hz : Fodd ρ e (parityPres e) x = 0) (hE : ∀ (ω : ℝ) (Y : S ρ), ω ≠ 0 → thetaX ρ (x : XP ρ) = (Y, (ω : ℂ)) → EfixReg e (ω : ℂ) Y) :
     ∃ (ω : ℝ) (Y : S ρ), ω ≠ 0 ∧ thetaX ρ (x : XP ρ) = (Y, (ω : ℂ)) ∧ ∀ s : ℝ, 0 < s → s < ρ →
       ∀ f ∈ ({Y, Efix ρ e (ω : ℂ) Y, cOf ρ (Efix ρ e (ω : ℂ) Y), Zof ρ (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y),
         Gof ρ (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y)} : Set (S ρ)),
@@ -296,7 +296,7 @@ theorem smooth_realSolution {e : ℝ} (he : 0 ≤ e) {x : EOdd ρ} (h : RealSolu
     simpa using congrArg Prod.fst h2.symm
   have : Fact (0 < s) := ⟨hs⟩
   refine contDiffOn_evT_re fun k => ?_
-  have hk := regFields_of_zero he hω hF1 (hE ω Y hx) hs hsρ k
+  have hk := regFields_of_zero he hω hF1 (hE ω Y hω hx) hs hsρ k
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hf
   rcases hf with rfl | rfl | rfl | rfl | rfl
   exacts [hk.1, hk.2.1, hk.2.2.1, hk.2.2.2.1, hk.2.2.2.2]
@@ -307,7 +307,7 @@ theorem smooth_realSolution_inf {x : EOdd ρ} (h : RealSolution ρ 0 x) (hz : Fo
       ∀ f ∈ ({Y, Efix ρ 0 (ω : ℂ) Y, cOf ρ (Efix ρ 0 (ω : ℂ) Y), Zof ρ (ω : ℂ) Y (Efix ρ 0 (ω : ℂ) Y),
         Gof ρ (ω : ℂ) Y (Efix ρ 0 (ω : ℂ) Y)} : Set (S ρ)),
         ContDiffOn ℝ C∞ (fun q : ℝ × ℝ => (evT (q.1 : ℂ) q.2 f).re) {q : ℝ × ℝ | |q.1| < s} :=
-  smooth_realSolution le_rfl h hz (fun _ _ _ => efixReg_zero _ _)
+  smooth_realSolution le_rfl h hz (fun _ _ _ _ => efixReg_zero _ _)
 
 end Solution
 
