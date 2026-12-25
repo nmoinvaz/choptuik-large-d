@@ -22,6 +22,19 @@ proved or reduced to named float64 code (§7). The certificate's norm carries no
 ρ^j (§10.1); the budget needs none for the true solution. The count of five stays *conditional* on t5's ball run and on
 the trusted float64 code; it is not *certified*.
 
+**State after the missing lemmas (sections 12 to 15 of this version; the paragraphs above describe the versions they
+follow).** t5's ball run at J = 80, N = 101 has closed: left side **3.154×10⁻³**, five multipliers outside the circle of
+radius e^(−0.1π/ω) = 0.927928 (§9). The second review ([A_all_modes_cut_review2.md](A_all_modes_cut_review2.md)) found
+every closing lemma true and listed what was missing; this version supplies it. §12 proves H1 by a Dyson series in the
+semigroup of D, with its constants and a moment argument for γ, and no cited theorem. §13 proves that the multipliers of
+the monodromy are the modes of the physical problem, with multiplicity and Jordan structure (Lemma I), in both
+directions. §10.4 and §10.5 say that Lemma H2x is not needed in float64 and which of three statements the count cites;
+§9 states the crop of the ball fields. §14 is the second circle at Re λ = 0.5, for the word *growing* (its numbers:
+TODO(t5)). §15 is the closing table. The count of five multipliers is ***certified*** (trusted code named in §15, and
+Lemma H2x through the envelope of the run); five modes with Re λ > −0.1 follow by Lemma I; **three growing modes besides
+the two shifts** are *conditional* on t5's run at the second radius and on nothing else. Not claimed: completeness, and
+finite D (Theorem M).
+
 ## 1. What is shared, what is new
 
 Shared with `mode_second.py` and `mode_tail.py` (imported, not edited): the centre `centre_36_m131.json`, the matrices
@@ -155,11 +168,11 @@ this section listed H1 to H4 as open or unchanged; they are now as follows.
 | the head's monodromy, Schur form, X₁, T₂₂ powers, column bounds, rows, η, cells of μ | *enclosed in balls* by `mode_cut_ball.py`; the full run at J = 80, N = 101 is t5's, not made here | FLINT 3.6.0, the float64 majorants below |
 | Lemma D (§10.2): only the certificate's plain per-power bound enters | *proved* | the norm of `nk_point.py` (§10.1) |
 | Lemma Ω (§10.3): ω in the budget (a_Ω) and in the log norm | *proved* | Lemma D, ω to 50 digits in the steps |
-| Lemma H2x (§10.4): a power weight for the true solution, powers ≥ 110 | *proved* from constants computed in float64 (`h2x`): *conditional* on that code | the centre's sums, §11 |
+| Lemma H2x (§10.4): a power weight for the true solution, powers ≥ 110 | *proved*; constants in float64 (`h2x`), *checked in balls* by the second review; not needed in float64 (§10.4), used by t5's ball run through its envelope | the centre's sums, §11 |
 | H3 (§11, Lemma E): the centre's fields beyond the stored powers | *proved*; its float64 values *checked in balls* (`majcheck`) | the centre only |
-| H1 (§12): evolution family, compactness, count | *proved* from Tanabe–Sobolevskii, Kato and Riesz–Schauder; constants in float64 (`h1const`); theorem numbers *(unverified)* | γ of §12, the log norm |
+| H1 (§12): evolution family, compactness, count | *proved* (Dyson series and moments, §12; no cited theorem) | the log norm of the profile |
 | float64 majorants of `mode_tail.py` (series, entries, d, Δ, allowances) | *trusted code*; series, entries and d checked in balls by the review, the extension, the slack series and the slack matrix here | python-flint for the checks |
-| the count of five multipliers outside the circle, solution 2, J ≥ 40 | *conditional*: on t5's ball run closing at J = 80, N = 101 with this budget, and on the trusted float64 code; not *certified* | all of the above |
+| the count of five multipliers outside the circle, solution 2, J ≥ 40 | ***certified*** with the trusted code of §15: t5's ball run closed at J = 80, N = 101 (3.154×10⁻³); the table of §15 is the final one | all of the above |
 
 No hypothesis of the first version is left as a hypothesis: H2 (σ-weighted sums, harmonics above 131, ω) is replaced by
 Lemmas D, Ω and H2x, H3 by Lemma E, and H1 by §12. What remains is the arithmetic (the full run) and the trusted code.
@@ -181,8 +194,8 @@ a_om column and is not extended), `data/mode_cut_ball_radius.csv`. This section 
 ([A_all_modes_ball_review.md](A_all_modes_ball_review.md)) found two items missing from (★★) and after §10 to §12 closed
 the hypotheses. The states of the pieces are in §7. The planted system below is *proved* in balls with float64
 allowances (its `lipschitz_allow` takes SVD norms in float64 and adds 10⁻⁹, and its tails are float64): the first
-version's "certified end to end" was too strong. For solution 2 every stage has run in balls, but the full run at
-J = 80, N = 101 with this budget is t5's: the count is *conditional* on it (§7).
+version's "certified end to end" was too strong. For solution 2 every stage has run in balls and the full run at
+J = 80, N = 101 with this budget closed (left side 3.154×10⁻³, t5's `go2.log`); the status is in §15.
 
 **Lemma T (a Taylor step, proved).** A(θ₀ + t) = Σ a_l t^l, A = (Σ C_ν e^{iνθ} − D)/ω, ‖a_l‖ ≤ α_l = Σ_ν ‖C_ν‖|ν|^l/(l!
 ω) + [l = 0] max D/ω. Φ′ = AΦ gives (p + 1)Φ_{p+1} = Σ_{l ≤ p} a_l Φ_{p−l}, so ‖Φ_p‖ ≤ q_p, the coefficients of q = exp
@@ -320,10 +333,26 @@ The exit code is 0 when the left side is below 1 and the count is 5. Tested at J
 and exits 1; with `--adopt=1` and a cache whose μ₁ differs by 10⁻⁹ it keeps `M.txt` and the column bounds and makes
 `eta.npz` again (its time stamp changes, 11 s).
 
-**Trust.** Enclosed in balls: the fields of the centre (ω to 50 digits), the head's matrices, steps, monodromy, Schur
-form, X₁, T₂₂ powers, column bounds, rows, η, the cells of μ (1280, tiling [0, π], asserted). Checked in balls against
-the float64 values: the series, entries and Gershgorin d of `mode_tail.py` (the review), the tail extension and the
-slack series (`majcheck`), the slack matrix (`slackcheck`). Trusted, not checked in balls: the float64 sums of
+**The crop.** The ball fields (`Fields`, `mode_cut_ball.py:67`) keep the harmonics |μ| ≤ 215 of every product
+(`truncate(L)`, line 78) and carry **no remainder**: they are not an enclosure of the centre's fields, and "enclosed in
+balls: the fields of the centre" below means these cropped fields. What covers the crop is the allowance `TRUNC` × (the
+centre's cut bound at N = 215) added to every entry (`mode_cut.py:310`, TRUNC = 1000; the largest entry of the cut bound
+at N = 215 is 3.05×10⁻²⁸, so the allowance is 3.05×10⁻²⁵). The second review's check `trunc` (§5 of the review;
+`review_ball_close.py trunc CENTRE F215.json`) carries the dropped ℓ¹ mass through every product of the field recursions
+at M = 215 and finds remainders at power 130 of 5.6×10⁻³⁹ (c), 5.8×10⁻³⁷ (W), 2.4×10⁻³⁵ (Z) and 9.9×10⁻³⁵ (G), in scaled
+coefficients. The effect on an entry is at most 100 times that (the sums of Y are 20 and the layer scaling is 96; the
+true factor is 27), below 10⁻³² against 3.05×10⁻²⁵: the allowance is true by a factor 3×10⁷ (`--mutate=big` exits 1).
+**Status: *checked in balls* on the centre by that program; not proved.** A lemma would bound a term of an entry with a
+field factor beyond |μ| = 215 by e^(−σ·216) times the same term at the σ-weights of the cut bound (the first-order part
+is at most 3 × the cut bound, a factor 330 under TRUNC), and the propagation of the crops through the Volterra recursion
+c = 1 + ¼C(Y²c) by the resolvent bound C_maj of Lemma H2x (a) at every power. That is not little work (the crops are
+made at every product, so the errors of c enter W, Z, G), and TRUNC is its stated room. The trusted items of the count
+include `TRUNC` and the review's `trunc` run (§15).
+
+**Trust.** Enclosed in balls: the cropped fields of the centre (ω to 50 digits), the head's matrices, steps, monodromy,
+Schur form, X₁, T₂₂ powers, column bounds, rows, η, the cells of μ (1280, tiling [0, π], asserted). Checked in balls
+against the float64 values: the series, entries and Gershgorin d of `mode_tail.py` (the review), the tail extension and
+the slack series (`majcheck`), the slack matrix (`slackcheck`). Trusted, not checked in balls: the float64 sums of
 nonnegative terms of `mode_tail.py` that make Δ and the allowances (the tail's Schur step takes their SVD norms in
 float64 and adds 10⁻⁹), the float64 sums of bounds made here (factor 1 + 10⁻⁹), the constants of `h2x` and `h1const`,
 numpy/scipy for guesses that are then verified, FLINT. The premise of `sequences` ("the stored float64 fields are within
@@ -411,10 +440,19 @@ e^(σ|μ|), and for harmonics above 131".
   ω_lo as an exact dyadic and the head's steps use ω to 50 digits, so a_Ω is the only place where ω* − ω̄ enters the
   monodromy.
 
-**10.4 Lemma H2x (a power weight for the true solution, powers ≥ J).** The tail's Gershgorin bound d weights the series
-by e^(a j) with a up to a_f = 0.2 (`tail_terms`, the sums `ga`), so it needs Σ_j s⁰_j(δ) e^(0.2 j) over the powers up to
-800. The plain bound r_t at every power gives e^(0.2·800) r_t = 10⁵⁰ (the profile fails: I1 = ∞, tail not sound, §9).
-The first version had a relative error 10⁻⁴ of the stored series, which at powers beyond 130 is 10⁻²⁵ and has no source.
+**10.4 Lemma H2x (a power weight for the true solution, powers ≥ J).** The first version of the tail's Gershgorin bound
+d weights the series G_a by e^(a_f(a + 1)), a_f = 0.2 (`tail_terms`, the sums `ga`, `mode_tail.py:146`), so it needs Σ_j
+s⁰_j(δ) e^(0.2 j) over the powers up to 800. The plain bound r_t at every power then gives e^(0.2·800) r_t = 10⁵⁰ (I1 =
+∞, the tail is not sound, §9): a fact about that weight and not about the lemmas below. **The second review (§3 of
+[A_all_modes_cut_review2.md](A_all_modes_cut_review2.md), its finding 1) shows that the weight is not needed**: the
+tail–tail block has the flat layer weight e^(a J_c) on rows and columns alike, so no weight belongs there, and the
+weight only over-counts the columns j′ ≤ J_M, which are in `Hm`/`Dl` with their own scalar weights. With the weight
+dropped and r_t flat at every power, d is −16.2269 (with the weight and the envelope below: −16.1178; with the weight
+and the flat r_t: 3×10⁵⁰), and the whole float64 pipeline at J = 80, N = 101 gives the row of §9 to every printed digit
+(left side 2.463035×10⁻³, five outside, tail sound; `review_ball_close.py tailw`, `flatrun`). Lemma H2x is therefore not
+needed for the count in float64. It is kept, with its proof, because t5's ball run was made with the envelope it gives;
+§10.5 says what the count cites. The first version also had a relative error 10⁻⁴ of the stored series, which at powers
+beyond 130 is 10⁻²⁵ and has no source.
 
 *Statement.* Let x be a weight with x > e^(a_f), J a power, and ‖f‖_x = Σ|f_(j,μ)| x^j on the scaled coefficients.
 Let the constants of `mode_cut.py h2x` (below) satisfy q_L < 1 and θ_hh < 1, at the weight x and at x = 1. Then
@@ -489,17 +527,19 @@ The rows are those with θ_hh < 1 at x and at 1 and x > e^(0.2) (x = 1.21 is lef
 **x = 1.25, J = 110** is used: s = 2.17×10⁻⁶, of which the low rows give 8.1×10⁻⁸, the centre's residual in the
 rows 110 to 128 7×10⁻¹⁰ and its tail beyond power 130 1.74×10⁻⁷ (the rest is the factor 1/(1 − θ_hh) = 8.5 and the
 safety factors); J* = 146.5, so the program's envelope is `--h2env=147:1:0.2231`. With x = 1.25 > e^(0.2) the sums
-Σ s_j e^(0.2 j) beyond the envelope fall by e^(−0.023) per power, and the part beyond the stored power 800 is e^(−18)
-of the first. x = 1.23 gives J* = 145.2 and the ratio e^(−0.007), whose sum beyond power 800 is half of s, which is not
+Σ s_j e^(0.2 j) beyond the envelope fall by e^(−0.0231) per power, and the part beyond the stored power 800 is e^(−15.1)
+of the first term at power 147 (0.0231 × 653 = 15.1; the first version's "e^(−18)" was 0.0231 × 800 = 18.5, counted from
+power 0). x = 1.23 gives J* = 145.2 and the ratio e^(−0.007), whose sum beyond power 800 is half of s, which is not
 negligible. The table stops at x = 1.25: at J = 100 θ_hh is already 0.99 there. The control: `--mutate=nogain`
 multiplies θ_hh by 2J + 1 (the factor of A dropped), and the command exits 1. The planted truth (`mode_cut.py h2xcheck`,
 float64): the fixed point of Θ iterated from the centre (Jmax = 200, harmonics to 215) has
 Σ_(j ≥ 110) |Y − Ȳ|_j x^j = 1.7×10⁻⁸ at x = 1.25 and plain norm 1.7×10⁻²¹, below s = 2.17×10⁻⁶ and r_t; with
 `--mutate=shrink` (s divided by 10³) it exits 1.
 
-**10.5 What (★★) tolerates.** The envelope only decides whether the tail is sound (d < 0, the Schur step); the left side
-does not move with it (2.46e-3 in every row of the scan below that has a sound tail). The scan of the float64 profile at
-J = 80, N = 101 (`data/mode_cut_h2scan.csv`): the certificate's r_t flat to power Jb, then s_j = r_t e^(−xe(j − Jb)):
+**10.5 What (★★) tolerates, and which statement the count cites.** The slack of the power weight decides only whether
+the tail is sound (d < 0, the Schur step); the left side does not move with it (2.46e-3 in every row of the scan below
+that has a sound tail). The scan of the float64 profile at J = 80, N = 101 (`data/mode_cut_h2scan.csv`) with the weight
+of `ga` kept: the certificate's r_t flat to power Jb, then s_j = r_t e^(−xe(j − Jb)):
 
 | Jb | xe | tail sound | left side |
 |---|---|---|---|
@@ -511,10 +551,32 @@ J = 80, N = 101 (`data/mode_cut_h2scan.csv`): the certificate's r_t flat to powe
 | first version's relative form, F1 only | – | True | 2.45e-3 (a_dat 1.10e-3) |
 | 147 (the Z factor of ω dropped: a mutation) | 0.2231 | True | 2.46e-3 (a_dat 1.10e-3) |
 
-The flat bound alone (no envelope) fails: the tail is not sound (I1 = ∞), the left side infinite. The envelope the lemma
-gives (147) is far inside what the tail tolerates (220 and beyond still sound), so the lemma's constants have room. The
-last row is a mutation: without the factor of B_ω in δZ the slack a_dat is 1.10e-3 against 1.11e-3, so that term is
-small, and kept.
+The flat bound with the weight fails (the tail is not sound, I1 = ∞): that is the weight. The envelope the lemma gives
+(147) is far inside what the tail tolerates. The last row is a mutation: without the factor of B_ω in δZ the slack a_dat
+is 1.10e-3 against 1.11e-3, so that term is small, and kept.
+
+Three statements of the same count exist:
+
+| | slack and weight | arithmetic | needs H2x | result |
+|---|---|---|---|---|
+| (1) t5's ball run | envelope `--h2env=147:1:0.2231`, weight kept | balls | **yes** (the envelope is valid for the true solution by Lemma H2x) | left side 3.154×10⁻³, five outside |
+| (2) the review's `flatrun` | the certificate's flat r_t at every power, weight dropped | float64 | no | left side 2.463035×10⁻³, five outside, tail sound: the author's row of §9 to every digit |
+| (3) a ball run in the configuration of (2) | as (2) | balls | no | **not made** |
+
+**The count cites (1).** It is a ball run, the one the status table of §15 names, and it needs H2x, which is *proved*
+with constants checked in balls by the review (θ_hh = 0.88212 against the note's 0.8822, s = 9.2×10⁻⁷ against 2.2×10⁻⁶
+at x = 1.25, J = 110). (2) is cited as the evidence that the count does not depend on the envelope. The float64 tail
+terms of the two configurations (`ball_ident_check.py flatdom`: the program's own `tail_terms` and the review's one-line
+copy without the weight, at a_max = 0 … 0.2, J = 80) are ordered as the profile needs: d(flat, no weight) is at most
+d(envelope, weight) for every a_max (−16.2269 against −16.2269, −16.2149, −16.1971, −16.1687, −16.1178), and Δ(flat) is
+above Δ(envelope) by at most 3.5×10⁻⁶ relative in a component (8 digits in the sum 428.29285). The profile is monotone
+in (Δ, d), and the float64 left side of the flat configuration (2) equals that of the envelope configuration to the
+printed 7 digits (2.463035×10⁻³ both); the margin of (1) against 1 is 317. So the closing of (1) does not hinge on H2x
+in any way a float64 comparison can see, but this is *numerical evidence* and not a proof. **To remove H2x from the
+count, make (3):** replace `wl(np.arange(jj) + 1)` by `np.ones(jj)` in `mode_tail.tail_terms` (the programs are not
+changed here), run `mode_cut_ball.py profile` with `--h2=plain` and without `--h2env`, and `run` with `ADOPT=1` on the
+stored steps (the reassembly of §9: 2.3 core hours); the left side is expected at 3.15×10⁻³ (a forecast, not a result).
+The statement of Lemma H2x and its proof stay as they are; they are not part of the chain of (3).
 
 ## 11. H3, proved for the centre: its fields beyond the stored powers
 
@@ -561,75 +623,468 @@ the largest ball upper end / float64 value is 0.999999999998 (the factor 1 + 10�
 Dl^G with the Z factor of ω) against balls: at most 0.999999999997.
 
 
-## 12. H1: the evolution family, the monodromy and the count
+## 12. H1: the evolution family, the monodromy and the count (rewritten)
 
-H1 is the statement that the infinite system y′ = A(θ)y has an evolution family on a Hilbert space, that its
-monodromy M = U(π, 0) is a bounded (compact) operator, and that the head-and-tail argument of §2 counts the
-eigenvalues of M outside the circle. The proof below uses textbook theorems by name; their hypotheses are checked, with
-constants from the centre's sums (float64, `mode_cut.py h1const`). Theorem numbers are from memory of the books and are
-*(unverified)*.
+H1 is the statement that the infinite system y′ = A(θ)y has an evolution family on a Hilbert space, that its monodromy
+M = U(π, 0) is compact, that the weighted-norm bound of §2 holds for it, and that the head-and-tail argument counts the
+eigenvalues of M outside a circle. The first version of this section went through Tanabe–Sobolevskii, Kato and Pazy by
+theorem number. Those numbers were *(unverified)*, the Hölder hypothesis needed a decay of the harmonics in ν that the
+certificate's norm does not carry, and "γ = 169.5 for every θ" was a sum for the centre with a flat slack, not a bound
+for the true solution (12.6). None of that is used here. The proof is a Dyson series in the semigroup of D, with its
+constants written out, and a moment argument for γ. It needs nothing but the true solution (Y\*, ω\*) of A_all.md, which
+has real ω\* and Y\* in the space 𝒜₁ of A_all.md §2; Lemma D ties the true solution to the centre's numbers.
 
-**Setting.** X = ℓ² over the layers j ≥ 0 and the two types (h_j, k_j) in the scaled basis of Lemma 1, D = diag(2j+1 on
-h_j, 2j+2 on k_j) ≥ 1, D(D) = {y : Dy ∈ X}, A(θ) = (C(θ) − D)/ω on D(D), C(θ) = Σ_ν C_ν e^(iνθ) of the true solution
-(Lemma D), θ ∈ [0, π].
+**Setting.** X = ℓ² over I = {h, k} × {layers j ≥ 0}, in the scaled basis of Lemma 1 (k scaled by 1/s_j), with the
+norm of ℓ². D = diag(d_i), d_(h,j) = 2j + 1, d_(k,j) = 2j + 2: so D ≥ 1 and d_i → ∞. For b ≥ 0 let X_b = D(D^b) with
+‖x‖_b = ‖D^b x‖, and X_∞ = ∩_b X_b (dense in X: it contains the finitely supported vectors). A(θ) = (C(θ) − D)/ω,
+C(θ) = Σ_ν C_ν e^(iνθ) with ν even, of the true solution, ω = ω\*. C(θ + π) = C(θ).
 
-**H1.a (C is D^(1/2)-bounded, uniformly in θ).** ‖C(θ)y‖ ≤ γ‖D^(1/2)y‖ for every θ and y ∈ D(D^(1/2)). *Proof.* The
-entries are bounded, as functions of θ, by the majorants of Lemma 1 of the tail note, which are convolution kernels in
-the layers: h_j ← h_j′ at most b_(j−j′) = (ρ/2)(G ∗ Y)_(j−j′−1); h_j ← k_j′ at most c_(j−j′) s_j′, and
-s_j′ = D_(k,j′)^(1/2)/√ρ; k_j ← h_j′ at most s_j(c_m + (ρ/2)(W ∗ Y)_(m−1)) with m = j + 1 − j′ ≥ 0, and
-s_j ≤ √(2 D_(h,j′)/ρ) √max(m, 1). Young's inequality for convolutions then gives γ = Σb + ‖c‖₁/√ρ +
-√(2/ρ) Σ_m √max(m,1) β_m, with sums of the centre's Y, c, W, G plus the slack of Lemma D (σ = 0). ∎
+### 12.1 The moments: γ_b is finite for the true solution
 
-**H1.b (sectorial, constant domain, Hölder in θ).** From H1.a, for every ε > 0, ‖Cy‖ ≤ ε‖Dy‖ + (γ²/4ε)‖y‖
-(since ‖D^(1/2)y‖² ≤ ‖Dy‖‖y‖). So D(A(θ)) = D(D) for all θ, A(θ) is closed (a perturbation of the self-adjoint −D/ω of
-relative bound 0: Kato, *Perturbation Theory*, Thm IV.1.1 *(unverified number)*), and for y ∈ D(D)
+For a series f write s^(k)_j(f) = ρ^j Σ_μ |f_(j,μ)| (1 + |μ|)^k and M^(k)_m(f) = Σ_j j^m s^(k)_j(f). Since (1 + |μ +
+μ′|) ≤ (1 + |μ|)(1 + |μ′|), s^(k)(fg) ≤ s^(k)(f) ∗ s^(k)(g) (the convolution in j), so ℓ¹ with the weight (1 + |μ|)^k is
+an algebra.
+
+**Lemma Mom.** For the true solution and f ∈ {Y, c, W, Z, G}, every M^(k)_m(f) (k, m ≥ 0) is finite.
+
+*Proof.* The row bounds of the coefficients: |A| ≤ 1/(2j + 1) on row j, so s_j(Y) ≤ s_j(G)/(2j + 1); B lowers the power
+by one with |2(j′)/(2j′ + iμω)| ≤ 1 in the unscaled coefficient, so s_j(Z) ≤ s_(j+1)(W)/ρ; W = cY and G = cZ give
+s(W) ≤ s(c) ∗ s(Y), s(G) ≤ s(c) ∗ s(Z); c = 1 + ¼C(Y²c) gives s_j(c) ≤ (ρ/4j)(s(Y) ∗ s(Y) ∗ s(c))_(j−1) for j ≥ 1 (C
+raises the power by one with the factor ρ/j in the scaled coefficient). These five inequalities do not change μ, so
+they hold for every k. (`ball_ident_check.py moments`, on the centre's fields: largest of s_j(Y)(2j + 1)/s_j(G) 0.696,
+of s_j(Z)ρ/s_(j+1)(W) 0.570, of s_j(c)/[(ρ/2j)(E ∗ s(c))_(j−1)] 0.856 with E = ½ s(Y) ∗ s(Y), and 1 + 10⁻¹² at most
+for the two products; `--mutate=weakA` and `--mutate=noB` exit 1.)
+
+*m = 0.* Y has finite norm with every weight (1 + |μ|)^k (A_all.md Lemma 1). The algebra gives c = exp(¼∫₀^u Y²)
+(‖∫₀^u f‖ ≤ ρ‖f‖, so ‖c‖^(k) ≤ exp(ρ‖Y‖^(k)²/4)), W = cY and, with |B| ≤ 1/ρ, Z and G = cZ.
+
+*m − 1 → m.* For f, g ≥ 0 and m ≥ 1, (j₁ + j₂)^m ≤ 2^(m−1)(j₁^m + j₂^m) gives
+M_m(f ∗ g) ≤ 2^(m−1)(M_m(f)M_0(g) + M_0(f)M_m(g)) (`moments` checks this on the centre and on random sequences, ratio
+at most 1, `--mutate=halfmoment` exits 1), so a convolution has moments of order m once its factors do. Suppose all
+moments of order below m of Y and c are finite (the five sequences have them by the inequalities). Then:
+M_m(c) ≤ (ρ/4) Σ_j j^(m−1)(Y∗Y∗c)_(j−1) ≤ (ρ/4) 2^(m−1)(M_(m−1)(Y∗Y∗c) + M_0(Y∗Y∗c)) < ∞; M_m(Y) ≤ ½ M_(m−1)(G),
+and M_(m−1)(G) ≤ 2^(m−2)(M_(m−1)(c)M_0(Z) + M_0(c)M_(m−1)(Z)) with M_(m−1)(Z) ≤ M_(m−1)(W)/ρ and
+M_(m−1)(W) from M_(m−1)(c), M_(m−1)(Y): finite. Then M_m(W), M_m(Z) ≤ M_m(W)/ρ (as (j + 1)^m ≥ j^m) and M_m(G) are
+finite. ∎
+
+The review's argument for γ < ∞ is this one; its remark that it needs c\* ∈ ℓ¹ is the m = 0 line.
+
+**Lemma γ.** For every b ≥ 0 there is γ_b < ∞ with ‖D^b C(θ)y‖ ≤ γ_b ‖D^(b+1/2) y‖ for every θ and y ∈ X_(b+1/2), and
+Σ_ν (1 + |ν|)^m ‖C_ν‖_(X_(b+1/2) → X_b) < ∞ for every m. So C ∈ C^∞(ℝ; L(X_(b+1/2), X_b)), π-periodic. Moreover the
+entries of C satisfy |C_((i,j,μ),(i′,j′,μ′))| ≤ κ(j − j′, μ − μ′)(1 + j′)^(1/2) with Σ_(m,ν) (1 + |m| + |ν|)^r κ(m, ν)
+= Γ_r < ∞ for every r.
+
+*Proof.* The entries of C(θ), as functions of θ, are bounded by the majorants of Lemma 1 of the tail note, which are
+convolution kernels in the layers: h_j ← h_j′ at most b_(j−j′) = (ρ/2)(G ∗ Y)_(j−j′−1); h_j ← k_j′ at most c_(j−j′) s_j′
+with s_j′ = (d_(k,j′)/ρ)^(1/2); k_j ← h_j′ at most s_j (c_m + (ρ/2)(W ∗ Y)_(m−1)) with m = j + 1 − j′ ≥ 0, where
+s_j ≤ (2/ρ)^(1/2) (m)^(1/2) d_(h,j′)^(1/2) for m ≥ 1 (since 2(j′ + m) ≤ 2m(2j′ + 1)) and s_j ≤ (2(j′ + 1)/ρ)^(1/2)
+for m = 0. The same bounds hold for the θ-harmonics ν separately: the majorants are the sums over μ of products of the
+fields' coefficients, graded by the total harmonic, with a factor (1 + |ν|)^k carried by the algebra of Lemma Mom. The
+weights satisfy d_j^b ≤ d_j′^b (2|j − j′| + 3)^b (since d_j ≤ d_j′ + 2|j − j′| + 1 ≤ d_j′(2|j − j′| + 2) for j ≥ j′,
+d_j ≤ d_j′ for j < j′, and d ≥ 1). Young's inequality for convolutions on ℓ² then gives γ_b = Σ_m (2|m| + 3)^b κ̃_m,
+the sum of the kernels' moments of order b + 1/2, finite by Lemma Mom. The (j, μ) kernel κ is the same with the
+harmonic carried along. ∎
+
+γ = γ_0 is the constant of H1.a of the first version. Only its finiteness enters below.
+
+### 12.2 The Dyson series
+
+Let U_0(t, s) = e^(−(t−s)D/ω) and, for 0 ≤ s < t ≤ π, U_(n+1)(t, s) = ∫_s^t U_0(t, r) ω⁻¹ C(r) U_n(r, s) dr. Put
+κ_b = γ_b/(2eω)^(1/2), K_0 = (ω/(2e))^(1/2) and
 
 ```math
-\mathrm{Re}\langle (D - C)y, y\rangle \ge \tfrac12\|D^{1/2}y\|^2 - \tfrac{\gamma^2}{2}\|y\|^2, \qquad |\mathrm{Im}\langle (D - C)y, y\rangle| \le \gamma\|D^{1/2}y\|\,\|y\|,
+K^{(b)}_n = K_0\,\kappa_b^{\,n}\,\frac{\pi^{(n+1)/2}}{\Gamma\big(\tfrac{n+1}{2}\big)} .
 ```
 
-so the numerical range of D − C lies in the parabola |Im z|² ≤ γ²(2 Re z + γ²), uniformly in θ. A parabola that opens to
-the right lies in a sector |arg(z + κ)| ≤ π/4 for κ large (depending on γ only), so the shifted operators ω⁻¹(C − D) − κ
-are m-sectorial and generate analytic semigroups with ‖(λ − A(θ))⁻¹‖ ≤ M/(1 + |λ|) on Re λ ≥ κ′ (Kato, Thm V.3.2 and
-IX.1.24 *(unverified numbers)*; M, κ′ depend on γ and ω only). The Hölder condition ‖(A(t) − A(s))A(τ)⁻¹‖ ≤ L|t − s|
-holds with L = ω⁻¹ Γ ‖D^(1/2)A(τ)⁻¹‖, where Γ = Σ_ν |ν| γ_ν is finite: for the true solution Y* is smooth (A_all.md
-Lemma 1: every weight (1 + |μ|)^k), and at the centre Γ ≤ sup_k (1 + k)e^(−σk) · γ(σ) with the sums at σ = 0.05 (below).
-And ‖D^(1/2)A(τ)⁻¹‖ is finite by the form bound of the first line.
+**Lemma Dy.** (a) For x ∈ X_b: U_n(t, s)x ∈ X_(b+1/2) and ‖U_n(t, s)x‖_(b+1/2) ≤ K^(b)_n (t − s)^((n−1)/2) ‖x‖_b.
 
-**H1.c (evolution family).** By the theorem of Tanabe (1960, with the estimate ‖A(t)A(s)⁻¹ − A(τ)A(s)⁻¹‖ ≤ K|t − τ|^μ)
-and Sobolevskii (1961) (Pazy, *Semigroups of Linear Operators and Applications to Partial Differential Equations*, Thm
-5.6.1 *(unverified number)*) the family A(θ) − κ, θ ∈ [0, π], has a unique evolution system U(t, s), 0 ≤ s ≤ t ≤ π:
-strongly continuous in X for t ≥ s, with U(t, t) = 1, U(t, s)U(s, r) = U(t, r), ‖U(t, s)‖ ≤ C, U(t, s)X ⊂ D(D) for t >
-s, ∂_t U(t, s) = (A(t) − κ)U(t, s) and ‖A(t)U(t, s)‖ ≤ C/(t − s). The shift by κ multiplies U by e^(κ(t − s)).
+(b) The series U(t, s) = Σ_n U_n(t, s) converges in L(X_b, X_(b+1/2)) for t > s, with norm at most
+S_b(t − s) = Σ_n K^(b)_n (t − s)^((n−1)/2) < ∞, and in L(X) with norm at most 1 + Σ_(n≥1) K^(0)_n (t − s)^((n−1)/2). For
+n ≥ 1, ‖U_n(t, s)‖_X → 0 as t ↓ s, so t ↦ U(t, s)x is continuous on [s, π] for every x ∈ X.
 
-**H1.d (the monodromy is compact).** M = U(π, 0) maps X into D(D) with ‖DM‖ ≤ (ω‖A(π)M‖ + K‖M‖)/(1 − ε) (H1.a),
-and D has a compact resolvent (D_j → ∞), so D(D) ↪ X is compact. So M is compact: its nonzero spectrum consists of
-eigenvalues of finite algebraic multiplicity that can accumulate only at 0 (Riesz–Schauder), and for r > 0 only finitely
-many lie in |z| > r.
+(c) U(t, r) = U(t, s)U(s, r) for r < s < t.
 
-**H1.e (the log norm, the blocks, the variation of constants).** For y₀ ∈ D(D), y(t) = U(t, 0)y₀ is a classical
-solution, and d/dt |W(t)y|² = 2 Re⟨(W′W⁻¹ + W A W⁻¹)Wy, Wy⟩ for the bounded weights W(t) = diag(e^(a(t) min(j, J_c))) of
-the profile: bounded above and below, so no domain is lost. The program's μ(θ) is an upper bound of λ_max of the
-Hermitian form of W′W⁻¹ + WAW⁻¹ on the finitely supported vectors (the exact block plus the Gershgorin and Schur bounds
-of the tail, for every ω in the interval of Lemma Ω), and by continuity in the D^(1/2)-norm it bounds the form on D(D).
-So ‖W(t)U(t, s)W(s)⁻¹‖ ≤ exp ∫_s^t μ, which is the bound the tail note's Lemma 2 and §2's Lemma 5 use. The head
-components of y satisfy the finite system y_h′ = A_hh y_h + b e_(k_J) e_(h_(J+1))ᵀ y_t (Lemma 1, the one entry) with the
-continuous forcing y_t(t) ∈ X, so the variation of constants of Lemma 2 holds for y₀ ∈ D(D) and, both sides being
-continuous in y₀ ∈ X, for all y₀.
+(d) For x ∈ X_∞, y(t) = U(t, s)x is in C([s, π]; X_b) for every b, satisfies y(t) = U_0(t, s)x + ∫_s^t U_0(t,
+r)ω⁻¹C(r)y(r) dr, is C¹ into X with y′ = A(t)y, and y(t) ∈ X_∞.
 
-**H1.f (the count).** M₀ = M̃_J ⊕ 0 has finite rank, E = M − M₀ is bounded, and M_t = M₀ + tE, t ∈ [0, 1]. By Lemma 3
-(the Neumann series of the block-norm matrix, in the algebra of bounded operators on X = X_h ⊕ X_t) z − M_t is
-invertible on |z| = r for every t, and on |z| = R_big > sup‖M_t‖. Let P(t) = (2πi)⁻¹ (∮_(|z|=R_big) − ∮_(|z|=r))(z −
-M_t)⁻¹ dz. It is norm-continuous in t, so rank P(t) is constant on [0, 1] (two projections at distance < 1 have the same
-rank). rank P(0) is the number sd of eigenvalues of M̃_J outside the circle with multiplicity. So the spectrum of M in
-|z| > r is a finite set of eigenvalues of total multiplicity sd. This needs no compactness; H1.d says only that the
-count is of eigenvalues. Gohberg–Sigal (A_all_modes.md Lemma 1) is not used.
+(e) Every classical solution w ∈ C¹([s, π]; X) ∩ C([s, π]; X_1) of w′ = A w has ‖w(t)‖ ≤ exp(γ²(t − s)/(4ω))‖w(s)‖. So
+classical solutions are unique and ‖U(t, s)‖ ≤ exp(γ²(t − s)/(4ω)).
 
-*Constants* (`mode_cut.py h1const`, `data/mode_cut_h1.csv`, float64 nonnegative sums at σ = 0 with the slack): γ = 169.5
-for every θ (h ← h 51.7, h ← k 10.2, k ← h 107.4); at σ = 0.05 γ = 218.1, so Σ|ν|γ_ν ≤ 1687 (finite, as the Hölder
-condition needs); the largest singular value of C(θ)D^(−1/2) on the exact block (J = 128, |ν| ≤ 90, 64 values of θ) is
-9.96, below γ (`--mutate=h1small`, γ × 0.05, exits 1); relative bound ‖Cy‖ ≤ 0.01‖Dy‖ + 7.2e+05‖y‖.
+(f) M = U(π, 0) is compact on X and M X ⊂ X_∞.
 
-What is not proved here: that the eigenvalues of M outside |z| = e^(−0.1π/ω) are the growing modes of the physical
-problem (the identification of the notes before §1 of A_all_modes_second.md), and the theorem numbers above.
+*Proof.* (a) n = 0: ‖D^(1/2) e^(−τD/ω)‖ = sup_(d≥1) d^(1/2) e^(−τd/ω) ≤ (ω/(2eτ))^(1/2), which is K_0 τ^(−1/2). Step: by
+Lemma γ, ‖D^b C(r) z‖ ≤ γ_b ‖D^(b+1/2) z‖, so
 
+‖U_(n+1)(t, s)x‖_(b+1/2) ≤ ∫_s^t (ω/(2e(t − r)))^(1/2) ω⁻¹ γ_b K^(b)_n (r − s)^((n−1)/2) dr ‖x‖_b
+= κ_b K^(b)_n B(½, (n + 1)/2)(t − s)^(n/2) ‖x‖_b,
+
+with the Beta integral ∫_s^t (t − r)^(−1/2)(r − s)^((n−1)/2) dr = B(½, (n + 1)/2)(t − s)^(n/2). So K_(n+1) = κ_b K_n
+B(½, (n + 1)/2), and B(½, (n + 1)/2) = Γ(½)Γ((n + 1)/2)/Γ((n + 2)/2) telescopes in the product over n: Π_(i<n)
+B(½, (i + 1)/2) = π^(n/2) Γ(½)/Γ((n + 1)/2) = π^((n+1)/2)/Γ((n + 1)/2). That is the closed form. (`ball_ident_check.py
+dyson`: the recursion and the closed form agree to 10⁻⁵⁷ in balls for n ≤ 80 at four pairs (γ, ω); with π^(n/2) in place
+of π^((n+1)/2), `--mutate=exponent`, they differ by 0.44 and the command exits 1.) The integrands are continuous into
+X_b on (s, t] by induction, with an integrable bound.
+
+(b) The ratio of consecutive terms of S_b is κ_b (t − s)^(1/2) B(½, (n + 1)/2) and B(½, (n + 1)/2) ≤ π^(1/2) x^(−1/2)(1
++ 1/(2x))^(1/2) with x = (n + 1)/2 (Wendel's inequality), which tends to 0: the series converges for every t − s. In X,
+‖x‖ ≤ ‖D^(1/2)x‖, so ‖U_n(t, s)‖ ≤ K^(0)_n (t − s)^((n−1)/2) for n ≥ 1. The last factor of U_n(t, s) = ∫ U_0 ω⁻¹ C
+U_(n−1) has ‖U_0‖ ≤ 1 and ‖C z‖ ≤ γ‖D^(1/2)z‖, giving ‖U_n(t, s)‖ ≤ (γ/ω) K^(0)_(n−1) (2/(n + 1))(t − s)^((n+1)/2) → 0
+for n ≥ 1.
+
+(c) Each term of U_n(t, r) is an integral over the simplex r < t_n < … < t_1 < t of U_0(t − t_1) C(t_1) U_0(t_1 − t_2) …
+C(t_n) U_0(t_n − r)/ω^n. Split the simplex by the number p of the t_i above s. On the piece with t_p > s > t_(p+1), the
+factor U_0(t_p − t_(p+1)) = U_0(t_p − s)U_0(s − t_(p+1)) by the semigroup law of D, and the integral is U_p(t, s)U_q(s,
+r), p + q = n (with p = 0 or q = 0 read as U_0(t, s)U_n(s, r) and U_n(t, s)U_0(s, r)). The series converge absolutely in
+L(X), so the Cauchy product gives the claim.
+
+(d) By (a) with x ∈ X_b for every b: U_n(t, s)x ∈ X_∞ and its X_b norm is at most K^(b−1/2)_n (t −
+s)^((n−1)/2)‖x‖_(b−1/2), so the series converges in C([s, π]; X_b) (n = 0 is strongly continuous in X_b, n ≥ 1 is
+dominated). Summing the recursion over n gives the integral equation; its integrand g = ω⁻¹ C y is in C([s, π]; X_b) for
+every b, so t ↦ ∫ U_0(t − r) g(r) dr is C¹ into X with derivative −D(·)/ω + g, and y′ = −Dy/ω + ω⁻¹Cy = Ay.
+
+(e) d/dt ‖w‖² = 2 Re⟨Aw, w⟩ = 2ω⁻¹ Re⟨(C − D)w, w⟩ ≤ 2ω⁻¹(γ‖D^(1/2)w‖‖w‖ − ‖D^(1/2)w‖²) ≤ γ²‖w‖²/(2ω). Since X_∞ is
+dense in X and U(t, s) is bounded, the bound holds on X by (d).
+
+(f) M X ⊂ X_(1/2) with ‖D^(1/2)M‖ ≤ S_0(π) by (b). D^(−1/2) is compact (the diagonal entries tend to 0), so M =
+D^(−1/2)(D^(1/2)M) is compact. For the second claim cut [0, π] in 2m pieces: by (c) M is a product of 2m factors
+U(t_(i+1), t_i), each mapping X_b to X_(b+1/2), so M X ⊂ X_m for every m. ∎
+
+The two bounds of (b) and (e) are both astronomically large for the printed γ (12.5); they are used only for finiteness.
+The quantitative bound on the monodromy is the profile's, in 12.3.
+
+### 12.3 The log norm (H1.e)
+
+Let W(t) = diag(e^(a(t) min(j, J_c))) be the weights of the profile (Lemma 2 of the tail note, a from 0 to a_f) and
+H(t) the Hermitian part of W′W⁻¹ + W A W⁻¹. The program's μ(t) is an upper bound of Re⟨H(t)x, x⟩/‖x‖² for every finitely
+supported x (the exact block, then Gershgorin and a Schur complement for the rest, for every ω in the interval of Lemma
+Ω, and the allowances of Lemmas D and H2x). The form x ↦ Re⟨H x, x⟩ is continuous in the graph norm of D^(1/2): the
+weights are bounded and commute with D, ⟨Dx, x⟩ = ‖D^(1/2)x‖² and |⟨C x, x⟩| ≤ γ‖D^(1/2)x‖‖x‖. Finitely supported
+vectors are dense in X_(1/2) in that norm, so the bound holds on all of X_(1/2). For x ∈ X_∞, z(t) = W(t)U(t, s)x is a
+classical solution (12.2 (d)) with values in X_1, so d/dt ‖z‖² = 2 Re⟨H z, z⟩ ≤ 2μ‖z‖², and
+
+```math
+\|W(t)\,U(t, s)\,W(s)^{-1}\| \le \exp\int_s^t \mu .
+```
+
+(W(s)⁻¹ maps X_∞ onto X_∞ and X_∞ is dense.) This is the bound the tail note's Lemma 2 and §2's Lemma 5 use. The head
+components satisfy y_h′ = A_hh y_h + b e_(k_J) e_(h_(J+1))ᵀ y_t (Lemma 1) with the continuous forcing y_t(t) ∈ X for
+x ∈ X_∞ (12.2 (d)), so the variation of constants of Lemma 2 holds for x ∈ X_∞, and, both sides being continuous in
+x ∈ X, for all x.
+
+### 12.4 The count (H1.f)
+
+M₀ = M̃_J ⊕ 0 has finite rank, E = M − M₀ is bounded, and M_t = M₀ + tE, t ∈ [0, 1]. By Lemma 3 (the Neumann series
+of the block-norm matrix in the algebra of bounded operators on X = X_h ⊕ X_t), z − M_t is invertible on |z| = r for
+every t, and on |z| = R_big > sup_t ‖M_t‖. Let P(t) = (2πi)⁻¹(∮_(|z|=R_big) − ∮_(|z|=r))(z − M_t)⁻¹ dz. It is
+norm-continuous in t, so rank P(t) is constant on [0, 1] (two projections at distance below 1 have the same rank).
+rank P(0) is the number sd of eigenvalues of M̃_J outside the circle, with multiplicity. So the spectrum of M in |z| > r
+is a finite set of eigenvalues of total algebraic multiplicity sd: for the true M, the multiplicity is the rank of the
+Riesz projection of M on |z| > r. By 12.2 (f) M is compact, so its nonzero spectrum consists of eigenvalues of finite
+multiplicity, and the rank is the sum of their dimensions of generalized eigenspaces. The count is for any r > 0
+for which Lemma 3's criterion holds on |z| = r; §14 uses a second r. Gohberg–Sigal (A_all_modes.md Lemma 1) is not used.
+
+### 12.5 Constants
+
+The constants are written in 12.1 and 12.2; the two bounds the Dyson series and the energy estimate give for the printed
+γ are not used and are listed for scale (`ball_ident_check.py dyson`, float64 logs): for (γ, ω) = (169.5, 4.2) the Dyson
+sum S_0(π) is 10^5395.5 and the energy bound exp(γ²π/(4ω)) is 10^2333.3; the norm of the monodromy of the J = 80 head is
+4.4×10³. The statement used is the finiteness of S_0(π) and of S_b for every b, which holds for every γ_b < ∞. The
+control of this section: the planted systems of `dyson` (random D-bounded C of norm γ = 0.6 to 3, and the extremal C =
+2D^(1/2) on a diagonal, which attains the energy bound with ratio 1.000), every ratio of the true propagator to the
+bounds at most 1 and at least 0.01 (largest ‖D^(1/2)U‖ / ΣK_nτ^((n−1)/2) is 0.59, of ‖U_1‖ / K_1 0.33; `--mutate=shrink`
+(all K_n/400) and `--mutate=energy` (the exponent divided by 100) exit 1, the first at 237 and the second at 10.9).
+
+### 12.6 What the first version of this section got wrong
+
+- "γ = 169.5 for every θ (h ← h 51.7, h ← k 10.2, k ← h 107.4)" is the Young sum of H1.a with the centre's sums s⁰ of c,
+  W, Z, G (the centre's Y is a polynomial of degree 130; its fields have all powers) plus the certificate's flat slack
+  r_t to power 800. It is a number for the centre with a flat slack. It is not an upper bound for the true γ: a flat
+  slack at every power gives Σ_m √m r_t = ∞, and the true solution's slack falls with the power for another reason,
+  Lemma Mom. The number is kept as the finite value the program prints (`mode_cut.py h1const`); the proof uses only γ_b
+  < ∞.
+- "Theorem numbers from memory … *(unverified)*": the theorems are not used.
+- The Hölder condition in θ with the decay Σ|ν|γ_ν: replaced by Lemma γ, whose C^∞ statement comes from the weights
+  (1 + |μ|)^k of the true solution (A_all.md Lemma 1) and not from the certificate's plain r_t.
+- "the numerical range of D − C lies in the parabola …": true and unused.
+
+What is not proved here: that the eigenvalues of M outside the circle are the growing modes of the physical problem
+(§13), and Theorem M for finite D.
+
+## 13. The multipliers are the growing modes: Lemma I
+
+The count of §9 to §12 is a count of eigenvalues of the monodromy M of y′ = A(θ)y on X = ℓ². A growing mode of the
+physical problem is defined elsewhere, in a space of power series. This section proves that the two are the same, with
+multiplicity. The definitions are those of A_all.md §2, A_all_modes.md §1, A_all_modes_second.md §1 and
+A_all_spacetime_review.md §5; this section only states them in one place. The proof is complete for the true solution,
+with H1 of §12; the review's sketch (§7 of [A_all_modes_cut_review2.md](A_all_modes_cut_review2.md)) used M X ⊂ D(D)
+from cited theorems and left "the recursion is solvable chain by chain" unproved; both are replaced.
+
+### 13.1 Definitions
+
+*The physical space.* 𝒜₁ of A_all.md §2: series f = Σ f_(j,μ) u^j e^(iμθ) with odd μ and ‖f‖ = Σ|f_(j,μ)|ρ^j < ∞, that
+is, ℓ¹ of the scaled coefficients f[j, μ] = f_(j,μ)ρ^j. The notes define a mode by membership in this space
+(A_all_modes.md §1: "a perturbation e^(λτ)h with odd harmonics"; A_all_spacetime_review.md §5: "spherical perturbations
+in 𝒜_ρ"). A series in 𝒜₁ is analytic at the centre u = 0 and converges for |u| ≤ ρ. That every mode analytic through the
+past light cone is in 𝒜₁, and that every member of 𝒜₁-modes is analytic through the cone, is not proved by any note: it
+is item 6 of the table of §7 of A_all_spacetime_review.md ("smooth modes are analytic"). It is not proved here and not
+needed: the count is of the modes in 𝒜₁, which is the definition of A_all_modes.md §1 and of Theorem M. 𝒫 = 𝒜₁ × 𝒜₁, the
+pairs v = (h, k) (the perturbations of Y and of Z).
+
+*The operator.* L of A_all_modes_second.md §1, at the true solution (Y\*, ω\*):
+
+```math
+(Lv)_h = -(2j + 1 + i\mu\omega)h + G\,I(Yh) + c\,k, \qquad (Lv)_k = -(2j + 2 + i\mu\omega)k + \tfrac{2(j + 1)}{\rho}\big[W I(Yh) + c h\big]_{j+1},
+```
+
+on coefficients (type, j, μ), μ odd, acting coefficientwise (each coefficient of Lv is a finite sum over j′ ≤ j + 1 and
+an absolutely convergent sum over μ′ for v with polynomial growth). In the scaled basis (k̃ = k/s_j) it is −D − iμω + C,
+with C(θ) the multiplication by the θ-dependent matrix of 12.1 in the Fourier basis.
+
+*A mode.* A perturbation e^(λτ)v(u, θ) of the solution, τ = −ln(−t), with v ∈ 𝒫 not zero, is a **mode** at λ iff
+Lv = λv (equivalently h = K(λ)h, A_all_modes.md §1, k = B_λ(W I(Yh) + c h), Lemma 1 of A_all_modes_second.md). A
+**chain** at λ is v₁, …, v_m ∈ 𝒫 with (L − λ)v₁ = 0 and (L − λ)v_i = v_(i−1); a perturbation with a chain of length m
+grows like τ^(m−1)e^(λτ). The **root space** 𝒢(λ) ⊂ 𝒫 is the span of all chains at λ, and the **multiplicity** of the
+mode at λ is dim 𝒢(λ), when finite. A **growing mode** is a mode with Re λ > 0. (The notes before this one counted
+the multiplicity of the singular point λ of 1 − K(λ) in the sense of Gohberg and Sigal. By Lemma 1 of
+A_all_modes_second.md, λ − L and (λ + D₁)(1 − K(λ)) are equivalent analytic families, so the two multiplicities agree
+by the invariance of the Gohberg–Sigal multiplicity under equivalence, and for the linear family λ − L it is the
+dimension of the root space (Gohberg–Sigal 1971; Gohberg, Goldberg and Kaashoek, *Classes of Linear Operators* I,
+Ch. XI): *quoted, not re-proved*. The statement proved below is for 𝒢(λ), which is what a physical growing mode is.)
+The modes with even μ are the odd ones at λ + iω, and λ and λ + 2iω give the same modes (A_all_modes_second.md Lemma
+2), so the strip −ω < Im λ ≤ ω holds each once.
+
+*The two shifts and the others.* The modes λ = 0 (shift of θ: a rescaling of the coordinates) and λ = 1 (shift of t: a
+translation of the origin of time) are exact (A_all_modes_second.md §2); λ = 2 (shift of r²) is the third exact mode
+and the physical growing mode of the first solution (Theorem M of A_all_spacetime_review.md). §14 uses these three.
+
+### 13.2 Regularity
+
+For s ∈ ℝ let w_s(j, μ) = (1 + j + |μ|)^s and ℓ^p_s (p = 1, 2) the sequences on (type, j, μ) with w_s v ∈ ℓ^p. 𝒮 = ∩_s
+ℓ²_s. Since ℓ¹_s ⊂ ℓ²_s ⊂ ℓ¹_(s−2), 𝒮 = ∩_s ℓ¹_s too. 𝒫 ⊃ ℓ¹_0 (the scaled k̃ = k/s_j of a k ∈ 𝒜₁ is in ℓ¹, since s_j ≥
+(2/ρ)^(1/2) > 1, and conversely k = s_j k̃ is in ℓ¹ when k̃ ∈ ℓ¹_(1/2)). By Parseval, v ∈ 𝒮 iff v is an antiperiodic
+function of θ with values in X_∞, smooth in θ into every X_b: v ∈ C^∞(ℝ; X_b) for all b (the Fourier coefficients in X_b
+decay faster than any power of μ, and conversely).
+
+**Lemma R.** (i) For p = 1, 2 and every real s, ‖C v‖_(ℓ^p_(s−1/2)) ≤ Γ_|s−1/2| ‖v‖_(ℓ^p_s). (ii) For Re λ > −1, the
+diagonal operator T_λ = (λ + D + iμω)⁻¹ maps ℓ^p_s into ℓ^p_(s+1) with norm at most c_λ⁻¹, c_λ > 0. (iii) If v ∈ ℓ¹_0
+(or ℓ²_0) and (L − λ)v = f ∈ 𝒮 for Re λ > −1, then v ∈ 𝒮. In particular every chain at λ lies in 𝒮, and 𝒢(λ) ⊂ 𝒮.
+
+*Proof.* (i) By Lemma γ, |(Cv)_(i,j,μ)| ≤ Σ κ(j − j′, μ − μ′)(1 + j′)^(1/2)|v_(i′,j′,μ′)|. For the norm |x| = j + |μ| of
+ℤ², Peetre's inequality with constant 1 holds: (1 + |x|)^σ ≤ (1 + |x − x′|)^|σ| (1 + |x′|)^σ for every real σ (for σ ≥ 0
+it is 1 + |x| ≤ (1 + |x − x′|)(1 + |x′|); for σ < 0 it is 1 + |x′| ≤ (1 + |x|)(1 + |x − x′|));
+`ball_ident_check.py weights` checks it in balls at 4000 random points, largest ratio 1.000, and with the exponent
+halved (`--mutate=halfexp`) the ratio is 11.2 and the command exits 1. Take σ = s − 1/2: w_(s−1/2)(x)(1 + j′)^(1/2) ≤ (1
++ |x − x′|)^|s−1/2| w_s(x′), since (1 + j′)^(1/2)(1 + |x′|)^(s−1/2) ≤ (1 + |x′|)^s. Young's inequality on ℤ² (p = 1, 2)
+gives (i). (ii) |λ + d + iμω| ≥ max(d + Re λ, |μω + Im λ|) ≥ ½(d + Re λ + |μω + Im λ|) ≥ c_λ(1 + j + |μ|), because d +
+Re λ > 0. (iii) v = T_λ(Cv − f) by the coefficients' equation; Cv ∈ ℓ^p_(s−1/2) and T_λ gains 1, so v ∈ ℓ^p_s implies v
+∈ ℓ^p_(s+1/2) (f ∈ 𝒮); iterate from s = 0. ∎
+
+### 13.3 The lemma
+
+Fix λ with Re λ > −1 and ν = −exp(λπ/ω) (ω = ω\*). Let V = ∪_k ker(M − ν)^k ⊂ X, the generalized eigenspace of the
+compact M at ν ≠ 0: finite-dimensional, by Riesz–Schauder, its dimension is the algebraic multiplicity of ν.
+
+**Lemma I.** (a) V ⊂ X_∞. (b) Let M_V = M|_V, S = log(ν⁻¹M_V) (nilpotent, a polynomial in M_V − ν), S′ = (ω/π)S, and for
+z ∈ V
+
+```math
+w_z(\theta) = U(\theta, 0)\,e^{-S\theta/\pi} z, \qquad v_z(\theta) = e^{-\lambda\theta/\omega} w_z(\theta).
+```
+
+Then v_z extends to an antiperiodic function in 𝒮 (a perturbation in 𝒫), and (L − λ)v_z = v_(S′z). (c) z ↦ v_z is a
+linear bijection from V onto 𝒢(λ). So 𝒢(λ) is finite-dimensional, its dimension is the algebraic multiplicity of ν as an
+eigenvalue of M, and the Jordan structures of L − λ on 𝒢(λ) and of M − ν on V are the same: the chain lengths are the
+same. In particular λ is a mode iff ν is an eigenvalue of M, and the multiplicities agree.
+
+*Proof.* (a) A vector z with (M − ν)^k z = 0 is in X_∞ by induction on k: (M − ν)z ∈ X_∞ by the case k − 1, and z =
+ν⁻¹(Mz − (M − ν)z) ∈ X_∞ since M X ⊂ X_∞ (12.2 (f)).
+
+(b) Antiperiodicity. w_z(π) = M e^(−S)z = ν e^S e^(−S)z = νz = ν w_z(0), since M e^(−S)z = ν e^S e^(−S) z on V. Then
+v_z(π) = e^(−λπ/ω)νz = −z = −v_z(0). The extension to ℝ by v(θ + π) = −v(θ) is smooth: on [0, π] w_z is smooth into
+every X_b (12.2 (d): w_z′ = A w_z − ω⁻¹ w_(S′z) and the equation iterated, with C ∈ C^∞ in operator norm, Lemma γ), and
+every derivative matches at π and 0 up to the factor ν: A(π) = A(0) and w_(z′)(π) = ν w_(z′)(0) for every z′ ∈ V. So v_z
+∈ C^∞(ℝ; X_b) for all b and v_z ∈ 𝒮 (13.2). The Jordan relation: w_z′ = A w_z − (U(θ, 0)e^(−Sθ/π) S z)/π, hence
+
+ω(A − ∂_θ) w_z = (ω/π) U(θ, 0) e^(−Sθ/π) S z = w_(S′z),
+
+and (L − λ)(e^(−λθ/ω)w) = e^(−λθ/ω) ω(A − ∂_θ)w (L = ω(A − ∂_θ) on functions, with ω∂_θ ↔ iμω; one computes
+L(e^(−λθ/ω)w) = e^(−λθ/ω)[ω(A − ∂_θ)w + λw]). So (L − λ)v_z = v_(S′z). S′ is nilpotent on V, so v_z ∈ 𝒢(λ).
+
+(c) *Injective:* v_z(0) = z. *Onto.* Let v₁, …, v_m be a chain at λ (every vector of 𝒢(λ) is a combination of chain
+vectors, and every chain vector v_i is the top of the chain v₁, …, v_i, so it is enough to treat the top v_m). By Lemma
+R, v_i ∈ 𝒮. Put w_i = e^(λθ/ω)v_i, so that w_i(θ + π) = νw_i(θ) and w_i′ = A w_i − w_(i−1)/ω (w_0 = 0). Then W = (w₁, …,
+w_m) is a classical solution in X^m of W′ = (A ⊗ 1 − N/ω)W, where N is the nilpotent shift (NW)_i = w_(i−1); N commutes
+with A ⊗ 1. The Hermitian part of −N/ω is bounded by 1/ω, so the energy estimate of 12.2 (e) holds with the rate (γ²/4 +
+1)/ω, and the classical solution with the initial value Z = W(0) ∈ X_∞^m is unique. The function e^(−Nθ/ω)(U(θ, 0) ⊗ 1)Z
+is a classical solution with the same initial value (12.2 (d); N commutes with A), so
+
+W(θ) = e^(−Nθ/ω)(U(θ, 0) ⊗ 1)Z, that is w_i(θ) = U(θ, 0) Σ_(l≥0) (−θ/ω)^l/l! z_(i−l), z_i = w_i(0).
+
+Quasi-periodicity W(π) = νW(0) reads (M ⊗ 1)Z = ν e^(aN)Z with a = π/ω, that is (M − ν)z_i = ν Σ_(l≥1) (a^l/l!) z_(i−l).
+So (M − ν)z₁ = 0 and, by induction on i, (M − ν)^i z_i = 0: every z_i ∈ V. On V, M = νe^S, so e^(S⊗1)Z = e^(aN)Z, where
+S ⊗ 1 and aN are commuting nilpotent operators on V^m. Then e^T Z = Z for T = S ⊗ 1 − aN, and e^T − 1 = Tφ(T) with φ(T)
+= Σ T^k/(k + 1)! invertible (T is nilpotent), so TZ = 0: S z_i = a z_(i−1), that is z_(i−1) = S′z_i (S′ = S/a = (ω/π)S).
+Hence z_(m−l) = S′^l z_m, and
+
+w_m(θ) = U(θ, 0) Σ_l (−θ/ω)^l/l! S′^l z_m = U(θ, 0) e^(−S′θ/ω) z_m = U(θ, 0) e^(−Sθ/π) z_m = w_(z_m)(θ),
+
+since S′/ω = S/π. So v_m = v_(z_m) and 𝒢(λ) = {v_z : z ∈ V}.
+
+Jordan structure: (L − λ)v_z = v_(S′z) and S′ = (ω/π)log(ν⁻¹M_V) has, on V, the same chain lengths as M_V − ν = ν(e^S −
+1) = νSφ̃(S) (φ̃ invertible): the kernels of the powers are those of S^k. ∎
+
+*Check* (`ball_ident_check.py jordan`). Planted systems y′ = ((a + iκ)·1 + f(θ)N)y with N nilpotent of size n, f = f₀ +
+2f₂cos 2θ, on odd harmonics |μ| ≤ 13, ω = 5/2 and 7/3: the exact ranks over ℚ (real embedding of the complex matrices)
+of (L − λ)^k, λ = ωa, k = 1 … n + 1, against the numerical ranks of (M − ν)^k with M integrated by an ODE solver
+(DOP853, rtol 10⁻¹³) and ν = −exp(λπ/ω): n = 3, f₀ = 1: nullities 1, 2, 3, 3 on both sides (one chain of 3); n = 3, f₀ =
+0: 3, 3, 3, 3 (three eigenvectors; the truncation does not break it); n = 4, κ = 3: 1, 2, 3, 4, 4. `--mutate=nu` (ν =
+−exp(λπ), the 1/ω lost) and `--mutate=sign` (ν = +exp(λπ/ω)) give M − ν invertible, the partitions differ, exit 1.
+
+### 13.4 The exact modes, and what the count covers
+
+The three exact modes of A_all_modes_second.md §2 are in 𝒮, hence in 𝒫: (h, k) = (iμωY, iμωZ), (G, (2j + 2 +
+iμω)Z) and (∂_uY − ¼ζ̃G, ∂_uZ − ½ζ̃∂_uW) with ζ̃ = (1 + ω∂_θ)⁻¹Y₀², whose coefficients are those of Y, Z, G, W times
+polynomials in (j, μ), finite by Lemma Mom (the coefficient of u^j of ∂_u f is (j + 1)f_(j+1)/ρ in the scaled form).
+They are eigenvectors of L, so by Lemma I −1, −e^(π/ω\*) = −2.1128 and −e^(2π/ω\*) = −4.4639 are eigenvalues of M, of
+multiplicity at least 1.
+
+**What the identification gives.** Both directions hold, so no mode is lost in either direction. A mode of the physical
+problem in 𝒫 (analytic at the centre and across the cone, in ℓ¹ of the scaled coefficients) is an eigenvector of M in X,
+and an eigenvector of M in X is a mode in 𝒫 (it lies in 𝒮 ⊂ ℓ¹). The multiplicities agree. So a count of the eigenvalues
+of M with |ν| > e^(Re λ₀π/ω) is a count of the modes at Re λ > λ₀ with multiplicity, in the strip −ω < Im λ ≤ ω. **No
+claim of completeness is made**: that the perturbations of the physical problem that grow are spanned by these modes (a
+spectral decomposition of the linearized flow), and Theorem M, which carries the statement from D = ∞ to large finite D,
+are separate.
+
+**What changes in the sketch of the review.** (1) The review took M X ⊂ D(D) from Tanabe–Sobolevskii; here M X ⊂ X_∞
+(12.2 (f)). (2) "The recursion is solvable chain by chain" is proved by the explicit w_z (the surjectivity, which also
+gives the Jordan structure and not only the dimension). (3) The review's M̃ = −e^(−λπ/ω)M with the eigenvalue 1 is the
+same as the statement with ν = −e^(λπ/ω). (4) The review's remark that the scaling k/s_j is a similarity on D(D^∞) is
+used implicitly: 𝒮 and X_∞ are invariant under it.
+
+## 14. The second circle: where the two multipliers that are not exact modes lie
+
+The count of §9 to §12 says: five multipliers of M with |ν| > r₁ = e^(−0.1π/ω) = 0.927928, that is Re λ > −0.1. Three
+are exact: ν = −1, −e^(π/ω) = −2.1128 and −e^(2π/ω) = −4.4639 (λ = 0, 1, 2, §13.4). The count alone does not say where
+the other two lie: two real multipliers with 0.928 < |ν| ≤ 1 would give the same five. One more application of (★★) at a
+radius r₂ between 1 and 2.1128 closes this. The radius is r₂ = e^(0.5π/ω) = 1.453545 (Re λ = 0.5; ω = 4.19993), at
+distance 0.4535 from the exact multiplier −1 and 0.6593 from −2.1128.
+
+### 14.1 Every place where r enters
+
+(★★) and its lemmas are stated for a general radius r. Going through §2 to §12 and the code (`mode_cut_ball.py`, the
+class `BallResolvent`, `assemble`), r enters in the following places and nowhere else.
+
+| where | what r does | at r₂ |
+|---|---|---|
+| Lemma 3, a₂₁ = ε_th/r, a₂₂ = ε_tt/r | the tail block of z − M₀ is z·1, its inverse has norm 1/r on \|z\| = r | both fall by r₁/r₂ = 0.638; a₂₂ < 1 is easier; ε_th = F(π) does not depend on r |
+| Lemma 3, the continuation z − M₀ − tE for t ∈ [0, 1] | uses only the block norms on \|z\| = r | none |
+| Lemma 4, the Schur order | the eigenvalues with \|w\| > r go to T₁₁: sd changes | 4 instead of 5: the exact multiplier −1 (\|ν\| = 1 < r₂) goes to T₂₂ |
+| Lemma 4, \|R₁₁ y\| ≤ Σ \|v_i\|\|(V⁻¹y)_i\|/(\|w_i\| − r) | the distance of the poles to the circle | nearest pole 2.1128: distance 0.6593 (at r₁: 1.0 at distance 0.0721) |
+| Lemma 4, T₂₂ Neumann series, θ = \|T₂₂^(K₀)\| r^(−K₀) < ½ | the rate r⁻¹ρ(T₂₂) | ρ(T₂₂) = 1 now (it was 0.4343): ρ(T₂₂)/r = 0.688 against 0.468; K₀ grows (the float64 pilot: 36 → 50); the program stops at K₀max = 400 |
+| Lemma 4, \|R22\| and \|X R22\|, the column bounds cb of R Ψ(s) | sums of z^(−(k+1)) T₂₂^k | smaller: \|R\| 6.5×10¹⁰ against 1.46×10¹² (float64 pilot) |
+| Lemmas 5, 6, a₁, a_Δ, a_dat, a_Ω, a_num | linear in cb, or in \|R\| (a_num = \|R\| ε_num) | fall with \|R\| |
+| η, the rows ρ̃, the profile μ, F, I₀J, Lemmas D, Ω, H2x, E, TRUNC | none: they bound the system, not the resolvent | the same numbers |
+| H1.f (12.4) | the contour \|z\| = r and the big circle | any r < R_big with Lemma 3 true on \|z\| = r |
+
+So the proof of (★★) at r₂ is the same proof; Lemma 3 needs the criterion on the circle of r₂, and the program's
+`BallResolvent` takes r as an argument and computes sd, K₀, θ and the distances itself. Two things are not assumed
+anywhere: that sd is the same (it is read from the Schur form), and that K₀ stays below 400 (the program raises an error
+when it does not close). Neither limit is a restriction of the lemmas.
+
+### 14.2 What the run is
+
+`mode_cut_ball.py run … --circle=0.5 --want=4` (t5's branch wip/i361-ball-close, b3f89ff5b) on the stored steps of the J
+= 80, N = 101 run: the steps and M do not depend on r; the Schur form, `BallResolvent`, the column bounds and the
+assembly are made again with r₂. *Reviewed here:* the table of 14.1, not the program's `--circle` option (b3f89ff5b is
+not in this repository; the controls of that option at r₂, for example `plant` with the multiplier moved across r₂, are
+not reviewed).
+
+| quantity | r₁ (ball run, `go2.log`) | r₂ (ball run) | r₂ (float64 forecast) |
+|---|---|---|---|
+| multipliers outside | 5: 5.2114, 5.2114, 4.4639, 2.1128, 1.0 | TODO(t5) | 4: 5.2114, 5.2114, 4.4639, 2.1128 |
+| \|R\| | 1.457×10¹² | TODO(t5) | 6.505×10¹⁰ |
+| K₀ and θ | 36, 0.301 | TODO(t5) | 50, 0.365 |
+| a₁ | 1.696×10⁻³ | TODO(t5) | 7.836×10⁻⁴ |
+| a_Δ | 1.462×10⁻⁴ | TODO(t5) | 4.134×10⁻⁶ |
+| a_dat | 1.303×10⁻³ | TODO(t5) | 5.136×10⁻⁵ |
+| a_Ω | 5.712×10⁻⁶ | TODO(t5) | 2.389×10⁻⁷ |
+| a_num | 1.434×10⁻⁷ | TODO(t5) | (not in float64) |
+| ε_th | 9.294×10⁻⁴ | TODO(t5) | 9.335×10⁻⁴ |
+| left side of (★★) | 3.154×10⁻³ | TODO(t5) | 8.399×10⁻⁴ |
+
+The float64 forecast (`ball_ident_check.py circle_run`, J = 80, N = 101, K = 400, the reviewer's flat cache
+`flat.npz`: the certificate's flat r_t at every power, the weight of §10.4 dropped; float64 *numerical evidence*, not a
+bound) at r₁ gives the author's flat row, left side 2.463×10⁻³ with 5 outside (the same as in §9), and at r₂ 8.399×10⁻⁴
+with 4 outside: −65.9% of the left side. The float64 resolvent at r₂ (`circle_pilot`, heads J = 56, N = 61 and J = 80,
+N = 101, Magnus K = 200 and 256) gives sd = 4, K₀ = 50 and |R| = 6.5×10¹⁰ for both heads.
+
+### 14.3 The conclusion from the two counts
+
+Let m(λ) be the algebraic multiplicity of ν(λ) = −e^(λπ/ω) as an eigenvalue of M, for λ in the strip −ω < Im λ ≤ ω; by
+Lemma I it is the multiplicity of the mode at λ. Suppose (★★) closes at r₁ with count 5 (§9, t5's run) and at r₂ with
+count 4 (§14.2, TODO(t5)). Then, with H1 (§12) for the true M:
+
+1. M has exactly 5 eigenvalues, with multiplicity, in |ν| > r₁ and exactly 4 in |ν| > r₂. So exactly one, with
+   multiplicity, in r₁ < |ν| ≤ r₂, that is in −0.1 < Re λ ≤ 0.5.
+2. The exact multiplier ν = −1 (λ = 0, §13.4) lies in r₁ < |ν| ≤ r₂ and has multiplicity m(0) ≥ 1. So m(0) = 1, and
+   there is no other mode with −0.1 < Re λ ≤ 0.5, in particular none with 0 < Re λ ≤ 0.5 and none with −0.1 < Re λ < 0.
+3. The four multipliers in |ν| > r₂ have Re λ > 0.5. They include the exact modes λ = 1 and λ = 2, so m(1) + m(2) +
+   m(others) = 4 with m(1), m(2) ≥ 1: the others number 4 − m(1) − m(2) ≤ 2, with multiplicity, all with Re λ > 0.5.
+   The float64 spectrum has the pair 2.2070 ± 1.1874 i (A_all_modes_second.md §4); the count does not need it.
+4. So the growing modes (Re λ > 0) are exactly the modes with Re λ > 0.5, and counted with multiplicity there are
+   **four**: one at λ = 1 (at least), one at λ = 2 (at least), and the rest.
+5. The two shifts, λ = 0 and λ = 1, only change the coordinates (A_all_modes_second.md §2: the shift of θ is the
+   rescaling of the coordinates, the shift of t translates the origin of time). λ = 0 is not growing (Re λ = 0, and
+   simple by item 2). The shift of t spans a one-dimensional invariant subspace of the growing part (its eigenvector),
+   and the quotient has dimension 4 − 1 = **three**: the growing modes besides the shifts, with multiplicity. The third
+   exact mode λ = 2 is not a coordinate change: it is the physical growing mode of the first solution (Theorem M of
+   A_all_spacetime_review.md). If m(1) = m(2) = 1, which the count does not decide and the float64 spectrum says, the
+   three are λ = 2 and the two others.
+
+What the count does not decide is the individual multiplicities m(1), m(2). The statement "exactly three growing modes
+besides the two shifts" is the count of the quotient: 4 − 1 = 3, which does not depend on them. What is not covered:
+Theorem M carries it to finite D; completeness is not claimed (§13.4).
+
+### 14.4 If the run at r₂ fails
+
+If (★★) fails at r₂ (left side ≥ 1), the count of five stands and the two multipliers that are not exact modes stay
+unlocated: the statement "three growing modes" is then not made. If sd ≠ 4 at r₂ the float64 spectrum is contradicted
+(it has 4 outside, §14.2), and the run is reported before anything is concluded.
+
+## 15. Status of the count of growing modes
+
+Status words as in AGENTS.md. *Trusted* names code or an input that is not proved here. Everything below is for the
+second echoing solution at D = ∞, the centre `centre_36_m131.json`.
+
+| ingredient | status | trusted code, or hypothesis | where |
+|---|---|---|---|
+| Lemmas 1 to 6, T, Q, L | *proved* | exact arithmetic | §2, §9 |
+| Lemma D (the true fields enter only through the plain r_t), Lemma Ω | *proved* | the norm of `nk_point.py` (§10.1); input r_t = 1.37×10⁻²⁰ of [A_all_second_nk.md](A_all_second_nk.md) §8 and its join: *certified* there, the join not re-checked by the second review (its finding 8) | §10.2, §10.3 |
+| Lemma H2x (a power weight for the true solution) | *proved*; constants from float64 `mode_cut.py h2x`, *checked in balls* by the review (θ_hh, θ_low, s at five points, including x = 1.25, J = 110, the one used: s 9.2×10⁻⁷ against the note's 2.2×10⁻⁶) | used only by t5's ball run, through the envelope | §10.4 |
+| Lemma E (H3), the centre's fields beyond the stored powers | *proved*; its float64 values *checked in balls* (`majcheck`; the review's `lemmaE`) | the centre only | §11 |
+| the crop of the ball fields at \|μ\| = 215 | *checked in balls* by the review's `trunc` (remainders 10⁻³² against the allowance 3×10⁻²⁵); not proved | `TRUNC` = 1000 | §9 |
+| H1: evolution family, M compact with M X ⊂ X_∞, the log-norm bound, the count of the Riesz projection | *proved* (Dyson series, Lemma Mom, Lemma γ); no cited theorem; constants *checked* by `ball_ident_check.py dyson`, `moments`, `weights` | the profile μ for the log norm (float64 code below) | §12 |
+| float64 majorants of `mode_tail.py` (series, entries, d, Δ, allowances; the factors 1 + 10⁻⁹, 1 + 10⁻¹²), numpy `eigvalsh` and SVD norms with their 10⁻⁹ margins | *trusted code*; series, entries and d checked in balls by the first review, the extension, the slack series and the slack matrix there and here | python-flint, FLINT 3.6.0 | §9 |
+| the ball run at r₁ = e^(−0.1π/ω), J = 80, N = 101: left side 3.154×10⁻³ < 1, 5 outside (5.2114 twice, 4.4639, 2.1128, 1.0) | run made by t5 (`go2.log`, sol2_cert) | the rows above | §9, [raw `go2.log`] |
+| **the count: exactly five eigenvalues of the monodromy M outside \|z\| = r₁, with multiplicity** | ***certified***, with the trusted code of the rows above; rests on Lemma H2x through the envelope of the run (see below) | the rows above | §9 to §12 |
+| Lemma I: eigenvalues of M ↔ modes in 𝒫, with multiplicity and Jordan structure | *proved* (M compact: §12; regularity Lemma R); checked by `ball_ident_check.py jordan` | none beyond H1 | §13 |
+| the exact modes λ = 0, 1, 2 | *proved* (symmetry, algebra on the equations: A_all_modes_second.md §2) and *checked* (residuals 7×10⁻¹³ at the centre) | the centre | §13.4 |
+| **five modes with Re λ > −0.1, with multiplicity (λ = 0, 1, 2 and two more)** | ***certified*** (the count, Lemma I) | as the count | §13 |
+| the count at r₂ = e^(0.5π/ω): exactly four outside | **TODO(t5)**: *conditional* on t5's run (`--circle=0.5 --want=4`); float64 forecast 4 outside, left side 8.4×10⁻⁴ | as the count | §14 |
+| **three growing modes (Re λ > 0) besides the two shifts, with multiplicity** | *conditional* on the run at r₂ and nothing else (14.3) | the run at r₂ | §14.3 |
+| completeness (the growing perturbations are spanned by the modes); Theorem M (D large) | not claimed here; Theorem M is *proved* conditional on the count at D = ∞ | A_all_spacetime_review.md | §13.4 |
+
+**What the count rests on besides the code.** t5's ball run used the slack of Lemma H2x, an envelope
+s_j = r_t min(1, e^(−0.2231(j − 147))) with the weight e^(a_f(a + 1)) of `ga` in the tail's Gershgorin bound. The
+certificate cites that run. Its envelope is valid for the true solution by Lemma H2x. §10.5 gives the other two ways to
+state the same count: the float64 run with the certificate's flat r_t and the unneeded weight dropped (the same count,
+left side 2.463×10⁻³ to every digit, d lower by up to 0.109, Δ larger by at most 3.5×10⁻⁶ relative in a component,
+`flatdom`), which uses no H2x and is float64; and a ball run in that configuration, which is not made and would remove
+H2x from this table (it needs `tail_terms` without the weight, a change of `mode_tail.py`, and the reassembly of the
+profile and η: 2.3 core hours with the stored steps). Until it is made, the count is *certified* given H2x, which is
+*proved* with its constants checked in balls.
+
+**What would change a status.** A failing check in `ball_ident_check.py` or a different count at r₂ in t5's run. The
+three exits of the report: sd ≠ 4 at r₂ contradicts the float64 spectrum (A_all_modes_second.md, the second solution);
+a left side ≥ 1 at r₂ leaves the count of five standing and the two multipliers unlocated.
