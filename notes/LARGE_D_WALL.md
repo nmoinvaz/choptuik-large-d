@@ -200,9 +200,9 @@ bands add up to 9,757 records, so 17 lie outside the bands as written there.
   stand in no file here. The second solution's amplitude A is 4.02 at D 80 and the first's 2.90
   (`hp/data/second_solution_low.csv`), so the fields of two solutions differ by a factor 1.4 where their periods
   differ by 6.7×10⁻² at D 80.
-- **So the periods cross, and the fields do not.** At the crossing of the first and the second solution (D 44.43) only Δ agrees:
-  the second's A is 4.31 at D 44 (`hp/data/second_solution_low.csv`), and the first's is 3.04 at D 46, the lowest D of
-  its row in `hp/data/ladder_solutions.csv`.
+- **So the periods cross, and the fields do not.** At the crossing of the first and the second solution (D 44.43)
+  only Δ agrees: the second's A is 4.31 at D 44 (`hp/data/second_solution_low.csv`), and the first's is 3.04 at D 46,
+  the lowest D of its row in `hp/data/ladder_solutions.csv`.
 
 `python3 hp/wall_check.py RAW --repo=. --out=hp/data/wall_check.csv` writes one row per band: records, files, records
 farther than 10⁻⁶ from the first solution, the farthest, the nearest other solution over all records and over those

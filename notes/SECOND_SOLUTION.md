@@ -135,6 +135,39 @@ Each start is a polynomial in 1/(D − 2) through the solved points, and harmoni
 
 ![The oscillating growing pair from finite D to D = infinity](../hp/data/second_modes_limit.svg)
 
+### From D 12 to D 7 on finer grids
+
+Gundlach's form with all harmonics of p1 free, on 64 to 96 points in τ, follows the second solution from D 12 down to
+D 7. The rows are in `hp/data/second_solution_low.csv`, each with its M, its error and what the error is (`err`,
+`err_kind`). They were solved on branch `wip/i1326-scan` (report `REPORT_1326d.md`, commit 2dd7f11eb) and typed from
+that report: the table has no A and no known solution for them, and `second_low_table.py` keeps them and does not
+recompute them. The error is the change from the next smaller grid, not an enclosure.
+
+| D | M | Δ | err | err is |
+|---|---|---|---|---|
+| 12 | 64 | 2.9025592280325340 | 4.7×10⁻¹⁴ | M 64 minus M 48 |
+| 9 | 64 | 3.4566512644954688 | 2.5×10⁻¹¹ | M 64 minus M 48 |
+| 8.25 | 64 | 3.677940767486427055 | 1.72×10⁻¹⁰ | M 64 minus M 48 |
+| 8 | 96 | 3.7640916265690942 | 6.7×10⁻¹⁶ | M 96 minus M 80 |
+| 7.5 | 96 | 3.960173361578197468239 | 9.2×10⁻¹⁶ | M 96 minus M 80 |
+| 7.4375 | 96 | 3.9872534988350460 | 3×10⁻¹⁷ | spread of the iterates, unconverged |
+| 7.00390625 | 96 | 4.19403345289123 | 1.5×10⁻¹⁴ | spread of the iterates, unconverged |
+
+- **Resolved** means the change from M 80 to M 96 is at most 2.4×10⁻¹⁵ at the eight D from 8.125 to 7.5, and p1's top
+  harmonic at M 96 is at most 1.2×10⁻⁸. At D 12 to 8.25 the rows are at M 64 and resolved to the error shown.
+- **Unconverged.** At D 7.4375 |F| stops at 1.7×10⁻¹⁹ after four steps, and at D 7.00390625 the solve started from a
+  state of the second solution in the other formulation (form A) and was stopped after two steps at |F| 3×10⁻¹⁴. Both
+  values are iterates.
+- **No fold** between D 12 and 8.5 (`second_fold.py` on the M 64 states, exit 0; `--mutate=fold`, exit 1): Δ's slope in
+  1/(D − 2) stays near 12.9 there.
+- **The M 64 rows below D 7.5** (D 7.375 to 6.875) are not in this table. Their p1 truncation passes 10⁻⁵ at D 7, and
+  the M 64 grid stops at D 6.85. They are in `hp/data/solutions_newest.csv` as preliminary.
+- **The D 12 row** agrees with an independent series from the centre (17 harmonics) to 8.7×10⁻⁷, inside that series' own
+  change of 1.5×10⁻⁴ with the number of harmonics. That is no check to digits.
+
+The rows of the RT solver (`solver/rt/data/rt_values.csv` on branch `wip/i1326-rt-lowd`) are under review and are not in
+this table.
+
 ## 4. Three traps below D 300
 
 - **A horizon series that is too short.** With 430 terms at D 275 harmonic 13's phase is +0.284, off the trend of the
@@ -162,7 +195,8 @@ Each start is a polynomial in 1/(D − 2) through the solved points, and harmoni
   the threshold of a one-parameter family. The same three rates are found at M = 7, where no box was counted. At D 1291
   a scan of the real axis finds one real growing rate, 1.99956, and at D 2000 it is 1.99973 (GAMMA.md 1.3). Such a scan
   cannot see the pair.
-- Below D 36 no solve is reported here yet. How far down the second solution goes is open.
+- Between D 36 and D 12 no solve is reported here, and below D 7 the solves of this note stop. How far down the second
+  solution goes is open.
 - The limit assumes that Δ is a power series in 1/D, as the known solution's limit does.
 
 ## 6. Reproduce
