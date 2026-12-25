@@ -35,7 +35,7 @@ import mpmath as mp
 
 from stokes_link_check import Model
 
-NOTE_CLOSES = [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 45, 61, 101, 199]
+NOTE_CLOSES = [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39, 45, 61, 101, 199, 259]
 T_FROM, TP_FROM = 261, 135
 
 
@@ -154,7 +154,7 @@ def r2(mutate, fails, say):
     top = max(closes)
     gaps = [m for m in range(1, 2 * TP_FROM, 2) if m not in closes and m < TP_FROM]
     say(f"R2 odd M below {TP_FROM} with no run and no theorem: {gaps}")
-    say(f"R2 T' covers odd M >= {TP_FROM} (not reviewed), T covers odd M >= {T_FROM} (reviewed); largest run {top}")
+    say(f"R2 T' covers odd M >= {TP_FROM} (reviewed: A_all_truncation2_review.md), T covers odd M >= {T_FROM} (reviewed); largest run {top}")
 
 
 PLANTS = {

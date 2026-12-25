@@ -31,9 +31,9 @@ The proposed proof holds with one change at step 4: it needs neither a radius of
 | 1, 3, 5, 7 | Theorem A(M) boxes ([A_lemmas_M.md](A_lemmas_M.md) §4.2) | *certified* | without H1 |
 | odd ≥ 261 | Theorem T (A_all_truncation) | *certified*, reviewed ([A_all_truncation_review.md](A_all_truncation_review.md)) | yes, given H1 |
 | odd 135 to 259 | Theorem T′ (A_all_truncation2) | *certified*, reviewed ([A_all_truncation2_review.md](A_all_truncation2_review.md)) | yes, given H1 |
-| 1 to 37, 45, 61, 101, 199 | first program, §9.2 runs, one run each, `data/trunc_cut.csv` | *closes*; M = 1 to 13 run again by the review ([A_all_truncation_review2.md](A_all_truncation_review2.md)), the other rows not rerun; `--chain` at M = 3, 5, 7 (§9.3) reviewed ([A_all_truncation_chain_review.md](A_all_truncation_chain_review.md)) | at those M, given H1 |
+| 1 to 39, 45, 61, 101, 199, 259 | first program, §9.2 runs, one run each, `data/trunc_cut.csv` | *closes*; M = 1 to 13 run again by the review ([A_all_truncation_review2.md](A_all_truncation_review2.md)), the other rows not rerun; `--chain` at M = 3, 5, 7 (§9.3) reviewed ([A_all_truncation_chain_review.md](A_all_truncation_chain_review.md)) | at those M, given H1 |
 | odd 1 to 25 | second program (A_cut_second), *closes* | reviewed: every column of `data/nk_cut_second.csv` rebuilt ([A_cut_second_review.md](A_cut_second_review.md); its §12 not reviewed) | at those M, given H1 |
-| odd 39 to 43, 47 to 59, 63 to 99, 103 to 133 | none | | **no** (45 values) |
+| odd 41, 43, 47 to 59, 63 to 99, 103 to 133 | none | | **no** (44 values; the review counted 45 before the run at M = 39 was added) |
 
 ## 1. The data and S: two counts of M + 1 (*proved*)
 
