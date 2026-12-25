@@ -7,7 +7,7 @@ and every product in rest_j has all its indices <= j - 2.
 1. t_i for i <= J as balls.   2. Claim: |r_j - (4qj - 1)| <= E for all j > J, r_j = a_j/a_(j-1), with l_j = 4qj - 1 - E > 0. By induction |rest_j/a_(j-1)| <= X_j:
 J < j < 2J:  X_j from the cube and the square of V = sum v_i w^i, v_i = |t_i| up to J, then v_i = l_i v_(i-1) (two of three indices are <= J, the third is divided by a_(j-1)).
 j >= 2J:     X_j <= Y + Z. Y is the sum at j = 2J with |a_m/a_(j-1)| <= prod 1/w_i, w the largest nondecreasing sequence below r_i and l_i: each term falls when m and j go up by
-             one. Z is the sum of the terms with two equal largest indices, which enter later: geometric in both directions, with ratios g1 and g2 as computed.
+             one. Z is the sum of the terms with two equal largest indices, which enter later, twice since either of the two may be the one that grows: geometric in both directions, with ratios g1 and g2 as computed.
 PASS: q max X_j <= E and q (Y + Z) <= E, all in balls. Then a_j keeps the sign of a_J, S(n) has that sign, and it is not 0.
 From n = 5 on the sign must also be the forecast of no_echo_late.py: + for n = 0, 3 mod 4, - for n = 1, 2 mod 4.
 Controls that must fail: n = 4 (S(4) = 0: a_j = 0 there); --mutate=tail stops at J = 1.2 n; by the forecast, --mutate=index (forgets the terms with an index 2) and
@@ -70,7 +70,7 @@ def certify(n):
     g1, g2 = g ** 2 * (1 + arb(1) / J), g ** 3 * (1 + arb(2) / J)
     if not (g1 < 1 and g2 < 1): return False, sg, J, prec, E, q * X, None
     for p in range(1, p0 + 1):
-        M = max(p, (2 * J + 3 - p) // 2); k = p + 2 * M - 1; Z += (k + 2) * U[p] * U[M] ** 2 / v[k - 1] / (1 - g1) / (1 - g2 if p == p0 else 1)
+        M = max(p, (2 * J + 3 - p) // 2); k = p + 2 * M - 1; Z += 2 * (k + 2) * U[p] * U[M] ** 2 / v[k - 1] / (1 - g1) / (1 - g2 if p == p0 else 1)
     x, y = up(q * X), up(q * (Y + Z)); return bool(x < E and y < E), sg, J, prec, E, x, y
 
 

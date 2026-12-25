@@ -132,18 +132,18 @@ def chain(ray):
     x = arb("0.5"); sa = (arb("0.5") + sum((x ** k / ((k + 1) * (k + 2)) for k in range(1, 40)), arb(0)) + x ** 39) / 2; sb = (-(1 - x).log() / x - 1) / 2
     say(bool(sa < arb("0.31")) and bool(sb < arb("0.2")), f"C2b where |z| <= 1/2, |omega A| <= (1/2 + sum 2^-k/((k + 1)(k + 2)))/2 = {float(up(sa)):.4f} <= 0.31 and |omega B| <= {float(up(sb)):.4f} <= 0.2")
     say(bool(arb("0.575") / arb("0.0465") < arb("0.31") * 40) and bool(n0 / 40 > R), f"C3  so |A| <= 0.31/d, |B| <= 0.2/d, d = min(|omega|, n/40), and n/40 >= {float(n0 / 40):.1f} > R = 16")
-    sq = arb(2).sqrt(); x = arb("0.31") / R * arb("1.3"); b = arb("1.3") * (x * (2 - x) / (1 - x) ** 2 + 5 * arb("0.31") / R + arb("0.2") / R); lip = (1 + x) / (1 - x) ** 3 - 1 + 5 * arb("0.31") / R + arb("0.2") / R
-    say(bool(sq * b < arb("0.3")) and bool(sq * lip < 1), f"C4  the ball |h + 1| <= 0.3 is mapped into itself for |omega| >= 16: sqrt2 |b| <= {float(up(sq * b)):.3f}, contraction {float(up(sq * lip)):.2f}")
+    sq = arb(2).sqrt(); x = arb("0.31") / R * arb("1.3"); b = arb("1.3") * (x * (2 + x) / (1 - x) ** 2 + 5 * arb("0.31") / R + arb("0.2") / R); lip = (1 + x) / (1 - x) ** 3 - 1 + 5 * arb("0.31") / R + arb("0.2") / R
+    say(bool(sq * b < arb("0.3")) and bool(sq * lip < 1), f"C4  the ball |h + 1| <= 0.3 is mapped into itself for |omega| >= 16: sqrt2 |b| <= {float(up(sq * b)):.4f}, contraction {float(up(sq * lip)):.2f}")
     r = arb("0.278"); say(bool(r + r.log() < -1) and bis(lambda v: L(v) / 2, "0.001", 1 / (1 + r), arb("1.25"), 2048) and
                           bis(lambda t: (lambda e: (1 - (r.log() + I * PI * t) / (r * e - 1)) / 2)((I * PI * t).exp()), 0, 1, arb("1.25"), 1024), "C5  |omega B| <= 1.25 where Re omega <= 0 (there |1 + z| >= 0.278; on real z > -0.722 it is < 1/2)")
     s, e = (I * PI / 4).exp() * arb("4.5"), None; W = [omega(s, acb(hull(E1 * k / 64, E1 * (k + 1) / 64))) for k in range(64)]; x0 = min((-w.real).lower() for w in W); y0 = max(w.imag.upper() for w in W)
     m = min(abs(w).lower() for w in W); say(bool(x0 > 80) and all(bool(w.real - w.imag < -22.7) and bool(w.real + w.imag < -22.7) for w in W), f"C6  end of the ray: Re omega <= -{float(x0):.1f}, Im omega <= {float(y0):.1f}, |omega| >= {float(m):.1f}")
     a, bb, ex = arb("0.575"), arb("1.25"), arb("0.3")
     for t in (10, 20):
-        mt = m * arb("0.929") if t == 10 else m; q = 1 - sq / t; hh = 1 + ex; x = a * hh / (q * mt); c = hh * (a * hh * (2 - x) / (1 - x) ** 2 + 5 * a + bb); tail = mt * arb("0.3") * (-mt / t).exp()
+        mt = m * arb("0.929") if t == 10 else m; q = 1 - sq / t; hh = 1 + ex; x = a * hh / (q * mt); c = hh * (a * hh * (2 + x) / (1 - x) ** 2 + 5 * a + bb); tail = mt * arb("0.3") * (-mt / t).exp()
         ce = up(sq * c * (1 + sq / mt / q) + tail); say(bool(mt > t), f"C7  |h + 1| <= {float(ce):.2f}/|omega| on the outer path (for |omega| >= {float(mt):.1f}, from |h + 1| <= {float(ex):.3f} along the first |omega|/{t} of the path)"); ex = up(ce / mt)
     xi = a * (1 + ce / m) / m; F = ((1 + xi) / (1 - xi) ** 3 - 1 - 4 * xi) / xi ** 2; cE = up(4 * a * ce + F * (xi * m) ** 2); say(True, f"C8  the rate of h_c - h_1 is 1 + 9A - B + E, |E| <= {float(cE):.2f}/|omega|^2")
-    out = up(cE * (1 / x0 + 2 / (PI * n0))); say(bool(y0 < 2 * x0), f"C9  int |E||d omega| <= {float(cE):.2f} (1/{float(x0):.1f} + 2/(pi n)) <= {float(out):.4f}")
+    out = up(cE * (1 / x0 + 2 / (PI * n0))); say(bool(y0 <= x0), f"C9  int |E||d omega| <= {float(cE):.2f} (1/{float(x0):.1f} + 2/(pi n)) <= {float(out):.4f}")
     if ray is not None: say(bool(ray + out < PI / 4), f"C10 phase: {float(ray):.4f} (ray) + {float(out):.4f} (outer path) = {float(ray + out):.4f} < pi/4 = 0.7853")
     sg = lambda n: "+" if n % 4 in (0, 3) else "-"; T = {int(r["n"]): r["sign"] for r in csv.DictReader(open(__file__.replace("tip.py", "whole_D.csv")))}
     say(all(T.get(n) == sg(n) for n in range(996, 1001)), "overlap: the sign of S(n) = -sin(pi n/2 - pi/4) up to a positive factor at n = 996 to 1000, against the recursion's signs in no_echo_whole_D.csv: "
