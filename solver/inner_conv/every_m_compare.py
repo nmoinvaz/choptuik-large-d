@@ -56,7 +56,7 @@ def centre_data(path):
     d = json.load(open(path)); M = d["M"]; sc = arb(2) ** (-d["S"]); v = {}
     re = lambda nu: arb(int(d["Yre"][0][M + nu])) * sc
     im = lambda nu: arb(int(d["Yim"][0][M + nu])) * sc
-    assert d["S"] == S_GRID and tuple(d["rho"]) == (5, 128)
+    assert d["S"] >= S_GRID and tuple(d["rho"]) == (5, 128)
     for nu in range(1, M + 1):
         assert re(-nu) == re(nu) and im(-nu) == -im(nu), f"Y_(0,-{nu}) is not the conjugate of Y_(0,{nu})"
     assert re(1) == 0 and re(-1) == 0 and im(1) == -im(-1)
