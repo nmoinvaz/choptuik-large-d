@@ -2834,8 +2834,8 @@ repeat modulo i.
 `solver/rt/data/rt_modes.csv` has every zero, and its column `basis` says how much each row proves. *winding*: a box at
 that D and M holds the zero, and its winding number and sum are those of the zeros and poles inside, so the list of that
 box is complete. *found*: the zero is there, and others may be. The boxes are in `rt_boxes.csv`. `state_residual` is how
-far the state itself misses the equations: the states at D 3.003 are cut down from a larger M and miss by 8.2×10⁻⁴ and
-1.4×10⁻⁵ at M 32 and 48.
+far the state itself misses the equations. A state cut down from a larger M misses by the harmonics it lost, 8.2×10⁻⁴ at
+D 3.003 and M 32; a solved one misses by 10⁻¹¹ or less, the checker's rounding.
 
 | solution, D | λ | what | constraint, M 16, 24, 32 |
 |---|---|---|---|
@@ -2860,10 +2860,13 @@ the upper two falls from 0.963 at D 8 to 0.762 at D 12.
 The third gauge vector's rate −μ is itself a pole: its residual, 6.6×10⁻⁷ in the light cone's segment, is 10⁻¹⁸ in the
 others.
 
-Near D = 3 the first solution keeps one growing mode at D 3.003: σ = 1.652919602, with the constraint at 1.1×10⁻³ and
-5.8×10⁻⁵ at M 32 and 48. The other zeros there are the gauge vector 0.113443412 and three that break the constraint at
-both M (0.977, 1.341 and 0.537 + 0.044i). The box σ from 0.05 to 2.5 holds these five zeros and no pole, and winds 5 at
-M 32. The count by winding number at M 48 is not done.
+Near D = 3 the first solution keeps one growing mode at D 3.003. States solved at M 48, 64 and 96 give σ =
+1.65291960206, 1.6529196016075 and 1.6529196016075, with its constraint at 1.0×10⁻⁴, 1.5×10⁻⁶ and 4.9×10⁻¹¹. So 1/λ =
+0.0934498228 from M 48 and 64, and 0.09344982280987 from M 64 and 96. The state cut to M 48 gives a rate 5.4×10⁻¹²
+from M 96's, nearer than the solved one's 4.5×10⁻¹⁰: its samples are the finer solution's. The other zeros there are
+the gauge vector 0.113443412 and three that break the constraint at both M (0.977, 1.341 and 0.537 + 0.044i). The box
+σ from 0.05 to 2.5 holds these five zeros and no pole, and winds 5 at M 32. The count by winding number at M 48 is not
+done.
 
 **Does a mode cross rate 0 below D 3.003?** A real zero that crosses a fixed rate between two D changes the sign of
 det M there, at the same M and nodes. At M 64, D 3.0000787 and 3.0000327 have the same signs: − at σ = −0.045 and
