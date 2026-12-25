@@ -75,6 +75,64 @@ def split_check(n, mutate=None, trials=3, seed=3):
     return bad == 0 and need <= 53
 
 
+
+def md_check(mutate=None, N=3000, seed=11):
+    """what the code takes from multidouble: two_sum and two_prod exact, dd_add and mul2 within EPS_OP of their operands' size
+    (the code's own step bound is EPS_OP = 2^-98 times 8), dd_matvec's sums exact to 2^-90 of the absolute sum"""
+    from fractions import Fraction as F
+    ns = load_program(); md = ns.md(); rng = np.random.default_rng(seed)
+    def rdd(n):
+        hi = rng.standard_normal(n) * np.exp(rng.uniform(-12, 12, n)); lo = hi * 2.0 ** -53 * rng.uniform(-1, 1, n); return md.two_sum(hi, lo)
+    x, y = rdd(N), rdd(N); y0 = -x[0] * (1 + rng.uniform(-1e-6, 1e-6, N)); y = md.two_sum(y0, y0 * 2.0 ** -53 * rng.uniform(-1, 1, N)); fr = lambda a: [F(float(t)) for t in a]
+    bad = 0; worst_add = 0.0; worst_mul = 0.0
+    s_, e_ = md.two_sum(x[0], y[0]); p_, q_ = md.two_prod(x[0], y[0])
+    for i in range(N):
+        if F(float(s_[i])) + F(float(e_[i])) != F(float(x[0][i])) + F(float(y[0][i])): bad += 1
+        if F(float(p_[i])) + F(float(q_[i])) != F(float(x[0][i])) * F(float(y[0][i])): bad += 1
+    a = ns.add2(x, y); m = ns.mul2(x, y)
+    for i in range(N):
+        X = F(float(x[0][i])) + F(float(x[1][i])); Y = F(float(y[0][i])) + F(float(y[1][i]))
+        worst_add = max(worst_add, float(abs(F(float(a[0][i])) + F(float(a[1][i])) - X - Y) / (abs(F(float(x[0][i]))) + abs(F(float(y[0][i]))))))
+        worst_mul = max(worst_mul, float(abs(F(float(m[0][i])) + F(float(m[1][i])) - X * Y) / abs(X * Y)))
+    k = 64; A = rng.standard_normal((k, k)) * np.exp(rng.uniform(-8, 8, (k, k))); Al = A * 2.0 ** -54 * rng.uniform(-1, 1, (k, k)); v = rng.standard_normal(k); vl = v * 2.0 ** -54
+    h, l = md.dd_matvec(A, Al, v, vl); wv = 0.0
+    for i in range(k):
+        ex = sum((F(float(A[i, j])) + F(float(Al[i, j]))) * (F(float(v[j])) + F(float(vl[j]))) for j in range(k)); ab = sum(abs(F(float(A[i, j]) * float(v[j]))) for j in range(k))
+        wv = max(wv, float(abs(F(float(h[i])) + F(float(l[i])) - ex) / ab))
+    lim_add, lim_mul = (2.0 ** -98 if mutate != "eps" else 2.0 ** -108), (2.0 ** -98 if mutate != "eps" else 2.0 ** -108)
+    print(f"multidouble: two_sum/two_prod inexact {bad}; dd_add error/(|x|+|y|) {worst_add:.2e} ({worst_add / 2.0 ** -106:.2f} 2^-106); "
+          f"mul2 relative error {worst_mul:.2e} ({worst_mul / 2.0 ** -106:.2f} 2^-106); dd_matvec error/abs sum {wv:.2e}; limit {lim_add:.2e}")
+    return bad == 0 and worst_add <= lim_add and worst_mul <= lim_mul and wv <= 2.0 ** -90
+
+
+def rounding_check(n=300, stress=39, mutate=None, seed=9):
+    """the error of Left.times against exact integer arithmetic, entry by entry, with the bound derived in
+    proof/A_all_second_nk_review.md section 2:
+        |hi + lo - X (Dh + Dl)| <= gam(n + 8) sum_s |X_s| |part_s| + 32 U^2 (|X0| + |X1|) |Dh|
+    Operands are nonnegative with a wide spread of magnitudes (rounding errors of positive sums add up), and beta is made small
+    (stress) so that the rounded products carry most of the result.  The bound holds with 60 times to spare on this data; the two mutations tried (gam(1 + 8), and the third product left out of the bound)
+    did not fire, so this is a report, not a control of the constants (see the review, section 5)"""
+    from flint import fmpz_mat
+    ns = load_program(); md = ns.md(); rng = np.random.default_rng(seed); U = 2.0 ** -53
+    gam = lambda k: k * U / (1 - k * U)
+    X = rng.uniform(0.5, 1.5, (n, n)) * np.exp(rng.uniform(-3, 3, (1, n))); Dh = rng.uniform(0.5, 1.5, (n, n)) * np.exp(rng.uniform(-3, 3, (n, 1)))
+    Dl = Dh * 2.0 ** -53 * rng.uniform(-1, 1, (n, n)); Dh2, Dl2 = md.two_sum(Dh, Dl)
+    base = ns.Left
+    class LS(base):
+        def __init__(s, Xh, Xl, m): super().__init__(Xh, Xl, 2 ** stress)
+    L = LS(X, None, n); hi, lo, parts = L.times(Dh2, Dl2)
+    SC = 2 ** 130
+    toint = lambda M: fmpz_mat(M.shape[0], M.shape[1], [int(v) for v in np.ldexp(M, 130).ravel()])      # exact: a double times 2^130
+    P = toint(X) * toint(Dh2) + toint(X) * toint(Dl2)                                                    # exact product times 2^260
+    got = toint(hi) * (2 ** 130) + toint(lo) * (2 ** 130)
+    err = np.array([[abs(int(P[i, j]) - int(got[i, j])) / 2.0 ** 260 for j in range(n)] for i in range(n)])
+    absX = [np.abs(x) for x in L.P]; keep = 2 if mutate == "noXr" else 3     # noXr: the product with the remainder of X left out of the bound
+    bound = sum(a @ np.abs(z) for a, z in list(zip(absX, parts))[:keep]) * (gam(1 + 8) if mutate == "gam1" else gam(n + 8))
+    bound = bound + 32 * U * U * ((absX[0] + absX[1]) @ np.abs(Dh2))
+    ratio = float((err / bound).max()); print(f"rounding: n {n}, beta {L.beta}; largest error {err.max():.3e}; largest error/bound {ratio:.3e} (must be below 1); "
+                                                f"|error| over the bound's first term {float((err / (sum(a @ np.abs(z) for a, z in zip(absX, parts)))).max()):.3e} of 1/(n+8)U = {1 / (gam(n + 8) / (sum(a @ np.abs(z) for a, z in zip(absX, parts))).max()) * 0 + gam(n + 8):.3e}")
+    return ratio < 1.0
+
 # ---------------------------------------------------------------- the centre, exact
 
 def read_centre(path):
@@ -301,11 +359,18 @@ def program_block(ns, centre, blk, kap, Jw, Mw, keep, mutate=None):
     return ns.Bounds(cen, *blk, kap[0], Jw, Mw, mutate=mutate, kout=kap[1], kfar=kap[2], dd=True, keep=keep)
 
 
-def compare(centre, blk, ncols, keep, module, mutate, kap=(5.0, 4.0, 16.0), Jw=130, Mw=1000, quiet=False, out=None):
+def compare(centre, blk, ncols, keep, module, mutate, kap=(5.0, 4.0, 16.0), Jw=130, Mw=1000, quiet=False, out=None, stress=0):
     from flint import arb, arb_mat, acb, ctx
     t0 = time.time(); ctx.prec = PREC
     ns = load_program(module)
     say = lambda s: print(f"  [{time.time() - t0:5.0f} s] {s}", flush=True)
+    if stress:
+        # the splitting keeps beta = 53 - stress over 2 - 1 bits: smaller parts, so the three rounded products carry much more of
+        # the result and the rounding bound is what holds the computed R to the exact one (planted rounding, same code path)
+        base = ns.Left
+        class LeftStress(base):
+            def __init__(s, Xh, Xl, m): super().__init__(Xh, Xl, 2 ** stress)
+        ns.Left = LeftStress; say(f"stress {stress}: beta = {(53 - stress) // 2 - 1}")
     b = program_block(ns, centre, blk, kap, Jw, Mw, keep)
     D = b.dd; say(f"program's block bounded: n {b.n}, rounding part {(D.colR_rep + D.err_rep).max():.3e}")
     eq = Eq(read_centre(centre), *blk, kap[0], mutate); L = Layout(eq); assert L.n == b.n, (L.n, b.n)
@@ -413,18 +478,20 @@ def compare(centre, blk, ncols, keep, module, mutate, kap=(5.0, 4.0, 16.0), Jw=1
 
 
 def chunks(centre, blk):
-    """DF and A of the program with DD_BLOCK and ROWS made small against the defaults: DF must be the same bit for bit (the
+    """DF and A of the program with DD_BLOCK and ROWS made small against the defaults: the leading part of DF must be the same bit for bit (the
     chunk edges of the column loops and the row slices of A are crossed at this size, which the defaults do not at n = 1334)"""
     ns = load_program(); res = {}
     for tag, db, rows in (("default", ns.DD_BLOCK, ns.ROWS), ("small", 48, 200)):
         ns.DD_BLOCK, ns.ROWS = db, rows
         b = program_block(ns, centre, blk, (5.0, 4.0, 16.0), 130, 1000, None)
         res[tag] = (b.dd.Dh.copy(), b.dd.Dl.copy(), b.dd.colR_rep.copy(), b.dd.err_rep.copy(), b.dd.R0max)
-    same = (res["default"][0] == res["small"][0]).all() and (res["default"][1] == res["small"][1]).all()
-    dc = np.abs(res["default"][2] - res["small"][2]).max(); de = np.abs(res["default"][3] / res["small"][3] - 1).max()
-    print(f"chunks: DF hi and lo identical bit for bit: {bool(same)}; largest |colR default - small| {dc:.2e}; largest relative change of err {de:.2e}; "
-          f"R0max {res['default'][4]:.6e} {res['small'][4]:.6e}")
-    return bool(same) and dc < 1e-9
+    (h1, l1, c1, e1, _), (h2, l2, c2, e2, _) = res["default"], res["small"]
+    hi_same = bool((h1 == h2).all()); cm = np.abs(h1).max(0, keepdims=True); rel = float((np.abs(l1 - l2) / cm).max())
+    dc = np.abs(c1 - c2).max(); de = np.abs(e1 / e2 - 1).max()
+    print(f"chunks: DF hi identical bit for bit: {hi_same}; lo differs (the BLAS orders its rounded products by the matrix shape) by at most "
+          f"{rel:.2e} of the column's largest |hi| (2^-85 = {2.0 ** -85:.2e}); largest |colR default - small| {dc:.2e}; relative change of err {de:.2e}")
+    return hi_same and rel < 2.0 ** -85 and dc < 1e-9
+
 
 # ---------------------------------------------------------------- faults
 
@@ -443,10 +510,13 @@ FAULTS = [
     ("eps_op", "EPS_OP at 2^-120", "EPS_OP = 2.0 ** -98 ", "EPS_OP = 2.0 ** -120 "),
     ("df_factor", "the 1/2 of the c rows' Y columns taken as 1/4 (a wrong DF)", '((Y, 0, "P1", "0.5"), (c, Y.nr, "Y2", "0.25"))', '((Y, 0, "P1", "0.25"), (c, Y.nr, "Y2", "0.25"))'),
     ("gauge", "the gauge row 2 a taken as a", "Dh[n - 1, i01] = 2.0", "Dh[n - 1, i01] = 1.0"),
+    ("omega_sign", "the omega column of DF entered with the wrong sign", "Dh[:Y.nr, n - 1] = np.concatenate([g[0][0], g[1][0]]); Dl[:Y.nr, n - 1] = np.concatenate([g[0][1], g[1][1]])",
+     "Dh[:Y.nr, n - 1] = -np.concatenate([g[0][0], g[1][0]]); Dl[:Y.nr, n - 1] = -np.concatenate([g[0][1], g[1][1]])"),
+    ("cdirect", "the direct term (delta c) Z left out of the Y rows of the c columns", "hi, lo = add2((hi, lo), zr)", "hi, lo = hi, lo"),
 ]
 
 
-def run_faults(centre, blk, wdir, names, ncols):
+def run_faults(centre, blk, wdir, names, ncols, stress=0):
     """each fault in its own copy; the copy's `block` and this script's compare against it, one after the other"""
     src = open(os.path.join(HERE, "nk_second.py")).read(); os.makedirs(wdir, exist_ok=True); rows = []
     for name, what, old, new in FAULTS:
@@ -460,7 +530,7 @@ def run_faults(centre, blk, wdir, names, ncols):
         rnd = re.findall(r"rounding part \(largest column\) ([0-9.e+-]+)", r1.stdout)
         cls = re.findall(r"block class without the omega column ([0-9.]+)", r1.stdout)
         r2 = subprocess.run([sys.executable, os.path.abspath(__file__), "compare", centre, "--blk", ",".join(map(str, blk)), "--cols", str(ncols),
-                             "--module", path, "--keep", os.path.join(d, "keep"), "--out", os.path.join(d, "compare.json")], capture_output=True, text=True)
+                             "--module", path, "--keep", os.path.join(d, "keep"), "--out", os.path.join(d, "compare.json"), "--stress", str(stress)], capture_output=True, text=True)
         rec = json.load(open(os.path.join(d, "compare.json"))) if os.path.exists(os.path.join(d, "compare.json")) else {}
         row = dict(name=name, what=what, block_exit=r1.returncode, check_dd=(chk[0] if chk else ("error",)), rounding=rnd[0] if rnd else "", cls=cls[0] if cls else "",
                    compare_exit=r2.returncode, slack=rec.get("slack"), worst_under=rec.get("worst_under"), maxdiff=rec.get("maxdiff"), v_ratio=rec.get("v_ratio"), prog_class=rec.get("prog_class"))
@@ -473,19 +543,23 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("split"); s.add_argument("--n", type=int, default=16464); s.add_argument("--mutate", default=None, choices=["beta"])
+    q = sub.add_parser("rounding"); q.add_argument("--n", type=int, default=300); q.add_argument("--stress", type=int, default=39); q.add_argument("--mutate", default=None, choices=["gam1", "noXr"], help="not controls: neither fires")
+    m = sub.add_parser("md"); m.add_argument("--mutate", default=None, choices=["eps"])
     c = sub.add_parser("compare"); c.add_argument("centre"); c.add_argument("--blk", required=True); c.add_argument("--cols", default="all")
     c.add_argument("--keep", default=None); c.add_argument("--module", default=None); c.add_argument("--out", default=None)
-    c.add_argument("--mutate", default=None, choices=["dfentry", "omegacol", "kappa"])
+    c.add_argument("--mutate", default=None, choices=["dfentry", "omegacol", "kappa"]); c.add_argument("--stress", type=int, default=0)
     k = sub.add_parser("chunks"); k.add_argument("centre"); k.add_argument("--blk", required=True)
     f = sub.add_parser("faults"); f.add_argument("centre"); f.add_argument("--blk", required=True); f.add_argument("--dir", required=True)
-    f.add_argument("--only", default=""); f.add_argument("--cols", default="40")
+    f.add_argument("--only", default=""); f.add_argument("--cols", default="40"); f.add_argument("--stress", type=int, default=0)
     a = ap.parse_args()
     ints = lambda x: tuple(int(v) for v in x.split(","))
     if a.cmd == "split": return 0 if split_check(a.n, a.mutate) else 1
+    if a.cmd == "rounding": return 0 if rounding_check(a.n, a.stress, a.mutate) else 1
+    if a.cmd == "md": return 0 if md_check(a.mutate) else 1
     if a.cmd == "chunks": return 0 if chunks(a.centre, ints(a.blk)) else 1
     if a.cmd == "faults":
-        run_faults(a.centre, ints(a.blk), a.dir, [x for x in a.only.split(",") if x], a.cols); return 0
-    if a.cmd == "compare": return 0 if compare(a.centre, ints(a.blk), a.cols, a.keep, a.module, a.mutate, out=a.out) else 1
+        run_faults(a.centre, ints(a.blk), a.dir, [x for x in a.only.split(",") if x], a.cols, a.stress); return 0
+    if a.cmd == "compare": return 0 if compare(a.centre, ints(a.blk), a.cols, a.keep, a.module, a.mutate, out=a.out, stress=a.stress) else 1
 
 
 if __name__ == "__main__":
