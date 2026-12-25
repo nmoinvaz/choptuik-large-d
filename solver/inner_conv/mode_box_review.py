@@ -17,7 +17,7 @@ linearized equations itself, order by order in u, from proof/A_all.md section 1.
 --J --M: the block's largest power (20; norms needs 30 to agree within 1%) and odd harmonic.  Exit 0 when the check holds.
 --mutate= noE (no change of E), B (2j+1 for 2j in the Z equation), c (the background's c' = E c, not E c/2),
 tight (weights: La taken as the Lebesgue
-constant itself, without its margin), drop (cover: the middle record left out), far (cover: the second center's
+constant itself, without its margin), drop (cover: the records over the line's middle left out), far (cover: the second center's
 omega moved by 1e-8), low (moved: the bound halved).
 """
 import ast
@@ -439,7 +439,7 @@ def cmd_cover(poly, files):
     wmax = float(first[1][0] + sum(abs(v) for v in first[1][1:])) + float(cert["radius"])
     recs = [json.loads(v) for f in files for v in open(f)]
     if kw.get("mutate") == "drop":
-        del recs[len(recs) // 2]
+        recs = [v for v in recs if abs(v["l"][1] - wmax / 2) > v["r"]]
     re_ = float(kw["re"])
     bad, shas = [], []
     for name, c in (("fields", cert), ("fields2", cert2)):
