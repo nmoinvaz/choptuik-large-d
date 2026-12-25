@@ -78,7 +78,7 @@ W = V + [(C − 1)Q], Ê = [P²/2]):
 
 ```math
 P' = \frac{V + [(C-1)Q]}{2z}, \qquad
-V' = \frac{V}{2z^2} + \frac{[(C-1)Q] + [(C-1)W]}{2z^2} + \frac{-(2+s_\mu)\,Q - (1+s_\mu)\,W + [C\hat E P]}{2z}, \qquad
+V' = \frac{V}{2z^2} + \frac{[(C-1)Q] + [(C-1)W]}{2z^2} + \frac{-(2+s_\mu)\,Q - (1+s_\mu)\,W + [[C\hat E]P]}{2z}, \qquad
 C' = \tfrac12\,[C\hat E] .
 ```
 
@@ -680,9 +680,11 @@ The three steps of §11.5 carry over, with these dimensions.
 \rho_{6a} = \frac{\Lambda}{1-\Lambda}\,\max_\mu w_{v,\mu}\sum_j \lvert H_{\mu j}\rvert\,\frac{Z^{k_j-k}}{w_j} .
 ```
 
-ρ₆ₐ < 1 gives β = 0, then b = 0 and ψ = T₀ψ with ‖T₀‖ < 1, so ψ = 0 on (0, Z], and y⁺ ≡ y⁻ by uniqueness for the
-ODE. The multipliers are the coefficients of the first exponential term of y⁺ − y⁻ (Lemma B4(M)), so they all vanish.
-The converse implications are trivial. ∎
+ρ₆ₐ < 1 gives β = 0, then b = 0 and ψ = T₀ψ with ‖T₀‖ < 1, so ψ = 0 on (0, Z], and y⁺ ≡ y⁻ by uniqueness for the ODE.
+The multipliers are the coefficients of the first exponential term of y⁺ − y⁻ (Lemma B4(M)), so they all vanish.
+Conversely, y⁺ ≡ y⁻ gives ψ ≡ 0 and J = 0 trivially. That S₁ = … = S_M = 0 gives ψ ≡ 0 is Levinson's theorem for the
+fast block, the step D3 ⇒ D1 of [A_stokes_link.md](A_stokes_link.md) section 1.2. The existence of the zero does not use
+it; its uniqueness in the box does when it is stated for the S_ν and not for J. ∎
 
 The code encloses G_slow⁻¹ by preconditioning (Krawczyk 1969; Rump 2010, §10). With R an approximate inverse of
 mid G_slow, taken as a point matrix, it proves ‖I − R G_slow‖∞ ≤ δ < 1 over the whole ball. So every G_slow in the ball
@@ -1856,6 +1858,117 @@ verified", exit 1), so Z2's choice does not carry over. The rest is an estimate 
   coverings have 2.6 to 4.1 times the discs and 1.3 to 2.4 times the process time of the fundamental's 183 discs and
   3.5 h. That scales to about 1000 to 1500 discs and 25 to 50 h at M = 5, on 4 to 6 processes about 4 to 12 h.
 - H3 and the frame test (6 runs at the record's box) cost minutes at M = 3.
+
+### 7.3 The zero of the second echoing solution at M = 5 (#360, #1326)
+
+The second zero of 7.2 has a five-harmonic version at (A, ω/ω∞) = (3.661910241, 1.102974183), with harmonics from raw
+`I1272-mac-mp/m5/zero.json`. The hypotheses of §6 hold there, so Theorem A(5) holds at this zero: in its box the
+five-harmonic selection condition holds at exactly one point, and the zero is simple. Assuming Braaksma's theorem, as
+before, the status is *certified*. So the zero of 7.2 is not an artifact of the three-harmonic truncation. The trusted
+code is that of 6.1 at M = 5, the second-order chart (`certify_M2.py`, A_M2.md), plus the changes listed below. Every
+number in the table is read from a stored file by `excited_echo_zeros_M3.py --M=5`, which writes
+`data/excited_echo_zeros_M5.csv`.
+
+| | second zero, M = 5 |
+|---|---|
+| table value (A, ω/ω∞) | 3.661910241, 1.102974183 |
+| `refine 5` moved it by (dA, dω/ω∞) | −4.0×10⁻¹⁰, −3.0×10⁻¹⁰ |
+| centre p̂ (A, ω/ω∞) | 3.66191024059821195758756…, 1.10297418270146231910500… |
+| centre p̂ (B₃, C₃) | 0.28063519733896711679484…, 0.01945980093462445907013… |
+| centre p̂ (B₅, C₅) | 0.02243397988655577853939…, 0.00279824463107907946407… |
+| start radius r₀ of the real-leg path | 0.0622 |
+| box (h, w_A, w_B) | (10⁻¹⁶, 10⁻²⁴, 10⁻²⁵) |
+| Krawczyk margins of the box | +0.969, +0.985, +0.991, +0.991, +0.989, +0.990 |
+| Krawczyk sub-box (h, w₃, w₅) | (10⁻²⁴, 10⁻³⁰, 10⁻³¹), margins +1.000 in all six |
+| max \|Y g\| / width in the sub-box | 1.3×10⁻⁸ |
+| (H0) start data over p̂ ± 10⁻⁹ | N = 135, contraction 0.4356 (Cauchy box 0.4370), sup \|η\| 3.14×10⁻²⁴ |
+| (H1) lemma S at rp = 0.08, over p̂ ± 10⁻⁶ | 0.9155 |
+| (H2) 6b₁ covering | 22 rows, 476 discs, X_c inside X_b with slack 1.000×10⁻¹⁶ |
+| (H2) process time of the covering | 19.5 h (rows 18.4 h, the ray 1.1 h) |
+| (H3) ρ₆ₐ (Λ) | 0.12675 (0.5263) |
+| sets check (X_c ⊂ X_b, K(X) ⊂ X_c, X_c ⊂ ball) | HOLD |
+| frame test: runs that pass, smallest margin | 6 of 6, +1.000 (the box runs print the box's margins above) |
+
+The point certificate is the full box (10⁻¹⁶, 10⁻²⁴, 10⁻²⁵). Lemma 6a runs from the state box of the sub-box, which
+is the Krawczyk test's own ball; X_c, the decimal box the covering must cover, lies inside both (the sets check, its
+inclusions (2) and (3)). The sub-box's image K(X) has radius at most 3.16×10⁻³⁰ in A and 1.56×10⁻³⁰ in ω/ω∞ (rigorous
+upper bounds; the other four are in `sets_s2b.log`).
+The frame test passes by #1081's criterion: 6 of 6 runs and a smallest margin above +0.2. Each run's perturbed
+content differs from the record's box in 6249, 6249, 6254, 6253, 6252 and 6254 stored leaves, and all six make the
+same 10356 perturbed `qr_pivot` calls, so the perturbation took effect and the margins did not move.
+
+**What had to change.** The M = 3 recipe of 7.2 does not carry over unchanged:
+- The box is (10⁻¹⁶, 10⁻²⁴, 10⁻²⁵) in the second-order chart. The state box that lemma 6a takes is far smaller, see H3.
+- `refine 5 --iters=2` is rerun from the first refine's output (tag `s2b`), as at M = 3, to bring g(p̂) down.
+- Lemma S fails at the default rp = 0.1, so H1 and the covering use rp = 0.08 and the old sector lemma's r₀ = 0.07.
+- The covering failed at h = 10⁻¹² and, at h = 10⁻¹⁶, with the default disc table. Its ray is run at h = 10⁻¹⁶ with the
+  disc table of the M = 3 second zero.
+- At r₀ = 0.05 the start data do not verify (7.2); r₀ = 0.0622 is kept.
+
+**Changes to the code, each with a check that fires.**
+- `lemma6b1_cover_M5_discs.py`: a wrapper around `lemma6b1_cover_M.py` that sets the disc radius and order by row
+  (`--discs=lo:r:n,...`), as `lemma6b1_cover_M3_rp.py` does at M = 3. Without `--discs` it is the covering script.
+  The table is 115:24:70, 65:12:60, 45:8:50, 36:6:50, 27:4:50, 0:2:50.
+- `review_1079/perturb_box_M2.py`: runs `certify_M2.py` with `perturb_box.py`'s last-bit perturbation.
+- `theorem_A_sets_M5_s2.py`: `theorem_A_sets_M.py`'s check with the second zero's inputs. `--mutate=centre` exits 1; its
+  `--selftest` exits 0 (the null mutation `decimal` holds; `wide`, `centre`, `kbox` and `six_a` fail).
+- `excited_echo_zeros_M3.py --M=5`: the table's maker. `--check --mutate=margin|sha|frame|rho` each exit 1. The M = 3
+  table is byte for byte unchanged and its four mutations still exit 1.
+
+**H0.** `h0M5.py` verifies the start data over p̂ ± 10⁻⁹ (exit 0). Its mutation `widen`, a real box of width 0.5, fails
+with "fixed point not verified" (exit 1).
+
+**H1.** Lemma S closes at rp = 0.08 (0.9155), and `lemma6_sector_M.py` at p̂ prints ALL CHECKS PASS. The series mutation
+makes lemma S false, as it must.
+
+**H2.** The covering's check C1–C8 passes (exit 0), and so does the C¹ sets' planted-truth check, whose largest excess
+is 8.1×10⁻¹⁵. Its control `--mutate=far` fires; `--mutate=nov` does not at h = 10⁻¹⁶, because the smallest excess,
+4.8×10⁻¹⁶, is below the inflation 10⁻¹¹, which the script's help states for h below 10⁻¹³. The mutation `mutate --j=11`
+(the wrong sign) certifies 0 of 12 discs of row 11, as it must. Dropping the tile (5, 6) fails the check (exit 3), so
+does dropping the first row (`--mutate=droprow:0`, exit 3: b₁ = 392.76 is below g₀ = 402), and so does a covering run
+about the wrong centre (exit 3, "C1 centre: FAIL"; the right centre passes).
+
+**H3.** Lemma 6a(3) needs a state box at ξ₁ = 0.3 much smaller than the point certificate's. It fails on the full box
+(state radius 3.9×10⁻⁷: step size underflow, "no a priori enclosure") and on the sub-box (10⁻²⁰, 10⁻²⁶, 10⁻²⁷)
+(‖I − R G_slow‖ ≤ 4.05). It holds at (10⁻²², 10⁻²⁸, 10⁻²⁹) with ρ₆ₐ = 0.1873 and at (10⁻²⁴, 10⁻³⁰, 10⁻³¹) with ρ₆ₐ =
+0.12675 (708 steps, 2481 s, ‖I − R G_slow‖ ≤ 3.98×10⁻⁴), which is the record. Its mutations fail as they must: a G_slow
+of 13×17, which is not square, and a backward integration whose steps are swapped, which underflows.
+
+**The controls and the recheck.** The controls C0–C8 of `certify_M.py` give their expected results (exit 0).
+`certify_M_recheck.py` exits 0 with the same margins, and with `--mutate` it exits 1. `certify_M_sys.py selftest` exits
+0 (`--mutate=coupling` exits 1). `startcheck 5` and `startcheck_p.py` exit 0, and their mutations exit 1.
+
+**Checks that did not give a result here.**
+- `d2check` at M = 5 exits 1 on the stored finite differences (midpoint ratio 122; 24 of 126 entries above 1, all in k =
+  4, 5). The enclosure Y⊗W(X) contains every difference, and the Krawczyk test does not use this check, so the
+  certificate does not rest on it. The midpoint is 3.5×10⁻⁸ to 5.4×10⁻⁷ |FD| from the differences, the same in the boxes
+  h = 10⁻²⁰, 10⁻¹⁸ and 10⁻¹⁶. The differences are converged (δ = 10⁻²² against 10⁻²⁰ to 9.2×10⁻¹⁰; tolerance 10⁻³² to
+  10⁻⁴² and order 30 to 36 move the k = 5 quotient by 2.4×10⁻³³). The cause is not found. REPORT_360s5.md has the
+  details.
+- `krawczyk --hier` exits 1: `HIER[5]` is the fundamental zero's point.
+- `crosscheck 5`, the comparison of J against `inner_np`, prints DISAGREE at p̂ (1.3×10⁻⁵ of max |y|). The cause is
+  float64 rounding in `inner_np`: `inner_stokes/inner_mp.py` (mpmath, no code shared with `certify_M.py`) gives |J| ≤
+  3.7×10⁻²¹ of max(1, max |y|) at p̂ at 30 digits and ≤ 5.4×10⁻³¹ at 40, and agrees with this code to 3.5×10⁻¹² at A +
+  10⁻⁹ (this code did not finish at A + 10⁻³). A separate series certificate (`nk_point.py --cut=5 --chain=1`, whose
+  `--chain` is not yet reviewed) contains the zero: ω/ω∞ = 1.102974182701462319 ± 8.3×10⁻¹⁹. The numbers are in
+  REPORT_360s5.md.
+- `start_cover_M2.py --rerun` and `theorem_A_sets_M.py --M=5` compare against the fundamental zero's stored runs, so
+  they do not apply to this zero. `theorem_A_sets_M5_s2.py` does the same check on this zero's own files.
+
+**The certificates are the stored files.** They are in `solver/proof/data/`, with the runs of the hypotheses in
+`solver/proof/lemmas_M_runs/echo_zeros_M5/`, and the logs that the table's maker reads in `solver/proof/logs/` and there
+(the other logs of the runs are in raw `I360-dh170/echo_zeros_M5/`, with those of M = 3 in
+`I360-dh170/echo_zeros/main_logs/`): `A_M2_box_M5_s2b_1e-16.json` (sha256 983fb10c…), `A_M2_chart_M5_s2b.json`
+(23d68fd2…) and `A_M_refine_M5_s2b.json`. The full hashes are in `data/excited_echo_zeros_M5.csv`. The large outputs
+(the covering's rows and ray, the boxes of the other h, the frame test's boxes, the lemma 6a exports) are in raw
+`I360-dh170/echo_zeros_M5/`. The stored files were made with python-flint 0.9.0 and FLINT 3.6.0 on x86-64 Linux, `fpm`
+hash 24f385393086c3a8. The zero has not been rerun on another machine.
+
+**Against M = 3.** The M = 3 second zero has a box of (10⁻¹⁷, 10⁻¹⁸), 476 discs and a covering of 4.7 h; at M = 5 the
+box is (10⁻¹⁶, 10⁻²⁴, 10⁻²⁵) in a different chart, the same table gives 476 discs, and the covering takes 19.5 h on this
+machine. The disc count matches the M = 3 second zero's, not the 1000 to 1500 that 7.2 estimated, and the process time
+is below its 25 to 50 h. The old estimate for the box (10⁻²³ or smaller) was also pessimistic: the box that passes is
+10⁻¹⁶ in h, with the state box for lemma 6a at 10⁻²⁴.
 
 ## 8. Mutation table
 

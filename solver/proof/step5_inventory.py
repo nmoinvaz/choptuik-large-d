@@ -443,6 +443,12 @@ NOT_REGEN = {
         "Theorem A(3) at the 2nd, 3rd and 4th echoing zeros (A_lemmas_M.md 7.2): not among the certificates of #1159; `excited_echo_zeros_M3.py --check` rebuilds their table",
     "lemmas_M_runs/echo_zeros_M3/*.json":
         "Theorem A(3) at the 2nd, 3rd and 4th echoing zeros (A_lemmas_M.md 7.2): not among the certificates of #1159; `excited_echo_zeros_M3.py --check` rebuilds their table",
+    "data/A_M2_box_M5_s2b_*.json":
+        "Theorem A(5) at the second echoing zero (A_lemmas_M.md 7.3): not among the certificates of #1159; `excited_echo_zeros_M3.py --M=5 --check` rebuilds its table",
+    "data/A_M2_chart_M5_s2b.json":
+        "Theorem A(5) at the second echoing zero (A_lemmas_M.md 7.3): not among the certificates of #1159; `excited_echo_zeros_M3.py --M=5 --check` rebuilds its table",
+    "data/A_M_refine_M5_s2*.json":
+        "Theorem A(5) at the second echoing zero (A_lemmas_M.md 7.3): the centres p^ (inputs, kept so that the quoted zero stays the same); not among the certificates of #1159",
 }
 # stored outputs of long units that are not steps: not certificate steps, or kept for the record, each run once by hand (I1158-win2/long-regen:
 # below-normal, 6 at a time, main 24430df0). (id, minutes on win2, files, reason). The pilots are not platform-independent: at 43c8c104 the
