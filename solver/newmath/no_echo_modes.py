@@ -2,7 +2,8 @@
 """no_echo_modes.py [--D=inf,4,5,12] [--j=0,1,2] [--K=120] [--box=6,8] [--csv=FILE]: spherical modes of the solutions of no_echo.py that grow like
 (-t)^-lam, by the same test: at a trial rate lam the mode's series in x^2 (c fixed to 1 at the center; at D = infinity c = 1 at s = 0) is analytic at the
 light cone only if its late coefficients lose their growing part. The late coefficient is an entire function of lam: real modes are its sign changes,
-and its winding around the box -0.5 < Re lam < 6, |Im lam| < 8 counts all of them, real or not.
+and its winding around the box -0.487 < Re lam < 6, |Im lam| < 8 counts all of them, real or not (--count; steps are halved until the phase moves by
+less than 1 between points). A rate that moves with --K is a zero of the cut series, not a mode.
 Expected in every case: lam = 1 (shift of t); at D = infinity also lam = 0 (shift of phi, which finite D does not see, since the unknowns there are the
 derivatives of phi) and, for r not +-1, lam = 2 (shift of s). --mutate=shift leaves out one term and must lose lam = 1."""
 import csv
@@ -73,10 +74,18 @@ def real_modes(f, lo, hi, step=0.05):
     return out
 
 
-def winding(f, x0, x1, y1, step=0.25):
+def winding(f, x0, x1, y1, step=0.25, top=1.0):
+    """winding number on the box, and the largest change of phase between two points: every step above top radians is halved"""
     c = [complex(x0, -y1), complex(x1, -y1), complex(x1, y1), complex(x0, y1), complex(x0, -y1)]; P = []
     for a, b in zip(c, c[1:]): k = max(2, int(abs(b - a) / step)); P += [a + (b - a) * i / k for i in range(k)]
-    v = [f(acb(p.real, p.imag)) for p in P]; v.append(v[0]); t = [float((b / a).arg()) for a, b in zip(v, v[1:])]; return sum(t) / (2 * math.pi), max(map(abs, t))
+    val = lambda p: f(acb(p.real, p.imag)); P.append(P[0]); v = [val(p) for p in P[:-1]]; v.append(v[0]); tot = big = 0.0
+    for i in range(len(P) - 1):
+        todo = [(P[i], v[i], P[i + 1], v[i + 1])]
+        while todo:
+            p, a, q, b = todo.pop(); t = float((b / a).arg())
+            if abs(t) > top and abs(q - p) > 1e-3: m = (p + q) / 2; w = val(m); todo += [(m, w, q, b), (p, a, m, w)]
+            else: tot += t; big = max(big, abs(t))
+    return tot / (2 * math.pi), big
 
 
 if __name__ == "__main__":
@@ -85,8 +94,8 @@ if __name__ == "__main__":
         n = None if D == "inf" else int(D) - 2
         for j in map(int, kw.get("j", "0,1").split(",")):
             r = strength(n, j, K); B = back_inf(r, K) if n is None else back(n, r, K); f = (lambda l: mode_inf(B, l, K)) if n is None else (lambda l: mode(B, l, K))
-            m = real_modes(f, -0.487, X); w, big = winding(f, -0.487, X, Y) if "count" in kw else (float("nan"), 0); one = any(abs(v - 1) < 1e-6 for v in m); bad += not one
-            print(f"D {D}  r_{j} = {float(r):.12f}  real rates {[round(v, 9) for v in m]}  winding {w:.6f} (largest step {big:.2f})  {'OK' if one else 'FAIL: no rate 1'}", flush=True); rows.append([D, j, f"{float(r):.15g}", " ".join(f"{v:.10g}" for v in m), f"{w:.4f}", K])
+            m = real_modes(f, -0.487, X); w, big = winding(f, -0.487, X, Y) if "count" in kw else (float("nan"), 0); one = any(abs(v - 1) < 1e-6 for v in m); sure = "count" not in kw or big < 1.6; bad += not (one and sure)
+            print(f"D {D}  r_{j} = {float(r):.12f}  real rates {[round(v, 9) for v in m]}  winding {w:.6f} (largest step {big:.2f})  {'FAIL: no rate 1' if not one else 'OK' if sure else 'FAIL: the phase jumps, no count'}", flush=True); rows.append([D, j, f"{float(r):.15g}", " ".join(f"{v:.10g}" for v in m), f"{w:.4f}", K])
     if "csv" in kw:
         with open(kw["csv"], "w", newline="") as g: csv.writer(g, lineterminator="\n").writerows([["D", "j", "r", "real_rates", "winding", "K"]] + rows)
     print("PASS" if not bad else "FAIL"); sys.exit(bad > 0)
