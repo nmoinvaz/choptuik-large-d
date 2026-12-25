@@ -11,6 +11,8 @@ the powers J+2..J+N and the odd harmonics |mu| < L, the power the slow index.
     far_inverse.py report FILE.npz --state=STATE.npz [--nc=30] [--mutate=kappa|noq|nomu] [--only=V1,V2]
                                                                             norms of K, (I-K)^-1 and the defect of each A
     far_inverse.py scan STATE.npz --r=R --J=90 --N=60 --L=14 [--nc=N/2] --csv=FILE.csv    the same with K0 in place of K
+    far_inverse_table.sh STATES_DIR LOG_DIR                              writes data/far_inverse.csv (run from solver/inner_conv)
+    far_inverse.py factors STATE.npz --r=R --csv=FILE.csv                  the l1 norms of the factors of V1: x_h, 1/k and the series of powers of x_h
     far_inverse.py check                                                    controls; exit 1 when one fails
 
 The parametrices A (the defect is the largest column sum of I - A (I - K) over the first nc powers):
@@ -171,6 +173,18 @@ def scan(state, r, J, N, L, nc, mut, only, csv_out):
     return R
 
 
+def factors(state, r, out, L=14, Nb=152, nmax=60):
+    """sup and l1 norm (over the harmonics) of the zero x_h of V1, the l1 norm of 1/k and the sum over n < nmax of the l1 norms of x_h^n; appended to out"""
+    import csv, os, re
+    b, F, info = far_state(state, r, L, Nb); fac = Factors(b, info["c"], info["e"]); z = b.z()[0]; z[L] = 1; tot = 0.0
+    for n in range(nmax): tot += np.abs(z).sum(); z = mulm(fac.xh, z[None, :], L)[0]
+    new = not os.path.exists(out); D = re.search(r"_(\d+)\.npz$", state).group(1)
+    with open(out, "a", newline="") as h:
+        w = csv.writer(h)
+        if new: w.writerow(["D", "r", "sup_xh", "l1_xh", "l1_kinv", "sum_l1_xh_powers", "last_power", "neg", "tail"])
+        w.writerow([D, r, f"{fac.xmax:.5g}", f"{np.abs(fac.xh).sum():.5g}", f"{np.abs(fac.kinv).sum():.5g}", f"{tot:.5g}", f"{np.abs(z).sum():.3g}", f"{fac.neg:.2g}", f"{fac.tail:.2g}"])
+
+
 STATES = "/home/nathan/Source/out-89low/states/"
 CHECK = dict(v3=0.1, v2c=0.2, v3_fail=0.5, col=2e-3)
 
@@ -202,6 +216,7 @@ def main(argv):
         report(pos[1], o["state"], int(o.get("nc", 30)), o.get("mutate"), o["only"].split(",") if o.get("only") else None); return 0
     if pos and pos[0] == "scan":
         scan(pos[1], float(o["r"]), int(o.get("J", 90)), int(o["N"]), int(o.get("L", 14)), int(o.get("nc", int(o["N"]) // 2)), o.get("mutate"), o["only"].split(",") if o.get("only") else None, o["csv"]); return 0
+    if pos and pos[0] == "factors": factors(pos[1], float(o["r"]), o["csv"]); return 0
     if pos and pos[0] == "check": return 1 if check(o.get("mutate")) else 0
     print(__doc__); return 2
 
