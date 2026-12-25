@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The fourth echoing solution (#1326, #1328) walked down in D with ladder_reduce.py, one D at a time.
+"""An echoing solution (the fourth by default; #1326, #1328) walked down in D with ladder_reduce.py, one D at a time.
 
     python3 fourth_low_walk.py OUTDIR --states 'GLOB[,GLOB]' --to 40 [--h 1 --hmax 1 --hmin 0.0625 --kc 330 --ks 500
         --M 32 --kf 9,13 --tail 5 --deg 4 --threads 4 --floor 3e-9 --scatter 3e-11 --cap 3600 --mutate none|miss]
@@ -53,7 +53,7 @@ def main():
     for name, value in (("h", 1.0), ("hmax", 1.0), ("hmin", 0.0625), ("up", 3e-10), ("down", 1.5e-9), ("floor", 3e-9),
                         ("scatter", 3e-11), ("cap", 3600.0)):
         ap.add_argument(f"--{name}", type=float, default=value)
-    for name, value in (("M", 32), ("tail", 5), ("ks", 500), ("kc", 330), ("threads", 4), ("deg", 4)):
+    for name, value in (("sol", 4), ("M", 32), ("tail", 5), ("ks", 500), ("kc", 330), ("threads", 4), ("deg", 4)):
         ap.add_argument(f"--{name}", type=int, default=value)
     ap.add_argument("--kf", default="9,13")
     ap.add_argument("--mutate", default="none", choices=["none", "miss"])
@@ -82,8 +82,8 @@ def main():
                   f"--threads={a.threads}", "--show=1"]
 
         t0 = time.time()
-        rc = run("ladder_start.py", ["index", os.path.join(a.outdir, "index_guess.npz"), quot, f"--states=4:{near[0]['path']}",
-                                     "--n=4"], log, a.cap)
+        rc = run("ladder_start.py", ["index", os.path.join(a.outdir, "index_guess.npz"), quot, f"--states={a.sol}:{near[0]['path']}",
+                                     f"--n={a.sol}"], log, a.cap)
         if rc == 0:
             rc = run("ladder_reduce.py", ["walk", a.outdir, "--states=" + ",".join(p["path"] for p in near),
                                           f"--kf={a.kf}", f"--quot={quot}", f"--deg={len(near) - 1}", *solver], log, a.cap)
