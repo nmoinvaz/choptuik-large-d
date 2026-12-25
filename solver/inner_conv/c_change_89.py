@@ -19,8 +19,9 @@ A vector v = (a, z, p, e) is verified when every row evaluated at v is strictly 
 with each argument, and the true changes along the segment from the centre to the solution are continuous and start at 0, so
 at a first touching of a component of v the row for it would be strictly below v: they never touch, and the true changes
 within r stay below v.  Then m = sup |c| <= nc + a, and the cone condition is e (nc + a)^2 < rho.  Floats only propose v.
-The record's r_max bounds the radius of the solution about the centre; the program of the box already presupposes the fields
-are C^2 there, and this adds no more.
+The changes along the segment are finite and continuous because E exists for every point of the ball (the row "grow" of
+nk_box_second.py).  The solution lies within the record's r_min of the centre and is the only one within r_max, so the
+bound at r_max holds for it with room.
 
 --selftest and --planted compare float64 fields (an FFT solver that shares nothing with the programs of the review) at made
 centres and at perturbed points against the verified bounds, which must stay above the actual changes.  Each made centre is
@@ -39,7 +40,7 @@ import numpy as np
 from flint import arb, ctx, fmpq
 
 FIELDS = ("Y", "c", "E", "Z")
-MUTATIONS = ("r10", "cone", "small", "noyc", "noloop", "noexp", "now")
+MUTATIONS = ("r10", "cone", "small", "strict", "strict_r", "noyc", "noloop", "noexp", "now")
 
 
 def exact(x):
@@ -118,6 +119,12 @@ def fixed(r, n, mc, mut=None):
     return None
 
 
+def strictly_below(v, r, n, mc, mut=None):
+    """the rows at v if every one is strictly below v, else None"""
+    t = rows(v, r / 100 if mut == "strict_r" else r, n, mc, mut)
+    return t if mut == "strict" or all(t[i] < v[i] for i in range(4)) else None
+
+
 def verified(r, n, mc, mut=None):
     """(v, largest row/v) with every row at v strictly below v, or None: v is a fixed point at a slightly larger radius, with
     a raised a and e (their rows have no radius in them); the strict check at the true r is the certificate"""
@@ -127,8 +134,8 @@ def verified(r, n, mc, mut=None):
         if w is None: return None
         for eta in (dl * 1e-3, dl * 1e-2, dl * 1e-1):
             v = (w[0] * (1 + 2 * exact(eta)), w[1], w[2], w[3] * (1 + exact(eta)))
-            t = rows(v, r, n, mc, mut)
-            if all(t[i] < v[i] for i in range(4)):
+            t = strictly_below(v, r, n, mc, mut)
+            if t is not None:
                 return v, max(fl(t[i] / v[i]) for i in range(4))
     return None
 
@@ -216,6 +223,11 @@ def planted_case(name, Y0, w0, e, rho, perts, rs, L, mut):
         if res is None:
             print("  the loop does not close")
             return False
+        for i in range(4):
+            half = tuple(x / 2 if k == i else x for k, x in enumerate(res[0]))
+            if strictly_below(half, exact(r), n, mc, mut) is not None:
+                print(f"  r {r:.0e}: the vector with entry {'azpe'[i]} halved is not refused")
+                ok = False
         v = tuple(fl(x) * (0.03 if mut == "small" else 1.0) for x in res[0])
         for tag, y, dw in perts:
             s = r / max(nrm(y) + abs(dw), 1e-300)

@@ -187,9 +187,10 @@ def one(D, run, parts, mutate):
     Yt, wt, rhot = theirs(os.path.join(run, "nkp", f"c_{D}.json"))
     tZ, tr, tD, tDe = nkp_log(os.path.join(run, "logs", f"nkp_{D}.log"))
     assert rhot == rho, "the two programs' norms differ"
-    rt = Fraction(tr) * Fraction(1006, 1000)                     # the log prints three digits
+    # the log prints three digits: existence needs the radius rounded up, uniqueness rounded down
+    rt, ru = Fraction(tr) * Fraction(1006, 1000), Fraction(tr) / Fraction(1006, 1000)
     d = distance(Y, w, rho, Yt, wt, rhot, rho, packed=True)
-    a_in, b_in = theirs_in_mine(d, rt, r0, r1), mine_in_theirs(d, rt, r0)
+    a_in, b_in = theirs_in_mine(d, rt, r0, r1), mine_in_theirs(d, ru, r0)
     other = arb(tD) + arb(0, arb(tDe))
     if mutate == "overlap":
         other += 10 * (rad + arb(tDe))
@@ -210,7 +211,7 @@ def one(D, run, parts, mutate):
            "yes" if a_in else "no", "yes" if b_in else "no", box["a"], box["b"], "%.3e" % float(db), "%.4e" % box["rmin"],
            "%.4e" % box["rmax"], "yes" if in_box else "no", "%.4f" % y01, "%.6f" % nc,
            "%.3e" % ecc, rec["code_sha256"]]
-    good = inside and overlap and (a_in or b_in) and in_box and cone["ok"]
+    good = inside and overlap and (a_in or b_in) and in_box and cone["ok"] and cone_holds(e, upper_fraction(cone["m"]), rho)
     print(f"D = {D}: Z {row[6]}, r_min {row[10]}, r_max {row[11]}; Delta {row[12]} +- {row[13]}")
     print(f"  stored - Delta = {row[15]}, {row[16]} radii: {'inside' if inside else 'OUTSIDE'}")
     print(f"  nk_point: centres {float(d):.3e} apart, its r {tr}; theirs in mine {row[24]}, "

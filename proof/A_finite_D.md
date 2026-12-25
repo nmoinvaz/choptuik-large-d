@@ -7,7 +7,7 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-24 (i
 the solution and not only for its center: section 2 bounds the change of c and checks the cone condition for every
 solution in the ball. The review of 2026-12-24 ([A_finite_D_review.md](A_finite_D_review.md)) covers the second
 program's use at one e, the join script as it was and the formulas of section 2. The changes made after it (section 3,
-last table) are **not reviewed**. Section 14 of
+last table) have a second review ([A_finite_D_close_review.md](A_finite_D_close_review.md)). Section 14 of
 [A_all_box_second.md](A_all_box_second.md), which gives D down to 279.8, has its own review
 ([A_all_box_low_review.md](A_all_box_low_review.md)).
 
@@ -52,8 +52,9 @@ its ball.
 c_max is at most the sup of c over the ball of radius r_max around the center. `c_change_89.py` bounds it in ball
 arithmetic (python-flint, 256 bits) from the stored integer arrays of the center, with the four-row bound of the change
 of c that [A_finite_D_review.md](A_finite_D_review.md) 3 derived (*proved* by hand, there). The vector of bounds is
-*verified*: every row at the vector is strictly below the vector, and the true changes are continuous along the segment
-from the center to the solution. The μ-weighted term of ΔZ is bounded by the column bound along the shift in θ, so no
+*verified*: every row at the vector is strictly below the vector, and the true changes are finite and continuous along
+the segment from the center to the solution, because E exists for every point of the ball ([A_all.md](A_all.md) 7,
+`grow`). The μ-weighted term of ΔZ is bounded by the column bound along the shift in θ, so no
 tail of c in harmonics is needed. Then e m² < ρ is tested for the bound m = ‖c‖ + ‖Δc‖, in ball arithmetic there and
 again in exact fractions by `nk_box_second_point.py`.
 
@@ -64,9 +65,9 @@ again in exact fractions by `nk_box_second_point.py`.
 | 1000 | 1.540×10⁻¹⁰ | 9.556×10⁻¹¹ | 1.532498 | 2.353×10⁻³ | 17.0 |
 | 300 | 1.495×10⁻¹¹ | 1.886×10⁻¹¹ | 1.523104 | 7.785×10⁻³ | 5.14 |
 
-So the cone condition holds at all four D for every solution in the ball, and with it the theorem above, *certified*
-with the trusted code of section 3. The bound m is above the center's ‖c‖ by ‖Δc‖, at most 1.5×10⁻¹⁰. Each bound here is
-an upper bound by hand in ball arithmetic, not an estimate.
+So the cone condition holds at all four D for every solution in the ball: *certified*, with the trusted code of section
+3. The theorem above is *proved* by hand, and its hypotheses are met at these D. The bound m is above the center's ‖c‖
+   by ‖Δc‖, at most 1.5×10⁻¹⁰. Each bound here is an upper bound by hand in ball arithmetic, not an estimate.
 
 **Checks of that bound.** `c_change_89.py --planted` (D = 300, 2 minutes) solves the fields of the equations with a
 float64 FFT solver at the center and at perturbed points and requires every actual change below the bound (largest
@@ -89,7 +90,8 @@ r_max ≤ 1.6×10⁻¹⁰.
 **Trusted:** python-flint 0.9.0 with FLINT 3.6.0, the standard error bound of float64 matrix products (numpy 2.5.4 with
 Apple Accelerate here) and IEEE arithmetic. The bounds are those of the reviewed notes.
 
-**Changed after the review (2026-12-25), not reviewed.** The review's six gaps are closed by these, each with a control
+**Changed after the review (2026-12-25), and reviewed since** ([A_finite_D_close_review.md](A_finite_D_close_review.md):
+a second bound, solver and distance give every verdict). The review's six gaps are closed by these, each with a control
 that exits 1 (section 4). No record of either program was rerun, and `--check` on them gives the same
 verdicts.
 
@@ -99,6 +101,7 @@ verdicts.
 | `distance()` | `nk_box_second_point.py` | upper bound in arb at 256 bits from exact fractions, with the slack of `pack()` (relative 2⁻¹⁰⁰, 10⁻⁴⁰ per dropped entry, 10⁻⁴⁸ on ω) added only when an input is packed; the joins are exact fractions. It replaces (1 + 10⁻⁹) and +10⁻²⁴ |
 | missing guard | `nk_box_second.py` (one line), `shift_guard_89.py` (new) | `shift_to` refuses a center of degree above 0 and zero width |
 | faults that passed | `nk_box_second_point.py --selftest` | made centers with a known distance; six faults, each exits 1 |
+| findings of the second review | `nk_box_second_point.py`, `c_change_89.py` | the verdict now needs the cone condition in exact fractions too; the uniqueness radius of the first program is its printed r rounded down; the selftest of the change of c refuses a vector with any one entry halved (`--mutate=strict`, `strict_r`). `--check` gives the same table |
 | 1% error of e | `columns_89.py` (new) | the program's columns of dΦ at its e against differences of the fixed-point map at the exact e = 1/(D − 2) |
 
 What the changes do to the printed numbers (`data/nk_box_second_point.csv`, regenerated from the stored records). The
@@ -170,8 +173,7 @@ double-double value. What the issue still lacks:
    program alone ([A_all.md](A_all.md) 6). At D = 50 only the M = 3 truncation is certified
    ([FACTORED_FORM_S.md](../notes/FACTORED_FORM_S.md) 13).
 2. **The basin of Theorem B's construction.** That the solution lies in it is not shown.
-3. **A review of the changes of section 3**, the change of c included, by someone who did not write them; the first
-   program's code at finite D has had no review since it changed.
+3. **A review of the first program's code** (`nk_point.py`) at finite D since it changed.
 4. **A check of N2** (a 1% error in a bound of e inside `consts`), which only a certificate run sees.
 
 **Beyond a certificate at D = 300.** Items 1 to 7 are the links of [P7_scope.md](../notes/P7_scope.md) 1.
