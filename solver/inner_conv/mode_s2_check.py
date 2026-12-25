@@ -578,7 +578,26 @@ def cmd_float64():
     return True
 
 
+def cmd_moments():
+    """the power sums of a count's json (--json=FILE, from `count --out`) against those of the zeros given as --zeros=Z1,Z2,... (RE+IMi):
+    a zero in the region that is not in the list shows as a difference"""
+    d = json.load(open(kw["json"]))
+    z = [complex(x.replace("i", "j")) for x in kw["zeros"].split(",")]
+    worst = 0
+    for k, m in enumerate(d["moments"]):
+        ps = sum(x ** k for x in z)
+        worst = max(worst, abs(m - ps))
+        say(f"  sum lam^{k}: integral {m:.9f}, zeros {ps.real:.9f}, difference {abs(m - ps):.1e}")
+    ok = worst < float(kw.get("tol", 1e-3))
+    say(f"largest difference {worst:.1e} (bar {float(kw.get('tol', 1e-3)):g}): {'the listed zeros are all of them' if ok else 'ANOTHER ZERO or a wrong one'}")
+    return ok
+
+
 def main():
+    if len(pos) == 1 and pos[0] == "moments":
+        ok = cmd_moments()
+        say(("PASS " if ok else "FAIL ") + "moments")
+        return 0 if ok else 1
     if len(pos) == 1 and pos[0] == "float64":
         return 0 if cmd_float64() else 1
     if len(pos) == 1 and pos[0] == "limit":
