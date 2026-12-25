@@ -4,6 +4,7 @@
     mode_cut_ball.sh CENTRE.json RAWDIR J N [PROCS]       the whole run for solution 2 (profile, steps, chain, Schur form, cells, assembly); appends a row to data/mode_cut_ball.csv; exit 0 when (**) holds and the count is 5
     mode_cut_ball.py profile CENTRE --Js=80 --JM=128 --NUc=90 --nth=1280 --af=0.2 --q=0.8 --abs=1.37e-20 --tailmult=2e4 --kappa=1e-4 --sigmas=... --Ns=101 --h2=plain --h3=extend --h2env=147:1:0.2231 --procs=4 --out=CACHE.npz [--ref=FLOAT_CACHE.npz]
     mode_cut_ball.py run CENTRE --J=80 --N=101 --K=256 --m=40 --prec=128 --sprec=96 --procs=4 --want=5 --cache=CACHE.npz --dir=STEPS --csv=data/mode_cut_ball.csv --label=...   resumable: steps, M.txt, rows.npz, eta.npz, cb_*.npz in --dir
+        --circle=0.5 --want=4: the count at Re lambda > 0.5, on the same steps, rows and eta (only the resolvent of the head and its column bounds depend on the circle)
     mode_cut_ball.py prop CENTRE --J=40 --N=101 --K=256 --m=36 --prec=128 --out=DIR [--only=k,..] [--csv=data/mode_cut_ball_radius.csv]     enclosed Taylor steps and the monodromy's radius (--only: timing)
     mode_cut_ball.py rem CENTRE --J=80 --N=101                        the remainder bound of Lemma T over K and m
     mode_cut_ball.py resolv CENTRE --J=80 --N=101 [--csv=data/mode_cut_ball_resolvent.csv]   Lemma 4 at size on the float64 monodromy of mode_cut.py, against mode_cut.Resolvent
@@ -37,6 +38,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KW = {a[2:].split("=")[0]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 MUT = KW.get("mutate", "")
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+CIRCLE = KW.get("circle", "-0.1")
 PREC = int(KW.get("prec", 128))
 SPREC = int(KW.get("sprec", PREC))      # precision of the Taylor steps (the monodromy radius is about 2e7 times the larger of the remainder bound and 2^-SPREC)
 
@@ -581,6 +583,9 @@ def stage_eta(H, d, K, Wm, J, b, Fc, I0J, procs, nL=8):
     en = sum(res); _ST.clear(); ctx.prec = PREC; return en * SAFE
 
 
+def cells_path(d, k0, k1): return os.path.join(d, f"cb_{k0:04d}_{k1:04d}.npz" if CIRCLE == "-0.1" else f"cb_c{CIRCLE}_{k0:04d}_{k1:04d}.npz")
+
+
 def _cell_worker(a):
     d, K, k0, k1 = a; ctx.prec = PREC; ctx.threads = 1; R = _ST["R"]; Psi = None
     for k in range(K - 1, k1 - 1, -1):
@@ -591,7 +596,7 @@ def _cell_worker(a):
     for k in range(k1 - 1, k0 - 1, -1):
         out[k - k0] = R.apply(Psi); S = load_mat(step_path(d, k)); Psi = Psi * S
         if (k1 - 1 - k) % 8 == 7: say(f"    cells {k1 - 1 - k + 1}/{k1 - k0} of [{k0}, {k1})  {time.time() - t0:.0f} s")
-    np.savez(os.path.join(d, f"cb_{k0:04d}_{k1:04d}.npz"), cb=out); return k0, out
+    np.savez(cells_path(d, k0, k1), cb=out); return k0, out
 
 
 def stage_cells(R, d, K, procs):
@@ -599,7 +604,7 @@ def stage_cells(R, d, K, procs):
     global _ST
     _ST["R"] = R; n = R.n; cuts = [round(i * K / (procs * 2)) for i in range(procs * 2 + 1)]; todo = []; cb = np.zeros((K, n))
     for a, b in zip(cuts[:-1], cuts[1:]):
-        f = os.path.join(d, f"cb_{a:04d}_{b:04d}.npz")
+        f = cells_path(d, a, b)
         if os.path.exists(f): cb[a:b] = np.load(f)["cb"]
         else: todo.append((d, K, a, b))
     if todo:
@@ -708,7 +713,8 @@ def cmd_run(path):
 
 
 def omega_r(path):
-    d = json.load(open(path)); om = arb(d["omega"]); return om, (-arb("0.1") * arb.pi() / om).exp()
+    """omega and the radius r = exp(CIRCLE pi / omega) of the circle: the multipliers outside have Re lambda > CIRCLE (--circle, default -0.1)"""
+    d = json.load(open(path)); om = arb(d["omega"]); return om, (arb(CIRCLE) * arb.pi() / om).exp()
 
 
 def load_chain(d, K, upto=None):
