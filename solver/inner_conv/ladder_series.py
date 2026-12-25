@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""ladder_series.py: points of hp/data/points_series.csv by ladder_newton_n: at each D two solves, at M - 8 and M, or a climb in M (#1326).
+
+    ladder_series.py climb DIR SOLUTION D START.npz J M...   solve at each M in turn until Delta moves by less than 1e-9
+    ladder_series.py walk DIR SOLUTION J M D... --from=A.npz[,B.npz,...]   walk in D; the start is the polynomial in e = 1/(D - 2) through
+                                                             the last states (up to 5); stops at the first D that does not solve
+    ladder_series.py rows DIR... [--write=CSV]               the rows of every DIR/rows.csv
+Columns: solution, D, Delta (at the last M), form, M, error (the last step in M), constraint (the largest residual of conv_v.py's equations),
+seconds (of the last solve)."""
+import csv
+import glob
+import os
+import sys
+
+import numpy as np
+
+import ladder_n as L
+from conv_v import ConvV
+
+HEAD = ["solution", "D", "Delta", "form", "M", "error", "constraint", "seconds"]
+EXE = os.path.expanduser("~/Source/out-1326n9/bin/ladder_newton_n")
+
+
+def one(start, dst, D, M, J):
+    """solve at (M, J) from a state; returns Delta, residual, seconds, or None"""
+    L.start(start, dst[:-4] + ".in", M, J); rc, line, sec = L.solve(dst[:-4] + ".in", dst, D, EXE); print(f"   D {D} M {M} J {J}: {line}  {sec:.0f} s, exit {rc}", flush=True)
+    if rc: return None
+    s, x, r = L.residual(dst); h = s.report(x); print(f"{os.path.basename(dst)}  Delta {h['Delta']:.12f}  A {h['A']:.9f}  residual {r:.1e}", flush=True)
+    return h["Delta"], r, sec
+
+
+def row(d, sol, D, M, new, old):
+    with open(f"{d}/rows.csv", "a") as f: f.write(f"{sol},{D},{new[0]:.12f},series,{M},{abs(new[0] - old[0]):.1e},{new[1]:.1e},{new[2]:.0f}\n")
+
+
+def climb(d, sol, D, start, J, Ms):
+    old = None
+    for M in Ms:
+        dst = f"{d}/s{sol}_D{D}_M{M}_J{J}.npz"; new = one(start, dst, D, M, J)
+        if new is None: sys.exit(1)
+        if old: print(f"solution {sol} D {D}: M {M} step {new[0] - old[0]:+.2e}", flush=True); row(d, sol, D, M, new, old)
+        if old and abs(new[0] - old[0]) < 1e-9: return
+        old, start = new, dst
+
+
+def predict(states, D, dst):
+    """the polynomial in e through the last states, written as a state"""
+    Z = [np.load(p) for p in states[-5:]]; e = [float(z["e"]) for z in Z]; E = 0.0 if D == "inf" else 1 / (float(D) - 2)
+    c = [np.prod([(E - e[j]) / (e[i] - e[j]) for j in range(len(e)) if j != i]) for i in range(len(e))]
+    np.savez(dst, M=Z[-1]["M"], J=Z[-1]["J"], a=Z[-1]["a"], e=E, x=sum(ci * z["x"] for ci, z in zip(c, Z)))
+
+
+def walk(d, sol, J, M, Ds, start):
+    done = {M: list(start)}; lo = M - 8; done[lo] = []
+    for D in Ds:
+        out = {}
+        for m in (lo, M):
+            src = done[M][-1]
+            if len(done[m]) > 1: src = f"{d}/pred.npz"; predict(done[m], D, src)
+            elif done[m]: src = done[m][-1]
+            dst = f"{d}/s{sol}_D{D}_M{m}_J{J}.npz"; out[m] = one(src, dst, D, m, J)
+            if out[m] is None: print(f"solution {sol}: stopped at D {D}, M {m}", flush=True); sys.exit(1)
+            done[m].append(dst)
+        row(d, sol, D, M, out[M], out[lo])
+
+
+if __name__ == "__main__":
+    a = [v for v in sys.argv[1:] if not v.startswith("--")]; kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
+    if a[0] == "climb": os.makedirs(a[1], exist_ok=True); climb(a[1], int(a[2]), a[3], a[4], int(a[5]), [int(m) for m in a[6:]])
+    elif a[0] == "walk": os.makedirs(a[1], exist_ok=True); walk(a[1], int(a[2]), int(a[3]), int(a[4]), a[5:], kw["from"].split(","))
+    elif a[0] == "rows":
+        best = {}
+        for d in a[1:]:
+            for r in csv.reader(open(f"{d}/rows.csv")): 
+                if (r[0], r[1]) not in best or int(r[4]) >= int(best[r[0], r[1]][4]): best[r[0], r[1]] = r
+        out = [best[k] for k in sorted(best, key=lambda k: (int(k[0]), float(k[1])))]
+        for r in out: print(*r)
+        if "write" in kw:
+            with open(kw["write"], "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([HEAD] + out)
