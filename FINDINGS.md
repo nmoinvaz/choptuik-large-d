@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 590 result · 88 negative · 107 correction · 8 retraction · 51 superseded
+58 discovery · 590 result · 89 negative · 107 correction · 8 retraction · 51 superseded
 
 ## Discovery
 
@@ -666,6 +666,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f986"></a>F986 | 2026-12-25 | No form of the certificate's present space reaches D 60: at high powers the map acts as e c^2/u, and its norm in the best of three forms closes only above D 64 to 93 at 90 powers. The present form does not close at D 100 either (columns next to the block 9.5, high powers 0.954). Float64 forecasts, no certificate (notes/A_FINITE_D_LOW.md). | negative result | selection rule | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f984"></a>F984 | 2026-12-25 | The walls at D 35 to 82 were not other echoing solutions: of 31078 stored records at 44 <= D <= 82 (raw data at 5d6161567b and this repository) none that left the first solution lies within 1e-6 of another one's Delta. The branch that went farthest, 3.6e-2 at D 80.6, stays 4.1e-2 from the others and is a spoiled state (hp/wall_check.py). | numerical evidence | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f983"></a>F983 | 2026-12-25 | An eighth echoing solution was looked for at D 74 and not found: from the extrapolated start the walk's next step grew at every point (0.35 to 120). Solution 7 did not converge on 48 points in four tries (D 66 and 74) and stands on 32 points only, uncertain by about 3e-4. The walk fails on a known case too, so this does not show that solution 8 is absent. | negative result | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f975"></a>F975 | 2026-12-25 | A certificate that keeps E and c as unknowns beside Y and Z does not close at D = 1000: the couplings to the tail do not decay (spectral radius 1.47 at block J = 40, 1.19 at J = 64, rho = 0.05). E has to be eliminated as the fixed point of a contraction, as nk_point.py does. Measured in float64 (proof/A_all_finite_second.md). | numerical evidence | selection rule | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
