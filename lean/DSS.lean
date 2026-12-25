@@ -155,3 +155,4 @@ import DSS.NKSmoothFin
 import DSS.NKBoxArith
 import DSS.NKColumns
 import DSS.NKIdFin
+import DSS.NKSmoothJoint

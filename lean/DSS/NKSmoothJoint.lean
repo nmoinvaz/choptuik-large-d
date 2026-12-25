@@ -256,6 +256,52 @@ theorem contDiffOn_series (a : Idx → ℂ) (ha : ∀ k : ℕ, Summable fun p : 
   unfold rotC chi
   ring
 
+/-- **`evT` is `C^∞` in `(u, θ)` on `|u| < s`** when `Y` has every weight at radius `s`. -/
+theorem contDiffOn_evT {f : S ρ} (hf : ∀ k : ℕ, WFin s k f) :
+    ContDiffOn ℝ C∞ (fun q : ℝ × ℝ => evT (q.1 : ℂ) q.2 f) {q : ℝ × ℝ | |q.1| < s} :=
+  contDiffOn_series (s := s) (fun p => Alg.coef p f) hf
+
+theorem contDiffOn_evT_re {f : S ρ} (hf : ∀ k : ℕ, WFin s k f) :
+    ContDiffOn ℝ C∞ (fun q : ℝ × ℝ => (evT (q.1 : ℂ) q.2 f).re) {q : ℝ × ℝ | |q.1| < s} :=
+  Complex.reCLM.contDiff.comp_contDiffOn (contDiffOn_evT hf)
+
 end Final
+
+section Solution
+
+variable {ρ : ℝ} [Fact (0 < ρ)]
+
+/-- **The solution of a zero is `C^∞` in `(u, θ)` for `|u| < s < ρ`**, `y, E, c, z, cz` (the real parts; the imaginary parts vanish
+by `RealSolution`). At `e > 0` this needs `EfixReg` (the regularity of the field `E`, see `NKSmoothFin.lean`); at `e = 0`
+(`smooth_realSolution_inf`) nothing. -/
+theorem smooth_realSolution {e : ℝ} (he : 0 ≤ e) {x : EOdd ρ} (h : RealSolution ρ e x)
+    (hz : Fodd ρ e (parityPres e) x = 0) (hE : ∀ (ω : ℝ) (Y : S ρ), thetaX ρ (x : XP ρ) = (Y, (ω : ℂ)) → EfixReg e (ω : ℂ) Y) :
+    ∃ (ω : ℝ) (Y : S ρ), ω ≠ 0 ∧ thetaX ρ (x : XP ρ) = (Y, (ω : ℂ)) ∧ ∀ s : ℝ, 0 < s → s < ρ →
+      ∀ f ∈ ({Y, Efix ρ e (ω : ℂ) Y, cOf ρ (Efix ρ e (ω : ℂ) Y), Zof ρ (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y),
+        Gof ρ (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y)} : Set (S ρ)),
+        ContDiffOn ℝ C∞ (fun q : ℝ × ℝ => (evT (q.1 : ℂ) q.2 f).re) {q : ℝ × ℝ | |q.1| < s} := by
+  obtain ⟨ω, Y, E, hω, hx, -⟩ := h
+  refine ⟨ω, Y, hω, hx, fun s hs hsρ f hf => ?_⟩
+  have hF1 : (Fmap ρ e (Y, (ω : ℂ))).1 = 0 := by
+    have h1 : (Fx ρ e (x : XP ρ)) = 0 := congrArg Subtype.val hz
+    have h2 : thetaX ρ (Fx ρ e (x : XP ρ)) = Fmap ρ e (thetaX ρ (x : XP ρ)) := by simp [Fx]
+    rw [h1, map_zero, hx] at h2
+    simpa using congrArg Prod.fst h2.symm
+  have : Fact (0 < s) := ⟨hs⟩
+  refine contDiffOn_evT_re fun k => ?_
+  have hk := regFields_of_zero he hω hF1 (hE ω Y hx) hs hsρ k
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hf
+  rcases hf with rfl | rfl | rfl | rfl | rfl
+  exacts [hk.1, hk.2.1, hk.2.2.1, hk.2.2.2.1, hk.2.2.2.2]
+
+/-- **At `D = ∞` the solution is `C^∞` in `(u, θ)`**, no hypothesis (`EfixReg` holds at `e = 0`). -/
+theorem smooth_realSolution_inf {x : EOdd ρ} (h : RealSolution ρ 0 x) (hz : Fodd ρ 0 (parityPres 0) x = 0) :
+    ∃ (ω : ℝ) (Y : S ρ), ω ≠ 0 ∧ thetaX ρ (x : XP ρ) = (Y, (ω : ℂ)) ∧ ∀ s : ℝ, 0 < s → s < ρ →
+      ∀ f ∈ ({Y, Efix ρ 0 (ω : ℂ) Y, cOf ρ (Efix ρ 0 (ω : ℂ) Y), Zof ρ (ω : ℂ) Y (Efix ρ 0 (ω : ℂ) Y),
+        Gof ρ (ω : ℂ) Y (Efix ρ 0 (ω : ℂ) Y)} : Set (S ρ)),
+        ContDiffOn ℝ C∞ (fun q : ℝ × ℝ => (evT (q.1 : ℂ) q.2 f).re) {q : ℝ × ℝ | |q.1| < s} :=
+  smooth_realSolution le_rfl h hz (fun _ _ _ => efixReg_zero _ _)
+
+end Solution
 
 end DSS.NKAlgebra
