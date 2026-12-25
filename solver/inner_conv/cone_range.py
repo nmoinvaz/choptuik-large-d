@@ -1,19 +1,25 @@
 #!/usr/bin/env python3
 """cone_range.py: the cone condition e m^2 < rho and Y(0, 1) != 0 over a whole box of e, for every solution in the box's ball (#89, proof/A_finite_D.md section 6).
 
-    cone_range.py BOX LO HI POLY JOINLOG [--sub=N] [--rho=41/1024] [--N=70] [--L=48] [--csv=FILE] [--check_defect=K] [--mutate=NAME]
-    cone_range.py --point BOX LO HI POLY JOINLOG E [--rscale=1] ...             one e, zero width (the nodes, the single D)
-    cone_range.py --selftest
+    cone_range.py run     --box=NAME,LO,HI,POLY,JOINLOG ... [--sub=32] [--N=100] [--L=64] [--procs=4] [--defect=3] [--csv=data/cone_range.csv]
+    cone_range.py nodes   --box=NAME,LO,HI,POLY,JOINLOG,SAMPLES,K ... [--csv=data/cone_range_nodes.csv]     my |c| at the nodes against the samples' n
+    cone_range.py single  --box=NAME,LO,HI,POLY,JOINLOG --at=E:M ...                                        my |c| at e = E against a printed m = M
+    cone_range.py planted --box=NAME,LO,HI,POLY,JOINLOG --at=E [--rscale=1]                                 float64 fields of c_change_89.py against my bounds
+    cone_range.py fit     --csv=data/cone_range_nodes.csv                                                   where e |c|^2 = rho, by extrapolation
+    --mutate=cone|nochange|dropsub|wrongbox (each exits 1, see below)  --noreach (skip the bisection for the largest radius)
 
-POLY is the poly.json of nk_box.py (Chebyshev coefficients in s = (2 e - LO - HI)/(HI - LO) of w and of Y, scaled by rho^p); JOINLOG the
-log of `nk_box.py join`, whose line "Z ..; |X'F''| <= ..; r R:" gives the radius R of the ball (it is printed to three digits and the
-program takes 1.01 R).  The box [LO, HI] is split into SUB intervals of e; on each, with e a ball, this program computes by itself, in
-python-flint balls and from the center's Y alone (it reads no norm of the sample files):
+`run` writes data/cone_range.csv and `nodes` data/cone_range_nodes.csv (the commands that made them are in proof/A_finite_D.md section 6).
+NAME,LO,HI is a box of e = 1/(D - 2) as Fractions, POLY its poly.json (nk_box.py poly: Chebyshev coefficients in s = (2 e - LO - HI)/(HI - LO) of
+omega and of Y, scaled by rho^p), JOINLOG the log of `nk_box.py join` for it, whose line "Z ..; |X'F''| <= ..; r R:" gives the radius R of the ball
+(printed to three digits: the program takes 1.01 R).  SAMPLES is the folder of the s<K>_<i>.npz files, only for `nodes`, which compares.  Only the
+polynomial is read for the result; the samples' norms n are read by `nodes` after the result is made.  The box [LO, HI] is split into SUB intervals
+of e; on each, with e a ball, this program computes by itself, in python-flint balls (python-flint 0.9.0, FLINT 3.6.0, 100 bits):
 
  1. the fields of the center, power by power: c = exp(I E), Z = B(c Y), P = (Y^2 + e u Z^2)/2, E = D[P + e1 u E (P - E)] (proof/A_all_box_second.md
     section 1), in a window of N powers and harmonics |mu| <= L.  A field is a polynomial in the window plus a bound of the norm of what it
     does not hold (a product's coefficients outside the window are known and their norms are added; the remainder of a factor enters
-    a product through the norms).  E0 is the midpoint of the computed E.
+    a product through the norms).  E0 is the midpoint of the computed E.  Phi(E)_p depends on E_q for q < p only, so the formal solution E is
+    unique and E0 is its window.
  2. the contraction of E: d = |Phi(E0) - E0| (the balls' radii, the remainders and the powers above N, bounded by x^-(N+1) times the norm in the
     radius x rho, from the exponential majorant), q = the Lipschitz constant of Phi on the ball of radius eps = d/(1 - q).  Then the center's
     E lies within eps of E0, and the norms nY, nZ, nE, nc of its fields follow (rho = 41/1024 weights, |f| = sum |f(p, mu)| rho^p).
@@ -22,10 +28,12 @@ python-flint balls and from the center's Y alone (it reads no norm of the sample
     on that ball of E (q(v) < 1), so E exists for every x in the ball and lies within v_e of the center's: no continuity along a segment is used.
  4. m = nc + a >= sup |c| (Proposition 3b of A_all_spacetime.md), e m^2, rho/(e m^2) and |Y(0, 1)| >= |Y_0(0, 1)| - r.
 
-The program prints, per box, the largest m, the largest e m^2, the least rho/(e m^2), the least |Y(0, 1)|, and the e where each is.
-Exit 0 when every interval of the box has e m^2 < rho and |Y(0, 1)| > 0, and all checks hold.  Controls, each exiting 1: --mutate=cone (m times 3),
-nochange (a left out; with --rscale=1e6 the planted comparison of --planted sees it), dropsub (one subinterval left out: the union of the
-intervals must be the box), wrongbox (the polynomial read for another box)."""
+The program prints, per box, the largest m, the largest e m^2, the least rho/(e m^2), the least |Y(0, 1)|, and the e where each is.  It also checks, at
+--defect points of each box, that the polynomial solves the selection equation Y = A(c Z) there (|defect| < 1e-5), which a polynomial read for another
+box does not.  `run` exits 0 when every interval has e m^2 < rho and |Y(0, 1)| > 0, E contracts on every ball, the defect is small and the intervals
+cover the box exactly (Fractions).  Controls, each exiting 1: --mutate=cone (m times 3); nochange (a left out of m: `planted --rscale=1e6` sees it, since
+the float64 solver's c at a point 1e6 r away is above it); dropsub (the last interval of a box left out); wrongbox (the polynomial of the box before
+the last read for the last: the defect); `nodes --mutate=cone`.  Exit 0 only when the cone holds and every check holds, 1 otherwise."""
 import argparse
 import json
 import math
@@ -556,7 +564,7 @@ def planted(cfg):
         sc = float(rp) / max(nrm_(y) + abs(dw), 1e-300)
         f1 = fields(Y0 + y * sc, w0 + dw * sc)
         da, mm = nrm_(f1["c"] - f0["c"]), nrm_(f1["c"])
-        ra = da / float(R["a"]); rm = mm / float(R["m"]); worst = max(worst, ra, rm)
+        ra = da / float(R["a"]) if float(R["a"]) > 0 else math.inf; rm = mm / float(R["m"]); worst = max(worst, ra, rm)
         print(f"  {tag:7s}: |dc| = {da:.3e} against a = {float(R['a']):.3e} (ratio {ra:.4f}); |c'| = {mm:.9f} against m (ratio {rm:.9f})")
         ok = ok and da <= float(R["a"]) and mm <= float(R["m"])
     print(f"planted: largest actual/bound {worst:.4f} (must be <= 1): {'ok' if ok else 'FAILS'}")
