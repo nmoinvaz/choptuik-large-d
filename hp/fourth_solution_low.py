@@ -15,20 +15,24 @@ A solve on another D's quotients (<state>_lag) is not a row.
 Raw layout: s/<run>/<state>.npz with <state>.npz.jsonl (ladder_reduce.py's state and record; the record alone for a solve
 that only gives an error) and the run's walk.jsonl (fourth_low_walk.py's, for the seconds), and rt/<walk>/walk.csv
 (rtshoot's) for RT. A run named top<N> holds p1 up to harmonic N (ladder_reduce.py --top=N), any other run up to 23. The
-table has one row per D and form, the solve with the most t points M, then the highest harmonic, then the most free
-harmonics kf of p1. kc is the length of the series from the center, node the first matching point, ks the length of the
+table has one row per D and form, the solve with the highest harmonic of p1, then the most t points M, then the most free
+harmonics kf. kc is the length of the series from the center, node the first matching point, ks the length of the
 horizon series.
 
-error, for Gundlach's form, is the grid term |Delta on 48 points - Delta on 32| plus the cut term |Delta held to harmonic
-33 - Delta held to 23| (48 points), each at the nearest D in 1/(D-2) where it was measured. The grid term overstates the
-error of a row solved on 48 points. status is "preliminary" for a row on 32 points whose grid term is over 1e-8. For RT,
-error is |Delta - Delta of the next smaller M at the same D|. These are changes under refinement, not bounds. constraint
-is ham.json's largest value (Gundlach) or walk.csv's constraint (RT). seconds is the walk's time for that point
-(Gundlach) or walk.csv's (RT), empty for a state made outside a walk.
+error, for Gundlach's form at a D solved to harmonic 33, is the cut term |Delta held to harmonic 33 - Delta held to
+23| (48 points) there, plus the grid term |Delta on 64 points - Delta on 48| where 64 were solved. At any other D it
+is the grid term |Delta on 48 points - Delta on 32| plus the cut term, each at the nearest D in 1/(D-2) where it was
+measured; that grid term overstates the error of a row solved on 48 points. For RT, error is |Delta - Delta of the
+next smaller M at the same D|. These are changes under refinement, not bounds. constraint is ham.json's largest value
+(Gundlach) or walk.csv's constraint (RT). seconds is the walk's time for that point (Gundlach) or walk.csv's (RT),
+empty for a state made outside a walk. grade is "start" for Gundlach's form on 32 points, which serves as a starting
+state only, "follows its seed" for an RT row whose left-out directions keep the seed's Delta (walk.csv's column
+grade), which checks the equations and is no second value, and "value" otherwise.
 
-`table` exits 1 when a D's value (on 32 points for Gundlach's form, so that one grid is compared) is farther than --bar
-(1e-7) from the polynomial in 1/(D-2) through its neighbours' (the ends are not checked), when the two forms differ by more than --overlap (1e-9) at a shared D, or, with --check, when the
-rebuilt rows differ from the file. --mutate=bump adds 1e-6 to the middle row and must fail.
+`table` exits 1 when a D's value (on 32 points for Gundlach's form, so that one grid is compared) is farther than
+--bar (1e-7) from the polynomial in 1/(D-2) through its neighbours' (the ends are not checked), when the two forms
+differ by more than --overlap (1e-9) at a shared D whose RT row is a value, or, with --check, when the rebuilt rows
+differ from the file. --mutate=bump adds 1e-6 to the middle row and must fail.
 """
 import csv
 import glob
@@ -39,7 +43,7 @@ import sys
 
 from mpmath import mp
 
-COLS = ["solution", "D", "Delta", "form", "M", "error", "constraint", "seconds", "kf", "kc", "node", "ks", "status"]
+COLS = ["solution", "D", "Delta", "form", "M", "error", "constraint", "seconds", "kf", "kc", "node", "ks", "grade"]
 
 
 def lines(path):
@@ -89,14 +93,14 @@ def rt(raw):
                 M = int(r["M"])
                 yield dict(D=mp.mpf(r["D"]), form="RT", M=M, kf=M, top=0, Delta=mp.mpf(r["Delta"]),
                            constraint=f"{float(r['constraint']):.1e}", seconds=float(r["seconds"]), kc=r["kc"], node="",
-                           ks=r["ks"])
+                           ks=r["ks"], grade=r["grade"])
 
 
 def table(raw):
     solves = {}
     for p in [*gundlach(raw), *rt(raw)]:
-        solves.setdefault((p["D"], p["form"]), {})[p["M"], p["top"], p["kf"]] = p
-    rows, grid, cut = [], {}, {}
+        solves.setdefault((p["D"], p["form"]), {})[p["top"], p["M"], p["kf"]] = p
+    rows, grid, fine, cut = [], {}, {}, {}
     for key in sorted(solves, key=lambda k: (-k[0], k[1])):
         by = [solves[key][k] for k in sorted(solves[key])]
         best = dict(by[-1])
@@ -105,28 +109,31 @@ def table(raw):
         low = [p for p in by if p["M"] < 48]
         best["walk"] = best["Delta"] if best["form"] == "RT" else low[-1]["Delta"] if low else None
         best["error"] = f"{float(abs(best['Delta'] - by[-2]['Delta'])):.1e}" if best["form"] == "RT" and len(by) > 1 else ""
-        best["status"] = ""
         rows.append(best)
-        fine = [p for p in by if p["M"] >= 48 and p["top"] == 23]
-        if best["form"] == "Gundlach" and fine:
+        on = {p["M"]: p["Delta"] for p in by if p["top"] == 23}
+        if best["form"] == "Gundlach" and 48 in on:
             if low:
-                grid[key[0]] = abs(fine[-1]["Delta"] - low[-1]["Delta"])
+                grid[key[0]] = abs(on[48] - low[-1]["Delta"])
+            if 64 in on:
+                fine[key[0]] = abs(on[64] - on[48])
             if best["top"] > 23:
-                cut[key[0]] = abs(best["Delta"] - fine[-1]["Delta"])
+                cut[key[0]] = abs(best["Delta"] - on[48])
     for p in rows:
         if p["form"] == "Gundlach":
             def near(terms):
                 return terms[min(terms, key=lambda D: abs(1 / (D - 2) - 1 / (p["D"] - 2)))] if terms else None
             g, c = near(grid), near(cut)
-            p["error"] = "" if g is None or c is None else f"{float(g + c):.1e}"
-            p["status"] = "preliminary" if p["M"] < 48 and (g is None or g > mp.mpf("1e-8")) else ""
+            if p["D"] in cut:
+                p["error"] = f"{float(cut[p['D']] + fine.get(p['D'], 0)):.1e}"
+            else:
+                p["error"] = "" if g is None or c is None else f"{float(g + c):.1e}"
     return rows
 
 
 def cells(p):
     seconds = "" if p["seconds"] is None else f"{p['seconds']:.0f}"
     return ["4", mp.nstr(p["D"], 17), mp.nstr(p["Delta"], 20), p["form"], str(p["M"]), p["error"], p["constraint"], seconds,
-            str(p["kf"]), str(p["kc"]), str(p["node"]), str(p["ks"]), p["status"]]
+            str(p["kf"]), str(p["kc"]), str(p["node"]), str(p["ks"]), p.get("grade") or ("start" if p["M"] < 48 else "value")]
 
 
 def out_of_line(rows, bar):
@@ -146,7 +153,7 @@ def out_of_line(rows, bar):
 
 
 def forms_differ(rows, bar):
-    other = {p["D"]: p["Delta"] for p in rows if p["form"] == "RT"}
+    other = {p["D"]: p["Delta"] for p in rows if p["form"] == "RT" and p["grade"] == "value"}
     return [(mp.nstr(p["D"], 17), float(p["Delta"] - other[p["D"]])) for p in rows
             if p["form"] == "Gundlach" and p["D"] in other and abs(p["Delta"] - other[p["D"]]) > bar]
 

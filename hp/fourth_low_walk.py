@@ -7,7 +7,7 @@
 
 Each D is the lowest one so far minus the step, never below --to. The guess is the polynomial in 1/(D - 2) through the
 --deg + 1 nearest states. p1's harmonics above the last free one are held by the quotients of the nearest state
-(ladder_start.py index); solving a point again on its own quotients moves Delta by 4e-11. The held approach is used:
+(ladder_start.py index); solving a point again on its own quotients moves Delta by under 1e-10. The held approach is used:
 plain Newton slides along the weak directions, and so do the full solves of form_s.py jump. The states given must be
 this solver's own: the stored D 45 to 47 are 5e-10 to 9e-10 above what it gives, which the extrapolation takes to 1e-8.
 
