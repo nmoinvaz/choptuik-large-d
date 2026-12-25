@@ -199,7 +199,7 @@ int main(int argc, char** argv) {
         std::vector<std::thread> th; for (int t = 0; t < T; t++) th.emplace_back(work, t); for (auto& t : th) t.join();
         int o = H ? 2 : 0, m = n - o; std::vector<std::vector<Num>> A(m, std::vector<Num>(m + 1)); double grow = 0;
         for (int r = 0; r < m; r++) { for (int c = 0; c < m; c++) { to(A[r][c].x, ty[c + o][J + 1][r + o]); grow = std::max(grow, fabs(mpfr_get_d(A[r][c].x, MPFR_RNDN))); } to(A[r][m].x, ty[n][J + 1][r + o]); mpfr_neg(A[r][m].x, A[r][m].x, MPFR_RNDN); }
-        if (!(grow < ldexp(1.0, 64 * IL - 24))) { printf("homogeneous part %.1e too near the %d integer bits\n", grow, 64 * IL); return 3; }
+        if (!(grow < ldexp(1.0, 64 * IL - 56))) { printf("homogeneous part %.1e too near the %d integer bits\n", grow, 64 * IL); return 3; }
         Num q, s; for (int c = 0; c < m; c++) { int pv = c; for (int r = c; r < m; r++) if (mpfr_cmpabs(A[r][c].x, A[pv][c].x) > 0) pv = r; std::swap(A[c], A[pv]);
             for (int r = 0; r < m; r++) if (r != c) { mpfr_div(q.x, A[r][c].x, A[c][c].x, MPFR_RNDN); for (int k = c; k <= m; k++) { mpfr_mul(s.x, q.x, A[c][k].x, MPFR_RNDN); mpfr_sub(A[r][k].x, A[r][k].x, s.x, MPFR_RNDN); } } }
         std::vector<Vec> dy(J + 1), dz(J + 1); std::vector<Fx> al(n, Fx{}); for (int r = 0; r < m; r++) { mpfr_div(q.x, A[r][m].x, A[r][r].x, MPFR_RNDN); al[r + o] = from(q.x); }
