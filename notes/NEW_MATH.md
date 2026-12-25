@@ -67,8 +67,9 @@ r at D 4, 5 and 7. Nobody outside this project has read it. *Prior tools:* Poinc
 4. *D = 6 is special.* There the limit is ψ = w exactly, since ψ = a_1 w solves the equation when N = 2/(4 − n). To first order in ε, a_j = εb_j with b_2 = −1/2, b_j = (j − 1)b_(j−1), which is in the band.
 
 *Where it could fail:* the late sign of the limit flips at n = 4, 6.109774, 8.167782, 10.205442, 12.232506, ... (`--zeros`), so only D = 6 among the integers in the range. At D 42, 52 and 62 the bound does not close with J = 300; 35 to 41 were not tried.
-*Checks:* the exact R_k have the predicted sign from some k ≤ 25 to k = 60 at all 31 values of D. A K forty times too large fails, and so does the sign of the next D at D = 5. My first
-version tested the tail only at some j, which proves nothing between them; the closed bound replaced it.
+*Checks:* the exact R_k have the predicted sign from some k ≤ 25 to k = 60 at all 31 values of D. A K forty times too large fails, and so does the sign of the next D at D = 5.
+*From outside:* the signs of R_k switch between k = 16 and 17 at D 12 and D 14, so the gap (16, 17) must hold an even number of members. Direct integration finds two there (N = 16.0053, 16.9979
+and 16.0070, 16.9981) and one in every other gap up to 17 and 18. At D 24 and 34 that root finder failed, so there is no such check.
 
 ### D = ∞: a recursion of chord diagrams
 
