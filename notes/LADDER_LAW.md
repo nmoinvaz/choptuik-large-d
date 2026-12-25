@@ -2,7 +2,7 @@
 
 Work in progress, 2026-12-25. Script: `solver/inner_conv/ladder_law.py`.
 
-## Forecast, written 2026-12-25 18:52 UTC, before any solve of solution 8 at D = ∞ was read
+## Forecast, written 2026-12-25 18:51 UTC, before any solve of solution 8 at D = ∞ was read
 
 From `ladder_law.py forecast` (the two conditions of the script's docstring; gR, gI and A²/⟨F²⟩ continued from the lower solutions as
 polynomials in 1/(n + 1)). The same code, given solutions 3 to 6, gives solution 7 to 8×10⁻⁶ in A and 1.9×10⁻⁴ (low) in ω.
