@@ -1,4 +1,5 @@
 import DSS.NKFinal
+import DSS.NKReal
 
 /-!
 # `FieldWF` from norms of the fields on the ball (proof/A_all.md §6, "E is well defined"; proof/FORMAL.md row 65; #1329)
@@ -222,4 +223,139 @@ theorem lip_Phi {e : ℝ} (he : 0 ≤ e ∧ e < 1) {ω : ℂ} {Y E₁ : S ρ} {�
   rw [← map_sub]
   exact (ContinuousLinearMap.le_opNorm _ _).trans ((mul_le_of_le_one_left (norm_nonneg _) (norm_Hop_le ρ 0 e)).trans hΨ)
 
+/-! ### From a Lipschitz bound on a ball to `FieldContrE` -/
+
+theorem continuousAt_Phi_y (e : ℝ) {x : S ρ × ℂ} (hx : x.2.re ≠ 0) (E : S ρ) :
+    ContinuousAt (fun y : S ρ × ℂ => Phi ρ e y.2 y.1 E) x := by
+  have h := (differentiableAt_PhiJ (ρ := ρ) e (E, x) hx).continuousAt
+  exact h.comp (f := fun y : S ρ × ℂ => (E, y)) (continuousAt_const.prodMk continuousAt_id)
+
+theorem fieldContrE_of_lip {P : Set ℝ} (hP : P ⊆ Ico 0 1) {e : ℝ} (he : e ∈ P) {x : S ρ × ℂ} (hx : x.2.re ≠ 0)
+    {E₁ : S ρ} {ε₁ q : ℝ} (hq0 : 0 ≤ q) (hq : q < 1) (hε : 0 < ε₁)
+    (hLy : ∀ᶠ y in 𝓝 x, ∀ E ∈ closedBall E₁ ε₁, ∀ E' ∈ closedBall E₁ ε₁,
+      ‖Phi ρ e y.2 y.1 E - Phi ρ e y.2 y.1 E'‖ ≤ q * ‖E - E'‖)
+    (hLe : ∀ᶠ e' in 𝓝[P] e, ∀ E ∈ closedBall E₁ ε₁, ∀ E' ∈ closedBall E₁ ε₁,
+      ‖Phi ρ e' x.2 x.1 E - Phi ρ e' x.2 x.1 E'‖ ≤ q * ‖E - E'‖)
+    (hres : ‖Phi ρ e x.2 x.1 E₁ - E₁‖ < (1 - q) * ε₁) :
+    ∃ (E₀ : S ρ) (ε : ℝ) (q' : NNReal), FieldContrE P e x E₀ ε q' := by
+  have hq1 : 0 < 1 - q := by linarith
+  have hlip : ∀ E ∈ closedBall E₁ ε₁, ∀ E' ∈ closedBall E₁ ε₁,
+      ‖Phi ρ e x.2 x.1 E - Phi ρ e x.2 x.1 E'‖ ≤ q * ‖E - E'‖ := hLy.self_of_nhds
+  set Φ := Phi ρ e x.2 x.1 with hΦ
+  have hmap : MapsTo Φ (closedBall E₁ ε₁) (closedBall E₁ ε₁) := fun E hE => by
+    rw [mem_closedBall, dist_eq_norm]
+    have h1 := hlip E hE E₁ (mem_closedBall_self hε.le)
+    have h2 : ‖E - E₁‖ ≤ ε₁ := by simpa [dist_eq_norm] using mem_closedBall.1 hE
+    calc ‖Φ E - E₁‖ = ‖(Φ E - Φ E₁) + (Φ E₁ - E₁)‖ := by congr 1; abel
+      _ ≤ ‖Φ E - Φ E₁‖ + ‖Φ E₁ - E₁‖ := norm_add_le _ _
+      _ ≤ q * ε₁ + (1 - q) * ε₁ := add_le_add (h1.trans (mul_le_mul_of_nonneg_left h2 hq0)) hres.le
+      _ = ε₁ := by ring
+  have hLip : LipschitzOnWith q.toNNReal Φ (closedBall E₁ ε₁) := by
+    refine LipschitzOnWith.of_dist_le_mul fun E hE E' hE' => ?_
+    rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal q hq0]
+    exact hlip E hE E' hE'
+  have hqn : (q.toNNReal : ℝ) < 1 := by rwa [Real.coe_toNNReal q hq0]
+  obtain ⟨E₀, hE₀, hfix⟩ := exists_fix_of_contr hqn hε x.2 x.1 hmap hLip
+  have hdist : ‖E₀ - E₁‖ < ε₁ := by
+    have h1 := hlip E₀ hE₀ E₁ (mem_closedBall_self hε.le)
+    have h3 : ‖E₀ - E₁‖ ≤ q * ‖E₀ - E₁‖ + ‖Φ E₁ - E₁‖ := by
+      calc ‖E₀ - E₁‖ = ‖(Φ E₀ - Φ E₁) + (Φ E₁ - E₁)‖ := by
+            rw [sub_add_sub_cancel, show Φ E₀ = E₀ from hfix.symm]
+        _ ≤ ‖Φ E₀ - Φ E₁‖ + ‖Φ E₁ - E₁‖ := norm_add_le _ _
+        _ ≤ _ := add_le_add h1 le_rfl
+    nlinarith [norm_nonneg (E₀ - E₁)]
+  set ε := ε₁ - ‖E₀ - E₁‖ with hεdef
+  have hεpos : 0 < ε := by linarith
+  have hsub : closedBall E₀ ε ⊆ closedBall E₁ ε₁ := fun E hE => by
+    rw [mem_closedBall, dist_eq_norm] at hE ⊢
+    calc ‖E - E₁‖ = ‖(E - E₀) + (E₀ - E₁)‖ := by congr 1; abel
+      _ ≤ ‖E - E₀‖ + ‖E₀ - E₁‖ := norm_add_le _ _
+      _ ≤ ε + ‖E₀ - E₁‖ := add_le_add hE le_rfl
+      _ = ε₁ := by rw [hεdef]; ring
+  have hmapsto : ∀ (Ψ : S ρ → S ρ), (∀ E ∈ closedBall E₁ ε₁, ∀ E' ∈ closedBall E₁ ε₁, ‖Ψ E - Ψ E'‖ ≤ q * ‖E - E'‖) →
+      ‖Ψ E₀ - E₀‖ < (1 - q) * ε → MapsTo Ψ (closedBall E₀ ε) (closedBall E₀ ε) := fun Ψ hΨ hr E hE => by
+    rw [mem_closedBall, dist_eq_norm] at hE ⊢
+    have h1 := hΨ E (hsub (by simpa [dist_eq_norm] using hE)) E₀ hE₀
+    calc ‖Ψ E - E₀‖ = ‖(Ψ E - Ψ E₀) + (Ψ E₀ - E₀)‖ := by congr 1; abel
+      _ ≤ ‖Ψ E - Ψ E₀‖ + ‖Ψ E₀ - E₀‖ := norm_add_le _ _
+      _ ≤ q * ε + (1 - q) * ε := add_le_add (h1.trans (mul_le_mul_of_nonneg_left hE hq0)) hr.le
+      _ = ε := by ring
+  have hlipsub : ∀ (Ψ : S ρ → S ρ), (∀ E ∈ closedBall E₁ ε₁, ∀ E' ∈ closedBall E₁ ε₁, ‖Ψ E - Ψ E'‖ ≤ q * ‖E - E'‖) →
+      LipschitzOnWith q.toNNReal Ψ (closedBall E₀ ε) := fun Ψ hΨ => by
+    refine LipschitzOnWith.of_dist_le_mul fun E hE E' hE' => ?_
+    rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal q hq0]
+    exact hΨ E (hsub hE) E' (hsub hE')
+  have hr0 : 0 < (1 - q) * ε := mul_pos hq1 hεpos
+  have hfix' : Phi ρ e x.2 x.1 E₀ = E₀ := hfix.symm
+  have hcy : ∀ᶠ y in 𝓝 x, ‖Phi ρ e y.2 y.1 E₀ - E₀‖ < (1 - q) * ε := by
+    have h := (continuousAt_Phi_y e hx E₀).tendsto
+    rw [hfix'] at h
+    exact (tendsto_iff_norm_sub_tendsto_zero.1 h).eventually_lt_const hr0
+  have hce : ∀ᶠ e' in 𝓝[P] e, ‖Phi ρ e' x.2 x.1 E₀ - E₀‖ < (1 - q) * ε := by
+    have h := (((continuousOn_Phi x.2 x.1 E₀).mono hP) e he).tendsto
+    rw [hfix'] at h
+    exact (tendsto_iff_norm_sub_tendsto_zero.1 h).eventually_lt_const hr0
+  refine ⟨E₀, ε, q.toNNReal, ⟨⟨hx, hqn, hεpos, hfix, ?_⟩, ?_⟩⟩
+  · filter_upwards [hLy, hcy] with y hy hy'
+    exact ⟨hmapsto _ hy hy', hlipsub _ hy⟩
+  · filter_upwards [hLe, hce] with e' hy hy'
+    exact ⟨hmapsto _ hy hy', hlipsub _ hy⟩
+
 end DSS.NKAlgebra
+
+namespace DSS.NKFieldWF
+
+open Metric Set Filter Topology DSS.NKAlgebra DSS.NKConcrete DSS.NKReal
+
+variable {ρ : ℝ} [Fact (0 < ρ)]
+
+/-- **The numbers of `FieldWF` at one `e`** (a hypothesis of the note's kind: norms of the fields): there are `E₁` (the
+program's approximate `E`), a radius `ε₁ > 0`, bounds `Wb, Zb, Pb, Eb` of `‖W‖, ‖Z‖, ‖P‖, ‖E‖` on the ball of `E₁`, `K/ρ`
+of `‖B(ω)‖`, for every `e' ∈ P` and every `y = (Y, ω)` with both coordinates within `R' > r` of the center's, and a
+`q < 1` with `qb ≤ q` for every `e' ∈ P`; and `Φ(E₁; x) − E₁` is smaller than `(1 − q) ε₁` at every `x` of the ball. -/
+def FieldNumsAt (P : Set ℝ) (e : ℝ) (x₀ : EOdd ρ) (r : ℝ) : Prop :=
+  ∃ (R' : ℝ) (E₁ : S ρ) (ε₁ K Wb Zb Pb Eb q : ℝ), r < R' ∧ 0 < ε₁ ∧ 0 ≤ q ∧ q < 1 ∧
+    (∀ e' ∈ P, qb ρ e' K Wb Zb Pb Eb ε₁ ≤ q) ∧
+    (∀ e' ∈ P, ∀ y : S ρ × ℂ, ‖y.1 - (thetaX ρ (x₀ : XP ρ)).1‖ < R' → ‖y.2 - (thetaX ρ (x₀ : XP ρ)).2‖ < R' →
+      ‖Bop ρ 0 y.2‖ ≤ K / ρ ∧ (∀ E ∈ closedBall E₁ ε₁, ‖Wof ρ y.1 E‖ ≤ Wb) ∧
+        (∀ E ∈ closedBall E₁ ε₁, ‖Zof ρ y.2 y.1 E‖ ≤ Zb) ∧ (∀ E ∈ closedBall E₁ ε₁, ‖Pof ρ e' y.2 y.1 E‖ ≤ Pb) ∧
+        (∀ E ∈ closedBall E₁ ε₁, ‖E‖ ≤ Eb)) ∧
+    (∀ x ∈ closedBall x₀ r, ‖Phi ρ e (thetaX ρ (x : XP ρ)).2 (thetaX ρ (x : XP ρ)).1 E₁ - E₁‖ < (1 - q) * ε₁)
+
+theorem fieldWF_of_numbers {P : Set ℝ} (hP : P ⊆ Ico 0 1) {x₀ : ℝ → EOdd ρ} {r : ℝ}
+    (hgap : ∀ e ∈ P, r < |(thetaX ρ (x₀ e : XP ρ)).2.re|) (h : ∀ e ∈ P, FieldNumsAt P e (x₀ e) r) :
+    FieldWF P x₀ r := by
+  intro e he x hx
+  obtain ⟨R', E₁, ε₁, K, Wb, Zb, Pb, Eb, q, hR, hε, hq0, hq1, hqb, hbd, hres⟩ := h e he
+  have hre := re_ne_zero_of_mem_ball (hgap e he) hx
+  have hd : dist x (x₀ e) ≤ r := mem_closedBall.1 hx
+  have hcoord : ‖(thetaX ρ (x : XP ρ)).1 - (thetaX ρ (x₀ e : XP ρ)).1‖ + ‖(thetaX ρ (x : XP ρ)).2 -
+      (thetaX ρ (x₀ e : XP ρ)).2‖ ≤ r := by
+    have h3 := norm_XP ρ ((x : XP ρ) - (x₀ e : XP ρ))
+    have h4 : thetaX ρ ((x : XP ρ) - (x₀ e : XP ρ)) = thetaX ρ (x : XP ρ) - thetaX ρ (x₀ e : XP ρ) := map_sub _ _ _
+    rw [h4, Prod.fst_sub, Prod.snd_sub] at h3
+    rw [← h3]
+    simpa [dist_eq_norm] using hd
+  have hlip : ∀ e' ∈ P, ∀ y : S ρ × ℂ, ‖y.1 - (thetaX ρ (x₀ e : XP ρ)).1‖ < R' →
+      ‖y.2 - (thetaX ρ (x₀ e : XP ρ)).2‖ < R' → ∀ E ∈ closedBall E₁ ε₁, ∀ E' ∈ closedBall E₁ ε₁,
+        ‖Phi ρ e' y.2 y.1 E - Phi ρ e' y.2 y.1 E'‖ ≤ q * ‖E - E'‖ := by
+    intro e' he' y hy1 hy2 E hE E' hE'
+    obtain ⟨hB, hW, hZ, hPp, hEe⟩ := hbd e' he' y hy1 hy2
+    have := lip_Phi (hP he') hε.le hB hW hZ hPp hEe E hE E' hE'
+    exact this.trans (mul_le_mul_of_nonneg_right (hqb e' he') (norm_nonneg _))
+  have hU : ∀ᶠ y in 𝓝 (thetaX ρ (x : XP ρ)), ‖y.1 - (thetaX ρ (x₀ e : XP ρ)).1‖ < R' ∧
+      ‖y.2 - (thetaX ρ (x₀ e : XP ρ)).2‖ < R' := by
+    have hopen : IsOpen {y : S ρ × ℂ | ‖y.1 - (thetaX ρ (x₀ e : XP ρ)).1‖ < R' ∧
+        ‖y.2 - (thetaX ρ (x₀ e : XP ρ)).2‖ < R'} :=
+      have hc1 : Continuous fun y : S ρ × ℂ => ‖y.1 - (thetaX ρ (x₀ e : XP ρ)).1‖ := by fun_prop
+      have hc2 : Continuous fun y : S ρ × ℂ => ‖y.2 - (thetaX ρ (x₀ e : XP ρ)).2‖ := by fun_prop
+      (isOpen_lt hc1 continuous_const).inter (isOpen_lt hc2 continuous_const)
+    refine hopen.mem_nhds ⟨?_, ?_⟩ <;> linarith [norm_nonneg ((thetaX ρ (x : XP ρ)).1 - (thetaX ρ (x₀ e : XP ρ)).1),
+      norm_nonneg ((thetaX ρ (x : XP ρ)).2 - (thetaX ρ (x₀ e : XP ρ)).2)]
+  refine fieldContrE_of_lip hP he hre hq0 hq1 hε ?_ ?_ (hres x hx)
+  · filter_upwards [hU] with y hy
+    exact hlip e he y hy.1 hy.2
+  · filter_upwards [eventually_mem_nhdsWithin] with e' he'
+    exact hlip e' he' _ hU.self_of_nhds.1 hU.self_of_nhds.2
+
+end DSS.NKFieldWF
