@@ -144,6 +144,10 @@ Lines kept alive first: 1 with 2, 3, and 4.
     0.94 at D 4 to 1/2 at D = ∞, while the echoing solution's rises from 0.374 to the same 1/2. Both limits are the shift of s.
   - *Known and not:* gr-qc/0207096 has, at D 4 only, r_0 (Christodoulou's), r_1 (4πκ² = r²/2) and their mode counts 0 and 1. Harada and Maeda
     (gr-qc/0311014, section II B) name the same two. r_2 and higher, other D and D = ∞ are in neither.
+- **2026-12-25 05:19 UTC, forecast against Clark and Pimentel, arXiv:2612.11914, written before their recursion (2.23) was opened.** A stiff fluid
+  p = ρ is a scalar field with a timelike gradient. At the center ρt² = r²/2 in units 8πG = 1, at every D. So the roots η_00 of their D = ∞ polynomial a_n(w, η_00) = 0
+  at w = 1 should go to r_j²/2 = 0.500000, 1.316289, 2.216529, 3.152698, 4.107818, 5.074258, 6.048050. Seen before writing: their first root 2/(1 + w)² and their spacing 2/(w(1 + w)), which at w = 1 are 1/2 and 1 and agree already.
+  They leave w = 1 out. Fails if a root of theirs in this range is missing here, or the reverse, or the values differ by more than their convergence with n.
 - **2026-12-25 05:17 UTC, the count over more cases: r_j has exactly j growing modes in all 23 cases tried, and all of them are real.** Status: numerical evidence.
   - *By winding number* (`no_echo_modes.py`, box as above, `no_echo_modes.csv`): D = ∞ for j = 0 to 5, D 12 for j = 0 to 3, D 7 for j = 0 to 2, D 22 for j = 1, 2.
   - *By collocation* (`no_echo_colloc.py`, a second method that shares only the field equations), at D 4 and 6 for j = 0 to 3:

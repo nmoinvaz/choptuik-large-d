@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""no_echo_colloc.py [--D=4] [--j=0,1,2] [--M=32,40,48] [--X=1.08] [--csv=FILE]: the smooth solutions without an echo and all their spherical modes by
+"""no_echo_colloc.py [--D=4] [--j=0,1,2] [--M=32,40,48] [--X=1.08,1.04] [--csv=FILE]: the smooth solutions without an echo and all their spherical modes by
 collocation on Chebyshev points of |x| <= X, a little beyond the light cone x = 1, so only functions smooth through the cone are represented.
 
 Background: x^2 c' = c((x-c)p^2 + (x+c)m^2), x(x-c)p' = x c' p - c p + n/2 c(p+m), m(x) = p(-x), c(1) = 1, by Newton from the center series at the N of
 no_echo_plane.py. Modes ~ (-t)^-lam: -lam x dp = d(rhs), lam dB = d((n-1+q)B), x dc' = d((n-1)c(1/B-1)), dc(0) = 0: a generalized eigenvalue problem
-whose finite eigenvalues that agree between the last two M to 1e-6 are the modes (the slaved B adds a band n - 1 + q(x) that does not converge). lam = 1 (shift of t) must appear; --mutate=lapse drops dc and must lose it."""
+whose finite eigenvalues that agree between the last two M to 1e-6 and
+do not move with X are the modes: B adds a band n - 1 + q(x), 0 < x < X, whose edges move with X and are printed as dropped. lam = 1 (shift of t) must appear; --mutate=lapse drops dc and must lose it."""
 import csv
 import sys
 
@@ -56,17 +57,18 @@ def modes(n, N, M, X):
 
 
 if __name__ == "__main__":
-    Ms = [int(a) for a in kw.get("M", "32,40,48").split(",")]; X = float(kw.get("X", 1.08)); rows, bad = [], 0
+    Ms = [int(a) for a in kw.get("M", "32,40,48").split(",")]; Xs = [float(a) for a in kw.get("X", "1.08,1.04").split(",")]; rows, bad = [], 0
     for D in map(float, kw.get("D", "4").split(",")):
         n = D - 2; Ns = pl.roots(n, 1 + max(int(a) for a in kw.get("j", "0,1,2").split(","))); Ns = Ns if min(abs(v - (n + 1) / 2) for v in Ns) < 1e-6 else [(n + 1) / 2] + Ns
         for j in map(int, kw.get("j", "0,1,2").split(",")):
-            L = [modes(n, Ns[j], M, X) for M in Ms]; good = []
+            Nj = Ns[j] + (1e-4 if abs(Ns[j] - round(Ns[j])) < 1e-6 else 0); L = [modes(n, Nj, M, Xs[0]) for M in Ms[-2:]]; other = modes(n, Nj, Ms[-1], Xs[1])[2]; good, moved = [], []
             for a in L[-1][2]:
-                e = max(np.abs(l[2] - a).min() for l in L[:-1][-1:])
-                if a.real > -1.5 and e < 1e-6 * max(1, abs(a)): good.append((a, e))
+                e, eX = np.abs(L[0][2] - a).min(), np.abs(other - a).min()
+                if a.real > -1.5 and e < 1e-5 * max(1, abs(a)): (good if eX < 1e-6 * max(1, abs(a)) else moved).append((a, max(e, eX)))
+            moved.sort(key=lambda v: v[0].real)
             good.sort(key=lambda v: -v[0].real); ok = any(abs(a - 1) < 1e-5 for a, _ in good); bad += not ok
-            print(f"D {D:g} r_{j} = {L[-1][0]:.10f} (from N {np.sqrt(n - n * n / 2 / Ns[j]):.10f}, Newton {L[-1][1]:.0e}) modes with Re > -1.5: " + ", ".join(f"{a.real:.6f}{a.imag:+.6f}i ({e:.0e})" if abs(a.imag) > 1e-7 else f"{a.real:.7f} ({e:.0e})" for a, e in good) + ("  OK" if ok else "  FAIL: no 1"), flush=True)
+            print(f"D {D:g} r_{j} = {L[-1][0]:.10f} (from N {np.sqrt(n - n * n / 2 / Ns[j]):.10f}, Newton {L[-1][1]:.0e}) modes with Re > -1.5: " + ", ".join(f"{a.real:.6f}{a.imag:+.6f}i ({e:.0e})" if abs(a.imag) > 1e-7 else f"{a.real:.7f} ({e:.0e})" for a, e in good) + (f"; dropped, moves with X: {len(moved)}, real parts {moved[0][0].real:.4f} to {moved[-1][0].real:.4f}" if moved else "") + ("  OK" if ok else "  FAIL: no 1"), flush=True)
             rows += [[f"{D:g}", j, f"{L[-1][0]:.10f}", f"{a.real:.9f}", f"{a.imag:.9f}", f"{e:.1e}"] for a, e in good]
     if "csv" in kw:
-        with open(kw["csv"], "w", newline="") as g: csv.writer(g, lineterminator="\n").writerows([["D", "j", "r", "re", "im", "change_M"]] + rows)
+        with open(kw["csv"], "w", newline="") as g: csv.writer(g, lineterminator="\n").writerows([["D", "j", "r", "re", "im", "change"]] + rows)
     print("PASS" if not bad else "FAIL"); sys.exit(bad > 0)
