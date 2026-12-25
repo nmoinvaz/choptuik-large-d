@@ -2978,3 +2978,145 @@ What is new, in that the literature searched does not have it:
 - The selection rule (Conjecture 1) and the value of Δ∞ it gives from the D = ∞ equations alone.
 - The symmetry argument of Proposition 5 for γ∞ = 1/2 in the discretely self-similar solution.
 - The computer-assisted certificate in the one-harmonic model.
+
+## Addendum (2026-12-25, issue #1195): D → 3 in print, and rescaling a field near a special dimension
+
+For [LOW_D_LIMIT.md](LOW_D_LIMIT.md). Two steps of its method and its question, read against the literature: the echo
+period Δ as D → 3⁺; the field W = √(D − 3) ω₁ in Reiterer and Trubowitz's variables (n3 = D − 3); the continuation in
+ε = √(D − 3). Not read again: what LOW_D_BELOW.md and the #1152 addendum above record as read (Bland's thesis,
+Garfinkle, Garfinkle–Gundlach, Pretorius–Choptuik, Jałmużna–Gundlach–Chmaj, Clément–Fabbri) and EEGJ's Sections 6.2
+as LOW_D_LIMIT.md §6 records them.
+
+### Verdicts
+
+- **Δ as D → 3⁺.** *The question is in print, and so is a conjecture and a statement that the limit does not exist.*
+  EEGJ (arXiv:2602.10185) fit Δ ≈ 3.88 (D − 3)^0.15 to data at D ≈ 3.05, call 0.15 a lower bound, and in Sec. 8.2 say
+  "the strict limit D→3 does not exist". EEG's follow-up (arXiv:2611.07007) calls the question open. Bland's thesis has
+  one evolution at D 3.02 and a fit that gives Δ(3) = 1.5 ± 0.6. The lowest constructed solution in print is D 3.046
+  (EEGJ's data file), the lowest evolution D 3.02 (Bland). Not found in anything read: a value of Δ or γ below D 3.02,
+  and a minimum of Δ above D = 3. The table below lists every published Δ and γ at D ≤ 3.1.
+- **Step 1, W = √(D − 3) ω₁.** *The licence to rescale fields by powers of D − 3 is in print (EEGJ, Sec. 6), and they
+  use it on the Weyl factor.* They set e^ω = a/ε with ε = D − 3 and f ~ ε^β with β free, in the variables of their
+  gauge. Not found anywhere: a power ½, the field ω₁ of Reiterer and Trubowitz, a statement that W stays bounded at the
+  light cone, or W² as a source in a system regular at ε = 0. That ω₁ is large near D = 3 is not in print either.
+  Rescaling the coupling by the vanishing factor is the standard device for a limit at a special dimension: Mann–Ross
+  and Grumiller–Jackiw at D → 2, Glavan–Lin at D → 4, Hennigar et al. at D → 3 for Gauss–Bonnet (rows N1–N4). All four
+  rescale a coupling and none a matter field. That a rescaled coupling can be moved to a free scalar's normalization is
+  a hand argument, not checked against ω₁.
+- **Step 2, following a solution in ε = √(D − 3).** *The device is standard, the use is not found.* A coordinate along
+  the branch replaces the parameter: Crandall–Rabinowitz (1971, Thm. 1.7, Eq. (1.8); 1977, Thm. 1.11), Keller's
+  Method III (read in the #1153 addendum) and Keller's pseudo-arclength continuation (Doedel's slide 22). Bender and
+  Orszag, Sec. 7.2, Example 1, rescale a root and expand in ε^(1/3) because integer powers cannot match. No text read
+  names "the square root of the parameter as the continuation variable when a field scales with it".
+
+### Closest works
+
+Reads: *full* is the whole text opened; *extraction* is the fetch tool's answer on the page, whose quotes were not
+byte-compared (the risk the header of this file names); *text layer* is `pypdf` on the saved PDF (a scan's OCR, with
+its errors); *abstract* is the abstract page only.
+
+| Row | Work | Read | Quotation (place) | What it has | What it lacks |
+|---|---|---|---|---|---|
+| E1 | **C. Ecker, F. Ecker, D. Grumiller, T. Jechtl**, *Critical spacetime crystals in continuous dimensions*, SciPost Phys. 20, 176 (2026), arXiv:2602.10185, INSPIRE 3118614 | arXiv HTML v1, characters 0–200000 of 213010 (extraction), and the data repository at commit f002d0af (full: DeltaList.dat, GammaList.dat, critcoll_data.json) | "at finite D, we are free to rescale our fields by arbitrary powers of D-3" (Sec. 6, first paragraph); "the strict limit D→3 does not exist" (Sec. 8.2, item iii) | Δ at 62 values 3.046 ≤ D ≤ 3.1; Eq. (110) Δ ∝ (D − 3)^α, α ≳ 0.15; the scaling ansatz x ~ ε^δ, e^ω = a/ε (Eq. (111)), f ~ ε^β, Δ ~ ε^(δ−β) (Eq. (115)); the cut at D 3.05 "because in lower dimensions, our algorithm becomes prohibitively costly" (Sec. 8.1) | √ε; ω₁ of Reiterer–Trubowitz (their variables are ω₂, the Weyl factor ω and ψ± with a prefactor √(1/(D−2)), Eq. (29)); a bounded rescaled field; γ below D 3.1 except the text's 0.16 at 3.05; any value below D 3.046 |
+| E2 | **C. Ecker, F. Ecker, D. Grumiller**, arXiv:2611.07007v1, INSPIRE 3223940 | whole TeX source (the row of the 2026-11-14 addendum above) | "it would be interesting to revisit the corresponding low-dimensional conjecture, namely ∆ → 0 as D → 3+" (as quoted in LOW_D_LIMIT.md §6; its section not re-read here) | Reiterer–Trubowitz's variables from D = 4 up to D = 200 | any D below 3.5 beyond EEGJ's rows; a rescaled ω₁ |
+| E3 | **T. Jechtl**, *High-Performance Computing for Critical Collapse in General Relativity*, Diplomarbeit, TU Wien, 2025-09-15 (supervisor Grumiller, co-supervisor F. Ecker) | text layer, 99 pages, searched for D → 3, "3.0", "D − 3"; Secs. 3 and 4.2.4 read | "Δ(D) was computed across the range D ∈ [3.25, 4.00] in steps of 0.01" (Sec. 4.2.4); "new limits, such as D → 3+ and D → ∞, where the equations of motion simplify" (Introduction) | a C++ port of the Fortran solver; Δ(D) plotted for D ≥ 3.25 with a maximum 3.46676 at D 3.76; "For smaller spacetime dimensions D → 3+ the fields develop increasingly steep gradients near the center" (Sec. 3) | any value below D 3.25; any rescaling |
+| E4 | **D. Grumiller**, FWF project PAT1871425, *Gravity in three plus epsilon dimensions*, TU Wien, 2025-10-01 to 2029-09-30 | project page, summary (extraction) | "studying gravity in three plus epsilon dimensions" (summary) | the aim of "a new, Einstein-like theory of gravity" in D = 3 + ε with Newtonian forces and black holes without Λ; ε as a coupling for perturbation theory | any result; the page names no rescaling |
+| B1 | **J. Bland, B. Preston, M. Becker, G. Kunstatter, V. Husain**, CQG 22, 5355 (2005), gr-qc/0507088 | ar5iv: abstract, Sec. I footnote 1, Sec. IV, Table I (extraction) | "The equations are however singular at D=3." (Sec. I, footnote 1); "we need to explore the region near D=3 more thoroughly" (Sec. IV) | γ at D = 3.5, 4, 5, 6 (Table I: 0.349 ± 0.003, 0.374 ± 0.002, 0.412 ± 0.004, 0.430 ± 0.003), Δ 3.40, 3.10, 2.98 from D = 4; two fits that bear on D = 3 | any D between 3 and 3.5; why 3.5 is the lowest; a rescaling |
+| B2 | **J. B. Bland**, PhD thesis, U. Manitoba (2007) | the #1152 addendum above (B1 there) | "the critical solution ... in three space-time dimensions is, at most, continuously self-similar" (p. 156, as LOW_D_BELOW.md §1.1) | Table 4.4 with D 3.02, 3.05 and 3.1; Δ(3) = 1.5 ± 0.6; γ → about 0.1 | a resolution study; D below 3.02 |
+| B3 | **E. W. Hirschmann, A. Wang, Y. Wu**, CQG 21, 1791 (2004), gr-qc/0207121 | abstract (new here; in the #359 ledger it was not read) | "all the analytic, continuously self-similar solutions" (abstract, as the extraction gave it) | the CSS solutions of the 2+1 scalar field | D > 3 |
+| B4 | **Z.-H. Xin and X. Zhang**, arXiv:2611.00829; **C. Ecker, F. Ecker, D. Grumiller**, arXiv:2411.09233 | abstracts | "for any spacetime dimension D>3" (2411.09233, abstract) | the NEC-line angle α = 2 arccot(D − 1) for D > 3; interior critical exponents for 4 ≤ D ≤ 9 | D → 3; Δ or γ near it |
+| B5 | citing works of E1, E2 and the EEG PRL (INSPIRE, 2026-12-25, `refersto:recid`): **Clark–Pimentel** arXiv:2612.11914, 2612.11918, 2612.11898; **Bridera–Gallo–Mädler** arXiv:2606.13636; **Wu** arXiv:2606.17135, 2610.20705; **Lai–Wen** arXiv:2610.04960 | abstracts (Clark–Pimentel 2612.11898 and 2612.11914, Bridera et al., Wu 2606.17135); titles only (the others) | none: no abstract names D → 3 | large D, n-dimensional affine-null equations (general n), 2+1 and 3+1 semiclassical models (Wu 2606.17135) | D → 3, ω₁, any rescaling of a field by D − 3 |
+| B6 | the works of the #1152 addendum above (Pretorius–Choptuik, Garfinkle, Garfinkle–Gundlach, Clément–Fabbri, Jałmużna–Gundlach–Chmaj) and the earlier evolutions (Garfinkle–Cutler–Duncan, Birukou et al., Sorkin–Oren, Taves–Kunstatter, Bland–Kunstatter) | as those entries record; the ranges from `hp/data/gamma_published_compare.csv` | n/a | D = 3 exactly with Λ < 0 (first group); D = 6 (GCD), 4–6 (Birukou), 4–14 (Sorkin–Oren), 4–8 (Taves–Kunstatter), 5 (Bland–Kunstatter) | any D in 3 < D < 4 |
+| N1 | **R. B. Mann, S. F. Ross**, *The D → 2 limit of general relativity*, CQG 10, 1405 (1993), gr-qc/9208004 | ar5iv (extraction) | "assuming that the gravitational coupling constant κ_D also vanishes like (1−D/2) in this limit" (text after Eq. (1)) | the coupling rescaled as D → 2, giving a scalar-tensor theory | a rescaled matter field; D → 3 |
+| N2 | **D. Grumiller, R. Jackiw**, *Liouville gravity from Einstein gravity*, MIT-CTP-3925, arXiv:0712.3775 | abstract | Liouville gravity arises "in 2+epsilon dimensions as epsilon goes to zero, provided Newton's constant scales with epsilon" (abstract) | the same device, by an author of E1 | D → 3; a matter field |
+| N3 | **D. Glavan, C. Lin**, PRL 124, 081301 (2020), arXiv:1905.03601 | abstract | "Gauss-Bonnet term multiplied by a factor 1/(D−4)" (abstract) | the coupling rescaled at D → 4 | D → 3; matter |
+| N4 | **R. A. Hennigar, D. Kubizňák, R. B. Mann, C. Pollack**, Phys. Lett. B 808 (2020) 135657, arXiv:2004.12995 | ar5iv: Sec. III (extraction) | (D − 3) α → α, Eq. (32) of Sec. III | the Gauss–Bonnet coupling rescaled at D → 3, a scalar-tensor theory in D = 3 | any matter field rescaled by a power of D − 3 (the extraction found none) |
+| C1 | **M. G. Crandall, P. H. Rabinowitz**, J. Funct. Anal. 8, 321–340 (1971); Arch. Rational Mech. Anal. 67, 53–72 (1977) | text layer of both, OCR of scans; the statements of Thm. 1.7 and Thm. 1.11 | F⁻¹(0) ∩ U = {(φ(α), αx₀ + ψ(α)) : \|α\| < a} ∪ {(t, 0)}, Eq. (1.8) (1971) | the branch from a simple eigenvalue and the Hopf branch as smooth (analytic when f is) curves in an amplitude α or s, with the parameter a function of it, not the other way round | a square root of the parameter named as the variable; D → 3 |
+| C2 | **H. B. Keller**, *Lectures on Numerical Methods in Bifurcation Problems*, TIFR 79 (1987); **E. J. Doedel**, *Numerical analysis of nonlinear equations*, Kyoto lectures, July 2006 | Keller: read in full (the #1153 addendum, Method III (5.30), §5.27); Doedel: text layer, 50 slides | "This method allows continuation of a branch past folds." (Doedel, slide 22, on Keller's pseudo-arclength continuation) | the branch parametrized by a coordinate along it (slides 18–20: at a regular solution "the solution can locally be parametrized by one of the components of u"); Keller's 1977 chapter is cited, not read | the square-root variable |
+| C3 | **C. M. Bender, S. A. Orszag**, *Advanced Mathematical Methods for Scientists and Engineers I* (Springer 1999), Ch. 7 | text layer of the 50-page chapter (a scan; OCR) | "it would not be possible to match powers in an expansion having only integral powers" (Sec. 7.2, Example 1, p. 326) | the rescaling x = δ^(−2/3) y of three roots that run off as the parameter goes to 0, Eqs. (7.2.4)–(7.2.6), and an expansion in δ^(1/3) | a bifurcation context; a branch that is followed numerically |
+
+Opened and set aside: **N. Deppe, L. E. Kidder, M. A. Scheel, S. A. Teukolsky**, arXiv:1802.08682 (3-d evolutions,
+D = 4), and **T. W. Baumgarte**, arXiv:1807.10342 (aspherical, D = 4), both text layers of the title pages and
+introductions; **M. Hernanz**, a technical report found through alphaxiv (the Choptuik solution and its unstable mode,
+D = 4; title page and abstract only; not refereed as far as read); **G. Fodor, P. Forgács, M. Mezei**, PRD 81, 064029
+(2010), arXiv:0912.5351 (oscillatons in 1 + D dimensions; abstract only, no D named); **J. G. Russo**, arXiv:2612.06418
+(exact 2+1 boson stars with massless complex scalars; abstract only; no D → 3 or critical collapse in the abstract).
+
+### Published Δ and γ at D ≤ 3.1
+
+Written by `hp/published_lowD_table.py` into `hp/data/published_lowD_table.csv` (71 rows; the check against our own
+Δ at four D is in the script). What each error is: Bland's ± is a fit error, the range over which the fit's R² stays
+within 10⁻⁴ of its maximum (LOW_D_BELOW.md §1.1); EEGJ state no error per row, and 10⁻⁶ is the precision they
+quote for their values at the maximum of Δ and at D = 4, applied here to every row. Our own Δ agrees with theirs at
+D 3.0475, 3.05, 3.075 and 3.1 to 2.9×10⁻⁹ at most (two codes, so a measure of resolution, not an error bar).
+
+| D | Δ | γ | Source and place | Kind |
+|---|---|---|---|---|
+| 3 | 1.5 ± 0.6 | about 0.1 | Bland thesis, p. 156 (Fit 9) and Fig. 4.12 | extrapolation of a fit, not a solution |
+| 3.02 | 2.083 ± 0.024 | 0.1379 ± 0.0042 | Bland thesis, Table 4.4, p. 149 | evolution, double precision |
+| 3.046 to 3.1 | 62 values, 2.454367 to 2.773311; at 3.05, 2.4849271643 | none stated | EEGJ, `DeltaList.dat` | critical solution, spectral method |
+| 3.05 | 2.526 ± 0.025 (Bland); 2.48 (EEGJ's text) | 0.1628 ± 0.0008 (Bland); 0.16 (EEGJ's text) | Bland Table 4.4; EEGJ Secs. 8.2–8.3 | evolution; two digits |
+| 3.1 | 2.783 ± 0.015 (Bland); 2.7733107046 (EEGJ) | 0.1989 ± 0.0014 (Bland); 0.2005723277 (EEGJ, `GammaList.dat`, its first row) | as above | the two γ differ by 1.2 of Bland's error |
+
+Lowest D of other published values: 3.5 (Bland et al. 2005, γ), 4 (Birukou et al., Sorkin–Oren, Taves–Kunstatter,
+Reiterer–Trubowitz and the 2025 review), 6 (Garfinkle–Cutler–Duncan). Our own Δ below D 3.1 (LOW_D_LIMIT.md) is not
+published.
+
+### Must be cited
+
+- **EEGJ (E1)** for the question, the data at D ≥ 3.046, Eq. (110), the scaling ansatz, and the statement that fields
+  may be rescaled by powers of D − 3 (Sec. 6). **EEG (E2)** for Reiterer–Trubowitz's variables at large D and the open
+  question.
+- **Bland et al. 2005 (B1)** for "The equations are however singular at D=3" (D = 3.5 the lowest); **Bland's thesis
+  (B2)** for the D 3.02 point and Δ(3) = 1.5 ± 0.6.
+- **Mann–Ross (N1), Grumiller–Jackiw (N2), Glavan–Lin (N3), Hennigar et al. (N4)** where W = √(D − 3) ω₁ is explained
+  as the rescaling of a coupling at a special dimension.
+- **Crandall–Rabinowitz (C1), Keller (C2), Bender–Orszag (C3)** where the step in ε = √(D − 3) is named.
+
+### Same idea in another problem
+
+- **D → 2.** Newton's constant scales with D − 2 (N1, N2). **D → 4 and D → 3 with Gauss–Bonnet.** The coupling
+  carries 1/(D − 4) or 1/(D − 3) (N3, N4).
+- **Large D.** Time is rescaled by √D (Rozali–Way, Eqs. (2.8a)–(2.8c)) and gradients near a double cone are O(√D)
+  (Emparan–Suzuki, Eq. (2.6)), both recorded in the entries above: a square root of the dimension, in the other limit.
+- **Bifurcation.** The Hopf branch has amplitude s with the parameter a smooth function of s (C1), so s ~ √(μ − μ₀)
+  when μ is even in s (a standard property, not in the text read). The pitchfork and fold are the same step.
+
+### Searched and not found
+
+Date 2026-12-25; channels WebSearch (standard and extended), WebFetch on arXiv abs and HTML pages, ar5iv, INSPIRE's
+REST interface through WebFetch (records and `refersto:recid:` cited-by lists), `git clone` of EEGJ's data repository
+(read as data, nothing run) and a sparse clone of the raw-data repository.
+
+| # | Search words (abridged) | Found |
+|---|---|---|
+| 1 | critical collapse massless scalar 3 < D < 4 echo period D → 3 | E1, E2, Sorkin–Oren, Bland et al.; no other D < 4 work |
+| 2 | non-integer dimension collapse, "between three and four dimensions", γ → 0, D → 3 (extended) | E1 again; no new work |
+| 3 | Bland, Kunstatter, Husain follow-up near D = 3 | B1 and its citers; no 2020s evolution |
+| 4 | Einstein gravity 3 + ε, ε expansion, Newton constant D − 3, rescaled scalar | N4, N2, the FWF project (E4); 2 + ε asymptotic safety reviews (not read) |
+| 5 | D → 3 limit of general relativity, rescaled coupling (extended) | N1, N3, N4; none with a matter field |
+| 6 | Tangherlini limit D → 3, logarithmic potential | nothing that takes the limit (the large-D papers use n = D − 3 as the parameter) |
+| 7 | boson stars D → 3, 2+1 scalar solitons, Λ = 0 | 2+1 work with Λ < 0, Russo (abstract); no limit from D > 3 |
+| 8 | Reiterer–Trubowitz variables near D = 3, ω₁, Fuchsian | E1; nothing else |
+| 9 | square root of the parameter as the continuation variable; fold; Keller, Doedel, Kuznetsov | C2, Wikipedia, AUTO lectures; no statement of the device |
+| 10 | Crandall–Rabinowitz amplitude, ε = √μ; Seydel turning point transformation; Bender–Orszag fractional powers | C1; Seydel's table of contents (Secs. 2.4–2.5, 5.5.3); C3 |
+| 11 | author sweeps: Ecker, Ecker, Grumiller, Jechtl; Bland, Kunstatter; Mann, Hennigar, Kubizňák | E3 (Jechtl's thesis) and the FWF project; nothing new on D → 3 |
+| 12 | INSPIRE cited-by of E1, E2 and the EEG PRL (arXiv:2601.14358) | seven records each (B5); none treats D → 3 |
+
+- **Not obtained.** Kuznetsov, *Elements of Applied Bifurcation Theory* (the one PDF found is a scan whose pages are
+  images; no section is cited); Cliffe–Spence–Tavener, Acta Numerica 2000 (the link redirects); Keller's 1977 chapter
+  (359–384 in Rabinowitz (ed.), *Applications of Bifurcation Theory*; its page numbers are from a bibliographic record);
+  Seydel's book (contents only); the full text of E1 past character 200000 of 213010; Lai–Wen 2610.04960 and
+  Clark–Pimentel 2612.11918 beyond their titles.
+- **Authors swept** (the owed sweeps of the sections above, for the authors of the closest three works): Ecker,
+  Ecker, Grumiller, Jechtl; Bland, Kunstatter; Mann, Hennigar, Kubizňák. One web search each and the INSPIRE cited-by
+  lists of E1, E2 and the EEG PRL; not Google Scholar and not the authors' own publication lists.
+- **Not dry.** Two of the three author sweeps are one query. An INSPIRE author search is not available from the shell.
+
+### Discrepancies and proposed text (for the coordinator)
+
+- **LOW_D_LIMIT.md §6** says of EEGJ and EEG: "Neither paper has W = √n3 ω₁. Other work was not searched for it." EEGJ,
+  Sec. 6, does say fields may be rescaled by powers of D − 3, and applies D − 3 to the Weyl factor; §6 should say so.
+  The searches above found no other work with W.
+- **`hp/data/published_delta.csv`** lists EEGJ's values from D 3.15 up. Their file holds 62 values at D ≤ 3.1 (3.046 to
+  3.1), listed in `hp/data/published_lowD_table.csv`.
