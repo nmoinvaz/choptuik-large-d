@@ -5,6 +5,8 @@
         CENTER.json the center the certificate saved, LOG the certificate's log, COLS.npz the columns recorded by `dump`
     review_points_89.py dump OUT.npz START D J M [nk_point.py's options]
         runs nk_point.py's own main() unchanged and records its bound of every column in OUT.npz
+    review_points_89.py delta CENTER.json LOG TABLE.csv [--mutate=shift]
+        the full solver's row of hp/data/delta_all.csv at the center's D against the certified Delta, in exact decimals
 
 `check` shares no code with nk_point.py, nk_fixed.py or nk_cert.py. It writes the equations of proof/A_all.md section 1
 as recursions in the power of u, which are triangular, so every coefficient up to a chosen power is found in balls
@@ -24,6 +26,7 @@ import os
 import re
 import sys
 import time
+from fractions import Fraction
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -340,6 +343,23 @@ def printed(path):
     return dict(R=R, block=block, next=nxt, high=high, wide=wide, w=zw, Z=Z, C=C, r=r, D0=D0, dD=dD)
 
 
+def delta(argv, kw):
+    """2 pi / omega of the saved center against the table's row: they must differ by at most the certified radius"""
+    ctx.prec = 200
+    o = json.load(open(argv[0])); pr = printed(argv[1]); D = o["D"]
+    with open(argv[2], newline="") as fh:
+        row, = [v for v in csv.DictReader(fh) if Fraction(v["D"]) == Fraction(D)]
+    w = arb(o["omega"]).mid()
+    if kw.get("mutate") == "shift": w += arb("1e-10")
+    r = arb(pr["r"] * 1.005)
+    mid = 2 * arb.pi() / w; rad = float((2 * arb.pi() * r / (w * (w - r))).abs_upper())
+    diff = arb(row["Delta"]) - mid
+    ok = bool(abs(diff) < arb(rad)) and bool(abs(arb(pr["D0"]) - arb(row["Delta"])) < arb(pr["dD"]) * arb("1.02"))
+    say(f"D {D}: row Delta {row['Delta'][:32]} (err {row['err']}, {row['kind']}), 2 pi/omega of the center {mid.str(32, radius=False)}")
+    say(f"{'ok  ' if ok else 'FAIL'} row - center = {float(diff.mid()):.3e}, the radius allows {rad:.3e}; row - printed {pr['D0']} = {float((arb(row['Delta']) - arb(pr['D0'])).mid()):.3e} within {pr['dD']}")
+    return 0 if ok else 1
+
+
 def sample(J, M, M2):
     """40 columns: 10 of the block, 10 next to it, 10 more that the matrices hold, 10 past them"""
     return ([(J, 1), (0, 1), (0, M), (J, M), (J // 2, 1), (J // 2, 15), (10, 5), (2 * J // 3, 25), (1, 3), (J - 16, 9)],
@@ -440,5 +460,4 @@ def check(argv, kw):
 
 if __name__ == "__main__":
     args = [v for v in sys.argv[2:] if not v.startswith("--")]; kw = dict(v[2:].split("=", 1) for v in sys.argv[2:] if v.startswith("--"))
-    assert sys.argv[1] == "check"
-    sys.exit(check(args, kw))
+    sys.exit(dict(check=check, delta=delta)[sys.argv[1]](args, kw))
