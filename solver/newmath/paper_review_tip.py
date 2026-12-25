@@ -11,7 +11,7 @@ Same statement as no_echo_tip.py, other method in all three parts:
   chain   the constants of item 3, from my own derivation, rounded outward; the sum against pi/4.
 
   python3 solver/newmath/paper_review_tip.py [ray] [sector] [chain] [--pieces 64] [--csv FILE]
-  controls, must exit 1: --mutate sign (ray), gap (sector: one row of discs left out), pole (sector: a pole added), rate (chain)
+  controls, must exit 1: --mutate sign (ray), gap (sector: five neighboring rows of discs left out), pole (sector: a pole added), rate (chain)
 """
 import argparse
 import csv
@@ -328,7 +328,7 @@ def sector_part():
     nstep = 0
     good = True
     for j in range(nray):
-        if args.mutate == "gap" and j == 30:
+        if args.mutate == "gap" and 28 <= j <= 32:
             continue
         th = PI / 4 * j / (nray - 1)
         d = acb(th.cos(), th.sin())
