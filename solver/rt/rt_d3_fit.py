@@ -3,12 +3,16 @@ and the local exponents.
 
     python3 solver/rt/rt_d3_fit.py planted [--mutate=shift]       fits of known functions on the same eps; exit 1 when one is missed
     python3 solver/rt/rt_d3_fit.py fit CSV [--emax=0.02] [--M=128]  the fits of the rows with eps <= emax (the highest M per eps)
+    python3 solver/rt/rt_d3_fit.py at CSV D1 [D2 ...] [--mutate=shift]  Delta at D by a cubic through the 6 nearest rows, and its held-out miss
+    python3 solver/rt/rt_d3_fit.py fold CSV [--emax=0.004] [--M=128] [--mutate=shift]  the turning point's fit, with its planted control first
 
 Families (each linear in its coefficients, a fit by la.lstsq: double-double, rounded once to float64):
   pow    Delta = a + b eps^-p, p on a grid of 0.02 to 2 (the p with the least rms)
   log    Delta = a + b ln(1/eps) + c ln(1/eps)^2
   poly3  Delta = polynomial of degree 3 in eps / emax
   poly4  degree 4
+  fold   Delta = a + b sqrt(eps - e) + c (eps - e) (e on a grid below the smallest eps; a turning point of the branch at eps = e,
+         where Delta = a), run by `fold`
 Every number printed is a spread over fit choices (the rms of a family's misfit of the rows and the range over families), not an
 enclosure. The planted check fits each family to a function of its own kind and to the others' with noise 1e-12 on 14 values
 of eps from 0.006 to 0.02, and needs the true family's recovery of its Delta at eps = 0.004 (outside the rows) to 1e-6 relative.
@@ -62,6 +66,78 @@ def predict(kind, c, p, eps, emax):
 KINDS = ("pow", "log", "poly3", "poly4")
 
 
+def fold_fit(eps, y):
+    """[(e, a, b, c, rms)] over the grid of e, best first"""
+    out = []
+    for g in np.geomspace(1e-8, eps.min(), 3000):
+        e = eps.min() - g
+        A = np.column_stack([np.ones_like(eps), np.sqrt(eps - e), eps - e])
+        try:
+            r = la.lstsq(A, y, cov=False)
+        except la.IllConditioned:
+            continue
+        out.append((e, *map(float, r.x), float(np.sqrt(np.mean((A @ r.x - y) ** 2)))))
+    return sorted(out, key=lambda t: t[-1])
+
+
+def fold_planted(mutate=None):
+    eps = np.geomspace(0.00295, 0.0042, 24)
+    rng = np.random.default_rng(1328)
+    bad = 0
+    for e0, a0 in ((0.0027, 2.3), (0.0022, 2.6)):
+        y = a0 - 3.0 * np.sqrt(eps - e0) + 2.0 * (eps - e0) + 1e-12 * rng.standard_normal(len(eps))
+        if mutate == "shift":
+            y[:3] += 1e-3
+        f = fold_fit(eps, y)
+        ok = abs(f[0][0] - e0) < 2e-5 and abs(f[0][1] - a0) < 1e-3
+        bad += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} fold: planted e {e0}, a {a0}; found e {f[0][0]:.6f}, a {f[0][1]:.5f}, rms {f[0][-1]:.1e}")
+    return 1 if bad else 0
+
+
+def run_fold(path, emax, M):
+    eps, y = load(path, emax, M)
+    f = fold_fit(eps, y)
+    best = f[0]
+    near = [t for t in f if t[-1] < 3 * best[-1] + 1e-12]
+    print(f"{len(eps)} rows, eps {eps.min():.6f} to {eps.max():.6f}")
+    print(f"best: e {best[0]:.6f}, Delta at the turning point a {best[1]:.4f}, b {best[2]:.4f}, c {best[3]:.4f}, rms {best[4]:.1e}")
+    print(f"fits with rms within 3 times the best: e {min(t[0] for t in near):.6f} to {max(t[0] for t in near):.6f}, a {min(t[1] for t in near):.4f} to {max(t[1] for t in near):.4f}")
+
+
+def at_d(path, ds, mutate=None):
+    """Delta at each D (D > 3) by la.polyfit of degree 3 in eps through the 6 nearest rows of any M (the highest per eps); the miss is of the same
+    fit with the row nearest to D left out, at that row; exit 1 when it is above 1e-4 (--mutate=shift moves the nearest row by 1e-3)"""
+    eps, y0 = load(path, 1.0, 1)
+    bad = 0
+    for D in ds:
+        e0 = float(np.sqrt(D - 3))
+        near = np.argsort(np.abs(eps - e0))[:6]
+        y = y0.copy()
+        if mutate == "shift":
+            y[near[0]] += 1e-3
+        x, v = eps[near] - e0, y[near]
+        c = la.polyfit(x, v, 3)
+        keep = near[1:]
+        xo, vo = eps[keep] - e0, y[keep]
+        co = la.polyfit(xo, vo, 3)
+        miss = float(np.polyval(co, eps[near[0]] - e0) - y[near[0]])
+        bad += abs(miss) > 1e-4
+        print(f"D {D}: eps {e0:.6f}, Delta {c[-1]:.6f}, held-out miss {miss:.1e} (rows from eps {eps[near].min():.5f} to {eps[near].max():.5f})")
+    return bad
+
+
+def load(path, emax, M):
+    rows = {}
+    for r in csv.DictReader(open(path)):
+        if r["solved"] != "yes" or float(r["eps"]) > emax or float(r["eps"]) <= 0:
+            continue
+        if r["eps"] not in rows or int(r["M"]) > int(rows[r["eps"]]["M"]):
+            rows[r["eps"]] = r
+    rows = sorted((r for r in rows.values() if int(r["M"]) >= M), key=lambda r: float(r["eps"]))
+    return np.array([float(r["eps"]) for r in rows]), np.array([float(r["Delta"]) for r in rows])
+
+
 def planted(mutate=None):
     eps = np.geomspace(0.006, 0.02, 14)
     rng = np.random.default_rng(1195)
@@ -83,17 +159,7 @@ def planted(mutate=None):
 
 
 def run_fit(path, emax, M):
-    rows = {}
-    for r in csv.DictReader(open(path)):
-        if r["solved"] != "yes" or float(r["eps"]) > emax or float(r["eps"]) <= 0:
-            continue
-        key = r["eps"]
-        if key not in rows or int(r["M"]) > int(rows[key]["M"]):
-            rows[key] = r
-    rows = [r for r in rows.values() if int(r["M"]) >= M]
-    rows.sort(key=lambda r: float(r["eps"]))
-    eps = np.array([float(r["eps"]) for r in rows])
-    y = np.array([float(r["Delta"]) for r in rows])
+    eps, y = load(path, emax, M)
     print(f"{len(eps)} rows, eps {eps.min():.5f} to {eps.max():.5f}, Delta {y[-1]:.6f} to {y[0]:.6f}")
     for k in KINDS:
         c, rms, p = fit(k, eps, y, emax)
@@ -108,4 +174,10 @@ if __name__ == "__main__":
     pos = [a for a in sys.argv[1:] if not a.startswith("--")]
     if pos[0] == "planted":
         sys.exit(planted(kw.get("mutate")))
+    if pos[0] == "at":
+        sys.exit(1 if at_d(pos[1], [float(v) for v in pos[2:]], kw.get("mutate")) else 0)
+    if pos[0] == "fold":
+        bad = fold_planted(kw.get("mutate"))
+        run_fold(pos[1], float(kw.get("emax", 0.004)), int(kw.get("M", 128)))
+        sys.exit(bad)
     run_fit(pos[1], float(kw.get("emax", 0.02)), int(kw.get("M", 128)))

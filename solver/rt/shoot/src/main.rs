@@ -5,6 +5,7 @@
 //!   rtshoot regrid STATE OUT [--nodes=x,...] [--M=m]         the state at other nodes, on another number of t points
 //!   rtshoot walk OUTDIR STATE [STATE2 ...] --to=D            continuation in D (multisolver's `walk`) from solved states
 //!   rtshoot walk OUTDIR --to=D                               the same walk, resumed from OUTDIR/last.txt
+//!   rtshoot convert STATE OUT --vars=W|w                     a state in W = eps w and eps, or back in w and D (double-double)
 //!
 //! Options of all: --kt, --kc, --ks (orders), --plan_tol, and of the solves --jac=f64|full (without it f64, then full
 //! where that fails; in walk f64), --ends=f64|dtn|dd (the arithmetic of the f64 Jacobian's columns at the two ends),
@@ -13,7 +14,11 @@
 //! is above --constraint (1e-3) false: NOT SOLVED, exit code 1. --mutate=early, a control, ends an f64 solve where the
 //! first Jacobian's updates stop contracting, whatever |F| is. A state is a text file: `rtshoot 1`, then lines
 //! `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns in hexadecimal.
-//! solver/rt/rt_shoot.py reads and writes them, and maps other states to them.
+//! solver/rt/rt_shoot.py reads and writes them, and maps other states to them. A state in W = eps w and eps (the
+//! equations have no pole at D = 3: solver/rt/rt_shoot_weqs_check.py) has the line `vars W` and `eps hi lo` in place of
+//! `D hi lo`, and its field slot W holds eps w; every command takes either kind and a walk's parameter is then eps. The
+//! constraint printed for it is eps times the old one. --mutate=wsrc (W^2's source dropped) and --mutate=eps (the sign of
+//! eps in T_2) are controls of the W equations.
 //!
 //! walk: --step, --min_step (every step is a multiple of it), --max_step, --order (the predictor's points), --theta
 //! (Newton's first contraction the step aims at, 0.125), --err (the prediction's error max |dz| it aims at, none),
