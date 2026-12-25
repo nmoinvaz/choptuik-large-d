@@ -420,10 +420,10 @@ theorem chebCoeffs_of_ellipse {f : ℂ → V} {ϱ B : ℝ} (hϱ : 1 < ϱ) (hf : 
 /-- **From the nodes to the whole box, for a function analytic in the ellipse**: with `‖f‖ ≤ B` on the ellipse of parameter
 `ϱ`, `‖f(x_j)‖ ≤ m` at the zeros of `T_N`, and Ehlich–Zeller for degree `d < N` (the only hypothesis left),
 `‖f(x)‖ ≤ (m + ε)/cos(πd/(2N)) + ε` on `[−1, 1]`, `ε = 2 B ϱ^{-d}/(ϱ − 1)`. -/
-theorem nodes_to_box_ellipse {N d : ℕ} (hEZ : DSS.NKNodes.EhlichZeller N d) (hpos : 0 < DSS.NKNodes.ezFactor N d) {f : ℂ → V}
+theorem nodes_to_box_ellipse {N d : ℕ} {c : ℝ} (hEZ : DSS.NKNodes.EhlichZellerWith N d c) (hpos : 0 < c) {f : ℂ → V}
     {ϱ B m : ℝ} (hϱ : 1 < ϱ) (hf : DifferentiableOn ℂ f (Ell ϱ)) (hB : ∀ w ∈ Ell ϱ, ‖f w‖ ≤ B)
     (hnode : ∀ j < N, ‖f (DSS.NKNodes.node N j : ℂ)‖ ≤ m) {x : ℝ} (hx : |x| ≤ 1) :
-    ‖f (x : ℂ)‖ ≤ (m + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) / DSS.NKNodes.ezFactor N d + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1) :=
+    ‖f (x : ℂ)‖ ≤ (m + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1)) / c + 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1) :=
   DSS.NKNodes.nodes_to_box_series (f := fun x : ℝ => f (x : ℂ)) hEZ hpos (chebCoeffs_of_ellipse hϱ hf hB) hϱ hnode hx
 
 end DSS.NKCheb

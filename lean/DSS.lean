@@ -147,3 +147,5 @@ import DSS.NKCenters
 import DSS.NKNodes
 import DSS.NKSmooth
 import DSS.NKCheb
+import DSS.NKBern
+import DSS.NKBoxStep
