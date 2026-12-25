@@ -29,7 +29,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); OPT = law.OPT; EXE = OPT.get(
 
 def write(p, M, J, a, w, Y, Z):
     x = np.stack([Y, Z], 1); x = np.stack([x.real, x.imag], -1).ravel()
-    with open(p, "w") as f: f.write(f"{M} {J} {a!r}\n{float(w)!r}\n" + "\n".join(map(repr, x.tolist())) + "\n")
+    with open(p, "w") as f: f.write(f"{M} {J} {float(a)!r}\n{float(w)!r}\n" + "\n".join(map(repr, x.tolist())) + "\n")
 
 
 def read(p):
@@ -60,8 +60,11 @@ def seed(raw, out, M, J, ns):
         else:
             z = np.load(f"{raw}/s{n}.npz"); s = ConvV(int(z["M"]), int(z["J"]), float(z["a"]), float(z["e"])); Y, Z, w = s.unpack(z["x"]); Y0, Z0, ao = Y[:, s.o[s.p]], Z[:, s.o[s.p]], s.a
         q = cmath.phase(Y0[0, 0]); Y0, Z0 = (F * np.exp(-1j * q * (2 * np.arange(F.shape[1]) + 1)) for F in (Y0, Z0)); a = 4 * quantities(w, Y0[0])[2]
-        Y, Z = (fit(revar(F, ao, a, J), M, J) for F in (Y0, Z0)); print(f"solution {n}: M {M} J {J} a {a:.6f}", flush=True); write(f"{out}/start.txt", M, J, a, w, Y, Z)
-        if not solve(f"{out}/start.txt", f"{out}/n{n}.txt"): sys.exit(1)
+        Y, Z = (fit(revar(F, ao, a, 24 if n <= 4 else J), M, J) for F in (Y0, Z0)); print(f"solution {n}: M {M} J {J} a {a:.6f}", flush=True)
+        for j in ([40, 60, J] if n <= 4 else [J]):                 # a short series in u starts a short one in v, which is then lengthened
+            write(f"{out}/start{n}.txt", M, j, a, w, fit(Y, M, j), fit(Z, M, j))
+            if not solve(f"{out}/start{n}.txt", f"{out}/n{n}.txt"): sys.exit(1)
+            _, _, a, w, Y, Z = read(f"{out}/n{n}.txt")
 
 
 def climb(out, n0, n1, M, Js, q):
