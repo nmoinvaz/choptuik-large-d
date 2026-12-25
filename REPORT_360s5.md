@@ -360,3 +360,47 @@ rows, 476 discs), H3 (ρ₆ₐ 0.12675) and the sets check hold; the frame test 
 fails by a fixed 5×10⁻⁷ offset in directions k = 4, 5, not from the step; the rigorous enclosure contains the finite
 difference. No other machine. Branch `wip/i360-echo-m5`, section 7.3, `data/excited_echo_zeros_M5.csv`, raw
 `I360-dh170/echo_zeros_M5/`.
+
+## Cause of the d2check failure, fix and rerun (25 Dec, 07:00 to 09:15 UTC; t5's seed and amplification tests first)
+
+**Seed test (no float64 conversion found on the mixed pair at 1e-15).** Places where a value becomes float64, with the
+reason they do not matter: `certify_M_lohner.py:180,189` and `certify_M2_lohner.py:356,364,372` (the Q frame through
+float64 `qr_pivot`, made rigorous afterwards, midpoints untouched); `certify_M_lohner.py:363,425-471` (checkpoint
+`float.hex`, exact); `numerics_run` 261-273 (step size only); `certify_M2_fd.py:111,125,217,245,248` (D2, T, Dg, Gamma
+rounded to float64 for the d2check inputs, 1e-16, not amplified); `certify_M_sys.py:341,345,381,382` (`float(r0)` for
+term counts); `W0_STR = "1.64389375"` is exact. **Amplification test:** seeds of 1e-15 in the start grow by a factor of
+about 1 over the real leg, not 1e3 or more, so the amplification reading is wrong.
+
+**Cause.** In python-flint 0.9.0 the product of two `acb_series` / `acb_poly` whose coefficients carry a relative radius r
+does not have the product of the midpoints as its midpoint: it moves by about 2e-9 r (2^-30 r), tested for r = 1e-16
+to 1e-3 (`mulmid.py`). A python loop of ball products moves nothing. In the box the V(X) columns of the outer
+directions 0 and 1 have a large relative radius, because W's relative radius is 500 to 1000, so the midpoint of H for
+the mixed outer x inner pairs moves by about 5e-9 relative. The enclosure is not affected: every moved midpoint stays
+inside its ball (offset at most 1.5e-11 of the radius). Only the midpoint form of `d2check` sees it.
+
+**One step (R30 state, step 31, h 1.26e-2, `step_probe*.py`).** Box against the finite difference 1.47e-14; the same
+step in point arithmetic against the finite difference 7.5e-18 (FD +-1 against +-2 6.8e-22). The ball X alone moves H
+by 8e-25, the ball V(X) alone by 1.47e-14; JX cW is unaffected (3.5e-24). Per-step local error of the box against the
+finite difference from its own state (`real_local.py`, 150 entries): 1.5e-17 at step 1, 5e-16 at 10, 1.6e-14 at 36,
+7e-14 at 61, 6.6e-13 at 82; sum 8.8e-10 against the end gap 6.7e-10.
+
+**Fix (`certify_M2_lohner.py`, `_centre_W`, `_zero_mid`).** The centre of the new W is formed in point arithmetic from the
+midpoints of X, V(X), the remainders and cW. `JW - centre` still goes to the q part, whose midpoint was the moved one,
+so `c + Q q` kept the ball midpoint; `_zero_mid` therefore puts the q part's midpoint into its radius (same set, so
+rigorous). `--mutate=ballmid` restores the old centre and the old q.
+
+| Run (real leg from the stored arc end, order 22, orders [28,22], steps [2336, 999, 117]) | W05 end gap vs FD | d2check |
+|---|---|---|
+| stored box (ball midpoints) | 6.7e-10 | exit 1, worst midpoint ratio 122 |
+| centre fixed, q not zeroed (`j22fix`) | 2.0e-10 | exit 1, worst ratio 309 (forecast pass, missed) |
+| centre fixed and q midpoint zeroed (`j22fix2`) | 6.7e-26 (control x(1+5e-9): 5.0e-9) | exit 0, worst ratio 1.33e-4, 0 of 126 over 1, thresholds unchanged |
+| `--mutate=fd` on `j22fix2` | | exit 1 (fires) |
+
+The ratio of the worst entry in the `j22fix2` run is 1.33e-4 (deviation / tolerance); the remaining entries are lower.
+The enclosure radii are those of the stored box to the digits printed (mixed pairs 500 to 1000 |FD|).
+
+**What this box is.** The ray and arc legs are those of the stored order-22 run (unfixed code); only the real leg was
+rerun with the fix, from the arc end (gap there 2.8e-15). The enclosure of the real leg is the same set as before, so
+nothing in the covering or the sets check changes; the stored box `data/A_M2_box_M5_s2b_1e-16.json` is not replaced. A
+full rerun with the fix (about 14 h with ray and arc) needs t5's word. Forecasts and scores are in `forecast.md`
+(the first fix's forecast of a pass was missed; the second fix's forecasts hit, the end gap better than forecast).
