@@ -5,14 +5,16 @@ unknowns include c. In the round-1 review of this centre it did not close at any
 and block (90, 51, 50) the window classes were 19.9 (Y) and 183 (c) and the block class 1.12
 (A_all_second_review.md §8). This note says which knob moves which class and why no setting closes with the code as it
 is. Status words as in [AGENTS.md](../AGENTS.md): the forecasts are *numerical evidence* from float64 products of the
-centre, and the runs of `nk_second.py` named below are float64 runs of the code, not certificates.
+centre, and the runs of `nk_second.py` in sections 1 to 7 are float64 runs of the code, not certificates. The full block
+and the join of section 8 are *certified* (computer-assisted, the trusted code named there).
 
 **Result.** At ρ 1/36 the window class win_c is at least 1.13 at every block, whatever κ, J, M and Mw (§2). A smaller ρ
 lowers it, and at ρ 1/48 the forecast has every class below 1 at block (100, 81, 80) (§4). But |A_B⁻¹| grows 10 times
 per step of 4 in 1/ρ (7.2e10, 7.5e11, 7.5e13 at 1/36, 1/40, 1/48), so the block's float64 inverse and the two float64
 rounding terms of `block_part` grow with it and the block class is 3.3, 32 and 447 at ρ 1/40, 1/44, 1/48 (§5). The
-closing needs the block inverse and those products in extended precision. Section 8 makes that change and gives the
-full block's run; sections 1 to 7 were written before it.
+closing needs the block inverse and those products in extended precision. With them (§8) the certificate closes at
+ρ 1/48 on block (100, 81, 80) with Z 0.6345, and its zero is `nk_point.py`'s. Sections 1 to 7 were written before that
+run.
 
 Code: `solver/inner_conv/second_forecast_361.py` (the forecast), `v_profile_361.py` (v from a smaller block's inverse),
 `merge_v_361.py`, `rescale_centre_361.py`. Raw output: the `p13` and `p15` folders of the review's out directory.
@@ -154,7 +156,8 @@ printed before.
 
 The bound trusts IEEE double arithmetic, a BLAS that forms each entry as a classical sum of products (no Strassen;
 Accelerate on the runs here), python-flint and multidouble. `check_dd` recomputes three sampled columns of R and the
-worst one in arb from the centre and compares the difference with the bound.
+worst one in arb from the centre and compares the difference with the bound. The join also trusts `nk_point.py`,
+`nk_fixed.py` and `nk_cert.py`. The `--dd` path has had no independent review.
 
 **How each part of Z and Y0 is formed.** No part of the bound uses an FFT convolution. `nk_second.py` calls
 `fftconvolve` only in its float64 operators, which find the centre and serve the `ainv` control, and in the float64
@@ -267,7 +270,9 @@ times the two digits `nk_point.py` prints, the comparison with rmax is in ball a
 down. The join's controls (the other centre moved by 10⁻¹⁷, r_t taken 100 times larger, Δ moved by 10⁻¹²) each exit 1,
 and `nk_point.py`'s own `--mutate=shift` does not close at 160 bits.
 
-Commands, from `solver/inner_conv`, after §7's first two:
+Commands, from `solver/inner_conv`, after §7's first two. The full run's centre was made in stages (`fbox.py` and
+`polish_all.py` in the raw folder). `polish` gives a centre within 2.7×10⁻³³ of it in every coefficient, with the same
+ω:
 
 ```
 python3 second_361_run.py polish centre48_ns.json centre48_full.json
