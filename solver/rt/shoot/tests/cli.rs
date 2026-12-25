@@ -48,3 +48,21 @@ fn end_nodes_too_far_in_are_named_and_moved() {
         let _ = std::fs::remove_file(f);
     }
 }
+
+#[test]
+fn a_state_in_w_solves_its_equations() {
+    let w = temp("w");
+    let (ok, text) = run(&["convert", STATE, &w, "--vars=W"]);
+    assert!(ok, "{text}");
+    let worst = |args: &[&str]| -> f64 {
+        let (_, text) = run(&[&["resid", &w], args].concat());
+        assert!(text.contains("Delta 3.4454524"), "{text}");
+        text.split("max|F| ").nth(1).unwrap().split(';').next().unwrap().parse().unwrap()
+    };
+    assert!(worst(&[]) < 1e-28);
+    assert!(worst(&["--mutate=wsrc"]) > 1e-3);
+    assert!(worst(&["--mutate=eps"]) > 1e-3);
+    let (ok, text) = run(&["walk", &temp("dir"), &w, "--to=3.9"]);
+    assert!(!ok && text.contains("a state in W"), "{text}");
+    let _ = std::fs::remove_file(w);
+}

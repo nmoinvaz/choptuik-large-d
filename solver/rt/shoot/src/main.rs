@@ -5,6 +5,8 @@
 //!   rtshoot regrid STATE OUT [--nodes=x,...] [--M=m]         the state at other nodes, on another number of t points
 //!   rtshoot walk OUTDIR STATE [STATE2 ...] --to=D            continuation in D (multisolver's `walk`) from solved states
 //!   rtshoot walk OUTDIR --to=D                               the same walk, resumed from OUTDIR/last.txt
+//!   rtshoot mirror STATE OUT                                 (eps, W) -> (-eps, -W) of a state in W and eps: the same w, D and Delta
+//!   rtshoot convert STATE OUT --vars=W|w                     a state in W = eps w and eps, or back in w and D (double-double)
 //!
 //! Options of all: --kt, --kc, --ks (orders), --plan_tol, and of the solves --jac=f64|full (without it f64, then full
 //! where that fails; in walk f64), --ends=f64|dtn|dd (the arithmetic of the f64 Jacobian's columns at the two ends),
@@ -17,6 +19,13 @@
 //! `rtshoot 1`, then lines `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns in
 //! hexadecimal. solver/rt/rt_shoot.py reads and writes them, and maps other states to them.
 //!
+//! A state in W = eps w and eps (the
+//! equations have no pole at D = 3: solver/rt/rt_shoot_weqs_check.py) has the line `vars W` and `eps hi lo` in place of
+//! `D hi lo`, and its field slot W holds eps w; resid, newton, regrid, convert and mirror take it, walk and sigma do not. The
+//! constraint printed for it is eps times the old one. --mutate=wsrc (W^2's source dropped) and --mutate=eps (the sign of
+//! eps in T_2) are controls of the W equations. --root=sgn takes the light cone's root of W^2 + 2 eps h W + c = 0 with the sign of
+//! eps, so that (eps, W) -> (-eps, -W) (`mirror`) is a symmetry of the residual; without it the root is the smooth one in eps.
+//!
 //! walk: --var=D|eps (the variable of the steps and of the predictor: D, or sqrt(D - 3), in which the predictor takes
 //! sqrt(D - 3) omega_1), --step, --min_step (every step is a multiple of it, to 12 decimals of D), --max_step, --order
 //! (the predictor's points), --theta (Newton's first contraction the step aims at, 0.125), --err (the prediction's error
@@ -27,7 +36,7 @@
 //! at most --ks_max at the light cone, whose node then moves nearer to 1), and when mu has fallen so far that the end
 //! nodes are too far in. OUTDIR gets D<D>.rts and a row of walk.csv per point, and last.txt.
 mod eqs;
-use eqs::{Rt, MUT_COEF, MUT_CONE, MUT_NONE, NF};
+use eqs::{Rt, MUT_COEF, MUT_CONE, MUT_EPS, MUT_NONE, MUT_WSRC, NF};
 use multishoot::lane::{Fun, DV};
 use multishoot::periodic::{sin_cos_grid, spectrum, Parity, Resampler};
 use multishoot::{BlockLanes, Double, ExtraRow, Fl, Jvp, MixedLu, Native, Plan, Precision, Problem, Quad, Rate, Shooting, Storage, DD};
@@ -43,7 +52,10 @@ use std::time::Instant;
 
 #[derive(Clone)]
 struct StateFile {
+    /// the parameter: D, or eps = sqrt(D - 3) when `w`
     d: DD,
+    /// the variables of the file: W = eps w and eps (`vars W`), not w and D (no line, or `vars w`)
+    w: bool,
     m: usize,
     nodes: Vec<f64>,
     z: Vec<Vec<f64>>,
@@ -56,13 +68,22 @@ impl StateFile {
         if it.next() != Some("rtshoot 1") {
             return Err(format!("{path}: not a state of rtshoot 1"));
         }
-        let mut s = StateFile { d: DD::ZERO, m: 0, nodes: vec![], z: vec![] };
+        let mut s = StateFile { d: DD::ZERO, w: false, m: 0, nodes: vec![], z: vec![] };
+        let (mut has_d, mut has_eps) = (false, false);
         let num = |v: &str| v.parse::<f64>().map_err(|e| format!("{path}: {v}: {e}"));
         let mut parts = 0;
         for line in it.by_ref() {
             let w: Vec<&str> = line.split_whitespace().collect();
             match w[0] {
-                "D" => s.d = DD { hi: num(w[1])?, lo: num(w[2])? },
+                "D" | "eps" => {
+                    s.d = DD { hi: num(w[1])?, lo: num(w[2])? };
+                    (has_d, has_eps) = (w[0] == "D", w[0] == "eps");
+                }
+                "vars" => match w.get(1) {
+                    Some(&"W") => s.w = true,
+                    Some(&"w") => s.w = false,
+                    v => return Err(format!("{path}: vars {v:?}: w or W")),
+                },
                 "M" => s.m = num(w[1])? as usize,
                 "nodes" => s.nodes = w[1..].iter().map(|v| num(v)).collect::<Result<_, _>>()?,
                 "parts" => parts = num(w[1])? as usize,
@@ -72,6 +93,10 @@ impl StateFile {
                 }
                 k => return Err(format!("{path}: unknown line {k}")),
             }
+        }
+        // a file in W and eps names eps, not D, so that no reader takes one for the other
+        if s.w != has_eps || s.w == has_d {
+            return Err(format!("{path}: the variables {} and the parameter line {} do not go together", if s.w { "W" } else { "w" }, if has_eps { "eps" } else { "D" }));
         }
         for line in it {
             for (p, h) in line.split_whitespace().enumerate() {
@@ -83,7 +108,10 @@ impl StateFile {
 
     fn write(&self, path: &str) -> Result<(), String> {
         let mut o = String::from("rtshoot 1\n");
-        o += &format!("D {:?} {:?}\nM {}\nnodes", self.d.hi, self.d.lo, self.m);
+        if self.w {
+            o += "vars W\n";
+        }
+        o += &format!("{} {:?} {:?}\nM {}\nnodes", pname(self.w), self.d.hi, self.d.lo, self.m);
         for v in &self.nodes {
             o += &format!(" {v:?}");
         }
@@ -119,7 +147,8 @@ struct Opts {
 
 fn layout<const B: usize>(s: &StateFile, o: &Opts) -> Result<Shooting<Rt<B>, B>, String> {
     let mut eq = Rt::<B>::new(s.d, o.kc, o.ks, s.nodes[0], *s.nodes.last().unwrap());
-    eq.mutate = o.mutate;
+    (eq.mutate, eq.wvar) = (o.mutate, s.w);
+    eq.sgn_root = o.kw.get("root").is_some_and(|v| v == "sgn");
     let mut sh = Shooting::new(eq, s.nodes.clone(), o.kt);
     let m = 8 * B;
     // t's origin: the first harmonic of omega_4^-(t, 0) has no cosine part
@@ -131,6 +160,15 @@ fn layout<const B: usize>(s: &StateFile, o: &Opts) -> Result<Shooting<Rt<B>, B>,
     let z = s.parts(2);
     sh.try_plan_segments(&z[0], &z[1], &Plan { kt: o.kt, tol: o.plan_tol, hmax: 0.5 }).map_err(|e| e.to_string())?;
     Ok(sh)
+}
+
+/// the name of the continuation parameter in a state's file and in the logs
+fn pname(w: bool) -> &'static str {
+    if w {
+        "eps"
+    } else {
+        "D"
+    }
 }
 
 fn amax(v: &[DD]) -> f64 {
@@ -268,7 +306,7 @@ fn resid<const B: usize>(s: &StateFile, o: &Opts) -> Result<(), String> {
     let zr: Vec<&[f64]> = z.iter().map(|v| &v[..]).collect();
     let f: Vec<DD> = Problem::<Double>::residual(&sh, &zr, true)?;
     let m = 8 * B;
-    println!("D {} M {} nodes {:?} steps {:?}", s.d.hi, s.m, s.nodes, sh.segs.iter().map(|v| v.len() - 1).collect::<Vec<_>>());
+    println!("{} {} M {} nodes {:?} steps {:?}", pname(s.w), s.d.hi, s.m, s.nodes, sh.segs.iter().map(|v| v.len() - 1).collect::<Vec<_>>());
     for b in 0..=sh.k() {
         let r = sh.row_block(b);
         let e: Vec<String> = (0..NF).map(|i| format!("{:.1e}", amax(&f[r + i * m..r + (i + 1) * m]))).collect();
@@ -300,7 +338,7 @@ impl<const B: usize> Jac<B> {
         let int = |k: &str, d: usize| o.kw.get(k).map_or(Ok(d), |v| v.parse::<usize>().map_err(|e| format!("--{k}: {e}")));
         let (jkt, jks) = (int("jkt", o.kt)?, int("jks", o.ks.max(o.kc))?);
         let mut sj = Shooting::new(Rt::<B>::new(s.d, jks.min(o.kc), jks.min(o.ks), sh.eq.first, sh.eq.last), sh.nodes.clone(), jkt);
-        sj.eq.mutate = o.mutate;
+        (sj.eq.mutate, sj.eq.wvar, sj.eq.sgn_root) = (o.mutate, s.w, sh.eq.sgn_root);
         (sj.segs, sj.extra) = (sh.segs.clone(), sh.extra.clone());
         let eight = match int("lanes", 4)? {
             4 => false,
@@ -631,6 +669,9 @@ fn t_derivative(f: &[f64], odd: bool) -> Vec<f64> {
 /// A smallest value that falls is no sign of a turn by itself: it falls like |F_eps| / |dZ/d eps| for any branch that grows
 /// steeper. The last line has the two estimates of `turn`, which must agree between states if there is one.
 fn sigma<const B: usize>(s: &StateFile, o: &Opts) -> Result<(), String> {
+    if s.w {
+        return Err("sigma: a state in W: examples/sigma_min.rs takes it".into());
+    }
     let sh = layout::<B>(s, o)?;
     let z = s.parts(2);
     let zr: Vec<&[f64]> = z.iter().map(|v| &v[..]).collect();
@@ -771,6 +812,9 @@ thread_local! {
 /// first contraction is then that of the old factors. Below `--near` (20) times the tolerance no new Jacobian is formed;
 /// the residual's floor rises with M. With `--fix=mu` the state's mu stays and D is solved for.
 fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<Solved, String> {
+    if s.w && (o.kw.contains_key("fix") || o.kw.contains_key("slope")) {
+        return Err("--fix and --slope take a state in omega_1: convert it with --vars=w".into());
+    }
     let sh = layout::<B>(s, o)?;
     let (tol, bar) = if np == 4 { (1e-55, 1e-45) } else { (5e-28, 1e-24) };
     let mut full = o.kw.get("jac").is_some_and(|v| v == "full");
@@ -907,7 +951,7 @@ fn newton<const B: usize>(s: &StateFile, out: &str, o: &Opts) -> Result<bool, St
         println!("  the state is under-resolved or a false root; solve it at a higher M: the constraint falls for the first and stays for the second");
         ok = false;
     }
-    println!("{} D {} Delta {} M {}; {q}", if ok { "SOLVED" } else { "NOT SOLVED" }, r.d.hi, show(delta(&r)), r.m);
+    println!("{} {} {} Delta {} M {}; {q}", if ok { "SOLVED" } else { "NOT SOLVED" }, pname(r.w), r.d.hi, show(delta(&r)), r.m);
     Ok(ok)
 }
 
@@ -935,6 +979,56 @@ macro_rules! sized {
             m => Err(format!("M = {m} is not compiled (cargo features large-sizes and all-sizes)")),
         }
     };
+}
+
+/// A state in the other variables, in double-double: W = eps w with eps = sqrt(D - 3), or w = W / eps with D = 3 + eps^2
+fn convert(s: &StateFile, to_w: bool) -> Result<StateFile, String> {
+    if s.w == to_w {
+        return Err(format!("the state is in {} already", if to_w { "W and eps" } else { "w and D" }));
+    }
+    let (m, k) = (s.m, s.nodes.len());
+    if s.z[0].len() != 3 * m + 7 * m * k + 4 * m + 1 {
+        return Err(format!("the state has {} values, not {} for M {m} and {k} nodes", s.z[0].len(), 3 * m + 7 * m * k + 4 * m + 1));
+    }
+    let (eps, p) = if to_w {
+        let n3 = s.d - DD::from_f64(3.0);
+        if n3.hi <= 0.0 {
+            return Err(format!("D {} is not above 3", s.d.hi));
+        }
+        (n3.sqrt(), n3.sqrt())
+    } else {
+        if s.d.hi == 0.0 {
+            return Err("eps is 0: w = W / eps does not exist".into());
+        }
+        (s.d, DD::from_f64(3.0) + s.d * s.d)
+    };
+    let z = s.parts(2);
+    let (mut h, mut l) = (z[0].clone(), z[1].clone());
+    for i in 0..k {
+        for j in 0..m {
+            let at = 3 * m + 7 * m * i + j;
+            let x = DD::new(z[0][at], z[1][at]);
+            let y = if to_w { x * eps } else { x / eps };
+            (h[at], l[at]) = (y.hi, y.lo);
+        }
+    }
+    Ok(StateFile { d: p, w: to_w, z: vec![h, l], ..s.clone() })
+}
+
+/// The state of (-eps, -W): the same w and D, so the same solution; every row of the system but the W row's sign is even in (eps, W)
+fn mirror(s: &StateFile) -> Result<StateFile, String> {
+    if !s.w {
+        return Err("mirror: the state is in w and D".into());
+    }
+    let (m, k) = (s.m, s.nodes.len());
+    let mut z = s.parts(2);
+    for i in 0..k {
+        for j in 0..m {
+            let at = 3 * m + 7 * m * i + j;
+            (z[0][at], z[1][at]) = (-z[0][at], -z[1][at]);
+        }
+    }
+    Ok(StateFile { d: DD { hi: -s.d.hi, lo: -s.d.lo }, z, ..s.clone() })
 }
 
 /// A state moved to other nodes in double-double, by the end series and the Taylor paths
@@ -1043,13 +1137,14 @@ impl Var {
                 dim_of(e)
             }
         };
-        StateFile { d, m, nodes: nodes.to_vec(), z }
+        StateFile { d, w: false, m, nodes: nodes.to_vec(), z }
     }
 }
 
 /// The walk's side of the solver: the layout of its states, the bars of its checks and what it saves
 struct Walker {
     dir: String,
+    /// the variables W and eps
     /// the orders kc and ks as raised so far
     o: Opts,
     m: usize,
@@ -1113,7 +1208,7 @@ impl Walker {
             Var::Mu => o += "var mu\n",
         }
         let new = self.state(&hist[hist.len() - 1]);
-        new.write(&format!("{}/D{}.rts", self.dir, new.d.hi))?;
+        new.write(&format!("{}/{}{}.rts", self.dir, pname(new.w), new.d.hi))?;
         for pt in hist {
             let name = self.kept(&self.state(pt))?;
             o += &format!("state {name}\n");
@@ -1308,6 +1403,9 @@ fn walk(dir: &str, files: &[&str], o: &Opts) -> Result<bool, String> {
     if h.is_empty() {
         return Err("walk: no state".into());
     }
+    if h.iter().any(|s| s.w) {
+        return Err("walk: a state in W: convert it with --vars=w and use --var=eps".into());
+    }
     let (m, new) = (h.iter().map(|s| s.m).max().unwrap(), &h[h.len() - 1]);
     let nodes = placed(m, &new.nodes, *new.z[0].last().unwrap());
     // a state may come from another grid
@@ -1379,12 +1477,14 @@ fn run() -> Result<bool, String> {
         Some("coef") => MUT_COEF,
         Some("cone") => MUT_CONE,
         Some("early") => MUT_NONE,
-        Some(k) => return Err(format!("--mutate={k}: coef, cone or early")),
+        Some("wsrc") => MUT_WSRC,
+        Some("eps") => MUT_EPS,
+        Some(k) => return Err(format!("--mutate={k}: coef, cone, early, wsrc or eps")),
     };
     let known = [
         "jac", "ends", "lanes", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "slow", "M", "nodes", "to",
         "step", "min_step", "max_step", "var", "order", "theta", "err", "jump", "constraint", "constraint_ratio", "top", "Ms",
-        "tail", "kmax", "ks_max", "steps", "ends_in", "keep", "fix", "near", "slope", "det",
+        "tail", "kmax", "ks_max", "steps", "ends_in", "keep", "fix", "near", "slope", "det", "vars", "root",
     ];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
         return Err(format!("unknown option --{k}"));
@@ -1417,8 +1517,13 @@ fn run() -> Result<bool, String> {
             Ok(true)
         }
         ["regrid", f, out] => regrid(&StateFile::read(f)?, out, &o),
+        ["mirror", f, out] => mirror(&StateFile::read(f)?)?.write(out).map(|_| true),
+        ["convert", f, out] => {
+            let to = o.kw.get("vars").ok_or("convert needs --vars=W or --vars=w")?;
+            convert(&StateFile::read(f)?, to == "W")?.write(out).map(|_| true)
+        }
         ["walk", dir, files @ ..] => walk(dir, files, &o),
-        _ => Err("rtshoot resid STATE | newton STATE OUT | regrid STATE OUT | sigma STATE... | walk OUTDIR [STATE...] --to=D".into()),
+        _ => Err("rtshoot resid STATE | newton STATE OUT | regrid STATE OUT | convert STATE OUT --vars=W|w | mirror STATE OUT | sigma STATE... | walk OUTDIR [STATE...] --to=D".into()),
     }
 }
 

@@ -3,7 +3,7 @@ our own solutions mapped into RT's gauge (gg_to_rt.py), and read back.
 
     python3 solver/rt/rt_shoot.py from_rt STATE.npz OUT.rts [--M=48] [--nodes=0.1,0.2,...]
     python3 solver/rt/rt_shoot.py from_gg PROFILE.npz OUT.rts [--M=48] [--nodes=...]     (gg_to_rt.py profile's file)
-    python3 solver/rt/rt_shoot.py regrid IN.rts OUT.rts [--M=64] [--nodes=0.05,0.1,...] [--bar=1e-7]
+    python3 solver/rt/rt_shoot.py regrid IN.rts OUT.rts [--M=64] [--nodes=0.05,0.1,...] [--bar=1e-7] [--vars=W]
                                                                   (another number of t points, other nodes, or both)
     python3 solver/rt/rt_shoot.py info IN.rts
 
@@ -43,16 +43,18 @@ def fourier(f, t, anti):
     return (np.exp(1j * np.outer(t, k)) @ G.reshape(N + 1, -1)).real.reshape((len(t),) + f.shape[1:])
 
 
-def write(path, D, M, nodes, parts):
+def write(path, D, M, nodes, parts, wvars=False):
+    """wvars: the file holds W = eps w and eps (`vars W`, line `eps`), D being eps then"""
     lo = 0.0
     with open(path, "w") as o:
-        o.write(f"rtshoot 1\nD {D!r} {lo!r}\nM {M}\nnodes {' '.join(repr(float(v)) for v in nodes)}\n")
+        o.write(f"rtshoot 1\n{'vars W' + chr(10) + 'eps' if wvars else 'D'} {D!r} {lo!r}\nM {M}\nnodes {' '.join(repr(float(v)) for v in nodes)}\n")
         o.write(f"parts {len(parts)}\nn {len(parts[0])}\n")
         for row in zip(*parts):
             o.write(" ".join(struct.pack(">d", float(v)).hex() for v in row) + "\n")
 
 
-def read(path):
+def read(path, W=False):
+    """(header, parts). A file in W and eps is refused unless W=True, and then has `eps` and no `D`."""
     head, z = {}, []
     with open(path) as f:
         assert f.readline().strip() == "rtshoot 1", path
@@ -61,10 +63,17 @@ def read(path):
             if w[0] == "n":
                 head["n"] = int(w[1])
                 break
-            head[w[0]] = [float(v) for v in w[1:]]
+            head[w[0]] = [float(v) if w[0] != "vars" else v for v in w[1:]]
         for line in f:
             z.append([struct.unpack(">d", bytes.fromhex(v))[0] for v in line.split()])
-    return dict(D=head["D"][0], M=int(head["M"][0]), nodes=head["nodes"]), np.array(z).T
+    wv = head.get("vars", ["w"])[0] == "W"
+    if wv != ("eps" in head) or wv == ("D" in head):
+        sys.exit(f"{path}: the variables and the parameter line do not go together")
+    if wv and not W:
+        sys.exit(f"{path}: a state in W = eps w and eps (vars W); this reader takes w and D (read(path, W=True))")
+    out = dict(M=int(head["M"][0]), nodes=head["nodes"], wvars=wv)
+    out.update(eps=head["eps"][0]) if wv else out.update(D=head["D"][0])
+    return out, np.array(z).T
 
 
 def from_fields(rt, z, M, nodes):
@@ -143,16 +152,16 @@ def main():
         print(f"  inversion error {err:.1e}, collocated residual {np.abs(rt.residual(z)[0]).max():.1e}")
         write(pos[2], g.D, M, nodes, [from_fields(rt, z, M, nodes)])
     elif pos[0] == "regrid":
-        h, z = read(pos[1])
+        h, z = read(pos[1], W="W" in kw.get("vars", ""))
         M2 = int(kw.get("M", h["M"]))
         if "nodes" in kw:
             z = move_nodes(h, z, nodes, float(kw.get("bar", 1e-7)), kw.get("mutate"))
             if z is None:
                 sys.exit(1)
             h["nodes"] = nodes
-        write(pos[2], h["D"], M2, h["nodes"], z if M2 == h["M"] else [regrid(z[0], h["M"], M2, len(h["nodes"]))])
+        write(pos[2], h.get("eps", h.get("D")), M2, h["nodes"], z if M2 == h["M"] else [regrid(z[0], h["M"], M2, len(h["nodes"]))], h["wvars"])
     elif pos[0] == "info":
-        h, z = read(pos[1])
+        h, z = read(pos[1], W=True)
         s = z.sum(axis=0)
         M = h["M"]
         print(h, "parts", len(z), "mu", s[-1], "Delta", 4 * np.pi * s[-1] + 2 * np.pi * s[M:2 * M].mean())
