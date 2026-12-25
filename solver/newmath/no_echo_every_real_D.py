@@ -747,8 +747,18 @@ def lemma():
     pi = arb.pi()
     v = (pi - 1) / (2 * pi)
     ok &= bool((1 - v + arb(-1).exp() + pi * v * (1 - v)) / 2 <= F0)
-    return ok, "lemma: R = %s, |a| <= %.4f, |c| <= %.4f above and %.4f below, Re (1+e)^-2 >= %.4f, derivative %.4f" % (
-        R.str(3, radius=False), float(a), float(cu), float(cd), float(low), float(deriv))
+    # rows of the center's solution pass the bottom line n pi/2 < |Im omega| <= X when n < 2 X/pi. At Re omega >= XS
+    # it is still the branch |zeta| <= 1/2 of zeta = exp(zeta - 1 - 2 m^2 omega), where the same two bounds hold
+    m2 = pi / (2 * X)
+    zeta = (-arb("0.5") - 2 * XS * m2).exp()
+    zeta = (zeta - 1 - 2 * XS * m2).exp()
+    size = 4 * (1 - zeta) * (1 - zeta)                         # n |z|^2 is at least this, n >= 4
+    a_far, c_far = zeta / size, 2 * zeta / size + 1 / size
+    ok &= bool(a_far <= a) and bool(c_far <= cd)
+    return ok, ("lemma: R = %s, |a| <= %.4f, |c| <= %.4f above and %.4f below, Re (1+e)^-2 >= %.4f, derivative %.4f; "
+                "past the bottom line |zeta| <= %.4f, |a| <= %.4f, |c| <= %.4f" % (
+                    R.str(3, radius=False), float(a), float(cu), float(cd), float(low), float(deriv), float(zeta),
+                    float(a_far), float(c_far)))
 
 
 def exact4():

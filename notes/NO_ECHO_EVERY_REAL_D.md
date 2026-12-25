@@ -52,6 +52,12 @@ as |ω| ≥ 20.
 separate going right and must be equal. One exists: start at e(X + iy) = 0 and let X → ∞. On each side of the slit it is
 the solution of the other note: the center's e tends to 0 as ζ → 0, and the cone's |e| = |a h| ≤ 1.5 |a| there.
 
+**Past the bottom line.** For n \< 42/π the center's strip is less than 21 high, and a strip of rows below may reach
+past its bottom line. The rows then follow the analytic continuation of f_c, and start it at Re ω = 22. There, for every
+Im ω, take the root of ζ = e^(ζ − 1 − 2m²ω) with |ζ| ≤ 1/2. Here 2m² Re ω \> 3.28, so |ζ| \< 0.015, |a| =
+|ζ|/(n|1 − ζ|²) \< 0.004 and |c| ≤ 2|a| + 1/(n|1 − ζ|²) \< 0.265, within the bounds above. So the barrier's solution
+exists and is analytic on the whole half plane Re ω ≥ 22. It is f_c inside the strip, so it is f_c's continuation.
+
 So each solution is known to be regular, with |e| ≤ 0.12, on |ω| ≥ 20 wherever a horizontal line from Re ω = +∞ reaches.
 It remains to treat |Re ω| ≤ 21, |Im ω| ≤ 21, and then to go on to the left from Re ω = −21.
 
