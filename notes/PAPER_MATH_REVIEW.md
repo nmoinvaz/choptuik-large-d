@@ -109,3 +109,108 @@ u^j tends to 0 as j grows for every e > 0 and is 1 at e = 0. F and K(lambda) are
 Corollary 6. Text for line 545: "In each range x_0, V and F are continuous in e, so the zero is. (At e = 0 the operator H
 is not continuous in norm. It enters F only through IH and in terms with a factor e, and ||I(1-H)|| <= rho e_1.)" and at
 line 642 "and so is K(lambda) in norm, for the same reason".
+
+## B. More claimed than run or shown
+
+**9. Line 403, "compares every number printed here with the file it comes from". B.** `check_paper.py` covers numbers with
+three or more digits. Several of them it compares with a sentence or a table row of a note, not with a program's output:
+the runs at D = infinity (line 509) and for the second solution (line 511), Theorem 9, the 225 of finding 3 and
+"to +-4.7e-20". That is how the 225 passed. I ran it: exit 0, 47 lines ok, all nine mutations exit 1. Text:
+
+```latex
+\file{paper/math/check\_paper.py} compares every printed number of three or more digits with the stored output or, for the
+runs at $D=\infty$ and Theorem~\ref{th:trunc}, with the note that records it.
+```
+
+**10. Lines 97-102, "In none of them did we find an existence proof for a range of dimensions". B and C, not true.** Cadiot,
+Ionescu and Palasek write in their abstract: "for p = 3 we construct blow-up solutions in all dimensions d >= 9, for p = 5
+we treat all dimensions d >= 7, while for p = 7 we treat all dimensions d >= 6". They find the profiles for (d,p) = (9,3),
+(7,5) and (6,7) and add variables on which the solution does not depend. Glogic, Hilditch and Wallauch (arXiv:2512.16623,
+cited there) construct "for every dimension d >= 1, a countable family of discretely self-similar blowup solutions" of a
+wave-map-type equation and prove their stability "with precise co-dimension determined by the unstable spectrum". Nearest in the
+field equations is Cicortas and Kehle, Arch. Ration. Mech. Anal. 250, 37 (2026), arXiv:2412.09540. They construct echoing
+solutions of the same Einstein-scalar system in the region outside the past light cone, smooth on the cone. They leave open the
+interior fill-in. The paper has the inside and not the outside, so the reader needs this reference, also at line 377. I read the
+abstracts of the last two, not the papers. Text for lines 97-102:
+
+```latex
+We compared these statements with the closest works we found. Reiterer and Trubowitz~\cite{ReitererTrubowitz2019} treat
+$D=4$. For the same field equations Cicortas and Kehle~\cite{CicortasKehle2026} construct echoing solutions outside the past
+light cone, smooth on it, with a small mass ratio. They leave the inside open. For nonlinear wave equations there is more.
+Glogi\'c, Hilditch and Wallauch~\cite{GlogicHilditchWallauch2025} construct echoing solutions of a wave-map-type equation in
+every dimension and count their unstable directions. Cadiot, Ionescu and Palasek~\cite{CadiotIonescuPalasek2026} prove that
+echoing profiles exist for three pairs of dimension and power, with a contraction in Fourier--Chebyshev coefficients, and
+deduce blow-up in every higher dimension. The works on collapse at large $D$ are formal or numerical, among them Clark and
+Pimentel's on continuously self-similar scalar and fluid collapse~\cite{ClarkPimentel2025,ClarkPimentel2026}. In none of
+these works did we find, for gravitational collapse, an existence proof for a range of dimensions or for the limit, a proved
+count of modes for the echoing solution, or a second echoing solution.
+```
+
+**11. Line 393 and Table IV, what rests on one program. B.** The text names only 200 <= D <= 240.1. Theorem 4 for D >= 2002
+rests on one program too, `mode_box.py`. The "reviewer's checks" are a count in double precision at three values of e
+(`A_all_modes_box_review.md` section 8), which is not a second certificate. I found no second certified program for the
+count at D = infinity either. Table IV should name the files behind "reviewer's program" and "reviewer's checks":
+`review_cone_range.py`, `mode_box_review.py`, `trunc_review2_check.py`. It should have a row "Corollary 6, by hand", and the
+second program for Eq. (1) is now `solver/newmath/paper_review_math_rate.py`. Text for line 393:
+
+```latex
+\item \emph{One program only.} The branch between $D=200$ and $240.1$ and the mode count of Theorem~\ref{th:modes} rest on
+one program each. For the count, a separate program in ordinary double precision finds the same numbers at three $D$.
+```
+
+**12. Lines 243-244, gamma tends to 1/2. C, no credit.** The value is not new. Rozali and Way get 1/2 for scalar stars at
+large D and say that "studies of critical collapse in higher dimensions suggest that gamma -> 1/2 in the large D limit".
+The numbers they point to are those of Bland et al. The second Ecker paper's fit is also only half quoted at line 67: it is
+"Delta = 1.6439 + 10.37/D - O(1/D^2)", so the 10.3753 of Eq. (1) has a numerical forerunner. Texts:
+
+```latex
+% line 67
+and found numerically, up to $D=200$, the fit $\Delta\approx1.6439+10.37/D$~\cite{EckerEckerGrumiller2026b}.
+% after line 244
+Numerical work in up to 14 dimensions had pointed to this value~\cite{BlandEtAl2005,SorkinOren2005}, and Rozali and Way found
+it for scalar stars at large $D$, without a link to the echoing solution~\cite{RozaliWay2018}.
+```
+
+References, checked at Crossref: J. Bland, B. Preston, M. Becker, G. Kunstatter and V. Husain, Class. Quantum Grav. 22, 5355
+(2005), arXiv:gr-qc/0507088; E. Sorkin and Y. Oren, Phys. Rev. D 71, 124005 (2005), arXiv:hep-th/0502034. (Sorkin and Oren
+themselves read a maximum of gamma near D = 11 to 13 from their data, so cite them for the numbers, not for the limit.)
+
+**13. Lines 42-44, "exactly one growing mode ... apart from the two shifts of the coordinates". B.** The mode lambda = 0 comes
+from rescaling t and r. It is not a shift, and by line 226 it does not grow. Text: "For $D\ge2002$ the solution has, besides
+the shift of time, exactly one growing spherical mode that is analytic up to and across the past light cone. Its rate tends
+to $2$, so the critical exponent, defined as the inverse of this rate, tends to $1/2$."
+
+**14. Lines 373-374, "nothing between. The range 4 < D < 200 is open". B, two sentences that disagree.** D = 175 and 150 lie in
+that range, and 3 < D < 4 is open too. Text: "For $3<D<200$ there is a proof only at $D=4$ \cite{ReitererTrubowitz2019} and,
+by one program, at $D=150$ and $175$. The computed solution continues there without a gap."
+
+**15. Lines 153 and 261, "an explicit ball". B.** The reader cannot find the ball. The paper never says where the centers are.
+`data/nk_box1.json` to `nk_box4.json` hold the polynomial of omega but not that of Y. The full centers lie in the raw-data
+repository, which the paper does not cite, in five folders (the header of `paper_review_math_joins.py` lists them). Text, in
+Appendix G: "The centers, as polynomials in $e$, are the files \file{...} of Ref.~\cite{rawdata}", with their hashes.
+
+**16. Line 216, "the solution contains the past light cone of its singular point". B, one step short.** Lemma 12 gives a
+periodic ray with 1 <= x <= m. It does not say that this ray is the past light cone, since there could be several. One more
+sentence closes it. Text after the proof of Lemma 12:
+
+```latex
+A ray with $x>m$ has $\omega x'\ge x-m$. So $x-m$ grows at least like $1/|t|$, and the ray leaves $\Omega$ before $t=0$. A ray
+with $x<1$ falls to the center before $t=0$. So all rays in $\Omega$ that reach $t=r=0$ stay in $1\le x\le m$. The outermost
+of them is again periodic, and it is the past light cone of that point.
+```
+
+**17. Lines 365-367, "The scheme goes back to Lanford". C.** Lanford is right for the contraction with an approximate inverse and a
+computer. A whole interval of a parameter at once, in weighted l^1 spaces of coefficients, with Chebyshev series, has its own
+literature: S. Day, J.-P. Lessard and K. Mischaikow, Validated continuation for equilibria of PDEs, SIAM J. Numer. Anal. 45,
+1398 (2007); J.-P. Lessard and C. Reinhardt, Rigorous numerics for nonlinear differential equations using Chebyshev series,
+SIAM J. Numer. Anal. 52, 1 (2014) (both checked at Crossref, not read). Text to add: "Contractions that are uniform in a
+parameter, in weighted sums of Fourier or Chebyshev coefficients, are an established
+method~\cite{DayLessardMischaikow2007,LessardReinhardt2014}."
+
+**18. Lines 399-402, the hypotheses of the Lean theorem. B.** The list leaves out three hypotheses of `certificate`: F(e,x) is
+continuous in e at each fixed x, F is differentiable on the balls, and V is the identity plus a finite-rank operator. Table I
+also prints kappa and the radius only, not R. Text: "Its hypotheses are the bounds R, kappa and C on the four ranges, that F is
+differentiable in the ball and continuous in e, that the center and V are continuous in e and V is the identity plus an operator
+of finite rank, and the three distances at the joins." I read the statements: `certificate`, `certificate_inf`, `lemma2`,
+`lemma2_real` and `proposition1` say what the paper says, apart from findings 5 and 18, and none of the three files has a
+`sorry`. I did not build them.
