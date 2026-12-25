@@ -347,3 +347,127 @@ also shorten item 2 of the proof. TIPTEXT
   them for the claims in the table above.
 - **FLINT** is shared by both sets of ball programs.
 - **How large l must be** in Theorem 1, and lambda_0 in Theorem 2: the paper gives no value and I looked for none.
+
+## A shorter item 2 of Proposition E.2
+
+The lemma below replaces the four families of paths and the 32 pieces of eps by a cover at eps = 0. The part to be careful
+with is the first remark in the proof: a bounded edge alone does not exclude a singular point inside.
+
+```latex
+\begin{lemma}\label{lem:sector}
+Let $I=[-0.0317,0.0317]$ and $s_0=96^{1/4}$, the corner $\frac14s^4=24$ of $G$. For $\varepsilon\in I$ let $y_\varepsilon$ be the
+solution of \eqref{eq:short} that $h_1$ gives on the axis near $s_0$. Suppose that there is a number $Y$ such that, for every
+$\varepsilon\in I$,
+\begin{enumerate}
+\item $y_\varepsilon$ continues along the axis from $s_0$ to the tip and from there along the ray to $\frac14s^4=-36$, and
+ $|y_\varepsilon|\le Y$ on this path;
+\item the three outer edges of $G$ lie where $h_1$ is defined by the contraction, and $|s/(1+Ah_1)|\le Y$ on them;
+\end{enumerate}
+and that $y_0$ has no singular point in $G$. Then no $y_\varepsilon$, $\varepsilon\in I$, has a singular point in $G$. So the
+solution that leaves the tip along the ray is $h_1$ where the ray leaves $G$.
+\end{lemma}
+\begin{proof}
+On $G$ one has $|\varepsilon s^2|<0.42$, so the right side of \eqref{eq:short} is analytic near $G$ for every bounded $y$. By
+Picard's theorem there is a $\rho>0$, free of $\varepsilon$, such that a solution with $|y(s_1)|\le Y$ at a point $s_1$ of $G$ is
+analytic and at most $2Y$ in modulus on $|s-s_1|<\rho$. Take $\rho$ so small that the $\rho$-neighborhood $G_\rho$ of $G$ has no
+hole. Let $E$ be the set of all $\varepsilon\in I$ for which $y_\varepsilon$ is analytic on $G$.
+
+\emph{A bound inside.} Let $\varepsilon\in E$. On the axis and on the ray $|y_\varepsilon|\le Y$ by (1). Along the outer edges
+$y_\varepsilon$ and $s/(1+Ah_1)$ solve the same equation and agree at $s_0$, so they agree, and $|y_\varepsilon|\le Y$ by (2). So
+$|y_\varepsilon|\le Y$ on the whole edge of $G$, and by the maximum principle on $G$. The maximum principle needs
+$\varepsilon\in E$: a function with a pole in $G$ can be bounded on the edge. What the bound excludes is that a singular point
+enters $G$ while $\varepsilon$ moves, because $y_\varepsilon$ would have to become large inside before.
+
+\emph{$E$ is closed.} Let $\varepsilon_k\in E$ tend to $\varepsilon$. The $y_{\varepsilon_k}$ are analytic on $G_\rho$ and at most $2Y$. By
+Montel's theorem a subsequence converges, locally uniformly, to a solution of \eqref{eq:short} for $\varepsilon$. Its value at $s_0$
+is $y_\varepsilon(s_0)$, since the solution of \eqref{eq:contraction} is continuous in $\varepsilon$. So it is $y_\varepsilon$, and
+$\varepsilon\in E$.
+
+\emph{$E$ is open} in $I$, because solutions depend continuously on $\varepsilon$ and on the value at $s_0$ along all paths of
+bounded length in $G$, and $G$ has no hole. Since $0\in E$ and $I$ is connected, $E=I$. On the ray and on the edge $x=-36$ there
+is then one function, which is the last claim.
+\end{proof}
+```
+
+What a program has to prove for it, and what mine finds:
+
+| hypothesis | value |
+|---|---|
+| (1) both solutions on axis and ray, 128 pieces of 0 <= eps <= 0.0317 (eps and -eps by the symmetry) | Y = 4.49 |
+| (2) on the edges Re omega >= 16, or Im omega >= 16, or Re omega - Im omega <= -16 sqrt 2 | holds, 24 pieces of I |
+| (2) size on the edges: abs(s) <= 3.61, abs(s^4) >= 88, abs(A h) <= 0.021 | at most 3.69 |
+| y_0 has no singular point in G | SECTORCOVER |
+
+Item 1 of the paper's proof already gives (1). So only the last line is new work, at one value of eps.
+
+## Second reading: the corrected draft 0e025f07b
+
+I read the changed places only. *Yes* means that the new text is right as it stands.
+
+| finding or change | verdict |
+|---|---|
+| 1 Table 1; 2 abstract; 3 constants 9.10, 24.58, 84.5, 0.3067, 0.5752 | yes |
+| 4 Figure 2, caption | yes; the axis label is still C(N), diff A |
+| 5 b = 0.9103; 6 bounds 2.250 and 1.384 | yes (2.249 would do: the largest value is 2.248769) |
+| 7, 8 Appendix C, items 2 and 3 | yes |
+| 9 equation (3.4) and Lemma E.1; 10 f_1 for every n | yes; "above the slit" should be "on Omega_1", diff B |
+| 11 Theta = pi/4; 13 Step 7; 14 abstract | yes |
+| 12 edges of G | **no**, diff C |
+| 15 to 18 Section 6, rate 1, rows 0 to 4 | yes; "the referee's program" is not introduced, see the last section |
+| 20 to 24 earlier work and references | yes |
+| 25, 26, 28, 29 | yes |
+| 27 Remark D.3 | yes; "The cone is zeta = 0" is now said twice |
+| Theorem 3(b): the set lies between 6 and 998 | yes, with one sentence missing in the proof, diff D |
+| "it holds no integer" (after Theorem 3) | yes, by Theorem 1, and so computer-assisted. Say so |
+| 17 zeros of S(n) up to D = 42, none in the set (Section 5) | yes, by my own code: 17 zeros for 4 < n <= 40, and at each the two solutions at k = 1 differ |
+| Appendix F, item 4: M >= 128 + pi n/2 | yes |
+| Appendix F, item 4: abs(h_c + 1) <= exp(Re(omega - omega_b))/4 + C/d | yes |
+| "all 996 cases were run again" (Section 6) | not shown: `no_echo_whole_D.csv` was last committed before the correction. The new terms are too small to change its three decimals |
+| page 7 holds seven lines, page 15 half a list | the page break before Appendix A costs a page |
+
+**Why item 4 is right.** Left of omega_b the integral equation reads e(omega) = e(omega_b) e^(omega - omega_b) + the
+integral of e^(omega - s) b, with |b| <= 34/d. That gives the second condition. The rate of delta that is left out is at most
+C/d (|h_c + 1| + |h_1 + 1| + 1/d). The first part of |h_c + 1| has a bounded integral, since the exponential does. The rest is
+C/d^2, whose integral over a path of length of order L is bounded, since d is at least the smaller of |omega| and pi L/2.
+For h_1 the estimate of Step 2 needs |y| <= |x| and x <= -2M, and on the bottom line |y| = pi n/2. This is what
+M >= 128 + pi n/2 is for. The upright part lies in the region of item 3 as soon as 4M >= |Re omega_b| + pi n/2, which can
+be met because omega_b is chosen first and does not depend on kappa.
+
+**Diff A**, `plot_rough_part.py`, the label of the vertical axis:
+
+```diff
+-"C(N), coefficient of the term that is not smooth"
++"(solution − analytic curve) / wᴺ, at a small w"
+```
+
+**Diff B:**
+
+```diff
+-It exists for every $n>1$, since Lemma~\ref{lem:koebe} holds with $d=|\omega|$ above the slit (Appendix~\ref{app:real}, item 1).
++It exists for every $n>1$, since Lemma~\ref{lem:koebe} holds with $d=|\omega|$ on $\Omega_1$ (Appendix~\ref{app:real}, item 1).
+```
+
+**Diff C.** The new sentence puts all three edges, the axis and the ray where Re omega - Im omega <= -16 sqrt 2. That holds for
+the edge x = -36 and the ray only. The edge x = 24 and the axis lie where Re omega >= 16 (at least 19.9), and the edge
+y = 22 where Im omega >= 16 (at least 17.0) or left of the diagonal. My diff was missing in the first reading, so this is
+the sentence:
+
+```diff
+-$0\le y\le22$. (These $x$ and $y$ belong to $\frac14s^4$, not to $\omega$.) Its three outer edges, and the axis and the ray beyond
+-it, lie where $\re\omega-\im\omega\le-16\sqrt2$, and the contraction of Step 2 needs no more than that. Four families of paths
++$0\le y\le22$. (These $x$ and $y$ belong to $\frac14s^4$, not to $\omega$.) On its three outer edges, and on the axis and the ray
++beyond it, $\im\omega\ge16$, or $\im\omega\ge0$ and $\re\omega\ge16$, or $\re\omega-\im\omega\le-16\sqrt2$. The contraction of Step 2 needs
++no more than that, since its path then keeps $|\omega|\ge16$. Four families of paths
+```
+
+**Diff D**, the end of Appendix F, item 5:
+
+```diff
+- tip, where the two solutions differ. So there is no exception with $n\ge996$.\qed
++ tip, where the two solutions differ. So there is no exception with $n\ge996$. There is none with $n\le4$ by part (a) and
++ Proposition~\ref{prop:late}.\qed
+```
+
+## A sentence for Section 6
+
+SECTIONSIX
