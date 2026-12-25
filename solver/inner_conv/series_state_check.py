@@ -187,8 +187,6 @@ def fields(st, Jx, Lc=None, Mz=None, Jz=None, e=None, mutate=None):
     two = 2 if mutate == "product" else 1
     for j in range(Jx + 1):
         W.p[j] = conv(c, Y, j, W.K)
-        if two == 2:
-            W.p[j] = W.p[j] * 2 - conv(c, Y, j, W.K, 0, 0)
         if j >= 1 and j - 1 <= Jz and st.Z is None:
             i = j - 1
             rhs = W.p[j] * (j)
@@ -221,14 +219,14 @@ def fields(st, Jx, Lc=None, Mz=None, Jz=None, e=None, mutate=None):
         if j < Jx:
             if al:
                 # (j+1) c_{j+1} = 2j c_j - (j-1) c_{j-1} + (a/4) (c Y^2)_j
-                rhs = conv(c, Y2, j, Lc) * (a / 4)
+                rhs = conv(c, Y2, j, Lc) * (a / 4) * two
                 if j >= 1:
                     rhs += c.p[j] * (2 * j)
                 if j >= 2:
                     rhs -= c.p[j - 1] * (j - 1)
                 c.p[j + 1] = rhs * (A(1) / (j + 1))
             else:
-                c.p[j + 1] = conv(c, E, j, Lc) * (A(1) / (2 * (j + 1)))
+                c.p[j + 1] = conv(c, E, j, Lc) * two * (A(1) / (2 * (j + 1)))
     return {"Y": Y, "c": c, "W": W, "Z": Z, "E": E, "Lc": Lc, "Mz": Mz, "Jz": Jz, "Jx": Jx}
 
 
@@ -779,10 +777,19 @@ def field_check(st, D, tol, extra=40, mutate=None):
     R = radius(st)
     h = arb("1e-30")
     if D is None:
-        um = R / 3
-        pts = [(arb(math.sqrt(um) * s), arb(t)) for s in (0.05, 0.3, 0.6, 0.85, 1.0) for t in (0.1, 1.3, 2.9, 4.4)]
-        worst = check_inf(st, f, pts, h)
-        out = dict(worst, radius=R, u_max=um)
+        out = {"radius": R}
+        worst = {"eq_y": 0.0, "eq_sigma": 0.0, "eq_c": 0.0}
+        # R is in the state's variable; the points go to a quarter, a half and three quarters of it
+        for part in (0.25, 0.5, 0.75):
+            top = part * min(R, 1.0) if st.a is not None else part * R
+            um = top if st.a is None else float(st.a.mid()) * top / (1 - top)
+            pts = [(arb(math.sqrt(um) * s), arb(t)) for s in (0.05, 0.3, 0.6, 0.85, 1.0) for t in (0.1, 1.3, 2.9, 4.4)]
+            here = check_inf(st, f, pts, h)
+            out[f"u_{part}"] = um
+            out.update({f"{k}_{part}": v for k, v in here.items()})
+            if part == 0.25:
+                worst = here
+        out.update(worst)
     else:
         n = int(D) - 2
         e = 1 / arb(n)
