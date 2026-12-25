@@ -1,15 +1,7 @@
 # Referee's report on paper/echofree (draft of December 2026)
 
-> **Still missing (2026-12-25, 20:06 UTC).** Three runs on dh610-fedora, in `~/Source/out-paperrev/`, are not finished.
-> Until they are, the second program for D >= 998 is confirmed on the ray and for the constants only, not for the sector.
->
-> | what | log | must end with | fills |
-> |---|---|---|---|
-> | the discs that cover G at eps = 0 | `tip_sector.log` (unit `paperrev-tip2`) | EXIT 0, "the discs cover G (0 of ...)" | TIPSTATUS, SECTORCOVER, TIPTEXT |
-> | control: a pole put into G | `ctl_pole.log` (unit `paperrev-ctl`) | EXIT 1 | TIPTEXT |
-> | control: five neighboring rows of discs left out | `ctl_gap.log` (unit `paperrev-ctl`, second) | EXIT 1 | TIPTEXT |
->
-> The sentence for Section 6 (SECTIONSIX) depends on the first. The balls for n = 5 to 1000 are complete.
+> One control is still running on dh610-fedora: the cover with five neighboring rows of discs left out. It must end with
+> EXIT 1 (`~/Source/out-paperrev/ctl_gap.log`, GAPSTATUS below). The cover itself is complete.
 
 Read: `paper/echofree/main.tex` at fcd0d272d, 772 lines, 13 pages, before any note or program it rests on. Line
 numbers are those of that file. The paper was not edited. Every formula was derived again and every number computed
@@ -316,7 +308,7 @@ much smaller than the other labels.
 | Theorem 1, D = 4, 5 | proved as written | hand; exact R_l |
 | Theorem 1, D = 6 | proved as written | hand |
 | Theorem 1, 7 <= D <= 1002 | proved with a fix (6, 7) | own ball program, every n from 5 to 1000 |
-| Theorem 1, D >= 998 | proved with a fix (3, 11, 12) | own ball program, TIPSTATUS |
+| Theorem 1, D >= 998 | proved with a fix (3, 11, 12) | own ball program: ray, sector and constants |
 | Theorem 2 | proved with a fix (13) | hand |
 | Theorem 3(a) | proved with a fix (25) | hand; symbolic |
 | Theorem 3(b), all but D >= 998 | proved with a fix (10) | hand |
@@ -363,7 +355,10 @@ but counts the products by labels, one by one, and compares a_1 to a_14 with exa
 remainder. For the sector it needs one value of eps only: the solution is bounded on the edge of G for every eps in
 [-0.0317, 0.0317], by the ray, the axis and the contraction. By the maximum principle it is bounded inside, so the eps
 without a singular point form a closed set. The set is also open. So it is enough to cover G at eps = 0. This would
-also shorten item 2 of the proof. TIPTEXT
+also shorten item 2 of the proof. The cover closes: from the tip, 50811 discs on 233 rays, each with a Picard bound at 420
+bits, leave none of the 1369 boxes of G uncovered (19 minutes of one core, dh610). Controls that exit 1: `--mutate sign` on
+the ray, `--mutate rate` in the constants, `--mutate pole` (a pole put at |s| = 2.5, arg s = pi/8: 210 boxes uncovered), and
+`--mutate gap` (five neighboring rows left out): GAPSTATUS. Leaving out one row makes no hole, since the discs overlap.
 
 ## Not checked
 
@@ -433,7 +428,7 @@ What a program has to prove for it, and what mine finds:
 | (1) both solutions on axis and ray, 128 pieces of 0 <= eps <= 0.0317 (eps and -eps by the symmetry) | Y = 4.49 |
 | (2) on the edges Re omega >= 16, or Im omega >= 16, or Re omega - Im omega <= -16 sqrt 2 | holds, 24 pieces of I |
 | (2) size on the edges: abs(s) <= 3.61, abs(s^4) >= 88, abs(A h) <= 0.021 | at most 3.69 |
-| y_0 has no singular point in G | SECTORCOVER |
+| y_0 has no singular point in G | proved: 50811 discs on 233 rays, 0 of 1369 boxes of G uncovered |
 
 Item 1 of the paper's proof already gives (1). So only the last line is new work, at one value of eps.
 
@@ -518,7 +513,7 @@ Diffs A to D are in the source as I wrote them. Three things are left, none in t
 
 ## A sentence for Section 6
 
-SECTIONSIX: a draft, to be used only if the cover above ends with EXIT 0:
+The cover ended with EXIT 0, so this can be used as it stands:
 
 ```latex
 \item \emph{A second pair of programs.} A referee, another agent, derived the formulas again and wrote two programs of its own
