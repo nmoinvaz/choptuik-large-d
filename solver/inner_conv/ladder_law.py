@@ -11,7 +11,7 @@ W = -int C^2/(4 s^2) ds, and the two zigzags can cancel in its first harmonic on
     ladder_law.py centers DIR         read s1..s4.json and s5..s7.npz of DIR and write data/ladder_law_centers.csv
     ladder_law.py table               the fit of the separable solution, k, gR and gI for n = 1 to 7
     ladder_law.py forecast [--write]  solution 7 from those below it, then 8 and 9; --write saves data/ladder_law_forecast.csv
-    ladder_law.py far [--write]       n = 12 to 40 from solutions 1 to 7 alone: gR and gI linear in ln omega and ln|s1/s0|, against plain polynomials
+    ladder_law.py far [--write]       n = 12 to 40 from solutions 1 to 7 alone: gR and gI linear in ln omega and ln|s1/s0|, against plain polynomials; --write saves data/ladder_law_far_forecast.csv
     ladder_law.py check [--mutate=action|shape|index]   exit 1 when a check fails; each mutation must fail"""
 import csv
 import json
