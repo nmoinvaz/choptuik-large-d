@@ -4,6 +4,7 @@
     python3 solver/rt/rt_low_end.py [TABLE.csv] [--M=128] [--below=0.0027]     solver/rt/rt_low_end.csv by default
     python3 solver/rt/rt_low_end.py --exact [--M=192]                          from the exact slopes alone
     python3 solver/rt/rt_low_end.py --selftest                                 planted curves and a control
+    python3 solver/rt/rt_low_end.py --plot[=FILE.svg]                          Delta against D - 3, solver/rt/rt_low_end.svg by default
 
 No law is fitted. eps(Delta) is differentiated twice through the 7, 9 and 11 nearest solved points; the spread is that of
 the three. With --exact g is the slope that rtshoot forms at each point, and Q comes from ln|g| through the 3, 4 and 5
@@ -24,6 +25,7 @@ import sys
 from mpmath import mp, mpf
 
 mp.dps = 40
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def slopes(X, Y, x, n):
@@ -108,12 +110,47 @@ def selftest():
     return bad
 
 
+def plot(path, dest):
+    """Delta of the first solution against D - 3 from data/rt_values.csv and, at 192 points and more, from the table; prints what it draws"""
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
+    from data_graphs import INK_SOFT, SERIES, Svg, axes, callout, caption, footnote, host_specs, legend, marker
+    best = {}
+    for r in csv.DictReader(open(os.path.join(HERE, "data", "rt_values.csv"))):
+        if r["solution"] == "1" and int(r["M"]) >= 64 and mpf(r["D"]) <= 4:
+            best.setdefault(round(mpf(r["D_solved"]) - 3, 12), []).append((int(r["M"]), mpf(r["Delta"])))
+    for r in csv.DictReader(open(path)):
+        if int(r["M"]) >= 192:
+            best.setdefault(round(mpf(r["D"]) - 3, 12), []).append((int(r["M"]), mpf(r["Delta"])))
+    P = sorted((float(x), float(max(v)[1]), max(v)[0]) for x, v in best.items())
+    kinds = [(256, "triangle", SERIES[3]), (192, "circle", SERIES[0]), (128, "square", SERIES[1]), (96, "diamond", SERIES[2]), (64, "cross", SERIES[4])]
+    svg, x0, w, h = Svg(860), 78, 740, 380
+    y = caption(svg, 16, 26, "The first solution's echo period as D goes to 3", "Reiterer and Trubowitz's equations. The color says how many points in t the solve had.")
+    legend(svg, x0 + w, y - 4, [(f"{m} points", c) for m, _, c in kinds])
+    y += 16
+    xm, ym = axes(svg, x0, y, w, h, (4e-6, 1.3, "log"), (1.8, 3.6), "D - 3", "echo period", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}")
+    svg.add(f'<path d="M{" L".join(f"{xm(a):.1f},{ym(d):.1f}" for a, d, _ in P)}" fill="none" stroke="{INK_SOFT}" stroke-width="1.2"/>')
+    for a, d, M in sorted(P, key=lambda p: p[2]):
+        shape, color = next((s, c) for m, s, c in kinds if M >= m)
+        marker(svg, shape, xm(a), ym(d), color, f"D {3 + a:.10g}: {d:.10f}, {M} points")
+        print(f"D - 3 = {a:.12g}: Delta {d:.10f}, {M} points")
+    near = [p for p in P if 1e-3 < p[0] < 1.3e-3]
+    low = min(near, key=lambda p: p[1])
+    callout(svg, xm(low[0]), ym(low[1]), "smallest: 1.9170 near D 3.00115", -40, -60)
+    end = max(P[:20], key=lambda p: p[1])
+    callout(svg, xm(end[0]), ym(end[1]), f"last point: {end[1]:.4f} at D {3 + end[0]:.8g}", 40, -34)
+    out = footnote(svg, ["solver/rt/data/rt_values.csv, rt_low_end.csv"], host_specs(), [], y + h + 44, "https://github.com/nmoinvaz/choptuik-large-d")
+    with open(dest, "w") as f:
+        f.write(svg.finish(out))
+
+
 def main():
     kw = dict(a[2:].split("=") for a in sys.argv[1:] if a.startswith("--") and "=" in a)
     if "--selftest" in sys.argv:
         sys.exit(1 if selftest() else 0)
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    path = args[0] if args else os.path.join(os.path.dirname(os.path.abspath(__file__)), "rt_low_end.csv")
+    path = args[0] if args else os.path.join(HERE, "rt_low_end.csv")
+    if "--plot" in sys.argv or "plot" in kw:
+        return plot(path, kw.get("plot", os.path.join(HERE, "rt_low_end.svg")))
     T = [r for r in csv.DictReader(open(path)) if r["M"] == kw.get("M", "128")]
     if "--exact" in sys.argv:
         E = [(mp.sqrt(mpf(r["D"]) - 3), mpf(r["Delta"]), -mpf(r["deps_dDelta"])) for r in T if r["deps_dDelta"]]

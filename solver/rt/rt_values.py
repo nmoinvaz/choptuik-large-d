@@ -6,7 +6,7 @@
 The solver does not impose RT's constraint, so a root of its equations need not solve Einstein's. A row whose constraint exceeds 1e-3
 is a false root: collect prints it and leaves it out (--mutate=keep writes it), and check fails on one.
 
-LOG is a log of rtshoot, or the walk.csv of a walk in sqrt(D - 3).
+LOG is a log of rtshoot, the walk.csv of a walk in sqrt(D - 3), or rt_low_end.csv, whose rows at 192 points and more are read.
 
 SOLUTION is 1 or 2, as in notes/SECOND_SOLUTION.md. Rows are kept by (solution, D, M); a later log replaces an earlier row.
 The known values: hp/data/delta_all.csv for the first solution; for the second a file with the columns D, Delta, from (--known).
@@ -72,10 +72,20 @@ def read_eps(sol, path):
             before = now
 
 
+def read_low_end(sol, path):
+    """rt_low_end.csv (rt_low_end.py). Its rows at 128 points are left to the walk's own log"""
+    with open(path, newline="") as f:
+        for r in csv.DictReader(f):
+            if int(r["M"]) >= 192:
+                yield dict(solution=sol, **place(r["D"]), M=int(r["M"]), Delta=r["Delta"], constraint=r["constraint"], top_harmonics=r["top"], seconds=r["seconds"])
+
+
 def read(sol, path):
     with open(path) as f:
-        if f.readline().startswith("eps,D,M,"):
-            yield from read_eps(sol, path)
+        head = f.readline()
+    for start, reader in (("eps,D,M,", read_eps), ("M,eps,D,", read_low_end)):
+        if head.startswith(start):
+            yield from reader(sol, path)
             return
     secs = size = D = at = bounds = eps = None
     for line in open(path):

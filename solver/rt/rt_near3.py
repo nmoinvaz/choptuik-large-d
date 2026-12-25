@@ -15,6 +15,9 @@ A law's score is the geometric mean of its misses at n = 7, 8, 9, since a single
 its score is within KEEP times the best one's. The range of the kept laws' limits at n = 7, 8, 9 is a spread over laws and points, not
 an error bar.
 
+The first solution's points below D 3.000009 are left out (LOWEST; --down_to=1:3 takes them in): with them every law misses by 7e-4 and
+puts Delta at s = 0 beyond 1e10 in size. They are in notes/RT_LOW_END.md, and plot draws them.
+
 fit --above leaves out a solution's points below a D. held puts the laws through the points above a D only, forecasts every solved point below it, and says which lie in the kept laws' range
 widened by WIDE. It exits 1 when the nearest one does not (--mutate=shift moves the solved values by 1e-6 and must fail).
 
@@ -34,6 +37,7 @@ from mpmath import cos, exp, lu_solve, log, matrix, mp, mpf, sqrt
 HERE = os.path.dirname(os.path.abspath(__file__))
 KEEP, WIDE = 30, 3
 NS = (5, 6, 7, 8, 9, 10)
+LOWEST = {"1": "3.000009", "2": "3"}
 
 
 def term(k, j=0):
@@ -184,7 +188,9 @@ def main(argv):
     mp.dps = 50
     o = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "") for a in argv if a.startswith("--"))
     path = o.get("values", os.path.join(HERE, "data", "rt_values.csv"))
-    P = {k: points(path, k) for k in "12"}
+    if "down_to" in o:
+        LOWEST.update([o["down_to"].split(":")])
+    P = {k: [p for p in points(path, k) if 3 + p[0] ** 2 > mpf(LOWEST[k])] for k in "12"}
     cmd = next((a for a in argv if not a.startswith("-")), "")
     if cmd == "plot":
         return plot(path, o.get("out", os.path.join(HERE, "rt_near3.svg")))
