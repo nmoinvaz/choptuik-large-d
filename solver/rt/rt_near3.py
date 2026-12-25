@@ -151,18 +151,18 @@ def plot(path, dest):
     sizes = [(192, "circle", SERIES[0]), (128, "square", SERIES[1]), (96, "diamond", SERIES[2]), (0, "triangle", SERIES[3])]
     svg, x0, w, h = Svg(860), 78, 700, 250
     y = caption(svg, 16, 26, "The echo period as D goes to 3", "Reiterer and Trubowitz's equations. The color says how many points in t the solve had.")
-    legend(svg, x0 + w, y - 4, [(t, c) for t, (_, _, c) in zip(("192 points", "128 points", "96 points", "48 or 64"), sizes)])
+    legend(svg, x0 + w, y - 4, [(t, c) for t, (_, _, c) in zip(("192 or more", "128 points", "96 points", "48 or 64"), sizes)])
     y += 16
     for sol, name, lo, hi in (("1", "first solution", 1.8, 3.4), ("2", "second solution", 6.6, 9.4)):
-        xm, ym = axes(svg, x0, y, w, h, (1e-5, 0.5, "log"), (lo, hi), "D - 3" if sol == "2" else f"D - 3 ({name})", f"echo period, {name}", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}")
+        xm, ym = axes(svg, x0, y, w, h, (4e-6, 0.5, "log"), (lo, hi), "D - 3" if sol == "2" else f"D - 3 ({name})", f"echo period, {name}", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}")
         P = sorted((x, d, M) for (k, x), (M, d) in rows.items() if k == sol)
         svg.add(f'<path d="M{" L".join(f"{xm(x):.1f},{ym(d):.1f}" for x, d, _ in P)}" fill="none" stroke="{INK_SOFT}" stroke-width="1.2"/>')
-        last = -99
+        last = -99, 0
         for x, d, M in P:
-            if xm(x) - last >= 6:
+            if abs(xm(x) - last[0]) + abs(ym(d) - last[1]) >= 6:
                 shape, color = next((s, c) for m, s, c in sizes if M >= m)
                 marker(svg, shape, xm(x), ym(d), color, f"D {3 + x:.10g}: {d:.10f}, {M} points")
-                last = xm(x)
+                last = xm(x), ym(d)
         if sol == "1":
             low = min(P, key=lambda p: p[1])
             fit = [(10 ** (-2 + 0.05 * i), 3.88 * 10 ** (0.15 * (-2 + 0.05 * i))) for i in range(34)]

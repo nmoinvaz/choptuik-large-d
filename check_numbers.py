@@ -40,7 +40,7 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "proof/A_M2.md", "proof/D_entire.md", "notes/HARMONY.md", "matter/ELL.md", "proof/A_lemmas_M.md", "notes/LIT_REVIEW.md",
                      "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md", "notes/RT_FORMULATION.md", "proof/A_M.md", "notes/ERR_SCATTER.md", "notes/DINF_WINDOW.md", "notes/FORMULA_REFIT.md", "notes/LADDER_BAND.md",
                      "notes/BIAS.md", "notes/TAYLOR_DISCS.md", "notes/LIT_GAPS_EEG.md", "notes/QUADRATIC_FORMULA.md", "notes/P6_scope.md",
-                     "notes/DINF_FITS.md", "notes/PUBLISHED_WORK.md", "notes/FACTORED_FORM_S.md")}
+                     "notes/DINF_FITS.md", "notes/PUBLISHED_WORK.md", "notes/FACTORED_FORM_S.md", "notes/RT_LOW_END.md")}
 
 # The README's methods, large-D theory and reproduction sections live in these files; a quote checked
 # against "README.md" may sit in any of them.
@@ -5302,11 +5302,13 @@ def rt_low_d(shift="0"):
     poly = lambda d: sum(c * (float(d) - 3) ** (i / 2) for i, c in enumerate(a))  # noqa: E731
     out = [("coefficients of the polynomial read", len(a), 9, 1, [])]
     for d, v, w, key in (("3.02", "2.2033045", "2.2021", Q("3.02")), ("3.01", "2.0645944", "2.0584", Q("3.01")),
-                         ("3.001", "1.9174244", "1.8384", Q("3.001")), ("3.0000097", "2.1856968", "1.7602", low)):
+                         ("3.001", "1.9174244", "1.8384", Q("3.001")), ("3.0000097", "2.1856968", "1.7602", Q("3.000009748481"))):
         out += [(f"Delta at D {d}", float(one[key]), float(v), 1e-7, row(d, v, w)),
                 (f"the polynomial at D {d}", poly(key), float(w), 1e-4, row(d, v, w))]
     m = [("README.md", "Δ has a minimum, 1.917, near D = 3.0011 and rises below it")]
-    return out + [("the lowest D", float(low), 3.0000097, 1e-7, m), ("Delta at the minimum", p(turn), 1.917, 1e-3, m),
+    return out + [("the lowest D", float(low), 3.00000558527, 1e-11, [("notes/RT_LOW_END.md", "to 2.9658 at D 3.0000055852696")]),
+                  ("Delta there", float(one[low]), 2.9658, 1e-4, [("notes/RT_LOW_END.md", "to 2.9658 at D 3.0000055852696")]),
+                  ("Delta at the minimum", p(turn), 1.917, 1e-3, m),
                   ("D of the minimum", float(turn), 3.0011, 1e-4, m),
                   ("the second solution's lowest D", float(min(d for s, d in best if s == "2")), 3.00005, 1e-5,
                    [("README.md", "The second is solved at points from D = 3.00005 to 8000")])]
