@@ -138,6 +138,37 @@ For ω → ∞ it must win if its amplitude is not zero, and the balance is then
 k∞ = 0.02726 and a step of ω² of 1.932, 2% above the tail's. In the range that can be solved both partners are of the same size, so neither form is exact there.
 The amplitude at S₁ is the complex conjugate problem of step 4, so no new function enters.
 
+## The solutions 1 to 11
+
+`data/ladder_law_solutions.csv` (`ladder_climb.py solutions`), numerical evidence. Every solution was solved with several numbers of harmonics M: 1 to 7
+with six, 8 to 11 with three. **None of the eleven has only one M.** J is the power at which the series is cut, a the scale of its variable.
+
+| n | Δ | A | M solved | J | a | last step in M | J + 30 | residual, other code |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 1.643893745125357513 | 2.719205 | 17, 21, 25, 33, 41, 49 | 70 | 0.0744 | 1.0×10⁻³⁵ | 0 | 6.6×10⁻¹⁵ |
+| 2 | 1.496022781007737448 | 3.668511 | 17, 21, 25, 33, 41, 49 | 70 | 0.0473 | 1.1×10⁻²⁷ | −2.6×10⁻³¹ | 6.0×10⁻¹⁵ |
+| 3 | 1.385298617681463145 | 4.365165 | 17, 21, 25, 33, 41, 49 | 70 | 0.0355 | −7.7×10⁻²² | 3.6×10⁻²² | 1.5×10⁻¹⁴ |
+| 4 | 1.29861421072350 | 4.939748 | 17, 21, 25, 33, 41, 49 | 70 | 0.0287 | −1.5×10⁻¹⁸ | 3.2×10⁻¹⁵ | 2.0×10⁻¹⁴ |
+| 5 | 1.22821233636903 | 5.439356 | 17, 21, 25, 33, 41, 49 | 80 | 0.0242 | 2.7×10⁻¹⁶ | 5.6×10⁻¹⁵ | 1.6×10⁻¹⁴ |
+| 6 | 1.169417644 | 5.887071 | 17, 21, 25, 33, 41, 49 | 80 | 0.0210 | 3.9×10⁻¹⁴ | 1.0×10⁻¹⁰ | 2.0×10⁻¹⁴ |
+| 7 | 1.119252 | 6.296178 | 17, 21, 25, 33, 41, 49 | 80 | 0.0186 | −8.4×10⁻¹³ | −1.4×10⁻⁷ | 1.4×10⁻¹⁴ |
+| 8 | 1.0757192 | 6.675133 | 25, 33, 41 | 90 | 0.0205 | 2.5×10⁻⁸ | −2.1×10⁻¹¹ | 7.3×10⁻¹⁴ |
+| 9 | 1.0374245 | 7.029710 | 25, 33, 41 | 97 | 0.0187 | −4.6×10⁻⁸ | −9.3×10⁻¹² | 3.7×10⁻¹⁴ |
+| 10 | 1.003357 | 7.364050 | 25, 33, 41 | 104 | 0.0171 | −3.5×10⁻⁷ | 3.1×10⁻¹⁰ | 6.0×10⁻¹⁴ |
+| 11 | 0.9727669 | 7.681246 | 25, 33, 41 | 110 | 0.0158 | −8.6×10⁻⁸ | 3.1×10⁻⁹ | 5.5×10⁻¹⁴ |
+
+- "Last step in M" is the change of Δ from the last but one M to the last. "J + 30" is the change when 30 powers are added, at the same M for 1 to 7 and
+  at M 25 for 8 to 11. Changing a by a factor 0.8 as well gives the same numbers in every row. Digits of Δ are printed as far as both changes allow.
+  None of these is a bound.
+- "Residual, other code" is the largest residual of the equations in the older solver `conv_v.py`, in float64. A planted relative fault of 10⁻⁶ in one
+  product (`LADDER_FAULT=1`) raises it to 4×10⁻⁶ and the check exits 1.
+- Against the certified periods: Δ₁ differs by 4.1×10⁻²⁵ from [A_all.md](../proof/A_all.md) and Δ₂ by 3.9×10⁻²¹ from
+  [A_all_second_nk.md](../proof/A_all_second_nk.md), inside its ±8.5×10⁻²¹.
+
+**How high J must be.** The condition Y_(J+1) = 0 picks out a solution only where the growing part of Y_J, about e^D with
+D = J ln(2a) + ln J! + πω/2, is far above the bounded part (about 10⁻³). `ladder_climb.py order` takes the smallest J with D ≥ 40. A solve at too small a J
+converges to a wrong root: at J 100 in a map with D far below 40 it gave a false solution 11 at ω 6.397 (the right one is at 6.459).
+
 ## Forecasts for every solution from 15 to 25, from 2 to 14
 
 Written 20:36 UTC, before any solve of 15 was read: `data/ladder_law_forms_forecast_2_14.csv` (`ladder_law_tail.py forms --first=2 --last=14 --to=25 --write`), the same
