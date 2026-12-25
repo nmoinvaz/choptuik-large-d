@@ -1528,7 +1528,9 @@ fn run() -> Result<bool, String> {
 }
 
 fn main() {
-    match run() {
+    // Windows gives the main thread 1 MB
+    let worker = std::thread::Builder::new().stack_size(64 << 20).spawn(run).unwrap();
+    match worker.join().unwrap_or_else(|_| std::process::exit(101)) {
         Ok(true) => {}
         Ok(false) => std::process::exit(1),
         Err(e) => {
