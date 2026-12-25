@@ -49,10 +49,11 @@ def start(path, out, M=None, J=None, a=None):
 def solve(src, dst, D, exe, threads=int(os.environ.get("LADDER_THREADS", 4))):
     """the solved state as conv_v.py's npz at dst; returns the program's exit code, its last line and the seconds"""
     n = "0" if D == "inf" else repr(float(D) - 2); txt = dst[:-4] + ".txt"; t = time.time()
-    for bits in ("", "8"):                                 # exit 3, or 1 from an overflow inside: try a build with more integer bits (ladder_newton_e8: -DFL=6 -DIL=4)
-        if bits and not os.path.exists(exe + bits): continue
+    with open(src) as f: M = int(f.read(16).split()[0])
+    for bits in (("3", "8") if M >= 29 else ("", "3", "8")):           # more integer words (ladder_newton_e3: -DFL=4 -DIL=3, _e8: -DFL=6 -DIL=4) on overflow
+        if not os.path.exists(exe + bits): continue
         r = subprocess.run(["nice", "-n", "10", exe + bits, src, txt + ".part", n, "0", str(threads), "20"], capture_output=True, text=True)
-        if r.returncode not in (1, 3) or (r.returncode == 1 and bits): break
+        if r.returncode not in (1, 3) or "too large" not in r.stdout: break
     sec = time.time() - t; out = r.stdout.strip().splitlines()
     if r.returncode: return r.returncode, "\n".join(out[-8:]), sec
     os.replace(txt + ".part", txt); M, J, a, w, Y, Z = read(txt); s = ConvV(M, J, a, 0.0 if D == "inf" else 1 / (float(D) - 2))
