@@ -85,10 +85,10 @@ points test the fields, not the cone. The cone is tested at finite D.
 The second program solves finite D in v as well. Its states at D = 1000 are at M = 17. Those of solutions 6 to 8 come
 from the D = ∞ states. For 9 and 10 that start did not converge, so 9 to 11 went through D = 4000 and 2000.
 
-The fields are formed with the metric, and all the field equations are taken by differences at points out to 1.05
-times the radius of the light cone ([series_state_fields_D1000.csv](../solver/inner_conv/data/series_state_fields_D1000.csv)).
-The cone lies inside 0.08 of the radius in u. The ray that bounds it closes after a period to 5×10⁻¹¹, and
-a = 1 − 2m/r is at least 0.9999. A factor 2 wrong in one product gives a defect of 1.2 in the momentum equation.
+The fields are formed with the metric, and all the field equations are taken by differences at points out to 1.05 times
+the radius of the light cone ([series_state_fields_D1000.csv](../solver/inner_conv/data/series_state_fields_D1000.csv)).
+The cone lies inside 0.08 of the radius in u. The ray that bounds it closes after a period to 5×10⁻¹¹, and a = 1 − 2m/r
+is at least 0.9999. A factor 2 wrong in one product gives a defect of 1.2 in the momentum equation.
 
 | solution | M | Δ | Hamiltonian | slicing | momentum, wave | cone / radius |
 |---|---|---|---|---|---|---|
@@ -103,8 +103,8 @@ moves by 1×10⁻⁴ between the two, so the Δ of the M = 17 states is good to 
 
 ## The independent value
 
-One Newton step of the second program on M + 8 harmonics, from the solver's state at M and then from its own.
-The table gives the change of Δ at each step ([series_state_newton.csv](../solver/inner_conv/data/series_state_newton.csv)).
+One Newton step of the second program on M + 8 harmonics, from the solver's state at M and then from its own. The table
+gives the change of Δ at each step ([series_state_newton.csv](../solver/inner_conv/data/series_state_newton.csv)).
 
 | solution | M 25 → 33 | M 33 → 41 | M 41 → 49 | J + 30 at M 33 | Δ |
 |---|---|---|---|---|---|
