@@ -33,6 +33,7 @@
 #define GROW (64 * IL - 68)
 #endif
 constexpr int N = FL + IL;
+static_assert(GROW < 64 * FL - 64, "the parts may grow past the fraction words: take more FL or -DGROW=60");
 typedef unsigned __int128 u128;
 typedef __int128 i128;
 typedef uint64_t u64;
