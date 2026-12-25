@@ -321,6 +321,26 @@ theorem hasFDerivAt_Fgen (e : ℝ) (x : S ρ × ℂ) (hω : x.2.re ≠ 0) (E : S
   simp only [mul_add, mul_smul_comm, map_add, map_smul]
   module
 
+/-- The derivative of the field `E = Y²/2` at `e = 0`: `h ↦ Y h₁`. -/
+noncomputable def dEzero (x : S ρ × ℂ) : S ρ × ℂ →L[ℂ] S ρ :=
+  (ContinuousLinearMap.mul ℂ (S ρ) x.1).comp (ContinuousLinearMap.fst ℂ (S ρ) ℂ)
+
+theorem Fmap_zero : Fmap ρ 0 = Fgen ρ 0 (fun y => (1 / 2 : ℂ) • (y.1 * y.1)) := by
+  funext y
+  simp [Fmap, Efix_zero]
+
+theorem hasFDerivAt_Fmap_zero (x : S ρ × ℂ) (hω : x.2.re ≠ 0) :
+    ∃ L : S ρ × ℂ →L[ℂ] S ρ × ℂ, HasFDerivAt (Fmap ρ 0) L x ∧
+      ∀ h, L h = dFgen ρ 0 x ((1 / 2 : ℂ) • (x.1 * x.1)) (dEzero ρ x) h := by
+  have hfst : HasFDerivAt (fun y : S ρ × ℂ => y.1) (ContinuousLinearMap.fst ℂ (S ρ) ℂ) x := hasFDerivAt_fst
+  have hE : HasFDerivAt (fun y : S ρ × ℂ => (1 / 2 : ℂ) • (y.1 * y.1)) (dEzero ρ x) x := by
+    have := (hfst.mul hfst).const_smul (1 / 2 : ℂ)
+    refine this.congr_fderiv (ContinuousLinearMap.ext fun h => ?_)
+    simp [dEzero]
+    module
+  rw [Fmap_zero]
+  exact hasFDerivAt_Fgen ρ 0 x hω _ _ hE
+
 end Field
 
 end DSS.NKAlgebra
