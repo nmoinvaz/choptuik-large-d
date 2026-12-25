@@ -9,9 +9,10 @@ dirs_*.csv of its --dirs. One row per stage of the cut. measured_difference is D
 directions left out |residual / singular value x pull on Delta|: a first-order estimate of what they could still
 change, not an enclosure of the error. seconds and memory_MB are of the whole run, 4 threads.
 
-Prints the last stage of every log. Exits 1 when a run called a solve misses delta_all.csv by 1e-12 or more, or has a
-constraint of 1e-12 or more. A run made with --mutate is a control: it exits 1 when one passes. The script's own
-controls must exit 1: ref moves the reference by 2e-12, dirs reads the controls as solves."""
+Prints the last stage of every log. Exits 1 when a run called a solve misses delta_all.csv by 1e-12 or more, has a
+constraint of 1e-12 or more, or did not end. The controls are the runs made with --mutate, those with nothing left out
+(--cut=1e-90) and the start from farther points (far20): it exits 1 when one passes. The script's own controls must exit
+1: ref moves the reference by 2e-12, dirs reads the controls as solves."""
 import csv
 import glob
 import os
@@ -90,17 +91,18 @@ def main():
     bad = 0
     last = {r["log"]: r for r in rows}
     for name, r in last.items():
-        good = r["stage_ends"] == "done" and float(r["constraint"]) < BOUND and r["measured_difference"] != "" and abs(float(r["measured_difference"])) < BOUND
-        control = "mutate" in r["control"] and "--mutate=dirs" not in opts
+        good = r["stage_ends"] == "done" and float(r["constraint"]) < BOUND and abs(float(r["measured_difference"] or 0)) < BOUND
+        fails = "mutate" in r["control"] or r["cut"] == "1e-90" or name in FAR
+        control = fails and "--mutate=dirs" not in opts
         if control:
             word = "WRONG: control passes" if good else "control fails, as it must"
         else:
             word = "solved" if good else "not solved"
-        wrong = good if control else not good and (name in SOLVED or "mutate" in r["control"])
+        wrong = good if control else not good and (fails or bool(SOLVED.fullmatch(name)))
         bad += wrong
         print(f"{name:16s} D {r['D']:>10s} M {r['M']:3s} cut {r['cut']:6s} out {r['left_out']:>3s} constraint {r['constraint']:8s} "
               f"difference {r['measured_difference'] or '-':10s} estimate {r['first_order_estimate'] or '-':8s} {r['seconds']:>8s} s {r['memory_MB']:>5s} MB  {word}")
-    for name in SOLVED:
+    for name in NEEDED:
         if name not in last:
             bad += 1
             print(f"{name}: no log")
@@ -114,8 +116,10 @@ def main():
     return 1 if bad else 0
 
 
-# the runs the note calls solved
-SOLVED = ["dirs40", "d100_dd"]
+# the runs the note calls solved, those that must be there, and the controls without a --mutate
+SOLVED = re.compile(r"dirs40|d40M48r_qd|d100_dd|own_[\d.]+(_p|_24|_48)?_qd")
+NEEDED = ["dirs40", "d100_dd"] + [f"own_{d}_qd" for d in ("15.5", "17.629495", "18.437126", "20.043653", "21.912601")]
+FAR = ["far20_dd"]
 
 if __name__ == "__main__":
     sys.exit(main())
