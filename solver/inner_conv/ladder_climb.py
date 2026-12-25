@@ -24,7 +24,7 @@ ladder_newton, and take --threads=T and --tol=1e-20.  OUT is a folder of states.
         and its residual by conv_v.py: one row of OUT/verify.csv
     again OUT n M J TAG [--a=1.1] [--r=0.8]
         the solved state n once more at other M, J or a (times the old a, or r times 4 s0), as OUT/nN_TAG.txt
-    J = 0 in ladder and again is the order that the function order() asks for.
+    J = 0 in ladder and again is the order that the function order() asks for; --more=K adds K powers to it.
 
     residual OUT                  each state in the equations of conv_v.py, which shares no code with ladder_newton
         (its phase: Re Y_(0,1) = 0); exit 1 above 1e-10
@@ -41,7 +41,7 @@ ladder_newton, and take --threads=T and --tol=1e-20.  OUT is a folder of states.
         OUT/nN_Jup.txt, so that each step in M and J can be read; data/ladder_law_second_a.csv: the same for
         OUT/nN_a2.txt, solved in another map, with its change of omega
     jerror                        the change of Delta with more powers against ln|g|, from the tables in data/
-    noise OUT n1,n2,..            what an error of 1e-30 in the equations does to a state: data/ladder_law_noise.csv
+    noise OUT n1,n2,..            what a small error in the equations does to a state: data/ladder_law_noise.csv
     compare FILE1 FILE2           two states number by number; exit 1 when omega differs by more than 1e-15
     table OUT [--write=CSV]       omega, A, <F^2>/2, k, gR, gI of every state in OUT
 """
@@ -115,7 +115,7 @@ def order(a, w, G=None):
     The smallest J whose growing part,
     halfway to the next solution, is e^G by the measured rule (--dom, 12 when not given)."""
     G = float(OPT.get("dom", 12)) if G is None else G
-    return next(j for j in range(20, 2000) if grown(a, w, j) > G)
+    return next(j for j in range(20, 2000) if grown(a, w, j) > G) + int(OPT.get("more", 0))
 
 
 def growth(out, ns, M, Gs):
@@ -275,7 +275,18 @@ def walk(out, n0, n1, M1):
                 a = b
             write(f"{out}/w{n}.in", M, J, a, w, Y, Z)
             t = subprocess.run(
-                ["nice", "-n", "10", EXE, f"{out}/w{n}.in", f"{out}/w{n}.txt", "1", OPT.get("threads", "1"), "40"],
+                [
+                    "nice",
+                    "-n",
+                    "10",
+                    EXE,
+                    f"{out}/w{n}.in",
+                    f"{out}/w{n}.txt",
+                    "1",
+                    OPT.get("threads", "1"),
+                    "40",
+                    OPT.get("tol", "1e-20"),
+                ],
                 capture_output=True,
                 text=True,
             )
@@ -362,7 +373,18 @@ def jump(out, m, n, M):
         a0 = b
         write(f + ".in", M, J, b, w, Y, Z)
         t = subprocess.run(
-            ["nice", "-n", "10", EXE, f + ".in", f + ".txt", "1", OPT.get("threads", "1"), "40"],
+            [
+                "nice",
+                "-n",
+                "10",
+                EXE,
+                f + ".in",
+                f + ".txt",
+                "1",
+                OPT.get("threads", "1"),
+                "40",
+                OPT.get("tol", "1e-20"),
+            ],
             capture_output=True,
             text=True,
         )
@@ -733,26 +755,27 @@ def again(out, n, M, J, tag):
 
 
 def noise(out, ns):
-    """One Newton step from a solved state with and without an error of 1e-30 in every equation: the step is what the
+    """One Newton step from a solved state with and without a small random error in every equation: the step is what the
     error makes of the solution."""
     p = f"{HERE}/data/ladder_law_noise.csv"
     R = {r["solution"]: list(r.values()) for r in csv.DictReader(open(p))} if os.path.exists(p) else {}
     for n in ns.split(","):
         M, J = open(f"{out}/n{n}.txt").readline().split()[:2]
         big = []
-        for e in ("0", "1e-30"):
+        size = 1e-20 if int(n) < 20 else 1e-30
+        for e in (0, size):
             r = subprocess.run(
                 ["nice", "-n", "10", EXE, f"{out}/n{n}.txt", f"{out}/noise.txt", "0", OPT.get("threads", "1"), "1"],
                 capture_output=True,
                 text=True,
-                env={**os.environ, "LADDER_NOISE": e},
+                env={**os.environ, "LADDER_NOISE": str(e)},
             )
             big.append(float(re.search(r"step (\S+)", r.stdout)[1]))
-        R[n] = [n, M, J, f"{big[0]:.1e}", f"{big[1]:.1e}", f"{big[1] / 1e-30:.1e}"]
+        R[n] = [n, M, J, size, f"{big[0]:.1e}", f"{big[1]:.1e}", f"{big[1] / size:.1e}"]
         print(*R[n], flush=True)
         with open(p, "w", newline="") as f:
             csv.writer(f, lineterminator="\n").writerows(
-                [["solution", "M", "J", "step_without", "step_with_noise_1e-30", "factor"]]
+                [["solution", "M", "J", "error", "step_without", "step_with_error", "factor"]]
                 + [R[k] for k in sorted(R, key=int)]
             )
 
@@ -882,7 +905,18 @@ def count(out, n0, n1, M, J):
         f = f"{out}/loop{n0}"
         write(f + ".in", M, J, b, w, Y, Z)
         t = subprocess.run(
-            ["nice", "-n", "10", EXE, f + ".in", f + ".out", "1", OPT.get("threads", "1"), "40"],
+            [
+                "nice",
+                "-n",
+                "10",
+                EXE,
+                f + ".in",
+                f + ".out",
+                "1",
+                OPT.get("threads", "1"),
+                "40",
+                OPT.get("tol", "1e-20"),
+            ],
             capture_output=True,
             text=True,
         )

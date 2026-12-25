@@ -8,14 +8,14 @@
 // So whenever one passes 2^GROW, the parts are combined by elimination with complete pivoting on the newest power: the
 // fast ones are scaled down and taken out of the slow ones.  Their first rows then vanish and are skipped.  Every
 // number stays below 2^(64 IL - 1), and the rounding is 2^(-64 FL).  The solution itself is ill-conditioned: an error
-// in the equations moves it by about 1e4 times its size at solution 9, 1e10 at 16 (LADDER_NOISE=1e-30 shows it).  FL
-// must leave room for that and for 2^GROW.
+// in the equations moves it by about 1e4 times its size at solution 9, 1e13 at 20 and 1e29 at 40 (LADDER_NOISE=1e-30
+// shows it).  FL must leave room for that.
 //
 // The time goes into three sums over all parts: the products with the iterate over earlier powers, taken in blocks of
 // powers, the transforms between harmonics and grid, and the eliminations.  Each is a product of matrices, done exactly
 // by residues with the dgemm of a BLAS.
 //
-// Build (GMP, MPFR and a BLAS; FL = 4 is enough up to solution 40, 6 to 100):
+// Build (GMP, MPFR and a BLAS; FL = 4 is enough up to solution 65, 6 to 100):
 //     clang++ -O3 -mcpu=native -std=c++17 -DFL=4 -I/opt/homebrew/include -L/opt/homebrew/lib ladder_newton.cpp
 //         -o ladder_newton -lmpfr -lgmp -framework Accelerate
 //

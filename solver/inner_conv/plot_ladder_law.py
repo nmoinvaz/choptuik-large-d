@@ -3,7 +3,7 @@
 
     python3 plot_ladder_law.py [--out=FILE]
 draws data/ladder_law.svg from data/ladder_law_states.csv, data/ladder_law_shapes.csv and
-data/ladder_law_forms_forecast_2_9.csv.
+data/ladder_law_forms_forecast_2_20.csv.
 """
 
 import csv
@@ -27,7 +27,7 @@ H = {}
 for r in rows("ladder_law_shapes"):
     H.setdefault(int(r["solution"]), []).append((int(r["harmonic"]), float(r["kappa_t_over_omega_cosine_coefficient"])))
 F = {}
-for r in list(csv.reader(open(f"{HERE}/data/ladder_law_forms_forecast_2_9.csv")))[1:]:
+for r in list(csv.reader(open(f"{HERE}/data/ladder_law_forms_forecast_2_20.csv")))[1:]:
     F.setdefault(r[1], {})[int(r[0])] = (float(r[2]), float(r[3]))
 KINF, last = law.brentq(lambda k: law.action(k)[0].real, 0.02, 0.04, xtol=1e-10), max(S)
 W, PW, PH, X0, X1 = 1000, 370, 250, 80, 580
@@ -74,13 +74,23 @@ caption(
     "all solutions found; the period of the echo is \u0394 = 2\u03c0/\u03c9",
 )
 xm, ym = axes(
-    svg, X0, y, PW, PH, (0, last + 1), (3, 10 if last > 22 else 9), "number n of the solution", "frequency \u03c9"
+    svg,
+    X0,
+    y,
+    PW,
+    PH,
+    (0, last + 1),
+    (3, math.ceil(S[last]["omega"]) + 1),
+    "number n of the solution",
+    "frequency \u03c9",
 )
 line(xm, ym, [(n, v[0]) for n, v in sorted(F["zigzag 6"].items()) if n <= last], SERIES[1], w=1.5)
 for n, s in sorted(S.items()):
     marker(svg, "circle", xm(n), ym(s["omega"]), SERIES[0], f"solution {n}: omega {s['omega']:.5f}, M {s['M']:.0f}")
 key(
-    X0 + PW, y + PH - 14, [("solved", SERIES[0], "circle"), ("zigzag form's forecast from 2 to 9", SERIES[1], "circle")]
+    X0 + PW,
+    y + PH - 14,
+    [("solved", SERIES[0], "circle"), ("zigzag form's forecast from 2 to 20", SERIES[1], "circle")],
 )
 
 caption(
@@ -103,7 +113,7 @@ caption(
     X0 - 56,
     y - 22,
     "3  Forecast minus solved frequency",
-    "form and number of its constants, fitted to 2 to 9 before 15 was solved",
+    "form and number of its constants, fitted to 2 to 20 before 21 was solved",
 )
 D = {
     f: {n: v[0] - S[n]["omega"] for n, v in p.items() if n in S}
@@ -112,7 +122,7 @@ D = {
 }
 top = max(abs(v) for p in D.values() for v in p.values()) * 1.25
 xm, ym = axes(
-    svg, X0, y, PW, PH, (9, last + 1), (-top, top), "number n of the solution", "forecast \u2212 solved \u03c9"
+    svg, X0, y, PW, PH, (20, last + 1), (-top, top), "number n of the solution", "forecast \u2212 solved \u03c9"
 )
 svg.line(X0, ym(0), X0 + PW, ym(0), INK_SOFT, 1.5)
 FORMS = [
@@ -145,7 +155,7 @@ for n, v in sorted(st.items()):
 bot = footnote(
     svg,
     [
-        "States: ladder_newton.cpp, the convergent center series at D = \u221e (17 to 49 harmonics). Law: "
+        "States: ladder_newton.cpp, the convergent center series at D = \u221e (41 to 73 harmonics). Law: "
         "ladder_law.py, ladder_law_tail.py, notes/LADDER_LAW.md"
     ],
     host_specs(),
