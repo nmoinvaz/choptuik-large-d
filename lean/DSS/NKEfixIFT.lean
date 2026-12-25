@@ -401,6 +401,41 @@ theorem smooth_realSolution_q {e : ℝ} (he : 0 ≤ e ∧ e < 1) {x : EOdd ρ} (
         ContDiffOn ℝ C∞ (fun q : ℝ × ℝ => (evT (q.1 : ℂ) q.2 f).re) {q : ℝ × ℝ | |q.1| < s} :=
   smooth_realSolution he.1 h hz fun ω Y hω hx => efixReg_of_contraction he hω (hq ω Y hω hx).1 (hq ω Y hω hx).2
 
+/-- **From the numbers of `FieldNumsAt` to the `q` of the zero**: if `Φ(E₁; Y) − E₁` is smaller than `(1 − q) ε₁`, the norms of `W, Z, P, E` are
+at most `Wb, Zb, Pb, Eb` on the ball of `E₁` and `qb ρ e K Wb Zb Pb Eb ε₁ ≤ q < 1` with `1 ≤ K`, `‖B(ω)‖ ≤ K/ρ`, then the field `E` exists
+and `qb ρ e 1 ‖W‖ ‖Z‖ ‖P‖ ‖E‖ 0 < 1` at `E = Efix` (the hypothesis of `efixReg_of_contraction`). -/
+theorem zero_q_of_numbers {e : ℝ} (he : 0 ≤ e ∧ e < 1) {ω : ℝ} {Y E₁ : S ρ} {ε₁ K Wb Zb Pb Eb q : ℝ} (hε : 0 < ε₁) (hK : 1 ≤ K)
+    (hq0 : 0 ≤ q) (hq : q < 1) (hqb : qb ρ e K Wb Zb Pb Eb ε₁ ≤ q) (hB : ‖Bop ρ 0 (ω : ℂ)‖ ≤ K / ρ)
+    (hW : ∀ E ∈ Metric.closedBall E₁ ε₁, ‖Wof ρ Y E‖ ≤ Wb) (hZ : ∀ E ∈ Metric.closedBall E₁ ε₁, ‖Zof ρ (ω : ℂ) Y E‖ ≤ Zb)
+    (hP : ∀ E ∈ Metric.closedBall E₁ ε₁, ‖Pof ρ e (ω : ℂ) Y E‖ ≤ Pb) (hE : ∀ E ∈ Metric.closedBall E₁ ε₁, ‖E‖ ≤ Eb)
+    (hres : ‖Phi ρ e (ω : ℂ) Y E₁ - E₁‖ < (1 - q) * ε₁) :
+    (∃ E, E = Phi ρ e (ω : ℂ) Y E) ∧
+      qb ρ e 1 ‖Wof ρ Y (Efix ρ e (ω : ℂ) Y)‖ ‖Zof ρ (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y)‖ ‖Pof ρ e (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y)‖
+        ‖Efix ρ e (ω : ℂ) Y‖ 0 < 1 := by
+  have hlip := lip_Phi he hε.le hB hW hZ hP hE
+  have hlip' : ∀ E ∈ Metric.closedBall E₁ ε₁, ∀ E' ∈ Metric.closedBall E₁ ε₁,
+      ‖Phi ρ e (ω : ℂ) Y E - Phi ρ e (ω : ℂ) Y E'‖ ≤ q * ‖E - E'‖ := fun E hE E' hE' =>
+    (hlip E hE E' hE').trans (mul_le_mul_of_nonneg_right hqb (norm_nonneg _))
+  set Φ := Phi ρ e (ω : ℂ) Y with hΦ
+  have hmap : Set.MapsTo Φ (Metric.closedBall E₁ ε₁) (Metric.closedBall E₁ ε₁) := fun E hE' => by
+    rw [Metric.mem_closedBall, dist_eq_norm]
+    have h1 := hlip' E hE' E₁ (Metric.mem_closedBall_self hε.le)
+    have h2 : ‖E - E₁‖ ≤ ε₁ := by simpa [dist_eq_norm] using Metric.mem_closedBall.1 hE'
+    calc ‖Φ E - E₁‖ = ‖(Φ E - Φ E₁) + (Φ E₁ - E₁)‖ := by congr 1; abel
+      _ ≤ ‖Φ E - Φ E₁‖ + ‖Φ E₁ - E₁‖ := norm_add_le _ _
+      _ ≤ q * ε₁ + (1 - q) * ε₁ := add_le_add (h1.trans (mul_le_mul_of_nonneg_left h2 hq0)) hres.le
+      _ = ε₁ := by ring
+  have hL : LipschitzOnWith q.toNNReal Φ (Metric.closedBall E₁ ε₁) := by
+    refine LipschitzOnWith.of_dist_le_mul fun E hE' E' hE'' => ?_
+    rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal q hq0]
+    exact hlip' E hE' E' hE''
+  obtain ⟨E₀, hE₀, hfix⟩ := exists_fix_of_contr (by rwa [Real.coe_toNNReal q hq0]) hε ω Y hmap hL
+  have hex : ∃ E, E = Phi ρ e (ω : ℂ) Y E := ⟨E₀, hfix⟩
+  have hEf : Efix ρ e (ω : ℂ) Y = E₀ := Efix_eq ρ e (ω : ℂ) Y E₀ (existsUnique_of_exists e (ω : ℂ) Y hex) hfix
+  refine ⟨hex, ?_⟩
+  rw [hEf]
+  exact qb_point_lt_one he hK hε.le hqb hq (hW E₀ hE₀) (hZ E₀ hE₀) (hP E₀ hE₀) (hE E₀ hE₀)
+
 end Final
 
 end DSS.NKAlgebra
