@@ -2,22 +2,31 @@
 """review_second_dd.py: an independent check of the double-double block of nk_second.py (#361, review of proof/A_all_second_nk.md section 8).
 
   review_second_dd.py split [--n=16464] [--mutate=beta]
-      the claims of the splitting on random and extreme matrices at the inner size n: the three parts the code takes
-      for exact are exact (against python integers), the parts have the bits the code assumes
-  review_second_dd.py compare CENTRE.json --blk=J,M,N [--cols=all|K] [--keep=DIR] [--module=nk_second.py] [--mutate=NAME]
+      the claims of the splitting at the inner size n: the products the code takes for exact are exact (against int64
+      products of the integer parts), the parts have the bits the code assumes; --mutate=beta gives the parts 4 bits more, exit 1
+  review_second_dd.py compare CENTRE.json --blk=J,M,N [--cols=all|K] [--keep=DIR] [--module=nk_second.py] [--stress=39]
+                              [--out=F.json] [--mutate=NAME]
       the block class a second way.  DF at the centre is built here in ball arithmetic (python-flint, 400 bits) from the
       equations of proof/A_all.md section 2 in the complex coordinates x(j, mu), with no code of nk_second.py;
       A is the program's own refined inverse (a pair of float64 matrices in its real coordinates, read from its --keep
       folder or made by running Bounds there); R = I - A DF is formed in arb and its weighted complex column norms are
-      taken here.  Passes (exit 0) when, for every column, the program's R norm plus its bound is at or above this one
-      and not above it by more than 1e-5 (the excess is the program's rounding part), and the program's v is at or
-      above the column norms of A found here.  Mutations (each exit 1): dfentry, omegacol, kappa, mu0once, cdrop
+      taken here.  Passes (exit 0) when, for every column compared, the program's R norm plus its bound is at or above
+      this one and the bound is at least the measured difference of the two R norms, the excess is at most 1e-5 (the
+      program's rounding part), the program's v is at or above the column norms of A found here, and DF is a normalized
+      double-double.  --cols=K compares K random representatives and the edges, the nu = 0 columns, the omega column and the
+      worst columns.  --stress=39 makes the program's splitting keep 6 bits, so that the rounded products carry the result
+      (the excess check then fails by design; the bound check stays).  Mutations of the second DF (each exit 1): dfentry
+      (one entry off by 1e-12 relative), omegacol (the omega column zeroed), kappa (the weights of c doubled)
+  review_second_dd.py md [--mutate=eps]       what the program takes from multidouble (exact two_sum and two_prod, dd_add, mul2,
+                                              dd_matvec within their limits); --mutate=eps lowers the limit below the measured error, exit 1
+  review_second_dd.py rounding [--n=300]      Left.times against exact integer arithmetic, entry by entry, with the bound of the review
   review_second_dd.py chunks CENTRE.json --blk=J,M,N
-      DF and its inverse in the program with DD_BLOCK and ROWS made small against the defaults: the stored DF must be
-      the same bit for bit
-  review_second_dd.py faults CENTRE.json --blk=J,M,N --dir=DIR
-      plants each fault of FAULTS in a copy of nk_second.py under DIR, runs the copy's `block` command and `compare`
-      against it, and prints which of them show it (block exit code, check_dd, compare)
+      DF and its inverse in the program with DD_BLOCK and ROWS made small against the defaults: DF must agree to 2^-85 of
+      its column's largest entry (the BLAS orders its rounded products by the matrix shape, so not bit for bit)
+  review_second_dd.py faults CENTRE.json --blk=J,M,N --dir=DIR [--only=a,b] [--cols=40] [--stress=K] [--fixsample]
+      plants each fault of FAULTS in a copy of nk_second.py under DIR, runs the copy's `block` command and `compare` against it,
+      and prints one JSON line per fault (block exit code, check_dd, compare exit code and slack); --fixsample first puts the
+      sampler of the review's finding 1 into the copy
 
 The script needs python-flint and, for the program's parts, multidouble.  It does not need an 80-bit longdouble."""
 import argparse, importlib.util, json, os, re, subprocess, sys, time
@@ -373,6 +382,9 @@ def compare(centre, blk, ncols, keep, module, mutate, kap=(5.0, 4.0, 16.0), Jw=1
         ns.Left = LeftStress; say(f"stress {stress}: beta = {(53 - stress) // 2 - 1}")
     b = program_block(ns, centre, blk, kap, Jw, Mw, keep)
     D = b.dd; say(f"program's block bounded: n {b.n}, rounding part {(D.colR_rep + D.err_rep).max():.3e}")
+    nz = D.Dh != 0; nrm = float(np.max(np.abs(D.Dl[nz]) / np.abs(D.Dh[nz]))) / 2.0 ** -53; orph = int(((D.Dh == 0) & (D.Dl != 0)).sum())
+    say(f"DF normalized: largest |lo| / (U |hi|) {nrm:.4f} (must be at most 1), entries with hi = 0 and lo != 0: {orph}")
+    assert nrm <= 1.0 and orph == 0, "DF is not a normalized double-double: the bound's A_l D_l term is not covered"
     eq = Eq(read_centre(centre), *blk, kap[0], mutate); L = Layout(eq); assert L.n == b.n, (L.n, b.n)
     # the program's representative t is the t-th smallest a index: check the layout against its Coords
     assert D.C.nrep == L.nrep
@@ -415,8 +427,6 @@ def compare(centre, blk, ncols, keep, module, mutate, kap=(5.0, 4.0, 16.0), Jw=1
         c0 = mu_idx[len(mu_idx) // 2]; r0 = int(np.argmax([abs(float(x.mid())) for x in vcols[c0]])); vcols[c0][r0] = vcols[c0][r0] * (1 + arb(10) ** -12)
     if mutate == "omegacol" and L.n - 1 in vcols:
         vcols[L.n - 1][:] = arb(0)
-    if mutate == "cdrop":                                   # the c -> Y direct term (delta c * Z) dropped from one c column
-        pass
     # R = I - A V on the selected real columns; A from the program in its real coordinates (Ah + Al exact)
     Ah, Al = D.A, (D.Al if D.Al.shape[0] > 1 else None)
     cols_r = sorted(vcols); Vm = arb_mat(L.n, len(cols_r), [vcols[c][r] for r in range(L.n) for c in cols_r])
