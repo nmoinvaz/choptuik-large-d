@@ -726,10 +726,10 @@ of π^((n+1)/2), `--mutate=exponent`, they differ by 0.44 and the command exits 
 X_b on (s, t] by induction, with an integrable bound.
 
 (b) The ratio of consecutive terms of S_b is κ_b (t − s)^(1/2) B(½, (n + 1)/2) and B(½, (n + 1)/2) ≤ π^(1/2) x^(−1/2)(1
-+ 1/(2x))^(1/2) with x = (n + 1)/2 (Wendel's inequality), which tends to 0: the series converges for every t − s. In X,
-‖x‖ ≤ ‖D^(1/2)x‖, so ‖U_n(t, s)‖ ≤ K^(0)_n (t − s)^((n−1)/2) for n ≥ 1. The last factor of U_n(t, s) = ∫ U_0 ω⁻¹ C
-U_(n−1) has ‖U_0‖ ≤ 1 and ‖C z‖ ≤ γ‖D^(1/2)z‖, giving ‖U_n(t, s)‖ ≤ (γ/ω) K^(0)_(n−1) (2/(n + 1))(t − s)^((n+1)/2) → 0
-for n ≥ 1.
++ 1/(2x))^(1/2) with x = (n + 1)/2 (Wendel's inequality), which tends to 0 (`dyson` checks the inequality in balls for n
+< 600: largest ratio 0.9996; `--mutate=nowendel` exits 1): the series converges for every t − s. In X, ‖x‖ ≤ ‖D^(1/2)x‖,
+so ‖U_n(t, s)‖ ≤ K^(0)_n (t − s)^((n−1)/2) for n ≥ 1. The last factor of U_n(t, s) = ∫ U_0 ω⁻¹ C U_(n−1) has ‖U_0‖ ≤ 1
+and ‖C z‖ ≤ γ‖D^(1/2)z‖, giving ‖U_n(t, s)‖ ≤ (γ/ω) K^(0)_(n−1) (2/n)(t − s)^(n/2) → 0 for n ≥ 1.
 
 (c) Each term of U_n(t, r) is an integral over the simplex r < t_n < … < t_1 < t of U_0(t − t_1) C(t_1) U_0(t_1 − t_2) …
 C(t_n) U_0(t_n − r)/ω^n. Split the simplex by the number p of the t_i above s. On the piece with t_p > s > t_(p+1), the
@@ -942,11 +942,16 @@ of (L − λ)^k, λ = ωa, k = 1 … n + 1, against the numerical ranks of (M �
 
 ### 13.4 The exact modes, and what the count covers
 
-The three exact modes of A_all_modes_second.md §2 are in 𝒮, hence in 𝒫: (h, k) = (iμωY, iμωZ), (G, (2j + 2 +
-iμω)Z) and (∂_uY − ¼ζ̃G, ∂_uZ − ½ζ̃∂_uW) with ζ̃ = (1 + ω∂_θ)⁻¹Y₀², whose coefficients are those of Y, Z, G, W times
-polynomials in (j, μ), finite by Lemma Mom (the coefficient of u^j of ∂_u f is (j + 1)f_(j+1)/ρ in the scaled form).
-They are eigenvectors of L, so by Lemma I −1, −e^(π/ω\*) = −2.1128 and −e^(2π/ω\*) = −4.4639 are eigenvalues of M, of
-multiplicity at least 1.
+The three exact modes of A_all_modes_second.md §2 are in 𝒮, hence in 𝒫: (h, k) = (iμωY, iμωZ), (G, (2j + 2 + iμω)Z) and
+(∂_uY − ¼ζ̃G, ∂_uZ − ½ζ̃∂_uW) with ζ̃ = (1 + ω∂_θ)⁻¹Y₀², whose coefficients are those of Y, Z, G, W times polynomials in
+(j, μ), finite by Lemma Mom (the coefficient of u^j of ∂_u f is (j + 1)f_(j+1)/ρ in the scaled form). *Check on the real
+system* (`ball_ident_check.py exactmodes`, float64, the head J = 56, N = 61 with the Magnus monodromy at K = 200): the
+value at θ = 0 of each of the three modes, in the scaled basis, is an eigenvector of the head's monodromy with the
+multiplier ν = −e^(λπ/ω): the relative residuals |Mz − νz|/|z| are 1.3×10⁻¹⁰, 3.3×10⁻¹⁰ and 6.9×10⁻¹⁰ for λ = 0, 1, 2,
+and the wrong multipliers +e^(λπ/ω) and −e^(λπ) give 2.0, 4.2, 8.9 and 1.3×10⁻¹⁰ (for λ = 0, where −e^(λπ) = −1 is the
+same number), 21, 531. This is the conventions of Lemma I (the value at θ = 0, the factor 1/ω, the sign) on the actual
+system; `--mutate=nu` (ν = −e^(λπ)) exits 1. They are eigenvectors of L, so by Lemma I −1, −e^(π/ω\*) = −2.1128 and
+−e^(2π/ω\*) = −4.4639 are eigenvalues of M, of multiplicity at least 1.
 
 **What the identification gives.** Both directions hold, so no mode is lost in either direction. A mode of the physical
 problem in 𝒫 (analytic at the centre and across the cone, in ℓ¹ of the scaled coefficients) is an eigenvector of M in X,
