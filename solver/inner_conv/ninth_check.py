@@ -4,6 +4,7 @@
 All states at one D. The center profile Y(0, .) of CAND_M2 is compared with that of each N at the same phase (Re Y_(0,1) = 0, the better of the two signs, which are
 half a period apart), padded with zeros to the larger M. It differs when the distance is at least 10 times the candidate's own change from CAND_M1 to CAND_M2.
 A known solution at half or a third of the period would leave the candidate's first harmonic small: it must be the largest. Exit 1 when one test fails.
+data/conv_ninth_check.csv: CAND_M1 and CAND_M2 are the ninth at D 74, M 21 and 25, J 150.
 --mutate=known: the candidate is replaced by the last N; parity: its first harmonic is divided by 100. Each must fail."""
 import sys
 
