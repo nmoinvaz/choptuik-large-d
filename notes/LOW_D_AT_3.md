@@ -13,8 +13,9 @@ Issues #1195 and #1328, 2026-12-25. Solver: `solver/rt/shoot` (`vars W`). Checks
   evidence). Δ has a minimum 1.9171 at eps ≈ 0.033 (D − 3 = 1.1 × 10⁻³), then rises: 2.0052 at eps 0.01 and 2.2868 at
   0.00262, where dΔ/deps = −400 and growing. A square-root turning point, Δ = Δₛ − b √(eps − eps_s) + c (eps − eps_s),
   fits the last 13 rows (eps ≤ 0.0028) to 1.4 × 10⁻⁶ with eps_s = 0.00245 (0.00244–0.00246) and Δₛ = 2.46 (2.45–2.48).
-  That is a spread over fits of one family, and eps_s drifted from 0.00268 to 0.00245 as the window closed in. So this
-  branch ends or turns at eps_s > 0; which one is not decided.
+  That is a spread over fits of one family, and eps_s drifted from 0.00268 to 0.00245 as the window closed in. μ(eps)
+  gives the same eps_s (0.00245; 0.00244–0.00246, rms 7 × 10⁻⁸, μₛ = 0.1474), as a fold of the whole solution would. So
+  the branch turns at eps_s > 0 (numerical evidence); nothing below it is on this sheet; going past eps_s is not done.
 - **The limit is singular at the centre.** max_t |d₃(t, 0)| goes as eps^−0.38 (3.47 at eps 0.059, 11.41 at 0.00262), and
   the series about ξ = 0 from the node 0.05 stops converging (tail 3 × 10⁻²² with 240 terms at eps 0.0045; radius about
   0.06).

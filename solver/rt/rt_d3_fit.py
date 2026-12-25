@@ -4,7 +4,7 @@ and the local exponents.
     python3 solver/rt/rt_d3_fit.py planted [--mutate=shift]       fits of known functions on the same eps; exit 1 when one is missed
     python3 solver/rt/rt_d3_fit.py fit CSV [--emax=0.02] [--M=128]  the fits of the rows with eps <= emax (the highest M per eps)
     python3 solver/rt/rt_d3_fit.py at CSV D1 [D2 ...] [--mutate=shift]  Delta at D by a cubic through the 6 nearest rows, and its held-out miss
-    python3 solver/rt/rt_d3_fit.py fold CSV [--emax=0.004] [--M=128] [--mutate=shift]  the turning point's fit, with its planted control first
+    python3 solver/rt/rt_d3_fit.py fold CSV [--emax=0.004] [--M=128] [--col=Delta|mu] [--mutate=shift]  the turning point's fit, with its planted control first
 
 Families (each linear in its coefficients, a fit by la.lstsq: double-double, rounded once to float64):
   pow    Delta = a + b eps^-p, p on a grid of 0.02 to 2 (the p with the least rms)
@@ -95,8 +95,8 @@ def fold_planted(mutate=None):
     return 1 if bad else 0
 
 
-def run_fold(path, emax, M):
-    eps, y = load(path, emax, M)
+def run_fold(path, emax, M, col="Delta"):
+    eps, y = load(path, emax, M, col)
     f = fold_fit(eps, y)
     best = f[0]
     near = [t for t in f if t[-1] < 3 * best[-1] + 1e-12]
@@ -127,7 +127,7 @@ def at_d(path, ds, mutate=None):
     return bad
 
 
-def load(path, emax, M):
+def load(path, emax, M, col="Delta"):
     rows = {}
     for r in csv.DictReader(open(path)):
         if r["solved"] != "yes" or float(r["eps"]) > emax or float(r["eps"]) <= 0:
@@ -135,7 +135,7 @@ def load(path, emax, M):
         if r["eps"] not in rows or int(r["M"]) > int(rows[r["eps"]]["M"]):
             rows[r["eps"]] = r
     rows = sorted((r for r in rows.values() if int(r["M"]) >= M), key=lambda r: float(r["eps"]))
-    return np.array([float(r["eps"]) for r in rows]), np.array([float(r["Delta"]) for r in rows])
+    return np.array([float(r["eps"]) for r in rows]), np.array([float(r[col]) for r in rows])
 
 
 def planted(mutate=None):
@@ -178,6 +178,6 @@ if __name__ == "__main__":
         sys.exit(1 if at_d(pos[1], [float(v) for v in pos[2:]], kw.get("mutate")) else 0)
     if pos[0] == "fold":
         bad = fold_planted(kw.get("mutate"))
-        run_fold(pos[1], float(kw.get("emax", 0.004)), int(kw.get("M", 128)))
+        run_fold(pos[1], float(kw.get("emax", 0.004)), int(kw.get("M", 128)), kw.get("col", "Delta"))
         sys.exit(bad)
     run_fit(pos[1], float(kw.get("emax", 0.02)), int(kw.get("M", 128)))
