@@ -8,13 +8,14 @@ Issues #1195 and #1328, 2026-12-25. Solver: `solver/rt/shoot` (`vars W`). Checks
   the rest by hand: section 1). At eps = 0 the row of W is linear and homogeneous, so a regular centre gives W = 0
   everywhere, and the light cone then needs c = 0 (W² = −c there). Every Newton start at eps = 0 ended in a non-finite
   pivot (section 4), as forecast.
-- **The walk in eps from D 3.003 down to eps = 0.003 (D − 3 = 9 × 10⁻⁶) does not go to Δ ≈ 1.94** (numerical evidence).
-  Δ has a minimum 1.9171 at eps ≈ 0.033 (D − 3 = 1.1 × 10⁻³), then rises: 2.0052 at eps 0.01 and 2.198 at 0.00302,
-  dΔ/deps = −140 there and growing. Rows below eps 0.003 (down to 0.00262) are not resolved at M 128 (constraint over
-  eps above 0.1) and are not used for claims. A square-root turning point, Δ = Δₛ − b √(eps − eps_s) + c (eps − eps_s),
-  fitted to the resolved rows eps 0.0047–0.0097 gives eps_s = 0.0030 (0.0027–0.0032), Δₛ = 2.22 (2.20–2.24); μ(eps)
-  gives eps_s = 0.0028 (0.0026–0.0031). Other windows give 0.0025 to 0.0032 (spread over windows, not a bound). So the
-  branch seems to turn at eps_s ≈ 0.003, not to reach eps = 0; past it is not done.
+- **The walk in eps from D 3.003 down to eps = 0.0027 (D − 3 = 7.3 × 10⁻⁶) does not go to Δ ≈ 1.94** (numerical
+  evidence). Δ has a minimum 1.9171 at eps ≈ 0.033 (D − 3 = 1.1 × 10⁻³), then rises: 2.0052 at eps 0.01, 2.21220092 at
+  0.00292 (M 192; M 128 differs by 7 × 10⁻¹¹), dΔ/deps = −150 and growing. M 192 at 0.00286, 0.00280, 0.00274, 0.00270
+  gives 2.22256781, 2.23460308, 2.24883629, 2.25992687 (slope −280). Rows below 0.0027 (M 128 only) are not resolved.
+  Square-root turning points, Δ = Δₛ − b √(eps − eps_s) + c (eps − eps_s), fitted to the resolved rows put eps_s at
+  0.0025–0.0032 (Δₛ 2.2–2.4; μ(eps) gives the same), a spread over windows. But σ_min of the Jacobian (inverse
+  iteration, M 128) is 1.3–1.6 × 10⁻⁷ from eps 0.0047 to 0.0029 and does not go to 0, so a turning point is not shown.
+ 
 - **The limit is singular at the centre.** max_t |d₃(t, 0)| goes as eps^−0.38 (3.47 at eps 0.059, 8.6 at 0.0047), and
   the series about ξ = 0 from the node 0.05 stops converging (tail 3 × 10⁻²² with 240 terms at eps 0.0045; radius about
   0.06).
@@ -51,21 +52,22 @@ with `vars W` has `eps hi lo` in place of `D hi lo`, and `rt_shoot.read` refuses
   10⁻⁸ of the column's largest (old variables 7 × 10⁻¹¹, 3.7 × 10⁻⁷); `--fd_mutate=eps|wsrc` (differences of a wrong
   residual): 3.0 × 10⁻², 1.1, exit 1.
 
-## 3. The walk (`rt_d3.csv`, 82 rows; eps steps 4 × 10⁻³ down to 8 × 10⁻⁶)
+## 3. The walk (`rt_d3.csv`, 88 rows; eps steps 4 × 10⁻³ down to 8 × 10⁻⁶)
 
 | eps | D − 3 | M | Δ | μ | constraint (eps C) | top |
 |---|---|---|---|---|---|---|
 | 0.05407 | 2.9e-3 | 96 | 1.939704 | 0.11340 | 4e-11 | 4e-11 |
 | 0.00467 | 2.2e-5 | 128 | 2.101743 | 0.12667 | 6e-6 | 8e-8 |
-| 0.00302 | 9.1e-6 | 128 | 2.197684 | 0.13257 | 2e-4 | 3e-6 |
+| 0.00270 | 7.3e-6 | 192 | 2.259927 | 0.13612 | 8e-7 | 2e-8 |
 | 0.00262, not resolved | 6.9e-6 | 128 | 2.286815 | 0.13762 | 1.5e-3 | 1e-5 |
 
 - **Error of Δ** (a spread over M, not a bound): M 96 against 128 differs by 4 × 10⁻¹⁹ at eps 0.0292, 2 × 10⁻¹³ at
-  0.0089 (M 96's constraint 1.7 × 10⁻⁵) and 6 × 10⁻⁹ at 0.00347. The walk stops at eps 0.00262 (top quarter 10⁻⁵ at M
-  128); there and below 0.003 the constraint over eps is 0.14 to 0.57, so those rows are not resolved (M 192 not solved
-  here). The column constraint is eps C; above 10⁻⁶ below eps 0.006.
+  0.0089 (M 96's constraint 1.7 × 10⁻⁵) and 6 × 10⁻⁹ at 0.00347; M 128 against 192 by 7 × 10⁻¹¹, 5 × 10⁻¹¹, 7 × 10⁻¹¹, 4
+  × 10⁻¹¹, 7 × 10⁻¹³ at eps 0.00292, 0.00297, 0.00286, 0.00280, 0.00274 (constraint 4 × 10⁻⁴ → 2 × 10⁻⁷). The M 128 walk
+  stops at 0.00262 (top quarter 10⁻⁵; constraint over eps 0.57): rows below 0.0027 are not resolved. The column
+  constraint is eps C, above 10⁻⁶ below eps 0.006 at M 128 and 8 × 10⁻⁷ at 0.0027 at M 192.
 - **Interpolated Δ** (cubic through 6 rows, held-out miss at most 1.2 × 10⁻⁵): D 3.003 1.941061, 3.002 1.924565, 3.001
-  1.917422, 3.0004 1.937733, 3.0001 2.005209; direct solves at eps 0.01 and 0.02 (M 96): 2.00520986 and 1.93772921.
+  1.917422, 3.0004 1.937733, 3.0001 2.005209 (a solve at eps 0.01, M 96: 2.00520986).
 - **Fields:** B at the horizon over D − 3 goes 3.70 (eps 0.059), 3.97 (0.0177), 4.06 (0.0072), 4.09 (0.0035); B_min over
   D − 3 falls 0.087 → 0.016. μ has a minimum 0.11301 at eps 0.041. W at ξ = 1 stays in 0.17–0.50 and c in −0.25 … −0.04
   down to eps 0.0035.
@@ -84,9 +86,8 @@ with `vars W` has `eps hi lo` in place of `D hi lo`, and `rt_shoot.read` refuses
 ## 5. What it says
 
 - **Δ(D) near 3 has no power series in √(D − 3) on this branch.** Four families (a + b eps^−p, ln, cubic, quartic)
-  fitted to 63 rows with eps ≤ 0.019 miss by 1.2 × 10⁻² to 2.1 × 10⁻² against rows good to 10⁻⁶; their Δ(0) (2.5, 2.7)
-  and divergences are not results. The planted control (`rt_d3_fit.py planted`) recovers each family to 10⁻⁶;
-  `--mutate=shift` exits 1.
+  fitted to 64 rows with eps ≤ 0.019 miss by 1.2 × 10⁻² to 2.1 × 10⁻² against rows good to 10⁻⁶; their Δ(0) (2.5, 2.7)
+  and divergences are not results. Planted control: `rt_d3_fit.py planted` (10⁻⁶); `--mutate=shift` exits 1.
 - **Ecker et al.'s Δ ≈ 3.88 (D − 3)^0.15** (data at D ≥ 3.046): Δ's local exponent changes sign at D − 3 = 1.1 × 10⁻³.
   **The plain D = 3 system** needs c = 0 at the horizon; c ≤ −0.034 along the walk and falling.
 - **The physical metric:** B at the horizon is 4.0 to 4.1 times (D − 3) for eps ≤ 0.0072 (a spread over states), so a
@@ -94,7 +95,6 @@ with `vars W` has `eps hi lo` in place of `D hi lo`, and `rt_shoot.read` refuses
 
 ## 6. Not done, and what would cure it
 
-- Past the turning point: arclength continuation (the walk steps in eps only). M 128 needs
-  `--ends=dd --kc=160 --ks=160`; at M 192 the f64 Jacobian refused three steps (|F| 9e-5 to 2e-3), so Δ near eps 0.0026
-  needs a double-double Jacobian of 12097 unknowns (about 35 min per solve, scaled from M 128's 193 s). A centre layer
-  of width about eps^0.3 (rescaled ξ) would remove the series trouble.
+- Past eps 0.0027: M 192 with the nodes 0.0177 … 0.9646 (f64 Jacobian, `--slow=6`; 511 s from a near start, 20 to 30 min
+  per walk point at `--step=0.00005`). It needs arclength continuation if the branch turns. A centre layer of width
+  about eps^0.3 (rescaled ξ) would remove the series trouble.
