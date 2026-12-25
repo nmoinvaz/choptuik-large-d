@@ -375,6 +375,7 @@ def main():
         c = [xi0 * (1 - xi0 ** 2), 1 - 3 * xi0 ** 2, -3 * xi0, mpf(-1)]
         T = {"w": [f0v[0]], "S2": [f0v[1]], "d2": [f0v[2]], "S3": [f0v[3]], "d3": [f0v[4]], "S4": [f0v[5]],
              "d4": [f0v[6]], "E": [E0v]}
+        R = {nm: [dt(T[nm][0], nm[-1] == "4") + mu * T[nm][0]] for nm in ("S2", "S3", "S4", "d2", "d3", "d4")}
         Q = {2: [], 3: [], 4: []}
         G = {2: [], 3: [], 4: []}
 
@@ -409,8 +410,7 @@ def main():
                 G[i].append(Gk(i, k))
             for i, anti in ((2, False), (3, False), (4, True)):
                 Sn, dn = f"S{i}", f"d{i}"
-                rowd = [dt(ser(dn, j), anti) + mu * ser(dn, j) for j in range(k + 1)]
-                rowS = [dt(ser(Sn, j), anti) + mu * ser(Sn, j) for j in range(k + 1)]
+                rowd, rowS = R[dn], R[Sn]
                 xd = xi0 * rowd[k] + (rowd[k - 1] if k > 0 else Z)
                 xS = xi0 * rowS[k] + (rowS[k - 1] if k > 0 else Z)
                 x2d = xi0 * xi0 * rowd[k] + (2 * xi0 * rowd[k - 1] if k > 0 else Z) + (rowd[k - 2] if k > 1 else Z)
@@ -424,6 +424,8 @@ def main():
                         if idx >= 1:
                             acc = acc - c[jj] * idx * ser(name, idx)
                     T[name].append(acc / (c[0] * (k + 1)))
+            for name, anti in (("S2", False), ("S3", False), ("S4", True), ("d2", False), ("d3", False), ("d4", True)):
+                R[name].append(dt(T[name][-1], anti) + mu * T[name][-1])
             sm = lambda j: ser("S2", j) - ser("S3", j)
             T["E"].append(cs(sm, f["E"], k) / (2 * mu * (k + 1)))
             T["w"].append((2 * T["E"][k + 1] + xi0 * T["S2"][k + 1] + T["S2"][k] - T["w"][k]) / xi0)
