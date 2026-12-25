@@ -266,7 +266,12 @@ def q4():
                abs(sl[(500, 1000)] + 0.5) < 0.1)
         report(f"M = {M}: ||J_ll^-1|| is not bounded in n: sigma_min falls by more than 3 from D 30 to 1000", jll[0] / jll[-1] > 3)
 
-    print("1b. the same elimination with the unknowns (c0, Delta) kept instead of (p1, Delta): the grid join of section 14, M = 3, x_l = 1/sqrt 2")
+    gr = [r for r in rows if r["set"] == "grid" and int(r["M"]) == 3]
+    gv = np.array([float(r["Jll_smin"]) * np.sqrt(float(r["D"]) - 2) for r in gr])
+    print(f"   the grid join of join2_weak.csv, M = 3, x_l = 0.7, D {gr[0]['D']} to {gr[-1]['D']}: sigma_min sqrt(n) from {gv[0]:.3f} to {gv[-1]:.3f}")
+    report("the grid join with (p1, Delta) small falls like n^-1/2 too (sigma sqrt(n) within 0.28 and 0.40)", gv.min() > 0.28 and gv.max() < 0.40)
+    print("1b. the elimination with the unknowns (c0, Delta) kept instead of (p1, Delta): the grid join of section 14, M = 3, at x_l = 1/sqrt 2"
+          " (the partition and x_l both differ from 1; the tables do not separate them)")
     pw = list(csv.DictReader(open(ROOT / "solver/factored_s/join2_power.csv")))
     mn = {float(r["D"]): float(r["value"]) for r in pw if r["kind"] == "sigmaLL" and r["id"] == "min"}
     mxv = {float(r["D"]): float(r["value"]) for r in pw if r["kind"] == "sigmaLL" and r["id"] == "max"}
