@@ -11,8 +11,8 @@ frees them in turn, each stage starting from the last. The Jacobian is double-do
 about 1e10; --hq=1 takes the center block's and Delta's columns in quad above M 48 (ladder_solve.py's rule for large D) and
 --hq=2 is ladder_solve.py's own Jacobian.
 
-A step is Newton's, damped until the next one from the same factors is shorter (Deuflhard's natural test). The end is
-max |F| <= --tol, or a full step below 1e-10. The record also has the gain (the sum of
+A step is Newton's, damped until the next one from the same factors is shorter (Deuflhard's natural test). The end is a
+step below 1e-10, or max |F| <= --tol with a step below 1e-6 after at least one step. The record also has the gain (the sum of
 |dDelta/dF|), Delta's first-order change under 300 more horizon terms and under 40 more center terms, and whether it solved.
 --ks=0 takes 704 up to M 48 and 1100 above.
 
@@ -74,15 +74,14 @@ def solve(c, z, tol, it_max, sign=1.0, say=""):
         nF = float(np.abs(np.asarray(f[0])).max())
         if not np.isfinite(nF):
             return z, nF, False, lu
-        if nF <= tol and lu is not None:
-            return z, nF, True, lu
         J = c.J(z)
         lu = DDLu(C(J[0]), C(J[1]))
         step = lambda f: [sign * np.asarray(v) for v in lu.solve(C(-np.asarray(f[0])), C(-np.asarray(f[1])))]
-        if nF <= tol:
-            return z, nF, True, lu
         d = step(f)
         d0, big = size(d), float(np.abs(w * d[0]).max())
+        # at least one step: a newly freed harmonic can leave |F| below --tol with its own directions unsolved
+        if it and nF <= tol and big < 1e-6 or big < 1e-10 and nF <= tol:
+            return z, nF, True, lu
         q = min(1.0, 4.0 * q, 0.5 / big if big > 0 else 1.0)
         for _ in range(10):
             zn = move(z, d, q)
