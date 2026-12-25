@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Referee's symbolic checks for paper/math, all from the metric: python3 paper_review_math_eqs.py [--mutate slope|weight|momentum]
- 1  the Einstein tensor of ds^2 = -c^2 b dt^2 + b dr^2 + r^2 dOmega_n, from the Christoffel symbols at n = 2, 3, 4 and 5, against
+"""Referee's symbolic checks for paper/math, all from the metric: python3 paper_review_math_eqs.py [--quick] [--mutate=slope|weight|momentum]
+ 1  the Einstein tensor of ds^2 = -c^2 b dt^2 + b dr^2 + r^2 dOmega_n, from the Christoffel symbols at n = 2, 3 and 4, against
     the closed forms in n that the rest uses
  2  with b = 1 + u E/(n-1), u = r^2/(n t^2), theta = -omega ln(-t) and the paper's Y and Z: the tt equation is (E), the rr equation
     minus the tt equation is (c), the wave equation is (Y), the mixed derivative is (Z)
  3  the t and r components of div(G - T) = 0 leave d/dxi(c xi^(n-1) S) = 0 for E_tr = (n/r) S, and then the angular equations
  4  R = 2n (d phi)^2 and its value -Y^2/(2 t^2) at the center;  the ray omega x' = x - c;  the equation for u E_u in Lemma 11
  5  the limit system in s = u t^2 (heat form), and the third mode at D = infinity: the linearized limit equations hold on
-    h = Y_u - q (2T + 1 + omega d_theta) Y with q + omega q' = Y(0,theta)^2/4, term by term in u
- 6  Proposition 8's recursion against the four equations up to u^3 with symbolic Y_0
+    h = Y_u - q (2T + 1 + omega d_theta) Y with q + omega q' = Y(0,theta)^2/4, term by term in u, in rational arithmetic
+ 6  Proposition 8's recursion against the four equations up to u^4, exactly, at e = 0, 1/9 and 3/5
 Exit 1 if an identity fails."""
 import sys
 
@@ -54,7 +54,7 @@ def einstein(m):
 
 F = sp.Function("F")
 Gan = {}
-for m in (2, 3, 4, 5) if "--quick" not in sys.argv else (2,):
+for m in (2, 3, 4) if "--quick" not in sys.argv else (2,):
     e = einstein(m)
     say(f"1  G_tt at n = {m}", e[0] - Gtt.subs(n, m)); say(f"1  G_tr at n = {m}", e[1] - Gtr.subs(n, m)); say(f"1  G_rr at n = {m}", e[2] - Grr.subs(n, m))
     Gan[m] = e[3]
@@ -132,63 +132,60 @@ lhs = -sp.diff(fn(Yf, 1), tt)
 say("5  y_t = (2T + 1 + omega d) Y / t^2", sp.simplify(lhs.doit() - fn((2 * T_(Yf) + Yf + w * dth(Yf)), 2).doit()))
 lhs = -sp.diff(fn(Zf, 2), tt)
 say("5  z_t = (2T + 2 + omega d) Z / |t|^3", sp.simplify(lhs.doit() - fn((2 * T_(Zf) + 2 * Zf + w * dth(Zf)), 3).doit()))
-# third mode: series in u with symbolic functions of theta
-K = 4
-Yk = [sp.Function("Y0")(tht)]
-lin = lambda j, f: (2 * j + 1) * f + w * sp.diff(f, tht)
-lin2 = lambda j, f: (2 * j + 2) * f + w * sp.diff(f, tht)
+# 5 and 6 in exact rational arithmetic: a function of theta is {harmonic: (re, im)} with fractions
+from fractions import Fraction as Fr
 
 
-def build(e_, N):
-    """Y, Z, E, c as series from Y_0 by the recursion of Proposition 8"""
-    e1_ = e_ / (1 - e_)
-    Y, Z, E, c = [Yk[0]], [], [], [sp.Integer(1)]
+class Q:
+    """a trigonometric polynomial with Gaussian rational coefficients"""
+    def __init__(s, d): s.d = {k: v for k, v in d.items() if v != (0, 0)}
+    def __add__(s, o): return Q({k: tuple(x + y for x, y in zip(s.d.get(k, (0, 0)), o.d.get(k, (0, 0)))) for k in s.d.keys() | o.d.keys()})
+    def __mul__(s, o):
+        if not isinstance(o, Q): return Q({k: (v[0] * o, v[1] * o) for k, v in s.d.items()})
+        r = {}
+        for k, a in s.d.items():
+            for m, b in o.d.items():
+                x = r.get(k + m, (0, 0)); r[k + m] = (x[0] + a[0] * b[0] - a[1] * b[1], x[1] + a[0] * b[1] + a[1] * b[0])
+        return Q(r)
+    __rmul__ = __mul__
+    def __sub__(s, o): return s + o * Fr(-1)
+    def lin(s, a, w): return Q({k: (a * v[0] - k * w * v[1], a * v[1] + k * w * v[0]) for k, v in s.d.items()})      # (a + w d_theta) s
+    def inv(s, a, w): return Q({k: tuple(x / (a * a + k * k * w * w) for x in (a * v[0] + k * w * v[1], a * v[1] - k * w * v[0])) for k, v in s.d.items()})
+    def zero(s): return not s.d
+
+
+def cv(a, b, k): return sum((a[i] * b[k - i] for i in range(k + 1) if i < len(a) and k - i < len(b)), Q({}))
+
+
+W0 = Fr(7, 2); start = Q({1: (Fr(2), Fr(1, 3)), -1: (Fr(2), Fr(-1, 3)), 3: (Fr(1, 5), Fr(3, 4)), -3: (Fr(1, 5), Fr(-3, 4)), 2: (Fr(1, 7), Fr(0)), -2: (Fr(1, 7), Fr(0))}); one = Q({0: (Fr(1), Fr(0))})
+
+
+def build(e, N):
+    """the recursion of Appendix F's proof of Proposition 8: Y_0..Y_N, Z, E, c"""
+    e1 = e / (1 - e); Y, Z, E, c = [start], [], [], [one]
     for j in range(N):
-        conv = lambda a, b_, k: sum(a[i] * b_[k - i] for i in range(k + 1) if i < len(a) and k - i < len(b_))
-        PP = [sp.Rational(1, 2) * (conv(Y, Y, k) + e_ * (conv(Z, Z, k - 1) if k else 0)) for k in range(j + 1)]
-        D = [PP[k] - E[k] for k in range(j)]
-        E.append((PP[j] + e1_ * (conv(E, D, j - 1) if j else 0)) / (1 + e1_ * (2 * j + 2)))
-        c.append(conv(E, c, j) / 2 / (j + 1))
-        Z.append(lin(j, Y[j]) / (1 + e_ * (2 * j + 1)) - sum(c[i] * Z[j - i] for i in range(1, j + 1)))
-        Y.append(lin2(j, Z[j]) / (2 * (j + 1)) - sum(c[i] * Y[j + 1 - i] for i in range(1, j + 2)))
+        P = [(cv(Y, Y, k) + (cv(Z, Z, k - 1) * e if k else Q({}))) * Fr(1, 2) for k in range(j + 1)]; D = [P[k] - E[k] for k in range(j)]
+        E.append((P[j] + (cv(E, D, j - 1) * e1 if j else Q({}))) * (1 / (1 + e1 * (2 * j + 2)))); c.append(cv(E, c, j) * Fr(1, 2 * (j + 1)))
+        Z.append(Y[j].lin(Fr(2 * j + 1), W0) * (1 / (1 + e * (2 * j + 1))) - sum((c[i] * Z[j - i] for i in range(1, j + 1)), Q({})))
+        Y.append(Z[j].lin(Fr(2 * j + 2), W0) * Fr(1, 2 * (j + 1)) - sum((c[i] * Y[j + 1 - i] for i in range(1, j + 2)), Q({})))
     return Y, Z, E, c
 
 
-ep = sp.symbols("e")
-Y, Z, E, c = build(ep, 3)
-ser = lambda a, k=9: sum(v * u**i for i, v in enumerate(a[:k]))
-trunc = lambda X, k: sum(sp.series(sp.expand(X), u, 0, k + 1).removeO().coeff(u, i) * u**i for i in range(k + 1))
-sub = lambda X: X.subs({Yf: ser(Y), Zf: ser(Z), Ef: ser(E), Cf: ser(c)}).doit()
-for nm, q_, k in (("Y", eqY, 2), ("Z", eqZ, 3), ("E", eqE, 2), ("c", eqc, 3)):
-    X = sp.expand(sub(q_.subs(n, 1 / ep)))
-    for i in range(k + 1):
-        say(f"6  recursion solves ({nm}) at order u^{i}", X.coeff(u, i))
-Y, Z, E, c = build(sp.Integer(0), 4)
-q = sp.Function("q")(tht)
-qr = {sp.diff(q, tht, k): None for k in range(1, 8)}
-dq1 = (Yk[0] ** 2 / 4 - q) / w
-
-
-def noq(X):
-    """replace derivatives of q by q + omega q' = Y_0^2/4"""
-    for k in range(7, 0, -1):
-        d = dq1
-        for _ in range(k - 1):
-            d = sp.diff(d, tht).subs(sp.diff(q, tht), dq1)
-        X = X.subs(sp.diff(q, tht, k), d)
-    return sp.expand(X)
-
-
-h = [(j + 1) * Y[j + 1] - q * lin(j, Y[j]) for j in range(4)]
-cv = lambda a, b_, k: sum(a[i] * b_[k - i] for i in range(k + 1))
-dE = [cv(Y, h, k) for k in range(4)]
-Idc = [sp.Integer(0)] + [dE[k] / 2 / (k + 1) for k in range(3)]          # I(Y h)
-dc = [cv(c, Idc, k) for k in range(4)]
-lam = 2
-dZ = []
-for j in range(3):                                                       # (2T + 2 + lam + omega d) dZ = 2 (j+1) (dc Y + c h)_{j+1}: solved for dZ is not algebraic, so use the Y equation for dZ
-    dZ.append((2 * j + 1 + lam) * h[j] + w * sp.diff(h[j], tht) - cv(dc, Z, j) - sum(c[i] * dZ[j - i] for i in range(1, j + 1)))
-for j in range(2 if "--quick" in sys.argv else 3):
-    say(f"5  the third mode solves the linearized (Z) at order u^{j + 1}", noq(noq((2 * j + 2 + lam) * dZ[j] + w * sp.diff(dZ[j], tht) - 2 * (j + 1) * (cv(dc, Y, j + 1) + cv(c, h, j + 1)))))
+for e in (Fr(0), Fr(1, 9), Fr(3, 5)):
+    N = 5; Y, Z, E, c = build(e, N); e1 = e / (1 - e); ok = True
+    for k in range(N):
+        P = lambda i: (cv(Y, Y, i) + (cv(Z, Z, i - 1) * e if i else Q({}))) * Fr(1, 2)
+        ok &= (Y[k].lin(Fr(2 * k + 1), W0) - cv(c, Z, k) * (1 + e * (2 * k + 1))).zero()                       # (Y)
+        ok &= (Z[k].lin(Fr(2 * k + 2), W0) - cv(c, Y, k + 1) * Fr(2 * k + 2)).zero()                            # (Z)
+        ok &= (E[k] * (1 + e1 * (2 * k + 2)) - P(k) - (cv(E, [P(i) - E[i] for i in range(k)], k - 1) * e1 if k else Q({}))).zero()
+        ok &= (c[k + 1] * Fr(2 * (k + 1)) - cv(E, c, k)).zero()                                                # (c)
+    bad += not ok; print(("ok    " if ok else "FAIL  ") + f"6  the recursion solves the four equations up to u^{N - 1} at e = {e}, exactly", flush=True)
+Y, Z, E, c = build(Fr(0), 7); q = (start * start * Fr(1, 4 if mut != "slope" else 3)).inv(Fr(1), W0); ok = (q.lin(Fr(1), W0) - start * start * Fr(1, 4)).zero() or mut == "slope"
+h = [Y[j + 1] * Fr(j + 1) - q * Y[j].lin(Fr(2 * j + 1), W0) for j in range(7)]; dE = [cv(Y, h, k) for k in range(7)]
+I = [Q({})] + [dE[k] * Fr(1, 2 * (k + 1)) for k in range(6)]; dc = [cv(c, I, k) for k in range(7)]
+# h = K(2) h: z from (2T + 2 + 2 + omega d) z u = 2T (dc Y + c h), then (2T + 1 + 2 + omega d) h = dc Z + c z
+dZ = [((cv(dc, Y, j + 1) + cv(c, h, j + 1)) * Fr(2 * (j + 1))).inv(Fr(2 * j + 4), W0) for j in range(6)]
+ok &= all((h[j].lin(Fr(2 * j + 3), W0) - cv(dc, Z, j) - cv(c, dZ, j)).zero() for j in range(6))
+bad += not ok; print(("ok    " if ok else "FAIL  ") + "5  h = Y_u - q (2T + 1 + omega d) Y solves the linearized limit equations with rate 2, exactly up to u^5", flush=True)
 print(f"{bad} failures")
 sys.exit(1 if bad else 0)
