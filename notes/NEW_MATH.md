@@ -18,7 +18,7 @@ later check.
 - **Theorem A: infinitely many at every real D above some value, and at D = ∞, one for each large whole m at N = (D −
   2)/2 + m + 3/4 + θ, where θ → 0 as D grows.** At a fixed D and m → ∞, θ tends to about b/(2√(D − 2)), not to 0 (next
   item but one). Proved by hand in [NO_ECHO_LARGE_D.md](NO_ECHO_LARGE_D.md); an independent reader found no gap
-  ([review](NO_ECHO_LARGE_D_review.md)). Theorem B there: every real D > 3 outside a finite set, by hand, no reader yet.
+  ([review](NO_ECHO_LARGE_D_review.md)). Theorem B there: every real D > 3 outside a finite set, by hand, reviewed too.
 - **Theorem C: infinitely many at every whole D ≥ 4.** Computer-assisted, in [NO_ECHO_WHOLE_D.md](NO_ECHO_WHOLE_D.md);
   an independent reader found no gap ([review](NO_ECHO_LARGE_D_review.md)), but no second program has repeated its ball
   computations.

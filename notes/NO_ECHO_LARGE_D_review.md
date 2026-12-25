@@ -198,3 +198,59 @@ Steps 1 to 3 of Theorem B were not reviewed.
 `no_echo_whole_D_review.py` (parts `map faults cover hand ray`), `--part=log` (15 min), `--part=cert --n=2:1000`
 (30 min), and `no_echo_S_review.py` (an hour, most of it n = 1000). These each exit 1: `--mutate=map`, `strip`, `arc`,
 `outer`, `path`, `turn`, `--part=faults --mutate=none`, and `no_echo_S_review.py 5 6 --mutate=alpha` or `coef`.
+
+## Theorem B (NO_ECHO_LARGE_D.md at 79e530b14, reviewed 2026-12-25)
+
+**Theorem B holds.** No gap was found. Step 4 needs two sentences, and step 5 states a bound that is false at j = 2.
+Neither changes the result. Script: `solver/newmath/no_echo_theorem_B_review.py`; its CSV is beside it.
+
+**The steps, restated and judged.**
+
+1. Let r² → n (κ → ∞). The map becomes ω = (n/2)(ζ − 1 − ln ζ), and only the bottom line Im ω = −nπ/2 stays at a finite
+   height. The cone's solution f₁ is still made by Theorem A's contraction, with d = min(|ω|, πL/2): on Ω₁ only the
+   upper channel's height enters. **Holds.** λ = r² is n here, not large, and is not needed.
+2. The center's solution reaches the cone for every real n > 1. At κ = ∞ it lies between w/(1 + w) and √(2w), ψ/w → 1,
+   and so h → −1. **Holds.** n > 1 is used here: the contradiction is ψ² ~ 2nw against ψ² ≤ 2w. 3 < D < 4 needs nothing
+   more, and N plays no part: N = ∞ here, and the members found have κ large, so N > 1.
+3. Far left on the bottom line |e_c| ≤ 1/4, so the integral equation started there gives the center's solution in a
+   wedge above. **Holds.** It uses that the center's solution is continuous in 1/κ at 0 (Briot and Bouquet's series
+   depends analytically on parameters).
+4. If δ = f_c − f₁ is not 0 there at κ = ∞, then along the path to the top line arg δ = πL + O(1), which passes every
+   large multiple of π. **Holds with a repair.** (a) The upright leg at x = −X, X = πL + 4R, lies in the wedge of step 3
+   only if 4R ≥ A + nπ/2, so R ≥ 128 + nπ/2 (or take X = A + πN). The text leaves R ≥ 128 free of n. (b) ∫|E| ≤ C needs
+   |e_c| ≤ e^(x+A)/4 + C/d, which the integral equation gives. |e| ≤ 1/2 alone gives only ln L, though that would still
+   prove the theorem.
+5. If δ = 0, f₁ is real on both sides of the cone, so it is analytic there and S(n) = 0. **Holds.** *Slip:* "a_j ≥
+   (4j/n − 1)a_(j−1)" is false at j = 2, where a₂ = 4/n − 1. It holds from j = 3, and a₂ > 0, so the series still
+   diverges for 1 < n < 4.
+
+**The set of exceptions is finite.** S(n) is Im ψ₁(w)/(π × mode) at one fixed w (not a fixed ω: the bottom line moves
+with n), and the mode is analytic and not 0. ψ₁ comes from the contraction in ζ − 1 − ln ζ with n as a parameter, so it
+is analytic near each real n > 1, and S is real there. S has no zero in (1, 4): it is not identically 0, and nothing
+piles up at n = 1. At large n, δ ≠ 0 by steps 1, 2 and 5 of Theorem A at κ = ∞, so nothing piles up at infinity.
+
+**n = 4** (D = 6). S(4) = 0, so step 5 does not exclude it. But δ ≠ 0 there by hand: f₁ is ψ = w exactly, and the
+center's solution is not, since it tends to 1 as w → ∞. So D = 6 is not an exception, and step 4 covers it. With
+Theorem C the set lies in (4, 996). For 3 < D < 6, Theorem 1 (b) already has a member in every (k, k + 1) for large k.
+
+**Zeros of S(n) on 1 < n ≤ 40** (numerical; forecast 18, found 18): n = 4, and one in each (2m, 2m + 1/2), m = 3 to 19.
+Integrating the plane equation and the recursion's late terms, which share only the coefficients a_j, agree to 7.1e-15
+(the largest difference; a second setting of the integration gives the same).
+
+| n | 4 | 6.109774 | 8.167782 | 10.205442 | 12.232506 |
+|---|---|---|---|---|---|
+| δ over the large-n envelope | −1.615 | 1.331 | −1.228 | 1.175 | −1.142 |
+
+The notes' five zeros are right. |δ| falls to 1.041 at n = 38.35, so δ ≠ 0 at all 18 and there is no exception up to
+n = 40. The note computed four of these (check E). δ at the zeros from 40 to 996 is not computed. (2m + 1/2 − zero)√n
+falls from 0.965 at n = 6.11 to 0.918 at n = 38.35.
+
+**Between whole n.** The signs of Theorem C at whole n ≥ 5 give at least one zero in each (2m, 2m + 1), m ≥ 3. Exactly
+one per gap is numerical, to n = 40. The note claims neither.
+
+**Controls.** a₂ times 1 + 10⁻⁶ in the recursion moves 17 zeros by 1.6e-6 to 1.8e-5, against an error of 7.1e-15
+(`--mutate=coef`, exit 1). The zero n = 4 cannot move, since a₂ = 0 there. δ is computed twice, from two starts of the
+center's series; a 10⁻⁶ change in one start makes the two differ by up to 3.3e-9 (`--mutate=center`, exit 1).
+
+**Reproduce**, from the repository root (python-flint):
+`python solver/newmath/no_echo_theorem_B_review.py --csv=solver/newmath/no_echo_theorem_B_review.csv`, about 5 min.

@@ -13,7 +13,8 @@ the light cone form one sequence, with exactly one member for every large whole 
 D = ∞ the same holds with r²/2 = m + 3/4 + θ.
 
 **Theorem B (proved by hand below).** There are infinitely many members at every real D > 3 outside a finite set of D.
-The set lies among the zeros of the late constant S(n) of Theorem 2 and is empty as far as computed. It has no D ≥ 998
+The set lies among the zeros of the late constant S(n) of Theorem 2, between D = 6 and D = 998, and is empty as far as
+computed: S has 18 zeros up to D = 42, and none is an exception. It has no D ≤ 6 (by hand, step 5) and no D ≥ 998
 (computer-assisted, part 2 of [NO_ECHO_WHOLE_D.md](NO_ECHO_WHOLE_D.md)).
 
 *By hand:* both theorems, from Theorem 1 (steps 1 to 3), the Schwarz-Christoffel map, Koebe's quarter theorem and the
@@ -23,9 +24,10 @@ at the cone has a term |distance|^N or distance^N ln there (Theorem 1, steps 2 a
 is 3 < D < 4 and r² ≤ (D − 2)(4 − D)/2, the scalar's derivatives are not finite at the cone. **Every whole D ≥ 4** is
 Theorem C, in the same note: computer-assisted, by another route.
 
-*Read by* the coordinator session and by an independent reader ([review](NO_ECHO_LARGE_D_review.md), Theorem A only): no
-gap in steps 0 to 7, its repairs are in the text, and its members, found by a method of its own, agree with ours to
-5e-10. *Gaps, the most serious first.* (1) Nobody outside the project has read this. Theorem B has had no reader at all.
+*Read by* the coordinator session and by two independent readers, one for each theorem
+([review](NO_ECHO_LARGE_D_review.md)). They found no gap, and their repairs are in the text. The members the first found
+by a method of its own agree with ours to 5e-10. *Gaps, the most serious first.* (1) Nobody outside the project has read
+this.
 (2) No value of r₀ is given, so A says nothing about any one D, and B leaves its finite set open. (3) In A, members with
 r < r₀ are not counted. (4) Christodoulou's two papers were not read in the original, and no citation index was
 searched.
@@ -141,16 +143,19 @@ otherwise.
 3. So there is an ω_b on the bottom line, x_b = −A, A ≥ 2R + nπ/2 + 256, with |e_c(ω_b)| ≤ 1/4 for all large κ ≤ ∞. From
    ω_b to the left (3) is e(ω) = e^(ω−ω_b)e(ω_b) + ∫ e^(ω−s)b ds, a contraction for |y + nπ/2| ≤ |x + A|. This region
    lies in Ω_1.
-4. Let δ(ω_b) ≠ 0 at κ = ∞. Then it stays away from 0 for large κ. Go left and up to the top line as in step 4. There
-   ∫|E||dω| ≤ C and the bracket is bounded, so arg δ(ω_t) = πL + O(1). It is continuous in κ, so it passes infinitely
-   many multiples of π as κ → ∞. By step 3 of Theorem A each one is a member.
+4. Let δ(ω_b) ≠ 0 at κ = ∞. Then it stays away from 0 for large κ. Go left and up to the top line as in step 4, now
+   with R ≥ 128 + nπ/2 and 4R ≥ A + nπ/2, so that the upright leg x = −πL − 4R lies in the region of step 3. There
+   |e_c| ≤ e^(x+A)/4 + C/d by the integral equation, so ∫|E||dω| ≤ C. The bracket is bounded, so arg δ(ω_t) = πL +
+   O(1). It is continuous in κ, so it passes infinitely many multiples of π as κ → ∞. By step 3 of Theorem A each one is
+   a member.
 5. *The exceptions.* If δ(ω_b) = 0 at κ = ∞, then f_1 is real on the bottom line, so the cone's formal series converges:
-   S(n) = 0. The value of f_1 at a fixed point is analytic in n. For 1 < n < 4 the recursion has a_j ≥ (4j/n − 1)a_(j−1)
-   > 0 and diverges. So the zeros of S are isolated. For large n steps 1, 2 and 5 at κ = ∞, λ = n, give δ ≠ 0. So
-   finitely many n are left. ∎
+   S(n) = 0. The value of f_1 at a fixed point is analytic in n. For 1 < n < 4 the recursion has a₂ = 4/n − 1 > 0 and
+   a_j ≥ (4j/n − 1)a_(j−1) > 0 from j = 3 on, and diverges. So the zeros of S are isolated. For large n steps 1, 2 and 5
+   at κ = ∞, λ = n, give δ ≠ 0. So finitely many n are left. At n = 4, S = 0 but δ ≠ 0: there f_1 is ψ = w exactly, and
+   the center's solution tends to 1 as w → ∞. ∎
 
-At the zeros n = 4, 6.109774, 8.167782, 10.205442 the difference is not 0 (check E). So the exceptional set is empty as
-far as computed.
+At the zeros n = 6.109774, 8.167782, 10.205442 the difference is not 0 (check E). The review finds the same at all 18
+zeros of S with n ≤ 40 (`no_echo_theorem_B_review.csv`). So the exceptional set is empty as far as computed.
 
 ## Tests
 
