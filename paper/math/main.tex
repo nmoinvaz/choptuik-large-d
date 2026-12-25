@@ -13,8 +13,8 @@
 \renewcommand{\textfraction}{0.1}
 \renewcommand{\floatpagefraction}{0.75}
 \makeatletter
-\let\kept@itemize\itemize \def\itemize{\@beginparpenalty\@M\kept@itemize}
-\let\kept@enumerate\enumerate \def\enumerate{\@beginparpenalty\@M\kept@enumerate}
+\let\kept@itemize\itemize \def\itemize{\@beginparpenalty\@M\kept@itemize\setlength\itemsep{1pt}\setlength\parsep{1pt}}
+\let\kept@enumerate\enumerate \def\enumerate{\@beginparpenalty\@M\kept@enumerate\setlength\itemsep{1pt}\setlength\parsep{1pt}}
 \makeatother
 \newtheorem{theorem}{Theorem}
 \newtheorem{corollary}[theorem]{Corollary}
@@ -38,7 +38,7 @@
 At the threshold of black-hole formation a collapsing massless scalar field approaches a solution that repeats itself on
 ever smaller scales, by a factor $e^{-\Delta}$ each time. We prove, with computer assistance, that such an echoing
 solution exists in every dimension $D\ge200$. Its period is enclosed at every $D$, for example
-$\Delta(1000)=1.6542408541459\pm5.1\times10^{-14}$. The solutions form one continuous branch that ends, at $D=\infty$,
+$\Delta(1000)=1.65424085414589\pm5.2\times10^{-14}$. The solutions form one continuous branch that ends, at $D=\infty$,
 at a solution with period $\Dinf=1.643893745125357514\pm8.7\times10^{-19}$. For $D\ge2002$ the solution has exactly one
 growing spherical mode that is analytic up to and across the past light cone, apart from the two shifts of the
 coordinates. Its rate tends to $2$, so the critical exponent tends to $1/2$. A second echoing solution exists at
@@ -75,7 +75,7 @@ In every dimension $D\ge200$ the Einstein equations with a massless scalar field
 spherically symmetric solution that is regular at the center and real analytic across the past light cone of its
 singular point. Its period satisfies
 \begin{equation}
- \Bigl|\Delta(D)-\Dinf\Bigr|\le\frac{10.3753}{D-2}+5.31\times10^{-13}\qquad(D\ge2002),
+ |\Delta(D)-\Dinf|\le\frac{10.3753}{D-2}+5.32\times10^{-13}\quad(D\ge2002),
 \label{eq:rate}
 \end{equation}
 with $\Dinf=1.643893745125357514\pm8.7\times10^{-19}$.
@@ -120,8 +120,8 @@ The echo of the solution is the statement that $c$, $E$ and the two scaled deriv
  Y=2\sqrt n\,|t|\,\frac{\partial_t\phi}{c},\qquad Z=\frac{2n\,|t|}{\sqrt u}\,\partial_r\phi
 \label{eq:dict}
 \end{equation}
-depend on $u$ and $2\pi$-periodically on $\theta$ only. We ask that $\phi$ changes sign after half a period, as in all
-known cases. Then $Y$ and $Z$ have odd harmonics in $\theta$, and $E$ and $c$ even ones. With $T=u\partial_u$ and
+depend on $u$ and $2\pi$-periodically on $\theta$ only. We ask that $\phi$ changes sign after half a period, as
+in Choptuik's solution. Then $Y$ and $Z$ have odd harmonics in $\theta$, and $E$ and $c$ even ones. With $T=u\partial_u$ and
 $e_1=1/(n-1)$ the field equations are
 \begin{align}
  (2T+1+\omega\dth)Y&=\bigl(1+e(2T+1)\bigr)(cZ),\label{eq:Y}\\
@@ -169,15 +169,15 @@ $1$. The last column is the period at the lower end of the range, with the radiu
 $D$ & $\kappa$ & radius & $\Delta$ at the lower end\\
 \hline
 $2002$ to $\infty$ & $0.7009$ & $6.14\times10^{-13}$ & $1.649069145382(1)$\\
-$771.2$ to $2002$ & $0.8577$ & $3.35\times10^{-11}$ & $1.657299386(4)$\\
+$771.2$ to $2002$ & $0.8577$ & $3.35\times10^{-11}$ & $1.65729938601(1)$\\
 $299.6$ to $771.2$ & $0.8824$ & $2.45\times10^{-12}$ & $1.678214217364(1)$\\
 $200$ to $299.6$ & $0.9589$ & $7.11\times10^{-13}$ & $1.695088752462(1)$\\
 \end{tabular}
 \end{ruledtabular}
 \end{table}
 
-The digit in parentheses is a rigorous bound of the error in the last place, not a standard deviation. A computation at a
-single $D$ gives more digits. Table~\ref{tab:single} lists four, each closed by two independent programs.
+The digit in parentheses bounds the error in the last place rigorously. It is not a standard deviation. A computation at
+a single $D$ gives more digits. Table~\ref{tab:single} lists four finite $D$ and the limit, each closed by two programs.
 
 \begin{table}
 \caption{Enclosures of the period at single dimensions. Each $\pm$ is a rigorous bound.}
@@ -186,10 +186,10 @@ single $D$ gives more digits. Table~\ref{tab:single} lists four, each closed by 
 \begin{tabular}{lll}
 $D$ & $\Delta$ & $\pm$\\
 \hline
-$300$ & $1.67817101540087$ & $1.9\times10^{-13}$\\
-$1000$ & $1.65424085414589$ & $5.1\times10^{-14}$\\
-$10^4$ & $1.64493098975030$ & $3.9\times10^{-14}$\\
-$10^5$ & $1.64399749514007$ & $3.8\times10^{-14}$\\
+$300$ & $1.6781710154008715$ & $1.9\times10^{-13}$\\
+$1000$ & $1.6542408541458917$ & $5.1\times10^{-14}$\\
+$10^4$ & $1.6449309897503044$ & $3.9\times10^{-14}$\\
+$10^5$ & $1.6439974951400694$ & $3.8\times10^{-14}$\\
 $\infty$ & $1.643893745125357514$ & $8.7\times10^{-19}$\\
 \end{tabular}
 \end{ruledtabular}
@@ -233,7 +233,7 @@ identified.
 For every real $D\ge2002$ and for $D=\infty$ the solution of Theorem~\ref{th:branch} has exactly three modes with
 $\operatorname{Re}\lambda>-0.1$, counted with multiplicity:
 \begin{enumerate}
-\item $\lambda=0$, $h=\dth Y$, a shift of $\ln(-t)$;
+\item $\lambda=0$, $h=\dth Y$, from rescaling $t$ and $r$;
 \item $\lambda=1$, $h=(2T+1+\omega\dth)Y$, a shift of $t$;
 \item one real $\lambda(D)>1.5$.
 \end{enumerate}
@@ -351,8 +351,8 @@ for $(Y,\omega)$. The divisors $2j+1+i\mu\omega$ grow with the power $j$ and wit
 high harmonics contract by themselves. A finite block of low coefficients does not. There we multiply by an approximate
 inverse matrix. What is left is an inequality among a few norms, which a computer checks with interval arithmetic.
 
-\emph{All dimensions at once.} The equations are analytic in $e=1/n$, but for a finite number of factors that must be
-treated apart. The center of the ball and the approximate inverse are polynomials in $e$. The inequality is checked at 25
+\emph{All dimensions at once.} The equations are analytic in $e=1/n$, except for one operator whose poles accumulate at
+$e=0$. It is treated apart. The center of the ball and the approximate inverse are polynomials in $e$. The inequality is checked at 25
 to 61 values of $e$, and a bound for analytic functions extends it to the whole range. The method stops because the first
 equation contains the factor $e(2T+1)$, which grows with the power. High powers contract only if
 $e\norm c^2/\rho<1$, about $n>60$.
@@ -362,12 +362,13 @@ number of such points in a rectangle is a winding number of a determinant. Three
 shows that the number is three. For $D\ge2002$ it is enough to check that no mode crosses the lines
 $\operatorname{Re}\lambda=-0.1$ and $1.5$.
 
-\emph{Numerical methods.} The scheme goes back to Lanford's proof of the Feigenbaum
+\emph{Earlier uses.} The scheme goes back to Lanford's proof of the Feigenbaum
 conjectures~\cite{Lanford1982}, which also counts expanding directions. Counting modes by a certified winding number is
 known from the stability of viscous shocks~\cite{BarkerZumbrun2016}.
 
 \section{Limits and open questions}
 
+The theorems leave the following open.
 \begin{itemize}
 \item Below $D=200$ there is a certificate at $D=175$ and at $150$, by one program, and nothing between. The range
 $4<D<200$ is open. The computed solution continues there without a gap~\cite{companion}.
@@ -375,7 +376,6 @@ $4<D<200$ is open. The computed solution continues there without a gap~\cite{com
 that are smooth but not analytic at the light cone, and non-spherical modes, are not covered.
 \item The solution is constructed up to $r=|t|\sqrt{n\rho}$. We do not prove what happens beyond, so we do not claim that
 the singularity is visible from far away.
-\item Uniqueness holds in the ball. Other echoing solutions exist by Corollary~\ref{cor:second}.
 \item That collapse at the threshold approaches this solution is a statement about the dynamics. It is not proved.
 \item For real $D$ that is not an integer the theorems speak of Eqs.~\eqref{eq:Y}--\eqref{eq:c} only.
 \end{itemize}
@@ -387,41 +387,12 @@ Claude (Anthropic) wrote the programs, the proofs and this text, as a group of a
 statements were then tested by programs and agents that had no part in writing them, as listed here. No human expert has
 reviewed the work.
 
-\begin{table*}
-\caption{The certified statements and the programs behind them, in the folder \file{solver/inner\_conv} of
-Ref.~\cite{repo}. ``Second program'' means one written without sight of the first, with other code for the bounds. The
-notes give the commands and the stored output.}
-\label{tab:programs}
-\begin{ruledtabular}
-\begin{tabular}{llll}
-statement & program & second program & note\\
-\hline
-Theorem~\ref{th:branch}, $D=\infty$ & \file{nk\_cert.py} & \file{nk\_second.py}, to $\pm8.93\times10^{-15}$ &
-\file{proof/A\_all.md}, \file{A\_all\_second.md}\\
-Theorem~\ref{th:branch}, real $D\ge200$ & \file{nk\_box.py} & \file{nk\_box\_second.py}, $D\ge240.1$ &
-\file{A\_all.md}, \file{A\_all\_box\_second.md}\\
-Table~\ref{tab:single} & \file{nk\_point.py} & \file{nk\_box\_second.py} & \file{A\_finite\_D.md}\\
-Eq.~\eqref{eq:rate} & \file{box\_rate.py} & none & \file{A\_all.md}\\
-Theorem~\ref{th:spacetime}, equations & \file{spacetime\_check.py} & \file{einstein\_check.py} &
-\file{A\_all\_spacetime.md}\\
-Theorem~\ref{th:spacetime}, numbers & \file{cone\_range.py} & reviewer's program & \file{A\_finite\_D.md}\\
-Theorem~\ref{th:modes} & \file{mode\_cert.py}, \file{mode\_box.py} & reviewer's checks & \file{A\_all\_modes.md},
-\file{A\_all\_modes\_box.md}\\
-Theorem~\ref{th:second} & \file{nk\_point.py} & \file{nk\_second.py}, to $\pm4.7\times10^{-20}$ &
-\file{A\_all\_second.md}\\
-Theorem~\ref{th:trunc} & \file{trunc\_bound2.py} & reviewer's program & \file{A\_all\_truncation2.md}\\
-Table~\ref{tab:trunc} & \file{nk\_point.py} & \file{nk\_second.py} & \file{A\_all\_truncation2.md}\\
-\end{tabular}
-\end{ruledtabular}
-\end{table*}
-
 \begin{itemize}
 \item \emph{Programs.} Table~\ref{tab:programs} lists them. The bounds use ball arithmetic~\cite{Arb}, and double
-precision with explicit rounding bounds for the large matrices. What is trusted is that arithmetic and the lemmas of the
-Appendices.
+precision with explicit rounding bounds for the large matrices. We trust that arithmetic and the lemmas of the Appendices.
 \item \emph{Between $D=200$ and $240.1$} the branch rests on one program.
-\item \emph{Mutations.} Each program is also run on input broken on purpose, such as a shifted center, a dropped error term
-or a wrong inverse, and must then fail.
+\item \emph{Mutations.} The programs are also run on input broken on purpose, such as a shifted center or a dropped error
+term, and must then fail.
 \item \emph{Comparison with direct solves.} A separate solver, which imposes regularity at the center and at the light
 cone and shares only the equations, has 225 stored solutions for $200\le D\le299.6$. All lie inside the enclosures. At the
 four finite dimensions of Table~\ref{tab:single} its period is within $1.3\times10^{-22}$ of the midpoint.
@@ -588,8 +559,7 @@ constraint, $E_{tr}=(n/r)S$. The $t$ component of $\nabla_aE^{a}{}_b=-2n(\Box\ph
  \partial_\xi\bigl(c\,\xi^{\,n-1}S\bigr)=0,\qquad \xi=\sqrt u .
 \]
 $S$ is analytic at $\xi=0$ and $n>1$, so the bracket vanishes at $\xi=0$ and $S=0$. The $r$ component then gives the
-angular equations. These identities are checked symbolically. The momentum constraint as an equation for $a_\tau$ is
-Gundlach's~\cite{Gundlach1995,Gundlach1997}.
+angular equations. These identities are checked symbolically.
 
 \emph{Analyticity.} The inequalities of Lemma~\ref{lem:contraction} are strict, and the bounds of the tails are finite with
 weights $e^{\sigma|\mu|}$ and $x^j$, $x>1$. So the contraction also closes in the norm with the weight
@@ -638,10 +608,10 @@ denominators of $A$ and $B$. $K(\lambda)$ is analytic in $\lambda$ for $\operato
 compact. For the $e>0$ used here its far columns have norm below $1$, so $1-K(\lambda)$ is a finite-rank change of an
 invertible operator.
 
-\emph{The three known modes at $D=\infty$.} The first two are read off from the shifts of $\ln(-t)$ and $t$. The third is
+\emph{The three known modes at $D=\infty$.} The first two come from rescaling $(t,r)$ and shifting $t$, at every $n$. The third is
 the shift of $s$ in Eq.~\eqref{eq:heat}. With the change of $t$ that restores $c(0,\theta)=1$ it is
 \begin{equation}
- h=\partial_uY-q\,(2T+1+\omega\dth)Y,\qquad q+\omega q'=\tfrac14Y(0,\theta)^2,
+ h=\partial_uY-q\,(2T+1+\omega\dth)Y,\ \ q+\omega q'=\tfrac14Y(0,\theta)^2,
 \label{eq:mode2}
 \end{equation}
 with $q$ periodic. It is not zero: the coefficient of $e^{i\theta}$ in $h$ at $u=0$ has modulus $38.2$ at the center of
@@ -693,11 +663,11 @@ Equation~\eqref{eq:Z} at order $j+1$ gives
 \]
 The only divisors are $j+1$, $1+e(2j+1)$ and $1+e_1(2j+2)=(1+e(2j+1))/(1-e)$. None vanishes. \qed
 
-An equivalent statement, for the expansion in $1/n$ in other variables, is proved in Lean
-(\file{lean/DSS/Proposition1.lean}, \file{proposition1}).
+The corresponding statement for the expansion in $1/n$, in other variables, is proved in Lean: theorem
+\file{proposition1} of \file{Proposition1.lean}.
 
 \emph{Proof of Proposition~\ref{prop:stokes}.} Write the $M$-harmonic system as $u^2v'=Q(u,v)$, with $Q$ polynomial and
-$v$ the vector of the harmonics of $Y$, of $c$ and of $W=uZ$ after a linear change. The linear part at $u=0$ has the
+$v$ the vector of the harmonics of $Y$, $Z$ and $c$ after a linear change. The linear part at $u=0$ has the
 eigenvalues $0$ and $\frac12$ only and is diagonalizable. By Braaksma's theorem~\cite{Braaksma1992} the formal series
 $\hat v$ is Borel summable in every direction except $\arg u=0$. The sum $v^+$ from above the axis is analytic in
 $-\frac\pi2<\arg u<\frac{5\pi}2$, the sum $v^-$ from below in $-\frac{5\pi}2<\arg u<\frac\pi2$. In every smaller sector
@@ -716,6 +686,33 @@ It remains to compare with the multipliers. The difference $v^+-v^-$ solves a li
 $e^{-1/(2u)}$ are determined by their leading coefficients, one for each eigenvalue $\frac12$ (Levinson's theorem). So all
 leading coefficients vanish exactly when $v^+=v^-$. \qed
 
+\begin{table*}
+\caption{The certified statements and the programs behind them, in the folder \file{solver/inner\_conv} of
+Ref.~\cite{repo}. A second program was written separately, with other code for the bounds. The notes are in the folder
+\file{proof}. They give the commands and the stored output.}
+\label{tab:programs}
+\begin{ruledtabular}
+\begin{tabular}{llll}
+statement & program & second program & note\\
+\hline
+Theorem~\ref{th:branch}, $D=\infty$ & \file{nk\_cert.py} & \file{nk\_second.py}, to $\pm8.93\times10^{-15}$ &
+\file{A\_all.md}, \file{A\_all\_second.md}\\
+Theorem~\ref{th:branch}, real $D\ge200$ & \file{nk\_box.py} & \file{nk\_box\_second.py}, $D\ge240.1$ &
+\file{A\_all.md}, \file{A\_all\_box\_second.md}\\
+Table~\ref{tab:single}, finite $D$ & \file{nk\_box\_second.py} & \file{nk\_point.py} & \file{A\_finite\_D.md}\\
+Eq.~\eqref{eq:rate} & \file{box\_rate.py} & none & \file{A\_all.md}\\
+Theorem~\ref{th:spacetime}, equations & \file{spacetime\_check.py} & \file{einstein\_check.py} &
+\file{A\_all\_spacetime.md}\\
+Theorem~\ref{th:spacetime}, numbers & \file{cone\_range.py} & reviewer's program & \file{A\_finite\_D.md}\\
+Theorem~\ref{th:modes} & \file{mode\_cert.py}, \file{mode\_box.py} & reviewer's checks & \file{A\_all\_modes.md}, \file{\ldots\_box.md}\\
+Theorem~\ref{th:second} & \file{nk\_point.py} & \file{nk\_second.py}, to $\pm4.7\times10^{-20}$ &
+\file{A\_all\_second.md}\\
+Theorem~\ref{th:trunc} & \file{trunc\_bound2.py} & reviewer's program & \file{A\_all\_truncation2.md}\\
+Table~\ref{tab:trunc} & \file{nk\_point.py} & \file{nk\_cut\_second.py} & \file{A\_all\_truncation2.md}\\
+\end{tabular}
+\end{ruledtabular}
+\end{table*}
+
 \emph{Proof of Theorem~\ref{th:trunc}.} Let $F_M$ be the map $F$ at $e=0$ with every product cut to the harmonics of the
 system. Use the center and the matrix $V$ of the run at $D=\infty$, whose block has $|\mu|\le31$. Paths of $K$ that reach
 a harmonic above $M$ carry a factor $e^{-\sigma(M-101)}$ when they start at $|\mu|\le101$, for $\sigma=0.425$. For
@@ -723,6 +720,13 @@ $M=135$ this adds at most $0.3841$ to column norms of at most $0.5204$. Columns 
 $0.7433$. So $\kappa\le0.9045$ at $M=135$ and $0.7433$ for $M\ge137$, and Lemma~\ref{lem:contraction} holds with
 $\delta=1.08\times10^{-14}$. All added terms fall with $M$, which covers every odd $M\ge135$. The zeros converge because
 the defect $F_M(Y,\omega)$ of the full solution tends to $0$. \qed
+
+\section{Programs}
+\label{app:programs}
+
+Table~\ref{tab:programs} names the program behind each certified statement. The step at $e=0$ that joins the branch to
+the run at $D=\infty$ is \file{paper/math/limit\_join.py}. Every range of $D$ and every piece of a contour has its own
+record, and a further program checks that the records leave no gap.
 
 \begin{thebibliography}{99}
 \bibitem{Choptuik1993} M. W. Choptuik, Universality and scaling in gravitational collapse of a massless scalar field,
@@ -739,11 +743,12 @@ Phys.\ \textbf{368}, 143 (2019), arXiv:1203.3766.
 Energy Phys.\ \textbf{06} (2013) 009, arXiv:1302.6382.
 \bibitem{EmparanHerzog2020} R. Emparan and C. P. Herzog, The large $D$ limit of Einstein's equations, Rev.\ Mod.\ Phys.\
 \textbf{92}, 045005 (2020), arXiv:2003.11394.
-\bibitem{EckerEckerGrumiller2026} C. Ecker, F. Ecker and D. Grumiller, Phys.\ Rev.\ Lett.\ \textbf{136}, 191401 (2026),
-arXiv:2601.14358.
+\bibitem{EckerEckerGrumiller2026} C. Ecker, F. Ecker and D. Grumiller, Analytic discrete self-similar solutions of
+Einstein--Klein--Gordon at large $D$, Phys.\ Rev.\ Lett.\ \textbf{136}, 191401 (2026), arXiv:2601.14358.
 \bibitem{EckerEckerGrumiller2026b} C. Ecker, F. Ecker and D. Grumiller, Critical collapse remains discretely self-similar
 at large $D$, arXiv:2611.07007 (2026).
-\bibitem{CadiotIonescuPalasek2026} M. Cadiot, A. D. Ionescu and S. Palasek, arXiv:2610.06678 (2026).
+\bibitem{CadiotIonescuPalasek2026} M. Cadiot, A. D. Ionescu and S. Palasek, Finite-time blow-up for the real-valued
+defocusing energy-supercritical NLW, arXiv:2610.06678 (2026).
 \bibitem{ClarkPimentel2025} C. R. Clark and G. L. Pimentel, Black hole critical collapse in infinite dimensions:
 continuous self-similar solutions, J.\ High Energy Phys.\ \textbf{11} (2025) 017, arXiv:2504.10590.
 \bibitem{ClarkPimentel2026} C. R. Clark and G. L. Pimentel, To infinity and beyond: the perfect fluid critical spacetime,
@@ -762,7 +767,7 @@ Appl.\ Math.\ \textbf{85}, 129 (1991).
 Ration.\ Mech.\ Anal.\ \textbf{166}, 219 (2003).
 \bibitem{Lanford1982} O. E. Lanford III, A computer-assisted proof of the Feigenbaum conjectures, Bull.\ Amer.\ Math.\
 Soc.\ \textbf{6}, 427 (1982).
-\bibitem{BarkerZumbrun2016} B. Barker and K. Zumbrun, Math.\ Models Methods Appl.\ Sci.\ \textbf{26}, 2451 (2016),
+\bibitem{BarkerZumbrun2016} B. Barker and K. Zumbrun, Numerical proof of stability of viscous shock profiles, Math.\ Models Methods Appl.\ Sci.\ \textbf{26}, 2451 (2016),
 arXiv:1601.00837.
 \bibitem{GohbergSigal1971} I. C. Gohberg and E. I. Sigal, An operator generalization of the logarithmic residue theorem
 and the theorem of Rouch\'e, Math.\ USSR-Sb.\ \textbf{13}, 603 (1971).
