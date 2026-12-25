@@ -1,8 +1,8 @@
 //! The Jacobians against differences of the residual: cargo run --profile quick --example jac_check -- STATE
-//! [--cols=40] [--h=1e-6] [--mutate=wsrc|eps|coef] [--exact=1] [--kt=] [--kc=] [--ks=]
+//! [--cols=40] [--h=1e-12] [--fd_mutate=wsrc|eps|coef] [--mutate=wsrc|eps|coef] [--exact=1] [--kt=] [--kc=] [--ks=]
 //! Central differences of the double-double residual in some columns (the d_i(t, 0), the W slots, the light cone's
 //! data and mu among them) against the exact Jacobian (double-double, forward mode through the same series) and
-//! against the f64 Jacobian the solves use. Exit 1 when an entry of the exact Jacobian is off by more than 1e-6 of
+//! against the f64 Jacobian the solves use (an approximation by design: lower orders, f64 lanes). `--fd_mutate` is the control (exit 1). Exit 1 when an entry of the exact Jacobian is off by more than 1e-6 of
 //! its column's largest.
 #[path = "../src/eqs.rs"]
 #[allow(dead_code)]
@@ -28,9 +28,20 @@ fn check<const B: usize>(d: DD, nodes: Vec<f64>, z: Vec<Vec<f64>>, kw: &HashMap<
         _ => eqs::MUT_NONE,
     };
     sh.try_plan_segments(&z[0], &z[1], &Plan { kt, tol: g("plan_tol", 1e-30), hmax: 0.5 }).unwrap();
+    // the control: the differences are taken of the residual with an error the Jacobians do not have
+    let mut shf = Shooting::new(Rt::<B>::new(d, kc, ks, nodes[0], *nodes.last().unwrap()), nodes.clone(), kt);
+    shf.extra = sh.extra.clone();
+    shf.segs = sh.segs.clone();
+    shf.eq.wvar = wvar;
+    shf.eq.mutate = match kw.get("fd_mutate").map(|s| s.as_str()) {
+        Some("wsrc") => eqs::MUT_WSRC,
+        Some("eps") => eqs::MUT_EPS,
+        Some("coef") => eqs::MUT_COEF,
+        _ => sh.eq.mutate,
+    };
     let n = sh.len();
     assert_eq!(n, z[0].len());
-    let h = g("h", 1e-6);
+    let h = g("h", 1e-12);
     let zr: Vec<&[f64]> = z.iter().map(|v| &v[..]).collect();
     // the columns: a stride through all, and the first of each field's block at the first, the middle and the last node
     let mut cols: Vec<usize> = (0..n).step_by((n / g("cols", 40.0) as usize).max(1)).collect();
@@ -47,14 +58,17 @@ fn check<const B: usize>(d: DD, nodes: Vec<f64>, z: Vec<Vec<f64>>, kw: &HashMap<
     cols.sort();
     cols.dedup();
     let fd = |j: usize| -> Vec<f64> {
+        // the unknown moved in double-double, so that a step of 1e-9 is exact; the step taken is the difference
+        let x = DD::new(z[0][j], z[1][j]);
         let at = |s: f64| {
             let mut zz = z.clone();
-            zz[0][j] += s;
+            let y = x + DD::from_f64(s);
+            (zz[0][j], zz[1][j]) = (y.hi, y.lo);
             let r: Vec<&[f64]> = zz.iter().map(|v| &v[..]).collect();
-            Problem::<Double>::residual(&sh, &r, true).unwrap()
+            (Problem::<Double>::residual(&shf, &r, true).unwrap(), y)
         };
-        let (a, b) = (at(h), at(-h));
-        a.iter().zip(&b).map(|(x, y)| ((*x - *y) / DD::from_f64(2.0 * h)).hi).collect()
+        let ((a, ya), (b, yb)) = (at(h), at(-h));
+        a.iter().zip(&b).map(|(p, q)| ((*p - *q) / (ya - yb)).hi).collect()
     };
     let exact = (g("exact", 1.0) > 0.0).then(|| Problem::<Double>::jacobian(&sh, &zr, true).unwrap());
     let k_end = sh.k();
@@ -69,7 +83,7 @@ fn check<const B: usize>(d: DD, nodes: Vec<f64>, z: Vec<Vec<f64>>, kw: &HashMap<
         let ee = exact.as_ref().map_or(f64::NAN, |(c, ld)| rel(&c[0], *ld));
         let ef = rel(&f64j.0, f64j.1);
         worst = (worst.0.max(if ee.is_nan() { 0.0 } else { ee }), worst.1.max(ef));
-        ok &= !(ee > 1e-6 || ef > 1e-6);
+        ok &= !(ee > 1e-6);
         if kw.contains_key("v") {
             println!("  column {j:6}: |FD| {big:.2e}, exact Jacobian off by {ee:.1e}, f64 Jacobian off by {ef:.1e}");
         }
