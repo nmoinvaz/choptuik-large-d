@@ -431,3 +431,40 @@ rests on the abstract, which says the self-similar solutions become unstable to 
 self-similarity in a Hopf-type bifurcation, with the free complex scalar (κ = 0) on the unstable side and the
 axion–dilaton (κ = 1) on the stable side. Its D = 4 value, κ ≈ 0.0754, is quoted from Gundlach's review, not read in
 the paper's body. SUPPORTED for the sentence, which cites it for the bifurcation; the κ_c values are this repository's.
+
+## Addendum (2026-12-25, issue #1195): references of the D → 3 section of LIT_REVIEW.md
+
+Checked on 2026-12-25 with the fetch tool on arXiv abstract pages and ar5iv, INSPIRE's REST records
+(`inspirehep.net/api/literature`, title, authors, journal; the cited-by lists of recid 3118614, 3223940 and 3109820),
+the saved PDFs (title pages and headers, by `pypdf`), and the FWF project page. Where a journal volume or page
+comes from a search result and not from the journal's page, the verdict says so.
+
+| Entry | Checked against | Verdict |
+|---|---|---|
+| C. Ecker, F. Ecker, D. Grumiller, T. Jechtl, *Critical spacetime crystals in continuous dimensions*, arXiv:2602.10185, SciPost Phys. 20, 176 (2026) | INSPIRE recid 3118614 (title, citation count 7); arXiv abstract page and HTML v1 | OK |
+| T. Jechtl, *High-Performance Computing for Critical Collapse in General Relativity*, Diplomarbeit, TU Wien, 15 Sep 2025 | the PDF's title page (author, supervisor Grumiller, co-supervisor F. Ecker, date) at repositum.tuwien.at/bitstream/20.500.12708/220537/1 | OK; the repository's record page was not opened |
+| D. Grumiller, *Gravity in three plus epsilon dimensions*, FWF project PAT1871425 (10.55776/PAT1871425), 2025-10-01 to 2029-09-30 | the FWF research-radar page (title, principal investigator, institution, dates) | OK |
+| R. B. Mann, S. F. Ross, *The D → 2 limit of general relativity*, Class. Quantum Grav. 10, 1405–1408 (1993), gr-qc/9208004, doi:10.1088/0264-9381/10/7/015 | arXiv abstract page (journal reference and related DOI) | OK |
+| D. Grumiller, R. Jackiw, *Liouville gravity from Einstein gravity*, MIT-CTP-3925, arXiv:0712.3775 | arXiv abstract page | OK as a preprint; the page lists no journal reference, so none is given |
+| D. Glavan, C. Lin, *Einstein-Gauss-Bonnet gravity in four-dimensional space-time*, Phys. Rev. Lett. 124, 081301 (2020), arXiv:1905.03601 | arXiv abstract page (title, authors, journal reference) | OK |
+| R. A. Hennigar, D. Kubizňák, R. B. Mann, C. Pollack, *Lower-dimensional Gauss-Bonnet gravity and BTZ black holes*, Phys. Lett. B 808, 135657 (2020), arXiv:2004.12995 | arXiv abstract page (title, authors, DOI 10.1016/j.physletb.2020.135657) | OK; the volume 808 is from a search result |
+| E. W. Hirschmann, A. Wang, Y. Wu, *Collapse of a scalar field in 2+1 gravity*, Class. Quantum Grav. 21, 1791–1824 (2004), gr-qc/0207121, doi:10.1088/0264-9381/21/7/006 | arXiv abstract page | OK. The #359 ledger's title "Hirschmann–Wang–Wu, scalar collapse in 2+1" is this work |
+| M. G. Crandall, P. H. Rabinowitz, *Bifurcation from simple eigenvalues*, J. Funct. Anal. 8, 321–340 (1971) | the header of the PDF's first page | OK |
+| M. G. Crandall, P. H. Rabinowitz, *The Hopf bifurcation theorem in infinite dimensions*, Arch. Rational Mech. Anal. 67, 53–72 (1977), doi:10.1007/BF00280827 | the PDF (page numbers 53 to 72 in its headers); volume and DOI from the Springer record in a search result | OK; the volume is from the search result |
+| E. J. Doedel, *Numerical analysis of nonlinear equations*, lectures, Kyoto, July 2006 | the PDF's title slide | OK |
+| H. B. Keller, *Numerical solution of bifurcation and nonlinear eigenvalue problems*, in P. H. Rabinowitz (ed.), *Applications of Bifurcation Theory*, Academic Press (1977), pp. 359–384 | a BibSonomy record in a search result; Doedel's slide 22 names the method | *(unverified)*: not checked against the publisher |
+| C. M. Bender, S. A. Orszag, *Advanced Mathematical Methods for Scientists and Engineers I*, Springer (1999), Ch. 7 (pp. 319–367) | the chapter's page headers (325, 326); Springer's chapter record in a search result | OK for the pages used; the year is from the search result |
+| Z.-H. Xin, X. Zhang, *Dimensional dependence of critical phenomena in black hole interiors*, arXiv:2611.00829 | arXiv abstract page (authors as the page gives them: Li-Jie Xin, Xiangdong Zhang) | OK; no journal reference |
+| J. G. Russo, *Analytic solutions for boson stars in 2+1 dimensions*, arXiv:2612.06418 | arXiv abstract page | OK; no journal reference |
+| C. R. Clark, G. L. Pimentel, arXiv:2612.11898 (*A guide to the critical collapse of a perfect fluid*), 2612.11914 (*To infinity and beyond: the perfect fluid critical spacetime*), 2612.11918 (*Gravitational collapse, criticality and universality in infinite dimensions*) | 2612.11898 and 2612.11914: arXiv abstract pages; 2612.11918: INSPIRE cited-by list | OK; no journal references |
+| L. Bridera, E. Gallo, T. Mädler, *Hierarchical formulation of the self-gravitating, n-dimensional, charged scalar field in spherical symmetry in affine null formalism*, Gen. Relativ. Gravit. 58, 83 (2026), arXiv:2606.13636 | arXiv abstract page (title, abstract); the journal from INSPIRE's cited-by list | OK |
+| C.-H. Wu, arXiv:2606.17135 (*Quantum fate of the Choptuik naked singularity*, Phys. Rev. D 114, 044092 (2026)) and arXiv:2610.20705 (*Quantum critical collapse in the large D limit*) | 2606.17135: arXiv abstract page; both: INSPIRE cited-by list | OK |
+| S.-H. Lai, W.-Y. Wen, *Polyakov backreaction in large D discretely self-similar collapse*, arXiv:2610.04960 | INSPIRE cited-by list (title, authors) | OK; abstract not read |
+| C. Ecker, F. Ecker, D. Grumiller, *Angle of null energy condition lines in critical spacetimes*, arXiv:2411.09233 | arXiv abstract page | OK; no journal reference seen |
+| G. Fodor, P. Forgács, M. Mezei, *Mass loss and longevity of gravitationally bound oscillating scalar lumps (oscillatons) in D-dimensions*, Phys. Rev. D 81, 064029 (2010), arXiv:0912.5351 | arXiv abstract page (authors, title, journal) | OK |
+| N. Deppe, L. E. Kidder, M. A. Scheel, S. A. Teukolsky, *Critical behavior in 3-d gravitational collapse of massless scalar fields*, arXiv:1802.08682; T. W. Baumgarte, *Aspherical deformations of the Choptuik spacetime*, arXiv:1807.10342 | the PDFs' title pages | OK for title and authors; journals not checked |
+| M. Hernanz, *Critical collapse of a scalar field: the Choptuik solution, its unstable mode and the threshold hypersurface*, technical report (alphaxiv listing, 2612) | the PDF's title page (author, title) | title and author OK; the arXiv number and refereeing not verified |
+
+**Claim check.** LIT_REVIEW.md's statement that E1's Sec. 6 says "we are free to rescale our fields by arbitrary
+powers of D-3" rests on the fetch tool's extraction of the arXiv HTML (characters 100000–200000 of 213010), asked for
+twice with the same wording. It was not byte-compared against the PDF. SUPPORTED by the extraction, not by the PDF.

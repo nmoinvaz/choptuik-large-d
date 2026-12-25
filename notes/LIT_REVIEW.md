@@ -2995,7 +2995,7 @@ as LOW_D_LIMIT.md §6 records them.
   one evolution at D 3.02 and a fit that gives Δ(3) = 1.5 ± 0.6. The lowest constructed solution in print is D 3.046
   (EEGJ's data file), the lowest evolution D 3.02 (Bland). Not found in anything read: a value of Δ or γ below D 3.02,
   and a minimum of Δ above D = 3. The table below lists every published Δ and γ at D ≤ 3.1.
-- **Step 1, W = √(D − 3) ω₁.** *The licence to rescale fields by powers of D − 3 is in print (EEGJ, Sec. 6), and they
+- **Step 1, W = √(D − 3) ω₁.** *The license to rescale fields by powers of D − 3 is in print (EEGJ, Sec. 6), and they
   use it on the Weyl factor.* They set e^ω = a/ε with ε = D − 3 and f ~ ε^β with β free, in the variables of their
   gauge. Not found anywhere: a power ½, the field ω₁ of Reiterer and Trubowitz, a statement that W stays bounded at the
   light cone, or W² as a source in a system regular at ε = 0. That ω₁ is large near D = 3 is not in print either.
