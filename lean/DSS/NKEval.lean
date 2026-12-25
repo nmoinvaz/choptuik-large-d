@@ -2,6 +2,8 @@ import DSS.NKParity
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 /-!
 # Evaluating the series of §2 at a point `(u, θ)` (proof/A_all.md §2; proof/FORMAL.md row 63; #1329)
@@ -143,5 +145,88 @@ theorem evT_exp {u : ℂ} (hu : ‖u‖ ≤ ρ) (θ : ℝ) (a : S ρ) : evT u θ
 theorem evT_U {u : ℂ} (θ : ℝ) : evT u θ (uEl ρ) = u := by
   unfold uEl
   rw [evT_coe, EvF_single]; simp [chi]
+
+
+theorem jpow_bound {ρ' : ℝ} (hρ' : 0 < ρ') (h : ρ' < ρ) : ∃ K : ℝ, 0 ≤ K ∧ ∀ j : ℕ, (j : ℝ) * ρ' ^ (j - 1) ≤ K * ρ ^ j := by
+  have hρ := Fact.out (p := 0 < ρ)
+  set q := ρ' / ρ with hq
+  have hq0 : 0 < q := div_pos hρ' hρ
+  have hq1 : q < 1 := (div_lt_one hρ).2 h
+  have hb := (tendsto_self_mul_const_pow_of_lt_one hq0.le hq1).bddAbove_range
+  obtain ⟨K₀, hK₀⟩ := hb
+  have hK₀' : ∀ n : ℕ, (n : ℝ) * q ^ n ≤ K₀ := fun n => hK₀ ⟨n, rfl⟩
+  have hK0 : 0 ≤ K₀ := (hK₀' 0).trans' (by simp)
+  refine ⟨K₀ / (q * ρ), by positivity, fun j => ?_⟩
+  rcases j with _ | j
+  · simp; positivity
+  · have h1 := hK₀' (j + 1)
+    have hρ'q : ρ' = q * ρ := by rw [hq]; field_simp
+    have : ((j + 1 : ℕ) : ℝ) * ρ' ^ (j + 1 - 1) = ((j + 1 : ℕ) : ℝ) * q ^ (j + 1) / q * ρ ^ j := by
+      rw [Nat.add_sub_cancel, hρ'q, mul_pow]; field_simp; ring
+    rw [this]
+    calc ((j + 1 : ℕ) : ℝ) * q ^ (j + 1) / q * ρ ^ j ≤ K₀ / q * ρ ^ j := by gcongr
+      _ = K₀ / (q * ρ) * ρ ^ (j + 1) := by field_simp; ring
+
+/-- **Term-by-term derivative in `u`**: for `‖u‖ < ρ`, `d/du Σ f_p u^j e^{iμθ} = Σ f_p j u^{j−1} e^{iμθ}`. -/
+theorem hasDerivAt_ev_u (f : S ρ) {u : ℂ} (hu : ‖u‖ < ρ) (θ : ℝ) :
+    HasDerivAt (fun v : ℂ => evT v θ f)
+      (∑' p : Idx, Alg.coef p f * ((p.1 : ℂ) * u ^ (p.1 - 1) * Complex.exp (Complex.I * (p.2 : ℂ) * (θ : ℂ)))) u := by
+  have hρ := Fact.out (p := 0 < ρ)
+  set ρ' := (‖u‖ + ρ) / 2 with hρ'
+  have hρ'0 : 0 < ρ' := by positivity
+  have hρ'ρ : ρ' < ρ := by rw [hρ']; linarith
+  have huρ' : ‖u‖ < ρ' := by rw [hρ']; linarith
+  obtain ⟨K, hK0, hK⟩ := jpow_bound hρ'0 hρ'ρ
+  have hsum : Summable fun p : Idx => ‖Alg.coef p f‖ * ((p.1 : ℝ) * ρ' ^ (p.1 - 1)) := by
+    refine Summable.of_nonneg_of_le (fun p => by positivity) (fun p => ?_)
+      ((Alg.summable_coef f).mul_left K)
+    have := hK p.1
+    simp only [wt_apply, pow_zero, mul_one]
+    calc ‖Alg.coef p f‖ * ((p.1 : ℝ) * ρ' ^ (p.1 - 1)) ≤ ‖Alg.coef p f‖ * (K * ρ ^ p.1) :=
+          mul_le_mul_of_nonneg_left this (norm_nonneg _)
+      _ = K * (‖Alg.coef p f‖ * ρ ^ p.1) := by ring
+  have := hasDerivAt_tsum_of_isPreconnected (𝕜 := ℂ) (u := fun p : Idx => ‖Alg.coef p f‖ * ((p.1 : ℝ) * ρ' ^ (p.1 - 1)))
+    (g := fun (p : Idx) (v : ℂ) => Alg.coef p f * chi v θ p)
+    (g' := fun (p : Idx) (v : ℂ) =>
+      Alg.coef p f * ((p.1 : ℂ) * v ^ (p.1 - 1) * Complex.exp (Complex.I * (p.2 : ℂ) * (θ : ℂ))))
+    (t := Metric.ball (0 : ℂ) ρ') (y₀ := u) (y := u) hsum Metric.isOpen_ball (convex_ball _ _).isPreconnected
+    (fun p v _ => by
+      have h1 := ((hasDerivAt_pow p.1 v).mul_const (Complex.exp (Complex.I * (p.2 : ℂ) * (θ : ℂ)))).const_mul
+        (Alg.coef p f)
+      simpa [chi, mul_assoc] using h1)
+    (fun p v hv => by
+      have hv' : ‖v‖ ≤ ρ' := (mem_ball_zero_iff.1 hv).le
+      rw [norm_mul, norm_mul, norm_mul, norm_exp_I, mul_one, Complex.norm_natCast, norm_pow]
+      refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg v) hv' _)
+        (Nat.cast_nonneg _)) (norm_nonneg _))
+    (by simpa using huρ') (summable_chi hu.le θ f) (by simpa using huρ')
+  exact this
+
+/-- **Term-by-term derivative in `θ`**, when `Σ |μ f_{j,μ}| |u|^j` is finite. -/
+theorem hasDerivAt_ev_θ (f : S ρ) {u : ℂ} (hu : ‖u‖ ≤ ρ) (θ : ℝ)
+    (hμ : Summable fun p : Idx => ‖Alg.coef p f‖ * (|(p.2 : ℝ)| * ‖u‖ ^ p.1)) :
+    HasDerivAt (fun t : ℝ => evT u t f)
+      (∑' p : Idx, Alg.coef p f * (u ^ p.1 * (Complex.I * (p.2 : ℂ) * Complex.exp (Complex.I * (p.2 : ℂ) * (θ : ℂ)))))
+      θ := by
+  have := hasDerivAt_tsum (𝕜 := ℝ) (u := fun p : Idx => ‖Alg.coef p f‖ * (|(p.2 : ℝ)| * ‖u‖ ^ p.1))
+    (g := fun (p : Idx) (t : ℝ) => Alg.coef p f * chi u t p)
+    (g' := fun (p : Idx) (t : ℝ) =>
+      Alg.coef p f * (u ^ p.1 * (Complex.I * (p.2 : ℂ) * Complex.exp (Complex.I * (p.2 : ℂ) * (t : ℂ)))))
+    (y₀ := θ) hμ
+    (fun p t => by
+      have h1 : HasDerivAt (fun t : ℝ => Complex.exp (Complex.I * (p.2 : ℂ) * (t : ℂ)))
+          (Complex.exp (Complex.I * (p.2 : ℂ) * (t : ℂ)) * (Complex.I * (p.2 : ℂ))) t := by
+        have h0 : HasDerivAt (fun t : ℝ => (t : ℂ)) 1 t := Complex.ofRealCLM.hasDerivAt
+        have := HasDerivAt.cexp (h0.const_mul (Complex.I * (p.2 : ℂ)))
+        simpa using this
+      have h2 := (h1.const_mul (u ^ p.1)).const_mul (Alg.coef p f)
+      simp only [chi]
+      convert h2 using 1
+      ring)
+    (fun p t => by
+      simp only [norm_mul, norm_pow, norm_exp_I, Complex.norm_I, Complex.norm_intCast, one_mul, mul_one]
+      exact le_of_eq (by ring))
+    (summable_chi hu θ f) θ
+  exact this
 
 end DSS.NKAlgebra
