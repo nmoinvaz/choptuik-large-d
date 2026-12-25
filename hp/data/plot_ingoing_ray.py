@@ -152,7 +152,7 @@ def main():
     bad = [f for f in used if not miss[f] <= BAR] + [f for f in FORMS if f not in used and miss[f] <= BAR]
 
     ext = dict(first={}, second={}, hidden=fit("linear in 1/(D-2)", [(D, kappa[D]) for D in HIDDEN]))
-    print("\n| solution | quantity | form | at D 3 (all five) | at D 3, one left out | lowest from D 3 to the data | sign change at D |")
+    print("\n| solution | quantity | form | at D 3 (all five) | at D 3, one left out | lowest from D 3 to the data | zero between D 3 and the data |")
     print("|---|---|---|---|---|---|---|")
     for sol in NAMES:
         five = sorted(best[sol])[:5]
@@ -164,7 +164,7 @@ def main():
                 fs = ext[sol][key][form]
                 at = [f(3.0) for f in fs]
                 least = min(f(3 + (five[0] - 3) * i / 200) for f in fs for i in range(201))
-                z = [zero(f) for f in fs]
+                z = [zero(f, 3.0, five[0]) for f in fs]
                 z = [v for v in z if v is not None]
                 print(f"| {sol} | {key} | {form} | {at[0]:.3f} | {min(at[1:]):.3f} to {max(at[1:]):.3f} | {least:.3f} "
                       f"| {f'{min(z):.2f} to {max(z):.2f}' if z else 'none'} |")
