@@ -12,6 +12,7 @@ p and q are polynomials in l; everything else has no free number.
     ladder_law_tail.py forms [--first=1] [--last=9] [--to=60] [--write]     three forms with equal numbers of free constants, fitted to solutions first..last (with --last every n up to --to, in a file of its own)
     ladder_law_tail.py score [2_9]             the committed forecasts against the states
     ladder_law_tail.py scalings                simple scalings y = c0 + c1 n fitted to solutions 3 and up: the largest miss in units of a step
+    ladder_law_tail.py held DIR W J A1,A2,... [--m=9] [--exe=FILE]     g of held solves at omega = W against the tail's jump in leading order (no free number): data/ladder_law_held.csv gets the rows
     ladder_law_tail.py check [--mutate=gamma|path]     the tail's jump against late terms of its series, Im E against the power, the interpolations
 """
 import csv
@@ -59,6 +60,28 @@ def ell(k, w): return np.log(2 * w / np.arctanh(k))
 def conditions(k, w):
     k, w = float(k), float(w); g = float(mp.im(mp.loggamma(1 + 1j * mp.mpf(w))))
     return np.array([w * w * power(k) - 0.5 + (g + w * np.log(2 * np.arctanh(k) / w ** 2)) / np.pi, w * w * reE(k) + np.pi * w / 2])
+
+
+def late(k, w, a, J, N=6000):
+    """ln of the tail's part of the power v^(J+1): the integral of its jump over u > 0, in leading order (exponents of order omega^2 and omega, and the powers of the heat equation)"""
+    a0, B = map(float, law.shape(k)); s0 = float(np.arctanh(B / a0) / (2 * B)); Ci = 1 / (2 * B); y = np.linspace(np.log(1e-5), np.log(2e3 / B), 400); S = np.exp(y)
+    C2 = np.array([float((law.period(B * mp.coth(2 * B * (z + s0)), B) / (2 * mp.pi)) ** 2) for z in S]); f = (C2 - Ci) / (4 * S); c = np.concatenate([[0], np.cumsum((f[1:] + f[:-1]) / 2 * (y[1] - y[0]))])
+    x = np.linspace(-14, 9, N); S = w * w * a * np.exp(x) / 2; T = Ci * w * w / (4 * S); e = np.interp(np.log(S), y, c[-1] - c)
+    q = -w * w * e - T - (0.5 + 1j * w) * np.log(T) - 2 * B * s0 - (J + 1) * np.log(1 / (1 + np.exp(-x))) - np.log1p(np.exp(x)) + np.log(w * w / T); q = np.where(2 * B * S > 0.45 * w, -1e9, q); m = q.real.max()
+    return np.log(np.trapezoid(np.exp(q - m), x)) + m
+
+
+def held(out, w, J, As):
+    import ladder_climb as lc
+    import subprocess
+    M = int(OPT.get("m", 9)); K = (M + 1) // 2; a = float(np.exp((8 - np.pi * w / 2 - lc.math.lgamma(J + 1)) / J) / 2); r0 = None; rows = []; Y, Z = np.zeros((J + 1, K), complex), np.zeros((J + 1, K), complex); Y[0, 0] = As[0]
+    for A in As:
+        q = A / abs(Y[0, 0]); Y, Z = Y * q, Z * q; lc.write(f"{out}/held.in", M, J, a, w, Y, Z); t = subprocess.run(["nice", "-n", "10", lc.EXE, f"{out}/held.in", f"{out}/held.out", "1", "1", "40"], capture_output=True, text=True)
+        if t.returncode: raise SystemExit(t.stdout[-400:])
+        Y, Z = lc.read(f"{out}/held.out")[4:]; g = [complex(*map(float, x.split()[1:])) for x in t.stdout.splitlines() if x.startswith("g ")][-1]; L = float((np.abs(Y[0]) ** 2).sum() / 2); k = law.brentq(lambda k: law.power(k) - L / w**2, 1e-4, 0.99999999); r = np.log(g) - late(k, w, a, J); r0 = r if r0 is None else r0; d = r - r0
+        rows.append([w, J, M, A, f"{L:.4f}", f"{k:.4f}", f"{np.log(abs(g)):.3f}", f"{np.angle(g):.3f}", f"{d.real:.3f}", f"{(d.imag + np.pi) % (2 * np.pi) - np.pi:.3f}"]); print(*rows[-1], sep="  ", flush=True)
+    p = f"{HERE}/data/ladder_law_held.csv"; old = [r for r in csv.reader(open(p))][1:] if os.path.exists(p) else []; old = [r for r in old if (float(r[0]), int(r[1])) != (w, J)]
+    with open(p, "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["omega", "J", "M", "A", "half_mean_F2", "k", "ln_abs_g", "arg_g", "ln_abs_g_minus_formula_from_first", "arg_g_minus_formula_from_first"]] + old + rows)
 
 
 def states(): return {int(r["solution"]): dict(M=int(r["M"]), J=int(r["J"]), w=float(r["omega"]), A=float(r["A"]), L=float(r["half_mean_F2"]), k=float(r["k"])) for r in csv.DictReader(open(STATES))}
@@ -117,6 +140,7 @@ if __name__ == "__main__":
         D = states()
         for r in csv.reader(open(FORMS if len(v) < 2 else FORMS.replace(".csv", f"_{v[1]}.csv"))):
             if r[0].isdigit() and int(r[0]) in D: d = D[int(r[0])]; print(f"{r[0]:>3s}  {r[1]:10s} omega {float(r[2]) - d['w']:+.5f}  A {float(r[3]) - d['A']:+.5f}  k {float(r[4]) - d['k']:+.6f}")
+    elif cmd == "held": held(v[1], float(v[2]), int(v[3]), list(map(float, v[4].split(","))))
     elif cmd == "scalings":
         D = {n: d for n, d in states().items() if n >= 3}; n = np.array(sorted(D)); g = lambda f: np.array([f(D[m]) for m in n]); ln = lambda d: np.log(np.e * d["w"] / 2 / np.arctanh(d["k"]))
         for name, y, step in (("omega^2", g(lambda d: d["w"] ** 2), None), ("A^2", g(lambda d: d["A"] ** 2), None), ("1/Delta^2", g(lambda d: (d["w"] / 2 / np.pi) ** 2), None), ("omega^3", g(lambda d: d["w"] ** 3), None), ("A^2 ln A", g(lambda d: d["A"] ** 2 * np.log(d["A"])), None),
