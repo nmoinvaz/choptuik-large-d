@@ -1,7 +1,9 @@
 # What a fixed point of the center series says about spacetimes (#361)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. **Not reviewed**: no independent review and no second
-implementation. Status words as in [AGENTS.md](../AGENTS.md). Nothing here says a result is new. Code:
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Reviewed once, with its own checks, in
+[A_all_spacetime_review.md](A_all_spacetime_review.md): no wrong statement found, one proof repaired, the review's own
+checks run without `spacetime_check.py`. No second implementation of `spacetime_check.py`. The review's own note is not
+reviewed. Status words as in [AGENTS.md](../AGENTS.md). Nothing here says a result is new. Code:
 `solver/inner_conv/spacetime_check.py` (53 checks, exit 0; `--mutate=` kappa, signM, gth, dict, exponent, series, cone,
 each exit 1), `solver/inner_conv/cone_margin.py` (data: `data/cone_margin.csv`). The equations: [A_all.md](A_all.md) 1.
 
@@ -12,9 +14,11 @@ odd and E, c even in θ-harmonics, all in 𝒜 of [A_all.md](A_all.md) 2, that s
 |u| ≤ ρ, with c(0, θ) = 1 and Y(0, ·) ≢ 0. Also **(H₂)**: Y, Z, E, c and all their θ-derivatives converge absolutely for
 |u| ≤ ρ′ < ρ. (H₂) follows from the certificate: [A_all_spacetime_review.md](A_all_spacetime_review.md), Lemma H.
 
-(H) is a hypothesis. At D = ∞ (e = 0) `nk_cert.py` closes it, unreviewed. `nk_point.py` has the finite-n map (A_all.md
-6), and `nk_box.py` takes all n above a bound at once (A_all.md 7); both are under review. Every statement below is
-*conditional* on (H) and (H₂), except the identities that say so.
+(H) is a hypothesis. At D = ∞ (e = 0) `nk_cert.py` closes it, and a second program closes it again
+([A_all_second.md](A_all_second.md)). `nk_point.py` has the finite-n map (A_all.md 6), and `nk_box.py` takes all n above
+a bound at once (A_all.md 7); both are reviewed ([A_all_finite_review.md](A_all_finite_review.md),
+[A_all_box_review.md](A_all_box_review.md)). Every statement below is *conditional* on (H) and (H₂), except the
+identities that say so.
 
 ## 1. From the fields to the metric and the scalar field
 

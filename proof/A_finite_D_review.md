@@ -68,9 +68,9 @@ e = 1/(D − 2) the box is one point. *Certified* at the four D, with the truste
 | printed | proved by the text? | status |
 |---|---|---|
 | Δ ± radius, "inside" | yes: r_min is an existence radius, the enclosure is that of ω ± r_min | *certified* |
-| "same solution" (both joins) | yes, if the float64 `distance()` is the distance. The inflation (1 + 10⁻⁹), +10⁻²⁴ is stated in a comment, not derived. I checked it against `pack` (drops |z| ≤ 10⁻⁴⁰, keeps a remainder of about 10⁻³²), and the slack of the joins is 7 to 100 (§5). | *certified*, with that constant argued |
+| "same solution" (both joins) | yes, if the float64 `distance()` is the distance. The inflation (1 + 10⁻⁹), +10⁻²⁴ is stated in a comment, not derived. I checked it against `pack` (drops \|z\| ≤ 10⁻⁴⁰, keeps a remainder of about 10⁻³²), and the slack of the joins is 7 to 100 (§5). | *certified*, with that constant argued |
 | "Delta balls overlap" | yes, arb | *certified*. It follows from the joins, so it is a check, not a second proof. |
-| |Y(0,1)| = 2.72 | no. It is the center's, not the solution's, and nothing in the text says the solution is not Y = 0. It is: Y = 0 is 2.7 away and r_max ≤ 1.6e-10. | not a claim |
+| \|Y(0,1)\| = 2.72 | no. It is the center's, not the solution's, and nothing in the text says the solution is not Y = 0. It is: Y = 0 is 2.7 away and r_max ≤ 1.6e-10. | not a claim |
 | e‖c‖² < ρ | for the center only | §3 |
 | PASS | the logical `and` of the above | |
 

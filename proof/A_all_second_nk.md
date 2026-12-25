@@ -28,7 +28,7 @@ block's c columns, the far harmonics and the far powers:
 | `leave` | mass of the block's columns that leaves the block | κ_b (falls as 1/κ_b), J_B (about 1/J_B); not ρ-free |
 | `win_Y`, `win_c` | window columns (past the block, within Jw and Mw) landing in block rows, weighted by v | the v of the landing rows, ρ; c→c floor N_cc |
 | `farj_*` | columns j > Jw | Jw, κ_f |
-| `farm_*` | columns |μ| > Mw | Mw, κ_o, ρ |
+| `farm_*` | columns \|μ\| > Mw | Mw, κ_o, ρ |
 
 Laws at ρ 1/36, J_B 90, Mw 300 (`fc_*` logs in `p13`):
 
