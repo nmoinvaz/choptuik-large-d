@@ -96,12 +96,12 @@ def walk(out, n0, n1, M1):
     M, N, GT = int(OPT.get("m", M1)), int(OPT.get("points", 8)), float(OPT.get("g", 10))
     for n in range(n0, n1 + 1):
         ns = [n - 3, n - 2, n - 1]; S = {m: read(f"{out}/n{m}.txt") for m in ns}; P = [float(np.sqrt(np.polyval(np.polyfit([np.sqrt(m + 1) for m in ns], [v(S[m]) ** 2 for m in ns], 2), np.sqrt(n + 1)))) for v in (lambda s: s[3], lambda s: abs(s[4][0, 0]))]
-        _, _, a, w0, Y, Z = S[n - 1]; A0 = abs(Y[0, 0]); d = np.array([P[0] - w0, P[1] - A0]); b = 4 * float(OPT.get("r", 0.8)) * quantities(w0, Y[0])[2]; J = order(b, w0, 12); Y, Z = (fit(revar(F, a, b, J), M, J) for F in (Y, Z)); st = dict(a=b, Y=Y, Z=Z); print(f"solution {n} from {n - 1}: M {M} J {J} a {b:.6f}, omega {w0:.5f} -> {P[0]:.5f}, A {A0:.5f} -> {P[1]:.5f}", flush=True)
+        _, _, a, w0, Y, Z = S[n - 1]; A0 = abs(Y[0, 0]); d = np.array([P[0] - w0, P[1] - A0]); b = 4 * float(OPT.get("r", 0.8)) * quantities(w0, Y[0])[2]; J = order(b, w0, 14); cap = 1.05 * b; Y, Z = (fit(revar(F, a, b, J), M, J) for F in (Y, Z)); st = dict(a=b, Y=Y, Z=Z); print(f"solution {n} from {n - 1}: M {M} J {J} a {b:.6f}, omega {w0:.5f} -> {P[0]:.5f}, A {A0:.5f} -> {P[1]:.5f}", flush=True)
 
         def held(x, y, scale=True):
             """g at omega = w0 + x (step), A = A0 + y (step), started from the last state"""
             w, A = w0 + d[0] * x, A0 + d[1] * y; Y, Z, a = st["Y"] * (A / abs(st["Y"][0, 0])), st["Z"], st["a"]
-            if scale and "g" in st: b = a * float(np.clip((GT / abs(st["g"])) ** (1 / (J + 1)), 0.93, 1.07)); Y, Z = (fit(revar(F, a, b, J), M, J) for F in (Y, Z)); a = b
+            if scale and "g" in st: b = min(cap, a * float(np.clip((GT / abs(st["g"])) ** (1 / (J + 1)), 0.93, 1.07))); Y, Z = (fit(revar(F, a, b, J), M, J) for F in (Y, Z)); a = b
             write(f"{out}/w{n}.in", M, J, a, w, Y, Z); t = subprocess.run(["nice", "-n", "10", EXE, f"{out}/w{n}.in", f"{out}/w{n}.txt", "1", OPT.get("threads", "1"), "40"], capture_output=True, text=True)
             if t.returncode: print(t.stdout[-500:]); sys.exit(f"solution {n}: a held solve failed at omega {w:.6f} A {A:.6f}")
             Y, Z = read(f"{out}/w{n}.txt")[4:]; g = [complex(*map(float, x.split()[1:])) for x in t.stdout.splitlines() if x.startswith("g ")][-1]; st.update(a=a, Y=Y, Z=Z, g=g); return np.array([g.real, g.imag])
