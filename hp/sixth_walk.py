@@ -86,6 +86,12 @@ def name_of(D):
     return mp.nstr(D, 10, strip_zeros=True).removesuffix(".0")
 
 
+def unstepped(log):
+    """how many points of log's solves ended with s exactly 0: |F| was under the tolerance before any step, so s was never computed"""
+    with open(log) as f:
+        return f.read().count("|s| 0.0e+00")
+
+
 def last_record(path):
     with open(path + ".jsonl") as f:
         return json.loads(f.read().splitlines()[-1])
@@ -117,7 +123,10 @@ def point(D, states, a, mutate):
         return out if rc == 0 else None
 
     def solve(argv, out):
+        before = unstepped(log) if os.path.exists(log) else 0
         rc = run("ladder_reduce.py", argv, log, a.cap)
+        if rc == 0 and argv[0] != "walk" and unstepped(log) > before:     # such a solve checks nothing: move it off and solve back
+            rc = run("ladder_reduce.py", [*argv, "--shift=1e-4"], log, a.cap)
         return rc == 0 and os.path.exists(out)
 
     q = quotients(near[0]["path"], "from")
