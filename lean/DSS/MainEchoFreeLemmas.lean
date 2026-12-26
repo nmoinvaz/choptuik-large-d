@@ -2,6 +2,8 @@ import DSS.EchoFreeLiftThm
 
 open Set Filter Topology DSS.EchoFreeLiftGlue DSS.CssConstraint DSS.EchoFreeCenter DSS.CentreSeries
 open scoped ContDiff
+open PowerSeries
+open scoped PowerSeries
 
 namespace DSS.MainEchoFreeLemmas
 
@@ -384,6 +386,145 @@ theorem K_const {n X xc : ℝ} {b c p m : ℝ → ℝ} (hS : Solves n b c p m (I
     (fun x hx => by rw [(hK x hx).deriv]; exact hKd_all x hx)
   exact ⟨κ, fun x hx => hκ x hx⟩
 
+/-- The sum of a series that converges on a ball is analytic at 0. -/
+theorem analyticAt_ev {ρ : ℝ} {f : PowerSeries ℝ} (hρ : 0 < ρ) (h : Ok ρ f) : AnalyticAt ℝ (ev f) 0 := by
+  set q := FormalMultilinearSeries.ofScalars ℝ (fun i => PowerSeries.coeff i f) with hq
+  have hr : (0 : ℝ) ≤ ρ / 2 := by positivity
+  let r' : NNReal := ⟨ρ / 2, hr⟩
+  have hrad : (r' : ENNReal) ≤ q.radius := by
+    refine FormalMultilinearSeries.le_radius_of_summable_norm q ?_
+    have := h (ρ / 2) hr (by linarith)
+    refine this.congr fun i => ?_
+    simp [hq]
+    left; rfl
+  have hpos : 0 < q.radius :=
+    lt_of_lt_of_le (by exact_mod_cast (show (0 : NNReal) < r' from by show (0:ℝ) < ρ / 2; positivity)) hrad
+  have hball := q.hasFPowerSeriesOnBall hpos
+  have hsum : q.sum = ev f := by
+    funext y
+    simp only [FormalMultilinearSeries.sum, ev, hq, FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul]
+  rw [hsum] at hball
+  exact hball.hasFPowerSeriesAt.analyticAt
+
+/-- The series of the coefficients shifted down by one. -/
+def shiftS (S : PowerSeries ℝ) : PowerSeries ℝ := PowerSeries.mk fun i => PowerSeries.coeff (i + 1) S
+
+theorem ok_shiftS {ρ : ℝ} {S : PowerSeries ℝ} (h : Ok ρ S) : Ok ρ (shiftS S) := by
+  intro r hr0 hr
+  set r' := (r + ρ) / 2 with hr'
+  have hr'0 : 0 < r' := by simp only [hr']; linarith
+  have h1 := (summable_nat_add_iff 1).mpr (h r' hr'0.le (by simp only [hr']; linarith))
+  refine Summable.of_nonneg_of_le (fun i => by positivity) (fun i => ?_) (h1.mul_left (1 / r'))
+  simp only [shiftS, PowerSeries.coeff_mk]
+  have hrr : r ^ i ≤ r' ^ i := pow_le_pow_left₀ hr0 (by simp only [hr']; linarith) i
+  have : r' ^ (i + 1) = r' * r' ^ i := by ring
+  rw [this]
+  calc |PowerSeries.coeff (i + 1) S| * r ^ i ≤ |PowerSeries.coeff (i + 1) S| * r' ^ i :=
+        mul_le_mul_of_nonneg_left hrr (abs_nonneg _)
+    _ = 1 / r' * (|PowerSeries.coeff (i + 1) S| * (r' * r' ^ i)) := by field_simp
+
+theorem ev_shiftS {ρ : ℝ} {S : PowerSeries ℝ} (h : Ok ρ S) (h0 : PowerSeries.coeff 0 S = 0) {x : ℝ} (hx : |x| < ρ) :
+    ev S x = x * ev (shiftS S) x := by
+  unfold ev
+  have hs := h.summable hx
+  rw [hs.tsum_eq_zero_add, h0, zero_mul, zero_add, ← tsum_mul_left]
+  refine tsum_congr fun i => ?_
+  simp only [shiftS, PowerSeries.coeff_mk]
+  ring
+
+/-- The primitive k ∫ S/x of a series S with S₀ = 0: k Σ S_i x^i / i. -/
+def primS (k : ℝ) (S : PowerSeries ℝ) : PowerSeries ℝ :=
+  PowerSeries.mk fun i => if i = 0 then 0 else k * PowerSeries.coeff i S / i
+
+theorem ok_primS {ρ : ℝ} (k : ℝ) {S : PowerSeries ℝ} (h : Ok ρ S) : Ok ρ (primS k S) := by
+  intro r hr0 hr
+  refine Summable.of_nonneg_of_le (fun i => by positivity) (fun i => ?_) ((h r hr0 hr).mul_left |k|)
+  simp only [primS, PowerSeries.coeff_mk]
+  by_cases hi : i = 0
+  · simp [hi]; positivity
+  · simp only [hi, ite_false]
+    have h1 : (1 : ℝ) ≤ i := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hi
+    have : |k * PowerSeries.coeff i S / i| ≤ |k| * |PowerSeries.coeff i S| := by
+      rw [abs_div, abs_mul, abs_of_pos (by linarith : (0 : ℝ) < i)]
+      exact div_le_self (by positivity) h1
+    calc |k * PowerSeries.coeff i S / i| * r ^ i ≤ |k| * |PowerSeries.coeff i S| * r ^ i :=
+          mul_le_mul_of_nonneg_right this (by positivity)
+      _ = |k| * (|PowerSeries.coeff i S| * r ^ i) := by ring
+
+theorem deriv_primS (k : ℝ) (S : PowerSeries ℝ) :
+    d⁄dX (primS k S) = PowerSeries.C k * shiftS S := by
+  ext n
+  simp only [PowerSeries.coeff_derivative, primS, PowerSeries.coeff_mk, shiftS, PowerSeries.coeff_C_mul]
+  have : ((n + 1 : ℕ) : ℝ) ≠ 0 := by positivity
+  simp only [Nat.add_one_ne_zero, ite_false]
+  push_cast
+  field_simp
+
+theorem sqrt_eq_exp {y : ℝ} (hy : 0 < y) : Real.sqrt y = Real.exp (Real.log y / 2) := by
+  rw [Real.sqrt_eq_rpow, Real.rpow_def_of_pos hy]
+  congr 1; ring
+
+/-- The profiles of a solution that equals the centre's series near 0 are analytic at 0 there. -/
+theorem center_clause {n a x₁ X k : ℝ} {b c p m F : ℝ → ℝ} (hn : 1 < n) (hx₁ : 0 < x₁) (hx₁X : x₁ < X)
+    (hser : ∀ x ∈ Ioc 0 x₁, b x = ev (bS n a) x ∧ c x = ev (cS n a) x ∧ p x = ev (pS n a) x ∧
+      m x = ev (mS n a) x)
+    (hF : ∀ x ∈ Ioo 0 X, HasDerivAt F (k * (p x + m x) / x) x) :
+    ∃ ρ > 0, ∃ A₀ L₀ F₀ : ℝ → ℝ, AnalyticAt ℝ A₀ 0 ∧ AnalyticAt ℝ L₀ 0 ∧ AnalyticAt ℝ F₀ 0 ∧ A₀ 0 = 1 ∧
+      L₀ 0 = 1 ∧ ∀ x ∈ Ioo 0 ρ, Real.sqrt (b x) = A₀ x ∧ Real.sqrt (b x) * c x = L₀ x ∧ F x = F₀ x := by
+  set ρ₀ := rho0 n a with hρ₀
+  have hρ₀0 : 0 < ρ₀ := rho0_pos a hn
+  obtain ⟨hOb, hOc, hOp, hOm⟩ := ok_built (a := a) hn
+  obtain ⟨b0, c0, p0, m0⟩ := coeff_zero_built n a
+  have hS : Ok ρ₀ (pS n a + mS n a) := hOp.add hOm
+  have hS0 : PowerSeries.coeff 0 (pS n a + mS n a) = 0 := by rw [map_add, p0, m0]; simp
+  have hFs := ok_primS k hS
+  have hev0 : (0 : ℝ) < ev (bS n a) 0 := by rw [ev_zero, b0]; exact one_pos
+  have hbc : ContinuousAt (ev (bS n a)) 0 := (hasDerivAt_ev hOb (by simpa using hρ₀0)).continuousAt
+  obtain ⟨η, hη, hηb⟩ := Metric.eventually_nhds_iff.mp (continuousAt_const.eventually_lt hbc hev0)
+  set ρ := min (min x₁ ρ₀) η with hρ
+  have hρ0 : 0 < ρ := lt_min (lt_min hx₁ hρ₀0) hη
+  have hρx : ρ ≤ x₁ := (min_le_left _ _).trans (min_le_left _ _)
+  have hρρ : ρ ≤ ρ₀ := (min_le_left _ _).trans (min_le_right _ _)
+  have hρη : ρ ≤ η := min_le_right _ _
+  have hD : ∀ x ∈ Ioo 0 ρ, HasDerivAt (fun y => F y - ev (primS k (pS n a + mS n a)) y) 0 x := by
+    intro x hx
+    have hxρ : |x| < ρ₀ := by rw [abs_of_pos hx.1]; linarith [hx.2]
+    have h1 := hF x ⟨hx.1, by linarith [hx.2]⟩
+    have h2 := hasDerivAt_ev hFs hxρ
+    have hsh : ev (pS n a + mS n a) x = x * ev (shiftS (pS n a + mS n a)) x := ev_shiftS hS hS0 hxρ
+    have hpm : p x + m x = ev (pS n a + mS n a) x := by
+      obtain ⟨_, _, hp, hm⟩ := hser x ⟨hx.1, by linarith [hx.2]⟩
+      rw [hp, hm, ev_add hOp hOm hxρ]
+    rw [deriv_primS, ev_C_mul] at h2
+    have := h1.sub h2
+    convert this using 1
+    rw [hpm, hsh]; field_simp [hx.1.ne']; ring
+  obtain ⟨C, hC⟩ := isOpen_Ioo.exists_is_const_of_deriv_eq_zero (isPreconnected_Ioo)
+    (fun x hx => (hD x hx).differentiableAt.differentiableWithinAt) (fun x hx => (hD x hx).deriv)
+  have hbev : ∀ x ∈ Ioo 0 ρ, b x = ev (bS n a) x := fun x hx => (hser x ⟨hx.1, by linarith [hx.2]⟩).1
+  have hbpos : ∀ x ∈ Ioo 0 ρ, 0 < ev (bS n a) x := fun x hx =>
+    hηb (by rw [Real.dist_eq, sub_zero, abs_of_pos hx.1]; linarith [hx.2])
+  have han : AnalyticAt ℝ (fun x => Real.exp (Real.log (ev (bS n a) x) / 2)) 0 := by
+    have h1 : AnalyticAt ℝ (fun x => Real.log (ev (bS n a) x)) 0 :=
+      (analyticAt_log hev0).comp (analyticAt_ev hρ₀0 hOb)
+    exact analyticAt_rexp.comp (h1.div_const)
+  refine ⟨ρ, hρ0, fun x => Real.exp (Real.log (ev (bS n a) x) / 2),
+    fun x => Real.exp (Real.log (ev (bS n a) x) / 2) * ev (cS n a) x,
+    fun x => ev (primS k (pS n a + mS n a)) x + C, han, han.mul (analyticAt_ev hρ₀0 hOc),
+    (analyticAt_ev hρ₀0 hFs).add analyticAt_const, ?_, ?_, ?_⟩
+  · simp [ev_zero, b0]
+  · simp [ev_zero, b0, c0]
+  · intro x hx
+    have hb' := hbev x hx
+    have hs := sqrt_eq_exp (hbpos x hx)
+    refine ⟨?_, ?_, ?_⟩
+    · rw [hb']; exact hs
+    · rw [hb', hs, (hser x ⟨hx.1, by linarith [hx.2]⟩).2.1]
+    · have := hC x hx
+      show F x = ev (primS k (pS n a + mS n a)) x + C
+      linarith
+
+
 open DSS.EchoFreeLiftThm in
 /-- The fields of a `ConeSolution`, made ready for the chain rule: b > 0, c > 0 up to a shorter cone, the first integral,
 the scalar's profile F with F′ = k (p + m)/x, k = −√(n/2). -/
@@ -393,7 +534,9 @@ theorem good_of_cone {n N : ℝ} (hn : 1 < n) (h : ConeSolution n N) :
       Good n (xc + d) (-Real.sqrt (n / 2)) δ b c p m ∧
       (∀ x ∈ Ioo 0 (xc + d), HasDerivAt F (-Real.sqrt (n / 2) * (p x + m x) / x) x) ∧
       ContDiffOn ℝ ∞ b (Ioo 0 (xc + d)) ∧ ContDiffOn ℝ ∞ c (Ioo 0 (xc + d)) ∧ ContDiffOn ℝ ∞ F (Ioo 0 (xc + d)) ∧
-      c xc = xc ∧ (∀ x ∈ Ioo 0 xc, x < c x) ∧ (∀ x ∈ Ioo xc (xc + d), c x < x) := by
+      c xc = xc ∧ (∀ x ∈ Ioo 0 xc, x < c x) ∧ (∀ x ∈ Ioo xc (xc + d), c x < x) ∧
+      (∃ ρ > 0, ∃ A₀ L₀ F₀ : ℝ → ℝ, AnalyticAt ℝ A₀ 0 ∧ AnalyticAt ℝ L₀ 0 ∧ AnalyticAt ℝ F₀ 0 ∧ A₀ 0 = 1 ∧
+        L₀ 0 = 1 ∧ ∀ x ∈ Ioo 0 ρ, Real.sqrt (b x) = A₀ x ∧ Real.sqrt (b x) * c x = L₀ x ∧ F x = F₀ x) := by
   obtain ⟨a, x₁, xc, d, b, c, p, m, ha, ha2, hx₁, hx₁c, hd, hser, hsol, hbS, hcS, hpS, hmS, hcxc, hcin, hcout⟩ := h
   have hxc : 0 < xc := hx₁.trans hx₁c
   have hn0 : 0 < n := by linarith
@@ -488,7 +631,8 @@ theorem good_of_cone {n N : ℝ} (hn : 1 < n) (h : ConeSolution n N) :
     refine ContDiffOn.congr ?_ (fun x hx => (hFd x hx).deriv)
     exact (contDiffOn_const.mul (hp'.add hm')).div contDiffOn_id (fun x hx => hx.1.ne')
   exact ⟨a, xc, d', δ, b, c, p, m, F, ha, ha2, hxc, hd'0, hδpos, hδ2, ⟨hn, hS', hbpos, hcpos, hk2, hfirst⟩, hFd,
-    hb', hc', hFs, hcxc, hcin, fun x hx => hcout x ⟨hx.1, by linarith [hx.2]⟩⟩
+    hb', hc', hFs, hcxc, hcin, fun x hx => hcout x ⟨hx.1, by linarith [hx.2]⟩,
+    center_clause hn hx₁ (by linarith : x₁ < xc + d') hser hFd⟩
 
 end
 
