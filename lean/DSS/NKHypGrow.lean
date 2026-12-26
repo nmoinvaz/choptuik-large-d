@@ -17,7 +17,7 @@ set_option maxHeartbeats 1600000
 
 namespace DSS.NKHypGrow
 
-open Metric Set DSS.NKWideOm DSS.NKLipT DSS.NKComplexCol DSS.NKCenterData DSS.NKConcrete DSS.NKColumnBound DSS.NKBoxLocal DSS.NKBoxCover DSS.NKCenters DSS.NKCheb DSS.NKReal DSS.NKBoxArith DSS.NKBindCol DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF Filter Topology
+open Metric Set DSS.NKBindForm DSS.NKWideOm DSS.NKLipT DSS.NKComplexCol DSS.NKCenterData DSS.NKConcrete DSS.NKColumnBound DSS.NKBoxLocal DSS.NKBoxCover DSS.NKCenters DSS.NKCheb DSS.NKReal DSS.NKBoxArith DSS.NKBindCol DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF Filter Topology
 
 variable {ρ : ℝ} [Fact (0 < ρ)]
 
@@ -1959,5 +1959,126 @@ theorem colsum_move {Co' : Type*} (blk : Finset Co') (K : ℕ) (M : ℕ → Co' 
       exact mul_le_mul_of_nonneg_right (hM k (Finset.mem_range.1 hk)) (le_min (by norm_num) (by positivity))
 
 end XAColumns
+
+
+section XAnodes
+
+/-- **`hXAcol` of `box_certificate` from the numbers at the nodes** (nk_box.py:97): at each node `i` the weighted column sums
+`|a_p(e_i, ω_i)| · Σ_i |Σ_k T_k(x_i) M_k(i, p)| ≤ xa0 i` (a value at one point), and
+`xa0 k + (Σ nX) k de + (Σ nX_k min(2, k² gap)) · Af ≤ XA`, `k = 1/(1−s)`, `Af = 1/√(1+ω_low²) + e_f`. -/
+theorem hXAcol_of_nodes (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ) (Mat : ℕ → Co → Co → ℂ)
+    (homegas : ∀ k < n.om.length, omegaR (cx k) = ((n.om.getD k 0 : ℚ) : ℂ)) (hwnorm : ∀ k < n.K, ‖omegaR (cx k)‖ ≤ (n.wk.getD k 0 : ℚ))
+    (hw : ∀ i < n.N, ∑ k ∈ Finset.range n.K, (n.wk.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) ≤ n.w1.getD i 0)
+    (hnM : ∀ k < n.K', ∀ c ∈ blockCo n.J n.M, ∑ i ∈ blockCo n.J n.M, ‖Mat k i c‖ ≤ (n.nX.getD k 0 : ℚ))
+    (xa0 : ℕ → ℝ)
+    (hnode : ∀ i < n.N, ∀ ω₀ : ℝ, (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).2 = (ω₀ : ℂ) →
+      ∀ p : Idx, some p ∈ blockCo n.J n.M →
+        ‖(1 + ((ekB n i : ℝ) : ℂ) * (2 * p.1 + 1)) / ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (ω₀ : ℂ))‖ *
+          ∑ i' ∈ blockCo n.J n.M, ‖∑ k ∈ Finset.range n.K', (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval ((rnode n.N i : ℝ) : ℂ) * Mat k i' (some p)‖ ≤ xa0 i)
+    (hnum : ∀ i < n.N, xa0 i * (1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ))) +
+      (∑ k ∈ Finset.range n.K', (n.nX.getD k 0 : ℝ)) * (1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ))) * deB n i +
+      (∑ k ∈ Finset.range n.K', (n.nX.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta)))) *
+        (1 / Real.sqrt (1 + (n.fld.wlow : ℝ) ^ 2) + n.ef) ≤ n.ell.XA) :
+    ∀ x : ℝ, |x| ≤ 1 → ∀ (Y : S ρ) (ω : ℝ), thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ) = (Y, (ω : ℂ)) →
+      ∀ p : Idx, some p ∈ blockCo n.J n.M →
+        ‖(1 + ((n.c + n.h * x : ℝ) : ℂ) * (2 * p.1 + 1)) / ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (ω : ℂ))‖ *
+          ∑ i ∈ blockCo n.J n.M, ‖∑ k ∈ Finset.range n.K', (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval (x : ℂ) * Mat k i (some p)‖ ≤ n.ell.XA := by
+  have hab' : (n.a : ℝ) < n.b := by exact_mod_cast hn.hab
+  have hη : (0 : ℝ) < n.eta := by exact_mod_cast hn.hη
+  intro x hx Y ω hθ p hp
+  have he : n.c + n.h * x ∈ Icc (n.a : ℝ) n.b := by
+    have := abs_le.1 hx
+    unfold BoxNumbers.c BoxNumbers.h
+    constructor <;> nlinarith [this.1, this.2]
+  obtain ⟨i, hi, hlt⟩ := cover_lt hn.hN2 (fun j hj => rnode_strictAnti hn.hN2 hn.hN1000 hj) hη hx
+  have hh : 0 < ((n.b : ℝ) - n.a) / 2 := by linarith
+  have hgap := gapAt_pos hn.hN2 (fun j hj => rnode_strictAnti hn.hN2 hn.hN1000 hj) hi
+  have hgn : 0 ≤ gapAt n.N (rnode n.N) i * (1 + n.eta) := mul_nonneg hgap.le (by linarith)
+  have hmin : ∀ k : ℕ, 0 ≤ min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) := fun k =>
+    le_min (by norm_num) (mul_nonneg (by positivity) hgn)
+  have hekmem : ekB n i ∈ Icc (n.a : ℝ) n.b := by
+    have h1 := abs_le.1 (abs_rnode_le n.N i)
+    unfold ekB
+    constructor <;> nlinarith [h1.1, h1.2]
+  have hsk : sOf (n.a : ℝ) n.b (ekB n i) = rnode n.N i := sOf_node hab' _
+  have hsx : sOf (n.a : ℝ) n.b (n.c + n.h * x) = x := sOf_node hab' x
+  have hlt' : |sOf (n.a : ℝ) n.b (n.c + n.h * x) - sOf (n.a : ℝ) n.b (ekB n i)| ≤ gapAt n.N (rnode n.N) i * (1 + n.eta) := by
+    rw [hsx, hsk]; exact hlt.le
+  have hdiff : (n.c + n.h * x) - ekB n i = ((n.b : ℝ) - n.a) / 2 * (x - rnode n.N i) := by
+    unfold ekB BoxNumbers.c BoxNumbers.h; ring
+  have hde : |(n.c + n.h * x) - ekB n i| ≤ deB n i := by
+    rw [hdiff, abs_mul, abs_of_pos hh]
+    exact mul_le_mul_of_nonneg_left hlt.le hh.le
+  have har := hn.hrows i hi
+  dsimp only [NodeArith] at har
+  obtain ⟨hω0', hs1, hw1, -⟩ := har
+  set Ω₀ : ℝ := ∑ k ∈ Finset.range n.K, ((Polynomial.Chebyshev.T ℝ (k : ℤ)).eval (rnode n.N i)) * (n.om.getD k 0 : ℚ) with hΩ₀
+  have hθk : (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).2 = (Ω₀ : ℂ) := by
+    rw [← omegaR_apply, omegaR_chebPoly, hsk, hΩ₀]
+    push_cast
+    refine Finset.sum_congr rfl fun k hk => ?_
+    rw [← Complex.coe_smul, homegas k (by rw [hn.hlen]; exact Finset.mem_range.1 hk)]
+    simp
+  have hmv := center_move_ω hab' he hekmem (K := n.K) cx hlt'
+  rw [hθ, hθk] at hmv
+  have hmv2 : ‖(ω : ℂ) - (Ω₀ : ℂ)‖ ≤ (n.w1.getD i 0 : ℚ) := by
+    refine hmv.trans ((Finset.sum_le_sum fun k hk => ?_).trans (hw i hi))
+    exact mul_le_mul_of_nonneg_right (hwnorm k (Finset.mem_range.1 hk)) (hmin k)
+  have hωabs : |ω - Ω₀| ≤ (n.w1.getD i 0 : ℚ) := by
+    have := hmv2; rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs] at this; exact this
+  have hΩne : Ω₀ ≠ 0 := hω0'
+  have hs0 : (0 : ℝ) ≤ (n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s := by
+    by_contra hneg
+    push Not at hneg
+    exact absurd (mul_neg_of_neg_of_pos hneg (abs_pos.2 hΩne)) (not_lt.2 ((abs_nonneg _).trans (hωabs.trans hw1)))
+  have hωs : |ω - Ω₀| ≤ (n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s * |Ω₀| := hωabs.trans hw1
+  have hwlow : (n.fld.wlow : ℝ) ≤ |ω| := by
+    have h1 := floor_le n.om cx homegas hab' he
+    rw [hn.hlen, omegaR_apply, hθ] at h1
+    simp only [Complex.ofReal_re] at h1
+    exact (by exact_mod_cast hn.hwlow : (n.fld.wlow : ℝ) ≤ (floor n.om : ℝ)).trans h1
+  have hw0 : (0 : ℝ) < n.fld.wlow := by exact_mod_cast hn.hwlow0
+  have he0 : 0 ≤ n.c + n.h * x := le_trans (by exact_mod_cast hn.ha) he.1
+  have hefb : n.c + n.h * x ≤ n.ef := he.2.trans (by exact_mod_cast hn.hef)
+  have hblk : ∀ k < n.K', ∑ i' ∈ blockCo n.J n.M, ‖Mat k i' (some p)‖ ≤ (n.nX.getD k 0 : ℚ) := fun k hk => hnM k hk (some p) hp
+  have hnX0 : ∀ k < n.K', (0 : ℝ) ≤ (n.nX.getD k 0 : ℚ) := fun k hk =>
+    (Finset.sum_nonneg fun _ _ => norm_nonneg _).trans (hblk k hk)
+  have hr1 : |rnode n.N i| ≤ 1 := abs_rnode_le n.N i
+  have hCx := colsum_move (blockCo n.J n.M) n.K' (fun k i' => Mat k i' (some p)) (fun k => (n.nX.getD k 0 : ℚ)) hblk hx hr1
+  set gcell : ℝ := ∑ k ∈ Finset.range n.K', (n.nX.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) with hgcell
+  have hgx : ∑ k ∈ Finset.range n.K', (n.nX.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * |x - rnode n.N i|) ≤ gcell := by
+    refine Finset.sum_le_sum fun k hk => mul_le_mul_of_nonneg_left (min_le_min_left _ ?_) (hnX0 k (Finset.mem_range.1 hk))
+    exact mul_le_mul_of_nonneg_left (by simpa [hsx, hsk] using hlt'.trans (le_refl _)) (by positivity)
+  have hgcell0 : 0 ≤ gcell := Finset.sum_nonneg fun k hk => mul_nonneg (hnX0 k (Finset.mem_range.1 hk)) (hmin k)
+  have hT1 : ∀ k : ℕ, ‖(Polynomial.Chebyshev.T ℂ (k : ℤ)).eval ((rnode n.N i : ℝ) : ℂ)‖ ≤ 1 := fun k => by
+    rw [T_eval_ofReal, Complex.norm_real, Real.norm_eq_abs]; exact Polynomial.Chebyshev.abs_eval_T_real_le_one _ hr1
+  have hC0n : ∑ i' ∈ blockCo n.J n.M, ‖∑ k ∈ Finset.range n.K', (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval ((rnode n.N i : ℝ) : ℂ) * Mat k i' (some p)‖ ≤
+      ∑ k ∈ Finset.range n.K', (n.nX.getD k 0 : ℝ) := by
+    calc _ ≤ ∑ i' ∈ blockCo n.J n.M, ∑ k ∈ Finset.range n.K', ‖Mat k i' (some p)‖ := by
+          refine Finset.sum_le_sum fun i' _ => (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ => ?_)
+          rw [norm_mul]; exact mul_le_of_le_one_left (norm_nonneg _) (hT1 k)
+      _ = ∑ k ∈ Finset.range n.K', ∑ i' ∈ blockCo n.J n.M, ‖Mat k i' (some p)‖ := Finset.sum_comm
+      _ ≤ _ := Finset.sum_le_sum fun k hk => hblk k (Finset.mem_range.1 hk)
+  have hmu : ¬ Even p.2 := by
+    obtain h | ⟨q, -, hq, hqq⟩ := mem_blockCo.1 hp
+    · exact absurd h (by simp)
+    · have : q = p := Option.some.inj hqq.symm
+      rw [← this]; exact hq
+  have hs1' : (0 : ℝ) < 1 - (n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s := by linarith
+  have hk0 : 0 ≤ 1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ)) := by positivity
+  have hde0 : 0 ≤ deB n i := (abs_nonneg _).trans hde
+  have hxa := xa_cell (a := ‖(1 + ((n.c + n.h * x : ℝ) : ℂ) * (2 * p.1 + 1)) / ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (ω : ℂ))‖)
+    (a₀ := ‖(1 + ((ekB n i : ℝ) : ℂ) * (2 * p.1 + 1)) / ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (Ω₀ : ℂ))‖)
+    (C₀ := ∑ i' ∈ blockCo n.J n.M, ‖∑ k ∈ Finset.range n.K', (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval ((rnode n.N i : ℝ) : ℂ) * Mat k i' (some p)‖)
+    (Cx := ∑ i' ∈ blockCo n.J n.M, ‖∑ k ∈ Finset.range n.K', (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval (x : ℂ) * Mat k i' (some p)‖)
+    (XA₀ := xa0 i) (k := 1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ))) (de := deB n i)
+    (nXs := ∑ k ∈ Finset.range n.K', (n.nX.getD k 0 : ℝ)) (gx := gcell) (Af := 1 / Real.sqrt (1 + (n.fld.wlow : ℝ) ^ 2) + n.ef)
+    hk0 hde0 hgcell0 (norm_nonneg _) (Finset.sum_nonneg fun _ _ => norm_nonneg _)
+    (hCx.trans (add_le_add le_rfl hgx))
+    (norm_a_cell hde hs0 hs1 hωs p.1 p.2) (hnode i hi Ω₀ hθk p hp) hC0n
+    ((norm_a_le_odd he0 hw0 hwlow p.1 hmu).trans (add_le_add le_rfl hefb))
+  exact hxa.trans (hnum i hi)
+
+end XAnodes
 
 end DSS.NKHypGrow
