@@ -1,20 +1,26 @@
 #!/usr/bin/env python3
 """far_weighted.py: the far operator of the all-harmonics map in a weighted l2 norm, float64 (#89, proof/A_far_weighted.md).
-*numerical evidence*; nothing here is a bound that was run in interval arithmetic.
+*numerical evidence*; nothing here is a bound that was run in interval arithmetic. Needs scipy and numpy only (no longdouble).
 
 Scaled coefficients F[p, mu] (coefficient of u^p e^(i mu theta) times r^p) and the norm
     |F|_w^2 = sum |F[p, mu]|^2 w(p, mu)^2,   w = (1 + (p + |mu|)/J0)^s          (J0 = 1: the weight (1 + p + |mu|)^s)
-Lemma B of the note: for g supported on p >= j', |f g|_w <= (sup_T |f| + eps_s(f; j')) |g|_w, eps_s(f; j') = sum_m |f(m)|
-(exp(s |m|_1/(J0 + j')) - 1), and sup_T is the sup over |u| = r and every theta.  Lemma C (the high powers) turns these into the
-bound `bound_high`.  `matrix` builds the far operator K = d Phi on unit vectors at powers >= J + 2 by low_symbol.Far.K, `norm` is
-the largest singular value of W K W^-1 on a section, which grows until it stops moving.
+Lemma B of the note: for g supported on p >= j, |f g|_w <= (sup_T |f| + eps_s(f; j)) |g|_w, eps_s(f; j) = sum_m |f(m)|
+((1 + |m|_1/(J0 + j))^s - 1), and sup_T is the sup over |u| = r and every theta. Lemma C (the high powers) turns these into `bound_high`
+(kind="l1": the same recursion with l1 norms, the second program's Lemma 7). `matrix` builds the far operator d Phi on unit vectors at powers
+>= J + 2 with low_symbol.Far.K, `norm` is the largest singular value of W K W^-1 on a section; `block` and `blockrep` do the block and the columns
+next to it; `table` writes the one CSV (kind, D, r, s, J0, sigma, name, value).
 
-    far_weighted.py bound STATE.npz --r=0.04 --J=90 [--s=2 --J0=90]
-    far_weighted.py matrix STATE.npz --r=0.04 --J=90 --N=151 --L=14 --nq=60 --nm=7 --procs=3 --out=FILE.npz
-    far_weighted.py norm FILE.npz [--s=2 --J0=90]
-    far_weighted.py table STATE.npz... --out=FILE.csv [--r=0.04 --J=90 --s=2 --J0=90 --npz=DIR]
-    far_weighted.py check [--mutate=weight|diag|commutator|nodc|sup]              exit 1 when a control fails
-STATE = conv.py's u_13_90_<D>.npz (raw folder I89-low-dh370/states)."""
+Commands, from solver/inner_conv, with RAW a task folder of the raw-data clone (../../../choptuik-large-d-raw/I89-weighted-sprite) and
+S = RAW/../I89-low-dh370/states (the states u_13_90_<D>.npz and m33_33_90_100.npz of conv.py, notes/A_FINITE_D_LOW.md section 6):
+    far_weighted.py bound S/u_13_90_100.npz --r=0.04 --J=90 --s=2 --J0=90         the bound of Lemma C
+    far_weighted.py matrix S/u_13_90_<D>.npz --r=0.04 --J=90 --N=151 --L=14 --nq=60 --nm=7 --procs=3 --out=RAW/K_D<D>_r04.npz     (1 to 8 minutes)
+    far_weighted.py norm RAW/K_D100_r04.npz --s=2 --J0=90                          the measured norm on growing sections
+    far_weighted.py block S/u_13_90_100.npz --r=0.04 --J=90 --M=13 --dm=14 --procs=2 --out=RAW/B_D100_r04.npz                      (45 minutes, 171 MB)
+    far_weighted.py table S/u_13_90_{200,150,100,80,70,60,50,45,40}.npz --npz=RAW --block=RAW/B_D100_r04.npz --state=S/u_13_90_100.npz
+        --m33=S/m33_33_90_100.npz --out=data/far_weighted.csv           (the matrices K_D{200,100,60,40}_r04 and K_D{60,100}_r055 first; 10 minutes)
+    far_weighted.py lowest --csv=data/far_weighted.csv                             the lowest D read off the CSV
+    far_weighted.py check --state=S/u_13_90_100.npz [--mutate=weight|diag|commutator|sup|coupling|e]     exit 1 when a control fails (3 minutes)
+With --allow_unraw the matrix and block writers accept a path outside the raw clone (tests only)."""
 import csv
 import os
 import re
@@ -25,6 +31,8 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import low_symbol as ls  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "hp"))
+from raw_out import require_raw  # noqa: E402
 
 
 def weights(N, L, s, J0):
@@ -56,7 +64,7 @@ def eps_s(F, s, J0, j, mutate=None):
 def mult_norm(F, s, J0, j, mutate=None):
     """the multiplier norm of f on vectors supported at p >= j: (upper bound of sup_T |f|) + eps_s"""
     g, up = sup_torus(F)
-    return (g if mutate == "sup" else up) + eps_s(F, s, J0, j, mutate)
+    return (1.0 if mutate == "sup" else up) + eps_s(F, s, J0, j, mutate)
 
 
 class Fields:
@@ -85,9 +93,9 @@ def bound_high(fl, J, s, J0, mutate=None, sigma=0.0, kind="H", jh=None):
     sg = (1 + 1 / (J0 + j)) ** s; ru = r * sg; rh = r * sg / (2 * (jh + 1)); pp = np.arange(j, 3000)
     alpha = float(((1 + e * (2 * pp + 1)) / np.sqrt((2 * pp + 1.0) ** 2 + (0 if jh > J else fl.w ** 2))).max()); alpha = alpha - (e if mutate == "diag" else 0)
     k = 1 + e1 * ru * mE; g = e1 * ru * mPE
-    den = 1 - g - k * e * sg * mZ * mY * mc * rh * (0 if mutate == "nodc" else 1)
+    den = 1 - g - k * e * sg * mZ * mY * mc * rh
     if den <= 0: return dict(Op=np.inf, den=den, lead=np.inf, sup_term=np.inf)
-    xE = k * (mY + e * sg * mZ * mc) / den; xc = 0.0 if mutate == "nodc" else rh * mc * xE; xZ = (mY * xc + mc) / r
+    xE = k * (mY + e * sg * mZ * mc) / den; xc = rh * mc * xE; xZ = (mY * xc + mc) / r
     Op = alpha * (mZ * xc + mc * xZ)
     lead = alpha * mc ** 2 / r
     return dict(Op=Op, lead=lead, den=den, mY=mY, mc=mc, mZ=mZ, mE=mE, mPE=mPE, xE=xE, xc=xc, xZ=xZ, alpha=alpha,
@@ -129,6 +137,7 @@ def column(args):
 
 def cmd_matrix(a, o):
     from multiprocessing import Pool
+    require_raw(o["out"], allow="allow_unraw" in o)
     r, J, N, L = float(o.get("r", 0.04)), int(o.get("J", 90)), int(o.get("N", 151)), int(o.get("L", 14))
     nq, nm = int(o.get("nq", 60)), int(o.get("nm", 7)); jobs = [(a[0], r, N, L, q, nu) for q in range(J + 2, min(J + 2 + nq, N)) for nu in range(1, 2 * nm, 2)]
     t0 = time.time(); cols = {}
@@ -198,6 +207,7 @@ def cmd_z2(a, o):
 
 
 CASES = [(2.0, 90.0), (2.0, 1.0), (1.5, 90.0), (1.5, 1.0)]
+BLOCK_CASES = CASES + [(2.0, 45.0), (2.0, 20.0), (2.0, 10.0)]
 HEAD = ["kind", "D", "r", "s", "J0", "sigma", "name", "value"]
 
 
@@ -247,7 +257,7 @@ def rows_z2(a, o):
     for f in a:
         for r in (0.04,):
             fl = Fields(f, r, 151)
-            for s_, J0_ in ((2.0, 90.0), (3.0, 90.0), (2.0, 45.0)):
+            for s_, J0_ in ((2.0, 90.0), (3.0, 90.0), (2.0, 45.0), (2.0, 20.0)):
                 Kc = product_constant(s_, J0_, 250)[0]
                 for rad in (0, 1e-2):
                     zh = z2_forecast(fl, s_, J0_, rad); rows += [["z2", fl.D, r, s_, J0_, rad, "Z2_H", zh], ["z2", fl.D, r, s_, J0_, rad, "K_Z2_H", Kc * zh]]
@@ -255,13 +265,52 @@ def rows_z2(a, o):
     return rows
 
 
+def cut_curve(fl, J, s, J0, kind, sg=np.arange(0.0, 0.62, 0.01)):
+    return [bound_high(fl, J, s, J0, sigma=g, kind=kind, jh=0)["Op"] for g in sg], sg
+
+
+def rows_lm(a, o):
+    """kind lm: the model of the cut terms of A_far_inverse.md, cut(Lm) = |X'A| min_sigma Op_sigma exp(-sigma k) with k = 2 Lm + 2 - M - M and Op_sigma the
+    bound of Lemma C for inputs at every power (jh 0), in l1 and in H; the l1 model is scaled to the stored cut term (--stored at --Lm0), the same
+    scale is used for H, and the Lm that brings the cut under 0.1 is read off.  Defaults: D 100, M 33, J 84, |X'A| 5.17e6, stored 9.2 at Lm 91 (raw fc100.log)"""
+    XA, M, J, stored, Lm0 = float(o.get("xa", 5.17e6)), int(o.get("M", 33)), int(o.get("Jc", 84)), float(o.get("stored", 9.2)), int(o.get("Lm0", 91)); fl = Fields(a[0], 41 / 1024, 151)
+    cur = {k: cut_curve(fl, J, 2.0, 90.0, k) for k in ("H", "l1")}
+    def cut(kind, Lm):
+        ops, sg = cur[kind]; k = 2 * Lm + 2 - 2 * M
+        return XA * min(op * np.exp(-g * k) for op, g in zip(ops, sg))
+    scale = stored / cut("l1", Lm0); rows = []
+    for kind in ("H", "l1"):
+        for Lm in (45, 55, 65, 75, 91, 105, 141):
+            rows.append(["lm", fl.D, 41 / 1024, 2.0, 90.0, Lm, f"cut_{kind}", scale * cut(kind, Lm)])
+        need = next(Lm for Lm in range(M + 2, 400) if scale * cut(kind, Lm) < 0.1); rows.append(["lm", fl.D, 41 / 1024, 2.0, 90.0, 0, f"Lm_for_cut_0.1_{kind}", need])
+    rows.append(["lm", fl.D, 41 / 1024, 2.0, 90.0, 0, "scale", scale]); return rows
+
+
+def rows_range(a, o):
+    """kind range: for each state and r, the largest strip weight sigma (steps of 0.01) at which the near bound (jh 0) is finite, and the near bound at sigma 0,
+    in H (s 2, J0 90) and in l1; the r at which the near bound stops being finite is the contraction limit of the near system"""
+    rows = []
+    for f in a:
+        for r in (0.040, 0.046, 0.052):
+            fl = Fields(f, r, 151)
+            for kind in ("H", "l1"):
+                sm = 0.0
+                for g in np.arange(0.0, 0.7, 0.01):
+                    if not np.isfinite(bound_high(fl, 90, 2.0, 90.0, sigma=g, kind=kind, jh=0)["Op"]): break
+                    sm = g
+                rows += [["range", fl.D, r, 2.0, 90.0, sm, f"sigma_max_{kind}", sm], ["range", fl.D, r, 2.0, 90.0, 0, f"near_Op0_{kind}", bound_high(fl, 90, 2.0, 90.0, kind=kind, jh=0)["Op"]],
+                         ["range", fl.D, r, 2.0, 90.0, 0, f"far_Op_{kind}", bound_high(fl, 90, 2.0, 90.0, kind=kind)["Op"]]]
+    return rows
+
+
 def cmd_table(a, o):
     """one CSV (--out), one number per row: far (measured, bound), K, lowest and sigma (Lemma C against D, r, J and the strip weight), z2, and
     block and next from --block=B_D100_r04.npz --state=STATE (when given)"""
-    rows = rows_far(a, o) + rows_lowest(a, o) + rows_z2([x for x in a if re.search(r"(100|60)\.npz$", x)], o)
+    rows = rows_far(a, o) + rows_lowest(a, o) + rows_z2([x for x in a if re.search(r"_60\.npz$", x)] + ([o["m33"]] if o.get("m33") else [x for x in a if re.search(r"_100\.npz$", x)]), o)
+    if o.get("m33"): rows += rows_lm([o["m33"]], o) + rows_range([o["m33"]] + [x for x in a if re.search(r"_(60|40)\.npz$", x)], o)
     if o.get("block"):
         z = np.load(o["block"]); D, r = float(z["D"]), float(z["r"])
-        for s, J0 in CASES:
+        for s, J0 in BLOCK_CASES:
             out, nxt = block_report(z, o["state"], s, J0)
             rows += [["block", D, r, s, J0, 0, k, v] for k, v in out.items()]
             W = weights(int(z["N"]), int(z["L"]), s, J0); L = int(z["L"])
@@ -271,6 +320,23 @@ def cmd_table(a, o):
     for D, r in sorted({(x[1], x[2]) for x in rows if x[0] == "far" and x[6] == "Op"}):
         g = lambda n, s=2.0, J0=90.0: next(x[7] for x in rows if x[:3] == ["far", D, r] and x[3] == s and x[4] == J0 and x[6] == n)
         print(f"D {D:.0f} r {r}: measured {g('measured_60p_7h'):.4f}  bound {g('Op'):.4f}  sup term {g('sup_term'):.4f}  l1 bound {g('Op_l1'):.4f}")
+
+
+def cross(pts, level):
+    """the D where the bound reaches level, from pts = [(D, value)], linear in e = 1/(D - 2) between neighbours; None when it never does"""
+    pts = sorted(pts); es = [(1 / (D - 2), v) for D, v in pts][::-1]                                # increasing e, increasing value
+    for (e0, v0), (e1, v1) in zip(es, es[1:]):
+        if v0 <= level <= v1: e = e0 + (level - v0) / (v1 - v0) * (e1 - e0); return 2 + 1 / e
+    return None
+
+
+def cmd_lowest(a, o):
+    """the lowest D at which Lemma C's bound is below 0.9 (the limit) and 0.75 (the margin the notes take for the other columns), from the rows of --csv"""
+    rows = list(csv.DictReader(open(o["csv"])))
+    for r in sorted({float(x["r"]) for x in rows if x["kind"] == "lowest"}):
+        for nm in ("Op_H_J90", "Op_H_J120", "Op_l1_J90", "Op_l1_J120"):
+            pts = [(float(x["D"]), float(x["value"])) for x in rows if x["kind"] == "lowest" and x["name"] == nm and float(x["r"]) == r]
+            print(f"r {r} {nm:10}: below 0.9 from D {cross(pts, 0.9) and round(cross(pts, 0.9), 1)}, below 0.75 from D {cross(pts, 0.75) and round(cross(pts, 0.75), 1)}   ({len(pts)} points)")
 
 
 def real_rows(F, mus):
@@ -380,7 +446,7 @@ def lam_exists(a, b, c, d):
 
 
 def cmd_check(a, o):
-    mutate = o.get("mutate"); ok = True; rng = np.random.default_rng(1); st = o.get("state", os.path.expanduser("~/outhardy/states/u_13_90_100.npz")); say = lambda ok_, m: print(("ok   " if ok_ else "FAIL ") + m, flush=True)
+    mutate = o.get("mutate"); ok = True; rng = np.random.default_rng(1); st = o.get("state") or sys.exit("check needs --state=S/u_13_90_100.npz (S also holds u_13_90_200.npz and m33_33_90_100.npz)"); say = lambda ok_, m: print(("ok   " if ok_ else "FAIL ") + m, flush=True)
     # 1. K h against the central difference of Phi (low_symbol.py's control)
     r1 = ls.fd_check(mutate if mutate in ("e", "abs", "denominator") else None, st); say(r1, "d Phi h against the central difference of Phi (1e-5)"); ok &= r1
     # 2. the product constant (Lemma A): the weighted ratio of random and of box-shaped arrays is below K
@@ -400,7 +466,7 @@ def cmd_check(a, o):
     for q in range(92, 112):
         for nu in (1, 3): cols[(q, nu)] = fl.far.K(fl.far.unit(q, nu))
     keys = sorted(cols); z = dict(keys=np.array(keys), K=np.array([cols[k] for k in keys]), N=151, L=fl.L, J=90)
-    meas = sections(z, 2.0, 90.0, (20,), (2,))[0][2]; b = bound_high(fl, 90, 2.0, 90.0, mutate if mutate in ("diag", "sup", "commutator", "nodc") else None)["Op"]
+    meas = sections(z, 2.0, 90.0, (20,), (2,))[0][2]; b = bound_high(fl, 90, 2.0, 90.0, mutate if mutate in ("diag", "sup", "commutator") else None)["Op"]
     r4 = meas <= b <= 3 * meas; say(r4, f"far operator: measured {meas:.4f} (20 powers, 2 harmonics), Lemma C bound {b:.4f} (D {fl.D:.0f}, J 90, s 2, J0 90)"); ok &= r4
     # 5. Lemma E: the criterion against the existence of lam, 2000 random 2 x 2 matrices of norms
     bad = 0
@@ -408,6 +474,13 @@ def cmd_check(a, o):
         a_, d_ = rng.random(2) * 1.2; b_, c_ = rng.random(2) * 0.8
         if feasible(a_, b_, c_, d_, mutate) != lam_exists(a_, b_, c_, d_): bad += 1
     r5 = bad == 0; say(r5, f"coupling criterion b c < (1 - a)(1 - d) against the existence of lam: {bad} of 2000 differ"); ok &= r5
+    # 6. the l1 form of the same recursion against the high-power bounds that nk_forecast.py printed (raw I89-low-dh370/fc200_a.log, fc100.log),
+    #    each less the err it adds: D 200, M 13, J 76, rho 41/1024: 0.6957 - 0.00973; D 100, M 33, J 84: 0.9543 - 0.0190
+    m33 = os.path.join(os.path.dirname(st), "m33_33_90_100.npz"); good = True
+    for state, J, stored in ((os.path.join(os.path.dirname(st), "u_13_90_200.npz"), 76, 0.6957 - 0.00973), (m33, 84, 0.9543 - 0.0190)):
+        fs = Fields(state, 41 / 1024, 151); mine = bound_high(fs, J, 2.0, 90.0, mutate if mutate in ("diag", "sup") else None, kind="l1")["Op"]; good &= 0.995 * stored <= mine <= 1.03 * stored
+        say(good, f"l1 recursion {mine:.4f} against the stored {stored:.4f} (D {fs.D:.0f}, J {J}; allowed -0.5% to +3%)")
+    ok &= good
     return 0 if ok else 1
 
 
@@ -415,6 +488,7 @@ def cmd_block(a, o):
     """columns of d Phi at the block unknowns (p <= J, odd mu = 1..M) and at the next harmonics (p <= J + 1, mu = M + 2 .. M + dm),
     on N powers and harmonics |mu| <= L; the harmonics -mu follow by the symmetry S"""
     from multiprocessing import Pool
+    require_raw(o["out"], allow="allow_unraw" in o)
     r, J, M, N, dm = float(o.get("r", 0.04)), int(o.get("J", 90)), int(o.get("M", 13)), int(o.get("N", 151)), int(o.get("dm", 14)); L = M + dm
     jobs = [(a[0], r, N, L, q, nu) for q in range(0, J + 2) for nu in range(1, M + dm + 1, 2)]
     t0 = time.time(); cols = {}
@@ -449,7 +523,7 @@ def cmd_norm(a, o):
 
 def main(argv):
     o = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "") for a in argv if a.startswith("--")); pos = [a for a in argv if not a.startswith("--")]
-    cmds = dict(bound=cmd_bound, matrix=cmd_matrix, norm=cmd_norm, block=cmd_block, sigma=cmd_sigma, z2=cmd_z2, table=cmd_table, blockrep=cmd_blockrep)
+    cmds = dict(bound=cmd_bound, matrix=cmd_matrix, norm=cmd_norm, block=cmd_block, sigma=cmd_sigma, z2=cmd_z2, table=cmd_table, blockrep=cmd_blockrep, lowest=cmd_lowest)
     if pos and pos[0] == "check": return cmd_check(pos[1:], o)
     if pos and pos[0] in cmds: cmds[pos[0]](pos[1:], o); return 0
     print(__doc__); return 2
