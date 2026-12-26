@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 08:00 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
+**State, 2026-12-26 08:09 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
 Both of its versions were tested at marks written before the solves, and both failed. With constants from 15 to 50 a
 plain quadratic in √(n + 1) misses 100 by less than either.**
 
@@ -726,8 +726,8 @@ fail it).
 
 *Corrected at 07:50 UTC, 26 December.* Until then the program had x^(−3/2) in the place of x^(1/2), and the turn x^(iω)
 with the wrong sign. It showed when ln|g/tail| at A = 0.05 went from 16.5 to 20.0 between 150 and 737 powers, where it
-must not move. The runs below were divided again by the right part, and no solve was repeated. The two forms, their
-forecasts and the marks do not use this part of the program.
+must not move. The runs below are the same ones, read a second time with the right part. No solve was repeated. The two
+forms, their forecasts and the marks do not use this part of the program.
 
 **The two parts seen apart.** Hold ω at the value of solution 9 and put A anywhere. The equations then have a solution
 whose jump has some amplitude g. `ladder_law_tail.py across` divides g by the tail's part, at J 150 and M 17:
@@ -780,6 +780,9 @@ full turn when ω grows by 2. `ladder_law_tail.py fixed` solves with ω and k he
   of the tail form contains it.
 - *Status:* numerical evidence, ω from 4 to 8. The solutions from 9 on have k below 0.07, so this does not say which
   partner the later solutions have.
+- *Two statements of the first reading are reversed.* It left k = 0.2 and 0.14 open, since the ratio turned there by
+  0.24 and 0.22 from ω = 6 to 8, nearer to the zigzag's 0.32. It now turns by at most 0.04 with 480 powers, and by 0.13
+  and 0.07 with 240. It also gave the tail a factor of order 1, and at small k that is wrong.
 
 **A mixture of both partners fails.** With a free weight of the tail (`ladder_law_tail.py weight`,
 `data/ladder_law_weight.csv`) the phase asks for 0.31 to 0.36 in eight of nine fits, when its remainder is written in
@@ -984,13 +987,16 @@ ln 𝒦 is measured off the list at one ℓ = 6.8 and at three ω: 7.96, 10.00 a
 | 10.00 | 41 | 900 | the value |
 | 11.90 | 49 | 1160 | the value |
 
-*What was changed after the first version of this text* (commit 6373c16f3, 07:24 UTC), at 07:59 UTC and before any value
-was read. The rule itself is the same.
+*History of the rule.* First committed in 6373c16f3 at 07:24 UTC. The powers and the reading were changed in 73a4baf5a
+at 08:01, before any value was read. The limits and the cases below never changed. Two reasons:
 
-- The first list had 15 solves with J from 388 to 870, and a mean over three J. Its first solve stopped, since it needed
-  numbers up to e¹⁵⁰ and the solver's words hold e¹¹⁶. Now ln|g| is kept near 75, and one solve gives the whole period.
+- The first list had 15 solves with J from 388 to 870. Its first solve stopped, since it needed numbers up to e¹⁵⁰ and
+  the solver's words hold e¹¹⁶. Now ln|g| is kept near 75, and one solve gives the whole period.
 - While this was looked into, the tail's part in the program turned out to be wrong ("The tail's part with no free
-  number", above). It is corrected here.
+  number", above).
+
+The first version read each value as the mean of three powers, near S/S₀ = 0.55, 0.50 and 0.45, and 0.34, 0.31 and 0.27
+for e. `settled` applies the rule to both readings, and both are given.
 
 - *The rule.* Let d₁ and d₂ be the changes of ln 𝒦 from ω 7.96 to 10.00 and from there to 11.90. A correction 1/ω gives
   d₂/d₁ = 0.63, 1/ω² gives 0.51, a power of ω gives 0.77. The limit 0.2 on abs(d₂) comes from step 4: a correction 1/ω

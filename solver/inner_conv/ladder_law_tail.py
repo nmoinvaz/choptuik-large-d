@@ -49,10 +49,12 @@ p and q are polynomials in l; everything else has no free number.
     offlist [FILES]
         ln K of the source at -S0 from rows of `fixed` with k <= 0.05, ln|g/tail| less the size condition, and the
         rule written before the runs: data/ladder_law_off_list.csv
-    settle STATE L J1,J2,... --exe=FILE --m=M [--path=J,M] [--threads=1]
+    settle STATE L J1,J2,... --exe=FILE --m=M [--path=J,M] [--threads=1] [--dd]
         ln K of the source at -S0 at the omega of a solved state and at l = L, with J1, J2, ... powers: A is held and
-        moved from the solution's in steps of 2%, with --path in a smaller solve: rows of data/ladder_law_settle.csv
-    settled                       the rule written before those runs, on their means over J
+        moved from the solution's in steps of 2%, with --path in a smaller solve: rows of data/ladder_law_settle.csv;
+        --dd for the double-double build of ladder_newton_n.cpp (enough digits up to about solution 40)
+    settled [--plant=constant|inverse|power]
+        the rule written before those runs, on two readings of ln K; --plant tries it on a known law
     weight                        a mixture of both partners with a free weight: data/ladder_law_weight.csv
     partner [FILES]               the phase of g over the tail's part from one omega to the next, against that of the
         zigzag's part at S1; FILES of `fixed` go to data/ladder_law_fixed_shape.csv
@@ -396,7 +398,8 @@ def settle(state, target, Js):
     def at(A, Y, Z, J, a, M):
         q = A / abs(Y[0, 0])
         lc.write(f"{tmp}/in", M, J, a, w, Y * q, Z * q)
-        run = ["nice", "-n", "10", lc.EXE, f"{tmp}/in", f"{tmp}/out", "1", OPT.get("threads", "1"), "30", "1e-14"]
+        dd = ["0"] if "dd" in OPT else []  # ladder_newton_n takes n first, 0 for infinity
+        run = ["nice", "-n", "10", lc.EXE, f"{tmp}/in", f"{tmp}/out", *dd, "1", OPT.get("threads", "1"), "30", "1e-14"]
         t = subprocess.run(run, capture_output=True, text=True)
         if t.returncode:
             print(t.stdout[-1500:], flush=True)
@@ -449,39 +452,50 @@ def settle(state, target, Js):
 
 
 def settled():
-    """the rule written before the runs, on means of ln K over one period pi/omega of ln S, about 0.5 S0 and 0.3 S0"""
+    """the rule written before the runs, on two readings of ln K: means over one period pi/omega of ln S about 0.5 S0
+    and 0.3 S0, and means of three powers at the places S of the rule's first version.  --plant=constant, inverse or
+    power puts a known law in the place of the measured values"""
+    plant = {
+        "constant": lambda w: 4,
+        "inverse": lambda w: 6 - 20 / w,
+        "power": lambda w: 2 * np.log(w),
+    }.get(OPT.get("plant"))
     G = {}
     for r in csv.DictReader(open(SETTLE)):
-        G.setdefault((round(float(r["omega"])), int(r["M"])), []).append(
-            (np.log(float(r["S_over_S0"])), float(r["ln_K"]))
-        )
-    mean = {}
+        w, x = float(r["omega"]), np.log(float(r["S_over_S0"]))
+        y = plant(w) + 0.1 * np.cos(2 * w * x) if plant else float(r["ln_K"])
+        G.setdefault((round(w), int(r["M"])), []).append((x, y))
+    period, three = {}, {}
+    places = {8: (0.55, 0.495, 0.44), 10: (0.55, 0.5, 0.45), 12: (0.55, 0.505, 0.46), 0.3: (0.34, 0.305, 0.27)}
     for (w, M), v in sorted(G.items()):
         x, y = np.array(sorted(v)).T
         for at in (0.5, 0.3):
-            bins = np.log(at) + np.pi / w * np.linspace(-0.5, 0.5, 9)
-            i = np.digitize(x, bins)
+            i = np.digitize(x, np.log(at) + np.pi / w * np.linspace(-0.5, 0.5, 9))
             m = [y[i == q].mean() for q in range(1, 9) if (i == q).any()]
-            if len(m) >= 6:
-                mean.setdefault(w, []).append(np.mean(m))
-                print(
-                    f"omega {w}  M {M}  about {at} S0: ln K {np.mean(m):.3f}, "
-                    f"from {min(m):.2f} to {max(m):.2f}, {len(m)} of 8 parts of the period"
-                )
-    if not all(w in mean for w in (8, 10, 12)) or len(mean[8]) < 3:
-        sys.exit("not all runs are there")
-    e, d1, d2 = np.ptp(mean[8]), mean[10][0] - mean[8][0], mean[12][0] - mean[10][0]
-    print(f"error by powers and harmonics {e:.3f}, 8 to 10 {d1:+.3f}, 10 to 12 {d2:+.3f}, ratio {d2 / d1:.2f}")
-    if e > max(abs(d2) / 3, 0.07):
-        print("undecided: the reading is too coarse")
-    elif abs(d2) <= 0.2:
-        print("settled")
-    elif 0 < d2 / d1 <= 0.7:
-        print("settles, but not yet at the solutions of the list")
-    elif 0.7 < d2 / d1 <= 0.85:
-        print("like a power of omega")
-    else:
-        print("does not settle")
+            if len(m) < 6 or (at == 0.3 and w > 8):
+                continue
+            period.setdefault(w, []).append(np.mean(m))
+            n = [y[abs(x - np.log(q)).argmin()] for q in places[w if at == 0.5 else at]]
+            three.setdefault(w, []).append(np.mean(n))
+            print(
+                f"omega {w}  M {M}  about {at} S0: ln K {np.mean(m):.3f}, from {min(m):.2f} to {max(m):.2f}, "
+                f"{len(m)} of 8 parts of the period; three powers {np.mean(n):.3f}"
+            )
+    for name, mean in (("mean over a period", period), ("three powers", three)):
+        if not all(w in mean for w in (8, 10, 12)) or len(mean[8]) < 3:
+            sys.exit("not all runs are there")
+        e, d1, d2 = np.ptp(mean[8]), mean[10][0] - mean[8][0], mean[12][0] - mean[10][0]
+        print(f"{name}: error {e:.3f}, 8 to 10 {d1:+.3f}, 10 to 12 {d2:+.3f}, ratio {d2 / d1:.2f}: ", end="")
+        if e > max(abs(d2) / 3, 0.07):
+            print("undecided, the reading is too coarse")
+        elif abs(d2) <= 0.2:
+            print("settled")
+        elif 0 < d2 / d1 <= 0.7:
+            print("settles, but not yet at the solutions of the list")
+        elif 0.7 < d2 / d1 <= 0.85:
+            print("like a power of omega")
+        else:
+            print("does not settle")
 
 
 def partner(paths):
