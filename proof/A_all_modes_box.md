@@ -12,9 +12,9 @@ scale and of the time. The third is real and larger than 1.5. Both lines are com
 | 2002 to ∞ | 43, 0.9661 | 17, 0.7552 | `mode_box_left.csv`, `mode_box_right.csv` |
 | 10018/9 to 2002 (section 6) | 53, 0.9657 | 17, 0.9491 | `mode_box2_left.csv`, `mode_box2_right.csv` |
 
-A mode counts here if its series at the center has a radius above e m². Modes that are only C^k from the center to a
-little past the cone, k ≥ 1004 at D = 2002, are covered on one hypothesis, (HF) of
-[A_all_modes_smooth.md](A_all_modes_smooth.md) (*conditional*).
+A mode counts here if its series at the center has a radius above e m². **Every C^∞ mode from the center to a little
+past the cone counts too** (*proved*, Theorem E of [A_all_modes_energy.md](A_all_modes_energy.md)): with Re λ > −0.1 it
+is analytic. The theorem needs only C^k with k ≥ k1(D), 1060 at D = 2002.
 
 **Reviewed once**, the first box in [A_all_modes_box_review.md](A_all_modes_box_review.md) (sections 1 to 4 and
 `mode_box.py`), the second in [A_all_modes_box2_review.md](A_all_modes_box2_review.md): no fault found in the argument,

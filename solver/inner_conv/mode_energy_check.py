@@ -305,12 +305,11 @@ def cmd_number():
         s = e * X * X; A = m.log()
         B = 4 * A * rho ** 3 / ((rho * rho - s * s) * (rho - s) ** 2)               # sup |E| on |u| <= s: E = 2 g_u, g = log c, Re g <= log m, g(0) = 0 (Schwarz-Pick)
         mx = e * X * m * B
-        ef, sf, mxf, nf, rf = up(e), up(s), up(mx), float(n.mid()), float(rho.mid())
+        ef, sf, mxf, nf = up(e), up(s), up(mx), float(n.mid())
         # the nonlocal top-order constant (A_all_modes_energy.md 4), from the nodes' norms (certified at the nodes only)
-        k0 = math.ceil((nf + 5) / 2); q = (nf - 1) / ((nf + 1) / 2 + k0); Jc = ef * 1.6 ** 2 / (k0 + 2 - (nf + 1) / 2)
+        k0 = math.ceil((nf + 5) / 2); q = (nf - 1) / ((nf + 1) / 2 + k0)
         PsiB = ef * 1.6 * nZ; PiB = nY
-        dPsi = (1 + ef) * nZ + 2 * sf * nZ / (rf - sf) * ef; dPi = 2 * ef * 1.6 * nY / (rf - sf)
-        a1 = ef * 1.6 * 1.5376 * PsiB + Jc * (1.5376 * dPsi + mxf * PsiB); a2 = ef * 1.6 * 1.5376 * PiB + Jc * (1.5376 * dPi + mxf * PiB)
+        a1 = ef * 1.6 * 1.5376 * PsiB; a2 = ef * 1.6 * 1.5376 * PiB
         e1 = ef / (1 - ef); R1 = e1 * sf * (0.5 * (nY ** 2 + sf * ef * nZ ** 2) + 2 * nE)
         b1 = (1 + e1 * sf * nE) * nY; b2 = (1 + e1 * sf * nE) * PsiB
         Cnl = q * math.hypot(a1, a2) * math.hypot(b1, b2) / (1 - q * R1)

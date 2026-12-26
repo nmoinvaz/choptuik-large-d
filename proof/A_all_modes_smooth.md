@@ -6,8 +6,13 @@ Status words as in [AGENTS.md](../AGENTS.md). Code `solver/inner_conv/mode_smoot
 `data/mode_smooth.csv`, `data/mode_smooth_disc.csv`. Notation of [A_all_modes_box.md](A_all_modes_box.md): e = 1/n, n =
 D − 2, u = e x², τ = −ln(−t).
 
-**Verdict.** The gap is not closed. The analytic half of the argument is *proved*, and stronger than first planned. The
-smooth half fails in two places as written and needs a hypothesis that is not proved here.
+**Since closed.** [A_all_modes_energy.md](A_all_modes_energy.md) proves the hypothesis (HF) below for every real D ≥
+10018/9, in the space F_k of its section 5 and for k ≥ k1(D) (1060 at D = 2002, where the sharp threshold here is 1004).
+So a C^∞ spherical mode with Re λ > −0.1 is analytic, and the count of A_all_modes_box.md covers it. Theorem A of this
+note holds from D = 10018/9 up, by the same numbers on the second box. The rest is the state before that note.
+
+**Verdict.** The gap is not closed here. The analytic half of the argument is *proved*, and stronger than first planned.
+The smooth half fails in two places as written and needs a hypothesis that is not proved here.
 - **Fails 1 (step 1, the domain).** On [0, X] the rays x − c below the cone reach the center. They do not leave through
   X. Repair: one transport equation on [−X, X] (section 1), where every ray leaves through ±X.
 - **Fails 2 (step 1, the space).** M is not bounded on C^k of the segment for any k: in the flat model of the center a
@@ -57,7 +62,8 @@ are the modes of a strip of height 2ω once each, and Re λ > −0.1 is |μ| > e
 
 ## 2. The analytic side (steps 3 to 5)
 Let r ∈ (e m², ρ], R = √(r/e), E = the functions on |x| ≤ R continuous and analytic inside, with the sup norm
-(polynomials are dense; the ℓ¹ norm of the count is not needed). For r = 4em² (D = 2002) R = 2.17 > X.
+(polynomials are dense; the ℓ¹ norm of the count is not needed). For r = 4em², R = 2m = 3.07 > X (r ≤ ρ from D = 239
+up).
 
 **Theorem A** (*proved*, from the certified numbers of A_all_modes_disc.md 4.3, which hold for D ≥ 200). For D ≥ 2002
 and r as above, the solution operator U(τ, τ₀) of section 1 is bounded on E, and **M is compact on E.**

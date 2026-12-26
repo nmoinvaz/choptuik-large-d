@@ -1,30 +1,32 @@
 # A_all_modes_energy: the energy estimate behind hypothesis (HF) (#361, P13)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Not reviewed. Status words as in
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Reviewed in
+[A_all_modes_energy_review.md](A_all_modes_energy_review.md), whose repairs are made here. Status words as in
 [AGENTS.md](../AGENTS.md). Code `solver/inner_conv/mode_energy_check.py`, table `data/mode_energy.csv`. Notation of
 [A_all_modes_smooth.md](A_all_modes_smooth.md) (smooth) and [A_all_modes_box.md](A_all_modes_box.md): n = D − 2, e =
 1/n, u = e x², X = 1.6, T = π/ω, m = 1.5376 ≥ sup|c|.
 
-**Verdict.** (HF) holds for every real D ≥ 1114, except for the items listed in section 7. The method is that of Merle,
-Raphaël, Rodnianski and Szeftel and of Buckmaster, Cao-Labora and Gómez-Serrano (L25 of notes/LIT_REVIEW.md): damp the
-high derivatives in self-similar variables, keep a compact remainder. What differs here is that the profile depends on
-τ, so M is a one-period map and the estimate is made for the evolution family. No claim of novelty; their proofs were
-not reread, only their abstracts (L25).
+**Verdict.** (HF) holds for C^∞ modes at every real D ≥ 10018/9 = 1113.1… (Theorem E, section 7). The method is that of
+Merle, Raphaël, Rodnianski and Szeftel and of Buckmaster, Cao-Labora and Gómez-Serrano (L25 of notes/LIT_REVIEW.md):
+damp the high derivatives in self-similar variables, keep a compact remainder. What differs here is that the profile
+depends on τ, so M is a one-period map and the estimate is made for the evolution family. No claim of novelty; their
+proofs were not reread, only their abstracts (L25).
 - **Proved (by hand, with the sympy checks):** the system is symmetric hyperbolic in (Π, Ψ) with no singular term
   (section 1); the commutator calculus is exact (Lemma 1); the level-k energy rate is β_k = (n+1)/2 − (k+1) + (k+½) m_x
   + C_nl, with the good flux sign at X (section 3); max|c_x| ≤ 0.1075 for every D ≥ 1114 (section 6); the Lasota–Yorke
   step (section 5).
 - **Four places where a shorter argument fails.** (1) The scaling term gives −(k+1), not −k: the equation has the
   damping +Π. (2) The speed's derivative costs (k+½) m_x in the Π, Ψ form: k+1 from the commutators, −½ back from the
-  integration by parts. (3) The integral operator H is bounded on every level, the operator I is not (section 4): hc
-  needs a level above (n−3)/2, and the lower-order terms need a pointwise lemma. (4) The norm must hold every level up
-  to k, not only k and 0 (section 5).
-- **Not given as a number:** k1(D) in closed form. The recipe is in section 6; `data/mode_energy.csv` has k1 = 624 at D
-  = 1113.11 and 1061 at D = 2002 (the sharp 1004 of smooth is not reached; any k works). C_nl is *numerical evidence*:
+  integration by parts. (3) The integral operator H is bounded on every level, the operator I is not bounded on level 0
+  (section 4): the lower-order terms need a pointwise lemma, which holds once k > (n−1)/2. (4) The norm must hold every
+  level up to k, not only k and 0 (section 5).
+- **Not given as a number:** k1(D) in closed form. The recipe is in section 6; `data/mode_energy.csv` has k1 = 623 at D
+  = 1113.11 and 1060 at D = 2002 (the sharp 1004 of smooth is not reached; any k works). C_nl is *numerical evidence*:
   it uses the nodes' norms, certified at 190 nodes and not between them. That C_nl is finite and independent of k is
   *proved*.
-- **Open** (section 7): the density of polynomials in the space, C^k ⊂ H^k, the invertibility of 1 − HR₁ at low levels,
-  the extension of Theorem A of smooth to D < 2002, and an independent review.
+- **From the review** (its section 9): the density of polynomials in the space, C^k ⊂ F_k, the inverse of 1 − HR₁ on
+  every level, and the inputs of Theorem A of smooth down to D = 10018/9.
+- **Not covered** (section 7): D = ∞, non-spherical modes, completeness of the modes.
 
 ## 1. The system (step 1)
 Put Π = Y and Ψ = e x Z. The equations of smooth section 1 become, for real n (*checked symbolically*, `forms`):
@@ -75,7 +77,8 @@ So, with
   B_k = −½X^{n+1}(Π_k² + Ψ_k²)(X) + (−1)^k Xⁿ c Π_kΨ_k (X) ≤ 0 because X ≥ |c(X, τ)|.
 
 The flux has the good sign because the matrix [[X, ∓c], [∓c, X]] has eigenvalues X ± c > 0; both speeds X ± c are
-outward. The coefficient 2k+1 on ∫c_xΠ_kΨ_k is the 1D one: the packets of `rate` come within 0.2 of the bound (k ≤ 2).
+outward. The coefficient 2k+1 on ∫c_xΠ_kΨ_k is the 1D one: the packets of `rate` come within 0.2 of the bound at k = 1
+(the review's within 0.12 to 0.18 at k = 1 and 0.30 to 0.38 at k = 2).
 
 `rate` (exact rational arithmetic, n = 5; n = 6 by hand gives the same pattern; planted c = 1.1 + 0.1x² − 0.025x⁴ < X =
 1.5, max|c_x| = 0.1089, k ≤ 8): the top-order rate of polynomial wave packets of degree up to 72 is at most β_k, 2.0397
@@ -88,42 +91,47 @@ P_k(Hf) = (n−1)∫tⁿ⁺ᵏ (P_kf)(tx) dt, and with ‖f(t·)‖ = t^{−(n+1
 k) ‖P_kf‖ ≤ 2(n−1)/(n+1) ‖P_kf‖ < 1 for k ≥ (n+1)/2. R₁ is a multiplier with sup|R₁| ≤ 4×10⁻⁴ (nodes'
 norms), so the top order of (1 − HR₁)⁻¹ is at most 1/(1 − q_k·4×10⁻⁴).
 
-**The derivative in the Y equation falls on hc once** and gives c e x hE; nothing of order 1 is left. With Lemma 1 the
-top-order terms of N_k are (a₁ P_khE, a₂ P_khE) with a₁ = sup|c e x Ψ_b| + J(sup|c d*Ψ_b| + sup|c_xΨ_b|), a₂ the same
-with Π_b, dΠ_b, and J = e X²/(k + 2 − (n+1)/2), and ‖P_khE‖ ≤ q_k (b₁‖Π_k‖ + b₂‖Ψ_k‖)/(1 − q_k sup|R₁|), q_k =
+**The derivative in the Y equation falls on hc once** and gives c e x hE; nothing of order 1 is left. Since d(I f) =
+e x f, level l ≥ 1 of I hE is level l − 1 of e x hE. So the top-order terms of N_k are c e x Ψ_b P_khE and
+(−1)^k c e x Π_b P_khE, bounded with a₁ = sup|c e x Ψ_b| and a₂ = sup|c e x Π_b|, the terms with c_xΨ_b, d*Ψ_b and the
+like are of level k − 1, and ‖P_khE‖ ≤ q_k (b₁‖Π_k‖ + b₂‖Ψ_k‖)/(1 − q_k sup|R₁|), q_k =
 (n−1)/((n+1)/2+k), b₁ = sup|Y₁|, b₂ = sup|Ψ₁|. So the contribution to the rate is at most C_nl = q_k |a||b|/(1 − q_k
-sup|R₁|), finite and independent of k (*proved*; its value 0.55 at D = 2002 and 0.92 at D = 1113.11 is from the nodes'
+sup|R₁|), finite and independent of k (*proved*; its value 0.20 at D = 2002 and 0.37 at D = 1113.11 is from the nodes'
 norms, *numerical evidence*).
 
-**I needs a high level.** It is not bounded on the low levels of L²(xⁿdx): ∫₀¹ s f(sx) ds diverges for f ~ x^{−a}, a ≥
-2, and such f are in L²(xⁿ) when n ≥ 3. The level-l term P_l(I f) = ∫ s^{1+l}(P_lf)(sx) ds is bounded by ‖P_lf‖/(l + 2 −
-(n+1)/2) only for l > (n−3)/2. The lower-order terms L_k hold P_l hc for all l < k, so they need the pointwise **Lemma
-P** (*proved*): if P_iW ∈ L² for i ≤ j then for l < j, |P_lW(y)| ≤ C y^{−(n+1)/2+(j−l)}‖W‖_(j) (up to a logarithm at one
-exponent). *Proof.* For type V, g(x) = −x⁻ⁿ∫₀ˣ yⁿ(d*g) dy gives |g| ≤ x^{−(n−1)/2}‖d*g‖/√(n+1); for type S, f(x) = f(X)
-− ∫ₓ^X df, with f(X) from the trace on [X/2, X]. Each step up one level gains one power of x. ∎ With it the integral
-converges once j = k − 1 > (n−3)/2, which holds at k1. So k must exceed (n−1)/2 for hc, and this is not an extra
-condition.
+**I needs a high level.** It is not bounded on level 0 of L²(xⁿdx): I f = e∫₀ˣ y f dy diverges for f ~ x^{−a}, a ≥ 2,
+and such f are in L²(xⁿ) when n > 3. On the levels l ≥ 1 it gains one: P_l(I f) = P_{l−1}(e x f). The lower-order terms
+L_k hold I hE itself, so they need the pointwise **Lemma P** (*proved*): if P_iW ∈ L² for i ≤ j then for l < j,
+|P_lW(y)| ≤ C y^{−(n+1)/2+(j−l)}‖W‖_(j) (up to a logarithm at one exponent). *Proof.* For type V, g(x) = −x⁻ⁿ∫₀ˣ yⁿ(d*g)
+dy gives |g| ≤ x^{−(n−1)/2}‖d*g‖/√(n+1); for type S, f(x) = f(X) − ∫ₓ^X df, with f(X) from the trace on [X/2, X]. Each
+step up one level gains one power of x. ∎ With it the integral converges once j = k − 1 > (n−3)/2, which holds at k1. So
+k must exceed (n−1)/2 for hc, and this is not an extra condition. Then every level l ≤ k − 1 of the right side is
+bounded by ‖W‖_(k−1), and level k by ‖W‖_(k).
 
 ## 5. The essential radius (step 5)
 **The space.** F_k = the pairs with P_iΠ, P_iΨ ∈ L²(xⁿdx) for i ≤ k, ‖W‖_(k)² = Σ_{i≤k}|Λ_iW|². (Only levels k and 0 do
 not control the lower-order terms; all levels do.) The inclusion F_k → F_{k−1} is compact: on [δ, X] by Rellich, and
 near 0 by ‖g/x‖ ≤ n^{−1/2}‖d*g‖ for type V (from ‖d*g‖² = ‖g′‖² + n‖g/x‖² + nX^{n−1}g(X)²) and the same Hardy inequality
 for f − f(X) of type S, which makes ∫₀^δ small uniformly. The analytic space E of smooth restricts into F_k,
-continuously (Cauchy), injectively and (open, section 7) densely.
+continuously (Cauchy), injectively and densely (review, O1).
 
 **The estimate.** For W ∈ E the solution U(t, s)W of smooth section 1 is analytic (Theorem A of smooth) and the identity
-of section 3 applies. For each level i, |U W|_i obeys d/dτ |W|_i² ≤ 2β_i |W|_i² + 2K_i |W|_i ‖W‖_(i−1), uniformly in τ.
-By induction on i, Gronwall gives ‖U(t, s)W‖_(i) ≤ C_i ‖W‖_(i), and then, for k = the chosen level and M = −U(T, 0),
+of section 3 applies. Take k ≥ k1, so that Lemma P holds with j = k − 1. The levels i ≤ k − 1 cannot be closed one by
+one, since the non-local terms of a low level need Lemma P's high ones. Summed over i ≤ k − 1 they give d/dτ ‖W‖²_(k−1)
+≤ 2C‖W‖²_(k−1), uniformly in τ, so Gronwall gives ‖U(t, s)W‖_(k−1) ≤ C′‖W‖_(k−1). Level k obeys d/dτ |W|_k² ≤ 2β_k
+|W|_k² + 2K″ |W|_k ‖W‖_(k−1). Gronwall once more gives, for M = −U(T, 0),
 
   ‖MW‖_(k) ≤ a ‖W‖_(k) + K ‖W‖_(k−1), a = e^{Tβ_k}, K finite.
 
 (The top-level term of ‖MW‖_(k) is |MW|_k ≤ e^{Tβ_k}|W|_k + K′‖W‖_(k−1); the lower levels of MW go into K.) The estimate
 extends by density to F_k, so M_F is bounded and commutes with j. **Measure of noncompactness.** Cover a bounded set B ⊂
 F_k by finitely many sets of F_k-diameter at most χ(B) + δ, split each into pieces of F_{k−1}-diameter at most ε
-(compact inclusion), and apply the estimate: χ(M B) ≤ aχ(B). Nussbaum's formula (Duke Math. J. 37 (1970) 473–478) gives
-r_ess(M_F) ≤ a; this is Hennion's form of the Lasota–Yorke theorem (Proc. AMS 118 (1993) 627–634) with j = 1. (Both
-verified by title and journal only, not read.) a < e^{−0.1T} iff β_k < −0.1, that is **k > ((n−1)/2 + C0 + 0.1)/(1 −
-m_x), C0 = ½ m_x + C_nl** (no k in C0).
+(compact inclusion), and apply the estimate: χ(M B) ≤ aχ(B), so χ(M^p B) ≤ a^p χ(B). Nussbaum's formula (Duke Math. J.
+37 (1970) 473–478) is r_ess(M_F) = lim γ(M_F^p)^{1/p} for the measure γ by balls. Since γ ≤ χ ≤ 2γ, the limit is at most
+a. Outside the disc of radius r_ess the spectrum is isolated eigenvalues of finite algebraic multiplicity, which is what
+Lemma B of smooth needs. This is Hennion's form of the Lasota–Yorke theorem (Proc. AMS 118 (1993) 627–634) with j = 1.
+(Neither text was available; the statements are read in papers that quote them.) a < e^{−0.1T} iff β_k < −0.1, that is
+**k > ((n−1)/2 + C0 + 0.1)/(1 − m_x), C0 = ½ m_x + C_nl** (no k in C0).
 
 ## 6. The number (step 6, *certified*)
 c = exp(g), g = ½∫₀ᵘ E, g(0) = 0, and E = 2g_u. A_finite_D.md 6 gives |c| ≤ m on |u| < ρ for every real θ and all D in
@@ -138,30 +146,38 @@ h(0) = 0, and Schwarz–Pick with g′ = 2A h′/(1+h)² give, for |u| ≤ s < �
 
 | D | n | max\|c_x\| ≤ | sup\|E\| ≤ | 1 − m_x ≥ | C_nl (nodes) | k1 (C0, nodes) |
 |---|---|---|---|---|---|---|
-| 1113.11 (= 10018/9) | 1111.11 | 0.10750 | 48.55 | 0.8925 | 0.92 | 624 |
-| 2002 | 2000 | 0.05648 | 45.91 | 0.9435 | 0.55 | 1061 |
-| 10⁴ | 9998 | 0.01071 | 43.54 | 0.9893 | 0.11 | 5053 |
+| 1113.11 (= 10018/9) | 1111.11 | 0.10750 | 48.55 | 0.8925 | 0.37 | 623 |
+| 2002 | 2000 | 0.05648 | 45.91 | 0.9435 | 0.20 | 1060 |
+| 10⁴ | 9998 | 0.01071 | 43.54 | 0.9893 | 0.04 | 5053 |
 
 For D ≥ 2002: m_x ≤ 0.05648 (box 1). For D ≥ 1113.11: m_x ≤ 0.1075 (boxes 1 and 2, the larger e). So 1 − m_x ≥ 0.8925 on
 the whole range, k1(D) ≤ ((n−1)/2 + C0 + 0.1)/0.8925 + 1, and k1 > (n+3)/2 as section 4 needs. `number --mutate=bigm` (m
 = 60): exit 1.
 
 ## 7. Conclusion (step 7) and what is open
-**Theorem E** (*proved* for D ≥ 1114 modulo the list below). For every real D ≥ 10018/9 and every integer k ≥ k1(D), M_F
-is bounded on F_k, r_ess(M_F) ≤ e^{Tβ_k} < e^{−0.1T}, and r_ess(M_E) = 0. By Lemma B of smooth, every eigenvector of M_F
-with |μ| > e^{−0.1T} lies in E, and so do the chains; by the chain of smooth section 2 and Theorem 2 of
-A_all_modes_disc.md it is one of the three modes of A_all_modes_box.md. A C^∞ mode e^{λτ}v (v on [−X, X] with the
-parity) lies in every F_k, since for f = g(x²) all P_if are smooth in x²; it is an eigenvector of M_F because the smooth
-solution is unique in F_k by the same estimate. So (HF) holds for C^∞ modes, and there is exactly one growing physical
-mode among them for every D ≥ 1114.
+**Theorem E** (*proved*, with Theorem A of smooth, the certified inputs named below, and Nussbaum's formula). For every
+real D ≥ 10018/9 and every integer k ≥ k1(D), M_F is bounded on F_k, r_ess(M_F) ≤ e^{Tβ_k} < e^{−0.1T}, and r_ess(M_E) =
+0. By Lemma B of smooth, every eigenvector of M_F with |μ| > e^{−0.1T} lies in E, and so do the chains; by the chain of
+smooth section 2 and Theorem 2 of A_all_modes_disc.md it is one of the three modes of A_all_modes_box.md. A C^∞ mode
+e^{λτ}v (v on [−X, X] with the parity) lies in every F_k, since for f = g(x²) all P_if are smooth in x²; it is an
+eigenvector of M_F because the smooth solution is unique in F_k by the same estimate, applied to its difference with the
+analytic solutions that approach it. So (HF) holds for C^∞ modes, and there is exactly one growing physical mode among
+them for every D ≥ 1114.
 
-**Open, each named.** (O1) Density of the even polynomials in F_k (standard for radial spaces; not written). (O2) C^k
-with the parity ⊂ F_k, needed only for the sentence on C^k modes (for even f ∈ C^k, f = g(x²), g ∈ C^{⌊k/2⌋}). (O3) The
-bounded inverse of 1 − HR₁ on levels below k, used only in K: H R₁ is a Volterra operator (its value at x uses [0, x]).
-(O4) Theorem A of smooth is stated for D ≥ 2002; its inputs (A_all_modes_disc.md 4.3, m of box 2) hold on [1114, 2002)
-but were not rerun. (O5) The commutator coefficients are checked symbolically for k ≤ 4 only; Lemma 1 proves them for
-all k by hand. (O6) No independent review, and no second implementation of the estimate. (O7) Not covered: D = ∞,
-non-spherical modes, completeness of the modes, the algebraic multiplicities (e) of smooth section 5.
+**What it rests on.** Section 9 of [the review](A_all_modes_energy_review.md) proves the four items that this note first
+left open. They were read once more, line by line, before this note was merged; no further review.
+- (O1) The even polynomials are dense in F_k for n ≥ 3 (cut the Hankel transform, then Taylor polynomials).
+- (O2) C^k with the parity lies in F_k (Peano expansion at 0). So the theorem holds for C^k modes with k ≥ k1(D) too,
+  once they solve the equation in F_k.
+- (O3) 1 − HR₁ is invertible on every F_j: block triangular, the diagonal blocks at most 2 sup|R₁| ≤ 0.41.
+- (O4) Theorem A of smooth and Theorem 2 of disc hold for D ≥ 10018/9. Their inputs are *certified* there: the solution
+  for D ≥ 200 (A_all.md 7), sup|c| ≤ 1.5376 and q ≤ 0.205 (boxes 1 and 2 of `data/cone_range.csv`), and the count of
+  A_all_modes_box.md.
+
+**Limits.** The commutator coefficients are checked symbolically for k ≤ 4 only; Lemma 1 proves them for all k by hand.
+k1(D) in the table uses the nodes' norms (*numerical evidence*), but the theorem needs only that C_nl is finite and does
+not grow with k, which is *proved*. Not covered: D = ∞, non-spherical modes, completeness of the modes, the algebraic
+multiplicities (e) of smooth section 5.
 
 ## 8. Commands and controls
 From `solver/inner_conv` (70 s, exit 0; 66 checks):

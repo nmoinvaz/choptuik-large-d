@@ -3,8 +3,8 @@
 Reviewed: [A_all_modes_energy.md](A_all_modes_energy.md) (commit 211dd0f78), with sections 1 and 2 of
 [A_all_modes_smooth.md](A_all_modes_smooth.md) and `data/mode_energy.csv`. Program of this review:
 `solver/inner_conv/mode_energy_review.py` (shares no code with `mode_energy_check.py`). Written by Claude (Anthropic)
-under Nathan Moinvaziri's direction, 2026-12-26. Status words as in [AGENTS.md](../AGENTS.md). Part 2 (section 9) is
-not reviewed.
+under Nathan Moinvaziri's direction, 2026-12-26. Status words as in [AGENTS.md](../AGENTS.md). Part 2 (section 9) was
+read once more before the merge; no further review.
 
 ## Verdict
 
@@ -137,7 +137,7 @@ increasing in e, so D = 10018/9 is the worst case. `number --mutate=bigm`: exit 
 `level --mutate=coef`, `top`; `hlevels --mutate=q`; `lemmap --mutate=const`; `principal --mutate=noflux`;
 `energy --mutate=sign`, `coef`, `beta`, `noflux`; `number --mutate=bigm`.
 
-Proposed diffs to the note (not applied):
+Proposed diffs to the note (made in the version merged with this review):
 
     §4:  -a₁ = sup|c e x Ψ_b| + J(sup|c d*Ψ_b| + sup|c_xΨ_b|), a₂ the same with Π_b, dΠ_b, and J = …
          +a₁ = sup|c e x Ψ_b|, a₂ = sup|c e x Π_b|: P_k(I hE) = P_{k−1}(e x hE) is level k−1 of hE,
@@ -148,10 +148,10 @@ Proposed diffs to the note (not applied):
          +With j = k−1 in Lemma P, Gronwall on ‖·‖_(k−1), then on |W|_k, gives …
     §7:  +Theorem A of smooth holds for D ≥ 10018/9: its inputs are boxes 1 and 2 of data/cone_range.csv.
 
-## 9. Part 2: my proofs (mine, not reviewed)
+## 9. Part 2: my proofs
 
 **O1** (density of even polynomials in F_k, n ≥ 3, real). Extend (Π, Ψ) across X in H^k(X/2, 2X) with compact support.
-For n ≥ 3, L = dd* on type S is limit-point at 0 (x^{1−n} ∉ L²(xⁿ)), so it is essentially self-adjoint, and the
+For n ≥ 3, L = d*d on type S is limit-point at 0 (x^{1−n} ∉ L²(xⁿ)), so it is essentially self-adjoint, and the
 Hankel transform ℱ of order (n−1)/2 (of order (n+1)/2 for Ψ = xG) is unitary on L²(xⁿdx) with ℱLℱ⁻¹ = ξ²; P_{2m} = L^m,
 ‖P_{2m+1}f‖² = ⟨L^{2m+1}f, f⟩. So F_k(R₊) = {f: (1+ξ)^kℱf ∈ L²}. Cut ℱf at ξ ≤ Λ: f_Λ → f in F_k, and f_Λ is entire
 in x² (Π) or x times such (Ψ). Its Taylor polynomials converge in C^K[0, X] for every K, and P_i is a differential
@@ -174,7 +174,7 @@ in F_j and are Cauchy in it, so (1 − HR₁)⁻¹ is bounded on F_j; it is Volt
 ρ₁ > ρ: A_all.md §7, D ≥ 200 (first program; the second from D = 240.095). (b) sup|c| ≤ m = 1.5376 < X and e m² < ρ:
 `cone_range.csv` box 2 (D 771.2 to 2002) and box 1 (D ≥ 2002), python-flint, *certified*. (c) q(s) < 1 for s = r, ρ,
 which gives ‖R₁‖ < 1 and the E-fixed point: same boxes (q ≤ 0.205 in the join, A_finite_D.md §6). (d) e‖c‖_r² < r with
-r in (em², ρ] and R = √(r/e) > X: r = 4em² gives R = 2m = 3.07 and needs 4em² ≤ ρ, true for D ≥ 238. (e) the count of
+r in (em², ρ] and R = √(r/e) > X: r = 4em² gives R = 2m = 3.07 and needs 4em² ≤ ρ, true for D ≥ 239. (e) the count of
 box.md for 10018/9 ≤ D < 2002: box 2 (`mode_box2_*.csv`). None of (a) to (e) has D ≥ 2002 in it except the label.
 Rerun (cheap, float64, *numerical evidence*): `conv.py zero` then `go` to D = 1114, 1500, 1999 (67 s, 7 s, 4 s), then
 `mode_smooth_check.py disc` (9 checks) and `cone` (all ok), `transport` (residual 7×10⁻⁹ against terms of 25).
