@@ -1,14 +1,16 @@
 # A_all_modes_disc: a growing mode with a small radius of convergence has the full radius (#361, P13)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Not reviewed. Code
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Two readers: Theorem 1's argument was
+written before this note and is checked here; Theorems 1 and 2 with Lemma 3 were then derived again by hand by the
+author of that argument, who found no error. Nobody outside the project has read it. Code
 `solver/inner_conv/mode_disc_check.py`, tables `data/mode_disc_constants.csv`, `data/mode_disc_test.csv`,
 `data/mode_disc_finite.csv`. Notation of [A_all_modes.md](A_all_modes.md) 1; 𝒜(r) is the space of A_all.md 2 with ‖f‖_r
 = Σ|f_{j,μ}| r^j.
 
 **Verdict.**
-- t5's argument is right and no sentence of it fails. At D = ∞, for every r > 0, h ∈ 𝒜(r) with h = K(λ)h and
-  Re λ > −0.1 lies in 𝒜(ρ) (Theorem 1, *proved*; both parities, chains and the weights of step 5 included; constants for
-  both solutions in section 2). Gap G1 closes for every mode analytic at u = 0. Four wordings need repair (1.4).
+- At D = ∞, for every r > 0, h ∈ 𝒜(r) with h = K(λ)h and Re λ > −0.1 lies in 𝒜(ρ) (Theorem 1, *proved*; both parities,
+  chains and the weights of step 5 included; constants for both solutions in section 2). Gap G1 closes for every mode
+  analytic at u = 0. The first version of the argument needed four repairs of wording (1.4).
 - Uncounted at D = ∞: modes smooth but not analytic at u = 0 (section 3); a harmonic of the free equation has
   coefficients growing like 2^j (j−1)!.
 - At finite D the condition is e‖c‖_r² < r with q(r) < 1 (Theorem 2, *proved*): the disc |u| < r contains the cone. In
@@ -48,9 +50,10 @@ bounded on 𝒜(ρ). As ‖K_tt‖_ρ < 1, t = K_tt t + K_th h_h has a solution 
 𝒜^s(ρ) is in 𝒜^0(ρ). So it suffices that |h_{j,μ}| ≤ C(1+|μ|)^p r′^{−j} for every r′ < r: true with p = 0 for a mode
 analytic in (t, r) near the closed segment r = 0 of a period (Cauchy), and for u ↦ h(u,·) analytic into H^s(S¹), s > ½.
 
-**1.4 Wordings to repair** (no result changes). (1) The tail bound has |λ| where Re λ is needed for j and |Im λ| for μ.
-(2) J and M depend on r (J ≈ C(r)/2). (3) Uniqueness in step 3 is in 𝒜(r) only; the other formal solutions (section 3)
-lie in no 𝒜(r), which is what the theorem uses. (4) Step 5 needs Peetre's inequality and the fields' norm in the weight.
+**1.4 Repairs to the first version of the argument** (no result changes). (1) The tail bound has |λ| where Re λ is
+needed for j and |Im λ| for μ. (2) J and M depend on r (J ≈ C(r)/2). (3) Uniqueness in step 3 is in 𝒜(r) only; the other
+formal solutions (section 3) lie in no 𝒜(r), which is what the theorem uses. (4) Step 5 needs Peetre's inequality and
+the fields' norm in the weight.
 
 ## 2. The numbers at D = ∞
 Float64 fields of `inf130.json` (first solution, ρ = 41/1024, ω = 3.8221359; the center of `mode_cert.py`, copy in
@@ -101,7 +104,7 @@ free equation, no; only the coupling to Y and c in θ could make it yes. Not clo
 **4.1 The cone.** In the (Y, Z) block of A_all.md 1 (E and c enter below the highest order) the symbol has rows
 (2τ+ωk, −2eτc), (−2τc, u(2τ+ωk)), τ dual to T = u∂_u, k to ∂_θ: det = u(2τ+ωk)² − 4ec²τ². Its null curves obey
 ωx′ = x ∓ c, u = ex², the rays of A_all_spacetime_review.md, Lemma C. A surface u = const is characteristic where the
-coefficient of τ², 4(u − ec²), vanishes: u = ec², t5's reading, at the extremes of x_h (there x_h = c). At e = 0 the
+coefficient of τ², 4(u − ec²), vanishes: u = ec², at the extremes of x_h (there x_h = c). At e = 0 the
 symbol is u(2τ+ωk)²: the cone is the center. `symbol` checks this with sympy (`--mutate=sign` exit 1).
 
 **4.2 The operator** (A_all_modes_box.md 1): h = A_{λ,e}(G I d + c z), z = B_λ(W I d + ch), d = H(Y₁h + Z₁z + R₁d),
@@ -167,4 +170,4 @@ Exit 0: `constants`, `test` (each solution), `free`, `symbol`, `finite`, `column
 without ½), `noW` (no W I(Yh)), `smallJ` (J/4, C a = 3.9); `columns --mutate=noe` (A without e);
 `free --mutate=exponent`; `symbol --mutate=sign`.
 
-Not done: a review; Lemma 4 gives no M; J, M are for the crude C(r); the finite-D states are float64.
+Not done: Lemma 4 gives no M; J, M are for the crude C(r); the finite-D states are float64.

@@ -27,6 +27,9 @@ holds every spherical mode once.
 
 **Claim.** For Re λ ≥ −0.1 and |Im λ| ≤ ω, 1 − K(λ) has exactly three singular points, counted with multiplicity.
 
+A mode here has Σ|h_{j,μ}|ρ^j finite. This loses no mode analytic at u = 0: one with any positive radius of convergence
+has this sum finite ([A_all_modes_disc.md](A_all_modes_disc.md), Theorem 1).
+
 Three are known exactly: 0 (shift of θ), 1 (shift of t) and 2 (shift of r² at D = ∞). So the claim says that these are
 all, and that each is simple. That is the hypothesis of Theorem M.
 

@@ -35,12 +35,13 @@ directions. §10.4 and §10.5 say that Lemma H2x is not needed in float64 and wh
 §9 proves that the crop of the ball fields is covered (Lemma Crop). §14 is the second circle at Re λ = 0.5, for the word
 *growing*; its ball run has closed too, with left side below 1.15×10⁻³ and four multipliers outside. §15 is the closing
 table. Both counts are ***certified*** (trusted code named in §15, and Lemma H2x through the envelope of the run). Five
-modes with Re λ > −0.1 follow by Lemma I, and **three growing modes besides the two shifts** by §14.3.
-The modes counted are those in 𝒫 (§13.1), pairs of series with Σ|f|ρ^j < ∞. By repair R1 of the third review
+modes with Re λ > −0.1 follow by Lemma I, and **three growing modes besides the two shifts** by §14.3. The modes counted
+are those in 𝒫 (§13.1), pairs of series with Σ|f|ρ^j < ∞. By repair R1 of the third review
 ([A_all_modes_cut_review3.md](A_all_modes_cut_review3.md)) they include every mode that is analytic in |u| < ρ with at
-most polynomial growth at |u| = ρ. Not claimed: modes whose series has a smaller radius, completeness, and finite D
-(Theorem M). The third review found no error in sections 9, 10.4, 10.5 and 12 to 15, and its own float64 program gives
-the same two counts.
+most polynomial growth at |u| = ρ. By Theorem 1 of [A_all_modes_disc.md](A_all_modes_disc.md) they are all modes
+analytic at the center u = 0, whatever the radius of their series. Not claimed: modes that are smooth but not analytic
+at u = 0, completeness, and finite D (Theorem M). The third review found no error in sections 9, 10.4, 10.5 and 12 to
+15, and its own float64 program gives the same two counts.
 
 ## 1. What is shared, what is new
 
@@ -1124,7 +1125,8 @@ second echoing solution at D = ∞, the centre `centre_36_m131.json`.
 | **five modes in 𝒫 with Re λ > −0.1, with multiplicity (λ = 0, 1, 2 and two more)** | ***certified*** (the count, Lemma I) | as the count | §13 |
 | the count at r₂ = e^(0.5π/ω): exactly four outside | ***certified***: t5's run (`--circle=0.5 --want=4`), left side below 1.15×10⁻³; float64 forecast 4 outside, 8.4×10⁻⁴ | as the count | §14 |
 | **three growing modes in 𝒫 (Re λ > 0) besides the two shifts, with multiplicity** | ***certified*** (the two counts, Lemma I, 14.3) | as the counts | §14.3 |
-| modes outside 𝒫 (a series in u of radius below ρ: item 6 of A_all_spacetime_review.md §7); completeness (the growing perturbations are spanned by the modes); Theorem M (D large) | not claimed here; Theorem M is *proved* conditional on the count at D = ∞ | A_all_spacetime_review.md | §13.4 |
+| every mode analytic at u = 0 is in 𝒫, so the two counts are of all of these | *proved* | none beyond the fields' series | [A_all_modes_disc.md](A_all_modes_disc.md), Theorem 1 |
+| modes smooth but not analytic at u = 0 (A_all_modes_disc.md 3); completeness (the growing perturbations are spanned by the modes); Theorem M (D large) | not claimed here; Theorem M is *proved* conditional on the count at D = ∞ | A_all_spacetime_review.md | §13.4 |
 
 **What the count rests on besides the code.** t5's ball run used the slack of Lemma H2x, an envelope
 s_j = r_t min(1, e^(−0.2231(j − 147))) with the weight e^(a_f(a + 1)) of `ga` in the tail's Gershgorin bound. The
