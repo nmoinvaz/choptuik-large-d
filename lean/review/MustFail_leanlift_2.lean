@@ -4,7 +4,7 @@ import DSS
 #1329, the lift of the plane curve to x (proof/FORMAL.md rows 97 to 99): 32 mutated statements under the proof scripts of the true
 ones in `DSS/EchoFreeLiftCone.lean`, `DSS/EchoFreeLiftFlat.lean`, `DSS/EchoFreeLiftConv.lean`, `DSS/EchoFreeLiftThm.lean`. This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail_leanlift_2.lean     -- exit 1, with ERRORS errors
+    lake env lean review/MustFail_leanlift_2.lean     -- exit 1, with 41 errors
 
 It shows that those proof scripts do not close a false goal. Each mutation changes only the statement, as the `wrong_*` name says:
 `wrong_x` in namespace N breaks `N.x`. Made by copying the true theorems and changing one thing in each statement (a factor, a
@@ -377,6 +377,7 @@ theorem wrong_tilde_solvesAt_ne {r₀ x xc c : ℝ} {Wt : ℝ → ℝ} (hn : 1 <
     rw [hfe t ht.1 ht.2]
     exact ((fields_eq (n := n) (a := a) (s := Sf n N (Wt t)) ht.2 (hw2t t ht.1)).2.2).symm
 
+open DSS.EchoFreeLift in
 theorem wrong_solution_smooth_at_cone {n N : ℝ} (hn : 1 < n) (hN : n / 2 < N) (hN1 : 1 < N) (hint : ∀ k : ℕ, N ≠ k)
     (hC : Cc n N = 0) :
     ∃ a x₁ xc d : ℝ, ∃ b c p m : ℝ → ℝ, 0 < a ∧ 2 * a ^ 2 = 1 - n / (2 * N) ∧ 0 < x₁ ∧ x₁ < xc ∧ 0 < d ∧
@@ -651,10 +652,9 @@ theorem wrong_flat_zero {z : ℝ → ℝ} {N C : ℝ} {M : ℕ} (hN0 : 0 < N) (h
       have hlow : ∀ k < i, iteratedDerivWithin k z (Ioo (-ε) ε) 0 = 0 := fun k hk => ih k hk (by omega)
       have h1 := taylor_lim hε hon (by omega : i ≤ M) hlow
       have h2 := lim_lower (z := z) (i := i) (by exact lt_of_le_of_lt (by exact_mod_cast hi) hfl) hlim
-      have := tendsto_nhds_unique h1 h2
+      have h3 := tendsto_nhds_unique h1 h2
       have hf : (i.factorial : ℝ) ≠ 0 := by positivity
-      field_simp at this
-      exact this
+      exact (div_eq_zero_iff.1 h3).resolve_right hf
   have hlow : ∀ k < ⌊N⌋₊ + 1, iteratedDerivWithin k z (Ioo (-ε) ε) 0 = 0 := fun k hk => hzero k (by omega)
   have h1 := taylor_lim hε hon (by omega : ⌊N⌋₊ + 1 ≤ M) hlow
   have hNm : N < ((⌊N⌋₊ + 1 : ℕ) : ℝ) := by push_cast; exact Nat.lt_floor_add_one N
@@ -686,7 +686,7 @@ open scoped ContDiff PowerSeries
 noncomputable section
 theorem wrong_lift_isLift {n N a x₁ : ℝ} {χ : ℝ → ℝ} (hn : 1 < n) (hN : 0 < N)
     (hv : ValidCenter n N a x₁ χ) (hg : ∀ y ∈ Ioc 1 (yc n a x₁), 0 < gg y (χ y)) :
-    ∃ xc : ℝ, ∃ Y : ℝ → ℝ, ∃ b c p m : ℝ → ℝ, IsLift n N a x₁ χ xc Y b c p m := by
+    ∃ xc : ℝ, ∃ Y : ℝ → ℝ, ∃ b c p m : ℝ → ℝ, IsLift n a x₁ χ xc Y b c p m := by
   obtain ⟨xc, Y, hxc, hlim, hY, hYxc, b, c, p, m, hser, hform, hsol, hlt, hlimc⟩ := lift_core hn hN hv hg
   exact ⟨xc, Y, b, c, p, m, hxc, hlim, hY, hYxc, hser, hform, hsol, hlt, hlimc⟩
 
@@ -694,7 +694,7 @@ theorem wrong_lift_isLift {n N a x₁ : ℝ} {χ : ℝ → ℝ} (hn : 1 < n) (hN
 theorem wrong_converse_smooth {n N a x₁ xc : ℝ} {χ Y : ℝ → ℝ} {b c p m : ℝ → ℝ} {K : ℕ}
     (hn : 1 < n) (hN : n / 2 < N) (hN1 : 1 < N) (hint : ∀ k : ℕ, N ≠ k)
     (hv : ValidCenter n N a x₁ χ) (hg : ∀ y ∈ Ioc 1 (yc n a x₁), 0 < gg y (χ y))
-    (hL : IsLift n N a x₁ χ xc Y b c p m) (hK : N ≤ K)
+    (hL : IsLift n a x₁ χ xc Y b c p m) (hK : N ≤ K)
     {ε : ℝ} (hε : 0 < ε) {pe ce : ℝ → ℝ} (hpe : ContDiffAt ℝ K pe xc) (hce : ContDiffAt ℝ K ce xc)
     (hpx : ∀ x ∈ Ioo (xc - ε) xc, pe x = p x) (hcx : ∀ x ∈ Ioo (xc - ε) xc, ce x = c x) :
     Cc n N = 0 := by
@@ -715,12 +715,11 @@ theorem wrong_converse_smooth {n N a x₁ xc : ℝ} {χ Y : ℝ → ℝ} {b c p 
   have hK1 : (1 : ℝ) < K := by linarith
   have hK2 : 2 ≤ K := by have : 1 < K := by exact_mod_cast hK1
                          omega
-  have hKne : (K : WithTop ℕ∞) ≠ 0 := by simp; omega
+  have hKne : (K : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (by omega : K ≠ 0)
   set wE : ℝ → ℝ := fun x => ce x / x - 1 with hwE
   have hweC : ContDiffAt ℝ K wE xc' := (hce.div contDiffAt_id hxcpos.ne').sub contDiffAt_const
   set L := Ioo (max (xc' - ε) x₁) xc' with hLdef
-  have hLmem : L ∈ 𝓝[<] xc' := Ioo_mem_nhdsLT (by
-    have := lt_max_of_lt_right hxc (a := xc' - ε); linarith [le_max_left (xc' - ε) x₁, le_max_right (xc' - ε) x₁])
+  have hLmem : L ∈ 𝓝[<] xc' := Ioo_mem_nhdsLT (max_lt (by linarith) hxc)
   have hL1 : ∀ x ∈ L, x ∈ Ioo x₁ xc' := fun x hx => ⟨lt_of_le_of_lt (le_max_right _ _) hx.1, hx.2⟩
   have hL2 : ∀ x ∈ L, x ∈ Ioo (xc' - ε) xc' := fun x hx => ⟨lt_of_le_of_lt (le_max_left _ _) hx.1, hx.2⟩
   have hwEY : ∀ x ∈ L, wE x = Y x - 1 := by
@@ -749,7 +748,7 @@ theorem wrong_converse_smooth {n N a x₁ xc : ℝ} {χ Y : ℝ → ℝ} {b c p 
   have hB : ∀ᶠ x in 𝓝[<] xc', deriv wE x ≤ (2 * a ^ 2 - 1) / xc' := by
     filter_upwards [hLmem, hev'] with x hxL hxd
     have hd : HasDerivAt wE (deriv wE x) x :=
-      (hxd.differentiableAt (by exact_mod_cast (by omega : 1 ≤ K))).hasDerivAt
+      (hxd.differentiableAt (by exact_mod_cast (by omega : K ≠ 0))).hasDerivAt
     have hYI := (hY x (hL1 x hxL)).1
     have hYX := (hY x (hL1 x hxL)).2
     have hwx : 1 + wE x = Y x := by rw [hwEY x hxL]; ring
@@ -769,9 +768,9 @@ theorem wrong_converse_smooth {n N a x₁ xc : ℝ} {χ Y : ℝ → ℝ} {b c p 
     have hqm : hq a χ (Y x) - 1 < 0 := by linarith
     have hYp : 1 < Y x := hYI.1
     have hprod : x * deriv wE x = Y x * (hq a χ (Y x) - 1) := by
-      have hne : Y x * (hq a χ (Y x) - 1) ≠ 0 := (mul_neg_of_pos_of_neg (by linarith) hqm).ne
-      simp only [Function.comp] at huniq
+      have hne : Y x * (hq a χ (Y x) - 1) ≠ 0 := (mul_neg_of_pos_of_neg (a := Y x) (by linarith) hqm).ne
       field_simp at huniq
+      rw [div_eq_iff hqm.ne] at huniq
       linarith
     have hle : Y x * (hq a χ (Y x) - 1) ≤ 2 * a ^ 2 - 1 := by nlinarith
     have hDneg : deriv wE x < 0 := by
@@ -779,7 +778,7 @@ theorem wrong_converse_smooth {n N a x₁ xc : ℝ} {χ Y : ℝ → ℝ} {b c p 
       nlinarith
     rw [le_div_iff₀ hxcpos]
     nlinarith [hL1 x hxL |>.2]
-  have hdc : ContinuousAt (deriv wE) xc' := (hweC.derivWithin (m := 0) (by simp)).continuousAt
+  have hdc : ContinuousAt (deriv wE) xc' := (hweC.derivWithin (m := 0) (by simp only [zero_add]; exact_mod_cast (by omega : 1 ≤ K))).continuousAt
   have hder : deriv wE xc' ≤ (2 * a ^ 2 - 1) / xc' :=
     le_of_tendsto (hdc.tendsto.mono_left nhdsWithin_le_nhds) hB
   have hneg0 : deriv wE xc' < 0 := lt_of_le_of_lt hder (div_neg_of_neg_of_pos (by linarith) hxcpos)

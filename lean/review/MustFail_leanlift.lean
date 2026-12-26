@@ -4,7 +4,7 @@ import DSS
 #1329, the lift of the plane curve to x (proof/FORMAL.md rows 97 to 99): 31 mutated statements under the proof scripts of the true
 ones in `DSS/EchoFreeLiftAlg.lean`, `DSS/EchoFreeLiftX.lean`, `DSS/EchoFreeLiftGlue.lean`, `DSS/EchoFreeLiftSol.lean`, `DSS/EchoFreeLift.lean`, `DSS/EchoFreeLiftZero.lean`, `DSS/EchoFreeLiftSmooth.lean`. This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail_leanlift.lean     -- exit 1, with ERRORS errors
+    lake env lean review/MustFail_leanlift.lean     -- exit 1, with 45 errors
 
 It shows that those proof scripts do not close a false goal. Each mutation changes only the statement, as the `wrong_*` name says:
 `wrong_x` in namespace N breaks `N.x`. Made by copying the true theorems and changing one thing in each statement (a factor, a
