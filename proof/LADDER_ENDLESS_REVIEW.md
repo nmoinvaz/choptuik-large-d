@@ -9,7 +9,8 @@ theorem says.
 1. **The count is a sum of signed indices, not a number of solutions.** Step 5 gives infinitely many zeros of D (a zero
    above every omega_1). It does not give "at least 0.051 Omega^2 solutions": zeros of a map R^2 -> C have index +1 or
    -1 (D is not holomorphic in (xi, omega)), so a large index sum allows few zeros or cancelling pairs. The theorem
-   already says "counted by index"; the verdict line and the summary must not drop that.
+   already says "counted by index"; the verdict line and the summary must not drop that. For omega <= 6 the five zeros I
+   found all have index +1, so no cancellation shows there.
 2. **"Smooth" means analytic at S = 0, nothing more.** S = 0 is the light cone and everything inside it at D = infinity.
    The note never shows that the analytic solution continues over 0 < S < infinity. At the first zero it does, to S = 60
    (`cont`); with omega 0.05 away from the zero it blows up at S = 2.7.
@@ -17,8 +18,8 @@ theorem says.
    implies that I tested holds (below), so this is a gap of rigor, not of truth.
 
 What I recomputed agrees with the note: (1.1), (1.2), (4.1); the zero of matter/CSS.md; A1; the size and argument of D
-at xi = 2.1 (ln|D| = w^2 Re Q_- + pi w + O(ln w) to 0.006 on w in [4.5, 8]); the bound V at four complex xi; C1, C4, C5,
-C6; Lemma 3's levels.
+at xi = 2.1 (ln|D| = w^2 Re Q_- + pi w + O(ln w) to 0.006 on w in [4.5, 8]); the bound V at three complex xi and seven
+loop pictures; C1, C2, C4, C5, C6.
 
 ## A. The note, step by step (holds / gap / wrong)
 
@@ -28,7 +29,7 @@ C6; Lemma 3's levels.
 | (4.1) | holds | sympy: residuals of u_tau, nu_tau, gamma_tau, (r0)_tau are 0, with the slow flow N0' = -2 N0/C0, C0' = 2 N0 |
 | normalization | wording | CSS.md has c_s = 2\|F_t\|^2/c. The note's c_s = \|Phi_l\|^2 c is the same with Phi = sqrt(2) F, so x = 2A^2 and xi = 2\|f(0)\|^2 |
 | A0 (a) | holds | D, D* from the same limit; my D agrees with the closed form of A1 and is the same by two methods (below) |
-| A0 (b) | holds | D = D* = 0 gives y_- = y_+, a bounded single valued solution, hence analytic. Numerically D = 6e-14 at (xi, w) = (0.50382367, 3.97896951), the CSS.md zero, 1.6e-15 of its size 0.01 away |
+| A0 (b) | holds | D = D* = 0 gives y_- = y_+, a bounded single valued solution, hence analytic. Numerically \|D\| at (xi, w) = (0.50382367, 3.97896951), the CSS.md zero, is 1.6e-15 of its size 0.01 away (Newton moves the zero by 3e-11) |
 | A0 (c) | holds | D* + conj(D) = 0 at real xi (relative 0 at (4, 0.7)) |
 | A0, range of S | gap | analyticity at S = 0 only; S > 0 not treated (finding 2). For real xi, C' = 2 xi \|a\|^2 >= 0, so C >= 1. Off the zero the continuation does blow up at finite S: with omega moved by 0.05 the Taylor steps collapse at S = 2.7 (`cont --mutate=off`). So global existence is a real condition; it holds at the first zero (to S = 60, `cont`), and the note neither proves it nor says it |
 | lemma 5, damped path | wording | "Re psi falls at rate >= kappa \|d psi\|, kappa > 0" fails at both ends of a half circle \|S\| = rho (tangent imaginary). The real axis pieces are damped; leave the axis at an angle |
@@ -39,7 +40,7 @@ C6; Lemma 3's levels.
 | 7 step 4 | holds | Jensen centred at w = 0 with radius 3 eta: n ln 3 <= mean ln\|G\| - ln\|G(0)\|; the circle reaches Im xi = 2 eta where V = Re Q_+ and Re(Q_+ - Q_-) = pi Im xi <= 2 pi eta |
 | 8 step 5 | gap | finding 1. Orientation checked on a toy zero: kappa runs below the zero and Phi_kappa - Phi_0 = 2 pi M. Curves of zeros are handled (infinitely many zeros in the rectangle suffice). The index of an isolated zero is finite and signed |
 | 9 lemmas 2-4, level sets | holds | polar flood fill of the loops of Re psi for seven e (below): V = -L* equals the claim at each |
-| 10 lemma 5, 6, B | holds (numbers) | ln\|D(xi, w)\| - V w^2 stays below 4 w and does not grow from w = 5 to 8; near xi = 0 ln\|D\|/w = 1.66, 1.70, 1.73-1.89 at xi = 0, 0.02-0.02i, 0.05-0.1i, w = 4..10 |
+| 10 lemma 5, 6, B | holds (numbers) | ln\|D(xi, w)\| - V w^2 stays below 4 w and does not grow from w = 5 to 8; near xi = 0, ln\|D\|/w = 1.67-1.71 at xi = 0.02-0.02i and 1.73-1.89 at 0.05-0.1i for w = 4..10 (1.66 at xi = 0): B does not grow as xi -> 0 |
 | 11 A2 at xi = 2.1 | holds | see B2 |
 
 ## B. Numbers
@@ -47,9 +48,8 @@ C6; Lemma 3's levels.
 **Method.** The reduced system (1.2) is solved in ball arithmetic. D by two methods that share only the equations:
 `dval` (Taylor steps from S = -rho round S = 0 above and below, the difference at S = +rho divided by exp(w^2 psi) with
 the slow-flow phase psi computed apart) and `dlarge` (D from the large order growth of the formal series, 2J+2 terms of
-the Gamma-ratio expansion fitted on k in [K/2, K]; spread J against J-1 below 1e-5). They agree: D(4, 0.7) = 260.54 -
-448.29i against 6.2518 in ln\|D\| (dval, rho 0.015 and 0.01, extrapolated) and 6.2507 (dlarge); both give arg -1.0436 to
--1.050.
+the Gamma-ratio expansion fitted on k in [K/2, K]; spread J against J-1 below 1e-5). They agree: D(4, 0.7) is 260.54 -
+448.29i by dlarge and 258.36 - 450.02i by dval (rho 0.015 and 0.01, extrapolated in rho), relative difference 5.4e-3.
 
 1. **C1 to C6** (mpmath, grids, not balls). C1: max of -q/q' 1.627 (note <= 1.6493), 0.7306 where q >= 1/1.67 (<=
    0.8291), min Re N -0.37251 (>= -0.3731). C4: max Re H on the edge -0.0489 (<= -0.045). C5: 0.0215 and 0.1644 (>
@@ -64,13 +64,13 @@ the Gamma-ratio expansion fitted on k in [K/2, K]; spread J against J-1 below 1e
    | 2.1 | ln\|D\| - w^2 Re Q_- - pi w | = 2.73 ln w - 1.72, residual 0.006 | Re Q_-(2.1) = 0.15877; O(ln w) |
    | 2.1 | arg D - w^2 pi R/2 - w ln\|S_T\| | = 0.26 ln w + const, residual 0.02 rad; moves 0.44 rad from w = 3 to 8 | arg D = w^2 pi R/2 + O(w) |
    | 2.1 | min \|D\| on w in [3, 8] | 1.8e5 | no zero |
-   | 2.1 | out of sample, w = 10 | ln\|D\| = 51.832 (model 51.86), arg 2.115 mod 2 pi (model 2.15) | |
-| 2.1 - 0.05i | ln\|D\| - w^2 Re Q_- - w (pi - Im ln S_T) = c ln w + d, Re Q_- = 0.23685 | residual 0.005; u_w - Re Q_- = 0.609 at w = 6, 0.452 at 8 | u_w -> Re Q_-, error about pi/w |
+   | 2.1 | out of sample, w = 10 | ln\|D\| = 51.832 (model 51.86), arg 2.115 mod 2 pi (model 2.168) | |
+   | 2.1 - 0.05i | ln\|D\| - w^2 Re Q_- - w (pi - Im ln S_T) = c ln w + d, Re Q_- = 0.23685 | residual 0.005; u_w - Re Q_- = 0.609 at w = 6, 0.452 at 8 | u_w -> Re Q_-, error about pi/w |
    | e = 1 + 0.6i (U_P) | (ln\|D\| - V w^2)/w, w = 3..8 | 2.02 down to 1.66 | V = Re P = 0.0238 |
    | e = 0.2 + 0.6i (U_Q) | same | 2.57 up to 2.84; with b = pi - Im ln(e^xi E1/2) fixed, c ln w + d fits to 0.10 | V = Re Q_- = 0.2051 |
    | e = 0.5 + 0.6i (strip) | same | 2.47, 2.59, 2.52 | V <= max(Re P, Re Q_-) + 0.0077 |
 
-   Level sets (`scratch` flood fill of {Re psi < l} in Delta on a 200 x 220 polar grid, so V to about 0.001; the loops
+   Level sets (`levels`, flood fill of {Re psi < l} in Delta on a 200 x 220 polar grid, so V to about 0.001; the loops
    reach infinity first in U_P):
 
    | e | region | V from loops | claim |
@@ -132,8 +132,9 @@ the Gamma-ratio expansion fitted on k in [K/2, K]; spread J against J-1 below 1e
 |---|---|---|---|
 | `derive` | sympy residuals | 0 | `--mutate=eq` (1) |
 | `dtest` | zero, D versus dlarge, conjugation, A1 | 0 | `--mutate=sign` (1) |
-| `consts` | C1, C4, C5, C6 | 0 | `--mutate=c1`, `c4`, `c5`, `c6` (1) |
-| `a2 CSV [--reuse]` | A2 | 0 | `--mutate=q` (1) |
-| `a3 CSV` | A3 | 0 | `--mutate=v` (1) |
+| `consts` | C1, C2, C4, C5, C6 | 0 | `--mutate=c1`, `c2`, `c4`, `c5`, `c6` (1) |
+| `levels` | loops of Re psi against V | 0 | `--mutate=levels` (1) |
+| `a2 CSV [--reuse] [--w10]` | A2 | 0 | `--mutate=q` (1) |
+| `a3 CSV` | A3 and near xi = 0 | 0 | `--mutate=v` (1) |
 | `cont` | S up to 60 at the first zero | 0 | `--mutate=off` (1) |
 | `count CSV` | winding and zeros | 0 | `--mutate=edge` (1), `--mutate=coarse` (1) |

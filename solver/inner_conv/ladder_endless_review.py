@@ -713,6 +713,13 @@ def a2():
     bc = math.pi - lnSTc.imag
     c2, e2 = polyfit_ls(ws2, [crow[i] - qc * ws2[i] ** 2 - bc * ws2[i] for i in range(len(ws2))], fs)
     ok &= report("A2-complex", e2 < 0.05, "ln|D(2.1-0.05i,w)| - w^2 Re Q_- - w (pi - Im ln S) = c ln w + d: residual %.1e (Re Q_- = %.5f); u_w - Re Q_- at w = 6 is %.3f and at 8 %.3f" % (e2, qc, crow[4] / 36 - qc, crow[8] / 64 - qc))
+    if "w10" in OPT:
+        d10, K10, rel10 = dauto(10.0, R, kmax=2000)
+        z10 = cplx(d10)
+        pl = qre * 100 + math.pi * 10 + cr[0] * math.log(10) + cr[1]
+        pa = (math.pi * R / 2 * 100 + lnST.real * 10 + ci[0] * math.log(10) + ci[1]) % (2 * math.pi)
+        da = abs(wrap(math.atan2(z10.imag, z10.real) - pa))
+        ok &= report("A2-w10", abs(math.log(abs(z10)) - pl) < 0.15 and da < 0.3, "out of sample at w = 10 (K = %d, spread %.1e): ln|D| = %.3f against the w in [4.5, 8] model %.3f, arg = %.3f against %.3f mod 2 pi" % (K10, rel10, math.log(abs(z10)), pl, math.atan2(z10.imag, z10.real), wrap(pa)))
     return ok
 
 
@@ -753,6 +760,13 @@ def a3():
             okc &= res < 0.15
             txt += "; with b = pi - Im ln(e^xi E1(xi)/2) = %.3f fixed, residual of c ln w + d: %.3f (< 0.15)" % (bpred, res)
         ok &= report("A3-" + name, okc, txt)
+    near = []
+    for xi0 in (0.02 - 0.02j, 0.05 - 0.1j):
+        for w in (4.0, 6.0, 8.0, 10.0):
+            d, K, rel = dauto(w, xi0)
+            near.append((xi0, w, math.log(float(abs(d).mid())) / w))
+    lim = 2.0 * (0.5 if MUT == "v" else 1.0)
+    ok &= report("A3-near-0", all(r[2] <= lim for r in near), "ln|D|/w at xi = 0.02-0.02i and 0.05-0.1i, w = 4, 6, 8, 10: %s (must be <= %.1f; D(0, w) has ln|D| = 1.66 w)" % (", ".join("%.2f" % r[2] for r in near), lim))
     with open(out, "w") as f:
         f.write("case,re_xi,im_xi,omega,ln_absD\n")
         for r in rows:
