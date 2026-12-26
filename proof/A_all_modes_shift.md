@@ -1,15 +1,18 @@
 # A_all_modes_shift: at D = ∞ a mode of the solution is a mode of a test field, two units up (#361, #1330)
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code
-`solver/inner_conv/mode_shift_check.py`. Not reviewed.
+`solver/inner_conv/mode_shift_check.py`. The proposition is reviewed
+([A_all_modes_shift_review.md](A_all_modes_shift_review.md)). The theorem's proof was written after that review, to
+close its findings F1 and F2, and has not been read by a second person.
 
 **Verdict.** Let φ be an echoing solution at D = ∞. Take a second scalar field too weak to bend the spacetime, a test
 field, and let one of its modes grow at the rate λ. Then the solution itself has a spherical mode that grows at the rate
-λ + 2, and every spherical mode arises this way, apart from the rates 1 and 2 (mod iω). This is *proved* below.
+λ + 2, and every spherical mode arises this way, apart from the rates 1 and 2 (mod iω). This is *proved* below, for
+modes whose series in s converges.
 
 Two things follow. The growing modes of a solution can be counted from a linear equation on a fixed background, with no
-perturbed metric. And a gravitational wave of angular number l changes at the rate λ − 2 − l, with λ a spherical rate
-([A_all_modes_tensor.md](A_all_modes_tensor.md), Proposition 1).
+perturbed metric. And a tensor-type gravitational wave of angular number l changes at the rate λ − 2 − l, with λ a
+spherical rate ([A_all_modes_tensor.md](A_all_modes_tensor.md), Proposition 1).
 
 ## 1. The statement
 
@@ -39,20 +42,49 @@ small normal displacement f obeys f_s = D²f − σκ²f, and that is the equati
 **The gauge.** The time t is proper time at the center, so δc = 0 at s = 0, that is Da = −σκf there. For a mode this
 fixes a up to a constant, a shift of t, which has the rate 1.
 
-**The converse.** Let (δφ, g) be a mode of rate λ, a power series in s, with λ ≢ 1 and λ ≢ 2 (mod iω).
+**Modes.** Let z = s/t² and let τ = ln(−t). The background's fields are powers of 1/(−t) times functions of (z, τ),
+periodic in τ and analytic in z for |z| < R. A mode of rate λ is (−t)^(−λ) times such functions, analytic in |z| < R and
+smooth in τ. For a spherical mode (δφ, g), g = 0 at z = 0. A mode with summable harmonics is of this kind on every
+smaller disc: the equations give two τ-derivatives for one in z, and Cauchy's estimate bounds that one.
 
-1. At s = 0 solve Df + κa = δφ, Da + σκf = g for (f, a) with the mode's scaling, the power λ − 1. The homogeneous
-   solutions are the two components of a constant vector in the moving frame. They are functions of the echo's phase
-   alone, of power 0, so for λ ≢ 1 there is exactly one solution.
-2. Continue f and a in s by f_s = D²f − σκ²f and the equation of a. By the proposition's computation, which used only
-   these two equations, Df + κa and Da + σκf solve the linearized equations. They equal (δφ, g) at s = 0. The
-   linearized equations give every power of s from the one before, so they are equal.
-3. At s = 0 let u be the integral of f along proper time with the power λ − 2. It is unique unless a constant has that
-   power, which is λ ≡ 2. Continue it by u_s = D²u. Then Du obeys the equation of f with the same start, so Du = f. ∎
+**Theorem.** Let λ ≢ 1 and λ ≢ 2 (mod iω). Then u ↦ (Df + κa, Da + σκf), with f = Du and Da = −σκf at s = 0, is a
+one-to-one map of the test field's modes of rate λ − 2 onto the spherical modes of rate λ. The two rates have the same
+multiplicity.
+
+*Proof.* **From the test field to the spherical mode.** f = Du is analytic in |z| < R. At s = 0, Da = −σκf has exactly
+one solution of the power λ − 1, since λ ≢ 1. At fixed t the equation of a is a linear ordinary differential equation in
+z, and its coefficients are analytic in |z| < R. So a is analytic there too, and the proposition applies.
+
+**One to one.** If the image is 0, then Df = −κa and Da = −σκf at s = 0. The solutions of this pair are the components
+of a constant vector in the moving frame. They are functions of the echo's phase alone, of power 0, and f has the power
+λ − 1 ≢ 0. So f = 0, and u is a constant, of power 0, while u has the power λ − 2 ≢ 0.
+
+**Onto.** Let (p, g) be a spherical mode of rate λ, and δκ = Dp − gκ.
+
+1. At s = 0 solve Df + κa = p, Da + σκf = g for (f, a) of the power λ − 1. By the last paragraph there is exactly one
+   solution.
+2. Continue f and a in s by
+
+     f_s = δκ − a Dκ, a_s = σ(κp − f Dκ).
+
+   No t-derivative of f or a stands here, so at fixed t this is a linear ordinary differential equation in z with
+   coefficients and sources analytic in |z| < R. Hence f and a are analytic in the whole disc. The errors E₁ = Df + κa −
+   p and E₂ = Da + σκf − g satisfy
+
+     ∂_sE₁ = −σκ²E₁ − Dκ E₂, ∂_sE₂ = −σκ²E₂ − σDκ E₁
+
+   (*checked symbolically*, `mode_shift_check.py converse`). They vanish at s = 0, so they vanish. With E₁ = E₂ = 0 the
+   two equations above are f_s = D²f − σκ²f and the equation of a.
+3. At s = 0 let u be the integral of f along proper time with the power λ − 2, unique since λ ≢ 2. Continue it by u_s =
+   Df, which is analytic in |z| < R. Then ∂_s(Du − f) = −σκ²(Du − f), so Du = f and u_s = D²u.
+
+**Multiplicity.** All steps allow powers of ln(−t) in the modes, and the map commutes with the change of scale. So it
+carries chains of generalized modes to such chains. ∎
 
 **The three known rates.** The field φ itself is a test field of rate 0 and gives λ = 2, the mode with γ = 1/2: a shift
-of s. The two coordinates of the curve in its plane are test fields of rate −1 and give the shift of t, λ = 1. The shift
-of ln(−t) is λ = 0.
+of s. The two coordinates of the curve in its plane are test fields of rate −1. Their f and a are the components of a
+constant vector, so they map to zero. The shift of t, λ = 1, comes from the free constant in a. The shift of ln(−t) is λ
+= 0. So nothing is said about the multiplicity of the rates 1 and 2 themselves: that is read from the counts.
 
 ## 2. The numbers
 
@@ -65,7 +97,7 @@ of ln(−t) is λ = 0.
 | 1 | −1.27005799 ± 3.41580898i | 4×10⁻⁵ |
 | 2 | 2.20697649 ± 1.18738188i | 1.3×10⁻⁸ |
 
-## 3. Gravitational waves on the higher solutions
+## 3. Tensor-type gravitational waves on the higher solutions
 
 A tensor mode of angular number l ≥ 2 has the rate λ − 2 − l. The spherical rates are those of
 `data/modes_by_solution.csv`; the last column is for l = 2, the slowest to decay.
@@ -80,7 +112,8 @@ A tensor mode of angular number l ≥ 2 has the rate λ − 2 − l. The spheric
 
 - **Solution 1** (*certified*, from the count of its spherical modes in [A_all_modes.md](A_all_modes.md)).
   Those right of −0.1 are 0, 1 and 2, none right of 2. So at D = ∞ no wave of angular number l has a rate right of −l.
-- **Solutions 1 to 5** (*numerical evidence*): every gravitational wave decays at D = ∞.
+- **Solutions 1 to 5** (*numerical evidence*): every tensor-type wave with l ≥ 2 decays at D = ∞. Waves of vector type
+  and of scalar type were not studied.
 - **Forecast for solution 6**, written before its modes are known: the fastest rates rise by 0.551, 0.533 and 0.524, so
   solution 6 should have one near 4.33. The wave with l = 2 would then grow, at a rate near 0.33. A fastest rate below
   4 breaks the forecast.
@@ -88,7 +121,8 @@ A tensor mode of angular number l ≥ 2 has the rate λ − 2 − l. The spheric
 ## 4. What is not shown
 
 - Nothing here holds at finite D, where the equations for the metric carry terms in 1/n.
-- The converse is about power series in s. That the series of u converges where the mode's does is not examined.
+- The rule for tensor-type waves is for a fixed l. For l of order D the limit equation is another one (review, section
+  6).
 - The proposition is about modes on the series' own domain. That every smooth mode is among them is
   [A_all_modes_disc.md](A_all_modes_disc.md)'s result for the spherical modes of solution 1.
 - Whether the count 1, 3, 5, 7, 9 follows from the heat equation is open. It is now a question about one linear
@@ -97,4 +131,5 @@ A tensor mode of angular number l ≥ 2 has the rate λ − 2 − l. The spheric
 ## 5. Checks (from `solver/inner_conv`)
 
     mode_shift_check.py                                 exit 0;  --mutate=sign | gauge | coef exit 1
+    mode_shift_check.py converse                        exit 0;  --mutate=drift | metric exit 1
     mode_shift_check.py modes --states=DIR              exit 0;  --mutate=rate exit 1

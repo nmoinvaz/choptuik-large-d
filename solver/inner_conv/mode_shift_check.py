@@ -5,6 +5,9 @@ With D = (1/c) d_t the equations are phi_s = D^2 phi, c_s = sigma kappa^2 c, kap
 for u_s = D^2 u and f = D u, the pair delta phi = D f + kappa a, delta c / c = D a + sigma kappa f with a_s = sigma (kappa^2 a + kappa D f - f D kappa) solves the linearized equations.
 
     mode_shift_check.py [--mutate=sign|gauge|coef]      sign: the kappa f term of delta c with the other sign; gauge: a_s without its last term; coef: delta phi = 2 D f + kappa a
+    mode_shift_check.py converse [--mutate=drift|metric]   a perturbation (p, g) of the solution given, f and a are continued in s by f_s = delta kappa - a D kappa and a_s = sigma (kappa p - f D kappa),
+                                                       which hold no t-derivative of f or a: the errors E1 = D f + kappa a - p and E2 = D a + sigma kappa f - g then solve a linear equation in s without a
+                                                       source, and where they vanish f_s = D^2 f - sigma kappa^2 f. drift: f_s without a D kappa; metric: g_s with half its value
     mode_shift_check.py modes --states=DIR [--mutate=rate]   the spherical modes of data/modes_by_solution.csv against the test field's eigenvalues (mode_tensor.py's operator, l = 0) plus 2;
                                                        rate: plus 1.9. DIR holds first_inf.npz and second_inf.npz (mode_tensor.py's docstring)"""
 import csv
@@ -14,7 +17,7 @@ import sys
 import sympy as sp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-mutate = next((v[9:] for v in sys.argv[1:] if v.startswith("--mutate=")), None); assert mutate in (None, "sign", "gauge", "coef", "rate")
+mutate = next((v[9:] for v in sys.argv[1:] if v.startswith("--mutate=")), None); assert mutate in (None, "sign", "gauge", "coef", "rate", "drift", "metric")
 
 
 def modes():
@@ -32,7 +35,25 @@ def modes():
     print("PASS" if not bad else f"{bad} FAILED"); return 1 if bad else 0
 
 
+def converse():
+    n = 7; sg = sp.Symbol("sigma"); names = "kpgfa"; J = {v: [sp.Symbol(f"{v}{j}") for j in range(n)] for v in names}
+    D = lambda e: sp.expand(sum(sp.diff(e, J[v][j]) * J[v][j + 1] for v in names for j in range(n - 1)))
+    k, P, g, f, a = (J[v][0] for v in names); dk = J["p"][1] - g * k; k1 = J["k"][1]
+    start = {"k": J["k"][2] - sg * k ** 3, "p": D(dk) - g * k1, "g": (1 if mutate == "metric" else 2) * sg * k * dk, "f": dk - (0 if mutate == "drift" else a * k1), "a": sg * (k * P - f * k1)}
+    S = {}
+    for v in names:
+        e = sp.expand(start[v])
+        for j in range(3): S[J[v][j]] = e; e = sp.expand(D(e) - sg * k ** 2 * J[v][j + 1])
+    ds = lambda e: sp.expand(sum(sp.diff(e, v) * r for v, r in S.items())); E1 = J["f"][1] + k * a - P; E2 = J["a"][1] + sg * k * f - g
+    rest = {"d_s E1 + sigma kappa^2 E1 + D kappa E2": ds(E1) + sg * k ** 2 * E1 + k1 * E2, "d_s E2 + sigma kappa^2 E2 + sigma D kappa E1": ds(E2) + sg * k ** 2 * E2 + sg * k1 * E1,
+            "f_s - (D^2 f - sigma kappa^2 f) + D E1 - kappa E2": start["f"] - J["f"][2] + sg * k ** 2 * f + D(E1) - k * E2}
+    bad = 0
+    for what, e in rest.items(): e = sp.expand(e); bad += e != 0; print(f"  [{'ok' if e == 0 else 'FAIL'}] {what} = {str(e)[:120]}")
+    print("PASS" if not bad else f"{bad} FAILED"); return 1 if bad else 0
+
+
 if "modes" in sys.argv[1:]: sys.exit(modes())
+if "converse" in sys.argv[1:]: sys.exit(converse())
 N = 8; sg = sp.Symbol("sigma"); K, F, A = ([sp.Symbol(f"{n}{j}") for j in range(N)] for n in ("k", "f", "a"))
 
 
