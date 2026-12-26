@@ -14,7 +14,8 @@ Equations at e = 0 (paper/math, App. A): Y = A(c Z), Z = B(c Y), c = exp(1/4 int
    ladder_law_solutions.csv (KNOWN).
 At 240 bits (python-flint) products and exp are formed at N theta of half a period. The Newton matrix is in double-double (paper_review_phys_powers.py).
 Shared with the ladder's program (solver/inner_conv/ladder_climb.py): the equations, START, the scale RADIUS of the powers (its column a), and order(), the
-rule of notes/LADDER_LAW.md for the least J. No code. --save writes the field of the last run in 60 digits to DIR/sol<s>.npz, --from=S goes on from DIR/sol<S-1>.npz.
+rule of notes/LADDER_LAW.md for the least J. No code. --save writes the field of the last run in 60 digits to DIR/sol<s>.npz, --from=S goes on from DIR/sol<S-1>.npz. --again=S
+takes DIR/sol<S>.npz of this program and makes the runs only, with J itself in place of dJ.
 The changes are estimates of the error, not bounds. Exit 1 if a run does not converge, if omega ends more than 1e-3 from its start (relative), or if the
 last run is further from KNOWN than 1e-6.
 Controls, exit 1: weight (1/4 taken as 1/4 (1 + 1e-4) at 240 bits), start (every omega in START but the first off by 3%)."""
@@ -50,8 +51,9 @@ def grid(Y, S, T):
     N = np.zeros((T.J + 1, 2 * T.L + 1), complex); j = min(S.J, T.J) + 1; l = min(S.L, T.L); N[:j, T.L - l: T.L + l + 1] = Y[:j, S.L - l: S.L + l + 1] * ((T.rho / S.rho) ** np.arange(j))[:, None]; N[:, abs(T.mu[0]) > T.M] = 0; return N
 
 
-def exact(rho0, y0, w, J, M, N, hold=False, most=40):
-    """Newton from the field y0 with residuals at ctx.prec bits and the matrix of Powers, formed again when a step is not 1000 times smaller than the last"""
+def exact(rho0, y0, w, J, M, N, hold=False, most=60):
+    """Newton from the field y0 with residuals at ctx.prec bits and the matrix of Powers. Below 1e-4 the last steps are combined (mixed), which
+    makes up for the directions in which double-double is not enough"""
     ctx.cap = J + 2; ms = list(range(1, M + 1, 2)); H = len(ms); L = 2 * M + 2; pi = arb.pi(); rho = arb(rho0); quarter = arb(1) / 4 * (1 + (arb("1e-4") if mut == "weight" else 0)); mid = lambda s, n: (lambda v: v + [arb(0)] * (n - len(v)))([x.mid() for x in s.coeffs()][:n])
     cos = [[(pi * m * k / N).cos().mid() for k in range(N)] for m in ms]; sin = [[(pi * m * k / N).sin().mid() for k in range(N)] for m in ms]
     TO = arb_mat([[2 * v for v in x] for x in cos] + [[-2 * v for v in x] for x in sin]); BACK = arb_mat([[cos[i][k] / N for i in range(H)] + [-sin[i][k] / N for i in range(H)] for k in range(N)])
@@ -92,13 +94,28 @@ def exact(rho0, y0, w, J, M, N, hold=False, most=40):
         size = max(abs(float(v)) for x in r for v in x); sc = arb(2) ** int(math.log2(size)) if size else arb(1); f = np.array([[two(v / sc) for v in x] for x in r]).transpose(2, 0, 1)
         x, dw = lin[0].held(f) if hold else lin[0].newton(f, lin[1], lin[2])
         return [[arb(float(v)) * sc for v in a] for a in x], arb(float(dw)) * sc, max(size, float(sc) * max(abs(x).max(), abs(dw)))
-    go = lambda y, x, t: [[(a - t * b).mid() for a, b in zip(p, q)] for p, q in zip(y, x)]; old = np.inf; lin = form(y, w)
+    go = lambda y, x, t: [[(a - t * b).mid() for a, b in zip(p, q)] for p, q in zip(y, x)]; old = np.inf; lin = form(y, w); flat = lambda y, w: [v for p in y for v in p] + [w]; made = 0; start = None; past = []
+
+    def mixed(y, w, x, dw):
+        """the next point from this step and the last ones: the combination with the smallest step (Anderson 1965)"""
+        a, f = flat(y, w), flat(x, dw); past.append((a, f)); del past[:-9]; k = len(past) - 1
+        if k == 0: return go(y, x, arb(1)), (w - dw).mid()
+        F = [[(u - v).mid() for u, v in zip(f, q)] for _, q in past[:-1]]; dot = lambda p, q: sum((u * v for u, v in zip(p, q)), arb(0)).mid()
+        try: g = arb_mat([[dot(p, q) for q in F] for p in F]).solve(arb_mat([[dot(p, f)] for p in F]))
+        except ZeroDivisionError: del past[:-1]; return go(y, x, arb(1)), (w - dw).mid()
+        o = [(u - v).mid() for u, v in zip(a, f)]
+        for n in range(k): t = g[n, 0].mid(); o = [(u - t * ((p - q) - d)).mid() for u, p, q, d in zip(o, a, past[n][0], F[n])]
+        return [o[2 * H * j: 2 * H * (j + 1)] for j in range(J + 1)], o[-1]
     for it in range(most):
         x, dw, n = step(y, w)
         if n < (1e-25 if hold else 1e-32) or not np.isfinite(n): break
-        if it and n > 1e-3 * old: lin = form(y, w); x, dw, n = step(y, w)
-        t = 1.0; y2, w2 = go(y, x, arb(1)), (w - dw).mid(); n2 = step(y2, w2)[2] if n > 1e-3 else 0
-        while n2 > (1 - t / 4) * n and t > 0.01: t /= 2; y2, w2 = go(y, x, arb(t)), (w - arb(t) * dw).mid(); n2 = step(y2, w2)[2]
+        start = start or n; made += 1
+        if it and (n > 0.1 * old if n > 1e-4 else made > 12 and n > 1e-3 * start): lin = form(y, w); x, dw, n = step(y, w); start, made = n, 0; past.clear()
+        t = 1.0
+        if n > 1e-4:
+            y2, w2 = go(y, x, arb(1)), (w - dw).mid(); n2 = step(y2, w2)[2] if n > 1e-3 else 0; past.clear()
+            while n2 > (1 - t / 4) * n and t > 0.01: t /= 2; y2, w2 = go(y, x, arb(t)), (w - arb(t) * dw).mid(); n2 = step(y2, w2)[2]
+        else: y2, w2 = mixed(y, w, x, dw)
         if "trace" in opt: print(f"        step {it}: |dx| {n:.1e}, t {t:.2g}, Delta {float(2 * pi / w2):.14f}", flush=True)
         y, w, old = y2, w2, n
     if hold: lin = form(y, w); last = n; x, dw, n = step(y, w, False); return y, float(x[0][H]), float(dw), last, it
@@ -116,26 +133,28 @@ for J, M in ((20, 3), (24, 5), (30, 9)): T = Sys(J, M, M + 13, S.rho, 0.0); F, d
 H = (S.M + 1) // 2; y = [[arb(float(v)) for v in np.append(x[S.L + 1: S.L + S.M + 1: 2].real, x[S.L + 1: S.L + S.M + 1: 2].imag)] for x in Y]; w = arb(w); rho = S.rho
 if first > 1:                                         # this program's own field of the solution before
     z = np.load(os.path.join(opt["save"], f"sol{first - 1}.npz")); y = [[arb(str(v)) for v in np.append(a, b)] for a, b in zip(z["re"], z["im"])]; w = arb(str(z["w"])); rho = float(z["rho"])
-for s in range(first, int(opt.get("to", "11")) + 1):
+for s in range(first, int(opt.get("to", "11")) + 1) if "again" not in opt else [int(opt["again"])]:
     t1 = time.time(); A1, w1 = START[s][0], START[s][1] * W1; J = order(RADIUS[s], w1); new = SC * RADIUS[s]; y = [[(v * (arb(new) / arb(rho)) ** j).mid() for v in x] for j, x in enumerate(y[: int(0.6 * J) + 1])]; rho = new; m = len(y[0]) // 2; A0 = -y[0][m]; w0 = w
     show = lambda text: print(f"      solution {s} {text}  ({time.time() - t1:.0f} s)", flush=True); x, h, conv = 0.0, 0.25, True
-    while x < 1:                                      # the straight line in (A, omega)
+    if "again" in opt: z = np.load(os.path.join(opt["save"], f"sol{s}.npz")); y = [[arb(str(v)) for v in np.append(a, b)] for a, b in zip(z["re"], z["im"])]; w = arb(str(z["w"])); rho = float(z["rho"]); J = 0
+    while x < 1 and J:                                      # the straight line in (A, omega)
         g = min(1.0, x + h); y1 = [list(v) for v in y]; m = len(y[0]) // 2; y1[0][m] = -(A0 + arb(g) * (A1 - A0)).mid(); y1, dA, dw, n, it = exact(rho, y1, (w0 + arb(g) * (w1 - w0)).mid(), int(0.6 * J), 21, 72, True, 25)
         if n < 1e-20: y, x = y1, g; show(f"walk {x:.3f}, J {int(0.6 * J)}, M 21: {it} steps")
         else: h /= 2; show(f"walk {g:.3f} does not converge ({n:.0e}), step halved")
         if h < 0.01: conv = False; break
     if not conv: bad += 1; print(f"FAIL  solution {s}: the walk stops"); break
-    w = arb(w1); J += 10; good = 0
-    for k in range(25):                               # held at (A, omega) with 33 harmonics
-        y, dA, dw, last, it = exact(rho, y, w, J, 33, 104, True)
-        show(f"held, J {J}, M 33: top power {max(abs(float(v)) for v in y[J]):.0e}; at omega {float(w):.9f} the open equation asks for a change of A {dA:.1e}, of omega {-dw:.1e}")
-        good = good + 1 if abs(dw) < 1e-6 * w1 else 0
-        if good == 2: break
-        if abs(dw) < 1e-4 * w1 and abs(dA) < 3e-4 * A1: y[0][len(y[0]) // 2] -= arb(dA); w = (w - arb(dw)).mid(); J += 10 if good else 0
-        else: J += 10
-    D, n, it, a, y, w = exact(rho, y, w, J, 33, 104); conv = n < 1e-30
-    print(("      " if conv else "FAIL  ") + f"solution {s} set free, J {J}, M 33: Delta {D.str(16, radius=False)}, A {a:.9f}, last step {n:.0e} after {it}  ({time.time() - t1:.0f} s)", flush=True)
-    if not conv: bad += 1; break
+    if J:
+        w = arb(w1); J += 10; good = 0
+        for k in range(25):                               # held at (A, omega) with 33 harmonics
+            y, dA, dw, last, it = exact(rho, y, w, J, 33, 104, True)
+            show(f"held, J {J}, M 33: top power {max(abs(float(v)) for v in y[J]):.0e}; at omega {float(w):.9f} the open equation asks for a change of A {dA:.1e}, of omega {-dw:.1e}")
+            good = good + 1 if abs(dw) < 1e-6 * w1 else 0
+            if good == 2: break
+            if abs(dw) < 1e-4 * w1 and abs(dA) < 3e-4 * A1: y[0][len(y[0]) // 2] -= arb(dA); w = (w - arb(dw)).mid(); J += 10 if good else 0
+            else: J += 10
+        D, n, it, a, y, w = exact(rho, y, w, J, 33, 104); conv = n < 1e-30
+        print(("      " if conv else "FAIL  ") + f"solution {s} set free, J {J}, M 33: Delta {D.str(16, radius=False)}, A {a:.9f}, last step {n:.0e} after {it}  ({time.time() - t1:.0f} s)", flush=True)
+        if not conv: bad += 1; break
     last = None
     for run in opt.get("runs", "10:33,10:41,22:41").split(","):
         dJ, M = map(int, run.split(":")); Jx = J + dJ; N = max(96, 3 * M + 5); t = time.time()
