@@ -42,12 +42,12 @@ In t5's text the family whose backward flow contracts toward the cone is called 
 of Lemma C of A_all_spacetime_review.md. On [−X, X] the two families are one.
 
 **Where the segment ends.** A ray leaves through X always (v = X + c > 0) and through −X when c(eX², θ) < X. The
-certified bound is m = 1.5376 on the real |u| ≤ ρ (data/cone_range.csv, box 1, D ≥ 2002), so **X = 1.6** serves: e X² =
-1.28×10⁻³ at D = 2002 and the fields are analytic on |u| < ρ = 0.04 (Lemma H′ of A_all_spacetime_review.md 3). The cone
-x_h lies in 1.0016 to 1.0021 (D = 2002, the stored state), well inside. Backward, every ray stays in [−X, X] and tends
-to the orbit −x_h(τ), the periodic solution of x′ = x + c at x < 0 (Lemma C of A_all_spacetime_review.md 3). That every
-ray leaves through ±X is *proved* from m < X. That the backward flow contracts everywhere on the segment rests on max
-c_x < 1 there, which is *numerical evidence*: `cone` finds the largest slope of the backward flow over half a period
+certified bound is sup|c| ≤ m = 1.5376 (A_finite_D.md 6, data/cone_range.csv box 1, D ≥ 2002), so **X = 1.6** serves: e
+X² = 1.28×10⁻³ at D = 2002 and the fields are analytic on |u| < ρ = 0.04 (Lemma H′ of A_all_spacetime_review.md 3). The
+cone x_h lies in 1.0016 to 1.0021 (D = 2002, the stored state), well inside. Backward, every ray stays in [−X, X] and
+tends to the orbit −x_h(τ), the periodic solution of x′ = x + c at x < 0 (Lemma C of A_all_spacetime_review.md 3). That
+every ray leaves through ±X is *proved* from m < X. That the backward flow contracts everywhere on the segment rests on
+max c_x < 1 there, which is *numerical evidence*: `cone` finds the largest slope of the backward flow over half a period
 0.4404 at D = 2002, against the bound 0.4422 from max c_x, and c(eX², θ) ≤ 1.0084 < X. Theorem A below does not use it.
 
 **The monodromy.** The fields satisfy (Y, Z)(τ + T) = −(Y, Z)(τ), T = π/ω, and c, E are T-periodic. The equation is
