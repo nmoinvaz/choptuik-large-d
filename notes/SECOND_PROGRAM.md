@@ -1,0 +1,121 @@
+# The limits and the growing modes at D = infinity, by a second program
+
+At D = infinity the repository has eleven solutions that repeat with a period (`notes/LADDER_LAW.md`). This note solves
+solutions 1 to 9 again and counts the growing modes of 1 to 5 again, with programs written for the review of the physics
+paper. They share no code with the repository's solvers, and they read none of its stored fields.
+
+**Result.** All nine periods agree with the repository's within the last changes of the two programs. The growing modes
+number 1, 3, 5, 7 and 9 for solutions 1 to 5, which is 2n - 1. For solution 5 the
+winding number is still running; nine is the count of the eigenvalues.
+
+Status: numerical evidence. The changes and misses below are estimates of the error, not bounds.
+
+## What is shared, and what is not
+
+Shared:
+
+- the equations at D = infinity;
+- the start numbers: A (the size of the first harmonic of Y at the center) and omega, rounded from the repository's rows
+  to four digits after the point (omega of 8 and 9 to five, omega of 1 is not rounded). The last columns of the first
+  table say how far each moved;
+- the scale of the variable u, which is 0.75 times the repository's column a for 1 to 7 and 0.61 times for 8 and 9;
+- its rule for the least number of powers. My two sizes in J test that rule;
+- the idea to solve first with A and omega held and one equation left open.
+
+Not shared: any code, the variable (powers of u here, of u/(u + a) there), the arithmetic (the equations are evaluated
+at 240 bits with python-flint here) and the linear algebra (elimination power by power from the top, in double-double).
+
+## The periods
+
+M is the number of the highest harmonic and J the number of powers. "a" is the scale of the variable u in each program.
+
+| n | period, second program | M | J | a | last change in M | in J | decimals that stand | repository's period | M | J | a | difference | A moved by | omega moved by |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 1.643893745125357513722869 | 41 | 62 | 0.0558 | 3.5e-28 | 1.8e-25 | 24 | 1.643893745125357513722869 | 49 | 70 | 0.07438 | +9.0e-27 | +5.3e-06 | +0.0e+00 |
+| 2 | 1.4960227810077374 | 41 | 68 | 0.035475 | 1.1e-18 | 4.0e-16 | 15 | 1.4960227810077374 | 49 | 70 | 0.04728 | +3.2e-25 | +1.1e-05 | +1.6e-04 |
+| 3 | 1.38529861768146 | 41 | 80 | 0.026625 | 1.8e-14 | 4.3e-14 | 13 | 1.38529861768146 | 49 | 70 | 0.03548 | +4.0e-22 | -3.5e-05 | -1.1e-04 |
+| 4 | 1.298614210723507008 | 49 | 103 | 0.021525 | 1.1e-18 | 1.6e-20 | 17 | 1.298614210723503847 | 49 | 70 | 0.02868 | +3.2e-15 | +4.8e-05 | -6.5e-05 |
+| 5 | 1.2282123363690376 | 49 | 124 | 0.01815 | 2.1e-16 | 1.1e-21 | 15 | 1.2282123363690320 | 49 | 80 | 0.02419 | +5.6e-15 | -4.4e-05 | +1.7e-04 |
+| 6 | 1.16941764478511 | 49 | 135 | 0.01575 | 3.0e-14 | 3.3e-18 | 13 | 1.16941764478509 | 41 | 90 | 0.02099 | +2.6e-14 | +7.1e-05 | +5.2e-04 |
+| 7 | 1.119251903445 | 49 | 165 | 0.01395 | 6.5e-13 | 9.0e-29 | 11 | 1.119251903446 | 41 | 98 | 0.01857 | -9.7e-13 | +1.8e-04 | +5.5e-04 |
+| 8 | 1.07571926 | 41 | 173 | 0.012525 | 1.9e-08 | 1.1e-24 | 7 | 1.07571926 | 41 | 90 | 0.02053 | -2.6e-11 | +6.3e-04 | -2.3e-04 |
+| 9 | 1.0374245 | 33 | 161 | 0.0114 | - | - | - | 1.0374245 | 41 | 97 | 0.01866 | +3.6e-08 | +1.0e-05 | +4.4e-06 |
+
+- **Solutions 4 and 5** differ from the repository's rows by 3.2e-15 and 5.6e-15. Those are the changes that the
+  repository's own table gives for 30 more powers, so its rows are short of powers there, not wrong.
+- **Harmonics limit solutions 6 and up.** The last change in J is far smaller than the last change in M in each row.
+- **Solution 8** did not settle with 49 harmonics: the steps stayed near 1e-8. Double-double in the Newton matrix is not
+  enough there.
+- **Solution 9** stalled at 5e-10 when A and omega were set free. It is closed by held solves instead: A and omega move
+  until the open equation asks for a change below 1e-12.
+
+## The growing modes
+
+A mode grows as exp(rate times tau). Every solution also has the two shifts, with rates 0 and 1, which are not counted,
+and the rate 2. These three values are exact, so the largest miss of them measures the error of each run. Each count is
+made twice: by the winding number of the determinant around the strip -0.1 < Re < 20, and by the eigenvalues themselves.
+
+| n | J | M | a | winding number | growing modes | rate, second program | rate, repository | difference | repository's J, M | largest miss of 0, 1, 2 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 55 | 15 | 0.0558 | 3.00 | 1 | 2.0000000 | 2.0000000 | 0e+00 | 60, 31 | 0e+00 |
+| 2 | 60 | 15 | 0.035475 | 5.00 | 3 | 2.2069764 +- 1.1873819 i | 2.2069765 +- 1.1873819 i | 9e-08 | 60, 45 | 3e-06 |
+| | | | | | | 1.9999999 | 2.0000000 | 1e-07 | 60, 45 | 3e-06 |
+| 3 | 75 | 17 | 0.026625 | 7.00 | 5 | 2.7578042 +- 2.2803648 i | 2.7578042 +- 2.2803650 i | 2e-07 | 80, 45 | 2e-05 |
+| | | | | | | 2.1670124 +- 1.1495272 i | 2.1670133 +- 1.1495269 i | 9e-07 | 80, 45 | 2e-05 |
+| | | | | | | 1.9999986 | 2.0000000 | 1e-06 | 80, 45 | 2e-05 |
+| 4 | 85 | 21 | 0.021525 | 9.00 | 7 | 3.2904242 +- 3.3450524 i | 3.2904242 +- 3.3450524 i | 3e-08 | 100, 35 | 1e-05 |
+| | | | | | | 2.7203511 +- 2.2276436 i | 2.7203511 +- 2.2276435 i | 1e-07 | 100, 35 | 1e-05 |
+| | | | | | | 2.1392736 +- 1.1260863 i | 2.1392731 +- 1.1260866 i | 6e-07 | 100, 35 | 1e-05 |
+| | | | | | | 2.0000003 | 2.0000000 | 3e-07 | 100, 35 | 1e-05 |
+| 5 | 85 | 17 | 0.01815 | running | 9 | 3.8145243 +- 4.3906529 i | 3.8145309 +- 4.3906600 i | 1e-05 | 116, 31 | 5e-03 |
+| | | | | | | 3.2531039 +- 3.2854338 i | 3.2531250 +- 3.2853737 i | 6e-05 | 116, 31 | 5e-03 |
+| | | | | | | 2.6929879 +- 2.1923555 i | 2.6927829 +- 2.1923509 i | 2e-04 | 116, 31 | 5e-03 |
+| | | | | | | 2.1183036 +- 1.1095037 i | - | - | 116, 31 | 5e-03 |
+| | | | | | | 1.9995330 | - | - | 116, 31 | 5e-03 |
+
+The repository's values for solutions 4 and 5 come from the branch `wip/i361-modes-s4s5` (47dc97f5f). I read them after
+my own eigenvalues of both solutions were done.
+
+**The rule for a step of the winding count.** A step along the path counts only if it turns the phase by at most a
+quarter circle, each of its halves does so too, and the halves add up to the whole. Otherwise both halves are tried. The
+first version halved a step only when it turned by more than 1 radian by itself. That is not enough: a turn of nearly a
+full circle looks like a small one. It gave 10 and 8 zeros for solution 5, where there are 11, because one side of the
+strip passes 0.06 from the rate 3.253 - 3.285 i. The planted test (`--planted`) repeats this on known zeros. With the
+new rule it counts 11 on seven strips, with 6 to 48 points a side. With the old rule (`--mutate=oldrule`) it finds 9 or
+10 on six of them and exits 1.
+
+The winding numbers of solutions 1 to 4 in the table were made with the first version of the rule. They agree with the
+eigenvalues, and are being repeated with the new one.
+
+**A warning on rounding.** With coefficients from transforms in double precision the same program first gave 8 to 10
+growing modes for solution 3 and 10 for solution 4, with whole winding numbers. The false ones moved with J and M.
+Coefficients at 240 bits and the elimination in double-double removed them.
+
+## Commands
+
+From `solver/newmath`, with python-flint, scipy and multidouble (`requirements-dd.txt`). DIR is an empty folder for the
+fields.
+
+```
+python3 paper_review_phys_limits.py --to=7 --matrix=49 --runs=10:33,10:41,22:41,34:41,34:49 --save=DIR --csv=limits_1to7.csv
+python3 paper_review_phys_limits.py --from=8 --to=8 --matrix=41 --runs=10:33,10:41,22:41 --save=DIR --csv=limits_8.csv
+python3 paper_review_phys_limits.py --from=9 --to=9 --close --matrix=41 --runs=0:33,0:41,12:41 --save=DIR --csv=limits_9.csv
+python3 paper_review_phys_modes.py DIR --sol=1 --J=55 --M=15
+python3 paper_review_phys_modes.py DIR --sol=2 --J=60 --M=15
+python3 paper_review_phys_modes.py DIR --sol=3 --J=75 --M=17
+python3 paper_review_phys_modes.py DIR --sol=4 --J=85 --M=21
+python3 paper_review_phys_modes.py DIR --sol=5 --J=100 --M=21 --near=0,1,2,2.12+1.11j,2.69+2.19j,3.25+3.29j,3.8+4.4j
+python3 paper_review_phys_modes.py --planted
+python3 second_program_tables.py
+```
+
+The last command prints the two tables from `paper_review_phys_limits.csv` and `paper_review_phys_modes.csv` and exits 1
+if a difference is larger than the errors allow.
+
+Controls, which must exit 1: `--mutate=weight` and `--mutate=start` of the first program; `--mutate=half`, `step` and
+`quarter` of the second, and `--planted --mutate=oldrule`; `--mutate=limit` and `mode` of the tables.
+
+**Where the rows come from.** The program changed while the rows were made: 1 to 7 come from its first free solve, which
+forms the Newton matrix again at each stall, 8 from the combined steps, 9 from held solves. The commands above are for
+the final program. It has run solution 9 so far. Its run for 1 to 6, with the controls `weight` and `start`, is queued
+and will replace those rows. The controls of the counts and of the tables have run, and each exits 1.
