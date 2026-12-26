@@ -64,18 +64,28 @@
 <g><circle cx="320.8" cy="282.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 33: Δ 0.650852</title></g>
 <g><circle cx="328.4" cy="284.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 34: Δ 0.643147</title></g>
 <g><circle cx="336.0" cy="285.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 35: Δ 0.635726</title></g>
-<g><circle cx="343.6" cy="286.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 36: Δ 0.628570</title></g>
+<g><circle cx="343.6" cy="286.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 36: Δ 0.628571</title></g>
 <g><circle cx="351.2" cy="288.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 37: Δ 0.621666</title></g>
 <g><circle cx="358.8" cy="289.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 38: Δ 0.614997</title></g>
-<g><circle cx="366.4" cy="290.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 39: Δ 0.608551</title></g>
-<g><circle cx="374.0" cy="291.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 40: Δ 0.602314</title></g>
+<g><circle cx="366.4" cy="290.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 39: Δ 0.608550</title></g>
+<g><circle cx="374.0" cy="291.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 40: Δ 0.602313</title></g>
+<g><circle cx="381.6" cy="292.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 41: Δ 0.596275</title></g>
+<g><circle cx="389.2" cy="293.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 42: Δ 0.590424</title></g>
+<g><circle cx="396.8" cy="294.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 43: Δ 0.584752</title></g>
+<g><circle cx="404.4" cy="295.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 44: Δ 0.579248</title></g>
+<g><circle cx="412.0" cy="296.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 45: Δ 0.573906</title></g>
+<g><circle cx="419.6" cy="297.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 46: Δ 0.568716</title></g>
+<g><circle cx="427.2" cy="298.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 47: Δ 0.563671</title></g>
+<g><circle cx="434.8" cy="299.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 48: Δ 0.558766</title></g>
+<g><circle cx="442.4" cy="300.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 49: Δ 0.553992</title></g>
+<g><circle cx="450.0" cy="301.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 50: Δ 0.549345</title></g>
 <text x="830.0" y="26.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">forecast</text>
 <circle cx="769.0" cy="22" r="4.5" fill="#eb6834"/>
 <text x="753.0" y="26.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">solved</text>
 <circle cx="704.7" cy="22" r="4.5" fill="#2a78d6"/>
-<circle cx="374.0" cy="291.6" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
-<line x1="378.5" y1="282.6" x2="404.0" y2="231.6" stroke="#0b0b0b" stroke-width="1"/>
-<text x="408.0" y="235.6" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">solution 40: 0.6023</text>
+<circle cx="450.0" cy="301.3" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="454.5" y1="292.3" x2="480.0" y2="241.3" stroke="#0b0b0b" stroke-width="1"/>
+<text x="484.0" y="245.3" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">solution 50: 0.5493</text>
 <text x="826.0" y="300.3" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">solution 100: 0.406 to 0.413</text>
 <text x="16.0" y="476.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">The scalar field at the center, for three of them</text>
 <text x="16.0" y="492.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Later solutions swing faster and wider, and toward a zigzag. The span is one echo of solution 1. Time runs to the right, toward the collapse at t = 0.</text>

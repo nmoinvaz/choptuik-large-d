@@ -84,13 +84,12 @@ xm, ym = axes(
     "number n of the solution",
     "frequency \u03c9",
 )
-line(xm, ym, [(n, v[0]) for n, v in sorted(F["zigzag 6"].items()) if n <= last], SERIES[1], w=1.5)
 for n, s in sorted(S.items()):
     marker(svg, "circle", xm(n), ym(s["omega"]), SERIES[0], f"solution {n}: omega {s['omega']:.5f}, M {s['M']:.0f}")
 key(
     X0 + PW,
     y + PH - 14,
-    [("solved", SERIES[0], "circle"), ("zigzag form's forecast from 2 to 20", SERIES[1], "circle")],
+    [("solved", SERIES[0], "circle")],
 )
 
 caption(

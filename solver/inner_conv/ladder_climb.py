@@ -44,6 +44,8 @@ ladder_newton, and take --threads=T and --tol=1e-20.  OUT is a folder of states.
         OUT/nN_a2.txt, solved in another map, with its change of omega
     jerror                        the change of Delta with more powers against ln|g|, from the tables in data/
     noise OUT n1,n2,..            what a small error in the equations does to a state: data/ladder_law_noise.csv
+    words OUT n TAG EXE1 EXE2     the state OUT/nN_TAG.txt solved by builds with fewer and with more words, and what an
+        error in the equations does to it: data/ladder_law_words.csv
     compare FILE1 FILE2           two states number by number; exit 1 when omega differs by more than 1e-15
     table OUT [--write=CSV]       omega, A, <F^2>/2, k, gR, gI of every state in OUT
 """
@@ -97,6 +99,28 @@ def fit(F, M, J):
     j, k = min(J + 1, len(F)), min(P.shape[1], F.shape[1])
     P[:j, :k] = F[:j, :k]
     return P
+
+
+def extend(F, J, drop=40, order=60, use=250):
+    """F with powers up to J: the last ones, which feel the end of the series, dropped, and the rest continued by linear
+    prediction, harmonic by harmonic"""
+    n = len(F) - drop
+    if J < len(F) or n < use + order:
+        return F
+    G = np.zeros((J + 1, F.shape[1]), complex)
+    G[:n] = F[:n]
+    for c in range(F.shape[1]):
+        size = abs(F[n - use : n, c]).max()
+        if not size:
+            continue
+        y = list(F[n - use : n, c] / size)
+        x = np.linalg.lstsq(np.array([y[i - order : i] for i in range(order, use)]), np.array(y[order:]), rcond=1e-10)[
+            0
+        ]
+        for k in range(n, J + 1):
+            y.append(np.dot(y[-order:], x))
+            G[k, c] = y[-1] * size
+    return G
 
 
 RULE, HALF = (-15.573, 1.016, 0.2543), 4.0  # the measured ln|g| must lie within HALF of the rule
@@ -444,7 +468,9 @@ def leap(out, n, M):
     J = int(OPT.get("J", 0)) or order(b, ws)
     Y, Z = (
         sum(
-            c[m] * fit(revar(S[m][i], S[m][2], 3.2 * quantities(S[m][3], S[m][4][0])[2], J), M, J) / S[m][3] ** (i - 3)
+            c[m]
+            * fit(revar(extend(S[m][i], J), S[m][2], 3.2 * quantities(S[m][3], S[m][4][0])[2], J), M, J)
+            / S[m][3] ** (i - 3)
             for m in near
         )
         * ws ** (i - 3)
@@ -765,7 +791,7 @@ def again(out, n, M, J, tag):
     m, j, a, w, Y, Z = read(f"{out}/n{n}.txt")
     b = 4 * float(OPT["r"]) * quantities(w, Y[0])[2] if "r" in OPT else a * float(OPT.get("a", 1))
     J = J or order(b, w)
-    Y, Z = (fit(F if b == a else revar(F, a, b, J), M, J) for F in (Y, Z))
+    Y, Z = (fit(F if b == a else revar(F, a, b, J), M, J) for F in (extend(Y, J), extend(Z, J)))
     write(f"{out}/start{n}_{tag}.txt", M, J, b, w, Y, Z)
     print(f"solution {n}: M {m} -> {M}, J {j} -> {J}, a {a:.6f} -> {b:.6f}", flush=True)
     sys.exit(not solve(f"{out}/start{n}_{tag}.txt", f"{out}/n{n}_{tag}.txt"))
@@ -795,6 +821,43 @@ def noise(out, ns):
                 [["solution", "M", "J", "error", "step_without", "step_with_error", "factor"]]
                 + [R[k] for k in sorted(R, key=int)]
             )
+
+
+def words(out, n, tag, A, B):
+    """The state n_TAG, its omega moved by 1e-9, solved to a step of 1e-30 by the builds A and B, which keep a different
+    number of words: how far apart they end is the rounding error of the one with fewer.  An error of 1e-60 in every
+    equation gives the factor by which the solution magnifies errors."""
+    P = open(f"{out}/n{n}_{tag}.txt").read().split()
+    mp = law.mp
+    mp.mp.dps = 120
+    P[3] = mp.nstr(mp.mpf(P[3]) * (1 + mp.mpf(10) ** -9), 110)
+    open(f"{out}/words{n}.txt", "w").write(" ".join(P[:4]) + "\n" + "\n".join(P[4:]) + "\n")
+    run = lambda exe, src, dst, steps, noise: subprocess.run(
+        ["nice", "-n", "10", exe, src, dst, "0", OPT.get("threads", "1"), steps, "1e-30"],
+        capture_output=True,
+        text=True,
+        env={**os.environ, "LADDER_NOISE": noise},
+    )
+    Q = []
+    for i, exe in enumerate((A, B)):
+        if run(exe, f"{out}/words{n}.txt", f"{out}/words{n}_{i}.txt", "12", "0").returncode:
+            sys.exit(f"{exe} does not converge")
+        Q.append([mp.mpf(x) for x in open(f"{out}/words{n}_{i}.txt").read().split()])
+    step = float(
+        re.search(r"step (\S+)", run(B, f"{out}/words{n}_1.txt", f"{out}/words{n}.txt", "1", "1e-60").stdout)[1]
+    )
+    path = f"{HERE}/data/ladder_law_words.csv"
+    R = [r for r in csv.reader(open(path))][1:] if os.path.exists(path) else []
+    row = [n, *P[:2], os.path.basename(A), os.path.basename(B), mp.nstr(abs(Q[0][3] - Q[1][3]), 3)]
+    row += [mp.nstr(max(abs(x - y) for x, y in zip(*Q)), 3), f"{step / 1e-60:.1e}"]
+    print(*row)
+    head = (
+        "solution M J build_with_fewer_words build_with_more omega_apart coefficient_apart factor_on_an_error".split()
+    )
+    with open(path, "w", newline="") as f:
+        csv.writer(f, lineterminator="\n").writerows(
+            [head] + [r for r in R if r[:1] + r[3:5] != row[:1] + row[3:5]] + [row]
+        )
 
 
 def compare(p, q):
@@ -1032,6 +1095,8 @@ if __name__ == "__main__":
         count(v[1], *map(int, v[2:6]))
     elif v[:1] == ["noise"]:
         noise(*v[1:3])
+    elif v[:1] == ["words"]:
+        words(v[1], v[2], v[3], os.path.abspath(v[4]), os.path.abspath(v[5]))
     elif v[:1] == ["compare"]:
         compare(*v[1:3])
     elif v[:1] == ["table"]:
