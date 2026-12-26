@@ -139,7 +139,8 @@ solved after a half step at D 3.012146.
 
 ## 2026-12-26 14:17 UTC, solution 4 at D 9: two last tries in double-double from the clean 64-point state
 
-- Stage 1e-28 with exact factors, last node 0.9: the smallest singular value is 1.5e-25, so 1e-28 fixes Delta to about 1e-4 of a unit step, that is 1e-7 or worse.
-  Forecast: it does not settle within 1e-7 (75%).
+- Stage 1e-28 with exact factors, last node 0.9: the smallest singular value is 1.5e-25 and Delta moves by 0.14 per unit of its
+  direction, so noise of 1e-28 leaves Delta open by 1e-28 / 1.5e-25 x 0.14 = 9e-5. Forecast: it does not settle within 1e-7 (90%). For 1e-7 the noise must be
+  1e-31, below double-double.
 - Last node 0.8 on 48 points: the cone series converges from the clean state (65%); the smallest singular value rises to 1e-23 to 1e-21 (60%); a kick comes back
   within 1e-7 (20%).
