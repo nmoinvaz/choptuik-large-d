@@ -13,9 +13,10 @@ import DSS.NKWideTau6
 import DSS.NKWideB
 import DSS.NKWideOm
 import DSS.NKWideTauOm
+import DSS.NKWideTauNum
 
 /-!
-Axioms of the theorems of `DSS/NKWideWeights.lean`, `DSS/NKWideColumn.lean`, `DSS/NKWideDelta.lean`, `DSS/NKWideBound.lean`, `DSS/NKWideRefl.lean`, `DSS/NKWideContr.lean`, `DSS/NKWideTau.lean`, `DSS/NKWideTau2.lean`, `DSS/NKWideTau3.lean`, `DSS/NKWideTau4.lean`, `DSS/NKWideTau5.lean`, `DSS/NKWideTau6.lean`, `DSS/NKWideB.lean`, `DSS/NKWideOm.lean`, `DSS/NKWideTauOm.lean` (#1329, leanwide, proof/FORMAL.md rows 82 to 84). Run from `lean/` after `lake build`:
+Axioms of the theorems of `DSS/NKWideWeights.lean`, `DSS/NKWideColumn.lean`, `DSS/NKWideDelta.lean`, `DSS/NKWideBound.lean`, `DSS/NKWideRefl.lean`, `DSS/NKWideContr.lean`, `DSS/NKWideTau.lean`, `DSS/NKWideTau2.lean`, `DSS/NKWideTau3.lean`, `DSS/NKWideTau4.lean`, `DSS/NKWideTau5.lean`, `DSS/NKWideTau6.lean`, `DSS/NKWideB.lean`, `DSS/NKWideOm.lean`, `DSS/NKWideTauOm.lean`, `DSS/NKWideTauNum.lean` (#1329, leanwide, proof/FORMAL.md rows 82 to 84). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leanwide.lean
 
@@ -393,4 +394,19 @@ variable {ρ : ℝ} [Fact (0 < ρ)]
 #print axioms dFgen_om
 #print axioms tau_colom
 end DSS.NKWideTauOm
+
+-- NKWideTauNum
+set_option linter.unusedSectionVars false
+namespace DSS.NKWideTauNum
+open DSS.NKAlgebra DSS.NKConcrete DSS.NKHigh DSS.NKWide DSS.NKWideColumn DSS.NKWideBound DSS.NKWideDelta DSS.NKWideTau DSS.NKWideTau2
+  DSS.NKWideTau3 DSS.NKWideTau4 DSS.NKWideTau5 DSS.NKWideTau6 DSS.NKWideB DSS.NKWideOm DSS.NKWideTauOm DSS.NKComplexE DSS.NKComplexCol
+  DSS.NKColumnBound DSS.NKContrNumbers Metric Set
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms hdn_colY
+#print axioms norm_Bd_uW0
+#print axioms tau_colY
+#print axioms bd_SomR
+#print axioms hdn_colW
+#print axioms tau_colW
+end DSS.NKWideTauNum
 
