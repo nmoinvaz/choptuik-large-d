@@ -232,7 +232,7 @@ def more_m(out, path, Ds):
         D = row["D"]
         if row["kind"] != "low" or D not in Ds or row["M_step"]: continue
         M, J, a = int(row["M"]) + 8, int(row["J"]), float(row["a"])
-        src = state(out, D)
+        src = f"{out}/states/s6_D{D}_M{row['M']}_J{J}_a{a:g}.txt"
         rec = S.solve(out, D, M, J, a, S.load(src, M, J, a))
         if not rec["path"]:
             print(f"D {D} M {M} J {J}: no solve, exit {rec['exit']}", flush=True)
