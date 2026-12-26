@@ -651,28 +651,64 @@ def boxtest_ref_main(center, pkl, N, L, plant=None, X=1.02, SG=0.2, iters=10):
     return 0 if worst <= 1 else 1
 
 
-def d2box_main(center, pkl, nu1, N2, L2, plant=None, mutate=None, pins=(0, 40, 71)):
-    """the author's D2 column sums on a small box (the outside term and the remainder of dE dominate) against mine on a large one: his C must be above mine"""
+def d2box_main(center, pkl, nu1, N2, L2, plant=None, mutate=None, jin=3):
+    """the author's d2_main (its column and row sums with the outside terms) on a small box and the first jin + 1 input powers, against my recursion on the large box for the same
+    input powers: his C and R must not be below mine"""
     import pickle
     fc = load_author(plant); __import__("__main__").Fx = fc.Fx
     res = pickle.load(open(pkl, "rb")); fc.setup(N2, L2, res["X"], 0.1); ct = fc.Center(center, N2, L2)
-    crop = lambda f: fc.fx_crop(f, N2, L2)
-    Yabs, cabs, Zabs, Eabs = [fc.fx_abs(crop(res[k])) for k in "YcZE"]; Pabs = fc.fx_abs(crop(res["P"]))
-    PEabs = fc.Fx(Pabs.re + 2 * Eabs.re, Pabs.im * 0, (Pabs.e + 2 * Eabs.e) * fc.MARG)
-    tabs = fc.d2_symbol_tables(nu1, ct.r, ct.e, ct.omega, N2, L2)
-    mine = d2_mine_main(pkl, nu1, [70], res["J"] + 60, 70, list(pins), verbose=False)[70]
-    J1 = 70 + nu1; kap = (fc.sup_poly_exp(J1, 2, fc.arb(fc.Wt.X).log()), fc.sup_poly_exp(J1, 2, fc.arb(fc.Wt.SG)))
-    worst = 9.0
+    rows = fc.d2_main(res, ct, nu1, [70], N2, L2, 2, jin, SG2=0.1, verbose=False)
+    q = {r["quantity"]: float(r["bound"]) for r in rows}
+    mine = d2_mine_main(pkl, nu1, [70], res["J"] + 60, 70, list(range(jin + 1)), verbose=False)[70]
+    rc, rr = q[f"D2_C_nu1_{nu1}"] / mine["C"], q[f"D2_R_nu1_{nu1}"] / mine["R"]
+    print(f"box ({N2}, {L2}), input powers 0..{jin}: author's C {q[f'D2_C_nu1_{nu1}']:.9f} R {q[f'D2_R_nu1_{nu1}']:.9f}; mine on the large box C {mine['C']:.9f} R {mine['R']:.9f}; ratios {rc:.9f} {rr:.9f}")
+    return 0 if min(rc, rr) >= 1 - 1e-7 else 1
+
+
+def dom_main(pkl, nu1, N, pins, nus, mutate=None, iters=300):
+    """Phi^abs dominates d Phi entry by entry: the true column of d Phi (complex fields, symbols with the harmonic mu = nu + s) for the unit input at (pin, nu), nu > nu1 or nu < -nu1,
+    against my majorant column for the same input power; the largest ratio |d Phi[p, nu + s]| / Phi^abs[p, s] over |s| <= L - |nu|"""
+    import pickle, __main__
+    __main__.Fx = Fx
+    res = pickle.load(open(pkl, "rb")); L = res["L"]; om = res["omega"]; r = 1 / 25; e = 1 / 98; e1 = 1 / 97
+    A = {}
+    for k in "YcZEP":
+        fx = res[k]; A[k] = (np.frompyfunc(float, 1, 1)(fx.re).astype(float) * 2.0 ** -256 + 1j * np.frompyfunc(float, 1, 1)(fx.im).astype(float) * 2.0 ** -256)[:N + 1]
+    F = {k: np.abs(A[k]) for k in "YcZE"}; F["PE"] = np.abs(A["P"]) + 2 * np.abs(A["E"])
+    mu = np.arange(-L, L + 1.0); p = np.arange(N + 1.0)[:, None]
+    Asym = (1 + e * (2 * p + 1)) / (2 * p + 1 + 1j * mu[None, :] * om); Bsym = 2 * (p + 1) / (r * (2 * p + 2 + 1j * mu[None, :] * om)); Hs = 1 / (1 + e1 * (2 * p + 2)); Is = r / (2 * np.maximum(p, 1.0))
+    sh = lambda a: np.concatenate([np.zeros((1, a.shape[1]), a.dtype), a[:-1]])
+    worst = -1.0; worst_t = 0.0; where = None
+    if mutate == "mmin": nu1_m = nu1 + 12
+    else: nu1_m = nu1
+    sym = d2_symbols(nu1_m, r, e, om, N, L)
     for pin in pins:
-        out, info = fc.d2_column(pin, (Yabs, cabs, Zabs, Eabs, PEabs), tabs, ct); mod = out.moduli()
-        P = np.arange(N2 + 1.0)[:, None]; S = np.abs(np.arange(-L2, L2 + 1.0))[None, :]; rho = (1 + (np.abs(P - pin) + S) / J1) ** 2
-        kp = float(((1 + fc.arb(pin) / J1) ** 2 * kap[0] * kap[1]).upper()) * fc.MARG
-        col = float((mod * rho).sum()) + kp * out.e
-        om = d2_mine_main(pkl, nu1, [70], res["J"] + 60, 70, [pin], verbose=False)[70]["C"]
-        print(f"  pin {pin}: author's column sum on the box ({N2}, {L2}) {col:.6f} (array {float((mod * rho).sum()):.6f}, remainder term {kp * out.e:.3e}); mine on the large box {om:.6f}; ratio {col / om:.6f}")
-        worst = min(worst, col / om)
-    print(f"smallest ratio {worst:.6f} (must be >= 1)")
-    return 0 if worst >= 1 - 1e-9 else 1
+        maj = d2_column_mine(pin, F, sym, N, L, r, e, e1)
+        for nu0 in nus:
+            h = np.zeros((N + 1, 2 * L + 1), complex); h[pin, L + nu0] = 1.0
+            ch = cconv(A["c"], h, N, L); Yh = cconv(A["Y"], h, N, L)
+            def psi(dE):
+                dc = cconv(A["c"], sh(dE) * Is, N, L); zin = cconv(dc, A["Y"], N, L) + ch
+                dZ = np.zeros_like(zin); dZ[:-1] = zin[1:] * Bsym[:-1]
+                dP = Yh + e * r * sh(cconv(A["Z"], dZ, N, L)); inner = dP + e1 * r * sh(cconv(A["E"], dP, N, L)) + e1 * r * sh(cconv(A["P"] - 2 * A["E"], dE, N, L))
+                return inner * Hs, dc, dZ
+            dE = np.zeros_like(h)
+            for it in range(iters):
+                dEn, dc, dZ = psi(dE)
+                if np.abs(dEn - dE).max() < 1e-15 and it > 3: dE = dEn; break
+                dE = dEn
+            dEn, dc, dZ = psi(dE)
+            out = (cconv(dc, A["Z"], N, L) + cconv(A["c"], dZ, N, L)) * Asym
+            for s_ in range(-(L - abs(nu0)) + 1, (L - abs(nu0))):
+                col = np.abs(out[:, L + nu0 + s_]); m = maj[:, L + s_]; peak = float(maj.max())
+                ex = float((col - m).max()) / peak                                     # excess over the majorant, relative to its largest entry (the FFT's noise is about 1e-16)
+                big = m > 1e-6 * peak
+                tight = float((col[big] / m[big]).max()) if big.any() else 0.0
+                worst_t = max(worst_t, tight)
+                if ex > worst: worst, where = ex, (pin, nu0, s_)
+    print(f"domination: largest excess of |d Phi| over Phi^abs, relative to the largest entry of Phi^abs, over inputs (p', nu) in {pins} x {nus} and every output (p, s): {worst:.3e} at (p', nu, s) = {where}; "
+          f"largest ratio |d Phi|/Phi^abs among the entries above 1e-6 of the peak {worst_t:.6f}")
+    return 0 if worst <= 1e-12 else 1
 
 
 def unpack_main(center, mutate=None):
@@ -769,6 +805,7 @@ def main(argv):
     if pos and pos[0] == "d2box": return d2box_main(o["center"], o["fields"], int(o.get("nu1", 91)), int(o.get("N2", 80)), int(o.get("L2", 14)), o.get("plant"))
     if pos and pos[0] == "unpack": return unpack_main(o["center"], o.get("mutate"))
     if pos and pos[0] == "lip": return lip_main(o["fields"], o.get("mutate"))
+    if pos and pos[0] == "dom": return dom_main(o["fields"], int(o.get("nu1", 91)), int(o.get("N", 100)), [int(x) for x in o.get("pins", "0,30,71").split(",")], [int(x) for x in o.get("nus", "92,100,-92,-120").split(",")], o.get("mutate"))
     if pos and pos[0] == "cmpm": return cmp_m_main(int(o.get("J0", 45)), [int(x) for x in o.get("ells", "0,1,2,3,5,8,13,40,100,300,700,1260").split(",")], o.get("mutate"))
     if pos and pos[0] == "cmpk": return cmp_k_main(int(o.get("J0", 45)), int(o.get("lmax", 300)), o.get("mutate"))
     if pos and pos[0] == "kball": return kball_main(int(o.get("J0", 45)), o.get("mutate"))
