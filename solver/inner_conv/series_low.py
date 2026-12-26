@@ -5,7 +5,7 @@
         [--a=0.08] [--J=170] [--aim=1e-8] [--M=41] [--dJ=0.15] [--da=0.001]
     series_low.py jcheck OUT D... [--frac=0.15]      each point again at J * (1 + frac), from its last state; adds OUT/jcheck.jsonl
     series_low.py table OUT... --write=CSV          the points that count, from each OUT/walk.jsonl; exit 1 if a check fails
-        [--main=CSV] [--rows=CSV] [--mutate=jump|main|step|J15|state]
+        [--main=CSV] [--rows=CSV] [--mutate=jump|main|step|J15|state|grow]
 
 At each D three solves: (M - 8, J), (M, J) and (M, J + dJ), dJ = 40 or --dJ times J if larger, M = --M (41), at a = --a (0.08), the last two started from the one before.  J starts at --J (170, and is not below it later) and goes up by 40 when the last J step is
 above --aim (1e-8).  The first solve starts from the polynomial in x = 1/(D - 2) through the (M - 8, J) states of the four nearest points; the first points
@@ -14,13 +14,13 @@ the step in x is then halved.  --da raises a by that much per unit of D downward
 
 A point counts in the table when (1) the M step and the J step each move Delta by less than 1e-6 (and, where OUT/jcheck.jsonl has the point, so does the step to J * (1 + frac)), (2) the cubic in x through the four nearest other
 points of its solution meets its Delta to 1e-3 (at the two ends the check is one-sided and the limit 1e-2), and (3) where --main has a solved value of
-this solution at the same D, the two agree to 1e-5.  Columns are those of hp/data/points_series.csv: Delta at (M, J + 40), error the larger of
+this solution at the same D, the two agree to 1e-5.  The sizes of the largest coefficient at 0.7 J and at J are printed, and GROWS flags a row where the size at J is above 1e-2 and above a tenth of that at 0.7 J; it rejects nothing, since the high-D rows' coefficients grow while their steps are small.  Columns are those of hp/data/points_series.csv: Delta at (M, J + 40), error the larger of
 the two steps, constraint the largest residual of conv_v.py's equations on that state over the powers below 30 (code that shares nothing with the
 solver; above those float64 cancellation swamps it; limit 1e-8), seconds of the last solve.  --rows writes the same points as the rows of kind low of solver/inner_conv/data/nodes_five.csv
 (solution, D, kind, Delta, M, J, a, M_step, J_step, seconds).
 
 Solution 5's tables hp/data/points_series_s5low.csv and data/nodes_five.csv (rows of kind low) are written from solver/inner_conv by
-    python3 series_low.py table OUT/walk08 OUT/walk --write=../../hp/data/points_series_s5low.csv --rows=data/nodes_five.csv --main=../../hp/data/solutions_all_D.csv
+    python3 series_low.py table OUT/walk OUT/walk49 OUT/walk14 OUT/walk17 OUT/walk12 --write=../../hp/data/points_series_s5low.csv --rows=data/nodes_five.csv --main=../../hp/data/solutions_all_D.csv
 where OUT is the raw folder I1326-s5low-dh610 (a later directory's point replaces an earlier one at the same D)."""
 import csv
 import glob
@@ -178,6 +178,14 @@ def constraint(rec, mutate):
     return float(np.abs(r).reshape(2, 31, s.K, 2)[:, :30].max())
 
 
+def tail_sizes(rec, mutate):
+    """the largest coefficient at power J and at 0.7 J; the table flags a row whose size at J is above 1e-2 and above a tenth of the size at 0.7 J (what counts is the coefficient times |v|^k where it is used, and there |v| is small, so the flag rejects nothing)"""
+    M, J, a, w, Y, Z = L.read(rec["last"])
+    if mutate == "grow": Y[J] *= 1e6
+    top = lambda j: float(max(np.abs(Y[j]).max(), np.abs(Z[j]).max()))
+    return top(J), top(int(0.7 * J))
+
+
 def table(outs, write, main, mutate, rows_csv=None):
     pts = {}
     for out in outs:
@@ -203,7 +211,7 @@ def table(outs, write, main, mutate, rows_csv=None):
         if mutate == "main":
             k = next((r["solution"], r["D"]) for r in pts if (r["solution"], Decimal(r["D"])) in ref)
             values[k] += 3e-5
-    rows, nrows, failed, compared = [], [], [], 0
+    rows, nrows, failed, compared, ngrow = [], [], [], 0, 0
     for r in pts:
         sol, D, x = r["solution"], r["D"], x_of(r["D"])
         bad = []
@@ -224,8 +232,11 @@ def table(outs, write, main, mutate, rows_csv=None):
             if not abs(diff) < 1e-5: bad.append("main")
         res = constraint(r, mutate)
         if not res < 1e-8: bad.append("constraint")
+        sJ, s07 = tail_sizes(r, mutate)
+        grows = sJ > 1e-2 and sJ > s07 / 10
+        ngrow += grows
         print(f"solution {sol} D {D}: Delta {values[sol, D]:.12f}  M {r['M_step']:+.1e}  J {r['J_step']:+.1e}  leave-one-out {cont:+.1e}{'' if inside else ' (end)'}{agree}"
-              f"  constraint {res:.1e}{'  FAILS ' + ','.join(bad) if bad else ''}", flush=True)
+              f"  constraint {res:.1e}  size at 0.7 J {s07:.1e}, at J {sJ:.1e}{'  GROWS' if grows else ''}{'  FAILS ' + ','.join(bad) if bad else ''}", flush=True)
         if bad: failed.append((sol, D, bad))
         else:
             rows.append([sol, D, f"{values[sol, D]:.12f}", "series", r["M"], r["J"], f"{r['a']:g}", f"{max(abs(r['M_step']), abs(r['J_step'])):.1e}",
@@ -236,7 +247,7 @@ def table(outs, write, main, mutate, rows_csv=None):
         with open(write, "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([HEAD] + rows)
     if rows_csv:
         with open(rows_csv, "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "D", "kind", "Delta", "M", "J", "a", "M_step", "J_step", "seconds"]] + nrows)
-    print(f"{len(rows)} points count, {len(failed)} fail, {compared} compared with main")
+    print(f"{len(rows)} points count, {len(failed)} fail, {compared} compared with main, {ngrow} with growing coefficients (printed, not a failure)")
     return failed
 
 
