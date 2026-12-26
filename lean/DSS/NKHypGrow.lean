@@ -2,6 +2,7 @@ import DSS.NKWideB
 import DSS.NKWideDelta
 import DSS.NKWideTau2
 import DSS.NKBindNums
+import DSS.NKBindCol
 
 /-!
 # `grow` (nk_point.py:167): the norms of the fields at every `(Y′, ω′, e′)` in reach (proof/A_all.md §7; #1329, leanhyp)
@@ -13,7 +14,7 @@ set_option linter.unusedSectionVars false
 
 namespace DSS.NKHypGrow
 
-open Metric Set DSS.NKReal DSS.NKBoxArith DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF Filter Topology
+open Metric Set DSS.NKReal DSS.NKBoxArith DSS.NKBindCol DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF Filter Topology
 
 variable {ρ : ℝ} [Fact (0 < ρ)]
 
@@ -757,5 +758,57 @@ theorem nodeBd_fixed {P : Set ℝ} {x₀ : ℝ → EOdd ρ} {ek de y1 w1 s : ℝ
   exact ⟨hmap, hLip, exists_fix_of_contr hqn hε' y.2 y.1 hmap hLip⟩
 
 end Node
+
+
+section Tau
+
+variable {r σ : ℝ}
+
+theorem FieldNorms.toFieldBd {e : ℝ} {ω : ℂ} {Y E : S ρ} {n : GN} (h : FieldNorms r σ (e : ℂ) (e1 e : ℂ) ω Y E n) :
+    FieldBd r σ e ω Y E n.c n.W n.G n.Y1 n.Z1 n.R1 :=
+  ⟨h.hc, h.hW, h.hG, h.hY1, h.hZ1, h.hR1⟩
+
+/-- **`TauFields` from the norms of the fields at the weights `ρ` and `ρx′`** (the packaging of the real field's numbers: nk_box.py:102-109):
+`E₀` is the fixed point of the contraction `FieldContrE`, in the ball of the ellipse, and `n₁`, `nₓ` bound its fields at the two weights. -/
+theorem tauFields_of_norms {P : Set ℝ} {x₀R : ℝ → EOdd ρ} {x₀C : ℂ → S ρ × ℂ} {E₁ : S ρ} {ε₁ e x' : ℝ}
+    {E₀ : S ρ} {ε : ℝ} {q : NNReal} {Y : S ρ} {ω : ℝ}
+    (hF : FieldContrE P e (thetaX ρ (x₀R e : XP ρ)) E₀ ε q) (hω : ω ≠ 0) (hθ : thetaX ρ (x₀R e : XP ρ) = (Y, (ω : ℂ)))
+    (hx₀ : x₀C (e : ℂ) = (Y, (ω : ℂ))) (hball : E₀ ∈ closedBall E₁ ε₁) {n₁ nₓ : GN}
+    (h1 : FieldNorms ρ 0 (e : ℂ) (e1 e : ℂ) (ω : ℂ) Y E₀ n₁) (hx : FieldNorms (ρ * x') 0 (e : ℂ) (e1 e : ℂ) (ω : ℂ) Y E₀ nₓ)
+    {Px Ex nY nZ nE cn Wn Gn y1 z1 r1 cx Wx Gx y1x z1x r1x : ℝ}
+    (hPx : nₓ.P ≤ Px) (hEx : nₓ.E ≤ Ex) (hnY : n₁.Y ≤ nY) (hnZ : n₁.Z ≤ nZ) (hnE : n₁.E ≤ nE)
+    (hcn : n₁.c ≤ cn) (hWn : n₁.W ≤ Wn) (hGn : n₁.G ≤ Gn) (hy1 : n₁.Y1 ≤ y1) (hz1 : n₁.Z1 ≤ z1) (hr1 : n₁.R1 ≤ r1)
+    (hcx : nₓ.c ≤ cx) (hWx : nₓ.W ≤ Wx) (hGx : nₓ.G ≤ Gx) (hy1x : nₓ.Y1 ≤ y1x) (hz1x : nₓ.Z1 ≤ z1x) (hr1x : nₓ.R1 ≤ r1x)
+    (hq1 : qB Wn z1 r1 < 1) (hqx : qB Wx z1x r1x < 1) :
+    TauFields P x₀R x₀C E₁ ε₁ e x' Px Ex nY nZ nE cn Wn Gn y1 z1 r1 cx Wx Gx y1x z1x r1x := by
+  refine ⟨E₀, ε, q, Y, ω, hF, hω, hθ, hx₀, hball, (hx.hP).mono_C hPx, (hx.hE).mono_C hEx, ?_, hq1, ?_, hqx,
+    (bd_iff_norm.1 h1.hY).trans hnY, (bd_iff_norm.1 h1.hZ).trans hnZ, (bd_iff_norm.1 h1.hE).trans hnE⟩
+  · have := h1.toFieldBd
+    exact ⟨this.c.mono_C hcn, this.W.mono_C hWn, this.G.mono_C hGn, this.Y1.mono_C hy1, this.Z1.mono_C hz1, this.R1.mono_C hr1⟩
+  · have := hx.toFieldBd
+    exact ⟨this.c.mono_C hcx, this.W.mono_C hWx, this.G.mono_C hGx, this.Y1.mono_C hy1x, this.Z1.mono_C hz1x, this.R1.mono_C hr1x⟩
+
+/-- The same with the extra `Z` norms of `TauFieldsW` (the column of `ω`). -/
+theorem tauFieldsW_of_norms {P : Set ℝ} {x₀R : ℝ → EOdd ρ} {x₀C : ℂ → S ρ × ℂ} {E₁ : S ρ} {ε₁ e x' : ℝ}
+    {E₀ : S ρ} {ε : ℝ} {q : NNReal} {Y : S ρ} {ω : ℝ}
+    (hF : FieldContrE P e (thetaX ρ (x₀R e : XP ρ)) E₀ ε q) (hω : ω ≠ 0) (hθ : thetaX ρ (x₀R e : XP ρ) = (Y, (ω : ℂ)))
+    (hx₀ : x₀C (e : ℂ) = (Y, (ω : ℂ))) (hball : E₀ ∈ closedBall E₁ ε₁) {n₁ nₓ : GN}
+    (h1 : FieldNorms ρ 0 (e : ℂ) (e1 e : ℂ) (ω : ℂ) Y E₀ n₁) (hx : FieldNorms (ρ * x') 0 (e : ℂ) (e1 e : ℂ) (ω : ℂ) Y E₀ nₓ)
+    {Px Ex nY nE cn Wn Gn y1 z1 r1 cx Wx Gx y1x z1x r1x Zn Zx : ℝ}
+    (hPx : nₓ.P ≤ Px) (hEx : nₓ.E ≤ Ex) (hnY : n₁.Y ≤ nY) (hnE : n₁.E ≤ nE)
+    (hcn : n₁.c ≤ cn) (hWn : n₁.W ≤ Wn) (hGn : n₁.G ≤ Gn) (hy1 : n₁.Y1 ≤ y1) (hz1 : n₁.Z1 ≤ z1) (hr1 : n₁.R1 ≤ r1)
+    (hcx : nₓ.c ≤ cx) (hWx : nₓ.W ≤ Wx) (hGx : nₓ.G ≤ Gx) (hy1x : nₓ.Y1 ≤ y1x) (hz1x : nₓ.Z1 ≤ z1x) (hr1x : nₓ.R1 ≤ r1x)
+    (hZn : n₁.Z ≤ Zn) (hZx : nₓ.Z ≤ Zx) (hq1 : qB Wn z1 r1 < 1) (hqx : qB Wx z1x r1x < 1) :
+    TauFieldsW P x₀R x₀C E₁ ε₁ e x' Px Ex nY nE cn Wn Gn y1 z1 r1 cx Wx Gx y1x z1x r1x Zn Zx := by
+  refine ⟨E₀, ε, q, Y, ω, hF, hω, hθ, hx₀, hball, (hx.hP).mono_C hPx, (hx.hE).mono_C hEx, ?_, ?_, hq1, ?_, ?_, hqx,
+    (bd_iff_norm.1 h1.hY).trans hnY, (bd_iff_norm.1 h1.hE).trans hnE⟩
+  · have := h1.toFieldBd
+    exact ⟨this.c.mono_C hcn, this.W.mono_C hWn, this.G.mono_C hGn, this.Y1.mono_C hy1, this.Z1.mono_C hz1, this.R1.mono_C hr1⟩
+  · rw [← uW_eq_vW]; exact h1.hZ.mono_C hZn
+  · have := hx.toFieldBd
+    exact ⟨this.c.mono_C hcx, this.W.mono_C hWx, this.G.mono_C hGx, this.Y1.mono_C hy1x, this.Z1.mono_C hz1x, this.R1.mono_C hr1x⟩
+  · rw [← uW_eq_vW]; exact hx.hZ.mono_C hZx
+
+end Tau
 
 end DSS.NKHypGrow
