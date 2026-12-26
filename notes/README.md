@@ -87,6 +87,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [MODE_COUNT.md](MODE_COUNT.md) | Mode count: how many unstable modes does the DSS solution have? |
 | [MODE_HORIZON.md](MODE_HORIZON.md) | The mode determinant near D 3: where its sign is lost, and a matched determinant (#1083) |
 | [MULTIDOUBLE_AUDIT.md](MULTIDOUBLE_AUDIT.md) | What of hp could move into multidouble (audit of 2026-11-04) |
+| [NEAR_SECOND.md](NEAR_SECOND.md) | can a collapse be evolved near the second echoing solution? (#1331, step 1) |
 | [NEG_N.md](NEG_N.md) | Form S at negative n = D − 2 (#1107) |
 | [NEW_MATH.md](NEW_MATH.md) | Mathematics from our own equations and data: a running notebook (#1326, #361) |
 | [NO_ECHO_EVERY_REAL_D.md](NO_ECHO_EVERY_REAL_D.md) | Theorem B at every real D > 3: no exceptional dimension |
