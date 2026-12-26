@@ -3,6 +3,11 @@
 (#1331, step 2; notes/NEAR_SECOND.md 7).
 
     near_start.py data --state=S.npz --cells=N --out=init.npz [--cut=1.05,1.25] [--j0=20] [--mutate=delta|node]
+    near_start.py data --state=SERIES.npz [--M=128] [--like=S.npz] --cells=N --out=init.npz [--j0=20] [--mutate=fit]
+    near_start.py series --D=D --from=A.npz,B.npz,... --out=S.npz
+    near_start.py gauge --control=ctrlpw_N.npz --dir=OUT
+    near_start.py spectrum --sol1=RUNS1 [--gauge1=DIR] [--sol2=RUNS2] [--out=data/near_start_second.csv]
+    near_start.py check --part=spectrum [--mutate=onedegree|full]
     near_start.py ray --init=init.npz [--ray-k=18] [--x0=1]
     near_start.py evolve --init=init.npz --out=run.npz [--ray-k=18 --x0=1 [--speed=V] | --edge=X] [--bump=E [--bump-bits=53 | --shape=shape.npz]]
                          [--mutate=scale] [--kend=K] [--margin=8] [--ghosts=2] [--ghost-order=2] [--outside=F]
@@ -73,6 +78,7 @@ runs along the growing mode therefore changes by -e^(lambda Delta/2) from I_1 to
 grids, whose truncation errors differ, or a perturbed run and its control. planted tests I_j and K_j on a known mode. The rate
 is not the same from I and from K, nor from the perturbations (check --part=rate).
 """
+import cmath
 import csv
 import json
 import math
@@ -94,6 +100,8 @@ TOL0 = 1e-6  # relative distance of the start from the exact solution
 MARGIN, GHOSTS, RAY_K = 8, 2, 18
 SHAPE_X, SHAPE_DEG = 0.76, 2  # the mode's shape: the reach of its fit and the degree in x^2
 BASIS_X = 1.25  # basis: the reach of its polynomials
+SERIES_FIT, SERIES_CUT = 48, 1.4  # data from a series state: the degree in x^2 on the slice and its reach in x
+RE_LAMBDA, STABLE = 0.3, 0.1  # spectrum: the growth that is listed, and how far apart a mode's values may lie
 POWER_X, POWER_CUT, ROUND_TRIP = 1.05, (1.1, 1.25), 1e-4  # power_step: the fit's reach, the fade, the fit's bar
 MAX_STEPS = 200000  # a run that needs more has left the solution for a horizon
 X0 = 1.0  # where the array end starts, on the cone
@@ -253,6 +261,131 @@ class WrongDelta:
         return h, l
 
 
+class SeriesProfile:
+    """a conv_v.py state (the centre series) as the profile data() reads: p, m, a, c at any x on M half-grid points of
+    tau, by series_to_grid.py's formulas, with a^2 = 1 + u E / (D - 3), E = 2 (dc/du) / c. tau's origin is --like's (the
+    phase of the first harmonic of p1). One tau column (the slice) is a Chebyshev sum in x^2 of degree SERIES_FIT through
+    the series' values, summed in double-double, so that its rounding is smooth in x"""
+
+    def __init__(self, path, like, M):
+        import numpy as np
+        inner_conv()
+        import series_to_grid as sg
+        self.np, self.f, self.M, self.jump = np, sg.Fields(path), M, 0.0
+        f = self.f
+        self.X, self.wX, _ = sg.cone(f)
+        first = lambda g: np.sum(g * np.exp(-1j * np.pi * np.arange(g.size) / g.size))
+        shift = 0.0
+        if like:
+            z = np.load(like)
+            shift = np.angle(first(z["zh"][:json.loads(str(z["meta"]))["M"]])) - np.angle(
+                first(self.center(np.pi * np.arange(2 * M) / (2 * M))[0]))
+        self.tp = np.pi * np.arange(M) / M + shift
+        self.delta = float(2 * np.pi / f.w)
+        p1, c0 = self.center(self.tp)
+        self.zh = np.concatenate([p1, c0, [self.delta]])
+        self.zl = np.zeros_like(self.zh)
+        # d/dv on the points of the lapse's interpolant
+        d = f.v[:, None] - f.v + np.eye(f.v.size)
+        D = f.bary / f.bary[:, None] / d
+        np.fill_diagonal(D, 0)
+        np.fill_diagonal(D, -D.sum(1))
+        self.dc = D @ f.c
+        self.coef, self.fit, self.fit_off = {}, SERIES_FIT, 0.0
+
+    def back(self, tp):
+        """theta at theta' = theta - w ln X(theta)"""
+        np = self.np
+        t = tp.copy()
+        for _ in range(100):
+            t = tp + self.f.w * np.log(self.X(t))
+        return t
+
+    def center(self, tp):
+        np, f = self.np, self.f
+        t = self.back(tp)
+        Xt = self.X(t)
+        return f.at(f.Y, 0 * t, t) * Xt / (2 * np.sqrt(f.n)), 1 / (Xt - self.wX(t))
+
+    def raw(self, x, cols):
+        """(len x, 4, len cols): the series itself, in float64"""
+        np, f = self.np, self.f
+        t = self.back(self.tp[cols])
+        Xt = self.X(t)
+        slip = Xt - self.wX(t)
+        u = ((x[:, None] * Xt) ** 2 / f.n).ravel()
+        th = np.tile(t, x.size)
+        out = np.zeros((4, u.size))
+        a = f.q.a
+        for k in range(0, u.size, 8192):
+            uu, tt = u[k:k + 8192], th[k:k + 8192]
+            y, z = f.at(f.Y, uu, tt), f.at(f.Z, uu, tt)
+            sm, df = uu * z / np.sqrt(f.n), np.sqrt(uu) * y
+            c = f.lapse_at(uu, tt)
+            d = uu / (uu + a) - 0.0
+            gap = d[:, None] - f.v
+            hit = np.abs(gap) < 1e-14
+            w = f.bary / np.where(hit, 1, gap)
+            w = np.where(hit.any(1)[:, None], hit, w)
+            w = w / w.sum(1)[:, None]
+            dcdv = np.real(np.einsum("ij,jk,ik->i", w, self.dc, np.exp(1j * tt[:, None] * f.kc)))
+            E = 2 * dcdv * a / (uu + a) ** 2 / c
+            out[:, k:k + 8192] = (sm + df) / 2, (sm - df) / 2, np.sqrt(1 + uu * E / (f.n - 1)), c
+        out = out.reshape(4, x.size, len(cols)).transpose(1, 0, 2)
+        out[:, 3] /= slip
+        return out
+
+    def smooth(self, x, col):
+        """(hi, lo) of p, m, a, c on the column col at the exact floats x <= SERIES_CUT"""
+        from multidouble import dd_add
+        np = self.np
+        top = SERIES_CUT**2
+        if (col, self.fit) not in self.coef:
+            th = np.pi * (np.arange(self.fit + 1) + 0.5) / (self.fit + 1)
+            xi = np.sqrt((1 + np.cos(th)) * top / 2)
+            p, m, a, c = self.raw(xi, [col])[:, :, 0].T
+            vals = np.array([(p + m) / (2 * xi**2), (p - m) / (2 * xi), a, c])  # X/x, Pt, a, c: functions of x^2
+            co = 2 / (self.fit + 1) * np.cos(np.outer(np.arange(self.fit + 1), th)) @ vals.T
+            co[0] /= 2
+            co[np.abs(co) < 3e-16 * np.abs(co).max(0)] = 0
+            self.coef[col, self.fit] = co
+        co = self.coef[col, self.fit]
+        th_, tl_ = dd_over(2 * x * x, np.zeros_like(x), np.full_like(x, top))
+        th_, tl_ = dd_add(th_, tl_, -np.ones_like(x), np.zeros_like(x))
+        val = []
+        for q in range(4):
+            b1h, b1l = np.zeros_like(x), np.zeros_like(x)
+            b2h, b2l = np.zeros_like(x), np.zeros_like(x)
+            for k in range(self.fit, 0, -1):
+                h, l = dd_mul(b1h, b1l, 2 * th_, 2 * tl_)
+                h, l = dd_add(h, l, -b2h, -b2l)
+                h, l = dd_add(h, l, np.full_like(x, co[k, q]), np.zeros_like(x))
+                b1h, b1l, b2h, b2l = h, l, b1h, b1l
+            h, l = dd_mul(b1h, b1l, th_, tl_)
+            h, l = dd_add(h, l, -b2h, -b2l)
+            val.append(dd_add(h, l, np.full_like(x, co[0, q]), np.zeros_like(x)))
+        (qh, ql), (ph, pl), a, c = val
+        Xh, Xl = dd_mul(qh, ql, x, 0.0)
+        p = dd_mul(*dd_add(Xh, Xl, ph, pl), x, 0.0)
+        m = dd_mul(*dd_add(Xh, Xl, -ph, -pl), x, 0.0)
+        h = np.stack([p[0], m[0], a[0], c[0]], axis=1)[:, :, None]
+        l = np.stack([p[1], m[1], a[1], c[1]], axis=1)[:, :, None]
+        return h, l
+
+    def __call__(self, x, cols):
+        np = self.np
+        cols = list(cols)
+        if len(cols) > 1:
+            h = self.raw(x, cols)
+            return h, np.zeros_like(h)
+        h, l = self.smooth(x, cols[0])
+        probe = x[1::max(1, x.size // 200)]
+        if probe.size:
+            off = np.abs(self.smooth(probe, cols[0])[0] - self.raw(probe, cols)).max()
+            self.fit_off = max(self.fit_off, float(off))
+        return h, l
+
+
 def tau_times(c0_half, delta, tau0, ks):
     """t(tau0 + k Delta/16) = int c0(tau) e^-(tau - tau0) dtau, c0 (even: period Delta/2) from its M half-grid values"""
     import numpy as np
@@ -278,9 +411,17 @@ def d_tau(F, delta, odd):
 
 def data():
     import numpy as np
-    from hpkernel.driver import load
     t0 = time.time()
-    zh, zl, meta = load(opt("state"))
+    z = np.load(opt("state"))
+    series = "x" in z.files
+    if series:
+        M = int(opt("M", "128"))
+        truth = SeriesProfile(opt("state"), opt("like"), M)
+        truth.fit = 8 if MUTATE == "fit" else SERIES_FIT
+        zh, zl, meta = truth.zh, truth.zl, dict(D=round(1 / float(z["e"]) + 2, 9), M=M)
+    else:
+        from hpkernel.driver import load
+        zh, zl, meta = load(opt("state"))
     cells, out = int(opt("cells")), opt("out")
     cut = [float(v) for v in opt("cut", "1.05,1.25").split(",")]
     j0 = int(opt("j0", "20"))
@@ -293,7 +434,8 @@ def data():
     if MUTATE == "node":
         zh = zh.copy()
         zh[2 * M + 4 * M * 2] += 1e-12
-    truth = Profile(zh, zl, meta)
+    if not series:
+        truth = Profile(zh, zl, meta)
     start = truth
     if MUTATE == "delta":
         bh, bl = zh.copy(), zl.copy()
@@ -355,7 +497,39 @@ def data():
     np.savez(out, meta=json.dumps(info), Xh=Xh, Xl=Xl, Ph=Ph, Pl=Pl, a_state=a_state, c_state=c_state, t_k=tk, exact=ex,
              p1k=p1k, c_all=F[:, 3, :], p1=truth.zh[:M], c0=truth.zh[M:2 * M])
     ok = jump < 1e-20
+    if series:  # no nodes to jump at: the slice's sum against the series itself
+        info.update(fit_off=truth.fit_off, source="series")
+        ok = truth.fit_off < 1e-11
     print(json.dumps(dict(info, passed=ok)))
+    return 0 if ok else 1
+
+
+# ------------------------------------------------------------------ data from the centre series
+
+
+def inner_conv():
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "inner_conv"))
+
+
+def series_solve():
+    """series --D=D --from=A.npz,B.npz,... --out=S.npz: a conv_v.py state at D, from states of the same solution near
+    it: the start is the polynomial in e = 1/(D - 2) through them, solved by conv_v.py's Newton"""
+    import numpy as np
+    inner_conv()
+    from conv_v import ConvV, newton
+    D, old = float(opt("D")), [np.load(p) for p in opt("from").split(",")]
+    M, J, a = (old[0][k].item() for k in ("M", "J", "a"))
+    if any((o["M"].item(), o["J"].item(), o["a"].item()) != (M, J, a) for o in old):
+        raise SystemExit("the states differ in M, J or a")
+    es, e = [float(o["e"]) for o in old], 1 / (D - 2)
+    x = sum(math.prod((e - b) / (ei - b) for b in es if b != ei) * o["x"] for ei, o in zip(es, old))
+    q = ConvV(M, J, a, e)
+    y, _, step = newton(q, x, show=True)
+    res, h = float(np.abs(q.res(y)).max()), q.report(y)
+    np.savez(opt("out"), M=M, J=J, a=a, e=e, x=y)
+    ok = res < 1e-9 and step < 1e-9
+    print(json.dumps(dict(D=D, M=M, J=J, a=a, delta=h["Delta"], A=float(h["A"]), residual=res, step=float(step),
+                          start_off=float(np.abs(y - x).max()), passed=bool(ok))))
     return 0 if ok else 1
 
 
@@ -1351,9 +1525,9 @@ def basis():
     return 0
 
 
-def basis_images(np, folder, cells):
+def basis_images(np, folder, cells, project=True):
     """per basis function its shape V at tau0 and its image W half a period later with the sign turned, x <= 1, both
-    with the symmetry directions taken out; from the runs runbas_<q|r><k>_<cells>.npz"""
+    with the symmetry directions taken out (project); from the runs runbas_<q|r><k>_<cells>.npz"""
     C = load_run(np, os.path.join(folder, f"ctrlpw_{cells}.npz"))
     x = np.arange(N_X + 1) / N_X1
     V, W = {}, {}
@@ -1366,8 +1540,8 @@ def basis_images(np, folder, cells):
             v = series(np, np.load(os.path.join(folder, f"basis_{fam}{k}.npz")), x)
             d = fields(np, (run["samples"][8] - C["samples"][8])[:2]) / run["meta"]["eps"]
             d = np.where(np.isfinite(d), d, 0.0)
-            V[fam, k] = projected(np, v, C["exact"][0])[:, :N_X1 + 1]
-            W[fam, k] = -projected(np, d, C["exact"][8])[:, :N_X1 + 1]
+            V[fam, k] = (projected(np, v, C["exact"][0]) if project else v)[:, :N_X1 + 1]
+            W[fam, k] = -(projected(np, d, C["exact"][8]) if project else d)[:, :N_X1 + 1]
     return V, W
 
 
@@ -1420,6 +1594,194 @@ def galerkin(np, folder, cells):
             e, res, _ = pass_matrix(np, V, W, N, w)
             out[name, N] = [(complex(-g), q) for g, q in zip(e, res)]
     return out
+
+
+SPECTRUM_N, SPECTRUM_W, SPECTRUM_CELLS = (7, 8, 9, 10), ("flat", "x6"), (4096, 8192)
+SPECTRUM_COLS = ["solution", "matrix", "cells", "N", "weight", "mu_re", "mu_im", "lambda_re", "lambda_im", "mark",
+                 "overlap_scale", "overlap_T", "coef_T", "coef_scale", "residual", "cond"]
+GAUGE_DEG = 18
+
+
+def gauge_dirs(np, C):
+    """the two symmetry directions of the exact fields at tau0, (p, m) at x_j: d/dtau + x d/dx, the shift of T*, and
+    d/dtau, the change of scale in the state's time"""
+    ex = C["exact"][0]
+    return dict(T=(ex[1] + ex[2])[:2], scale=ex[1][:2])
+
+
+def gauge():
+    """gauge --control=ctrlpw_N.npz --dir=OUT: gauge_<T|scale>.npz, the two symmetry directions as shape files, fitted
+    over x <= 1.25, to run like a basis function (run_gauge_<T|scale>_<cells>.npz)"""
+    import numpy as np
+    C = load_run(np, opt("control"))
+    x = np.arange(1, N_X + 1) / N_X1
+    V = np.polynomial.chebyshev.chebvander(2 * (x / BASIS_X) ** 2 - 1, GAUGE_DEG)
+    out = {}
+    for name, g in gauge_dirs(np, C).items():
+        g = g / np.abs(g[:, :N_X1 + 1]).max()
+        p, m = g[0, 1:], g[1, 1:]
+        q = np.linalg.lstsq(V, (p + m) / (2 * x**2), rcond=None)[0]
+        r = np.linalg.lstsq(V, (p - m) / (2 * x), rcond=None)[0]
+        info = json.dumps(dict(x_max=BASIS_X, cut=list(POWER_CUT)))
+        np.savez(os.path.join(opt("dir"), f"gauge_{name}.npz"), meta=info, q=q, r=r)
+        fit = series(np, dict(q=q, r=r, meta=info), np.concatenate([[0.0], x]))
+        out[name] = float(np.abs(fit - g)[:, :N_X1 + 1].max())
+    print(json.dumps(dict(fit_misses=out)))
+    return 0
+
+
+def spectrum_row(np, solution, matrix, cells, mu, delta, **more):
+    """one eigenvalue mu of the pass map (the perturbation half a period later over the one at tau0, as functions of x):
+    lambda = ln(-mu) / (Delta/2) on the principal branch. The fields change sign over half a period, so a real mu < 0 is
+    a real lambda and a real mu > 0 has Im lambda = 2 pi / Delta"""
+    mu = complex(mu.real, mu.imag + 0.0)
+    lam = cmath.log(complex(-mu.real, 0.0 - mu.imag)) / (delta / 2)
+    row = dict(solution=solution, matrix=matrix, cells=cells, mu_re=f"{mu.real:.6f}", mu_im=f"{mu.imag:.6f}",
+               lambda_re=f"{lam.real:.6f}", lambda_im=f"{lam.imag:.6f}")
+    row.update(more)
+    return row
+
+
+def symmetry_rows(np, C, folder, cells, solution):
+    """the 2 x 2 block of the pass map on the symmetry directions, from the direct runs of the two: each comes back as a
+    combination of the two (half a period on they are minus themselves). The eigenvector nearer the direction d/dtau + x
+    d/dx is marked T, the other scale"""
+    paths = {n: os.path.join(folder, f"run_gauge_{n}_{cells}.npz") for n in ("T", "scale")}
+    if not all(os.path.exists(v) for v in paths.values()):
+        return []
+    x = np.arange(N_X + 1) / N_X1
+    J = N_X1 + 1
+    dirs = gauge_dirs(np, C)
+    A = np.array([dirs[n][:, :J].ravel() for n in ("T", "scale")]).T
+    before, after, out = [], [], []
+    for name in ("T", "scale"):
+        run = load_run(np, paths[name])
+        v = series(np, np.load(os.path.join(folder, f"gauge_{name}.npz")), x)[:, :J].ravel()
+        d = fields(np, (run["samples"][8] - C["samples"][8])[:2])[:, :J].ravel() / run["meta"]["eps"]
+        before.append(np.linalg.lstsq(A, v, rcond=None)[0])
+        after.append(np.linalg.lstsq(A, d, rcond=None)[0])
+        out.append(np.linalg.norm(A @ after[-1] - d) / np.linalg.norm(d))
+    M = np.array(after).T @ np.linalg.inv(np.array(before).T)
+    e, Y = np.linalg.eig(M)
+    share = [abs(Y[0, i]) / np.linalg.norm(Y[:, i]) for i in range(2)]
+    rows = []
+    for i in range(2):
+        v = A @ Y[:, i]
+        over = [float(abs(np.vdot(dirs[n][:, :J].ravel(), v)) / (np.linalg.norm(dirs[n][:, :J]) * np.linalg.norm(v)))
+                for n in ("scale", "T")]
+        big = Y[np.argmax(np.abs(Y[:, i])), i]
+        rows.append(spectrum_row(np, solution, "symmetry", cells, e[i], C["meta"]["delta"],
+                                 mark="T" if share[i] == max(share) else "scale", overlap_scale=f"{over[0]:.5f}",
+                                 overlap_T=f"{over[1]:.5f}", coef_T=f"{(Y[0, i] / big).real:.5f}",
+                                 coef_scale=f"{(Y[1, i] / big).real:.5f}", residual=f"{max(out):.2e}"))
+    return rows
+
+
+def spectrum_rows(np, folder, gauges, solution):
+    """every eigenvalue of the pass map with Re lambda > RE_LAMBDA: the matrix with the symmetry directions taken out
+    (deflated; exact, since the map keeps their span), the matrix with them left in (full), and their own 2 x 2 block"""
+    x = np.arange(N_X1 + 1) / N_X1
+    rows = []
+    for cells in SPECTRUM_CELLS:
+        if not os.path.exists(os.path.join(folder, f"runbas_q0_{cells}.npz")):
+            continue
+        C = load_run(np, os.path.join(folder, f"ctrlpw_{cells}.npz"))
+        delta = C["meta"]["delta"]
+        dirs = [d[:, :N_X1 + 1].ravel() for d in gauge_dirs(np, C).values()]
+        for matrix in ("deflated", "full"):
+            V, W = basis_images(np, folder, cells, project=matrix == "deflated")
+            for N in SPECTRUM_N:
+                keys = [(fam, k) for fam in "qr" for k in range(N + 1)]
+                if not all(k in V for k in keys):
+                    continue
+                B = np.array([V[k].ravel() for k in keys]).T
+                for weight in SPECTRUM_W:
+                    w = np.sqrt(WEIGHTS[weight](x))
+                    e, res, c = pass_matrix(np, V, W, N, w)
+                    cond = float(np.linalg.cond(np.array([(V[k] * w).ravel() for k in keys]).T))
+                    for g, q, vec in zip(e, res, c.T):
+                        v = B @ vec
+                        over = [float(abs(np.vdot(d, v)) / (np.linalg.norm(d) * np.linalg.norm(v))) for d in dirs]
+                        row = spectrum_row(np, solution, matrix, cells, -g, delta, N=N, weight=weight,
+                                           overlap_T=f"{over[0]:.5f}", overlap_scale=f"{over[1]:.5f}",
+                                           residual=f"{q:.2e}", cond=f"{cond:.1e}")
+                        if float(row["lambda_re"]) > RE_LAMBDA:
+                            rows.append(row)
+        rows += symmetry_rows(np, C, gauges, cells, solution)
+    return rows
+
+
+def spectrum():
+    """spectrum --sol1=DIR [--gauge1=DIR] [--sol2=DIR] [--gauge2=DIR] [--out=data/near_start_second.csv]: spectrum_rows of
+    solution 1's basis runs (the planted case) and of solution 2's; the symmetry runs are in --gauge<n>, by default the
+    basis runs' folder"""
+    import numpy as np
+    out = opt("out", os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "near_start_second.csv"))
+    rows = []
+    for solution in (1, 2):
+        folder = opt(f"sol{solution}")
+        if folder:
+            rows += spectrum_rows(np, folder, opt(f"gauge{solution}", folder), solution)
+    with open(out, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, SPECTRUM_COLS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    print(f"wrote {out} {len(rows)} rows")
+    return 0
+
+
+def stable_modes(rows, solution, weight, cells=8192, matrix="deflated", degrees=SPECTRUM_N):
+    """the eigenvalues mu found at every degree, each within STABLE of their mean: for each one at the second degree the
+    nearest at the others. A list of (mean, largest distance over |mean|)"""
+    at = {N: [complex(float(r["mu_re"]), float(r["mu_im"])) for r in rows
+              if (r["solution"], r["matrix"], r["cells"], r["N"], r["weight"]) == (str(solution), matrix, str(cells),
+                                                                                   str(N), weight)] for N in degrees}
+    found = []
+    for z in at[degrees[len(degrees) > 1]]:
+        if not all(at.values()):
+            break
+        near = [min(at[N], key=lambda a: abs(a - z)) for N in degrees]
+        mean = sum(near) / len(near)
+        off = max(abs(a - mean) for a in near) / abs(mean)
+        if off <= STABLE and all(abs(mean - m) > STABLE * abs(mean) for m, _ in found):
+            found.append((mean, off))
+    return found
+
+
+def spectrum_bars(bad):
+    """on data/near_start_second.csv. A mode: found at N = 7, 8, 9 and 10 on 8192 cells (stable_modes), under both
+    weights, with the two within STABLE. Solution 1, the planted case, must give one mode, within 2% of -e^(Delta/(2
+    gamma)), and symmetry eigenvalues lambda = 1 (marked T) and 0 (marked scale) to 0.01. --mutate=onedegree asks for no
+    stability (N = 8 alone), --mutate=full takes the matrix with the symmetry directions left in"""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "near_start_second.csv"),
+              encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    matrix = "full" if MUTATE == "full" else "deflated"
+    degrees = (8,) if MUTATE == "onedegree" else SPECTRUM_N
+    mode = -math.exp(DELTA_REF / GAMMA_REF / 2)
+    for solution in sorted({r["solution"] for r in rows}):
+        found = {w: stable_modes(rows, solution, w, matrix=matrix, degrees=degrees) for w in SPECTRUM_W}
+        for w in SPECTRUM_W:
+            for cells in (4096, 8192):
+                got = stable_modes(rows, solution, w, cells, matrix, degrees)
+                print(f"solution {solution}, {cells} cells, weight {w}: " + (", ".join(
+                    f"mu {m.real:.3f}{m.imag:+.3f}j (spread {off:.1%})" for m, off in got) or "none"))
+        both = [(a, min((b for b, _ in found["x6"]), key=lambda b: abs(a - b), default=None)) for a, _ in found["flat"]]
+        both = [(a, b) for a, b in both if b is not None and abs(a - b) <= STABLE * abs(a)]
+        print(f"solution {solution}: {len(both)} modes")
+        sym = {(r["mark"], r["cells"]): float(r["lambda_re"]) for r in rows
+               if r["solution"] == solution and r["matrix"] == "symmetry"}
+        for (mark, cells), lam in sorted(sym.items()):
+            print(f"solution {solution}, {cells} cells, symmetry {mark}: lambda {lam:.6f}")
+        for mark, want in (("T", 1.0), ("scale", 0.0)):
+            for cells in ("4096", "8192"):
+                if not abs(sym.get((mark, cells), math.nan) - want) <= 0.01:
+                    bad(f"solution {solution}, {cells} cells: the symmetry {mark} is not at lambda {want:g}")
+        if solution == "1":
+            if len(both) != 1:
+                bad(f"solution 1: {len(both)} modes, not one")
+            elif not abs(both[0][0] / mode - 1) <= 0.02:
+                bad(f"solution 1: the mode {both[0][0].real:.3f} is not within 2% of {mode:.3f}")
 
 
 def matrix_bars(rows, bad):
@@ -1504,6 +1866,10 @@ def check():
         print("FAIL:", msg)
 
     part = opt("part")
+    if part == "spectrum":
+        spectrum_bars(bad)
+        print(json.dumps(dict(part=part, mutate=MUTATE, failed=len(fails), passed=not fails)))
+        return 1 if fails else 0
     if part:
         dict(rate=rate_bars, power=power_bars, pure=pure_bars, matrix=matrix_bars)[part](rows, bad)
         print(json.dumps(dict(part=part, mutate=MUTATE, failed=len(fails), passed=not fails)))
@@ -1607,7 +1973,7 @@ def check():
 
 if __name__ == "__main__":
     MUTATE = opt("mutate", "")
-    COMMANDS = dict(next=power_step, basis=basis, eig=eig, shape=shape, planted=planted, data=data, ray=ray, evolve=evolve, constraints=constraints, oldpath=oldpath, table=table,
+    COMMANDS = dict(series=series_solve, spectrum=spectrum, gauge=gauge, next=power_step, basis=basis, eig=eig, shape=shape, planted=planted, data=data, ray=ray, evolve=evolve, constraints=constraints, oldpath=oldpath, table=table,
                     check=check)
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
         print(__doc__)
