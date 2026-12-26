@@ -15,12 +15,13 @@ and nk_box.py:102-125, not imported.
   lift      t <= x^t/(e ln x) (`le_rpow_div`), the program's `lift`
   tau       `tauGfull`, the chain of the note's section 7, against the program's first-order formulas of nk_box.py:106-111: at small
             changes the exact chain is at most 1.01 times the program's
+  toywide   a truncated model of the whole map F (central differences): its columns at high harmonics against `wideNum`
   ellipse   `opEll` against nk_box.py `ellipse`, and `norm_T_le_ell`: |T_k(s)| <= (r^k + r^-k)/2 on the ellipse
   refl      the reflection mu -> -mu of a column (`reflOdd_colY`) on a toy: the reflected column of a symmetric operator
 
     python3 review/check_leanwide.py                exit 0
     python3 review/check_leanwide.py --mutate=NAME  exit 1, for each NAME in
-                                                    weight ops tail ab path wide lift tau tauom ellipse refl
+                                                    weight ops tail ab path wide lift tau tauom toywide ellipse refl
 """
 import cmath
 import math
@@ -301,6 +302,114 @@ def check_tau_om():
     check("tauom: the exact chain of the column of omega <= the program's", ok, f"worst ratio {worst:.5f}")
 
 
+
+def toy_wide(rho, e, om, x_p, scaleY, seed, mutate=False):
+    """a truncated model of the whole map F (series in u up to 8, harmonics up to 26, central differences for F'): the columns at
+    |mu| >= 9 against rho^j wideNum, X = identity"""
+    import math, random
+    random.seed(seed)
+    NJ, NM = 8, 26
+    e1 = e / (1 - e)
+    J, M, M2 = 2, 5, 7
+
+    def mul(f, g):
+        out = {}
+        for (j1, m1), a in f.items():
+            for (j2, m2), b in g.items():
+                j, m = j1 + j2, m1 + m2
+                if j <= NJ and abs(m) <= NM:
+                    out[(j, m)] = out.get((j, m), 0) + a * b
+        return out
+    def add(f, g, c=1):
+        out = dict(f)
+        for k, v in g.items(): out[k] = out.get(k, 0) + c * v
+        return out
+    def scal(f, c): return {k: c * v for k, v in f.items()}
+    def integ(f): return {(j + 1, m): a / (j + 1) for (j, m), a in f.items() if j + 1 <= NJ}
+    def shift_u(f): return {(j + 1, m): a for (j, m), a in f.items() if j + 1 <= NJ}
+    def Bop(f): return {(j - 1, m): a * 2 * j / (2 * j + 1j * m * om) for (j, m), a in f.items() if j >= 1}
+    def Aop(f): return {(j, m): a * (1 + e * (2 * j + 1)) / (2 * j + 1 + 1j * m * om) for (j, m), a in f.items()}
+    def Hop(f): return {(j, m): a / (1 + e1 * (2 * j + 2)) for (j, m), a in f.items()}
+    def expser(x):
+        out = {(0, 0): 1.0 + 0j}; term = {(0, 0): 1.0 + 0j}
+        for k in range(1, NJ + 2):
+            term = scal(mul(term, x), 1.0 / k)
+            if not term: break
+            out = add(out, term)
+        return out
+    def fields(Y, E):
+        c = expser(scal(integ(E), 0.5)); W = mul(c, Y); Z = Bop(W); G = mul(c, Z)
+        P = scal(add(mul(Y, Y), scal(shift_u(mul(Z, Z)), e)), 0.5)
+        return c, W, Z, G, P
+    def Phi(E, Y):
+        c, W, Z, G, P = fields(Y, E)
+        inner = add(P, scal(shift_u(mul(E, add(P, E, -1))), e1))
+        return Hop(inner)
+    def Efix(Y):
+        E = scal(mul(Y, Y), 0.5)
+        for _ in range(80):
+            En = Phi(E, Y)
+            d = max([abs(En.get(k, 0) - E.get(k, 0)) for k in set(En) | set(E)] + [0])
+            E = En
+            if d < 1e-16: break
+        return E
+    def F1(Y):
+        E = Efix(Y); c, W, Z, G, P = fields(Y, E)
+        return add(Y, Aop(G), -1)
+    def norm(f, w=lambda j, m: rho ** j): return sum(abs(a) * w(j, m) for (j, m), a in f.items())
+
+    Y = {}
+    for j in range(0, 3):
+        for m in (1, 3, 5):
+            a = complex(random.uniform(-1, 1), random.uniform(-1, 1)) * scaleY / rho ** j * (0.6 ** ((m - 1) // 2))
+            Y[(j, m)] = a; Y[(j, -m)] = a.conjugate()
+    E = Efix(Y); c, W, Z, G, P = fields(Y, E)
+    def numbers(w):
+        one = {(0, 0): 1.0 + 0j}
+        t1 = lambda f: mul(add(one, scal(shift_u(E), e1)), f)
+        Y1 = t1(Y); Z1 = t1(scal(shift_u(Z), e)); R1 = scal(shift_u(add(P, E, -2)), e1)
+        return {"c": norm(c, w), "W": norm(W, w), "G": norm(G, w), "y1": norm(Y1, w), "z1": norm(Z1, w), "r1": norm(R1, w)}
+    def ops(nm, r):
+        q = nm["z1"] * nm["W"] / 2 + nm["r1"]
+        assert q < 1, q
+        d0 = (nm["y1"] + nm["z1"] * nm["c"] / r) / (1 - q)
+        return d0, nm["c"] ** 2 / r + d0 * (nm["c"] * nm["W"] + r * nm["G"]) / 2
+    n0 = numbers(lambda j, m: rho ** j); d0, op0 = ops(n0, rho)
+    def okq(nm): return nm["z1"] * nm["W"] / 2 + nm["r1"] < 1
+    sigs = [s for s in [0.02, 0.05, 0.1, 0.2, 0.3, 0.45, 0.6, 0.9] if okq(numbers(lambda j, m, s=s: rho ** j * math.exp(s * abs(m))))]
+    opsig = {s: ops(numbers(lambda j, m, s=s: rho ** j * math.exp(s * abs(m))), rho)[1] for s in sigs}
+    nx = numbers(lambda j, m: (rho * x_p) ** j); _, opx = ops(nx, rho * x_p)
+    mv = lambda n: min(opsig[s] * math.exp(-s * n) for s in sigs)
+    dn = lambda j, m: math.hypot(2 * j + 1, m * om)
+    aw = {m: max((1 + e * (2 * j + 1)) / dn(j, m) for j in range(J + 1)) for m in (1, 3, 5)}
+    def wide(kk, wf=om, ef=e):
+        xx = (M2 + 2 - kk) * wf; gg = 1 / (2 * xx) + 1 / xx ** 2; lam = 2 / (math.e * math.log(x_p)); Af = 1 / math.sqrt(1 + wf ** 2) + ef
+        return (gg * (n0["c"] ** 2 / rho + d0 * n0["c"] * n0["W"] / 2) + d0 * rho * n0["G"] / (2 * xx)
+                + ef * min(op0, ((2 * J + 3) * op0 + lam * opx) / xx) + Af * mv(kk) + sum(aw[m] * mv(M2 + 2 - m) for m in (1, 3, 5)))
+    h = 1e-6
+    worst = 0
+    for (j0, mu0) in [(0, 9), (1, 9), (2, 11), (3, 9), (0, -9), (3, -13), (2, 15), (1, 21)]:
+        k = {(j0, mu0): 1.0 + 0j}
+        Fp, Fm = F1(add(Y, k, h)), F1(add(Y, k, -h))
+        dF = scal(add(Fp, Fm, -1), 1 / (2 * h))
+        col = add(k, dF, -1)
+        # restrict to the index range of the solve (the truncated box)
+        cn = norm(col)
+        best = min(wide(kk) for kk in (1, 2, 3))
+        bound = rho ** j0 * best * (0.001 if mutate else 1.0)
+        worst = max(worst, cn / bound)
+    return worst
+
+
+def check_toywide():
+    ok, worst = True, 0.0
+    for (rho, e, om, xp, sc, seed) in [(0.1, 0.02, 1.3, 1.3, 0.2, 11), (0.05, 0.005, 0.8, 1.4, 0.15, 5), (0.1, 0.08, 2.0, 1.2, 0.25, 9)]:
+        r = toy_wide(rho, e, om, xp, sc, seed, mutate=(MUT == "toywide"))
+        worst = max(worst, r)
+        ok &= r <= 1.0
+    check("toywide: a truncated model of F: the columns at |mu| >= 9 are below rho^j wideNum", ok, f"worst ratio {worst:.4f}")
+
+
 # --- ellipse ---
 def check_ellipse():
     ok = True
@@ -354,6 +463,7 @@ check_wide()
 check_lift()
 check_tau()
 check_tau_om()
+check_toywide()
 check_ellipse()
 check_refl()
 if fails:
