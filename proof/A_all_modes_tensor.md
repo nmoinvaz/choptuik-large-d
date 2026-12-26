@@ -178,6 +178,7 @@ Controls: `eqs --mutate=angular`, `eqs --only=2 --mutate=coord`, `flat --mutate=
 
 [^KI]: H. Kodama and A. Ishibashi, Prog. Theor. Phys. 110 (2003) 701, hep-th/0305147, "A master equation for gravitational
 perturbations of maximally symmetric black holes in higher dimensions" (checked against INSPIRE, 2026-12-26). Their
-tensor equation is for a vacuum or matter background with no tensor source; this note re-derives the form it needs.
+Eq. (5.3) is stated in vacuum. That a scalar field adds no source is checked directly, in section 1 and by
+`mode_shift_review.py tensor`.
 [^PVG]: B. Porto Veronese and C. Gundlach, Phys. Rev. D 106, 104044 (2022), arXiv:2209.08404 (checked against INSPIRE and the
 arXiv page, 2026-12-26; entry in [LIT_REVIEW.md](../notes/LIT_REVIEW.md)). Only its abstract was read for this note.
