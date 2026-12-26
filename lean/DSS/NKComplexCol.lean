@@ -234,4 +234,119 @@ theorem hasFDerivAt_EfT (h : CNums N₀ U x₀ E₁ ε₁ q R') {e : ℂ} (he : 
 
 end Smooth2
 
+section Col
+
+variable {N₀ : ℕ} {U : Set ℂ} {x₀ : ℂ → S ρ × ℂ} {E₁ : S ρ} {ε₁ q R' : ℝ}
+
+/-- The point `(E(e), x₀(e), e)`. -/
+noncomputable def gam (ρ : ℝ) [Fact (0 < ρ)] (N₀ : ℕ) (x₀ : ℂ → S ρ × ℂ) (E₁ : S ρ) (ε₁ : ℝ) (e : ℂ) : T3 ρ :=
+  (EfT ρ N₀ E₁ ε₁ e (x₀ e), x₀ e, e)
+
+theorem differentiableOn_gam (h : CNums N₀ U x₀ E₁ ε₁ q R') : DifferentiableOn ℂ (gam ρ N₀ x₀ E₁ ε₁) U := by
+  intro e he
+  have hn : U ∈ nhds e := h.isOpen.mem_nhds he
+  exact ((holo_E h).differentiableAt hn |>.prodMk ((h.diff.differentiableAt hn).prodMk differentiableAt_id)).differentiableWithinAt
+
+theorem fderiv_PhiE (hg : DifferentiableAt ℂ (PsiJ ρ N₀) ((E₀ : S ρ), y, e)) :
+    fderiv ℂ (PhiE ρ N₀ e) (E₀, y) = (fderiv ℂ (PsiJ ρ N₀) (E₀, y, e)).comp
+      ((ContinuousLinearMap.fst ℂ (S ρ) (S ρ × ℂ)).prod ((ContinuousLinearMap.snd ℂ (S ρ) (S ρ × ℂ)).prod 0)) := by
+  have h1 : HasFDerivAt (fun p : S ρ × (S ρ × ℂ) => ((p.1, p.2, e) : T3 ρ))
+      ((ContinuousLinearMap.fst ℂ (S ρ) (S ρ × ℂ)).prod ((ContinuousLinearMap.snd ℂ (S ρ) (S ρ × ℂ)).prod 0)) (E₀, y) :=
+    (hasFDerivAt_fst).prodMk ((hasFDerivAt_snd).prodMk (hasFDerivAt_const e _))
+  have h2 : PhiE ρ N₀ e = PsiJ ρ N₀ ∘ fun p : S ρ × (S ρ × ℂ) => ((p.1, p.2, e) : T3 ρ) := rfl
+  rw [h2]
+  exact (HasFDerivAt.comp (g := PsiJ ρ N₀) (E₀, y) hg.hasFDerivAt h1).fderiv
+
+/-- `∂_EΦ̃` at `γ(e)`. -/
+noncomputable def Aop' (ρ : ℝ) [Fact (0 < ρ)] (N₀ : ℕ) (x₀ : ℂ → S ρ × ℂ) (E₁ : S ρ) (ε₁ : ℝ) (e : ℂ) : S ρ →L[ℂ] S ρ :=
+  (fderiv ℂ (PsiJ ρ N₀) (gam ρ N₀ x₀ E₁ ε₁ e)).comp (ContinuousLinearMap.inl ℂ (S ρ) ((S ρ × ℂ) × ℂ))
+
+theorem holo_fderiv_PsiJ (h : CNums N₀ U x₀ E₁ ε₁ q R') :
+    DifferentiableOn ℂ (fun e => fderiv ℂ (PsiJ ρ N₀) (gam ρ N₀ x₀ E₁ ε₁ e)) U := by
+  intro e he
+  have hc : ContDiffAt ℂ C∞ (PsiJ ρ N₀) (gam ρ N₀ x₀ E₁ ε₁ e) :=
+    contDiffAt_PsiJ (N₀ := N₀) (t := gam ρ N₀ x₀ E₁ ε₁ e) (h.good e he)
+  have hf : ContDiffAt ℂ 1 (fderiv ℂ (PsiJ ρ N₀)) (gam ρ N₀ x₀ E₁ ε₁ e) := hc.fderiv_right (m := 1) (by simp)
+  exact ((hf.differentiableAt (by simp)).comp e
+    ((differentiableOn_gam h e he).differentiableAt (h.isOpen.mem_nhds he))).differentiableWithinAt
+
+theorem holo_fderiv_FJ (h : CNums N₀ U x₀ E₁ ε₁ q R') :
+    DifferentiableOn ℂ (fun e => fderiv ℂ (FJ ρ) (gam ρ N₀ x₀ E₁ ε₁ e)) U := by
+  intro e he
+  have hc : ContDiffAt ℂ C∞ (FJ ρ) (gam ρ N₀ x₀ E₁ ε₁ e) :=
+    contDiffAt_FJ (t := gam ρ N₀ x₀ E₁ ε₁ e) (h.good e he).1
+  have hf : ContDiffAt ℂ 1 (fderiv ℂ (FJ ρ)) (gam ρ N₀ x₀ E₁ ε₁ e) := hc.fderiv_right (m := 1) (by simp)
+  exact ((hf.differentiableAt (by simp)).comp e
+    ((differentiableOn_gam h e he).differentiableAt (h.isOpen.mem_nhds he))).differentiableWithinAt
+
+theorem norm_Aop'_lt (h : CNums N₀ U x₀ E₁ ε₁ q R') {e : ℂ} (he : e ∈ U) : ‖Aop' ρ N₀ x₀ E₁ ε₁ e‖ < 1 := by
+  obtain ⟨L, hL, hLeq, hAle⟩ := hasFDerivAt_EfT h he
+  have hg : DifferentiableAt ℂ (PsiJ ρ N₀) (gam ρ N₀ x₀ E₁ ε₁ e) :=
+    (contDiffAt_PsiJ (N₀ := N₀) (t := gam ρ N₀ x₀ E₁ ε₁ e) (h.good e he)).differentiableAt (by simp)
+  have := fderiv_PhiE (N₀ := N₀) (e := e) hg
+  rw [this] at hAle
+  exact lt_of_le_of_lt hAle h.q_lt
+
+/-- `d(e) = (1 − ∂_EΦ̃)⁻¹ ∂_yΦ̃ h`, the derivative of the field in the direction `h`. -/
+noncomputable def dT (ρ : ℝ) [Fact (0 < ρ)] (N₀ : ℕ) (x₀ : ℂ → S ρ × ℂ) (E₁ : S ρ) (ε₁ : ℝ) (hd : S ρ × ℂ) (e : ℂ) : S ρ :=
+  (Ring.inverse (1 - Aop' ρ N₀ x₀ E₁ ε₁ e))
+    (fderiv ℂ (PsiJ ρ N₀) (gam ρ N₀ x₀ E₁ ε₁ e) ((0 : S ρ), (hd, (0 : ℂ))))
+
+theorem holo_dT (h : CNums N₀ U x₀ E₁ ε₁ q R') (hd : S ρ × ℂ) :
+    DifferentiableOn ℂ (dT ρ N₀ x₀ E₁ ε₁ hd) U := by
+  have hJ := holo_fderiv_PsiJ h
+  have hA : DifferentiableOn ℂ (fun e => Aop' ρ N₀ x₀ E₁ ε₁ e) U := fun e he =>
+    (((hJ e he).differentiableAt (h.isOpen.mem_nhds he)).clm_comp (differentiableAt_const _)).differentiableWithinAt
+  have hb : DifferentiableOn ℂ (fun e => fderiv ℂ (PsiJ ρ N₀) (gam ρ N₀ x₀ E₁ ε₁ e) ((0 : S ρ), (hd, (0 : ℂ)))) U :=
+    fun e he => (((hJ e he).differentiableAt (h.isOpen.mem_nhds he)).clm_apply (differentiableAt_const _)).differentiableWithinAt
+  exact holo_inverse_apply h.isOpen hA hb (fun e he => norm_Aop'_lt h he)
+
+theorem FgenC_comp (e : ℂ) (G : S ρ × ℂ → S ρ) :
+    (fun y : S ρ × ℂ => FgenC ρ e (fun y' => G y') y) = FJ ρ ∘ fun y : S ρ × ℂ => ((G y, y, e) : T3 ρ) := rfl
+
+theorem L_eq_dT (h : CNums N₀ U x₀ E₁ ε₁ q R') {e : ℂ} (he : e ∈ U) (hd : S ρ × ℂ) {L : S ρ × ℂ →L[ℂ] S ρ}
+    (hLeq : ∀ k : S ρ × ℂ, L k - fderiv ℂ (PhiE ρ N₀ e) (EfT ρ N₀ E₁ ε₁ e (x₀ e), x₀ e) (L k, 0) =
+        fderiv ℂ (PhiE ρ N₀ e) (EfT ρ N₀ E₁ ε₁ e (x₀ e), x₀ e) (0, k)) : L hd = dT ρ N₀ x₀ E₁ ε₁ hd e := by
+  have hg : DifferentiableAt ℂ (PsiJ ρ N₀) (gam ρ N₀ x₀ E₁ ε₁ e) :=
+    (contDiffAt_PsiJ (N₀ := N₀) (t := gam ρ N₀ x₀ E₁ ε₁ e) (h.good e he)).differentiableAt (by simp)
+  have hD := fderiv_PhiE (N₀ := N₀) (e := e) hg
+  have h1 := hLeq hd
+  rw [hD] at h1
+  have h1' : L hd - Aop' ρ N₀ x₀ E₁ ε₁ e (L hd) =
+      fderiv ℂ (PsiJ ρ N₀) (gam ρ N₀ x₀ E₁ ε₁ e) ((0 : S ρ), (hd, (0 : ℂ))) := h1
+  set u := Units.oneSub (Aop' ρ N₀ x₀ E₁ ε₁ e) (norm_Aop'_lt h he) with hu
+  have hu' : (u : S ρ →L[ℂ] S ρ) = 1 - Aop' ρ N₀ x₀ E₁ ε₁ e := Units.val_oneSub _ _
+  have h3 : (u : S ρ →L[ℂ] S ρ) (L hd) = fderiv ℂ (PsiJ ρ N₀) (gam ρ N₀ x₀ E₁ ε₁ e) ((0 : S ρ), (hd, (0 : ℂ))) := by
+    rw [hu']; simpa using h1'
+  unfold dT
+  rw [← hu', Ring.inverse_unit, ← h3]
+  exact (congrArg (fun T : S ρ →L[ℂ] S ρ => T (L hd)) u.inv_mul).symm
+
+theorem colT_eq (h : CNums N₀ U x₀ E₁ ε₁ q R') {e : ℂ} (he : e ∈ U) (hd : S ρ × ℂ) :
+    colT ρ N₀ E₁ ε₁ e (x₀ e) hd = fderiv ℂ (FJ ρ) (gam ρ N₀ x₀ E₁ ε₁ e) (dT ρ N₀ x₀ E₁ ε₁ hd e, (hd, (0 : ℂ))) := by
+  obtain ⟨L, hL, hLeq, hAle⟩ := hasFDerivAt_EfT h he
+  have hFd : DifferentiableAt ℂ (FJ ρ) (gam ρ N₀ x₀ E₁ ε₁ e) :=
+    (contDiffAt_FJ (t := gam ρ N₀ x₀ E₁ ε₁ e) (h.good e he).1).differentiableAt (by simp)
+  have hin : HasFDerivAt (fun y : S ρ × ℂ => ((EfT ρ N₀ E₁ ε₁ e y, y, e) : T3 ρ))
+      (L.prod ((ContinuousLinearMap.id ℂ (S ρ × ℂ)).prod 0)) (x₀ e) :=
+    hL.prodMk ((hasFDerivAt_id _).prodMk (hasFDerivAt_const e _))
+  have hcomp := HasFDerivAt.comp (g := FJ ρ) (x₀ e) hFd.hasFDerivAt hin
+  unfold colT
+  rw [FgenC_comp (ρ := ρ) e (EfT ρ N₀ E₁ ε₁ e), hcomp.fderiv, ← L_eq_dT h he hd hLeq]
+  rfl
+
+theorem holo_colT (h : CNums N₀ U x₀ E₁ ε₁ q R') (hd : S ρ × ℂ) :
+    DifferentiableOn ℂ (fun e => colT ρ N₀ E₁ ε₁ e (x₀ e) hd) U := by
+  have hJF := holo_fderiv_FJ h
+  have hdd := holo_dT h hd
+  have hfin : DifferentiableOn ℂ (fun e => fderiv ℂ (FJ ρ) (gam ρ N₀ x₀ E₁ ε₁ e)
+      (dT ρ N₀ x₀ E₁ ε₁ hd e, (hd, (0 : ℂ)))) U := by
+    intro e he
+    have hn' := h.isOpen.mem_nhds he
+    exact (((hJF e he).differentiableAt hn').clm_apply
+      (((hdd e he).differentiableAt hn').prodMk (differentiableAt_const _))).differentiableWithinAt
+  exact hfin.congr fun e he => colT_eq h he hd
+
+end Col
+
 end DSS.NKComplexCol
