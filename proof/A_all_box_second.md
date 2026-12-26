@@ -829,7 +829,7 @@ intervals are in [nk_box_second_wide.csv](../solver/inner_conv/data/nk_box_secon
 
 | e | D | J | J_w | peak memory |
 |---|---|---|---|---|
-| [21/5000, 3329/742500] | 225.04 to 240.095 | 72 | 176 | PEAK0 |
+| [21/5000, 3329/742500] | 225.04 to 240.095 | 72 | 176 | 4.3 GB |
 | [3329/742500, 7079/1485000] | 211.78 to 225.04 | 76 | 182 | 4.7 GB |
 | [7079/1485000, 1/198] | 200 to 211.78 | 80 | 186 | 5.2 GB |
 
@@ -837,7 +837,24 @@ J grows with e to hold the columns beside the block below 1.
 
 **Results.** As in section 14.
 
-RESULTS16B
+| e | D | intervals | Z | Y₀ | Z₂ | r_min | r_max | Δ = 2π/ω at the upper e |
+|---|---|---|---|---|---|---|---|---|
+| [21/5000, 1/198] | 200 to 240.095 | 3 | 0.9153 | 5.78×10⁻¹⁴ | 4.13×10¹⁰ | 6.46×10⁻¹³ | 2.48×10⁻¹² | 1.695088752462 ± 5.0×10⁻¹³ |
+
+The join of section 10 passes at 21/5000, where the centers of section 15 and of this section differ by 1.1×10⁻¹⁸,
+and at the two ends between the three intervals. `cover` over all 52 intervals finds one unbroken range [0, 1/198].
+**So for every real e in [0, 1/198], that is every real D ≥ 200, the system of section 1 has a real solution within
+r_min of the center of each interval that holds e, the only one within r_max of it, and it is one family in e**
+(*certified*, with the trusted code of section 11 and Lemma 10; not reviewed). Over all 52 intervals r_min is at most
+3.29×10⁻¹² and r_max at least 1.31×10⁻¹².
+
+**What limits each part.** Z is from a column beside the block, at (J+1, 1), on all three intervals; the block columns
+are at most 0.23. Y₀ is the slaved fields' error on low modes. On the top interval (1 − Z)² = 0.0105 against
+2Z₂Y₀ = 4.8×10⁻³. Each interval took 73 to 122 minutes on a shared x86-64 laptop.
+
+**Past D = 200.** The center ends at e = 1/198. Lemma 10 removes the disc's limit on J, but Lemma 1 at the second
+radius is close to its own: at e = 0.005 its contraction constant is 0.89 at ρ′ = 11ρ/10 (0.42 at ρ), and it does not
+close at ρ′ = 23ρ/20. A larger e needs ρ′ nearer ρ, or the exponential of Lemma 1 treated exactly.
 
 **Three of the 49 intervals again.** With the changed program:
 
