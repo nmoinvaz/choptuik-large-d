@@ -25,9 +25,11 @@ p and q are polynomials in l; everything else has no free number.
         data/ladder_law_amplitude_2_16.csv
     next [--first=15] [--last=30] [--to=100] [--write]
         both forms with a remainder in powers of ln omega, fitted to the later solutions only, against quadratics and
-        cubics fitted to the same: data/ladder_law_next_forecast_15_30.csv
-    marks                         the forecasts from 2 to 20 at 30, 40 and 50 against the marks fixed before 21 was
-        solved (half the distance between the zigzag and the tail form): data/ladder_law_marks.csv
+        cubics fitted to the same: data/ladder_law_next_forecast_15_30.csv; with --last above 30 also the remainder in
+        powers of ln k: data/ladder_law_next_forecast_15_50.csv
+    marks [--of=15_50]            the forecasts from 2 to 20 at 30, 40 and 50 against the marks fixed before 21 was
+        solved (half the distance between the zigzag and the tail form): data/ladder_law_marks.csv; with --of the
+        later forecast at 75 and 100: data/ladder_law_marks_15_30.csv, data/ladder_law_marks_15_50.csv
     remainders [--first=2] [--last=9] [--to=60] [--write]
         the forecasts of the zigzag and the tail form with each way to write the remainder, and the misses of the
         committed ones: data/ladder_law_remainders_2_20.csv
@@ -37,8 +39,15 @@ p and q are polynomials in l; everything else has no free number.
     held DIR W J A1,A2,... --exe=FILE [--m=9]
         g of held solves at omega = W against the tail's jump in leading order (no free number), rows of
         data/ladder_law_held.csv
-    check [--mutate=gamma|path]   the tail's jump against the late terms of its series, Im E against the power, the
-        interpolations; exit 1 when one fails, and each mutation must fail
+    across STATE J A1:A2:STEP --exe=FILE [--m=17] [--scale=0.75]
+        g over the tail's part at the state's omega with other A: rows of data/ladder_law_two_parts.csv
+    fixed FILE W J M SIZE k1,k2,... --exe=FILE
+        the same at omega = W and fixed shapes, with the scale that gives ln|g| = SIZE at small A: rows of FILE
+    partner [FILES]               the phase of g over the tail's part from one omega to the next, against that of the
+        zigzag's part at S1; FILES of `fixed` go to data/ladder_law_fixed_shape.csv
+    check [--mutate=gamma|path|action|partner]
+        the tail's jump against the late terms of its series, Im E against the power, the interpolations, and the two
+        measurements of `across` and `partner`; exit 1 when one fails, and each mutation must fail
 """
 
 import csv
@@ -318,6 +327,33 @@ def fixed(path, w, J, M, size, ks):
             f.write(f"{w},{J},{M},{a:.6f},{S:.5f},{q:.5f},{A:.5f},{np.log(abs(g)):.2f},{d.real:.5f},{turns:.5f},")
             f.write(f"{z[0] + c[1]:.4f},{z[1] / 2 / np.pi - c[0] / 2:.4f}\n")
             f.flush()
+
+
+def partner(paths):
+    """Which partner is it: how far the phase of g/tail turns between two omega at one shape, against how far the
+    zigzag's part at S1 over the tail's part turns.  From the files of `fixed`, the one with most powers per omega."""
+    keep = f"{HERE}/data/ladder_law_fixed_shape.csv"
+    R = [r for p in paths or [keep] for r in csv.DictReader(open(p))]
+    if paths:
+        with open(keep, "w", newline="") as f:
+            o = csv.DictWriter(f, R[0], lineterminator="\n")
+            o.writeheader()
+            o.writerows(sorted(R, key=lambda r: (float(r["omega"]), int(r["J"]), -float(r["k"]))))
+    best = {}
+    for r in sorted(R, key=lambda r: int(r["J"])):
+        best[round(float(r["k"]), 2), float(r["omega"])] = r
+    ws = sorted({w for _, w in best})
+    print("   k   from   to   g/tail turns by   the zigzag's part over the tail's by   ln|g/tail| at both")
+    off = []
+    for k in sorted({k for k, _ in best}, reverse=True):
+        for a, b in zip(ws, ws[1:]):
+            if (k, a) in best and (k, b) in best:
+                x, y = best[k, a], best[k, b]
+                d, z = (float(y[q]) - float(x[q]) for q in ("turns_of_ratio", "turns_of_zigzag_over_tail"))
+                print(f"{k:.2f}  {a:5.1f} {b:5.1f}   {d:+.3f}   {z:+.3f}   {x['ln_ratio']} {y['ln_ratio']}")
+                if 0.15 < k < 0.6:
+                    off.append((abs(d), abs(d - z)))
+    return np.array(off)
 
 
 def states():
@@ -722,6 +758,9 @@ if __name__ == "__main__":
         held(v[1], float(v[2]), int(v[3]), list(map(float, v[4].split(","))))
     elif cmd == "fixed":
         fixed(v[1], float(v[2]), int(v[3]), int(v[4]), float(v[5]), list(map(float, v[6].split(","))))
+    elif cmd == "partner":
+        off = partner(v[1:])
+        print(f"shapes 0.2 to 0.5: largest turn {off[:, 0].max():.3f}, nearest to the zigzag's {off[:, 1].min():.3f}")
     elif cmd == "across":
         a, b, d = map(float, v[3].split(":"))
         across(v[1], int(v[2]), np.arange(a, b + d / 2, d))
@@ -822,6 +861,16 @@ if __name__ == "__main__":
             "slope of ln|g/tail| against the size condition where the other part leads, less 1",
             abs(np.polyfit(*hi.T, 1)[0] - 1),
             0.1,
+        )
+        import contextlib
+        import io
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            off = partner([])
+        ok(
+            "turns of g/tail from one omega to the next at shapes 0.2 to 0.5",
+            off[:, 1 if mut == "partner" else 0].max(),
+            0.15,
         )
         print("PASS" if not bad else f"{bad} FAILED")
         sys.exit(bad > 0)

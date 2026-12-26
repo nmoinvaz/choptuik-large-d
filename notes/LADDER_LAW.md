@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 01:00 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 50. Neither
+**State, 2026-12-26 01:11 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 50. Neither
 of its two versions, as fitted, is exact.**
 
 - **Solved:** 1 to 50, with none left out by the count of the turns of the phase. From 21 on the last step in M moves ω
@@ -576,6 +576,25 @@ stays within 1.4 of its mean. So the second part has the derived size, and the s
 *Status:* numerical evidence at one ω. The two forms differ by less than 2% here, so this does not choose between them.
 The phase of the ratio is not resolved.
 
+**Which partner it is.** For k from 0.2 to 0.9 and ω from 4 to 8 the second source alone sets g. Its two candidates
+differ in phase: at fixed k the part of the zigzag at S₁ (step 6) turns against the tail's part by 0.31 of a full turn
+when ω grows by 2. `ladder_law_tail.py fixed` solves with ω and k held, at A close to 0 first, where the tail is all
+there is. This gives g over the tail's part, as S → 0:
+
+| k | turns at ω = 4 | turns at ω = 6 | turns at ω = 8 | zigzag at S₁ over tail: ω = 4 | ω = 6 | ω = 8 |
+|---|---|---|---|---|---|---|
+| 0.9 | 0.05 | 0.06 | 0.06 | 1.44 | 2.54 | 3.78 |
+| 0.7 | 0.18 | 0.22 | 0.18 | 0.29 | 0.62 | 0.96 |
+| 0.5 | 0.41 | 0.42 | 0.32 | 0.27 | 0.58 | 0.90 |
+| 0.4 | 0.55 | 0.52 | 0.41 | 0.27 | 0.58 | 0.90 |
+| 0.3 | 0.74 | 0.65 | 0.52 | 0.27 | 0.58 | 0.90 |
+| 0.2 | 0.77 | 0.84 | 0.71 | 0.28 | 0.59 | 0.91 |
+
+The ratio turns by 0.13 at most, and by 0.03 where 480 powers were used for both ω. The zigzag at S₁ asks for 0.31. **So
+the second source is the tail there.** Its part is multiplied by a factor of order 1 that depends on k and hardly on ω,
+as step 5 assumes. *Status:* numerical evidence for k ≥ 0.2 and ω ≤ 8. The solutions from 9 on have k < 0.07, where the
+ratio can be read only below the solution's A.
+
 **Step 6, the zigzag at S₁, and which partner wins.** The zigzags at −S₀ + iπm/(2B) send disturbances too. Their size
 against the tail's is, in the leading exponents, e^(0.0066ω² + 0.009ω) for m = 1 at k = 0.0275, with 0.0018, 0.0009 and
 0.0005 in place of 0.0066 for m = 2, 3, 4. At ω = 6 the factor for m = 1 is only 1.4. For ω → ∞ it must win if its
@@ -665,6 +684,7 @@ clang++ -O3 -mcpu=native -std=c++17 -DFL=4 -I/opt/homebrew/include -L/opt/homebr
 | ladder_law_amplitude_2_9.csv | `ladder_law_tail.py amplitude --write` |
 | ladder_law_amplitude_2_16.csv | `ladder_law_tail.py amplitude --last=16 --write` |
 | ladder_law_two_parts.csv | `ladder_law_tail.py across STATE 150 7.25:9.25:0.25 --scale=0.8 --exe=FILE`, `6.75:4.75:-0.5` |
+| ladder_law_fixed_shape.csv | `ladder_law_tail.py fixed FILE 6 480 9 80 0.9,0.7,... --exe=FILE`, then `partner FILES` |
 | ladder_law_held.csv | `ladder_law_tail.py held DIR W J A1,A2 --exe=FILE` |
 | ladder_law_centers.csv | `ladder_law.py centers DIR` |
 | ladder_law_forecast.csv | `ladder_law.py forecast --write` |
@@ -684,7 +704,7 @@ Each check was seen to pass and, with its fault, to fail (2026-12-25, 21:32 to 2
 | check | exit | with the fault | exit |
 |---|---|---|---|
 | `ladder_law.py check` | 0 | `--mutate=action`, `--mutate=shape`, `--mutate=index` | 1, 1, 1 |
-| `ladder_law_tail.py check` | 0 | `--mutate=gamma`, `--mutate=path`, `--mutate=action` | 1, 1, 1 |
+| `ladder_law_tail.py check` | 0 | `--mutate=gamma`, `--mutate=path`, `--mutate=action`, `--mutate=partner` | 1, 1, 1, 1 |
 | `ladder_climb.py residual OUT`: 1.5×10⁻¹⁴ | 0 | `LADDER_FAULT=1`, 10⁻⁶ in one product: 1.1×10⁻⁶ | 1 |
 | a solve of the new solver | 0 | `LADDER_FAULT=2`, omega's weights left out of the elimination: no convergence, nothing written | 1 |
 | `ladder_climb.py leap OUT 20 41` | 0 | `--off=1`, a start one solution too high: number 21.015, refused | 1 |
