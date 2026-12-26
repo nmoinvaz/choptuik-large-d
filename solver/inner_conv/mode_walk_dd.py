@@ -6,8 +6,9 @@ L is mode_dd.py's double-double block, factored by mode_hlu.py's StructuredDD.  
 the upper half is walked and doubled, in three segments (right side, top, left side).  Each point is computed at two radial scalings.  A step is taken when the
 argument turns by less than 0.7 along it and along both its halves, and the halves add up to it.  A run is a count only if every step is taken, the two scalings
 agree within 0.01 at every point, and the winding is within 0.01 of an integer.  Each segment has its own file of points, read again on a rerun.
+--reuse reads the points of other files of the same block too (a side two rectangles share).
 
-    mode_walk_dd.py CENTER --J= --M= --out=DIR [--line=-0.1] [--right=norm] [--top=1] [--tj=0.7] [--tj_check=0.85] [--procs=4] [--claim=N] [--mutate=...]
+    mode_walk_dd.py CENTER --J= --M= --out=DIR [--line=-0.1] [--right=norm] [--top=1] [--tj=0.7] [--tj_check=0.85] [--procs=4] [--claim=N] [--reuse=F,G] [--mutate=...]
 
 --right=norm: the largest row sum of moduli plus 1, which holds every eigenvalue of the block.  --mutate=scale gives the second scaling a wrong diagonal (the
 two scalings must then differ), coarse starts with 4 pieces a segment, fill and pivot are the kernel's."""
@@ -94,7 +95,13 @@ def main():
         new = not os.path.exists(path) or os.path.getsize(path) == 0
         files[name] = open(path, "a")
         if new: files[name].write(json.dumps(head) + "\n"); files[name].flush()
-    if cache: D.say(f"{len(cache)} points read from the segments' files")
+    for path in [p for p in kw.get("reuse", "").split(",") if p]:            # points of another rectangle of the same block: the sides it shares
+        with open(path) as f:
+            lines = [json.loads(l) for l in f if l.endswith("\n")]
+        same = ("center_sha256", "J", "M", "tj", "tj_check", "mutate")
+        if [lines[0][k] for k in same] != [head[k] for k in same]: raise SystemExit(f"--reuse: {path} is of another center, block or scaling")
+        for r in lines[1:]: cache.setdefault(complex(r["re"], r["im"]), (complex(r["a"], r["b"]), complex(r["a2"], r["b2"])))
+    if cache: D.say(f"{len(cache)} points read from files")
     D.say(f"winding count along Re {line} and {right:.6g}, |Im| <= {ytop:.6f}, complex double-double, scalings {tj} and {tc}, {procs} processes")
     todo = {name: list(zip(p, p[1:])) for name, p in segments.items()}
     total = {name: 0.0 for name in segments}; steps = {name: 0 for name in segments}; widest = {name: 0.0 for name in segments}
