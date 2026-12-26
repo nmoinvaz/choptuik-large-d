@@ -92,7 +92,7 @@ of nonnegative real matrices that ran in complex numbers.
 |---|---|---|---|
 | one matrix pass alone, box 4's node 27, M2 161, one thread | −55.1 % | — | mm5 `logs/nk_mul.log` |
 | D 1000, J 60, M 31, M2 91, wall clock under load 30 | −26 % | −82 % | mm5 `logs/rows2.log` |
-| the same in CPU time | PENDING_V | PENDING_C | dh370 `logs/rows3.log` |
+| the same in CPU time | −54 % (1108.9 s to 509.4 s) | −83 % (1086.1 s to 185.3 s) | dh370 `logs/rows3.log` |
 
 The matrix V, its inverse and every number of `Point.bounds` have the same bits as those of the same code on whole
 arrays, in every case run. Against b58842676 the chain's numbers can differ in the last bit (2×10⁻¹⁶ of an entry).
@@ -168,9 +168,55 @@ not handed out.
 `check_ladder_f64.py` compares both ways from one start. `--mutate=accept` lets a float64 step end the run,
 `--mutate=product` leaves one product out of the parts. Both exit 1.
 
+### 4.4 `rtshoot`: waiting threads, copies, and products entry by entry
+
+Branch `wip/rt-gram-schmidt`, three changes that can each be dropped alone.
+
+* 53b200db8: Gram-Schmidt splits the columns in halves, so that 416 columns start 126 parallel loops, not 830.
+* 4d9386b24: `taylor_coeffs` takes an order's sums and t-derivatives as whole fields and does the rest point by point. `hp`'s
+  equations have had this form for long (`taylor_coeffs_lean`), so the crates need no change.
+* 272fb7196: products of double-double vectors with a matrix by multidouble's `dd_matmul` in place of loops of our own
+  (`strong.rs` `times`, `galerkin.rs` `up` and `down`). Quad-double keeps the loops.
+
+The first two keep every bit. Tests in the crate compare them with the old loops, the second in ten number types from float64 to
+octo-double, and each must see a changed input (another order of the columns, a start off by 10⁻¹⁵).
+
+One solve of solution 3 at D 3.01, M 192, from the walk's own start, run back to back on mm5 with 4 threads (`out-crates/rtgs`,
+`logs/rtgs_q.log` and `logs/rtgs_q4.log`):
+
+PENDING_RTTABLE
+
 ## 5. The list
 
-PENDING_LIST
+*Speedups*, by the hours they save in the week ahead. "Work" is what is left to do by a person or an agent, and is a guess
+throughout. The hours saved are forecasts: the measured change of time (section 4) applied to the hours of section 1.
+
+| # | change | where it belongs | saves | from | work left | risk, and what must run again |
+|---|---|---|---|---|---|---|
+| 1 | `nk_point.py`: zero rows left out, moduli in real numbers | this repository | PENDING_NK | measured on parts, PENDING_NKB | none, in use | samples sealed with an older program cannot join: box 5 keeps its own |
+| 2 | `mode_drive.py`: the next disc's radius from the last two | this repository | 37 h of 62 h | measured on one stretch, forecast for the rest | none, in use | none: `mode_box.py` is unchanged |
+| 3 | `ladder_newton_n` with a stop at 10⁻⁶ | this repository | 5 h of 36 h | logs of 378 solves | none, in use | none: the error left is about the square of the last step |
+| 4 | `ladder_newton_n`, float64 parts for steps in D and in M | this repository | up to 14 h of the same 36 h (model: −50 to −56 % together with #3) | three pairs, −54 %, −36 % and +31 % | merge `wip/i1326-f64-option`; the runner names the kind of step | memory +30 to +51 %; slower on steps in J |
+PENDING_RT
+| 7 | rtshoot: the first strong solve of a step in D by chord steps with the last D's factors | rtshoot, with `Factors` kept between calls | up to 11 h of 37 h (guess) | the first factors' share; the contraction was not measured | 6 to 10 h | none if the later Jacobians stay |
+| 8 | rtshoot: the small matrix with several tangents an evaluation | rtshoot `strong.rs` `jvp`; multishoot 14 has `jacobian_tangents` | about 2 h (guess) | the phase's share | 3 to 5 h | the solves' residuals |
+| 9 | `nk_point.py` in a real cosine and sine basis | this repository | about half of what V still costs | one pass, −75.7 % for −55.1 % | 4 to 6 h and a review | the rounding constant changes, so all samples of a box again |
+| 10 | `ladder_newton_n`: the sums with the fixed series by FFT products | multidouble `series`, or here | −20 % of a double-double step at J 1500, −45 % at J 3000 (operation counts) | not tried | 12 to 16 h | small once #4 leaves one or two such steps a solve |
+| 11 | hp to the current crates | hp | 0 h now | `cargo check` | 0.5 h and 2.5 h of CI | section 7 |
+
+*Moves into the crates.* They save lines and later work, not hours of this week. "Touches" names the branches of the
+crates with commits that are not in their main: `perf/survey-lu` of multidouble and `feat/locate-signal` of multisolver.
+No pull request was open at 14:42 UTC.
+
+| # | what | into | lines here | work | gain | touches |
+|---|---|---|---|---|---|---|
+| A | the double-double array class of `rt_dd.py`, with complex arrays | multidouble's Python package | about 210 (`rt_dd.py`, `mode_dd.py`, `dd_solver.py`, `rt_mpsolve.py`, `rt_perturb.py`) | 4 to 6 h | new scripts start from one tested class; bits stay | none found |
+| B | staircase LU in complex double-double | multidouble `linalg::staircase`, multishoot `mode` | 736: `mode_hlu_dd.cpp` and `stair.rs` | 10 to 14 h | one elimination in place of two; mode counts of every solution use it | multidouble `perf/survey-lu` (7 commits not in main, on the dense LUs) |
+| C | Newton's method without the weak directions, basis in the solve's precision, stages by singular value | multisolver `subspace` | 707, `strong.rs` | 12 to 16 h | hp could use it for its own weak directions | nothing open |
+| D | shooting in the harmonics of the fields | multishoot, beside `ProjectedRows` | 287, `galerkin.rs` | 6 to 8 h | goes with C | nothing open |
+
+Order: B first if more mode counts are planned, since both copies run now. C and D only when a second problem needs them. A
+at the next script that wants it.
 
 ## 6. What should not move
 
