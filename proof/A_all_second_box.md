@@ -128,7 +128,8 @@ The count of samples for the box, by the arithmetic of `join` (`second_box_plan_
 `join` closes when R + (Z − 1) r + C r²/2 < 0 and Z + C r < 1 at r = 2R/(1 − Z), where R is X′F on the box. That needs
 (1 − Z)² > 2 C · X′F, not only Z < 1. With C = 1.29e13 (at D = 20002) and X′F = 1.13e-16 (N = 27), it is Z ≤ 0.945.
 Commit `1dde7ce1c`, made after the samples' commit, bounds C by the majorant's own series and gives 1.97e12 on the same
-numbers (`logs/curv.log`), so Z ≤ 0.978. The samples do not use C.
+numbers (`logs/curv.log`), so Z ≤ 0.978. The samples do not use C. But a sample's tag hashes `nk_point.py`, so a `join`
+run from that commit refuses samples made by `1b30b671c`.
 
 τ is the largest a sample prints. It was 0.035 at sample 13: 0.011 from the rounding of X′, the rest from H frozen
 above the power N, which grows with ‖X′A‖. The near column is the largest at a node with all its terms.
@@ -163,8 +164,9 @@ another solution. `python3 hp/delta_nodes.py 2 20002` gives 1.4968676399.
 python3 nk_point.py CENTRE 20002 90 41 --Jc=130 --Mc=121 --rho=1/36 --M2=161 --dN=80 --dL=130 --tol=1e-14 --errv=weighted
 ```
 
-CENTRE is `forecast/c3_1.json` of raw folder `I361-361s2box`. The run took 5934 s on one thread and 5.55 GB
-(`logs/point20002_full.log`). Its control `--mutate=shift`, which moves ω by 1e-6, «SHIFT».
+CENTRE is `forecast/c3_1.json` of raw folder `I361-361s2box`. The run was made with commit `1b30b671c`, the samples'
+commit. The run took 5934 s on one thread and 5.55 GB (`logs/point20002_full.log`). Its control `--mutate=shift`, which
+moves ω by 1e-6, «SHIFT».
 
 ## 6. Commands
 
