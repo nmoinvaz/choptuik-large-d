@@ -35,7 +35,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [FACTORED_HORIZON.md](FACTORED_HORIZON.md) | The factored horizon segment: which factor, and what a reformulation can change (#491) |
 | [FAR_D_SCRIPTS.md](FAR_D_SCRIPTS.md) | The far-D scripts of #1162 and #1163 |
 | [FIRST_ORDER.md](FIRST_ORDER.md) | The 1/n coefficients of ω and γ from the inner problem |
-| [FIVE_LOW.md](FIVE_LOW.md) | Solution 5 from D 39.6 down to D 10 with the center series (#1326) |
+| [FIVE_LOW.md](FIVE_LOW.md) | Solution 5 from D 39.6 down to D 9.5 with the center series (#1326) |
 | [FORMULA_FORMS.md](FORMULA_FORMS.md) | The formula's shorter forms by range, and the earlier power series |
 | [FORMULA_REFIT.md](FORMULA_REFIT.md) | The rational form for Δ refitted on the double-double rows (#1189 part 2) |
 | [FORM_S_NK.md](FORM_S_NK.md) | Form S releases by Newton–Krylov with a reused Jacobian (#1117) |
