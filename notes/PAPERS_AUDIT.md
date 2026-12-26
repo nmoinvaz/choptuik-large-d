@@ -16,7 +16,7 @@ its balls.
 
 ### Paper 1, for mathematical relativity
 
-*The echoing solution of critical collapse in every dimension D ≥ 200 and in the limit D → ∞*
+*The echoing critical solution in every dimension D ≥ 200*
 
 **Result.** In every dimension D ≥ 200 the Einstein–scalar equations have a discretely self-similar solution, analytic
 from the center through the past light cone, its period tends to 1.643893745125357…, and from D = 2002 on it has exactly
@@ -39,7 +39,7 @@ use.
 
 ### Paper 2, for gravitational physics
 
-*Critical collapse of a scalar field from three to infinitely many dimensions*
+*Critical collapse from three to infinite dimensions*
 
 **Result.** The echo period is known from D = 3.0000056 to 10⁵: it has one maximum (3.46676 at D = 3.76) and one minimum
 (1.917 at D = 3.0011), and tends to 1.6438937; the exponent γ rises to 1/2; and the equations have at least seven

@@ -46,9 +46,9 @@ for r in best: sol.setdefault(r["solution"], []).append(r)
 fin = {s: sorted(((float(r["D"]), float(r["Delta"]), r) for r in v if r["D"] != "inf"), key=lambda t: t[0]) for s, v in sol.items()}
 # range, maximum, minimum, low end
 lo, hi = fin["1"][0], fin["1"][-1]
-has("lowest and highest D", "$D=3.0000056$", "$D=3.0000056$ to $10^5$", "$2.966$", ok=f"{lo[0]:.7f}" == "3.0000056" and hi[0] == 1e5 and f"{lo[1]:.3f}" == "2.966")
+has("lowest and highest D", "$D=3.0000056$", "Solves up to $D=10^5$", ok=f"{lo[0]:.7f}" == "3.0000056" and hi[0] == 1e5)
 m = [t for t in fin["1"] if 3.7 <= t[0] <= 3.81]; top = max(m, key=lambda t: t[1]); mx = re.search(r"\| double-double points at D = 3\.70–3\.80[^|]*\| ([\d.]+) \| ([\d.]+) \|", (ROOT / "README.md").read_text(encoding="utf-8"))
-has(f"maximum {mx.groups()} (lowD_max.py), highest solved point {top[:2]}", "$3.46677169$, at $D=3.755725$", "$3.4668$, at $D=3.756$", ok=mx.groups() == ("3.755725", "3.46677169") and 0 <= 3.46677169 - top[1] < 1e-5 and abs(top[0] - 3.755725) < .005)
+has(f"maximum {mx.groups()} (lowD_max.py), highest solved point {top[:2]}", "$3.46677169$, at $D=3.755725$", ok=mx.groups() == ("3.755725", "3.46677169") and 0 <= 3.46677169 - top[1] < 1e-5 and abs(top[0] - 3.755725) < .005)
 b = min((t for t in fin["1"] if t[0] < 4), key=lambda t: t[1]); has(f"minimum {b[:2]}", "minimum, $1.917$, at $D=3.0011$", ok=abs(b[1] - 1.917) < 5e-4 and "Δ has a minimum near D 3.00115, 1.91702" in note("LOW_D_LIMIT.md"))
 low = sorted((float(r["D"]) - 3, float(r["Delta"]), r) for r in rows("solver/rt/rt_low_end.csv") if r["M"] == "192" and float(r["D"]) - 3 < 7.3e-6)
 if mut == "low": low[-1] = (low[-1][0] * .9, low[-1][1], low[-1][2])
@@ -74,8 +74,8 @@ has(f"factors {math.exp(d4):.2f}, {math.exp(di):.2f}; digits {t4:.2f}, {ti:.2f}"
 # limit
 fit = json.load(open(ROOT / "hp/data/ladder_fit_real.json")); inf = fit["Delta_inf"]
 if mut == "limit": inf = inf.replace("869", "896")
-has(f"limit {inf} +- {fit['E']:.2e}, F {fit['F']}, {len(fit['points'])} solves, {len(fit['cands'])} fits", f"${inf}\\pm5.9\\times10^{{-24}}$", "$\\Dinf=1.643893745$", "a factor of $2.7$", "standard error of the fit, $2.2\\times10^{-24}$", "between $D=250$ and $8000$", "Twenty of them",
-    ok=f"{fit['E']:.1e}" == "5.9e-24" and f"{fit['s']:.1e}" == "2.2e-24" and abs(fit['E'] / (fit['F'] * fit['s']) - 1) < 1e-3 and f"{fit['F']:.1f}" == "2.7" and len(fit["points"]) == 20 and len(fit["cands"]) == 12 and min(map(float, fit["points"])) == 250 and max(map(float, fit["points"])) == 8000)
+has(f"limit {inf} +- {fit['E']:.2e}, F {fit['F']}, {len(fit['points'])} solves, {len(fit['cands'])} fits", f"${inf}\\pm5.9\\times10^{{-24}}$", "$\\Delta=1.64389$ and the exponent to one half", "a factor of $2.7$", "standard error of the fit, $2.2\\times10^{-24}$", "between $D=250$ and $8000$", "Twenty of them",
+    ok=f"{D(inf):.5f}" == "1.64389" and f"{fit['E']:.1e}" == "5.9e-24" and f"{fit['s']:.1e}" == "2.2e-24" and abs(fit['E'] / (fit['F'] * fit['s']) - 1) < 1e-3 and f"{fit['F']:.1f}" == "2.7" and len(fit["points"]) == 20 and len(fit["cands"]) == 12 and min(map(float, fit["points"])) == 250 and max(map(float, fit["points"])) == 8000)
 lim = rows("solver/newmath/paper_review_phys_limit.csv"); dv = D("1.643893745125357513722869409429")
 if mut == "direct": lim[1]["Delta"] = lim[1]["Delta"].replace("409429", "409431")
 has(f"direct solves at D = infinity, harmonics to {[r['M'] for r in lim]}: {float(D(lim[1]['Delta']) - D(lim[0]['Delta'])):.1e} apart; minus the fit {float(dv - D(fit['Delta_inf'])):.1e}", "1.643893745125357513722869409429", "to $41$ and to $61$ agree in every digit shown", "to 30 decimals",

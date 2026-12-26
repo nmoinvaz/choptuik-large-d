@@ -4,12 +4,10 @@ Critical collapse in D dimensions: the echo period and critical exponent, from n
 
 **Papers** (PDF drafts, not reviewed outside this project):
 
-- [*Critical collapse of a scalar field from three to infinitely many dimensions*](paper/physics/dss_physics.pdf)
-  (physics): the computed Δ(D) and γ(D), the further echoing solutions, and why one form of the equations fails at large
-  D.
-- [*The echoing solution of critical collapse in every dimension D ≥ 200 and in the limit
-  D → ∞*](paper/math/dss_math.pdf) (mathematics): the computer-assisted proof, the one growing mode, and a second
-  solution at D = ∞.
+- [*Critical collapse from three to infinite dimensions*](paper/physics/dss_physics.pdf) (physics): the computed Δ(D)
+  and γ(D), the further echoing solutions, and why one form of the equations fails at large D.
+- [*The echoing critical solution in every dimension D ≥ 200*](paper/math/dss_math.pdf) (mathematics): the
+  computer-assisted proof, the one growing mode, and a second solution at D = ∞.
 - [*Infinitely many smooth self-similar solutions of the Einstein–scalar equations in every dimension
   D ≥ 4*](paper/echofree/echofree.pdf) (mathematics): the solutions without an echo, also at every real D > 3.
 
