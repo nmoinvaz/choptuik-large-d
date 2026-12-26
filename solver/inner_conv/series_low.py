@@ -12,7 +12,7 @@ the step in x is then halved.  --Jfix sets J whatever the last record had; a D t
 
 A point counts in the table when (1) the M step and the J step each move Delta by less than 1e-6, (2) the cubic in x through the four nearest other
 points of its solution meets its Delta to 1e-3 (at the two ends the check is one-sided and the limit 1e-2), and (3) where --main has a solved value of
-this solution at the same D, the two agree to 1e-5.  Columns are those of hp/data/points_series.csv: Delta at (M 41, J + 40), error the larger of
+this solution at the same D that did not come from this file, the two agree to 1e-5.  Columns are those of hp/data/points_series.csv: Delta at (M 41, J + 40), error the larger of
 the two steps, constraint the largest residual of conv_v.py's equations on that state over the powers below 30 (code that shares nothing with the
 solver; above those float64 cancellation swamps it; limit 1e-8), seconds of the last solve.
 
@@ -186,7 +186,7 @@ def table(outs, write, main, mutate):
     if main:
         with open(main) as f:
             for r in csv.DictReader(f):
-                if r["grade"] == "solved" and r["D"] != "inf": ref.setdefault((int(r["solution"]), Decimal(r["D"])), []).append(float(r["Delta"]))
+                if r["grade"] == "solved" and r["D"] != "inf" and r.get("source") != "points_series_low.csv": ref.setdefault((int(r["solution"]), Decimal(r["D"])), []).append(float(r["Delta"]))
     values = {(r["solution"], r["D"]): float(r["Delta"]) for r in pts}
     if mutate:
         r = pts[len(pts) // 2]
