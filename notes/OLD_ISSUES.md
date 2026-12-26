@@ -11,7 +11,7 @@ number is quoted from the file or finding named beside it, except those marked (
 |---|---|---|---|---|
 | #89 | **yes**, below D 150 | all-harmonics solution at one D in 40 to 60: existence, local uniqueness, Δ. Not "inside Theorem B's basin" | main.tex Theorem 1 (Dlow = 200), first bullet of "Limits"; README | rewrite |
 | #363 | barely | D = ∞, S₁ as an amplitude series: one zero in a box of radius 10⁻⁴. Selection side only | PROOF.md §4 (A.3), PROOF_QUEUE P5 row | rewrite as a budgeted go/no-go |
-| #364 | yes, but little | selection rule (not existence) at finite n, 3-harmonic model, n ≥ e^{102.5} = 10^{44.5} (arith) | README row "Theorem B(M), Corollary C"; PROOF.md §5. None in main.tex | rewrite: B(3) only |
+| #364 | yes, but little | selection rule (not existence) at finite n, 3-harmonic model, n ≥ e^{101.2} = 10^{44.0} (arith) | README row "Theorem B(M), Corollary C"; PROOF.md §5. None in main.tex | rewrite: B(3) only |
 | #366 | **no** | none: no named lever reaches the target at M = 1, and the second way joins different equations | none | close |
 | #1076 | **no** | a count of zeros of the 3-harmonic multiplier, *numerical evidence*, one solver | DIRECTION_REVIEW §2.3 only | close |
 | #1128 | one sub-question | M = 3, 5 join of two series, D 200 to 1000, *numerical evidence* | notes/FACTORED_FORM_S.md only | rewrite |
@@ -64,16 +64,15 @@ Not covered, and each of the six issues falls under one of these:
 1. **Asks.** The finite-n selection theorem for the M-harmonic model: for n ≥ n₀ exactly one p_n near the multiplier's
    zero gives a solution analytic at the light cone.
 2. **Done.** B(1): certified for n ≥ e^{62.5}, within e^{41.12}/n of Theorem A's zero, assuming Braaksma (F949). B(3):
-   *conditional*, n ≥ e^{102.5}, within e^{77.7}/n (F943). `b3_chain.sh` reruns its 58 links in 23 min on 4 processes
-   (F951, [B3_chain.md](../proof/B3_chain.md)). B8(3), Lemma LC(3), J1(3) and the J-arc are certified with second
-   readers (F861, F865, F872, F938, F947, F950). **Left for B(3)** (B3_chain.md §1, rows "nobody", "no program", "one
-   reader"): H1 Braaksma, cited; A2 and A4 (the factor 10⁶ for η, and M = 1's δ); H9, the antisymmetry of k and Ψ_out;
-   H7, (S1)'s n₁ and (N), no program; H8, ℓ̃'s remainder, no derivation; H10, the degree step with its exact constant,
-   one reader (ln n₀ 101.55 to 101.65 against 102.5).
-   **Left for B(5):** all of it. The estimate of ln n₀ is 89.6, 240.7, 492.8 at M = 1, 3, 5, a fit of a + 16.65 M² to
-   2.2% (F799); M = 7 gives about 867 (F801). At M = 135, the least M of Theorem T′, the fit gives 3.0×10⁵ (arith): an
-   extrapolation of three points, not a bound.
-3. **Adds.** A selection theorem at finite n for a 3-harmonic model, for D above 10^{44.5} (arith). Nothing in section 0
+   *conditional*, n ≥ e^{101.2}, within e^{77.3}/n (F943; the bound was e^{102.5} before B3_hyps.md). `b3_chain.sh`
+   reruns its 58 links in 23 min on 4 processes (F951, [B3_chain.md](../proof/B3_chain.md)). B8(3), Lemma LC(3), J1(3)
+   and the J-arc are certified with second readers (F861, F865, F872, F938, F947, F950). A2, A4 and H7 to H10 are closed
+   in [B3_hyps.md](../proof/B3_hyps.md), with a second reader. **Left for B(3)** (B3_chain.md §1): H1 Braaksma, cited,
+   and the uniqueness in LC(3), certified at ln n = 15 and 20 and argued above. **Left for B(5):** all of it. The
+   estimate of ln n₀ is 89.6, 240.7, 492.8 at M = 1, 3, 5, a fit of a + 16.65 M² to 2.2% (F799); M = 7 gives about 867
+   (F801). At M = 135, the least M of Theorem T′, the fit gives 3.0×10⁵ (arith): an extrapolation of three points, not a
+   bound.
+3. **Adds.** A selection theorem at finite n for a 3-harmonic model, for D above 10^{44.0} (arith). Nothing in section 0
    covers it: the all-harmonics theorem solves other equations (section 0, item 1). It touches no theorem of main.tex
    and cannot reach the all-harmonics selection, since n₀ has no bound uniform in M (gap (b), P6). It changes the
    README row "Theorem B(M), Corollary C" (open) and PROOF.md §5.
@@ -148,7 +147,7 @@ Not covered, and each of the six issues falls under one of these:
 3. **Adds.** The issue's aim, a D-uniform radii-polynomial bound, is met for D ≥ 200 by the box (Theorem 1, analytic in
    1/n, Chebyshev nodes), in the all-harmonics space and without form S. What no theorem gives is a finite-D
    *selection* statement: that the finite-D M = 3 or 5 solution is the one Theorem A(M)'s zero selects, at D near 10³
-   rather than n ≥ e^{102.5}. Domain: M ≤ 8, D ≥ 200, *numerical evidence* at best. No statement in the papers changes.
+   rather than n ≥ e^{101.2}. Domain: M ≤ 8, D ≥ 200, *numerical evidence* at best. No statement in the papers changes.
 4. **Recommendation: rewrite** as the one question left, "does the weak block, with W computed, tend to D_k's rows at
    M = 3 for D 500 to 1000?", and post Q1 to Q4's answers. Two attempts (F941, F956) failed.
 
@@ -157,5 +156,5 @@ Not covered, and each of the six issues falls under one of these:
 | rank | step | needs | why this rank |
 |---|---|---|---|
 | 1 | #89 rewritten: the all-harmonics certificate at one D ≤ 100, then ≤ 60 | the Hardy-ℓ² far norm and Lemmas 3 to 8 again; a new far-space code with a second program and a review; float64 forecast at D 100 is 1.27 GB and 27 min; certificate cost unknown | the only item that moves a theorem's domain (Dlow = 200) into the range of the solver data |
-| 2 | #364 rewritten: B(3) with its open hypotheses (A2, A4, H7 to H10) proved or stated | by-hand proofs for H7 to H10 and A2, A4, then readers; `b3_chain.sh` is 23 min on 4 processes | bounded work, and the only rigorous selection statement beyond M = 1. Value is limited by the model and by n₀ = e^{102.5} |
+| 2 | #364 rewritten: B(3) with its open hypotheses (A2, A4, H7 to H10) proved or stated: done, B3_hyps.md | left: LC(3)'s uniqueness for every n, and Braaksma, cited | the only rigorous selection statement beyond M = 1. Value is limited by the model and by n₀ = e^{101.2} |
 | 3 | #363 as a budgeted go/no-go on the \|x\| = 12 circle | a tuning that passes \|S₁\| ≳ 10⁵ at arg x = −π/4 and a read of S₁ where small; hours per sector, 4 processes | it decides whether H_T is a theorem in reach. Later attempts ended in walls (F921, F936), so cap it |

@@ -18,30 +18,33 @@ scripts searched); M = 1's is `b1_ustar_chain.sh`, [B1_ustar.md](B1_ustar.md).
   box, tube factor, u\*, r_p and rays taken from the JSON files. `b3_chain_check.py check` finds on today's records **no
   unexplained mismatch, three waived and one note** (§4), on the chain's own none. Controls exit 1 (§6): a record of a
   smaller tube, of a larger ln n₀, of another u\*, one no link writes, a stored number moved by 10⁻⁶, and three more.
-- **ln n₀ = 102.5 is B7's degree step, and it stands only with the review's exact constant** (§3, one reader): the test
-  as coded drops the flow's tail. ln C_E = 87.46 = 58.5 (u\*) + 5.9 + 1.2 + 21.9 (x_Φ(u\*)).
+- **ln n₀ = 101.2 is B7's degree step with the exact constant σ** ([B3_hyps.md](B3_hyps.md) 2 and 5, reviewed in
+  [B3_hyps_review.md](B3_hyps_review.md)). `b7_M3.py`'s own row-sum test gives 102.5, but it drops the flow's tail (§3).
+  `b3_chain_check.py check` passes for every bound down to 100 and fails at 99.5: some records are made at ln n = 100.
+  ln C_E = 87.46 = 58.5 (u\*) + 5.9 + 1.2 + 21.9 (x_Φ(u\*)).
 - **None of the three largest terms is the one-harmonic work** that took ln n₀ from 89.75 to 62.5 (§5).
 
 ## 1. Theorem B(3) and its hypotheses, at one place
 
 **Theorem B(3)** (*conditional*). For n ≥ n₀ exactly one p_n in X(3) = Theorem A(3)'s tilted box (10⁻¹⁰ outer, 4×10⁻¹⁶
 inner) solves the outer selection condition at D = n + 2 with three harmonics, and |p_n − p\*|_∞ ≤ C₇/n. At u\* =
-0.00855 on this chain ln n₀ = 102.5, ln C₇ = 77.7 (77.55 without the flow's tail); on the J1 chain (last path target
-0.0058) 128.4, 103.6. Existence and the bound use real p; uniqueness uses κ ≤ 1.0001 (measured 1.0000073); the degree
-step alone gives existence.
+0.00855 on this chain ln n₀ = 101.2, ln C₇ = 77.3 (the degree test with the exact constant σ, the tail and ℓ̃ with the
+rest of B3_hyps.md 5; B7's row-sum test gives 102.15 and 77.17); on the J1 chain (last path target 0.0058) 128.4, 103.6.
+Existence and the bound use real p; uniqueness uses κ ≤ 1.0001 (measured 1.0000073); the degree step alone gives
+existence.
 
 | | hypothesis | who proves it | readers |
 |---|---|---|---|
 | H1 | Braaksma's theorem | **nobody**: cited, named | – |
 | H2 | Theorem A(3) with its covering of lemma 6b₁(3) and lemma 6a(3) | A_M.md 6.2, A_lemmas_M.md 6 to 7, *certified* | 2 reviews |
 | H3 | lemma S(3) and its tube over the real box and the polydisc | J1_tube_box.md, B7_M3_complex.md 1, *certified* | 1 program, point runs |
-| H4 | B8(3), (H8)(ii), LC(3); A2 (factor 10⁶ for η) and A4 (δ of M = 1) | B3_scope 15, 16, *certified*; A2, A4 **nobody** (15.4) | 2 programs; LC: no closure |
+| H4 | B8(3), (H8)(ii), LC(3); A2 (factor 1.04 for η, room 10⁶) and A4 (δ(ln n) ≤ δ_ref from 66) | B3_scope 15, 16, *certified*; A2, A4 B3_hyps.md 4, *certified* at five n, monotone beyond argued | 2 programs; LC: no closure |
 | H5 | the J-arc | J_arc.md, *certified* | 2 readers (F950); five helper routines not read line by line |
 | H6 | H2 on the chain (J1(3)); lemma L(3) with its tail | J1_h2_M3_cert.md, J1_flow_M3.md, *certified*; the tail by hand | 2 programs each |
-| H7 | (M) at M = 3; (S1)'s n₁ and (N) | J1_close_M3.md 1 d, by hand; **no program** for the last two | 1 |
-| H8 | Lemma P(3), Ẽ, ℓ̃ | B7_M3.md 4, *certified*; ℓ̃'s rest has **no derivation of its own** | review repeats χ, C_E, ℓ̃₀ |
-| H9 | antisymmetry A1 of k and A2 of L(Ψ_out), real p | **nobody** (A1: flow part to 10⁻¹⁴, its tail not) | – |
-| H10 | the degree step with the exact constant σ | B7_M3_review.md 1 (iii′) | **one reader** |
+| H7 | (M) at M = 3; (S1)'s n₁ and (N) | J1_close_M3.md 1 d; B3_hyps.md 3: (S1) *certified*, (N) *proved* by hand given LC(3)'s uniqueness at every n (argued above e²⁰) | 3 (author, review, B3_hyps_review.md) |
+| H8 | Lemma P(3), Ẽ, ℓ̃ | B7_M3.md 4, *certified*; ℓ̃'s rest: B3_hyps.md 5, *certified* (4.49×10⁻⁶ with the tail) | review repeats χ, C_E, ℓ̃₀; ψ_P, ψ_C bounds twice |
+| H9 | antisymmetry A1 of k and A2 of L(Ψ_out), real p | B3_hyps.md 1, *proved* (given H1 and B3_scope 17.6) | 2 (author, B3_hyps_review.md) |
+| H10 | the degree step with the exact constant σ | B3_hyps.md 2, *proved*, σ_min ≥ 0.8119 in balls (two programs) | 3 |
 | H11 | κ over the polydisc | B7_M3_complex.md, *certified* | float64 points |
 
 ## 2. The links (ids of `b3_chain.sh`; each is one or more rows of the map)
@@ -57,9 +60,10 @@ step alone gives existence.
 | P1 to P3 | Lemma P(3): χ over the polydisc 10 × X(3) | B7_M3.md 4 | *certified* | all |
 | P4, B7 | Ẽ: C_E = e^{87.46}; ℓ̃ ≤ 2.57×10⁻⁶, 6.55×10⁻⁶; B7: Krawczyk 100.7, degree 102.5, C₇ = e^{77.55} | B7_M3.md 4 | *conditional* | 102.5 |
 | RV1 to RV3 | the same with the exact constant σ and the tail: Krawczyk 100.60, degree 101.55 | B7_M3_review.md | *conditional* | 101.6 |
+| RV3, new ℓ̃ | the same with ℓ̃'s rest and the tail from Lemma L's formulas (4.49×10⁻⁶): Krawczyk 100.18, degree 101.18, C₇ = e^{77.3} | B3_hyps.md 5, B3_hyps_review.md 7 | *conditional* | 101.2 |
 | C1 to C13, K1 | the label side over \|Re\|, \|Im\| ≤ 2×10⁻⁹: κ = 1.0000073 | B7_M3_complex.md | *certified* | 100 |
 
-## 3. What sets ln n₀ = 102.5 and C₇ (`b3_chain_room.py`, from the records)
+## 3. What sets ln n₀ and C₇ (`b3_chain_room.py`, from the records; its 102.5 is the row-sum test's)
 
 ln n₀ = ln C_E + the margin of B7's degree test. ln C_E = 87.457 = 58.480 (1/(2u\*)) + 5.890 ((1 − μ_hi) ln u\*, μ_hi =
 2.237) + 1.200 (ln 2‖V⁻¹‖) + 21.887 (ln x_F(u\*) = ln 3.20×10⁹: H2's growth along γ′, E_vol = 18.65 at c = 0.2339). The
@@ -70,8 +74,10 @@ N_ℓ + 0.106 (ln‖(I+R̃)⁻¹‖) + 0.251 (−ln(1 − ‖E‖)) + 1.672 (ln|
 **The test that sets 102.5 does not hold as coded.** `b7_M3.py` takes ρ_R = 0.7586 from the flow from z_s = 5.04×10⁻⁴
 without its tail (‖R̃‖ 0.578, with it 0.737); with the tail the row-sum test fails (ρ₊ = 1.049), and a flow from z₁ =
 10⁻⁴ gives ρ₊ = 0.867 and ln n₀ = 103.15 (B7_M3_review.md 3). The exact constant σ (H10, one reader) gives 101.65; here,
-with b7_M3's ℓ̃, 101.55. So **102.5 stands only with H10**, with 0.85 to spare. Krawczyk alone: 100.7. H2's chain at pad
-10⁻¹² has stage need/pad 0.873 at ln n = 100 (∝ e^{−ln n}: 99.9); region (M) puts the last path at 0.988 of D's edge.
+with b7_M3's ℓ̃, 101.55. So **102.5 stood only with H10**; H10 is proved (B3_hyps.md 2), and with the ℓ̃ of B3_hyps.md 5
+(tail included, 4.49×10⁻⁶) the degree test gives ln n₀ = 101.2 (RV3 scan 101.18, continuous value 101.165), Krawczyk
+alone 100.2. H2's chain at pad 10⁻¹² has stage need/pad 0.873 at ln n = 100 (∝ e^{−ln n}: 99.9); region (M) puts the
+last path at 0.988 of D's edge.
 
 ## 4. Mismatches in today's records (`b3_chain_check.py check`, rules R1 to R10; today's map is `b3_chain_map.csv`)
 
@@ -97,8 +103,8 @@ A(3)'s box rerun has the same sets, only the sha256 of `fixed_point_M.py` in its
 | −ln m_∂ | 24.70 | A(3)'s outer box 10⁻¹⁰ over ‖Y₀‖₁ = 5.32; ln N_ℓ = −11.94 offsets it | box 2.7×10⁻⁵ | M = 1's h lever (10⁻⁹ → 10⁻⁸ gains 2.30), but A(3) at 10⁻⁹ fails in its inner rows |
 
 M = 3 against M = 1 (chain C, ln n₀ 64.8): 1/(2u\*) +20.0, ln x_F +11.6, −ln m_∂ +0.3. **The link that stops ln n₀ from
-falling below 102.5 is B7's degree step** (H10); behind it Krawczyk (100.7) and H2's chain (99.9). None of the three
-needs chains B to E7's work.
+falling below 101.2 is B7's degree step** (H10); behind it Krawczyk (100.2) and H2's chain, whose records start at ln n
+= 100 (need/pad 0.873: 99.9). None of the three needs chains B to E7's work.
 
 ## 6. Run it, and the controls
 
