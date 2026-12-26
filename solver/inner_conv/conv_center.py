@@ -16,7 +16,6 @@ import mpmath as mp
 import numpy as np
 
 kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
-mp.mp.dps = 60
 
 
 def to_u(f, a, rho, J):
@@ -36,6 +35,7 @@ def check():
 
 
 def main():
+    mp.mp.dps = 60
     a = [v for v in sys.argv[1:] if not v.startswith("--")]
     if a[0] == "check": return check()
     z = np.load(a[0]); M, J0, A, e, x = int(z["M"]), int(z["J"]), float(z["a"]), float(z["e"]), z["x"]

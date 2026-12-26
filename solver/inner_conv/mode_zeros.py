@@ -51,7 +51,8 @@ def convert(src, out, J, rho):
     K = (M + 1) // 2; n = 4 * K * (J0 + 1); assert len(x) == n + 1 and float(z["e"]) == 0
     if mutate == "scale": A *= 1.1
     Y = x[:n].reshape(2, J0 + 1, K, 2); Yc = Y[0, ..., 0] + 1j * Y[0, ..., 1]; s = conv.Conv(M, J, rho); P = np.zeros((J + 1, K), complex)
-    for i in range(K): P[:, i] = [complex(c) for c in cc.to_u(list(Yc[:, i]), A, cc.mp.mpf(rho), J)]
+    with cc.mp.workdps(60):
+        for i in range(K): P[:, i] = [complex(c) for c in cc.to_u(list(Yc[:, i]), A, cc.mp.mpf(rho), J)]
     conv.save(out, s, s.pack(P, x[n])); r = np.linalg.norm(s.res(s.pack(P, x[n]))); ok = r < 1e-4
     print(f"{'ok  ' if ok else 'FAIL'}{src}: M {M}, J {J0} in v -> J {J} in u, rho {rho}, Delta {2 * np.pi / x[n]:.12f}, |R| in u {r:.1e} (limit 1e-4; conv.py go polishes it)"); return int(not ok)
 
