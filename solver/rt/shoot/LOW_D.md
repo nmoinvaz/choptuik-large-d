@@ -1,7 +1,7 @@
 # A solution followed toward D = 3 with `rtshoot`
 
 How to take one of the echoing solutions from its center-series states to low D (#1326). It carries solution 3 from D
-9.4 to 3.005. It does not yet carry solution 4 from D 9.5. The numbers are numerical evidence. "Points" are the points
+9.4 to 3.0026. It does not yet carry solution 4 from D 9.5. The numbers are numerical evidence. "Points" are the points
 in time, M.
 
 **What decides.** The equations fix the period only through the solution being smooth at the light cone. A solution that
@@ -129,7 +129,7 @@ The steps in D that worked for solution 3:
 | 4 to 3.35 | 96 | 0.05 | 74 to 90 with the present program |
 | 3.3 to 3.14 | 128 | 0.04 to 0.02 | 167 to 192 |
 | 3.12 to 3.067 | 192, checked against 128 | 0.02, 0.013 | 434 to 465 |
-| 3.05 to 3.005 | 192 | 0.017 to 0.0015 | 487 to 1676 |
+| 3.05 to 3.0026 | 192 | 0.017 to 0.0006 | 487 to 1676, 906 to 995 with the present program |
 
 At D 4.4 a step of 0.15 was refused, since the guess was 5e-4 off; 0.05 solved. On the move to more points take half a
 step first: at D 3.3 the first solve on 128 points was refused, D 3.3245 and then D 3.3 solved. At D 3.037 the first
@@ -142,7 +142,7 @@ when D 3.067, the point next to the top, is left out. Leaving out any other one 
 
 ## 5. When a point counts
 
-`python3 solver/rt/rt_low.py table OUT --series=CSV` applies the first four of these and exits 1 when one fails. The
+`python3 solver/rt/rt_low.py table OUT --series=CSV` applies the first five of these and exits 1 when one fails. The
 last three are read by hand.
 
 - 64 points or more, exit 0, "rows" below 3e-7, the constraint below 1e-6.
@@ -155,15 +155,23 @@ last three are read by hand.
 
   | | points | √(D - 3) | ln(D - 3) |
   |---|---|---|---|
-  | solution 1 | 47 | 2.5e-6 | 3.6e-7 |
-  | solution 2 | 44 | 7.8e-7 | 4.2e-7 |
-  | solution 3 | 61 | 6.4e-6 | 1.8e-7 |
+  | solution 1 | 53 | 2.2e-5 | 1.3e-7 |
+  | solution 2 | 50 | 9.0e-6 | 2.5e-7 |
+  | solution 3 | 67 | 3.2e-5 | 5.2e-6 |
 
-  At the lowest point the logarithm is not always better: solution 2 misses there by 2.8e-5, in the root by 1.7e-5. So
+  At the lowest point the logarithm is not always better: solution 3 misses there by 1.2e-4, in the root by 1.3e-5. So
   the limit at the ends stays, and the lowest point needs its second setting.
 - Every second value agrees to 1e-6: the next lower number of points, the second setting, the series at the same D.
+- Below D 3.0026, where 192 points no longer keep the constraint, a point needs three things: (a) 256 points, their
+  constraint below 1e-6 and the last step below 1e-7; (b) a second setting on 256 points that keeps the constraint too
+  and agrees to 1e-7; (c) a converged solve on 192 points within 1e-7, at any constraint. The last one confirms nothing.
+  It measures what the number of points does, and it goes into the error. Controls: `--mutate=limit`, `step`, `other`,
+  `far`, `fewer` and `none`.
 - The point has a second setting or a series value, or lies between two points that have one. So the lowest point needs
-  its own: the limit at an end, 1e-3, does not see an error of 1e-4.
+  its own: the limit at an end, 1e-3, does not see an error of 1e-4. A second setting confirms a point only when its own
+  constraint is below 1e-6 too (control `--mutate=second`). If it is not, the point needs another second value, and
+  lying between two others does not help it (`--mutate=own`). A value on 192 points and one on 256 confirm each other
+  when both constraints are below 1e-6 and the step is below 1e-7.
 - A second setting starts from the solved state, which is almost a root of the new system already: at D 3.067 |F| was
   5.8e-14. So it tests the nodes and orders, not the root. For the root, move the start with `--kick`: at D 3.067 on 128
   points, Δ moved by 3.2e-7 came back to 14.9775250049, 1.6e-9 from the value on 192 points.
@@ -183,8 +191,8 @@ last three are read by hand.
     | 4.55 | +4.9e-4 | 1.6e-7 |
     | 3.5 | -4.9e-5 | 1.8e-8 |
     | 3.05 | +4.8e-5 | 7.1e-8 |
-    | 3.0145 | +2.6e-4 | 8.7e-7 |
-    | 3.0065 | -1.2e-4 | 6.2e-6 |
+    | 3.0145 | +2.6e-4 | 1.2e-6 |
+    | 3.0065 | -1.2e-4 | 2.0e-6 |
 
     A period kept from the start would be off the polynomial by the size of the second column.
   - Kicks of 1e-5 in Δ at D 3.0065 on 192 points came back: from +1e-5 to +2.1e-12, from -1e-5 to +1.9e-12 of the walk's
@@ -195,8 +203,28 @@ last three are read by hand.
 - The constraint falls by 100 or more on the next number of points (solution 3, D 7.3: 2.4e-10 on 48 points, 2.3e-13 on
   64). A false root keeps it: the one known for solution 2, at D 3.43, has 0.23.
 
-By these rules 64 of solution 3's points count, D 9.1 to 3.005 (`hp/data/points_rt_third.csv`). Every second point below
-D 3.05 has its own second setting, and D 3.005 agrees with its own to 1.6e-12.
+By these rules 65 of solution 3's points count, D 9.1 to 3.005 and D 3.0026 (`hp/data/points_rt_third.csv`). Below D
+3.05 each has its own second value or lies between two that have one. The lowest points:
+
+| D | points | Δ | constraint | second setting off by | its constraint | off the polynomial in ln(D - 3) | seconds | |
+|---|---|---|---|---|---|---|---|---|
+| 3.01 | 192 | 14.617134882939 | 9.1e-8 | 3.3e-13 | 2.8e-7 | 1.2e-7 | 1269 | counts |
+| 3.008 | 192 | 14.557155325215 | 1.2e-7 | none | | 1.7e-6 | 1676 | counts |
+| 3.0065 | 192 | 14.501366012029 | 1.2e-7 | 9.9e-13 | 3.4e-7 | 2.0e-6 | 1561 | counts |
+| 3.005 | 192 | 14.432334421360 | 8.5e-8 | 1.6e-12 | 3.4e-7 | 1.2e-6 | 1603 | counts |
+| 3.004 | 192 | 14.376231681249 | 1.3e-7 | 3.0e-11 | 4.8e-6 | 1.3e-6 | 953 | preliminary |
+| 3.0032 | 192 | 14.323548598359 | 5.3e-7 | 1.0e-10 | 2.3e-5 | 2.3e-6 | 995 | preliminary |
+| 3.0026 | 192 | 14.278081784228 | 9.5e-7 | 7.3e-10 | 2.5e-5 | | 906 | |
+| 3.0026 | 256 | 14.278081783822 | 8.3e-10 | 4.1e-10, from 192 points | 9.5e-7 | 7.2e-6 | 1185 | counts |
+| 3.0021 | 256 | 14.235033532995 | 1.2e-8 | | | 5.6e-5, at the end | 3467 | preliminary |
+
+The second setting at D 3.008 was stopped to make room for another run. It did not fail, and the point counts by those
+at D 3.01 and 3.0065. D 3.0021 was refused on 192 points.
+
+D 3.0026 is the only D at 3.05 or below where two numbers of points have been compared, and the step is 4.1e-10. The
+points from D 3.05 to 3.005 rest on 192 points alone, both settings included. Their constraints are 8 times smaller or
+more than the one at D 3.0026 on 192 points, so their steps should not be larger, but that has not been tested. The next
+lowest D with two numbers of points is 3.067, where 128 points are 1.6e-8 off with a constraint of 1.1e-5.
 
 ## 6. What failed
 
@@ -228,6 +256,56 @@ D 3.05 has its own second setting, and D 3.005 agrees with its own to 1.6e-12.
 
   So it is smooth and spread over the whole range, no symmetry, and the constraint does not see it. For Δ to 1e-7 the
   equations must hold to about 1e-31, which is below double-double.
+- The cut at 1e-3 for solution 4 at D 8 and below. One weak direction has a singular value that follows the size of the
+  state's top harmonics. It rose above the cut between two Newton steps and was then solved as a strong one. The solve
+  stalled at D 8 (strong steps 6e-9, 1e-9, 8e-10; with the cut below 4e-11, 4e-17, 1e-22) and blew up at D 7. The next
+  value above hardly moves from step to step, so there is a gap, and `--cut=7e-3` lies in it:
+
+  | D | points | the two largest below | the two smallest above |
+  |---|---|---|---|
+  | 8.5 | 64 | 2e-9 to 2e-7, 2.2e-6 to 7.0e-5 | 8.6e-3, 2.3e-2 |
+  | 8 | 48 | 3e-7 to 3.6e-6, 6.8e-4 to 1.3e-3 | 9.3e-3, 2.6e-2 |
+  | 7.5 | 64 | 5e-9 to 6e-8, 8.8e-6 to 2.7e-5 | 8.8e-3, 2.5e-2 |
+
+  Look at "next" in the log before a run: the cut belongs well below it, and the count of weak directions must stay the
+  same, 2M - 2 for solution 3 and 2M - 1 for solution 4, whose extra one is the direction that changes Δ.
+- Solution 4 with Δ held fixed (`--hold`, branch wip/i1326-lowd-hold, not in main): a miss, and with it solution 4 by RT
+  is closed. All other unknowns are solved at a given Δ. One residual R is left, along the left null vector of the
+  Jacobian, and the solution's Δ is R's zero. The test was D 8.5 on 64 points, from a Δ 6.04e-6 below the series'
+  5.447632835. It had to come back within 1e-7 with the state settled. The table has the zero of R by each Jacobian's
+  last step, as Δ less the start's (right: +6.0e-6):
+
+  | Jacobian | 1: double-double | 2: residual in quad-double | 3: as 2, without the stage 1e-20 | 4: as 2, again |
+  |---|---|---|---|---|
+  | 1 | +1.5 | +8.4e-5 | +1.9e-3 | +8.4e-5 |
+  | 2 | -1.8e-7 | +3.5e-5 | +2.3e-5 | +3.5e-5 |
+  | 3 | +2.1e-5 | +2.3e-5 | +7.1e-9 | +2.3e-5 |
+  | 4 | -5.0e-8 | -3.1e-3 | +2.0e-6 | -3.1e-3 |
+  | 5 | +1.5e-6 | -1.1e-4 | -7.0e-9 | -1.1e-4 |
+  | 6 | | +5.2e-6 | +1.3e-5 | +8.5e-6 |
+  | 7 | | | | +5.0e-6 |
+  | 8 to 14, at the new Δ | | | | +5.0e-6, -3.1e-5, +6.3e-6, +3.8e-6, +5.0e-6, -8.0e-5, +5.0e-6 |
+  | last step of the state | 4.0e-6 | 5.0e-7 | 2.2e-5 | 2.9e-6 |
+  | ended by | me | a full disk | me | the time limit |
+
+  Run 4 settled once, at the start's Δ (Jacobian 7, last step 2.6e-8), and pointed to +5.0e-6: the right way, 1.0e-6
+  short. At the Δ it moved to, seven Jacobians did not settle the state (steps 1.5e-6 to 3e-4). A run before these that
+  went to the stage 1e-32 with its first Jacobian left the solution (exit 1). What was measured on the way:
+
+  - R's slope in Δ is 1.3e-25 to 3.2e-23 in most Jacobians after the first and changes from one to the next. In five of
+    the quad-double ones it is 1e-18 to 5e-15, and the zero then stays where Δ is, whatever R says.
+  - R's rounding is about 1e-30 in double-double, which leaves Δ open by 1e-7 to 1e-5. In quad-double R moved by 6e-32
+    while the state moved by 1.8e-8, which is 3e-8 in Δ.
+  - More digits alone change little: at the stage 1e-20 the state settled to 2.4e-7 in double-double and to 1.8e-8 in
+    quad-double, and both gave +2.3e-5. That stage leaves the directions of singular values below 1e-16 at the start's
+    values, about 90 of 126. The stage 1e-24 lets go all but those below 1e-20, and there the steps stop falling.
+  - So the precision that would close it is not known, nor what keeps the state from settling.
+  - A Jacobian with double-double factors and the residual in quad-double takes 100 to 190 s on 4 threads of
+    macmini-m5-pro in run 4, whose 15 took 38 minutes. A solve would need more than that.
+  - Not tried: 96 points in quad-double, and D 8 and 7.5.
+- `--hold` on solution 3 at D 7, 64 points, where the answer is known (5.546740588): from 1e-5 off it did not settle.
+  From 1.1e-7 off, with R read at the stage 1e-16, its first three zeros were -1.3e-9, +1.1e-9 and -1.6e-9 off. The runs
+  from the other side and the control `--mutate=held` were not finished, so this is no pass either.
 - 64 points at D 8.2 for solution 3: the solve stays at the stage 1e-19, 1.2e-8 from the value on 48 points. D 8.5, 7.6
   and 7 solve.
 - 192 points with the end nodes 0.07 and 0.9 at D 3.1: refused twice. The nodes 0.042 and 0.915 solve it.

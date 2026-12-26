@@ -23,12 +23,20 @@ A point on 64 points or more counts in the table when
 (1) it meets the polynomial in 1/(D - 2), below D 3.5 in sqrt(D - 3), below D 3.15 in ln(D - 3), through its eight nearest neighbors to 2e-5
 (1e-3 at the two ends);
 (2) every second value that it has agrees to 1e-6: the next lower number of points, another setting (nodes), the series' value at the same D (--series);
-(3) it has another setting or a series value, or lies between two points that have one, and those agree to 1e-6; so the lowest point needs its own,
-since rule (1) does not see an error of 1e-4 at an end;
+(3) it has another setting, whose own constraint is below 1e-6 too, or a series value, or a value on 192 points beside one on 256 with both
+constraints below 1e-6 and a step below 1e-7, or it lies between two points that have one of these, and those agree to 1e-6; so the lowest point
+needs its own, since rule (1) does not see an error of 1e-4 at an end, and so does one whose other setting breaks the limit of the constraint;
 (4) Delta's error by the equations' rows is below 3e-7, and the constraint below 1e-6.
+(5) below D 3.0026, where 192 points no longer keep the constraint: (a) 256 points, their constraint below 1e-6 and the solve's last step below
+1e-7 (exit 0 means below --tol, 1e-8); (b) another setting on 256 points, its constraint below 1e-6 and its value within 1e-7; (c) a solve on 192
+points within 1e-7, at any constraint, as the measure of what the number of points does.
 error is the largest of these differences and that error, for a point without a second setting those of the two points around it.
 --mutate: jump moves one value by 1e-4, check moves one second value by 2e-6, end drops the last second setting, constraint raises one
-constraint to 2e-6.  Each must fail.
+constraint to 2e-6, second those of the lowest point's second values,
+own that of a second setting between two others.  Of the
+lowest point, for (5): limit and step raise its constraint and last step, other its second setting's constraint, far moves that value and fewer the
+one on 192 points by 2e-7, none leaves the latter out.  Each must fail.
+--low=D leaves out the points below D, for the controls while the lowest ones do not count.
 --write holds the points that count and no others.  hp/data/points_rt_third.csv is
 `table OUT --series=hp/data/points_series_s3low.csv --write=hp/data/points_rt_third.csv`, OUT the folder rt/rtwalk/s3 of raw I1326-lowd-mm5.
 """
@@ -81,9 +89,11 @@ def newton(kw, start, dst, M, tag=""):
                            f"--iter={kw.get('iter', 8)}", f"--noise={noise}", f"--tau_c={kw.get('tau_c', '1e-9')}", "--pass=1e-4", f"--tol={kw.get('tol', '1e-8')}"], log, kw["threads"])
     m = LAST.search(text)
     err = re.search(r"Delta's error by the rows ([0-9.e+-]+)", text)
+    steps = re.findall(r"weak step ([0-9.e+-]+)", text)
     first = re.search(r"^  start Delta ([0-9.]+)|jacobian 0: .*?Delta ([0-9.]+)", text, re.M)
     rec = dict(M=M, exit=code, seconds=round(sec, 1), jacobians=len(re.findall(r"^  jacobian", text, re.M)), log=os.path.relpath(log, kw["out"]), tag=tag)
     if first: rec["start"] = first[1] or first[2]
+    if steps: rec["step"] = float(steps[-1])
     if m: rec["ends"] = max(float(m[6]), float(m[7]))
     if code or not m or not err or not rec["ends"] < 1e-16: return rec      # with a last term of 2e-15 the steps shrink by 0.8 only
     os.replace(dst + ".new", dst)
@@ -230,13 +240,28 @@ def rule(mutate):
     return 1 if bad else 0
 
 
-def table(outs, write, series, mutate):
+def below(p, value, mutate):
+    """what fails of rule (5), of a point's records p by number of points"""
+    own, other, fewer = (dict(p.get(m, {})) for m in (256, "nodes", 192))
+    off = lambda r: abs(value - float(r["Delta"])) if r else 1.0
+    b, c = off(other), off(fewer)
+    if mutate == "limit": own["constraint"] = 2e-6
+    if mutate == "step": own["step"] = 2e-7
+    if mutate == "other": other["constraint"] = 2e-6
+    if mutate == "far": b = 2e-7
+    if mutate == "fewer": c = 2e-7
+    if mutate == "none": c = 1.0
+    good = {"a": own.get("constraint", 1) < 1e-6 and own.get("step", 1e-8) < 1e-7, "b": other.get("M") == 256 and other["constraint"] < 1e-6 and b < 1e-7, "c": c < 1e-7}
+    return [f"(5{n})" for n, ok in good.items() if not ok]
+
+
+def table(outs, write, series, mutate, low=3.0):
     """the rows of each solution on 64 points or more, judged by the three rules at the top"""
     pts = {}
     for out in outs:
         with open(f"{out}/walk.jsonl") as f:
             for r in map(json.loads, f):
-                if r["taken"] and r["tag"] != "seed": pts.setdefault((r["solution"], r["D"]), {})["nodes" if r["tag"] else r["M"]] = r
+                if r["taken"] and r["tag"] != "seed" and float(r["D"]) >= low: pts.setdefault((r["solution"], r["D"]), {})["nodes" if r["tag"] else r["M"]] = r
     ref = {}
     if series:
         with open(series) as f: ref = {(int(r["solution"]), float(r["D"])): float(r["Delta"]) for r in csv.DictReader(f)}
@@ -245,12 +270,19 @@ def table(outs, write, series, mutate):
     for sol in sorted({k[0] for k in pts}):
         keys = sorted((k for k in pts if k[0] == sol and best[k] >= 64), key=lambda k: -float(k[1]))
         value = {k: float(pts[k][best[k]]["Delta"]) for k in keys}
-        checks = {}
+        own_limit, checks = lambda k: pts[k]["nodes"]["constraint"] < 1e-6, {}
+        if mutate == "own": pts[[k for k in keys if "nodes" in pts[k] and best[k] == 192][1]]["nodes"]["constraint"] = 2e-6
+        if mutate == "second":
+            k = [k for k in keys if "nodes" in pts[k] and own_limit(k) or best[k] > 192][-1]
+            for m, r in pts[k].items(): r["constraint"] = 2e-6 if m != best[k] else r["constraint"]
         for k in keys:
             p, D, c = pts[k], float(k[1]), {}
             lower = [m for m in p if m not in ("nodes", best[k])]
-            if lower: c[f"M {max(lower)}"] = value[k] - float(p[max(lower)]["Delta"])
-            if "nodes" in p: c[f"setting at M {p['nodes']['M']}"] = value[k] - float(p["nodes"]["Delta"])
+            if lower:
+                step = value[k] - float(p[max(lower)]["Delta"])
+                c[f"{'points' if max(lower) >= 192 and p[max(lower)]['constraint'] < 1e-6 and abs(step) < 1e-7 else 'M'} {max(lower)}"] = step
+            if "nodes" in p:                                                     # one above the limit itself must agree, and confirms nothing
+                c[f"{'setting at M' if own_limit(k) else 'M'} {p['nodes']['M']}{'' if own_limit(k) else ' above the limit'}"] = value[k] - float(p["nodes"]["Delta"])
             if (sol, D) in ref: c["series"] = value[k] - ref[sol, D]
             checks[k] = c
         second = [k for k in keys if any(not n.startswith("M") for n in checks[k])]
@@ -266,9 +298,11 @@ def table(outs, write, series, mutate):
             if len(near) < 8 or not abs(miss) < (2e-5 if inside else 1e-3): bad.append("leave-one-out")
             around = [k] if k in second else [o for o in (next((o for o in reversed(second) if float(o[1]) > float(k[1])), None), next((o for o in second if float(o[1]) < float(k[1])), None)) if o]
             if k not in second and len(around) < 2: bad.append("no second setting beyond it")
+            if k not in second and any("above the limit" in n for n in checks[k]): bad.append("its second setting is above the limit")
             if not all(abs(d) < 1e-6 for o in {k, *around} for d in checks[o].values()): bad.append("a second value")
             if not own["rows"] < 3e-7: bad.append("rows")
             if not own["constraint"] < 1e-6: bad.append("constraint")
+            if float(k[1]) < 3.0026: bad += below(pts[k], value[k], mutate if k == keys[-1] else None)
             error = max([own["rows"], *(abs(d) for o in {k, *around} for d in checks[o].values())])
             print(f"solution {sol} D {k[1]}: Delta {value[k]:.12f}  M {best[k]}  {'  '.join(f'{n} {d:+.1e}' for n, d in checks[k].items())}  rows {own['rows']:.1e}  leave-one-out {miss:+.1e}"
                   f"{'' if inside else ' (end)'}  constraint {own['constraint']:.1e}  start off by {-max((o.get('miss') or 0.0 for o in pts[k].values()), key=abs):+.1e}  {own['seconds']:.0f} s{'  FAILS ' + ', '.join(bad) if bad else ''}")
@@ -285,7 +319,7 @@ if __name__ == "__main__":
     kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
     if args[:1] == ["rule"]: sys.exit(rule(kw.get("mutate")))
     if len(args) < 2 or args[0] not in ("seed", "walk", "fine", "coarse", "nodes", "table"): sys.exit(__doc__)
-    if args[0] == "table": sys.exit(table(args[1:], kw.get("write"), kw.get("series"), kw.get("mutate")))
+    if args[0] == "table": sys.exit(table(args[1:], kw.get("write"), kw.get("series"), kw.get("mutate"), float(kw.get("low", 3))))
     out = os.path.abspath(args[1])
     kw.update(out=out, exe=os.path.abspath(os.path.expanduser(kw["exe"])), threads=int(kw.get("threads", 4)))
     if args[0] in ("seed", "walk"): sys.exit({"seed": seed, "walk": walk}[args[0]](kw, out, int(args[2]), args[3:]))
