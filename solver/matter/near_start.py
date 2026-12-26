@@ -4,16 +4,18 @@
 
     near_start.py data --state=S.npz --cells=N --out=init.npz [--cut=1.05,1.25] [--j0=20] [--mutate=delta|node]
     near_start.py evolve --init=init.npz --out=run.npz [--pert=mode.npz --eps=E] [--mutate=scale] [--threads=8]
+                         [--edge=1.02] [--margin=8] [--outside=F]
     near_start.py constraints --init=init.npz [--mutate=half]
     near_start.py mode --runs=coarse.npz,fine.npz --init=fine_init.npz --out=mode.npz
     near_start.py oldpath --old=ell_collapse_dd.py [--mutate=eps]
     near_start.py table --dir=RUNS [--out=data/near_start_control.csv]
-    near_start.py check [--mutate=scale|delta]
+    near_start.py check [--mutate=scale|delta|edge]
 
 data needs hpkernel and multidouble (built locally); evolve, constraints and oldpath need numba; mode, table and check
 need numpy, and check only the standard library's csv. table writes solver/matter/data/near_start_control.csv from the
-run files of one folder (names: <kind>_<cells>[_cut2].npz, kind base, plus, minus, scale, delta). check exits 1 when the
-control misses a bar; with --mutate= it applies the same bars to the broken start and must exit 1.
+run files of one folder (names: <kind>_<cells>.npz; kind base, plus, minus, scale, delta, and for the causality test cut2,
+outer, wide, wide2; full and full2 are the two cuts on the whole grid, --edge=0). check exits 1 when the control misses a
+bar; with --mutate= it applies the same bars to the broken start and must exit 1.
 
 The state holds p, m, a, c on the half tau grid (M points) over one half period, with x = r/(T* - t) and
 tau = -ln(T* - t). The slice tau0 = tau(j0) is a polar-areal slice, the evolution's own; with L0 = 1, r = x there,
@@ -22,6 +24,13 @@ not. The evolution's time is central proper time: dt = c0(tau) e^-(tau - tau0) d
 data come in double-double from the state's centre series (x <= first node), Taylor steps between the nodes and horizon
 series in u = 1 - x, which is also used beyond x = 1, where a smooth window over --cut takes X and Pt to zero. The grid
 is uniform with 1/N spacing, N a power of 2 (every x = r is then an exact float), out to r = 1.5.
+
+The window's own ingoing pulse focuses (D = 20) and forms a horizon outside x = 1, which polar slicing cannot pass. So a
+run follows the ingoing ray dr/dt = -alpha/a from r = --edge = 1.02 and ends its arrays --margin = 8 cells (4 stages of a
+step, each reaching 2 cells) beyond the last cell inside it: with alpha(t, 0) = 1 and the constraints integrated outward,
+nothing inside the ray depends on what is outside. The causality test: the runs with the windows 1.05-1.25 and 1.15-1.35
+(cut2), and one with X and Pt multiplied by 1.5 beyond x = 1.02 (outer), agree inside the ray; with the ray at 1.3 (wide,
+wide2) the two windows are inside it and the runs must disagree.
 
 A run records Pt(0) after every step and, at tau_k = tau0 + k Delta/16 (grid points of the state, k <= 18), the fields
 L X, L Pt, a, alpha/a at x_j = r/L = j/256 <= 1.25, L = e^-(tau_k - tau0), by 6-point Lagrange interpolation.
@@ -48,6 +57,8 @@ N_X, N_X1 = 320, 256   # samples at x = j/256, j <= 320; the norms use j <= 256 
 K_END, K_ECHO = 18, 16  # sample times tau0 + k Delta/16
 TOL = 0.01  # period and gamma
 TOL0 = 1e-6  # relative distance of the start from the exact solution
+EDGE, MARGIN = 1.02, 8
+RAW_K = (0, 4, 8, 12, 16, 18)  # the sample times at which every cell inside the ray is kept
 MUTATE = ""
 
 
@@ -346,38 +357,49 @@ def evolve():
     pert = opt("pert")
     if pert:
         mode = np.load(pert)
-        inside = x < meta["cut"][1]
-        w = np.array([window(float(v), *meta["cut"])[0] for v in x[inside]])
+        inside = x <= 1.04  # beyond the ray's start nothing enters
         for row, key, odd in ((2, "dq", True), (4, "ds", False)):
             dv = np.zeros(n)
-            dv[inside] = eps * w * lagrange6(mode[key], 1.0 / N_X1, x[inside], odd)
+            dv[inside] = eps * lagrange6(mode[key], 1.0 / N_X1, x[inside], odd)
             s0[row], s0[row + 1] = two_parts(s0[row], s0[row + 1], dv)
     if MUTATE == "scale":
         s0[4:6] *= 1.01
+    edge, margin = float(opt("edge", str(EDGE))), int(opt("margin", str(MARGIN)))
+    outside = float(opt("outside", "1"))
+    if outside != 1:
+        s0[2:6, x > EDGE] *= outside
     xs = np.arange(N_X + 1) / N_X1
     samples = np.full((K_END + 1, 4, N_X + 1), np.nan)
-    errs = {}
+    errs, raw = {}, {}
+    k_end = int(opt("kend", str(K_END)))
 
-    def on_stop(k, t, s, a, alpha):
+    def on_stop(k, t, s, a, alpha, ray):
         L = math.exp(-k * delta / 16)
         rr = xs * L
         av, al = a[0] + a[1], alpha[0] + alpha[1]
-        samples[k, 0] = L * lagrange6(s[2] + s[3], h, rr, True)
-        samples[k, 1] = L * lagrange6(s[4] + s[5], h, rr, False)
-        samples[k, 2] = lagrange6(av, h, rr, False)
-        samples[k, 3] = lagrange6(al / av, h, rr, False)
+        in_ = rr <= ray if edge > 0 else rr <= x[-1] - 4 * h
+        samples[k, 0, in_] = L * lagrange6(s[2] + s[3], h, rr[in_], True)
+        samples[k, 1, in_] = L * lagrange6(s[4] + s[5], h, rr[in_], False)
+        samples[k, 2, in_] = lagrange6(av, h, rr[in_], False)
+        samples[k, 3, in_] = lagrange6(al / av, h, rr[in_], False)
+        if k in RAW_K:
+            m = int(np.searchsorted(x, ray, side="right")) if edge > 0 else s.shape[1]
+            raw[f"raw{k}"] = np.stack([s[2, :m], s[3, :m], s[4, :m], s[5, :m], a[0, :m], a[1, :m]])
         if k == 0:
             errs["da"], errs["dc"] = constraint_errors(np, meta, init, a, alpha)
-        print(f"k {k} t {t:.9f} Pt0 {float(s[4, 0]):.9g} max a {float(av.max()):.6f} elapsed {time.time() - t0:.1f} s",
-              flush=True)
+        print(f"k {k} t {t:.9f} Pt0 {float(s[4, 0]):.9g} max a {float(av.max()):.6f} ray r {ray:.6f} x {ray / L:.5f} "
+              f"cells {s.shape[1]} elapsed {time.time() - t0:.1f} s", flush=True)
 
-    status, t, rec = ec.evolve_data(r, s0, nd, list(init["t_k"][1:]), on_stop=on_stop)
+    status, t, rec = ec.evolve_data(r, s0, nd, list(init["t_k"][1:k_end + 1]), on_stop=on_stop, edge=edge,
+                                    margin=margin)
     info = dict(meta, eps=eps, pert=os.path.basename(pert) if pert else "", run_mutate=MUTATE, status=status, t_end=t,
-                steps=int(rec.shape[0] - 1), threads=threads, wall=round(time.time() - t0, 1), da=errs["da"],
+                steps=int(rec.shape[0] - 1), threads=threads, edge=edge, margin=margin,
+                outside=outside, ray_end=float(rec[-1, 6]), cells_end=int(rec[-1, 7]), wall=round(time.time() - t0, 1), da=errs["da"],
                 dc=errs["dc"])
     np.savez(opt("out"), meta=json.dumps(info), t=rec[:, 0] + rec[:, 1], pt0=rec[:, 2] + rec[:, 3],
-             samples=samples, exact=init["exact"], t_k=init["t_k"], p1k=init["p1k"])
-    print(json.dumps({k: info[k] for k in ("cells", "status", "t_end", "steps", "wall", "da", "dc")}))
+             samples=samples, exact=init["exact"], t_k=init["t_k"], p1k=init["p1k"], **raw)
+    print(json.dumps({k: info[k] for k in ("cells", "status", "t_end", "steps", "ray_end", "cells_end", "wall", "da",
+                                           "dc")}))
     return 0 if status == 0 else 1
 
 
@@ -467,9 +489,23 @@ def period(np, run):
 
 def load_run(np, path):
     d = np.load(path)
-    run = {k: d[k] for k in ("t", "pt0", "samples", "exact", "t_k", "p1k")}
+    run = {k: d[k] for k in d.files if k != "meta"}
     run["meta"] = json.loads(str(d["meta"]))
     return run
+
+
+def inside_difference(np, A, B, k):
+    """the largest |p_A - p_B|, |m_A - m_B| over the cells inside both rays at sample k, over all of them and over
+    x <= 1, divided by the rms of the exact (p, m); and the largest |a_A - a_B|"""
+    ra, rb = A[f"raw{k}"], B[f"raw{k}"]
+    m = min(ra.shape[1], rb.shape[1])
+    r = np.arange(m) / A["meta"]["cells"]
+    L = math.exp(-k * A["meta"]["delta"] / 16)
+    dX = (ra[0, :m] - rb[0, :m]) + (ra[1, :m] - rb[1, :m])
+    dP = (ra[2, :m] - rb[2, :m]) + (ra[3, :m] - rb[3, :m])
+    d = np.maximum(np.abs(r * (dX + dP)), np.abs(r * (dX - dP))) / rms(np, A["exact"][k, 0, :2])
+    da = np.abs((ra[4, :m] - rb[4, :m]) + (ra[5, :m] - rb[5, :m]))
+    return float(d.max()), float(d[r <= L].max()), float(da.max())
 
 
 def mode():
@@ -494,6 +530,9 @@ def mode():
         gs[0] = b["p1k"][k, 1] if i == 1 else 0.0
         dq -= c * gq
         ds -= c * gs
+    if not np.isfinite(dq[x <= 1.05]).all() or not np.isfinite(ds[x <= 1.05]).all():
+        raise SystemExit("mode: the runs do not reach x = 1.05 inside their ray")
+    dq, ds = np.nan_to_num(dq), np.nan_to_num(ds)
     d = np.stack([x * (dq + ds), x * (dq - ds)])
     scale = rms(np, ex[0, 0, :2]) / rms(np, d)
     raw = rms(np, d) / rms(np, ex[k, 0, :2])
@@ -503,18 +542,19 @@ def mode():
     return 0
 
 
-COLS = ["row", "cells", "cut_lo", "cut_hi", "eps", "status", "steps", "wall_s", "max_da", "max_dc", "zeros", "Delta",
+COLS = ["row", "cells", "cut_lo", "cut_hi", "edge", "margin", "outside", "eps", "k", "status", "t_end", "steps", "ray_x_end",
+        "cells_end", "diff_all", "diff_cone", "diff_a", "wall_s", "max_da", "max_dc", "zeros", "Delta",
         "Delta_err", "dist_0", "dist_half", "dist_echo", "dist_half_proj", "dist_echo_proj", "rate_a", "rate_b",
         "gamma_a", "gamma_b", "gamma_err_a", "gamma_err_b", "growth_echo_a", "growth_0_echo"]
 
 
 def table():
-    """data/near_start_control.csv from the runs <kind>_<cells>[_cut2].npz of one folder"""
+    """data/near_start_control.csv from the runs <kind>_<cells>.npz of one folder"""
     import numpy as np
     folder = opt("dir")
     out = opt("out", CSV)
-    names = sorted(f for f in os.listdir(folder) if f.endswith(".npz") and f.split("_")[0] in
-                   ("base", "plus", "minus", "scale", "delta"))
+    kinds = ("base", "plus", "minus", "scale", "delta", "cut2", "outer", "wide", "wide2", "full", "full2")
+    names = sorted(f for f in os.listdir(folder) if f.endswith(".npz") and f.split("_")[0] in kinds)
     runs = {f[:-4]: load_run(np, os.path.join(folder, f)) for f in names}
     rows = []
 
@@ -544,8 +584,12 @@ def table():
         r = row(name, meta)
         n, D = period(np, run)
         d = [fields(np, run["samples"][k]) - ex[k, 0, :2] for k in range(K_END + 1)]
-        have = [k for k in (0, 8, 16) if np.isfinite(d[k]).all()]
+        have = [k for k in (0, 8, 16) if np.isfinite(d[k][:, :N_X1 + 1]).all()]
+        ray = meta.get("ray_end", 0.0)
         r.update(eps=meta["eps"], status=meta["status"], steps=meta["steps"], wall_s=meta["wall"],
+                 edge=meta.get("edge", 0.0), margin=meta.get("margin", ""), outside=meta.get("outside", 1),
+                 t_end=f"{meta['t_end']:.6f}", cells_end=meta.get("cells_end", ""),
+                 ray_x_end=f"{ray / math.exp(-K_END * meta['delta'] / 16):.5f}" if ray > 0 and not meta["status"] else "",
                  max_da=f"{meta['da']:.3e}", max_dc=f"{meta['dc']:.3e}", zeros=n,
                  Delta="" if D is None else f"{D:.6f}", Delta_err="" if D is None else f"{D / DELTA_REF - 1:+.5f}")
         for k, col in ((0, "dist_0"), (8, "dist_half"), (16, "dist_echo")):
@@ -565,9 +609,25 @@ def table():
         else:
             continue
         label = "pair" if kind == "plus" else kind + "-base"
-        if not all(np.isfinite(v).all() for v in d):
+        if not all(np.isfinite(v[:, :N_X1 + 1]).all() for v in d):
             continue
         rows.append(pair_row(f"{label}_{rest}", run["meta"], d, run["exact"], run["meta"]["delta"]))
+    for name, run in runs.items():
+        kind, rest = name.split("_", 1)
+        other = dict(cut2="base", outer="base", wide2="wide").get(kind)
+        if other is None or other + "_" + rest not in runs:
+            continue
+        A = runs[other + "_" + rest]
+        for k in RAW_K:
+            if f"raw{k}" not in A or f"raw{k}" not in run:
+                continue
+            r = row(f"causal-{kind}_{rest}", run["meta"])
+            dall, dcone, da = inside_difference(np, A, run, k)
+            r.update(k=k, edge=run["meta"]["edge"], margin=run["meta"]["margin"], outside=run["meta"]["outside"],
+                     diff_all=f"{dall:.3e}", diff_cone=f"{dcone:.3e}", diff_a=f"{da:.3e}")
+            d = fields(np, A["samples"][k]) - A["exact"][k, 0, :2]
+            r["dist_echo"] = f"{rms(np, d) / rms(np, A['exact'][k, 0, :2]):.6e}"
+            rows.append(r)
     with open(out, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, COLS, lineterminator="\n")
         w.writeheader()
@@ -577,17 +637,42 @@ def table():
 
 
 def check():
-    """the bars on the stored table: the start is the solution (dist_0), period and gamma within 1% on two grids.
-    --mutate=scale or delta puts the broken start's rows in the control's place"""
-    rows = {r["row"]: r for r in csv.DictReader(open(CSV, newline="", encoding="utf-8"))}
+    """the bars on the stored table: causality (the runs agree inside the ray to the base run's own distance from the
+    exact solution, better on the finer grid); the start is the solution (dist_0); period and gamma within 1% on two
+    grids. --mutate=scale or delta puts the broken start's rows in the control's place, --mutate=edge the two cuts with
+    the ray at 1.3 in the causality bar"""
+    table_ = list(csv.DictReader(open(CSV, newline="", encoding="utf-8")))
+    rows = {r["row"]: r for r in table_ if not r["row"].startswith("causal-")}
     fails = []
 
     def bad(msg):
         fails.append(msg)
         print("FAIL:", msg)
 
-    pairs = sorted(n for n in rows if n.startswith("pair_") and not n.endswith("_cut2"))
-    grids = [n.split("_")[1] for n in pairs]
+    for kind in ("wide2",) if MUTATE == "edge" else ("cut2", "outer"):
+        for col in ("diff_all", "diff_cone"):
+            worst = {}
+            for r in table_:
+                if r["row"].startswith(f"causal-{kind}_"):
+                    g = r["cells"]
+                    ratio = float(r[col]) / max(float(r["dist_echo"]), 1e-30) if int(r["k"]) else 0.0
+                    v, q = worst.get(g, (0.0, 0.0))
+                    worst[g] = max(v, float(r[col])), max(q, ratio)
+            if len(worst) < 2:
+                bad(f"causality {kind}: fewer than two grids")
+                continue
+            vals = [worst[g] for g in sorted(worst, key=int)]
+            print(f"causality {kind} {col}: largest over the sample times "
+                  + ", ".join(f"{g} cells {worst[g][0]:.2e} ({worst[g][1]:.2e} of the run's distance)"
+                              for g in sorted(worst, key=int)))
+            if not all(q <= 1 for _, q in vals):
+                bad(f"causality {kind} {col}: differs by more than the truncation error")
+            if not (vals[-1][0] == 0 or vals[-1][0] <= vals[0][0] / 3):
+                bad(f"causality {kind} {col}: does not improve with cells")
+    if MUTATE == "edge":
+        print(json.dumps(dict(mutate=MUTATE, failed=len(fails), passed=not fails)))
+        return 0 if not fails else 1
+    grids = sorted((n.split("_")[1] for n in rows if n.startswith("pair_")), key=int)
     if len(grids) < 2:
         bad("fewer than two grids")
     if MUTATE:
