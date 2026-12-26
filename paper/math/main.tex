@@ -25,7 +25,10 @@
 \newcommand{\A}{\mathcal{A}}
 \newcommand{\dth}{\partial_\theta}
 \newcommand{\norm}[1]{\lVert #1\rVert}
-\newcommand{\file}[1]{\texttt{#1}}
+\DeclareUrlCommand{\filename}{\urlstyle{tt}\def\UrlBreaks{\do\/\do\_}\def\UrlBigBreaks{}}
+\DeclareRobustCommand{\file}{\filename}
+\raggedbottom
+\renewcommand{\bibfont}{\footnotesize\raggedright\interlinepenalty=10000 }
 
 \begin{document}
 
@@ -144,7 +147,7 @@ real $n>1$. They also have a limit $e=0$, where
 By \emph{the solution at $D=\infty$} we mean a solution of Eqs.~\eqref{eq:Y}--\eqref{eq:c} at $e=0$. It is not itself a
 spacetime of finite dimension. It is a curve in motion. Take the plane with the metric $dX^2-dT^2$, and let a spacelike
 curve in it move along its normal with a speed equal to its curvature. At $D=\infty$ Eqs.~\eqref{eq:Y}--\eqref{eq:c}
-(checked symbolically, \file{solver/newmath/curve\_flow\_check.py}) describe this motion: $\sqrt{2n}\,\phi$ is the rapidity (hyperbolic angle) of the tangent, proper time at fixed $r$ is the
+(checked symbolically, \file{solver/newmath/curve_flow_check.py}) describe this motion: $\sqrt{2n}\,\phi$ is the rapidity (hyperbolic angle) of the tangent, proper time at fixed $r$ is the
 arc length, and $r^2/(2n)$ is the time of the motion. The echoing solution is a curve that repeats itself, up to a
 translation, at the scale $e^{-\Delta}$. The limit equations are those of Rozali and Way~\cite[Eqs.~(2.8)]{RozaliWay2018}.
 Halldorsson classified the curves that move by scaling and by motions of the plane~\cite{Halldorsson2015}.
@@ -219,8 +222,7 @@ $e^{-2\Delta}$ and leaves $\phi$ unchanged.
 \item It is real analytic in $\Omega$, in Cartesian coordinates also at the center.
 \item An ingoing radial light ray $r=x_h(\theta)|t|$, with $x_h$ periodic, runs inside $\Omega$ to the point
 $t=r=0$. It satisfies $1\le x_h\le1.5376$.
-\item The scalar curvature at the center is $-Y(0,\theta)^2/(2t^2)$. It is unbounded as $t\to0$, because
-$|Y_{0,1}|\ge2.719$.
+\item The scalar curvature at the center, $-Y(0,\theta)^2/(2t^2)$, is unbounded as $t\to0$, because $|Y_{0,1}|\ge2.719$.
 \end{enumerate}
 \end{theorem}
 
@@ -286,7 +288,7 @@ to 4 of Theorem~\ref{th:spacetime}, apart from the numbers in 3 and 4, with diff
 
 We have no value for $D_0$. The computed second solution reaches from $D=8000$ down to nearly $D=3$. At $D=\infty$
 it has exactly three growing modes that are analytic at the center, besides the shifts $\lambda=0$ and $1$: $\lambda=2$ and,
-numerically, $\lambda=2.207\pm1.187\,\mathrm i$. The count is computer-assisted (\file{A\_all\_modes\_cut.md} in
+numerically, $\lambda=2.207\pm1.187\,\mathrm i$. The count is computer-assisted (\file{A_all_modes_cut.md} in
 Ref.~\cite{repo}). So it is not a threshold solution.
 
 \section{What selects the period}
@@ -417,18 +419,18 @@ reviewed the work.
 \item \emph{Programs.} Table~\ref{tab:programs} lists them. The bounds use ball arithmetic~\cite{Arb}, and double
 precision with explicit rounding bounds for the large matrices. We trust that arithmetic and the lemmas of the Appendices.
 \item \emph{One program only.} The branch between $D=\Dlow$ and $240.1$ and the mode count of Theorem~\ref{th:modes} rest
-on one program each, and so do the harmonic systems with $27\le M\le133$. For the count of modes, \file{mode\_box\_review.py} in ordinary double precision finds the same numbers at three $D$.
+on one program each, and so do the harmonic systems with $27\le M\le133$. For the count of modes, \file{mode_box_review.py} in ordinary double precision finds the same numbers at three $D$.
 \item \emph{Mutations.} The programs are also run on input broken on purpose, such as a shifted center or a dropped error
 term, and must then fail.
 \item \emph{Comparison with direct solves.} A separate solver, which imposes regularity at the center and at the light
 cone and shares only the equations, has 224 stored solutions for $200\le D\le299.6$. All lie inside the enclosures. At the
 four finite dimensions of Table~\ref{tab:single} its period is within $1.3\times10^{-22}$ of the midpoint.
 \item \emph{Formal proof.} The step from the bounds to the branch is proved in Lean~4 with Mathlib, without
-\file{sorry}: \file{lean/DSS/NKCertificate.lean}, theorems \file{certificate} and \file{certificate\_inf}. Its hypotheses
+\file{sorry}: \file{lean/DSS/NKCertificate.lean}, theorems \file{certificate} and \file{certificate_inf}. Its hypotheses
 are the bounds $R$, $\kappa$ and $C$ on the four ranges, that $F$ is differentiable in the ball and continuous in $e$, that
 the center and $V$ are continuous in $e$ and $V$ is the identity plus an operator of finite rank, and the three distances
 at the joins. That the programs compute these bounds for the map of Appendix~\ref{app:map} is not formalized.
-\item \emph{This text.} \file{paper/math/check\_paper.py} compares every printed number of three or more
+\item \emph{This text.} \file{paper/math/check_paper.py} compares every printed number of three or more
 digits with the stored output or, for the runs at $D=\infty$ and Theorem~\ref{th:trunc}, with the note that records it.
 \end{itemize}
 
@@ -503,7 +505,7 @@ the image of the zero is a zero in the ball, so it is the same one.
 \end{proof}
 
 The map of Eq.~\eqref{eq:F} commutes with the reflection, since the multipliers of $A$ and $B$ at $-\mu$ are the conjugates
-of those at $\mu$ when $\omega$ is conjugated. The Lean theorems \file{lemma2\_second} and \file{lemma2\_real}
+of those at $\mu$ when $\omega$ is conjugated. The Lean theorems \file{lemma2_second} and \file{lemma2_real}
 (\file{NKCert.lean}) state the lemma in any Banach space.
 
 \emph{The number $\kappa$.} The norm is a sum over coefficients, so $\kappa$ is the largest
@@ -711,7 +713,7 @@ Equation~\eqref{eq:Z} at order $j+1$ gives
 The only divisors are $j+1$, $1+e(2j+1)$ and $1+e_1(2j+2)=(1+e(2j+1))/(1-e)$. None vanishes. \qed
 
 The corresponding statement for the expansion in $1/n$, in other variables, is proved in Lean: theorem
-\file{proposition1} of \file{Proposition1.lean}.
+\texttt{proposition1} of \file{Proposition1.lean}.
 
 \emph{Proof of Proposition~\ref{prop:stokes}.} Write the $M$-harmonic system as $u^2v'=Q(u,v)$, with $Q$ polynomial and
 $v$ the vector of the harmonics of $Y$, $Z$ and $c$ after a linear change. The linear part at $u=0$ has the
@@ -734,29 +736,29 @@ $e^{-1/(2u)}$ are determined by their leading coefficients, one for each eigenva
 leading coefficients vanish exactly when $v^+=v^-$. \qed
 
 \begin{table*}
-\caption{The certified statements and the programs behind them, in the folder \file{solver/inner\_conv} of
+\caption{The certified statements and the programs behind them, in the folder \file{solver/inner_conv} of
 Ref.~\cite{repo}. A second program was written separately, with other code for the bounds. The notes are in the folder
-\file{proof}. They give the commands and the stored output. The programs \file{paper\_review\_*} are in
-\file{solver/newmath}. There \file{paper\_review\_math\_joins.py} compares the centers of all runs, and its header names their files in Ref.~\cite{rawdata}.}
+\file{proof}. They give the commands and the stored output. The programs \file{paper_review_*} are in
+\file{solver/newmath}. There \file{paper_review_math_joins.py} compares the centers of all runs, and its header names their files in Ref.~\cite{rawdata}.}
 \label{tab:programs}
 \begin{ruledtabular}
 \begin{tabular}{llll}
 statement & program & second program & note\\
 \hline
-Theorem~\ref{th:branch}, $D=\infty$ & \file{nk\_cert.py} & \file{nk\_second.py}, to $\pm8.93\times10^{-15}$ &
-\file{A\_all.md}, \file{A\_all\_second.md}\\
-Theorem~\ref{th:branch}, real $D\ge\Dlow$ & \file{nk\_box.py} & \file{nk\_box\_second.py}, $D\ge240.1$ &
-\file{A\_all.md}, \file{A\_all\_box\_second.md}\\
-Table~\ref{tab:single}, finite $D$ & \file{nk\_box\_second.py} & \file{nk\_point.py} & \file{A\_finite\_D.md}\\
-Eq.~\eqref{eq:rate} & \file{box\_rate.py} & \file{paper\_review\_math\_rate.py} & \file{A\_all.md}\\
-Theorem~\ref{th:spacetime}, equations & \file{spacetime\_check.py} & \file{einstein\_check.py} &
-\file{A\_all\_spacetime.md}\\
-Theorem~\ref{th:spacetime}, numbers & \file{cone\_range.py} & \file{review\_cone\_range.py} & \file{A\_finite\_D.md}\\
-Theorem~\ref{th:modes} & \file{mode\_cert.py}, \file{mode\_box.py} & none & \file{A\_all\_modes.md}, \file{\ldots\_box.md}\\
-Theorem~\ref{th:second} & \file{nk\_point.py} & \file{nk\_second.py}, to $\pm4.7\times10^{-20}$ &
-\file{A\_all\_second.md}\\
-Theorem~\ref{th:trunc}, $M\ge135$ & \file{trunc\_bound2.py} & \file{trunc\_review2\_check.py} & \file{A\_all\_truncation2.md}\\
-Table~\ref{tab:trunc}, odd $M\le181$ & \file{nk\_point.py} & \file{nk\_cut\_second.py}, $M\le25$ & \file{A\_all\_truncation.md}\\
+Theorem~\ref{th:branch}, $D=\infty$ & \file{nk_cert.py} & \file{nk_second.py}, to $\pm8.93\times10^{-15}$ &
+\file{A_all.md}, \file{A_all_second.md}\\
+Theorem~\ref{th:branch}, real $D\ge\Dlow$ & \file{nk_box.py} & \file{nk_box_second.py}, $D\ge240.1$ &
+\file{A_all.md}, \file{A_all_box_second.md}\\
+Table~\ref{tab:single}, finite $D$ & \file{nk_box_second.py} & \file{nk_point.py} & \file{A_finite_D.md}\\
+Eq.~\eqref{eq:rate} & \file{box_rate.py} & \file{paper_review_math_rate.py} & \file{A_all.md}\\
+Theorem~\ref{th:spacetime}, equations & \file{spacetime_check.py} & \file{einstein_check.py} &
+\file{A_all_spacetime.md}\\
+Theorem~\ref{th:spacetime}, numbers & \file{cone_range.py} & \file{review_cone_range.py} & \file{A_finite_D.md}\\
+Theorem~\ref{th:modes} & \file{mode_cert.py}, \file{mode_box.py} & none & \file{A_all_modes.md}, \texttt{\ldots}\file{_box.md}\\
+Theorem~\ref{th:second} & \file{nk_point.py} & \file{nk_second.py}, to $\pm4.7\times10^{-20}$ &
+\file{A_all_second.md}\\
+Theorem~\ref{th:trunc}, $M\ge135$ & \file{trunc_bound2.py} & \file{trunc_review2_check.py} & \file{A_all_truncation2.md}\\
+Table~\ref{tab:trunc}, odd $M\le181$ & \file{nk_point.py} & \file{nk_cut_second.py}, $M\le25$ & \file{A_all_truncation.md}\\
 \end{tabular}
 \end{ruledtabular}
 \end{table*}
@@ -771,7 +773,6 @@ $0.7433$. So $\kappa\le0.9045$ at $M=135$ and $0.7433$ for $M\ge137$, and Lemma~
 $\delta=1.08\times10^{-14}$. All added terms fall with $M$, which covers every odd $M\ge135$. The zeros converge because
 the defect $F_M(Y,\omega)$ of the full solution tends to $0$. \qed
 
-\renewcommand{\bibfont}{\footnotesize}
 \begin{thebibliography}{99}
 \bibitem{Choptuik1993} M. W. Choptuik, Universality and scaling in gravitational collapse of a massless scalar field,
 Phys.\ Rev.\ Lett.\ \textbf{70}, 9 (1993).
