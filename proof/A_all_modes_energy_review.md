@@ -178,3 +178,72 @@ r in (em², ρ] and R = √(r/e) > X: r = 4em² gives R = 2m = 3.07 and needs 4e
 box.md for 10018/9 ≤ D < 2002: box 2 (`mode_box2_*.csv`). None of (a) to (e) has D ≥ 2002 in it except the label.
 Rerun (cheap, float64, *numerical evidence*): `conv.py zero` then `go` to D = 1114, 1500, 1999 (67 s, 7 s, 4 s), then
 `mode_smooth_check.py disc` (9 checks) and `cone` (all ok), `transport` (residual 7×10⁻⁹ against terms of 25).
+
+## 10. The range down to D = 10026/13
+
+Written 2026-12-26 by a reader who wrote neither the note nor sections 1 to 9. Read: the note, smooth, disc,
+[A_all_modes_box.md](A_all_modes_box.md) and the data below. Run: `solver/inner_conv/mode_energy_range.py` (new, shares
+no code with `mode_energy_check.py`), and `mode_energy_check.py number` with its control.
+
+**Theorem E holds for every real D ≥ 10026/13.** No step uses D ≥ 1113 or D ≥ 2002. Three sentences still quote numbers
+of the old range (below). None is used at its old value.
+
+**1. The inputs.** e = 1/(D − 2). Theorem E needs [0, 13/10000] without e = 0.
+
+| input | used by | certified for e in | source |
+|---|---|---|---|
+| one real zero, continuous in e; ρ₁ > ρ by Lemma H′ of [A_all_spacetime_review.md](A_all_spacetime_review.md) | all three | [0, 1/2000], [1/2000, 13/10000] | `nk_box1.json`, `nk_box2.json`; the sharper join of box 2, radius 1.31×10⁻¹⁴ (raw2 I361-modebox2b-mm5, `center/join41.log`) |
+| sup\|c\| ≤ 1.53757 and 1.53590, e m² ≤ 3.0537×10⁻³ < ρ | E, A, disc | the same two boxes, 32 intervals each | `cone_range.csv`, rows `all` of boxes 1 and 2, ok = 1 |
+| q(ρ) < 1 in the ℓ¹ norm | disc | the same | `ok` of `cone_range.csv` gives q < 1 for the program's q. The values 0.0217 and 0.0557 are in its log (raw I89-cone-sprite, `run_final2.log`) |
+| the counts 3 and 1 | E | [0, 1/2000], [1/2000, 9/10000], [9/10000, 11/10000], [11/10000, 13/10000] | `mode_box`, `box2`, `box3`, `box4`, `_left.csv` and `_right.csv` |
+
+- *The boxes meet exactly* (Fractions, asserted by the program). The largest e is 13/10000 in every row.
+- *The mode tables* do not state their box. For the last two I read it in all 155 raw records: the ends above, one
+  program, one field file per box. In all eight tables the pieces run from Im λ = 0 to 3.83 without a gap, above ω ≤
+  3.8222, and the largest column is 0.9680.
+- *q of disc* has β = 20/19 on its first term, where the program has 1. So it is at most 20/19 of the program's, 0.0587.
+- *Theorem A of smooth* says "D ≥ 2002". Its proof uses e‖c‖_r² < r, r ≤ ρ, R > X and ‖R₁‖ < 1, and none needs that
+  label. *Theorem 2 of disc* names no D. Lemma B and O1 to O3 use n ≥ 3 and the bounds of item 2.
+
+**2. The bounds for every e in the range** (*certified* from `cone_range.csv`; 260 intervals of e that cover [0,
+13/10000], each a python-flint ball). The one input is sup|c| ≤ m on |u| ≤ ρ. With A = ln m, s = e X² and B(s) =
+4Aρ/(ρ − s)²: |E| ≤ B(s) (section 7), and |E_u| ≤ B(s′)/(s′ − s) for s < s′ < ρ (Cauchy). The E equation of
+[A_all.md](A_all.md) 1, solved for P, gives P = ((1 + 2e₁)E + 2e₁uE_u + e₁uE²)/(1 + e₁uE). So R₁ = e₁u(P − 2E) is
+bounded by sup|c| alone, and no norm at a node is needed.
+
+| quantity | claimed | found, largest over the range |
+|---|---|---|
+| max\|c_x\| | 0.1647 | 0.16291 |
+| 2 sup\|R₁\| on the segment (O3) | 0.41 | 0.00133 |
+| e m² | < ρ = 0.04004 | 0.003067 |
+| r = 4e m² (O4) | ≤ ρ | 0.012267 |
+| sup\|R₁\| on \|u\| ≤ r (Theorem A) | < 1 | 0.00429 |
+| s = e X² | < ρ | 0.003328 |
+| C_nl | finite | 0.653 |
+
+Every bound is largest on the last interval, so the end e = 13/10000 is the worst case, as the note says. R = √(r/e) =
+2m > X on both boxes. Controls, exit 1 each: `--mutate=wide` (e up to 1/198: 0.1647 fails from e = 0.00132 on),
+`bigm` (m = 3), `smallX` (X = 1.5).
+
+**3. k1(D).** It is finite for every D in the range: 1 − m_x ≥ 0.8353 and C_nl ≤ 0.653. The second number replaces the
+nodes' values, so C_nl is now *certified* for every e in the range, and k1(10026/13) ≤ 461 with it. k1 grows like D/2,
+so no k serves every D, and the theorem does not claim one. Nothing depends on k1 being below a stored number: the
+theorem takes every k ≥ k1(D), a C^∞ mode lies in every F_k, and the papers' checks read only `one_minus_mx_low` of
+`mode_energy.csv`. The proof does need k1 > (n + 3)/2. With the bound of section 6 as m_x, this follows from (n + 3)m_x
+≥ X m B(0) > 100, more than the 4 it takes, for every e in the range. With a smaller m_x put into the formula, take k ≥
+max(k1, (n + 3)/2).
+
+**Sentences that keep the old range** (none changes a step):
+- Note, section 3: "X² e ≤ 2.3×10⁻³" is the value at D = 1113.11. At D = 10026/13 it is 3.33×10⁻³, still below ρ.
+- Note, section 4: "sup|R₁| ≤ 4×10⁻⁴ (nodes' norms)" is the value at D = 1113.11. `mode_energy.csv` has 8.4×10⁻⁴ at D =
+  771.23. The bound of item 2 is 6.7×10⁻⁴ for every e. O3 above quotes the same 4×10⁻⁴.
+- O3, O4(c) and the note's section 7 give q ≤ 0.205 as a number of boxes 1 and 2 of `cone_range.csv`. The table has no
+  column q, and 0.205 is box 4's value (D 200 to 299.6). It holds on boxes 1 and 2, whose own values are above.
+- O4(e) stops at D = 10018/9. The third and fourth boxes carry it to 10026/13.
+
+**Only read, not rerun:** the certificates `nk_box`, `cone_range.py`, the discs of `mode_box.py`, and the hand proofs of
+sections 1 to 9. Lemma H′'s hypotheses are taken from its text. The equations and `cone_range.csv` are shared with the
+note, so a fault there stays hidden.
+
+    mode_energy_range.py                                    # from solver/inner_conv, under 1 s; exit 0
+    mode_energy_range.py --mutate=wide                      # and bigm, smallX: exit 1
