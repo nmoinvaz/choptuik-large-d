@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 684 result · 96 negative · 121 correction · 8 retraction · 66 superseded
+60 discovery · 685 result · 96 negative · 121 correction · 8 retraction · 66 superseded
 
 ## Discovery
 
@@ -73,6 +73,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1119"></a>F1119 | 2026-12-26 | Second review of the shift theorem at D = infinity: its proof stands for modes analytic on a disc and smooth in the phase; seven gaps, now closed in the note, and the rate 2 needs no exception. The review's own program finds solution 6's 12 and solution 7's 14 rates to 2.1e-8 and 2.4e-7. A second radial variable adds five pairs that move with the matrix's size, so one size is not a count. | checked symbolically | stability mode count | [#1330](https://github.com/nmoinvaz/choptuik-large-d/issues/1330) [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1118"></a>F1118 | 2026-12-26 | Lowest solved dimensions, each with an error below 1e-6: the third solution D 3.067 (RT, 44 points from D 9.1), the fifth 12.5, the seventh 22, the eighth and ninth 31 (center series). Where RT and the series both solve the third, D 9.1 to 7.6, they agree to 2e-9. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1117"></a>F1117 | 2026-12-26 | The center-series solver also runs in double-double (ladder_newton_n with -DDDNUM), and check_ladder_dd.py finds omega and every coefficient equal to the fixed-point build's to 1e-12. A state that blew up used to print a residual of 0 and exit 0, since std::max drops a NaN; it now exits 1. | measured | numerics method | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1116"></a>F1116 | 2026-12-26 | The shooting solver of RT's equations carries the third solution from D 9.4 to 3.05 by solving the 2M - 2 nearly free directions in stages. 44 points, D 9.1 to 3.067, pass the table's rules. Its period has a preliminary maximum 14.97754 +- 3e-5 (spread over fits) at D 3.0675 and falls below. The fourth solution fails from D 9.5: its starts are off by 1e-6 to 1e-5. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) [#1328](https://github.com/nmoinvaz/choptuik-large-d/issues/1328) |
