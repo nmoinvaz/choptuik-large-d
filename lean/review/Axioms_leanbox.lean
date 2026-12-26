@@ -239,6 +239,7 @@ open Metric Set DSS.NKCheb DSS.NKNodes DSS.NKBoxCover DSS.NKBoxAllow DSS.NKAlgeb
 variable {ρ : ℝ} [Fact (0 < ρ)]
 #print axioms unit_col_bound
 #print axioms contr_of_numbers
+#print axioms contr_of_near_high_wide
 end DSS.NKContrNumbers
 
 -- NKHigh

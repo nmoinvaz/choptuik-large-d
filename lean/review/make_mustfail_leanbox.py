@@ -27,7 +27,7 @@ AXOUT = LEAN / "review" / "Axioms_leanbox.lean"
 PARTS = [("MustFail_leanbox", ["NKBoxLocal", "NKBoxCover"], 40),
          ("MustFail_leanbox_2", ["NKBoxShift", "NKBoxAllow", "NKHoloFix"], 22),
          ("MustFail_leanbox_3", ["NKComplexE", "NKComplexCol", "NKColumnBound", "NKColumnProg"], 63),
-         ("MustFail_leanbox_4", ["NKContrNumbers", "NKHigh", "NKLipT"], 28)]
+         ("MustFail_leanbox_4", ["NKContrNumbers", "NKHigh", "NKLipT"], 29)]
 
 
 def sections(files, emit):
