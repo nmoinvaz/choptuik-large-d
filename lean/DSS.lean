@@ -171,3 +171,4 @@ import DSS.NKComplexCol
 import DSS.NKColumnBound
 import DSS.NKBoxAllow
 import DSS.NKColumnProg
+import DSS.NKHigh
