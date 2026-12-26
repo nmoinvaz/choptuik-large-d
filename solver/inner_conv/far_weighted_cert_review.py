@@ -433,6 +433,86 @@ def tail_check_main(J0, lmax, mutate=None):
     return 0 if allworst >= 1 else 1
 
 
+# ---------------------------------------------------------------------------------------------------------------- D2 by my own recursion (float64, non-negative arrays)
+# d Phi of (Y, omega) for a unit input h at power pin, harmonic 0 (differentiate Phi = A(cZ), Z = B(cY), c = 1 + 1/2 int(E c), P = (Y^2 + e u Z^2)/2, E = D[P + e1 u E (P - E)]):
+#   dP = Y h + e u Z dZ,  dE = D[(1 + e1 u E) dP + e1 u (P - 2E) dE],  dc = c I(dE),  dZ = B(dc Y + c h),  out = A(dc Z + c dZ)
+# with every field in absolute value (|P| + 2|E| for P - 2E) and the symbols of A and B at |mu| >= mmin(s) = max(0, nu1 + 1 - |s|), s the shift of the array they act on.
+# Arrays are [p, s + L2]; I solve by the Picard iteration of dE (causal: after k sweeps the powers < pin + k are exact), a 2D FFT convolution for every product.
+
+def conv2(a, b, N2, L2):
+    """the product of two arrays [p, s + L2] (power and harmonic series), cut to the box"""
+    from scipy.signal import fftconvolve
+    full = fftconvolve(a, b)
+    return np.maximum(full[:N2 + 1, L2:3 * L2 + 1], 0.0)
+
+
+def d2_symbols(nu1, r, e, om, N2, L2):
+    s = np.abs(np.arange(-L2, L2 + 1)); mm = np.maximum(0, nu1 + 1 - s).astype(float)[None, :]; p = np.arange(N2 + 1, dtype=float)[:, None]
+    A = (1 + e * (2 * p + 1)) / np.sqrt((2 * p + 1) ** 2 + (om * mm) ** 2)
+    B = (2 * (p + 1) / r) / np.sqrt((2 * p + 2) ** 2 + (om * mm) ** 2)
+    return A, B
+
+
+def shift_p(a, k=1):
+    out = np.zeros_like(a); out[k:] = a[:-k]; return out
+
+
+def d2_column_mine(pin, F, sym, N2, L2, r, e, e1, iters=400, tol=1e-15, mutate=None):
+    """absolute majorant column of d Phi for the unit input at (pin, 0); F: dict of |Y|, |c|, |Z|, |E|, |PE| arrays [p, mu + L2]; returns the output array [p, s + L2]"""
+    A, B = sym; p = np.arange(N2 + 1, dtype=float)[:, None]
+    h = np.zeros((N2 + 1, 2 * L2 + 1)); h[pin, L2] = 1.0
+    ch = conv2(F["c"], h, N2, L2); Yh = conv2(F["Y"], h, N2, L2)
+    Iop = r / (2 * np.maximum(p, 1.0)); Hop = 1.0 / (1 + e1 * (2 * p + 2))
+    def psi(dE):
+        dc = conv2(F["c"], shift_p(dE) * Iop, N2, L2)
+        zin = conv2(dc, F["Y"], N2, L2) + ch
+        dZ = np.zeros_like(zin); dZ[:-1] = zin[1:] * B[:-1]
+        dP = Yh + e * r * shift_p(conv2(F["Z"], dZ, N2, L2))
+        inner = dP + e1 * r * shift_p(conv2(F["E"], dP, N2, L2)) + e1 * r * shift_p(conv2(F["PE"], dE, N2, L2))
+        if mutate == "noPE": inner = dP + e1 * r * shift_p(conv2(F["E"], dP, N2, L2))
+        return inner * Hop, dc, dZ
+    dE = np.zeros_like(h)
+    for it in range(iters):
+        dEn, dc, dZ = psi(dE)
+        if np.abs(dEn - dE).max() < tol * max(1.0, np.abs(dEn).max()) and it > 3: dE = dEn; break
+        dE = dEn
+    dEn, dc, dZ = psi(dE)
+    out = (conv2(dc, F["Z"], N2, L2) + conv2(F["c"], dZ, N2, L2)) * A
+    return out
+
+
+def d2_mine_main(pkl, nu1, J0s, N2, L2, pins, mutate=None, verbose=True):
+    arr, res = load_pickle_arrays(pkl); J = res["J"]; Lr = res["L"]
+    om = res["omega"]; r = 1.0 / 25; e = 1.0 / 98; e1 = 1.0 / 97
+    def crop(F): return np.abs(F[:N2 + 1, Lr - L2:Lr + L2 + 1])
+    F = {k: crop(arr[k][0]) for k in "YcZE"}; F["PE"] = crop(arr["P"][0]) + 2 * crop(arr["E"][0])
+    sym = d2_symbols(nu1, r, e, om, N2, L2); P = np.arange(N2 + 1.0)[:, None]; S = np.abs(np.arange(-L2, L2 + 1.0))[None, :]
+    C = {J0: 0.0 for J0 in J0s}; Rrow = {J0: np.zeros(N2 + 1) for J0 in J0s}; cols = {J0: {} for J0 in J0s}
+    for pin in pins:
+        out = d2_column_mine(pin, F, sym, N2, L2, r, e, e1, mutate=mutate)
+        for J0 in J0s:
+            rho = (1 + (np.abs(P - pin) + S) / (J0 + nu1)) ** 2
+            w_ = out * rho; col = float(w_.sum()); C[J0] = max(C[J0], col); Rrow[J0] += w_.sum(1); cols[J0][pin] = col
+        if verbose: print(f"  pin {pin}: column sum (J0 {J0s[0]}) {cols[J0s[0]][pin]:.6f}, unweighted {float(out.sum()):.6f}", flush=True)
+    return {J0: dict(C=C[J0], R=float(Rrow[J0].max()), sqrtCR=(C[J0] * float(Rrow[J0].max())) ** 0.5, argC=max(cols[J0], key=cols[J0].get), argR=int(np.argmax(Rrow[J0]))) for J0 in J0s}
+
+
+def cmp_d2_main(pkl, d2json, nu1, J0s, N2, L2, pins, mutate=None):
+    d2 = json.load(open(d2json)); mine = d2_mine_main(pkl, nu1, J0s, N2, L2, pins, mutate)
+    ok = True
+    for J0 in J0s:
+        q = {r["quantity"]: float(r["bound"]) for r in d2["rows"] if r["J0"] == J0}
+        a = [q[f"D2_C_nu1_{nu1}"], q[f"D2_R_nu1_{nu1}"], q[f"D2_sqrtCR_nu1_{nu1}"]]; m = mine[J0]
+        print(f"J0 {J0} nu1 {nu1}: mine C {m['C']:.6f} (column p' {m['argC']}), R {m['R']:.6f} (row p {m['argR']}), sqrtCR {m['sqrtCR']:.6f}; author's certified C {a[0]:.6f} R {a[1]:.6f} sqrtCR {a[2]:.6f}; ratio author/mine {a[2] / m['sqrtCR']:.6f}")
+        ok &= a[2] >= m["sqrtCR"] * (1 - 1e-6) if len(pins) == res_J(pkl) + 2 else True
+    return mine
+
+
+def res_J(pkl):
+    import pickle, __main__
+    __main__.Fx = Fx; return pickle.load(open(pkl, "rb"))["J"]
+
+
 def cmp_m_main(J0, ells, mutate=None):
     """the author's M (his T_row with the L sums set to zero: the double cumulative sums and their subtraction) against my exact finite sum sum_j cnt(j) G(j) G(l - j) in arb, every P"""
     import far_weighted_cert as fc
@@ -462,6 +542,9 @@ def main(argv):
     if pos and pos[0] == "cmpf": return cmp_fields_main(o["center"], o["fields"], int(o.get("N", 40)), int(o.get("LB", 130)), float(o.get("SG", 0.2)), o.get("mutate"))
     if pos and pos[0] == "cmpms": return cmp_ms_main(o["fields"], o["b"], [int(x) for x in o.get("J0", "45,70").split(",")], [float(x) for x in o.get("sigmas", "0,0.1,0.19").split(",")], [int(x) for x in o.get("js", "0,71").split(",")], o.get("mutate"))
     if pos and pos[0] == "tailcheck": return tail_check_main(int(o.get("J0", 45)), int(o.get("lmax", 600)), o.get("mutate"))
+    if pos and pos[0] == "d2":
+        J = res_J(o["fields"]); pins = [int(x) for x in o["pins"].split(",")] if "pins" in o else list(range(J + 2))
+        cmp_d2_main(o["fields"], o["d2"], int(o.get("nu1", 91)), [int(x) for x in o.get("J0", "45,70").split(",")], int(o.get("N2", J + 60)), int(o.get("L2", 70)), pins, o.get("mutate")); return 0
     if pos and pos[0] == "cmpm": return cmp_m_main(int(o.get("J0", 45)), [int(x) for x in o.get("ells", "0,1,2,3,5,8,13,40,100,300,700,1260").split(",")], o.get("mutate"))
     if pos and pos[0] == "cmpk": return cmp_k_main(int(o.get("J0", 45)), int(o.get("lmax", 300)), o.get("mutate"))
     if pos and pos[0] == "kball": return kball_main(int(o.get("J0", 45)), o.get("mutate"))
