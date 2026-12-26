@@ -55,7 +55,7 @@ Block (101, 103, 102), κ = (5, 6, 16), Jw 130, Mw 1000 (`columns_101_103_102.lo
 | far μ | 0.715 | 0.701 |
 
 - **Z = 0.896**, at the Y column of power 102, μ = −1. The rounding part of the block class adds to the leaving classes
-  only; scaled from the second solution by |A| it is 0.017, and §4 has a measurement.
+  only. It is 0.0089 at block (60, 31, 30), where |A| is already 5.2×10¹⁷ (`ver_third60.log`).
 - |A| 5.25×10¹⁷ and K 1638, so the radii polynomial needs **Y0 below 3.2×10⁻²⁴**.
 - The control block (100, 81, 80) exits 1: its columns past μ read 21 (Y) and 147 (c) (`columns_100_81_80.log`).
 
@@ -63,32 +63,41 @@ The window scans five powers past the block and every μ up to Mw; past the edge
 
 ## 4. The centre
 
-`nk_point.py` at 192 bits (`third_361_run.py sharpen`), ρ 1/45, box of 151 powers and |μ| ≤ 131, block (70, 45) from
-`s3.json` (sha256 aff82ac6, raw folder `I361-modes345-surface`) and then block (100, 61):
+`nk_point.py` at 192 bits (`third_361_run.py sharpen`), ρ 1/45, box of 151 powers and |μ| ≤ 131, four passes from
+`s3.json` (sha256 aff82ac6, raw folder `I361-modes345-surface`), at block (70, 45), twice at (100, 61), and at (70, 45):
 
 ```sh
-B="--Jc=150 --Mc=131 --rho=1/45 --tj=0.7 --fresh=1 --centre=1"
-python third_361_run.py sharpen 192 pilot.exact.json s3.json inf 70 45 $B --goal=1e-45 --its=3 --save=pilot.json
-python third_361_run.py sharpen 192 sharp.exact.json pilot.json inf 100 61 $B --goal=1e-36 --its=14 --save=sharp.json
-python third_361_run.py centre sharp.exact.json third_56.json --rho=1/56
+B="--Jc=150 --Mc=131 --rho=1/45 --tj=0.7 --fresh=1 --trace=1 --centre=1"
+S="python third_361_run.py sharpen 192"
+$S pilot.exact.json s3.json inf 70 45 $B --goal=1e-45 --its=3 --save=pilot.json
+$S sharp.exact.json pilot.json inf 100 61 $B --goal=1e-36 --its=14 --save=sharp.json
+$S sharp2.exact.json sharp.json inf 100 61 $B --goal=1e-36 --its=4 --save=sharp2.json
+$S sharp3.exact.json sharp2.json inf 70 45 $B --goal=1e-45 --its=3 --series=1e-55 --save=sharp3.json
+python third_361_run.py centre sharp3.exact.json third_56.json --rho=1/56
 ```
 
-- |F| falls from 5.0×10⁻¹⁸ to 3.8×10⁻²⁸ in the second run, and its last block step is 9.9×10⁻²³ (`sharpen.log`, 2 h 25
-  min, 4.8 GB). Δ = 1.3852986176814632.
+- The passes took 14, 145, 31 and 10 minutes (`sharpen_pilot.log`, `sharpen.log`, `sharpen2.log`, `sharpen3.log`).
+  Δ = 1.3852986176814632.
+- After the second and third passes the block's Newton step stayed near 10⁻²³. `nk_point.py` cuts its series for c at
+  10⁻³⁸, which leaves about 10⁻⁴⁰ on the block's rows, and |A| multiplies that. With `--series=1e-55` the step falls
+  from 3.6×10⁻²³ to 2.6×10⁻²⁷ and 6.2×10⁻²⁸.
 - `centre` solves c exactly on the box at ρ 1/56: |F_c| there is 1.2×10⁻⁵⁴.
 
 The exact residual of `third_56.json` by region, weighted ℓ¹ at ρ 1/56 (`fsplit.log`):
 
 | | block (101, 103, 102) | rest of the box | powers beyond the box | μ beyond the box |
 |---|---|---|---|---|
-| F_Y | 1.2×10⁻³³ | 5.6×10⁻²⁸ | 5.1×10⁻³⁴ | 1.05×10⁻²⁵ |
-| F_c | 6.3×10⁻⁵⁵ | 5.6×10⁻⁵⁵ | 2.0×10⁻³⁵ | 9.1×10⁻²⁷ |
+| F_Y | 2.8×10⁻³⁴ | 5.6×10⁻²⁸ | 5.1×10⁻³⁴ | 1.05×10⁻²⁵ |
+| F_c | 6.4×10⁻⁵⁵ | 5.7×10⁻⁵⁵ | 2.0×10⁻³⁵ | 9.1×10⁻²⁷ |
 
-Outside the block A† is the identity, so those terms enter Y0 as they stand, 20 times under the limit. **The box
-matters:** on the first solution, a box of 61 powers and |μ| ≤ 51 left Y0 at 6.0×10⁻¹² and the run did not close, and
-71 and 91 gave 7.3×10⁻¹⁵ (§6).
+Outside the block A† is the identity, so those terms enter Y0 as they stand. **The box matters:** on the first solution,
+a box of 61 powers and |μ| ≤ 51 left Y0 at 6.0×10⁻¹² and the run did not close, and 71 and 91 gave 7.3×10⁻¹⁵ (§6).
 
-@@Y0@@
+**Y0.** `nk_second.py` bounds Y0 by the sum of |column of A|·|F|. `y0est.py` (raw folder) forms that sum from saved
+column norms and the exact residual. With a block's own norms it reproduces the run: 8.5743×10⁻²³ at (60, 31, 30) on the
+centre of the second pass (`ver_third60.log`, `y0est.log`). On the final centre it gives **1.7×10⁻²⁵** for block
+(101, 103, 102), 19 times under the limit of §3 (`y0est3.log`; norms past block (60, 31, 30) from smaller blocks). The
+block's rows give 9×10⁻²⁷ of it and the rest is the residual outside.
 
 **Independent check.** `third_361_check.py` compares the centre with a state of `ladder_newton.cpp` (branch
 `wip/i1326-rule`), a second program that shares the equations and nothing else: M 81, J 130, series in u/(u + a),
@@ -100,8 +109,8 @@ python third_361_check.py n3_M81_J130.txt third_56.json
 
 | | center | state | difference | limit |
 |---|---|---|---|---|
-| ω | 4.53561797217092723594 | 4.53561797217092723594 | 7.9×10⁻²⁵ | 10⁻¹¹ |
-| Δ | 1.38529861768146314 | 1.38529861768146314 | 2.4×10⁻²⁵ | |
+| ω | 4.53561797217092723594 | 4.53561797217092723594 | 9.6×10⁻³¹ | 10⁻¹¹ |
+| Δ | 1.38529861768146314 | 1.38529861768146314 | 2.9×10⁻³¹ | |
 | Σ\|ΔY\|ρ^j, j ≤ 60, μ ≤ 81 (\|Y\| 19.68) | | | 1.9×10⁻¹⁵ | 10⁻⁹ |
 
 Exit 0 (`check_final.log`).
@@ -112,7 +121,7 @@ The same check against an M 49 state fails at that state's cutoff (3.8×10⁻⁸
 ## 5. The run
 
 In a venv from `requirements.txt` and `requirements-dd.txt`, from `solver/inner_conv`, with `CENTRE` the file
-`third_56.json` of raw folder `I361-361nk3` and `KEEP` an empty folder with 8 GB free:
+`center/third_56.json` of raw folder `I361-361nk3` (sha256 a96773da) and `KEEP` an empty folder with 8 GB free:
 
 ```sh
 export OPENBLAS_NUM_THREADS=8 OMP_NUM_THREADS=8 OPENBLAS_CORETYPE=Haswell
