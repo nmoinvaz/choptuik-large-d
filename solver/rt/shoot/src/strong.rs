@@ -6,7 +6,7 @@
 //!
 //! The directions are waves focused into the centre (notes/RT_LARGE_D.md): a unit change moves F by less than the cut.
 use super::*;
-use crate::galerkin::{pairs, top, Galerkin};
+use crate::galerkin::{pairs, top, Galerkin, Held};
 use multidouble::dot::dd_matmul;
 use multidouble::precision::TransposeSolve;
 use multisolver::subspace::Factors;
@@ -36,7 +36,7 @@ fn add<P: Precision<Native>>(x: &mut [P::Scalar], c: P::Scalar, y: &[P::Scalar])
 }
 
 /// 1 / sqrt(a), by Newton's steps
-fn rsqrt<P: Precision<Native>>(a: P::Scalar) -> P::Scalar {
+pub fn rsqrt<P: Precision<Native>>(a: P::Scalar) -> P::Scalar {
     let mut x = of::<P>(1.0 / hi::<P>(a).sqrt());
     for _ in 0..3 {
         x = x + x * (P::ONE - a * x * x) * of::<P>(0.5);
@@ -489,7 +489,7 @@ fn cholesky(mut a: Vec<Vec<f64>>, b: &[f64]) -> Vec<f64> {
 
 /// the control of `joint_in`: the constraint of the fit with one term's sign changed
 pub const MUT_JOINT: u8 = 7;
-/// R of --hold from the combination of rows orthogonal to it
+/// the last equation violated in --hold, not the combination that the others leave
 pub const MUT_HELD: u8 = 8;
 
 /// Newton's method with the constraint in the weak directions (--noise). The equations fix the directions of singular values
@@ -509,13 +509,13 @@ pub const MUT_HELD: u8 = 8;
 /// has errors near 1e-18, and at D = 7.9 its steps at 1e-26 did not shrink.
 /// --kick=e moves the start by e along the directions of singular values below 1e-14, in the combination that moves Delta most, and the prior's
 /// origin with it: a solve that resolves them brings Delta back, and one that keeps its start's values there does not.
-/// --hold=h solves at a fixed Delta: each step is the least-squares one among those that keep Delta (a Lagrange multiplier), and what
-/// the weak rows then keep is one number, R = w . (u F) with w_i ~ (Delta per unit of c_i) s_i / (s_i^2 + (noise / prior)^2), |w| = 1. R
-/// vanishes at the solution's Delta. It is taken at values of Delta h apart, then by the secant rule until Delta moves by less than
-/// --hold_tol (1e-9), at most --probes (12) in all: Newton's step in Delta is good only within about s / 1e-9 of the root. Then R is taken
-/// --enclose (1e-8) on each side of the root, where its signs must differ, and once more at the lower one from a state with random
-/// changes up to --perturb (1e-7) of its coefficients: the change of R over its slope is the noise, the least error Delta can have.
-/// The control --mutate=held takes R from a combination of the two largest rows that every solve makes zero.
+/// --hold=h solves at fixed values of Delta (`galerkin::Held`): mu follows from Delta, and the unknown in its place is R, the size of the one
+/// residual that the other unknowns cannot take away. R vanishes at the solution's Delta. It is found at values of Delta h apart, then by the
+/// secant rule until Delta moves by less than --hold_tol (1e-9), at most --probes (12) in all. Then R is taken --enclose (1e-8) on each side
+/// of the root, where its signs must differ, and once more at the lower one from a state with random changes up to --perturb (1e-7) of its
+/// coefficients, the prior's origin with them: the change of R over its slope is the noise, the least error Delta can have. Without --hold the
+/// direction that changes Delta is a weak one near a solution only: at D 7 to 8 a state 3e-5 off gives it singular values up to 1e-2.
+/// The control --mutate=held lets the last equation be violated instead.
 pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<Solved, String> {
     let sh = layout::<B>(s, o)?;
     let num = |k: &str, d: f64| o.kw.get(k).map_or(Ok(d), |v| v.parse::<f64>().map_err(|e| format!("--{k}: {e}")));
@@ -526,22 +526,23 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let (exact, full) = (num("exact", 1e-8)?, num("full", 1e-14)?);
     let mut low = f64::INFINITY;
     let fast = o.kw.contains_key("fast");
-    let (hold, hold_tol, most) = (num("hold", 0.0)?, num("hold_tol", 1e-9)?, num("probes", 12.0)? as usize);
-    let (enclose, shake) = (num("enclose", 1e-8)?, num("perturb", 1e-7)?);
-    let (mut target, mut probes): (Option<DD>, Vec<(f64, f64)>) = (None, vec![]);
-    // the root the secant rule found, r's slope there and the values of r beside it
-    let (mut ends, mut beside, mut below): (Option<(f64, f64)>, Vec<(f64, f64)>, Option<usize>) = (None, vec![], None);
     let jac = Jac::<B>::new(s, o, &sh)?;
     let (kick, small) = (num("kick", 0.0)?, if np > 2 { 1e-45 } else { 1e-27 });
     let g = Galerkin::<P, B>::new(&sh, top(o, s.m)?)?;
     let n = g.len();
+    let (hold, hold_tol, most) = (num("hold", 0.0)?, num("hold_tol", 1e-9)?, num("probes", 12.0)? as usize);
+    let (enclose, shake) = (num("enclose", 1e-8)?, num("perturb", 1e-7)?);
+    if hold != 0.0 && (fast || o.kw.contains_key("kick")) {
+        return Err("--hold: without --fast and --kick".into());
+    }
     if fast && n != sh.len() {
         return Err("--fast: every harmonic must be kept".into());
     }
     let read = |y: &[Vec<f64>]| (0..n).map(|i| P::new(&y.iter().map(|p| p[i]).collect::<Vec<_>>())).collect::<Vec<_>>();
     let parts = |x: &[P::Scalar]| (0..P::PARTS).map(|q| x.iter().map(|&v| P::part(v, q)).collect()).collect::<Vec<Vec<f64>>>();
-    let state = |x: &[P::Scalar]| StateFile { z: g.state(&parts(x).iter().map(|v| &v[..]).collect::<Vec<_>>()), ..s.clone() };
-    let residual = |x: &[P::Scalar]| g.residual(&parts(x).iter().map(|v| &v[..]).collect::<Vec<_>>(), true);
+    let held = Held::new(&g);
+    let state = |x: &[P::Scalar]| StateFile { z: g.state(&parts(&held.whole(x)).iter().map(|v| &v[..]).collect::<Vec<_>>()), ..s.clone() };
+    let residual = |x: &[P::Scalar]| held.residual(&parts(x).iter().map(|v| &v[..]).collect::<Vec<_>>(), true);
     let m = 8 * B;
     let limits = |x: &[P::Scalar]| {
         let c: Vec<f64> = constraints(&sh, &state(x)).iter().map(|v| v.hi).collect();
@@ -603,6 +604,17 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let accept = num("accept", 0.0)?;
     let mut kept: Option<(Vec<P::Scalar>, f64, f64)> = None;
     println!("  start Delta {}", show(delta(&state(&x))));
+    // (Delta, R) of the values of Delta tried, then the root, R's slope there and the values beside it
+    let (mut probes, mut ends, mut beside): (Vec<(f64, f64)>, Option<(f64, f64)>, Vec<(f64, f64)>) = (vec![], None, vec![]);
+    let mut below: Option<usize> = None;
+    if hold != 0.0 {
+        held.start(&mut x, o.mutate == MUT_HELD);
+        start.clone_from(&x);
+        if o.mutate != MUT_HELD {
+            held.turn(&Factors::<P>::new(&held, &parts(&x).iter().map(|v| &v[..]).collect::<Vec<_>>(), true)?);
+            held.next();
+        }
+    }
     'jacobians: for it in 0..o.iter {
         let (y, t0) = (parts(&x), t.elapsed().as_secs_f64());
         let y: Vec<&[f64]> = y.iter().map(|v| &v[..]).collect();
@@ -629,7 +641,11 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             println!("  jacobian {it}: factors {:.1} s, subspaces {:.1} s, the small matrix {:.1} s", t1 - t0, t2 - t1, t.elapsed().as_secs_f64() - t2);
             (j, t1, found)
         } else {
-            let f = Factors::<P>::new(&g, &y, true)?;
+            held.next();
+            let f = Factors::<P>::new(&held, &y, true)?;
+            if hold != 0.0 && o.mutate != MUT_HELD {
+                held.turn(&f);
+            }
             let t1 = t.elapsed().as_secs_f64();
             let found = weak::<P>(&f, &mut v, if it == 0 { sweeps + 2 } else { sweeps });
             (At::Full(f), t1, found)
@@ -641,7 +657,7 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
         }
         let (vs, us, sg) = (&vs[..count], &us[..count], &sv[..count]);
         if let Some(n) = below.filter(|&n| n != count) {
-            println!("  WARNING: {count} directions below --cut={cut:e}, {n} at the Jacobian before: a singular value crossed it ({:.1e} below, {:.1e} above). A weak direction solved as a strong one stalls the solve: put --cut into the gap", sv[count.max(1) - 1], sv[count]);
+            println!("  WARNING: {count} directions below --cut={cut:e}, {n} at the Jacobian before: a singular value crossed it. A weak direction solved as a strong one stalls the solve: put --cut into the gap");
         }
         below = Some(count);
         // C is quadratic and Delta linear in the unknowns, so these differences are exact
@@ -674,11 +690,6 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             start.clone_from(&x);
             println!("  moved by {kick:.0e} along {low} directions of sigma up to {:.1e}: Delta {:+.1e}", sg[low - 1], kick * size);
         }
-        let g: Vec<f64> = sides.iter().map(|s| s.1).collect();
-        if hold != 0.0 {
-            println!("    the weakest, sigma and Delta per unit: {}", (0..count.min(16)).map(|i| format!("{:.1e} {:.4}", sg[i], g[i].abs())).collect::<Vec<_>>().join(", "));
-            target.get_or_insert_with(|| delta(&state(&x)));
-        }
         // how far x may go from the factors' state before the smallest singular value in use has changed by a part of itself
         let range = |k: usize| sv[0].max(noises[k] / prior) / curve;
         let (mut past, mut moved) = (f64::INFINITY, 0.0);
@@ -690,7 +701,6 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             let c0 = limits(&x);
             let away: Vec<f64> = vs.iter().map(|q| x.iter().zip(&start).zip(q).map(|((&a, &b), &q)| hi::<P>(a - b) * hi::<P>(q)).sum()).collect();
             // the normal equations of the rows, with each group on or off
-            let gap = target.map(|to| (to - delta(&state(&x))).hi);
             let fit = |rows: f64, limit: f64, near: f64| {
                 let mut a = vec![vec![0.0; count]; count];
                 let mut b = vec![0.0; count];
@@ -709,19 +719,13 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
                     }
                     b[i] -= sides[i].0.iter().zip(&c0).map(|(a, b)| a * b).sum::<f64>() * lim * lim;
                 }
-                let mut c = cholesky(a.clone(), &b);
-                // a step in Delta alone, the others following
-                let mut by_delta = cholesky(a, &g);
-                let e2 = by_delta.iter().zip(&g).map(|(a, b)| a * b).sum::<f64>();
-                by_delta.iter_mut().for_each(|v| *v /= e2);
+                let g: Vec<f64> = sides.iter().map(|s| s.1).collect();
+                let c = cholesky(a.clone(), &b);
+                let e = cholesky(a, &g).iter().zip(&g).map(|(a, b)| a * b).sum::<f64>().sqrt();
                 let d: f64 = c.iter().zip(&g).map(|(a, b)| a * b).sum();
-                if let Some(gap) = gap {
-                    let off = gap - d;
-                    c.iter_mut().zip(&by_delta).for_each(|(c, v)| *c += off * v);
-                }
-                (c, d, e2.sqrt(), by_delta)
+                (c, d, e)
             };
-            let (c, moves, error, by_delta) = fit(1.0, 1.0, 1.0);
+            let (c, moves, error) = fit(1.0, 1.0, 1.0);
             let size = max(&c);
             println!("    noise {noise:.0e}: strong {}; C {:.1e}; weak step {size:.1e}, Delta {} {moves:+.1e} +- {error:.1e}; {:.0} s", trail.join(" "), max(&c0), show(delta(&state(&x))), t.elapsed().as_secs_f64());
             if !size.is_finite() || !(size < 0.5) || kept.is_some() && size > 1e2 * pass && size > 3.0 * past {
@@ -742,79 +746,57 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             moved += size;
             if size < goal {
                 if end && hold != 0.0 {
-                    let (f, _) = settle(&mut x, &j, us, vs)?;
-                    let mut w: Vec<f64> = (0..count).map(|i| g[i] * sg[i] / (sg[i].powi(2) + (noise / prior).powi(2))).collect();
-                    let size = w.iter().map(|v| v * v).sum::<f64>().sqrt();
-                    let mut top: Vec<usize> = (0..count).collect();
-                    top.sort_by(|&a, &b| w[b].abs().total_cmp(&w[a].abs()));
-                    let (p, q) = (top[0], top[1]);
-                    println!("    R is {:+.4} of row {p} (sigma {:.2e}), {:+.4} of row {q} (sigma {:.2e})", w[p] / size, sg[p], w[q] / size, sg[q]);
-                    if o.mutate == MUT_HELD {
-                        let turned = (-w[q], w[p]);
-                        w = vec![0.0; count];
-                        (w[p], w[q]) = turned;
-                    }
-                    let norm = w.iter().map(|v| v * v).sum::<f64>().sqrt();
-                    let rows: Vec<f64> = us.par_iter().map(|u| hi::<P>(dot::<P>(u, &f))).collect();
-                    let (at, r) = (delta(&state(&x)), rows.iter().zip(&w).map(|(r, w)| r * w).sum::<f64>() / norm);
-                    let slope = 1.0 / size;
-                    let t = t.elapsed().as_secs_f64();
-                    // Delta changed by d, the other directions following; the size of the step
-                    let go = |x: &mut Vec<P::Scalar>, d: f64| {
-                        vs.iter().zip(&by_delta).for_each(|(q, &c)| add::<P>(x, of::<P>(c * d), q));
-                        max(&by_delta) * d.abs()
-                    };
+                    settle(&mut x, &j, us, vs)?;
+                    let (at, r, secs) = (delta(&state(&x)), hi::<P>(x[n - 1]), t.elapsed().as_secs_f64());
                     let mut to = 0.0;
                     match (ends, beside.len()) {
                         (None, _) => {
                             probes.push((at.hi, r));
-                            let n = probes.len();
-                            let by = if n < 2 { slope } else { (r - probes[n - 2].1) / (at.hi - probes[n - 2].0) };
+                            let k = probes.len();
+                            let by = if k < 2 { f64::NAN } else { (r - probes[k - 2].1) / (at.hi - probes[k - 2].0) };
                             let root = -r / by;
-                            println!("    probe {n}: Delta {} r {r:+.4e}, slope {by:.3e} ({slope:.3e} by sigma), root at {root:+.3e}; {t:.0} s", show(at));
-                            if n >= 2 && root.abs() < hold_tol {
+                            println!("    probe {k}: Delta {} R {r:+.4e}, slope {by:.3e}, root at {root:+.3e}; {secs:.0} s", show(at));
+                            if k >= 2 && root.abs() < hold_tol {
                                 ends = Some((at.hi + root, by));
                                 to = root + enclose;
-                            } else if n >= most || !root.is_finite() {
+                            } else if k >= most || k >= 2 && !root.is_finite() {
                                 break 'jacobians;
                             } else {
-                                to = if n < 2 { hold.abs() * root.signum() } else { root.clamp(-10.0 * hold.abs(), 10.0 * hold.abs()) };
+                                to = if k < 2 { hold } else { root.clamp(-10.0 * hold.abs(), 10.0 * hold.abs()) };
                             }
                         }
-                        (Some((root, by)), n) => {
+                        (Some((root, by)), k) => {
                             beside.push((at.hi, r));
-                            println!("    beside {}: Delta {} r {r:+.4e}; {t:.0} s", n + 1, show(at));
-                            if n == 0 {
+                            println!("    beside {}: Delta {} R {r:+.4e}; {secs:.0} s", k + 1, show(at));
+                            if k == 0 {
                                 to = root - enclose - at.hi;
-                            } else if n == 1 {
-                                // the same place again, from a state changed in every other direction
-                                let e: Vec<P::Scalar> = (0..x.len()).map(|_| {
+                            } else if k == 1 {
+                                // the same Delta again, from another state
+                                for i in 0..n - 1 {
                                     seed ^= seed << 13;
                                     seed ^= seed >> 7;
                                     seed ^= seed << 17;
-                                    of::<P>(shake * ((seed >> 11) as f64 / (1u64 << 52) as f64 - 1.0))
-                                }).collect();
-                                add::<P>(&mut x, P::ONE, &e);
-                                moved = f64::INFINITY;
+                                    x[i] = x[i] + of::<P>(shake * ((seed >> 11) as f64 / (1u64 << 52) as f64 - 1.0));
+                                }
+                                start.clone_from(&x);
                             } else {
                                 let (a, b, c) = (beside[0], beside[1], beside[2]);
-                                let noise = ((c.1 - b.1 - by * (c.0 - b.0)) / by).abs();
+                                let noise = ((c.1 - b.1) / by).abs();
                                 let zero = b.0 - b.1 * (a.0 - b.0) / (a.1 - b.1);
                                 let good = a.1 * b.1 < 0.0 && noise < enclose;
-                                note = format!(" (held: Delta {zero:.15} between {:.15} and {:.15}, r {:+.1e} and {:+.1e}; noise {noise:.1e}{})", b.0, a.0, b.1, a.1, if good { "" } else { "; NO ENCLOSURE" });
+                                note = format!(" (held: Delta {zero:.15} between {:.15} and {:.15}, R {:+.1e} and {:+.1e}; noise {noise:.1e}{})", b.0, a.0, b.1, a.1, if good { "" } else { "; NO ENCLOSURE" });
                                 done = good;
-                                go(&mut x, zero - c.0);
+                                if let At::Full(f) = &j {
+                                    held.shift(&mut x, f, zero - c.0);
+                                }
                                 break 'jacobians;
                             }
                         }
                     }
-                    let size = go(&mut x, to);
-                    target = target.map(|v| v + DD::from_f64(to));
-                    (moved, past) = (moved + size, f64::INFINITY);
-                    if moved > range(k) {
-                        break;
+                    if let At::Full(f) = &j {
+                        held.shift(&mut x, f, to);
                     }
-                    continue;
+                    break;
                 }
                 if end {
                     let (a, b) = (fit(1.0, 0.0, 1.0), fit(0.0, 1.0, 1.0));

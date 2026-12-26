@@ -3,6 +3,7 @@
 //! zero in every unknown. An ingoing wave of harmonic h is focused into the centre by a factor that grows fast with h
 //! (notes/RT_LARGE_D.md), so a residual in the grid's top harmonics moves the centre by that factor.
 use super::*;
+use crate::strong::rsqrt;
 use multishoot::periodic::sin_cos_pi_od;
 use multisolver::subspace::{weak_subspace, Factors};
 use multidouble::dot::dd_matmul;
@@ -10,6 +11,7 @@ use multidouble::linalg::ld_for;
 use multidouble::od::OD;
 use multidouble::precision::TransposeSolve;
 use rayon::prelude::*;
+use std::sync::RwLock;
 
 /// the high and the low parts of double-doubles
 type Pairs = (Vec<f64>, Vec<f64>);
@@ -179,6 +181,10 @@ impl<'a, P: Precision<Native>, const B: usize> Galerkin<'a, P, B> {
     }
 }
 
+fn join<P: Precision<Native>>(x: &[&[f64]]) -> Vec<P::Scalar> {
+    (0..x[0].len()).map(|i| P::new(&x.iter().map(|p| p[i]).collect::<Vec<_>>())).collect()
+}
+
 fn split<P: Precision<Native>>(x: &[P::Scalar]) -> Vec<Vec<f64>> {
     (0..P::PARTS).map(|q| x.iter().map(|&v| P::part(v, q)).collect()).collect()
 }
@@ -226,6 +232,109 @@ impl<P: Precision<Native>, const B: usize> Problem<P> for Galerkin<'_, P, B> {
             }
         }
         Ok((out, lr))
+    }
+}
+
+/// The system at a fixed Delta = 4 pi mu + 2 pi <d3(0)>: mu follows from the other unknowns, and in its place stands R, with F = R w for
+/// a unit vector w. At the left null vector of the other columns, which `turn` finds, R is the one residual they cannot take away.
+/// Without `start` it is the system itself.
+pub struct Held<'a, 'b, P: Precision<Native>, const B: usize> {
+    g: &'b Galerkin<'a, P, B>,
+    /// Delta / 4 pi, w, the w of the next Jacobian, and dF/dmu of the last one
+    at: RwLock<Option<(P::Scalar, Vec<P::Scalar>, Vec<P::Scalar>, Vec<P::Scalar>)>>,
+}
+
+impl<'a, 'b, P: TransposeSolve<Native>, const B: usize> Held<'a, 'b, P, B> {
+    pub fn new(g: &'b Galerkin<'a, P, B>) -> Self {
+        Held { g, at: RwLock::new(None) }
+    }
+    /// the coefficient of d3(0)'s mean, and what mu changes by for a unit of it
+    fn mean(&self) -> (usize, P::Scalar) {
+        (self.g.cols[1].1, P::from_dd(DD::from_f64(-0.5)) * rsqrt::<P>(P::from_dd(DD::from_f64(8.0 * B as f64))))
+    }
+    /// Delta fixed at x's own, mu's place in x taken by R = 0; w is the last equation, or random until the first `turn`
+    pub fn start(&self, x: &mut [P::Scalar], last: bool) {
+        let n = self.g.n;
+        let (c, by) = self.mean();
+        let mut seed = 5u64;
+        let mut w: Vec<P::Scalar> = (0..n).map(|i| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            let v = (seed >> 11) as f64 / (1u64 << 52) as f64 - 1.0;
+            P::from_dd(DD::from_f64(if !last { v } else if i + 1 == n { 1.0 } else { 0.0 }))
+        }).collect();
+        unit::<P>(&mut w);
+        *self.at.write().unwrap() = Some((x[n - 1] - by * x[c], w.clone(), w, vec![]));
+        x[n - 1] = P::ZERO;
+    }
+    /// w for the next Jacobian: the left null vector, by the factors
+    pub fn turn(&self, f: &Factors<P>) {
+        let mut e = vec![P::ZERO; f.n];
+        e[f.n - 1] = -P::ONE;
+        let mut w = f.solve_t(&e);
+        unit::<P>(&mut w);
+        self.at.write().unwrap().as_mut().unwrap().2 = w;
+    }
+    pub fn next(&self) {
+        if let Some(a) = self.at.write().unwrap().as_mut() {
+            a.1 = a.2.clone();
+        }
+    }
+    /// Delta changed by d, the other unknowns by the solution's derivative times d
+    pub fn shift(&self, x: &mut [P::Scalar], f: &Factors<P>, d: f64) {
+        let d = P::from_dd(DD::from_f64(d) / (DD::TWO_PI * DD::from_f64(2.0)));
+        let mut at = self.at.write().unwrap();
+        let a = at.as_mut().unwrap();
+        a.0 = a.0 + d;
+        x.iter_mut().zip(f.solve(&a.3)).for_each(|(x, v)| *x = *x - d * v);
+    }
+    /// the system's unknowns
+    pub fn whole(&self, x: &[P::Scalar]) -> Vec<P::Scalar> {
+        let mut y = x.to_vec();
+        if let Some(a) = self.at.read().unwrap().as_ref() {
+            let (c, by) = self.mean();
+            *y.last_mut().unwrap() = a.0 + by * x[c];
+        }
+        y
+    }
+}
+
+fn unit<P: Precision<Native>>(w: &mut [P::Scalar]) {
+    let s = rsqrt::<P>(P::dot(w.iter().map(|&v| (v, v))));
+    w.iter_mut().for_each(|v| *v = *v * s);
+}
+
+impl<P: TransposeSolve<Native>, const B: usize> Problem<P> for Held<'_, '_, P, B> {
+    fn len(&self) -> usize {
+        self.g.n
+    }
+    fn residual(&self, x: &[&[f64]], par: bool) -> Result<Vec<P::Scalar>, String> {
+        let x = join::<P>(x);
+        let mut f = self.g.residual(&split::<P>(&self.whole(&x)).iter().map(|v| &v[..]).collect::<Vec<_>>(), par)?;
+        if let Some(a) = self.at.read().unwrap().as_ref() {
+            let r = x[x.len() - 1];
+            f.iter_mut().zip(&a.1).for_each(|(f, &w)| *f = *f - r * w);
+        }
+        Ok(f)
+    }
+    fn jacobian(&self, x: &[&[f64]], par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
+        let y = split::<P>(&self.whole(&join::<P>(x)));
+        let (mut out, ld) = self.g.jacobian(&y.iter().map(|v| &v[..]).collect::<Vec<_>>(), par)?;
+        if let Some(a) = self.at.write().unwrap().as_mut() {
+            let n = self.g.n;
+            let (c, by) = self.mean();
+            let col = |out: &[Vec<f64>], j: usize| (0..n).map(|i| P::new(&out.iter().map(|p| p[j * ld + i]).collect::<Vec<_>>())).collect::<Vec<_>>();
+            let (mu, mean) = (col(&out, n - 1), col(&out, c));
+            for i in 0..n {
+                let v = mean[i] + by * mu[i];
+                for (q, p) in out.iter_mut().enumerate() {
+                    (p[c * ld + i], p[(n - 1) * ld + i]) = (P::part(v, q), P::part(-a.1[i], q));
+                }
+            }
+            a.3 = mu;
+        }
+        Ok((out, ld))
     }
 }
 
