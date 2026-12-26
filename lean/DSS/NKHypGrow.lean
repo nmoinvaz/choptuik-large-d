@@ -1378,8 +1378,7 @@ end Flds
 section Ellipse
 
 theorem norm_Ell_lt {ϱ : ℝ} (hϱ : 1 < ϱ) {w : ℂ} (hw : w ∈ Ell ϱ) : ‖w‖ < (ϱ + ϱ⁻¹) / 2 := by
-  have h := (Ell_eq_foci hϱ).subst (motive := fun S => w ∈ S) hw
-  simp only [Set.mem_setOf_eq] at h
+  have h : ‖w - 1‖ + ‖w + 1‖ < ϱ + ϱ⁻¹ := by rw [Ell_eq_foci hϱ] at hw; exact hw
   have h2 : ‖w - 1‖ + ‖w + 1‖ ≥ 2 * ‖w‖ := by
     have : (2 : ℂ) * w = (w - 1) + (w + 1) := by ring
     calc 2 * ‖w‖ = ‖(2 : ℂ) * w‖ := by simp
@@ -1402,7 +1401,7 @@ theorem norm_sub_of_mem_Ue {ϱ c h : ℝ} (hϱ : 1 < ϱ) (hh : 0 < h) {e : ℂ} 
 the moves `y1`, `w1` of the center over the ellipse, `‖H̃‖ ≤ gH` and the change `dE` of `H` there, and the arithmetic of the ball
 (`Wb, Zb, Pb, Eb` at least `grow`'s output at `d = ε₁`, `qbT ≤ q < 1`, `step(0) < (1 − q) ε₁`). -/
 theorem cnums_ellipse {N₀ : ℕ} {ϱ c h : ℝ} (hϱ : 1 < ϱ) (hh : 0 < h) (hc0 : 0 ≤ c) {x₀C : ℂ → S ρ × ℂ}
-    (hx : Differentiable ℂ x₀C) {n : GN} {ωc : ℝ} (hωc : ωc ≠ 0) {Y E : S ρ} (hxc : x₀C (c : ℂ) = (Y, (ωc : ℂ)))
+    (hx : Differentiable ℂ x₀C) {n : GN} {ωc : ℝ} (hωc : ωc ≠ 0) {Y E : S ρ}
     (hn : FieldNorms ρ 0 (c : ℂ) (tp c : ℂ) (ωc : ℂ) Y E n) (hfix : E = Phi ρ c (ωc : ℂ) Y E)
     {y1 w1 s R' dE gH ε₁ q K Wb Zb Pb Eb : ℝ}
     (hb : c + h * ((ϱ + ϱ⁻¹) / 2) < 1) (hlow : -(1 / (2 * (N₀ : ℝ) + 1)) < c - h * ((ϱ + ϱ⁻¹) / 2))
@@ -1486,6 +1485,54 @@ theorem cnums_ellipse {N₀ : ℕ} {ϱ c h : ℝ} (hϱ : 1 < ϱ) (hh : 0 < h) (h
     have h1 := res_bound (d₁ := 0) (dE := dE) (gH := gH) hc0 hal0 hb hk1 hωc (ω' := y.2) (ee' := e) (tt' := e / (1 - e)) (Y' := y.1) (E₁ := E)
       hn hy1 (by simp) (hee e he) (htt e he) (hmult e he y hy) (H := Hop ρ 0 c) (H' := HopT ρ N₀ e) hfixg (hdE e he) (hgH' e he) hgH0
     exact lt_of_le_of_lt h1 hres
+
+
+/-- **The six field norms of `hnum` on the ellipse** (`grow` with `H̃`): for every `e` of the ellipse, the fixed point `EfT` of `Φ̃` in the ball
+has `c, W, G, Y₁, Z₁, R₁` at most the program's `growOut` at `d`, whenever `step(d) ≤ d`. -/
+theorem ellipse_fields {N₀ : ℕ} {ϱ c h : ℝ} (hϱ : 1 < ϱ) (hh : 0 < h) (hc0 : 0 ≤ c) {x₀C : ℂ → S ρ × ℂ} {n : GN} {ωc : ℝ} (hωc : ωc ≠ 0)
+    {Y E : S ρ} (hn : FieldNorms ρ 0 (c : ℂ) (tp c : ℂ) (ωc : ℂ) Y E n) (hfix : E = Phi ρ c (ωc : ℂ) Y E)
+    {y1 w1 s R' dE gH ε₁ q d : ℝ} (hb : c + h * ((ϱ + ϱ⁻¹) / 2) < 1) (hs0 : 0 ≤ s) (hs : s < 1)
+    (hC : CNums N₀ (Ue ϱ c h) x₀C E ε₁ q R')
+    (hmY : ∀ e ∈ Ue ϱ c h, ‖(x₀C e).1 - Y‖ ≤ y1) (hmW : ∀ e ∈ Ue ϱ c h, ‖(x₀C e).2 - (ωc : ℂ)‖ ≤ w1) (hw1 : w1 ≤ s * |ωc|)
+    (hdE : ∀ e ∈ Ue ϱ c h, ‖HopT ρ N₀ e (Qof c (ωc : ℂ) Y E) - Hop ρ 0 c (Qof c (ωc : ℂ) Y E)‖ ≤ dE)
+    (hgH : ∀ e ∈ Ue ϱ c h, ‖HopT ρ N₀ e‖ ≤ gH) (hgH0 : 0 ≤ gH) (hd0 : 0 ≤ d)
+    (hstep : stepG ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) dE gH n d ≤ d) :
+    ∀ e ∈ Ue ϱ c h, ∃ (Y' : S ρ) (ω' : ℂ), x₀C e = (Y', ω') ∧
+      ‖cOf ρ (EfT ρ N₀ E ε₁ e (x₀C e))‖ ≤ (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).c ∧
+      ‖Wof ρ Y' (EfT ρ N₀ E ε₁ e (x₀C e))‖ ≤ (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).W ∧
+      ‖Gof ρ ω' Y' (EfT ρ N₀ E ε₁ e (x₀C e))‖ ≤ (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).G ∧
+      ‖Y1c e Y' (EfT ρ N₀ E ε₁ e (x₀C e))‖ ≤ (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).Y1 ∧
+      ‖Z1c e ω' Y' (EfT ρ N₀ E ε₁ e (x₀C e))‖ ≤ (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).Z1 ∧
+      ‖R1c e ω' Y' (EfT ρ N₀ E ε₁ e (x₀C e))‖ ≤ (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).R1 := by
+  intro e he
+  have hρ : 0 < ρ := Fact.out
+  set al := (ϱ + ϱ⁻¹) / 2 with hal
+  have hal0 : 0 ≤ h * al := mul_nonneg hh.le (by have : 0 < ϱ := by linarith
+                                                 positivity)
+  have hs1 : 0 < 1 - s := by linarith
+  have hk1 : 1 ≤ 1 / (1 - s) := by rw [le_div_iff₀ hs1]; linarith
+  have hee : ‖e - (c : ℂ)‖ ≤ h * al := norm_sub_of_mem_Ue hϱ hh he
+  have htt : ‖e / (1 - e) - (tp c : ℂ)‖ ≤ tp (c + h * al) - tp c := norm_tt_sub hal0 hb hee
+  have hωw : ‖(x₀C e).2 - (ωc : ℂ)‖ ≤ s * |ωc| := (hmW e he).trans hw1
+  have hmult : ∀ (g : S ρ) (p : Idx), ‖Alg.coef p (Bop ρ 0 (x₀C e).2 g) - Alg.coef p (Bop ρ 0 (ωc : ℂ) g)‖ ≤
+      (1 / (1 - s) - 1) * ‖Alg.coef p (Bop ρ 0 (ωc : ℂ) g)‖ := fun g p => bop_mult_near hωc hs hωw g p
+  have hgH' : ∀ (C : ℝ) (f : S ρ), Bd (uW ρ 0) C f → Bd (uW ρ 0) (gH * C) (HopT ρ N₀ e f) := fun C f hf => by
+    have := bd_iff_norm.1 hf
+    exact bd_iff_norm.2 (((HopT ρ N₀ e).le_opNorm f).trans ((mul_le_mul_of_nonneg_right (hgH e he) (norm_nonneg _)).trans
+      (mul_le_mul_of_nonneg_left this hgH0)))
+  have hR0 : dist (x₀C e) (x₀C e) < R' := by simpa using hC.R_pos
+  obtain ⟨hEB, hEfix⟩ := EfT_spec hC he hR0
+  have hmap := maps_ball hC he hR0
+  have hq1 : (((q.toNNReal : NNReal)) : ℝ) < 1 := by rw [Real.coe_toNNReal _ hC.q_nonneg]; exact hC.q_lt
+  have hlim : Tendsto (fun m : ℕ => (fun F => HopT ρ N₀ e (Qg (e / (1 - e) : ℂ) e (x₀C e).2 (x₀C e).1 F))^[m] E) atTop
+      (𝓝 (EfT ρ N₀ E ε₁ e (x₀C e))) :=
+    tendsto_iterate_of_lip hq1 (by exact hmap) (hC.lip e he (x₀C e) hR0) (mem_closedBall_self hC.ε_pos.le) hEB hEfix.symm
+  have hfixg : E = Hop ρ 0 c (Qg (tp c : ℂ) (c : ℂ) (ωc : ℂ) Y E) := hfix
+  have hres := (grow_bounds hρ le_rfl hc0 hal0 hb hk1 hωc (ω' := (x₀C e).2) (ee' := e) (tt' := e / (1 - e)) (Y' := (x₀C e).1)
+    (E' := EfT ρ N₀ E ε₁ e (x₀C e)) hn (bd_iff_norm.2 (hmY e he)) hee htt hmult
+    (H := Hop ρ 0 c) (H' := HopT ρ N₀ e) hfixg (bd_iff_norm.2 (hdE e he)) hgH' hd0 hstep hlim).2
+  refine ⟨(x₀C e).1, (x₀C e).2, rfl, bd_iff_norm.1 hres.hc, bd_iff_norm.1 hres.hW, bd_iff_norm.1 hres.hG, bd_iff_norm.1 hres.hY1,
+    bd_iff_norm.1 hres.hZ1, bd_iff_norm.1 hres.hR1⟩
 
 end Ellipse
 
