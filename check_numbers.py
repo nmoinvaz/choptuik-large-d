@@ -47,11 +47,25 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
 README_PARTS = ("METHODS.md", "LARGE_D.md", "SELECTION.md", "REPRODUCE.md")
 for _name in README_PARTS:
     DOCS[_name] = open(os.path.join(ROOT, _name), encoding="utf-8").read()
-DOCS["README.md"] = "\n".join([DOCS["README.md"]] + [DOCS[n] for n in README_PARTS])
+README_FILES = {n: DOCS[n] for n in ("README.md",) + README_PARTS}
+DOCS["README.md"] = "\n".join(README_FILES.values())
+
+# Quotes that stand in more than one of those files. Every file named must hold the quote, and a quote found twice that is
+# not listed fails, since an error in one copy would hide behind the other.
+README_TWICE = {
+    "| 4 | 3.445452402 | 0.37396072 |": ("README.md", "METHODS.md"),
+    "| 5 | 3.2217019446 | 0.413126936 |": ("README.md", "METHODS.md"),
+    "3.0324": ("README.md", "LARGE_D.md"),
+    "0.758/n": ("README.md", "LARGE_D.md"),
+    "0.999228": ("LARGE_D.md", "SELECTION.md"),
+}
 
 
 def quoted_in(doc, text):
-    return text in DOCS[doc]
+    if doc != "README.md":
+        return text in DOCS[doc]
+    found = tuple(n for n, s in README_FILES.items() if text in s)
+    return bool(found) and found == README_TWICE.get(text, found[:1])
 
 
 def chain_fit_rows():
@@ -5316,7 +5330,8 @@ def all_harmonics_proof(half_width=None):
 @check
 def readme_high_D(shift=0):
     """README's two tables of full solves from D = 100 to 100,000: Delta to 18 decimals with its error, and gamma to 18
-    decimals, against hp/data/delta_all.csv and gamma_all.csv. --selftest reruns it with every Delta moved by 2e-18"""
+    decimals, against hp/data/delta_all.csv and gamma_all.csv; its table from D = 4 to 50 against METHODS.md's.
+    --selftest reruns it with every Delta moved by 2e-18"""
     import csv
     import re
     from decimal import Decimal as Dc
@@ -5339,6 +5354,10 @@ def readme_high_D(shift=0):
         out.append((f"gamma({D}) past its tenth decimal", float(Dc(gamma[float(D.replace(",", ""))]["gamma"]).quantize(q18) - base),
                     float(Dc(g) - base), 1e-18, [("README.md", line)]))
     out.append(("rows of the table", len(table), 14, 1, []))
+    values = lambda s: {c[0]: c[1:] for c in (re.split(r" *\| *", x.strip("| ")) for x in s.split("| D | Δ | γ |\n|---|---|---|\n")[1].split("\n\n")[0].split("\n"))}  # noqa: E731
+    small, full = values(text), values(README_FILES["METHODS.md"])
+    out.append(("rows of the D = 4 to 50 table that are METHODS.md's, rounded",
+                sum(all(Dc(f).quantize(Dc(s)) == Dc(s) for s, f in zip(small[D], full[D])) for D in small), 5, 1, []))
     return out
 
 
