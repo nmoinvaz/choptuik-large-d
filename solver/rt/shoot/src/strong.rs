@@ -46,17 +46,34 @@ fn rsqrt<P: Precision<Native>>(a: P::Scalar) -> P::Scalar {
 /// the columns made orthonormal, by Gram-Schmidt twice
 fn orthonormal<P: Precision<Native>>(v: &mut Vecs<P>) {
     for _ in 0..2 {
-        for j in 0..v.len() {
-            let (head, tail) = v.split_at_mut(j + 1);
-            let q = &mut head[j];
+        gram_schmidt::<P>(v);
+    }
+}
+
+/// The first half, the second one without it, then the second: each column loses the ones before it one by one in their order, as in a
+/// loop over the columns, but in few parallel steps
+fn gram_schmidt<P: Precision<Native>>(v: &mut [Vec<P::Scalar>]) {
+    if v.len() < 2 {
+        for q in v {
             let s = rsqrt::<P>(dot::<P>(q, q));
             q.iter_mut().for_each(|x| *x = *x * s);
-            tail.par_iter_mut().for_each(|x| {
-                let c = dot::<P>(q, x);
-                add::<P>(x, -c, q);
-            });
         }
+        return;
     }
+    let (a, b) = v.split_at_mut(v.len() / 2);
+    gram_schmidt::<P>(a);
+    let without = |x: &mut Vec<P::Scalar>| {
+        for q in a.iter() {
+            let c = dot::<P>(q, x);
+            add::<P>(x, -c, q);
+        }
+    };
+    if a.len() * b.len() < 16 {
+        b.iter_mut().for_each(without);
+    } else {
+        b.par_iter_mut().for_each(without);
+    }
+    gram_schmidt::<P>(b);
 }
 
 /// x minus its components along the orthonormal columns
@@ -704,4 +721,48 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
         (x, done) = (y, true);
     }
     Ok((state(&x), done, theta.unwrap_or(0.0), f64::NAN, note))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// the halves of `gram_schmidt` against a loop over the columns, bit for bit, and against one that takes them in another order
+    #[test]
+    fn gram_schmidt_has_the_loops_bits() {
+        type P = Double;
+        let mut seed = 1u64;
+        let mut next = || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            of::<P>((seed >> 11) as f64 / (1u64 << 52) as f64 - 1.0)
+        };
+        let v: Vecs<P> = (0..37).map(|_| (0..90).map(|_| next()).collect()).collect();
+        let by_loop = |back: bool| {
+            let mut v = v.clone();
+            for j in 0..v.len() {
+                let order: Vec<usize> = if back { (0..j).rev().collect() } else { (0..j).collect() };
+                for i in order {
+                    let q = v[i].clone();
+                    let c = dot::<P>(&q, &v[j]);
+                    add::<P>(&mut v[j], -c, &q);
+                }
+                let s = rsqrt::<P>(dot::<P>(&v[j], &v[j]));
+                v[j].iter_mut().for_each(|x| *x = *x * s);
+            }
+            v
+        };
+        let bits = |v: &Vecs<P>| v.iter().flatten().map(|x| (x.hi.to_bits(), x.lo.to_bits())).collect::<Vec<_>>();
+        let mut got = v.clone();
+        gram_schmidt::<P>(&mut got);
+        assert_eq!(bits(&got), bits(&by_loop(false)));
+        assert_ne!(bits(&got), bits(&by_loop(true)));
+        orthonormal::<P>(&mut got);
+        for (i, a) in got.iter().enumerate() {
+            for (j, b) in got.iter().enumerate() {
+                assert!((hi::<P>(dot::<P>(a, b)) - f64::from(i == j)).abs() < 1e-30);
+            }
+        }
+    }
 }
