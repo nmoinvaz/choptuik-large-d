@@ -17,7 +17,8 @@ N → k from above and C(N) (N − k − 1) → −R_(k+1)/2 as N → (k + 1) fr
 * `NormalFormData n C k₀`: **the one named hypothesis.** For every whole k ≥ k₀: C is continuous on (k, k + 1), and near
   k it has step 3's form C(N) = ξ₀^(−N) η(N) − ρ(N) ξ₀^(k−N)/(2 (k − N)), η bounded, ρ continuous at k with ρ(k) = −R_k.
   It stands for the analytic coordinates at the node (Poincaré's theorem for N not whole, Dulac's with a parameter near
-  a whole N, step 2 and 3) and for the continuity of C in N; none of it is proved in Lean. `limit_of_rep` and
+  a whole N, step 2 and 3) and for the continuity of C in N. `normalFormData_Cc` (`DSS/EchoFreePole.lean`) proves it for
+  the center's constant, by a comparison curve in place of those coordinates. `limit_of_rep` and
   `normalForm_of_data` derive `NormalForm` from it.
 * `Cmodel`, `Cmodel_data`: C(N) = −R_k/(2 (N − k)) + R_(k+1)/(2 (k + 1 − N)) on (k, k + 1) satisfies `NormalFormData` for
   every n and k₀ (the hypothesis is not empty; it is the shape of step 3, not the center's constant).
@@ -133,7 +134,8 @@ C(N) = ξ₀^(−N) η(N) − ρ(N) ξ₀^(k − N) / (2 (k − N)),
 with ξ₀ > 0 fixed (where the center's curve crosses), η bounded near k (the center's curve at ξ₀), and ρ continuous at k
 with ρ(k) = −R_k (the resonant coefficient of the normal form ξ′ = 2ξ, η′ = 2Nη + ρ(N) ξ^k, step 3 and (S7)). It stands for
 the analytic coordinates at the node (Poincaré's theorem for N not whole, Dulac's with a parameter near whole N) and for
-the continuity of C between integers; none of it is proved in Lean. `normalForm_of_data` derives `NormalForm` from it. -/
+the continuity of C between integers. `DSS/EchoFreePole.lean` proves it for the center's constant (`normalFormData_Cc`). `normalForm_of_data`
+derives `NormalForm` from it. -/
 structure NormalFormData (n : ℝ) (C : ℝ → ℝ) (k₀ : ℕ) : Prop where
   cont : ∀ k : ℕ, k₀ ≤ k → ContinuousOn C (Ioo (k : ℝ) (k + 1))
   rep : ∀ k : ℕ, k₀ ≤ k → ∃ (ξ₀ M : ℝ) (η ρ : ℝ → ℝ), 0 < ξ₀ ∧ ContinuousAt ρ k ∧ ρ k = -(Rk n k) ∧

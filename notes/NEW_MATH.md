@@ -81,6 +81,13 @@ field equations are the plane system (S1, S3)
 step 3 had a gap, closed above as it proposed; its own code finds the same r at D 4, 5 and 7. Nobody outside this
 project has read it. *Prior tools:* Poincaré's and Dulac's normal forms at a node.
 
+*In Lean* ([FORMAL.md](../proof/FORMAL.md) rows 55 to 57, 67 to 69 and 85 to 87): steps 1 to 4 for the curve in the
+plane (w, ψ). For real n with 1 < n < 4 and whole k ≥ 2 with k > 2/(4 − n), the center's constant C(N) is continuous
+between whole numbers, C(N)(N − k) → −R_k/2, and it has a zero in every (k, k + 1) (`echoFree_zeros_center`). The Lean
+proof uses no normal form: near a whole k it compares the center's curve with Σ_(i<k) a_i w^i + a_k (w^k − w^N). Still
+by hand: that the curve gives a solution in x, smooth at the cone, its continuation past the cone, and that the
+equations are the field equations.
+
 ### Theorem 2: each integer D from 4 to 34
 
 **Theorem.** Let D be an integer, 4 ≤ D ≤ 34. For every large integer k there is a smooth solution without an echo with

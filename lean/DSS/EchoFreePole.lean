@@ -2,7 +2,7 @@ import Mathlib
 import DSS.EchoFreeUnif
 
 /-!
-# Theorem 1, step 3: the pole of C(N) at a whole k (proof/FORMAL.md row 86; #1329)
+# Theorem 1, step 3: the pole of C(N) at a whole k (proof/FORMAL.md rows 86 and 87; #1329)
 
 Near a whole k ≥ 2 the slow series' coefficient a_k = R_k(N)/(2 (N − k)) is large, and its radius `slowRho` shrinks, so the deviation of
 `DSS/EchoFreeUnif.lean` is not uniform in N. Here the center's plane curve ψ_c is compared with the reference curve
