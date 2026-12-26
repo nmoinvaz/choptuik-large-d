@@ -6,8 +6,9 @@
                                                   [--split=52 --Mlow=49,57 --Jlow=210,250]
     six_nodes.py direct OUT CSV D... --seeds=DIR[,DIR] [--M=41,49] [--J=170,210] [--a=0.03]           the D as written, rows of kind direct
     six_nodes.py low OUT CSV D... --from=D,D,D [--M=41,49] [--J=170] [--a=0.05] [--da=0.002] [--mstep=D,D]    below the lowest node, one D after another
+    six_nodes.py rise OUT CSV D --from=D,D,D --J=J --a=A [--M=57,65]   one row of kind low at an a given by hand
     six_nodes.py mstep OUT CSV D...                                   the step in M of low rows that have none
-    six_nodes.py lowcheck CSV [--mutate=point]                                                        each low point against the three before it
+    six_nodes.py lowcheck CSV [--mutate=point|inside]                                                   each low point against the three before it
 low starts each D from OUT/start/low_D<D>.txt where there is one (a solve made by hand at a D between), else from the quadratic in x through the three
 states nearest in x, each with its coefficients as they are at its own a, first those in OUT/states of the three D of --from.  A row of kind low is
 solved at (M1, J) and (M1, J + 40) at a + da and then at a, where a is --a or the a of the D before.  The a with the smaller J step is kept, J goes up by
@@ -16,7 +17,9 @@ difference of the two Delta at that J
 go to low_six_a.csv beside CSV (--da=0: one a, no second file).  An M step above 1e-7 moves the next D up by 8 in both M.  low stops, exit 1, where
 omega or the first coefficient misses the start by more than 0.4%, the J step stays above 1e-9 at J + 400 or after 3 h, or Delta misses the polynomial
 through the six points above by more than 2e-4.  --J=last starts from the J of the lowest D done, --J=back from 40 below it, --J=next from that J plus its rise over the D before, less 40.  lowcheck predicts Delta of each low row from the three rows
-before it (quadratic in x) and exits 1 above 5e-3, or above 2e-4 from the six rows above it; --mutate=point moves the last low row by 0.02 and must exit 1.
+before it (quadratic in x) and exits 1 above 5e-3, or above 2e-4 from the six rows above it; it also leaves each low row with a row below it out once
+and exits 1 where the six nearest rows miss it by more than 1e-6.  --mutate=point moves the last low row by 0.02 and --mutate=inside a middle one by 1e-5;
+both must exit 1.
 --seeds hold M 17 states s6_D<D>_M17_J*.txt; each start is the cubic in x through the four nearest of them.  precision appends to OUT/precision.csv.
 nodes solves D_j = 2 + 2 (Dlow - 2)/(1 + cos(pi j/(count - 1))), the last of which is D = infinity, then the held-out D, each at (M1, J1), (M2, J1)
 and (M2, J2), with --Mlow and --Jlow for the D below --split, and appends to CSV: Delta is that of (M2, J2), M_step and J_step the size of the
@@ -28,7 +31,9 @@ The table solver/inner_conv/data/nodes_six.csv is written from solver/inner_conv
 with the built ladder_newton_n at OUT/bin/ladder_newton_e, then by direct at D 71.8419711486, 62.9734504976 and 200 and by low
 (--from=46,47.2252,48.8216 --J=250 --a=0.03 --da=0 --mstep=40) at D 40 42 38, and (--from=46,47.2252,48.8216 --mstep=34,26,22) at
 D 34 31 28 26, with --J=250 --mstep=22 at D 24 22 (both also write data/low_six_a.csv), by mstep at D 31, with --J=last --M=49,57 --mstep=20 at D 20
-(with OUT/start/low_D20.txt, the same D at M 41, J 290), with --J=back --da=0.001 --M=49,57 and --mstep at every D from D 19 to 15, and with --J=next --da=0.002 --M=49,57 below."""
+(with OUT/start/low_D20.txt, the same D at M 41, J 290), with --J=back --da=0.001 --M=49,57 and --mstep at every D from D 19 to 15, and with --J=next --da=0.002 --M=49,57 at D 14.
+rise solves D at (M1, J) and (M1, J2) with J2 at least 15 % of J2 above J, goes on the same way while the J step is above 1e-8, then solves the upper J at
+a - 0.002 and at M2.  Its J step and M step are both at a.  It exits 1 and writes no row where a step is above 1e-6.  It was run at D 13 and below."""
 import csv
 import glob
 import math
@@ -288,6 +293,10 @@ def lowcheck(path, mutate):
     if mutate == "point":
         lows[-1]["Delta"] = repr(float(lows[-1]["Delta"]) + 0.02)
         print(f"mutated: low D {lows[-1]['D']} moved by 0.02")
+    if mutate == "inside":
+        r = sorted(lows, key=lambda r: float(r["D"]))[len(lows) // 2]
+        r["Delta"] = repr(float(r["Delta"]) + 1e-5)
+        print(f"mutated: low D {r['D']} moved by 1e-5")
     nodes_of = [r for r in rows if r["kind"] == "node" and r["D"] != "inf"]
     nodes = sorted(nodes_of, key=lambda r: float(r["D"]))[:3]
     seq = nodes[::-1] + sorted(lows, key=lambda r: -float(r["D"]))
@@ -304,8 +313,71 @@ def lowcheck(path, mutate):
         if miss is None: continue
         bad += abs(miss) > 2e-4
         print(f"D {r['D']}: from the six above {miss:+.1e}{'  FAILS' if abs(miss) > 2e-4 else ''}")
+    pts = {float(r["D"]): float(r["Delta"]) for r in nodes_of + lows}
+    for D in sorted((float(r["D"]) for r in lows), reverse=True):               # each low point left out once
+        near = sorted((v for v in pts if v != D), key=lambda v: abs(S.x_of(v) - S.x_of(D)))[:6]
+        if min(near) > D: continue
+        X, x = {v: S.x_of(v) for v in near}, S.x_of(D)
+        miss = pts[D] - sum(pts[u] * math.prod((x - X[v]) / (X[u] - X[v]) for v in near if v != u) for u in near)
+        bad += abs(miss) > 1e-6
+        print(f"D {D:g}: left out, from the six nearest {miss:+.1e}{'  FAILS' if abs(miss) > 1e-6 else ''}")
     print(f"{len(seq) - 3} low points, {bad} misses above the bounds")
     return int(bad > 0 or len(seq) == 3)
+
+
+def wider(J):
+    """the next J, at least 15 % of itself above J, in steps of 40"""
+    return J + 40 * math.ceil((J / 0.85 - J) / 40)
+
+
+def rise(out, path, D, first, Ms, J0, a):
+    """one row of kind low at an a given by hand: J0 and wider(J0), then the a 0.002 below and Ms[1] at the upper J"""
+    known = [(S.x_of(D), state(out, D)) for D in first]
+    with open(path) as f: rows = list(csv.DictReader(f))
+    if any(r["D"] == D and r["kind"] == "low" for r in rows): return 0
+    known += [(S.x_of(r["D"]), state(out, r["D"])) for r in rows if r["kind"] == "low"]
+    start, recs = predict(out, known, D, Ms[0], J0, a), []
+
+    def solve(M, J, av, guess):
+        r = S.solve(out, D, M, J, av, guess)
+        if not r["path"]:
+            print(f"D {D} M {M} J {J} a {av:g}: no solve, exit {r['exit']}", flush=True)
+            sys.exit(1)
+        recs.append(r)
+        print(f"D {D} M {M} J {J} a {av:g}: Delta {r['Delta']:.14f}  A {r['A']:.9f}  {r['seconds']:.0f} s"
+              + (f"  change {change(r, recs[-2]):+.2e}" if len(recs) > 1 else ""), flush=True)
+        return r
+
+    low_J = solve(Ms[0], J0, a, start)
+    miss = float(abs(low_J["omega"] - start[0]) / low_J["omega"])
+    print(f"D {D}: miss of the start {miss:.1e}", flush=True)
+    if miss > 0.004:
+        os.replace(low_J["path"], low_J["path"] + ".rejected")
+        return 1
+    while True:
+        J = wider(int(low_J["J"]))
+        up = solve(Ms[0], J, a, S.load(low_J["path"], Ms[0], J, a))
+        dJ = change(up, low_J)
+        if abs(dJ) <= 1e-8: break
+        if J > J0 + 700:
+            print(f"D {D}: J step {abs(dJ):.1e} still above 1e-8 at J {J}", flush=True)
+            return 1
+        low_J = up
+    other_a = round(a - 0.002, 6)
+    other = solve(Ms[0], J, other_a, S.load(up["path"], Ms[0], J, other_a))
+    diff = change(up, other)
+    last = solve(Ms[1], J, a, S.load(up["path"], Ms[1], J, a))
+    dM = abs(change(last, up))
+    miss6 = six_miss(rows, D, last["Delta"])
+    print(f"D {D}: J step {abs(dJ):.1e} from J {low_J['J']} to {J}, M step {dM:.1e}, a difference {diff:+.1e}"
+          + ("" if miss6 is None else f", miss of the polynomial through the six points above {miss6:+.1e}"), flush=True)
+    if abs(dJ) > 1e-6 or dM > 1e-6 or (miss6 is not None and abs(miss6) > 2e-4): return 1
+    add(path, NODE_HEAD, [6, D, "low", f"{last['Delta']:.14f}", Ms[1], J, f"{a:g}", f"{dM:.1e}", f"{abs(dJ):.1e}",
+                          f"{sum(r['seconds'] for r in recs):.0f}"])
+    add(os.path.join(os.path.dirname(path), "low_six_a.csv"), A_HEAD, [6, D, f"{a:g}", f"{abs(dJ):.1e}", f"{other_a:g}", "", J, f"{diff:+.1e}"])
+    for r in recs:
+        if r is not last and os.path.exists(r["path"]): os.remove(r["path"])
+    return 0
 
 
 if __name__ == "__main__":
@@ -326,6 +398,8 @@ if __name__ == "__main__":
     elif args[0] == "low":
         sys.exit(low(os.path.abspath(args[1]), args[2], args[3:], kw["from"].split(","), ints("M", "41,49"), kw.get("J") if kw.get("J") in ("last", "back", "next") else int(kw.get("J", 170)),
                      float(kw.get("a", 0.05)), float(kw.get("da", 0.002)), kw.get("mstep", "").split(",")))
+    elif args[0] == "rise":
+        sys.exit(rise(os.path.abspath(args[1]), args[2], args[3], kw["from"].split(","), ints("M", "57,65"), int(kw["J"]), a))
     elif args[0] == "mstep":
         sys.exit(more_m(os.path.abspath(args[1]), args[2], args[3:]))
     elif args[0] == "lowcheck":
