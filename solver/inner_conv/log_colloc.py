@@ -11,6 +11,7 @@ point: at the center they are regular, and at uend all characteristics leave.  A
 All arithmetic is in double-double (multidouble's Python package): the linear system has singular values far below 1e-16.
 
     log_colloc.py solve STATE[,STATE...] D M:N:UEND:U0[:BEND] ... [--out=PREFIX] [--it=8] [--tol=1e-9] [--show] [--rank=N] [--full] [--mutate=kinetic]
+    log_colloc.py walk OUT D,D,... STATE.npz,... M N [--aim=1e-8] [--dN=12] [--order=4] [--uend=1.3] [--bend=1] [--center=0.054]
     log_colloc.py check STATE_AT_D12 [--mutate=jac]
 STATE is a file of ladder_newton_n or an npz of this program; several npz are extrapolated in 1/(D - 2).  Each M:N:UEND:U0:BEND (harmonics, degree in the
 radius, outer end, scale of the logarithm, see Log) starts from the one before.  A solve stops with a message when the rank of the shift is too small
@@ -294,32 +295,70 @@ def check(path, mutate):
 
 
 def predict(s, paths):
-    """the polynomial in 1/(D - 2) through the states of the paths, taken to this D on this grid"""
-    mp.mp.dps = 50; X = [1 / (mp.mpf(str(np.load(p)["D"])) - 2) for p in paths]; x = 1 / (mp.mpf(s.D) - 2); r = DD(np.zeros(s.size + 1))
-    for i, p in enumerate(paths): r = r + start(s, p) * dd([mp.fprod((x - b) / (X[i] - b) for j, b in enumerate(X) if j != i)])
+    """the polynomial in 1/(D - 2) through the states of the paths, taken to this D point by point of the grid, each state on its own scale u0"""
+    mp.mp.dps = 50; Q = [np.load(p) for p in paths]; X = [1 / (mp.mpf(str(q["D"])) - 2) for q in Q]; x = 1 / (mp.mpf(s.D) - 2); r = DD(np.zeros(s.size + 1))
+    for i, (p, q) in enumerate(zip(paths, Q)): r = r + start(Log(str(q["D"]), s.M, s.N, s.uend, str(q["u0"]), s.bend), p) * dd([mp.fprod((x - b) / (X[i] - b) for j, b in enumerate(X) if j != i)])
     return r
 
 
+def one(D, spec, path, out, kw, last=None):
+    """one solve at M:N:UEND:U0:BEND from a state or the prediction from several; prints and logs it.  Returns (its record, its path) or None"""
+    M, N, ue, u0, bend = (spec.split(":") + ["0"])[:5]; t = time.time(); s = Log(D, int(M), int(N), ue, u0, bend, mutate=kw.get("mutate")); x = predict(s, path) if isinstance(path, list) else start(s, path); d0 = s.period(x)
+    try: x = s.newton(x, int(kw.get("it", 8)), float(kw.get("tol", 1e-9)), show="show" in kw, rank=0 if "full" in kw else int(kw["rank"]) if "rank" in kw else None)
+    except Weak as e: print(f"D {D} {spec}: STOPPED, {e}", flush=True); return None
+    tl = tails(s, x); q = exp(s.C @ s.unpack(x)[2][:, None]).h; ok = s.step < 1e-6; d = s.period(x); sec = time.time() - t; big = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1 if sys.platform == "darwin" else 1 / 1024) / 1e9
+    rec = dict(D=D, M=s.M, N=s.N, uend=ue, u0=u0, bend=bend, Delta=f"{d:.13f}", moved=d - d0, change=None if last is None else d - last, newton_step=s.step, steps=s.count, cone=[round(float(q.min()), 5), round(float(q.max()), 5), round(float(q.mean()), 5)],
+               scale=float(np.exp(s.unpack(x)[2].h[0])), tail_N=float(tl[0]), tail_M=float(tl[1]), seconds=round(sec, 1), GB=round(big, 2), unknowns=s.size + 1, ok=ok, info=linear.info, utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()))
+    print(f"D {D} M {M} N {N} uend {ue} u0 {u0} bend {bend}: Delta {d:.13f}{'' if ok else ' NOT SOLVED'}  start off by {d0 - d:+.1e}  {'' if last is None else f'change {d - last:+.1e}'}  {s.count} steps, last {s.step:.0e}  tails N {tl[0]:.0e} M {tl[1]:.0e}  "
+          f"cone {q.min():.3f} to {q.max():.3f}  {sec:.0f} s, {big:.1f} GB  {linear.info}", flush=True)
+    path = f"{out}_D{D}_M{M}_N{N}_{ue}_{u0}_{bend}.npz"; rec["state"] = os.path.basename(path)
+    if out:
+        with open(f"{out}.jsonl", "a") as f: f.write(json.dumps(rec) + "\n")
+    if not ok: return None
+    if out: s.save(path, x)
+    return rec, path
+
+
 def solve(D, specs, first, out, kw):
-    """one solve for each M:N:UEND:U0, each from the last one's state; a json line for each"""
-    path = first; last = None
+    """one solve for each spec, each from the last one's state"""
+    last = None
     for spec in specs:
-        M, N, ue, u0, bend = (spec.split(":") + ["0"])[:5]; t = time.time(); s = Log(D, int(M), int(N), ue, u0, bend, mutate=kw.get("mutate")); x = predict(s, path) if isinstance(path, list) else start(s, path); d0 = s.period(x)
-        try: x = s.newton(x, int(kw.get("it", 8)), float(kw.get("tol", 1e-9)), show="show" in kw, rank=0 if "full" in kw else int(kw["rank"]) if "rank" in kw else None)
-        except Weak as e: print(f"D {D} {spec}: STOPPED, {e}", flush=True); return 1
-        tl = tails(s, x); q = exp(s.C @ s.unpack(x)[2][:, None]).h; ok = s.step < 1e-6; d = s.period(x); sec = time.time() - t; big = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1 if sys.platform == "darwin" else 1 / 1024) / 1e9
-        rec = dict(D=D, M=s.M, N=s.N, uend=ue, u0=u0, bend=bend, Delta=f"{d:.13f}", moved=d - d0, change=None if last is None else d - last, newton_step=s.step, steps=s.count, cone=[round(float(q.min()), 5), round(float(q.max()), 5), round(float(q.mean()), 5)],
-                   tail_N=float(tl[0]), tail_M=float(tl[1]), seconds=round(sec, 1), GB=round(big, 2), unknowns=s.size + 1, ok=ok, info=linear.info, utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()))
-        print(f"D {D} M {M} N {N} uend {ue} u0 {u0} bend {bend}: Delta {d:.13f}{'' if ok else ' NOT SOLVED'}  start off by {d0 - d:+.1e}  {'' if last is None else f'change {d - last:+.1e}'}  {s.count} steps, last {s.step:.0e}  tails N {tl[0]:.0e} M {tl[1]:.0e}  cone {q.min():.3f} to {q.max():.3f}  {sec:.0f} s, {big:.1f} GB  {linear.info}", flush=True)
-        if out:
-            with open(f"{out}.jsonl", "a") as f: f.write(json.dumps(rec) + "\n")
-        if not ok: return 1
-        last = d
-        if out: path = f"{out}_D{D}_M{M}_N{N}_{ue}_{u0}_{bend}.npz"; s.save(path, x)
+        r = one(D, spec, first, out, kw, last)
+        if r is None: return 1
+        last = float(r[0]["Delta"])
+        if out: first = r[1]
+    return 0
+
+
+def walk(out, Ds, known, M, N, kw):
+    """down in D: each start is the polynomial through the nearest solved states, then 8 more harmonics and dN more points until both changes are below aim"""
+    ue, bend, center, order, dN, aim = kw.get("uend", "1.3"), kw.get("bend", "1"), float(kw.get("center", 0.054)), int(kw.get("order", 4)), int(kw.get("dN", 12)), float(kw.get("aim", 1e-8)); have = []
+    for p in known: q = np.load(p); have.append((float(q["D"]), p, float(np.exp(q["h"][-1 - 2 * ((int(q["M"]) + 1) // 2) - 1]))))
+    for D in Ds:
+        near = sorted(have, key=lambda v: abs(1 / (v[0] - 2) - 1 / (float(D) - 2)))[:order]; X = [1 / (v[0] - 2) for v in near]; x = 1 / (float(D) - 2)
+        scale = np.exp(sum(np.log(v[2]) * np.prod([(x - b) / (a - b) for b in X if b != a]) for v, a in zip(near, X))); u0 = f"{center / scale:.3g}"; run = lambda M, N, path, last=None: one(D, f"{M}:{N}:{ue}:{u0}:{bend}", path, out, kw, last)
+        t = time.time(); r = run(M, N, [v[1] for v in near])
+        if r is None: print(f"walk ends at D {D}", flush=True); return 1
+        off = -r[0]["moved"]; sm = sn = None
+        for k in range(int(kw.get("tries", 6))):
+            if sm is None or abs(sm) > aim:
+                new = run(M + 8, N, r[1], float(r[0]["Delta"])); 
+                if new is None: return 1
+                sm = float(new[0]["Delta"]) - float(r[0]["Delta"]); M += 8; r = new
+            if sn is None or abs(sn) > aim:
+                new = run(M, N + dN, r[1], float(r[0]["Delta"]))
+                if new is None: return 1
+                sn = float(new[0]["Delta"]) - float(r[0]["Delta"]); N += dN; r = new
+            if abs(sm) <= aim and abs(sn) <= aim: break
+        row = dict(D=D, Delta=r[0]["Delta"], M=M, N=N, M_step=sm, N_step=sn, start_off=off, seconds_last=r[0]["seconds"], seconds_all=round(time.time() - t, 1), GB=r[0]["GB"], cone=r[0]["cone"], tail_M=r[0]["tail_M"], tail_N=r[0]["tail_N"], u0=u0, bend=bend, uend=ue, state=r[0]["state"], utc=r[0]["utc"])
+        print("POINT", json.dumps(row), flush=True)
+        with open(f"{out}_points.jsonl", "a") as f: f.write(json.dumps(row) + "\n")
+        have.append((float(D), r[1], r[0]["scale"])); M, N = (M - 8 if abs(sm) < 0.1 * aim else M), (N - dN if abs(sn) < 0.1 * aim else N)
     return 0
 
 
 if __name__ == "__main__":
     kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[2:] if v.startswith("--")); a = [v for v in sys.argv[2:] if not v.startswith("--")]
     if sys.argv[1] == "check": sys.exit(0 if check(a[0], kw.get("mutate")) else 1)
+    if sys.argv[1] == "walk": sys.exit(walk(a[0], a[1].split(","), a[2].split(","), int(a[3]), int(a[4]), kw))
     first = a[0].split(","); sys.exit(solve(a[1], a[2:], first if len(first) > 1 else first[0], kw.get("out"), kw))
