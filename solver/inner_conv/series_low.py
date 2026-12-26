@@ -3,7 +3,7 @@
 
     series_low.py walk OUT SOL D... --seed=DIR      solve at each D in turn (D as written is the D solved, at most six digits)
     series_low.py table OUT... --write=CSV          the points that count, from each OUT/walk.jsonl; exit 1 if a check fails
-        [--main=CSV] [--mutate=jump|main|step]
+        [--main=CSV] [--mutate=jump|main|step|state]
 
 At each D three solves: (M 33, J), (M 41, J) and (M 41, J + 40), at a = --a (0.08).  J starts at --J (170) and goes up by 40 when the last J step is
 above 1e-8.  Each solve starts from the polynomial in x = 1/(D - 2) through the last four solved states of its own level; the first points start
@@ -13,8 +13,8 @@ the step in x is then halved.  OUT/threads, if present, gives the solver's threa
 A point counts in the table when (1) the M step and the J step each move Delta by less than 1e-6, (2) the cubic in x through the four nearest other
 points of its solution meets its Delta to 1e-3 (at the two ends the check is one-sided and the limit 1e-2), and (3) where --main has a solved value of
 this solution at the same D, the two agree to 1e-5.  Columns are those of hp/data/points_series.csv: Delta at (M 41, J + 40), error the larger of
-the two steps, constraint the largest residual of conv_v.py's equations on that state (code that shares nothing with the solver), seconds of the
-last solve."""
+the two steps, constraint the largest residual of conv_v.py's equations on that state over the powers below 30 (code that shares nothing with the
+solver; above those float64 cancellation swamps it; limit 1e-8), seconds of the last solve."""
 import csv
 import glob
 import json
@@ -143,11 +143,13 @@ def walk(out, sol, Ds, seed, a, J):
         J = J_next
 
 
-def constraint(rec):
-    """the largest residual of conv_v.py's equations on the point's last state"""
+def constraint(rec, mutate):
+    """the largest residual of conv_v.py's equations on the point's last state, over the powers below 30: at higher powers float64 cancels"""
     M, J, a, w, Y, Z = L.read(rec["last"])
-    s = ConvV(M, J, a, x_of(rec["D"]))
-    return float(np.abs(s.res(s.pack(L.turn(Y, np.pi / 2), L.turn(Z, np.pi / 2), w))).max())
+    if mutate == "state": Y[3, 0] *= 1 + 1e-6
+    s = ConvV(M, 30, a, x_of(rec["D"]))
+    r = s.res(s.pack(L.turn(Y[:31], np.pi / 2), L.turn(Z[:31], np.pi / 2), w))[:-1]
+    return float(np.abs(r).reshape(2, 31, s.K, 2)[:, :30].max())
 
 
 def table(outs, write, main, mutate):
@@ -187,8 +189,8 @@ def table(outs, write, main, mutate):
             diff = min((values[sol, D] - v for v in ref[sol, Decimal(D)]), key=abs)
             agree = f"  main {diff:+.1e}"
             if not abs(diff) < 1e-5: bad.append("main")
-        res = constraint(r)
-        if not res < 1e-10: bad.append("constraint")
+        res = constraint(r, mutate)
+        if not res < 1e-8: bad.append("constraint")
         print(f"solution {sol} D {D}: Delta {values[sol, D]:.12f}  M {r['M_step']:+.1e}  J {r['J_step']:+.1e}  leave-one-out {cont:+.1e}{'' if inside else ' (end)'}{agree}"
               f"  constraint {res:.1e}{'  FAILS ' + ','.join(bad) if bad else ''}", flush=True)
         if bad: failed.append((sol, D, bad))
