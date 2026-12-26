@@ -1139,9 +1139,9 @@ if __name__ == "__main__":
         # the two parts apart (`across`): below A = 7.03 the tail's part leads, above it the other one
         T = [list(map(float, r.values())) for r in csv.DictReader(open(f"{HERE}/data/ladder_law_two_parts.csv"))]
         size = lambda k, w: w * w * reE(k) * (0.8 if mut == "action" else 1) + np.pi * w / 2
-        lo = np.array([r[6] for r in T if r[3] < 7])
+        lo = np.array([(r[7] + 0.5) % 1 - 0.5 for r in T if r[3] < 7])
         hi = np.array([(size(r[4], r[0]), r[6]) for r in T if r[3] > 7.1])
-        ok("spread of ln|g/tail| where the tail leads", np.ptp(lo), 2)
+        ok("turns of g/tail where the tail leads", abs(lo).max(), 0.1)
         ok(
             "slope of ln|g/tail| against the size condition where the other part leads, less 1",
             abs(np.polyfit(*hi.T, 1)[0] - 1),
