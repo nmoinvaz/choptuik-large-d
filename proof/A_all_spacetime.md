@@ -114,8 +114,8 @@ The cone itself, from the cone ODE with these fields (`data/cone_curve.csv`, ρ 
 u_h ≈ 0.0041. The D = ∞ series has radius 0.069 (`data/conv_solutions.csv`). The method does not reach D = 4: the
 nearest singularities lie at |u| = 0.09 to 0.10 ([CONVERGENT_SERIES.md](../notes/CONVERGENT_SERIES.md) 3) and u_h ≈ e c²
 is above 0.5 for n = 2. The theorem below is for the D where (H) holds: every real D ≥ 200 ([A_all.md](A_all.md) 7),
-where n ≥ 198 is far above the n of the table. Below D = 200 no certificate exists, and the table's n gives D ≳ 39 for
-e c_max² < ρ and D ≳ 62 for e‖c‖² < ρ.
+where e m² ≤ 0.011661 < ρ is certified ([A_finite_D.md](A_finite_D.md) 6). Below D = 200 no certificate exists, and
+the table's n gives D ≳ 39 for e c_max² < ρ and D ≳ 62 for e‖c‖² < ρ.
 
 ## 4. Beyond u = ρ
 
