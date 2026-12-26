@@ -200,7 +200,10 @@ def kernel():
         src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mode_hlu_dd.cpp")
         cxx = os.environ.get("CXX") or shutil.which("g++") or shutil.which("clang++")
         if not cxx: raise SystemExit("mode_hlu_dd.cpp needs a C++ compiler: set CXX")
-        flags = ["-O3", "-march=native", "-ffp-contract=off", "-fno-math-errno", "-fno-trapping-math", "-shared"] + (["-static"] if os.name == "nt" else ["-fPIC"])
+        flags = ["-O3", "-march=native", "-ffp-contract=off", "-fno-math-errno", "-fno-trapping-math", "-shared"]
+        flags += ["-static"] if os.name == "nt" else ["-fPIC"]
+        if os.name == "nt" and b"clang" not in subprocess.run([cxx, "--version"], capture_output=True, check=True).stdout:
+            flags += ["-Wa,-muse-unaligned-vector-move"]    # MinGW aligns the stack to 16 bytes: a spilled AVX register stored aligned faults (GCC bug 54412)
         tag = hashlib.sha256(open(src, "rb").read() + " ".join([cxx] + flags).encode()).hexdigest()[:16]
         path = os.path.join(tempfile.gettempdir(), f"mode_hlu_dd_{tag}.{'dll' if os.name == 'nt' else 'so'}")
         if not os.path.exists(path):
