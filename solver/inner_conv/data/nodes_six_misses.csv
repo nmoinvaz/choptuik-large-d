@@ -1,0 +1,89 @@
+solution,check,D,Delta_ref,Delta_poly,miss,row_error,limit,passes,source
+6,held,300,1.28396623728351,1.28396623728351,+1.78e-15,,1.0e-07,yes,nodes_six.csv
+6,held,100,1.51334260886769,1.51334260886769,-4.00e-15,,1.0e-07,yes,nodes_six.csv
+6,held,50,1.86755370986224,1.86755370986228,+3.73e-14,,1.0e-07,yes,nodes_six.csv
+6,direct,71.8419711486,1.65019605123034,1.65019605123033,-7.99e-15,,1.0e-07,yes,nodes_six.csv
+6,direct,62.9734504976,1.71951917494965,1.71951917494966,+1.13e-14,,1.0e-07,yes,nodes_six.csv
+6,direct,200,1.34111419952428,1.34111419952428,-2.22e-16,,1.0e-07,yes,nodes_six.csv
+6,table,46,1.93109582268965,1.93109584387984,+2.12e-08,1.1e-03,1.1e-02,yes,raw I1326-owntails-fleet/dh170/s6_48/D46
+6,table,50,1.86755368028230,1.86755370986228,+2.96e-08,,1.0e-06,yes,own-tail solves (I1326-ladder)
+6,table,59,1.75762481334696,1.75762483132938,+1.80e-08,,1.0e-06,yes,own-tail solves (I1326-ladder)
+6,table,59.00000001,1.75762481324432,1.75762483122673,+1.80e-08,,1.0e-06,yes,"march at M 48, win2 (ladder_8up_march.csv)"
+6,table,59.00100001,1.75761454883146,1.75761456693766,+1.81e-08,,1.0e-06,yes,"march at M 48, win2 (ladder_8up_march.csv)"
+6,table,59.00500001,1.75757349481822,1.75757351341646,+1.86e-08,,1.0e-06,yes,"march at M 48, win2 (ladder_8up_march.csv)"
+6,table,59.0085905624,1.75753664812850,1.75753666716453,+1.90e-08,,1.0e-06,yes,"march at M 48, win2 (ladder_8up_march.csv)"
+6,table,59.0229527722,1.75738930824797,1.75738932899310,+2.07e-08,,1.0e-06,yes,"march at M 48, win2 (ladder_8up_march.csv)"
+6,table,59.0804016111,1.75680069776879,1.75680072471547,+2.69e-08,,1.0e-06,yes,"march at M 48, win2 (ladder_8up_march.csv)"
+6,table,59.3101969668,1.75445817624320,1.75445821790639,+4.17e-08,,1.0e-06,yes,"march at M 48, win2 (ladder_8up_march.csv)"
+6,table,60.2293783897,1.74527478980141,1.74527473622331,-5.36e-08,,1.0e-06,yes,"march at M 48, win2 (ladder_8up_march.csv)"
+6,table,60.6893783897,1.74078802828221,1.74078783994963,-1.88e-07,,1.0e-06,yes,"march at M 48, win2 (ladder_8up_march.csv)"
+6,table,60.9193783897,1.73857116040655,1.73857088419180,-2.76e-07,,1.0e-06,yes,"march at M 48, win2 (ladder_8up_march.csv)"
+6,table,61.4940931283,1.73310733166234,1.73310677893864,-5.53e-07,,1.0e-06,yes,"march at M 48, win2 (ladder_8up_march.csv)"
+6,table,61.7814504976,1.73041515409691,1.73041443394573,-7.20e-07,,1.0e-06,yes,"march at M 48, win2 (ladder_8up_march.csv)"
+6,table,62.0114504976,1.72827907687980,1.72827820932496,-8.68e-07,,1.0e-06,yes,"march at M 48, win2 (ladder_8up_march.csv)"
+6,table,62.3774504976,1.72491375952496,1.72491263371804,-1.13e-06,,1.0e-06,no,"march at M 48, win2 (ladder_8up_march.csv)"
+6,table,62.7434504976,1.72158932440393,1.72158791233461,-1.41e-06,,1.0e-06,no,"march at M 48, win2 (ladder_8up_march.csv)"
+6,table,62.9734504976,1.71952078072394,1.71951917494966,-1.61e-06,,1.0e-06,no,"march at M 48, win2 (ladder_8up_march.csv)"
+6,table,63,1.71928187234149,1.71928138658578,-4.86e-07,,1.0e-06,yes,own-tail solves (I1326-ladder)
+6,table,63.03225002,1.71899331608845,1.71899282224778,-4.94e-07,,1.0e-06,yes,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,63.0471226045,1.71886034744488,1.71885984987924,-4.98e-07,,1.0e-06,yes,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,63.0685338323,1.71866903445377,1.71866853153372,-5.03e-07,,1.0e-06,yes,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,63.0897225601,1.71847984247489,1.71847933426630,-5.08e-07,,1.0e-06,yes,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,63.1197225601,1.71821220144282,1.71821168576313,-5.16e-07,,1.0e-06,yes,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,63.1797225601,1.71767771224222,1.71767718167957,-5.31e-07,,1.0e-06,yes,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,63.224992636,1.71727513760898,1.71727459586871,-5.42e-07,,1.0e-06,yes,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,63.2713379987,1.71686362119421,1.71686306805782,-5.53e-07,,1.0e-06,yes,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,63.3513379987,1.71615474650157,1.71615417380225,-5.73e-07,,1.0e-06,yes,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,63.5113379987,1.71474256607268,1.71474195465957,-6.11e-07,,1.0e-06,yes,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,63.6511221789,1.71351485231507,1.71351420752436,-6.45e-07,,1.0e-06,yes,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,63.7725738222,1.71245269266085,1.71245201920456,-6.73e-07,,1.0e-06,yes,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,63.9725738222,1.71071271725341,1.71071199726273,-7.20e-07,,1.0e-06,yes,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,64.2425738222,1.70838160122503,1.70838081972457,-7.82e-07,,1.0e-06,yes,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,64.5836125137,1.70546608186810,1.70546522480357,-8.57e-07,,1.0e-06,yes,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,64.8371741786,1.70331903534944,1.70331812362039,-9.12e-07,,1.0e-06,yes,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,65.1071741786,1.70105187684406,1.70105090830291,-9.69e-07,,1.0e-06,yes,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,65.2755540896,1.69964786302542,1.69964685976862,-1.00e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,65.5021206612,1.69777048440521,1.69776943528003,-1.05e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,65.7409257304,1.69580622335450,1.69580512690699,-1.10e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,65.9802383188,1.69385257868874,1.69385143584373,-1.14e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,66.2226678489,1.69188841405678,1.69188722523080,-1.19e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,66.4641805808,1.68994644427970,1.68994521064922,-1.23e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,66.7061219942,1.68801563770986,1.68801436018542,-1.28e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,66.9419711486,1.68614736764146,1.68614604827362,-1.32e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,67.1719711486,1.68433851879720,1.68433715951534,-1.36e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,67.4819711486,1.68192070687510,1.68191929516991,-1.41e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,67.8219711486,1.67929522205192,1.67929375462061,-1.47e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,68.1619711486,1.67669684321528,1.67669532184076,-1.52e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,68.5019711486,1.67412514931665,1.67412357570419,-1.57e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,68.8419711486,1.67157972801770,1.67157810380848,-1.62e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,69.1819711486,1.66906017545308,1.66905850224945,-1.67e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,69.5219711486,1.66656609601728,1.66656437540274,-1.72e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,69.8619711486,1.66409710217173,1.66409533571199,-1.77e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,70.2019711486,1.66165281425826,1.66165100348357,-1.81e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,70.5419711486,1.65923286030526,1.65923100668752,-1.85e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,70.7819711486,1.65753911018304,1.65753722717153,-1.88e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,71.0319711486,1.65578735123221,1.65578543832071,-1.91e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,71.3019711486,1.65390969184763,1.65390774744497,-1.94e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,71.5719711486,1.65204665062938,1.65204467556095,-1.98e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,71.8419711486,1.65019805615326,1.65019605123033,-2.00e-06,,1.0e-06,no,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,table,inf,1.16941764478509,1.16941764478511,+2.46e-14,1e-9,1.0e-06,yes,solver/inner_conv/data/ladder_law_solutions.csv
+6,loo end,inf,1.16941764478511,1.16941764478546,+3.55e-13,,,,nodes_six.csv
+6,loo,6454.23,1.17476155728269,1.17476155728251,-1.79e-13,,,,nodes_six.csv
+6,loo,1626.13,1.19061232908615,1.19061232908633,+1.78e-13,,,,nodes_six.csv
+6,loo,732.131,1.21644373031425,1.21644373031407,-1.79e-13,,,,nodes_six.csv
+6,loo,419.34,1.25142908289245,1.25142908289263,+1.79e-13,,,,nodes_six.csv
+6,loo,274.684,1.29449962831428,1.29449962831410,-1.79e-13,,,,nodes_six.csv
+6,loo,196.238,1.34440208269187,1.34440208269205,+1.79e-13,,,,nodes_six.csv
+6,loo,149.082,1.39974431288096,1.39974431288078,-1.78e-13,,,,nodes_six.csv
+6,loo,118.631,1.45903399535788,1.45903399535806,+1.78e-13,,,,nodes_six.csv
+6,loo,97.9211,1.52070424452873,1.52070424452855,-1.78e-13,,,,nodes_six.csv
+6,loo,83.2873,1.58314307257714,1.58314307257732,+1.78e-13,,,,nodes_six.csv
+6,loo,72.6552,1.64471367205170,1.64471367205152,-1.78e-13,,,,nodes_six.csv
+6,loo,64.7811,1.70379144401025,1.70379144401043,+1.78e-13,,,,nodes_six.csv
+6,loo,58.8862,1.75879528696568,1.75879528696550,-1.78e-13,,,,nodes_six.csv
+6,loo,54.4658,1.80823273780021,1.80823273780039,+1.78e-13,,,,nodes_six.csv
+6,loo,48.8216,1.88512469138822,1.88512469138840,+1.78e-13,,,,nodes_six.csv
+6,loo,47.2252,1.91041590261740,1.91041590261722,-1.78e-13,,,,nodes_six.csv
+6,loo,46.3021,1.92588834285030,1.92588834285048,+1.77e-13,,,,nodes_six.csv
+6,loo end,46,1.93109584387984,1.93109584387948,-3.56e-13,,,,nodes_six.csv
+6,loo,51.1856,1.85073878772992,1.85073878772974,-1.78e-13,,,,nodes_six.csv
