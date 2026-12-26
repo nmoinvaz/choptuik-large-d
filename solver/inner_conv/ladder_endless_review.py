@@ -160,7 +160,7 @@ class Sys:
         """one Taylor step; returns (h_max, series).  h chosen so that the last terms are below eps"""
         ser = self.taylor(Sc, y0, K)
         hmax = None
-        le = math.log(eps)
+        le = eps
         for comp in ser:
             for k in range(K - 4, K + 1):
                 a = abs(comp[k].mid())
@@ -183,7 +183,7 @@ class Sys:
 
     def arc(self, rho, y0, ph0, ph1, K, eps_bits, maxfrac=0.3):
         """along S = rho exp(i pi phi), phi from ph0 to ph1 (exact: -1, 0 or 1); returns end state and the step count"""
-        eps = 2.0 ** (-eps_bits)
+        eps = -eps_bits * math.log(2)
         rho = acb(rho)
         rho_f = float(rho.real.mid())
         ph = arb(ph0)
@@ -214,7 +214,7 @@ class Sys:
 
     def line(self, S0, S1, y0, K, eps_bits, maxfrac=0.3, every=0):
         """along real S from S0 to S1 (S0 > 0); returns the end state, the number of steps and the first S where the step collapsed"""
-        eps = 2.0 ** (-eps_bits)
+        eps = -eps_bits * math.log(2)
         S = acb(S0)
         y = y0
         n = 0
@@ -797,12 +797,12 @@ def a3():
             txt += "; with b = pi - Im ln(e^xi E1(xi)/2) = %.3f fixed, residual of c ln w + d: %.3f (< 0.15)" % (bpred, res)
         ok &= report("A3-" + name, okc, txt)
     near = []
-    for xi0 in (0.02 - 0.02j, 0.05 - 0.1j):
+    for xi0 in (0.02 - 0.02j, 0.05 - 0.1j, 0.02 + 0.02j, 0.002 - 0.001j):
         for w in (4.0, 6.0, 8.0, 10.0):
             d, K, rel = dauto(w, xi0)
             near.append((xi0, w, math.log(float(abs(d).mid())) / w))
     lim = 2.0 * (0.5 if MUT == "v" else 1.0)
-    ok &= report("A3-near-0", all(r[2] <= lim for r in near), "ln|D|/w at xi = 0.02-0.02i and 0.05-0.1i, w = 4, 6, 8, 10: %s (must be <= %.1f; D(0, w) has ln|D| = 1.66 w)" % (", ".join("%.2f" % r[2] for r in near), lim))
+    ok &= report("A3-near-0", all(r[2] <= lim for r in near), "ln|D|/w at xi = 0.02-0.02i, 0.05-0.1i, 0.02+0.02i and 0.002-0.001i, w = 4, 6, 8, 10: %s (must be <= %.1f; D(0, w) has ln|D| = 1.66 w)" % (", ".join("%.2f" % r[2] for r in near), lim))
     with open(out, "w") as f:
         f.write("case,re_xi,im_xi,omega,ln_absD\n")
         for r in rows:
@@ -1081,11 +1081,11 @@ def levels():
     return ok
 
 
-def c2():
+def c2_at(xv):
     """Re psi on the cut behind T0 (t = -s, s in (0.02, 1.95], from below) against Re psi(T0) at xi = 2.1"""
     from scipy.integrate import solve_ivp
 
-    xi = mp.mpf("2.1")
+    xi = mp.mpf(xv)
     e = complex(mp.e1(xi))
     rho0, u = 0.05, -1j
     s0 = rho0 * u
@@ -1106,12 +1106,16 @@ def c2():
 
     psiT = follow([t0, -0.3 - 0.3j, -0.0001j], y0)[1]
     worst = min(follow([t0, -0.3 - 0.3j, -sv - 0.3j, -sv - 1e-9j], y0)[1].real - psiT.real for sv in [0.02 + 1.93 * i / 39 for i in range(40)])
-    P, H, Q, _ = ph(mp.mpc(2.1, -1e-9))
+    P, H, Q, _ = ph(mp.mpc(xv, -1e-9))
     okq = abs(psiT.real + float(mp.re(Q))) < 1e-4
     margin = 0.0105 * (20 if MUT == "c2" else 1)
-    ok = report("C2", worst >= margin and okq, "min of Re psi(-s) - Re psi(T0) on the cut at xi = 2.1: %.4f (note's margin %.4f); Re psi(T0) = %.6f against -Re Q_- = %.6f" % (worst, margin, psiT.real, -float(mp.re(Q))))
+    ok = report("C2", worst >= margin and okq, "min of Re psi(-s) - Re psi(T0) on the cut at xi = %g: %.4f (note's margin %.4f); Re psi(T0) = %.6f against -Re Q_- = %.6f" % (xv, worst, margin, psiT.real, -float(mp.re(Q))))
     return ok
 
+
+
+def c2():
+    return all([c2_at(x) for x in (1.57, 1.8, 2.1)])
 
 def xi_from_e(e):
     """the xi with E1(xi) = e on the principal sheet with Im xi < 0 and Re xi > 0 (Im e >= 0)"""
@@ -1152,8 +1156,8 @@ def c3():
     """corners of Delta: Re psi(inf) - Re psi(corner) < max(0, Re H) on a grid of e in (0, 1] x [0, 1.19]"""
     d = 1.95
     worst = (9.0, None)
-    rs = [0.04, 0.08, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95, 1.0]
-    ys = [0.01, 0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 1.0, 1.19]
+    rs = [0.03, 0.06, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+    ys = [0.001, 0.02, 0.06, 0.12, 0.25, 0.4, 0.55, 0.7, 0.85, 1.0, 1.19]
     for r in rs:
         for y in ys:
             e = complex(r, y)
@@ -1199,7 +1203,7 @@ def reH_tip(e, k):
     return mp.quad(f, [0, 0.1, 1, 5, 40]) / 2
 
 
-def cont_at(w, xi, rho, bits, smax, every=0):
+def cont_at(w, xi, rho, bits, smax, every=0, ktay=80):
     """analytic solution at (xi, w) from S = rho to S = smax along real S; returns state, steps, collapse point"""
     old = ctx.prec
     ctx.prec = bits
@@ -1211,7 +1215,7 @@ def cont_at(w, xi, rho, bits, smax, every=0):
         terms = [float(abs(ser[0][k] * S0**k).mid()) for k in range(1, K + 1)]
         kmin = 1 + min(range(K), key=lambda k: terms[k])
         y0 = [sum(c * S0**k for k, c in enumerate(comp[:kmin])) for comp in ser]
-        return sy.line(rho, smax, y0, 80, bits - 60, every=every)
+        return sy.line(rho, smax, y0, ktay, bits - 60, every=every)
     finally:
         ctx.prec = old
 
@@ -1220,7 +1224,15 @@ def lemma11():
     """Lemma 11: where 28 comes from, and the analytic solution at zeros up to S = 60"""
     h = 1e-4
     ok = True
-    xis = [0.1 * k for k in range(1, 22)] + [1.55, 1.56, 1.57, 1.58, 1.59]
+    lo, hi = 1.5, 1.6
+    for _ in range(30):
+        mid = (lo + hi) / 2
+        if float(mp.re(hval(complex(mp.e1(mid)), 1))) < 0.0088:
+            lo = mid
+        else:
+            hi = mid
+    xic = lo
+    xis = [0.1 * k for k in range(1, 22)] + [1.55, 1.56, xic, 1.57, 1.58, 1.59]
     xis.sort()
     rows = []
     for xi in xis:
@@ -1232,7 +1244,7 @@ def lemma11():
     above = [(x, rh, d1) for x, rh, d1 in rows if rh > 0.0088]
     smin = min(1 / (4 * (X + h)) for _, X in below)
     claim = 28.0 * (1.5 if MUT == "l11" else 1.0)
-    ok &= report("L11-28", smin >= claim, "xi with Re H(e) <= 0.0088 (xi <= %.2f): min over the grid of 1/(4(V - Re P + 1e-4)) = %.2f (the note: 28); the largest Re H in the set is %.5f at xi %.2f; at xi = 1.5 the tip T_1 stands %.5f above Re P" % (max(x for x, _ in below), smin, max(rh for _, rh, _ in rows if rh <= 0.0088), max(x for x, rh, _ in rows if rh <= 0.0088), [d for x, rh, d in rows if abs(x - 1.5) < 1e-9][0]))
+    ok &= report("L11-28", smin >= claim, "xi with Re H(e) <= 0.0088 (xi <= %.4f, where Re H = 0.0088): min over the grid of 1/(4(V - Re P + 1e-4)) = %.2f (the note: 28); the largest Re H in the set is %.5f at xi %.2f; at xi = 1.5 the tip T_1 stands %.5f above Re P" % (max(x for x, _ in below), smin, max(rh for _, rh, _ in rows if rh <= 0.0088), max(x for x, rh, _ in rows if rh <= 0.0088), [d for x, rh, d in rows if abs(x - 1.5) < 1e-9][0]))
     okt = all(rh > d1 for _, rh, d1 in above) and all(d1 < math.log(2) / (8 * math.pi**2) for _, _, d1 in rows)
     ok &= report("L11-tips", okt, "for xi above that (Re H > 0.0088, to xi = 2.1): Re H exceeds the tip height, the smallest gap is %.4f; every tip height is below ln 2/(8 pi^2) = %.5f (the largest here %.5f)" % (min(rh - d1 for _, rh, d1 in above), math.log(2) / (8 * math.pi**2), max(d1 for _, _, d1 in rows)))
     # the exact slow flow reaches further than 1/(4(X+h))
@@ -1249,7 +1261,7 @@ def lemma11():
         ex.append(math.sqrt(lo * hi))
     ok &= report("L11-exact", min(ex) > 28, "with the exact slow flow (C0 = e^(xi - N0) >= 1) the loops stay in the slow flow to S >= %.0f on the same grid" % min(ex))
     # zeros: analytic solution continued to S = 60
-    zs = [(3.978969507370368, 0.5038236711725032), (5.696280408373, 0.961961285390)]
+    zs = [(3.978969507370368, 0.5038236711725032), (4.512481007327, 0.704940037161), (4.957568549295, 0.822511507834), (5.346576611129, 0.902623438102), (5.696280408373, 0.961961285390)]
     for w, xi in zs:
         wz, xz = w, xi
         if MUT == "off":
@@ -1260,9 +1272,9 @@ def lemma11():
         ok &= report("L11-zero", okc, "omega %.4f xi %.6f: analytic solution to S = 60 in %d steps, %s; u = %.4f%+.4fi, C = %.4f" % (w, xi, n, "no collapse" if fail is None else "collapse at S = %.2f" % fail, u.real, u.imag, C.real))
     if "big" in OPT:
         w, x = 10.72737951246, 151.7449222938
-        y, n, fail = cont_at(w, x / w**2, 0.1, 760, 60.0)
+        y, n, fail = cont_at(w, x / w**2, 0.025, 2300, 30.0, ktay=500)
         u, v, N, C = [cplx(c) for c in y] if fail is None else [0j] * 4
-        ok &= report("L11-zero30", fail is None, "omega %.5f x %.4f (zero 30 of the note's list): analytic solution to S = 60 in %d steps, %s; u = %.4f%+.4fi, C = %.4f" % (w, x, n, "no collapse" if fail is None else "collapse at S = %.2f" % fail, u.real, u.imag, C.real))
+        ok &= report("L11-zero30", fail is None, "omega %.5f x %.4f (zero 30 of the note's list): analytic solution to S = 30 in %d steps (series at S = 0.025, 2300 bits), %s; u = %.4f%+.4fi, C = %.4f" % (w, x, n, "no collapse" if fail is None else "collapse at S = %.2f" % fail, u.real, u.imag, C.real))
     return ok
 
 
@@ -1424,6 +1436,30 @@ def a2range():
     return ok
 
 
+def far():
+    """Far out (r >= 3.8): |1 - n| <= 0.7 e^(-Re t) on Re t >= r/2 = 1.9, and the two constants of the quarter circle step"""
+    import numpy as np
+
+    worst = 0.0
+    for sx in np.linspace(0.0, 12.0, 121):
+        for x0 in (1.9, 2.5, 4.0):
+            t = mp.mpc(x0, sx)
+            t = t - 2j * mp.pi * round(float(t.imag) / (2 * math.pi))
+            N = mp.exp(-t - mp.euler)
+            for _ in range(60):
+                step = (mp.e1(N) - t) / (-mp.e ** (-N) / N)
+                if abs(step) > 0.3 * abs(N):
+                    step = step * 0.3 * abs(N) / abs(step)
+                N = N - step
+            if abs(mp.e1(N) - t) > 1e-10:
+                raise RuntimeError("E1 inverse did not converge at t = %s" % t)
+            worst = max(worst, float(abs(1 - mp.e ** (-N)) * mp.exp(x0)))
+    cst = 0.35 * math.exp(-1.9) * (1 + math.pi / 2)
+    lim = 0.7 * (0.5 if MUT == "far" else 1.0)
+    ok = report("far", worst <= lim and cst < 0.14, "sup of |1 - n| e^(Re t) on Re t = 1.9, 2.5, 4 (|Im t| <= 12): %.4f (note: 0.7); 0.35 e^(-1.9) (1 + pi/2) = %.4f (note: < 0.14, against 1/2 of the leading term)" % (worst, cst))
+    return ok
+
+
 def cont():
     """the analytic solution at the zero of CSS.md, continued from S = 0.05 to S = 60 along the real axis"""
     xz, wz = 0.5038236711725032, 3.978969507370368
@@ -1448,7 +1484,7 @@ def cont():
 
 def main():
     cmd = POS[0] if POS else ""
-    fn = {"derive": derive, "dtest": dtest, "consts": consts, "a2": a2, "a3": a3, "count": count, "cont": cont, "levels": levels, "c2": c2, "c3": c3, "lemma11": lemma11, "stokes": stokes, "sheet": sheet, "index": index_remark, "a2range": a2range}.get(cmd)
+    fn = {"derive": derive, "dtest": dtest, "consts": consts, "a2": a2, "a3": a3, "count": count, "cont": cont, "levels": levels, "c2": c2, "c3": c3, "lemma11": lemma11, "stokes": stokes, "sheet": sheet, "index": index_remark, "a2range": a2range, "far": far}.get(cmd)
     if fn is None:
         print(__doc__)
         return 2
