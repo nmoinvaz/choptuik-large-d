@@ -489,7 +489,7 @@ fn cholesky(mut a: Vec<Vec<f64>>, b: &[f64]) -> Vec<f64> {
 
 /// the control of `joint_in`: the constraint of the fit with one term's sign changed
 pub const MUT_JOINT: u8 = 7;
-/// r of --hold from the next weakest direction's row
+/// R of --hold from the combination of rows orthogonal to it
 pub const MUT_HELD: u8 = 8;
 
 /// Newton's method with the constraint in the weak directions (--noise). The equations fix the directions of singular values
@@ -509,12 +509,13 @@ pub const MUT_HELD: u8 = 8;
 /// has errors near 1e-18, and at D = 7.9 its steps at 1e-26 did not shrink.
 /// --kick=e moves the start by e along the directions of singular values below 1e-14, in the combination that moves Delta most, and the prior's
 /// origin with it: a solve that resolves them brings Delta back, and one that keeps its start's values there does not.
-/// --hold=h leaves the weakest direction out of the steps and finds the place along it where its own row r = u F vanishes: every other
-/// direction is solved at fixed values along it, the first two h apart in Delta, the next by the secant rule until Delta moves by less than
-/// --hold_tol (1e-9), at most --probes (12) in all. Newton's step along that direction is good only within about its singular value over
-/// 1e-9 of the root. Then r is taken --enclose (1e-8) in Delta on each side of the root, where its signs must differ, and once more from
-/// a state with random changes up to --perturb (1e-7) of its coefficients, none along the direction: the change of r over its slope is the noise, the least error Delta can have.
-/// The control --mutate=held takes r from the next weakest direction's row.
+/// --hold=h solves at a fixed Delta: each step is the least-squares one among those that keep Delta (a Lagrange multiplier), and what
+/// the weak rows then keep is one number, R = w . (u F) with w_i ~ (Delta per unit of c_i) s_i / (s_i^2 + (noise / prior)^2), |w| = 1. R
+/// vanishes at the solution's Delta. It is taken at values of Delta h apart, then by the secant rule until Delta moves by less than
+/// --hold_tol (1e-9), at most --probes (12) in all: Newton's step in Delta is good only within about s / 1e-9 of the root. Then R is taken
+/// --enclose (1e-8) on each side of the root, where its signs must differ, and once more at the lower one from a state with random
+/// changes up to --perturb (1e-7) of its coefficients: the change of R over its slope is the noise, the least error Delta can have.
+/// The control --mutate=held takes R from a combination of the two largest rows that every solve makes zero.
 pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<Solved, String> {
     let sh = layout::<B>(s, o)?;
     let num = |k: &str, d: f64| o.kw.get(k).map_or(Ok(d), |v| v.parse::<f64>().map_err(|e| format!("--{k}: {e}")));
@@ -527,7 +528,7 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let fast = o.kw.contains_key("fast");
     let (hold, hold_tol, most) = (num("hold", 0.0)?, num("hold_tol", 1e-9)?, num("probes", 12.0)? as usize);
     let (enclose, shake) = (num("enclose", 1e-8)?, num("perturb", 1e-7)?);
-    let (mut held, mut probes): (Option<Vec<P::Scalar>>, Vec<(f64, f64)>) = (None, vec![]);
+    let (mut target, mut probes): (Option<DD>, Vec<(f64, f64)>) = (None, vec![]);
     // the root the secant rule found, r's slope there and the values of r beside it
     let (mut ends, mut beside, mut below): (Option<(f64, f64)>, Vec<(f64, f64)>, Option<usize>) = (None, vec![], None);
     let jac = Jac::<B>::new(s, o, &sh)?;
@@ -673,20 +674,13 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             start.clone_from(&x);
             println!("  moved by {kick:.0e} along {low} directions of sigma up to {:.1e}: Delta {:+.1e}", sg[low - 1], kick * size);
         }
-        // the direction held: the weakest of the first Jacobian, then the nearest one to it
-        let along = |i: usize, q: &Vec<P::Scalar>| hi::<P>(dot::<P>(&vs[i], q)).abs();
-        let left_out = match &held {
-            _ if count > 1 && sg[0] < 1e-2 * sg[1] => 0,
-            None => 0,
-            Some(q) => (0..count).max_by(|&a, &b| along(a, q).total_cmp(&along(b, q))).unwrap(),
-        };
-        let left_out = if hold == 0.0 { usize::MAX } else { left_out };
+        let g: Vec<f64> = sides.iter().map(|s| s.1).collect();
         if hold != 0.0 {
-            println!("    held: direction {left_out} of sigma {:.2e}, overlap {:.6}, Delta {:.3} per unit", sg[left_out], held.as_ref().map_or(1.0, |q| along(left_out, q)), sides[left_out].1.abs());
-            held = Some(vs[left_out].clone());
+            println!("    the weakest, sigma and Delta per unit: {}", (0..count.min(16)).map(|i| format!("{:.1e} {:.4}", sg[i], g[i].abs())).collect::<Vec<_>>().join(", "));
+            target.get_or_insert_with(|| delta(&state(&x)));
         }
         // how far x may go from the factors' state before the smallest singular value in use has changed by a part of itself
-        let range = |k: usize| sv[usize::from(left_out == 0)].max(noises[k] / prior) / curve;
+        let range = |k: usize| sv[0].max(noises[k] / prior) / curve;
         let (mut past, mut moved) = (f64::INFINITY, 0.0);
         loop {
             let (f, trail) = settle(&mut x, &j, us, vs)?;
@@ -696,6 +690,7 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             let c0 = limits(&x);
             let away: Vec<f64> = vs.iter().map(|q| x.iter().zip(&start).zip(q).map(|((&a, &b), &q)| hi::<P>(a - b) * hi::<P>(q)).sum()).collect();
             // the normal equations of the rows, with each group on or off
+            let gap = target.map(|to| (to - delta(&state(&x))).hi);
             let fit = |rows: f64, limit: f64, near: f64| {
                 let mut a = vec![vec![0.0; count]; count];
                 let mut b = vec![0.0; count];
@@ -714,20 +709,19 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
                     }
                     b[i] -= sides[i].0.iter().zip(&c0).map(|(a, b)| a * b).sum::<f64>() * lim * lim;
                 }
-                if left_out < count {
-                    for i in 0..count {
-                        a[i][left_out] = 0.0;
-                        a[left_out][i] = 0.0;
-                    }
-                    (a[left_out][left_out], b[left_out]) = (1.0, 0.0);
-                }
-                let g: Vec<f64> = sides.iter().map(|s| s.1).collect();
-                let c = cholesky(a.clone(), &b);
-                let e = cholesky(a, &g).iter().zip(&g).map(|(a, b)| a * b).sum::<f64>().sqrt();
+                let mut c = cholesky(a.clone(), &b);
+                // a step in Delta alone, the others following
+                let mut by_delta = cholesky(a, &g);
+                let e2 = by_delta.iter().zip(&g).map(|(a, b)| a * b).sum::<f64>();
+                by_delta.iter_mut().for_each(|v| *v /= e2);
                 let d: f64 = c.iter().zip(&g).map(|(a, b)| a * b).sum();
-                (c, d, e)
+                if let Some(gap) = gap {
+                    let off = gap - d;
+                    c.iter_mut().zip(&by_delta).for_each(|(c, v)| *c += off * v);
+                }
+                (c, d, e2.sqrt(), by_delta)
             };
-            let (c, moves, error) = fit(1.0, 1.0, 1.0);
+            let (c, moves, error, by_delta) = fit(1.0, 1.0, 1.0);
             let size = max(&c);
             println!("    noise {noise:.0e}: strong {}; C {:.1e}; weak step {size:.1e}, Delta {} {moves:+.1e} +- {error:.1e}; {:.0} s", trail.join(" "), max(&c0), show(delta(&state(&x))), t.elapsed().as_secs_f64());
             if !size.is_finite() || !(size < 0.5) || kept.is_some() && size > 1e2 * pass && size > 3.0 * past {
@@ -749,12 +743,27 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             if size < goal {
                 if end && hold != 0.0 {
                     let (f, _) = settle(&mut x, &j, us, vs)?;
-                    let (q, unit) = (left_out, sides[left_out].1);
-                    let row = if o.mutate == MUT_HELD { q + 1 } else { q };
-                    let (at, r) = (delta(&state(&x)), hi::<P>(dot::<P>(&us[row], &f)) * unit.signum());
-                    let slope = sg[q] / unit.abs();
+                    let mut w: Vec<f64> = (0..count).map(|i| g[i] * sg[i] / (sg[i].powi(2) + (noise / prior).powi(2))).collect();
+                    let size = w.iter().map(|v| v * v).sum::<f64>().sqrt();
+                    let mut top: Vec<usize> = (0..count).collect();
+                    top.sort_by(|&a, &b| w[b].abs().total_cmp(&w[a].abs()));
+                    let (p, q) = (top[0], top[1]);
+                    println!("    R is {:+.4} of row {p} (sigma {:.2e}), {:+.4} of row {q} (sigma {:.2e})", w[p] / size, sg[p], w[q] / size, sg[q]);
+                    if o.mutate == MUT_HELD {
+                        let turned = (-w[q], w[p]);
+                        w = vec![0.0; count];
+                        (w[p], w[q]) = turned;
+                    }
+                    let norm = w.iter().map(|v| v * v).sum::<f64>().sqrt();
+                    let rows: Vec<f64> = us.par_iter().map(|u| hi::<P>(dot::<P>(u, &f))).collect();
+                    let (at, r) = (delta(&state(&x)), rows.iter().zip(&w).map(|(r, w)| r * w).sum::<f64>() / norm);
+                    let slope = 1.0 / size;
                     let t = t.elapsed().as_secs_f64();
-                    // how far to go along the direction, in Delta
+                    // Delta changed by d, the other directions following; the size of the step
+                    let go = |x: &mut Vec<P::Scalar>, d: f64| {
+                        vs.iter().zip(&by_delta).for_each(|(q, &c)| add::<P>(x, of::<P>(c * d), q));
+                        max(&by_delta) * d.abs()
+                    };
                     let mut to = 0.0;
                     match (ends, beside.len()) {
                         (None, _) => {
@@ -779,13 +788,12 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
                                 to = root - enclose - at.hi;
                             } else if n == 1 {
                                 // the same place again, from a state changed in every other direction
-                                let mut e: Vec<P::Scalar> = (0..n).map(|_| {
+                                let e: Vec<P::Scalar> = (0..x.len()).map(|_| {
                                     seed ^= seed << 13;
                                     seed ^= seed >> 7;
                                     seed ^= seed << 17;
                                     of::<P>(shake * ((seed >> 11) as f64 / (1u64 << 52) as f64 - 1.0))
                                 }).collect();
-                                remove::<P>(&mut e, &vs[q..=q]);
                                 add::<P>(&mut x, P::ONE, &e);
                                 moved = f64::INFINITY;
                             } else {
@@ -795,17 +803,14 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
                                 let good = a.1 * b.1 < 0.0 && noise < enclose;
                                 note = format!(" (held: Delta {zero:.15} between {:.15} and {:.15}, r {:+.1e} and {:+.1e}; noise {noise:.1e}{})", b.0, a.0, b.1, a.1, if good { "" } else { "; NO ENCLOSURE" });
                                 done = good;
-                                for z in [&mut x, &mut start] {
-                                    add::<P>(z, of::<P>((zero - c.0) / unit), &vs[q]);
-                                }
+                                go(&mut x, zero - c.0);
                                 break 'jacobians;
                             }
                         }
                     }
-                    for z in [&mut x, &mut start] {
-                        add::<P>(z, of::<P>(to / unit), &vs[q]);
-                    }
-                    (moved, past) = (moved + (to / unit).abs(), f64::INFINITY);
+                    let size = go(&mut x, to);
+                    target = target.map(|v| v + DD::from_f64(to));
+                    (moved, past) = (moved + size, f64::INFINITY);
                     if moved > range(k) {
                         break;
                     }
