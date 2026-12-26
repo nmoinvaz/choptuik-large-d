@@ -44,7 +44,8 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
 LINE, LEFT = -0.1, -1.5
 EXPECT = {(1, "f64"): (3, True), (1, "dd"): (3, True), (2, "f64"): (5, True), (3, "f64"): (7, False), (3, "dd"): (7, True),  # count above, resolved
           (4, "dd"): (9, True), (5, "dd"): (11, True)}
-EXPECT_DD = {(4, 96, 31, "1.2"): (2, 2), (4, 96, 31, "norm"): (9, 9), (5, 116, 31, "norm"): (11, 11)}   # solution, J, M, right end: walk's count, list's
+EXPECT_DD = {(4, 96, 31, "1.2", 48): (2, 2), (4, 96, 31, "norm", 48): (9, 9), (4, 96, 31, "norm", 96): (9, 9),     # solution, J, M, right end,
+             (5, 116, 31, "norm", 48): (11, 11), (5, 116, 31, "norm", 96): (11, 11)}                                  # pieces a side: walk's count, list's
 EXPECT_WALK = {(4, 96, 31): (7, 7), (4, 100, 35): (7, 7)}                         # solution, J, M: the walk's count right of its line, the list's there
 MOVE = {"f64": 1e-4, "dd": 1e-6}
 COLUMNS = ["solution", "precision", "centre_sha256", "tj", "J", "M", "n", "role", "re", "im", "condition", "residual_block", "change"]
@@ -171,8 +172,8 @@ def walks(res):
     for sol, prec in sorted(res):
         for r in res[sol, prec]:
             for w in r.get("dd_walks", []):
-                got_dd[sol, r["J"], r["M"], "norm" if w["right"] > 100 else f"{w['right']:g}"] = (w["count"], inside(r, w))
-                print(f"solution {sol}, block ({r['J']}, {r['M']}): the double-double walk of {w['line']} <= Re <= {w['right']:.6g} gives {w['winding']:.6f}, "
+                got_dd[sol, r["J"], r["M"], "norm" if w["right"] > 100 else f"{w['right']:g}", w.get("pieces", 48)] = (w["count"], inside(r, w))
+                print(f"solution {sol}, block ({r['J']}, {r['M']}): the double-double walk of {w['line']} <= Re <= {w['right']:.6g} from {w.get('pieces', 48)} pieces a side gives {w['winding']:.6f}, "
                       f"the list holds {inside(r, w)} there")
     if got_dd != EXPECT_DD:
         print(f"expected (walk, list) {EXPECT_DD}, got {got_dd}")
