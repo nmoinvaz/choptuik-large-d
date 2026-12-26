@@ -54,7 +54,7 @@ p and q are polynomials in l; everything else has no free number.
         moved from the solution's in steps of 2%, with --path in a smaller solve: rows of data/ladder_law_settle.csv;
         --dd for the double-double build of ladder_newton_n.cpp (enough digits up to about solution 40)
     settled [--plant=constant|inverse|power]
-        the rule written before those runs, on two readings of ln K; --plant tries it on a known law
+        the rule written before those runs, on three readings of ln K; --plant tries it on a known law
     weight                        a mixture of both partners with a free weight: data/ladder_law_weight.csv
     partner [FILES]               the phase of g over the tail's part from one omega to the next, against that of the
         zigzag's part at S1; FILES of `fixed` go to data/ladder_law_fixed_shape.csv
@@ -175,6 +175,40 @@ def late(k, w, a, J, N=6000, at=False, top=np.inf):
     if np.ndim(J) == 0:
         out, peak = out[0], peak[0]
     return (np.array(out), np.array(peak)) if at else out
+
+
+THETA = 2 * np.pi * np.arange(256) / 256
+
+
+@functools.lru_cache(None)
+def rapidity(k):
+    """a and B at S = 0, and the rapidity at the angles THETA there, for a period 2 pi and omega = 1"""
+    from scipy.integrate import solve_ivp
+
+    b, B = map(float, law.shape(k))
+    f = lambda t, y: [y[1], -B * np.sinh(2 * y[0])]
+    return b, B, solve_ivp(f, [0, 2 * np.pi], [0, np.sqrt(b - B)], rtol=1e-12, atol=1e-13, t_eval=THETA).y[0]
+
+
+def swing(k, w, S):
+    """The part of a disturbance's exponent that changes over a period, omega C/(2S) times the integral of c - C over
+    the angle, for the closed form of step 1: there tanh(phi) falls like exp(-2 B S) at each angle, and c follows"""
+    b, B, p = rapidity(k)
+    S0, th, fall = np.arctanh(B / b) / (2 * B), np.tanh(p), np.exp(-2 * B * S)
+    F = lambda b, p: np.sqrt(np.maximum(b - B * np.cosh(2 * p), 0))
+    end = F(B / np.tanh(2 * B * (S + S0)), np.arctanh(fall * th))
+    ok = end > 1e-3 * end.max()
+    c = np.interp(THETA, THETA[ok], (fall * (1 - th**2) / (1 - (fall * th) ** 2) * F(b, p))[ok] / end[ok])
+    m = np.fft.fftfreq(len(c), 1 / len(c))
+    f = np.where(m == 0, 0, np.fft.fft(c) / np.where(m == 0, 1, 1j * m))
+    return w * c.mean() / (2 * S) * np.fft.ifft(f).real
+
+
+def unmixed(row, k, w, S):
+    """the first harmonic of a power's row of harmonics 1, 3, ... after its exponent's swing is divided out"""
+    y = 2 * (np.exp(1j * np.outer(THETA, 2 * np.arange(len(row)) + 1)) @ row).real
+    P = swing(k, w, S) * {"swing": -1, "noswing": 0}.get(OPT.get("mutate"), 1)
+    return (np.exp(-P - 1j * THETA) * y).mean()
 
 
 def linear_g(w, a, J):
@@ -438,23 +472,29 @@ def settle(state, target, Js):
         js = np.array([j for j in range(J, J - 200, -5) if j > 0 and abs(G[j + 1]) > np.exp(20)])
         t, S = late(k, w, a, js, at=True, top=3 * action(k)[1])
         d = np.log(G[js + 1]) - t
+        rows = np.vstack([Y, np.r_[g, np.zeros(Y.shape[1] - 1)]])
+        u = np.array([np.log(unmixed(rows[j + 1], k, w, s)) for j, s in zip(js, S)]) - t
+        if "keep" in OPT:
+            np.savez_compressed(f"{OPT['keep']}/held_w{w:.2f}_l{target}_J{J}_M{M}", Y=rows, a=a, k=k, w=w)
         new = not os.path.exists(SETTLE)
         with open(SETTLE, "a", newline="") as f:
             o = csv.writer(f, lineterminator="\n")
             if new:
-                o.writerow("omega l J M a power S_over_S0 ln_abs_g size_condition ln_K turns_of_K".split())
-            for j, x, s in zip(js, d, S):
+                head = "omega l J M a power S_over_S0 ln_abs_g size_condition ln_K turns_of_K unmixed turns_unmixed"
+                o.writerow(head.split())
+            for j, x, z, s in zip(js, d, u, S):
                 row = [f"{w:.6f}", f"{ell(k, w):.5f}", J, M, f"{a:.6f}", j, f"{s / action(k)[1]:.4f}"]
                 row += [f"{np.log(abs(G[j + 1])):.3f}", f"{c[1]:.4f}", f"{x.real - c[1]:.4f}"]
-                o.writerow(row + [f"{(x.imag / 2 / np.pi + c[0] / 2) % 1:.4f}"])
+                turn = lambda x: f"{(x.imag / 2 / np.pi + c[0] / 2) % 1:.4f}"
+                o.writerow(row + [turn(x), f"{z.real - c[1]:.4f}", turn(z)])
                 if j in (js[0], js[-1]):
                     print(*row, flush=True)
 
 
 def settled():
-    """the rule written before the runs, on two readings of ln K: means over one period pi/omega of ln S about 0.5 S0
-    and 0.3 S0, and means of three powers at the places S of the rule's first version.  --plant=constant, inverse or
-    power puts a known law in the place of the measured values"""
+    """the rule written before the runs, on three readings of ln K: means of `unmixed` over one period pi/omega of ln S
+    about 0.5 S0 and 0.3 S0, the same of ln_K, and means of three powers at the places S of the rule's first version.
+    --plant=constant, inverse or power puts a known law in the place of the measured values"""
     plant = {
         "constant": lambda w: 4,
         "inverse": lambda w: 6 - 20 / w,
@@ -464,24 +504,26 @@ def settled():
     for r in csv.DictReader(open(SETTLE)):
         w, x = float(r["omega"]), np.log(float(r["S_over_S0"]))
         y = plant(w) + 0.1 * np.cos(2 * w * x) if plant else float(r["ln_K"])
-        G.setdefault((round(w), int(r["M"])), []).append((x, y))
-    period, three = {}, {}
+        z = plant(w) if plant else float(r["unmixed"])
+        G.setdefault((round(w), int(r["M"])), []).append((x, y, z))
+    free, period, three = {}, {}, {}
     places = {8: (0.55, 0.495, 0.44), 10: (0.55, 0.5, 0.45), 12: (0.55, 0.505, 0.46), 0.3: (0.34, 0.305, 0.27)}
     for (w, M), v in sorted(G.items()):
-        x, y = np.array(sorted(v)).T
+        x, y, z = np.array(sorted(v)).T
         for at in (0.5, 0.3):
             i = np.digitize(x, np.log(at) + np.pi / w * np.linspace(-0.5, 0.5, 9))
             m = [y[i == q].mean() for q in range(1, 9) if (i == q).any()]
             if len(m) < 6 or (at == 0.3 and w > 8):
                 continue
             period.setdefault(w, []).append(np.mean(m))
+            u = [z[i == q].mean() for q in range(1, 9) if (i == q).any()]
+            free.setdefault(w, []).append(np.mean(u))
             n = [y[abs(x - np.log(q)).argmin()] for q in places[w if at == 0.5 else at]]
             three.setdefault(w, []).append(np.mean(n))
-            print(
-                f"omega {w}  M {M}  about {at} S0: ln K {np.mean(m):.3f}, from {min(m):.2f} to {max(m):.2f}, "
-                f"{len(m)} of 8 parts of the period; three powers {np.mean(n):.3f}"
-            )
-    for name, mean in (("mean over a period", period), ("three powers", three)):
+            print(f"omega {w}  M {M}  about {at} S0, {len(m)} of 8 parts of the period: ", end="")
+            print(f"unmixed {np.mean(u):.3f} from {min(u):.2f} to {max(u):.2f}, ", end="")
+            print(f"ln K {np.mean(m):.3f} from {min(m):.2f} to {max(m):.2f}, three powers {np.mean(n):.3f}")
+    for name, mean in (("unmixed", free), ("mean over a period", period), ("three powers", three)):
         if not all(w in mean for w in (8, 10, 12)) or len(mean[8]) < 3:
             sys.exit("not all runs are there")
         e, d1, d2 = np.ptp(mean[8]), mean[10][0] - mean[8][0], mean[12][0] - mean[10][0]

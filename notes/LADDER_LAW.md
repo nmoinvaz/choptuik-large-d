@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 08:09 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
+**State, 2026-12-26 08:18 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
 Both of its versions were tested at marks written before the solves, and both failed. With constants from 15 to 50 a
 plain quadratic in √(n + 1) misses 100 by less than either.**
 
@@ -995,8 +995,17 @@ at 08:01, before any value was read. The limits and the cases below never change
 - While this was looked into, the tail's part in the program turned out to be wrong ("The tail's part with no free
   number", above).
 
-The first version read each value as the mean of three powers, near S/S₀ = 0.55, 0.50 and 0.45, and 0.34, 0.31 and 0.27
-for e. `settled` applies the rule to both readings, and both are given.
+*A third reading, added at 08:20 UTC, also before any value was read.* g is not the amplitude of the first harmonic
+alone. A disturbance carries the factor e^P(ϑ), with P = ωC/(2S)∫(c − C)dϑ from step 2. The solver's last power holds a
+first harmonic only, so g mixes the amplitudes of all harmonics. That is the ripple. Dividing each power's row of
+harmonics by e^P and taking the first harmonic undoes it, with no free number (`unmixed`).
+
+- *Test where the tail leads* (ω 6.06, ℓ 4.1, J 480, one solve): ln|g/tail| goes up and down by 1.07 over the powers 380
+  to 480. Without the mixing it only drifts, by 0.13, and its phase stays within 0.005 of a turn.
+- *So this reading decides.* The rule is also applied to the mean over a period, and to the first version's mean of
+  three powers near S/S₀ = 0.55, 0.50 and 0.45 (0.34, 0.31 and 0.27 for e). All three are given.
+- *Expected from the mixing alone:* the mean of ln|g| over a period is too low by 0.82, 1.16 and 1.47 at the three ω. So
+  the two old readings should miss 0.34 and 0.32 of the changes d₁ and d₂.
 
 - *The rule.* Let d₁ and d₂ be the changes of ln 𝒦 from ω 7.96 to 10.00 and from there to 11.90. A correction 1/ω gives
   d₂/d₁ = 0.63, 1/ω² gives 0.51, a power of ω gives 0.77. The limit 0.2 on abs(d₂) comes from step 4: a correction 1/ω
