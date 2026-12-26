@@ -148,18 +148,40 @@ fn weak<P: TransposeSolve<Native>>(f: &Factors<P>, v: &mut Vecs<P>, sweeps: usiz
     (sorted(v), sorted(&a), s.iter().map(|x| x.0).collect())
 }
 
-/// J at a point for `joint_in`: factored in P, or in f64 on the points
+/// J at a point for `joint_in`: factored in P, in f64 on the points, or in double-double for a P above it
 enum At<P: TransposeSolve<Native>> {
     Full(Factors<P>),
     Mixed(MixedLu),
+    Down(Factors<Double>),
+}
+
+fn lift<P: Precision<Native>>(a: &[DD]) -> Vec<P::Scalar> {
+    a.iter().map(|&x| P::from_dd(x)).collect()
+}
+
+fn lower<P: Precision<Native>>(a: &[P::Scalar]) -> Vec<DD> {
+    a.iter().map(|&x| P::to_dd(x)).collect()
+}
+
+impl<P: TransposeSolve<Native>> At<P> {
+    /// J^-1 e or J^-T e by the factors of the harmonics' system
+    fn solve(&self, e: &[P::Scalar], transposed: bool) -> Vec<P::Scalar> {
+        match (self, transposed) {
+            (At::Full(f), false) => f.solve(e),
+            (At::Full(f), true) => f.solve_t(e),
+            (At::Down(f), false) => lift::<P>(&f.solve(&lower::<P>(e))),
+            (At::Down(f), true) => lift::<P>(&f.solve_t(&lower::<P>(e))),
+            (At::Mixed(_), _) => unreachable!(),
+        }
+    }
 }
 
 /// J^-1 e for e without components along the left directions us, less its components along vs
 fn others<P: TransposeSolve<Native>, const B: usize>(g: &Galerkin<P, B>, j: &At<P>, mut e: Vecs<P>, us: &[Vec<P::Scalar>], vs: &[Vec<P::Scalar>]) -> Vecs<P> {
     e.par_iter_mut().for_each(|e| remove::<P>(e, us));
     let mut d = match j {
-        At::Full(f) => e.par_iter().map(|e| f.solve(e)).collect(),
         At::Mixed(lu) => g.solves(lu, &e, false),
+        _ => e.par_iter().map(|e| j.solve(e, false)).collect(),
     };
     d.par_iter_mut().for_each(|d| remove::<P>(d, vs));
     d
@@ -216,8 +238,12 @@ fn times<P: Precision<Native>>(m: &Vecs<P>, c: &[Vec<P::Scalar>]) -> Vecs<P> {
 /// The directions of singular values below `cut`, those values and then the values of J' above them, from the subspaces u and v of J', J = J' + E: first J' between them, then J from
 /// derivatives of F along the right directions in P, for the values below `exact`, those that E can change. The right ones are corrected so that J takes them into the left ones' span: J on a corrected
 /// one is known to order E^2, and is formed again for the values below 1e-15, where that counts.
-fn weak_mixed<P: TransposeSolve<Native>, const B: usize>(g: &Galerkin<P, B>, j: &At<P>, lu: &MixedLu, z: &[&[f64]], (u, v): (&Vecs<P>, &Vecs<P>), cut: f64, exact: f64) -> Result<(Vecs<P>, Vecs<P>, Vec<f64>), String> {
-    let inverse: Vecs<P> = g.solves(lu, u, false).par_iter().map(|x| v.iter().map(|q| dot::<P>(q, x)).collect()).collect();
+fn weak_mixed<P: TransposeSolve<Native>, const B: usize>(g: &Galerkin<P, B>, j: &At<P>, along: &(dyn Fn(&Vec<P::Scalar>) -> Result<Vec<P::Scalar>, String> + Sync), (u, v): (&Vecs<P>, &Vecs<P>), cut: f64, exact: f64) -> Result<(Vecs<P>, Vecs<P>, Vec<f64>), String> {
+    let back = match j {
+        At::Mixed(lu) => g.solves(lu, u, false),
+        _ => u.par_iter().map(|u| j.solve(u, false)).collect(),
+    };
+    let inverse: Vecs<P> = back.par_iter().map(|x| v.iter().map(|q| dot::<P>(q, x)).collect()).collect();
     let (left, right, s) = small::<P>(inverse);
     let first = s.iter().position(|&s| s > 0.5 / cut).unwrap_or(s.len() - 1);
     let ascending = |m: &Vecs<P>| m[first..].iter().rev().cloned().collect::<Vecs<P>>();
@@ -225,7 +251,7 @@ fn weak_mixed<P: TransposeSolve<Native>, const B: usize>(g: &Galerkin<P, B>, j: 
     let mut sv: Vec<f64> = s.iter().rev().map(|s| 1.0 / s).collect();
     let above = sv.split_off(us.len());
     let (u0, v0) = (us.clone(), vs.clone());
-    let along = |v: &[Vec<P::Scalar>]| v.par_iter().map(|q| g.along(z, q)).collect::<Result<Vecs<P>, String>>();
+    let along = |v: &[Vec<P::Scalar>]| v.par_iter().map(along).collect::<Result<Vecs<P>, String>>();
     let on = |u: &Vecs<P>, jv: &Vecs<P>| jv.par_iter().map(|x| u.iter().map(|q| dot::<P>(q, x)).collect()).collect::<Vecs<P>>();
     for limit in [exact, 1e-15] {
         let again = sv.iter().filter(|&&s| s < limit).count();
@@ -541,6 +567,11 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let read = |y: &[Vec<f64>]| (0..n).map(|i| P::new(&y.iter().map(|p| p[i]).collect::<Vec<_>>())).collect::<Vec<_>>();
     let parts = |x: &[P::Scalar]| (0..P::PARTS).map(|q| x.iter().map(|&v| P::part(v, q)).collect()).collect::<Vec<Vec<f64>>>();
     let held = Held::new(&g);
+    // --dd=1 with --prec=q: J factored in double-double, the residual and the derivatives along the weak directions in quad-double
+    let dd = o.kw.contains_key("dd");
+    if dd && (np != 4 || fast) {
+        return Err("--dd: with --prec=q and without --fast".into());
+    }
     let state = |x: &[P::Scalar]| StateFile { z: g.state(&parts(&held.whole(x)).iter().map(|v| &v[..]).collect::<Vec<_>>()), ..s.clone() };
     let residual = |x: &[P::Scalar]| held.residual(&parts(x).iter().map(|v| &v[..]).collect::<Vec<_>>(), true);
     let m = 8 * B;
@@ -552,6 +583,15 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let mut x = start.clone();
     let mut seed = 1u64;
     let gd = Galerkin::<Double, B>::new(&sh, top(o, s.m)?)?;
+    let held_dd = Held::new(&gd);
+    let down = |x: &[P::Scalar]| -> Result<At<P>, String> {
+        held_dd.copy(&held);
+        let y = lower::<P>(x);
+        let y = [y.iter().map(|v| v.hi).collect::<Vec<_>>(), y.iter().map(|v| v.lo).collect()];
+        let f = Factors::<Double>::new(&held_dd, &[&y[0], &y[1]], true)?;
+        held.derivative(&held_dd);
+        Ok(At::Down(f))
+    };
     let mut v: Vecs<P> = (0..w)
         .map(|_| {
             (0..n)
@@ -611,7 +651,8 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
         held.start(&mut x, o.mutate == MUT_HELD);
         start.clone_from(&x);
         if o.mutate != MUT_HELD {
-            held.turn(&Factors::<P>::new(&held, &parts(&x).iter().map(|v| &v[..]).collect::<Vec<_>>(), true)?);
+            let j = if dd { down(&x)? } else { At::Full(Factors::<P>::new(&held, &parts(&x).iter().map(|v| &v[..]).collect::<Vec<_>>(), true)?) };
+            held.turn(|e| j.solve(e, true));
             held.next();
         }
     }
@@ -620,14 +661,33 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
         let y: Vec<&[f64]> = y.iter().map(|v| &v[..]).collect();
         // whether a stage needs J factored in P: the last one, when the f64 factors' own error reaches the smallest singular value
         let whole = |k: usize, low: f64| !fast || k + 1 == noises.len() && low < full;
-        let (j, t1, (vs, us, sv)) = if !whole(k, low) {
+        let (j, t1, (vs, us, sv)) = if dd {
+            held.next();
+            let j = down(&x)?;
+            if hold != 0.0 && o.mutate != MUT_HELD {
+                held.turn(|e| j.solve(e, true));
+            }
+            let t1 = t.elapsed().as_secs_f64();
+            let At::Down(f) = &j else { unreachable!() };
+            let (a, b, _) = weak::<Double>(f, &mut vd, if it == 0 { sweeps + 2 } else { sweeps });
+            let up = |a: &Vecs<Double>| {
+                let mut a: Vecs<P> = a.iter().map(|q| lift::<P>(q)).collect();
+                orthonormal::<P>(&mut a);
+                a
+            };
+            let (v, u) = (up(&a), up(&b));
+            let z = g.state(&parts(&held.whole(&x)).iter().map(|v| &v[..]).collect::<Vec<_>>());
+            let z: Vec<&[f64]> = z.iter().map(|v| &v[..]).collect();
+            let found = weak_mixed(&g, &j, &|q| held.along(&z, q), (&u, &v), cut, exact)?;
+            (j, t1, found)
+        } else if !whole(k, low) {
             let z = g.state(&y);
             let z: Vec<&[f64]> = z.iter().map(|v| &v[..]).collect();
             let j = At::Mixed(jac.factor(&z[..2], true)?);
             let t1 = t.elapsed().as_secs_f64();
             let At::Mixed(lu) = &j else { unreachable!() };
             // in double-double, whatever P is: they need only fit each other
-            let lift = |a: &Vecs<Double>| a.iter().map(|q| q.iter().map(|&x| P::from_dd(x)).collect()).collect::<Vecs<P>>();
+            let lift = |a: &Vecs<Double>| a.iter().map(|q| lift::<P>(q)).collect::<Vecs<P>>();
             let u = lift(&subspaces(&gd, lu, &mut vd, sweeps.saturating_sub(it)));
             v = lift(&vd);
             if it == 0 && kick == 0.0 {
@@ -637,14 +697,14 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
                 continue;
             }
             let t2 = t.elapsed().as_secs_f64();
-            let found = weak_mixed(&g, &j, lu, &z, (&u, &v), cut, exact)?;
+            let found = weak_mixed(&g, &j, &|q| g.along(&z, q), (&u, &v), cut, exact)?;
             println!("  jacobian {it}: factors {:.1} s, subspaces {:.1} s, the small matrix {:.1} s", t1 - t0, t2 - t1, t.elapsed().as_secs_f64() - t2);
             (j, t1, found)
         } else {
             held.next();
             let f = Factors::<P>::new(&held, &y, true)?;
             if hold != 0.0 && o.mutate != MUT_HELD {
-                held.turn(&f);
+                held.turn(|e| f.solve_t(e));
             }
             let t1 = t.elapsed().as_secs_f64();
             let found = weak::<P>(&f, &mut v, if it == 0 { sweeps + 2 } else { sweeps });
@@ -675,12 +735,12 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
                 (c, (delta(&state(&a)) - delta(&state(&b))).hi / (2.0 * h))
             })
             .collect();
-        let by = if matches!(j, At::Full(_)) { "exact" } else { "f64" };
+        let by = match j { At::Full(_) => "exact", At::Mixed(_) => "f64", At::Down(_) => "double-double" };
         println!("  jacobian {it}: {count} weak of sigma {:.1e} up, next {:.1e}, {by} factors; Delta {}; {:.0} s, the factors at {t1:.0} s", sv[0], sv[count], show(delta(&state(&x))), t.elapsed().as_secs_f64());
         let list = |v: &[f64]| v.iter().map(|s| format!("{s:.1e}")).collect::<Vec<_>>().join(" ");
         println!("    beside the cut: {} | {}", list(&sv[count.saturating_sub(4)..count]), list(&sv[count..(count + 4).min(sv.len())]));
         println!("    the lowest: {}", sg.iter().step_by(sg.len().div_ceil(16).max(1)).map(|s| format!("{s:.3e}")).collect::<Vec<_>>().join(" "));
-        let rise = if let (true, At::Full(f)) = (hold != 0.0, &j) { held.slope(f) } else { f64::NAN };
+        let rise = if hold != 0.0 { held.slope(|e| j.solve(e, false)) } else { f64::NAN };
         if it == 0 && kick != 0.0 {
             // the prior is the distance from the moved start, so nothing remembers the state before
             let low = sg.iter().filter(|&&s| s < 1e-14).count().max(1);
@@ -791,16 +851,12 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
                                 let good = a.1 * b.1 < 0.0 && noise < enclose;
                                 note = format!(" (held: Delta {zero:.15} between {:.15} and {:.15}, R {:+.1e} and {:+.1e}; noise {noise:.1e}{})", b.0, a.0, b.1, a.1, if good { "" } else { "; NO ENCLOSURE" });
                                 done = good;
-                                if let At::Full(f) = &j {
-                                    held.shift(&mut x, f, zero - c.0);
-                                }
+                                held.shift(&mut x, |e| j.solve(e, false), zero - c.0);
                                 break 'jacobians;
                             }
                         }
                     }
-                    if let At::Full(f) = &j {
-                        held.shift(&mut x, f, to);
-                    }
+                    held.shift(&mut x, |e| j.solve(e, false), to);
                     break;
                 }
                 if end {

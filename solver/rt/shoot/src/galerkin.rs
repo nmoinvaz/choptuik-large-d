@@ -269,10 +269,10 @@ impl<'a, 'b, P: TransposeSolve<Native>, const B: usize> Held<'a, 'b, P, B> {
         x[n - 1] = P::ZERO;
     }
     /// w for the next Jacobian: the left null vector, by the factors
-    pub fn turn(&self, f: &Factors<P>) {
-        let mut e = vec![P::ZERO; f.n];
-        e[f.n - 1] = -P::ONE;
-        let mut w = f.solve_t(&e);
+    pub fn turn(&self, solve_t: impl Fn(&[P::Scalar]) -> Vec<P::Scalar>) {
+        let mut e = vec![P::ZERO; self.g.n];
+        e[self.g.n - 1] = -P::ONE;
+        let mut w = solve_t(&e);
         unit::<P>(&mut w);
         self.at.write().unwrap().as_mut().unwrap().2 = w;
     }
@@ -282,17 +282,42 @@ impl<'a, 'b, P: TransposeSolve<Native>, const B: usize> Held<'a, 'b, P, B> {
         }
     }
     /// dR/dDelta along the solutions at a fixed Delta, by the factors
-    pub fn slope(&self, f: &Factors<P>) -> f64 {
+    pub fn slope(&self, solve: impl Fn(&[P::Scalar]) -> Vec<P::Scalar>) -> f64 {
         let at = self.at.read().unwrap();
-        -P::to_dd(f.solve(&at.as_ref().unwrap().3)[f.n - 1]).hi / (4.0 * std::f64::consts::PI)
+        -P::to_dd(solve(&at.as_ref().unwrap().3)[self.g.n - 1]).hi / (4.0 * std::f64::consts::PI)
     }
     /// Delta changed by d, the other unknowns by the solution's derivative times d
-    pub fn shift(&self, x: &mut [P::Scalar], f: &Factors<P>, d: f64) {
+    pub fn shift(&self, x: &mut [P::Scalar], solve: impl Fn(&[P::Scalar]) -> Vec<P::Scalar>, d: f64) {
         let d = P::from_dd(DD::from_f64(d) / (DD::TWO_PI * DD::from_f64(2.0)));
         let mut at = self.at.write().unwrap();
         let a = at.as_mut().unwrap();
         a.0 = a.0 + d;
-        x.iter_mut().zip(f.solve(&a.3)).for_each(|(x, v)| *x = *x - d * v);
+        x.iter_mut().zip(solve(&a.3)).for_each(|(x, v)| *x = *x - d * v);
+    }
+    /// the other one's Delta and w, in this precision
+    pub fn copy<Q: TransposeSolve<Native>>(&self, other: &Held<Q, B>) {
+        let to = |v: Q::Scalar| P::from_dd(Q::to_dd(v));
+        *self.at.write().unwrap() = other.at.read().unwrap().as_ref().map(|a| {
+            let w: Vec<P::Scalar> = a.1.iter().map(|&v| to(v)).collect();
+            (to(a.0), w.clone(), w, vec![])
+        });
+    }
+    /// the other one's dF/dmu
+    pub fn derivative<Q: TransposeSolve<Native>>(&self, other: &Held<Q, B>) {
+        if let (Some(a), Some(b)) = (self.at.write().unwrap().as_mut(), other.at.read().unwrap().as_ref()) {
+            a.3 = b.3.iter().map(|&v| P::from_dd(Q::to_dd(v))).collect();
+        }
+    }
+    /// J v, at the state with the parts z on the points
+    pub fn along(&self, z: &[&[f64]], v: &[P::Scalar]) -> Result<Vec<P::Scalar>, String> {
+        let at = self.at.read().unwrap();
+        let Some(a) = at.as_ref() else { return self.g.along(z, v) };
+        let (c, by) = self.mean();
+        let (mut u, r) = (v.to_vec(), v[v.len() - 1]);
+        *u.last_mut().unwrap() = by * v[c];
+        let mut f = self.g.along(z, &u)?;
+        f.iter_mut().zip(&a.1).for_each(|(f, &w)| *f = *f - r * w);
+        Ok(f)
     }
     /// the system's unknowns
     pub fn whole(&self, x: &[P::Scalar]) -> Vec<P::Scalar> {
