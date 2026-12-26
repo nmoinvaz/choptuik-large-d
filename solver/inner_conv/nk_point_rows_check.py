@@ -3,9 +3,9 @@
 
 The matrices V, the chain on the moduli (weighted, for weights 1 and for random ones), its step count, what is left of E's derivative and every number of Point.bounds must have the same bits as those of the same
 code on whole arrays (Whole), and with --old those of another nk_point.py, such as the one before the change. CENTRE is any saved center, at D = infinity or at a finite D. Exit 0 if every bit is equal.
---mutate=low leaves out one row more, the one that B fills, and must fail.
-The chain on the moduli runs in real numbers here. Against the complex chain of b58842676 it has the same bits with OpenBLAS on x86, and with Apple's Accelerate the
-last bits of errV, a bound, can differ."""
+--whole=0 leaves out the first comparison. --mutate=low leaves out one row more, the one that B fills, and must fail.
+The chain on the moduli runs in real numbers here, in complex ones in b58842676. Its numbers can differ in the last bit then (2e-16 of an entry in V's cut case on OpenBLAS, errV with
+Apple's Accelerate), and --old reports that as a difference. Times are CPU times."""
 import importlib.util
 import json
 import sys
@@ -33,9 +33,9 @@ def numbers(module, cls, f, J, M):
     spent = []
 
     def timed(*v):
-        t = time.time()
+        t = time.process_time()
         out = cls(*v)
-        spent.append(time.time() - t)
+        spent.append(time.process_time() - t)
         return out
 
     keep, module.Matrices = module.Matrices, timed
@@ -44,11 +44,11 @@ def numbers(module, cls, f, J, M):
     finally:
         module.Matrices = keep
     mt = pt.mt
-    t = time.time()
+    t = time.process_time()
     wt = np.random.default_rng(7).random(len(mt.jr))
     out = dict(V=mt.V, moduli=mt.weighted(np.ones(len(wt))), moduli_random=mt.weighted(wt), steps=np.array(mt.m_it), rest=np.array(mt.rem), inverse=pt.X)
     out.update({f"bounds {k}": np.array(v) for k, v in o.items() if isinstance(v, (int, float, np.ndarray))})
-    return D, out, spent[-1], (time.time() - t) / 2
+    return D, out, spent[-1], (time.process_time() - t) / 2
 
 
 def off(a, b):
@@ -60,7 +60,7 @@ def off(a, b):
 
 def main():
     f, J, M = [v for v in sys.argv[1:] if not v.startswith("--")][:3]
-    runs = [("whole arrays", nk_point, Whole)]
+    runs = [("whole arrays", nk_point, Whole)] if kw.get("whole", "1") == "1" else []
     if "old" in kw:
         spec = importlib.util.spec_from_file_location("old_nk_point", kw["old"])
         old = importlib.util.module_from_spec(spec)
@@ -73,7 +73,7 @@ def main():
         differ = [k for k in ref if k not in new or ref[k].shape != new[k].shape or not np.array_equal(ref[k], new[k], equal_nan=False)]
         ok &= not differ and set(ref) == set(new)
         print(f"D {D}, J {J}, M {M}, V {ref['V'].shape}, {int(ref['steps'])} steps: {len(ref)} arrays and numbers against {name}: {'every bit equal' if not differ else 'DIFFERENT: ' + ', '.join(f'{k} ({off(new[k], ref[k]):.0e})' for k in differ)}")
-        print(f"    V {form_ref:.2f} s, now {form:.2f} s ({100 * (form / form_ref - 1):+.0f} %); chain on the moduli {weigh_ref:.2f} s, now {weigh:.2f} s ({100 * (weigh / weigh_ref - 1):+.0f} %)")
+        print(f"    CPU time: V {form_ref:.2f} s, now {form:.2f} s ({100 * (form / form_ref - 1):+.0f} %); chain on the moduli {weigh_ref:.2f} s, now {weigh:.2f} s ({100 * (weigh / weigh_ref - 1):+.0f} %)")
     print("PASS" if ok else "FAIL")
     return 0 if ok else 1
 
