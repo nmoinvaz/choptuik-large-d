@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 687 result · 96 negative · 121 correction · 8 retraction · 66 superseded
+60 discovery · 688 result · 96 negative · 121 correction · 8 retraction · 66 superseded
 
 ## Discovery
 
@@ -73,6 +73,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1122"></a>F1122 | 2026-12-26 | Lean 4: step 3 of the large-D echo-free proof (Theorem A) no longer assumes anything of its solution. On the region of the light cone the equation e' = e + b(a, e) has exactly one bounded solution, and it extends analytically over the cone's point exactly if its value at one point is real. Not in Lean: that it is the center's solution of plane system (1) up to a factor, and steps 4 to 7. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1121"></a>F1121 | 2026-12-26 | A weighted mean-square norm, weight (1 + (p + \|mu\|)/J0)^s with J0 45 to 90, lowers the bound of the far operator at J 90, rho 0.04, D 100 from 0.92 to 0.61 (measured 0.55) and keeps it below 0.9 down to D 59, against D 103 in the sum norm. Cost: 4 to 6.5 times on the center's defect. J0 = 1 fails the quadratic term. The whole bound at D 100 is not formed yet. | numerical evidence | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f1120"></a>F1120 | 2026-12-26 | The first 100 smooth solutions without an echo at D = infinity: drift rates r from 1 to 14.058393, number 100 at r^2 = 197.638416, each from two orders of the series. The first eight at 21 dimensions from D 3.1 to 502 in ball arithmetic: r rises with D, and no two curves cross there. That none is missing rests on sign changes. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1119"></a>F1119 | 2026-12-26 | Second review of the shift theorem at D = infinity: its proof stands for modes analytic on a disc and smooth in the phase; seven gaps, now closed in the note, and the rate 2 needs no exception. The review's own program finds solution 6's 12 and solution 7's 14 rates to 2.1e-8 and 2.4e-7. A second radial variable adds five pairs that move with the matrix's size, so one size is not a count. | checked symbolically | stability mode count | [#1330](https://github.com/nmoinvaz/choptuik-large-d/issues/1330) [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
