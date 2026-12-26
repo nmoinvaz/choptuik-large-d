@@ -12,7 +12,7 @@ import DSS.NKFinalSmooth
 conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.
 From `lean/`:
 
-    lake env lean review/MustFail_leansmooth_2.lean     -- exit 1, with 30 errors
+    lake env lean review/MustFail_leansmooth_2.lean     -- exit 1, with 31 errors
 
 Made by `review/make_mustfail_leansmooth.py` from the sources.
 -/
@@ -226,6 +226,10 @@ theorem wrong_opNorm_le_columns_scaled (T : EOdd ρ →L[ℂ] EOdd ρ) {Z : ℝ}
   have := mul_le_mul_of_nonneg_left h hpos.le
   rw [← mul_assoc, mul_inv_cancel₀ hpos.ne', one_mul] at this
   linarith
+theorem wrong_contr_of_columns (X dF : EOdd ρ →L[ℂ] EOdd ρ) {Z : ℝ} (hZ : 0 ≤ Z)
+    (hY : ∀ (p : Idx) (hp : ¬ Even p.2), ‖(ContinuousLinearMap.id ℂ (EOdd ρ) - X ∘L dF) (colY p hp)‖ ≤ Z * ρ ^ p.1)
+    (hω : ‖(ContinuousLinearMap.id ℂ (EOdd ρ) - X ∘L dF) colW‖ ≤ Z) : ¬ (‖ContinuousLinearMap.id ℂ (EOdd ρ) - X ∘L dF‖ ≤ Z) :=
+  opNorm_le_columns _ hZ hY hω
 end Columns
 end DSS.NKAlgebra
 

@@ -160,6 +160,12 @@ theorem opNorm_le_columns_scaled (T : EOdd ρ →L[ℂ] EOdd ρ) {Z : ℝ} (hZ :
   rw [← mul_assoc, mul_inv_cancel₀ hpos.ne', one_mul] at this
   linarith
 
+/-- **`BoxHyp.contr` as a statement on columns**: `‖1 − X dF(x₀)‖ ≤ Z` from the bound of every column of `1 − X dF(x₀)`. -/
+theorem contr_of_columns (X dF : EOdd ρ →L[ℂ] EOdd ρ) {Z : ℝ} (hZ : 0 ≤ Z)
+    (hY : ∀ (p : Idx) (hp : ¬ Even p.2), ‖(ContinuousLinearMap.id ℂ (EOdd ρ) - X ∘L dF) (colY p hp)‖ ≤ Z * ρ ^ p.1)
+    (hω : ‖(ContinuousLinearMap.id ℂ (EOdd ρ) - X ∘L dF) colW‖ ≤ Z) : ‖ContinuousLinearMap.id ℂ (EOdd ρ) - X ∘L dF‖ ≤ Z :=
+  opNorm_le_columns _ hZ hY hω
+
 end Columns
 
 end DSS.NKAlgebra

@@ -25,9 +25,9 @@ IMPORTS = [f"import DSS.{f}" for f in FILES]
 AXOUT = LEAN / "review" / "Axioms_leansmooth.lean"
 # (file, source modules, errors read off a run)
 PARTS = [("MustFail_leansmooth", ["NKSmoothFin", "NKSmoothJoint"], 49),
-         ("MustFail_leansmooth_2", ["NKBoxArith", "NKColumns", "NKIdFin"], 30),
+         ("MustFail_leansmooth_2", ["NKBoxArith", "NKColumns", "NKIdFin"], 31),
          ("MustFail_leansmooth_3", ["NKRot"], 43),
-         ("MustFail_leansmooth_4", ["NKEfixIFT", "NKFinalSmooth"], 26)]
+         ("MustFail_leansmooth_4", ["NKEfixIFT", "NKFinalSmooth"], 28)]
 
 
 def sections(files, emit):

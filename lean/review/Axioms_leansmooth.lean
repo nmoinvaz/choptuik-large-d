@@ -129,6 +129,7 @@ variable {ρ : ℝ} [Fact (0 < ρ)]
 #print axioms coe_colY'
 #print axioms opNorm_le_columns
 #print axioms opNorm_le_columns_scaled
+#print axioms contr_of_columns
 end Columns
 end DSS.NKAlgebra
 
@@ -242,11 +243,12 @@ end DSS.NKAlgebra
 set_option linter.unusedSectionVars false
 namespace DSS.NKFinalSmooth
 open Metric Set DSS.NKAlgebra DSS.NKConcrete DSS.NKCert DSS.NKBox DSS.NKStored DSS.NKNumbers DSS.NKCertificate DSS.NKReal
-  DSS.NKFieldWF DSS.NKFinalReal
+  DSS.NKFieldWF DSS.NKFinalReal DSS.NKCenters DSS.NKCenterData
 local notation "C∞" => ((⊤ : ℕ∞) : WithTop ℕ∞)
 variable {ρ : ℝ} [Fact (0 < ρ)]
 #print axioms one_div_le_norm_Bop
 #print axioms boxHypN_smooth
 #print axioms certificate_real_smooth
+#print axioms certificate_poly_numbers_smooth
 end DSS.NKFinalSmooth
 
