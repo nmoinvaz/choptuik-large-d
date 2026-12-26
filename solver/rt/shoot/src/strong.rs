@@ -162,32 +162,56 @@ fn subspaces<P: TransposeSolve<Native>, const B: usize>(g: &Galerkin<P, B>, lu: 
     u
 }
 
-/// J between the two subspaces, from derivatives of F along the right one in P. With J = J' + E, the right directions are first corrected so that
-/// J takes them into the left subspace: what is left out is of order E^2. Then the singular value decomposition of the small matrix.
-fn weak_mixed<P: TransposeSolve<Native>, const B: usize>(g: &Galerkin<P, B>, j: &At<P>, z: &[&[f64]], u: &Vecs<P>, v: &Vecs<P>) -> Result<(Vecs<P>, Vecs<P>, Vec<f64>), String> {
-    let along = |v: &Vecs<P>| v.par_iter().map(|q| g.along(z, q)).collect::<Result<Vecs<P>, String>>();
-    let jv = along(v)?;
-    let d = others(g, j, jv, u, v);
-    let mut right = v.clone();
-    right.par_iter_mut().zip(&d).for_each(|(q, d)| add::<P>(q, -P::ONE, d));
-    let jv = along(&right)?;
-    let mut a: Vecs<P> = jv.par_iter().map(|x| u.iter().map(|q| dot::<P>(q, x)).collect()).collect();
-    let w = v.len();
+/// The singular triplets of the matrix with the columns a, ascending: its left vectors, its right ones and its values
+fn small<P: Precision<Native>>(mut a: Vecs<P>) -> (Vecs<P>, Vecs<P>, Vec<f64>) {
+    let w = a.len();
     let mut q: Vecs<P> = (0..w).map(|i| (0..w).map(|l| if i == l { P::ONE } else { P::ZERO }).collect()).collect();
     rotate::<P>(&mut a, &mut q);
     let mut s: Vec<(f64, usize)> = a.iter().enumerate().map(|(i, x)| (hi::<P>(dot::<P>(x, x)).sqrt(), i)).collect();
     s.sort_by(|x, y| x.0.total_cmp(&y.0));
-    let n = v[0].len();
-    let times = |m: &Vecs<P>, c: &[P::Scalar]| (0..n).map(|i| P::dot(m.iter().zip(c).map(|(m, &c)| (m[i], c)))).collect::<Vec<_>>();
-    let vs = s.par_iter().map(|x| times(&right, &q[x.1])).collect();
-    let us = s
-        .par_iter()
-        .map(|x| {
-            let size = rsqrt::<P>(dot::<P>(&a[x.1], &a[x.1]));
-            times(u, &a[x.1].iter().map(|&c| c * size).collect::<Vec<_>>())
-        })
-        .collect();
-    Ok((vs, us, s.iter().map(|x| x.0).collect()))
+    let left = s.iter().map(|x| {
+        let size = rsqrt::<P>(dot::<P>(&a[x.1], &a[x.1]));
+        a[x.1].iter().map(|&c| c * size).collect()
+    });
+    (left.collect(), s.iter().map(|x| q[x.1].clone()).collect(), s.iter().map(|x| x.0).collect())
+}
+
+/// the columns m times each column of c
+fn times<P: Precision<Native>>(m: &Vecs<P>, c: &[Vec<P::Scalar>]) -> Vecs<P> {
+    let n = m[0].len();
+    c.par_iter().map(|c| (0..n).map(|i| P::dot(m.iter().zip(c).map(|(m, &c)| (m[i], c)))).collect()).collect()
+}
+
+/// The directions of singular values below `cut` and those values, from the subspaces u and v of J', J = J' + E: first J' between them, then J from
+/// derivatives of F along the right directions in P. The right ones are corrected so that J takes them into the left ones' span: J on a corrected
+/// one is known to order E^2, and is formed again for the values below 1e-15, where that counts.
+fn weak_mixed<P: TransposeSolve<Native>, const B: usize>(g: &Galerkin<P, B>, j: &At<P>, lu: &MixedLu, z: &[&[f64]], (u, v): (&Vecs<P>, &Vecs<P>), cut: f64) -> Result<(Vecs<P>, Vecs<P>, Vec<f64>), String> {
+    let inverse: Vecs<P> = g.solves(lu, u, false).par_iter().map(|x| v.iter().map(|q| dot::<P>(q, x)).collect()).collect();
+    let (left, right, s) = small::<P>(inverse);
+    let first = s.iter().position(|&s| s > 0.5 / cut).unwrap_or(s.len() - 1);
+    let (mut us, mut vs) = (times::<P>(u, &right[first..]), times::<P>(v, &left[first..]));
+    let (u0, v0) = (us.clone(), vs.clone());
+    let along = |v: &[Vec<P::Scalar>]| v.par_iter().map(|q| g.along(z, q)).collect::<Result<Vecs<P>, String>>();
+    let on = |u: &Vecs<P>, jv: &Vecs<P>| jv.par_iter().map(|x| u.iter().map(|q| dot::<P>(q, x)).collect()).collect::<Vecs<P>>();
+    let mut sv: Vec<f64> = vec![];
+    for pass in 0..2 {
+        let again = if pass == 0 { vs.len() } else { sv.iter().filter(|&&s| s < 1e-15).count() };
+        if again == 0 {
+            break;
+        }
+        let jv = along(&vs[..again])?;
+        let d = others(g, j, jv.clone(), &u0, &v0);
+        vs.par_iter_mut().zip(&d).for_each(|(q, d)| add::<P>(q, -P::ONE, d));
+        let mut a = on(&us, &jv);
+        for (i, &s) in sv.iter().enumerate().skip(again) {
+            let mut e = vec![P::ZERO; us.len()];
+            e[i] = of::<P>(s);
+            a.push(e);
+        }
+        let (left, right, s) = small::<P>(a);
+        (us, vs, sv) = (times::<P>(&us, &left), times::<P>(&vs, &right), s);
+    }
+    Ok((vs, us, sv))
 }
 
 /// mu's direction left out with the weak ones, the control of the cut
@@ -539,7 +563,7 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
                 continue;
             }
             let t2 = t.elapsed().as_secs_f64();
-            let found = weak_mixed(&g, &j, &z, &u, &v)?;
+            let found = weak_mixed(&g, &j, lu, &z, (&u, &v), cut)?;
             println!("  jacobian {it}: factors {:.1} s, subspaces {:.1} s, the small matrix {:.1} s", t1 - t0, t2 - t1, t.elapsed().as_secs_f64() - t2);
             (j, t1, found)
         } else {
