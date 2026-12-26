@@ -290,6 +290,163 @@ theorem psi0_dpx {n a x w ψ ψ' : ℝ} (ha1 : 2 * a ^ 2 < 1) (hx : x ≠ 0) (h0
 
 end PartE
 
+section PartF
+
+/-- Fields that are C^∞ at x₀ and solve E1–E4 and M = 0 at every point of a punctured neighborhood solve them at x₀. -/
+theorem solvesAt_limit {n x₀ : ℝ} {b c p m : ℝ → ℝ} (hx0 : x₀ ≠ 0) (hb : ContDiffAt ℝ ∞ b x₀) (hc : ContDiffAt ℝ ∞ c x₀)
+    (hp : ContDiffAt ℝ ∞ p x₀) (hm : ContDiffAt ℝ ∞ m x₀) (hs : ∀ᶠ x in 𝓝[≠] x₀, SolvesAt n b c p m x) :
+    SolvesAt n b c p m x₀ := by
+  have key : ∀ F G : ℝ → ℝ, ContinuousAt F x₀ → ContinuousAt G x₀ → (∀ᶠ x in 𝓝[≠] x₀, F x = G x) →
+      F x₀ = G x₀ := fun F G hF hG h =>
+    tendsto_nhds_unique_of_eventuallyEq (hF.tendsto.mono_left nhdsWithin_le_nhds)
+      (hG.tendsto.mono_left nhdsWithin_le_nhds) h
+  have hd : ∀ f : ℝ → ℝ, ContDiffAt ℝ ∞ f x₀ → HasDerivAt f (deriv f x₀) x₀ ∧ ContinuousAt (deriv f) x₀ :=
+    fun f hf => ⟨(hf.differentiableAt (by simp)).hasDerivAt,
+      (hf.derivWithin (m := 0) (by simp)).continuousAt⟩
+  obtain ⟨db, cb⟩ := hd b hb
+  obtain ⟨dc, cc⟩ := hd c hc
+  obtain ⟨dp, cp⟩ := hd p hp
+  obtain ⟨dm, cm⟩ := hd m hm
+  have hbc := hb.continuousAt
+  have hcc := hc.continuousAt
+  have hpc := hp.continuousAt
+  have hmc := hm.continuousAt
+  have hcx : ContinuousAt (fun x : ℝ => x) x₀ := continuousAt_id
+  refine ⟨deriv b x₀, deriv c x₀, deriv p x₀, deriv m x₀, db, dc, dp, dm, ⟨?_, ?_, ?_, ?_⟩, ?_⟩
+  · exact key (fun x => x * deriv c x) (fun x => (n - 1) * c x * (b x - 1)) (by fun_prop) (by fun_prop) (by
+      filter_upwards [hs] with x hx
+      obtain ⟨b', c', p', m', h1, h2, h3, h4, h5, -⟩ := hx
+      rw [h2.deriv]; exact h5.e1)
+  · exact key (fun x => x * deriv b x) (fun x => b x * (p x ^ 2 + m x ^ 2) - (n - 1) * b x * (b x - 1))
+      (by fun_prop) (by fun_prop) (by
+      filter_upwards [hs] with x hx
+      obtain ⟨b', c', p', m', h1, h2, h3, h4, h5, -⟩ := hx
+      rw [h1.deriv]; exact h5.e2)
+  · exact key (fun x => x * (x - c x) * deriv p x)
+      (fun x => (n - 1) * c x * (b x - 1) * p x - c x * p x + n / 2 * c x * (p x + m x))
+      (by fun_prop) (by fun_prop) (by
+      filter_upwards [hs] with x hx
+      obtain ⟨b', c', p', m', h1, h2, h3, h4, h5, -⟩ := hx
+      rw [h3.deriv]; exact h5.e3)
+  · exact key (fun x => x * (x + c x) * deriv m x)
+      (fun x => -((n - 1) * c x * (b x - 1)) * m x + c x * m x - n / 2 * c x * (p x + m x))
+      (by fun_prop) (by fun_prop) (by
+      filter_upwards [hs] with x hx
+      obtain ⟨b', c', p', m', h1, h2, h3, h4, h5, -⟩ := hx
+      rw [h4.deriv]; exact h5.e4)
+  · exact key (fun x => Mc n x (b x) (c x) (p x) (m x)) (fun _ => 0) (by unfold Mc; fun_prop (disch := exact hx0)) continuousAt_const (by
+      filter_upwards [hs] with x hx
+      obtain ⟨b', c', p', m', h1, h2, h3, h4, h5, h6⟩ := hx
+      exact h6)
+
+end PartF
+
+section PartG
+
+variable {n N a : ℝ}
+
+theorem kN_rel {n N a : ℝ} (hn : 0 < n) (hN0 : 0 < N) (h2a : 2 * a ^ 2 = 1 - n / (2 * N)) :
+    1 - 2 * a ^ 2 = n / (2 * N) ∧ n / (2 * (1 - 2 * a ^ 2)) = N ∧
+      2 * a ^ 2 / (1 - 2 * a ^ 2) = 2 * N / n - 1 := by
+  have hq1 : 1 - 2 * a ^ 2 = n / (2 * N) := by rw [h2a]; ring
+  refine ⟨hq1, ?_, ?_⟩
+  · rw [hq1]; field_simp
+  · rw [hq1, h2a]; field_simp
+
+/-- b of the fields beyond the cone, from W̃. -/
+def bt (n N a : ℝ) (Wt : ℝ → ℝ) (x : ℝ) : ℝ := 1 + qs a (Wt x) (Sf n N (Wt x)) / (n - 1)
+
+def ct (Wt : ℝ → ℝ) (x : ℝ) : ℝ := x * (1 + Wt x)
+
+def pt (n N a : ℝ) (Wt : ℝ → ℝ) (x : ℝ) : ℝ := a * Sf n N (Wt x)
+
+def mt (n N a : ℝ) (Wt : ℝ → ℝ) (x : ℝ) : ℝ := -a * (2 - Wt x * Sf n N (Wt x)) / (Wt x + 2)
+
+theorem fields_eq {n a w s : ℝ} (h0 : w ≠ 0) (h2 : w + 2 ≠ 0) :
+    bw n a w (w * s) = 1 + qs a w s / (n - 1) ∧ pw a w (w * s) = a * s ∧
+      mw a w (w * s) = -a * (2 - w * s) / (w + 2) := by
+  refine ⟨?_, ?_, rfl⟩
+  · unfold bw; rw [qs_eq h0 h2]
+  · unfold pw; field_simp
+
+theorem tilde_contDiffAt {r₀ x : ℝ} {Wt : ℝ → ℝ} {c : ℝ} (hc : 0 < c) (hN1 : 1 < N)
+    (hden : ∀ j : ℕ, 2 ≤ j → c * j ≤ |N - j|) (hr₀ρ : r₀ ≤ slowRho n N c) (hr₀ : r₀ ≤ 1 / 2)
+    (hW : ContDiffAt ℝ ∞ Wt x) (hx : |Wt x| < r₀) :
+    ContDiffAt ℝ ∞ (bt n N a Wt) x ∧ ContDiffAt ℝ ∞ (ct Wt) x ∧ ContDiffAt ℝ ∞ (pt n N a Wt) x ∧
+      ContDiffAt ℝ ∞ (mt n N a Wt) x := by
+  have hS : ContDiffAt ℝ ∞ (Sf n N) (Wt x) :=
+    (Sf_contDiffOn (n := n) hc hN1 hden).contDiffAt (isOpen_Ioo.mem_nhds (by
+      have := abs_lt.1 hx; constructor <;> linarith [this.1, this.2]))
+  have hSW : ContDiffAt ℝ ∞ (fun t => Sf n N (Wt t)) x := hS.comp x hW
+  have hw2 : Wt x + 2 ≠ 0 := by have := abs_lt.1 hx; intro h; linarith [this.1, this.2]
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · unfold bt qs
+    exact contDiffAt_const.add (((contDiffAt_const.mul ((contDiffAt_const.mul (contDiffAt_const.sub (hW.mul hSW))).sub
+      (hW.mul (hSW.pow 2)))).div (hW.add contDiffAt_const) hw2).div_const _)
+  · unfold ct; exact contDiffAt_id.mul (contDiffAt_const.add hW)
+  · unfold pt; exact contDiffAt_const.mul hSW
+  · unfold mt
+    exact (contDiffAt_const.mul (contDiffAt_const.sub (hW.mul hSW))).div (hW.add contDiffAt_const) hw2
+
+end PartG
+
+section PartH
+
+variable {n N a : ℝ}
+
+/-- At a point with W̃ x ≠ 0 the fields beyond the cone solve E1–E4 and M = 0. -/
+theorem tilde_solvesAt_ne {r₀ x xc c : ℝ} {Wt : ℝ → ℝ} (hn : 1 < n) (hN1 : 1 < N) (hc : 0 < c)
+    (hden : ∀ j : ℕ, 2 ≤ j → c * j ≤ |N - j|) (ha1 : 2 * a ^ 2 < 1) (h2a : 2 * a ^ 2 = 1 - n / (2 * N))
+    (hr₀ρ : r₀ ≤ slowRho n N c) (hr₀ : r₀ ≤ 1 / 2) (hx : x ≠ 0)
+    (hW : ContDiffAt ℝ ∞ Wt x) (hWd : HasDerivAt Wt (Xt a n N xc (Wt x) * Gf a n N (Wt x))⁻¹ x)
+    (hXt : Xt a n N xc (Wt x) = x) (hr : |Wt x| < r₀) (hw0 : Wt x ≠ 0) :
+    SolvesAt n (bt n N a Wt) (ct Wt) (pt n N a Wt) (mt n N a Wt) x := by
+  have hn0 : 0 < n := by linarith
+  have hN0 : 0 < N := by linarith
+  obtain ⟨hq1, hNe, hκe⟩ := kN_rel hn0 hN0 h2a
+  have hrabs := abs_lt.1 hr
+  have hw2 : Wt x + 2 ≠ 0 := by intro h; linarith [hrabs.1, hrabs.2]
+  have hρ : |Wt x| < slowRho n N c := lt_of_lt_of_le hr hr₀ρ
+  obtain ⟨hψ0, hrel⟩ := slow_curve (n := n) hc hN1 hden hρ
+  have hψeq : ev (ser (echoA n N)) (Wt x) = Wt x * Sf n N (Wt x) := psi0_eq hc hN1 hden hρ
+  set w := Wt x with hwdef
+  rw [hXt] at hWd
+  have hG : (x * Gf a n N w)⁻¹ = dwx a x w (ev (ser (echoA n N)) w) := by
+    unfold Gf dwx
+    rw [hψeq, ← qs_eq hw0 hw2, one_div, ← div_eq_mul_inv, inv_div]
+  have hψ : HasDerivAt (fun t => ev (ser (echoA n N)) (Wt t))
+      (ev (d⁄dX (ser (echoA n N))) w * (x * Gf a n N w)⁻¹) x := hψ0.comp x hWd
+  have hrel2 : (w * (w + 2) + (2 * a ^ 2 / (1 - 2 * a ^ 2)) * (w + ev (ser (echoA n N)) w) ^ 2) *
+      ev (d⁄dX (ser (echoA n N))) w = 2 * (n / (2 * (1 - 2 * a ^ 2))) * ((1 + w) * ev (ser (echoA n N)) w - w) := by
+    rw [hκe, hNe]; exact hrel
+  have eψ : ev (d⁄dX (ser (echoA n N))) w * (x * Gf a n N w)⁻¹ = dpx n x w (ev (ser (echoA n N)) w) := by
+    rw [hG]
+    exact psi0_dpx ha1 hx hw0 hw2 hrel2
+  obtain ⟨hb, hcc, hp, hm⟩ := hasDerivAt_lift (n := n) (a := a) hn.ne' hx hWd hψ hw0 hw2 hG eψ
+  have hS0 : SolvesAt n (fun t => bw n a (Wt t) (ev (ser (echoA n N)) (Wt t))) (fun t => cw t (Wt t))
+      (fun t => pw a (Wt t) (ev (ser (echoA n N)) (Wt t))) (fun t => mw a (Wt t) (ev (ser (echoA n N)) (Wt t))) x :=
+    ⟨_, _, _, _, hb, hcc, hp, hm, lift_eqs hn.ne' hx hw0 hw2, lift_M hn.ne' hx hw0 hw2⟩
+  have hev : ∀ᶠ t in 𝓝 x, |Wt t| < r₀ ∧ Wt t ≠ 0 :=
+    ((continuous_abs.continuousAt.comp hW.continuousAt).eventually_lt continuousAt_const hr).and
+      (hW.continuousAt.eventually_ne hw0)
+  have hfe : ∀ t, |Wt t| < r₀ → Wt t ≠ 0 → ev (ser (echoA n N)) (Wt t) = Wt t * Sf n N (Wt t) := fun t ht _ =>
+    psi0_eq hc hN1 hden (lt_of_lt_of_le ht hr₀ρ)
+  have hw2t : ∀ t, |Wt t| < r₀ → Wt t + 2 ≠ 0 := fun t ht h => by
+    have := abs_lt.1 ht; linarith [this.1, this.2]
+  refine solvesAt_congr hS0 ?_ ?_ ?_ ?_
+  · filter_upwards [hev] with t ht
+    rw [hfe t ht.1 ht.2]
+    exact ((fields_eq (n := n) (a := a) (s := Sf n N (Wt t)) ht.2 (hw2t t ht.1)).1).symm
+  · exact Filter.Eventually.of_forall fun t => rfl
+  · filter_upwards [hev] with t ht
+    rw [hfe t ht.1 ht.2]
+    exact ((fields_eq (n := n) (a := a) (s := Sf n N (Wt t)) ht.2 (hw2t t ht.1)).2.1).symm
+  · filter_upwards [hev] with t ht
+    rw [hfe t ht.1 ht.2]
+    exact ((fields_eq (n := n) (a := a) (s := Sf n N (Wt t)) ht.2 (hw2t t ht.1)).2.2).symm
+
+end PartH
+
 end
 
 end DSS.EchoFreeLiftCone
