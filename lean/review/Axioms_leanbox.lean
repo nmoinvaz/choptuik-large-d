@@ -211,6 +211,11 @@ variable {ρ : ℝ} [Fact (0 < ρ)] {N₀ : ℕ} {x₀ : ℂ → S ρ × ℂ} {E
 #print axioms column_bound_box
 #print axioms column_bound_box_real
 end Column
+section CenterC
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+#print axioms chebPolyC_diff
+#print axioms chebPolyC_real
+end CenterC
 end DSS.NKColumnBound
 
 -- NKColumnProg
