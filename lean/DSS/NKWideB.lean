@@ -355,4 +355,109 @@ theorem fcol_bound {ϱ c h : ℝ} (hC : CNums N₀ (Ue ϱ c h) x₀ E₁ ε₁ q
 
 end Fcol
 
+section Xh
+
+open DSS.NKCheb Polynomial.Chebyshev
+
+theorem T_joukowski (z : ℂ) (hz : z ≠ 0) (k : ℕ) :
+    (T ℂ (k : ℤ)).eval ((z + z⁻¹) / 2) = (z ^ k + z⁻¹ ^ k) / 2 := by
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    match k, ih with
+    | 0, _ => simp
+    | 1, _ => simp
+    | n + 2, ih =>
+      have h1 := ih (n + 1) (by omega)
+      have h0 := ih n (by omega)
+      have : ((n + 2 : ℕ) : ℤ) = (n : ℤ) + 2 := by push_cast; ring
+      rw [this, T_add_two]
+      simp only [Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_X, Polynomial.eval_ofNat]
+      have e1 : ((n : ℤ) + 1 : ℤ) = ((n + 1 : ℕ) : ℤ) := by push_cast; ring
+      rw [e1, h1, h0]
+      have hzw : z * z⁻¹ = 1 := mul_inv_cancel₀ hz
+      linear_combination (1 / 2 : ℂ) * (z⁻¹ ^ n + z ^ n) * hzw
+
+theorem pow_add_inv_le {r ϱ : ℝ} (hr : 1 ≤ r) (hrϱ : r ≤ ϱ) (k : ℕ) : r ^ k + (r ^ k)⁻¹ ≤ ϱ ^ k + (ϱ ^ k)⁻¹ := by
+  have h1 : 1 ≤ r ^ k := one_le_pow₀ hr
+  have h2 : r ^ k ≤ ϱ ^ k := pow_le_pow_left₀ (by linarith) hrϱ k
+  have h3 : 0 < r ^ k := by linarith
+  have h4 : 0 < ϱ ^ k := by linarith
+  rw [← sub_nonneg]
+  have : ϱ ^ k + (ϱ ^ k)⁻¹ - (r ^ k + (r ^ k)⁻¹) = (ϱ ^ k - r ^ k) * (1 - (ϱ ^ k * r ^ k)⁻¹) := by
+    field_simp; ring
+  rw [this]
+  refine mul_nonneg (by linarith) ?_
+  have : 1 ≤ ϱ ^ k * r ^ k := by nlinarith
+  have := inv_le_one_of_one_le₀ this
+  linarith
+
+/-- **`|T_k(s)| ≤ (ϱ^k + ϱ^{-k})/2` on the ellipse** (the note's `t_k`). -/
+theorem norm_T_le_ell {ϱ : ℝ} (hϱ : 1 < ϱ) {s : ℂ} (hs : s ∈ Ell ϱ) (k : ℕ) :
+    ‖(T ℂ (k : ℤ)).eval s‖ ≤ (ϱ ^ k + (ϱ ^ k)⁻¹) / 2 := by
+  obtain ⟨z, ⟨hz1, hz2⟩, rfl⟩ := hs
+  have hϱ0 : 0 < ϱ := by linarith
+  have hzn : 0 < ‖z‖ := lt_trans (inv_pos.2 hϱ0) hz1
+  have hz0 : z ≠ 0 := norm_pos_iff.1 hzn
+  rw [T_joukowski z hz0 k]
+  have h1 : ‖(z ^ k + z⁻¹ ^ k) / 2‖ ≤ (‖z‖ ^ k + (‖z‖ ^ k)⁻¹) / 2 := by
+    rw [norm_div]
+    have : ‖(2 : ℂ)‖ = 2 := by simp
+    rw [this]
+    refine div_le_div_of_nonneg_right ((norm_add_le _ _).trans ?_) (by norm_num)
+    rw [norm_pow, norm_pow, norm_inv, inv_pow]
+  refine h1.trans ?_
+  have : ‖z‖ ^ k + (‖z‖ ^ k)⁻¹ ≤ ϱ ^ k + (ϱ ^ k)⁻¹ := by
+    by_cases hle : 1 ≤ ‖z‖
+    · exact pow_add_inv_le hle hz2.le k
+    · push Not at hle
+      have h2 : 1 ≤ ‖z‖⁻¹ := (one_le_inv₀ hzn).2 hle.le
+      have h3 : ‖z‖⁻¹ ≤ ϱ := by
+        exact ((inv_lt_comm₀ hzn hϱ0).2 hz1).le
+      have := pow_add_inv_le h2 h3 k
+      rw [inv_pow, inv_inv] at this
+      linarith
+  linarith
+
+/-- **`‖X̂(s)‖ ≤ Σ t_k ‖X_k‖` on the ellipse** for the Chebyshev polynomial `X̂(s) = Σ_{k<K} T_k(s) X_k` (the program's `XO`). -/
+theorem norm_chebsum_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {ϱ : ℝ} (hϱ : 1 < ϱ) {s : ℂ} (hs : s ∈ Ell ϱ)
+    (K : ℕ) (Xk : ℕ → V) :
+    ‖∑ k ∈ Finset.range K, ((T ℂ (k : ℤ)).eval s) • Xk k‖ ≤ ∑ k ∈ Finset.range K, (ϱ ^ k + (ϱ ^ k)⁻¹) / 2 * ‖Xk k‖ := by
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ => ?_)
+  rw [norm_smul]
+  exact mul_le_mul_of_nonneg_right (norm_T_le_ell hϱ hs k) (norm_nonneg _)
+
+end Xh
+
+section ColY
+
+open DSS.NKColumnBound DSS.NKCheb
+
+variable {N₀ : ℕ} {x₀ : ℂ → S ρ × ℂ} {E₁ : S ρ} {ε₁ q R' : ℝ}
+
+/-- **`B` for the column `u^j e^{iμθ}`** (`K = ρ^j`): the hypothesis `hB` of `unit_col_bound`. -/
+theorem B_colY {ϱ c h : ℝ} (hC : CNums N₀ (Ue ϱ c h) x₀ E₁ ε₁ q R') {Xh : ℂ → XP ρ →L[ℂ] XP ρ} {XO : ℝ}
+    (hXO : ∀ w ∈ Ell ϱ, ‖Xh w‖ ≤ XO) (hXO0 : 0 ≤ XO) {cb Wb Gb y1b z1b r1b kB gH A : ℝ}
+    (hnum : ∀ e ∈ Ue ϱ c h, ∃ (Y : S ρ) (ω : ℂ), x₀ e = (Y, ω) ∧ ‖cOf ρ (EfT ρ N₀ E₁ ε₁ e (x₀ e))‖ ≤ cb ∧
+      ‖Wof ρ Y (EfT ρ N₀ E₁ ε₁ e (x₀ e))‖ ≤ Wb ∧ ‖Gof ρ ω Y (EfT ρ N₀ E₁ ε₁ e (x₀ e))‖ ≤ Gb ∧
+      ‖Y1c e Y (EfT ρ N₀ E₁ ε₁ e (x₀ e))‖ ≤ y1b ∧ ‖Z1c e ω Y (EfT ρ N₀ E₁ ε₁ e (x₀ e))‖ ≤ z1b ∧
+      ‖R1c e ω Y (EfT ρ N₀ E₁ ε₁ e (x₀ e))‖ ≤ r1b ∧ ‖Bop ρ 0 ω‖ ≤ kB / ρ ∧ ‖HopT ρ N₀ e‖ ≤ gH ∧ ‖AopC ρ e ω‖ ≤ A)
+    (hq : qEll gH kB z1b Wb r1b < 1) (hh : 0 < h) (p : Idx) (hp : ¬ Even p.2) :
+    ∀ w ∈ Ell ϱ, ‖fcol ρ N₀ E₁ ε₁ Xh c h x₀ (thetaX ρ ((colY p hp : EOdd ρ) : XP ρ)) w‖ ≤
+      ρ ^ p.1 * (1 + XO * (2 + A * opEll ρ gH kB y1b z1b cb Wb Gb r1b)) := by
+  intro w hw
+  have hθ : thetaX ρ ((colY p hp : EOdd ρ) : XP ρ) = ((thetaX ρ ((colY p hp : EOdd ρ) : XP ρ)).1, 0) := by
+    refine Prod.ext rfl ?_
+    simp [colY]
+  have hk : ‖(thetaX ρ ((colY p hp : EOdd ρ) : XP ρ)).1‖ ≤ ρ ^ p.1 := by
+    have h1 := norm_colY (ρ := ρ) p hp
+    have h2 : ‖(colY p hp : EOdd ρ)‖ = ‖((colY p hp : EOdd ρ) : XP ρ)‖ := rfl
+    rw [h2, norm_XP] at h1
+    have : (thetaX ρ ((colY p hp : EOdd ρ) : XP ρ)).2 = 0 := by simp [colY]
+    rw [this, norm_zero, add_zero] at h1
+    exact h1.le
+  rw [hθ]
+  exact fcol_bound hC hXO hnum hq hk hXO0 hw hh
+
+end ColY
+
 end DSS.NKWideB
