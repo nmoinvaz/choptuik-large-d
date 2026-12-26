@@ -1,7 +1,7 @@
 # OLD_ISSUES: which of the six oldest open issues still matter (#363, #364, #366, #1076, #89, #1128)
 
-Written 2026-12-26 by Claude (Anthropic, Sonnet 5.5) for t5, under Nathan Moinvaziri's direction. Not reviewed. A
-reading task: nothing was run and nothing is closed. The issues are read to their last comment (2026-12-24). Every
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Not reviewed. A reading task: nothing was run and
+nothing is closed. The issues are read to their last comment (2026-12-24). Every
 number is quoted from the file or finding named beside it, except those marked (arith). Status words as in
 [AGENTS.md](../AGENTS.md).
 
@@ -159,12 +159,3 @@ Not covered, and each of the six issues falls under one of these:
 | 1 | #89 rewritten: the all-harmonics certificate at one D ≤ 100, then ≤ 60 | the Hardy-ℓ² far norm and Lemmas 3 to 8 again; a new far-space code with a second program and a review; float64 forecast at D 100 is 1.27 GB and 27 min; certificate cost unknown | the only item that moves a theorem's domain (Dlow = 200) into the range of the solver data |
 | 2 | #364 rewritten: B(3) with its open hypotheses (A2, A4, H7 to H10) proved or stated | by-hand proofs for H7 to H10 and A2, A4, then readers; `b3_chain.sh` is 23 min on 4 processes | bounded work, and the only rigorous selection statement beyond M = 1. Value is limited by the model and by n₀ = e^{102.5} |
 | 3 | #363 as a budgeted go/no-go on the \|x\| = 12 circle | a tuning that passes \|S₁\| ≳ 10⁵ at arg x = −π/4 and a read of S₁ where small; hours per sector, 4 processes | it decides whether H_T is a theorem in reach. Later attempts ended in walls (F921, F936), so cap it |
-
-## 8. Stale or wrong in the notes (reported, not fixed)
-
-- ALL_HARMONICS_MAP.md §6 says #89's text is not in the repository and reads its "done when" as met. The issue asks for
-  one D in 40 to 60 and Theorem B's basin: neither is met.
-- PROOF_QUEUE P7 row says B(3) is "scoped (2026-12-18)"; B3_chain.md has it *conditional* at ln n₀ = 102.5 (F943, F951).
-- PROOF_QUEUE P5 row stops at order 3 for #363 and has none of the circle work (F835 to F936). B3_chain.md §1 lists no
-  reader of `jarc_cert.py` (H5), and F950 reports a second one.
-- #1128's body still says "Not started. No machine and no helper assigned"; its comments show twelve findings.

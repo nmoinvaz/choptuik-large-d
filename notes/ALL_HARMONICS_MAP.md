@@ -344,12 +344,11 @@ the box's enclosure of Δ(D) to 2.7×10⁻¹⁸ (`nk_box_compare.py`, in `A_all.
 ω and first row agree with the certified center (section 7). The identification of "the computed solution at D" with
 "the zero of F near x̄(e)" is L5, a comparison of digits.
 
-**#89.** The text of #89 and its "Done when" are not in the repository, and I cannot read GitHub's issues. The task that
-was given for its first step says the aim is "a computer-assisted existence proof of the self-similar critical solution
-at one finite D" (not in the repository; t5 should check it against the issue). If that is the "Done when": it is **met
-in the sense of L4** by T2 (D = 200 to 1000) and the single-D run at D = 2231 (this note), for the exact equations with
-every harmonic, in the class of T3, with *closes* for *certified*; for "critical" in the sense of one growing mode it is
-met from D = 1114 up, and it is **not met** for "the computed solution", which is L5. The count at D = ∞ is
+**#89.** The issue asks for a reviewed enclosure of the solution and of Δ at one D of 40 to 60, inside the basin of
+Theorem B's construction. For the exact equations with every harmonic that is **met only at larger D**, in the sense of
+L4: every real D ≥ 200 (T2) and D = 175 and 150 one by one. D 40 to 60 is not reached
+([A_FINITE_D_LOW.md](A_FINITE_D_LOW.md)), and "inside the basin" is L5, which is **not met**
+([OLD_ISSUES.md](OLD_ISSUES.md) §5). The count of growing modes at D = ∞ is
 `A_all_modes.md` (reviewed in `A_all_modes_review.md`). The count at finite D is `A_all_modes_box.md` (reviewed in
 `A_all_modes_box_review.md` and `A_all_modes_box2_review.md`): exactly one growing physical mode for every D ≥ 1114,
 *certified*. Below D 1114 it is not certified.
