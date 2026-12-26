@@ -365,4 +365,180 @@ theorem step2_upper (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (hR
   · have := hr3 ⟨ω, hωW⟩ hl
     rwa [h3] at this
 
+/-- The part of the lower channel of Ω_c that the horizontal rays reach. -/
+def Wlo (R M : ℝ) : Set ℂ :=
+  {ω : ℂ | -(M * π) ≤ ω.im ∧ ω.im ≤ -R} ∪ {ω : ℂ | -R ≤ ω.im ∧ ω.im ≤ 0 ∧ R ≤ ω.re}
+
+theorem Wlo_invariant (R M : ℝ) : ∀ ω ∈ Wlo R M, ∀ t : ℝ, 0 ≤ t → ω + (t : ℂ) ∈ Wlo R M := by
+  rintro ω (h | h) t ht
+  · left; simpa using h
+  · right; simp only [Set.mem_ofPred_eq, Complex.add_im, Complex.ofReal_im, add_zero, Complex.add_re,
+      Complex.ofReal_re]
+    exact ⟨h.1, h.2.1, by linarith [h.2.2]⟩
+
+theorem Wlo_mem (R M : ℝ) (hR : 0 < R) (hRM : R ≤ M * π) {ω : ℂ} (h : ω ∈ Wlo R M) :
+    R ≤ ‖ω‖ ∧ -(M * π) ≤ ω.im ∧ ω.im ≤ 0 := by
+  rcases h with h | h
+  · refine ⟨?_, h.1, by linarith [h.2]⟩
+    have := Complex.abs_im_le_norm ω
+    have h2 : R ≤ |ω.im| := by rw [abs_of_nonpos (by linarith [h.2])]; linarith [h.2]
+    linarith
+  · exact ⟨le_trans h.2.2 (le_trans (le_abs_self _) (Complex.abs_re_le_norm ω)), by linarith [h.1], h.2.1⟩
+
+theorem Zlo_ne_one (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} (hω : ω ∈ Ylo M) : Zlo M L ω - 1 ≠ 0 := by
+  intro h
+  have h1 : Zlo M L ω = 1 := sub_eq_zero.1 h
+  have h2 := ((Zlo_package M L hM hL).2.1 ω hω).2.1
+  rw [h1, omegaML_one M L hM hL] at h2
+  exact hω.2.2 h2.symm
+
+theorem Wlo_ai_bound (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (hRL : R ≤ L) (hRM : R ≤ M) :
+    ∀ ω ∈ Wlo R M, ‖aOne M L (Zlo M L ω)‖ ≤ 1 / 32 ∧ ‖aTwo M L (Zlo M L ω)‖ ≤ 1 / 32 ∧
+      ‖aThree L (Zlo M L ω)‖ ≤ 1 / 32 := by
+  have hR0 : 0 < R := by linarith
+  have hπ := Real.pi_gt_three
+  have hLπ : 2 * R ≤ L * π := by nlinarith
+  have hMπ : 2 * R ≤ M * π := by nlinarith
+  have hmem : ∀ ω ∈ Wlo R M, ω ∈ Ylo M := fun ω hω =>
+    have := Wlo_mem R M hR0 (by linarith) hω
+    ⟨this.2.1, this.2.2, fun h => by rw [h] at this; simp at this; linarith [this.1]⟩
+  have hc := (Zlo_package M L hM hL).1
+  have hcont := ai_continuousOn M L hL (Zlo M L) (Wlo R M) (hc.mono (fun ω hω => hmem ω hω))
+    (fun ω hω => Zlo_ne_one M L hM hL (hmem ω hω))
+  have h4 : 4 / R ≤ 1 / 32 := by rw [div_le_div_iff₀ hR0 (by norm_num)]; linarith
+  have hint : ∀ ω ∈ Wlo R M, -(M * π) < ω.im → ω.im < 0 →
+      ‖aOne M L (Zlo M L ω)‖ ≤ 1 / 32 ∧ ‖aTwo M L (Zlo M L ω)‖ ≤ 1 / 32 ∧ ‖aThree L (Zlo M L ω)‖ ≤ 1 / 32 := by
+    intro ω hω h0 h1
+    obtain ⟨a, b, c⟩ := ai_bound_lo M L hM hL hR0 (Wlo_mem R M hR0 (by linarith) hω).1 hLπ hMπ h0 h1
+    exact ⟨a.trans h4, b.trans h4, c.trans h4⟩
+  intro ω hω
+  obtain ⟨-, h0, h1⟩ := Wlo_mem R M hR0 (by linarith) hω
+  by_cases hp : -(M * π) < ω.im ∧ ω.im < 0
+  · exact hint ω hω hp.1 hp.2
+  · have hb : ω.im = 0 ∨ ω.im = -(M * π) := by
+      by_contra hcon
+      push Not at hcon
+      exact hp ⟨lt_of_le_of_ne h0 (Ne.symm hcon.2), lt_of_le_of_ne h1 hcon.1⟩
+    rcases hb with hb | hb
+    · have hre : R ≤ ω.re := by
+        rcases hω with h | h
+        · linarith [h.2]
+        · exact h.2.2
+      have hk : ∀ k, approach ω (-1) R k ∈ Wlo R M := by
+        intro k
+        right
+        have hi := approach_im ω (-1) R k
+        have h1' := approach_pos R hR0 k
+        have h2' := approach_le R hR0 k
+        refine ⟨by rw [hi]; linarith, by rw [hi]; linarith, ?_⟩
+        have hre' : (approach ω (-1) R k).re = ω.re := by
+          unfold approach
+          simp only [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
+            Complex.I_im]
+          ring
+        rw [hre']; exact hre
+      have hint' : ∀ k, -(M * π) < (approach ω (-1) R k).im ∧ (approach ω (-1) R k).im < 0 := by
+        intro k
+        have hi := approach_im ω (-1) R k
+        have h1' := approach_pos R hR0 k
+        have h2' := approach_le R hR0 k
+        exact ⟨by rw [hi]; linarith, by rw [hi]; linarith⟩
+      refine ⟨norm_le_of_approach (Wlo R M) _ hcont.1 ω hω _ hk (approach_tendsto ω (-1) R) _
+        (fun k => (hint _ (hk k) (hint' k).1 (hint' k).2).1),
+        norm_le_of_approach (Wlo R M) _ hcont.2.1 ω hω _ hk (approach_tendsto ω (-1) R) _
+        (fun k => (hint _ (hk k) (hint' k).1 (hint' k).2).2.1),
+        norm_le_of_approach (Wlo R M) _ hcont.2.2 ω hω _ hk (approach_tendsto ω (-1) R) _
+        (fun k => (hint _ (hk k) (hint' k).1 (hint' k).2).2.2)⟩
+    · have hk : ∀ k, approach ω 1 R k ∈ Wlo R M := by
+        intro k
+        left
+        have hi := approach_im ω 1 R k
+        have h1' := approach_pos R hR0 k
+        have h2' := approach_le R hR0 k
+        exact ⟨by rw [hi]; linarith, by rw [hi]; linarith⟩
+      have hint' : ∀ k, -(M * π) < (approach ω 1 R k).im ∧ (approach ω 1 R k).im < 0 := by
+        intro k
+        have hi := approach_im ω 1 R k
+        have h1' := approach_pos R hR0 k
+        have h2' := approach_le R hR0 k
+        exact ⟨by rw [hi]; linarith, by rw [hi]; linarith⟩
+      refine ⟨norm_le_of_approach (Wlo R M) _ hcont.1 ω hω _ hk (approach_tendsto ω 1 R) _
+        (fun k => (hint _ (hk k) (hint' k).1 (hint' k).2).1),
+        norm_le_of_approach (Wlo R M) _ hcont.2.1 ω hω _ hk (approach_tendsto ω 1 R) _
+        (fun k => (hint _ (hk k) (hint' k).1 (hint' k).2).2.1),
+        norm_le_of_approach (Wlo R M) _ hcont.2.2 ω hω _ hk (approach_tendsto ω 1 R) _
+        (fun k => (hint _ (hk k) (hint' k).1 (hint' k).2).2.2)⟩
+
+theorem Wlo_interior (R M : ℝ) (hR : 0 < R) (hRM : R ≤ M * π) {ω : ℂ} (h : ω ∈ interior (Wlo R M)) :
+    -(M * π) < ω.im ∧ ω.im < 0 := by
+  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 h)
+  have hmem : ∀ δ : ℝ, |δ| < ε → ω + (δ : ℂ) * Complex.I ∈ Wlo R M := by
+    intro δ hδ
+    apply hball
+    rw [Metric.mem_ball, dist_eq_norm]
+    simpa using hδ
+  have h1 := Wlo_mem R M hR hRM (hmem (ε / 2) (by rw [abs_of_pos (by positivity)]; linarith))
+  have h2 := Wlo_mem R M hR hRM (hmem (-(ε / 2)) (by rw [abs_neg, abs_of_pos (by positivity)]; linarith))
+  simp only [Complex.add_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
+    at h1 h2
+  constructor <;> nlinarith [h1.2.2, h2.2.1]
+
+theorem step2_lower (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (hRL : R ≤ L) (hRM : R ≤ M) :
+    ∃ e : Wlo R M →ᵇ ℂ, ‖e‖ ≤ 1 / 2 ∧
+      (∀ ω, e ω = Top (Wlo R M) (Wlo_invariant R M) (fun z => aOne M L (Zlo M L z))
+        (fun z => aTwo M L (Zlo M L z)) (fun z => aThree L (Zlo M L z)) e ω) ∧
+      (∀ e' : Wlo R M →ᵇ ℂ, ‖e'‖ ≤ 1 / 2 →
+        (∀ ω, e' ω = Top (Wlo R M) (Wlo_invariant R M) (fun z => aOne M L (Zlo M L z))
+          (fun z => aTwo M L (Zlo M L z)) (fun z => aThree L (Zlo M L z)) e' ω) → e' = e) ∧
+      DifferentiableOn ℂ (extW (Wlo R M) e) (interior (Wlo R M)) ∧
+      ∀ ω : Wlo R M, (ω.1.im = -(M * π) ∨ ω.1.im = 0) → (e ω).im = 0 := by
+  have hR0 : 0 < R := by linarith
+  have hπ := Real.pi_gt_three
+  have hRMπ : R ≤ M * π := by nlinarith
+  have hLπ : 0 < L * π := by positivity
+  have hmem : ∀ ω ∈ Wlo R M, ω ∈ Ylo M := fun ω hω =>
+    have := Wlo_mem R M hR0 hRMπ hω
+    ⟨this.2.1, this.2.2, fun h => by rw [h] at this; simp at this; linarith [this.1]⟩
+  obtain ⟨hcZ, hsp, hdZ⟩ := Zlo_package M L hM hL
+  have hcont := ai_continuousOn M L hL (Zlo M L) (Wlo R M) (hcZ.mono (fun ω hω => hmem ω hω))
+    (fun ω hω => Zlo_ne_one M L hM hL (hmem ω hω))
+  have hb := Wlo_ai_bound M L R hM hL hR hRL hRM
+  have hint : ∀ ω ∈ interior (Wlo R M), ω ∈ stripSet M L ∩ Ylo M := by
+    intro ω hω
+    obtain ⟨h0, h1⟩ := Wlo_interior R M hR0 hRMπ hω
+    exact ⟨⟨⟨h0, by linarith⟩, fun h => by linarith [h.1]⟩, h0.le, h1.le, fun h => by rw [h] at h1; simp at h1⟩
+  have hdiff := ai_differentiableOn M L hL (Zlo M L) (interior (Wlo R M))
+    (hdZ.mono (fun ω hω => hint ω hω)) (fun ω hω => Zlo_ne_one M L hM hL (hint ω hω).2)
+  have hreal : ∀ c : ℝ, (∀ ω ∈ Wlo R M, ω.im = c → ω ∉ stripSet M L) →
+      ∀ ω ∈ Wlo R M, ω.im = c → (aOne M L (Zlo M L ω)).im = 0 ∧ (aTwo M L (Zlo M L ω)).im = 0 ∧
+        (aThree L (Zlo M L ω)).im = 0 := by
+    intro c hc ω hω hωc
+    exact ai_real M L ((hsp ω (hmem ω hω)).2.2.2.1 (hc ω hω hωc))
+  have hLine : ∀ ω ∈ Wlo R M, ω.im = -(M * π) → ω ∉ stripSet M L := fun ω _ h hS => by linarith [hS.1.1]
+  have hSlit : ∀ ω ∈ Wlo R M, ω.im = 0 → ω ∉ stripSet M L := by
+    intro ω hω h hS
+    have hre : R ≤ ω.re := by
+      rcases hω with h' | h'
+      · linarith [h'.2]
+      · exact h'.2.2
+    exact hS.2 ⟨h, by linarith⟩
+  obtain ⟨e, hn, hf, hu, hh⟩ := step2_holomorphic (Wlo R M) (Wlo_invariant R M) _ _ _ hcont.1 hcont.2.1 hcont.2.2
+    (fun ω hω => (hb ω hω).1) (fun ω hω => (hb ω hω).2.1) (fun ω hω => (hb ω hω).2.2) hdiff.1 hdiff.2.1 hdiff.2.2
+  obtain ⟨e2, hn2, hf2, -, hr2⟩ := step2_real (Wlo R M) (Wlo_invariant R M) _ _ _ hcont.1 hcont.2.1 hcont.2.2
+    (fun ω hω => (hb ω hω).1) (fun ω hω => (hb ω hω).2.1) (fun ω hω => (hb ω hω).2.2) (-(M * π))
+    (fun ω hω h => (hreal _ hLine ω hω h).1) (fun ω hω h => (hreal _ hLine ω hω h).2.1)
+    (fun ω hω h => (hreal _ hLine ω hω h).2.2)
+  obtain ⟨e3, hn3, hf3, -, hr3⟩ := step2_real (Wlo R M) (Wlo_invariant R M) _ _ _ hcont.1 hcont.2.1 hcont.2.2
+    (fun ω hω => (hb ω hω).1) (fun ω hω => (hb ω hω).2.1) (fun ω hω => (hb ω hω).2.2) 0
+    (fun ω hω h => (hreal _ hSlit ω hω h).1) (fun ω hω h => (hreal _ hSlit ω hω h).2.1)
+    (fun ω hω h => (hreal _ hSlit ω hω h).2.2)
+  have h2 : e2 = e := hu e2 hn2 hf2
+  have h3 : e3 = e := hu e3 hn3 hf3
+  refine ⟨e, hn, hf, hu, hh, ?_⟩
+  rintro ⟨ω, hωW⟩ (hl | hl)
+  · have := hr2 ⟨ω, hωW⟩ hl
+    rwa [h2] at this
+  · have := hr3 ⟨ω, hωW⟩ hl
+    rwa [h3] at this
+
 end DSS.Strip
