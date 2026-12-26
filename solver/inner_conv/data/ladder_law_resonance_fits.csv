@@ -1,0 +1,10 @@
+fitted,range,c,c0,turn,phase
+rho,all,1.9374,-1.4017,0.29756,0.4022
+rho less the constant,all,1.9889,-1.5948,0.30861,0.1587
+the resonance's whole part,all,1.9830,-1.5671,0.30380,0.2536
+"c times the whole part, and a constant",all,1.7269,-0.8360-0.1701j,0.28897,0.7620
+rho,upper half,2.6824,-5.1371,0.31537,0.0102
+rho less the constant,upper half,1.9518,-1.4102,0.29474,0.4499
+the resonance's whole part,upper half,1.9024,-1.1917,0.29469,0.4486
+"c times the whole part, and a constant",upper half,1.7324,-0.9417-0.1323j,0.28694,0.8027
+the formula,,1.7269,,0.28768,0.7854

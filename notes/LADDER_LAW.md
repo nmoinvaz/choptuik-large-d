@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 08:40 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
+**State, 2026-12-26 08:52 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
 Both of its versions were tested at marks written before the solves, and both failed. With constants from 15 to 50 a
 plain quadratic in √(n + 1) misses 100 by less than either.**
 
@@ -72,7 +72,7 @@ forecasts come close in the echo period, the number a reader looks at first, bec
 
 | n | Δ solved | zigzag form | tail form | plain quadratics |
 |---|---|---|---|---|
-| 75 | 0.462307 | 0.462259 (−0.010%) | 0.461994 (−0.068%) | 0.462343 (+0.008%) |
+| 75 | 0.462308 | 0.462259 (−0.010%) | 0.461994 (−0.068%) | 0.462343 (+0.008%) |
 | 100 | 0.407594 | 0.407495 (−0.024%) | 0.407126 (−0.115%) | 0.407674 (+0.020%) |
 
 The marks were written before the solves: half the distance between the two forms, 30 to 50 from fits to 2 to 20, and 75
@@ -213,12 +213,12 @@ harmonics each, in J by about 20 powers at the M given.
 | 60 | 12.35034885 | 16.64165203 | 65 | 532 | −7.3×10⁻⁵ | 5.3×10⁻¹⁵ (J 552, M 57) |
 | 65 | 12.77901739 | 17.27690902 | 65 | 575 | −1.1×10⁻⁴ | 0 (J 595, M 57) |
 | 70 | 13.19198593 | 17.88790189 | 65 | 618 | −9.1×10⁻⁵ | 0 (J 638, M 57) |
-| 75 | 13.59092987 | 18.47725105 | 73 | 661 | 1.6×10⁻⁵, 4.0×10⁻⁵ | 0 (J 681, M 57) |
+| 75 | 13.59092015 | 18.47725080 | 81 | 661 | 4.0×10⁻⁵, −9.7×10⁻⁶ | 0 (J 681, M 57) |
 | 80 | 13.97709139 | 19.04706451 | 81 | 704 | 7.5×10⁻⁶, −1.5×10⁻⁵ | 0 (J 724, M 57) |
 | 85 | 14.35169954 | 19.59918909 | 73 | 746 | 1.6×10⁻⁴, −5.3×10⁻⁵ | 0 (J 766, M 57) |
 | 90 | 14.71570772 | 20.13513849 | 81 | 789 | 2.7×10⁻³, 7.8×10⁻⁶ | 0 (J 809, M 57) |
-| 95 | 15.07000019 | 20.65629400 | 81 | 831 | 2.9×10⁻⁵ | – |
-| 100 | 15.41531170 | 21.16380627 | 81 | 874 | 4.8×10⁻⁵ | – |
+| 95 | 15.07000019 | 20.65629400 | 81 | 831 | 2.9×10⁻⁵ | 0 (J 851, M 73) |
+| 100 | 15.41530421 | 21.16380903 | 89 | 874 | 4.8×10⁻⁵, −7.5×10⁻⁶ | 0 (J 894, M 73) |
 
 `data/ladder_law_solutions.csv` holds a row for each solution. A row whose last step in M or in J was not solved cannot
 enter it: `ladder_climb.py solutions` then writes no table.
@@ -231,12 +231,12 @@ equations are evaluated with 250 bits, from all digits of the state (`ladder_law
 | n | M | J | residual in double precision | with 250 bits |
 |---|---|---|---|---|
 | 70 | 65 | 618 | 1.7×10⁻¹² | 3.6×10⁻⁴⁴ |
-| 75 | 73 | 661 | 1.6×10⁻¹² | 1.5×10⁻⁵⁵ |
+| 75 | 81 | 661 | 8.1×10⁻¹³ | 2.1×10⁻⁶⁶ |
 | 80 | 81 | 704 | 4.5×10⁻¹² | 1.8×10⁻⁶³ |
 | 85 | 73 | 746 | 5.0×10⁻¹² | 2.3×10⁻⁵⁰ |
 | 90 | 81 | 789 | 2.7×10⁻¹² | 5.0×10⁻⁵⁰ |
 | 95 | 81 | 831 | 2.2×10⁻¹¹ | 2.8×10⁻⁵⁶ |
-| 100 | 81 | 874 | 3.3×10⁻¹¹ | 7.0×10⁻⁵⁵ |
+| 100 | 89 | 874 | 2.9×10⁻¹¹ | 2.6×10⁻⁵¹ |
 
 - *Checked against `conv_v.py`:* with one number of solution 12 moved by 10⁻⁶ of itself both give the same residual,
   4.5×10⁻⁶, to 10⁻⁹ (`check OUT 12`). A sign turned in the equations fails this (`--mutate=sign`), and an error of 10⁻¹¹
@@ -248,21 +248,21 @@ equations are evaluated with 250 bits, from all digits of the state (`ladder_law
 **The cut in M is the largest error from 45 on.** M 41 is too few from 20 on (3×10⁻⁵ in ω). Later steps in M, from
 `data/ladder_law_rungs.csv` as change of ω and of A:
 
-| n | 57 to 65: ω | A | 65 to 73: ω | A | 73 to 81: ω | A |
-|---|---|---|---|---|---|---|
-| 40 | −4.3×10⁻⁶ | −5.9×10⁻⁶ | 3.6×10⁻⁷ | −4.7×10⁻⁷ |  |  |
-| 45 | 1.6×10⁻⁵ | −5.1×10⁻⁷ |  |  |  |  |
-| 50 | 2.7×10⁻⁵ | 1.9×10⁻⁵ | −2.0×10⁻⁶ | 2.0×10⁻⁶ |  |  |
-| 55 | −7.0×10⁻⁶ | 2.7×10⁻⁵ |  |  |  |  |
-| 60 | −7.3×10⁻⁵ | −3.8×10⁻⁶ |  |  |  |  |
-| 65 | −1.1×10⁻⁴ | −5.1×10⁻⁵ |  |  |  |  |
-| 70 | −9.1×10⁻⁵ | −1.0×10⁻⁴ |  |  |  |  |
-| 75 | 1.6×10⁻⁵ | −1.2×10⁻⁴ | 4.0×10⁻⁵ | 3.1×10⁻⁵ |  |  |
-| 80 | 2.7×10⁻⁴ | −3.7×10⁻⁵ | 7.5×10⁻⁶ | 4.0×10⁻⁵ | −1.5×10⁻⁵ | −7.7×10⁻⁶ |
-| 85 | 1.6×10⁻⁴ | 2.5×10⁻⁴ | −5.3×10⁻⁵ | 2.2×10⁻⁵ |  |  |
-| 90 |  |  |  |  | 7.8×10⁻⁶ | −1.2×10⁻⁵ |
-| 95 |  |  |  |  | 2.9×10⁻⁵ | −2.4×10⁻⁶ |
-| 100 |  |  |  |  | 4.8×10⁻⁵ | 1.4×10⁻⁵ |
+| n | 57 to 65: ω | A | 65 to 73: ω | A | 73 to 81: ω | A | 81 to 89: ω | A |
+|---|---|---|---|---|---|---|---|---|
+| 40 | −4.3×10⁻⁶ | −5.9×10⁻⁶ | 3.6×10⁻⁷ | −4.7×10⁻⁷ |  |  |  |  |
+| 45 | 1.6×10⁻⁵ | −5.1×10⁻⁷ |  |  |  |  |  |  |
+| 50 | 2.7×10⁻⁵ | 1.9×10⁻⁵ | −2.0×10⁻⁶ | 2.0×10⁻⁶ |  |  |  |  |
+| 55 | −7.0×10⁻⁶ | 2.7×10⁻⁵ |  |  |  |  |  |  |
+| 60 | −7.3×10⁻⁵ | −3.8×10⁻⁶ |  |  |  |  |  |  |
+| 65 | −1.1×10⁻⁴ | −5.1×10⁻⁵ |  |  |  |  |  |  |
+| 70 | −9.1×10⁻⁵ | −1.0×10⁻⁴ |  |  |  |  |  |  |
+| 75 | 1.6×10⁻⁵ | −1.2×10⁻⁴ | 4.0×10⁻⁵ | 3.1×10⁻⁵ | −9.7×10⁻⁶ | −2.5×10⁻⁷ |  |  |
+| 80 | 2.7×10⁻⁴ | −3.7×10⁻⁵ | 7.5×10⁻⁶ | 4.0×10⁻⁵ | −1.5×10⁻⁵ | −7.7×10⁻⁶ |  |  |
+| 85 | 1.6×10⁻⁴ | 2.5×10⁻⁴ | −5.3×10⁻⁵ | 2.2×10⁻⁵ |  |  |  |  |
+| 90 |  |  |  |  | 7.8×10⁻⁶ | −1.2×10⁻⁵ |  |  |
+| 95 |  |  |  |  | 2.9×10⁻⁵ | −2.4×10⁻⁶ |  |  |
+| 100 |  |  |  |  | 4.8×10⁻⁵ | 1.4×10⁻⁵ | −7.5×10⁻⁶ | 2.8×10⁻⁶ |
 
 *The size of a step swings with n and grows.* The step in ω from 57 to 65 changes sign near 27, 33, 42, 54 and 74. Its
 largest values are 1×10⁻⁶ near 30, 6×10⁻⁶ near 38, 3×10⁻⁵ near 49, 1×10⁻⁴ near 65, and it is 2.7×10⁻⁴ at 80. So 57
@@ -275,12 +275,12 @@ the larger of the last two steps in M from 65 up. At 90 there is only one such s
 
 | n | M in the tables | steps used | ω | A | Δ |
 |---|---|---|---|---|---|
-| 75 | 73 | 65 to 73 | 4.0×10⁻⁵ | 3.1×10⁻⁵ | 1.4×10⁻⁶ |
+| 75 | 81 | 65 to 73 to 81 | 4.0×10⁻⁵ | 3.1×10⁻⁵ | 1.4×10⁻⁶ |
 | 80 | 81 | 65 to 73 to 81 | 1.5×10⁻⁵ | 4.0×10⁻⁵ | 4.9×10⁻⁷ |
 | 85 | 73 | 65 to 73 | 5.3×10⁻⁵ | 2.2×10⁻⁵ | 1.6×10⁻⁶ |
 | 90 | 81 | 73 to 81 | 7.8×10⁻⁶ | 1.2×10⁻⁵ | 2.3×10⁻⁷ |
 | 95 | 81 | 73 to 81 | 2.9×10⁻⁵ | 2.4×10⁻⁶ | 8.0×10⁻⁷ |
-| 100 | 81 | 73 to 81 | 4.8×10⁻⁵ | 1.4×10⁻⁵ | 1.3×10⁻⁶ |
+| 100 | 89 | 73 to 81 to 89 | 4.8×10⁻⁵ | 1.4×10⁻⁵ | 1.3×10⁻⁶ |
 
 ## The solver, and how many digits it needs
 
@@ -495,7 +495,7 @@ Miss of ω with each way to write the remainder, all fitted to 2 to 20 (`ladder_
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1, ℓ, ℓ² | +0.0008 | +0.0027 | +0.0049 | +0.0074 | +0.0100 | +0.0125 | +0.0150 | +0.0173 | +0.0092 | +0.0166 | +0.0236 | +0.0298 | +0.0353 | +0.0402 | +0.0445 | +0.0483 |
 | 1, ln ω, ln\|s₁/s₀\| | +0.0018 | +0.0042 | +0.0069 | +0.0097 | +0.0125 | +0.0152 | +0.0178 | +0.0203 | +0.0075 | +0.0141 | +0.0204 | +0.0261 | +0.0313 | +0.0359 | +0.0400 | +0.0437 |
-| 1, ln ω, ℓ | +0.0018 | +0.0043 | +0.0070 | +0.0098 | +0.0126 | +0.0153 | +0.0179 | +0.0204 | +0.0075 | +0.0141 | +0.0204 | +0.0262 | +0.0313 | +0.0359 | +0.0401 | +0.0437 |
+| 1, ln ω, ℓ | +0.0018 | +0.0043 | +0.0070 | +0.0098 | +0.0126 | +0.0153 | +0.0179 | +0.0204 | +0.0075 | +0.0141 | +0.0204 | +0.0262 | +0.0313 | +0.0359 | +0.0401 | +0.0438 |
 | 1, 1/ω, 1/ω² | −0.0044 | −0.0059 | −0.0063 | −0.0061 | −0.0053 | −0.0044 | −0.0032 | −0.0019 | +0.0039 | +0.0090 | +0.0144 | +0.0195 | +0.0243 | +0.0286 | +0.0326 | +0.0362 |
 | 1, ℓ (two constants) | −0.0079 | −0.0088 | −0.0083 | −0.0070 | −0.0054 | −0.0035 | −0.0016 | +0.0004 | +0.0215 | +0.0325 | +0.0418 | +0.0495 | +0.0562 | +0.0618 | +0.0668 | +0.0711 |
 
@@ -521,9 +521,9 @@ all. So they are a good description between 10 and 31 and no derived constants. 
 | 40 | A | 13.78246 | 13.78256 | 13.78243 | 13.78212 | 13.78231 | 13.78199 | 13.78263 |
 | 50 | ω | 11.43759 | 11.43851 | 11.43801 | 11.43838 | 11.43782 | 11.43725 | 11.43723 |
 | 50 | A | 15.28507 | 15.28540 | 15.28508 | 15.28408 | 15.28458 | 15.28382 | 15.28576 |
-| 75 | ω | 13.59093 | 13.59425 | 13.59275 | 13.59330 | 13.59167 | 13.58912 | 13.58902 |
+| 75 | ω | 13.59092 | 13.59425 | 13.59275 | 13.59330 | 13.59167 | 13.58912 | 13.58902 |
 | 75 | A | 18.47725 | 18.47862 | 18.47765 | 18.47354 | 18.47507 | 18.47321 | 18.48110 |
-| 100 | ω | 15.41531 | 15.42153 | 15.41899 | 15.41911 | 15.41637 | 15.41099 | 15.41079 |
+| 100 | ω | 15.41530 | 15.42153 | 15.41899 | 15.41911 | 15.41637 | 15.41099 | 15.41079 |
 | 100 | A | 21.16381 | 21.16662 | 21.16496 | 21.15630 | 21.15894 | 21.15646 | 21.17319 |
 
 - With enough constants and only the later solutions, both forms and even plain quadratics agree at 40 and 50 to 10⁻³.
@@ -589,10 +589,10 @@ is nearer to solution 100, in ω and in A, than every other row with six constan
 
 | n | form | ω | A | ω minus solved | A minus solved |
 |---|---|---|---|---|---|
-| 75 | zigzag | 13.59133 | 18.47849 | +0.00040 | +0.00124 |
-| 75 | tail | 13.58955 | 18.47499 | −0.00138 | −0.00227 |
+| 75 | zigzag | 13.59133 | 18.47849 | +0.00041 | +0.00124 |
+| 75 | tail | 13.58955 | 18.47499 | −0.00137 | −0.00226 |
 | 100 | zigzag | 15.41638 | 21.16691 | +0.00107 | +0.00310 |
-| 100 | tail | 15.41184 | 21.15810 | −0.00347 | −0.00571 |
+| 100 | tail | 15.41184 | 21.15810 | −0.00346 | −0.00571 |
 
 ## Is every solution on the list, and no other
 
@@ -757,53 +757,137 @@ whose jump has some amplitude g. `ladder_law_tail.py across` divides g by the ta
   them.
 
 **The tail's own factor, worked out** (`ladder_law_resonance.py`). Step 3 takes the tail's equation as linear, and
-assumes that the rest of the center adds only logarithms and powers. That assumption is wrong. Its first correction
-grows like √ω and turns with ω.
+assumes that the rest of the center adds only logarithms and powers of ω and k. At the first order in the size of the
+center, α² = (1 − k)/(1 + k) with the shape number k, that assumption is wrong. The factor's logarithm grows like √ω,
+and it turns with ω.
 
-1. *The first nonlinear term.* In flat coordinates y_s = y_xx/(1 − y_x²), so the slope u = y_x = tanh φ obeys u_s = u_xx
-   + ⅓(u³)_xx + … .
-2. *Waves.* The data (x + i0)^(±iω) at s = 0 are a sum of waves e^(ikx − k²s) with k > 0 and weights k^(−1 ∓ iω). Each
-   wave alone gives step 3. The cubic term joins three of them into k = k₁ + k₂ + k₃, with the denominator k² − k₁² −
-   k₂² − k₃².
-3. *A resonance.* The denominator vanishes on a curve. There the weight turns like (k₁k₂/|k₃|)^(∓iω), and this is
-   stationary at one point, (k₁, k₂, k₃) = (⅔, ⅔, −⅓)k, where k₁k₂/|k₃| = 4k/3. The sizes e^(±πω) of the three weights
-   cancel. The pole's residue at that point gives, with α² = (1 − k)/(1 + k) for the shape number k,
+*Derived* (a formal calculation by hand, first order in α² only).
+
+1. In flat coordinates y_s = y_xx/(1 − y_x²), so the slope u = y_x = tanh φ obeys u_s = u_xx + ⅓(u³)_xx + … .
+2. The data (x + i0)^(±iω) at s = 0 are a sum of waves e^(iqx − q²s) with wave numbers q > 0 and weights q^(−1 ∓ iω).
+   Each wave alone gives step 3. The cubic term joins three waves into q = q₁ + q₂ + q₃, with the denominator q² − q₁² −
+   q₂² − q₃².
+3. The denominator vanishes on a curve, where the three waves are in resonance. There the weights turn like
+   (q₁q₂/|q₃|)^(∓iω). This is stationary at one point, (q₁, q₂, q₃) = (⅔, ⅔, −⅓)q, where q₁q₂/|q₃| = 4q/3. The sizes
+   e^(±πω) of the weights cancel. The pole's residue gives
 
 ```math
 \ln(\text{tail's own factor})=\alpha^2\rho(\omega)+O(\alpha^4),\qquad
-\rho(\omega)\simeq\frac{27}{16}\sqrt{\frac{\pi\omega}3}\;e^{i(\omega\ln\frac43+\frac\pi4)} .
+\rho(\omega)=\frac{27}{16}\sqrt{\frac{\pi\omega}3}\;e^{i(\omega\ln\frac43+\frac\pi4)}\,H(\omega)+\rho_0(\omega),
 ```
 
-*Status:* a formal derivation by hand. The other parts of the integral are not worked out. ρ itself is computed without
-the formula, from the third order in A of the equations' own recursion (`table`, `data/ladder_law_resonance.csv`):
+```math
+H(\omega)=\frac2{\sqrt\pi}\int_0^\infty e^{-x^2}h\Bigl(-\frac{ix^2}\omega\Bigr)dx,\qquad
+h(t)=\frac{e^{t/2}}{16\,(e^{-t}-\frac34)^2}\sqrt{\frac t{1-e^{-t}}},\qquad H=1-\frac{35i}{8\omega}+\dots
+```
 
-| ω | ln size, exact | turns, exact | ln size, formula | turns, formula | difference |
+ H is the rest of the residue integral. ρ₀ stands for the other parts of the integral over the waves, which are not
+ worked out. The derivation says only that they have no stationary point, so ρ₀ should not turn with ω.
+
+*Checked.* ρ is computed without the formula, from the third order in A of the equations' own recursion (`table`,
+`data/ladder_law_resonance.csv`). "Leading" is the formula with H = 1 and ρ₀ = 0:
+
+| ω | ρ | residue with H | difference | leading term | abs(ρ/leading) |
 |---|---|---|---|---|---|
-| 4 | −0.37 | 0.32 | −1.23 | 0.51 | 1.47 |
-| 8 | −4.47 | 0.22 | −4.88 | 0.04 | 1.17 |
-| 12 | −4.65 | −0.63 | −2.73 | −0.85 | 2.35 |
-| 16 | 1.67 | −0.95 | 4.32 | −0.86 | 2.71 |
-| 20 | 6.29 | 0.09 | 7.47 | 0.31 | 1.83 |
-| 24 | 1.86 | 1.18 | 1.38 | 1.33 | 1.04 |
-| 28 | −7.47 | 0.95 | −7.62 | 0.80 | 0.95 |
+| 2 | 0.40 + 0.56i | 0.93 + 0.84i | −0.53 − 0.28i | 0.51 + 2.39i | 0.282 |
+| 4 | −0.36 + 2.03i | 0.33 + 2.31i | −0.69 − 0.28i | −1.23 + 3.23i | 0.598 |
+| 6 | −2.37 + 2.59i | −1.60 + 2.83i | −0.77 − 0.24i | −3.42 + 2.49i | 0.831 |
+| 8 | −4.51 + 1.41i | −3.68 + 1.65i | −0.82 − 0.24i | −4.88 + 0.27i | 0.966 |
+| 10 | −5.48 − 1.12i | −4.63 − 0.94i | −0.85 − 0.18i | −4.74 − 2.72i | 1.024 |
+| 12 | −4.55 − 4.03i | −3.67 − 3.88i | −0.88 − 0.16i | −2.73 − 5.32i | 1.016 |
+| 14 | −1.81 − 5.98i | −0.90 − 5.83i | −0.90 − 0.15i | 0.65 − 6.43i | 0.967 |
+| 16 | 1.86 − 5.92i | 2.76 − 5.78i | −0.91 − 0.14i | 4.32 − 5.39i | 0.898 |
+| 18 | 5.03 − 3.60i | 5.94 − 3.48i | −0.91 − 0.12i | 6.96 − 2.30i | 0.844 |
+| 20 | 6.40 + 0.35i | 7.31 + 0.46i | −0.91 − 0.11i | 7.47 + 1.95i | 0.830 |
+| 22 | 5.22 + 4.58i | 6.15 + 4.70i | −0.93 − 0.12i | 5.46 + 5.98i | 0.857 |
+| 24 | 1.69 + 7.59i | 2.64 + 7.69i | −0.95 − 0.11i | 1.38 + 8.35i | 0.919 |
+| 26 | −3.08 + 8.14i | −2.16 + 8.23i | −0.93 − 0.09i | −3.52 + 8.07i | 0.989 |
+| 28 | −7.54 + 5.81i | −6.61 + 5.91i | −0.93 − 0.10i | −7.62 + 5.04i | 1.042 |
 
-The difference stays below 2.8 from ω 2 to 28, while the formula grows to 9.1. `check` tests the three waves and the
-difference at ω 24 and 28. `--mutate=ratio` (3/2 for 4/3), `size` and `cubic` fail it.
+- *The leading term alone is not sharp here.* From ω 6 to 28 its size is off by up to 17% and its angle by up to 0.4,
+  and more below. The first correction in H is 4.4/ω, and ρ₀ is near −0.9. So the ratio to it can reach 1 only as slowly
+  as 0.5/√ω.
+- *With H the difference is smooth.* From ω 8 to 28 it goes from −0.82 − 0.24i to −0.93 − 0.10i, while ρ itself makes
+  almost one full turn with a size up to 9.5. It does not turn, as the derivation says. Its value, near −1 for large ω,
+  is not derived.
+- *Free fits* (`fits`, `data/ladder_law_resonance_fits.csv`). The first two rows fit abs(ρ) = c√ω + c₀ and arg ρ = rω +
+  p. That fit does not come nearer to the formula in the upper half, but it is no test in this range: on the exact
+  residue itself it gives c = 1.98 and 1.90 in the place of 1.727. The last kind fits ρ = c·(residue/1.7269) + c₀ with
+  the turn r and the phase p free, and gives the formula's c to 0.3%, its r to 0.5% and its p to 0.024:
 
-- *For the law.* √ω is small against the terms ω² and ω of step 5, so k∞ and the mean step 1.895 of ω² stay. But the
-  O(ln^p ω) in the two conditions must be O(√ω), with a part that turns once when ω grows by 2π/ln(4/3) = 21.8.
-- *For the two forms.* Their remainders are polynomials in ln ω or in ln k. No such polynomial follows this term. The
-  list of 1 to 100 covers ω from 3 to 15, less than one turn.
-- *What is open.* The solutions have α² between 0.91 and 0.94, so the orders α⁴ and up count. Each has a resonance of
-  its own, of five, seven, … waves. By the same count of powers each would also grow like √ω. That is not worked out.
+| fitted | range of ω | c | c₀ | turn r | phase p |
+|---|---|---|---|---|---|
+| ρ, size and turn | 2 to 28 | 1.9374 | −1.40 | 0.29756 | 0.402 |
+| the exact residue, size and turn | 2 to 28 | 1.9830 | −1.57 | 0.30380 | 0.254 |
+| ρ against the residue | 2 to 28 | 1.7269 | −0.84 − 0.17i | 0.28897 | 0.762 |
+| ρ, size and turn | 16 to 28 | 2.6824 | −5.14 | 0.31537 | 0.010 |
+| the exact residue, size and turn | 16 to 28 | 1.9024 | −1.19 | 0.29469 | 0.449 |
+| ρ against the residue | 16 to 28 | 1.7324 | −0.94 − 0.13i | 0.28694 | 0.803 |
+| **the formula** |  | 1.7269 |  | 0.28768 | 0.785 |
 
-*A test, written at 08:42 UTC before it was run.* `fixed` solves the whole equations at ω = 12, 16 and 20, up from small
-A at fixed k. The formula and the recursion say that the tail's size falls with α at ω 12, and rises at 16 and 20.
-Expected at k = 0.9 (α² = 0.053), as ln of the size and in turns: −0.24 and −0.033 at ω 12, 0.09 and −0.050 at 16, 0.33
-and 0.005 at 20. It is refuted if one of the three differs from its value by more than a quarter of abs(α²ρ), as a
-complex logarithm.
+- `check` tests the three waves, and that the difference does not depend on ω. `--mutate=ratio` (3/2 for 4/3), `size`
+  (the residue doubled) and `cubic` (a term left out of the recursion) fail it by a factor of 20 and more.
 
-(The runs have not been made yet.)
+*Not worked out.* The solutions have α² between 0.91 and 0.94, and there α²ρ has a size of 4 to 6. So the first order
+alone says nothing about the factor's value at a solution. The orders α⁴ and up count, and each has a resonance of its
+own, of five, seven, … waves.
+
+- *For the law.* If the sum of all orders is of the size √ω, then k∞ and the mean step 1.895 of ω² stay. The O(ln^p ω)
+  in the two conditions becomes O(√ω), with a part that turns once when ω grows by 2π/ln(4/3) = 21.8.
+- *For the two forms.* Their remainders are polynomials in ln ω or in ln k. No such polynomial can follow the first
+  order. That is a reason for their failure **only if the higher orders do not cancel it**, and this is not shown.
+
+*What this means for a proof that the list never ends.* A solution needs two numbers to vanish at once: the logarithm of
+the ratio tail/source at small S has the size 0 and the angle a multiple of 2π.
+
+- The size condition ties k to ω. It leaves one curve k(ω), which tends to k∞.
+- Along that curve the angle Θ grows by exactly 2π from one solution to the next. Its leading part is πL₂ = 1.055πω², so
+  Θ → ∞, and by continuity it meets every multiple of 2π. This is why the list should not end.
+- The resonance adds α² Im ρ, of the size √ω, to Θ, and α² Re ρ to the size condition. Both are small against ω², and so
+  are their slopes. So they move the places of the solutions, and they do not change how many there are for large ω.
+- The count could change only if the tail's own factor or the source's amplitude 𝒦 vanished somewhere near the curve.
+  Then Θ could lose whole turns. So a proof needs no formula for the factor. It needs two bounds along the curve: the
+  factor and 𝒦 are not 0, and their logarithms are o(ω²).
+
+*A test, written at 08:40 UTC before it was run* (commit 0d3930ac9). `fixed` solves the whole equations at ω = 12, 16
+and 20, up from small A at fixed k. The formula and the recursion say that the tail's size falls with α at ω 12, and
+rises at 16 and 20. Expected at k = 0.9 (α² = 0.053), as ln of the size and in turns: −0.24 and −0.033 at ω 12, 0.09 and
+−0.050 at 16, 0.33 and 0.005 at 20. It is refuted if one of the three differs from its value by more than a quarter of
+abs(α²ρ), as a complex logarithm.
+
+*Result: 12 and 16 pass, 20 passes only with the linear equations' own value.* The factor is what is left of g after the
+tail's part and the value that the linear equations give at the same powers. The forecast's text took e^S for that
+value. At ω 20 the powers read the solution at S = 0.32, and there e^S is off by 0.0066 of a turn (`small`,
+`data/ladder_law_small_alpha.csv`):
+
+| ω | k | α² | ln(factor)/α², solved | ρ | miss | miss with e^S |
+|---|---|---|---|---|---|---|
+| 8 | 0.95 | 0.026 | −4.49 + 1.31i | −4.51 + 1.41i | 0.02 | 0.01 |
+| 8 | 0.9 | 0.053 | −4.55 + 1.16i | −4.51 + 1.41i | 0.05 | 0.04 |
+| 8 | 0.8 | 0.111 | −4.64 + 0.80i | −4.51 + 1.41i | 0.13 | 0.13 |
+| 8 | 0.6 | 0.250 | −4.48 + 0.01i | −4.51 + 1.41i | 0.30 | 0.29 |
+| 12 | 0.95 | 0.026 | −4.12 − 4.02i | −4.55 − 4.03i | 0.07 | 0.07 |
+| 12 | 0.9 | 0.053 | −3.89 − 3.95i | −4.55 − 4.03i | 0.11 | 0.10 |
+| 12 | 0.8 | 0.111 | −3.50 − 3.76i | −4.55 − 4.03i | 0.18 | 0.17 |
+| 12 | 0.7 | 0.176 | −3.20 − 3.54i | −4.55 − 4.03i | 0.24 | 0.23 |
+| 12 | 0.6 | 0.250 | −2.98 − 3.32i | −4.55 − 4.03i | 0.28 | 0.27 |
+| 16 | 0.95 | 0.026 | 1.89 − 5.71i | 1.86 − 5.92i | 0.03 | 0.09 |
+| 16 | 0.9 | 0.053 | 1.65 − 5.47i | 1.86 − 5.92i | 0.08 | 0.07 |
+| 16 | 0.8 | 0.111 | 1.24 − 5.05i | 1.86 − 5.92i | 0.17 | 0.17 |
+| 16 | 0.7 | 0.176 | 0.89 − 4.70i | 1.86 − 5.92i | 0.25 | 0.26 |
+| 16 | 0.6 | 0.250 | 0.61 − 4.41i | 1.86 − 5.92i | 0.32 | 0.33 |
+| 20 | 0.95 | 0.026 | 6.69 − 0.40i | 6.40 + 0.35i | 0.13 | 0.37 |
+| 20 | 0.9 | 0.053 | 6.46 − 0.91i | 6.40 + 0.35i | 0.20 | 0.33 |
+| 20 | 0.8 | 0.111 | 5.88 − 1.71i | 6.40 + 0.35i | 0.33 | 0.41 |
+| 20 | 0.7 | 0.176 | 5.28 − 2.22i | 6.40 + 0.35i | 0.44 | 0.50 |
+| 20 | 0.6 | 0.250 | 4.55 − 2.63i | 6.40 + 0.35i | 0.55 | 0.62 |
+
+- *By the rule as committed,* with e^S, the misses at k = 0.9 are 0.10, 0.07 and 0.33. So ω 20 is above the limit of
+  0.25. With the linear equations' own value they are 0.11, 0.08 and 0.20. That value was put in after the run.
+- *For α → 0 the whole equations give ρ* to 3% at ω 8, 12 and 16 and to 8% at 20, from k = 0.99. They share no step with
+  the recursion except the equations.
+- *The higher orders are not small.* At α² = 0.25 they already change the size or the turn by a third to a half of the
+  first order.
 
 **Which partner it is.** For k well above the solutions' values the second source alone sets g. Its two candidates
 differ in phase: at fixed k the part of the zigzag at S₁ (step 6) turns against the tail's part by 0.31 to 0.34 of a
@@ -855,6 +939,7 @@ with the same L₂/ω² is replaced by the solved center:
 | 75 | 13.59 | +0.635 | +0.087 | −0.475 |
 | 80 | 13.98 | +0.632 | +0.086 | −0.481 |
 | 90 | 14.72 | +0.626 | +0.084 | −0.491 |
+| 100 | 15.42 | +0.622 | +0.082 | −0.500 |
 
 The action is changed by numbers below 0.7 that hardly move while ω² grows by a factor of 4 from 10 to 70. So the center
 misses the closed form by order 1/ω², and no term of order ω in the two conditions comes from there. Below −0.75S₀ this
@@ -877,12 +962,12 @@ a constant. Between solutions five apart (`ladder_law_center.py slopes`):
 | 55 to 60 | 12.13 | 0.91 | 6.38 | −1.12 | −2.94 | 0.06 | 7.35 |
 | 60 to 65 | 12.56 | 0.61 | 6.42 | −1.58 | −2.82 | −0.51 | 7.57 |
 | 65 to 70 | 12.99 | 0.34 | 6.44 | −2.00 | −2.69 | −1.11 | 7.75 |
-| 70 to 75 | 13.39 | 0.12 | 6.51 | −2.36 | −2.47 | −1.70 | 7.95 |
-| 75 to 80 | 13.78 | −0.20 | 6.50 | −2.83 | −2.30 | −2.46 | 8.02 |
+| 70 to 75 | 13.39 | 0.11 | 6.51 | −2.38 | −2.47 | −1.71 | 7.95 |
+| 75 to 80 | 13.78 | −0.18 | 6.50 | −2.81 | −2.30 | −2.45 | 8.02 |
 | 80 to 85 | 14.16 | −0.43 | 6.52 | −3.20 | −2.07 | −3.22 | 8.07 |
 | 85 to 90 | 14.53 | −0.65 | 6.45 | −3.57 | −1.90 | −4.07 | 7.93 |
 | 90 to 95 | 14.89 | −0.87 | 6.47 | −3.94 | −1.63 | −5.03 | 7.74 |
-| 95 to 100 | 15.24 | −1.08 | 6.44 | −4.29 | −1.36 | −6.12 | 7.32 |
+| 95 to 100 | 15.24 | −1.10 | 6.45 | −4.31 | −1.35 | −6.14 | 7.33 |
 
 The slope of the size falls steadily with ω in each form, by 0.6 to 1.2 per unit of ω, and it passes through zero in the
 tail form near ω = 11. The third pair of columns takes the sum over all zigzags S_m = −S₀ + iπm/(2B), with the signs
@@ -903,10 +988,10 @@ been solved at M 57 before this was written, so it does not count.
 
 | n | form | cubic in ℓ | with ω | halfway | solved |
 |---|---|---|---|---|---|
-| 75 | zigzag | 10.0061 | 9.9928 | 9.9994 | 9.9996 |
-| 75 | tail | 8.6587 | 8.6497 | 8.6542 | 8.6460 |
-| 100 | zigzag | 9.9448 | 9.8947 | 9.9197 | 9.9211 |
-| 100 | tail | 8.2548 | 8.2139 | 8.2343 | 8.2018 |
+| 75 | zigzag | 10.0061 | 9.9928 | 9.9994 | 9.9993 |
+| 75 | tail | 8.6587 | 8.6497 | 8.6542 | 8.6457 |
+| 100 | zigzag | 9.9448 | 9.8947 | 9.9197 | 9.9207 |
+| 100 | tail | 8.2548 | 8.2139 | 8.2343 | 8.2014 |
 
 *Result at 100: nothing is decided.* The remainder of the zigzag form lies nearer to the first, that of the tail form
 nearer to the second. This tests the cubic and not 𝒦(ℓ) itself: a free function of ℓ can follow any single curve.
@@ -963,13 +1048,14 @@ center is smooth at S = −S₀. It is singular at a pair of points −S₀ + S�
 | 50 | 11.44 | −0.97 ± 1.25i | 0.04 | 12.10 | 2.84 | 7.04 | 6.06 |
 | 60 | 12.35 | −0.88 ± 1.27i | 0.03 | 12.02 | 3.04 | 6.93 | 5.80 |
 | 70 | 13.19 | −0.85 ± 1.26i | 0.03 | 11.98 | 3.15 | 6.84 | 5.56 |
-| 75 | 13.59 | −0.86 ± 1.24i | 0.03 | 11.95 | 3.16 | 6.84 | 5.49 |
+| 75 | 13.59 | −0.90 ± 1.22i | 0.04 | 12.00 | 3.10 | 6.90 | 5.55 |
 | 80 | 13.98 | −0.86 ± 1.22i | 0.03 | 11.88 | 3.18 | 6.82 | 5.39 |
 | 90 | 14.72 | −0.83 ± 1.20i | 0.03 | 11.80 | 3.26 | 6.71 | 5.13 |
+| 100 | 15.42 | −0.82 ± 1.20i | 0.04 | 11.81 | 3.33 | 6.59 | 4.87 |
 
 - *The distance is S₀/ω divided by a logarithm.* Near −S₀ the exponent of a disturbance is y²ω²L²/(4π²S₀²) in leading
   order, with y = S + S₀, L = ln(4/(By)) and C² = 2yL²/π². In units of Y it is Y²L²/(4π²). Step 2 must fail where this
-  is of order 1, and there the center is singular: abs(Y·L) falls slowly from 12.5 at solution 30 to 11.8 at 90, so the
+  is of order 1, and there the center is singular: abs(Y·L) falls slowly from 12.5 at solution 30 to 11.8 at 100, so the
   exponent there falls from 4.0 to 3.5 in size.
 - *So 𝒦 has no power of ℓ in its exponent, to leading order.* If Y·L stays bounded for ℓ → ∞, as these numbers suggest,
   the action up to it is bounded, and ln 𝒦 can grow only like ln ℓ. This is a formal argument on top of numbers. It
@@ -977,8 +1063,8 @@ center is smooth at S = −S₀. It is singular at a pair of points −S₀ + S�
 - The spread is the change between two ranges of powers. Below solution 20 the powers do not give the points well.
 - *Its cost in size* is the change of the size condition when the action starts at the upper point and not at −S₀. It
   grows by about 1.8 per unit of ln ω and removes no drift: without it the size remainder of the tail form still goes
-  from 6.1 at 20 through 6.2 at 45 to 5.1 at 90.
-- *Status:* numerical evidence, solutions 20 to 90. Step 4 can now be stated with the true points, but 𝒦 itself has not
+  from 6.1 at 20 through 6.2 at 45 to 4.9 at 100.
+- *Status:* numerical evidence, solutions 20 to 100. Step 4 can now be stated with the true points, but 𝒦 itself has not
   been measured.
 
 **One amplitude for both zigzags.** At S₁ + y with y of order |S₁|/ω the equations of step 4 are the same with −S₁ in
@@ -1184,7 +1270,8 @@ clang++ -O3 -mcpu=native -std=c++17 -DFL=4 -I/opt/homebrew/include -L/opt/homebr
 | ladder_law_source.csv, ladder_law_next_order.csv | `ladder_law_source.py points DIR`, `order DIR`, with full-digit states |
 | ladder_law_off_list.csv | `ladder_law_tail.py offlist FILES` with the states of kk2 in I1326-law2-mm5 |
 | ladder_law_slopes.csv | `ladder_law_center.py slopes` |
-| ladder_law_resonance.csv | `ladder_law_resonance.py table` |
+| ladder_law_resonance.csv, ladder_law_resonance_fits.csv | `ladder_law_resonance.py table`, then `fits` |
+| ladder_law_fixed_unmixed.csv | `ladder_law_tail.py fixed FILE 12 600 13 75 0.99,0.95,0.9,... --exe=FILE --dd` |
 | ladder_law_held.csv | `ladder_law_tail.py held DIR W J A1,A2 --exe=FILE` |
 | ladder_law_centers.csv | `ladder_law.py centers DIR` |
 | ladder_law_forecast.csv | `ladder_law.py forecast --write` |
