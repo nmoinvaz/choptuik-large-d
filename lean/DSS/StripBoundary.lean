@@ -10,9 +10,15 @@ import DSS.StripMap
 * `ζ > 0`: `Im ω = 0` (the slit), `Re ω = Fre ζ ≥ 0`, `Fre 1 = 0`, `Fre` strictly decreasing on `(0, 1]` (the lower
   side of the slit) and strictly increasing on `[1, ∞)` (the upper side).
 
-`omegaML_injOn_Dset`: `ω` is one to one on the upper half plane together with the three real pieces
-and one side of the slit.  `omegaML_preimage_bound`: a bounded value of `ω` on `Hbar` bounds `ζ`, `ζ + κ` away from
-`0` and `ζ` from `∞` (properness).  The inverse extends continuously (`StripBoundary2.lean`).
+`omegaML_injOn_Dset`: `ω` is one to one on the upper half plane together with the three real pieces and one side of the slit
+(`Dset`).  `omegaML_preimage_bound`: a bounded value of `ω` on `Hbar` bounds `ζ` and `ζ + κ` away from `0` and `ζ` from `∞`
+(properness).  `inv_continuousOn`: the inverse on such a set is continuous, by compactness.  `omegaML_im_sign`: near
+`x ∈ (0, 1)` (`x > 1`) `Im ω` is negative (positive) in the upper half plane, so a limit of points above the slit is on its
+upper side.  The extensions are `Zup` (on `Yup`, the closed upper channel without the tip: `ζ ≥ 1` on the upper side of the
+slit), `Zlo` (on `Ylo`: `0 < ζ ≤ 1` on the lower side) and `Zst` (on `Yst`, the closed strip without the slit): each is
+continuous, a right inverse of `ω`, holomorphic on the open strip, real exactly off the open strip (`Zup_package`,
+`Zlo_package`, `Zst_package`), one to one (`Z_injOn`), with the boundary values in the intervals of the note
+(`boundary_values`).  Nothing here is a hypothesis.
 -/
 
 set_option autoImplicit false
