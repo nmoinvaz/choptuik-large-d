@@ -1,4 +1,5 @@
 import DSS.StripLemma1
+import DSS.StripStep2b
 
 /-!
 #1329 leanstrip: mutated statements of `DSS/StripMap.lean` (proof/FORMAL.md rows 79 to 81).
@@ -15,7 +16,8 @@ not because a name is unknown. Made by `review/gen_leanstrip.py`.
 set_option autoImplicit false
 
 namespace DSS.Strip
-open Real Set Filter Topology Metric
+open Real Set Filter Topology Metric MeasureTheory BoundedContinuousFunction
+open DSS.EchoFreeContract (bfun)
 
 theorem wrong_cot_key (M L a b : ℝ) (hM : 0 < M) (hL : 0 < L) (ha : 0 < a) (hb : 0 < b) (hab : a + b < π) :
     (M + L) ^ 2 * (cos (a + b) / sin (a + b)) - M ^ 2 * (cos a / sin a) - L ^ 2 * (cos b / sin b) > 0 := by

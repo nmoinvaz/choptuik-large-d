@@ -1,4 +1,5 @@
 import DSS.StripLemma1
+import DSS.StripStep2b
 
 /-!
 #1329 leanstrip: mutated statements of `DSS/StripBoundary.lean` (proof/FORMAL.md rows 79 to 81).
@@ -15,7 +16,8 @@ not because a name is unknown. Made by `review/gen_leanstrip.py`.
 set_option autoImplicit false
 
 namespace DSS.Strip
-open Real Set Filter Topology Metric
+open Real Set Filter Topology Metric MeasureTheory BoundedContinuousFunction
+open DSS.EchoFreeContract (bfun)
 
 theorem wrong_log_continuousWithinAt (z : ℂ) (hz : z ≠ 0) :
     (ContinuousWithinAt Complex.log {w : ℂ | 0 ≤ w.im} z) ∧ (0 : ℕ) = 1 := by

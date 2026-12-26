@@ -1,4 +1,5 @@
 import DSS.StripLemma1
+import DSS.StripStep2b
 
 /-!
 #1329 leanstrip: mutated statements of `DSS/StripLemma1.lean` (proof/FORMAL.md rows 79 to 81).
@@ -15,7 +16,8 @@ not because a name is unknown. Made by `review/gen_leanstrip.py`.
 set_option autoImplicit false
 
 namespace DSS.Strip
-open Real Set Filter Topology Metric
+open Real Set Filter Topology Metric MeasureTheory BoundedContinuousFunction
+open DSS.EchoFreeContract (bfun)
 
 theorem wrong_omegaML_one (M L : ℝ) (hM : 0 < M) (hL : 0 < L) :
     omegaML M L 1 = 1 := by
@@ -60,18 +62,21 @@ theorem wrong_Zlo_eq_Zst (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {w : ℂ} (h1 : w
 theorem wrong_lemma1_up (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} {d : ℝ} (hd : 0 < d) (hdω : d ≤ ‖ω‖)
     (hdL : 2 * d ≤ L * π) (hdM : 2 * d ≤ M * π) (h0 : 0 ≤ ω.im) (h1 : ω.im ≤ L * π) :
     ∃ F : ℂ → ℂ, DifferentiableOn ℂ F (ball ω d) ∧ F ω = Zup M L ω ∧
+      (∀ w ∈ ball ω d, 0 < w.im → w.im < L * π → F w = Zup M L w) ∧
       ∀ c₀ : ℝ, (c₀ = 0 ∨ c₀ = -(L / M) ∨ c₀ = 1) → ‖deriv F ω / (Zup M L ω - c₀)‖ ≤ 3 / d := by
   apply lemma1_up <;> assumption
 
 theorem wrong_lemma1_lo (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} {d : ℝ} (hd : 0 < d) (hdω : d ≤ ‖ω‖)
     (hdL : 2 * d ≤ L * π) (hdM : 2 * d ≤ M * π) (h0 : -(M * π) ≤ ω.im) (h1 : ω.im ≤ 0) :
     ∃ F : ℂ → ℂ, DifferentiableOn ℂ F (ball ω d) ∧ F ω = Zlo M L ω ∧
+      (∀ w ∈ ball ω d, -(M * π) < w.im → w.im < 0 → F w = Zlo M L w) ∧
       ∀ c₀ : ℝ, (c₀ = 0 ∨ c₀ = -(L / M) ∨ c₀ = 1) → ‖deriv F ω / (Zlo M L ω - c₀)‖ ≤ 3 / d := by
   apply lemma1_lo <;> assumption
 
 theorem wrong_lemma1_st (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} {d : ℝ} (hd : 0 < d) (hdω : d ≤ ‖ω‖)
     (hdN : 2 * d ≤ (M + L) * π) (hre : ω.re ≤ 0) (h0 : -(M * π) ≤ ω.im) (h1 : ω.im ≤ L * π) :
     ∃ F : ℂ → ℂ, DifferentiableOn ℂ F (ball ω d) ∧ F ω = Zst M L ω ∧
+      (∀ w ∈ ball ω d, -(M * π) < w.im → w.im < L * π → F w = Zst M L w) ∧
       ∀ c₀ : ℝ, (c₀ = 0 ∨ c₀ = -(L / M) ∨ c₀ = 1) → ‖deriv F ω / (Zst M L ω - c₀)‖ ≤ 3 / d := by
   apply lemma1_st <;> assumption
 
