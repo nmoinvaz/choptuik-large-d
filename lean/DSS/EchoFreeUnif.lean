@@ -217,19 +217,15 @@ def Lf (n N T : ℝ) : ℝ :=
 /-- r = (ψ − ψ₀)/w^N for the plane solution ψ = 1 − χ(1 + w) and the slow curve ψ₀. -/
 def rr (n N : ℝ) (χ : ℝ → ℝ) (w : ℝ) : ℝ := ((1 - χ (1 + w)) - ev (ser (echoA n N)) w) / w ^ N
 
-/-- **The center's curve next to the slow curve, with explicit constants.** For a cone solution χ on (1, b] with ψ² ≤ T w^(1+ε) on
-(0, w_a], the quotient r = (ψ − ψ₀)/w^N has a limit C at 0⁺ and |r(w) − C| ≤ (L/ε) (|r(v)| e^((L/ε) v^ε)) w^ε for 0 < w < v < w₂,
-with L = `Lf n N T`, whenever w₂ ≤ w_a, b − 1, ρ/2, 1 (ρ = `slowRho n N c`). -/
-theorem dev_explicit {n N b T wa c w2 : ℝ} {χ : ℝ → ℝ} (hn : 1 < n) (hN : n / 2 < N) (hN1 : 1 < N) (hc : 0 < c)
+/-- **|H − N/w| ≤ L w^(ε−1), with L = `Lf n N T`.** -/
+theorem H_bound_explicit {n N T wa c w2 : ℝ} {χ : ℝ → ℝ} (hn : 1 < n) (hN : n / 2 < N) (hN1 : 1 < N) (hc : 0 < c)
     (hden : ∀ j : ℕ, 2 ≤ j → c * j ≤ |N - j|)
-    (hode : ∀ y ∈ Ioc 1 b, HasDerivWithinAt χ (fld (2 * N / n - 1) N y (χ y)) (Ioc 1 b) y)
-    (hcone : ∀ y ∈ Ioc 1 b, 0 < χ y ∧ y * χ y < 1 ∧ 0 < gg y (χ y))
     (hT : ∀ w ∈ Ioc 0 wa, (1 - χ (1 + w)) ^ 2 ≤ T * w ^ (1 + (n - 1) / (2 * (n + 1))))
-    (hw2 : 0 < w2) (hw2a : w2 ≤ wa) (hw2b : w2 ≤ b - 1) (hw2ρ : w2 ≤ slowRho n N c / 2) (hw21 : w2 ≤ 1) :
-    ∃ C : ℝ, Tendsto (rr n N χ) (𝓝[>] 0) (𝓝 C) ∧ ∀ v ∈ Set.Ioo 0 w2, ∀ w ∈ Set.Ioo 0 v,
-      |rr n N χ w - C| ≤ Lf n N T / ((n - 1) / (2 * (n + 1))) *
-        (|rr n N χ v| * Real.exp (Lf n N T / ((n - 1) / (2 * (n + 1))) * v ^ ((n - 1) / (2 * (n + 1))))) *
-        w ^ ((n - 1) / (2 * (n + 1))) := by
+    (hw2 : 0 < w2) (hw2a : w2 ≤ wa) (hw2ρ : w2 ≤ slowRho n N c / 2) (hw21 : w2 ≤ 1) :
+    ∀ w ∈ Set.Ioo 0 w2, |(2 * N * (1 + w) - (2 * N / n - 1) * (2 * (w + ev (ser (echoA n N)) w) +
+        (1 - χ (1 + w) - ev (ser (echoA n N)) w)) * ev (d⁄dX (ser (echoA n N))) w) /
+        (w * (w + 2) + (2 * N / n - 1) * ((w + ev (ser (echoA n N)) w) + (1 - χ (1 + w) - ev (ser (echoA n N)) w)) ^ 2) -
+          N / w| ≤ Lf n N T * w ^ ((n - 1) / (2 * (n + 1)) - 1) := by
   have hN0 : 0 < N := by linarith
   have hn0 : 0 < n := by linarith
   have hκ0 : 0 ≤ 2 * N / n - 1 := by rw [sub_nonneg, le_div_iff₀ hn0]; linarith
@@ -241,7 +237,6 @@ theorem dev_explicit {n N b T wa c w2 : ℝ} {χ : ℝ → ℝ} (hn : 1 < n) (hN
   have hε1 : (n - 1) / (2 * (n + 1)) ≤ 1 := by
     rw [div_le_one (by positivity)]; linarith
   have hB0 : 0 < slowB N := slowB_pos hN1
-  obtain ⟨hΨd, hΨe, hΨpos⟩ := plane_from_cone (κ := 2 * N / n - 1) (N := N) hκ0 hw2b hode hcone
   have hcurve0 := fun w (hw : w ∈ Set.Ioo 0 w2) => slow_curve (n := n) hc hN1 hden
     (by rw [abs_of_pos hw.1]; linarith [hw.2] : |w| < slowRho n N c)
   have hb0 : ∀ w ∈ Set.Ioo 0 w2, |ev (ser (echoA n N)) w| ≤ 2 * slowB N * w := fun w hw =>
@@ -270,27 +265,52 @@ theorem dev_explicit {n N b T wa c w2 : ℝ} {χ : ℝ → ℝ} (hn : 1 < n) (hN
     have hq : (2 * slowB N) ^ 2 * w ^ 2 ≤ (2 * slowB N) ^ 2 * w ^ (1 + (n - 1) / (2 * (n + 1))) :=
       mul_le_mul_of_nonneg_left hw2' (sq_nonneg _)
     nlinarith
-  have hbd : ∀ w ∈ Set.Ioo 0 w2, |(2 * N * (1 + w) - (2 * N / n - 1) * (2 * (w + ev (ser (echoA n N)) w) +
-        (1 - χ (1 + w) - ev (ser (echoA n N)) w)) * ev (d⁄dX (ser (echoA n N))) w) /
-        (w * (w + 2) + (2 * N / n - 1) * ((w + ev (ser (echoA n N)) w) + (1 - χ (1 + w) - ev (ser (echoA n N)) w)) ^ 2) -
-          N / w| ≤ Lf n N T * w ^ ((n - 1) / (2 * (n + 1)) - 1) := by
-    intro w hw
-    have hwp : 0 < w := hw.1
-    have hu0 : |w + ev (ser (echoA n N)) w| ≤ (1 + 2 * slowB N) * w := by
-      calc |w + ev (ser (echoA n N)) w| ≤ |w| + |ev (ser (echoA n N)) w| := abs_add_le _ _
-        _ ≤ w + 2 * slowB N * w := by rw [abs_of_pos hwp]; linarith [hb0 w hw]
-        _ = (1 + 2 * slowB N) * w := by ring
-    have he0 : (w * (w + 2) + (2 * N / n - 1) * (w + ev (ser (echoA n N)) w) ^ 2) *
-        ev (d⁄dX (ser (echoA n N))) w = 2 * N * ((1 + w) * ev (ser (echoA n N)) w - w) := by
-      have := (hcurve0 w hw).2; rwa [hκ'] at this
-    have hp : |ev (d⁄dX (ser (echoA n N))) w| ≤ N * (2 * (2 * slowB N) + 1) := by
-      have := deriv_bound hκ0 hwp (hb0 w hw) he0 hN0
-      refine this.trans ?_
-      have hw1' : w ≤ 1 := hw.2.le.trans hw21
-      gcongr
-      nlinarith
-    exact pow_bound hκ0 hN0 hwp (hw.2.le.trans hw21) hε1 (by positivity) (by positivity) (by positivity) hu0
-      (hzz w hw) hp
+  intro w hw
+  have hwp : 0 < w := hw.1
+  have hu0 : |w + ev (ser (echoA n N)) w| ≤ (1 + 2 * slowB N) * w := by
+    calc |w + ev (ser (echoA n N)) w| ≤ |w| + |ev (ser (echoA n N)) w| := abs_add_le _ _
+      _ ≤ w + 2 * slowB N * w := by rw [abs_of_pos hwp]; linarith [hb0 w hw]
+      _ = (1 + 2 * slowB N) * w := by ring
+  have he0 : (w * (w + 2) + (2 * N / n - 1) * (w + ev (ser (echoA n N)) w) ^ 2) *
+      ev (d⁄dX (ser (echoA n N))) w = 2 * N * ((1 + w) * ev (ser (echoA n N)) w - w) := by
+    have := (hcurve0 w hw).2; rwa [hκ'] at this
+  have hp : |ev (d⁄dX (ser (echoA n N))) w| ≤ N * (2 * (2 * slowB N) + 1) := by
+    have := deriv_bound hκ0 hwp (hb0 w hw) he0 hN0
+    refine this.trans ?_
+    have hw1' : w ≤ 1 := hw.2.le.trans hw21
+    gcongr
+    nlinarith
+  exact pow_bound hκ0 hN0 hwp (hw.2.le.trans hw21) hε1 (by positivity) (by positivity) (by positivity) hu0
+    (hzz w hw) hp
+
+/-- **The center's curve next to the slow curve, with explicit constants.** For a cone solution χ on (1, b] with ψ² ≤ T w^(1+ε) on
+(0, w_a], the quotient r = (ψ − ψ₀)/w^N has a limit C at 0⁺ and |r(w) − C| ≤ (L/ε) (|r(v)| e^((L/ε) v^ε)) w^ε for 0 < w < v < w₂,
+with L = `Lf n N T`, whenever w₂ ≤ w_a, b − 1, ρ/2, 1 (ρ = `slowRho n N c`). -/
+theorem dev_explicit {n N b T wa c w2 : ℝ} {χ : ℝ → ℝ} (hn : 1 < n) (hN : n / 2 < N) (hN1 : 1 < N) (hc : 0 < c)
+    (hden : ∀ j : ℕ, 2 ≤ j → c * j ≤ |N - j|)
+    (hode : ∀ y ∈ Ioc 1 b, HasDerivWithinAt χ (fld (2 * N / n - 1) N y (χ y)) (Ioc 1 b) y)
+    (hcone : ∀ y ∈ Ioc 1 b, 0 < χ y ∧ y * χ y < 1 ∧ 0 < gg y (χ y))
+    (hT : ∀ w ∈ Ioc 0 wa, (1 - χ (1 + w)) ^ 2 ≤ T * w ^ (1 + (n - 1) / (2 * (n + 1))))
+    (hw2 : 0 < w2) (hw2a : w2 ≤ wa) (hw2b : w2 ≤ b - 1) (hw2ρ : w2 ≤ slowRho n N c / 2) (hw21 : w2 ≤ 1) :
+    ∃ C : ℝ, Tendsto (rr n N χ) (𝓝[>] 0) (𝓝 C) ∧ ∀ v ∈ Set.Ioo 0 w2, ∀ w ∈ Set.Ioo 0 v,
+      |rr n N χ w - C| ≤ Lf n N T / ((n - 1) / (2 * (n + 1))) *
+        (|rr n N χ v| * Real.exp (Lf n N T / ((n - 1) / (2 * (n + 1))) * v ^ ((n - 1) / (2 * (n + 1))))) *
+        w ^ ((n - 1) / (2 * (n + 1))) := by
+  have hN0 : 0 < N := by linarith
+  have hn0 : 0 < n := by linarith
+  have hκ0 : 0 ≤ 2 * N / n - 1 := by rw [sub_nonneg, le_div_iff₀ hn0]; linarith
+  have hκ' : kap n N = 2 * N / n - 1 := rfl
+  have hρ0 : 0 < slowRho n N c := slowRho_pos hc hN1
+  have hε0 : 0 < (n - 1) / (2 * (n + 1)) := by
+    have : 0 < n - 1 := by linarith
+    positivity
+  have hε1 : (n - 1) / (2 * (n + 1)) ≤ 1 := by
+    rw [div_le_one (by positivity)]; linarith
+  have hB0 : 0 < slowB N := slowB_pos hN1
+  obtain ⟨hΨd, hΨe, hΨpos⟩ := plane_from_cone (κ := 2 * N / n - 1) (N := N) hκ0 hw2b hode hcone
+  have hcurve0 := fun w (hw : w ∈ Set.Ioo 0 w2) => slow_curve (n := n) hc hN1 hden
+    (by rw [abs_of_pos hw.1]; linarith [hw.2] : |w| < slowRho n N c)
+  have hbd := H_bound_explicit (n := n) (N := N) (T := T) (wa := wa) (c := c) (w2 := w2) (χ := χ) hn hN hN1 hc hden hT hw2 hw2a hw2ρ hw21
   have hC := deviation_pow (κ := 2 * N / n - 1) (N := N) (w1 := w2) (ε := (n - 1) / (2 * (n + 1)))
     (L := Lf n N T)
     (ψ0 := ev (ser (echoA n N))) (ψ0' := fun w => ev (d⁄dX (ser (echoA n N))) w)
@@ -567,6 +587,44 @@ theorem valid_agree {n N a x₁ x₂ : ℝ} {χ χ₂ : ℝ → ℝ} (hn : 1 < n
     (fun z hz => (hd₂ z (hsub2 hz)).mono hsub2) (fun z hz => hc₂ z (hsub2 hz)) hχeq.symm ⟨hay.le, hy.2⟩
 
 
+/-- **One T for all N in a range.** For N between Nlo and Nhi, n/2 < N, wd ≤ min (wd₀, 1, b − 1) with wd₀ small enough for (Nlo, κhi),
+a cone solution χ on (1, b] with g > 0 has ψ² ≤ max (2/wd^ε, Y²) w^(1+ε) on (0, wd], T = max (2/wd^ε, Y²) independent of N. -/
+theorem decay_unif {n Nlo Nhi N wd0 wd b : ℝ} {χ : ℝ → ℝ} (hn : 1 < n) (hN : Nlo ≤ N) (hN' : N ≤ Nhi)
+    (hNn : n / 2 < N)
+    (hsm : ∀ w ∈ Ioc 0 wd0, (1 + (n - 1) / (2 * (n + 1))) * ((1 + (2 * Nhi / n - 1)) * w +
+      2 * (2 * Nhi / n - 1) * Real.sqrt (2 * w)) ≤ 2 * Nlo * (2 * n + 1) * (n - 1) / (2 * n * (n + 1)))
+    (hwd : 0 < wd) (hwd0 : wd ≤ wd0) (hwd1 : wd ≤ 1) (hwb : wd ≤ b - 1)
+    (hd : ∀ y ∈ Ioc 1 b, HasDerivWithinAt χ (fld (2 * N / n - 1) N y (χ y)) (Ioc 1 b) y)
+    (hcone : ∀ y ∈ Ioc 1 b, 0 < χ y ∧ y * χ y < 1 ∧ 0 < gg y (χ y)) :
+    ∀ w ∈ Ioc 0 wd, (1 - χ (1 + w)) ^ 2 ≤
+      max (2 / wd ^ ((n - 1) / (2 * (n + 1)))) ((4 * n * (n + 1) / ((2 * n + 1) * (n - 1))) ^ 2) *
+        w ^ (1 + (n - 1) / (2 * (n + 1))) := by
+  have hn0 : 0 < n := by linarith
+  have hN0' : 0 < N := by linarith
+  have hκ0 : 0 ≤ 2 * N / n - 1 := by rw [sub_nonneg, le_div_iff₀ hn0]; linarith
+  have hs : ∀ w ∈ Ioc 0 wd, (1 + (n - 1) / (2 * (n + 1))) * ((1 + (2 * N / n - 1)) * w +
+      2 * (2 * N / n - 1) * Real.sqrt (2 * w)) ≤ 2 * N * (2 * n + 1) * (n - 1) / (2 * n * (n + 1)) := by
+    intro w hw
+    have h0 := hsm w ⟨hw.1, hw.2.trans hwd0⟩
+    have hκle : 2 * N / n - 1 ≤ 2 * Nhi / n - 1 := by
+      have : 2 * N / n ≤ 2 * Nhi / n := by gcongr
+      linarith
+    have h1 : (1 + (2 * N / n - 1)) * w + 2 * (2 * N / n - 1) * Real.sqrt (2 * w) ≤
+        (1 + (2 * Nhi / n - 1)) * w + 2 * (2 * Nhi / n - 1) * Real.sqrt (2 * w) := by
+      have := Real.sqrt_nonneg (2 * w)
+      nlinarith [hw.1]
+    have h2 : 2 * Nlo * (2 * n + 1) * (n - 1) / (2 * n * (n + 1)) ≤ 2 * N * (2 * n + 1) * (n - 1) / (2 * n * (n + 1)) := by
+      have hn1 : 0 < n - 1 := by linarith
+      gcongr
+    have hε1' : 0 < 1 + (n - 1) / (2 * (n + 1)) := by
+      have : 0 < n - 1 := by linarith
+      positivity
+    calc _ ≤ (1 + (n - 1) / (2 * (n + 1))) * ((1 + (2 * Nhi / n - 1)) * w + 2 * (2 * Nhi / n - 1) * Real.sqrt (2 * w)) :=
+          mul_le_mul_of_nonneg_left h1 hε1'.le
+      _ ≤ _ := h0.trans h2
+  exact cone_s_decay_explicit (n := n) (N := N) (b := b) (w1 := wd) (χ := χ) hn hN0' hκ0 hwd hwd1 hwb hs hd hcone
+
+
 /-- **A uniform rate gives continuity.** If r(N, w) is continuous in N at N₀ for each w in (0, v₀) and |r(N, w) − C(N)| ≤ A w^ε
 for all N near N₀ and w in (0, v₀), then C is continuous at N₀. -/
 theorem cont_of_rate {r : ℝ → ℝ → ℝ} {C : ℝ → ℝ} {N₀ v0 A ε : ℝ} (hε : 0 < ε) (hv0 : 0 < v0)
@@ -767,29 +825,8 @@ theorem Cc_continuousAt {n N₀ : ℝ} (hn : 1 < n) (hN : n / 2 < N₀) (hN1 : 1
     intro N ⟨hNt, hNn, hNlo, hNhi, hNδ, hNY⟩
     obtain ⟨hv, hg⟩ := hχ N ⟨hNn, hNδ⟩
     obtain ⟨-, -, -, -, -, -, hd, hc⟩ := hv
-    have hN0' : 0 < N := by linarith
-    have hκ0 := hκN N hNn
-    have hs : ∀ w ∈ Ioc 0 wd, (1 + (n - 1) / (2 * (n + 1))) * ((1 + (2 * N / n - 1)) * w +
-        2 * (2 * N / n - 1) * Real.sqrt (2 * w)) ≤ 2 * N * (2 * n + 1) * (n - 1) / (2 * n * (n + 1)) := by
-      intro w hw
-      have h0 := hsm w ⟨hw.1, hw.2.trans (min_le_left _ _)⟩
-      have hκle : 2 * N / n - 1 ≤ κhi := by
-        rw [hκhi]; have : 2 * N / n ≤ 2 * (2 * N₀) / n := by gcongr
-        linarith
-      have h1 : (1 + (2 * N / n - 1)) * w + 2 * (2 * N / n - 1) * Real.sqrt (2 * w) ≤
-          (1 + κhi) * w + 2 * κhi * Real.sqrt (2 * w) := by
-        have := Real.sqrt_nonneg (2 * w)
-        nlinarith [hw.1]
-      have h2 : 2 * (N₀ / 2) * (2 * n + 1) * (n - 1) / (2 * n * (n + 1)) ≤ 2 * N * (2 * n + 1) * (n - 1) / (2 * n * (n + 1)) := by
-        have hn1 : 0 < n - 1 := by linarith
-        gcongr
-      have hε1' : 0 < 1 + (n - 1) / (2 * (n + 1)) := by positivity
-      calc _ ≤ (1 + (n - 1) / (2 * (n + 1))) * ((1 + κhi) * w + 2 * κhi * Real.sqrt (2 * w)) :=
-            mul_le_mul_of_nonneg_left h1 hε1'.le
-        _ ≤ _ := h0.trans h2
-    have := cone_s_decay_explicit (n := n) (N := N) (b := yc n (aof n N) x₁) (w1 := wd) (χ := χ N) hn hN0' hκ0 hwd_pos hwd1
-      (by linarith) hs hd (fun y hy => ⟨(hc y hy).1, (hc y hy).2, hg y hy⟩)
-    exact this
+    exact decay_unif (n := n) (Nlo := N₀ / 2) (Nhi := 2 * N₀) (wd0 := wd0) (b := yc n (aof n N) x₁) hn
+      hNlo.le hNhi.le hNn hsm hwd_pos (min_le_left _ _) hwd1 (by linarith) hd (fun y hy => ⟨(hc y hy).1, (hc y hy).2, hg y hy⟩)
   have hrateN : ∀ N, (N ∈ t ∧ n / 2 < N ∧ N₀ / 2 < N ∧ N < 2 * N₀ ∧ |aof n N - aof n N₀| < δ ∧
       Ymin < yc n (aof n N) x₁) → ∀ w ∈ Set.Ioo 0 v0,
       |rr n N (χ N) w - Cc n N| ≤ Lf n N Tb / ε * (|rr n N (χ N) v0| * Real.exp (Lf n N Tb / ε * v0 ^ ε)) * w ^ ε := by
