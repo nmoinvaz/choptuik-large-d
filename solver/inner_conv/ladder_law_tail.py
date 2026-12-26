@@ -57,12 +57,14 @@ p and q are polynomials in l; everything else has no free number.
     partner [FILES]               the phase of g over the tail's part from one omega to the next, against that of the
         zigzag's part at S1; FILES of `fixed` go to data/ladder_law_fixed_shape.csv
         and their limits at S = 0 to data/ladder_law_fixed_shape_at_0.csv
-    check [--mutate=gamma|path|action|partner]
-        the tail's jump against the late terms of its series, Im E against the power, the interpolations, and the two
-        measurements of `across` and `partner`; exit 1 when one fails, and each mutation must fail
+    check [--mutate=gamma|path|action|partner|power|turn]
+        the tail's jump against the late terms of its series and against the linear equations, Im E against the power,
+        the interpolations, and the two measurements of `across` and `partner`; exit 1 when one fails, and each
+        mutation must fail
 """
 
 import csv
+import functools
 import glob
 import os
 import sys
@@ -136,35 +138,51 @@ def conditions(k, w):
     )
 
 
-def late(k, w, a, J, N=6000, at=False):
-    """ln of the tail's part of the power v^(J+1): the integral of its jump over u > 0, in leading order (exponents
-    of order omega^2 and omega, and the powers of the heat equation)"""
-    a0, B = map(float, law.shape(k))
-    s0 = float(np.arctanh(B / a0) / (2 * B))
-    Ci = 1 / (2 * B)
-    y = np.linspace(np.log(1e-5), np.log(2e3 / B), 400)
-    S = np.exp(y)
-    C2 = np.array([float((law.period(B * mp.coth(2 * B * (z + s0)), B) / (2 * mp.pi)) ** 2) for z in S])
-    f = (C2 - Ci) / (4 * S)
+@functools.lru_cache(64)
+def action(k):
+    """B, S0, and the integral of (C^2 - C_inf^2)/(4 S) d ln S from S to infinity on a grid of ln S"""
+    b, B = map(float, law.shape(k))
+    S0, y = float(np.arctanh(B / b) / (2 * B)), np.linspace(np.log(1e-5), np.log(2e3 / B), 400)
+    C2 = [float((law.period(B * mp.coth(2 * B * (z + S0)), B) / (2 * mp.pi)) ** 2) for z in np.exp(y)]
+    f = (np.array(C2) - 1 / (2 * B)) / (4 * np.exp(y))
     c = np.concatenate([[0], np.cumsum((f[1:] + f[:-1]) / 2 * (y[1] - y[0]))])
+    return B, S0, y, c[-1] - c
+
+
+def late(k, w, a, J, N=6000, at=False, top=np.inf):
+    """ln of the tail's part of g, the first harmonic of Y at the power v^(J + 1), with no free number: the integral of
+    its jump over u > 0, up to S = top.  The jump is step 3 of LADDER_LAW.md taken from phi to Y = kappa t, which is one
+    more power of x = omega^2/(8 B S) there, and continued by the action.  At small A the exact series gives this
+    times e^S.  `at`: also the S where the integral has its peak.  J may be a list."""
+    B, S0, y, act = action(float(k))
     x = np.linspace(-14, 9, N)
     S = w * w * a * np.exp(x) / 2
-    T = Ci * w * w / (4 * S)
-    e = np.interp(np.log(S), y, c[-1] - c)
-    q = (
-        -w * w * e
-        - T
-        - (0.5 + 1j * w) * np.log(T)
-        - 2 * B * s0
-        - (J + 1) * np.log(1 / (1 + np.exp(-x)))
-        - np.log1p(np.exp(x))
-        + np.log(w * w / T)
-    )
-    q = np.where(2 * B * S > 0.45 * w, -1e9, q)
-    m = q.real.max()
-    if at:
-        return S[q.real.argmax()]
-    return np.log(np.trapezoid(np.exp(q - m), x)) + m
+    T = w * w / (8 * B * S)
+    turn = -1j if OPT.get("mutate") == "turn" else 1j
+    q = -w * w * np.interp(np.log(S), y, act) - T + (0.5 + turn * w) * np.log(T) - 2 * B * S0 - np.log1p(np.exp(x))
+    if OPT.get("mutate") == "power":
+        q = q - 2 * np.log(T / w)
+    q = np.where((2 * B * S > 0.45 * w) | (S > top), -1e9, q)
+    size = np.log(w / np.sqrt(2 * np.pi)) - complex(mp.loggamma(1 + 1j * mp.mpf(w))) + 1j * w * np.log(2)
+    out, peak = [], []
+    for j in np.atleast_1d(J):
+        p = q + (j + 1) * np.log1p(np.exp(-x))
+        m = p.real.max()
+        out.append(np.log(np.trapezoid(np.exp(p - m), x)) + m + size)
+        peak.append(S[p.real.argmax()])
+    if np.ndim(J) == 0:
+        out, peak = out[0], peak[0]
+    return (np.array(out), np.array(peak)) if at else out
+
+
+def linear_g(w, a, J):
+    """g for A = 1 in the linear equations, from their own recursion in powers of v"""
+    Y, Z = [1 + 0j], []
+    for k in range(J + 1):
+        Z.append((1 + 2 * k + 1j * w) * Y[k] - (2 * (k - 1) * Y[k - 1] if k else 0))
+        b = (2 + 2 * k + 1j * w) * Z[k] - (2 * (k - 1) * Z[k - 1] if k else 0)
+        Y.append((a * b / 2 + 2 * k * Y[k] - ((k - 1) * Y[k - 1] if k else 0)) / (k + 1))
+    return Y[-1]
 
 
 def held(out, w, J, As):
@@ -176,7 +194,6 @@ def held(out, w, J, As):
     M = int(OPT.get("m", 9))
     K = (M + 1) // 2
     a = float(np.exp((8 - np.pi * w / 2 - lc.math.lgamma(J + 1)) / J) / 2)
-    r0 = None
     rows = []
     Y, Z = np.zeros((J + 1, K), complex), np.zeros((J + 1, K), complex)
     Y[0, 0] = As[0]
@@ -196,8 +213,7 @@ def held(out, w, J, As):
         L = float((np.abs(Y[0]) ** 2).sum() / 2)
         k = law.brentq(lambda k: law.power(k) - L / w**2, 1e-4, 0.99999999)
         r = np.log(g) - late(k, w, a, J)
-        r0 = r if r0 is None else r0
-        d = r - r0
+        d = r
         rows.append(
             [
                 w,
@@ -228,8 +244,8 @@ def held(out, w, J, As):
                     "k",
                     "ln_abs_g",
                     "arg_g",
-                    "ln_abs_g_minus_formula_from_first",
-                    "arg_g_minus_formula_from_first",
+                    "ln_abs_g_minus_formula",
+                    "arg_g_minus_formula",
                 ]
             ]
             + old
@@ -251,7 +267,7 @@ def across(start, J, As):
     a = a0 * float(OPT.get("scale", 0.75))
     if "size" in OPT:  # the scale that gives ln|g| about this size where the tail leads
         k = law.brentq(lambda k: law.power(k) - (np.abs(Y[0]) ** 2).sum() / 2 / w**2, 1e-3, 0.99999)
-        a = law.brentq(lambda x: late(k, w, np.exp(x), J).real + 13.3 - float(OPT["size"]), -9, 0, xtol=1e-3)
+        a = law.brentq(lambda x: late(k, w, np.exp(x), J).real - float(OPT["size"]), -9, 0, xtol=1e-3)
         a = float(np.exp(a))
     Y, Z = (lc.fit(lc.revar(F, a0, a, J), M, J) for F in (Y, Z))
     path = f"{HERE}/data/ladder_law_two_parts.csv"
@@ -298,9 +314,8 @@ def across(start, J, As):
 
 
 def fixed(path, w, J, M, size, ks):
-    """g at fixed shape numbers k and one omega, over the tail's part and over the same ratio in the linear regime
-    (A = 0.05), where the tail is all there is.  The ratio tends to its value at S = 0 like 1/J.  The scale a is set so
-    that ln|g| is about `size` in the linear regime."""
+    """g at fixed shape numbers k and one omega, over the tail's part.  The ratio tends to its value at S = 0 like 1/J.
+    The scale a is set so that ln|g| is about `size` in the linear regime."""
     import subprocess
     import tempfile
 
@@ -308,7 +323,7 @@ def fixed(path, w, J, M, size, ks):
 
     K, out = (M + 1) // 2, tempfile.mkdtemp()
     k1 = law.brentq(lambda k: law.power(k) - 0.05**2 / 2 / w**2, 1e-4, 0.99999999)
-    a = law.brentq(lambda x: late(k1, w, np.exp(x), J).real + 13.3 - size, -9, 0, xtol=1e-3)
+    a = law.brentq(lambda x: late(k1, w, np.exp(x), J).real - size, -9, 0, xtol=1e-3)
     a = float(np.exp(a))
     Y, Z = np.zeros((J + 1, K), complex), np.zeros((J + 1, K), complex)
     Y[0, 0] = 0.05
@@ -331,7 +346,7 @@ def fixed(path, w, J, M, size, ks):
         return L / abs(Y[0, 0]) ** 2, law.brentq(lambda k: law.power(k) - L / w**2, 1e-4, 0.99999999)
 
     Y, Z, g = at(0.05, Y, Z)
-    r0, A, turns = np.log(g) - late(shape(Y)[1], w, a, J), 0.05, 0
+    A, turns = 0.05, 0
     new = not os.path.exists(path)
     with open(path, "a") as f:
         if new:
@@ -346,22 +361,23 @@ def fixed(path, w, J, M, size, ks):
             A = np.sqrt(L / shape(Y)[0])
             Y, Z, g = at(A, Y, Z)
             q = shape(Y)[1]
-            d = np.log(g) - late(q, w, a, J) - r0
+            d = np.log(g) - late(q, w, a, J)
             t = d.imag / 2 / np.pi
             turns = t + round(turns - t)
             z, c = zigzag(q, w), conditions(q, w)
-            S = late(q, w, a, J, at=True)
+            S = late(q, w, a, J, at=True)[1]
             f.write(f"{w},{J},{M},{a:.6f},{S:.5f},{q:.5f},{A:.5f},{np.log(abs(g)):.2f},{d.real:.5f},{turns:.5f},")
             f.write(f"{z[0] + c[1]:.4f},{z[1] / 2 / np.pi - c[0] / 2:.4f}\n")
             f.flush()
 
 
-SETTLE = f"{HERE}/data/ladder_law_settle.csv"
+SETTLE = OPT.get("table", f"{HERE}/data/ladder_law_settle.csv")
 
 
 def settle(state, target, Js):
-    """K as in `offlist`.  The map for J powers is a = 0.8 of the largest that keeps the zigzag outside the unit disc,
-    or less, so that ln|g| of the tail's part stays below 300."""
+    """ln K = ln|g/tail| less the size condition, where the source leads.  The map for J powers is a = 0.8 of the
+    largest that keeps the zigzag outside the unit disc, or less, so that ln|g| stays near 75, for the words of the
+    solver.  The powers below J read the same solution at larger S, as long as they are above e^20."""
     import subprocess
     import tempfile
 
@@ -370,13 +386,12 @@ def settle(state, target, Js):
     _, _, a, w, Y, Z = lc.read(state)
     M, tmp = int(OPT["m"]), tempfile.mkdtemp()
     k1 = float(np.tanh(2 * w * np.exp(-target)))
-    b, B = map(float, law.shape(k1))
-    S0 = float(np.arctanh(B / b) / 2 / B)
-    top = 0.8 * 4 * S0 / w**2
+    B, S0 = action(k1)[:2]
+    top, size = 0.8 * 4 * S0 / w**2, conditions(k1, w)[1] + 4
 
     def scale(J):
-        size = lambda x: late(k1, w, np.exp(x), J).real + 13.3 - 300
-        return top if size(np.log(top)) < 0 else float(np.exp(law.brentq(size, -10, np.log(top), xtol=1e-3)))
+        f = lambda x: late(k1, w, np.exp(x), J, top=3 * S0).real + size - 75
+        return top if f(np.log(top)) < 0 else float(np.exp(law.brentq(f, -10, np.log(top), xtol=1e-3)))
 
     def at(A, Y, Z, J, a, M):
         q = A / abs(Y[0, 0])
@@ -384,20 +399,13 @@ def settle(state, target, Js):
         run = ["nice", "-n", "10", lc.EXE, f"{tmp}/in", f"{tmp}/out", "1", OPT.get("threads", "1"), "30", "1e-14"]
         t = subprocess.run(run, capture_output=True, text=True)
         if t.returncode:
+            print(t.stdout[-1500:], flush=True)
             return None
         g = [complex(*map(float, x.split()[1:])) for x in t.stdout.splitlines() if x.startswith("g ")][-1]
         return *lc.read(f"{tmp}/out")[4:], g
 
     def ratio(Y):
         return float((np.abs(Y[0]) ** 2).sum() / 2) / abs(Y[0, 0]) ** 2
-
-    def linear_part(J, a):
-        """the same ratio at A = 0.05, where the tail is all there is"""
-        y = np.zeros((J + 1, 3), complex)
-        y[0, 0] = 0.05
-        y, _, g = at(0.05, y, np.zeros((J + 1, 3), complex), J, a, 5)
-        k = law.brentq(lambda k: law.power(k) - ratio(y) * 0.05**2 / w**2, 1e-5, 0.99999999)
-        return np.log(g) - late(k, w, a, J)
 
     j, m = (int(x) for x in OPT.get("path", f"{Js[0]},{M}").split(","))  # powers and harmonics on the way to l
     new, step = scale(j), 1.02
@@ -423,34 +431,47 @@ def settle(state, target, Js):
         Y, Z, g = o
         a = new
         k = law.brentq(lambda k: law.power(k) - ratio(Y) * abs(Y[0, 0]) ** 2 / w**2, 1e-4, 0.9)
-        d, c, S = np.log(g) - late(k, w, a, J) - linear_part(J, a), conditions(k, w), late(k, w, a, J, at=True)
-        row = [f"{w:.6f}", f"{ell(k, w):.5f}", J, M, f"{a:.6f}", f"{S / S0:.3f}", f"{np.log(abs(g)):.3f}"]
-        row += [f"{c[1]:.4f}", f"{d.real - c[1]:.4f}", f"{(d.imag / 2 / np.pi + c[0] / 2) % 1:.4f}"]
-        first = not os.path.exists(SETTLE)
+        G, c = np.append(Y[:, 0], g), conditions(k, w)
+        js = np.array([j for j in range(J, J - 200, -5) if j > 0 and abs(G[j + 1]) > np.exp(20)])
+        t, S = late(k, w, a, js, at=True, top=3 * action(k)[1])
+        d = np.log(G[js + 1]) - t
+        new = not os.path.exists(SETTLE)
         with open(SETTLE, "a", newline="") as f:
             o = csv.writer(f, lineterminator="\n")
-            if first:
-                o.writerow("omega l J M a S_over_S0 ln_abs_g size_condition ln_K turns_of_K".split())
-            o.writerow(row)
-        print(*row, flush=True)
+            if new:
+                o.writerow("omega l J M a power S_over_S0 ln_abs_g size_condition ln_K turns_of_K".split())
+            for j, x, s in zip(js, d, S):
+                row = [f"{w:.6f}", f"{ell(k, w):.5f}", J, M, f"{a:.6f}", j, f"{s / action(k)[1]:.4f}"]
+                row += [f"{np.log(abs(G[j + 1])):.3f}", f"{c[1]:.4f}", f"{x.real - c[1]:.4f}"]
+                o.writerow(row + [f"{(x.imag / 2 / np.pi + c[0] / 2) % 1:.4f}"])
+                if j in (js[0], js[-1]):
+                    print(*row, flush=True)
 
 
 def settled():
-    """the rule written before the runs, on the means over J of each group of three (one period of S^(2 i omega))"""
+    """the rule written before the runs, on means of ln K over one period pi/omega of ln S, about 0.5 S0 and 0.3 S0"""
     G = {}
     for r in csv.DictReader(open(SETTLE)):
-        G.setdefault((round(float(r["omega"])), int(r["M"])), []).append((int(r["J"]), float(r["ln_K"])))
+        G.setdefault((round(float(r["omega"])), int(r["M"])), []).append(
+            (np.log(float(r["S_over_S0"])), float(r["ln_K"]))
+        )
     mean = {}
     for (w, M), v in sorted(G.items()):
-        v = sorted(v)
-        for i in range(0, len(v) - 2, 3):
-            x = [y for _, y in v[i : i + 3]]
-            mean.setdefault(w, []).append(np.mean(x))
-            print(f"omega {w}  M {M}  J {v[i][0]} to {v[i + 2][0]}: ln K {np.mean(x):.3f}, spread {np.ptp(x):.3f}")
-    if not all(w in mean for w in (8, 10, 12)) or len(mean[8]) < 2:
+        x, y = np.array(sorted(v)).T
+        for at in (0.5, 0.3):
+            bins = np.log(at) + np.pi / w * np.linspace(-0.5, 0.5, 9)
+            i = np.digitize(x, bins)
+            m = [y[i == q].mean() for q in range(1, 9) if (i == q).any()]
+            if len(m) >= 6:
+                mean.setdefault(w, []).append(np.mean(m))
+                print(
+                    f"omega {w}  M {M}  about {at} S0: ln K {np.mean(m):.3f}, "
+                    f"from {min(m):.2f} to {max(m):.2f}, {len(m)} of 8 parts of the period"
+                )
+    if not all(w in mean for w in (8, 10, 12)) or len(mean[8]) < 3:
         sys.exit("not all runs are there")
     e, d1, d2 = np.ptp(mean[8]), mean[10][0] - mean[8][0], mean[12][0] - mean[10][0]
-    print(f"error by the powers {e:.3f}, 8 to 10 {d1:+.3f}, 10 to 12 {d2:+.3f}, ratio {d2 / d1:.2f}")
+    print(f"error by powers and harmonics {e:.3f}, 8 to 10 {d1:+.3f}, 10 to 12 {d2:+.3f}, ratio {d2 / d1:.2f}")
     if e > max(abs(d2) / 3, 0.07):
         print("undecided: the reading is too coarse")
     elif abs(d2) <= 0.2:
@@ -1102,6 +1123,12 @@ if __name__ == "__main__":
                 1e-6,
             )
             ok(f"interpolated Re E, k {k}", abs(reE(k) - e.real), 1e-9)
+        for w, a, J in ((4.0, 0.00667, 300), (9.0, 0.0042, 447), (12.0, 0.00667, 300)):  # the linear case, S < 0.2
+            k = law.brentq(lambda k: law.power(k) - 5e-5 / w**2, 1e-5, 1 - 1e-9)  # A = 0.01
+            t, S = late(k, w, a, J, at=True)
+            d = np.log(0.01 * linear_g(w, a, J)) - t - S
+            ok(f"the tail's part times e^S against the linear equations, omega {w:g}, size", abs(d.real), 0.02)
+            ok("    turns", abs((d.imag / 2 / np.pi + 0.5) % 1 - 0.5), 0.02)
         for k in (0.05,):
             w = 1e4
             ok(
