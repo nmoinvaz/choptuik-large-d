@@ -6,7 +6,7 @@
         [--main=CSV] [--mutate=jump|main|step|state]
 
 At each D three solves: (M 33, J), (M 41, J) and (M 41, J + 40), at a = --a (0.08), the last two started from the one before.  J starts at --J (170) and goes up by 40 when the last J step is
-above --aim (1e-8).  The first solve starts from the polynomial in x = 1/(D - 2) through the (33, J) states of the four nearest points; the first points
+above --aim (1e-8), and the point is redone at once while it is 1e-6 or more (to J 610).  The first solve starts from the polynomial in x = 1/(D - 2) through the (33, J) states of the four nearest points; the first points
 start from the M 17 states in --seed.  A point is not taken when its omega or first coefficient miss the prediction by more than 0.4%, or a solve fails;
 the step in x is then halved.  OUT/threads, if present, gives the solver's threads at each solve.
 
@@ -80,13 +80,17 @@ def solve(out, sol, D, M, J, a, guess):
     return dst, rec
 
 
+def passes(r):
+    return abs(r["M_step"]) < 1e-6 and abs(r["J_step"]) < 1e-6
+
+
 def walk(out, sol, Ds, seed, a, J, aim):
     os.makedirs(f"{out}/states", exist_ok=True)
     log = f"{out}/walk.jsonl"
     hist = {0: []}                                                     # the states solved at (33, J): [(x, state path)]
     done = []
     if os.path.exists(log):
-        with open(log) as f: done = [r for r in map(json.loads, f) if r["solution"] == sol]
+        with open(log) as f: done = [r for r in map(json.loads, f) if r["solution"] == sol and passes(r)]
     for r in done:
         hist[0].append((x_of(r["D"]), f"{out}/states/{r['states'][0]}"))
         J = r["J"] - (0 if abs(r["J_step"]) > aim else 40)
@@ -125,7 +129,7 @@ def walk(out, sol, Ds, seed, a, J, aim):
             continue
         d33, d41, d = (r["Delta"] for r in recs)
         Ms, Js = d41 - d33, d - d41
-        if abs(Js) >= 1e-6 and J + 40 <= 330:                            # the point again at a larger J
+        if abs(Js) >= 1e-6 and J + 80 <= 610:                            # the point again at a larger J
             print(f"solution {sol} D {D}: J step {Js:+.1e} at J {J + 40}, again", flush=True)
             J += 40
             todo = [D] + todo
@@ -173,8 +177,8 @@ def table(outs, write, main, mutate):
     for r in pts:
         sol, D, x = r["solution"], r["D"], x_of(r["D"])
         bad = []
-        if not (abs(r["M_step"]) < 1e-6 and abs(r["J_step"]) < 1e-6): bad.append("step")
-        others = [(x_of(o["D"]), values[sol, o["D"]]) for o in pts if o["solution"] == sol and o["D"] != D]
+        if not passes(r): bad.append("step")
+        others = [(x_of(o["D"]), values[sol, o["D"]]) for o in pts if o["solution"] == sol and o["D"] != D and passes(o)]
         near = sorted(others, key=lambda o: abs(o[0] - x))[:4]
         pred = sum(v * np.prod([(x - b[0]) / (u - b[0]) for b in near if b[0] != u]) for u, v in near)
         inside = min(o[0] for o in others) < x < max(o[0] for o in others)
