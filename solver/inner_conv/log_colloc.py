@@ -31,7 +31,7 @@ import numpy as np
 import scipy.linalg
 
 
-CUT = "0.6"                                                                                  # where the element that holds the light cone starts
+CUT = "0.4"                                                                                    # where the element that holds the light cone starts
 
 
 class DD:

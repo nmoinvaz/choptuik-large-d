@@ -89,17 +89,22 @@ def memory():
         r = [sizes(k, D, out, t) for k in (4, 5, 6, 7)]; print(f"| {D:g} | " + " | ".join(f"{1.4 * 8e-9 * (2 * (M + 1) * (N + 1)) ** 2:.0f} (M {M:.0f}, {N:.0f})" for _, M, N in r) + " |")
 
 
-def chain(M, N, k, cone=72):
-    """GB of the factors, GB of everything else, and hours, for pieces of k points and one of `cone` points at the light cone"""
-    n = 32e-9 * M * M; fac = n * ((N - cone) * (k + 5) + cone * (cone + 5)); rest = n * 4 * N + 128e-9 * M * ((N - cone) * k + cone ** 2) + n * cone ** 2
-    lu = M ** 3 * ((N - cone) * (5.3 * k * k + 24 * k + 42) + cone * 5.3 * cone ** 2) / 2e11; dd = 4 * (6 * M * M * 2 * N * (M + 34) + 2 * M * 4 * ((N - cone) * k + cone ** 2) * (M + 34)) / 1.5e8; return fac, rest, (lu + dd) / 3600
+INSIDE, AT_CONE = 3.13, 7.1                                                                    # points per period and per unit of ln(1 + U/u0) of 3x24+52 at D 7.5, M 57, which is 2e-9 off
+
+
+def chain(k, D, out, t, deg=24, cone=52):
+    """solution k in pieces of `deg` points and `cone` points at the light cone: period, M, points inside and at the cone, columns, GB of the factors, GB of one array of columns
+    in double-double, GB of the largest block.  Points per wave as at D 7.5, times the ratio of the one-piece factors for other solutions.  The piece at the cone keeps its
+    points and gets shorter toward D 3, down to 0.9 to 1.2.  One shift of 8 per piece"""
+    P, M, N = sizes(k, D, out, t); f = {3: 3.5, 4: 3.8, 5: 5.3, 6: 6.5, 7: 7.7}[k] / 3.8; s = N / (3.8 * f * P); wide = max(cone / (AT_CONE * f * P), np.log(1.2 / 0.9)); c = max(cone, AT_CONE * f * P * wide)
+    a = INSIDE * f * P * (s - wide); n = 32e-9 * (M + 1) ** 2; cols = 2 * M + 35 + 8 * a / deg; return P, M, a, c, cols, n * (a * (deg + 1.5) + c * (c + 1)), 32e-9 * (M + 1) * (a + c) * cols, n * c * c
 
 
 def pieces():
-    out, t = quiet(); print("| D | solution | M | points | dense, GB | factors, GB, k = 8 / 16 / 24 | the rest, GB, k = 16 | hours, k = 16 |\n|---|---|---|---|---|---|---|---|")
-    for D in (7.5, 7, 6, 5, 4.16, 3.55, 3.3, 3.1):
-        for k in (3, 4, 5, 6, 7):
-            _, M, N = sizes(k, D, out, t); N *= 1.2; c = {q: chain(M, N, q) for q in (8, 16, 24)}; print(f"| {D:g} | {k} | {M:.0f} | {N:.0f} | {1.4 * 32e-9 * (M * N / 1.2) ** 2:.0f} | " + " / ".join(f"{c[q][0]:.3g}" for q in (8, 16, 24)) + f" | {c[16][1]:.3g} | {c[16][2]:.2g} |")
+    """in memory: factors, 3 arrays of columns and 3 of the largest block; on disk: factors and 2 arrays of columns, with 3 of the largest block in memory"""
+    out, t = quiet(); print("| solution | D | period | M | points inside + at the cone | one piece, GB | factors, GB | all in memory, GB | on disk, GB | then in memory, GB |\n|---|---|---|---|---|---|---|---|---|---|")
+    for k, Ds in (4, (7.5, 5, 4, 3.55, 3.1)), (5, (5, 3.55, 3.1)), (6, (5, 3.55, 3.1)):
+        for D in Ds: P, M, a, c, _, fac, X, top = chain(k, D, out, t); _, _, N = sizes(k, D, out, t); print(f"| {k} | {D:g} | {P:.2f} | {M:.0f} | {a:.0f} + {c:.0f} | {1.4 * 32e-9 * (M * N) ** 2:.0f} | {fac:.2g} | {fac + 3 * X + 3 * top:.3g} | {fac + 2 * X:.3g} | {3 * top:.2g} |")
 
 
 if __name__ == "__main__":
