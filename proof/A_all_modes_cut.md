@@ -4,15 +4,18 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Code: `solver
 `solver/inner_conv/data/mode_cut.csv`. It answers findings F1, F2, F3, F4 and F8 of
 [A_all_modes_tail_review.md](A_all_modes_tail_review.md).
 
-**Verdict.** *Conditional*, and inside reach. The count of three growing modes of solution 2 (five with the two shifts)
-needs criterion (★★) of §2: a bound below 1 on the head's resolvent applied to the cut. With the certificate's radius
-for H2 and the proved decay 0.80 for H3 (no unproved hypothesis added) its left side is **7.3e-2 at J = 68, N = 91**,
-6.6e-3 at J = 72, N = 101 and 1.6e-3 at J = 80, N = 101, against 1 allowed (the old note: 3.5e-11 against 2.3e-11, at
-its best J = 126). The smallest head with a factor 10 to spare is **J = 68 with N = 91** (J = 64 gives 1.4, N = 86 gives
-1.00). The floors are the harmonics beyond N (4.9e-2 at N = 91, 1.2e-4 at 101) and the data slack (2.2e-4). What stays
-open is arithmetic (§6): the head's monodromy must be known to 6.9e-14 in norm (float64 gives 1e-9, 128 bits suffice).
-Solution 1 (three modes certified elsewhere) passes the cut at J = 48 with a hypothetical relative slack 1e-14, and
-fails with its stored radius (§4). Every number is float64 *numerical evidence*; the count stays so until §6 is done.
+**The present state is the third paragraph below.** Both counts are certified, and three growing modes follow.
+
+**Verdict of the first version.** *Conditional*, and inside reach. The count of three growing modes of solution 2 (five
+with the two shifts) needs criterion (★★) of §2: a bound below 1 on the head's resolvent applied to the cut. With the
+certificate's radius for H2 and the proved decay 0.80 for H3 (no unproved hypothesis added) its left side is **7.3e-2 at
+J = 68, N = 91**, 6.6e-3 at J = 72, N = 101 and 1.6e-3 at J = 80, N = 101, against 1 allowed (the old note: 3.5e-11
+against 2.3e-11, at its best J = 126). The smallest head with a factor 10 to spare is **J = 68 with N = 91** (J = 64
+gives 1.4, N = 86 gives 1.00). The floors are the harmonics beyond N (4.9e-2 at N = 91, 1.2e-4 at 101) and the data
+slack (2.2e-4). What stays open is arithmetic (§6): the head's monodromy must be known to 6.9e-14 in norm (float64 gives
+1e-9, 128 bits suffice). Solution 1 (three modes certified elsewhere) passes the cut at J = 48 with a hypothetical
+relative slack 1e-14, and fails with its stored radius (§4). Every number is float64 *numerical evidence*; the count
+stays so until §6 is done.
 
 **State after the gaps of the ball-arithmetic count were closed (sections 7 and 9 to 12; the verdict above and sections
 1 to 6 are the first version's, kept for its lemmas and tables).** Left side of (★★) at J = 80, N = 101: **2.46e-3**
@@ -33,7 +36,11 @@ directions. §10.4 and §10.5 say that Lemma H2x is not needed in float64 and wh
 *growing*; its ball run has closed too, with left side below 1.15×10⁻³ and four multipliers outside. §15 is the closing
 table. Both counts are ***certified*** (trusted code named in §15, and Lemma H2x through the envelope of the run). Five
 modes with Re λ > −0.1 follow by Lemma I, and **three growing modes besides the two shifts** by §14.3.
-Not claimed: completeness, and finite D (Theorem M).
+The modes counted are those in 𝒫 (§13.1), pairs of series with Σ|f|ρ^j < ∞. By repair R1 of the third review
+([A_all_modes_cut_review3.md](A_all_modes_cut_review3.md)) they include every mode that is analytic in |u| < ρ with at
+most polynomial growth at |u| = ρ. Not claimed: modes whose series has a smaller radius, completeness, and finite D
+(Theorem M). The third review found no error in sections 9, 10.4, 10.5 and 12 to 15, and its own float64 program gives
+the same two counts.
 
 ## 1. What is shared, what is new
 
@@ -293,8 +300,7 @@ run from `solver/inner_conv`, CENTRE = `centre_36_m131.json`, P =
 | `controls CENTRE` | 0 | 0 | PASS controls |
 
 The first version's controls (`check`, `taylor`, `rescheck`, `plant`, `planted`, `controls`) are unchanged and were run
-again: the line of `controls` in the table above (`mode_cut_ball.py controls CENTRE`, the old checks with their
-mutations)
+again (the line of `controls` in the table above).
 
 Controls (`mode_cut_ball.py controls CENTRE`; every plain command exits 0, its mutation 1; `compare` finds float64's
 numbers at or below the bounds at J = 30, 40):
@@ -803,6 +809,7 @@ M₀ = M̃_J ⊕ 0 has finite rank, E = M − M₀ is bounded, and M_t = M₀ + 
 of the block-norm matrix in the algebra of bounded operators on X = X_h ⊕ X_t), z − M_t is invertible on |z| = r for
 every t, and on |z| = R_big > sup_t ‖M_t‖. Let P(t) = (2πi)⁻¹(∮_(|z|=R_big) − ∮_(|z|=r))(z − M_t)⁻¹ dz. It is
 norm-continuous in t, so rank P(t) is constant on [0, 1] (two projections at distance below 1 have the same rank).
+The criterion's a₁₂ is at most a₁₁, since the rows bounded for η are those of the true propagator Φ_hh.
 rank P(0) is the number sd of eigenvalues of M̃_J outside the circle, with multiplicity. So the spectrum of M in |z| > r
 is a finite set of eigenvalues of total algebraic multiplicity sd: for the true M, the multiplicity is the rank of the
 Riesz projection of M on |z| > r. By 12.2 (f) M is compact, so its nonzero spectrum consists of eigenvalues of finite
@@ -1114,10 +1121,10 @@ second echoing solution at D = ∞, the centre `centre_36_m131.json`.
 | **the count: exactly five eigenvalues of the monodromy M outside \|z\| = r₁, with multiplicity** | ***certified***, with the trusted code of the rows above; rests on Lemma H2x through the envelope of the run (see below) | the rows above | §9 to §12 |
 | Lemma I: eigenvalues of M ↔ modes in 𝒫, with multiplicity and Jordan structure | *proved* (M compact: §12; regularity Lemma R); checked by `ball_ident_check.py jordan` | none beyond H1 | §13 |
 | the exact modes λ = 0, 1, 2 | *proved* (symmetry, algebra on the equations: A_all_modes_second.md §2) and *checked* (residuals 7×10⁻¹³ at the centre; their values at θ = 0 are eigenvectors of the head's monodromy with ν = −e^(λπ/ω) to 7×10⁻¹⁰, `exactmodes`) | the centre | §13.4 |
-| **five modes with Re λ > −0.1, with multiplicity (λ = 0, 1, 2 and two more)** | ***certified*** (the count, Lemma I) | as the count | §13 |
+| **five modes in 𝒫 with Re λ > −0.1, with multiplicity (λ = 0, 1, 2 and two more)** | ***certified*** (the count, Lemma I) | as the count | §13 |
 | the count at r₂ = e^(0.5π/ω): exactly four outside | ***certified***: t5's run (`--circle=0.5 --want=4`), left side below 1.15×10⁻³; float64 forecast 4 outside, 8.4×10⁻⁴ | as the count | §14 |
-| **three growing modes (Re λ > 0) besides the two shifts, with multiplicity** | ***certified*** (the two counts, Lemma I, 14.3) | as the counts | §14.3 |
-| completeness (the growing perturbations are spanned by the modes); Theorem M (D large) | not claimed here; Theorem M is *proved* conditional on the count at D = ∞ | A_all_spacetime_review.md | §13.4 |
+| **three growing modes in 𝒫 (Re λ > 0) besides the two shifts, with multiplicity** | ***certified*** (the two counts, Lemma I, 14.3) | as the counts | §14.3 |
+| modes outside 𝒫 (a series in u of radius below ρ: item 6 of A_all_spacetime_review.md §7); completeness (the growing perturbations are spanned by the modes); Theorem M (D large) | not claimed here; Theorem M is *proved* conditional on the count at D = ∞ | A_all_spacetime_review.md | §13.4 |
 
 **What the count rests on besides the code.** t5's ball run used the slack of Lemma H2x, an envelope
 s_j = r_t min(1, e^(−0.2231(j − 147))) with the weight e^(a_f(a + 1)) of `ga` in the tail's Gershgorin bound. The
