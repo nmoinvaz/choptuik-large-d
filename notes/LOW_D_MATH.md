@@ -42,6 +42,7 @@ A row needs a real step in M and one in the radial points, each below 1e-6, and 
 | 8.5 | 5.447632836344 | 65 | 116 | -4.5e-09 | +5.7e-09 | +2.2e-05 | 47 | 3.4 |
 | 8 | 5.843296296477 | 65 | 124 | -2.4e-09 | +9.7e-09 | +3.8e-04 | 57 | 4.2 |
 | 7.5 | 6.321292761727 | 73 | 148 | -1.5e-08 | +2.4e-09 | +9.3e-04 | 92 | 5.5 |
+| 7 | 6.908310122775 | 81 | 164 | +4.1e-09 | -1.6e-07 | +7.3e-04 | 174 | 8.1 |
 
 (*) An earlier start at D 12, off by 9.8e-5, came back too.
 
@@ -66,7 +67,7 @@ Solution 3 agrees with its independent table (RT solver) to 4e-11 at D 12, 1.2e-
 
 | solution | state of the recipe |
 |---|---|
-| 4 | works, D 12 to 7.5 |
+| 4 | works, D 12 to 7 |
 | 5 | works at D 10: M 57 gives 5.2629766 at N 96 and 5.2630232918 at N 112, +1.6e-7 from the series. Newton's steps stay at 6e-9 |
 | 6 | **not solved** at D 11 with M 65, N 88: Newton takes steps of order 1. Too few points by rule 7 is the first suspect |
 | 7, 8, 9 | not tried |
