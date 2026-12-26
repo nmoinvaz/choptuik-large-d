@@ -3,15 +3,16 @@
 
   python3 second_program_tables.py [--data=DIR] [--mutate=limit|mode]
 DIR holds the repository's ladder_law_solutions.csv and modes_by_solution.csv (default ../inner_conv/data; a solution that the second lacks gets a dash).
-A limit passes if the difference is at most the sum of both programs' last changes in M and J. A mode passes if the difference is at most the largest
+A limit passes if the difference is at most the sum of both programs' last changes in M and J, and one unit in the
+last stored digit of the repository's. A mode passes if the difference is at most the largest
 miss of the exact values 0, 1 and 2 in the second program's run. Exit 1 if one does not, or if a count is not 2 n - 1.
 Controls, exit 1: limit (one period moved by 1e-6), mode (one rate moved by 1e-3)."""
 import csv
 import os
 import sys
-from decimal import Decimal
+from decimal import Decimal, getcontext
 
-HERE = os.path.dirname(os.path.abspath(__file__)); opt = dict((v[2:].split("=", 1) + ["1"])[:2] for v in sys.argv[1:]); DATA = opt.get("data", os.path.join(HERE, "..", "inner_conv", "data")); mut = opt.get("mutate", ""); bad = 0
+getcontext().prec = 60; HERE = os.path.dirname(os.path.abspath(__file__)); opt = dict((v[2:].split("=", 1) + ["1"])[:2] for v in sys.argv[1:]); DATA = opt.get("data", os.path.join(HERE, "..", "inner_conv", "data")); mut = opt.get("mutate", ""); bad = 0
 read = lambda p: list(csv.DictReader(open(p))); mine = {}; e1 = lambda x: f"{float(x):.1e}"
 for v in read(os.path.join(HERE, "paper_review_phys_limits.csv")): mine.setdefault(int(v["solution"]), []).append(v)
 theirs = {int(v["solution"]): v for v in read(os.path.join(DATA, "ladder_law_solutions.csv"))}
@@ -19,11 +20,11 @@ print("| n | period, second program | M | J | a | last change in M | in J | deci
 for n, rows in sorted(mine.items()):
     dM = dJ = None; L = rows[-1]; R = theirs[n]
     for p, q in zip(rows, rows[1:]):
-        d = abs(Decimal(q["Delta"]) - Decimal(p["Delta"]))
+        d = max(abs(Decimal(q["Delta"]) - Decimal(p["Delta"])), Decimal("1e-35"))      # 35 decimals are stored
         if p["M"] != q["M"]: dM = d
         else: dJ = d
     D = Decimal(L["Delta"]) + (Decimal("1e-6") if mut == "limit" and n == 2 else 0); err = max(v for v in (dM, dJ) if v is not None) if dM is not None else None
-    stand = min(24, int(-(2 * err).log10())) if err else 6; diff = D - Decimal(R["Delta"]); room = (err or Decimal("1e-6")) + sum(abs(Decimal(R[k])) for k in ("Delta_change_at_last_M", "Delta_change_at_higher_J")); ok = abs(diff) <= room; bad += not ok
+    stand = min(24, int(-(2 * err).log10())) if err else 6; diff = D - Decimal(R["Delta"]); room = (err or Decimal("1e-6")) + sum(abs(Decimal(R[k])) for k in ("Delta_change_at_last_M", "Delta_change_at_higher_J")) + Decimal(1).scaleb(-len(R["Delta"].split(".")[1])); ok = abs(diff) <= room; bad += not ok
     print(f"| {n} | {round(D, min(24, stand + 1))} | {L['M']} | {L['J']} | {L['a']} | {e1(dM) if dM is not None else '-'} | {e1(dJ) if dJ is not None else '-'} | {stand if err else '-'} | {round(Decimal(R['Delta']), min(24, stand + 1))} | {R['M']} | {R['J']} | {float(R['a']):.5f} | {float(diff):+.1e}{'' if ok else ' FAIL'} | {L['A_moved']} | {L['omega_moved']} |")
 known = {}
 for v in read(os.path.join(DATA, "modes_by_solution.csv")):

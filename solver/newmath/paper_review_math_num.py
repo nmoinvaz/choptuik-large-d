@@ -152,7 +152,7 @@ m, nc = sup_c(F0, S); y = abs(F0["Y"][0, S.L + 1]); say(nc <= 1.5376 and y >= 2.
 h = 1e-5; G, T, d = movesto(F0, S, h); G2, T2, d2 = movesto(F0, S, 2 * h); s1, s2 = (2 * np.pi / G["w"] - D0) / h, (2 * np.pi / G2["w"] - D0) / 2 / h; slope = 2 * s1 - s2; say(abs(slope - 10.3753) < 1e-3, f"slope of Delta in e at 0: {slope:.5f} (paper 10.3753); at e = 1/2000 the chord is {(got[2002] - D0) * 2000:.5f}")
 # modes
 I = np.eye(len(S.basis())); sm = lambda F, S, l: np.linalg.svd(np.eye(len(S.basis())) - S.matrix(F, l), compute_uv=False)[-1]
-v = [sm(F0, S, l) for l in (0, 1, 2, 0.5, 1.5, 3)]; say(max(v[:3]) < 1e-9 and min(v[3:]) > 1e-6, "smallest singular value of 1 - K at lambda = 0, 1, 2 and at 0.5, 1.5, 3: " + ", ".join(f"{x:.1e}" for x in v))
+v = [sm(F0, S, l) for l in (0, 1, 2, 0.5, 1.5, 3)]; say(max(v[:3]) < 1e-12 and min(v[3:]) > 1e-8, "smallest singular value of 1 - K at lambda = 0, 1, 2 and at 0.5, 1.5, 3: " + ", ".join(f"{x:.1e}" for x in v))
 if "nowind" not in opt:
     for what, F, T in (("D = infinity", F0, S), ("D = 2002", *Fs[2002]), ("D = 200", *Fs[200])):
         W, top = winding(F, T, -0.1, 73 if T.e == 0 else 40, (60, 24)); say(abs(W - 3) < 1e-6, f"{what}: winding number of det(1 - K) on the rectangle {W:.6f}, largest step {top:.2f} rad")
