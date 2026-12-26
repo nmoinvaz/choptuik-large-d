@@ -3162,6 +3162,8 @@ solution,D,RT,Choptuik,Gundlach,other,other_method,difference,published,paper,pu
 3,1291,,,1.4024862729513069889503583,,,,,,,
 3,2054.98,,,,1.396102274237,series,,,,,
 3,inf,,,,1.3852986176814631453387461,series,,,,,inner: estimate
+4,9.5,,,,4.832407284936,series,,,,,
+4,10,,,,4.588931518657,series,,,,,
 4,11,,,,4.191527425298,series,,,,,
 4,12,,,,3.881116833604,series,,,,,
 4,12.5,,,,3.750099708430,series,,,,,
@@ -3328,6 +3330,11 @@ solution,D,RT,Choptuik,Gundlach,other,other_method,difference,published,paper,pu
 5,32000,,,,1.229175912003,fit,,,,,series: preliminary
 5,100000,,,,1.228520692348,fit,,,,,series: preliminary
 5,inf,,,,1.2282123363690319647066331,series,,,,,
+6,15,,,,3.89651143808260,series,,,,,
+6,16,,,,3.68184967474529,series,,,,,
+6,17,,,,3.49881489455197,series,,,,,
+6,18,,,,3.34092498474880,series,,,,,
+6,19,,,,3.20334532082207,series,,,,,
 6,20,,,,3.08239958287757,series,,,,,
 6,22,,,,2.87964652199343,series,,,,,
 6,24,,,,2.71636152933670,series,,,,,series: preliminary
@@ -3460,6 +3467,10 @@ solution,D,RT,Choptuik,Gundlach,other,other_method,difference,published,paper,pu
 6,32000,,,,1.170495712623,fit,,,,,series: preliminary
 6,100000,,,,1.169762639291,fit,,,,,series: preliminary
 6,inf,,,,1.1694176447850851446464105,series,,,,,
+7,34,,,,2.288230123909,series,,,,,
+7,38,,,,2.154663886234,series,,,,,
+7,42,,,,2.048894732157,series,,,,,
+7,46,,,,1.963021501390,series,,,,,
 7,50,,,,1.891882703557,series,,,,,
 7,56,,,,1.805407956394,series,,,,,
 7,57.1163,,,,1.791441451986,series,,,,,
@@ -3488,6 +3499,9 @@ solution,D,RT,Choptuik,Gundlach,other,other_method,difference,published,paper,pu
 7,2668.2,,,,1.133435546995,series,,,,,
 7,4395.11,,,,1.127864560536,series,,,,,
 7,inf,,,,1.1192519034455138389471891,series,,,,,
+8,37,,,,2.243269829806,series,,,,,
+8,40,,,,2.147721621557,series,,,,,
+8,43,,,,2.066836368341,series,,,,,
 8,46,,,,1.997465128174,series,,,,,
 8,50,,,,1.918980607575,series,,,,,
 8,56,,,,1.823763511309,series,,,,,
@@ -3506,6 +3520,8 @@ solution,D,RT,Choptuik,Gundlach,other,other_method,difference,published,paper,pu
 8,682.33,,,,1.135691845500,series,,,,,
 8,2668.2,,,,1.091075841296,series,,,,,
 8,inf,,,,1.0757192556054054797637937,series,,,,,
+9,40,,,,2.198170900703,series,,,,,
+9,43,,,,2.109659298955,series,,,,,
 9,46,,,,2.033855911566,series,,,,,
 9,50,,,,1.948220176121,series,,,,,
 9,56,,,,1.844514371073,series,,,,,

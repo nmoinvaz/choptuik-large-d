@@ -3468,6 +3468,8 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 3,2054.98,1.396102274237,1.4e-11,series,33,305,solved,1,all_D_nodes.csv
 3,inf,1.3852986176814631453387461,1e-19,series,49,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
 3,inf,1.3852985587934,,inner,,,estimate,0,third_solution_limit.csv
+4,9.5,4.832407284936,1.9e-07,series,49,1123,solved,1,points_series_s4low.csv
+4,10,4.588931518657,8.0e-08,series,49,647,solved,1,points_series_s4low.csv
 4,11,4.191527425298,1.5e-08,series,49,236,solved,1,points_series_s4low.csv
 4,12,3.881116833604,8.9e-07,series,41,547,solved,1,points_series_s4low.csv
 4,12.5,3.750099708430,6.9e-07,series,41,353,solved,1,points_series_s4low.csv
@@ -3708,6 +3710,11 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 5,100000,1.228520692348,3.7e-11,fit,33,,solved,1,delta_nodes.py
 5,100000,1.228520699492,3.9e-06,series,25,54,preliminary,0,points_series.csv
 5,inf,1.2282123363690319647066331,1e-12,series,49,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
+6,15,3.89651143808260,6.1e-11,series,65,2034,solved,1,solver/inner_conv/data/nodes_six.csv
+6,16,3.68184967474529,2.3e-07,series,57,850,solved,1,solver/inner_conv/data/nodes_six.csv
+6,17,3.49881489455197,9.4e-08,series,57,602,solved,1,solver/inner_conv/data/nodes_six.csv
+6,18,3.34092498474880,4.0e-08,series,57,342,solved,1,solver/inner_conv/data/nodes_six.csv
+6,19,3.20334532082207,1.8e-08,series,57,278,solved,1,solver/inner_conv/data/nodes_six.csv
 6,20,3.08239958287757,8.1e-09,series,57,1957,solved,1,solver/inner_conv/data/nodes_six.csv
 6,22,2.87964652199343,1.9e-09,series,57,2085,solved,1,solver/inner_conv/data/nodes_six.csv
 6,24,2.71636152933670,,series,49,1597,preliminary,1,solver/inner_conv/data/nodes_six.csv
@@ -3911,6 +3918,10 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 6,100000,1.169762639291,8.2e-14,fit,33,,solved,1,delta_nodes.py
 6,100000,1.169762185726,1.1e-04,series,25,61,preliminary,0,points_series.csv
 6,inf,1.1694176447850851446464105,1e-9,series,41,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
+7,34,2.288230123909,7.8e-07,series,49,95,solved,1,solver/inner_conv/data/nodes_seven.csv
+7,38,2.154663886234,3.3e-07,series,49,159,solved,1,solver/inner_conv/data/nodes_seven.csv
+7,42,2.048894732157,1.5e-07,series,49,104,solved,1,solver/inner_conv/data/nodes_seven.csv
+7,46,1.963021501390,7.5e-08,series,49,96,solved,1,solver/inner_conv/data/nodes_seven.csv
 7,50,1.891882703557,4.0e-08,series,49,101,solved,1,solver/inner_conv/data/nodes_seven.csv
 7,56,1.805407956394,1.8e-08,series,49,405,solved,1,all_D_nodes.csv
 7,57.1163,1.791441451986,1.6e-08,series,49,379,solved,1,all_D_nodes.csv
@@ -3955,6 +3966,9 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 7,2668.2,1.133435546995,1.1e-09,series,41,408,solved,1,all_D_nodes.csv
 7,4395.11,1.127864560536,9.4e-13,series,49,189,solved,1,all_D_nodes.csv
 7,inf,1.1192519034455138389471891,1e-8,series,41,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
+8,37,2.243269829806,1.6e-07,series,57,175,solved,1,solver/inner_conv/data/nodes_eight.csv
+8,40,2.147721621557,4.4e-07,series,57,136,solved,1,solver/inner_conv/data/nodes_eight.csv
+8,43,2.066836368341,3.0e-08,series,57,141,solved,1,solver/inner_conv/data/nodes_eight.csv
 8,46,1.997465128174,1.5e-08,series,57,,solved,1,solver/inner_conv/data/nodes_eight.csv
 8,50,1.918980607575,6.4e-09,series,57,,solved,1,solver/inner_conv/data/nodes_eight.csv
 8,56,1.823763511309,4.9e-07,series,49,586,solved,1,all_D_nodes.csv
@@ -3974,6 +3988,8 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 8,682.33,1.135691845500,8.0e-11,series,49,160,solved,1,all_D_nodes.csv
 8,2668.2,1.091075841296,3.1e-11,series,49,202,solved,1,all_D_nodes.csv
 8,inf,1.0757192556054054797637937,1e-7,series,41,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
+9,40,2.198170900703,1.5e-07,series,65,134,solved,1,solver/inner_conv/data/nodes_nine.csv
+9,43,2.109659298955,8.9e-08,series,65,117,solved,1,solver/inner_conv/data/nodes_nine.csv
 9,46,2.033855911566,2.5e-08,series,65,,solved,1,solver/inner_conv/data/nodes_nine.csv
 9,50,1.948220176121,1.2e-10,series,65,,solved,1,solver/inner_conv/data/nodes_nine.csv
 9,56,1.844514371073,7.2e-08,series,57,1440,solved,1,all_D_nodes.csv
