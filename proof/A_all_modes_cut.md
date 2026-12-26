@@ -157,13 +157,15 @@ hypotheses (a_f 0.2): J₀ = 68, 72, 80: measured \|E_hh\| 2.1e-10, 6.2e-11, 3.7
 
 - **The head's monodromy**: error ε_num with |R| ε_num < 0.1, so ε_num ≤ 6.9e-14 in the 2-norm. The float64 Magnus K =
   400 (Richardson) is 1e-9 off, the review's float64 floor is 1.3e-12: 128 bits, with an enclosure of the steps (Taylor
-  order 36, h = π/256, N·h = 1.5).
+  order 36, h = π/256, N·h = 1.5). The run of §9 took 96 bits and Taylor order 40, and its monodromy radius is about
+  1.3e-20.
 - **Size**: n = 2(J + 1) = 138 (J = 68), 162 (J = 80), 254 (J = 126); 2N + 1 = 183 to 243 harmonic matrices of n²; one
   step keeps 74 matrices (0.06 to 0.15 GB at 128 bits).
-- **Time of one step**, python-flint, 128 bits, one thread, order 36 (measured at order 8 and 6, the products at 0.162
-  and 0.488 s, extrapolated; `data/mode_cut_cost.csv`): 139 s at J = 80, N = 101 and 412 s at J = 126, N = 121; 256
-  steps on 12 threads 0.8 h and 2.4 h. The Schur form, the Sylvester solve and the 400 column bounds (about 150 products
-  each) in ball arithmetic: about 0.2 h on 12 threads at J = 80 (from the product time, not run).
+- **Time of one step** (the forecast; §9 gives the measured cost: 55.7 s a step at J = 80, 7.6 core hours in all),
+  python-flint, 128 bits, one thread, order 36 (measured at order 8 and 6, the products at 0.162 and 0.488 s,
+  extrapolated; `data/mode_cut_cost.csv`): 139 s at J = 80, N = 101 and 412 s at J = 126, N = 121; 256 steps on 12
+  threads 0.8 h and 2.4 h. The Schur form, the Sylvester solve and the 400 column bounds (about 150 products each) in
+  ball arithmetic: about 0.2 h on 12 threads at J = 80 (from the product time, not run).
 
 ## 7. Status
 
@@ -183,7 +185,8 @@ this section listed H1 to H4 as open or unchanged; they are now as follows.
 | the count of five multipliers outside the circle, solution 2, J ≥ 40 | ***certified*** with the trusted code of §15: t5's ball run closed at J = 80, N = 101 (3.154×10⁻³); the table of §15 is the final one | all of the above |
 
 No hypothesis of the first version is left as a hypothesis: H2 (σ-weighted sums, harmonics above 131, ω) is replaced by
-Lemmas D, Ω and H2x, H3 by Lemma E, and H1 by §12. What remains is the arithmetic (the full run) and the trusted code.
+Lemmas D, Ω and H2x, H3 by Lemma E, and H1 by §12. What remained was the arithmetic (the full run) and the trusted
+code: the run is made (§15).
 H4 (arithmetic) is the run itself: the float64 numbers of §3 are *numerical evidence* only.
 
 ## 8. Commands (from the root; CENTRE is `centre_36_m131.json`, OMP_NUM_THREADS=1; profiles take 3 to 5 minutes a head, the run 1 to 5)
