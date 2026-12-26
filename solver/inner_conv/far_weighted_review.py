@@ -9,9 +9,11 @@ Weight w = (1 + (p + |mu|)/J0)^s on p >= 0, mu in Z; |F|_w^2 = sum |F|^2 w^2.
     far_weighted_review.py check [--state=u_13_90_100.npz] [--mutate=NAME]    exit 1 when a check fails (about 3 minutes with a state, 40 s without)
     far_weighted_review.py K [--J0=90] [--P=900] [--Mu=2500] [--Mn=900]       the sharp product constant over a grid, and where its maximum is
     far_weighted_review.py rows --state=u_13_90_100.npz                       two rows of data/far_weighted_quad.csv (K_sharp_nmax600, phiabs C R sqrtCR at nu1 27) from this file's own code
+    far_weighted_review.py lemma9 --state=S [--J0=15 --amp=0.25 --second=1 --S2=0.02] [--mutate=NAME]   Lemma 9 against exact increments (3 minutes)
     far_weighted_review.py dsum                                              the sum of squares of region norms of section 2 E', from the CSV values
 Mutations (each makes `check` exit 1): K (K = 1 in the product test), eps (no commutator term in the multiplier), sg (no weight gain of u), schur (kernel halved),
-col (a column norm in place of a singular value), sym (a kernel that is not symmetric in the shift), norm (the block norm taken as the weighted sum norm)."""
+col (a column norm in place of the Schur bound), sym (a kernel that is not symmetric in the shift), eq (the equations without the e terms), strip (no strip shift in Op_sigma),
+and with --lemma9=1: eighth9 (the majorant of Lemma 9 divided by 8), K2 (K left out of the products of two perturbations: not detected, see the note), om (the first-order term of omega dropped), K9 (K = 1 in Lemma 9)."""
 import os
 import sys
 
@@ -75,7 +77,7 @@ def best_pair(J0, s, P, Mh, its, seed):
 
 # ---------------------------------------------------------------- multiplier (Lemma B)
 
-def sup_torus(F, Ng=256):
+def sup_torus(F, Ng=512):
     """sup over |x| = 1 and all theta of |sum F[p, mu] x^p e^(i mu theta)|: a grid maximum, and the same plus a Lipschitz margin that makes it an upper bound"""
     N, M = F.shape; L = (M - 1) // 2; A = np.zeros((Ng, Ng), complex)
     for k in range(M): A[:N, (k - L) % Ng] += F[:, k]
@@ -214,6 +216,10 @@ def check(o):
             if mult_norm_section(Fn, J0, s, j, 3, 4) / M_s(Fn, J0, s, j) > mult_norm_section(Fm, J0, s, j, 3, 4) / M_s(Fm, J0, s, j): Fm = Fn
         nrm = mult_norm_section(Fm, J0, s, j, 3, 4); bd = M_s(Fm, J0, s, j, mutate); worst = max(worst, nrm / bd)
         say(nrm <= bd * (1 + 1e-12), f"[J0 {J0:g} s {s:g} j {j}] section norm of g -> fg {nrm:.4f} <= M_s(f; j) = {bd:.4f} (ratio {nrm / bd:.3f})")
+    for J0, s, j, m in ((3.0, 2.0, 0, (2, 3)), (3.0, 2.0, 2, (1, -4)), (90.0, 2.0, 0, (3, 3))):
+        F = np.zeros((m[0] + 1, 2 * abs(m[1]) + 1), complex); F[m[0], abs(m[1]) + m[1]] = 1.0
+        nrm = mult_norm_section(F, J0, s, j, 3, 6); bd = M_s(F, J0, s, j, mutate)
+        say(nrm <= bd * (1 + 1e-12), f"[J0 {J0:g} s {s:g} j {j}] a single mode {m}: section norm {nrm:.4f} <= M_s = {bd:.4f}; the commutator term is the whole bound ({(1 + (m[0] + abs(m[1])) / (J0 + j)) ** s:.4f})")
     # P3: truncation of a product of three factors in the power
     Eq0 = Eq(0.01, 3.6, 0.04, 9, 6); a, b, c = (rng.normal(size=(9, 13)) + 0j for _ in range(3)); Nc = 5
     full = Eq0.mul(Eq0.mul(a, b), c); cut = lambda x: np.vstack([x[:Nc], np.zeros_like(x[Nc:])])
@@ -233,9 +239,10 @@ def check(o):
     # the equations: my own Eq reproduces the stored zero, and d Phi is the derivative
     st = o.get("state"); r = 0.04
     if st:
+        N, L = 30, 14; Y, om, e = load_Y(st, r, N, L); eq = Eq(e, om, r, N, L); f = eq.fields(Y)
+        res = np.abs(f["Phi"] - Y)[:, L - 13:L + 14]; ee = e if mutate != "eq" else 0.0; eq2 = Eq(ee, om, r, N, L); res2 = np.abs(eq2.fields(Y)["Phi"] - Y)[:, L - 13:L + 14]
+        say(res2[:3].max() < 1e-12 and res2.max() < 1e-7, f"the stored centre solves Y = Phi(Y) in my own code (harmonics cut at 14 as conv.py cuts them): rows p < 3 residual {res2[:3].max():.1e}, all rows {res2.max():.1e} (the rows from p = 3 carry the cut's own error)")
         N, L = 30, 40; Y, om, e = load_Y(st, r, N, L); eq = Eq(e, om, r, N, L); f = eq.fields(Y)
-        res = np.abs(f["Phi"] - Y); inM = res[:, L - 13:L + 14].max(); outM = res[:, :L - 13].max()
-        say(inM < 1e-8 and outM > 1e-6, f"the stored centre solves Y = Phi(Y) in my own code on the unknown harmonics |mu| <= 13: residual {inM:.1e}; above them the cut leaves {outM:.1e} (the residual of the cut in harmonics)")
         h = eq.z(); h[2, L + 3] = 1; t = 1e-6; fd = (eq.fields(Y + t * h)["Phi"] - eq.fields(Y - t * h)["Phi"]) / (2 * t); an = eq.dphi(f, h)
         say(np.abs(fd - an).max() < 1e-6 * max(1, np.abs(an).max()), f"d Phi h by the causal system equals the difference quotient: {np.abs(fd - an).max():.1e}")
         # D2 on a section: inputs p' < Nin at harmonics nu in (nu1, nu1 + 12], both signs; outputs every (p, mu) with p < N
@@ -253,14 +260,92 @@ def check(o):
                 if abs(nu + s_) > Ln: continue
                 gk = G[p][:, Ln + s_ * (1 if nu > 0 else -1)] * (0.5 if mutate == "schur" else 1.0)
                 dd = c[:, Ln + nu + s_] - gk; worst = max(worst, float(dd.max())); dom &= bool((dd <= 1e-12 * max(1.0, G[p].max())).all())
-        C, R, bnd = schur_bound(G, J0, s, nu1, Nn, Ln); col = float(np.sqrt((np.abs(T) ** 2).sum(0)).max()); meas = col if mutate == "col" else sv
+        C, R, bnd = schur_bound(G, J0, s, nu1, Nn, Ln); col = float(np.sqrt((np.abs(T) ** 2).sum(0)).max()); bnd = col if mutate == "col" else bnd; meas = sv
         say(dom, f"D2: the kernel of absolute values dominates every entry of d Phi, inputs of both signs (worst excess {worst:.1e})")
         sym = max(float(np.abs(G[p][:, Ln + 1:] - G[p][:, Ln - 1::-1][:, :Ln]).max()) for p in G)
         say(sym < 1e-12 * max(1.0, G[0].max()), f"the kernel is symmetric in the shift (max asymmetry {sym:.1e}), so both signs of the input share one row sum")
         say(meas <= bnd, f"D2 Schur: singular value of the section {meas:.4f} <= sqrt(C R) = {bnd:.4f} (C {C:.4f} R {R:.4f}); the largest column in |.|_w is {col:.4f}")
         say(col < sv, f"the largest column norm {col:.4f} is below the operator norm {sv:.4f}: a column norm is not a bound")
+        # D1: block rows of far-harmonic inputs, with the strip shift; a centre cut to 3 powers and 3 harmonics so that Op_sigma exists
+        Nn, Ln, Pc, Mc, nu1, Mb, Jb = 8, 40, 3, 3, 10, 3, 3; Yf, om, e = load_Y(st, r, Nn, Ln); Yc = np.zeros_like(Yf); Yc[:Pc, Ln - Mc:Ln + Mc + 1] = Yf[:Pc, Ln - Mc:Ln + Mc + 1]
+        ec = Eq(e, om, r, Nn, Ln); fc = ec.fields(Yc); cols = [(p, nu) for p in range(Nn) for nu in range(nu1 + 1, 30) if nu % 2]
+        rows = np.array([p * (2 * Ln + 1) + Ln + mu for p in range(Jb + 1) for mu in range(-Mb, Mb + 1)]); Wd = wgt(Nn, Ln, 90.0, 2.0)
+        Tm = section_matrix(ec, fc, cols, 90.0, 2.0)[rows]; meas = float(np.linalg.svd(Tm, compute_uv=False)[0]); nfin = 0
+        for sg_ in (0.2, 0.5, 1.0, 1.5, 2.0, 3.0):
+            op = lemmaC(fc, r, e, om, 90.0, 2.0, 0, 0, sg_, mutate); bd = op * np.exp(-sg_ * (nu1 + 1 - Mb))
+            if not np.isfinite(op): continue
+            nfin += 1; say(meas <= bd, f"D1 strip sigma {sg_}: block rows of far-harmonic inputs |.|_w = {meas:.3e} <= Op_sigma e^(-sigma (nu1 + 1 - M)) = {bd:.3e} (Op_sigma {op:.3f})")
+        say(nfin >= 2, f"D1: Op_sigma is finite at {nfin} of 6 strip weights")
+    if st and o.get('lemma9', '0') == '1':
+        for J0_, amp_ in ((90.0, 1.0), (15.0, 0.25)): check_lemma9(st, mutate, say, J0_, amp_)
     return 0 if ok[0] else 1
 
+
+
+def check_lemma9(st, mutate, say, J0=6.0, amp=1.0, first=True, S2=2e-2):
+    """Lemma 9 of the weighted note against the exact increments of Phi on a small problem (6 powers, harmonics to 24, the stored centre cut to 3 powers and 3 harmonics). The directions
+    tried: the top singular vector of the linearization of v -> Phi(x + v) in the weights (the worst case at first order), with v_omega = +-S/K, its multiples by i and -1, and 60 random ones"""
+    r = 0.04; N, L, Pc, Mc = 6, 24, 3, 3; s = 2.0; Yf, om, e = load_Y(st, r, N, L); Y = np.zeros_like(Yf); Y[:Pc, L - Mc:L + Mc + 1] = amp * Yf[:Pc, L - Mc:L + Mc + 1]
+    eq = Eq(e, om, r, N, L); f = eq.fields(Y); W = wgt(N, L, J0, s); wn = lambda F: float(np.sqrt((np.abs(F * W) ** 2).sum()))
+    K = float(K_grid(J0, s, 200, 300, 300, trunc=300).max()); Kuse = 1.0 if mutate == "K9" else K
+    costs = tuple(M_s(f[k], J0, s, 0) for k in ("Y", "c", "Z", "E", "P")); pp = np.arange(0, 3000); a0 = float(((1 + e * (2 * pp + 1)) / np.sqrt((2 * pp + 1.0) ** 2 + om ** 2)).max())
+    mus = [m for m in range(-Mc, Mc + 1) if m % 2]; slots = [(p, m) for p in range(Pc) for m in mus]; base = f["Phi"]
+    def vec(x):
+        v = np.zeros_like(Y)
+        for (p, m), a_ in zip(slots, x): v[p, L + m] = a_
+        return v
+    def inc(v, S, vw):
+        v = v / wn(v) * (S / Kuse); return Kuse * wn(Eq(e, om + vw * S / Kuse, r, N, L).fields(Y + v)["Phi"] - base)
+    h = 1e-6; lin = []
+    for i in range(2 * len(slots)):
+        x = np.zeros(2 * len(slots)); x[i] = 1; v = vec(x[:len(slots)] + 1j * x[len(slots):]); v = v / wn(v) * h
+        lin.append(((Eq(e, om, r, N, L).fields(Y + v)["Phi"] - base) * W).ravel() / h)
+    U, sv, Vh = np.linalg.svd(np.array(lin).T, full_matrices=False); x = Vh[0]; top = vec(x[:len(slots)] + 1j * x[len(slots):]); rng = np.random.default_rng(5)
+    dirs = [top, 1j * top, -top, -1j * top] + [vec(rng.normal(size=len(slots)) + 1j * rng.normal(size=len(slots))) for _ in range(60)]
+    for S in ((2e-3, 2e-2) if first else ()):
+        gS = maj9(costs, r, e, om, J0, s, S, a0, Kuse, mutate); g0 = maj9(costs, r, e, om, J0, s, 0.0, a0, Kuse)
+        if gS is not None and mutate == "eighth9": gS = g0 + (gS - g0) / 8
+        if gS is None: say(False, f"[Lemma 9, S {S:g}, J0 {J0:g}] the majorant system has no root; costs {[round(c, 3) for c in costs]}"); continue
+        worst = max(inc(v, S, vw) for v in dirs for vw in (1.0, -1.0))
+        say(worst <= gS - g0, f"[Lemma 9, S {S:g}, J0 {J0:g}, centre x {amp:g}, K {K:.3f}] largest |Phi(x + v) - Phi(x)|_* found {worst:.4e} <= g(S) - g(0) = {gS - g0:.4e} (ratio {worst / (gS - g0):.3f})")
+    # second order: the even part (Phi(x + v) + Phi(x - v) - 2 Phi(x))/2 against (g(S) + g(-S) - 2 g(0))/2, at the directions that saturate the product (v^2 largest in the weighted norm)
+    from scipy.optimize import minimize
+    flat = lambda v: np.r_[[v[p, L + m].real for p, m in slots], [v[p, L + m].imag for p, m in slots]]
+    sq = lambda x: -wn(Eq(e, om, r, N, L).mul(vec(x[:len(slots)] + 1j * x[len(slots):]), vec(x[:len(slots)] + 1j * x[len(slots):]))) / wn(vec(x[:len(slots)] + 1j * x[len(slots):])) ** 2
+    d2 = [vec(rng.normal(size=len(slots)) + 1j * rng.normal(size=len(slots))) for _ in range(3)]; best = []
+    for t in range(4):
+        res = minimize(sq, rng.normal(size=2 * len(slots)), method="Nelder-Mead", options=dict(maxiter=600, xatol=1e-3, fatol=1e-6)); best.append(vec(res.x[:len(slots)] + 1j * res.x[len(slots):]))
+    S = S2; Sa = maj9(costs, r, e, om, J0, s, S, a0, Kuse, mutate); Sb = maj9(costs, r, e, om, J0, s, -S, a0, Kuse, mutate); g0 = maj9(costs, r, e, om, J0, s, 0.0, a0, Kuse)
+    if Sa is not None and Sb is not None:
+        g2 = (Sa + Sb - 2 * g0) / 2; worst = 0.0
+        for v in best + d2 + [top]:
+            for vw in (1.0, -1.0, 0.0):
+                vv = v / wn(v) * (S / Kuse); pl = Eq(e, om + vw * S / Kuse, r, N, L).fields(Y + vv)["Phi"]; mi = Eq(e, om - vw * S / Kuse, r, N, L).fields(Y - vv)["Phi"]
+                worst = max(worst, Kuse * wn((pl + mi - 2 * base) / 2))
+        say(worst <= g2, f"[Lemma 9 second order, S {S:g}, J0 {J0:g}] largest even part found {worst:.4e} <= (g(S) + g(-S) - 2 g(0))/2 = {g2:.4e} (ratio {worst / g2:.3f}); |v^2|_w/|v|_w^2 reached {-min(sq(flat(v)) for v in best):.3f} (K {K:.2f})")
+
+
+
+def strip(F, sigma):
+    L = (F.shape[1] - 1) // 2; return F * np.exp(-sigma * np.arange(-L, L + 1))[None, :] if sigma else F
+
+
+def lemmaC(f, r, e, om, J0, s, J, jh, sigma=0.0, mutate=None):
+    """Lemma C of proof/A_far_weighted.md section 3 (jh = J + 2: the far operator; jh = 0: the near bound), written from the formulas of the text, with the strip shift of D1"""
+    e1 = e / (1 - e); j = max(jh - 1, 0); sg = (1 + 1 / (J0 + j)) ** s if mutate != "sg" else 1.0; ru = r * sg; rh = ru / (2 * (jh + 1)); sig = 0.0 if mutate == "strip" else sigma
+    m = lambda F: M_s(strip(F, sig), J0, s, j); mY, mc, mZ, mE, mPE = m(f["Y"]), m(f["c"]), m(f["Z"]), m(f["E"]), m(f["P"] - 2 * f["E"])
+    pp = np.arange(j, 3000); alpha = float(((1 + e * (2 * pp + 1)) / np.sqrt((2 * pp + 1.0) ** 2 + (0 if jh > J else om ** 2))).max())
+    k = 1 + e1 * ru * mE; g = e1 * ru * mPE; den = 1 - g - k * e * sg * mZ * mY * mc * rh
+    if den <= 0: return np.inf
+    xE = k * (mY + e * sg * mZ * mc) / den; xc = rh * mc * xE; xZ = (mY * xc + mc) / r
+    return alpha * (mZ * xc + mc * xZ)
+
+
+def cmd_far(o):
+    """the far bound of Lemma C at D 100 (CSV: price far_bound 0.611365 at J0 90, r 0.04, J 90) from this file's own code"""
+    r = 0.04; N, L = 151, 14; Y, om, e = load_Y(o["state"], r, N, L); eq = Eq(e, om, r, N, L); f = eq.fields(Y)
+    for J0 in (90.0, 45.0): print(f"far bound J0 {J0:g}: {lemmaC(f, r, e, om, J0, 2.0, 90, 92):.6f}", "(CSV 0.611365 at J0 90)" if J0 == 90 else "", flush=True)
+    return 0
 
 
 _SEC = {}
@@ -286,6 +371,52 @@ def cmd_sect(o):
         print(f"sect J0 {J0:g} nu1 {nu1}: columns {len(cols)}, singular value {sv:.5f}, largest column {colmax:.5f}, sqrt(CR) {bnd:.5f} (C {C:.5f}, R {R:.5f}); ratio bound/measured {bnd / sv:.3f}", flush=True)
         out[J0] = (sv, bnd)
     return 0
+
+
+def maj9(costs, r, e, om, J0, s, S, a0, Kw, mutate=None):
+    """the majorant system of A_all_box_second.md section 9 in |.|_* with the costs of the lines of proof/A_far_weighted_lemmas.md section 1, written from those lines: a centre factor costs its
+    M_s, a product of two perturbations costs nothing more in |.|_* (it costs K in |.|_w), the unknown omega has |v_omega| <= S/Kw. Returns g(S), or None when the system has no root"""
+    y0, c0, Z0, E0, P0 = costs; ru = r * (1 + 1 / J0) ** s if mutate != "sg" else r; wl = om * (1 - 1e-6)
+    if S >= Kw * wl: return None
+    xw = S / (Kw * wl); vs = S / wl if mutate != "om" else 0.0; dE = 0.0
+    for _ in range(8000):
+        x = np.exp(ru * dE / 2); dZ = (c0 * (x * (y0 + S) - y0) + c0 * y0 * vs) / (r * (1 - xw)); dP = y0 * S + S * S / (2 * (Kw if mutate == "K2" else 1.0)) + e * ru * (Z0 * dZ + dZ * dZ / (2 * (Kw if mutate == "K2" else 1.0)))
+        new = dP + (e / (1 - e)) * ru * (dE * (P0 + E0) + (E0 + dE) * (dP + dE))
+        if not np.isfinite(new) or new > 1e8: return None
+        if abs(new - dE) < 1e-15 * max(1.0, abs(new)): dE = new; break
+        dE = new
+    else: return None
+    x = np.exp(ru * dE / 2); dZ = (c0 * (x * (y0 + S) - y0) + c0 * y0 * vs) / (r * (1 - xw))
+    return a0 * c0 * ((x * (Z0 + dZ) - Z0 + Z0 * vs) / (1 - xw) + Z0)
+
+
+def z2tilde(costs, r, e, om, J0, s, a0, Kw, rad, mutate=None):
+    g = lambda S: maj9(costs, r, e, om, J0, s, S, a0, Kw, mutate)
+    if rad == 0: return (g(1e-4) + g(-1e-4) - 2 * g(0.0)) / 1e-8
+    g1 = (g(1e-6) - g(-1e-6)) / 2e-6; return 2 * (g(rad) - g(0.0) - g1 * rad) / (rad / 2) ** 2
+
+
+def cmd_price(o):
+    """K Z2~ at S = 0.01 and S -> 0 for the stored centre at weights comb s 2 J0 (CSV rows price, K_Z2tilde_rad0.01 and K_Z2tilde_rad0), with the fields on L harmonics (the CSV: L = 14)"""
+    r = 0.04; N = 151; L = int(o.get("L", 14)); Y, om, e = load_Y(o["state"], r, N, L); eq = Eq(e, om, r, N, L); f = eq.fields(Y)
+    pp = np.arange(0, 3000); a0 = float(((1 + e * (2 * pp + 1)) / np.sqrt((2 * pp + 1.0) ** 2 + om ** 2)).max())
+    for J0 in (90.0, 45.0):
+        n = int(3 * J0 + 40); K = float(o["K" + str(int(J0))]) if "K" + str(int(J0)) in o else float(K_grid(J0, 2.0, n - 1, n, n, trunc=n).max())
+        costs = tuple(M_s(f[k], J0, 2.0, 0) for k in ("Y", "c", "Z", "E", "P"))
+        z2 = [z2tilde(costs, r, e, om, J0, 2.0, a0, K, rad) for rad in (1e-2, 0)]
+        print(f"price J0 {J0:g} L {L}: K {K:.4f}; costs Y c Z E P " + " ".join(f"{c:.4f}" for c in costs) + f"; Z2~ {z2[0]:.4f} (S 0.01), {z2[1]:.4f} (S->0); K Z2~ {K * z2[0]:.1f}, {K * z2[1]:.1f}", flush=True)
+        Xinv = {90.0: 9.74705e7, 45.0: 7.08e7}[J0]; net = Xinv * K * z2[1]
+        print(f"   net a_dag K Z2~(S->0) {net:.3e} with a_dag {Xinv:.3e} (CSV, the block of the author); Y0 thresholds (1-Z)^2/(2 net): " + ", ".join(f"Z {Z}: {(1 - Z) ** 2 / (2 * net):.2e}" for Z in (0.6, 0.7, 0.8)), flush=True)
+    return 0
+
+
+def cmd_lemma9(o):
+    """Lemma 9 against exact increments: --state=S --J0=15 --amp=0.25 [--second=1 --S2=0.02] [--mutate=eighth9|om|K2]; exit 1 when a line fails"""
+    ok = [True]
+
+    def say(c, m): print(("ok   " if c else "FAIL ") + m, flush=True); ok[0] &= bool(c)
+    check_lemma9(o["state"], o.get("mutate"), say, float(o.get("J0", 15)), float(o.get("amp", 0.25)), first=o.get("second", "0") != "1", S2=float(o.get("S2", 2e-2)))
+    return 0 if ok[0] else 1
 
 
 def cmd_K(o):
@@ -324,6 +455,9 @@ def main(argv):
     if cmd == "rows": return cmd_rows(o)
     if cmd == "dsum": return cmd_dsum(o)
     if cmd == "sect": return cmd_sect(o)
+    if cmd == "price": return cmd_price(o)
+    if cmd == "far": return cmd_far(o)
+    if cmd == "lemma9": return cmd_lemma9(o)
     print(__doc__); return 2
 
 
