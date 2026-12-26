@@ -195,7 +195,8 @@ solutions of Theorem A(M = 3): not run. (e) Theorem B(1)'s statement is about a 
 
 ## 7. Everything assumed
 
-1. (H), (H₂) and the hypothesis e c_max² < ρ; at D = ∞ the certificate of `nk_cert.py`, unreviewed.
+1. (H), (H₂) and the hypothesis e c_max² < ρ; at D = ∞ the certificate of `nk_cert.py`, which a
+   second program closes again ([A_all_second.md](A_all_second.md)).
 2. κ = 2n, a scalar field of one component, no potential; D = n + 2 ≥ 4 (n ≥ 2 in the momentum step).
 3. Y(0, ·) ≢ 0, for the singularity. The center of the ball has Y₀,±₁ ≠ 0. A solution with Y(0, ·) ≡ 0 is flat
    space only if the series is unique, which is not shown here.
