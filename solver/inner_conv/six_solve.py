@@ -69,7 +69,7 @@ def solve(out, D, M, J, a, guess, tag=""):
     L.write(dst + ".in", M, J, a, guess[0], guess[1], guess[2])
     n = "0" if D == "inf" else str(Decimal(D) - 2)
     t = time.time()
-    r = subprocess.run(["/usr/bin/time", "-l", "nice", "-n", "12", f"{out}/bin/ladder_newton_dd447", dst + ".in", dst + ".part", n, "0", str(THREADS), "20"],
+    r = subprocess.run(["/usr/bin/time", "-l", "nice", "-n", "12", f"{out}/bin/ladder_newton_dd447", dst + ".in", dst + ".part", n, "0", str(THREADS), "20", "1e-6"],
                        capture_output=True, text=True)
     sec = time.time() - t
     os.remove(dst + ".in")
