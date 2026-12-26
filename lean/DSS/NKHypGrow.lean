@@ -1823,4 +1823,99 @@ theorem hnum_ellipse {N₀ : ℕ} {ϱ c h : ℝ} (hϱ : 1 < ϱ) (hh : 0 < h) (hc
 
 end Hnum
 
+
+section XACell
+
+open DSS.NKWideDelta in
+/-- `|a_p(e, ω)| ≤ 1/√(1 + ω_low²) + e` for an odd harmonic `μ` and `|ω| ≥ ω_low` (the program's `Amax`). -/
+theorem norm_a_le_odd {e : ℝ} (he : 0 ≤ e) {wlow ω : ℝ} (hw : 0 < wlow) (hω : wlow ≤ |ω|) (j : ℕ) {μ : ℤ} (hμ : ¬ Even μ) :
+    ‖(1 + (e : ℂ) * (2 * j + 1)) / ((2 * j + 1 : ℂ) + Complex.I * μ * (ω : ℂ))‖ ≤ 1 / Real.sqrt (1 + wlow ^ 2) + e := by
+  rw [norm_a he j μ ω]
+  have hμ1 : (1 : ℝ) ≤ |(μ : ℝ)| := by
+    have : μ ≠ 0 := fun h => hμ (by simp [h])
+    have : 1 ≤ μ.natAbs := Int.natAbs_pos.2 this
+    have h2 : |(μ : ℝ)| = (μ.natAbs : ℝ) := by rw [Nat.cast_natAbs, Int.cast_abs]
+    rw [h2]; exact_mod_cast this
+  have hνω : wlow ≤ |(μ : ℝ) * ω| := by
+    rw [abs_mul]; nlinarith [abs_nonneg ω]
+  have hdn := dn_ge_a (j := j) (ν := μ) hw.le hνω
+  have h1 : Real.sqrt (1 + wlow ^ 2) ≤ Real.sqrt ((2 * (j : ℝ) + 1) ^ 2 + wlow ^ 2) := by
+    apply Real.sqrt_le_sqrt
+    have : (1 : ℝ) ≤ 2 * (j : ℝ) + 1 := by linarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]
+    nlinarith
+  have hs : 0 < Real.sqrt (1 + wlow ^ 2) := Real.sqrt_pos.2 (by positivity)
+  have hdnpos : 0 < dn j μ ω := dn_pos j μ ω
+  have h2 : 1 / dn j μ ω ≤ 1 / Real.sqrt (1 + wlow ^ 2) := one_div_le_one_div_of_le hs (h1.trans hdn)
+  have h3 : (2 * (j : ℝ) + 1) / dn j μ ω ≤ 1 := by
+    rw [div_le_one hdnpos]
+    unfold dn
+    apply Real.le_sqrt_of_sq_le
+    nlinarith [sq_nonneg ((μ : ℝ) * ω)]
+  have h4 : e * ((2 * (j : ℝ) + 1) / dn j μ ω) ≤ e := mul_le_of_le_one_right he h3
+  linarith
+
+/-- **`|a_p|` over a cell**: `|a(e, ω)| ≤ k (|a(e₀, ω₀)| + de)` when `|e − e₀| ≤ de`, `‖ω − ω₀‖ ≤ s|ω₀|`, `k = 1/(1−s)`. -/
+theorem norm_a_cell {e e₀ de : ℝ} (hde : |e - e₀| ≤ de) {ω₀ ω : ℝ} {s : ℝ} (hs0 : 0 ≤ s) (hs : s < 1) (hω : |ω - ω₀| ≤ s * |ω₀|) (j : ℕ) (μ : ℤ) :
+    ‖(1 + (e : ℂ) * (2 * j + 1)) / ((2 * j + 1 : ℂ) + Complex.I * μ * (ω : ℂ))‖ ≤
+      1 / (1 - s) * (‖(1 + (e₀ : ℂ) * (2 * j + 1)) / ((2 * j + 1 : ℂ) + Complex.I * μ * (ω₀ : ℂ))‖ + de) := by
+  have hs1 : 0 < 1 - s := by linarith
+  have hj : (0 : ℝ) < 2 * (j : ℝ) + 1 := by positivity
+  set D := (2 * j + 1 : ℂ) + Complex.I * μ * (ω : ℂ) with hD
+  set D₀ := (2 * j + 1 : ℂ) + Complex.I * μ * (ω₀ : ℂ) with hD₀
+  have hD0n : 2 * (j : ℝ) + 1 ≤ ‖D₀‖ := by
+    have := Complex.abs_re_le_norm D₀
+    have hre : D₀.re = 2 * (j : ℝ) + 1 := by simp [hD₀]
+    rw [hre, abs_of_pos hj] at this; exact this
+  have h1 : ‖D - D₀‖ ≤ s * ‖D₀‖ := by
+    have : D - D₀ = Complex.I * (μ : ℂ) * ((ω : ℂ) - (ω₀ : ℂ)) := by rw [hD, hD₀]; ring
+    rw [this, norm_mul, norm_mul, Complex.norm_I, one_mul, Complex.norm_intCast, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
+    calc |(μ : ℝ)| * |ω - ω₀| ≤ |(μ : ℝ)| * (s * |ω₀|) := mul_le_mul_of_nonneg_left hω (abs_nonneg _)
+      _ = s * (|(μ : ℝ)| * |ω₀|) := by ring
+      _ ≤ s * ‖D₀‖ := by
+        have h5 := DSS.NKAlgebra.norm_den_ge (2 * (j : ℝ) + 1) μ ω₀
+        have h6 : (((2 * (j : ℝ) + 1 : ℝ)) : ℂ) = 2 * (j : ℂ) + 1 := by push_cast; ring
+        rw [h6] at h5
+        exact mul_le_mul_of_nonneg_left h5 hs0
+  have h3 : (1 - s) * ‖D₀‖ ≤ ‖D‖ := by
+    have := norm_sub_norm_le D₀ D
+    rw [norm_sub_rev] at this
+    linarith
+  have hN : ‖(1 + (e : ℂ) * (2 * j + 1))‖ ≤ ‖(1 + (e₀ : ℂ) * (2 * j + 1))‖ + de * (2 * (j : ℝ) + 1) := by
+    have : (1 + (e : ℂ) * (2 * j + 1)) = (1 + (e₀ : ℂ) * (2 * j + 1)) + ((e - e₀ : ℝ) : ℂ) * (2 * j + 1) := by push_cast; ring
+    rw [this]
+    refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+    have : ‖(2 * (j : ℂ) + 1)‖ = 2 * (j : ℝ) + 1 := by
+      have : (2 * (j : ℂ) + 1) = ((2 * (j : ℝ) + 1 : ℝ) : ℂ) := by push_cast; ring
+      rw [this, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hj]
+    rw [this]
+    exact mul_le_mul_of_nonneg_right hde hj.le
+  have hD0pos : 0 < ‖D₀‖ := lt_of_lt_of_le hj hD0n
+  rw [norm_div, norm_div]
+  have hde0 : 0 ≤ de := (abs_nonneg _).trans hde
+  by_cases hDz : ‖D‖ = 0
+  · rw [hDz, div_zero]; exact mul_nonneg (by positivity) (add_nonneg (by positivity) hde0)
+  have hDpos : 0 < ‖D‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hDz)
+  rw [div_le_iff₀ hDpos]
+  have hk : 1 / (1 - s) * (‖(1 + (e₀ : ℂ) * (2 * j + 1))‖ / ‖D₀‖ + de) * ‖D‖ ≥
+      1 / (1 - s) * (‖(1 + (e₀ : ℂ) * (2 * j + 1))‖ / ‖D₀‖ + de) * ((1 - s) * ‖D₀‖) :=
+    mul_le_mul_of_nonneg_left h3 (by positivity)
+  have hk2 : 1 / (1 - s) * (‖(1 + (e₀ : ℂ) * (2 * j + 1))‖ / ‖D₀‖ + de) * ((1 - s) * ‖D₀‖) =
+      ‖(1 + (e₀ : ℂ) * (2 * j + 1))‖ + de * ‖D₀‖ := by field_simp
+  have hk3 : de * (2 * (j : ℝ) + 1) ≤ de * ‖D₀‖ := mul_le_mul_of_nonneg_left hD0n hde0
+  linarith
+
+/-- The combination of `xa_cell`: a product of a multiplier and a column sum over a cell. -/
+theorem xa_cell {a a₀ C₀ Cx XA₀ k de nXs gx Af : ℝ} (hk : 0 ≤ k) (hde : 0 ≤ de) (hgx : 0 ≤ gx) (ha : 0 ≤ a)
+    (hC0 : 0 ≤ C₀) (hCx : Cx ≤ C₀ + gx) (hacell : a ≤ k * (a₀ + de)) (hnode : a₀ * C₀ ≤ XA₀) (hC0n : C₀ ≤ nXs)
+    (haf : a ≤ Af) : a * Cx ≤ XA₀ * k + nXs * k * de + gx * Af := by
+  have h1 : a * Cx ≤ a * (C₀ + gx) := mul_le_mul_of_nonneg_left hCx ha
+  have h2 : a * C₀ ≤ k * (a₀ + de) * C₀ := mul_le_mul_of_nonneg_right hacell hC0
+  have h3 : a * gx ≤ Af * gx := mul_le_mul_of_nonneg_right haf hgx
+  have h4 : k * (a₀ * C₀) ≤ k * XA₀ := mul_le_mul_of_nonneg_left hnode hk
+  have h5 : k * de * C₀ ≤ k * de * nXs := mul_le_mul_of_nonneg_left hC0n (mul_nonneg hk hde)
+  nlinarith
+
+end XACell
+
 end DSS.NKHypGrow
