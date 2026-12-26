@@ -889,4 +889,25 @@ python3 nk_box_second_wide.py interval 6 --cut=7 --Jw=130 --L=151 --ratio=6/5 --
     --centre=centre_r1.json.gz --out=wide_r1 --probe=12
 ```
 
-CONTROLS16
+**Controls.** Each fails and exits 1. The first five are on [83/70000, 13/10000], the third interval above.
+
+| control | result |
+|---|---|
+| `--mutate=e0centre` | Lemma 1 does not close |
+| `--mutate=drope` | Y₀ = 81 |
+| `--mutate=ainv` | Z = 1.7×10⁴ |
+| `--probe=12 --probe_mutate=noinverse` | 5 of 12 above |
+| `--mutate=disc`, a disc with R > m | refused, by Lemma 10's condition |
+| `--rdisc=1/100000`, a disc inside the interval | refused |
+| `cover`, `--mutate=gap`, `join`, `radius`, `code` | not covered |
+| the table's script, `--mutate=stale`, `gap`, `--check --mutate=value` | exit 1 |
+| `nk_box_second_delta.py --mutate=shift` | 0 of 268 rows inside |
+| `nk_box_second_lemma1.py table --mutate=low` | 4 measured values above their bounds |
+| `nk_box_second_lemma1.py disc --records=box3,... --mutate=left`, the disc moved to Re e < 0 | multiplier above 1 on 5 of 6 discs |
+
+Unmutated, `disc` finds no multiplier above 1 on the six discs of the new and repeated intervals.
+
+**Stored values and the first program.** `nk_box_second_delta.py` finds all 268 stored rows with e in [0, 1/198] inside
+the enclosures, 52 of them above e = 21/5000, among them the single-D certificate at D = 200. The first program's boxes
+are checked against the same stored rows by `nk_box_compare.py data/nk_box4.json` (225 rows, none outside; likewise
+`nk_box1` to `nk_box3`). The two certificates are not compared with each other directly.
