@@ -15,6 +15,8 @@ space F and on the analytic space E of the disc |x| < R, R^2 = r/e. Nothing here
     mode_smooth_check.py lemma [--k=K] [--mutate=smallk|nodense]   planted operator (T f)(x) = a f(q x) + f'(0): the spectrum on analytic functions, the
                                                  eigenfunctions |x|^s on C^k, and the lemma of the note (exit 1 for smallk: k below k0; nodense: even
                                                  polynomials in place of all polynomials)
+    mode_smooth_check.py center [--mutate=dim]   radial waves in N = 2m + 3 dimensions: the value at the center and the loss of (N - 1)/2 derivatives of a focusing
+                                                 singularity, which is why M is not bounded on C^k of the segment (sympy; --mutate=dim: exit 1)
     mode_smooth_check.py all STATE_DIR --out=DIR    everything above on st_17_46_D.npz, D = 200, 1000, 2002, 10000, and the mutations with their exit codes
 
 STATE_DIR holds st_17_46_D.npz from conv.py (`conv.py zero first 46 0.05 3,7,13,17 --out=inf17.npz`, then `conv.py go inf17.npz 17:46:0.05:D --out=st` for each
@@ -204,6 +206,32 @@ def cmd_lemma():
     check("eigenvalues above the threshold on E and on F agree, with multiplicity (E = polynomials dense in C^k)", len(above_E) == len(above_F) and np.allclose(above_E, above_F, rtol=1e-12), f"E {len(above_E)} (even only: {MUT == 'nodense'}), F {len(above_F)}")
 
 
+# ---- the center ----------------------------------------------------------------------------------------------------------------------------
+
+def cmd_center(ms=(0, 1, 2, 3)):
+    """radial waves in N = 2m + 3 space dimensions: phi = (1/r d/dr)^m [(f(t + r) - f(t - r))/r] solves phi_tt = phi_rr + (N - 1)/r phi_r (sympy); the value at the center is
+    2^(m+1) m!/(2m+1)! f^(2m+1)(t); data with the singularity (r - 1)^sigma at r = 1 (f = (r - 1)^sigma) have it with exponent sigma - m, and the center value has sigma - 2m - 1:
+    the loss is m + 1 = (N - 1)/2 derivatives. N = D - 1 is the dimension of space, so (N - 1)/2 = n/2."""
+    import sympy as sp
+    t, r, sg = sp.symbols("t r sigma", positive=True); f = sp.Function("f")
+    for m in ms:
+        N = 2 * m + 3 + (1 if MUT == "dim" else 0); g = (f(t + r) - f(t - r)) / r; ph = g
+        for _ in range(m): ph = sp.diff(ph, r) / r
+        res = sp.simplify(ph.diff(t, 2) - ph.diff(r, 2) - (N - 1) / r * ph.diff(r))
+        check(f"N = {N}: (1/r d/dr)^{m} [(f(t+r) - f(t-r))/r] solves the radial wave equation (sympy)", res == 0, f"residual {sp.simplify(res)}" if res != 0 else "")
+        if MUT == "dim": continue
+        fj = sp.symbols(f"f0:{2 * m + 4}"); P = sum(fj[j] * ((r ** j) - (-r) ** j) / sp.factorial(j) for j in range(2 * m + 4)) / r      # Taylor of the bracket at fixed t
+        ph = sp.expand(P)
+        for _ in range(m): ph = sp.expand(sp.diff(ph, r) / r)
+        v0 = ph.subs(r, 0); want = 2 ** (m + 1) * sp.factorial(m) / sp.factorial(2 * m + 1) * fj[2 * m + 1]
+        check(f"N = {N}: phi(t, 0) = 2^(m+1) m!/(2m+1)! f^({2 * m + 1})(t)", sp.simplify(v0 - want) == 0)
+        h = sp.symbols("h", positive=True); q = (h ** sg / (1 + h))
+        for _ in range(m): q = sp.diff(q, h) / (1 + h)                                       # r = 1 + h; the data's bracket (r - 1)^sigma / r
+        lead = sp.simplify(sp.limit(sp.simplify(q / h ** (sg - m)), h, 0)); want_c = sp.prod([sg - i for i in range(m)]) if m else 1
+        check(f"N = {N}: data with (r - 1)^sigma have the exponent sigma - {m} at r = 1 (leading coefficient sigma(sigma-1)...)", sp.simplify(lead - want_c) == 0, f"{lead}")
+        say(f"      exponent at the center: sigma - {2 * m + 1}; data: sigma - {m}; loss {m + 1} = (N - 1)/2 derivatives")
+
+
 # ---- all -------------------------------------------------------------------------------------------------------------------------------
 
 def write_csv(path, rows):
@@ -215,13 +243,13 @@ def write_csv(path, rows):
 
 def cmd_all(sdir, out):
     me = os.path.abspath(__file__); rows = []; disc = []; Ds = (200, 1000, 2002, 10000)
-    cmd_transport(os.path.join(sdir, "st_17_46_2002.npz")); cmd_lemma()
+    cmd_transport(os.path.join(sdir, "st_17_46_2002.npz")); cmd_lemma(); cmd_center()
     for D in Ds:
         p = os.path.join(sdir, f"st_17_46_{D}.npz"); rows.append(cmd_cone(p)); disc += cmd_disc(p)
     os.makedirs(out, exist_ok=True); write_csv(os.path.join(out, "mode_smooth.csv"), rows); write_csv(os.path.join(out, "mode_smooth_disc.csv"), disc)
     st2 = os.path.join(sdir, "st_17_46_2002.npz")
     ctl = [(["transport", st2, "--mutate=sign"], 1), (["cone", os.path.join(sdir, "st_17_46_1000.npz"), "--mutate=slope"], 1), (["disc", st2, "--mutate=small"], 1),
-           (["lemma", "--mutate=smallk"], 1), (["lemma", "--mutate=nodense"], 1), (["lemma"], 0)]
+           (["lemma", "--mutate=smallk"], 1), (["center", "--mutate=dim"], 1), (["lemma", "--mutate=nodense"], 1), (["lemma"], 0)]
     for a, want in ctl:
         got = subprocess.run([sys.executable, me] + a, capture_output=True, text=True).returncode
         check(f"control {' '.join(os.path.basename(x) for x in a)}: exit {got}, wanted {want}", got == want)
@@ -236,6 +264,7 @@ def main():
         if "out" in KW: write_csv(KW["out"], rows)
     elif cmd == "disc": [cmd_disc(p) for p in ARGS[1:]]
     elif cmd == "lemma": cmd_lemma()
+    elif cmd == "center": cmd_center()
     elif cmd == "all": return cmd_all(ARGS[1], KW["out"])
     return 1 if BAD else 0
 
