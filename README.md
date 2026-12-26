@@ -2,13 +2,24 @@
 
 Critical collapse in D dimensions: the echo period and critical exponent, from numerics toward first principles.
 
+**Papers** (PDF drafts, not reviewed outside this project):
+
+- [*Critical collapse of a scalar field from three to infinitely many dimensions*](paper/physics/dss_physics.pdf)
+  (physics): the computed Δ(D) and γ(D), the further echoing solutions, and why one form of the equations fails at large
+  D.
+- [*The echoing solution of critical collapse in every dimension D ≥ 200 and in the limit
+  D → ∞*](paper/math/dss_math.pdf) (mathematics): the computer-assisted proof, the one growing mode, and a second
+  solution at D = ∞.
+- [*Infinitely many smooth self-similar solutions of the Einstein–scalar equations in every dimension
+  D ≥ 4*](paper/echofree/echofree.pdf) (mathematics): the solutions without an echo, also at every real D > 3.
+
 A collapsing scalar field tuned to the threshold of black-hole formation approaches Choptuik's critical solution, which
 repeats itself on ever smaller scales. Each echo is a copy of the last, shrunk by a factor e^Δ, and just above the
 threshold the black hole's size scales like (p − p*)^γ in the tuning parameter p. This repository computes the echo
-period Δ and the critical exponent γ as functions of the spacetime dimension D, from D = 3.02 to 10⁵. It asks whether
-Δ tends to zero or to a finite limit as D → ∞, finds Δ∞ = 1.6438937454 ± 3.0×10⁻⁹ if Δ is analytic in 1/D (an
-estimator range, not a bound), explains why γ → 1/2, and works toward deriving and proving Δ∞ from the equations at
-D = ∞ alone.
+period Δ and the critical exponent γ as functions of the spacetime dimension D, Δ from D = 3.0000056 to 10⁵. It asks
+whether Δ tends to zero or to a finite limit as D → ∞, finds Δ∞ = 1.6438937454 ± 3.0×10⁻⁹ if Δ is analytic in 1/D (an
+estimator range, not a bound), explains why γ → 1/2, and works toward deriving and proving Δ∞ from the equations at D =
+∞ alone.
 
 `./reproduce.sh` reruns the headline numbers ([REPRODUCE.md](REPRODUCE.md)). [FINDINGS.md](FINDINGS.md) lists every
 finding in one line. The companion files:
@@ -22,17 +33,6 @@ finding in one line. The companion files:
 - [REPRODUCE.md](REPRODUCE.md), [SOFTWARE.md](SOFTWARE.md), [SETUP.md](SETUP.md): reproduction, the Rust kernel, the raw
   data and the setup.
 - [AGENTS.md](AGENTS.md): conventions for the AI sessions that run computations here.
-
-Papers (drafts, not yet reviewed):
-
-- Physics: [*Critical collapse of a scalar field from three to infinitely many
-  dimensions*](paper/physics/dss_physics.pdf). The computed Δ(D) and γ(D) near D = 3 and at large D, the further echoing
-  solutions, and why one form of the equations fails at large D.
-- Mathematics: [*The echoing solution of critical collapse in every dimension D ≥ 200 and in the limit
-  D → ∞*](paper/math/dss_math.pdf). The computer-assisted proof, the one growing mode, a second solution at D = ∞, and
-  what selects the period.
-- Mathematics: [*Infinitely many smooth self-similar solutions of the Einstein–scalar equations in every dimension
-  D ≥ 4*](paper/echofree/echofree.pdf). The solutions without an echo.
 
 ## Main results
 
