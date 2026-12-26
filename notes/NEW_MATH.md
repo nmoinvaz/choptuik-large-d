@@ -168,7 +168,8 @@ it is off by at most 0.70 % (number 3 at D = ∞; `plot_no_echo_list.py`), thoug
 
 *At D = ∞ to many digits.* With t = (√(r² + 8) − r)/2 the rates obey 4/t² + t²/2 − 3/2 ≈ 2j + β₁t + β₃t³ + β₅t⁵ + …, β₁
 = 2b. Four numbers give r to 10⁻¹¹ or better from number 40 to 100,000. The left side and the odd powers are proved by
-hand, the β are fitted: [NO_ECHO_FORMULA.md](NO_ECHO_FORMULA.md).
+hand, the β are fitted: [NO_ECHO_FORMULA.md](NO_ECHO_FORMULA.md). Its section "Every D" has the same formula at finite
+D.
 
 *Evidence* (`no_echo_infinity.py`, `no_echo_rule.py`), forecasts first, in the diary:
 - (a) Ten members, j = 16 to 128, extrapolate to −2.4999998, −2.4999998 and −2.5000008 for three choices of the first

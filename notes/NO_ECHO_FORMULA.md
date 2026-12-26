@@ -1,8 +1,8 @@
-# A formula for the drift rates of the solutions without an echo, at infinite D
+# A formula for the drift rates of the solutions without an echo
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md);
 notation of [NO_ECHO_LARGE_D.md](NO_ECHO_LARGE_D.md), whose Theorem A is used. Script:
-`solver/newmath/no_echo_phase.py`. Everything here is at D = ∞.
+`solver/newmath/no_echo_phase.py`. Everything is at D = ∞ up to the section [Every D](#every-d).
 
 ## Results
 
@@ -164,10 +164,86 @@ gives, for every N,
 powers of t. Twice (4) is the formula of the theorem with 2j′ on the right, j′ whole, for either sign. By Theorem A r² =
 2m + 3/2 + o(1), and 4/t² + t²/2 = r² + 4 − t²/2. So j′ = m + 2. ∎
 
+## Every D
+
+Let n = D − 2, Q = r²/n, q = 1 − Q and N = n/(2q) as in NO_ECHO_LARGE_D.md. Put
+
+```math
+\frac1{R^2}=\frac1{r^2}-\frac1{D-2},\qquad t=\tfrac12\big(\sqrt{R^2+8}-R\big).
+```
+
+So R² = r²/q = 2N − n, and at D = ∞ R is r.
+
+**Formula (numerical evidence).** The left side is the one of D = ∞ with R in place of r:
+
+```math
+\frac{4}{t^2}+\frac{t^2}{2}-\frac32\approx 2j+\frac{g_1(q)}{r}+\frac{g_3(q)}{r^3}+\frac{g_5(q)}{r^5}+\dots
+```
+
+Each g_k is a polynomial of degree k in q, and g₁ = 0.9102721693395 (1 + q). The coefficients to g₁₁ are in
+`no_echo_gamma_poly.csv`, 48 numbers for every D and every solution.
+
+**Theorem (proved by hand below, not reviewed).** Let q₀ > 0. The solutions of Theorem A with q ≥ q₀ satisfy the formula
+with j = m + 2 to every order as r → ∞: only odd powers of 1/r occur, and g_k is a polynomial in q of degree at most k.
+The error after the term k is O(r^(−k−2)), with a constant that depends on k and q₀. At one fixed D, r stays below √n,
+so the theorem says nothing there. That the formula still works there is numerical.
+
+*Accuracy* (`no_echo_formula_D.csv`: 192 solutions, D 3.1 to 502). Relative error of r with the terms to g₇:
+
+| solution | D = 3.1 | D = 4 | D = 6 | D = 12 | D = 30 | D = 102 | D = 502 |
+|---|---|---|---|---|---|---|---|
+| 3 | 1×10⁻³ | 3×10⁻³ | 6×10⁻³ | 9×10⁻³ | 1×10⁻² | 1×10⁻² | 1×10⁻² |
+| 4 | 2×10⁻⁵ | 4×10⁻⁴ | 8×10⁻⁴ | 1×10⁻³ | 2×10⁻³ | 2×10⁻³ | 2×10⁻³ |
+| 5 | 8×10⁻⁵ | 8×10⁻⁵ | 2×10⁻⁴ | 3×10⁻⁴ | 4×10⁻⁴ | 5×10⁻⁴ | 5×10⁻⁴ |
+| 6 | 8×10⁻⁵ | 2×10⁻⁵ | 5×10⁻⁵ | 9×10⁻⁵ | 1×10⁻⁴ | 2×10⁻⁴ | 2×10⁻⁴ |
+| 8 | 5×10⁻⁵ | 3×10⁻⁶ | 7×10⁻⁶ | 1×10⁻⁵ | 2×10⁻⁵ | 3×10⁻⁵ | 3×10⁻⁵ |
+
+*Checks* (`no_echo_phase_D.py`):
+
+| command | what it finds | control that fails |
+|---|---|---|
+| `saddle` | the residues at the tip add up to E − L (below) in exact fractions, 60 orders at q = 1/2 | `--mutate=residue` |
+| `fit` | at 16 values of q the powers 0, 2, 4, 6 of 1/r have coefficients below 10⁻³⁰ at r = 100 | `--mutate=saddle` (no t²/2) |
+| `poly` | degree k fits g_k at the values of q left out, to 10⁻¹⁷; degree k − 1 does not | `--mutate=degree` |
+| `list` | the table above | `--mutate=q` |
+| `check` | the angle at stored solutions is a whole multiple of π | `--mutate=q` |
+
+**Proof.** It is the proof for D = ∞ with these changes.
+
+*Step 0.* With c = 1 + qz, z = ζ − 1, equation (1) of NO_ECHO_LARGE_D.md is **(1′)  W(2ζzf′ − 1 − f) = λz²f,  W = c(1 +
+2ζf) + ζ²f²,  λ = r².** The cone is c = 0, the center ζ = 0. A small difference of two solutions obeys d′ = Md with M =
+1/(2ζz) + λz(c − ζ²f²)/(2ζW²), and ω′ = λz/(2ζc), ω = N ln c − (n/2) ln ζ. L = λ/(2q) = N − n/2.
+
+*Step 1.* The formal solution is f̂ = Σ λ^(−k)P_k(z)/z^(2k). Every P_k is a multiple of c, by induction from (1′). So c
+cancels in W/c and in (c − ζ²f̂²)/c, and the terms of M past ω′ + ½(1/z − 1/ζ) are λ^(1−k)G_k/z^(2k) with polynomials
+G_k. The exponent of a small difference at ζ = ∞ is therefore L + ρ, ρ the sum of the residues at z = 0. The point ζ = ∞
+is u = Q, F = 1 of the plane system. There the linear part has rates μ = √q x with x² + Rx − 2 = 0, that is √q t and
+−2√q/t. As at D = ∞, one analytic curve leaves with the rate t, and the others approach it like the power 2/t² of ζ. So
+**L + ρ = E,  E = 2/t²,** and L + ρ/2 = (E + L)/2 = 2/t² + t²/4 − 1, since 2L = R² = (2/t − t)².
+
+*Step 2.* The path ends at ζ_t < −1/q + 1, beyond the cone, where z, ζ and c are all negative. On it ζ, z and c stay
+between constants that depend on q only. All logarithms are real there but for iπ each, and N − n/2 = L. So (2) holds
+with the new L and ρ. The angle at ζ₀ = 1 + iη/r again has odd powers of 1/r only: ω, the G_k and c have real
+coefficients in z, and λ = r².
+
+*Step 3.* With z = y/r, ε = 1/r, both ζ = 1 + εy and c = 1 + qεy depend on εy only, and (1′) is W(2ζyf_y − 1 − f) =
+y²f. So (y, ε) → (−y, −ε) leaves it unchanged. At ε = 0 it does not contain q. Lemma 2 and the angle at y = iη follow as
+before.
+
+*Steps 4 and 5* are unchanged. Smooth at the cone means that Φ is a multiple of π at every D (Theorem A, step 3), and
+2N − n = 2m + 3/2 + o(1) gives j = m + 2.
+
+*The degree.* q enters (1′) only as qε beside each ε. So φ_m and the coefficient of ε^m in M are polynomials in q of
+degree at most m. In ω = λ[ln(1 + qz)/q − ln(1 + z)]/(2(1 − q)) the power z^k has the factor (q^(k−1) − 1)/(1 − q), a
+polynomial of degree k − 2, and it carries ε^(k−2). In G_k the power z^i has degree at most i − 1 in q, and after the
+integral it carries ε^(i−1). So γ_m is a limit of polynomials of degree at most m, and is one. ∎
+
+![Drift rate of solutions 1 to 8 by dimension: solved points on the lines of the formula](../solver/newmath/no_echo_every_D_formula.svg)
+
 ## What is left
 
 - A size for the error, so that the formula holds from a known m on, and a check of the solutions below it.
 - The values of the β with bounds. They are the γ_m of step 4, integrals along y = iη of the φ_m.
-- Finite D. Step 3 does not use D = ∞. The exponents at the cone and at ζ = ∞ change with D.
+- Finite D: a bound that is uniform as q → 0, so that the formula is proved at one fixed D as j → ∞.
 - Prior work on such expansions has not been searched beyond what NEW_MATH.md lists. The numbers 2, −2, 8, −40, 224 are
   Catalan numbers times powers of 2, as the square root in t shows.
