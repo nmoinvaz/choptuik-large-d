@@ -2024,19 +2024,19 @@ theorem hXAcol_of_nodes (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ
     (homegas : ∀ k < n.om.length, omegaR (cx k) = ((n.om.getD k 0 : ℚ) : ℂ)) (hwnorm : ∀ k < n.K, ‖omegaR (cx k)‖ ≤ (n.wk.getD k 0 : ℚ))
     (hw : ∀ i < n.N, ∑ k ∈ Finset.range n.K, (n.wk.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) ≤ n.w1.getD i 0)
     (hnM : ∀ k < n.K', ∀ c ∈ blockCo n.J n.M, ∑ i ∈ blockCo n.J n.M, ‖Mat k i c‖ ≤ (n.nX.getD k 0 : ℚ))
-    (xa0 : ℕ → ℝ)
+    (xa0 : ℕ → Idx → ℝ) (XAf : Idx → ℝ)
     (hnode : ∀ i < n.N, ∀ ω₀ : ℝ, (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).2 = (ω₀ : ℂ) →
       ∀ p : Idx, some p ∈ blockCo n.J n.M →
         ‖(1 + ((ekB n i : ℝ) : ℂ) * (2 * p.1 + 1)) / ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (ω₀ : ℂ))‖ *
-          ∑ i' ∈ blockCo n.J n.M, ‖∑ k ∈ Finset.range n.K', (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval ((rnode n.N i : ℝ) : ℂ) * Mat k i' (some p)‖ ≤ xa0 i)
-    (hnum : ∀ i < n.N, xa0 i * (1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ))) +
+          ∑ i' ∈ blockCo n.J n.M, ‖∑ k ∈ Finset.range n.K', (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval ((rnode n.N i : ℝ) : ℂ) * Mat k i' (some p)‖ ≤ xa0 i p)
+    (hnum : ∀ i < n.N, ∀ p : Idx, some p ∈ blockCo n.J n.M → xa0 i p * (1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ))) +
       (∑ k ∈ Finset.range n.K', (n.nX.getD k 0 : ℝ)) * (1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ))) * deB n i +
       (∑ k ∈ Finset.range n.K', (n.nX.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta)))) *
-        (1 / Real.sqrt (1 + (n.fld.wlow : ℝ) ^ 2) + n.ef) ≤ n.ell.XA) :
+        (1 / Real.sqrt (1 + (n.fld.wlow : ℝ) ^ 2) + n.ef) ≤ XAf p) :
     ∀ x : ℝ, |x| ≤ 1 → ∀ (Y : S ρ) (ω : ℝ), thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ) = (Y, (ω : ℂ)) →
       ∀ p : Idx, some p ∈ blockCo n.J n.M →
         ‖(1 + ((n.c + n.h * x : ℝ) : ℂ) * (2 * p.1 + 1)) / ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (ω : ℂ))‖ *
-          ∑ i ∈ blockCo n.J n.M, ‖∑ k ∈ Finset.range n.K', (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval (x : ℂ) * Mat k i (some p)‖ ≤ n.ell.XA := by
+          ∑ i ∈ blockCo n.J n.M, ‖∑ k ∈ Finset.range n.K', (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval (x : ℂ) * Mat k i (some p)‖ ≤ XAf p := by
   have hab' : (n.a : ℝ) < n.b := by exact_mod_cast hn.hab
   have hη : (0 : ℝ) < n.eta := by exact_mod_cast hn.hη
   intro x hx Y ω hθ p hp
@@ -2125,13 +2125,13 @@ theorem hXAcol_of_nodes (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ
     (a₀ := ‖(1 + ((ekB n i : ℝ) : ℂ) * (2 * p.1 + 1)) / ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (Ω₀ : ℂ))‖)
     (C₀ := ∑ i' ∈ blockCo n.J n.M, ‖∑ k ∈ Finset.range n.K', (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval ((rnode n.N i : ℝ) : ℂ) * Mat k i' (some p)‖)
     (Cx := ∑ i' ∈ blockCo n.J n.M, ‖∑ k ∈ Finset.range n.K', (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval (x : ℂ) * Mat k i' (some p)‖)
-    (XA₀ := xa0 i) (k := 1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ))) (de := deB n i)
+    (XA₀ := xa0 i p) (k := 1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ))) (de := deB n i)
     (nXs := ∑ k ∈ Finset.range n.K', (n.nX.getD k 0 : ℝ)) (gx := gcell) (Af := 1 / Real.sqrt (1 + (n.fld.wlow : ℝ) ^ 2) + n.ef)
     hk0 hde0 hgcell0 (norm_nonneg _) (Finset.sum_nonneg fun _ _ => norm_nonneg _)
     (hCx.trans (add_le_add le_rfl hgx))
     (norm_a_cell hde hs0 hs1 hωs p.1 p.2) (hnode i hi Ω₀ hθk p hp) hC0n
     ((norm_a_le_odd he0 hw0 hwlow p.1 hmu).trans (add_le_add le_rfl hefb))
-  exact hxa.trans (hnum i hi)
+  exact hxa.trans (hnum i hi p hp)
 
 end XAnodes
 
@@ -2419,7 +2419,7 @@ theorem box_certificate_nodes (n : BoxNumbers) (hn : n.Check ρ) (hr0 : 0 ≤ (n
   have hflds := flds_of_nodes n hn hr0 cx E₁ nd homegas hynorm hwnorm hy hw ykx hykx hy1x hok hqn hEball hq hqx
   exact box_certificate n hn cx Mat E₁ homegas hreal hynorm hwnorm hMrefl (nodeBd_of_ok n hn cx nd homegas hok hw1nn) hy hw (hC_hnum_of_data n hn hr0 cx E₁ hynorm hwnorm hgaugek hell).1
     (hC_hnum_of_data n hn hr0 cx E₁ hynorm hwnorm hgaugek hell).2 hnM
-    (hXAcol_of_nodes n hn cx Mat homegas hwnorm hw' hnM xa0 hnodeXA hnumXA) hflds.1 hflds.2 hnode hnodeW hnodeR
+    (hXAcol_of_nodes n hn cx Mat homegas hwnorm hw' hnM (fun i _ => xa0 i) (fun _ => n.ell.XA) hnodeXA (fun i hi _ _ => hnumXA i hi)) hflds.1 hflds.2 hnode hnodeW hnodeR
     (hF_of_nodes n hn hr0 cx nd homegas hynorm hwnorm hy hw ykx hykx hy1x hok hqn) hW hcurv
 
 end Capstone
