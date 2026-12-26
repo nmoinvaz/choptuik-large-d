@@ -2,7 +2,8 @@
 """delta_nodes.py: the echo period of an echoing solution at any D in its range, by the polynomial in x = 1/(D - 2) through its nodes (#1326).
 
     python3 hp/delta_nodes.py SOL D...            print Delta; D from the solution's lowest node up, or inf
-    python3 hp/delta_nodes.py --check [SOL...]    misses at the held-out D and at main's stored points; exit 1 if a held-out miss passes --tol=1e-7
+    python3 hp/delta_nodes.py --check [SOL...]    misses at the held-out D and at main's stored points; exit 1 if a held-out miss passes --tol=1e-8
+                                                  or a stored one --stored-tol=1e-8
     python3 hp/delta_nodes.py --mutate ...        shift one node by 1e-6: --check must fail
     python3 hp/delta_nodes.py --make DIR...       rewrite hp/data/all_D_nodes.csv from the nodes.csv of ladder_nodes.py in DIR...
 The rows are numerical evidence.  A D below a solution's lowest node is refused."""
@@ -56,7 +57,7 @@ def make(dirs):
     print(f"{len(best)} rows")
 
 
-def check(sols, tol, mutate):
+def check(sols, tol, stol, mutate):
     bad = 0
     for sol, r in rows().items():
         if sols and sol not in sols: continue
@@ -65,7 +66,7 @@ def check(sols, tol, mutate):
         low = max(x_of(q["D"]) for q in nodes); held = [(abs(period(nodes, q["D"]) - float(q["Delta"])), q["D"]) for q in r.get("held", []) if x_of(q["D"]) <= low]
         old = [(abs(period(nodes, D) - v), D) for D, v in stored(sol) if x_of(D) <= low]
         step = max(max(float(q["M_step"]), float(q["J_step"])) for q in nodes)
-        worst = max(held) if held else (float("nan"), "-"); bad += not worst[0] <= tol
+        worst = max(held) if held else (float("nan"), "-"); bad += not (worst[0] <= tol and (not old or max(old)[0] <= stol))
         print(f"solution {sol}: {len(nodes)} nodes, D >= {2 + 1 / low:.6g}; largest M or J step {step:.1e}; held-out miss {worst[0]:.1e} at D {worst[1]} ({len(held)} points)"
               + (f"; {len(old)} stored points, largest miss {max(old)[0]:.1e} at D {max(old)[1]}" if old else ""))
     return bad
@@ -74,7 +75,7 @@ def check(sols, tol, mutate):
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]; kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
     if "make" in kw: make(a)
-    elif "check" in kw: sys.exit(check(a, float(kw.get("tol", 1e-7)), "mutate" in kw) > 0)
+    elif "check" in kw: sys.exit(check(a, float(kw.get("tol", 1e-8)), float(kw.get("stored-tol", 1e-8)), "mutate" in kw) > 0)
     else:
         for D in a[1:]:
             try: print(f"solution {a[0]}  D {D}  Delta {period(rows()[a[0]]['node'], D):.10f}")
