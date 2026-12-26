@@ -132,9 +132,10 @@ A(cB(cY)) around x₀ in (δY, δω) is majorized by |X′A|·(1/ρ)·h(|δω|)�
 |iμA|, |iμ/(2j+2+iμω̄)| ≤ 1/ω̄. Its coefficients are positive, so its second derivatives at (r, r) bound those on the ball
 in any two directions h, k, and the majorant gives C_note, the largest of g″h, g′h′ and gh″ times |X′A|/ρ, for C. The
 programs do not use this value. They use the bound of the "Second derivative" paragraph of section 6 (`Point.curvature`
-in `nk_point.py`), which is larger. The stored runs have Cauchy's estimate there: at the second solution C_note is
-1.001×10¹² and the run's C is 1.20×10¹³, 12.0 times larger ([A_all_second_review.md](A_all_second_review.md) section 6,
-`check_C_361.py`). The inequality of Lemma 2 holds for the larger value, so it is the one that certifies.
+in `nk_point.py`), which is larger: it adds the changes of Y and ω, where C_note keeps them apart. The stored runs have
+Cauchy's estimate there: at the second solution C_note is 1.001×10¹² and the run's C is 1.20×10¹³, 12.0 times larger
+([A_all_second_review.md](A_all_second_review.md) section 6, `check_C_361.py`). The inequality of Lemma 2 holds for the
+larger value, so it is the one that certifies.
 
 ## 4. What is computed, and how
 
@@ -271,10 +272,12 @@ The rest is e^{−σs}Op_σ with weight 1, and e^{−σ(M₂+2−M)}Op_σ with w
 `grow` bounds the change of E by a scalar inequality with positive coefficients (written out in section 7), and from it
 the norms of all fields, so X′K(x₀+h) is bounded by S(r₂).
 
-With equality in that relation S is a power series, S(t) = Σ sₖtᵏ with sₖ ≥ 0. Every field is a sum of products of its
-arguments, so the part of X′K(x₀+h) of degree k is a sum of k-linear maps, and their norms add up to at most sₖ. For |x
-− x₀| ≤ r this gives |X′F″(x)(h, k)| ≤ S″(r)·|h||k|. For k ≥ 2 the binomial term of tᵏ = (r + (t−r))ᵏ gives
-k(k−1)rᵏ⁻²(t−r)² ≤ 2tᵏ, so
+With equality in that relation S is a power series, S(t) = Σ sₖtᵏ with sₖ ≥ 0. Every field but E and c is a sum of
+products of its arguments. The parts of degree k of E and c are such sums too: E's is the sum of the powers of its
+linearization, whose norm is at most q < 1, applied to products of parts of lower degree, and c = c₀ exp(I dE). So the
+part of X′K(x₀+h) of degree k is a sum of k-linear maps, with a separate argument in each slot, and their norms add up
+to at most sₖ. For |x − x₀| ≤ r this gives |X′F″(x)(h, k)| ≤ S″(r)·|h||k|. For k ≥ 2 the binomial term of tᵏ = (r +
+(t−r))ᵏ gives k(k−1)rᵏ⁻²(t−r)² ≤ 2tᵏ, so
 
 ```math
 S''(r) \le \frac{2\,(S(t) - S(0) - t\,S'(0))}{(t-r)^2}\qquad\text{for every } t \gt r.
