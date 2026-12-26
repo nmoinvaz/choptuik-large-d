@@ -3,12 +3,13 @@
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code
 `solver/inner_conv/mode_shift_check.py`. The proposition is reviewed
 ([A_all_modes_shift_review.md](A_all_modes_shift_review.md)). The theorem's proof was written after that review, to
-close its findings F1 and F2, and has not been read by a second person.
+close its findings F1 and F2. A second review ([A_all_modes_shift_review2.md](A_all_modes_shift_review2.md)) found that
+it stands, with seven gaps. They are closed here as it proposed.
 
 **Verdict.** Let φ be an echoing solution at D = ∞. Take a second scalar field too weak to bend the spacetime, a test
 field, and let one of its modes grow at the rate λ. Then the solution itself has a spherical mode that grows at the rate
-λ + 2, and every spherical mode arises this way, apart from the rates 1 and 2 (mod iω). This is *proved* below, for
-modes whose series in s converges.
+λ + 2, and every spherical mode arises this way, apart from the shift of time and its copies. This is *proved* below,
+for modes whose series in s converges.
 
 Two things follow. The growing modes of a solution can be counted from a linear equation on a fixed background, with no
 perturbed metric. And a tensor-type gravitational wave of angular number l changes at the rate λ − 2 − l, with λ a
@@ -43,26 +44,32 @@ small normal displacement f obeys f_s = D²f − σκ²f, and that is the equati
 fixes a up to a constant, a shift of t, which has the rate 1.
 
 **Modes.** Let z = s/t² and let τ = ln(−t). The background's fields are powers of 1/(−t) times functions of (z, τ),
-periodic in τ and analytic in z for |z| < R. A mode of rate λ is (−t)^(−λ) times such functions, analytic in |z| < R and
-smooth in τ. For a spherical mode (δφ, g), g = 0 at z = 0. A mode with summable harmonics is of this kind on every
-smaller disc: the equations give two τ-derivatives for one in z, and Cauchy's estimate bounds that one.
+periodic in τ and analytic in z for |z| < R. There c has no zero, since c_s = σκ²c, so D = c⁻¹t⁻¹(∂_τ − 2z∂_z) keeps
+such functions analytic. A mode of rate λ is (−t)^(−λ) times such functions, analytic in |z| < R and smooth in τ. As φ
+does, u and δφ have odd harmonics in τ only, and a and g even ones. For a spherical mode (δφ, g), g = 0 at z = 0. A mode
+with summable harmonics is of this kind on every smaller disc. The equations give two τ-derivatives of δφ for one in z,
+and one of g for one in z, and Cauchy's estimate bounds the z-derivatives. The counts are made on one disc. That a mode
+analytic on a smaller disc is analytic on the larger one is not shown.
 
-**Theorem.** Let λ ≢ 1 and λ ≢ 2 (mod iω). Then u ↦ (Df + κa, Da + σκf), with f = Du and Da = −σκf at s = 0, is a
-one-to-one map of the test field's modes of rate λ − 2 onto the spherical modes of rate λ. The two rates have the same
-multiplicity.
+**Theorem.** Let λ ≢ 1, 1 + iω and 2 + iω (mod 2iω). Then u ↦ (Df + κa, Da + σκf), with f = Du and Da = −σκf at s = 0,
+is a one-to-one map of the test field's modes of rate λ − 2 onto the spherical modes of rate λ. The two rates have the
+same multiplicity.
 
 *Proof.* **From the test field to the spherical mode.** f = Du is analytic in |z| < R. At s = 0, Da = −σκf has exactly
-one solution of the power λ − 1, since λ ≢ 1. At fixed t the equation of a is a linear ordinary differential equation in
-z, and its coefficients are analytic in |z| < R. So a is analytic there too, and the proposition applies.
+one solution of the power λ − 1, since λ ≢ 1 (mod iω). At fixed t the equation of a is a linear ordinary differential
+equation in z, and its coefficients are analytic in |z| < R. So a is analytic there too, and the proposition applies.
 
 **One to one.** If the image is 0, then Df = −κa and Da = −σκf at s = 0. The solutions of this pair are the components
 of a constant vector in the moving frame. They are functions of the echo's phase alone, of power 0, and f has the power
-λ − 1 ≢ 0. So f = 0, and u is a constant, of power 0, while u has the power λ − 2 ≢ 0.
+λ − 1 ≢ 0 (mod iω). So f = a = 0 at s = 0. With p = g = 0 the equations of step 2 below are f_s = −a Dκ, a_s = −σf Dκ,
+so f = a = 0 for every s. Then u_s = Df = 0, and u is a constant. A constant has the power 0 and the harmonic 0, so
+among fields with odd harmonics it has a rate λ − 2 ≡ iω (mod 2iω), which is excluded.
 
 **Onto.** Let (p, g) be a spherical mode of rate λ, and δκ = Dp − gκ.
 
-1. At s = 0 solve Df + κa = p, Da + σκf = g for (f, a) of the power λ − 1. By the last paragraph there is exactly one
-   solution.
+1. At s = 0 solve Df + κa = p, Da + σκf = g for (f, a) of the power λ − 1. The pair's values at one t form a plane.
+   Going once around the echo gives a linear equation there, and by the last paragraph its homogeneous part has no
+   solution but 0. So there is exactly one solution.
 2. Continue f and a in s by
 
      f_s = δκ − a Dκ, a_s = σ(κp − f Dκ).
@@ -75,16 +82,19 @@ of a constant vector in the moving frame. They are functions of the echo's phase
 
    (*checked symbolically*, `mode_shift_check.py converse`). They vanish at s = 0, so they vanish. With E₁ = E₂ = 0 the
    two equations above are f_s = D²f − σκ²f and the equation of a.
-3. At s = 0 let u be the integral of f along proper time with the power λ − 2, unique since λ ≢ 2. Continue it by u_s =
-   Df, which is analytic in |z| < R. Then ∂_s(Du − f) = −σκ²(Du − f), so Du = f and u_s = D²u.
+3. At s = 0 let u be the integral of f along proper time with the power λ − 2, unique since λ ≢ 2 + iω (mod 2iω).
+   Continue it by u_s = Df, which is analytic in |z| < R. Then ∂_s(Du − f) = −σκ²(Du − f), so Du = f and u_s = D²u.
 
-**Multiplicity.** All steps allow powers of ln(−t) in the modes, and the map commutes with the change of scale. So it
-carries chains of generalized modes to such chains. ∎
+**Multiplicity.** The background does not change under S: (t, s) ↦ (e^Δ t, e^{2Δ}s) with Δ = 2π/ω, the change of scale
+by one echo. The modes of a rate and their generalized modes, which carry powers of ln(−t), are the generalized
+eigenspace of S. All steps allow such powers, and D(u∘S) = e^Δ (Du)∘S, so the map T satisfies T(u∘S) = e^{2Δ}(Tu)∘S. It
+is one to one and onto, so it carries chains of generalized modes to chains of the same length. ∎
 
 **The three known rates.** The field φ itself is a test field of rate 0 and gives λ = 2, the mode with γ = 1/2: a shift
-of s. The two coordinates of the curve in its plane are test fields of rate −1. Their f and a are the components of a
-constant vector, so they map to zero. The shift of t, λ = 1, comes from the free constant in a. The shift of ln(−t) is λ
-= 0. So nothing is said about the multiplicity of the rates 1 and 2 themselves: that is read from the counts.
+of s. The theorem covers this rate. The two coordinates of the curve in its plane are test fields of rate −1. Their f
+and a are the components of a constant vector, so they map to zero. The shift of t, λ = 1, comes from the free constant
+in a. The shift of ln(−t) is λ = 0. So nothing is said about the multiplicity of the rate 1: that is read from the
+counts.
 
 ## 2. The numbers
 

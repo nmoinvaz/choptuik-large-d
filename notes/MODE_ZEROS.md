@@ -1,7 +1,8 @@
 # MODE_ZEROS: do zeros of the test field's modes explain the count 2k − 1? (#1330, #361 P13)
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code
-`solver/inner_conv/mode_zeros.py`; tables `data/mode_zeros.csv`, `data/mode_zeros_ladder.csv`. Not reviewed.
+`solver/inner_conv/mode_zeros.py`; tables `data/mode_zeros.csv`, `data/mode_zeros_ladder.csv`. Sections 3, 5 and 6 are
+reviewed ([A_all_modes_shift_review2.md](../proof/A_all_modes_shift_review2.md)) and corrected by it.
 
 ## Verdict
 
@@ -13,9 +14,10 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
   In the test field they are φ itself (rate 0) and k − 1 complex pairs.
 - **Zero counts do not explain it.** Per echo, φ has 2 zeros, the constant 0, and a pair 2 + 2 Im λ/ω (measured 2.54,
   3.00, 2.50 against 2.565, 3.006, 2.507): the carrier's frequency, a function of Im λ, between 2 and 4 for every pair.
-  "Fewer zeros than φ" selects the constant alone. More zeros go with a larger real part, the reverse of Sturm's order.
-- **The Sturm argument gives only an upper bound on zeros** (the count per echo cannot rise with u along a ray),
-  and no bound on the number of modes. Section 5 lists which steps hold.
+  "Fewer zeros than φ" selects the constant alone. Among the pairs more zeros go with a larger real part, which is
+  Sturm's order, but the real modes have equal counts.
+- **The Sturm argument gives no bound on the number of modes.** It limits the zeros on lines of fixed s. Section 5 lists
+  which steps hold.
 - **Forecast for solution 6** (section 6): top pair at Re 2.33, Im 5.42, where Im reaches ω = 5.372; 11 growing modes.
   Nothing here proves it.
 
@@ -83,7 +85,8 @@ spectra move by 10⁻² or more between sizes. Solution 5's top pair came out at
 
 (a) **No.** The real modes φ, −1 and −2 share 2 zeros per echo, so nothing separates them. Pairs run from 2.5 to 3.0
 and rise with Re λ (0.167 → 2.50, 0.758 → 3.00). For a scalar heat operator with a periodic coefficient, more zeros
-mean a smaller growth rate. Here more zeros mean a larger one: the order is reversed.
+mean faster decay in the direction of the flow. Along a ray that direction is larger |t|, where (−t)^(−λ) decays faster
+for a larger Re λ. So the pairs follow Sturm's order, and the real modes do not follow any.
 
 (b) **φ has 2 zeros per echo** for solutions 1, 2 and 3, equal to the zeros of Re Y at the center (the check reads Y
 without the operator). Fewer zeros than φ: the constant only. So "fewer zeros than φ" gives 1, not 2k − 1. "No more
@@ -110,35 +113,37 @@ The usual argument has three steps.
 1. **Zero number does not rise** (Sturm, Matano, Angenent) for u_s = a u_tt + b u_t on a t-interval with u ≠ 0 at the
    ends. *Holds here.* a = c⁻² > 0, b = −c⁻³c_t, no zeroth-order term. The modes live in s < R t²/2 (R the
    series' radius), an interval in t shrinking as s grows, so zeros can only leave. The infinite interval with
-   infinitely many zeros is handled by the scaling symmetry: the count per echo is the same on every ray. The table
-   agrees, with equality at every ray tested. Not shown: that no zero enters at the moving end, and that the
-   coefficients stay bounded up to the radius.
+   infinitely many zeros is not handled: the scaling symmetry maps a line of fixed s to another one, so it does not turn
+   a count per echo on a ray into a count on such a line. That the count per echo is the same on every ray tested is
+   data. Not shown either: that no zero enters at the moving end, and that the coefficients stay bounded up to the
+   radius.
 2. **Leading mode dominates at late time.** *Fails as stated.* The growth e^{λτ} is along a ray, toward the apex
    s = t = 0, where s falls. The zero number falls with s rising, along lines of fixed s. The two directions are
-   opposite, so step 1 gives count(ray u) ≤ count(center) and no relation between zeros and Re λ.
+   opposite, so step 1 gives no bound on the number of growing modes.
 3. **Self-adjoint, real, discrete, complete.** *Fails.* The operator is not normal (condition numbers 10⁷ and above
    in the spherical blocks), the spectrum holds complex pairs, and the eigenvalue condition is the convergence of
    the u-series at the center, not a boundary condition of an ODE. The count of Re u depends on a phase for a pair
    (2.5 to 2.6, the spread in the table).
 
-Result: the argument gives "zeros per echo at u ≤ zeros at the center", an upper bound on a quantity the table finds
-already equal. It gives neither an upper nor a lower bound on the number of modes. Citations: Angenent, J. reine
+Result: the argument gives neither an upper nor a lower bound on the number of modes. Citations: Angenent, J. reine
 angew. Math. 390 (1988) 79–96 (title, volume and pages checked on EuDML and De Gruyter; contents not read). Matano,
 J. Fac. Sci. Univ. Tokyo Sect. IA 29 (1982) 401–441 *(unverified)*: only seen in other papers' reference lists. Sturm,
 J. Math. Pures Appl. 1 (1836) 106–186 *(unverified)*.
 
 ## 6. A forecast that can fail
 
-Written at 10:10 UTC on 2026-12-26, before any test-field run on solutions 4 to 7. Inputs: the ladder of section 4
-and ω of solutions 6 and 7 from `conv_walk_sol6_M17_J130.csv`, `conv_walk_sol7_M17_J130.csv` (5.3724, 5.6132). The
-differences of the top pair's real part and of the gap are continued with their last second difference. *Conjecture*:
+Written at 10:10 UTC on 2026-12-26, before any run of `mode_zeros.py` on solutions 4 to 7. Another session had solution
+6's rates from `mode_field.py` at 09:42, on another machine, and they were not used here. Its own forecast of 09:36,
+before that run, also has 4.33 (raw folder `I1330-mm5`, `forecast.md`). Inputs: the ladder of section 4 and ω of
+solutions 6 and 7 from `conv_walk_sol6_M17_J130.csv`, `conv_walk_sol7_M17_J130.csv` (5.3724, 5.6132). The differences of
+the top pair's real part and of the gap are continued with their last second difference. *Conjecture*:
 
 | k | top pair, test field | spherical | Im/ω | zeros per echo |
 |---|---|---|---|---|
 | 6 | 2.330 + 5.422 i | 4.33 | 1.009 | 4.02 |
 | 7 | 2.837 + 6.444 i | 4.84 | 1.148 | 4.30 |
 
-The gap reaches 0 between solutions 5 and 6: the top pair sits at Im λ = ω, where it meets its conjugate (mod 2iω).
+The gap reaches 0 between solutions 5 and 6: there the top pair passes Im λ = ω, where it meets its conjugate (mod 2iω).
 It then persists as a pair or becomes two real-class eigenvalues at Im = ω; both give 11 growing modes if their real
 parts stay above −2. The forecast fails if the top spherical rate of solution 6 is below 4.2 or above 4.45, or if the
 count at k = 6 is not 11.
@@ -150,6 +155,9 @@ count at k = 6 is not 11.
 |---|---|---|---|
 | 6 | 4.33 ± 5.323 i | 4.3319 ± 5.3225 i | 11, as forecast |
 | 7 | 4.84 ± 4.782 i | 4.8439 ± 4.7806 i | 13 |
+
+Read with the Im that continues the ladder, 5.4234 and 6.4468, the gap is −0.050 and −0.833. Its steps from solution 2
+to 7 are −0.757, −0.762, −0.768, −0.776 and −0.783.
 
 ## 7. Checks (from `solver/inner_conv`; commands and states in the program's docstring)
 

@@ -10,7 +10,7 @@ to 5. Vector-type and scalar-type waves were not studied.
 
 ## Method
 
-A spherical mode of rate L is a mode of a massless test field on the same solution with rate λ = L − 2, except L = 1, 2
+A spherical mode of rate L is a mode of a massless test field on the same solution with rate λ = L − 2, except L = 1
 (*proved* in [A_all_modes_shift.md](../proof/A_all_modes_shift.md)). No metric is perturbed.
 
 [mode_field.py](../solver/inner_conv/mode_field.py) writes the test field's equation in v = u/(u + a):
@@ -67,8 +67,8 @@ growing spherical rates L, at the larger block:
 - The rates 0, 1 and 2 come out within 5.4×10⁻⁷ on solution 6 and 1.8×10⁻⁶ on solution 7.
 - Solution 7 at top = 1.05 put a copy of the 4.298 pair 0.025 below the top side. Both lists then printed FAIL, though
   the walks counted 23 = 23. The runs above use `--top=1.08`.
-- The theorem leaves out L = 1 and 2 (mod iω). The test field has λ = −1 and 0 there, and they are taken as the shift
-  and the known mode of rate 2, as the controls bear out. The second program counts each once on solution 6.
+- The theorem leaves out L = 1. The test field has λ = −1 there, and it is taken as the shift of time, as the controls
+  bear out. The second program counts it once on solution 6.
 
 ## Second program
 
@@ -78,10 +78,18 @@ theorem. At (J, M) = (115, 21) it counts winding 13 on −0.1 < Re L < 20, so 11
 (exit 0, 35 min, 1.6 GB). Its growing rates differ from those above by at most 1.3×10⁻⁴, its shifts by 7.2×10⁻⁴. Its
 `--near` points were the rates above to two decimals. Without them it listed 6 of the 13.
 
+## Review
+
+[A_all_modes_shift_review2.md](../proof/A_all_modes_shift_review2.md) computed the test field's rates with a program of
+its own ([mode_shift_review2.py](../solver/inner_conv/mode_shift_review2.py)), on the same stored states. It finds the
+12 rows of solution 6 to 2.1×10⁻⁸ and the 14 of solution 7 to 2.4×10⁻⁷, and no other eigenvalue in the rectangle. In a
+second radial variable solution 6's four fastest pairs come out to 8.4×10⁻⁵. There five more pairs appear that move with
+the size of the matrix, so one size alone does not give a count.
+
 ## What is not shown
 
-The counts are float64 results at two sizes of the block, not certified, and not reviewed. They rest on the shift
-theorem, whose proof has not been read by a second person. Solution 7 has no second program. Nothing here holds at
+The counts are float64 results at two sizes of a truncated matrix, not certified, and nothing is shown for the infinite
+operator. Solution 7 has no count from the spherical equations themselves. Nothing here holds at
 finite D; 2n − 1 for every n is a *conjecture*.
 
 ## Reproducing
