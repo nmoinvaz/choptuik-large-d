@@ -15,7 +15,7 @@ set_option linter.unusedSectionVars false
 
 namespace DSS.NKHypGrow
 
-open Metric Set DSS.NKBoxCover DSS.NKCenters DSS.NKCheb DSS.NKReal DSS.NKBoxArith DSS.NKBindCol DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF Filter Topology
+open Metric Set DSS.NKBoxLocal DSS.NKBoxCover DSS.NKCenters DSS.NKCheb DSS.NKReal DSS.NKBoxArith DSS.NKBindCol DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF Filter Topology
 
 variable {ρ : ℝ} [Fact (0 < ρ)]
 
@@ -766,6 +766,30 @@ theorem nodeBd_fixed {P : Set ℝ} {x₀ : ℝ → EOdd ρ} {ek de y1 w1 s : ℝ
     exact hlip' E hE E' hE'
   have hqn : (((r.q : ℝ).toNNReal : NNReal) : ℝ) < 1 := by rwa [Real.coe_toNNReal _ hq0']
   exact ⟨hmap, hLip, exists_fix_of_contr hqn hε' y.2 y.1 hmap hLip⟩
+
+
+/-- **`NodeNums` from the numbers at the node** (replaces `hnodesB` of `box_certificate`): the arithmetic of the row (`NodeArith`) and the node's own
+numbers: the center's fields at `(Y_k, ω₀, e_k)` with norms `n` (a value at one point), their fixed point `E`, `dE` bounding
+`(H_{e′} − H_{e_k}) Q(E)` over the cell, and the row's `Wb, Zb, Pb, Eb` at least `grow`'s output at `d = ε₁` and the row's `q` with
+`step(0) < (1 − q) ε₁`. -/
+theorem nodeNums_of_node {a b : ℚ} (ha : 0 ≤ a) {x₀ : ℝ → EOdd ρ} {ek de y1 w1 dE : ℝ} {r : NodeRow} {ρq : ℚ} (hρ : ρ = ρq) {ω₀ : ℝ}
+    (hω : (thetaX ρ (x₀ ek : XP ρ)).2 = (ω₀ : ℂ)) (hω0 : ω₀ ≠ 0) (hbk0 : 0 ≤ r.bk) (hbk1 : r.bk < 1) (hbk : ek + de ≤ r.bk)
+    (hek0 : 0 ≤ ek) (hde0 : 0 ≤ de) (hs0 : 0 ≤ (r.s : ℝ)) (hs : (r.s : ℝ) < 1) (hw1 : w1 ≤ r.s * |ω₀|) (hK : 1 / (1 - (r.s : ℝ)) ≤ r.K)
+    (hε : 0 < r.eps1) (hq0 : 0 ≤ r.q) (hq1 : r.q < 1) (hK0 : 0 ≤ r.K) (hW0 : 0 ≤ r.Wb) (hZ0 : 0 ≤ r.Zb) (hP0 : 0 ≤ r.Pb) (hE0 : 0 ≤ r.Eb)
+    (hρε : ρq * r.eps1 < 1) (hqb : qbRat ρq r.bk r.K r.Wb r.Zb r.Pb r.Eb r.eps1 ≤ r.q)
+    {n : GN} {E : S ρ} (hn : FieldNorms ρ 0 (ek : ℂ) (tp ek : ℂ) (ω₀ : ℂ) (thetaX ρ (x₀ ek : XP ρ)).1 E n)
+    (hfix : E = Phi ρ ek (ω₀ : ℂ) (thetaX ρ (x₀ ek : XP ρ)).1 E)
+    (hdE : ∀ e' ∈ Icc (a : ℝ) b, |e' - ek| ≤ de → ‖Hop ρ 0 e' (Qof ek (ω₀ : ℂ) (thetaX ρ (x₀ ek : XP ρ)).1 E) -
+      Hop ρ 0 ek (Qof ek (ω₀ : ℂ) (thetaX ρ (x₀ ek : XP ρ)).1 E)‖ ≤ dE)
+    (hWb : (growOut ρ ek de y1 (1 / (1 - (r.s : ℝ))) n (r.eps1 : ℝ)).W ≤ r.Wb)
+    (hZb : (growOut ρ ek de y1 (1 / (1 - (r.s : ℝ))) n (r.eps1 : ℝ)).Z ≤ r.Zb)
+    (hPb : (growOut ρ ek de y1 (1 / (1 - (r.s : ℝ))) n (r.eps1 : ℝ)).P ≤ r.Pb)
+    (hEb : (growOut ρ ek de y1 (1 / (1 - (r.s : ℝ))) n (r.eps1 : ℝ)).E ≤ r.Eb)
+    (hres : stepG ρ ek de y1 (1 / (1 - (r.s : ℝ))) dE 1 n 0 < (1 - (r.q : ℝ)) * r.eps1) :
+    NodeNums (Icc (a : ℝ) b) x₀ ek de y1 w1 := by
+  have hbd := nodeBd_of_numbers (P := Icc (a : ℝ) b) hek0 hde0 (by have : (r.bk : ℝ) < 1 := by exact_mod_cast hbk1
+                                                                   linarith) hω0 hω hn hfix hs0 hs hw1 hdE r hWb hZb hPb hEb hres
+  exact nodeNums_of_bd ha hbk0 hbk1 hbk hρ hω hω0 hs hw1 hK hε hq0 hq1 hK0 hW0 hZ0 hP0 hE0 hρε hqb hbd
 
 end Node
 
