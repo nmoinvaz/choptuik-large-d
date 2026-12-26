@@ -127,7 +127,7 @@ class Fields:
 
     def tails(s, sg):
         """tails of the paths' total size, by the sum of |shifts| of the harmonic and by the rise of the power from the fields alone"""
-        beta = max(1.0, 2 / (2 + sg)); r = s.rho; q0 = s.ops(beta); assert q0; out = []
+        beta = max(1.0, 2 / (2 + sg)); r = s.rho; q0 = s.ops(beta); assert q0; out = []; n = next(n for n in range(5, 60) if q0["q"] ** (n + 1) < 1e-16)
         for ax in (0, 1):
             p = {}
             for k, f in s.co.items():
@@ -135,8 +135,8 @@ class Fields:
                 if not ax: h = len(v) // 2; v = np.concatenate([v[h:h + 1], v[h + 1:] + v[:h][::-1]])
                 p[k] = v
             c = np.convolve; add = lambda a, b: np.pad(a, (0, max(0, len(b) - len(a)))) + np.pad(b, (0, max(0, len(a) - len(b)))); Q = add(beta / 2 * c(p["Z1"], p["W"]), p["R1"]); S, P = np.ones(1), np.ones(1)
-            for _ in range(5): P = c(P, Q); S = add(S, P)
-            D = c(add(p["Y1"], beta / r * c(p["Z1"], p["c"])), S); tot = add(beta / r * c(p["c"], p["c"]), c(add(beta / 2 * c(p["c"], p["W"]), r / 2 * p["G"]), D)); left = q0["d0"] * q0["back"] * q0["q"] ** 6 + 1e-13 * q0["op"]
+            for _ in range(n): P = c(P, Q); S = add(S, P)
+            D = c(add(p["Y1"], beta / r * c(p["Z1"], p["c"])), S); tot = add(beta / r * c(p["c"], p["c"]), c(add(beta / 2 * c(p["c"], p["W"]), r / 2 * p["G"]), D)); left = q0["d0"] * q0["back"] * q0["q"] ** (n + 1) + 1e-13 * q0["op"]
             out.append((np.concatenate([tot[::-1].cumsum()[::-1], [0.0]]) * (1 + 1e-9), left))
         return [lambda k, t=t, left=left: float(t[min(int(k), len(t) - 1)] + left) if k > 0 else np.inf for t, left in out]
 
@@ -403,7 +403,7 @@ def _state(a):
             if qq > 0.9: continue
             dE = 1.01 * TE / (1 - qq); dc = 1.01 * v["c"] * rf * dE / 2; dW = dc * v["Y"]; dZ = 1.05 * dW / rf; dG = 1.01 * (dc * v["Z"] + v["c"] * dZ); dP = 1.01 * float(b.b) * rf * v["Z"] * dZ; new = dict(c=dc, W=dW, G=dG, Y1=e1 * rf * dE * v["Y"], Z1=float(b.b) * rf * ((1 + e1 * rf * v["E"]) * dZ + 1.01 * e1 * rf * dE * v["Z"]), R1=e1 * rf * (dP + 2.01 * dE))
             if max(new.values()) < tau: tau = max(new.values()); keep = new
-        R = float(kw["radius"]); v = b.change(ex, ns, h, y1(1.0), w1, 0.0, 1.0, float(b.a)); out.update(err=err, tau=keep, moved=moved_by(v, ns.rf, float(b.b), R, 1 / (1 - 1.01 * R / ns.w0) + 1e-15), ec=str(b.c), h=str(b.h))
+        R = float(kw["radius"]); v = b.change(ex, ns, h, y1(1.0), w1, 0.0, 1.0, float(b.a)); out.update(err=err, tau=keep, moved=moved_by(v, ns.rf, float(b.b), R, 1 / (1 - 1.01 * R / ns.w0)), ec=str(b.c), h=str(b.h))
     return out
 
 
