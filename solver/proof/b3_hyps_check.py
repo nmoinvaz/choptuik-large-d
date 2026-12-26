@@ -729,13 +729,97 @@ def cmd_ell():
         out.append(dict(nu=nu, l0=float(l0n), rest_direct=float(rest), rest_bridge=rest_bridge, ell_flow=float(l_flow), ell_tail=float(l_tail)))
         ok &= float(rest) < rest_bridge
     ok &= verdict(ok, "Q1 the direct rest (Lemma L's integral formulas) is below the bridge's, per row")
+    # Q2: the algebra psi_Q = C^-1 (psi_Phi + Dg psi_P - [psi_C Q]) with the mid values C = (C+ + C-)/2, Q = (Q+ + Q-)/2, on random jumps
+    import numpy as np
+    rng = np.random.default_rng(9)
+    wf = float(w.real.mid())
+    Dn = np.diag([1 + 1j * m * wf for m in ODD])
+    worst = 0.0
+    for _ in range(5):
+        r6 = lambda n_: rng.normal(size=n_) + 1j * rng.normal(size=n_)
+        Pp, Pm_, Qp_, Qm_ = r6(4), r6(4), r6(4), r6(4)
+        Cp, Cm_ = r6(5), r6(5)
+        conv = lambda c, v: np.array([sum(c[EVEN.index(a - b)] * v[ODD.index(b)] for b in ODD if (a - b) in EVEN) for a in ODD])
+        Phi = lambda P_, Q_, C_: conv(C_, Q_) - Dn @ P_
+        psiPhi = Phi(Pp, Qp_, Cp) - Phi(Pm_, Qm_, Cm_)
+        psiP, psiQ, psiC = Pp - Pm_, Qp_ - Qm_, Cp - Cm_
+        Cmid, Qmid = (Cp + Cm_) / 2, (Qp_ + Qm_) / 2
+        Cmat = np.array([[Cmid[EVEN.index(a - b)] if (a - b) in EVEN else 0 for b in ODD] for a in ODD])
+        rec = np.linalg.solve(Cmat, psiPhi + Dn @ psiP - conv(psiC, Qmid))
+        worst = max(worst, float(np.abs(rec - psiQ).max()))
+    ok &= verdict(worst < 1e-12, f"Q2 psi_Q = C^-1 (psi_Phi + Dg psi_P - [psi_C Q]) with mid values, on random jumps: {worst:.1e}")
     if "json" in OPTS:
         json.dump(dict(rows=out, A=float(Ag.upper()), pt=float(pt), pc=float(pc), mutate=MUT), open(OPTS["json"], "w"), indent=1)
     return 0 if ok else 1
 
 
+# ----------------------------------------------------------------------------------------------------------------------
+# H4: A2 (the conversion of lemma S's eta) and A4 (the data delta of (H8)(ii) at M = 3)
+# ----------------------------------------------------------------------------------------------------------------------
+def cmd_delta():
+    """A4: b8m3_h8's certified (H8)(ii) data at M = 3 (the records of j1_close_M3_h8.json: delta_P, delta_Phi, delta_C, delta_theta at ln n = 65 ... 100) lie below
+    delta_ref = (1, 200, 10, 20), the data B5(1)(3)'s super-solution is built with, from ln n = 66 on, and delta_Phi does not increase with ln n. A2: lemma S(3)'s remainder
+    in the variables (P, Phi, C, theta): eta_P = eta_p, eta_C = eta_c, eta_theta = 0, Phi = V + [(C - 1) Q], V = Q - (1 + s) P, so
+    eta_Phi = eta_v + [eta_c Q_N] + [(C_N - 1) eta_Q] + [eta_c eta_Q], eta_Q = eta_v + (1 + s) eta_p. With |eta_j| <= (rho_S / w_j) |z|^{k_j} (k = 20 for p and v, 21 for c; lemma S
+    record lemma6_sector_M3_rp0.1_1e-6.json) every component is below B = (rho_S / w_min)|z|^20 times K: K = 1 for P, C and K_Phi computed here for Phi, against the 10^6 of
+    b8m3_h8.py. --mutate=dphi: delta_Phi x 1.2 (A4 fails), --mutate=kphi: K_Phi x 10^7 (A2 fails)"""
+    argv = sys.argv
+    sys.argv = [argv[0], "--M=3", "--L0=15"]
+    import j1_h2_path_M3 as H
+    sys.argv = argv
+    from flint import acb, arb, ctx
+    ctx.prec = 192
+    ok = True
+    ref = dict(P=1.0, Phi=200.0, C=10.0, th=20.0)
+    recs = json.load(open(os.path.join(HERE, "j1_close_M3_h8.json")))
+    recs = recs["records"] if isinstance(recs, dict) else recs
+    prev = None
+    rows = []
+    for r in sorted(recs, key=lambda r: r["L0"]):
+        d = dict(r["delta"])
+        if MUT == "dphi":
+            d["Phi"] *= 1.2
+        good = r["L0"] < 66 or all(d[k] <= ref[k] for k in ref)
+        mono = prev is None or d["Phi"] <= prev + 1e-9
+        prev = d["Phi"]
+        rows.append((r["L0"], d["Phi"], good, mono))
+    ok &= verdict(all(g and m for _, _, g, m in rows),
+                  "A4 delta(ln n) <= (1, 200, 10, 20) from ln n = 66, delta_Phi nonincreasing: " + ", ".join(f"{L:g}: {p:.2f}" for L, p, _, _ in rows))
+    # A2
+    ls = json.load(open(os.path.join(HERE, "lemmas_M_runs", "lemma6_sector_M3_rp0.1_1e-6.json")))
+    rho = arb(ls["rho_S"])
+    wts = [float(w) for w in ls["wts_S"]]
+    wmin = min(wts)
+    kk = int(ls["k"])
+    inner = H.Inner(H.RP, "1e-9", "5781")
+    ctx.prec = 192
+    L0 = 15.0
+    r = arb(float(__import__("math").exp(-0.4 * L0)))
+    z = acb(arb(0, r), arb(0, r))
+    q = inner.cell(z, H.up(r), arb(0))
+    ODD, EVEN = H.ODD, H.EVEN
+    w = inner.rep["w"]
+    D = max((abs(1 + acb(0, 1) * m * w).upper() for m in ODD), key=float)
+    Qn = max((abs(q["Q"][m]).upper() for m in ODD), key=float)
+    sC1 = sum((abs(q["C"][k] - (1 if k == 0 else 0)).upper() for k in EVEN), arb(0))
+    B = rho / arb(wmin) * r ** kk
+    E = {}
+    for i, (nm, m) in enumerate([("p", mm) for mm in ODD] + [("v", mm) for mm in ODD] + [("c", nn) for nn in EVEN]):
+        E[(nm, m)] = rho / arb(wts[i]) * r ** (kk + (1 if nm == "c" else 0))
+    Ep = max((v for (nm, _), v in E.items() if nm == "p"), key=float)
+    Ev = max((v for (nm, _), v in E.items() if nm == "v"), key=float)
+    Ec = max((v for (nm, _), v in E.items() if nm == "c"), key=float)
+    Eq = Ev + D * Ep
+    nC = len(EVEN)
+    bound = Ev + nC * Ec * Qn + sC1 * Eq + nC * Ec * Eq
+    Kphi = float((bound / B).upper()) * (1e7 if MUT == "kphi" else 1.0)
+    Kpc = float((max(Ep, Ec) / B).upper())
+    ok &= verdict(Kphi < 1e6 and Kpc <= 1.0, f"A2 conversion at |z| <= e^-6 (ln n >= 15): K_P,C = {Kpc:.3f} <= 1, K_Phi = {Kphi:.4f} (|Q| {float(Qn.upper()):.1f}, |C - 1|_1 {float(sC1.upper()):.3f}, |D| {float(D):.2f}) against the code's 1e6")
+    return 0 if ok else 1
+
+
 def main():
-    cmds = {"sym": cmd_sym, "sigma": cmd_sigma, "s1": cmd_s1, "ell": cmd_ell}
+    cmds = {"sym": cmd_sym, "sigma": cmd_sigma, "s1": cmd_s1, "ell": cmd_ell, "delta": cmd_delta}
     if not POS or POS[0] not in cmds:
         print(__doc__)
         return 2
