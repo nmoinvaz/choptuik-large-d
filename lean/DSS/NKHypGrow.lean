@@ -3,6 +3,7 @@ import DSS.NKWideDelta
 import DSS.NKWideTau2
 import DSS.NKBindNums
 import DSS.NKBindCol
+import DSS.NKBoxCover
 
 /-!
 # `grow` (nk_point.py:167): the norms of the fields at every `(Y′, ω′, e′)` in reach (proof/A_all.md §7; #1329, leanhyp)
@@ -14,7 +15,7 @@ set_option linter.unusedSectionVars false
 
 namespace DSS.NKHypGrow
 
-open Metric Set DSS.NKReal DSS.NKBoxArith DSS.NKBindCol DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF Filter Topology
+open Metric Set DSS.NKBoxCover DSS.NKCenters DSS.NKCheb DSS.NKReal DSS.NKBoxArith DSS.NKBindCol DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF Filter Topology
 
 variable {ρ : ℝ} [Fact (0 < ρ)]
 
@@ -108,6 +109,15 @@ theorem Bd.sum_range {v : Idx → ℝ} (hv : ∀ p, 0 ≤ v p) {c : ℕ → ℝ}
   induction n with
   | zero => simpa using Bd.zero (v := v) (le_refl (0 : ℝ))
   | succ n ih => rw [Finset.sum_range_succ, Finset.sum_range_succ]; exact ih.add hv (h n)
+
+theorem Bd.sum_mem {v : Idx → ℝ} (hv : ∀ p, 0 ≤ v p) {ι : Type*} (t : Finset ι) {c : ι → ℝ} {g : ι → S ρ}
+    (h : ∀ i ∈ t, Bd v (c i) (g i)) : Bd v (∑ i ∈ t, c i) (∑ i ∈ t, g i) := by
+  classical
+  induction t using Finset.induction_on with
+  | empty => simpa using Bd.zero (v := v) (le_refl (0 : ℝ))
+  | insert a t ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha]
+    exact (h a (Finset.mem_insert_self a t)).add hv (ih fun i hi => h i (Finset.mem_insert_of_mem hi))
 
 theorem bd_pow (hr : 0 < r) (hσ : 0 ≤ σ) {A : ℝ} {a : S ρ} (h : Bd (uW r σ) A a) (n : ℕ) : Bd (uW r σ) (A ^ n) (a ^ n) := by
   have hn := uW_nonneg hr.le σ
@@ -810,5 +820,39 @@ theorem tauFieldsW_of_norms {P : Set ℝ} {x₀R : ℝ → EOdd ρ} {x₀C : ℂ
   · rw [← uW_eq_vW]; exact hx.hZ.mono_C hZx
 
 end Tau
+
+
+section Center
+
+variable {r σ : ℝ}
+
+/-- **The weighted move of a Chebyshev center** between two points of `[a, b]`: `Σ_k ‖c_k‖_w min(2, k²|s − s′|)`, `‖c_k‖_w` the weighted
+norm of the coefficient (the program's `normY(σ, x) @ k2`). -/
+theorem bd_yR_chebPoly_sub (hr : 0 < r) {a b e e' : ℝ} (hab : a < b) (he : e ∈ Icc a b) (he' : e' ∈ Icc a b) {K : ℕ}
+    (c : ℕ → EOdd ρ) {yw : ℕ → ℝ} (hc : ∀ k < K, Bd (uW r σ) (yw k) (yR (c k))) :
+    Bd (uW r σ) (∑ k ∈ Finset.range K, yw k * min 2 ((k : ℝ) ^ 2 * |sOf a b e - sOf a b e'|))
+      (yR (chebPoly K c a b e) - yR (chebPoly K c a b e')) := by
+  have hn := uW_nonneg hr.le σ
+  have hs := abs_sOf_le hab he
+  have hs' := abs_sOf_le hab he'
+  have h1 : yR (chebPoly K c a b e) - yR (chebPoly K c a b e') =
+      ∑ k ∈ Finset.range K, (((Polynomial.Chebyshev.T ℝ (k : ℤ)).eval (sOf a b e) -
+        (Polynomial.Chebyshev.T ℝ (k : ℤ)).eval (sOf a b e') : ℝ) : ℂ) • yR (c k) := by
+    unfold chebPoly
+    rw [map_sum, map_sum, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [map_smul, map_smul, ← sub_smul, Complex.coe_smul]
+  rw [h1]
+  have h2 := Bd.sum_mem hn (Finset.range K) (c := fun k => yw k * min 2 ((k : ℝ) ^ 2 * |sOf a b e - sOf a b e'|))
+    (g := fun k => (((Polynomial.Chebyshev.T ℝ (k : ℤ)).eval (sOf a b e) -
+        (Polynomial.Chebyshev.T ℝ (k : ℤ)).eval (sOf a b e') : ℝ) : ℂ) • yR (c k)) (fun k hk => by
+      have hk' := Finset.mem_range.1 hk
+      have := (hc k hk').smul (((Polynomial.Chebyshev.T ℝ (k : ℤ)).eval (sOf a b e) - (Polynomial.Chebyshev.T ℝ (k : ℤ)).eval (sOf a b e') : ℝ) : ℂ)
+      refine this.mono_C ?_
+      rw [Complex.norm_real, Real.norm_eq_abs, mul_comm]
+      exact mul_le_mul_of_nonneg_left (abs_T_sub_le_min k hs hs') (hc k hk').nonneg)
+  exact h2
+
+end Center
 
 end DSS.NKHypGrow
