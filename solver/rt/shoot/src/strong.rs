@@ -567,7 +567,7 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let read = |y: &[Vec<f64>]| (0..n).map(|i| P::new(&y.iter().map(|p| p[i]).collect::<Vec<_>>())).collect::<Vec<_>>();
     let parts = |x: &[P::Scalar]| (0..P::PARTS).map(|q| x.iter().map(|&v| P::part(v, q)).collect()).collect::<Vec<Vec<f64>>>();
     let held = Held::new(&g);
-    // --dd=1 with --prec=q: J factored in double-double, the residual and the derivatives along the weak directions in quad-double
+    // --dd=1 with --prec=q: J and its weak directions in double-double, the residual in quad-double
     let dd = o.kw.contains_key("dd");
     if dd && (np != 4 || fast) {
         return Err("--dd: with --prec=q and without --fast".into());
@@ -676,16 +676,14 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             let j = turned(&x)?;
             let t1 = t.elapsed().as_secs_f64();
             let At::Down(f) = &j else { unreachable!() };
-            let (a, b, _) = weak::<Double>(f, &mut vd, if it == 0 { sweeps + 2 } else { sweeps });
+            // J's own rounding, about 1e-28, is far below the singular values that count, so its derivatives need no quad-double
+            let (a, b, sv) = weak::<Double>(f, &mut vd, if it == 0 { sweeps + 2 } else { sweeps });
             let up = |a: &Vecs<Double>| {
                 let mut a: Vecs<P> = a.iter().map(|q| lift::<P>(q)).collect();
                 orthonormal::<P>(&mut a);
                 a
             };
-            let (v, u) = (up(&a), up(&b));
-            let z = g.state(&parts(&held.whole(&x)).iter().map(|v| &v[..]).collect::<Vec<_>>());
-            let z: Vec<&[f64]> = z.iter().map(|v| &v[..]).collect();
-            let found = weak_mixed(&g, &j, &|q| held.along(&z, q), (&u, &v), cut, exact)?;
+            let found = (up(&a), up(&b), sv);
             (j, t1, found)
         } else if !whole(k, low) {
             let z = g.state(&y);

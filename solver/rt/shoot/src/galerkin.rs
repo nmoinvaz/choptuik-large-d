@@ -311,17 +311,6 @@ impl<'a, 'b, P: TransposeSolve<Native>, const B: usize> Held<'a, 'b, P, B> {
             a.3 = b.3.iter().map(|&v| P::from_dd(Q::to_dd(v))).collect();
         }
     }
-    /// J v, at the state with the parts z on the points
-    pub fn along(&self, z: &[&[f64]], v: &[P::Scalar]) -> Result<Vec<P::Scalar>, String> {
-        let at = self.at.read().unwrap();
-        let Some(a) = at.as_ref() else { return self.g.along(z, v) };
-        let (c, by) = self.mean();
-        let (mut u, r) = (v.to_vec(), v[v.len() - 1]);
-        *u.last_mut().unwrap() = by * v[c];
-        let mut f = self.g.along(z, &u)?;
-        f.iter_mut().zip(&a.1).for_each(|(f, &w)| *f = *f - r * w);
-        Ok(f)
-    }
     /// the system's unknowns
     pub fn whole(&self, x: &[P::Scalar]) -> Vec<P::Scalar> {
         let mut y = x.to_vec();
