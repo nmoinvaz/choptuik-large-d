@@ -64,6 +64,7 @@ solution.
 - **"Delta can move by" is an estimate.** It sums, over the directions left out, the pull on Δ times the step the
   residual asks for, to first order (RT_LARGE_D.md, "The walk": an estimate, not a bound). It can be far too large, as
   on solution 3 near D 9, so it is no error bar on Δ. Compare Δ at two values of M and of the cut.
+  The table in RT_LARGE_D.md is smaller: `rt_large_D.py` caps each step by the state's own component.
 - **A reference is the other check.** `rt_shoot_table.py` compares Δ and μ with the stored references (§17.2), and
   `rt_shoot_check.py` and `rt_shoot_check_hp.py` recompute the residual with code that shares none of the solver's
   lines (§17.1).
