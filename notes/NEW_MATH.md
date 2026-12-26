@@ -162,6 +162,10 @@ here. *Since then* the leading terms are proved: (a) and (b) without their b ter
 some value and D = ∞, and (c) for n ≥ 996 in NO_ECHO_WHOLE_D.md (each flip within 0.37 of 2m + 1/2). The b terms are
 not.
 
+*In one formula.* With s = 2j − 5/2 + 2b(1 − r²/(2n))/r and n = D − 2, (b) for solution number j ≥ 2 reads **1/r² = 1/n
++ 1/s**, and (a) is its limit n → ∞. Number 1 has s = 1 exactly. Against all 268 solved values, D 3.1 to 502 and D = ∞,
+it is off by at most 0.70 % (number 3 at D = ∞; `plot_no_echo_list.py`), though only large r is claimed.
+
 *Evidence* (`no_echo_infinity.py`, `no_echo_rule.py`), forecasts first, in the diary:
 - (a) Ten members, j = 16 to 128, extrapolate to −2.4999998, −2.4999998 and −2.5000008 for three choices of the first
   point; b = 0.91026.
