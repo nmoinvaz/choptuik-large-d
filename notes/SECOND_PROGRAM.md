@@ -1,8 +1,9 @@
 # The limits and the growing modes at D = infinity, by a second program
 
-At D = infinity the repository has eleven solutions that repeat with a period (`notes/LADDER_LAW.md`). This note solves
-solutions 1 to 9 again and counts the growing modes of 1 to 5 again, with programs written for the review of the physics
-paper. They share no code with the repository's solvers, and they read none of its stored fields.
+At D = infinity the repository has 56 solutions that repeat with a period: 1 to 50 and every fifth from 55 to 80
+(`solver/inner_conv/data/ladder_law_solutions.csv`, `notes/LADDER_LAW.md`). This note solves solutions 1 to 9 again and
+counts the growing modes of 1 to 5 again, with programs written for the review of the physics paper. They share no code
+with the repository's solvers, and they read none of its stored fields.
 
 **Result.** All nine periods agree with the repository's within the last changes of the two programs. The growing modes
 number 1, 3, 5, 7 and 9 for solutions 1 to 5, which is 2n - 1. For solution 5 the
