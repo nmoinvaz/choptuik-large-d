@@ -1,7 +1,7 @@
 # The third echoing solution below D 14 (#1326)
 
-**Verdict.** 12 rows from D 16.5157 down to 10.5, numerical evidence: one with both checks, four with one, seven 32-point
-walk values with a borrowed error of 1.5e-6 to 3.1e-6. D 3 is not reached and the RT form is not solved.
+**Verdict.** 12 rows from D 16.5157 down to 10.5, numerical evidence: one with both checks, four with one, and seven
+32-point walk values with a borrowed error of 1.5e-6 to 3.1e-6. D 3 is not reached and the RT form is not solved.
 Rows: `hp/data/points_1326s3.csv`, written by `hp/fourth_solution_low.py table RAW/I1326-1326s3 --records=jsonl
 --solution=3`. All are in Gundlach's form; errors are sizes, not bounds.
 
