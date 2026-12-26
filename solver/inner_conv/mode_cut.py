@@ -262,7 +262,10 @@ def patch_hypotheses(mt, ysum_stored, om_lo=None):
     if plain and (R is None or om_lo is None): raise SystemExit("--h2=plain needs --abs (the certificate's radius) and the centre's omega")
     def slack(Ys, S, rho_):
         n = len(Ys); dl = mt.KAPPA * Ys
-        if plain: dl = np.full(n, R)
+        if plain:
+            dl = np.full(n, R)
+            if "h2env" in KW:
+                Jb, Ce, xe = (float(v) for v in KW["h2env"].split(":")); dl = R * np.minimum(1.0, Ce * np.exp(-xe * np.maximum(np.arange(n) - Jb, 0.0)))
         elif R is not None:
             kj = np.full(n, mt.KAPPA); kj[:len(ysum_stored)] = R / np.maximum(ysum_stored, 1e-300); dl = kj * Ys
         Ed = (np.convolve(Ys, dl)[:n] + 0.5 * np.convolve(dl, dl)[:n]) * mt.INF; e = np.zeros(n); e[0] = 1.0
