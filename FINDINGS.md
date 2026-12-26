@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 710 result · 97 negative · 123 correction · 8 retraction · 68 superseded
+60 discovery · 711 result · 97 negative · 123 correction · 8 retraction · 68 superseded
 
 ## Discovery
 
@@ -73,6 +73,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1150"></a>F1150 | 2026-12-26 | Prior work on the echo-free formula: the pattern of only odd powers is known for eigenvalues of linear equations (Dunham 1932, Voros 1983; the Mathieu and spheroidal series), and no theorem found covers our nonlinear equation. Families of other equations have laws for the leading term only. No earlier list of the drift rates was found. Christodoulou 1994 and six others could not be read. | measured | literature | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1149"></a>F1149 | 2026-12-26 | A second program confirms F1146's constants at D = 100: the product constant to 7 digits, the fields to 1e-18, 236 others to 9 digits and the cut to 1e-5. Eight rows of the table, the quadratic term of a parity class, were 0.4 to 0.6 % too low and are corrected. No quoted value changes. | certified | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f1148"></a>F1148 | 2026-12-26 | New lowest solves of the higher echoing solutions: the third to D 3.0017 (period 14.196079), the seventh to D 14.75 (4.283062), the eighth and ninth to D 19 (3.618385, 3.825544), the tenth to D 27 (2.962302) and the eleventh to D 30 (2.825047). Solution 6 at D 10 is not one: two sizes differ by 1.4e-5. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1147"></a>F1147 | 2026-12-26 | One independent reader found no wrong step in F1139's proof of the echo-free formula for q >= q0 > 0. Exact fractions give the pole order 2k - 1 for 12 orders and the degree in q for 5, and a separate integration gives g1 = 0.9102721693 (1 + q) at q = 0.3, 0.5 and 0.8. Theorem A and one residual estimate were not re-derived. | proved | numerics method | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
