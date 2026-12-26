@@ -187,3 +187,5 @@ import DSS.NKWideTau4
 import DSS.NKWideTau5
 import DSS.NKWideTau6
 import DSS.NKWideB
+import DSS.NKWideOm
+import DSS.NKWideTauOm
