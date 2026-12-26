@@ -461,9 +461,9 @@ pub const MUT_JOINT: u8 = 6;
 ///   c + V (x - start) over --prior, the distance from the start.
 /// The strong directions are solved again after each step in the weak ones, with the same Jacobian: a step d in the weak
 /// directions leaves d^2 in the strong rows, far above what the weak rows can take. A new Jacobian is formed when the steps
-/// shrink by less than --rate (0.3), and when they add up to more than s/--curve (1e-8), s the smallest singular value that the
-/// stage uses: J's singular values move by about 1e-9 for each unit step, so further away the factors say nothing of s. A stage ends
-/// when its step is below --pass and below that length for the next one. At most --iter Jacobians. The SOLVED line gives the error of Delta by the three groups' errors, and
+/// shrink by less than --rate (0.3), and before a stage when they add up to more than s/--curve (1e-8), s the smallest singular
+/// value that the stage uses: J's singular values move by about 1e-9 for each unit step, so further away the factors say nothing of s.
+/// A stage ends when its step is below --pass and below that length for the next one. At most --iter Jacobians. The SOLVED line gives the error of Delta by the three groups' errors, and
 /// what Delta would be with the equations' rows or the constraint's alone.
 /// --fast=1 factors J in f64 and forms its part between the weak directions from derivatives along them (`weak_mixed`), for singular values below
 /// --exact (1e-8).
@@ -653,8 +653,8 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             }
             let end = k + 1 == noises.len();
             let goal = if end { tol } else { pass.min(range(k + 1)).max(1e-11) };
-            // the factors are those of a state too far away
-            if moved > range(k) || size > 0.5 * past && size > goal {
+            // the factors are those of a state too far away: known before a stage's first step, seen from the others, which must shrink
+            if past.is_infinite() && moved > range(k) || size > 0.5 * past && size > goal {
                 break;
             }
             for (q, &c) in vs.iter().zip(&c) {
