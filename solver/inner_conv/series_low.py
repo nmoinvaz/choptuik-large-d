@@ -7,14 +7,19 @@
 
 At each D three solves: (M 33, J), (M 41, J) and (M 41, J + 40), at a = --a (0.08), the last two started from the one before.  J starts at --J (170) and goes up by 40 when the last J step is
 above --aim (1e-8).  The first solve starts from the polynomial in x = 1/(D - 2) through the (33, J) states of the four nearest points; the first points
-start from the M 17 states in --seed.  A point is not taken when its omega or first coefficient miss the prediction by more than 0.4%, or a solve fails;
+start from the states in --seed
+(s<SOL>_D<D>_M<M>_*.txt, at any M, J and a).  A point is not taken when its omega or first coefficient miss the prediction by more than 0.4%, or a solve fails;
 the step in x is then halved.  OUT/threads, if present, gives the solver's threads at each solve.
 
 A point counts in the table when (1) the M step and the J step each move Delta by less than 1e-6, (2) the cubic in x through the four nearest other
 points of its solution meets its Delta to 1e-3 (at the two ends the check is one-sided and the limit 1e-2), and (3) where --main has a solved value of
 this solution at the same D, the two agree to 1e-5.  Columns are those of hp/data/points_series.csv: Delta at (M 41, J + 40), error the larger of
 the two steps, constraint the largest residual of conv_v.py's equations on that state over the powers below 30 (code that shares nothing with the
-solver; above those float64 cancellation swamps it; limit 1e-8), seconds of the last solve."""
+solver; above those float64 cancellation swamps it; limit 1e-8), seconds of the last solve.
+Solution 4 from D 30 down, at a = 0.07 (at 0.08, J 200 is off by 1.7e-3 in Delta at D 22):
+    python3 series_low.py walk OUT 4 22 24 26 28 30 20.5 20 19 ... --seed=SEEDS --J=200 --a=0.07 --aim=1e-7
+    python3 series_low.py table OUT --write=../../hp/data/points_series_s4low.csv
+"""
 import csv
 import glob
 import json
@@ -91,7 +96,7 @@ def walk(out, sol, Ds, seed, a, J, aim):
         hist[0].append((x_of(r["D"]), f"{out}/states/{r['states'][0]}"))
         J = r["J"] - (0 if abs(r["J_step"]) > aim else 40)
     seeds = []
-    for p in glob.glob(f"{seed}/s{sol}_D*_M17_*.txt"):
+    for p in glob.glob(f"{seed}/s{sol}_D*_M*.txt"):
         m = re.search(r"_D([0-9.]+)_M", p)
         if m: seeds.append((x_of(m[1]), p))
     todo = list(Ds)
