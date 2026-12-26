@@ -15,6 +15,7 @@ Commands (from solver/newmath, python3 with mpmath and python-flint 0.9.0; all u
 
     python3 integer_relations.py bases
     python3 integer_relations.py targets
+    python3 integer_relations.py calibrate --random=300             the chance formula against random numbers
     python3 integer_relations.py check [--procs 4]                  planted truths only; exit 1 on a failure
     python3 integer_relations.py check --mutate=lastdigit           exit 1: the planted numbers' last digit changed by 5
     python3 integer_relations.py check --mutate=cap                 exit 1: the search height cut to 1/20 of the planted
@@ -235,17 +236,28 @@ def run_pslq(kind, spec, N, ex, d, H):
     mp.dps = WORK_DPS
     nrm = mp.sqrt(sum(f * f for f in F))
     tol = 2 * H * mpf(10) ** ex * sum(abs(x) for x in dF) / nrm
-    tol = max(tol, mpf(10) ** (-(d + 8)))
+    floor = mpf(10) ** (-(d + 8))
+    tol = max(tol, floor)
     mp.dps = d + 20
-    try:
-        r = mpmath.pslq(F, tol=tol, maxcoeff=H + 1, maxsteps=200000)
-    except ValueError:
-        r = None
+    out = None
+    for _ in range(12):
+        try:
+            r = mpmath.pslq(F, tol=tol, maxcoeff=H + 1, maxsteps=200000)
+        except ValueError:
+            r = None
+        if r is None:
+            break
+        m = norm_rel(r)
+        mp.dps = WORK_DPS
+        if m is not None and valid(kind, spec, N, ex, m, H):
+            out = m
+            break
+        mp.dps = d + 20
+        if tol <= floor:
+            break
+        tol = max(tol / 4, floor)
     mp.dps = WORK_DPS
-    if r is None:
-        return None
-    m = norm_rel(r)
-    return m if m is not None and valid(kind, spec, N, ex, m, H) else None
+    return out
 
 
 def run_lll(kind, spec, N, ex, d, H):
@@ -464,6 +476,24 @@ def fmt_rel(m):
     return " ".join(str(x) for x in m) if m else ""
 
 
+def cmd_calibrate(a):
+    """Fraction of random d-digit numbers with a relation of height <= H, against (2H)^k 10^-d (ctrl 0.3)."""
+    print("basis,digits,k,H,formula,numbers_with_relation,numbers")
+    for name, d in (("L01", 14), ("L05", 14), ("M02", 14), ("A3", 14), ("L01", 26), ("L12", 26), ("A3", 26), ("M02", 26)):
+        kind, name, spec = next(b for b in all_bases() if b[1] == name)
+        k = kcount(kind, spec)
+        H = max(1, int(0.5 * (0.3 * 10 ** d) ** (1 / k)))
+        rng = random.Random(1)
+        hit = 0
+        for _ in range(a["random"]):
+            mp.dps = WORK_DPS
+            x = mpf(rng.randrange(10 ** 18, 7 * 10 ** 18)) / mpf(10) ** 18 + mpf(rng.randrange(10 ** 30)) / mpf(10) ** 48
+            N, ex = cut(x, d)
+            p, l = both(kind, spec, N, ex, d, H)
+            hit += bool(p or l)
+        print(f"{name},{d},{k},{H},{chance(H, d, k):.3f},{hit},{a['random']}", flush=True)
+
+
 def cmd_bases():
     print("kind,basis,k,vector")
     for kind, name, spec in all_bases():
@@ -522,6 +552,9 @@ def main(argv):
     a = parse_args(argv[1:])
     if cmd == "bases":
         cmd_bases()
+        return 0
+    if cmd == "calibrate":
+        cmd_calibrate(a)
         return 0
     if cmd == "targets":
         cmd_targets()
