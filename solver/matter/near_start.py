@@ -10,10 +10,12 @@
     near_start.py planted --init=init.npz [--mutate=extremum]
     near_start.py shape --coarse=in_N.npz --fine=in_2N.npz --out=shape.npz
     near_start.py next --control=ctrl.npz --run=run.npz --prev=bump|shape.npz --out=next.npz [--mutate=noproj|noturn]
+    near_start.py basis --dir=RUNS [--degree=12]
+    near_start.py eig --dir=RUNS --cells=N --degree=N [--weight=flat]
     near_start.py constraints --init=init.npz [--mutate=half]
     near_start.py oldpath --old=ell_collapse_dd.py [--mutate=eps]
     near_start.py table --dir=RUNS [--out=data/near_start_control.csv]
-    near_start.py check [--part=rate|power|pure] [--mutate=delta|scale|edge|f64|size|ionly|noproj|noturn]
+    near_start.py check [--part=rate|power|pure|matrix] [--weight=x6] [--mutate=delta|scale|edge|f64|size|ionly|noproj|noturn|coarse|bump]
 
 data needs hpkernel and multidouble (built locally); ray, evolve, constraints and oldpath need numba (ray only numpy);
 table needs numpy, and check only the standard library. table writes solver/matter/data/near_start_control.csv from the
@@ -41,8 +43,12 @@ is the response of one fixed scheme. The bump and the factor 1.01 are applied in
 The growing mode by power iteration (next): the control and the control plus E times a shape run to tau0 + Delta/2 with
 --ray-k=30 --x0=1.15 --kend=8 on data with --cut=1.2,1.4, so that the end is still at x = 1.073 there, and their
 difference, mapped back, is the next shape. Chains: A from the shape guess, B from the bump, C as A at E = 1e-7, D as A
-on 8192 cells, N as B without the projection. lpow7 and lpow8 are full runs (--ray-k=30 --kend=25, on long_N) with the
-last shape of A (4096) or D (8192) at E = 1e-7 and 1e-8.
+on 8192 cells, N as B without the projection. The chains do not settle: the center amplifies what a fit of the shape
+adds. So the pass map is also taken as a matrix: one pass of each basis function (runbas_<q|r><k>_<cells>.npz, basis),
+least squares on x <= 1 (table), its dominant eigenvector (eig), one direct pass of that (runeig_, eignext_), and
+check --part=matrix (--mutate=coarse asks its bar of 2048 cells). lpow7 and lpow8 are full runs (--ray-k=30 --kend=25,
+on long_N) with eig_8_4096.npz at E = 1e-7 and 1e-8; wpow7 and wpow8 the same with eig_8-x6_4096.npz (eig
+--weight=x6), judged by check --part=pure --weight=x6.
 Run kinds: in (the control), in17 (--ray-k=17), cubic (--ghost-order=3), slow (--speed=0.98, the end slower than
 light), long (--ray-k=30 --kend=25, the end at 1.039 alpha/a, for a fourth zero of Pt(0)), indelta (the data as a Delta
 1.01 times the state's would shift them, smooth: class WrongDelta), bump6 and bump7 (--bump=1e-6, 1e-7: E
@@ -87,6 +93,7 @@ TOL = 0.01  # period and gamma
 TOL0 = 1e-6  # relative distance of the start from the exact solution
 MARGIN, GHOSTS, RAY_K = 8, 2, 18
 SHAPE_X, SHAPE_DEG = 0.76, 2  # the mode's shape: the reach of its fit and the degree in x^2
+BASIS_X = 1.25  # basis: the reach of its polynomials
 POWER_X, POWER_CUT, ROUND_TRIP = 1.05, (1.1, 1.25), 1e-4  # power_step: the fit's reach, the fade, the fit's bar
 MAX_STEPS = 200000  # a run that needs more has left the solution for a horizon
 X0 = 1.0  # where the array end starts, on the cone
@@ -935,7 +942,7 @@ COLS = ["row", "cells", "edge", "ray_k", "speed", "margin", "ghosts", "order", "
         "gamma_b", "gamma_err_a", "gamma_err_b", "growth_echo_a", "growth_echo_b", "sign_resid",
         "over_floor", "I_1", "I_2", "I_3", "dI_1", "dI_2", "dI_3", "lobe_ratio", "lobe_ratio_23", "K_1", "K_2",
         "K_3", "dK_1", "dK_2", "dK_3", "k_ratio", "k_ratio_23", "gamma_k", "gamma_k_23", "pass", "growth", "cos", "degree",
-        "round_trip", "shape_diff", "growth_diff", "growth_im", "residual"]
+        "round_trip", "shape_diff", "growth_diff", "growth_im", "residual", "weight"]
 DIST = ((0, "dist_0"), (1, "dist_1"), (4, "dist_4"), (8, "dist_8"), (12, "dist_12"), (16, "dist_16"))
 
 
@@ -944,7 +951,7 @@ def table():
     import numpy as np
     folder = opt("dir")
     out = opt("out", CSV)
-    kinds = ("in", "long", "lpow7", "lpow8", "lmode6", "lmode7", "lbump6", "self", "in17", "cubic", "slow", "indelta", "bump6", "bump7", "neg6", "mode6", "mode7", "modeneg6", "scale", "f64bump6", "f64bump7",
+    kinds = ("in", "long", "lpow7", "lpow8", "wpow7", "wpow8", "lmode6", "lmode7", "lbump6", "self", "in17", "cubic", "slow", "indelta", "bump6", "bump7", "neg6", "mode6", "mode7", "modeneg6", "scale", "f64bump6", "f64bump7",
              "null", "nulldelta", "base", "cut2",
              "outer", "wide", "wide2", "full", "full2", "ex")
     names = sorted((f for f in os.listdir(folder) if f.endswith(".npz") and f.split("_")[0] in kinds),
@@ -1119,7 +1126,7 @@ def table():
         rows.append(r)
 
     K = {n: lobes_k(np, run["t"], run["pt0"]) for n, run in runs.items()
-         if n.split("_")[0] in ("in", "long", "lpow7", "lpow8", "lmode6", "lmode7", "lbump6")}
+         if n.split("_")[0] in ("in", "long", "lpow7", "lpow8", "wpow7", "wpow8", "lmode6", "lmode7", "lbump6")}
     for name, v in K.items():
         kind, cells = name.split("_")
         r = row(f"k-{name}", dict(cells=int(cells)))
@@ -1161,24 +1168,33 @@ def table():
         r.update({"pass": n}, eps=info["E"], growth=f"{info['growth']:.6f}", cos=f"{info['cos']:.6f}",
                  degree=info["degree"], round_trip=f"{info['round_trip']:.2e}", replay=info["run"], status=info["run_status"])
         if (chain, cells, n - 1) in passes:
-            r["shape_diff"] = f"{rms(np, v - passes[chain, cells, n - 1][0]):.3e}"
+            u = passes[chain, cells, n - 1][0]
+            r["shape_diff"] = f"{min(rms(np, v - u), rms(np, v + u)):.3e}"  # a shape's sign is free
         rows.append(r)
     last = {(c, g): passes[c, g, max(n for cc, gg, n in passes if (cc, gg) == (c, g))] for c, g, _ in passes}
     for name, key in (("starts", ("B", 4096)), ("grids", ("D", 8192)), ("sizes", ("C", 4096))):
         if key in last and ("A", 4096) in last:
             (a, ia), (b, ib) = last["A", 4096], last[key]
             r = row(f"last-{name}", dict(cells=key[1]))
-            r.update(shape_diff=f"{rms(np, a - b):.3e}", growth_diff=f"{ib['growth'] / ia['growth'] - 1:+.3e}")
+            r.update(shape_diff=f"{min(rms(np, a - b), rms(np, a + b)):.3e}", growth_diff=f"{ib['growth'] / ia['growth'] - 1:+.3e}")
             rows.append(r)
 
     for cells in (2048, 4096, 8192):
         if not os.path.exists(os.path.join(folder, f"runbas_q0_{cells}.npz")):
             continue
-        for N, (pairs, rank) in galerkin(np, folder, cells).items():
-            for n, (g, res) in enumerate(pairs[:4]):
-                r = row(f"galerkin{n + 1}-{N}_{cells}", dict(cells=cells))
-                r.update(degree=N, growth=f"{g.real:.6f}", growth_im=f"{g.imag:.6f}", residual=f"{res:.2e}")
+        for (weight, N), pairs in galerkin(np, folder, cells).items():
+            for n, (g, res) in enumerate(pairs[:4 if weight == "flat" else 1]):
+                r = row(f"matrix{n + 1}-{N}-{weight}_{cells}", dict(cells=cells))
+                r.update(degree=N, weight=weight, growth=f"{g.real:.6f}", growth_im=f"{g.imag:.6f}",
+                         residual=f"{res:.2e}")
                 rows.append(r)
+    for f in sorted(os.listdir(folder)):
+        m = re.fullmatch(r"eignext_(\d+)_(\d+)\.npz", f)
+        if m:
+            info = json.loads(str(np.load(os.path.join(folder, f))["meta"]))
+            r = row(f"eig-{m[1]}_{m[2]}", dict(cells=int(m[2])))
+            r.update(growth=f"{info['growth']:.6f}", cos=f"{info['cos']:.8f}", round_trip=f"{info['round_trip']:.2e}")
+            rows.append(r)
 
     with open(out, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, COLS, lineterminator="\n")
@@ -1317,10 +1333,27 @@ def power_bars(rows, bad):
             bad(f"without the projection, pass {at} gives {h[at - 1]:.4f}: not yet within 1%")
 
 
-def galerkin(np, folder, cells):
-    """the pass map on the polynomials of degree N in x^2, from one pass of each basis function (basis_<q|r><k>.npz, run
-    as runbas_<q|r><k>_<cells>.npz): per N the eigenvalues of the least-squares matrix, as growth per pass (the mode
-    gives -e^(lambda Delta/2)), and each one's residual |T v - e v| / |e v| over x <= 1"""
+WEIGHTS = {"flat": lambda x: 1 + 0 * x, "x2": lambda x: x**2, "x6": lambda x: x**6, "x12": lambda x: x**12,
+           "x18": lambda x: x**18, "1-x2": lambda x: 1 - x**2, "1-x2/2": lambda x: 1 - x**2 / 2}
+
+
+def basis():
+    """basis_<q|r><k>.npz in --dir, k = 0..--degree: X = x T_k(u) (q) or Pt = T_k(u) (r), u = 2 (x/1.25)^2 - 1, faded
+    out over --cut=1.1,1.25"""
+    import numpy as np
+    top = int(opt("degree", "12"))
+    info = json.dumps(dict(x_max=BASIS_X, cut=list(POWER_CUT)))
+    for fam in "qr":
+        for k in range(top + 1):
+            z = dict(q=np.zeros(top + 1), r=np.zeros(top + 1))
+            z[fam][k] = 1.0
+            np.savez(os.path.join(opt("dir"), f"basis_{fam}{k}.npz"), meta=info, **z)
+    return 0
+
+
+def basis_images(np, folder, cells):
+    """per basis function its shape V at tau0 and its image W half a period later with the sign turned, x <= 1, both
+    with the symmetry directions taken out; from the runs runbas_<q|r><k>_<cells>.npz"""
     C = load_run(np, os.path.join(folder, f"ctrlpw_{cells}.npz"))
     x = np.arange(N_X + 1) / N_X1
     V, W = {}, {}
@@ -1333,27 +1366,99 @@ def galerkin(np, folder, cells):
             v = series(np, np.load(os.path.join(folder, f"basis_{fam}{k}.npz")), x)
             d = fields(np, (run["samples"][8] - C["samples"][8])[:2]) / run["meta"]["eps"]
             d = np.where(np.isfinite(d), d, 0.0)
-            V[fam, k] = projected(np, v, C["exact"][0])[:, :N_X1 + 1].ravel()
-            W[fam, k] = -projected(np, d, C["exact"][8])[:, :N_X1 + 1].ravel()
+            V[fam, k] = projected(np, v, C["exact"][0])[:, :N_X1 + 1]
+            W[fam, k] = -projected(np, d, C["exact"][8])[:, :N_X1 + 1]
+    return V, W
+
+
+def pass_matrix(np, V, W, N, w):
+    """least squares of T v = e v on the degree-N shapes with weight w^2: the eigenvalues e of minus the pass map,
+    largest first, their residuals, and their coefficient vectors"""
+    keys = [(fam, k) for fam in "qr" for k in range(N + 1)]
+    U, sv, Vt = np.linalg.svd(np.array([(V[k] * w).ravel() for k in keys]).T, full_matrices=False)
+    keep = sv > 1e-9 * sv[0]
+    back = Vt[keep].T / sv[keep]
+    TU = np.array([(W[k] * w).ravel() for k in keys]).T @ back
+    e, Y = np.linalg.eig(U[:, keep].T @ TU)
+    order = np.argsort(-np.abs(e))
+    res = [float(np.linalg.norm(TU @ Y[:, i] - e[i] * (U[:, keep] @ Y[:, i])) / abs(e[i])) for i in order]
+    return e[order], res, back @ Y[:, order]
+
+
+def eig():
+    """eig_<N>_<cells>.npz in --dir: the eigenvector of the largest eigenvalue of the flat-weight pass matrix at degree
+    --degree, as a shape file of unit rms over x <= 1; --weight=W (WEIGHTS) writes eig_<N>-<W>_<cells>.npz"""
+    import numpy as np
+    folder, cells, N = opt("dir"), int(opt("cells")), int(opt("degree"))
+    weight = opt("weight", "flat")
+    V, W = basis_images(np, folder, cells)
+    e, _, c = pass_matrix(np, V, W, N, np.sqrt(WEIGHTS[weight](np.arange(N_X1 + 1) / N_X1)))
+    c = c[:, 0].real
+    keys = [(fam, k) for fam in "qr" for k in range(N + 1)]
+    c = c / np.sqrt(np.mean((np.array([V[k].ravel() for k in keys]).T @ c) ** 2))
+    top = max(k for _, k in V)
+    q, r = np.zeros(top + 1), np.zeros(top + 1)
+    q[:N + 1], r[:N + 1] = c[:N + 1], c[N + 1:]
+    name = f"eig_{N}_{cells}.npz" if weight == "flat" else f"eig_{N}-{weight}_{cells}.npz"
+    np.savez(os.path.join(folder, name), meta=json.dumps(dict(x_max=BASIS_X, cut=list(POWER_CUT))),
+             q=q, r=r)
+    print(json.dumps(dict(degree=N, cells=cells, weight=weight, growth=float(-e[0].real))))
+    return 0
+
+
+def galerkin(np, folder, cells):
+    """the pass map on the polynomials of degree N in x^2 (basis_images): per N and weight of the least squares on x <= 1
+    the eigenvalues of the matrix, as growth per pass (the mode gives -e^(lambda Delta/2)), and each one's residual
+    |T v - e v| / |e v| in that weight"""
+    x = np.arange(N_X1 + 1) / N_X1
+    V, W = basis_images(np, folder, cells)
     top = min(max((k for f, k in V if f == fam), default=-1) for fam in "qr")
     out = {}
-    for N in range(6, top + 1, 2):
-        keys = [(fam, k) for fam in "qr" for k in range(N + 1)]
-        U, sv, Vt = np.linalg.svd(np.array([V[k] for k in keys]).T, full_matrices=False)
-        keep = sv > 1e-9 * sv[0]
-        TU = np.array([W[k] for k in keys]).T @ Vt[keep].T / sv[keep]
-        e, Y = np.linalg.eig(U[:, keep].T @ TU)
-        order = np.argsort(-np.abs(e))
-        res = [float(np.linalg.norm(TU @ Y[:, i] - e[i] * (U[:, keep] @ Y[:, i])) / abs(e[i])) for i in order]
-        out[N] = [(complex(-e[i]), q) for i, q in zip(order, res)], int(keep.sum())
+    for name, weight in WEIGHTS.items():
+        w = np.sqrt(weight(x))
+        for N in range(4, top + 1):
+            e, res, _ = pass_matrix(np, V, W, N, w)
+            out[name, N] = [(complex(-g), q) for g, q in zip(e, res)]
     return out
 
 
-def pure_bars(rows, bad):
-    """the full run with the last shape, replayed: I_j and K_j give -e^(Delta/(2 gamma)) to 1% from lobes 1 to 2 and 2
-    to 3, at both sizes and on both grids (I has no third lobe on 4096 cells)"""
+def matrix_bars(rows, bad):
+    """the pass matrix on 8192 cells: at degrees 7 and 8 the largest growth is within 1% of -e^(Delta/(2 gamma)) under
+    every weight, and on 4096 cells a direct pass of the flat weight's eigenvector gives the matrix's value to 1% at
+    cos 0.999. Degrees 4 to 10 are printed: which of them holds the bar was seen after the data.
+    --mutate=coarse asks the same of 2048 cells"""
     mode = -math.exp(DELTA_REF / GAMMA_REF / 2)
-    for kind in ("lpow7", "lpow8"):
+    cells = 2048 if MUTATE == "coarse" else 8192
+    for g in (2048, 4096, 8192):
+        for N in range(4, 11):
+            got = [rows.get(f"matrix1-{N}-{name}_{g}") for name in WEIGHTS]
+            if all(got):
+                print(f"{g} cells, degree {N} (the mode: {mode:.4f}): "
+                      + ", ".join(f"{name} {float(r['growth']):.3f}" for name, r in zip(WEIGHTS, got)))
+    for N in (7, 8):
+        for name in WEIGHTS:
+            r = rows.get(f"matrix1-{N}-{name}_{cells}")
+            if not r:
+                bad(f"degree {N}, weight {name}, {cells} cells: not run")
+            elif not (abs(complex(float(r["growth"]), float(r["growth_im"])) / mode - 1) <= TOL):
+                bad(f"degree {N}, weight {name}, {cells} cells: {r['growth']} is not within 1%")
+    for N in (6, 8, 10):
+        r, m = rows.get(f"eig-{N}_4096"), rows.get(f"matrix1-{N}-flat_4096")
+        if not r or not m:
+            bad(f"degree {N}: no direct pass of the eigenvector")
+            continue
+        print(f"degree {N}: the matrix {m['growth']}, a direct pass of its eigenvector {r['growth']} at cos {r['cos']}")
+        if not (abs(float(r["growth"]) / float(m["growth"]) - 1) <= TOL and float(r["cos"]) >= 0.999):
+            bad(f"degree {N}: the direct pass does not give the matrix's value")
+
+
+def pure_bars(rows, bad):
+    """the full run with the matrix's eigenvector, replayed: I_j and K_j give -e^(Delta/(2 gamma)) to 1% from each lobe
+    to the next, at both E and on both grids (on 4096 cells the run ends too soon for I). --weight=x6 judges the second
+    shape; --mutate=bump puts the run with the plain bump in its place"""
+    mode = -math.exp(DELTA_REF / GAMMA_REF / 2)
+    kinds = ("wpow7", "wpow8") if opt("weight") else ("lpow7", "lpow8")
+    for kind in ("lbump6",) if MUTATE == "bump" else kinds:
         for g in (4096, 8192):
             r = rows.get(f"krate-{kind}_{g}")
             if not r:
@@ -1371,7 +1476,8 @@ def pure_bars(rows, bad):
 
 
 def check():
-    """the bars on the stored table. --part=power (power_bars) and --part=pure (pure_bars) hold the power iteration's.
+    """the bars on the stored table. --part=power (power_bars) and --part=pure (pure_bars) hold the power iteration's,
+    --part=matrix (matrix_bars) the pass matrix's.
     --part=rate holds the growth rate's bar alone (rate_bars); it is not met, and exits
     1. Without it, the bars that are met. Causality: on x <= 1 (and, for the second window, on all cells inside the ray) the
     runs differ by less than the run's own distance from the exact solution on the finer grid, and by 3x less than on
@@ -1391,7 +1497,7 @@ def check():
 
     part = opt("part")
     if part:
-        dict(rate=rate_bars, power=power_bars, pure=pure_bars)[part](rows, bad)
+        dict(rate=rate_bars, power=power_bars, pure=pure_bars, matrix=matrix_bars)[part](rows, bad)
         print(json.dumps(dict(part=part, mutate=MUTATE, failed=len(fails), passed=not fails)))
         return 0 if not fails else 1
 
@@ -1493,7 +1599,7 @@ def check():
 
 if __name__ == "__main__":
     MUTATE = opt("mutate", "")
-    COMMANDS = dict(next=power_step, shape=shape, planted=planted, data=data, ray=ray, evolve=evolve, constraints=constraints, oldpath=oldpath, table=table,
+    COMMANDS = dict(next=power_step, basis=basis, eig=eig, shape=shape, planted=planted, data=data, ray=ray, evolve=evolve, constraints=constraints, oldpath=oldpath, table=table,
                     check=check)
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
         print(__doc__)
