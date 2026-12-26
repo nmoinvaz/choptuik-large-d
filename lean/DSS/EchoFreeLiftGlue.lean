@@ -19,10 +19,22 @@ open Set Filter Topology DSS.CssConstraint
 
 noncomputable section
 
-/-- The fields solve E1–E4 and M = 0 at every point of s. -/
-def Solves (n : ℝ) (b c p m : ℝ → ℝ) (s : Set ℝ) : Prop :=
-  ∀ x ∈ s, ∃ b' c' p' m' : ℝ, HasDerivAt b b' x ∧ HasDerivAt c c' x ∧ HasDerivAt p p' x ∧ HasDerivAt m m' x ∧
+/-- The fields solve E1–E4 and M = 0 at the point x. -/
+abbrev SolvesAt (n : ℝ) (b c p m : ℝ → ℝ) (x : ℝ) : Prop :=
+  ∃ b' c' p' m' : ℝ, HasDerivAt b b' x ∧ HasDerivAt c c' x ∧ HasDerivAt p p' x ∧ HasDerivAt m m' x ∧
     Eqs n x (b x) (c x) (p x) (m x) b' c' p' m' ∧ Mc n x (b x) (c x) (p x) (m x) = 0
+
+/-- The fields solve E1–E4 and M = 0 at every point of s. -/
+def Solves (n : ℝ) (b c p m : ℝ → ℝ) (s : Set ℝ) : Prop := ∀ x ∈ s, SolvesAt n b c p m x
+
+theorem solvesAt_congr {n x : ℝ} {b c p m b₀ c₀ p₀ m₀ : ℝ → ℝ} (h : SolvesAt n b₀ c₀ p₀ m₀ x)
+    (hb : b =ᶠ[𝓝 x] b₀) (hc : c =ᶠ[𝓝 x] c₀) (hp : p =ᶠ[𝓝 x] p₀) (hm : m =ᶠ[𝓝 x] m₀) :
+    SolvesAt n b c p m x := by
+  obtain ⟨b', c', p', m', h1, h2, h3, h4, h5, h6⟩ := h
+  unfold SolvesAt
+  rw [hb.self_of_nhds, hc.self_of_nhds, hp.self_of_nhds, hm.self_of_nhds]
+  exact ⟨b', c', p', m', h1.congr_of_eventuallyEq hb, h2.congr_of_eventuallyEq hc, h3.congr_of_eventuallyEq hp,
+    h4.congr_of_eventuallyEq hm, h5, h6⟩
 
 def Gb (n x b p m : ℝ) : ℝ := (b * (p ^ 2 + m ^ 2) - (n - 1) * b * (b - 1)) / x
 def Gc (n x b c : ℝ) : ℝ := (n - 1) * c * (b - 1) / x
