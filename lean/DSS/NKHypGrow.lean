@@ -443,6 +443,79 @@ theorem tendsto_iterate_of_lip {α : Type*} [NormedAddCommGroup α] {Φ : α →
   refine squeeze_zero (fun m => norm_nonneg _) hb ?_
   simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one q.2 hq).mul_const ‖E - E'‖
 
+
+/-- **`e₁` moves by at most `t(e + de) − t(e)`** when `e` moves by `de` (`e′` real or complex). -/
+theorem norm_tt_sub {e de : ℝ} (hde : 0 ≤ de) (hb : e + de < 1) {ee' : ℂ} (hee : ‖ee' - (e : ℂ)‖ ≤ de) :
+    ‖ee' / (1 - ee') - (tp e : ℂ)‖ ≤ tp (e + de) - tp e := by
+  have he1 : e < 1 := by linarith
+  have h1 : 1 - e - de ≤ ‖1 - ee'‖ := by
+    have h2 : ‖(1 - (e : ℂ))‖ = 1 - e := by
+      have : (1 - (e : ℂ)) = ((1 - e : ℝ) : ℂ) := by push_cast; ring
+      rw [this, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by linarith)]
+    have h3 : (1 - (e : ℂ)) = (1 - ee') + (ee' - (e : ℂ)) := by ring
+    have := norm_sub_norm_le (1 - (e : ℂ)) (ee' - (e : ℂ))
+    rw [← h3, h2] at *
+    have h4 : ‖(1 - (e : ℂ)) - (ee' - (e : ℂ))‖ = ‖1 - ee'‖ := by congr 1; ring
+    rw [h4] at this
+    linarith
+  have hpos : 0 < 1 - e - de := by linarith
+  have h1' : 0 < ‖1 - ee'‖ := lt_of_lt_of_le hpos h1
+  have hne : (1 - ee') ≠ 0 := norm_pos_iff.1 h1'
+  have he1c : (1 - (e : ℂ)) ≠ 0 := by
+    intro h; have : (e : ℂ) = 1 := by linear_combination -h
+    have := congrArg Complex.re this; simp at this; linarith
+  have heq : ee' / (1 - ee') - (tp e : ℂ) = (ee' - (e : ℂ)) / ((1 - ee') * (1 - (e : ℂ))) := by
+    unfold tp; push_cast
+    field_simp
+    ring
+  rw [heq, norm_div, norm_mul]
+  have h2 : ‖(1 - (e : ℂ))‖ = 1 - e := by
+    have : (1 - (e : ℂ)) = ((1 - e : ℝ) : ℂ) := by push_cast; ring
+    rw [this, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by linarith)]
+  rw [h2]
+  have h5 : tp (e + de) - tp e = de / ((1 - e - de) * (1 - e)) := by
+    unfold tp
+    have : (1 - (e + de)) ≠ 0 := by linarith
+    have : (1 - e) ≠ 0 := by linarith
+    field_simp
+    ring
+  rw [h5, div_le_div_iff₀ (by positivity) (by positivity)]
+  have h6 : 0 < 1 - e := by linarith
+  calc ‖ee' - (e : ℂ)‖ * ((1 - e - de) * (1 - e)) ≤ de * ((1 - e - de) * (1 - e)) :=
+        mul_le_mul_of_nonneg_right hee (by positivity)
+    _ ≤ de * (‖1 - ee'‖ * (1 - e)) := by
+        refine mul_le_mul_of_nonneg_left ?_ hde
+        exact mul_le_mul_of_nonneg_right h1 h6.le
+
+
+/-- **`grow` at real `e′`** (the real equation `Φ = H Q`): `E = Φ_e(E)`, a ball `B` on which `Φ_{e′, ω′}(·; Y′)` maps into itself and is
+`q`-Lipschitz (the base-norm contraction of the node), `E, E′ ∈ B`, `E′` a fixed point. The weighted bound
+`‖E′ − E‖ ≤ d` and every field at `(Y′, ω′, e′)` follow from `step(d) ≤ d`, where `dE` bounds `(H_{e′} − H_e) Q(E)` and `gH = 1`. -/
+theorem grow_real (hr : 0 < r) (hσ : 0 ≤ σ) {e e' de y1 k d dE : ℝ} (he : 0 ≤ e) (hde : 0 ≤ de) (hb : e + de < 1)
+    (he' : |e' - e| ≤ de) (hk1 : 1 ≤ k)
+    {n : GN} {ω : ℝ} (hω : ω ≠ 0) {ω' : ℂ} {Y Y' E E' : S ρ}
+    (hn : FieldNorms r σ (e : ℂ) (e1 e : ℂ) (ω : ℂ) Y E n)
+    (hy : Bd (uW r σ) y1 (Y' - Y))
+    (hk : ∀ (g : S ρ) (p : Idx), ‖Alg.coef p (Bop ρ 0 ω' g) - Alg.coef p (Bop ρ 0 (ω : ℂ) g)‖ ≤
+      (k - 1) * ‖Alg.coef p (Bop ρ 0 (ω : ℂ) g)‖)
+    (hfix : E = Phi ρ e (ω : ℂ) Y E)
+    (hdE : Bd (uW r σ) dE (Hop ρ 0 e' (Qof e (ω : ℂ) Y E) - Hop ρ 0 e (Qof e (ω : ℂ) Y E)))
+    {B : Set (S ρ)} {q : NNReal} (hq : (q : ℝ) < 1) (hmap : Set.MapsTo (Phi ρ e' ω' Y') B B)
+    (hlip : LipschitzOnWith q (Phi ρ e' ω' Y') B) (hE : E ∈ B) (hE' : E' ∈ B) (hfix' : E' = Phi ρ e' ω' Y' E')
+    (hd0 : 0 ≤ d) (hstep : stepG r e de y1 k dE 1 n d ≤ d) :
+    Bd (uW r σ) d (E' - E) ∧ FieldNorms r σ (e' : ℂ) (e1 e' : ℂ) ω' Y' E' (growOut r e de y1 k n d) := by
+  have hee : ‖(e' : ℂ) - (e : ℂ)‖ ≤ de := by
+    rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]; exact he'
+  have htt : ‖(e1 e' : ℂ) - (tp e : ℂ)‖ ≤ tp (e + de) - tp e := by
+    have h1 := norm_tt_sub hde hb hee
+    have : ((e1 e' : ℝ) : ℂ) = (e' : ℂ) / (1 - (e' : ℂ)) := by unfold e1; push_cast; ring
+    rwa [this]
+  have hlim : Tendsto (fun m : ℕ => (fun F => Hop ρ 0 e' (Qg (e1 e' : ℂ) (e' : ℂ) ω' Y' F))^[m] E) atTop (𝓝 E') :=
+    tendsto_iterate_of_lip hq hmap hlip hE hE' hfix'.symm
+  have hfixg : E = Hop ρ 0 e (Qg (tp e : ℂ) (e : ℂ) (ω : ℂ) Y E) := hfix
+  exact grow_bounds hr hσ he hde hb hk1 hω hn hy hee htt hk hfixg hdE (fun C f hf => by
+    rw [one_mul]; rw [uW_eq_vW] at hf ⊢; exact bd_Hop hr.le e' hf) hd0 hstep hlim
+
 end Step
 
 end DSS.NKHypGrow
