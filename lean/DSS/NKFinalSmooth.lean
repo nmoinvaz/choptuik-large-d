@@ -40,12 +40,13 @@ theorem one_div_le_norm_Bop {ω : ℂ} (hω : ω.re ≠ 0) : 1 / ρ ≤ ‖Bop �
   rw [div_le_iff₀ hρ]
   nlinarith
 
-/-- **The conclusion for one real zero**: `(Y, ω)` with `ω ≠ 0` such that `y, E, c, z, cz` are `C^∞` in `(u, θ)` for `|u| < s < ρ`. -/
+/-- **The conclusion for one real zero**: `(Y, ω)` with `ω ≠ 0` such that `y, E, c, z, cz` have `Σ |f_{jμ}| s^j (1+|μ|)^k < ∞` for every `k` and are `C^∞`
+in `(u, θ)` for `|u| < s < ρ`, for every `s < ρ`. -/
 def SmoothSol (ρ : ℝ) [Fact (0 < ρ)] (e : ℝ) (x : EOdd ρ) : Prop :=
   ∃ (ω : ℝ) (Y : S ρ), ω ≠ 0 ∧ thetaX ρ (x : XP ρ) = (Y, (ω : ℂ)) ∧ ∀ s : ℝ, 0 < s → s < ρ →
     ∀ f ∈ ({Y, Efix ρ e (ω : ℂ) Y, cOf ρ (Efix ρ e (ω : ℂ) Y), Zof ρ (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y),
       Gof ρ (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y)} : Set (S ρ)),
-      ContDiffOn ℝ C∞ (fun q : ℝ × ℝ => (evT (q.1 : ℂ) q.2 f).re) {q : ℝ × ℝ | |q.1| < s}
+      (∀ k : ℕ, WFin s k f) ∧ ContDiffOn ℝ C∞ (fun q : ℝ × ℝ => (evT (q.1 : ℂ) q.2 f).re) {q : ℝ × ℝ | |q.1| < s}
 
 /-- **Every zero of a box branch is a smooth real solution.** -/
 theorem boxHypN_smooth {P : Set ℝ} {x₀ : ℝ → EOdd ρ} {X : ℝ → EOdd ρ →L[ℂ] EOdd ρ} {R Z C r : ℝ}

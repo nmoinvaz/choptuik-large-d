@@ -398,7 +398,7 @@ theorem smooth_realSolution_q {e : ℝ} (he : 0 ≤ e ∧ e < 1) {x : EOdd ρ} (
     ∃ (ω : ℝ) (Y : S ρ), ω ≠ 0 ∧ thetaX ρ (x : XP ρ) = (Y, (ω : ℂ)) ∧ ∀ s : ℝ, 0 < s → s < ρ →
       ∀ f ∈ ({Y, Efix ρ e (ω : ℂ) Y, cOf ρ (Efix ρ e (ω : ℂ) Y), Zof ρ (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y),
         Gof ρ (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y)} : Set (S ρ)),
-        ContDiffOn ℝ C∞ (fun q : ℝ × ℝ => (evT (q.1 : ℂ) q.2 f).re) {q : ℝ × ℝ | |q.1| < s} :=
+        (∀ k : ℕ, WFin s k f) ∧ ContDiffOn ℝ C∞ (fun q : ℝ × ℝ => (evT (q.1 : ℂ) q.2 f).re) {q : ℝ × ℝ | |q.1| < s} :=
   smooth_realSolution he.1 h hz fun ω Y hω hx => efixReg_of_contraction he hω (hq ω Y hω hx).1 (hq ω Y hω hx).2
 
 /-- **From the numbers of `FieldNumsAt` to the `q` of the zero**: if `Φ(E₁; Y) − E₁` is smaller than `(1 − q) ε₁`, the norms of `W, Z, P, E` are

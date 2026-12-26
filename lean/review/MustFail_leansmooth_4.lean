@@ -343,7 +343,7 @@ theorem wrong_smooth_realSolution_q {e : ℝ} (he : 0 ≤ e ∧ e < 1) {x : EOdd
           ‖Pof ρ e (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y)‖ ‖Efix ρ e (ω : ℂ) Y‖ 0 < 1) : ¬ (∃ (ω : ℝ) (Y : S ρ), ω ≠ 0 ∧ thetaX ρ (x : XP ρ) = (Y, (ω : ℂ)) ∧ ∀ s : ℝ, 0 < s → s < ρ →
       ∀ f ∈ ({Y, Efix ρ e (ω : ℂ) Y, cOf ρ (Efix ρ e (ω : ℂ) Y), Zof ρ (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y),
         Gof ρ (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y)} : Set (S ρ)),
-        ContDiffOn ℝ C∞ (fun q : ℝ × ℝ => (evT (q.1 : ℂ) q.2 f).re) {q : ℝ × ℝ | |q.1| < s}) :=
+        (∀ k : ℕ, WFin s k f) ∧ ContDiffOn ℝ C∞ (fun q : ℝ × ℝ => (evT (q.1 : ℂ) q.2 f).re) {q : ℝ × ℝ | |q.1| < s}) :=
   smooth_realSolution he.1 h hz fun ω Y hω hx => efixReg_of_contraction he hω (hq ω Y hω hx).1 (hq ω Y hω hx).2
 theorem wrong_zero_q_of_numbers {e : ℝ} (he : 0 ≤ e ∧ e < 1) {ω : ℝ} {Y E₁ : S ρ} {ε₁ K Wb Zb Pb Eb q : ℝ} (hε : 0 < ε₁) (hK : 1 ≤ K)
     (hq0 : 0 ≤ q) (hq : q < 1) (hqb : qb ρ e K Wb Zb Pb Eb ε₁ ≤ q) (hB : ‖Bop ρ 0 (ω : ℂ)‖ ≤ K / ρ)

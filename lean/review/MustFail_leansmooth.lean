@@ -363,7 +363,7 @@ theorem wrong_smooth_realSolution {e : ℝ} (he : 0 ≤ e) {x : EOdd ρ} (h : Re
     (hz : Fodd ρ e (parityPres e) x = 0) (hE : ∀ (ω : ℝ) (Y : S ρ), ω ≠ 0 → thetaX ρ (x : XP ρ) = (Y, (ω : ℂ)) → EfixReg e (ω : ℂ) Y) : ¬ (∃ (ω : ℝ) (Y : S ρ), ω ≠ 0 ∧ thetaX ρ (x : XP ρ) = (Y, (ω : ℂ)) ∧ ∀ s : ℝ, 0 < s → s < ρ →
       ∀ f ∈ ({Y, Efix ρ e (ω : ℂ) Y, cOf ρ (Efix ρ e (ω : ℂ) Y), Zof ρ (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y),
         Gof ρ (ω : ℂ) Y (Efix ρ e (ω : ℂ) Y)} : Set (S ρ)),
-        ContDiffOn ℝ C∞ (fun q : ℝ × ℝ => (evT (q.1 : ℂ) q.2 f).re) {q : ℝ × ℝ | |q.1| < s}) := by
+        (∀ k : ℕ, WFin s k f) ∧ ContDiffOn ℝ C∞ (fun q : ℝ × ℝ => (evT (q.1 : ℂ) q.2 f).re) {q : ℝ × ℝ | |q.1| < s}) := by
   obtain ⟨ω, Y, E, hω, hx, -⟩ := h
   refine ⟨ω, Y, hω, hx, fun s hs hsρ f hf => ?_⟩
   have hF1 : (Fmap ρ e (Y, (ω : ℂ))).1 = 0 := by
@@ -372,15 +372,16 @@ theorem wrong_smooth_realSolution {e : ℝ} (he : 0 ≤ e) {x : EOdd ρ} (h : Re
     rw [h1, map_zero, hx] at h2
     simpa using congrArg Prod.fst h2.symm
   have : Fact (0 < s) := ⟨hs⟩
-  refine contDiffOn_evT_re fun k => ?_
-  have hk := regFields_of_zero he hω hF1 (hE ω Y hω hx) hs hsρ k
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hf
-  rcases hf with rfl | rfl | rfl | rfl | rfl
-  exacts [hk.1, hk.2.1, hk.2.2.1, hk.2.2.2.1, hk.2.2.2.2]
+  have hall : ∀ k : ℕ, WFin s k f := fun k => by
+    have hk := regFields_of_zero he hω hF1 (hE ω Y hω hx) hs hsρ k
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hf
+    rcases hf with rfl | rfl | rfl | rfl | rfl
+    exacts [hk.1, hk.2.1, hk.2.2.1, hk.2.2.2.1, hk.2.2.2.2]
+  exact ⟨hall, contDiffOn_evT_re hall⟩
 theorem wrong_smooth_realSolution_inf {x : EOdd ρ} (h : RealSolution ρ 0 x) (hz : Fodd ρ 0 (parityPres 0) x = 0) : ¬ (∃ (ω : ℝ) (Y : S ρ), ω ≠ 0 ∧ thetaX ρ (x : XP ρ) = (Y, (ω : ℂ)) ∧ ∀ s : ℝ, 0 < s → s < ρ →
       ∀ f ∈ ({Y, Efix ρ 0 (ω : ℂ) Y, cOf ρ (Efix ρ 0 (ω : ℂ) Y), Zof ρ (ω : ℂ) Y (Efix ρ 0 (ω : ℂ) Y),
         Gof ρ (ω : ℂ) Y (Efix ρ 0 (ω : ℂ) Y)} : Set (S ρ)),
-        ContDiffOn ℝ C∞ (fun q : ℝ × ℝ => (evT (q.1 : ℂ) q.2 f).re) {q : ℝ × ℝ | |q.1| < s}) :=
+        (∀ k : ℕ, WFin s k f) ∧ ContDiffOn ℝ C∞ (fun q : ℝ × ℝ => (evT (q.1 : ℂ) q.2 f).re) {q : ℝ × ℝ | |q.1| < s}) :=
   smooth_realSolution le_rfl h hz (fun _ _ _ _ => efixReg_zero _ _)
 end Solution
 end DSS.NKAlgebra
