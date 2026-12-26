@@ -74,12 +74,12 @@
 <g><circle cx="299.8" cy="179.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 60: omega 12.35035, M 65</title></g>
 <g><circle cx="318.1" cy="171.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 65: omega 12.77902, M 65</title></g>
 <g><circle cx="336.4" cy="164.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 70: omega 13.19199, M 65</title></g>
-<g><circle cx="354.8" cy="156.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 75: omega 13.59093, M 73</title></g>
+<g><circle cx="354.8" cy="156.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 75: omega 13.59092, M 81</title></g>
 <g><circle cx="373.1" cy="150.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 80: omega 13.97709, M 81</title></g>
 <g><circle cx="391.4" cy="143.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 85: omega 14.35170, M 73</title></g>
 <g><circle cx="409.7" cy="136.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 90: omega 14.71571, M 81</title></g>
 <g><circle cx="428.0" cy="130.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 95: omega 15.07000, M 81</title></g>
-<g><circle cx="446.3" cy="124.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 100: omega 15.41531, M 81</title></g>
+<g><circle cx="446.3" cy="124.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 100: omega 15.41530, M 89</title></g>
 <g><circle cx="400.3" cy="328.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solved</title></g>
 <text x="410.3" y="332.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solved</text>
 <text x="524.0" y="74.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">2  Shape of the center over half a period</text>
@@ -614,12 +614,12 @@
 <g><circle cx="262.7" cy="576.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>zigzag 6, solution 60: +0.00973</title></g>
 <g><circle cx="285.6" cy="575.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>zigzag 6, solution 65: +0.01115</title></g>
 <g><circle cx="308.4" cy="574.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>zigzag 6, solution 70: +0.01255</title></g>
-<g><circle cx="331.2" cy="573.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>zigzag 6, solution 75: +0.01387</title></g>
+<g><circle cx="331.2" cy="573.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>zigzag 6, solution 75: +0.01388</title></g>
 <g><circle cx="354.1" cy="573.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>zigzag 6, solution 80: +0.01523</title></g>
 <g><circle cx="376.9" cy="572.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>zigzag 6, solution 85: +0.01654</title></g>
 <g><circle cx="399.8" cy="571.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>zigzag 6, solution 90: +0.01785</title></g>
 <g><circle cx="422.6" cy="571.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>zigzag 6, solution 95: +0.01911</title></g>
-<g><circle cx="445.4" cy="570.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>zigzag 6, solution 100: +0.02034</title></g>
+<g><circle cx="445.4" cy="570.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>zigzag 6, solution 100: +0.02035</title></g>
 <line x1="84.6" y1="579.7" x2="89.1" y2="579.3" stroke="#eb6834" stroke-width="1.5"/>
 <line x1="89.1" y1="579.3" x2="93.7" y2="579.0" stroke="#eb6834" stroke-width="1.5"/>
 <line x1="93.7" y1="579.0" x2="98.3" y2="578.6" stroke="#eb6834" stroke-width="1.5"/>
@@ -693,12 +693,12 @@
 <g><rect x="257.2" y="560.1" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>tail 6, solution 60: +0.02976</title></g>
 <g><rect x="280.1" y="558.6" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>tail 6, solution 65: +0.03262</title></g>
 <g><rect x="302.9" y="557.2" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>tail 6, solution 70: +0.03530</title></g>
-<g><rect x="325.7" y="556.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>tail 6, solution 75: +0.03777</title></g>
+<g><rect x="325.7" y="556.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>tail 6, solution 75: +0.03778</title></g>
 <g><rect x="348.6" y="554.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>tail 6, solution 80: +0.04015</title></g>
 <g><rect x="371.4" y="553.6" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>tail 6, solution 85: +0.04237</title></g>
 <g><rect x="394.3" y="552.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>tail 6, solution 90: +0.04448</title></g>
 <g><rect x="417.1" y="551.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>tail 6, solution 95: +0.04645</title></g>
-<g><rect x="439.9" y="550.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>tail 6, solution 100: +0.04830</title></g>
+<g><rect x="439.9" y="550.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>tail 6, solution 100: +0.04831</title></g>
 <line x1="84.6" y1="580.3" x2="89.1" y2="580.1" stroke="#1baf7a" stroke-width="1.5"/>
 <line x1="89.1" y1="580.1" x2="93.7" y2="579.9" stroke="#1baf7a" stroke-width="1.5"/>
 <line x1="93.7" y1="579.9" x2="98.3" y2="579.6" stroke="#1baf7a" stroke-width="1.5"/>
@@ -772,12 +772,12 @@
 <g><polygon points="262.7,562.9 269.2,569.4 262.7,575.9 256.2,569.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>quadratics 6, solution 60: +0.02249</title></g>
 <g><polygon points="285.6,561.5 292.1,568.0 285.6,574.5 279.1,568.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>quadratics 6, solution 65: +0.02510</title></g>
 <g><polygon points="308.4,560.2 314.9,566.7 308.4,573.2 301.9,566.7" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>quadratics 6, solution 70: +0.02763</title></g>
-<g><polygon points="331.2,559.0 337.7,565.5 331.2,572.0 324.7,565.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>quadratics 6, solution 75: +0.03001</title></g>
+<g><polygon points="331.2,559.0 337.7,565.5 331.2,572.0 324.7,565.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>quadratics 6, solution 75: +0.03002</title></g>
 <g><polygon points="354.1,557.8 360.6,564.3 354.1,570.8 347.6,564.3" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>quadratics 6, solution 80: +0.03237</title></g>
 <g><polygon points="376.9,556.6 383.4,563.1 376.9,569.6 370.4,563.1" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>quadratics 6, solution 85: +0.03463</title></g>
 <g><polygon points="399.8,555.4 406.3,561.9 399.8,568.4 393.3,561.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>quadratics 6, solution 90: +0.03682</title></g>
 <g><polygon points="422.6,554.4 429.1,560.9 422.6,567.4 416.1,560.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>quadratics 6, solution 95: +0.03893</title></g>
-<g><polygon points="445.4,553.3 451.9,559.8 445.4,566.3 438.9,559.8" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>quadratics 6, solution 100: +0.04096</title></g>
+<g><polygon points="445.4,553.3 451.9,559.8 445.4,566.3 438.9,559.8" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>quadratics 6, solution 100: +0.04097</title></g>
 <line x1="84.6" y1="581.4" x2="89.1" y2="581.6" stroke="#eda100" stroke-width="1.5"/>
 <line x1="89.1" y1="581.6" x2="93.7" y2="581.8" stroke="#eda100" stroke-width="1.5"/>
 <line x1="93.7" y1="581.8" x2="98.3" y2="582.1" stroke="#eda100" stroke-width="1.5"/>
@@ -808,8 +808,8 @@
 <line x1="207.9" y1="599.3" x2="212.5" y2="600.4" stroke="#eda100" stroke-width="1.5"/>
 <line x1="212.5" y1="600.4" x2="217.0" y2="601.5" stroke="#eda100" stroke-width="1.5"/>
 <line x1="217.0" y1="601.5" x2="239.9" y2="607.4" stroke="#eda100" stroke-width="1.5"/>
-<line x1="239.9" y1="607.4" x2="262.7" y2="613.8" stroke="#eda100" stroke-width="1.5"/>
-<line x1="262.7" y1="613.8" x2="285.6" y2="620.8" stroke="#eda100" stroke-width="1.5"/>
+<line x1="239.9" y1="607.4" x2="262.7" y2="613.9" stroke="#eda100" stroke-width="1.5"/>
+<line x1="262.7" y1="613.9" x2="285.6" y2="620.8" stroke="#eda100" stroke-width="1.5"/>
 <line x1="285.6" y1="620.8" x2="308.4" y2="628.2" stroke="#eda100" stroke-width="1.5"/>
 <line x1="308.4" y1="628.2" x2="331.2" y2="636.1" stroke="#eda100" stroke-width="1.5"/>
 <line x1="331.2" y1="636.1" x2="354.1" y2="644.4" stroke="#eda100" stroke-width="1.5"/>
@@ -848,15 +848,15 @@
 <g><polygon points="212.5,593.9 219.0,605.9 206.0,605.9" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>cubics 8, solution 49: -0.03743</title></g>
 <g><polygon points="217.0,595.0 223.5,607.0 210.5,607.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>cubics 8, solution 50: -0.03957</title></g>
 <g><polygon points="239.9,600.9 246.4,612.9 233.4,612.9" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>cubics 8, solution 55: -0.05101</title></g>
-<g><polygon points="262.7,607.3 269.2,619.3 256.2,619.3" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>cubics 8, solution 60: -0.06350</title></g>
+<g><polygon points="262.7,607.4 269.2,619.4 256.2,619.4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>cubics 8, solution 60: -0.06350</title></g>
 <g><polygon points="285.6,614.3 292.1,626.3 279.1,626.3" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>cubics 8, solution 65: -0.07696</title></g>
 <g><polygon points="308.4,621.7 314.9,633.7 301.9,633.7" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>cubics 8, solution 70: -0.09133</title></g>
-<g><polygon points="331.2,629.6 337.7,641.6 324.7,641.6" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>cubics 8, solution 75: -0.10660</title></g>
+<g><polygon points="331.2,629.6 337.7,641.6 324.7,641.6" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>cubics 8, solution 75: -0.10659</title></g>
 <g><polygon points="354.1,637.9 360.6,649.9 347.6,649.9" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>cubics 8, solution 80: -0.12258</title></g>
 <g><polygon points="376.9,646.6 383.4,658.6 370.4,658.6" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>cubics 8, solution 85: -0.13930</title></g>
 <g><polygon points="399.8,655.6 406.3,667.6 393.3,667.6" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>cubics 8, solution 90: -0.15668</title></g>
 <g><polygon points="422.6,664.9 429.1,676.9 416.1,676.9" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>cubics 8, solution 95: -0.17469</title></g>
-<g><polygon points="445.4,674.5 451.9,686.5 438.9,686.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>cubics 8, solution 100: -0.19330</title></g>
+<g><polygon points="445.4,674.5 451.9,686.5 438.9,686.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>cubics 8, solution 100: -0.19329</title></g>
 <g><circle cx="153.1" cy="466.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>zigzag 6</title></g>
 <text x="163.1" y="470.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">zigzag 6</text>
 <g><rect x="222.5" y="460.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>tail 6</title></g>
@@ -943,7 +943,7 @@
 <line x1="863.9" y1="660.5" x2="882.2" y2="662.9" stroke="#2a78d6" stroke-width="1.5"/>
 <line x1="882.2" y1="662.9" x2="900.5" y2="665.6" stroke="#2a78d6" stroke-width="1.5"/>
 <line x1="900.5" y1="665.6" x2="918.9" y2="667.5" stroke="#2a78d6" stroke-width="1.5"/>
-<line x1="918.9" y1="667.5" x2="937.2" y2="669.5" stroke="#2a78d6" stroke-width="1.5"/>
+<line x1="918.9" y1="667.5" x2="937.2" y2="669.4" stroke="#2a78d6" stroke-width="1.5"/>
 <g><circle cx="589.2" cy="498.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>from 2 to 3: +0.1658</title></g>
 <g><circle cx="592.8" cy="496.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>from 3 to 4: +0.1675</title></g>
 <g><circle cx="596.5" cy="504.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>from 4 to 5: +0.1614</title></g>
@@ -1001,8 +1001,8 @@
 <g><circle cx="882.2" cy="662.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>from 80 to 85: +0.0345</title></g>
 <g><circle cx="900.5" cy="665.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>from 85 to 90: +0.0323</title></g>
 <g><circle cx="918.9" cy="667.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>from 90 to 95: +0.0308</title></g>
-<g><circle cx="937.2" cy="669.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>from 95 to 100: +0.0292</title></g>
+<g><circle cx="937.2" cy="669.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>from 95 to 100: +0.0292</title></g>
 <text x="16.0" y="786.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Apple M5, 32 GB, macOS 27.0.1</text>
-<text x="16.0" y="772.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">States: ladder_newton.cpp, the convergent center series at D = ∞ (41 to 81 harmonics). Law: ladder_law.py, ladder_law_tail.py, notes/LADDER_LAW.md</text>
+<text x="16.0" y="772.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">States: ladder_newton.cpp, the convergent center series at D = ∞ (41 to 89 harmonics). Law: ladder_law.py, ladder_law_tail.py, notes/LADDER_LAW.md</text>
 <a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="786" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
 </svg>

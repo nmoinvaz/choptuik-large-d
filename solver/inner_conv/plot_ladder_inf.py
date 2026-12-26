@@ -59,7 +59,7 @@ def draw():
         26,
         "The echoing solutions at infinite dimension",
         "Dots are solved: 1 to 50, then every fifth to 100. The line is a forecast from solutions 15 to 50, fixed "
-        "before 51 was solved. The eight forms tried differ by less than the width of the line.",
+        "before 51 was solved.",
     )
     xm, ym = G.axes(
         svg,
