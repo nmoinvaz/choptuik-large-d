@@ -151,6 +151,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [STOKES_LINES.md](STOKES_LINES.md) | do the zeros of S₁ follow a two-endpoint law in the amplitude down to the physical one? (#357) |
 | [SUPERCRITICAL.md](SUPERCRITICAL.md) | The supercritical branch of Ecker, Ecker & Grumiller at large D |
 | [TAYLOR_DISCS.md](TAYLOR_DISCS.md) | Taylor discs along the real axis, and a series in √(D − 3) for the dip (#1233) |
+| [TEN_ALL_D.md](TEN_ALL_D.md) | Solutions 10 and 11 at every D from 56 up: a polynomial in 1/(D - 2) each (#1326) |
 | [THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md) | The third echoing solution below D 45 (#1326, #1328) |
 | [WALLS.md](WALLS.md) | Walls of the continuation in D |
 | [YANG_MILLS_AI.md](YANG_MILLS_AI.md) | Yang–Mills results made with AI, 2024–2026, and what they mean for this project |

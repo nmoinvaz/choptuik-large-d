@@ -420,10 +420,10 @@ The equations have more than one echoing solution (*numerical evidence*). The fi
 subject of the rest of this page: it has a single growing disturbance. Solutions 2, 3 and 4 have three, five and seven
 in the limit D = ∞.
 
-One polynomial in 1/(D − 2) gives the echo period of each of solutions 2 to 9 from D = 12, 16, 22, 46, 46, 56, 56 and 56
-up to infinity (`python3 hp/delta_nodes.py 5 1000`). Downward the second is solved to D = 3.00009,
-with preliminary points to 3.00005, the third to 7.6, the fourth to 9.5, the fifth to 20.72, the sixth to 15 and
-solutions 7 to 9 to 34, 37 and 40. The order of the periods changes between D = 44 and 82. Every point is in
+One polynomial in 1/(D − 2) gives the echo period of each of solutions 2 to 11: from D = 12, 16 and 22 for 2 to 4, from
+46 for 5 and 6 and from 56 for 7 to 11, up to infinity (`python3 hp/delta_nodes.py 5 1000`). Downward the second is
+solved to D = 3.00009, with preliminary points to 3.00005, the third to 7.6, the fourth to 9, the fifth to 20.72, the
+sixth to 14 and solutions 7 to 9 to 34. The order of the periods changes between D = 44 and 93. Every point is in
 [hp/data/solutions_all_D.csv](hp/data/solutions_all_D.csv).
 
 In the limit D = ∞, solutions 1 to 50 and every fifth from 55 to 100 are solved. Their periods fall to 0.4076

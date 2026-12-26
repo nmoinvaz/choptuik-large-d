@@ -92,8 +92,8 @@ xm, ym = G.axes(svg, 50, 14, 290, Hh, span, (1, 9.5), "D − 3", "echo period Δ
 for s in reversed([s for s in NAMES if len(sol[s]) > 1]): line(svg, [(xm(d - 3), ym(v)) for d, v in sol[s]], COL[s])
 pk = max(sol["2"], key=lambda t: t[1]); svg.text(xm(pk[0] - 3) + 24, ym(pk[1]) + 5, f"{VAL['Deltapeak']} at D = {VAL['Dpeak']}", 10.5, INK); svg.text(xm(1e-3), ym(7.85), "second", 11, COL["2"], anchor="end"); svg.text(xm(1e-3), ym(2.3), "first", 11, COL["1"], anchor="end")
 A, B = 418, 270
-xm, ym = G.axes(svg, A, 14, B, Hh, (-0.003, 0.03), (0.9, 2.3), "1/(D − 2)", "echo period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
-assert max(v for s in NAMES for d, v in sol[s] if 1 / (d - 2) <= 0.03) < 2.3, "the right panel ends below a point"
+xm, ym = G.axes(svg, A, 14, B, Hh, (-0.003, 0.03), (0.9, 2.4), "1/(D − 2)", "echo period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+assert max(v for s in NAMES for d, v in sol[s] if 1 / (d - 2) <= 0.03) < 2.4, "the right panel ends below a point"
 for s in reversed(NAMES):
     if s in inf: dot(svg, xm(0), ym(inf[s]), COL[s])
     if not sol[s]: continue
