@@ -116,3 +116,12 @@ limit 3e-7. Forecasts, before the results:
 
 - 64 points moved by 1e-5: back to within 1e-7 of 5.1152610929: 50%. Within 1e-6: 75%.
 - 96 points from the repaired start: within 2e-7 of 5.1152610929: 65%.
+
+## 2026-12-26 14:07 UTC, solution 4 at D 9: results, and a quad-double run
+
+- 64 points moved (Delta +1.8e-6): ended 9.2e-7 off, exit 0. The forecast for 1e-7 missed, the one for 1e-6 hit.
+- 96 points from my repaired start: the solve broke down in the first Jacobian (constraint 3.1e-4). Miss.
+- From the start of the fixed converter on 48 points: 4e-8 to 1.9e-7 above the series value, rows 1.5e-6, exit 1.
+
+Quad-double from that state, stages 1e-26, 1e-30, 1e-34, exact factors, at most 75 minutes. Forecast: rows fall below 1e-8 and Delta settles
+within 1e-6 of 5.115261042572: 30%. The more likely end is that the stage 1e-26 does not converge, as at D 10.
