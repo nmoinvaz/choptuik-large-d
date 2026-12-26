@@ -288,8 +288,10 @@ The 32-point value of solution 7 it rests on is 1.5×10⁻³ low.
 | 3 | five | at D = ∞, seven roots less the two gauge ones, in double-double on three blocks ([A_all_modes_second.md](../proof/A_all_modes_second.md)) |
 | 4 | seven | at D = ∞, by two programs ([A_all_modes_second.md](../proof/A_all_modes_second.md)) |
 | 5 | nine | at D = ∞, by two programs ([A_all_modes_second.md](../proof/A_all_modes_second.md)) |
+| 6 | eleven | at D = ∞, by two programs ([MODES_6_7.md](MODES_6_7.md)) |
+| 7 | thirteen | at D = ∞, by one program ([MODES_6_7.md](MODES_6_7.md)) |
 
-The counts are 1, 3, 5, 7 and 9 for solutions 1 to 5. Sources: SECOND_SOLUTION.md sections 3 and 5, and
+The counts are 1, 3, 5, 7, 9, 11 and 13 for solutions 1 to 7. Sources: SECOND_SOLUTION.md sections 3 and 5, and
 [GAMMA.md](../GAMMA.md), "The count at the second zero". With three growing modes the second solution should not be the
 threshold of a one-parameter family.
 

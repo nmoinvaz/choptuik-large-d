@@ -100,7 +100,8 @@ constant vector, so they map to zero. The shift of t, λ = 1, comes from the fre
 ## 3. Tensor-type gravitational waves on the higher solutions
 
 A tensor mode of angular number l ≥ 2 has the rate λ − 2 − l. The spherical rates are those of
-`data/modes_by_solution.csv`; the last column is for l = 2, the slowest to decay.
+`solver/inner_conv/data/modes_by_solution.csv` and, for solutions 6 and 7, `mode_field.csv` beside it; the last column
+is for l = 2, the slowest to decay.
 
 | solution | fastest spherical rate | its test field | gravitational wave, l = 2 |
 |---|---|---|---|
@@ -109,14 +110,16 @@ A tensor mode of angular number l ≥ 2 has the rate λ − 2 − l. The spheric
 | 3 | 2.7578 | 0.7578 | −1.2422 |
 | 4 | 3.2904 | 1.2904 | −0.7096 |
 | 5 | 3.8145 | 1.8145 | −0.1855 |
+| 6 | 4.3319 | 2.3319 | 0.3319 |
+| 7 | 4.8439 | 2.8439 | 0.8439 |
 
 - **Solution 1** (*certified*, from the count of its spherical modes in [A_all_modes.md](A_all_modes.md)).
   Those right of −0.1 are 0, 1 and 2, none right of 2. So at D = ∞ no wave of angular number l has a rate right of −l.
 - **Solutions 1 to 5** (*numerical evidence*): every tensor-type wave with l ≥ 2 decays at D = ∞. Waves of vector type
   and of scalar type were not studied.
-- **Forecast for solution 6**, written before its modes are known: the fastest rates rise by 0.551, 0.533 and 0.524, so
-  solution 6 should have one near 4.33. The wave with l = 2 would then grow, at a rate near 0.33. A fastest rate below
-  4 breaks the forecast.
+- **Solutions 6 and 7** (*numerical evidence*, [MODES_6_7.md](../notes/MODES_6_7.md)): a tensor-type wave with l = 2
+  grows. The forecast, written before the modes were computed, was a fastest rate near 4.33 for solution 6 and a wave
+  growing at a rate near 0.33. The values are 4.3319 and 0.3319.
 
 ## 4. What is not shown
 
@@ -125,7 +128,7 @@ A tensor mode of angular number l ≥ 2 has the rate λ − 2 − l. The spheric
   6).
 - The proposition is about modes on the series' own domain. That every smooth mode is among them is
   [A_all_modes_disc.md](A_all_modes_disc.md)'s result for the spherical modes of solution 1.
-- Whether the count 1, 3, 5, 7, 9 follows from the heat equation is open. It is now a question about one linear
+- Whether the count 1, 3, 5, 7, 9, 11, 13 follows from the heat equation is open. It is now a question about one linear
   equation.
 
 ## 5. Checks (from `solver/inner_conv`)

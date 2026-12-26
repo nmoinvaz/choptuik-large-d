@@ -141,7 +141,15 @@ differences of the top pair's real part and of the gap are continued with their 
 The gap reaches 0 between solutions 5 and 6: the top pair sits at Im λ = ω, where it meets its conjugate (mod 2iω).
 It then persists as a pair or becomes two real-class eigenvalues at Im = ω; both give 11 growing modes if their real
 parts stay above −2. The forecast fails if the top spherical rate of solution 6 is below 4.2 or above 4.45, or if the
-count at k = 6 is not 11. Not done: solutions 4 to 7 need double-double, which the program lacks.
+count at k = 6 is not 11.
+
+**Score: it held** ([MODES_6_7.md](MODES_6_7.md)). Rates are the same mod 2iω, so Im 5.422 and 6.444 stand for 5.323 and
+4.782.
+
+| k | top spherical rate, forecast | found | growing modes |
+|---|---|---|---|
+| 6 | 4.33 ± 5.323 i | 4.3319 ± 5.3225 i | 11, as forecast |
+| 7 | 4.84 ± 4.782 i | 4.8439 ± 4.7806 i | 13 |
 
 ## 7. Checks (from `solver/inner_conv`; commands and states in the program's docstring)
 

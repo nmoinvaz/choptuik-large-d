@@ -84,6 +84,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [LOW_D_SONIC.md](LOW_D_SONIC.md) | getting the low-D solution below the sonic closing (#997, experiment (b)) |
 | [LOW_D_SPEEDUP.md](LOW_D_SPEEDUP.md) | Faster low-D points: two analyses and their synthesis (2026-11-04) |
 | [MIXED_PRECISION.md](MIXED_PRECISION.md) | Mixed-precision Newton for the double-double solver (`hp/`) |
+| [MODES_6_7.md](MODES_6_7.md) | Growing modes of echoing solutions 6 and 7 at D = ∞, counted on a test field (#1330) |
 | [MODE_COUNT.md](MODE_COUNT.md) | Mode count: how many unstable modes does the DSS solution have? |
 | [MODE_HORIZON.md](MODE_HORIZON.md) | The mode determinant near D 3: where its sign is lost, and a matched determinant (#1083) |
 | [MODE_ZEROS.md](MODE_ZEROS.md) | do zeros of the test field's modes explain the count 2k − 1? (#1330, #361 P13) |

@@ -11,7 +11,7 @@ to 5. Vector-type and scalar-type waves were not studied.
 ## Method
 
 A spherical mode of rate L is a mode of a massless test field on the same solution with rate λ = L − 2, except L = 1, 2
-(*proved* in [A_all_modes_shift.md](../proof/A_all_modes_shift.md), unread by a second person). No metric is perturbed.
+(*proved* in [A_all_modes_shift.md](../proof/A_all_modes_shift.md)). No metric is perturbed.
 
 [mode_field.py](../solver/inner_conv/mode_field.py) writes the test field's equation in v = u/(u + a):
 
@@ -80,8 +80,9 @@ theorem. At (J, M) = (115, 21) it counts winding 13 on −0.1 < Re L < 20, so 11
 
 ## What is not shown
 
-The counts are float64 results at two sizes of the block, not certified. They rest on the shift theorem, whose proof
-is unread by a second person. Nothing here holds at finite D; 2n − 1 for every n is a *conjecture*.
+The counts are float64 results at two sizes of the block, not certified, and not reviewed. They rest on the shift
+theorem, whose proof has not been read by a second person. Solution 7 has no second program. Nothing here holds at
+finite D; 2n − 1 for every n is a *conjecture*.
 
 ## Reproducing
 
