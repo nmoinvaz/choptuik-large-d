@@ -153,6 +153,10 @@ The present math paper has its own numbers.
 | `DSS/NKBindCol.lean`, `NKBindRes.lean`, `NKBindContr.lean` | `near_col`, `omega_col`, `B_F`, `tau_F`, `res_col`, `contr_box` | 89 | same |
 | `DSS/NKBindOne.lean`, `NKBindNums.lean`, `NKBindBox.lean`, `NKBindJoin.lean` | `boxHypL_branch_smooth`, `BoxNumbers.Check`, `nodeNums_of_bd`, `box_certificate`, `box_join` | 90 | same |
 | `DSS/NKHypGrow.lean` | `grow_pairs`, `grow_bounds`, `grow_real`, `nodeBd_of_numbers`, `nodeNums_of_node`, `cell_key`, `flds_of_nodes`, `hF_of_nodes`, `hXAcol_of_nodes`, `cnums_ellipse`, `hnum_ellipse`, `box_certificate_nodes` | 94, 95, 96 | propext, Classical.choice, Quot.sound |
+| `DSS/NKHypCheck.lean`, `DSS/NKHypDE.lean` | `dE_bound`, `dE_node`, `dE_ell`, `nodeOK_of_ok2`, `nodeSigOK_of_ok2`, `ellData_of_data2`, `hEball_of_data2` | 100, 103 | propext, Classical.choice, Quot.sound |
+| `DSS/NKHypParity.lean` | `hXA_odd`, `hXAd_odd`, `box_certificate2` | 101 | propext, Classical.choice, Quot.sound |
+| `DSS/NKHypCurv.lean` | `second_diff_cauchy`, `hXA_odd_c`, `reach_at`, `hcurv_of_nodes` | 102 | propext, Classical.choice, Quot.sound |
+| `DSS/NKHypNodes2.lean` | `box_certificate_nodes2` | 103 | propext, Classical.choice, Quot.sound |
 
 The #1130 files state each identity in jet variables (each partial derivative at the point an independent number, the
 equations and their differential consequences hypotheses) and prove each hand-written derivative to be the true one.
@@ -463,3 +467,10 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && lake env lean review/MustFail_leanhyp_2.lean            # #1329: must fail (52 errors; 43 wrong_ copies)
     cd lean && python3 review/make_mustfail_leanhyp.py --check         # #1329: the files are what the sources give (exit 0)
     cd lean && python3 review/check_leanhyp.py [--data=DIR]            # #1329: grow against nk_point.grow, G, weakk, dE, step, xa, colsum, ellipse, hop, bder, tt, qB (exit 0; --mutate=NAME each exit 1)
+    cd lean && lake env lean review/Axioms_leancurv.lean                # #1329 rows 100-103: propext, Classical.choice, Quot.sound (60 theorems)
+    cd lean && lake env lean review/MustFail_leancurv.lean              # #1329: must fail (28 errors; 25 wrong_ copies)
+    cd lean && lake env lean review/MustFail_leancurv_2.lean            # #1329: must fail (26 errors; 25 wrong_ copies)
+    cd lean && lake env lean review/MustFail_leancurv_3.lean            # #1329: must fail (13 errors; 10 wrong_ copies)
+    cd lean && python3 review/make_mustfail_leancurv.py --check         # #1329: the files are what the sources give (exit 0)
+    cd lean && python3 review/make_nkhypparity.py --check               # #1329: the generated copies of NKHypParity are what NKHypGrow and NKBindBox give (exit 0)
+    cd lean && python3 review/check_leancurv.py [--data DIR]            # #1329: eta, dE_bound, prog, odd, ball, qbT, cauchy, prog_curv, data (exit 0; --mutate=NAME each exit 1)
