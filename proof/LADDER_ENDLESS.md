@@ -1,7 +1,8 @@
 # Does the list of echoing solutions end? (#1326)
 
 **Verdict.** For the complex scalar field at D = ∞ the list does not end. There are infinitely many smooth solutions
-with one rotating phase, with frequencies above any bound (Theorem 1). The proof is by hand, with six numerical
+with one rotating phase, with frequencies above any bound (Theorem 1). The bound on how fast the list grows is for the
+sum of the indices of the zeros of D, not for the number of solutions. The proof is by hand, with six numerical
 constants certified in ball arithmetic. It has not been reviewed yet. For the real field nothing is proved.
 
 | step | what it says | status |
@@ -11,7 +12,7 @@ constants certified in ball arithmetic. It has not been reviewed yet. For the re
 | A2 | size and argument of D near one ξ = R | proved (section 5) |
 | A3 | an upper bound for \|D\| for complex ξ, uniform also near ξ = 0 | proved (section 4) |
 | A4 | what that bound is | proved, constants certified (section 3) |
-| count | A0 to A4 give infinitely many zeros | proved (section 2) |
+| count | A0 to A4 give a zero of D above every ω | proved (section 2) |
 
 **Whose problem.** A complex field $`\Phi=|t|^{-i\omega}f`$ whose phase rotates at one frequency is the ansatz of
 Hirschmann and Eardley (gr-qc/9412066, known to us by its abstract; gr-qc/9506078 v3, Secs. VI and VII read), here at
@@ -150,9 +151,15 @@ take ω₁ ≥ ω₀ and Ω > ω₁ of this kind, ω₁ as large as we like.
 Every isolated zero has a finite index. As c > 0, I(Ω) → ∞, so there is a zero above every ω₁. Different (ξ, ω) are
 different solutions. ∎
 
-**Theorem 1.** *The complex field has infinitely many smooth solutions with one rotating phase at D =
-∞, with 0 < x < 2.1 ω² and with ω above any bound. If N(Ω) counts those with ω ≤ Ω with their index, and there are
-finitely many below every Ω, then lim inf N(Ω)/Ω² ≥ 0.051.*
+**Theorem 1.** *(a) Above every ω there is a zero of D with 0 < ξ < 2.1. So the complex field has infinitely many
+smooth solutions with one rotating phase at D = ∞, with 0 < x < 2.1 ω². (b) Let N(Ω) be the sum of the indices of the
+zeros of D in 0 < ξ < 2.1, ω ≤ Ω. If they are finitely many for every Ω, then lim inf N(Ω)/Ω² ≥ 0.051.*
+
+**Remark on the index (proved).** D is analytic in ξ but not in ξ + iω, so an index can have either sign, and N(Ω) is
+not a number of solutions. But *the index of an isolated zero (ξ₀, ω₀) is at most the multiplicity m of ξ₀ as a zero of
+D(·, ω₀)*. For ω near ω₀ a small disc about ξ₀ holds m zeros of D(·, ω). As in item 1, now with a lower half circle in
+the place of κ, the index is the number of them below the axis just after ω₀, less the number just before. ∎ So the
+solutions with ω ≤ Ω, *each counted m times*, are at least (0.051 − o(1))Ω². That m = 1 is not proved.
 
 **In terms of crossings.** Item 1 at Ω and at ω₁ and item 2 together say R₊ − L = M(Ω) − M(ω₁): R₊ zeros come in
 through ξ > 0, L leave through κ. The proof never counts L alone. It uses M(Ω) ≥ 0 only, and M(ω₁) is a constant.
@@ -450,9 +457,9 @@ had the wrong sign. A turn lost on an edge that two faces share cancels in the b
 range from 0.3, is now sampled until halving all steps changes nothing.
 
 **The zeros** (`data/ladder_endless_zeros.csv`). The first is x = 7.97664, ω = 3.97897; the 30th x = 151.745, ω =
-10.7274. Below ω = 5, 6, 8 and 10 there are 3, 5, 13 and 25. So N/ω² is 0.12, 0.14, 0.20 and 0.25 there, against the
-proved lower limit 0.051. A second method (`solver/matter/css_inner.py`: matching the two continuations) gives zeros 1
-to 3 too.
+10.7274. Below ω = 5, 6, 8 and 10 there are 3, 5, 13 and 25. All 30 have index +1. So N/ω², the sum of the indices of
+the solved zeros over ω², is 0.12, 0.14, 0.20 and 0.25 there, against 0.051, the proved lower limit for the sum of all
+indices. A second method (`solver/matter/css_inner.py`: matching the two continuations) gives zeros 1 to 3 too.
 
 **Forecasts of counts, written before the counts** (`counts`). Zeros of D(·, ω) at ω = 16 with Im e above a mark. Above
 1.0: forecast 7, counted 7. Above 1.6: forecast 3, counted 4, a miss by one; the zero in question was forecast at
@@ -477,8 +484,8 @@ In order of difficulty, the hardest first.
    slow flow of section 3 has one harmonic. Higher ones change V, so the new V would have to be found first.
 2. **Finite D.** Theorem 1 is about D = ∞ only. At finite D nothing follows without a bound that is uniform in the
    solution.
-3. **How many.** The theorem does not say that N(Ω)/Ω² has a limit, that every zero has index +1 (all 30 solved have),
-   or that the zeros are simple.
+3. **How many.** The theorem bounds the sum of the indices. It does not say that this sum over Ω² has a limit, that
+   every index is +1 (all 30 solved are), or that the zeros in ξ are simple.
 4. **Large S.** *Smooth* is the rule at S = 0 only. How a solution goes on for large S is not studied here.
 
 *Quoted, not proved here:* the compactness theorem of step 1, Jensen's formula and the argument principle. *Trusted
