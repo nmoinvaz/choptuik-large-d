@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 02:54 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 70. Neither
+**State, 2026-12-26 03:01 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 70. Neither
 of its two versions, as fitted, is exact.**
 
 - **Solved:** 1 to 70, with none left out by the count of the turns of the phase. From 21 on the last step in M moves ω
@@ -707,8 +707,15 @@ been solved at M 57 before this was written, so it does not count.
 | 100 | zigzag | 9.9449 | 9.8945 | 9.9197 | not solved |
 | 100 | tail | 8.2550 | 8.2135 | 8.2342 | not solved |
 
-This tests the cubic and not 𝒦(ℓ) itself: a free function of ℓ can follow any single curve. A test without that gap
-needs two states with the same ℓ at different ω, off the list. It was not run.
+This tests the cubic and not 𝒦(ℓ) itself: a free function of ℓ can follow any single curve.
+
+*A test off the list, written at 03:02 UTC before it was run.* At fixed ω and k far below the solution's, the source at
+−S₀ leads. Then ln|g/tail| less the size condition is ln 𝒦, read at small S. It is measured at ω = 4, 5 and 6 for k from
+0.05 down to 0.012, so ℓ reaches from 5.1 past the 6.8 of solution 100. Step 4 allows ln 𝒦 = p ln ω + f(ℓ) with one
+number p. It is refuted if the distance between the curves of two ω changes with ℓ by more than 0.5 and by more than
+twice the change from J 160 to 240. If it holds, f(ℓ) can be compared with the cubic.
+
+(The runs have not been made yet.)
 
 *Status:* the slopes are numerical evidence, their cause is a conjecture.
 
