@@ -604,7 +604,7 @@ int main(int argc, char** argv) {
             printf("g %.15e %.15e\n", dbl(g[0]), dbl(g[1]));
         }
         if (!(big < 1e60)) break;
-        if (big < 1e-18) {
+        if (std::max(big, fabs(sw)) < 1e-18) {
             rc = 0;
             break;
         }

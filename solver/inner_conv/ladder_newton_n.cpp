@@ -891,7 +891,7 @@ int main(int argc, char** argv) {
         }
         if (!(big < 1e60)) break;
         // only a step that was taken counts: an estimate from the last two misses errors in rows of large gain
-        if (lam == 1 && big < 1e-12) {
+        if (lam == 1 && std::max(big, fabs(dbl(sw))) < 1e-12) {
             rc = 0;
             break;
         }
