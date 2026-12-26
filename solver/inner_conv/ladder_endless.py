@@ -12,6 +12,8 @@ Phi = (-t)^(-i omega) f(S), c^2 = C(S), S = omega^2 s/t^2, Phi_s = Phi_ll, c_s =
     slow                slow solutions of (4.1), away from the tip and near it
     flux                the crossings of the counting step as whole numbers
     counts              the scores of the forecasts of counts at omega 10 and 16
+    ratio               the ratio p of Lemma 10 on its way from the tip to S = 0+
+    height              the height V of section 3 from its definition, and Lemma 3, on a grid
     geometry [c1 .. c6] the constants C1 to C6 of section 3 in ball arithmetic (python-flint), about 5 minutes
     tip-forecast        forecast of the tip test from the limit problem: data/ladder_endless_tip_forecast.csv
     tip-converge        the solved values at four tolerances and three starts, no forecast read: ..._tip_converge.csv
@@ -19,7 +21,8 @@ Phi = (-t)^(-i omega) f(S), c^2 = C(S), S = omega^2 s/t^2, Phi_s = Phi_ll, c_s =
     derived-converge    the forecast's own convergence in its start
     fresh-forecast      forecasts of two points not looked at before: ..._tip_fresh_forecast.csv
     fresh               their runs, one each: ..._tip_fresh.csv
-Each check exits 1 when it fails.  --mutate=COMMAND breaks that check's input (c1 to c6 for geometry); --mutate=s (tip,
+Each check exits 1 when it fails.  --mutate=COMMAND breaks that check's input (c1 to c6 for geometry);
+--mutate=circles (height) changes the phase, so that Lemma 3 must fail; --mutate=s (tip,
 fresh) drops the terms odd in i omega from the limit problem.
 """
 
@@ -479,6 +482,90 @@ def turns(args):
         P = sorted(P + [(t, val(t)) for t in ((a[0] + b[0]) / 2 for a, b in zip(P, P[1:]))], key=lambda p: p[0])
 
 
+def ratio():
+    """p = dv/du of Lemma 10 from |tau| = 30 near the tip to 0+, along the circle about e: p_tau = 4 i r0 p + G0 (1 - p^2)"""
+    from scipy.special import exp1 as E
+
+    bad, sign = 0, -1 if MUT == "ratio" else 1
+    for xi in (2.1, 2.0, 2.1 - 0.05j):
+        e, ends = complex(E(complex(xi))), []
+        turn = lambda c: abs(e) * np.exp(1j * (np.angle(e) + c))  # t - e
+        for w in (20, 80, 320, 1280, 5120):
+            c0 = -np.pi + 1e-7
+            t = e + turn(c0)
+            N = -np.log(t) - np.log(1 - np.log(abs(t)))
+            for _ in range(60):
+                d = (E(N) - t) * N * np.exp(N)
+                N += d * min(1, 0.5 * abs(N) / (abs(d) + 1e-300))
+            slow = lambda c, y: [-y[0] * np.exp(y[0]) * 1j * turn(c), w * w * np.exp(-y[0]) * 1j / 2 / turn(c)]
+            s = solve_ivp(slow, (c0, 0), [N, w * w * E(2 * N) / 2 / turn(c0) ** 2], rtol=1e-10, atol=1e-14, dense_output=True).sol
+            start = brentq(lambda c: abs(s(c)[1]) - 30, c0, -1e-3)
+            f = lambda c, y: -2 * w * sign * y + s(c)[0] * np.exp(s(c)[0]) * 1j * turn(c) / 2 * (1 - y**2)
+            p = solve_ivp(f, (start, 0), [1 + 0j], method="BDF", rtol=1e-7, atol=1e-10).y[0]
+            ends.append((abs(p).max(), w * abs(p[-1])))
+        a = np.array(ends)
+        ok = a[:, 0].max() < 2 and np.ptp(a[:, 1]) < 0.01 * a[0, 1]
+        bad += not ok
+        print("xi", xi, "omega 20 to 5120: largest |p|", a[:, 0].round(4), "omega |p| at 0+", a[:, 1].round(4), "OK" if ok else "BAD")
+    return bad > 0
+
+
+def height():
+    """V - Re P from its definition, without C1 to C6: the lowest pass of Re psi from the S > 0 side of the pole to the
+    edge of Delta, on a polar grid about e, against max(0, Re H(e)); and the extremes of Re psi on each circle (Lemma 3)"""
+    from heapq import heappop, heappush
+
+    from scipy.special import exp1 as E
+
+    n, m, far, bad = 700, 2400, 100.0, 0
+    for e in (0.0426 + 0j, 0.04 + 0.7j, 0.1 + 0.6j, 0.2 + 0.4j, 0.313 + 0.6j, 0.45 + 0.5j, 0.72 + 0.6j, 0.8 + 1.1j, 1.5 + 1j):
+        rho, chi = np.geomspace(3e-3, far, n), np.angle(e) + np.linspace(-np.pi, np.pi, 2 * m + 1)
+        i0, T, N = np.argmin(abs(chi)), e + rho[:, None] * np.exp(1j * chi), np.empty((n, 2 * m + 1), complex)
+
+        def invert(t, N):
+            t = np.where(t.real > 0, t - 2j * np.pi * np.round(t.imag / 2 / np.pi), t)
+            for _ in range(12):
+                d = (E(N) - t) * N * np.exp(N)
+                N = N + d * np.minimum(1, 0.4 * abs(N) / (abs(d) + 1e-300))
+                N = np.minimum(N.real, 40) + 1j * N.imag
+            return N
+
+        N[:, i0] = invert(T[:, i0], np.exp(-T[:, i0] - np.euler_gamma))
+        for i in range(i0 + 1, 2 * m + 1):
+            N[:, i] = invert(T[:, i], N[:, i - 1])
+        for i in range(i0 - 1, -1, -1):
+            N[:, i] = invert(T[:, i], N[:, i + 1])
+        nn, c = np.exp(-N * (3 if MUT == "circles" else 1)), np.exp(1j * chi[i0])
+        f, tail = (1 - nn[:, i0]) / (2 * rho * c), np.zeros(n, complex)
+        tail[:-1] = np.cumsum(((f[1:] + f[:-1]) / 2 * np.diff(np.log(rho)))[::-1])[::-1]
+        g = 1j * nn * np.exp(-1j * chi) / (2 * rho[:, None])
+        s = np.concatenate([np.zeros((n, 1)), np.cumsum((g[:, 1:] + g[:, :-1]) / 2 * np.diff(chi), axis=1)], axis=1)
+        P = (s - s[:, i0 : i0 + 1] + (tail - 1 / (2 * rho * c))[:, None]).real  # Re psi - Re psi(oo)
+        inside = (T.real > 0) | (abs(T - e) < DISC if e.real < 1 else False)
+        assert np.isfinite(P[inside]).all()
+        rises = np.diff(P[rho < (DISC if e.real < 1 else e.real)], axis=1) > 0
+        shape = [(int((~r[:-1] & r[1:]).sum()), int((r[:-1] & ~r[1:]).sum())) for r in rises]
+        circles = all(v == (1, 0) or (v == (1, 1) and p < abs(e)) for v, p in zip(shape, rho))
+        best, q, found = np.full(P.shape, np.inf), [(P[0, i0], 0, i0)], None
+        best[0, i0] = P[0, i0]
+        while found is None:
+            l, a, b = heappop(q)
+            for x, y in ((a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1)):
+                if x == n or l >= -1 / (2 * far):
+                    found = 0.0, "infinity"
+                elif y < 0 or y > 2 * m or not inside[max(x, 0), y]:
+                    found = -l, f"t = {T[a, b]:.3f}"
+                elif x >= 0 and max(l, P[x, y]) < best[x, y]:
+                    best[x, y] = max(l, P[x, y])
+                    heappush(q, (best[x, y], x, y))
+        p = np.exp(0.6j)
+        ReH = quad(lambda u: (p * np.exp(u - np.exp(u) * p) / (E(np.exp(u) * p) - e) / 2).real, -30, np.log(45), limit=400)[0]
+        ok = abs(found[0] - (0 if MUT == "height" else max(0, ReH))) < 1 / (2 * far) + 0.001 and circles
+        bad += not ok
+        print(f"e {e:.4g}: V - Re P = {found[0]:.5f}, edge first at {found[1]}, Re H = {ReH:.5f}, circles {circles}", "OK" if ok else "BAD", flush=True)
+    return bad > 0
+
+
 def counts():
     """the scores of the count forecasts: the mean number of zeros with Im e above a mark, from the forecast's own list
 
@@ -762,7 +849,7 @@ def geometry():
 
 if __name__ == "__main__":
     cmd = [a for a in sys.argv[1:] if not a.startswith("--")]
-    todo = {"tip-forecast": tip_forecast, "tip-converge": tip_converge, "tip": tip, "fresh-forecast": fresh_forecast, "fresh": fresh, "derived-converge": derived_converge, "geometry": geometry, "derive": derive, "amplitude": amplitude, "zeros": zeros, "region": region, "transport": transport, "slow": slow, "flux": flux, "counts": counts}
+    todo = {"tip-forecast": tip_forecast, "tip-converge": tip_converge, "tip": tip, "fresh-forecast": fresh_forecast, "fresh": fresh, "derived-converge": derived_converge, "geometry": geometry, "derive": derive, "amplitude": amplitude, "zeros": zeros, "region": region, "transport": transport, "slow": slow, "flux": flux, "counts": counts, "height": height, "ratio": ratio}
     if not cmd or cmd[0] not in todo:
         sys.exit(__doc__)
     sys.exit(int(bool(todo[cmd[0]]())))

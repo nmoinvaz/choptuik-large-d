@@ -437,9 +437,11 @@ it fails, and each control (`--mutate=NAME`) fails and exits 1. The solved numbe
 | `amplitude` | A1's closed form at ω 2 and 4; A0(c) at ξ = 0.5 | to 6×10⁻¹⁹ and 10⁻⁵⁷ | D\* = +conjugate |
 | `slow` | Lemma 5 for ω 20 to 160: ω²\|ν\|, ω²\|γ\| after a half circle; Lemma 8: \|τ\| times each deviation | constant to 6×10⁻⁴; at most 1.06 | r₀ with the wrong sign: 126 |
 | `region` | A3 at four complex ξ, ω 4 to 10: (ln\|D\| − ω²V)/ω must not grow | 1.63 to 3.01 at ω 10, and flat from 8 on | the other branch for V |
+| `ratio` | Lemma 10's ratio p from \|τ\| = 30 to 0⁺ at ξ = 2, 2.1 and 2.1 − 0.05i, ω 20 to 5120 | \|p\| ≤ 1 on the way; ω\|p\| = 0.0843, 0.0856, 0.0856 at the end, the same at every ω | S around 0 the other way: \|p\| up to 6×10⁴ |
 | `transport` | Lemma 10 at ξ = 2.1, ω 3 to 10: what is left of ln D | real part grows by 2.8 to 2.7 per unit of ln ω; argument settles at 0.62 turns | Q₊ for Q₋ |
 | `zeros` | the 30 stored zeros by one Newton step of a second program (`--n=30` for all) | the first 8 within 4×10⁻¹³, index +1 | ω moved by 10⁻⁴ |
 | `flux` | the crossings of step 5 as whole numbers, \|x\| < 40, arg x from −20° to 0, counted from ω = 0.3 to 5.9 | 5 stored zeros in through x > 0, 1 out through the ray, 0 through the arc; N = 4 at 5.9, 0 at 0.3: 5 − 1 = 4 | one stored zero left out: 4 − 1 against 4, fails |
+| `height` | A4 at nine e from its definition, without C1 to C6: the lowest pass of Re ψ to the edge of Δ on a grid, against max(0, Re H); Lemma 3 on each circle | within 2×10⁻⁴ where Re H > 0, and there the pass is at T₀; infinity elsewhere; all circles as in Lemma 3 | T₀ left out; "circles": n³ for n |
 | `geometry` | C1 to C6 | section 3 | c1 to c6 |
 | `tip`, `fresh` | the size of the jump at the tip against the limit problem | below | the terms odd in iω left out |
 
@@ -481,5 +483,5 @@ In order of difficulty, the hardest first.
 
 *Quoted, not proved here:* the compactness theorem of step 1, Jensen's formula and the argument principle. *Trusted
 code:* `geometry` with python-flint 0.9.0 (Arb), one implementation; a float64 recomputation of C4 to C6 by separate
-code agrees. *Where to look first for an error:* Lemma 3, Lemma 7 and the first part of Lemma 10. `region`, `slow` and
-`transport` test what these lemmas give, not their proofs.
+code agrees. *Where to look first for an error:* Lemma 3, Lemma 7 and the first part of Lemma 10. `height`, `ratio`,
+`region`, `slow` and `transport` test what these lemmas give, not their proofs.
