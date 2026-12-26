@@ -32,7 +32,6 @@ import time
 HEAD = ["solution", "D", "Delta", "form", "M", "J", "a", "error", "J_step", "constraint", "seconds"]
 SIZES = [32, 48, 64, 96, 128, 192, 256]
 NODES = "0.07,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9"
-WEAK = {32: 120, 48: 170, 64: 230, 96: 340, 128: 450, 192: 660, 256: 880}
 LAST = re.compile(r"^SOLVED.*? D ([0-9.]+) Delta ([0-9.]+) M (\d+); constraint ([0-9.e+-]+), top quarter of harmonics ([0-9.e+-]+)", re.M)
 
 
@@ -52,13 +51,13 @@ def newton(kw, start, dst, M, tag=""):
     """rtshoot newton from start; dst exists afterwards only if it solved"""
     log = dst[:-4] + ".log"
     noise = kw.get("noise", "1e-12,1e-16,1e-19,1e-22")
-    code, text, sec = run([kw["exe"], "newton", start, dst + ".new", "--kc=120", "--ks=240", f"--weak={WEAK[M]}", "--iter=5", f"--noise={noise}", "--tau_c=1e-9", "--pass=1e-8", "--tol=1e-8",
+    code, text, sec = run([kw["exe"], "newton", start, dst + ".new", "--kc=120", "--ks=240", f"--weak={2 * M + 32}", "--fast=1", "--iter=5", f"--noise={noise}", "--tau_c=1e-9", "--pass=1e-8", "--tol=1e-8",
                            "--accept=3e-7"], log, kw["threads"])
     m = LAST.search(text)
     err = re.search(r"Delta's error by the rows ([0-9.e+-]+)", text)
-    first = re.search(r"jacobian 0: .*?Delta ([0-9.]+)", text)
+    first = re.search(r"^  start Delta ([0-9.]+)|jacobian 0: .*?Delta ([0-9.]+)", text, re.M)
     rec = dict(M=M, exit=code, seconds=round(sec, 1), jacobians=len(re.findall(r"^  jacobian", text, re.M)), log=os.path.relpath(log, kw["out"]), tag=tag)
-    if first: rec["start"] = first[1]
+    if first: rec["start"] = first[1] or first[2]
     if code or not m or not err: return rec
     os.replace(dst + ".new", dst)
     rec.update(Delta=m[2], constraint=float(m[4]), top=float(m[5]), rows=float(err[1]), stage="kept" if "kept" in text.splitlines()[-1] else "all")

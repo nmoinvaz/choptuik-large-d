@@ -518,6 +518,7 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     // the last stage that converged with Delta's error below --accept: (state, noise, error)
     let accept = num("accept", 0.0)?;
     let mut kept: Option<(Vec<P::Scalar>, f64, f64)> = None;
+    println!("  start Delta {}", show(delta(&state(&x))));
     'jacobians: for it in 0..o.iter {
         let (y, t0) = (parts(&x), t.elapsed().as_secs_f64());
         let y: Vec<&[f64]> = y.iter().map(|v| &v[..]).collect();
