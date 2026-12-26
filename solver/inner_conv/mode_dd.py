@@ -25,7 +25,9 @@ still short of the winding's count, Arnoldi values at ten shifts, until it is no
 height is the lowest of omega times 1, 1.02, ... 1.08 that no Arnoldi value is near (or --top=F), and two eigenvalues 2 i omega apart are counted once.
 From about J = 76 the float64 determinant is rounding left of Re 1 (the same determinant at two radial scalings differs by more than 1 in its logarithm), and
 no count comes from the walk there.  --no_walk then refines 0, 1, 2, the starting values right of the line, --also=a+bj,... and with --arnoldi=x the
-Arnoldi values with Re >= x, and states no count; --step_tol sets where a refinement stops (1e-24).
+Arnoldi values with Re >= x, and states no count; --step_tol sets where a refinement stops (1e-24), --max_lu the factorizations it may take (30).  --shifts=a+bj,...
+then runs inverse iteration at each shift (--inner residual corrections a solve, 4) and refines: the eigenvalue reached is the nearest one, so that none lies
+closer to the shift.  This is how the region that no walk covers is searched; it is not a count.
 --walk_only --line=x (with --lu=block) walks alone, along Re = x, where the two scalings still agree.  A conjugate is taken from its partner (the fields are real).  --left also
 refines that block's values left of the line.
 
@@ -337,7 +339,7 @@ def factor(B64, z, h, k):
     return sl.lu_factor(M, overwrite_a=True, check_finite=False), p, w
 
 
-def inverse_iteration(B, B64, z0, max_it=30):
+def inverse_iteration(B, B64, z0, max_it=30, inner=4):
     """inverse iteration at the fixed shift z0, each solve of (L - z0) y = x refined with the residual in double-double: the float64 block has eigenvalues of its
     own near z0 where the double-double one has none, so plain float64 solves would not leave them. It only has to reach refine's region of convergence, so it stops
     at three digits. Returns the eigenvector (h, k), its eigenvalue's estimate and the steps"""
@@ -352,7 +354,7 @@ def inverse_iteration(B, B64, z0, max_it=30):
     rng = np.random.default_rng(5); x = rng.normal(size=2 * N) + 1j * rng.normal(size=2 * N); x /= np.linalg.norm(x); est = None
     for it in range(max_it):
         h, k = solve(x[:N], x[N:]); h, k = cfrom(h), cfrom(k)
-        for _ in range(4):
+        for _ in range(inner):
             rh, rk = residual(B, h, k, z); dh, dk = solve(x[:N] - ctop(rh), x[N:] - ctop(rk)); h = cadd(h, cfrom(dh)); k = cadd(k, cfrom(dk))
             if np.linalg.norm(dh) < 1e-4 * np.linalg.norm(ctop(h)): break
         y = np.concatenate([ctop(h), ctop(k)]); old, est = est, z0 + 1 / complex(np.vdot(x, y)); x = y / np.linalg.norm(y)
@@ -360,12 +362,12 @@ def inverse_iteration(B, B64, z0, max_it=30):
     return x[:N], x[N:], est, it + 1
 
 
-def refine(B, B64, z0, max_factor=30, max_it=120, shift=False, step_tol=1e-24):
+def refine(B, B64, z0, max_factor=30, max_it=120, shift=False, step_tol=1e-24, inner=4):
     """chord Newton on (L - z) x = 0, w^H h = 1: the residual in double-double, the correction from a float64 LU that is formed again when the steps stop falling.
     Returns z (four floats), h, k (double-double), and what it saw"""
     A, C, Q, _, d2 = B64; z0 = complex(z0); h0, k0, cond = start(B, B64, z0); zs, its_shift = z0, 0
     if shift:
-        h0, k0, zs, its_shift = inverse_iteration(B, B64, z0)
+        h0, k0, zs, its_shift = inverse_iteration(B, B64, z0, inner=inner)
     m = np.argmax(np.abs(h0)); scale = np.abs(h0[m]) / h0[m] / np.linalg.norm(h0); h0 = h0 * scale; k0 = k0 * scale
     h, k = cfrom(h0), cfrom(k0); z = [zs.real, 0.0, zs.imag, 0.0]
     lu = None; nf = 0; steps = []; w = None; its = 0
@@ -646,7 +648,8 @@ def spectrum(path, kw, finish, float_block):
 
     def one(z0, z_start, shift, seeded):
         """refine from z_start (z0 is the value of the list it came from) and keep what comes out"""
-        t = time.time(); z, h, k, info = refine(B, B64, z_start, shift=shift, step_tol=float(kw.get("step_tol", 1e-24)))
+        t = time.time(); z, h, k, info = refine(B, B64, z_start, shift=shift, step_tol=float(kw.get("step_tol", 1e-24)), max_factor=int(kw.get("max_lu", 30)),
+                                                inner=int(kw.get("inner", 4)))
         if seeded: info.update(seed_re=z_start.real, seed_im=z_start.imag, start_re=z0.real, start_im=z0.imag, moved=abs(value(info) - z0))
         pairs.append(info); zf = value(info)
         say(f"  {z0.real:+.6f}{z0.imag:+.6f}i -> {zf.real:+.15f}{zf.imag:+.15f}i  moved {info['moved']:.1e}  step {info['step']:.1e}  residual {info['residual']:.1e}  "
@@ -695,7 +698,16 @@ def spectrum(path, kw, finish, float_block):
                     res.update(pairs=pairs, winding=None, strip=[repr(value(p)) for p in pairs])
                     if "out" in kw:                                                     # what is reached so far, in case the run is cut short
                         json.dump(res, open(f"{kw['out']}/spectrum_J{J}_M{M}_dd_part.json", "w"), indent=1, default=lambda x: complex(x).__repr__() if np.iscomplexobj(x) else float(x))
-            good = [value(p) for p in pairs if p["converged"]]
+            discs = []
+            for sigma in (complex(v) for v in kw.get("shifts", "").split(",") if v):          # the eigenvalue nearest a shift, so none is closer than it
+                info = one(sigma, sigma, True, False)
+                discs.append(dict(shift=repr(sigma), nearest=repr(value(info)), radius=abs(value(info) - sigma), converged=info["converged"]))
+                say(f"  shift {sigma.real:+.3f}{sigma.imag:+.3f}i: nearest reached at distance {abs(value(info) - sigma):.3f}{'' if info['converged'] else '  NOT CONVERGED'}")
+                if info["converged"] and abs(info["im"]) > 1e-6: mirror(info)
+            res["discs"] = discs
+            good = []
+            for z in (value(p) for p in pairs if p["converged"]):
+                if all(abs(z - w) > 1e-6 for w in good): good.append(z)
             errs = [min(abs(complex((p["re"] - i) + p["re_lo"], p["im"] + p["im_lo"])) for p in pairs) for i in (0, 1, 2)]
             res.update(pairs=pairs, winding=None, strip=[repr(complex(z)) for z in good], above=[repr(complex(z)) for z in good if z.real >= line], errors=errs,
                        count=None, unconverged=[repr(value(p)) for p in pairs if not p["converged"]])

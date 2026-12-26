@@ -51,7 +51,10 @@ def load(d, dd, high):
             if not name or not re.fullmatch(rf"spectrum_J\d+_M\d+{tail}\.json", os.path.basename(path)):   # another control's folder, or a mutation's file
                 continue
             r = json.load(open(path))
-            r["strip"] = [complex(z) for z in r["strip"]]
+            strip = []                                                                  # an early list without a walk kept two starts that reached one value
+            for z in (complex(v) for v in r["strip"]):
+                if all(abs(z - w) > 1e-6 for w in strip): strip.append(z)
+            r["strip"] = strip
             out.setdefault((int(name[1]), prec), []).append(r)
     for key, runs in out.items():
         runs.sort(key=lambda r: (r["n"], r["J"]))
