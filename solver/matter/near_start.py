@@ -1818,7 +1818,7 @@ def same(a, b):
     return abs(a - b) <= STABLE * abs(a)
 
 
-def classify(rows, degrees, weights, matrix):
+def classify(rows, degrees, weights, matrix, floor=None):
     """(floor, {solution: (modes, candidates)}, a mark per row). The floor F is the largest |mu| of solution 1's false
     eigenvalues on 8192 cells, those away from its one mode. A mode: stable_modes on 8192 cells under every weight, the
     values within STABLE, |mu| > F. A candidate: any other stable_modes value, on either grid under either weight; it is
@@ -1826,7 +1826,7 @@ def classify(rows, degrees, weights, matrix):
     of = lambda s, w, c=8192: stable_modes(rows, s, w, c, matrix, degrees)
     one = [a for a, _ in of(1, weights[0]) if any(same(a, b) for b, _ in of(1, weights[-1]))]
     true = max(one, key=abs, default=0.0)
-    floor = max((abs(complex(float(r["mu_re"]), float(r["mu_im"]))) for r in rows
+    floor = floor if floor is not None else max((abs(complex(float(r["mu_re"]), float(r["mu_im"]))) for r in rows
                  if (r["solution"], r["matrix"], r["cells"]) == ("1", matrix, "8192")
                  and not same(true, complex(float(r["mu_re"]), float(r["mu_im"])))), default=0.0)
     out = {}
@@ -1898,7 +1898,7 @@ def spectrum_bars(bad):
     """on data/near_start_second.csv (classify, F; planted_bars, F_c). Solution 1, the planted case, must give one mode, within 2% of
     -e^(Delta/(2 gamma)), and symmetry eigenvalues lambda = 1 (marked T) and 0 (marked scale) to 0.01, the scale
     eigenvector with no part of T beyond 2e-3; planted_bars holds the sensitivity test. --mutate=raw asks for no
-    stability (N = 8 and the flat weight alone), --mutate=full takes the matrix with the symmetry directions left in,
+    stability and no floor (N = 8 and the flat weight alone), --mutate=full takes the matrix with the symmetry directions left in,
     --mutate=dtau takes d/dtau for the scale direction, --mutate=noplant reads the plain matrix for every planted one"""
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "near_start_second.csv"),
               encoding="utf-8") as fh:
@@ -1906,7 +1906,7 @@ def spectrum_bars(bad):
     matrix = "full" if MUTATE == "full" else "deflated"
     degrees, weights = ((8,), ("flat",)) if MUTATE == "raw" else (SPECTRUM_N, SPECTRUM_W)
     mode = -math.exp(DELTA_REF / GAMMA_REF / 2)
-    floor, found, _ = classify(rows, degrees, weights, matrix)
+    floor, found, _ = classify(rows, degrees, weights, matrix, 0.0 if MUTATE == "raw" else None)
     print(f"floor F = {floor:.2f} (largest false |mu| of solution 1)")
     complete = math.nan
     if matrix == "deflated" and MUTATE != "raw":
