@@ -151,7 +151,8 @@ def cmd_level():
         okS = sp.simplify(aE_S[k] - sgn * c * e * x * Pb) == 0 and aE_S.get(k + 1, 0) == 0
         check(f"k = {k}: non-local top order: Pi eq: + c e x Psi_b P_k hE;  Psi eq: (-1)^k c e x Pi_b P_k hE;  no P_(k+1) hE", okP and okS)
         gP = part(eP, g); gS = part(eS, g)
-        check(f"k = {k}: g = I hE enters only undifferentiated: P_k g = P_(k-1)(e x hE) is order k-1 in hE (no P_k g term at top order)", True)
+        aGP = expand_basis(gP, g, "S", k + 1); aGS = expand_basis(gS, g, "S", k + 1)
+        check(f"k = {k}: g = I hE (g' = e x hE) enters only as P_0 g: no P_i g with i >= 1, so no P_k g term at top order", {i for i, v in aGP.items() if v != 0} <= {0} and {i for i, v in aGS.items() if v != 0} <= {0})
         low = sp.simplify(aE_P[k - 1])
         say(f"      k = {k}: coefficient of P_(k-1) hE in the Pi eq: {low}")
 
