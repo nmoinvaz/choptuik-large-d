@@ -67,10 +67,10 @@ theorem hasDerivAt_Phi_E (e : ℝ) (ω : ℂ) (Y E g : S ρ) :
       rw [← map_ofNat (algebraMap ℂ (S ρ)), ← map_mul]; norm_num
     have h3 := h1.congr_deriv (g' := (e : ℂ) • (uEl ρ * (Zof ρ ω Y E * Bop ρ 0 ω (cOf ρ E * Id * Y)))) (by
       simp only [Algebra.smul_def]
-      simp only [Function.comp_apply, Zof, Wof] at *
+      simp only [Zof, Wof] at *
       linear_combination ((algebraMap ℂ (S ρ)) (e : ℂ) * (uEl ρ * (Bop ρ 0 ω (cOf ρ E * Y) * Bop ρ 0 ω (cOf ρ E * Id * Y)))) * h2)
     refine h3.congr_of_eventuallyEq (Filter.Eventually.of_forall fun t => ?_)
-    simp only [Pof, Pi.smul_apply, Pi.add_apply, Pi.mul_apply]
+    simp only [Pof, Pi.smul_apply, Pi.mul_apply]
   have hQ := hP.add ((((hE.mul (hP.sub hE))).const_mul (uEl ρ)).const_smul (e1 e : ℂ))
   simp only [Pi.sub_apply, zero_smul, add_zero] at hQ
   have hH := (Hop ρ 0 e).hasFDerivAt.comp_hasDerivAt (0 : ℂ) hQ
@@ -175,7 +175,7 @@ noncomputable def d0B (r cn Wn y1 z1 r1 : ℝ) : ℝ := (y1 + z1 * cn / r) / (1 
 noncomputable def opB (r cn Wn Gn y1 z1 r1 : ℝ) : ℝ :=
   cn ^ 2 / r + d0B r cn Wn y1 z1 r1 * ((cn * Wn + r * Gn) / 2)
 
-theorem bd_half {v : Idx → ℝ} {C : ℝ} {f : S ρ} (hv : ∀ p, 0 ≤ v p) (hf : Bd v C f) :
+theorem bd_half {v : Idx → ℝ} {C : ℝ} {f : S ρ} (hf : Bd v C f) :
     Bd v (C / 2) ((1 / 2 : ℂ) • f) := by
   have := hf.smul (1 / 2 : ℂ)
   refine this.mono_C (le_of_eq ?_)
@@ -195,7 +195,7 @@ theorem bd_dPhiE (hr : 0 < r) (hσ : 0 ≤ σ) {e : ℝ} {ω : ℝ} (hω : ω �
     (hF : FieldBd r σ e (ω : ℂ) Y E cn Wn Gn y1 z1 r1) {K : ℝ} {g : S ρ} (hg : Bd (vW r σ μ₀) K g) :
     Bd (vW r σ μ₀) (qB Wn z1 r1 * K) (dPhiE e (ω : ℂ) Y E g) := by
   have hvn := vW_nonneg (r := r) hr.le σ μ₀
-  have hI : Bd (vW r σ μ₀) (r * K / 2) ((1 / 2 : ℂ) • integ ρ 0 g) := bd_half hvn (Bd.integ_vW hr hg)
+  have hI : Bd (vW r σ μ₀) (r * K / 2) ((1 / 2 : ℂ) • integ ρ 0 g) := bd_half (Bd.integ_vW hr hg)
   have hWI : Bd (vW r σ μ₀) (Wn * (r * K / 2)) (Wof ρ Y E * ((1 / 2 : ℂ) • integ ρ 0 g)) :=
     Bd.mul1 hvn hvn (fun p q => vW_add hr.le hσ μ₀ p q) hF.W hI
   have hB := Bd.Bop_vW hr hω hWI
