@@ -8,7 +8,8 @@ Equations at e = 0 (paper/math, App. A): Y = A(c Z), Z = B(c Y), c = exp(1/4 int
  2 From solution s - 1 to s: (A, omega) moves in a straight line to START[s], with the last equation (power J, first harmonic) left open, so that the
    first harmonic grows freely there. Powers to 0.6 J with J from order(), M = 21.
  3 The same solve with 33 harmonics, for J + 10, J + 20, .... Once
-   the change of (A, omega) that would close the open equation is below 1e-4 it is made, until it is below 1e-6. Then all equations are closed.
+   the change of (A, omega) that would close the open equation is below 1e-4 it is made, until it is below 1e-6 for two J in a row. Then all
+   equations are closed.
  4 The runs dJ:M, with the powers to J + dJ and the harmonics to M. The period of each, its change from the run before, and the difference from
    ladder_law_solutions.csv (KNOWN).
 At 240 bits (python-flint) products and exp are formed at N theta of half a period. The Newton matrix is in double-double (paper_review_phys_powers.py).
@@ -94,7 +95,7 @@ def exact(rho0, y0, w, J, M, N, hold=False, most=40):
     go = lambda y, x, t: [[(a - t * b).mid() for a, b in zip(p, q)] for p, q in zip(y, x)]; old = np.inf; lin = form(y, w)
     for it in range(most):
         x, dw, n = step(y, w)
-        if n < (1e-25 if hold else 1e-50) or not np.isfinite(n): break
+        if n < (1e-25 if hold else 1e-42) or not np.isfinite(n): break
         if it and n > 1e-3 * old: lin = form(y, w); x, dw, n = step(y, w)
         t = 1.0; y2, w2 = go(y, x, arb(1)), (w - dw).mid(); n2 = step(y2, w2)[2] if n > 1e-3 else 0
         while n2 > (1 - t / 4) * n and t > 0.01: t /= 2; y2, w2 = go(y, x, arb(t)), (w - arb(t) * dw).mid(); n2 = step(y2, w2)[2]
@@ -124,14 +125,14 @@ for s in range(first, int(opt.get("to", "11")) + 1):
         else: h /= 2; show(f"walk {g:.3f} does not converge ({n:.0e}), step halved")
         if h < 0.01: conv = False; break
     if not conv: bad += 1; print(f"FAIL  solution {s}: the walk stops"); break
-    w = arb(w1); J += 10; near = False
+    w = arb(w1); J += 10; good = 0
     for k in range(25):                               # held at (A, omega) with 33 harmonics
         y, dA, dw, last, it = exact(rho, y, w, J, 33, 104, True)
         show(f"held, J {J}, M 33: top power {max(abs(float(v)) for v in y[J]):.0e}; at omega {float(w):.9f} the open equation asks for a change of A {dA:.1e}, of omega {-dw:.1e}")
-        small = abs(dw) < 1e-4 * w1 and abs(dA) < 3e-4 * A1
-        if near and small and abs(dw) < 1e-6 * w1: break
-        if small: y[0][len(y[0]) // 2] -= arb(dA); w = (w - arb(dw)).mid()
-        J += 0 if small and not near else 10; near = small
+        good = good + 1 if abs(dw) < 1e-6 * w1 else 0
+        if good == 2: break
+        if abs(dw) < 1e-4 * w1 and abs(dA) < 3e-4 * A1: y[0][len(y[0]) // 2] -= arb(dA); w = (w - arb(dw)).mid(); J += 10 if good else 0
+        else: J += 10
     D, n, it, a, y, w = exact(rho, y, w, J, 33, 104); conv = n < 1e-40
     print(("      " if conv else "FAIL  ") + f"solution {s} set free, J {J}, M 33: Delta {D.str(16, radius=False)}, A {a:.9f}, last step {n:.0e} after {it}  ({time.time() - t1:.0f} s)", flush=True)
     if not conv: bad += 1; break
