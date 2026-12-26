@@ -10,6 +10,7 @@ Zeros are counted for Re(e^(i th) e^(lam tau) chi) along tau, per period 2 pi / 
                                                        conv.py zero first 46 0.05 3,7,13,17 --out=first_inf.npz
                                                        conv.py zero second 46 0.0361 5,7,9,11,13,15,17,19,21 --out=second_inf.npz
                                                        conv.py zero is not used for the third: it stops at the M = 3 zero (notes/MODE_ZEROS.md).
+    mode_zeros.py ladder --csv=data/mode_zeros_ladder.csv [--table=data/mode_zeros.csv]   the pairs of solutions 2 to 5 from data/modes_by_solution.csv, their zeros per echo 2 + 2 Im/omega, and the forecast for 6, 7
     mode_zeros.py control [--mutate=period]           the zero counter on planted signals; table runs its own checks (exit 1 on a failure)
     mutations: period (half the period), shift (the spherical rates plus 1.9), size (the two smaller sizes at J - 30, M - 12), y3 (the independent count from harmonic 3), drop (a pair left out), scale (convert, A times 1.1)
 Float64 only; no 80-bit longdouble."""
@@ -25,7 +26,7 @@ sys.path.insert(0, HERE)
 ARGV = sys.argv[1:]
 kw = dict(v[2:].split("=", 1) for v in ARGV if v.startswith("--"))
 pos = [v for v in ARGV if not v.startswith("--")]
-mutate = kw.get("mutate"); assert mutate in (None, "period", "shift", "size", "y3", "drop", "scale")
+mutate = kw.get("mutate"); assert mutate in (None, "period", "shift", "size", "y3", "drop", "scale", "formula")
 sys.argv = sys.argv[:1]
 import conv  # noqa: E402
 import mode_tensor as mt  # noqa: E402
@@ -106,6 +107,16 @@ def echo_counts(m, i, uus, periods=24, per=200, which="chi", thetas=(0.0, 0.7853
     return out
 
 
+def fixed_s_counts(m, i, uhi, echoes=2, per=400, thetas=(0.0, 0.7853981634, 1.5707963268, 2.3561944902)):
+    """zeros of Re u on the line of fixed s whose u reaches uhi at tau = 0 (u = 2 s e^(2 tau)): in each of the last `echoes` periods before tau = 0, latest first. (min, max) over th"""
+    w = m.bg.w; b = m.ev[i].imag; P = PERIOD(w); tau = (np.arange(echoes * per + 1) / per - echoes) * P; op = m.op
+    S = m.vec[:op.N, i].reshape(m.J + 1, len(op.mu)); A = np.exp(1j * np.outer(tau, op.mu) * w) @ S.T; F = (A * ((uhi * np.exp(2 * tau) / m.bg.rho)[:, None] ** np.arange(m.J + 1))).sum(1) * np.exp(1j * b * tau)
+    ths = (-0.5 * np.angle(np.sum(F * F)),) if abs(b) < 1e-6 or abs(b - w) < 1e-6 * w else thetas; out = []
+    for e in range(echoes):
+        lo, hi = (echoes - 1 - e) * per, (echoes - e) * per + 1; zs = [zero_count((np.exp(1j * t) * F[lo:hi]).real) for t in ths]; out.append((min(zs), max(zs)))
+    return out
+
+
 SOLUTIONS = (("first", 1, 46, 17, 1.0), ("second", 2, 46, 21, 1.3), ("third", 3, 60, 31, 1.35))   # name, k, J, M, q
 FRACTIONS = (0.0, 0.25, 0.5, 0.75)
 fmt = lambda z: "/".join(f"{lo:.2f}" if hi - lo < 0.06 else f"{lo:.2f}-{hi:.2f}" for lo, hi in z)
@@ -130,13 +141,14 @@ def spectrum_rows(name, k, J, M, q, states, tol=1e-3):
         js = [min(m.pick(-3.0), key=lambda j: abs(m.ev[j] - ms[0].ev[i])) for m in ms[1:]]; d = [abs(m.ev[j] - ms[0].ev[i]) for m, j in zip(ms[1:], js)]
         if max(d) > tol: continue
         us = [f * R for f in FRACTIONS]; zs = [echo_counts(m, j, us) for m, j in zip(ms, [i] + js)]; zq = echo_counts(ms[0], i, us, which="Q")
-        rows.append(dict(k=k, solution=name, role=role(ms[0].ev[i], bg.w), lam_re=ms[0].ev[i].real, lam_im=ms[0].ev[i].imag, omega=bg.w, change_J=d[0], change_M=d[1], centre=ms[0].c[i], radius_u=R,
+        fs = [fixed_s_counts(ms[0], i, f * R) for f in FRACTIONS[1:]]
+        rows.append(dict(k=k, s_last=fmt([z[0] for z in fs]), s_prev=fmt([z[1] for z in fs]), solution=name, role=role(ms[0].ev[i], bg.w), lam_re=ms[0].ev[i].real, lam_im=ms[0].ev[i].imag, omega=bg.w, change_J=d[0], change_M=d[1], centre=ms[0].c[i], radius_u=R,
                          chi=fmt(zs[0]), chi_Jm8=fmt(zs[1]), chi_Mm4=fmt(zs[2]), Q=fmt(zq)))
         say(rows[-1])
     return rows
 
 
-HEAD = ["k", "solution", "role", "lam_re", "lam_im", "omega", "change_J", "change_M", "centre", "radius_u", "chi", "chi_Jm8", "chi_Mm4", "Q"]
+HEAD = ["k", "solution", "role", "lam_re", "lam_im", "omega", "change_J", "change_M", "centre", "radius_u", "chi", "chi_Jm8", "chi_Mm4", "Q", "s_last", "s_prev"]
 
 
 def write(rows, path):
@@ -204,7 +216,37 @@ def control():
     print("PASS" if not bad else f"{bad} FAILED"); return int(bool(bad))
 
 
+W0 = conv.W0
+RATIO = {1: 1.0000000030, 2: 1.0988427252, 3: 1.186671041354, 4: 1.265883128458, 5: 1.338444250935, 6: 1.405607201, 7: 1.468593659}   # omega / omega_inf at D = inf: data/conv_solutions.csv, conv_ladder.csv, conv_walk_sol6_M17_J130.csv, conv_walk_sol7_M17_J130.csv
+
+
+def ladder():
+    """data/mode_zeros_ladder.csv: the growing pairs of the test field on solutions 1 to 5 (spherical rates of data/modes_by_solution.csv minus 2), the zeros per echo 2 + 2 Im/omega they should have, the gap omega - Im of the
+    top pair, and the forecast of the top pair for solutions 6 and 7 from the gap's differences"""
+    rows = []; top = {}
+    for k in range(2, 6):
+        w = RATIO[k] * W0; pr = sorted(spherical_pairs(k), key=lambda p: p[1])
+        for j, (re, im) in enumerate(pr, 1): rows.append([k, j, f"{re - 2:.6f}", f"{im:.6f}", f"{w:.6f}", f"{im / w:.4f}", f"{2 + (1 if mutate == 'formula' else 2) * im / w:.3f}", ""])
+        top[k] = (pr[-1][0] - 2, pr[-1][1], w); rows[-1][-1] = f"{w - pr[-1][1]:.4f}"
+    g = {k: top[k][2] - top[k][1] for k in top}; d = [g[k + 1] - g[k] for k in (2, 3, 4)]; dd = [d[1] - d[0], d[2] - d[1]]
+    r = {k: top[k][0] for k in top}; dr = [r[k + 1] - r[k] for k in (2, 3, 4)]
+    step, rstep = d[2], dr[2]
+    for k in (6, 7):
+        w = RATIO[k] * W0; step += dd[1]; rstep += dr[2] - dr[1]; g[k] = g[k - 1] + step; r[k] = r[k - 1] + rstep
+        rows.append([k, "top (forecast)", f"{r[k]:.3f}", f"{w - g[k]:.3f}", f"{w:.4f}", f"{(w - g[k]) / w:.3f}", "", f"{g[k]:.3f}"])
+    with open(kw["csv"], "w", newline="") as h:
+        wr = csv.writer(h, lineterminator="\n"); wr.writerow(["k", "j", "lam_re", "lam_im", "omega", "im_over_omega", "zeros_per_echo", "gap_omega_minus_im_top"]); wr.writerows(rows)
+    for r_ in rows: print(*r_)
+    bad = 0; mt_rows = list(csv.DictReader(open(kw["table"]))) if "table" in kw else []
+    for r_ in mt_rows:
+        if r_["role"] != "pair": continue
+        z = [float(v.split("-")[0]) for v in r_["chi"].split("/")][0]; zhi = [float(v.split("-")[-1]) for v in r_["chi"].split("/")][0]; want = 2 + (1 if mutate == "formula" else 2) * float(r_["lam_im"]) / float(r_["omega"])
+        ok = z - 0.06 <= want <= zhi + 0.06; bad += not ok; print(f"  [{'ok' if ok else 'FAIL'}] solution {r_['k']}, pair at Im {float(r_['lam_im']):.4f}: measured zeros per echo {r_['chi'].split('/')[0]}, 2 + 2 Im/omega = {want:.3f}")
+    print("PASS" if not bad else f"{bad} FAILED"); return int(bool(bad))
+
+
 if __name__ == "__main__":
+    if pos[0] == "ladder": sys.exit(ladder())
     if pos[0] == "convert": sys.exit(convert(pos[1], pos[2], int(pos[3]), float(pos[4])))
     elif pos[0] == "table": sys.exit(table())
     elif pos[0] == "control": sys.exit(control())
