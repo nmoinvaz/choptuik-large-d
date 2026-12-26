@@ -71,7 +71,7 @@ for j in (1, 2, 3):
     r = top[j - 1][1]
     e = min(span, 8 / r)
     line([(xm(0), ym(0)), (xm(e), ym(r * e))], G.SERIES[0])
-    svg.text(xm(e) + 8 if e == span else xm(e) + 8, ym(r * e) + (4 if e == span else 14), f"echo-free {j}", 12, G.INK)
+    svg.text(xm(e) + 8 if e == span else xm(e) + 8, ym(r * e) + (4 if e == span else 14), str(j), 12, G.INK)
 G.legend(svg, X + W, y - 14, [("echo-free", G.SERIES[0]), ("echoing solution 1", G.SERIES[1])])
 h = G.footnote(svg, ["solver/newmath/no_echo_list_infinity.csv, no_echo_list_by_D.csv; solver/inner_conv/data/ladder_inf_center.csv"], None,
                ["That there are infinitely many is proved at every D above 3; that none is missing between these is not"], y + 260 + 40, "https://github.com/nmoinvaz/choptuik-large-d")
