@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 662 result · 93 negative · 118 correction · 8 retraction · 60 superseded
+60 discovery · 663 result · 93 negative · 118 correction · 8 retraction · 60 superseded
 
 ## Discovery
 
@@ -73,6 +73,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1085"></a>F1085 | 2026-12-26 | Lean 4: the coordinate map of the echo-free proof is one to one and onto the slit strip, with explicit one-sided limits on the two sides of the slit, and Lemma 1's bounds on the coefficients hold on the whole strip. The chain of step 2 is proved along horizontal rays; that the integral does not depend on the path is not proved yet. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1084"></a>F1084 | 2026-12-26 | The second, separately written certificate program now covers every real D >= 200 as well (it stopped at 240.095): three more intervals in 1/(D - 2) close with Z <= 0.916, and Delta(200) = 1.695088752462 +- 5.0e-13. What had stopped it was a bound that grew with the number of powers; on a disc in Re(1/(D - 2)) >= 0 that factor is at most 1. Not reviewed yet. | certified | Krawczyk certificates | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1083"></a>F1083 | 2026-12-26 | Three quantities the box certificate computes for the family in D are theorems about its finite list of numbers, proved in Lean 4: the bound on the columns at high harmonics, the difference tau between the real column and the program's, and the bound B on the ellipse, for the columns in the fields and in omega (rows 82 to 84, no sorry). | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1081"></a>F1081 | 2026-12-26 | Echoing solutions 1 to 50 and every fifth from 55 to 80 are solved at D = infinity, with none left out up to 50 by the count of the phase's turns. Delta falls to 0.549345 at 50 and 0.44953 at 80. The last change with more harmonics is at most 5e-6 in Delta to 75 and 9e-6 at 80; 57 harmonics are too few from about 80 on. | numerical evidence | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
