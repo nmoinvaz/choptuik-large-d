@@ -5,10 +5,11 @@ rounding.
 L is mode_dd.py's double-double block, factored by mode_hlu.py's StructuredDD.  The rectangle is line <= Re <= right, |Im| <= top omega; the block is real, so
 the upper half is walked and doubled, in three segments (right side, top, left side).  Each point is computed at two radial scalings.  A step is taken when the
 argument turns by less than 0.7 along it and along both its halves, and the halves add up to it.  A run is a count only if every step is taken, the two scalings
-agree within 0.01 at every point, and the winding is within 0.01 of an integer.  Each segment has its own file of points, read again on a rerun.
+agree within 0.01 at every point, and the winding is within 0.01 of an integer.  The step test cannot see a turn of a whole circle between samples, so
+a start too coarse can give a wrong integer with every step taken: repeat a count with --pieces=96.  Each segment has its own file of points, read again on a rerun.
 --reuse reads the points of other files of the same block too (a side two rectangles share).
 
-    mode_walk_dd.py CENTER --J= --M= --out=DIR [--line=-0.1] [--right=norm] [--top=1] [--tj=0.7] [--tj_check=0.85] [--procs=4] [--claim=N] [--reuse=F,G] [--mutate=...]
+    mode_walk_dd.py CENTER --J= --M= --out=DIR [--line=-0.1] [--right=norm] [--top=1] [--tj=0.7] [--tj_check=0.85] [--procs=4] [--claim=N] [--pieces=48] [--reuse=F,G] [--mutate=...]
 
 --right=norm: the largest row sum of moduli plus 1, which holds every eigenvalue of the block.  --mutate=scale gives the second scaling a wrong diagonal (the
 two scalings must then differ), coarse starts with 4 pieces a segment, fill and pivot are the kernel's."""
@@ -73,7 +74,7 @@ def main():
             arrays.append((m.name, a.shape)); held.append(m)
             blk[i] = None
     meta = dict(arrays=arrays, n=B.n, ratio=tc / tj, mutate=mutate)
-    pieces = 4 if mutate == "coarse" else 48
+    pieces = 4 if mutate == "coarse" else int(kw.get("pieces", 48))
     ytop = top * om * (1 + 1e-9)
     big = right - line > 10
     xs = [float(v) for v in line + np.geomspace(right - line, 0.5, pieces)] if big else [float(v) for v in np.linspace(right, line, pieces + 1)]
@@ -83,7 +84,7 @@ def main():
                     top=[complex(x, ytop) for x in xs],
                     left=[complex(line, ytop * i / pieces) for i in range(pieces, -1, -1)])
     head = dict(center_sha256=C.sha, J=J, M=M, tj=tj, tj_check=tc, line=line, right=right, top=top, mutate=mutate)
-    stem = f"{kw['out']}/walk_J{J}_M{M}_re{line:g}to{kw.get('right', 'norm')}{('_' + mutate) if mutate else ''}"
+    stem = f"{kw['out']}/walk_J{J}_M{M}_re{line:g}to{kw.get('right', 'norm')}{('_' + mutate) if mutate else ''}{f'_p{pieces}' if pieces not in (4, 48) else ''}"
     cache, files = {}, {}
     for name in segments:
         path = f"{stem}_{name}.jsonl"
@@ -134,7 +135,7 @@ def main():
                 todo[name] = nxt
     for f in files.values(): f.close()
     for m in held: m.close(); m.unlink()
-    out = dict(head, segments={}, omega=om, n=2 * B.N)
+    out = dict(head, pieces=pieces, segments={}, omega=om, n=2 * B.N)
     noise_all = 0.0
     for name in segments:
         noise = max(abs((cache[z][1] - cache[z][0]).real) + abs(turn(cache[z][0], cache[z][1])) for z in seen[name])
