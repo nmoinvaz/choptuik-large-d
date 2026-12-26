@@ -23,8 +23,6 @@ noncomputable def Dh (ρ : ℝ) [Fact (0 < ρ)] (e : ℝ) (N₀ : ℕ) : S ρ �
 theorem hc_real {e : ℝ} (m : ℕ) : hc (e : ℂ) m = (((1 / (1 + e1 e * (2 * (m : ℝ) + 2)) : ℝ)) : ℂ) := by
   unfold hc e1; push_cast; ring_nf
 
-theorem e1_nonneg {e : ℝ} (he : 0 ≤ e ∧ e < 1) : 0 ≤ e1 e := div_nonneg he.1 (by linarith [he.2])
-
 theorem h_mem {e : ℝ} (he : 0 ≤ e ∧ e < 1) (m : ℕ) : 0 ≤ 1 / (1 + e1 e * (2 * (m : ℝ) + 2)) ∧
     1 / (1 + e1 e * (2 * (m : ℝ) + 2)) ≤ 1 := by
   have h1 := e1_nonneg he
