@@ -214,3 +214,9 @@ import DSS.EchoFreeUnif
 import DSS.EchoFreePole
 import DSS.NKHypGrow
 import DSS.NKBoxNumbers
+
+import DSS.NKHypCheck
+import DSS.NKHypDE
+import DSS.NKHypParity
+import DSS.NKHypCurv
+import DSS.NKHypNodes2
