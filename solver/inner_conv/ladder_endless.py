@@ -13,6 +13,7 @@ Phi = (-t)^(-i omega) f(S), c^2 = C(S), S = omega^2 s/t^2, Phi_s = Phi_ll, c_s =
     flux                the crossings of the counting step as whole numbers
     counts              the scores of the forecasts of counts at omega 10 and 16
     ratio               the ratio p of Lemma 10 on its way from the tip to S = 0+
+    outward             solutions 1, 2, 3, 5 and 10 along real S out to 10^6
     height              the height V of section 3 from its definition, and Lemma 3, on a grid
     geometry [c1 .. c6] the constants C1 to C6 of section 3 in ball arithmetic (python-flint), about 5 minutes
     tip-forecast        forecast of the tip test from the limit problem: data/ladder_endless_tip_forecast.csv
@@ -510,6 +511,65 @@ def ratio():
     return bad > 0
 
 
+def outward():
+    """solutions 1, 2, 3, 5 and 10 along real S out to 10^6: y_- from its series at S < 0, below S = 0 on a path on which
+    Re psi falls, then (1.2) for real xi.  The control moves x by 10^-3, so that D is not 0."""
+    global acb, arb
+    from flint import acb, arb
+
+    def rate(S, y, w):
+        u, v, n, c = y
+        k, q = w * w * np.exp(c) / (4 * S * S), np.exp(n - c) * u * v
+        du, dv = k * (u - 1) + q * u - (u + 1j * w * u * u) / (2 * S), k * (v - 1) + q * v - (v - 1j * w * v * v) / (2 * S)
+        return np.array([du, dv, 1j * w * (u - v) / (2 * S), 2 * q])
+
+    def go(f, a, b, y, **k):
+        with np.errstate(over="ignore", invalid="ignore"):  # trial steps that are then refused
+            return solve_ivp(f, (a, b), y, method="DOP853", rtol=1e-12, atol=1e-14, **k)
+
+    bad, zs, J, turn = 0, read("ladder_endless_zeros.csv"), 14, 0.9
+    for n in (1, 2, 3, 5, 10):
+        w, x = float(zs[n - 1]["omega"]), float(zs[n - 1]["x"]) + (1e-3 if MUT == "outward" else 0)
+        xi, iw = x / w**2, 1j * w
+        ST, S0 = 0.5 * np.exp(xi) * exp1(xi), w * w * np.exp(xi) / 24
+        r, R = min(0.02 * ST, 0.02), 0.3 * ST
+        a, b = (np.array([complex(z) for z in p]) for p in series(acb(xi), arb(w), J))
+        j = np.arange(1, J + 1)
+        f, g = np.r_[1, a[1:] * iw / (2 * j + iw)], np.r_[xi, -b[1:] * iw / (2 * j - iw)]
+        C = np.r_[1, 2 * np.convolve(a, b)[:J] / j]
+        A, B, F, G, C = (np.polyval(p[::-1], -r) for p in (a, b, f, g, C))
+        y, N = np.array([A / F, B / G, np.log(F * G), np.log(C)]), [np.log(xi + 0j)]
+        slow = lambda S, m: -2 * np.exp(np.exp(m[0]) - xi)  # d ln N0/dS
+        y = go(lambda s, y: rate(-s, y, w) * -1, r, R, y).y[:, -1]
+        y = go(lambda t, y: rate(-R * np.exp(1j * t), y, w) * -R * 1j * np.exp(1j * t), 0, turn, y).y[:, -1]
+        N = go(lambda s, m: -slow(-s, m), 0, R, N).y[:, -1]
+        N = go(lambda t, m: slow(0, m) * -R * 1j * np.exp(1j * t), 0, turn, N).y[:, -1]
+        SA = -R * np.exp(1j * turn)
+        L, at = np.log(S0 / SA), lambda t: SA * (S0 / SA) ** t
+        dpsi = go(lambda t, z: [slow(0, z) * at(t) * L, np.exp(xi - np.exp(z[0])) / (4 * at(t)) * L], 0, 1, [N[0], 0j]).y[1, -1]
+
+        def straight(t, Y):  # straight in psi
+            dS = 4 * Y[0] ** 2 / np.exp(xi - np.exp(Y[1])) * dpsi
+            return np.concatenate([[dS, slow(0, Y[1:]) * dS], rate(Y[0], Y[2:], w) * dS])
+
+        y = go(straight, 0, 1, np.concatenate([[SA], N, y])).y[2:, -1]
+        miss = abs(y[0] - np.conj(y[1]))
+        blow = lambda L, y: 30 - y[3].real
+        blow.terminal = True
+        y[1:] = np.conj(y[0]), y[2].real, y[3].real
+
+        def real(L, y):
+            d = rate(np.exp(L), np.array([y[0], np.conj(y[0]), y[2].real, y[3].real]), w) * np.exp(L)
+            return np.array([d[0], np.conj(d[0]), d[2].real, d[3].real])
+
+        s = go(real, np.log(S0), np.log(1e6), y, events=blow)
+        end, C = np.exp(s.t[-1]), np.exp(s.y[3, -1].real)
+        ok = end > 9e5 and C < 1.2 * np.exp(xi) and miss < 1e-5
+        bad += not ok
+        print(f"solution {n}: |u - conj v| = {miss:.1e} at S = {S0:.2f}, reaches S = {end:.3g} with C = {C:.4g}, e^xi = {np.exp(xi):.4g}", "OK" if ok else "BAD", flush=True)
+    return bad > 0
+
+
 def height():
     """V - Re P from its definition, without C1 to C6: the lowest pass of Re psi from the S > 0 side of the pole to the
     edge of Delta, on a polar grid about e, against max(0, Re H(e)); and the extremes of Re psi on each circle (Lemma 3)"""
@@ -849,7 +909,7 @@ def geometry():
 
 if __name__ == "__main__":
     cmd = [a for a in sys.argv[1:] if not a.startswith("--")]
-    todo = {"tip-forecast": tip_forecast, "tip-converge": tip_converge, "tip": tip, "fresh-forecast": fresh_forecast, "fresh": fresh, "derived-converge": derived_converge, "geometry": geometry, "derive": derive, "amplitude": amplitude, "zeros": zeros, "region": region, "transport": transport, "slow": slow, "flux": flux, "counts": counts, "height": height, "ratio": ratio}
+    todo = {"tip-forecast": tip_forecast, "tip-converge": tip_converge, "tip": tip, "fresh-forecast": fresh_forecast, "fresh": fresh, "derived-converge": derived_converge, "geometry": geometry, "derive": derive, "amplitude": amplitude, "zeros": zeros, "region": region, "transport": transport, "slow": slow, "flux": flux, "counts": counts, "height": height, "ratio": ratio, "outward": outward}
     if not cmd or cmd[0] not in todo:
         sys.exit(__doc__)
     sys.exit(int(bool(todo[cmd[0]]())))

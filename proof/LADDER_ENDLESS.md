@@ -1,7 +1,8 @@
 # Does the list of echoing solutions end? (#1326)
 
 **Verdict.** For the complex scalar field at D = ∞ the list does not end. There are infinitely many smooth solutions
-with one rotating phase, with frequencies above any bound (Theorem 1). The bound on how fast the list grows is for the
+with one rotating phase, with frequencies above any bound (Theorem 1). *Smooth* is proved from the
+center out to S = 28 for large ω, and not for all S. The bound on how fast the list grows is for the
 sum of the indices of the zeros of D, not for the number of solutions. The proof is by hand, with six numerical
 constants certified in ball arithmetic. It has not been reviewed yet. For the real field nothing is proved.
 
@@ -13,6 +14,7 @@ constants certified in ball arithmetic. It has not been reviewed yet. For the re
 | A3 | an upper bound for \|D\| for complex ξ, uniform also near ξ = 0 | proved (section 4) |
 | A4 | what that bound is | proved, constants certified (section 3) |
 | count | A0 to A4 give a zero of D above every ω | proved (section 2) |
+| range | for large ω these solutions are smooth for 0 ≤ S ≤ 28 | proved (section 5) |
 
 **Whose problem.** A complex field $`\Phi=|t|^{-i\omega}f`$ whose phase rotates at one frequency is the ansatz of
 Hirschmann and Eardley (gr-qc/9412066, known to us by its abstract; gr-qc/9506078 v3, Secs. VI and VII read), here at
@@ -38,7 +40,8 @@ u'=\frac{\omega^2C}{4S^2}(u-1)+\frac{Nu^2v}C-\frac{u+i\omega u^2}{2S},\quad N'=\
 ```
 
 and v′ is u′ with u and v exchanged and −i for i. *Smooth* means here: analytic at S = 0. This is the selection rule of
-matter/CSS.md, section 8.
+matter/CSS.md, section 8. S = ω²s/T² with s = r²/2n, so S = 0 is all r of order 1, with the light cone, and S of order 1
+is r of order √D. Out there the solution could still end at a finite S (section 7).
 
 **The function D.** The center values fix one power series in S. It diverges for almost all (ξ, ω). But there is
 exactly one solution on small S < 0 that is bounded and has the center values at S = 0 (section 4). Continue it to S >
@@ -151,8 +154,9 @@ take ω₁ ≥ ω₀ and Ω > ω₁ of this kind, ω₁ as large as we like.
 Every isolated zero has a finite index. As c > 0, I(Ω) → ∞, so there is a zero above every ω₁. Different (ξ, ω) are
 different solutions. ∎
 
-**Theorem 1.** *(a) Above every ω there is a zero of D with 0 < ξ < 2.1. So the complex field has infinitely many
-smooth solutions with one rotating phase at D = ∞, with 0 < x < 2.1 ω². (b) Let N(Ω) be the sum of the indices of the
+**Theorem 1.** *(a) Above every ω there is a zero of D with 0 < ξ < 2.1. So at D = ∞ the complex
+field has infinitely many solutions with one rotating phase and 0 < x < 2.1 ω² that are smooth at S = 0. From some ω on
+they are smooth for 0 ≤ S ≤ 28 (Lemma 11). (b) Let N(Ω) be the sum of the indices of the
 zeros of D in 0 < ξ < 2.1, ω ≤ Ω. If they are finitely many for every Ω, then lim inf N(Ω)/Ω² ≥ 0.051.*
 
 **Remark on the index (proved).** D is analytic in ξ but not in ξ + iω, so an index can have either sign, and N(Ω) is
@@ -432,6 +436,17 @@ They integrate to O(ln ω). The rest is explicit: ln δu changes by Δτ − (i�
 Lemma 10 gives |D₊| ≤ exp(ω² Re Q₊ + Bω), and Re Q₊ = Re Q₋ − πη. So D = D₋(1 + o(1)) and
 $`u_\omega\to\mathrm{Re}\,Q_-`$. ∎
 
+**Lemma 11 (how far the solutions are smooth, proved).** *There is ω₀ so that, for every zero of D with 0 < ξ ≤ 2.1 and
+ω ≥ ω₀, the solution is analytic on 0 ≤ S ≤ 28.* *Proof.* Let h = 10⁻⁴.
+1. By the proof of A3, for real ξ in [0, R] and ω ≥ ω₀ both y₋ and y₊ are slow, so finite, at all real S > 0 with
+   ψ(S) ≤ L\* − h. At a zero of D they are one function, analytic at S = 0 too. Now N₀ ≤ ξ for S > 0, so C₀ ≥ 1 and
+   ψ(∞) − ψ(S) = $`\int_S^\infty C_0dS/4S^2`$ ≥ 1/4S. So all S ≤ 1/4(V − Re P + h) are covered.
+2. *Re H(e) ≤ 0.0088.* For y = 0 the bound (3.1) is at most ln 2/8π² < 0.00878. So V − Re P ≤ 0.0088 by A4, and
+   1/4(0.0088 + h) > 28.
+3. *Re H(e) ≥ 0.0088.* Then r < 0.72 by A4, and T₀ is lower than the other tips, the corners (C3) and ψ(∞). This, C2
+   and Lemma 3 are all that the proof of A2 at ξ = R uses, apart from ξ being real. These ξ ≤ R form a compact set. So
+   D(ξ, ω) ≠ 0 there for ω ≥ ω₀. ∎
+
 ## 6. Numerical checks
 
 `python3 solver/inner_conv/ladder_endless.py COMMAND`, with the packages of requirements.txt. Each check exits 1 when
@@ -449,6 +464,7 @@ it fails, and each control (`--mutate=NAME`) fails and exits 1. The solved numbe
 | `zeros` | the 30 stored zeros by one Newton step of a second program (`--n=30` for all) | the first 8 within 4×10⁻¹³, index +1 | ω moved by 10⁻⁴ |
 | `flux` | the crossings of step 5 as whole numbers, \|x\| < 40, arg x from −20° to 0, counted from ω = 0.3 to 5.9 | 5 stored zeros in through x > 0, 1 out through the ray, 0 through the arc; N = 4 at 5.9, 0 at 0.3: 5 − 1 = 4 | one stored zero left out: 4 − 1 against 4, fails |
 | `height` | A4 at nine e from its definition, without C1 to C6: the lowest pass of Re ψ to the edge of Δ on a grid, against max(0, Re H); Lemma 3 on each circle | within 2×10⁻⁴ where Re H > 0, and there the pass is at T₀; infinity elsewhere; all circles as in Lemma 3 | T₀ left out; "circles": n³ for n |
+| `outward` | solutions 1, 2, 3, 5 and 10 along real S to 10⁶ | regular; y₋ and y₊ agree to 10⁻⁷ or better; C ends 2 to 5% above e^ξ | x moved by 10⁻³: C → ∞ at S = 9 to 37 |
 | `geometry` | C1 to C6 | section 3 | c1 to c6 |
 | `tip`, `fresh` | the size of the jump at the tip against the limit problem | below | the terms odd in iω left out |
 
@@ -486,7 +502,11 @@ In order of difficulty, the hardest first.
    solution.
 3. **How many.** The theorem bounds the sum of the indices. It does not say that this sum over Ω² has a limit, that
    every index is +1 (all 30 solved are), or that the zeros in ξ are simple.
-4. **Large S.** *Smooth* is the rule at S = 0 only. How a solution goes on for large S is not studied here.
+4. **Large S.** Nothing is proved beyond S = 28, and below ω₀ only that the solution is analytic at S = 0. (1.2) alone
+   gives no bound: C′ = 2ξ|a|² ≥ 0 for a real solution, but at a wrong x the solution ends at a finite S with C → ∞
+   (`outward`). The solutions 1, 2, 3, 5 and 10 are regular up to S = 10⁶ (*numerical evidence*). For very large ω the
+   answer may be no. *Formal, not tested:* the zeros gather at ξ = 1.567, where T₀ and T₋₁ have one height, 0.0069
+   above Re P. There y₋ would leave the slow flow at $`e^\xi/4S=0.0069`$, S = 174.
 
 *Quoted, not proved here:* the compactness theorem of step 1, Jensen's formula and the argument principle. *Trusted
 code:* `geometry` with python-flint 0.9.0 (Arb), one implementation; a float64 recomputation of C4 to C6 by separate
