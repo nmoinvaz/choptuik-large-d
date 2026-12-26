@@ -4,9 +4,12 @@
 Phi = (-t)^(-i omega) f(s/t^2), c = c(s/t^2), Phi_s = Phi_ll, c_s = |Phi_l|^2 c, dl = c dt.  x = 2 A^2 is |Phi_l|^2 at the
 center for t = -1, xi = x/omega^2.  The solution is smooth when its power series in s converges, that is G(x, omega) = 0.
 
-    tip-forecast        forecast of the tip test, from the derived limit problem: data/ladder_endless_tip_forecast.csv
-    tip [--mutate=s]    the tip test against the forecast: data/ladder_endless_tip.csv; exit 1 when a point misses.
-                        --mutate=s drops the terms odd in i omega from the limit problem
+    tip-forecast        forecast of the tip test from the limit problem: data/ladder_endless_tip_forecast.csv
+    tip-converge        the solved values at four tolerances and three starts, no forecast read: ..._tip_converge.csv
+    tip                 the tip test against the forecast: ..._tip.csv
+    fresh-forecast      the same for one point not looked at before: ..._tip_fresh_forecast.csv
+    fresh               its run: ..._tip_fresh.csv
+Each check exits 1 when it fails.  --mutate=s (tip, fresh) drops the terms odd in i omega from the limit problem.
 """
 
 import csv
@@ -89,9 +92,9 @@ def full_problem(L, y, w, xi, e):
     return star(al, be, ga, p, q, g0, rho * rho, eta, rho, 1j * w * eta_t, eta_t) + [-2 * N * np.exp(2 * N) * z * z / w**2]
 
 
-def solved(w, xi, rtol):
+def solved(w, xi, rtol, start=0.02):
     """a/a0 at -A_TIP from the full equations, started near the center, and N there"""
-    e, N0 = exp1(xi), xi * 1.02
+    e, N0 = exp1(xi), xi * (1 + start)
     f = lambda N: 0.5 * np.exp(-2 * N) / (N * (exp1(N) - e) ** 2)
     o = dict(limit=800, epsrel=1e-12)
     t0 = w * w * (quad(f, N0, N0 + 1, **o)[0] + quad(f, N0 + 1, N0 + 60, **o)[0])
@@ -109,43 +112,101 @@ def N_at_tip(w, xi):
             return N
 
 
-OLD = {10: {160: (0.1268, 0.0023), 320: (0.1265, 0.0023)}, 40: {160: (0.06207, 0.0002), 320: (0.06196, 0.0002)}}
-ERR = {10: 0.0008, 20: 0.0006, 40: 0.0003}
+RTOL, START = 1e-12, 0.01  # of the solved values, fixed by tip-converge before the fresh point
+ERR = {10: 0.0008, 20: 0.0006, 40: 0.0003}  # the forecast's errors, set before the first run
+FIRST_OLD = {(10, 160): (0.1268, 0.0023), (10, 320): (0.1265, 0.0023), (40, 160): (0.06207, 0.0002), (40, 320): (0.06196, 0.0002)}
+
+
+def old_law(xi, w):
+    """limit + c/omega, least squares on the converged values at omega 10 to 80; the error is one standard deviation"""
+    t = {int(r["omega"]): float(r["start_0.005"]) for r in read("ladder_endless_tip_converge.csv") if int(r["xi"]) == xi}
+    ws = np.array([10.0, 20, 40, 80])
+    y, M, v = np.array([t[int(u)] for u in ws]), np.c_[ws**0, 1 / ws], np.array([1, 1 / w])
+    fit = np.linalg.solve(M.T @ M, M.T @ y)
+    s2 = np.sum((M @ fit - y) ** 2) / 2
+    return float(v @ fit), float(np.sqrt(s2 + s2 * v @ np.linalg.solve(M.T @ M, v)))
+
+
+def forecast_row(xi, w, F, old):
+    N = N_at_tip(w, xi)
+    z = derived(N) - F
+    counts = "no old law" if not old else "yes" if abs(abs(z) - old[0]) > ERR[xi] + old[1] else "no"
+    old = (f"{old[0]:.5f}", f"{old[1]:.5f}") if old else ("", "")
+    return [xi, w, f"{N.real:.3f}", f"{N.imag:.3f}", f"{abs(z):.5f}", f"{z.real:.5f}", f"{z.imag:.5f}", ERR[xi], *old, counts]
+
+
+F_HEAD = ["xi", "omega", "re_N", "im_N", "difference", "re", "im", "error", "old_law", "old_error", "counts"]
 
 
 def tip_forecast():
-    F, rows = derived(None), []
-    for xi in (10, 20, 40):
-        for w in (160, 320):
-            N = N_at_tip(w, xi)
-            d, old = abs(derived(N) - F), OLD.get(xi, {}).get(w)
-            counts = "no old law" if not old else "yes" if abs(d - old[0]) > ERR[xi] + old[1] else "no"
-            rows.append([xi, w, f"{N.real:.3f}", f"{N.imag:.3f}", f"{d:.5f}", ERR[xi], *(old or ("", "")), counts])
-            print(*rows[-1])
-    write("ladder_endless_tip_forecast.csv", ["xi", "omega", "re_N", "im_N", "difference", "error", "old_law", "old_error", "counts"], rows)
+    F = derived(None)
+    rows = [forecast_row(xi, w, F, FIRST_OLD.get((xi, w))) for xi in (10, 20, 40) for w in (160, 320)]
+    for r in rows:
+        print(*r)
+    write("ladder_endless_tip_forecast.csv", F_HEAD, rows)
     return 0
 
 
+def tip_converge():
+    """|a - a_free| at -A_TIP for four tolerances and three starting points, no forecast read; exit 1 when the last two
+    tolerances differ by more than a tenth of ERR"""
+    F, bad, rows = derived(None), 0, []
+    for xi in (10, 20, 40):
+        for w in (10, 20, 40, 80, 160, 320):
+            v = [abs(solved(w, xi, r)[0] - F) for r in (1e-9, 1e-10, 1e-11, 1e-12)]
+            u = [abs(solved(w, xi, 1e-12, s)[0] - F) for s in (0.01, 0.005)]
+            step, ok = abs(v[3] - v[2]), abs(v[3] - v[2]) <= ERR[xi] / 10
+            bad += not ok
+            rows.append([xi, w, *(f"{a:.6f}" for a in v + u), f"{step:.1e}", f"{abs(u[1] - u[0]):.1e}", f"{ERR[xi] / 10:.0e}", "OK" if ok else "BAD"])
+            print(*rows[-1], flush=True)
+    head = ["xi", "omega", "rtol_1e-9", "rtol_1e-10", "rtol_1e-11", "rtol_1e-12", "start_0.01", "start_0.005", "tol_step", "start_step", "allowed", "verdict"]
+    write("ladder_endless_tip_converge.csv", head, rows)
+    return bad > 0
+
+
 def tip():
-    """solved at two tolerances of the integrator; the verdict is for the tighter one"""
+    """the first run (rtol 1e-9) and the converged one against the same forecast; the verdict is for the converged one"""
     F, bad, rows = derived(None), 0, []
     for r in read("ladder_endless_tip_forecast.csv"):
         xi, w = int(r["xi"]), int(r["omega"])
-        (a9, _), (a, N) = solved(w, xi, 1e-9), solved(w, xi, 1e-11)
-        want, err = float(r["difference"]) if MUT is None else abs(derived(N) - F), float(r["error"])
+        a9, a = solved(w, xi, 1e-9)[0], solved(w, xi, RTOL, START)[0]
+        want, err = float(r["difference"]) if MUT is None else abs(derived(N_at_tip(w, xi)) - F), float(r["error"])
         v9, v = ("OK" if abs(abs(z - F) - want) < err else "BAD" for z in (a9, a))
         bad += v == "BAD"
-        rows.append([xi, w, f"{N.real:.3f}", f"{want:.5f}", err, r["old_law"], f"{abs(a9 - F):.5f}", v9, f"{abs(a - F):.5f}", v])
+        old, oerr = old_law(xi, w)
+        oldv = "OK" if abs(abs(a - F) - old) < oerr else "BAD"
+        rows.append([xi, w, f"{want:.5f}", err, f"{abs(a9 - F):.5f}", v9, f"{abs(a - F):.5f}", v, f"{old:.5f}", f"{oerr:.5f}", oldv])
         print(*rows[-1], flush=True)
     if MUT is None:
-        head = ["xi", "omega", "re_N", "forecast", "error", "old_law", "solved_rtol_1e-9", "verdict_1e-9", "solved_rtol_1e-11", "verdict"]
+        head = ["xi", "omega", "forecast", "error", "first_run", "first_verdict", "converged", "verdict", "old_law_refit", "old_error", "old_verdict"]
         write("ladder_endless_tip.csv", head, rows)
     return bad > 0
 
 
+def fresh_forecast():
+    row = forecast_row(10, 640, derived(None), old_law(10, 640))
+    print(*row)
+    write("ladder_endless_tip_fresh_forecast.csv", F_HEAD, [row])
+    return 0
+
+
+def fresh():
+    """one point, one run, at RTOL and START; scored on the size and on the complex difference"""
+    F, r = derived(None), read("ladder_endless_tip_fresh_forecast.csv")[0]
+    xi, w, err = int(r["xi"]), int(r["omega"]), float(r["error"])
+    d = solved(w, xi, RTOL, START)[0] - F
+    want = complex(float(r["re"]), float(r["im"])) if MUT is None else derived(N_at_tip(w, xi)) - F
+    ok = abs(abs(d) - abs(want)) < err and abs(d - want) < err
+    row = [xi, w, f"{abs(want):.5f}", err, f"{abs(d):.5f}", f"{d.real:.5f}", f"{d.imag:.5f}", f"{abs(d - want):.5f}", r["old_law"], r["old_error"], "OK" if ok else "BAD"]
+    print(*row)
+    if MUT is None:
+        write("ladder_endless_tip_fresh.csv", ["xi", "omega", "forecast", "error", "solved", "re", "im", "distance", "old_law", "old_error", "verdict"], [row])
+    return not ok
+
+
 if __name__ == "__main__":
     cmd = [a for a in sys.argv[1:] if not a.startswith("--")]
-    todo = {"tip-forecast": tip_forecast, "tip": tip}
+    todo = {"tip-forecast": tip_forecast, "tip-converge": tip_converge, "tip": tip, "fresh-forecast": fresh_forecast, "fresh": fresh}
     if not cmd or cmd[0] not in todo:
         sys.exit(__doc__)
-    sys.exit(todo[cmd[0]]())
+    sys.exit(int(bool(todo[cmd[0]]())))
