@@ -27,6 +27,8 @@ since rule (1) does not see an error of 1e-4 at an end;
 error is the largest of these differences and that error, for a point without a second setting those of the two points around it.
 --mutate: jump moves one value by 1e-4, check moves one second value by 2e-6, end drops the last second setting, constraint raises one
 constraint to 2e-6.  Each must fail.
+--write holds the points that count and no others.  hp/data/points_rt_third.csv is
+`table OUT --series=hp/data/points_series_s3low.csv --write=hp/data/points_rt_third.csv`, OUT the folder rt/rtwalk/s3 of raw I1326-lowd-mm5.
 """
 import csv
 import json
