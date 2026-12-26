@@ -15,7 +15,7 @@ inequality between them. The named arguments after `hn` say what the numbers bou
 | `hnodes`, `hy`, `hw` | at each of the `N` nodes the fields' norms `Wb, Zb, Pb, Eb` on a ball of `E`, `qb ≤ q < 1`, residual `< (1−q)ε₁`, for `e′` within `de` of the node and `(Y, ω)` within `y1`, `w1` of the center; `y1[i], w1[i] ≥ R′ + Σ_k ‖c_k‖ min(2, k² gap_i (1+η))` | `grow` nk_point.py:167; `sample` nk_box.py:93-98 (`gap`, `k2`, `de`, `w1`) | ball arithmetic (`State`, `Exact`) |
 | `hC`, `hnum` | on the ellipse of parameter `ϱ`: the ball of the field contracts (`CNums`), the field's norms `cb, Wb, Gb, y1b, z1b, r1b`, `‖B‖ ≤ kB/ρ`, `‖H̃‖ ≤ gH`, `‖A‖ ≤ A`, `‖Ȧ‖ ≤ Ad`, `‖Ḃ W‖ ≤ bW`, `‖Y‖ ≤ Yb`, and `Y_{0,1} + Y_{0,−1} = 0` | `ellipse` nk_box.py:117-125, `change` 86-91, `grow` nk_point.py:167 | `grow` on the ellipse; the constraint is `Point.real` nk_point.py:254 |
 | `hnM` | `Σ_{i∈block} |M_k(i, c)| ≤ nX[k]` for every column `c` of the block (so `XO ≥ max(1, Σ t_k nX_k)`, `Check.hXO`) | `read` nk_box.py:78 (`s.nX`), `ellipse` nk_box.py:125 (`XO = top(1.0, nX @ t)`) | the stored `X.npy` |
-| `hXA`, `hXAd` | `‖X̂(x)(A f, 0)‖ ≤ XA ‖f‖`, `‖X̂(x)(Ȧ f, 0)‖ ≤ XAd ‖f‖` for **every** `f ∈ S ρ` (even harmonics too: `XA ≥ 1 + e` is needed there; the program's `Amax` of nk_point.py:324 is for odd `μ`, see finding 1) | nk_point.py:324 (`XA`), nk_box.py:97 (`XA` on the neighbors), 111 (`dG·k/w0`, `XAd = XA k/ω`) | the weighted column sums of `X′` at each real `e` |
+| `hXAcol` | at each real `e` of the box, for every column `p` of the block: `|a_p(e, ω)| · Σ_i |Σ_k T_k(x) M_k(i, p)| ≤ XA` (then `hXA_of_cols`, `hXAd_of_cols` give `‖X̂(x)(A f, 0)‖ ≤ XA‖f‖`, `‖X̂(x)(Ȧ f, 0)‖ ≤ XAd‖f‖` for every `f ∈ S ρ`; the harmonics outside the block need `XA ≥ 1 + e`: `Check.hXA1`, `XAd ≥ XA/wlow`: `Check.hXAdw`) | nk_point.py:324 (`XA = top(Amax, (wt * mt.ar).max())`), nk_box.py:97 (`XA` on the neighbors of a node), 111 (`dG·k/w0`) | the weighted column sums of `X′` at each real `e`: the program has them at the nodes and enlarges them by `min(2, k²|s − s_k|)` (nk_box.py:93-97) |
 | `hflds`, `hfldsW` | at each real `e = c + h x`: `FieldContrE`, the field `E₀` in the ball of `CNums`, `Bd` of `P`, `E` in the weight `ρx′`, `FieldBd` at the weights `1` and `ρx′` with `cn … r1x`, `‖Y‖, ‖Z‖, ‖E‖`, and for `ω` the `Z` in `vW` | nk_box.py:102-109 (`good`, `Norms(mt, x=q, extra=True, near=near)`), nk_point.py:206-216 (`Norms`), 183-205 (`Exact`) | `Norms`, `grow`: float norms plus errors |
 | `hnode`, `hnodeW`, `hnodeR` | the value of `‖(1 − X′F′) e_p‖`, of the column of `ω` and of `‖X′F‖` at each node `rnode N j` is at most `near.m ρ^j`, `omc.m`, `resc.m` | `Zc` nk_point.py:326, `zw` 345, `R` 323; `own = top(z.max(), zw)` nk_box.py:112; the nodes `node` nk_box.py:32, rounded to `2⁻³⁰` | python-flint ball arithmetic at the node, with the float `X′(e_k)`; the rounding of the float sum `X′(e_k)` is the term `20K·2.3e-16 Σ‖X_k‖(2 + op)` of `tV`, `tF` (nk_box.py:111): **not in Lean** |
 | `hF` | at each `e`: a contracted ball of the field with `q ≤ qq` and `‖c‖, ‖W‖, ‖G‖, ‖Y₁‖, ‖Z₁‖ ≤ cn, Wn, Gn, y1, z1` (the columns at the powers `≥ J+2` follow: `zHigh`) | `high` nk_point.py:348 (`far = Norms(mt, extra=True, near=near)`), nk_box.py:112 | `Norms`, `grow` |
@@ -35,7 +35,7 @@ inequality between them. The named arguments after `hn` say what the numbers bou
 | `hZ` | `max(Znear, Zwide, zHigh(…), Zω) ≤ Z` | nk_box.py:136 (`Z = top(nz, high, wide)`), nk_point.py:348 |
 | `hεn`, `hεw`, `hεr` | `2 B ϱ^{-d}/(ϱ − 1) ≤ ε` with `B = 1 + XO(2 + A op)`, `1 + XO(A bW opz + Ad G)`, `XO(Y + A G)` | nk_box.py:125 (return), 134 (`eps`) |
 | `hq`, `hqt`, `hx'`, `hqq` | `qEll < 1`, `qt < 1`, `1 < x′`, `qq < 1` | nk_box.py:122, 104, nk_point.py:206 |
-| `hXO`, `hXO0`, `hXA0`, `hXAd0` | `max(1, Σ t_k nX_k) ≤ XO`; `0 ≤ XO, XA, XAd` | nk_box.py:125 |
+| `hXO`, `hXO0`, `hXA0`, `hXAd0`, `hXA1`, `hXAdw`, `hwlow0` | `max(1, Σ t_k nX_k) ≤ XO`; `0 ≤ XO, XA, XAd`; `1 + ef ≤ XA`; `XA/wlow ≤ XAd`; `0 < wlow` | nk_box.py:125; nk_point.py:324, 347 |
 | `hτn`, `hτw`, `hτr` | `XA·τ(x, j) ≤ τ̄ ρ^j` for all `x ∈ [−1,1]`, `j ≤ J+1`; the same for `ω` (all `|ω| ≥ wlow`) and `XA·dG ≤ τ̄_F` | nk_box.py:102-111 (`TE`, `Td`, `Tw`, `dd`, `tV`, `tF`) |
 | `hef` | `b ≤ ef` | nk_point.py:347 (`ef = e0 + reach`) |
 
@@ -59,7 +59,7 @@ The json has, per node: `own, R, tV, tF, high, wide, q, k, TE, tE` and the ten n
 ## 4. Findings
 
 1. **`hXA` quantifies over every `f ∈ S ρ`** (`tau_col`, row 83, takes it so). On the even harmonic `(0, 0)`, `|a| = 1 + e`, while the program's `Amax = 1/√(1+ω²) + e`
-   (nk_point.py:324) is for odd `μ`: `XA ≥ 1 + e` is an extra requirement of the Lean statement (`XA` is not stored: it holds if the block
+   (nk_point.py:324) is for odd `μ`: `XA ≥ 1 + e` is an extra requirement of the Lean statement (`Check.hXA1`; `XA` is not stored: it holds if the block
    columns dominate). The fix is a parity lemma (`δG` has only odd harmonics) in `tau_col`, or `max(XA, 1 + ef)` in the number.
 2. **`τ` takes the minimum over `x′` separately** for `TE`, `Td`, `Tw` (nk_box.py:102-109); `tau_col`'s chain uses one `x′` throughout, so its `τ` can be larger than the stored `tV`.
 3. **`B` of `X′F`** needs `Y_{0,1} + Y_{0,−1} = 0` on the whole ellipse (else the second component of `F̃` adds `|Y_{0,1} + Y_{0,−1}| ≤ ‖Y‖`):

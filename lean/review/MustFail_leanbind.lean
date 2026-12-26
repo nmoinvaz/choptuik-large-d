@@ -13,7 +13,7 @@ import DSS.NKBindJoin
 conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.
 From `lean/`:
 
-    lake env lean review/MustFail_leanbind.lean     -- exit 1, with 75 errors
+    lake env lean review/MustFail_leanbind.lean     -- exit 1, with 82 errors
 
 Made by `review/make_mustfail_leanbind.py` from the sources.
 -/
@@ -367,6 +367,144 @@ theorem wrong_XhPoly_norm_le {ϱ : ℝ} (hϱ : 1 < ϱ) {K : ℕ} (hK : 0 < K) {T
         | some r => simp [coordX]
       rw [XhPoly_out hK M hz, norm_XP]
       simp
+theorem wrong_XhPoly_unit_eq {K : ℕ} {T : Finset Co} (hT : ∀ i ∈ T, OddCo i) (M : ℕ → Co → Co → ℂ) (w : ℂ) {c : Co} (hc : c ∈ T) : ¬ (XhPoly (ρ := ρ) K T M w ((unitV c : EOdd ρ) : XP ρ) =
+      ∑ i ∈ T, (∑ k ∈ Finset.range K, (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval w * M k i c) • ((unitV i : EOdd ρ) : XP ρ)) := by
+  unfold XhPoly
+  rw [sum_apply]
+  simp only [smul_apply, blockOpX_coe, blockOp_unit hT _ hc, Submodule.coe_sum, Submodule.coe_smul, Finset.smul_sum, smul_smul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Finset.sum_smul]
+theorem wrong_XhPoly_diag_le {K : ℕ} (hK : 0 < K) {T : Finset Co} (hT : ∀ i ∈ T, OddCo i) (M : ℕ → Co → Co → ℂ) (w : ℂ)
+    (D : S ρ →L[ℂ] S ρ) (d : Idx → ℂ) (hD : ∀ (f : S ρ) (p : Idx), Alg.coef p (D f) = d p * Alg.coef p f) {XD : ℝ}
+    (hout : ∀ p : Idx, some p ∉ T → ‖d p‖ ≤ XD)
+    (hin : ∀ p : Idx, some p ∈ T → ‖d p‖ * ∑ i ∈ T, ‖∑ k ∈ Finset.range K, (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval w * M k i (some p)‖ ≤ XD)
+    (hXD : 0 ≤ XD) (f : S ρ) : ¬ (‖XhPoly K T M w ((thetaX ρ).symm (D f, 0))‖ ≤ XD * ‖f‖) := by
+  have hρ : 0 < ρ := Fact.out
+  let AX : XP ρ →L[ℂ] XP ρ := ((thetaX ρ).symm : S ρ × ℂ →L[ℂ] XP ρ).comp
+    ((D.prodMap (0 : ℂ →L[ℂ] ℂ)).comp (thetaX ρ : XP ρ →L[ℂ] S ρ × ℂ))
+  have hAX : ∀ v : XP ρ, AX v = (thetaX ρ).symm (D (thetaX ρ v).1, 0) := fun v => by simp [AX]; rfl
+  have hnorm : ‖XhPoly K T M w ∘L AX‖ ≤ XD := by
+    refine opNorm_le_columns_XP _ hXD (fun p => ?_) ?_
+    · have hcol : AX ((thetaX ρ).symm (((Fin1.single p 1 : Fin1 (wt ρ 0)) : S ρ), 0)) =
+          d p • (thetaX ρ).symm (((Fin1.single p 1 : Fin1 (wt ρ 0)) : S ρ), 0) := by
+        rw [hAX]
+        simp only [ContinuousLinearEquiv.apply_symm_apply]
+        rw [← map_smul]
+        congr 1
+        refine Prod.ext ?_ (by simp)
+        refine Alg.ext_coef fun q => ?_
+        simp only [hD, Prod.smul_fst, map_smul, smul_eq_mul]
+        simp only [Alg.coef_coe, Fin1.cf_single, Finsupp.single_apply]
+        by_cases hq : p = q
+        · subst hq; simp
+        · simp [hq]
+      simp only [ContinuousLinearMap.comp_apply]
+      rw [hcol, map_smul, norm_smul]
+      by_cases hp : some p ∈ T
+      · have hodd : ¬ Even p.2 := hT _ hp
+        have hu := (thetaX_unitV_some (ρ := ρ) p).resolve_right hodd
+        have hcol2 : (thetaX ρ).symm (((Fin1.single p 1 : Fin1 (wt ρ 0)) : S ρ), 0) =
+            ((ρ ^ p.1 : ℝ) : ℂ) • ((unitV (some p) : EOdd ρ) : XP ρ) := by
+          have h1 : ((unitV (some p) : EOdd ρ) : XP ρ) = (thetaX ρ).symm (((Fin1.single p (((ρ ^ p.1)⁻¹ : ℝ) : ℂ) : Fin1 (wt ρ 0)) : S ρ), 0) := by
+            apply (thetaX ρ).injective
+            rw [hu]; simp
+          rw [h1, symm_single p (((ρ ^ p.1)⁻¹ : ℝ) : ℂ), smul_smul, ← Complex.ofReal_mul, mul_inv_cancel₀ (pow_pos hρ _).ne']
+          simp
+        rw [hcol2, map_smul, norm_smul, Complex.norm_real, Real.norm_of_nonneg (pow_pos hρ _).le, XhPoly_unit_eq hT M w hp]
+        have h3 : ‖∑ i ∈ T, (∑ k ∈ Finset.range K, (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval w * M k i (some p)) • ((unitV i : EOdd ρ) : XP ρ)‖ ≤
+            ∑ i ∈ T, ‖∑ k ∈ Finset.range K, (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval w * M k i (some p)‖ := by
+          refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i hi => ?_)
+          rw [norm_smul]
+          have : ‖((unitV i : EOdd ρ) : XP ρ)‖ = 1 := norm_unitV (hT i hi)
+          rw [this, mul_one]
+        calc ‖d p‖ * (ρ ^ p.1 * ‖∑ i ∈ T, (∑ k ∈ Finset.range K, (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval w * M k i (some p)) • ((unitV i : EOdd ρ) : XP ρ)‖)
+            ≤ ‖d p‖ * (ρ ^ p.1 * ∑ i ∈ T, ‖∑ k ∈ Finset.range K, (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval w * M k i (some p)‖) :=
+              mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h3 (pow_pos hρ _).le) (norm_nonneg _)
+          _ = ρ ^ p.1 * (‖d p‖ * ∑ i ∈ T, ‖∑ k ∈ Finset.range K, (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval w * M k i (some p)‖) := by ring
+          _ ≤ ρ ^ p.1 * XD := mul_le_mul_of_nonneg_left (hin p hp) (pow_pos hρ _).le
+          _ = XD * ρ ^ p.1 := mul_comm _ _
+      · have hz : ∀ q ∈ T, coordX q ((thetaX ρ).symm (((Fin1.single p 1 : Fin1 (wt ρ 0)) : S ρ), 0)) = 0 := by
+          intro q hq
+          cases q with
+          | none => simp [coordX]
+          | some r =>
+            have hrp : r ≠ p := fun h => hp (h ▸ hq)
+            simp [coordX, Fin1.cf_single, hrp]
+        rw [XhPoly_out hK M hz, norm_uXP]
+        exact mul_le_mul_of_nonneg_right (hout p hp) (pow_pos hρ _).le
+    · simp only [ContinuousLinearMap.comp_apply]
+      rw [hAX]
+      simp only [ContinuousLinearEquiv.apply_symm_apply, map_zero]
+      rw [show ((0 : S ρ), (0 : ℂ)) = 0 from rfl, map_zero, map_zero, norm_zero]
+      exact hXD
+  have h2 := (XhPoly K T M w ∘L AX).le_opNorm ((thetaX ρ).symm (f, 0))
+  have h3 : (XhPoly K T M w ∘L AX) ((thetaX ρ).symm (f, 0)) = XhPoly K T M w ((thetaX ρ).symm (D f, 0)) := by
+    simp only [ContinuousLinearMap.comp_apply, hAX, ContinuousLinearEquiv.apply_symm_apply]
+  have h4 : ‖(thetaX ρ).symm (f, 0)‖ = ‖f‖ := by rw [norm_XP]; simp
+  rw [h3, h4] at h2
+  exact h2.trans (mul_le_mul_of_nonneg_right hnorm (norm_nonneg _))
+theorem wrong_norm_a_le_one_add {e : ℝ} (he : 0 ≤ e) (ω : ℝ) (p : Idx) : ¬ (‖(1 + (e : ℂ) * (2 * p.1 + 1)) / ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (ω : ℂ))‖ ≤ 1 + e) := by
+  have hj : (1 : ℝ) ≤ 2 * (p.1 : ℝ) + 1 := by have : (0 : ℝ) ≤ p.1 := Nat.cast_nonneg _; linarith
+  have hnum : ‖(1 + (e : ℂ) * (2 * p.1 + 1))‖ = 1 + e * (2 * p.1 + 1) := by
+    have : (1 + (e : ℂ) * (2 * p.1 + 1)) = ((1 + e * (2 * p.1 + 1) : ℝ) : ℂ) := by push_cast; ring
+    rw [this, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  have hden : 2 * (p.1 : ℝ) + 1 ≤ ‖((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (ω : ℂ))‖ := by
+    have := Complex.abs_re_le_norm ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (ω : ℂ))
+    have hre : ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (ω : ℂ)).re = 2 * (p.1 : ℝ) + 1 := by simp
+    rw [hre, abs_of_nonneg (by linarith)] at this
+    exact this
+  rw [norm_div, hnum, div_le_iff₀ (lt_of_lt_of_le (by linarith) hden)]
+  have h1 : (1 + e * (2 * p.1 + 1)) ≤ (1 + e) * (2 * p.1 + 1) := by nlinarith [mul_nonneg he (show (0 : ℝ) ≤ 2 * p.1 by linarith)]
+  exact h1.trans (mul_le_mul_of_nonneg_left hden (by linarith))
+theorem wrong_hXA_of_cols {K : ℕ} (hK : 0 < K) {T : Finset Co} (hT : ∀ i ∈ T, OddCo i) (M : ℕ → Co → Co → ℂ) (w : ℂ) {e : ℝ} (he : 0 ≤ e)
+    {ω : ℝ} (hω : ω ≠ 0) {XA : ℝ} (h1e : 1 + e ≤ XA)
+    (hin : ∀ p : Idx, some p ∈ T → ‖(1 + (e : ℂ) * (2 * p.1 + 1)) / ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (ω : ℂ))‖ *
+      ∑ i ∈ T, ‖∑ k ∈ Finset.range K, (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval w * M k i (some p)‖ ≤ XA) (f : S ρ) : ¬ (‖XhPoly K T M w ((thetaX ρ).symm (Aop ρ 0 e (ω : ℂ) f, 0))‖ ≤ XA * ‖f‖) :=
+  XhPoly_diag_le hK hT M w (Aop ρ 0 e (ω : ℂ)) (fun p => (1 + (e : ℂ) * (2 * p.1 + 1)) / ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (ω : ℂ)))
+    (fun f p => by simpa using coef_Aop (ρ := ρ) 0 e (ω : ℂ) (by simpa using hω) f p.1 p.2)
+    (fun p _ => (norm_a_le_one_add he ω p).trans h1e) hin (by linarith) f
+theorem wrong_mult_A (e : ℝ) (ω : ℂ) (hω : ω.re ≠ 0) (p : Idx) : ¬ (((nuB e * rr aA ω) p : ℂ) = (1 + (e : ℂ) * (2 * p.1 + 1)) / ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * ω)) := by
+  rw [BoundedContinuousFunction.coe_mul, Pi.mul_apply, nuB_apply, rr_apply aA aA_nonneg ω hω]
+  unfold rrf aA
+  have hj : (0 : ℝ) < 2 * (p.1 : ℝ) + 1 := by positivity
+  push_cast
+  have hj' : (2 * (p.1 : ℂ) + 1) ≠ 0 := by exact_mod_cast hj.ne'
+  by_cases hd : (2 * (p.1 : ℂ) + 1 + Complex.I * (p.2 : ℂ) * ω) = 0
+  · simp [hd]
+  · field_simp
+theorem wrong_hXAd_of_cols {K : ℕ} (hK : 0 < K) {T : Finset Co} (hT : ∀ i ∈ T, OddCo i) (M : ℕ → Co → Co → ℂ) (w : ℂ) {e : ℝ} (he : 0 ≤ e)
+    {ω : ℝ} (hω : ω ≠ 0) {XA XAd : ℝ} (h1e : 1 + e ≤ XA) (hXAd : XA / |ω| ≤ XAd)
+    (hin : ∀ p : Idx, some p ∈ T → ‖(1 + (e : ℂ) * (2 * p.1 + 1)) / ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (ω : ℂ))‖ *
+      ∑ i ∈ T, ‖∑ k ∈ Finset.range K, (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval w * M k i (some p)‖ ≤ XA) (f : S ρ) : ¬ (‖XhPoly K T M w ((thetaX ρ).symm (Ader ρ e (ω : ℂ) f, 0))‖ ≤ XAd * ‖f‖) := by
+  have hre : (ω : ℂ).re ≠ 0 := by simpa using hω
+  have hωp : 0 < |ω| := abs_pos.2 hω
+  have hgg : ∀ p : Idx, ‖gg aA (ω : ℂ) p‖ ≤ 1 / |ω| := fun p => by
+    rw [gg_apply aA aA_nonneg _ hre]
+    simpa using norm_ggf_le aA aA_nonneg (ω : ℂ) hre p
+  have hd : ∀ p : Idx, ‖(nuB e * rr aA (ω : ℂ)) p * (-(gg aA (ω : ℂ) p))‖ =
+      ‖(1 + (e : ℂ) * (2 * p.1 + 1)) / ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (ω : ℂ))‖ * ‖gg aA (ω : ℂ) p‖ := fun p => by
+    rw [norm_mul, norm_neg, mult_A e _ hre]
+  have hXA0 : 0 ≤ XA := by linarith
+  refine XhPoly_diag_le hK hT M w (Ader ρ e (ω : ℂ)) (fun p => (nuB e * rr aA (ω : ℂ)) p * (-(gg aA (ω : ℂ) p)))
+    (fun f p => ?_) (fun p _ => ?_) (fun p hp => ?_) ((div_nonneg hXA0 hωp.le).trans hXAd) f
+  · unfold Ader
+    rw [coef_diagA]
+    simp only [BoundedContinuousFunction.coe_mul, BoundedContinuousFunction.coe_neg, Pi.mul_apply, Pi.neg_apply]
+    ring
+  · rw [hd p]
+    calc _ ≤ (1 + e) * (1 / |ω|) := mul_le_mul (norm_a_le_one_add he ω p) (hgg p) (norm_nonneg _) (by linarith)
+      _ = (1 + e) / |ω| := by ring
+      _ ≤ XA / |ω| := div_le_div_of_nonneg_right h1e hωp.le
+      _ ≤ XAd := hXAd
+  · rw [hd p]
+    calc _ ≤ ‖(1 + (e : ℂ) * (2 * p.1 + 1)) / ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (ω : ℂ))‖ * (1 / |ω|) *
+          ∑ i ∈ T, ‖∑ k ∈ Finset.range K, (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval w * M k i (some p)‖ :=
+          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hgg p) (norm_nonneg _)) (Finset.sum_nonneg fun _ _ => norm_nonneg _)
+      _ = (‖(1 + (e : ℂ) * (2 * p.1 + 1)) / ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (ω : ℂ))‖ *
+          ∑ i ∈ T, ‖∑ k ∈ Finset.range K, (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval w * M k i (some p)‖) / |ω| := by ring
+      _ ≤ XA / |ω| := div_le_div_of_nonneg_right (hin p hp) hωp.le
+      _ ≤ XAd := hXAd
 end DSS.NKBindNorm
 
 -- NKBindNums
@@ -776,10 +914,10 @@ theorem wrong_box_certificate (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → E
       ‖Bder ρ ω (Wof ρ Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e)))‖ ≤ n.ell.bW ∧
       ‖Y‖ ≤ n.ell.Yb ∧ Alg.coef ((0 : ℕ), (1 : ℤ)) Y + Alg.coef ((0 : ℕ), (-1 : ℤ)) Y = 0)
     (hnM : ∀ k < n.K', ∀ c ∈ blockCo n.J n.M, ∑ i ∈ blockCo n.J n.M, ‖Mat k i c‖ ≤ (n.nX.getD k 0 : ℚ))
-    (hXA : ∀ x : ℝ, |x| ≤ 1 → ∀ (Y : S ρ) (ω : ℝ), thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ) = (Y, (ω : ℂ)) →
-      ∀ f : S ρ, ‖XhPoly n.K' (blockCo n.J n.M) Mat (x : ℂ) ((thetaX ρ).symm (Aop ρ 0 (n.c + n.h * x) (ω : ℂ) f, 0))‖ ≤ n.ell.XA * ‖f‖)
-    (hXAd : ∀ x : ℝ, |x| ≤ 1 → ∀ (Y : S ρ) (ω : ℝ), thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ) = (Y, (ω : ℂ)) →
-      ∀ f : S ρ, ‖XhPoly n.K' (blockCo n.J n.M) Mat (x : ℂ) ((thetaX ρ).symm (Ader ρ (n.c + n.h * x) (ω : ℂ) f, 0))‖ ≤ n.ell.XAd * ‖f‖)
+    (hXAcol : ∀ x : ℝ, |x| ≤ 1 → ∀ (Y : S ρ) (ω : ℝ), thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ) = (Y, (ω : ℂ)) →
+      ∀ p : Idx, some p ∈ blockCo n.J n.M →
+        ‖(1 + ((n.c + n.h * x : ℝ) : ℂ) * (2 * p.1 + 1)) / ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (ω : ℂ))‖ *
+          ∑ i ∈ blockCo n.J n.M, ‖∑ k ∈ Finset.range n.K', (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval (x : ℂ) * Mat k i (some p)‖ ≤ n.ell.XA)
     -- the real field at each real e
     (hflds : ∀ x : ℝ, |x| ≤ 1 → (0 ≤ n.c + n.h * x ∧ n.c + n.h * x < 1) ∧
       TauFields (Icc (n.a : ℝ) n.b) (chebPoly n.K cx n.a n.b) (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b) E₁ n.eps1
@@ -878,6 +1016,34 @@ theorem wrong_box_certificate (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → E
     simp only [Complex.ofReal_re] at h1
     have hw0 : (n.fld.wlow : ℝ) ≤ (floor n.om : ℝ) := by exact_mod_cast hn.hwlow
     exact hw0.trans h1
+  have hmem : ∀ x : ℝ, |x| ≤ 1 → n.c + n.h * x ∈ Icc (n.a : ℝ) n.b := fun x hx => by
+    have := abs_le.1 hx
+    unfold BoxNumbers.c BoxNumbers.h
+    constructor <;> nlinarith [this.1, this.2]
+  have hXA : ∀ x : ℝ, |x| ≤ 1 → ∀ (Y : S ρ) (ω : ℝ), thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ) = (Y, (ω : ℂ)) →
+      ∀ f : S ρ, ‖XhPoly n.K' (blockCo n.J n.M) Mat (x : ℂ) ((thetaX ρ).symm (Aop ρ 0 (n.c + n.h * x) (ω : ℂ) f, 0))‖ ≤ n.ell.XA * ‖f‖ := by
+    intro x hx Y ω hY f
+    have hw := hwlow x hx Y ω hY
+    have hw0 : (0 : ℝ) < n.fld.wlow := by exact_mod_cast hn.hwlow0
+    have hωne : ω ≠ 0 := fun h => by rw [h, abs_zero] at hw; linarith
+    have hex := hmem x hx
+    have h1e : 1 + (n.c + n.h * x) ≤ (n.ell.XA : ℝ) := by
+      have := hn.hXA1; have := hex.2.trans hn.hef; linarith
+    exact hXA_of_cols hn.hK' (blockCo_odd n.J n.M) Mat (x : ℂ) (le_trans (by exact_mod_cast hn.ha) hex.1) hωne h1e (hXAcol x hx Y ω hY) f
+  have hXAd : ∀ x : ℝ, |x| ≤ 1 → ∀ (Y : S ρ) (ω : ℝ), thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ) = (Y, (ω : ℂ)) →
+      ∀ f : S ρ, ‖XhPoly n.K' (blockCo n.J n.M) Mat (x : ℂ) ((thetaX ρ).symm (Ader ρ (n.c + n.h * x) (ω : ℂ) f, 0))‖ ≤ n.ell.XAd * ‖f‖ := by
+    intro x hx Y ω hY f
+    have hw := hwlow x hx Y ω hY
+    have hw0 : (0 : ℝ) < n.fld.wlow := by exact_mod_cast hn.hwlow0
+    have hωne : ω ≠ 0 := fun h => by rw [h, abs_zero] at hw; linarith
+    have hex := hmem x hx
+    have h1e : 1 + (n.c + n.h * x) ≤ (n.ell.XA : ℝ) := by
+      have := hn.hXA1; have := hex.2.trans hn.hef; linarith
+    have hXAd' : (n.ell.XA : ℝ) / |ω| ≤ n.ell.XAd := by
+      have h0 : (0 : ℝ) ≤ n.ell.XA := by exact_mod_cast hn.hXA0
+      exact (div_le_div_of_nonneg_left h0 hw0 hw).trans (by exact_mod_cast hn.hXAdw)
+    exact hXAd_of_cols hn.hK' (blockCo_odd n.J n.M) Mat (x : ℂ) (le_trans (by exact_mod_cast hn.ha) hex.1) hωne h1e hXAd'
+      (hXAcol x hx Y ω hY) f
   have hZc := contr_box (ρ := ρ) (a := n.a) (b := n.b) (c := n.c) (h := n.h) (J := n.J) (M := n.M) (M₂ := n.M₂) hn.hM₂ hab' rfl rfl
     (N₀ := n.N₀) (x₀C := chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b) (E₁ := E₁) (ε₁ := n.eps1)
     (q := n.fld.qt) (R' := n.R') hvr hC hXd hXO (by exact_mod_cast hn.hXO0) hnum1 hnumW1 hn.hq (XPoly n.K' (blockCo n.J n.M) Mat n.a n.b)
