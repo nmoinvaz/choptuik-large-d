@@ -11,10 +11,10 @@ no_echo_beta.csv as data only. Exit 1 when a check fails.
                            terms on P numbers, and gives the even coefficients; a planted even term 1e-9 t^2 must be found
                            (--mutate=noplant leaves it out: the plant check must then fail; --mutate=even adds 1e-9 t^2 to
                            the data: the even-power check must fail).
-  phase [--rs=8,10,12,14] [--dps=130]
+  phase [--rs=8,10,12,14]
                            integrates f_c (from its series at zeta = 0.3) and f_1 (from the formal series at zeta = 4)
                            by Taylor steps in the upper half plane to zeta = -0.6, and compares arg(f_c - f_1)/pi
-                           - (2/t^2 + t^2/4 - 5/4) mod 1 with -(1/2)(beta_1 t + beta_3 t^3 + ...).
+                           - (2/t^2 + t^2/4 - 5/4) - 1/2 mod 1 (the 1/2 is the +-1/2 of (4)) with -(1/2)(beta_1 t + beta_3 t^3 + ...).
                            --mutate=sign flips the sign of the exponent in the comparison; --mutate=lower integrates
                            f_c through the lower half plane (the wrong sheet): the comparison must fail.
 Needs only python-flint (acb) and mpmath; no np.longdouble."""
@@ -163,40 +163,57 @@ def part_fit():
 # ---------------------------------------------------------------- the phase by integrating f_c and f_1
 def part_phase():
     from flint import acb, arb, ctx
-    ctx.prec = int(float(kw.get("dps", 130)) * 3.33)
     rs = [float(x) for x in kw.get("rs", "8,10,12,14").split(",")]
     beta = {int(r["power"]): arb(r["beta"]) for r in csv.DictReader(open(os.path.join(HERE, "no_echo_beta.csv")))}
     out = kw.get("csv")
     rows, bad = [], 0
+    global NT
     for r in rs:
+        digits = 0.7 * r * r + 60
+        ctx.prec = int(digits * 3.33 + 64)
+        NT = int((digits + 10) / 1.3)
         lam = arb(r) ** 2
         t = ((lam + 8).sqrt() - arb(r)) / 2
         fc = f_center(lam)
+        print(f"r = {r}: f_c done, f_c(-0.6) = {complex(fc):.6e}", file=sys.stderr, flush=True)
         f1 = f_far(lam)
+        print(f"r = {r}: f_1 done, f_1(-0.6) = {complex(f1):.6e}", file=sys.stderr, flush=True)
         zt = acb(-0.6)
         if mutate == "lower": fc = f_center(lam, lower=True)
         d = fc - f1
         arg = d.arg() / arb.pi()
         main = 2 / t**2 + t**2 / 4 - arb(5) / 4
-        x = arg - main
+        x = arg - main - arb(1) / 2
         x = x - (x + arb(1) / 2).floor()
         x = float(x.mid())
         pred = -0.5 * sum(float(beta[k].mid()) * float(t.mid()) ** k for k in (1, 3, 5, 7, 9, 11)) * (-1 if mutate == "sign" else 1)
         rows.append((r, x * r, pred * r, abs(d)))
-        ok = abs(x - pred) < 3e-7
+        ok = abs(x - pred) < 2e-9
         bad += not ok
-        print(f"r = {r:5.1f}: |f_c - f_1| = {float(d.abs_lower().log().mid() / math.log(10)):7.1f} (log10), r*x = {x * r:.9f}, "
+        print(f"r = {r:5.1f}: |f_c - f_1| = {float(abs(d).log().mid() / math.log(10)):7.1f} (log10), r*x = {x * r:.9f}, "
               f"r*(-sum beta t^k / 2) = {pred * r:.9f}, gamma_1/pi estimate {x * r:.7f}  {'ok' if ok else 'DIFFERENT'}")
     if out:
         with open(out, "w", newline="") as fh:
             w = csv.writer(fh); w.writerow(["r", "r_times_offset", "r_times_predicted", "log10_abs_delta"])
             for r, a, b, d in rows: w.writerow([r, a, b, float(d.log().mid() / math.log(10))])
-    print(f"extrapolated r*x at r -> infinity from the last two (in 1/r^2): {rows[-1][1] + (rows[-1][1] - rows[-2][1]) * (1 / rs[-1]**2) / (1 / rs[-2]**2 - 1 / rs[-1]**2):.7f}  vs -beta_1 = -0.9102722")
+    if len(rows) > 2:
+        import numpy as np
+        a3 = rows[-3:]
+        M = np.array([[1, 1 / q[0]**2, 1 / q[0]**4] for q in a3]); v = np.array([q[1] for q in a3])
+        print(f"r*x = a + b/r^2 + c/r^4 on the last three: a = {np.linalg.solve(M, v)[0]:.7f}  vs -beta_1 = -0.9102722 (gamma_1 = pi a = {math.pi * np.linalg.solve(M, v)[0]:.5f})")
     print("PASS" if bad == 0 else "FAIL")
     return int(bad != 0)
 
 
 NT = 80
+
+
+def mid(x):
+    from flint import acb
+    return acb(x.real.mid(), x.imag.mid())
+
+
+FORMAL = 26
 
 
 def taylor(lam, z0c, f0, hs):
@@ -210,16 +227,18 @@ def taylor(lam, z0c, f0, hs):
         f2.append(sum((c[i] * c[k - i] for i in range(k + 1)), acb(0)))
         E.append(2 * c[k] + f2[k])
         D.append((1 if k == 0 else 0) + zt0 * E[k] + (E[k - 1] if k else 0))
-        W.append(zt0 * D[k] + (D[k - 1] if k else 0))
+        D[k] = mid(D[k])
+        W.append(mid(zt0 * D[k] + (D[k - 1] if k else 0)))
         Rk = lam * (zz0**2 * c[k] + (2 * zz0 * c[k - 1] if k >= 1 else 0) + (c[k - 2] if k >= 2 else 0))
         s = sum((W[i] * A[k - i] for i in range(1, k + 1)), acb(0))
         Ak = (Rk - s) / W[0]
+        Ak = mid(Ak)
         A.append(Ak)
         gk = (Ak + (1 if k == 0 else 0) + c[k]) / 2
         known = (zt0 + zz0) * (fp[k - 1] if k >= 1 else 0) + (fp[k - 2] if k >= 2 else 0)
         fpk = (gk - known) / (zt0 * zz0)
-        fp.append(fpk)
-        c.append(fpk / (k + 1))
+        fp.append(mid(fpk))
+        c.append(mid(fpk / (k + 1)))
     return c
 
 
@@ -231,9 +250,9 @@ def integrate(lam, f0, path):
         while True:
             dist = min(abs(complex(z)), abs(complex(z - 1)))
             seg = target - z
-            h = seg if abs(complex(seg)) <= 0.07 * dist else seg * (0.07 * dist / abs(complex(seg)))
+            h = seg if abs(complex(seg)) <= 0.05 * dist else seg * (0.05 * dist / abs(complex(seg)))
             c = taylor(lam, z, f, h)
-            f = sum((c[k] * h**k for k in range(NT)), acb(0))
+            f = mid(sum((c[k] * h**k for k in range(NT)), acb(0)))
             z = z + h
             if abs(complex(target - z)) < 1e-12: z = target; break
     return f
@@ -249,7 +268,7 @@ def f_center(lam, lower=False):
     tot, last = acb(0), None
     for k in range(1, 4000):
         s = sum((Dm[i - 1] * Am[k - i] for i in range(1, k + 1)), acb(0))
-        cc[k] = s / lam + 2 * cc[k - 1] - (cc[k - 2] if k >= 2 else 0)
+        cc[k] = mid(s / lam + 2 * cc[k - 1] - (cc[k - 2] if k >= 2 else 0))
         term = abs(complex(cc[k] * eps**k))
         tot += cc[k] * eps**k
         if k > 20 and term < 1e-95: break
@@ -260,33 +279,31 @@ def f_center(lam, lower=False):
         last = term
         cc.append(None)
         f2.append(sum((cc[i] * cc[k - i] for i in range(1, k)), acb(0)))
-        Dm.append(2 * cc[k - 1] + f2[k - 1])
-        Am.append(2 * (k - 1) * cc[k - 1] - (2 * k + 1) * cc[k])
-    pts = [acb(0.3), acb(0.6)]
+        Dm.append(mid(2 * cc[k - 1] + f2[k - 1]))
+        Am.append(mid(2 * (k - 1) * cc[k - 1] - (2 * k + 1) * cc[k]))
+    pts = [acb("0.3"), acb("0.6")]
     th = 24
     for i in range(1, th + 1):
-        a = math.pi * i / th * (-1 if lower else 1)
-        pts.append(acb(0.6) * acb(math.cos(a), math.sin(a)))
-    return integrate(lam, tot, pts)
+        pts.append(acb("0.6") * (acb(-i if lower else i) / th).exp_pi_i() if i < th else acb("-0.6"))
+    return integrate(lam, mid(tot), pts)
 
 
 def f_far(lam):
     """the formal series f-hat at zeta = 3 summed to its smallest term (it is asymptotic only), Taylor steps along |zeta| = 3 through the upper half plane to -3, then along the negative axis to -0.6"""
     from flint import acb
-    f, _ = residues(60)
+    f, _ = residues(FORMAL)
     z = acb(2)
     tot, last = acb(0), 1.0
-    for k in range(1, 61):
+    for k in range(1, FORMAL + 1):
         term = sum((acb(v.numerator) / v.denominator * z**e for e, v in f[k].items()), acb(0)) / lam**k
         if k > 3 and abs(complex(term)) > last: break
         last = abs(complex(term)); tot += term
     pts = [acb(3)]
     th = 24
-    for i in range(1, th + 1):
-        a = math.pi * i / th
-        pts.append(acb(3) * acb(math.cos(a), math.sin(a)))
-    pts += [acb(-2), acb(-1), acb(-0.6)]
-    return integrate(lam, tot, pts)
+    for i in range(1, th):
+        pts.append(acb(3) * (acb(i) / th).exp_pi_i())
+    pts += [acb(-3), acb(-2), acb(-1), acb("-0.6")]
+    return integrate(lam, mid(tot), pts)
 
 
 if __name__ == "__main__":
