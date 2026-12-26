@@ -77,6 +77,12 @@ variable {ρ : ℝ} [Fact (0 < ρ)]
 #print axioms XhPoly_out
 #print axioms norm_uXP
 #print axioms XhPoly_norm_le
+#print axioms XhPoly_unit_eq
+#print axioms XhPoly_diag_le
+#print axioms norm_a_le_one_add
+#print axioms hXA_of_cols
+#print axioms mult_A
+#print axioms hXAd_of_cols
 end DSS.NKBindNorm
 
 -- NKBindNums
