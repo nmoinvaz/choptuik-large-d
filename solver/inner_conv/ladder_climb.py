@@ -630,18 +630,24 @@ def from_rungs(n, dirs):
     Ms = sorted(m for m, j in P if j == J)
     up = max(((m, j) for m, j in P if j >= J + 10 and (m, J) in P), default=None)
     other = [r for r in csv.DictReader(open(f"{HERE}/data/ladder_law_second_a.csv")) if int(r["solution"]) == n]
+    D, t = law.mp.nstr(delta(p), 26), f"{HERE}/data/ladder_law_solutions.csv"
+    old = [
+        r["residual_by_conv_v"]
+        for r in (csv.DictReader(open(t)) if os.path.exists(t) else ())
+        if (r["solution"], r["M"], r["J"], r["Delta"]) == (str(n), str(M), str(J), D)
+    ]
     return p, dict(
         solution=n,
         M_first=str(Ms[0]),
         M=M,
         J=J,
         a=f"{a:.8f}",
-        Delta=law.mp.nstr(delta(p), 26),
+        Delta=D,
         A=f"{Y[0, 0].real:.14f}",
         Delta_change_at_each_M=" ".join(f"{q}:{P[q, J] - P[m, J]:.3g}" for m, q in zip(Ms, Ms[1:])),
         change_J_plus_30=f"{P[up] - P[up[0], J]:.3g}" if up else "",
         change_in_another_map=f"{-2 * np.pi / w**2 * float(other[0]['omega_change']):.3g}" if other else None,
-        residual_by_conv_v=f"{reside(p):.1e}",
+        residual_by_conv_v=old[0] if old else f"{reside(p):.1e}",
         minus_certified="",
     )
 

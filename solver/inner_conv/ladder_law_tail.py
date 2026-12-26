@@ -214,6 +214,51 @@ def held(out, w, J, As):
         )
 
 
+def across(start, J, As):
+    """The amplitude g of the jump at the frequency of a solved state while A is held at other values, over the tail's
+    part (`late`). Below the solution's A the tail part should lead and the ratio stay; above it the zigzag at -S0
+    leads, and the ratio's logarithm should follow omega^2 E(k) + pi omega/2 in size and minus pi times the phase
+    condition in phase."""
+    import subprocess
+
+    import ladder_climb as lc
+
+    m0, j0, a0, w, Y, Z = lc.read(start)
+    M = int(OPT.get("m", 17))
+    a = a0 * float(OPT.get("scale", 0.75))
+    Y, Z = (lc.fit(lc.revar(F, a0, a, J), M, J) for F in (Y, Z))
+    path = f"{HERE}/data/ladder_law_two_parts.csv"
+    rows = {}
+    if os.path.exists(path):
+        rows = {(r["omega"], r["J"], r["M"], r["A"]): list(r.values()) for r in csv.DictReader(open(path))}
+    tmp = OPT.get("tmp", ".")
+    for A in As:
+        q = A / abs(Y[0, 0])
+        lc.write(f"{tmp}/across.in", M, J, a, w, Y * q, Z * q)
+        t = subprocess.run(
+            ["nice", "-n", "10", lc.EXE, f"{tmp}/across.in", f"{tmp}/across.out", "1", "2", "20", "1e-14"],
+            capture_output=True,
+            text=True,
+        )
+        if t.returncode:
+            print(f"A {A:.3f}: {t.stdout.split(chr(10))[-2]}")
+            break
+        Y, Z = lc.read(f"{tmp}/across.out")[4:]
+        g = [complex(*map(float, x.split()[1:])) for x in t.stdout.splitlines() if x.startswith("g ")][-1]
+        L = float((np.abs(Y[0]) ** 2).sum() / 2)
+        k = law.brentq(lambda k: law.power(k) - L / w**2, 1e-3, 0.99999)
+        d, c = np.log(g) - late(k, w, a, J), conditions(k, w)
+        r = [f"{w:.6f}", str(J), str(M), f"{A:.3f}", f"{k:.6f}", f"{np.log(abs(g)):.3f}", f"{d.real:.4f}"]
+        r += [f"{d.imag / 2 / np.pi % 1:.5f}", f"{c[1]:.4f}", f"{c[0] / 2:.5f}"]
+        rows[tuple(r[:4])] = r
+        print(*r, sep="  ", flush=True)
+    head = "omega J M A k ln_abs_g ln_abs_g_over_tail turns_of_g_over_tail size_condition half_phase_condition".split()
+    with open(path, "w", newline="") as f:
+        csv.writer(f, lineterminator="\n").writerows(
+            [head] + sorted(rows.values(), key=lambda r: [float(x) for x in r])
+        )
+
+
 def states():
     return {
         int(r["solution"]): dict(
@@ -512,28 +557,42 @@ if __name__ == "__main__":
             if q or n % 10 == 0:
                 print(f"{n:3d}  {r[1]:13s} omega {float(r[2]):.5f}  A {float(r[3]):.5f}{q}")
     elif cmd == "marks":
+        # half the distance of the two forms with the same number of constants, in the forecast named by --of
+        of = OPT.get("of", "2_20")
+        first = of == "2_20"
+        path, at, sizes = (
+            (f"{HERE}/data/ladder_law_forms_forecast_2_20.csv", (30, 40, 50), (6,))
+            if first
+            else (f"{HERE}/data/ladder_law_next_forecast_{of}.csv", (75, 100), (6, 8))
+        )
         F, D, rows = {}, states(), []
-        for r in csv.DictReader(open(f"{HERE}/data/ladder_law_forms_forecast_2_20.csv")):
+        for r in csv.DictReader(open(path)):
             name = next(v for k, v in r.items() if k.startswith("form"))
             F[int(r["solution"]), name] = float(r["omega"]), float(r["A"])
-        for n in (30, 40, 50):
-            if n not in D:
-                continue
-            q = D[n]["w"], abs(D[n]["A"])
-            z, t = (np.array(F[n, f]) - q for f in ("zigzag 6", "tail 6"))
-            half = abs(z - t) / 2
-            ok = [" and ".join(v for v, m, h in zip(("omega", "A"), x, half) if abs(m) < h) or "none" for x in (z, t)]
+        for n in at:
             fs = [f for m, f in F if m == n]
-            near = [min(fs, key=lambda f: abs(F[n, f][i] - q[i])) for i in (0, 1)]
-            rows.append([n, *(f"{x:.6f}" for x in (*q, *half, *z, *t)), *ok, *near])
-        rows.insert(
-            0,
-            "solution omega A mark_omega mark_A zigzag_omega_minus_solved zigzag_A_minus_solved tail_omega_minus_solved "
-            "tail_A_minus_solved "
-            "zigzag_inside tail_inside nearest_in_omega nearest_in_A".split(),
-        )
-        with open(f"{HERE}/data/ladder_law_marks.csv", "w", newline="") as f:
-            csv.writer(f, lineterminator="\n").writerows(rows)
+            for c in sizes:
+                z, t = (np.array(F[n, f"{f} {c}"]) for f in ("zigzag", "tail"))
+                half = abs(z - t) / 2
+                if n not in D:
+                    if not first:
+                        print(f"{n} with {c} constants: marks {half[0]:.6f} in omega, {half[1]:.6f} in A, not solved")
+                    continue
+                q = D[n]["w"], abs(D[n]["A"])
+                z, t = z - q, t - q
+                ok = [
+                    " and ".join(v for v, m, h in zip(("omega", "A"), x, half) if abs(m) < h) or "none" for x in (z, t)
+                ]
+                near = [min(fs, key=lambda f: abs(F[n, f][i] - q[i])) for i in (0, 1)]
+                rows.append([n, *([] if first else [c]), *(f"{x:.6f}" for x in (*q, *half, *z, *t)), *ok, *near])
+        head = (
+            "omega A mark_omega mark_A zigzag_omega_minus_solved zigzag_A_minus_solved tail_omega_minus_solved "
+            "tail_A_minus_solved zigzag_inside tail_inside nearest_in_omega nearest_in_A"
+        ).split()
+        if rows:
+            rows.insert(0, ["solution", *([] if first else ["constants"]), *head])
+            with open(f"{HERE}/data/ladder_law_marks{'' if first else '_' + of}.csv", "w", newline="") as f:
+                csv.writer(f, lineterminator="\n").writerows(rows)
         for r in rows:
             print(*r)
     elif cmd == "remainders":
@@ -588,6 +647,9 @@ if __name__ == "__main__":
             csv.writer(f, lineterminator="\n").writerows(rows)
     elif cmd == "held":
         held(v[1], float(v[2]), int(v[3]), list(map(float, v[4].split(","))))
+    elif cmd == "across":
+        a, b, d = map(float, v[3].split(":"))
+        across(v[1], int(v[2]), np.arange(a, b + d / 2, d))
     elif cmd == "scalings":
         D = {n: d for n, d in states().items() if n >= 3}
         n = np.array(sorted(D))
@@ -675,6 +737,17 @@ if __name__ == "__main__":
                 abs(float(mp.im(mp.loggamma(1 + 1j * mp.mpf(w)))) - (w * np.log(w) - w + np.pi / 4)),
                 1e-4,
             )
+        # the two parts apart (`across`): below A = 7.03 the tail's part leads, above it the other one
+        T = [list(map(float, r.values())) for r in csv.DictReader(open(f"{HERE}/data/ladder_law_two_parts.csv"))]
+        size = lambda k, w: w * w * reE(k) * (0.8 if mut == "action" else 1) + np.pi * w / 2
+        lo = np.array([r[6] for r in T if r[3] < 7])
+        hi = np.array([(size(r[4], r[0]), r[6]) for r in T if r[3] > 7.1])
+        ok("spread of ln|g/tail| where the tail leads", np.ptp(lo), 2)
+        ok(
+            "slope of ln|g/tail| against the size condition where the other part leads, less 1",
+            abs(np.polyfit(*hi.T, 1)[0] - 1),
+            0.1,
+        )
         print("PASS" if not bad else f"{bad} FAILED")
         sys.exit(bad > 0)
     else:
