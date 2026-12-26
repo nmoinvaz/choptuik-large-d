@@ -4111,3 +4111,106 @@ OpenAlex counts (Halldórsson 24, Rozali–Way 15, from single-record calls) wer
   Anal. Geom. 18, 1 (2010); Glogić, Maliborski, Schörkhuber, Nonlinearity 33, 2143 (2020); Bizoń, arXiv:2611.04861 =
   Acta Phys. Polon. B 57, 1 (2026); 2007.13764 = PRD 103, 044016 (2021). *(unverified)* journals: 2004.08802, 1007.1617,
   1510.05310.
+
+## Formulas for the rates of echo-free solutions
+
+Addendum of 2026-12-26, issue #1326. The four statements are those of NO_ECHO_FORMULA.md, NO_ECHO_LARGE_D.md,
+NEW_MATH.md and paper/echofree: (1) at D = ∞ the drift rates obey 4/t² + t²/2 − 3/2 = 2j + β₁t + β₃t³ + …, to every
+order with no even power of t; (2) the same at every D > 3 with g₁(q)/r + g₃(q)/r³ + …, the g polynomials in q; (3)
+infinitely many such solutions, r_j² grows by 2 a step, the profile is close to a special function away from the cone;
+(4) the limit equation is that of self-similar curves in the Minkowski plane (Halldórsson). No sentence here says a
+result is new. "Not found" means in the texts of the table below. Every query was about the mathematics. Text was
+taken from arXiv e-prints and PDFs, NUMDAM, DLMF and APS abstract pages, then searched locally.
+
+### Verdicts
+
+| Claim | Verdict | Closest source read | What is missing there |
+|---|---|---|---|
+| 1. Odd powers of t only, to every order, at D = ∞ | **Not found** for these equations. A parity rule of the same kind is known for linear eigenvalue problems | Voros 1983 (Secs. 4, 8); Noreen–Olaussen 1209.6242; Liang–Müller-Kirsten quant-ph/0407235; DLMF 28.8.1, 30.9.1 | A nonlinear ODE, smoothness at a light cone, a drift rate. No theorem there covers our equation (see below) |
+| 2. Every D > 3, g_k(q) polynomials of degree k | **Not found** | none | any expansion of a count or rate in a second parameter whose coefficients are polynomials |
+| 3. Infinitely many; steps of 2; profile near a special function | **Known in part**, in other equations; **not found** for the massless scalar field with gravity | Bizoń 2000; Bizoń–Wasserman 2002; Bizoń–Maison–Wasserman 2007; Bizoń et al. 2010; Dai–Duyckaerts; Clark–Pimentel | the scalar field; a step of 2; a law past the leading term |
+| 4. Self-similar curves in the Minkowski plane | **Known in part**: the classification is Halldórsson's. The link to gravity and the smooth members are **not found** | Halldórsson, Thm 1.1 and Sec. 9 (TeX read); Gao–Li–Mao 2105.09482 (intro) | which curves are analytic at the cone time, a discrete family, a growth law |
+
+**Curve flow, question a.** Halldórsson (arXiv:1212.0276, Crelle 704, 2015) lists self-similar space-like curves by
+phase portrait. Sec. 1: "the flow is neither purely shortening nor lengthening". His Theorem 9.1 (Sec. 9; the number
+is the one our notes use) is the 7 + 18 types of hyperbolic rotation with contraction or expansion. He sorts the
+trajectories of the (k, l) system into types by their ends. In its proof: "each of these trajectories crosses the line
+k = −l, which corresponds to X crossing the ξ-axis", and for β > 1 also the η-axis. No statement says which curves are
+analytic across the cone time. Secs. 6 and 10 say a curve "comes out of this cone ... at t = −1/2" and that the flow
+there is not unique ("This non-uniqueness of the flow should not be too surprising"). No discrete family and no growth
+law of any parameter occurs in the paper. The other papers found that cite it (Gao, Li, Mao 2105.09482 Sec. 1; Nunes
+da Silva, Salinas Reyes 2608.27093 intro; Nunes da Silva, Tenenblat 2101.07916 intro, by search) restate his
+classification and treat other flows or surfaces. Semantic Scholar (HTTP 429) and OpenAlex (budget spent) gave no full
+citation list.
+
+**Parity, question c.** For −ħ²ψ'' + Vψ = Eψ the Dunham rule ∮S'dz = Nπ has only even orders of the WKB series: "All
+odd terms beyond n = 1 in the series for S can be written as the derivative of a function which is single-valued
+around the integration contour" (Noreen–Olaussen, Sec. "WKB and Dunham formulas", citing Dunham 1932 and
+Bender–Olaussen–Wang 1977). Voros (Sec. 4) notes that ψ is built from an even function of ħ, and (Sec. 8, below Eq.
+8.48) that the even-n terms of one expansion cancel "as required by the parity of the expansion". Liang and
+Müller-Kirsten write "the entire expansion is invariant under the interchanges q → −q, h² → −h²" and "a property of a
+very large class of eigenvalue problems". The tables show it: DLMF 28.8.1 (Mathieu) has the coefficient of h⁻ᵏ a
+polynomial in s = 2m + 1 of parity (−1)ᵏ, the terms −2h² and 2sh included, and 30.9.1 (prolate spheroidal) has the
+coefficient of γ⁻ᵏ of parity (−1)ᵏ in q (β₀ to β₅ checked). All are linear second-order problems. Our δ′ = Mδ is
+linear, but M is built from two solutions of a nonlinear first-order equation, so **no theorem found gives our missing
+even powers at once**. The proof in NO_ECHO_FORMULA.md (symmetry (y, ε) → (−y, −ε) of Eq. (3)) is its own, and the
+sources show the same mechanism, not the same theorem. I did not derive a map from our rule to Dunham's.
+
+### Sources
+
+| Source | Read | Contains | Does not contain |
+|---|---|---|---|
+| Bizoń, CMP 215, 45 (2000), math-ph/9910026 | Thm 1, Sec. 3 and its large n remark | countable family of wave maps, n zeros; Eq. (28) E_n/E_(n+1) → e^(2π/√7) | a law past the limit; odd or even powers |
+| Bizoń, Acta Phys. Pol. B 33, 1893 (2002), math-ph/0206004 | Secs. 3–4, the limit section | Yang–Mills, a_n; limit potential solved by a Legendre function, Eq. (39); eigenvalues from Γ by Stirling, Eq. (44) | all orders |
+| Bizoń 2611.04861 (2026) | abstract, Secs. 1–2 | profiles u_n, n zeros; shared eigenvalue λ = 5 explained | a law for the rates of the family |
+| Bizoń, Wasserman, PRD 62, 084031 (2000), gr-qc/0006034; CQG 19, 3309 (2002), gr-qc/0201046 | abstracts, scaling remark, Thm 1 | gravity, D = 4, SU(2) sigma model, countable CSS family, b_n | a counting law for b_n, a series |
+| Bizoń, Maison, Wasserman, Nonlinearity 20, 2061 (2007), math/0702156 | Sec. 5 | Eqs. (45), (46): c_(n+1)/c_n → e^(2π/((p−1)ω)), (b_(n+1) − b_∞)/(b_∞ − b_n) → e^(−(p−5)π/(2(p−1)ω)), table to n = 15 | next order |
+| Bizoń, Breitenlohner, Maison, Wasserman, Nonlinearity 23, 225 (2010), 0905.3834 | Secs. 3–4 | Eq. (42), c_n = (((n+1)τ/2 − (θ₀ + θ₁))/(A₀T))³ for n ≫ 1 by matching the phases of an elliptic-type oscillation; the n + 1 and a constant offset | a further term, parity |
+| Bizoń, Chmaj, Tabor, Nonlinearity 17, 2187 (2004), math-ph/0311019; Biernat, Bizoń, CMP 338, 1443 (2015), 1409.8214; Donninger, CPAM 64, 1029 (2011), 1003.0707 (abstract) | searched for large n laws | families by dimension, stability of the ground state f₀ | any law (none found) |
+| Dai, Duyckaerts, 2004.08802 | abstract, Remark 1.6 | countable family, every N ≥ 3; u_n → u_∞ for large n | rate law |
+| Choi, Huang, 2403.16641 | intro | says a series of authors, among them Budd–Qi 1989, Lepin 1990 and Troy 1987, proved countably many radial solutions for p_S < p < p_JL | the originals' laws |
+| Sandine, CMP 405 (2024), 2310.18870 | Secs. 1–2 | Hunter family, ρ_k meets y⁻² k + 1 times; sonic points | an asymptotic law, a count formula past k |
+| Breitenlohner, Maison, CMP 171, 685 (1995), gr-qc/9405014 | abstract, Sec. 1 | the limit of the Bartnik–McKinnon family (b_n → b_∞) is extremal Reissner–Nordström | a law of b_n |
+| Nguyen, Wang, Zhang, 2503.02263 | intro | Keller–Segel, infinitely many profiles, large n limit, cites Naito–Senba for the n → ∞ description | all orders |
+| Clark, Pimentel, 2504.10590, 2612.11914, 2612.11918 | abstracts, introductions, grep | D = ∞ fluid: discrete family by vanishing Stokes jump, "one additional" mode each, Hunter hierarchy | scalar; a formula for the list; parity |
+| Hirschmann, Eardley, PRD 51, 4198 (1995), gr-qc/9412066 | Secs. II–IV in part | complex scalar CSS, φ = (−t)^(iω) f, a single ω = 1.9154446; "a unique solution (or perhaps a discrete set of solutions)"; real case ω = 0 only the flat FLRW | a list of ω, a count |
+| Brady, PRD 51, 4168 (1995), gr-qc/9409035 | Secs. 2, App. C | real scalar CSS, every κ; "continuous infinity of solutions with a regular origin" and a one-parameter family of continuations past the null hypersurface (z = 1/2) | which members are smooth, a list |
+| Wu, 2610.20705 (2026) | abstract, intro | quantum growth at large D, CSS and DSS | any rate list |
+| Voros, Ann. IHP A 39, 211 (1983), NUMDAM | Secs. 4, 8 by search | even in ħ; parity of the expansion | nonlinear problems |
+| Noreen, Olaussen, PRL 111, 040402 (2013), 1209.6242; Liang, Müller-Kirsten, quant-ph/0407235 *(journal unverified)* | Secs. 2–3; Sec. 3 | Dunham rule and parity statements quoted above | our equation |
+| DLMF 28.8, 30.9 (dlmf.nist.gov) | the formulas | Mathieu and spheroidal eigenvalue series | an all-order theorem |
+| Bender, Olaussen, Wang, PRD 16, 1740 (1977); Dunham, Phys. Rev. 41, 713 (1932) | APS abstract pages only | WKB to all orders, x^N to 12th order, a weak conjecture on the terms; Dunham's formula | the text: *not obtained* (paywall) |
+
+**Not obtained.** Christodoulou 1994 and Roberts 1989 (JSTOR, Springer; no free copy); Breitenlohner, Forgács, Maison,
+CMP 163, 141 (1994) (Project Euclid answered with a bot challenge; no copy); Bartnik–McKinnon 1988; Troy 1987; Lepin
+1990; Budd–Qi 1989; Herrero–Velázquez (no free copy found); Hunter 1977, Larson 1969, Penston 1969; Guderley 1942,
+Lazarus 1981 and Lazarus–Richtmyer LA-6823 (a web search found only numerical exponents and approximations, no
+expansion); Naito–Senba 2012; Epstein–Weinstein 1987. A reading of the closed forms of these is open.
+
+**Search ledger (2026-12-26).** 9 web searches in standard mode (Halldórsson citers; Bender–Olaussen–Wang; Bizoń's
+families; Breitenlohner–Forgács–Maison; Budd–Qi; Herrero–Velázquez; Voros; Guderley; "n-th solution asymptotics") and
+19 arXiv API queries (authors and titles of the families, large D and echoing, the Minkowski plane and curve flow).
+The Guderley exponent came up only as numbers. No paper found states a law of the rates of a self-similar family past
+its leading term. The curve-flow queries gave three papers besides Halldórsson (2105.09482, 2109.02191, 2101.07916),
+and 2608.27093 came from its subject. None treats smoothness at the cone time. The BOW and Dunham pages were read
+through a page summarizer, so their abstracts are paraphrased here.
+
+### What our papers may say, and whom they must cite
+
+- **Claim 1.** Say that the expansion's parity was found and proved here for these equations, that the same pattern of
+  parity in a large parameter is known for linear eigenvalue problems (Dunham; Voros; DLMF 28.8 and 30.9), and that no
+  result that covers our nonlinear problem was found. Cite Voros, Noreen–Olaussen, DLMF. Do not call it a consequence
+  of Dunham.
+- **Claim 2.** Say nothing about earlier work; none was found. The polynomial form in q is derived in our notes.
+- **Claim 3.** Infinitely many smooth solutions are known for wave maps (Bizoń), with gravity at D = 4 for the sigma
+  model (Bizoń–Wasserman), for wave equations (Bizoń et al.; Dai–Duyckaerts) and for D = ∞ fluids (Clark–Pimentel).
+  Leading laws for the parameters (a geometric ratio, or a linear law of the cube root with an offset) are in Bizoń
+  2000 and Bizoń et al. 2007 and 2010. No source gives a law to all orders or a step of 2. Closeness of large-n
+  profiles to a limit solution is in Dai–Duyckaerts Remark 1.6 and Bizoń 2002; a closed-form limit is in Bizoń 2002
+  (Legendre).
+- **Claim 4.** Cite Halldórsson for the list of curves. Write "mean curvature flow of curves in the Minkowski plane",
+  not "curve shortening": he says the flow is "neither purely shortening nor lengthening". The statements that the
+  members are the curves that expand and boost, that they are the ones analytic at the cone time, and that they form a
+  discrete family are ours, and he does not say them.
+- **Real scalar with gravity.** Brady (continuous family, all κ) and Hirschmann–Eardley (one complex solution, no
+  list) are the nearest. Neither lists drift rates or counts them.
