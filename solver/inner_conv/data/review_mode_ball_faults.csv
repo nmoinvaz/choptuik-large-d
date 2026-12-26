@@ -1,0 +1,8 @@
+fault,beta,exit,caught,decisive_line,seconds
+none,3.0,0,0,"true sup|R E_hh| 4.088e-09 <= bound a1 + a_num 1.400e-01; true sup|(z - M0)^-1 E| 1.334e-07 <= left side 2.325e-01 | head outside 2, whole system outside 2 (float64, DOP853): claim count equal; consistent | PASS planted",51
+signb,3.0,0,0,"true sup|R E_hh| 4.081e-09 <= bound a1 + a_num 1.400e-01; true sup|(z - M0)^-1 E| 1.334e-07 <= left side 2.325e-01 | head outside 2, whole system outside 2 (float64, DOP853): claim count equal; consistent | PASS planted",51
+lastcell,3.0,0,0,"true sup|R E_hh| 4.088e-09 <= bound a1 + a_num 5.900e-02; true sup|(z - M0)^-1 E| 1.334e-07 <= left side 9.800e-02 | head outside 2, whole system outside 2 (float64, DOP853): claim count equal; consistent | PASS planted",51
+crossT11,3.0,1,1,RuntimeError: an eigenvalue of T11 is not outside the circle: [13.98822313 -0.37103026],43
+crossSort,3.0,1,1,RuntimeError: the Neumann series of T22 does not close,46
+nodelta,3.0,0,0,"true sup|R E_hh| 4.088e-09 <= bound a1 + a_num 1.400e-01; true sup|(z - M0)^-1 E| 1.334e-07 <= left side 2.325e-01 | head outside 2, whole system outside 2 (float64, DOP853): claim count equal; consistent | PASS planted",51
+omega,3.0,0,0,"true sup|R E_hh| 1.086e-05 <= bound a1 + a_num 1.400e-01; true sup|(z - M0)^-1 E| 1.086e-05 <= left side 2.325e-01 | head outside 2, whole system outside 2 (float64, DOP853): claim count equal; consistent | PASS planted",51

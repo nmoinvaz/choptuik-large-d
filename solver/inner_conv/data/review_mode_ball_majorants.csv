@@ -1,0 +1,12 @@
+item,quantity,value
+series_maj sigma 0.0,c,0.000000e+00
+series_maj sigma 0.0,W,1.000089e-12
+series_maj sigma 0.0,Z,2.839728e-12
+series_maj sigma 0.0,G,3.839817e-12
+series_maj sigma 0.6,c,0.000000e+00
+series_maj sigma 0.6,W,1.000089e-12
+series_maj sigma 0.6,Z,3.381295e-12
+series_maj sigma 0.6,G,4.381384e-12
+entries sigma 0.4,min float64/exact - 1,9.994228e-13
+entries sigma 0.6,min float64/exact - 1,9.996448e-13
+tail d (Gershgorin),float64 - exact (a larger float64 d is safe),-1.065814e-14
