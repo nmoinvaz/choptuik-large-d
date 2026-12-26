@@ -2,14 +2,15 @@
 
 **Verdict.** Nine echoing solutions are solved from D 56 to infinity. The first is Choptuik's critical solution and is
 solved from D 3 to 10⁵. The periods of solutions 2 to 9 are known at every D from 12, 16, 22, 46, 46, 56, 56 and 56 up
-to infinity, each as one polynomial (section 1.1). Downward, the second is solved to D 3.00005, the third to D 8.8, the
-fourth to D 12 and the sixth to D 22 ([THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md),
-[FOURTH_SOLUTION_LOW.md](FOURTH_SOLUTION_LOW.md)). The fifth has 32-point solves down to D 33.25, preliminary
-([FIFTH_SOLUTION_LOW.md](FIFTH_SOLUTION_LOW.md)). They differ in echo period Δ, in strength A at the center and in the
-size of the third harmonic. Their periods cross each other between D 44 and 82. Solutions 3 to 5 have |F| near the
-arithmetic's floor on 32 points, and solution 6 needs 48. Solutions 7 to 9 are solved by another method only, the series
-around the center ([CONVERGENT_SERIES.md](CONVERGENT_SERIES.md) section 6), with every harmonic free. Nobody has shown
-whether the list ends. *Numerical evidence*, no bound.
+to infinity, each as one polynomial (section 1.1). Downward, the second is solved to D 3.00009, with preliminary points
+to D 3.00005, the third to D 7.6, the fourth to D 9.5, the fifth to D 20.72, the sixth to D 15 and solutions 7 to 9 to D
+34, 37 and 40 ([THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md), [FOURTH_SOLUTION_LOW.md](FOURTH_SOLUTION_LOW.md)). The
+fifth's 32-point solves down to D 33.25 stay preliminary ([FIFTH_SOLUTION_LOW.md](FIFTH_SOLUTION_LOW.md)). They differ
+in echo period Δ, in strength A at the center and in the size of the third harmonic. Their periods cross each other
+between D 44 and 82. Solutions 3 to 5 have |F| near the arithmetic's floor on 32 points, and solution 6 needs 48.
+Solutions 7 to 9 are solved by another method only, the series around the center
+([CONVERGENT_SERIES.md](CONVERGENT_SERIES.md) section 6), with every harmonic free. Nobody has shown whether the list
+ends. *Numerical evidence*, no bound.
 
 ![Echo period and strength of the solutions against D](../hp/data/ladder_solutions.svg)
 
@@ -41,15 +42,15 @@ Where each was solved (`hp/data/solutions_all_D.csv`, the rows marked best; `pyt
 
 | n | D solved | points | grid M | grade |
 |---|---|---|---|---|
-| 1 | 3.00001 to 10⁵ | 2727 | 32 to 512 | 2692 solved, 35 preliminary |
-| 2 | 3.00005 to 8000 | 212 | 32 to 192; series, M 33 | 199 solved, 13 preliminary |
-| 3 | 8.8 to ∞ | 87 | 32 to 96; series, M 33 to 49 | 76 solved, 11 preliminary |
-| 4 | 12 to ∞ | 79 | 32, 48; series, M 33 to 49 | solved |
-| 5 | 33.25 to ∞ | 72 | 32; series, M 33 to 49 | 52 solved, from D 46 up; 20 preliminary |
-| 6 | 24 to ∞ | 127 | 32, 48; series, M 41 to 57 | 121 solved, from D 26 up; 6 preliminary |
-| 7 | 56 to ∞ | 25 | series, M 41 and 49 | solved |
-| 8 | 56 to ∞ | 15 | series, M 41 and 49 | solved |
-| 9 | 56 to ∞ | 14 | series, M 41 and 57 | solved |
+| 1 | 3.00001 to 10⁵ | 2728 | 32 to 512 | 2693 solved, 35 preliminary |
+| 2 | 3.00005 to ∞ | 213 | 32 to 192; series, M 33 | 200 solved, 13 preliminary |
+| 3 | 7.6 to ∞ | 93 | 32 to 96; series, M 33 to 49 | 82 solved, 11 preliminary |
+| 4 | 9.5 to ∞ | 83 | 32, 48; series, M 33 to 49 | solved |
+| 5 | 20.72 to ∞ | 85 | 32; series, M 33 to 49 | 67 solved, 18 preliminary, all of these on 32 points |
+| 6 | 15 to ∞ | 137 | 32, 48; series, M 41 to 65 | 132 solved, 5 preliminary |
+| 7 | 34 to ∞ | 32 | series, M 41 and 49 | solved |
+| 8 | 37 to ∞ | 21 | series, M 41 to 57 | solved |
+| 9 | 40 to ∞ | 19 | series, M 41 to 65 | solved |
 
 Preliminary means fewer than 48 points for solutions 5 and 6, a row 10⁻⁶ or more from its solution's polynomial, a
 series solve without a second number of harmonics, and for solution 1 an RT row whose constraint is above 10⁻⁴ or a row
@@ -318,8 +319,8 @@ known one, and neither reports a search for another. These quotations are from
   than 32 points, and 8 and 9 have not been tried from the series' fields.
 - **Whether the list ends** is not known, nor whether solutions exist off the ladder (section 10), nor the modes of
   solution 5 and up (section 8).
-- **Below D 46** the third is solved to D 8.8, the fourth to D 12 and the sixth to D 22, the fifth only on 32 points,
-  and solutions 7 to 9 not below D 56. So whether they reach D = 3 as the first and second do is not known.
+- **Below D 46** the third is solved to D 7.6, the fourth to D 9.5, the fifth to D 20.72, the sixth to D 15 and
+  solutions 7 to 9 to D 34, 37 and 40. So whether they reach D = 3 as the first and second do is not known.
 
 ## 12. Commands
 
