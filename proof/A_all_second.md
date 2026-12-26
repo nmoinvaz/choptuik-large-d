@@ -252,6 +252,12 @@ grids that include the whole support (it shares the equations with the bounds, n
 columns, inside the block, beside it, far in μ, far in j, and compares the measured weighted column sum with the table's
 number.
 
+`start_first.csv` is not stored in this repository, and the start file of the run below was not kept. A file of the same
+form is in the raw-data repository, folder `I361-second-nk-mm5/`, with `start_first.py`. Its docstring says how it is
+made: `conv.py zero first 60 0.04 3,9,15,21,27,33,41 --out=STATE.npz` writes a state, and `start_first.py` turns that
+state into the csv. [A_all_second_nk.md](A_all_second_nk.md) 8 used that file, which gives Y0 4.38×10⁻¹⁵ where the run
+below has 4.03×10⁻¹⁵.
+
 Results (run of 2026-12-24, `out-361nk/final.log`, python-flint 0.9.0, FLINT 3.6.0, 183 s):
 
 | quantity | value |
