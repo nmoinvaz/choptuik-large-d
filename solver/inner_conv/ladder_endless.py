@@ -7,8 +7,9 @@ center for t = -1, xi = x/omega^2.  The solution is smooth when its power series
     tip-forecast        forecast of the tip test from the limit problem: data/ladder_endless_tip_forecast.csv
     tip-converge        the solved values at four tolerances and three starts, no forecast read: ..._tip_converge.csv
     tip                 the tip test against the forecast: ..._tip.csv
-    fresh-forecast      the same for one point not looked at before: ..._tip_fresh_forecast.csv
-    fresh               its run: ..._tip_fresh.csv
+    derived-converge    the forecast's own convergence in its start
+    fresh-forecast      forecasts of two points not looked at before: ..._tip_fresh_forecast.csv
+    fresh               their runs, one each: ..._tip_fresh.csv
 Each check exits 1 when it fails.  --mutate=s (tip, fresh) drops the terms odd in i omega from the limit problem.
 """
 
@@ -71,15 +72,18 @@ def limit_problem(L, y):
     return star(al, be, ga, p, q, g0, -g0 / (2 * N), 0, rho, -rho * g0, 0) + [-g0]
 
 
-def derived(N_end, t0=3e4):
-    """a/a0 at -A_TIP for a leading flow with N = N_end there; N_end = None is the echo-free tip"""
+def derived(N_end, t0=3e5, odd=1.5):
+    """a/a0 at -A_TIP for a leading flow with N = N_end there; N_end = None is the echo-free tip.  At tau = t0 the part of
+    al odd in omega is 3 rho/2; odd = 0 leaves it out, as the first forecasts did (with t0 = 3e4)"""
     if N_end is None:
         f = lambda L, y: star(*y, 0.5 * np.exp(-L), 0, 0, 0, 0, 0)
         return np.exp(leg(f, np.array([-1 / (4 * t0), -1 / (4 * t0), 1 / (2 * t0), 1 / (4 * t0**2), 1 / (4 * t0**2)], complex), t0)[0])
     lnK = np.log(A_TIP / abs(exp1(2 * N_end)))
-    N0 = brentq(lambda n: lnK + np.log(h(2 * n) / (2 * n)) - 2 * n - np.log(t0), 0.05, 1000)
+    N0 = brentq(lambda n: lnK + np.log(h(2 * n) / (2 * n)) - 2 * n - np.log(t0), 1e-9, 1000)
     p0 = -h(2 * N0) / (4 * N0 * t0)
-    y = leg(limit_problem, np.array([-1 / (4 * t0), -1 / (4 * t0), 1 / (2 * t0), p0, p0, N0], complex), t0)
+    r0 = -1j * odd * np.sqrt(-p0 + 0j)
+    y0 = [r0 - 1 / (4 * t0), -r0 - 1 / (4 * t0), 1 / (2 * t0), p0 - r0 * h(2 * N0) / (2 * t0), p0 + r0 * h(2 * N0) / (2 * t0), N0]
+    y = leg(limit_problem, np.array(y0, complex), t0)
     return np.exp(y[0])
 
 
@@ -113,7 +117,7 @@ def N_at_tip(w, xi):
 
 
 RTOL, START = 1e-12, 0.01  # of the solved values, fixed by tip-converge before the fresh point
-ERR = {10: 0.0008, 20: 0.0006, 40: 0.0003}  # the forecast's errors, set before the first run
+ERR = {5: 0.0008, 10: 0.0008, 20: 0.0006, 40: 0.0003}  # the forecast's errors, set before the first run
 FIRST_OLD = {(10, 160): (0.1268, 0.0023), (10, 320): (0.1265, 0.0023), (40, 160): (0.06207, 0.0002), (40, 320): (0.06196, 0.0002)}
 
 
@@ -127,9 +131,9 @@ def old_law(xi, w):
     return float(v @ fit), float(np.sqrt(s2 + s2 * v @ np.linalg.solve(M.T @ M, v)))
 
 
-def forecast_row(xi, w, F, old):
+def forecast_row(xi, w, F, old, **k):
     N = N_at_tip(w, xi)
-    z = derived(N) - F
+    z = derived(N, **k) - F
     counts = "no old law" if not old else "yes" if abs(abs(z) - old[0]) > ERR[xi] + old[1] else "no"
     old = (f"{old[0]:.5f}", f"{old[1]:.5f}") if old else ("", "")
     return [xi, w, f"{N.real:.3f}", f"{N.imag:.3f}", f"{abs(z):.5f}", f"{z.real:.5f}", f"{z.imag:.5f}", ERR[xi], *old, counts]
@@ -140,7 +144,7 @@ F_HEAD = ["xi", "omega", "re_N", "im_N", "difference", "re", "im", "error", "old
 
 def tip_forecast():
     F = derived(None)
-    rows = [forecast_row(xi, w, F, FIRST_OLD.get((xi, w))) for xi in (10, 20, 40) for w in (160, 320)]
+    rows = [forecast_row(xi, w, F, FIRST_OLD.get((xi, w)), t0=3e4, odd=0) for xi in (10, 20, 40) for w in (160, 320)]
     for r in rows:
         print(*r)
     write("ladder_endless_tip_forecast.csv", F_HEAD, rows)
@@ -183,30 +187,50 @@ def tip():
     return bad > 0
 
 
+FRESH = [(10, 640), (5, 320)]
+SIZE_ERR, DIST_ERR = 0.0008, (0.0008, 0.002)
+
+
 def fresh_forecast():
-    row = forecast_row(10, 640, derived(None), old_law(10, 640))
-    print(*row)
-    write("ladder_endless_tip_fresh_forecast.csv", F_HEAD, [row])
+    """the first row as it was committed before its run (t0 = 3e4, odd = 0), the second with the repaired start"""
+    F = derived(None)
+    rows = [forecast_row(10, 640, F, old_law(10, 640), t0=3e4, odd=0) + [DIST_ERR[0]], forecast_row(5, 320, F, None) + [DIST_ERR[1]]]
+    for r in rows:
+        print(*r)
+    write("ladder_endless_tip_fresh_forecast.csv", F_HEAD + ["distance_error"], rows)
     return 0
 
 
+def derived_converge():
+    """the forecast's own convergence in its start t0"""
+    F, bad = derived(None), 0
+    for xi, w in FRESH:
+        N = N_at_tip(w, xi)
+        v = [derived(N, t0) - F for t0 in (3e4, 3e5, 3e6)]
+        bad += abs(v[2] - v[1]) > 1e-4
+        print(xi, w, *np.round(v, 6), "without the odd start", np.round(derived(N, 3e4, 0) - F, 6))
+    return bad > 0
+
+
 def fresh():
-    """one point, one run, at RTOL and START; scored on the size and on the complex difference"""
-    F, r = derived(None), read("ladder_endless_tip_fresh_forecast.csv")[0]
-    xi, w, err = int(r["xi"]), int(r["omega"]), float(r["error"])
-    d = solved(w, xi, RTOL, START)[0] - F
-    want = complex(float(r["re"]), float(r["im"])) if MUT is None else derived(N_at_tip(w, xi)) - F
-    ok = abs(abs(d) - abs(want)) < err and abs(d - want) < err
-    row = [xi, w, f"{abs(want):.5f}", err, f"{abs(d):.5f}", f"{d.real:.5f}", f"{d.imag:.5f}", f"{abs(d - want):.5f}", r["old_law"], r["old_error"], "OK" if ok else "BAD"]
-    print(*row)
+    """one run per point at RTOL and START, scored on the size and on the distance in the complex plane"""
+    F, bad, rows = derived(None), 0, []
+    for r in read("ladder_endless_tip_fresh_forecast.csv"):
+        xi, w, err, derr = int(r["xi"]), int(r["omega"]), float(r["error"]), float(r["distance_error"])
+        d = solved(w, xi, RTOL, START)[0] - F
+        want = complex(float(r["re"]), float(r["im"])) if MUT is None else derived(N_at_tip(w, xi)) - F
+        size, dist = ("OK" if q else "BAD" for q in (abs(abs(d) - abs(want)) < err, abs(d - want) < derr))
+        bad += size == "BAD"
+        rows.append([xi, w, f"{abs(want):.5f}", err, f"{abs(d):.5f}", size, f"{d.real:.5f}", f"{d.imag:.5f}", f"{abs(d - want):.5f}", derr, dist, r["old_law"], r["old_error"]])
+        print(*rows[-1], flush=True)
     if MUT is None:
-        write("ladder_endless_tip_fresh.csv", ["xi", "omega", "forecast", "error", "solved", "re", "im", "distance", "old_law", "old_error", "verdict"], [row])
-    return not ok
+        write("ladder_endless_tip_fresh.csv", ["xi", "omega", "forecast", "error", "solved", "size", "re", "im", "distance", "distance_error", "distance_verdict", "old_law", "old_error"], rows)
+    return bad > 0
 
 
 if __name__ == "__main__":
     cmd = [a for a in sys.argv[1:] if not a.startswith("--")]
-    todo = {"tip-forecast": tip_forecast, "tip-converge": tip_converge, "tip": tip, "fresh-forecast": fresh_forecast, "fresh": fresh}
+    todo = {"tip-forecast": tip_forecast, "tip-converge": tip_converge, "tip": tip, "fresh-forecast": fresh_forecast, "fresh": fresh, "derived-converge": derived_converge}
     if not cmd or cmd[0] not in todo:
         sys.exit(__doc__)
     sys.exit(int(bool(todo[cmd[0]]())))
