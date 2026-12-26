@@ -831,6 +831,17 @@ def table():
                 o[col] = f"{math.log2(float(by_name[coarse][col]) / float(r[col])):.3f}"
         rows.append(o)
 
+    # the truncation constant C of distance = (C / cells across L = T* - t)^2
+    for r in list(rows):
+        kind, cells = r["row"].split("_")
+        if kind != "in":
+            continue
+        t = row(f"trunc-{kind}_{cells}", dict(cells=int(cells)))
+        for k, col in DIST[1:]:
+            if r[col]:
+                t[col] = f"{math.sqrt(float(r[col])) * int(cells) * math.exp(-k * runs[r['row']]['meta']['delta'] / 16):.3f}"
+        rows.append(t)
+
     # cell by cell, the runs that must agree
     for name, run in runs.items():
         kind, cells = name.split("_")
@@ -905,7 +916,8 @@ def table():
 
     # the invariant numbers, and how a difference of two runs grows from the first to the second
     delta = next(iter(runs.values()))["meta"]["delta"]
-    I = {n: lobes(np, run["t"], run["pt0"]) for n, run in runs.items() if n.split("_")[0] in ("in", "scale")}
+    I = {n: None if run["meta"]["status"] else lobes(np, run["t"], run["pt0"])  # none from a run that blew up
+         for n, run in runs.items() if n.split("_")[0] in ("in", "indelta", "scale")}
     init = np.load(os.path.join(folder, f"init_{max(int(n.split('_')[1]) for n in I)}.npz"))
     r = row("lobes-exact", dict(cells=""))
     exact = lobes(np, *central_history(np, init["p1"], init["c0"], delta, json.loads(str(init["meta"]))["j0"]))
