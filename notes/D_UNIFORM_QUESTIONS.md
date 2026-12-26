@@ -22,7 +22,7 @@ AGENTS.md's. Code: `solver/lit_gaps_dss/uniform_d_questions.py` (`q3` sympy, `q4
 
 | the task says | the files say |
 |---|---|
-| `A_all` "now covers every D ≥ 240.1" | holds: the first program covers every D ≥ 299.6, the second every D ≥ 279.78 and, in `A_all_box_second.md` §15, every D ≥ 240.1; each has a review (`A_all_box_49_review.md` for §15) |
+| `A_all` "now covers every D ≥ 240.1" | holds, and it goes further: both programs cover every real D ≥ 200 (`A_all.md` §7, fourth box, reviewed in `A_all_box4_review.md`; `A_all_box_second.md` §16, reviewed in `A_all_box_second_d200_review.md`) |
 | "section 18 says larger D has no resolved gap" | §18 has no such sentence. §17 gives the gap factors 9.8 and 5.5 at D 700 and 1000 (M = 3) and 9.0 and 4.2 (M = 5); the sentence is in the issue comment of 2026-12-24T09:32. Every stored join has x_l = 0.7 (`q4` checks it), where E = ((1 − x_l²)/x_l²)^(n/2) = e^(0.02 n) |
 | §17 "M + 1 weak directions up to D 500" | holds: the gap column is 797 to 6.3×10³ from D 30 to 120, 4.7×10³ at D 200 and 153 at D 500 (M = 3, `join2_weak.csv`) |
 | Q3 is unanswered | `SLAVING_REVIEW.md` §7 answers it in a table (unknowns, degree, slaving, conditions at the ends, κ, memory, what each gives) and §8 gives Q4's count (3M + 1 = 97 at M 32, series order 136 to 138). §7's "quartic" is right (degrees 2, 3, 3, 4 below). Not in §7: the powers of n, D → 3, the third system, a verdict by D range |
@@ -54,10 +54,10 @@ z)/z) in closed form, and the horizon branch removed exactly by the series.
 
 ## 2. Q3's verdict
 
-- **(a) One certificate for D ≥ 240: neither; the system of `A_all.md`.** It is the only one analytic in e at e = 0 and
-  the only one with a contraction whose bound (Z ≤ 0.9667) holds over the whole range. Form S's uniform part is the
-  slaving, one of its four residual blocks. RT's σ_min falls with D.
-- **(b) D 20 to 240: form S.** It has the only certified finite-D system above D = 4 (a Krawczyk test of the M = 3
+- **(a) One certificate for D ≥ 200: neither; the system of `A_all.md`.** It is the only one analytic in e at e = 0 and
+  the only one with a contraction whose bound (Z ≤ 0.9589 over its four boxes) holds over the whole range. Form S's
+  uniform part is the slaving, one of its four residual blocks. RT's σ_min falls with D.
+- **(b) D 20 to 200: form S.** It has the only certified finite-D system above D = 4 (a Krawczyk test of the M = 3
   truncated join at D 50, `FACTORED_FORM_S.md` §13, truncated in harmonics) and a dense inverse that fits in memory. The
   radii polynomial of §13.8 does not close there (‖A‖ ≥ 1.3×10¹⁵). RT's exact quadratic Z₂ would remove one open item
   (H2), but its unknowns, 11201 at EEG's grid, do not fit an interval inverse.
@@ -107,19 +107,21 @@ and K2 by n^½ on the (p₁, Δ), x_l = 0.7 set. K2 holds on the (c₀, Δ), x_l
 with the λ by rank, not by mode; the Re λ of the pairs differ by 0.02, so a wrong pairing changes n^(Re λ) by at most
 15% at n 1000. Neither failure proves non-uniformity: K3 with the power p is open.
 
-**The contraction that is certified.** At D = ∞ and for every real e in [0, 1/2000], Lemma 2 of `A_all.md` holds for F
-of its §2, with X′ a matrix on the block j ≤ 60, odd |μ| ≤ 31 (1953 real unknowns), centers to J_c = 130, M_c = 71, M₂ =
-101, ρ = 41/1024 and the norm Σ|f_{j,μ}|ρ^j + |ω| on 𝒜₁ × ℂ. The constants (`nk_box1.json`):
+**The contraction that is certified.** At D = ∞ and for every real e in [0, 1/2000] (the first of four boxes, which
+together cover every real D ≥ 200, `A_all.md` §7), Lemma 2 of `A_all.md` holds for F of its §2, with X′ a matrix on
+the block j ≤ 60, odd |μ| ≤ 31 (1953 real unknowns), centers to J_c = 130, M_c = 71, M₂ = 101, ρ = 41/1024 and the
+norm Σ|f_{j,μ}|ρ^j + |ω| on 𝒜₁ × ℂ. The constants (`nk_box1.json`):
 
 | Z | C | R | r | (1 − Z)/C | Δ at e = 0 |
 |---|---|---|---|---|---|
 | 0.7009 | 3.31×10⁸ | 9.17×10⁻¹⁴ | 6.14×10⁻¹³ | 9.04×10⁻¹⁰ | 1.643893745125 ± 6.2×10⁻¹³ |
 
 These satisfy Z + Cr < 1 and R + (Z − 1)r + Cr²/2 < 0 (`q4`). They are *certified* by `nk_box.py` with its reviews. The
-D = ∞ run alone has Z = 0.5185, C = 1.86×10⁷ and r = 1.4×10⁻¹⁸ (`A_all.md` §5). Below D 279.78 the same program's Z
-climbs to 0.9667 (e in [81/20000, 41/10000]; review: `A_all_box_49_review.md`). There is no horizon reduction in it: the
-cone is at u_h ≈ 1/n and e c_max² is below ρ = 5/128 from n = 37 (float64 fields, c_max 1.203), so the series that fixes
-the center also holds across the cone (`A_all_spacetime.md` Proposition 3b, *proved* under (H) and e m² < ρ).
+D = ∞ run alone has Z = 0.5185, C = 1.86×10⁷ and r = 1.4×10⁻¹⁸ (`A_all.md` §5). In the fourth box (D 200 to 299.6) its Z
+climbs to 0.9589, and the second program's to 0.9667 (e in [81/20000, 41/10000]; review: `A_all_box_49_review.md`).
+There is no horizon reduction in it: the cone is at u_h ≈ 1/n and e c_max² is below ρ = 5/128 from n = 37 (float64
+fields, c_max 1.203), so the series that fixes the center also holds across the cone (`A_all_spacetime.md` Proposition
+3b, *proved* under (H) and e m² < ρ).
 
 **What it does not give:** that the solver's form S state is the certified zero (`ALL_HARMONICS_MAP.md`, verdict 6, L5).
 
