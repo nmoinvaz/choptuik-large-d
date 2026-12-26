@@ -68,9 +68,9 @@ The json has, per node: `own, R, tV, tF, high, wide, q, k, TE, tE` and the ten n
 4. **Two ellipses.** The program picks `(ϱ, d)` per family (`between` for `Z`, for `R`); `box_certificate` takes one `ϱ` and two degrees `d`, `dR`.
    Boxes 1 and 2 have `ϱ = 14`, `10` for both families.
 5. The float64 rounding of `X′(e_k)` (term `20K·2.3e-16 …` of `tV`, `tF`) is in the program's `τ` but not in the Lean chain: `hnode` must hold for the exact polynomial.
-6. **`grow` is called without the radius of the ball.** `NodeNums` asks the norms for every `(Y, ω)` within `R′ > r` of the center at `e`, so `y1, w1 ≥ R′ + Σ_k ‖c_k‖ min(2, k² gap)`;
-   nk_box.py:93-98 passes `y1 = Σ‖Y_k‖ k2` and `w1 = Σ|ω_k| k2` (the move of the center only; `grow`'s own `1 + 1e-12` factor adds 1.3e-11 to `‖Y‖ ≈ 12.9`, less than `r = 3.35e-11` of box 2).
-   Numerically harmless (`r ≤ 3.4e-11`, `q ≤ 0.04`), formally a missing term: rerun `sample` with `y1 + r`, `w1 + r`.
+6. **The ball about the center enters the program in another place.** `NodeNums` asks the norms for every `(Y, ω)` within `R′ > r` of the center at `e`, so `y1, w1 ≥ R′ + Σ_k ‖c_k‖ min(2, k² gap)`.
+   `sample` (nk_box.py:93-98) passes the move of the center only. `join` (nk_box.py:139) then calls `curvature` (nk_point.py:360) with each cell's norms, and `grow` has to contract
+   there on a ball of radius `r₂ ≥ 0.02`, which holds the ball of radius `r ≤ 3.4e-11`. So nothing is missing in the program, but its stored `y1`, `w1` are not the numbers of `NodeNums`.
 7. **`bW` and `Ad`** (`‖Ḃ W‖ ≤ bW`, `‖Ȧ‖ ≤ Ad`, in `hnum`) are not numbers of the program: it uses `k Z/ω` and `A k/ω` (nk_box.py:124). `|∂_ω a_p| ≤ |a_p|/|ω|` and the same for `b_p`
    hold (checked on random numbers by `check_leanbind.py omega`); the Lean statement of `hnum` keeps them as norms of fields, not derived.
 
