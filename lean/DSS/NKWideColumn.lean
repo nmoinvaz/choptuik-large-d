@@ -155,4 +155,108 @@ theorem bd_neumann {v : Idx → ℝ} (hv : ∀ p, 0 ≤ v p) {A : S ρ →L[ℂ]
   calc Cb * ∑ i ∈ Finset.range N, q ^ i ≤ Cb * (1 / (1 - q)) := mul_le_mul_of_nonneg_left hgeo hCb
     _ = Cb / (1 - q) := by ring
 
+section Bounds
+
+variable {r σ : ℝ} {μ₀ : ℤ}
+
+/-- **The numbers of `Norms` in the weight `uW r σ`** (nk_point.py:210): bounds of `Σ |f_p| r^j e^{σ|μ|}` for `c`, `W = cY`, `G = cZ`,
+`Y₁ = (1 + e₁uE)Y`, `Z₁ = (1 + e₁uE)(e u Z)` and `R₁ = e₁u(P − 2E)`. A hypothesis (a list of numbers), not proved here. -/
+structure FieldBd (r σ e : ℝ) (ω : ℂ) (Y E : S ρ) (cn Wn Gn y1 z1 r1 : ℝ) : Prop where
+  c : Bd (uW r σ) cn (cOf ρ E)
+  W : Bd (uW r σ) Wn (Wof ρ Y E)
+  G : Bd (uW r σ) Gn (Gof ρ ω Y E)
+  Y1 : Bd (uW r σ) y1 ((1 + (e1 e : ℂ) • (uEl ρ * E)) * Y)
+  Z1 : Bd (uW r σ) z1 (Z1of e ω Y E)
+  R1 : Bd (uW r σ) r1 (R1of e ω Y E)
+
+/-- The program's `q`, `d₀`, `op` (nk_point.py:215). -/
+noncomputable def qB (Wn z1 r1 : ℝ) : ℝ := z1 * Wn / 2 + r1
+noncomputable def d0B (r cn Wn y1 z1 r1 : ℝ) : ℝ := (y1 + z1 * cn / r) / (1 - qB Wn z1 r1)
+noncomputable def opB (r cn Wn Gn y1 z1 r1 : ℝ) : ℝ :=
+  cn ^ 2 / r + d0B r cn Wn y1 z1 r1 * ((cn * Wn + r * Gn) / 2)
+
+theorem bd_half {v : Idx → ℝ} {C : ℝ} {f : S ρ} (hv : ∀ p, 0 ≤ v p) (hf : Bd v C f) :
+    Bd v (C / 2) ((1 / 2 : ℂ) • f) := by
+  have := hf.smul (1 / 2 : ℂ)
+  refine this.mono_C (le_of_eq ?_)
+  have : ‖(1 / 2 : ℂ)‖ = 1 / 2 := by simp
+  rw [this]; ring
+
+theorem hBdd_le (e : ℝ) (p : Idx) : ‖hBdd e p‖ ≤ 1 :=
+  (BoundedContinuousFunction.norm_coe_le_norm (hBdd e) p).trans (norm_hBdd_le e)
+
+/-- **`H` keeps the weight**. -/
+theorem bd_Hop (hr : 0 ≤ r) (e : ℝ) {C : ℝ} {g : S ρ} (hg : Bd (vW r σ μ₀) C g) : Bd (vW r σ μ₀) C (Hop ρ 0 e g) := by
+  have := Bd.diag_vW hr (hBdd e) (K := 1) (hBdd_le e) zero_le_one hg
+  simpa [Hop] using this
+
+/-- **`∂_EΦ` in the weight**: `Bd (vW r σ μ₀) K g` gives `Bd (vW r σ μ₀) (q K) (∂_EΦ g)`, `q = Z₁W/2 + R₁`. -/
+theorem bd_dPhiE (hr : 0 < r) (hσ : 0 ≤ σ) {e : ℝ} {ω : ℝ} (hω : ω ≠ 0) {Y E : S ρ} {cn Wn Gn y1 z1 r1 : ℝ}
+    (hF : FieldBd r σ e (ω : ℂ) Y E cn Wn Gn y1 z1 r1) {K : ℝ} {g : S ρ} (hg : Bd (vW r σ μ₀) K g) :
+    Bd (vW r σ μ₀) (qB Wn z1 r1 * K) (dPhiE e (ω : ℂ) Y E g) := by
+  have hvn := vW_nonneg (r := r) hr.le σ μ₀
+  have hI : Bd (vW r σ μ₀) (r * K / 2) ((1 / 2 : ℂ) • integ ρ 0 g) := bd_half hvn (Bd.integ_vW hr hg)
+  have hWI : Bd (vW r σ μ₀) (Wn * (r * K / 2)) (Wof ρ Y E * ((1 / 2 : ℂ) • integ ρ 0 g)) :=
+    Bd.mul1 hvn hvn (fun p q => vW_add hr.le hσ μ₀ p q) hF.W hI
+  have hB := Bd.Bop_vW hr hω hWI
+  have hZB := Bd.mul1 hvn hvn (fun p q => vW_add hr.le hσ μ₀ p q) hF.Z1 hB
+  have hRg := Bd.mul1 hvn hvn (fun p q => vW_add hr.le hσ μ₀ p q) hF.R1 hg
+  have hsum := hZB.add hvn hRg
+  refine (bd_Hop hr.le e hsum).mono_C (le_of_eq ?_)
+  unfold qB
+  field_simp
+
+/-- **The `Y`-part of the equation for `dE`**: `∂_YΦ (k₁, 0) = H(Y₁ k₁ + Z₁ B(c k₁))`. -/
+theorem bd_dPhiY (hr : 0 < r) (hσ : 0 ≤ σ) {e : ℝ} {ω : ℝ} (hω : ω ≠ 0) {Y E : S ρ} {cn Wn Gn y1 z1 r1 : ℝ}
+    (hF : FieldBd r σ e (ω : ℂ) Y E cn Wn Gn y1 z1 r1) {K : ℝ} {k : S ρ} (hk : Bd (vW r σ μ₀) K k) :
+    Bd (vW r σ μ₀) ((y1 + z1 * cn / r) * K) (dPhiY e (ω : ℂ) Y k E) := by
+  have hvn := vW_nonneg (r := r) hr.le σ μ₀
+  have hYk := Bd.mul1 hvn hvn (fun p q => vW_add hr.le hσ μ₀ p q) hF.Y1 hk
+  have hck := Bd.mul1 hvn hvn (fun p q => vW_add hr.le hσ μ₀ p q) hF.c hk
+  have hB := Bd.Bop_vW hr hω hck
+  have hZB := Bd.mul1 hvn hvn (fun p q => vW_add hr.le hσ μ₀ p q) hF.Z1 hB
+  have hsum := hYk.add hvn hZB
+  have heq : dPhiY e (ω : ℂ) Y k E = Hop ρ 0 e (((1 + (e1 e : ℂ) • (uEl ρ * E)) * Y) * k +
+      Z1of e (ω : ℂ) Y E * Bop ρ 0 (ω : ℂ) (cOf ρ E * k)) := by
+    unfold dPhiY Z1of
+    congr 1
+    simp only [Algebra.smul_def]; ring
+  rw [heq]
+  refine (bd_Hop hr.le e hsum).mono_C (le_of_eq ?_)
+  field_simp
+
+/-- **The derivative of the field in the centred weight**: for a column `k = (k₁, 0)` with `Bd (vW r σ μ₀) K k₁`,
+`Bd (vW r σ μ₀) (d₀ K) (dE k)`, with the program's `d₀ = (Y₁ + Z₁c/r)/(1−q)`, `q = Z₁W/2 + R₁ < 1`. -/
+theorem dE_bd (hr : 0 < r) (hσ : 0 ≤ σ) {e : ℝ} {x₀ : S ρ × ℂ} {E₀ : S ρ} {ε : ℝ} {q : NNReal}
+    (h : FieldContr e x₀ E₀ ε q) {ω : ℝ} (hω : ω ≠ 0) (hxω : x₀.2 = (ω : ℂ)) {cn Wn Gn y1 z1 r1 : ℝ}
+    (hF : FieldBd r σ e (ω : ℂ) x₀.1 E₀ cn Wn Gn y1 z1 r1) (hq1 : qB Wn z1 r1 < 1) {dE : S ρ × ℂ →L[ℂ] S ρ}
+    (hLeq : ∀ k, dE k - fderiv ℂ (PhiJ ρ e) (E₀, x₀) (dE k, 0) = fderiv ℂ (PhiJ ρ e) (E₀, x₀) (0, k)) {k : S ρ × ℂ}
+    (hk2 : k.2 = 0) {K : ℝ} (hk : Bd (vW r σ μ₀) K k.1) :
+    Bd (vW r σ μ₀) (d0B r cn Wn y1 z1 r1 * K) (dE k) := by
+  have hvn := vW_nonneg (r := r) hr.le σ μ₀
+  have hq0 : 0 ≤ qB Wn z1 r1 := by
+    have h1 := hF.Z1.nonneg
+    have h2 := hF.W.nonneg
+    have h3 := hF.R1.nonneg
+    unfold qB; positivity
+  set D := fderiv ℂ (PhiJ ρ e) (E₀, x₀) with hD
+  set A : S ρ →L[ℂ] S ρ := D.comp (ContinuousLinearMap.inl ℂ (S ρ) (S ρ × ℂ)) with hA
+  have hAapp : ∀ g, A g = dPhiE e (ω : ℂ) x₀.1 E₀ g := fun g => by
+    rw [hA]; simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply]
+    rw [hD, D_E_apply h, hxω]
+  have hAq : ‖A‖ ≤ q := norm_dEPhi_le h
+  have hb : Bd (vW r σ μ₀) ((y1 + z1 * cn / r) * K) (D (0, k)) := by
+    rw [hD, D_zero_k h hk2, hxω]
+    exact bd_dPhiY hr hσ hω hF hk
+  have hv : dE k = A (dE k) + D (0, k) := by
+    have := hLeq k
+    rw [hA]; simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply]
+    rw [← this]; abel
+  have hres := bd_neumann hvn hq0 hq1 q.2 (by exact_mod_cast h.q_lt) hAq
+    (fun g C _ hg => by rw [hAapp g]; exact bd_dPhiE hr hσ hω hF hg) hb hv
+  refine hres.mono_C (le_of_eq ?_)
+  unfold d0B; ring
+
+end Bounds
+
 end DSS.NKWideColumn
