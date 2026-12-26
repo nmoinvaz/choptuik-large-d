@@ -104,6 +104,7 @@ structure NodeRow where
   Zb : ℚ
   Pb : ℚ
   Eb : ℚ
+  bk : ℚ
 
 /-- **The finite list of numbers of one box.** -/
 structure BoxNumbers where
@@ -150,11 +151,12 @@ structure BoxNumbers where
 
 /-- The arithmetic of the numbers of node `i`: `ω₀` is the center's `ω` there (`Σ_k T_k(rnode i) ω_k`), `w1 ≤ s |ω₀|`, `K ≥ 1/(1−s)`, `qbRat ≤ q` at the right end of the box. -/
 def NodeArith (n : BoxNumbers) (i : ℕ) : Prop :=
-  let r := n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0⟩
+  let r := n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩
   let ω₀ : ℝ := ∑ k ∈ Finset.range n.K, ((Polynomial.Chebyshev.T ℝ (k : ℤ)).eval (rnode n.N i)) * (n.om.getD k 0 : ℚ)
   ω₀ ≠ 0 ∧ (r.s : ℝ) < 1 ∧ (n.w1.getD i 0 : ℝ) ≤ r.s * |ω₀| ∧ 1 / (1 - (r.s : ℝ)) ≤ r.K ∧ 0 < r.eps1 ∧ 0 ≤ r.q ∧ r.q < 1 ∧
     0 ≤ r.K ∧ 0 ≤ r.Wb ∧ 0 ≤ r.Zb ∧ 0 ≤ r.Pb ∧ 0 ≤ r.Eb ∧ n.rho * r.eps1 < 1 ∧
-    qbRat n.rho n.b r.K r.Wb r.Zb r.Pb r.Eb r.eps1 ≤ r.q
+    qbRat n.rho r.bk r.K r.Wb r.Zb r.Pb r.Eb r.eps1 ≤ r.q ∧ 0 ≤ r.bk ∧ r.bk < 1 ∧
+    (((n.a : ℝ) + n.b) / 2 + ((n.b : ℝ) - n.a) / 2 * rnode n.N i) + ((n.b : ℝ) - n.a) / 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta)) ≤ r.bk
 
 /-- **The inequalities between the numbers of a box** (everything that is arithmetic: no field and no operator appears).
 `ρ` is the radius `41/1024` of the algebra. The last three are statements about all `x ∈ [−1, 1]` (and all `j ≤ J + 1`, all `ω` with
@@ -227,17 +229,18 @@ def NodeBd (P : Set ℝ) (x₀ : ℝ → EOdd ρ) (ek de y1 w1 : ℝ) (r : NodeR
 
 /-- **`NodeNums` from the numbers of a node**: the arithmetic (`s < 1`, `w1 ≤ s |ω₀|`, `K ≥ 1/(1−s)`, `0 < ε₁`, `q < 1`, `qbRat ≤ q` at the right end `b` of the
 box, `ρ ε₁ < 1`, nonnegative norms) and `NodeBd` give `NodeNums`. -/
-theorem nodeNums_of_bd {a b : ℚ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b < 1) {x₀ : ℝ → EOdd ρ} {ek de y1 w1 : ℝ} {r : NodeRow} {E₁ : S ρ} {ρq : ℚ}
+theorem nodeNums_of_bd {a b : ℚ} (ha : 0 ≤ a) {x₀ : ℝ → EOdd ρ} {ek de y1 w1 : ℝ} {r : NodeRow} {E₁ : S ρ} {ρq : ℚ} (hbk0 : 0 ≤ r.bk) (hbk1 : r.bk < 1) (hbk : ek + de ≤ r.bk)
     (hρ : ρ = ρq) {ω₀ : ℝ} (hω : (thetaX ρ (x₀ ek : XP ρ)).2 = (ω₀ : ℂ)) (hω0 : ω₀ ≠ 0) (hs : (r.s : ℝ) < 1)
     (hw1 : w1 ≤ r.s * |ω₀|) (hK : 1 / (1 - (r.s : ℝ)) ≤ r.K) (hε : 0 < r.eps1) (hq0 : 0 ≤ r.q) (hq1 : r.q < 1)
     (hK0 : 0 ≤ r.K) (hW0 : 0 ≤ r.Wb) (hZ0 : 0 ≤ r.Zb) (hP0 : 0 ≤ r.Pb) (hE0 : 0 ≤ r.Eb) (hρε : ρq * r.eps1 < 1)
-    (hqb : qbRat ρq b r.K r.Wb r.Zb r.Pb r.Eb r.eps1 ≤ r.q) (h : NodeBd (Icc (a : ℝ) b) x₀ ek de y1 w1 r E₁) :
+    (hqb : qbRat ρq r.bk r.K r.Wb r.Zb r.Pb r.Eb r.eps1 ≤ r.q) (h : NodeBd (Icc (a : ℝ) b) x₀ ek de y1 w1 r E₁) :
     NodeNums (Icc (a : ℝ) b) x₀ ek de y1 w1 := by
   refine ⟨ω₀, r.s, E₁, r.eps1, r.K, r.Wb, r.Zb, r.Pb, r.Eb, r.q, hω0, hω, hs, hw1, hK, by exact_mod_cast hε, by exact_mod_cast hq0,
     by exact_mod_cast hq1, ?_, h.1, h.2⟩
-  intro e' he' _
-  exact qb_le_box hρ hb (ha.trans hab) (by exact_mod_cast hK0) hW0 hZ0 hP0 hE0 hε.le hρε hqb
-    (by exact le_trans (by exact_mod_cast ha) he'.1) he'.2
+  intro e' he' hd'
+  have hd : |e' - ek| ≤ de := hd'
+  exact qb_le_box hρ hbk1 hbk0 (by exact_mod_cast hK0) hW0 hZ0 hP0 hE0 hε.le hρε hqb
+    (le_trans (by exact_mod_cast ha) he'.1) (by linarith [(abs_le.1 hd).2])
 
 
 /-- `c = (a + b)/2` and `h = (b − a)/2` of the box `[a, b]`. -/
