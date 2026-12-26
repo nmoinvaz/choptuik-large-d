@@ -1,0 +1,60 @@
+# What could move into the crates, and what can be sped up
+
+A survey of 2026-12-26. The crates are multidouble 10.6.0, multishoot 14.0.0 and multisolver 0.11.0
+([multidouble](https://github.com/nmoinvaz/multidouble), [multishoot](https://github.com/nmoinvaz/multishoot),
+[multisolver](https://github.com/nmoinvaz/multisolver)). `hp` pins 10.5.1, 10.2.2 and 0.9.3, and the shooting solver of
+the Rinne-type gauge (`solver/rt/shoot`, "rtshoot") pins 10.5.1, 14.0.0 and 0.11.0. Nothing in the crates was changed.
+
+Speed is given as the change of time in percent. A number is *measured* when a log is named, and a *guess* is called one.
+
+## 1. Where the time goes
+
+Read from the running programs' logs and clocks between 12:41 and 13:02 UTC.
+
+| program | what it does | one unit | units ahead | hours ahead |
+|---|---|---|---|---|
+| `nk_box.py sample`, box of solution 2 | certifies the second solution for every D ≥ 10002 | 2 h 11 min on 4 threads, 8.7 GB, without `--errv=weighted` (dh610 `out-361s2box/s13_norm.log`); that option adds about one more matrix pass | 27 samples | 59 h without the option, about 115 h with it (guess: twice) |
+| `mode_box.py run`, six open lines | no growing mode, D 771 to 1113 | a disc 650 to 5150 s on 4 processes | 0.18 to 1.16 of a line each | 62 h for the five lines with a forecast (section 4.2) |
+| `ladder_newton_n.cpp`, double-double build | solutions 4 to 9 in the power series | 95 to 340 s a Newton step at J 1400; 3339 s a solve at M 57, J 2800 | starts and rows of six solutions | about 36 h (guess) |
+| `rtshoot newton` walks | solutions 4 to 9 below D 8 | median 480 s at M 192, 173 s at M 128; 98 solves took 6.2 h for solution 3 (mm5 `out-rt3low/rtwalk/s3`) | six walks | about 37 h (guess) |
+| `nk_box.py sample`, box 5 | certifies the first solution, D 173 to 198 | 7933 to 13265 s on 1 thread, five at once | 28 of 61 | 12 h |
+| growing modes at D = ∞ | counts for solutions 8 to 10 | 65 to 290 s a map | few | about 4 h (guess) |
+| `rt_shoot_map.py` | series state to a start of rtshoot | over 90 min in 106-bit mpfr; the double-double port takes 0.13 to 0.2 s a field step against 4.8 s | one a solution | small |
+
+`hp` has no run ahead: the low-D walk stopped after W196.
+
+## 2. Profiles
+
+* `nk_box.py sample`: the matrix V of `nk_point.Matrices` and, with `--errv=weighted`, the same chain on the moduli. Both
+  are products of a block Toeplitz stack with dense columns, `Matrices.mul`. By flop count (N1 = 119 powers, 190
+  harmonics, 7452 columns, about 27 products a pass) a pass is 4e14 flops, which is the whole of the 22192 s of user time
+  in `s13_norm.log`. The product X′V is under 1 %.
+* `mode_box.py`: 1896 of 2159 samples of a worker's main thread are in the BLAS (`sample` on mm5), the complex products
+  of `mul` and `amul`. 45 % of all the time in the logs so far went into discs that were then refused (section 4.2).
+* `ladder_newton_n.cpp`: 2615 of 2870 samples are in `dot` (`sample` on macbook-air-m3, M 57, J 3600). Most of them are the
+  Cauchy sums of a power series with a fixed one, about 16 for each of the M + 2 parts at each of the G = (3M + 5)/2
+  points of the period and each power.
+* `rtshoot newton`: at M 192 one solve is two Jacobians with their use, 227 s and 215 s, then five steps of 6 to 9 s. The
+  second is 107 s for the factors, 40 s for the weak subspaces and 62 s for the small matrix
+  (`rtwalk/s3/M192/3.037.log`).
+
+## 3. Own implementations of what a crate has, or could have
+
+Lines are those of the file or of the part that would go.
+
+| code | lines | in a crate | how it differs, and what a move changes | who reads the result |
+|---|---|---|---|---|
+| `rt_dd.py` class `DD` | 100 | nothing: multidouble's Python package has functions on (hi, lo) pairs, no array class | a numpy-like array over `dd_op`, `dd_matmul`, `dd_dot`; the move would keep every bit | products of the arb Newton solver; `rt_shoot_map.py`'s port reuses it |
+| `ddnp.py`, in `solver/matter` and another version in `solver/inner_large_d` | 318 | the same class | product with the cross terms rounded apart, one rounding more than multidouble's | closed tasks; written as an *independent* second implementation (#375), so it must stay apart there |
+| `qdarr.py`, `dd_solver.py`, `rt_mpsolve.py`, `rt_perturb.py`, `factored_horizon.py`, `nk_second.py` `mul2`/`cmul2`, `mode_dd.py` `cadd`/`cmul`/`mv` | 261, 40, 15, 12, 60, 25, 45 | elementwise `dd_op`, `qd_op`; no complex product | a complex double-double array would replace `nk_second` and `mode_dd` helpers; `nk_second`'s bound counts `mul2`'s errors (`review_second_dd.py md`), so a move there needs that count again | `nk_second` is a certificate |
+| `mode_hlu_dd.cpp` | 360 | `StaircaseLu` is real f64 or double-double; `clu_logdet` is complex but dense | block Hessenberg LU in complex double-double, one power's columns at a time, with solves | mode counts of solutions 2 to 10 (numerical evidence) |
+| `rtshoot` `stair.rs` | 376 | multishoot `mode_logdet` factors M(λ) densely; `mode_staircase` is real f64 | staircase elimination of the complex mode matrix in double-double, and M(λ) as a polynomial in λ | mode counts of the shooting solutions |
+| `rtshoot` `galerkin.rs` | 287 | `ProjectedRows` leaves single harmonics out; no basis change | a shooting problem in the harmonics of its fields, with solves on the points' factors | every staged solve |
+| `rtshoot` `strong.rs` | 707 | `subspace`: `weak_subspace`, `remove`, `newton_deflated` (f64 basis, one subspace) | basis in the solve's precision; singular values below 1e-16 from derivatives along the subspace; stages by singular value; a least-squares step in the weak part with a side condition | solution 2 and 3 below D 8 (`LOW_D.md`) |
+| `ladder_newton.cpp`, `ladder_newton_n.cpp`, `ladder_dd.h` | 1110, 957, 133 | `series::Relaxed`, `mullow`, `dv::DDotAcc` | sums order by order of a new series with a fixed one; fixed point (6 words) or double-double | centers of certificates (checked again in arb) and Delta rows |
+| `nk_point.py` `Matrices`, `mode_box.py` `mul`/`amul`/`xmul` | 70, 40 | nothing (float64 block Toeplitz products) | the rounding constants are those of these loops | certificates: no move |
+| `la.py` | 893 | its double-double path is multidouble's Python package already | the FLINT path gives the same bits on every machine | certificates: no move |
+| `octo_corrector.py`, `reseed.py` | 1443, 1151 | multisolver's `newton`, `ladder` and `subspace` (moved in #1239) | the projections are of `hp`'s horizon series | chain runs, closed |
+| `ellrs` `dd.rs`, `oz.rs` | 733 | `dv`, `dot::dd_matmul`, `field::DMat` | bitwise `ddnp`'s on purpose | closed (#1101) |
+| `src/` (f64 kernel) | 3400 | `V8`, multishoot at f64 | the first solver's kernel, with its own SIMD | `solver/dss.py` and old scans |
+| `amp_flint_par.py`, `conv_exact` and the like | 876 | nothing: arb and FLINT integers | — | stays in FLINT |
