@@ -31,6 +31,8 @@ p and q are polynomials in l; everything else has no free number.
     marks [--of=15_50]            the forecasts from 2 to 20 at 30, 40 and 50 against the marks fixed before 21 was
         solved (half the distance between the zigzag and the tail form): data/ladder_law_marks.csv; with --of the
         later forecast at 75 and 100: data/ladder_law_marks_15_30.csv, data/ladder_law_marks_15_50.csv
+    verdict                       the deciding rows of both marks at 30, 40, 50, 75 and 100 beside the plain quadratics
+        fitted to the same solutions, each forecast minus solved: data/ladder_law_verdict.csv
     remainders [--first=2] [--last=9] [--to=60] [--write]
         the forecasts of the zigzag and the tail form with each way to write the remainder, and the misses of the
         committed ones: data/ladder_law_remainders_2_20.csv
@@ -47,6 +49,10 @@ p and q are polynomials in l; everything else has no free number.
     offlist [FILES]
         ln K of the source at -S0 from rows of `fixed` with k <= 0.05, ln|g/tail| less the size condition, and the
         rule written before the runs: data/ladder_law_off_list.csv
+    settle STATE L J1,J2,... --exe=FILE --m=M [--path=J,M] [--threads=1]
+        ln K of the source at -S0 at the omega of a solved state and at l = L, with J1, J2, ... powers: A is held and
+        moved from the solution's in steps of 2%, with --path in a smaller solve: rows of data/ladder_law_settle.csv
+    settled                       the rule written before those runs, on their means over J
     weight                        a mixture of both partners with a free weight: data/ladder_law_weight.csv
     partner [FILES]               the phase of g over the tail's part from one omega to the next, against that of the
         zigzag's part at S1; FILES of `fixed` go to data/ladder_law_fixed_shape.csv
@@ -348,6 +354,113 @@ def fixed(path, w, J, M, size, ks):
             f.write(f"{w},{J},{M},{a:.6f},{S:.5f},{q:.5f},{A:.5f},{np.log(abs(g)):.2f},{d.real:.5f},{turns:.5f},")
             f.write(f"{z[0] + c[1]:.4f},{z[1] / 2 / np.pi - c[0] / 2:.4f}\n")
             f.flush()
+
+
+SETTLE = f"{HERE}/data/ladder_law_settle.csv"
+
+
+def settle(state, target, Js):
+    """K as in `offlist`.  The map for J powers is a = 0.8 of the largest that keeps the zigzag outside the unit disc,
+    or less, so that ln|g| of the tail's part stays below 300."""
+    import subprocess
+    import tempfile
+
+    import ladder_climb as lc
+
+    _, _, a, w, Y, Z = lc.read(state)
+    M, tmp = int(OPT["m"]), tempfile.mkdtemp()
+    k1 = float(np.tanh(2 * w * np.exp(-target)))
+    b, B = map(float, law.shape(k1))
+    S0 = float(np.arctanh(B / b) / 2 / B)
+    top = 0.8 * 4 * S0 / w**2
+
+    def scale(J):
+        size = lambda x: late(k1, w, np.exp(x), J).real + 13.3 - 300
+        return top if size(np.log(top)) < 0 else float(np.exp(law.brentq(size, -10, np.log(top), xtol=1e-3)))
+
+    def at(A, Y, Z, J, a, M):
+        q = A / abs(Y[0, 0])
+        lc.write(f"{tmp}/in", M, J, a, w, Y * q, Z * q)
+        run = ["nice", "-n", "10", lc.EXE, f"{tmp}/in", f"{tmp}/out", "1", OPT.get("threads", "1"), "30", "1e-14"]
+        t = subprocess.run(run, capture_output=True, text=True)
+        if t.returncode:
+            return None
+        g = [complex(*map(float, x.split()[1:])) for x in t.stdout.splitlines() if x.startswith("g ")][-1]
+        return *lc.read(f"{tmp}/out")[4:], g
+
+    def ratio(Y):
+        return float((np.abs(Y[0]) ** 2).sum() / 2) / abs(Y[0, 0]) ** 2
+
+    def linear_part(J, a):
+        """the same ratio at A = 0.05, where the tail is all there is"""
+        y = np.zeros((J + 1, 3), complex)
+        y[0, 0] = 0.05
+        y, _, g = at(0.05, y, np.zeros((J + 1, 3), complex), J, a, 5)
+        k = law.brentq(lambda k: law.power(k) - ratio(y) * 0.05**2 / w**2, 1e-5, 0.99999999)
+        return np.log(g) - late(k, w, a, J)
+
+    j, m = (int(x) for x in OPT.get("path", f"{Js[0]},{M}").split(","))  # powers and harmonics on the way to l
+    new, step = scale(j), 1.02
+    Y, Z = (lc.fit(lc.revar(F, a, new, j), m, j) for F in (Y, Z))
+    if (o := at(abs(Y[0, 0]), Y, Z, j, new, m)) is None:
+        sys.exit("the first held solve failed")
+    Y, Z, _ = o
+    a = new
+    while abs(d := np.log(np.sqrt(law.power(k1) * w * w / ratio(Y)) / abs(Y[0, 0]))) > 1e-7:
+        A = abs(Y[0, 0]) * float(np.exp(np.clip(d, -np.log(step), np.log(step))))
+        if (o := at(A, Y, Z, j, a, m)) is None:
+            step = np.sqrt(step)
+            if step < 1.002:
+                sys.exit(f"stopped at A {abs(Y[0, 0]):.4f}")
+            continue
+        Y, Z, g = o
+        print(f"  A {abs(Y[0, 0]):.5f}  ln|g| {np.log(abs(g)):.2f}", flush=True)
+    for J in Js:
+        new = scale(J)
+        Y, Z = (lc.fit(lc.revar(F, a, new, J), M, J) for F in (Y, Z))
+        if (o := at(abs(Y[0, 0]), Y, Z, J, new, M)) is None:
+            sys.exit(f"the held solve with {J} powers failed")
+        Y, Z, g = o
+        a = new
+        k = law.brentq(lambda k: law.power(k) - ratio(Y) * abs(Y[0, 0]) ** 2 / w**2, 1e-4, 0.9)
+        d, c, S = np.log(g) - late(k, w, a, J) - linear_part(J, a), conditions(k, w), late(k, w, a, J, at=True)
+        row = [f"{w:.6f}", f"{ell(k, w):.5f}", J, M, f"{a:.6f}", f"{S / S0:.3f}", f"{np.log(abs(g)):.3f}"]
+        row += [f"{c[1]:.4f}", f"{d.real - c[1]:.4f}", f"{(d.imag / 2 / np.pi + c[0] / 2) % 1:.4f}"]
+        first = not os.path.exists(SETTLE)
+        with open(SETTLE, "a", newline="") as f:
+            o = csv.writer(f, lineterminator="\n")
+            if first:
+                o.writerow("omega l J M a S_over_S0 ln_abs_g size_condition ln_K turns_of_K".split())
+            o.writerow(row)
+        print(*row, flush=True)
+
+
+def settled():
+    """the rule written before the runs, on the means over J of each group of three (one period of S^(2 i omega))"""
+    G = {}
+    for r in csv.DictReader(open(SETTLE)):
+        G.setdefault((round(float(r["omega"])), int(r["M"])), []).append((int(r["J"]), float(r["ln_K"])))
+    mean = {}
+    for (w, M), v in sorted(G.items()):
+        v = sorted(v)
+        for i in range(0, len(v) - 2, 3):
+            x = [y for _, y in v[i : i + 3]]
+            mean.setdefault(w, []).append(np.mean(x))
+            print(f"omega {w}  M {M}  J {v[i][0]} to {v[i + 2][0]}: ln K {np.mean(x):.3f}, spread {np.ptp(x):.3f}")
+    if not all(w in mean for w in (8, 10, 12)) or len(mean[8]) < 2:
+        sys.exit("not all runs are there")
+    e, d1, d2 = np.ptp(mean[8]), mean[10][0] - mean[8][0], mean[12][0] - mean[10][0]
+    print(f"error by the powers {e:.3f}, 8 to 10 {d1:+.3f}, 10 to 12 {d2:+.3f}, ratio {d2 / d1:.2f}")
+    if e > max(abs(d2) / 3, 0.07):
+        print("undecided: the reading is too coarse")
+    elif abs(d2) <= 0.2:
+        print("settled")
+    elif 0 < d2 / d1 <= 0.7:
+        print("settles, but not yet at the solutions of the list")
+    elif 0.7 < d2 / d1 <= 0.85:
+        print("like a power of omega")
+    else:
+        print("does not settle")
 
 
 def partner(paths):
@@ -810,6 +923,37 @@ if __name__ == "__main__":
                 csv.writer(f, lineterminator="\n").writerows(rows)
         for r in rows:
             print(*r)
+    elif cmd == "verdict":
+        rows = []
+        for path, at, c, plain in (
+            ("forms_forecast_2_20", (30, 40, 50), "6", "plain 6"),
+            ("next_forecast_15_50", (75, 100), "by shape 6", "quadratics 6"),
+        ):
+            F, D = {}, states()
+            for r in csv.reader(open(f"{HERE}/data/ladder_law_{path}.csv")):
+                if r[0] != "solution":
+                    F[int(r[0]), r[1]] = np.array([float(r[2]), float(r[3])])
+            for n in (n for n in at if n in D):
+                q = np.array([D[n]["w"], abs(D[n]["A"])])
+                z, t, u = (F[n, f] - q for f in (f"zigzag {c}", f"tail {c}", plain))
+                h = abs(z - t) / 2
+                ok = ["yes" if all(abs(x) < h) else "no" for x in (z, t)]
+                rows.append(
+                    [
+                        n,
+                        " to ".join(path.split("_")[-2:]),
+                        *(f"{x:+.6f}" for x in (*z, *t, *u)),
+                        *(f"{x:.6f}" for x in h),
+                        *ok,
+                    ]
+                )
+        head = (
+            "solution fitted_to zigzag_omega zigzag_A tail_omega tail_A quadratics_omega quadratics_A mark_omega mark_A"
+        )
+        with open(f"{HERE}/data/ladder_law_verdict.csv", "w", newline="") as f:
+            csv.writer(f, lineterminator="\n").writerows([(head + " zigzag_passes tail_passes").split(), *rows])
+        for r in rows:
+            print(*r)
     elif cmd == "remainders":
         D, a, b = states(), int(OPT.get("first", 2)), int(OPT.get("last", 9))
         T, rows, miss = list(range(b + 1, int(OPT.get("to", 60)) + 1)), [], {}
@@ -864,6 +1008,10 @@ if __name__ == "__main__":
         held(v[1], float(v[2]), int(v[3]), list(map(float, v[4].split(","))))
     elif cmd == "fixed":
         fixed(v[1], float(v[2]), int(v[3]), int(v[4]), float(v[5]), list(map(float, v[6].split(","))))
+    elif cmd == "settle":
+        settle(v[1], float(v[2]), list(map(int, v[3].split(","))))
+    elif cmd == "settled":
+        settled()
     elif cmd == "offlist":
         offlist(v[1:])
     elif cmd == "weight":
