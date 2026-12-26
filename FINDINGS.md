@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 701 result · 96 negative · 122 correction · 8 retraction · 66 superseded
+60 discovery · 701 result · 96 negative · 123 correction · 8 retraction · 66 superseded
 
 ## Discovery
 
@@ -880,6 +880,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1137"></a>F1137 | 2026-12-26 | The independent review of F1129's two lemmas found no wrong step in them. It corrects the note: the far part's bound d from the lemma's own rule is 1.08 with the cut at harmonic 27, not 0.95, and 0.83 at 91; the center's defect must be below 6.0e-14 at Z 0.7, not 1.6e-13; the constant K is 89.96, not 88.6. | numerical evidence | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f1124"></a>F1124 | 2026-12-26 | The failed starts of the fourth solution below D 12 were the converter's: it sampled each line of RT's grid at M times and folded omega_3's high harmonics onto the low ones, by 2.1e-3 at D 9. With eight samples a point the D 9 start misses the constraint by 2.8e-5. From a clean start 64 points still fix the period only to about 1e-6 at D 9. | measured | numerics method | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) [#1328](https://github.com/nmoinvaz/choptuik-large-d/issues/1328) |
 | <a id="f1108"></a>F1108 | 2026-12-26 | Correction to F1096: its proof covered formal power series only (found by an independent review). Now proved for the modes: if L is not 1 or 2 (mod i omega), the map from test-field modes of rate L - 2 to spherical modes of rate L is one-to-one on series convergent in the same disc, with equal multiplicities. The way back is a linear ODE in s at fixed t. This longer proof is not reviewed yet. | proved | stability mode count | [#1330](https://github.com/nmoinvaz/choptuik-large-d/issues/1330) |
 | <a id="f1106"></a>F1106 | 2026-12-26 | Correction to F1102: solution 2's growing modes are also stored at D 8 and 12, where all three rates are real (1.364, 2.049, 2.811 at D 12). Two of them become the oscillating pair known from D 50 up, between D 17.2 and 25.6 by four polynomial fits. At D 20.04 the fits put the fastest rate at 2.33 to 2.72, a growth of 218 to 538 per echo. | numerical evidence | stability mode count | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
