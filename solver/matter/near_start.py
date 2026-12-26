@@ -370,10 +370,11 @@ def start_data(np, init, meta):
 
 
 def constraint_errors(np, meta, init, a, alpha):
-    n = meta["cells"] + 1
+    n = min(meta["cells"] + 1, a.shape[1])  # x <= 1, or as far as the arrays go
     av = a[0, :n] + a[1, :n]
     cv = (alpha[0, :n] + alpha[1, :n]) / av
-    return float(np.abs(av - init["a_state"]).max()), float(np.abs(cv - init["c_state"] / meta["c00"]).max())
+    return (float(np.abs(av - init["a_state"][:n]).max()),
+            float(np.abs(cv - init["c_state"][:n] / meta["c00"]).max()))
 
 
 def constraints():
