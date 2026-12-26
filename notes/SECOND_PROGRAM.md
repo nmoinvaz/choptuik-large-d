@@ -1,10 +1,10 @@
 # The limits and the growing modes at D = infinity, by a second program
 
 At D = infinity the repository has eleven solutions that repeat with a period (`notes/LADDER_LAW.md`). This note solves
-solutions 1 to 9 again and counts the growing modes of 1 to 5 again, with programs written for the review of the physics
-paper. They share no code with the repository's solvers, and they read none of its stored fields.
+solutions 1 to 10 again and counts the growing modes of 1 to 5 again, with programs written for the review of the
+physics paper. They share no code with the repository's solvers, and they read none of its stored fields.
 
-**Result.** All nine periods agree with the repository's within the last changes of the two programs. The growing modes
+**Result.** All ten periods agree with the repository's within the last changes of the two programs. The growing modes
 number 1, 3, 5, 7 and 9 for solutions 1 to 5, which is 2n - 1. The winding number and the
 eigenvalues give the same count each time.
 
@@ -16,9 +16,9 @@ Shared:
 
 - the equations at D = infinity;
 - the start numbers: A (the size of the first harmonic of Y at the center) and omega, rounded from the repository's rows
-  to four digits after the point (omega of 8 and 9 to five, omega of 1 is not rounded). The last columns of the first
+  to four digits after the point (omega of 8 to 10 to five, omega of 1 is not rounded). The last columns of the first
   table say how far each moved;
-- the scale of the variable u, which is 0.75 times the repository's column a for 1 to 7 and 0.61 times for 8 and 9;
+- the scale of the variable u, which is 0.75 times the repository's column a for 1 to 7 and 0.61 times for 8 to 10;
 - its rule for the least number of powers. My two sizes in J test that rule;
 - the idea to solve first with A and omega held and one equation left open.
 
@@ -40,6 +40,7 @@ M is the number of the highest harmonic and J the number of powers. "a" is the s
 | 7 | 1.119251903445 | 49 | 165 | 0.01395 | 6.5e-13 | 9.0e-29 | 11 | 1.119251903446 | 41 | 98 | 0.01857 | -9.7e-13 | +1.8e-04 | +5.5e-04 |
 | 8 | 1.07571926 | 41 | 173 | 0.012525 | 1.9e-08 | 1.1e-24 | 7 | 1.07571926 | 41 | 90 | 0.02053 | -2.6e-11 | +6.3e-04 | -2.3e-04 |
 | 9 | 1.03742450 | 41 | 173 | 0.0114 | 3.6e-08 | 3.6e-13 | 7 | 1.03742450 | 41 | 97 | 0.01866 | +3.4e-11 | +1.0e-05 | +4.6e-06 |
+| 10 | 1.0033581 | 33 | 192 | 0.010425 | - | 1.2e-13 | - | 1.0033578 | 41 | 104 | 0.01710 | +2.6e-07 | -5.0e-05 | +7.2e-06 |
 
 - **Solutions 4 and 5** differ from the repository's rows by 3.2e-15 and 5.6e-15. Those are the changes that the
   repository's own table gives for 30 more powers, so its rows are short of powers there, not wrong.
@@ -48,9 +49,10 @@ M is the number of the highest harmonic and J the number of powers. "a" is the s
   enough there.
 - **Solution 9** stalled at 5e-10 when A and omega were set free. It is closed by held solves instead: A and omega move
   until the open equation is met, to 1e-12 in both.
-- **Too few powers give a wrong root.** Solution 10 closed at J = 162, but on the period 1.00367, which is 3e-4 from the
-  repository's 1.00336. The open equation then has almost no hold on A and omega: at the start values it is 1.3e-16 at
-  J = 162 and 5e-3 at J = 192. So a period counts here only if two values of J give it.
+- **Too few powers give a wrong root.** With 33 harmonics, solution 10 closes at J = 172, 182 and 192 on periods that
+  differ by 1.2e-8 and 1.2e-13. At J = 162 it closes too, but on the period 1.00367, which is 3e-4 from the repository's
+  1.00336. The open equation then has almost no hold on A and omega: at the start values it is 1.3e-16 at J = 162 and
+  5e-3 at J = 192. So a period counts here only if two values of J give it.
 
 ## The growing modes
 
