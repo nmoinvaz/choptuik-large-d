@@ -99,9 +99,12 @@ structure BoxNumbers where
   b : ℚ
   vr : ℚ
   c₀ : ℚ
+  c₀R : ℚ
   N : ℕ
   d : ℕ
+  dR : ℕ
   cosK : ℕ
+  cosKR : ℕ
   K : ℕ
   K' : ℕ
   J : ℕ
@@ -151,20 +154,23 @@ structure BoxNumbers.Check (ρ : ℝ) (n : BoxNumbers) : Prop where
   hlen : n.om.length = n.K
   hρ : (n.rho : ℝ) = ρ
   hc0 : 0 < n.c₀
+  hc0R : 0 < n.c₀R
   hcos : CosCheck n.N n.d n.cosK n.c₀
+  hcosR : CosCheck n.N n.dR n.cosKR n.c₀R
+  hd1R : 1 ≤ n.dR
   hvr : 1 < n.vr
   hM₂ : Odd n.M₂
   hwlow : (n.fld.wlow : ℝ) ≤ floor n.om
   hef : (n.b : ℝ) ≤ n.ef
   hZn : (n.near.m + n.near.τ + n.near.ε) / n.c₀ + n.near.ε + n.near.τ ≤ n.near.Z
   hZw : (n.omc.m + n.omc.τ + n.omc.ε) / n.c₀ + n.omc.ε + n.omc.τ ≤ n.omc.Z
-  hRr : (n.resc.m + n.resc.τ + n.resc.ε) / n.c₀ + n.resc.ε + n.resc.τ ≤ n.R
+  hRr : (n.resc.m + n.resc.τ + n.resc.ε) / n.c₀R + n.resc.ε + n.resc.τ ≤ n.R
   hZ : max (max (n.near.Z : ℝ) n.Zwide) (max (zHigh ρ n.J n.ef n.fld.cn n.fld.Wn n.fld.Gn n.fld.y1 n.fld.z1 n.qq) n.omc.Z) ≤ n.Z
   hεn : 2 * (1 + (n.ell.XO : ℝ) * (2 + n.ell.A * opEll ρ n.ell.gH n.ell.kB n.ell.y1b n.ell.z1b n.ell.cb n.ell.Wb n.ell.Gb n.ell.r1b)) *
     ((n.vr : ℝ)⁻¹) ^ n.d / (n.vr - 1) ≤ n.near.ε
   hεw : 2 * (1 + (n.ell.XO : ℝ) * (n.ell.A * (n.ell.bW * opzEll ρ n.ell.gH n.ell.kB n.ell.z1b n.ell.cb n.ell.Wb n.ell.Gb n.ell.r1b) +
     n.ell.Ad * n.ell.Gb)) * ((n.vr : ℝ)⁻¹) ^ n.d / (n.vr - 1) ≤ n.omc.ε
-  hεr : 2 * ((n.ell.XO : ℝ) * (n.ell.Yb + n.ell.A * n.ell.Gb)) * ((n.vr : ℝ)⁻¹) ^ n.d / (n.vr - 1) ≤ n.resc.ε
+  hεr : 2 * ((n.ell.XO : ℝ) * (n.ell.Yb + n.ell.A * n.ell.Gb)) * ((n.vr : ℝ)⁻¹) ^ n.dR / (n.vr - 1) ≤ n.resc.ε
   hq : qEll (n.ell.gH : ℝ) n.ell.kB n.ell.z1b n.ell.Wb n.ell.r1b < 1
   hqt : n.fld.qt < 1
   hx' : 1 < n.fld.x'
