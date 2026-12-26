@@ -1418,7 +1418,7 @@ def a2range():
     ok = True
     fs = [lambda w: math.log(w), lambda w: 1.0]
     rows = []
-    for xi in (1.6, 1.7, 1.8, 1.9, 2.0):
+    for xi in [float(v) for v in OPT["xis"].split(",")] if "xis" in OPT else (1.6, 1.7, 1.8, 1.9, 2.0):
         ws = [3.0, 3.1, 3.2] + [3.45 + 0.25 * i for i in range(19)]
         P, H, Q, e = ph(mp.mpc(xi, -1e-9))
         qre, qim = float(mp.re(Q)), float(mp.im(Q))
