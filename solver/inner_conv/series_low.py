@@ -6,7 +6,7 @@
     series_low.py table OUT... --write=CSV          the points that count, from each OUT/walk.jsonl; exit 1 if a check fails
         [--main=CSV] [--rows=CSV] [--mutate=jump|main|step|state]
 
-At each D three solves: (M - 8, J), (M, J) and (M, J + 40), M = --M (41), at a = --a (0.08), the last two started from the one before.  J starts at --J (170) and goes up by 40 when the last J step is
+At each D three solves: (M - 8, J), (M, J) and (M, J + 40), M = --M (41), at a = --a (0.08), the last two started from the one before.  J starts at --J (170, and is not below it later) and goes up by 40 when the last J step is
 above --aim (1e-8).  The first solve starts from the polynomial in x = 1/(D - 2) through the (M - 8, J) states of the four nearest points; the first points
 start from the M 17 states in --seed.  A point is not taken when its omega or first coefficient miss the prediction by more than 0.4%, or a solve fails;
 the step in x is then halved.  OUT/threads, if present, gives the solver's threads at each solve.
@@ -89,6 +89,7 @@ def solve(out, sol, D, M, J, a, guess):
 def walk(out, sol, Ds, seed, a, J, aim, Mtop=41):
     os.makedirs(f"{out}/states", exist_ok=True)
     log = f"{out}/walk.jsonl"
+    J0 = J
     hist = {0: []}                                                     # the states solved at (M - 8, J): [(x, state path)]
     done = []
     if os.path.exists(log):
@@ -96,6 +97,7 @@ def walk(out, sol, Ds, seed, a, J, aim, Mtop=41):
     for r in done:
         hist[0].append((x_of(r["D"]), f"{out}/states/{r['states'][0]}"))
         J = r["J"] - (0 if abs(r["J_step"]) > aim else 40)
+    J = max(J, J0)
     seeds = []
     for p in glob.glob(f"{seed}/s{sol}_D*_M17_*.txt"):
         m = re.search(r"_D([0-9.]+)_M", p)
