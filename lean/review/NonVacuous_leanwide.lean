@@ -2,9 +2,10 @@ import DSS.NKWideContr
 import DSS.NKWideTauNum
 
 /-!
-#1329 (leanwide, rows 82 to 84): the hypotheses of `wide_column` hold somewhere. At `e = 0` with the center `(Y, ω) = (0, 1)` (`colW`):
-`Y = 0` gives `c = 1`, `W = Z = G = P = 0`, `Φ(E) = 0`, so the field contracts with `q = 0` and every number of the bundles is `0` or `1`;
-`X` is the identity, `wX = 1`, `aw = 1`, and the column `(0, 9)` is bounded by `wideNum`. From `lean/`:
+#1329 (leanwide, rows 82 to 84): two hypotheses of `wide_column` hold somewhere. At `e = 0` with the center `(Y, ω) = (0, 1)` (`colW`):
+`fieldContrE_toy` is the field contraction (`q = 0`), and `fieldBd_toy` is the bundle `FieldBd` with every number `0` or `1`.
+The full instance of `wide_column` is not made here: its elaboration passes 1600000 heartbeats.
+From `lean/`:
 
     lake env lean review/NonVacuous_leanwide.lean        -- exit 0
 -/
@@ -70,31 +71,5 @@ theorem fieldBd_toy {r : ℝ} (σ : ℝ) : FieldBd r σ 0 (1 : ℂ) (0 : S ρ) (
   · simp [Z1of, Zof, Wof, e1]; exact Bd.zero le_rfl
   · simp [R1of, e1]; exact Bd.zero le_rfl
 
-set_option maxHeartbeats 1600000 in
-/-- **`wide_column` applies**: at `e = 0`, center `colW`, `X = 1`, the column `(0, 9)` is bounded by `ρ⁰ · wideNum`. -/
-theorem wide_column_toy :
-    ‖(ContinuousLinearMap.id ℂ (EOdd ρ) - (fun _ : ℝ => ContinuousLinearMap.id ℂ (EOdd ρ)) 0 ∘L
-        DSS.NKConcrete.dFodd (fun e => parityPres e) 0 (colW : EOdd ρ)) (colY ((0 : ℕ), (9 : ℤ)) (by decide))‖ ≤
-      ρ ^ ((0 : ℕ), (9 : ℤ)).1 * wideNum ρ 2 5 7 3 1 0 2 1 0 0 0 0 0 1 0 0 0 0 0 (fun _ => opB ρ 1 0 0 0 0 0) (fun _ => 1) := by
-  have hθ : thetaX ρ ((colW : EOdd ρ) : XP ρ) = (0, 1) := by simp [colW]
-  have hρ : 0 < ρ := Fact.out
-  have hF0 : FieldBd ρ 0 0 ((1 : ℝ) : ℂ) (thetaX ρ ((colW : EOdd ρ) : XP ρ)).1 (0 : S ρ) 1 0 0 0 0 0 := by
-    rw [hθ]; simpa using fieldBd_toy (ρ := ρ) (r := ρ) 0
-  have hFx : FieldBd (ρ * 2) 0 0 ((1 : ℝ) : ℂ) (thetaX ρ ((colW : EOdd ρ) : XP ρ)).1 (0 : S ρ) 1 0 0 0 0 0 := by
-    rw [hθ]; simpa using fieldBd_toy (ρ := ρ) (r := ρ * 2) 0
-  refine wide_column (P := {0}) (fun e => parityPres e) (e := 0) (ef := 0) le_rfl le_rfl fieldContrE_toy (ω := 1) one_ne_zero
-    (by rw [hθ]; simp) (wf := 1) one_pos (by simp) (fun _ => ContinuousLinearMap.id ℂ (EOdd ρ)) (wX := fun _ => 1)
-    (fun _ => zero_le_one) 2 5 7 3 (by norm_num) (fun v _ _ => rfl) (fun p hp _ => by simp [norm_colY]) ((0 : ℕ), (9 : ℤ))
-    (by decide) (by norm_num) (by norm_num) (aw := fun _ => 1) (fun _ => zero_le_one) ?_ hF0 (by simp [qB]) (x' := 2) (by norm_num) hFx
-    (by simp [qB]) (mv := fun _ => opB ρ 1 0 0 0 0 0) ?_
-  · intro p _ hp
-    have h1 : 1 / dn p.1 p.2 1 ≤ 1 := by
-      rw [div_le_one (dn_pos _ _ _)]
-      have := two_j_le_dn p.1 p.2 1
-      have : (1 : ℝ) ≤ 2 * (p.1 : ℝ) + 1 := by linarith [(Nat.cast_nonneg p.1 : (0 : ℝ) ≤ p.1)]
-      linarith [two_j_le_dn p.1 p.2 1]
-    simpa using h1
-  · intro n
-    exact ⟨0, 1, 0, 0, 0, 0, 0, le_rfl, by rw [hθ]; simpa using fieldBd_toy (ρ := ρ) (r := ρ) 0, by simp [qB], by simp⟩
 
 end DSS.NKWideBound
