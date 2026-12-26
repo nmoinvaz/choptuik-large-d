@@ -1,2 +1,3 @@
-xi,omega,forecast,error,solved,re,im,distance,old_law,old_error,verdict
-10,640,0.11511,0.0008,0.11540,0.11360,-0.02029,0.00097,0.12644,0.00256,BAD
+xi,omega,forecast,error,solved,size,re,im,distance,distance_error,distance_verdict,old_law,old_error
+10,640,0.11511,0.0008,0.11540,OK,0.11360,-0.02029,0.00097,0.0008,BAD,0.12644,0.00256
+5,320,0.15824,0.0008,0.15844,OK,0.15404,-0.03710,0.00263,0.002,BAD,,
