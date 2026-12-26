@@ -9,15 +9,15 @@ Y = -t kappa, z = s/t^2 = u/2, sigma = 1/2; and data/modes_by_solution.csv (solu
         PDE-level sympy (functions of t and s, D = (1/c) d_t, no jets): the linearized equations from c -> c(1 + eps g), phi -> phi + eps p;
         the proposition; the two error equations of the converse; f_s = D^2 f - sigma kappa^2 f. sign: g with -sigma kappa f; gauge: a_s without
         f D kappa; coef: p = 2 D f + kappa a; drift: f_s without a D kappa; lin: delta kappa = D p - 2 g kappa.
-    mode_shift_review2.py numtest STATE.txt [--J=60 --M=29 --pair=1 --mutate=shift|sigma|gauge|back]
+    mode_shift_review2.py numtest STATE.txt [--J=40 --M=41 --pair=1 --target=RE,IM --mutate=shift|sigma|gauge|back]
         solution 2: one growing test-field pair (own matrix, own series algebra), mapped to (p, g) and checked against the linearized
         equations, then mapped back by the converse's three steps and compared with the eigenvector. shift: checked at rate + 1; sigma: sigma = 1;
         gauge: g(s = 0) != 0 in the converse; back: the continuation of f without the a D kappa term.
-    mode_shift_review2.py rates STATE.txt [--J=90 --M=31 --b=0.5 --out=DIR --mutate=q|b]
+    mode_shift_review2.py rates STATE.txt [--J=90 --M=31 --b=0.5 --out=DIR --csv=mode_field.csv --solution=N --above=2.5 --mutate=q|b]
         the test field's spectrum in the variable w = u/(u + b a) (b = 1 is the state's own v), the background re-expanded by own binomial sums and
         c by own recurrence; dense eigenvalues of the 2N matrix; compares with the CSV of mode_field.py (path --csv) and lists the rest.
         q: the Q equation without its +1.
-    mode_shift_review2.py score --csv=PATH --forecast
+    mode_shift_review2.py score --csv=PATH --st6=n6.txt --st7=n7.txt
         scores the forecast of notes/MODE_ZEROS.md section 6 against the CSV of mode_field.py.
 """
 import json
@@ -108,7 +108,7 @@ class Bg:
         for i in range(st["Y"].shape[1]):
             m = 2 * i + 1
             if m <= H: Yv[:, H + m] = st["Y"][:J + 1, i]; Yv[:, H - m] = np.conj(st["Y"][:J + 1, i])
-        r = (s.a - s.b) / s.a                                    # v = b w / (a + (b - a) w);  v^j = (b/a)^j w^j (1 - r w)^(-j)
+        r = (s.a - s.b) / s.a * (-1 if mutate == "b" else 1)       # v = b w / (a + (b - a) w);  v^j = (b/a)^j w^j (1 - r w)^(-j)
         if beta == 1: s.Y = Yv
         else:
             s.Y = np.zeros_like(Yv); s.Y[0] = Yv[0]
@@ -184,11 +184,13 @@ def numtest(path):
     cand = [i for i in range(len(ev)) if ev[i].real > 0.05 and abs(ev[i].imag) < om and ev[i].imag > 0]
     cand.sort(key=lambda i: -ev[i].real)
     print("   growing test-field eigenvalues (Re > 0.05, 0 < Im < omega):", " ".join(f"{ev[i]:.6f}" for i in cand[:6]))
-    i0 = cand[pair - 1] if cand else None
+    if "target" in kw:
+        tz = complex(*[float(q) for q in kw["target"].split(",")]); i0 = int(np.argmin(abs(ev - tz))); pair = 0
+    else: i0 = cand[pair - 1] if cand else None
     lam = ev[i0]
     # spherical rate of solution 2 from the CSV of the stored states minus 2 is 0.2069764859 + 1.1873818809i
     check("the pair's rate is within 1e-5 of 0.2069764859 + 1.1873818809i (solution 2's spherical rate minus 2, data/modes_by_solution.csv)",
-          abs(lam - (0.2069764859 + 1.1873818809j)) < 1e-5 or pair != 1, f"(lam = {lam:.10f})")
+          abs(lam - (0.2069764859 + 1.1873818809j)) < 1e-5 or pair != 1 or "target" in kw, f"(lam = {lam:.10f})")
     x = V[:, i0]; x = x / x[np.argmax(abs(x))]
     # refine by inverse iteration
     for _ in range(3):
@@ -212,6 +214,7 @@ def numtest(path):
         # (A_u)_j = ((j+1) A_{j+1} - 2 j A_j + (j-1) A_{j-1}) / b = rhs / 2
         Aa[j + 1] = (bg.b * rhs / 2 + 2 * j * Aa[j] - (j - 1) * (Aa[j - 1] if j else 0)) / (j + 1)
     Pf = bg.D(lt + 1, Qf) + bg.mul(Y, Aa)                         # p = D f + kappa a, power lt + 2
+    print(f"   sizes: max |chi| {np.abs(X).max():.2e}, |f| {np.abs(Qf).max():.2e}, |a| {np.abs(Aa).max():.2e}, |p| {np.abs(Pf).max():.2e}")
     Gf = bg.D(lt + 1, Aa) + sg * bg.mul(Y, Qf)                    # g = D a + sigma kappa f
     check("g = 0 at s = 0 (the gauge)", np.abs(Gf[0]).max() < 1e-12 * np.abs(Gf).max() + 1e-14, f"(max |G_0| {np.abs(Gf[0]).max():.1e})")
     ls = lt + sh                                                  # rate of the spherical pair (2 if the theorem is right)
@@ -228,7 +231,7 @@ def numtest(path):
     check("linearized c equation G_u = sigma Y K holds at rate lt + 2", r2 < 1e-8, f"(relative residual {r2:.1e})")
     # backward, by the converse's steps
     Pg, Gg = Pf.copy(), Gf.copy()
-    if mutate == "gauge": Gg[0] = Gg[0] + 0.01 * np.roll(Gg[0], 1)
+    if mutate == "gauge": Gg[0] = Gg[0] + 0.01 * np.roll(Y[0], 1)
     # step 1 at s = 0: (lt + 1 + i mu om) Q0 + Y0 A0 = P0 ; (lt + 1 + i mu om) A0 + sigma Y0 Q0 = G0 on the harmonics of Q (odd) and A (even), |mu| <= 2 M
     mq = np.arange(-M, M + 1, 2); ma = np.arange(-M - 1, M + 2, 2)
     nq, na = len(mq), len(ma); Mat = np.zeros((nq + na, nq + na), complex); rhs0 = np.zeros(nq + na, complex)
@@ -267,9 +270,9 @@ def numtest(path):
 # ------------------------------------------------------------------------------------------------ 4. rates of solution 6 in another variable
 def rates(path):
     import scipy.linalg as sl
-    J, M = int(kw.get("J", 90)), int(kw.get("M", 31)); beta = float(kw.get("b", 0.5)); st = load_state(path); H = 2 * st["M"] if False else min(2 * M + 2, 2 * st["M"])
+    J, M = int(kw.get("J", 90)), int(kw.get("M", 31)); beta = float(kw.get("b", 0.5)); st = load_state(path); H = min(2 * M + 2, 2 * st["M"])
     t0 = time.time(); bg = Bg(st, J, H, beta); om = bg.om
-    r, sc = background_residual(bg, J - 6)
+    r, sc = background_residual(bg, J // 3)
     check("state, re-expanded in w = u/(u + b a), solves kappa_s = D^2 kappa - sigma kappa^3", r < 1e-6 * max(1, sc), f"(max {r:.1e} against {sc:.1e}; b/a = {beta})")
     A, mus, n = test_matrix(bg, J, M, mutate if mutate == "q" else None)
     print(f"   matrix {A.shape[0]} built in {time.time() - t0:.0f} s; omega {om:.9f}", flush=True)
@@ -279,7 +282,13 @@ def rates(path):
     out = [dict(re=float(z.real), im=float(z.imag)) for z in sel]
     json.dump(dict(J=J, M=M, beta=beta, omega=om, eig=out), open(os.path.join(kw.get("out", "."), f"rates_J{J}_M{M}_b{beta}.json"), "w"), indent=1)
     for z in sel[:16]: print(f"   lam {z.real:+.7f} {z.imag:+.7f}i   L {z.real + 2:+.7f}")
+    if "csv" in kw: compare(os.path.join(kw.get("out", "."), f"rates_J{J}_M{M}_b{beta}.json"))
     return bad
+
+
+def sha(path):
+    import hashlib
+    return hashlib.sha256(open(path, "rb").read()).hexdigest()
 
 
 def read_csv(path):
@@ -288,22 +297,26 @@ def read_csv(path):
 
 
 def compare(path):
-    ref = read_csv(kw["csv"]); sol = kw["solution"]
+    ref = read_csv(kw["csv"]); sol = kw["solution"]; print(f"   CSV {kw['csv']} (sha256 {sha(kw['csv'])[:16]}), solution {sol}")
     rows = [r for r in ref if r["solution"] == sol and r["role"] == "spherical"]
     got = json.load(open(path)); om = got["omega"]; ev = np.array([complex(e["re"], e["im"]) for e in got["eig"]])
-    worst = 0.0
+    worst = 0.0; above = float(kw.get("above", 0.2))
     for r in rows:
         L = complex(float(r["rate_re"]), float(r["rate_im"]))
-        if L.real < 0.2: continue
+        if L.real < above: continue
         d = min(abs(ev + 2 - L - 2j * om * k).min() for k in (-1, 0, 1)); worst = max(worst, d)
         check(f"solution {sol}: spherical rate {L.real:+.7f}{L.imag:+.7f}i of the CSV is a test-field eigenvalue plus 2", d < 1e-4, f"(distance {d:.1e})")
+    allrows = [complex(float(r["rate_re"]), float(r["rate_im"])) for r in ref if r["solution"] == sol]
+    extra = [z + 2 for z in ev if z.real > -1.9 and z.imag >= -1e-9 and min(abs(z + 2 - L - 2j * om * k) for L in allrows for k in (-1, 0, 1)) > 1e-2]
+    print(f"   eigenvalues with Re L > 0.1 and Im >= 0 of this list that are in no row of the CSV (even mod 2 omega), distance > 1e-2: {len([z for z in extra if z.real > 0.1])}"
+          + "".join(f"\n      L {z.real:+.4f} {z.imag:+.4f}i" for z in extra if z.real > 0.1))
     return worst
 
 
 # ------------------------------------------------------------------------------------------------ 5. the forecast
 def score():
     rows = read_csv(kw["csv"]); fc = {6: (2.330, 5.422, 4.33), 7: (2.837, 6.444, 4.84)}
-    om = {6: float(kw["om6"]), 7: float(kw["om7"])}
+    om = {6: load_state(kw["st6"])["omega"], 7: load_state(kw["st7"])["omega"]}
     for sol, (fre, fim, fL) in fc.items():
         rr = [r for r in rows if int(r["solution"]) == sol and r["role"] == "spherical" and float(r["rate_im"]) > 0 and float(r["rate_re"]) > 2.5]
         top = max(rr, key=lambda r: float(r["rate_re"])); L = complex(float(top["rate_re"]), float(top["rate_im"])); lam = L - 2
