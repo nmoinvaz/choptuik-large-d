@@ -539,6 +539,16 @@ def cmd_lemmaR():
     return 0
 
 
+def shift_formula(mutate=None, n=300):
+    """the shift c that verified_pd subtracts, read back (the diagonal of A - B at the Cholesky call), against Rump's c_min = gamma_{n+1} tr(A) / (1 - n gamma_{n+1}) with gamma_k = k u/(1 - k u): a test
+    cannot see a shift that is too small by less than the gap between the worst-case and the usual backward error (about 1e3), so the formula itself is checked. Returns (c used, c_min)"""
+    rng = np.random.default_rng(8); Q = rng.standard_normal((n, n)); A = Q @ Q.T / n + np.eye(n); seen = []; orig = fb.np.linalg.cholesky
+    fb.np.linalg.cholesky = lambda B: (seen.append(float((np.diag(A) - np.diag(B)).max())), orig(B))[1]
+    try: fb.verified_pd(A, "gram" if mutate == "gramshift" else None)
+    finally: fb.np.linalg.cholesky = orig
+    g = (n + 1) * fb.U / (1 - (n + 1) * fb.U); return seen[0], g * float(np.trace(A)) / (1 - n * g)
+
+
 def planted_big(n=1024, seed=4):
     """P = H diag(s) H^T / n with the +-1 Sylvester matrix H of order n and dyadic s: P is exact in float64 and its 2-norm is exactly max(s), with the top value repeated 8 times. Returns
     (max s, op_upper(P))"""
@@ -573,6 +583,7 @@ def check():
     ok("gram: op_upper is within 3e-8 above the exact upper bound on the same matrices", wh <= 3e-8, wh)
     mx, (ub, fv) = planted_big(1024); ok("gram: op_upper of a planted exact matrix of order 1024 (norm exactly max s) is above it and within 1e-7", mx <= ub <= mx * (1 + 1e-7) * (1 - 1e-6 if MUTATE == "gramlow" else 1.0), (mx, ub, fv))
     chol_ok, vpd = shift_planted(1500, 1e-18, 8, MUTATE); ok("gram shift: on an indefinite dense matrix that LAPACK's Cholesky completes on, verified_pd says False (the control masks in at least one of 8)", chol_ok >= 1 and vpd == 0, (chol_ok, vpd))
+    cu, cm = shift_formula(MUTATE); ok("gram shift: the shift verified_pd subtracts is at least Rump's gamma_{n+1} tr / (1 - n gamma_{n+1}) (n 300)", cu >= cm, (cu, cm))
     check_second(fl, res, bad, MUTATE)
     print("exit", 1 if bad else 0); return 1 if bad else 0
 
