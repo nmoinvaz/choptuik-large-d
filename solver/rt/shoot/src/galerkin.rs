@@ -276,8 +276,10 @@ impl<'a, 'b, P: TransposeSolve<Native>, const B: usize> Held<'a, 'b, P, B> {
         unit::<P>(&mut w);
         let mut at = self.at.write().unwrap();
         let a = at.as_mut().unwrap();
-        a.2 = w;
-        P::to_dd(P::dot(a.1.iter().copied().zip(a.2.iter().copied()))).hi
+        let near = P::to_dd(P::dot(a.1.iter().copied().zip(w.iter().copied()))).hi;
+        // the sign that keeps R's from one Jacobian to the next
+        a.2 = if near < 0.0 { w.iter().map(|&v| -v).collect() } else { w };
+        near.abs()
     }
     pub fn next(&self) {
         if let Some(a) = self.at.write().unwrap().as_mut() {

@@ -536,8 +536,8 @@ pub const MUT_HELD: u8 = 8;
 /// --kick=e moves the start by e along the directions of singular values below 1e-14, in the combination that moves Delta most, and the prior's
 /// origin with it: a solve that resolves them brings Delta back, and one that keeps its start's values there does not.
 /// --hold=h solves at fixed values of Delta (`galerkin::Held`): mu follows from Delta, and the unknown in its place is R, the size of the one
-/// residual that the other unknowns cannot take away. R vanishes at the solution's Delta. It is found by Newton's step and
-/// then the secant rule, at most h at a time, until Delta moves by less than --hold_tol (1e-9), at most --probes (12) in all. Then R is taken --enclose (1e-8) on each side
+/// residual that the other unknowns cannot take away. R vanishes at the solution's Delta. It is found by Newton's step
+/// at each value of Delta anew, at most h at a time, until Delta moves by less than --hold_tol (1e-9), at most --probes (12) in all. Then R is taken --enclose (1e-8) on each side
 /// of the root, where its signs must differ, and once more at the lower one from a state with random changes up to --perturb (1e-7) of its
 /// coefficients, the prior's origin with them: the change of R over its slope is the noise, the least error Delta can have. Without --hold the
 /// direction that changes Delta is a weak one near a solution only: at D 7 to 8 a state 3e-5 off gives it singular values up to 1e-2.
@@ -820,8 +820,8 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
                         (None, _) => {
                             probes.push((at.hi, r));
                             let k = probes.len();
-                            let by = if k < 2 { rise } else { (r - probes[k - 2].1) / (at.hi - probes[k - 2].0) };
-                            let root = -r / by;
+                            // w turns from one Jacobian to the next, and R with it, so the slope is this one's own
+                            let (by, root) = (rise, -r / rise);
                             println!("    probe {k}: Delta {} R {r:+.4e}, slope {by:.3e}, root at {root:+.3e}; {secs:.0} s", show(at));
                             if k >= 2 && root.abs() < hold_tol {
                                 ends = Some((at.hi + root, by));
