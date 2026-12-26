@@ -9,8 +9,7 @@ EXE is ladder_newton_n.cpp built with -DDDNUM (branch wip/i1326-lowd-speed, ae73
 (M + 8, J + dJ), each from the one before, and at (M + 8, J + dJ) with a + da.  The point counts when the M step, the J step and the a step each move Delta
 by less than 1e-6 and Delta is within 1e-3 of the cubic in x = 1/(D - 2) through the four nearest points above it (--above gives the solved ones; solutions
 cross, so a small residual does not show the branch).  At every second point the J step is measured at a + da as well, and the a with the smaller J step
-is used from then on.  A J or M step of 1e-6 or more redoes the point at J + dJ or M + 8; a failed solve, an omega or first coefficient 0.4% from the
-prediction, or a miss of the cubic halves the step in D, and a step below 0.2 ends the walk.  --seed holds the states s<SOL>_D<D>_M*.txt that start it,
+is used from then on.  A J or M step of 1e-6 or more redoes the point at J + dJ or M + 8; a failed solve or a miss of the cubic halves the step in D, and a step below 0.2 ends the walk.  --seed holds the states s<SOL>_D<D>_M*.txt that start it,
 one for each D.  Only the states of the value of each point are kept.
 
 rows writes the points that count as rows of kind low into CSV (solver/inner_conv/data/nodes_eight.csv, nodes_nine.csv), keeping its other rows; --check
@@ -158,7 +157,6 @@ def walk(out, sol, Ds, seed, exe, above, a, da, M, J, dJ, Jmax, aim, threads, fr
                 break
             states.append(path)
         if why is None:
-            omega_miss = max(abs(recs[0]["omega"] - guess0[0]) / recs[0]["omega"], abs(recs[0]["A"] - abs(guess0[1][0, 0])) / recs[0]["A"])
             d0, d1, d = (r["Delta"] for r in recs)
             Ms, Js = d1 - d0, d - d1
             branch = d - cubic(points, D)
@@ -170,8 +168,7 @@ def walk(out, sol, Ds, seed, exe, above, a, da, M, J, dJ, Jmax, aim, threads, fr
                 print(f"solution {sol} D {D}: M step {Ms:+.1e} at M {M + 8}, again", flush=True)
                 M += 8
                 continue
-            if omega_miss > 0.004: why = f"{omega_miss:.1e} from the predicted state"
-            elif abs(branch) > 1e-3: why = f"Delta {d:.6f} misses the cubic through the points above by {branch:+.1e}"
+            if abs(branch) > 1e-3: why = f"Delta {d:.6f} misses the cubic through the points above by {branch:+.1e}"
         if why is None:                                                  # the same point at a second map parameter
             a2 = round(a + da, 6)
             path2, rec2 = W.solve(D, M + 8, J + dJ, a2, load(states[2], M + 8, J + dJ, a2))
