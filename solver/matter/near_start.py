@@ -35,7 +35,7 @@ A perturbed run takes its steps, cells and end from the control's record (--repl
 cells a step apart, and the noise of the end then exceeds the perturbation.
 Run kinds: in (the control), in17 (--ray-k=17), cubic (--ghost-order=3), slow (--speed=0.98, the end slower than
 light), indelta (the data as a Delta 1.01 times the state's would shift them, smooth: class WrongDelta), bump6 and bump7 (--bump=1e-6, 1e-7: E exp(-(x/0.3)^2) added
-to Pt), scale (Pt times 1.01), free6, free7 and scaleown (the same without --replay), self (--replay with no change), null and nulldelta (--x0=0; nulldelta with the older data that restarted at the nodes and
+to Pt), neg6 (--bump=-1e-6), scale (Pt times 1.01), free6, free7 and scaleown (the same without --replay), self (--replay with no change), null and nulldelta (--x0=0; nulldelta with the older data that restarted at the nodes and
 jumped there). With --edge (--speed 1): base, cut2 (--cut=1.15,1.35), outer (--outside=1.5: X and Pt times 1.5 beyond
 the end), wide and wide2 (the two windows, --edge=1.3), ex (--edge=1.02, extrapolated), full and full2 (--edge=0).
 
@@ -71,6 +71,7 @@ X0 = 1.0  # where the array end starts, on the cone
 BUMP_WIDTH = 0.3  # --bump=E adds E exp(-(x/0.3)^2) to Pt
 ORDER_MIN = 1.5
 SLOW_MIN = 10
+LINEAR, FLOOR = 0.05, 30  # a perturbation's rate: linear to this, and this far above the noise
 RAW_K = (0, 4, 8, 12, 16, 18)  # the sample times at which every cell inside the ray is kept
 MUTATE = ""
 
@@ -655,7 +656,8 @@ COLS = ["row", "cells", "edge", "ray_k", "speed", "margin", "ghosts", "order", "
         "steps",
         "wall_s", "max_da", "max_dc", "zeros", "Delta", "Delta_err", "dist_0", "dist_1", "dist_4", "dist_8", "dist_12", "dist_16",
         "err_max_6", "x_ray_16", "cells_16", "diff_all", "diff_cone", "diff_a", "factor_0_16", "rate_a", "rate_b", "gamma_a",
-        "gamma_b", "gamma_err_a", "gamma_err_b", "growth_echo_a"]
+        "gamma_b", "gamma_err_a", "gamma_err_b", "growth_echo_a", "sign_resid",
+        "over_floor"]
 DIST = ((0, "dist_0"), (1, "dist_1"), (4, "dist_4"), (8, "dist_8"), (12, "dist_12"), (16, "dist_16"))
 
 
@@ -664,7 +666,7 @@ def table():
     import numpy as np
     folder = opt("dir")
     out = opt("out", CSV)
-    kinds = ("in", "self", "in17", "cubic", "slow", "indelta", "bump6", "bump7", "scale", "scaleown", "free6", "free7",
+    kinds = ("in", "self", "in17", "cubic", "slow", "indelta", "bump6", "bump7", "neg6", "scale", "scaleown", "free6", "free7",
              "null", "nulldelta", "base", "cut2",
              "outer", "wide", "wide2", "full", "full2", "ex")
     names = sorted((f for f in os.listdir(folder) if f.endswith(".npz") and f.split("_")[0] in kinds),
@@ -751,7 +753,7 @@ def table():
     # growth of a perturbation: the run minus the unperturbed one on the same grid
     for name, run in runs.items():
         kind, cells = name.split("_")
-        if kind not in ("bump6", "bump7", "scale", "free6", "free7") or f"in_{cells}" not in runs:
+        if kind not in ("bump6", "bump7", "neg6", "scale", "free6", "free7") or f"in_{cells}" not in runs:
             continue
         base = runs[f"in_{cells}"]
         meta, ex, delta = run["meta"], run["exact"], run["meta"]["delta"]
@@ -770,6 +772,23 @@ def table():
             lam = math.log(size(k0 + 8, xc) / size(k0, xc)) / (delta / 2)
             r.update({"rate_" + tag: f"{lam:.6f}", "gamma_" + tag: f"{1 / lam:.6f}",
                       "gamma_err_" + tag: f"{1 / lam / GAMMA_REF - 1:+.5f}"})
+        twin = runs.get(f"cubic_{cells}")  # a second run with no bump, for the noise floor
+        if twin is not None and kind != "scale":
+            least = math.inf
+            for k in (8, 16):
+                xc = reach(meta, 16)
+                noise = fields(np, twin["samples"][k]) - fields(np, base["samples"][k])
+                q = rms(np, projected(np, noise, ex[k], xc), xc)
+                least = min(least, size(k, xc) / q if q else math.inf)
+            r["over_floor"] = f"{least:.4g}"
+        if kind == "neg6" and f"bump6_{cells}" in runs:  # the two signs cancel if the response is linear
+            worst = 0.0
+            for k in (8, 16):
+                xc = reach(meta, 16)
+                pos = fields(np, runs[f"bump6_{cells}"]["samples"][k]) - fields(np, base["samples"][k])
+                v = rms(np, projected(np, d[k] + pos, ex[k], xc), xc) / rms(np, projected(np, pos, ex[k], xc), xc)
+                worst = max(worst, v)
+            r["sign_resid"] = f"{worst:.3e}"
         xc = reach(meta, 16)
         if np.isfinite(d[16][:, :int(xc * N_X1) + 1]).all():
             r.update(factor_0_16=f"{size(16, xc) / size(0, xc):.5g}",
@@ -784,12 +803,47 @@ def table():
     return 0
 
 
+def growth_bars(rows, pair, bad):
+    """a rate counts when the response is linear in the bump (two sizes and two signs, to 5%), stands 30 times above
+    the difference of two runs with no bump, and is the same on two grids; then it must be the mode's to 1%"""
+    grids = sorted(int(n.split("_")[1]) for n in rows if n.startswith(f"growth-{pair[0]}_"))
+    if len([g for g in grids if g >= 4096]) < 2:
+        bad(f"{pair[0]}: not on two grids")
+    rate = {}
+    for g in grids:
+        a, b = rows[f"growth-{pair[0]}_{g}"], rows.get(f"growth-{pair[1]}_{g}")
+        if not (b and a["rate_a"] and b["rate_a"]):
+            bad(f"{g} cells: no rate")
+            continue
+        rate[g] = float(a["rate_a"])
+        q = math.exp((float(a["rate_a"]) - float(b["rate_a"])) * DELTA_REF / 2)
+        print(f"{g} cells: growth per echo {a['growth_echo_a']} at 1e-6 and {b['growth_echo_a']} at 1e-7 (the mode: "
+              f"{math.exp(DELTA_REF / GAMMA_REF):.2f}); over half an echo their ratio is {q:.4f} (bar 1 +- {LINEAR:g}); "
+              f"over the floor {a['over_floor'] or 'none'} (bar {FLOOR:g}); rate {a['rate_a']} and {a['rate_b']}")
+        if not abs(q - 1) <= LINEAR:
+            bad(f"{g} cells: not linear in the size")
+        if pair[0] == "bump6":
+            n = rows.get(f"growth-neg6_{g}")
+            print(f"{g} cells: the two signs leave {n['sign_resid'] if n else 'none'} of either (bar {LINEAR:g})")
+            if not (n and float(n["sign_resid"]) <= LINEAR):
+                bad(f"{g} cells: the sign does not flip")
+        if not float(a["over_floor"] or "0") >= FLOOR:
+            bad(f"{g} cells: the bump is not {FLOOR:g} times the floor")
+        if g >= 4096 and not all(a[c] and abs(float(a[c]) / GAMMA_REF - 1) <= TOL for c in ("gamma_a", "gamma_b")):
+            bad(f"{g} cells: rate missed")
+    if 4096 in rate and 8192 in rate:
+        q = rate[8192] / rate[4096]
+        print(f"rate on 8192 cells over 4096: {q:.4f} (bar 1 +- {LINEAR:g})")
+        if not abs(q - 1) <= LINEAR:
+            bad("the two grids disagree")
+
+
 def check():
     """the bars on the stored table. Causality: on x <= 1 (and, for the second window, on all cells inside the ray) the
     runs differ by less than the run's own distance from the exact solution on the finer grid, and by 3x less than on
     the coarser. The two array ends, and two extrapolation orders, agree to that distance; an end at 0.98 c shows the
-    junk (distance over 10x the control's). The distance falls at order 1.5 or more; the start is the
-    solution; the period and gamma are within 1% on two grids; the two perturbation sizes give one factor.
+    junk (largest error over 10x the control's). The distance falls at order 1.5 or more; the start is the
+    solution; the period and gamma are within 1% on two grids; the perturbation is linear (growth_bars).
     --mutate=delta or scale puts the broken start in the control's place, --mutate=edge the two windows with the ray at
     1.3 in the causality bar, --mutate=free the perturbed runs that moved their own end; each must exit 1"""
     table_ = list(csv.DictReader(open(CSV, newline="", encoding="utf-8")))
@@ -867,28 +921,20 @@ def check():
                       f"{', '.join(v or 'none' for v in orders)}")
                 if not all(v and float(v) >= ORDER_MIN for v in orders):
                     bad(f"order-{start}_{g}: does not converge")
-        factors = {}
-        pair = ("free6", "free7") if MUTATE == "free" else ("bump6", "bump7")
-        for kind in (("scale",) if MUTATE == "scale" else () if MUTATE == "delta" else pair):
-            names = sorted((n for n in rows if n.startswith(f"growth-{kind}_")), key=lambda n: int(n.split("_")[1]))
-            if len([n for n in names if int(n.split("_")[1]) >= 4096]) < (1 if kind == "scale" else 2):
-                bad(f"{kind}: not on two grids")
+        if MUTATE == "scale":
+            names = sorted((n for n in rows if n.startswith("growth-scale_")), key=lambda n: int(n.split("_")[1]))
+            if not names:
+                bad("scale: not run")
             for n in names:
                 r = rows[n]
-                factors[kind, int(r["cells"])] = float(r["factor_0_16"] or "nan")
-                print(f"{n}: start distance {float(r['dist_0']):.3e}, gamma {r['gamma_a']} and {r['gamma_b']} (bar "
-                      f"{GAMMA_REF} +- 1%), growth per echo {r['growth_echo_a']}, factor over the echo {r['factor_0_16']}")
-                if kind == "scale" and not float(r["dist_0"]) <= TOL0:
+                print(f"{n}: start distance {float(r['dist_0']):.3e} (bar {TOL0:.0e}), growth per echo "
+                      f"{r['growth_echo_a'] or 'none'} (the mode: {math.exp(DELTA_REF / GAMMA_REF):.2f})")
+                if not float(r["dist_0"]) <= TOL0:
                     bad(f"{n}: the start is not the solution")
-                if int(r["cells"]) >= 4096 and not all(r[c] and abs(float(r[c]) / GAMMA_REF - 1) <= TOL
-                                                       for c in ("gamma_a", "gamma_b")):
+                if not (r["gamma_a"] and abs(float(r["gamma_a"]) / GAMMA_REF - 1) <= TOL):
                     bad(f"{n}: rate missed")
-        for g in sorted({g for _, g in factors}):
-            if (pair[0], g) in factors and (pair[1], g) in factors:
-                q = factors[pair[0], g] / factors[pair[1], g]
-                print(f"{g} cells: factor at 1e-6 over factor at 1e-7 = {q:.5f}")
-                if not abs(q - 1) <= TOL:
-                    bad(f"{g} cells: the two sizes give different factors")
+        elif MUTATE in ("", "free"):
+            growth_bars(rows, ("free6", "free7") if MUTATE == "free" else ("bump6", "bump7"), bad)
     print(json.dumps(dict(mutate=MUTATE, failed=len(fails), passed=not fails)))
     return 0 if not fails else 1
 
