@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """ladder_ten.py: solutions 10 and 11 by ladder_newton_n: the walk down from D = infinity, the M and J steps, the nodes and their checks (#1326).
 
-    ladder_ten.py walk SOL RUN START.txt --bin=DIR [--M=25] [--J=210] [--dx=0.002] [--dxmax=0.003] [--to=50] [--cap=1200] [--threads=3]
+    ladder_ten.py walk SOL RUN START.txt... --bin=DIR [--M=25] [--J=210] [--dx=1e-4] [--dxmax=0.003] [--to=50] [--cap=1200] [--threads=3]
+                  [--a=D:a,D:a,...] [--stops=D,D] [--J0=100]
     ladder_ten.py precision SOL RUN D... --bin=DIR --seeds=DIR[,DIR] [--M=25,33,41] [--J=210,250] [--jobs=3]
     ladder_ten.py nodes SOL RUN CSV --bin=DIR --seeds=DIR[,DIR] --M=M1,M2 --J=J1,J2 [--Dlow=56] [--count=12] [--held=300,74] [--jobs=3]
     ladder_ten.py check CSV [--tol=1e-8] [--mutate=node|swap]      held-out and leave-one-out misses of the polynomial of hp/delta_nodes.py; exit 1 above tol
@@ -9,8 +10,9 @@
 
 DIR of --bin holds ladder_newton_n (FL 5, IL 3) and ladder_newton_n_64 (FL 6, IL 4, taken when the parts outgrow the first), built from
 ladder_newton_n.cpp with -DFL=5 -DIL=3 and -DFL=6 -DIL=4.  Each solve is at the decimal D as written, n = D - 2.
-walk follows the solution down in D from START (a D = infinity state), in steps of x = 1/(D - 2); a solve whose omega or first coefficient miss the
-prediction by more than 0.4% (1% for the first two) is not taken and the step is halved.  A rerun goes on from the states already in RUN.
+walk follows the solution down in D from the START states (a D = infinity state, or earlier ones of a walk), in steps of x = 1/(D - 2); a solve whose
+omega or first coefficient miss the prediction by more than 0.4% (1% for the first two) is not taken and the step is halved.  A rerun goes on from the
+states already in RUN.  --a gives the map parameter as a function of D (the series needs a larger a at smaller D); --stops are D the walk must land on.
 nodes solves D_j = 2 + 2 (Dlow - 2)/(1 + cos(pi j/(count - 1))), of which the last is D = infinity, then the held-out D, each at (M1, J1), (M2, J1)
 and (M2, J2) from the cubic in x through the four nearest states of --seeds.  CSV gets solution,D,kind,Delta,M,J,a,M_step,J_step,seconds: Delta is
 that of (M2, J2), each step the size of the change of Delta, seconds the sum of the three solves.  A D already in CSV is skipped.
@@ -21,7 +23,6 @@ import csv
 import glob
 import os
 import re
-import shutil
 import subprocess
 import sys
 import threading
@@ -54,8 +55,8 @@ def solve(bins, run, sol, D, start, threads):
     M, J, a = start["M"], start["J"], start["a"]; base = f"{run}/s{sol}_D{D}_M{M}_J{J}_a{a:g}"
     L.write(base + ".in", M, J, a, start["w"], start["Y"], start["Z"]); n = "0" if D == "inf" else str(Decimal(D) - 2); t = time.time()
     for name in ("ladder_newton_n", "ladder_newton_n_64"):
-        exe = shutil.which(f"{bins}/{name}")
-        if exe is None: sys.exit(f"no solver {bins}/{name}")
+        exe = f"{bins}/{name}" + (".exe" if os.name == "nt" else "")
+        if not os.path.exists(exe): sys.exit(f"no solver {exe}")
         r = subprocess.run([exe, base + ".in", base + ".part", n, "0", str(threads), "20"], capture_output=True, text=True)
         if not (r.returncode and ("too large" in r.stdout or "overflow" in r.stdout)): break
     sec = time.time() - t; os.remove(base + ".in")
@@ -98,25 +99,39 @@ def from_seeds(known, D, M, J):
     return W.guess([(u, W.shape(s, M, J, a)) for u, s in zip(near, states)], x)
 
 
-def walk(sol, run, start, bins, M, J, dx0, dxmax, to, cap, threads):
-    done = []
-    for p in glob.glob(f"{run}/s{sol}_D*_M{M}_J{J}_a*.txt"):
+def a_of(rule, D, start):
+    """the map parameter at D: linear in x = 1/(D - 2) through the pairs D:a of rule, constant beyond its ends; start without a rule"""
+    if not rule: return start
+    pts = sorted((W.x_of(d), float(a)) for d, a in (p.split(":") for p in rule.split(",")))
+    return float(f"{np.interp(W.x_of(D), [x for x, _ in pts], [a for _, a in pts]):.6g}")
+
+
+def reshaped(s, M, J, a, J0):
+    """the state at this M, J and a; before a change of a it is cut to J0 powers, since the re-expansion magnifies the errors of the high ones"""
+    return W.shape(W.shape(s, M, min(J0, s["J"]), s["a"]) if a != s["a"] else s, M, J, a)
+
+
+def walk(sol, run, starts, bins, M, J, dx0, dxmax, to, cap, threads, rule, stops, J0):
+    found = {}
+    for p in starts + glob.glob(f"{run}/s{sol}_D*_M{M}_J{J}_a*.txt"):
         m = re.search(r"_D([0-9.]+|inf)_M\d+_J\d+_a[0-9.]+\.txt$", p)
-        if m: s = W.load(p); done.append((W.x_of(m[1]), W.shape(s, M, J, s["a"])))
-    done.sort(key=lambda t: t[0]); table = f"{run}/walk.csv"
+        found[W.x_of(m[1]) if m else 0.0] = W.load(p)
+    done = sorted(found.items()); table = f"{run}/walk.csv"
 
     def record(D, s):
         add(table, ["solution", "D", "omega", "A", "Delta", "M", "J", "a", "decades", "seconds"],
             [sol, D, f"{s['wd']:.18f}", f"{s['A']:.12f}", f"{s['Delta']:.12f}", M, J, f"{s['a']:g}", f"{s['decades']:.0f}", f"{s['seconds']:.0f}"])
 
-    if not done:
-        s0 = W.load(start); s = solve(bins, run, sol, "inf", W.shape(s0, M, J, s0["a"]), threads)
+    if len(done) == 1 and done[0][0] == 0 and not glob.glob(f"{run}/s{sol}_Dinf_M{M}_J{J}_a*.txt"):
+        s = solve(bins, run, sol, "inf", reshaped(done[0][1], M, J, done[0][1]["a"], J0), threads)
         if s is None: sys.exit(1)
         record("inf", s); done = [(0.0, s)]
+    marks = sorted([(W.x_of(D), D) for D in stops + [str(to)]])
     end = W.x_of(str(to)); dx = dx0 if len(done) < 2 else min(dxmax, done[-1][0] - done[-2][0])
     while done[-1][0] < end - 1e-12:
-        x0 = done[-1][0]; x = end if x0 + 1.3 * dx >= end else x0 + dx; D = W.D_of(x) if x < end else str(to); x = W.x_of(D)
-        g = W.guess(done, x); s = solve(bins, run, sol, D, g, threads)
+        x0 = done[-1][0]; mx, mD = next(m for m in marks if m[0] > x0 + 1e-12); cut = x0 + 1.3 * dx >= mx
+        D = mD if cut else W.D_of(x0 + dx); x = W.x_of(D); a = a_of(rule, D, done[-1][1]["a"])
+        g = W.guess([(u, reshaped(t, M, J, a, J0)) for u, t in done[-4:]], x); s = solve(bins, run, sol, D, g, threads)
         tol = 0.004 if len(done) > 2 else 0.01
         miss = None if s is None else max(abs(s["w"] - g["w"]) / s["w"], abs(s["A"] - abs(g["Y"][0, 0])) / s["A"])
         if miss is None or miss > tol:
@@ -127,7 +142,8 @@ def walk(sol, run, start, bins, M, J, dx0, dxmax, to, cap, threads):
             if dx < 2e-5: print(f"solution {sol}: stopped before D {D}", flush=True); sys.exit(1)
             continue
         print(f"   miss {miss:.1e} of the prediction", flush=True)
-        record(D, s); done.append((x, s)); dx = min(dxmax, (x - x0) * min(2.0, max(0.6, (tol / 4 / max(miss, 1e-12)) ** (1 / 3))))
+        record(D, s); done.append((x, s))
+        dx = min(dxmax, (max(x - x0, dx) if cut else x - x0) * min(2.0, max(0.6, (tol / 4 / max(miss, 1e-12)) ** (1 / 3))))
         if s["seconds"] > cap: print(f"solution {sol}: D {D} took {s['seconds']:.0f} s, above {cap:.0f}: stopped", flush=True); return
 
 
@@ -213,8 +229,9 @@ def main():
     if cmd == "residual": sys.exit(residual(args[1:], kw.get("mutate")) > 0)
     low_priority(); sol, run = args[1], args[2]; os.makedirs(run, exist_ok=True)
     if cmd == "walk":
-        walk(sol, run, args[3], kw["bin"], int(kw.get("M", 25)), int(kw.get("J", 210)), float(kw.get("dx", 0.002)), float(kw.get("dxmax", 0.003)),
-             int(kw.get("to", 50)), float(kw.get("cap", 1200)), int(kw.get("threads", 3)))
+        walk(sol, run, args[3:], kw["bin"], int(kw.get("M", 25)), int(kw.get("J", 210)), float(kw.get("dx", 1e-4)), float(kw.get("dxmax", 0.003)),
+             int(kw.get("to", 50)), float(kw.get("cap", 1200)), int(kw.get("threads", 3)), kw.get("a"),
+             kw["stops"].split(",") if "stops" in kw else [], int(kw.get("J0", 100)))
     elif cmd == "precision":
         precision(sol, run, args[3:], kw["bin"], kw["seeds"], ints("M", "25,33,41"), ints("J", "210,250"), int(kw.get("jobs", 3)))
     elif cmd == "nodes":
