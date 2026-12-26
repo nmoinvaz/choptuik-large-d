@@ -1,6 +1,7 @@
 import DSS.NKFinalSmooth
 import DSS.NKBoxLocal
 import DSS.NKConcrete
+import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
 # The far columns at high powers (proof/A_all.md §3, "High powers: `j ≥ J+2`, every `μ`"; nk_point.py:348; row 78; #1329)
@@ -368,6 +369,8 @@ theorem high_column (hp : ∀ e, ParityPres ρ e) {P : Set ℝ} {e : ℝ} (he0 :
     {cn Wn Gn d0 : ℝ} (hc : ‖cOf ρ E₀‖ ≤ cn) (hW : ‖Wof ρ (thetaX ρ (x : XP ρ)).1 E₀‖ ≤ Wn)
     (hG : ‖Gof ρ (thetaX ρ (x : XP ρ)).2 (thetaX ρ (x : XP ρ)).1 E₀‖ ≤ Gn) (hd0 : 0 ≤ d0)
     (hdn : ∀ dE : S ρ × ℂ →L[ℂ] S ρ, HasFDerivAt (fun y : S ρ × ℂ => Efix ρ e y.2 y.1) dE (thetaX ρ (x : XP ρ)) →
+      (∀ k, dE k - fderiv ℂ (PhiJ ρ e) (E₀, thetaX ρ (x : XP ρ)) (dE k, 0) =
+        fderiv ℂ (PhiJ ρ e) (E₀, thetaX ρ (x : XP ρ)) (0, k)) →
       ‖dE (thetaX ρ (k : XP ρ))‖ ≤ d0 * ‖(thetaX ρ (k : XP ρ)).1‖) :
     ‖(ContinuousLinearMap.id ℂ (EOdd ρ) - X ∘L dFodd hp e x) k‖ ≤
       (1 / (2 * (m : ℝ) + 1) + e) * (cn ^ 2 / ρ + d0 * (cn * Wn + ρ * Gn) / (2 * ((m : ℝ) + 2))) *
@@ -410,12 +413,159 @@ theorem high_column (hp : ∀ e, ParityPres ρ e) {P : Set ℝ} {e : ℝ} (he0 :
   have hE₀ : Efix ρ e θx.2 θx.1 = E₀ := Efix_at hF.toFieldContr
   have hWn' : ‖Wof ρ θx.1 E₀‖ ≤ Wn := hW
   rw [hθx2]
-  have hd' := hdn dE hdE
+  have hd' := hdn dE hdE hLeq
   have := high_core he0 hω (Y := θx.1) (E₀ := E₀) (k₁ := kθ.1) (d' := dE kθ) hk hdEv hc (by simpa using hWn')
     (by simpa [hθx2] using hG) hd0 hd'
   simpa [hθx2] using this
 
 
 end Column
+
+section DPhi
+
+/-- The derivative of `Φ` in `Y` along `k₁` (`ω`, `E` fixed): `H[(1 + e₁ u E)(Y k₁ + e u Z B(ω)(c k₁))]`. -/
+noncomputable def dPhiY (e : ℝ) (ω : ℂ) (Y k₁ E : S ρ) : S ρ :=
+  Hop ρ 0 e ((1 + (e1 e : ℂ) • (uEl ρ * E)) *
+    (Y * k₁ + (e : ℂ) • (uEl ρ * (Zof ρ ω Y E * Bop ρ 0 ω (cOf ρ E * k₁)))))
+
+theorem hasDerivAt_Phi_Y (e : ℝ) (ω : ℂ) (Y k₁ E : S ρ) :
+    HasDerivAt (fun t : ℂ => Phi ρ e ω (Y + t • k₁) E) (dPhiY e ω Y k₁ E) 0 := by
+  have hZ : ∀ t : ℂ, Zof ρ ω (Y + t • k₁) E = Zof ρ ω Y E + t • Bop ρ 0 ω (cOf ρ E * k₁) := by
+    intro t; unfold Zof Wof; rw [mul_add, map_add, mul_smul_comm, map_smul]
+  have hY : HasDerivAt (fun t : ℂ => Y + t • k₁) k₁ 0 := by
+    simpa using HasDerivAt.const_add Y (HasDerivAt.smul_const (hasDerivAt_id (0 : ℂ)) k₁)
+  have hZd : HasDerivAt (fun t : ℂ => Zof ρ ω Y E + t • Bop ρ 0 ω (cOf ρ E * k₁)) (Bop ρ 0 ω (cOf ρ E * k₁)) 0 := by
+    simpa using HasDerivAt.const_add (Zof ρ ω Y E) (HasDerivAt.smul_const (hasDerivAt_id (0 : ℂ)) (Bop ρ 0 ω (cOf ρ E * k₁)))
+  have hYY := hY.mul hY
+  have hZZ := hZd.mul hZd
+  have hP : HasDerivAt (fun t : ℂ => Pof ρ e ω (Y + t • k₁) E)
+      (Y * k₁ + (e : ℂ) • (uEl ρ * (Zof ρ ω Y E * Bop ρ 0 ω (cOf ρ E * k₁)))) 0 := by
+    have h1 := ((hYY.add ((hZZ.const_mul (uEl ρ)).const_smul (e : ℂ))).const_smul (1 / 2 : ℂ))
+    have h2 : (algebraMap ℂ (S ρ) (1 / 2 : ℂ)) * 2 = 1 := by
+      rw [← map_ofNat (algebraMap ℂ (S ρ)), ← map_mul]; norm_num
+    have h3 := h1.congr_deriv (g' := Y * k₁ + (e : ℂ) • (uEl ρ * (Zof ρ ω Y E * Bop ρ 0 ω (cOf ρ E * k₁)))) (by
+      simp only [zero_smul, add_zero]
+      simp only [Algebra.smul_def]
+      linear_combination (Y * k₁ + algebraMap ℂ (S ρ) (e : ℂ) * (uEl ρ * (Zof ρ ω Y E * Bop ρ 0 ω (cOf ρ E * k₁)))) * h2)
+    refine h3.congr_of_eventuallyEq (Filter.Eventually.of_forall fun t => ?_)
+    simp only [Pof, hZ, Pi.smul_apply, Pi.add_apply, Pi.mul_apply]
+  have hQ : HasDerivAt (fun t : ℂ => Pof ρ e ω (Y + t • k₁) E + (e1 e : ℂ) • (uEl ρ * (E * (Pof ρ e ω (Y + t • k₁) E - E))))
+      ((1 + (e1 e : ℂ) • (uEl ρ * E)) * (Y * k₁ + (e : ℂ) • (uEl ρ * (Zof ρ ω Y E * Bop ρ 0 ω (cOf ρ E * k₁))))) 0 := by
+    have h1 := hP.add (((hP.sub_const E).const_mul E |>.const_mul (uEl ρ)).const_smul (e1 e : ℂ))
+    refine h1.congr_deriv ?_
+    simp only [Algebra.smul_def]; ring
+  have hH := (Hop ρ 0 e).hasFDerivAt.comp_hasDerivAt (0 : ℂ) hQ
+  exact hH
+
+/-- `‖∂_EΦ‖ ≤ q` at the fixed point (from the Lipschitz constant of the contraction). -/
+theorem norm_dEPhi_le {e : ℝ} {x₀ : S ρ × ℂ} {E₀ : S ρ} {ε : ℝ} {q : NNReal} (h : FieldContr e x₀ E₀ ε q) :
+    ‖(fderiv ℂ (PhiJ ρ e) (E₀, x₀)).comp (ContinuousLinearMap.inl ℂ (S ρ) (S ρ × ℂ))‖ ≤ q := by
+  have hdiff := differentiableAt_PhiJ (ρ := ρ) e (E₀, x₀) h.re
+  have hAE : HasFDerivAt (fun E => PhiJ ρ e (E, x₀))
+      ((fderiv ℂ (PhiJ ρ e) (E₀, x₀)).comp (ContinuousLinearMap.inl ℂ (S ρ) (S ρ × ℂ))) E₀ :=
+    HasFDerivAt.comp (g := PhiJ ρ e) E₀ hdiff.hasFDerivAt ((hasFDerivAt_id E₀).prodMk (hasFDerivAt_const x₀ E₀))
+  exact hAE.le_of_lipschitzOn (Metric.closedBall_mem_nhds E₀ h.ε_pos) h.contr.self_of_nhds.2
+
+/-- **`∂_YΦ` along a direction `k = (k₁, 0)`**: `D (0, k) = dPhiY`. -/
+theorem D_zero_k {e : ℝ} {x₀ : S ρ × ℂ} {E₀ : S ρ} {ε : ℝ} {q : NNReal} (h : FieldContr e x₀ E₀ ε q) {k : S ρ × ℂ}
+    (hk2 : k.2 = 0) : fderiv ℂ (PhiJ ρ e) (E₀, x₀) (0, k) = dPhiY e x₀.2 x₀.1 k.1 E₀ := by
+  have hdiff := differentiableAt_PhiJ (ρ := ρ) e (E₀, x₀) h.re
+  have hd : HasDerivAt (fun t : ℂ => PhiJ ρ e (E₀, x₀ + t • k)) (fderiv ℂ (PhiJ ρ e) (E₀, x₀) (0, k)) 0 := by
+    have h1 : HasDerivAt (fun t : ℂ => ((E₀, x₀ + t • k) : S ρ × (S ρ × ℂ))) (0, k) 0 := by
+      refine HasDerivAt.prodMk (hasDerivAt_const _ _) ?_
+      simpa using HasDerivAt.const_add x₀ (HasDerivAt.smul_const (hasDerivAt_id (0 : ℂ)) k)
+    have h2 : HasFDerivAt (PhiJ ρ e) (fderiv ℂ (PhiJ ρ e) (E₀, x₀))
+        ((fun t : ℂ => ((E₀, x₀ + t • k) : S ρ × (S ρ × ℂ))) 0) := by simpa using hdiff.hasFDerivAt
+    exact h2.comp_hasDerivAt (0 : ℂ) h1
+  have he : (fun t : ℂ => PhiJ ρ e (E₀, x₀ + t • k)) = fun t : ℂ => Phi ρ e x₀.2 (x₀.1 + t • k.1) E₀ := by
+    funext t; simp [PhiJ, hk2]
+  rw [he] at hd
+  exact hd.unique (hasDerivAt_Phi_Y e x₀.2 x₀.1 k.1 E₀)
+
+/-- **The program's `d0`** (nk_point.py `Norms.d0 = (Y1 + Z1 c/ρ)/(1 − q)`): `‖dE k‖ ≤ (y1 + z1 cn/ρ)/(1 − q) ‖k₁‖`, with
+`y1 ≥ ‖(1 + e₁uE)Y‖` and `z1 ≥ ‖(1 + e₁uE)(e u Z)‖`. -/
+theorem dE_norm {e : ℝ} {x₀ : S ρ × ℂ} {E₀ : S ρ} {ε : ℝ} {q : NNReal} (h : FieldContr e x₀ E₀ ε q)
+    {ω : ℝ} (hω : ω ≠ 0) (hxω : x₀.2 = (ω : ℂ)) {dE : S ρ × ℂ →L[ℂ] S ρ}
+    (hLeq : ∀ k, dE k - fderiv ℂ (PhiJ ρ e) (E₀, x₀) (dE k, 0) = fderiv ℂ (PhiJ ρ e) (E₀, x₀) (0, k)) {k : S ρ × ℂ}
+    (hk2 : k.2 = 0) {y1 z1 cn : ℝ} (hy : ‖(1 + (e1 e : ℂ) • (uEl ρ * E₀)) * x₀.1‖ ≤ y1)
+    (hz : ‖(1 + (e1 e : ℂ) • (uEl ρ * E₀)) * ((e : ℂ) • (uEl ρ * Zof ρ x₀.2 x₀.1 E₀))‖ ≤ z1)
+    (hc : ‖cOf ρ E₀‖ ≤ cn) :
+    ‖dE k‖ ≤ (y1 + z1 * cn / ρ) / (1 - q) * ‖k.1‖ := by
+  have hρ : 0 < ρ := Fact.out
+  have hq1 : 0 < 1 - (q : ℝ) := by linarith [h.q_lt]
+  set D := fderiv ℂ (PhiJ ρ e) (E₀, x₀) with hD
+  have hAq := norm_dEPhi_le h
+  have hb : ‖D (0, k)‖ ≤ (y1 + z1 * cn / ρ) * ‖k.1‖ := by
+    rw [hD, D_zero_k h hk2]
+    unfold dPhiY
+    have hB : ‖Bop ρ 0 (ω : ℂ)‖ ≤ 1 / ρ := norm_Bop_real_le ρ 0 hω
+    have hsplit : (1 + (e1 e : ℂ) • (uEl ρ * E₀)) * (x₀.1 * k.1 + (e : ℂ) • (uEl ρ * (Zof ρ x₀.2 x₀.1 E₀ * Bop ρ 0 x₀.2 (cOf ρ E₀ * k.1)))) =
+        ((1 + (e1 e : ℂ) • (uEl ρ * E₀)) * x₀.1) * k.1 +
+          ((1 + (e1 e : ℂ) • (uEl ρ * E₀)) * ((e : ℂ) • (uEl ρ * Zof ρ x₀.2 x₀.1 E₀))) * Bop ρ 0 x₀.2 (cOf ρ E₀ * k.1) := by
+      simp only [Algebra.smul_def]; ring
+    rw [hsplit]
+    have hB' : ‖Bop ρ 0 x₀.2‖ ≤ 1 / ρ := by rw [hxω]; exact hB
+    have hck : ‖cOf ρ E₀ * k.1‖ ≤ cn * ‖k.1‖ := (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right hc (norm_nonneg _))
+    have hv : ‖(1 + (e1 e : ℂ) • (uEl ρ * E₀)) * x₀.1 * k.1 +
+        (1 + (e1 e : ℂ) • (uEl ρ * E₀)) * ((e : ℂ) • (uEl ρ * Zof ρ x₀.2 x₀.1 E₀)) * Bop ρ 0 x₀.2 (cOf ρ E₀ * k.1)‖ ≤
+        (y1 + z1 * cn / ρ) * ‖k.1‖ := by
+      refine (norm_add_le _ _).trans ?_
+      have t1 : ‖(1 + (e1 e : ℂ) • (uEl ρ * E₀)) * x₀.1 * k.1‖ ≤ y1 * ‖k.1‖ :=
+        (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right hy (norm_nonneg _))
+      have t2 : ‖(1 + (e1 e : ℂ) • (uEl ρ * E₀)) * ((e : ℂ) • (uEl ρ * Zof ρ x₀.2 x₀.1 E₀)) * Bop ρ 0 x₀.2 (cOf ρ E₀ * k.1)‖ ≤
+          z1 * cn / ρ * ‖k.1‖ := by
+        refine (norm_mul_le _ _).trans ?_
+        have hz0 : 0 ≤ z1 := (norm_nonneg _).trans hz
+        calc ‖(1 + (e1 e : ℂ) • (uEl ρ * E₀)) * ((e : ℂ) • (uEl ρ * Zof ρ x₀.2 x₀.1 E₀))‖ *
+            ‖Bop ρ 0 x₀.2 (cOf ρ E₀ * k.1)‖ ≤ z1 * (1 / ρ * (cn * ‖k.1‖)) :=
+              mul_le_mul hz (((Bop ρ 0 x₀.2).le_opNorm _).trans (mul_le_mul hB' hck (norm_nonneg _) (by positivity)))
+                (norm_nonneg _) hz0
+          _ = z1 * cn / ρ * ‖k.1‖ := by ring
+      calc _ ≤ y1 * ‖k.1‖ + z1 * cn / ρ * ‖k.1‖ := add_le_add t1 t2
+        _ = (y1 + z1 * cn / ρ) * ‖k.1‖ := by ring
+    exact ((ContinuousLinearMap.le_opNorm _ _).trans (mul_le_of_le_one_left (norm_nonneg _) (norm_Hop_le ρ 0 e))).trans hv
+  have h1 : dE k = fderiv ℂ (PhiJ ρ e) (E₀, x₀) (dE k, 0) + D (0, k) := by
+    rw [← hLeq k]; abel
+  have h2 : ‖fderiv ℂ (PhiJ ρ e) (E₀, x₀) (dE k, 0)‖ ≤ q * ‖dE k‖ := by
+    have := ((fderiv ℂ (PhiJ ρ e) (E₀, x₀)).comp (ContinuousLinearMap.inl ℂ (S ρ) (S ρ × ℂ))).le_opNorm (dE k)
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply] at this
+    exact this.trans (mul_le_mul_of_nonneg_right hAq (norm_nonneg _))
+  have h3 : ‖dE k‖ ≤ q * ‖dE k‖ + (y1 + z1 * cn / ρ) * ‖k.1‖ := by
+    calc ‖dE k‖ = ‖fderiv ℂ (PhiJ ρ e) (E₀, x₀) (dE k, 0) + D (0, k)‖ := by rw [← h1]
+      _ ≤ _ := (norm_add_le _ _).trans (add_le_add h2 hb)
+  rw [div_mul_eq_mul_div, le_div_iff₀ hq1]
+  nlinarith
+
+end DPhi
+
+section Final
+
+open DSS.NKConcrete
+
+/-- **The columns at high powers from the norms of the fields alone** (`high`, nk_point.py:348, without the rounding term): with
+`y1 ≥ ‖(1 + e₁uE)Y‖`, `z1 ≥ ‖(1 + e₁uE)(e u Z)‖`, `cn ≥ ‖c‖`, `Wn ≥ ‖cY‖`, `Gn ≥ ‖cZ‖` and `d0 = (y1 + z1 cn/ρ)/(1 − q)`:
+`‖(1 − X dF) k‖ ≤ (1/(2m+1) + e)(cn²/ρ + d0 (cn Wn + ρ Gn)/(2(m+2))) ‖k‖` for `k` of order `m + 1` (`m = J + 1`). What is left is
+that `X` is the identity on the vectors of order `m` with no `ω` part (`hX`: the program's `X′` is the identity outside the block). -/
+theorem high_column_nums (hp : ∀ e, ParityPres ρ e) {P : Set ℝ} {e : ℝ} (he0 : 0 ≤ e) {x : EOdd ρ} {E₀ : S ρ} {ε : ℝ}
+    {q : NNReal} (hF : FieldContrE P e (thetaX ρ (x : XP ρ)) E₀ ε q) {ω : ℝ} (hω : ω ≠ 0)
+    (hxω : (thetaX ρ (x : XP ρ)).2 = (ω : ℂ)) (X : EOdd ρ →L[ℂ] EOdd ρ) {m : ℕ}
+    (hX : ∀ v : EOdd ρ, Van m (thetaX ρ (v : XP ρ)).1 → (thetaX ρ (v : XP ρ)).2 = 0 → X v = v)
+    (k : EOdd ρ) (hk : Van (m + 1) (thetaX ρ (k : XP ρ)).1) (hk2 : (thetaX ρ (k : XP ρ)).2 = 0)
+    {cn Wn Gn y1 z1 : ℝ} (hc : ‖cOf ρ E₀‖ ≤ cn) (hW : ‖Wof ρ (thetaX ρ (x : XP ρ)).1 E₀‖ ≤ Wn)
+    (hG : ‖Gof ρ (thetaX ρ (x : XP ρ)).2 (thetaX ρ (x : XP ρ)).1 E₀‖ ≤ Gn)
+    (hy : ‖(1 + (e1 e : ℂ) • (uEl ρ * E₀)) * (thetaX ρ (x : XP ρ)).1‖ ≤ y1)
+    (hz : ‖(1 + (e1 e : ℂ) • (uEl ρ * E₀)) * ((e : ℂ) • (uEl ρ * Zof ρ (thetaX ρ (x : XP ρ)).2 (thetaX ρ (x : XP ρ)).1 E₀))‖ ≤ z1) :
+    ‖(ContinuousLinearMap.id ℂ (EOdd ρ) - X ∘L dFodd hp e x) k‖ ≤
+      (1 / (2 * (m : ℝ) + 1) + e) * (cn ^ 2 / ρ + ((y1 + z1 * cn / ρ) / (1 - q)) * (cn * Wn + ρ * Gn) / (2 * ((m : ℝ) + 2))) *
+        ‖(thetaX ρ (k : XP ρ)).1‖ := by
+  have hρ : 0 < ρ := Fact.out
+  have hq1 : 0 < 1 - (q : ℝ) := by linarith [hF.toFieldContr.q_lt]
+  have hy0 : 0 ≤ y1 := (norm_nonneg _).trans hy
+  have hz0 : 0 ≤ z1 := (norm_nonneg _).trans hz
+  have hcn : 0 ≤ cn := (norm_nonneg _).trans hc
+  refine high_column hp he0 hF hω hxω X hX k hk hk2 hc hW hG (d0 := (y1 + z1 * cn / ρ) / (1 - q)) (by positivity)
+    (fun dE hdE hLeq => dE_norm hF.toFieldContr hω hxω hLeq hk2 hy hz hc)
+
+end Final
 
 end DSS.NKHigh
