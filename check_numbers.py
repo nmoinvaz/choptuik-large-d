@@ -40,7 +40,7 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "proof/A_M2.md", "proof/D_entire.md", "notes/HARMONY.md", "matter/ELL.md", "proof/A_lemmas_M.md", "notes/LIT_REVIEW.md",
                      "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md", "notes/RT_FORMULATION.md", "proof/A_M.md", "notes/ERR_SCATTER.md", "notes/DINF_WINDOW.md", "notes/FORMULA_REFIT.md", "notes/LADDER_BAND.md",
                      "notes/BIAS.md", "notes/TAYLOR_DISCS.md", "notes/LIT_GAPS_EEG.md", "notes/QUADRATIC_FORMULA.md", "notes/P6_scope.md",
-                     "notes/DINF_FITS.md", "notes/PUBLISHED_WORK.md", "notes/FACTORED_FORM_S.md", "notes/RT_LOW_END.md")}
+                     "notes/DINF_FITS.md", "notes/PUBLISHED_WORK.md", "proof/A_all_modes_box.md", "notes/FACTORED_FORM_S.md", "notes/RT_LOW_END.md")}
 
 # The README's methods, large-D theory, selection rule and reproduction sections live in these files; a quote checked
 # against "README.md" may sit in any of them.
@@ -5284,6 +5284,33 @@ def rt_low_d(shift="0"):
                    [("README.md", "with preliminary points to 3.00005")])]
 
 
+@check
+def all_harmonics_proof(half_width=None):
+    """README "What is proved, and how": the enclosure of Delta at D = infinity (the certificate of radius 1.37e-18 in
+    solver/inner_conv/data/nk_certificates.csv), the lowest D of the boxes nk_box1.json to nk_box4.json that close, and the
+    lowest D of the mode count (the end 9/10000 of the second box of proof/A_all_modes_box.md; both its tables must hold
+    their pieces). half_width replaces the certificate's: --selftest reruns this check with ten times it"""
+    import csv
+    from fractions import Fraction as Q
+    data = os.path.join(ROOT, "solver", "inner_conv", "data")
+    rows = lambda f: list(csv.DictReader(open(os.path.join(data, f))))  # noqa: E731
+    c = next(r for r in rows("nk_certificates.csv") if r["D"] == "inf" and r["r"] == "1.37e-18")
+    box = [json.load(open(os.path.join(data, f"nk_box{i}.json"))) for i in (1, 2, 3, 4)]
+    ends = [[Q(v) for v in b["box"]] for b in box]
+    joined = ends[0][0] == 0 and all(a[1] == b[0] for a, b in zip(ends, ends[1:])) and all(b["closes"] for b in box)
+    left, right = rows("mode_box2_left.csv"), rows("mode_box2_right.csv")
+    q = [("README.md", "Δ∞ = 1.643893745125357514 ± 8.7×10⁻¹⁹")]
+    m = [("README.md", "exactly one growing spherical mode for every real D ≥ 1114 and at D = ∞"),
+         ("proof/A_all_modes_box.md", "| 10018/9 to 2002 (section 6) | 53, 0.9657 | 17, 0.9491 |")]
+    return [("Delta_inf's digits past 1.643893745125357", float(Q(c["Delta"]) - Q("1.643893745125357")), 5.14e-16, 1e-18, q),
+            ("its half width, rounded up", 1e-20 * math.ceil(float(half_width or c["half_width"]) * 1e20), 8.7e-19, 1e-20, q),
+            ("the boxes that close join up from D = infinity", int(joined), 1, 1, []),
+            ("the lowest D they reach", float(2 + 1 / ends[-1][1]), 200, 1, [("README.md", "for every real D ≥ 200 and at D = ∞")]),
+            ("the lowest D of the mode count", float(2 + Q(10000, 9)), 1113.1, 0.1, m),
+            ("its pieces, both lines", len(left) + len(right), 70, 1, m),
+            ("the largest column norm of its pieces", max(float(r[k]) for r in left + right for k in ("near", "high", "wide")), 0.9657, 1e-4, m)]
+
+
 GROUPS = []     # the groups of CHECKS in this run, for the check that reads them
 
 
@@ -5360,6 +5387,7 @@ MUTATIONS = [("gamma_large_limit", "the reading at the highest D moved by 1e-20"
              ("kf21_rows", "the first three rows of delta_kf21.csv missing from delta_all.csv", lambda: kf21_rows(drop=3)),
              ("kf21_rows", "the stored Delta of the dev check moved by 1e-16", lambda: kf21_rows(move=1e-16)),
              ("rt_low_d", "every RT Delta + 1e-6", lambda: rt_low_d(shift="1e-6")),
+             ("all_harmonics_proof", "ten times the certificate's half width", lambda: all_harmonics_proof(half_width=8.7e-18)),
              ("rt_delta_d4", "Reiterer-Trubowitz's 2K + 1e-20", lambda: rt_delta_d4(shift_2K="1e-20")),
              ("planted_grid", "one extra row (D = 40.123456) in the table", lambda: planted_grid(extra_row=40.123456)),
              ("m5_plan_schur", "the log's old float64 S line (5.454, 0.248)", lambda: m5_plan_schur(log_edit=("[0.383 0.204]", "[5.454 0.248]"))),

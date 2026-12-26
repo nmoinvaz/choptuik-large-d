@@ -273,8 +273,9 @@ O(1/n). This matches the data, λ = 2 + 3.0324/n.
 **The physical picture.** In the inner region the collapse is diffusion in s = r²/(2n). The unstable mode moves the
 solution along s, so a supercritical evolution forms its horizon at $`s_{\rm BH} \propto (p - p_*)`$, i.e.
 $`r_{\rm BH} \propto (p - p_*)^{1/2}`$. This is the DSS counterpart of Rozali and Way's
-$`r_{\rm div} = \sqrt{2(\varepsilon-1)}`$, from an exact symmetry; γ∞ = 1/2 follows given Conjecture 1, the uniqueness
-of the unstable mode and continuity of λ(D).
+$`r_{\rm div} = \sqrt{2(\varepsilon-1)}`$, from an exact symmetry. γ∞ = 1/2 follows from γ = 1/λ and three facts that
+are certified for the solution with every harmonic: it exists for every D ≥ 200, λ = 2 is its only growing spherical
+mode at D = ∞ apart from the shift of time, and λ(D) tends to 2 ([proof/A_all_modes_box.md](proof/A_all_modes_box.md)).
 
 **The one-harmonic model's 1.769.** There λ = 2 is not a root, for two reasons:
 - the model's background is not the D = ∞ solution (its ω is 22% low);
@@ -283,10 +284,10 @@ of the unstable mode and continuity of λ(D).
 
 ## 6. What is not settled
 
-- **Uniqueness.** The argument shows that λ = 2 is a growth rate at D = ∞. It does not show that it is the *only*
-  physical unstable mode, i.e. that the DSS solution has no other λ with Re λ > 0 at D = ∞. The finite-D data, one
-  unstable mode with λ → 2, are consistent with it. A real-axis scan of the M = 3 and 5 inner models finds no other zero
-  with 0.05 < λ < 12 (6.1).
+- **Uniqueness, for spherical modes settled.** The argument shows that λ = 2 is a growth rate at D = ∞. That it is the
+  *only* one apart from λ = 1, the shift of time, is certified at D = ∞, and one growing mode is certified for every D ≥
+  1114 ([proof/A_all_modes_box.md](proof/A_all_modes_box.md)). Non-spherical modes are not covered. A real-axis scan of
+  the M = 3 and 5 inner models finds no other zero with 0.05 < λ < 12 (6.1).
 - **The 1/n coefficient.** λ₁ = 3.0324 should follow from first-order perturbation theory in the symmetry breaking: with
   the O(1/n) corrections to the inner equations (which break the s-translation),
   $`\lambda_1 = -\,S_{1/n}/\partial_\lambda S\,\big|_{\lambda=2}`$, where S(λ) is the perturbation's fast-mode
@@ -297,8 +298,9 @@ of the unstable mode and continuity of λ(D).
   M-sequence uses the direct route. Not done without truncation.
 - **The eigenvector.** The predicted leading profile f(θ) in §4 can be compared with the unstable eigenvector of the
   double-double solver at large D (from `Solver.mode_matrix`), mapped to the outer leading-order profile. Not done here.
-- **Rigor.** The argument inherits the status of Conjecture 1 (gaps (a)–(c) in the README). Given the conjecture, the
-  remaining steps are the exact symmetry (§3, symbolic) and the analyticity of the generated perturbation (§4).
+- **Rigor.** The certified solution needs no conjecture. The argument from the selection rule inherits the status of
+  Conjecture 1 ([SELECTION.md](SELECTION.md#what-is-open)). Given the conjecture, its remaining steps are the exact
+  symmetry (§3, symbolic) and the analyticity of the generated perturbation (§4).
 
 ### 6.1 Scoping the uniqueness test (#356)
 

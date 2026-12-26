@@ -67,11 +67,14 @@ What each error bar is, and what limits each result:
 ## What is proved, and how
 
 Every formal result on the selection rule, with its status in the words of [AGENTS.md](AGENTS.md). The second table says
-how each is established, what it assumes and who has checked it. Propositions 1–5 are in the
+how each is established, what it assumes and who has checked it. Propositions 1 and 5 are in the
 [README's tables](README.md#what-is-proved-and-how).
 
 | Result | What it says | Status | Where |
 |---|---|---|---|
+| Proposition 2 | the leading-order problem, without gravity, is solved by a hypergeometric function, and its light-cone coefficient C(n, s) is explicit and non-zero | proved | [Proposition 2](LARGE_D.md#proposition-2-the-leading-order-problem-solved-exactly) |
+| Proposition 3 | with gravity, the fast WKB mode is carried inside the light cone by an invertible map | proved; checked symbolically | [Proposition 3](LARGE_D.md#proposition-3-what-gravity-does-to-the-non-analytic-piece) |
+| Proposition 4 | the late orders of the leading-order series carry the light-cone coefficient as a Stokes multiplier, for about 0.0657 < x < 0.9978 | proved | [Proposition 4](LARGE_D.md#proposition-4-late-orders-of-the-leading-order-series) |
 | Inner linear constant | the inner Weber Stokes constant equals the outer one | proved; checked numerically to 6×10⁻²⁷ | [PROOF.md](PROOF.md) 2 |
 | Conjecture 1 | the selection rule: Δ∞ is set by the zero of the inner Stokes multiplier | conjecture; its value numerical evidence | [The inner problem at large x](LARGE_D.md#the-inner-problem-at-large-x) |
 | Lemmas A.1, A.2, A.4 | the three computer-assisted steps of Theorem A: the start-value lemma, a start from the formal series with its derivatives in the parameters (A.1), the validated integration to the matching radius (A.2) and the Krawczyk test (A.4) | certified (M = 1, 3, 5, 7) | [PROOF.md](PROOF.md) 4, [proof/A_lemmas_M.md](proof/A_lemmas_M.md) 2 |
@@ -93,6 +96,9 @@ How each was established and checked (the two open results are left out):
 
 | Result | How, and what it assumes | Reviews |
 |---|---|---|
+| Proposition 2 | exact solution | — |
+| Proposition 3 | characteristics of a first-order transport equation. Code: [`largeD_transport_sympy.py`](solver/largeD_transport_sympy.py) | — |
+| Proposition 4 | Euler integral, Watson's lemma, Darboux | — |
 | Inner linear constant | the duplication formula; Borel–Darboux | — |
 | Conjecture 1 | the amplitude expansion of the D = ∞ inner problem | — |
 | Lemmas A.1, A.2, A.4 | contraction in a weighted ball; Lohner-type integration in ball arithmetic; interval Newton. Code: [`fixed_point.py`](solver/proof/fixed_point.py), [`fixed_point_M.py`](solver/proof/fixed_point_M.py), [`validated_int.py`](solver/proof/validated_int.py), [`krawczyk.py`](solver/proof/krawczyk.py) | as Theorem A(M) below |

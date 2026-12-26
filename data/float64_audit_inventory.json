@@ -1764,6 +1764,24 @@
   "closure": 0
  },
  {
+  "check": "all_harmonics_proof",
+  "confidence": "strong",
+  "line": 5288,
+  "items": 7,
+  "kind": "S",
+  "producers": "solver/inner_conv/nk_cert.py; solver/inner_conv/nk_box.py; solver/inner_conv/mode_box.py",
+  "imports": "",
+  "command": "solver/inner_conv/nk_cert.py (the command column of nk_certificates.csv)",
+  "inputs": "repo",
+  "cost": "",
+  "found_by": "docstring",
+  "producer_found": "yes",
+  "reads": "solver/inner_conv/data/nk_certificates.csv; solver/inner_conv/data/nk_box1.json; solver/inner_conv/data/mode_box2_left.csv",
+  "census": "{}",
+  "note": "added 2026-12-26 (#361): ball arithmetic; no float64 fit",
+  "closure": 0
+ },
+ {
   "check": "gamma_61",
   "confidence": "strong",
   "line": 3868,

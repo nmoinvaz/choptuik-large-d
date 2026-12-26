@@ -14,9 +14,9 @@ Critical collapse in D dimensions: the echo period and critical exponent, from n
 A collapsing scalar field tuned to the threshold of black-hole formation approaches Choptuik's critical solution, which
 repeats itself on ever smaller scales. Each echo is a copy of the last, shrunk by a factor e^Δ, and just above the
 threshold the black hole's size scales like (p − p*)^γ in the tuning parameter p. This repository computes the echo
-period Δ and the critical exponent γ as functions of the spacetime dimension D, Δ from D = 3.0000056 to 10⁵. It asks
-whether Δ tends to zero or to a finite limit as D → ∞, finds Δ∞ = 1.6438937454 ± 3.0×10⁻⁹ if Δ is analytic in 1/D (an
-estimator range, not a bound), and explains why γ → 1/2.
+period Δ and the critical exponent γ as functions of the spacetime dimension D, Δ from D = 3.0000056 to 10⁵. It
+proves, with computer assistance, that the echoing solution exists in every dimension D ≥ 200 and that Δ tends to a
+finite limit, Δ∞ = 1.643893745125357514 ± 8.7×10⁻¹⁹ (a rigorous enclosure). It also explains why γ → 1/2.
 
 `./reproduce.sh` reruns the headline numbers ([REPRODUCE.md](REPRODUCE.md)). [FINDINGS.md](FINDINGS.md) lists every
 finding in one line. The companion files:
@@ -40,6 +40,8 @@ Each ± says what kind of bar it is, and the second table gives the details.
 
 | Result | Value | Status | Where |
 |---|---|---|---|
+| The echoing solution exists | for every real D ≥ 200 and at D = ∞; its period tends to Δ∞ = 1.643893745125357514 ± 8.7×10⁻¹⁹ (a rigorous enclosure) | certified | [What is proved](#what-is-proved-and-how) |
+| It has one growing mode | exactly one growing spherical mode for every real D ≥ 1114 and at D = ∞ | certified | [What is proved](#what-is-proved-and-how) |
 | Δ(D) computed | 1199 double-double points, D = 8.25–67.77; 195 full solves, D = 74–10⁵ | numerical evidence | [Values](#values) |
 | Δ(D) at low D | points below D = 4 to 3.044, to 3.0088 in a tilted chart, and to 3.00001 in Reiterer and Trubowitz's variables | numerical evidence | [Below D = 4](#below-d--4-and-the-limit-d--3) |
 | γ(D) computed | 67 values at D 8.25–61, 21 at D 250–32,000 | numerical evidence | [Values](#values) |
@@ -48,7 +50,7 @@ Each ± says what kind of bar it is, and the second table gives the details.
 | Limit of Δ, full solves | Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, from 20 full solves, D = 250–8000 (a scaled spread of fits) | conditional on Δ analytic in 1/D | [The limit D → ∞](#the-limit-d--) |
 | Limit of Δ, D ≤ 67.77 | Δ∞ = 1.6438937454 ± 3.0×10⁻⁹ (a spread of fits) | conditional on Δ analytic in 1/D | [The limit D → ∞](#the-limit-d--) |
 | Limit of γ | γ∞ = 1/2 to about 3×10⁻²⁴ | numerical evidence | [GAMMA.md](GAMMA.md) |
-| The 1/D expansion | fixes no period (Propositions 1–4) | proved | [Large D](LARGE_D.md#large-d-what-the-1d-expansion-can-and-cannot-see) |
+| The 1/D expansion | fixes no period (Proposition 1) | proved | [Large D](LARGE_D.md#large-d-what-the-1d-expansion-can-and-cannot-see) |
 | Why Δ has its value | the selection rule: only certain periods give a smooth solution at D = ∞ | conjecture; certified for a model with one harmonic | [SELECTION.md](SELECTION.md) |
 | Proofs in Lean 4 | 99 of the 105 formal results | proved in Lean | [In Lean](#what-is-proved-and-how) |
 | Δ near D = 4 | agrees with the published values at D = 4; largest at D = 3.755725 | numerical evidence | [Published work](#relation-to-published-work) |
@@ -60,43 +62,44 @@ What each error bar is, and what limits each result:
 
 | Result | Error bar and limits |
 |---|---|
+| The echoing solution exists | a rigorous enclosure; other solutions far from this one are not excluded, and the region far outside the light cone is not treated |
+| It has one growing mode | spherical modes only |
 | Δ(D) computed | the size of the resolution and freezing checks near each D; for the full solves an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them |
 | Δ(D) at low D | below D = 8.25, the change from the next resolution, per point |
 | Formula, D ≥ 4 | an empirical fit; the bar is its misfit on points it never saw |
 | Series, all computed D | an empirical fit in a variable of the plane cut along [−16.2, 3]; the bar is its leave-one-out misses, and it failed its registered error-bar test |
 | Limit of Δ, full solves | the spread of up to 12 candidate fits times a factor of 2.7 calibrated on planted truths; an estimator, not a bound |
 | Limit of Δ, D ≤ 67.77 | the spread of 48 fit choices, corrected by a planted-truth test; an estimator range, not a bound |
-| Limit of γ | a spread of fits; [Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact) explains the value, given Conjecture 1 and one unstable mode |
+| Limit of γ | a spread of fits; [Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact) explains the value: the growth rate at D = ∞ is exactly 2 |
 | Δ near D = 4 | the published uncertainty at D = 4; a spread of fits for the maximum |
 | The limit D → 3 | no law we tried follows the points down to D = 3.0000056 ([notes/LOW_D_LIMIT.md](notes/LOW_D_LIMIT.md)); a turn below that is not excluded |
 | The echo's shape | the single harmonic holds 99.2–99.4% of the power |
 
 ### What is proved, and how
 
-The propositions, with their status in the words above. The second table says how each is established and what it
-assumes. [SELECTION.md](SELECTION.md#what-is-proved-and-how) has the same two tables for the selection rule.
+The two main proofs and the propositions beside them, with their status in the words above. The second table says how
+each is established, what it assumes and who has checked it. [SELECTION.md](SELECTION.md#what-is-proved-and-how) has the
+same two tables for the selection rule, with Propositions 2–4.
 
 | Result | What it says | Status | Where |
 |---|---|---|---|
+| The echoing solution exists | for every real D ≥ 200 and at D = ∞ the equations have exactly one solution in an explicit small ball, regular at the center and analytic across the past light cone; these solutions form one curve, continuous in 1/(D − 2), and Δ∞ = 1.643893745125357514 ± 8.7×10⁻¹⁹ (a rigorous enclosure) | certified | [the math paper](paper/math/dss_math.pdf), [proof/A_all.md](proof/A_all.md) |
+| It has one growing mode | for every real D ≥ 1114 and at D = ∞ exactly one spherical mode that is smooth across the past light cone grows on that solution, apart from the shift of time; its rate λ is exactly 2 at D = ∞ and tends to 2 | certified | [the math paper](paper/math/dss_math.pdf), [proof/A_all_modes_box.md](proof/A_all_modes_box.md) |
 | Proposition 1 | the 1/n expansion of the self-similar equations can be carried to all orders for any profile F and any ω, so no order fixes the period | proved; checked symbolically | [Proposition 1](LARGE_D.md#proposition-1-the-1n-expansion-never-fixes-the-period) |
-| Proposition 2 | the leading-order problem, without gravity, is solved by a hypergeometric function, and its light-cone coefficient C(n, s) is explicit and non-zero | proved | [Proposition 2](LARGE_D.md#proposition-2-the-leading-order-problem-solved-exactly) |
-| Proposition 3 | with gravity, the fast WKB mode is carried inside the light cone by an invertible map | proved; checked symbolically | [Proposition 3](LARGE_D.md#proposition-3-what-gravity-does-to-the-non-analytic-piece) |
-| Proposition 4 | the late orders of the leading-order series carry the light-cone coefficient as a Stokes multiplier, for about 0.0657 < x < 0.9978 | proved | [Proposition 4](LARGE_D.md#proposition-4-late-orders-of-the-leading-order-series) |
 | Exact inner modes | the inner growth rates λ = 0 (θ shift) and λ = 1 (time shift) are exact | proved | [PROOF.md](PROOF.md) 2 |
 | Proposition 5 | the inner problem is an autonomous nonlinear heat equation in s = r²/(2n), and its r² shift is an exact λ = 2 mode | proved; checked symbolically | [Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact) |
-| γ∞ = 1/2 | the critical exponent's limit | conditional on Conjecture 1 and one unstable mode | [Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact) |
+| γ∞ = 1/2 | the critical exponent's limit, from γ = 1/λ | certified that 1/λ tends to 1/2; γ = 1/λ is the standard scaling argument[^2] | [Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact) |
 
 How each was established and checked:
 
 | Result | How, and what it assumes | Reviews |
 |---|---|---|
+| The echoing solution exists | a contraction in a space of power series with every harmonic, in ball arithmetic. No condition on the period. Trusts python-flint, FLINT and the error bound of float64 matrix products. Code: [`nk_box.py`](solver/inner_conv/nk_box.py), [`nk_cert.py`](solver/inner_conv/nk_cert.py) | [proof/A_all_box_review.md](proof/A_all_box_review.md), [proof/A_all_finite_review.md](proof/A_all_finite_review.md), [proof/A_all_box4_review.md](proof/A_all_box4_review.md); a second program ([proof/A_all_box_second.md](proof/A_all_box_second.md)), reviewed too |
+| It has one growing mode | a certified count of the zeros of 1 − K(λ) at D = ∞ and two lines no mode crosses down to D = 1114; an energy estimate covers the modes that are only smooth. Trusts the same. Code: [`mode_cert.py`](solver/inner_conv/mode_cert.py), [`mode_box.py`](solver/inner_conv/mode_box.py) | [proof/A_all_modes_review.md](proof/A_all_modes_review.md), [proof/A_all_modes_box_review.md](proof/A_all_modes_box_review.md), [proof/A_all_modes_box2_review.md](proof/A_all_modes_box2_review.md), [proof/A_all_modes_energy_review.md](proof/A_all_modes_energy_review.md); one program |
 | Proposition 1 | parity induction on the formal series. Code: [`largeD_expand.py`](solver/largeD_expand.py), [`largeD_formal_check.py`](solver/largeD_formal_check.py) | — |
-| Proposition 2 | exact solution | — |
-| Proposition 3 | characteristics of a first-order transport equation. Code: [`largeD_transport_sympy.py`](solver/largeD_transport_sympy.py) | — |
-| Proposition 4 | Euler integral, Watson's lemma, Darboux | — |
 | Exact inner modes | symmetries | — |
 | Proposition 5 | symmetry, explicit series, Borel sums that commute with the generator. Code: [`heat_form.py`](solver/inner_pert/heat_form.py), [`expand_pert.py`](solver/inner_pert/expand_pert.py), [`rw_map.py`](solver/inner_pert/rw_map.py) | — |
-| γ∞ = 1/2 | Proposition 5. Assumes Conjecture 1; uniqueness of the unstable mode | — |
+| γ∞ = 1/2 | Proposition 5 and the count of growing modes. Assumes γ = 1/λ and that only spherical modes matter | as the row above on the growing mode |
 
 In Lean: 99 of the 105 results that [proof/FORMAL.md](proof/FORMAL.md) §3 lists are also proved in Lean 4 with
 Mathlib ([lean/](lean/)), using only Lean's three standard axioms. Each row there names what its proof takes as given.
@@ -227,7 +230,9 @@ that cut:
 ### The limit D → ∞
 <a id="is-the-period-analytic-in-1d"></a>
 
-If Δ is analytic in 1/D at D = ∞, the double-double points to D = 67.77 give
+Δ has a finite limit, Δ∞ = 1.643893745125357514 ± 8.7×10⁻¹⁹: a rigorous enclosure, certified
+([What is proved, and how](#what-is-proved-and-how)). The computed points agree with it. If Δ is analytic in 1/D at
+D = ∞, the double-double points to D = 67.77 give
 
 ```math
 \Delta_\infty = 1.6438937454 \pm 0.0000000030,
@@ -260,9 +265,10 @@ and the full solves of the whole system from D = 250 to 8000 give
   D = 60.1 to 6×10⁻¹³, and series in half-integer powers miss by 20 to 250 times more. One added non-analytic term
   changes neither the prediction nor the limit. A proof needs the D → ∞ equations, since the period is selected by an
   effect smaller than every power of 1/D ([Large D](LARGE_D.md#large-d-what-the-1d-expansion-can-and-cannot-see)).
-- Δ → 0, as conjectured[^8], is excluded as a power law: fitted on 10 ≤ D ≤ 45, a power-law approach to 0 misses the
-  points up to D = 61 by 6×10⁻⁸ or more, against 7×10⁻¹³ for the analytic series. A logarithmic approach is disfavoured
-  but not excluded by D ≤ 61 (numerical evidence; [LARGE_D.md](LARGE_D.md#relation-to-ecker-ecker--grumiller)).
+- Δ → 0, as conjectured[^8], is excluded by the proof. The points show it too: fitted on 10 ≤ D ≤ 45, a power-law
+  approach to 0 misses the points up to D = 61 by 6×10⁻⁸ or more, against 7×10⁻¹³ for the analytic series. A logarithmic
+  approach is disfavoured but not excluded by D ≤ 61 (numerical evidence;
+  [LARGE_D.md](LARGE_D.md#relation-to-ecker-ecker--grumiller)).
 
 ### The critical exponent and γ∞ = 1/2
 
@@ -277,9 +283,10 @@ and the full solves of the whole system from D = 250 to 8000 give
 - The rational γ formula is within 1.2×10⁻⁹ of the double-double points for D ≤ 30 and off by 1.0×10⁻⁷ at D = 61,
   where it extrapolates.
 - Why: in the D = ∞ inner problem the r²-shift of its heat equation is an exact λ = 2 mode
-  ([Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact), proved). γ∞ = 1/2 follows from it
-  given Conjecture 1 and one unstable mode (conditional). The 1/n coefficient 3.0324 is reproduced to 0.3% by the
-  five-harmonic O(1/n) inner problem. The data, the fits and the argument are in [GAMMA.md](GAMMA.md).
+  ([Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact), proved), and no other spherical
+  mode grows there or at any D ≥ 1114, apart from the shift of time (certified). So γ = 1/λ tends to 1/2. The 1/n
+  coefficient 3.0324 is reproduced to 0.3% by the five-harmonic O(1/n) inner problem. The data, the fits and the
+  argument are in [GAMMA.md](GAMMA.md).
 
 ![Why the critical exponent tends to 1/2: lambda = 1/gamma against 1/(D-2) for 67 double-double points with the fit carried to lambda = 2 at D = infinity, and free fits of lambda_inf - 2 falling with the number of powers](solver/gamma.svg)
 
@@ -430,12 +437,13 @@ The same two numbers, read as physics (`solver/plot_physics.py`):
   4.0 digits at D = 4, 2.4 at D = 10 and 1.43 at D = ∞.
 - The field and its gravity weaken as D grows. The centre slope of the field falls like $`2.72/\sqrt n`$, and the
   departure of spacetime from flat at the centre like 3.65/n (double-double solutions, D = 20–60). At D = ∞ the echo is
-  a free wave on flat space, which on its own cannot echo (Proposition 2). The selection of Δ is gravity's doing even
-  there ([Large D](LARGE_D.md#large-d-what-the-1d-expansion-can-and-cannot-see)).
+  a free wave on flat space, which on its own cannot echo
+  ([Proposition 2](LARGE_D.md#proposition-2-the-leading-order-problem-solved-exactly)). The selection of Δ is gravity's
+  doing even there ([Large D](LARGE_D.md#large-d-what-the-1d-expansion-can-and-cannot-see)).
 
 The phenomenon is the same at every D ≥ 4, with the same echoing structure, a smooth Δ(D), and one unstable mode as in
-four dimensions. The single mode is assumed here, since only that mode's growth rate is computed and not the full
-spectrum. Only the numbers change.
+four dimensions. The single mode is proved for D ≥ 1114 and counted at D = 30, 45 and 61. At other D it is assumed,
+since only that mode's growth rate is computed and not the full spectrum. Only the numbers change.
 
 A second massless scalar field that vanishes in the critical solution, a ghost or an ordinary one, adds no unstable
 mode: an argument-principle count of its growth rates finds only the exact zero λ = 0 at D = 4, 8.25, 16.76, 30.07 and
@@ -458,7 +466,7 @@ tests and the search are in [notes/CLOSED_FORMS.md](notes/CLOSED_FORMS.md).
 | Δ, γ at D = 5 | 3.2217019446, 0.413126936, from two codes | 3.22176, 0.41322[^5] | theirs 5.8×10⁻⁵ and 9.3×10⁻⁵ high, a resolution effect in the published value |
 | Δ, γ at D = 3.7 | 3.46520048, 0.34865019, converged in resolution to 3×10⁻⁸ and 8×10⁻⁸ | 3.4652005, 0.3486503[^5] | agree |
 | γ at D = 3.5 | 0.3223856 | 0.32239[^5]; 0.349 ± 0.003[^4] | agrees with the first |
-| Δ∞ | finite (above) | Δ → 0 conjectured[^8][^5]; 5/2 hypothesized (Bland 2007[^4]) | Δ → 0 as a power law and 5/2 excluded |
+| Δ∞ | finite (above) | Δ → 0 conjectured[^8][^5]; 5/2 hypothesized (Bland 2007[^4]) | both excluded |
 | γ∞ | 1/2 | 1/2[^6][^8] | agree |
 | a formula for γ(D) | rational in 1/(D − 2) | 0.466(1 − e<sup>−0.408 D</sup>)[^4]; ½(1 − 1/D) (Emparan and Herzog) | other forms and limits |
 
@@ -483,6 +491,8 @@ The large-D theory credits:
 
 ### Unstable modes
 
+- Exactly one growing spherical mode for every real D ≥ 1114 and at D = ∞, apart from the shift of time (certified;
+  [What is proved, and how](#what-is-proved-and-how)).
 - One physical unstable mode at D = 30 and 45, and at D = 61 at one resolution (numerical evidence). An
   argument-principle count of the zeros of the growth-mode determinant, as Hirschmann and Eardley[^24] and Gundlach[^3]
   counted theirs, finds besides λ_phys only the τ translation (λ = 0) and a gauge mode of the formulation at
@@ -517,10 +527,10 @@ The large-D theory credits:
 
 ## Limits and open problems
 
-- The analyticity assumption. Both values of Δ∞, from the points to D = 61 and from the full solves, assume
-  that Δ is analytic in 1/D. The points support it
-  (held-out predictions, a planted-truth test, a transseries term excluded over a range) but do not prove it
-  ([The limit D → ∞](#the-limit-d--), [notes/DINF_FITS.md](notes/DINF_FITS.md)).
+- The analyticity assumption. The limit is proved to 18 decimals. Both fitted values of Δ∞, from the points to D = 61
+  and from the full solves, assume that Δ is analytic in 1/D. The points support it (held-out predictions, a
+  planted-truth test, a transseries term excluded over a range) but do not prove it ([The limit D → ∞](#the-limit-d--),
+  [notes/DINF_FITS.md](notes/DINF_FITS.md)).
 - The limit D → 3. Our polynomial in √(D − 3) keeps Δ(3) finite, between 1.72 and 1.80 over the fit degrees. Ecker
   et al. read a power law Δ → 0. The readings separate below D ≈ 3.04. The double-double family ends at its sonic
   closing, D ≈ 3.0431, and the tilted-chart march (#1153, #1302) continues past it to below D = 3.006
@@ -528,8 +538,8 @@ The large-D theory credits:
   limit graph).
 - The selection rule is a conjecture. No computed value of Δ or γ uses it. What is proved of it, for a model with
   finitely many harmonics, and what is open: [SELECTION.md](SELECTION.md).
-- The unstable mode at D = ∞. That λ = 2 is the only unstable mode there is open, so γ∞ = 1/2 is conditional on it
-  ([GAMMA.md](GAMMA.md)). At finite D the single mode is checked at D = 30, 45 and 61 only; lower D with complex λ,
+- The number of unstable modes below D = 1114. One growing spherical mode is proved for D ≥ 1114 and at D = ∞. Below
+  that the single mode is checked at D = 30, 45 and 61 only; lower D with complex λ,
   Re λ > 6.6 and non-spherical perturbations are not covered ([notes/MODE_COUNT.md](notes/MODE_COUNT.md#summary)).
 - Evolutions. Collapses evolved above D = 14 ([#358](https://github.com/nmoinvaz/choptuik-large-d/issues/358))
   decide nothing yet, so a continuously self-similar solution[^7] taking over the threshold is not excluded.
