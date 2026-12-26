@@ -17,13 +17,9 @@ few-sizes = []
 [dependencies]
 # the newest releases
 multidouble = "=10.5.1"
-multishoot = "=12.0.0"
-multisolver = "=0.10.0"
+multishoot = "=14.0.0"
+multisolver = "=0.11.0"
 rayon = "1.10"
-
-# 0.10.0 with `Walk::land`
-[patch.crates-io]
-multisolver = { git = "https://github.com/nmoinvaz/multisolver", rev = "d708a6d04e39556166ddf10b8f9bf81850e48b9d" }
 
 [profile.release]
 opt-level = 3
