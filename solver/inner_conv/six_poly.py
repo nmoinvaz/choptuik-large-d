@@ -9,15 +9,26 @@ max(1e-6, 10 times the row's error), reports (3) the leave-one-out misses, each 
 (4) the rows of kind direct, solved as the nodes are at table D that (2) misses, pass below 1e-7.
 It exits 1 when a row of (1), (2) or (4) misses, and also when there is none of (1) or of (2).  --only restricts the exit code to the checks named.
 --mutate=node moves the middle node by 1e-5 and must exit 1.
---write gets every comparison, by default solver/inner_conv/data/nodes_six_misses.csv when --write has no value.  Delta is numerical evidence."""
+--write gets every comparison, by default solver/inner_conv/data/nodes_six_misses.csv when --write has no value.
+
+    six_poly.py --regrade[=CSV] [--main=CSV]
+lists the rows of solution 6 in --main that the rule of hp/plot_all_solutions.py table changes once these nodes are in hp/data/all_D_nodes.csv: a
+Gundlach or RT row further from the polynomial than its error (or 1e-10) takes the miss as its error, and is preliminary from 1e-6 on.  By default it
+writes solver/inner_conv/data/nodes_six_regrade.csv.
+The committed CSVs were made with --main= the table of origin/main at 4e3fab9e2 (git show 4e3fab9e2:hp/data/solutions_all_D.csv > main.csv):
+    python3 solver/inner_conv/six_poly.py --check --write --main=main.csv          nodes_six_misses.csv (exit 1: the march rows of D 62 to 72)
+    python3 solver/inner_conv/six_poly.py --regrade --main=main.csv                nodes_six_regrade.csv
+Delta is numerical evidence."""
 import csv
 import math
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NODES = os.path.join(HERE, "data", "nodes_six.csv")
 MISSES = os.path.join(HERE, "data", "nodes_six_misses.csv")
+REGRADE = os.path.join(HERE, "data", "nodes_six_regrade.csv")
 MAIN = os.path.join(HERE, "..", "..", "hp", "data", "solutions_all_D.csv")
 HEAD = ["solution", "check", "D", "Delta_ref", "Delta_poly", "miss", "row_error", "limit", "passes", "source"]
 
@@ -95,10 +106,31 @@ def check(main, write, mutate, only):
     return bad + sum(count[k] == 0 for k in ("held", "table") if k in only)
 
 
+def regrade(main, write):
+    nodes = rows("node")
+    low = max(x_of(r["D"]) for r in nodes)
+    out, seen = [], 0
+    with open(main) as f:
+        for r in csv.DictReader(f):
+            if r["solution"] != "6" or r["method"] not in ("RT", "Gundlach") or r["D"] == "inf" or x_of(r["D"]) > low * (1 + 1e-12): continue
+            seen += 1
+            miss = abs(float(r["Delta"]) - period(nodes, r["D"]))
+            stated = float(r["error"]) if re.fullmatch(r"[\d.]+e-\d+", r["error"] or "") else 0
+            if miss <= max(stated, 1e-10): continue
+            grade = "preliminary" if r["grade"] == "solved" and miss >= 1e-6 else r["grade"]
+            out.append([6, r["D"], r["method"], r["Delta"], r["error"], r["grade"], f"{miss:.1e}", grade])
+    with open(write, "w", newline="") as f:
+        csv.writer(f, lineterminator="\n").writerows([["solution", "D", "method", "Delta", "error", "grade", "new_error", "new_grade"]] + out)
+    demoted = sum(r[5] == "solved" and r[7] == "preliminary" for r in out)
+    print(f"solution 6: {seen} Gundlach or RT rows from D {2 + 1 / low:.6g} up, {len(out)} take their miss as error, {demoted} of them go from solved to preliminary")
+
+
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]
     kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
-    if "check" in kw:
+    if "regrade" in kw:
+        regrade(kw.get("main") or MAIN, kw["regrade"] or REGRADE)
+    elif "check" in kw:
         write = (kw["write"] or MISSES) if "write" in kw else None
         sys.exit(1 if check(kw.get("main") or MAIN, write, kw.get("mutate"), (kw.get("only") or "held,table,direct").split(",")) else 0)
     elif a:
