@@ -1,0 +1,19 @@
+solution 3 stored: 14 points D 100-1291
+  degree 2: limit 1.3854021, largest residual 3.97e-05
+  degree 3: limit 1.3853069, largest residual 2.18e-06
+  degree 4: limit 1.3852993, largest residual 8.57e-08
+  limit 1.385299, spread 7.6e-06
+solution 3 series: 5 points D 50-519
+  degree 2: limit 1.3859667, largest residual 1.97e-04
+  degree 3: limit 1.3853816, largest residual 1.32e-05
+  limit 1.385382, spread 5.9e-04
+solution 4 stored: 13 points D 105-1291
+  degree 2: limit 1.2987487, largest residual 5.10e-05
+  degree 3: limit 1.2986266, largest residual 2.99e-06
+  degree 4: limit 1.2986180, largest residual 1.94e-06
+  limit 1.298618, spread 8.6e-06
+solution 4 series: 6 points D 50-519
+  degree 2: limit 1.2995511, largest residual 3.42e-04
+  degree 3: limit 1.2987592, largest residual 2.37e-05
+  degree 4: limit 1.2986301, largest residual 6.98e-07
+  limit 1.298630, spread 1.3e-04
