@@ -5,6 +5,7 @@ import DSS.NKBindNums
 import DSS.NKBindCol
 import DSS.NKBoxCover
 import DSS.NKLipT
+import DSS.NKBindBox
 
 /-!
 # `grow` (nk_point.py:167): the norms of the fields at every `(Y′, ω′, e′)` in reach (proof/A_all.md §7; #1329, leanhyp)
@@ -40,7 +41,7 @@ set_option maxHeartbeats 1600000
 
 namespace DSS.NKHypGrow
 
-open Metric Set DSS.NKBindForm DSS.NKWideOm DSS.NKLipT DSS.NKComplexCol DSS.NKCenterData DSS.NKConcrete DSS.NKColumnBound DSS.NKBoxLocal DSS.NKBoxCover DSS.NKCenters DSS.NKCheb DSS.NKReal DSS.NKBoxArith DSS.NKBindCol DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF Filter Topology
+open Metric Set DSS.NKBindBox DSS.NKWideContr DSS.NKColumnProg DSS.NKContrNumbers DSS.NKBindForm DSS.NKWideOm DSS.NKLipT DSS.NKComplexCol DSS.NKCenterData DSS.NKConcrete DSS.NKColumnBound DSS.NKBoxLocal DSS.NKBoxCover DSS.NKCenters DSS.NKCheb DSS.NKReal DSS.NKBoxArith DSS.NKBindCol DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF Filter Topology
 
 variable {ρ : ℝ} [Fact (0 < ρ)]
 
@@ -2103,5 +2104,114 @@ theorem hXAcol_of_nodes (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ
   exact hxa.trans (hnum i hi)
 
 end XAnodes
+
+section Capstone
+
+/-- `NodeBd` of every node from `NodeOK` (the replacement of `hnodesB`). -/
+theorem nodeBd_of_ok (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ) (nd : ℕ → NodeD)
+    (homegas : ∀ k < n.om.length, omegaR (cx k) = ((n.om.getD k 0 : ℚ) : ℂ))
+    (hok : ∀ i < n.N, NodeOK n cx (nd i) i) (hw1nn : ∀ i < n.N, (0 : ℝ) ≤ n.w1.getD i 0) :
+    ∀ i < n.N, ∃ E₁ : S ρ, NodeBd (Icc (n.a : ℝ) n.b) (chebPoly n.K cx n.a n.b) (ekB n i) (deB n i) (n.y1.getD i 0) (n.w1.getD i 0)
+      (n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩) E₁ := by
+  have hab' : (n.a : ℝ) < n.b := by exact_mod_cast hn.hab
+  have hη : (0 : ℝ) < n.eta := by exact_mod_cast hn.hη
+  intro i hi
+  have hh : 0 < ((n.b : ℝ) - n.a) / 2 := by linarith
+  have hgap := gapAt_pos hn.hN2 (fun j hj => rnode_strictAnti hn.hN2 hn.hN1000 hj) hi
+  have hekmem : ekB n i ∈ Icc (n.a : ℝ) n.b := by
+    have h1 := abs_le.1 (abs_rnode_le n.N i)
+    unfold ekB
+    constructor <;> nlinarith [h1.1, h1.2]
+  have hde0 : 0 ≤ deB n i := by
+    unfold deB; exact mul_nonneg hh.le (mul_nonneg hgap.le (by linarith))
+  have hsk : sOf (n.a : ℝ) n.b (ekB n i) = rnode n.N i := sOf_node hab' _
+  have hok' := hok i hi
+  dsimp only [NodeOK] at hok'
+  obtain ⟨E, ω₀, hω₀, hθ, hfix, hn1, hnx, hdE, hdEx, hWb, hZb, hPb, hEb, hres, hd1, hstep, hdx, hstepx, hcov⟩ := hok'
+  have har := hn.hrows i hi
+  dsimp only [NodeArith] at har
+  have hωsum : ω₀ = ∑ k ∈ Finset.range n.K, ((Polynomial.Chebyshev.T ℝ (k : ℤ)).eval (rnode n.N i)) * (n.om.getD k 0 : ℚ) := by
+    have h1 := omegaR_chebPoly (ρ := ρ) n.K cx n.a n.b (ekB n i)
+    rw [hsk, omegaR_apply, hθ] at h1
+    have h2 : ((∑ k ∈ Finset.range n.K, ((Polynomial.Chebyshev.T ℝ (k : ℤ)).eval (rnode n.N i)) * (n.om.getD k 0 : ℚ) : ℝ) : ℂ) =
+        ∑ k ∈ Finset.range n.K, ((Polynomial.Chebyshev.T ℝ (k : ℤ)).eval (rnode n.N i) : ℝ) • omegaR (cx k) := by
+      push_cast
+      refine Finset.sum_congr rfl fun k hk => ?_
+      rw [← Complex.coe_smul, homegas k (by rw [hn.hlen]; exact Finset.mem_range.1 hk)]
+      simp
+    exact_mod_cast h1.trans h2.symm
+  obtain ⟨hω0', hs1, hw1, hK, hε, hq0, hq1, hK0, hW0, hZ0, hP0, hE0, hρε, hqb, hbk0, hbk1, hbk⟩ := har
+  rw [← hωsum] at hw1
+  have hωpos : 0 < |ω₀| := abs_pos.2 hω₀
+  have hs0 : (0 : ℝ) ≤ (n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s := by
+    by_contra hneg
+    push Not at hneg
+    exact absurd (mul_neg_of_neg_of_pos hneg hωpos) (not_lt.2 ((hw1nn i hi).trans hw1))
+  have hbkl : ekB n i + deB n i < 1 := lt_of_le_of_lt hbk (by exact_mod_cast hbk1)
+  exact ⟨E, nodeBd_of_numbers (P := Icc (n.a : ℝ) n.b) (x₀ := chebPoly n.K cx n.a n.b) (le_trans (by exact_mod_cast hn.ha) hekmem.1) hde0
+    hbkl hω₀ hθ hn1 hfix hs0 hs1 hw1 hdE (n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩) hWb hZb hPb hEb hres⟩
+
+
+/-- **`box_certificate_nodes`**: `box_certificate` with `hnodesB`, `hflds`, `hfldsW`, `hF` and `hXAcol` replaced by numbers at the nodes (`NodeOK`, the
+column sums `xa0`, the weighted norms `ykx` of the center) and arithmetic. Kept as hypotheses: `hC`, `hnum` (for which `cnums_ellipse`, `hnum_ellipse` give the
+numbers on the ellipse, instantiated at `n` by the caller), `hnM`, `hnode`, `hnodeW`, `hnodeR`, `hW`, `hcurv`, `hEball`, and the stored center. -/
+theorem box_certificate_nodes (n : BoxNumbers) (hn : n.Check ρ) (hr0 : 0 ≤ (n.r : ℝ)) (cx : ℕ → EOdd ρ) (Mat : ℕ → Co → Co → ℂ) (E₁ : S ρ)
+    (nd : ℕ → NodeD)
+    (homegas : ∀ k < n.om.length, omegaR (cx k) = ((n.om.getD k 0 : ℚ) : ℂ))
+    (hreal : ∀ k, reflOdd (cx k) = cx k)
+    (hynorm : ∀ k < n.K, ‖yR (cx k)‖ ≤ (n.yk.getD k 0 : ℚ)) (hwnorm : ∀ k < n.K, ‖omegaR (cx k)‖ ≤ (n.wk.getD k 0 : ℚ))
+    (hMrefl : ∀ k, ∀ i ∈ blockCo n.J n.M, ∀ q ∈ blockCo n.J n.M, Mat k (reflCo i) (reflCo q) = starRingEnd ℂ (Mat k i q))
+    (hy : ∀ i < n.N, ∑ k ∈ Finset.range n.K, (n.yk.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) + n.R' ≤ n.y1.getD i 0)
+    (hw : ∀ i < n.N, ∑ k ∈ Finset.range n.K, (n.wk.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) + n.R' ≤ n.w1.getD i 0)
+    (hC : CNums n.N₀ (Ue (n.vr : ℝ) n.c n.h) (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b) E₁ n.eps1 n.fld.qt n.R')
+    (hnum : ∀ e ∈ Ue (n.vr : ℝ) n.c n.h, ∃ (Y : S ρ) (ω : ℂ),
+      chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e = (Y, ω) ∧
+      ‖cOf ρ (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.cb ∧
+      ‖Wof ρ Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.Wb ∧
+      ‖Gof ρ ω Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.Gb ∧
+      ‖Y1c e Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.y1b ∧
+      ‖Z1c e ω Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.z1b ∧
+      ‖R1c e ω Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.r1b ∧
+      ‖Bop ρ 0 ω‖ ≤ n.ell.kB / ρ ∧ ‖HopT ρ n.N₀ e‖ ≤ n.ell.gH ∧ ‖AopC ρ e ω‖ ≤ n.ell.A ∧ ‖AderC ρ e ω‖ ≤ n.ell.Ad ∧
+      ‖Bder ρ ω (Wof ρ Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e)))‖ ≤ n.ell.bW ∧
+      ‖Y‖ ≤ n.ell.Yb ∧ Alg.coef ((0 : ℕ), (1 : ℤ)) Y + Alg.coef ((0 : ℕ), (-1 : ℤ)) Y = 0)
+    (hnM : ∀ k < n.K', ∀ c ∈ blockCo n.J n.M, ∑ i ∈ blockCo n.J n.M, ‖Mat k i c‖ ≤ (n.nX.getD k 0 : ℚ))
+    (xa0 : ℕ → ℝ)
+    (hnodeXA : ∀ i < n.N, ∀ ω₀ : ℝ, (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).2 = (ω₀ : ℂ) →
+      ∀ p : Idx, some p ∈ blockCo n.J n.M →
+        ‖(1 + ((ekB n i : ℝ) : ℂ) * (2 * p.1 + 1)) / ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (ω₀ : ℂ))‖ *
+          ∑ i' ∈ blockCo n.J n.M, ‖∑ k ∈ Finset.range n.K', (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval ((rnode n.N i : ℝ) : ℂ) * Mat k i' (some p)‖ ≤ xa0 i)
+    (hnumXA : ∀ i < n.N, xa0 i * (1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ))) +
+      (∑ k ∈ Finset.range n.K', (n.nX.getD k 0 : ℝ)) * (1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ))) * deB n i +
+      (∑ k ∈ Finset.range n.K', (n.nX.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta)))) *
+        (1 / Real.sqrt (1 + (n.fld.wlow : ℝ) ^ 2) + n.ef) ≤ n.ell.XA)
+    (ykx : ℕ → ℝ) (hykx : ∀ k < n.K, Bd (uW (ρ * n.fld.x') 0) (ykx k) (yR (cx k)))
+    (hy1x : ∀ i < n.N, ∑ k ∈ Finset.range n.K, ykx k * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) ≤ (nd i).y1x)
+    (hok : ∀ i < n.N, NodeOK n cx (nd i) i) (hqn : ∀ i < n.N, NodeQ n i)
+    (hEball : ∀ e ∈ Icc (n.a : ℝ) n.b, ∀ E₀ : S ρ, E₀ = Phi ρ e (thetaX ρ ((chebPoly n.K cx n.a n.b e : EOdd ρ) : XP ρ)).2
+      (thetaX ρ ((chebPoly n.K cx n.a n.b e : EOdd ρ) : XP ρ)).1 E₀ → E₀ ∈ closedBall E₁ (n.eps1 : ℝ))
+    (hq : qB n.fld.Wn n.fld.z1 n.fld.r1 < 1) (hqx : qB n.fld.Wx n.fld.z1x n.fld.r1x < 1)
+    (hnode : ∀ (p : Idx) (hp : ¬ Even p.2), p.1 ≤ n.J + 1 → 0 < p.2 → p.2.natAbs ≤ n.M₂ → ∀ j < n.N,
+      ‖colV (XPoly n.K' (blockCo n.J n.M) Mat n.a n.b) (chebPoly n.K cx n.a n.b) (n.c + n.h * rnode n.N j) (colY p hp)‖ ≤ n.near.m * ρ ^ p.1)
+    (hnodeW : ∀ j < n.N,
+      ‖colV (XPoly n.K' (blockCo n.J n.M) Mat n.a n.b) (chebPoly n.K cx n.a n.b) (n.c + n.h * rnode n.N j) colW‖ ≤ n.omc.m)
+    (hnodeR : ∀ j < n.N, ‖XPoly n.K' (blockCo n.J n.M) Mat n.a n.b (n.c + n.h * rnode n.N j)
+      (Fodd ρ (n.c + n.h * rnode n.N j) (parityPres (n.c + n.h * rnode n.N j)) (chebPoly n.K cx n.a n.b (n.c + n.h * rnode n.N j)))‖ ≤ n.resc.m)
+    (hW : ∀ e ∈ Icc (n.a : ℝ) n.b, WideAt (XPoly n.K' (blockCo n.J n.M) Mat n.a n.b) (chebPoly n.K cx n.a n.b) (Icc (n.a : ℝ) n.b)
+      n.J n.M n.M₂ n.Zwide e)
+    (hcurv : ∀ e ∈ Icc (n.a : ℝ) n.b, ∀ x ∈ closedBall (chebPoly n.K cx n.a n.b e) (n.r : ℝ),
+      ‖XPoly n.K' (blockCo n.J n.M) Mat n.a n.b e ∘L (dFodd (fun e => parityPres e) e x -
+        dFodd (fun e => parityPres e) e (chebPoly n.K cx n.a n.b e))‖ ≤ (n.C : ℝ) * ‖x - chebPoly n.K cx n.a n.b e‖)
+    (hw1nn : ∀ i < n.N, (0 : ℝ) ≤ n.w1.getD i 0) :
+    BoxConcl ρ n cx := by
+  have hRpos : (0 : ℝ) ≤ n.R' := (lt_of_le_of_lt hr0 (by exact_mod_cast hn.hRR : (n.r : ℝ) < n.R')).le
+  have hw' : ∀ i < n.N, ∑ k ∈ Finset.range n.K, (n.wk.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) ≤ n.w1.getD i 0 :=
+    fun i hi => by linarith [hw i hi]
+  have hflds := flds_of_nodes n hn hr0 cx E₁ nd homegas hynorm hwnorm hy hw ykx hykx hy1x hok hqn hEball hq hqx
+  exact box_certificate n hn cx Mat E₁ homegas hreal hynorm hwnorm hMrefl (nodeBd_of_ok n hn cx nd homegas hok hw1nn) hy hw hC hnum hnM
+    (hXAcol_of_nodes n hn cx Mat homegas hwnorm hw' hnM xa0 hnodeXA hnumXA) hflds.1 hflds.2 hnode hnodeW hnodeR
+    (hF_of_nodes n hn hr0 cx nd homegas hynorm hwnorm hy hw ykx hykx hy1x hok hqn) hW hcurv
+
+end Capstone
 
 end DSS.NKHypGrow
