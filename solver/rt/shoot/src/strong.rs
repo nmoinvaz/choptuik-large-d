@@ -466,6 +466,7 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let mut start = read(&g.coefficients(&s.parts(np)));
     let mut x = start.clone();
     let mut seed = 1u64;
+    let gd = Galerkin::<Double, B>::new(&sh, top(o, s.m)?)?;
     let mut v: Vecs<P> = (0..w)
         .map(|_| {
             (0..n)
@@ -479,6 +480,7 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
         })
         .collect();
     let max = |c: &[f64]| c.iter().fold(0.0f64, |a, b| a.max(b.abs()));
+    let mut vd: Vecs<Double> = v.iter().map(|q| q.iter().map(|&x| P::to_dd(x)).collect()).collect();
     // the strong directions solved from x with the factors at hand: the residual then, and the steps' sizes
     let settle = |x: &mut Vec<P::Scalar>, j: &At<P>, us: &[Vec<P::Scalar>], vs: &[Vec<P::Scalar>]| -> Result<(Vec<P::Scalar>, Vec<String>), String> {
         let (mut f, mut last, mut trail) = (residual(x)?, f64::INFINITY, vec![]);
@@ -525,7 +527,10 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             let j = At::Mixed(jac.factor(&z[..2], true)?);
             let t1 = t.elapsed().as_secs_f64();
             let At::Mixed(lu) = &j else { unreachable!() };
-            let u = subspaces(&g, lu, &mut v, sweeps.saturating_sub(it));
+            // in double-double, whatever P is: they need only fit each other
+            let lift = |a: &Vecs<Double>| a.iter().map(|q| q.iter().map(|&x| P::from_dd(x)).collect()).collect::<Vecs<P>>();
+            let u = lift(&subspaces(&gd, lu, &mut vd, sweeps.saturating_sub(it)));
+            v = lift(&vd);
             if it == 0 && kick == 0.0 {
                 // off the strong directions' solution J's weak part is that of the error, so only they are solved
                 let (_, trail) = settle(&mut x, &j, &u, &v)?;
