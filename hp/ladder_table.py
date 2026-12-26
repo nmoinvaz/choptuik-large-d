@@ -45,7 +45,9 @@ from dd_parts import D_exact, D_mp, total  # noqa: E402
 TABLE = os.path.join(HERE, "data", "ladder_solutions.csv")
 NAMES = ["known", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"]
 POINTS = os.path.join(HERE, "data", "points_1326s34.csv")
-POINT_COLS = ["solution", "D", "Delta", "form", "M", "error", "constraint", "seconds", "kf", "ties", "node_change"]
+POINT_COLS = ["solution", "D", "Delta", "form", "M", "error", "constraint", "seconds", "kf", "ties", "node_change", "series", "verdict"]
+SERIES = os.path.join(HERE, "data", "series_ref_1326s34.csv")
+UNCOUNTED = ("tied tail", "no test")
 COLS = ["solution", "D", "M", "released", "Delta", "step", "A", "h3", "h13", "F", "delta_error", "ks", "utc", "file"]
 
 
@@ -129,7 +131,7 @@ def point_rows(raw):
                             error=f"{err:.1e}", constraint=f"{r['F']:.1e}", seconds=round(sum(r["stage_seconds"].values()))))
     p = os.path.join(raw, "m48", "rows.jsonl")
     out += [json.loads(line) for line in open(p)] if os.path.exists(p) else []
-    out += grid_rows(raw)
+    out += grid_verdicts(grid_rows(raw))
     return sorted(out, key=lambda r: (r["solution"], int(r["M"]), mp.mpf(r["D"])))
 
 
@@ -180,6 +182,24 @@ def grid_rows(raw):
     return [v[1] for v in best.values()]
 
 
+def grid_verdicts(rows):
+    """a row at kf 5 holds the harmonics above the fifth by quotients that are not its own: its verdict is `tied tail` and its
+    error the larger of its change and its miss from the series solver's Delta (series_ref_1326s34.csv, 7 digits). A repeat,
+    whose start was already its root, is `no test`. The rest are `own tail`"""
+    ref = {(r["solution"], mp.mpf(r["D"])): r["Delta"] for r in csv.DictReader(open(SERIES, newline=""))}
+    for r in rows:
+        r.setdefault("verdict", "")
+        if "form" not in r or not r["form"].startswith("sixth_grid"):
+            continue
+        r["verdict"] = "no test" if " repeat" in r["form"] else "tied tail" if r["kf"] == 5 else "own tail"
+        s = ref.get((r["solution"], mp.mpf(r["D"])))
+        if s:
+            r["series"] = s
+            if r["verdict"] == "tied tail":
+                r["error"] = mp.nstr(max(mp.mpf(r["error"]), abs(mp.mpf(r["Delta"]) - mp.mpf(s))), 2)
+    return rows
+
+
 def stored(sol):
     """{D: Delta} of the stored M 32 rows of a solution with the most harmonics released"""
     name, path, key = {"3": ("third", "third_solution.csv", "released"), "4": ("fourth", "ladder_high_D.csv", "kf")}[sol]
@@ -196,30 +216,39 @@ def stored(sol):
 
 
 def points_check(rows, tol, mutate):
-    """the misses of the points against their neighbors' curves, worst first; (misses, failed)"""
+    """the misses of the rows against their neighbors' curves, worst first, and whether one that counts is over tol. A row whose
+    verdict is `tied tail` or `no test` is listed and does not count: it has not been solved. The mutation moves the highest D
+    among the rows that count by 1e-4"""
     rows = [dict(r) for r in rows]
     if mutate == "shift":
-        top = max(rows, key=lambda r: mp.mpf(r["D"]))
+        top = max((r for r in rows if r.get("verdict") not in UNCOUNTED), key=lambda r: mp.mpf(r["D"]))
         top["Delta"] = mp.nstr(mp.mpf(top["Delta"]) + mp.mpf("1e-4"), 30)
     misses = []
+
+    def add(value, what, r):
+        misses.append((value, what + ("" if r.get("verdict") not in UNCOUNTED else f" ({r['verdict']}, not counted)"), r.get("verdict") not in UNCOUNTED))
+
     for sol in sorted({r["solution"] for r in rows}):
         mine = {mp.mpf(r["D"]): mp.mpf(r["Delta"]) for r in rows if r["solution"] == sol and int(r["M"]) == 32}
         pts = {**stored(sol), **mine}
         for D, d in mine.items():
             others = {k: v for k, v in pts.items() if k != D}
-            misses.append((abs(d - value(others, D, 4)), f"solution {sol} D {mp.nstr(D, 8)} M 32 against the cubic through its neighbors"))
+            misses.append((abs(d - value(others, D, 4)), f"solution {sol} D {mp.nstr(D, 8)} M 32 against the cubic through its neighbors", True))
         for r in rows:
             if r["solution"] == sol and int(r["M"]) == 48:
                 D, d = mp.mpf(r["D"]), mp.mpf(r["Delta"])
                 others = {k: v for k, v in pts.items() if k != D}
-                misses.append((abs(d - value(others, D, 4)), f"solution {sol} D {r['D']} M 48 against the cubic through its neighbors"))
+                add(abs(d - value(others, D, 4)), f"solution {sol} D {r['D']} kf {r['kf']} M 48 against the cubic through its neighbors", r)
                 if D in pts:
-                    misses.append((abs(d - pts[D]), f"solution {sol} D {r['D']} M 48 against M 32"))
+                    add(abs(d - pts[D]), f"solution {sol} D {r['D']} kf {r['kf']} M 48 against M 32", r)
+                if r.get("series"):
+                    add(abs(d - mp.mpf(r["series"])), f"solution {sol} D {r['D']} kf {r['kf']} M 48 against the series", r)
                 base = [q for q in rows if q["solution"] == sol and q["D"] == r["D"] and q["M"] == r["M"] and q.get("kf") == "5"]
                 if r.get("kf") not in ("", "5", None) and base:
-                    misses.append((abs(d - mp.mpf(base[0]["Delta"])), f"solution {sol} D {r['D']} M 48 kf {r['kf']} against kf 5"))
+                    add(abs(d - mp.mpf(base[0]["Delta"])), f"solution {sol} D {r['D']} M 48 kf {r['kf']} against kf 5", r)
     misses.sort(key=lambda m: -m[0])
-    return misses, bool(misses) and misses[0][0] > tol
+    counted = [m for m in misses if m[2]]
+    return misses, bool(counted) and counted[0][0] > tol
 
 
 def main(argv):
@@ -247,9 +276,11 @@ def main(argv):
             print(f"{len(rows)} rows to {out}")
             return 0
         misses, bad = points_check(list(csv.DictReader(open(table, newline=""))), float(o.get("tol", "1e-5")), o.get("mutate", "none"))
-        for m, what in misses[:6]:
+        counted = [m for m in misses if m[2]]
+        for m, what, _ in misses[:8]:
             print(f"  miss {mp.nstr(m, 3)}: {what}")
-        print(f"{len(misses)} checks, worst {mp.nstr(misses[0][0], 3) if misses else 'none'}: {'FAIL' if bad else 'pass'} (--tol {o.get('tol', '1e-5')})")
+        print(f"{len(misses)} checks, {len(counted)} count, worst counted {mp.nstr(counted[0][0], 3) if counted else 'none'}: "
+              f"{'FAIL' if bad else 'pass'} (--tol {o.get('tol', '1e-5')})")
         return 1 if bad else 0
     pts = load(o.get("table", TABLE))
     if o.get("mutate") == "swap":
