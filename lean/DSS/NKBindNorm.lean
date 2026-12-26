@@ -159,7 +159,7 @@ theorem XhPoly_norm_le {ϱ : ℝ} (hϱ : 1 < ϱ) {K : ℕ} (hK : 0 < K) {T : Fin
         | none => simp [coordX]
         | some r =>
           have hrp : r ≠ p := fun h => hp (h ▸ hq)
-          simp [coordX, Fin1.cf_single, Finsupp.single_apply, hrp]
+          simp [coordX, Fin1.cf_single, hrp]
       rw [XhPoly_out hK M hz, norm_uXP]
       exact le_mul_of_one_le_left (pow_pos hρ _).le (le_max_left _ _)
   · by_cases hp : none ∈ T
