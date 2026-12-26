@@ -389,7 +389,8 @@ diagonal balancing (`--tj=balance`) helps.
   and the three pairs of the two blocks differ by less than 3×10⁻¹².
 - A walk along Re λ = 1.2 gives 7.0176 at (96, 31) and 6.9964 at (100, 35): 2 and the three pairs, so nothing else of
   either block lies right of 1.2. The two radial scalings differ by 0.19 and 0.17 at the worst points. The first
-  number's distance from an integer is above the 0.01 that the whole-line walks met.
+  number's distance from an integer is above the 0.01 that the whole-line walks met. The same walk on the third's
+  (60, 31) block gives 5.0000, its mode 2 and two pairs.
 - Between −0.1 and 1.2 no walk is possible. Inverse iteration at 0.55 + 0.8i on (100, 35) reaches the mode 1, so no
   eigenvalue of that block is closer to the shift than 0.92, as far as inverse iteration tells. At 0.55 + 2.4i and
   0.55 + 4i it did not converge. The (60, 31) value 0.499 + 1.608i is not reached on (100, 35).
@@ -451,6 +452,7 @@ and `l4_part12.json.part` is a step kept by the fourth center's own run):
     python3 solver/inner_conv/mode_second.py DIR_45/center/l5.json spectrum --prec=dd --lu=block --J=108 --M=35 --tj=0.7 --no_walk --also=2.692783+2.19235j,3.253125+3.285374j,3.814531+4.39066j --inner=2 --max_lu=8 --step_tol=1e-18 --out=DIR_45/res/s5_J108_M35
     python3 solver/inner_conv/mode_second.py DIR_45/center/l5.json spectrum --prec=dd --lu=block --walk_only --line=1.5 --J=116 --M=31 --tj=0.7 --tj_count=0.85 --out=DIR_45/res/s5_J116_M31
     python3 solver/inner_conv/mode_dd.py walk
+    python3 solver/inner_conv/mode_second.py DIR/center/s3.json spectrum --prec=dd --lu=block --walk_only --line=1.2 --J=60 --M=31 --tj=0.7 --tj_count=0.85 --claim=5 --out=DIR_45/res/ctl_s3_walk
     python3 solver/inner_conv/center_ladder.py DIR_45/center/l4.json l4_J115.json --rho=1/60 --J=115 --its=3
     python3 solver/inner_conv/mode_second.py l4_J115.json spectrum --prec=dd --lu=block --J=96 --M=31 --tj=0.7 --no_walk --also=2.139273+1.126087j,2.720351+2.227643j,3.290424+3.345052j --inner=2 --max_lu=8 --step_tol=1e-18 --out=cut_J115
     python3 solver/inner_conv/center_ladder.py DIR_45/center/l4.json l4_J100.json --rho=1/60 --J=100 --its=3
