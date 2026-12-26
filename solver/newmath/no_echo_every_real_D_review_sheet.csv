@@ -1,0 +1,4 @@
+m,q_re,q_im,im_L,principal_residual,afterwards
+0.5,27.603911763867064,14.475969807048978,6.737984903524489,6.283185307179586,a later step refuses it: the root left its branch at omega = 21.9688 + 1 i
+0.2,19.701585759704873,36.70832855492369,7.2616657109847385,6.283185307179586,a later step refuses it: the root left its branch at omega = 21.9688 + 1 i
+0.05,44.06764832312007,149.06090351462845,7.448045175731422,6.283185307179586,a later step refuses it: the root left its branch at omega = 21.9688 + 1 i

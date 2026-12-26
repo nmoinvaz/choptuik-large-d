@@ -1,6 +1,8 @@
-"""Referee's certificate for notes/NO_ECHO_EVERY_REAL_D.md, written without reading no_echo_every_real_D.py.
+"""Referee's certificate for notes/NO_ECHO_EVERY_REAL_D.md, written before its author read no_echo_every_real_D.py.
 
     python3 no_echo_every_real_D_review.py --csv=no_echo_every_real_D_review.csv
+    python3 no_echo_every_real_D_review.py --lemma --csv=no_echo_every_real_D_review_lemma.csv
+    python3 no_echo_every_real_D_review.py --lemma --mutate=lemma                  (the note's 0.866; must exit 1)
     python3 no_echo_every_real_D_review.py --compare=no_echo_every_real_D.csv      (the note's balls against ours)
     python3 no_echo_every_real_D_review.py --mutate=sign | same | drop | coef      (each must exit 1)
     python3 no_echo_every_real_D_review.py --compare=no_echo_every_real_D.csv --mutate=shift    (must exit 1)
@@ -560,16 +562,76 @@ def compare(mine, theirs, note):
     sys.exit(1 if bad else 0)
 
 
+def lemma(mut, out):
+    """The constants of the note's lemma, in balls, each against the number the note states."""
+    pi = arb.pi()
+    r = arb("0.12")
+    v = (pi - 1) / (2 * pi)
+    middle = (1 - v + arb(-1).exp() + pi * v * (1 - v)) / 2       # the step 1 bound at its largest
+    a20 = arb("0.9") / 20
+    x = arb("0.98")
+    g = (-x - (1 - x).log()) / (x * x)                            # g(-0.98)
+    cd = 2 * a20 + 1 / (4 * x * x)
+    low = (1 - 2 * r * r) / (1 + r) ** 2
+    deriv = arb(10)
+    for k in range(4000):                                         # harmonic, so the least is on the circle
+        th = ball(arb(2 * k) / 4000, arb(2 * k + 2) / 4000) * pi
+        e = acb(r * th.cos(), r * th.sin())
+        d = ((1 - e) / (1 + e) ** 3).real.lower()
+        deriv = d if float(d.mid()) < float(deriv.mid()) else deriv
+    zeta = (-arb("0.5") - arb("3.28")).exp()
+    for _ in range(3):
+        zeta = (zeta - 1 - arb("3.28")).exp()
+    size = 4 * (1 - zeta) ** 2
+    sampled = 0.0                                                  # a sample, not a bound
+    for k in range(1, 20000):
+        t = k / 20000
+        sampled = max(sampled, abs((1 + t * math.log((1 - t) / t) + 1j * math.pi * t) * (1 - t) / 2))
+    rows = [("step 1, the middle bound at v = (pi-1)/(2 pi)", middle, "<=", "0.866" if mut == "lemma" else "0.867"),
+            ("step 1, |F| on z < -1, sampled", arb(sampled), "<=", "0.9"),
+            ("step 3, g(-0.98)", g, "<", "3.06"),
+            ("step 2, 3 |a| (in rationals)", 3 * Fraction("0.9") / 20, "<=", "0.135"),
+            ("step 3, 2 |a| + 1/(4 * 0.98^2)", cd, "<=", "0.351"),
+            ("barrier, Re (1+e)^-2 at least", low, ">", "0.774"),
+            ("barrier, 0.12 (0.774 - 0.351) - 0.045", r * (arb("0.774") - arb("0.351")) - arb("0.045"), ">", "0"),
+            ("one solution, min Re (1-e)/(1+e)^3", deriv, ">=", "0.555"),
+            ("past the bottom line, |zeta|", zeta, "<", "0.0141"),
+            ("past the bottom line, |a|", zeta / size, "<", "0.004"),
+            ("past the bottom line, |c|", (2 * zeta + 1) / size, "<", "0.265"),
+            ("past the bottom line, 2 * 22 pi / 42", 44 * pi / 42, ">", "3.28")]
+    ok = True
+    table = []
+    for name, val, rel, lim in rows:
+        if isinstance(val, Fraction):
+            L, shown = Fraction(lim), float(val)
+        else:
+            L, shown = arb(lim), float(val.mid())
+        good = bool({"<=": val <= L, "<": val < L, ">": val > L, ">=": val >= L}[rel])
+        ok &= good
+        print("%-46s %.7f %-2s %-6s %s" % (name, shown, rel, lim, "ok" if good else "NOT SO"))
+        table.append((name, "%.7f" % shown, rel, lim, good))
+    if out and not mut:
+        with open(out, "w", newline="") as fh:
+            w = csv.writer(fh, lineterminator="\n")
+            w.writerow(["quantity", "value", "relation", "limit", "holds"])
+            w.writerows(table)
+    print("PASS" if ok else "FAIL")
+    sys.exit(0 if ok else 1)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv")
+    ap.add_argument("--lemma", action="store_true", help="the constants of the note's lemma")
     ap.add_argument("--compare", metavar="NOTE_CSV", help="the note's CSV against --ours, and the note's table")
     ap.add_argument("--ours", default="no_echo_every_real_D_review.csv")
     ap.add_argument("--note", default="../../notes/NO_ECHO_EVERY_REAL_D.md")
-    ap.add_argument("--mutate", choices=["sign", "same", "drop", "coef", "shift"])
+    ap.add_argument("--mutate", choices=["sign", "same", "drop", "coef", "shift", "lemma"])
     ap.add_argument("--procs", type=int, default=1)
     ap.add_argument("--pieces", help="comma separated piece numbers, a partial run that proves nothing")
     a = ap.parse_args()
+    if a.lemma:
+        lemma(a.mutate, a.csv)
     if a.compare:
         ours = a.ours
         if a.mutate == "shift":                                   # our f_1 moved by 0.01 must miss the note's balls
