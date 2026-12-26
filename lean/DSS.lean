@@ -174,3 +174,16 @@ import DSS.NKColumnProg
 import DSS.NKHigh
 import DSS.NKContrNumbers
 import DSS.NKLipT
+import DSS.NKWideWeights
+import DSS.NKWideColumn
+import DSS.NKWideDelta
+import DSS.NKWideBound
+import DSS.NKWideRefl
+import DSS.NKWideContr
+import DSS.NKWideTau
+import DSS.NKWideTau2
+import DSS.NKWideTau3
+import DSS.NKWideTau4
+import DSS.NKWideTau5
+import DSS.NKWideTau6
+import DSS.NKWideB
