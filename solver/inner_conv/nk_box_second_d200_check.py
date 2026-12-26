@@ -18,6 +18,10 @@ It shares no code with nk_box_second.py or nk_box_second_wide.py.  From the inte
     nk_box_second_d200_check.py delta --parts=... [--dlo=200] [--mutate=shift]
         the stored Delta of hp/data/delta_all.csv (rows solved at the decimal of D) and data/nk_runs.csv with D >= dlo
         against 2 pi / (omega +- r_min) of the cover, omega evaluated exactly; --mutate=shift raises each Delta by 1e-8
+    nk_box_second_d200_check.py lemma1q --parts=... --at=A,A2 [--ratio=11/10] [--mutate=norm]
+        the contraction constant of Lemma 1's chain on the real interval at rho and rho', from the centre's norms (exit 1 at 1 or above)
+    nk_box_second_d200_check.py csv --csv=data/nk_box_second_wide.csv --records=DIR [--mutate=stale]
+        the three rows of the CSV against the three records of the new intervals, column by column
     nk_box_second_d200_check.py lemma10 [--mutate=left]
         |1/(1 + e1 (2p + 2))| and |1/((1 - e)(1 + e1 (2p + 2)))| at 2000 points of the circle |e - m| = R of each
         of the six discs of the three new intervals and the repeats, p up to 500, against 1; with --mutate=left the disc
@@ -279,7 +283,15 @@ def z2_again(rec, cen, k, cut):
         g = lambda dE, x: al / (1 - x / wl) * c0 * math.exp(rho * dE / 2) * (Z0 + dZf(dE, x))
         v = 2 * (g(dE, x) - al * c0 * Z0) / (x - 1e-6) ** 2
         if best is None or v < best[0]: best = (v, x)
-    return rec["adag"] * best[0], dict(y0=y0, c0=c0, Z0=Z0, E0=E0, P0=P0, wlo=wlo, x=best[1])
+    # Lemma 7 (far powers) from the same norms
+    J = rec["J"]; UPf = 1 + 1e-9
+    beta = UPf / rho; eps = bb; e1 = b1; rh = rho / (2 * (J + 3))
+    k = 1 + e1 * rho * E0
+    g = k * eps * rho * Z0 * beta * c0 * rh * y0 + e1 * rho * (P0 + 2 * E0)
+    dE = k * (y0 + eps * rho * Z0 * beta * c0) / (1 - g)
+    dc = c0 * rh * dE; dZ = beta * (dc * y0 + c0)
+    zj = (1 / (2 * J + 3) + eps) * (dc * Z0 + c0 * dZ) * UPf
+    return rec["adag"] * best[0], dict(y0=y0, c0=c0, Z0=Z0, E0=E0, P0=P0, wlo=wlo, x=best[1], zj=zj)
 
 
 def rec_w(cen, a, b, kd):
@@ -287,6 +299,45 @@ def rec_w(cen, a, b, kd):
     wide = cen["bmax"] - cen["amin"]; n = len(cen["w"])
     s0 = (a + b - 2 * cen["amin"]) / wide - 1; sig = (b - a) / wide
     return [float(sum(Fraction(cen["w"][k]) * math.comb(k, j) * s0 ** (k - j) * sig ** j for k in range(j, n))) for j in range(kd + 1)]
+
+
+def lemma1q(args):
+    """the contraction constant of Lemma 1's chain on the real interval at rho and at rho' = ratio rho, from the centre's norms:
+    q = d [(1 + e1 r |E|) exp(r |E| / 2) e r |Z| beta |Y| r |c| / 2 + e1 r (|P| + 2 |E|)], r the radius, beta = 1/r, d = 1, e the upper end"""
+    parts = [p.split(":") for p in args.parts.split(",")]
+    sel = [Fraction(x) for x in args.at.split(",")]
+    ratio = Fraction(args.ratio)
+    for centre, folder, cut in parts:
+        cen = None
+        for k in range(int(cut)):
+            p = os.path.join(folder, f"interval_{k}_of_{cut}.json")
+            if not os.path.exists(p): continue
+            r = json.load(open(p))
+            if Fraction(r["a"]) not in sel: continue
+            if cen is None: cen = load_centre(centre, ("Y", "c", "E", "Z"))
+            a, b = Fraction(r["a"]), Fraction(r["b"]); kd = r["KDEG"]
+            F = {nm: shifted_float(cen, nm, a, b, kd) for nm in ("Y", "c", "E", "Z")}
+            m, h = float((a + b) / 2), float((b - a) / 2)
+            from scipy.signal import fftconvolve
+            Y2 = fftconvolve(F["Y"], F["Y"]); Zs = fftconvolve(F["Z"], F["Z"])
+            Zp = np.zeros_like(Zs); Zp[:, 1:, :] = Zs[:, :-1, :]
+            rho0 = float(RHO)
+            Pn = np.zeros((Zs.shape[0] + 1,) + Zs.shape[1:], complex)
+            Pn[:Y2.shape[0], :Y2.shape[1], :Y2.shape[2]] += Y2 / 2
+            Pn[:Zs.shape[0]] += m * rho0 * Zp / 2; Pn[1:Zs.shape[0] + 1] += h * rho0 * Zp / 2
+            out = []
+            for sc in (1.0, float(ratio)):
+                w = sc ** np.arange(F["Y"].shape[1])[None, :, None]
+                wP = sc ** np.arange(Pn.shape[1])[None, :, None]
+                nm = lambda x, ww: float((np.abs(x) * ww).sum())
+                y, c, E, Z = (nm(F[n], w) for n in ("Y", "c", "E", "Z")); P = nm(Pn, wP)
+                rr = rho0 * sc; eps = float(b) * (1 + 1e-12); e1 = eps / (1 - eps)
+                q = (1 + e1 * rr * E) * math.exp(rr * E / 2) * eps * rr * Z * (1 / rr) * y * rr / 2 * c + e1 * rr * (P + 2 * E)
+                out.append(q)
+            say(f"[{r['a']}, {r['b']}] e_max {float(b):.6f}: contraction constant of Lemma 1 at rho {out[0]:.3f}, at rho' = {float(ratio)} rho {out[1]:.3f}")
+            if args.mutate == "norm": out[1] *= 2
+            if out[1] >= 1 or out[0] >= 1: return 1
+    return 0
 
 
 def z2(args):
@@ -305,6 +356,9 @@ def z2(args):
             if args.mutate == "norm": z *= 0.9
             rel = z / r["Z2"] - 1
             good = z <= r["Z2"] * (1 + 1e-6) and abs(rel) < 1e-4
+            zjrel = info["zj"] / r["Z_far_j"] - 1
+            good = good and abs(zjrel) < 1e-4 and info["zj"] <= r["Z_far_j"] * (1 + 1e-6)
+            say(f"   Lemma 7 again: Z_far_j of the record {r['Z_far_j']:.6f}, again {info['zj']:.6f} (ratio - 1 = {zjrel:+.1e})")
             ok &= good
             say(f"[{r['a']}, {r['b']}]: Z2 of the record {r['Z2']:.6e}, again {z:.6e} (ratio - 1 = {rel:+.2e}); Cauchy radius {info['x']}; "
                 f"norms y {info['y0']:.4f} c {info['c0']:.4f} Z {info['Z0']:.4f} E {info['E0']:.5f} P {info['P0']:.5f}; wlo {info['wlo']:.6f}")
@@ -366,6 +420,35 @@ def delta(args):
     return 0 if ok and n else 1
 
 
+def csv_rows(args):
+    """data/nk_box_second_wide.csv against the three records of --records (a folder): every column that a record holds"""
+    import csv
+    rows = list(csv.DictReader(open(args.csv, newline="")))
+    ok = True
+    recs = {}
+    for k in range(3):
+        r = json.load(open(os.path.join(args.records, f"interval_{k}_of_3.json")))
+        recs[r["a"]] = r
+    if len(rows) != 3 or set(r["e_lo"] for r in rows) != set(recs): say("the rows are not the three intervals"); ok = False
+    for row in rows:
+        r = recs.get(row["e_lo"])
+        if r is None: continue
+        a, b = Fraction(r["a"]), Fraction(r["b"])
+        want = dict(e_hi=r["b"], D_lo=str(2 + 1 / b), D_hi=str(2 + 1 / a), Delta_at_e_lo=r["Delta_a"], Delta_at_e_hi=r["Delta_b"],
+                    rho=r["rho"], rhop=r["rhop"], rdisc=r["rdisc"], centre_sha256=r["centre_sha256"], program_sha256=r["code_sha256"])
+        for k in ("Z", "Y0", "Z2", "r_min", "r_max"):
+            rk = {"r_min": "rmin", "r_max": "rmax"}.get(k, k)
+            if args.mutate == "stale" and k == "Z": r = dict(r, Z=r["Z"] * 1.0001)
+            if float(row[k]) != r[rk]: say(f"[{r['a']}] {k}: CSV {row[k]} record {r[rk]!r}"); ok = False
+        for k in ("J", "M", "nu1", "L", "Jw", "JC", "MC", "PD"):
+            if int(row[k]) != r[{"nu1": "nu1"}.get(k, k)]: say(f"[{r['a']}] {k}: CSV {row[k]} record {r[k]}"); ok = False
+        for k, v in want.items():
+            if str(row[k]) != str(v) and not (k.startswith("D_") and Fraction(row[k]) == Fraction(v)):
+                say(f"[{r['a']}] {k}: CSV {row[k]} record {v}"); ok = False
+    say("the CSV agrees with the records" if ok else "the CSV DIFFERS from the records")
+    return 0 if ok else 1
+
+
 def lemma10(args):
     """the two multipliers on the circle |e - m| = R, for the six discs; the three new intervals and the repeats"""
     discs = [(Fraction(21, 5000) + Fraction(3329, 742500)) / 2, (Fraction(3329, 742500) + Fraction(7079, 1485000)) / 2,
@@ -391,14 +474,14 @@ def lemma10(args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=["cover", "lemma10", "z2", "delta"])
-    ap.add_argument("--dlo", type=float, default=200.0); ap.add_argument("--verbose", action="store_true")
+    ap.add_argument("cmd", choices=["cover", "lemma10", "z2", "delta", "csv", "lemma1q"])
+    ap.add_argument("--csv"); ap.add_argument("--ratio", default="11/10"); ap.add_argument("--records"); ap.add_argument("--dlo", type=float, default=200.0); ap.add_argument("--verbose", action="store_true")
     ap.add_argument("--at", help="z2: the lower ends of the intervals to repeat, a, comma separated")
     ap.add_argument("--parts"); ap.add_argument("--n", type=int, default=52); ap.add_argument("--cover")
-    ap.add_argument("--mutate", choices=["gap", "Z", "join", "endpoint", "disc", "left", "norm", "shift"])
+    ap.add_argument("--mutate", choices=["gap", "Z", "join", "endpoint", "disc", "left", "norm", "shift", "stale"])
     args = ap.parse_args()
     if not __debug__: raise SystemExit("run without -O")
-    return {"cover": cover, "lemma10": lemma10, "z2": z2, "delta": delta}[args.cmd](args)
+    return {"cover": cover, "lemma10": lemma10, "z2": z2, "delta": delta, "csv": csv_rows, "lemma1q": lemma1q}[args.cmd](args)
 
 
 if __name__ == "__main__":

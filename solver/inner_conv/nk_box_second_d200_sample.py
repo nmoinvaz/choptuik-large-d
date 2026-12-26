@@ -17,6 +17,8 @@ block's columns formed in chunks of harmonics, so that the memory stays under 1.
         the block rows of 20 columns in t (the 20 columns of sample) against (1 + Lebesgue) tau of the record
     nk_box_second_d200_sample.py fielderr --centre=FILE --record=FILE [--t=-1,0.37,1]     the true slaved fields at t against the stored
         polynomials, in the norms of the record's eps_low and eps_all (Lemma 1's enclosure, tested at points)
+    nk_box_second_d200_sample.py scan --centre=FILE --record=FILE --e=P/Q --cache=DIR      all near columns, far powers and far harmonics
+        at one e against Z_near, Z_far_j and Z_far_mu of the record (the same inverse as sample)
     nk_box_second_d200_sample.py lebesgue --n=9                          the program's bound of the Lebesgue constant of
         n Chebyshev nodes against a grid of 2 million points and the exact maximum by Newton on the pieces
     nk_box_second_d200_sample.py selftest                                 the chunked block against the unchunked one
@@ -306,6 +308,92 @@ def fielderr(args):
     return 0 if ok else 1
 
 
+def scan(args):
+    """every near column (powers q <= J + 1, harmonics nu <= nu1 and omega), the far powers q = J + 2 .. J + 40 at nu <= 23 and
+    the far harmonics nu = 93 .. 129 at q <= J + 1, at one exact e: ||(1 - A DF) h|| for each, against the record's Z_near,
+    Z_far_j and Z_far_mu, and the six largest near columns against the record's near_top"""
+    lc.ctx.prec = 200
+    cen = lc.load_centre(args.centre)
+    rec = json.load(open(args.record))
+    a, b = Fraction(rec["a"]), Fraction(rec["b"]); m, h = (a + b) / 2, (b - a) / 2
+    J, M, K, PA, KD = rec["J"], rec["M"], args.K, rec["PA"], rec["KDEG"]
+    e = Fraction(args.e); t = (e - m) / h
+    nodes_a = lc.cheb_nodes(PA + 1)
+    assert -1 <= t <= 1 and all(abs(float(t) - x) > 1e-3 for x in nodes_a + lc.cheb_nodes(rec["PD"] + 1))
+    blk = lc.Block(J, M)
+    L = lc.lagrange(nodes_a, float(t))
+    Ainv = np.zeros((blk.n, blk.n), complex)
+    for j in range(PA + 1):
+        inv, _ = node_inverse(cen, rec, j, args.cache, K, args.chunk, None)
+        Ainv += L[j] * np.asarray(inv); del inv
+    if args.mutate == "noinv": Ainv = np.eye(blk.n, dtype=complex)
+    Pmax = args.pmax
+    e_, win, Yr, w, fx = lc.one_point(cen, a, b, t, KD, J, M, K, Pmax, None)
+    wf = float(Fraction(w, 1 << lc.B))
+    Fs = lc.Fl(fx, Yr, win, Pmax)
+    sel = np.searchsorted(win.mo, blk.mu)
+    say(f"e = {float(e):.10e}, t = {float(t):+.6f}, J = {J}: scanning")
+    classes = {"near": [], "far_j": [], "far_mu": []}
+
+    def batch(cols, withw, kind):
+        """cols sorted by q; returns (kind, col, norm) for each, omega first when withw"""
+        store = {}
+        lc.dPhi(Fs, e_, wf, cols, Pmax - 1, win, withw, lambda p, o: store.__setitem__(p, o.copy()))
+        off = 1 if withw else 0; nc = len(cols) + off
+        U = np.zeros((blk.n, nc), complex); H = np.zeros((blk.n, nc), complex); tail = np.zeros(nc)
+        for p in range(Pmax):
+            if p not in store: continue
+            o = store[p]; k = o.shape[0]
+            if p <= J:
+                U[p * blk.nm:(p + 1) * blk.nm, :k] = o[:, sel].T
+                mask = np.ones(o.shape[1], bool); mask[sel] = False
+                tail[:k] += np.abs(o[:, mask]).sum(axis=1)
+            else:
+                tail[:k] += np.abs(o).sum(axis=1)
+        if withw: H[blk.ny, 0] = 1.0
+        for i, (q, nu) in enumerate(cols):
+            if q <= J and nu <= M: H[blk.idx(q, nu), i + off] = 1.0
+        # P DF h = H - U (with the time-shift row of column (0, 1) and none for omega)
+        PDF = H - U
+        if withw: PDF[blk.ny, 0] = 0.0
+        for i, (q, nu) in enumerate(cols):
+            if q == 0 and nu == 1: PDF[blk.ny, i + off] += 1.0
+        V = H - Ainv @ PDF
+        norms = np.abs(V).sum(axis=0) + tail
+        out = [(kind, "omega" if (withw and i == 0) else cols[i - off], float(norms[i])) for i in range(nc)]
+        return out
+
+    nus_all = list(range(1, rec["nu1"] + 1, 2))
+    for ci in range(0, len(nus_all), args.chunk):
+        nus = nus_all[ci:ci + args.chunk]
+        cols = [(q, nu) for q in range(J + 2) for nu in nus]
+        classes["near"] += batch(cols, ci == 0, "near")
+        say(f"  near columns, harmonics {nus[0]}..{nus[-1]} done")
+    cols = [(q, nu) for q in range(J + 2, J + 41) for nu in range(1, 24, 2)]
+    classes["far_j"] += batch(cols, False, "far_j")
+    nus_far = list(range(rec["nu1"] + 2, 130, 2))
+    for ci in range(0, len(nus_far), 6):
+        nus = nus_far[ci:ci + 6]
+        classes["far_mu"] += batch([(q, nu) for q in range(J + 2) for nu in nus], False, "far_mu")
+    bound = dict(near=rec["Z_near"], far_j=rec["Z_far_j"], far_mu=rec["Z_far_mu"])
+    ok = True; res = {}
+    for k, rows in classes.items():
+        top = max(rows, key=lambda r: r[2])
+        ratio = top[2] / bound[k]
+        res[k] = dict(columns=len(rows), largest=top[2], at=str(top[1]), bound=bound[k], ratio=ratio)
+        say(f"  {k:7s}: {len(rows)} columns, largest {top[2]:.5f} at {top[1]}, bound {bound[k]:.5f}, ratio {ratio:.4f}")
+        ok &= ratio <= 1
+    near = sorted(classes["near"], key=lambda r: -r[2])[:6]
+    tops = {tuple(x["at"]): x["Z"] for x in rec["near_top"]}
+    for kind, col, nrm in near:
+        bd = tops.get(tuple(col) if col != "omega" else None, rec["Z_near"])
+        say(f"  largest near columns: {str(col):10s} {nrm:.5f} (the record's bound {bd:.5f}{'' if tuple(col) in tops else ', its largest'})")
+        ok &= nrm <= bd
+    if args.out: json.dump(dict(e=str(e), t=float(t), classes=res, ok=bool(ok)), open(args.out, "w"), indent=1)
+    say("OK: every column is below the record's bound" if ok else "FAILS: a column is above the record's bound")
+    return 0 if ok else 1
+
+
 def node(args):
     lc.ctx.prec = 200
     cen = lc.load_centre(args.centre)
@@ -373,7 +461,7 @@ def selftest(args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=["sample", "node", "lebesgue", "selftest", "interp", "fielderr"])
+    ap.add_argument("cmd", choices=["sample", "node", "lebesgue", "selftest", "interp", "fielderr", "scan"])
     ap.add_argument("--t", default="-1,0.37,1", help="interp: the values of t")
     ap.add_argument("--centre"); ap.add_argument("--record"); ap.add_argument("--e"); ap.add_argument("--cache")
     ap.add_argument("--K", type=int, default=151); ap.add_argument("--pmax", type=int, default=140)
@@ -382,7 +470,7 @@ def main():
     ap.add_argument("--mutate", choices=["noinv", "stale", "drope", "drop"])
     args = ap.parse_args()
     if not __debug__: raise SystemExit("run without -O")
-    return {"sample": sample, "node": node, "lebesgue": lebesgue, "selftest": selftest, "interp": interp, "fielderr": fielderr}[args.cmd](args)
+    return {"sample": sample, "node": node, "lebesgue": lebesgue, "selftest": selftest, "interp": interp, "fielderr": fielderr, "scan": scan}[args.cmd](args)
 
 
 if __name__ == "__main__":
