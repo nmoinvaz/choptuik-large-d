@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 670 result · 93 negative · 118 correction · 8 retraction · 62 superseded
+60 discovery · 672 result · 93 negative · 118 correction · 8 retraction · 62 superseded
 
 ## Discovery
 
@@ -73,6 +73,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1096"></a>F1096 | 2026-12-26 | At D = infinity every spherical mode of an echoing solution, rate L, is a mode of a test field on it with rate L - 2, except L = 1, 2, and gravitational waves have the rates L - 2 - l. Reason: the derivative of a heat solution along the curve perturbs the curve. So the counts need one linear equation on a fixed background. Solution 2's pair agrees to 1.3e-8. | proved | stability mode count | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) [#1330](https://github.com/nmoinvaz/choptuik-large-d/issues/1330) |
+| <a id="f1095"></a>F1095 | 2026-12-26 | Gravitational waves (tensor type, angular number l >= 2) on the echoing solution decay in every case computed: solution 1 at D = infinity, 10000, 2002, 1114, 500, 200, l up to 20: rightmost rate -l to within 5e-4. The wave is a massless test field on the fixed background (checked with sympy for l = 2, D = 5). Solution 2 at D = infinity, l = 2: -1.793. | numerical evidence | stability mode count | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1094"></a>F1094 | 2026-12-26 | The last input of Theorem 1 of the echo-free solutions about the plane curve is proved in Lean: the center's constant C(N) is continuous between whole N and has the pole -R_K/2 at each whole K. So for 3 < D < 6 there is, in every (k, k + 1) from some k on, an N whose center curve is smooth at the cone. The lift to the fields is still by hand (rows 85 to 87). | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1093"></a>F1093 | 2026-12-26 | The second program, in its final version, solves echoing solutions 1 to 10 at D = infinity again, 1 to 7 in one run. Its periods differ from the table's by at most 4e-22 for the first three, 1e-12 for 4 to 7 and 7e-10 for 8 to 10 (notes/SECOND_PROGRAM.md). Solution 11 is not closed: its powers fall too slowly for the sizes reached. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1092"></a>F1092 | 2026-12-26 | At D = infinity the fifth echoing solution has nine growing modes besides the two shifts: 2, 2.1184 +- 1.1100i, 2.6928 +- 2.1924i, 3.2531 +- 3.2854i and 3.8145 +- 4.3907i. Two programs that share no code count 11 eigenvalues with Re >= -0.1, and the fourth's 9 is counted again. Solutions 1 to 5 have 1, 3, 5, 7, 9: a pattern, not a proof. | numerical evidence | stability mode count | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
