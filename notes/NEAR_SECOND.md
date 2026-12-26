@@ -132,9 +132,9 @@ to my questions, not the papers in full.
 ## 7. The control on solution 1, run
 
 `solver/matter/near_start.py` starts `ell_collapse_dd.py` from solution 1's stored state at D = 20.043653, N cells
-across L₀ (table `solver/matter/data/near_start_control.csv`, runs in raw folder `I1331-control-win2`). **The period is
-met; the growth rate is not established to 1%.** `check` holds the bars that are met and `check --part=rate` exits 1.
-*Numerical evidence.*
+across L₀ (table `solver/matter/data/near_start_control.csv`, runs in `I1331-control-win2` of choptuik-large-d-raw2).
+**The period is met; the growth rate is not established to 1%.** `check` holds the bars that are met and
+`check --part=rate` exits 1. *Numerical evidence.*
 
 - **The arrays' end decides the run.** With the end on the whole grid or on the ingoing light ray, its errors grow and
   the run fails by t = 0.65, so §4's smooth cut does not work on a fixed grid here. The end used moves faster than

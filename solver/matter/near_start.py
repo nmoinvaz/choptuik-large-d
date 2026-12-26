@@ -521,7 +521,7 @@ def constraints():
     if MUTATE == "half":
         s0[2:6] *= 2
     got = {}
-    ec.evolve_data(r, s0, nd, [], on_stop=lambda k, t, s, a, alpha: got.update(v=constraint_errors(np, meta, init, a, alpha)))
+    ec.evolve_data(r, s0, nd, [], on_stop=lambda k, t, s, a, alpha, ray: got.update(v=constraint_errors(np, meta, init, a, alpha)))
     da, dc = got["v"]
     ok = da < 1e-5 and dc < 1e-4
     print(json.dumps(dict(cells=meta["cells"], cut=meta["cut"], mutate=MUTATE, max_da=da, max_dc=dc, passed=ok)))
