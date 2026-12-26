@@ -136,3 +136,56 @@ PENDING_PAIRS
 
 `check_ladder_f64.py` compares both ways from one start. `--mutate=accept` lets a float64 step end the run, `--mutate=product`
 leaves one product out of the parts. Both exit 1.
+
+## 5. The list
+
+PENDING_LIST
+
+## 6. What should not move
+
+* **`nk_point.py`, `nk_box.py`, `mode_box.py`: the products.** Their rounding constants count the operations of these loops, and a
+  sample is sealed with the hash of the program. A crate's product would need a new error count and all samples again.
+* **`la.py`.** Its double-double path is multidouble's already. The FLINT path gives the same bits on every machine.
+* **`ddnp.py`, `ellrs`, `series_second.py`, the `review_*` programs.** They are second implementations. Taking the crate would
+  make them share what they check.
+* **`amp_flint_par.py`, `conv_exact` and the other arb programs.** They need balls. The crates have none.
+* **`src/`, `octo_corrector.py`, `reseed.py`, `solver/matter`.** Nothing ahead runs them.
+* **The equations** (`eqs.rs`, `rhs.rs`, `hp/src/form_s.rs`, `model.rs`). The crates are free of the physics, and should stay so.
+
+## 7. hp's move to the current releases
+
+From multidouble 10.5.1, multishoot 10.2.2 and multisolver 0.9.3 to 10.6.0, 14.0.0 and 0.11.0.
+
+*Cost.* A copy of `hp` and `hp/modecount_cx` with only the version lines changed passes `cargo check --all-targets` with no error
+and no change of source (mm5 `logs/hpbump.log`). What is left is the bit check in CI, `hp_bits.yml`: the last three version
+changes took 2 h 13 min to 2 h 29 min there. By hand it is about half an hour.
+
+*What it brings.*
+
+| release | change | use to `hp` |
+|---|---|---|
+| multishoot 11 | an error fixed in implicit crossings | none: `hp` has fixed nodes |
+| multishoot 12 | `series_lus_f64`, `PeriodicLu::factor_f64`, staircase factors in lanes | float64 factors of the series solves, for a low-D run |
+| multishoot 13 | scaling of a table, `Branch::Auto` for implicit crossings | none |
+| multisolver 0.10 | `walk`, a continuation with a step control | could replace the loops of `scan_hp.py`'s walks |
+| multisolver 0.11 | `NewtonReport.theta_full`; small refused steps are halved | a damped run can take another path to the same solution |
+| multidouble 10.6 | `ser::Ser` | none |
+
+*When.* `hp` has no run ahead, so today it saves 0 h. Take it with the next run of `hp`, in the same change as the run's M.
+The one risk is multisolver 0.11's rule for refused steps, which bit checks at a converged state do not see.
+
+## 8. Speedups tried before, and why they stopped
+
+| what | where | outcome |
+|---|---|---|
+| a series one order at a time, `JetSession` | #914 | in use, about a third of the cost at D 253 |
+| two tangents an evaluation in octo-double | #921 | in use |
+| four and eight tangents, columns in flight | #1119 | options; −19.9 % for four in quad-double |
+| fast middle terms of the series | #1034 | merged; a series step 280 s → 158 s |
+| fast series product | #1060 | not planned: the chain to D 400 that wanted it is superseded |
+| chain route's speedup | #1032 | not planned, for the same reason |
+| lane vectors in the recursion | #998 | merged |
+| joint release solve | #1222 | stays on a branch |
+| faster kernels in the crates | #1301 | three merged (−7.3 % to −13.0 %); #1285 was not, −17.2 % on arm64 but +2.6 % on x86 |
+| moves of `hp`'s solvers into the crates | #523, #1143, #1145, #1238, #1239 | done |
+| smaller C in lemma 2, `Point.curvature` | `wip/i361-curvature` 1dde7ce1c | 2 (S(t) − S(0) − t S′(0))/(t − r)² in place of 4 S(t)/(t − r)²: C falls 6.7 times on solution 2's sample; no column changes |
