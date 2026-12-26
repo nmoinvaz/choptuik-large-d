@@ -10,9 +10,11 @@ box: every node is nk_box.py's own Box.sample, with the columns of 1 - X'F' left
 norms n, k, q, TE and tE are formed by the run's code. POLYDIR holds poly.json and, when the run's inverse is stored, X.npy; SAMPLEDIR holds the run's
 s<N>_<i>.npz. own, R, tV, tF, high, wide, n and the ellipse's B are copied from the samples; q, k, TE and tE are not stored there and are the recomputed ones.
 Controls, at every node: n, w0 and e equal the stored ones bit for bit. With X.npy also XA, R, tV, tF (tV and tF are formed from TE, tE, q and k) and B.
-Without X.npy, with the stored XA: tF without its rounding term (20 K 2.3e-16 |X'| |inblock|) is at most the stored tF and within 1e-8 of it, which tests tE; and
-tV with the |X'| that the stored tF leaves for its rounding term is within 1e-5 of the stored tV. Exit 1 if a control fails, and no file is written.
---code=DIR: the samples' seal from the programs in DIR, poly.json and X.npy. --keep=DIR: each node's row is kept there and a later run of the same script reads it.
+Without X.npy the rounding terms of tV and tF, 20 K 2.3e-16 |X'| (2 + |op|) and the same times |inblock|, cannot be formed, but |X'| is one number for the
+whole box: it is taken from the node where the rounding term is the largest share of the stored tF, and then, with the stored XA, tF and tV of every node must be the
+stored ones within 1e-11 + 2e-15/(that share). With X.npy the same figures are printed beside the true |X'|. Exit 1 if a control fails, and no file is written.
+--code=DIR: the samples' seal from the programs in DIR, poly.json and X.npy. --keep=DIR: each node's row is kept there and a later run with the same node
+code reads it.
 --mutate=rho runs another weight and --mutate=te moves the recomputed tail term of tF by 1e-6; both must exit 1.
 Time: nk_fixed.py's norm of a field is kept on the field and its integers are converted with map; the controls show that the bits are the run's.
 check: every number of nk_box_numbers<n>.json that is in a sample is at least the sample's (all are upper bounds); q against the stored n; k, TE and tE against
@@ -26,6 +28,7 @@ Folders: poly.json of boxes 1 and 2 is I361-modebox-mm5/first/poly_box1.json.xz 
 I361-box4-win2/box4_join_inputs.tar.xz, CENTER.json is I361-modes/infinity/CENTER.json. The samples of boxes 1 to 3 and box 3's poly.json and X.npy are in
 the run folders on macmini-m5-pro."""
 import hashlib
+import inspect
 import json
 import os
 import sys
@@ -163,7 +166,7 @@ def ellipses(stored, B, N):
 
 def node_row(s, n, i, v, hasx, tag, mutate):
     """sample's numbers at node i against the stored sample v: the row for the json and what the controls found"""
-    N, K = BOXES[n]["N"], BOXES[n]["K"]
+    N = BOXES[n]["N"]
     CAUGHT.clear()
     ctx.prec = PREC
     s.sample(N, i)
@@ -177,18 +180,29 @@ def node_row(s, n, i, v, hasx, tag, mutate):
     main_v = 1.01 * XA * (c["rf"] * f["G"] * c["dd"] / 2 + dG * c["rf"] * c["d0"] / 2 + c["dc"] * (f["W"] * c["d0"] / 2 + c["src"])
                           + f["c"] * (c["dW"] * c["d0"] / 2 + f["W"] * c["dd"] / 2 + c["ds"]) + dG * c["k"] / o["w0"])
     main_f = 1.01 * XA * dG
-    block = up(sum((abs(z) for z in c["p"].inblock()), arb(0)))
-    nX = (float(v["tF"]) - main_f) / (20 * K * 2.3e-16 * block)
-    gap_f = 1 - main_f / float(v["tF"])
-    pred = (main_v + 20 * K * 2.3e-16 * nX * (2 + c["far"].op)) / float(v["tV"]) - 1
-    if not hasx or mutate == "te":
-        if not 0 <= gap_f <= 1e-8: bad.append(f"node {i}: tF without its rounding term is {gap_f:.2e} of tF below the stored tF")
-        if not abs(pred) <= 1e-5: bad.append(f"node {i}: tV formed with the |X'| of tF differs from the stored tV by {pred:.2e} of it")
+    parts = dict(main_v=float(main_v), main_f=float(main_f), tV=float(v["tV"]), tF=float(v["tF"]), op=float(c["far"].op),
+                 block=up(sum((abs(z) for z in c["p"].inblock()), arb(0))), nX=float(s.nX.sum()) if hasx else None)
     n_ = dict(zip(NAMES, map(float, v["n"])))
     if float(c["q"]) != n_["Z1"] * n_["W"] / 2 + n_["R1"]: bad.append(f"node {i}: q is not the q of the stored norms")
     row = dict(i=i, **{k: exact(v[k]) for k in STORED}, **{k: exact(c[k]) for k in ("q", "k", "TE", "tE")}, n={k: exact(x) for k, x in n_.items()})
-    return dict(row=row, bad=bad, n=float(np.abs(res["n"] / v["n"] - 1).max()), gap_f=float(gap_f), pred=float(abs(pred)),
+    return dict(row=row, bad=bad, n=float(np.abs(res["n"] / v["n"] - 1).max()), parts=parts,
                 said=f"q {c['q']:.4f}, k {c['k']:.6f}, TE {c['TE']:.2e}, tE {c['tE']:.2e}")
+
+
+def rounding(done, K):
+    """|X'| from the node whose stored tF has the largest rounding term, and how far tF and tV of every node then are from the stored ones"""
+    c = 20 * K * 2.3e-16
+    parts = [d["parts"] for d in done]
+    share = lambda v: 1 - v["main_f"] / v["tF"]
+    star = max(parts, key=share)
+    nX = (star["tF"] - star["main_f"]) / (c * star["block"])
+    off_f = max(abs((v["main_f"] + c * nX * v["block"]) / v["tF"] - 1) for v in parts)
+    off_v = max(abs((v["main_v"] + c * nX * (2 + v["op"])) / v["tV"] - 1) for v in parts)
+    tol = 1e-11 + 2e-15 / share(star) if share(star) > 0 else 0.0
+    lines = (f"rounding term: share of the stored tF {min(map(share, parts)):.2e} to {share(star):.2e}, |X'| {nX:.10e}; tF of every node within {off_f:.2e}, "
+             f"tV within {off_v:.2e}, tolerance {tol:.2e}")
+    if parts[0]["nX"] is not None: lines += f"; |X'| over the true one minus 1: {nX / parts[0]['nX'] - 1:.2e}"
+    return lines, nX > 0 and off_f <= tol and off_v <= tol
 
 
 def box(n, poly, samples, out):
@@ -199,18 +213,20 @@ def box(n, poly, samples, out):
     N, hasx = b["N"], HERE["X"]
     nodes = [int(v) for v in OPT["nodes"].split(",")] if "nodes" in OPT else list(range(N))
     nk_point.Point.bounds = bounds
-    if not hasx: nk_box.Box.ellipse = lambda *a: (np.nan, np.nan)
+    if not hasx:
+        nk_box.Box.ellipse = lambda *a: (np.nan, np.nan)
+        nk_box.Box.tag = lambda b: [str(v) for v in (b.a, b.b, b.K, b.J, b.M, b.fr)] + ["no X.npy"]           # the run's seal hashes X.npy
     tag = [str(s.a), str(s.b), str(s.K), str(s.J), str(s.M), "41/1024"]
     stored = [dict(np.load(f"{samples}/s{N}_{i}.npz")) for i in range(N)]
-    with open(__file__, "rb") as g: me = hashlib.sha256(g.read()).hexdigest()[:16]
+    me = hashlib.sha256((repr(BOXES[n]) + "".join(inspect.getsource(v) for v in (moduli, norm, Columnless, bounds, Numpy, box_of, node_row))).encode()).hexdigest()[:16]
     keep = OPT.get("keep") if not mutate else None
     done = []
-    print(f"box {n}: {len(nodes)} of {N} nodes, X.npy {'used' if hasx else 'not stored'}, script {me}", flush=True)
+    print(f"box {n}: {len(nodes)} of {N} nodes, X.npy {'used' if hasx else 'not stored'}, node code {me}", flush=True)
     for i in nodes:
         t1, c1, path = time.time(), time.process_time(), keep and f"{keep}/box{n}_{i}.json"
         d = json.load(open(path)) if path and os.path.exists(path) else None
-        if d is None or d["script"] != me or d["bad"]:
-            d = dict(node_row(s, n, i, stored[i], hasx, tag, mutate), script=me)
+        if d is None or d.get("code") != me or d["bad"]:
+            d = dict(node_row(s, n, i, stored[i], hasx, tag, mutate), code=me)
             d.update(wall=time.time() - t1, cpu=time.process_time() - c1)
             if path:
                 with open(path + ".part", "w") as g: json.dump(d, g)
@@ -230,8 +246,9 @@ def box(n, poly, samples, out):
         print(f"join of the stored samples: Z {Z} (record {rec['Z']}), R {R} (record {rec['R']}); ellipses Z {ell['Z']['rho']}, {ell['Z']['d']}; R {ell['R']['rho']}, {ell['R']['d']}")
         if (Z, R) != (rec["Z"], rec["R"]): bad.append("Z or R of the stored samples is not the record's")
     print(f"largest difference from the stored norms {max(d['n'] for d in done):.1e} (relative)")
-    print(f"tF without its rounding term below the stored tF by {min(d['gap_f'] for d in done):.2e} to {max(d['gap_f'] for d in done):.2e} of it; "
-          f"tV formed with the |X'| of tF within {max(d['pred'] for d in done):.2e} of the stored tV")
+    said, holds = rounding(done, s.K)
+    print(said)
+    if not holds and (not hasx or mutate == "te"): bad.append("tF and tV of the nodes do not come from one |X'|")
     wall, cpu = sum(d["wall"] for d in done), sum(d["cpu"] for d in done)
     print(f"{len(nodes)} nodes: {wall / len(nodes):.1f} s a node ({cpu / len(nodes):.1f} s of CPU); this run {time.time() - t0:.0f} s")
     for line in bad[:20]: print("FAIL:", line)
