@@ -91,7 +91,7 @@ def nums_check(R, Z, C, r):
 def check_data():
     D = data_dir()
     stored = {1: dict(R=F(459, 5 * 10 ** 15), Z=F(701, 1000), C=F(332000000), r=F(613, 10 ** 15)),
-              2: dict(R=F(239, 10 ** 14), Z=F(4289, 5000), C=F(550000000), r=F(167, 5 * 10 ** 12))}      # lean/DSS/NKStored.lean box1, box2
+              2: dict(R=F(241, 10 ** 14), Z=F(4289, 5000), C=F(550000000), r=F(167, 5 * 10 ** 12))}      # lean/DSS/NKStored.lean box1, box2
     radii = {}
     for i in (1, 2):
         j = json.load(open(D / f"nk_box_numbers{i}.json"))

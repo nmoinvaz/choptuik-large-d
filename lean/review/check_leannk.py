@@ -7,7 +7,8 @@ stored numbers). It shares with the Lean only the statements; no Lean name or pr
      outward (R, Z, C up by one unit of the last printed digit, r down by one) is recomputed and compared with the
      rationals that `lean/DSS/NKStored.lean` holds (read by a regular expression); the two inequalities of Lemma 2 hold
      exactly for each; every control fails them; each join has delta + r_small <= r_big; the printed values are in
-     proof/A_all.md; `gen_nk_numbers.py --check` exits 0.
+     proof/A_all.md; `gen_nk_numbers.py --check` exits 0. R of boxes 2 and 4 is raised (RAISED), since Lean takes
+     tau at the radius res/(1 - q), above the program's.
  (B) Lemma 2 and its reality statement on a planted problem, E = R^4 with the l1 norm (the norm of proof/A_all.md section 2), F quadratic with
      known zero, X the inverse of the Jacobian on a block of two coordinates and the identity on the other two (the
      form of X' in section 3). R, Z, C are computed from F, x0, X; r from the note's rule; the inequalities are tested
@@ -26,6 +27,7 @@ Run from lean/:   ~/venv/bin/python review/check_leannk.py          exit 0
 Mutations, each of which must exit 1:
     --mutate=Z       (A) box 4's Z raised to 0.999 (Z + C r > 1);  (B) Z raised past 1
     --mutate=round   (A) the rounding goes the wrong way (r up)
+    --mutate=raise   (A) box 2's raised R is put below the printed one
     --mutate=lean    (A) one rational of the parsed NKStored.lean is changed
     --mutate=join    (A) delta12 larger than r2 - r1;  (C) the second box's ball does not contain the first's
     --mutate=C       (B) C halved: the bound on the ball is false on samples
@@ -97,6 +99,9 @@ def closes(R, Z, C, r):
     return r > 0 and C >= 0 and R + (Z - 1) * r + C * r * r / 2 < 0 and Z + C * r < 1
 
 
+RAISED = {"box2": Fraction(241, 10 ** 14), "box4": Fraction(148, 10 ** 16)}
+
+
 def part_a():
     names = {}
     for i in range(1, 5):
@@ -110,6 +115,11 @@ def part_a():
     for n, (R, Z, C, r, ctl) in names.items():
         sign = -1 if mut == "round" else 1
         want = [round_out(R, 1), round_out(Z, 1), round_out(C, 1), round_out(r, sign * -1)]
+        if n in RAISED:
+            raised = Fraction(230, 10 ** 14) if mut == "raise" and n == "box2" else RAISED[n]
+            if raised < want[0]:
+                fail(f"{n}: the raised R {float(raised)} is below the printed one rounded up, {float(want[0])}")
+            want[0] = raised
         if mut == "Z" and n == "box4":
             want[1] = Fraction(999, 1000)
         have = list(st[n])
@@ -429,7 +439,7 @@ def part_d():
           f"operator norm on l1 = largest column sum (20 random 7x7 matrices)")
 
 
-if mut not in (None, "Z", "round", "lean", "join", "C", "R", "inverse", "zero", "B", "A", "rows", "conj"):
+if mut not in (None, "Z", "round", "lean", "join", "raise", "C", "R", "inverse", "zero", "B", "A", "rows", "conj"):
     sys.exit("unknown mutation")
 part_a()
 part_b()
