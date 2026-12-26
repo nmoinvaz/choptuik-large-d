@@ -19,6 +19,8 @@ the options of nk_point.py (--rho --Jc --Mc --M2 --dm --d1 --dN --dL) must be th
 --ell=R,... (in sample and join alike): the ellipses of the middle sample, default 3 to 20; a short box allows larger ones, and ellipse() refuses those that reach the poles.
 --xsum=small (in sample and join alike): X'(e) is summed with X_0 last, and tau takes the rounding bound of that order instead of 20 K times the sum of |X_k|,
 which is above 1 at the second solution (|X'| 6e10, far.op 486); nk_box_xsum_check.py checks the bound against exact sums.
+--M2inv=: the window of the matrices the inverse is formed from, default M2. The block needs no column above M, and any X' is allowed; at the second
+solution M2 = 161 is 6 GB of matrices an inverse, and 55 gives the block the same columns.
 --mutate=center (xbar(e) = xbar(e_c)) or inverse0 (X'(e) = X'(e_c)) in sample must not close"""
 import hashlib
 import json
@@ -91,7 +93,7 @@ class Box:
         print("Chebyshev coefficients: w", " ".join(f"{abs(float(arb(v))):.1e}" for v in out["w"])); print("|Y_m|", " ".join(f"{sum(abs(complex(v[2], v[3])) for v in y):.1e}" for y in out["Y"])); print("|X_m|", " ".join(f"{np.abs(c).sum(0).max():.1e}" for c in C), flush=True)
 
     def inverse(s, k):
-        p = s.point(node(k, s.K)); full, w, Eh = p.load(f"{s.dir}/c{k}.json"); p.defect(p.real(full), w, Eh); p.st.derivative_fields(); X = p.inverse(Matrices(p.st, p.J, p.M2, p.Lm, p.N1, p.tol)); p.say("inverse", k); return X
+        p = s.point(node(k, s.K)); full, w, Eh = p.load(f"{s.dir}/c{k}.json"); p.defect(p.real(full), w, Eh); p.st.derivative_fields(); X = p.inverse(Matrices(p.st, p.J, int(kw.get("M2inv", p.M2)), p.Lm, p.N1, p.tol)); p.say("inverse", k); return X
 
     def read(s, p):
         """xbar's coefficients as rows and their float64 moduli"""
