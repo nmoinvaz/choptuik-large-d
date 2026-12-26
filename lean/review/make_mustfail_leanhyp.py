@@ -24,11 +24,11 @@ FILES = ["NKHypGrow"]
 IMPORTS = [f"import DSS.{f}" for f in FILES]
 AXOUT = LEAN / "review" / "Axioms_leanhyp.lean"
 # (file, source modules, errors read off a run)
-PARTS = [("MustFail_leanhyp", ["NKHypGrow"], 97)]
+PARTS = [("MustFail_leanhyp", ["NKHypGrow"], 55, (0, 38)), ("MustFail_leanhyp_2", ["NKHypGrow"], 46, (38, 1000))]
 
 
-def sections(files, emit):
-    out, count = [], 0
+def sections(files, emit, rng=(0, 10 ** 6)):
+    out, count, idx = [], 0, 0
     for f in files:
         text = (LEAN / "DSS" / f"{f}.lean").read_text()
         out.append(f"-- {f}")
@@ -41,6 +41,8 @@ def sections(files, emit):
                 continue
             w = mfm.wrong(it)
             if w:
+                idx += 1
+                if not (rng[0] < idx <= rng[1]): continue
                 name, text = w
                 if "." in name:
                     # a dotted name `A.b` is declared as `wrong_b` inside `namespace A`, so that the break reaches `A.b`
@@ -53,7 +55,7 @@ def sections(files, emit):
     return out, count
 
 
-def build_mustfail(name, files, errors):
+def build_mustfail(name, files, errors, rng=(0, 10 ** 6)):
     out = IMPORTS + [""]
     out += ["/-!",
             "#1329 (leanhyp, proof/FORMAL.md rows 94 to 96): for every theorem of " + ", ".join(f"`DSS/{f}.lean`" for f in files)
@@ -61,7 +63,7 @@ def build_mustfail(name, files, errors):
             "conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.",
             "From `lean/`:", "", f"    lake env lean review/{name}.lean     -- exit 1, with {errors} errors", "",
             "Made by `review/make_mustfail_leanhyp.py` from the sources.", "-/", ""]
-    body, n = sections(files, lambda w: w[1])
+    body, n = sections(files, lambda w: w[1], rng)
     return "\n".join(out + body) + "\n", n
 
 
@@ -84,9 +86,9 @@ if __name__ == "__main__":
     else:
         AXOUT.write_text(sa)
         print(f"wrote {AXOUT} with {na} #print axioms")
-    for name, files, errors in PARTS:
+    for name, files, errors, rng in PARTS:
         path = LEAN / "review" / f"{name}.lean"
-        s, n = build_mustfail(name, files, errors)
+        s, n = build_mustfail(name, files, errors, rng)
         if check:
             bad |= (path.read_text() if path.exists() else "") != s
         else:
