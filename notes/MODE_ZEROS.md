@@ -31,7 +31,7 @@ equations are (δφ)_s = (δκ)′ − gκ′ and g_s = 2σκδκ.
 - g_s = (a′)_s + σ(κf)_s = σ(2κκ′a + κf″ − fκ″) + σ(κ″f + κf″ − 2σκ³f) = 2σκ(κ′a + f″ − σκ²f) = 2σκδκ.
 - (δφ)_s = f‴ − 3σκκ′f − σκ²f′ + κ″a, and (δκ)′ − gκ′ = f‴ + κ″a − 3σκκ′f − σκ²f′. They agree.
 
-The scaling, the gauge and the converse (steps 1 to 3 of the note) are unchanged. Two remarks, not corrections:
+The scaling, the gauge and the way back from a mode to a test field are in the note, sections 1 and 2. Two remarks:
 
 - The forward map u → δφ has a kernel: u = 1 gives δφ = 0, and the table holds the −1 and −2 at Im λ = ω ("copy"
   rows) whose images 1 + iω and iω are not in `data/modes_by_solution.csv`. "Every test mode gives a spherical mode"

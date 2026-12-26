@@ -192,7 +192,7 @@ def verify(rows):
         sph = [(re - (1.9 if mutate == "shift" else 2), im) for re, im in spherical_pairs(k)]; got = [(r["lam_re"], r["lam_im"]) for r in by("pair")]
         near = lambda a, b: abs(complex(*a) - complex(*b))
         ok(f"solution {k}: the {len(sph)} pair(s) of the spherical modes, minus 2, are test-field eigenvalues", len(got) == len(sph) and all(min(near(g, s) for g in got) < 2e-3 for s in sph),
-           f"(largest distance {max([min(near(g, s) for g in got) for s in sph] or [0]):.1e}; table has {len(got)})")
+           f"(largest distance {max([min([near(g, s) for g in got] or [float('inf')]) for s in sph] or [0]):.1e}; table has {len(got)})")
         ok(f"solution {k}: every mode's zero counts agree at (J, M), (J - 8, M) and (J, M - 4)", all(r["chi"] == r["chi_Jm8"] == r["chi_Mm4"] for r in mine))
         grow = len(by("phi")) + 2 * len(by("pair")); ok(f"solution {k}: growing modes {grow} = 2k - 1", grow == 2 * k - 1)
     return bad
