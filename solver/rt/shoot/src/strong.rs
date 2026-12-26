@@ -652,7 +652,7 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
                 break 'jacobians;
             }
             let end = k + 1 == noises.len();
-            let goal = if end { tol } else { pass.min(range(k + 1)).max(1e-11) };
+            let goal = if end { tol } else { pass.min(range(k + 1)).max(1e-9) };
             // the factors are those of a state too far away: known before a stage's first step, seen from the others, which must shrink
             if past.is_infinite() && moved > range(k) || size > 0.5 * past && size > goal {
                 break;
