@@ -2,13 +2,17 @@
 """series_low.py: solutions of D = infinity followed to low D with the center series, ladder_newton_n.cpp (#1326).
 
     series_low.py walk OUT SOL D... --seed=DIR      solve at each D in turn (D as written is the D solved, at most six digits)
+    series_low.py raise OUT SOL D...                8 more harmonics at a walked point; its J step stays the one measured before
     series_low.py table OUT... --write=CSV          the points that count, from each OUT/walk.jsonl; exit 1 if a check fails
         [--main=CSV] [--mutate=jump|main|step|state]
 
 At each D three solves: (M 33, J), (M 41, J) and (M 41, J + 40), at a = --a (0.08), the last two started from the one before.  J starts at --J (170) and goes up by 40 when the last J step is
-above --aim (1e-8), and the point is redone at once while it is 1e-6 or more (to J 610).  The first solve starts from the polynomial in x = 1/(D - 2) through the (33, J) states of the four nearest points; the first points
-start from the M 17 states in --seed.  A point is not taken when its omega or first coefficient miss the prediction by more than 0.4%, or a solve fails;
-the step in x is then halved.  --Jfix sets J whatever the last record had; a D that already has a state starts from its largest J.  OUT/threads, if present, gives the solver's threads at each solve.
+above --aim (1e-8), and the point is redone at once while it is 1e-6 or more (to J --Jmax, 610).  The first solve starts from the polynomial in x = 1/(D - 2) through the (33, J) states of the four nearest points; the first points
+start from the M 17 states in --seed (from all its states if none is at M 17).  A point is not taken when its omega or first coefficient miss the prediction by more than 0.4%, or a solve fails;
+the step in x is then halved.  --Jfix sets J whatever the last record had and --Jmin only raises it; a D that
+already has a state starts from its largest J.  --M (33) sets the lower harmonic number of the three solves; the other two have 8 more, and the value is
+theirs.  --par runs the three at once, each from the prediction.  OUT/threads, if present, gives the solver's threads at each solve.
+A solve that stops with "too large for IL" is run again by OUT/bin/ladder_newton_e3, if present (built with -DFL=6 -DIL=3).
 
 A point counts in the table when (1) the M step and the J step each move Delta by less than 1e-6, (2) the cubic in x through the four nearest other
 points of its solution meets its Delta to 1e-3 (at the two ends the check is one-sided and the limit 1e-2), and (3) where --main has a solved value of
@@ -25,6 +29,12 @@ The committed file, from a clone of choptuik-large-d-raw beside this repository 
 Solution 4 from D 30 down, at a = 0.07 (at 0.08, J 200 is off by 1.7e-3 in Delta at D 22), with --write=hp/data/points_series_s4low.csv for its table:
 
     python3 series_low.py walk OUT 4 22 24 26 28 30 20.5 20 19 ... --seed=SEEDS --J=200 --a=0.07 --aim=1e-7
+    python3 series_low.py walk OUT 4 11 10 --seed=SEEDS --a=0.07 --aim=1e-7 --Jmin=800 --Jmax=960 --par
+    python3 series_low.py raise OUT 4 11 10
+
+The committed file, from the clone of choptuik-large-d-raw, run from the root:
+
+    python3 solver/inner_conv/series_low.py table ../choptuik-large-d-raw/I1326-s4-low-macm3 --write=hp/data/points_series_s4low.csv
 """
 import collections
 import csv
@@ -38,6 +48,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 
 import numpy as np
@@ -83,12 +94,15 @@ def solve(out, sol, D, M, J, a, guess):
         with open(f"{out}/threads") as f: threads = f.read().strip()
     exe = os.path.join(out, "bin", "ladder_newton_e")
     t = time.time()
-    r = subprocess.run(["/usr/bin/time", "-l", "nice", "-n", "12", exe, dst + ".in", dst + ".part", str(Decimal(D) - 2), "0", threads, "20"], capture_output=True, text=True)
+    run = lambda e: subprocess.run(["/usr/bin/time", "-l", "nice", "-n", "12", e, dst + ".in", dst + ".part", str(Decimal(D) - 2), "0", threads, "20"], capture_output=True, text=True)
+    r = run(exe)
+    wide = r.returncode != 0 and "too large for IL" in r.stdout and os.path.exists(exe + "3")
+    if wide: r = run(exe + "3")
     sec = time.time() - t
     os.remove(dst + ".in")
     with open(f"{out}/solver.log", "a") as f: f.write(f"== solution {sol} D {D} M {M} J {J} a {a:g} threads {threads}: exit {r.returncode}, {sec:.0f} s\n{r.stdout}{r.stderr}")
     rss = re.search(r"(\d+)\s+maximum resident set size", r.stderr)        # macOS's time counts bytes
-    rec = dict(M=M, J=J, seconds=round(sec, 1), maxrss_MB=int(rss[1]) >> 20 if rss else None, steps=len(re.findall(r"^it ", r.stdout, re.M)), exit=r.returncode)
+    rec = dict(M=M, J=J, wide=wide, seconds=round(sec, 1), maxrss_MB=int(rss[1]) >> 20 if rss else None, steps=len(re.findall(r"^it ", r.stdout, re.M)), exit=r.returncode)
     if r.returncode: return None, rec
     os.replace(dst + ".part", dst)
     with open(dst) as f: head = f.read(4000).split()
@@ -101,7 +115,7 @@ def passes(r):
     return abs(r["M_step"]) < 1e-6 and abs(r["J_step"]) < 1e-6
 
 
-def walk(out, sol, Ds, seed, a, J, aim, Jfix=0):
+def walk(out, sol, Ds, seed, a, J, aim, Jfix=0, Jmin=0, Jmax=610, M=33, par=False):
     os.makedirs(f"{out}/states", exist_ok=True)
     log = f"{out}/walk.jsonl"
     hist = {0: []}                                                     # the states solved at (33, J): [(x, state path)]
@@ -111,24 +125,33 @@ def walk(out, sol, Ds, seed, a, J, aim, Jfix=0):
     for r in done:
         hist[0].append((x_of(r["D"]), f"{out}/states/{r['states'][0]}"))
         J = r["J"] - (0 if abs(r["J_step"]) > aim else 40)
+    J = max(J, Jmin)
     if Jfix: J = Jfix
     seeds = []
-    for p in glob.glob(f"{seed}/s{sol}_D*_M17_*.txt"):
+    for p in glob.glob(f"{seed}/s{sol}_D*_M17_*.txt") or glob.glob(f"{seed}/s{sol}_D*_M*.txt"):
         m = re.search(r"_D([0-9.]+)_M", p)
         if m: seeds.append((x_of(m[1]), p))
     todo = list(Ds)
+    solved = {}                                                        # this run's solves: a point done again reuses one
     while todo:
         D = todo.pop(0)
         x = x_of(D)
         if any(r["D"] == D for r in done): continue
         states, recs = [], []
-        for n, (M, Jn) in enumerate(((33, J), (41, J), (41, J + 40))):
-            if n: guess = load(states[-1], M, Jn, a)                        # the state just solved is far closer than any prediction
-            elif len(hist[0]) >= 3: guess = guess0 = predict(hist[0], x, M, Jn, a)
-            else: guess = guess0 = predict(hist[0] + [s for s in seeds if all(abs(s[0] - o[0]) > 1e-9 for o in hist[0])], x, M, Jn, a)
-            own = glob.glob(f"{out}/states/s{sol}_D{D}_M*_J*.txt")          # this D solved before, at a smaller J: the best start
-            if not n and own: guess = load(max(own, key=lambda p: int(re.search(r"_J(\d+)", p)[1])), M, Jn, a)
-            path, rec = solve(out, sol, D, M, Jn, a, guess)
+        triple = ((M, J), (M + 8, J), (M + 8, J + 40))
+        known = hist[0] if len(hist[0]) >= 3 else hist[0] + [s for s in seeds if all(abs(s[0] - o[0]) > 1e-9 for o in hist[0])]
+        own = glob.glob(f"{out}/states/s{sol}_D{D}_M*_J*.txt")              # this D solved before, at a smaller J: the best start
+        best = max(own, key=lambda p: int(re.search(r"_J(\d+)", p)[1])) if own else None
+        start = lambda Mn, Jn: load(best, Mn, Jn, a) if best else predict(known, x, Mn, Jn, a)
+        guess0 = predict(known, x, M, J, a)
+        if par:                                                            # the three solves side by side
+            new = [k for k in triple if (D, *k) not in solved]
+            with ThreadPoolExecutor(3) as pool:
+                for k, got in zip(new, pool.map(lambda k, g: solve(out, sol, D, *k, a, g), new, [start(*k) for k in new])):
+                    solved[(D, *k)] = got
+        for n, k in enumerate(triple):                                     # the state just solved is far closer than any prediction
+            if (D, *k) not in solved: solved[(D, *k)] = solve(out, sol, D, *k, a, load(states[-1], *k, a) if n else start(*k))
+            path, rec = solved[(D, *k)]
             recs.append(rec)
             if path is None: break
             states.append(path)
@@ -140,6 +163,7 @@ def walk(out, sol, Ds, seed, a, J, aim, Jfix=0):
         if miss is None or miss > tol:
             why = f"no solve, exit {recs[-1]['exit']}" if miss is None else f"{miss:.1e} from the prediction"
             print(f"solution {sol} D {D}: not taken, {why}", flush=True)
+            solved = {k: v for k, v in solved.items() if k[0] != D}
             for p in states: os.replace(p, p + ".rejected")
             if not hist[0]: return
             below = min(hist[0], key=lambda k: abs(k[0] - x))[0]
@@ -149,12 +173,12 @@ def walk(out, sol, Ds, seed, a, J, aim, Jfix=0):
             continue
         d33, d41, d = (r["Delta"] for r in recs)
         Ms, Js = d41 - d33, d - d41
-        if abs(Js) >= 1e-6 and J + 80 <= 610:                            # the point again at a larger J
+        if abs(Js) >= 1e-6 and J + 80 <= Jmax:                            # the point again at a larger J
             print(f"solution {sol} D {D}: J step {Js:+.1e} at J {J + 40}, again", flush=True)
             J += 40
             todo = [D] + todo
             continue
-        rec = dict(solution=sol, D=D, Delta=f"{d:.12f}", M_step=Ms, J_step=Js, M=41, J=J + 40, a=a, miss=miss, states=[os.path.basename(p) for p in states],
+        rec = dict(solution=sol, D=D, Delta=f"{d:.12f}", M_step=Ms, J_step=Js, M=M + 8, J=J + 40, a=a, miss=miss, states=[os.path.basename(p) for p in states],
                    solves=recs, utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()))
         with open(log, "a") as f: f.write(json.dumps(rec) + "\n")
         print(f"solution {sol} D {D}: Delta {d:.12f}  M step {Ms:+.1e}  J step {Js:+.1e}  J {J + 40}  miss {miss:.1e}  "
@@ -162,6 +186,29 @@ def walk(out, sol, Ds, seed, a, J, aim, Jfix=0):
         hist[0].append((x, states[0]))
         done.append(rec)
         J = J + 40 if abs(Js) > aim else J
+
+
+def raise_M(out, sol, Ds):
+    """8 more harmonics at a recorded point's last J: the new value takes the point's place, the M step is from the old one"""
+    log = f"{out}/walk.jsonl"
+    for D in Ds:
+        def point():
+            with open(log) as f: recs = [json.loads(line) for line in f]
+            return recs, max(i for i, r in enumerate(recs) if (r["solution"], r["D"]) == (sol, D))
+        recs, i = point()
+        r = recs[i]
+        M, J, a = r["M"] + 8, r["J"], r["a"]
+        path, rec = solve(out, sol, D, M, J, a, load(f"{out}/states/{r['states'][2]}", M, J, a))
+        if path is None:
+            print(f"solution {sol} D {D}: no solve at M {M}, exit {rec['exit']}", flush=True)
+            return 1
+        recs, i = point()                                              # a walk may have added points meanwhile
+        d, Ms = rec["Delta"], rec["Delta"] - r["solves"][2]["Delta"]
+        recs[i] = dict(r, Delta=f"{d:.12f}", M_step=Ms, M=M, states=[r["states"][0], r["states"][2], os.path.basename(path)],
+                       solves=[r["solves"][0], r["solves"][2], rec], utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()))
+        with open(log + ".tmp", "w") as f: f.writelines(json.dumps(v) + "\n" for v in recs)
+        os.replace(log + ".tmp", log)
+        print(f"solution {sol} D {D}: Delta {d:.12f}  M {M} step {Ms:+.1e}  J {J}  {rec['steps']} steps  {rec['seconds']:.0f} s", flush=True)
 
 
 def constraint(rec, mutate):
@@ -237,7 +284,10 @@ if __name__ == "__main__":
     kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
     if args[0] == "walk":
         out = os.path.abspath(args[1])
-        walk(out, int(args[2]), args[3:], kw["seed"], float(kw.get("a", 0.08)), int(kw.get("J", 170)), float(kw.get("aim", 1e-8)), int(kw.get("Jfix", 0)))
+        walk(out, int(args[2]), args[3:], kw["seed"], float(kw.get("a", 0.08)), int(kw.get("J", 170)), float(kw.get("aim", 1e-8)), int(kw.get("Jfix", 0)),
+             int(kw.get("Jmin", 0)), int(kw.get("Jmax", 610)), int(kw.get("M", 33)), "par" in kw)
+    elif args[0] == "raise":
+        sys.exit(raise_M(os.path.abspath(args[1]), int(args[2]), args[3:]))
     elif args[0] == "table":
         sys.exit(1 if table(args[1:], kw.get("write"), kw.get("main"), kw.get("mutate")) else 0)
     else:
