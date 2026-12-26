@@ -137,6 +137,10 @@ The present math paper has its own numbers.
 | `DSS/NKBoxShift.lean`, `NKBoxAllow.lean` | `cauchy_shift`, `box_bound_shift`; `ez_shift`, `box_bound_prog` (the program's `d N 2⁻³⁰` follows) | 77 | same |
 | `DSS/NKHoloFix.lean`, `NKComplexE.lean`, `NKComplexCol.lean`, `NKLipT.lean`, `NKColumnBound.lean`, `NKColumnProg.lean`, `NKContrNumbers.lean` | `holo_fixedPoint`; `HopT`, `PhiT`, `FgenC` and their `C^∞`; `holo_E`, `holo_colT`, `lip_PhiT`, `cnums_of_numbers`; `column_holo`, `column_bound_prog_real`, `contr_of_numbers` | 78 | same |
 | `DSS/NKHigh.lean` | `Van.Phi_subY`, `dE_van`, `norm_Aop_van`, `norm_integ_van`, `high_core`, `dE_norm`, `high_column_nums` (the note's `high`) | 78 | same |
+| `DSS/NKWideWeights.lean`, `NKWideColumn.lean`, `NKWideDelta.lean` | `Bd` and its calculus (`Bd.mul`, `Bd.integ_vW`, `Bd.Bop_vW`, `Bd.tail`), `uW_add`; `dE_bd`, `delta_bd` (the program's `q`, `d₀`, `op` in a centered weight) | 82 | propext, Classical.choice, Quot.sound |
+| `DSS/NKWideBound.lean`, `NKWideRefl.lean`, `NKWideContr.lean` | `wide_column`, `wideNum` (the program's `wide`), `dFodd_refl`, `norm_colV_neg`, `contr_of_near_high_wide_pos` | 82 | same |
+| `DSS/NKWideTau.lean` … `NKWideTau6.lean`, `NKWideTauOm.lean`, `NKWideTauNum.lean` | `delta_E`, `delta_d`, `tau_G`, `tau_col`, `tau_colY`, `tau_Gom`, `tau_colom`, `tau_colW` | 83 | same |
+| `DSS/NKWideB.lean`, `NKWideOm.lean` | `colT_bound`, `B_colY`, `norm_T_le_ell`, `colTom_bound`, `fcol_bound_om` | 84 | same |
 
 The #1130 files state each identity in jet variables (each partial derivative at the point an independent number, the
 equations and their differential consequences hypotheses) and prove each hand-written derivative to be the true one.
@@ -425,3 +429,8 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && python3 review/make_mustfail_leanbox.py --check        # #1329: the Axioms and MustFail files are what the sources give (exit 0)
     cd lean && python3 review/check_leanbox.py                        # #1329: cover, Markov, center, foci, Cauchy, shift, allowance, H frozen, holomorphic field, high columns, Lipschitz bound, tau (exit 0; --mutate=cover|markov|center|foci|cauchy|shift|allowance|hop|fixed|high|lip|tau each exit 1)
     cd lean && lake env lean review/NonVacuous_leanbox.lean           # #1329: `NodeNums` holds at e = 0, center (0, 1) (exit 0)
+    cd lean && lake env lean review/Axioms_leanwide.lean               # #1329 rows 82-84: propext, Classical.choice, Quot.sound (200 theorems)
+    cd lean && for f in review/MustFail_leanwide.lean review/MustFail_leanwide_2.lean review/MustFail_leanwide_3.lean review/MustFail_leanwide_4.lean review/MustFail_leanwide_5.lean; do lake env lean $f; done   # #1329: must fail (86, 72, 39, 24, 40 errors; 200 wrong_ copies)
+    cd lean && python3 review/make_mustfail_leanwide.py --check        # #1329: the Axioms and MustFail files are what the sources give (exit 0)
+    cd lean && python3 review/check_leanwide.py                        # #1329: weight, ops, tail, ab, path, wide, lift, tau, tauom, toywide, ellipse, refl (exit 0; --mutate=weight|ops|tail|ab|path|wide|lift|tau|tauom|toywide|ellipse|refl each exit 1)
+    cd lean && lake env lean review/NonVacuous_leanwide.lean            # #1329: FieldContrE and FieldBd hold at e = 0, center colW (exit 0)
