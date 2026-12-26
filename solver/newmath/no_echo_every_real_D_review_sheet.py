@@ -1,4 +1,4 @@
-"""The start check of no_echo_every_real_D.py lets a root of another sheet through: a demonstration.
+"""The start check of no_echo_every_real_D.py as reviewed (408114e7b) lets a root of another sheet through.
 
     python3 no_echo_every_real_D_review_sheet.py --csv       (exit 0: a certified root of another sheet is accepted)
     python3 no_echo_every_real_D_review_sheet.py --mutate=repair      (with 0 < Im L < pi asked as well; must exit 1)
@@ -6,13 +6,31 @@
 Away from the center the program certifies a root of exp(L) - 1 - L = 2 omega m^2, L = ln(1 + m q), and asks only
 Im q > 0 at Re omega = 22. The root on the next branch of the logarithm, 2 pi < Im L < 3 pi, also has Im q > 0: it is
 the preimage of omega + i pi n. Here that root is certified by the program's own krawczyk() and handed to the
-program's own Walk() as its start. The first steps are then tried, to see whether anything later refuses it."""
+program's own Walk() as its start. The first steps are then tried, to see whether anything later refuses it.
+The program is read from git at the reviewed commit, since the repaired one refuses these roots at the start."""
 import cmath
 import csv
+import subprocess
 import sys
+import types
+from pathlib import Path
 
-import no_echo_every_real_D as P
 from flint import acb, arb, ctx
+
+HERE = Path(__file__).resolve().parent
+
+
+def as_reviewed():
+    """the program at 408114e7b, as a module"""
+    source = subprocess.run(["git", "show", "408114e7b:solver/newmath/no_echo_every_real_D.py"], cwd=HERE, check=True,
+                            capture_output=True, encoding="utf-8").stdout
+    module = types.ModuleType("as_reviewed")
+    module.__file__ = str(HERE / "no_echo_every_real_D.py")
+    exec(compile(source, "no_echo_every_real_D.py at 408114e7b", "exec"), module.__dict__)
+    return module
+
+
+P = as_reviewed()
 
 
 def other_sheet(m, w):
