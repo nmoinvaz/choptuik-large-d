@@ -152,6 +152,144 @@ theorem Xt_strictAnti {r₀ xc : ℝ} (hc : 0 < c) (hN1 : 1 < N) (hden : ∀ j :
 
 end PartB
 
+section PartC
+
+variable {n N c a : ℝ}
+
+/-- **The plane solution's x is X̃ near the cone.** If ψ_c = ψ₀ on (0, w₃) and X has d ln X/d y = 1/(y (q − 1)) with limit x_c at 1⁺,
+then X (1 + w) = x_c exp (Φ w) on (0, w₃). -/
+theorem X_eq_Xt {r₀ xc w₃ y₁ : ℝ} {χ X : ℝ → ℝ} (hc : 0 < c) (hN1 : 1 < N)
+    (hden : ∀ j : ℕ, 2 ≤ j → c * j ≤ |N - j|) (hr₀ρ : r₀ ≤ slowRho n N c) (hr₀ : r₀ ≤ 1 / 2)
+    (hqlt : ∀ w ∈ Ioo (-r₀) r₀, qs a w (Sf n N w) < 1) (hxc : 0 < xc)
+    (hXd : ∀ y ∈ Ioo 1 y₁, HasDerivAt X (X y / (y * (hq a χ y - 1))) y)
+    (hXpos : ∀ y ∈ Ioo 1 y₁, 0 < X y) (hlim : Tendsto X (𝓝[>] 1) (𝓝 xc))
+    (hw₃ : 0 < w₃) (hw₃r : w₃ ≤ r₀) (hw₃y : w₃ ≤ y₁ - 1)
+    (hqeq : ∀ w ∈ Ioo 0 w₃, hq a χ (1 + w) = qs a w (Sf n N w)) :
+    ∀ w ∈ Ioo 0 w₃, X (1 + w) = Xt a n N xc w := by
+  have hmem : ∀ w ∈ Ioo 0 w₃, (1 + w) ∈ Ioo 1 y₁ := fun w hw => ⟨by linarith [hw.1], by linarith [hw.2]⟩
+  have hmemr : ∀ w ∈ Ioo 0 w₃, w ∈ Ioo (-r₀) r₀ := fun w hw => ⟨by linarith [hw.1], by linarith [hw.2]⟩
+  have hf : ∀ w ∈ Ioo 0 w₃, HasDerivAt (fun w => Real.log (X (1 + w))) (Gf a n N w) w := by
+    intro w hw
+    have h1 := (hXd (1 + w) (hmem w hw)).comp w ((hasDerivAt_id w).const_add 1)
+    have h2 := h1.log (hXpos _ (hmem w hw)).ne'
+    refine h2.congr_deriv ?_
+    have hpos := hXpos _ (hmem w hw)
+    have hqw := hqlt w (hmemr w hw)
+    simp only [Function.comp_apply]
+    rw [hqeq w hw]
+    unfold Gf
+    have h1w : 0 < 1 + w := by linarith [hw.1]
+    have : qs a w (Sf n N w) - 1 ≠ 0 := by linarith
+    field_simp
+  have hg : ∀ w ∈ Ioo 0 w₃, HasDerivAt (Phi a n N) (Gf a n N w) w := fun w hw =>
+    Phi_hasDerivAt hc hN1 hden hr₀ρ hr₀ hqlt (hmemr w hw)
+  obtain ⟨K, hK⟩ := isOpen_Ioo.exists_eq_add_of_deriv_eq (𝕜 := ℝ) (s := Ioo 0 w₃) (f := fun w => Real.log (X (1 + w)))
+    (g := Phi a n N) isPreconnected_Ioo (fun w hw => (hf w hw).differentiableAt.differentiableWithinAt)
+    (fun w hw => (hg w hw).differentiableAt.differentiableWithinAt)
+    (fun w hw => by rw [(hf w hw).deriv, (hg w hw).deriv])
+  have hts : Tendsto (fun w : ℝ => 1 + w) (𝓝[>] 0) (𝓝[>] 1) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · have : Tendsto (fun w : ℝ => 1 + w) (𝓝 0) (𝓝 (1 + 0)) := tendsto_const_nhds.add tendsto_id
+      rw [add_zero] at this
+      exact this.mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with w hw
+      have : (0 : ℝ) < w := hw
+      show (1 : ℝ) < 1 + w
+      linarith
+  have hlog : Tendsto (fun w => Real.log (X (1 + w))) (𝓝[>] 0) (𝓝 (Real.log xc)) :=
+    ((Real.continuousAt_log hxc.ne').tendsto).comp (hlim.comp hts)
+  have h0 : (0 : ℝ) ∈ Ioo (-r₀) r₀ := ⟨by linarith, by linarith⟩
+  have hPhi : Tendsto (fun w => Phi a n N w + K) (𝓝[>] 0) (𝓝 (0 + K)) := by
+    have := (Phi_hasDerivAt hc hN1 hden hr₀ρ hr₀ hqlt h0).continuousAt.tendsto
+    rw [Phi_zero] at this
+    exact (this.mono_left nhdsWithin_le_nhds).add_const K
+  have hev : (fun w => Real.log (X (1 + w))) =ᶠ[𝓝[>] 0] fun w => Phi a n N w + K := by
+    filter_upwards [Ioo_mem_nhdsGT hw₃] with w hw using hK hw
+  have hKeq : Real.log xc = 0 + K := tendsto_nhds_unique (hlog.congr' hev) hPhi
+  intro w hw
+  have h1 : Real.log (X (1 + w)) = Phi a n N w + K := hK hw
+  have hXp := hXpos _ (hmem w hw)
+  calc X (1 + w) = Real.exp (Real.log (X (1 + w))) := (Real.exp_log hXp).symm
+    _ = Real.exp (Phi a n N w + K) := by rw [h1]
+    _ = Xt a n N xc w := by
+      unfold Xt
+      rw [Real.exp_add, mul_comm, show K = Real.log xc by linarith, Real.exp_log hxc]
+
+end PartC
+
+section PartD
+
+variable {n N c a : ℝ}
+
+/-- **The inverse of X̃ near x_c** (the inverse function theorem): W̃ with X̃ (W̃ x) = x, W̃ x_c = 0, |W̃| < r₂, smooth at every
+point of an interval around x_c, with derivative 1/X̃′ (W̃ x). -/
+theorem inverse_near {r₀ xc r₂ : ℝ} (hc : 0 < c) (hN1 : 1 < N) (hden : ∀ j : ℕ, 2 ≤ j → c * j ≤ |N - j|)
+    (hr₀ρ : r₀ ≤ slowRho n N c) (hr₀ : r₀ ≤ 1 / 2) (hqlt : ∀ w ∈ Ioo (-r₀) r₀, qs a w (Sf n N w) < 1)
+    (hxc : 0 < xc) (hr₂ : 0 < r₂) (hr₂r : r₂ ≤ r₀) :
+    ∃ δ : ℝ, 0 < δ ∧ ∃ Wt : ℝ → ℝ, Wt xc = 0 ∧ ∀ x ∈ Ioo (xc - δ) (xc + δ),
+      |Wt x| < r₂ ∧ Xt a n N xc (Wt x) = x ∧ ContDiffAt ℝ ∞ Wt x ∧
+      HasDerivAt Wt (Xt a n N xc (Wt x) * Gf a n N (Wt x))⁻¹ x := by
+  have h0 : (0 : ℝ) ∈ Ioo (-r₀) r₀ := ⟨by linarith, by linarith⟩
+  have hcd : ContDiffAt ℝ ∞ (Xt a n N xc) 0 :=
+    (Xt_contDiffOn hc hN1 hden hr₀ρ hr₀ hqlt).contDiffAt (isOpen_Ioo.mem_nhds h0)
+  have hd0 := Xt_hasDerivAt (a := a) (xc := xc) hc hN1 hden hr₀ρ hr₀ hqlt h0
+  have hne0 : Xt a n N xc 0 * Gf a n N 0 ≠ 0 :=
+    mul_ne_zero (Xt_pos hxc 0).ne' (Gf_neg hr₀ h0 (hqlt 0 h0)).ne
+  have hs : HasStrictDerivAt (Xt a n N xc) (Xt a n N xc 0 * Gf a n N 0) 0 :=
+    hcd.hasStrictDerivAt' hd0 (by simp)
+  set hsf := hs.hasStrictFDerivAt_equiv hne0 with hsfdef
+  set e := hsf.toOpenPartialHomeomorph (Xt a n N xc) with hedef
+  have hecoe : (e : ℝ → ℝ) = Xt a n N xc := rfl
+  have hsrc : (0 : ℝ) ∈ e.source := hsf.mem_toOpenPartialHomeomorph_source
+  have htgt : Xt a n N xc 0 ∈ e.target := hsf.image_mem_toOpenPartialHomeomorph_target
+  rw [Xt_zero] at htgt
+  have hsym0 : e.symm xc = 0 := by
+    have := e.left_inv hsrc
+    rwa [hecoe, Xt_zero] at this
+  have hcont : ContinuousAt e.symm xc := e.continuousOn_symm.continuousAt (e.open_target.mem_nhds htgt)
+  have hA : ∀ᶠ x in 𝓝 xc, x ∈ e.target := e.open_target.mem_nhds htgt
+  have hB : ∀ᶠ x in 𝓝 xc, |e.symm x| < r₂ :=
+    (continuous_abs.continuousAt.comp hcont).eventually_lt continuousAt_const (by simp [hsym0, hr₂])
+  obtain ⟨δ, hδ, hδ'⟩ := Metric.eventually_nhds_iff.1 (hA.and hB)
+  refine ⟨δ, hδ, e.symm, hsym0, fun x hx => ?_⟩
+  have hxd : dist x xc < δ := by rw [Real.dist_eq, abs_lt]; constructor <;> linarith [hx.1, hx.2]
+  obtain ⟨hxt, hxr⟩ := hδ' hxd
+  have hw : e.symm x ∈ Ioo (-r₀) r₀ := by
+    have := abs_lt.1 hxr; constructor <;> linarith [this.1, this.2]
+  have hderiv := Xt_hasDerivAt (a := a) (xc := xc) hc hN1 hden hr₀ρ hr₀ hqlt hw
+  have hne : Xt a n N xc (e.symm x) * Gf a n N (e.symm x) ≠ 0 :=
+    mul_ne_zero (Xt_pos hxc _).ne' (Gf_neg hr₀ hw (hqlt _ hw)).ne
+  refine ⟨hxr, e.right_inv hxt, ?_, e.hasDerivAt_symm hxt hne hderiv⟩
+  have hcdw : ContDiffAt ℝ ∞ (Xt a n N xc) (e.symm x) :=
+    (Xt_contDiffOn hc hN1 hden hr₀ρ hr₀ hqlt).contDiffAt (isOpen_Ioo.mem_nhds hw)
+  exact e.contDiffAt_symm_deriv hne hxt hderiv hcdw
+
+end PartD
+
+section PartE
+
+/-- The plane system gives dψ/dx: ψ′ · dw/dx = dψ/dx, from (w (w + 2) + κ (w + ψ)²) ψ′ = 2N ((1 + w) ψ − w), with
+κ = 2a²/(1 − 2a²) and N = n/(2 (1 − 2a²)); no division by the bracket is needed. -/
+theorem psi0_dpx {n a x w ψ ψ' : ℝ} (ha1 : 2 * a ^ 2 < 1) (hx : x ≠ 0) (h0 : w ≠ 0) (h2 : w + 2 ≠ 0)
+    (hrel : (w * (w + 2) + (2 * a ^ 2 / (1 - 2 * a ^ 2)) * (w + ψ) ^ 2) * ψ' =
+      2 * (n / (2 * (1 - 2 * a ^ 2))) * ((1 + w) * ψ - w)) :
+    ψ' * dwx a x w ψ = dpx n x w ψ := by
+  have h1 : 1 - 2 * a ^ 2 ≠ 0 := by linarith
+  have hS : (qw a w ψ - 1) * (w * (w + 2)) =
+      -(1 - 2 * a ^ 2) * (w * (w + 2) + (2 * a ^ 2 / (1 - 2 * a ^ 2)) * (w + ψ) ^ 2) := by
+    unfold qw; field_simp; ring
+  have hrel' : (1 - 2 * a ^ 2) * ((w * (w + 2) + (2 * a ^ 2 / (1 - 2 * a ^ 2)) * (w + ψ) ^ 2) * ψ') =
+      n * ((1 + w) * ψ - w) := by
+    rw [hrel]; field_simp
+  unfold dwx dpx
+  generalize qw a w ψ = q at hS ⊢
+  generalize w * (w + 2) + (2 * a ^ 2 / (1 - 2 * a ^ 2)) * (w + ψ) ^ 2 = D at hS hrel'
+  have hww : w * (w + 2) ≠ 0 := mul_ne_zero h0 h2
+  field_simp
+  linear_combination ((1 + w) * ψ') * hS - (1 + w) * hrel'
+
+end PartE
+
 end
 
 end DSS.EchoFreeLiftCone
