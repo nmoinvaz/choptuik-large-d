@@ -3,6 +3,7 @@
     python3 no_echo_every_real_D_review.py --csv=no_echo_every_real_D_review.csv
     python3 no_echo_every_real_D_review.py --compare=no_echo_every_real_D.csv      (the note's balls against ours)
     python3 no_echo_every_real_D_review.py --mutate=sign | same | drop | coef      (each must exit 1)
+    python3 no_echo_every_real_D_review.py --compare=no_echo_every_real_D.csv --mutate=shift    (must exit 1)
 
 Equation, from (w+psi)^2 psi' = n((1+w)psi - w) with t = 1+w, zeta = 1/(1-t^2), e = (w+psi)/(t-1/t) - 1,
 m = 1/sqrt(n), zeta = 1 + m q:
@@ -218,7 +219,9 @@ def omega_ball(q, z, m, zeta):
         tail = (az ** K / ((K + 2) * (1 - az))).upper()
         g += acb(arb(0, tail), arb(0, tail))
         return q * q * g / 2
-    return (z - zeta.log()) / (2 * m * m)
+    # zeta - 1 - ln zeta by the mean value: taken twice, zeta would widen the ball
+    c = acb(zeta.real.mid(), zeta.imag.mid())
+    return (c - 1 - c.log() + (1 - 1 / zeta) * (zeta - c)) / (2 * m * m)
 
 
 def gprime_ball(z):
@@ -488,26 +491,107 @@ def safe_piece(job):
         return {"k": job[0], "fail": str(x)}
 
 
-def compare(rows, path):
-    """Every ball of the note must meet ours, and hold our values at the ends and the middle of its piece."""
-    with open(path, newline="") as fh:
-        theirs = list(csv.DictReader(fh))
-    print("columns of %s: %s" % (path, ", ".join(theirs[0].keys())))
-    return theirs
+def compare(mine, theirs, note):
+    """Every ball of the note must meet ours and hold our values at the ends and the middle of its piece; the note's
+    table and its bounds must follow from its CSV."""
+    with open(mine, newline="") as fh:
+        ours = {int(r["k"]): r for r in csv.DictReader(fh)}
+    with open(theirs, newline="") as fh:
+        them = {int(r["k"]): r for r in csv.DictReader(fh)}
+    bad = []
+    if set(ours) != set(them) or len(ours) != NPIECE:
+        bad.append("pieces differ")
+    worst, apart, gaps = 0.0, 0, []
+    for k in sorted(set(ours) & set(them)):
+        a, b = ours[k], them[k]
+        if float(a["m_lo"]) != float(b["m_lo"]) or float(a["m_hi"]) != float(b["m_hi"]):
+            bad.append("piece %d: other ends" % k)
+        for mine_, his in (("f1", "e1"), ("fc", "ec")):
+            c = complex(float(b[his + "_re"]), float(b[his + "_im"]))
+            rad = float(b[his + "_r"])
+            if not abs(complex(float(a[mine_ + "_re"]), float(a[mine_ + "_im"])) - c) <= rad + float(a[mine_ + "_rad"]):
+                bad.append("piece %d %s: balls apart" % (k, mine_))
+            for tag in ("lo", "mid", "hi"):
+                v = complex(float(a["%s_%s_re" % (mine_, tag)]), float(a["%s_%s_im" % (mine_, tag)]))
+                far = (abs(v - c) + float(a["%s_%s_rad" % (mine_, tag)])) / rad
+                worst = max(worst, far)
+                if not far <= 1:
+                    apart += 1
+        gaps.append(float(b["gap"]))
+    if apart:
+        bad.append("%d of our point values outside the note's balls" % apart)
+    print("balls compared %d; our point values reach at most %.3f of the note's radius from its midpoints" % (
+        2 * len(gaps), worst))
+    print("our smallest gap %.4f, the note's CSV's smallest gap %.4f" % (
+        min(float(r["gap"]) for r in ours.values()), min(gaps)))
+    rows = list(them.values())
+    for name, val, limit, up in (("gap at least", min(gaps), 0.508, False),
+                                 ("|e| at the left end", max(float(r["left"]) for r in rows), 0.035, True),
+                                 ("|e| on the steps", max(float(r["emax"]) for r in rows), 0.370, True),
+                                 ("|1+e| on the steps", min(float(r["near"]) for r in rows), 0.845, False)):
+        ok = val <= limit if up else val >= limit
+        print("note: %s %.3f, CSV %.5f%s" % (name, limit, val, "" if ok else "  <- not so"))
+        if not ok:
+            bad.append("note's bound: " + name)
+    table = 0
+    for line in open(note, encoding="utf-8"):
+        cell = [x.strip() for x in line.strip().strip("|").split("|")]
+        if len(cell) != 4 or "±" not in cell[1]:
+            continue
+        lo = float(cell[0].split()[0])
+        # the piece whose n range starts at lo (as the table rounds it)
+        k = min(range(NPIECE), key=lambda j: abs((128.0 / (j + 1)) ** 2 - lo) / lo)
+        b = them[k]
+        table += 1
+        for text, his in ((cell[1], "e1"), (cell[2], "ec")):
+            mid, rad = text.replace("−", "-").split("±")
+            q = complex(mid.replace(" ", "").replace("i", "j"))
+            c = complex(float(b[his + "_re"]), float(b[his + "_im"]))
+            if abs(q.real - c.real) > 5.0001e-4 or abs(q.imag - c.imag) > 5.0001e-4 or float(rad) < float(b[his + "_r"]):
+                bad.append("table row %r, %s: CSV %s radius %s" % (cell[0], his, c, b[his + "_r"]))
+        if float(cell[3]) > float(b["gap"]):
+            bad.append("table row %r: gap %s above CSV %s" % (cell[0], cell[3], b["gap"]))
+    print("table rows checked against the CSV: %d" % table)
+    if table < 1:
+        bad.append("no table found")
+    for x in bad:
+        print("FAIL:", x)
+    print("FAIL" if bad else "PASS")
+    sys.exit(1 if bad else 0)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv")
-    ap.add_argument("--mutate", choices=["sign", "same", "drop", "coef"])
+    ap.add_argument("--compare", metavar="NOTE_CSV", help="the note's CSV against --ours, and the note's table")
+    ap.add_argument("--ours", default="no_echo_every_real_D_review.csv")
+    ap.add_argument("--note", default="../../notes/NO_ECHO_EVERY_REAL_D.md")
+    ap.add_argument("--mutate", choices=["sign", "same", "drop", "coef", "shift"])
     ap.add_argument("--procs", type=int, default=1)
     ap.add_argument("--pieces", help="comma separated piece numbers, a partial run that proves nothing")
     a = ap.parse_args()
+    if a.compare:
+        ours = a.ours
+        if a.mutate == "shift":                                   # our f_1 moved by 0.01 must miss the note's balls
+            import tempfile
+            with open(ours, newline="") as fh:
+                rows = list(csv.DictReader(fh))
+            for r in rows:
+                for tag in ("", "lo_", "mid_", "hi_"):
+                    r["f1_%sre" % tag] = str(float(r["f1_%sre" % tag]) + 0.01)
+            with tempfile.NamedTemporaryFile("w", delete=False, newline="", suffix=".csv") as fh:
+                w = csv.DictWriter(fh, list(rows[0]), lineterminator="\n")
+                w.writeheader()
+                w.writerows(rows)
+                ours = fh.name
+        compare(ours, a.compare, a.note)
     ks = list(range(NPIECE))
     if a.mutate == "drop":
         ks.remove(17)
     if a.pieces:
         ks = [int(x) for x in a.pieces.split(",")]
+    if a.mutate:
+        ks.reverse()                                              # n = 4, the exact solution, first
     jobs = [(k, a.mutate) for k in ks]
     if a.procs > 1:
         from multiprocessing import Pool
