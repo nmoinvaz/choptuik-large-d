@@ -290,11 +290,13 @@ and at 127a62bd8 below. The logs give `data/nk_runs.csv` (`nk_runs.py`).
 | 175 | 76, 31 / 130, 71 (141) | 0.9476 | 3.4×10⁻¹³ | 1.702296195606 ± 3.45×10⁻¹³ |
 | 150 | 84, 31 / 130, 71 (171) | 0.9575 | 8.1×10⁻¹³ | 1.711867026614 ± 4.63×10⁻¹³ |
 
-All exit 0, and the full solver's Δ lies inside each. The runs at D 175 and 150 have had no independent review and no
-second program. They are single dimensions: nothing is certified between them, or between 175 and 200. Toward lower D
-the first columns next to the block grow (0.83 at D = 200 with the settings of D = 175, then 0.91 and 0.96), and Z must
-stay below 1. The r column is the CSV's radius rounded up in its second digit. Controls at D = 1000, both exit 1:
-`--mutate=shift` gives r = 9.2×10⁻³ and Z + Cr = 4.2×10⁶, `--mutate=inverse` Z = 1.21.
+All exit 0, and the full solver's Δ lies inside each. The runs at D 175 and 150 are reviewed in
+[A_points_review.md](A_points_review.md): a second program gets the residual and 40 sample columns below the printed
+bounds, and the bound of the second derivative is `nk_point.py`'s alone. They are single dimensions: nothing is
+certified between them, or between 175 and 200. Toward lower D the first columns next to the block grow (0.83 at D = 200
+with the settings of D = 175, then 0.91, both at J = 76, and 0.96 at D = 150 with J = 84), and Z must stay below 1. The
+r column is the CSV's radius rounded up in its second digit. Controls at D = 1000, both exit 1: `--mutate=shift` gives r
+= 9.2×10⁻³ and Z + Cr = 4.2×10⁶, `--mutate=inverse` Z = 1.21.
 
 ## 7. One certificate for a box of dimensions
 
