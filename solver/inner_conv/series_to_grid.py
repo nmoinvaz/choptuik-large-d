@@ -103,6 +103,8 @@ def main():
     assert abs(float(meta["D"]) - 2 - f.n) < 1e-9 * f.n and len(old) == 3 * M0 * (len(x) + 1) + 1, "another D, or not a state of form S"
     M = int(kw.get("M", M0)); z, info = convert(f, x, M, old[:M0], mutate)
     print(f"cone: {info['X'][0]:.6f} <= r/|t| <= {info['X'][1]:.6f}, iteration {info['cone_step']:.0e}, |c' - 1| {info['c_at_cone']:.0e}, shift {info['shift']:.6f}; Delta {z[-1]:.12f}")
+    h = np.abs(np.fft.fft(np.concatenate([z[:M], -z[:M]])))[1:M:2]; kept = h[-3:].max() / h.max()
+    print(f"p1's last three harmonics are {kept:.0e} of its first" + (": take more points, --M" if kept > 1e-6 else ""))
     if a[0] == "make":
         keep = {k: meta[k] for k in ("D", "D_str", "nodes", "kt", "kc", "ks", "form", "hmob", "segs", "plan_tol") if k in meta}; o = np.zeros(len(z))
         np.savez(a[3], zh=z, **{k: o for k in ("zl", "z2", "z3", "z4", "z5", "z6", "z7")}, meta=json.dumps(dict(keep, M=M, kfreeze=None, solved=False, parts=1, source="series_to_grid.py")))
