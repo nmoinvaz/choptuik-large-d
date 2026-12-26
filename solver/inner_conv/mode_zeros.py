@@ -2,18 +2,27 @@
 """mode_zeros.py: sign changes of the test field's modes on the echoing solutions at D = infinity (#1330, notes/MODE_ZEROS.md).
 
 A test field u on the solution obeys u_s = D^2 u (proof/A_all_modes_shift.md); its modes e^(lam tau) chi(tau, u) are the eigenvectors of mode_tensor.py's operator with l = 0, and Q = (d_tau + 2T) chi / c is
-(up to a positive factor) Du. Every eigenvalue is read in the odd class, folded to 0 <= Im <= omega (the constant 1 is at Im = omega). A rate is used only when it moves by less than 1e-3 between two (J, M).
-Zeros are counted for Re(e^(i th) e^(lam tau) chi) along tau, per period 2 pi / omega of the solution (an echo), on a ray of fixed u (u = r^2/(n t^2), a fraction of the series' radius).
+(up to a positive factor) Du. Every eigenvalue is read in the odd class, folded to 0 <= Im <= omega (the constant 1 is at Im = omega). A rate is used only when it moves by less than 1e-3 between (J, M),
+(J - 8, M) and (J, M - 4). Zeros are counted for Re(e^(i th) e^(lam tau) chi) along tau, per period 2 pi / omega of the solution (an echo), on rays of fixed u (u = r^2/(n t^2); 0, 25, 50, 75 % of the series'
+radius) and on lines of fixed s (the last two echoes before u reaches 25, 50, 75 %). The background's coefficients are taken at the radius q rho (the eigenvalues do not depend on q, float64's errors do).
 
-    mode_zeros.py convert V.npz OUT.npz J rho         a state of conv_v.py (series in v = u/(u + a)) as a state of conv.py (series in u, scaled by rho^j)
-    mode_zeros.py table --states=DIR --csv=FILE      data/mode_zeros.csv: solutions first, second, third (DIR/<name>_inf.npz); the states are made by
-                                                       conv.py zero first 46 0.05 3,7,13,17 --out=first_inf.npz
-                                                       conv.py zero second 46 0.0361 5,7,9,11,13,15,17,19,21 --out=second_inf.npz
-                                                       conv.py zero is not used for the third: it stops at the M = 3 zero (notes/MODE_ZEROS.md).
-    mode_zeros.py ladder --csv=data/mode_zeros_ladder.csv [--table=data/mode_zeros.csv]   the pairs of solutions 2 to 5 from data/modes_by_solution.csv, their zeros per echo 2 + 2 Im/omega, and the forecast for 6, 7
-    mode_zeros.py high --states=DIR --name=fifth --k=5 --J=70 --M=25 --csv=FILE [--q= --tol=]   the same for a state of solutions 4 to 7 (fourth_inf.npz ...: `convert` of the raw-data repository's states, not polished)
-    mode_zeros.py control [--mutate=period]           the zero counter on planted signals; table runs its own checks (exit 1 on a failure)
-    mutations: period (half the period), shift (the spherical rates plus 1.9), size (the two smaller sizes at J - 30, M - 12), y3 (the independent count from harmonic 3), drop (a pair left out), scale (convert, A times 1.1)
+States, in DIR (from solver/inner_conv):
+    conv.py zero first 46 0.05 3,7,13,17 --out=first_inf.npz
+    conv.py zero second 46 0.0361 5,7,9,11,13,15,17,19,21 --out=second_inf.npz
+    third_inf.npz: conv.py zero does not reach the third solution (it stops at the M = 3 zero, and M 5 lands on another one). Take s3_Dinf_M21_J140.npz of I361-ladder-dh610/states3 in the raw-data repository,
+        mode_zeros.py convert s3_Dinf_M21_J140.npz third_u.npz 60 0.0222222222
+        conv.py go third_u.npz 21:60:0.0222222222:inf,31:60:0.0222222222:inf --out=third_polish      (the file third_polish_31_60_inf.npz is third_inf.npz)
+    fourth_inf.npz, fifth_inf.npz, sixth_inf.npz, seventh_inf.npz: `convert` only, J 80 or 90, rho 1/60, 1/70, 0.01, 0.01 (states4/s4_Dinf_M21_J120.npz, states5c/s5_Dinf_M25_J120.npz,
+        I1326-series-win2/states/walk6c/Dinf.npz, walk7/Dinf.npz); not polished.
+
+    mode_zeros.py convert V.npz OUT.npz J rho         a state of conv_v.py (series in v = u/(u + a)) as a state of conv.py (series in u, scaled by rho^j); exit 1 when |R| in u is above 1e-4
+    mode_zeros.py table --states=DIR --csv=data/mode_zeros.csv [--only=first,second --q=]    data/mode_zeros.csv: solutions first, second, third; runs its checks (exit 1 on a failure)
+    mode_zeros.py ladder --csv=data/mode_zeros_ladder.csv --table=data/mode_zeros.csv         data/mode_zeros_ladder.csv: the pairs of solutions 2 to 5 from data/modes_by_solution.csv, the zeros per echo
+                                                       2 + 2 Im/omega, the gap omega - Im of the top pair and the forecast for solutions 6 and 7; checks the formula against the table
+    mode_zeros.py high --states=DIR --name=fifth --k=5 --J=80 --M=25 --q=1.4 --tol=3e-2 --csv=FILE    the same spectrum rows for a state of solutions 4 to 7 (looser tolerance; not a table of the note)
+    mode_zeros.py control                             the zero counter on planted signals
+    mutations (each makes its command exit 1): period (half the period: control, table), shift (the spherical rates plus 1.9: table), size (the two smaller sizes at J - 30, M - 12: table), y3 (the independent
+    count from harmonic 3 only: table), drop (a pair left out: table), scale (A times 1.1: convert), formula (2 + Im/omega: ladder)
 Float64 only; no 80-bit longdouble."""
 import csv
 import os
