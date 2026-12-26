@@ -92,16 +92,18 @@ mac("Dcross", f"{lo:.2f}")
 t = [(d, float(sol["2"][k]["Delta"])) for d, k in fin["2"]]; i = max(range(len(t)), key=lambda i: t[i][1]); (a0, b0), (a1, b1), (a2, b2) = t[i - 1:i + 2]
 q = ((b2 - b1) / (a2 - a1) - (b1 - b0) / (a1 - a0)) / (a2 - a0); top2 = (a0 + a1) / 2 - (b1 - b0) / (a1 - a0) / (2 * q); mac("Dpeak", f"{top2:.2f}"); mac("Deltapeak", f"{b1 - q * (top2 - a1) ** 2:.2f}")
 mac("Dtwolow", f"{t[0][0]:.5f}"); mac("Deltatwolow", f"{t[0][1]:.3f}")
-COUNTED = {"1", "2", "3", "4", "5"}                         # solutions whose winding number and eigenvalues agree, in two programs (notes/SECOND_PROGRAM.md)
+COUNTED = [str(s) for s in range(1, 11)]                 # 1 to 5 from modes_by_solution.csv, 6 to 10 from mode_field.csv; 8 to 10 rest on one program
 def growing():
-    """solution -> growing modes at D = infinity, from the finest run of modes_by_solution.csv, without the two at 0 and 1 that only change the coordinates"""
+    """solution -> growing modes at D = infinity, from its finest run, without the two at 0 and 1 that only change the coordinates"""
     run = {}
     for r in rows("solver/inner_conv/data/modes_by_solution.csv"):
-        if r["role"] == "above" and r["solution"] in COUNTED: run.setdefault(r["solution"], {}).setdefault((int(r["J"]), int(r["M"]), r["precision"] == "dd"), []).append((float(r["re"]), float(r["im"])))
+        if r["role"] == "above" and r["solution"] in COUNTED[:5]: run.setdefault(r["solution"], {}).setdefault((int(r["J"]), int(r["M"]), r["precision"] == "dd"), []).append((float(r["re"]), float(r["im"])))
+    for r in rows("solver/inner_conv/data/mode_field.csv"):
+        if r["role"] == "spherical" and r["solution"] in COUNTED[5:]: run.setdefault(r["solution"], {}).setdefault((int(r["J"]), int(r["M"]), False), []).append((float(r["rate_re"]), float(r["rate_im"])))
     count = {}
     for s, v in run.items():
-        z = v[max(v)]; assert all(sum(abs(a - g) + abs(b) < 1e-6 for a, b in z) == 1 for g in (0, 1)), (s, z); count[s] = str(len(z) - 2)
-    return count
+        z = v[max(v)]; assert all(sum(abs(a - g) + abs(b) < (1e-6 if s in COUNTED[:5] else 1e-5) for a, b in z) == 1 for g in (0, 1)), (s, z); count[s] = str(len(z) - 2)
+    assert sorted(count, key=int) == COUNTED, sorted(count); return count
 
 
 MODES = growing(); lines = []
@@ -120,13 +122,13 @@ mac("firmsols", span(firm))
 number = lambda v: v.replace(".", "", 1).replace("-", "", 1).isdigit()
 both = [abs(float(r["Gundlach"]) - float(r["other"])) for r in rows("hp/data/solutions_by_method.csv") if r["solution"] == "7" and number(r["Gundlach"]) and number(r["other"])]
 e = math.floor(math.log10(max(both))); mac("sevendiff", f"{math.ceil(max(both) / 10 ** e)}\\times10^{{{e}}}"); mac("sevencount", WORDS[len(both)])
-mac("uncounted", "first second third fourth fifth sixth seventh eighth ninth tenth".split()[len(MODES)])
+mac("uncounted", "first second third fourth fifth sixth seventh eighth ninth tenth eleventh".split()[len(MODES)])
 for s in allsol:
     row = ["--", "--"]
     if fin[s]:
         lo, hi = fin[s][0][1], fin[s][-1][1]; row[0] = f"${short(lo)}${grade(s, lo)} to " + (r"$\infty$" if s in CURVE else f"${big(hi)}${grade(s, hi)}") if lo != hi else f"${short(lo)}${grade(s, lo)} only"
         row[1] = f"${a if s == '2' else delta_nodes.period(NODES[s]['node'], '74'):.6f}$" + r"\footnotemark[1]" if "74" not in sol[s] else f"${val(s, '74', 6)}${grade(s, '74')}"
-    lines.append(f"{s} & ${val(s, 'inf', 9)}$ & {row[0]} & {row[1]} & {MODES.get(s, '--')}" + r" \\")
+    lines.append(f"{s} & ${val(s, 'inf', 9)}$ & {row[0]} & {row[1]} & {MODES.get(s, '--')}" + (r"\footnotemark[3]" if s in COUNTED[7:] else "") + r" \\")
 mac("tabsolutions", "%\n" + "\n".join(lines))
 import json
 c = json.load(open(ROOT / "solver/data/formula_coefficients.json")); r8 = lambda v: str(D(v).quantize(D(1).scaleb(D(v).adjusted() - 7)))

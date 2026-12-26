@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. Every number of three or more digits must be covered by a check or stand in FREE with its reason.
 The tables come from values.tex, which make_values.py --check compares with the data. Exit 1 on a miss.
-Mutations, each must fail: limit, direct, forms, pivots, weak, far, offsets, minq, published, modes, join, atinf, finite, counts, counts2, rates5, again, more, formula, low, second, lean, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
+Mutations, each must fail: limit, direct, forms, pivots, weak, far, offsets, minq, published, modes, join, atinf, finite, counts, counts2, counts6, counts10, list6, rates5, again, more, formula, low, second, lean, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
 import csv
 import json
 import math
@@ -150,18 +150,29 @@ if mut == "modes": r8d.append(0.5)
 lm = {r["D"]: r for r in rows("hp/data/second_solution_low_modes.csv")}
 has(f"second solution's rates at 8: {r8d}; at 55: {lm['55']['real_rates']}, {lm['55']['complex_rates']}; first at 4: {len(r1)}", "$2.883$, $1.920$ and $1.213$", "$1.951$ and $2.237\\pm0.764i$", ok=[f"{v:.3f}" for v in r8d] == ["2.883", "1.920", "1.213"] and len(r1) == 1 and lm["55"]["growing"] == lm["65"]["growing"] == "3" and lm["55"]["real_rates"].startswith("1.9512") and lm["55"]["complex_rates"].startswith("2.2368") and "0.76369" in lm["55"]["complex_rates"])
 md3 = [(float(r["re"]), abs(float(r["im"]))) for r in rows("solver/inner_conv/data/modes_by_solution.csv") if r["solution"] == "3" and r["precision"] == "dd" and r["J"] == "80" and float(r["re"]) > 1.5]
-tab = {k: re.search(rf"^{k} & .* & (\d+) \\\\", (HERE / "values.tex").read_text(encoding="utf-8").split("tabsolutions")[1], re.M)[1] for k in "12345"}
+tab = {k: re.search(rf"^{k} & .* & (\d+)(?:\\footnotemark\[3\])? \\\\", (HERE / "values.tex").read_text(encoding="utf-8").split("tabsolutions")[1], re.M)[1] for k in map(str, range(1, 11))}
 if mut == "counts": tab["2"] = "4"
+VALTEX = (HERE / "values.tex").read_text(encoding="utf-8").split("tabsolutions")[1]
 up = {k: [(float(r["re"]), float(r["im"])) for r in rows("solver/inner_conv/data/modes_by_solution.csv") if r["solution"] == k and (r["precision"], r["J"], r["M"]) == run and r["role"] == "above" and min(abs(float(r["re"]) - g) + abs(float(r["im"])) for g in (0, 1)) > 1e-6] for k, run in (("1", ("dd", "60", "31")), ("2", ("f64", "60", "45")), ("3", ("dd", "80", "45")), ("4", ("dd", "100", "35")), ("5", ("dd", "124", "31")))}
-has(f"growing modes at D = infinity {[len(v) for v in up.values()]}, Table II {tab}", "three, at $D=8$, $55$ and $65$ and at $D=\\infty$", "five at $D=\\infty$", "seven at $D=\\infty$", "nine at $D=\\infty$", "Our counts $1$, $3$, $5$, $7$ and $9$", ok=[len(v) for v in up.values()] == [1, 3, 5, 7, 9] and list(tab.values()) == ["1", "3", "5", "7", "9"])
-has("first solution: one growing mode at D 30, 45 and 61 (MODE_COUNT.md), and at 4 above", "one, at $D=4$, $30$ and $45$, and at $D=61$ at one resolution", ok="Checked at D = 30 and 45, and at D = 61 at one resolution: one physical unstable mode." in note("MODE_COUNT.md"))
+has(f"growing modes at D = infinity {[len(v) for v in up.values()]}, Table II {tab}", "three, at $D=8$, $55$ and $65$ and at $D=\\infty$", "solutions 1 to 10 have $1,3,5,\\dots,19$", "solution $n$ has $2n-1$ growing modes,", "n\\le10", ok=[len(v) for v in up.values()] == [1, 3, 5, 7, 9] and list(tab.values()) == [str(2 * n - 1) for n in range(1, 11)] and "\n11 & " in VALTEX and re.search(r"^11 & .* & -- \\\\", VALTEX, re.M) and re.findall(r"^(\d+) & .*footnotemark\[3\] \\\\", VALTEX, re.M) == ["8", "9", "10"])
+field = {}
+for r in rows("solver/inner_conv/data/mode_field.csv"):
+    if r["role"] == "spherical": field.setdefault(int(r["solution"]), []).append(complex(float(r["rate_re"]), float(r["rate_im"])))
+if mut == "counts10": field[10] = [z for z in field[10] if abs(z.real - max(v.real for v in field[10])) > 1e-6]
+grow = {n: [z for z in v if min(abs(z), abs(z - 1)) > 1e-5] for n, v in field.items()}; steady = {n: [z for z in v if abs(z.imag) < 1e-5] for n, v in grow.items()}
+has(f"the program of the linear equation: {[len(grow[n]) for n in sorted(grow)]}, one steady rate in each", "a program that solves an equivalent linear equation gives the same counts for solutions 1 to 7, and $15$, $17$ and $19$ for solutions 8 to 10", "each solution has one steady mode, a shift of $r^2$ with the rate $2$~\\cite{math}, and all others oscillate and come in pairs", ok=sorted(grow) == list(range(1, 11)) and all(len(grow[n]) == 2 * n - 1 and len(v) == 1 and abs(v[0] - 2) < 1e-5 and all(min(abs(z.conjugate() - y) for y in grow[n]) < 1e-7 for z in grow[n]) for n, v in steady.items()))
+alone = {r["solution"]: r for r in rows("solver/newmath/paper_review_phys_modes_6_7.csv")}; lists = {s: [complex(z.replace("i", "j")) for z in r["eigenvalues"].split()] for s, r in alone.items()}
+if mut == "counts6": alone["6"]["winding"] = "15.000000"
+if mut == "list6": lists["6"].pop(0)
+apart = max(min(abs(z - y) for y in lists["6"]) for z in grow[6]); has(f"solutions 6 and 7 from the spherical equations: winding {[r['winding'] for r in alone.values()]}, {[len(v) for v in lists.values()]} rates, those of 6 within {apart:.1e} of the other program's", "For solution 6 it finds the winding number $13$", "and $13$ rates", "the winding number $15$ at one resolution", "no list of rates", ok=[(s, r["winding"], len(lists[s])) for s, r in alone.items()] == [("6", "13.000000", 13), ("7", "15.000000", 3)] and apart < 2e-4)
+has("first solution: one growing mode at the six D of MODE_COUNT.md, section 6", "one, at six dimensions from $D=4$ to $61$, at $D=61$ at one resolution only", ok="Complex-λ counts at D = 4 (M 48), 8.25, 16.76, 30.07, 45.05 and 61.03" in note("MODE_COUNT.md") and "at D = 61 at one resolution: one physical unstable mode." in note("MODE_COUNT.md"))
 has(f"third solution's rates {sorted(md3)}", "$2$, $2.167\\pm1.150i$ and $2.758\\pm2.280i$", ok=len(md3) == 5 and sorted({(f"{a:.3f}", f"{b:.3f}") for a, b in md3 if b > .01}) == [("2.167", "1.150"), ("2.758", "2.280")])
 has(f"fourth solution's rates {sorted(up['4'])}", "$2$, $2.139\\pm1.126i$, $2.720\\pm2.228i$ and $3.290\\pm3.345i$", ok=sorted({(f"{a:.3f}", f"{b:.3f}") for a, b in up["4"] if b > .01}) == [("2.139", "1.126"), ("2.720", "2.228"), ("3.290", "3.345")])
 if mut == "rates5": up["5"] = [(a + (1e-3 if abs(b) > 4 else 0), b) for a, b in up["5"]]
 has(f"fifth solution's rates {sorted(up['5'])}", "$2$, $2.118\\pm1.110i$, $2.693\\pm2.192i$,", "$3.253\\pm3.285i$ and $3.815\\pm4.391i$", ok=sorted({(f"{a:.3f}", f"{b:.3f}") for a, b in up["5"] if b > .01}) == [("2.118", "1.110"), ("2.693", "2.192"), ("3.253", "3.285"), ("3.815", "4.391")] and sum(abs(a - 2) + abs(b) < 1e-6 for a, b in up["5"]) == 1)
 own = {r["solution"]: r for r in rows("solver/newmath/paper_review_phys_modes.csv")}
 if mut == "counts2": own["4"]["growing_modes"] = "8"
-has(f"the second program's counts {[(s, own[s]['winding'], own[s]['growing_modes']) for s in '12345']}", "The second program finds the same five numbers at $D=\\infty$", ok=[(round(float(own[s]["winding"]), 3), int(own[s]["growing_modes"])) for s in "12345"] == [(n + 2, n) for n in (1, 3, 5, 7, 9)])
+has(f"the second program's counts {[(s, own[s]['winding'], own[s]['growing_modes']) for s in '12345']}", "two programs solve the spherical equations with the perturbed metric, and agree", ok=[(round(float(own[s]["winding"]), 3), int(own[s]["growing_modes"])) for s in "12345"] == [(n + 2, n) for n in (1, 3, 5, 7, 9)])
 every = {r["solution"]: r for r in rows("solver/inner_conv/data/ladder_law_solutions.csv")}; law = {s: r for s, r in every.items() if int(s) <= 11}; tab = {t[0].strip(): [c.strip() for c in t[1:]] for t in (l.rstrip("\\ ").split("&") for l in re.search(r"\\newcommand\{\\tabsolutions\}\{%\n(.*?)\}\n\\newcommand", (HERE / "values.tex").read_text(encoding="utf-8"), re.S)[1].splitlines())}
 if mut == "atinf": law["8"]["Delta"] = str(D(law["8"]["Delta"]) + D("2e-6"))
 def stands(s):

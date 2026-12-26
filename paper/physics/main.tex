@@ -35,10 +35,10 @@
 \begin{abstract}
 When a massless scalar field collapses at the threshold of black-hole formation, spacetime repeats itself on ever
 smaller scales. We compute the period of this echo, and the critical exponent of the black-hole size, from just above
-three spacetime dimensions to very many. As the dimension grows the period tends to $\Delta=1.64389$ and the exponent to
+three spacetime dimensions to very many. With growing dimension the period tends to $\Delta=1.64389$ and the exponent to
 one half. Toward three dimensions the period falls, passes a minimum and rises again, so no power law ending at zero
-describes it. We find further echoing solutions, but those whose growing modes we counted have more than one, so they
-are not thresholds of one-parameter families. We show how fast a violated constraint grows with dimension in Choptuik's
+describes it. We find further echoing solutions. At infinite dimension the first ten have $1,3,5,\dots,19$ growing
+modes, so only the first is a threshold of one-parameter families. We show how fast a violated constraint grows with dimension in Choptuik's
 form of the equations, and why it cannot grow in Gundlach's. All results are numerical, in spherical symmetry, and
 whether the period has a limit at three dimensions stays open.
 \end{abstract}
@@ -69,8 +69,8 @@ This paper covers the whole range (Fig.~\ref{fig:all}). Its results are these.
 The exponent, computed from $D=3.003$ to $32\,000$, tends to $1/2$.
 \item \emph{Near $D=3$.} The period has a minimum and rises again below it. A power law that ends at zero does not
 describe it.
-\item \emph{More solutions.} Choptuik's solution is the first of a sequence. We solved for \Ninf{} more at $D=\infty$ and followed them to finite $D$. They differ in period, amplitude at the center and
-number of growing modes.
+\item \emph{More solutions.} Choptuik's solution is the first of a sequence. We solved for \Ninf{} more at $D=\infty$ and followed them to finite $D$. They differ in period and in
+amplitude at the center. At $D=\infty$ solution $n$ has $2n-1$ growing modes, as far as we counted, to $n=10$.
 \item \emph{Method.} In Choptuik's form of the equations a small violation of the momentum constraint grows like
 $x^{-(D-3)}$ toward the center. In Gundlach's form the constraint holds by construction.
 \end{itemize}
@@ -189,6 +189,7 @@ gives the finite dimensions; a dash means none. Several ranges end at preliminar
 \end{ruledtabular}
 \footnotetext[1]{Interpolated between solved dimensions.}
 \footnotetext[2]{Preliminary: a coarse grid, few harmonics or no second solve.}
+\footnotetext[3]{Counted by one program only.}
 \end{table}
 
 The equations have more than one echoing solution that is regular at the center and at the light cone.
@@ -217,21 +218,44 @@ dimensions between them, differ from it by at most $6\times10^{-9}$. Our solves 
 $64$ of solutions 4, 5 and 6, which miss by up to $1.6\times10^{-3}$. They used few points in time, or held their highest
 harmonics at ratios taken from another solution or dimension. We do not use those $64$.
 
-A critical solution must have exactly one growing mode, because one parameter is tuned. We counted the modes from the
-zeros of the determinant of the linearized problem, with the argument principle.
+The number of growing modes of a solution is the number of parameters that must be tuned to reach it. We counted the
+spherical ones from the zeros of the determinant of the linearized problem, with the argument principle. At $D=\infty$
+solutions 1 to 10 have $1,3,5,\dots,19$:
+\begin{equation}
+ \text{solution $n$ has $2n-1$ growing modes,}\qquad n\le10.
+ \label{eq:count}
+\end{equation}
+This is a pattern in the counts, not a theorem. Only the first two counts are proved, with computer
+assistance~\cite{math}. The numbers are odd because at $D=\infty$ each solution has one steady mode, a shift of $r^2$ with the rate
+$2$~\cite{math}, and all others oscillate and come in pairs. Each solution has one pair more than the last. We do not
+know why.
 \begin{itemize}
-\item \emph{First solution:} one, at $D=4$, $30$ and $45$, and at $D=61$ at one resolution. Gundlach found one at $D=4$~\cite{Gundlach1997}.
+\item \emph{First solution:} one, at six dimensions from $D=4$ to $61$, at $D=61$ at one resolution only. Gundlach found one at $D=4$~\cite{Gundlach1997}.
 Ref.~\cite{math} proves it for $D\ge1114$.
 \item \emph{Second solution:} three, at $D=8$, $55$ and $65$ and at $D=\infty$. At $D=8$ the rates are $2.883$, $1.920$ and
 $1.213$. At $D=55$ they are $1.951$ and $2.237\pm0.764i$.
-\item \emph{Third solution:} five at $D=\infty$, with the rates $2$, $2.167\pm1.150i$ and $2.758\pm2.280i$.
-\item \emph{Fourth solution:} seven at $D=\infty$, with the rates $2$, $2.139\pm1.126i$, $2.720\pm2.228i$ and
+\item \emph{Third solution:} at $D=\infty$ the rates are $2$, $2.167\pm1.150i$ and $2.758\pm2.280i$.
+\item \emph{Fourth solution:} $2$, $2.139\pm1.126i$, $2.720\pm2.228i$ and
 $3.290\pm3.345i$.
-\item \emph{Fifth solution:} nine at $D=\infty$, with the rates $2$, $2.118\pm1.110i$, $2.693\pm2.192i$,
+\item \emph{Fifth solution:} $2$, $2.118\pm1.110i$, $2.693\pm2.192i$,
 $3.253\pm3.285i$ and $3.815\pm4.391i$.
 \end{itemize}
-The second program finds the same five numbers at $D=\infty$. So solutions 2 to 5 are not thresholds of one-parameter families. A family with three tuned parameters could
-reach the second.
+At finite $D$ solutions 3 and later have no count.
+
+A family of initial data with one tuned parameter reaches only a solution with one growing mode. Among those we counted
+that is the first, and this is why simulations of collapse find Choptuik's solution and not the others. A family with
+three tuned parameters could reach the second.
+
+The counts at $D=\infty$ do not all rest on the same evidence:
+\begin{itemize}
+\item \emph{Solutions 1 to 5:} two programs solve the spherical equations with the perturbed metric, and agree.
+\item \emph{Solutions 6 and 7:} only the second of them ran. For solution 6 it finds the winding number $13$, two of
+which only change the coordinates, and $13$ rates, searched near those of the program below. For solution 7 it finds the winding number $15$ at one resolution, and
+we have no list of rates from it.
+\item \emph{Solutions 8 to 10:} a program that solves an equivalent linear equation gives the same counts for
+solutions 1 to 7, and $15$, $17$ and $19$ for solutions 8 to 10 (\file{solver/inner_conv/mode_field.py}). These three have
+no second program.
+\end{itemize}
 
 For the scalar field we found no earlier report of a second echoing solution in the papers cited here. Both Gundlach
 and Ref.~\cite{EckerEtAl2026} expect a discrete set of solutions, and each found one. Gundlach adds: ``Locally it is
@@ -239,7 +263,8 @@ unique.''~\cite{Gundlach1997} Ref.~\cite{EckerEtAl2026} adds: ``In practice, onl
 In five-dimensional vacuum gravity Bizo\'n, Chmaj and Schmidt found a second one with two growing modes, and
 conjectured an infinite sequence with more and more of them~\cite{BizonChmajSchmidt2006}. For perfect
 fluids at $D=\infty$ Clark and Pimentel find a discrete family, and each branch they examined has one growing mode more than
-the last~\cite{ClarkPimentel2026b}. Our counts $1$, $3$, $5$, $7$ and $9$ also grow with the number, by two each time. We do not know whether the sequence of the scalar field ends.
+the last~\cite{ClarkPimentel2026b}. Our counts also grow with the number, by two each
+time. We do not know whether the sequence of the scalar field ends.
 
 \section{Two forms of the equations at large $D$}
 \label{sec:forms}
@@ -329,7 +354,8 @@ of the two forms at large $D$ nor such starts in the papers on critical collapse
 
 \begin{itemize}
 \item How $\Delta$ and $\gamma$ behave below the lowest $D$.
-\item Whether the sequence of solutions ends, and how many growing modes the \uncounted{} and later ones have.
+\item Whether the sequence of solutions ends, and whether Eq.~\eqref{eq:count} holds for the \uncounted{} and later ones
+and at finite $D$.
 \item What collapse does at large $D$. We evolved no initial data and studied no modes without spherical symmetry. Published
 evolutions reach $D=14$. Continuously self-similar solutions also exist at large $D$~\cite{ClarkPimentel2025}.
 \end{itemize}
