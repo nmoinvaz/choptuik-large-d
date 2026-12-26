@@ -67,7 +67,7 @@ theorem pathPt_mem (R : ℝ) (W : Set ℂ) (hW : DiagInv R W) (ω : W) (t : ℝ)
     exact hW.1 ω.1 ω.2 _ (by linarith)
 
 /-- The path as a map into `W`. -/
-def pathW (R : ℝ) (W : Set ℂ) (hW : DiagInv R W) (ω : W) (t : ℝ) : W := ⟨pathPt R ω.1 t, pathPt_mem R W hW ω t⟩
+noncomputable def pathW (R : ℝ) (W : Set ℂ) (hW : DiagInv R W) (ω : W) (t : ℝ) : W := ⟨pathPt R ω.1 t, pathPt_mem R W hW ω t⟩
 
 theorem pathW_continuous_ω (R : ℝ) (W : Set ℂ) (hW : DiagInv R W) (t : ℝ) :
     Continuous fun ω : W => pathW R W hW ω t :=
@@ -305,9 +305,9 @@ theorem diag_real (R : ℝ) (W : Set ℂ) (hW : DiagInv R W) (a1 a2 a3 : ℂ →
         simp [hω]
       have hconj : (starRingEnd ℂ) (TopD R W hW a1 a2 a3 (s k) ω) = TopD R W hW a1 a2 a3 (s k) ω := by
         unfold TopD Tint
-        rw [map_neg, ← integral_conj]
-        congr 2
-        refine setIntegral_congr_fun measurableSet_Ioi (fun t ht => ?_)
+        rw [map_neg, ← integral_conj (𝕜 := ℂ) (μ := volume.restrict (Ioi (0 : ℝ)))]
+        congr 1
+        refine setIntegral_congr_fun (measurableSet_Ioi (a := (0 : ℝ))) (fun t ht => ?_)
         have ht0 : 0 ≤ t := le_of_lt ht
         have hg : gph (tauR R ω.1) t = 1 := by
           unfold gph

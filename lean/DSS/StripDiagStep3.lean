@@ -25,6 +25,8 @@ namespace DSS.Strip
 
 open Real Set Filter Topology Metric
 open scoped ComplexConjugate
+open BoundedContinuousFunction
+open DSS.EchoFreeContract (bfun)
 
 theorem cone_solution (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (hRL : R ≤ L) (hRM : R ≤ M) :
     ∃ E : ℂ → ℂ, ContinuousOn E (OcD R M L) ∧ (∀ ω ∈ OcD R M L, ‖E ω‖ ≤ 1 / 2) ∧
@@ -48,22 +50,21 @@ theorem cone_solution (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (
   have hMπ : 2 * R ≤ M * π := by nlinarith
   have hLπ : 2 * R ≤ L * π := by nlinarith
   obtain ⟨hW, e, hn, hf, hu, hdiff, hode, hreal⟩ := cone_solution_data M L R hM hL hR hRL hRM
-  set W := OmD R (L * π) (M * π) with hWdef
-  have hbe : ∀ x, ‖(e : W → ℂ) x‖ ≤ 1 / 2 := fun x => (norm_coe_le_norm e x).trans hn
-  set E : ℂ → ℂ := fun ω => conj (extW W e (conj ω)) with hE
-  have hmaps : MapsTo conj (OcD R M L) W := fun ω hω => by
+  have hbe : ∀ x, ‖(e : (OmD R (L * π) (M * π)) → ℂ) x‖ ≤ 1 / 2 := fun x => (norm_coe_le_norm e x).trans hn
+  set E : ℂ → ℂ := fun ω => conj (extW (OmD R (L * π) (M * π)) e (conj ω)) with hE
+  have hmaps : MapsTo conj (OcD R M L) (OmD R (L * π) (M * π)) := fun ω hω => by
     rw [OmD_conj]; simpa using hω
   have hcj : ContinuousOn conj (OcD R M L) := Complex.continuous_conj.continuousOn
   refine ⟨E, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact Complex.continuous_conj.comp_continuousOn
-      ((extW_continuousOn W e e.continuous).comp hcj hmaps)
+      ((extW_continuousOn (OmD R (L * π) (M * π)) e e.continuous).comp hcj hmaps)
   · intro ω hω
     simp only [hE, RCLike.norm_conj]
-    exact extW_norm W e (1 / 2) hbe (by norm_num) _
+    exact extW_norm (OmD R (L * π) (M * π)) e (1 / 2) hbe (by norm_num) _
   · intro ω hω
     have hcω : conj ω ∈ OiD R (L * π) (M * π) := by
       rw [OiD_conj]; simpa using hω
-    have hat : DifferentiableAt ℂ (extW W e) (conj ω) :=
+    have hat : DifferentiableAt ℂ (extW (OmD R (L * π) (M * π)) e) (conj ω) :=
       hdiff.differentiableAt ((OiD_isOpen R (L * π) (M * π)).mem_nhds hcω)
     have h2 := hat.conj_conj
     rw [Complex.conj_conj] at h2
@@ -76,30 +77,30 @@ theorem cone_solution (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (
     refine h1.congr_deriv ?_
     simp only [hE, Function.comp_apply, map_add, bfun_conj, aC1, aC2, aC3, Complex.conj_conj]
   · intro ω hω him
-    have hcω : conj ω ∈ W := hmaps hω
+    have hcω : conj ω ∈ (OmD R (L * π) (M * π)) := hmaps hω
     have him' : (conj ω).im = M * π := by simp [him]
     have := hreal ⟨conj ω, hcω⟩ him'
     simp only [hE]
-    have hext : extW W e (conj ω) = e ⟨conj ω, hcω⟩ := by simp [extW, hcω]
+    have hext : extW (OmD R (L * π) (M * π)) e (conj ω) = e ⟨conj ω, hcω⟩ := by simp [extW, hcω]
     rw [hext]
     simpa using this
 
   · intro x hx
     obtain ⟨hc1, hc2, hc3⟩ := aC_continuousOn M L R hM hL hR0
-    have hb : ∀ ω ∈ W, ‖aC1 M L R ω‖ ≤ 1 / 32 ∧ ‖aC2 M L R ω‖ ≤ 1 / 32 ∧ ‖aC3 M L R ω‖ ≤ 1 / 32 :=
+    have hb : ∀ ω ∈ (OmD R (L * π) (M * π)), ‖aC1 M L R ω‖ ≤ 1 / 32 ∧ ‖aC2 M L R ω‖ ≤ 1 / 32 ∧ ‖aC3 M L R ω‖ ≤ 1 / 32 :=
       aC_bound M L R hM hL hR hRL hRM
-    set f : ℂ → ℂ := extW W e with hf'
+    set f : ℂ → ℂ := extW (OmD R (L * π) (M * π)) e with hf'
     set Φ : ℂ → ℂ := fun z => f z + DSS.EchoFreeContract.bfun (aC1 M L R z) (aC2 M L R z) (aC3 M L R z) (f z) with hΦ
     set y₀ : ℝ := -(L * π) with hy₀
     set S : Set ℂ := {z : ℂ | y₀ ≤ z.im ∧ z.im ≤ y₀ + 1 ∧ x - 1 ≤ z.re ∧ z.re ≤ -(L * π) - 2 * R} with hS
-    have hSW : S ⊆ W := by
+    have hSW : S ⊆ (OmD R (L * π) (M * π)) := by
       rintro z ⟨h1, h2, h3, h4⟩
       refine ⟨by rw [hy₀] at h1; linarith, by rw [hy₀] at h2; linarith, Or.inr (Or.inl ?_)⟩
       rw [hy₀] at h1; linarith
-    have hfc : ContinuousOn f S := (extW_continuousOn W e e.continuous).mono hSW
+    have hfc : ContinuousOn f S := (extW_continuousOn (OmD R (L * π) (M * π)) e e.continuous).mono hSW
     have hBc := Bf_continuousOn R (L * π) (M * π) (aC1 M L R) (aC2 M L R) (aC3 M L R) hc1 hc2 hc3
       (fun ω hω => (hb ω hω).1) (fun ω hω => (hb ω hω).2.2) e e.continuous hbe
-    have hΦc : ContinuousOn Φ S := ((extW_continuousOn W e e.continuous).mono hSW).add (hBc.mono hSW)
+    have hΦc : ContinuousOn Φ S := ((extW_continuousOn (OmD R (L * π) (M * π)) e e.continuous).mono hSW).add (hBc.mono hSW)
     have hd : ∀ z : ℂ, y₀ < z.im → z.im ≤ y₀ + 1 → x - 1 < z.re → z.re < -(L * π) - 2 * R →
         HasDerivAt f (Φ z) z := by
       intro z h1 h2 h3 h4
@@ -117,39 +118,43 @@ theorem cone_solution (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (
     refine h2.congr_deriv ?_
     have hz : conj ((x : ℂ) + (y₀ : ℂ) * Complex.I) = (x : ℂ) + ((L * π : ℝ) : ℂ) * Complex.I := by
       apply Complex.ext <;> simp [hy₀]
-    simp only [hΦ, hE, hf', map_add, bfun_conj, aC1, aC2, aC3, Complex.conj_conj, hz]
-    rfl
+    have hz' : conj ((x : ℂ) + ((L * π : ℝ) : ℂ) * Complex.I) = (x : ℂ) + (y₀ : ℂ) * Complex.I := by
+      apply Complex.ext <;> simp [hy₀]
+    have hE0 : E ((x : ℂ) + ((L * π : ℝ) : ℂ) * Complex.I) = conj (f ((x : ℂ) + (y₀ : ℂ) * Complex.I)) := by
+      simp only [hE, hf', hz']
+    rw [hE0, Complex.star_def]
+    simp only [hΦ, map_add, bfun_conj, aC1, aC2, aC3, Complex.conj_conj, hz]
 
   · intro ω hω hx hy
     obtain ⟨hc1, hc2, hc3⟩ := aC_continuousOn M L R hM hL hR0
-    have hb : ∀ ω ∈ W, ‖aC1 M L R ω‖ ≤ 1 / 32 ∧ ‖aC2 M L R ω‖ ≤ 1 / 32 ∧ ‖aC3 M L R ω‖ ≤ 1 / 32 :=
+    have hb : ∀ ω ∈ (OmD R (L * π) (M * π)), ‖aC1 M L R ω‖ ≤ 1 / 32 ∧ ‖aC2 M L R ω‖ ≤ 1 / 32 ∧ ‖aC3 M L R ω‖ ≤ 1 / 32 :=
       aC_bound M L R hM hL hR hRL hRM
-    have hcω : conj ω ∈ W := hmaps hω
-    have hA : ∀ s ∈ W, s.re ≤ -R → ‖aC1 M L R s‖ ≤ 4 / min (-s.re) ((M + L) * π / 2) ∧
+    have hcω : conj ω ∈ (OmD R (L * π) (M * π)) := hmaps hω
+    have hA : ∀ s ∈ (OmD R (L * π) (M * π)), s.re ≤ -R → ‖aC1 M L R s‖ ≤ 4 / min (-s.re) ((M + L) * π / 2) ∧
         ‖aC2 M L R s‖ ≤ 4 / min (-s.re) ((M + L) * π / 2) ∧ ‖aC3 M L R s‖ ≤ 4 / min (-s.re) ((M + L) * π / 2) := by
       intro s hs hre
       have hcs : conj s ∈ OcD R M L := (OmD_conj R M L s).1 hs
       have hre' : (conj s).re ≤ -R := by simpa using hre
       obtain ⟨c1, c2, c3⟩ := st_ai_bound_cone M L R hM hL hR hRL hRM (conj s) hcs hre'
-      have hz : ZcR M L R (conj s) = Zst M L (conj s) := by simp [ZcR, hre']
+      have hz : ZcR M L R (conj s) = Zst M L (conj s) := by simp only [ZcR, if_pos hre']
       simp only [aC1, aC2, aC3, hz, RCLike.norm_conj, Complex.conj_re]
       exact ⟨c1, c2, c3⟩
     have hD0 : (128 : ℝ) ≤ (M + L) * π / 2 := by nlinarith
     have := diag_decay R (L * π) (M * π) hR hW (aC1 M L R) (aC2 M L R) (aC3 M L R) hc1 hc2 hc3
       (fun ω hω => (hb ω hω).1) (fun ω hω => (hb ω hω).2.1) (fun ω hω => (hb ω hω).2.2) ((M + L) * π / 2) hD0
       hA e hn hf ⟨conj ω, hcω⟩ (by simpa using hx) (by simpa using hy)
-    have hext : extW W e (conj ω) = e ⟨conj ω, hcω⟩ := by simp [extW, hcω]
+    have hext : extW (OmD R (L * π) (M * π)) e (conj ω) = e ⟨conj ω, hcω⟩ := by simp [extW, hcω]
     simpa [hE, hext] using this
 
   · intro E' hc hb hd ω hω
     obtain ⟨hc1, hc2, hc3⟩ := aC_continuousOn M L R hM hL hR0
-    have hbb : ∀ ω ∈ W, ‖aC1 M L R ω‖ ≤ 1 / 32 ∧ ‖aC2 M L R ω‖ ≤ 1 / 32 ∧ ‖aC3 M L R ω‖ ≤ 1 / 32 :=
+    have hbb : ∀ ω ∈ (OmD R (L * π) (M * π)), ‖aC1 M L R ω‖ ≤ 1 / 32 ∧ ‖aC2 M L R ω‖ ≤ 1 / 32 ∧ ‖aC3 M L R ω‖ ≤ 1 / 32 :=
       aC_bound M L R hM hL hR hRL hRM
-    have hcω : conj ω ∈ W := hmaps hω
-    have hmaps' : MapsTo conj W (OcD R M L) := fun z hz => (OmD_conj R M L z).1 hz
-    have hcont : ContinuousOn (fun z => conj (E' (conj z))) W :=
+    have hcω : conj ω ∈ (OmD R (L * π) (M * π)) := hmaps hω
+    have hmaps' : MapsTo conj (OmD R (L * π) (M * π)) (OcD R M L) := fun z hz => (OmD_conj R M L z).1 hz
+    have hcont : ContinuousOn (fun z => conj (E' (conj z))) (OmD R (L * π) (M * π)) :=
       Complex.continuous_conj.comp_continuousOn (hc.comp Complex.continuous_conj.continuousOn hmaps')
-    have hbd : ∀ z ∈ W, ‖conj (E' (conj z))‖ ≤ 1 / 2 := fun z hz => by
+    have hbd : ∀ z ∈ (OmD R (L * π) (M * π)), ‖conj (E' (conj z))‖ ≤ 1 / 2 := fun z hz => by
       rw [RCLike.norm_conj]; exact hb _ (hmaps' hz)
     have hode' : ∀ z ∈ OiD R (L * π) (M * π), HasDerivAt (fun z => conj (E' (conj z)))
         (conj (E' (conj z)) + DSS.EchoFreeContract.bfun (aC1 M L R z) (aC2 M L R z) (aC3 M L R z)
@@ -163,8 +168,8 @@ theorem cone_solution (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (
     have key := diag_unique R (L * π) (M * π) hR0 (by linarith) (by positivity) hW (aC1 M L R) (aC2 M L R)
       (aC3 M L R) hc1 hc2 hc3 (fun ω hω => (hbb ω hω).1) (fun ω hω => (hbb ω hω).2.1)
       (fun ω hω => (hbb ω hω).2.2) e hn hf _ hcont hbd hode' (conj ω) hcω
-    have h2 : conj (E' ω) = extW W e (conj ω) := by simpa using key
-    have h3 : E' ω = conj (extW W e (conj ω)) := by rw [← h2]; simp
+    have h2 : conj (E' ω) = extW (OmD R (L * π) (M * π)) e (conj ω) := by simpa using key
+    have h3 : E' ω = conj (extW (OmD R (L * π) (M * π)) e (conj ω)) := by rw [← h2]; simp
     exact h3
 
 theorem top_real_spread (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (hRL : R ≤ L) (hRM : R ≤ M)
@@ -216,15 +221,18 @@ theorem top_real_spread (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R)
     simp only [hΦ, map_add, bfun_conj, c1, c2, c3]
   · intro x hx
     obtain ⟨a1, a2, a3⟩ := ZcR_ai_bound M L R hM hL hR hRL hRM _ (hmem x (by linarith [hx.2]))
+    generalize aOne M L (ZcR M L R ((x : ℂ) + ((L * π : ℝ) : ℂ) * Complex.I)) = A1 at *
+    generalize aTwo M L (ZcR M L R ((x : ℂ) + ((L * π : ℝ) : ℂ) * Complex.I)) = A2 at *
+    generalize aThree L (ZcR M L R ((x : ℂ) + ((L * π : ℝ) : ℂ) * Complex.I)) = A3 at *
     refine LipschitzOnWith.of_dist_le_mul (fun z hz z' hz' => ?_)
     have hz1 : ‖z‖ ≤ 1 / 2 := mem_closedBall_zero_iff.1 hz
     have hz2 : ‖z'‖ ≤ 1 / 2 := mem_closedBall_zero_iff.1 hz'
-    have hb := DSS.EchoFreeContract.bfun_lip (1 / 32) (by norm_num) le_rfl _ _ _ z z' a1 a2 a3 hz1 hz2
+    have hb := DSS.EchoFreeContract.bfun_lip (1 / 32) (by norm_num) le_rfl A1 A2 A3 z z' a1 a2 a3 hz1 hz2
     rw [dist_eq_norm, dist_eq_norm, hKc]
-    have e : Φ x z - Φ x z' = (z - z') + (DSS.EchoFreeContract.bfun _ _ _ z - DSS.EchoFreeContract.bfun _ _ _ z') := by
+    have e : Φ x z - Φ x z' = (z - z') + (DSS.EchoFreeContract.bfun A1 A2 A3 z - DSS.EchoFreeContract.bfun A1 A2 A3 z') := by
       simp only [hΦ]; ring
     rw [e]
-    calc _ ≤ ‖z - z'‖ + ‖DSS.EchoFreeContract.bfun _ _ _ z - DSS.EchoFreeContract.bfun _ _ _ z'‖ := norm_add_le _ _
+    calc _ ≤ ‖z - z'‖ + ‖DSS.EchoFreeContract.bfun A1 A2 A3 z - DSS.EchoFreeContract.bfun A1 A2 A3 z'‖ := norm_add_le _ _
       _ ≤ ‖z - z'‖ + 15 / 2 * (1 / 32) * ‖z - z'‖ := by linarith
       _ = 79 / 64 * ‖z - z'‖ := by ring
   · intro x hx

@@ -56,7 +56,7 @@ theorem OmD_subset_closure (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 < m)
   by_cases hD1 : R ≤ ω.im
   · refine hmk ω.re (by simp; linarith) ⟨by simpa using hy1, by simpa using hy2, Or.inl (by simpa using hy4 hD1)⟩
   · by_cases hD2 : ω.re - ω.im ≤ -2 * R
-    · refine hmk (ω.re - 3 * δ) (by rw [sub_sub_cancel_left, abs_neg, abs_of_pos (by linarith)]; linarith)
+    · refine hmk (ω.re - 3 * δ) (by rw [sub_sub_cancel_left, abs_neg]; exact (abs_of_pos (by linarith : (0 : ℝ) < 3 * δ)).le)
         ⟨by simpa using hy1, by simpa using hy2, Or.inr (Or.inl ?_)⟩
       simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, Complex.ofReal_im, Complex.I_im,
         mul_zero, zero_mul, sub_zero, add_zero, Complex.add_im, Complex.mul_im, mul_one, zero_add]
@@ -96,39 +96,38 @@ theorem diag_unique (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 < m) (hW : 
     (e' : ℂ → ℂ) (hc' : ContinuousOn e' (OmD R m l)) (hb' : ∀ ω ∈ OmD R m l, ‖e' ω‖ ≤ 1 / 2)
     (hd' : ∀ ω ∈ OiD R m l, HasDerivAt e' (e' ω + bfun (a1 ω) (a2 ω) (a3 ω) (e' ω)) ω) :
     ∀ ω ∈ OmD R m l, e' ω = extW (OmD R m l) e ω := by
-  set W := OmD R m l with hWdef
-  have hUW : OiD R m l ⊆ W := OiD_subset R m l
-  set g : C(W, ℂ) := ⟨fun ω => e' ω.1, continuousOn_iff_continuous_domRestrict.1 hc'⟩ with hg
-  set ê : W →ᵇ ℂ := BoundedContinuousFunction.mkOfBound g 1 (fun x y => by
+  have hUW : OiD R m l ⊆ (OmD R m l) := OiD_subset R m l
+  set g : C((OmD R m l), ℂ) := ⟨fun ω => e' ω.1, continuousOn_iff_continuous_domRestrict.1 hc'⟩ with hg
+  set ê : (OmD R m l) →ᵇ ℂ := BoundedContinuousFunction.mkOfBound g 1 (fun x y => by
     calc dist (g x) (g y) ≤ ‖g x‖ + ‖g y‖ := dist_le_norm_add_norm _ _
       _ ≤ 1 := by
         have hx := hb' x.1 x.2
         have hy := hb' y.1 y.2
         show ‖e' x.1‖ + ‖e' y.1‖ ≤ 1
         linarith) with hê
-  have hbê : ∀ x, ‖(ê : W → ℂ) x‖ ≤ 1 / 2 := fun x => hb' x.1 x.2
+  have hbê : ∀ x, ‖(ê : (OmD R m l) → ℂ) x‖ ≤ 1 / 2 := fun x => hb' x.1 x.2
   have hnê : ‖ê‖ ≤ 1 / 2 := (BoundedContinuousFunction.norm_le (by norm_num)).2 hbê
-  have hext : ∀ z ∈ W, extW W ê z = e' z := fun z hz => by simp [extW, hz, hê, hg]
-  set Ψ := TopD R W hW a1 a2 a3 ê with hΨ
-  have hΨc : Continuous Ψ := TopD_continuous R W hW a1 a2 a3 ê h1 h2 h3 ê.continuous hb1 hb2 hb3 hbê
-  have hΨext : ContinuousOn (extW W Ψ) W := extW_continuousOn W Ψ hΨc
-  have hΨeq : ∀ z (hz : z ∈ W), extW W Ψ z = Ψ ⟨z, hz⟩ := fun z hz => by simp [extW, hz]
+  have hext : ∀ z ∈ (OmD R m l), extW (OmD R m l) ê z = e' z := fun z hz => by rw [extW_of_mem _ _ z hz]; rfl
+  set Ψ := TopD R (OmD R m l) hW a1 a2 a3 ê with hΨ
+  have hΨc : Continuous Ψ := TopD_continuous R (OmD R m l) hW a1 a2 a3 ê h1 h2 h3 ê.continuous hb1 hb2 hb3 hbê
+  have hΨext : ContinuousOn (extW (OmD R m l) Ψ) (OmD R m l) := extW_continuousOn (OmD R m l) Ψ hΨc
+  have hΨeq : ∀ z (hz : z ∈ (OmD R m l)), extW (OmD R m l) Ψ z = Ψ ⟨z, hz⟩ := fun z hz => by simp [extW, hz]
   -- the horizontal part
-  have hhor : ∀ ω ∈ UhorD R l, e' ω = extW W Ψ ω := by
+  have hhor : ∀ ω ∈ UhorD R l, e' ω = extW (OmD R m l) Ψ ω := by
     intro ω hω
     have hsub : UhorD R l ⊆ OiD R m l := UhorD_subset R m l hm.le
-    have hsubW : UhorD R l ⊆ W := hsub.trans hUW
+    have hsubW : UhorD R l ⊆ (OmD R m l) := hsub.trans hUW
     have hint := ode_to_integral (UhorD R l) (UhorD_inv R l) a1 a2 a3 (h1.mono hsubW) (h2.mono hsubW)
       (h3.mono hsubW) (fun z hz => hb1 z (hsubW hz)) (fun z hz => hb2 z (hsubW hz)) (fun z hz => hb3 z (hsubW hz))
       e' (hc'.mono hsubW) (fun z hz => hb' z (hsubW hz))
       (fun z hz => hd' z (hsub (interior_subset hz))) (by rw [(UhorD_isOpen R l).interior_eq]; exact hω)
-    rw [hint, hΨeq ω (hsubW hω), hΨ, TopD_eq_horizontal R W hW a1 a2 a3 ê ω (hsubW hω) (tauR_zero_of_hor R l hR hω)]
+    rw [hint, hΨeq ω (hsubW hω), hΨ, TopD_eq_horizontal R (OmD R m l) hW a1 a2 a3 ê ω (hsubW hω) (tauR_zero_of_hor R l hR hω)]
     congr 1
     refine setIntegral_congr_fun measurableSet_Ioi (fun t ht => ?_)
-    have hzt : ω + (t : ℂ) ∈ W := hsubW (UhorD_inv R l ω hω t (le_of_lt ht))
+    have hzt : ω + (t : ℂ) ∈ (OmD R m l) := hsubW (UhorD_inv R l ω hω t (le_of_lt ht))
     rw [hext _ hzt]
   -- the line `Im = R` to the left of `−R`
-  have hline : ∀ p : ℂ, p.im = R → p.re - p.im < -2 * R → e' p = extW W Ψ p := by
+  have hline : ∀ p : ℂ, p.im = R → p.re - p.im < -2 * R → e' p = extW (OmD R m l) Ψ p := by
     intro p hp1 hp2
     have hpO : p ∈ OiD R m l := ⟨by linarith, by linarith, Or.inr (Or.inl hp2)⟩
     set z : ℕ → ℂ := fun k => p + (((1 : ℝ) / ((k : ℝ) + 1) : ℝ) : ℂ) * Complex.I with hz
@@ -142,10 +141,11 @@ theorem diag_unique (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 < m) (hW : 
       have := (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually (gt_mem_nhds (sub_pos.2 hRl))
       filter_upwards [this] with k hk
       have hpos : (0 : ℝ) < 1 / ((k : ℝ) + 1) := by positivity
-      refine ⟨?_, ?_, Or.inl ?_⟩ <;> simp [hz, hp1] <;> linarith
-    have hpW : p ∈ W := hUW hpO
+      have e1 : (z k).im = p.im + 1 / ((k : ℝ) + 1) := by simp only [hz]; exact shift_im _ _
+      refine ⟨?_, ?_, Or.inl ?_⟩ <;> rw [e1] <;> linarith
+    have hpW : p ∈ (OmD R m l) := hUW hpO
     have hcl : p ∈ closure (UhorD R l) := mem_closure_of_tendsto hzt hev
-    have hEq : EqOn e' (extW W Ψ) (insert p (UhorD R l)) := by
+    have hEq : EqOn e' (extW (OmD R m l) Ψ) (insert p (UhorD R l)) := by
       refine EqOn.of_subset_closure (s := UhorD R l) (fun z hz => hhor z hz)
         (hc'.mono (insert_subset hpW (UhorD_subset R m l hm.le |>.trans hUW)))
         (hΨext.mono (insert_subset hpW (UhorD_subset R m l hm.le |>.trans hUW))) (subset_insert _ _) ?_
@@ -155,14 +155,14 @@ theorem diag_unique (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 < m) (hW : 
       · exact subset_closure hq
     exact hEq (mem_insert _ _)
   -- the diagonal part
-  have hGd : ContinuousOn (fun z : ℂ => bfun (a1 z) (a2 z) (a3 z) (extW W ê z)) W :=
+  have hGd : ContinuousOn (fun z : ℂ => bfun (a1 z) (a2 z) (a3 z) (extW (OmD R m l) ê z)) (OmD R m l) :=
     Bf_continuousOn R m l a1 a2 a3 h1 h2 h3 hb1 hb3 ê ê.continuous hbê
-  have hdiag : ∀ ω ∈ OcdD R m, e' ω = extW W Ψ ω := by
+  have hdiag : ∀ ω ∈ OcdD R m, e' ω = extW (OmD R m l) Ψ ω := by
     intro ω hω
-    have hωW : ω ∈ W := hUW (OcdD_subset R m l hRl.le hω)
+    have hωW : ω ∈ (OmD R m l) := hUW (OcdD_subset R m l hRl.le hω)
     obtain ⟨τ, hτdef⟩ : ∃ τ : ℝ, τ = R - ω.im := ⟨_, rfl⟩
     have hτ0 : 0 < τ := by rw [hτdef]; linarith [hω.2.1]
-    set f : ℂ → ℂ := extW W ê with hfdef
+    set f : ℂ → ℂ := extW (OmD R m l) ê with hfdef
     set G : ℂ → ℂ := fun z => Complex.exp (-z) * bfun (a1 z) (a2 z) (a3 z) (f z) with hGdef
     have hfd : ∀ z ∈ OiD R m l, HasDerivAt f (f z + bfun (a1 z) (a2 z) (a3 z) (f z)) z := by
       intro z hz
@@ -187,9 +187,9 @@ theorem diag_unique (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 < m) (hW : 
       have hF := (hfd _ hz).scomp t (hpath t)
       have hE := (Complex.hasDerivAt_exp (-(ω + (t : ℂ) * cdir))).scomp t (hpath t).neg
       refine (hE.mul hF).congr_deriv ?_
-      simp only [hGdef, smul_eq_mul]
+      simp only [hGdef, smul_eq_mul, Function.comp_apply, Pi.neg_apply]
       ring
-    have hGc : ContinuousOn G W := (Complex.continuous_exp.comp continuous_neg).continuousOn.mul hGd
+    have hGc : ContinuousOn G (OmD R m l) := (Complex.continuous_exp.comp continuous_neg).continuousOn.mul hGd
     have hcontφ' : ContinuousOn (fun t : ℝ => cdir * G (ω + (t : ℂ) * cdir)) (uIcc 0 τ) := by
       refine continuousOn_const.mul (hGc.comp (by fun_prop) (fun t ht => ?_))
       rw [uIcc_of_le hτ0.le] at ht
@@ -211,21 +211,22 @@ theorem diag_unique (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 < m) (hW : 
     have hp2 : p.re - p.im < -2 * R := by
       have : p.re - p.im = ω.re - ω.im := by simp [hpdef, cdir]
       rw [this]; exact hω.2.2
-    have hpW : p ∈ W := hUW (hray τ ⟨hτ0.le, le_rfl⟩)
-    have hfp : f p = Ψ ⟨p, hpW⟩ := by rw [hfdef, hext p hpW, hline p hp1 hp2, hΨeq p hpW]
+    have hpW : p ∈ (OmD R m l) := hUW (hray τ ⟨hτ0.le, le_rfl⟩)
+    have hfp : f p = Ψ ⟨p, hpW⟩ := by rw [hext p hpW, hline p hp1 hp2, hΨeq p hpW]
     have hΨp : Ψ ⟨p, hpW⟩ = -(Complex.exp p * Hd G R p) :=
-      TopD_eq_Hd R W hW a1 a2 a3 ê h1 h2 h3 ê.continuous hb1 hb2 hb3 hbê p hpW hp1.le
+      TopD_eq_Hd R (OmD R m l) hW a1 a2 a3 ê h1 h2 h3 ê.continuous hb1 hb2 hb3 hbê p hpW hp1.le
         (by rw [tauR_line R hp1, hp1]; ring)
     have hHdp : Hd G R p = Kd G R (ω.re - ω.im + R) := by
       unfold Hd Jd
       rw [hp1, intervalIntegral.integral_same, zero_add]
-      have : p.re - p.im = ω.re - ω.im := by simp [hpdef, cdir]
-      rw [this]
+      have h3 : p.re - R = ω.re - ω.im := by
+        have h4 : p.re = ω.re + τ := by simp [hpdef, cdir]
+        rw [h4, hτdef]; ring
+      rw [h3]
     have hΨω : Ψ ⟨ω, hωW⟩ = -(Complex.exp ω * Hd G R ω) :=
-      TopD_eq_Hd R W hW a1 a2 a3 ê h1 h2 h3 ê.continuous hb1 hb2 hb3 hbê ω hωW hω.2.1.le (tauR_Ocd R m hR hω)
+      TopD_eq_Hd R (OmD R m l) hW a1 a2 a3 ê h1 h2 h3 ê.continuous hb1 hb2 hb3 hbê ω hωW hω.2.1.le (tauR_Ocd R m hR hω)
     have hexp : Complex.exp ω * Complex.exp (-ω) = 1 := by rw [← Complex.exp_add]; simp
     have hexp' : Complex.exp p * Complex.exp (-p) = 1 := by rw [← Complex.exp_add]; simp
-    simp only at hftc
     have hφτ : Complex.exp (-(ω + (τ : ℂ) * cdir)) * f (ω + (τ : ℂ) * cdir) = -Kd G R (ω.re - ω.im + R) := by
       rw [← hpdef, hfp, hΨp, hHdp]
       linear_combination (-(Kd G R (ω.re - ω.im + R))) * hexp'
@@ -237,19 +238,19 @@ theorem diag_unique (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 < m) (hW : 
       linear_combination (Complex.exp ω) * hftc + (-(f ω)) * hexp
     rw [hΨeq ω hωW, hΨω, ← this]
     exact (hext ω hωW).symm
-  have hall : ∀ ω ∈ OiD R m l, e' ω = extW W Ψ ω := by
+  have hall : ∀ ω ∈ OiD R m l, e' ω = extW (OmD R m l) Ψ ω := by
     intro ω hω
     rcases OiD_cases R m l hR hRl hω with h | h | h
     · exact hhor ω h
     · exact hdiag ω h
     · exact hline ω h.1 h.2
-  have hEqW : EqOn e' (extW W Ψ) W :=
+  have hEqW : EqOn e' (extW (OmD R m l) Ψ) (OmD R m l) :=
     EqOn.of_subset_closure hall hc' hΨext hUW (OmD_subset_closure R m l hR hRl hm)
-  have hfix : ∀ ω : W, ê ω = Ψ ω := fun ω => by
+  have hfix : ∀ ω : (OmD R m l), ê ω = Ψ ω := fun ω => by
     have := hEqW ω.2
     rw [hΨeq ω.1 ω.2] at this
     exact this
-  obtain ⟨e0, -, -, huniq, -⟩ := diag_fixed R W hW a1 a2 a3 h1 h2 h3 hb1 hb2 hb3
+  obtain ⟨e0, -, -, huniq, -⟩ := diag_fixed R (OmD R m l) hW a1 a2 a3 h1 h2 h3 hb1 hb2 hb3
   have h1' : ê = e0 := huniq ê hnê hfix
   have h2' : e = e0 := huniq e hn hf
   intro ω hω

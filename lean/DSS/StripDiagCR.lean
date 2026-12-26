@@ -160,8 +160,6 @@ theorem cd_of_partials (f D : ℂ → ℂ) (ω₀ : ℂ) (hD : ContinuousAt D ω
   rw [hn]
   refine (norm_add_le _ _).trans ?_
   simp only [sub_zero, Real.norm_eq_abs] at hM1 hM2
-  have hb0 : ‖(0 : ℝ)‖ = 0 := by simp
-  rw [Real.norm_eq_abs, sub_zero] at hM1 hM2
   nlinarith [abs_nonneg a, abs_nonneg b, norm_nonneg h]
 
 end DSS.Strip

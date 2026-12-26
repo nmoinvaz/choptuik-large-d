@@ -310,15 +310,14 @@ theorem Bf_continuousOn (R m l : ℝ) (a1 a2 a3 : ℂ → ℂ) (h1 : ContinuousO
     (hb1 : ∀ ω ∈ OmD R m l, ‖a1 ω‖ ≤ 1 / 32) (hb3 : ∀ ω ∈ OmD R m l, ‖a3 ω‖ ≤ 1 / 32)
     (u : OmD R m l → ℂ) (hu : Continuous u) (hbu : ∀ x, ‖u x‖ ≤ 1 / 2) :
     ContinuousOn (fun z => bfun (a1 z) (a2 z) (a3 z) (extW (OmD R m l) u z)) (OmD R m l) := by
-  set W := OmD R m l with hWdef
-  have hext : (fun x : W => extW W u x.1) = u := funext fun x => by simp [extW, x.2]
-  have hc : ∀ {f : ℂ → ℂ}, ContinuousOn f W → Continuous (fun x : W => f x.1) := fun hf =>
+  have hext : (fun x : (OmD R m l) => extW (OmD R m l) u x.1) = u := funext fun x => by simp [extW, x.2]
+  have hc : ∀ {f : ℂ → ℂ}, ContinuousOn f (OmD R m l) → Continuous (fun x : (OmD R m l) => f x.1) := fun hf =>
     continuousOn_iff_continuous_domRestrict.1 hf
-  have hBc : Continuous (fun x : W => bfun (a1 x.1) (a2 x.1) (a3 x.1) (extW W u x.1)) := by
-    refine bfun_continuous (X := W) _ _ _ _ (hc h1) (hc h2) (hc h3) ?_ (fun x => hb1 _ x.2) (fun x => hb3 _ x.2)
+  have hBc : Continuous (fun x : (OmD R m l) => bfun (a1 x.1) (a2 x.1) (a3 x.1) (extW (OmD R m l) u x.1)) := by
+    refine bfun_continuous (X := (OmD R m l)) _ _ _ _ (hc h1) (hc h2) (hc h3) ?_ (fun x => hb1 _ x.2) (fun x => hb3 _ x.2)
       (fun x => ?_)
     · rw [hext]; exact hu
-    · rw [show extW W u x.1 = u x by simp [extW, x.2] ]; exact hbu x
+    · rw [show extW (OmD R m l) u x.1 = u x by simp [extW, x.2] ]; exact hbu x
   exact continuousOn_iff_continuous_domRestrict.2 hBc
 
 theorem G_line (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 ≤ m) (hW : DiagInv R (OmD R m l))
@@ -330,29 +329,28 @@ theorem G_line (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 ≤ m) (hW : Dia
       bfun (a1 z) (a2 z) (a3 z) (extW (OmD R m l) u z)) ((σ : ℂ) + (R : ℂ) * Complex.I)) ∧
     ∀ ξ : ℝ, IntegrableOn (fun σ : ℝ => (fun z : ℂ => Complex.exp (-z) *
       bfun (a1 z) (a2 z) (a3 z) (extW (OmD R m l) u z)) ((σ : ℂ) + (R : ℂ) * Complex.I)) (Ioi ξ) := by
-  set W := OmD R m l with hWdef
-  have hline : ∀ σ : ℝ, (σ : ℂ) + (R : ℂ) * Complex.I ∈ W := by
+  have hline : ∀ σ : ℝ, (σ : ℂ) + (R : ℂ) * Complex.I ∈ (OmD R m l) := by
     intro σ
     refine ⟨?_, ?_, Or.inl ?_⟩ <;> simp <;> linarith
-  have hBW : ContinuousOn (fun z => bfun (a1 z) (a2 z) (a3 z) (extW W u z)) W :=
+  have hBW : ContinuousOn (fun z => bfun (a1 z) (a2 z) (a3 z) (extW (OmD R m l) u z)) (OmD R m l) :=
     Bf_continuousOn R m l a1 a2 a3 h1 h2 h3 hb1 hb3 u hu hbu
-  have hGW : ContinuousOn (fun z : ℂ => Complex.exp (-z) * bfun (a1 z) (a2 z) (a3 z) (extW W u z)) W :=
+  have hGW : ContinuousOn (fun z : ℂ => Complex.exp (-z) * bfun (a1 z) (a2 z) (a3 z) (extW (OmD R m l) u z)) (OmD R m l) :=
     (Complex.continuous_exp.comp continuous_neg).continuousOn.mul hBW
   have hcont : Continuous fun σ : ℝ => (fun z : ℂ => Complex.exp (-z) *
-      bfun (a1 z) (a2 z) (a3 z) (extW W u z)) ((σ : ℂ) + (R : ℂ) * Complex.I) :=
+      bfun (a1 z) (a2 z) (a3 z) (extW (OmD R m l) u z)) ((σ : ℂ) + (R : ℂ) * Complex.I) :=
     hGW.comp_continuous (by fun_prop) hline
   refine ⟨hcont, fun ξ => ?_⟩
   refine Integrable.mono' ((integrableOn_exp_neg_Ioi ξ).mul_const (17 / 64 : ℝ)) hcont.aestronglyMeasurable.restrict ?_
   refine (ae_restrict_iff' measurableSet_Ioi).2 (Filter.Eventually.of_forall fun σ _ => ?_)
   have hz := hline σ
-  have hb := bfun_bound_17 _ _ _ _ (hb1 _ hz) (hb2 _ hz) (hb3 _ hz) (extW_norm W u (1 / 2) hbu (by norm_num) _)
+  have hb := bfun_bound_17 _ _ _ _ (hb1 _ hz) (hb2 _ hz) (hb3 _ hz) (extW_norm (OmD R m l) u (1 / 2) hbu (by norm_num) ((σ : ℂ) + (R : ℂ) * Complex.I))
   simp only [norm_mul, Complex.norm_exp, Complex.neg_re, Complex.add_re, Complex.ofReal_re, Complex.mul_re,
     Complex.I_re, Complex.ofReal_im, Complex.I_im]
   have := Real.exp_pos (-σ)
   have h0 : Real.exp (-(σ + (R * 0 - 0 * 1))) = Real.exp (-σ) := by simp
   rw [h0]
   nlinarith [norm_nonneg (bfun (a1 ((σ : ℂ) + (R : ℂ) * Complex.I)) (a2 ((σ : ℂ) + (R : ℂ) * Complex.I))
-    (a3 ((σ : ℂ) + (R : ℂ) * Complex.I)) (extW W u ((σ : ℂ) + (R : ℂ) * Complex.I)))]
+    (a3 ((σ : ℂ) + (R : ℂ) * Complex.I)) (extW (OmD R m l) u ((σ : ℂ) + (R : ℂ) * Complex.I)))]
 
 theorem extW_TopD_eq (R : ℝ) (W : Set ℂ) (hW : DiagInv R W) (a1 a2 a3 : ℂ → ℂ) (u : W → ℂ) {ω : ℂ} (hω : ω ∈ W) :
     extW W (TopD R W hW a1 a2 a3 u) ω = TopD R W hW a1 a2 a3 u ⟨ω, hω⟩ := by
@@ -366,18 +364,16 @@ theorem TopD_holo (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 ≤ m) (hW : 
     (hb3 : ∀ ω ∈ OmD R m l, ‖a3 ω‖ ≤ 1 / 32) (u : OmD R m l → ℂ) (hu : Continuous u)
     (hdu : DifferentiableOn ℂ (extW (OmD R m l) u) (OiD R m l)) (hbu : ∀ x, ‖u x‖ ≤ 1 / 2) :
     DifferentiableOn ℂ (extW (OmD R m l) (TopD R (OmD R m l) hW a1 a2 a3 u)) (OiD R m l) := by
-  set W := OmD R m l with hWdef
-  set U := OiD R m l with hUdef
-  set T := TopD R W hW a1 a2 a3 u with hT
-  have hUW : U ⊆ W := OiD_subset R m l
-  have hbE : ∀ z ∈ U, ‖extW W u z‖ ≤ 1 / 2 := fun z _ => extW_norm W u (1 / 2) hbu (by norm_num) z
-  have hBd : DifferentiableOn ℂ (fun z => bfun (a1 z) (a2 z) (a3 z) (extW W u z)) U :=
-    bfun_differentiableOn U a1 a2 a3 _ d1 d2 d3 hdu (fun z hz => hb1 z (hUW hz)) (fun z hz => hb3 z (hUW hz)) hbE
-  have hBb : ∀ z ∈ U, ‖bfun (a1 z) (a2 z) (a3 z) (extW W u z)‖ ≤ 17 / 64 := fun z hz =>
+  set T := TopD R (OmD R m l) hW a1 a2 a3 u with hT
+  have hUW : (OiD R m l) ⊆ (OmD R m l) := OiD_subset R m l
+  have hbE : ∀ z ∈ (OiD R m l), ‖extW (OmD R m l) u z‖ ≤ 1 / 2 := fun z _ => extW_norm (OmD R m l) u (1 / 2) hbu (by norm_num) z
+  have hBd : DifferentiableOn ℂ (fun z => bfun (a1 z) (a2 z) (a3 z) (extW (OmD R m l) u z)) (OiD R m l) :=
+    bfun_differentiableOn (OiD R m l) a1 a2 a3 _ d1 d2 d3 hdu (fun z hz => hb1 z (hUW hz)) (fun z hz => hb3 z (hUW hz)) hbE
+  have hBb : ∀ z ∈ (OiD R m l), ‖bfun (a1 z) (a2 z) (a3 z) (extW (OmD R m l) u z)‖ ≤ 17 / 64 := fun z hz =>
     bfun_bound_17 _ _ _ _ (hb1 z (hUW hz)) (hb2 z (hUW hz)) (hb3 z (hUW hz)) (hbE z hz)
   -- the horizontal part
-  have hhor : DifferentiableOn ℂ (extW W T) (UhorD R l) := by
-    have hsub : UhorD R l ⊆ U := UhorD_subset R m l hm
+  have hhor : DifferentiableOn ℂ (extW (OmD R m l) T) (UhorD R l) := by
+    have hsub : UhorD R l ⊆ (OiD R m l) := UhorD_subset R m l hm
     have hinv : ∀ z ∈ UhorD R l, ∀ t : ℝ, 0 ≤ t → z + (t : ℂ) ∈ UhorD R l := by
       rintro z ⟨h1', h2', h3' | h3'⟩ t ht
       · exact ⟨by simpa using h1', by simpa using h2', Or.inl (by simpa using h3')⟩
@@ -386,48 +382,53 @@ theorem TopD_holo (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 ≤ m) (hW : 
       (fun z hz => hBb z (hsub hz))
     refine (hpi.neg).congr (fun ω hω => ?_)
     have hωW := hUW (hsub hω)
-    rw [extW_TopD_eq R W hW a1 a2 a3 u hωW]
-    exact TopD_eq_horizontal R W hW a1 a2 a3 u ω hωW (tauR_zero_of_hor R l hR hω)
+    rw [extW_TopD_eq R (OmD R m l) hW a1 a2 a3 u hωW]
+    exact TopD_eq_horizontal R (OmD R m l) hW a1 a2 a3 u ω hωW (tauR_zero_of_hor R l hR hω)
   -- the diagonal part
-  have hGd := G_differentiableOn R m l a1 a2 a3 d1 d2 d3 hb1 hb3 (extW W u) hdu hbE
+  have hGd := G_differentiableOn R m l a1 a2 a3 d1 d2 d3 hb1 hb3 (extW (OmD R m l) u) hdu hbE
   obtain ⟨hlc, hlint⟩ := G_line R m l hR hRl hm hW a1 a2 a3 h1 h2 h3 hb1 hb2 hb3 u hu hbu
-  have hcd : DifferentiableOn ℂ (extW W T) (OcdD R m) := by
-    have hsub : OcdD R m ⊆ U := OcdD_subset R m l hRl.le
-    have hder := diag_hasDerivAt (fun z => Complex.exp (-z) * bfun (a1 z) (a2 z) (a3 z) (extW W u z)) R U
+  have hcd : DifferentiableOn ℂ (extW (OmD R m l) T) (OcdD R m) := by
+    have hsub : OcdD R m ⊆ (OiD R m l) := OcdD_subset R m l hRl.le
+    have hder := diag_hasDerivAt (fun z => Complex.exp (-z) * bfun (a1 z) (a2 z) (a3 z) (extW (OmD R m l) u z)) R (OiD R m l)
       (OcdD R m) (OiD_isOpen R m l) (OcdD_isOpen R m) hGd (fun ω hω => hω.2.1.le) (fun ω hω σ hσ => by
         obtain ⟨h1', h2', h3'⟩ := hω
         refine ⟨?_, ?_, Or.inr (Or.inl ?_)⟩ <;> simp only [ray_re, ray_im] <;> linarith [hσ.1, hσ.2]) hlc hlint
     have hF : DifferentiableOn ℂ (fun z => -(Complex.exp z * Hd (fun z => Complex.exp (-z) *
-        bfun (a1 z) (a2 z) (a3 z) (extW W u z)) R z)) (OcdD R m) := by
+        bfun (a1 z) (a2 z) (a3 z) (extW (OmD R m l) u z)) R z)) (OcdD R m) := by
       intro ω hω
       have := (hder ω hω).differentiableAt
       exact (((Complex.differentiableAt_exp).mul this).neg).differentiableWithinAt
     refine hF.congr (fun ω hω => ?_)
     have hωW := hUW (hsub hω)
-    rw [extW_TopD_eq R W hW a1 a2 a3 u hωW]
-    exact TopD_eq_Hd R W hW a1 a2 a3 u h1 h2 h3 hu hb1 hb2 hb3 hbu ω hωW hω.2.1.le (tauR_Ocd R m hR hω)
+    rw [extW_TopD_eq R (OmD R m l) hW a1 a2 a3 u hωW]
+    exact TopD_eq_Hd R (OmD R m l) hW a1 a2 a3 u h1 h2 h3 hu hb1 hb2 hb3 hbu ω hωW hω.2.1.le (tauR_Ocd R m hR hω)
   -- the line
   have hlineN : IsOpen {ω : ℂ | -m < ω.im ∧ ω.im < l ∧ ω.re - ω.im < -2 * R} := by
     simp only [setOf_and]
     exact (isOpen_lt continuous_const Complex.continuous_im).inter
       ((isOpen_lt Complex.continuous_im continuous_const).inter
         (isOpen_lt (Complex.continuous_re.sub Complex.continuous_im) continuous_const))
-  have hNU : {ω : ℂ | -m < ω.im ∧ ω.im < l ∧ ω.re - ω.im < -2 * R} ⊆ U := fun ω hω =>
+  have hNU : {ω : ℂ | -m < ω.im ∧ ω.im < l ∧ ω.re - ω.im < -2 * R} ⊆ (OiD R m l) := fun ω hω =>
     ⟨hω.1, hω.2.1, Or.inr (Or.inl hω.2.2)⟩
-  have hext_c : ContinuousOn (extW W T) W := extW_continuousOn W T (TopD_continuous R W hW a1 a2 a3 u h1 h2 h3 hu hb1 hb2 hb3 hbu)
-  have hglue : DifferentiableOn ℂ (extW W T) {ω : ℂ | -m < ω.im ∧ ω.im < l ∧ ω.re - ω.im < -2 * R} := by
+  have hext_c : ContinuousOn (extW (OmD R m l) T) (OmD R m l) := extW_continuousOn (OmD R m l) T (TopD_continuous R (OmD R m l) hW a1 a2 a3 u h1 h2 h3 hu hb1 hb2 hb3 hbu)
+  have hglue : DifferentiableOn ℂ (extW (OmD R m l) T) {ω : ℂ | -m < ω.im ∧ ω.im < l ∧ ω.re - ω.im < -2 * R} := by
     refine glue_horizontal hlineN R (hext_c.mono (hNU.trans hUW)) ?_ ?_
     · refine hcd.mono ?_
       rintro ω ⟨⟨h1', h2', h3'⟩, h4⟩
       exact ⟨h1', h4, h3'⟩
     · refine hhor.mono ?_
       rintro ω ⟨⟨h1', h2', h3'⟩, h4⟩
+      have h4' : R < ω.im := h4
       exact ⟨by linarith, h2', Or.inl h4⟩
   intro ω hω
   rcases OiD_cases R m l hR hRl hω with h | h | h
   · exact (hhor.differentiableAt ((UhorD_isOpen R l).mem_nhds h)).differentiableWithinAt
   · exact (hcd.differentiableAt ((OcdD_isOpen R m).mem_nhds h)).differentiableWithinAt
   · exact (hglue.differentiableAt (hlineN.mem_nhds ⟨hω.1, hω.2.1, h.2⟩)).differentiableWithinAt
+
+theorem shift_im (ω : ℂ) (x : ℝ) : (ω + (x : ℂ) * Complex.I).im = ω.im + x := by simp
+
+theorem shift_re (ω : ℂ) (x : ℝ) : (ω + (x : ℂ) * Complex.I).re = ω.re := by simp
 
 theorem diag_ode (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 ≤ m) (hW : DiagInv R (OmD R m l))
     (a1 a2 a3 : ℂ → ℂ) (h1 : ContinuousOn a1 (OmD R m l)) (h2 : ContinuousOn a2 (OmD R m l))
@@ -439,76 +440,74 @@ theorem diag_ode (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 ≤ m) (hW : D
     (hh : DifferentiableOn ℂ (extW (OmD R m l) e) (OiD R m l)) :
     ∀ ω ∈ OiD R m l, HasDerivAt (extW (OmD R m l) e)
       (extW (OmD R m l) e ω + bfun (a1 ω) (a2 ω) (a3 ω) (extW (OmD R m l) e ω)) ω := by
-  set W := OmD R m l with hWdef
-  set U := OiD R m l with hUdef
-  have hUW : U ⊆ W := OiD_subset R m l
-  have hbe : ∀ x, ‖(e : W → ℂ) x‖ ≤ 1 / 2 := fun x => (norm_coe_le_norm e x).trans hn
-  have hbE : ∀ z ∈ U, ‖extW W e z‖ ≤ 1 / 2 := fun z _ => extW_norm W e (1 / 2) hbe (by norm_num) z
-  have hBd : DifferentiableOn ℂ (fun z => bfun (a1 z) (a2 z) (a3 z) (extW W e z)) U :=
-    bfun_differentiableOn U a1 a2 a3 _ d1 d2 d3 hh (fun z hz => hb1 z (hUW hz)) (fun z hz => hb3 z (hUW hz)) hbE
-  have hBb : ∀ z ∈ U, ‖bfun (a1 z) (a2 z) (a3 z) (extW W e z)‖ ≤ 17 / 64 := fun z hz =>
+  have hUW : (OiD R m l) ⊆ (OmD R m l) := OiD_subset R m l
+  have hbe : ∀ x, ‖(e : (OmD R m l) → ℂ) x‖ ≤ 1 / 2 := fun x => (norm_coe_le_norm e x).trans hn
+  have hbE : ∀ z ∈ (OiD R m l), ‖extW (OmD R m l) e z‖ ≤ 1 / 2 := fun z _ => extW_norm (OmD R m l) e (1 / 2) hbe (by norm_num) z
+  have hBd : DifferentiableOn ℂ (fun z => bfun (a1 z) (a2 z) (a3 z) (extW (OmD R m l) e z)) (OiD R m l) :=
+    bfun_differentiableOn (OiD R m l) a1 a2 a3 _ d1 d2 d3 hh (fun z hz => hb1 z (hUW hz)) (fun z hz => hb3 z (hUW hz)) hbE
+  have hBb : ∀ z ∈ (OiD R m l), ‖bfun (a1 z) (a2 z) (a3 z) (extW (OmD R m l) e z)‖ ≤ 17 / 64 := fun z hz =>
     bfun_bound_17 _ _ _ _ (hb1 z (hUW hz)) (hb2 z (hUW hz)) (hb3 z (hUW hz)) (hbE z hz)
-  have hfe : ∀ ω (hω : ω ∈ W), extW W e ω = TopD R W hW a1 a2 a3 e ⟨ω, hω⟩ := by
+  have hfe : ∀ ω (hω : ω ∈ (OmD R m l)), extW (OmD R m l) e ω = TopD R (OmD R m l) hW a1 a2 a3 e ⟨ω, hω⟩ := by
     intro ω hω
-    rw [show extW W e ω = e ⟨ω, hω⟩ by simp [extW, hω] ]
+    rw [show extW (OmD R m l) e ω = e ⟨ω, hω⟩ by simp [extW, hω] ]
     exact hf ⟨ω, hω⟩
   -- the horizontal part
-  have hhor : ∀ ω ∈ UhorD R l, HasDerivAt (extW W e) (extW W e ω + bfun (a1 ω) (a2 ω) (a3 ω) (extW W e ω)) ω := by
+  have hhor : ∀ ω ∈ UhorD R l, HasDerivAt (extW (OmD R m l) e) (extW (OmD R m l) e ω + bfun (a1 ω) (a2 ω) (a3 ω) (extW (OmD R m l) e ω)) ω := by
     intro ω₀ hω₀
-    have hsub : UhorD R l ⊆ U := UhorD_subset R m l hm
+    have hsub : UhorD R l ⊆ (OiD R m l) := UhorD_subset R m l hm
     have hinv : ∀ z ∈ UhorD R l, ∀ t : ℝ, 0 ≤ t → z + (t : ℂ) ∈ UhorD R l := by
       rintro z ⟨h1', h2', h3' | h3'⟩ t ht
       · exact ⟨by simpa using h1', by simpa using h2', Or.inl (by simpa using h3')⟩
       · exact ⟨by simpa using h1', by simpa using h2', Or.inr (by simp; linarith)⟩
     have hG := param_integral_ode (UhorD R l) (UhorD_isOpen R l) hinv _ (hBd.mono hsub) (17 / 64)
       (fun z hz => hBb z (hsub hz)) hω₀
-    have hEq : ∀ ω ∈ UhorD R l, extW W e ω = -∫ t in Ioi (0 : ℝ), ((Real.exp (-t) : ℝ) : ℂ) *
-        bfun (a1 (ω + t)) (a2 (ω + t)) (a3 (ω + t)) (extW W e (ω + t)) := by
+    have hEq : ∀ ω ∈ UhorD R l, extW (OmD R m l) e ω = -∫ t in Ioi (0 : ℝ), ((Real.exp (-t) : ℝ) : ℂ) *
+        bfun (a1 (ω + t)) (a2 (ω + t)) (a3 (ω + t)) (extW (OmD R m l) e (ω + t)) := by
       intro ω hω
       have hωW := hUW (hsub hω)
       rw [hfe ω hωW]
-      exact TopD_eq_horizontal R W hW a1 a2 a3 e ω hωW (tauR_zero_of_hor R l hR hω)
-    have hev : extW W e =ᶠ[𝓝 ω₀] fun ω => -∫ t in Ioi (0 : ℝ), ((Real.exp (-t) : ℝ) : ℂ) *
-        bfun (a1 (ω + t)) (a2 (ω + t)) (a3 (ω + t)) (extW W e (ω + t)) := by
+      exact TopD_eq_horizontal R (OmD R m l) hW a1 a2 a3 e ω hωW (tauR_zero_of_hor R l hR hω)
+    have hev : extW (OmD R m l) e =ᶠ[𝓝 ω₀] fun ω => -∫ t in Ioi (0 : ℝ), ((Real.exp (-t) : ℝ) : ℂ) *
+        bfun (a1 (ω + t)) (a2 (ω + t)) (a3 (ω + t)) (extW (OmD R m l) e (ω + t)) := by
       filter_upwards [(UhorD_isOpen R l).mem_nhds hω₀] with ω hω
       exact hEq ω hω
     refine (hG.neg.congr_of_eventuallyEq hev).congr_deriv ?_
     rw [hEq ω₀ hω₀]
     ring
   -- the diagonal part
-  have hGd := G_differentiableOn R m l a1 a2 a3 d1 d2 d3 hb1 hb3 (extW W e) hh hbE
+  have hGd := G_differentiableOn R m l a1 a2 a3 d1 d2 d3 hb1 hb3 (extW (OmD R m l) e) hh hbE
   obtain ⟨hlc, hlint⟩ := G_line R m l hR hRl hm hW a1 a2 a3 h1 h2 h3 hb1 hb2 hb3 e e.continuous hbe
-  have hcd : ∀ ω ∈ OcdD R m, HasDerivAt (extW W e) (extW W e ω + bfun (a1 ω) (a2 ω) (a3 ω) (extW W e ω)) ω := by
+  have hcd : ∀ ω ∈ OcdD R m, HasDerivAt (extW (OmD R m l) e) (extW (OmD R m l) e ω + bfun (a1 ω) (a2 ω) (a3 ω) (extW (OmD R m l) e ω)) ω := by
     intro ω₀ hω₀
-    have hsub : OcdD R m ⊆ U := OcdD_subset R m l hRl.le
-    have hder := diag_hasDerivAt (fun z => Complex.exp (-z) * bfun (a1 z) (a2 z) (a3 z) (extW W e z)) R U
+    have hsub : OcdD R m ⊆ (OiD R m l) := OcdD_subset R m l hRl.le
+    have hder := diag_hasDerivAt (fun z => Complex.exp (-z) * bfun (a1 z) (a2 z) (a3 z) (extW (OmD R m l) e z)) R (OiD R m l)
       (OcdD R m) (OiD_isOpen R m l) (OcdD_isOpen R m) hGd (fun ω hω => hω.2.1.le) (fun ω hω σ hσ => by
         obtain ⟨h1', h2', h3'⟩ := hω
         refine ⟨?_, ?_, Or.inr (Or.inl ?_)⟩ <;> simp only [ray_re, ray_im] <;> linarith [hσ.1, hσ.2]) hlc hlint
       ω₀ hω₀
-    have hEq : ∀ ω ∈ OcdD R m, extW W e ω = -(Complex.exp ω * Hd (fun z => Complex.exp (-z) *
-        bfun (a1 z) (a2 z) (a3 z) (extW W e z)) R ω) := by
+    have hEq : ∀ ω ∈ OcdD R m, extW (OmD R m l) e ω = -(Complex.exp ω * Hd (fun z => Complex.exp (-z) *
+        bfun (a1 z) (a2 z) (a3 z) (extW (OmD R m l) e z)) R ω) := by
       intro ω hω
       have hωW := hUW (hsub hω)
       rw [hfe ω hωW]
-      exact TopD_eq_Hd R W hW a1 a2 a3 e h1 h2 h3 e.continuous hb1 hb2 hb3 hbe ω hωW hω.2.1.le (tauR_Ocd R m hR hω)
-    have hev : extW W e =ᶠ[𝓝 ω₀] fun ω => -(Complex.exp ω * Hd (fun z => Complex.exp (-z) *
-        bfun (a1 z) (a2 z) (a3 z) (extW W e z)) R ω) := by
+      exact TopD_eq_Hd R (OmD R m l) hW a1 a2 a3 e h1 h2 h3 e.continuous hb1 hb2 hb3 hbe ω hωW hω.2.1.le (tauR_Ocd R m hR hω)
+    have hev : extW (OmD R m l) e =ᶠ[𝓝 ω₀] fun ω => -(Complex.exp ω * Hd (fun z => Complex.exp (-z) *
+        bfun (a1 z) (a2 z) (a3 z) (extW (OmD R m l) e z)) R ω) := by
       filter_upwards [(OcdD_isOpen R m).mem_nhds hω₀] with ω hω
       exact hEq ω hω
     have hD := ((Complex.hasDerivAt_exp ω₀).mul hder).neg
     refine (hD.congr_of_eventuallyEq hev).congr_deriv ?_
-    rw [hEq ω₀ hω₀]
+    have h := hEq ω₀ hω₀
     have : Complex.exp ω₀ * Complex.exp (-ω₀) = 1 := by rw [← Complex.exp_add]; simp
-    linear_combination (bfun (a1 ω₀) (a2 ω₀) (a3 ω₀) (extW W e ω₀)) * this
+    linear_combination (bfun (a1 ω₀) (a2 ω₀) (a3 ω₀) (extW (OmD R m l) e ω₀)) * this - h
   intro ω₀ hω₀
   rcases OiD_cases R m l hR hRl hω₀ with h | h | h
   · exact hhor ω₀ h
   · exact hcd ω₀ h
-  · have hdiff : DifferentiableAt ℂ (extW W e) ω₀ := hh.differentiableAt ((OiD_isOpen R m l).mem_nhds hω₀)
-    have hdc : ContinuousAt (deriv (extW W e)) ω₀ :=
+  · have hdiff : DifferentiableAt ℂ (extW (OmD R m l) e) ω₀ := hh.differentiableAt ((OiD_isOpen R m l).mem_nhds hω₀)
+    have hdc : ContinuousAt (deriv (extW (OmD R m l) e)) ω₀ :=
       ((hh.analyticOnNhd (OiD_isOpen R m l)).deriv.continuousOn).continuousAt ((OiD_isOpen R m l).mem_nhds hω₀)
-    have hφ : ContinuousAt (fun z => extW W e z + bfun (a1 z) (a2 z) (a3 z) (extW W e z)) ω₀ :=
+    have hφ : ContinuousAt (fun z => extW (OmD R m l) e z + bfun (a1 z) (a2 z) (a3 z) (extW (OmD R m l) e z)) ω₀ :=
       ((hh.add hBd).continuousOn).continuousAt ((OiD_isOpen R m l).mem_nhds hω₀)
     set z : ℕ → ℂ := fun k => ω₀ + (((1 : ℝ) / ((k : ℝ) + 1) : ℝ) : ℂ) * Complex.I with hz
     have hzt : Tendsto z atTop (𝓝 ω₀) := by
@@ -521,13 +520,14 @@ theorem diag_ode (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 ≤ m) (hW : D
       have := (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually (gt_mem_nhds (sub_pos.2 hRl))
       filter_upwards [this] with k hk
       have hp : (0 : ℝ) < 1 / ((k : ℝ) + 1) := by positivity
-      refine ⟨?_, ?_, Or.inl ?_⟩ <;> simp [hz, h.1] <;> linarith
-    have hlim1 : Tendsto (fun k => deriv (extW W e) (z k)) atTop (𝓝 (deriv (extW W e) ω₀)) :=
+      have e1 : (z k).im = ω₀.im + 1 / ((k : ℝ) + 1) := by simp only [hz]; exact shift_im _ _
+      refine ⟨?_, ?_, Or.inl ?_⟩ <;> rw [e1] <;> linarith [h.1]
+    have hlim1 : Tendsto (fun k => deriv (extW (OmD R m l) e) (z k)) atTop (𝓝 (deriv (extW (OmD R m l) e) ω₀)) :=
       hdc.tendsto.comp hzt
-    have hlim2 : Tendsto (fun k => extW W e (z k) + bfun (a1 (z k)) (a2 (z k)) (a3 (z k)) (extW W e (z k)))
-        atTop (𝓝 (extW W e ω₀ + bfun (a1 ω₀) (a2 ω₀) (a3 ω₀) (extW W e ω₀))) := hφ.tendsto.comp hzt
-    have heq : (fun k => deriv (extW W e) (z k)) =ᶠ[atTop] fun k => extW W e (z k) +
-        bfun (a1 (z k)) (a2 (z k)) (a3 (z k)) (extW W e (z k)) := by
+    have hlim2 : Tendsto (fun k => extW (OmD R m l) e (z k) + bfun (a1 (z k)) (a2 (z k)) (a3 (z k)) (extW (OmD R m l) e (z k)))
+        atTop (𝓝 (extW (OmD R m l) e ω₀ + bfun (a1 ω₀) (a2 ω₀) (a3 ω₀) (extW (OmD R m l) e ω₀))) := hφ.tendsto.comp hzt
+    have heq : (fun k => deriv (extW (OmD R m l) e) (z k)) =ᶠ[atTop] fun k => extW (OmD R m l) e (z k) +
+        bfun (a1 (z k)) (a2 (z k)) (a3 (z k)) (extW (OmD R m l) e (z k)) := by
       filter_upwards [hev] with k hk
       exact (hhor _ hk).deriv
     exact hdiff.hasDerivAt.congr_deriv (tendsto_nhds_unique_of_eventuallyEq hlim1 hlim2 heq)
@@ -543,14 +543,13 @@ theorem diag_main (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 ≤ m) (hW : 
       DifferentiableOn ℂ (extW (OmD R m l) e) (OiD R m l) ∧
       ∀ ω ∈ OiD R m l, HasDerivAt (extW (OmD R m l) e)
         (extW (OmD R m l) e ω + bfun (a1 ω) (a2 ω) (a3 ω) (extW (OmD R m l) e ω)) ω := by
-  set W := OmD R m l with hWdef
-  obtain ⟨e, hnorm, hfix, huniq, s, hs0, hsb, hs, hlim⟩ := diag_fixed R W hW a1 a2 a3 h1 h2 h3 hb1 hb2 hb3
-  have hind : ∀ k, DifferentiableOn ℂ (extW W (s k)) (OiD R m l) := by
+  obtain ⟨e, hnorm, hfix, huniq, s, hs0, hsb, hs, hlim⟩ := diag_fixed R (OmD R m l) hW a1 a2 a3 h1 h2 h3 hb1 hb2 hb3
+  have hind : ∀ k, DifferentiableOn ℂ (extW (OmD R m l) (s k)) (OiD R m l) := by
     intro k
     induction k with
     | zero =>
       rw [hs0]
-      have : extW W ((0 : W →ᵇ ℂ) : W → ℂ) = fun _ => 0 := by
+      have : extW (OmD R m l) ((0 : (OmD R m l) →ᵇ ℂ) : (OmD R m l) → ℂ) = fun _ => 0 := by
         funext z; simp [extW]
       rw [this]; exact differentiableOn_const 0
     | succ k ih =>
@@ -558,18 +557,18 @@ theorem diag_main (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 ≤ m) (hW : 
         (fun x => (norm_coe_le_norm (s k) x).trans (hsb k))
       refine this.congr (fun z hz => ?_)
       have hzW := OiD_subset R m l hz
-      rw [extW_of_mem W _ z hzW, extW_of_mem W _ z hzW]
+      rw [extW_of_mem (OmD R m l) _ z hzW, extW_of_mem (OmD R m l) _ z hzW]
       exact hs k ⟨z, hzW⟩
   have hu : TendstoUniformly (fun k => ⇑(s k)) ⇑e atTop :=
     BoundedContinuousFunction.tendsto_iff_tendstoUniformly.1 hlim
-  have hUW : TendstoUniformlyOn (fun k => extW W (s k)) (extW W e) atTop (OiD R m l) := by
+  have hUW : TendstoUniformlyOn (fun k => extW (OmD R m l) (s k)) (extW (OmD R m l) e) atTop (OiD R m l) := by
     rw [Metric.tendstoUniformlyOn_iff]
     intro ε hε
     filter_upwards [Metric.tendstoUniformly_iff.1 hu ε hε] with k hk z hz
     have hzW := OiD_subset R m l hz
-    rw [extW_of_mem W _ z hzW, extW_of_mem W _ z hzW]
+    rw [extW_of_mem (OmD R m l) _ z hzW, extW_of_mem (OmD R m l) _ z hzW]
     exact hk ⟨z, hzW⟩
-  have hdiff : DifferentiableOn ℂ (extW W e) (OiD R m l) :=
+  have hdiff : DifferentiableOn ℂ (extW (OmD R m l) e) (OiD R m l) :=
     hUW.tendstoLocallyUniformlyOn.differentiableOn (Filter.Eventually.of_forall hind) (OiD_isOpen R m l)
   exact ⟨e, hnorm, hfix, huniq, hdiff,
     diag_ode R m l hR hRl hm hW a1 a2 a3 h1 h2 h3 d1 d2 d3 hb1 hb2 hb3 e hnorm hfix hdiff⟩
