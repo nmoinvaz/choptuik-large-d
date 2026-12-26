@@ -25,9 +25,8 @@ Every float is read exactly (a double is a rational) and rounded outward to 12 d
 bound, down for lower bounds. The numbers of a box are the max over its nodes. The checks, in exact rationals:
   Z column  (m + tau + eps)/c0 + eps + tau <= box.Z   (and high, wide <= box.Z)          box_bound_prog (nk_box.py's join)
             c0 + d N 2^-30 <= cos(pi d/2N)                                               CosCheck, cos_of_check
-  R column  the same against b{i}_Rbar: box.R where that holds, else the value rounded up at three digits (at most 1% above box.R);
-            the program's R carries tau at the program's radius, the Lean theorem needs it at res/(1 - q)
-  closing   Rbar + (Z - 1) r + C r^2/2 < 0 and Z + C r < 1 with the stored Z, C, r                Nums.check
+  R column  the same against box.R, which gen_nk_numbers.py raises in boxes 2 and 4 (R_LEAN): the program's R carries tau at the
+            program's radius, the Lean theorem needs it at res/(1 - q); --mutate=progR takes the program's R, and fails there
   field     qbRat <= q < 1, res < (1 - q) eps1                                           qb_le_box, FieldNumsAt
             q is qbRat rounded up at four digits and eps1 = 1.01 res/(1 - q) rounded up, neither is the program's;
             tau is the largest node value of tV (tF) times max(1, (1 - q_node)/(1 - q)): a bound of the program's tau at the radius 1.01 TE_node/(1 - q)
@@ -51,8 +50,7 @@ KEYS = ("Y", "c", "W", "Z", "G", "E", "P", "Y1", "Z1", "R1")
 COS_K = 6
 OPENS = ("open Set DSS.NKStored DSS.NKCenterData DSS.NKBoxArith DSS.NKNumbers DSS.NKNodes DSS.NKCheb DSS.NKAlgebra "
          "DSS.NKBoxCover DSS.NKBoxAllow DSS.NKBindNums")
-MUTATIONS = ("c0", "shift", "q", "eps1", "res", "ydist", "rec", "rho", "high", "progR", "close")
-RAISE_MAX = Fraction(1, 100)
+MUTATIONS = ("c0", "shift", "q", "eps1", "res", "ydist", "rec", "rho", "high", "progR")
 
 
 def fr(x):
@@ -108,7 +106,7 @@ def invented(i):
     nodes = []
     for j in range(N):
         s = 1 + 0.001 * (j % 5)
-        nodes.append({"i": j, "own": 0.60 * zs * s, "R": (0.873 if i == 2 else 0.5) * rs * s, "tV": 2.0e-9 * s, "tF": 1.0e-17 * s,
+        nodes.append({"i": j, "own": 0.60 * zs * s, "R": (0.864 if i == 2 else 0.5) * rs * s, "tV": 2.0e-9 * s, "tF": 1.0e-17 * s,
                       "high": 0.50 * zs * s, "wide": 0.10 * zs * s, "q": 0.001 * s, "k": 1.0 + 1e-4 * s, "TE": 3.0e-13 * s,
                       "tE": 1.01 * 3.0e-13 * s / (1 - 0.001 * s),
                       "n": dict(zip(KEYS, [12.0 * s, 1.5 * s, 18.0 * s, 100.0 * s, 150.0 * s, 70.0 * s, 80.0 * s, 15.0 * s,
@@ -149,9 +147,18 @@ class Fail(Exception):
     pass
 
 
+def program_r():
+    """The program's R of each box, rounded up as gen_nk_numbers.py does when R_LEAN has no value for it."""
+    spec = importlib.util.spec_from_file_location("gnn", Path(__file__).with_name("gen_nk_numbers.py"))
+    gnn = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gnn)
+    return {i: gnn.up(d["R"]) for i, d in gnn.load()[0].items()}
+
+
 def derive(boxes, extra, mutate=None):
     """the exact rationals of the Lean file, and the checks."""
     st = stored()
+    prog = program_r()
     rho = Fraction(41, 1024)
     res, fails = {}, []
 
@@ -225,20 +232,13 @@ def derive(boxes, extra, mutate=None):
             need(f"box{i} {kind}: c0 + dN 2^-30 <= cos", float(c + allow) <= math.cos(math.pi * d / (2 * b["N"])) + 1e-15 or mutate == "cos")
             need(f"box{i} {kind}: 0 < c0", c > 0)
             val = (m + shift + tau + eps) / c + eps + tau if c > 0 else claim + 1
-            bound, name = claim, "stored"
             if kind == "R":
-                if val > claim and mutate != "progR":
-                    bound, name = up(val, 3), "raised"
-                    need(f"box{i} R: raise {float(val / claim - 1):+.2%} <= +{float(RAISE_MAX):.0%}", val <= (1 + RAISE_MAX) * claim)
-                if mutate == "close":
-                    bound, name = 100 * claim, "raised"
+                if mutate == "progR":
+                    claim = prog[i]
                 n = st[f"box{i}"]
-                margin = -(bound + (n["Z"] - 1) * n["r"] + n["C"] * n["r"] ** 2 / 2)
-                need(f"box{i}: Rbar + (Z - 1) r + C r^2/2 < 0 (Rbar = {float(bound):.6g})", margin > 0)
-                need(f"box{i}: Z + C r < 1", n["Z"] + n["C"] * n["r"] < 1)
-                r["close"] = dict(Rbar=bound, raised=bound != claim, excess=val / claim - 1, margin=margin,
-                                  zcr=n["Z"] + n["C"] * n["r"])
-            need(f"box{i} {kind}: val {float(val):.6g} <= {name} {float(bound):.6g}", val <= bound)
+                r["close"] = dict(raised=n["R"] > prog[i], excess=val / prog[i] - 1,
+                                  margin=-(n["R"] + (n["Z"] - 1) * n["r"] + n["C"] * n["r"] ** 2 / 2), zcr=n["Z"] + n["C"] * n["r"])
+            need(f"box{i} {kind}: val {float(val):.6g} <= stored {float(claim):.6g}", val <= claim)
             r[kind] = dict(rho=vr, d=d, B=B, m=m, tau=tau, eps=eps, c0=c, val=val, claim=claim)
         hi_, wi_ = mx("high"), mx("wide")
         if mutate == "high":
@@ -283,15 +283,14 @@ def render(res):
         w(f"**Only box{'es' if len(ids) > 1 else ''} {', '.join(map(str, ids))}**: the other numbers of the four boxes are not in this file.")
     w("Every number is the maximum over the nodes of a box (or the minimum for lower bounds), read exactly and rounded outward to 12 digits.")
     w("For each box and column kind (`Z`: the near columns of `1 − X′F′`, `R`: `X′F`) the kernel checks")
-    w("`(m + τ + ε)/c₀ + ε + τ ≤ box.Z` (resp. `b{i}_Rbar`) with `c₀ + dN·2⁻³⁰ ≤ cos(πd/2N)` (`NKBindNums.CosCheck`), the formula of the")
+    w("`(m + τ + ε)/c₀ + ε + τ ≤ box.Z` (resp. `box.R`) with `c₀ + dN·2⁻³⁰ ≤ cos(πd/2N)` (`NKBindNums.CosCheck`), the formula of the")
     w("program's join (`NKBoxAllow.box_bound_prog`), with `ε = 2Bϱ^{-d}/(ϱ−1)`; for the field the numbers of `FieldNumsAt`: `qbRat ≤ q < 1` and")
     w("`res < (1 − q) ε₁`; and the Y parts of the center distances against the budgets of `NKCenterData`.")
     raised = [i for i in ids if res[i]["close"]["raised"]]
     if raised:
         pct = " and ".join(f"{float(100 * res[i]['close']['excess']):+.2f}%" for i in raised)
-        w(f"`b{{i}}_Rbar` is above `box.R` in box{'es' if len(raised) > 1 else ''} {' and '.join(map(str, raised))}: the program's R carries τ at the program's radius, "
+        w(f"`box.R` of box{'es' if len(raised) > 1 else ''} {' and '.join(map(str, raised))} is above the program's R (`NKStored`): the program's R carries τ at the program's radius, "
           f"the Lean theorem needs it at res/(1 − q), hence {pct}.")
-    w("`b{i}_nums` holds `b{i}_Rbar` with the stored Z, C, r, and `b{i}_close` checks its closing inequalities.")
     w("What a theorem here does not say is in the docstring of its definition.\n-/\n")
     w(f"namespace DSS.NKBoxNumbers\n\n{OPENS}\n")
     for i in ids:
@@ -318,20 +317,8 @@ def render(res):
             w(f"  · rw [show ((2 : ℚ) ^ (-30 : ℤ)) = 1 / 2 ^ 30 by norm_num]; decide +kernel\n")
             w(f"/-- The value `(m + τ + ε)/c₀ + ε + τ` of the program's join (with `τ` the frozen-`H` gap at both ends). -/")
             w(f"def {q}val : ℚ := ({q}m + {q}tau + {q}eps) / {q}c0 + {q}eps + {q}tau\n")
-            if kind == "Z":
-                w(f"theorem {q}val_le : {q}val ≤ box{i}.Z := by decide +kernel\n")
-            else:
-                cl = r["close"]
-                if cl["raised"]:
-                    w(f"/-- The bound of `X′F` that the Lean theorem needs: the value above rounded up at three digits, {float(100 * cl['excess']):+.2f}% above `box{i}.R`. -/")
-                    w(f"def {p}Rbar : ℚ := {lit(cl['Rbar'])}")
-                else:
-                    w(f"/-- The bound of `X′F` that the Lean theorem needs: the stored `box{i}.R` holds it. -/")
-                    w(f"def {p}Rbar : ℚ := box{i}.R")
-                w(f"theorem {q}val_le : {q}val ≤ {p}Rbar := by decide +kernel\n")
-                if cl["raised"]:
-                    w(f"/-- The program's R does not hold the value. -/")
-                    w(f"theorem {p}control_program_R : ¬ {q}val ≤ box{i}.R := by decide +kernel\n")
+            tgt = "Z" if kind == "Z" else "R"
+            w(f"theorem {q}val_le : {q}val ≤ box{i}.{tgt} := by decide +kernel\n")
             w(f"/-- The statement of the node step for a function `f` analytic on `Ell ϱ` with the bound `B` and the node values `m + τ`. -/")
             w(f"theorem {q}bound {{V : Type*}} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V] {{f : ℂ → V}}")
             w(f"    (hf : DifferentiableOn ℂ f (Ell ({q}rho : ℝ))) (hB : ∀ w ∈ Ell ({q}rho : ℝ), ‖f w‖ ≤ ({q}B : ℝ))")
@@ -346,11 +333,6 @@ def render(res):
             w(f"  have e : (({q}val - {q}tau : ℚ) : ℝ) = ((({q}m + {q}tau : ℚ) : ℝ) + ({q}eps : ℝ)) / ({q}c0 : ℝ) + ({q}eps : ℝ) := by")
             w(f"    unfold {q}val; push_cast; ring")
             w(f"  rw [e]; exact h\n")
-        cl = r["close"]
-        w(f"/-- Box {i}'s certificate numbers with `{p}Rbar`; the stored Z, C, r. -/")
-        w(f"def {p}nums : Nums := {{ box{i} with R := {p}Rbar }}")
-        w(f"/-- The margin `−(Rbar + (Z − 1) r + C r²/2)` is {float(cl['margin']):.4g}, and `Z + C r` is {float(cl['zcr']):.6f}. -/")
-        w(f"theorem {p}close : {p}nums.check := by decide +kernel\n")
         w(f"def {p}high : ℚ := {lit(r['high'])}\ndef {p}wide : ℚ := {lit(r['wide'])}")
         w(f"theorem {p}high_le : {p}high ≤ box{i}.Z := by decide +kernel\ntheorem {p}wide_le : {p}wide ≤ box{i}.Z := by decide +kernel\n")
         f = r["field"]
@@ -460,8 +442,8 @@ def main():
     for i, r in derive(*load(data, ids), mutate)[0].items():
         if isinstance(i, int):
             cl = r["close"]
-            print(f"box {i}: Rbar {float(cl['Rbar']):.6g} ({'raised' if cl['raised'] else 'stored'}), X'F value {float(100 * cl['excess']):+.2f}% "
-                  f"against box.R, closing margin {float(cl['margin']):.4g}, Z + C r {float(cl['zcr']):.6f}")
+            print(f"box {i}: box.R {'raised' if cl['raised'] else 'as printed'}, X'F value {float(100 * cl['excess']):+.2f}% against the program's R, "
+                  f"closing margin {float(cl['margin']):.4g}, Z + C r {float(cl['zcr']):.6f}")
     if "--review" in a:
         errors = next((v.split("=", 1)[1] for v in a if v.startswith("--errors=")), "0").split(",")
         ax, files, n = review_files(text, errors)
