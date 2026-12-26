@@ -202,3 +202,4 @@ import DSS.NKBindForm
 import DSS.NKBindBox
 import DSS.NKBindCol
 import DSS.NKBindContr
+import DSS.NKBindRes
