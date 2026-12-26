@@ -212,3 +212,8 @@ import DSS.NKBindNums
 import DSS.NKBindNorm
 import DSS.NKBindJoin
 import DSS.NKHypGrow
+import DSS.NKHypCheck
+import DSS.NKHypDE
+import DSS.NKHypParity
+import DSS.NKHypCurv
+import DSS.NKHypNodes2
