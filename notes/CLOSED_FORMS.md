@@ -24,8 +24,10 @@ Nor is Δ∞ a product of two of the listed constants with rational prefactor i/
 None of those 514 332 expressions lies in the double-double window. About 0.02 would be expected by chance, so this null
 has little power.
 
-At eight known digits no integer-relation search could support a closed form. Whether Δ∞ has one is open
-([notes/REFEREE_SIM.md](REFEREE_SIM.md) §4), and the D → ∞ limit of the equations is the way to find out.
+Δ∞ is now known to 26 digits from the limit equations. A search for integer relations with two programs over 39 fixed
+bases found none for it, for the next four solutions or for the echo-free numbers
+([INTEGER_RELATIONS.md](INTEGER_RELATIONS.md)). Whether Δ∞ has a closed form stays open
+([REFEREE_SIM.md](REFEREE_SIM.md) §4).
 
 <details>
 <summary>The two tests, the table, the influence function and the search</summary>

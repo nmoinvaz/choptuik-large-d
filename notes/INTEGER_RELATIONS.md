@@ -2,8 +2,8 @@
 
 **Verdict.** No closed form found. In 819 searches (39 bases, 21 targets) both programs agree that no relation of height
 up to the chance limit Hmax exists, except one: Delta_4 against the quartic `3 29 -31 104 -76` (height 104, below). It
-is not accepted. The bases are in the next section, the heights excluded in the table of Power. This is numerical
-evidence from two programs, not a proof.
+is not accepted, and more digits of Delta_4 refute it. The bases are in the next section, the heights excluded in the
+table of Power. This is numerical evidence from two programs, not a proof.
 
 `python3 solver/newmath/integer_relations.py run solver/newmath/integer_relations.csv --procs=4 --random=200` writes the
 CSV, a row per basis and target, in 14 minutes (exit 0; a second run gives the same file). `summary` prints the counts.
@@ -63,9 +63,16 @@ Hmax / Hacc:
 |---|---|---|---|---|---|---|
 | A4 | Delta_4 | 15 | 3 + 29 t − 31 t² + 104 t³ − 76 t⁴ = 0 | 104 | 3.9×10⁻⁴ | 1 |
 
-Both programs return it, so it holds at 15 digits. Its height is 100 times Hacc, so it does not count. A relation that
-is chance at this height is expected about once in the table (0.81), and there are no more digits of Delta_4 to test it
-on: `minus_ladder` is 3.2×10⁻¹⁵ for solution 4. No other row has a relation at any height ≤ Hmax.
+Both programs return it, so it holds at 15 digits within the test's tolerance. Its height is 100 times Hacc, so it does
+not count. A relation that is chance at this height is expected about once in the table (0.81).
+
+**More digits refute it.** The 15 digits come from `minus_ladder`, 3.2×10⁻¹⁵, which is the error of the other program's
+value. The last two sizes of `paper_review_phys_limits.csv`, 41 and 49 harmonics, agree on Delta_4 to 1.1×10⁻¹⁸. The
+polynomial's root lies 3.2×10⁻¹⁴ away. `python3 solver/newmath/integer_relations.py nearmiss
+solver/newmath/integer_relations.csv` prints both numbers (exit 0; `--mutate=root`, which puts the root in the place of
+Delta_4, exits 1).
+
+No other row has a relation at any height ≤ Hmax.
 
 ## Controls
 

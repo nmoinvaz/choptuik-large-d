@@ -51,6 +51,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [HIGH_M.md](HIGH_M.md) | Larger τ resolutions for the double-double solver (`hp/`), and how far toward D = 3 they get |
 | [HORIZON_RADIUS.md](HORIZON_RADIUS.md) | The horizon series' radius at the chain's front (#693) |
 | [INNER_STOKES.md](INNER_STOKES.md) | The inner problem: its properties and the M = 1, 3, 5, 7 computations |
+| [INTEGER_RELATIONS.md](INTEGER_RELATIONS.md) | Integer relations for the limits Delta_k and the echo-free beta (#1098) |
 | [ISSUE_NUMBERS.md](ISSUE_NUMBERS.md) | Issue numbers: the tasks made again as issues on 2026-11-10 |
 | [KOL_MERGER.md](KOL_MERGER.md) | is the merger's λ → 2 at infinite D the weight of a symmetry? (issue #429) |
 | [L1_BRANCH_OVERLAP.md](L1_BRANCH_OVERLAP.md) | is the falling Jacobian mode of the ℓ = 1 legs the λ₁ eigenmode? |

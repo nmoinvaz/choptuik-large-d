@@ -17,6 +17,7 @@ Commands (from solver/newmath, python3 with mpmath and python-flint 0.9.0; all u
     python3 integer_relations.py targets
     python3 integer_relations.py calibrate --random=300             the chance formula against random numbers
     python3 integer_relations.py summary integer_relations.csv        the tables of notes/INTEGER_RELATIONS.md
+    python3 integer_relations.py nearmiss integer_relations.csv       each algebraic near miss for a Delta_k against the last two sizes of solution k
     python3 integer_relations.py check [--procs 4]                  planted truths only; exit 1 on a failure
     python3 integer_relations.py check --mutate=lastdigit           exit 1: the planted numbers' last digit changed by 5
     python3 integer_relations.py check --mutate=cap                 exit 1: the search height cut to 1/20 of the planted
@@ -552,6 +553,28 @@ def cmd_targets():
         print(f"{name},{d},{mp.nstr(to_val(N, ex), d)},{float(e):.2e}")
 
 
+def near_misses(path, mutate=""):
+    """The distance from Delta_k to the root of each near miss's polynomial, beside the change of Delta_k between its last two sizes M. Exit 1 if one is not refuted by it.
+    --mutate=root puts the root itself in the place of Delta_k and must exit 1"""
+    limits = list(csv.DictReader(open(LIMITS, newline="")))
+    open_ones = 0
+    with open(path, newline="") as f:
+        rows = [r for r in csv.DictReader(f) if r["status"] == "near_miss" and r["kind"] == "algebraic" and r["target"].startswith("Delta_") and "/" not in r["target"]]
+    with mp.workdps(50):
+        for r in rows:
+            sizes = {int(q["M"]): mpf(q["Delta"]) for q in limits if q["solution"] == r["target"][6:]}
+            t, before = (sizes[M] for M in sorted(sizes)[:-3:-1])
+            m, powers = [int(v) for v in r["pslq"].split()], ALG[r["basis"]]
+            if mutate == "root":
+                t = mpmath.findroot(lambda x: sum(a * x**j for a, j in zip(m, powers)), t)
+                before = t + mpf(10) ** -30
+            slope = sum(a * j * t ** (j - 1) for a, j in zip(m, powers) if j)
+            miss, moved = abs(sum(a * t**j for a, j in zip(m, powers)) / slope), abs(t - before)
+            open_ones += not miss > 100 * moved
+            print(f"{r['basis']} {r['target']} ({r['pslq']}): root {mpmath.nstr(miss, 3)} away, last change of {r['target']} {mpmath.nstr(moved, 3)}: {'refuted' if miss > 100 * moved else 'open'}")
+    return 1 if open_ones else 0
+
+
 def parse_args(argv):
     a = {"procs": 4, "random": 200, "mutate": "", "restrict": "", "pos": []}
     for x in argv:
@@ -594,6 +617,8 @@ def main(argv):
     if cmd == "calibrate":
         cmd_calibrate(a)
         return 0
+    if cmd == "nearmiss":
+        return near_misses(a["pos"][0], a["mutate"])
     if cmd == "summary":
         cmd_summary(a["pos"][0])
         return 0
