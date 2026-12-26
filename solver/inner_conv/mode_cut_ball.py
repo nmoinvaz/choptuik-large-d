@@ -131,6 +131,120 @@ class Head:
         return res
 
 
+# ---- balls to floats, files ----------------------------------------------------------------------------------------------------------------
+
+SAFE = 1 + 1e-9          # sums of at most 1e7 nonnegative float64 upper bounds: relative rounding error below 1.2e-9 (Higham, gamma_n); every float sum of bounds below carries it
+
+
+def fup(x):
+    """float64 >= the arb x (x an arb ball: its upper end)"""
+    u = x.upper(); f = float(u)
+    return f if arb(f) >= u else float(np.nextafter(f, np.inf))
+
+
+def abs_up(M):
+    """float64 array (n x m) of upper bounds of |entry| of an acb_mat"""
+    return np.array([fup(abs(x)) for x in M.entries()]).reshape(M.nrows(), M.ncols())
+
+
+def fro_up(M): return math.sqrt(float((abs_up(M) ** 2).sum())) * SAFE
+
+
+def mid_np(M):
+    """complex128 array of the midpoints (nearest float; for guesses only)"""
+    return np.array([complex(float(x.real.mid()), float(x.imag.mid())) for x in M.entries()]).reshape(M.nrows(), M.ncols())
+
+
+def dump_mat(M, path):
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        f.write(f"{M.nrows()} {M.ncols()} {ctx.prec}\n")
+        for x in M.entries():
+            t = []
+            for y in (x.real, x.imag):
+                m, e = y.mid().man_exp(); t += [str(m), str(e), repr(fup(y.rad()) if y.rad() != 0 else 0.0)]
+            f.write(" ".join(t) + "\n")
+    os.replace(tmp, path)
+
+
+def load_mat(path):
+    with open(path) as f:
+        r, c, pr = [int(x) for x in f.readline().split()]; old = ctx.prec; ctx.prec = max(old, pr) + 64; ents = []
+        for line in f:
+            t = line.split(); parts = []
+            for i in (0, 3):
+                y = arb((fmpz(t[i]), fmpz(t[i + 1])))
+                if float(t[i + 2]) != 0: y = y + arb(0, float(t[i + 2]))
+                parts.append(y)
+            ents.append(acb(parts[0], parts[1]))
+        ctx.prec = old
+    return acb_mat(r, c, ents)
+
+
+# ---- the enclosed Taylor step ----------------------------------------------------------------------------------------------------------------
+
+def harmonic_norms(H):
+    A = abs_up(H.St) ** 2; return [math.sqrt(float(A[:, q].sum())) * SAFE for q in range(A.shape[1])]
+
+
+def remainder_lemma(H, h, m, nrm=None):
+    """Lemma T (Taylor remainder of one step).  A(th0 + t) = sum_l a_l t^l with ||a_l|| <= alpha_l = sum_nu ||C_nu|| |nu|^l / (l! w) + [l = 0] max D / w (entire in t).  The Taylor coefficients Phi_p of the solution
+    of Phi' = A Phi, Phi(0) = 1 obey (p + 1) Phi_(p+1) = sum_(l <= p) a_l Phi_(p-l), so ||Phi_p|| <= q_p, the coefficients of q = exp(int_0^t alpha) >= 0 (induction).  All q_p >= 0, so q_p rho^p <= q(rho) for every rho > 0, and
+    q(rho) <= Q(rho) = exp((rho (||C_0|| + max D) + sum_(nu != 0) ||C_nu|| (e^(|nu| rho) - 1)/|nu|) / w).  So for 0 <= t <= h < rho
+    ||Phi(t) - sum_(p <= m) Phi_p t^p||_2 <= sum_(p > m) q_p h^p <= Q(rho) (h/rho)^(m+1) / (1 - h/rho).  Returns the least bound (arb upper, float) over rho = c h, c = 1.5 .. 64 and the c"""
+    nrm = nrm or harmonic_norms(H); om = H.F.om; best = None
+    for cc in (1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64):
+        rho = arb(h * cc); ex = arb(0)
+        for q, nu in enumerate(H.nus):
+            ex = ex + (arb(nrm[q]) * (rho if nu == 0 else ((abs(nu) * rho).exp() - 1) / abs(nu)))
+        ex = (ex + rho * max(H.D)) / om; Q = ex.exp(); rem = Q * (arb(1) / cc) ** (m + 1) / (1 - arb(1) / cc); f = fup(rem)
+        if best is None or f < best[0]: best = (f, cc)
+    return best
+
+
+def taylor_step(H, k, K, m, rem=None, nrm=None):
+    """the ball matrix of Phi(th_(k+1), th_k), th_k = k pi / K: Taylor polynomial of order m (balls) plus the remainder ball of Lemma T (every entry gets +- eps, |R_ij| <= ||R||_2).  --mutate=norem sets the
+    remainder to 0 (the order-vs-longer-order comparison of `controls` must catch it)"""
+    h = arb.pi() / K; th0 = arb.pi() * k / K; n = H.n; A = H.A_l(th0, h, m); eps = rem if rem is not None else remainder_lemma(H, float(h) * (1 + 1e-15), m, nrm)[0]
+    if MUT == "norem": eps = 0.0
+    Pm = [acb_mat(n, n, [acb(1) if i // n == i % n else acb(0) for i in range(n * n)])]
+    for p in range(m):
+        S = A[0] * Pm[p]
+        for l in range(1, p + 1): S = S + A[l] * Pm[p - l]
+        Pm.append(S * (arb(1) / (p + 1)))
+    T = Pm[0]
+    for p in range(1, m + 1): T = T + Pm[p]
+    if eps > 0:
+        b = acb(arb(0, eps), arb(0, eps)); T = T + acb_mat(n, n, [b] * (n * n))
+    return T
+
+
+def step_path(d, k): return os.path.join(d, f"step_{k:04d}.txt")
+
+
+def worker_steps(args):
+    path, J, N, K, m, prec, d, ks, JF = args; ctx.prec = prec; ctx.threads = 1; F = Fields(path, JF); H = Head(F, J, N); nrm = harmonic_norms(H); rem = remainder_lemma(H, float(arb.pi() / K) * (1 + 1e-15), m, nrm)[0]; out = []
+    for k in ks:
+        if os.path.exists(step_path(d, k)): continue
+        t0 = time.time(); dump_mat(taylor_step(H, k, K, m, rem, nrm), step_path(d, k)); out.append((k, time.time() - t0))
+    return out
+
+
+def cmd_prop(path):
+    J, N, K, m = int(KW.get("J", 20)), int(KW.get("N", 40)), int(KW.get("K", 64)), int(KW.get("m", 30)); d = KW["out"]; os.makedirs(d, exist_ok=True); procs = int(KW.get("procs", 1)); JF = J + 3; t0 = time.time()
+    ctx.prec = PREC; ks = list(range(K)); jobs = [(path, J, N, K, m, PREC, d, ks[i::procs], JF) for i in range(procs)]
+    if procs == 1: res = [worker_steps(jobs[0])]
+    else:
+        import multiprocessing as mp
+        with mp.get_context("spawn").Pool(procs) as pool: res = pool.map(worker_steps, jobs)
+    H0 = None; ts = [t for r in res for _, t in r]; say(f"steps: {len(ts)} new, {np.mean(ts) if ts else 0:.1f} s each ({time.time() - t0:.0f} s wall)")
+    ctx.prec = PREC; M = None; rad = 0.0; radrow = []
+    for k in range(K):
+        S = load_mat(step_path(d, k)); M = S if M is None else S * M; radrow.append(max(fup(x.real.rad()) for x in M.entries()[:200]))
+    mr = max(max(fup(x.real.rad()), fup(x.imag.rad())) for x in M.entries()); A = abs_up(M)
+    say(f"J={J} N={N} K={K} m={m} prec={PREC}: monodromy |M|_F {np.linalg.norm(A):.4e}, max entry radius {mr:.2e}  ({time.time() - t0:.0f} s)"); return 0
+
+
 # ---- check against the float64 matrices of mode_second ------------------------------------------------------------------------------------
 
 def import_ms(JF, MF):
@@ -158,6 +272,7 @@ def main():
     if not ARGS: print(__doc__); return 2
     c = ARGS[0]
     if c == "check": return cmd_check(ARGS[1])
+    if c == "prop": return cmd_prop(ARGS[1])
     print(__doc__); return 2
 
 
