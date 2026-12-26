@@ -1,0 +1,3 @@
+omega,l,M,J,error,step_without,step_with_error,size_of_g,digits_lost
+7.962646,5.8045,57,185,1e-30,8.4e-57,2.3e-11,4.5e-11,29.7
+7.962646,6.8000,33,610,1e-30,1.3e-44,1.4e+39,4.1e+39,29.5
