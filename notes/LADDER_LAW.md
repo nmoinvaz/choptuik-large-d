@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 06:03 UTC. No law is proved. The common idea holds as far as solutions are solved, up to 90. Neither
+**State, 2026-12-26 06:08 UTC. No law is proved. The common idea holds as far as solutions are solved, up to 90. Neither
 of its two versions, as fitted, is exact.**
 
 - **Solved:** 1 to 50 and every fifth from 55 to 90, with none left out up to 50 by the count of the turns of the phase.
@@ -731,6 +731,9 @@ with the same L₂/ω² is replaced by the solved center:
 | 50 | 11.44 | +0.648 | +0.094 | −0.441 |
 | 60 | 12.35 | +0.644 | +0.091 | −0.456 |
 | 70 | 13.19 | +0.638 | +0.089 | −0.470 |
+| 75 | 13.59 | +0.635 | +0.087 | −0.475 |
+| 80 | 13.98 | +0.632 | +0.086 | −0.481 |
+| 90 | 14.72 | +0.626 | +0.084 | −0.491 |
 
 The action is changed by numbers below 0.7 that hardly move while ω² grows by a factor of 4 from 10 to 70. So the center
 misses the closed form by order 1/ω², and no term of order ω in the two conditions comes from there. Below −0.75S₀ this
@@ -819,7 +822,7 @@ at order 1, y = S + S₀:
 
 With these three orders the mean of the equation over a period must vanish up to terms of order 1/ω. In units of ω²
 there is 0.80 left at 20, 0.57 at 50 and 0.48 at 75, at y = 0.5S₀, which falls like 1/ω. `check --mutate=next_order`
-puts the estimate by hand in and fails.
+puts an estimate made by hand in its place and fails.
 
 **The source is not at −S₀ but next to it** (`ladder_law_source.py points`, `data/ladder_law_source.csv`). The solved
 center is smooth at S = −S₀. It is singular at a pair of points −S₀ + S₀Y/ω, one above and one below the real line:
@@ -833,20 +836,21 @@ center is smooth at S = −S₀. It is singular at a pair of points −S₀ + S�
 | 60 | 12.35 | −0.88 ± 1.27i | 0.03 | 12.02 | 3.04 | 6.93 | 5.80 |
 | 70 | 13.19 | −0.85 ± 1.26i | 0.03 | 11.98 | 3.15 | 6.84 | 5.56 |
 | 75 | 13.59 | −0.86 ± 1.24i | 0.03 | 11.95 | 3.16 | 6.84 | 5.49 |
-| 80 | 13.98 | −0.82 ± 1.26i | 0.03 | 11.95 | 3.27 | 6.73 | 5.30 |
+| 80 | 13.98 | −0.86 ± 1.22i | 0.03 | 11.88 | 3.18 | 6.82 | 5.39 |
+| 90 | 14.72 | −0.83 ± 1.20i | 0.03 | 11.80 | 3.26 | 6.71 | 5.13 |
 
 - *The distance is S₀/ω divided by a logarithm.* Near −S₀ the exponent of a disturbance is y²ω²L²/(4π²S₀²) in leading
   order, with y = S + S₀, L = ln(4/(By)) and C² = 2yL²/π². In units of Y it is Y²L²/(4π²). Step 2 must fail where this
-  is of order 1, and there the center is singular: abs(Y·L) stays between 11.95 and 12.5 from solution 30 on and settles
-  near 11.95, so the exponent there is 3.6 in size.
-- *So 𝒦 has no power of ℓ in its exponent, to leading order.* If the point stays at a fixed value of Y·L for ℓ → ∞, the
-  action up to it is bounded, and ln 𝒦 can grow only like ln ℓ. This is a formal argument on top of numbers. It speaks
-  against the cubic of the conjecture above.
+  is of order 1, and there the center is singular: abs(Y·L) falls slowly from 12.5 at solution 30 to 11.8 at 90, so the
+  exponent there falls from 4.0 to 3.5 in size.
+- *So 𝒦 has no power of ℓ in its exponent, to leading order.* If Y·L stays bounded for ℓ → ∞, as these numbers suggest,
+  the action up to it is bounded, and ln 𝒦 can grow only like ln ℓ. This is a formal argument on top of numbers. It
+  speaks against the cubic of the conjecture above.
 - The spread is the change between two ranges of powers. Below solution 20 the powers do not give the points well.
 - *Its cost in size* is the change of the size condition when the action starts at the upper point and not at −S₀. It
   grows by about 1.8 per unit of ln ω and removes no drift: without it the size remainder of the tail form still goes
-  from 6.1 at 20 through 6.2 at 45 to 5.3 at 80.
-- *Status:* numerical evidence, solutions 20 to 80. Step 4 can now be stated with the true points, but 𝒦 itself has not
+  from 6.1 at 20 through 6.2 at 45 to 5.1 at 90.
+- *Status:* numerical evidence, solutions 20 to 90. Step 4 can now be stated with the true points, but 𝒦 itself has not
   been measured.
 
 **One amplitude for both zigzags.** At S₁ + y with y of order |S₁|/ω the equations of step 4 are the same with −S₁ in
