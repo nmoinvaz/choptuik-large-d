@@ -2,7 +2,7 @@
 """f_c != f_1 at kappa = infinity for every real n >= 4 (notes/NO_ECHO_EVERY_REAL_D.md, #1326).
 
     python no_echo_every_real_D.py --procs=2 --csv=no_echo_every_real_D.csv
-    python no_echo_every_real_D.py --mutate=same|coef|drop|lemma|sheet          # each must exit 1
+    python no_echo_every_real_D.py --mutate=same|coef|drop|lemma|sheet|hull     # each must exit 1
 
 n = D - 2, m = 1/sqrt(n) in [0, 1/2], t = 1 + w, z = t^2/(1 - t^2), q = z/m, omega = (z - ln(1 + z))/(2 m^2).
     (E)  de/domega = e/(1 + e)^2 + c e + a,  1 + e = (w + psi)/(t - 1/t),  u = 1 + m q,  a = u/q^2,
@@ -22,7 +22,8 @@ so one run covers every m of its piece. A root of q(omega) is certified by Krawc
 (1969) 187), in arb (F. Johansson, IEEE Trans. Comput. 66 (2017) 1281).
 Controls that must fail: --mutate=same (f_1 by two paths instead of f_1 and f_c), coef (c times 1.001: the exact
 solution at n = 4 and the other program's value at n = 1000 are then missed), drop (one row left out), lemma (R = 12),
-sheet (the starts of a piece are offered a root on the next sheet of the logarithm)."""
+sheet (the starts of a piece are offered a root on the next sheet of the logarithm), hull (Krawczyk's derivative over
+the box alone: a box without a root is then returned for y^2 = 3/4)."""
 import cmath
 import copy
 import csv
@@ -158,15 +159,18 @@ def expm1(v):
 
 
 def krawczyk(x, res, slope, derivative, failed):
-    """a ball holding the root near x of an equation with value res at x (all parameters) and derivative(box)"""
+    """a ball holding the root near x of an equation with value res at x (all parameters) and derivative(box). The
+    mean value from x needs the derivative on the segments from x, so it is taken over the hull of the box and x"""
+    def over(b):
+        return derivative(b if MUT == "hull" else b.union(x))
     base = x - res / slope
     box = base
     for _ in range(15):
         trial = widen(box)
-        box = base + (1 - derivative(trial) / slope) * (trial - x)
+        box = base + (1 - over(trial) / slope) * (trial - x)
         if trial.contains(box):
             for _ in range(3):                                 # the root is in every further image
-                k = base + (1 - derivative(box) / slope) * (box - x)
+                k = base + (1 - over(box) / slope) * (box - x)
                 if not box.contains(k):
                     break
                 box = k
@@ -858,6 +862,18 @@ def overlap1000():
     return ok, "n = 1000: e(-1) of f_1 %s; of f_c %s" % tuple(text)
 
 
+def planted_root():
+    """Krawczyk's test from a point outside its boxes: y^2 = 3/4 from x = 1, the residual a ball as in root(). With
+    the derivative over the box alone it returns a box near 0.854, which holds no root"""
+    try:
+        box = krawczyk(acb(1), acb(arb("0.25", "0.001")), acb(2), lambda y: 2 * y, "no root of y^2 = 3/4")
+    except Stop as err:
+        return False, str(err)
+    ok = bool(box.contains(acb(arb("0.75").sqrt())))
+    return ok, "the root test from a point outside its box, y^2 = 3/4 from x = 1: %s %s sqrt(3)/2" % (
+        box.str(6), "holds" if ok else "does not hold")
+
+
 def other_root():
     """the root test on the two roots near omega = 0: it must take each for itself and refuse the other"""
     cases = 0
@@ -885,6 +901,7 @@ def main():
     t0 = time.time()
     say(*form())
     say(*lemma())
+    say(*planted_root())
     say(*other_root())
     say(*exact4())
     say(*overlap1000())
