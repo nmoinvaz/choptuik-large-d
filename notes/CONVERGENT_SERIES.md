@@ -179,6 +179,19 @@ harmonics have since settled all three, and the ninth, from D = 56 to infinity (
 1.1, `data/nodes_seven.csv`, `nodes_eight.csv`, `nodes_nine.csv`). The eighth agrees over three map parameters once J is
 large enough, and from a second start. A state has M, J and a map parameter a, with v = u/(u + a) and u = ξ².
 
+**D = 50 and 46.** Each value was reached from the D = 56 node by solves at D = 53, 50, 48 and 46. It was then solved at
+two M, two J and a second a. The polynomial through the 12 nodes, carried below its range, was the check of the branch.
+
+| solution, D | Δ | M | J | step in M | step in J | step in a | the polynomial carried down |
+|---|---|---|---|---|---|---|---|
+| 8, 50 | 1.918980607575 | 57 | 340 | 6.4e-9 | 1.1e-17 | 5.3e-23 | 1.918980687 |
+| 8, 46 | 1.997465128174 | 57 | 340 | 1.5e-8 | 1.2e-13 | 2.5e-18 | 1.997466524 |
+| 9, 50 | 1.948220176121 | 65 | 340 | 1.2e-10 | 1.2e-11 | 1.1e-15 | 1.948220343 |
+| 9, 46 | 2.033855911566 | 65 | 340 | 6.5e-10 | 2.5e-8 | 6.4e-12 | 2.033858644 |
+
+A walk of solution 9 at M = 25, J = 210 gives 1.945063 at D = 50 and 2.160575 at D = 46. Its bend below D = 50 is from
+too few powers. Do not use that walk below D = 56.
+
 **First solves.** The sixth: deflated Newton (Farrell, Birkisson and Funke, SIAM J. Sci. Comput. 37 (2015) A2026) from a
 blend of lower solutions. The seventh: the fields of a full solve, and again a blend of the third to sixth with no full
 solve (Δ 1.69771752 against 1.69771749 at D 66, M 17, J 130). The eighth: a blend of the third to seventh at D 74.
