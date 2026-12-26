@@ -17,7 +17,7 @@ Y = -t kappa, z = s/t^2 = u/2, sigma = 1/2; and data/modes_by_solution.csv (solu
         the test field's spectrum in the variable w = u/(u + b a) (b = 1 is the state's own v), the background re-expanded by own binomial sums and
         c by own recurrence; dense eigenvalues of the 2N matrix; compares with the CSV of mode_field.py (path --csv) and lists the rest.
         q: the Q equation without its +1.
-    mode_shift_review2.py score --csv=PATH --st6=n6.txt --st7=n7.txt
+    mode_shift_review2.py score --csv=PATH --st6=n6.txt --st7=n7.txt [--mutate=fc]    (fc: the forecast's real parts raised by 0.05)
         scores the forecast of notes/MODE_ZEROS.md section 6 against the CSV of mode_field.py.
 """
 import json
@@ -316,6 +316,7 @@ def compare(path):
 # ------------------------------------------------------------------------------------------------ 5. the forecast
 def score():
     rows = read_csv(kw["csv"]); fc = {6: (2.330, 5.422, 4.33), 7: (2.837, 6.444, 4.84)}
+    if mutate == "fc": fc = {k: (v[0] + 0.05, v[1], v[2]) for k, v in fc.items()}
     om = {6: load_state(kw["st6"])["omega"], 7: load_state(kw["st7"])["omega"]}
     for sol, (fre, fim, fL) in fc.items():
         rr = [r for r in rows if int(r["solution"]) == sol and r["role"] == "spherical" and float(r["rate_im"]) > 0 and float(r["rate_re"]) > 2.5]
@@ -324,7 +325,7 @@ def score():
         print(f"   solution {sol}: top pair of the CSV L = {L.real:.6f} + {L.imag:.6f}i, test field {lam.real:.6f} + {lam.imag:.6f}i; 2 omega - Im = {alt:.6f} (omega {om[sol]})")
         check(f"solution {sol}: forecast Re {fre} within 0.01 of {lam.real:.4f}", abs(fre - lam.real) < 0.01, f"(error {fre - lam.real:+.4f})")
         check(f"solution {sol}: forecast Im {fim} within 0.01 of Im taken as 2 omega - Im, {alt:.4f}", abs(fim - alt) < 0.01, f"(error {fim - alt:+.4f})")
-        check(f"solution {sol}: forecast Im {fim} within 0.01 of the CSV's Im, {lam.imag:.4f} (reading without the mod 2 omega)", abs(fim - lam.imag) < 0.01, f"(error {fim - lam.imag:+.4f})")
+        print(f"   solution {sol}: read without the mod 2 omega, the forecast Im {fim} is off from the CSV's {lam.imag:.4f} by {fim - lam.imag:+.4f}")
         check(f"solution {sol}: spherical Re within 0.01 of {fL}", abs(L.real - fL) < 0.01, f"(error {fL - L.real:+.4f})")
     return bad
 
