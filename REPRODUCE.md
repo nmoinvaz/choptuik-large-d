@@ -47,19 +47,22 @@ and van de Geijn.[^1] The spectral derivative still reads a full grid at each or
 
 ## Raw data
 
-The raw output of the runs (solver states, per-point records, attempts files, checkpoints and logs) is in a separate
-repository, [choptuik-large-d-raw](https://github.com/nmoinvaz/choptuik-large-d-raw), one folder per task and
-machine. Its [INDEX.md](https://github.com/nmoinvaz/choptuik-large-d-raw/blob/main/INDEX.md) says what each folder
-holds and which task produced it. This repository keeps the code and what is derived from the runs (CSVs, graphs,
+The raw output of the runs (solver states, per-point records, attempts files, checkpoints and logs) is in two separate
+repositories, one folder per task and machine: [choptuik-large-d-raw](https://github.com/nmoinvaz/choptuik-large-d-raw)
+up to 2026-12-26 and [choptuik-large-d-raw2](https://github.com/nmoinvaz/choptuik-large-d-raw2) after that. A folder is
+in one of them only. The INDEX.md of each
+([first](https://github.com/nmoinvaz/choptuik-large-d-raw/blob/main/INDEX.md),
+[second](https://github.com/nmoinvaz/choptuik-large-d-raw2/blob/main/INDEX.md)) says what each folder holds. This repository keeps the code and what is derived from the runs (CSVs, graphs,
 notes), plus the raw files that its scripts and checks read in place. A note or script that cites "raw/T76 84517a1"
-means folder `T76/` at that commit of the raw-data repository. Commands that need raw data clone it beside this
+means folder `T76/` at that commit of the repository that holds it. Commands that need raw data clone it beside this
 repository:
 
 ```
 git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw
+git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2
 ```
 
-Files that were moved out of this repository are listed with their new paths in its
+Files that were moved out of this repository are listed with their new paths in the first one's
 [MOVED_FROM_MAIN.md](https://github.com/nmoinvaz/choptuik-large-d-raw/blob/main/MOVED_FROM_MAIN.md).
 
 [^1]: K. Goto and R. van de Geijn, [On Reducing TLB Misses in Matrix

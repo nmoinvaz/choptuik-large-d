@@ -14,7 +14,7 @@ add appends one row to findings.csv and rewrites FINDINGS.md: the next free id, 
 the row written by csv.writer with the file's CRLF ending. It writes nothing and exits 1 when the finding is over 400
 characters, when the row fails check, or when a refs entry is neither a URL nor a commit that resolves. refs entries are
 separated by "; ", and each is one or more https URLs separated by spaces, or a commit: "HASH" or "main HASH" (a commit
-of this repository), or "raw FOLDER HASH" (a commit of the raw-data clone, --raw, default ../choptuik-large-d-raw, whose
+of this repository), or "raw FOLDER HASH" (a commit of the raw-data clone, --raw, default ../choptuik-large-d-raw, or of the second one, --raw with a 2 at its end, whose
 tree holds FOLDER), each optionally followed by a note in parentheses. selftest runs add on a copy of the files in a
 temporary directory: a valid row must be appended as planted, and a 401-character finding and a refs entry that is no
 commit must each be refused with the files unchanged. --mutate=length and --mutate=refs turn off one of those two guards,
@@ -195,7 +195,7 @@ def https_url(x):
 
 def refs_problems(refs, raw=RAW):
     """the refs entries that are neither URLs nor commits that resolve: an entry is one or more https URLs with a host, or
-    "HASH", "main HASH" (this repository) or "raw FOLDER HASH" (the raw-data clone, its tree holding FOLDER), each with an
+    "HASH", "main HASH" (this repository) or "raw FOLDER HASH" (the raw-data clone or raw + "2", its tree holding FOLDER), each with an
     optional note in parentheses at its end"""
     bad = []
     for e in split_refs(refs):
@@ -204,7 +204,7 @@ def refs_problems(refs, raw=RAW):
             continue
         if (len(w) == 1 and commit_in(HERE, w[0])) or (len(w) == 2 and w[0] == 'main' and commit_in(HERE, w[1])):
             continue
-        if len(w) == 3 and w[0] == 'raw' and commit_in(raw, w[2]) and git_type(raw, f'{w[2]}:{w[1]}') == 'tree':
+        if len(w) == 3 and w[0] == 'raw' and any(commit_in(r, w[2]) and git_type(r, f'{w[2]}:{w[1]}') == 'tree' for r in (raw, raw + '2')):
             continue
         bad.append(e)
     return bad

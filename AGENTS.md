@@ -185,16 +185,19 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   it up to GitHub: `git push -f origin HEAD:refs/heads/wip/<topic>`. Write long runs' results incrementally to files.
   Never push to main.
 - **Raw output goes to the raw-data repository,
-  [choptuik-large-d-raw](https://github.com/nmoinvaz/choptuik-large-d-raw), one folder per task and machine.** Raw
+  [choptuik-large-d-raw2](https://github.com/nmoinvaz/choptuik-large-d-raw2), one folder per task and machine.** Raw
   output is everything a run writes: per-point records (jsonl), states (npz), attempts files, checkpoints and logs. It
   never lives only on a machine's disk, and it is never written outside that repository (the cloud continuation runs
   up–up21 wrote theirs to `/home/claude/dss/hp_scan`, which was never pushed, and their records are missing). Clone it
-  once beside your checkout, `git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw`.
+  once beside your checkout, `git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2`.
+  Output up to 2026-12-26 is in the first one, [choptuik-large-d-raw](https://github.com/nmoinvaz/choptuik-large-d-raw),
+  which takes no new folder: a task that already has a folder there finishes in it, and a new folder's name must not be
+  one of the first repository's (`make_index.py` refuses it). A citation "raw FOLDER HASH" is looked up in both.
   Before the run, make the folder `I<issue>-<machine>/` (the comms-era folders are `T<n>-<machine>/`) with a `README.md`
   whose first line is `# <folder>: <what it holds>`, then the machine and the issue's URL, and point the run's output
   paths into the folder. At each post and at the end, from that repository's root:
   `python3 make_index.py && git add <folder> INDEX.md && git commit -m "<folder>: ..." && git pull --rebase && git push`.
-  The rebase keeps its history linear, with no merge commits; on a conflict in INDEX.md,
+  The rebase keeps its history linear, with no merge commits; on a conflict in INDEX.md (the first repository only),
   `python3 make_index.py && git add INDEX.md && git rebase --continue`. A pull, rebase or reset rewrites files on disk,
   so while a job writes into the clone, commit and push from a separate worktree of it (`git worktree add`), with the
   job's files copied in, and leave the live folder alone until the job ends (two runners lost a live log and an unpushed
@@ -205,7 +208,7 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   2026-10-27 and the few that CI or a certificate reads. A script in main that reads raw output takes its directory as
   an argument, and a documented command that needs one states the clone step. The old `raw/<name>` branches were moved
   into folders of the same name on 2026-10-27 with their commits, so a citation "raw/T76 84517a1" means folder `T76/`,
-  at commit `84517a1` of the raw-data repository; its INDEX.md lists every folder. Its history was made linear on
+  at commit `84517a1` of the first raw-data repository; its INDEX.md lists every folder. Its history was made linear on
   2026-11-10, which changed every hash, so a raw hash cited before then (in an issue, a comment or an older commit) is
   found in its HASH_MAP.csv. The long-running writers (`hp/scan_hp.py`, `hp/lowD_highM.py` with `--states`,
   `hp/gamma_batch.py`, `hp/modecount_test_zeros.py`, `hp/modecount_test_axis.py`, `hp/relayout.py`, `hp/scan_qd.py`,

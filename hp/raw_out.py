@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Raw run output goes to a task folder of the raw-data repository, github.com/nmoinvaz/choptuik-large-d-raw (AGENTS.md,
-"Raw output goes to the raw-data repository"). A long-running writer calls require_raw on its output paths before its
+"""Raw run output goes to a task folder of the raw-data repository, github.com/nmoinvaz/choptuik-large-d-raw2 (AGENTS.md,
+"Raw output goes to the raw-data repository"); a folder of the first one, choptuik-large-d-raw, passes too. A long-running writer calls require_raw on its output paths before its
 first write; it exits unless each path is inside a folder of a checkout of that repository (a git repository whose
 root holds the file RAW_DATA_REPO), not at its root. --allow_unraw on the writer's command line writes anyway (tests,
 scratch).
@@ -18,7 +18,7 @@ import sys
 FLAG = "--allow_unraw"
 HELP = "write output outside the raw-data repository's task folders (tests and scratch only; AGENTS.md)"
 MARKER = "RAW_DATA_REPO"
-DATA_URL = "https://github.com/nmoinvaz/choptuik-large-d-raw"
+DATA_URL = "https://github.com/nmoinvaz/choptuik-large-d-raw2"
 
 
 def pop_allow(argv):
@@ -56,8 +56,8 @@ def require_raw(*paths, allow=None, _accept_any=False):
             continue
         if not (_accept_any or data_folder(p) or allow):
             raise SystemExit(f"{p}: not in a task folder of the raw-data repository. Raw output goes there (AGENTS.md): "
-                             f"git clone {DATA_URL} ../choptuik-large-d-raw, and write into "
-                             f"../choptuik-large-d-raw/<task>-<machine>/; {FLAG} writes it anyway")
+                             f"git clone {DATA_URL} ../choptuik-large-d-raw2, and write into "
+                             f"../choptuik-large-d-raw2/<task>-<machine>/; {FLAG} writes it anyway")
 
 
 def selftest(mutate=""):
