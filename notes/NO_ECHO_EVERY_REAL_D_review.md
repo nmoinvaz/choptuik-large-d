@@ -141,10 +141,10 @@ start is on the slit at Re ω = 26 to 40, where a sign argument keeps e in [−0
 with 0.866, exits 1). **Shared with the program:** python-flint's balls, the note's variables, and the fact that the two
 solutions are those of Theorem B. **Not repeated:** I enclose values along my paths only. That they are the values the
 proof speaks of rests on the program's rows (no singularity between the paths), which I read and probed but did not
-recompute by my own method. I wrote the two repairs, so nobody independent has read them.
+recompute by my own method. I wrote the two repairs; the coordinator has since
+rederived both and found them right.
 
 ## Elsewhere in the notes
 
-[NO_ECHO_LARGE_D.md](NO_ECHO_LARGE_D.md) (Results, Theorem B, and gap (2)) and the verdicts of
-[NEW_MATH.md](NEW_MATH.md) still state a finite set of exceptions. The note under review lists four mutations of the
-program (there are now six), and its gap "Nobody has checked this yet" is closed by this review.
+[NO_ECHO_LARGE_D.md](NO_ECHO_LARGE_D.md), [NEW_MATH.md](NEW_MATH.md) and the paper on solutions without an echo now
+state Theorem B without exceptions. The program has six mutations: the four of the note, `sheet` and `hull`.

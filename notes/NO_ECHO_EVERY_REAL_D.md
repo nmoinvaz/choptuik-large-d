@@ -138,11 +138,12 @@ Over all 64 pieces:
 - At n = 1000, e(−1) from this program agrees with e(−1) obtained from y(0) of `no_echo_tip.py` (which starts far out,
   by another contraction) through the equation regular at the tip.
 - Controls, each exiting 1: `--mutate=same` (f_1 by two paths in place of f_1 and f_c, so δ = 0), `coef` (c times 1.001:
-  the exact solution and the n = 1000 value are missed), `drop` (one row left out), `lemma` (R = 12).
+  the exact solution and the n = 1000 value are missed), `drop` (one row left out), `lemma` (R = 12),
+  `sheet` (a start root on the next sheet of the logarithm), `hull` (Krawczyk's derivative over the box alone).
 
 ## Gaps
 
 [Reviewed](NO_ECHO_EVERY_REAL_D_review.md) by an agent that had not seen the work: the theorem holds. It found two steps
 that the program did not prove, the sheet of a start root and Krawczyk's test at a point outside its box. Both are
-repaired, and all 64 pieces pass again. The reviewer's own certificate, by another method, passes them too, with a gap of
-at least 0.513. Both programs use the same ball library. Nobody outside the project has read this.
+repaired, and all 64 pieces pass again. The reviewer's own certificate, by another method, passes them too, with a gap
+of at least 0.513. Both programs use the same ball library. Nobody outside the project has read this.
