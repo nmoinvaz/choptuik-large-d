@@ -43,8 +43,10 @@ def D_of(x):
 
 
 def load(path, M, J, a):
-    """a state as (w, Y, Z) at this M, J and a"""
+    """a state as (w, Y, Z) at this M, J and a.  Going to a larger a, the re-expansion multiplies an error in power k by up to (a/a0)^k, so only
+    the first 60 powers are taken."""
     M0, J0, a0, w, Y, Z = L.read(path)
+    if a > a0: Y, Z = Y[:61], Z[:61]
     if a != a0: Y, Z = revar(Y, a0, a, J), revar(Z, a0, a, J)
     return w, L.fit(Y, M, J), L.fit(Z, M, J)
 
