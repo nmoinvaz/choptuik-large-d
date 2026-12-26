@@ -14,8 +14,7 @@ q = 2a² g/(w (w + 2)) (`qw`) with 0 < q ≤ 2a² < 1, so 1 − q ≥ 1 − 2a²
 * `inv_anti`: a strictly decreasing differentiable X on (1, y₁] with the limit x_c has an inverse Y on [X y₁, x_c), with
   derivative 1/X′(Y x) on the open interval and Y x → y₁ as x → X y₁ from the right.
 
-Not in Lean: that E1–E4 are the Einstein–scalar equations. Controls: `qw_bounds_control` (the bound 1 − q ≥ 1 − 2a² is
-false for a point with g ≤ 0 replaced by negative... see the theorem).
+Not in Lean: that E1–E4 are the Einstein–scalar equations. Controls: the mutated statements of `review/MustFail_leanlift.lean`.
 -/
 
 namespace DSS.EchoFreeLiftX
