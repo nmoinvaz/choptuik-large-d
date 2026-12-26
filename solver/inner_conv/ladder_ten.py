@@ -4,8 +4,11 @@
     ladder_ten.py walk SOL RUN START.txt... --bin=DIR [--M=25] [--J=210] [--dx=1e-4] [--dxmax=0.003] [--to=50] [--cap=1200] [--threads=3]
                   [--a=D:a,D:a,...] [--stops=D,D] [--J0=100]
     ladder_ten.py precision SOL RUN D... --bin=DIR --seeds=DIR[,DIR] [--M=25,33,41] [--J=210,250] [--a=D:a,...] [--jobs=3]
-    ladder_ten.py nodes SOL RUN CSV --bin=DIR --seeds=DIR[,DIR] --M=M1,M2 --J=J1,J2 --a=D:a,... [--da=1.04] [--Dlow=56] [--count=12] [--held=300,74] [--jobs=3] [--only=D,D]
-    ladder_ten.py check CSV [--tol=1e-8] [--mutate=node|swap]      held-out and leave-one-out misses of the polynomial of hp/delta_nodes.py; exit 1 above tol
+    ladder_ten.py nodes SOL RUN CSV --bin=DIR --seeds=DIR[,DIR] --walk=DIR[,DIR] --M=M1,M2 --J=J1,J2 --a=D:a,... [--da=1.04] [--Dlow=56] [--count=12]
+                  [--held=60,74,100,300] [--jobs=3] [--only=D,D]
+    ladder_ten.py check CSV [--walk=DIR[,DIR]] [--tol=1e-8] [--mutate=node|swap|walk]
+                  held-out and leave-one-out misses of the polynomial of hp/delta_nodes.py, and with --walk the distance of each row from the walk;
+                  exit 1 on a held-out miss above tol or a row off the walk
     ladder_ten.py residual STATE.txt... [--mutate=y]               each state in conv_v.py's equations, which share no code with the solver; exit 1 above 1e-10
 
 DIR of --bin holds ladder_newton_n (FL 5, IL 3) and ladder_newton_n_64 (FL 6, IL 4, taken when the parts outgrow the first), built from
@@ -16,7 +19,8 @@ states already in RUN.  --a gives the map parameter as a function of D (the seri
 nodes solves D_j = 2 + 2 (Dlow - 2)/(1 + cos(pi j/(count - 1))), of which the last is D = infinity, then the held-out D, each at (M1, J1, a),
 (M2, J1, a), (M2, J2, a) and (M1, J1, da a), the first from the cubic in x through the four nearest states of --seeds.  CSV gets
 solution,D,kind,Delta,M,J,a,M_step,J_step,seconds: Delta is that of (M2, J2, a), each step the size of the change of Delta, seconds the sum of the
-four solves.  CSV_a.csv gets the change of Delta at (M1, J1) between a and da a.  A D already in CSV is skipped.
+four solves.  CSV_a.csv gets the change of Delta at (M1, J1) between a and da a.  A D already in CSV is skipped.  Small steps do not tell the
+solutions apart, so a node more than 2e-3 of the walk's range of Delta from the walk's cubic in x there (--walk) is refused.
 The tables are written from solver/inner_conv, with RUN, DIR and the seeds in the raw folder I1326-s10-win2:
     python3 ladder_ten.py nodes 10 RUN/nodes10 data/nodes_ten.csv --bin=DIR --seeds=RUN/walk10,RUN/walk10b --M=M1,M2 --J=J1,J2 --a=D:a,...
     python3 ladder_ten.py nodes 11 RUN/nodes11 data/nodes_eleven.csv --bin=DIR --seeds=RUN/walk11,RUN/walk11b --M=M1,M2 --J=J1,J2 --a=D:a,...
@@ -117,6 +121,30 @@ def from_seeds(known, D, M, J, rule, J0):
     return at[0][1] if len(at) == 1 else W.guess(at, x)
 
 
+def climb(bins, run, sol, D, known, rule, J0):
+    """a start for D from the seeds, at the rule's a.  Where the seeds' a is more than 7 % off, it is climbed in steps by M 25 J 210 solves first"""
+    s = from_seeds(known, D, 25, 210, None, J0); a = a_of(rule, D, s["a"])
+    while max(a / s["a"], s["a"] / a) > 1.07:
+        step = float(f"{s['a'] * (1.06 if a > s['a'] else 1 / 1.06):.6g}"); s = solve(bins, run, sol, D, reshaped(s, 25, 210, step, J0), 1)
+        if s is None: return None
+    return s, a
+
+
+def walk_delta(sol, dirs):
+    """the walk's Delta at any D by the cubic in x through its four nearest states, and the limit for a row off it"""
+    known = {}
+    for d in dirs.split(","):
+        for p in glob.glob(f"{d}/s{sol}_D*_M25_J210_a*.txt"):
+            known[W.x_of(re.search(r"_D([0-9.]+|inf)_M", p)[1])] = 2 * np.pi / W.load(p)["w"]
+    if len(known) < 4: sys.exit(f"fewer than four walk states of solution {sol} in {dirs}")
+
+    def at(D):
+        x = W.x_of(D); near = sorted(known, key=lambda u: abs(u - x))[:4]
+        return sum(known[u] * np.prod([(x - v) / (u - v) for v in near if v != u]) for u in near)
+
+    return at, 2e-3 * (max(known.values()) - min(known.values()))          # an M 25 walk is itself off by up to 1e-3
+
+
 def walk(sol, run, starts, bins, M, J, dx0, dxmax, to, cap, threads, rule, stops, J0):
     found = {}
     for p in starts + glob.glob(f"{run}/s{sol}_D*_M{M}_J{J}_a*.txt"):
@@ -174,8 +202,8 @@ def precision(sol, run, Ds, bins, dirs, Ms, Js, rule, J0, jobs):
     with ThreadPoolExecutor(jobs) as pool: list(pool.map(one, Ds))
 
 
-def run_nodes(sol, run, table, bins, dirs, Ms, Js, rule, J0, da, Dlow, count, held, jobs, only):
-    known = seeds(sol, dirs)
+def run_nodes(sol, run, table, bins, dirs, walks, Ms, Js, rule, J0, da, Dlow, count, held, jobs, only):
+    known = seeds(sol, dirs); at, band = walk_delta(sol, walks)
     have = {r["D"] for r in csv.DictReader(open(table)) if r["solution"] == sol} if os.path.exists(table) else set()
     todo = [(D, "node") for D in node_list(Dlow, count)][::-1] + [(D, "held") for D in held]
     second = table[:-4] + "_a.csv"
@@ -184,12 +212,18 @@ def run_nodes(sol, run, table, bins, dirs, Ms, Js, rule, J0, da, Dlow, count, he
         D, kind = job
         M1, M2 = Ms; J1, J2 = Js; got, sec = [], 0.0
         for M, J, factor, base in ((M1, J1, 1, None), (M2, J1, 1, 0), (M2, J2, 1, 1), (M1, J1, da, 0)):
-            if base is None: start = from_seeds(known, D, M, J, rule, J0)
+            if base is None:
+                first = climb(bins, run, sol, D, known, rule, J0)
+                if first is None: print(f"solution {sol} D {D}: no node", flush=True); return False
+                start = reshaped(first[0], M, J, first[1], J0)
             elif factor == 1: start = W.shape(got[base], M, J, got[base]["a"])
             else: start = reshaped(got[base], M, J, float(f"{got[base]['a'] * factor:.6g}"), J0)
             s = solve(bins, run, sol, D, start, 1)
             if s is None: print(f"solution {sol} D {D}: no node", flush=True); return False
             got.append(s); sec += s["seconds"]
+        off = got[2]["Delta"] - at(D)
+        print(f"solution {sol} D {D}: Delta {got[2]['Delta']:.12f} is {off:+.1e} from the walk's interpolation (limit {band:.1e})", flush=True)
+        if not abs(off) <= band: print(f"solution {sol} D {D}: refused, no node", flush=True); return False          # another solution solves these equations too
         dM, dJ, da_ = change(got[1], got[0]), change(got[2], got[1]), change(got[3], got[0])
         add(second, ["solution", "D", "M", "J", "a", "a2", "a_step"], [sol, D, M1, J1, f"{got[0]['a']:g}", f"{got[3]['a']:g}", f"{abs(da_):.1e}"])
         add(table, HEAD, [sol, D, kind, f"{got[2]['Delta']:.14f}", M2, J2, f"{got[2]['a']:g}", f"{abs(dM):.1e}", f"{abs(dJ):.1e}", f"{sec:.0f}"])
@@ -202,7 +236,7 @@ def run_nodes(sol, run, table, bins, dirs, Ms, Js, rule, J0, da, Dlow, count, he
     return ok.count(False)
 
 
-def check(table, tol, mutate):
+def check(table, tol, mutate, walks):
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "hp"))
     from delta_nodes import period
     rows = list(csv.DictReader(open(table))); sol = rows[0]["solution"]
@@ -211,6 +245,12 @@ def check(table, tol, mutate):
     if mutate == "swap":
         other = "11" if sol == "10" else "10"; node[0]["Delta"] = AT_INFINITY[other]
         print(f"the row at D = {node[0]['D']} carries solution {other}'s Delta {AT_INFINITY[other]}")
+    off_walk = False
+    if walks:
+        at, band = walk_delta(sol, walks); finite = [r for r in node + held if r["D"] != "inf"]
+        if mutate == "walk": finite[0]["Delta"] = str(float(finite[0]["Delta"]) + 3 * band)
+        worst = max((abs(float(r["Delta"]) - at(r["D"])), r["D"]) for r in finite); off_walk = not worst[0] <= band
+        print(f"largest distance from the walk's interpolation {worst[0]:.2e} at D {worst[1]} (limit {band:.1e}, {len(finite)} rows): {'FAIL' if off_walk else 'pass'}")
     top = max(W.x_of(r["D"]) for r in node)
     misses = [(abs(period(node, r["D"]) - float(r["Delta"])), r["D"]) for r in held if W.x_of(r["D"]) <= top]
     loo = [(abs(period(node[:i] + node[i + 1:], r["D"]) - float(r["Delta"])), r["D"]) for i, r in enumerate(node[:-1])]
@@ -220,7 +260,7 @@ def check(table, tol, mutate):
     print(f"  (the lowest node is left out of the second list: without it the polynomial would have to extrapolate)")
     bad = not misses or max(misses)[0] > tol
     print(f"largest held-out miss {max(misses)[0]:.2e} at D {max(misses)[1]}, tolerance {tol:g}: {'FAIL' if bad else 'pass'}; largest leave-one-out miss {max(loo)[0]:.2e} at D {max(loo)[1]}")
-    return bad
+    return bad or off_walk
 
 
 def residual(paths, mutate):
@@ -238,7 +278,7 @@ def main():
     args = [v for v in sys.argv[1:] if not v.startswith("--")]; kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
     ints = lambda key, default: [int(v) for v in kw.get(key, default).split(",")]
     cmd = args[0]
-    if cmd == "check": sys.exit(check(args[1], float(kw.get("tol", 1e-8)), kw.get("mutate")))
+    if cmd == "check": sys.exit(check(args[1], float(kw.get("tol", 1e-8)), kw.get("mutate"), kw.get("walk")))
     if cmd == "residual": sys.exit(residual(args[1:], kw.get("mutate")) > 0)
     low_priority(); sol, run = args[1], args[2]; os.makedirs(run, exist_ok=True)
     if cmd == "walk":
@@ -248,8 +288,8 @@ def main():
     elif cmd == "precision":
         precision(sol, run, args[3:], kw["bin"], kw["seeds"], ints("M", "25,33,41"), ints("J", "210,250"), kw.get("a"), int(kw.get("J0", 100)), int(kw.get("jobs", 3)))
     elif cmd == "nodes":
-        sys.exit(run_nodes(sol, run, args[3], kw["bin"], kw["seeds"], ints("M", ""), ints("J", ""), kw.get("a"), int(kw.get("J0", 100)), float(kw.get("da", 1.04)),
-                           float(kw.get("Dlow", 56)), int(kw.get("count", 12)), kw.get("held", "300,74").split(","), int(kw.get("jobs", 3)),
+        sys.exit(run_nodes(sol, run, args[3], kw["bin"], kw["seeds"], kw["walk"], ints("M", ""), ints("J", ""), kw.get("a"), int(kw.get("J0", 100)), float(kw.get("da", 1.04)),
+                           float(kw.get("Dlow", 56)), int(kw.get("count", 12)), kw.get("held", "60,74,100,300").split(","), int(kw.get("jobs", 3)),
                            kw["only"].split(",") if "only" in kw else []) > 0)
     else: sys.exit(__doc__)
 
