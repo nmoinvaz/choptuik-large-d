@@ -117,8 +117,9 @@ def solve(c, z, tol, it_max, sign=1.0, say="", cap=0.2):
               + f"{' (factors kept)' if kept else ''} Delta {z[0][-1]:.13f} {time.time() - t0:.0f} s", flush=True)
         # a kept factor that no longer contracts is dropped
         last = np.inf if kept and big > 0.3 * last else big
-        if big < 1e-10:
-            return z, float(np.abs(np.asarray(f[0])).max()), True, lu
+        nF = float(np.abs(np.asarray(f[0])).max())
+        if big < 1e-10 and nF <= tol:       # a tiny step with the wrong sign also leaves |F| above tol
+            return z, nF, True, lu
     return z, float(np.abs(np.asarray(f[0])).max()), False, lu
 
 
