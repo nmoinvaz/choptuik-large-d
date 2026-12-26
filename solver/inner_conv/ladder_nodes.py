@@ -13,6 +13,12 @@
         constraint,seconds; error is the largest of the M step, the J step and the a step (--a2: one more solve at that a). A row whose
         Delta is nearer another solution's curve is not written and the run exits 1.
         a D in --quick gets one solve at M and J, and --qerr in the error column (J_step blank).
+    ladder_nodes.py rows ROWS.csv... --write=CSV
+        the rows of every file, the largest M kept at each (solution, D), sorted by D with infinity last
+    ladder_nodes.py check CSV [--ref=CSV] [--mutate=curve|error|cols]
+        columns, a finite Delta, error not below J_step, constraint below 1e-9, D of at most 6 digits, and own() at every row; exit 1 when one
+        fails. The controls each must exit 1: curve moves one Delta onto the nearest other solution's curve, error sets one error below
+        its J step, cols drops a column.
 Stops at the first D that does not solve."""
 import csv
 import os
@@ -89,6 +95,40 @@ def path(d, sol, Dstop, start, dx, ref):
         print(f"solution {sol} D {D}: Delta {new[0]:.12f}  guess miss {miss:.1e}  nearest {near}", flush=True); pool.append(dst); e = en
 
 
+HEAD = ["solution", "D", "Delta", "form", "M", "J", "a", "error", "J_step", "constraint", "seconds"]
+
+
+def collect(files, dst):
+    best = {}
+    for f in files:
+        for r in csv.reader(open(f)):
+            if (r[0], r[1]) not in best or int(r[4]) >= int(best[r[0], r[1]][4]): best[r[0], r[1]] = r
+    out = [best[k] for k in sorted(best, key=lambda k: (int(k[0]), float("inf") if k[1] == "inf" else float(k[1])))]
+    with open(dst, "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([HEAD] + out)
+    return len(out)
+
+
+def check(path, ref, mutate=""):
+    rows = list(csv.reader(open(path))); head, rows = rows[0], rows[1:]; bad = []
+    if mutate == "cols": head = head[:-1]; rows = [r[:-1] for r in rows]
+    if mutate == "error": rows[0][7] = "1e-30"; rows[0][8] = "1e-9"
+    if mutate == "curve":
+        r = rows[0]; e = 1 / (float(r[1]) - 2); v = {k: x for k, x in ((k, at(c, e)) for k, c in curves(ref).items()) if x is not None and k != int(r[0])}
+        r[2] = f"{v[min(v, key=lambda k: abs(v[k] - float(r[2])))]:.12f}"
+    if head != HEAD: bad.append(f"columns {head}")
+    for r in rows:
+        if len(r) != len(HEAD): bad.append(f"D {r[1]}: {len(r)} fields"); continue
+        sol, D, delta, _, M, J, a, err, js, con, sec = r
+        if not np.isfinite(float(delta)): bad.append(f"D {D}: Delta {delta}")
+        if js and float(err) < float(js): bad.append(f"D {D}: error {err} below J step {js}")
+        if float(con) >= 1e-9: bad.append(f"D {D}: constraint {con}")
+        if D != "inf" and len(D.replace(".", "").lstrip("0")) > 6: bad.append(f"D {D}: more than 6 digits")
+        ok, near, v = own(int(sol), D, float(delta), ref)
+        if not ok: bad.append(f"D {D}: Delta {delta} is nearest to solution {near}")
+    print(f"{path}: {len(rows)} rows, " + ("ok" if not bad else f"{len(bad)} failures"), *bad, sep="\n  " if bad else "")
+    return not bad
+
+
 def nodes(d, sol, J, M, Ds, pool, dJ, a2, ref, quick=(), qerr=""):
     lo = M - 8
     for D in Ds:
@@ -122,6 +162,8 @@ if __name__ == "__main__":
     if a[0] == "own":
         ok, near, v = own(int(a[1]), a[2], float(a[3]), ref); print(f"solution {a[1]} D {a[2]} Delta {a[3]}: nearest {near}, curves " + ", ".join(f"{k}: {x:.6f}" for k, x in sorted(v.items())))
         sys.exit(0 if ok else 1)
+    if a[0] == "rows": print(collect(a[1:], kw["write"]), "rows written"); sys.exit(0)
+    if a[0] == "check": sys.exit(0 if check(a[1], ref, kw.get("mutate", "")) else 1)
     os.makedirs(a[1], exist_ok=True)
     if a[0] == "path": path(a[1], int(a[2]), a[3], kw["from"].split(","), float(kw.get("dx", 0.004)), ref)
     if a[0] == "nodes": nodes(a[1], int(a[2]), int(a[3]), int(a[4]), a[5:], kw["pool"].split(","), int(kw.get("dJ", 30)), float(kw["a2"]) if "a2" in kw else None, ref, set(kw.get("quick", "").split(",")) - {""}, kw.get("qerr", ""))
