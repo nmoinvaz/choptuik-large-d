@@ -11,9 +11,11 @@ import DSS.NKWideTau4
 import DSS.NKWideTau5
 import DSS.NKWideTau6
 import DSS.NKWideB
+import DSS.NKWideOm
+import DSS.NKWideTauOm
 
 /-!
-Axioms of the theorems of `DSS/NKWideWeights.lean`, `DSS/NKWideColumn.lean`, `DSS/NKWideDelta.lean`, `DSS/NKWideBound.lean`, `DSS/NKWideRefl.lean`, `DSS/NKWideContr.lean`, `DSS/NKWideTau.lean`, `DSS/NKWideTau2.lean`, `DSS/NKWideTau3.lean`, `DSS/NKWideTau4.lean`, `DSS/NKWideTau5.lean`, `DSS/NKWideTau6.lean`, `DSS/NKWideB.lean` (#1329, leanwide, proof/FORMAL.md rows 82 to 84). Run from `lean/` after `lake build`:
+Axioms of the theorems of `DSS/NKWideWeights.lean`, `DSS/NKWideColumn.lean`, `DSS/NKWideDelta.lean`, `DSS/NKWideBound.lean`, `DSS/NKWideRefl.lean`, `DSS/NKWideContr.lean`, `DSS/NKWideTau.lean`, `DSS/NKWideTau2.lean`, `DSS/NKWideTau3.lean`, `DSS/NKWideTau4.lean`, `DSS/NKWideTau5.lean`, `DSS/NKWideTau6.lean`, `DSS/NKWideB.lean`, `DSS/NKWideOm.lean`, `DSS/NKWideTauOm.lean` (#1329, leanwide, proof/FORMAL.md rows 82 to 84). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leanwide.lean
 
@@ -334,4 +336,61 @@ variable {N₀ : ℕ} {x₀ : ℂ → S ρ × ℂ} {E₁ : S ρ} {ε₁ q R' : �
 #print axioms B_colY
 end ColY
 end DSS.NKWideB
+
+-- NKWideOm
+set_option linter.unusedSectionVars false
+namespace DSS.NKWideOm
+open DSS.NKAlgebra DSS.NKHigh DSS.NKWide DSS.NKWideColumn DSS.NKWideBound DSS.NKWideDelta DSS.NKWideTau DSS.NKWideTau2
+  DSS.NKWideTau3 DSS.NKWideTau4 DSS.NKWideB DSS.NKComplexE DSS.NKComplexCol Filter Topology Metric Set
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms coef_Bder
+#print axioms norm_Bder_le
+#print axioms hasDerivAt_Zof_om
+#print axioms hasDerivAt_Qc_om
+#print axioms AderC_real
+#print axioms hasDerivAt_AopC
+#print axioms hasDerivAt_Gof_om
+section Real
+#print axioms e_div_real
+#print axioms Z1c_real
+#print axioms R1c_real
+#print axioms Y1c_real
+#print axioms Qc_real
+#print axioms Som_eq_add
+#print axioms real_d_om
+end Real
+#print axioms fderiv_FJ_om
+#print axioms PhiE_om_applyC
+section TildeOm
+variable {N₀ : ℕ} {U : Set ℂ} {x₀ : ℂ → S ρ × ℂ} {E₁ : S ρ} {ε₁ q R' : ℝ}
+#print axioms tilde_d_om
+#print axioms lin_part_bound
+#print axioms colTom_bound
+end TildeOm
+section FcolOm
+open DSS.NKColumnBound DSS.NKCheb
+variable {N₀ : ℕ} {x₀ : ℂ → S ρ × ℂ} {E₁ : S ρ} {ε₁ q R' : ℝ}
+#print axioms fcol_bound_om
+end FcolOm
+end DSS.NKWideOm
+
+-- NKWideTauOm
+set_option linter.unusedSectionVars false
+namespace DSS.NKWideTauOm
+open DSS.NKAlgebra DSS.NKConcrete DSS.NKHigh DSS.NKWide DSS.NKWideColumn DSS.NKWideBound DSS.NKWideDelta DSS.NKWideTau DSS.NKWideTau2
+  DSS.NKWideTau3 DSS.NKWideTau4 DSS.NKWideTau5 DSS.NKWideB DSS.NKWideOm DSS.NKComplexE DSS.NKComplexCol DSS.NKColumnBound
+  DSS.NKContrNumbers Metric Set
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms delta_d_gen
+#print axioms norm_coef_Bder_le
+#print axioms bd_Bder
+#print axioms D_om_apply
+#print axioms dE_bd_om
+#print axioms Som_real
+#print axioms SomR_lin
+#print axioms SomR_diff
+#print axioms tau_Gom
+#print axioms dFgen_om
+#print axioms tau_colom
+end DSS.NKWideTauOm
 
