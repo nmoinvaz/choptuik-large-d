@@ -173,3 +173,4 @@ import DSS.NKBoxAllow
 import DSS.NKColumnProg
 import DSS.NKHigh
 import DSS.NKContrNumbers
+import DSS.NKLipT
