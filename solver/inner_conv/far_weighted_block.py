@@ -4,18 +4,16 @@
 Constants of Lemma E (proof/A_far_weighted.md section 5) that need the block: a, a_dag, b_N, c, d_N, the rows outside the computed box, the far harmonics of
 the block rows (bQ) and the defect Y0 of the centre. The float64 section matrices are those of far_weighted_whole.py (nk_point.Matrices on float fields); here the
 fields come from far_weighted_cert.py (enclosed, with remainders in its norm Om), and every float step is bounded:
-    exact products with X' (python-flint, exact doubles), norms of float matrices by a verified Gram test (Higham's backward error of Cholesky, section 3 of the note),
-    the rounding, the iteration, the fields' remainders and the paths that leave the box by Young/Schur bounds with the l1 weighted norms of the fields (section 2).
+    exact products with X' (python-flint, exact doubles), norms of float matrices by a verified Gram test (Higham's backward error of Cholesky, section 1 of the note),
+    the rounding, the iteration, the fields' remainders and the paths that leave the box by Schur bounds with the l1 weighted norms of the fields (section 2).
 No 80-bit type is used (ARM Macs run it).
 
-Commands, from solver/inner_conv; C the centre npz, F the pickle of `far_weighted_cert.py fields`, RAW a task folder of the raw-data clone:
-    far_weighted_block.py section C F --J=24 --M=9 --M2=21 --Lm=101 --N1=36 --J0=24 --out=RAW/sec.npz     the float section matrices (the columns of dPhi), saved
-    far_weighted_block.py bounds C F --sec=RAW/sec.npz --J0=24 --out=RAW/blk.json                            every constant of the block, certified, beside the float64 value
-    far_weighted_block.py table RAW/blk.json --csv=data/far_weighted_block.csv                               the table of the note
-    far_weighted_block.py tail C F --J=.. --Lm=.. --N1=..                                                    the rows outside the box, from the strip and power norms
-    far_weighted_block.py y0 C F                                                                             the centre's defect in H, in balls
-    far_weighted_block.py timing --sizes=..                                                                  times and memory of the steps at three sizes
-    far_weighted_block.py check [--mutate=gram|tail|round|field|box|a|weight|sqrt2|y0]                       controls, exit 1 when one fails"""
+Commands, from solver/inner_conv; C the centre npz, F the pickle of `far_weighted_cert.py fields` (X 1.02, SG 0.2), FX the same at --X=1.2 --SG=0.02 (powers), RAW a task folder:
+    far_weighted_block.py bounds C F --fields_x=FX --J=24 --M=9 --M2=21 --Lm=161 --N1=76 --J0=45 --out=RAW/blk_A24.json     every constant of the block: float64 beside certified (2.5 min)
+    far_weighted_block.py table RAW/blk_C12.json RAW/blk_A24.json RAW/blk_B30.json --csv=data/far_weighted_block.csv      the table and the CSV
+    far_weighted_block.py check --center=C --fields=F [--mutate=gram|a|weight|field|iter|box|tail|round|sqrt2|strip|y0]   controls, exit 1 when one fails (2 min)
+far_weighted_block_forecast.py F90 --J0=90 --csv=data/far_weighted_block_forecast.csv gives the full case's terms; `timing RAW/blk_*.json --J=90 --M2=160 --Lm=210 --N1=140`
+the times. The strips are limited to 0.19 by the enclosure; the result of `bounds` is in the note's section 4. Python-flint 0.9.0 (balls), numpy; no 80-bit type."""
 import hashlib
 import json
 import os
