@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 696 result · 96 negative · 122 correction · 8 retraction · 66 superseded
+60 discovery · 697 result · 96 negative · 122 correction · 8 retraction · 66 superseded
 
 ## Discovery
 
@@ -73,6 +73,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1132"></a>F1132 | 2026-12-26 | Lemma LC(3)'s outer solution is the only one in its class for every n >= e^15: certified for ln n in [15, 201] (nine groups, contraction at most 0.677), proved by hand beyond. F865 had argued this above e^20. Theorem B(3) now assumes only Braaksma's theorem beside certified programs and proofs by hand. | certified | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f1131"></a>F1131 | 2026-12-26 | New lowest solves of the higher echoing solutions: the third to D 3.005 (period 14.432334), the fifth to D 10.5 (4.992146), the sixth to D 12 (4.839179), the seventh to D 17 (3.752286), the eighth to D 22 (3.198449) and the ninth to D 22 (3.358008). At D 3.0065 starts moved by 1e-5 in the third's period come back to 2e-12 of 14.501366. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1130"></a>F1130 | 2026-12-26 | A solve of solution 3 at D 3.01 by the shooting solver of the RT form (192 points, 4 threads) takes 909 s in place of 1440 s, -36.9 %: vectors made orthogonal in halves (-16.4 %), no copies of whole fields (-8.8 %), products by multidouble's dd_matmul (-12.0 %). The first two keep every byte; the third moves Delta by 8e-16. | measured | numerics method | [#1328](https://github.com/nmoinvaz/choptuik-large-d/issues/1328) |
 | <a id="f1129"></a>F1129 | 2026-12-26 | The two open lemmas of F1121's weighted norm are proved: the quadratic term, and the cut in harmonics with a Schur test in place of the largest column. The norm costs less than F1121 says: with the center's residual measured in it, the test at D 100 is 0.7 to 1.2 times as hard as in the sum norm, not 4 to 6.5 times. The whole bound at D 100 is still not formed. | proved | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
