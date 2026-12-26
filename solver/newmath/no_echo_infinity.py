@@ -13,7 +13,7 @@ from concurrent.futures import ProcessPoolExecutor
 from flint import arb, ctx
 from mpmath import lu_solve, matrix, mp, mpf, nstr
 
-kw = dict((a[2:].split("=", 1) + ["1"])[:2] for a in sys.argv[1:] if a.startswith("--")); mp.dps = 30
+kw = dict((a[2:].split("=", 1) + ["1"])[:2] for a in sys.argv[1:] if a.startswith("--"))
 
 
 def members(x, J):
@@ -41,7 +41,7 @@ def zero(job):
 
 
 if __name__ == "__main__":
-    jobs = [("members", j, max(160, 5 * j + 60)) for j in (16, 20, 25, 32, 40, 50, 64, 80, 100, 128)] + [("flips", m, max(160, 5 * m + 100)) for m in (8, 10, 13, 16, 20, 25, 32, 40)] + [("members", 40, 400), ("flips", 16, 260)]
+    mp.dps = 30; jobs = [("members", j, max(160, 5 * j + 60)) for j in (16, 20, 25, 32, 40, 50, 64, 80, 100, 128)] + [("flips", m, max(160, 5 * m + 100)) for m in (8, 10, 13, 16, 20, 25, 32, 40)] + [("members", 40, 400), ("flips", 16, 260)]
     with ProcessPoolExecutor(int(kw.get("procs", 2))) as p: R = list(p.map(zero, jobs))
     X = {(k, j): (J, v) for k, j, J, v in R[:-2]}; bad = sum(abs(mpf(v) - mpf(X[k, j][1])) > mpf("1e-15") or v == "nan" for k, j, J, v in R[-2:]); out = {}
     print("zeros from a second order J agree:", "OK" if not bad else "FAIL")

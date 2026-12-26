@@ -171,6 +171,13 @@ not.
   For nine of them, at n = 25, 63 and 150, a number and a tolerance were written down first.
 - The step from b at Q = 0 to b/2 at Q = 1 is read off the two lists; it is not derived.
 
+*The list itself* (`no_echo_list.py`): the first 100 at D = ∞ are in `no_echo_list_infinity.csv` (r = 1, 1.622522,
+2.105483, 2.511055, ..., 14.058393), each from two orders of the series, and the first eight at 21 dimensions from D 3.1
+to 502 in `no_echo_list_by_D.csv`. That none is missing in between rests on the signs of g_J, so it is numerical
+evidence. The graph shows both lists, and the field at the center beside that of the first echoing solution.
+
+![The first 100 solutions without an echo at infinite D, the first eight by dimension, and both kinds of field at the center](../solver/newmath/no_echo_list.svg)
+
 ### Prior work on solutions without an echo
 
 | text | how read | contains | not found in it |
@@ -269,6 +276,7 @@ Run from the root of the repository. Each exits 1 when it fails, and each contro
 | `no_echo_chords.py` | D = ∞: the reduction, the late signs, `--roots=60` | `--mutate=reduction`, `band`; `--even` |
 | `no_echo_infinity.py`, `no_echo_rule.py` | the conjecture for large r | `--mutate=drop`; `--mutate=phase` |
 | `no_echo.py`, `no_echo_plane.py` | the list r_j by two routes, finite D and D = ∞ | `--mutate=cone`, `kappa` |
+| `no_echo_list.py --infinity --by_D` | the first 100 at D = ∞, the first eight by dimension; 13 min on 8 processes | `--mutate=drop`, `index`; `one`, `phase` |
 | `fluid_limit.py` | the D = ∞ list against the fluid recursion of Clark and Pimentel at w = 1 | `--mutate=recursion` |
 | `no_echo_modes.py`, `no_echo_colloc.py` | growing modes by winding number and by collocation | `--mutate=shift`, `lapse` |
 | `finite_part.py`, `finite_part_D.py` | the pole's finite part from stored centers and states | `--mutate=low`, `omega`; `clock` |

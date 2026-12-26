@@ -74,6 +74,8 @@ solver/newmath/no_echo_infinity.csv,solver/newmath/no_echo_infinity.py,python3 s
 solver/newmath/no_echo_large_D.csv,solver/newmath/no_echo_large_D.py,python3 solver/newmath/no_echo_large_D.py --csv=solver/newmath/no_echo_large_D.csv,
 solver/newmath/no_echo_late.csv,solver/newmath/no_echo_late.py,python3 solver/newmath/no_echo_late.py --n=20:200 --csv=solver/newmath/no_echo_late.csv,
 solver/newmath/no_echo_late_forecast.csv,solver/newmath/no_echo_late.py,python3 solver/newmath/no_echo_late.py --n=20:200 --forecast --csv=solver/newmath/no_echo_late_forecast.csv,written before the signs were computed
+solver/newmath/no_echo_list_by_D.csv,solver/newmath/no_echo_list.py,python3 solver/newmath/no_echo_list.py --by_D=solver/newmath/no_echo_list_by_D.csv --procs=8,needs python-flint
+solver/newmath/no_echo_list_infinity.csv,solver/newmath/no_echo_list.py,python3 solver/newmath/no_echo_list.py --infinity=solver/newmath/no_echo_list_infinity.csv,needs python-flint
 solver/newmath/no_echo_modes.csv,solver/newmath/no_echo_modes.py,python3 solver/newmath/no_echo_modes.py --D=D --j=J --K=K --count --prec=700 --csv=FILE,"one run for each row's D, j and K; the committed file joins them"
 solver/newmath/no_echo_plane.csv,solver/newmath/no_echo_plane.py,"python3 solver/newmath/no_echo_plane.py --D=4,4.5,5,6,7,8,10,12,16,22 --count=6 --csv=solver/newmath/no_echo_plane.csv",
 solver/newmath/no_echo_rule.csv,solver/newmath/no_echo_rule.py,"python3 solver/newmath/no_echo_rule.py --n=N --m=6,8,10,16,20,24,35,40,60 --tol=1 --csv=FILE","one run for each n = 25, 40, 63, 100, 150; the committed file joins them"
