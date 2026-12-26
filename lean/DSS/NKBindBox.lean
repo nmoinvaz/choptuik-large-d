@@ -55,7 +55,7 @@ theorem box_certificate (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ
     (hnodesB : ∀ i < n.N, ∃ E₁ : S ρ, NodeBd (Icc (n.a : ℝ) n.b) (chebPoly n.K cx n.a n.b)
       (((n.a : ℝ) + n.b) / 2 + ((n.b : ℝ) - n.a) / 2 * rnode n.N i)
       (((n.b : ℝ) - n.a) / 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) (n.y1.getD i 0) (n.w1.getD i 0)
-      (n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0⟩) E₁)
+      (n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩) E₁)
     (hy : ∀ i < n.N, ∑ k ∈ Finset.range n.K, (n.yk.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) +
       n.R' ≤ n.y1.getD i 0)
     (hw : ∀ i < n.N, ∑ k ∈ Finset.range n.K, (n.wk.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) +
@@ -202,8 +202,8 @@ theorem box_certificate (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ
       (((n.b : ℝ) - n.a) / 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) (n.y1.getD i 0) (n.w1.getD i 0) := by
     intro i hi
     obtain ⟨E₁', hE⟩ := hnodesB i hi
-    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩ := hn.hrows i hi
-    refine nodeNums_of_bd (ρq := n.rho) hn.ha hn.hab.le hn.hb hρn.symm ?_ h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 hE
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩ := hn.hrows i hi
+    refine nodeNums_of_bd (ρq := n.rho) hn.ha h15 h16 h17 hρn.symm ?_ h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 hE
     have hek := omegaR_chebPoly (ρ := ρ) n.K cx n.a n.b (((n.a : ℝ) + n.b) / 2 + ((n.b : ℝ) - n.a) / 2 * rnode n.N i)
     rw [DSS.NKBoxCover.sOf_node hab'] at hek
     rw [← omegaR_apply, hek]

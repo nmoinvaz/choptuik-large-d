@@ -6,13 +6,15 @@ formulas are written out here from nk_box.py:93-134 and nk_point.py:337-355, not
     python3 review/check_leanbind.py [--data DIR]       DIR: the folder with nk_box_numbers{1,2}.json, nk_box_joins.csv (branch
                                                         wip/i361-box-numbers: solver/inner_conv/data); exit 0
     python3 review/check_leanbind.py --mutate=NAME      exit 1, for each NAME in
-                                                        cos eps tau rho closes join q high dg ellipse omega
+                                                        cos eps tau rho closes join q high dg ellipse omega nodeq
 
   cos      `CosCheck`: the rational lower bound of cos(pi d/2N) of the join (theta = 3.1416 d/(2N)/2^6, six doublings), with the allowance dN 2^-30
   zbox     boxes 1 and 2, column Z: (max own + max tV + eps)/c0 + eps + max tV, eps = 2 B rho^-d/(rho - 1), against the stored Z, with max(high, wide)
   rbox     the same for X'F (R, tF) against the stored R
   closes   `Nums.check` of the stored R, Z, C, r (two inequalities of Lemma 2)
   q        the contraction constant q < 1 at every node
+  nodeq    `NodeArith`: Lean's `qbRat` (nk_box.py:93-98's e + de as the right end, eps1 = 0 and 1) from the stored norms `n` and `k` is below 1 at every node
+           and at most 1.2 times the stored q (the Lean constant is not the program's q: it is 17% larger)
   join     the stored center distance of two boxes: delta + r_small <= r_big (nk_box_joins.csv)
   high     `zHigh` against the program's `high` of nk_point.py:348 (equal without errf) on random numbers
   dg       `dGF` (second order kept) at most 1.01 times the program's dG of nk_box.py:110 when dE <= 1e-6
@@ -111,6 +113,27 @@ def check_data():
         q = max(dec(v["q"]) for v in nodes) * (100 if MUT == "q" else 1)
         check(f"q box {i}", q < 1, f"max q {float(q):.4f}")
         radii[i] = stored[i]["r"]
+        a, b = (F(0), F(1, 2000)) if i == 1 else (F(1, 2000), F(13, 10000))
+        c, h = (a + b) / 2, (b - a) / 2
+        xs = [F(round(math.cos(math.pi * (2 * k + 1) / (2 * N)) * 2 ** 30), 2 ** 30) for k in range(N)]
+        srt = sorted(float(x) for x in xs)
+        gm = [-1.0] + [(u + v) / 2 for u, v in zip(srt, srt[1:])] + [1.0]
+        worst, ratio = F(0), F(0)
+        for k, nd in enumerate(nodes):
+            r = srt.index(float(xs[k]))
+            gap = max(gm[r + 1] - srt[r], srt[r] - gm[r]) * (1 + 1e-9)
+            bk = c + h * xs[k] + h * F(gap)
+            rho = F(41, 1024)
+            W, Zn, P, E, K = [dec(nd["n"][t]) for t in "WZPE"] + [dec(nd["k"])]
+            if MUT == "nodeq":
+                Zn *= 100
+            for eps1 in (F(0), F(1)):
+                nu = 1 / (1 - rho * eps1)
+                qb = (1 + bk / (1 - bk) * rho * E) * (F(1, 2) * bk * rho * K * nu * Zn * W) + bk / (1 - bk) * rho * (P + 2 * E)
+                worst = max(worst, qb)
+                if eps1 == 0:
+                    ratio = max(ratio, qb / dec(nd["q"]))
+        check(f"nodeq box {i}", worst < 1 and ratio <= F(12, 10), f"max qbRat {float(worst):.4f}, ratio to the stored q {float(ratio):.3f}")
     rows = list(csv.DictReader(open(D / "nk_box_joins.csv")))
     for row in rows[:1]:
         delta = dec(row["center_distance"]) * (10 ** 8 if MUT == "join" else 1)
