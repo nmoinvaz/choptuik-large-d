@@ -13,6 +13,8 @@ All arithmetic is in double-double (multidouble's Python package): the linear sy
     log_colloc.py solve STATE D M N UEND [--u0=0.05] [--G=2M] [--it=8] [--tol=1e-12] [--out=FILE.npz] [--mutate=kinetic] [--full]
     log_colloc.py check STATE_AT_D12 [--mutate=jac]
 STATE is a file of ladder_newton_n or an npz of this program."""
+import concurrent.futures
+import os
 import sys
 import time
 
@@ -60,23 +62,51 @@ def exp(a):
     r = md.dd_from_mp([mp.exp(mp.mpf(h) + mp.mpf(l)) for h, l in zip(a.h.ravel(), a.l.ravel())]); return DD(np.reshape(r[0], a.shape), np.reshape(r[1], a.shape))
 
 
-def bmm(a, b): return DD(*(np.stack(q) for q in zip(*((c.h, c.l) for c in (a[i] @ b[i] for i in range(a.shape[0]))))))
+POOL = concurrent.futures.ThreadPoolExecutor(int(os.environ.get("RAYON_NUM_THREADS", 4)))
 
 
-def linear(J, f, full=False, m=0):
+def bmm(a, b):
+    """a[i] @ b[i], on threads"""
+    r = list(POOL.map(lambda i: md.dd_matmul(a.h[i], a.l[i], b.h[i], b.l[i]), range(a.shape[0]))); return DD(np.stack([q[0] for q in r]), np.stack([q[1] for q in r]))
+
+
+def wide(a, b, cut=2048):
+    """a @ b with b cut into blocks of columns, on threads"""
+    n = b.shape[1]; r = list(POOL.map(lambda i: md.dd_matmul(a.h, a.l, np.ascontiguousarray(b.h[:, i:i + cut]), np.ascontiguousarray(b.l[:, i:i + cut])), range(0, n, cut))); return DD(np.hstack([q[0] for q in r]), np.hstack([q[1] for q in r]))
+
+
+def linear(J, f, m):
     """J^-1 f in double-double.  J has about one direction for each harmonic part with a singular value far below the rest, some below 1e-16.  So the
     float64 factors are those of J + U V^T, U and V random with m columns, which has none; refinement solves it to double-double for f and U, and
-    J^-1 f comes from the small system 1 - V^T (J + U V^T)^-1 U in double-double (Woodbury).  full: the double-double LU of J instead"""
-    r = 2.0 ** -np.round(np.log2(np.abs(J.h).max(1))); Ah, Al, b = J.h * r[:, None], J.l * r[:, None], DD(f.h * r, f.l * r); n = len(r); t = time.time()
-    if full: linear.info = "double-double LU"; return DD(*md.dd_solve(Ah, Al, b.h, b.l)[:2])
-    g = np.random.default_rng(0); U, V = g.normal(size=(n, m)) / n ** 0.5, g.normal(size=(n, m)) / n ** 0.5; lu = scipy.linalg.lu_factor(Ah + U @ V.T, overwrite_a=True, check_finite=False); t1 = time.time()
-    B = DD(np.hstack([U, b.h[:, None]]), np.hstack([0 * U, b.l[:, None]])); X = DD(scipy.linalg.lu_solve(lu, B.h, check_finite=False)); A, Vd, Ud = DD(Ah, Al), DD(V.T), DD(U); last = np.inf; sz = np.abs(X.h).max(0)
+    J^-1 f comes from the small system 1 - V^T (J + U V^T)^-1 U in double-double (Woodbury).  m = 0: the double-double LU of J instead"""
+    A = J.dense(); r = 2.0 ** -np.round(np.log2(np.abs(A).max(1))); n = len(r); b = DD(f.h * r, f.l * r); t = time.time()
+    if not m: A = J @ DD(np.eye(n)); linear.info = "double-double LU"; return DD(*md.dd_solve(A.h * r[:, None], A.l * r[:, None], b.h, b.l)[:2])
+    g = np.random.default_rng(0); U, V = g.normal(size=(n, m)) / n ** 0.5, g.normal(size=(n, m)) / n ** 0.5; A *= r[:, None]; A += U @ V.T; lu = scipy.linalg.lu_factor(A, overwrite_a=True, check_finite=False); t1 = time.time()
+    B = DD(np.hstack([U, b.h[:, None]]), np.hstack([0 * U, b.l[:, None]])); X = DD(scipy.linalg.lu_solve(lu, B.h, check_finite=False)); Vd, Ud = DD(V.T), DD(U); last = np.inf; sz = np.abs(X.h).max(0)
     for k in range(9):
-        R = B - A @ X - Ud @ (Vd @ X); d = scipy.linalg.lu_solve(lu, R.h, check_finite=False); now = (np.abs(d).max(0) / sz).max(); X = X + d
+        R = J @ X; R = B - DD(R.h * r[:, None], R.l * r[:, None]) - Ud @ (Vd @ X); d = scipy.linalg.lu_solve(lu, R.h, check_finite=False); now = (np.abs(d).max(0) / sz).max(); X = X + d
         if now < 1e-29 or now > 0.1 * last: break
         last = now
     C = DD(np.eye(m)) - Vd @ X[:, :m]; q = (Vd @ X[:, m:])[:, 0]; tt = DD(*md.dd_solve(C.h, C.l, q.h, q.l)[:2]); sv = np.linalg.svd(C.h, compute_uv=False)
-    linear.info = f"LU {t1 - t:.1f} s, {k + 1} passes to {now:.0e}, small system {sv[0]:.0e} to {sv[-1]:.0e}"; return (X[:, m:] + X[:, :m] @ tt[:, None])[:, 0]
+    linear.info = f"LU {t1 - t:.1f} s, {k + 1} passes to {now:.0e} in {time.time() - t1:.1f} s, small system {sv[0]:.0e} to {sv[-1]:.0e}"; return (X[:, m:] + X[:, :m] @ tt[:, None])[:, 0]
+
+
+class Tangent:
+    """the Jacobian: matrices on the lines of theta, w d_theta, and the dense rows and columns of the light cone and w"""
+
+    def __init__(s, sys, T, w): s.s, s.T, s.w = sys, T, w; k = sys.nf; s.cols = DD(np.zeros((k, sys.L + 1))); s.rows = DD(np.zeros((sys.L + 1, k))); s.end = DD(np.zeros((sys.L + 1, sys.L + 1)))
+
+    def __matmul__(s, X):
+        q = s.s; k, m, nf = 2 * q.K, q.N + 1, q.nf; c = X.shape[1]; P = X[:nf]; y = P.reshape(2, k, m, c); both = DD(y.h.transpose(1, 0, 2, 3), y.l.transpose(1, 0, 2, 3)).reshape(k, 2 * m * c)
+        r = wide(q.P, bmm(s.T, wide(q.B, both).reshape(q.G, 2 * m, c)).reshape(q.G, 2 * m * c)) + wide(q.Dt, both) * s.w; r = r.reshape(k, 2, m, c); r = DD(r.h.transpose(1, 0, 2, 3), r.l.transpose(1, 0, 2, 3)).reshape(nf, c)
+        r = r + wide(s.cols, X[nf:]); e = wide(s.rows, P) + s.end @ X[nf:]; return DD(np.vstack([r.h, e.h]), np.vstack([r.l, e.l]))
+
+    def dense(s):
+        """in float64"""
+        q = s.s; k, m, nf = 2 * q.K, q.N + 1, q.nf; J = np.empty((nf + q.L + 1, nf + q.L + 1)); C = q.project(s.T.h); h = nf // 2; I = np.eye(m); D = s.w.h * q.Dt.h
+        for a in (0, 1):
+            for b in (0, 1): v = C[:, a * m:(a + 1) * m, :, b * m:(b + 1) * m]; J[a * h:(a + 1) * h, b * h:(b + 1) * h] = (v + D[:, None, :, None] * I[None, :, None, :] if a == b else v).reshape(h, h)
+        J[:nf, nf:], J[nf:, :nf], J[nf:, nf:] = s.cols.h, s.rows.h, s.end.h; return J
 
 
 def binv(a):
@@ -135,31 +165,28 @@ class Log:
         R = s.P @ (Y + dY * 2 + w * yt - c * W), s.P @ (Z * 2 + dZ * 2 + w * zt - c * V), s.PC @ (c1 / xh - 1 + w * lt * 0.5); f = DD(np.zeros(s.size + 1))
         f[:nf // 2], f[nf // 2:nf], f[nf:-1], f[-1:] = R[0].reshape(-1), R[1].reshape(-1), R[2].reshape(-1), y[1, :1]
         if not tangent: return f
-        J = DD(np.zeros((s.size + 1, s.size + 1))); iA = 1 / (A * A); cEY, cEZ, cW, cV = c * Y, c * e * u * Z, c * W, c * V; lines = DD(np.zeros((s.G, m, m))); pick = lambda dg: bmm(DD(*(np.broadcast_to(v, (s.G, 1, m)).copy() for v in (s.at1.h, s.at1.l))), dg)[:, 0]
-        ch = c1 / xh; hI = h[:, :, None] * s.Int[None]
+        J = Tangent(s, DD(np.zeros((s.G, 2 * m, 2 * m))), w); iA = 1 / (A * A); cEY, cEZ, cW, cV = c * Y, c * e * u * Z, c * W, c * V; at1 = DD(*(np.broadcast_to(v, (s.G, 1, m)).copy() for v in (s.at1.h, s.at1.l)))
+        ch = c1 / xh; hI = h[:, :, None] * s.Int[None]; pc = DD(np.zeros((s.L, s.G * m)))
         for b, src in enumerate((Li * (A * Y)[:, None, :], Li * (A * e * u * Z)[:, None, :])):
             dE = src * iA[:, :, None]; dg = bmm(hI, dE); T = [-(cW[:, :, None] * dg) - cEZ[:, :, None] * dE, -(cV[:, :, None] * dg) - cEY[:, :, None] * dE]      # d (R1, R2) / d (Y or Z) on a line, without w d_theta
             T[b] = T[b] + I * (b + 1) + (2 - w * lt)[:, :, None] * s.del_
             if b == 0: T[1] = T[1] - (c / h * 2)[:, :, None] * s.Du - (c * E)[:, :, None] * I
             else: T[0] = T[0] - c[:, :, None] * (I * (1 + e) + s.del_ * e * (2 * q)) - (c * e * u * E)[:, :, None] * I
-            for a in (0, 1):
-                C = s.project(T[a])
-                if a == b: C = C + (w * s.Dt)[:, None, :, None] * I[None, :, None, :]
-                J[a * k * m:(a + 1) * k * m, b * k * m:(b + 1) * k * m] = C.reshape(k * m, k * m)
-            t = ch * pick(dg)                                                                                                       # [line, point]
-            for r in range(s.L): J[nf + r, b * k * m:(b + 1) * k * m] = (s.B.T @ (s.PC[r][:, None] * t)).reshape(-1)
+            for a in (0, 1): J.T[:, a * m:(a + 1) * m, b * m:(b + 1) * m] = T[a]
+            t = ch * bmm(at1, dg)[:, 0]; t = (s.PC[:, :, None] * t[None]); t = DD(t.h.transpose(1, 0, 2), t.l.transpose(1, 0, 2)).reshape(s.G, s.L * m); t = (s.B.T @ t).reshape(k, s.L, m)
+            J.rows[:s.L, b * k * m:(b + 1) * k * m] = DD(t.h.transpose(1, 0, 2), t.l.transpose(1, 0, 2)).reshape(s.L, k * m)
         dE = bmm(Li, ((A * e * u * Z * Z - e1 * u * Q * F) * 0.5)[:, :, None])[:, :, 0] * iA + e1 * u * E * E; dg = g + h * (dE @ s.Int.T)                          # by ln h on a line
         l1 = -(cW * dg) - c * e * u * Z * (E + dE); l2 = -(cV * dg) + c * hu - cEY * dE; o = nf // 2
         for r in range(s.L):
-            v, vt = s.C[:, r:r + 1], s.Ct[:, r:r + 1]; J[:o, nf + r] = (s.P @ (l1 * v - w * dY * vt)).reshape(-1); J[o:nf, nf + r] = (s.P @ (l2 * v - w * dZ * vt)).reshape(-1)
-            J[nf:-1, nf + r] = (s.PC @ (ch * ((dg @ s.at1.T) - 0.5) * v + w * vt * 0.5)).reshape(-1)
-        J[:o, -1] = (s.P @ yt).reshape(-1); J[o:nf, -1] = (s.P @ zt).reshape(-1); J[nf:-1, -1] = (s.PC @ (lt * 0.5)).reshape(-1); J.h[-1, m] = 1
+            v, vt = s.C[:, r:r + 1], s.Ct[:, r:r + 1]; J.cols[:o, r] = (s.P @ (l1 * v - w * dY * vt)).reshape(-1); J.cols[o:, r] = (s.P @ (l2 * v - w * dZ * vt)).reshape(-1)
+            J.end[:s.L, r] = (s.PC @ (ch * ((dg @ s.at1.T) - 0.5) * v + w * vt * 0.5)).reshape(-1)
+        J.cols[:o, s.L] = (s.P @ yt).reshape(-1); J.cols[o:, s.L] = (s.P @ zt).reshape(-1); J.end[:s.L, s.L] = (s.PC @ (lt * 0.5)).reshape(-1); J.rows.h[s.L, m] = 1
         return f, J
 
     def project(s, T):
-        """[harmonic part, i, harmonic part, j] of the matrices T on the lines, [line, i, j]: products of two harmonics are sums of the even ones"""
-        m = T.shape[1]; K = s.K; c, S = ((F @ T.reshape(s.G, m * m)).reshape(2 * K, m, m) for F in (s.FC, s.FS)); i = np.arange(K); p, d = i[:, None] + i + 1, i[:, None] - i; ad = np.abs(d); sg = np.sign(d)[:, :, None, None] * 1.0
-        r = DD(np.zeros((K, 2, K, 2, m, m))); cp, cd, sp = c[p], c[ad], S[p]; sd = S[ad]; sd = DD(sd.h * sg, sd.l * sg)
+        """float64: [harmonic part, i, harmonic part, j] of the matrices T on the lines, [line, i, j]: products of two harmonics are sums of the even ones"""
+        m = T.shape[1]; K = s.K; c, S = ((F.h @ T.reshape(s.G, m * m)).reshape(2 * K, m, m) for F in (s.FC, s.FS)); i = np.arange(K); p, d = i[:, None] + i + 1, i[:, None] - i; ad = np.abs(d); sg = np.sign(d)[:, :, None, None] * 1.0
+        r = np.zeros((K, 2, K, 2, m, m)); cp, cd, sp, sd = c[p], c[ad], S[p], S[ad] * sg
         r[:, 0, :, 0], r[:, 1, :, 1], r[:, 0, :, 1], r[:, 1, :, 0] = cd + cp, cd - cp, sd - sp, -(sp + sd); return r.reshape(2 * K, 2 * K, m, m).transpose(0, 2, 1, 3)
 
     def unpack(s, x): k = s.nf // 2; return x[:k].reshape(2 * s.K, s.N + 1), x[k:2 * k].reshape(2 * s.K, s.N + 1), x[2 * k:-1], x[-1:]
@@ -169,7 +196,7 @@ class Log:
 
     def newton(s, x, it=8, tol=1e-12, show=True, near=5.0, full=False):
         for k in range(it):
-            t = time.time(); f, J = s.res(x, True); t1 = time.time(); d = linear(J, -f, full, 2 * s.K + 10); st = d.max(); lam = min(1.0, 0.1 / abs(d.h[-1]), near / st)
+            t = time.time(); f, J = s.res(x, True); t1 = time.time(); d = linear(J, -f, 0 if full else 2 * s.K + 10); st = d.max(); lam = min(1.0, 0.1 / abs(d.h[-1]), near / st)
             x = x + (d if lam == 1 else d * lam)
             if show: print(f"  it {k}: |F| {f.max():.2e}  step {st:.2e}  dw {d.h[-1]:+.2e}  damping {lam:.2g}  Delta {s.period(x):.13f}  {t1 - t:.1f} + {time.time() - t1:.1f} s  {linear.info}", flush=True)
             if st < tol or not np.isfinite(st): break
@@ -243,8 +270,8 @@ def tails(s, x):
 def check(path, mutate):
     """the Jacobian against central differences at M 9, N 10; --mutate=jac spoils one entry"""
     s = Log("12", 9, 10, "1.3", "0.08"); x = start(s, path); J = s.res(x, True)[1]; v = np.random.default_rng(0).normal(size=s.size + 1); eps = 1e-9
-    if mutate == "jac": J.h[s.nf + 1, 7] += 1e-6
-    d = (s.res(x + DD(v) * eps) - s.res(x - DD(v) * eps)) * (0.5 / eps) - (J @ DD(v[:, None]))[:, 0]; ok = d.max() < 1e-9
+    if mutate == "jac": J.T.h[1, 7, 5] += 1e-6
+    d = (s.res(x + DD(v) * eps) - s.res(x - DD(v) * eps)) * (0.5 / eps) - (J @ DD(v[:, None]))[:, 0]; ok = d.max() < 1e-9 and np.abs(J.dense() - (J @ DD(np.eye(s.size + 1))).h).max() < 1e-11
     print(f"{'ok  ' if ok else 'FAIL'} Jacobian against central differences: largest difference {d.max():.1e}"); return ok
 
 
