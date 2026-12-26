@@ -2,13 +2,13 @@
 """series_low_a.py: echoing solutions of D = infinity followed to low D, with a second map parameter at every point (#1326).
 
     series_low_a.py walk OUT SOL D... --seed=DIR --exe=EXE --above=D:Delta,... [--a=] [--da=0.002] [--M=49] [--J=300] [--dJ=40] [--Jmax=1000]
-                    [--aim=1e-7] [--threads=1] [--free=3.2] [--slope=0] [--atD=] [--seta=] [--setJ=] [--setM=] [--afit] [--also=DIR] [--leadM=33]
+                    [--aim=1e-7] [--threads=1] [--free=3.2] [--slope=0] [--atD=] [--seta=] [--setJ=] [--setM=] [--afit] [--also=DIR] [--leadM=33] [--cap=a]
     series_low_a.py ascan OUT SOL D STATE --J=J --a=a1,a2,... --ref=a:J --csv=CSV [--exe=EXE] [--M=33] [--threads=1] [--check] [--mutate=miss]
     series_low_a.py ustar OUT STATE...                                  -2 Re u_* of each state, into OUT/ustar.json
     series_low_a.py rows SOL OUT... --csv=CSV [--above=D:Delta,...] [--check] [--mutate=jump|step|loo]
 
 EXE is ladder_newton_n.cpp built with -DDDNUM (branch wip/i1326-lowd-speed, ae7351cab).  At each D the solver runs at (M, J), (M + 8, J) and
-(M + 8, J + dJ) with dJ at least 15% of J, each from the one before, and at (M + 8, J + dJ) with a - da.  With --afit the a of D is a_of(D), the fit
+(M + 8, J + dJ) with dJ at least 15% of J, each from the one before, and at (M + 8, J + dJ) with a - da.  --cap bounds a.  With --afit the a of D is a_of(D), the fit
 through BEST_A; without it --slope raises a by that much for each unit of D walked down, from --seta at --atD (a larger a needs fewer powers at lower D).
 A row needs four misses below 1e-6: the M step, the J step, the a step, and the polynomial through the 8 nearest other points (leave one out).  A new
 point must also be within 1e-3 of the cubic in x = 1/(D - 2) through the four points above it (--above gives the solved ones; solutions cross, so a small
@@ -258,6 +258,7 @@ def walk(out, sol, Ds, seed, exe, above, a, da, M, J, dJ, Jmax, aim, threads, fr
         x = x_of(D)
         last = min((p[0] for p in points), key=float)
         a_D = a_of(D) if "afit" in reset else round(float(reset["seta"]) + slope * (float(reset["atD"]) - float(D)) if "atD" in reset else a + slope * (float(last) - float(D)), 6)
+        a_D = min(a_D, float(reset.get("cap", 1)))                      # past its window in a the series grows and no J helps
         own = [p for p in glob.glob(f"{out}/states/s{sol}_D{D}_M*_J*.txt") if close_in_a(p, a_D) and "_J340_" not in p]
         src = None if own else lead(W, known, points, D, a_D, int(reset.get("leadM", 33)))
         if own:
@@ -407,7 +408,7 @@ if __name__ == "__main__":
     if args and args[0] == "walk":
         sys.exit(walk(os.path.abspath(args[1]), int(args[2]), args[3:], kw["seed"], os.path.abspath(kw["exe"]), kw["above"], float(kw["a"]), float(kw.get("da", 0.002)),
                       int(kw.get("M", 49)), int(kw.get("J", 300)), int(kw.get("dJ", 40)), int(kw.get("Jmax", 1000)), float(kw.get("aim", 1e-7)),
-                      int(kw.get("threads", 1)), float(kw.get("free", 3.2)), float(kw.get("slope", 0)), {k: v for k, v in kw.items() if k in ("afit", "also", "leadM", "atD", "seta", "setJ", "setM")}))
+                      int(kw.get("threads", 1)), float(kw.get("free", 3.2)), float(kw.get("slope", 0)), {k: v for k, v in kw.items() if k in ("afit", "also", "cap", "leadM", "atD", "seta", "setJ", "setM")}))
     if args and args[0] == "ustar":
         sys.exit(ustar(os.path.abspath(args[1]), args[2:]))
     if args and args[0] == "ascan":
