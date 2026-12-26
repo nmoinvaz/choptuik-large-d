@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
 """far_weighted_cert.py: rigorous upper bounds of the constants of the weighted norm at D 100 (#89, proof/A_far_weighted_cert.md).
 
-Space H, weight w = (1 + (p + |mu|)/J0)^s, s = 2. Every number printed is an upper bound in ball arithmetic (python-flint arb) from the
-center's bits, except the inputs listed under "what is trusted" in the note. No float64 program of the repository is imported for a
-certified number (far_weighted.py and far_weighted_quad.py are imported only by the `compare` command, for the float64 values beside it).
-
-    far_weighted_cert.py k --J0=90 --out=K90.json [--mutate=tail|ellmax|parity|count]     the product constant K (step 2)
-    far_weighted_cert.py check [--mutate=...]                                              self-test of the K machinery, exit 1 on failure
-
-Each command writes a JSON with outward rounded decimal bounds, the arb precision, the sha256 of its inputs and of this file."""
+Space H, weight w = (1 + (p + |mu|)/J0)^s, s = 2. Every number printed is an upper bound in ball arithmetic (python-flint arb), in 256-bit fixed point with a
+bounded remainder, or from a float64 sum of non-negative terms with a stated margin; the trust base is listed in the note. No float64 program of the repository is
+imported for a certified number: far_weighted.py and far_weighted_quad.py are imported only by `all` and `d2csv`, for the float64 values written beside them.
+No 80-bit type is used (ARM Macs run it). The centers are the npz files of the task folder (names cJJ_M_J_D.npz, float64 states of conv.py at rho 0.05).
+Commands, from solver/inner_conv, with C the center, K the folder holding K<J0>.json, RAW a task folder of the raw-data clone:
+    far_weighted_cert.py k --J0=90 --ellmax=2520 --out=RAW/K90.json                      the product constant K (10 s; ellmax 28 J0; J0 90, 70, 45)
+    far_weighted_cert.py fields --center=C --N=151 --L=130 --X=1.02 --SG=0.2 --out=RAW/f70.pkl     the fields of the center (8 iterations, 7 minutes; N 200, L 160 at J 90)
+    far_weighted_cert.py all --center=C --fields=RAW/f70.pkl --Kdir=K --out=RAW/b70.json --csv=data/far_weighted_cert.csv    T, M_s, Lemma C, D1, Z2 and the float64 values
+    far_weighted_cert.py d2 --center=C --fields=RAW/f70.pkl --nu1=91,147 --out=RAW/d2_70_91.json     D2's Schur sums (20 to 30 s per input power; one process per nu1)
+    far_weighted_cert.py d2csv --d2=RAW/d2_70_91.json --center=C --J=70 --csv=data/far_weighted_cert.csv     the same rows beside far_weighted_quad.py phiabs
+    far_weighted_cert.py explain --center=C --fields=RAW/f70.pkl [--sigma=0.19 --J0=45 --strip=1]      float64 formulas on the float64 and the certified fields; the strip weight of the certified arrays
+    far_weighted_cert.py verify --center=C --fields=RAW/f70.pkl      the file's sha256 and the array of Y the fields were made from; exit 1 when they differ
+    far_weighted_cert.py check [--mutate=tail|twos|lip|sqrt2|hash|diag|eps|outside]    the controls of the machinery, exit 1 when one fails
+data/far_weighted_cert.csv is written by `all` and `d2csv` (columns center, J0, s, sigma, quantity, certified_bound, float64_value). Each output JSON holds the
+outward rounded decimal bounds, the arb precision, the sha256 of the center and of this file."""
 import hashlib
 import json
 import os
@@ -21,16 +28,6 @@ from flint import arb, ctx
 ctx.prec = 200
 U = 2.0 ** -53
 SELF_HASH = hashlib.sha256(open(os.path.abspath(__file__), "rb").read()).hexdigest()
-
-
-def up(x, rel=1e-9):
-    """a float64 upper bound of an arb or float, rounded up and padded by rel"""
-    return float(arb(x).upper()) * (1 + rel) if not isinstance(x, float) else x * (1 + rel)
-
-
-def dec(x, digits=8):
-    """decimal string of an upper bound of the arb x, rounded outward"""
-    return str(arb(x).upper().str(digits, radius=False, more=False)) if False else "%.*e" % (digits, float(arb(x).upper()) * (1 + 10.0 ** -digits))
 
 
 # ---------------------------------------------------------------------------------------------------- K, the product constant
@@ -132,7 +129,6 @@ def tail_sum(J0, S, parity):
 def region_bound(J0, la, lb, parity):
     """an upper bound of T(n) for every n with la <= |n|_1 <= lb (lb None: infinity), as an arb: R1 + R2 + mid (region split of the sum)"""
     J = arb(J0); h0 = la // 2
-    s = np.arange(0, h0 + 1)
     first = arb(0)
     for si in range(0, h0 + 1):
         first += count_pts(parity, si) * (J / (J + si)) ** 4 * (1 + arb(si) / (J + la - si)) ** 4
@@ -142,7 +138,6 @@ def region_bound(J0, la, lb, parity):
         second = arb(0)
         for si in range(h0 + 1, lb // 2 + 1):
             second += count_pts(parity, si) * (J / (J + si)) ** 4 * (1 + arb(si) / (J + si)) ** 4
-        second += 16 * tail_sum(J0, lb // 2, parity) * 0   # s above lb/2 does not occur in R1 for ell <= lb
     R1 = first + second
     mid = 16 * tail_sum(J0, h0, parity)
     return 2 * R1 + mid
@@ -167,7 +162,7 @@ def k_main(J0, ellmax, out, mutate=None):
         # tail intervals
         la = ellmax + 1; edges = []
         while la < 200000:
-            lb = int(la * 1.5); edges.append((la, lb)); la = lb + 1
+            lb = int(la * 1.05) + 1; edges.append((la, lb)); la = lb + 1
         edges.append((la, None))
         tb = []
         for la_, lb_ in edges:
@@ -661,7 +656,7 @@ def check_rows(rows, cmp_):
         v = cmp_.get((r_["J0"], r_["sigma"], r_["quantity"]))
         if v is None or r_["bound"] in ("inf", "none"): continue
         b = float(r_["bound"])
-        if b < v * (1 - 1e-6): bad.append((r_["J0"], r_["sigma"], r_["quantity"], "below float64", b, v))
+        if b < v * (1 - 1e-9): bad.append((r_["J0"], r_["sigma"], r_["quantity"], "below float64", b, v))
         elif (r_["quantity"].startswith(("Lemma_C", "D1", "K_Z2")) or r_["quantity"].startswith("M_s")) and b > 1.05 * v: bad.append((r_["J0"], r_["sigma"], r_["quantity"], "more than 5 % above", b, v))
     return bad
 
@@ -685,8 +680,7 @@ def check_main(mutate=None):
     say(worst >= 1 - 1e-12, f"K: exact sums above the brute-force double sum for every class (smallest ratio {worst:.12f})")
     # 2. the proved constant 2^s |w^-1|_2 (A_far_weighted.md section 1) is above the computed sup
     ex2 = ExactT(J0, 400); sup = max(float(ex2.T_row(l, None).max()) for l in range(0, 401)) ** 0.5
-    winv = float((1 + tail_sum(J0, 0, None)).sqrt().upper()); proved = (2 ** (1 if mutate != "twos" else 0)) * 2 * winv * 0 + (2.0 if mutate != "twos" else 1.0) * winv * 2 ** 1 / 2 * 2 ** 0
-    proved = (2 ** 2 if mutate != "twos" else 2 ** 1) * winv / 2
+    winv = float((1 + tail_sum(J0, 0, None)).sqrt().upper()); proved = (2 ** 2 if mutate != "twos" else 1) * winv
     say(sup <= proved, f"K: computed sup {sup:.3f} <= 2^s |w^-1|_2 = {proved:.3f} (s 2: the factor 2^s is 4, with |w^-1|_2 {winv:.3f})")
     # 3. the grid maximum plus the Lipschitz term against a fine grid
     F = np.zeros((2, 11), complex); F[0, 5] = 1; F[0, 10] = np.exp(1j * np.pi / 7); F[1, 8] = 0.3; mu = np.arange(-5, 6)
@@ -696,7 +690,7 @@ def check_main(mutate=None):
     B = 0.37; h = np.array([1.0, 1.0]) / np.sqrt(2); achieved = abs(B * h.sum()) / 1.0; factor = (np.sqrt(2) if mutate != "sqrt2" else 1.0) * B
     say(factor >= achieved * (1 - 1e-12), f"D1: bound {factor:.5f} >= the norm {achieved:.5f} of a map that is B on each sign and adds the images")
     # 5. a center coefficient changed after the hash
-    x = np.load(sys.argv[1] if False else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "wfarcert_none.npy"), allow_pickle=False) if False else rng.normal(size=50)
+    x = rng.normal(size=50)
     h0 = hashlib.sha256(x.tobytes()).hexdigest()
     if mutate == "hash": x[7] = np.nextafter(x[7], 1.0)
     say(hashlib.sha256(x.tobytes()).hexdigest() == h0, "hash: the coefficients used are the coefficients hashed")
@@ -720,10 +714,9 @@ def check_main(mutate=None):
     # 8. the fixed-point product: the enclosure holds the exact product of a box and a box (what falls outside the box is in the remainder)
     Fx.N, Fx.L, Wt.X, Wt.SG, Wt.S = 4, 3, 1.1, 0.2, 13; a = Fx.zeros(); b = Fx.zeros()
     for arr in (a.re, a.im, b.re, b.im): arr[:] = np.array([[int(v * 2 ** 40) << (PB - 40) for v in row] for row in rng.normal(size=(5, 7))], dtype=object)
-    pr = fx_mul(a, b) if mutate != "outside" else None
+    pr = fx_mul(a, b)
     if mutate == "outside":
-        old = fx_mul.__globals__["MARG"]; pr = fx_mul(a, b); pr.e = pr.e - 0.0
-        pr.e = 1.5 * ULP * float(omega(Fx.N, Fx.L).sum())                 # the remainder without the outside term
+        pr = fx_mul(a, b); pr.e = 1.5 * ULP * float(omega(Fx.N, Fx.L).sum())
     A = objf(a.re) + 1j * objf(a.im); Bq = objf(b.re) + 1j * objf(b.im); full = np.zeros((9, 13), complex)
     for p1 in range(5):
         for m1 in range(7): full[p1:p1 + 5, m1:m1 + 7] += A[p1, m1] * Bq
@@ -844,6 +837,36 @@ def main(argv):
         for r_ in rows:
             if r_["quantity"].startswith(("Lemma_C", "D1", "K_Z2", "Kpar_Z2", "K_")) and not r_["quantity"].startswith("M_s"): print(r_["J0"], r_["sigma"], r_["quantity"], r_["bound"], cmp_.get((r_["J0"], r_["sigma"], r_["quantity"])))
         print("FAILURES:", len(bad), bad[:6]); return 1 if bad else 0
+    if pos and pos[0] == "explain":
+        import pickle
+        sys.argv = sys.argv[:1]
+        import far_weighted as fw
+        res = pickle.load(open(o["fields"], "rb")); sg, J0 = float(o.get("sigma", 0.19)), float(o.get("J0", 45)); fl = fw.Fields(o["center"], 0.04, 151, 100)
+        for k, F in dict(Y=fl.Y, c=fl.c, Z=fl.Z, E=fl.E, P=fl.P).items():
+            A = field_array(res[k]); Lc, Lf = res["L"], (F.shape[1] - 1) // 2; A = A[:151, Lc - Lf:Lc + Lf + 1]
+            mf = fw.mult_norm(fw.shift_strip(F, sg), 2.0, J0, 0); mc = fw.mult_norm(fw.shift_strip(A, sg), 2.0, J0, 0)
+            print(f"{k}: float64 formulas on the float64 field {mf:.10g}, on the certified array {mc:.10g}; relative {mf / mc - 1:+.2e}; float64 field minus certified array: sum |.| e^(sigma |mu|) {float((np.abs(F - A) * np.exp(sg * np.abs(np.arange(-Lf, Lf + 1)))[None, :]).sum()):.2e}")
+        if "strip" in o:
+            L = res["L"]; mu = np.abs(np.arange(-L, L + 1))
+            for sg2 in (0.2, 0.3, 0.4, 0.5):
+                line = []
+                for k in "YcZEP":
+                    A = np.abs(field_array(res[k])) * np.exp(sg2 * mu)[None, :]
+                    line.append(f"{k} {A.sum():.4g} (the 10 outer harmonics on each side: {A[:, :10].sum() + A[:, -10:].sum():.1e})")
+                print(f"sigma {sg2}: " + "; ".join(line))
+        return 0
+    if pos and pos[0] == "d2csv":
+        sys.argv = sys.argv[:1]
+        import far_weighted_quad as fq
+        d2 = json.load(open(o["d2"])); cmp_ = {}; Jc = int(o["J"]); nus = sorted({int(r_["quantity"].rsplit("_", 1)[1]) for r_ in d2["rows"]}); J0s = sorted({r_["J0"] for r_ in d2["rows"]})
+        for nu1 in nus:
+            rows_f = fq.cmd_phiabs([o["center"]], {"nu1": str(nu1), "J": str(Jc), "N": o.get("Nw", "100"), "Ls": "100", "Lf": str(int(np.load(o["center"])["M"]) + 1), "J0": ",".join(str(x) for x in J0s)})
+            for r_ in rows_f:
+                if r_[4] in ("C", "R", "sqrtCR"): cmp_[(int(float(r_[3].split("J0 ")[1].split()[0])), None, f"D2_{r_[4]}_nu1_{nu1}")] = r_[5]
+        bad = [(r_["J0"], r_["quantity"], float(r_["bound"]), cmp_.get((r_["J0"], None, r_["quantity"]))) for r_ in d2["rows"] if cmp_.get((r_["J0"], None, r_["quantity"])) is not None and (float(r_["bound"]) < cmp_[(r_["J0"], None, r_["quantity"])] * (1 - 1e-9) or float(r_["bound"]) > 1.05 * cmp_[(r_["J0"], None, r_["quantity"])])]
+        write_csv(o["csv"], os.path.basename(o["center"]), [dict(r_, quantity=r_["quantity"].replace("sqrtCR", "sqrtCR")) for r_ in d2["rows"]], cmp_, 2)
+        for r_ in d2["rows"]: print(r_["J0"], r_["quantity"], r_["bound"], cmp_.get((r_["J0"], None, r_["quantity"])))
+        print("outside the float64 window (below, or above by more than 5 %):", bad); return 1 if bad else 0
     if pos and pos[0] == "verify":
         import pickle
         res = pickle.load(open(o["fields"], "rb")); setup(res["N"], res["L"], res["X"], res["SG"]); ct = Center(o["center"], res["N"], res["L"]); Y = Fx.of_acb(ct.rows)
