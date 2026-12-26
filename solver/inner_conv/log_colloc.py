@@ -11,9 +11,9 @@ point: at the center they are regular, and at uend all characteristics leave.  A
 All arithmetic is in double-double (multidouble's Python package): the linear system has singular values far below 1e-16.
 
     log_colloc.py solve STATE[,STATE...] D M:N:UEND:U0[:BEND] ... [--out=PREFIX] [--it=8] [--tol=1e-9] [--show] [--rank=N] [--full] [--mutate=kinetic]
-    log_colloc.py walk OUT D,D,... STATE.npz,... M N [--aim=1e-8] [--dN=12] [--order=4] [--uend=1.3] [--bend=1] [--center=0.054]
+    log_colloc.py walk OUT D,D,... STATE.npz,... M N [--aim=1e-8] [--dN=12] [--order=6] [--uend=1.3] [--bend=1] [--center=0.054]
     log_colloc.py check STATE_AT_D12 [--mutate=jac]
-STATE is a file of ladder_newton_n or an npz of this program; several npz are extrapolated in 1/(D - 2).  Each M:N:UEND:U0:BEND (harmonics, degree in the
+STATE is a file of ladder_newton_n or an npz of this program; several npz are extrapolated in ln(D - 3).  Each M:N:UEND:U0:BEND (harmonics, degree in the
 radius, outer end, scale of the logarithm, see Log) starts from the one before.  A solve stops with a message when the rank of the shift is too small
 (--rank=20 must stop) or double-double too short."""
 import concurrent.futures
@@ -83,22 +83,32 @@ def wide(a, b, cut=2048):
 class Weak(ArithmeticError): pass
 
 
-def linear(J, f, m):
-    """J^-1 f in double-double.  J has about one direction for each harmonic part with a singular value far below the rest, some below 1e-16.  So the
-    float64 factors are those of J + U V^T, U and V random with m columns, which has none; refinement solves it to double-double for f and U, and
-    J^-1 f comes from the small system 1 - V^T (J + U V^T)^-1 U in double-double (Woodbury).  m = 0: the double-double LU of J instead"""
-    A = J.dense(); r = 2.0 ** -np.round(np.log2(np.abs(A).max(1))); n = len(r); b = DD(f.h * r, f.l * r); t = time.time()
-    if not m: A = J @ DD(np.eye(n)); linear.info = "double-double LU"; return DD(*md.dd_solve(A.h * r[:, None], A.l * r[:, None], b.h, b.l)[:2])
-    g = np.random.default_rng(0); U, V = g.normal(size=(n, m)) / n ** 0.5, g.normal(size=(n, m)) / n ** 0.5; A *= r[:, None]; A += U @ V.T; lu = scipy.linalg.lu_factor(A, overwrite_a=True, check_finite=False); t1 = time.time()
-    B = DD(np.hstack([U, b.h[:, None]]), np.hstack([0 * U, b.l[:, None]])); X = DD(scipy.linalg.lu_solve(lu, B.h, check_finite=False)); Vd, Ud = DD(V.T), DD(U); last = np.inf; sz = np.abs(X.h).max(0)
-    for k in range(12):
-        R = J @ X; R = B - DD(R.h * r[:, None], R.l * r[:, None]) - Ud @ (Vd @ X); d = scipy.linalg.lu_solve(lu, R.h, check_finite=False); now = (np.abs(d).max(0) / sz).max(); X = X + d
-        if now < 1e-29 or now > 0.1 * last: break
-        last = now
-    if not now < 1e-22: raise Weak(f"refinement stalls at {now:.0e} after {k + 1} passes: a rank of {m} does not cover the weak directions")
-    C = DD(np.eye(m)) - Vd @ X[:, :m]; q = (Vd @ X[:, m:])[:, 0]; tt = DD(*md.dd_solve(C.h, C.l, q.h, q.l)[:2]); sv = np.linalg.svd(C.h, compute_uv=False)
-    if sv[-1] < 1e6 * now * sv[0]: raise Weak(f"the small system reaches {sv[-1] / sv[0]:.0e} with an error of {now:.0e}: too little precision")
-    linear.info = f"LU {t1 - t:.1f} s, {k + 1} passes to {now:.0e} in {time.time() - t1:.1f} s, small system {sv[0]:.0e} to {sv[-1]:.0e}"; return (X[:, m:] + X[:, :m] @ tt[:, None])[:, 0]
+class Factors:
+    """J^-1 in double-double.  J has about one direction for each harmonic part with a singular value far below the rest, some below 1e-16.  So the
+    float64 factors are those of J + U V^T, U and V random with m columns, which has none; refinement solves it to double-double for U and each
+    right side f, and J^-1 f comes from the small system 1 - V^T (J + U V^T)^-1 U in double-double (Woodbury).  m = 0: double-double LU of J instead"""
+
+    def __init__(s, J, m):
+        t = time.time(); s.J, s.m = J, m; A = J.dense(); s.r = 2.0 ** -np.round(np.log2(np.abs(A).max(1))); n = len(s.r); s.info = "double-double LU"
+        if not m: A = J @ DD(np.eye(n)); s.lu = DD(A.h * s.r[:, None], A.l * s.r[:, None]); return
+        g = np.random.default_rng(0); s.U, s.V = g.normal(size=(n, m)) / n ** 0.5, DD(g.normal(size=(m, n)) / n ** 0.5); A *= s.r[:, None]; A += s.U @ s.V.h; s.lu = scipy.linalg.lu_factor(A, overwrite_a=True, check_finite=False); t1 = time.time()
+        s.X, k, now = s.refine(DD(s.U)); s.C = DD(np.eye(m)) - s.V @ s.X; sv = np.linalg.svd(s.C.h, compute_uv=False); s.info = f"LU {t1 - t:.1f} s, {k} passes to {now:.0e} in {time.time() - t1:.1f} s, small system {sv[0]:.0e} to {sv[-1]:.0e}"
+        if not sv[-1] > 1e6 * now * sv[0]: raise Weak(f"the small system reaches {sv[-1] / sv[0]:.0e} with an error of {now:.0e}: too little precision")
+
+    def refine(s, B):
+        """(J + U V^T)^-1 B, the passes used and the last relative change"""
+        solve = lambda b: scipy.linalg.lu_solve(s.lu, b, check_finite=False); X = DD(solve(B.h)); U = DD(s.U); sz = np.abs(X.h).max(0); last = np.inf
+        for k in range(12):
+            R = s.J @ X; R = B - DD(R.h * s.r[:, None], R.l * s.r[:, None]) - U @ (s.V @ X); d = solve(R.h); now = (np.abs(d).max(0) / sz).max(); X = X + d
+            if now < 1e-29 or not now < 0.1 * last: break
+            last = now
+        if not now < 1e-22: raise Weak(f"refinement stalls at {now:.0e} after {k + 1} passes: a rank of {s.m} does not cover the weak directions")
+        return X, k + 1, now
+
+    def solve(s, f):
+        b = DD(f.h * s.r, f.l * s.r)
+        if not s.m: return DD(*md.dd_solve(s.lu.h, s.lu.l, b.h, b.l)[:2])
+        x = s.refine(b[:, None])[0]; q = (s.V @ x)[:, 0]; t = DD(*md.dd_solve(s.C.h, s.C.l, q.h, q.l)[:2]); return (x + s.X @ t[:, None])[:, 0]
 
 
 class Tangent:
@@ -209,11 +219,16 @@ class Log:
         x = DD(np.zeros(s.size + 1)); k = s.nf // 2; x[:k], x[k:2 * k], x[2 * k:-1], x[-1:] = y.reshape(-1), z.reshape(-1), l, w; return x
 
     def newton(s, x, it=8, tol=1e-12, show=True, near=5.0, rank=None):
-        rank = 2 * s.K + 30 if rank is None else rank
-        for k in range(it):
-            s.count = k + 1; t = time.time(); f, J = s.res(x, True); t1 = time.time(); d = linear(J, -f, rank); st = d.max(); lam = min(1.0, 0.1 / abs(d.h[-1]), near / st)
-            x = x + (d if lam == 1 else d * lam)
-            if show: print(f"  it {k}: |F| {f.max():.2e}  step {st:.2e}  dw {d.h[-1]:+.2e}  damping {lam:.2g}  Delta {s.period(x):.13f}  {t1 - t:.1f} + {time.time() - t1:.1f} s  {linear.info}", flush=True)
+        """a step with the factors of an earlier state counts only if it is a tenth of the last one; else the factors are made anew"""
+        rank = 2 * s.K + 30 if rank is None else rank; F = None; st = np.inf; s.count = s.made = 0; s.info = ""
+        while s.count < it:
+            t = time.time(); d = None
+            if F and lam == 1 and st < 0.01:
+                d = F.solve(-s.res(x)); d = d if d.max() < 0.1 * st else None
+            old = d is not None
+            if not old: F = None; f, J = s.res(x, True); F = Factors(J, rank); d = F.solve(-f); s.made += 1; s.info = F.info
+            st = d.max(); lam = min(1.0, 0.1 / abs(d.h[-1]), near / st); x = x + (d if lam == 1 else d * lam); s.count += 1
+            if show: print(f"  it {s.count}: step {st:.2e}  dw {d.h[-1]:+.2e}  damping {lam:.2g}  Delta {s.period(x):.13f}  {time.time() - t:.1f} s  {'old factors' if old else F.info}", flush=True)
             if st < tol or not np.isfinite(st): break
         s.step = st; return x
 
@@ -294,11 +309,29 @@ def check(path, mutate):
     print(f"{'ok  ' if ok else 'FAIL'} Jacobian against central differences: largest difference {d.max():.1e}"); return ok
 
 
+def var(D): return mp.log(mp.mpf(str(D)) - 3)
+
+
+def weights(X, x): return [mp.fprod((x - b) / (a - b) for j, b in enumerate(X) if j != i) for i, a in enumerate(X)]
+
+
+def scale(q):
+    """the mean radius of the light cone in a stored state: the exponential of the mean of ln h"""
+    return float(np.exp(q["h"][4 * ((int(q["M"]) + 1) // 2) * (int(q["N"]) + 1)]))
+
+
 def predict(s, paths):
-    """the polynomial in 1/(D - 2) through the states of the paths, taken to this D point by point of the grid, each state on its own scale u0"""
-    mp.mp.dps = 50; Q = [np.load(p) for p in paths]; X = [1 / (mp.mpf(str(q["D"])) - 2) for q in Q]; x = 1 / (mp.mpf(s.D) - 2); r = DD(np.zeros(s.size + 1))
-    for i, (p, q) in enumerate(zip(paths, Q)): r = r + start(Log(str(q["D"]), s.M, s.N, s.uend, str(q["u0"]), s.bend), p) * dd([mp.fprod((x - b) / (X[i] - b) for j, b in enumerate(X) if j != i)])
+    """the polynomial in ln(D - 3) through the states of the paths, taken to this D point by point of the grid, u0 times the cone's radius held fixed"""
+    mp.mp.dps = 50; Q = [np.load(p) for p in paths]; w = weights([var(q["D"]) for q in Q], var(s.D)); r = DD(np.zeros(s.size + 1)); u = float(s.u0) * float(np.exp(sum(float(a) * np.log(scale(q)) for a, q in zip(w, Q))))
+    for a, p, q in zip(w, paths, Q): r = r + start(Log(str(q["D"]), s.M, s.N, s.uend, f"{u / scale(q):.6g}", s.bend), p) * dd([a])
     return r
+
+
+def leave(s, x):
+    """(2 - w tau) - 2 c/x_r, the rate at which the slower characteristics leave through U: its least value over theta at uend (must be positive, or data
+    would be needed there), and 1 - (the largest u E on the cone), the local rate at which they part from the cone"""
+    y, z, l, w = s.unpack(x); Y, Z, Q, Li, A, F, E, c, h, u, g, h0, H, rho = (v.h if isinstance(v, DD) else v for v in s.fields(y, z, l)); lt = s.beta.h * h * (s.Ct.h @ l.h[:, None]) / H; j = s.N
+    v = 2 - w.h[0] * lt[:, j] - 2 * c[:, j] / np.sqrt(u[:, j] * float(s.n)); T = np.polynomial.chebyshev; X = 2 * np.log1p(1 / float(s.u0)) / s.S - 1; q = T.chebval(X, (u * E @ s.A.h.T).T); return float(v.min()), float(1 - q.max()), float(1 - q.mean())
 
 
 def one(D, spec, path, out, kw, last=None):
@@ -307,10 +340,10 @@ def one(D, spec, path, out, kw, last=None):
     try: x = s.newton(x, int(kw.get("it", 8)), float(kw.get("tol", 1e-9)), show="show" in kw, rank=0 if "full" in kw else int(kw["rank"]) if "rank" in kw else None)
     except Weak as e: print(f"D {D} {spec}: STOPPED, {e}", flush=True); return None
     tl = tails(s, x); q = exp(s.C @ s.unpack(x)[2][:, None]).h; ok = s.step < 1e-6; d = s.period(x); sec = time.time() - t; big = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1 if sys.platform == "darwin" else 1 / 1024) / 1e9
-    rec = dict(D=D, M=s.M, N=s.N, uend=ue, u0=u0, bend=bend, Delta=f"{d:.13f}", moved=d - d0, change=None if last is None else d - last, newton_step=s.step, steps=s.count, cone=[round(float(q.min()), 5), round(float(q.max()), 5), round(float(q.mean()), 5)],
-               scale=float(np.exp(s.unpack(x)[2].h[0])), tail_N=float(tl[0]), tail_M=float(tl[1]), seconds=round(sec, 1), GB=round(big, 2), unknowns=s.size + 1, ok=ok, info=linear.info, utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()))
-    print(f"D {D} M {M} N {N} uend {ue} u0 {u0} bend {bend}: Delta {d:.13f}{'' if ok else ' NOT SOLVED'}  start off by {d0 - d:+.1e}  {'' if last is None else f'change {d - last:+.1e}'}  {s.count} steps, last {s.step:.0e}  tails N {tl[0]:.0e} M {tl[1]:.0e}  "
-          f"cone {q.min():.3f} to {q.max():.3f}  {sec:.0f} s, {big:.1f} GB  {linear.info}", flush=True)
+    rec = dict(D=D, M=s.M, N=s.N, uend=ue, u0=u0, bend=bend, Delta=f"{d:.13f}", moved=d - d0, change=None if last is None else d - last, newton_step=s.step, steps=s.count, factorings=s.made, cone=[round(float(q.min()), 5), round(float(q.max()), 5), round(float(q.mean()), 5)],
+               scale=float(np.exp(s.unpack(x)[2].h[0])), leave=leave(s, x), tail_N=float(tl[0]), tail_M=float(tl[1]), seconds=round(sec, 1), GB=round(big, 2), unknowns=s.size + 1, ok=ok, info=s.info, utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()))
+    print(f"D {D} M {M} N {N} uend {ue} u0 {u0} bend {bend}: Delta {d:.13f}{'' if ok else ' NOT SOLVED'}  start off by {d0 - d:+.1e}  {'' if last is None else f'change {d - last:+.1e}'}  {s.count} steps ({s.made} LU), last {s.step:.0e}  tails N {tl[0]:.0e} M {tl[1]:.0e}  "
+          f"cone {q.min():.3f} to {q.max():.3f}  {sec:.0f} s, {big:.1f} GB  {s.info}", flush=True)
     path = f"{out}_D{D}_M{M}_N{N}_{ue}_{u0}_{bend}.npz"; rec["state"] = os.path.basename(path)
     if out:
         with open(f"{out}.jsonl", "a") as f: f.write(json.dumps(rec) + "\n")
@@ -332,14 +365,22 @@ def solve(D, specs, first, out, kw):
 
 def walk(out, Ds, known, M, N, kw):
     """down in D: each start is the polynomial through the nearest solved states, then 8 more harmonics and dN more points until both changes are below aim"""
-    ue, bend, center, order, dN, aim = kw.get("uend", "1.3"), kw.get("bend", "1"), float(kw.get("center", 0.054)), int(kw.get("order", 4)), int(kw.get("dN", 12)), float(kw.get("aim", 1e-8)); have = []
-    for p in known: q = np.load(p); have.append((float(q["D"]), p, float(np.exp(q["h"][-1 - 2 * ((int(q["M"]) + 1) // 2) - 1]))))
-    for D in Ds:
-        near = sorted(have, key=lambda v: abs(1 / (v[0] - 2) - 1 / (float(D) - 2)))[:order]; X = [1 / (v[0] - 2) for v in near]; x = 1 / (float(D) - 2)
-        scale = np.exp(sum(np.log(v[2]) * np.prod([(x - b) / (a - b) for b in X if b != a]) for v, a in zip(near, X))); u0 = f"{center / scale:.3g}"; run = lambda M, N, path, last=None: one(D, f"{M}:{N}:{ue}:{u0}:{bend}", path, out, kw, last)
-        t = time.time(); r = run(M, N, [v[1] for v in near])
-        if r is None: print(f"walk ends at D {D}", flush=True); return 1
+    ue, bend, center, order, dN, aim = kw.get("uend", "1.3"), kw.get("bend", "1"), float(kw.get("center", 0.054)), int(kw.get("order", 6)), int(kw.get("dN", 12)), float(kw.get("aim", 1e-8)); have = []
+    for p in known: q = np.load(p); have.append((float(q["D"]), p, scale(q)))
+    todo = [(D, True) for D in Ds]; failed = 0
+    while todo:
+        D, full = todo[0]; x = var(D); near = sorted(have, key=lambda v: abs(var(v[0]) - x))[:order]; X = [var(v[0]) for v in near]
+        u0 = f"{center / np.exp(sum(np.log(v[2]) * float(a) for v, a in zip(near, weights(X, x)))):.3g}"; run = lambda M, N, path, last=None: one(D, f"{M}:{N}:{ue}:{u0}:{bend}", path, out, kw, last)
+        t = time.time(); r = run(max(M - 24, 33), max(N - 24, 56), [v[1] for v in near])       # the long way from the start on a coarse grid
+        if r is None:                                                         # halfway back, without the steps in M and N
+            failed += 1; mid = mp.nstr(3 + mp.exp((X[0] + x) / 2), 5)
+            if failed > int(kw.get("halve", 6)): print(f"walk ends at D {D}", flush=True); return 1
+            todo.insert(0, (mid, False)); print(f"to D {mid} first", flush=True); continue
+        todo.pop(0)
+        if not full: have.append((float(D), r[1], r[0]["scale"])); continue
         off = -r[0]["moved"]; sm = sn = None
+        r = run(M, N, r[1], float(r[0]["Delta"]))
+        if r is None: return 1
         for k in range(int(kw.get("tries", 6))):
             if sm is None or abs(sm) > aim:
                 new = run(M + 8, N, r[1], float(r[0]["Delta"])); 
