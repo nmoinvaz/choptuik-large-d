@@ -314,8 +314,8 @@ which the block's scaling then raises. With `--direct` the second solution's 0, 
 | solution | eigenvalues with Re λ ≥ −0.1 | status |
 |---|---|---|
 | third | 7: 0, 1, 2, 2.167013 ± 1.149527 i, 2.757804 ± 2.280365 i | resolved in double-double |
-| fourth | 9 found: 0, 1, 2, 2.139273 ± 1.126087 i, 2.720351 ± 2.227643 i, 3.290424 ± 3.345052 i | two blocks agree, and a walk right of Re λ = 1.2; a second program counts 9 |
-| fifth | not counted | three pairs agree on two blocks, neither of which holds 0, 1, 2 |
+| fourth | 9: 0, 1, 2, 2.139273 ± 1.126087 i, 2.720351 ± 2.227643 i, 3.290424 ± 3.345052 i | resolved: walks in double-double; a second program counts 9 |
+| fifth | 11: 0, 1, 2, 2.118374 ± 1.109976 i, 2.692783 ± 2.192350 i, 3.253125 ± 3.285374 i, 3.814531 ± 4.390660 i | resolved: a walk in double-double |
 
 **The solutions.** The third's was remade with `solver/inner_conv/conv_ladder.py` and its starts (branch
 `wip/i361-conv-ladder`): ρ = 1/45, 130 powers, 121 harmonics, residual 7.8×10⁻¹³ and Δ = 1.3852986177 (SHA-256
@@ -383,50 +383,62 @@ their logarithms differ by 2×10⁻³ at 2 + 5i, by 0.8 at 0.57 + 4.9i and by 6 
 less than 10⁻² at all three, but that block does not hold the modes. Neither eliminating k first (`--schur=1`) nor a
 diagonal balancing (`--tj=balance`) helps.
 
-**So the fourth's count is not certain.** What was done:
+**The factorization in double-double.** `mode_hlu.py`'s `StructuredDD` does the same block elimination in complex
+double-double on the block's double-double entries, by the kernel `mode_hlu_dd.cpp`, which a C++ compiler builds on
+first use. `mode_walk_dd.py` walks the determinant with it, and `--factor=dd` refines with it. One factorization takes
+8 s at (96, 31) and 11 s at (116, 31) on one thread. A walk counts only if no step turns the argument by more than 0.7
+(less than a quarter turn), and if the radial scalings 0.7 and 0.85 agree within 0.01 at every point of it.
 
-- The eigenvalues in the table above were refined in double-double at (96, 31) and (100, 35), to residuals below 10⁻²¹
-  and the three pairs of the two blocks differ by less than 3×10⁻¹².
-- A walk along Re λ = 1.2 gives 7.0176 at (96, 31) and 6.9964 at (100, 35): 2 and the three pairs, so nothing else of
-  either block lies right of 1.2. The two radial scalings differ by 0.19 and 0.17 at the worst points. The first
-  number's distance from an integer is above the 0.01 that the whole-line walks met. The same walk on the third's
-  (60, 31) block gives 5.0000, its mode 2 and two pairs.
-- Between −0.1 and 1.2 no walk is possible. Inverse iteration at 0.55 + 0.8i on (100, 35) reaches the mode 1, so no
-  eigenvalue of that block is closer to the shift than 0.92, as far as inverse iteration tells. At 0.55 + 2.4i and
-  0.55 + 4i it did not converge. The (60, 31) value 0.499 + 1.608i is not reached on (100, 35).
+**The fourth has nine.** On the (96, 31) block:
 
-- The center's cut does not matter here. Cut at power 115 or 100 (from 130) and corrected again, it gives 0, 1, 2 and
-  the three pairs on (96, 31) within 5×10⁻¹⁶ of the uncut center's.
+| walk | eigenvalues | scalings differ by at most |
+|---|---|---|
+| −0.1 ≤ Re λ ≤ 1.2 | 2.000000: the modes 0 and 1 | 2.3×10⁻¹⁰ |
+| every Re λ ≥ −0.1 | 9.000000 | 2.3×10⁻¹⁰ |
 
-This program alone gives at least 9, with the three pairs next to the third's two: it could miss an eigenvalue with
-−0.1 ≤ Re λ < 1.2. A second program, which shares no code with it, winds the whole line on its own block and gets 9
-([notes/SECOND_PROGRAM.md](../notes/SECOND_PROGRAM.md)). So the list is full, as numerical evidence.
+- The eigenvalues are refined in double-double at (96, 31) and (100, 35), to residuals below 10⁻²¹, and the three
+  pairs of the two blocks differ by less than 3×10⁻¹².
+- The center's cut does not matter. Cut at power 115 or 100 (from 130) and corrected again, it gives 0, 1, 2 and the
+  three pairs on (96, 31) within 5×10⁻¹⁶ of the uncut center's.
+- The float64 walks along Re λ = 1.2 had given 7.0176 at (96, 31) and 6.9964 at (100, 35), with scalings 0.19 apart.
+- A second program, which shares no code with this one, winds the whole line on its own block and also gets 9
+  ([notes/SECOND_PROGRAM.md](../notes/SECOND_PROGRAM.md)).
 
-**The fifth is not counted.** At (108, 35) and (116, 31):
+**The fifth has eleven.** With the float64 inverse as preconditioner, 0, 1, 2 and the pair near 2.12 + 1.11 i did not
+converge: their condition numbers reach 2×10¹⁸. With `--factor=dd` all eleven converge. Errors of 0, 1, 2, by block:
 
-- Three of the four carried-over guesses converge: 2.6928 ± 2.1924 i, 3.2531 ± 3.2854 i and 3.8145 ± 4.3907 i. The
-  two blocks agree on them within 1×10⁻¹⁰.
-- 0, 1, 2 do not converge within 8 factorizations on either block, nor does the guess 2.12 + 1.11 i at (116, 31).
-  Their condition numbers there are 5×10¹⁵ to 3×10¹⁶, so the float64 inverse no longer preconditions them. Inverse
-  iteration at 0.55 + 0.8i does not converge either.
-- A walk along Re λ = 1.5 at (116, 31) does not settle near 2.585 + iω. The float64 determinant's logarithms at two
-  radial scalings already differ by 0.35 at 2 + 5i and 0.57 at 1.5 + i.
+| (J, M) | 0 | 1 | 2 |
+|---|---|---|---|
+| (116, 31) | 5.3×10⁻⁹ | 2.7×10⁻⁹ | 5.6×10⁻¹⁰ |
+| (124, 31) | 5.3×10⁻⁹ | 2.7×10⁻⁹ | 5.6×10⁻¹⁰ |
+| (120, 35) | 6.3×10⁻¹¹ | 2.2×10⁻¹¹ | 3.4×10⁻¹² |
+| (116, 39) | 7.6×10⁻¹³ | 2.8×10⁻¹³ | 3.3×10⁻¹⁴ |
 
-Numerical evidence for the three pairs, on blocks that do not yet show that they hold 0, 1, 2. A count needs an inverse
-of higher precision than float64.
+- Here the harmonics limit, not the powers: (116, 31) and (124, 31) agree to every digit printed.
+- The four pairs differ by at most 3.7×10⁻¹⁰ between (116, 31) and (120, 35), and by at most 3.1×10⁻¹² between (120, 35)
+  and (116, 39).
+- A walk of every Re λ ≥ −0.1 at (116, 31) gives 11.000000, with the scalings 3.0×10⁻¹⁰ apart at most.
+- A second program, which shares no code with this one, finds the same eleven by its eigenvalues
+  ([notes/SECOND_PROGRAM.md](../notes/SECOND_PROGRAM.md)).
 
+**The step test alone does not prove a count.** It cannot see a turn of a whole circle between two samples. From 4
+pieces a side in place of 48 (`--mutate=coarse`, the third solution at (30, 15)) every step is taken and the winding is
+the integer −2, where 48 pieces give 2. So each of the two counts rests on two further things: it equals the number of
+eigenvalues refined one by one, and it is the same from 96 pieces a side: 9.000000 and 11.000000 again.
 
-**Controls.** For `--prec=dd`, on the first solution at (40, 21): a rank-one plant at 0.5 + i is found within
-3×10⁻¹⁶, and `--mutate=plant`, `omega`, `scale`, `drop`, `line` and `lost` each exit 1. One refined eigenvalue agrees
-within 6×10⁻²³ with multidouble's `dd_solve` of the unreduced system (`--full`). The assembled block agrees with the
-float64 one, built by other code, to 4×10⁻¹⁶ (`--compare`). On the third solution at (60, 31), `--mutate=f64` (the
-residual and the entries in float64) exits 1. `mode_dd.py walk` passes and exits 1 with `--mutate=coarse`.
-`check --direct` exits 1 with `--mutate=omega`, `scale`, `drop`, and the table's script with `--mutate=count`, `mode`,
-`stable`, `ddcount`, `ddmode`, `ddstable` and `walk`. For the large blocks: `mode_hlu.py check` passes and exits 1 with
-`--mutate=fill` and `pivot`; `mode_dd.py walk --lu=block` passes and exits 1 with `--mutate=coarse`; `mode_dd.py banded`
-(the residual that skips the zero blocks) passes and exits 1 with `--mutate=short`. `center_ladder.py` on the third
-solution with `--J=90 --Mc=61 --Jb=60 --Mb=25 --tol=1e-8 --its=2 --off=1e-6` passes and exits 1 with `--mutate=jac`; its
-`sign` and `omega` mutations exit 1.
+**Controls.** For `--prec=dd`, on the first solution at (40, 21): a rank-one plant at 0.5 + i is found within 3×10⁻¹⁶,
+and `--mutate=plant`, `omega`, `scale`, `drop`, `line` and `lost` each exit 1. One refined eigenvalue agrees within
+6×10⁻²³ with multidouble's `dd_solve` of the unreduced system (`--full`). The assembled block agrees with the float64
+one, built by other code, to 4×10⁻¹⁶ (`--compare`). On the third solution at (60, 31), `--mutate=f64` (the residual and
+the entries in float64) exits 1. `mode_dd.py walk` passes and exits 1 with `--mutate=coarse`. `check --direct` exits 1
+with `--mutate=omega`, `scale`, `drop`, and the table's script with `--mutate=count`, `mode`, `stable`, `ddcount`,
+`ddmode`, `ddstable`, `walk` and `full`. For the large blocks: `mode_hlu.py check` passes and exits 1 with
+`--mutate=fill` and `pivot`; `mode_dd.py walk --lu=block` passes and exits 1 with `--mutate=coarse`; `mode_walk_dd.py`
+on the third solution at (30, 15) with `--claim=2` passes, and exits 1 with `--mutate=scale`, with `--mutate=coarse` or
+with `--claim=3`. `mode_dd.py banded` (the residual that skips the zero blocks) passes and exits 1 with
+`--mutate=short`. `center_ladder.py` on the third solution with
+`--J=90 --Mc=61 --Jb=60 --Mb=25 --tol=1e-8 --its=2 --off=1e-6` passes and exits 1 with `--mutate=jac`; its `sign` and
+`omega` mutations exit 1.
 
 Table of every eigenvalue with Re λ ≥ −1.5: `solver/inner_conv/data/modes_by_solution.csv` and its figure
 `modes_by_solution.svg`. Commands, from the root (DIR is `I361-modes345-surface/`, DIR_DD is `I361-modesdd-surface/`
@@ -444,14 +456,20 @@ and `l4_part12.json.part` is a step kept by the fourth center's own run):
     python3 solver/inner_conv/mode_size.py DIR_DD/center/s4.json 60 31 0.7
     python3 solver/inner_conv/det_noise.py DIR_45/center/l4.json 96 31 --z=2+5j,0.57+4.935j,-0.1+2j --tj=0.85
     python3 solver/inner_conv/det_noise.py DIR_45/center/l4.json 60 31 --z=2+5j,0.57+4.935j,-0.1+2j --tj=0.85
-    python3 solver/inner_conv/det_noise.py DIR_45/center/l5.json 116 31 --z=2+5j,1.5+1j,0.57+4.935j,-0.1+2j --tj=0.85
     python3 solver/inner_conv/mode_second.py DIR_45/center/l4.json spectrum --prec=dd --lu=block --J=96 --M=31 --tj=0.7 --no_walk --starts=DIR_DD/res/s4_J60_M31/spectrum_J60_M31_dd.json --inner=2 --max_lu=8 --step_tol=1e-18 --out=DIR_45/res/s4_J96_M31
     python3 solver/inner_conv/mode_second.py DIR_45/center/l4.json spectrum --prec=dd --lu=block --J=100 --M=35 --tj=0.7 --no_walk --also=2.139273+1.126087j,2.720351+2.227643j,3.290424+3.345052j,0.499+1.608j --shifts=0.55+0.8j,0.55+2.4j,0.55+4j --inner=2 --max_lu=8 --step_tol=1e-18 --out=DIR_45/res/s4_J100_M35
     python3 solver/inner_conv/mode_second.py DIR_45/center/l4.json spectrum --prec=dd --lu=block --walk_only --line=1.2 --J=96 --M=31 --tj=0.7 --tj_count=0.85 --out=DIR_45/res/s4_J96_M31
     python3 solver/inner_conv/mode_second.py DIR_45/center/l4.json spectrum --prec=dd --lu=block --walk_only --line=1.2 --J=100 --M=35 --tj=0.7 --tj_count=0.85 --out=DIR_45/res/s4_J100_M35
-    python3 solver/inner_conv/mode_second.py DIR_45/center/l5.json spectrum --prec=dd --lu=block --J=116 --M=31 --tj=0.7 --no_walk --also=2.12+1.11j,2.69+2.19j,3.25+3.29j,3.8+4.4j --shifts=0.55+0.8j --inner=2 --max_lu=8 --step_tol=1e-18 --out=DIR_45/res/s5_J116_M31
-    python3 solver/inner_conv/mode_second.py DIR_45/center/l5.json spectrum --prec=dd --lu=block --J=108 --M=35 --tj=0.7 --no_walk --also=2.692783+2.19235j,3.253125+3.285374j,3.814531+4.39066j --inner=2 --max_lu=8 --step_tol=1e-18 --out=DIR_45/res/s5_J108_M35
-    python3 solver/inner_conv/mode_second.py DIR_45/center/l5.json spectrum --prec=dd --lu=block --walk_only --line=1.5 --J=116 --M=31 --tj=0.7 --tj_count=0.85 --out=DIR_45/res/s5_J116_M31
+    python3 solver/inner_conv/mode_second.py DIR_45/center/l5.json spectrum --prec=dd --lu=block --factor=dd --J=116 --M=31 --tj=0.7 --no_walk --also=2.118374+1.109976j,2.692783+2.19235j,3.253125+3.285374j,3.814531+4.39066j --inner=2 --max_lu=8 --step_tol=1e-18 --out=DIR_45/res/s5_J116_M31
+    python3 solver/inner_conv/mode_second.py DIR_45/center/l5.json spectrum --prec=dd --lu=block --factor=dd --J=124 --M=31 --tj=0.7 --no_walk --also=2.118374+1.109976j,2.692783+2.19235j,3.253125+3.285374j,3.814531+4.39066j --inner=2 --max_lu=8 --step_tol=1e-18 --out=DIR_45/res/s5_J124_M31
+    python3 solver/inner_conv/mode_second.py DIR_45/center/l5.json spectrum --prec=dd --lu=block --factor=dd --J=120 --M=35 --tj=0.7 --no_walk --also=2.118374+1.109976j,2.692783+2.19235j,3.253125+3.285374j,3.814531+4.39066j --inner=2 --max_lu=8 --step_tol=1e-18 --shifts=0.55+0.8j --out=DIR_45/res/s5_J120_M35
+    python3 solver/inner_conv/mode_second.py DIR_45/center/l5.json spectrum --prec=dd --lu=block --factor=dd --J=116 --M=39 --tj=0.7 --no_walk --also=2.118374+1.109976j,2.692783+2.19235j,3.253125+3.285374j,3.814531+4.39066j --inner=2 --max_lu=8 --step_tol=1e-18 --out=DIR_45/res/s5_J116_M39
+    python3 solver/inner_conv/mode_walk_dd.py DIR_45/center/l4.json --J=96 --M=31 --right=1.2 --claim=2 --out=DIR_45/res/s4_J96_M31
+    python3 solver/inner_conv/mode_walk_dd.py DIR_45/center/l4.json --J=96 --M=31 --claim=9 --out=DIR_45/res/s4_J96_M31
+    python3 solver/inner_conv/mode_walk_dd.py DIR_45/center/l4.json --J=96 --M=31 --pieces=96 --claim=9 --out=DIR_45/res/s4_J96_M31
+    python3 solver/inner_conv/mode_walk_dd.py DIR_45/center/l5.json --J=116 --M=31 --claim=11 --out=DIR_45/res/s5_J116_M31
+    python3 solver/inner_conv/mode_walk_dd.py DIR_45/center/l5.json --J=116 --M=31 --pieces=96 --claim=11 --out=DIR_45/res/s5_J116_M31
+    python3 solver/inner_conv/mode_walk_dd.py DIR/center/s3.json --J=30 --M=15 --right=1.2 --claim=2 --out=ctl_walk_J30
     python3 solver/inner_conv/mode_dd.py walk
     python3 solver/inner_conv/mode_second.py DIR/center/s3.json spectrum --prec=dd --lu=block --walk_only --line=1.2 --J=60 --M=31 --tj=0.7 --tj_count=0.85 --claim=5 --out=DIR_45/res/ctl_s3_walk
     python3 solver/inner_conv/center_ladder.py DIR_45/center/l4.json l4_J115.json --rho=1/60 --J=115 --its=3
