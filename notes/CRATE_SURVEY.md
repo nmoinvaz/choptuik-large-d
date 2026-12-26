@@ -94,6 +94,10 @@ of nonnegative real matrices that ran in complex numbers.
 | D 1000, J 60, M 31, M2 91, wall clock under load 30 | −26 % | −82 % | mm5 `logs/rows2.log` |
 | the same in CPU time | −54 % (1108.9 s to 509.4 s) | −83 % (1086.1 s to 185.3 s) | dh370 `logs/rows3.log` |
 
+A whole sample, number 13 of solution 2 on dh610 with 4 threads, took 14 591 s of user time and 1 h 31 min (`out-361s2box/b4/s13.log`),
+the weighted bound included. The program before took 22 192 s and 2 h 11 min without that bound (`s13_norm.log`). With it, it would
+have taken about twice that by the table above, so 27 samples go from about 115 h to 41 h.
+
 The matrix V, its inverse and every number of `Point.bounds` have the same bits as those of the same code on whole
 arrays, in every case run. Against b58842676 the chain's numbers can differ in the last bit (2×10⁻¹⁶ of an entry).
 `--mutate=low` leaves out one row more and fails, 16 of 22 arrays differ.
@@ -184,7 +188,19 @@ octo-double, and each must see a changed input (another order of the columns, a 
 One solve of solution 3 at D 3.01, M 192, from the walk's own start, run back to back on mm5 with 4 threads (`out-crates/rtgs`,
 `logs/rtgs_q.log` and `logs/rtgs_q4.log`):
 
-PENDING_RTTABLE
+| part of the solve | before | share | with the first two | share | time |
+|---|---|---|---|---|---|
+| Gram-Schmidt, 12 calls | 334.9 s | 23 % | 98.4 s | 9 % | −70.6 % |
+| Jacobians and their factors, 3 | 556.8 s | 39 % | 430.0 s | 40 % | −22.8 % |
+| small matrix, 2 | 329.1 s | 23 % | 333.5 s | 31 % | +1.3 % |
+| the rest | 219.0 s | 15 % | 219.3 s | 20 % | +0.1 % |
+| whole solve | 1439.8 s | | 1081.2 s | | −24.9 % |
+
+Gram-Schmidt saves 16.4 % of the whole solve and the point loop 8.8 %. The user time falls by 15.0 % (3097 s to 2632 s): most of what
+Gram-Schmidt loses is waiting, which costs more on a busy machine (the load was 37 and 38 at the two starts). The two final states
+are the same byte for byte.
+
+PENDING_PRODUCT
 
 ## 5. The list
 
@@ -193,7 +209,7 @@ throughout. The hours saved are forecasts: the measured change of time (section 
 
 | # | change | where it belongs | saves | from | work left | risk, and what must run again |
 |---|---|---|---|---|---|---|
-| 1 | `nk_point.py`: zero rows left out, moduli in real numbers | this repository | PENDING_NK | measured on parts, PENDING_NKB | none, in use | samples sealed with an older program cannot join: box 5 keeps its own |
+| 1 | `nk_point.py`: zero rows left out, moduli in real numbers | this repository | about 74 h of 115 h | one whole sample: 14 591 s of user time with `--errv=weighted`, 22 192 s before without it | none, in use | samples sealed with an older program cannot join: box 5 keeps its own |
 | 2 | `mode_drive.py`: the next disc's radius from the last two | this repository | 37 h of 62 h | measured on one stretch, forecast for the rest | none, in use | none: `mode_box.py` is unchanged |
 | 3 | `ladder_newton_n` with a stop at 10⁻⁶ | this repository | 5 h of 36 h | logs of 378 solves | none, in use | none: the error left is about the square of the last step |
 | 4 | `ladder_newton_n`, float64 parts for steps in D and in M | this repository | up to 14 h of the same 36 h (model: −50 to −56 % together with #3) | three pairs, −54 %, −36 % and +31 % | merge `wip/i1326-f64-option`; the runner names the kind of step | memory +30 to +51 %; slower on steps in J |
