@@ -18,16 +18,16 @@ rows are off; the cause was not looked for. `six_poly.py --regrade` lists the ro
 (`solver/inner_conv/data/nodes_six_regrade.csv`).
 
 **Below D 46.** The polynomial is not used there. The rows of kind low in `nodes_six.csv` are solves of the center
-series at D 42, 40, 38, 34, 31, then from 28 to 20 in steps of 2, and at every integer D from 19 down to 12. As D falls
-the map parameter a goes from 0.03 to 0.075, M from 41 to 65 and J from 250 to 2090. `six_nodes.py rise` adds a row
+series at D 42, 40, 38, 34, 31, then from 28 to 20 in steps of 2, and at every integer D from 19 down to 11. As D falls
+the map parameter a goes from 0.03 to 0.075, M from 41 to 73 and J from 250 to 2930. `six_nodes.py rise` adds a row
 from D 13 down; it needs the built solver and the states, which are in the folder `I1326-six-macm3` of the raw-data
-repository.
+repository. J sets the limit: D 13, 12 and 11 needed 1490, 2090 and 2930, and D 10 was not solved.
 
 **Truncation below D 46.** The largest change of Δ with a step in M is 2.3×10⁻⁷, at D 16; D 42, 38, 28 and 24 have no
-step in M of their own. The largest with a step in J is 2.9×10⁻⁹, at D 13. That step is 40 more powers from D 42 to 14,
+step in M of their own. The largest with a step in J is 4.1×10⁻⁸, at D 11. That step is 40 more powers from D 42 to 14,
 and at least 15 % more from D 13 down. From D 34 down each row was also solved at a second a; the two Δ differ by at
 most 1.6×10⁻¹⁰.
 
 **Checks below D 46.** `python3 solver/inner_conv/six_nodes.py lowcheck solver/inner_conv/data/nodes_six.csv` leaves
-each low row that has a row below it out once, and the six nearest rows give it to 4.2×10⁻⁷. `--mutate=point` and
-`--mutate=inside` move one row and exit 1.
+each low row that has a row below it out once, and the six nearest rows give it to 8.2×10⁻⁷, at D 12.
+`--mutate=point` and `--mutate=inside` move one row and exit 1.
