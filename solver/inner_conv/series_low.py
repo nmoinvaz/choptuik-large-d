@@ -14,16 +14,24 @@ A point counts in the table when (1) the M step and the J step each move Delta b
 points of its solution meets its Delta to 1e-3 (at the two ends the check is one-sided and the limit 1e-2), and (3) where --main has a solved value of
 this solution at the same D, the two agree to 1e-5.  Columns are those of hp/data/points_series.csv: Delta at (M 41, J + 40), error the larger of
 the two steps, constraint the largest residual of conv_v.py's equations on that state over the powers below 30 (code that shares nothing with the
-solver; above those float64 cancellation swamps it; limit 1e-8), seconds of the last solve."""
+solver; above those float64 cancellation swamps it; limit 1e-8), seconds of the last solve.
+
+The committed file, from a clone of choptuik-large-d-raw beside this repository (git clone https://github.com/nmoinvaz/choptuik-large-d-raw
+../choptuik-large-d-raw), run from the root; --main takes hp/data/solutions_all_D.csv of the main branch:
+
+    python3 solver/inner_conv/series_low.py table ../choptuik-large-d-raw/I1326-series-low-macm3 --write=hp/data/points_series_low.csv \
+        --main=hp/data/solutions_all_D.csv"""
 import collections
 import csv
 import glob
+import gzip
 import json
 import math
 import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from decimal import Decimal
 
@@ -153,7 +161,12 @@ def walk(out, sol, Ds, seed, a, J, aim, Jfix=0):
 
 def constraint(rec, mutate):
     """the largest residual of conv_v.py's equations on the point's last state, over the powers below 30: at higher powers float64 cancels"""
-    M, J, a, w, Y, Z = L.read(rec["last"])
+    path = rec["last"]
+    if not os.path.exists(path):                                        # the raw folder holds the states gzipped
+        with tempfile.NamedTemporaryFile("wb", suffix=".txt", delete=False) as f: f.write(gzip.open(path + ".gz").read())
+        path = f.name
+    M, J, a, w, Y, Z = L.read(path)
+    if path != rec["last"]: os.remove(path)
     if mutate == "state": Y[3, 0] *= 1 + 1e-6
     s = ConvV(M, 30, a, x_of(rec["D"]))
     r = s.res(s.pack(L.turn(Y[:31], np.pi / 2), L.turn(Z[:31], np.pi / 2), w))[:-1]
