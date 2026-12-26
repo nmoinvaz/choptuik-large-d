@@ -24,7 +24,8 @@ the same center instead of a float64 list: the winding comes first, then 0, 1, 2
 still short of the winding's count, Arnoldi values at ten shifts, until it is not.  The exponents repeat with period 2 i omega, so the rectangle's half
 height is the lowest of omega times 1, 1.02, ... 1.08 that no Arnoldi value is near (or --top=F), and two eigenvalues 2 i omega apart are counted once.
 From about J = 76 the float64 determinant is rounding left of Re 1 (the same determinant at two radial scalings differs by more than 1 in its logarithm), and
-no count comes from the walk there.  --no_walk then refines 0, 1, 2, the starting values right of the line and --also=a+bj,..., and states no count.
+no count comes from the walk there.  --no_walk then refines 0, 1, 2, the starting values right of the line, --also=a+bj,... and with --arnoldi=x the
+Arnoldi values with Re >= x, and states no count; --step_tol sets where a refinement stops (1e-24).
 --walk_only --line=x (with --lu=block) walks alone, along Re = x, where the two scalings still agree.  A conjugate is taken from its partner (the fields are real).  --left also
 refines that block's values left of the line.
 
@@ -606,11 +607,13 @@ def spectrum(path, kw, finish, float_block):
     res = dict(precision="dd", J=J, M=M, n=2 * B.N, omega=om, line=line, tj=tj, center_sha256=C.sha, mutate=mutate, entries=entries or "dd", direct=True, assembly_difference=compared)
     if block_lu: res["lu"] = "block"
 
-    counted = block_lu and "starts" in kw                                      # walk first, then refine until the refined list reaches the walk's count
+    counted = block_lu and ("starts" in kw or "no_walk" in kw)                                      # walk first, then refine until the refined list reaches the walk's count
     if counted:
-        old = json.load(open(kw["starts"]))
-        if old.get("center_sha256") != C.sha: say(f"--starts: {kw['starts']} is of another center; its values only start the refinements")
-        floats = [complex(z) for z in old["strip"]]; res["starts_from"] = dict(path=kw["starts"].replace("\\", "/"), J=old["J"], M=old["M"], sha256=hashlib.sha256(open(kw["starts"], "rb").read()).hexdigest())
+        floats = []
+        if "starts" in kw:
+            old = json.load(open(kw["starts"]))
+            if old.get("center_sha256") != C.sha: say(f"--starts: {kw['starts']} is of another center; its values only start the refinements")
+            floats = [complex(z) for z in old["strip"]]; res["starts_from"] = dict(path=kw["starts"].replace("\\", "/"), J=old["J"], M=old["M"], sha256=hashlib.sha256(open(kw["starts"], "rb").read()).hexdigest())
     elif "starts" in kw:
         raise SystemExit("--starts goes with --lu=block")
     elif "from" in kw and "plant" not in kw:
@@ -682,11 +685,16 @@ def spectrum(path, kw, finish, float_block):
         say("errors of the modes 0, 1, 2: " + ", ".join(f"{min(abs(complex((p['re'] - i) + p['re_lo'], p['im'] + p['im_lo'])) for p in pairs):.2e}" for i in (0, 1, 2)))
         if "no_walk" in kw:                                                             # what the starts reach, for a block whose determinant float64 cannot give
             starts = floats + [complex(v) for v in kw.get("also", "").split(",") if v]
+            if "arnoldi" in kw:                                                          # Arnoldi values where the float64 block can still be trusted
+                for z in sorted(arnoldi_starts(B64, om, line), key=lambda z: -z.real):
+                    if z.real >= float(kw["arnoldi"]) and z.imag > -1e-9 and all(abs(z - w) > 0.1 for w in starts): starts.append(z)
+                say(f"starts: {len(starts)}")
             for z0 in starts:
                 if z0.real >= line and z0.imag > -1e-9 and all(abs(z0 - value(p)) > 1e-2 for p in pairs):
                     take(z0)
                     res.update(pairs=pairs, winding=None, strip=[repr(value(p)) for p in pairs])
-                    finish(False, f"spectrum_J{J}_M{M}_dd_part", res)
+                    if "out" in kw:                                                     # what is reached so far, in case the run is cut short
+                        json.dump(res, open(f"{kw['out']}/spectrum_J{J}_M{M}_dd_part.json", "w"), indent=1, default=lambda x: complex(x).__repr__() if np.iscomplexobj(x) else float(x))
             good = [value(p) for p in pairs if p["converged"]]
             errs = [min(abs(complex((p["re"] - i) + p["re_lo"], p["im"] + p["im_lo"])) for p in pairs) for i in (0, 1, 2)]
             res.update(pairs=pairs, winding=None, strip=[repr(complex(z)) for z in good], above=[repr(complex(z)) for z in good if z.real >= line], errors=errs,
