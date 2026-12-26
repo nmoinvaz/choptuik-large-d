@@ -138,3 +138,37 @@ the Gamma-ratio expansion fitted on k in [K/2, K]; spread J against J-1 below 1e
 | `a3 CSV` | A3 and near xi = 0 | 0 | `--mutate=v` (1) |
 | `cont` | S up to 60 at the first zero | 0 | `--mutate=off` (1) |
 | `count CSV` | winding and zeros | 0 | `--mutate=edge` (1), `--mutate=coarse` (1) |
+
+# Part 2: the author's changes, dcc8d20fc
+
+I read the note after b96de202f (Theorem 1 bounds the sum of the indices), 97c8e37f7 (Lemma 11) and the rewritten A3, and
+checked the numbers with `ladder_endless_review.py` (new commands `lemma11`, `a2range`, `sheet`, `stokes`, `index`, `far`,
+`consts c2 c3`, `a3`). No error found. The three points of part 1 are answered as follows: the count is now stated for the
+sum of the indices (Remark on the index, checked); "smooth" is proved to S = 28 for large omega and the note says so; A3 is
+rewritten with its constants (a sketch still, with a fixable gap in how Lemma 11 uses it).
+
+| item | verdict | how checked |
+|---|---|---|
+| 1 Lemma 11, 28 | holds | 28 = 1/(4(0.0088 + 1e-4)) = 28.09, from ln 2/(8 pi^2) = 0.00878 < 0.0088 (hand, (3.1) at y = 0); not in `geometry`. `lemma11`: Re H(e) = 0.0088 at xi = 1.5688; for xi below it the bound is >= 28.09, with the exact slow flow >= 125; above it Re H beats the tips by 0.0031 or more |
+| 1 Lemma 11, step 3 | gap | "T0 lowest, C3, C2, Lemma 3 are all that A2 uses" is asserted for every xi in [1.569, 2.1]; Lemmas 7 to 10 are written for xi near R. `a2range`, `consts c2`: A2's form and the cut margin hold at xi = 1.6 to 2.1 |
+| 1 Lemma 11, to S = 28 | holds, one wording | the bound comes from Lemma 5 along the damped detour from S = 0^- (Re psi falls from +infinity to psi(S)), not along the real axis, which is undamped outward; A3's statement does not say this, its proof does |
+| 1 zeros 1 to 5, zero 30 | holds | analytic solution to S = 60 at the five zeros; at zero 30 of the note (omega 10.727) BIG |
+| 2 Lemma 10, ln S_T | holds | ln\|D\| - w^2 Re Q_- - pi w = c ln w + d to 0.005 and arg D - w^2 Im Q_- - w ln\|S_T\| to 0.02 rad at xi = 1.6, 1.7, 1.8, 1.9, 2.0, 2.1 (w in [4.5, 8]); the pi w and the ln\|S_T\| are the two parts of i w ln S_T |
+| 2 Lemma 10, \|D_-^*\| <= B/w \|D_-\| | consistent, not testable | at real xi D^* = -conj(D). At xi = 2.1 - 0.05i the ratio \|D^*/D\| is 0.0955, 0.0045, 1e-4 at w = 4, 6, 8, which is \|D_+\|/\|D_-\| and falls like e^(-0.16 w^2). The author's w\|p\| = 0.0856 is p on the path, not the end ratio |
+| 3 Lemma 7, the sheet | holds | `sheet` at xi = 2.1: arg(psi - psi_-) at arg t = 0, -pi/2, -pi is 0, -3.15, -5.74 (rho 0.01) against 0, -pi, -2 pi: the rest is log corrections, 0.55 rad, falling like 1/ln(1/rho); the loops of Re psi leave Delta first at T0 for xi = R - 0.05i (V 0.2342, Re Q_- 0.2368); `far`: the quarter circle constants of 6b908c16f hold (0.5868 <= 0.7; 0.1346 < 0.14). That commit is about r >= 3.8, not Lemma 7 |
+| 4 Lemma 9 | holds | `stokes`: (5.1) from the limit problem, residual 0 (sympy); the recursion; c_k >= (4k-3) c_(k-1) > 0 to k = 400; c_k/(Gamma(k+b) 4^k) = 0.2342 with b = 1.2530, a nonzero Stokes constant. The new step (one function on -2 pi <= arg tau <= 0, same ray at 0 and -2 pi) is sound given Lemma 8's uniqueness |
+| 5 Theorem 1 (a), (b), Remark | holds | `index`: at zero 1 the disc of radius 0.05 holds 0 zeros below the axis at w - 0.02 and 1 at w + 0.02, so index = +1 = after - before; D_xi = 4e3 so m = 1. The proof of "index <= m" is right (the boundary loop of lower semicircles and vertical sides bounds a map without zeros). c >= 0.0535 from C6; five zeros of index +1 up to omega 5.70 |
+| 6 A3 near xi = 0, h | holds | `a3`: ln\|D\|/w = 1.67 to 1.89 at xi = 0.02 - 0.02i, 0.05 - 0.1i, 0.02 + 0.02i, 0.002 - 0.001i, w = 4 to 10, D(0, w) 1.66: no growth as xi -> 0. The h of the proof (S0 = 3/(8h)) does not show in the numbers |
+| 7 C3 | holds on a grid | `consts c3`: Re psi(inf) - Re psi(corner) < max(0, Re H) on 14 x 11 points of 0.03 <= r <= 1, 0.001 <= y <= 1.19, smallest margin 0.0107 (r = 0.10, y = 0.001, lower corner) |
+
+## Details
+
+**1. Lemma 11.** Step 1: psi(inf) - psi(S) = int C0 dS/(4 S^2) >= 1/(4S) is right (N0 falls, C0 = e^(xi - N0) >= 1; the true
+value is about e^xi/(4S)). Step 2 uses V - Re P <= max(0, Re H, delta) with delta <= ln 2/(8 pi^2) for real xi. I computed the
+tip heights Re H(e - 2 pi i) at real e: at most 0.00746 for xi <= 2.1, 0.00678 at 1.5. The author's formal remark (zeros gather
+at xi = 1.567, height 0.0069, S = 174) agrees: Re H = delta_1 at xi = 1.567 and e^1.567/(4 * 0.0069) = 174. Step 3: Re H >= 0.0088
+puts xi in [1.569, 2.1], a compact set; the margin Re H - delta_1 is >= 0.0031, so h0 of Lemma 7 does not shrink. For the
+"smooth to 28 for the zero at omega above 10" I had to learn what limits a numerical test, and it is not the lemma: from S = 0.1 the
+fast mode grows by e^(omega^2 (psi(S) - psi(0.1))), about e^457 at S = 1.3 for omega 10.7, and the series at S = 0 loses 1.5
+bits per order (checked by the ball radii), so the start needs a series made with 2400 bits at S = 0.05 and steps with 2300
+(`lemma11 --big`). With 350 bits the zeros at omega 3.98 to 5.70 reach S = 60 without it.

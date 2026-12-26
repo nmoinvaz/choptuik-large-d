@@ -326,6 +326,8 @@ def dlarge(w, xi, K=300, J=6, prec=500, kfirst=None):
         sy = Sys(w, xi)
         ser = series0(sy, K)
         u = ser[0]
+        if min(u[K].rel_accuracy_bits(), u[K // 2].rel_accuracy_bits()) < 60:
+            raise ArithmeticError("series of u has %d accurate bits at order %d" % (u[K].rel_accuracy_bits(), K))
         a = acb(w) ** 2 / 4
         x = acb(xi) * w * w
         b1 = (x - 1) / 2 - acb(0, 1) * w
@@ -386,15 +388,23 @@ def dlarge_both(w, xi, K=300, J=8, prec=700):
 
 
 def dauto(w, xi, J=8, tol=1e-5, kmax=1800):
-    """D by dlarge with K raised until the J and J-1 fits agree to tol (relative).  Returns (D, K, rel spread)"""
+    """D by dlarge with K raised until the J and J-1 fits agree to tol (relative); the working precision is raised
+    when the ball radii of the series say it loses more than it has (about 1.5 bits per order near x = 150).
+    Returns (D, K, rel spread)"""
     x = abs(complex(xi)) * w * w
     K = int(120 + 6 * x)
+    prec = 700 + K
     while True:
-        D, sp = dlarge(w, xi, K, J, prec=700 + K)
+        try:
+            D, sp = dlarge(w, xi, K, J, prec=prec)
+        except ArithmeticError:
+            prec = int(prec * 1.5)
+            continue
         rel = float((sp / abs(D)).mid()) if abs(D) > 0 else 1.0
         if rel < tol or K >= (kmax if MUT != "sign" else 300):
             return D, K, rel
         K = int(K * 1.4)
+        prec = max(prec, 700 + K)
 
 
 def cplx(z):
@@ -973,15 +983,7 @@ def level_setup(e, nchi=200, nrho=220, rho_max=5.0, d=1.95):
     from scipy.integrate import solve_ivp
 
     e = complex(e)
-    xi = None
-    for g in (complex(mp.exp(-0.5772 - mp.mpc(e))), 0.3 - 0.3j, 1 - 0.5j):
-        try:
-            z = complex(mp.findroot(lambda z: mp.e1(z) - e, mp.mpc(g)))
-        except ValueError:
-            continue
-        if z.imag < 0 and abs(complex(mp.e1(z)) - e) < 1e-12:
-            xi = z
-            break
+    xi = xi_from_e(e)
     chiT = cmath.phase(-e)
     chiL = math.pi - xi.imag
     chis = chiL - 2 * math.pi + (np.arange(nchi) + 0.5) * 2 * math.pi / nchi
@@ -1118,20 +1120,23 @@ def c2():
     return all([c2_at(x) for x in (1.57, 1.8, 2.1)])
 
 def xi_from_e(e):
-    """the xi with E1(xi) = e on the principal sheet with Im xi < 0 and Re xi > 0 (Im e >= 0)"""
+    """the xi with E1(xi) = e (Im e >= 0) of smallest |Im xi|: the one that joins the real axis as Im e -> 0"""
     e = complex(e)
     z0 = 1.0 - 0.5j
     for _ in range(60):
-        z0 = complex(-cmath.log(e) - cmath.log(z0) + 1 / z0 * 0.0)
+        z0 = complex(-cmath.log(e) - cmath.log(z0))
     guesses = [z0, complex(mp.exp(-0.5772 - mp.mpc(e)))] + [complex(a, -b) for a in (0.3, 1.0, 2.0, 2.8, 0.1, 1.5, -0.5, -1.5) for b in (0.3, 0.7, 1.0, 1.3, 0.05, 2.0, 3.0)]
+    found = []
     for g in guesses:
         try:
             z = complex(mp.findroot(lambda z: mp.e1(z) - e, mp.mpc(g)))
         except ValueError:
             continue
         if z.imag <= 1e-12 and z.real > -3 and abs(complex(mp.e1(z)) - e) < 1e-12:
-            return z
-    raise RuntimeError("no xi for e = %s" % (e,))
+            found.append(z)
+    if not found:
+        raise RuntimeError("no xi for e = %s" % (e,))
+    return min(found, key=lambda z: abs(z.imag))
 
 
 def psi_at(xi, e, target):
@@ -1203,19 +1208,22 @@ def reH_tip(e, k):
     return mp.quad(f, [0, 0.1, 1, 5, 40]) / 2
 
 
-def cont_at(w, xi, rho, bits, smax, every=0, ktay=80):
-    """analytic solution at (xi, w) from S = rho to S = smax along real S; returns state, steps, collapse point"""
+def cont_at(w, xi, rho, bits, smax, every=0, ktay=80, sbits=None, ebits=None):
+    """analytic solution at (xi, w) from S = rho to S = smax along real S; returns state, steps, collapse point.
+    The series at S = 0 loses about 1.5 bits per order, so it is made at sbits >= bits and the steps run at bits"""
     old = ctx.prec
-    ctx.prec = bits
+    ctx.prec = sbits or bits
     try:
         sy = Sys(w, xi)
         K = int(1.3 * w * w / 4 / rho) + 10
         ser = series0(sy, K)
         S0 = acb(rho)
-        terms = [float(abs(ser[0][k] * S0**k).mid()) for k in range(1, K + 1)]
-        kmin = 1 + min(range(K), key=lambda k: terms[k])
-        y0 = [sum(c * S0**k for k, c in enumerate(comp[:kmin])) for comp in ser]
-        return sy.line(rho, smax, y0, ktay, bits - 60, every=every)
+        lt = [float((abs(ser[0][k].mid()).log() + k * S0.real.log()).mid()) if ser[0][k] != 0 else -1e30 for k in range(1, K + 1)]
+        kmin = 1 + min(range(K), key=lambda k: lt[k])
+        y0 = [sum(c * S0**k for k, c in enumerate(comp[:kmin])).mid() for comp in ser]
+        ctx.prec = bits
+        sy = Sys(w, xi)
+        return sy.line(rho, smax, y0, ktay, ebits or bits - 60, every=every)
     finally:
         ctx.prec = old
 
@@ -1272,9 +1280,9 @@ def lemma11():
         ok &= report("L11-zero", okc, "omega %.4f xi %.6f: analytic solution to S = 60 in %d steps, %s; u = %.4f%+.4fi, C = %.4f" % (w, xi, n, "no collapse" if fail is None else "collapse at S = %.2f" % fail, u.real, u.imag, C.real))
     if "big" in OPT:
         w, x = 10.72737951246, 151.7449222938
-        y, n, fail = cont_at(w, x / w**2, 0.025, 2300, 30.0, ktay=500)
+        y, n, fail = cont_at(w, x / w**2, 0.05, 2300, 30.0, ktay=400, sbits=2400, ebits=1700)
         u, v, N, C = [cplx(c) for c in y] if fail is None else [0j] * 4
-        ok &= report("L11-zero30", fail is None, "omega %.5f x %.4f (zero 30 of the note's list): analytic solution to S = 30 in %d steps (series at S = 0.025, 2300 bits), %s; u = %.4f%+.4fi, C = %.4f" % (w, x, n, "no collapse" if fail is None else "collapse at S = %.2f" % fail, u.real, u.imag, C.real))
+        ok &= report("L11-zero30", fail is None, "omega %.5f x %.4f (zero 30 of the note's list): analytic solution to S = 30 in %d steps (series at S = 0.05 made with 2400 bits, Taylor steps of order 400 with 2300 bits, local error 2^-1700), %s; u = %.4f%+.4fi, C = %.4f" % (w, x, n, "no collapse" if fail is None else "collapse at S = %.2f" % fail, u.real, u.imag, C.real))
     return ok
 
 
