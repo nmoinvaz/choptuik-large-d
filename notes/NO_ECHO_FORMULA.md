@@ -181,9 +181,10 @@ So R² = r²/q = 2N − n, and at D = ∞ R is r.
 ```
 
 Each g_k is a polynomial of degree k in q, and g₁ = 0.9102721693395 (1 + q). The coefficients to g₁₁ are in
-`no_echo_gamma_poly.csv`, 48 numbers for every D and every solution.
+`no_echo_gamma_poly.csv`, 42 numbers for every D and every solution.
 
-**Theorem (proved by hand below, not reviewed).** Let q₀ > 0. The solutions of Theorem A with q ≥ q₀ satisfy the formula
+**Theorem (proved by hand below, read by one independent reader:
+[review](NO_ECHO_EVERY_D_FORMULA_review.md)).** Let q₀ > 0. The solutions of Theorem A with q ≥ q₀ satisfy the formula
 with j = m + 2 to every order as r → ∞: only odd powers of 1/r occur, and g_k is a polynomial in q of degree at most k.
 The error after the term k is O(r^(−k−2)), with a constant that depends on k and q₀. At one fixed D, r stays below √n,
 so the theorem says nothing there. That the formula still works there is numerical.
@@ -216,15 +217,18 @@ so the theorem says nothing there. That the formula still works there is numeric
 
 *Step 1.* The formal solution is f̂ = Σ λ^(−k)P_k(z)/z^(2k). Every P_k is a multiple of c, by induction from (1′). So c
 cancels in W/c and in (c − ζ²f̂²)/c, and the terms of M past ω′ + ½(1/z − 1/ζ) are λ^(1−k)G_k/z^(2k) with polynomials
-G_k. The exponent of a small difference at ζ = ∞ is therefore L + ρ, ρ the sum of the residues at z = 0. The point ζ = ∞
-is u = Q, F = 1 of the plane system. There the linear part has rates μ = √q x with x² + Rx − 2 = 0, that is √q t and
-−2√q/t. As at D = ∞, one analytic curve leaves with the rate t, and the others approach it like the power 2/t² of ζ. So
-**L + ρ = E,  E = 2/t²,** and L + ρ/2 = (E + L)/2 = 2/t² + t²/4 − 1, since 2L = R² = (2/t − t)².
+G_k. Each of these terms has the factor z of ω′, so its pole at z = 0 has order at most 2k − 1: G_k(0) = 0. (The order
+is 2k − 1 exactly for k ≤ 12 at q = 3/7, as the review finds.) The exponent of a small difference at ζ = ∞ is therefore
+L + ρ, ρ the sum of the residues at z = 0. The point ζ = ∞ is u = Q, F = 1 of the plane system. There the linear part
+has rates μ = √q x with x² + Rx − 2 = 0, that is √q t and −2√q/t. As at D = ∞, one analytic curve leaves with the rate
+t, and the others approach it like the power 2/t² of ζ. So **L + ρ = E,  E = 2/t²,** and L + ρ/2 = (E + L)/2 = 2/t² +
+t²/4 − 1, since 2L = R² = (2/t − t)².
 
 *Step 2.* The path ends at ζ_t < −1/q + 1, beyond the cone, where z, ζ and c are all negative. On it ζ, z and c stay
-between constants that depend on q only. All logarithms are real there but for iπ each, and N − n/2 = L. So (2) holds
+between constants that depend on q only: the path divided by L is fixed by q and compact, |z| ≤ C/q there, and so the
+constants are uniform for q ≥ q₀. All logarithms are real there but for iπ each, and N − n/2 = L. So (2) holds
 with the new L and ρ. The angle at ζ₀ = 1 + iη/r again has odd powers of 1/r only: ω, the G_k and c have real
-coefficients in z, and λ = r².
+coefficients in z, and λ = r². Its powers are r^(−i) with i ≥ 1. A pole of order 2k in step 1 would give r^(+1).
 
 *Step 3.* With z = y/r, ε = 1/r, both ζ = 1 + εy and c = 1 + qεy depend on εy only, and (1′) is W(2ζyf_y − 1 − f) =
 y²f. So (y, ε) → (−y, −ε) leaves it unchanged. At ε = 0 it does not contain q. Lemma 2 and the angle at y = iη follow as
