@@ -14,7 +14,8 @@ run spectrum_Jj_Mm.json in DIR and the double-double run spectrum_Jj_Mm_dd.json 
                    --out=DIR_DD/res/sN_Jj_Mm
 
 Without --check the script writes the CSV and the figure; with it, it compares the CSV with what it would write. Columns: solution, precision (f64 or
-dd), centre_sha256, tj, J, M, n, role (above: Re lambda >= -0.1, left: -1.5 <= Re lambda < -0.1), re, im, condition and residual_block (only where the
+dd), centre_sha256, tj, J, M, n, role (above: Re lambda >= -0.1, left: -1.5 <= Re lambda < -0.1, copy: 2 i omega from an eigenvalue marked above, so the same
+exponent), re, im, condition and residual_block (only where the
 run computed them), change (distance to the nearest eigenvalue of the next smaller block of the same solution and precision; this spread between blocks
 is the only error estimate).
 
@@ -61,11 +62,17 @@ def load(d, dd, high):
 
 
 def above(r):
-    return [z for z in r["strip"] if z.real >= LINE]
+    """one eigenvalue of each class modulo 2 i omega (the exponents' period) on or right of the line: a run that walked above omega holds some of them twice"""
+    out = []
+    for z in sorted((z for z in r["strip"] if z.real >= LINE), key=lambda z: (abs(z.imag), -z.imag)):
+        if all(nearest(z, [w - 2j * r["omega"], w + 2j * r["omega"]]) > 0.05 for w in out):
+            out.append(z)
+    return out
 
 
-def nearest(z, zs):
-    return min((abs(z - w) for w in zs), default=float("inf"))
+def nearest(z, zs, om=0.0):
+    """the distance to the nearest of zs; with om, modulo 2 i om"""
+    return min((abs(z - w - 2j * om * k) for w in zs for k in ((-1, 0, 1) if om else (0,))), default=float("inf"))
 
 
 def mutated(res, how):
@@ -87,9 +94,10 @@ def rows(res):
         prev = None
         for r in res[sol, prec]:
             pairs = {(round(p["re"], 8), round(p["im"], 8)): p for p in r.get("pairs", []) if p["re"] == p["re"]}
+            keep = above(r)
             for z in sorted(r["strip"], key=lambda z: (-z.real, -z.imag)):
                 p = pairs.get((round(z.real, 8), round(z.imag, 8)))
-                out.append([sol, prec, r["center_sha256"][:16], f"{r.get('tj', 1.0):g}", r["J"], r["M"], r["n"], "above" if z.real >= LINE else "left",
+                out.append([sol, prec, r["center_sha256"][:16], f"{r.get('tj', 1.0):g}", r["J"], r["M"], r["n"], "left" if z.real < LINE else "above" if z in keep else "copy",
                             f"{z.real:.10f}", f"{z.imag:.10f}", f"{p['cond']:.2e}" if p else "",
                             f"{p.get('res_block', p.get('residual')):.1e}" if p else "", "" if prev is None else f"{nearest(z, prev):.1e}"])
             prev = r["strip"]
@@ -101,9 +109,9 @@ def verdicts(res):
     for sol, prec in sorted(res):
         runs = res[sol, prec]; big = runs[-1]; a = above(big)
         err = max(nearest(i, a) for i in (0, 1, 2))
-        move = max(nearest(z, above(runs[-2])) for z in a) if len(runs) > 1 else float("inf")
+        move = max(nearest(z, above(runs[-2]), big["omega"]) for z in a) if len(runs) > 1 else float("inf")
         same = len(runs) > 1 and len(above(runs[-2])) == len(a)
-        counted = prec != "dd" or big["winding"]["count"] == len(a)
+        counted = prec != "dd" or big["winding"]["count"] == sum(z.real >= LINE for z in big["strip"])           # the walk sees the copies too
         ok = err < 1e-6 and move < MOVE[prec] and same and counted
         out[sol, prec] = (len(a), ok)
         print(f"solution {sol}, {prec}: blocks {', '.join('(%d,%d)' % (r['J'], r['M']) for r in runs)}; largest: {len(a)} with Re >= {LINE}"
@@ -129,7 +137,7 @@ def figure(res, path):
             px, py = xmap(z.real), ymap(z.imag)
             px += 12 * sum(abs(z - w) < 0.01 for w in placed)                          # side by side where solutions share an eigenvalue
             placed.append(z); title = f"solution {sol}: {z.real:.6f} {z.imag:+.6f}i"
-            if nearest(z, before) < MOVE[key[1]]:
+            if nearest(z, before, r["omega"]) < MOVE[key[1]]:
                 marker(svg, shape, px, py, color, title)
             else:
                 svg.add(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="4" fill="none" stroke="{color}" stroke-width="1.5"><title>{title}, not converged</title></circle>')
