@@ -43,7 +43,7 @@ TABLE = os.path.join(HERE, "data", "solutions_all_D.csv")
 NAMES = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh"]
 KEYS = ("delta", "delta_new", "delta1", "dl", "period", "delta_hi")
 D_KEYS = ("d",)
-SKIP = r"I1326|I361|I1328|rt/data/|data/ladder_|second_sol|third_sol|fourth_sol|solutions_|data/points_|data/all_D_|inner_conv/data/|wall_check"
+SKIP = r"I1326|I361|I1328|rt/data/|data/ladder_|second_sol|third_sol|fourth_sol|fifth_sol|solutions_|data/points_|data/all_D_|inner_conv/data/|wall_check"
 BIG = 60e6
 COLS = ["D_lo", "D_hi", "records", "files", "off_first", "farthest", "farthest_D", "farthest_file", "nearest_other_any",
         "nearest_other_any_solution", "nearest_other_off", "nearest_other_off_solution", "candidates"]
