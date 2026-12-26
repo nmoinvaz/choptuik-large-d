@@ -135,6 +135,8 @@ class Map:
             gaps.append(amax(y - node[i + 1]))
         self.fields += last[0][::-1] + [hor]
         self.gap = max(gaps)
+        if not self.gap < 1e-3:
+            raise SystemExit(f"FAIL: the fields miss the state's own nodes by {self.gap:.1e}")
         self.rays(hor)
 
     # ------------------------------------------------------------ our fields p, m, a, c
@@ -203,6 +205,8 @@ class Map:
         its = 1 if self.A.bits == 53 else int(np.ceil(self.A.bits / 30))
 
         def solve(r):
+            if not np.isfinite(f64(r)).all():
+                raise SystemExit("FAIL: a light-ray step's source is not finite")
             f = self.A.arr(sl.lu_solve(lu, f64(r)))
             for _ in range(its):
                 f = f + self.A.arr(sl.lu_solve(lu, f64(r - om * D.dot(f) - kappa * f)))
