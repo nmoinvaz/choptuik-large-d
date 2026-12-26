@@ -153,8 +153,8 @@ Three things make it work or not:
 * Float64 cannot end a solve at M 57. The linear system has directions weaker than 10⁻¹⁶, and the steps stall at about
   5×10⁻⁵ (J 1490, a 0.075).
 
-Pairs run back to back on mm5 with 4 threads and a stop at 10⁻⁶ (`logs/lad_pair2.log`, `lad/new2/*_f1.log` and
-`*_f0.log`; the load was 30 to 47):
+Pairs run back to back on mm5 with 4 threads and a stop at 10⁻⁶ (raw folder `I1328-rtshoot-speed-mm5`, `series_f64/`;
+the load was 30 to 47):
 
 | solve | start | steps, off | steps, on | off | on | time | user CPU time | memory |
 |---|---|---|---|---|---|---|---|---|
@@ -171,8 +171,8 @@ that only adds powers, gets slower by a third. The bar set before the runs was a
 not handed out.
 
 `check_ladder_f64.py` compares both ways from one start. `--mutate=accept` lets a float64 step end the run,
-`--mutate=product` leaves one product out of the parts. Both exit 1 (`logs/f64opt2.log`). The first shows only in which
-step came last: at D 16, M 33 a float64 step below 10⁻⁶ already leaves every coefficient right to 10⁻¹⁵.
+`--mutate=product` leaves one product out of the parts. Both exit 1 (`series_f64/f64opt2.log`). The first shows only in
+which step came last: at D 16, M 33 a float64 step below 10⁻⁶ already leaves every coefficient right to 10⁻¹⁵.
 
 ### 4.4 `rtshoot`: waiting threads, copies, and products entry by entry
 
@@ -187,8 +187,17 @@ Branch `wip/rt-gram-schmidt`, three changes that can each be dropped alone.
 The first two keep every bit. Tests in the crate compare them with the old loops, the second in ten number types from
 float64 to octo-double, and each must see a changed input (another order of the columns, a start off by 10⁻¹⁵).
 
-One solve of solution 3 at D 3.01, M 192, from the walk's own start, run back to back on mm5 with 4 threads
-(`out-crates/rtgs`, `logs/rtgs_q.log` and `logs/rtgs_q4.log`):
+One solve of solution 3 at D 3.01, M 192, from the walk's own start, on macmini-m5-pro (18 cores). The logs, scripts and
+states are in the raw folder `I1328-rtshoot-speed-mm5`, `rtshoot/`:
+
+| program | threads | load at the start | wall clock | user time |
+|---|---|---|---|---|
+| before | 4 | 38.5 | 1439.8 s | 3097 s |
+| Gram-Schmidt and point loop | 4 | 37.2 | 1081.2 s, −24.9 % | 2632 s, −15.0 % |
+| all three | 4 | 36.8 | 909.1 s, −36.9 % | 2259 s, −27.1 % |
+| all three | 8 | 33.3 | 623.9 s | 2424 s |
+
+The parts of the runs with 4 threads:
 
 | part of the solve | before | share | with the first two | share | with all three | share |
 |---|---|---|---|---|---|---|
@@ -196,12 +205,10 @@ One solve of solution 3 at D 3.01, M 192, from the walk's own start, run back to
 | Jacobians and their factors, 3 | 556.8 s | 39 % | 430.0 s | 40 % | 424.4 s | 47 % |
 | small matrix, 2 | 329.1 s | 23 % | 333.5 s | 31 % | 234.2 s | 26 % |
 | the rest | 219.0 s | 15 % | 219.3 s | 20 % | 150.5 s | 17 % |
-| whole solve | 1439.8 s | | 1081.2 s | −24.9 % | 909.1 s | −36.9 % |
-| user time | 3097 s | | 2632 s | −15.0 % | 2259 s | −27.1 % |
 
-Of the whole solve before, Gram-Schmidt saves 16.4 %, the point loop 8.8 % and the products 12.0 %. Much of what
-Gram-Schmidt loses is waiting, which costs more on a busy machine. These times were measured at a load of 33 to 38 on 18
-cores, one solve each, and the gain will be smaller on an idle machine.
+Of the whole solve before, Gram-Schmidt saves 16.4 %, the point loop 8.8 % and the products 12.0 %. Each time is one
+run, at a load of 33 to 38. Much of what Gram-Schmidt lost was threads waiting for each other, which costs more on a
+busy machine, so the wall clock gains less on an idle one. The user time is the lower guide.
 
 With the first two the final state is the same byte for byte. The products change the rounding:
 
@@ -212,46 +219,53 @@ With the first two the final state is the same byte for byte. The products chang
 | max \|F\| | 1.93×10⁻¹² | 1.93×10⁻¹² | |
 | constraint | 9.1×10⁻⁸ | 9.1×10⁻⁸ | |
 
-The run at 8 threads (623.9 s) gives the same bytes as the one at 4. That last commit alone, on top of the other two in
-`merge/rt-fast`, is 3c0b5bf85 on `wip/rt-matmul`.
+The run at 8 threads gives the same bytes as the one at 4. The products alone, on top of the others, are 3c0b5bf85 on
+`wip/rt-matmul`.
 
 What is left of the small matrix is J times the weak directions, one at a time in double-double: 174 s, 19 % of the
 solve (`galerkin.rs` `along`).
 
 ## 5. The list
 
-*Speedups*, by the hours they save in the week ahead. "Work" is what is left to do by a person or an agent, and is a
-guess throughout. The hours saved are forecasts: the measured change of time (section 4) applied to the hours of section
-1.
+Best first, by the machine hours saved in the week ahead. Those hours are forecasts: the change of time below, applied
+to the hours of section 1, which are partly guesses themselves. "Work" is an agent's own time, builds and test runs
+included. It is an estimate from this survey's pace: the three rtshoot changes took 1.5 h from the first test to the
+last run.
 
-| # | change | where it belongs | saves | from | work left | risk, and what must run again |
+### Speedups
+
+| # | what to change | time of one whole run | how we know | saves this week | work left | recommendation |
 |---|---|---|---|---|---|---|
-| 1 | `nk_point.py`: zero rows left out, moduli in real numbers | this repository | about 74 h of 115 h | one whole sample: 14 591 s of user time with `--errv=weighted`, 22 192 s before without it | none, in use | samples sealed with an older program cannot join: box 5 keeps its own |
-| 2 | `mode_drive.py`: the next disc's radius from the last two | this repository | 37 h of 62 h | measured on one stretch, forecast for the rest | none, in use | none: `mode_box.py` is unchanged |
-| 3 | `ladder_newton_n` with a stop at 10⁻⁶ | this repository | 5 h of 36 h | logs of 378 solves | none, in use | none: the error left is about the square of the last step |
-| 4 | `ladder_newton_n`, float64 parts for steps in D and in M | this repository | up to 14 h of the same 36 h (model: −50 to −56 % together with #3) | three pairs, −54 %, −36 % and +31 % | merge `wip/i1326-f64-option`; the runner names the kind of step | memory +30 to +51 %; slower on steps in J |
-| 5 | rtshoot: Gram-Schmidt in halves | rtshoot `strong.rs`; multisolver's `orthonormalize` is serial, for few columns in float64, and can stay | 6 h of 37 h (−16.4 % of a solve; its share 23 % before, 9 % after) | one pair, same bytes | none once `merge/rt-fast` is in and built | none |
-| 6 | rtshoot: Taylor coefficients point by point | rtshoot `eqs.rs`; the crates already have what it needs | 3 h of 37 h (−8.8 % of a solve; the Jacobians 39 % before, 40 % after) | the same pair, same bytes | none, as #5 | none |
-| 7 | rtshoot: products of vectors by `dd_matmul` | rtshoot `strong.rs`, `galerkin.rs`; the product is multidouble's | 4 h of 37 h (−12.0 % of a solve; small matrix 23 % before, 26 % after) | one run against the pair | merge `wip/rt-matmul` | changes the rounding: Delta by 8×10⁻¹⁶, the state by 3×10⁻¹²; nothing solved before needs a rerun |
-| 8 | rtshoot: the first strong solve of a step in D by chord steps with the last D's factors | rtshoot, with `Factors` kept between calls | up to 5 h of what #5 to #7 leave (guess) | the first Jacobian's factors and subspaces are about a quarter of a solve; the contraction was not measured | 6 to 10 h | none if the later Jacobians stay |
-| 9 | rtshoot: J times the weak directions with several double-double tangents an evaluation | rtshoot `galerkin.rs` `along`; multishoot's `Jvp` takes one direction, its `jacobian_tangents` several | about 1 h (guess: a quarter of that part) | its share, 19 % of a solve with #5 to #7 | 3 to 5 h | the solves' residuals |
-| 10 | `nk_point.py` in a real cosine and sine basis | this repository | about half of what V still costs | one pass, −75.7 % for −55.1 % | 4 to 6 h and a review | the rounding constant changes, so all samples of a box again |
-| 11 | `ladder_newton_n`: the sums with the fixed series by FFT products | multidouble `series`, or here | −20 % of a double-double step at J 1500, −45 % at J 3000 (operation counts) | not tried | 12 to 16 h | small once #4 leaves one or two such steps a solve |
-| 12 | hp to the current crates | hp | 0 h now | `cargo check` | 0.5 h and 2.5 h of CI | section 7 |
+| 1 | solution 2's certificate (`nk_point.py`): skip rows that are zero, use real numbers for absolute values | −34 % a sample, although the new one also computes a sharper error bound; about −64 % like for like | measured on one sample; like for like is partly a guess | about 74 h of 115 h | none | done, in use |
+| 2 | counting growing modes (`mode_drive.py`): choose each disc's size from the last two, so that few are refused | −59 % for the five open lines | forecast from their logs, tried on one stretch | 37 h of 62 h | none | done, in use |
+| 3 | series solver: first steps in ordinary precision (`f64 = 1`) | −54 % for a step in D, −36 % for a step in M; +31 % for a step in J | measured, three pairs | up to 14 h of 36 h, less for every step in J | none after the merge | do, for steps in D and M only |
+| 4 | rtshoot: make vectors orthogonal in few parallel steps (Gram-Schmidt) | −16.4 % | measured, same bytes | 6 h of 37 h | none after the merge | do |
+| 5 | series solver: stop when a step is below 10⁻⁶ | −13 to −15 % | from the logs of 378 solves | 5 h of 36 h | none | done, in use |
+| 6 | rtshoot: products of vectors by multidouble's `dd_matmul` | −12.0 % | measured; Delta moves by 8×10⁻¹⁶ | 4 h of 37 h | none after the merge | do |
+| 7 | rtshoot: no copies of whole fields in the Taylor step | −8.8 % | measured, same bytes | 3 h of 37 h | none after the merge | do |
+| 8 | rtshoot: start a step in D with the matrix factors of the last D | up to −20 % of what 4, 6 and 7 leave | guess: the first Jacobian and its use are 27 % of the solve | up to 5 h of 23 h | 1.5 h | do next, but first test on one stored pair whether the old factors still converge |
+| 9 | rtshoot: several directions at once in the small matrix | about −5 % | guess: a quarter of a part that is 19 % | about 1 h of 23 h | 1 h | not now: saves what it costs |
+| 10 | solution 2's certificate in cosines and sines | about −30 % a sample | guess, from one matrix pass that was measured (−75.7 % in place of −55.1 %) | 0 h: running samples keep their program | 1.5 h and a review | not now; before the next certificate of this size |
+| 11 | series solver: long sums by fast Fourier products | about −20 % at J 2800 | guess, from counted operations | under 3 h | 2 h | not now; it matters from J 3000 up |
+| 12 | `hp` to the current crates | 0 % | no `hp` run is planned | 0 h | 0.1 h, then 2.5 h of waiting for CI | not now; with the next `hp` run (section 7) |
 
-*Moves into the crates.* They save lines and later work, not hours of this week. The hours of work are guesses.
-"Touches" names the branches of the crates with commits that are not in their main: `perf/survey-lu` of multidouble and
-`feat/locate-signal` of multisolver. No pull request was open at 14:42 UTC.
+Rows 4, 6, 7, 8 and 9 belong in rtshoot, rows 1, 2, 3, 5 and 10 in this repository's `solver/inner_conv`. No crate needs
+a change for rows 1 to 8. Row 9 would be easier with a multishoot `Jvp` that takes several directions, and row 11's
+product could live in multidouble's `series`. Rows 3 and 6 change the last digits of a result, not what it says. Row 3
+also needs 30 to 51 % more memory. Row 10 changes the rounding constant of the proof.
 
-| # | what | into | lines here | work | gain | touches |
-|---|---|---|---|---|---|---|
-| A | the double-double array class of `rt_dd.py`, with complex arrays | multidouble's Python package | about 210 (`rt_dd.py`, `mode_dd.py`, `dd_solver.py`, `rt_mpsolve.py`, `rt_perturb.py`) | 4 to 6 h | new scripts start from one tested class; bits stay | none found |
-| B | staircase LU in complex double-double | multidouble `linalg::staircase`, multishoot `mode` | 736: `mode_hlu_dd.cpp` and `stair.rs` | 10 to 14 h | one elimination in place of two; mode counts of every solution use it | multidouble `perf/survey-lu` (7 commits not in main, on the dense LUs) |
-| C | Newton's method without the weak directions, basis in the solve's precision, stages by singular value | multisolver `subspace` | 707, `strong.rs` | 12 to 16 h | hp could use it for its own weak directions | nothing open |
-| D | shooting in the harmonics of the fields | multishoot, beside `ProjectedRows` | 287, `galerkin.rs` | 6 to 8 h | goes with C | nothing open |
+### Moves into the crates
 
-Order: B first if more mode counts are planned, since both copies run now. C and D only when a second problem needs
-them. A at the next script that wants it.
+They save lines and later work, not hours of this week. "Touches" names the branches of the crates with commits that are
+not in their main: `perf/survey-lu` of multidouble and `feat/locate-signal` of multisolver. No pull request was open at
+14:42 UTC. The work is a guess and leaves out the crates' reviews and releases.
+
+| # | what to move | into | lines here | what it brings | touches | work | recommendation |
+|---|---|---|---|---|---|---|---|
+| A | one elimination for the growing-mode matrix in place of our two (`mode_hlu_dd.cpp`, `stair.rs`) | multidouble `linalg::staircase`, multishoot `mode` | 736 | every solution's mode count uses it | multidouble `perf/survey-lu` (7 commits on the dense LUs) | 2.5 h | not now; do it if many more counts are planned, after `perf/survey-lu` |
+| B | arrays of double-double numbers in Python, real and complex | multidouble's Python package | about 210, in five scripts | new scripts start from one tested class | nothing | 1 h | with the next script that needs them |
+| C | Newton's method that sets weak directions aside (`strong.rs`) | multisolver `subspace` | 707 | `hp` could use it | nothing | 3 h | no, until a second problem needs it |
+| D | shooting in harmonics (`galerkin.rs`) | multishoot | 287 | goes with C | nothing | 1.5 h | no, until C |
 
 ## 6. What should not move
 
