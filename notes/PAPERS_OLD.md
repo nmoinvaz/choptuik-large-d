@@ -34,7 +34,7 @@ one-harmonic model and a few side results. The reasons are in section 3.
 | Theorem B(M), any M: selection reduced to lemmas | Method of Xie and Tanveer 2003 (read in full, LIT_REVIEW 6.2). No row for the M-harmonic statement beyond C9. | in neither paper; still conditional ([C_selection.md](../proof/C_selection.md) 13) | note |
 | Theorem B(1): for n ≥ e^62.5 exactly one parameter in the box gives a solution analytic at the light cone, within e^41.12/n of the zero | Counted with "the certificate in the one-harmonic model" (addendum "the README's list of what is new"). No work with this statement was found, and the method is Xie and Tanveer's. | in neither paper; certified given Braaksma's theorem and reviewed ([B_chain.md](../proof/B_chain.md) 15 to 17, [B1_ustar.md](../proof/B1_ustar.md)) | note; reasons in section 3 |
 | Gap (b), the harmonic tail | Not a result. | not needed by the all-harmonics certificate | drop |
-| Theorem A(1), extended since to M = 3, 5, 7: one simple zero in a box | Same addendum. Baldomá, Capiński, Guardia and Seara 2023 enclose a Stokes constant and show that it is not zero (read for this note, section 4). They do not solve for a parameter at which it vanishes. | Existence and the periods are in paper/math (Theorem `th:trunc`, Table `tab:trunc`), by another proof. Uniqueness in the box and simplicity are in [A_lemmas_M.md](../proof/A_lemmas_M.md) 6 only. | print the existence, note the rest |
+| Theorem A(1), extended since to M = 3, 5, 7: one simple zero in a box | Same addendum. Baldomá, Capiński, Guardia and Seara 2023 enclose a Stokes constant and show that it is not zero (read for this note, section 4). They do not solve for a parameter at which it vanishes. | Existence and the periods are in paper/math (Theorem `th:trunc`, Table `tab:trunc`), by another proof. Uniqueness in the box and simplicity are two sentences there, with the proofs in [A_lemmas_M.md](../proof/A_lemmas_M.md) 6. | print |
 | "First rigorous echo period" | No: Reiterer and Trubowitz enclose it at D = 4 (C10, contradicted). | paper/math credits them | drop |
 | The multiplier as an entire function of A² | No row. Numerical, on 22 coefficients. | in neither paper; [D_entire.md](../proof/D_entire.md) | note |
 | Lemma: enclosure of the coefficient σ₁ | No row. Certified, not reviewed. | in neither paper; D_entire.md 6 | note |
@@ -65,11 +65,11 @@ one-harmonic model and a few side results. The reasons are in section 3.
 
 ## 3. Why there is no third paper
 
-Three things are left in neither new paper that might carry one. None does.
+Three things might carry one. None does.
 
 1. **Theorem A(M), M = 1, 3, 5, 7.** Its main content, that a selected solution exists and has a known period, is now
    Theorem `th:trunc` of paper/math, for every odd M and without Braaksma's theorem. What is left is that the zero is
-   unique in a small box and simple. At M = 1 the box has half-width 10⁻⁹. That is one sentence.
+   unique in a small box and simple. paper/math now says that in two sentences.
 2. **Theorem B(1).** It is the only proof here that links "analytic at the light cone" to "the multiplier vanishes" at
    finite n. But it is a statement about a model, for these reasons:
    - The model keeps one harmonic. Its period is 2.1157, which is 29% above the true limit.
@@ -97,8 +97,8 @@ that it cannot state exactly. Its introduction would have to explain why the rea
 
 **I. Baldomá, M. Capiński, M. Guardia, T. M. Seara**, *Breakdown of heteroclinic connections in the analytic Hopf-zero
 singularity: rigorous computation of the Stokes constant*, arXiv:2206.13840, J. Nonlinear Sci. 33 (2023). LIT_REVIEW.md
-C9 has it as unread. Read in the TeX: the abstract, the introduction, the inner equation, the plan and the algorithm of
-the method. Not read: the proofs.
+C9 had it as unread until then. Read in the TeX: the abstract, the introduction, the inner equation, the plan and the
+algorithm of the method. Not read: the proofs.
 
 - *What it has:* a computer-assisted enclosure of the Stokes constant Θ of an inner equation. A fixed-point argument
   gives the two solutions on an explicit half-line, and their difference there encloses Θ. Two examples have Θ ≠ 0.
@@ -112,18 +112,15 @@ closer. That is too little to support a claim.
 ## 5. For the new papers and the notes
 
 Nothing false was found in `paper/math`, `paper/physics` or `paper/echofree`. They were compared with the old texts
-here, not refereed again. Three points:
+here, not refereed again. Three gaps were found and are closed:
 
-1. **paper/math, after Table `tab:trunc`:** "For M < 135 the solution is shown to be unique only within the small ball
-   of its computation." For M = 1, 3, 5 and 7 more is certified. Proposed addition: "For M ≤ 7, given Braaksma's
-   theorem, the multipliers have exactly one zero in an explicit box of the center data, and it is simple~\cite{repo}."
-2. **paper/math, Proposition `prop:stokes`:** Costin 1998 (R9) is not cited. He relates a vanishing Stokes constant to
-   an analytic Borel transform, the closest statement that LIT_REVIEW.md has. One clause would credit him.
-3. **[A_every_M.md](../proof/A_every_M.md), table in its verdict:** it says that nothing is certified at 44 values of M
-   between 41 and 133. [A_all_truncation.md](../proof/A_all_truncation.md) 9.2 has a run at every odd M up to 181, so
-   that row is out of date.
+1. **paper/math, after Table `tab:trunc`:** it now says that for M = 1, 3, 5 and 7 the zero of the multipliers is the
+   only one in an explicit box and is simple, given Braaksma's theorem, with the size of each box.
+2. **paper/math, Proposition `prop:stokes`:** Costin 1998 (R9) is cited, with the reason why his theorem does not cover
+   this system.
+3. **[A_every_M.md](../proof/A_every_M.md) and [A_simple_zero.md](../proof/A_simple_zero.md):** their tables listed 44
+   values of M from 41 to 133 as without a certificate. [A_all_truncation.md](../proof/A_all_truncation.md) 9.2 has a
+   run at each of them, and the tables now say so.
 
-Theorem B(1) could be one more sentence in paper/math, in the paragraph that begins "With all harmonics the two halves
-of this picture do not meet yet": "In the one-harmonic system the link is proved at finite n too, for n ≥ e^62.5: near
-the zero of the multiplier exactly one solution is analytic at the light cone~\cite{repo}." It would need the words
-"given Braaksma's theorem". I would leave it out, since the reader gains little from it.
+Theorem B(1) is left out of paper/math on purpose. It is about the one-harmonic system at n ≥ e^62.5, and a reader of
+that paper gains little from it.
