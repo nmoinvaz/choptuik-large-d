@@ -6,7 +6,7 @@ import DSS.StripCone
 #1329 leanstrip: mutated statements of `DSS/StripLemma1.lean` (proof/FORMAL.md rows 79 to 81).
 This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail_leanstrip_3.lean     -- exit 1, with 10 errors
+    lake env lean review/MustFail_leanstrip_3.lean     -- exit 1, with 11 errors
 
 Each `wrong_x`, declared in the namespace of the library's `x`, is its statement changed so that it is false or
 unprovable (a changed constant, a dropped hypothesis), or, for a helper lemma, its conclusion with a false conjunct
@@ -23,6 +23,10 @@ open DSS.EchoFreeContract (bfun)
 theorem wrong_omegaML_one (M L : ℝ) (hM : 0 < M) (hL : 0 < L) :
     omegaML M L 1 = 1 := by
   apply omegaML_one <;> assumption
+
+theorem wrong_control_slit_two_sides (M L : ℝ) (hM : 0 < M) (hL : 0 < L) :
+    (∃ x y : ℝ, 0 < x ∧ x < 1 ∧ 1 < y ∧ omegaML M L (x : ℂ) = omegaML M L (y : ℂ)) ∧ (0 : ℕ) = 1 := by
+  apply control_slit_two_sides <;> assumption
 
 theorem wrong_ball_no_zero {ω : ℂ} {d : ℝ} (h : d ≤ ‖ω‖) :
     ((0 : ℂ) ∉ ball ω d) ∧ (0 : ℕ) = 1 := by

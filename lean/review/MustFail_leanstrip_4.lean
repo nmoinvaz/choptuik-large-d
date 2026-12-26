@@ -7,7 +7,7 @@ import DSS.StripStep2
 #1329 leanstrip: mutated statements of `DSS/StripStep2.lean`, `DSS/StripStep2b.lean`, `DSS/StripCone.lean` (proof/FORMAL.md rows 79 to 81).
 This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail_leanstrip_4.lean     -- exit 1, with 52 errors
+    lake env lean review/MustFail_leanstrip_4.lean     -- exit 1, with 55 errors
 
 Each `wrong_x`, declared in the namespace of the library's `x`, is its statement changed so that it is false or
 unprovable (a changed constant, a dropped hypothesis), or, for a helper lemma, its conclusion with a false conjunct
@@ -332,6 +332,27 @@ theorem wrong_step2_lower (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ 
         ∀ ω ∈ Wlo R M, e' ω = extW (Wlo R M) e ω) ∧
       ∀ ω : Wlo R M, (ω.1.im = -(M * π) ∨ ω.1.im = 0) → (e ω).im = 0 := by
   apply step2_lower <;> assumption
+
+theorem wrong_lemma1_note_up (n κ lam : ℝ) (hn : 0 < n) (hκ : 0 < κ) (hlam : lam = n * κ / (1 + κ)) {ω : ℂ}
+    (hω : ω ≠ 0) (h0 : 0 < ω.im) (h1 : ω.im < n * κ / 2 * π) :
+    (‖aOne (n / 2) (n * κ / 2) (Zup (n / 2) (n * κ / 2) ω)‖ ≤ 4 / min ‖ω‖ (π * lam / 4) ∧
+    ‖aTwo (n / 2) (n * κ / 2) (Zup (n / 2) (n * κ / 2) ω)‖ ≤ 4 / min ‖ω‖ (π * lam / 4) ∧
+    ‖aThree (n * κ / 2) (Zup (n / 2) (n * κ / 2) ω)‖ ≤ 4 / min ‖ω‖ (π * lam / 4)) ∧ (0 : ℕ) = 1 := by
+  apply lemma1_note_up <;> assumption
+
+theorem wrong_lemma1_note_lo (n κ lam : ℝ) (hn : 0 < n) (hκ : 0 < κ) (hlam : lam = n * κ / (1 + κ)) {ω : ℂ}
+    (hω : ω ≠ 0) (h0 : -(n / 2 * π) < ω.im) (h1 : ω.im < 0) :
+    (‖aOne (n / 2) (n * κ / 2) (Zlo (n / 2) (n * κ / 2) ω)‖ ≤ 4 / min ‖ω‖ (π * lam / 4) ∧
+    ‖aTwo (n / 2) (n * κ / 2) (Zlo (n / 2) (n * κ / 2) ω)‖ ≤ 4 / min ‖ω‖ (π * lam / 4) ∧
+    ‖aThree (n * κ / 2) (Zlo (n / 2) (n * κ / 2) ω)‖ ≤ 4 / min ‖ω‖ (π * lam / 4)) ∧ (0 : ℕ) = 1 := by
+  apply lemma1_note_lo <;> assumption
+
+theorem wrong_lemma1_note_st (n κ : ℝ) (hn : 0 < n) (hκ : 0 < κ) {ω : ℂ} (hω : ω ∈ slitStrip n κ) (hω0 : ω ≠ 0)
+    (hre : ω.re ≤ 0) :
+    (‖aOne (n / 2) (n * κ / 2) (Zst (n / 2) (n * κ / 2) ω)‖ ≤ 4 / min ‖ω‖ (π * (n * (1 + κ) / 2) / 2) ∧
+    ‖aTwo (n / 2) (n * κ / 2) (Zst (n / 2) (n * κ / 2) ω)‖ ≤ 4 / min ‖ω‖ (π * (n * (1 + κ) / 2) / 2) ∧
+    ‖aThree (n * κ / 2) (Zst (n / 2) (n * κ / 2) ω)‖ ≤ 4 / min ‖ω‖ (π * (n * (1 + κ) / 2) / 2)) ∧ (0 : ℕ) = 1 := by
+  apply lemma1_note_st <;> assumption
 
 theorem wrong_coneRadius_pos (M L X : ℝ) (hM : 0 < M) (hL : 0 < L) :
     0 ≤ coneRadius M L X := by

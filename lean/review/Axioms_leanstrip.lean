@@ -5,7 +5,7 @@ import DSS.StripStep2
 
 /-!
 Axioms of the #1329 leanstrip library (proof/FORMAL.md rows 79 to 81: `DSS/StripMap.lean`, `DSS/StripBoundary.lean`, `DSS/StripLemma1.lean`, `DSS/StripStep2.lean`, `DSS/StripStep2b.lean`, `DSS/StripCone.lean`),
-every theorem and lemma (131). Run from `lean/` after `lake build`:
+every theorem and lemma (135). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leanstrip.lean
 
@@ -82,6 +82,7 @@ Every theorem must print only propext, Classical.choice, Quot.sound (no native_d
 #print axioms DSS.Strip.coneRadius_pos
 #print axioms DSS.Strip.cone_re_le
 #print axioms DSS.Strip.cone_transport
+#print axioms DSS.Strip.control_slit_two_sides
 #print axioms DSS.Strip.cot_key
 #print axioms DSS.Strip.exists_boundary_preimage
 #print axioms DSS.Strip.geom
@@ -91,6 +92,9 @@ Every theorem must print only propext, Classical.choice, Quot.sound (no native_d
 #print axioms DSS.Strip.inv_package
 #print axioms DSS.Strip.kappa_eq
 #print axioms DSS.Strip.lemma1_lo
+#print axioms DSS.Strip.lemma1_note_lo
+#print axioms DSS.Strip.lemma1_note_st
+#print axioms DSS.Strip.lemma1_note_up
 #print axioms DSS.Strip.lemma1_pkg
 #print axioms DSS.Strip.lemma1_st
 #print axioms DSS.Strip.lemma1_up
