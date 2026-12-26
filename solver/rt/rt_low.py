@@ -63,7 +63,7 @@ def newton(kw, start, dst, M, tag=""):
     rec = dict(M=M, exit=code, seconds=round(sec, 1), jacobians=len(re.findall(r"^  jacobian", text, re.M)), log=os.path.relpath(log, kw["out"]), tag=tag)
     if first: rec["start"] = first[1] or first[2]
     if m: rec["ends"] = max(float(m[6]), float(m[7]))
-    if code or not m or not err or not rec["ends"] < 1e-20: return rec      # with a last term of 2e-15 the steps shrink by 0.8 only
+    if code or not m or not err or not rec["ends"] < 1e-16: return rec      # with a last term of 2e-15 the steps shrink by 0.8 only
     os.replace(dst + ".new", dst)
     alone = re.search(r"the equations alone ([0-9.e+-]+) \+- ([0-9.e+-]+)", text)
     rec.update(Delta=m[2], constraint=float(m[4]), top=float(m[5]), rows=max(float(err[1]), abs(float(alone[1])), float(alone[2])))
@@ -111,6 +111,7 @@ def walk(kw, out, sol, Ds):
         code, text, _ = run([kw["exe"], "predict", pre, *[p for _, p in sorted(near)], f"--to={D}", f"--by={by}"], pre[:-4] + ".log", kw["threads"])
         if code: raise SystemExit(f"predict to D {D} fails: {text[-300:]}")
         rec = dict(solution=sol, D=D, nodes=nodes, order=len(near), by=by, **newton(kw, pre, f"{out}/M{M}/{D}.rts", M))
+        if rec.get("ends", 0) > 1e-24: kw = dict(kw, kc=5 * int(kw.get("kc", max(120, 2 * M))) // 4)      # for the points after this one
         miss = float(rec["Delta"]) - float(rec["start"]) if "Delta" in rec else None
         good = miss is not None and abs(miss) < 1e-3 * float(rec["Delta"])
         note(out, dict(rec, miss=miss, taken=good))
