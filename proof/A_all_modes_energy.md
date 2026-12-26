@@ -5,19 +5,20 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Not reviewed.
 [A_all_modes_smooth.md](A_all_modes_smooth.md) (smooth) and [A_all_modes_box.md](A_all_modes_box.md): n = D − 2, e =
 1/n, u = e x², X = 1.6, T = π/ω, m = 1.5376 ≥ sup|c|.
 
-**Verdict.** t5's argument holds with four corrections, and (HF) is closed for every real D ≥ 1114 except the items of
-section 7. The method is that of Merle, Raphaël, Rodnianski and Szeftel and of Buckmaster, Cao-Labora and Gómez-Serrano
-(L25 of notes/LIT_REVIEW.md): damp the high derivatives in self-similar variables, keep a compact remainder. What
-differs here is that the profile depends on τ, so M is a one-period map and the estimate is made for the evolution
-family. No claim of novelty; their proofs were not reread, only their abstracts (L25).
+**Verdict.** (HF) holds for every real D ≥ 1114, except for the items listed in section 7. The method is that of Merle,
+Raphaël, Rodnianski and Szeftel and of Buckmaster, Cao-Labora and Gómez-Serrano (L25 of notes/LIT_REVIEW.md): damp the
+high derivatives in self-similar variables, keep a compact remainder. What differs here is that the profile depends on
+τ, so M is a one-period map and the estimate is made for the evolution family. No claim of novelty; their proofs were
+not reread, only their abstracts (L25).
 - **Proved (by hand, with the sympy checks):** the system is symmetric hyperbolic in (Π, Ψ) with no singular term
   (section 1); the commutator calculus is exact (Lemma 1); the level-k energy rate is β_k = (n+1)/2 − (k+1) + (k+½) m_x
   + C_nl, with the good flux sign at X (section 3); max|c_x| ≤ 0.1075 for every D ≥ 1114 (section 6); the Lasota–Yorke
   step (section 5).
-- **Corrections to t5's steps.** (1) The scaling term gives −(k+1), not −k: the equation has the damping +Π. (2) The
-  speed's derivative costs (k+½) m_x in the Π, Ψ form: k+1 from the commutators, −½ back from the integration by parts.
-  (3) Step 4 is true for H and false for I (section 4): hc needs a level above (n−3)/2, and the lower-order terms need a
-  pointwise lemma. (4) The norm must hold every level up to k, not only k and 0 (section 5).
+- **Four places where a shorter argument fails.** (1) The scaling term gives −(k+1), not −k: the equation has the
+  damping +Π. (2) The speed's derivative costs (k+½) m_x in the Π, Ψ form: k+1 from the commutators, −½ back from the
+  integration by parts. (3) The integral operator H is bounded on every level, the operator I is not (section 4): hc
+  needs a level above (n−3)/2, and the lower-order terms need a pointwise lemma. (4) The norm must hold every level up
+  to k, not only k and 0 (section 5).
 - **Not given as a number:** k1(D) in closed form. The recipe is in section 6; `data/mode_energy.csv` has k1 = 624 at D
   = 1113.11 and 1061 at D = 2002 (the sharp 1004 of smooth is not reached; any k works). C_nl is *numerical evidence*:
   it uses the nodes' norms, certified at 190 nodes and not between them. That C_nl is finite and independent of k is
@@ -81,10 +82,10 @@ outward. The coefficient 2k+1 on ∫c_xΠ_kΨ_k is the 1D one: the packets of `r
 against 2.0544 at k = 0, 1.1035 against 1.1633 at k = 1. Exit 1 for `--mutate=dim` (n + 1 in d*), `sign` (the scaling
 term), `smallX` (X = 1.1 < max c) and `smallk`.
 
-## 4. The constraints (step 4: checked, and one correction)
+## 4. The constraints (step 4)
 **H is bounded on every level with a constant that falls with k.** d and d* are homogeneous under dilation, so exactly
 P_k(Hf) = (n−1)∫tⁿ⁺ᵏ (P_kf)(tx) dt, and with ‖f(t·)‖ = t^{−(n+1)/2}‖f‖ at most (Minkowski), ‖P_k H f‖ ≤ (n−1)/((n+1)/2 +
-k) ‖P_kf‖ ≤ 2(n−1)/(n+1) ‖P_kf‖ < 1 for k ≥ (n+1)/2, as t5 said. R₁ is a multiplier with sup|R₁| ≤ 4×10⁻⁴ (nodes'
+k) ‖P_kf‖ ≤ 2(n−1)/(n+1) ‖P_kf‖ < 1 for k ≥ (n+1)/2. R₁ is a multiplier with sup|R₁| ≤ 4×10⁻⁴ (nodes'
 norms), so the top order of (1 − HR₁)⁻¹ is at most 1/(1 − q_k·4×10⁻⁴).
 
 **The derivative in the Y equation falls on hc once** and gives c e x hE; nothing of order 1 is left. With Lemma 1 the
@@ -94,10 +95,10 @@ with Π_b, dΠ_b, and J = e X²/(k + 2 − (n+1)/2), and ‖P_khE‖ ≤ q_k (b�
 sup|R₁|), finite and independent of k (*proved*; its value 0.55 at D = 2002 and 0.92 at D = 1113.11 is from the nodes'
 norms, *numerical evidence*).
 
-**Correction.** I is not bounded on the low levels of L²(xⁿdx): ∫₀¹ s f(sx) ds diverges for f ~ x^{−a}, a ≥ 2, and such
-f are in L²(xⁿ) when n ≥ 3. The level-l term P_l(I f) = ∫ s^{1+l}(P_lf)(sx) ds is bounded by ‖P_lf‖/(l + 2 − (n+1)/2)
-only for l > (n−3)/2. The lower-order terms L_k hold P_l hc for all l < k, so they need the pointwise **Lemma P**
-(*proved*): if P_iW ∈ L² for i ≤ j then for l < j, |P_lW(y)| ≤ C y^{−(n+1)/2+(j−l)}‖W‖_(j) (up to a logarithm at one
+**I needs a high level.** It is not bounded on the low levels of L²(xⁿdx): ∫₀¹ s f(sx) ds diverges for f ~ x^{−a}, a ≥
+2, and such f are in L²(xⁿ) when n ≥ 3. The level-l term P_l(I f) = ∫ s^{1+l}(P_lf)(sx) ds is bounded by ‖P_lf‖/(l + 2 −
+(n+1)/2) only for l > (n−3)/2. The lower-order terms L_k hold P_l hc for all l < k, so they need the pointwise **Lemma
+P** (*proved*): if P_iW ∈ L² for i ≤ j then for l < j, |P_lW(y)| ≤ C y^{−(n+1)/2+(j−l)}‖W‖_(j) (up to a logarithm at one
 exponent). *Proof.* For type V, g(x) = −x⁻ⁿ∫₀ˣ yⁿ(d*g) dy gives |g| ≤ x^{−(n−1)/2}‖d*g‖/√(n+1); for type S, f(x) = f(X)
 − ∫ₓ^X df, with f(X) from the trace on [X/2, X]. Each step up one level gains one power of x. ∎ With it the integral
 converges once j = k − 1 > (n−3)/2, which holds at k1. So k must exceed (n−1)/2 for hc, and this is not an extra
