@@ -226,7 +226,8 @@ bound (4.6×10⁻⁶ to 1.1×10⁻⁸ of it at M = 61 to 121). The loss is in Θ
 
 ## 9. What is not done, and what is wrong in the notes
 
-- No rate (section 7.4 of T applies as written). The odd M from 41 to 133 are not covered (see the verdict).
+- No rate (section 7.4 of T applies as written). The odd M below 135 are covered by the runs of section 9.2 of T, one by
+  one.
 - X′ is not stored, as in T; the verdict needs the logged Z_*, R and XA.
 - Lemma C is T's (with ‖c_M‖₀ ≤ e^(ρ‖E‖/2)): it does not bind, since C_M enters only through Z + C_M r < 1.
 - `trunc_review_majorant.py` computes 137 in float64 with `moments()` from the saved coefficients; its search starts at

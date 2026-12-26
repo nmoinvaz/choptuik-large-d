@@ -1039,8 +1039,8 @@ harmonic, and no Stokes multiplier S_ν appears in it. What stands, by status wo
 | Result | Status | Where |
 |---|---|---|
 | a solution at D = ∞, unique in a ball | *certified* (`nk_cert.py`), reviewed | [A_all.md](A_all.md), [A_all_box_review.md](A_all_box_review.md) |
-| the same for every real D ≥ 6292/21 = 299.6; a second program for every real D ≥ 279.78 | *certified*, reviewed; the review did not rerun the J = 72 intervals | [A_all.md](A_all.md) §7, [A_all_box_second.md](A_all_box_second.md), [A_all_box_low_review.md](A_all_box_low_review.md) |
-| the M-harmonic systems have one zero near it for every odd M ≥ 135 (Theorem T′; T had M ≥ 261) | *certified*, reviewed; the odd M 41 to 133 have no certificate | [A_all_truncation2.md](A_all_truncation2.md), [A_all_truncation2_review.md](A_all_truncation2_review.md) |
+| the same for every real D ≥ 200, by two programs | *certified*; reviewed, the second program from D = 240.1 up | [A_all.md](A_all.md) §7, [A_all_box4_review.md](A_all_box4_review.md), [A_all_box_second.md](A_all_box_second.md), [A_all_box_49_review.md](A_all_box_49_review.md) |
+| the M-harmonic systems have one zero near it for every odd M ≥ 135 (Theorem T′; T had M ≥ 261) | *certified*, reviewed; every odd M below that has a run of its own ([A_all_truncation.md](A_all_truncation.md) 9.2) | [A_all_truncation2.md](A_all_truncation2.md), [A_all_truncation2_review.md](A_all_truncation2_review.md) |
 | a second solution at D = ∞ (Δ = 1.496022781007737 ± 5.3×10⁻¹⁶) | *certified* by one program only | [A_all_second.md](A_all_second.md) §12, [A_all_second_review.md](A_all_second_review.md) |
 | single D = 300, 1000, 10⁴, 10⁵, same solution as the family | *certified* by two programs, reviewed; the code that closes the review's gaps is not reviewed | [A_finite_D.md](A_finite_D.md), [A_finite_D_review.md](A_finite_D_review.md) |
 | exactly one growing mode at D = ∞ | *certified* (count), reviewed; Theorem M *proved* | [A_all_modes.md](A_all_modes.md), [A_all_modes_review.md](A_all_modes_review.md) |
