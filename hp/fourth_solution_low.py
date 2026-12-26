@@ -36,7 +36,8 @@ differ from the file. --mutate=bump adds 1e-6 to the middle row and must fail.
 
 `table --records=jsonl --solution=3` reads another layout, for the third solution below D 14 (#1326,
 data/points_1326s3.csv): every RAW/runs/*/s3.jsonl (third_s3.py), RAW/runs/*/D*.npz.jsonl (ladder_reduce.py's stages; the
-node from the state, the seconds from the stamps of one folder's records; on 32 points only those with a tied tail) and
+node from the state, the seconds from the stamps of one folder's records; on 32 points only those with a tied tail; a tie on a ratio
+above c5/c3 never) and
 RAW/rt/rt.jsonl (third_s3_rt.py). A D's row
 is its solve with the most t points M, then free harmonics kf. error is the largest change among its own checks: the last
 two kf on the most points that have two, the best solve at each other M, RT against Gundlach's form, and Delta's first-order change under longer
@@ -130,8 +131,10 @@ def records(raw):
         for r, path in found:
             at = calendar.timegm(time.strptime(r["utc"], "%Y-%m-%d %H:%M:%S"))
             meta = load_o(path[:-6])[1]
-            # on 32 points p1's tail held at zero moves Delta by 6e-4 at D 13 (tied to its own ratios it agrees with 48 points)
-            if r.get("mutate", "none") == "none" and (int(r["M"]) > 32 or r.get("tail")):
+            # on 32 points p1's tail held at zero moves Delta by 6e-4 at D 13, and a tie built on c11/c9 keeps the start's: that
+            # ratio differs by up to 25% between solves of one D, while c5/c3 (--tail=5) agrees to 1e-4
+            tail = r.get("tail")
+            if r.get("mutate", "none") == "none" and (tail <= 5 if tail else int(r["M"]) > 32):
                 out.append(dict(state=path[:-6], D=mp.mpf(r["D"]), form="Gundlach", M=int(r["M"]), kf=int(r["kf"]),
                                 Delta=mp.mpf(r["Delta"]), constraint="", kc=meta["kc"],
                                 # a chk folder waits on the walk between its solves, so its stamps do not time them
