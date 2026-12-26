@@ -29,7 +29,10 @@
 \newcommand{\re}{\operatorname{Re}}
 \newcommand{\im}{\operatorname{Im}}
 \newcommand{\rest}{\operatorname{rest}}
-\newcommand{\repo}[1]{\texttt{#1}}
+\DeclareUrlCommand{\filename}{\urlstyle{tt}\def\UrlBreaks{\do\/\do\_}\def\UrlBigBreaks{}}
+\DeclareRobustCommand{\repo}{\filename}
+\raggedbottom
+\renewcommand{\bibfont}{\small\raggedright\interlinepenalty=10000 }
 \newcommand{\step}[1]{\medskip\par\emph{#1.}\ \nopagebreak}
 
 \begin{document}
@@ -329,7 +332,7 @@ follows beyond the light cone~\cite{BCGN}. We find such a horizon for every memb
 \]
 with $\frac1\kappa=\frac{1-k^2}{k^2}$. So to first order $\theta=\frac k{\sqrt n}(A+\frac B\kappa)$ with two numbers $A$ and $B$. At $\frac1\kappa=-\frac12$ the first order is
 a change of the variables $s$ and $u$ by real polynomials in $s$, $u$ and $\frac1u$, which turns no angle. So $B=2A$ and
-$\theta\approx b\,(1-\frac{k^2}2)/(k\sqrt n)$, with the computed number $b=2A=0.9103$ (\repo{paper\_review\_factor.py}). The rest is
+$\theta\approx b\,(1-\frac{k^2}2)/(k\sqrt n)$, with the computed number $b=2A=0.9103$ (\repo{paper_review_factor.py}). The rest is
 numerically $O(1/(nk^2))$.
 
 \section{Limits and open questions}
@@ -352,16 +355,16 @@ Claude (Anthropic), run by the author as several separate agents, found and wrot
 The checks below were made by agents too, and no expert outside the project has read the proofs.
 \begin{itemize}
 \item \emph{Identities.} Computer algebra~\cite{SymPy} confirms Proposition~\ref{prop:planar}, \eqref{eq:recursion}, the
- equations in $\omega$ and the scaled equation of Appendix~\ref{app:tip} (\repo{no\_echo\_proof.py},
- \repo{no\_echo\_large\_D.py}, \repo{no\_echo\_tip.py}).
+ equations in $\omega$ and the scaled equation of Appendix~\ref{app:tip} (\repo{no_echo_proof.py},
+ \repo{no_echo_large_D.py}, \repo{no_echo_tip.py}).
 \item \emph{Theorems~\ref{thm:large} and~\ref{thm:real}(a).} An agent that had not seen the work computed the members by its
- own method and read every step of the proofs (\repo{no\_echo\_large\_D\_review.py}).
+ own method and read every step of the proofs (\repo{no_echo_large_D_review.py}).
 \item \emph{Theorem~\ref{thm:whole} for $D\ge7$ and Theorem~\ref{thm:real}(b).} Two more agents, one for each, read the proofs.
  A third wrote a second program for Proposition~\ref{prop:real}. It found two steps that the first program had left
  unproved. Both were repaired, and both programs pass all 64 pieces.
  The two parts of Table~\ref{tab:cover} agree at $D=998$ to $1002$.
 \item \emph{A second pair of programs.} A referee, another agent, derived the formulas again and wrote its own programs
- (\repo{paper\_review\_balls.py}, \repo{paper\_review\_tip.py}). They prove Proposition~\ref{prop:balls} for all 996 values of
+ (\repo{paper_review_balls.py}, \repo{paper_review_tip.py}). They prove Proposition~\ref{prop:balls} for all 996 values of
  $n$ and the bounds of Proposition~\ref{prop:tip} again, with other steps and constants. Both pairs use the same ball
  arithmetic. Propositions~\ref{prop:between} and~\ref{prop:late} and Lemma~\ref{lem:stokes}, which turn the sign into the
  theorem, were read again but have no program.
@@ -508,7 +511,7 @@ Let $n$ be an integer, $5\le n\le1000$, $J=\lceil2.3n\rceil+40$, and let $r_j=a_
 $a_J\ne0$ and $|r_j-(4qj-1)|\le3$ for all $j>J$. So Theorem~\ref{thm:whole} holds for $7\le D\le1002$.
 \end{proposition}
 \begin{proof}[Proof \textup{(}computer-assisted\textup{)}]
-The program \repo{no\_echo\_whole\_D.py} computes $a_1,\dots,a_J$ as balls with $\lfloor3.8n\rfloor+260$ bits. Put
+The numbers $a_1,\dots,a_J$ are computed as balls with $\lfloor3.8n\rfloor+260$ bits (\repo{no_echo_whole_D.py}). Put
 $l_i=4qi-4$, which is positive for $i>J$. Assume the claim for all indices in $(J,j)$. Then $r_i\ge l_i$ for these. By
 \eqref{eq:limitrest} we need $q\,|\rest_j/a_{j-1}|\le3$. With $T=\sum t_iw^i$ one has
 \[
@@ -656,7 +659,7 @@ the slit takes the place of the bottom line in Steps 2 and 3. Smooth now means t
 around $\zeta=0$ without its center lies in $\Omega_c$, since $\omega\approx L/\zeta$ there. The rest holds with the same constants, and the
 smooth members are at $\frac12nk^2=m+\frac34+o(1)$. In this limit the
 Einstein--scalar equations describe a spacelike curve in the plane with metric $dX^2-dT^2$ that moves along its normal with
-a speed equal to its curvature (\repo{solver/newmath/curve\_flow\_check.py}). The members are curves that expand and boost
+a speed equal to its curvature (\repo{solver/newmath/curve_flow_check.py}). The members are curves that expand and boost
 at once, a class listed by Halldorsson~\cite[Theorem 9.1]{Halldorsson}.
 \end{remark}
 
@@ -719,7 +722,7 @@ For every real $n\ge996$, on the way from the tip along $\arg s=\frac\pi4$ to $|
 \end{equation}
 So $S(n)\ne0$ for every integer $n\ge996$, with the sign $+$ if $n\equiv0,3$ and $-$ if $n\equiv1,2$ modulo~$4$.
 \end{proposition}
-\begin{proof}[Proof \textup{(}computer-assisted; \repo{no\_echo\_tip.py}\textup{)}]
+\begin{proof}[Proof \textup{(}computer-assisted; \repo{no_echo_tip.py}\textup{)}]
 \emph{1. Along the ray.} Taylor steps of order 10 with a proved remainder, in ball arithmetic, follow both solutions and the
 phase from the tip to $|s|=4.5$. In each of 128 pieces of $0\le\varepsilon\le0.0317$ the bound is at most $0.2685$.
 
@@ -789,7 +792,7 @@ With $z\sqrt n$ in place of $z$ all of this is analytic in $m=n^{-1/2}$ down to 
 \item \emph{Far out, by hand.} For $|\omega|\ge20$ one has $|a|\le0.045$ and $|c|\le0.351$. So on $|e|=0.12$, along a
  horizontal line, $\dd|e|^2/\dd\re\omega\ge0.24\,(0.12\cdot0.423-0.045)>0$. Hence $|e|\le0.12$ is kept going left. Two solutions with
  this bound for all large $\re\omega$ are equal, and $f_c$ and $f_1$ both have it.
-\item \emph{The square $|\re\omega|,|\im\omega|\le21$, by computer.} The program \repo{no\_echo\_every\_real\_D.py} encloses $e$ for all
+\item \emph{The square $|\re\omega|,|\im\omega|\le21$, by computer.} The program \repo{no_echo_every_real_D.py} encloses $e$ for all
  $n\ge4$ at once, in 64 pieces of $0\le m\le\frac12$: that of $f_1$ above the slit and that of $f_c$ below. For small $n$ the square reaches past the bottom line, and
  there the program follows the analytic continuation of $f_c$. Both are regular on the real axis up to $\omega=-1$. Their values of $e$ at $\omega=-1$ differ by
  at least $0.508$.
