@@ -12,7 +12,18 @@ It reads the centers' polynomials (nk_box.py's poly.json, Chebyshev series in e)
     python3 mode_box2_check.py cert JOIN.log OUT.json --lo=1/2000 --hi=9/10000
         the certificate of the join log written as the json record that mode_box_review.py cover reads, for the sub-box [lo, hi] of the log's box (e = 1/(D - 2) at its two D)
 
---mutate=shift (e of A moved by 1e-9), drop (the last Chebyshev order of A left out), bigr (rfields below rcert + the difference): each must exit 1.
+    python3 mode_box2_check.py review back|node|count|norms POLY [RECORDS.jsonl ...] --box=LO,HI [--e=...] [--a=-0.1 --want=3 --J=30]
+        mode_box_review.py's own back, node, count and norms with its center map x = (e - 1/4000)/(1/4000), written for the first box [0, 1/2000], replaced by that of [LO, HI]
+        (its e lists for back and node by the box's ends and middle). That map and the e lists are the only changes; the file is read and not edited. The program is the reviewer's, so
+        what it shares with mode_box.py (the equations, Node) stays shared. --mutate=box takes the first box's map instead: back must fail.
+
+    python3 mode_box2_check.py kbound FIELDS.npz RECORDS.jsonl ... [--rounding=3.33e-16]
+        the factor k = 1/(1 - 1.01 R/w0) that mode_box.py hands to moved_by, as the run's float64 code forms it (without the + 1e-15 of main), against the exact k = 1/(1 - R/wmin) that
+        1/|a + i mu w'| <= k/|a + i mu w| needs for |w' - w| <= R, in exact fractions. Then, per stored piece, the largest column plus t times its `errors`, t = the relative shortfall
+        of k - 1 if k were --rounding too small (moved_by is a series in (R, k - 1) with nonnegative coefficients, so a k - 1 smaller by the factor 1/(1 + t) lowers every moved field
+        by at most that factor; the fields' errors enter a column only through `errors`). Exit 0 if k >= the exact k and every column plus its increase stays below 1.
+
+--mutate=shift (e of A moved by 1e-9), drop (the last Chebyshev order of A left out), bigr (rfields below rcert + the difference), box (review: the first box's map), low (kbound: 0.99 for 1.01), w (kbound: w0 = 5.0): each must exit 1.
 """
 import json
 import re
@@ -97,5 +108,31 @@ def cmd_cert(a):
     json.dump(dict(box=[str(lo), str(hi)], D=[m[1], m[2]], rho=m[4], radius=z[3], closes=True, Z=z[1], C=z[2]), open(a[1], "w"), indent=1); print(f"wrote {a[1]}: box {lo} {hi}, radius {z[3]}, Z {z[1]}, C {z[2]}"); return 0
 
 
+def cmd_review(a):
+    import os
+    cmd, poly, rest = a[0], a[1], a[2:]; path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mode_box_review.py"); src = open(path).read()
+    lo, hi = (Fraction(v) for v in kw["box"].split(",")); ec, eh = float((lo + hi) / 2), float((hi - lo) / 2)
+    if mutate == "box": ec = eh = 0.00025
+    for old, new in (("x = (e - 0.00025) / 0.00025", "x = (e - EC) / EH"), ("for e in (0.0, 0.000125, 0.00025, 0.000375, 0.0005):", "for e in BACK_E:"), ("for e in (0.00025, 0.0005):", "for e in NODE_E:")):
+        assert src.count(old) == 1, f"mode_box_review.py changed: {old!r}"; src = src.replace(old, new)
+    ns = {"__name__": "mode_box_review_box", "__file__": path, "EC": ec, "EH": eh, "BACK_E": [ec + eh * t for t in (-1, -0.5, 0, 0.5, 1)], "NODE_E": [ec, ec + eh]}; sys.path.insert(0, os.path.dirname(path)); exec(compile(src, path, "exec"), ns)
+    center = ns["Center"](poly); print(f"review {cmd}: x = (e - {ec:.6g}) / {eh:.6g}")
+    return dict(back=lambda: ns["cmd_back"](center), node=lambda: ns["cmd_node"](center), count=lambda: ns["cmd_count"](center), norms=lambda: ns["cmd_norms"](center, rest))[cmd]()
+
+
+def cmd_kbound(a):
+    import numpy as np
+    o = np.load(a[0]); w = o["w"]; N = len(w); C = np.array([[(1 if k == 0 else 2) / N * np.cos(np.pi * k * (2 * i + 1) / (2 * N)) for i in range(N)] for k in range(N)]) @ w
+    w0 = float(sum(C[k] * np.cos(k * np.pi / 2) for k in range(N))); cw = np.abs(C) * (1 + 1e-9) + 1e-17; dw = float(o["dw"]); wmin = float(C[0] - cw[1:].sum() - dw); R = float(o["R"])
+    if mutate == "w": w0 = 5.0
+    k_run = 1 / (1 - (0.9 if mutate == "low" else 1.01) * R / w0); need = 1 / (1 - Fraction(R) / Fraction(wmin)); kap_need = float(need - 1); kap = float(Fraction(k_run) - 1); eps = float(kw.get("rounding", "3.33e-16"))
+    print(f"R {R:.3g}, w at the center {w0:.9f}, w lowest {wmin:.9f}; k - 1 of the run {kap:.4e}, needed {kap_need:.4e}: run minus needed {float(Fraction(k_run) - need):+.2e} ({100 * float(Fraction(k_run) - need) / kap_need:+.2f}% of k - 1)")
+    t = max(0.0, kap_need / (kap - eps) - 1) if kap > eps else float("inf"); print(f"if k - 1 were {eps:.2e} smaller (the worst rounding of the two operations): moved_by's fields at most {100 * t:.1f}% larger")
+    recs = [json.loads(v) for f in a[1:] for v in open(f)]; worst = max(max(v["near"], v["high"], v["wide"]) + t * v["errors"] for v in recs); col = max(max(v["near"], v["high"], v["wide"]) for v in recs); top = max(v["errors"] for v in recs)
+    print(f"{len(recs)} pieces: largest column {col:.4f}, largest `errors` {top:.3e}; largest column + {t:.3f} errors = {worst:.6f}, increase {worst - col:.2e} against 1 - column = {1 - col:.4f}")
+    tm_ = 1e-15 / kap; print(f"with main's + 1e-15: k - 1 is {100 * tm_:.1f}% larger, so the fields' moved terms are at most that much larger and the columns by at most {tm_ * top:.2e}")
+    ok = float(Fraction(k_run) - need) >= 0 and worst < 1; print("PASS" if ok else "FAIL"); return 0 if ok else 1
+
+
 if __name__ == "__main__":
-    args = [v for v in sys.argv[1:] if not v.startswith("--")]; sys.exit(dict(poly=cmd_poly, omega=cmd_omega, cert=cmd_cert)[args[0]](args[1:]))
+    args = [v for v in sys.argv[1:] if not v.startswith("--")]; sys.exit(dict(poly=cmd_poly, omega=cmd_omega, cert=cmd_cert, review=cmd_review, kbound=cmd_kbound)[args[0]](args[1:]))
