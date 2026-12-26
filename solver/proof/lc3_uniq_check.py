@@ -17,6 +17,7 @@ is the contraction. The tail ln n >= 200 is the group `tail` plus the monotonici
     python3 lc3_uniq_check.py intervals [--cache=DIR] [--procs=3] [--groups=0,1,...] [--out=FILE]
                                                       the cover of [15, 201], dominance at interior points, closure, theta per group
     python3 lc3_uniq_check.py tail [--cache=DIR]      points ln n = 300 ... 1e6 against the `tail` group's constants
+    python3 lc3_uniq_check.py csv data/lc3_uniq.csv OUT.json [...]    the per-group rows of data/lc3_uniq.csv from `intervals --out`
     --mutate=NAME (each exits 1): sign_exp (n^e with e flipped in term_sup), gap (one sub-interval dropped from the cover),
         no_interval (the right end's point values instead of the ball), wrong_dir (a lower-type kernel scalar taken from the
         upper end of the ball), theta15 (the first group's matrix times 1.7), h_low (h of ln n = 15 divided by 3)
@@ -407,6 +408,22 @@ def cmd_tail():
     return 0 if ok else 1
 
 
+def cmd_csv():
+    import csv
+    recs = []
+    for fn in POS[2:]:
+        recs += json.load(open(fn))
+    recs.sort(key=lambda r: float(r["group"][0]))
+    with open(POS[1], "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["ln_n_from", "ln_n_to", "theta", "perron", "closure_ratio", "d0", "floored", "excess_gF", "excess_gNa", "excess_NL"])
+        for r in recs:
+            w.writerow([r["group"][0], r["group"][1], f"{r['theta']:.6g}", f"{r['perron']:.6g}", f"{r['closure_ratio']:.6g}",
+                        f"{r['d0']:.6g}", r["floored"]] + [f"{r['excess'][a]:.3g}" for a in ("gF", "gNa", "NL")])
+    print(f"{len(recs)} rows written to {POS[1]}")
+    return 0
+
+
 def main():
     if MUT == "sign_exp":
         orig = E.term_sup
@@ -428,6 +445,8 @@ def main():
             return 1
     if cmd == "tail":
         return cmd_tail()
+    if cmd == "csv":
+        return cmd_csv()
     print(__doc__)
     return 2
 
