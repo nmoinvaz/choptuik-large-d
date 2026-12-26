@@ -1918,4 +1918,46 @@ theorem xa_cell {a a₀ C₀ Cx XA₀ k de nXs gx Af : ℝ} (hk : 0 ≤ k) (hde 
 
 end XACell
 
+
+section XAColumns
+
+theorem T_eval_ofReal (k : ℕ) (x : ℝ) : (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval (x : ℂ) = (((Polynomial.Chebyshev.T ℝ (k : ℤ)).eval x : ℝ) : ℂ) := by
+  have := congrArg (fun p => Polynomial.eval ((x : ℝ) : ℂ) p) (Polynomial.Chebyshev.map_T (Complex.ofRealHom) (k : ℤ))
+  simp only [Polynomial.eval_map] at this
+  rw [← this]; exact Polynomial.eval₂_at_apply Complex.ofRealHom x
+
+/-- **The column sums of `X′` over a cell** (nk_box.py:97 `grownX`): `Σ_i |Σ_k T_k(x) M_k(i, p)| ≤ Σ_i |Σ_k T_k(x₀) M_k(i, p)| + Σ_k nX_k min(2, k²|x − x₀|)`. -/
+theorem colsum_move {Co' : Type*} (blk : Finset Co') (K : ℕ) (M : ℕ → Co' → ℂ) (nX : ℕ → ℝ) (hM : ∀ k < K, ∑ i ∈ blk, ‖M k i‖ ≤ nX k)
+    {x x₀ : ℝ} (hx : |x| ≤ 1) (hx₀ : |x₀| ≤ 1) :
+    ∑ i ∈ blk, ‖∑ k ∈ Finset.range K, (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval (x : ℂ) * M k i‖ ≤
+      ∑ i ∈ blk, ‖∑ k ∈ Finset.range K, (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval (x₀ : ℂ) * M k i‖ +
+        ∑ k ∈ Finset.range K, nX k * min 2 ((k : ℝ) ^ 2 * |x - x₀|) := by
+  have h1 : ∀ i ∈ blk, ‖∑ k ∈ Finset.range K, (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval (x : ℂ) * M k i‖ ≤
+      ‖∑ k ∈ Finset.range K, (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval (x₀ : ℂ) * M k i‖ +
+        ∑ k ∈ Finset.range K, min 2 ((k : ℝ) ^ 2 * |x - x₀|) * ‖M k i‖ := by
+    intro i _
+    have e1 : ∑ k ∈ Finset.range K, (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval (x : ℂ) * M k i =
+        ∑ k ∈ Finset.range K, (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval (x₀ : ℂ) * M k i +
+          ∑ k ∈ Finset.range K, ((Polynomial.Chebyshev.T ℂ (k : ℤ)).eval (x : ℂ) - (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval (x₀ : ℂ)) * M k i := by
+      rw [← Finset.sum_add_distrib]; refine Finset.sum_congr rfl fun k _ => by ring
+    rw [e1]
+    refine (norm_add_le _ _).trans (add_le_add le_rfl ((norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ => ?_)))
+    rw [norm_mul, T_eval_ofReal, T_eval_ofReal, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_right (abs_T_sub_le_min k hx hx₀) (norm_nonneg _)
+  calc ∑ i ∈ blk, ‖∑ k ∈ Finset.range K, (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval (x : ℂ) * M k i‖
+      ≤ ∑ i ∈ blk, (‖∑ k ∈ Finset.range K, (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval (x₀ : ℂ) * M k i‖ +
+        ∑ k ∈ Finset.range K, min 2 ((k : ℝ) ^ 2 * |x - x₀|) * ‖M k i‖) := Finset.sum_le_sum h1
+    _ = ∑ i ∈ blk, ‖∑ k ∈ Finset.range K, (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval (x₀ : ℂ) * M k i‖ +
+        ∑ k ∈ Finset.range K, min 2 ((k : ℝ) ^ 2 * |x - x₀|) * ∑ i ∈ blk, ‖M k i‖ := by
+      rw [Finset.sum_add_distrib, Finset.sum_comm]
+      congr 1
+      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [Finset.mul_sum]
+    _ ≤ _ := by
+      refine add_le_add le_rfl (Finset.sum_le_sum fun k hk => ?_)
+      rw [mul_comm]
+      exact mul_le_mul_of_nonneg_right (hM k (Finset.mem_range.1 hk)) (le_min (by norm_num) (by positivity))
+
+end XAColumns
+
 end DSS.NKHypGrow
