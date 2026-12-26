@@ -4,11 +4,11 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 05:38 UTC. No law is proved. The common idea holds as far as solutions are solved, up to 80. Neither
+**State, 2026-12-26 05:59 UTC. No law is proved. The common idea holds as far as solutions are solved, up to 90. Neither
 of its two versions, as fitted, is exact.**
 
-- **Solved:** 1 to 50 and every fifth from 55 to 80, with none left out up to 50 by the count of the turns of the phase.
-  From 21 on the last step in M moves ω by at most 2.7×10⁻⁴ (at 80).
+- **Solved:** 1 to 50 and every fifth from 55 to 90, with none left out up to 50 by the count of the turns of the phase.
+  From 21 on the last step in M moves ω by at most 1.1×10⁻⁴ (at 65).
 - **The idea of the law:** a solution is smooth only when two exponentially small disturbances cancel. The first starts
   where the center's curve is a zigzag of null lines, at s = −s₀. Their phase against each other grows by 2π from one
   solution to the next, and their sizes must be equal. This makes A² and ω² grow by about 4 and about 1.9 per solution
@@ -178,50 +178,65 @@ harmonics each, in J by about 20 powers at the M given.
 | 65 | 12.77901739 | 17.27690902 | 65 | 575 | −1.1×10⁻⁴ | 0 (J 595, M 57) |
 | 70 | 13.19198593 | 17.88790189 | 65 | 618 | −9.1×10⁻⁵ | 0 (J 638, M 57) |
 | 75 | 13.59092987 | 18.47725105 | 73 | 661 | 1.6×10⁻⁵, 4.0×10⁻⁵ | 0 (J 681, M 57) |
-| 80 | 13.97709905 | 19.04703225 | 65 | 704 | 2.7×10⁻⁴ | 0 (J 724, M 57) |
+| 80 | 13.97709139 | 19.04706451 | 81 | 704 | 7.5×10⁻⁶, −1.5×10⁻⁵ | 0 (J 724, M 57) |
+| 85 | 14.35169954 | 19.59918909 | 73 | 746 | 1.6×10⁻⁴, −5.3×10⁻⁵ | 0 (J 766, M 57) |
+| 90 | 14.71570772 | 20.13513849 | 81 | 789 | 2.7×10⁻³, 7.8×10⁻⁶ | 0 (J 809, M 57) |
 
 `data/ladder_law_solutions.csv` holds a row for each solution. A row whose last step in M or in J was not solved cannot
 enter it: `ladder_climb.py solutions` then writes no table.
 
-**The residual from 70 on.** The other code's residual had to be below 10⁻¹². **At 80 this limit failed: the residual is
-8.4×10⁻¹².** The state is not the cause. `conv_v.py` works in float64, and its terms grow with n, so its rounding passes
-10⁻¹² near 70. The equations do not change when the phase of the solution is turned, so a true residual has the same
-size at every phase. Rounding has not. So from 70 on the residual is computed at five phases and turned back. A row
-passes when the part common to all five is below 10⁻¹², after three of its standard errors are taken off
-(`ladder_climb.py rounding STATE`):
+**The residual from 70 on.** The other code's residual had to be below 10⁻¹². **At 80 this limit failed: the residual
+was 8.4×10⁻¹² with 65 harmonics, and is 4.5×10⁻¹² with 81.** The state is not the cause. `conv_v.py` works in float64,
+and its terms grow with n, so its rounding passes 10⁻¹² near 70. The equations do not change when the phase of the
+solution is turned, so a true residual has the same size at every phase. Rounding has not. So from 70 on the residual is
+computed at five phases and turned back. A row passes when the part common to all five is below 10⁻¹², after three of
+its standard errors are taken off (`ladder_climb.py rounding STATE`):
 
 | n | residual | largest at 5 phases | common part ± its standard error | common part beyond 3 of them |
 |---|---|---|---|---|
 | 70 | 1.7×10⁻¹² | 1.9×10⁻¹² | 8.2×10⁻¹³ ± 5.2×10⁻¹³ | 4.3×10⁻¹⁴ |
 | 75 | 1.6×10⁻¹² | 4.1×10⁻¹² | 2.1×10⁻¹² ± 7.4×10⁻¹³ | 4.3×10⁻¹³ |
-| 80 | 8.4×10⁻¹² | 9.3×10⁻¹² | 3.4×10⁻¹² ± 2.3×10⁻¹² | 7.4×10⁻¹³ |
+| 80 | 4.5×10⁻¹² | 8.7×10⁻¹² | 3.4×10⁻¹² ± 1.5×10⁻¹² | 2.3×10⁻¹³ |
+| 85 | 5.0×10⁻¹² | 5.8×10⁻¹² | 2.8×10⁻¹² ± 1.6×10⁻¹² | 9.8×10⁻¹⁴ |
+| 90 | 2.7×10⁻¹² | 3.9×10⁻¹² | 1.9×10⁻¹² ± 8.0×10⁻¹³ | 6.5×10⁻¹⁴ |
 
 This is the same limit of 10⁻¹², applied to what float64 can still tell. It is weaker than the limit on a single phase:
-at 80 an error of the state that makes a residual below about 10⁻¹¹ would not be seen. With one number of the state
-moved by 10⁻¹¹ of itself (`--mutate=plant`) the residual is the same at all phases, and the state is refused. The same
-rule holds for every later row.
+an error of the state that makes a residual below about 10⁻¹¹ would not be seen. With one number of the state moved by
+10⁻¹¹ of itself (`--mutate=plant`) the residual is the same at all phases, and the state is refused. The same rule holds
+for every later row.
 
 **The cut in M is the largest error from 45 on.** M 41 is too few from 20 on (3×10⁻⁵ in ω). Later steps in M, from
 `data/ladder_law_rungs.csv` as change of ω and of A:
 
-| n | 57 to 65: ω | A | 65 to 73: ω | A |
-|---|---|---|---|---|
-| 40 | −4.3×10⁻⁶ | −5.9×10⁻⁶ | 3.6×10⁻⁷ | −4.7×10⁻⁷ |
-| 45 | 1.6×10⁻⁵ | −5.1×10⁻⁷ |  |  |
-| 50 | 2.7×10⁻⁵ | 1.9×10⁻⁵ | −2.0×10⁻⁶ | 2.0×10⁻⁶ |
-| 55 | −7.0×10⁻⁶ | 2.7×10⁻⁵ |  |  |
-| 60 | −7.3×10⁻⁵ | −3.8×10⁻⁶ |  |  |
-| 65 | −1.1×10⁻⁴ | −5.1×10⁻⁵ |  |  |
-| 70 | −9.1×10⁻⁵ | −1.0×10⁻⁴ |  |  |
-| 75 | 1.6×10⁻⁵ | −1.2×10⁻⁴ | 4.0×10⁻⁵ | 3.1×10⁻⁵ |
-| 80 | 2.7×10⁻⁴ | −3.7×10⁻⁵ |  |  |
+| n | 57 to 65: ω | A | 65 to 73: ω | A | 73 to 81: ω | A |
+|---|---|---|---|---|---|---|
+| 40 | −4.3×10⁻⁶ | −5.9×10⁻⁶ | 3.6×10⁻⁷ | −4.7×10⁻⁷ |  |  |
+| 45 | 1.6×10⁻⁵ | −5.1×10⁻⁷ |  |  |  |  |
+| 50 | 2.7×10⁻⁵ | 1.9×10⁻⁵ | −2.0×10⁻⁶ | 2.0×10⁻⁶ |  |  |
+| 55 | −7.0×10⁻⁶ | 2.7×10⁻⁵ |  |  |  |  |
+| 60 | −7.3×10⁻⁵ | −3.8×10⁻⁶ |  |  |  |  |
+| 65 | −1.1×10⁻⁴ | −5.1×10⁻⁵ |  |  |  |  |
+| 70 | −9.1×10⁻⁵ | −1.0×10⁻⁴ |  |  |  |  |
+| 75 | 1.6×10⁻⁵ | −1.2×10⁻⁴ | 4.0×10⁻⁵ | 3.1×10⁻⁵ |  |  |
+| 80 | 2.7×10⁻⁴ | −3.7×10⁻⁵ | 7.5×10⁻⁶ | 4.0×10⁻⁵ | −1.5×10⁻⁵ | −7.7×10⁻⁶ |
+| 85 | 1.6×10⁻⁴ | 2.5×10⁻⁴ | −5.3×10⁻⁵ | 2.2×10⁻⁵ |  |  |
+| 90 |  |  |  |  | 7.8×10⁻⁶ | −1.2×10⁻⁵ |
 
 *The size of a step swings with n and grows.* The step in ω from 57 to 65 changes sign near 27, 33, 42, 54 and 74. Its
 largest values are 1×10⁻⁶ near 30, 6×10⁻⁶ near 38, 3×10⁻⁵ near 49, 1×10⁻⁴ near 65, and it is 2.7×10⁻⁴ at 80. So 57
-harmonics, enough at 50, are too few from about 80 on, and 65 are too few soon after. The last step in M is a size and
-not a bound: where the step happens to pass through zero it says nothing. The digits of 55 to 75 stand to about 10⁻⁴ in
-ω and in A, those of 80 to a few times 10⁻⁴. Solutions 85 to 100 are being solved with 73 to 97 harmonics and are not in
-the tables yet.
+harmonics, enough at 50, are too few from about 80 on. At 90 the step from 57 to 73 is 2.7×10⁻³. The last step in M is a
+size and not a bound: where the step happens to pass through zero it says nothing. The digits of 55 to 70 stand to about
+10⁻⁴ in ω and in A.
+
+*What the solutions from 75 on carry.* The rows in the tables are those with the most harmonics. The error is taken as
+the larger of the last two steps in M from 65 up. At 90 there is only one such step:
+
+| n | M in the tables | steps used | ω | A | Δ |
+|---|---|---|---|---|---|
+| 75 | 73 | 65 to 73 | 4.0×10⁻⁵ | 3.1×10⁻⁵ | 1.4×10⁻⁶ |
+| 80 | 81 | 65 to 73 to 81 | 1.5×10⁻⁵ | 4.0×10⁻⁵ | 4.9×10⁻⁷ |
+| 85 | 73 | 65 to 73 | 5.3×10⁻⁵ | 2.2×10⁻⁵ | 1.6×10⁻⁶ |
+| 90 | 81 | 73 to 81 | 7.8×10⁻⁶ | 1.2×10⁻⁵ | 2.3×10⁻⁷ |
 
 ## The solver, and how many digits it needs
 
@@ -432,13 +447,13 @@ same with five ways to write the remainder.
 
 Miss of ω with each way to write the remainder, all fitted to 2 to 20 (`ladder_law_tail.py remainders --last=20`):
 
-| remainder | zigzag, n = 30 | zigzag, n = 40 | zigzag, n = 50 | zigzag, n = 60 | zigzag, n = 70 | zigzag, n = 80 | tail, n = 30 | tail, n = 40 | tail, n = 50 | tail, n = 60 | tail, n = 70 | tail, n = 80 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1, ℓ, ℓ² | +0.0008 | +0.0027 | +0.0049 | +0.0074 | +0.0100 | +0.0125 | +0.0092 | +0.0166 | +0.0236 | +0.0298 | +0.0353 | +0.0401 |
-| 1, ln ω, ln\|s₁/s₀\| | +0.0018 | +0.0042 | +0.0069 | +0.0097 | +0.0125 | +0.0152 | +0.0075 | +0.0141 | +0.0204 | +0.0261 | +0.0313 | +0.0359 |
-| 1, ln ω, ℓ | +0.0018 | +0.0043 | +0.0070 | +0.0098 | +0.0126 | +0.0153 | +0.0075 | +0.0141 | +0.0204 | +0.0262 | +0.0313 | +0.0359 |
-| 1, 1/ω, 1/ω² | −0.0044 | −0.0059 | −0.0063 | −0.0061 | −0.0053 | −0.0044 | +0.0039 | +0.0090 | +0.0144 | +0.0195 | +0.0243 | +0.0286 |
-| 1, ℓ (two constants) | −0.0079 | −0.0088 | −0.0083 | −0.0070 | −0.0054 | −0.0035 | +0.0215 | +0.0325 | +0.0418 | +0.0495 | +0.0562 | +0.0618 |
+| remainder | zigzag, n = 30 | zigzag, n = 40 | zigzag, n = 50 | zigzag, n = 60 | zigzag, n = 70 | zigzag, n = 80 | zigzag, n = 90 | tail, n = 30 | tail, n = 40 | tail, n = 50 | tail, n = 60 | tail, n = 70 | tail, n = 80 | tail, n = 90 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1, ℓ, ℓ² | +0.0008 | +0.0027 | +0.0049 | +0.0074 | +0.0100 | +0.0125 | +0.0150 | +0.0092 | +0.0166 | +0.0236 | +0.0298 | +0.0353 | +0.0402 | +0.0445 |
+| 1, ln ω, ln\|s₁/s₀\| | +0.0018 | +0.0042 | +0.0069 | +0.0097 | +0.0125 | +0.0152 | +0.0178 | +0.0075 | +0.0141 | +0.0204 | +0.0261 | +0.0313 | +0.0359 | +0.0400 |
+| 1, ln ω, ℓ | +0.0018 | +0.0043 | +0.0070 | +0.0098 | +0.0126 | +0.0153 | +0.0179 | +0.0075 | +0.0141 | +0.0204 | +0.0262 | +0.0313 | +0.0359 | +0.0401 |
+| 1, 1/ω, 1/ω² | −0.0044 | −0.0059 | −0.0063 | −0.0061 | −0.0053 | −0.0044 | −0.0032 | +0.0039 | +0.0090 | +0.0144 | +0.0195 | +0.0243 | +0.0286 | +0.0326 |
+| 1, ℓ (two constants) | −0.0079 | −0.0088 | −0.0083 | −0.0070 | −0.0054 | −0.0035 | −0.0016 | +0.0215 | +0.0325 | +0.0418 | +0.0495 | +0.0562 | +0.0618 | +0.0668 |
 
 **The next constants, and a new forecast (written 22:55, committed 22:59 UTC, when 31 to 34 were solved too).** The
 misses of the forms fitted to 2 to 20 grow smoothly from 21 on. Two changes remove most of them: leave out the low
@@ -739,7 +754,9 @@ a constant. Between solutions five apart (`ladder_law_center.py slopes`):
 | 60 to 65 | 12.56 | 0.61 | 6.42 | −1.58 | −2.82 | −0.51 | 7.57 |
 | 65 to 70 | 12.99 | 0.34 | 6.44 | −2.00 | −2.69 | −1.11 | 7.75 |
 | 70 to 75 | 13.39 | 0.12 | 6.51 | −2.36 | −2.47 | −1.70 | 7.95 |
-| 75 to 80 | 13.78 | −0.16 | 6.43 | −2.78 | −2.37 | −2.42 | 7.95 |
+| 75 to 80 | 13.78 | −0.20 | 6.50 | −2.83 | −2.30 | −2.46 | 8.02 |
+| 80 to 85 | 14.16 | −0.43 | 6.52 | −3.20 | −2.07 | −3.22 | 8.07 |
+| 85 to 90 | 14.53 | −0.65 | 6.45 | −3.57 | −1.90 | −4.07 | 7.93 |
 
 The slope of the size falls steadily with ω in each form, by 0.6 to 1.2 per unit of ω, and it passes through zero in the
 tail form near ω = 11. The third pair of columns takes the sum over all zigzags S_m = −S₀ + iπm/(2B), with the signs
