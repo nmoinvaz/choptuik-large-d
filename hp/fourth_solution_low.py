@@ -3,7 +3,7 @@
 
     python3 fourth_solution_low.py ham RAW/I1326-fourth-macm3 [--threads=2] [--mutate=swap]
     python3 fourth_solution_low.py table RAW/I1326-fourth-macm3 --csv=data/fourth_solution_low.csv
-    python3 fourth_solution_low.py table RAW/I1326-fourth-macm3 --check=data/fourth_solution_low.csv [--mutate=bump|jump|tail|series]
+    python3 fourth_solution_low.py table RAW/I1326-fourth-macm3 --check=data/fourth_solution_low.csv [--mutate=bump|jump|tail|series|tied]
 
 `ham` needs the hp build (hpkernel); it writes <state>.ham.json beside each form-S state on 48 points or more: form A's
 segment residual in double-double with a slaved, and, as "series", horizon_ks_check.py's test of both series (kc and
@@ -11,7 +11,13 @@ kc + 90 terms at the center, ks and ks + 150 at the horizon). `table` needs mpma
 Its control --mutate=swap swaps two terms in a's slaving, writes nothing and must fail (exit 1, some residual above
 1e-6).
 
-A solve on another D's quotients (<state>_lag) is not a row. A state on 48 points or more without a passing "series"
+A solve on another D's quotients (<state>_lag) is not a row. From D 30 down the grid rows miss the series solver, which has every harmonic free (data/points_series_s4low.csv, made by
+solver/inner_conv/series_low.py table on branch wip/i1326-s4-low; --series=PATH for another file). Their grid holds p1's
+harmonics above the free ones by a law taken from another state. Such a row's error is |its Delta - the series Delta| at
+its D, in place of the terms below, and its grade is "tied tail"; one with no series value fails the run.
+--mutate=tied adds 1e-6 to the series values and must fail with --check.
+
+A state on 48 points or more without a passing "series"
 entry is an error: a series that has not converged gives a wrong Delta at a residual that looks solved.
 
 Raw layout: s/<run>/<state>.npz with <state>.npz.jsonl (ladder_reduce.py's or sixth_grid.py's state and record; the record alone for a solve
@@ -164,6 +170,26 @@ def below(terms, D):
     """the term at the highest D not above this one, or None"""
     at = [d for d in terms if d <= D]
     return terms[max(at)] if at else None
+
+
+def series_values(path, shift=0):
+    with open(path) as f:
+        return {mp.mpf(r["D"]): mp.mpf(r["Delta"]) + shift for r in csv.DictReader(f) if r["solution"] == "4"}
+
+
+def tie(rows, series):
+    """the grid rows from D 30 down: error is the miss against the series solver; returns those it has no value for"""
+    missing = []
+    for p in rows:
+        if p["form"] != "Gundlach" or p["D"] > 30:
+            continue
+        p["grade"] = "tied tail"
+        if p["D"] in series:
+            p["error"] = f"{float(abs(p['Delta'] - series[p['D']])):.1e}"
+        else:
+            p["error"] = ""
+            missing.append(mp.nstr(p["D"], 17))
+    return missing
 
 
 def table(raw, bad_series):
@@ -334,6 +360,10 @@ def main():
         bad_series.append("(--mutate=series)")
     if not rows:
         raise SystemExit(f"{raw}: no solved points")
+    here = os.path.dirname(os.path.abspath(__file__))
+    series = series_values(opt.get("series", os.path.join(here, "data", "points_series_s4low.csv")),
+                           mp.mpf("1e-6") if opt.get("mutate") == "tied" else 0)
+    untied = tie(rows, series)
     if opt.get("mutate") == "bump":
         mid = sorted((p for p in rows if p["form"] == rows[0]["form"]), key=lambda p: p["D"])
         mid[len(mid) // 2]["Delta"] += mp.mpf("1e-6")
@@ -350,6 +380,9 @@ def main():
     w = csv.writer(buf, lineterminator="\n")
     w.writerows([COLS, *map(cells, rows)])
     fail = 0
+    for D in untied:
+        print(f"no series value at D {D} for its grid row")
+        fail = 1
     for path in bad_series:
         print(f"no passing series check for {path}: run `ham`, or keep this state out of s/")
         fail = 1

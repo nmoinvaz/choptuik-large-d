@@ -1,11 +1,13 @@
 # The fourth echoing solution below D 46 (#1326, #1328)
 
 **Verdict.** The fourth echoing solution goes on below D 45, where it had never been solved. In Gundlach's form,
-Δ(40) = 1.9678606038 on 48 points and Δ(30) = 2.2019596422 on 64. *Numerical evidence*, no bound.
+Δ(40) = 1.9678606038 on 48 points. Below D 30 the grid rows are off (section 8), and a solver with every harmonic free
+gives Δ(30) = 2.2019596321 and Δ(20) = 2.702078779. *Numerical evidence*, no bound.
 
 `hp/data/fourth_solution_low.csv` has every point, written by `hp/fourth_solution_low.py` from the raw-data folder
-`I1326-fourth-macm3`. Its column `grade` marks a row on 48 points or more as a value and a row on 32 as a start. Its
-column `tail` is the largest of the solved fields' harmonics from 3M/4 up over the largest.
+`I1326-fourth-macm3`. Its column `grade` marks a row on 48 points or more as a value and a row on 32 as a start, and
+from D 30 down as "tied tail" (section 8). Its column `tail` is the largest of the solved fields' harmonics from 3M/4 up
+over the largest.
 
 ## 1. The solves
 
@@ -108,9 +110,10 @@ compares the center rows at 330 and 420 terms, and `hp/fourth_low_walk.py --ksch
 | D 24 | 48 | 1.2×10⁻¹⁸ |
 | D 22 | 48 | 4.2×10⁻⁷ |
 
-At D 24 this moved Δ by +7.1×10⁻⁸ (2.446049438792 with the first node at 0.15, 2.446049367607 at 0.1). The D 22 and
-D 24 solves on the old grid are wrong and are not in the table, and neither is D 28 on 64 points until it is solved
-again. `--mutate=kc` puts the walk's first node at 0.25, where the rows move by 8×10⁷⁶, and the walk exits 4.
+The D 22 and D 24 solves with the node at 0.15, and D 28 on 64 points, have unconverged center series and are not in
+the table. What this does to Δ is not measured: at D 24 the node at 0.1 gives 2.446049367607 against 2.446049438792,
+but the two solves also took their quotients from different states, and the quotients alone move Δ by that much
+(section 8). `--mutate=kc` puts the walk's first node at 0.25, where the rows move by 8×10⁷⁶, and the walk exits 4.
 `hp/fourth_low_node.py` moves the first node of a state to 0.1, with the values of the series there.
 
 ## 7. Below D 28
@@ -123,3 +126,29 @@ The walk runs on 48 points with the last node at 0.8, p1 held to harmonic 47, st
 | 26 | 0.15 | 2.350857552645 | 7.7×10⁻⁷ | 4.0×10⁻³ |
 | 24 | 0.1 | 2.446049367607 | 1.7×10⁻⁶ | 5.0×10⁻³ |
 | 22 | 0.1 | 2.560835516622 | 3.8×10⁻⁶ | 6.4×10⁻³ |
+| 20 | 0.1 | 2.702075788549 | 9.6×10⁻⁶ | 8.2×10⁻³ |
+
+## 8. The held harmonics below D 30
+
+The grid solves hold p1's harmonics above 13 by a law: fixed quotients of neighboring ratios, taken from another solve,
+continued to harmonic 47 or 63. `solver/inner_conv/series_low.py` (branch wip/i1326-s4-low) has every harmonic free. Its
+values are in `hp/data/points_series_s4low.csv`, each moved by less than 2×10⁻⁸ from 33 to 41 harmonics. The grid rows
+miss them:
+
+| D | points | grid Δ | series Δ | grid minus series |
+|---|---|---|---|---|
+| 30 | 48 | 2.201959642202 | 2.201959632089 | +1.0×10⁻⁸ |
+| 30 | 64 | 2.201959642205 | 2.201959632089 | +1.0×10⁻⁸ |
+| 26 | 48 | 2.350857552645 | 2.350857513354 | +3.9×10⁻⁸ |
+| 24 | 48 | 2.446049283488 | 2.446049431903 | −1.5×10⁻⁷ |
+| 24 | 64 | 2.446049283484 | 2.446049431903 | −1.5×10⁻⁷ |
+| 22 | 48 | 2.560835516622 | 2.560836118329 | −6.0×10⁻⁷ |
+| 20 | 48 | 2.702075788549 | 2.702078779315 | −3.0×10⁻⁶ |
+
+At D 24 the grid is not the cause. 48 points held to 47 and 64 points held to 63, on the quotients of one solve, give
+2.446049283487 and 2.446049283484. The quotients are. From the first D 24 solve (first node 0.15) they give
+2.446049367607, 6.4×10⁻⁸ low. Solving again on that solve's own quotients gives 2.446049283487, 1.5×10⁻⁷ low. So the law
+itself is off, not only the solve its quotients come from.
+
+Each row above has the grade "tied tail", and its error is this miss. Above D 30 no series value was compared, and the
+error column there, a change under refinement, does not see the law. At D 30 the miss is 1.0×10⁻⁸.
