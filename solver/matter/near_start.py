@@ -7,7 +7,10 @@
     near_start.py series --D=D --from=A.npz,B.npz,... --out=S.npz
     near_start.py gauge --control=ctrlpw_N.npz --dir=OUT
     near_start.py spectrum --sol1=RUNS1 [--gauge1=DIR] [--sol2=RUNS2] [--out=data/near_start_second.csv]
-    near_start.py check --part=spectrum [--mutate=raw|full|dtau|noplant|inverse]
+    near_start.py mode --dir=RUNS --mu=RE[,IM] --out=m1.npz [--level=8192*] [--degree=8] [--weight=x6]
+    near_start.py evolve --init=initpw_N.npz --ray-k=30 --x0=1.15 --kend=16 --out=full_N.npz   # and, with
+        --replay=full_N.npz --bump=1e-7 --shape=m1.npz, full_m1_1e-7_N.npz
+    near_start.py check --part=spectrum [--mutate=raw|full|dtau|noplant|inverse|noproj|sign]
     near_start.py ray --init=init.npz [--ray-k=18] [--x0=1]
     near_start.py evolve --init=init.npz --out=run.npz [--ray-k=18 --x0=1 [--speed=V] | --edge=X] [--bump=E [--bump-bits=53 | --shape=shape.npz]]
                          [--mutate=scale] [--kend=K] [--margin=8] [--ghosts=2] [--ghost-order=2] [--outside=F]
@@ -1603,7 +1606,7 @@ SPECTRUM_N, SPECTRUM_W, SPECTRUM_CELLS = (7, 8, 9, 10), ("flat", "x6"), (4096, 8
 SPECTRUM_COLS = ["solution", "matrix", "cells", "N", "weight", "mu_re", "mu_im", "lambda_re", "lambda_im", "mark",
                  "overlap_scale", "overlap_T", "coef_T", "coef_scale", "share", "residual", "cond",
                  "dist_4", "dist_8", "dist_12", "dist_16", "x_end_8", "status",
-                 "plant_mu", "shape", "lambda_im_next", "norm_ratio", "median_ratio"]
+                 "plant_mu", "shape", "lambda_im_next", "norm_ratio", "median_ratio", "amplitude", "from_k"]
 # (matrix, its two grids, its planted matrix): "c*" is (4 M_c - M_c/2) / 3, entry by entry
 LEVELS = (("deflated", (4096, 8192), "planted"), ("extrapolated", ("4096*", "8192*"), "planted*"))
 ORDER_BAND = (3.0, 5.0)  # |M4096 - M2048| / |M8192 - M4096|; second order gives 4
@@ -1806,6 +1809,100 @@ def spectrum_rows(np, folder, gauges, solution):
     return rows
 
 
+def mode_shape():
+    """mode --dir=RUNS --mu=RE[,IM] --out=m1.npz [--level=8192*] [--degree=8] [--weight=x6]: the pass matrix's eigenvector
+    with the eigenvalue nearest mu, as a shape file for evolve --shape, of unit rms over x <= 1. A complex pair gives the
+    real part as --out and the imaginary part beside it (..._im.npz), with one common scale"""
+    import numpy as np
+    level, N, weight = opt("level", "8192*"), int(opt("degree", "8")), opt("weight", "x6")
+    want = complex(*(float(v) for v in opt("mu").split(",")))
+    V, W = level_images(np, opt("dir"), level)
+    x = np.arange(N_X1 + 1) / N_X1
+    e, _, c = pass_matrix(np, V, W, N, np.sqrt(WEIGHTS[weight](x)))
+    i = int(np.argmin(np.abs(-e - want)))
+    keys = [(fam, k) for fam in "qr" for k in range(N + 1)]
+    B = np.array([V[k].ravel() for k in keys]).T
+    vec = c[:, i] * np.exp(-1j * np.angle(c[np.argmax(np.abs(c[:, i])), i]))
+    vec = vec / np.sqrt(np.mean(np.abs(B @ vec) ** 2))
+    parts = [(opt("out"), vec.real)]
+    if abs(e[i].imag) > 1e-9:
+        parts.append((opt("out").replace(".npz", "_im.npz"), vec.imag))
+    top = max(k for _, k in V)
+    for path, part in parts:
+        q, r = np.zeros(top + 1), np.zeros(top + 1)
+        q[:N + 1], r[:N + 1] = part[:N + 1], part[N + 1:]
+        np.savez(path, meta=json.dumps(dict(x_max=BASIS_X, cut=list(POWER_CUT))), q=q, r=r)
+    print(json.dumps(dict(level=level, degree=N, weight=weight, mu=[float(-e[i].real), float(-e[i].imag)],
+                          files=[os.path.basename(p_) for p_, _ in parts])))
+    return 0
+
+
+def full_growth(np, control, runs, k):
+    """the pass map of a mode (one run) or of a pair (its two runs) from sample k to k + 8: the matrix A with d_(k+8) =
+    d_k A, d the run less its control in (p, m), the symmetry directions taken out, x inside the ray at k + 8. Returns
+    A's eigenvalues and the part of d_(k+8) that A leaves"""
+    xc = reach(control["meta"], k + 8)
+    J = int(xc * N_X1) + 1
+    cols = []
+    for at in (k, k + 8):
+        d = []
+        for run in runs:
+            v = fields(np, (run["samples"][at] - control["samples"][at])[:2]) / run["meta"]["eps"]
+            if MUTATE != "noproj":
+                v = projected(np, v, control["exact"][at], xc)
+            d.append(v[:, :J].ravel())
+        cols.append(np.array(d).T)
+    A = np.linalg.lstsq(cols[0], cols[1], rcond=None)[0]
+    off = float(np.linalg.norm(cols[0] @ A - cols[1]) / np.linalg.norm(cols[1]))
+    return np.linalg.eigvals(A), off
+
+
+def full_rows(np, folder, solution):
+    """step 3b: from full_<cells>.npz (the control to one period) and full_<mode>_<amplitude>_<cells>.npz (a mode added;
+    <mode>_im beside it for a pair), the growth over each half period"""
+    rows = []
+    for cells in SPECTRUM_CELLS:
+        path = os.path.join(folder, f"full_{cells}.npz")
+        if not os.path.exists(path):
+            continue
+        control = load_run(np, path)
+        found = sorted(f for f in os.listdir(folder) if re.fullmatch(rf"full_m\d+_[0-9e-]+_{cells}\.npz", f))
+        for name in found:
+            mode, amp = name.split("_")[1:3]
+            runs = [load_run(np, os.path.join(folder, name))]
+            twin = os.path.join(folder, f"full_{mode}im_{amp}_{cells}.npz")
+            if os.path.exists(twin):
+                runs.append(load_run(np, twin))
+            for k in (0, 8):
+                e, off = full_growth(np, control, runs, k)
+                for mu in e:
+                    rows.append(spectrum_row(np, solution, "full run", cells, complex(mu), control["meta"]["delta"],
+                                             mark=mode, amplitude=amp, from_k=k, residual=f"{off:.2e}",
+                                             status=runs[0]["meta"]["status"]))
+    return rows
+
+
+def full_bars(rows, bad):
+    """step 3b's runs: the growth over the second half period is that of a mode of the table within 10%, and the two
+    amplitudes agree to 1%. --mutate=noproj keeps the symmetry directions, --mutate=sign compares with -mu"""
+    full = [r for r in rows if r["matrix"] == "full run" and r["from_k"] == "8"]
+    for r in full:
+        mu = complex(float(r["mu_re"]), float(r["mu_im"])) * (-1 if MUTATE == "sign" else 1)
+        table_ = [complex(float(t["mu_re"]), float(t["mu_im"])) for t in rows
+                  if t["solution"] == r["solution"] and t["matrix"] in ("deflated", "extrapolated") and t["mark"] == "mode"]
+        near = min((abs(mu - t) / abs(t) for t in table_), default=math.inf)
+        twin = [complex(float(t["mu_re"]), float(t["mu_im"])) for t in full
+                if (t["solution"], t["mark"], t["cells"]) == (r["solution"], r["mark"], r["cells"])
+                and t["amplitude"] != r["amplitude"]]
+        apart = min((abs(mu - t * (-1 if MUTATE == "sign" else 1)) / abs(mu) for t in twin), default=math.inf)
+        print(f"full run {r['mark']} {r['amplitude']} {r['cells']} cells: mu {mu.real:.3f}{mu.imag:+.3f}j, from the table's "
+              f"{near:.1%}, from the other amplitude {apart:.2%}, residual {r['residual']}")
+        if not near <= STABLE:
+            bad(f"full run {r['mark']} {r['amplitude']} {r['cells']}: no mode of the table within 10%")
+        if not apart <= TOL:
+            bad(f"full run {r['mark']} {r['amplitude']} {r['cells']}: the two amplitudes differ by {apart:.2%}")
+
+
 def control_rows(np, folder, solution):
     """one row per control run in_<cells>.npz of the folder: the distance from the state at Delta/4, /2, 3/4 and one echo"""
     rows = []
@@ -1835,6 +1932,7 @@ def spectrum():
         if folder:
             rows += control_rows(np, folder, solution)
             rows += spectrum_rows(np, folder, opt(f"gauge{solution}", folder), solution)
+            rows += full_rows(np, folder, solution)
     text = [{k: str(r.get(k, "")) for k in SPECTRUM_COLS} for r in rows]
     for matrix, grids, _ in LEVELS:
         for r, label in zip(rows, classify(text, SPECTRUM_N, SPECTRUM_W, matrix, grids=grids)[2]):
@@ -2041,6 +2139,7 @@ def spectrum_bars(bad):
                     bad(f"solution 1, {matrix}: {len(modes)} modes, not one")
                 elif not abs(modes[0] / mode - 1) <= 0.02:
                     bad(f"solution 1, {matrix}: the mode {modes[0].real:.3f} is not within 2% of {mode:.3f}")
+    full_bars(rows, bad)
     for solution in sorted({r["solution"] for r in rows}):
         sym = {(r["mark"], r["cells"]): float(r["lambda_re"]) for r in rows
                if r["solution"] == solution and r["matrix"] == "symmetry"}
@@ -2260,7 +2359,7 @@ def check():
 
 if __name__ == "__main__":
     MUTATE = opt("mutate", "")
-    COMMANDS = dict(series=series_solve, spectrum=spectrum, gauge=gauge, next=power_step, basis=basis, eig=eig, shape=shape, planted=planted, data=data, ray=ray, evolve=evolve, constraints=constraints, oldpath=oldpath, table=table,
+    COMMANDS = dict(series=series_solve, spectrum=spectrum, gauge=gauge, mode=mode_shape, next=power_step, basis=basis, eig=eig, shape=shape, planted=planted, data=data, ray=ray, evolve=evolve, constraints=constraints, oldpath=oldpath, table=table,
                     check=check)
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
         print(__doc__)
