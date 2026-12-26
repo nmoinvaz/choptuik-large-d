@@ -102,7 +102,7 @@ one planted junk point placed at its 10⁻¹⁵ threshold in the other two. That
 These limits are the Δ∞ quoted in [The formula](../README.md#the-formula) and [Values](../README.md#values).
 
 **The limit from the full solves.** Full solves of the whole system at one D each (kind direct in
-[`hp/data/delta_all.csv`](../hp/data/delta_all.csv)) reach from D = 74 to 5×10⁴.
+[`hp/data/delta_all.csv`](../hp/data/delta_all.csv)) reach from D = 74 to 10⁵.
 [`hp/ladder_fit.py`](../hp/ladder_fit.py) fits those from D = 250 up by a rule fixed on planted truths before any real
 point was fitted: polynomials in 1/D, 1/(D − 1) and 1/(D − 2), the degree and the lowest point chosen by nested tests,
 and the value the median of up to 12 candidate fits. On the 20 solves from D = 250 to 8000, if Δ is analytic in 1/D

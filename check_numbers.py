@@ -4353,10 +4353,10 @@ def full_solves():
     e20 = [float(rows[d]["err"]) for d in d20]
     R = "README.md"
     DI, BASE = "1.643893745125357513722869", "1.6438937451"
-    t_dinf = [(R, "Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, inside that bar."),
+    t_dinf = [("notes/DINF_FITS.md", "The\n  value lies inside the bar of the D ≤ 67.77 fits."),
               (R, "Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, from 20 full solves, D = 250–8000"),
               (R, "| ∞, full solves | 1.643893745125357513722869 ± 5.9×10⁻²⁴ |"),
-              (R, "\\Delta_\\infty = 1.643893745125357513722869 \\pm 5.9\\times10^{-24} \\qquad")]
+              ("notes/DINF_FITS.md", "\\Delta_\\infty = 1.643893745125357513722869 \\pm 5.9\\times10^{-24} \\qquad")]
     t_F = [(R, "times a factor of 2.7 calibrated on planted truths"), ("notes/DINF_FITS.md", "F = 2.7 calibrated on planted truths")]
     t_22 = [("notes/DINF_FITS.md", "give the same 25 digits, with a bar of 1.9×10⁻²⁴ (F = 3.21,")]
     t_loo = [("notes/DINF_FITS.md", "+0.44 at D = 10⁴ and −0.35 at 2×10⁴")]
@@ -5315,27 +5315,29 @@ def all_harmonics_proof(half_width=None):
 
 @check
 def readme_high_D(shift=0):
-    """README's table of full solves from D = 100 to 100,000: Delta and gamma to 18 decimals and the error, against
-    hp/data/delta_all.csv and gamma_all.csv. --selftest reruns it with every Delta moved by 2e-18"""
+    """README's two tables of full solves from D = 100 to 100,000: Delta to 18 decimals with its error, and gamma to 18
+    decimals, against hp/data/delta_all.csv and gamma_all.csv. --selftest reruns it with every Delta moved by 2e-18"""
     import csv
     import re
     from decimal import Decimal as Dc
     text = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
-    table = text.split("| D | Δ | error of Δ | γ |\n|---|---|---|---|\n")[1].split("\n\n")[0].split("\n")
+    part = lambda head: text.split(head + "\n|---|---|\n")[1].split("\n\n")[0].split("\n")  # noqa: E731
+    table, gammas = part("| D | Δ (error) |"), part("| D | γ |")
     rows = lambda f: {float(r["D"]): r for r in csv.DictReader(open(os.path.join(ROOT, "hp", "data", f)))}  # noqa: E731
     delta, gamma, q18, out = rows("delta_all.csv"), rows("gamma_all.csv"), Dc("1e-18"), []
     plain = str.maketrans("⁻⁰¹²³⁴⁵⁶⁷⁸⁹", "-0123456789")
     for line in table:
-        D, d, e, g = (c.strip() for c in line.strip("|").split("|"))
+        D, d, e = re.fullmatch(r"\| (\S+) \| (\S+) \((\S+)\) \|", line).groups()
         r, at, base = delta[float(D.replace(",", ""))], [("README.md", line)], Dc(d[:12])
         out.append((f"Delta({D}) past its tenth decimal", float(Dc(r["Delta"]).quantize(q18) + Dc(shift) * q18 - base),
                     float(Dc(d) - base), 1e-18, at))
         m, x = re.fullmatch(r"([0-9.]+)×10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)", e).groups(); x = int(x.translate(plain))
         out.append((f"its error at D = {D}", float(r["err"]), float(f"{m}e{x}"), 0.1 * 10.0**x, at))
-        if g:
-            base = Dc(g[:12])
-            out.append((f"gamma({D}) past its tenth decimal", float(Dc(gamma[float(D.replace(",", ""))]["gamma"]).quantize(q18) - base),
-                        float(Dc(g) - base), 1e-18, at))
+    for line in gammas:
+        D, g = (c.strip() for c in line.strip("|").split("|"))
+        base = Dc(g[:12])
+        out.append((f"gamma({D}) past its tenth decimal", float(Dc(gamma[float(D.replace(",", ""))]["gamma"]).quantize(q18) - base),
+                    float(Dc(g) - base), 1e-18, [("README.md", line)]))
     out.append(("rows of the table", len(table), 14, 1, []))
     return out
 

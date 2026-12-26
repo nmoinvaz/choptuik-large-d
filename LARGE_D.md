@@ -4,11 +4,21 @@ The theory behind the results at large D. The [README](README.md#what-is-proved-
 status.
 
 
-The double-double points fix Δ∞ numerically ([above](README.md#is-the-period-analytic-in-1d)). This section asks where
-the number comes from in the equations. The answer so far is that **the period is not determined at any finite order of
-the 1/D expansion of the field equations**. That holds within the natural ansatz of Proposition 1, integer powers of 1/n
-with the measured scalings. So the period is selected by effects smaller than every power of 1/D. Finding that selection
-rule is open, and the last part of the section lists what is known about it.
+If Δ is analytic in 1/D at D = ∞, the double-double points to D = 67.77 give
+([README](README.md#is-the-period-analytic-in-1d))
+
+```math
+\Delta_\infty = 1.6438937454 \pm 0.0000000030,
+\qquad
+\omega_\infty = \frac{2\pi}{\Delta_\infty} = 3.822135904 \pm 0.000000007
+\qquad
+\text{(estimator ranges, not bounds)} .
+```
+
+This section asks where the number comes from in the equations. The answer so far is that **the period is not determined
+at any finite order of the 1/D expansion of the field equations**. That holds within the natural ansatz of Proposition
+1, integer powers of 1/n with the measured scalings. So the period is selected by effects smaller than every power of
+1/D. Finding that selection rule is open, and the last part of the section lists what is known about it.
 
 The results, in order:
 

@@ -1,126 +1,97 @@
 # choptuik-large-d
 
-Critical collapse in D dimensions: the echo period and critical exponent, from numerics toward first principles.
+Computed values and proofs for critical gravitational collapse of a scalar field in D spacetime dimensions.
 
-**Papers** (PDF drafts, not reviewed outside this project):
+A scalar field tuned to the threshold of black-hole formation approaches Choptuik's critical solution[^1]. That solution
+repeats itself on ever smaller scales, each echo smaller than the last by a factor e^Δ. Just above the threshold the
+black hole's size scales like (p − p*)^γ in the tuning parameter p. The echo period Δ and the critical exponent γ are
+the same for all initial data and depend on D.
 
-- [*Critical collapse from three to infinite dimensions*](paper/physics/dss_physics.pdf) (physics): the computed Δ(D)
-  and γ(D), the further echoing solutions, and why one form of the equations fails at large D.
-- [*The echoing critical solution in every dimension D ≥ 200*](paper/math/dss_math.pdf) (mathematics): the
-  computer-assisted proof, the one growing mode, and a second solution at D = ∞.
-- [*Infinitely many smooth self-similar solutions of the Einstein–scalar equations in every dimension
-  D ≥ 4*](paper/echofree/echofree.pdf) (mathematics): the solutions without an echo, also at every real D > 3.
-
-A collapsing scalar field tuned to the threshold of black-hole formation approaches Choptuik's critical solution, which
-repeats itself on ever smaller scales. Each echo is a copy of the last, shrunk by a factor e^Δ, and just above the
-threshold the black hole's size scales like (p − p*)^γ in the tuning parameter p. This repository computes the echo
-period Δ and the critical exponent γ as functions of the spacetime dimension D, Δ from D = 3.0000056 to 10⁵. It
-proves, with computer assistance, that the echoing solution exists in every dimension D ≥ 200 and that Δ tends to a
-finite limit, Δ∞ = 1.643893745125357514 ± 8.7×10⁻¹⁹ (a rigorous enclosure). It also explains why γ → 1/2.
-
-`./reproduce.sh` reruns the headline numbers ([REPRODUCE.md](REPRODUCE.md)). [FINDINGS.md](FINDINGS.md) lists every
-finding in one line. The companion files:
-
-- [METHODS.md](METHODS.md): the solvers, how the points are computed, the kinds of rows in the data and the solver's
-  checks.
-- [LARGE_D.md](LARGE_D.md): the large-D theory: the 1/D expansion, Propositions 1–5, the inner problem and other matter
-  at large D.
-- [GAMMA.md](GAMMA.md): why γ∞ = 1/2.
-- [SELECTION.md](SELECTION.md): the selection rule, a conjecture on why Δ∞ has its value, and what is proved of it.
-  [PROOF.md](PROOF.md) is the roadmap for its proof, with its parts in [proof/](proof/).
-- [REPRODUCE.md](REPRODUCE.md), [SOFTWARE.md](SOFTWARE.md), [SETUP.md](SETUP.md): reproduction, the Rust kernel, the raw
-  data and the setup.
-- [AGENTS.md](AGENTS.md): conventions for the AI sessions that run computations here.
-
-## Main results
-
-Status words as in [AGENTS.md](AGENTS.md): *proved* (by hand), *checked symbolically* (sympy), *certified*
-(computer-assisted, the trusted code named), *conditional* (the hypothesis named), *conjecture*, *numerical evidence*.
-Each ± says what kind of bar it is, and the second table gives the details.
-
-| Result | Value | Status | Where |
-|---|---|---|---|
-| The echoing solution exists | for every real D ≥ 200 and at D = ∞; its period tends to Δ∞ = 1.643893745125357514 ± 8.7×10⁻¹⁹ (a rigorous enclosure) | certified | [What is proved](#what-is-proved-and-how) |
-| It has one growing mode | exactly one growing spherical mode for every real D ≥ 772 and at D = ∞ | certified | [What is proved](#what-is-proved-and-how) |
-| Δ(D) computed | 1199 double-double points, D = 8.25–67.77; 195 full solves, D = 74–10⁵ | numerical evidence | [Values](#values) |
-| Δ(D) at low D | points below D = 4 to 3.044, to 3.0088 in a tilted chart, and to 3.00001 in Reiterer and Trubowitz's variables | numerical evidence | [Below D = 4](#below-d--4-and-the-limit-d--3) |
-| γ(D) computed | 67 values at D 8.25–61, 21 at D 250–32,000 | numerical evidence | [Values](#values) |
-| Formula, D ≥ 4 | a rational function of 1/(D − 2), 11 constants for Δ and 9 for γ | numerical evidence (a fit) | [The formula](#the-formula) |
-| Series, all computed D | 57 Chebyshev coefficients for Δ, D = 3.02–5×10⁴ | numerical evidence (a fit) | [The formula](#the-formula) |
-| Limit of Δ, full solves | Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, from 20 full solves, D = 250–8000 (a scaled spread of fits) | conditional on Δ analytic in 1/D | [The limit D → ∞](#the-limit-d--) |
-| Limit of Δ, D ≤ 67.77 | Δ∞ = 1.6438937454 ± 3.0×10⁻⁹ (a spread of fits) | conditional on Δ analytic in 1/D | [The limit D → ∞](#the-limit-d--) |
-| Limit of γ | γ∞ = 1/2 to about 3×10⁻²⁴ | numerical evidence | [GAMMA.md](GAMMA.md) |
-| The 1/D expansion | fixes no period (Proposition 1) | proved | [Large D](LARGE_D.md#large-d-what-the-1d-expansion-can-and-cannot-see) |
-| Why Δ has its value | the selection rule: only certain periods give a smooth solution at D = ∞ | conjecture; certified for a model with one harmonic | [SELECTION.md](SELECTION.md) |
-| Proofs in Lean 4 | 99 of the 105 formal results | proved in Lean | [In Lean](#what-is-proved-and-how) |
-| Δ near D = 4 | agrees with the published values at D = 4; largest at D = 3.755725 | numerical evidence | [Published work](#relation-to-published-work) |
-| Other echoing solutions | ten more, solutions 2 to 11, each for every D from 56 up and most of them far below | numerical evidence | [More than one solution](#more-than-one-solution) |
-| Growing modes of solution n | 2n − 1 at D = ∞, for n = 1 to 10 | certified for n = 1 and 2; else numerical evidence | [More than one solution](#more-than-one-solution) |
-| Solutions without an echo | infinitely many at every real D > 3; one formula for their drift rates in every D | computer-assisted proof; the formula is numerical evidence | [Without an echo](#solutions-without-an-echo) |
-| The limit D → 3 | Δ has a minimum near D = 3.0011 and rises below it; whether it has a limit at D = 3 | the minimum numerical evidence; the limit open | [Below D = 4](#below-d--4-and-the-limit-d--3) |
-| The echo's shape | a single harmonic from D ≈ 45 up, a pulse near D = 3 | numerical evidence | [The echo](#the-echo) |
-
-What each error bar is, and what limits each result:
-
-| Result | Error bar and limits |
-|---|---|
-| The echoing solution exists | a rigorous enclosure; other solutions far from this one are not excluded, and the region far outside the light cone is not treated |
-| It has one growing mode | spherical modes only |
-| Δ(D) computed | the size of the resolution and freezing checks near each D; for the full solves an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them |
-| Δ(D) at low D | below D = 8.25, the change from the next resolution, per point |
-| Formula, D ≥ 4 | an empirical fit; the bar is its misfit on points it never saw |
-| Series, all computed D | an empirical fit in a variable of the plane cut along [−16.2, 3]; the bar is its leave-one-out misses, and it failed its registered error-bar test |
-| Limit of Δ, full solves | the spread of up to 12 candidate fits times a factor of 2.7 calibrated on planted truths; an estimator, not a bound |
-| Limit of Δ, D ≤ 67.77 | the spread of 48 fit choices, corrected by a planted-truth test; an estimator range, not a bound |
-| Limit of γ | a spread of fits; [Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact) explains the value: the growth rate at D = ∞ is exactly 2 |
-| Δ near D = 4 | the published uncertainty at D = 4; a spread of fits for the maximum |
-| The limit D → 3 | no law we tried follows the points down to D = 3.0000056 ([notes/LOW_D_LIMIT.md](notes/LOW_D_LIMIT.md)); a turn below that is not excluded |
-| The echo's shape | the single harmonic holds 99.2–99.4% of the power |
-
-### What is proved, and how
-
-The two main proofs and the propositions beside them, with their status in the words above. The second table says how
-each is established, what it assumes and who has checked it. [SELECTION.md](SELECTION.md#what-is-proved-and-how) has the
-same two tables for the selection rule, with Propositions 2–4.
-
-| Result | What it says | Status | Where |
-|---|---|---|---|
-| The echoing solution exists | for every real D ≥ 200 and at D = ∞ the equations have exactly one solution in an explicit small ball, regular at the center and analytic across the past light cone; these solutions form one curve, continuous in 1/(D − 2), and Δ∞ = 1.643893745125357514 ± 8.7×10⁻¹⁹ (a rigorous enclosure) | certified | [the math paper](paper/math/dss_math.pdf), [proof/A_all.md](proof/A_all.md) |
-| It has one growing mode | for every real D ≥ 772 and at D = ∞ exactly one spherical mode that is smooth across the past light cone grows on that solution, apart from the shift of time; its rate λ is exactly 2 at D = ∞ and tends to 2 | certified | [the math paper](paper/math/dss_math.pdf), [proof/A_all_modes_box.md](proof/A_all_modes_box.md) |
-| Proposition 1 | the 1/n expansion of the self-similar equations can be carried to all orders for any profile F and any ω, so no order fixes the period | proved; checked symbolically | [Proposition 1](LARGE_D.md#proposition-1-the-1n-expansion-never-fixes-the-period) |
-| Exact inner modes | the inner growth rates λ = 0 (θ shift) and λ = 1 (time shift) are exact | proved | [PROOF.md](PROOF.md) 2 |
-| Proposition 5 | the inner problem is an autonomous nonlinear heat equation in s = r²/(2n), and its r² shift is an exact λ = 2 mode | proved; checked symbolically | [Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact) |
-| γ∞ = 1/2 | the critical exponent's limit, from γ = 1/λ | certified that 1/λ tends to 1/2; γ = 1/λ is the standard scaling argument[^2] | [Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact) |
-
-How each was established and checked:
-
-| Result | How, and what it assumes | Reviews |
-|---|---|---|
-| The echoing solution exists | a contraction in a space of power series with every harmonic, in ball arithmetic. No condition on the period. Trusts python-flint, FLINT and the error bound of float64 matrix products. Code: [`nk_box.py`](solver/inner_conv/nk_box.py), [`nk_cert.py`](solver/inner_conv/nk_cert.py) | [proof/A_all_box_review.md](proof/A_all_box_review.md), [proof/A_all_finite_review.md](proof/A_all_finite_review.md), [proof/A_all_box4_review.md](proof/A_all_box4_review.md); a second program ([proof/A_all_box_second.md](proof/A_all_box_second.md)), reviewed too |
-| It has one growing mode | a certified count of the zeros of 1 − K(λ) at D = ∞ and two lines no mode crosses down to D = 772; an energy estimate covers the modes that are only smooth. Trusts the same. Code: [`mode_cert.py`](solver/inner_conv/mode_cert.py), [`mode_box.py`](solver/inner_conv/mode_box.py) | [proof/A_all_modes_review.md](proof/A_all_modes_review.md), [proof/A_all_modes_box_review.md](proof/A_all_modes_box_review.md), [proof/A_all_modes_box2_review.md](proof/A_all_modes_box2_review.md), [proof/A_all_modes_box3_review.md](proof/A_all_modes_box3_review.md), [proof/A_all_modes_energy_review.md](proof/A_all_modes_energy_review.md); one program |
-| Proposition 1 | parity induction on the formal series. Code: [`largeD_expand.py`](solver/largeD_expand.py), [`largeD_formal_check.py`](solver/largeD_formal_check.py) | — |
-| Exact inner modes | symmetries | — |
-| Proposition 5 | symmetry, explicit series, Borel sums that commute with the generator. Code: [`heat_form.py`](solver/inner_pert/heat_form.py), [`expand_pert.py`](solver/inner_pert/expand_pert.py), [`rw_map.py`](solver/inner_pert/rw_map.py) | — |
-| γ∞ = 1/2 | Proposition 5 and the count of growing modes. Assumes γ = 1/λ and that only spherical modes matter | as the row above on the growing mode |
-
-In Lean: 99 of the 105 results that [proof/FORMAL.md](proof/FORMAL.md) §3 lists are also proved in Lean 4 with
-Mathlib ([lean/](lean/)), using only Lean's three standard axioms. Each row there names what its proof takes as given.
-They include Propositions 1–4 and Proposition 5's heat form and λ = 2 mode. Parts of rows 15, 16, 26 and 81 are not
-proved there. [SELECTION.md](SELECTION.md#what-is-proved-and-how) says what is proved there of the selection rule. One
-theorem can be read with nothing but Mathlib: [`MainEchoFree.lean`](lean/DSS/MainEchoFree.lean), on echo-free solutions
-for 3 < D < 6.
-
----
-
-## Results
-
-Each result gives its number, the kind of its error bar, its status in the words above, and where the detail is.
+- **The echoing solution exists** for every real D ≥ 200 and at D = ∞ (certified, computer-assisted).
+- **Δ tends to a finite limit**, Δ∞ = 1.643893745125357514 ± 8.7×10⁻¹⁹ (a rigorous enclosure).
+- **γ tends to 1/2**, from an exact growth rate at D = ∞ and the standard relation γ = 1/λ[^2].
+- **Δ is solved from D = 3.0000056 to 10⁵**, and one fitted formula gives Δ and γ from D = 4 up (numerical evidence).
+- **There are more echoing solutions.** Ten more are solved, each at every D from 56 up (numerical evidence).
+- **There are smooth solutions without an echo**, infinitely many at every real D > 3 (computer-assisted proof).
 
 ![Echo period Δ(D) and critical exponent γ(D) with one rational formula for all D ≥ 4, and the double-double points from D = 3.045 to 73.3](solver/delta.svg)
 
-The echo period Δ(D) and the critical exponent γ(D) at every computed D, with the rational formula as dashed curves.
-What the symbols and the shading are: [METHODS.md](METHODS.md#the-points-of-the-first-figure). Regenerate with
-`cd solver/data && python3 ../plot_delta.py --raw ../../../choptuik-large-d-raw`.
+The echo period and the critical exponent by dimension, with one formula as dashed curves
+([symbols and shading](METHODS.md#the-points-of-the-first-figure)).
+
+**Papers** (PDF drafts, not reviewed outside this project):
+
+- [*Critical collapse from three to infinite dimensions*](paper/physics/dss_physics.pdf) (physics): the computed values
+  and the further solutions.
+- [*The echoing critical solution in every dimension D ≥ 200*](paper/math/dss_math.pdf) (mathematics): the
+  computer-assisted proof.
+- [*Infinitely many smooth self-similar solutions of the Einstein–scalar equations in every dimension
+  D ≥ 4*](paper/echofree/echofree.pdf) (mathematics): the solutions without an echo.
+
+## Results
+<a id="main-results"></a>
+
+Status words: *proved* (by hand), *checked symbolically* (sympy), *certified* (computer-assisted, the trusted code
+named), *conditional* (the hypothesis named), *conjecture* and *numerical evidence*. Each ± says what kind of error bar
+it is.
+
+| Result | Value | Status |
+|---|---|---|
+| [The echoing solution exists](#what-is-proved-and-how) | for every real D ≥ 200 and at D = ∞ | certified |
+| [It has one growing mode](#what-is-proved-and-how) | for every real D ≥ 772 and at D = ∞ | certified |
+| [Limit of Δ](#the-limit-d--) | finite, enclosed to 18 decimals | certified |
+| [Limit of Δ from the points](#the-limit-d--) | 1.6438937454 ± 3.0×10⁻⁹ (a spread of fits, D ≤ 67.77) | conditional on Δ analytic in 1/D |
+| [Limit of γ](#the-critical-exponent) | 1/2 | certified for 1/λ; γ = 1/λ is the standard scaling argument[^2] |
+| [Δ(D)](#values) | solved from D = 3.0000056 to 10⁵ | numerical evidence |
+| [γ(D)](#the-critical-exponent) | solved at D = 4 to 61 and 250 to 32,000 | numerical evidence |
+| [One formula](#the-formula) | a ratio of polynomials in 1/(D − 2), D ≥ 4 | numerical evidence (a fit) |
+| [Toward D = 3](#below-d--4-and-the-limit-d--3) | Δ has a minimum near D = 3.0011 and rises below it | numerical evidence; the limit is open |
+| [Further echoing solutions](#further-echoing-solutions) | ten more, each at every D from 56 up | numerical evidence |
+| [Growing modes of solution n](#further-echoing-solutions) | 2n − 1 at D = ∞, for n = 1 to 10 | certified for n = 1 and 2; else numerical evidence |
+| [Solutions without an echo](#solutions-without-an-echo) | infinitely many at every real D > 3 | computer-assisted proof |
+| [Their drift rates](#solutions-without-an-echo) | one formula for every D | numerical evidence |
+| [Why Δ∞ has its value](SELECTION.md) | the selection rule | conjecture; certified for a model with one harmonic |
+
+## What is proved, and how
+
+| Result | What it says | Status |
+|---|---|---|
+| The echoing solution exists | for every real D ≥ 200 and at D = ∞, exactly one in an explicit small ball ([proof](proof/A_all.md)) | certified |
+| It has one growing mode | exactly one growing spherical mode for every real D ≥ 772 and at D = ∞ ([proof](proof/A_all_modes_box.md)) | certified |
+| Proposition 1 | no order of the 1/D expansion fixes the period ([proof](LARGE_D.md#proposition-1-the-1n-expansion-never-fixes-the-period)) | proved; checked symbolically |
+| Exact inner modes | the growth rates 0 and 1 at D = ∞, from the shifts of phase and time, are exact ([PROOF.md](PROOF.md) 2) | proved |
+| Proposition 5 | at D = ∞ the inner problem is a nonlinear heat equation, and a shift of r² is an exact mode with λ = 2 ([proof](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact)) | proved; checked symbolically |
+| γ∞ = 1/2 | the critical exponent's limit, from γ = 1/λ | certified that 1/λ tends to 1/2; γ = 1/λ is the standard scaling argument[^2] |
+
+The solution is regular at the center and analytic across the past light cone. The solutions of all D ≥ 200 form one
+curve, continuous in 1/(D − 2). The growing mode is counted among modes that are smooth across the past light cone,
+apart from the shift of time. Its rate λ is exactly 2 at D = ∞ and tends to 2.
+
+Not covered: other solutions far from this one, the region far outside the light cone, and modes that are not spherical.
+
+How each result was established, and who checked it:
+
+| Result | How, and what it assumes | Reviews |
+|---|---|---|
+| The echoing solution exists | a contraction in a space of power series with every harmonic, in ball arithmetic; no condition on the period | [box](proof/A_all_box_review.md), [finite D](proof/A_all_finite_review.md), [D from 200](proof/A_all_box4_review.md); a [second program](proof/A_all_box_second.md), reviewed too |
+| It has one growing mode | a certified count at D = ∞, two lines that no mode crosses down to D = 772, and an energy estimate for modes that are only smooth | [D = ∞](proof/A_all_modes_review.md), boxes [1](proof/A_all_modes_box_review.md), [2](proof/A_all_modes_box2_review.md) and [3](proof/A_all_modes_box3_review.md), [energy](proof/A_all_modes_energy_review.md); one program |
+| Proposition 1 | parity induction on the formal series | — |
+| Exact inner modes | symmetries | — |
+| Proposition 5 | symmetry, explicit series, Borel sums that commute with the generator | — |
+| γ∞ = 1/2 | Proposition 5 and the count of growing modes; assumes γ = 1/λ and that only spherical modes matter | as for the growing mode |
+
+The two certificates trust python-flint, FLINT and the error bound of float64 matrix products. Their code is
+[`nk_box.py`](solver/inner_conv/nk_box.py) and [`nk_cert.py`](solver/inner_conv/nk_cert.py) for the solution, and
+[`mode_cert.py`](solver/inner_conv/mode_cert.py) and [`mode_box.py`](solver/inner_conv/mode_box.py) for the modes.
+[SELECTION.md](SELECTION.md#what-is-proved-and-how) has the same two tables for the selection rule, with Propositions
+2–4.
+
+In Lean 4 with Mathlib, 99 of the 105 formal results listed in [proof/FORMAL.md](proof/FORMAL.md) §3 are proved too
+([lean/](lean/)), using only Lean's three standard axioms. They include Propositions 1–4 and Proposition 5's heat form
+and λ = 2 mode. One theorem can be read with nothing but Mathlib:
+[`MainEchoFree.lean`](lean/DSS/MainEchoFree.lean), on echo-free solutions for 3 < D < 6.
+
+## The critical solution
 
 ### Values
 
@@ -128,81 +99,36 @@ What the symbols and the shading are: [METHODS.md](METHODS.md#the-points-of-the-
 |---|---|---|
 | 4 | 3.445452402 | 0.37396072 |
 | 5 | 3.2217019446 | 0.413126936 |
-| 6 | 3.009483220493 | 0.430079481 |
-| 7 | 2.84275320647 | 0.439991242 |
-| 8 | 2.71179005444440 | 0.446716389 |
-| 10 | 2.521078919562 | 0.4555879375 |
-| 12 | 2.389188553641 | 0.4614055891 |
-| 15 | 2.253098407194 | 0.4673655689 |
 | 20 | 2.112080154580 | 0.4737106 |
-| 30 | 1.964957899258 | 0.48079268 |
-| 40 | 1.888568197910 | 0.484776464 |
 | 50 | 1.841659503007 | 0.487364941 |
-| 60 | 1.809889459975 | 0.4891910657 |
-| 70 | 1.78693476494 | 0.490552 |
-| 100 | 1.7450264844 | 0.493134 |
-| 1000 | 1.654240854146 | 0.499250 |
-| ∞ | 1.6438937454 ± 0.0000000030 | 1/2 (free fits: to about 3×10⁻²⁴) |
-| ∞, full solves | 1.643893745125357513722869 ± 5.9×10⁻²⁴ | |
 
-At high D, up to 100,000, every row is a full solve of its own. The error is an estimate, not a bound
-([METHODS.md](METHODS.md#the-kinds-of-rows-in-hpdatadelta_allcsv)), and γ is given where it was solved too:
+[METHODS.md](METHODS.md#the-values-and-where-they-come-from) has the whole table from D = 4 to 1000, with the source and
+the error of each value. From D = 100 up every value below is a full solve of its own. The error in brackets is an
+estimate, not a bound ([how it is made](METHODS.md#the-kinds-of-rows-in-hpdatadelta_allcsv)).
 
-| D | Δ | error of Δ | γ |
-|---|---|---|---|
-| 100 | 1.745026484432823113 | 3.0×10⁻²³ | |
-| 200 | 1.695088752462195687 | 4.9×10⁻²⁰ | |
-| 250 | 1.684955205941560365 | 2.1×10⁻²⁵ | 0.497091748583586883 |
-| 300 | 1.678171015400871496 | 1.7×10⁻²⁵ | 0.497560029999994974 |
-| 519 | 1.663780871388325110 | 9.1×10⁻²⁶ | 0.498568971778188292 |
-| 1,000 | 1.654240854145891716 | 4.7×10⁻²⁶ | 0.499249993987938241 |
-| 2,000 | 1.649074313745289309 | 6.5×10⁻²⁶ | 0.499622985318640944 |
-| 4,000 | 1.646485794200099301 | 6.4×10⁻²⁶ | 0.499810984105300337 |
-| 8,000 | 1.645190212271047261 | 7.0×10⁻²⁶ | 0.499905364200746272 |
-| 10,000 | 1.644930989750304409 | 4.4×10⁻²⁶ | 0.499924270858367995 |
-| 20,000 | 1.644412438391850588 | 1.8×10⁻²⁵ | 0.499962114903925607 |
-| 32,000 | 1.644217945056575517 | 2.5×10⁻²⁵ | 0.499976316999391567 |
-| 50,000 | 1.644101239472611796 | 2.2×10⁻²⁵ | |
-| 100,000 | 1.643997495140069417 | 1.2×10⁻²⁴ | |
+| D | Δ (error) |
+|---|---|
+| 100 | 1.745026484432823113 (3.0×10⁻²³) |
+| 200 | 1.695088752462195687 (4.9×10⁻²⁰) |
+| 250 | 1.684955205941560365 (2.1×10⁻²⁵) |
+| 300 | 1.678171015400871496 (1.7×10⁻²⁵) |
+| 519 | 1.663780871388325110 (9.1×10⁻²⁶) |
+| 1,000 | 1.654240854145891716 (4.7×10⁻²⁶) |
+| 2,000 | 1.649074313745289309 (6.5×10⁻²⁶) |
+| 4,000 | 1.646485794200099301 (6.4×10⁻²⁶) |
+| 8,000 | 1.645190212271047261 (7.0×10⁻²⁶) |
+| 10,000 | 1.644930989750304409 (4.4×10⁻²⁶) |
+| 20,000 | 1.644412438391850588 (1.8×10⁻²⁵) |
+| 32,000 | 1.644217945056575517 (2.5×10⁻²⁵) |
+| 50,000 | 1.644101239472611796 (2.2×10⁻²⁵) |
+| 100,000 | 1.643997495140069417 (1.2×10⁻²⁴) |
 
-Every value of Δ we computed, from D = 3.04315 to 10⁵, is in [`hp/data/delta_all.csv`](hp/data/delta_all.csv), one
-row per D. Each row has Δ in up to four parts (their sum is the value), the kind of computation, an error estimate and
-what that estimate is, a published value at that D where one exists (with our Δ minus it), and the source run and state
-in the [raw data](REPRODUCE.md#raw-data). The tilted-chart rows below D = 3.04315 are in
-[`hp/data/delta_tilted_lowD.csv`](hp/data/delta_tilted_lowD.csv). Every published value, including Ecker, Ecker and
-Grumiller's table to D = 200[^23], is compared with ours in
-[`hp/data/delta_published_compare.csv`](hp/data/delta_published_compare.csv). The published values for the other matter
-models ([other matter](LARGE_D.md#other-matter-at-large-d)) are in
-[`matter/published_values.csv`](matter/published_values.csv), each with a link to its paper, and are compared with ours
-in [`matter/published_compare.csv`](matter/published_compare.csv).
+There are 1199 double-double points, D = 8.25–67.77, and 195 full solves, D = 74–10⁵ (numerical evidence). Two files
+hold the values:
 
-Where the values in the table come from, and what their errors are:
-
-- Δ for D = 10–60 is double-double, interpolated to 10⁻¹⁴ from that file's double-double rows where D is not itself
-  a computed point.
-- Δ and γ for D = 5–8 are double-double, from the run T79 (M = 48, 22 points from D = 8.25 down to 4 in steps of
-  0.25, records `hp/data/lowD_dd_t79.jsonl` and `hp/data/lowD_gamma_t79.jsonl`). The
-  change from M = 48 to 64 is 8.7×10⁻¹² at D = 5, 3×10⁻¹⁴ at 6 and 10⁻²⁰ at 8. The values at D = 5–7 are now
-  M = 96 values, 5.2×10⁻¹⁴ or less from M = 64's. γ is quoted to 10⁻⁹, its M = 48 value.
-- D = 4 is from the low-D double-double runs (M = 192, [notes/LOW_D.md](notes/LOW_D.md)).
-- γ for D = 10–60 is double-double, a computed point at D = 10, 12 and 15 and interpolated elsewhere, given to the
-  digits the interpolation supports.
-- γ(70), γ(100) and γ(1000) extrapolate the double-double λ = 1/γ with λ∞ = 2 fixed, to within 1.3×10⁻⁶ over fit
-  choices (`cd hp && python3 values_table.py`).
-- Δ(70) and Δ(100) are extrapolations that every model fitting the double-double points agrees on, to 10⁻¹¹ and
-  2×10⁻⁸, the half-integer series included.
-- Δ(1000) is a full solve (kind direct). γ(1000) and D = ∞ assume analyticity in 1/D. The half-integer
-  series differ there by 3×10⁻⁶ and more. The second ∞ row is the full solves' limit
-  ([The limit D → ∞](#the-limit-d--)).
-- Δ for D = 250–400 is the 1/n series fitted to the rows up to D = 245.64 (track C, `hp/track_c.py real`): 1.684955205947
-  ± 8.70×10⁻¹¹ at D = 250, 1.678171015413 ± 1.45×10⁻¹⁰ at 300 and 1.669658064102 ± 2.86×10⁻¹⁰ at 400. Its limit,
-  1.6438937452 ± 2.66×10⁻⁹, lies inside the Δ∞ above. Each bar is a spread over fit choices, calibrated on planted
-  functions. It is not a bound, and it is conditional on Δ being analytic in 1/n below D = 245, up to exponentially
-  small terms ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md), "Track C"). The full solves at D = 250, 300 and 400 lie
-  inside these bars, and the full solves' Δ∞ inside the limit's.
-
-How each kind of row in `delta_all.csv` is computed, and what its error column means, is in
-[METHODS.md](METHODS.md#the-kinds-of-rows-in-hpdatadelta_allcsv).
+- [`hp/data/solutions_all_D.csv`](hp/data/solutions_all_D.csv): every solved point of every echoing solution.
+- [`hp/data/delta_all.csv`](hp/data/delta_all.csv): Δ from D = 3.04315 to 10⁵ to more digits, each with its error, what
+  that error is, and its source.
 
 ### The formula
 
@@ -216,239 +142,156 @@ One rational function of 1/(D − 2) fits Δ and γ at every D ≥ 4 (numerical 
 \varepsilon = \frac{1}{n} = \frac{1}{D-2},
 ```
 
-- Its constants: eleven for Δ and nine for γ, in `solver/data/formula_coefficients.json`, which every script here
-  evaluates (`solver/formula_all.py`). They are fitted on every computed point 4 ≤ D ≤ 30.2.
-- Its error: it reproduces each fitted point within that point's precision, and the double-double points from D = 30.2
-  to 67.77, which it never saw, within 5.8×10⁻⁸ in Δ. That misfit on unseen points is the formula's bar.
-- At D = 4 it gives Δ = 3.4454524 and γ = 0.3739610. As D → ∞, Δ ≈ 1.6439 + 10.37/n and γ ≈ 1/2 − 0.758/n, with
+- Constants: eleven for Δ and nine for γ, fitted on every computed point 4 ≤ D ≤ 30.2, in
+  [`formula_coefficients.json`](solver/data/formula_coefficients.json).
+- Error in Δ: within each fitted point's precision, and within 5.8×10⁻⁸ of the double-double points from D = 30.2 to
+  67.77, which it never saw. That misfit on unseen points is the formula's bar.
+- Error in γ: The rational γ formula is within 1.2×10⁻⁹ of the double-double points for D ≤ 30 and
+  off by 1.0×10⁻⁷ at D = 61.
+- Ends: at D = 4 it gives Δ = 3.4454524 and γ = 0.3739610. As D → ∞, Δ ≈ 1.6439 + 10.37/n and γ ≈ 1/2 − 0.758/n, with
   n = D − 2.
-- The formula, with this start at large D, is from 19 October 2026 (commit 1e7743efd). Ecker, Ecker & Grumiller's paper
-  of 4 November 2026[^23] gives Δ ≈ 1.6439 + 10.37/D from their own points, and the two agree. For γ there are older
-  fits: 0.466(1 − e<sup>−0.408 D</sup>) by Bland et al.[^4] and ½(1 − 1/D) by Emparan and Herzog[^27]. A ratio of
-  polynomials is the form of Padé's approximants[^28].
-- The coefficient table, the misfit by range, the fit's valley and the scatter of the computed γ above D ≈ 36 are in
-  [notes/FORMULA_FORMS.md](notes/FORMULA_FORMS.md#the-rational-formula-coefficients-fit-and-accuracy), with the
-  formula's shorter forms by range and the earlier power series.
+- Date and credits: the formula, with this start at large D, is from 19 October 2026 (commit 1e7743efd). Ecker, Ecker &
+  Grumiller's paper of 4 November 2026[^23] gives Δ ≈ 1.6439 + 10.37/D from their own points, and the two agree.
+- Older fits for γ: 0.466(1 − e<sup>−0.408 D</sup>) by Bland et al.[^4] and ½(1 − 1/D) by Emparan and Herzog[^27]. A
+  ratio of polynomials is the form of Padé's approximants[^28].
 
-One Chebyshev series fits Δ at every computed D, from D = 3.031 to 5×10⁴ (numerical evidence; an empirical fit). It is a
-series in a variable ζ that maps the plane cut along [−16.2, 3] onto a disc, and equivalently a Cauchy integral over
-that cut:
+A second fit, a Chebyshev series for Δ, was made on 1411 values from D = 3.031 to 5×10⁴. It also matches six solves down
+to D = 3.02 that it was not fitted on (numerical evidence; an empirical fit). Its 57 coefficients are in
+[a file](hp/data/formula_cut_refit_ns-18.2_K56_allrows.json).
 
-```math
-\Delta(D) \;=\; \sum_{k=0}^{56} c_k\,T_k(2\zeta - 1) \;=\; \Delta_\infty + \frac{1}{\pi}\int_{-16.2}^{3}\frac{\rho(D')\,dD'}{D' - D}
-```
+- Error: with each of the 118 full solves from D = 74 to 215 left out in turn, it predicts that solve within 1.5×10⁻²³.
+  It failed its registered error-bar test, so take those misses as its error.
+- At D = 3 it fixes nothing. Made with 57 and with 49 terms, the two fits give 1.47 and 1.99 there.
+- Its variable maps a cut plane onto a disc. Ciulli and Fischer and Frazer used such series in 1961[^29].
 
-```math
-\zeta = u - \sqrt{u^2 - 1}, \qquad u = \frac{D + 6.6}{9.6}, \qquad \rho(D') = \mathrm{Im}\,\Delta(D' + i0)
-```
-
-- Its 57 coefficients are in
-  [`hp/data/formula_cut_refit_ns-18.2_K56_allrows.json`](hp/data/formula_cut_refit_ns-18.2_K56_allrows.json)
-  (`hp/formula_cut_refit.py`, #1206). It fits all 1411 points within 1.15 times their errors and gives
-  Δ∞ = 1.6438937451253575137.
-- Its error: with each of the 118 full solves from D = 74 to 215 left out in turn, it predicts that solve within
-  1.5×10⁻²³. Take those leave-one-out misses as its error. The gap between its 49- and 57-term fits understates them,
-  so it failed its registered error-bar test.
-- It does not fix Δ(3): the two fits give 1.47 and 1.99 there. Below D = 3.02 it lies 3.2×10⁻⁵ to 8.9×10⁻⁵ below the
-  solves.
-- Series in a variable that maps a cut plane onto a disc were used by Ciulli and Fischer and by Frazer in 1961[^29].
-- Details: [notes/FORMULA_FORMS.md](notes/FORMULA_FORMS.md#the-57-term-fit-on-the-cut-162-3-1206).
+[notes/FORMULA_FORMS.md](notes/FORMULA_FORMS.md) has both fits in full.
 
 ### The limit D → ∞
 <a id="is-the-period-analytic-in-1d"></a>
 
 Δ has a finite limit, Δ∞ = 1.643893745125357514 ± 8.7×10⁻¹⁹: a rigorous enclosure, certified
-([What is proved, and how](#what-is-proved-and-how)). The computed points agree with it. If Δ is analytic in 1/D at
-D = ∞, the double-double points to D = 67.77 give
+([What is proved, and how](#what-is-proved-and-how)). The computed points give two estimates that agree with it. Both
+assume that Δ is analytic in 1/D, and neither bar is a bound:
 
-```math
-\Delta_\infty = 1.6438937454 \pm 0.0000000030,
-\qquad
-\omega_\infty = \frac{2\pi}{\Delta_\infty} = 3.822135904 \pm 0.000000007,
-\qquad
-\gamma_\infty = \frac{1}{2}
-\qquad
-\text{(estimator ranges, not bounds)} .
-```
+- The double-double points to D = 67.77 give Δ∞ = 1.6438937454 ± 3.0×10⁻⁹, the center of 48 fits less an offset measured
+  on planted truths. The bar is an estimator range.
+- The full solves give Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, from 20 full solves, D = 250–8000. The bar is the
+  spread of up to 12 fits times a factor of 2.7 calibrated on planted truths.
 
-and the full solves of the whole system from D = 250 to 8000 give
+The solves at D = 10⁴ and 2×10⁴, made after the second fit, differ from its prediction by +0.44 and −0.35 times their
+spread. Analyticity in 1/D is numerical evidence, not proven: fitted on D ≤ 45, the 1/D series predicts the points up to
+D = 60.1 to 6×10⁻¹³ ([notes/DINF_FITS.md](notes/DINF_FITS.md#is-the-period-analytic-in-1d)).
 
-```math
-\Delta_\infty = 1.643893745125357513722869 \pm 5.9\times10^{-24} \qquad \text{(an estimator, not a bound)} .
-```
+### The critical exponent
+<a id="unstable-modes"></a>
 
-- From the double-double points: Δ∞ = 1.6438937454 ± 3.0×10⁻⁹ is the centre of the limits of 48 fit choices, less the
-  offset that a planted-truth test measured. The bar is an estimator range, not a bound (numerical evidence,
-  conditional on Δ analytic in 1/D). The fits, the planted test and the bar's limits are in
-  [notes/DINF_FITS.md](notes/DINF_FITS.md#is-the-period-analytic-in-1d).
-- From the full solves: [`hp/ladder_fit.py`](hp/ladder_fit.py) fits the 20 solves from D = 250 to 8000 by a rule fixed
-  on planted truths before any real point was fitted. Set against the double-double value and its bar of 3.0×10⁻⁹,
-  under the same assumption they give Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, inside that bar. Its own bar is
-  the candidates' spread times a factor of 2.7 calibrated on planted truths, an estimator and not a bound. The solves
-  at D = 10⁴ and 2×10⁴, made after the fit, differ from its prediction by +0.44 and −0.35 times their spread
-  ([notes/DINF_FITS.md](notes/DINF_FITS.md#is-the-period-analytic-in-1d),
-  [`hp/data/ladder_fit_real.json`](hp/data/ladder_fit_real.json)).
-- Analyticity in 1/D is numerical evidence, not proven. Fitted on D ≤ 45, the 1/D series predicts the points up to
-  D = 60.1 to 6×10⁻¹³, and series in half-integer powers miss by 20 to 250 times more. One added non-analytic term
-  changes neither the prediction nor the limit. A proof needs the D → ∞ equations, since the period is selected by an
-  effect smaller than every power of 1/D ([Large D](LARGE_D.md#large-d-what-the-1d-expansion-can-and-cannot-see)).
-- Δ → 0, as conjectured[^8], is excluded by the proof. The points show it too: fitted on 10 ≤ D ≤ 45, a power-law
-  approach to 0 misses the points up to D = 61 by 6×10⁻⁸ or more, against 7×10⁻¹³ for the analytic series. A logarithmic
-  approach is disfavoured but not excluded by D ≤ 61 (numerical evidence;
-  [LARGE_D.md](LARGE_D.md#relation-to-ecker-ecker--grumiller)).
+γ is 1/λ, with λ the growth rate of the one growing mode[^2]. It is solved at 67 points, D = 8.25–61, good to about
+10⁻¹² for D = 16–58 (the change from 32 to 48 points in τ), and at 21 points, D = 250–32,000 (numerical evidence):
 
-### The critical exponent and γ∞ = 1/2
+| D | γ |
+|---|---|
+| 250 | 0.497091748583586883 |
+| 300 | 0.497560029999994974 |
+| 519 | 0.498568971778188292 |
+| 1,000 | 0.499249993987938241 |
+| 2,000 | 0.499622985318640944 |
+| 4,000 | 0.499810984105300337 |
+| 8,000 | 0.499905364200746272 |
+| 10,000 | 0.499924270858367995 |
+| 20,000 | 0.499962114903925607 |
+| 32,000 | 0.499976316999391567 |
 
-- γ is computed in double-double at 67 points, D = 8.25–61, as the root of the determinant of the exact growth-mode
-  matrix M(λ), λ = 1/γ (`hp/gamma_dd.py`). The values are good to about 10⁻¹² for D = 16–58, the change from M = 32 to
-  48 points in τ (numerical evidence).
-- γ is also computed from the large-D solutions at 21 points, D = 250–32,000 (`hp/data/gamma_form_s.csv`). There
-  λ = 2 + 3.0324521676/n − 34.381300/n² + … , n = D − 2.
-- γ∞ = 1/2 to about 3×10⁻²⁴, a spread over fit choices and not a bound (numerical evidence). It assumes that λ is a
-  series in 1/n. A logarithm or a half-integer power large enough to move the limit further would have shown in the fits
-  ([GAMMA.md](GAMMA.md)).
-- The rational γ formula is within 1.2×10⁻⁹ of the double-double points for D ≤ 30 and off by 1.0×10⁻⁷ at D = 61,
-  where it extrapolates.
-- Why: in the D = ∞ inner problem the r²-shift of its heat equation is an exact λ = 2 mode
-  ([Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact), proved), and no other spherical
-  mode grows there or at any D ≥ 772, apart from the shift of time (certified). So γ = 1/λ tends to 1/2. The 1/n
-  coefficient 3.0324 is reproduced to 0.3% by the five-harmonic O(1/n) inner problem. The data, the fits and the
-  argument are in [GAMMA.md](GAMMA.md).
+At large D, λ = 2 + 3.0324521676/n − 34.381300/n² + … , with n = D − 2. The points give γ∞ = 1/2 to about 3×10⁻²⁴, a
+spread over fit choices and not a bound (numerical evidence). That assumes λ is a series in 1/n.
 
-![Why the critical exponent tends to 1/2: lambda = 1/gamma against 1/(D-2) for 67 double-double points with the fit carried to lambda = 2 at D = infinity, and free fits of lambda_inf - 2 falling with the number of powers](solver/gamma.svg)
+Why 1/2: at D = ∞ a shift of r² is an exact mode with λ = 2
+([Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact), proved). No other spherical mode
+grows there, apart from the shift of time (certified). [GAMMA.md](GAMMA.md) has the data, the fits and the argument.
 
-Why γ∞ = 1/2 (`solver/plot_gamma.py`). Left: λ = 1/γ against 1/n for the 67 double-double points, with a fit that
-fixes λ∞ = 2, carried to D = ∞, where λ = 2 is exact (the r²-shift symmetry of the inner heat equation,
-[GAMMA.md](GAMMA.md)). The dashed line is the leading term 2 + 3.03/n. Right: with λ∞ left free, the fitted λ∞ − 2 falls
-about 3.5-fold with each added power of 1/n, toward 0, for three fit ranges.
+The single mode is certified for D ≥ 772. Below that it was counted at six dimensions from D = 4 to 61, at D = 61 at one
+resolution only (numerical evidence, [notes/MODE_COUNT.md](notes/MODE_COUNT.md)). At other D it is assumed.
 
 ### Below D = 4 and the limit D → 3
 
 ![The first solution's echo period at every D, then D = 3 to 4, then D = 3 to 3.1 stretched toward D = 3](solver/rt/rt_low_end.svg)
 
-The first solution over the whole range, then the same curve enlarged twice toward D = 3. Δ rises to 3.4668 near D =
-3.76, falls to 1.917 near D = 3.0011, and rises again to 2.966 at the lowest solved point, D = 3.0000056
-(`python3 solver/rt/rt_low_end.py --plot`).
+The first solution over the whole range, then enlarged twice toward D = 3.
+Δ has a minimum, 1.917, near D = 3.0011 and rises below it, to 2.966 at the lowest solved point, D = 3.0000056
+(numerical evidence). Whether Δ has a limit at D = 3 is open. No law we tried follows the points down to there
+([notes/LOW_D_LIMIT.md](notes/LOW_D_LIMIT.md)).
 
-Δ peaks at D ≈ 3.7557 (numerical evidence):
+The maximum agrees with the published one within its error:
 
-| source | D of the maximum | Δ there |
+| Source | D of the maximum | Δ there |
 |---|---|---|
-| double-double points at D = 3.70–3.80 (M = 80; `cd hp && python3 lowD_max.py`) | 3.755725 | 3.46677169 |
-| the 47-mode f64 points | 3.75570 | 3.466774 |
-| the rational formula, extended outside its range | 3.75558 | 3.466781 |
+| double-double points at D = 3.70–3.80 | 3.755725 | 3.46677169 |
+| Ecker et al.[^5], both ± 10⁻⁶ | 3.755726 | 3.466772 |
 
-The double-double maximum's spread over the fits is 10⁻⁶ in D and 6×10⁻⁹ in Δ, and the M = 80 truncation is about 10⁻⁹.
-It agrees with Ecker, Ecker, Grumiller & Jechtl 2026[^5] within their ±10⁻⁶. The f64 value is 2×10⁻⁶ high, the size of
-those points' bias there. Every value below D = 4 is a row of [`hp/data/delta_all.csv`](hp/data/delta_all.csv), its
-error the change from the next lower τ resolution, and the tilted-chart rows below D = 3.04315 are in
-[`hp/data/delta_tilted_lowD.csv`](hp/data/delta_tilted_lowD.csv). The figure of all of them, the converged values and
-the continuation toward D = 3 are in [notes/LOWD_FIGURES.md](notes/LOWD_FIGURES.md) and
-[notes/LOW_D.md](notes/LOW_D.md).
+- Three methods reach down: double-double solves to D = 3.04315, a tilted chart to 3.0062, and solves in Reiterer and
+  Trubowitz's variables[^10] to 3.0000056 ([notes/LOW_D.md](notes/LOW_D.md),
+  [notes/RT_LOW_END.md](notes/RT_LOW_END.md)).
+- Ecker et al.[^5] fit their values to Δ ≈ 3.88 (D − 3)^0.15, which goes to 0 at D = 3. For that, Δ would have to turn
+  down again below D = 3.0000056.
+- [notes/LOWD_FIGURES.md](notes/LOWD_FIGURES.md) compares that law, Bland's point at D = 3.02[^4] and our own fit for
+  3 < D ≤ 4.
 
-A formula for 3 < D ≤ 4 (`hp/lowD_formula.py`). It is fitted to Ecker, Ecker, Grumiller & Jechtl's published values
-for 3.046 ≤ D ≤ 4, which are not included here. They are read from a shallow clone of their repository beside the
-checkout (0.5 GB): `git clone --depth 1 https://github.com/EckerChristian/CriticalSpacetimeCrystal ../ecc`, then
-`python3 hp/lowD_formula.py ../ecc`. The variable that works is s = √(D − 3):
+### The echo
 
-```math
-\Delta \approx 1.752403 + 2.486429\,s + 8.257623\,s^2 - 29.245836\,s^3 + 44.944706\,s^4 - 45.106964\,s^5 + 30.660868\,s^6 - 12.653060\,s^7 + 2.349289\,s^8 ,
-```
+![The echo itself: the center field over one period at D = 3.044, 4, 8, 16.76, 45.05, 60.96 and 73.27, each scaled to its peak, with a pure first harmonic as the limit shape](hp/echo_shapes.svg)
 
-```math
-\gamma \approx 0.081437 + 0.285158\,s + 0.634589\,s^2 - 1.439299\,s^3 + 1.261792\,s^4 - 0.547493\,s^5 + 0.097777\,s^6 .
-```
+In the logarithmic time τ every field of the solution repeats after τ advances by Δ, while space shrinks by e^Δ. The
+graph shows the field at the center over one period. From D ≈ 45 up it is close to a single harmonic, which holds
+99.2–99.4% of the power. Near D = 3 it is a narrow pulse (numerical evidence,
+[table](LARGE_D.md#the-shape-of-the-echo)).
 
-- Fit: it fits those points to 8×10⁻⁶ (Δ) and 10⁻⁶ (γ).
-- Held-out check: it matches our own double-double values at D = 3.15–4 (Δ; γ at 3.7–4), which the fit never saw,
-  to 8×10⁻⁶ (Δ) and 10⁻⁷ (γ).
-- Alternatives: on points held out of the fit, a polynomial in D, a form with ln(D − 3), or a single power of
-  (D − 3) times a polynomial, with as many terms, misses by 10 to several hundred times more.
-- What it is not: a law. It is an interpolation, and the value at D = 3 is not determined (Δ from 1.72 to 1.80 and
-  γ from 0.07 to 0.44 as the degree changes). So it says nothing about Ecker et al.'s conjecture that Δ and γ go to 0 as
-  D → 3.
+- Each echo is smaller than the last by e^Δ: 31 at D = 4, 12 at D = 10 and 5.2 at D = ∞.
+- One more echo costs Δ/(γ ln 10) digits of tuning: 4.0 at D = 4, 2.4 at D = 10 and 1.43 at D = ∞.
 
-![The limit D -> 3: our finite intercept against Ecker et al.'s power law, with their D = 3.05 value, Bland's cited D = 3.02 point and the T100 point, full range and the zoom below D = 3.0625](hp/lowD_limits.svg)
+## Other solutions
 
-Lower D is solved in Reiterer and Trubowitz's variables[^10] (numerical evidence;
-[`solver/rt/data/rt_values.csv`](solver/rt/data/rt_values.csv), [notes/LOW_D_LIMIT.md](notes/LOW_D_LIMIT.md)):
-
-| D | Δ | our polynomial |
-|---|---|---|
-| 3.02 | 2.2033045 | 2.2021 |
-| 3.01 | 2.0645944 | 2.0584 |
-| 3.001 | 1.9174244 | 1.8384 |
-| 3.0000097 | 2.1856968 | 1.7602 |
-| 3.0000056 | 2.9658175 | 1.7583 |
-
-Δ has a minimum, 1.917, near D = 3.0011 and rises below it, most steeply near Δ = 2.73
-([notes/RT_LOW_END.md](notes/RT_LOW_END.md)). The polynomial misses these points. A power law that goes to 0 needs Δ to
-turn down again below D = 3.0000056. Whether Δ has a limit at D = 3 is open.
-
-![The first and second solution's Δ against D - 3 near D = 3, with the laws tried](solver/rt/rt_near3.svg)
-
-The two readings of D → 3 from D > 3.02 (`hp/plot_lowD_limits.py`; their side from
-`hp/data/published_lowD_limits.json`). Ecker et al. fit their own values to a power law, Δ ≈ 3.88 (D − 3)^0.15, with
-0.15 read as a lower bound, and a scaling argument of theirs gives an exponent near 0.3. Both send Δ to 0 as D → 3⁺.[^5]
-Our polynomial in √(D − 3) keeps a finite Δ(3). Where they part:
-
-| D | our polynomial | their power law | exponent 0.3 |
-|---|---|---|---|
-| 3.04375 (the T105 leg, M = 384, Δ = 2.436459) | 2.4364 | 2.4265 | 2.3826 |
-| 3.02 | 2.20 | 2.16 | 1.88 |
-| 3.005 | 1.96 | 1.75 | 1.24 |
-
-The tilted chart's point at 3.02 is Δ = 2.2033 (M = 320). It lies 0.046 (2.1%) above their power law
-and 0.32 (17%) above the exponent 0.3. Bland's thesis (2007) has one evolution below the sonic closing: at D = 3.02,
-Δ = 2.083 ± 0.024 and γ = 0.1379 ± 0.0042 (Table 4.4). It lies 0.12 below our Δ(3.02), 5.0 of his error bars, and
-above the closing his values agree with ours within 1.7 of his error bars
-([notes/LOW_D_BELOW.md](notes/LOW_D_BELOW.md)).
-
-![The local exponent (D - 3) Delta'/Delta below D = 3.3: our points rise to 0.163 near D = 3.1 and fall to 0.072 at 3.0089, while a power law would hold it constant](hp/lowD_logslope.svg)
-
-The local exponent already separates them (`hp/plot_lowD_logslope.py`, its table from `hp/lowD_logslope.py`). A
-power law Δ = c (D − 3)^α holds the local exponent (D − 3)Δ′/Δ at α for every D. Ours is not constant:
-
-- it rises to 0.163 near D = 3.1 and falls to 0.072 at D = 3.008859375. It lies below the 0.15 that Ecker et al. read as
-  a lower bound at every point from D = 3.049 down;
-- the √(D − 3) formula follows it to 6.8×10⁻³ and sends it to 0, as about 0.71 √(D − 3);
-- a power-law limit of 0.15 or more needs it to turn back up. It does not: it keeps falling to D = 3.008859375, and the
-  measured 0.1442 at D = 3.04275 and 0.1410 at 3.0394 are within 2×10⁻⁴ of the formula's 0.1443 and 0.1412. Below the
-  minimum near D = 3.0011 it is negative.
-
-### More than one solution
+### Further echoing solutions
+<a id="more-than-one-solution"></a>
 
 ![Every echoing solution found so far: the echo period by dimension](hp/data/solutions_all_D.svg)
 
-The equations have more than one echoing solution (*numerical evidence*). The first is Choptuik's critical solution, the
-subject of the rest of this page: it has a single growing disturbance.
+The equations have more than one echoing solution (numerical evidence). Solution 1 is Choptuik's. For each of solutions
+2 to 11 one polynomial in 1/(D − 2) gives the period from the D in the last column up to infinity
+(`python3 hp/delta_nodes.py 5 1000`):
 
-**Solution n has 2n − 1 growing disturbances at D = ∞.** We counted them for solutions 1 to 10: 1, 3, 5, … 19 (certified
-for 1 and 2, *numerical evidence* for the others, [notes/MODES_6_7.md](notes/MODES_6_7.md)). One of them grows at the
-rate 2, and each solution has one more oscillating pair than the last. Why, and whether it goes on, is not known. At
-finite D only solutions 1 and 2 were counted: one and three.
+| Solution | Solved down to D = | One polynomial from D = |
+|---|---|---|
+| 2 | 3.00009, with preliminary points to 3.00005 | 12 |
+| 3 | 3.0026 | 16 |
+| 4 | 8 | 22 |
+| 5 | 10 | 46 |
+| 6 | 11 | 46 |
+| 7 | 16 | 56 |
+| 8 | 20 | 56 |
+| 9 | 20 | 56 |
+| 10 | 38 | 56 |
+| 11 | 38 | 56 |
 
-The number says how many quantities must be tuned to reach a solution. A family of collapses with one tuned strength
-reaches solution 1 only, which is why simulations find Choptuik's solution and not the others.
+The order of the periods changes between D = 44 and 93. At D = ∞, solutions 1 to 50 and every fifth from 55 to 100 are
+solved, and their periods fall to 0.4076 ([notes/LADDER_LAW.md](notes/LADDER_LAW.md),
+[notes/ECHO_LADDER.md](notes/ECHO_LADDER.md)).
 
-One polynomial in 1/(D − 2) gives the echo period of each of solutions 2 to 11: from D = 12, 16 and 22 for 2 to 4, from
-46 for 5 and 6 and from 56 for 7 to 11, up to infinity (`python3 hp/delta_nodes.py 5 1000`). Downward the second is
-solved to D = 3.00009, with preliminary points to 3.00005, the third to 3.0026, the fourth to 8, the fifth to 10, the
-sixth to 11, the seventh to 16, the eighth and ninth to 20, and the tenth and eleventh to 38. The order of the
-periods changes between D = 44 and 93. Every point is in [hp/data/solutions_all_D.csv](hp/data/solutions_all_D.csv).
+**Solution n has 2n − 1 growing modes at D = ∞.** They were counted for n = 1 to 10: 1, 3, 5, … 19 (certified for 1 and
+2, numerical evidence for the others, [notes/MODES_6_7.md](notes/MODES_6_7.md)). Why, and whether it goes on, is not
+known. The number says how many quantities must be tuned to reach a solution. A collapse with one tuned strength reaches
+only solution 1.
 
-In the limit D = ∞, solutions 1 to 50 and every fifth from 55 to 100 are solved. Their periods fall to 0.4076
-([notes/LADDER_LAW.md](notes/LADDER_LAW.md)).
-[notes/SECOND_SOLUTION.md](notes/SECOND_SOLUTION.md) and [notes/ECHO_LADDER.md](notes/ECHO_LADDER.md) have the details.
+In five-dimensional vacuum gravity Bizoń, Chmaj and Schmidt found a second echoing solution with two growing modes, and
+conjectured an infinite sequence[^30]. For perfect fluids at D = ∞ Clark and Pimentel find a discrete family, and each
+branch they examined has one growing mode more than the last[^31].
 
 ### Solutions without an echo
 
 ![Drift rate of the echo-free solutions 1 to 8 by dimension: solved points on the lines of one formula](solver/newmath/no_echo_every_D_formula.svg)
 
-The equations also have smooth solutions that do not echo. The field keeps its shape while it shrinks, and the scalar
-only drifts, like r ln(−t). There are infinitely many of them at every real D > 3
-([paper](paper/echofree/echofree.pdf), computer-assisted). Numbered by the drift rate r, smallest first, number 1 has r²
-= (D − 2)/(D − 1). From number 3 up one formula gives r in every dimension (*numerical evidence*). With
+In these smooth solutions the field keeps its shape while it shrinks, and the scalar only drifts, like r ln(−t). There
+are infinitely many at every real D > 3 ([paper](paper/echofree/echofree.pdf), computer-assisted). Numbered by the drift
+rate r, smallest first, number 1 has r² = (D − 2)/(D − 1). From number 3 up one formula gives r in every dimension
+(numerical evidence). With
 
 ```math
 \frac1{R^2}=\frac1{r^2}-\frac1{D-2},\qquad t=\tfrac12\big(\sqrt{R^2+8}-R\big),\qquad q=1-\frac{r^2}{D-2},
@@ -478,229 +321,97 @@ The left side and the odd powers are proved by hand for large r, the g are fitte
 √(D − 2), so there the formula is only tested, from D = 3.1 to 502. At D = ∞ q is 1 and R is r, and the formula was
 checked at every number from 40 to 100,000 ([notes/NO_ECHO_FORMULA.md](notes/NO_ECHO_FORMULA.md)).
 
-### The echo
+Earlier work: in D = 4 the family of these solutions, smooth or not, goes back to Christodoulou[^32], and Brady
+described it for every rate[^33]. Zhao has it in every dimension[^34]. In D = 4 Brady, Choptuik, Gundlach and Neilsen
+found the second smooth one numerically and expected smooth ones at isolated rates[^35]. At D = ∞ Clark and
+Pimentel find a discrete list of smooth perfect fluids[^36].
 
-![The echo itself: the centre field over one period at D = 3.044, 4, 8, 16.76, 45.05, 60.96 and 73.27, each scaled to its peak, with a pure first harmonic as the limit shape](hp/echo_shapes.svg)
+## Relation to published work
+<a id="background-and-prior-work"></a>
 
-What repeats with that period (`hp/plot_echo.py`, its table in `hp/data/echo_shapes.csv`). Δ is a period. In
-the logarithmic time τ, every field of the solution repeats after τ advances by Δ, while space contracts by e^Δ. The
-echo is the shape of a field within one period.
+- Choptuik discovered critical collapse in four dimensions in 1993[^1]. The scaling was soon explained by the critical
+  solution's single unstable mode, γ = 1/λ[^2].
+- The solution was computed directly as a periodic eigenvalue problem, and Δ is known to ten digits in D = 4[^3]. A
+  computer-assisted proof shows that the D = 4 solution exists[^10].
+- Other dimensions were studied numerically for 3.5 ≤ D ≤ 14[^4], near D = 4 to about six digits[^5], and to D =
+  200[^23].
+- At large D, Rozali and Way gave the leading-order equations, their heat-equation character and an estimate γ =
+  1/2[^6]. Those are, up to a change of variables, the inner equations used here.
+- Continuously self-similar solutions at large D followed[^7]. Ecker, Ecker and Grumiller then had echoing solutions
+  whose period is free at leading order (as in Proposition 1), and conjectured Δ → 0[^8].
+- A recent review is Gundlach, Hilditch and Martín-García[^9]. The proofs here also build on published templates[^11].
 
-The graph shows the scalar field at the centre, p(τ, x) ≈ p1(τ) x, over one period for seven converged states. Each is
-divided by its peak value and aligned at its peak, and the dashed line is a pure first harmonic, sin(2πτ/Δ).
+Our values beside the published ones:
 
-| D | field's power in the first harmonic | the shape |
+| Quantity | Here | Published |
 |---|---|---|
-| 45 – 73.27 | 99.2% to 99.4% | on the harmonic to within 0.14 of the peak: one oscillation of shrinking period |
-| 16.76 | 98% | skewed |
-| 8 | 94% | skewed |
-| 4 | 76% | sharpened, a deviation of 1.60 |
-| 3.044 | 37% | a narrow pulse on a flat floor, with a centre amplitude of 674 against 0.32 at D = 73.27 |
+| Δ at D = 4 | 3.445452402 | 3.445452402(3)[^3] |
+| γ at D = 4 | 0.37396072 | 0.373961 ± 10⁻⁶[^5] |
+| Δ at D = 5 | 3.2217019446 | 3.22176[^5] |
+| γ at D = 5 | 0.413126936 | 0.41322[^5] |
+| γ at D = 3.5 | 0.3223856 | 0.32239[^5]; 0.349 ± 0.003[^4] |
+| Δ at D = ∞ | 1.6438937 | 1.6439[^23]; 0 conjectured[^8][^5]; 5/2 hypothesized[^4] |
+| γ at D = ∞ | 1/2 | 1/2[^6][^8] |
 
-So the echo's structure sits at the low-D end. That is why D → 3 needs hundreds of τ modes (M = 384 at 3.044), where
-M = 32 serves D = 73.
+They agree, with these exceptions. The published values at D = 5 are 5.8×10⁻⁵ and 9.3×10⁻⁵ high, a resolution effect in
+them. At D = 3.5 ours agrees with the first value only. The limits 0 and 5/2 are excluded.
 
-### What the numbers mean physically
-
-![e^Δ, the fine-tuning per echo and the strength of the field and its gravity, from D = 4 to D = infinity](solver/physics.svg)
-
-The same two numbers, read as physics (`solver/plot_physics.py`):
-
-- Each echo is a factor $`e^{\Delta}`$ smaller than the last. The factor is 31 at D = 4, 12 at D = 10 and 5.2 at D =
-  ∞. In higher dimensions the echoes come closer together in scale.
-- One more echo costs $`\Delta/(\gamma\ln 10)`$ digits of fine-tuning. A collapse whose initial strength p is tuned
-  to $`\lvert p - p^*\rvert`$ makes about $`\gamma\ln(1/\lvert p - p^*\rvert)/\Delta`$ echoes before it either forms a
-  black hole or disperses. So each extra echo needs $`\lvert p - p^*\rvert`$ smaller by $`e^{\Delta/\gamma}`$, which is
-  4.0 digits at D = 4, 2.4 at D = 10 and 1.43 at D = ∞.
-- The field and its gravity weaken as D grows. The centre slope of the field falls like $`2.72/\sqrt n`$, and the
-  departure of spacetime from flat at the centre like 3.65/n (double-double solutions, D = 20–60). At D = ∞ the echo is
-  a free wave on flat space, which on its own cannot echo
-  ([Proposition 2](LARGE_D.md#proposition-2-the-leading-order-problem-solved-exactly)). The selection of Δ is gravity's
-  doing even there ([Large D](LARGE_D.md#large-d-what-the-1d-expansion-can-and-cannot-see)).
-
-The phenomenon is the same at every D ≥ 4, with the same echoing structure, a smooth Δ(D), and one unstable mode as in
-four dimensions. The single mode is proved for D ≥ 772 and counted at D = 30, 45 and 61. At other D it is assumed,
-since only that mode's growth rate is computed and not the full spectrum. Only the numbers change.
-
-A second massless scalar field that vanishes in the critical solution, a ghost or an ordinary one, adds no unstable
-mode: an argument-principle count of its growth rates finds only the exact zero λ = 0 at D = 4, 8.25, 16.76, 30.07 and
-45.05, in the boxes that [notes/GHOST_ADMIXTURE.md](notes/GHOST_ADMIXTURE.md) gives (numerical evidence).
-
-### Closed forms tested and excluded
-
-None of nine constants tried as the limit is Δ∞, given that Δ is analytic in 1/D. The closest sits 1.3×10⁻⁵ from it,
-about 840 times its uncertainty, and nor is Δ∞ a product of two of them with small rational prefactors and exponents.
-Whether Δ∞ has a closed form is open, and the D → ∞ limit of the equations is the way to find out. The candidates, the
-tests and the search are in [notes/CLOSED_FORMS.md](notes/CLOSED_FORMS.md).
-
-### Relation to published work
-
-| Quantity | Here | Published | Reading |
-|---|---|---|---|
-| Δ at D = 4 | 3.4454524022278213499715 (M = 192; its last resolution change, an estimator) | 3.445452402(3)[^3] | agree |
-| γ at D = 4 | 0.37396072 | 0.373961 ± 10⁻⁶[^5] | agree |
-| the maximum of Δ | D = 3.755725, Δ = 3.46677169 | D = 3.755726, Δ = 3.466772, both ± 10⁻⁶[^5] | agree |
-| Δ, γ at D = 5 | 3.2217019446, 0.413126936, from two codes | 3.22176, 0.41322[^5] | theirs 5.8×10⁻⁵ and 9.3×10⁻⁵ high, a resolution effect in the published value |
-| Δ, γ at D = 3.7 | 3.46520048, 0.34865019, converged in resolution to 3×10⁻⁸ and 8×10⁻⁸ | 3.4652005, 0.3486503[^5] | agree |
-| γ at D = 3.5 | 0.3223856 | 0.32239[^5]; 0.349 ± 0.003[^4] | agrees with the first |
-| Δ∞ | finite (above) | Δ → 0 conjectured[^8][^5]; 5/2 hypothesized (Bland 2007[^4]) | both excluded |
-| γ∞ | 1/2 | 1/2[^6][^8] | agree |
-| a formula for γ(D) | rational in 1/(D − 2) | 0.466(1 − e<sup>−0.408 D</sup>)[^4]; ½(1 − 1/D)[^27] | other forms and limits |
-| Δ(D) at large D | 1.6439 + 10.37/(D − 2) (19 October 2026) | 1.6439 + 10.37/D (4 November 2026)[^23] | agree |
-
-The point-by-point comparison, with the resolution study at D = 5 and the earlier formulas, is in
-[notes/PUBLISHED_WORK.md](notes/PUBLISHED_WORK.md). Every published value of Δ, including Ecker, Ecker and Grumiller's
-table to D = 200[^23], is set against ours in
-[`hp/data/delta_published_compare.csv`](hp/data/delta_published_compare.csv), and the published values of other matter
-models in [`matter/published_compare.csv`](matter/published_compare.csv).
-
-The large-D theory credits:
-
-- Ecker, Ecker & Grumiller[^8] already have that at leading order any periodic profile with any period solves the
-  equations (Proposition 1). Their next-to-leading-order condition does not select Δ, and Proposition 1 stands
-  ([LARGE_D.md](LARGE_D.md#relation-to-ecker-ecker--grumiller)).
-- Donninger[^12] analysed the free wave equation in similarity coordinates in 3+1, which contains the D = 4 case of
-  Proposition 2. Its light-cone coefficient follows from Gauss's connection formula[^13] once the mode equation is
-  recognised as hypergeometric.
-- Proposition 4 is an instance of standard late-order (Dingle) analysis[^14].
-- The inner equations are, up to a change of variables, Rozali and Way's leading-order large-D system[^6], whose
-  heat-equation character they noted. Proposition 5 is the discretely self-similar counterpart of their estimate
-  γ = 1/2.
-
-### Unstable modes
-
-- Exactly one growing spherical mode for every real D ≥ 772 and at D = ∞, apart from the shift of time (certified;
-  [What is proved, and how](#what-is-proved-and-how)).
-- One physical unstable mode at D = 30 and 45, and at D = 61 at one resolution (numerical evidence). An
-  argument-principle count of the zeros of the growth-mode determinant, as Hirschmann and Eardley[^24] and Gundlach[^3]
-  counted theirs, finds besides λ_phys only the τ translation (λ = 0) and a gauge mode of the formulation at
-  λ = 1 + ⟨c₁⟩. Extra zeros at D = 54, 55 and 61 behave as truncation artifacts. The count, its planted-zero test and
-  its open items are in [notes/MODE_COUNT.md](notes/MODE_COUNT.md).
-- The gauge rate equals 4πμ/Δ, with μ Reiterer and Trubowitz's parameter[^10], so at D = 4 it is the surface gravity of
-  the self-similarity horizon that Gundlach, Hilditch and
-  Martín-García give[^9], 0.6138552748. It rises to 0.97115850 at D = 244.64 and tends to 1 as
-  1 − 7.4165644/n + 107.5086/n² − 1530/n³ (numerical evidence, a fit over D = 20 to 245;
-  [notes/MODE_COUNT.md](notes/MODE_COUNT.md) §10).
-- For the free complex scalar the critical solution is the real DSS, not the CSS. The real DSS is critical at every
-  D checked, 4 to 67: its imaginary sector, a free test field on the DSS metric, has no growing mode, as Gundlach found
-  at D = 4[^3]. Hirschmann and Eardley's CSS keeps a second, oscillatory pair of unstable modes[^24] at every D checked
-  up to 80, and at D = ∞, where it is λ = 0.537 ± 7.932i. In their κ-model the CSS can be critical only above a coupling
-  κ_c(D) where that pair turns stable[^26]: κ_c = 0.0757 at D = 4, 0.110 at D = 40 and 0.114 at D = ∞
-  ([matter/COMPLEX_CRITICAL.md](matter/COMPLEX_CRITICAL.md), [matter/CSS_STABILITY.md](matter/CSS_STABILITY.md),
-  [`matter/css_critical.csv`](matter/css_critical.csv)).
-
-### The continuation at large D
-
-- Every wall met so far was the method's: each moved when the digits, the series or the steps changed, and Δ(D) stayed
-  smooth through it ([notes/WALLS.md](notes/WALLS.md)).
-- The double-double continuation stalls near D = 73. An exact Taylor continuation in D, with harmonics 5–13 of the
-  centre profile held on a fit of the full solutions, carries it to D = 259.899, below a fold of its discrete system at
-  D* = 259.903. The fold belongs to that system and not to the continuum as far as the data below D = 245 show
-  (numerical evidence).
-- The order-293 chain passes the fold and stops near D = 265.08. Full solves at D = 263, 265.08 and 267 match the full
-  solves' fit to about 10⁻²² and are smooth there, so that wall too is the chain's formulation, not the continuum
-  (numerical evidence).
-- The walls, the fold's estimates and the horizon-series argument are in
-  [notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md#the-walls-in-brief).
+<a id="further-references"></a>
+[notes/PUBLISHED_WORK.md](notes/PUBLISHED_WORK.md) has the comparison point by point and further references. Every
+published value of Δ is set against ours in
+[`delta_published_compare.csv`](hp/data/delta_published_compare.csv), and those of other matter models in
+[`published_compare.csv`](matter/published_compare.csv).
 
 ## Limits and open problems
 
-- The analyticity assumption. The limit is proved to 18 decimals. Both fitted values of Δ∞, from the points to D = 61
-  and from the full solves, assume that Δ is analytic in 1/D. The points support it (held-out predictions, a
-  planted-truth test, a transseries term excluded over a range) but do not prove it ([The limit D → ∞](#the-limit-d--),
-  [notes/DINF_FITS.md](notes/DINF_FITS.md)).
-- The limit D → 3. Our polynomial in √(D − 3) keeps Δ(3) finite, between 1.72 and 1.80 over the fit degrees. Ecker
-  et al. read a power law Δ → 0. The readings separate below D ≈ 3.04. The double-double family ends at its sonic
-  closing, D ≈ 3.0431, and the tilted-chart march (#1153, #1302) continues past it to below D = 3.006
-  ([notes/LOW_D_BELOW.md](notes/LOW_D_BELOW.md); [Below D = 4 and the limit D → 3](#below-d--4-and-the-limit-d--3), the
-  limit graph).
-- The selection rule is a conjecture. No computed value of Δ or γ uses it. What is proved of it, for a model with
-  finitely many harmonics, and what is open: [SELECTION.md](SELECTION.md).
-- The number of unstable modes below D = 772. One growing spherical mode is proved for D ≥ 772 and at D = ∞. Below
-  that the single mode is checked at D = 30, 45 and 61 only; lower D with complex λ,
-  Re λ > 6.6 and non-spherical perturbations are not covered ([notes/MODE_COUNT.md](notes/MODE_COUNT.md#summary)).
-- Evolutions. Collapses evolved above D = 14 ([#358](https://github.com/nmoinvaz/choptuik-large-d/issues/358))
-  decide nothing yet, so a continuously self-similar solution[^7] taking over the threshold is not excluded.
-
-## Background and prior work
-
-When a collapsing shell of scalar field is tuned exactly to the threshold between dispersing and forming a black hole,
-it approaches a universal solution, Choptuik's critical solution. The solution repeats itself on ever smaller scales,
-and each "echo" is a copy of the last, shrunk by a factor e^Δ. Just above the threshold, the black hole's size scales
-like (p − p*)^γ in the tuning parameter p. Its mass scales like (p − p*)^{(D−3)γ}, and in four dimensions both exponents
-are γ.
-
-The echo period Δ and the critical exponent γ are universal numbers, the same for any initial data. They depend on the
-number of spacetime dimensions D, and no formula for them is known. In D = 4, Δ ≈ 3.445 and γ ≈ 0.374.
-
-Prior work:
-
-- Choptuik discovered critical collapse in four dimensions in 1993[^1].
-- The scaling was soon explained by the critical solution's single unstable mode, γ = 1/λ[^2].
-- The solution was computed directly as a periodic eigenvalue problem, and Δ is now known to ten digits in four
-  dimensions[^3]. A computer-assisted proof shows that the D = 4 solution exists[^10].
-- Other dimensions were studied numerically for 3.5 ≤ D ≤ 14[^4], and near D = 4 to about six digits[^5].
-- At large D, the leading-order equations, their heat-equation character and an estimate γ = 1/2 came first[^6]. Those
-  equations are the D = ∞ inner problem used here. Continuously self-similar solutions followed[^7], and then analytic
-  echoing solutions, with the leading-order freedom of the period and the conjecture Δ → 0[^8].
-- A recent review is Gundlach, Hilditch and Martín-García[^9].
-
-This work builds on all of these, and on published proof templates[^11].
-
-### Further references
-
-Cited here or in the linked notes without a footnote:
-
-- B. Kol, *Choptuik scaling and the merger transition*, JHEP 10 (2006) 017,
-  [hep-th/0502033](https://arxiv.org/abs/hep-th/0502033).
-- S.-H. Lai and W.-Y. Wen, *Polyakov backreaction in large D discretely self-similar collapse*,
-  [arXiv:2610.04960](https://arxiv.org/abs/2610.04960).
-- R. Emparan and C. P. Herzog, *The large D limit of Einstein's equations*, RMP 92, 045005 (2020),
-  [arXiv:2003.11394](https://arxiv.org/abs/2003.11394).
-- NIST Digital Library of Mathematical Functions, §2.11 and §13.7 ([dlmf.nist.gov](https://dlmf.nist.gov)).
-
-The other references are the footnotes below.
+- Analyticity: both fitted values of Δ∞, from the points to D = 67.77 and from the full solves, assume that Δ is
+  analytic in 1/D. The points support it but do not prove it. The enclosure does not need it.
+- The limit D → 3: Ecker et al. read Δ → 0, and our points rise down to D = 3.0000056. A turn below that is not
+  excluded.
+- <a id="closed-forms-tested-and-excluded"></a>A closed form for Δ∞ is open. Nine constants were tried, and none is Δ∞
+  if Δ is analytic in 1/D ([notes/CLOSED_FORMS.md](notes/CLOSED_FORMS.md)).
+- The selection rule, our explanation of the value of Δ∞, is a conjecture. No computed value uses it
+  ([SELECTION.md](SELECTION.md)).
+- Growing modes below D = 772 are counted at a few D only. Lower D with complex λ, Re λ > 6.6 and modes that are not
+  spherical are not covered ([notes/MODE_COUNT.md](notes/MODE_COUNT.md#summary)).
+- Collapses evolved above D = 14 ([#358](https://github.com/nmoinvaz/choptuik-large-d/issues/358)) decide nothing yet, so
+  a continuously self-similar solution[^7] taking over the threshold is not excluded.
 
 ## Computations and checks
 <a id="how-this-work-was-done"></a>
 
 The code, the derivations, the proofs and the text in this repository were written by Claude (Anthropic), running as
-agents on Nathan Moinvaziri's machines: two Windows computers, two Macs and two Linux computers. The commits up to
-5 November 2026 are marked as co-authored. The results were then checked as follows.
+agents on Nathan Moinvaziri's machines. The commits up to 5 November 2026 are marked as co-authored. No human expert has
+reviewed the work. The results should be read with that in mind, and corrections are welcome.
 
-- Numerics. Two independent solvers (f64 and double-double) agree where they overlap. Two machines with separate
-  builds agree to 7×10⁻¹⁸ rms. An independent review re-derived the solver's equations, re-evaluated its residual in
-  200-bit arithmetic and tested the Δ∞ fits ([notes/NUMERICS_REVIEW.md](notes/NUMERICS_REVIEW.md)). Every fit table
-  reproduces from the data with the command given next to it.
-- Derivations. Propositions 1–3 and the inner equations were re-derived by separate agents that had not written them
-  (sympy where possible). The inner Stokes multiplier was computed by two implementations that share no code.
-- Against the literature. The values agree with the published ones at D = 4 and at the maximum of Δ
-  ([Relation to published work](#relation-to-published-work)).
-- A referee pass by an agent that had not seen the work, whose findings were applied.
-- The computer-assisted certificate. An independent code review re-derived every input of its final test and found
-  no error, and narrowed the claim to what is proved ([proof/A_review.md](proof/A_review.md)). A second implementation
-  in C++ with CAPD, sharing no integration or test code, confirms it (§10 of [proof/A_certify.md](proof/A_certify.md)).
-  Eight deliberately broken versions of the final test fail or pass exactly as predicted
-  (`solver/proof/mutation_controls.py`).
-- The Δ∞ error bar. A planted-truth test with known limits
-  ([notes/DINF_FITS.md](notes/DINF_FITS.md#is-the-period-analytic-in-1d)).
-- Quoted numbers. `check_numbers.py` ties more than 800 quoted numbers to their source files, and a self-test shows
-  each check would catch a one-digit change.
-- References and novelty. Every citation was checked against publisher or arXiv records
-  ([notes/REF_CHECK.md](notes/REF_CHECK.md)), and every novelty claim against the closest prior papers, read rather than
-  recalled ([notes/LIT_REVIEW.md](notes/LIT_REVIEW.md)).
+- Numerics: two independent solvers agree where they overlap, and an independent review re-derived the equations and
+  re-evaluated the residual ([notes/NUMERICS_REVIEW.md](notes/NUMERICS_REVIEW.md)).
+- Derivations: agents that had not written them re-derived Propositions 1–3 and the inner equations.
+- Certificates: each has the reviews named [above](#what-is-proved-and-how). That of the one-harmonic model was repeated
+  by a second program in C++ with CAPD (§10 of [proof/A_certify.md](proof/A_certify.md)).
+- Quoted numbers: `check_numbers.py` ties more than 800 of them to their source files, and a self-test shows that each
+  check catches a one-digit change.
+- References: every citation was checked against publisher or arXiv records ([notes/REF_CHECK.md](notes/REF_CHECK.md)),
+  and prior papers were read, not recalled ([notes/LIT_REVIEW.md](notes/LIT_REVIEW.md)).
+- Where the solvers stalled: each stall moved when the digits, the series or the steps changed, and Δ(D) stayed smooth
+  through it ([notes/WALLS.md](notes/WALLS.md)).
 
-No human expert has reviewed it. The results should be read with that in mind, and corrections are welcome.
+## Files and reproduction
+<a id="reproduce"></a>
 
-## Reproduce
+`./reproduce.sh` reruns the headline numbers ([REPRODUCE.md](REPRODUCE.md)).
 
-[REPRODUCE.md](REPRODUCE.md) shows how to rerun the headline numbers, and describes the Rust kernel and the raw data.
-[METHODS.md](METHODS.md) covers how the points are computed and checked, and [LARGE_D.md](LARGE_D.md) the large-D
-theory.
+- [FINDINGS.md](FINDINGS.md): every finding in one line.
+- [METHODS.md](METHODS.md): the solvers, how the points are computed and checked, and the sources of the values.
+- [LARGE_D.md](LARGE_D.md): the large-D theory, Propositions 1–5, and other matter at large D.
+- [GAMMA.md](GAMMA.md): why γ∞ = 1/2.
+- [SELECTION.md](SELECTION.md): the selection rule. [PROOF.md](PROOF.md) is the roadmap for its proof, with its parts in
+  [proof/](proof/).
+- [SOFTWARE.md](SOFTWARE.md), [SETUP.md](SETUP.md): the Rust kernel and the setup.
+- [AGENTS.md](AGENTS.md): conventions for the AI sessions that run computations here.
 
 [^1]: M. W. Choptuik, PRL 70, 9 (1993).
 [^2]: T. Koike, T. Hara and S. Adachi, PRL 74, 5170 (1995), [gr-qc/9503007](https://arxiv.org/abs/gr-qc/9503007).
-
 [^3]: C. Gundlach, PRD 55, 695 (1997), [gr-qc/9604019](https://arxiv.org/abs/gr-qc/9604019); J. M. Martín-García and
     C. Gundlach, PRD 68, 024011 (2003), [gr-qc/0304070](https://arxiv.org/abs/gr-qc/0304070).
 [^4]: D. Garfinkle, C. Cutler and G. C. Duncan, PRD 60, 104007 (1999); M. Birukou, V. Husain, G. Kunstatter, E. Vaz
@@ -720,14 +431,16 @@ theory.
 [^11]: I. Baldomá, M. J. Capiński, M. Guardia and T. M. Seara, J. Nonlinear Sci. 33 (2023),
     [arXiv:2206.13840](https://arxiv.org/abs/2206.13840); I. Baldomá, E. Fontich, M. Guardia and T. M. Seara,
     [arXiv:1201.5152](https://arxiv.org/abs/1201.5152); X. Xie and S. Tanveer, Arch. Ration. Mech. Anal. 166, 219 (2003).
-[^12]: R. Donninger, J. Evol. Equ. 9, 511 (2009), [arXiv:0809.5177](https://arxiv.org/abs/0809.5177).
-[^13]: NIST Digital Library of Mathematical Functions, §15.8 (Gauss's connection formulas),
-    [dlmf.nist.gov/15.8](https://dlmf.nist.gov/15.8).
-[^14]: R. B. Dingle, *Asymptotic Expansions: Their Derivation and Interpretation*, Academic Press (1973); S. J. Chapman,
-    J. R. King and K. L. Adams, Proc. R. Soc. Lond. A 454, 2733 (1998).
 [^23]: C. Ecker, F. Ecker and D. Grumiller, "Critical collapse remains discretely self-similar at large D", arXiv:2611.07007 (2026).
-[^24]: E. W. Hirschmann and D. M. Eardley, PRD 52, 5850 (1995), [gr-qc/9506078](https://arxiv.org/abs/gr-qc/9506078).
-[^26]: E. W. Hirschmann and D. M. Eardley, PRD 56, 4696 (1997), [gr-qc/9511052](https://arxiv.org/abs/gr-qc/9511052).
 [^27]: R. Emparan and C. P. Herzog, RMP 92, 045005 (2020), [arXiv:2003.11394](https://arxiv.org/abs/2003.11394), Sec. X.3.
 [^28]: H. Padé, Ann. Sci. Éc. Norm. Supér. (3) 9, S3–S93 (1892), [doi:10.24033/asens.378](https://doi.org/10.24033/asens.378).
 [^29]: S. Ciulli and J. Fischer, Nucl. Phys. 24, 465 (1961); W. R. Frazer, Phys. Rev. 123, 2180 (1961).
+[^30]: P. Bizoń, T. Chmaj and B. G. Schmidt, PRL 97, 131101 (2006),
+    [gr-qc/0608102](https://arxiv.org/abs/gr-qc/0608102).
+[^31]: C. R. Clark and G. L. Pimentel, [arXiv:2612.11918](https://arxiv.org/abs/2612.11918) (2026).
+[^32]: D. Christodoulou, Ann. Math. 140, 607 (1994).
+[^33]: P. R. Brady, PRD 51, 4168 (1995), [gr-qc/9409035](https://arxiv.org/abs/gr-qc/9409035).
+[^34]: W. Zhao, [arXiv:1503.00666](https://arxiv.org/abs/1503.00666) (2015).
+[^35]: P. R. Brady, M. W. Choptuik, C. Gundlach and D. W. Neilsen, CQG 19, 6359 (2002),
+    [gr-qc/0207096](https://arxiv.org/abs/gr-qc/0207096).
+[^36]: C. R. Clark and G. L. Pimentel, [arXiv:2612.11914](https://arxiv.org/abs/2612.11914) (2026).
