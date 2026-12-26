@@ -5,7 +5,7 @@
                     [--aim=1e-7] [--threads=1] [--free=3.2] [--slope=0] [--atD=] [--seta=] [--setJ=] [--setM=] [--afit] [--also=DIR] [--leadM=33] [--cap=a] [--ustar=ustar.json]
     series_low_a.py ascan OUT SOL D STATE --J=J --a=a1,a2,... --ref=a:J --csv=CSV [--exe=EXE] [--M=33] [--threads=1] [--walk=OUT,...] [--check] [--mutate=miss]
     series_low_a.py ustar OUT STATE...                                  -2 Re u_* of each state, into OUT/ustar.json
-    series_low_a.py rows SOL OUT... --csv=CSV [--above=D:Delta,...] [--check] [--mutate=jump|step|loo|tail]
+    series_low_a.py rows SOL OUT... --csv=CSV [--above=D:Delta,...] [--check] [--mutate=jump|step|loo]
 
 EXE is ladder_newton_n.cpp built with -DDDNUM (branch wip/i1326-lowd-speed, ae7351cab).  At each D the solver runs at (M, J), (M + 8, J) and
 (M + 8, J + dJ) with dJ at least 15% of J, each from the one before, and at (M + 8, J + dJ) with a - da.  --cap bounds a.  With --afit the a of D is a_of(D), the fit
@@ -19,8 +19,8 @@ the value of each point are kept.
 
 rows writes the points that count as rows of kind low into CSV (solver/inner_conv/data/nodes_eight.csv, nodes_nine.csv), keeping its other rows; --check
 compares instead.  It tests each point against the cubic and by leaving it out, and exits 1 if one misses the cubic.  With --check, --mutate=jump moves
-one Delta by 1e-2, step gives one point an M step of 2e-6, loo moves one Delta by 3e-6 and tail gives one point large last coefficients; each
-must exit 1.  A point whose last coefficients are above 1e-2 and have not fallen tenfold since 0.7 J does not count.
+one Delta by 1e-2, step gives one point an M step of 2e-6 and loo moves one Delta by 3e-6; each must exit 1.  The sizes of the coefficients around
+0.7 J and at J are printed at each solve and put in the a tables; they reject nothing, but large last coefficients with a failed J step lower a by 0.002.
 """
 import ctypes
 import ctypes.wintypes as wt
@@ -131,7 +131,8 @@ def coef_sizes(path):
 
 
 def diverged(sizes):
-    """a converged series falls to a floor near 1e-4 and rises a few times at the very end; a too large a leaves the last coefficients large"""
+    """whether the last coefficients are large and undecayed.  With a failed J step it means a too large; alone it means nothing, since good series
+    can grow where |v| at the points used is small"""
     return sizes[1] > 1e-2 and sizes[1] > sizes[0] / 10
 
 
@@ -282,6 +283,7 @@ def walk(out, sol, Ds, seed, exe, above, a, da, M, J, dJ, Jmax, aim, threads, fr
     a, J, M = float(reset.get("seta", a)), int(reset.get("setJ", J)), int(reset.get("setM", M))
     todo = [D for D in Ds if not any(D == p[0] for p in points)]
     t_point = time.time()
+    lowered, retry = 0, None                                             # how often a was lowered at this D
     while todo:
         D = todo[0]
         if shutil.disk_usage(out).free < free * 2 ** 30:
@@ -290,7 +292,8 @@ def walk(out, sol, Ds, seed, exe, above, a, da, M, J, dJ, Jmax, aim, threads, fr
         x = x_of(D)
         last = min((p[0] for p in points), key=float)
         a_D = a_of(D, reset.get("got")) if "afit" in reset else round(float(reset["seta"]) + slope * (float(reset["atD"]) - float(D)) if "atD" in reset else a + slope * (float(last) - float(D)), 6)
-        a_D = min(a_D, float(reset.get("cap", 1)))
+        if retry != D: lowered, retry = 0, D
+        a_D = round(min(a_D, float(reset.get("cap", 1))) - 0.002 * lowered, 4)
         own = [p for p in glob.glob(f"{out}/states/s{sol}_D{D}_M*_J*.txt") if close_in_a(p, a_D) and "_J340_" not in p]
         src = None if own else lead(W, known, points, D, a_D, int(reset.get("leadM", 33)))
         if own:
@@ -310,6 +313,10 @@ def walk(out, sol, Ds, seed, exe, above, a, da, M, J, dJ, Jmax, aim, threads, fr
             d0, d1, d = (r["Delta"] for r in recs)
             Ms, Js = d1 - d0, d - d1
             branch = d - cubic(points, D)
+            if abs(Js) >= 1e-6 and diverged(coef_sizes(states[2])) and lowered < 3:
+                print(f"solution {sol} D {D}: J step {Js:+.1e} with large last coefficients at a {a_D:g}, a lowered", flush=True)
+                lowered += 1
+                continue
             if abs(Js) >= 1e-6 and J + dJ_n + dJ <= Jmax:
                 print(f"solution {sol} D {D}: J step {Js:+.1e} at J {J + dJ_n}, again", flush=True)
                 J += dJ_n
@@ -341,7 +348,7 @@ def walk(out, sol, Ds, seed, exe, above, a, da, M, J, dJ, Jmax, aim, threads, fr
         value, state = recs[2], states[2]
         loo = leave_one_out(points, D, d)                                # from above only; rows() redoes it with the points below
         tail = coef_sizes(state)
-        counts = abs(Ms) < 1e-6 and abs(Js) < 1e-6 and abs(As) < 1e-6 and not diverged(tail)
+        counts = abs(Ms) < 1e-6 and abs(Js) < 1e-6 and abs(As) < 1e-6
         J_next = J + (40 if abs(Js) > aim else 0)
         r = dict(solution=sol, D=D, Delta=f"{value['Delta']:.12f}", M=M + 8, J=J + dJ_n, a=a_D, a_other=a2, M_step=Ms, J_step=Js, a_step=As, branch=branch,
                  loo=loo, tail=tail, counts=counts, a_next=a_D, J_next=J_next, state=os.path.basename(state), seconds=value["seconds"], point_seconds=round(time.time() - t_point, 1),
@@ -368,11 +375,10 @@ def rows(sol, outs, path, solved, check, mutate):
         with open(f"{out}/walk.jsonl") as f:
             for r in map(json.loads, f):
                 if r["solution"] == sol:
-                    pts[r["D"]] = dict(r, tail=r.get("tail") or coef_sizes(f"{out}/states/{r['state']}"))
+                    pts[r["D"]] = r
     pts = sorted(pts.values(), key=lambda r: -float(r["D"]))
     if mutate == "jump": pts[-1]["Delta"] = f"{float(pts[-1]['Delta']) + 1e-2:.12f}"
-    if mutate == "step": pts[-1]["M_step"] = 2e-6
-    if mutate == "tail": pts[-1]["tail"] = [1.0, 1.0]
+    if mutate == "step": pts[0]["M_step"] = 2e-6                        # a point that counts, or the mutation changes nothing
     if mutate == "loo": pts[len(pts) // 2]["Delta"] = f"{float(pts[len(pts) // 2]['Delta']) + 3e-6:.12f}"
     with open(path, encoding="utf-8", newline="") as f: old = f.read().replace("\r\n", "\n").rstrip("\n").split("\n")
     other = [l for l in old[1:] if l.split(",")[2] != "low"]
@@ -387,8 +393,7 @@ def rows(sol, outs, path, solved, check, mutate):
         above.append((r["D"], float(r["Delta"])))
         loo = leave_one_out(every, r["D"], float(r["Delta"]))
         if not abs(loo) < 1e-6: print(f"solution {sol} D {r['D']}: leaving it out, the polynomial through the 8 nearest misses it by {loo:+.1e}")
-        if diverged(r["tail"]): print(f"solution {sol} D {r['D']}: the last coefficients are {r['tail'][1]:.1e}, {r['tail'][0]:.1e} at 0.7 J")
-        if good and abs(loo) < 1e-6 and not diverged(r["tail"]):
+        if good and abs(loo) < 1e-6:
             new.append(f"{sol},{r['D']},low,{r['Delta']},{r['M']},{r['J']},{r['a']:g},{abs(r['M_step']):.1e},{abs(r['J_step']):.1e},{r['seconds']:.0f}")
     text = "\n".join([old[0]] + other + new) + "\n"
     for D, miss in bad: print(f"solution {sol} D {D}: misses the cubic through the points above by {miss:+.1e}")
