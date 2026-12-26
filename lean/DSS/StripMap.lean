@@ -1,4 +1,13 @@
-import Mathlib
+import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
+import Mathlib.Analysis.Complex.OpenMapping
+import Mathlib.Analysis.Complex.Convex
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.Topology.Sequences
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Step 0 of Theorem A: the map ω(ζ) is one to one onto the slit strip (#1329, leanstrip)

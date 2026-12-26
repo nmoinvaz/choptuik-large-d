@@ -766,7 +766,8 @@ theorem inv_package (M L : ℝ) (hM : 0 < M) (hL : 0 < L) (Q : Set ℝ) (hQ : Q 
     (∀ w ∈ Y, Function.invFunOn (omegaML M L) (Dset M L Q) w ∈ Hbar M L ∧
       omegaML M L (Function.invFunOn (omegaML M L) (Dset M L Q) w) = w ∧
       (w ∈ stripSet M L → 0 < (Function.invFunOn (omegaML M L) (Dset M L Q) w).im) ∧
-      (w ∉ stripSet M L → (Function.invFunOn (omegaML M L) (Dset M L Q) w).im = 0)) ∧
+      (w ∉ stripSet M L → (Function.invFunOn (omegaML M L) (Dset M L Q) w).im = 0) ∧
+      Function.invFunOn (omegaML M L) (Dset M L Q) w ∈ Dset M L Q) ∧
     DifferentiableOn ℂ (Function.invFunOn (omegaML M L) (Dset M L Q)) (stripSet M L ∩ Y) := by
   have hDH := Dset_subset_Hbar M L hM hL Q hQ
   have hinj := omegaML_injOn_Dset M L hM hL Q hQ hQi
@@ -774,9 +775,10 @@ theorem inv_package (M L : ℝ) (hM : 0 < M) (hL : 0 < L) (Q : Set ℝ) (hQ : Q 
   have hZmem : ∀ w ∈ Y, Zd w ∈ Dset M L Q := fun w hw => Function.invFunOn_mem (hY w hw)
   have hZeq : ∀ w ∈ Y, omegaML M L (Zd w) = w := fun w hw => Function.invFunOn_eq (hY w hw)
   have hspec : ∀ w ∈ Y, Zd w ∈ Hbar M L ∧ omegaML M L (Zd w) = w ∧
-      (w ∈ stripSet M L → 0 < (Zd w).im) ∧ (w ∉ stripSet M L → (Zd w).im = 0) := by
+      (w ∈ stripSet M L → 0 < (Zd w).im) ∧ (w ∉ stripSet M L → (Zd w).im = 0) ∧
+      Zd w ∈ Dset M L Q := by
     intro w hw
-    refine ⟨hDH (hZmem w hw), hZeq w hw, ?_, ?_⟩
+    refine ⟨hDH (hZmem w hw), hZeq w hw, ?_, ?_, hZmem w hw⟩
     · intro hS
       rcases hZmem w hw with hpos | ⟨x, hx, hxe⟩
       · exact hpos
@@ -820,7 +822,8 @@ theorem not_mem_strip (M L : ℝ) {w : ℂ} (hw : w ∉ stripSet M L) :
 theorem Zup_package (M L : ℝ) (hM : 0 < M) (hL : 0 < L) :
     ContinuousOn (Zup M L) (Yup L) ∧
     (∀ w ∈ Yup L, Zup M L w ∈ Hbar M L ∧ omegaML M L (Zup M L w) = w ∧
-      (w ∈ stripSet M L → 0 < (Zup M L w).im) ∧ (w ∉ stripSet M L → (Zup M L w).im = 0)) ∧
+      (w ∈ stripSet M L → 0 < (Zup M L w).im) ∧ (w ∉ stripSet M L → (Zup M L w).im = 0) ∧
+      Zup M L w ∈ Dset M L (Ici 1)) ∧
     DifferentiableOn ℂ (Zup M L) (stripSet M L ∩ Yup L) := by
   have hLπ : 0 < L * π := by positivity
   have hMπ : 0 < M * π := by positivity
@@ -883,7 +886,8 @@ theorem Zup_package (M L : ℝ) (hM : 0 < M) (hL : 0 < L) :
 theorem Zlo_package (M L : ℝ) (hM : 0 < M) (hL : 0 < L) :
     ContinuousOn (Zlo M L) (Ylo M) ∧
     (∀ w ∈ Ylo M, Zlo M L w ∈ Hbar M L ∧ omegaML M L (Zlo M L w) = w ∧
-      (w ∈ stripSet M L → 0 < (Zlo M L w).im) ∧ (w ∉ stripSet M L → (Zlo M L w).im = 0)) ∧
+      (w ∈ stripSet M L → 0 < (Zlo M L w).im) ∧ (w ∉ stripSet M L → (Zlo M L w).im = 0) ∧
+      Zlo M L w ∈ Dset M L (Ioc 0 1)) ∧
     DifferentiableOn ℂ (Zlo M L) (stripSet M L ∩ Ylo M) := by
   have hLπ : 0 < L * π := by positivity
   have hMπ : 0 < M * π := by positivity
@@ -945,7 +949,8 @@ theorem Zlo_package (M L : ℝ) (hM : 0 < M) (hL : 0 < L) :
 theorem Zst_package (M L : ℝ) (hM : 0 < M) (hL : 0 < L) :
     ContinuousOn (Zst M L) (Yst M L) ∧
     (∀ w ∈ Yst M L, Zst M L w ∈ Hbar M L ∧ omegaML M L (Zst M L w) = w ∧
-      (w ∈ stripSet M L → 0 < (Zst M L w).im) ∧ (w ∉ stripSet M L → (Zst M L w).im = 0)) ∧
+      (w ∈ stripSet M L → 0 < (Zst M L w).im) ∧ (w ∉ stripSet M L → (Zst M L w).im = 0) ∧
+      Zst M L w ∈ Dset M L (∅)) ∧
     DifferentiableOn ℂ (Zst M L) (stripSet M L ∩ Yst M L) := by
   have hLπ : 0 < L * π := by positivity
   have hMπ : 0 < M * π := by positivity
