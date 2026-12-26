@@ -139,7 +139,7 @@ s². In the logs of two walks the steps that came after one below 10⁻⁶ were 
 
 In use since about 14:05 UTC, by argument 7.
 
-*Float64 parts.* Branch `wip/i1326-f64-option`, argument 8, off by default. The M + 2 parts of a Newton step are carried
+*Float64 parts.* In main (e40f40b12), argument 8, off by default. The M + 2 parts of a Newton step are carried
 in float64, about the iterate cut to float64. Values and residuals stay in double-double. Steps go on so while they pay.
 Then the parts are double-doubles for good, and only such a step can end the run. With the option off the program's
 output is the old one's, bit for bit.
@@ -238,11 +238,11 @@ last run.
 |---|---|---|---|---|---|---|
 | 1 | solution 2's certificate (`nk_point.py`): skip rows that are zero, use real numbers for absolute values | −34 % a sample, although the new one also computes a sharper error bound; about −64 % like for like | measured on one sample; like for like is partly a guess | about 74 h of 115 h | none | done, in use |
 | 2 | counting growing modes (`mode_drive.py`): choose each disc's size from the last two, so that few are refused | −59 % for the five open lines | forecast from their logs, tried on one stretch | 37 h of 62 h | none | done, in use |
-| 3 | series solver: first steps in ordinary precision (`f64 = 1`) | −54 % for a step in D, −36 % for a step in M; +31 % for a step in J | measured, three pairs | up to 14 h of 36 h, less for every step in J | none after the merge | do, for steps in D and M only |
-| 4 | rtshoot: make vectors orthogonal in few parallel steps (Gram-Schmidt) | −16.4 % | measured, same bytes | 6 h of 37 h | none after the merge | do |
+| 3 | series solver: first steps in ordinary precision (`f64 = 1`) | −54 % for a step in D, −36 % for a step in M; +31 % for a step in J | measured, three pairs | up to 14 h of 36 h, less for every step in J | none | in main; use it for steps in D and M only |
+| 4 | rtshoot: make vectors orthogonal in few parallel steps (Gram-Schmidt) | −16.4 % | measured, same bytes | 6 h of 37 h | none | in main; every walk needs a new build |
 | 5 | series solver: stop when a step is below 10⁻⁶ | −13 to −15 % | from the logs of 378 solves | 5 h of 36 h | none | done, in use |
-| 6 | rtshoot: products of vectors by multidouble's `dd_matmul` | −12.0 % | measured; Delta moves by 8×10⁻¹⁶ | 4 h of 37 h | none after the merge | do |
-| 7 | rtshoot: no copies of whole fields in the Taylor step | −8.8 % | measured, same bytes | 3 h of 37 h | none after the merge | do |
+| 6 | rtshoot: products of vectors by multidouble's `dd_matmul` | −12.0 % | measured; Delta moves by 8×10⁻¹⁶ | 4 h of 37 h | the merge | do |
+| 7 | rtshoot: no copies of whole fields in the Taylor step | −8.8 % | measured, same bytes | 3 h of 37 h | none | in main, with row 4 |
 | 8 | rtshoot: start a step in D with the matrix factors of the last D | up to −20 % of what 4, 6 and 7 leave | guess: the first Jacobian and its use are 27 % of the solve | up to 5 h of 23 h | 1.5 h | do next, but first test on one stored pair whether the old factors still converge |
 | 9 | rtshoot: several directions at once in the small matrix | about −5 % | guess: a quarter of a part that is 19 % | about 1 h of 23 h | 1 h | not now: saves what it costs |
 | 10 | solution 2's certificate in cosines and sines | about −30 % a sample | guess, from one matrix pass that was measured (−75.7 % in place of −55.1 %) | 0 h: running samples keep their program | 1.5 h and a review | not now; before the next certificate of this size |
