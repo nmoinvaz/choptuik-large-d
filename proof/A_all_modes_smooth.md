@@ -7,9 +7,10 @@ Status words as in [AGENTS.md](../AGENTS.md). Code `solver/inner_conv/mode_smoot
 D − 2, u = e x², τ = −ln(−t).
 
 **Since closed.** [A_all_modes_energy.md](A_all_modes_energy.md) proves the hypothesis (HF) below for every real D ≥
-10018/9, in the space F_k of its section 5 and for k ≥ k1(D) (1060 at D = 2002, where the sharp threshold here is 1004).
-So a C^∞ spherical mode with Re λ > −0.1 is analytic, and the count of A_all_modes_box.md covers it. Theorem A of this
-note holds from D = 10018/9 up, by the same numbers on the second box. The rest is the state before that note.
+10026/13, in the space F_k of its section 5 and for k ≥ k1(D) (1060 at D = 2002, where the sharp threshold here is
+1004). So a C^∞ spherical mode with Re λ > −0.1 is analytic, and the count of A_all_modes_box.md covers it. Theorem A of
+this note holds from D = 10026/13 up, by the same numbers on the second box of `data/cone_range.csv`. The rest is the
+state before that note.
 
 **Verdict.** The gap is not closed here. The analytic half of the argument is *proved*, and stronger than first planned.
 The smooth half fails in two places as written and needs a hypothesis that is not proved here.

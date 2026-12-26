@@ -6,26 +6,26 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Reviewed in
 [A_all_modes_smooth.md](A_all_modes_smooth.md) (smooth) and [A_all_modes_box.md](A_all_modes_box.md): n = D − 2, e =
 1/n, u = e x², X = 1.6, T = π/ω, m = 1.5376 ≥ sup|c|.
 
-**Verdict.** (HF) holds for C^∞ modes at every real D ≥ 10018/9 = 1113.1… (Theorem E, section 7). The method is that of
+**Verdict.** (HF) holds for C^∞ modes at every real D ≥ 10026/13 = 771.23… (Theorem E, section 7). The method is that of
 Merle, Raphaël, Rodnianski and Szeftel and of Buckmaster, Cao-Labora and Gómez-Serrano (L25 of notes/LIT_REVIEW.md):
 damp the high derivatives in self-similar variables, keep a compact remainder. What differs here is that the profile
 depends on τ, so M is a one-period map and the estimate is made for the evolution family. No claim of novelty; their
 proofs were not reread, only their abstracts (L25).
 - **Proved (by hand, with the sympy checks):** the system is symmetric hyperbolic in (Π, Ψ) with no singular term
   (section 1); the commutator calculus is exact (Lemma 1); the level-k energy rate is β_k = (n+1)/2 − (k+1) + (k+½) m_x
-  + C_nl, with the good flux sign at X (section 3); max|c_x| ≤ 0.1075 for every D ≥ 1114 (section 6); the Lasota–Yorke
-  step (section 5).
+  + C_nl, with the good flux sign at X (section 3); max|c_x| ≤ 0.1647 for every D ≥ 10026/13 (section 6); the
+  Lasota–Yorke step (section 5).
 - **Four places where a shorter argument fails.** (1) The scaling term gives −(k+1), not −k: the equation has the
   damping +Π. (2) The speed's derivative costs (k+½) m_x in the Π, Ψ form: k+1 from the commutators, −½ back from the
   integration by parts. (3) The integral operator H is bounded on every level, the operator I is not bounded on level 0
   (section 4): the lower-order terms need a pointwise lemma, which holds once k > (n−1)/2. (4) The norm must hold every
   level up to k, not only k and 0 (section 5).
 - **Not given as a number:** k1(D) in closed form. The recipe is in section 6; `data/mode_energy.csv` has k1 = 623 at D
-  = 1113.11 and 1060 at D = 2002 (the sharp 1004 of smooth is not reached; any k works). C_nl is *numerical evidence*:
-  it uses the nodes' norms, certified at 190 nodes and not between them. That C_nl is finite and independent of k is
-  *proved*.
+  = 1113.11 and 1060 at D = 2002 (the sharp 1004 of smooth is not reached; any k works). C_nl ≤ 0.653 is *certified* on
+  the whole range (section 10 of the review), and that it does not depend on k is *proved*. The table's smaller values
+  use the nodes' norms, certified at 190 nodes and not between them (*numerical evidence*).
 - **From the review** (its section 9): the density of polynomials in the space, C^k ⊂ F_k, the inverse of 1 − HR₁ on
-  every level, and the inputs of Theorem A of smooth down to D = 10018/9.
+  every level, and the inputs of Theorem A of smooth. They hold down to D = 10026/13.
 - **Not covered** (section 7): D = ∞, non-spherical modes, completeness of the modes.
 
 ## 1. The system (step 1)
@@ -67,7 +67,7 @@ for k odd; δ is the operator that maps the type of Ψ_k to that of Π_k, δ† 
   (∂_τ + x∂x + k + 1)Ψ_k = +c δ†Π_k + (−1)^k (k+1) c_x Π_k + N_k^Ψ + L_k^Ψ.
 
 N_k are the terms of hE and hc at level k (section 4). L_k are Σ_{i≤k−1} (analytic multiplier) × P_iΠ, P_iΨ, with bounds
-that depend on k, n and the derivatives of c, Π_b, Ψ_b, which are analytic for |u| < ρ = 41/1024, X² e ≤ 2.3×10⁻³.
+that depend on k, n and the derivatives of c, Π_b, Ψ_b, which are analytic for |u| < ρ = 41/1024, X² e ≤ 3.33×10⁻³.
 Multiply by (Π_k, Ψ_k) xⁿ and integrate over [0, X]. The principal pair gives (`forms`) ±[c Π_kΨ_k xⁿ]_X ∓ ∫c_x Π_kΨ_k
 xⁿ, the transport gives −½X^{n+1}(Π_k² + Ψ_k²) + ((n+1)/2)|Λ_k|², and the coupling terms give 2(−1)^k(k+1)∫c_xΠ_kΨ_k.
 So, with
@@ -88,8 +88,8 @@ term), `smallX` (X = 1.1 < max c) and `smallk`.
 ## 4. The constraints (step 4)
 **H is bounded on every level with a constant that falls with k.** d and d* are homogeneous under dilation, so exactly
 P_k(Hf) = (n−1)∫tⁿ⁺ᵏ (P_kf)(tx) dt, and with ‖f(t·)‖ = t^{−(n+1)/2}‖f‖ at most (Minkowski), ‖P_k H f‖ ≤ (n−1)/((n+1)/2 +
-k) ‖P_kf‖ ≤ 2(n−1)/(n+1) ‖P_kf‖ < 1 for k ≥ (n+1)/2. R₁ is a multiplier with sup|R₁| ≤ 4×10⁻⁴ (nodes'
-norms), so the top order of (1 − HR₁)⁻¹ is at most 1/(1 − q_k·4×10⁻⁴).
+k) ‖P_kf‖ ≤ 2(n−1)/(n+1) ‖P_kf‖ < 1 for k ≥ (n+1)/2. R₁ is a multiplier with sup|R₁| ≤ 6.7×10⁻⁴
+([review](A_all_modes_energy_review.md) section 10), so the top order of (1 − HR₁)⁻¹ is at most 1/(1 − q_k·6.7×10⁻⁴).
 
 **The derivative in the Y equation falls on hc once** and gives c e x hE; nothing of order 1 is left. Since d(I f) =
 e x f, level l ≥ 1 of I hE is level l − 1 of e x hE. So the top-order terms of N_k are c e x Ψ_b P_khE and
@@ -146,33 +146,35 @@ h(0) = 0, and Schwarz–Pick with g′ = 2A h′/(1+h)² give, for |u| ≤ s < �
 
 | D | n | max\|c_x\| ≤ | sup\|E\| ≤ | 1 − m_x ≥ | C_nl (nodes) | k1 (C0, nodes) |
 |---|---|---|---|---|---|---|
+| 771.23 (= 10026/13) | 769.23 | 0.16465 | 51.48 | 0.8353 | 0.53 | 461 |
 | 1113.11 (= 10018/9) | 1111.11 | 0.10750 | 48.55 | 0.8925 | 0.37 | 623 |
 | 2002 | 2000 | 0.05648 | 45.91 | 0.9435 | 0.20 | 1060 |
 | 10⁴ | 9998 | 0.01071 | 43.54 | 0.9893 | 0.04 | 5053 |
 
-For D ≥ 2002: m_x ≤ 0.05648 (box 1). For D ≥ 1113.11: m_x ≤ 0.1075 (boxes 1 and 2, the larger e). So 1 − m_x ≥ 0.8925 on
-the whole range, k1(D) ≤ ((n−1)/2 + C0 + 0.1)/0.8925 + 1, and k1 > (n+3)/2 as section 4 needs. `number --mutate=bigm` (m
-= 60): exit 1.
+For D ≥ 2002: m_x ≤ 0.05648 (box 1). For D ≥ 10026/13, the end of box 2: m_x ≤ 0.1647, since the bound grows with e. So
+1 − m_x ≥ 0.8353 on the whole range, k1(D) ≤ ((n−1)/2 + C0 + 0.1)/0.8353 + 1, and k1 > (n+3)/2 as section 4 needs.
+`number --mutate=bigm` (m = 60): exit 1.
 
 ## 7. Conclusion (step 7) and what is open
 **Theorem E** (*proved*, with Theorem A of smooth, the certified inputs named below, and Nussbaum's formula). For every
-real D ≥ 10018/9 and every integer k ≥ k1(D), M_F is bounded on F_k, r_ess(M_F) ≤ e^{Tβ_k} < e^{−0.1T}, and r_ess(M_E) =
-0. By Lemma B of smooth, every eigenvector of M_F with |μ| > e^{−0.1T} lies in E, and so do the chains; by the chain of
-smooth section 2 and Theorem 2 of A_all_modes_disc.md it is one of the three modes of A_all_modes_box.md. A C^∞ mode
+real D ≥ 10026/13 and every integer k ≥ k1(D), M_F is bounded on F_k, r_ess(M_F) ≤ e^{Tβ_k} < e^{−0.1T}, and r_ess(M_E)
+= 0. By Lemma B of smooth, every eigenvector of M_F with |μ| > e^{−0.1T} lies in E, and so do the chains; by the chain
+of smooth section 2 and Theorem 2 of A_all_modes_disc.md it is one of the three modes of A_all_modes_box.md. A C^∞ mode
 e^{λτ}v (v on [−X, X] with the parity) lies in every F_k, since for f = g(x²) all P_if are smooth in x²; it is an
 eigenvector of M_F because the smooth solution is unique in F_k by the same estimate, applied to its difference with the
 analytic solutions that approach it. So (HF) holds for C^∞ modes, and there is exactly one growing physical mode among
-them for every D ≥ 1114.
+them for every D ≥ 772.
 
-**What it rests on.** Section 9 of [the review](A_all_modes_energy_review.md) proves the four items that this note first
-left open. They were read once more, line by line, before this note was merged; no further review.
+**What it rests on.** Section 10 of [the review](A_all_modes_energy_review.md) checks the range down to D = 10026/13
+with a second program. Section 9 of [the review](A_all_modes_energy_review.md) proves the four items that this note
+first left open. They were read once more, line by line, before this note was merged; no further review.
 - (O1) The even polynomials are dense in F_k for n ≥ 3 (cut the Hankel transform, then Taylor polynomials).
 - (O2) C^k with the parity lies in F_k (Peano expansion at 0). So the theorem holds for C^k modes with k ≥ k1(D) too,
   once they solve the equation in F_k.
 - (O3) 1 − HR₁ is invertible on every F_j: block triangular, the diagonal blocks at most 2 sup|R₁| ≤ 0.41.
-- (O4) Theorem A of smooth and Theorem 2 of disc hold for D ≥ 10018/9. Their inputs are *certified* there: the solution
-  for D ≥ 200 (A_all.md 7), sup|c| ≤ 1.5376 and q ≤ 0.205 (boxes 1 and 2 of `data/cone_range.csv`), and the count of
-  A_all_modes_box.md.
+- (O4) Theorem A of smooth and Theorem 2 of disc hold for D ≥ 10026/13. Their inputs are *certified* there: the solution
+  for D ≥ 200 (A_all.md 7), sup|c| ≤ 1.5376 and q ≤ 0.06 (boxes 1 and 2 of `data/cone_range.csv`, section 10 of the
+  review), and the count of A_all_modes_box.md.
 
 **Limits.** The commutator coefficients are checked symbolically for k ≤ 4 only; Lemma 1 proves them for all k by hand.
 k1(D) in the table uses the nodes' norms (*numerical evidence*), but the theorem needs only that C_nl is finite and does
@@ -180,7 +182,7 @@ not grow with k, which is *proved*. Not covered: D = ∞, non-spherical modes, c
 multiplicities (e) of smooth section 5.
 
 ## 8. Commands and controls
-From `solver/inner_conv` (70 s, exit 0; 66 checks):
+From `solver/inner_conv` (70 s, exit 0; 67 checks):
 
     mode_energy_check.py all --csv=data/mode_energy.csv
 

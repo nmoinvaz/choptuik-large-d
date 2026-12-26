@@ -437,7 +437,7 @@ whose center series converges, in a weighted ℓ¹ space. It is *certified* at D
 programs, both reviewed); the systems cut at M harmonics have a *certified* solution at D = ∞
 for every odd M; a second solution at D = ∞ is *certified* by two programs, both reviewed; the solution at single D =
 300, 1000, 10⁴ and 10⁵ is *certified* by two programs. There is exactly one growing physical mode at D = ∞ (*certified*,
-reviewed). The same holds for every D ≥ 1114 (*certified*, reviewed). None of this puts a solution at D near 40 to 60,
+reviewed). The same holds for every D ≥ 772 (*certified*, reviewed). None of this puts a solution at D near 40 to 60,
 and it does not show that the all-harmonics solution is the zero of S at M = ∞. The notes are
 [proof/A_all.md](proof/A_all.md) and its companions; the status table is [proof/C_selection.md](proof/C_selection.md)
 §13.0, the rows P10 to P13 of the queue below.
