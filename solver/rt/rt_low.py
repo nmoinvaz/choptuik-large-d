@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """rt_low.py: a solution followed down in D with the shooting solver of RT's equations, the constraint joined to the weak directions (#1326).
 
+    rt_low.py seed OUT SOL D=STATE... --exe=PATH [--M=48] [--nodes=...] [--noise=1e-12,1e-16]      the first states, from rt_shoot_map.py's files
     rt_low.py walk OUT SOL D... --exe=PATH [--M=48] [--top=3e-7] [--threads=4] [--order=6] [--nodes=...] [--noise=...] [--min=0.02]
     rt_low.py fine OUT SOL D... --exe=PATH                          the walk's points again on the next number of points
     rt_low.py nodes OUT SOL D... --exe=PATH [--nodes=...]           the walk's points again on other nodes: the second setting
     rt_low.py table OUT... [--write=CSV] [--series=CSV] [--mutate=jump|step|series|nodes]      the points that count; exit 1 if a check fails
+
+seed: a mapped state is solved at its D.  Its weakest directions keep the source's values, so Delta there is not independent of the source.
 
 walk: OUT/M<M>/ holds the solved states <D>.rts, at least three to begin with.  Each D starts from the polynomial in 1/D through the --order nearest states.
 `rtshoot newton --noise` solves it; a point is refused when the solve fails or Delta misses the prediction by more than 1e-3 of itself, and the step in 1/D is then
@@ -67,6 +70,22 @@ def note(out, rec):
 def regrid(kw, src, dst, M, nodes):
     code, text, _ = run([kw["exe"], "regrid", src, dst, f"--M={M}", f"--nodes={nodes}"], dst[:-4] + ".regrid.log", kw["threads"])
     if code: raise SystemExit(f"regrid {src} to M {M} fails: {text[-300:]}")
+
+
+def seed(kw, out, sol, pairs):
+    M, bad = int(kw.get("M", 48)), 0
+    kw.setdefault("noise", "1e-12,1e-16")
+    os.makedirs(f"{out}/M{M}", exist_ok=True)
+    for D, src in (p.split("=", 1) for p in pairs):
+        start = f"{out}/M{M}/seed_{D}.rts"
+        regrid(kw, src, start, M, kw.get("nodes", NODES))
+        rec = dict(solution=sol, D=D, nodes=kw.get("nodes", NODES), **newton(kw, start, f"{out}/M{M}/{D}.rts", M, tag="seed"))
+        ok = "Delta" in rec
+        note(out, dict(rec, miss=float(rec["Delta"]) - float(rec["start"]) if ok else None, taken=ok))
+        bad += not ok
+        line = f"{rec['Delta'][:16]}  from the source {float(rec['Delta']) - float(rec['start']):+.1e}  rows {rec['rows']:.0e}  constraint {rec['constraint']:.0e}  top {rec['top']:.0e}" if ok else "no solve"
+        print(f"solution {sol} D {D} seed M {M}: {line}  {rec['seconds']:.0f} s", flush=True)
+    return bad
 
 
 def walk(kw, out, sol, Ds):
@@ -136,7 +155,7 @@ def table(outs, write, series, mutate):
     for out in outs:
         with open(f"{out}/walk.jsonl") as f:
             for r in map(json.loads, f):
-                if r["taken"]: pts.setdefault((r["solution"], r["D"]), {})["nodes" if r["tag"] else r["M"]] = r
+                if r["taken"] and r["tag"] != "seed": pts.setdefault((r["solution"], r["D"]), {})["nodes" if r["tag"] else r["M"]] = r
     ref = {}
     if series:
         with open(series) as f: ref = {(int(r["solution"]), float(r["D"])): float(r["Delta"]) for r in csv.DictReader(f)}
@@ -182,8 +201,9 @@ def table(outs, write, series, mutate):
 if __name__ == "__main__":
     args = [v for v in sys.argv[1:] if not v.startswith("--")]
     kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
-    if len(args) < 2 or args[0] not in ("walk", "fine", "nodes", "table"): sys.exit(__doc__)
+    if len(args) < 2 or args[0] not in ("seed", "walk", "fine", "nodes", "table"): sys.exit(__doc__)
     if args[0] == "table": sys.exit(table(args[1:], kw.get("write"), kw.get("series"), kw.get("mutate")))
     out = os.path.abspath(args[1])
     kw.update(out=out, exe=os.path.abspath(os.path.expanduser(kw["exe"])), threads=int(kw.get("threads", 4)))
-    sys.exit(walk(kw, out, int(args[2]), args[3:]) if args[0] == "walk" else again(kw, out, int(args[2]), args[3:], args[0]))
+    if args[0] in ("seed", "walk"): sys.exit({"seed": seed, "walk": walk}[args[0]](kw, out, int(args[2]), args[3:]))
+    sys.exit(again(kw, out, int(args[2]), args[3:], args[0]))
