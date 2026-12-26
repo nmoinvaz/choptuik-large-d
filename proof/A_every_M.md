@@ -20,10 +20,9 @@ M ≤ 7, where the box of Theorem A(M) supplies one and the new zero lies in it.
 |---|---|---|
 | 1, 3, 5, 7 | Theorem A(M) (boxes), and both programs | the zero is unique in X_c and simple; the second program's ball lies inside X_c, and the first program's ω in its enclosure (below) |
 | odd 9 to 25 | both programs | existence, simple, isolated; Δ of the two programs agrees (`every_m_compare_programs.csv`) |
-| 27 to 39, 45, 61, 101, 199, 259 | the first program, one run each | the same |
+| odd 27 to 181, 199, 259 | the first program, one run each ([A_all_truncation.md](A_all_truncation.md) 9.2, `solver/inner_conv/data/trunc_cut.csv`) | the same |
 | odd 135 to 259 | Theorem T′, reviewed ([A_all_truncation2_review.md](A_all_truncation2_review.md)) | the same, given the conditions |
 | odd ≥ 261 | Theorem T, reviewed | the same, given the conditions |
-| 41, 43, 47 to 59, 63 to 99, 103 to 133 | none | **nothing** (44 values) |
 
 ## What S is
 
@@ -147,4 +146,4 @@ A counterpart is the same kind of check on the new programs, not a repeat. Exit 
 1. A radius of isolation in the data at any M above 7. It needs a modulus of the series Y(a) in the series norm, or a
    box by the older route. So "the selection rule's zero" and a* are identified numerically only (to 2.7×10⁻²⁴).
 2. Conditions 1 to 3 are theorems about the system that are used and not proved here.
-3. 44 odd M below 135 have no run.
+3. A second program above M = 25: the runs at odd M from 27 to 133 are by the first program alone, once each.
