@@ -18,10 +18,14 @@ Each float64 eigenvalue with Re >= -1.5 (from --from, or from np.linalg.eigvals 
 (float64 LU at each point, at the radial scaling --tj_count, default --tj; the determinant does not depend on it, the rounding does, and it is compared at
 --tj_count - 0.05 where the matrix is worst). The command exits 1 unless the refinements from float64 values right of the line converge, the winding count,
 the number of distinct refined eigenvalues there, the float64 count and --claim agree, and 0, 1, 2 are within --tol (1e-6) of an eigenvalue.
+--lu=block takes the float64 LU by the block's structure in the power (mode_hlu.py): the pivots of a dense LU of L - z at a fraction of its cost, for large J. It
+changes the preconditioner and the winding's arithmetic, not the double-double residual. --starts=DD.json refines from the eigenvalues of another block of
+the same center instead of a float64 list; the count then rests on the refinements and the winding.
+
 --mutate=coarse (the sides of the contour start in 4 pieces), f64 (entries rounded to float64 and the residual formed in float64), lost (one refined eigenvalue above the line is left out before the counts are compared), plant (with
 --plant: the rank-one change left out), omega, scale, drop, line (as in mode_second.py). Numerical evidence, not a certificate.
 
-    mode_dd.py walk [--mutate=coarse]
+    mode_dd.py walk [--lu=block] [--mutate=coarse]
 
 is the walk's planted check: a matrix with 16 known eigenvalues right of the line, which the count must give. --mutate=coarse, 4 pieces a side, must exit 1."""
 import hashlib
@@ -36,6 +40,8 @@ from flint import fmpz, fmpz_poly
 from scipy.linalg.blas import ztrmm
 
 import multidouble as md
+
+import mode_hlu as hlu
 
 P = 192
 ONE = fmpz(1) << P
@@ -261,10 +267,29 @@ def schur(B64, z):
     return S, p
 
 
+class Blocks(tuple):
+    """the float64 blocks (A, C, Q, d1, d2), with --lu=block also their structured form"""
+    s = None
+
+
+def blocks(b64, n):
+    """b64 with the structured LU of mode_hlu.py"""
+    out = Blocks(b64)
+    out.s = hlu.Structured(b64, n)
+    return out
+
+
 def start(B, B64, z0):
     """an eigenvector (h, k) of the block near z0 by inverse iteration on the eliminated system, and the left one, with the condition number |l||x|/|l.x|"""
-    A, C, Q, _, d2 = B64; S, p = schur(B64, z0); lu = sl.lu_factor(S, check_finite=False); del S
+    A, C, Q, _, d2 = B64
     rng = np.random.default_rng(1); h = rng.normal(size=B.N) + 1j * rng.normal(size=B.N); l = rng.normal(size=B.N) + 1j * rng.normal(size=B.N)
+    if getattr(B64, "s", None) is not None:
+        f = B64.s.lu(z0); x, y = (h, l[::-1].copy()), (l, h[::-1].copy())
+        for _ in range(3):
+            x = f.solve(*x); size = np.sqrt(np.linalg.norm(x[0]) ** 2 + np.linalg.norm(x[1]) ** 2); x = (x[0] / size, x[1] / size)
+            y = f.solve_h(*y); size = np.sqrt(np.linalg.norm(y[0]) ** 2 + np.linalg.norm(y[1]) ** 2); y = (y[0] / size, y[1] / size)
+        return x[0], x[1], float(1 / abs(np.vdot(y[0], x[0]) + np.vdot(y[1], x[1])))
+    S, p = schur(B64, z0); lu = sl.lu_factor(S, check_finite=False); del S
     for _ in range(3):
         h = sl.lu_solve(lu, h, check_finite=False); h /= np.linalg.norm(h)
         l = sl.lu_solve(lu, l, trans=2, check_finite=False); l /= np.linalg.norm(l)
@@ -274,8 +299,11 @@ def start(B, B64, z0):
 
 
 def factor(B64, z, h, k):
-    """the LU of the bordered matrix [[S, -x_h + C p^-1 x_k], [w^H, 0]] with w = h/|h|^2"""
-    A, C, Q, _, d2 = B64; S, p = schur(B64, z); w = h / np.vdot(h, h).real
+    """the LU of the bordered matrix [[S, -x_h + C p^-1 x_k], [w^H, 0]] with w = h/|h|^2; with --lu=block, of [[L - z, -x], [w^H, 0]] itself"""
+    w = h / np.vdot(h, h).real
+    if getattr(B64, "s", None) is not None:
+        return B64.s.lu(z, column=(h, k), row=w.conj()), None, w
+    A, C, Q, _, d2 = B64; S, p = schur(B64, z)
     M = np.zeros((len(h) + 1, len(h) + 1), complex); M[:-1, :-1] = S; del S
     M[:-1, -1] = -h + C @ (k / p); M[-1, :-1] = w.conj()
     return sl.lu_factor(M, overwrite_a=True, check_finite=False), p, w
@@ -285,10 +313,14 @@ def inverse_iteration(B, B64, z0, max_it=30):
     """inverse iteration at the fixed shift z0, each solve of (L - z0) y = x refined with the residual in double-double: the float64 block has eigenvalues of its
     own near z0 where the double-double one has none, so plain float64 solves would not leave them. It only has to reach refine's region of convergence, so it stops
     at three digits. Returns the eigenvector (h, k), its eigenvalue's estimate and the steps"""
-    A, C, Q, _, d2 = B64; S, p = schur(B64, z0); lu = sl.lu_factor(S, check_finite=False); del S; N = B.N; z = [z0.real, 0.0, z0.imag, 0.0]
+    A, C, Q, _, d2 = B64; N = B.N; z = [z0.real, 0.0, z0.imag, 0.0]
+    if getattr(B64, "s", None) is not None:
+        solve = B64.s.lu(z0).solve
+    else:
+        S, p = schur(B64, z0); lu = sl.lu_factor(S, check_finite=False); del S
 
-    def solve(a, b):
-        h = sl.lu_solve(lu, a - C @ (b / p), check_finite=False); return h, (b - Q @ h) / p
+        def solve(a, b):
+            h = sl.lu_solve(lu, a - C @ (b / p), check_finite=False); return h, (b - Q @ h) / p
     rng = np.random.default_rng(5); x = rng.normal(size=2 * N) + 1j * rng.normal(size=2 * N); x /= np.linalg.norm(x); est = None
     for it in range(max_it):
         h, k = solve(x[:N], x[N:]); h, k = cfrom(h), cfrom(k)
@@ -318,11 +350,15 @@ def refine(B, B64, z0, max_factor=30, max_it=120, shift=False):
         rh, rk = residual(B, h, k, z)
         g = complex(np.vdot(w, ctop(h)) - 1)
         rhf, rkf = ctop(rh), ctop(rk)
-        rhs = np.concatenate([-rhf + C @ (rkf / p), [-g]])
-        sol = sl.lu_solve(lu, rhs, check_finite=False)
-        if abs(sol[-1]) > 0.1: sol = sol * (0.1 / abs(sol[-1]))                                     # a step that long is not yet in the region of convergence
-        dh, dz = sol[:-1], complex(sol[-1])
-        dk = (-rkf - Q @ dh + ctop(k) * dz) / p
+        if p is None:                                                                               # --lu=block: the whole bordered system
+            dh, dk, dz = lu.solve(-rhf, -rkf, -g); dz = complex(dz)
+            if abs(dz) > 0.1: t = 0.1 / abs(dz); dh, dk, dz = dh * t, dk * t, dz * t
+        else:
+            rhs = np.concatenate([-rhf + C @ (rkf / p), [-g]])
+            sol = sl.lu_solve(lu, rhs, check_finite=False)
+            if abs(sol[-1]) > 0.1: sol = sol * (0.1 / abs(sol[-1]))                                 # a step that long is not yet in the region of convergence
+            dh, dz = sol[:-1], complex(sol[-1])
+            dk = (-rkf - Q @ dh + ctop(k) * dz) / p
         h = cadd(h, cfrom(dh)); k = cadd(k, cfrom(dk))
         zr = md.add(np.array([z[0]]), np.array([z[1]]), np.array([dz.real]), np.zeros(1)); zi = md.add(np.array([z[2]]), np.array([z[3]]), np.array([dz.imag]), np.zeros(1))
         z = [float(zr[0][0]), float(zr[1][0]), float(zi[0][0]), float(zi[1][0])]
@@ -381,6 +417,15 @@ def full_check(B, z, h, k):
 def log_f(B64, z):
     """log of det(z - L)/det((z + D1)(z + D2)) = det(z - A - C (d2 + z)^-1 Q)/det(z + d1), and an estimate of the norm of the inverse of the eliminated matrix"""
     A, C, Q, d1, d2 = B64
+    if getattr(B64, "s", None) is not None:
+        f = B64.s.lu(z); val = f.logdet() - np.sum(np.log(z + d1)) - np.sum(np.log(z + d2))
+        rng = np.random.default_rng(1); v = [rng.normal(size=len(d1)) + 1j * rng.normal(size=len(d1)) for _ in range(2)]; g = g2 = 0.0
+        size = lambda x: float(np.sqrt(np.linalg.norm(x[0]) ** 2 + np.linalg.norm(x[1]) ** 2))
+        v = [x / size(v) for x in v]
+        for _ in range(2):
+            v = f.solve(*v); g = size(v); v = [x / g for x in v]
+            v = f.solve_h(*v); g2 = size(v); v = [x / g2 for x in v]
+        return val, float(np.sqrt(g * g2))
     Mz = -A - product(C, 1 / (d2 + z), Q); Mz[np.diag_indices_from(Mz)] += z
     lu, piv = sl.lu_factor(Mz, overwrite_a=True, check_finite=False)
     swaps = int(np.sum(piv != np.arange(len(piv))))
@@ -399,7 +444,8 @@ class Unsettled(Exception):
 def rescaled(B64, r, n):
     """the float64 blocks at another radial scaling (the similarity h_j -> r^j h_j, k_j -> r^j k_j): the same determinant in exact arithmetic, other roundings"""
     A, C, Q, d1, d2 = B64; rj = r ** (np.arange(len(d1)) // n); f = rj[None, :] / rj[:, None]
-    return A * f, C * f, Q * f, d1, d2
+    out = (A * f, C * f, Q * f, d1, d2)
+    return out if getattr(B64, "s", None) is None else blocks(out, n)
 
 
 def winding(B64, line, om, right, other=None, symmetric=True, say_=say, pieces=48):
@@ -433,6 +479,7 @@ def winding(B64, line, om, right, other=None, symmetric=True, say_=say, pieces=4
         stack.append((m, b)); stack.append((a, m))
     w = total / (np.pi if symmetric else 2 * np.pi)
     noise = 0.0; worst = sorted(cache, key=lambda z: -cache[z][1])[:8]
+    if getattr(B64, "s", None) is not None: B64.s.T0 = None                        # the walk is done; free it before the second scaling is built
     if other is not None:
         again = other()
         for z in worst:
@@ -473,7 +520,10 @@ def spectrum(path, kw, finish, float_block):
     lam_planted = None; z_new = None
     if "plant" in kw:
         z_new = complex(kw["plant"]); target = complex(kw.get("from_eig", -1.270058 + 3.415809j))
+    block_lu = kw.get("lu", "dense") == "block"
+    if block_lu and "plant" in kw: raise SystemExit("--plant adds a full rank-one block: it goes with the dense LU only")
     B64 = B.floats()
+    if block_lu: B64 = blocks(B64, B.n)
     if "compare" in kw:                                                                        # against mode_second.py's float64 block, built by other code
         t = time.time(); Lf = float_block(path, J, M, tj); Ld = B.full_float(); row = np.abs(Lf).max(1); worst = float((np.abs(Ld - Lf).max(1) / row).max()); del Lf, Ld
         say(f"assembly: the double-double block against the float64 block, largest difference in a row over the row's largest entry {worst:.1e} ({time.time() - t:.0f} s)")
@@ -485,8 +535,13 @@ def spectrum(path, kw, finish, float_block):
         B64 = B.floats()
         say(f"planted {z_new.real:+.4f}{z_new.imag:+.4f}i in place of {lam_planted.real:+.6f}{lam_planted.imag:+.6f}i by a rank-one change of the double-double block")
     res = dict(precision="dd", J=J, M=M, n=2 * B.N, omega=om, line=line, tj=tj, center_sha256=C.sha, mutate=mutate, entries=entries or "dd", direct=True, assembly_difference=compared)
+    if block_lu: res["lu"] = "block"
 
-    if "from" in kw and "plant" not in kw:
+    if "starts" in kw and "plant" not in kw:                                   # starts of another block of the same center; the count rests on the winding
+        old = json.load(open(kw["starts"]))
+        if old["center_sha256"] != C.sha: raise SystemExit(f"--starts: {kw['starts']} is of another center")
+        floats = [complex(z) for z in old["strip"]]; res["starts_from"] = dict(path=kw["starts"].replace("\\", "/"), J=old["J"], M=old["M"], sha256=hashlib.sha256(open(kw["starts"], "rb").read()).hexdigest())
+    elif "from" in kw and "plant" not in kw:
         old = json.load(open(kw["from"]))
         if old["center_sha256"] != C.sha: raise SystemExit(f"--from: {kw['from']} is of another center")
         if (old["J"], old["M"]) != (J, M): raise SystemExit("--from: another block")
@@ -541,7 +596,7 @@ def spectrum(path, kw, finish, float_block):
         f"at {wn['worst']}; the two scalings differ by {wn['noise']:.1e} in log f at the eight worst points")
     claimed = [p for p in pairs if p["re"] >= line or p["start_re"] >= line]
     ok = all(p["converged"] for p in claimed) and abs(wn["winding"] - wn["count"]) < 1e-2 and wn["noise"] < 0.5
-    ok &= wn["count"] == len(above) == res["float64_count"] == claim
+    ok &= wn["count"] == len(above) == claim and ("starts" in kw or res["float64_count"] == claim)
     ok &= all(e < tol for e in errs) and (compared is None or compared < 1e-10)
     if "plant" in kw:
         found = min((abs(z - z_new) for z in refined), default=float("inf")); res["planted"] = dict(at=repr(z_new), moved_from=None if lam_planted is None else repr(complex(lam_planted)), found=found)
@@ -552,14 +607,16 @@ def spectrum(path, kw, finish, float_block):
     return finish(bool(ok), name, res)
 
 
-def walk_check(coarse):
+def walk_check(coarse, block_lu=False):
     """winding() on a diagonal block whose argument turns by 2 pi in each half of every one of 4 equal steps of the line side, with |f| level there: an
     eigenvalue 0.02 right of the line at the middle of each half step, a zero of det(z + D1) at its mirror image in the line, and both conjugates"""
     om = 4.8; step = om / 4
     upper = [-0.08 + 1j * (k + f) * step for k in range(4) for f in (0.25, 0.75)]; eig = np.array(upper + [z.conjugate() for z in upper])
     pole = 0.2 + eig.conj()                                                          # det(z + d1) = 0 at -0.2 - conj(eig), its mirror image in Re = -0.1
     zero = np.zeros((len(eig), len(eig)), complex)
-    w = winding((np.diag(eig), zero, zero, pole, pole), -0.1, om, 3.0, pieces=4 if coarse else 48, say_=lambda *a: None)
+    b64 = (np.diag(eig), zero, zero, pole, pole)
+    if block_lu: b64 = blocks(b64, 4)                                               # a diagonal block has the structure at any n that divides 16
+    w = winding(b64, -0.1, om, 3.0, pieces=4 if coarse else 48, say_=lambda *a: None)
     print(f"walk: {w['count']} eigenvalues right of the line from {w['points']} points, {len(eig)} planted")
     print("PASS" if w["count"] == len(eig) else "FAIL")
     return 0 if w["count"] == len(eig) else 1
@@ -568,4 +625,4 @@ def walk_check(coarse):
 if __name__ == "__main__":
     if sys.argv[1:2] != ["walk"]:
         print(__doc__); sys.exit(2)
-    sys.exit(walk_check("--mutate=coarse" in sys.argv))
+    sys.exit(walk_check("--mutate=coarse" in sys.argv, "--lu=block" in sys.argv))
