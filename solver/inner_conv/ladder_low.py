@@ -53,7 +53,7 @@ def solve(out, sol, x, start):
     s = load(base + ".txt"); delta = 2 * np.pi / s["w"]; dec = L.growth(line); steps = int(line.split()[0])
     with open(f"{out}/walk.csv", "a") as f: f.write(f"{sol},{D},{delta:.12f},{M},{J},{a:g},{dec:.0f},{steps},{sec:.0f}\n")
     print(f"solution {sol} D {D} M {M} J {J} a {a:g}: Delta {delta:.12f}  {dec:.0f} decades  {steps} steps  {sec:.0f} s", flush=True)
-    os.remove(base + ".in"); return s
+    os.remove(base + ".in"); s["base"] = base; return s
 
 
 def walk(out, sol, M, J, a, Ds, start):
@@ -72,7 +72,9 @@ def walk(out, sol, M, J, a, Ds, start):
             tol = 0.004 if len(done) > 2 else 0.01
             miss = None if s is None else max(abs(s["w"] - g["w"]) / s["w"], abs(abs(s["Y"][0, 0]) - abs(g["Y"][0, 0])) / abs(s["Y"][0, 0]))
             if miss is None or miss > tol:
-                if miss is not None: print(f"   D {D_of(x)}: {miss:.1e} from the prediction, not taken", flush=True)
+                if miss is not None:
+                    print(f"   D {D_of(x)}: {miss:.1e} from the prediction, not taken", flush=True)
+                    for e in ("txt", "npz"): os.replace(f"{s['base']}.{e}", f"{s['base']}.rejected.{e}")
                 dx = (x - x0) / 2
                 if dx < 2e-5: print(f"solution {sol}: stopped before D {D_of(x)}", flush=True); return
                 continue
