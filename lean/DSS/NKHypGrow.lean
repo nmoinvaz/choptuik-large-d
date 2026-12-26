@@ -877,6 +877,40 @@ theorem bd_yR_chebPoly_sub (hr : 0 < r) {a b e e' : ℝ} (hab : a < b) (he : e �
       exact mul_le_mul_of_nonneg_left (abs_T_sub_le_min k hs hs') (hc k hk').nonneg)
   exact h2
 
+
+/-- The center's `Y` over a cell, in the weight `(r, σ)`: `‖Y(e) − Y(e_k)‖_w ≤ Σ_k yw_k min(2, k² g)` when `|s − s_k| < g`. -/
+theorem center_move_Y (hr : 0 < r) {a b e ek g : ℝ} (hab : a < b) (he : e ∈ Icc a b) (hek : ek ∈ Icc a b) {K : ℕ} (c : ℕ → EOdd ρ)
+    {yw : ℕ → ℝ} (hc : ∀ k < K, Bd (uW r σ) (yw k) (yR (c k))) (hlt : |sOf a b e - sOf a b ek| ≤ g) :
+    Bd (uW r σ) (∑ k ∈ Finset.range K, yw k * min 2 ((k : ℝ) ^ 2 * g))
+      ((thetaX ρ ((chebPoly K c a b e : EOdd ρ) : XP ρ)).1 - (thetaX ρ ((chebPoly K c a b ek : EOdd ρ) : XP ρ)).1) := by
+  have h := bd_yR_chebPoly_sub hr hab he hek c hc
+  refine h.mono_C (Finset.sum_le_sum fun k hk => ?_)
+  have hk0 : 0 ≤ yw k := (hc k (Finset.mem_range.1 hk)).nonneg
+  exact mul_le_mul_of_nonneg_left (min_le_min_left _ (mul_le_mul_of_nonneg_left hlt (by positivity))) hk0
+
+theorem center_move_ω {a b e ek g : ℝ} (hab : a < b) (he : e ∈ Icc a b) (hek : ek ∈ Icc a b) {K : ℕ} (c : ℕ → EOdd ρ)
+    (hlt : |sOf a b e - sOf a b ek| ≤ g) :
+    ‖(thetaX ρ ((chebPoly K c a b e : EOdd ρ) : XP ρ)).2 - (thetaX ρ ((chebPoly K c a b ek : EOdd ρ) : XP ρ)).2‖ ≤
+      ∑ k ∈ Finset.range K, ‖omegaR (c k)‖ * min 2 ((k : ℝ) ^ 2 * g) := by
+  have h1 := norm_chebPoly_sub_le K (fun k => omegaR (c k)) a b e ek (abs_sOf_le hab he) (abs_sOf_le hab hek)
+  rw [← chebPoly_map (omegaR (ρ := ρ)) K c a b e, ← chebPoly_map (omegaR (ρ := ρ)) K c a b ek, ← map_sub] at h1
+  have h2 : ‖(thetaX ρ ((chebPoly K c a b e : EOdd ρ) : XP ρ)).2 - (thetaX ρ ((chebPoly K c a b ek : EOdd ρ) : XP ρ)).2‖ =
+      ‖omegaR (chebPoly K c a b e - chebPoly K c a b ek)‖ := by
+    rw [map_sub, omegaR_apply, omegaR_apply]
+  rw [h2]
+  refine h1.trans (Finset.sum_le_sum fun k _ => ?_)
+  exact mul_le_mul_of_nonneg_left (min_le_min_left _ (mul_le_mul_of_nonneg_left hlt (by positivity))) (norm_nonneg _)
+
+/-- The center's `ω` is real when the coefficients are the stored rationals. -/
+theorem center_omega_real (l : List ℚ) (c : ℕ → EOdd ρ) (hω : ∀ k < l.length, omegaR (c k) = ((l.getD k 0 : ℚ) : ℂ)) (a b e : ℝ) :
+    ∃ ω : ℝ, (thetaX ρ ((chebPoly l.length c a b e : EOdd ρ) : XP ρ)).2 = (ω : ℂ) := by
+  refine ⟨∑ k ∈ Finset.range l.length, (Polynomial.Chebyshev.T ℝ (k : ℤ)).eval (sOf a b e) * ((l.getD k 0 : ℚ) : ℝ), ?_⟩
+  rw [← omegaR_apply, omegaR_chebPoly]
+  push_cast
+  refine Finset.sum_congr rfl fun k hk => ?_
+  rw [← Complex.coe_smul, hω k (Finset.mem_range.1 hk)]
+  simp
+
 end Center
 
 
@@ -940,6 +974,60 @@ theorem cell_norms {P : Set ℝ} {x₀ : ℝ → EOdd ρ} {ek de y1 y1x w1 s dE 
   refine ⟨(grow_real hρ le_rfl hek0 hde0 hb hd hk1 hω₀ hn (bd_iff_norm.2 hy1) hmult hfixg (bd_iff_norm.2 (hdE e' he' hd)) hq1' hmap hlip
     hEB hE'B hE' hd0 hstep).2, (grow_real hrx le_rfl hek0 hde0 hb hd hk1 hω₀ hnx hy1x hmult hfixg (hdEx e' he' hd) hq1' hmap hlip hEB hE'B hE'
     hdx0 hstepx).2⟩
+
+
+/-- The node `i` of a box: `e_i = c + h · rnode N i`. -/
+noncomputable def ekB (n : BoxNumbers) (i : ℕ) : ℝ := ((n.a : ℝ) + n.b) / 2 + ((n.b : ℝ) - n.a) / 2 * rnode n.N i
+
+/-- The neighborhood of node `i`: `h · gap_i · (1 + η)`. -/
+noncomputable def deB (n : BoxNumbers) (i : ℕ) : ℝ := ((n.b : ℝ) - n.a) / 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))
+
+/-- **The box's numbers dominate `grow`'s output at every node**, in the weight `ρ` (`g`) and the weight `ρx′` (`gx`): the program's `n.fld`. -/
+structure FldCover (n : BoxNumbers) (g gx : GN) : Prop where
+  nY : g.Y ≤ n.fld.nY
+  nZ : g.Z ≤ n.fld.nZ
+  nE : g.E ≤ n.fld.nE
+  cn : g.c ≤ n.fld.cn
+  Wn : g.W ≤ n.fld.Wn
+  Gn : g.G ≤ n.fld.Gn
+  y1 : g.Y1 ≤ n.fld.y1
+  z1 : g.Z1 ≤ n.fld.z1
+  r1 : g.R1 ≤ n.fld.r1
+  Px : gx.P ≤ n.fld.Px
+  Ex : gx.E ≤ n.fld.Ex
+  cx : gx.c ≤ n.fld.cx
+  Wx : gx.W ≤ n.fld.Wx
+  Gx : gx.G ≤ n.fld.Gx
+  y1x : gx.Y1 ≤ n.fld.y1x
+  z1x : gx.Z1 ≤ n.fld.z1x
+  r1x : gx.R1 ≤ n.fld.r1x
+  Zn : g.Z ≤ n.fld.Zn
+  Zx : gx.Z ≤ n.fld.Zx
+
+
+/-- **What is true at node `i`** (values at one point and arithmetic, the data of the program's `Norms` at the node): the center's fields
+at `(Y_k, ω₀, e_k)`, their fixed point `E`, the norms `g1`, `gx` of the fields at the weights `ρ`, `ρx′`, the bounds `dE1`, `dEx` of the change
+of `H` over the cell, `step(d) ≤ d` in both weights, and the row's `Wb, Zb, Pb, Eb` and `q`. -/
+def NodeOK (n : BoxNumbers) (cx : ℕ → EOdd ρ) (D : NodeD) (i : ℕ) : Prop :=
+  let r := n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩
+  let k : ℝ := 1 / (1 - (r.s : ℝ))
+  let ek := ekB n i
+  let de := deB n i
+  let y1 : ℝ := (n.y1.getD i 0 : ℚ)
+  ∃ (E : S ρ) (ω₀ : ℝ), ω₀ ≠ 0 ∧ (thetaX ρ ((chebPoly n.K cx n.a n.b ek : EOdd ρ) : XP ρ)).2 = (ω₀ : ℂ) ∧
+    E = Phi ρ ek (ω₀ : ℂ) (thetaX ρ ((chebPoly n.K cx n.a n.b ek : EOdd ρ) : XP ρ)).1 E ∧
+    FieldNorms ρ 0 (ek : ℂ) (tp ek : ℂ) (ω₀ : ℂ) (thetaX ρ ((chebPoly n.K cx n.a n.b ek : EOdd ρ) : XP ρ)).1 E D.g1 ∧
+    FieldNorms (ρ * n.fld.x') 0 (ek : ℂ) (tp ek : ℂ) (ω₀ : ℂ) (thetaX ρ ((chebPoly n.K cx n.a n.b ek : EOdd ρ) : XP ρ)).1 E D.gx ∧
+    (∀ e' ∈ Icc (n.a : ℝ) n.b, |e' - ek| ≤ de → ‖Hop ρ 0 e' (Qof ek (ω₀ : ℂ) (thetaX ρ ((chebPoly n.K cx n.a n.b ek : EOdd ρ) : XP ρ)).1 E) -
+      Hop ρ 0 ek (Qof ek (ω₀ : ℂ) (thetaX ρ ((chebPoly n.K cx n.a n.b ek : EOdd ρ) : XP ρ)).1 E)‖ ≤ D.dE1) ∧
+    (∀ e' ∈ Icc (n.a : ℝ) n.b, |e' - ek| ≤ de → Bd (uW (ρ * n.fld.x') 0) D.dEx (Hop ρ 0 e' (Qof ek (ω₀ : ℂ) (thetaX ρ ((chebPoly n.K cx n.a n.b ek : EOdd ρ) : XP ρ)).1 E) -
+      Hop ρ 0 ek (Qof ek (ω₀ : ℂ) (thetaX ρ ((chebPoly n.K cx n.a n.b ek : EOdd ρ) : XP ρ)).1 E))) ∧
+    (growOut ρ ek de y1 k D.g1 (r.eps1 : ℝ)).W ≤ r.Wb ∧ (growOut ρ ek de y1 k D.g1 (r.eps1 : ℝ)).Z ≤ r.Zb ∧
+    (growOut ρ ek de y1 k D.g1 (r.eps1 : ℝ)).P ≤ r.Pb ∧ (growOut ρ ek de y1 k D.g1 (r.eps1 : ℝ)).E ≤ r.Eb ∧
+    stepG ρ ek de y1 k D.dE1 1 D.g1 0 < (1 - (r.q : ℝ)) * r.eps1 ∧
+    0 ≤ D.d1 ∧ stepG ρ ek de y1 k D.dE1 1 D.g1 D.d1 ≤ D.d1 ∧
+    0 ≤ D.dx ∧ stepG (ρ * n.fld.x') ek de D.y1x k D.dEx 1 D.gx D.dx ≤ D.dx ∧
+    FldCover n (growOut ρ ek de y1 k D.g1 D.d1) (growOut (ρ * n.fld.x') ek de D.y1x k D.gx D.dx)
 
 end Cell
 
