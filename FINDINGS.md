@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 664 result · 93 negative · 118 correction · 8 retraction · 60 superseded
+60 discovery · 665 result · 93 negative · 118 correction · 8 retraction · 60 superseded
 
 ## Discovery
 
@@ -73,6 +73,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1087"></a>F1087 | 2026-12-26 | Lean 4: the certificate on a whole range of D is one theorem over a finite list of rational numbers. If they satisfy the listed inequalities, and about 20 named statements hold, then for every real D of the range the system has exactly one solution near the stored center; it moves continuously with D, and ranges join. The numbers of three boxes are stored; some named statements are still open. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1086"></a>F1086 | 2026-12-26 | F1084 (a second program for every real D from 200 up) was reviewed with scripts that share no code with it, and it stands. The 52 intervals and their 51 joins were assembled again, the new lemma was proved again, and 16 thousand columns lie below their bounds. Five gaps in the argument move no number. The three new intervals were not run again. | certified | Krawczyk certificates | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1085"></a>F1085 | 2026-12-26 | Lean 4: the coordinate map of the echo-free proof is one to one and onto the slit strip, with explicit one-sided limits on the two sides of the slit, and Lemma 1's bounds on the coefficients hold on the whole strip. The chain of step 2 is proved along horizontal rays; that the integral does not depend on the path is not proved yet. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1084"></a>F1084 | 2026-12-26 | The second, separately written certificate program now covers every real D >= 200 as well (it stopped at 240.095): three more intervals in 1/(D - 2) close with Z <= 0.916, and Delta(200) = 1.695088752462 +- 5.0e-13. What had stopped it was a bound that grew with the number of powers; on a disc in Re(1/(D - 2)) >= 0 that factor is at most 1. Not reviewed yet. | certified | Krawczyk certificates | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
