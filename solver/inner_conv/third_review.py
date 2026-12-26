@@ -106,6 +106,7 @@ def chain(centre, record, mutate=None):
     print(f"|Y| <= {float(Yn):.8f}  |c| <= {float(cn):.8f}  omega {float(w):.15f}  rho {rho}  kappa {[float(k) for k in ks]}")
     K0 = Kmine(Fraction(0), Yn, cn, w, rho, kmin, kmax)
     print(f"K(0) {float(K0):.4f}  Z {float(Z):.6f}  Y0 {float(Y0):.4e}  |A| {float(A):.4e}")
+    if Z < 1: print(f"margin: |A| K Y0 may grow by a factor {float((1 - Z) ** 2 / (4 * A * K0 * Y0)):.2f} before p(r) < 0 fails at r -> 0 (Y0 alone: the limit {float((1 - Z) ** 2 / (4 * A * K0)):.3e}); Z may grow by {float(1 - Z):.4f}")
     ok = Z < 1
     grid = [Fraction(10.0 ** (-k / 40)) for k in range(80, 1400)]
     good = [r for r in grid if p(r) < 0] if Z < 1 else []
@@ -372,7 +373,7 @@ def weighted(dY, dc, blk, kappa, j0, kind, v=None):
     return tail / kc, blockraw / kc, blockv / kc, big / kc
 
 
-def program_arrays(centre, outdir, small, kap, Jw1, Mw1, big, Jw2, Mw2):
+def program_arrays(centre, outdir, small, kap, Jw1, Mw1, big, Jw2, Mw2, vfile=None):
     """runs nk_second.py's own Bounds on the center and writes the bounds it uses for single columns (the one place this
     script imports the program): npz `small.npz` for a small block with its inverse (wY, wC, v), npz `big.npz` for the real
     block with v = 0, which leaves each column's rows outside the block (tail part)"""
@@ -384,16 +385,26 @@ def program_arrays(centre, outdir, small, kap, Jw1, Mw1, big, Jw2, Mw2):
     d = json.load(open(centre)); ns.S = d["S"]; ns.RHO = tuple(d["rho"]); cen = ns.load_centre(centre)
     e = cen.exact(0.25); cen.exact = lambda qc=0.25: e
     os.makedirs(outdir, exist_ok=True)
-    b = ns.Bounds(cen, *small, kap[0], Jw1, Mw1, kout=kap[1], kfar=kap[2], dd=True, keep=os.path.join(outdir, "keep_small"))
-    o = b.far_and_total()
-    np.savez(os.path.join(outdir, "small.npz"), wY=o["wY"], wC=o["wC"], v=b.v, yj=b.B.yj, ym=b.B.ym, cj=b.B.cj, cm=b.B.cm, Z=o["Z"],
+    if vfile is None:
+        b = ns.Bounds(cen, *small, kap[0], Jw1, Mw1, kout=kap[1], kfar=kap[2], dd=True, keep=os.path.join(outdir, "keep_small"))
+        o = b.far_and_total()
+    else:                                                    # only the real block, with the v of the stored inverse
+        b = ns.Bounds.__new__(ns.Bounds); b.ko, b.kf = kap[1], kap[2]; b.cen, b.kappa, b.mut, b.keep, b.classes = cen, kap[0], None, None, {}
+        b.rho = cen.rho_num / cen.rho_den; b.e = e
+        b.cA = np.abs(np.array(cen.ci[0], float) + 1j * np.array(cen.ci[1], float)) * 2.0 ** -ns.S * ns.INF
+        b.YA = np.abs(np.array(cen.Yi[0], float) + 1j * np.array(cen.Yi[1], float)) * 2.0 ** -ns.S * ns.INF
+        b.ZA, b.PA, b.Y2A = ns.upper(e["Z"]), ns.upper(e["P1"]), ns.upper(e["Y2"]); b.w = cen.wi * 2.0 ** -ns.S
+    if vfile is None: np.savez(os.path.join(outdir, "small.npz"), wY=o["wY"], wC=o["wC"], v=b.v, yj=b.B.yj, ym=b.B.ym, cj=b.B.cj, cm=b.B.cm, Z=o["Z"],
              tailw=o["tailw"], farj_Y=o["farj_Y"], farj_c=o["farj_c"], farm_Y=o["farm_Y"], farm_c=o["farm_c"], blk=np.array(small), Jw=Jw1, Mw=Mw1)
-    print("small block done: Z", o["Z"], flush=True)
+    if vfile is None: print("small block done: Z", o["Z"], flush=True)
     b2 = copy.copy(b); b2.JB, b2.MB, b2.NB = big; b2.Jw, b2.Mw = Jw2, Mw2; b2.kappa = kap[0]
     Yf, cf, wf = cen.floats(); b2.B = ns.Block(ns.Float(b.rho, wf), Yf, cf, *big, kap[0]); b2.dd = None
     b2.v = np.zeros(b2.B.n); b2.n, b2.nY, b2.nC = b2.B.n, b2.B.nY, b2.B.nC
+    if vfile is not None:
+        zv = np.load(vfile); assert (zv["yj"] == b2.B.yj).all() and (zv["ym"] == b2.B.ym).all() and (zv["cj"] == b2.B.cj).all() and (zv["cm"] == b2.B.cm).all(), "v.npz is of another block"
+        b2.v = zv["v"].astype(float)
     tY, tC, _ = b2.window(True); wY, wC, _ = b2.window(False)
-    np.savez(os.path.join(outdir, "big.npz"), leaveY=tY, leaveC=tC, wY=wY, wC=wC, blk=np.array(big), Jw=Jw2, Mw=Mw2)
+    np.savez(os.path.join(outdir, "big_v.npz" if vfile else "big.npz"), leaveY=tY, leaveC=tC, wY=wY, wC=wC, blk=np.array(big), Jw=Jw2, Mw=Mw2)
     print("real block, tail part, done", flush=True)
     return 0
 
@@ -523,7 +534,7 @@ def main():
     if a[0] == "chain": return chain(a[1], a[2], kw.get("mutate"))
     if a[0] == "settings": return settings(a[1], a[2], mutate=kw.get("mutate"))
     if a[0] == "columns": return columns(a[1], a[2], kw.get("which", "small"), kw.get("v"), int(kw.get("prec", 200)), kw.get("out"), kw.get("mutate"), int(kw["first"]) if "first" in kw else None)
-    if a[0] == "program": return program_arrays(a[1], a[2], (20, 21, 20), (5.0, 6.0, 16.0), 60, 400, (101, 103, 102), 130, 1000)
+    if a[0] == "program": return program_arrays(a[1], a[2], (20, 21, 20), (5.0, 6.0, 16.0), 60, 400, (101, 103, 102), 130, 1000, kw.get("v"))
     if a[0] == "fresidual": return fresidual(a[1], a[2], int(kw.get("prec", 450)), mutate=kw.get("mutate"), record=kw.get("record"))
     if a[0] == "y0": return y0_finish(a[1], a[2], a[3])
     raise SystemExit(__doc__)
