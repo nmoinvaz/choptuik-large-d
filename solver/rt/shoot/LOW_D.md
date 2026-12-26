@@ -13,16 +13,20 @@ with D, so the solve gets easier on the way down: 4.3e-20 at D 9.1, 3.4e-18 at D
 
 **The start must be better than that.** An error in the state shifts the small singular values, by about 1e-12 times its
 size (solution 4 at D 10). There the smallest one fell from 9e-17 to 1.5e-25 as the solves made the state cleaner, so
-one reading from one state says little, and no bound on it serves as a rule. What tells the starts apart is their floor,
-the size of the harmonics that the conversion could not keep (none is stored for solution 3 at D 10):
+one reading from one state says little, and no bound on it serves as a rule.
 
-| solution 3, D | floor | result | solution 4, D | floor | result |
+What tells the starts apart is ω₃⁺ against the constraint. At a node the constraint, with ω₁'s ξ-derivative taken out,
+gives ω₃⁺ from the other unknowns. `rt_omega3.py START` prints the largest difference and exits 1 above 1e-6:
+
+| solution 3, D | ω₃⁺ off by | result | solution 4, D | ω₃⁺ off by | result |
 |---|---|---|---|---|---|
-| 12.5263 | 2.6e-10 | solved | 12 to 16 | 3.2e-10 to 1.8e-8 | solved |
-| 12 | 2.8e-10 | solved | 11 | 2.2e-7 | solved; the walk from it is 6.6e-6 off at D 10.5 |
-| 11.4 | 5.0e-10 | solved | 10 | 2.8e-6 | 8.6e-7 off |
-| 10.7 | 1.1e-9 | solved | 9.5 | 2.2e-6 | 5.9e-7 off |
-| 9.4 | 3.5e-8 | solved; the walk from it holds | 9 | 4.1e-5 | 1.2e-5 off |
+| 12.5263 | 7.4e-8 | solved | 13 to 16 | 3.5e-9 to 2.5e-8 | solved |
+| 12 | 1.1e-7 | solved | 12 | 1.9e-7 | solved |
+| 11.4 | 1.7e-7 | solved | 11 | 3.7e-6 | solved; the walk from it is 6.6e-6 off at D 10.5 |
+| 10.7 | 3.3e-7 | solved | 10 | 2.3e-4 | 8.6e-7 off |
+| 9.4 | 1.3e-6 | solved; the walk from it holds | 9 | 5.5e-4 | 1.2e-5 off |
+
+These starts came from the converter before its correction (section 6). A start made now must pass this check too.
 
 The harmonics do not tell them apart. The top quarter of them on 48 points is 1.2e-8 for solution 4 at D 10.5, which is
 6.6e-6 off, and the same for solution 3 at D 7.9, which is right to 3e-9. Solution 3 holds up to 1.8e-7, at D 6.4.
@@ -170,6 +174,21 @@ it has no second setting yet.
   each line of ξ, which folded the high harmonics of ω₃⁺ onto the low ones, by up to 5.5e-4 at D 9. `rt_shoot_map.py`
   now takes eight times as many and refuses a line that moves when they are doubled. From a clean start at D 9, 64
   points fix Δ only to about 1e-6: moved by 1.8e-6, it came back half way.
+- What leaves Δ open there is one direction. Its singular value is 1.5e-25 on 64 points, a factor 8e5 below the ninth
+  smallest; solution 3's lies 1400 to 2800 below at D 8.5 to 7. The difference of the two solved states at D 9, 9.2e-7
+  apart in Δ, stands in for the singular vector here:
+
+  | | |
+  |---|---|
+  | Δ per unit length | 0.14, of 0.18 for all directions below 1e-14 together |
+  | overlap with the time shift, with dz/dD, with the state itself | -0.20, -0.87, +0.88 |
+  | left after taking those three out | 0.42 |
+  | share of the harmonics 0, 1, 2, 10 | 0.95, 0.26, 0.13, 2.5e-4 |
+  | share of each node, of the light cone | 0.27 to 0.35, 0.18 |
+  | change of the constraint per unit length | 1.2e-8, against 6e-3 for the kick along all the weak directions |
+
+  So it is smooth and spread over the whole range, no symmetry, and the constraint does not see it. For Δ to 1e-7 the
+  equations must hold to about 1e-31, which is below double-double.
 - 64 points at D 8.2 for solution 3: the solve stays at the stage 1e-19, 1.2e-8 from the value on 48 points. D 8.5, 7.6
   and 7 solve.
 - 192 points with the end nodes 0.07 and 0.9 at D 3.1: refused twice. The nodes 0.042 and 0.915 solve it.
