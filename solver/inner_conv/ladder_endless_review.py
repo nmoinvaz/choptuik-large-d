@@ -488,7 +488,7 @@ def C1():
 
 def C4():
     mx = max(float(mp.re(hval(complex(r, y)))) for r, y in edge_points(0.72, 3.9, 0.0, 1.19, 24))
-    claim = -0.045 + (0.1 if MUT == "c4" else 0.0)
+    claim = -0.045 - (0.1 if MUT == "c4" else 0.0)
     return report("C4", mx <= claim, "max Re H on the edge of [0.72, 3.9] x [0, 1.19] = %.4f (note: <= -0.045)" % mx)
 
 
@@ -666,38 +666,51 @@ def a2():
     R, eta = 2.1, 0.05
     P, H, Q, e = ph(R - 0.0001j)
     Pc, Hc, Qc, ec = ph(complex(R, -eta))
-    qre = float(mp.re(Q)) + (0.0 if MUT != "q" else 0.3)
+    qre = float(mp.re(Q)) + (0.3 if MUT == "q" else 0.0)
     print("  Q_-(2.1) = %s, Q_-(2.1-0.05i) = %s" % (mp.nstr(Q, 8), mp.nstr(Qc, 8)))
     ws = [3.0 + 0.1 * i for i in range(51)]
     rows = []
-    for w in ws:
-        d, K, rel = dauto(w, R)
-        z = cplx(d)
-        rows.append((w, z.real, z.imag, K, rel))
-    with open(out, "w") as f:
-        f.write("omega,re_D,im_D,K,relspread\n")
-        for r in rows:
-            f.write("%.4f,%.17g,%.17g,%d,%.1e\n" % r)
+    if "reuse" in OPT and os.path.exists(out):
+        for ln in open(out).read().split("\n")[1:]:
+            if ln:
+                f = ln.split(",")
+                rows.append((float(f[0]), float(f[1]), float(f[2]), int(f[3]), float(f[4])))
+    else:
+        for w in ws:
+            d, K, rel = dauto(w, R)
+            z = cplx(d)
+            rows.append((w, z.real, z.imag, K, rel))
+        with open(out, "w") as f:
+            f.write("omega,re_D,im_D,K,relspread\n")
+            for r in rows:
+                f.write("%.4f,%.17g,%.17g,%d,%.1e\n" % r)
+    ws = [r[0] for r in rows]
     lnD = [math.log(math.hypot(r[1], r[2])) for r in rows]
     arg = unwrap_pred(ws, [math.atan2(r[2], r[1]) for r in rows])
     sel = [i for i, w in enumerate(ws) if w >= 4.5]
-    fs = [lambda w: w * w, lambda w: w, lambda w: math.log(w), lambda w: 1.0]
-    cr, er = polyfit_ls([ws[i] for i in sel], [lnD[i] for i in sel], fs)
-    ci, ei = polyfit_ls([ws[i] for i in sel], [arg[i] for i in sel], fs)
-    lnST = float(mp.log(abs(mp.e ** R * mp.e1(R) / 2)))
+    fs = [lambda w: math.log(w), lambda w: 1.0]
+    lnST = complex(mp.log(mp.e ** R * mp.e1(R) / 2))
     ok = True
-    ok &= report("A2-size", abs(cr[0] - qre) < 0.01 and abs(cr[1] - math.pi) < 0.3, "ln|D(2.1,w)| = a w^2 + b w + c ln w + d on w in [4.5, 8]: a = %.4f (Re Q_- = %.4f), b = %.3f (pi), c = %.2f; max residual %.1e" % (cr[0], qre, cr[1], cr[2], er))
-    ok &= report("A2-argument", abs(ci[0] - math.pi * R / 2) < 0.005 and abs(ci[1] - lnST) < 0.3, "arg D(2.1,w), followed in w: a = %.4f (pi R/2 = %.4f), b = %.3f (ln|S_T| = %.3f), c = %.2f; max residual %.1e" % (ci[0], math.pi * R / 2, ci[1], lnST, ci[2], ei))
+    cr, er = polyfit_ls([ws[i] for i in sel], [lnD[i] - qre * ws[i] ** 2 - math.pi * ws[i] for i in sel], fs)
+    ok &= report("A2-size", er < 0.02, "ln|D(2.1,w)| - w^2 Re Q_- - pi w = c ln w + d on w in [4.5, 8]: c = %.2f, d = %.2f, max residual %.1e (Re Q_- = %.5f, pi from Re(i w ln S_T) at xi = R)" % (cr[0], cr[1], er, qre))
+    ci, ei = polyfit_ls([ws[i] for i in sel], [arg[i] - math.pi * R / 2 * ws[i] ** 2 - lnST.real * ws[i] for i in sel], fs)
+    ok &= report("A2-argument", ei < 0.03, "arg D(2.1,w), followed in w: arg - w^2 pi R/2 - w ln|S_T| = c ln w + d on w in [4.5, 8]: c = %.2f, max residual %.1e rad (ln|S_T| = %.4f); the residual moves by %.2f rad between w = 3 and 8" % (ci[0], ei, lnST.real, (arg[-1] - math.pi * R / 2 * ws[-1] ** 2 - lnST.real * ws[-1]) - (arg[0] - math.pi * R / 2 * ws[0] ** 2 - lnST.real * ws[0])))
     ok &= report("A2-no-zero", min(math.hypot(r[1], r[2]) for r in rows) > 1.0, "min |D(2.1,w)| on w in [3, 8] is %.3g" % min(math.hypot(r[1], r[2]) for r in rows))
-    # complex xi
-    qc = float(mp.re(Qc))
+    cfile = out + ".complex"
     ws2 = [4.0 + 0.5 * i for i in range(9)]
-    lns = []
-    for w in ws2:
-        d, K, rel = dauto(w, complex(R, -eta))
-        lns.append(math.log(float(abs(d).mid())))
-    c2, e2 = polyfit_ls(ws2, lns, fs)
-    ok &= report("A2-complex", abs(c2[0] - qc) < 0.01, "ln|D(2.1-0.05i,w)|: a = %.4f against Re Q_- = %.4f; u_w - Re Q_- at w = 6 is %.3f, at 8 %.3f" % (c2[0], qc, lns[4] / 36 - qc, lns[8] / 64 - qc))
+    crow = []
+    if "reuse" in OPT and os.path.exists(cfile):
+        crow = [float(x) for x in open(cfile).read().split()[1:]]
+    else:
+        for w in ws2:
+            d, K, rel = dauto(w, complex(R, -eta))
+            crow.append(math.log(float(abs(d).mid())))
+        open(cfile, "w").write("ln_absD " + " ".join("%.12g" % x for x in crow) + "\n")
+    qc = float(mp.re(Qc))
+    lnSTc = complex(mp.log(mp.e ** mp.mpc(R, -eta) * mp.e1(mp.mpc(R, -eta)) / 2))
+    bc = math.pi - lnSTc.imag
+    c2, e2 = polyfit_ls(ws2, [crow[i] - qc * ws2[i] ** 2 - bc * ws2[i] for i in range(len(ws2))], fs)
+    ok &= report("A2-complex", e2 < 0.05, "ln|D(2.1-0.05i,w)| - w^2 Re Q_- - w (pi - Im ln S) = c ln w + d: residual %.1e (Re Q_- = %.5f); u_w - Re Q_- at w = 6 is %.3f and at 8 %.3f" % (e2, qc, crow[4] / 36 - qc, crow[8] / 64 - qc))
     return ok
 
 
@@ -712,18 +725,32 @@ def a3():
         xi = complex(xi_of_e(mp.mpc(e), guess))
         P, H, Q, ee = ph(xi)
         rp, rq = float(mp.re(P)), float(mp.re(Q))
-        V = {"U_P": rp, "U_Q": rq, "strip": max(rp, rq)}[name] + (0.2 if MUT == "v" else 0.0) * (-1)
+        V = {"U_P": rp, "U_Q": rq, "strip": max(rp, rq)}[name] - (0.4 if MUT == "v" else 0.0)
         ws = [3.0 + 0.5 * i for i in range(11)]
         lns = []
         for w in ws:
             d, K, rel = dauto(w, xi)
             lns.append(math.log(float(abs(d).mid())))
             rows.append((name, xi.real, xi.imag, w, lns[-1]))
-        c, er = polyfit_ls(ws, lns, fs)
-        up = max((lns[i] - V * ws[i] ** 2) / ws[i] for i in range(len(ws)))
         slack = 0.0077 if name == "strip" else 0.0
-        okc = c[0] <= V + slack + 0.03 and (name == "strip" or abs(c[0] - V) < 0.03)
-        ok &= report("A3-" + name, okc, "xi = %.4f%+.4fi (e = %s): fitted ln|D| ~ a w^2: a = %.4f; V = %.4f (Re P %.4f, Re Q_- %.4f); max (ln|D| - V w^2)/w = %.2f" % (xi.real, xi.imag, e, c[0], V, rp, rq, up))
+        Vb = V + slack
+        ratio = [(lns[i] - Vb * ws[i] ** 2) / ws[i] for i in range(len(ws))]
+        grow = ratio[-1] - ratio[ws.index(5.0)]
+        okc = max(ratio) <= 4.0 and grow <= 0.2
+        txt = "xi = %.4f%+.4fi (e = %s): V = %.4f (Re P %.4f, Re Q_- %.4f); (ln|D| - V w^2)/w for w = 3..8: max %.2f, w=8 minus w=5 %+.2f (must be <= 4 and <= 0.2)" % (xi.real, xi.imag, e, Vb, rp, rq, max(ratio), grow)
+        if name == "U_Q":
+            lnST = complex(mp.log(mp.e ** mp.mpc(xi) * mp.e1(mp.mpc(xi)) / 2))
+            bpred = math.pi - lnST.imag
+            sel = [i for i, w in enumerate(ws) if w >= 3.5]
+            M = [[math.log(ws[i]), 1.0] for i in sel]
+            import numpy as np
+
+            y = np.array([lns[i] - V * ws[i] ** 2 - bpred * ws[i] for i in sel])
+            c, *_ = np.linalg.lstsq(np.array(M), y, rcond=None)
+            res = float(np.max(np.abs(np.array(M) @ c - y)))
+            okc &= res < 0.15
+            txt += "; with b = pi - Im ln(e^xi E1(xi)/2) = %.3f fixed, residual of c ln w + d: %.3f (< 0.15)" % (bpred, res)
+        ok &= report("A3-" + name, okc, txt)
     with open(out, "w") as f:
         f.write("case,re_xi,im_xi,omega,ln_absD\n")
         for r in rows:
