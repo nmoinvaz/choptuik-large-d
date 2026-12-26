@@ -1503,7 +1503,8 @@ theorem ellipse_fields {N₀ : ℕ} {ϱ c h : ℝ} (hϱ : 1 < ϱ) (hh : 0 < h) (
       ‖Gof ρ ω' Y' (EfT ρ N₀ E ε₁ e (x₀C e))‖ ≤ (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).G ∧
       ‖Y1c e Y' (EfT ρ N₀ E ε₁ e (x₀C e))‖ ≤ (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).Y1 ∧
       ‖Z1c e ω' Y' (EfT ρ N₀ E ε₁ e (x₀C e))‖ ≤ (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).Z1 ∧
-      ‖R1c e ω' Y' (EfT ρ N₀ E ε₁ e (x₀C e))‖ ≤ (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).R1 := by
+      ‖R1c e ω' Y' (EfT ρ N₀ E ε₁ e (x₀C e))‖ ≤ (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).R1 ∧
+      ‖Zof ρ ω' Y' (EfT ρ N₀ E ε₁ e (x₀C e))‖ ≤ (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).Z := by
   intro e he
   have hρ : 0 < ρ := Fact.out
   set al := (ϱ + ϱ⁻¹) / 2 with hal
@@ -1532,7 +1533,7 @@ theorem ellipse_fields {N₀ : ℕ} {ϱ c h : ℝ} (hϱ : 1 < ϱ) (hh : 0 < h) (
     (E' := EfT ρ N₀ E ε₁ e (x₀C e)) hn (bd_iff_norm.2 (hmY e he)) hee htt hmult
     (H := Hop ρ 0 c) (H' := HopT ρ N₀ e) hfixg (bd_iff_norm.2 (hdE e he)) hgH' hd0 hstep hlim).2
   refine ⟨(x₀C e).1, (x₀C e).2, rfl, bd_iff_norm.1 hres.hc, bd_iff_norm.1 hres.hW, bd_iff_norm.1 hres.hG, bd_iff_norm.1 hres.hY1,
-    bd_iff_norm.1 hres.hZ1, bd_iff_norm.1 hres.hR1⟩
+    bd_iff_norm.1 hres.hZ1, bd_iff_norm.1 hres.hR1, bd_iff_norm.1 hres.hZ⟩
 
 
 
@@ -1739,5 +1740,71 @@ theorem norm_HopT_le {N₀ : ℕ} {e : ℂ} (he1 : ‖e‖ < 1) (hlast : 0 < 1 -
     _ = _ := by ring
 
 end HopTSec
+
+
+section Hnum
+
+/-- **`hnum` of `box_certificate`** (the norms on the ellipse), from `grow` on the ellipse and the bounds of `A`, `Ȧ`, `B`, `Ḃ`, `H̃`, `Y`:
+every `e` of `Ue ϱ c h` has `x₀C e = (Y, ω)` with all the norms of `hnum`, given the program's numbers (`cb, Wb, Gb, y1b, z1b, r1b` at least `grow`'s output
+at `d`; `A, Ad, bW, kB, gH, Yb` at least the bounds proved above) and `Y_{0,1} + Y_{0,−1} = 0` for the coefficients of the center. -/
+theorem hnum_ellipse {N₀ : ℕ} {ϱ c h : ℝ} (hϱ : 1 < ϱ) (hh : 0 < h) (hc0 : 0 ≤ c) {x₀C : ℂ → S ρ × ℂ} {n : GN} {ωc : ℝ} (hωc : ωc ≠ 0)
+    {Y E : S ρ} (hn : FieldNorms ρ 0 (c : ℂ) (tp c : ℂ) (ωc : ℂ) Y E n) (hfix : E = Phi ρ c (ωc : ℂ) Y E)
+    {y1 w1 s R' dE gH ε₁ q d : ℝ} (hb : c + h * ((ϱ + ϱ⁻¹) / 2) < 1) (hs0 : 0 ≤ s) (hs : s < 1)
+    (hC : CNums N₀ (Ue ϱ c h) x₀C E ε₁ q R')
+    (hmY : ∀ e ∈ Ue ϱ c h, ‖(x₀C e).1 - Y‖ ≤ y1) (hmW : ∀ e ∈ Ue ϱ c h, ‖(x₀C e).2 - (ωc : ℂ)‖ ≤ w1) (hw1 : w1 ≤ s * |ωc|)
+    (hdE : ∀ e ∈ Ue ϱ c h, ‖HopT ρ N₀ e (Qof c (ωc : ℂ) Y E) - Hop ρ 0 c (Qof c (ωc : ℂ) Y E)‖ ≤ dE)
+    (hgH : ∀ e ∈ Ue ϱ c h, ‖HopT ρ N₀ e‖ ≤ gH) (hgH0 : 0 ≤ gH) (hd0 : 0 ≤ d)
+    (hstep : stepG ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) dE gH n d ≤ d)
+    {cb Wb Gb y1b z1b r1b kB A Ad bW Yb : ℝ}
+    (hcb : (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).c ≤ cb)
+    (hWb : (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).W ≤ Wb)
+    (hGb : (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).G ≤ Gb)
+    (hy1b : (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).Y1 ≤ y1b)
+    (hz1b : (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).Z1 ≤ z1b)
+    (hr1b : (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).R1 ≤ r1b)
+    (hkB : 1 / (1 - s) ≤ kB) (hA : (1 + (c + h * ((ϱ + ϱ⁻¹) / 2))) * (1 / (1 - s)) ≤ A)
+    (hAd : (1 + (c + h * ((ϱ + ϱ⁻¹) / 2))) * (1 / (1 - s)) * (1 / ((1 - s) * |ωc|)) ≤ Ad)
+    (hbW : (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).Z * (1 / ((1 - s) * |ωc|)) ≤ bW) :
+    ∀ e ∈ Ue ϱ c h, ∃ (Y' : S ρ) (ω' : ℂ), x₀C e = (Y', ω') ∧
+      ‖cOf ρ (EfT ρ N₀ E ε₁ e (x₀C e))‖ ≤ cb ∧ ‖Wof ρ Y' (EfT ρ N₀ E ε₁ e (x₀C e))‖ ≤ Wb ∧
+      ‖Gof ρ ω' Y' (EfT ρ N₀ E ε₁ e (x₀C e))‖ ≤ Gb ∧ ‖Y1c e Y' (EfT ρ N₀ E ε₁ e (x₀C e))‖ ≤ y1b ∧
+      ‖Z1c e ω' Y' (EfT ρ N₀ E ε₁ e (x₀C e))‖ ≤ z1b ∧ ‖R1c e ω' Y' (EfT ρ N₀ E ε₁ e (x₀C e))‖ ≤ r1b ∧
+      ‖Bop ρ 0 ω'‖ ≤ kB / ρ ∧ ‖HopT ρ N₀ e‖ ≤ gH ∧ ‖AopC ρ e ω'‖ ≤ A ∧ ‖AderC ρ e ω'‖ ≤ Ad ∧
+      ‖Bder ρ ω' (Wof ρ Y' (EfT ρ N₀ E ε₁ e (x₀C e)))‖ ≤ bW := by
+  intro e he
+  have hρ : 0 < ρ := Fact.out
+  have hal0 : 0 ≤ h * ((ϱ + ϱ⁻¹) / 2) := mul_nonneg hh.le (by have : 0 < ϱ := by linarith
+                                                              positivity)
+  have hs1 : 0 < 1 - s := by linarith
+  have hωpos : 0 < |ωc| := abs_pos.2 hωc
+  obtain ⟨Y', ω', hx, h1, h2, h3, h4, h5, h6, h7⟩ := ellipse_fields hϱ hh hc0 hωc hn hfix hb hs0 hs hC hmY hmW hw1 hdE hgH hgH0 hd0 hstep e he
+  have hω : ‖ω' - (ωc : ℂ)‖ ≤ s * |ωc| := by rw [← (show (x₀C e).2 = ω' by rw [hx])]; exact (hmW e he).trans hw1
+  have hae : ‖e‖ ≤ c + h * ((ϱ + ϱ⁻¹) / 2) := by
+    have h1 := norm_sub_of_mem_Ue hϱ hh he
+    calc ‖e‖ = ‖(e - (c : ℂ)) + (c : ℂ)‖ := by ring_nf
+      _ ≤ ‖e - (c : ℂ)‖ + ‖(c : ℂ)‖ := norm_add_le _ _
+      _ ≤ h * ((ϱ + ϱ⁻¹) / 2) + c := add_le_add h1 (by rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hc0])
+      _ = c + h * ((ϱ + ϱ⁻¹) / 2) := by ring
+  have hre : ω'.re ≠ 0 := by
+    have := abs_re_ge_near hω
+    intro h0; rw [h0, abs_zero] at this; nlinarith [mul_pos hs1 hωpos]
+  refine ⟨Y', ω', hx, h1.trans hcb, h2.trans hWb, h3.trans hGb, h4.trans hy1b, h5.trans hz1b, h6.trans hr1b, ?_, hgH e he, ?_, ?_, ?_⟩
+  · have := norm_Bop_near (ρ := ρ) hωc hs hω
+    refine this.trans ?_
+    calc 1 / ρ * (1 / (1 - s)) ≤ 1 / ρ * kB := mul_le_mul_of_nonneg_left hkB (by positivity)
+      _ = kB / ρ := by ring
+  · refine (norm_AopC_near hωc hs0 hs hω).trans ?_
+    exact le_trans (mul_le_mul_of_nonneg_right (by linarith) (by positivity)) hA
+  · refine (norm_AderC_near hωc hs0 hs hω).trans ?_
+    refine le_trans ?_ hAd
+    gcongr
+  · have hZ := h7
+    refine (norm_Bder_le_C hre _).trans ?_
+    have hr : 1 / |ω'.re| ≤ 1 / ((1 - s) * |ωc|) := one_div_le_one_div_of_le (by positivity) (abs_re_ge_near hω)
+    calc 1 / |ω'.re| * ‖Bop ρ 0 ω' (Wof ρ Y' (EfT ρ N₀ E ε₁ e (x₀C e)))‖ ≤ 1 / ((1 - s) * |ωc|) *
+          (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).Z := mul_le_mul hr hZ (norm_nonneg _) (by positivity)
+      _ ≤ bW := by rw [mul_comm]; exact hbW
+
+end Hnum
 
 end DSS.NKHypGrow
