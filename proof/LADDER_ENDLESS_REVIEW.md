@@ -1,21 +1,24 @@
 # Independent review of proof/LADDER_ENDLESS.md (#1326)
 
-Reviewer's code: `solver/inner_conv/ladder_endless_review.py` (shares no code with `ladder_endless.py`). Run from `solver/inner_conv`;
-every command exits 1 when a check fails, and `--mutate=NAME` breaks its input (table at the end).
+Reviewer's code: `solver/inner_conv/ladder_endless_review.py` (shares no code with `ladder_endless.py`). Run from
+`solver/inner_conv`; every command exits 1 when a check fails, and `--mutate=NAME` breaks its input (table at the end).
 
-**Verdict.** I found nothing wrong. The proof is a sound argument for what it proves, with three gaps in what the theorem says.
+**Verdict.** I found nothing wrong. The proof is a sound argument for what it proves, with three gaps in what the
+theorem says.
 
-1. **The count is a sum of signed indices, not a number of solutions.** Step 5 gives infinitely many zeros of D (a zero above every
-   omega_1). It does not give "at least 0.051 Omega^2 solutions": zeros of a map R^2 -> C have index +1 or -1 (D is not holomorphic in
-   (xi, omega)), so a large index sum allows few zeros or cancelling pairs. The theorem already says "counted by index"; the verdict
-   line and the summary must not drop that.
-2. **"Smooth" means analytic at S = 0, nothing more.** S = 0 is the light cone and everything inside it at D = infinity. The note never
-   shows that the analytic solution continues over 0 < S < infinity. At the first zero it does, to S = 60 (my run).
-3. **The A3 proof is a sketch** (paths with "Re psi falling slowly", constants B(h) not tracked). Every number it implies that I tested
-   holds (below), so this is a gap of rigor, not of truth.
+1. **The count is a sum of signed indices, not a number of solutions.** Step 5 gives infinitely many zeros of D (a zero
+   above every omega_1). It does not give "at least 0.051 Omega^2 solutions": zeros of a map R^2 -> C have index +1 or
+   -1 (D is not holomorphic in (xi, omega)), so a large index sum allows few zeros or cancelling pairs. The theorem
+   already says "counted by index"; the verdict line and the summary must not drop that.
+2. **"Smooth" means analytic at S = 0, nothing more.** S = 0 is the light cone and everything inside it at D = infinity.
+   The note never shows that the analytic solution continues over 0 < S < infinity. At the first zero it does, to S = 60
+   (`cont`); with omega 0.05 away from the zero it blows up at S = 2.7.
+3. **The A3 proof is a sketch** (paths with "Re psi falling slowly", constants B(h) not tracked). Every number it
+   implies that I tested holds (below), so this is a gap of rigor, not of truth.
 
-What I recomputed agrees with the note: (1.1), (1.2), (4.1); the zero of matter/CSS.md; A1; the size and argument of D at xi = 2.1
-(ln|D| = w^2 Re Q_- + pi w + O(ln w) to 0.006 on w in [4.5, 8]); the bound V at four complex xi; C1, C4, C5, C6; Lemma 3's levels.
+What I recomputed agrees with the note: (1.1), (1.2), (4.1); the zero of matter/CSS.md; A1; the size and argument of D
+at xi = 2.1 (ln|D| = w^2 Re Q_- + pi w + O(ln w) to 0.006 on w in [4.5, 8]); the bound V at four complex xi; C1, C4, C5,
+C6; Lemma 3's levels.
 
 ## A. The note, step by step (holds / gap / wrong)
 
@@ -27,7 +30,7 @@ What I recomputed agrees with the note: (1.1), (1.2), (4.1); the zero of matter/
 | A0 (a) | holds | D, D* from the same limit; my D agrees with the closed form of A1 and is the same by two methods (below) |
 | A0 (b) | holds | D = D* = 0 gives y_- = y_+, a bounded single valued solution, hence analytic. Numerically D = 6e-14 at (xi, w) = (0.50382367, 3.97896951), the CSS.md zero, 1.6e-15 of its size 0.01 away |
 | A0 (c) | holds | D* + conj(D) = 0 at real xi (relative 0 at (4, 0.7)) |
-| A0, range of S | gap | analyticity at S = 0 only; S > 0 not treated (finding 2). For real xi C' = 2 xi \|a\|^2 >= 0 and the pair (f/c, a/c) is linear in C, so there is no finite time blow up from the nonlinearity, but the fast mode grows like e^{-w^2/4S} outward and the note says nothing |
+| A0, range of S | gap | analyticity at S = 0 only; S > 0 not treated (finding 2). For real xi, C' = 2 xi \|a\|^2 >= 0, so C >= 1. Off the zero the continuation does blow up at finite S: with omega moved by 0.05 the Taylor steps collapse at S = 2.7 (`cont --mutate=off`). So global existence is a real condition; it holds at the first zero (to S = 60, `cont`), and the note neither proves it nor says it |
 | lemma 5, damped path | wording | "Re psi falls at rate >= kappa \|d psi\|, kappa > 0" fails at both ends of a half circle \|S\| = rho (tangent imaginary). The real axis pieces are damped; leave the axis at an angle |
 | 3 symmetries | holds | omega is free; xi = \|lambda\|^2 and omega are invariant under t-scaling and phase; conjugation sends omega to -omega; real xi gives f* = xi conj(f) by uniqueness. (xi, omega) and (xi', omega') are different solutions |
 | 4 step 1 | holds, source unverified | compactness in L^1_loc and limsup u_j(z_j) <= v(z): Hormander, Notions of Convexity, Thm 3.2.12 (not read by me; a search found no text). Both sets are connected and V is harmonic on them, with one condition: U_Q must lie in Im xi < 0 (see wording 2) |
@@ -41,13 +44,19 @@ What I recomputed agrees with the note: (1.1), (1.2), (4.1); the zero of matter/
 
 ## B. Numbers
 
-**Method.** The reduced system (1.2) is solved in ball arithmetic. D by two methods that share only the equations: `dval` (Taylor
-steps from S = -rho round S = 0 above and below, the difference at S = +rho divided by exp(w^2 psi) with the slow-flow phase psi
-computed apart) and `dlarge` (D from the large order growth of the formal series, 2J+2 terms of the Gamma-ratio expansion
-fitted on k in [K/2, K]; spread J against J-1 below 1e-5). They agree: D(4, 0.7) = 260.54 - 448.29i against 6.2518 in ln\|D\|
-(dval, rho 0.015 and 0.01, extrapolated) and 6.2507 (dlarge); both give arg -1.0436 to -1.050.
+**Method.** The reduced system (1.2) is solved in ball arithmetic. D by two methods that share only the equations:
+`dval` (Taylor steps from S = -rho round S = 0 above and below, the difference at S = +rho divided by exp(w^2 psi) with
+the slow-flow phase psi computed apart) and `dlarge` (D from the large order growth of the formal series, 2J+2 terms of
+the Gamma-ratio expansion fitted on k in [K/2, K]; spread J against J-1 below 1e-5). They agree: D(4, 0.7) = 260.54 -
+448.29i against 6.2518 in ln\|D\| (dval, rho 0.015 and 0.01, extrapolated) and 6.2507 (dlarge); both give arg -1.0436 to
+-1.050.
 
-1. **C1 to C6** (mpmath, grids, not balls). C1: max of -q/q' 1.627 (note <= 1.6493), 0.7306 where q >= 1/1.67 (<= 0.8291), min Re N -0.37251 (>= -0.3731). C4: max Re H on the edge -0.0489 (<= -0.045). C5: 0.0215 and 0.1644 (> 0.0134, > 0.15). C6: slope -0.282 (<= -0.280), min Im H at b(y) 0.4718 (>= 0.468), integral of w0 on the discs 0.00072, loss 0.1359 (<= 0.147), c >= 0.0535 (>= 0.0511). C2: Re psi(-s) - Re psi(T0) on the cut at xi = 2.1 has minimum 0.125 over s in [0.02, 1.95], and Re psi(T0) = -0.158625 against -Re Q_- = -0.158613 from the closed form. C3 not recomputed.
+1. **C1 to C6** (mpmath, grids, not balls). C1: max of -q/q' 1.627 (note <= 1.6493), 0.7306 where q >= 1/1.67 (<=
+   0.8291), min Re N -0.37251 (>= -0.3731). C4: max Re H on the edge -0.0489 (<= -0.045). C5: 0.0215 and 0.1644 (>
+   0.0134, > 0.15). C6: slope -0.282 (<= -0.280), min Im H at b(y) 0.4718 (>= 0.468), integral of w0 on the discs
+   0.00072, loss 0.1359 (<= 0.147), c >= 0.0535 (>= 0.0511). C2: Re psi(-s) - Re psi(T0) on the cut at xi = 2.1 has
+   minimum 0.125 over s in [0.02, 1.95], and Re psi(T0) = -0.158625 against -Re Q_- = -0.158613 from the closed form. C3
+   not recomputed.
 2. **A2 and A3.** The quantities below are fitted on w in [4.5, 8], not asymptotic, and the o(1) is O(1/w).
 
    | xi | what | measured | note |
@@ -55,12 +64,14 @@ fitted on k in [K/2, K]; spread J against J-1 below 1e-5). They agree: D(4, 0.7)
    | 2.1 | ln\|D\| - w^2 Re Q_- - pi w | = 2.73 ln w - 1.72, residual 0.006 | Re Q_-(2.1) = 0.15877; O(ln w) |
    | 2.1 | arg D - w^2 pi R/2 - w ln\|S_T\| | = 0.26 ln w + const, residual 0.02 rad; moves 0.44 rad from w = 3 to 8 | arg D = w^2 pi R/2 + O(w) |
    | 2.1 | min \|D\| on w in [3, 8] | 1.8e5 | no zero |
-   | 2.1 - 0.05i | same, with Re Q_-(2.1 - 0.05i) = 0.23685 | AFTER | u_w -> Re Q_- |
+   | 2.1 | out of sample, w = 10 | ln\|D\| = 51.832 (model 51.86), arg 2.115 mod 2 pi (model 2.15) | |
+| 2.1 - 0.05i | ln\|D\| - w^2 Re Q_- - w (pi - Im ln S_T) = c ln w + d, Re Q_- = 0.23685 | residual 0.005; u_w - Re Q_- = 0.609 at w = 6, 0.452 at 8 | u_w -> Re Q_-, error about pi/w |
    | e = 1 + 0.6i (U_P) | (ln\|D\| - V w^2)/w, w = 3..8 | 2.02 down to 1.66 | V = Re P = 0.0238 |
    | e = 0.2 + 0.6i (U_Q) | same | 2.57 up to 2.84; with b = pi - Im ln(e^xi E1/2) fixed, c ln w + d fits to 0.10 | V = Re Q_- = 0.2051 |
    | e = 0.5 + 0.6i (strip) | same | 2.47, 2.59, 2.52 | V <= max(Re P, Re Q_-) + 0.0077 |
 
-   Level sets (`scratch` flood fill of {Re psi < l} in Delta on a 200 x 220 polar grid, so V to about 0.001; the loops reach infinity first in U_P):
+   Level sets (`scratch` flood fill of {Re psi < l} in Delta on a 200 x 220 polar grid, so V to about 0.001; the loops
+   reach infinity first in U_P):
 
    | e | region | V from loops | claim |
    |---|---|---|---|
@@ -71,7 +82,25 @@ fitted on k in [K/2, K]; spread J against J-1 below 1e-5). They agree: D(4, 0.7)
    | 0.5 + 0.6i | strip | 0.0460 | Re P 0.0460 |
    | 0.3905 + 0.6i | strip, Re H = 0 | 0.0572 | max 0.0554, tips add 0.0018 <= delta |
    | 0.350 + 0.45i | strip, Re H = 0 | 0.0593 | max 0.0587, tips add 0.0006 |
-3. **Zeros with w <= 6**: COUNT
+3. **Zeros with w <= 6** (`count`: the winding of D on the rectangle 0 <= xi <= 2.1, 1.5 <= w <= 6, counterclockwise,
+   from adaptive tracing that never lets a segment turn by more than about 1.5 rad). Winding **5**: bottom +5.375, right
+   +104.80, top -67.28, left -11.48 rad. The right edge matches A2 (103.46) to 1.3 rad, so no turn is lost. Newton from
+   the zero of CSS.md finds five zeros, each of index +1 (sign of the Jacobian of (Re D, Im D) in (xi, w)):
+
+   | k | xi | w | gap in w |
+   |---|---|---|---|
+   | 1 | 0.50382367 | 3.97896951 | (CSS.md) |
+   | 2 | 0.70494004 | 4.51248101 | 0.533 |
+   | 3 | 0.82251151 | 4.95756855 | 0.445 |
+   | 4 | 0.90262344 | 5.34657661 | 0.389 |
+   | 5 | 0.96196129 | 5.69628041 | 0.350 |
+
+   The rectangles [1.5, 3.9] and [3.9, 4.3] have winding 0 and 1. The sum of the indices (5) is the winding. Phi_0(6),
+   the change of arg D along xi in [0, 2.1] at w = 6, is 67.3 rad, below the bound w^2 (pi R/2 - 2 pi c) = 107 of Step 4
+   (c = 0.0511). The note's lower bound 0.051 Omega^2 is 1.8 at Omega = 6; the measured index sum is 5. Only the first
+   zero is in the note. An earlier run, whose bisection could accept a segment turning by whole circles, gave winding 6
+   and -2 for [1.5, 3.9]: the sum of indices cannot be -2 here, which exposed it; `--mutate=coarse` restores that
+   tracing.
 
 ## Findings, ranked
 
@@ -84,13 +113,15 @@ fitted on k in [K/2, K]; spread J against J-1 below 1e-5). They agree: D(4, 0.7)
    +infinitely many smooth solutions with one rotating phase, with frequencies above any bound; the sum of the indices of the zeros of D with
    +omega <= Omega grows at least like 0.051 Omega^2 (Theorem 1). This is not a count of solutions: an index is +1 or -1 at a simple zero.
    ```
-2. "Smooth" in Theorem 1 and the table row A0: add "analytic at S = 0 (the center and light cone of the D = infinity problem); the
-   continuation to S > 0 is not treated". Or prove it: for real xi, (f/c, a/c) solve a linear system in C, and C' = 2 xi |a|^2.
+2. "Smooth" in Theorem 1 and the table row A0: add "analytic at S = 0 (the center and light cone of the D = infinity
+   problem); the continuation to S > 0 is not treated". Or prove it: for real xi, (f/c, a/c) solve a linear system in C,
+   and C' = 2 xi |a|^2.
 3. A3's proof: state the constants' dependence on h, and that the paths are damped with kappa -> 0 as h -> 0.
 
 **Wording.**
 1. Lemma 5 and A3: a half circle is not damped at its ends (above).
-2. A4 item 2 and Step 1: U_Q must lie in Im xi < 0. At real xi, V = max(Re Q_-, Re Q_+) has a kink, so it is not harmonic across the axis; "0 <= y" in item 2 is the closure.
+2. A4 item 2 and Step 1: U_Q must lie in Im xi < 0. At real xi, V = max(Re Q_-, Re Q_+) has a kink, so it is not
+   harmonic across the axis; "0 <= y" in item 2 is the closure.
 3. A2: arg D = w^2 pi R/2 + w ln\|S_T\| + O(ln w) (measured), a sharper form of "+ O(w)".
 4. Hormander's theorem number is unchecked (the note says so).
 5. Lemma 1: the disc corners are 0.0009 inside the radius; say so.
@@ -104,4 +135,5 @@ fitted on k in [K/2, K]; spread J against J-1 below 1e-5). They agree: D(4, 0.7)
 | `consts` | C1, C4, C5, C6 | 0 | `--mutate=c1`, `c4`, `c5`, `c6` (1) |
 | `a2 CSV [--reuse]` | A2 | 0 | `--mutate=q` (1) |
 | `a3 CSV` | A3 | 0 | `--mutate=v` (1) |
-| `count CSV` | winding | RESULT | `--mutate=edge` (1) |
+| `cont` | S up to 60 at the first zero | 0 | `--mutate=off` (1) |
+| `count CSV` | winding and zeros | 0 | `--mutate=edge` (1), `--mutate=coarse` (1) |

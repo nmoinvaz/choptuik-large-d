@@ -12,10 +12,12 @@ slow-flow phase) and dlarge (large-order growth of the formal series, the Stokes
 
     derive              sympy: the residuals of (1.1), (1.2) and (4.1) against Phi_s = Phi_ll, c_s = |Phi_l|^2 c      [--mutate=eq]
     dtest               D by both methods; the known zero; D* = -conj D; the closed form at xi = 0                  [--mutate=sign]
-    consts [c1 c4 c5 c6] the constants of section 3 recomputed with mpmath                                            [--mutate=c1..c6]
+    consts [c1 c2 c4 c5 c6] the constants of section 3 recomputed with mpmath                                         [--mutate=c1..c6]
+    levels              the loops of Re psi (flood fill on a polar grid) against V at seven e                          [--mutate=levels]
     a2 OUTCSV           ln|D|, arg D at xi = 2.1 and 2.1 - 0.05 i against Q_-                                       [--mutate=q]
     a3 OUTCSV           ln|D|/w^2 at three complex xi against V                                                      [--mutate=v]
-    count OUTCSV        winding of D on 0 <= xi <= 2.1, w from 1.5 to 6 (zeros with their index)                     [--mutate=edge]
+    count OUTCSV        winding of D on 0 <= xi <= 2.1, w from 1.5 to 6 (zeros with their index)                     [--mutate=edge, coarse]
+    cont                the analytic solution at the first zero continued from S = 0.05 to S = 60                     [--mutate=off]
 Each check exits 1 when it fails.  An 80-bit longdouble is not needed.
 """
 
@@ -531,10 +533,10 @@ def C6():
 
 
 def consts():
-    names = POS[1:] or ["c1", "c4", "c5", "c6"]
+    names = POS[1:] or ["c1", "c2", "c4", "c5", "c6"]
     ok = True
     for nm in names:
-        ok &= {"c1": C1, "c4": C4, "c5": C5, "c6": C6}[nm]()
+        ok &= {"c1": C1, "c2": c2, "c4": C4, "c5": C5, "c6": C6}[nm]()
     return ok
 
 
@@ -915,9 +917,177 @@ def count():
     return ok
 
 
+def level_setup(e, nchi=200, nrho=220, rho_max=5.0, d=1.95):
+    """Re psi on a polar grid about the pole t = e (psi from section 3, ln S cut at arg S = pi)"""
+    import numpy as np
+    from scipy.integrate import solve_ivp
+
+    e = complex(e)
+    xi = None
+    for g in (complex(mp.exp(-0.5772 - mp.mpc(e))), 0.3 - 0.3j, 1 - 0.5j):
+        try:
+            z = complex(mp.findroot(lambda z: mp.e1(z) - e, mp.mpc(g)))
+        except ValueError:
+            continue
+        if z.imag < 0 and abs(complex(mp.e1(z)) - e) < 1e-12:
+            xi = z
+            break
+    chiT = cmath.phase(-e)
+    chiL = math.pi - xi.imag
+    chis = chiL - 2 * math.pi + (np.arange(nchi) + 0.5) * 2 * math.pi / nchi
+    rho0 = 0.05
+    rhos = np.concatenate([[rho0], rho0 + (rho_max - rho0) * (np.arange(1, nrho) / (nrho - 1))])
+    psi = np.zeros((nrho, nchi), complex)
+    xim = mp.mpc(xi)
+    for k, chi in enumerate(chis):
+        u = mp.expj(chi)
+        s0 = rho0 * u
+        Nf = mp.odefun(lambda lam, N: -N * mp.e ** N * s0, 0, xim)
+
+        def g(lam):
+            return (mp.e ** (-Nf(lam)) - mp.e ** (-xim) - xim * lam * s0) / (2 * (lam * s0) ** 2) * s0
+
+        l0 = mp.mpf("1e-4")
+        G = (-xim * mp.e ** xim / 4) * s0 * l0 + mp.quad(g, [l0, 0.5, 1])
+        S0 = mp.e ** xim * s0 / 2
+        psi0 = -mp.e ** (-xim) / (2 * s0) + xim / 2 * (mp.log(abs(S0)) + 1j * (chi + xi.imag)) + G
+        uu = cmath.exp(1j * chi)
+
+        def rhs(rho, y):
+            N = y[0]
+            return [-N * cmath.exp(N) * uu, cmath.exp(-N) * uu / (2 * (rho * uu) ** 2)]
+
+        sol = solve_ivp(rhs, [rho0, rho_max], [complex(Nf(1)), complex(psi0)], t_eval=rhos, rtol=1e-10, atol=1e-12, method="DOP853")
+        psi[:, k] = sol.y[1] if sol.status == 0 and sol.y.shape[1] == nrho else np.nan
+    return dict(e=e, xi=xi, chis=chis, rhos=rhos, psi=psi, chiT=chiT, d=d)
+
+
+def level_lstar(G):
+    """largest l such that the component of {Re psi < l} in Delta that holds the pole touches no edge of Delta
+    (the cut behind T0, the log cut, Re t = 0 outside the disc, the arc); the far end is not an edge"""
+    import numpy as np
+    from scipy import ndimage
+
+    e, rhos, chis, psi, d = G["e"], G["rhos"], G["chis"], G["psi"], G["d"]
+    R_, X_ = np.meshgrid(rhos, chis, indexing="ij")
+    t = e + R_ * np.exp(1j * X_)
+    inD = (t.real > 0) | (R_ < d) if e.real < 1 else (t.real > 0)
+    reps = psi.real
+    finite = np.isfinite(reps)
+    nr, nc = reps.shape
+    chiL = math.pi - G["xi"].imag
+    cT = (G["chiT"] - (chiL - 2 * math.pi)) % (2 * math.pi)
+    jT = min(max(int(round(cT / (2 * math.pi / nc) - 0.5)), 0), nc - 2)
+    slitrows = rhos > abs(e)
+
+    def touches(l):
+        mask = (reps < l) & inD & finite
+        lab, n = ndimage.label(mask)
+        start = set(np.unique(lab[0][mask[0]]))
+        if not start:
+            return False
+        comp = np.zeros_like(mask)
+        for q in start:
+            comp |= lab == q
+        out = ~(inD & finite)
+        hit = False
+        for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            sh = np.zeros_like(out)
+            if di == 1:
+                sh[1:, :] = out[:-1, :]
+            if di == -1:
+                sh[:-1, :] = out[1:, :]
+            if dj == 1:
+                sh[:, 1:] = out[:, :-1]
+            if dj == -1:
+                sh[:, :-1] = out[:, 1:]
+            hit |= bool((comp & sh).any())
+        hit |= bool((comp[slitrows, jT] | comp[slitrows, jT + 1]).any())
+        hit |= bool(comp[:, 0].any() or comp[:, -1].any())
+        return hit
+
+    lo, hi = float(np.nanmin(reps[0])) - 1.0, float(np.nanmax(reps[np.isfinite(reps)])) + 1.0
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        if touches(mid):
+            hi = mid
+        else:
+            lo = mid
+    return lo
+
+
+def levels():
+    cases = [(1.0 + 0.6j, "U_P"), (2.0 + 0.3j, "U_P"), (0.2 + 0.6j, "U_Q"), (0.15 + 0.45j, "U_Q"), (0.5 + 0.6j, "strip"), (0.3905 + 0.6j, "strip"), (0.350 + 0.45j, "strip")]
+    ok = True
+    for e, reg in cases:
+        G = level_setup(e)
+        P, H, Q, _ = ph(mp.mpc(G["xi"]))
+        rp, rq = float(mp.re(P)), float(mp.re(Q))
+        V = -min(level_lstar(G), -rp)
+        claim = {"U_P": rp, "U_Q": rq, "strip": max(rp, rq)}[reg] + (0.05 if MUT == "levels" else 0.0)
+        lo, hi = (-0.003, 0.003) if reg != "strip" else (-0.003, 0.0077 + 0.003)
+        okc = lo <= V - claim <= hi
+        ok &= report("levels-" + reg, okc, "e = %s: V from the loops %.4f, claimed %.4f (Re P %.4f, Re Q_- %.4f), difference %+.4f in [%.4f, %.4f]" % (e, V, claim, rp, rq, V - claim, lo, hi))
+    return ok
+
+
+def c2():
+    """Re psi on the cut behind T0 (t = -s, s in (0.02, 1.95], from below) against Re psi(T0) at xi = 2.1"""
+    from scipy.integrate import solve_ivp
+
+    xi = mp.mpf("2.1")
+    e = complex(mp.e1(xi))
+    rho0, u = 0.05, -1j
+    s0 = rho0 * u
+    Nf = mp.odefun(lambda lam, N: -N * mp.e ** N * s0, 0, xi)
+    g = lambda lam: (mp.e ** (-Nf(lam)) - mp.e ** (-xi) - xi * lam * s0) / (2 * (lam * s0) ** 2) * s0
+    G = (-xi * mp.e ** xi / 4) * s0 * mp.mpf("1e-4") + mp.quad(g, [mp.mpf("1e-4"), 0.5, 1])
+    S0 = mp.e ** xi * s0 / 2
+    psi0 = -mp.e ** (-xi) / (2 * s0) + xi / 2 * (mp.log(abs(S0)) + 1j * (-mp.pi / 2)) + G
+    y0 = [complex(Nf(1)), complex(psi0)]
+    t0 = e - 0.05j
+
+    def follow(path, y):
+        for a, b in zip(path[:-1], path[1:]):
+            dd = b - a
+            f = lambda lam, yy: [x * dd for x in (-yy[0] * cmath.exp(yy[0]), cmath.exp(-yy[0]) / (2 * (a + lam * dd - e) ** 2))]
+            y = solve_ivp(f, [0, 1], y, rtol=1e-11, atol=1e-13, method="DOP853").y[:, -1]
+        return y
+
+    psiT = follow([t0, -0.3 - 0.3j, -0.0001j], y0)[1]
+    worst = min(follow([t0, -0.3 - 0.3j, -sv - 0.3j, -sv - 1e-9j], y0)[1].real - psiT.real for sv in [0.02 + 1.93 * i / 39 for i in range(40)])
+    P, H, Q, _ = ph(mp.mpc(2.1, -1e-9))
+    okq = abs(psiT.real + float(mp.re(Q))) < 1e-4
+    margin = 0.0105 * (20 if MUT == "c2" else 1)
+    ok = report("C2", worst >= margin and okq, "min of Re psi(-s) - Re psi(T0) on the cut at xi = 2.1: %.4f (note's margin %.4f); Re psi(T0) = %.6f against -Re Q_- = %.6f" % (worst, margin, psiT.real, -float(mp.re(Q))))
+    return ok
+
+
+def cont():
+    """the analytic solution at the zero of CSS.md, continued from S = 0.05 to S = 60 along the real axis"""
+    xz, wz = 0.5038236711725032, 3.978969507370368
+    if MUT == "off":
+        wz += float(OPT.get("dw", 0.05))
+    old = ctx.prec
+    ctx.prec = 300
+    try:
+        sy = Sys(wz, xz)
+        ser = series0(sy, 90)
+        S0 = acb(0.05)
+        terms = [float(abs(ser[0][k] * S0**k).mid()) for k in range(1, 91)]
+        kmin = 1 + min(range(90), key=lambda k: terms[k])
+        y0 = [sum(c * S0**k for k, c in enumerate(comp[:kmin])) for comp in ser]
+        y, n, fail = sy.line(0.05, 60.0, y0, 80, 200)
+    finally:
+        ctx.prec = old
+    u, v, N, C = [cplx(c) for c in y]
+    ok = fail is None and abs(u) < 2 and abs(N) < 2 and 1 <= C.real < 5
+    return report("cont", ok, "analytic solution at the zero (0.50382367, 3.97896951) from S = 0.05 to 60 in %d Taylor steps: %s; at S = 60 u = %.4f%+.4fi, N = %.5f, C = %.4f" % (n, "no step collapse" if fail is None else "step collapsed at S = %.3f" % fail, u.real, u.imag, N.real, C.real))
+
+
 def main():
     cmd = POS[0] if POS else ""
-    fn = {"derive": derive, "dtest": dtest, "consts": consts, "a2": a2, "a3": a3, "count": count}.get(cmd)
+    fn = {"derive": derive, "dtest": dtest, "consts": consts, "a2": a2, "a3": a3, "count": count, "cont": cont, "levels": levels, "c2": c2}.get(cmd)
     if fn is None:
         print(__doc__)
         return 2
