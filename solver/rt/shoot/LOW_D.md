@@ -147,9 +147,20 @@ last three are read by hand.
 
 - 64 points or more, exit 0, "rows" below 3e-7, the constraint below 1e-6.
 - Δ meets the polynomial in 1/(D - 2), below D 3.5 in √(D - 3), below D 3.15 in ln(D - 3), through its eight nearest
-  neighbors to 2e-5 (1e-3 at the two ends). Solution 3's points in steps of 0.05 meet it to 1e-7. Near D 3 the logarithm
-  is the better variable: in √(D - 3) the point at D 3.028 misses by 3.0e-5, which broke this rule, in ln(D - 3) by
-  7.8e-8. From the points above it D 3.008 misses by 6.5e-5 in the root and 1.2e-5 in the logarithm.
+  neighbors to 2e-5 (1e-3 at the two ends). Solution 3's points in steps of 0.05 meet it to 1e-7. The logarithm came in
+  after D 3.028 failed the rule in √(D - 3), by 3.0e-5; in ln(D - 3) it misses by 7.8e-8. So the variable was tested on
+  stored points of solutions 1 and 2, which had no part in the choice, thinned to solution 3's D
+  (`python3 solver/rt/rt_low.py rule`, control `--mutate=swap`). The worst miss below D 3.15, the two lowest points left
+  out:
+
+  | | points | √(D - 3) | ln(D - 3) |
+  |---|---|---|---|
+  | solution 1 | 47 | 2.5e-6 | 3.6e-7 |
+  | solution 2 | 44 | 7.8e-7 | 4.2e-7 |
+  | solution 3 | 61 | 6.4e-6 | 1.8e-7 |
+
+  At the lowest point the logarithm is not always better: solution 2 misses there by 2.8e-5, in the root by 1.7e-5. So
+  the limit at the ends stays, and the lowest point needs its second setting.
 - Every second value agrees to 1e-6: the next lower number of points, the second setting, the series at the same D.
 - The point has a second setting or a series value, or lies between two points that have one. So the lowest point needs
   its own: the limit at an end, 1e-3, does not see an error of 1e-4.
