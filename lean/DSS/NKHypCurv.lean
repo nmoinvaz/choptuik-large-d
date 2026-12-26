@@ -233,7 +233,7 @@ end Odd
 
 section Reach
 
-open DSS.NKWideBound DSS.NKBindBox DSS.NKWideContr DSS.NKColumnProg DSS.NKContrNumbers DSS.NKBindForm DSS.NKWideOm DSS.NKLipT DSS.NKComplexCol DSS.NKCenterData DSS.NKConcrete DSS.NKColumnBound DSS.NKBoxLocal DSS.NKBoxCover DSS.NKCenters DSS.NKCheb DSS.NKReal DSS.NKBoxArith DSS.NKBindCol DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF DSS.NKBindNorm DSS.NKHypGrow DSS.NKHypParity DSS.NKCert DSS.NKBox DSS.NKNumbers DSS.NKCertificate DSS.NKFinalReal DSS.NKFinalSmooth DSS.NKBindOne DSS.NKNodes DSS.NKWideTau5 DSS.NKBindContr DSS.NKBindRes Filter Topology
+open DSS.NKWideBound DSS.NKBindBox DSS.NKWideContr DSS.NKColumnProg DSS.NKContrNumbers DSS.NKBindForm DSS.NKWideOm DSS.NKLipT DSS.NKComplexCol DSS.NKCenterData DSS.NKConcrete DSS.NKColumnBound DSS.NKBoxLocal DSS.NKBoxCover DSS.NKCenters DSS.NKCheb DSS.NKReal DSS.NKBoxArith DSS.NKBindCol DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF DSS.NKBindNorm DSS.NKHypGrow DSS.NKHypParity DSS.NKCert DSS.NKBox DSS.NKNumbers DSS.NKCertificate DSS.NKFinalReal DSS.NKFinalSmooth DSS.NKBindOne DSS.NKNodes DSS.NKWideTau5 DSS.NKBindContr DSS.NKBindRes DSS.NKHigh Filter Topology
 
 variable {ρ : ℝ} [Fact (0 < ρ)]
 
@@ -432,6 +432,158 @@ theorem reach_at (n : BoxNumbers) (hn : n.CheckP ρ) (hr0 : 0 ≤ (n.r : ℝ)) (
   refine ⟨E₀, ε, _, hF.toFieldContr, ?_⟩
   have hG := bd_iff_norm.1 hFN.hG
   exact hG.trans hcov.Gn
+
+theorem hmemBox (n : BoxNumbers) (hab' : (n.a : ℝ) < n.b) {x : ℝ} (hx : |x| ≤ 1) : n.c + n.h * x ∈ Icc (n.a : ℝ) n.b := by
+  have := abs_le.1 hx
+  unfold BoxNumbers.c BoxNumbers.h
+  constructor <;> nlinarith [this.1, this.2]
+
+/-- The linear part of `F`: `y ↦ (Y, Y_{0,1} + Y_{0,−1})`. -/
+noncomputable def linF (ρ : ℝ) [Fact (0 < ρ)] : S ρ × ℂ →L[ℂ] S ρ × ℂ :=
+  (ContinuousLinearMap.fst ℂ (S ρ) ℂ).prod
+    (((Alg.coef ((0 : ℕ), (1 : ℤ))).comp (ContinuousLinearMap.fst ℂ (S ρ) ℂ)) + ((Alg.coef ((0 : ℕ), (-1 : ℤ))).comp (ContinuousLinearMap.fst ℂ (S ρ) ℂ)))
+
+/-- `A_e(ω)(G(Y, ω, E(Y, ω)))` for the field `E = Efix`: the nonlinear part of `F`. -/
+noncomputable def Kt (ρ : ℝ) [Fact (0 < ρ)] (e : ℝ) (z : S ρ × ℂ) : S ρ := Aop ρ 0 e z.2 (Gof ρ z.2 z.1 (Efix ρ e z.2 z.1))
+
+theorem Fmap_eq (e : ℝ) (z : S ρ × ℂ) : Fmap ρ e z = linF ρ z - (Kt ρ e z, 0) := by
+  unfold Fmap Fgen linF Kt
+  ext <;> simp
+
+/-- **`hcurv` from the numbers at the nodes** (nk_point.py:360 `curvature`). `F = lin − (K, 0)`, `X′K` is bounded by `M = XA/(1 − r₂/wlow) · Gn` on the ball of radius `r₂`
+about the center (`hXA_odd_c`, `reach_at`), differentiable there (`FieldContr`, `hasFDerivAt_Fmap`), and Cauchy (`second_diff_cauchy`) gives
+`‖X′(F′(x) − F′(x₀))‖ ≤ M/ρ₁² ‖x − x₀‖` with `ρ₁ = (r₂ − r)/2`. `r₂` is a free radius with `r < r₂ < R′`, `r₂ < wlow`; `harith` is the program's `C`
+(`4 XA k Gn/(r₂ − r)²`, `k = 1/(1 − r₂/wlow)`). -/
+theorem hcurv_of_nodes (n : BoxNumbers) (hn : n.CheckP ρ) (hr0 : 0 ≤ (n.r : ℝ)) (cx : ℕ → EOdd ρ) (Mat : ℕ → Co → Co → ℂ) (nd : ℕ → NodeD)
+    (homegas : ∀ k < n.om.length, omegaR (cx k) = ((n.om.getD k 0 : ℚ) : ℂ))
+    (hynorm : ∀ k < n.K, ‖yR (cx k)‖ ≤ (n.yk.getD k 0 : ℚ)) (hwnorm : ∀ k < n.K, ‖omegaR (cx k)‖ ≤ (n.wk.getD k 0 : ℚ))
+    (hy : ∀ i < n.N, ∑ k ∈ Finset.range n.K, (n.yk.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) + n.R' ≤ n.y1.getD i 0)
+    (hw : ∀ i < n.N, ∑ k ∈ Finset.range n.K, (n.wk.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) + n.R' ≤ n.w1.getD i 0)
+    (hok : ∀ i < n.N, NodeOK n cx (nd i) i)
+    (hXAcol : ∀ x : ℝ, |x| ≤ 1 → ∀ (Y : S ρ) (ω : ℝ), thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ) = (Y, (ω : ℂ)) →
+      ∀ p : Idx, some p ∈ blockCo n.J n.M →
+        ‖(1 + ((n.c + n.h * x : ℝ) : ℂ) * (2 * p.1 + 1)) / ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (ω : ℂ))‖ *
+          ∑ i ∈ blockCo n.J n.M, ‖∑ k ∈ Finset.range n.K', (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval (x : ℂ) * Mat k i (some p)‖ ≤ n.ell.XA)
+    (hAf : 1 / Real.sqrt (1 + (n.fld.wlow : ℝ) ^ 2) + (n.ef : ℝ) ≤ n.ell.XA)
+    {r₂ : ℝ} (hr₂ : (n.r : ℝ) < r₂) (hr₂R : r₂ < n.R') (hr₂w : r₂ < n.fld.wlow)
+    (harith : 1 / (1 - r₂ / n.fld.wlow) * n.ell.XA * n.fld.Gn / ((r₂ - n.r) / 2) ^ 2 ≤ n.C) :
+    ∀ e ∈ Icc (n.a : ℝ) n.b, ∀ x ∈ closedBall (chebPoly n.K cx n.a n.b e) (n.r : ℝ),
+      ‖XPoly n.K' (blockCo n.J n.M) Mat n.a n.b e ∘L (dFodd (fun e => parityPres e) e x -
+        dFodd (fun e => parityPres e) e (chebPoly n.K cx n.a n.b e))‖ ≤ (n.C : ℝ) * ‖x - chebPoly n.K cx n.a n.b e‖ := by
+  have hρ : 0 < ρ := Fact.out
+  have hab' : (n.a : ℝ) < n.b := by exact_mod_cast hn.hab
+  have hwl0 : (0 : ℝ) < n.fld.wlow := by exact_mod_cast hn.hwlow0
+  intro e he
+  obtain ⟨s, hs, hse⟩ : ∃ s : ℝ, |s| ≤ 1 ∧ e = n.c + n.h * s := ⟨sOf (n.a : ℝ) n.b e, abs_sOf_le hab' he, (e_of_s hab' e).symm⟩
+  subst hse
+  obtain ⟨ω, hω0, hωw, hωc, hreach⟩ := reach_at n hn hr0 cx nd homegas hynorm hwnorm hy hw hok hr₂R hr₂w s hs
+  intro x hx
+  set e := n.c + n.h * s with he_def
+  have hemem : e ∈ Icc (n.a : ℝ) n.b := hmemBox n hab' hs
+  have ha0 : (0 : ℝ) ≤ n.a := by exact_mod_cast hn.ha
+  have he0 : 0 ≤ e := ha0.trans hemem.1
+  have heef : e ≤ n.ef := hemem.2.trans (by exact_mod_cast hn.hef)
+  set x0 : EOdd ρ := chebPoly n.K cx n.a n.b e with hx0
+  set Xs : XP ρ →L[ℂ] XP ρ := XhP n.K' (blockCo n.J n.M) Mat (s : ℂ) with hXs
+  have hXe : ∀ w : EOdd ρ, Xs (w : XP ρ) = ((XPoly n.K' (blockCo n.J n.M) Mat n.a n.b e w : EOdd ρ) : XP ρ) := fun w => XhP_real hab' _ _ _ s w
+  set linC : XP ρ →L[ℂ] XP ρ := ((thetaX ρ).symm : S ρ × ℂ →L[ℂ] XP ρ).comp ((linF ρ).comp (thetaX ρ : XP ρ →L[ℂ] S ρ × ℂ)) with hlinC
+  let g : XP ρ → XP ρ := fun y => Xs ((thetaX ρ).symm (Kt ρ e (thetaX ρ y), 0))
+  -- the field at the points of the ball
+  have hnorm_y : ∀ y : XP ρ, ‖y - (x0 : XP ρ)‖ = ‖(thetaX ρ y).1 - (thetaX ρ (x0 : XP ρ)).1‖ + ‖(thetaX ρ y).2 - (ω : ℂ)‖ := by
+    intro y
+    rw [norm_XP]
+    simp [hωc]
+  have hA : ∀ y : XP ρ, ‖y - (x0 : XP ρ)‖ ≤ r₂ → ∃ (E' : S ρ) (ε : ℝ) (q : NNReal), FieldContr e (thetaX ρ y) E' ε q ∧
+      ‖Gof ρ (thetaX ρ y).2 (thetaX ρ y).1 E'‖ ≤ n.fld.Gn := by
+    intro y hy
+    exact hreach (thetaX ρ y).1 (thetaX ρ y).2 (by rw [← hnorm_y y]; exact hy)
+  -- differentiability
+  have hderiv : ∀ y : XP ρ, ‖y - (x0 : XP ρ)‖ ≤ r₂ → ∃ L : S ρ × ℂ →L[ℂ] S ρ × ℂ, HasFDerivAt (Fmap ρ e) L (thetaX ρ y) := fun y hy => by
+    obtain ⟨E', ε, q, hF, -⟩ := hA y hy
+    obtain ⟨L, dE, hL, -⟩ := hasFDerivAt_Fmap hF
+    exact ⟨L, hL⟩
+  have hgeq : ∀ y : XP ρ, g y = Xs (linC y) - Xs (Fx ρ e y) := by
+    intro y
+    have h1 : (thetaX ρ).symm (Fmap ρ e (thetaX ρ y)) = (thetaX ρ).symm (linF ρ (thetaX ρ y)) - (thetaX ρ).symm (Kt ρ e (thetaX ρ y), 0) := by
+      rw [Fmap_eq, map_sub]
+    simp only [g, Fx, hlinC, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, h1]
+    rw [← map_sub]; congr 1; abel
+  have hg_hasD : ∀ (y : XP ρ) (L : S ρ × ℂ →L[ℂ] S ρ × ℂ), HasFDerivAt (Fmap ρ e) L (thetaX ρ y) →
+      HasFDerivAt g (Xs.comp linC - Xs.comp (((thetaX ρ).symm : S ρ × ℂ →L[ℂ] XP ρ).comp (L.comp (thetaX ρ : XP ρ →L[ℂ] S ρ × ℂ)))) y := by
+    intro y L hL
+    have h1 : HasFDerivAt (fun y => Xs (linC y)) (Xs.comp linC) y := (Xs.comp linC).hasFDerivAt
+    have h2 : HasFDerivAt (fun y => Xs (Fx ρ e y)) (Xs.comp (((thetaX ρ).symm : S ρ × ℂ →L[ℂ] XP ρ).comp (L.comp (thetaX ρ : XP ρ →L[ℂ] S ρ × ℂ)))) y :=
+      Xs.hasFDerivAt.comp y (hasFDerivAt_Fx ρ hL)
+    have h3 : g = fun y => Xs (linC y) - Xs (Fx ρ e y) := funext hgeq
+    rw [h3]; exact h1.sub h2
+  -- the bound
+  have hs'0 : 0 ≤ r₂ / n.fld.wlow := div_nonneg (by linarith [hr0]) hwl0.le
+  have hs'1 : r₂ / n.fld.wlow < 1 := by rw [div_lt_one hwl0]; exact hr₂w
+  have hAf' : 1 / Real.sqrt (1 + (n.fld.wlow : ℝ) ^ 2) + e ≤ n.ell.XA := by
+    have : 1 / Real.sqrt (1 + (n.fld.wlow : ℝ) ^ 2) + e ≤ 1 / Real.sqrt (1 + (n.fld.wlow : ℝ) ^ 2) + n.ef := by linarith
+    exact this.trans hAf
+  have hef0 : (0 : ℝ) ≤ n.ef := he0.trans heef
+  have hXA0 : 0 ≤ (n.ell.XA : ℝ) := le_trans (add_nonneg (by positivity) hef0) hAf
+  have hθx0 : thetaX ρ (x0 : XP ρ) = ((thetaX ρ (x0 : XP ρ)).1, (ω : ℂ)) := Prod.ext rfl hωc
+  have hM : ∀ y : XP ρ, ‖y - (x0 : XP ρ)‖ ≤ r₂ → ‖g y‖ ≤ 1 / (1 - r₂ / n.fld.wlow) * n.ell.XA * n.fld.Gn := by
+    intro y hy
+    obtain ⟨E', ε, q, hF, hG⟩ := hA y hy
+    have hE : Efix ρ e (thetaX ρ y).2 (thetaX ρ y).1 = E' := Efix_at hF
+    have hω' : ‖(thetaX ρ y).2 - (ω : ℂ)‖ ≤ r₂ / n.fld.wlow * |ω| := by
+      have h1 : ‖(thetaX ρ y).2 - (ω : ℂ)‖ ≤ r₂ := by
+        have := hnorm_y y; have := norm_nonneg ((thetaX ρ y).1 - (thetaX ρ (x0 : XP ρ)).1); linarith
+      calc ‖(thetaX ρ y).2 - (ω : ℂ)‖ ≤ r₂ := h1
+        _ = r₂ / n.fld.wlow * n.fld.wlow := by field_simp
+        _ ≤ r₂ / n.fld.wlow * |ω| := mul_le_mul_of_nonneg_left hωw hs'0
+    have hb := hXA_odd_c hn.hK' (blockCo_odd n.J n.M) Mat (s : ℂ) he0 hω0 hs'0 hs'1 hω' hwl0 hωw hAf'
+      (fun p hp => hXAcol s hs _ ω hθx0 p hp) (Gof ρ (thetaX ρ y).2 (thetaX ρ y).1 E')
+    have : g y = XhP n.K' (blockCo n.J n.M) Mat (s : ℂ) ((thetaX ρ).symm (Aop ρ 0 e (thetaX ρ y).2 (Gof ρ (thetaX ρ y).2 (thetaX ρ y).1 E'), 0)) := by
+      simp only [g, Kt, hE, hXs]
+    rw [this]
+    refine hb.trans ?_
+    have hk0 : 0 ≤ 1 / (1 - r₂ / n.fld.wlow) := by
+      have : 0 < 1 - r₂ / n.fld.wlow := by linarith
+      positivity
+    exact mul_le_mul_of_nonneg_left hG (mul_nonneg hk0 hXA0)
+  have hdiffAt : ∀ y : XP ρ, ‖y - (x0 : XP ρ)‖ ≤ r₂ → DifferentiableAt ℂ g y := fun y hy => by
+    obtain ⟨L, hL⟩ := hderiv y hy
+    exact (hg_hasD y L hL).differentiableAt
+  -- the operator bound
+  have hxn : ‖(x : XP ρ) - (x0 : XP ρ)‖ ≤ n.r := by
+    have := mem_closedBall_iff_norm.1 hx
+    exact this
+  have hxr : ‖(x : XP ρ) - (x0 : XP ρ)‖ ≤ r₂ := hxn.trans hr₂.le
+  have hx0r : ‖(x0 : XP ρ) - (x0 : XP ρ)‖ ≤ r₂ := by rw [sub_self, norm_zero]; linarith [hr0]
+  obtain ⟨Lx, hLx⟩ := hderiv (x : XP ρ) hxr
+  obtain ⟨L0, hL0⟩ := hderiv (x0 : XP ρ) hx0r
+  have hMC : 1 / (1 - r₂ / n.fld.wlow) * n.ell.XA * n.fld.Gn / ((r₂ - n.r) / 2) ^ 2 * ‖x - x0‖ ≤ (n.C : ℝ) * ‖x - x0‖ :=
+    mul_le_mul_of_nonneg_right harith (norm_nonneg _)
+  have hC0 : (0 : ℝ) ≤ n.C := ((Nums.check_iff ⟨n.R, n.Z, n.C, n.r⟩).1 hn.hclose).2.1
+  have hC0 : (0 : ℝ) ≤ n.C := ((Nums.check_iff ⟨n.R, n.Z, n.C, n.r⟩).1 hn.hclose).2.1
+  refine ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg hC0 (norm_nonneg _)) fun v => ?_
+  have hcau := second_diff_cauchy hr₂ hdiffAt hM hxn (v : XP ρ)
+  have e1 := coe_dFodd (fun e => parityPres e) hLx v
+  have e2 := coe_dFodd (fun e => parityPres e) hL0 v
+  have hfx : fderiv ℂ g (x : XP ρ) (v : XP ρ) = Xs (linC (v : XP ρ)) - Xs ((thetaX ρ).symm (Lx (thetaX ρ (v : XP ρ)))) := by
+    rw [(hg_hasD _ Lx hLx).fderiv]; rfl
+  have hf0 : fderiv ℂ g (x0 : XP ρ) (v : XP ρ) = Xs (linC (v : XP ρ)) - Xs ((thetaX ρ).symm (L0 (thetaX ρ (v : XP ρ)))) := by
+    rw [(hg_hasD _ L0 hL0).fderiv]; rfl
+  have hval : ((XPoly n.K' (blockCo n.J n.M) Mat n.a n.b e ∘L (dFodd (fun e => parityPres e) e x - dFodd (fun e => parityPres e) e x0)) v : EOdd ρ) =
+      ((XPoly n.K' (blockCo n.J n.M) Mat n.a n.b e (dFodd (fun e => parityPres e) e x v - dFodd (fun e => parityPres e) e x0 v) : EOdd ρ)) := rfl
+  have hnormE : ‖(XPoly n.K' (blockCo n.J n.M) Mat n.a n.b e ∘L (dFodd (fun e => parityPres e) e x - dFodd (fun e => parityPres e) e x0)) v‖ =
+      ‖fderiv ℂ g (x : XP ρ) (v : XP ρ) - fderiv ℂ g (x0 : XP ρ) (v : XP ρ)‖ := by
+    rw [hfx, hf0]
+    have h1 : ‖(XPoly n.K' (blockCo n.J n.M) Mat n.a n.b e ∘L (dFodd (fun e => parityPres e) e x - dFodd (fun e => parityPres e) e x0)) v‖ =
+        ‖((XPoly n.K' (blockCo n.J n.M) Mat n.a n.b e (dFodd (fun e => parityPres e) e x v - dFodd (fun e => parityPres e) e x0 v) : EOdd ρ) : XP ρ)‖ := rfl
+    rw [h1, ← hXe, Submodule.coe_sub, e1, e2, map_sub, ← norm_neg]
+    congr 1; abel
+  rw [hnormE]
+  refine hcau.trans ?_
+  have hvn : ‖(v : XP ρ)‖ = ‖v‖ := rfl
+  have hxx : ‖(x : XP ρ) - (x0 : XP ρ)‖ = ‖x - x0‖ := rfl
+  rw [hvn, hxx]
+  nlinarith [hMC, norm_nonneg v, norm_nonneg (x - x0)]
+
 
 end Reach
 
