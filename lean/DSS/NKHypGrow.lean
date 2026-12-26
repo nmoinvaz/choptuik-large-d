@@ -1658,7 +1658,7 @@ theorem chebPolyC_snd (K : ℕ) (cf : ℕ → S ρ × ℂ) (a b : ℝ) (e : ℂ)
     (chebPolyC K cf a b e).2 = chebPolyC K (fun k => (cf k).2) a b e := by
   unfold chebPolyC; simp [Prod.snd_sum]
 
-theorem norm_chebPolyC_le {ϱ : ℝ} (hϱ : 1 < ϱ) (K : ℕ) (cf : ℕ → V) (a b : ℝ) {s : ℂ} (hs : s ∈ Ell ϱ) :
+theorem norm_chebPolyC_le {ϱ : ℝ} (hϱ : 1 < ϱ) (K : ℕ) (cf : ℕ → V) {s : ℂ} (hs : s ∈ Ell ϱ) :
     ‖∑ k ∈ Finset.range K, ((Polynomial.Chebyshev.T ℂ (k : ℤ)).eval s) • cf k‖ ≤
       ∑ k ∈ Finset.range K, ‖cf k‖ * ((ϱ ^ k + (ϱ ^ k)⁻¹) / 2) := by
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ => ?_)
@@ -1689,6 +1689,17 @@ theorem norm_chebPolyC_sub_le {ϱ c h : ℝ} (hϱ : 1 < ϱ) (hh : 0 < h) (K : �
   rw [← sub_smul, norm_smul, mul_comm]
   refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
   exact (norm_sub_le _ _).trans (add_le_add (DSS.NKWideB.norm_T_le_ell hϱ hs k) (norm_T_zero_le k))
+
+
+/-- The gauge `Y_{0,1} + Y_{0,−1} = 0` is linear, so a center whose coefficients satisfy it satisfies it on the whole ellipse. -/
+theorem chebPolyC_gauge (K : ℕ) (cf : ℕ → S ρ × ℂ) (a b : ℝ) (hk : ∀ k, Alg.coef ((0 : ℕ), (1 : ℤ)) (cf k).1 +
+    Alg.coef ((0 : ℕ), (-1 : ℤ)) (cf k).1 = 0) (e : ℂ) :
+    Alg.coef ((0 : ℕ), (1 : ℤ)) (chebPolyC K cf a b e).1 + Alg.coef ((0 : ℕ), (-1 : ℤ)) (chebPolyC K cf a b e).1 = 0 := by
+  rw [chebPolyC_fst]
+  unfold chebPolyC
+  rw [map_sum, map_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_eq_zero fun k _ => ?_
+  rw [map_smul, map_smul, ← smul_add, hk k, smul_zero]
 
 end CenterC
 
@@ -1762,6 +1773,8 @@ theorem hnum_ellipse {N₀ : ℕ} {ϱ c h : ℝ} (hϱ : 1 < ϱ) (hh : 0 < h) (hc
     (hy1b : (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).Y1 ≤ y1b)
     (hz1b : (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).Z1 ≤ z1b)
     (hr1b : (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).R1 ≤ r1b)
+    (hYb : ∀ e ∈ Ue ϱ c h, ‖(x₀C e).1‖ ≤ Yb)
+    (hgauge : ∀ e ∈ Ue ϱ c h, Alg.coef ((0 : ℕ), (1 : ℤ)) (x₀C e).1 + Alg.coef ((0 : ℕ), (-1 : ℤ)) (x₀C e).1 = 0)
     (hkB : 1 / (1 - s) ≤ kB) (hA : (1 + (c + h * ((ϱ + ϱ⁻¹) / 2))) * (1 / (1 - s)) ≤ A)
     (hAd : (1 + (c + h * ((ϱ + ϱ⁻¹) / 2))) * (1 / (1 - s)) * (1 / ((1 - s) * |ωc|)) ≤ Ad)
     (hbW : (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).Z * (1 / ((1 - s) * |ωc|)) ≤ bW) :
@@ -1770,7 +1783,8 @@ theorem hnum_ellipse {N₀ : ℕ} {ϱ c h : ℝ} (hϱ : 1 < ϱ) (hh : 0 < h) (hc
       ‖Gof ρ ω' Y' (EfT ρ N₀ E ε₁ e (x₀C e))‖ ≤ Gb ∧ ‖Y1c e Y' (EfT ρ N₀ E ε₁ e (x₀C e))‖ ≤ y1b ∧
       ‖Z1c e ω' Y' (EfT ρ N₀ E ε₁ e (x₀C e))‖ ≤ z1b ∧ ‖R1c e ω' Y' (EfT ρ N₀ E ε₁ e (x₀C e))‖ ≤ r1b ∧
       ‖Bop ρ 0 ω'‖ ≤ kB / ρ ∧ ‖HopT ρ N₀ e‖ ≤ gH ∧ ‖AopC ρ e ω'‖ ≤ A ∧ ‖AderC ρ e ω'‖ ≤ Ad ∧
-      ‖Bder ρ ω' (Wof ρ Y' (EfT ρ N₀ E ε₁ e (x₀C e)))‖ ≤ bW := by
+      ‖Bder ρ ω' (Wof ρ Y' (EfT ρ N₀ E ε₁ e (x₀C e)))‖ ≤ bW ∧ ‖Y'‖ ≤ Yb ∧
+      Alg.coef ((0 : ℕ), (1 : ℤ)) Y' + Alg.coef ((0 : ℕ), (-1 : ℤ)) Y' = 0 := by
   intro e he
   have hρ : 0 < ρ := Fact.out
   have hal0 : 0 ≤ h * ((ϱ + ϱ⁻¹) / 2) := mul_nonneg hh.le (by have : 0 < ϱ := by linarith
@@ -1788,7 +1802,7 @@ theorem hnum_ellipse {N₀ : ℕ} {ϱ c h : ℝ} (hϱ : 1 < ϱ) (hh : 0 < h) (hc
   have hre : ω'.re ≠ 0 := by
     have := abs_re_ge_near hω
     intro h0; rw [h0, abs_zero] at this; nlinarith [mul_pos hs1 hωpos]
-  refine ⟨Y', ω', hx, h1.trans hcb, h2.trans hWb, h3.trans hGb, h4.trans hy1b, h5.trans hz1b, h6.trans hr1b, ?_, hgH e he, ?_, ?_, ?_⟩
+  refine ⟨Y', ω', hx, h1.trans hcb, h2.trans hWb, h3.trans hGb, h4.trans hy1b, h5.trans hz1b, h6.trans hr1b, ?_, hgH e he, ?_, ?_, ?_, ?_, ?_⟩
   · have := norm_Bop_near (ρ := ρ) hωc hs hω
     refine this.trans ?_
     calc 1 / ρ * (1 / (1 - s)) ≤ 1 / ρ * kB := mul_le_mul_of_nonneg_left hkB (by positivity)
@@ -1804,6 +1818,8 @@ theorem hnum_ellipse {N₀ : ℕ} {ϱ c h : ℝ} (hϱ : 1 < ϱ) (hh : 0 < h) (hc
     calc 1 / |ω'.re| * ‖Bop ρ 0 ω' (Wof ρ Y' (EfT ρ N₀ E ε₁ e (x₀C e)))‖ ≤ 1 / ((1 - s) * |ωc|) *
           (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) y1 (1 / (1 - s)) n d).Z := mul_le_mul hr hZ (norm_nonneg _) (by positivity)
       _ ≤ bW := by rw [mul_comm]; exact hbW
+  · have := hYb e he; rw [show (x₀C e).1 = Y' by rw [hx]] at this; exact this
+  · have := hgauge e he; rw [show (x₀C e).1 = Y' by rw [hx]] at this; exact this
 
 end Hnum
 
