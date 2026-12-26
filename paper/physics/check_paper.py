@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. Every number of three or more digits must be covered by a check or stand in FREE with its reason.
 The tables come from values.tex, which make_values.py --check compares with the data. Exit 1 on a miss.
-Mutations, each must fail: limit, direct, forms, pivots, weak, far, offsets, minq, published, modes, join, atinf, finite, counts, counts2, again, formula, low, second, lean, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
+Mutations, each must fail: limit, direct, forms, pivots, weak, far, offsets, minq, published, modes, join, atinf, finite, counts, counts2, again, more, formula, low, second, lean, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
 import csv
 import json
 import math
@@ -160,11 +160,11 @@ has(f"fourth solution's rates {sorted(up['4'])}", "$2$, $2.139\\pm1.126i$, $2.72
 own = {r["solution"]: r for r in rows("solver/newmath/paper_review_phys_modes.csv")}
 if mut == "counts2": own["4"]["growing_modes"] = "8"
 has(f"the second program's counts {[(s, own[s]['winding'], own[s]['growing_modes']) for s in '1234']}", "The second program finds the same four numbers at $D=\\infty$", ok=[(round(float(own[s]["winding"]), 3), int(own[s]["growing_modes"])) for s in "1234"] == [(n + 2, n) for n in (1, 3, 5, 7)])
-law = {r["solution"]: r for r in rows("solver/inner_conv/data/ladder_law_solutions.csv")}; tab = {t[0].strip(): [c.strip() for c in t[1:]] for t in (l.rstrip("\\ ").split("&") for l in re.search(r"\\newcommand\{\\tabsolutions\}\{%\n(.*?)\}\n\\newcommand", (HERE / "values.tex").read_text(encoding="utf-8"), re.S)[1].splitlines())}
+every = {r["solution"]: r for r in rows("solver/inner_conv/data/ladder_law_solutions.csv")}; law = {s: r for s, r in every.items() if int(s) <= 11}; tab = {t[0].strip(): [c.strip() for c in t[1:]] for t in (l.rstrip("\\ ").split("&") for l in re.search(r"\\newcommand\{\\tabsolutions\}\{%\n(.*?)\}\n\\newcommand", (HERE / "values.tex").read_text(encoding="utf-8"), re.S)[1].splitlines())}
 if mut == "atinf": law["8"]["Delta"] = str(D(law["8"]["Delta"]) + D("2e-6"))
 def stands(s):
     """the printed limit of solution s is its Delta, to no more decimals than stand, and the last steps in M, J and a are below a unit of its last digit"""
-    v = tab[s][0].strip("$"); q = D(1).scaleb(D(v).as_tuple().exponent); x = D(law[s]["Delta"]); st = [D(law[s][c]) for c in ("Delta_change_at_last_M", "Delta_change_J_plus_30", "Delta_change_J_plus_30_a_times_0.8")]
+    v = tab[s][0].strip("$"); q = D(1).scaleb(D(v).as_tuple().exponent); x = D(law[s]["Delta"]); st = [D(law[s][c]) for c in ("Delta_change_at_last_M", "Delta_change_at_higher_J", "Delta_change_in_another_map")]
     return -q.adjusted() <= int(law[s]["decimals_that_stand"]) and law[s]["verdict"] == "good" and D(v) == x.quantize(q) and all(abs(c) < q for c in st)
 off = [s for s in law if not stands(s)]; has(f"limits of {len(law)} solutions stand in Table II, misses {off}", "All \\Nsol{} are solved at $D=\\infty$", "change each period by less than one unit in the last printed digit", ok=not off and list(tab) == list(law) == [str(k) for k in range(1, 12)] and VAL["Nsol"] == "eleven" and VAL["Ninf"] == "ten")
 again = {r["solution"]: D(r["Delta"]) for r in rows("solver/newmath/paper_review_phys_limits.csv")}         # the last row of a solution is its finest run
@@ -173,12 +173,9 @@ differ = [s for s, v in again.items() if (q := D(tab[s][0].strip("$"))) != v.qua
 cls = {s: "solved" if any(t[2]["grade"] == "solved" for t in fin[s]) else "preliminary" if fin[s] else "none" for s in tab}
 if mut == "finite": cls["9"] = "solved"
 has(f"at finite D: {cls}", "We followed solutions \\firmsols{} to finite $D$", ok=[cls[str(k)] for k in range(2, 12)] == ["solved"] * 5 + ["preliminary"] * 2 + ["none"] * 3 and (VAL["Nfirm"], VAL["firmsols"], VAL["onlyprelim"], VAL["nofinite"]) == ("five", "2 to 6", "7 and 8", "9 to 11") and all((tab[s][1] == tab[s][2] == "--") == (cls[s] == "none") for s in tab))
-rg = {}
-for r in rows("solver/inner_conv/data/ladder_law_rungs.csv"): rg.setdefault(int(r["solution"]), {})[int(r["M"]), int(r["J"])] = 2 * math.pi / float(r["omega"])
-def lastM(v):
-    """the change of Delta between the two largest M at the same J"""
-    J = max(j for m, j in v if m == max(k[0] for k in v)); p = sorted((m, x) for (m, j), x in v.items() if j == J); return abs(p[-1][1] - p[-2][1])
-more = {s: lastM(rg[s]) for s in range(12, 17)}; has(f"solutions 12 to 16, last step of Delta in M: {max(more.values()):.1e} at most", "solutions 12 to 16, are solved at $D=\\infty$ to about four decimals", ok=max(more.values()) < 5e-5)
+more = {int(s): r for s, r in every.items() if int(s) > 11}
+if mut == "more": more[80]["Delta_change_at_last_M"] = "2e-4"
+step = max(abs(D(r[c] or "0")) for r in more.values() for c in ("Delta_change_at_last_M", "Delta_change_at_higher_J", "Delta_change_in_another_map")); has(f"{len(more)} later solutions, last step of Delta: {step:.1e} at most", "Solutions 12 to 50 and every fifth from 55 to 80 are solved at $D=\\infty$ too, to four decimals or more", ok=list(more) == [*range(12, 51), *range(55, 81, 5)] and step < D("5e-5") and all(r["verdict"] == "good" and int(r["decimals_that_stand"]) >= 4 for r in more.values()))
 cnt = [r for r in rows("solver/inner_conv/data/ladder_law_count.csv")]; has(f"count of zeros: {[(r['first'], r['last'], r['winding_number']) for r in cnt]}", "with harmonics to $13$, finds none missing between solutions 1 and 9", ok={r["M"] for r in cnt} == {"13"} and {int(r["first"]) for r in cnt if r["first"] == r["last"]} == set(range(1, 10)) and all(round(float(r["winding_number"])) == -(int(r["last"]) - int(r["first"]) + 1) for r in cnt))
 s7 = [(float(r["D"]), float(abs(D(r["Gundlach"]) - D(r["other"])))) for r in rows("hp/data/solutions_by_method.csv") if r["solution"] == "7" and num(r["Gundlach"]) is not None and num(r["other"]) is not None]
 has(f"solution 7, two programs: {s7}, printed {VAL['sevendiff']}", "up to $\\sevendiff$ at the \\sevencount{} dimensions", ok=max(t[1] for t in s7) <= float(VAL["sevendiff"].replace("\\times10^{", "e").rstrip("}")) and all(r["M"] == "32" and r["grade"] == "not resolved" for r in rows("hp/data/solutions_all_D.csv") if r["solution"] == "7" and r["method"] == "Gundlach"))
