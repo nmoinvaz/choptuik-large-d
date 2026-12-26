@@ -11,13 +11,13 @@ not reviewed.
 **The claim stands: no step is wrong in a way that changes the conclusion.** The level-k rate
 β_k = (n+1)/2 − (k+1) + (k+½)m_x is exact at top order (an identity in exact rationals, k = 1, 2, n = 5, 6, 20), the
 non-local top-order term is smaller than the note says, and `number` reproduces m_x ≤ 0.1075 with a bound that is
-sharper. Four things in the text need repair; none moves k1 by more than 1.
+sharper. Six items in the text need repair or rewording (table); none moves k1 by more than 1.
 
 | # | rank | where | finding |
 |---|---|---|---|
 | 1 | wrong step (justification; the bound it gives is valid) | §4 | P_l(If) = ∫s^{1+l}(P_lf)(sx)ds is false for I f = e∫₀ˣyf. d(If) = e x f, so P_l(If) = P_{l−1}(e x f). The top-order coefficients of N_k are c e x Ψ_b and (−1)^k c e x Π_b, with no J term and no k a′ term; a₁, a₂ overcount. C_nl falls from 0.92 to 0.37 at D = 1113.11, k1 from 624 to 623. |
-| 2 | gap | §5 | The induction "for each level i, d/dτ\|W\|_i² ≤ … ‖W‖_(i−1)" is not closed for i ≤ (n−3)/2: the non-local terms of level i need Lemma P with j > (n−3)/2. Repair: Gronwall once on ‖·‖_(k−1) and once on ‖·‖_(k) (item 5). |
-| 3 | gap | §5 | Nussbaum's formula is for the ball measure; the proof covers with diameters (Kuratowski). Say that the two are equivalent up to a factor 2, and state which essential spectrum is meant (item 7). |
+| 2 | gap | §5 | The induction "for each level i, d/dτ\|W\|_i² ≤ … ‖W‖_(i−1)" is not closed for i ≤ (n−3)/2: the non-local terms of level i need Lemma P with j > (n−3)/2. Repair: Gronwall once on ‖·‖_(k−1) and once on ‖·‖_(k) (§5 below). |
+| 3 | gap | §5 | Nussbaum's formula is for the ball measure; the proof covers with diameters (Kuratowski). Say that the two are equivalent up to a factor 2, and state which essential spectrum is meant (§5 below). |
 | 4 | gap | §7 | Theorem E for D in [1114, 2002) quotes Theorem A of smooth, which is stated for D ≥ 2002. Its inputs hold in box 2 (O4, section 9); smooth should say D ≥ 10018/9. |
 | 5 | wording | §4 | "I is bounded only above level (n−3)/2" is true for ‖P_lIf‖ ≤ C‖P_lf‖. The only real obstruction is level 0 of g = I hE; P_lg (l ≥ 1) is level l−1 of hE. |
 | 6 | wording | §3 | "the packets come within 0.2 of the bound (k ≤ 2)": mine come within 0.12 to 0.18 (k = 1) and 0.30 to 0.38 (k = 2). §6 sharpest bound is 4Aρ/(ρ−s)², the note's is 1.0003 times it. smooth §2: "r = 4em², R = 2.17" is R = 2m = 3.07. |
@@ -73,8 +73,9 @@ N_top is not caught here (§4, last item); `level --mutate=top` catches it.
 - *I.* ‖If_ε‖/‖f_ε‖ → ∞ for f_ε = x^{−5/2} on [ε, X], n = 5, so I is unbounded on level 0. The identity of §4 is false
   (item 1): it holds for I′f = ∫₀¹sf(sx)ds, and I f = e x² I′f. Since d(If) = e x f, only g = I hE at level 0 needs a
   decay estimate (Lemma P with j = k−1 > (n−3)/2); all P_lg are level l−1 of hE.
-- *Lemma P* (**proved**, my own proof is the note's): V-type |g(x)|² ≤ x^{−(n−1)}‖d*g‖²/(n+1) (checked, ratio to the
-  bound up to 1.0000, sharp for g = x), S-type |f(x) − f(X)|² ≤ x^{−(n−1)}‖df‖²/(n−1) (0.53). Each step up gains x.
+- *Lemma P* (**proved**; I rederived its first step, the later steps integrate the same bound): V-type
+  |g(x)|² ≤ x^{−(n−1)}‖d*g‖²/(n+1) (checked, ratio to the bound up to 1.0000, sharp for g = x), S-type
+  |f(x) − f(X)|² ≤ x^{−(n−1)}‖df‖²/(n−1) (0.53). Each step up gains one power of x.
 - *Nothing of order one in hc's derivative.* **Right**: the top coefficient is c e x Ψ_b = O(e·sup Ψ_b), by `level`.
 - *C_nl independent of k.* **Right**, a fortiori: the top-order coefficients do not contain k, and q_k falls with k.
   Corrected values (same nodes' norms): C_nl = 0.37, k1 = 623 at D = 1113.11; 0.20 and 1060 at D = 2002.
@@ -91,7 +92,7 @@ N_top is not caught here (§4, last item); `level --mutate=top` catches it.
 - The induction (item 2). Level i ≤ (n−3)/2 has non-local terms P_ig, P_ihE that need ‖hE‖_(j), j > (n−3)/2. The
   fix: for k ≥ k1 use Lemma P with j = k−1 once. Then every level l ≤ k of the right side is bounded by ‖W‖_(k) (and
   levels ≤ k−1 by ‖W‖_(k−1)), so Gronwall on ‖·‖²_(k−1) gives ‖UW‖_(k−1) ≤ C‖W‖_(k−1), and on |W|_k gives the
-  estimate with K‖W‖_(k−1), K finite (k-th derivatives of fields analytic for |u| < ρ, i.e. |x| < √(ρn) > X).
+  estimate with K‖W‖_(k−1), K finite (the fields are analytic for |u| < ρ, that is |x| < √(ρn), which exceeds X).
 - Measure of noncompactness: covering by sets of F_k-diameter ≤ χ + δ, then F_{k−1}-diameter ≤ ε, gives χ(MB) ≤ aχ(B)
   for the Kuratowski measure. **Read** (only secondary descriptions; the 1970 and 1993 texts were not available):
   Nussbaum, Duke Math. J. 37 (1970) 473–478 gives r_ess(T) = lim γ(Tⁿ)^{1/n} for the ball measure γ; Mallet-Paret and
@@ -102,15 +103,16 @@ N_top is not caught here (§4, last item); `level --mutate=top` catches it.
 
 ## 6. Lemma B and section 7 (step 6)
 
-Lemma B holds as proved (both directions of "P_E = 0 ⇔ P_F = 0" follow from j injective and jP_E = P_Fj). Hypotheses:
-j: E → F_k is continuous (Cauchy), injective; dense range is O1; M_F is the extension of jM_Ej⁻¹ from a dense set,
-bounded by the §5 estimate on E, and jM_E = M_Fj by construction. Domain of dependence: rays leave through ±X, hE
-depends on [0, x], so restriction to [0, X] commutes with the flow. A C^∞ mode lies in every F_k (O2) and solves the
-equation in F_k, so it is an eigenvector of M_F and by Lemma B lies in E. For D in [1114, 2002) the count is box 2 of
-box.md and Theorem 2 of disc.md assumes only e ∈ (0, 1), a real zero with fields in 𝒜(ρ₁), q(s) < 1 and e‖c‖_s² < s,
-none of which names D. Theorem A needs R > X, with R = √(r/e) and r in (em², ρ]. **Conclusion follows** (item 4); `disc`
-on new states at D = 1114, 1500, 1999: e sup|c|²/r ≤ 0.25, min Re(x̄(x+c))/R² ≥ 0.50, contraction ≤ 0.72 (numerical
-evidence, 3 radii each).
+Lemma B holds as proved (both directions of "P_E = 0 ⇔ P_F = 0" follow from j injective and jP_E = P_Fj).
+Hypotheses: j: E → F_k is continuous (Cauchy), injective; dense range is O1; M_F is the extension of jM_Ej⁻¹ from a
+dense set, bounded by the §5 estimate on E, and jM_E = M_Fj by construction. Domain of dependence: rays leave
+through ±X, hE depends on [0, x], so restriction to [0, X] commutes with the flow. A C^∞ mode lies in every F_k (O2)
+and solves the equation in F_k. The energy estimate holds for classical solutions, so applied to the difference with
+Uw_m (w_m → v analytic) it gives M_Fv = v(T): an eigenvector of M_F, and by Lemma B it lies in E. For D in [1114,
+2002) the count is box 2 of box.md and Theorem 2 of disc.md assumes only e ∈ (0, 1), a real zero with fields in
+𝒜(ρ₁), q(s) < 1 and e‖c‖_s² < s, none of which names D. Theorem A needs R > X, with R = √(r/e) and r in (em², ρ].
+**Conclusion follows** (item 4); `disc` on new states at D = 1114, 1500, 1999: e sup|c|²/r ≤ 0.25, min
+Re(x̄(x+c))/R² ≥ 0.50, contraction ≤ 0.72 (numerical evidence, 3 radii each).
 
 ## 7. Section 6 (step 7)
 
@@ -131,7 +133,7 @@ increasing in e, so D = 10018/9 is the worst case. `number --mutate=bigm`: exit 
 ## 8. Planted faults (step 8)
 
 `all` runs each part and the controls; exit 1, each: `system --mutate=hc`, `sign`; `speeds --mutate=smallX`;
-`level --mutate=coef`, `top`; `hlevels --mutate=q`; `lemmap --mutate=const`; `energy --mutate=sign`, `coef`, `top`,
+`level --mutate=coef`, `top`; `hlevels --mutate=q`; `lemmap --mutate=const`; `energy --mutate=sign`, `coef`, `beta`,
 `noflux`; `number --mutate=bigm`.
 
 Proposed diffs to the note (not applied):
