@@ -10,7 +10,8 @@ Zeros are counted for Re(e^(i th) e^(lam tau) chi) along tau, per period 2 pi / 
                                                        conv.py zero first 46 0.05 3,7,13,17 --out=first_inf.npz
                                                        conv.py zero second 46 0.0361 5,7,9,11,13,15,17,19,21 --out=second_inf.npz
                                                        conv.py zero is not used for the third: it stops at the M = 3 zero (notes/MODE_ZEROS.md).
-    mode_zeros.py control [--mutate=NAME]             must-fail controls
+    mode_zeros.py control [--mutate=period]           the zero counter on planted signals; table runs its own checks (exit 1 on a failure)
+    mutations: period (half the period), shift (the spherical rates plus 1.9), size (the two smaller sizes at J - 30, M - 12), y3 (the independent count from harmonic 3), drop (a pair left out), scale (convert, A times 1.1)
 Float64 only; no 80-bit longdouble."""
 import csv
 import os
@@ -24,7 +25,7 @@ sys.path.insert(0, HERE)
 ARGV = sys.argv[1:]
 kw = dict(v[2:].split("=", 1) for v in ARGV if v.startswith("--"))
 pos = [v for v in ARGV if not v.startswith("--")]
-mutate = kw.get("mutate")
+mutate = kw.get("mutate"); assert mutate in (None, "period", "shift", "size", "y3", "drop", "scale")
 sys.argv = sys.argv[:1]
 import conv  # noqa: E402
 import mode_tensor as mt  # noqa: E402
@@ -37,15 +38,17 @@ def convert(src, out, J, rho):
     import conv_center as cc
     z = np.load(src); M, J0, A, x = int(z["M"]), int(z["J"]), float(z["a"]), z["x"]
     K = (M + 1) // 2; n = 4 * K * (J0 + 1); assert len(x) == n + 1 and float(z["e"]) == 0
+    if mutate == "scale": A *= 1.1
     Y = x[:n].reshape(2, J0 + 1, K, 2); Yc = Y[0, ..., 0] + 1j * Y[0, ..., 1]; s = conv.Conv(M, J, rho); P = np.zeros((J + 1, K), complex)
     for i in range(K): P[:, i] = [complex(c) for c in cc.to_u(list(Yc[:, i]), A, cc.mp.mpf(rho), J)]
-    conv.save(out, s, s.pack(P, x[n])); print(f"{src}: M {M}, J {J0} in v -> J {J} in u, rho {rho}, Delta {2 * np.pi / x[n]:.12f}, |R| in u {np.linalg.norm(s.res(s.pack(P, x[n]))):.1e}")
+    conv.save(out, s, s.pack(P, x[n])); r = np.linalg.norm(s.res(s.pack(P, x[n]))); ok = r < 1e-4
+    print(f"{'ok  ' if ok else 'FAIL'}{src}: M {M}, J {J0} in v -> J {J} in u, rho {rho}, Delta {2 * np.pi / x[n]:.12f}, |R| in u {r:.1e} (limit 1e-4; conv.py go polishes it)"); return int(not ok)
 
 
 class DBg(mt.Bg):
-    """mt.Bg with the harmonic products formed by direct convolution in place of the FFT (the FFT's error is a fraction of the largest entry and swamps the small ones; the third solution needs this)"""
+    """mt.Bg with the coefficients taken at the radius q rho (the eigenvalues do not depend on q; the float64 errors do) and the harmonic products formed by direct convolution in place of the FFT (the FFT's error is a fraction of the largest entry and swamps the small ones; the third solution needs this)"""
 
-    def __init__(s, path, H=48):
+    def __init__(s, path, H=48, q=1.0):
         sv, x = conv.load(path); D, w = sv.unpack(x); s.J, s.M, s.rho, s.e, s.w, s.H = sv.J, sv.M, sv.rho, sv.e, float(w), H; J, e, rho = s.J, s.e, s.rho
         e1 = e / (1 - e); s.n = np.inf if not e else 1 / e; m = np.arange(-H, H + 1); cv = lambda a, b: np.convolve(a, b)[H:3 * H + 1]
         Y = np.zeros((J + 1, 2 * H + 1), complex)
@@ -59,7 +62,8 @@ class DBg(mt.Bg):
             cZ = Y[j] * (2 * j + 1 + 1j * m * w) / (1 + e * (2 * j + 1)); Z[j] = cZ - sg(c, Z, 1, j) if j else cZ
             P[j] = (sg(Y, Y, 0, j) + e * rho * sg(Z, Z, 0, j - 1)) / 2
             E[j] = (P[j] + e1 * rho * sum((cv(E[k], P[j - 1 - k] - E[j - 1 - k]) for k in range(j)), zero)) / (1 + e1 * (2 * j + 2))
-        s.Yc, s.Zc, s.cc, s.Ec = Y, Z, c, E; s.cE = np.array([sg(c, E, 0, j) for j in range(J + 1)])
+        cE = np.array([sg(c, E, 0, j) for j in range(J + 1)]); sc = (q ** np.arange(J + 1))[:, None]
+        s.Yc, s.Zc, s.cc, s.Ec, s.cE, s.rho = Y * sc, Z * sc, c * sc, E * sc, cE * sc, rho * q
 
 
 def zero_count(vals, tol=1e-9):
@@ -82,49 +86,125 @@ class Modes:
         E = np.exp(1j * np.outer(tau, op.mu) * bg.w); return (E @ S.T) @ (uu / bg.rho) ** np.arange(s.J + 1)
 
 
-def echo_counts(m, i, uus, periods=8, per=400, which="chi", thetas=(0.0, 0.7853981634, 1.5707963268, 2.3561944902)):
-    """zeros per echo of Re(e^(i th) e^(i b tau) F) for each fraction in uus, over `periods` periods; for a real eigenvalue the phase th is the one that makes the field real"""
-    w = m.bg.w; b = m.ev[i].imag; tau = np.arange(periods * per) / per * 2 * np.pi / w; out = []
+PERIOD = lambda w: 2 * np.pi / w / (2 if mutate == "period" else 1)
+
+
+def density(F, tau, P):
+    """sign changes of Re F per period P over the window of tau (the window includes both ends)"""
+    return zero_count(F.real) * P / (tau[-1] - tau[0])
+
+
+def echo_counts(m, i, uus, periods=24, per=200, which="chi", thetas=(0.0, 0.7853981634, 1.5707963268, 2.3561944902)):
+    """zeros per echo of Re(e^(i th) e^(i b tau) F) for each u in uus, over `periods` periods; for a real eigenvalue the phase th is the one that makes the field real. (min, max) over th"""
+    w = m.bg.w; b = m.ev[i].imag; P = PERIOD(w); tau = np.arange(periods * per + 1) / per * P; out = []
     for uu in uus:
         F = m.series(i, tau, uu, which) * np.exp(1j * b * tau)
         if abs(b) < 1e-6 or abs(b - w) < 1e-6 * w:
             th = -0.5 * np.angle(np.sum(F * F)); ths = (th,)
         else: ths = thetas
-        zs = [zero_count((np.exp(1j * t) * F).real) / periods for t in ths]; out.append((min(zs), max(zs)))
+        zs = [density(np.exp(1j * t) * F, tau, P) for t in ths]; out.append((min(zs), max(zs)))
     return out
 
 
-SOLUTIONS = (("first", 1, 46, 17), ("second", 2, 46, 21), ("third", 3, 60, 31))
+SOLUTIONS = (("first", 1, 46, 17, 1.0), ("second", 2, 46, 21, 1.3), ("third", 3, 60, 31, 1.35))   # name, k, J, M, q
 FRACTIONS = (0.0, 0.25, 0.5, 0.75)
+fmt = lambda z: "/".join(f"{lo:.2f}" if hi - lo < 0.06 else f"{lo:.2f}-{hi:.2f}" for lo, hi in z)
 
 
-def spectrum_rows(name, k, J, M, states, tol=1e-3):
+def role(lam, w):
+    """what the eigenvalue is: phi (the background field, spherical rate 2), t_shift (rate -1, spherical 1), minus_two (spherical 0), constant (u = 1, no spherical mode), copy (a -1 or -2 at Im = omega), pair, or other"""
+    z, atw = abs(lam.imag) < 1e-2, abs(lam.imag - w) < 1e-2
+    if z and abs(lam.real) < 2e-2: return "phi"
+    if atw and abs(lam.real) < 2e-2: return "constant"
+    if z and abs(lam.real + 1) < 2e-2: return "t_shift"
+    if z and abs(lam.real + 2) < 2e-2: return "minus_two"
+    if atw and abs(lam.real + 1) < 2e-2 or atw and abs(lam.real + 2) < 2e-2: return "copy"
+    return "pair" if lam.real > -1.5 and 1e-2 < lam.imag < w - 1e-2 else "other"
+
+
+def spectrum_rows(name, k, J, M, q, states, tol=1e-3):
     """the eigenvalues with Re > -2.5 and 0 <= Im <= omega that move by less than tol between (J, M), (J - 8, M) and (J, M - 4), with their zero counts"""
-    path = os.path.join(states, name + "_inf.npz"); bg = DBg(path); R = conv.Conv(bg.M, bg.J, bg.rho).report(conv.load(path)[1])["radius"]
-    ms = [Modes(bg, J, M), Modes(bg, J - 8, M), Modes(bg, J, M - 4)]; rows = []
+    path = os.path.join(states, name + "_inf.npz"); sv, x = conv.load(path); R = sv.report(x)["radius"]; bg = DBg(path, q=q); dJ, dM = (30, 12) if mutate == "size" else (8, 4)
+    ms = [Modes(bg, J, M), Modes(bg, J - dJ, M), Modes(bg, J, M - dM)]; rows = []
     for i in ms[0].pick():
         js = [min(m.pick(-3.0), key=lambda j: abs(m.ev[j] - ms[0].ev[i])) for m in ms[1:]]; d = [abs(m.ev[j] - ms[0].ev[i]) for m, j in zip(ms[1:], js)]
         if max(d) > tol: continue
-        cnt = lambda m, j, which="chi": [echo_counts(m, j, [f * R for f in FRACTIONS], which=which)]
-        zs = [echo_counts(m, j, [f * R for f in FRACTIONS]) for m, j in zip(ms, [i] + js)]; zq = echo_counts(ms[0], i, [f * R for f in FRACTIONS], which="Q")
-        fmt = lambda z: "/".join(f"{lo:g}" if lo == hi else f"{lo:g}-{hi:g}" for lo, hi in z)
-        rows.append([k, name, f"{ms[0].ev[i].real:.6f}", f"{ms[0].ev[i].imag:.6f}", f"{d[0]:.1e}", f"{d[1]:.1e}", f"{ms[0].c[i]:.2f}", f"{R:.4f}", fmt(zs[0]), fmt(zs[1]), fmt(zs[2]), fmt(zq)])
+        us = [f * R for f in FRACTIONS]; zs = [echo_counts(m, j, us) for m, j in zip(ms, [i] + js)]; zq = echo_counts(ms[0], i, us, which="Q")
+        rows.append(dict(k=k, solution=name, role=role(ms[0].ev[i], bg.w), lam_re=ms[0].ev[i].real, lam_im=ms[0].ev[i].imag, omega=bg.w, change_J=d[0], change_M=d[1], centre=ms[0].c[i], radius_u=R,
+                         chi=fmt(zs[0]), chi_Jm8=fmt(zs[1]), chi_Mm4=fmt(zs[2]), Q=fmt(zq)))
         say(rows[-1])
     return rows
 
 
-HEAD = ["k", "solution", "lam_re", "lam_im", "change_J", "change_M", "centre_harmonic", "radius_u", "chi_zeros_r0/25/50/75", "chi_zeros_J-8", "chi_zeros_M-4", "Q_zeros"]
+HEAD = ["k", "solution", "role", "lam_re", "lam_im", "omega", "change_J", "change_M", "centre", "radius_u", "chi", "chi_Jm8", "chi_Mm4", "Q"]
+
+
+def write(rows, path):
+    with open(path, "w", newline="") as h:
+        wr = csv.writer(h, lineterminator="\n"); wr.writerow(HEAD)
+        for r in rows: wr.writerow([f"{r[c]:.6f}" if c in ("lam_re", "lam_im", "omega", "centre") else f"{r[c]:.1e}" if c.startswith("change") else f"{r[c]:.4f}" if c == "radius_u" else r[c] for c in HEAD])
+
+
+def spherical_pairs(sol):
+    """the spherical modes of data/modes_by_solution.csv above the line, at the largest dd (J, M): (re, im >= 0), pairs once"""
+    rows = list(csv.DictReader(open(os.path.join(HERE, "data", "modes_by_solution.csv")))); mine = [r for r in rows if r["solution"] == str(sol) and r["role"] == "above"]
+    top = max((r["precision"] == "dd", int(r["J"]), int(r["M"])) for r in mine); mine = [r for r in mine if (r["precision"] == "dd", int(r["J"]), int(r["M"])) == top]
+    return [(float(r["re"]), float(r["im"])) for r in mine if float(r["im"]) > 1e-3]
+
+
+def verify(rows):
+    """the checks on the table; returns the number of failures"""
+    bad = 0
+
+    def ok(label, cond, info=""):
+        nonlocal bad
+        bad += not cond; print(f"  [{'ok' if cond else 'FAIL'}] {label} {info}", flush=True)
+    if mutate == "drop": rows = [r for r in rows if r["role"] != "pair" or r["k"] != 2]
+    sols = sorted({r["k"] for r in rows})
+    for k in sols:
+        mine = [r for r in rows if r["k"] == k]; by = lambda ro: [r for r in mine if r["role"] == ro]
+        ok(f"solution {k}: phi (lam = 0) found, 2 zeros per echo at the center", len(by("phi")) == 1 and abs(float(by("phi")[0]["chi"].split("/")[0].split("-")[0]) - 2) < 0.06, f"({[r['chi'] for r in by('phi')]})")
+        ok(f"solution {k}: the constant (Im = omega) found with 0 zeros", len(by("constant")) == 1 and by("constant")[0]["chi"] == "/".join(["0.00"] * 4))
+        if k < 3: ok(f"solution {k}: rates -1 and -2 found", len(by("t_shift")) == 1 and len(by("minus_two")) == 1)
+        sph = [(re - (1.9 if mutate == "shift" else 2), im) for re, im in spherical_pairs(k)]; got = [(r["lam_re"], r["lam_im"]) for r in by("pair")]
+        near = lambda a, b: abs(complex(*a) - complex(*b))
+        ok(f"solution {k}: the {len(sph)} pair(s) of the spherical modes, minus 2, are test-field eigenvalues", len(got) == len(sph) and all(min(near(g, s) for g in got) < 2e-3 for s in sph),
+           f"(largest distance {max([min(near(g, s) for g in got) for s in sph] or [0]):.1e}; table has {len(got)})")
+        ok(f"solution {k}: every mode's zero counts agree at (J, M), (J - 8, M) and (J, M - 4)", all(r["chi"] == r["chi_Jm8"] == r["chi_Mm4"] for r in mine))
+        grow = len(by("phi")) + 2 * len(by("pair")); ok(f"solution {k}: growing modes {grow} = 2k - 1", grow == 2 * k - 1)
+    return bad
+
+
+def yzeros(states, name):
+    """sign changes per echo of Re Y(tau, 0) (the harmonics of the state's own Y at the center), read without mode_tensor's operator"""
+    sv, x = conv.load(os.path.join(states, name + "_inf.npz")); D, w = sv.unpack(x); P = PERIOD(float(w)); tau = np.arange(24 * 200 + 1) / 200 * P; mus = np.arange(-sv.L, sv.L + 1)
+    keep = (np.abs(mus) == 3) if mutate == "y3" else np.ones(len(mus), bool); F = (np.exp(1j * np.outer(tau, mus) * float(w)) * D[0, :len(mus)][None]) [:, keep].sum(1)
+    return density(F, tau, P)
 
 
 def table():
     rows = []
-    for name, k, J, M in SOLUTIONS:
-        if os.path.exists(os.path.join(kw["states"], name + "_inf.npz")): rows += spectrum_rows(name, k, J, M, kw["states"])
+    for name, k, J, M, q in SOLUTIONS:
+        if "only" in kw and name not in kw["only"].split(","): continue
+        if os.path.exists(os.path.join(kw["states"], name + "_inf.npz")): rows += spectrum_rows(name, k, J, M, float(kw.get("q", q)), kw["states"])
         else: say(f"{name}: no state, skipped")
-    with open(kw["csv"], "w", newline="") as h: wr = csv.writer(h, lineterminator="\n"); wr.writerow(HEAD); wr.writerows(rows)
+    write(rows, kw["csv"]); bad = verify(rows)
+    for r in rows:
+        if r["role"] == "phi":
+            y = yzeros(kw["states"], r["solution"]); q0 = float(r["Q"].split("/")[0].split("-")[0]); c = abs(y - q0) < 0.06; bad += not c
+            print(f"  [{'ok' if c else 'FAIL'}] solution {r['k']}: zeros of Du for phi ({q0:.2f}) = zeros of Re Y at the center ({y:.2f})")
+    print("PASS" if not bad else f"{bad} FAILED"); return int(bool(bad))
+
+
+def control():
+    """the zero counter on planted signals: e^(i k w tau) has 2 k zeros per echo; a sum of harmonics 1 and 3 with a small second term has 2"""
+    w = 3.8; P = PERIOD(w); tau = np.arange(24 * 200 + 1) / 200 * P; bad = 0
+    for label, F, want in [(f"harmonic {k}", np.exp(1j * k * w * tau), 2 * k) for k in (1, 2, 3, 5)] + [("1 + 0.2 (3)", np.exp(1j * w * tau) + 0.2 * np.exp(3j * w * tau), 2), ("constant", np.ones_like(tau) + 0j, 0)]:
+        d = density(F, tau, P); ok = abs(d - want) < 0.06; bad += not ok; print(f"  [{'ok' if ok else 'FAIL'}] planted {label}: {d:.2f} zeros per echo, planted {want}")
+    print("PASS" if not bad else f"{bad} FAILED"); return int(bool(bad))
 
 
 if __name__ == "__main__":
-    if pos[0] == "convert": convert(pos[1], pos[2], int(pos[3]), float(pos[4]))
-    elif pos[0] == "table":
-        table()
+    if pos[0] == "convert": sys.exit(convert(pos[1], pos[2], int(pos[3]), float(pos[4])))
+    elif pos[0] == "table": sys.exit(table())
+    elif pos[0] == "control": sys.exit(control())
