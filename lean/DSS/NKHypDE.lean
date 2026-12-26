@@ -1,4 +1,5 @@
 import DSS.NKHypGrow
+import DSS.NKHypCheck
 
 /-!
 # The bound `dE` of `(H′ − H) Q(E)` from numbers at one point (`nk_box.py:91` `change`; #1329, leancurv, row 100)
@@ -453,7 +454,7 @@ structure EllData2 (ρ : ℝ) [Fact (0 < ρ)] (n : BoxNumbers) (cx : ℕ → EOd
   hbW : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) y1 (1 / (1 - s)) g d).Z * (1 / ((1 - s) * |ωc|)) ≤ n.ell.bW
   hYb : ∑ k ∈ Finset.range n.K, (n.yk.getD k 0 : ℝ) * (((n.vr : ℝ) ^ k + ((n.vr : ℝ) ^ k)⁻¹) / 2) ≤ n.ell.Yb
 
-theorem dE_ell_of (n : BoxNumbers) (hn : n.Check ρ) {cx : ℕ → EOdd ρ} {E₁ : S ρ} (e2 : EllData2 ρ n cx E₁) :
+theorem dE_ell_of (n : BoxNumbers) (hn : n.CheckP ρ) {cx : ℕ → EOdd ρ} {E₁ : S ρ} (e2 : EllData2 ρ n cx E₁) :
     ∀ e ∈ Ue (n.vr : ℝ) n.c n.h, ‖HopT ρ n.N₀ e (Qof n.c (e2.ωc : ℂ) (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b (n.c : ℂ)).1 E₁) -
       Hop ρ 0 n.c (Qof n.c (e2.ωc : ℂ) (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b (n.c : ℂ)).1 E₁)‖ ≤ dEell n e2.DE := by
   have hab' : (n.a : ℝ) < n.b := by exact_mod_cast hn.hab
@@ -464,7 +465,7 @@ theorem dE_ell_of (n : BoxNumbers) (hn : n.Check ρ) {cx : ℕ → EOdd ρ} {E�
     unfold BoxNumbers.c; linarith
   exact dE_ell hϱ hh hc0 e2.hb e2.hlow (ω := e2.ωc) e2.hωc e2.hn0 e2.hfix e2.hDEN e2.hDE e2.hqm e2.hηm e2.hlast e2.hgHn
 
-noncomputable def ellData_of_data2 (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ) (E₁ : S ρ) (e2 : EllData2 ρ n cx E₁) : EllData ρ n cx E₁ :=
+noncomputable def ellData_of_data2 (n : BoxNumbers) (hn : n.CheckP ρ) (cx : ℕ → EOdd ρ) (E₁ : S ρ) (e2 : EllData2 ρ n cx E₁) : EllData ρ n cx E₁ :=
   { ωc := e2.ωc,
     hωc := e2.hωc,
     g := e2.g,
@@ -573,7 +574,7 @@ def NodeSigOK2 (n : BoxNumbers) (cx : ℕ → EOdd ρ) (σ : ℝ) (D : NodeS2) (
     0 ≤ D.dσ ∧ stepG ρ ek (deB n i) D.y1σ k (dEprog (deB n i) (lowB n i) ek 1 D.DEσ) 1 D.g D.dσ ≤ D.dσ
 
 
-theorem node_facts (n : BoxNumbers) (hn : n.Check ρ) {i : ℕ} (hi : i < n.N) :
+theorem node_facts (n : BoxNumbers) (hn : n.CheckP ρ) {i : ℕ} (hi : i < n.N) :
     0 ≤ ekB n i ∧ 0 ≤ deB n i ∧ ekB n i + deB n i < 1 ∧ 0 ≤ lowB n i ∧ (∀ e' ∈ Icc (n.a : ℝ) n.b, |e' - ekB n i| ≤ deB n i → lowB n i ≤ e' ∧ 0 ≤ e') := by
   have hab' : (n.a : ℝ) < n.b := by exact_mod_cast hn.hab
   have hη : (0 : ℝ) < n.eta := by exact_mod_cast hn.hη
@@ -592,7 +593,7 @@ theorem node_facts (n : BoxNumbers) (hn : n.Check ρ) {i : ℕ} (hi : i < n.N) :
   have hbkl : ekB n i + deB n i < 1 := lt_of_le_of_lt hbk (by exact_mod_cast hbk1)
   refine ⟨ha0.trans hekmem.1, hde0, hbkl, le_max_of_le_left ha0, fun e' he' hd => ⟨max_le he'.1 (by linarith [(abs_le.1 hd).1]), ha0.trans he'.1⟩⟩
 
-theorem nodeOK_of_ok2 (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ) (D : NodeD2) {i : ℕ} (hi : i < n.N) (h : NodeOK2 n cx D i) :
+theorem nodeOK_of_ok2 (n : BoxNumbers) (hn : n.CheckP ρ) (cx : ℕ → EOdd ρ) (D : NodeD2) {i : ℕ} (hi : i < n.N) (h : NodeOK2 n cx D i) :
     NodeOK n cx (D.toD n i) i := by
   obtain ⟨hek0, hde0, hb, hlow0, hmem⟩ := node_facts n hn hi
   have hr := (Fact.out : 0 < ρ)
@@ -609,7 +610,7 @@ theorem nodeOK_of_ok2 (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ) 
     obtain ⟨hl, h0⟩ := hmem e' he' hd
     exact dE_node hrx le_rfl hek0 hde0 hb hlow0 hω₀ hnx hfix hDx hqx hηx h0 hl hd
 
-theorem nodeSigOK_of_ok2 (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ) {σ : ℝ} (hσ : 0 ≤ σ) (D : NodeS2) {i : ℕ} (hi : i < n.N)
+theorem nodeSigOK_of_ok2 (n : BoxNumbers) (hn : n.CheckP ρ) (cx : ℕ → EOdd ρ) {σ : ℝ} (hσ : 0 ≤ σ) (D : NodeS2) {i : ℕ} (hi : i < n.N)
     (h : NodeSigOK2 n cx σ D i) : NodeSigOK n cx σ (D.toS n i) i := by
   obtain ⟨hek0, hde0, hb, hlow0, hmem⟩ := node_facts n hn hi
   have hr := (Fact.out : 0 < ρ)
