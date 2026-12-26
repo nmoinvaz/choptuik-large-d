@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 680 result · 96 negative · 121 correction · 8 retraction · 66 superseded
+60 discovery · 681 result · 96 negative · 121 correction · 8 retraction · 66 superseded
 
 ## Discovery
 
@@ -73,6 +73,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1115"></a>F1115 | 2026-12-26 | A third echoing solution at D = infinity is certified with every harmonic: exactly one zero within 1.18e-22 of the stored center, and Delta = 1.3852986176814631453391054 +- 5.2e-25. Contraction 0.8956, defect 1.70e-25 against 3.2e-24 allowed; two controls of the run and two of its last step fail. One program (nk_second.py --dd), this run not yet reviewed. | certified | Krawczyk certificates | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1114"></a>F1114 | 2026-12-26 | Of 782 works citing 26 papers closest to ours (INSPIRE, Semantic Scholar; 222 kept, scanned, about 15 read in part) none reports a second echoing solution of the scalar field, more than two growing modes for one, or an existence proof at another D. The nearest proof of infinitely many echo-free solutions with gravity is Bizon and Wasserman 2002: sigma model, D = 4. | measured | literature | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1113"></a>F1113 | 2026-12-26 | Lean 4: the theorem on echo-free solutions now speaks of solutions in x. For every real 3 < D < 6 there are infinitely many N whose fields equal the center's series near x = 0, solve the four field equations and the constraint through the light cone, and are C^infinity there. A center solution is smooth at the cone exactly when C(N) = 0. Not in Lean: that the equations are Einstein's. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1112"></a>F1112 | 2026-12-26 | At D = infinity echoing solutions 6 and 7 have 11 and 13 growing spherical modes besides the two shifts, so the pattern 2n - 1 holds to n = 7. Float64 count on a test field, list = winding at two sizes; a second program gets 11 on solution 6, none ran on 7. A tensor-type l = 2 wave grows: rate 0.3319 +- 5.3225i on 6; 0.8439 +- 4.7806i and 0.2982 +- 5.3579i on 7. | numerical evidence | stability mode count | [#1330](https://github.com/nmoinvaz/choptuik-large-d/issues/1330) |
