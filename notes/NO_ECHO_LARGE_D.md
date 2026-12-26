@@ -137,9 +137,9 @@ otherwise.
 1. *κ = ∞* is dω/dζ = (n/2)z/ζ with the strip y > −nπ/2. For all large κ ≤ ∞ step 2 gives f_1 on Ω_1, where Lemma 1
    holds with d = min(|ω|, πL/2). Ω_1 contains the bottom line for x ≤ −2R − nπ/2. f_1 is continuous in κ up to κ = ∞.
 2. *f_c on the bottom line* exists for κ ≤ ∞ by step 1 of Theorem 1. At κ = ∞, (w + ψ)²ψ′ = n((1 + w)ψ − w), one has
-   w/(1 + w) < ψ and ψ² ≤ 2w(1 − ψ) (S4, the limit of κ < ∞). The line ψ = (1 + ε)w is crossed only downward, for small w, on the way
-   in. If ψ stayed above it, ψψ′ ≥ c > 0 would give ψ² ≥ 2cw, so ψ/w → ∞, ψψ′ → n and ψ² ~ 2nw, against ψ² ≤ 2w. So ψ/w
-   → 1. This gives ζf → 0, and then (2) gives h_c → −1 for x → −∞.
+   w/(1 + w) < ψ and ψ² ≤ 2w(1 − ψ) (S4, the limit of κ < ∞). The line ψ = (1 + ε)w is crossed only downward, for small
+   w, on the way in. If ψ stayed above it, ψψ′ ≥ c > 0 would give ψ² ≥ 2cw, so ψ/w → ∞, ψψ′ → n and ψ² ~ 2nw, against ψ²
+   ≤ 2w. So ψ/w → 1. This gives ζf → 0, and then (2) gives h_c → −1 for x → −∞.
 3. So there is an ω_b on the bottom line, x_b = −A, A ≥ 2R + nπ/2 + 256, with |e_c(ω_b)| ≤ 1/4 for all large κ ≤ ∞. From
    ω_b to the left (3) is e(ω) = e^(ω−ω_b)e(ω_b) + ∫ e^(ω−s)b ds, a contraction for |y + nπ/2| ≤ |x + A|. This region
    lies in Ω_1.

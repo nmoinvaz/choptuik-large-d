@@ -403,7 +403,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `matter/sigma_ms/review_922/` | 4 | Review of smdriver.newton_band (#922): the reviewer's mutations of the function, run through the author's planted test. |
 | `matter/sigma_ms/src/` | 5 | The self-gravitating hedgehog sigma-model's DSS (echoing) critical solution on the multishoot engine. |
 | `paper/` | 1 | An SVG figure to PDF with cairosvg, its text set in one font that has every glyph the figures use (Greek, ∞, →, super- and subscripts). |
-| `paper/echofree/` | 3 | check_paper.py [--mutate=table\|modes\|bound\|quote]: the numbers printed in main.tex against the files of solver/newmath. |
+| `paper/echofree/` | 3 | check_paper.py [--mutate=table\|modes\|bound\|quote\|real]: the numbers printed in main.tex against the files of solver/newmath. |
 | `paper/math/` | 3 | check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. |
 | `paper/physics/` | 3 | check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. |
 | `python/rustkernel/` | 1 | Rust port of the DSSSpec multiple-shooting residual F(z) (spec_long.make_long variant with spec_c.freeze_steps step counts). |
