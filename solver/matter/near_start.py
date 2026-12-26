@@ -6,11 +6,11 @@
     near_start.py ray --init=init.npz [--ray-k=18] [--x0=1]
     near_start.py evolve --init=init.npz --out=run.npz [--ray-k=18 --x0=1 [--speed=V] | --edge=X] [--bump=E]
                          [--mutate=scale] [--kend=K] [--margin=8] [--ghosts=2] [--ghost-order=2] [--outside=F]
-                         [--threads=8]
+                         [--replay=run.npz] [--max-steps=200000] [--threads=8]
     near_start.py constraints --init=init.npz [--mutate=half]
     near_start.py oldpath --old=ell_collapse_dd.py [--mutate=eps]
     near_start.py table --dir=RUNS [--out=data/near_start_control.csv]
-    near_start.py check [--mutate=delta|scale|edge]
+    near_start.py check [--mutate=delta|scale|edge|free]
 
 data needs hpkernel and multidouble (built locally); ray, evolve, constraints and oldpath need numba (ray only numpy);
 table needs numpy, and check only the standard library. table writes solver/matter/data/near_start_control.csv from the
@@ -31,9 +31,11 @@ The default end moves faster than light, dr/dt = -kappa alpha/a, from x = --x0 =
 tau_18 = tau0 + 9/8 Delta, kappa found backward on the state's c (ray). Such an end is spacelike: everything inside it
 is fixed by the data inside it and nothing enters through it, so the window never matters. With the ingoing ray itself
 (--x0=0, or --edge=X for a start at X) the ingoing errors of the end stay at the end, grow like r^-9 and leak inward.
+A perturbed run takes its steps, cells and end from the control's record (--replay): each with its own would drop a few
+cells a step apart, and the noise of the end then exceeds the perturbation.
 Run kinds: in (the control), in17 (--ray-k=17), cubic (--ghost-order=3), slow (--speed=0.98, the end slower than
 light), indelta (the data as a Delta 1.01 times the state's would shift them, smooth: class WrongDelta), bump6 and bump7 (--bump=1e-6, 1e-7: E exp(-(x/0.3)^2) added
-to Pt), scale (Pt times 1.01), null and nulldelta (--x0=0; nulldelta with the older data that restarted at the nodes and
+to Pt), scale (Pt times 1.01), free6, free7 and scaleown (the same without --replay), self (--replay with no change), null and nulldelta (--x0=0; nulldelta with the older data that restarted at the nodes and
 jumped there). With --edge (--speed 1): base, cut2 (--cut=1.15,1.35), outer (--outside=1.5: X and Pt times 1.5 beyond
 the end), wide and wide2 (the two windows, --edge=1.3), ex (--edge=1.02, extrapolated), full and full2 (--edge=0).
 
@@ -64,6 +66,7 @@ K_END, K_ECHO = 18, 16  # sample times tau0 + k Delta/16
 TOL = 0.01  # period and gamma
 TOL0 = 1e-6  # relative distance of the start from the exact solution
 MARGIN, GHOSTS, RAY_K = 8, 2, 18
+MAX_STEPS = 200000  # a run that needs more has left the solution for a horizon
 X0 = 1.0  # where the array end starts, on the cone
 BUMP_WIDTH = 0.3  # --bump=E adds E exp(-(x/0.3)^2) to Pt
 ORDER_MIN = 1.5
@@ -515,14 +518,22 @@ def evolve():
         print(f"k {k} t {t:.9f} Pt0 {float(s[4, 0]):.9g} max a {float(av.max()):.6f} ray r {ray:.6f} x {ray / L:.5f} "
               f"cells {s.shape[1]} elapsed {time.time() - t0:.1f} s", flush=True)
 
+    replay, plan = opt("replay"), None
+    if replay:
+        other = np.load(replay)
+        om = json.loads(str(other["meta"]))
+        if (om["cells"], om["edge"], om["margin"], om["ghosts"], om["order"]) != (cells, edge, margin, ghosts, order):
+            raise SystemExit("--replay: the other run has another grid or end")
+        plan = other["record"]
     status, t, rec = ec.evolve_data(r, s0, nd, list(init["t_k"][1:k_end + 1]), on_stop=on_stop, edge=edge,
-                                    margin=margin, ghosts=ghosts, speed=speed, order=order)
-    info = dict(meta, eps=bump, run_mutate=MUTATE, status=status, t_end=t, ray_k=ray_k, ray_x=xray, speed=speed, order=order,
+                                    margin=margin, ghosts=ghosts, speed=speed, order=order, replay=plan,
+                                    max_steps=int(opt("max-steps", str(MAX_STEPS))))
+    info = dict(meta, replay=os.path.basename(replay) if replay else "", eps=bump, run_mutate=MUTATE, status=status, t_end=t, ray_k=ray_k, ray_x=xray, speed=speed, order=order,
                 steps=int(rec.shape[0] - 1), threads=threads, edge=edge, margin=margin, ghosts=ghosts,
                 outside=outside, ray_end=float(rec[-1, 6]), cells_end=int(rec[-1, 7]), wall=round(time.time() - t0, 1), da=errs["da"],
                 dc=errs["dc"])
     np.savez(opt("out"), meta=json.dumps(info), t=rec[:, 0] + rec[:, 1], pt0=rec[:, 2] + rec[:, 3],
-             samples=samples, exact=init["exact"], t_k=init["t_k"], p1k=init["p1k"], **raw)
+             record=rec, samples=samples, exact=init["exact"], t_k=init["t_k"], p1k=init["p1k"], **raw)
     print(json.dumps({k: info[k] for k in ("cells", "status", "t_end", "steps", "ray_end", "cells_end", "wall", "da",
                                            "dc")}))
     return 0 if status == 0 else 1
@@ -640,7 +651,7 @@ def inside_difference(np, A, B, k):
     return float(d.max()), float(d[r <= L].max()), float(da.max())
 
 
-COLS = ["row", "cells", "edge", "ray_k", "speed", "margin", "ghosts", "order", "outside", "eps", "k", "status", "t_end",
+COLS = ["row", "cells", "edge", "ray_k", "speed", "margin", "ghosts", "order", "outside", "eps", "replay", "k", "status", "t_end",
         "steps",
         "wall_s", "max_da", "max_dc", "zeros", "Delta", "Delta_err", "dist_0", "dist_1", "dist_4", "dist_8", "dist_12", "dist_16",
         "err_max_6", "x_ray_16", "cells_16", "diff_all", "diff_cone", "diff_a", "factor_0_16", "rate_a", "rate_b", "gamma_a",
@@ -653,7 +664,8 @@ def table():
     import numpy as np
     folder = opt("dir")
     out = opt("out", CSV)
-    kinds = ("in", "in17", "cubic", "slow", "indelta", "bump6", "bump7", "scale", "null", "nulldelta", "base", "cut2",
+    kinds = ("in", "self", "in17", "cubic", "slow", "indelta", "bump6", "bump7", "scale", "scaleown", "free6", "free7",
+             "null", "nulldelta", "base", "cut2",
              "outer", "wide", "wide2", "full", "full2", "ex")
     names = sorted((f for f in os.listdir(folder) if f.endswith(".npz") and f.split("_")[0] in kinds),
                    key=lambda f: (kinds.index(f.split("_")[0]), int(f[:-4].split("_")[1])))
@@ -679,7 +691,8 @@ def table():
             D = None  # a run that blew up crosses zero in its noise
         r.update(edge=f"{meta.get('edge', 0.0):.6f}", ray_k=meta.get("ray_k", 0) or "", margin=meta.get("margin", ""),
                  speed=f"{meta.get('speed', 1.0):.6f}" if meta.get("edge", 0) else "", order=meta.get("order", ""),
-                 ghosts=meta.get("ghosts", 0), outside=meta.get("outside", 1), eps=meta["eps"], status=meta["status"],
+                 ghosts=meta.get("ghosts", 0), outside=meta.get("outside", 1), eps=meta["eps"], replay=meta.get("replay", ""),
+                 status=meta["status"],
                  t_end=f"{meta['t_end']:.6f}", steps=meta["steps"], wall_s=meta["wall"], max_da=f"{meta['da']:.3e}",
                  max_dc=f"{meta['dc']:.3e}", zeros=n, Delta="" if D is None else f"{D:.6f}",
                  Delta_err="" if D is None else f"{D / DELTA_REF - 1:+.5f}")
@@ -726,16 +739,25 @@ def table():
             r["dist_0"] = f"{v:.4e}" if math.isfinite(v) else ""
             rows.append(r)
 
+    # the control replayed on itself: the same samples, or the replay is not the same scheme
+    for name, run in runs.items():
+        kind, cells = name.split("_")
+        if kind == "self" and f"in_{cells}" in runs:
+            d = np.abs(run["samples"] - runs[f"in_{cells}"]["samples"])
+            r = row(f"replay-self_{cells}", run["meta"])
+            r["diff_all"] = f"{np.nanmax(d):.3e}"
+            rows.append(r)
+
     # growth of a perturbation: the run minus the unperturbed one on the same grid
     for name, run in runs.items():
         kind, cells = name.split("_")
-        if kind not in ("bump6", "bump7", "scale") or f"in_{cells}" not in runs:
+        if kind not in ("bump6", "bump7", "scale", "free6", "free7") or f"in_{cells}" not in runs:
             continue
         base = runs[f"in_{cells}"]
         meta, ex, delta = run["meta"], run["exact"], run["meta"]["delta"]
         d = {k: fields(np, run["samples"][k]) - fields(np, base["samples"][k]) for k in (0, 8, 9, 16, 17)}
         r = row(f"growth-{kind}_{cells}", meta)
-        r.update(eps=meta["eps"])
+        r.update(eps=meta["eps"], replay=meta.get("replay", ""))
         r["dist_0"] = f"{rms(np, d[0]) / rms(np, ex[0, 0, :2]):.4e}"
 
         def size(k, xc):
@@ -769,7 +791,7 @@ def check():
     junk (distance over 10x the control's). The distance falls at order 1.5 or more; the start is the
     solution; the period and gamma are within 1% on two grids; the two perturbation sizes give one factor.
     --mutate=delta or scale puts the broken start in the control's place, --mutate=edge the two windows with the ray at
-    1.3 in the causality bar; each must exit 1"""
+    1.3 in the causality bar, --mutate=free the perturbed runs that moved their own end; each must exit 1"""
     table_ = list(csv.DictReader(open(CSV, newline="", encoding="utf-8")))
     rows = {r["row"]: r for r in table_ if not r["row"].startswith(("causal-", "ends-"))}
     fails = []
@@ -806,6 +828,13 @@ def check():
             agree("ends-in17_", "diff_all", "the two array ends", improves=False)
             agree("ends-cubic_", "diff_all", "extrapolation of order 2 and 3 at the end", improves=False)
     if MUTATE == "":
+        same = [r for r in table_ if r["row"].startswith("replay-self_")]
+        if not same:
+            bad("replay of the control on itself: not run")
+        for r in same:
+            print(f"{r['row']}: largest difference from the control {r['diff_all']}")
+            if float(r["diff_all"]) != 0:
+                bad(f"{r['row']}: the replay is not the control's scheme")
         slow = sorted(int(n.split("_")[1]) for n in rows if n.startswith("slow_"))
         if len(slow) < 2:
             bad("slow end: fewer than two grids")
@@ -839,7 +868,8 @@ def check():
                 if not all(v and float(v) >= ORDER_MIN for v in orders):
                     bad(f"order-{start}_{g}: does not converge")
         factors = {}
-        for kind in (("scale",) if MUTATE == "scale" else () if MUTATE == "delta" else ("bump6", "bump7")):
+        pair = ("free6", "free7") if MUTATE == "free" else ("bump6", "bump7")
+        for kind in (("scale",) if MUTATE == "scale" else () if MUTATE == "delta" else pair):
             names = sorted((n for n in rows if n.startswith(f"growth-{kind}_")), key=lambda n: int(n.split("_")[1]))
             if len([n for n in names if int(n.split("_")[1]) >= 4096]) < (1 if kind == "scale" else 2):
                 bad(f"{kind}: not on two grids")
@@ -854,8 +884,8 @@ def check():
                                                        for c in ("gamma_a", "gamma_b")):
                     bad(f"{n}: rate missed")
         for g in sorted({g for _, g in factors}):
-            if ("bump6", g) in factors and ("bump7", g) in factors:
-                q = factors["bump6", g] / factors["bump7", g]
+            if (pair[0], g) in factors and (pair[1], g) in factors:
+                q = factors[pair[0], g] / factors[pair[1], g]
                 print(f"{g} cells: factor at 1e-6 over factor at 1e-7 = {q:.5f}")
                 if not abs(q - 1) <= TOL:
                     bad(f"{g} cells: the two sizes give different factors")

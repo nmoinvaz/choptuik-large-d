@@ -615,13 +615,14 @@ def _speed(r, rh, b, alpha, n):
 
 @njit
 def _advance(s, th, tl, sh, sl, cfl, rec, nrec, edge, n, margin, nh, nl, a, b, alpha, mu, lnal, wk, F, G, k1, k2, k3,
-             k4, tmp, rr, hh, p0, rp0, qc, cf, ar, ng, speed, order):
+             k4, tmp, rr, hh, p0, rp0, qc, cf, ar, ng, speed, order, plan):
     """steps from t = th + tl to t = sh + sl (the last step is cut to end there) and writes a row (t hi, t lo,
     Pt(0) hi, lo, chi(0) hi, lo, edge, cells) after every step. With edge > 0 the arrays end margin cells beyond the
     last cell inside the curve dr/dt = -speed c from that radius (speed 1: the ingoing ray); edge <= 0: all cells. Returns (t hi, t lo, rows,
     status, edge, cells): status 0 reached, 1 trapped inside the ray, 2 rec is full, 3 not finite, 4 the ray is at the
-    centre"""
+    centre. plan (m, 3), when not empty: step number nrec takes dt, cells and edge from plan[nrec] instead"""
     rh = rr[0]
+    replay = plan.shape[0] > 0
     while True:
         remh, reml = sub(sh, sl, th, tl)
         if remh <= 1e-13 * abs(sh):
@@ -630,21 +631,30 @@ def _advance(s, th, tl, sh, sl, cfl, rec, nrec, edge, n, margin, nh, nl, a, b, a
             return th, tl, nrec, 2, edge, n
         i_in = n - 1
         c1 = 0.0
-        if edge > 0:
+        if replay:
+            if nrec >= plan.shape[0]:
+                return th, tl, nrec, 2, edge, n
+            n = int(plan[nrec, 1])
+            i_in = n - 1 - margin if edge > 0 else n - 1
+            if edge > 0:
+                _end_coefficients(rr, n, nh, nl, cf)
+        elif edge > 0:
             i_in = np.searchsorted(rh[:n], edge, side="right") - 1
             n = min(n, i_in + 1 + margin)
             if i_in < 8:
                 return th, tl, nrec, 4, edge, n
             c1 = _speed(edge, rh, b, alpha, n)
             _end_coefficients(rr, n, nh, nl, cf)
-        dt = cfl_dt(rh[:n], b, alpha, cfl)
-        if dt >= remh:
+        dt = plan[nrec, 0] if replay else cfl_dt(rh[:n], b, alpha, cfl)
+        if dt >= remh and not replay:
             dt = remh
         trapped, c_, i_ = _rk4_step(s[:, :n], dt, a, b, alpha, mu, lnal, wk, F, G, k1, k2, k3, k4, tmp, rr, hh, p0, rp0,
                                     qc, cf, ar, i_in, ng, order)
         if trapped:
             return th, tl, nrec, 1, edge, n
-        if edge > 0:
+        if replay:
+            edge = plan[nrec, 2]
+        elif edge > 0:
             c2 = _speed(edge - speed * dt * c1, rh, b, alpha, n)
             edge = edge - 0.5 * speed * dt * (c1 + c2)
         th, tl = add(th, tl, dt, 0.0)
@@ -658,7 +668,7 @@ def _advance(s, th, tl, sh, sl, cfl, rec, nrec, edge, n, margin, nh, nl, a, b, a
 
 
 def evolve_data(r_dec, s0, nd, t_stops, cfl=0.3, eps=0.5, on_stop=None, max_steps=4000000, edge=0.0, margin=8,
-                ghosts=0, speed=1.0, order=2):
+                ghosts=0, speed=1.0, order=2, replay=None):
     """evolve the double-double data s0 (6, N): chi, X, Pt as hi, lo rows, on the decimal radii r_dec (r[0] = 0), with
     n = D - 2 = nd (a Decimal), to the increasing times t_stops. edge > 0: follow the ingoing ray from that radius and
     drop the cells beyond it, all but margin of them (a surface out there does not stop the run). ghosts > 0: the last
@@ -666,7 +676,9 @@ def evolve_data(r_dec, s0, nd, t_stops, cfl=0.3, eps=0.5, on_stop=None, max_step
     faster than light, dr/dt = -speed c, so nothing enters through it. on_stop(k, t, s, a,
     alpha, edge) is called at k = 0 (t = 0) and at each stop k = 1.. with the fields and the metric of that time, cut to
     the cells still evolved; s, a, alpha are (.., n) hi/lo arrays. Returns (status, t, record): the record's row per
-    step is (t hi, t lo, Pt(0) hi, lo, chi(0) hi, lo, edge, cells), its first row t = 0."""
+    step is (t hi, t lo, Pt(0) hi, lo, chi(0) hi, lo, edge, cells), its first row t = 0. replay: such a record, whose
+    step sizes, cells and edge this run takes instead of its own, so that the difference of the two runs is the response
+    of one fixed scheme to the difference of their data."""
     arr, consts = coeffs_from(r_dec, nd, eps)
     ar = np.ascontiguousarray(np.concatenate([arr["cX"], arr["cPp"], arr["cPm"], arr["sc"]]))
     rr, hh, p0, rp0, qc = arr["r"], arr["h"], arr["p0"], arr["rp0"], arr["qc"]
@@ -691,13 +703,18 @@ def evolve_data(r_dec, s0, nd, t_stops, cfl=0.3, eps=0.5, on_stop=None, max_step
     rec = np.zeros((max_steps + 1, 8))
     rec[0, 2:] = s[4, 0], s[5, 0], s[0, 0], s[1, 0], edge, n
     nrec, th, tl, status = 1, 0.0, 0.0, 0
+    plan = np.zeros((0, 3))
+    if replay is not None:  # the record of another run on the same grid: its steps, cells and edge
+        plan = np.zeros((replay.shape[0], 3))
+        plan[1:, 0] = (replay[1:, 0] - replay[:-1, 0]) + (replay[1:, 1] - replay[:-1, 1])
+        plan[:, 1], plan[:, 2] = replay[:, 7], replay[:, 6]
     if on_stop:
         on_stop(0, 0.0, s[:, :n], a[:, :n], alpha[:, :n], edge)
     for k, (sh, sl) in enumerate((t if isinstance(t, tuple) else (float(t), 0.0) for t in t_stops), 1):
         th, tl, nrec, status, edge, n = _advance(s, th, tl, sh, sl, float(cfl), rec, nrec, edge, n, int(margin), nh, nl,
                                                  a, b, alpha, mu, lnal, wk, F, G, k1, k2, k3, k4, tmp,
                                                  rr, hh, p0, rp0, qc, consts.copy(), ar,
-                                                 int(ghosts), float(speed), int(order))
+                                                 int(ghosts), float(speed), int(order), plan)
         if status:
             break
         if on_stop:
