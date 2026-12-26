@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 659 result · 92 negative · 118 correction · 8 retraction · 59 superseded
+60 discovery · 660 result · 92 negative · 118 correction · 8 retraction · 59 superseded
 
 ## Discovery
 
@@ -73,6 +73,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1080"></a>F1080 | 2026-12-26 | Exactly one growing spherical mode for every real D >= 10018/9 (1113.1), where 2002 was the limit before: on the second box the lines Re lambda = -0.1 and 1.5 are covered by 53 and 17 pieces (largest columns 0.9657, 0.9491), and at D = 2002 the two certified solutions are one (centers 1.5e-17 apart). One program, reviewed. | certified | stability mode count | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1079"></a>F1079 | 2026-12-26 | The third echoing solution is solved down to D 9.4 (period 4.124433) and the fourth down to D 14 (3.427720), by the series around the center. The last steps in harmonics and powers move the periods by 9e-8 and 9e-7. Both periods still rise toward D = 3. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) [#1328](https://github.com/nmoinvaz/choptuik-large-d/issues/1328) |
 | <a id="f1077"></a>F1077 | 2026-12-26 | The echo periods of solutions 5 and 6 at every D from 46 to infinity are one polynomial each in 1/(D - 2), through 12 and 20 solves with every harmonic free. Eleven solves not used are met to 3.5e-11. Solution 5 has the period 1.902511969623 at D 46. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1076"></a>F1076 | 2026-12-26 | On the hypothesis that the evolution over one period is bounded on a radial Sobolev space with the expected essential radius (HF), every spherical mode with 1004 derivatives at D = 2002 is analytic, so the count of one growing mode covers it. The number of derivatives grows like D/2. | conditional | stability mode count | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
