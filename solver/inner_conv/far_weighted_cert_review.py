@@ -592,6 +592,88 @@ def cmp_bounds_main(pkl, bjson, J0s, sigmas, mutate=None):
     return 0 if lowest >= 1 - 2e-9 and worst < 1.001 else 1
 
 
+# ---------------------------------------------------------------------------------------------------------------- the remainder on a small box (a test that can fail)
+def load_author(path=None):
+    """the author's module (or a planted copy of it, by path), imported under another name; used only by the commands boxtest and d2box"""
+    import importlib.util, os
+    path = path or os.path.join(os.path.dirname(os.path.abspath(__file__)), "far_weighted_cert.py")
+    spec = importlib.util.spec_from_file_location("fwc_author", path); m = importlib.util.module_from_spec(spec); sys.modules["fwc_author"] = m; spec.loader.exec_module(m); return m
+
+
+def boxtest_main(center, N, L, plant=None, X=1.02, SG=0.2, NM=60, LB=130, iters=10):
+    """the author's solver on a box so small that what falls outside it dominates: every coefficient of my enclosure outside the box, and every difference inside it, is a lower bound of
+    the distance between the true field and the author's array, in the weighted norm of the box; his remainder must not be below it"""
+    fc = load_author(plant); fc.setup(N, L, X, SG); ct = fc.Center(center, N, L)
+    res = fc.solve_fields(ct, iters=iters, tol=1e-30, verbose=False)
+    rows, om, J, M, _ = load_center_rows(center, LB); F = Fields(LB, 0.2); out = F.run(rows, om, NM, verbose=False)
+    out["Y"] = ([acb_poly(rw) for rw in rows], [0.0] * len(rows))
+    two = arb(2) ** 256; worst = 0.0; lines = []
+    for name in "YcWZPE":
+        arrs, dl = out[name]; fx = res[name]; lb = 0.0
+        for p in range(len(arrs)):
+            mine = padded(arrs[p], 2 * LB + 1)
+            for i in range(2 * LB + 1):
+                m_ = i - LB; c_ = mine[i]
+                if p <= N and abs(m_) <= L:
+                    th = acb(arb(int(fx.re[p][L + m_])) / two, arb(int(fx.im[p][L + m_])) / two)
+                    diff = float((acb(c_.real.mid(), c_.imag.mid()) - th).abs_upper().upper())
+                else:
+                    diff = float(acb(c_.real.mid(), c_.imag.mid()).abs_upper().upper())
+                slack = float((c_.real.rad() + c_.imag.rad()).upper()) + dl[p] * np.exp(-SG * abs(m_))
+                if diff > slack: lb += (diff - slack) * X ** p * np.exp(SG * abs(m_))
+        ratio = lb / fx.e if fx.e > 0 else (0.0 if lb == 0 else 9e9); worst = max(worst, ratio)
+        lines.append(f"  {name}: lower bound of the distance to the true field {lb:.4e}, the author's remainder {fx.e:.4e}, ratio {ratio:.4f}")
+    print(f"box N {N} L {L}: author's fixed point d {res['d']:.3e} q {res['q']:.3f} eps {res['eps']:.3e}"); print("\n".join(lines))
+    print(f"largest ratio {worst:.4f} (must be <= 1)")
+    return 0 if worst <= 1 else 1
+
+
+def boxtest_ref_main(center, pkl, N, L, plant=None, X=1.02, SG=0.2, iters=10):
+    """as boxtest, with the author's big-box fields (the pickle, which I compared with my own recursion for p <= 60) as the reference: the weighted distance between the small-box
+    arrays and the reference, less the reference's own remainder, must not exceed the small box's remainder"""
+    import pickle
+    fc = load_author(plant); __import__("__main__").Fx = fc.Fx
+    ref = pickle.load(open(pkl, "rb")); Lr = ref["L"]; Nr = ref["N"]
+    fc.setup(N, L, X, SG); ct = fc.Center(center, N, L)
+    res = fc.solve_fields(ct, iters=iters, tol=1e-30, verbose=False)
+    Om = np.power(X, np.arange(Nr + 1.0))[:, None] * np.exp(SG * np.abs(np.arange(-Lr, Lr + 1.0)))[None, :]
+    worst = 0.0
+    print(f"box N {N} L {L}: author's fixed point d {res['d']:.3e} q {res['q']:.3f} eps {res['eps']:.3e} (reference box {Nr} x {Lr}, remainder {ref['eps']:.2e})")
+    for name in "YcWZPE":
+        a = np.frompyfunc(float, 1, 1)(ref[name].re).astype(float) * 2.0 ** -256 + 1j * np.frompyfunc(float, 1, 1)(ref[name].im).astype(float) * 2.0 ** -256
+        sm = res[name]; b = np.zeros_like(a)
+        b[:N + 1, Lr - L:Lr + L + 1] = np.frompyfunc(float, 1, 1)(sm.re).astype(float) * 2.0 ** -256 + 1j * np.frompyfunc(float, 1, 1)(sm.im).astype(float) * 2.0 ** -256
+        dist = float((np.abs(a - b) * Om).sum()) - ref[name].e
+        ratio = max(dist, 0.0) / sm.e if sm.e > 0 else 0.0; worst = max(worst, ratio)
+        print(f"  {name}: distance to the reference less its remainder {max(dist, 0.0):.4e}, the small box's remainder {sm.e:.4e}, ratio {ratio:.4f}")
+    print(f"largest ratio {worst:.4f} (must be <= 1)")
+    return 0 if worst <= 1 else 1
+
+
+def d2box_main(center, pkl, nu1, N2, L2, plant=None, mutate=None, pins=(0, 40, 71)):
+    """the author's D2 column sums on a small box (the outside term and the remainder of dE dominate) against mine on a large one: his C must be above mine"""
+    import pickle
+    fc = load_author(plant); __import__("__main__").Fx = fc.Fx
+    res = pickle.load(open(pkl, "rb")); fc.setup(N2, L2, res["X"], 0.1); ct = fc.Center(center, N2, L2)
+    crop = lambda f: fc.fx_crop(f, N2, L2)
+    Yabs, cabs, Zabs, Eabs = [fc.fx_abs(crop(res[k])) for k in "YcZE"]; Pabs = fc.fx_abs(crop(res["P"]))
+    PEabs = fc.Fx(Pabs.re + 2 * Eabs.re, Pabs.im * 0, (Pabs.e + 2 * Eabs.e) * fc.MARG)
+    tabs = fc.d2_symbol_tables(nu1, ct.r, ct.e, ct.omega, N2, L2)
+    mine = d2_mine_main(pkl, nu1, [70], res["J"] + 60, 70, list(pins), verbose=False)[70]
+    J1 = 70 + nu1; kap = (fc.sup_poly_exp(J1, 2, fc.arb(fc.Wt.X).log()), fc.sup_poly_exp(J1, 2, fc.arb(fc.Wt.SG)))
+    worst = 9.0
+    for pin in pins:
+        out, info = fc.d2_column(pin, (Yabs, cabs, Zabs, Eabs, PEabs), tabs, ct); mod = out.moduli()
+        P = np.arange(N2 + 1.0)[:, None]; S = np.abs(np.arange(-L2, L2 + 1.0))[None, :]; rho = (1 + (np.abs(P - pin) + S) / J1) ** 2
+        kp = float(((1 + fc.arb(pin) / J1) ** 2 * kap[0] * kap[1]).upper()) * fc.MARG
+        col = float((mod * rho).sum()) + kp * out.e
+        om = d2_mine_main(pkl, nu1, [70], res["J"] + 60, 70, [pin], verbose=False)[70]["C"]
+        print(f"  pin {pin}: author's column sum on the box ({N2}, {L2}) {col:.6f} (array {float((mod * rho).sum()):.6f}, remainder term {kp * out.e:.3e}); mine on the large box {om:.6f}; ratio {col / om:.6f}")
+        worst = min(worst, col / om)
+    print(f"smallest ratio {worst:.6f} (must be >= 1)")
+    return 0 if worst >= 1 - 1e-9 else 1
+
+
 def cmp_m_main(J0, ells, mutate=None):
     """the author's M (his T_row with the L sums set to zero: the double cumulative sums and their subtraction) against my exact finite sum sum_j cnt(j) G(j) G(l - j) in arb, every P"""
     import far_weighted_cert as fc
@@ -625,6 +707,9 @@ def main(argv):
         J = res_J(o["fields"]); pins = [int(x) for x in o["pins"].split(",")] if "pins" in o else list(range(J + 2))
         cmp_d2_main(o["fields"], o["d2"], int(o.get("nu1", 91)), [int(x) for x in o.get("J0", "45,70").split(",")], int(o.get("N2", J + 60)), int(o.get("L2", 70)), pins, o.get("mutate")); return 0
     if pos and pos[0] == "bounds": return cmp_bounds_main(o["fields"], o["b"], [int(x) for x in o.get("J0", "45,70").split(",")], [float(x) for x in o.get("sigmas", "0,0.05,0.1,0.15,0.19").split(",")], o.get("mutate"))
+    if pos and pos[0] == "boxref": return boxtest_ref_main(o["center"], o["fields"], int(o.get("N", 75)), int(o.get("L", 60)), o.get("plant"))
+    if pos and pos[0] == "boxtest": return boxtest_main(o["center"], int(o.get("N", 30)), int(o.get("L", 64)), o.get("plant"))
+    if pos and pos[0] == "d2box": return d2box_main(o["center"], o["fields"], int(o.get("nu1", 91)), int(o.get("N2", 80)), int(o.get("L2", 14)), o.get("plant"))
     if pos and pos[0] == "cmpm": return cmp_m_main(int(o.get("J0", 45)), [int(x) for x in o.get("ells", "0,1,2,3,5,8,13,40,100,300,700,1260").split(",")], o.get("mutate"))
     if pos and pos[0] == "cmpk": return cmp_k_main(int(o.get("J0", 45)), int(o.get("lmax", 300)), o.get("mutate"))
     if pos and pos[0] == "kball": return kball_main(int(o.get("J0", 45)), o.get("mutate"))
