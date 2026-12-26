@@ -1,6 +1,7 @@
 import DSS.EchoFreeLiftSmooth
 import DSS.EchoFreeLiftSol
 import DSS.EchoFreeLiftZero
+import DSS.EchoFreeLift
 
 /-!
 # Theorem 1, the lift to x, item 4c: the analytic curve through the cone (proof/FORMAL.md row 98; #1329)
@@ -17,7 +18,7 @@ namespace DSS.EchoFreeLiftCone
 
 open Set Filter Topology DSS.CssConstraint DSS.EchoFreeLiftAlg DSS.EchoFreeLiftGlue DSS.EchoFreeLiftX DSS.EchoFreeLiftSol
   DSS.EchoFreeLiftSmooth DSS.EchoFreeLiftZero DSS.EchoFreeCone DSS.EchoFreeCenter DSS.EchoFreeStart DSS.EchoFreeUnif
-  DSS.EchoFreeNode DSS.EchoFreeAlgebra DSS.EchoFreeSigns PowerSeries
+  DSS.EchoFreeNode DSS.EchoFreeAlgebra DSS.EchoFreeSigns DSS.CentreSeries PowerSeries
 open scoped ContDiff PowerSeries
 
 noncomputable section
@@ -446,6 +447,209 @@ theorem tilde_solvesAt_ne {r₀ x xc c : ℝ} {Wt : ℝ → ℝ} (hn : 1 < n) (h
     exact ((fields_eq (n := n) (a := a) (s := Sf n N (Wt t)) ht.2 (hw2t t ht.1)).2.2).symm
 
 end PartH
+
+section PartI
+
+open DSS.EchoFreeLift
+
+/-- **Row 98, item 4.** For n > 1, N > n/2, N > 1 not whole, with `Cc n N = 0` (C(N) = 0): there are fields b, c, p, m on (0, x_c + d),
+equal to the center's series on (0, x₁], that solve E1–E4 and M = 0 on all of (0, x_c + d) and are C^∞ there, the cone
+(c = x at x_c) included. c > x before x_c and c < x after. -/
+theorem solution_smooth_at_cone {n N : ℝ} (hn : 1 < n) (hN : n / 2 < N) (hN1 : 1 < N) (hint : ∀ k : ℕ, N ≠ k)
+    (hC : Cc n N = 0) :
+    ∃ a x₁ xc d : ℝ, ∃ b c p m : ℝ → ℝ, 0 < a ∧ 2 * a ^ 2 = 1 - n / (2 * N) ∧ 0 < x₁ ∧ x₁ < xc ∧ 0 < d ∧
+      (∀ x ∈ Ioc 0 x₁, b x = ev (bS n a) x ∧ c x = ev (cS n a) x ∧ p x = ev (pS n a) x ∧ m x = ev (mS n a) x) ∧
+      Solves n b c p m (Ioo 0 (xc + d)) ∧
+      ContDiffOn ℝ ∞ b (Ioo 0 (xc + d)) ∧ ContDiffOn ℝ ∞ c (Ioo 0 (xc + d)) ∧ ContDiffOn ℝ ∞ p (Ioo 0 (xc + d)) ∧
+      ContDiffOn ℝ ∞ m (Ioo 0 (xc + d)) ∧
+      c xc = xc ∧ (∀ x ∈ Ioo 0 xc, x < c x) ∧ (∀ x ∈ Ioo xc (xc + d), c x < x) := by
+  have hn0 : 0 < n := by linarith
+  have hN0 : 0 < N := by linarith
+  obtain ⟨a, x₁, χ, hv, hg⟩ := center_data_exists hn hN
+  obtain ⟨xc, Y, hxc, hlimX, hY, hYxc, b, c, p, m, hser, hform, hsol, hlt, hlimc⟩ := lift_core hn hN hv hg
+  obtain ⟨cg, w₂, hcg, hden, hw₂, hw₂y, hw₂ρ, hw₂1, hψ⟩ := valid_zero hn hN hN1 hint hv hC
+  obtain ⟨ha, h2a, hx₁0, hρ₁, hst, hb₁, hd₁, hc₁⟩ := hv
+  obtain ⟨hq1, hNe, hκe⟩ := kN_rel hn0 hN0 h2a
+  have hpos : 0 < n / (2 * N) := by positivity
+  have ha1 : 2 * a ^ 2 < 1 := by rw [h2a]; linarith
+  obtain ⟨r₀, hr₀0, hr₀ρ, hr₀2, hr₀q⟩ := exists_r0 (n := n) (a := a) hcg hN1 hden ha1
+  have hxcx1 := hst x₁ ⟨hx₁0, le_rfl⟩
+  have hy1 : 1 < yc n a x₁ := by unfold yc; rw [lt_div_iff₀ hx₁0]; linarith [hxcx1.1]
+  have hχcont : ContinuousOn χ (Ioc 1 (yc n a x₁)) := fun y hy => (hd₁ y hy).continuousWithinAt
+  obtain ⟨xc', hXy₁, hXc, hXd, hneg, hanti, hXlt, hlim'⟩ := x_along_curve ha ha1 hy1 hx₁0 hχcont hg
+  obtain rfl : xc' = xc := tendsto_nhds_unique hlim' hlimX
+  have hxcpos : 0 < xc' := by linarith
+  set y₁ := yc n a x₁ with hy₁
+  set w₃ := min (min r₀ w₂) (y₁ - 1) with hw₃
+  have hw₃0 : 0 < w₃ := lt_min (lt_min hr₀0 hw₂) (by linarith)
+  have hw₃r : w₃ ≤ r₀ := (min_le_left _ _).trans (min_le_left _ _)
+  have hw₃2 : w₃ ≤ w₂ := (min_le_left _ _).trans (min_le_right _ _)
+  have hw₃y : w₃ ≤ y₁ - 1 := min_le_right _ _
+  have hqeq : ∀ w ∈ Ioo 0 w₃, hq a χ (1 + w) = qs a w (Sf n N w) := by
+    intro w hw
+    have hwρ : |w| < slowRho n N cg := by rw [abs_of_pos hw.1]; linarith [hw.2, hw₃r]
+    unfold hq
+    rw [show 1 + w - 1 = w by ring, hψ w ⟨hw.1, by linarith [hw.2, hw₃2]⟩, psi0_eq hcg hN1 hden hwρ]
+    exact (qs_eq (a := a) (s := Sf n N w) hw.1.ne' (by linarith [hw.1])).symm
+  have hXt := X_eq_Xt hcg hN1 hden hr₀ρ hr₀2 hr₀q hxcpos hXd (fun y hy => (hXlt y (Ioo_subset_Ioc_self hy)).1)
+    hlim' hw₃0 hw₃r hw₃y hqeq
+  obtain ⟨δ, hδ, Wt, hWt0, hWt⟩ := inverse_near (a := a) hcg hN1 hden hr₀ρ hr₀2 hr₀q hxcpos hw₃0 hw₃r
+  have hstr := Xt_strictAnti (a := a) hcg hN1 hden hr₀ρ hr₀2 hr₀q hxcpos
+  have hmem : ∀ x ∈ Ioo (xc' - δ) (xc' + δ), Wt x ∈ Ioo (-r₀) r₀ := fun x hx => by
+    have := abs_lt.1 (hWt x hx).1; constructor <;> linarith [this.1, this.2]
+  have h0r : (0 : ℝ) ∈ Ioo (-r₀) r₀ := ⟨by linarith, by linarith⟩
+  have hsignL : ∀ x ∈ Ioo (xc' - δ) (xc' + δ), x < xc' → 0 < Wt x := by
+    intro x hx hlt'
+    by_contra hcon
+    push Not at hcon
+    have h1 := hstr.antitoneOn (hmem x hx) h0r hcon
+    rw [Xt_zero, (hWt x hx).2.1] at h1
+    linarith
+  have hsignR : ∀ x ∈ Ioo (xc' - δ) (xc' + δ), xc' < x → Wt x < 0 := by
+    intro x hx hlt'
+    by_contra hcon
+    push Not at hcon
+    have h1 := hstr.antitoneOn h0r (hmem x hx) hcon
+    rw [Xt_zero, (hWt x hx).2.1] at h1
+    linarith
+  have hne : ∀ x ∈ Ioo (xc' - δ) (xc' + δ), x ≠ xc' → Wt x ≠ 0 := by
+    intro x hx hne h
+    have := (hWt x hx).2.1
+    rw [h, Xt_zero] at this
+    exact hne this.symm
+  set δ₂ := min δ (xc' - x₁) with hδ₂
+  have hδ₂0 : 0 < δ₂ := lt_min hδ (by linarith)
+  have hagree : ∀ x ∈ Ioo (xc' - δ₂) xc', Y x = 1 + Wt x := by
+    intro x hx
+    have hxδ : x ∈ Ioo (xc' - δ) (xc' + δ) := ⟨by linarith [hx.1, min_le_left δ (xc' - x₁)],
+      by linarith [hx.2]⟩
+    have hx1 : x ∈ Ioo x₁ xc' := ⟨by linarith [hx.1, min_le_right δ (xc' - x₁)], hx.2⟩
+    have hWpos := hsignL x hxδ hx.2
+    have hWlt : Wt x < w₃ := by have := abs_lt.1 (hWt x hxδ).1; linarith [this.2]
+    obtain ⟨hYI, hYX⟩ := hY x hx1
+    have h1 : 1 + Wt x ∈ Ioc 1 y₁ := ⟨by linarith, by linarith [hw₃y]⟩
+    have h2 : Xf a χ x₁ y₁ (1 + Wt x) = x := by rw [hXt (Wt x) ⟨hWpos, hWlt⟩]; exact (hWt x hxδ).2.1
+    exact hanti.injOn (Ioo_subset_Ioc_self hYI) h1 (by rw [hYX, h2])
+  have hfield : ∀ x ∈ Ioo (xc' - δ₂) xc', b x = bt n N a Wt x ∧ c x = ct Wt x ∧ p x = pt n N a Wt x ∧
+      m x = mt n N a Wt x := by
+    intro x hx
+    have hxδ : x ∈ Ioo (xc' - δ) (xc' + δ) := ⟨by linarith [hx.1, min_le_left δ (xc' - x₁)], by linarith [hx.2]⟩
+    have hx1 : x ∈ Ioo x₁ xc' := ⟨by linarith [hx.1, min_le_right δ (xc' - x₁)], hx.2⟩
+    have hWpos := hsignL x hxδ hx.2
+    have hWlt : Wt x < w₃ := by have := abs_lt.1 (hWt x hxδ).1; linarith [this.2]
+    have hψx : 1 - χ (1 + Wt x) = Wt x * Sf n N (Wt x) := by
+      rw [hψ (Wt x) ⟨hWpos, by linarith [hw₃2]⟩, psi0_eq hcg hN1 hden (by rw [abs_of_pos hWpos]; linarith [hw₃r])]
+    have hw2 : Wt x + 2 ≠ 0 := by linarith
+    obtain ⟨e1, e2, e3, e4⟩ := hform x hx1
+    rw [hagree x hx, show 1 + Wt x - 1 = Wt x by ring, hψx] at e1 e3 e4
+    rw [hagree x hx, show 1 + Wt x - 1 = Wt x by ring] at e2
+    obtain ⟨f1, f3, f4⟩ := fields_eq (n := n) (a := a) (s := Sf n N (Wt x)) hWpos.ne' hw2
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · rw [e1, f1]; rfl
+    · rw [e2]; rfl
+    · rw [e3, f3]; rfl
+    · rw [e4, f4]; rfl
+  set bB : ℝ → ℝ := fun x => if x < xc' then b x else bt n N a Wt x with hbB
+  set cB : ℝ → ℝ := fun x => if x < xc' then c x else ct Wt x with hcB
+  set pB : ℝ → ℝ := fun x => if x < xc' then p x else pt n N a Wt x with hpB
+  set mB : ℝ → ℝ := fun x => if x < xc' then m x else mt n N a Wt x with hmB
+  have hV : ∀ x ∈ Ioo (xc' - δ₂) (xc' + δ₂), bB x = bt n N a Wt x ∧ cB x = ct Wt x ∧ pB x = pt n N a Wt x ∧
+      mB x = mt n N a Wt x := by
+    intro x hx
+    by_cases hlt' : x < xc'
+    · obtain ⟨f1, f2, f3, f4⟩ := hfield x ⟨hx.1, hlt'⟩
+      simp [hbB, hcB, hpB, hmB, hlt', f1, f2, f3, f4]
+    · simp [hbB, hcB, hpB, hmB, hlt']
+  have hVx : ∀ x ∈ Ioo (xc' - δ₂) (xc' + δ₂), x ∈ Ioo (xc' - δ) (xc' + δ) := fun x hx =>
+    ⟨by linarith [hx.1, min_le_left δ (xc' - x₁)], by linarith [hx.2, min_le_left δ (xc' - x₁)]⟩
+  have hVpos : ∀ x ∈ Ioo (xc' - δ₂) (xc' + δ₂), 0 < x := fun x hx => by
+    linarith [hx.1, min_le_right δ (xc' - x₁)]
+  have hne' : ∀ x ∈ Ioo (xc' - δ₂) (xc' + δ₂), x ≠ xc' →
+      SolvesAt n (bt n N a Wt) (ct Wt) (pt n N a Wt) (mt n N a Wt) x := fun x hx hxne =>
+    tilde_solvesAt_ne hn hN1 hcg hden ha1 h2a hr₀ρ hr₀2 (hVpos x hx).ne' (hWt x (hVx x hx)).2.2.1
+      (by simpa using (hWt x (hVx x hx)).2.2.2) (hWt x (hVx x hx)).2.1
+      (lt_of_lt_of_le (hWt x (hVx x hx)).1 hw₃r) (hne x (hVx x hx) hxne)
+  have hsolT : ∀ x ∈ Ioo (xc' - δ₂) (xc' + δ₂),
+      SolvesAt n (bt n N a Wt) (ct Wt) (pt n N a Wt) (mt n N a Wt) x := by
+    intro x hx
+    by_cases hx' : x = xc'
+    · subst hx'
+      have hWx := (hWt x (hVx x hx)).2.2.1
+      have hc0 := tilde_contDiffAt (n := n) (N := N) (a := a) (r₀ := r₀) hcg hN1 hden hr₀ρ hr₀2 hWx
+        (by rw [hWt0]; simpa using hr₀0)
+      refine solvesAt_limit hxcpos.ne' hc0.1 hc0.2.1 hc0.2.2.1 hc0.2.2.2 ?_
+      have hnb : ∀ᶠ y in 𝓝 x, y ∈ Ioo (x - δ₂) (x + δ₂) := Ioo_mem_nhds (by linarith) (by linarith)
+      filter_upwards [eventually_nhdsWithin_of_eventually_nhds hnb, self_mem_nhdsWithin] with y hy hyne
+      exact hne' y hy hyne
+    · exact hne' x hx hx'
+  have hcdT : ∀ x ∈ Ioo (xc' - δ₂) (xc' + δ₂), ContDiffAt ℝ ∞ (bt n N a Wt) x ∧ ContDiffAt ℝ ∞ (ct Wt) x ∧
+      ContDiffAt ℝ ∞ (pt n N a Wt) x ∧ ContDiffAt ℝ ∞ (mt n N a Wt) x := fun x hx =>
+    tilde_contDiffAt (n := n) (N := N) (a := a) (r₀ := r₀) hcg hN1 hden hr₀ρ hr₀2 (hWt x (hVx x hx)).2.2.1
+      (lt_of_lt_of_le (hWt x (hVx x hx)).1 hw₃r)
+  have hxlt : ∀ x ∈ Ioo 0 (xc' + δ₂), x ∉ Ioo (xc' - δ₂) (xc' + δ₂) → x < xc' := by
+    intro x hx hxV
+    by_contra h
+    push Not at h
+    exact hxV ⟨by linarith [hδ₂0], hx.2⟩
+  have hev₁ : ∀ x, x < xc' → bB =ᶠ[𝓝 x] b ∧ cB =ᶠ[𝓝 x] c ∧ pB =ᶠ[𝓝 x] p ∧ mB =ᶠ[𝓝 x] m := by
+    intro x hx
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> filter_upwards [Iio_mem_nhds hx] with y hy <;> have hy' : y < xc' := hy <;>
+      simp [hbB, hcB, hpB, hmB, hy']
+  have hsolB : Solves n bB cB pB mB (Ioo 0 (xc' + δ₂)) := by
+    intro x hx
+    by_cases hxV : x ∈ Ioo (xc' - δ₂) (xc' + δ₂)
+    · refine solvesAt_congr (hsolT x hxV) ?_ ?_ ?_ ?_
+      · filter_upwards [Ioo_mem_nhds hxV.1 hxV.2] with y hy using (hV y hy).1
+      · filter_upwards [Ioo_mem_nhds hxV.1 hxV.2] with y hy using (hV y hy).2.1
+      · filter_upwards [Ioo_mem_nhds hxV.1 hxV.2] with y hy using (hV y hy).2.2.1
+      · filter_upwards [Ioo_mem_nhds hxV.1 hxV.2] with y hy using (hV y hy).2.2.2
+    · have hl := hxlt x hx hxV
+      obtain ⟨e1, e2, e3, e4⟩ := hev₁ x hl
+      exact solvesAt_congr (hsol x ⟨hx.1, hl⟩) e1 e2 e3 e4
+  have hnz : ∀ x ∈ Ioo 0 xc', x ≠ 0 ∧ x - c x ≠ 0 ∧ x + c x ≠ 0 := fun x hx => by
+    have := hlt x hx
+    exact ⟨hx.1.ne', by intro h; linarith, by intro h; linarith [hx.1]⟩
+  obtain ⟨sb, sc, sp, sm⟩ := solves_smooth isOpen_Ioo hsol hnz
+  have hcd : ∀ x ∈ Ioo 0 (xc' + δ₂), ContDiffAt ℝ ∞ bB x ∧ ContDiffAt ℝ ∞ cB x ∧ ContDiffAt ℝ ∞ pB x ∧
+      ContDiffAt ℝ ∞ mB x := by
+    intro x hx
+    by_cases hxV : x ∈ Ioo (xc' - δ₂) (xc' + δ₂)
+    · obtain ⟨d1, d2, d3, d4⟩ := hcdT x hxV
+      refine ⟨?_, ?_, ?_, ?_⟩
+      · refine d1.congr_of_eventuallyEq ?_
+        filter_upwards [Ioo_mem_nhds hxV.1 hxV.2] with y hy using (hV y hy).1
+      · refine d2.congr_of_eventuallyEq ?_
+        filter_upwards [Ioo_mem_nhds hxV.1 hxV.2] with y hy using (hV y hy).2.1
+      · refine d3.congr_of_eventuallyEq ?_
+        filter_upwards [Ioo_mem_nhds hxV.1 hxV.2] with y hy using (hV y hy).2.2.1
+      · refine d4.congr_of_eventuallyEq ?_
+        filter_upwards [Ioo_mem_nhds hxV.1 hxV.2] with y hy using (hV y hy).2.2.2
+    · have hl := hxlt x hx hxV
+      have hx' : x ∈ Ioo 0 xc' := ⟨hx.1, hl⟩
+      obtain ⟨e1, e2, e3, e4⟩ := hev₁ x hl
+      exact ⟨(sb.contDiffAt (isOpen_Ioo.mem_nhds hx')).congr_of_eventuallyEq e1,
+        (sc.contDiffAt (isOpen_Ioo.mem_nhds hx')).congr_of_eventuallyEq e2,
+        (sp.contDiffAt (isOpen_Ioo.mem_nhds hx')).congr_of_eventuallyEq e3,
+        (sm.contDiffAt (isOpen_Ioo.mem_nhds hx')).congr_of_eventuallyEq e4⟩
+  refine ⟨a, x₁, xc', δ₂, bB, cB, pB, mB, ha, h2a, hx₁0, hxc, hδ₂0, ?_, hsolB,
+    fun x hx => (hcd x hx).1.contDiffWithinAt, fun x hx => (hcd x hx).2.1.contDiffWithinAt,
+    fun x hx => (hcd x hx).2.2.1.contDiffWithinAt, fun x hx => (hcd x hx).2.2.2.contDiffWithinAt, ?_, ?_, ?_⟩
+  · intro x hx
+    have hlt' : x < xc' := lt_of_le_of_lt hx.2 hxc
+    obtain ⟨s1, s2, s3, s4⟩ := hser x hx
+    simp [hbB, hcB, hpB, hmB, hlt', s1, s2, s3, s4]
+  · simp [hcB, ct, hWt0]
+  · intro x hx
+    simp [hcB, hx.2, hlt x hx]
+  · intro x hx
+    have hxδ : x ∈ Ioo (xc' - δ) (xc' + δ) := ⟨by linarith [hx.1], by linarith [hx.2, min_le_left δ (xc' - x₁)]⟩
+    have hneg := hsignR x hxδ hx.1
+    have : ¬ x < xc' := not_lt.2 hx.1.le
+    rw [show cB x = ct Wt x by simp [hcB, this]]
+    unfold ct
+    nlinarith [hxcpos, hx.1]
+
+end PartI
 
 end
 
