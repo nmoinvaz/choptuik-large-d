@@ -4,13 +4,16 @@
 period is shorter than the known one's above D 44.4 and longer below. As D grows it tends to the second zero of the
 selection rule: its amplitude and its period, read at D = ∞ from the finite-D solves alone, are A = 3.6685113 and ω/ω∞ =
 1.0988427, and the rule's zero is at 3.66853 ± 10⁻⁴ and 1.09884 (1.09873 to 1.09894). *Numerical evidence*, no bound.
-The full solves and the rule share the field equations and nothing else past the start.
+The full solves and the rule share the field equations and nothing else past the start. This note's own solves run
+from D 7 to 8000. `hp/data/solutions_all_D.csv` has the second solution from D 3.00005
+([ECHO_LADDER.md](ECHO_LADDER.md) 1).
 
 ![The two solutions at D 1291, and their echo periods against D](../hp/data/two_solutions.svg)
 
-`hp/data/solutions_all_D.csv` lists every solution solved so far, eight of them, with the method, the grid and a grade
-for each point. The seventh and eighth are preliminary ([ECHO_LADDER.md](ECHO_LADDER.md)). It is written by
-`python3 plot_all_solutions.py table`, and `python3 plot_all_solutions.py` draws it (both from `hp/`).
+`hp/data/solutions_all_D.csv` lists every solution solved so far, eleven of them (the ninth to the eleventh at D = ∞
+only), with the method, the grid and a grade for each point. The seventh and eighth are preliminary
+([ECHO_LADDER.md](ECHO_LADDER.md)). It is written by `python3 plot_all_solutions.py table`, and
+`python3 plot_all_solutions.py` draws it (both from `hp/`).
 
 ![Every echoing solution found so far, by dimension](../hp/data/solutions_all_D.svg)
 
@@ -215,8 +218,8 @@ this table.
   the threshold of a one-parameter family. The same three rates are found at M = 7, where no box was counted. At D 1291
   a scan of the real axis finds one real growing rate, 1.99956, and at D 2000 it is 1.99973 (GAMMA.md 1.3). Such a scan
   cannot see the pair.
-- Between D 36 and D 12 no solve is reported here, and below D 7 the solves of this note stop. How far down the second
-  solution goes is open.
+- Between D 36 and D 12 no solve is reported here, and below D 7 the solves of this note stop. The second solution
+  goes down to D 3.00005 in `hp/data/solutions_all_D.csv` ([ECHO_LADDER.md](ECHO_LADDER.md) 1), by other solves.
 - The limit assumes that Δ is a power series in 1/D, as the known solution's limit does.
 
 ## 6. Reproduce
