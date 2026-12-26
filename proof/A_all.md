@@ -6,6 +6,7 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 |---|---|---|---|
 | one solution near the center at D = ∞ (sections 1 to 5) | *certified* | `nk_cert.py` | a second, independent program, `nk_second.py`, closes too ([A_all_second.md](A_all_second.md)) |
 | one solution near the center at every real D ≥ 200 and at D = ∞ (section 7) | *certified* | `nk_box.py`, `nk_point.py`, `nk_fixed.py` | [A_all_box_review.md](A_all_box_review.md), [A_all_finite_review.md](A_all_finite_review.md) and, for D 200 to 299.6, [A_all_box4_review.md](A_all_box4_review.md); a second program, `nk_box_second.py`, closes too ([A_all_box_second.md](A_all_box_second.md)), for every real D ≥ 200, with reviews of its own from D = 240.095 to 2002 ([A_all_box_low_review.md](A_all_box_low_review.md), [A_all_box_49_review.md](A_all_box_49_review.md)). From D = 200 to 240.1 it uses `nk_box_second_wide.py` (section 16 there), reviewed in [A_all_box_second_d200_review.md](A_all_box_second_d200_review.md). Each of these solutions with D finite is a spacetime ([A_finite_D.md](A_finite_D.md) 6, `cone_range.py`) |
+| the same for every real D from 175 to 200 (section 7, fifth box) | *certified* | `nk_box.py`, `nk_point.py`, `nk_fixed.py` | none yet; the program is the one of the four reviewed ranges |
 | D = 200, 300, 500, 1000, 10000 and 100000, each alone (section 6) | *certified* | `nk_point.py`, `nk_fixed.py` | the same two; at D = 300, 1000, 10000 and 100000 the second program closes too ([A_finite_D.md](A_finite_D.md), reviewed in [A_finite_D_review.md](A_finite_D_review.md)) |
 | exactly one growing physical mode at D = ∞ ([A_all_modes.md](A_all_modes.md), [A_all_spacetime_review.md](A_all_spacetime_review.md)) | the count is *certified*; at finite D Theorem M is *proved* and gives every D ≥ some N₁ with no value | `mode_cert.py`, `nk_point.py`, `nk_fixed.py` | [A_all_modes_review.md](A_all_modes_review.md) |
 | the growing modes at every D ≥ 772 ([A_all_modes_box.md](A_all_modes_box.md)) | exactly one growing physical mode (three right of Re λ = −0.1, one of them right of Re λ = 1.5): *certified* | `mode_box.py`, `nk_box.py` | [A_all_modes_box_review.md](A_all_modes_box_review.md) and, for D 1114 to 2002, [A_all_modes_box2_review.md](A_all_modes_box2_review.md) |
@@ -295,10 +296,10 @@ and at 127a62bd8 below. The logs give `data/nk_runs.csv` (`nk_runs.py`).
 All exit 0, and the full solver's Δ lies inside each. The runs at D 175 and 150 are reviewed in
 [A_points_review.md](A_points_review.md): a second program gets the residual and 40 sample columns below the printed
 bounds, and the bound of the second derivative is `nk_point.py`'s alone. They are single dimensions: nothing is
-certified between them, or between 175 and 200. Toward lower D the first columns next to the block grow (0.83 at D = 200
-with the settings of D = 175, then 0.91, both at J = 76, and 0.96 at D = 150 with J = 84), and Z must stay below 1. The
-r column is the CSV's radius rounded up in its second digit. Controls at D = 1000, both exit 1: `--mutate=shift` gives r
-= 9.2×10⁻³ and Z + Cr = 4.2×10⁶, `--mutate=inverse` Z = 1.21.
+certified between them. Every D from 175 up is covered by section 7. Toward lower D the first columns next to the block
+grow (0.83 at D = 200 with the settings of D = 175, then 0.91, both at J = 76, and 0.96 at D = 150 with J = 84), and Z
+must stay below 1. The r column is the CSV's radius rounded up in its second digit. Controls at D = 1000, both exit 1:
+`--mutate=shift` gives r = 9.2×10⁻³ and Z + Cr = 4.2×10⁶, `--mutate=inverse` Z = 1.21.
 
 ## 7. One certificate for a box of dimensions
 
@@ -503,6 +504,27 @@ larger one and holds only one zero. So it is the same branch (`review_box4.py jo
 225 stored solutions between D = 200 and 299.6 lie inside, one of them the single certificate of section 6
 (`nk_box_compare.py`, exit 0; `--mutate=shift`, exit 1). Four of the 55 samples were made again on another processor
 (arm64), each with its own inverses, and give the same printed numbers.
+
+**The fifth box, [1/198, 1/173], every D from 175 to 200.** K = 10, J 76, M 31, center 130, 71, M₂ 161, N₀ = 300 and 61
+nodes (`data/nk_box5.json`, written from the run by `nk_box_record.py`). The run of this range has no independent review
+yet.
+
+| part | at the nodes | on the box |
+|---|---|---|
+| near columns and ω | 0.9076 | 0.9626 |
+| high powers | 0.7392 | 0.7392 |
+| high harmonics | 0.8482 | 0.8482 |
+| X′F | 8.80×10⁻¹⁵ | 1.13×10⁻¹⁴ |
+
+C = 9.01×10⁹ and r = 6.03×10⁻¹³, so Δ(175) = 1.702296195606 ± 4.68×10⁻¹³ and Δ(200) = 1.695088752462 ± 4.72×10⁻¹³
+(exit 0). The near columns now set Z. They grow toward lower D and were 0.8261 at the nodes of the fourth box.
+
+*Controls:* `--mutate=center` gives Z = 12502 and `--mutate=inverse0` Z = 208637 (both exit 1).
+
+*One branch, and the comparison.* At D = 200 its center is 4.1×10⁻²⁵ from that of the fourth box, whose ball is the
+larger one and holds only one zero. So it is the same branch (`nk_box_join.py`, exit 0; `--mutate=shift`, exit 1). All
+31 stored solutions between D = 175 and 200 and the single certificate at D = 200 lie inside (`nk_box_compare.py`, exit
+0; `--mutate=shift`, exit 1).
 
 ## 8. The second solution at D = ∞
 
