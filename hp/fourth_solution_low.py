@@ -32,7 +32,7 @@ error is a change under refinement, not a bound. In the terms below a step is ta
 row's, where it was measured: it serves the D above because tail grows down D, which `table` checks. For Gundlach's form:
 - on 64 points or more: |Delta on 80 points - Delta on 64|, and without one |Delta on 64 - Delta on 48 with the last
   node at 0.75 or more|, else empty;
-- on 48 points, last node at 0.75 or more: |Delta on 64 - its Delta|;
+- on 48 points, last node at 0.75 or more: |Delta on 64 - its Delta|, empty below every D solved on both;
 - on 48 points, last node below 0.75: |its Delta - Delta with the last node at 0.75 or more|, and without one
   |Delta on 64 - its Delta|;
 - below those D, solved to harmonic 33: the cut term |Delta held to harmonic 33 - Delta held to 23| (48 points) there.
@@ -237,6 +237,8 @@ def table(raw, bad_series):
         g, c = near(grid), near(cut)
         if step is not None:
             p["error"] = f"{float(step):.1e}"
+        elif p["M"] == 48 and late(p):
+            p["error"] = ""                                             # below every D solved on 64 points
         elif p["M"] < 64 and D in cut:
             p["error"] = f"{float(cut[D]):.1e}"
         else:
