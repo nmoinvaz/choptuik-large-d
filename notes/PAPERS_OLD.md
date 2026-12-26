@@ -24,8 +24,8 @@ one-harmonic model and a few side results. The reasons are in section 3.
 | Proposition 1: no order in 1/n restricts the period | In part: Ecker, Ecker and Grumiller have the leading order (C1, full text read). All orders not found. | paper/math, Proposition `prop:formal`, stated for the center series | print |
 | Remark on the next-order condition of Ecker, Ecker and Grumiller | Our argument against their Eq. (20), a published statement (C8, read). Not a result of its own. | in neither paper; LARGE_D.md, "Relation to Ecker, Ecker & Grumiller" | note |
 | Proposition 2: free wave, coefficient C(n, s) | The closed form for every n not found (C2), but it is Gauss's connection formula applied once. Donninger 2009 (read) has D = 4. | in neither paper; LARGE_D.md | note |
-| Proposition 3: gravity carries the fast mode with a nonzero factor | No row of its own. A standard WKB transport. | in neither paper; LARGE_D.md | note |
-| Proposition 4: the late orders give C(n, s) | No: a standard late-order computation (C3; Dingle, Chapman, King and Adams, Paris read). | in neither paper; LARGE_D.md | note |
+| Proposition 3: gravity carries the fast mode with a nonzero factor | Only as an application: C3 found no Stokes reading in the collapse literature. The step itself is a standard WKB transport. | in neither paper; LARGE_D.md | note |
+| Proposition 4: the late orders give C(n, s) | Only as an application (C3). The computation is standard: Paris 2013 (read) has the analogous one, and Dingle's book is unread. | in neither paper; LARGE_D.md | note |
 | Inner equations without n | No: Rozali and Way's Eq. (2.8) in other variables (C4, read in full). | paper/math, the limit D = ∞ of its equations | print, cited |
 | Linear inner problem, definition of the multipliers | No: Weber's equation, and Costin 1998 for the constants (R9, statements read, proofs not). | paper/math defines a multiplier in one sentence | print, one sentence |
 | Conjecture 1: the limit is where every multiplier vanishes | Yes as a rule for the scalar field, not found (C3; the list "Found in none", item 8). Clark and Pimentel 2026 (L24, read whole in [SELECTION_PRIOR.md](SELECTION_PRIOR.md)) have the same mechanism for fluids. | With M harmonics it is a proposition in paper/math (`prop:stokes`, given Braaksma's theorem). With all harmonics it cannot be stated yet, since the multipliers are not defined, and paper/math says so. | print, done |
@@ -61,7 +61,7 @@ one-harmonic model and a few side results. The reasons are in section 3.
 | Axion–dilaton and complex scalar: γ to D = 80, ω∞ from a zero of the multiplier | No row in LIT_REVIEW.md with a verdict: K7 is the closest work, read in part. [LITERATURE.md](../matter/LITERATURE.md) found no large-D study of these models. | in neither paper; [CSS.md](../matter/CSS.md) | note; see section 3 |
 | σ-model: a fold at D = 8.5444 | No row on it. | in neither paper; [SIGMA.md](../matter/SIGMA.md) | note |
 | Scalar with ℓ = 1 to D = 23 | No row on it, and undecided. | in neither paper; [ELL.md](../matter/ELL.md) | note |
-| Mode count at D = 30, 45, 61 | Not found above D = 4 (the list "Found in none", item 4, for a proof). Gundlach 1997 has D = 4 (L1). | paper/physics, "More echoing solutions"; proved for D ≥ 2002 in paper/math | print |
+| Mode count at D = 30, 45, 61 | No row on numerical counts above D = 4. Gundlach 1997 has D = 4 (L1), and no proof was found at any D (the list "Found in none", item 4). | paper/physics, "More echoing solutions"; proved for D ≥ 2002 in paper/math | print |
 
 ## 3. Why there is no third paper
 
