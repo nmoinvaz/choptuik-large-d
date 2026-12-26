@@ -16,13 +16,15 @@
 \let\kept@enumerate\enumerate \def\enumerate{\@beginparpenalty\@M\kept@enumerate\itemsep=1pt\relax\parsep=2pt\relax\parskip=2pt\relax}
 \makeatother
 \newcommand{\Dinf}{\Delta_\infty}
-\newcommand{\file}[1]{\texttt{#1}}
+\DeclareUrlCommand{\filename}{\urlstyle{tt}\def\UrlBreaks{\do\/\do\_}\def\UrlBigBreaks{}}
+\DeclareRobustCommand{\file}{\filename}
 \input{values.tex}
 
 % the two theorems of lean/DSS/MomentumConstraint.lean
-\newcommand{\LeanChoptuik}{\file{choptuik\_identity}}
-\newcommand{\LeanGundlach}{\file{gundlach\_identity}}
+\newcommand{\LeanChoptuik}{\file{choptuik_identity}}
+\newcommand{\LeanGundlach}{\file{gundlach_identity}}
 \raggedbottom
+\renewcommand{\bibfont}{\small\raggedright\interlinepenalty=10000 }
 \begin{document}
 
 \title{Critical collapse of a scalar field from three to infinitely many dimensions}
@@ -332,7 +334,7 @@ evolutions reach $D=14$. Continuously self-similar solutions also exist at large
 
 Claude (Anthropic) wrote the solvers and this text and ran the solvers on the author's computers. The results were then
 compared with each other and with published values, as follows. Every printed number
-of three or more digits, and every mode count, is compared with its file, or with the note that records it, by \file{paper/physics/check\_paper.py} in
+of three or more digits, and every mode count, is compared with its file, or with the note that records it, by \file{paper/physics/check_paper.py} in
 Ref.~\cite{repo}. No human expert has reviewed
 the work.
 
@@ -354,7 +356,7 @@ differ by up to $2.0\times10^{-3}$.
 solves. Two solves made later, at $D=10^4$ and $2\times10^4$, agree with its prediction.
 \item \emph{Proofs.} Equations \eqref{eq:viol} and \eqref{eq:hviol} are proved in Lean~4 with Mathlib, without \file{sorry}
 (\LeanChoptuik{} and \LeanGundlach{} in \file{lean/DSS/MomentumConstraint.lean}). The bound on the inverse
-of Eq.~\eqref{eq:slave} is proved by hand (\file{notes/SLAVING\_BOUND.md}).
+of Eq.~\eqref{eq:slave} is proved by hand (\file{notes/SLAVING_BOUND.md}).
 \end{itemize}
 
 \begin{acknowledgments}
