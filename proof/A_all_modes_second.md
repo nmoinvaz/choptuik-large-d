@@ -426,6 +426,9 @@ pieces a side in place of 48 (`--mutate=coarse`, the third solution at (30, 15))
 the integer −2, where 48 pieces give 2. So each of the two counts rests on two further things: it equals the number of
 eigenvalues refined one by one, and it is the same from 96 pieces a side: 9.000000 and 11.000000 again.
 
+**The walk on a known count.** On the third solution's (60, 31) block `mode_walk_dd.py` gives 7.000000 for every
+Re λ ≥ −0.1, and `--factor=dd` refines the same seven values as the dense run, within 2×10⁻¹⁹.
+
 **Controls.** For `--prec=dd`, on the first solution at (40, 21): a rank-one plant at 0.5 + i is found within 3×10⁻¹⁶,
 and `--mutate=plant`, `omega`, `scale`, `drop`, `line` and `lost` each exit 1. One refined eigenvalue agrees within
 6×10⁻²³ with multidouble's `dd_solve` of the unreduced system (`--full`). The assembled block agrees with the float64
@@ -469,6 +472,8 @@ and `l4_part12.json.part` is a step kept by the fourth center's own run):
     python3 solver/inner_conv/mode_walk_dd.py DIR_45/center/l4.json --J=96 --M=31 --pieces=96 --claim=9 --out=DIR_45/res/s4_J96_M31
     python3 solver/inner_conv/mode_walk_dd.py DIR_45/center/l5.json --J=116 --M=31 --claim=11 --out=DIR_45/res/s5_J116_M31
     python3 solver/inner_conv/mode_walk_dd.py DIR_45/center/l5.json --J=116 --M=31 --pieces=96 --claim=11 --out=DIR_45/res/s5_J116_M31
+    python3 solver/inner_conv/mode_second.py DIR/center/s3.json spectrum --prec=dd --lu=block --factor=dd --J=60 --M=31 --tj=0.7 --no_walk --also=2.167013+1.149527j,2.757804+2.280365j --claim=7 --out=DIR_45/res/ctl_s3_refine_dd
+    python3 solver/inner_conv/mode_walk_dd.py DIR/center/s3.json --J=60 --M=31 --claim=7 --out=DIR_45/res/ctl_s3_walk_dd
     python3 solver/inner_conv/mode_walk_dd.py DIR/center/s3.json --J=30 --M=15 --right=1.2 --claim=2 --out=ctl_walk_J30
     python3 solver/inner_conv/mode_dd.py walk
     python3 solver/inner_conv/mode_second.py DIR/center/s3.json spectrum --prec=dd --lu=block --walk_only --line=1.2 --J=60 --M=31 --tj=0.7 --tj_count=0.85 --claim=5 --out=DIR_45/res/ctl_s3_walk
