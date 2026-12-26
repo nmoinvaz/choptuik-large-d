@@ -253,6 +253,20 @@ def beta_of(C, L, J): return float(abs(C[4, L + J, J + 1]))
 
 # ---- the log-norm profile of the whole system (mode_tail's machinery), cached ----------------------------------------------------------
 
+def extend_tail(out, rho, lim, JF, n, INF):
+    """H3 for the centre, proved by a recursion from its own window.  The sums per power of the stored fields are valid for the powers j <= lim = JF - 2 (they include the rounding and the harmonics beyond the stored ones).
+    Beyond them: Y is a polynomial of degree JF, so its sums are 0 for j > JF; c = 1 + (1/4) C(Y^2 c) gives c_j <= rho/(2j) sum_a E_a c_(j-1-a) with E = (1/2) Y * Y (sums of moduli multiply, and the
+    algebra of all harmonics is an algebra for every weight e^(sigma |mu|)); W = c Y, Z_j = W_(j+1) / rho (|B| <= 1/rho), G = c Z, each by the sums of products.  The values are nonnegative sums, each product
+    taken times INF.  Returns the sequences with the stored window and this extension (clipped at 1e200)"""
+    Y = np.zeros(n); Y[:JF + 1] = out["Y"][:JF + 1]; E = 0.5 * np.convolve(Y, Y)[:n] * INF; c = out["c"].copy()
+    with np.errstate(over="ignore", invalid="ignore"):
+        for j in range(lim + 1, n):
+            a = np.arange(0, j); c[j] = min(rho / (2 * j) * float(np.dot(E[a], c[j - 1 - a])) * INF, 1e200)
+        W = out["W"].copy(); W[lim + 1:] = np.minimum(np.convolve(c, Y)[:n][lim + 1:] * INF, 1e200); Z = out["Z"].copy(); Z[lim + 1:n - 1] = W[lim + 2:] / rho * INF; Z[lim] = max(Z[lim], W[lim + 1] / rho * INF); Z[n - 1] = Z[n - 2] * 0.5
+        G = out["G"].copy(); G[lim + 1:] = np.minimum(np.convolve(c, Z)[:n][lim + 1:] * INF, 1e200)
+    res = dict(Y=Y.copy(), c=c, W=W, Z=Z, G=G); res["Y"][:lim + 1] = out["Y"][:lim + 1]; res["Y"][lim + 1:JF + 1] = out["Y"][lim + 1:JF + 1]; return res
+
+
 def patch_hypotheses(mt, ysum_stored, om_lo=None):
     """H2 with the certificate's radius (--abs) and H3 with the proved decay (--q) and envelope (--tailmult), the wrapping of review_mode_tail.py's `sens`.
     --h2=plain (default): the certificate's bound is used as it is given, |dY|_j <= R for every power j (the norm is sum |Y_(j,mu)| rho^j, so each power's sum of moduli is at most R) and |d omega| <= R, in
@@ -275,6 +289,10 @@ def patch_hypotheses(mt, ysum_stored, om_lo=None):
         DG = (np.convolve(Dc, S["Z"] + DZ)[:n] + np.convolve(S["c"], DZ)[:n]) * mt.INF; return dict(Y=dl, c=Dc, W=DW, Z=DZ, G=DG)
     def seq(F, MF_, JF, rho_, sig, n):
         tot, Ym, out = orig_seq(F, MF_, JF, rho_, sig, n); lim = JF - 2
+        if KW.get("h3", "extend") == "extend":
+            ext = extend_tail(out, rho_, lim, JF, n, mt.INF)
+            for k in out: out[k] = ext[k]
+            dl = mt.slack_series(out["Y"], dict(c=out["c"], Z=out["Z"]), rho_); tot.clear(); tot.update({k: out[k] + dl[k] for k in out}); return tot, Ym, out
         for Dd in (tot, Ym, out):
             for k in Dd: Dd[k] = Dd[k].copy(); Dd[k][lim + 1:] *= mult
         return tot, Ym, out
@@ -351,6 +369,53 @@ def cmd_logprofile(path):
         say(f"J={J}: I1 = {mu1.sum() * h:.3f}, eps_th = {math.exp(-af * (J + 1) + mu1.sum() * h):.3e}, I0J = {mu0J[J].sum() * h:.3f}, tail sound {ok}  ({time.time() - t0:.0f} s)")
     out["meta"] = np.array([af, om, rho, mt.KAPPA, mt.Q, mt.NTH, float(KW.get("abs", 0)), float(KW.get("tailmult", 1))]); out["sha"] = np.array(sha); out["omega_str"] = np.array(omstr); out["h2"] = np.array(KW.get("h2", "plain"))
     np.savez(KW["out"], **out); return 0
+
+
+def h2x_constants(rho, om, Fc, Yp, out_ext, ymaj_G, lim, JF, x, J, R, dom, row0, n):
+    """the constants of Lemma H2x (proof/A_all_modes_cut.md, section 11) for the weight x and the first high power J: Yp the per-power sums of the centre's Y (zero beyond JF), out_ext the sums of c, W, Z, G with the proved extension,
+    Fc = (F['Y'], F['G']) the stored harmonic arrays for the residual rows, ymaj_G the cancellation-free majorant of G per power (rounding 1e-10 of it).  Returns a dict: theta_hh, theta_low, s (the bound of
+    sum_(j >= J) sum_mu |Y*_(j,mu) - Y_(j,mu)| x^j), the fixed point of the radius, and the residual parts"""
+    jj = np.arange(n); w = x ** jj; Yx = float((Yp * w).sum()); cx = float((out_ext["c"] * w).sum()); Zx = float((out_ext["Z"] * w).sum()); Pq = np.convolve(Yp, Yp); k = np.arange(len(Pq)); intY2 = float((Pq * x ** (k + 1) / (k + 1)).sum()); intY = float((Yp * x ** (jj + 1) / (jj + 1)).sum())
+    sl = x ** (J - 1) * R; s = 0.0
+    for _ in range(30):
+        sb = s + sl; NY = Yx + sb; Cm = math.exp(rho / 4 * (intY2 + 2 * sb * intY + sb * sb * x)); eps_c = Cm * rho * x / 4 * 2 * NY * Cm * sb; Nc = cx + eps_c; NZ = Zx + (eps_c * NY + cx * sb) / (rho * x); qL = rho * x * NY ** 2 / (4 * (J + 2))
+        if qL >= 1: return dict(ok=False, why=f"q_L {qL:.3f} >= 1")
+        Sh = 1 / (1 - qL); keh = Sh * rho * x / (4 * (J + 1)) * 2 * NY * Nc; kel = Cm * rho * x / 4 * 2 * NY * Nc
+        th_hh = (keh * NZ + Nc * (keh * NY + Nc) / (rho * x)) / (2 * J + 1); th_lo = (kel * NZ + Nc * (kel * NY + Nc) / (rho * x)) / (2 * J + 1)
+        FY, FG = Fc; Fres = 0.0
+        for j in range(J, lim + 1): Fres += x ** j * (float(np.abs(FY[j] - FG[j] / (2 * j + 1 + 1j * np.arange(-(FY.shape[1] // 2), FY.shape[1] // 2 + 1) * om)).sum()) + 1e-10 * ymaj_G[j] / (2 * j + 1))
+        Ftail = float(sum(x ** j * (Yp[j] + out_ext["G"][j] / (2 * j + 1)) for j in range(lim + 1, JF + 1))) + float(sum(x ** j * out_ext["G"][j] / (2 * j + 1) for j in range(JF + 1, n)))
+        Fw = dom / om * (Nc * NZ + Nc * Nc * NY / (rho * x)) / (2 * J + 1) * 4; F = (Fres + Ftail + Fw) * 1.001
+        if th_hh >= 1: return dict(ok=False, why=f"theta_hh {th_hh:.3f} >= 1", th_hh=th_hh)
+        s2 = (th_lo * sl + F) / (1 - th_hh) * 1.001
+        if abs(s2 - s) < 1e-6 * s2: s = s2; break
+        s = s2
+    return dict(ok=True, x=x, J=J, th_hh=th_hh, th_low=th_lo, s=s, sl=sl, Fres=Fres, Ftail=Ftail, Fw=Fw, NY=NY, Nc=Nc, NZ=NZ, qL=qL, Cm=Cm, Jstar=(math.log(s / R) / math.log(x) if x > 1 else float("inf")))
+
+
+def cmd_h2x(path):
+    """Lemma H2x: the power-weighted bound of the true solution against the centre at high powers (proof/A_all_modes_cut.md, section 11).  For every weight x of --xs and first high power J of --Js prints the contraction constants
+    of the map Theta (rows >= J of T(Y) = A(c B(c Y)) for the low part fixed) in the norm sum |f_(j,mu)| x^j, the radius s of the weighted ball and J* = ln(s / R) / ln x, the power from which the envelope s x^-j is below the
+    certificate's R (--abs).  Exit 0 when some pair has theta_hh < 1 at the weight x and at weight 1.  --mutate=nogain drops the factor 1/(2J + 1) of theta (the check must fail)"""
+    ms, mt = import_modules(); rho, om, F, MF, JF = mt.load(path); n = mt.JE + 1; lim = JF - 2; R = float(KW["abs"]); xs = [float(v) for v in KW.get("xs", "1.23,1.24,1.25").split(",")]; Js = [int(v) for v in KW.get("Js", "110,120,130,140,150").split(",")]
+    tot, Ym, out = mt.sequences(F, MF, JF, rho, 0.0, n); ext = extend_tail(out, rho, lim, JF, n, mt.INF); Yp = ext["Y"]; row0 = float(np.abs(F["Y"][0]).sum()); best = None; rows = []
+    for x in xs:
+        for J in Js:
+            r1 = h2x_constants(rho, om, (F["Y"], F["G"]), Yp, ext, Ym["G"], lim, JF, 1.0, J, R, R, row0, n); r = h2x_constants(rho, om, (F["Y"], F["G"]), Yp, ext, Ym["G"], lim, JF, x, J, R, R, row0, n)
+            if MUT == "nogain" and r.get("ok"): r["th_hh"] = r["th_hh"] * (2 * J + 1)
+            good = r.get("ok") and r1.get("ok") and r["th_hh"] < 1 and r1["th_hh"] < 1 and not (MUT == "nogain")
+            say(f"x {x:.3f} J {J}: " + (f"theta_hh {r['th_hh']:.4f} (x = 1: {r1.get('th_hh', float('nan')):.4f}) theta_low {r['th_low']:.3g}  s {r['s']:.3e} (low part {r['th_low'] * r['sl']:.2e}, residual {r['Fres']:.2e} + {r['Ftail']:.2e})  J* {r['Jstar']:.1f}" if r.get("ok") else f"refused: {r.get('why')}") + ("" if good else "   (not usable)"))
+            if good: rows.append(r)
+            if good and (best is None or r["Jstar"] < best["Jstar"]): best = r
+    if "csv" in KW:
+        new = not os.path.exists(KW["csv"])
+        with open(KW["csv"], "a", newline="") as f:
+            w = csv.writer(f, lineterminator="\n")
+            if new: w.writerow(["x", "J", "theta_hh", "theta_low", "s", "Jstar"])
+            for r in rows: w.writerow([f"{r['x']:.3f}", r["J"], f"{r['th_hh']:.6f}", f"{r['th_low']:.4e}", f"{r['s']:.4e}", f"{r['Jstar']:.2f}"])
+    ok = best is not None
+    if ok: say(f"best: x {best['x']}, J {best['J']}: sum over j >= J of |Y* - Y|_j x^j <= {best['s']:.3e}, so the per-power sum is at most min(R, s x^-j), below R from the power {best['Jstar']:.1f}: --h2env={max(best['Jstar'], best['J']):.1f}:1:{math.log(best['x']):.4f}")
+    say(("PASS" if ok else "FAIL") + " h2x" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
 
 
 def cmd_run(path, cache):
@@ -524,6 +589,7 @@ def main():
     c = ARGS[0]
     if c == "logprofile": return cmd_logprofile(ARGS[1])
     if c == "run": return cmd_run(ARGS[1], ARGS[2])
+    if c == "h2x": return cmd_h2x(ARGS[1])
     if c == "selftest": return cmd_selftest()
     if c == "plant": return cmd_plant(ARGS[1])
     if c == "blocks": return cmd_blocks(ARGS[1], ARGS[2])
