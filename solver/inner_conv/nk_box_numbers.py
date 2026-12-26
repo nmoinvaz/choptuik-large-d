@@ -3,7 +3,7 @@
 without running the boxes again (#1329, #361).
 
     nk_box_numbers.py box n POLYDIR SAMPLEDIR data/nk_box_numbers<n>.json --raw=nodes<n>.npz [--keep=DIR] [--nodes=0,1] [--code=DIR] [--mutate=rho|te]
-    nk_box_numbers.py check data SAMPLES1 SAMPLES2 SAMPLES3 SAMPLES4 --raw=RAWDIR [--mutate=nearest]
+    nk_box_numbers.py check data SAMPLES1 SAMPLES2 SAMPLES3 SAMPLES4 [--raw=RAWDIR] [--mutate=nearest]
     nk_box_numbers.py extra POLY1 POLY2 POLY3 POLY4 CENTER.json data/nk_box_extra.json [--check [--mutate=down]]
 
 box: every node is nk_box.py's own Box.sample, with the columns of 1 - X'F' left out of nk_point.py's bounds (Matrices without its sweep), so the fields, the
@@ -18,7 +18,7 @@ code reads it.
 --mutate=rho runs another weight and --mutate=te moves the recomputed tail term of tF by 1e-6; both must exit 1.
 Time: nk_fixed.py's norm of a field is kept on the field and its integers are converted with map; the controls show that the bits are the run's.
 check: every number of nk_box_numbers<n>.json that is in a sample is at least the sample's (all are upper bounds); q against the stored n; k, TE and tE against
-the floats that box wrote to RAWDIR/nodes<n>.npz. Exit 1 if one is below. --mutate=nearest rounds the json's numbers to 12 digits to nearest and must exit 1.
+the floats that box wrote to RAWDIR/nodes<n>.npz (left out without --raw). Exit 1 if one is below. --mutate=nearest rounds the json's numbers to 12 digits to nearest and must exit 1.
 extra: the Y parts of the center distances at the shared ends (yDist) and the distance of the D = infinity record's center from box 1's center at e = 0
 (recDist), in ball arithmetic, the upper end rounded up. CENTER.json holds the certified center rounded to float64, so recDist carries 2^-52 |Y| for that.
 --check writes nothing and exits 1 if a stored number is below; --mutate=down rounds the stored ones down to 6 digits and must exit 1.
@@ -274,22 +274,23 @@ def check(data, samples):
     total, below = 0, []
     for n, folder in enumerate(samples, 1):
         d = json.load(open(f"{data}/nk_box_numbers{n}.json"))
-        raw = np.load(f"{OPT['raw']}/nodes{n}.npz")
+        raw = np.load(f"{OPT['raw']}/nodes{n}.npz") if "raw" in OPT else None
         N = BOXES[n]["N"]
-        assert d["N"] == N and [r["i"] for r in d["nodes"]] == list(range(N)) == raw["i"].tolist(), f"box {n}: nodes"
+        assert d["N"] == N and [r["i"] for r in d["nodes"]] == list(range(N)), f"box {n}: nodes"
+        assert raw is None or raw["i"].tolist() == list(range(N)), f"box {n}: nodes of the raw file"
         for r in d["nodes"]:
             i = r["i"]
             v = np.load(f"{folder}/s{N}_{i}.npz")
             m = dict(zip(NAMES, map(float, v["n"])))
             pairs = [(k, r[k], float(v[k])) for k in STORED] + [(f"n.{k}", r["n"][k], m[k]) for k in NAMES]
-            pairs += [("q", r["q"], m["Z1"] * m["W"] / 2 + m["R1"])] + [(k, r[k], float(raw[k][i])) for k in ("k", "TE", "tE")]
+            pairs += [("q", r["q"], m["Z1"] * m["W"] / 2 + m["R1"])] + ([(k, r[k], float(raw[k][i])) for k in ("k", "TE", "tE")] if raw else [])
             if 2 * i == N - 1:
                 pairs += [(f"{key}.B", d[key]["B"], float(v["B"][nk_box.ELL.index(float(d[key]["rho"]))][col])) for col, key in enumerate(("Z", "R"))]
             for name, said, has in pairs:
                 total += 1
                 if Fraction(cut(said)) < Fraction(has): below.append(f"box {n} node {i} {name}: {cut(said)} < {exact(has)}")
     for line in below[:5]: print("below:", line)
-    print(f"{'FAIL' if below else 'PASS'}: {total} numbers, {len(below)} below their source")
+    print(f"{'FAIL' if below else 'PASS'}: {total} numbers, {len(below)} below their source" + ("" if "raw" in OPT else "; k, TE and tE not compared (no --raw)"))
     return 1 if below else 0
 
 
