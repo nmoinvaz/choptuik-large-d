@@ -143,9 +143,9 @@ def walk_delta(sol, dirs):
     """the walk's Delta at any D by the cubic in x through its four nearest states, and the limit for a row off it"""
     best = {}
     for d in dirs.split(","):
-        for p in glob.glob(f"{d}/s{sol}_D*_M25_J*_a*.txt"):
-            D, J = re.search(r"_D([0-9.]+|inf)_M25_J(\d+)_", p).groups(); x = W.x_of(D)
-            if x not in best or int(J) > best[x][0]: best[x] = (int(J), p)          # a walk takes more powers at low D
+        for p in glob.glob(f"{d}/s{sol}_D*_M*_J*_a*.txt"):
+            D, M, J = re.search(r"_D([0-9.]+|inf)_M(\d+)_J(\d+)_", p).groups(); x, cut = W.x_of(D), (int(M), int(J))
+            if x not in best or cut > best[x][0]: best[x] = (cut, p)                # M 25 is coarse at low D: the largest cuts stand
     known = {x: 2 * np.pi / W.load(p)["w"] for x, (_, p) in best.items()}
     if len(known) < 4: sys.exit(f"fewer than four walk states of solution {sol} in {dirs}")
 
