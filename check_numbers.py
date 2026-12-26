@@ -5352,7 +5352,8 @@ def echo_free_formula(swap=False):
     rows = lambda f: list(csv.DictReader(open(os.path.join(data, f))))  # noqa: E731
     c = [float(r["coefficient"]) for r in rows("no_echo_gamma_poly.csv") if r["order"] in ("1", "3")]
     err = {(float(r["D"]), int(r["number"])): r["error_to_g5" if swap else "error_to_g7"] for r in rows("no_echo_formula_D.csv")}
-    q = [("README.md", "g_1=0.9102721693\\,(1+q),\\qquad g_3=0.2899656701 - 2.1603523025\\,q - 0.7949440485\\,q^2 - 0.1651704145\\,q^3 .")]
+    q = [("README.md", s) for s in ("g_1&=0.9102721693\\,(1+q),", "g_3&=0.2899656701 - 2.1603523025\\,q\\\\\n",
+                                     "&\\quad - 0.7949440485\\,q^2 - 0.1651704145\\,q^3 .")]
     out = [(f"coefficient {i} of g_1, g_3", round(v, 10), w, 1e-10, q)
            for i, (v, w) in enumerate(zip(c, (0.9102721693, 0.9102721693, 0.2899656701, -2.1603523025, -0.7949440485, -0.1651704145)))]
     table = {3: ("3×10⁻³", "9×10⁻³", "1×10⁻²"), 4: ("4×10⁻⁴", "1×10⁻³", "2×10⁻³"), 6: ("2×10⁻⁵", "9×10⁻⁵", "2×10⁻⁴"), 8: ("3×10⁻⁶", "1×10⁻⁵", "3×10⁻⁵")}

@@ -58,7 +58,7 @@ it is.
 |---|---|---|
 | The echoing solution exists | for every real D ≥ 200 and at D = ∞, exactly one in an explicit small ball ([proof](proof/A_all.md)) | certified |
 | It has one growing mode | exactly one growing spherical mode for every real D ≥ 772 and at D = ∞ ([proof](proof/A_all_modes_box.md)) | certified |
-| Proposition 1 | no order of the 1/D expansion fixes the period ([proof](LARGE_D.md#proposition-1-the-1n-expansion-never-fixes-the-period)) | proved; checked symbolically |
+| Proposition 1 | no order in 1/D fixes the period ([proof](LARGE_D.md#proposition-1-the-1n-expansion-never-fixes-the-period)) | proved; checked symbolically |
 | Exact inner modes | the growth rates 0 and 1 at D = ∞, from the shifts of phase and time, are exact ([proof](PROOF.md), section 2) | proved |
 | Proposition 5 | at D = ∞ the inner problem, in s = r²/(2(D − 2)), is a nonlinear heat equation, and a shift of r² is an exact mode with λ = 2 ([proof](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact)) | proved; checked symbolically |
 | γ∞ = 1/2 | the critical exponent's limit, from γ = 1/λ | certified that 1/λ tends to 1/2; γ = 1/λ is the standard scaling argument[^2] |
@@ -150,7 +150,7 @@ One rational function of ε = 1/(D − 2) fits Δ and γ at every D ≥ 4 (numer
   [`formula_coefficients.json`](solver/data/formula_coefficients.json).
 - Error in Δ: within each fitted point's precision, and within 5.8×10⁻⁸ of the double-double points from D = 30.2 to
   67.77, which it never saw. That misfit on unseen points is the formula's bar.
-- Error in γ: The rational γ formula is within 1.2×10⁻⁹ of the double-double points for D ≤ 30 and
+- The rational γ formula is within 1.2×10⁻⁹ of the double-double points for D ≤ 30 and
   off by 1.0×10⁻⁷ at D = 61.
 - Ends: at D = 4 it gives Δ = 3.4454524 and γ = 0.3739610. As D → ∞, Δ ≈ 1.6439 + 10.37/n and γ ≈ 1/2 − 0.758/n, with
   n = D − 2.
@@ -306,23 +306,31 @@ rate r, smallest first, number 1 has r² = (D − 2)/(D − 1).
 The drift rates of numbers 1 to 8. From number 3 up one formula gives r in every dimension (numerical evidence). With
 
 ```math
-\frac1{R^2}=\frac1{r^2}-\frac1{D-2},\qquad t=\tfrac12\big(\sqrt{R^2+8}-R\big),\qquad q=1-\frac{r^2}{D-2},
+\begin{aligned}
+\frac1{R^2}&=\frac1{r^2}-\frac1{D-2},\\
+t&=\tfrac12\big(\sqrt{R^2+8}-R\big),\\
+q&=1-\frac{r^2}{D-2},
+\end{aligned}
 ```
 
 solution number j has
 
 ```math
-\frac{4}{t^2}+\frac{t^2}{2}-\frac32\approx 2j+\frac{g_1(q)}{r}+\frac{g_3(q)}{r^3}+\frac{g_5(q)}{r^5}+\frac{g_7(q)}{r^7} ,
+\frac{4}{t^2}+\frac{t^2}{2}-\frac32\approx 2j+\sum_{k=1,3,5,7}\frac{g_k(q)}{r^k} ,
 ```
 
 ```math
-g_1=0.9102721693\,(1+q),\qquad g_3=0.2899656701 - 2.1603523025\,q - 0.7949440485\,q^2 - 0.1651704145\,q^3 .
+\begin{aligned}
+g_1&=0.9102721693\,(1+q),\\
+g_3&=0.2899656701 - 2.1603523025\,q\\
+&\quad - 0.7949440485\,q^2 - 0.1651704145\,q^3 .
+\end{aligned}
 ```
 
 g₅ and g₇ are polynomials of degree 5 and 7 in q ([`no_echo_gamma_poly.csv`](solver/newmath/no_echo_gamma_poly.csv)).
 So 20 numbers serve every solution and every D. The relative error of r:
 
-| solution | D = 4 | D = 12 | D = 102 |
+| Solution | D = 4 | D = 12 | D = 102 |
 |---|---|---|---|
 | 3 | 3×10⁻³ | 9×10⁻³ | 1×10⁻² |
 | 4 | 4×10⁻⁴ | 1×10⁻³ | 2×10⁻³ |
