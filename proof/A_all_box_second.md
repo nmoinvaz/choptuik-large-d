@@ -7,7 +7,8 @@ once, with a program of the reviewer's own: [A_all_box_second_review.md](A_all_b
 section 12. Section 14 carries the program on to e = 9/2500 (D ≥ 2 + 2500/9 = 279.78). It was reviewed once, with a
 program of the reviewer's own: [A_all_box_low_review.md](A_all_box_low_review.md). No wrong bound; two of the 32
 intervals were made again, and the J = 72 intervals were not (the program needs 11.2 GB). Section 15 carries it on to e
-= 21/5000 (D = 240.095) and was reviewed once ([A_all_box_49_review.md](A_all_box_49_review.md)).
+= 21/5000 (D = 240.095) and was reviewed once ([A_all_box_49_review.md](A_all_box_49_review.md)). Section 16 carries it
+on to e = 1/198 (D = 200); it has not been reviewed.
 
 Sections 1 to 12 were worked out, and the verdict printed, without reading section 7 of [A_all.md](A_all.md), its
 programs or their reviews; section 13 compares the two. The equations are those of section 1 there, and the starting
@@ -826,7 +827,13 @@ intervals are in [nk_box_second_wide.csv](../solver/inner_conv/data/nk_box_secon
 **Sizes.** M = 51, ν₁ = 91, ρ = 5/128, ρ′/ρ = 11/10, J_c = 100, L = 151, A_B of degree 7, DF's interpolant of degree
 8, center of degree 10 in e, disc of radius 1/250.
 
-SIZES16
+| e | D | J | J_w | peak memory |
+|---|---|---|---|---|
+| [21/5000, 3329/742500] | 225.04 to 240.095 | 72 | 176 | PEAK0 |
+| [3329/742500, 7079/1485000] | 211.78 to 225.04 | 76 | 182 | 4.7 GB |
+| [7079/1485000, 1/198] | 200 to 211.78 | 80 | 186 | 5.2 GB |
+
+J grows with e to hold the columns beside the block below 1.
 
 **Results.** As in section 14.
 
