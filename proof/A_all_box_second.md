@@ -794,4 +794,40 @@ takes the records of the earlier program by their hash. The earlier file is unch
 low-mode part comes from the first degree the center drops. With degree 7 it is 2.5×10⁻¹³ at half-width 7.1×10⁻⁵, and
 with degree 8 it is 5.5×10⁻¹⁴ at half-width 8.5×10⁻⁵ (`lowdiag.py`, logs in the raw folder).
 
-RESULTS16
+**The degree of the inverse.** The first interval tried on this range, [11237/2475000, 1943/412500] with J = 74 and
+A_B of degree 3, does not close: Z = 1.126 at the block column (22, 1), while the columns beside the block are at
+0.915. On a block of J = 40 the largest column of χ − A_B P DF over 17 points of t is:
+
+| half-width of the interval | A_B of degree 3 | degree 5 | degree 7 |
+|---|---|---|---|
+| 8.5×10⁻⁵ | 7.9×10⁻² | 2.2×10⁻⁶ | 7.9×10⁻⁸ |
+| 1.7×10⁻⁴ | 1.2 | 1.4×10⁻⁴ | 7.9×10⁻⁸ |
+
+(`patest.py` and its log in the raw folder). So the new intervals take `--pa=7`, which only adds terms to A_B; Lemma 3
+holds for any matrix polynomial.
+
+**Run** from `solver/inner_conv`, with `Q` of section 15:
+
+```
+python3 nk_box_second.py centre --amin=21/5000 --bmax=1/198 --JC=100 --cdeg=11 --L=151 --out=centre_hi.json.gz
+W="--cut=3 --L=151 --ratio=11/10 --rdisc=1/250 --pd=8 --kdeg=10 --pa=7 --centre=centre_hi.json.gz --out=box3"
+python3 nk_box_second_wide.py interval 0 $W --J=72 --Jw=176 --group=5
+python3 nk_box_second_wide.py interval 1 $W --J=76 --Jw=182
+python3 nk_box_second_wide.py interval 2 $W --J=80 --Jw=186
+R=$Q,centre_hi.json.gz:box3:3
+python3 nk_box_second_wide.py cover --parts=$R --out=cover
+python3 nk_box_second_table.py --parts=centre_hi.json.gz:box3:3 --start=21/5000 --out=data/nk_box_second_wide.csv --check
+python3 nk_box_second_delta.py --parts=$R
+```
+
+The records, center, logs and controls are in folder `I361-361d200` of choptuik-large-d-raw. The rows of the three
+intervals are in [nk_box_second_wide.csv](../solver/inner_conv/data/nk_box_second_wide.csv).
+
+**Sizes.** M = 51, ν₁ = 91, ρ = 5/128, ρ′/ρ = 11/10, J_c = 100, L = 151, A_B of degree 7, DF's interpolant of degree
+8, center of degree 10 in e, disc of radius 1/250.
+
+SIZES16
+
+**Results.** As in section 14.
+
+RESULTS16B
