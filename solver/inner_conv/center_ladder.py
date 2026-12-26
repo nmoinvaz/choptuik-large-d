@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """center_ladder.py: a mode_second.py center from a state of ladder_newton.cpp (D = infinity, series in v = u/(u + a)), refined in double-double (#361, #1326).
 
-    center_ladder.py STATE.txt OUT.json --rho=1/60 [--J=130] [--Mc=121] [--cut=K] [--Jb=90] [--Mb=49] [--tj=0.7] [--its=20] [--tol=1e-24] [--mutate=sign|jac|omega]
+    center_ladder.py STATE.txt OUT.json --rho=1/60 [--J=130] [--Mc=121] [--cut=K] [--Jb=90] [--Mb=49] [--tj=0.7] [--window=12] [--its=20] [--tol=1e-24] [--mutate=sign|jac|omega]
 
+STATE may also be a center this program wrote (OUT.json, or the OUT.json.part kept after every step), to go on from it.
 STATE: "M J a", omega, then for each power of v the re and im of the harmonics mu = 1, 3, ..., M of Y and then of Z (only Y and omega are used).
 
 1. u = a v/(1 - v), so the coefficient of u^j in v^k is C(j-1, k-1) (-1)^(j-k) a^-j.  The sums are exact: the state's decimals times 2^-192 as integers.  A
@@ -10,10 +11,10 @@ STATE: "M J a", omega, then for each power of v the re and im of the harmonics m
 2. Newton on F = (2j+1+i mu w) Y - c Z(Y, w) for j <= J, odd |mu| <= Mc, with Y_(J+1) = 0.  The state's harmonics above M start at 0.  F is formed in 192-bit fixed
    point (mode_dd.fields); the correction comes from a float64 LU of mode_second.py's block (Jb, Mb) at lambda = 0 (the linearization), bordered with d/dw and the
    phase condition (at the radial scaling --tj, a similarity that
-   lowers its condition number), and outside that block from the diagonal.  The LU is formed again when a step falls by less than 4.  Y is stored as two floats a part.
+   lowers its condition number), and outside that block from the diagonal.  The LU is formed once; Anderson mixing over the last --window steps speeds up its linear convergence.  Y is stored as two floats a part.
 
 Prints the size of every residual.  Exit 0 when the largest |F_(j,mu)| (scaled by rho^j) is below --tol, else 1.
---mutate=sign leaves the alternating sign out of step 1; jac solves with the block of another omega (w + 0.3), which no longer is the linearization; omega keeps
+--mutate=sign leaves the alternating sign out of step 1; jac solves with the block of another omega (w + 0.3), which no longer is the linearization, without mixing; omega keeps
 omega at its value plus 1e-6.  Each must end with exit 1."""
 import json
 import sys
@@ -123,8 +124,8 @@ def floats(C, rho):
     Y = np.zeros((S.JF + 1, 2 * S.MF + 1), complex)
     scale = 2.0 ** -P
     for j in range(min(C.J, S.JF) + 1):
-        for o in range(MF - C.Mc, MF + C.Mc + 1):
-            Y[j, o] = complex(int(C.re[j][o]) * scale, int(C.im[j][o]) * scale)
+        for mu in range(-C.Mc, C.Mc + 1):
+            Y[j, S.MF + mu] = complex(int(C.re[j][MF + mu]) * scale, int(C.im[j][MF + mu]) * scale)
     om = float(C.om) + (0.3 if mutate == "jac" else 0.0)
     S.kw["direct"] = "1"
     return S.fields(float(rho), om, Y)
@@ -156,23 +157,52 @@ def linearization(C, rho, Jb, Mb, tj):
     return sl.lu_factor(M, overwrite_a=True, check_finite=False), d
 
 
+def write(C, path, size, state, cut, Jb, Mb):
+    """the center in mode_second.py's format, each part of a coefficient as two floats; returns omega's decimals"""
+    rows = []
+    for j in range(C.J + 1):
+        for mu in range(-C.Mc, C.Mc + 1, 2):
+            re, im = int(C.re[j][MF + mu]), int(C.im[j][MF + mu])
+            rh, ih = re * 2.0 ** -P, im * 2.0 ** -P
+            if abs(complex(rh, ih)) > 1e-40:
+                rl, il = (re - int(D.fx(rh))) * 2.0 ** -P, (im - int(D.fx(ih))) * 2.0 ** -P
+                rows.append([j, mu, rh, ih, rl, il])
+    om_int = (C.om.numerator * 10 ** 40) // C.om.denominator
+    om_str = f"{om_int // 10 ** 40}.{om_int % 10 ** 40:040d}"
+    json.dump(dict(rho=str(C.rho), D="inf", omega=om_str, Eh=[], Y=rows, residual=size, state=state.replace("\\", "/").split("/")[-1], cut=cut,
+                   block=[Jb, Mb], powers=C.J, harmonics=C.Mc), open(path, "w"))
+    return om_str
+
+
 def main():
     arg = [a for a in sys.argv[1:] if not a.startswith("--")]
     if len(arg) != 2 or "rho" not in kw:
         print(__doc__)
         return 2
     t0 = time.time()
+    global MF
     rho = Fraction(kw["rho"])
     J, Mc = int(kw.get("J", 130)), int(kw.get("Mc", 121))
+    MF = D.MF = min(int(kw.get("Mf", Mc + 30)), D.MF)                                              # the harmonics the field products keep
     Jb, Mb = int(kw.get("Jb", 90)), int(kw.get("Mb", 49))
     tj = float(kw.get("tj", 0.7))
     tol, its = float(kw.get("tol", 1e-24)), int(kw.get("its", 20))
-    M, Jv, a, om, Yv = read_state(arg[0])
-    cut = int(kw.get("cut", Jv))
-    Yv = Yv[:cut + 1]
-    say(f"state {arg[0]}: M {M} J {Jv} a {float(a)!r} omega {float(om)!r}; powers of v kept to {cut}")
-    U, lost = to_u(Yv, a, rho, J)
-    say(f"u-series to power {J} at rho {rho}: the sums of harmonic 1 lose at most {lost:.0f} digits")
+    if arg[0].endswith((".json", ".part")):                                             # go on from a center of this program, or of the same format
+        d = json.load(open(arg[0]))
+        assert Fraction(d["rho"]) == rho
+        om, cut = Fraction(d["omega"]), d.get("cut")
+        U = [[[fmpz(0), fmpz(0)] for _ in range((Mc + 1) // 2)] for _ in range(J + 1)]
+        for r in d["Y"]:
+            if r[0] <= J and 0 < r[1] <= Mc:
+                U[r[0]][r[1] // 2] = [D.fx(r[2]) + D.fx(r[4]), D.fx(r[3]) + D.fx(r[5])]
+        say(f"center {arg[0]}: omega {float(om)!r}, rho {rho}")
+    else:
+        M, Jv, a, om, Yv = read_state(arg[0])
+        cut = int(kw.get("cut", Jv))
+        Yv = Yv[:cut + 1]
+        say(f"state {arg[0]}: M {M} J {Jv} a {float(a)!r} omega {float(om)!r}; powers of v kept to {cut}")
+        U, lost = to_u(Yv, a, rho, J)
+        say(f"u-series to power {J} at rho {rho}: the sums of harmonic 1 lose at most {lost:.0f} digits")
     say("largest |Y_j| rho^j: " + " ".join(f"{j}:{max(abs(complex(int(r), int(i))) for r, i in U[j]) * 2.0 ** -P:.1e}" for j in range(0, J + 1, 10)))
     if mutate == "omega":
         om += Fraction(1, 10 ** 6)
@@ -184,54 +214,51 @@ def main():
     mus = np.arange(1, Mc + 1, 2)
     jj = np.arange(J + 1)[:, None]
     nb = len(range(1, Mb + 1, 2))
+    window = int(kw.get("window", 12))
     lu = None
-    last = float("inf")
     size = float("inf")
+    steps, changes, prev = [], [], None                                              # the steps taken and the changes of the correction
     for it in range(its + 1):
         t = time.time()
         F = residual(C)
         size = float(np.abs(F).max())
         inb = float(np.abs(F[:Jb + 1, :nb]).max())
         say(f"iterate {it}: largest |F| {size:.3e} (inside the block {inb:.1e}), omega {float(C.om)!r}, Y_(0,1) {int(C.re[0][MF + 1]) * 2.0 ** -P!r}  ({time.time() - t:.0f} s)")
-        if size < tol or it == its:
+        if size < tol or it == its or not np.isfinite(size) or size > 1e6:
             break
-        if lu is None or size > last / 4:
-            if lu is not None and it > 1 and size > last:
-                lu = None
+        if lu is None:
             t = time.time()
             lu = linearization(C, rho, Jb, Mb, tj)
             say(f"  linearization on the block ({Jb}, {Mb}) formed and factored in {time.time() - t:.0f} s")
-        last = size
         full = np.concatenate([F[:Jb + 1, :nb][:, ::-1].conj(), F[:Jb + 1, :nb]], axis=1)      # mu = -Mb .. Mb
         lun, d = lu
         sol = d * sl.lu_solve(lun, np.concatenate([-full.ravel(), [0]]) / d, check_finite=False)
         h = sol[:-1].reshape(Jb + 1, 2 * nb)
         h = (h[:, nb:] + h[:, :nb][:, ::-1].conj()) / 2                                           # the real part of the field, mu > 0
-        dw = float(sol[-1].real)
         delta = -F / (2 * jj + 1 + 1j * mus[None, :] * float(C.om))                               # outside the block: the diagonal
         delta[:Jb + 1, :nb] = h
+        f = np.append(delta.ravel(), float(sol[-1].real) if mutate != "omega" else 0.0)           # the correction: the chord step
+        if prev is not None:
+            changes.append(f - prev)
+        steps, changes = steps[-window:], changes[-window:]
+        step = f
+        if changes and mutate != "jac":                                                          # Anderson mixing over the last steps
+            DF, DX = np.array(changes).T, np.array(steps[-len(changes):]).T
+            scale = np.linalg.norm(DF, axis=0)
+            gamma = np.linalg.lstsq(DF / scale, f, rcond=1e-12)[0] / scale
+            step = f - (DX + DF) @ gamma
+        prev = f
+        steps.append(step)
+        delta, dw = step[:-1].reshape(F.shape), float(step[-1].real)
         for j in range(J + 1):
             for i, mu in enumerate(range(1, Mc + 1, 2)):
-                d = delta[j, i]
-                if d != 0:
-                    C.put(j, mu, C.re[j][MF + mu] + D.fx(float(d.real)), C.im[j][MF + mu] + D.fx(float(d.imag)))
-        if mutate != "omega":
-            C.set_omega(C.om + Fraction(dw))
-        if not np.isfinite(size) or size > 1e6:
-            break
+                d_ = delta[j, i]
+                if d_ != 0:
+                    C.put(j, mu, C.re[j][MF + mu] + D.fx(float(d_.real)), C.im[j][MF + mu] + D.fx(float(d_.imag)))
+        C.set_omega(C.om + Fraction(dw))
+        write(C, arg[1] + ".part", size, arg[0], cut, Jb, Mb)
     ok = size < tol
-    rows = []
-    for j in range(J + 1):
-        for mu in range(-Mc, Mc + 1, 2):
-            re, im = int(C.re[j][MF + mu]), int(C.im[j][MF + mu])
-            rh, ih = re * 2.0 ** -P, im * 2.0 ** -P
-            if abs(complex(rh, ih)) > 1e-40:
-                rl, il = (re - int(D.fx(rh))) * 2.0 ** -P, (im - int(D.fx(ih))) * 2.0 ** -P
-                rows.append([j, mu, rh, ih, rl, il])
-    om_int = (C.om.numerator * 10 ** 40) // C.om.denominator
-    om_str = f"{om_int // 10 ** 40}.{om_int % 10 ** 40:040d}"
-    json.dump(dict(rho=str(rho), D="inf", omega=om_str, Eh=[], Y=rows, residual=size, state=arg[0].replace("\\", "/").split("/")[-1], cut=cut,
-                   block=[Jb, Mb], powers=J, harmonics=Mc), open(arg[1], "w"))
+    om_str = write(C, arg[1], size, arg[0], cut, Jb, Mb)
     Delta = 2 * np.pi / float(C.om)
     big = [max(abs(complex(int(C.re[j][MF + mu]), int(C.im[j][MF + mu]))) for mu in range(1, Mc + 1, 2)) * 2.0 ** -P for j in range(J + 1)]
     say(f"Delta {Delta:.15f}  omega {om_str[:36]}  |Y_(0,1)| {abs(int(C.re[0][MF + 1])) * 2.0 ** -P:.15f}")
