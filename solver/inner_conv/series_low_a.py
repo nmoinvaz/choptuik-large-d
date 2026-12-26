@@ -72,8 +72,8 @@ def state_a(path):
 
 
 def close_in_a(path, a):
-    """whether a state keeps at least 150 powers when re-expanded to a"""
-    return powers_kept(state_a(path), a) >= 150
+    """whether a state keeps at least 120 powers when re-expanded to a"""
+    return powers_kept(state_a(path), a) >= 120
 
 
 def predict(known, x, M, J, a):
