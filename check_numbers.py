@@ -429,7 +429,7 @@ def mchange_floor():
 
 @check
 def lowD_limits():
-    """README "Below D = 4", the limit graph's paragraph: our polynomial in sqrt(D - 3) (hp/plot_lowD_values.C_DELTA)
+    """notes/LOWD_FIGURES.md, "Two readings of the limit D → 3", and Eq. (110) in the README: our polynomial in sqrt(D - 3) (hp/plot_lowD_values.C_DELTA)
     against Ecker et al.'s power law and scaling exponent (hp/data/published_lowD_limits.json) at D = 3.04375, 3.02
     and 3.005, and the T105 point's Delta (hp/data/delta_dd_lowD.csv at D = 3.04375, the best M)"""
     import json
@@ -439,7 +439,7 @@ def lowD_limits():
     e, sc, p305 = lim["EEGJ2026_eq110"], lim["EEGJ2026_scaling"], lim["EEGJ2026_D3.05"]
     pw = lambda D: e["a"] * (D - 3) ** e["alpha"]  # noqa: E731
     sl = lambda D: p305["Delta"] / (p305["D"] - 3) ** sc["alpha"] * (D - 3) ** sc["alpha"]  # noqa: E731
-    txt = [("README.md", "| 2.4364 | 2.4265 | 2.3826 |"), ("README.md", "| 3.02 | 2.20 | 2.16 | 1.88 |"), ("README.md", "| 3.005 | 1.96 | 1.75 | 1.24 |")]
+    txt = [("notes/LOWD_FIGURES.md", "| 2.4364 | 2.4265 | 2.3826 |"), ("notes/LOWD_FIGURES.md", "| 3.02 | 2.20 | 2.16 | 1.88 |"), ("notes/LOWD_FIGURES.md", "| 3.005 | 1.96 | 1.75 | 1.24 |")]
     rows = [r.rstrip("\n").split(",") for r in open(os.path.join(ROOT, "hp/data/delta_dd_lowD.csv")) if r[:1].isdigit()]
     t105 = sorted([c for c in rows if float(c[0]) == 3.04375], key=lambda c: int(c[1]))
     out = [("ours at 3.04375", formula(C_DELTA, 3.04375), 2.4364, 1e-4, txt),
@@ -452,10 +452,10 @@ def lowD_limits():
            ("exponent 0.3 at 3.02", sl(3.02), 1.88, 0.01, txt),
            ("exponent 0.3 at 3.005", sl(3.005), 1.24, 0.01, txt),
            ("Eq. (110) as quoted", e["a"], 3.88, 1e-9, [("README.md", "Δ ≈ 3.88 (D − 3)^0.15")]),
-           ("Bland 2007 point, thesis Table 4.4", lim["Bland2007_D3.02"]["Delta"], 2.083, 1e-9, [("README.md", "Δ = 2.083 ± 0.024")])]
+           ("Bland 2007 point, thesis Table 4.4", lim["Bland2007_D3.02"]["Delta"], 2.083, 1e-9, [("notes/LOWD_FIGURES.md", "Δ = 2.083 ± 0.024")])]
     if t105:
         out.append(("T105 Delta at 3.04375 (M %s)" % t105[-1][1], float(t105[-1][2]) + float(t105[-1][3]), 2.436459, 1e-6,
-                    [("README.md", "the T105 leg, M = 384, Δ = 2.436459")]))
+                    [("notes/LOWD_FIGURES.md", "the T105 leg, M = 384, Δ = 2.436459")]))
     return out
 
 
@@ -1138,7 +1138,7 @@ def lowD_37_steps():
 
 @check
 def lowD_tilted(shift=0.0, tilted_L=True):
-    """README "All our values below D = 4" to "The local exponent already separates them": the numbers of the low-D figures
+    """notes/LOWD_FIGURES.md, "The values figure" to "The local exponent": the numbers of the low-D figures
     that the tilted march (#1153) and the M 384 changes moved (hp/lowD_tilted_report.py; hp/data/delta_tilted_lowD.csv), with
     the series comparison of notes/LOWD_FIGURES.md. `python3 check_numbers.py --lowD-tilted [--selftest]` runs it alone.
     shift adds that to the stored Delta at D 3.02 and tilted_L=False draws the local exponent from the double-double table
@@ -1146,7 +1146,7 @@ def lowD_tilted(shift=0.0, tilted_L=True):
     sys.path.insert(0, os.path.join(ROOT, "hp"))
     import lowD_tilted_report as R
     N = {k: v[0] for k, v in R.numbers(shift=shift, tilted_L=tilted_L).items()}
-    F = "README.md"
+    F = "notes/LOWD_FIGURES.md"
     t = lambda *s: [(F, x) for x in s]
     tf = lambda *s: [("notes/LOWD_FIGURES.md", x) for x in s]
     left = tf("All 42 points of the double-double table are filled")
@@ -3842,13 +3842,13 @@ def lam_gauge_table():
     t_ch = [(N, "| 14 | 3.8×10⁻¹³ at D = 237.13 |")]
     t_461 = [(N, "| 9 | 6.0×10⁻²⁰ at D = 223.13 |")]
     t_pin = [(N, "| 161 | 1.6×10⁻¹⁴ |")]
-    return [("lam_g at D 4", float(l4), 0.6138552748, 1e-10, [(N, "rises from 0.6138552748 at"), ("README.md", "Martín-García give[^9], 0.6138552748")]),
+    return [("lam_g at D 4", float(l4), 0.6138552748, 1e-10, [(N, "rises from 0.6138552748 at"), (N, "Martín-García give (arXiv:2507.07636), 0.6138552748")]),
             ("lam_g(4) - 4 pi mu_RT/(2 K_RT)", d4, 2.7e-27, 1e-28,
              [(N, "against 4πμ_RT/(2K_RT) | 2.7×10⁻²⁷ |"), (N, "constants to 2.7×10⁻²⁷")]),
             ("identity D 15", ident[0], 2.5e-23, 1e-24, [(N, "| 2.5×10⁻²³ relative |")]),
             ("identity D 20.04", ident[1], 1.7e-21, 1e-22, [(N, "| 1.7×10⁻²¹ relative |")]),
             ("identity D 40.02", ident[2], 3.8e-16, 1e-17, [(N, "| 3.8×10⁻¹⁶ relative |")]),
-            ("lam_g at the fit's top", float(lfit), 0.97115850, 1e-8, t_fit + [("README.md", "It rises to 0.97115850 at D = 244.64")]),
+            ("lam_g at the fit's top", float(lfit), 0.97115850, 1e-8, t_fit + [(N, "It rises to 0.97115850 at D = 244.64")]),
             ("the fit's top D", float(fit["D"]), 244.64, 0.01, t_fit + [(N, "10.4's fit stops at D = 244.64")]),
             ("n(1 - lam_g) at the fit's top", float(nfit * (1 - lfit)), 6.998004, 1e-6, [(N, "| 6.998004 |")]),
             ("chain states past the fit's top", past, 97, 1, [(N, "so the 97 chain states past it")]),
@@ -4009,7 +4009,7 @@ def full_lam_gauge():
     t_rng = [(N, "give c₀ from 0.99999981663 to 0.999999999914"), (N, "so 1 lies 8.6×10⁻¹¹ above the range")]
     t_con = [(N, "| c₁ | −7.41656 ± 1.6×10⁻⁴ | −7.4165644 ± 4.4×10⁻⁶ |"), (N, "| c₂ | 107.51 ± 0.12 | 107.5086 ± 0.0069 |"),
              (N, "| c₃ | | −1530 ± 5 |"), (N, "\\lambda_g = 1 - \\frac{7.4165644}{n} + \\frac{107.5086}{n^2} - \\frac{1530}{n^3}"),
-             ("README.md", "tends to 1 as 1 − 7.4165644/n + 107.5086/n² − 1530/n³")]
+             (N, "tends to 1 as 1 − 7.4165644/n + 107.5086/n² − 1530/n³")]
     return [("free c0, median", fs[0][0], 0.99999999941, 1e-11, t_c0),
             ("free c0, half-width", (fs[0][2] - fs[0][1]) / 2, 9.2e-8, 1e-9, t_c0 + [(N, "c₀ = 1 to 9.2×10⁻⁸")]),
             ("free c0, lowest", fs[0][1], 0.99999981663, 1e-11, t_rng),
@@ -5249,7 +5249,7 @@ def rt_delta_d4(shift_2K="0"):
 
 @check
 def rt_low_d(shift="0"):
-    """README "Below D = 4 and the limit D -> 3": the first solution's Delta in Reiterer and Trubowitz's variables
+    """README "Below D = 4 and the limit D -> 3" and notes/LOWD_FIGURES.md, "A formula for 3 < D ≤ 4": the first solution's Delta in Reiterer and Trubowitz's variables
     (solver/rt/data/rt_values.csv, the highest M at each D), its minimum (the cubic through the four lowest points from
     D 3.001 up, exact arithmetic), the lowest D of both solutions, and the polynomial's values beside them. shift is added
     to every Delta: --selftest reruns this check with 1e-6 (MUTATIONS) and demands that it fail"""
@@ -5265,8 +5265,8 @@ def rt_low_d(shift="0"):
     p = lambda x: float(sum(one[a] * math.prod((x - b) / (a - b) for b in near if b != a) for a in near))  # noqa: E731
     grid = [near[0] + (near[-1] - near[0]) * Q(i, 400) for i in range(401)]
     turn = min(grid, key=p)
-    text = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
-    row = lambda d, v, w: [("README.md", f"| {d} | {v} | {w} |")]  # noqa: E731
+    text = open(os.path.join(ROOT, "notes/LOWD_FIGURES.md"), encoding="utf-8").read()
+    row = lambda d, v, w: [("notes/LOWD_FIGURES.md", f"| {d} | {v} | {w} |")]  # noqa: E731
     a = [float(x) for x in re.findall(r"[-+]? ?[0-9.]+(?=\\,s|\\ ?,s)|(?<=approx )[0-9.]+", text[text.index("\\Delta \\approx 1.752403"):].split("\n")[0].replace("- ", "-").replace("+ ", ""))]
     poly = lambda d: sum(c * (float(d) - 3) ** (i / 2) for i, c in enumerate(a))  # noqa: E731
     out = [("coefficients of the polynomial read", len(a), 9, 1, [])]

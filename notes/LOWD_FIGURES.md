@@ -209,14 +209,99 @@ Moved verbatim from README.md on 2026-12-21; the README keeps the results and li
 - **Left panel:** Δ at the largest M at each D. A point is filled where the two largest M agree to 10⁻⁸, hollow where
   they do not yet. All 42 points of the double-double table are filled. Of the 103 points of the tilted march, at
   D = 3.00884375–3.043, four are: D = 3.026, 3.028, 3.0425 and 3.043.
-- **Every point at D ≥ 3.04315** lies within 1.9×10⁻⁵ of the √(D − 3) formula of the
-  [README](../README.md#below-d--4-and-the-limit-d--3). The six lowest, at D = 3.04315–3.045, are off by 1.1–1.9×10⁻⁵,
-  and the rest within 8×10⁻⁶. The tilted points below lie under it, by
+- **Every point at D ≥ 3.04315** lies within 1.9×10⁻⁵ of the √(D − 3) formula below
+  ([the formula](#a-formula-for-3--d--4-hplowd_formulapy)). The six lowest, at D = 3.04315–3.045, are off by
+  1.1–1.9×10⁻⁵, and the rest within 8×10⁻⁶. The tilted points below lie under it, by
   2.0×10⁻⁵ at D = 3.043, 4.1×10⁻⁵ at 3.04, 2.5×10⁻⁴ at 3.03 and 1.2×10⁻³ at 3.02, outside the range it was fitted on.
 - **Middle panel:** γ, from the exact growth-mode matrix at the largest M.
 - **Right panel:** how much Δ moves when M is raised. The step from M = 80 to 96 grows a hundredfold from D = 3.7 to
   3.4, while M = 96 → 128 stays at 1–2×10⁻⁹ down to D = 3.4. The tilted march's step from M = 320 to 384 is
   1.0×10⁻¹⁰ at D = 3.043, 4.0×10⁻⁹ at 3.028 and 1.4×10⁻⁸ at 3.024.
+
+### The maximum of Δ near D = 3.76
+
+Three sources give the maximum (*numerical evidence*):
+
+| source | D of the maximum | Δ there |
+|---|---|---|
+| double-double points at D = 3.70–3.80 (M = 80; `cd hp && python3 lowD_max.py`) | 3.755725 | 3.46677169 |
+| the 47-mode f64 points | 3.75570 | 3.466774 |
+| the rational formula, extended outside its range | 3.75558 | 3.466781 |
+
+The double-double maximum's spread over the fits is 10⁻⁶ in D and 6×10⁻⁹ in Δ, and the M = 80 truncation is about 10⁻⁹.
+The f64 value is 2×10⁻⁶ high, the size of those points' bias there.
+
+### A formula for 3 < D ≤ 4 (`hp/lowD_formula.py`)
+
+It is fitted to the published values of Ecker, Ecker, Grumiller & Jechtl (SciPost Phys. 20, 176 (2026),
+arXiv:2602.10185) for 3.046 ≤ D ≤ 4, which are not included here. They are read from a shallow clone of their
+repository beside the checkout (0.5 GB):
+`git clone --depth 1 https://github.com/EckerChristian/CriticalSpacetimeCrystal ../ecc`, then
+`python3 hp/lowD_formula.py ../ecc`. The variable that works is s = √(D − 3):
+
+```math
+\Delta \approx 1.752403 + 2.486429\,s + 8.257623\,s^2 - 29.245836\,s^3 + 44.944706\,s^4 - 45.106964\,s^5 + 30.660868\,s^6 - 12.653060\,s^7 + 2.349289\,s^8 ,
+```
+
+```math
+\gamma \approx 0.081437 + 0.285158\,s + 0.634589\,s^2 - 1.439299\,s^3 + 1.261792\,s^4 - 0.547493\,s^5 + 0.097777\,s^6 .
+```
+
+- Fit: it fits those points to 8×10⁻⁶ (Δ) and 10⁻⁶ (γ).
+- Held-out check: it matches our own double-double values at D = 3.15–4 (Δ; γ at 3.7–4), which the fit never saw,
+  to 8×10⁻⁶ (Δ) and 10⁻⁷ (γ).
+- Alternatives: on points held out of the fit, a polynomial in D, a form with ln(D − 3), or a single power of
+  (D − 3) times a polynomial, with as many terms, misses by 10 to several hundred times more.
+- What it is not: a law. It is an interpolation, and the value at D = 3 is not determined (Δ from 1.72 to 1.80 and
+  γ from 0.07 to 0.44 as the degree changes). So it says nothing about Ecker et al.'s conjecture that Δ and γ go to 0 as
+  D → 3.
+
+Lower D is solved in Reiterer and Trubowitz's variables (Commun. Math. Phys. 368, 143 (2019), arXiv:1203.3766), and the
+polynomial misses those points (*numerical evidence*; [`solver/rt/data/rt_values.csv`](../solver/rt/data/rt_values.csv),
+[LOW_D_LIMIT.md](LOW_D_LIMIT.md)):
+
+| D | Δ | our polynomial |
+|---|---|---|
+| 3.02 | 2.2033045 | 2.2021 |
+| 3.01 | 2.0645944 | 2.0584 |
+| 3.001 | 1.9174244 | 1.8384 |
+| 3.0000097 | 2.1856968 | 1.7602 |
+| 3.0000056 | 2.9658175 | 1.7583 |
+
+### Two readings of the limit D → 3 (`hp/lowD_limits.svg`)
+
+![The limit D -> 3: our finite intercept against Ecker et al.'s power law, with their D = 3.05 value, Bland's cited D = 3.02 point and the T100 point, full range and the zoom below D = 3.0625](../hp/lowD_limits.svg)
+
+The two readings of D → 3 from D > 3.02 (`hp/plot_lowD_limits.py`; their side from
+`hp/data/published_lowD_limits.json`). Ecker et al. fit their own values to a power law, Δ ≈ 3.88 (D − 3)^0.15, with
+0.15 read as a lower bound, and a scaling argument of theirs gives an exponent near 0.3. Both send Δ to 0 as D → 3⁺.
+Our polynomial in √(D − 3) keeps a finite Δ(3). Where they part:
+
+| D | our polynomial | their power law | exponent 0.3 |
+|---|---|---|---|
+| 3.04375 (the T105 leg, M = 384, Δ = 2.436459) | 2.4364 | 2.4265 | 2.3826 |
+| 3.02 | 2.20 | 2.16 | 1.88 |
+| 3.005 | 1.96 | 1.75 | 1.24 |
+
+The tilted chart's point at 3.02 is Δ = 2.2033 (M = 320). It lies 0.046 (2.1%) above their power law
+and 0.32 (17%) above the exponent 0.3. Bland's thesis (2007) has one evolution below the sonic closing: at D = 3.02,
+Δ = 2.083 ± 0.024 and γ = 0.1379 ± 0.0042 (Table 4.4). It lies 0.12 below our Δ(3.02), 5.0 of his error bars, and
+above the closing his values agree with ours within 1.7 of his error bars
+([notes/LOW_D_BELOW.md](LOW_D_BELOW.md)).
+
+### The local exponent (`hp/lowD_logslope.svg`)
+
+![The local exponent (D - 3) Delta'/Delta below D = 3.3: our points rise to 0.163 near D = 3.1 and fall to 0.072 at 3.0089, while a power law would hold it constant](../hp/lowD_logslope.svg)
+
+The local exponent already separates them (`hp/plot_lowD_logslope.py`, its table from `hp/lowD_logslope.py`). A
+power law Δ = c (D − 3)^α holds the local exponent (D − 3)Δ′/Δ at α for every D. Ours is not constant:
+
+- it rises to 0.163 near D = 3.1 and falls to 0.072 at D = 3.008859375. It lies below the 0.15 that Ecker et al. read as
+  a lower bound at every point from D = 3.049 down;
+- the √(D − 3) formula follows it to 6.8×10⁻³ and sends it to 0, as about 0.71 √(D − 3);
+- a power-law limit of 0.15 or more needs it to turn back up. It does not: it keeps falling to D = 3.008859375, and the
+  measured 0.1442 at D = 3.04275 and 0.1410 at 3.0394 are within 2×10⁻⁴ of the formula's 0.1443 and 0.1412. Below the
+  minimum near D = 3.0011 it is negative.
 
 ## 3. README sentences that no longer hold
 

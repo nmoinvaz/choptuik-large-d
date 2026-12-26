@@ -169,8 +169,18 @@ Moved verbatim from README.md on 2026-12-21; the README keeps the results and li
 
 **One formula for every D, and its integral form.** A single expression fits the computed points from D = 3.031 to 5×10⁴
 and matches the six solves down to D = 3.02 that it was not fitted on. It is a Chebyshev series in a variable ζ that
-maps the plane cut along [−16.2, 3] onto a disc, and equivalently a Cauchy integral over that cut, written out in the
-[README](../README.md#the-formula).
+maps the plane cut along [−16.2, 3] onto a disc, and equivalently a Cauchy integral over that cut:
+
+```math
+\Delta(D) \;=\; \sum_{k=0}^{56} c_k\,T_k(2\zeta - 1) \;=\; \Delta_\infty + \frac{1}{\pi}\int_{-16.2}^{3}\frac{\rho(D')\,dD'}{D' - D}
+```
+
+```math
+\zeta = u - \sqrt{u^2 - 1}, \qquad u = \frac{D + 6.6}{9.6}, \qquad \rho(D') = \mathrm{Im}\,\Delta(D' + i0)
+```
+
+Series in a variable that maps a cut plane onto a disc were used by Ciulli and Fischer (Nucl. Phys. 24, 465 (1961)) and
+by Frazer (Phys. Rev. 123, 2180 (1961)).
 
 - **Coefficients.** Its 57 coefficients are in
   [`hp/data/formula_cut_refit_ns-18.2_K56_allrows.json`](../hp/data/formula_cut_refit_ns-18.2_K56_allrows.json), fitted

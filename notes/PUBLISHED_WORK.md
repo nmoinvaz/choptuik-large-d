@@ -5,8 +5,8 @@ table of the comparisons and links here. The comparison with Ecker, Ecker & Grum
 condition is in [LARGE_D.md](../LARGE_D.md#relation-to-ecker-ecker--grumiller). Every published value is set against
 ours in [`hp/data/delta_published_compare.csv`](../hp/data/delta_published_compare.csv).
 
-This comes from a literature search (October 2026). The references are in the README's [Further
-references](../README.md#further-references) and footnotes.
+This comes from a literature search (October 2026). The references are in
+[Further references](#further-references) and in the README's footnotes.
 
 - **D = 4.** The published values are Δ = 3.445452402(3) (Martín-García & Gundlach, PRD 68, 024011 (2003); see also
   Gundlach, PRD 55, 695 (1997)) and γ = 0.373961 ± 10⁻⁶ (Ecker, Ecker, Grumiller & Jechtl 2026, who also give Δ =
@@ -67,4 +67,17 @@ references](../README.md#further-references) and footnotes.
   - The inner equations are, up to a change of variables, Rozali and Way's leading-order large-D system (2018), whose
     heat-equation character they noted. Proposition 5 is the discretely self-similar counterpart of their estimate γ =
     1/2.
-  - Ecker, Ecker & Grumiller's next-to-leading-order condition is discussed next.
+  - Ecker, Ecker & Grumiller's next-to-leading-order condition is discussed in
+    [LARGE_D.md](../LARGE_D.md#relation-to-ecker-ecker--grumiller).
+
+## Further references
+
+Cited in the README or the notes without a footnote there:
+
+- B. Kol, *Choptuik scaling and the merger transition*, JHEP 10 (2006) 017,
+  [hep-th/0502033](https://arxiv.org/abs/hep-th/0502033).
+- S.-H. Lai and W.-Y. Wen, *Polyakov backreaction in large D discretely self-similar collapse*,
+  [arXiv:2610.04960](https://arxiv.org/abs/2610.04960).
+- R. Emparan and C. P. Herzog, *The large D limit of Einstein's equations*, RMP 92, 045005 (2020),
+  [arXiv:2003.11394](https://arxiv.org/abs/2003.11394).
+- NIST Digital Library of Mathematical Functions, §2.11 and §13.7 ([dlmf.nist.gov](https://dlmf.nist.gov)).

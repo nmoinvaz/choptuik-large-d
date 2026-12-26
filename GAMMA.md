@@ -39,6 +39,12 @@ large-D values of 1.2 give λ∞ = 2 to about 10⁻²³, and
 \lambda = 2 + \frac{3.0324521676}{n} - \frac{34.381300}{n^2} + \frac{525.829}{n^3} - \dots, \qquad \gamma = \frac12 - \frac{0.7581130419}{n} + \dots
 ```
 
+![Why the critical exponent tends to 1/2: lambda = 1/gamma against 1/(D-2) for 67 double-double points with the fit carried to lambda = 2 at D = infinity, and free fits of lambda_inf - 2 falling with the number of powers](solver/gamma.svg)
+
+**The limit read from the 67 points** (`solver/plot_gamma.py`). Left: λ = 1/γ against 1/n, with a fit that fixes λ∞ = 2,
+carried to D = ∞, where λ = 2 is exact (section 4). The dashed line is the leading term 2 + 3.03/n. Right: with λ∞ left
+free, the fitted λ∞ − 2 falls about 3.5-fold with each added power of 1/n, toward 0, for three fit ranges.
+
 ### 1.1 One series for every D, on Δ's cut (#1207)
 
 The README's series for Δ, a Chebyshev series in a variable ζ that maps the plane cut along a segment ending at D = 3

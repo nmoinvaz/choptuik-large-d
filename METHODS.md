@@ -33,7 +33,7 @@ number types, and why their precision has to grow with D.
   ([Below D = 4](README.md#below-d--4-and-the-limit-d--3)).
 - **The continuation in D** runs with a quad-double corrector from D 74 to 214.5. There the quad-double floor rises
   above 10⁻²⁸, and an octo-double corrector carries it to 259.899, below the fold of the discrete system at D* = 259.90.
-- **Full solves** of the whole system at one D each run from D = 74 to 5×10⁴ ([Values](README.md#values)), and replace
+- **Full solves** of the whole system at one D each run from D = 74 to 10⁵ ([Values](README.md#values)), and replace
   the continuation's rows except 31 at D = 166 to 215.13.
 - **The error panel** shows each row's err: a change of resolution, a fit spread, a gap between pins or starts, or the
   weak pivot near the fold. Each is an estimate, not a bound, and the weak pivot's rises to 1.5 at the fold. The full
@@ -68,9 +68,74 @@ Details of the points are in [Values](README.md#values) and [notes/SOLVER_HP.md]
 `cd solver/data && python3 ../plot_delta.py --raw ../../../choptuik-large-d-raw`. The pinned runs are in the
 [raw data](REPRODUCE.md#raw-data).
 
+## The values and where they come from
+
+Δ and γ from D = 4 to 1000, and at D = ∞. The full solves from D = 100 to 10⁵ are in the README
+([Values](README.md#values)).
+
+| D | Δ | γ |
+|---|---|---|
+| 4 | 3.445452402 | 0.37396072 |
+| 5 | 3.2217019446 | 0.413126936 |
+| 6 | 3.009483220493 | 0.430079481 |
+| 7 | 2.84275320647 | 0.439991242 |
+| 8 | 2.71179005444440 | 0.446716389 |
+| 10 | 2.521078919562 | 0.4555879375 |
+| 12 | 2.389188553641 | 0.4614055891 |
+| 15 | 2.253098407194 | 0.4673655689 |
+| 20 | 2.112080154580 | 0.4737106 |
+| 30 | 1.964957899258 | 0.48079268 |
+| 40 | 1.888568197910 | 0.484776464 |
+| 50 | 1.841659503007 | 0.487364941 |
+| 60 | 1.809889459975 | 0.4891910657 |
+| 70 | 1.78693476494 | 0.490552 |
+| 100 | 1.7450264844 | 0.493134 |
+| 1000 | 1.654240854146 | 0.499250 |
+| ∞ | 1.6438937454 ± 0.0000000030 | 1/2 (free fits: to about 3×10⁻²⁴) |
+| ∞, full solves | 1.643893745125357513722869 ± 5.9×10⁻²⁴ | |
+
+Where these values come from, and what their errors are:
+
+- Δ for D = 10–60 is double-double, interpolated to 10⁻¹⁴ from the double-double rows of `hp/data/delta_all.csv` where
+  D is not itself a computed point.
+- Δ and γ for D = 5–8 are double-double, from the run T79 (M = 48, 22 points from D = 8.25 down to 4 in steps of
+  0.25, records `hp/data/lowD_dd_t79.jsonl` and `hp/data/lowD_gamma_t79.jsonl`). The
+  change from M = 48 to 64 is 8.7×10⁻¹² at D = 5, 3×10⁻¹⁴ at 6 and 10⁻²⁰ at 8. The values at D = 5–7 are now
+  M = 96 values, 5.2×10⁻¹⁴ or less from M = 64's. γ is quoted to 10⁻⁹, its M = 48 value.
+- D = 4 is from the low-D double-double runs (M = 192, [notes/LOW_D.md](notes/LOW_D.md)).
+- γ for D = 10–60 is double-double, a computed point at D = 10, 12 and 15 and interpolated elsewhere, given to the
+  digits the interpolation supports.
+- γ(70), γ(100) and γ(1000) extrapolate the double-double λ = 1/γ with λ∞ = 2 fixed, to within 1.3×10⁻⁶ over fit
+  choices (`cd hp && python3 values_table.py`).
+- Δ(70) and Δ(100) are extrapolations that every model fitting the double-double points agrees on, to 10⁻¹¹ and
+  2×10⁻⁸, the half-integer series included.
+- Δ(1000) is a full solve (kind direct). γ(1000) and D = ∞ assume analyticity in 1/D. The half-integer
+  series differ there by 3×10⁻⁶ and more. The second ∞ row is the full solves' limit
+  ([The limit D → ∞](README.md#the-limit-d--)).
+- Δ for D = 250–400 is the 1/n series fitted to the rows up to D = 245.64 (track C,
+  `hp/track_c.py real`): 1.684955205947
+  ± 8.70×10⁻¹¹ at D = 250, 1.678171015413 ± 1.45×10⁻¹⁰ at 300 and 1.669658064102 ± 2.86×10⁻¹⁰ at 400. Its limit,
+  1.6438937452 ± 2.66×10⁻⁹, lies inside the Δ∞ above. Each bar is a spread over fit choices, calibrated on planted
+  functions. It is not a bound, and it is conditional on Δ being analytic in 1/n below D = 245, up to exponentially
+  small terms ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md), "Track C"). The full solves at D = 250, 300 and 400 lie
+  inside these bars, and the full solves' Δ∞ inside the limit's.
+
 ## The kinds of rows in `hp/data/delta_all.csv`
 
 Moved verbatim from README.md on 2026-12-21; the README keeps the results and links here.
+
+The file holds Δ from D = 3.04315 to 10⁵, one row per D. Each row has Δ in up to four parts (their sum is the value),
+the kind of computation, an error estimate and what that estimate is, a published value at that D where one exists (with
+our Δ minus it), and the source run and state in the [raw data](REPRODUCE.md#raw-data).
+
+Three other files go with it:
+
+- [`hp/data/delta_tilted_lowD.csv`](hp/data/delta_tilted_lowD.csv): the tilted-chart rows below D = 3.04315.
+- [`hp/data/delta_published_compare.csv`](hp/data/delta_published_compare.csv): every published value against ours,
+  including Ecker, Ecker and Grumiller's table to D = 200 (arXiv:2611.07007).
+- [`matter/published_compare.csv`](matter/published_compare.csv): the same for the other matter models
+  ([other matter](LARGE_D.md#other-matter-at-large-d)). The published values are in
+  [`matter/published_values.csv`](matter/published_values.csv), each with a link to its paper.
 
 The kinds of computation are:
 
@@ -89,7 +154,7 @@ The kinds of computation are:
   `hp/data/delta_replaced.csv`. From D = 74 to 215 full solves (next bullet)
   replace all of its rows; at D = 166, 167, 170–172 and 176 the full solve is at M 64, since the one at M 48 missed its
   error target.
-- full solves of the whole system at one D each (kind direct), from D = 74 to 5×10⁴, in quad- and octo-double, with
+- full solves of the whole system at one D each (kind direct), from D = 74 to 10⁵, in quad- and octo-double, with
   the metric function set by the momentum constraint as in Gundlach's construction (PRD 55, 695 (1997); form S).
   Their error column is an error sum, a first-order estimate up to the released harmonics and an extrapolated tail
   past them, no bound (err_kind "ladder err_sum"), 4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves of the fit below,

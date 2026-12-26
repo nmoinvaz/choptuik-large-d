@@ -100,6 +100,32 @@ without the factor, on its way to the extrapolated 2.72. Within one wave each od
 smaller than the one before: from harmonic 1 to 3 by 10.5 at D 38 and 16.3 at D 245.64. Above D 73 harmonics 5–13
 are held on a fit ([ALGORITHM.md](ALGORITHM.md), section 3), so there only harmonics 1 and 3 are solved values.
 
+### The shape of the echo
+
+The scalar field at the centre, p(τ, x) ≈ p1(τ) x, over one period, for seven converged states (`hp/plot_echo.py`, its
+table in `hp/data/echo_shapes.csv`). The graph is in the [README](README.md#the-echo). Each curve is divided by its peak
+value and aligned at its peak, and the dashed line is a pure first harmonic, sin(2πτ/Δ).
+
+| D | field's power in the first harmonic | the shape |
+|---|---|---|
+| 45 – 73.27 | 99.2% to 99.4% | on the harmonic to within 0.14 of the peak: one oscillation of shrinking period |
+| 16.76 | 98% | skewed |
+| 8 | 94% | skewed |
+| 4 | 76% | sharpened, a deviation of 1.60 |
+| 3.044 | 37% | a narrow pulse on a flat floor, with a centre amplitude of 674 against 0.32 at D = 73.27 |
+
+So the echo's structure sits at the low-D end. That is why D → 3 needs hundreds of τ modes (M = 384 at 3.044), where
+M = 32 serves D = 73.
+
+![e^Δ, the fine-tuning per echo and the strength of the field and its gravity, from D = 4 to D = infinity](solver/physics.svg)
+
+**The factor per echo, the tuning it costs and the strength of the field and its gravity** (`solver/plot_physics.py`).
+The field and its gravity weaken as D grows. The centre slope of the field falls like $`2.72/\sqrt n`$, and the
+departure of spacetime from flat at the centre like 3.65/n (double-double solutions, D = 20–60). At D = ∞ the echo is a
+free wave on flat space, which on its own cannot echo
+([Proposition 2](#proposition-2-the-leading-order-problem-solved-exactly)). The selection of Δ is gravity's doing even
+there.
+
 ## Proposition 1: the 1/n expansion never fixes the period
 
 Write $`p = \varepsilon^{1/2} P`$, $`m = \varepsilon^{1/2} M`$, S = P + M, $`\Delta_P = P - M`$, and expand
@@ -1082,6 +1108,14 @@ symmetry is broken, stay well below it as far as they have been computed (D ≤ 
 under ℓ = 1's, more so at the smaller coupling. The σ-model's self-similar branch rises past 1/2 and ends at a fold at
 D = 8.544. Hollow marks (σ-model, D ≥ 10) are preliminary.
 
+**The free complex scalar.** Its critical solution is the real DSS, not the CSS. The real DSS is critical at every
+D checked, 4 to 67: its imaginary sector, a free test field on the DSS metric, has no growing mode, as Gundlach found
+at D = 4[^3]. Hirschmann and Eardley's CSS keeps a second, oscillatory pair of unstable modes[^24] at every D checked
+up to 80, and at D = ∞, where it is λ = 0.537 ± 7.932i. In their κ-model the CSS can be critical only above a coupling
+κ_c(D) where that pair turns stable[^26]: κ_c = 0.0757 at D = 4, 0.110 at D = 40 and 0.114 at D = ∞
+([matter/COMPLEX_CRITICAL.md](matter/COMPLEX_CRITICAL.md), [matter/CSS_STABILITY.md](matter/CSS_STABILITY.md),
+[`matter/css_critical.csv`](matter/css_critical.csv)).
+
 <details>
 <summary>The four models in detail (the model notes in matter/ hold the full record)</summary>
 
@@ -1167,3 +1201,5 @@ near-null band in the Jacobian and an unexplained drift of the gauge mode's root
     [dlmf.nist.gov/15.8](https://dlmf.nist.gov/15.8).
 [^14]: R. B. Dingle, *Asymptotic Expansions: Their Derivation and Interpretation*, Academic Press (1973); S. J. Chapman,
     J. R. King and K. L. Adams, Proc. R. Soc. Lond. A 454, 2733 (1998).
+[^24]: E. W. Hirschmann and D. M. Eardley, PRD 52, 5850 (1995), [gr-qc/9506078](https://arxiv.org/abs/gr-qc/9506078).
+[^26]: E. W. Hirschmann and D. M. Eardley, PRD 56, 4696 (1997), [gr-qc/9511052](https://arxiv.org/abs/gr-qc/9511052).
