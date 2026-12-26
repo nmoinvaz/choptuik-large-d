@@ -28,7 +28,7 @@ Python needs numpy and scipy.
 
 ## 2. Six series states
 
-Take six solved series states between D 10 and D 16, about 1 apart, from the lowest D you have (solution 3: 9.4, 10,
+Take six solved series states about 1 apart or closer, from the lowest D you can reach (solution 3: 9.4, 10,
 10.7, 11.4, 12, 12.5263; solution 4: 11, 12, 13, 14, 15, 16). M 41 or more, at the J where the J step is below 1e-7. If
 your solution has not come below D 14, walk the series there first, with the double-double build.
 
@@ -70,10 +70,16 @@ rtshoot newton PRE NEW --kc=120 --ks=240 --weak=170 --iter=5 --noise=1e-12,1e-16
 ```
 
 The nodes are 0.07, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9. With 0.8 as the last one the solve at D 9.1 diverged at the
-light cone. Solution 4's first step, D 10.5 from seeds at D 11 to 16, ended with exit 0, 6.9e-6 above the series points'
-polynomial, and its own error said 2e-6: above about D 10 the weakest direction is at double-double's edge. Settings
-that failed: `--noise` ending at 1e-16 (Δ off by 1.5e-6 at D 9.1, with exit 0), and at D 7.3 on 48 points the stage
-1e-22 without `--accept` (it drifts off).
+light cone. Settings that failed: `--noise` ending at 1e-16 (Δ off by 1.5e-6 at D 9.1, with exit 0), and at D 7.3 on 48
+points the stage 1e-22 without `--accept` (it drifts off). Plain Newton is refused at D 6.7 from the same start (|F|
+1.4e-5).
+
+**A higher solution needs lower seeds.** Solution 4 from seeds at D 11 to 16 went wrong at once. At D 10.5 it ended with
+exit 0, 6.6e-6 above the series points' polynomial, and its own error said 2e-6. At D 10, where the series has
+4.588931518657, it gave 4.588970652 on 48 points and 4.588972300 on 64 points with one stage more (1e-25), both with
+exit
+1. The printed smallest singular value was 1.5e-22 to 2e-20 there, against 5e-19 to 1e-14 for solution 3 at D 8.8 to
+   7.6.
 
 ## 5. When a point counts
 
