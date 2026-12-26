@@ -2,12 +2,13 @@
 """series_low.py: solutions of D = infinity followed to low D with the center series, ladder_newton_n.cpp (#1326).
 
     series_low.py walk OUT SOL D... --seed=DIR      solve at each D in turn (D as written is the D solved, at most six digits)
+    series_low.py raise OUT SOL D...                8 more harmonics at a walked point; its J step stays the one measured with the old M
     series_low.py table OUT... --write=CSV          the points that count, from each OUT/walk.jsonl; exit 1 if a check fails
         [--main=CSV] [--mutate=jump|main|step|state]
 
 At each D three solves: (M 33, J), (M 41, J) and (M 41, J + 40), at a = --a (0.08), the last two started from the one before.  J starts at --J (170) and goes up by 40 when the last J step is
 above --aim (1e-8).  A J step of 1e-6 or more does the point again at J + 40, up to --Jmax (330); --Jmin raises the J a restarted walk
-carries over.  --M (33) sets the lower harmonic number of the three solves; the other two have 8 more, and the value is theirs.  The first solve starts from the polynomial in x = 1/(D - 2) through the (33, J) states of the four nearest points; the first points
+carries over.  --M (33) sets the lower harmonic number of the three solves; the other two have 8 more, and the value is theirs.  --par runs the three at once, each from the prediction (OUT/threads is then each one's).  The first solve starts from the polynomial in x = 1/(D - 2) through the (33, J) states of the four nearest points; the first points
 start from the states in --seed
 (s<SOL>_D<D>_M<M>_*.txt, at any M, J and a).  A point is not taken when its omega or first coefficient miss the prediction by more than 0.4%, or a solve fails;
 the step in x is then halved.  OUT/threads, if present, gives the solver's threads at each solve.
@@ -33,6 +34,7 @@ import re
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 
 import numpy as np
@@ -92,7 +94,7 @@ def solve(out, sol, D, M, J, a, guess):
     return dst, rec
 
 
-def walk(out, sol, Ds, seed, a, J, aim, Jmin=0, Jmax=330, M=33):
+def walk(out, sol, Ds, seed, a, J, aim, Jmin=0, Jmax=330, M=33, par=False):
     os.makedirs(f"{out}/states", exist_ok=True)
     log = f"{out}/walk.jsonl"
     hist = {0: []}                                                     # the states solved at (33, J): [(x, state path)]
@@ -114,7 +116,15 @@ def walk(out, sol, Ds, seed, a, J, aim, Jmin=0, Jmax=330, M=33):
         x = x_of(D)
         if any(r["D"] == D for r in done): continue
         states, recs = [], []
-        for n, (Mn, Jn) in enumerate(((M, J), (M + 8, J), (M + 8, J + 40))):
+        triple = ((M, J), (M + 8, J), (M + 8, J + 40))
+        if par and len(hist[0]) >= 3:                                  # the three solves side by side, each from the prediction
+            guesses = [predict(hist[0], x, Mn, Jn, a) for Mn, Jn in triple]
+            guess0 = guesses[0]
+            todo3 = [(k, g) for k, g in zip(triple, guesses) if (D, *k) not in solved]
+            with ThreadPoolExecutor(3) as pool:
+                for (k, _), (path, rec) in zip(todo3, pool.map(lambda v: solve(out, sol, D, v[0][0], v[0][1], a, v[1]), todo3)):
+                    if path is not None: solved[D, *k] = (path, rec)
+        for n, (Mn, Jn) in enumerate(triple):
             if n: guess = load(states[-1], Mn, Jn, a)                        # the state just solved is far closer than any prediction
             elif len(hist[0]) >= 3: guess = guess0 = predict(hist[0], x, Mn, Jn, a)
             else: guess = guess0 = predict(hist[0] + [s for s in seeds if all(abs(s[0] - o[0]) > 1e-9 for o in hist[0])], x, Mn, Jn, a)
@@ -154,6 +164,24 @@ def walk(out, sol, Ds, seed, a, J, aim, Jmin=0, Jmax=330, M=33):
         hist[0].append((x, states[0]))
         done.append(rec)
         J = J + 40 if abs(Js) > aim else J
+
+
+def raise_M(out, sol, Ds):
+    """8 more harmonics at a recorded point's last J: the new value takes the point's place, the M step is from the old one"""
+    log = f"{out}/walk.jsonl"
+    for D in Ds:
+        with open(log) as f: recs = [json.loads(line) for line in f]
+        i = max(i for i, r in enumerate(recs) if (r["solution"], r["D"]) == (sol, D))
+        r = recs[i]
+        M, J, a = r["M"] + 8, r["J"], r["a"]
+        path, rec = solve(out, sol, D, M, J, a, load(f"{out}/states/{r['states'][2]}", M, J, a))
+        if path is None: print(f"solution {sol} D {D}: no solve at M {M}, exit {rec['exit']}"); return 1
+        d, Ms = rec["Delta"], rec["Delta"] - r["solves"][2]["Delta"]
+        recs[i] = dict(r, Delta=f"{d:.12f}", M_step=Ms, M=M, states=[r["states"][0], r["states"][2], os.path.basename(path)], solves=[r["solves"][0], r["solves"][2], rec],
+                       utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()))
+        with open(log + ".tmp", "w") as f: f.writelines(json.dumps(v) + "\n" for v in recs)
+        os.replace(log + ".tmp", log)
+        print(f"solution {sol} D {D}: Delta {d:.12f}  M {M} step {Ms:+.1e}  J {J}  {rec['steps']} steps  {rec['seconds']:.0f} s", flush=True)
 
 
 def constraint(rec, mutate):
@@ -222,7 +250,9 @@ if __name__ == "__main__":
     if args[0] == "walk":
         out = os.path.abspath(args[1])
         walk(out, int(args[2]), args[3:], kw["seed"], float(kw.get("a", 0.08)), int(kw.get("J", 170)), float(kw.get("aim", 1e-8)),
-             int(kw.get("Jmin", 0)), int(kw.get("Jmax", 330)), int(kw.get("M", 33)))
+             int(kw.get("Jmin", 0)), int(kw.get("Jmax", 330)), int(kw.get("M", 33)), "par" in kw)
+    elif args[0] == "raise":
+        sys.exit(raise_M(os.path.abspath(args[1]), int(args[2]), args[3:]))
     elif args[0] == "table":
         sys.exit(1 if table(args[1:], kw.get("write"), kw.get("main"), kw.get("mutate")) else 0)
     else:
