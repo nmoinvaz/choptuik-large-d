@@ -7,7 +7,7 @@ import DSS.StripStep2
 #1329 leanstrip: mutated statements of `DSS/StripStep2.lean`, `DSS/StripStep2b.lean`, `DSS/StripCone.lean` (proof/FORMAL.md rows 79 to 81).
 This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail_leanstrip_4.lean     -- exit 1, with 46 errors
+    lake env lean review/MustFail_leanstrip_4.lean     -- exit 1, with 52 errors
 
 Each `wrong_x`, declared in the namespace of the library's `x`, is its statement changed so that it is false or
 unprovable (a changed constant, a dropped hypothesis), or, for a helper lemma, its conclusion with a false conjunct
@@ -144,6 +144,16 @@ theorem wrong_step2_ode (W : Set ℂ) (hW : ∀ ω ∈ W, ∀ t : ℝ, 0 ≤ t �
       HasDerivAt (extW W e) (extW W e ω + bfun (a1 ω) (a2 ω) (a3 ω) (extW W e ω)) ω) ∧ (0 : ℕ) = 1 := by
   apply step2_ode <;> assumption
 
+theorem wrong_ode_to_integral (W : Set ℂ) (hW : ∀ ω ∈ W, ∀ t : ℝ, 0 ≤ t → ω + (t : ℂ) ∈ W) (a1 a2 a3 : ℂ → ℂ)
+    (h1 : ContinuousOn a1 W) (h2 : ContinuousOn a2 W) (h3 : ContinuousOn a3 W)
+    (hb1 : ∀ ω ∈ W, ‖a1 ω‖ ≤ 1 / 32) (hb2 : ∀ ω ∈ W, ‖a2 ω‖ ≤ 1 / 32) (hb3 : ∀ ω ∈ W, ‖a3 ω‖ ≤ 1 / 32)
+    (e' : ℂ → ℂ) (hc' : ContinuousOn e' W) (hb' : ∀ ω ∈ W, ‖e' ω‖ ≤ 1 / 2)
+    (hd' : ∀ ω ∈ interior W, HasDerivAt e' (e' ω + bfun (a1 ω) (a2 ω) (a3 ω) (e' ω)) ω)
+    {ω : ℂ} (hω : ω ∈ interior W) :
+    (e' ω = -∫ t in Ioi (0 : ℝ), ((Real.exp (-t) : ℝ) : ℂ) *
+      bfun (a1 (ω + t)) (a2 (ω + t)) (a3 (ω + t)) (e' (ω + t))) ∧ (0 : ℕ) = 1 := by
+  apply ode_to_integral <;> assumption
+
 theorem wrong_step2_holomorphic (W : Set ℂ) (hW : ∀ ω ∈ W, ∀ t : ℝ, 0 ≤ t → ω + (t : ℂ) ∈ W) (a1 a2 a3 : ℂ → ℂ)
     (h1 : ContinuousOn a1 W) (h2 : ContinuousOn a2 W) (h3 : ContinuousOn a3 W)
     (hb1 : ∀ ω ∈ W, ‖a1 ω‖ ≤ 1 / 32) (hb2 : ∀ ω ∈ W, ‖a2 ω‖ ≤ 1 / 32) (hb3 : ∀ ω ∈ W, ‖a3 ω‖ ≤ 1 / 32)
@@ -169,6 +179,16 @@ theorem wrong_step2_real (W : Set ℂ) (hW : ∀ ω ∈ W, ∀ t : ℝ, 0 ≤ t 
       ∀ ω : W, ω.1.im = c → (e ω).im = 0 := by
   apply step2_real <;> assumption
 
+theorem wrong_step2_ode_unique (W : Set ℂ) (hW : ∀ ω ∈ W, ∀ t : ℝ, 0 ≤ t → ω + (t : ℂ) ∈ W) (a1 a2 a3 : ℂ → ℂ)
+    (h1 : ContinuousOn a1 W) (h2 : ContinuousOn a2 W) (h3 : ContinuousOn a3 W)
+    (hb1 : ∀ ω ∈ W, ‖a1 ω‖ ≤ 1 / 32) (hb2 : ∀ ω ∈ W, ‖a2 ω‖ ≤ 1 / 32) (hb3 : ∀ ω ∈ W, ‖a3 ω‖ ≤ 1 / 32)
+    (hdense : W ⊆ closure (interior W)) :
+    (∃ e : W →ᵇ ℂ, ‖e‖ ≤ 1 / 2 ∧ (∀ ω, e ω = Top W hW a1 a2 a3 e ω) ∧
+      ∀ e' : ℂ → ℂ, ContinuousOn e' W → (∀ ω ∈ W, ‖e' ω‖ ≤ 1 / 2) →
+        (∀ ω ∈ interior W, HasDerivAt e' (e' ω + bfun (a1 ω) (a2 ω) (a3 ω) (e' ω)) ω) →
+        ∀ ω ∈ W, e' ω = extW W e ω) ∧ (0 : ℕ) = 1 := by
+  apply step2_ode_unique <;> assumption
+
 theorem wrong_ai_of_bound (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ζ : ℂ} (hζ : 0 < ζ.im) (B : ℝ)
     (h : ∀ c₀ : ℝ, (c₀ = 0 ∨ c₀ = -(L / M) ∨ c₀ = 1) →
       ‖(L * (ζ - 1) / (ζ * (ζ + ((L / M : ℝ) : ℂ))))⁻¹ / (ζ - c₀)‖ ≤ B) :
@@ -182,6 +202,16 @@ theorem wrong_Zup_hasDerivAt (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} (h
 theorem wrong_Zlo_hasDerivAt (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} (h0 : -(M * π) < ω.im) (h1 : ω.im < 0) :
     (HasDerivAt (Zlo M L) (L * (Zlo M L ω - 1) / (Zlo M L ω * (Zlo M L ω + ((L / M : ℝ) : ℂ))))⁻¹ ω) ∧ (0 : ℕ) = 1 := by
   apply Zlo_hasDerivAt <;> assumption
+
+theorem wrong_Zst_hasDerivAt (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} (hω : ω ∈ stripSet M L) :
+    (HasDerivAt (Zst M L) (L * (Zst M L ω - 1) / (Zst M L ω * (Zst M L ω + ((L / M : ℝ) : ℂ))))⁻¹ ω) ∧ (0 : ℕ) = 1 := by
+  apply Zst_hasDerivAt <;> assumption
+
+theorem wrong_ai_bound_st (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} {d : ℝ} (hd : 0 < d) (hdω : d ≤ ‖ω‖)
+    (hdN : 2 * d ≤ (M + L) * π) (hre : ω.re ≤ 0) (hω : ω ∈ stripSet M L) :
+    (‖aOne M L (Zst M L ω)‖ ≤ 4 / d ∧ ‖aTwo M L (Zst M L ω)‖ ≤ 4 / d ∧
+      ‖aThree L (Zst M L ω)‖ ≤ 4 / d) ∧ (0 : ℕ) = 1 := by
+  apply ai_bound_st <;> assumption
 
 theorem wrong_ai_bound_up (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} {d : ℝ} (hd : 0 < d) (hdω : d ≤ ‖ω‖)
     (hdL : 2 * d ≤ L * π) (hdM : 2 * d ≤ M * π) (h0 : 0 < ω.im) (h1 : ω.im < L * π) :
@@ -234,6 +264,10 @@ theorem wrong_Wup_ai_bound (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤
       ‖aThree L (Zup M L ω)‖ ≤ 1 / 64 := by
   apply Wup_ai_bound <;> assumption
 
+theorem wrong_Wup_dense (R L : ℝ) (hR : 0 < R) (hRL : 2 * R ≤ L * π) :
+    (Wup R L ⊆ closure (interior (Wup R L))) ∧ (0 : ℕ) = 1 := by
+  apply Wup_dense <;> assumption
+
 theorem wrong_Wup_interior (R L : ℝ) (hR : 0 < R) (hRL : R ≤ L * π) {ω : ℂ} (h : ω ∈ interior (Wup R L)) :
     (0 < ω.im ∧ ω.im < L * π) ∧ (0 : ℕ) = 1 := by
   apply Wup_interior <;> assumption
@@ -249,6 +283,10 @@ theorem wrong_step2_upper (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ 
       (∀ ω ∈ interior (Wup R L), HasDerivAt (extW (Wup R L) e)
         (extW (Wup R L) e ω + DSS.EchoFreeContract.bfun (aOne M L (Zup M L ω)) (aTwo M L (Zup M L ω))
           (aThree L (Zup M L ω)) (extW (Wup R L) e ω)) ω) ∧
+      (∀ e' : ℂ → ℂ, ContinuousOn e' (Wup R L) → (∀ ω ∈ Wup R L, ‖e' ω‖ ≤ 1 / 2) →
+        (∀ ω ∈ interior (Wup R L), HasDerivAt e' (e' ω + DSS.EchoFreeContract.bfun (aOne M L (Zup M L ω))
+          (aTwo M L (Zup M L ω)) (aThree L (Zup M L ω)) (e' ω)) ω) →
+        ∀ ω ∈ Wup R L, e' ω = extW (Wup R L) e ω) ∧
       ∀ ω : Wup R L, (ω.1.im = L * π ∨ ω.1.im = 0) → (e ω).im = 0 := by
   apply step2_upper <;> assumption
 
@@ -269,6 +307,10 @@ theorem wrong_Wlo_ai_bound (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤
       ‖aThree L (Zlo M L ω)‖ ≤ 1 / 64 := by
   apply Wlo_ai_bound <;> assumption
 
+theorem wrong_Wlo_dense (R M : ℝ) (hR : 0 < R) (hRM : 2 * R ≤ M * π) :
+    (Wlo R M ⊆ closure (interior (Wlo R M))) ∧ (0 : ℕ) = 1 := by
+  apply Wlo_dense <;> assumption
+
 theorem wrong_Wlo_interior (R M : ℝ) (hR : 0 < R) (hRM : R ≤ M * π) {ω : ℂ} (h : ω ∈ interior (Wlo R M)) :
     (-(M * π) < ω.im ∧ ω.im < 0) ∧ (0 : ℕ) = 1 := by
   apply Wlo_interior <;> assumption
@@ -284,6 +326,10 @@ theorem wrong_step2_lower (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ 
       (∀ ω ∈ interior (Wlo R M), HasDerivAt (extW (Wlo R M) e)
         (extW (Wlo R M) e ω + DSS.EchoFreeContract.bfun (aOne M L (Zlo M L ω)) (aTwo M L (Zlo M L ω))
           (aThree L (Zlo M L ω)) (extW (Wlo R M) e ω)) ω) ∧
+      (∀ e' : ℂ → ℂ, ContinuousOn e' (Wlo R M) → (∀ ω ∈ Wlo R M, ‖e' ω‖ ≤ 1 / 2) →
+        (∀ ω ∈ interior (Wlo R M), HasDerivAt e' (e' ω + DSS.EchoFreeContract.bfun (aOne M L (Zlo M L ω))
+          (aTwo M L (Zlo M L ω)) (aThree L (Zlo M L ω)) (e' ω)) ω) →
+        ∀ ω ∈ Wlo R M, e' ω = extW (Wlo R M) e ω) ∧
       ∀ ω : Wlo R M, (ω.1.im = -(M * π) ∨ ω.1.im = 0) → (e ω).im = 0 := by
   apply step2_lower <;> assumption
 

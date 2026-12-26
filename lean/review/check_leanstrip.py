@@ -6,8 +6,8 @@ the map, its inverse, the boundary values and the bounds are recomputed with num
 many starting points, not by the Lean proof (levels of Im omega, monotone pieces). From lean/:
 
     ~/venv/bin/python review/check_leanstrip.py                # exit 0
-    ~/venv/bin/python review/check_leanstrip.py --mutate=NAME  # exit 1; NAME in slit, sign, constant, branch, inj,
-                                                                #         side, tip, fixed, real
+    ~/venv/bin/python review/check_leanstrip.py --mutate=NAME  # exit 1; NAME in slit, sign, constant, branch, side,
+                                                                #         tip, fixed, real, interval, interval
 
 M = n/2, L = n kappa/2, kappa = L/M, N = M + L; omega(zeta) = N ln((zeta + kappa)/(1 + kappa)) - M ln zeta.
 """
@@ -235,6 +235,32 @@ check("Lemma 1: the bound is not trivial (max >= 0.05)", worst >= 0.05)
 # -------------------------------------------------- 7. the contraction constants of step 2: (17/64) sqrt2 and (15/64) sqrt2 < 1/2
 check("(17/64) sqrt 2 < 1/2 and (15/64) sqrt 2 < 1/2", 17 / 64 * 2 ** 0.5 < 0.5 and 15 / 64 * 2 ** 0.5 < 0.5)
 
+# -------------------------------------------------- 7b. the boundary values lie in the intervals of the note
+iv = []
+for _ in range(60):
+    n, k = params()
+    M, L = n / 2, n * k / 2
+    x = float(rng.uniform(0.3, 6) * min(M, 1.0))
+    eps = 1e-7
+    for name, w in (("up", complex(x, eps)), ("lo", complex(x, -eps)),
+                    ("top", complex(-x, L * np.pi - eps)), ("bot", complex(-x, -M * np.pi + eps))):
+        sols = newton(w, n, k, starts_for(n, k))
+        if len(sols) == 0:
+            continue
+        z = sols[0]
+        if abs(z.imag) > 1e-3 * (1 + abs(z)):
+            continue                                                     # not yet close to the real axis: skip
+        if name == "up":
+            iv.append(z.real > 1 - 1e-6 if MUT != "interval" else z.real < 1)
+        elif name == "lo":
+            iv.append(0 < z.real < 1 + 1e-6)
+        elif name == "top":
+            iv.append(z.real < -k + 1e-6)
+        else:
+            iv.append(-k - 1e-6 < z.real < 1e-6)
+check("boundary values: zeta >= 1 above the slit, 0 < zeta <= 1 below, zeta < -kappa top, -kappa < zeta < 0 bottom "
+      "(%d points)" % len(iv), len(iv) > 40 and all(iv))
+
 # -------------------------------------------------- 8. step 2 on a right invariant region: the fixed point of the horizontal operator
 # e(w) = -int_0^oo exp(-t) b(a(w + t), e(w + t)) dt on a model: a_i(w) = c_i / (1 + w^2) on the real line, solved by iteration
 # on a grid, and checked against the ODE e' = e + b by finite differences.
@@ -265,6 +291,28 @@ if MUT == "fixed":
     okfix = resid < 1e-12
 check("step 2, horizontal operator: |e| <= 17/64 sqrt2 and e' = e + b (sup %.4f, ODE residual %.1e, %d iterations)"
       % (sup, resid, it + 1), okfix)
+
+# the other solutions of the ODE are not bounded: an initial value off by 1e-6 at x = 0 grows like e^x
+def rhs(x, ev):
+    j = min(int(round(x / h)), len(xs) - 1)
+    return ev + bfun(A1[j], A2[j], A3[j], ev)
+
+
+ev = e[0] + 1e-6
+ee = e[0]
+dx = h
+xcur = 0.0
+for j in range(0, 20000):
+    k1 = rhs(xcur, ev); k2 = rhs(xcur + dx / 2, ev + dx / 2 * k1); k3 = rhs(xcur + dx / 2, ev + dx / 2 * k2)
+    k4 = rhs(xcur + dx, ev + dx * k3)
+    ev = ev + dx / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+    xcur += dx
+grow = abs(ev - e[20000])
+okgrow = grow > 1.0
+if MUT == "fixed":
+    okgrow = grow < 1e-3
+check("step 2: a solution of the ODE with another value at x = 0 leaves the ball (difference at x = 20: %.3g)" % grow,
+      okgrow)
 
 # reality: real a_i give a real fixed point
 A1r, A2r, A3r = A1.real, A2.real, A3.real

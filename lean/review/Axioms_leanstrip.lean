@@ -5,7 +5,7 @@ import DSS.StripStep2
 
 /-!
 Axioms of the #1329 leanstrip library (proof/FORMAL.md rows 79 to 81: `DSS/StripMap.lean`, `DSS/StripBoundary.lean`, `DSS/StripLemma1.lean`, `DSS/StripStep2.lean`, `DSS/StripStep2b.lean`, `DSS/StripCone.lean`),
-every theorem and lemma (123). Run from `lean/` after `lake build`:
+every theorem and lemma (131). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leanstrip.lean
 
@@ -40,23 +40,28 @@ Every theorem must print only propext, Classical.choice, Quot.sound (no native_d
 #print axioms DSS.Strip.Ufun_tendsto_zero
 #print axioms DSS.Strip.Ufun_zero_neg
 #print axioms DSS.Strip.Wlo_ai_bound
+#print axioms DSS.Strip.Wlo_dense
 #print axioms DSS.Strip.Wlo_interior
 #print axioms DSS.Strip.Wlo_invariant
 #print axioms DSS.Strip.Wlo_mem
 #print axioms DSS.Strip.Wup_ai_bound
+#print axioms DSS.Strip.Wup_dense
 #print axioms DSS.Strip.Wup_interior
 #print axioms DSS.Strip.Wup_invariant
 #print axioms DSS.Strip.Wup_mem
+#print axioms DSS.Strip.Z_injOn
 #print axioms DSS.Strip.Zlo_eq_Zst
 #print axioms DSS.Strip.Zlo_hasDerivAt
 #print axioms DSS.Strip.Zlo_ne_one
 #print axioms DSS.Strip.Zlo_package
+#print axioms DSS.Strip.Zst_hasDerivAt
 #print axioms DSS.Strip.Zst_package
 #print axioms DSS.Strip.Zup_eq_Zst
 #print axioms DSS.Strip.Zup_hasDerivAt
 #print axioms DSS.Strip.Zup_ne_one
 #print axioms DSS.Strip.Zup_package
 #print axioms DSS.Strip.ai_bound_lo
+#print axioms DSS.Strip.ai_bound_st
 #print axioms DSS.Strip.ai_bound_up
 #print axioms DSS.Strip.ai_continuousOn
 #print axioms DSS.Strip.ai_differentiableOn
@@ -73,6 +78,7 @@ Every theorem must print only propext, Classical.choice, Quot.sound (no native_d
 #print axioms DSS.Strip.bfun_continuous
 #print axioms DSS.Strip.bfun_differentiableOn
 #print axioms DSS.Strip.bot_preimage
+#print axioms DSS.Strip.boundary_values
 #print axioms DSS.Strip.coneRadius_pos
 #print axioms DSS.Strip.cone_re_le
 #print axioms DSS.Strip.cone_transport
@@ -91,6 +97,7 @@ Every theorem must print only propext, Classical.choice, Quot.sound (no native_d
 #print axioms DSS.Strip.log_continuousWithinAt
 #print axioms DSS.Strip.norm_le_of_approach
 #print axioms DSS.Strip.not_mem_strip
+#print axioms DSS.Strip.ode_to_integral
 #print axioms DSS.Strip.omegaML_compact_preimage
 #print axioms DSS.Strip.omegaML_continuousOn
 #print axioms DSS.Strip.omegaML_deriv_ne
@@ -129,6 +136,7 @@ Every theorem must print only propext, Classical.choice, Quot.sound (no native_d
 #print axioms DSS.Strip.step2_holomorphic
 #print axioms DSS.Strip.step2_lower
 #print axioms DSS.Strip.step2_ode
+#print axioms DSS.Strip.step2_ode_unique
 #print axioms DSS.Strip.step2_real
 #print axioms DSS.Strip.step2_upper
 #print axioms DSS.Strip.step3_link
