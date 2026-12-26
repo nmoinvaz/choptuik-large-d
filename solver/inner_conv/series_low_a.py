@@ -312,6 +312,9 @@ def walk(out, sol, Ds, seed, exe, above, a, da, M, J, dJ, Jmax, aim, threads, fr
             if path is None:
                 why = f"no solve at M {Mn} J {Jn}, exit {rec['exit']}"
                 break
+            if abs(rec["Delta"] - predicted(points, D)) > 0.05:          # another root; more J would only polish it
+                why = f"Delta {rec['Delta']:.6f} at M {Mn} J {Jn} is another root, {predicted(points, D):.6f} expected"
+                break
             states.append(path)
         if why is None:
             d0, d1, d = (r["Delta"] for r in recs)
