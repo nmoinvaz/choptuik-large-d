@@ -2,10 +2,10 @@
 
 **Not certified.** Two solutions at D = ∞ are certified with every harmonic ([A_all.md](A_all.md),
 [A_all_second.md](A_all_second.md)). The third (Δ = 1.385298615, A 4.3652, ω/ω₁ 1.18667, solved to nine digits in
-[A_all_modes_second.md](A_all_modes_second.md)) is not. Its certificate needs a block of 21,115 unknowns, up to 55 GB,
-and the machine used here allows 10 GB. This note gives the forecast, a sharper centre, an independent check of it, and
-the commands for a machine with 64 GB or more. Status words as in [AGENTS.md](../AGENTS.md): everything about the third
-solution here is *numerical evidence*.
+[A_all_modes_second.md](A_all_modes_second.md)) is not. Its certificate needs a block of 21,115 unknowns and about 30 GB
+of memory, and the machine used here allows 10 GB. This note gives the forecast, a sharper centre, an independent check
+of it, and the commands for a machine with 34 GB free. Status words as in [AGENTS.md](../AGENTS.md): everything about
+the third solution here is *numerical evidence*.
 
 ## 1. What a closing run would certify
 
@@ -132,20 +132,29 @@ python third_361_run.py verify CENTRE $B --keep=KEEP --mutate=shift
 python third_361_run.py verify CENTRE $B --keep=KEEP --mutate=inverse
 ```
 
-The first two must exit 0 and the two controls 1. `OPENBLAS_CORETYPE=Haswell` is for Windows, where OpenBLAS's AVX-512
-kernels can corrupt large matrices ([AGENTS.md](../AGENTS.md)).
+Before them, `python third_361_run.py solve` must exit 0 and `solve --mutate=entry` 1: it compares the in-place solve
+with `np.linalg.solve` on that machine, in seconds. Of the four, the first two must exit 0 and the two controls 1.
+`OPENBLAS_CORETYPE=Haswell` is for Windows, where OpenBLAS's AVX-512 kernels can corrupt large matrices
+([AGENTS.md](../AGENTS.md)).
 
-**Cost, not measured on the target machine.**
+**Memory.** A matrix of n² doubles is 3.57 GB at n 21,115. `inverse` holds DF and A as pairs and R, five such matrices,
+and X as a sixth. It solves for X in place, through the dgesv of numpy's own OpenBLAS, which `np.linalg.solve` calls on
+copies; with those copies and DF it held nine. `verify` holds DF, A and R, and `nk_second.py` is unchanged.
 
-| | figure | from |
-|---|---|---|
-| memory of `inverse` | about 55 GB | n² above 1.2 GB at n 1,334 and 2.8 GB at n 3,844 (`norefine3.log`, `inv56_60_31.log`) |
-| memory of `verify` | 26 GB or more | 15.8 GB at n 16,464 on Linux (raw folder `I361-second-full-dh610`) |
-| time of `inverse` | about 3.5 h | that run's pass of 1,220 s at 5 threads, times (21,115/16,464)³, four passes |
-| time of each `verify` | about 1.5 h | one such pass and the formation of DF |
-| disk in `KEEP` | 7.1 GB | two matrices of 3.57 GB |
+Peak commit in GB on one thread, `inverse` then `verify` in one process with A kept in memory (`memrun.py`,
+`memfit.log`), and the fit a + b n² of the two larger sizes, phase by phase:
 
-The four commands come to about 8 h at 5 threads.
+| | n 3,844 | n 5,188 | n 7,314 | fit at n 21,115 |
+|---|---|---|---|---|
+| `inverse` | 2.86 | 3.52 | 5.23 | **30** |
+| `verify` | 2.67 | 3.50 | 4.95 | **27** |
+
+The blocks are (60, 31, 30), (56, 60, 31) and (70, 51, 50). The fit is an upper figure: `residual_all` splits A 4,096
+rows at a time, which is 0.8 of the matrix at n 5,188 and 0.19 of it at n 21,115.
+
+**Time, scaled and not measured at this size.** On one thread of the machine used here, scaled from n 7,314
+(`timefit.log`): `inverse` 8 h and each `verify` 3 h. What 8 threads buy is not measured; 6 to 8 h for the four commands
+is the expectation. `KEEP` takes two matrices, 7.1 GB.
 
 ## 6. Checks that can fail
 
@@ -165,6 +174,13 @@ first solution, which does: block (50, 41, 40) at ρ 5/128, κ = (4, 4, 16), fro
 | `third_361_check.py --mutate=omega` | ω off by 10⁻⁹ | difference 10⁻⁹ above 10⁻¹¹ | 1 |
 | `third_361_check.py --mutate=coef` | one coefficient off by 10⁻⁶ | difference 2.0×10⁻⁶ above 10⁻⁹ | 1 |
 | `third_361_columns.py --blk=100,81,80` | block too small | Z 147 | 1 |
+| `solve`, n 3,000 | nothing | no entry differs from `np.linalg.solve` in any bit | 0 |
+| `solve --mutate=entry` | one entry of the matrix times 1 + 10⁻¹⁰ | 9.0×10⁶ entries differ | 1 |
+
+**The in-place solve changes no bit** (`compare.log`). At block (56, 60, 31) of the third solution, where the solve runs
+twice, A, Al and every number of `verify`'s record are the same as with `np.linalg.solve`, times and peaks aside. At
+(60, 31, 30) the record equals the one made before the change. On the first solution all 52 values are the same, the
+probe's included, and its two controls exit 1 again. A one-bit change of Y0 makes each comparison exit 1.
 
 `nk_second.py`'s own `wshift` and `ainv` are not controls here. Both drop the kept inverse, and at |A| 10¹⁷ the run then
 fails without any mutation (§2).

@@ -21,12 +21,17 @@ peak-memory report a source on Windows, which has no `resource` module.
       the block's approximate inverse as a pair of float64 matrices, A.npy and Al.npy in DIR, which `verify --keep=DIR` reads.
       nk_second.py rounds its first refinement step to one float64 matrix, which leaves |I - A DF| near 1e-16 |A| |DF|, and
       gives up when that step does not halve it (at |A| near 1e18).  Here every step is kept as a pair.  Exit 1 above 1e-6;
-      --mutate=norefine stops at the float64 inverse, saves nothing and must exit 1
+      --mutate=norefine stops at the float64 inverse, saves nothing and must exit 1.  DF, A, R and X are six matrices
+      of n^2 doubles, and its peak is near 30 GB at n 21,115 (proof/A_all_third.md section 5)
+  third_361_run.py solve [--n=3000] [--mutate=entry]
+      `inverse`'s in-place solve against np.linalg.solve on a random system.  Exit 0 when the bits agree; --mutate=entry
+      moves one entry of the matrix by a part in 1e10 and must exit 1
   third_361_run.py block CENTRE.json --blk=J,M,N [...]     nk_second.py block: the block class alone
   third_361_run.py delta R.json [--delta=D]
       `verify`'s test of Delta alone, on a record it wrote.  Exit 0 within 1e-7 of D, else 1"""
 import argparse
 import ctypes
+import glob
 import inspect
 import json
 import os
@@ -159,6 +164,41 @@ def load(path):
     return ns
 
 
+def transpose_in_place(M, b=1024):
+    for i in range(0, len(M), b):
+        for j in range(i, len(M), b):
+            upper = M[i:i + b, j:j + b].copy()
+            M[i:i + b, j:j + b] = M[j:j + b, i:i + b].T
+            M[j:j + b, i:i + b] = upper.T
+
+
+def solve_in_place(M, B):
+    """B <- M^-1 B for square C-ordered float64 M and B, destroying M: the dgesv of numpy's own OpenBLAS, which
+    np.linalg.solve calls on copies of both.  Where numpy has no such library, np.linalg.solve itself"""
+    found = glob.glob(os.path.join(os.path.dirname(np.__file__), "..", "numpy.libs", "*openblas64*"))
+    if not found:
+        print("  no OpenBLAS beside numpy: np.linalg.solve, three more matrices of memory", flush=True)
+        B[...] = np.linalg.solve(M, B); return
+    assert M.shape == B.shape and M.flags.c_contiguous and B.flags.c_contiguous and M.dtype == B.dtype == float
+    transpose_in_place(M); transpose_in_place(B)                             # LAPACK reads columns
+    n, info = ctypes.c_int64(len(M)), ctypes.c_int64(0); pivots = np.zeros(len(M), np.int64)
+    data = lambda a: a.ctypes.data_as(ctypes.c_void_p)
+    ctypes.CDLL(found[0]).scipy_dgesv_64_(ctypes.byref(n), ctypes.byref(n), data(M), ctypes.byref(n), data(pivots), data(B),
+                                          ctypes.byref(n), ctypes.byref(info))
+    assert info.value == 0, f"dgesv: info {info.value}"
+    transpose_in_place(B)
+
+
+def check_solve(n, mutate=None):
+    rng = np.random.default_rng(3); M = rng.standard_normal((n, n)); B = rng.standard_normal((n, n))
+    want = np.linalg.solve(M, B)
+    if mutate == "entry": M[n // 2, n // 3] *= 1 + 1e-10
+    solve_in_place(M, B)
+    differ = int((want != B).sum())
+    print(f"solve: n {n}, entries that differ from np.linalg.solve in any bit: {differ} {'ok' if not differ else 'FAIL'}", flush=True)
+    return 0 if not differ else 1
+
+
 def inverse(path, blk, kap, keep, mutate=None, show=True):
     """A from nk_second.py's own DF and residual; the steps are x = (I - R)^-1 R A while |R| > 1/2, then R A, R = I - A DF"""
     ns = load(path); cen = ns.load_centre(path); t0 = time.time()
@@ -171,11 +211,12 @@ def inverse(path, blk, kap, keep, mutate=None, show=True):
         if worst < 1e-6 or mutate: break
         X = R @ A
         if worst > 0.5:
-            R *= -1; R[np.diag_indices(n)] += 1; X = np.linalg.solve(R, X)
+            R *= -1; R[np.diag_indices(n)] += 1; solve_in_place(R, X)
         R = None
         for i0 in range(0, n, ns.ROWS):                                       # A + Al += X, renormalized, in place
             rows = slice(i0, i0 + ns.ROWS); hi, lo = md.two_sum(A[rows], X[rows])
             A[rows], Al[rows] = md.two_sum(hi, lo + Al[rows])
+        X = None                                                              # not held beside the next residual
     cols = [D.C.norms(A[:, c], p) for _, c, p in D.blocks()]; v = np.concatenate(cols)[D.C.of]        # |A e_k| per complex column
     if not mutate:
         os.makedirs(keep, exist_ok=True); np.save(os.path.join(keep, "A.npy"), A); np.save(os.path.join(keep, "Al.npy"), Al)
@@ -223,8 +264,10 @@ def main():
             v.add_argument("--probe", type=int, default=0); v.add_argument("--keep", default=None); v.add_argument("--delta", default=None)
     i = sub.add_parser("inverse"); i.add_argument("path"); i.add_argument("--blk", required=True); i.add_argument("--keep", required=True)
     i.add_argument("--kappa", default="5,4,16"); i.add_argument("--mutate", default=None, choices=["norefine"])
+    q = sub.add_parser("solve"); q.add_argument("--n", type=int, default=3000); q.add_argument("--mutate", default=None, choices=["entry"])
     t = sub.add_parser("delta"); t.add_argument("record"); t.add_argument("--delta", default=None)
     a = p.parse_args(); ints = lambda s: tuple(int(x) for x in s.split(",")); floats = lambda s: tuple(float(x) for x in s.split(","))
+    if a.cmd == "solve": return check_solve(a.n, a.mutate)
     if a.cmd == "delta": return 0 if check_delta(a.record, a.delta) else 1
     if a.cmd == "centre": return centre(a.src, a.out, Fraction(a.rho), a.grid, a.mutate)
     if a.cmd == "inverse": return inverse(a.path, ints(a.blk), floats(a.kappa), a.keep, a.mutate)
