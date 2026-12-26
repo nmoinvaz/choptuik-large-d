@@ -225,4 +225,33 @@ theorem contDiffAt_FgenC {t₀ : S ρ × (S ρ × ℂ) × ℂ} (h : t₀.2.1.2.r
 
 end Fields
 
+/-- **The note's checks on the ellipse give `Good`**: `|e| < 1`, `Re e > −1/(2N₀+1)` and `Re ω ≠ 0` (the program's
+`|ω(e′) − ω(e_c)| < ω(e_c)`). -/
+theorem good_of_re {N₀ : ℕ} {e ω : ℂ} (hω : ω.re ≠ 0) (he1 : ‖e‖ < 1) (hre : -(1 / (2 * (N₀ : ℝ) + 1)) < e.re) :
+    Good N₀ e ω := by
+  have h1 : 1 - e ≠ 0 := by
+    intro h
+    have : e = 1 := by linear_combination -h
+    rw [this] at he1; simp at he1
+  refine ⟨hω, h1, fun m hm => ?_⟩
+  intro h0
+  have h2 : 1 + e * (2 * (m : ℂ) + 1) = 0 := by
+    have : (1 + e / (1 - e) * (2 * (m : ℂ) + 2)) * (1 - e) = 1 + e * (2 * (m : ℂ) + 1) := by
+      field_simp; ring
+    rw [← this, h0, zero_mul]
+  have h3 := congrArg Complex.re h2
+  simp at h3
+  have hm' : (m : ℝ) ≤ N₀ := by exact_mod_cast hm
+  have hpos : (0 : ℝ) < 2 * (N₀ : ℝ) + 1 := by positivity
+  have hmpos : (0 : ℝ) < 2 * (m : ℝ) + 1 := by positivity
+  have h4 : -(1 / (2 * (m : ℝ) + 1)) ≤ -(1 / (2 * (N₀ : ℝ) + 1)) := by
+    rw [neg_le_neg_iff]
+    exact one_div_le_one_div_of_le hmpos (by linarith)
+  have h5 : -(1 / (2 * (m : ℝ) + 1)) < e.re := lt_of_le_of_lt h4 hre
+  have h6 : e.re * (2 * (m : ℝ) + 1) > -1 := by
+    have := mul_lt_mul_of_pos_right h5 hmpos
+    rw [neg_mul, one_div, inv_mul_cancel₀ hmpos.ne'] at this
+    linarith
+  nlinarith
+
 end DSS.NKComplexE
