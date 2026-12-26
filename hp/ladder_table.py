@@ -45,7 +45,7 @@ from dd_parts import D_exact, D_mp, total  # noqa: E402
 TABLE = os.path.join(HERE, "data", "ladder_solutions.csv")
 NAMES = ["known", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"]
 POINTS = os.path.join(HERE, "data", "points_1326s34.csv")
-POINT_COLS = ["solution", "D", "Delta", "form", "M", "error", "constraint", "seconds"]
+POINT_COLS = ["solution", "D", "Delta", "form", "M", "error", "constraint", "seconds", "kf", "ties", "node_change"]
 COLS = ["solution", "D", "M", "released", "Delta", "step", "A", "h3", "h13", "F", "delta_error", "ks", "utc", "file"]
 
 
@@ -139,20 +139,33 @@ def solution_of(path):
 
 
 def grid_rows(raw):
-    """sixth_grid.py's solves at 48 points: grid/sol<n>/D*_M48_x0.8.npz.jsonl, the last record of each D"""
-    best = {}
-    for p in sorted(glob.glob(os.path.join(raw, "grid", "sol*", "**", "D*_M48_x0.8.npz.jsonl"), recursive=True)):
+    """sixth_grid.py's solves at 48 points: grid/sol<n>/**/D*_M48_x0.8.npz.jsonl, the last record of each D and kf. error is the
+    change from the start state's Delta or |F| times the gain, the larger. A start that is itself the root (the outer step
+    under 1e-10 and the change under 1e-30) is a repeat and says so in form: it checks the root and no more. ties is how far
+    the held tail quotients were from the solution's own, node_change the Delta of the 0.8 row less that of the x0.75 solve
+    of the same D and kf"""
+    best, node = {}, {}
+    for p in sorted(glob.glob(os.path.join(raw, "grid", "sol*", "**", "D*_M48_x0.[78]*.npz.jsonl"), recursive=True)):
         rows = [json.loads(line) for line in open(p) if line.strip()]
         rows = [r for r in rows if r.get("method") == "sixth_grid" and r.get("mutate", "none") == "none"]
         if not rows:
             continue
         r, sol = rows[-1], solution_of(p)
-        err = max(abs(mp.mpf(r["Delta"]) - mp.mpf(r["from_Delta"])), mp.mpf(r["F"]) * mp.mpf(r["gain"]))
-        row = dict(solution=sol, D=r["D"].removesuffix(".0"), Delta=r["Delta"], form=f"sixth_grid kf{r['kf']} x0.8", M=r["M"], error=mp.nstr(err, 2),
-                   constraint=f"{r['F']:.1e}", seconds=r["seconds"])
-        if (sol, mp.mpf(r["D"])) not in best or r["utc"] > best[sol, mp.mpf(r["D"])][0]:
-            best[sol, mp.mpf(r["D"])] = r["utc"], row
-    solved = set(best)
+        key = (sol, mp.mpf(r["D"]), r["kf"])
+        if "_x0.75" in p:
+            node[key] = mp.mpf(r["Delta"])
+            continue
+        change = abs(mp.mpf(r["Delta"]) - mp.mpf(r["from_Delta"]))
+        err = max(change, mp.mpf(r["F"]) * mp.mpf(r["gain"]))
+        repeat = " repeat" if r["step"] <= 1e-10 and change < mp.mpf("1e-30") else ""
+        row = dict(solution=sol, D=r["D"].removesuffix(".0"), Delta=r["Delta"], form=f"sixth_grid kf{r['kf']} x0.8{repeat}", M=r["M"], error=mp.nstr(err, 2),
+                   constraint=f"{r['F']:.1e}", seconds=r["seconds"], kf=r["kf"], ties=f"{r['ties_apart']:.1e}")
+        if key not in best or r["utc"] > best[key][0]:
+            best[key] = r["utc"], row
+    for key, v in best.items():
+        if key in node:
+            v[1]["node_change"] = mp.nstr(mp.mpf(v[1]["Delta"]) - node[key], 2)
+    solved = {k[:2] for k in best}
     for p in sorted(glob.glob(os.path.join(raw, "grid", "sol*", "**", "D*_M48_x0.8.log"), recursive=True), key=os.path.getmtime):
         text, sol = open(p).read(), solution_of(p)
         head = re.match(r"D (\S+), M 48 -> 48, kf (\d+)", text)
@@ -161,9 +174,9 @@ def grid_rows(raw):
             continue
         last = [mp.mpf(d) for d, _ in outer[-50:]]
         sec = re.search(r"NOT SOLVED .* (\d+) s", text)[1]
-        row = dict(solution=sol, D=head[1].removesuffix(".0"), Delta=mp.nstr(sorted(last)[len(last) // 2], 15), form=f"sixth_grid kf{head[2]} x0.8 floor", M=48,
+        row = dict(solution=sol, D=head[1].removesuffix(".0"), Delta=mp.nstr(sorted(last)[len(last) // 2], 15), form=f"sixth_grid kf{head[2]} x0.8 floor", M=48, kf=int(head[2]),
                    error=mp.nstr(max(last) - min(last), 2), constraint=f"{float(sorted(f for _, f in outer[-50:])[25]):.1e}", seconds=sec)
-        best[sol, mp.mpf(head[1])] = "", row
+        best[sol, mp.mpf(head[1]), int(head[2])] = "", row
     return [v[1] for v in best.values()]
 
 
@@ -202,6 +215,9 @@ def points_check(rows, tol, mutate):
                 misses.append((abs(d - value(others, D, 4)), f"solution {sol} D {r['D']} M 48 against the cubic through its neighbors"))
                 if D in pts:
                     misses.append((abs(d - pts[D]), f"solution {sol} D {r['D']} M 48 against M 32"))
+                base = [q for q in rows if q["solution"] == sol and q["D"] == r["D"] and q["M"] == r["M"] and q.get("kf") == "5"]
+                if r.get("kf") not in ("", "5", None) and base:
+                    misses.append((abs(d - mp.mpf(base[0]["Delta"])), f"solution {sol} D {r['D']} M 48 kf {r['kf']} against kf 5"))
     misses.sort(key=lambda m: -m[0])
     return misses, bool(misses) and misses[0][0] > tol
 
