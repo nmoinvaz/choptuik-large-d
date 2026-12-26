@@ -864,9 +864,10 @@ are at most 0.23. Y₀ is the slaved fields' error on low modes. On the top inte
 2Z₂Y₀ = 4.8×10⁻³. Each interval took 73 to 122 minutes of wall time
 on a shared x86-64 laptop, the longest with 35 minutes of waiting for memory.
 
-**Past D = 200.** The center ends at e = 1/198. Lemma 10 removes the disc's limit on J, but Lemma 1 at the second
-radius is close to its own: at e = 0.005 its contraction constant is 0.89 at ρ′ = 11ρ/10 (0.42 at ρ), and it does not
-close at ρ′ = 23ρ/20 (`preview.py` and `preview3_k5.log` in the raw folder). A larger e needs ρ′ nearer ρ, or the exponential of Lemma 1 treated exactly.
+**Past D = 200.** The center ends at e = 1/198. Lemma 10 removes the disc's limit on J, but Lemma 1 at the second radius
+is close to its own: at e = 0.005 its contraction constant is 0.89 at ρ′ = 11ρ/10 (0.42 at ρ), and it does not close at
+ρ′ = 23ρ/20 (`preview.py` and `preview3_k5.log` in the raw folder). A larger e needs ρ′ nearer ρ, or the exponential of
+Lemma 1 treated exactly.
 
 **Three of the 49 intervals again.** With the changed program:
 
