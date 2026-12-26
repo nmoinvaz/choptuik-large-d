@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 660 result · 93 negative · 118 correction · 8 retraction · 60 superseded
+60 discovery · 661 result · 93 negative · 118 correction · 8 retraction · 60 superseded
 
 ## Discovery
 
@@ -73,6 +73,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1083"></a>F1083 | 2026-12-26 | Three quantities the box certificate computes for the family in D are theorems about its finite list of numbers, proved in Lean 4: the bound on the columns at high harmonics, the difference tau between the real column and the program's, and the bound B on the ellipse, for the columns in the fields and in omega (rows 82 to 84, no sorry). | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1081"></a>F1081 | 2026-12-26 | Echoing solutions 1 to 50 and every fifth from 55 to 80 are solved at D = infinity, with none left out up to 50 by the count of the phase's turns. Delta falls to 0.549345 at 50 and 0.44953 at 80. The last change with more harmonics is at most 5e-6 in Delta to 75 and 9e-6 at 80; 57 harmonics are too few from about 80 on. | numerical evidence | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1080"></a>F1080 | 2026-12-26 | Exactly one growing spherical mode for every real D >= 10018/9 (1113.1), where 2002 was the limit before: on the second box the lines Re lambda = -0.1 and 1.5 are covered by 53 and 17 pieces (largest columns 0.9657, 0.9491), and at D = 2002 the two certified solutions are one (centers 1.5e-17 apart). One program, reviewed. | certified | stability mode count | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1079"></a>F1079 | 2026-12-26 | The third echoing solution is solved down to D 9.4 (period 4.124433) and the fourth down to D 14 (3.427720), by the series around the center. The last steps in harmonics and powers move the periods by 9e-8 and 9e-7. Both periods still rise toward D = 3. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) [#1328](https://github.com/nmoinvaz/choptuik-large-d/issues/1328) |
