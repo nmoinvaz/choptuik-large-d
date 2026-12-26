@@ -5,7 +5,8 @@
 
 **Tensor-type gravitational waves grow from solution 6 on.** A wave of angular number l has the rate L − 2 − l for a
 spherical rate L ([A_all_modes_shift.md](../proof/A_all_modes_shift.md), section 3). Below is the number of growing
-waves, a conjugate pair counting as two, with the fastest rate in brackets (*numerical evidence*).
+waves, a conjugate pair counting as two, with the fastest rate in brackets (*numerical evidence*). Every such wave
+decays on solutions 1 to 5. Vector-type and scalar-type waves were not studied.
 
 | solution | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|
@@ -13,8 +14,6 @@ waves, a conjugate pair counting as two, with the fastest rate in brackets (*num
 | l = 2 | 2 (0.332) | 4 (0.844) | 6 (1.352) | 8 (1.856) | 10 (2.358) |
 | l = 3 | 0 | 0 | 2 (0.352) | 4 (0.856) | 6 (1.358) |
 | l = 4 | 0 | 0 | 0 | 0 | 2 (0.358) |
-
-Every such wave decays on solutions 1 to 5. Vector-type and scalar-type waves were not studied.
 
 ## Method
 
@@ -61,31 +60,35 @@ from the known rates (1, 3 to 5) or from a second state at the larger block (8 t
 | 10 | (120, 43), (130, 45) | 6026 | 29, 29, 29 | 19 | 1.7×10⁻⁸ | 1.4×10⁻⁸ | 1550 s | 1068, 1243 s | 8.4 GB |
 
 Times and memory are of the larger block, on 2 processes (3 for solution 6). The rates are in
-[mode_field.csv](../solver/inner_conv/data/mode_field.csv). Every new check has a mutation that exits 1: `check
---mutate=term`, `spectrum --mutate=q` and `shift`, `walk --mutate=scale` and `drop`, `table --mutate=mode`, `count` and
-`state2`.
+[mode_field.csv](../solver/inner_conv/data/mode_field.csv). Every new check has a `--mutate` that exits 1.
 
 - From solution 1 on, the fastest rate rises by 0.207, 0.551, 0.533, 0.524, 0.517, 0.512, 0.508, 0.504, 0.501.
 - At the larger block the rates 0, 1 and 2 come out within 5.4×10⁻⁷, 1.8×10⁻⁶, 6.8×10⁻⁸, 4.8×10⁻⁷ and 5.3×10⁻⁶ on
   solutions 6 to 10.
-- At top = 1.05 solution 7 had a copy of a pair 0.025 below the top side. Both lists then printed FAIL, though the walks
-  counted 23 = 23. Solutions 7 and 9 use `--top=1.08`.
+- Solutions 7 and 9 use `--top=1.08`: at 1.05 solution 7 had a copy of a pair 0.025 below the top side.
 - The theorem leaves out L = 1 and 2 (mod iω). The test field has λ = −1 and 0 there, and they are taken as the shift
   and the known mode of rate 2, as the controls bear out. The second program counts each once on solution 6.
 
 ## Second program
 
 [paper_review_phys_modes.py](../solver/newmath/paper_review_phys_modes.py) solves the spherical equations with the
-perturbed metric, on its own solution 6. It shares no repository code with mode_field.py, and it does not use the shift
-theorem. At (J, M) = (115, 21) it counts winding 13 on −0.1 < Re L < 20, so 11 growing, and lists the same 13 rates
-(exit 0, 35 min, 1.6 GB). Its growing rates differ from those above by at most 1.3×10⁻⁴, its shifts by 7.2×10⁻⁴. Its
-`--near` points were the rates above to two decimals. Without them it listed 6 of the 13.
+perturbed metric, on its own solutions 6 and 7. It shares no repository code with mode_field.py, and it does not use the
+shift theorem.
+
+- Solution 6 at (J, M) = (115, 21): winding 13 on −0.1 < Re L < 20, so 11 growing, and the same 13 rates in its list
+  (exit 0, 35 min, 1.6 GB). The growing rates differ from those above by at most 1.3×10⁻⁴, the shifts by 7.2×10⁻⁴. Its
+  `--near` search points were the rates above to two decimals. Without them it listed 6 of the 13.
+- Solution 7 at (130, 25): winding 15 on the same strip, so 13 growing (64 min, 2.5 GB). There is no independent list:
+  searches from grids over the rectangle had printed no rate when the task ended. The run that counted searched near 0,
+  1 and 2 only, so it exits 1 on its list-equals-winding line.
+- That count's field stopped at a solve step of 8×10⁻²², short of the 10⁻³² target. A rerun at M = 41 reached
+  2×10⁻³³, with a period within 9.6×10⁻¹⁴ of the ladder's. The count was not redone on it.
 
 ## What is not shown
 
 The counts are float64 results at two sizes of the block, not certified, and not reviewed. They rest on the shift
-theorem, whose proof has not been read by a second person. Solutions 7 to 10 have no second program. Nothing here holds
-at finite D; 2n − 1 for every n is a *conjecture*.
+theorem, whose proof has not been read by a second person. Solutions 8 to 10 have no second program, and solution 7's
+has one size and no list. Nothing here holds at finite D; 2n − 1 for every n is a *conjecture*.
 
 ## Reproducing
 
