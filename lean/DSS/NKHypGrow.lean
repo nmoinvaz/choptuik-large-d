@@ -2105,6 +2105,197 @@ theorem hXAcol_of_nodes (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ
 
 end XAnodes
 
+section EllBox
+
+/-- **`hC` and `hnum` of `box_certificate` from the numbers of the ellipse** (`cnums_ellipse`, `hnum_ellipse`, `norm_chebPolyC_sub_le`, `norm_HopT_le`): the
+middle node's fields `g` at `e = c` (a value at one point), the coefficient norms `yk`, `wk` (the moves `Σ ‖c_k‖ (t_k + 1)` over the ellipse), `dE` (the bound of
+`(H̃ − H) Q` over the ellipse: the program's `change`), and arithmetic. -/
+theorem hC_hnum_of_numbers (n : BoxNumbers) (hn : n.Check ρ) (hr0 : 0 ≤ (n.r : ℝ)) (cx : ℕ → EOdd ρ) (E₁ : S ρ)
+    (hynorm : ∀ k < n.K, ‖yR (cx k)‖ ≤ (n.yk.getD k 0 : ℚ)) (hwnorm : ∀ k < n.K, ‖omegaR (cx k)‖ ≤ (n.wk.getD k 0 : ℚ))
+    (hgaugek : ∀ k, Alg.coef ((0 : ℕ), (1 : ℤ)) (yR (cx k)) + Alg.coef ((0 : ℕ), (-1 : ℤ)) (yR (cx k)) = 0)
+    {ωc : ℝ} (hωc : ωc ≠ 0) {g : GN} {y1 w1 s dE d Wb Zb Pb Eb : ℝ}
+    (hxc2 : (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b (n.c : ℂ)).2 = (ωc : ℂ))
+    (hn0 : FieldNorms ρ 0 (n.c : ℂ) (tp n.c : ℂ) (ωc : ℂ) (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b (n.c : ℂ)).1 E₁ g)
+    (hfix : E₁ = Phi ρ n.c (ωc : ℂ) (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b (n.c : ℂ)).1 E₁)
+    (hb : n.c + n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2) < 1)
+    (hlow : -(1 / (2 * (n.N₀ : ℝ) + 1)) < n.c - n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2))
+    (hs0 : 0 ≤ s) (hs : s < 1) (hK : 1 / (1 - s) ≤ n.ell.kB) (hε : 0 < (n.eps1 : ℝ)) (hq0 : 0 ≤ (n.fld.qt : ℝ))
+    (hy1 : ∑ k ∈ Finset.range n.K, (n.yk.getD k 0 : ℝ) * (((n.vr : ℝ) ^ k + ((n.vr : ℝ) ^ k)⁻¹) / 2 + 1) ≤ y1)
+    (hw1c : ∑ k ∈ Finset.range n.K, (n.wk.getD k 0 : ℝ) * (((n.vr : ℝ) ^ k + ((n.vr : ℝ) ^ k)⁻¹) / 2 + 1) ≤ w1)
+    (hw1R : w1 + n.R' ≤ s * |ωc|)
+    (hdE : ∀ e ∈ Ue (n.vr : ℝ) n.c n.h, ‖HopT ρ n.N₀ e (Qof n.c (ωc : ℂ) (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b (n.c : ℂ)).1 E₁) -
+      Hop ρ 0 n.c (Qof n.c (ωc : ℂ) (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b (n.c : ℂ)).1 E₁)‖ ≤ dE)
+    (hlast : 0 < 1 - (2 * (n.N₀ : ℝ) + 1) * max 0 (-(n.c - n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2))))
+    (hgHn : (1 + (n.c + n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2))) /
+      (1 - (2 * (n.N₀ : ℝ) + 1) * max 0 (-(n.c - n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)))) ≤ n.ell.gH)
+    (hWb : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) (y1 + n.R') (1 / (1 - s)) g (n.eps1 : ℝ)).W ≤ Wb)
+    (hZb : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) (y1 + n.R') (1 / (1 - s)) g (n.eps1 : ℝ)).Z ≤ Zb)
+    (hPb : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) (y1 + n.R') (1 / (1 - s)) g (n.eps1 : ℝ)).P ≤ Pb)
+    (hEb : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) (y1 + n.R') (1 / (1 - s)) g (n.eps1 : ℝ)).E ≤ Eb)
+    (hqb : qbT ρ n.ell.gH (n.c + n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) (tp (n.c + n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2))) n.ell.kB Wb Zb Pb Eb n.eps1 ≤ n.fld.qt)
+    (hres : stepG ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) (y1 + n.R') (1 / (1 - s)) dE n.ell.gH g 0 < (1 - n.fld.qt) * n.eps1)
+    (hd0 : 0 ≤ d) (hstep : stepG ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) y1 (1 / (1 - s)) dE n.ell.gH g d ≤ d)
+    (hcb : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) y1 (1 / (1 - s)) g d).c ≤ n.ell.cb)
+    (hWb' : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) y1 (1 / (1 - s)) g d).W ≤ n.ell.Wb)
+    (hGb : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) y1 (1 / (1 - s)) g d).G ≤ n.ell.Gb)
+    (hy1b : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) y1 (1 / (1 - s)) g d).Y1 ≤ n.ell.y1b)
+    (hz1b : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) y1 (1 / (1 - s)) g d).Z1 ≤ n.ell.z1b)
+    (hr1b : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) y1 (1 / (1 - s)) g d).R1 ≤ n.ell.r1b)
+    (hA : (1 + (n.c + n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2))) * (1 / (1 - s)) ≤ n.ell.A)
+    (hAd : (1 + (n.c + n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2))) * (1 / (1 - s)) * (1 / ((1 - s) * |ωc|)) ≤ n.ell.Ad)
+    (hbW : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) y1 (1 / (1 - s)) g d).Z * (1 / ((1 - s) * |ωc|)) ≤ n.ell.bW)
+    (hYb : ∑ k ∈ Finset.range n.K, (n.yk.getD k 0 : ℝ) * (((n.vr : ℝ) ^ k + ((n.vr : ℝ) ^ k)⁻¹) / 2) ≤ n.ell.Yb) :
+    CNums n.N₀ (Ue (n.vr : ℝ) n.c n.h) (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b) E₁ n.eps1 n.fld.qt n.R' ∧
+    ∀ e ∈ Ue (n.vr : ℝ) n.c n.h, ∃ (Y : S ρ) (ω : ℂ),
+      chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e = (Y, ω) ∧
+      ‖cOf ρ (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.cb ∧
+      ‖Wof ρ Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.Wb ∧
+      ‖Gof ρ ω Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.Gb ∧
+      ‖Y1c e Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.y1b ∧
+      ‖Z1c e ω Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.z1b ∧
+      ‖R1c e ω Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.r1b ∧
+      ‖Bop ρ 0 ω‖ ≤ n.ell.kB / ρ ∧ ‖HopT ρ n.N₀ e‖ ≤ n.ell.gH ∧ ‖AopC ρ e ω‖ ≤ n.ell.A ∧ ‖AderC ρ e ω‖ ≤ n.ell.Ad ∧
+      ‖Bder ρ ω (Wof ρ Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e)))‖ ≤ n.ell.bW ∧
+      ‖Y‖ ≤ n.ell.Yb ∧ Alg.coef ((0 : ℕ), (1 : ℤ)) Y + Alg.coef ((0 : ℕ), (-1 : ℤ)) Y = 0 := by
+  have hab' : (n.a : ℝ) < n.b := by exact_mod_cast hn.hab
+  have hϱ : (1 : ℝ) < n.vr := by exact_mod_cast hn.hvr
+  have hh : 0 < n.h := by unfold BoxNumbers.h; linarith
+  have hc0 : 0 ≤ n.c := by
+    have : (0 : ℝ) ≤ n.a := by exact_mod_cast hn.ha
+    unfold BoxNumbers.c; linarith
+  have hRR : (0 : ℝ) < n.R' := lt_of_le_of_lt hr0 (by exact_mod_cast hn.hRR)
+  have hq1 : (n.fld.qt : ℝ) < 1 := by exact_mod_cast hn.hqt
+  have hcdef : n.c = ((n.a : ℝ) + n.b) / 2 := rfl
+  have hhdef : n.h = ((n.b : ℝ) - n.a) / 2 := rfl
+  set al := (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2) with hal
+  set x₀C := chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b with hx₀C
+  have hdiff : Differentiable ℂ x₀C := chebPolyC_diff _ _ _ _
+  have hmY : ∀ e ∈ Ue (n.vr : ℝ) n.c n.h, ‖(x₀C e).1 - (x₀C (n.c : ℂ)).1‖ ≤ y1 := by
+    intro e he
+    have h1 := norm_chebPolyC_sub_le hϱ hh n.K (fun k => (thetaX ρ ((cx k : EOdd ρ) : XP ρ)).1) hcdef hhdef he
+    rw [hx₀C, chebPolyC_fst, chebPolyC_fst]
+    refine h1.trans (le_trans (Finset.sum_le_sum fun k hk => ?_) hy1)
+    exact mul_le_mul_of_nonneg_right (hynorm k (Finset.mem_range.1 hk)) (by positivity)
+  have hmW : ∀ e ∈ Ue (n.vr : ℝ) n.c n.h, ‖(x₀C e).2 - (ωc : ℂ)‖ ≤ w1 := by
+    intro e he
+    have h1 := norm_chebPolyC_sub_le hϱ hh n.K (fun k => (thetaX ρ ((cx k : EOdd ρ) : XP ρ)).2) hcdef hhdef he
+    rw [← hxc2, hx₀C, chebPolyC_snd, chebPolyC_snd]
+    refine h1.trans (le_trans (Finset.sum_le_sum fun k hk => ?_) hw1c)
+    exact mul_le_mul_of_nonneg_right (hwnorm k (Finset.mem_range.1 hk)) (by positivity)
+  have hal0 : 0 ≤ al := by have : (0 : ℝ) < n.vr := by linarith
+                           rw [hal]; positivity
+  have hhal : 0 ≤ n.h * al := mul_nonneg hh.le hal0
+  have hnum0 : 0 ≤ 1 + (n.c + n.h * al) := by linarith
+  have hgH0 : 0 ≤ (n.ell.gH : ℝ) := le_trans (div_nonneg hnum0 hlast.le) hgHn
+  have hgH : ∀ e ∈ Ue (n.vr : ℝ) n.c n.h, ‖HopT ρ n.N₀ e‖ ≤ n.ell.gH := by
+    intro e he
+    have h1 := norm_sub_of_mem_Ue hϱ hh he
+    have hae : ‖e‖ ≤ n.c + n.h * al := by
+      calc ‖e‖ = ‖(e - (n.c : ℂ)) + (n.c : ℂ)‖ := by ring_nf
+        _ ≤ ‖e - (n.c : ℂ)‖ + ‖(n.c : ℂ)‖ := norm_add_le _ _
+        _ ≤ n.h * al + n.c := add_le_add h1 (by rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hc0])
+        _ = n.c + n.h * al := by ring
+    have he1 : ‖e‖ < 1 := lt_of_le_of_lt hae hb
+    have hre : n.c - n.h * al ≤ e.re := by
+      have h3 : |(e - (n.c : ℂ)).re| ≤ n.h * al := (Complex.abs_re_le_norm _).trans h1
+      have h4 : (e - (n.c : ℂ)).re = e.re - n.c := by simp
+      rw [h4] at h3
+      linarith [(abs_le.1 h3).1]
+    have hmax : max 0 (-e.re) ≤ max 0 (-(n.c - n.h * al)) := max_le_max le_rfl (by linarith)
+    have hlastE : 1 - (2 * (n.N₀ : ℝ) + 1) * max 0 (-(n.c - n.h * al)) ≤ 1 - (2 * (n.N₀ : ℝ) + 1) * max 0 (-e.re) :=
+      sub_le_sub_left (mul_le_mul_of_nonneg_left hmax (by positivity)) _
+    refine (norm_HopT_le he1 (lt_of_lt_of_le hlast hlastE)).trans (le_trans ?_ hgHn)
+    exact div_le_div₀ hnum0 (by linarith [hae]) hlast hlastE
+  have hRR' : (0 : ℝ) ≤ n.R' := hRR.le
+  have hC := cnums_ellipse (ρ := ρ) (N₀ := n.N₀) (ϱ := (n.vr : ℝ)) (c := n.c) (h := n.h) hϱ hh hc0 hdiff hωc (Y := (x₀C (n.c : ℂ)).1) (E := E₁)
+    (n := g) hn0 hfix (y1 := y1) (w1 := w1) (s := s) (R' := n.R') (dE := dE) (gH := n.ell.gH) (ε₁ := n.eps1) (q := n.fld.qt) (K := n.ell.kB)
+    (Wb := Wb) (Zb := Zb) (Pb := Pb) (Eb := Eb) hb hlow hs0 hs hK hRR hε hq0 hq1 hmY hmW hw1R hdE hgH hgH0 hWb hZb hPb hEb hqb hres
+  have hYb' : ∀ e ∈ Ue (n.vr : ℝ) n.c n.h, ‖(x₀C e).1‖ ≤ n.ell.Yb := by
+    intro e he
+    have hs' : ((e - (((((n.a : ℝ) + n.b) / 2 : ℝ)) : ℂ)) / ((((n.b : ℝ) - n.a) / 2 : ℝ) : ℂ)) ∈ Ell (n.vr : ℝ) := he
+    have h1 := norm_chebPolyC_le hϱ n.K (fun k => (thetaX ρ ((cx k : EOdd ρ) : XP ρ)).1) hs'
+    rw [hx₀C, chebPolyC_fst]
+    unfold chebPolyC
+    refine h1.trans (le_trans (Finset.sum_le_sum fun k hk => ?_) hYb)
+    exact mul_le_mul_of_nonneg_right (hynorm k (Finset.mem_range.1 hk)) (by positivity)
+  have hgauge' : ∀ e ∈ Ue (n.vr : ℝ) n.c n.h, Alg.coef ((0 : ℕ), (1 : ℤ)) (x₀C e).1 + Alg.coef ((0 : ℕ), (-1 : ℤ)) (x₀C e).1 = 0 := fun e _ =>
+    chebPolyC_gauge n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b hgaugek e
+  refine ⟨hC, fun e he => ?_⟩
+  exact hnum_ellipse (ρ := ρ) (N₀ := n.N₀) (ϱ := (n.vr : ℝ)) (c := n.c) (h := n.h) hϱ hh hc0 hωc hn0 hfix hb hs0 hs hC hmY hmW (by linarith) hdE hgH hgH0 hd0 hstep
+    hcb hWb' hGb hy1b hz1b hr1b hYb' hgauge' hK hA hAd hbW e he
+
+
+/-- **The numbers of the ellipse** (replace `hC` and `hnum` of `box_certificate`): the middle node's fields `g` at `e = c`, the moves `y1`, `w1` of the center over the
+ellipse, `s`, `dE`, `d`, the ball's `Wb, Zb, Pb, Eb`, and the inequalities between them and `n.ell`, `n.eps1`, `n.fld.qt`. -/
+structure EllData (ρ : ℝ) [Fact (0 < ρ)] (n : BoxNumbers) (cx : ℕ → EOdd ρ) (E₁ : S ρ) where
+  ωc : ℝ
+  hωc : ωc ≠ 0
+  g : GN
+  y1 : ℝ
+  w1 : ℝ
+  s : ℝ
+  dE : ℝ
+  d : ℝ
+  Wb : ℝ
+  Zb : ℝ
+  Pb : ℝ
+  Eb : ℝ
+  hxc2 : (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b (n.c : ℂ)).2 = (ωc : ℂ)
+  hn0 : FieldNorms ρ 0 (n.c : ℂ) (tp n.c : ℂ) (ωc : ℂ) (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b (n.c : ℂ)).1 E₁ g
+  hfix : E₁ = Phi ρ n.c (ωc : ℂ) (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b (n.c : ℂ)).1 E₁
+  hb : n.c + n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2) < 1
+  hlow : -(1 / (2 * (n.N₀ : ℝ) + 1)) < n.c - n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)
+  hs0 : 0 ≤ s
+  hs : s < 1
+  hK : 1 / (1 - s) ≤ n.ell.kB
+  hε : 0 < (n.eps1 : ℝ)
+  hq0 : 0 ≤ (n.fld.qt : ℝ)
+  hy1 : ∑ k ∈ Finset.range n.K, (n.yk.getD k 0 : ℝ) * (((n.vr : ℝ) ^ k + ((n.vr : ℝ) ^ k)⁻¹) / 2 + 1) ≤ y1
+  hw1c : ∑ k ∈ Finset.range n.K, (n.wk.getD k 0 : ℝ) * (((n.vr : ℝ) ^ k + ((n.vr : ℝ) ^ k)⁻¹) / 2 + 1) ≤ w1
+  hw1R : w1 + n.R' ≤ s * |ωc|
+  hdE : ∀ e ∈ Ue (n.vr : ℝ) n.c n.h, ‖HopT ρ n.N₀ e (Qof n.c (ωc : ℂ) (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b (n.c : ℂ)).1 E₁) -
+      Hop ρ 0 n.c (Qof n.c (ωc : ℂ) (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b (n.c : ℂ)).1 E₁)‖ ≤ dE
+  hlast : 0 < 1 - (2 * (n.N₀ : ℝ) + 1) * max 0 (-(n.c - n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)))
+  hgHn : (1 + (n.c + n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2))) /
+      (1 - (2 * (n.N₀ : ℝ) + 1) * max 0 (-(n.c - n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)))) ≤ n.ell.gH
+  hWb : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) (y1 + n.R') (1 / (1 - s)) g (n.eps1 : ℝ)).W ≤ Wb
+  hZb : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) (y1 + n.R') (1 / (1 - s)) g (n.eps1 : ℝ)).Z ≤ Zb
+  hPb : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) (y1 + n.R') (1 / (1 - s)) g (n.eps1 : ℝ)).P ≤ Pb
+  hEb : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) (y1 + n.R') (1 / (1 - s)) g (n.eps1 : ℝ)).E ≤ Eb
+  hqb : qbT ρ n.ell.gH (n.c + n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) (tp (n.c + n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2))) n.ell.kB Wb Zb Pb Eb n.eps1 ≤ n.fld.qt
+  hres : stepG ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) (y1 + n.R') (1 / (1 - s)) dE n.ell.gH g 0 < (1 - n.fld.qt) * n.eps1
+  hd0 : 0 ≤ d
+  hstep : stepG ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) y1 (1 / (1 - s)) dE n.ell.gH g d ≤ d
+  hcb : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) y1 (1 / (1 - s)) g d).c ≤ n.ell.cb
+  hWb' : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) y1 (1 / (1 - s)) g d).W ≤ n.ell.Wb
+  hGb : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) y1 (1 / (1 - s)) g d).G ≤ n.ell.Gb
+  hy1b : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) y1 (1 / (1 - s)) g d).Y1 ≤ n.ell.y1b
+  hz1b : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) y1 (1 / (1 - s)) g d).Z1 ≤ n.ell.z1b
+  hr1b : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) y1 (1 / (1 - s)) g d).R1 ≤ n.ell.r1b
+  hA : (1 + (n.c + n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2))) * (1 / (1 - s)) ≤ n.ell.A
+  hAd : (1 + (n.c + n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2))) * (1 / (1 - s)) * (1 / ((1 - s) * |ωc|)) ≤ n.ell.Ad
+  hbW : (growOut ρ n.c (n.h * (((n.vr : ℝ) + (n.vr : ℝ)⁻¹) / 2)) y1 (1 / (1 - s)) g d).Z * (1 / ((1 - s) * |ωc|)) ≤ n.ell.bW
+  hYb : ∑ k ∈ Finset.range n.K, (n.yk.getD k 0 : ℝ) * (((n.vr : ℝ) ^ k + ((n.vr : ℝ) ^ k)⁻¹) / 2) ≤ n.ell.Yb
+
+theorem hC_hnum_of_data (n : BoxNumbers) (hn : n.Check ρ) (hr0 : 0 ≤ (n.r : ℝ)) (cx : ℕ → EOdd ρ) (E₁ : S ρ)
+    (hynorm : ∀ k < n.K, ‖yR (cx k)‖ ≤ (n.yk.getD k 0 : ℚ)) (hwnorm : ∀ k < n.K, ‖omegaR (cx k)‖ ≤ (n.wk.getD k 0 : ℚ))
+    (hgaugek : ∀ k, Alg.coef ((0 : ℕ), (1 : ℤ)) (yR (cx k)) + Alg.coef ((0 : ℕ), (-1 : ℤ)) (yR (cx k)) = 0) (hell : EllData ρ n cx E₁) :
+    CNums n.N₀ (Ue (n.vr : ℝ) n.c n.h) (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b) E₁ n.eps1 n.fld.qt n.R' ∧
+    ∀ e ∈ Ue (n.vr : ℝ) n.c n.h, ∃ (Y : S ρ) (ω : ℂ),
+      chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e = (Y, ω) ∧
+      ‖cOf ρ (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.cb ∧
+      ‖Wof ρ Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.Wb ∧
+      ‖Gof ρ ω Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.Gb ∧
+      ‖Y1c e Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.y1b ∧
+      ‖Z1c e ω Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.z1b ∧
+      ‖R1c e ω Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.r1b ∧
+      ‖Bop ρ 0 ω‖ ≤ n.ell.kB / ρ ∧ ‖HopT ρ n.N₀ e‖ ≤ n.ell.gH ∧ ‖AopC ρ e ω‖ ≤ n.ell.A ∧ ‖AderC ρ e ω‖ ≤ n.ell.Ad ∧
+      ‖Bder ρ ω (Wof ρ Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e)))‖ ≤ n.ell.bW ∧
+      ‖Y‖ ≤ n.ell.Yb ∧ Alg.coef ((0 : ℕ), (1 : ℤ)) Y + Alg.coef ((0 : ℕ), (-1 : ℤ)) Y = 0 :=
+  hC_hnum_of_numbers n hn hr0 cx E₁ hynorm hwnorm hgaugek (ωc := hell.ωc) hell.hωc (g := hell.g) (y1 := hell.y1) (w1 := hell.w1) (s := hell.s) (dE := hell.dE) (d := hell.d) (Wb := hell.Wb) (Zb := hell.Zb) (Pb := hell.Pb) (Eb := hell.Eb) hell.hxc2 hell.hn0 hell.hfix hell.hb hell.hlow hell.hs0 hell.hs hell.hK hell.hε hell.hq0 hell.hy1 hell.hw1c hell.hw1R hell.hdE hell.hlast hell.hgHn hell.hWb hell.hZb hell.hPb hell.hEb hell.hqb hell.hres hell.hd0 hell.hstep hell.hcb hell.hWb' hell.hGb hell.hy1b hell.hz1b hell.hr1b hell.hA hell.hAd hell.hbW hell.hYb
+
+end EllBox
+
 section Capstone
 
 /-- `NodeBd` of every node from `NodeOK` (the replacement of `hnodesB`). -/
@@ -2153,8 +2344,7 @@ theorem nodeBd_of_ok (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ) (
 
 
 /-- **`box_certificate_nodes`**: `box_certificate` with `hnodesB`, `hflds`, `hfldsW`, `hF` and `hXAcol` replaced by numbers at the nodes (`NodeOK`, the
-column sums `xa0`, the weighted norms `ykx` of the center) and arithmetic. Kept as hypotheses: `hC`, `hnum` (for which `cnums_ellipse`, `hnum_ellipse` give the
-numbers on the ellipse, instantiated at `n` by the caller), `hnM`, `hnode`, `hnodeW`, `hnodeR`, `hW`, `hcurv`, `hEball`, and the stored center. -/
+column sums `xa0`, the weighted norms `ykx` of the center) and arithmetic. `hC` and `hnum` are replaced by the numbers of the ellipse (`EllData`, `hC_hnum_of_data`). Kept as hypotheses: `hnM`, `hnode`, `hnodeW`, `hnodeR`, `hW`, `hcurv`, `hEball`, and the stored center. -/
 theorem box_certificate_nodes (n : BoxNumbers) (hn : n.Check ρ) (hr0 : 0 ≤ (n.r : ℝ)) (cx : ℕ → EOdd ρ) (Mat : ℕ → Co → Co → ℂ) (E₁ : S ρ)
     (nd : ℕ → NodeD)
     (homegas : ∀ k < n.om.length, omegaR (cx k) = ((n.om.getD k 0 : ℚ) : ℂ))
@@ -2163,18 +2353,7 @@ theorem box_certificate_nodes (n : BoxNumbers) (hn : n.Check ρ) (hr0 : 0 ≤ (n
     (hMrefl : ∀ k, ∀ i ∈ blockCo n.J n.M, ∀ q ∈ blockCo n.J n.M, Mat k (reflCo i) (reflCo q) = starRingEnd ℂ (Mat k i q))
     (hy : ∀ i < n.N, ∑ k ∈ Finset.range n.K, (n.yk.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) + n.R' ≤ n.y1.getD i 0)
     (hw : ∀ i < n.N, ∑ k ∈ Finset.range n.K, (n.wk.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) + n.R' ≤ n.w1.getD i 0)
-    (hC : CNums n.N₀ (Ue (n.vr : ℝ) n.c n.h) (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b) E₁ n.eps1 n.fld.qt n.R')
-    (hnum : ∀ e ∈ Ue (n.vr : ℝ) n.c n.h, ∃ (Y : S ρ) (ω : ℂ),
-      chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e = (Y, ω) ∧
-      ‖cOf ρ (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.cb ∧
-      ‖Wof ρ Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.Wb ∧
-      ‖Gof ρ ω Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.Gb ∧
-      ‖Y1c e Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.y1b ∧
-      ‖Z1c e ω Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.z1b ∧
-      ‖R1c e ω Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e))‖ ≤ n.ell.r1b ∧
-      ‖Bop ρ 0 ω‖ ≤ n.ell.kB / ρ ∧ ‖HopT ρ n.N₀ e‖ ≤ n.ell.gH ∧ ‖AopC ρ e ω‖ ≤ n.ell.A ∧ ‖AderC ρ e ω‖ ≤ n.ell.Ad ∧
-      ‖Bder ρ ω (Wof ρ Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e)))‖ ≤ n.ell.bW ∧
-      ‖Y‖ ≤ n.ell.Yb ∧ Alg.coef ((0 : ℕ), (1 : ℤ)) Y + Alg.coef ((0 : ℕ), (-1 : ℤ)) Y = 0)
+    (hgaugek : ∀ k, Alg.coef ((0 : ℕ), (1 : ℤ)) (yR (cx k)) + Alg.coef ((0 : ℕ), (-1 : ℤ)) (yR (cx k)) = 0) (hell : EllData ρ n cx E₁)
     (hnM : ∀ k < n.K', ∀ c ∈ blockCo n.J n.M, ∑ i ∈ blockCo n.J n.M, ‖Mat k i c‖ ≤ (n.nX.getD k 0 : ℚ))
     (xa0 : ℕ → ℝ)
     (hnodeXA : ∀ i < n.N, ∀ ω₀ : ℝ, (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).2 = (ω₀ : ℂ) →
@@ -2208,7 +2387,8 @@ theorem box_certificate_nodes (n : BoxNumbers) (hn : n.Check ρ) (hr0 : 0 ≤ (n
   have hw' : ∀ i < n.N, ∑ k ∈ Finset.range n.K, (n.wk.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) ≤ n.w1.getD i 0 :=
     fun i hi => by linarith [hw i hi]
   have hflds := flds_of_nodes n hn hr0 cx E₁ nd homegas hynorm hwnorm hy hw ykx hykx hy1x hok hqn hEball hq hqx
-  exact box_certificate n hn cx Mat E₁ homegas hreal hynorm hwnorm hMrefl (nodeBd_of_ok n hn cx nd homegas hok hw1nn) hy hw hC hnum hnM
+  exact box_certificate n hn cx Mat E₁ homegas hreal hynorm hwnorm hMrefl (nodeBd_of_ok n hn cx nd homegas hok hw1nn) hy hw (hC_hnum_of_data n hn hr0 cx E₁ hynorm hwnorm hgaugek hell).1
+    (hC_hnum_of_data n hn hr0 cx E₁ hynorm hwnorm hgaugek hell).2 hnM
     (hXAcol_of_nodes n hn cx Mat homegas hwnorm hw' hnM xa0 hnodeXA hnumXA) hflds.1 hflds.2 hnode hnodeW hnodeR
     (hF_of_nodes n hn hr0 cx nd homegas hynorm hwnorm hy hw ykx hykx hy1x hok hqn) hW hcurv
 
