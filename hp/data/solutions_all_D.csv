@@ -3351,7 +3351,12 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 2,8000,1.4981347938873230609599607,,Gundlach,32,,solved,1,second_solution.csv
 2,inf,1.496022781007737,,series,,,solved,1,"nk_point.py, all harmonics (raw I361-second-dh370, #361)"
 2,inf,1.4960227809787,-2.13e-11,inner,,,solved,0,third_solution_limit.csv
+3,7.6,5.066152359710,6.7e-08,series,41,140,solved,1,points_series_s3low.csv
+3,7.9,4.865535429006,1.9e-08,series,41,56,solved,1,points_series_s3low.csv
+3,8.2,4.686001047144,1.1e-08,series,41,55,solved,1,points_series_s3low.csv
+3,8.5,4.524449705102,1.6e-08,series,41,33,solved,1,points_series_s3low.csv
 3,8.8,4.378341820290,1.6e-08,series,41,1049,solved,1,points_series_low.csv
+3,9.1,4.245582668586,1.3e-08,series,41,33,solved,1,points_series_s3low.csv
 3,9.4,4.124432508276,8.9e-08,series,41,528,solved,1,points_series_low.csv
 3,10,3.911370253307,7.3e-09,series,41,346,solved,1,points_series_low.csv
 3,10.5,3.7583367126314638408,1.5e-06,Gundlach,32,1027,preliminary,1,points_1326s3.csv
@@ -3463,6 +3468,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 3,2054.98,1.396102274237,1.4e-11,series,33,305,solved,1,all_D_nodes.csv
 3,inf,1.3852986176814631453387461,1e-19,series,49,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
 3,inf,1.3852985587934,,inner,,,estimate,0,third_solution_limit.csv
+4,11,4.191527425298,1.5e-08,series,49,236,solved,1,points_series_s4low.csv
 4,12,3.881116833604,8.9e-07,series,41,547,solved,1,points_series_s4low.csv
 4,12.5,3.750099708430,6.9e-07,series,41,353,solved,1,points_series_s4low.csv
 4,13,3.632026079636,5.2e-07,series,41,306,solved,1,points_series_s4low.csv
@@ -3702,6 +3708,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 5,100000,1.228520692348,3.7e-11,fit,33,,solved,1,delta_nodes.py
 5,100000,1.228520699492,3.9e-06,series,25,54,preliminary,0,points_series.csv
 5,inf,1.2282123363690319647066331,1e-12,series,49,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
+6,20,3.08239958287757,8.1e-09,series,57,1957,solved,1,solver/inner_conv/data/nodes_six.csv
 6,22,2.87964652199343,1.9e-09,series,57,2085,solved,1,solver/inner_conv/data/nodes_six.csv
 6,24,2.71636152933670,,series,49,1597,preliminary,1,solver/inner_conv/data/nodes_six.csv
 6,26,2.58201791394725,2.2e-07,series,49,1803,solved,1,solver/inner_conv/data/nodes_six.csv
@@ -3904,6 +3911,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 6,100000,1.169762639291,8.2e-14,fit,33,,solved,1,delta_nodes.py
 6,100000,1.169762185726,1.1e-04,series,25,61,preliminary,0,points_series.csv
 6,inf,1.1694176447850851446464105,1e-9,series,41,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
+7,50,1.891882703557,4.0e-08,series,49,101,solved,1,solver/inner_conv/data/nodes_seven.csv
 7,56,1.805407956394,1.8e-08,series,49,405,solved,1,all_D_nodes.csv
 7,57.1163,1.791441451986,1.6e-08,series,49,379,solved,1,all_D_nodes.csv
 7,60.6557,1.750738852624,1.0e-08,series,49,485,solved,1,all_D_nodes.csv
