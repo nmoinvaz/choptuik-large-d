@@ -33,6 +33,31 @@ theorem omegaML_one (M L : ℝ) (hM : 0 < M) (hL : 0 < L) : omegaML M L 1 = 0 :=
   rw [e, ← Complex.ofReal_log hk, Complex.log_one]
   ring
 
+/-- Control: on the closed half plane `ω` is not one to one (two real points `0 < x < 1 < y` have the same value),
+so the choice of one side of the slit in `Zup`, `Zlo` is needed. -/
+theorem control_slit_two_sides (M L : ℝ) (hM : 0 < M) (hL : 0 < L) :
+    ∃ x y : ℝ, 0 < x ∧ x < 1 ∧ 1 < y ∧ omegaML M L (x : ℂ) = omegaML M L (y : ℂ) := by
+  have hbv := boundary_values M L hM hL
+  have hLπ : 0 < L * π := by positivity
+  have hMπ : 0 < M * π := by positivity
+  have hw : ((1 : ℝ) : ℂ) ∈ Yup L := ⟨by simp, by simp; exact hLπ.le, by simp⟩
+  have hw' : ((1 : ℝ) : ℂ) ∈ Ylo M := ⟨by simp; exact hMπ.le, by simp, by simp⟩
+  obtain ⟨y, hy1, hye⟩ := hbv.2.2.1 _ hw (by simp) (by simp)
+  obtain ⟨x, hx0, hx1, hxe⟩ := hbv.2.2.2 _ hw' (by simp) (by simp)
+  have e1 := ((Zup_package M L hM hL).2.1 _ hw).2.1
+  have e2 := ((Zlo_package M L hM hL).2.1 _ hw').2.1
+  rw [hye] at e1
+  rw [hxe] at e2
+  have h1 := omegaML_one M L hM hL
+  refine ⟨x, y, hx0, lt_of_le_of_ne hx1 (fun h => ?_), lt_of_le_of_ne hy1 (fun h => ?_), e2.trans e1.symm⟩
+  · rw [h] at e2
+    have : (1 : ℂ) = ((1 : ℝ) : ℂ) := by simp
+    rw [Complex.ofReal_one, h1] at e2
+    simp at e2
+  · rw [← h] at e1
+    rw [Complex.ofReal_one, h1] at e1
+    simp at e1
+
 theorem ball_no_zero {ω : ℂ} {d : ℝ} (h : d ≤ ‖ω‖) : (0 : ℂ) ∉ ball ω d := by
   intro hm
   rw [mem_ball, dist_eq_norm, zero_sub, norm_neg] at hm

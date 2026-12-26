@@ -722,4 +722,49 @@ theorem step2_lower (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (hR
     · have := hr3 ⟨ω, hωW⟩ hl
       rwa [h3] at this
 
+/-- Lemma 1 in the note's parameters, above the slit: `λ = nκ/(1 + κ)` (so `L ≥ λ/2`, `M ≥ λ/2`), `d = min(|ω|, πλ/4)`. -/
+theorem lemma1_note_up (n κ lam : ℝ) (hn : 0 < n) (hκ : 0 < κ) (hlam : lam = n * κ / (1 + κ)) {ω : ℂ}
+    (hω : ω ≠ 0) (h0 : 0 < ω.im) (h1 : ω.im < n * κ / 2 * π) :
+    ‖aOne (n / 2) (n * κ / 2) (Zup (n / 2) (n * κ / 2) ω)‖ ≤ 4 / min ‖ω‖ (π * lam / 4) ∧
+    ‖aTwo (n / 2) (n * κ / 2) (Zup (n / 2) (n * κ / 2) ω)‖ ≤ 4 / min ‖ω‖ (π * lam / 4) ∧
+    ‖aThree (n * κ / 2) (Zup (n / 2) (n * κ / 2) ω)‖ ≤ 4 / min ‖ω‖ (π * lam / 4) := by
+  have hlam0 : 0 < lam := by rw [hlam]; positivity
+  have hl1 : lam ≤ n * κ := by
+    rw [hlam, div_le_iff₀ (by positivity)]; nlinarith [mul_pos (mul_pos hn hκ) hκ]
+  have hl2 : lam ≤ n := by
+    rw [hlam, div_le_iff₀ (by positivity)]; nlinarith
+  have hd : 0 < min ‖ω‖ (π * lam / 4) := lt_min (norm_pos_iff.2 hω) (by positivity)
+  have hd1 : min ‖ω‖ (π * lam / 4) ≤ ‖ω‖ := min_le_left _ _
+  have hd2 : min ‖ω‖ (π * lam / 4) ≤ π * lam / 4 := min_le_right _ _
+  exact ai_bound_up (n / 2) (n * κ / 2) (by positivity) (by positivity) hd hd1
+    (by nlinarith [Real.pi_pos]) (by nlinarith [Real.pi_pos]) h0 h1
+
+theorem lemma1_note_lo (n κ lam : ℝ) (hn : 0 < n) (hκ : 0 < κ) (hlam : lam = n * κ / (1 + κ)) {ω : ℂ}
+    (hω : ω ≠ 0) (h0 : -(n / 2 * π) < ω.im) (h1 : ω.im < 0) :
+    ‖aOne (n / 2) (n * κ / 2) (Zlo (n / 2) (n * κ / 2) ω)‖ ≤ 4 / min ‖ω‖ (π * lam / 4) ∧
+    ‖aTwo (n / 2) (n * κ / 2) (Zlo (n / 2) (n * κ / 2) ω)‖ ≤ 4 / min ‖ω‖ (π * lam / 4) ∧
+    ‖aThree (n * κ / 2) (Zlo (n / 2) (n * κ / 2) ω)‖ ≤ 4 / min ‖ω‖ (π * lam / 4) := by
+  have hlam0 : 0 < lam := by rw [hlam]; positivity
+  have hl1 : lam ≤ n * κ := by
+    rw [hlam, div_le_iff₀ (by positivity)]; nlinarith [mul_pos (mul_pos hn hκ) hκ]
+  have hl2 : lam ≤ n := by
+    rw [hlam, div_le_iff₀ (by positivity)]; nlinarith
+  have hd : 0 < min ‖ω‖ (π * lam / 4) := lt_min (norm_pos_iff.2 hω) (by positivity)
+  have hd1 : min ‖ω‖ (π * lam / 4) ≤ ‖ω‖ := min_le_left _ _
+  have hd2 : min ‖ω‖ (π * lam / 4) ≤ π * lam / 4 := min_le_right _ _
+  exact ai_bound_lo (n / 2) (n * κ / 2) (by positivity) (by positivity) hd hd1
+    (by nlinarith [Real.pi_pos]) (by nlinarith [Real.pi_pos]) h0 h1
+
+/-- Where `Re ω ≤ 0`: `d = min(|ω|, πN/2)`, `N = n(1 + κ)/2`. -/
+theorem lemma1_note_st (n κ : ℝ) (hn : 0 < n) (hκ : 0 < κ) {ω : ℂ} (hω : ω ∈ slitStrip n κ) (hω0 : ω ≠ 0)
+    (hre : ω.re ≤ 0) :
+    ‖aOne (n / 2) (n * κ / 2) (Zst (n / 2) (n * κ / 2) ω)‖ ≤ 4 / min ‖ω‖ (π * (n * (1 + κ) / 2) / 2) ∧
+    ‖aTwo (n / 2) (n * κ / 2) (Zst (n / 2) (n * κ / 2) ω)‖ ≤ 4 / min ‖ω‖ (π * (n * (1 + κ) / 2) / 2) ∧
+    ‖aThree (n * κ / 2) (Zst (n / 2) (n * κ / 2) ω)‖ ≤ 4 / min ‖ω‖ (π * (n * (1 + κ) / 2) / 2) := by
+  have hd : 0 < min ‖ω‖ (π * (n * (1 + κ) / 2) / 2) := lt_min (norm_pos_iff.2 hω0) (by positivity)
+  have hd1 : min ‖ω‖ (π * (n * (1 + κ) / 2) / 2) ≤ ‖ω‖ := min_le_left _ _
+  have hd2 : min ‖ω‖ (π * (n * (1 + κ) / 2) / 2) ≤ π * (n * (1 + κ) / 2) / 2 := min_le_right _ _
+  exact ai_bound_st (n / 2) (n * κ / 2) (by positivity) (by positivity) hd hd1
+    (by nlinarith [Real.pi_pos]) hre hω
+
 end DSS.Strip
