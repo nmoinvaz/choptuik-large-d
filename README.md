@@ -55,6 +55,7 @@ Each ± says what kind of bar it is, and the second table gives the details.
 | Proofs in Lean 4 | 99 of the 105 formal results | proved in Lean | [In Lean](#what-is-proved-and-how) |
 | Δ near D = 4 | agrees with the published values at D = 4; largest at D = 3.755725 | numerical evidence | [Published work](#relation-to-published-work) |
 | Other echoing solutions | ten more, solutions 2 to 11, each for every D from 56 up and most of them far below | numerical evidence | [More than one solution](#more-than-one-solution) |
+| Growing modes of solution n | 2n − 1 at D = ∞, for n = 1 to 10 | certified for n = 1 and 2; else numerical evidence | [More than one solution](#more-than-one-solution) |
 | Solutions without an echo | infinitely many at every real D > 3; one formula for their drift rates in every D | computer-assisted proof; the formula is numerical evidence | [Without an echo](#solutions-without-an-echo) |
 | The limit D → 3 | Δ has a minimum near D = 3.0011 and rises below it; whether it has a limit at D = 3 | the minimum numerical evidence; the limit open | [Below D = 4](#below-d--4-and-the-limit-d--3) |
 | The echo's shape | a single harmonic from D ≈ 45 up, a pulse near D = 3 | numerical evidence | [The echo](#the-echo) |
@@ -415,8 +416,15 @@ power law Δ = c (D − 3)^α holds the local exponent (D − 3)Δ′/Δ at α f
 ![Every echoing solution found so far: the echo period by dimension](hp/data/solutions_all_D.svg)
 
 The equations have more than one echoing solution (*numerical evidence*). The first is Choptuik's critical solution, the
-subject of the rest of this page: it has a single growing disturbance. Solutions 2, 3 and 4 have three, five and seven
-in the limit D = ∞.
+subject of the rest of this page: it has a single growing disturbance.
+
+**Solution n has 2n − 1 growing disturbances at D = ∞.** We counted them for solutions 1 to 10: 1, 3, 5, … 19 (certified
+for 1 and 2, *numerical evidence* for the others, [notes/MODES_6_7.md](notes/MODES_6_7.md)). One of them grows at the
+rate 2, and each solution has one more oscillating pair than the last. Why, and whether it goes on, is not known. At
+finite D only solutions 1 and 2 were counted: one and three.
+
+The number says how many quantities must be tuned to reach a solution. A family of collapses with one tuned strength
+reaches solution 1 only, which is why simulations find Choptuik's solution and not the others.
 
 One polynomial in 1/(D − 2) gives the echo period of each of solutions 2 to 11: from D = 12, 16 and 22 for 2 to 4, from
 46 for 5 and 6 and from 56 for 7 to 11, up to infinity (`python3 hp/delta_nodes.py 5 1000`). Downward the second is
