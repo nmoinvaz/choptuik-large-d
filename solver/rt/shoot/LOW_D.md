@@ -92,8 +92,7 @@ that failed: `--noise` ending at 1e-16 (Δ off by 1.5e-6 at D 9.1, with exit 0),
 ## 6. What to expect
 
 Solution 3 on macmini-m5-pro, 4 threads, the machine at 2 to 3 times its cores: 100 to 220 s a point on 48 points, 270 s
-on
-64. The miss of the prediction is 1e-6 to 1e-5 with steps of 0.3 in D.
+on 64. The miss of the prediction is 1e-6 to 1e-5 with steps of 0.3 in D.
 
 | D | 48 points | against |
 |---|---|---|

@@ -18,7 +18,7 @@ point the walk has not reached yet, up to --wait (3600) seconds.  One line of OU
 
 A point counts in the table when (1) the solves on two numbers of points differ by less than 1e-6 in Delta, (2) a solve on other nodes does too, or the
 series value in --series at the same D agrees to 1e-6, (3) the cubic in 1/D through its four nearest neighbors meets Delta to 1e-3 (1e-2 at the ends), and
-(4) Delta's error by the equations' rows is below 1e-6.  error is the largest of the differences and that error.
+(4) Delta's error by the equations' rows is below 3e-7.  error is the largest of the differences and that error.
 """
 import csv
 import json
@@ -193,7 +193,7 @@ def table(outs, write, series, mutate):
         inside = bool(others) and min(o[0] for o in others) < x < max(o[0] for o in others)
         cont = value[k] - pred
         if len(near) < 4 or not abs(cont) < (1e-3 if inside else 1e-2): bad.append("continuation")
-        if not own["rows"] < 1e-6: bad.append("rows")
+        if not own["rows"] < 3e-7: bad.append("rows")
         print(f"solution {sol} D {D}: Delta {value[k]:.12f}  M {best[k]}  {'  '.join(f'{n} {d:+.1e}' for n, d in diffs.items())}  rows {own['rows']:.1e}  leave-one-out {cont:+.1e}"
               f"{'' if inside else ' (end)'}  constraint {own['constraint']:.1e}  {own['seconds']:.0f} s{'  FAILS ' + ', '.join(bad) if bad else ''}")
         if bad: failed.append(k)

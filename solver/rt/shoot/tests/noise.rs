@@ -2,7 +2,7 @@
 use std::process::Command;
 
 const STATE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/d4_M32.rts");
-const DELTA: f64 = 3.445452402;
+const DELTA: f64 = 3.445452402227819;
 
 fn solve(name: &str, args: &[&str]) -> (bool, f64, String) {
     let at = |s: &str| std::env::temp_dir().join(format!("rtshoot_noise_{}_{name}_{s}.rts", std::process::id())).to_str().unwrap().to_string();
@@ -35,11 +35,18 @@ fn solve(name: &str, args: &[&str]) -> (bool, f64, String) {
 #[test]
 fn the_stages_bring_a_moved_state_back() {
     let (ok, delta, text) = solve("stages", &["--noise=1e-12,1e-16,1e-22", "--tau_c=1e-7", "--tol=1e-8"]);
-    assert!(ok && (delta - DELTA).abs() < 1e-8, "{text}");
+    assert!(ok && (delta - DELTA).abs() < 1e-12, "{text}");
+}
+
+/// With an error of 1 the equations say nothing in the weak directions, and the constraint alone fixes them
+#[test]
+fn the_constraint_fixes_the_weak_directions() {
+    let (ok, delta, text) = solve("constraint", &["--noise=1", "--tau_c=1e-7", "--tol=1e-8"]);
+    assert!(ok && (delta - DELTA).abs() < 1e-9, "{text}");
 }
 
 #[test]
 fn a_wrong_constraint_is_noticed() {
-    let (ok, delta, text) = solve("wrong", &["--noise=1e-12,1e-16,1e-22", "--tau_c=1e-7", "--tol=1e-8", "--mutate=joint"]);
-    assert!(!ok || !((delta - DELTA).abs() < 1e-8), "{text}");
+    let (_, delta, text) = solve("wrong", &["--noise=1", "--tau_c=1e-7", "--tol=1e-8", "--mutate=joint"]);
+    assert!(!((delta - DELTA).abs() < 1e-9), "{text}");
 }
