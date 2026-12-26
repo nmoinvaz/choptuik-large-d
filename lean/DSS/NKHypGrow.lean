@@ -17,7 +17,7 @@ set_option maxHeartbeats 1600000
 
 namespace DSS.NKHypGrow
 
-open Metric Set DSS.NKLipT DSS.NKComplexCol DSS.NKCenterData DSS.NKConcrete DSS.NKColumnBound DSS.NKBoxLocal DSS.NKBoxCover DSS.NKCenters DSS.NKCheb DSS.NKReal DSS.NKBoxArith DSS.NKBindCol DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF Filter Topology
+open Metric Set DSS.NKWideOm DSS.NKLipT DSS.NKComplexCol DSS.NKCenterData DSS.NKConcrete DSS.NKColumnBound DSS.NKBoxLocal DSS.NKBoxCover DSS.NKCenters DSS.NKCheb DSS.NKReal DSS.NKBoxArith DSS.NKBindCol DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF Filter Topology
 
 variable {ρ : ℝ} [Fact (0 < ρ)]
 
@@ -1533,6 +1533,115 @@ theorem ellipse_fields {N₀ : ℕ} {ϱ c h : ℝ} (hϱ : 1 < ϱ) (hh : 0 < h) (
     (H := Hop ρ 0 c) (H' := HopT ρ N₀ e) hfixg (bd_iff_norm.2 (hdE e he)) hgH' hd0 hstep hlim).2
   refine ⟨(x₀C e).1, (x₀C e).2, rfl, bd_iff_norm.1 hres.hc, bd_iff_norm.1 hres.hW, bd_iff_norm.1 hres.hG, bd_iff_norm.1 hres.hY1,
     bd_iff_norm.1 hres.hZ1, bd_iff_norm.1 hres.hR1⟩
+
+
+
+/-- `‖rr a ω‖ ≤ 1/(1 − s)` near a real `ω₀` (the proof of `norm_Bop_near`, for any level `a ≥ 0`). -/
+theorem norm_rr_near (a : Idx → ℝ) (ha : ∀ p, 0 ≤ a p) {ω₀ : ℝ} (hω₀ : ω₀ ≠ 0) {ω : ℂ} {s : ℝ} (hs0 : 0 ≤ s) (hs : s < 1)
+    (hω : ‖ω - (ω₀ : ℂ)‖ ≤ s * |ω₀|) : ‖rr a ω‖ ≤ 1 / (1 - s) := by
+  have hω0 : 0 < |ω₀| := abs_pos.2 hω₀
+  have hre : ω.re ≠ 0 := by
+    intro h0
+    have h1 : |ω₀| ≤ ‖ω - (ω₀ : ℂ)‖ := by
+      have := Complex.abs_re_le_norm (ω - (ω₀ : ℂ))
+      simpa [h0, abs_sub_comm] using this
+    nlinarith
+  have hC : 0 < 1 - s := by linarith
+  refine BoundedContinuousFunction.norm_le (by positivity) |>.2 fun p => ?_
+  rw [rr_apply a ha ω hre]
+  unfold rrf
+  set ap := a p with hap
+  have ha0 : 0 ≤ ap := ha p
+  set D := (ap : ℂ) + Complex.I * (p.2 : ℂ) * ω with hD
+  set D₀ := (ap : ℂ) + Complex.I * (p.2 : ℂ) * (ω₀ : ℂ) with hD₀
+  have h1 : ‖D - D₀‖ ≤ s * ‖D₀‖ := by
+    have : D - D₀ = Complex.I * (p.2 : ℂ) * (ω - (ω₀ : ℂ)) := by rw [hD, hD₀]; ring
+    rw [this, norm_mul, norm_mul, Complex.norm_I, one_mul, Complex.norm_intCast]
+    calc |(p.2 : ℝ)| * ‖ω - (ω₀ : ℂ)‖ ≤ |(p.2 : ℝ)| * (s * |ω₀|) := mul_le_mul_of_nonneg_left hω (abs_nonneg _)
+      _ = s * (|(p.2 : ℝ)| * |ω₀|) := by ring
+      _ ≤ s * ‖D₀‖ := mul_le_mul_of_nonneg_left (DSS.NKAlgebra.norm_den_ge ap p.2 ω₀) hs0
+  have h2 : ap ≤ ‖D₀‖ := by
+    have := Complex.abs_re_le_norm D₀
+    have hre0 : D₀.re = ap := by simp [hD₀]
+    rw [hre0, abs_of_nonneg ha0] at this
+    exact this
+  have h3 : (1 - s) * ‖D₀‖ ≤ ‖D‖ := by
+    have := norm_sub_norm_le D₀ D
+    rw [norm_sub_rev] at this
+    linarith
+  rw [norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg ha0]
+  by_cases hD0 : ‖D‖ = 0
+  · rw [hD0, div_zero]; positivity
+  · have hpos : 0 < ‖D‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hD0)
+    rw [div_le_div_iff₀ hpos hC]
+    nlinarith
+
+theorem norm_nuBC_le (e : ℂ) : ‖nuBC e‖ ≤ 1 + ‖e‖ := by
+  refine (BoundedContinuousFunction.norm_le (by positivity)).2 fun p => ?_
+  have h1 : 0 < 2 * (p.1 : ℝ) + 1 := by positivity
+  have h2 : 1 / (2 * (p.1 : ℝ) + 1) ≤ 1 := by rw [div_le_one h1]; linarith [(Nat.cast_nonneg p.1 : (0 : ℝ) ≤ p.1)]
+  show ‖(((1 / (2 * (p.1 : ℝ) + 1) : ℝ) : ℂ)) + e‖ ≤ 1 + ‖e‖
+  refine (norm_add_le _ _).trans (add_le_add ?_ le_rfl)
+  rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+  exact h2
+
+/-- **`‖A_e(ω)‖` near a real `ω₀`**: `≤ (1 + |e|)/(1 − s)`. -/
+theorem norm_AopC_near {e : ℂ} {ω₀ : ℝ} (hω₀ : ω₀ ≠ 0) {ω : ℂ} {s : ℝ} (hs0 : 0 ≤ s) (hs : s < 1) (hω : ‖ω - (ω₀ : ℂ)‖ ≤ s * |ω₀|) :
+    ‖AopC ρ e ω‖ ≤ (1 + ‖e‖) * (1 / (1 - s)) := by
+  unfold AopC
+  refine (norm_diagA_le _).trans ((norm_mul_le _ _).trans ?_)
+  exact mul_le_mul (norm_nuBC_le e) (norm_rr_near aA aA_nonneg hω₀ hs0 hs hω) (norm_nonneg _) (by positivity)
+
+theorem abs_re_ge_near {ω₀ : ℝ} {ω : ℂ} {s : ℝ} (hω : ‖ω - (ω₀ : ℂ)‖ ≤ s * |ω₀|) : (1 - s) * |ω₀| ≤ |ω.re| := by
+  have h := Complex.abs_re_le_norm (ω - (ω₀ : ℂ))
+  have h4 : (ω - (ω₀ : ℂ)).re = ω.re - ω₀ := by simp
+  rw [h4] at h
+  have := abs_sub_abs_le_abs_sub ω₀ ω.re
+  rw [abs_sub_comm] at this
+  nlinarith [h.trans hω]
+
+/-- **`‖Ȧ_e(ω)‖` near a real `ω₀`** (`∂_ω a_p = −(iμ/(a+iμω)) a_p`, `|iμ/(a+iμω)| ≤ 1/|Re ω|`). -/
+theorem norm_AderC_near {e : ℂ} {ω₀ : ℝ} (hω₀ : ω₀ ≠ 0) {ω : ℂ} {s : ℝ} (hs0 : 0 ≤ s) (hs : s < 1) (hω : ‖ω - (ω₀ : ℂ)‖ ≤ s * |ω₀|) :
+    ‖AderC ρ e ω‖ ≤ (1 + ‖e‖) * (1 / (1 - s)) * (1 / ((1 - s) * |ω₀|)) := by
+  have hωre := abs_re_ge_near hω
+  have hω0 : 0 < |ω₀| := abs_pos.2 hω₀
+  have hC : 0 < 1 - s := by linarith
+  have hre : ω.re ≠ 0 := by
+    intro h0; rw [h0, abs_zero] at hωre; nlinarith [mul_pos hC hω0]
+  have hgg : ‖gg aA ω‖ ≤ 1 / ((1 - s) * |ω₀|) := by
+    have h1 : ‖gg aA ω‖ ≤ 1 / |ω.re| := norm_gg_le aA aA_nonneg ω hre
+    refine h1.trans ?_
+    exact one_div_le_one_div_of_le (by positivity) hωre
+  unfold AderC
+  refine (norm_diagA_le _).trans ((norm_mul_le _ _).trans ?_)
+  rw [norm_neg]
+  calc ‖nuBC e‖ * ‖gg aA ω * rr aA ω‖ ≤ (1 + ‖e‖) * (‖gg aA ω‖ * ‖rr aA ω‖) :=
+        mul_le_mul (norm_nuBC_le e) (norm_mul_le _ _) (norm_nonneg _) (by positivity)
+    _ ≤ (1 + ‖e‖) * ((1 / ((1 - s) * |ω₀|)) * (1 / (1 - s))) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul hgg (norm_rr_near aA aA_nonneg hω₀ hs0 hs hω) (norm_nonneg _) (by positivity)) (by positivity)
+    _ = _ := by ring
+
+/-- **`‖Ḃ f‖ ≤ ‖B f‖/|Re ω|`** for a complex `ω` with `Re ω ≠ 0`. -/
+theorem norm_Bder_le_C {ω : ℂ} (hre : ω.re ≠ 0) (f : S ρ) : ‖Bder ρ ω f‖ ≤ 1 / |ω.re| * ‖Bop ρ 0 ω f‖ := by
+  rw [← bd_wt_iff]
+  refine Bd.of_le (g := Bop ρ 0 ω f) (fun p => ?_) ((bd_wt_iff.2 le_rfl).scale (c := 1 / |ω.re|) (by positivity))
+  obtain ⟨j, μ⟩ := p
+  rw [coef_Bder ω f j μ, coef_Bop ρ 0 ω hre]
+  have hrr : rr aB ω (j + 1, μ) = (2 * (j + 1 : ℂ)) / ((2 * (j + 1) : ℂ) + Complex.I * μ * ω) := by
+    rw [rr_apply aB aB_nonneg ω hre]
+    unfold rrf aB
+    push_cast
+    ring_nf
+  have hgg : ‖gg aB ω (j + 1, μ)‖ ≤ 1 / |ω.re| :=
+    (BoundedContinuousFunction.norm_coe_le_norm (gg aB ω) (j + 1, μ)).trans (norm_gg_le aB aB_nonneg ω hre)
+  rw [← hrr]
+  simp only [norm_mul, norm_neg]
+  have h0 : 0 ≤ ‖rr aB ω (j + 1, μ)‖ * ‖Alg.coef (j + 1, μ) f‖ * ρ ^ (j, μ).1 :=
+    mul_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _)) (pow_nonneg (Fact.out : 0 < ρ).le _)
+  calc ‖gg aB ω (j + 1, μ)‖ * ‖rr aB ω (j + 1, μ)‖ * ‖Alg.coef (j + 1, μ) f‖ * ρ ^ (j, μ).1
+      = ‖gg aB ω (j + 1, μ)‖ * (‖rr aB ω (j + 1, μ)‖ * ‖Alg.coef (j + 1, μ) f‖ * ρ ^ (j, μ).1) := by ring
+    _ ≤ 1 / |ω.re| * (‖rr aB ω (j + 1, μ)‖ * ‖Alg.coef (j + 1, μ) f‖ * ρ ^ (j, μ).1) := mul_le_mul_of_nonneg_right hgg h0
+    _ = _ := by ring
 
 end Ellipse
 
