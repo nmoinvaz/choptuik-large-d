@@ -128,6 +128,7 @@ structure BoxNumbers where
   yk : List ℚ
   wk : List ℚ
   om : List ℚ
+  nX : List ℚ
 
 
 /-- **The inequalities between the numbers of a box** (everything that is arithmetic: no field and no operator appears).
@@ -168,6 +169,7 @@ structure BoxNumbers.Check (ρ : ℝ) (n : BoxNumbers) : Prop where
   hqt : n.fld.qt < 1
   hx' : 1 < n.fld.x'
   hqq : n.qq < 1
+  hXO : max 1 (∑ k ∈ Finset.range n.K', ((n.vr : ℝ) ^ k + ((n.vr : ℝ) ^ k)⁻¹) / 2 * (n.nX.getD k 0 : ℚ)) ≤ n.ell.XO
   hXO0 : 0 ≤ n.ell.XO
   hXA0 : 0 ≤ n.ell.XA
   hXAd0 : 0 ≤ n.ell.XAd

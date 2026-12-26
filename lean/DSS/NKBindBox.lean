@@ -2,6 +2,7 @@ import DSS.NKBindOne
 import DSS.NKBindNums
 import DSS.NKBindContr
 import DSS.NKBindRes
+import DSS.NKBindNorm
 
 
 /-!
@@ -17,7 +18,7 @@ the near columns and the column of `ω` on the whole box (`near_col`, `omega_col
 
 What is a hypothesis (each is a named argument; the table is `lean/review/leanbind_table.md`): `homegas`, `hreal`, `hynorm`, `hwnorm`, `hMrefl` (the
 stored center and matrices); `hnodes`, `hy`, `hw` (the numbers of `grow` at the nodes); `hC`, `hnum` (the numbers on the ellipse and the
-contraction of the field there); `hXO`, `hXA`, `hXAd` (`X̂` is bounded by `XO` on the ellipse and `XA`, `XAd` on `A f`, `Ȧ f`); `hflds`, `hfldsW` (the norms
+contraction of the field there); `hnM` (the column sums of the stored matrices, whence `XO`), `hXA`, `hXAd` (`X̂` is bounded by `XA`, `XAd` on `A f`, `Ȧ f`); `hflds`, `hfldsW` (the norms
 of the real field at each `e`); `hnode`, `hnodeW`, `hnodeR` (the values of the columns and of `X′F` at the nodes: ball arithmetic); `hF`, `hW` (the
 columns far from the block); `hcurv` (the second derivative, `C`).
 -/
@@ -30,7 +31,7 @@ namespace DSS.NKBindBox
 open Metric Set DSS.NKAlgebra DSS.NKConcrete DSS.NKCert DSS.NKBox DSS.NKNumbers DSS.NKCertificate DSS.NKReal
   DSS.NKFieldWF DSS.NKFinalReal DSS.NKFinalSmooth DSS.NKCenters DSS.NKCenterData DSS.NKBoxLocal DSS.NKBoxCover DSS.NKBindForm
   DSS.NKBindOne DSS.NKNodes DSS.NKCheb DSS.NKComplexE DSS.NKComplexCol DSS.NKColumnBound DSS.NKWideB DSS.NKWideColumn DSS.NKWideOm
-  DSS.NKWideContr DSS.NKContrNumbers DSS.NKBindCol DSS.NKBindRes DSS.NKBindNums DSS.NKWideTau5 DSS.NKBindContr
+  DSS.NKWideContr DSS.NKContrNumbers DSS.NKBindCol DSS.NKBindRes DSS.NKBindNums DSS.NKWideTau5 DSS.NKBindContr DSS.NKBindNorm
 
 variable {ρ : ℝ} [Fact (0 < ρ)]
 
@@ -71,7 +72,7 @@ theorem box_certificate (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ
       ‖Bop ρ 0 ω‖ ≤ n.ell.kB / ρ ∧ ‖HopT ρ n.N₀ e‖ ≤ n.ell.gH ∧ ‖AopC ρ e ω‖ ≤ n.ell.A ∧ ‖AderC ρ e ω‖ ≤ n.ell.Ad ∧
       ‖Bder ρ ω (Wof ρ Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e)))‖ ≤ n.ell.bW ∧
       ‖Y‖ ≤ n.ell.Yb ∧ Alg.coef ((0 : ℕ), (1 : ℤ)) Y + Alg.coef ((0 : ℕ), (-1 : ℤ)) Y = 0)
-    (hXO : ∀ w ∈ Ell (n.vr : ℝ), ‖XhPoly (ρ := ρ) n.K' (blockCo n.J n.M) Mat w‖ ≤ n.ell.XO)
+    (hnM : ∀ k < n.K', ∀ c ∈ blockCo n.J n.M, ∑ i ∈ blockCo n.J n.M, ‖Mat k i c‖ ≤ (n.nX.getD k 0 : ℚ))
     (hXA : ∀ x : ℝ, |x| ≤ 1 → ∀ (Y : S ρ) (ω : ℝ), thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ) = (Y, (ω : ℂ)) →
       ∀ f : S ρ, ‖XhPoly n.K' (blockCo n.J n.M) Mat (x : ℂ) ((thetaX ρ).symm (Aop ρ 0 (n.c + n.h * x) (ω : ℂ) f, 0))‖ ≤ n.ell.XA * ‖f‖)
     (hXAd : ∀ x : ℝ, |x| ≤ 1 → ∀ (Y : S ρ) (ω : ℝ), thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ) = (Y, (ω : ℂ)) →
@@ -118,6 +119,8 @@ theorem box_certificate (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ
     XPoly_refl (blockCo_refl _ _) (blockCo_odd _ _) hMrefl _ _ e v
   have hrefx : ∀ e ∈ Icc (n.a : ℝ) n.b, reflOdd (chebPoly n.K cx n.a n.b e) = chebPoly n.K cx n.a n.b e :=
     fun e _ => reflOdd_chebPoly _ _ hreal _ _ _
+  have hXO : ∀ w ∈ Ell (n.vr : ℝ), ‖XhPoly (ρ := ρ) n.K' (blockCo n.J n.M) Mat w‖ ≤ n.ell.XO := fun w hw =>
+    (XhPoly_norm_le hvr hn.hK' (blockCo_odd n.J n.M) hnM hw).trans hn.hXO
   have hXd : DifferentiableOn ℂ (XhPoly (ρ := ρ) n.K' (blockCo n.J n.M) Mat) (Ell (n.vr : ℝ)) :=
     (XhPoly_differentiable _ _ _).differentiableOn
   have hXhX : ∀ x : ℝ, |x| ≤ 1 → ∀ w : EOdd ρ, XhPoly n.K' (blockCo n.J n.M) Mat (x : ℂ) (w : XP ρ) =
