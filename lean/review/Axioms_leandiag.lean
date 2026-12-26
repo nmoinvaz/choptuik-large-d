@@ -1,0 +1,126 @@
+import DSS.StripDiagStep3
+
+/-!
+Axioms of the #1329 leandiag library (proof/FORMAL.md rows 91 to 93: `DSS/StripDiagCR.lean`, `DSS/StripDiagGlue.lean`, `DSS/StripDiagInt.lean`, `DSS/StripDiagBdry.lean`, `DSS/StripDiagOp.lean`, `DSS/StripDiagHolo.lean`, `DSS/StripDiagDecay.lean`, `DSS/StripDiagUniq.lean`, `DSS/StripDiagInst.lean`, `DSS/StripDiagInst1.lean`, `DSS/StripDiagStep3.lean`),
+every theorem and lemma (115). Run from `lean/` after `lake build`:
+
+    lake env lean review/Axioms_leandiag.lean
+
+Every theorem must print only propext, Classical.choice, Quot.sound (no native_decide, no new axiom).
+-/
+
+#print axioms DSS.Strip.Bf_continuousOn
+#print axioms DSS.Strip.Dset_mono
+#print axioms DSS.Strip.G_differentiableOn
+#print axioms DSS.Strip.G_line
+#print axioms DSS.Strip.Hd_dir_c
+#print axioms DSS.Strip.Hd_dir_one
+#print axioms DSS.Strip.Jd_dir1
+#print axioms DSS.Strip.Jd_dirc
+#print axioms DSS.Strip.Kd_hasDerivAt
+#print axioms DSS.Strip.OcD_isClosed
+#print axioms DSS.Strip.OcD_re_ge
+#print axioms DSS.Strip.OcD_re_le
+#print axioms DSS.Strip.OcdD_isOpen
+#print axioms DSS.Strip.OcdD_subset
+#print axioms DSS.Strip.OiC_Yst
+#print axioms DSS.Strip.OiC_isOpen
+#print axioms DSS.Strip.OiC_strip
+#print axioms DSS.Strip.OiC_subset
+#print axioms DSS.Strip.OiD_cases
+#print axioms DSS.Strip.OiD_conj
+#print axioms DSS.Strip.OiD_isOpen
+#print axioms DSS.Strip.OiD_strip
+#print axioms DSS.Strip.OiD_subset
+#print axioms DSS.Strip.OmD_conj
+#print axioms DSS.Strip.OmD_isClosed
+#print axioms DSS.Strip.OmD_subset_closure
+#print axioms DSS.Strip.Om_re_ge
+#print axioms DSS.Strip.Om_re_le
+#print axioms DSS.Strip.TopD_bound
+#print axioms DSS.Strip.TopD_continuous
+#print axioms DSS.Strip.TopD_eq_Hd
+#print axioms DSS.Strip.TopD_eq_horizontal
+#print axioms DSS.Strip.TopD_holo
+#print axioms DSS.Strip.TopD_integrable
+#print axioms DSS.Strip.TopD_integrand_measurable
+#print axioms DSS.Strip.TopD_lip
+#print axioms DSS.Strip.UhorD_inv
+#print axioms DSS.Strip.UhorD_isOpen
+#print axioms DSS.Strip.UhorD_subset
+#print axioms DSS.Strip.Wlo_interior_subset
+#print axioms DSS.Strip.Wlo_subset_OcD
+#print axioms DSS.Strip.Z1R_ai_bound
+#print axioms DSS.Strip.Z1R_continuousOn
+#print axioms DSS.Strip.Z1R_eq_Zst
+#print axioms DSS.Strip.Z1R_ne_one
+#print axioms DSS.Strip.ZcR_ai_bound
+#print axioms DSS.Strip.ZcR_continuousOn
+#print axioms DSS.Strip.ZcR_eq_Zst
+#print axioms DSS.Strip.ZcR_ne_one
+#print axioms DSS.Strip.Zlo_eq_Zst
+#print axioms DSS.Strip.Zst_ne_one
+#print axioms DSS.Strip.Zup_eq_Zst
+#print axioms DSS.Strip.a1_continuousOn
+#print axioms DSS.Strip.a1_differentiableOn
+#print axioms DSS.Strip.a1_real
+#print axioms DSS.Strip.aC_bound
+#print axioms DSS.Strip.aC_continuousOn
+#print axioms DSS.Strip.aC_differentiableOn
+#print axioms DSS.Strip.aC_real
+#print axioms DSS.Strip.approach_re
+#print axioms DSS.Strip.bfun_bound_17
+#print axioms DSS.Strip.boundary_ode
+#print axioms DSS.Strip.cd_of_partials
+#print axioms DSS.Strip.cone_agrees_lower
+#print axioms DSS.Strip.cone_solution
+#print axioms DSS.Strip.cone_solution_data
+#print axioms DSS.Strip.continuous_ray
+#print axioms DSS.Strip.diagInv_OmD
+#print axioms DSS.Strip.diag_decay
+#print axioms DSS.Strip.diag_fixed
+#print axioms DSS.Strip.diag_hasDerivAt
+#print axioms DSS.Strip.diag_main
+#print axioms DSS.Strip.diag_ode
+#print axioms DSS.Strip.diag_real
+#print axioms DSS.Strip.diag_unique
+#print axioms DSS.Strip.exp_neg_cdir
+#print axioms DSS.Strip.extW_TopD_eq
+#print axioms DSS.Strip.extW_continuousOn
+#print axioms DSS.Strip.extW_norm
+#print axioms DSS.Strip.f1_solution_data
+#print axioms DSS.Strip.glue_bd_lower
+#print axioms DSS.Strip.glue_bd_upper
+#print axioms DSS.Strip.glue_horizontal
+#print axioms DSS.Strip.gph_continuousAt
+#print axioms DSS.Strip.gph_measurable
+#print axioms DSS.Strip.gph_norm
+#print axioms DSS.Strip.hasDerivAt_ray_s
+#print axioms DSS.Strip.hasDerivAt_ray_σ
+#print axioms DSS.Strip.integral_Ioi_shift
+#print axioms DSS.Strip.integral_exp_neg_le_one
+#print axioms DSS.Strip.norm_cdir
+#print axioms DSS.Strip.pathPt_continuous_t
+#print axioms DSS.Strip.pathPt_continuous_ω
+#print axioms DSS.Strip.pathPt_mem
+#print axioms DSS.Strip.pathPt_re
+#print axioms DSS.Strip.pathPt_zero
+#print axioms DSS.Strip.pathW_continuous_t
+#print axioms DSS.Strip.pathW_continuous_ω
+#print axioms DSS.Strip.ray_R
+#print axioms DSS.Strip.ray_im
+#print axioms DSS.Strip.ray_path
+#print axioms DSS.Strip.ray_re
+#print axioms DSS.Strip.ray_self
+#print axioms DSS.Strip.st_ai_bound_cone
+#print axioms DSS.Strip.st_ai_bound_d
+#print axioms DSS.Strip.st_ai_bound_om
+#print axioms DSS.Strip.step3_closed
+#print axioms DSS.Strip.step3_difference
+#print axioms DSS.Strip.tauR_Ocd
+#print axioms DSS.Strip.tauR_cases
+#print axioms DSS.Strip.tauR_continuous
+#print axioms DSS.Strip.tauR_line
+#print axioms DSS.Strip.tauR_nonneg
+#print axioms DSS.Strip.tauR_zero_of_hor
+#print axioms DSS.Strip.top_real_spread
