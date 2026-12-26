@@ -182,7 +182,8 @@ def table(outs, write, main, mutate, rows_csv=None):
         sol, D, x = r["solution"], r["D"], x_of(r["D"])
         bad = []
         if not (abs(r["M_step"]) < 1e-6 and abs(r["J_step"]) < 1e-6): bad.append("step")
-        others = [(x_of(o["D"]), values[sol, o["D"]]) for o in pts if o["solution"] == sol and o["D"] != D]
+        others = [(x_of(o["D"]), values[sol, o["D"]]) for o in pts if o["solution"] == sol and o["D"] != D
+                  and abs(o["M_step"]) < 1e-6 and abs(o["J_step"]) < 1e-6]
         near = sorted(others, key=lambda o: abs(o[0] - x))[:4]
         pred = sum(v * np.prod([(x - b[0]) / (u - b[0]) for b in near if b[0] != u]) for u, v in near)
         inside = min(o[0] for o in others) < x < max(o[0] for o in others)
