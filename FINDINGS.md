@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 677 result · 95 negative · 121 correction · 8 retraction · 65 superseded
+60 discovery · 678 result · 95 negative · 121 correction · 8 retraction · 65 superseded
 
 ## Discovery
 
@@ -73,6 +73,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1110"></a>F1110 | 2026-12-26 | The equations in the RT shooting program agree with a second derivation, solved from Omega with sympy, to 2.3e-31 at D 4, 3.2 and 11.5, in both variables used near D = 3; a coefficient changed by 1e-3 is seen in each of four controls. rt_shoot.py had dropped the second part of D when it read a state, an error of up to half an ulp in D; it now keeps it. | numerical evidence | numerics method | [#1328](https://github.com/nmoinvaz/choptuik-large-d/issues/1328) |
 | <a id="f1107"></a>F1107 | 2026-12-26 | Lean 4: the box theorem of the all-harmonics certificate no longer assumes the curvature bound, the ball inside the ellipse, the error dE or XA >= 1 + e; all follow from numbers at the nodes (rows 100 to 103). The last one is false for the stored numbers, so the theorem of F1099 could not be applied to them. Some of the new numbers are not stored, so no box is closed in Lean yet. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1104"></a>F1104 | 2026-12-26 | The second program solves echoing solutions 1 to 11 at D = infinity. Its periods differ from the table's by at most 4e-22 for the first three, 1e-12 for 4 to 7 and 2e-9 for 8 to 11. It shares the equations, the rounded start values and the rule for the least number of powers, but no code. With too few powers it closes on a wrong period (10 at 162, 11 at 182), so two sizes are needed. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1103"></a>F1103 | 2026-12-26 | Echoing solutions 10 and 11 are solved at every D from 56 to infinity: one polynomial in 1/(D - 2) through 12 solves each meets four further solves to 3.7e-10 and 5.7e-9. All 55 pairs of solutions 1 to 11 cross in period between D 44.42 and 92.61, the seventh with the first at D 54.42. Solutions 4, 6, 8 and 9 now reach D 9, 14, 34 and 34. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
