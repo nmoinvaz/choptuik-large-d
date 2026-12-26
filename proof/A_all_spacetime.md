@@ -113,7 +113,9 @@ The cone itself, from the cone ODE with these fields (`data/cone_curve.csv`, ρ 
 [0.0289, 0.0300] against ρ = 0.0361, e c_max² = 0.0353, mean x_h = 1.085 and c_x ≤ 0.23 on the cone. At n = 250,
 u_h ≈ 0.0041. The D = ∞ series has radius 0.069 (`data/conv_solutions.csv`). The method does not reach D = 4: the
 nearest singularities lie at |u| = 0.09 to 0.10 ([CONVERGENT_SERIES.md](../notes/CONVERGENT_SERIES.md) 3) and u_h ≈ e c²
-is above 0.5 for n = 2. The theorem below is for the D where (H) holds, expected D ≳ 35 to 65.
+is above 0.5 for n = 2. The theorem below is for the D where (H) holds: every real D ≥ 200 ([A_all.md](A_all.md) 7),
+where n ≥ 198 is far above the n of the table. Below D = 200 no certificate exists, and the table's n gives D ≳ 39 for
+e c_max² < ρ and D ≳ 62 for e‖c‖² < ρ.
 
 ## 4. Beyond u = ρ
 
@@ -177,7 +179,7 @@ The older route is [C_selection.md](C_selection.md) and the README table "What i
 | equations | the M-harmonic model: θ truncated to \|μ\| ≤ M for the large-D system | the exact Einstein-scalar system, every harmonic and power |
 | selection | the inner Stokes multipliers vanish (Conjecture 1); light-cone analyticity of the outer solution | the series converges to \|u\| = ρ; no multiplier |
 | assumes | Braaksma's theorem (B4); matching lemmas B5, B6, B8 | the review of `nk_cert.py`; (H₂) |
-| range | Theorem B(1): n ≥ e^{62.5}, M = 1; Theorem A(M): M = 1, 3, 5, 7, D = ∞ | the n with e c_max² < ρ, expected D ≳ 35 to 65; D = ∞ at once |
+| range | Theorem B(1): n ≥ e^{62.5}, M = 1; Theorem A(M): M = 1, 3, 5, 7, D = ∞ | the D where (H) is certified and e c_max² < ρ holds: every real D ≥ 200 and D = ∞ (section 3) |
 | result | exactly one parameter in the box, \|p_n − p*\| ≤ e^{41.12}/n | existence, and uniqueness inside one ball |
 
 *Disappear:* Braaksma's theorem, the truncation in harmonics (Theorem A(M) has M ≤ 7, and in `conv.py` the period moves

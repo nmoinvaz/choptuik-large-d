@@ -261,10 +261,12 @@ strength this needs.
 
 - *To prove.* That the zeros at all 0 ≤ 1/n ≤ 1/N₀ form one curve. Overlapping boxes of `nk_box.py` with unique zeros
   give this at once, by continuity. That a floating-point solution lies on the curve is a comparison, not a theorem.
-- *Done since this review was written.* The boxes exist: the zeros form one family for every real D ≥ 6292/21 = 299.6
-  and at D = ∞ ([A_all.md](A_all.md) 7, reviewed in [A_all_box_review.md](A_all_box_review.md)), and the second program
-  `nk_box_second.py` gives one family for every real D ≥ 2 + 2500/9 = 279.78 ([A_all_box_second.md](A_all_box_second.md)
-  12 and 14; section 14 reviewed in [A_all_box_low_review.md](A_all_box_low_review.md)). The comparison of a stored
+- *Done since this review was written.* The boxes exist: the zeros form one family for every real D ≥ 200 and at D = ∞
+  ([A_all.md](A_all.md) 7, reviewed in [A_all_box_review.md](A_all_box_review.md) and, from 200 to 299.6, in
+  [A_all_box4_review.md](A_all_box4_review.md)), and the second program `nk_box_second.py` gives one family for every
+  real D ≥ 200 ([A_all_box_second.md](A_all_box_second.md) 12 and 14 to 16; reviewed in
+  [A_all_box_low_review.md](A_all_box_low_review.md), [A_all_box_49_review.md](A_all_box_49_review.md) and
+  [A_all_box_second_d200_review.md](A_all_box_second_d200_review.md)). The comparison of a stored
   solution with the certified ball is made at D = 2231 and the other rungs of the ladder in
   [ALL_HARMONICS_MAP.md](../notes/ALL_HARMONICS_MAP.md) 7: ω agrees to 8.5×10⁻¹⁸ and Y(0, ·) to 2.6×10⁻¹³ over all
   harmonics, which is 0.083 of r. It is a comparison of digits of the first row, not of the rows j ≥ 1, so "the computed
@@ -283,8 +285,8 @@ strength this needs.
 
 Section 4. The soft statement needs only the D = ∞ certificate. The explicit N₀ is `nk_box.py`'s. At single D,
 `nk_point.py` closes at D = 100000, 10000, 1000, 500, 300 and 200 (A_all.md 6, the table of runs), and the explicit N₀
-exists: every real D ≥ 299.6 by `nk_box.py` (A_all.md 7) and every real D ≥ 279.78 by `nk_box_second.py`
-([A_all_box_second.md](A_all_box_second.md) 14, reviewed in [A_all_box_low_review.md](A_all_box_low_review.md)).
+exists: every real D ≥ 200 by `nk_box.py` (A_all.md 7) and by `nk_box_second.py`
+([A_all_box_second.md](A_all_box_second.md) 14 to 16, reviewed in the reviews named under (c)).
 
 ## 7. The gaps ranked by value over effort
 
@@ -293,7 +295,7 @@ exists: every real D ≥ 299.6 by `nk_box.py` (A_all.md 7) and every real D ≥ 
 | 1 | a second implementation of the D = ∞ certificate | everything rests on it | not mine to estimate. The independent review is done and did not break it (`proof/A_all_review.md` on wip/i361-nk-review, cd504f1a2) |
 | 2 | (c) compare the stored solutions with each certified ball | ties the theorem to every number in the tables | minutes per D |
 | 3 | (a) the count at D = ∞ | with Theorem M: one growing mode and γ → 1/2 for every large D | 1.3 to 5 hours of computing, 15 with splitting, plus new code |
-| 4 | (d) an explicit N₀ | "every large D" becomes "every D ≥ N₀ + 2" | `nk_box.py`; no box has closed yet by A_all.md 7 at 34fc5c69d |
+| 4 | (d) an explicit N₀ | "every large D" becomes "every D ≥ N₀ + 2" | `nk_box.py`; no box had closed by A_all.md 7 at 34fc5c69d. Done: every real D ≥ 200, see (c) |
 | 5 | (a) the count in boxes of 1/n | an explicit bound for one growing mode | the same count once per box |
 | 6 | (a)(i) smooth modes are analytic: *proved* for modes analytic at the center, which have the full radius ([A_all_modes_disc.md](A_all_modes_disc.md): Theorem 1 at D = ∞, Theorem 2 from D 200 up for a series that reaches past the cone). Open: smooth but not analytic modes at D = ∞, and at finite D a series that stops before the cone, reduced to the boundedness of the evolution over one period on a radial Sobolev space ([A_all_modes_smooth.md](A_all_modes_smooth.md), hypothesis (HF)) | closes the definition of a mode | on paper, with the two cited papers to read first |
 | 7 | (b) the exterior | the naked singularity | a new solver, then a new certificate |
