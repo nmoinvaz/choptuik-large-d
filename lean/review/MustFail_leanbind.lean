@@ -13,7 +13,7 @@ import DSS.NKBindJoin
 conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.
 From `lean/`:
 
-    lake env lean review/MustFail_leanbind.lean     -- exit 1, with 73 errors
+    lake env lean review/MustFail_leanbind.lean     -- exit 1, with 75 errors
 
 Made by `review/make_mustfail_leanbind.py` from the sources.
 -/
@@ -373,7 +373,7 @@ end DSS.NKBindNorm
 set_option linter.unusedSectionVars false
 set_option maxHeartbeats 800000
 namespace DSS.NKBindNums
-open DSS.NKBoxArith DSS.NKNodes DSS.NKNumbers DSS.NKCenterData DSS.NKWideContr DSS.NKWideB DSS.NKWideOm DSS.NKWideTau5 DSS.NKBindCol DSS.NKBindRes DSS.NKContrNumbers DSS.NKReal DSS.NKWideColumn
+open Metric Set DSS.NKAlgebra DSS.NKFieldWF DSS.NKBoxLocal DSS.NKBoxCover DSS.NKCenters DSS.NKBoxArith DSS.NKNodes DSS.NKNumbers DSS.NKCenterData DSS.NKWideContr DSS.NKWideB DSS.NKWideOm DSS.NKWideTau5 DSS.NKBindCol DSS.NKBindRes DSS.NKContrNumbers DSS.NKReal DSS.NKWideColumn
 theorem wrong_cos_of_check {N d k : ℕ} {c₀ : ℚ} (h : CosCheck N d k c₀) : ¬ ((c₀ : ℝ) + d * N * (2 : ℝ) ^ (-30 : ℤ) ≤ ezFactor N d) := by
   obtain ⟨hN, hdN, h1, h3, hpos, hc⟩ := h
   have hθ0 : 0 ≤ thetaOf N d k := by unfold thetaOf; positivity
@@ -385,6 +385,18 @@ theorem wrong_cos_of_check {N d k : ℕ} {c₀ : ℚ} (h : CosCheck N d k c₀) 
   have h4 : ((c₀ + d * N * (2 : ℚ) ^ (-30 : ℤ) : ℚ) : ℝ) ≤ (cosLow (thetaOf N d k) k : ℝ) := by exact_mod_cast hc
   push_cast at h4
   linarith
+variable {ρ : ℝ} [Fact (0 < ρ)]
+theorem wrong_nodeNums_of_bd {a b : ℚ} (ha : 0 ≤ a) {x₀ : ℝ → EOdd ρ} {ek de y1 w1 : ℝ} {r : NodeRow} {E₁ : S ρ} {ρq : ℚ} (hbk0 : 0 ≤ r.bk) (hbk1 : r.bk < 1) (hbk : ek + de ≤ r.bk)
+    (hρ : ρ = ρq) {ω₀ : ℝ} (hω : (thetaX ρ (x₀ ek : XP ρ)).2 = (ω₀ : ℂ)) (hω0 : ω₀ ≠ 0) (hs : (r.s : ℝ) < 1)
+    (hw1 : w1 ≤ r.s * |ω₀|) (hK : 1 / (1 - (r.s : ℝ)) ≤ r.K) (hε : 0 < r.eps1) (hq0 : 0 ≤ r.q) (hq1 : r.q < 1)
+    (hK0 : 0 ≤ r.K) (hW0 : 0 ≤ r.Wb) (hZ0 : 0 ≤ r.Zb) (hP0 : 0 ≤ r.Pb) (hE0 : 0 ≤ r.Eb) (hρε : ρq * r.eps1 < 1)
+    (hqb : qbRat ρq r.bk r.K r.Wb r.Zb r.Pb r.Eb r.eps1 ≤ r.q) (h : NodeBd (Icc (a : ℝ) b) x₀ ek de y1 w1 r E₁) : ¬ (NodeNums (Icc (a : ℝ) b) x₀ ek de y1 w1) := by
+  refine ⟨ω₀, r.s, E₁, r.eps1, r.K, r.Wb, r.Zb, r.Pb, r.Eb, r.q, hω0, hω, hs, hw1, hK, by exact_mod_cast hε, by exact_mod_cast hq0,
+    by exact_mod_cast hq1, ?_, h.1, h.2⟩
+  intro e' he' hd'
+  have hd : |e' - ek| ≤ de := hd'
+  exact qb_le_box hρ hbk1 hbk0 (by exact_mod_cast hK0) hW0 hZ0 hP0 hE0 hε.le hρε hqb
+    (le_trans (by exact_mod_cast ha) he'.1) (by linarith [(abs_le.1 hd).2])
 end DSS.NKBindNums
 
 -- NKBindCol
@@ -742,9 +754,10 @@ theorem wrong_box_certificate (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → E
     (hynorm : ∀ k < n.K, ‖yR (cx k)‖ ≤ (n.yk.getD k 0 : ℚ)) (hwnorm : ∀ k < n.K, ‖omegaR (cx k)‖ ≤ (n.wk.getD k 0 : ℚ))
     (hMrefl : ∀ k, ∀ i ∈ blockCo n.J n.M, ∀ q ∈ blockCo n.J n.M, Mat k (reflCo i) (reflCo q) = starRingEnd ℂ (Mat k i q))
     -- the nodes' neighborhoods (row 76)
-    (hnodes : ∀ i < n.N, NodeNums (Icc (n.a : ℝ) n.b) (chebPoly n.K cx n.a n.b)
+    (hnodesB : ∀ i < n.N, ∃ E₁ : S ρ, NodeBd (Icc (n.a : ℝ) n.b) (chebPoly n.K cx n.a n.b)
       (((n.a : ℝ) + n.b) / 2 + ((n.b : ℝ) - n.a) / 2 * rnode n.N i)
-      (((n.b : ℝ) - n.a) / 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) (n.y1.getD i 0) (n.w1.getD i 0))
+      (((n.b : ℝ) - n.a) / 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) (n.y1.getD i 0) (n.w1.getD i 0)
+      (n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩) E₁)
     (hy : ∀ i < n.N, ∑ k ∈ Finset.range n.K, (n.yk.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) +
       n.R' ≤ n.y1.getD i 0)
     (hw : ∀ i < n.N, ∑ k ∈ Finset.range n.K, (n.wk.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) +
@@ -803,6 +816,8 @@ theorem wrong_box_certificate (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → E
   have hvr : (1 : ℝ) < n.vr := by exact_mod_cast hn.hvr
   have hc0 : (0 : ℝ) < n.c₀ := by exact_mod_cast hn.hc0
   have hcos := cos_of_check hn.hcos
+  have hcosR := cos_of_check hn.hcosR
+  have hc0R : (0 : ℝ) < n.c₀R := by exact_mod_cast hn.hc0R
   have hrefX : ∀ e ∈ Icc (n.a : ℝ) n.b, ∀ v : EOdd ρ, XPoly n.K' (blockCo n.J n.M) Mat n.a n.b e (reflOdd v) =
       reflOdd (XPoly n.K' (blockCo n.J n.M) Mat n.a n.b e v) := fun e _ v =>
     XPoly_refl (blockCo_refl _ _) (blockCo_odd _ _) hMrefl _ _ e v
@@ -848,7 +863,7 @@ theorem wrong_box_certificate (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → E
     exact ⟨Y, ω, h1, h13, h4, h10, h14⟩
   have hZn' : ((n.near.m : ℝ) + n.near.τ + n.near.ε) / n.c₀ + n.near.ε + n.near.τ ≤ n.near.Z := by exact_mod_cast hn.hZn
   have hZw' : ((n.omc.m : ℝ) + n.omc.τ + n.omc.ε) / n.c₀ + n.omc.ε + n.omc.τ ≤ n.omc.Z := by exact_mod_cast hn.hZw
-  have hRr' : ((n.resc.m : ℝ) + n.resc.τ + n.resc.ε) / n.c₀ + n.resc.ε + n.resc.τ ≤ n.R := by exact_mod_cast hn.hRr
+  have hRr' : ((n.resc.m : ℝ) + n.resc.τ + n.resc.ε) / n.c₀R + n.resc.ε + n.resc.τ ≤ n.R := by exact_mod_cast hn.hRr
   have hh0 : 0 < n.h := by unfold BoxNumbers.h; linarith
   have hwlow : ∀ x : ℝ, |x| ≤ 1 → ∀ (Y : S ρ) (ω : ℝ), thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ) = (Y, (ω : ℂ)) →
       (n.fld.wlow : ℝ) ≤ |ω| := by
@@ -878,11 +893,27 @@ theorem wrong_box_certificate (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → E
       (ε₁ := n.eps1) (q := n.fld.qt) (R' := n.R') (ϱ := n.vr) (c := n.c) (h := n.h) hvr hh0 hC hXd hXO (by exact_mod_cast hn.hXO0)
       hnumF1 (XPoly n.K' (blockCo n.J n.M) Mat n.a n.b) (chebPoly n.K cx n.a n.b) (Icc (n.a : ℝ) n.b) hXhX
       (by exact_mod_cast hn.hXA0) hXA (by exact_mod_cast hn.hqt) rfl (by exact_mod_cast hn.hx') hflds
-      (τbar := n.resc.τ) (mbar := n.resc.m) (c₀ := n.c₀) (εb := n.resc.ε) (N := n.N) (d := n.d) (by have := hn.hN2; omega) hn.hN1000
-      hn.hcos.2.1 hn.hd1 (fun x hx => hn.hτr x hx) hnodeR hc0 hcos hn.hεr hs
+      (τbar := n.resc.τ) (mbar := n.resc.m) (c₀ := n.c₀R) (εb := n.resc.ε) (N := n.N) (d := n.dR) (by have := hn.hN2; omega) hn.hN1000
+      hn.hcosR.2.1 hn.hd1R (fun x hx => hn.hτr x hx) hnodeR hc0R hcosR hn.hεr hs
     have hce : n.c + n.h * sOf (n.a : ℝ) n.b e = e := e_of_s hab' e
     rw [hce] at h1
     exact h1.trans hRr'
+  have hnodes : ∀ i < n.N, NodeNums (Icc (n.a : ℝ) n.b) (chebPoly n.K cx n.a n.b)
+      (((n.a : ℝ) + n.b) / 2 + ((n.b : ℝ) - n.a) / 2 * rnode n.N i)
+      (((n.b : ℝ) - n.a) / 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) (n.y1.getD i 0) (n.w1.getD i 0) := by
+    intro i hi
+    obtain ⟨E₁', hE⟩ := hnodesB i hi
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩ := hn.hrows i hi
+    refine nodeNums_of_bd (ρq := n.rho) hn.ha h15 h16 h17 hρn.symm ?_ h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 hE
+    have hek := omegaR_chebPoly (ρ := ρ) n.K cx n.a n.b (((n.a : ℝ) + n.b) / 2 + ((n.b : ℝ) - n.a) / 2 * rnode n.N i)
+    rw [DSS.NKBoxCover.sOf_node hab'] at hek
+    rw [← omegaR_apply, hek]
+    rw [show (∑ k ∈ Finset.range n.K, ((Polynomial.Chebyshev.T ℝ (k : ℤ)).eval (rnode n.N i)) * (n.om.getD k 0 : ℚ) : ℝ) =
+      ∑ k ∈ Finset.range n.K, ((Polynomial.Chebyshev.T ℝ (k : ℤ)).eval (rnode n.N i)) * (n.om.getD k 0 : ℚ) from rfl]
+    push_cast
+    refine Finset.sum_congr rfl fun k hk => ?_
+    rw [← Complex.coe_smul, homegas k (by rw [hn.hlen]; exact Finset.mem_range.1 hk)]
+    simp
   have hmin : ∀ i < n.N, ∀ k : ℕ, 0 ≤ min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) := fun i hi k =>
     le_min (by norm_num) (mul_nonneg (by positivity) (mul_nonneg (gapAt_pos hn.hN2 (fun j hj => rnode_strictAnti hn.hN2 hn.hN1000 hj) hi).le
       (by have : (0 : ℝ) < n.eta := by exact_mod_cast hn.hη
