@@ -510,8 +510,8 @@ pub const MUT_HELD: u8 = 8;
 /// --kick=e moves the start by e along the directions of singular values below 1e-14, in the combination that moves Delta most, and the prior's
 /// origin with it: a solve that resolves them brings Delta back, and one that keeps its start's values there does not.
 /// --hold=h solves at fixed values of Delta (`galerkin::Held`): mu follows from Delta, and the unknown in its place is R, the size of the one
-/// residual that the other unknowns cannot take away. R vanishes at the solution's Delta. It is found at values of Delta h apart, then by the
-/// secant rule until Delta moves by less than --hold_tol (1e-9), at most --probes (12) in all. Then R is taken --enclose (1e-8) on each side
+/// residual that the other unknowns cannot take away. R vanishes at the solution's Delta. It is found by Newton's step and
+/// then the secant rule, at most h at a time, until Delta moves by less than --hold_tol (1e-9), at most --probes (12) in all. Then R is taken --enclose (1e-8) on each side
 /// of the root, where its signs must differ, and once more at the lower one from a state with random changes up to --perturb (1e-7) of its
 /// coefficients, the prior's origin with them: the change of R over its slope is the noise, the least error Delta can have. Without --hold the
 /// direction that changes Delta is a weak one near a solution only: at D 7 to 8 a state 3e-5 off gives it singular values up to 1e-2.
@@ -680,6 +680,7 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
         let list = |v: &[f64]| v.iter().map(|s| format!("{s:.1e}")).collect::<Vec<_>>().join(" ");
         println!("    beside the cut: {} | {}", list(&sv[count.saturating_sub(4)..count]), list(&sv[count..(count + 4).min(sv.len())]));
         println!("    the lowest: {}", sg.iter().step_by(sg.len().div_ceil(16).max(1)).map(|s| format!("{s:.3e}")).collect::<Vec<_>>().join(" "));
+        let rise = if let (true, At::Full(f)) = (hold != 0.0, &j) { held.slope(f) } else { f64::NAN };
         if it == 0 && kick != 0.0 {
             // the prior is the distance from the moved start, so nothing remembers the state before
             let low = sg.iter().filter(|&&s| s < 1e-14).count().max(1);
@@ -728,6 +729,10 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             let (c, moves, error) = fit(1.0, 1.0, 1.0);
             let size = max(&c);
             println!("    noise {noise:.0e}: strong {}; C {:.1e}; weak step {size:.1e}, Delta {} {moves:+.1e} +- {error:.1e}; {:.0} s", trail.join(" "), max(&c0), show(delta(&state(&x))), t.elapsed().as_secs_f64());
+            if hold != 0.0 {
+                let r = hi::<P>(x[n - 1]);
+                println!("      R {r:+.4e}, slope {rise:+.3e}, root at {:+.3e}", -r / rise);
+            }
             if !size.is_finite() || !(size < 0.5) || kept.is_some() && size > 1e2 * pass && size > 3.0 * past {
                 break 'jacobians;
             }
@@ -753,16 +758,16 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
                         (None, _) => {
                             probes.push((at.hi, r));
                             let k = probes.len();
-                            let by = if k < 2 { f64::NAN } else { (r - probes[k - 2].1) / (at.hi - probes[k - 2].0) };
+                            let by = if k < 2 { rise } else { (r - probes[k - 2].1) / (at.hi - probes[k - 2].0) };
                             let root = -r / by;
                             println!("    probe {k}: Delta {} R {r:+.4e}, slope {by:.3e}, root at {root:+.3e}; {secs:.0} s", show(at));
                             if k >= 2 && root.abs() < hold_tol {
                                 ends = Some((at.hi + root, by));
                                 to = root + enclose;
-                            } else if k >= most || k >= 2 && !root.is_finite() {
+                            } else if k >= most || !root.is_finite() {
                                 break 'jacobians;
                             } else {
-                                to = if k < 2 { hold } else { root.clamp(-10.0 * hold.abs(), 10.0 * hold.abs()) };
+                                to = root.clamp(-hold.abs(), hold.abs());
                             }
                         }
                         (Some((root, by)), k) => {

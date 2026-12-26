@@ -281,6 +281,11 @@ impl<'a, 'b, P: TransposeSolve<Native>, const B: usize> Held<'a, 'b, P, B> {
             a.1 = a.2.clone();
         }
     }
+    /// dR/dDelta along the solutions at a fixed Delta, by the factors
+    pub fn slope(&self, f: &Factors<P>) -> f64 {
+        let at = self.at.read().unwrap();
+        -P::to_dd(f.solve(&at.as_ref().unwrap().3)[f.n - 1]).hi / (4.0 * std::f64::consts::PI)
+    }
     /// Delta changed by d, the other unknowns by the solution's derivative times d
     pub fn shift(&self, x: &mut [P::Scalar], f: &Factors<P>, d: f64) {
         let d = P::from_dd(DD::from_f64(d) / (DD::TWO_PI * DD::from_f64(2.0)));
