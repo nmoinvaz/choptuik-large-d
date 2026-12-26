@@ -33,7 +33,7 @@ It reads the centers' polynomials (nk_box.py's poly.json, Chebyshev series in e)
         field file's norms, formed here) this prints the largest XA delta, delta = d0 back (q^6 - q^(n+1)), n the first n >= 5 with q^(n+1) < 1e-16 (the run's code), and tells if the
         largest column plus XA delta stays below 1. --terms=run: the run's code (delta 0). --terms=main: n = 5. An estimate of main's columns from the stored XA, not a rerun.
 
---mutate=shift (poly: e of A moved by 1e-9; fields: y moved by 1e-3), drop (the last Chebyshev order of A left out), bigr (rfields below rcert + the difference), box (review: the first box's map), low (kbound: 0.99 for 1.01), w (kbound: w0 = 5.0): each must exit 1.
+--mutate=shift (poly: the variable t of A moved by 1e-9; omega: w of P moved by 1e-8; fields: y moved by 1e-3), drop (the last Chebyshev order of A left out), bigr (rfields below rcert + the difference), box (review: the first box's map), low (kbound: 0.99 for 1.01), w (kbound: w0 = 5.0): each must exit 1.
 """
 import json
 import re
