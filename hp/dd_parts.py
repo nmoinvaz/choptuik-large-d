@@ -262,6 +262,7 @@ D_SITES = {
     "hp/jump.py": "matches a series row within 1e-9",
     "hp/kf21_rows.py": "qd rows: the double is D_exact; keys",
     "hp/ladder_solve.py": "orders its own states by D; its comparison with the table is at 1e-6",
+    "hp/ladder_table.py": "sort and match keys, the decimal on both sides; its rows are solutions 2 and up, and D strings are copied",
     "hp/lam_frontier.py": "the D of a raw state's meta (D_str), not of a table row",
     "hp/lam_gauge.py": "the D of a raw state's meta (D_str), not of a table row",
     "hp/plot_all_solutions.py": "a table at 12 digits of D and its graph; Delta is copied as text",
