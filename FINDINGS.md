@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 651 result · 92 negative · 117 correction · 8 retraction · 59 superseded
+60 discovery · 652 result · 92 negative · 117 correction · 8 retraction · 59 superseded
 
 ## Discovery
 
@@ -73,6 +73,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1071"></a>F1071 | 2026-12-26 | Lean proves more of the step from the certificate's numbers to every real D >= 200: numbers that hold near a node cover the whole box, the program's allowance for its rounded nodes is enough, the columns are analytic in complex e = 1/(D - 2), and the columns at high powers obey the program's bound. Open there: the columns at high harmonics, tau, and the bound on the ellipse. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1070"></a>F1070 | 2026-12-26 | Every spherical mode analytic at the center of the first or second solution, D = infinity and rate above -0.1, has a power series with the full radius of the certificate, so the counts of growing modes miss none of them. At finite D >= 200 the same holds for modes whose series reaches past the light cone. Smooth modes that are not analytic stay open. | proved | stability mode count | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1069"></a>F1069 | 2026-12-26 | The second echoing solution at D = infinity has exactly three growing modes besides the two shifts, where the first has one. Two counts in ball arithmetic give five multipliers above rate -0.1 and four above 0.5. Counted are all spherical modes analytic at the center. Three reviews; a separate float64 program gives the same counts and the rates 2, 2.206976 +- 1.187382i. | certified | stability mode count | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1068"></a>F1068 | 2026-12-26 | Smooth self-similar scalar solutions without an echo are infinitely many at every real D > 3, with no exception. By hand up to D 6. Above it the hand proof leaves zeros of S(D - 2) open; balls on 64 pieces that cover every D >= 6 show that the two solutions compared there differ by at least 0.508 at one point. A reader's own program gives 0.513; two gaps it found in the first program are closed. | certified | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
