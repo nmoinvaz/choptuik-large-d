@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 668 result · 93 negative · 118 correction · 8 retraction · 61 superseded
+60 discovery · 669 result · 93 negative · 118 correction · 8 retraction · 61 superseded
 
 ## Discovery
 
@@ -73,6 +73,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1092"></a>F1092 | 2026-12-26 | At D = infinity the fifth echoing solution has nine growing modes besides the two shifts: 2, 2.1184 +- 1.1100i, 2.6928 +- 2.1924i, 3.2531 +- 3.2854i and 3.8145 +- 4.3907i. Two programs that share no code count 11 eigenvalues with Re >= -0.1, and the fourth's 9 is counted again. Solutions 1 to 5 have 1, 3, 5, 7, 9: a pattern, not a proof. | numerical evidence | stability mode count | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1091"></a>F1091 | 2026-12-26 | Every smooth (C-infinity) spherical mode with Re lambda > -0.1 is analytic, for every real D >= 10018/9 (1113.1). So the count of one growing mode covers all smooth modes there, not only the analytic ones. An energy estimate on radial Sobolev spaces shows it; C^k with k about D/2 (1060 at D = 2002) is enough. Uses certified numbers and Nussbaum's formula. Reviewed once. | proved | stability mode count | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1090"></a>F1090 | 2026-12-26 | The third echoing solution is solved down to D 8.8 (period 4.378342), the fourth to D 12 (3.881117) and the sixth to D 22 (2.879647), by the series around the center. The last steps in harmonics and powers move the periods by 2e-8, 9e-7 and 2e-9. All three still rise toward D = 3. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) [#1328](https://github.com/nmoinvaz/choptuik-large-d/issues/1328) |
 | <a id="f1089"></a>F1089 | 2026-12-26 | All 36 pairs among echoing solutions 1 to 9 but one cross in period between D 44.42 and 81.92; solution 7 crosses the first below D 56, where its curve ends. Below the crossings a later solution has the longer period. At D 74 the seventh has the shortest. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
