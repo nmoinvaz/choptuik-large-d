@@ -27,10 +27,11 @@ peak-memory report a source on Windows, which has no `resource` module.
       `inverse`'s in-place solve against np.linalg.solve on a random system.  Exit 0 when the bits agree; --mutate=entry
       moves one entry of the matrix by a part in 1e10 and must exit 1
   third_361_run.py block CENTRE.json --blk=J,M,N [...]     nk_second.py block: the block class alone
-  third_361_run.py close RECORD.json CENTRE.json [--out=R2.json] [--mutate=grid|Y0]
+  third_361_run.py close RECORD.json CENTRE.json [--out=R2.json] [--mutate=grid|Y0|probe|center]
       the last step of `verify` again, from a record's Z, Y0 and |A| and the center, in exact fractions, with radii down to
-      1e-30.  Exit 0 when the radii polynomial closes.  The records of the two controls must exit 1, and so must
-      --mutate=grid (radii above 1e-20 only) and --mutate=Y0 (Y0 times 30)
+      1e-30.  Exit 0 when the radii polynomial closes.  A record without a passed probe, of a control or of another center
+      is refused.  The records of the two controls must exit 1, and so must --mutate=grid (radii above 1e-20 only), Y0
+      (Y0 times 30), probe (the record without its probe) and center (the record of another center)
   third_361_run.py delta R.json [--delta=D]
       `verify`'s test of Delta alone, on a record it wrote.  Exit 0 within 1e-7 of D, else 1"""
 import argparse
@@ -252,7 +253,11 @@ def close(record, path, out=None, mutate=None):
     Yn, cn, w, rho = norm(cen.Yi), norm(cen.ci), Fraction(cen.wi, one), Fraction(*ns.RHO); ks = [Fraction(k) for k in rec["kappa"]]; k = min(ks)
     up = 1 + Fraction(1, 10 ** 12)
     Z, Y0, A = Fraction(rec["Z"]["Z"]) * up, Fraction(rec["Y0"]) * up * (30 if mutate == "Y0" else 1), max(Fraction(rec["Aop"]) * up, 1)
-    if not (rec.get("probe_ok", True) and rec["dd"]["check_ok"]): print("DOES NOT CLOSE: a check of the run failed"); return 1
+    sha = hashlib.sha256(open(path, "rb").read()).hexdigest(); of = "0" * 64 if mutate == "center" else rec.get("center_sha256")
+    if mutate == "probe": rec.pop("probe_ok", None)
+    no = [t for t, bad in ((f"the record of the control {rec.get('control')}", rec.get("control")), ("a check of the run failed or is missing", not (rec.get("probe_ok") is True and rec["dd"]["check_ok"])),
+                           (f"the record is of center {str(of)[:8]}, not of {sha[:8]}", of not in (None, sha))) if bad]
+    if of is None: print("the record names no center; it is taken to be of the file given")
     def K(r):
         g = 1 / (1 - r / w); a, b, a1, b1, a2, b2 = g, g / rho, g ** 2 / w, g ** 2 / (rho * w), 2 * g ** 3 / w ** 2, 2 * g ** 3 / (rho * w ** 2); Ym, cm = Yn + r, cn + r / k
         KY = 4 * a * b * cm / k + 2 * a * b * Ym / k ** 2 + 2 * (a1 * b + a * b1) * cm ** 2 + 4 * (a1 * b + a * b1) * cm * Ym / k + (a2 * b + 2 * a1 * b1 + a * b2) * cm ** 2 * Ym
@@ -260,10 +265,11 @@ def close(record, path, out=None, mutate=None):
     grid = [Fraction(10.0 ** (-e / 40)) for e in (range(80, 800) if mutate == "grid" else range(80, 1200))]
     good = [r for r in grid if A * K(r) * (1 + Fraction(1, 10 ** 9)) * r * r - (1 - Z) * r + Y0 < 0] if Z < 1 else []
     print(f"Z {float(Z):.6f}  Y0 {float(Y0):.4e}  |A| {float(A):.4e}  K {float(K(Fraction(0))):.3f}")
-    if not good: print("DOES NOT CLOSE: no radius"); return 1
-    lo, hi = min(good), max(good); D, Dl, Dh = (2 * mp.pi / mp.mpf(x.numerator) * x.denominator for x in (w, w + lo, w - lo)); rad = max(D - Dl, Dh - D) * (1 + mp.mpf(10) ** -9)
-    print(f"radii polynomial holds on [{float(lo):.4e}, {float(hi):.4e}]; Delta {mp.nstr(D, 26)} +- {mp.nstr(rad, 3)}\nCLOSES")
-    if out: json.dump({**rec, "ok": True, "ok_all": True, "center_sha256": hashlib.sha256(open(path, "rb").read()).hexdigest(), "rmin": float(lo), "rmax": float(hi), "Delta": f"[{mp.nstr(D, 26)} +/- {mp.nstr(rad, 3)}]", "Delta_mid": float(D), "Delta_rad": float(mp.nstr(rad * (1 + mp.mpf(10) ** -2), 3)), "closed_by": "third_361_run.py close"}, open(out, "w"), indent=1)
+    if not good: no.append("no radius")
+    if no: print("DOES NOT CLOSE: " + "; ".join(no)); return 1
+    lo, hi = min(good), max(good); D, Dl, Dh = (2 * mp.pi / mp.mpf(x.numerator) * x.denominator for x in (w, w + lo, w - lo)); D0 = mp.nstr(D, 28); rad = (max(D - Dl, Dh - D) + abs(D - mp.mpf(D0))) * (1 + mp.mpf(10) ** -9); up3 = mp.nstr(rad * mp.mpf("1.005"), 3)
+    print(f"radii polynomial holds on [{float(lo):.4e}, {float(hi):.4e}]; Delta {D0} +- {up3}\nCLOSES")
+    if out: json.dump({**rec, "ok": True, "ok_all": True, "center_sha256": sha, "rmin": float(lo), "rmax": float(hi), "Delta": f"[{D0} +/- {up3}]", "Delta_mid": float(D), "Delta_rad": float(mp.nstr(rad * (1 + mp.mpf(10) ** -2), 3)), "closed_by": "third_361_run.py close"}, open(out, "w"), indent=1)
     return 0
 
 
@@ -299,7 +305,7 @@ def main():
     i.add_argument("--kappa", default="5,4,16"); i.add_argument("--mutate", default=None, choices=["norefine"])
     q = sub.add_parser("solve"); q.add_argument("--n", type=int, default=3000); q.add_argument("--mutate", default=None, choices=["entry"])
     t = sub.add_parser("delta"); t.add_argument("record"); t.add_argument("--delta", default=None)
-    r = sub.add_parser("close"); r.add_argument("record"); r.add_argument("path"); r.add_argument("--out", default=None); r.add_argument("--mutate", default=None, choices=["grid", "Y0"])
+    r = sub.add_parser("close"); r.add_argument("record"); r.add_argument("path"); r.add_argument("--out", default=None); r.add_argument("--mutate", default=None, choices=["grid", "Y0", "probe", "center"])
     a = p.parse_args(); ints = lambda s: tuple(int(x) for x in s.split(",")); floats = lambda s: tuple(float(x) for x in s.split(","))
     if a.cmd == "solve": return check_solve(a.n, a.mutate)
     if a.cmd == "close": return close(a.record, a.path, a.out, a.mutate)
@@ -313,6 +319,10 @@ def main():
     mutate = a.mutate
     if mutate in ("shift", "inverse"): control(ns, mutate, a.keep, a.path); mutate = None
     ok = ns.verify(a.path, ints(a.blk), floats(a.kappa), a.Jw, a.Mw, mutate, a.probe, out, True, a.keep)
+    if os.path.exists(out):
+        r = json.load(open(out)); r["center_sha256"] = hashlib.sha256(open(a.path, "rb").read()).hexdigest()
+        if a.mutate: r["control"] = a.mutate
+        json.dump(r, open(out, "w"), indent=1)
     near = check_delta(out, a.delta)
     print("CLOSES" if ok and near else "DOES NOT CLOSE", flush=True)
     return 0 if ok and near else 1
