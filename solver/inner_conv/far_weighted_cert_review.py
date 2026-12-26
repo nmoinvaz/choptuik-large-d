@@ -195,6 +195,157 @@ def cmp_k_main(J0, lmax, mutate=None):
     return 0 if min(lo.values()) >= 1 - 5e-10 else 1
 
 
+# ---------------------------------------------------------------------------------------------------------------- the fields, power by power
+# Scaled coefficients F[p] (a Laurent polynomial in z = e^(i theta), |mu| <= LB, an acb_poly with offset LB) of u^p r^p, r = 1/25, e = 1/98, e1 = 1/97.  Equations of
+# A_all_box_second.md section 1 (c = exp(I E), I = 1/2 integral; c' = (I E)' c gives p c[p] = sum_k k a[k] c[p-k], a = I E):
+#   c[p] = (1/p) sum_{k=1..p} k a[k] c[p-k], a[k] = r E[k-1]/(2k);  W = cY;  Z[p-1][mu] = 2p W[p][mu]/(r (2p + i mu w));  P[p] = (Y^2[p] + e r Z^2[p-1])/2;
+#   E[p] = (P[p] + e1 r (E (P - E))[p-1])/(1 + e1 (2p + 2)).
+# Every field at power p is (an array of balls) + (an error d with sum |d[mu]| e^(SG |mu|) <= delta[p]).  A product keeps the exact ball product inside |mu| <= LB and
+# puts what lies outside, and the cross terms, into delta; linear steps scale delta by the norm of their symbol (<= 1, 1/r for B).  Nothing assumes a decay of the fields.
+from flint import acb, acb_poly
+
+
+class Field:
+    """arr[p]: acb_poly of length 2 LB + 1 (index mu + LB); dl[p]: float, a bound of the weighted l1 norm of the error at power p"""
+    def __init__(s, LB, SG):
+        s.LB, s.SG = LB, SG; s.arr = []; s.dl = []; s.nm = []
+
+
+def weights(LB, SG, K=1):
+    return np.exp(SG * np.abs(np.arange(-K * LB, K * LB + 1, dtype=float))) * (1 + 1e-12)
+
+
+def pnorm(coeffs, w):
+    """weighted l1 norm bound (float, margin) of a list of acb coefficients with weights w (same length)"""
+    return float(sum(float(c.abs_upper().upper()) * wi for c, wi in zip(coeffs, w))) * MARG
+
+
+def padded(poly, n):
+    c = poly.coeffs(); return c + [acb(0)] * (n - len(c))
+
+
+class Fields:
+    def __init__(s, LB=130, SG=0.2, mutate=None):
+        s.LB, s.SG, s.mutate = LB, SG, mutate; s.n = 2 * LB + 1
+        s.w1 = weights(LB, SG); s.w2 = weights(LB, SG, 2)
+
+    def mulpair(s, a, da, b, db):
+        """product of two (acb_poly, delta) pairs: (ball array inside the box, the delta of the result)"""
+        full = padded(a * b, 2 * (2 * s.LB) + 1)                                   # index mu + 2 LB
+        inside = full[s.LB:3 * s.LB + 1]                                           # |mu| <= LB
+        out = sum(float(c.abs_upper().upper()) * wi for c, wi in zip(full[:s.LB], s.w2[:s.LB])) + sum(float(c.abs_upper().upper()) * wi for c, wi in zip(full[3 * s.LB + 1:], s.w2[3 * s.LB + 1:]))
+        na, nb = pnorm(padded(a, s.n), s.w1), pnorm(padded(b, s.n), s.w1)
+        return acb_poly(inside), (out * MARG + na * db + da * nb + da * db) * MARG
+
+    def conv(s, A, dA, B, dB, lo, hi, p):
+        """sum over i + j = p, with i in [lo, hi], of the products A[i] B[j]"""
+        tot = [acb(0)] * s.n; dl = 0.0
+        for i in range(lo, hi + 1):
+            j = p - i
+            if j < 0 or i >= len(A) or j >= len(B): continue
+            pr, d = s.mulpair(A[i], dA[i], B[j], dB[j]); tot = [x + y for x, y in zip(tot, padded(pr, s.n))]; dl += d
+        return acb_poly(tot), dl * MARG
+
+    def run(s, rows, omega, N, verbose=True):
+        """rows[p]: list of acb (index mu + LB) for Y at power p (scaled to r), p <= J; returns dict of fields: lists over p of (acb_poly, delta)"""
+        LB, n = s.LB, s.n; r = arb(1) / 25; e = arb(1) / 98; e1 = arb(1) / 97; mu = np.arange(-LB, LB + 1)
+        Y = [acb_poly(rw) for rw in rows]; dY = [0.0] * len(Y); zero = acb_poly([acb(0)] * n)
+        c, dc, W, dW, Z, dZ, P, dP, E, dE, a, da, PE, dPE = ([] for _ in range(14))
+        wb = arb(omega); t0 = time.time()
+        def lin(poly, f):
+            return acb_poly([x * f for x in padded(poly, n)])
+        for p in range(N + 1):
+            # c[p]
+            if p == 0: c.append(acb_poly([acb(0)] * LB + [acb(1)] + [acb(0)] * LB)); dc.append(0.0); a.append(zero); da.append(0.0)
+            else:
+                a.append(lin(E[p - 1], r / (2 * p))); da.append(dE[p - 1] * float((r / (2 * p)).upper()) * MARG)
+                tot = [acb(0)] * n; dl = 0.0
+                for k in range(1, p + 1):
+                    pr, d = s.mulpair(a[k], da[k], c[p - k], dc[p - k]); tot = [x + y * k for x, y in zip(tot, padded(pr, n))]; dl += d * k
+                c.append(acb_poly([x / p for x in tot])); dc.append(dl / p * MARG)
+            # W[p] = (cY)[p]
+            Wp, dWp = s.conv(c, dc, Y, dY, max(0, p - len(Y) + 1), p, p); W.append(Wp); dW.append(dWp)
+            # Z[p-1] = B W[p]
+            if p >= 1:
+                cf = padded(Wp, n)
+                zc = [cf[i] * (2 * p / (r * acb(2 * p, int(mu[i]) * wb))) for i in range(n)]
+                Z.append(acb_poly(zc)); dZ.append(dWp / float(r.lower()) * MARG)
+            # P[p]
+            y2, dy2 = s.conv(Y, dY, Y, dY, 0, p, p)
+            if p >= 1:
+                z2, dz2 = s.conv(Z, dZ, Z, dZ, 0, p - 1, p - 1)
+                Pp = acb_poly([(x + y * (e * r)) / 2 for x, y in zip(padded(y2, n), padded(z2, n))]); dPp = (dy2 + dz2 * float((e * r).upper())) / 2 * MARG
+            else:
+                Pp = acb_poly([x / 2 for x in padded(y2, n)]); dPp = dy2 / 2
+            P.append(Pp); dP.append(dPp)
+            # E[p]
+            if p >= 1:
+                # (E (P - E))[p-1]: PE[k] = P[k] - E[k] needs E[k] for k <= p-1
+                ep, dep = s.conv(E, dE, PE, dPE, 0, p - 1, p - 1)
+                inner = [x + y * (e1 * r) for x, y in zip(padded(Pp, n), padded(ep, n))]; di = (dPp + dep * float((e1 * r).upper())) * MARG
+            else:
+                inner = padded(Pp, n); di = dPp
+            f = 1 / (1 + e1 * (2 * p + 2))
+            if s.mutate == "H": f = f * 1.000001
+            Ep = acb_poly([x * f for x in inner]); E.append(Ep); dE.append(di * float(f.upper()) * MARG)
+            PE.append(acb_poly([x - y for x, y in zip(padded(Pp, n), padded(Ep, n))])); dPE.append((dPp + dE[-1]) * MARG)
+            if verbose and p % 10 == 0: print(f"  p {p}: delta E {dE[-1]:.3e} c {dc[-1]:.3e} Z {dZ[-1] if Z else 0:.3e} [{time.time() - t0:.0f} s]", flush=True)
+        return dict(c=(c, dc), W=(W, dW), Z=(Z, dZ), P=(P, dP), E=(E, dE))
+
+
+def load_center_rows(path, LB, r=None):
+    """my own unpacking of conv.py's state (Conv.unpack): D[j, mu] for odd mu > 0 from the pair (re, im) at x[(j*K + i)*2], conjugate at -mu, scaled by (r/rho)^j"""
+    z = np.load(path); M, J, x, rho = int(z["M"]), int(z["J"]), z["x"], float(z["rho"]); K = (M + 1) // 2; n = 2 * K * (J + 1)
+    assert len(x) == n + 1
+    om = float(x[n]); f = (arb(1) / 25) / arb(rho); rows = []
+    zz = x[:n].reshape(J + 1, K, 2)
+    for p in range(J + 1):
+        row = [acb(0)] * (2 * LB + 1); fp = f ** p
+        for i in range(K):
+            m_ = 2 * i + 1; a_, b_ = arb(float(zz[p, i, 0])) * fp, arb(float(zz[p, i, 1])) * fp
+            row[LB + m_] = acb(a_, b_); row[LB - m_] = acb(a_, -b_)
+        rows.append(row)
+    return rows, om, J, M, float(z["e"])
+
+
+class Fx:
+    """a stub for unpickling the author's Fx (attributes re, im, e only: no code of his is run)"""
+
+
+def cmp_fields_main(center, pkl, N, LB=130, SG=0.2, mutate=None):
+    """my enclosure of the fields at powers <= N against the author's: the largest |difference| over the sum of the two radii, per field"""
+    import pickle, __main__
+    __main__.Fx = Fx
+    res = pickle.load(open(pkl, "rb")); Lr = res["L"]; Xr = res["X"]; SGr = res["SG"]
+    rows, om, J, M, e_stored = load_center_rows(center, LB)
+    assert abs(e_stored - 1 / 98) < 1e-15
+    F = Fields(LB, SG, mutate); t0 = time.time(); out = F.run(rows, om, N)
+    worst = {}
+    for name in "cWZPE":
+        arrs, dl = out[name]; wmax = 0.0; rmax = 0.0; dmax = 0.0
+        key = {"c": "c", "W": "W", "Z": "Z", "P": "P", "E": "E"}[name]; fx = res[key]
+        two = arb(2) ** 256
+        for p in range(len(arrs)):
+            mine = padded(arrs[p], 2 * LB + 1)
+            for i in range(2 * LB + 1):
+                m_ = i - LB
+                if abs(m_) > Lr: continue
+                th = acb(arb(int(fx.re[p][Lr + m_])) / two, arb(int(fx.im[p][Lr + m_])) / two)
+                mid = acb(mine[i].real.mid(), mine[i].imag.mid())
+                diff = float((mid - th).abs_upper().upper())
+                r1 = float((mine[i].real.rad() + mine[i].imag.rad()).upper()) + dl[p] * float(np.exp(-SG * abs(m_))) * MARG
+                r2 = fx.e / (Xr ** p * np.exp(SGr * abs(m_))) * MARG
+                rr = r1 + r2
+                ratio = diff / rr if rr > 0 else (0.0 if diff == 0 else 9e9)
+                if ratio > wmax: wmax = ratio; rmax = diff
+                dmax = max(dmax, diff)
+        worst[name] = (wmax, rmax, dmax)
+        print(f"  {name}: largest |mine - theirs| / (my radius + his remainder per coefficient) = {wmax:.4g} (|diff| {rmax:.3e}; largest |diff| {dmax:.3e}); my delta at p = {len(arrs) - 1}: {dl[-1]:.3e}", flush=True)
+    ok = all(v[0] <= 1.0 for v in worst.values())
+    print(f"fields p <= {N}: {'overlap in every coefficient' if ok else 'NO OVERLAP'} (author's remainder {res['eps']:.3e}) [{time.time() - t0:.0f} s]")
+    return 0 if ok else 1
+
+
 def cmp_m_main(J0, ells, mutate=None):
     """the author's M (his T_row with the L sums set to zero: the double cumulative sums and their subtraction) against my exact finite sum sum_j cnt(j) G(j) G(l - j) in arb, every P"""
     import far_weighted_cert as fc
@@ -221,6 +372,7 @@ def main(argv):
     o = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "") for a in argv if a.startswith("--")); pos = [a for a in argv if not a.startswith("--")]
     if pos and pos[0] == "k":
         k_main(int(o.get("J0", 45)), int(o.get("lmax", 1300)), int(o.get("D", 2500)), o.get("out"), o.get("mutate")); return 0
+    if pos and pos[0] == "cmpf": return cmp_fields_main(o["center"], o["fields"], int(o.get("N", 40)), int(o.get("LB", 130)), float(o.get("SG", 0.2)), o.get("mutate"))
     if pos and pos[0] == "cmpm": return cmp_m_main(int(o.get("J0", 45)), [int(x) for x in o.get("ells", "0,1,2,3,5,8,13,40,100,300,700,1260").split(",")], o.get("mutate"))
     if pos and pos[0] == "cmpk": return cmp_k_main(int(o.get("J0", 45)), int(o.get("lmax", 300)), o.get("mutate"))
     if pos and pos[0] == "kball": return kball_main(int(o.get("J0", 45)), o.get("mutate"))
