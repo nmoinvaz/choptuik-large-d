@@ -107,8 +107,8 @@ Thresholds (1 − Z)²/(2a†KZ̃₂) at Z 0.7 from my `price` (a† from the CS
 | K_sharp_nmax600, J₀ 90 | 89.8934 | 89.8934 (89.9581 without the cut in μₘ) | `rows` |
 | price K_Z2tilde_rad0.01 / rad0, J₀ 90 | 30448.5 / 7537.39 | 30448.5 / 7537.4 | `price --state=S` |
 | price far_bound, J₀ 90 | 0.611365 | 0.611365 | `far --state=S` |
-| phiabs C, R, √CR, ν₁ 27, J₀ 90 | 0.719574, 0.723079, 0.721325 | 0.71957, 0.72308, 0.72132 | `sect` |
-| the same, J₀ 45 | 0.737394, 0.74124, 0.739315 | 0.73739, 0.74124, 0.73931 | `sect` |
+| phiabs C, R, √CR, ν₁ 27, J₀ 90 | 0.719574, 0.723079, 0.721325 | 0.719574, 0.723079, 0.721325 | `rows --state=S` |
+| the same, J₀ 45; and ν₁ 91, J₀ 90 (√CR) | 0.739315; 0.216008 | 0.739315; 0.216008 | `rows --state=S` |
 
 Shared with the author: the equations (mine equal `low_symbol.phi` to 1e-15), the majorant of L9 as the table gives it,
 the state's solution. Not shared: the code. `sect` (552 columns, p′ ≤ 91, ν 29 to 33, both signs, rows to p 100):
