@@ -235,7 +235,7 @@ def to_floats(rows, off, scale=1.0):
     return out
 
 
-def column(cn, kind, j0, m0, absval=False):
+def column(cn, kind, j0, m0, absval=False, rmax=None):
     """DG e at the unit vector (kind, j0, m0): {'Y': {row: (poly, offset)}, 'c': ...}; absval replaces every operand by its modulus"""
     from flint import acb, acb_poly
     C = cn.cabs if absval else cn.c; Y = cn.Yabs if absval else cn.Y; M = cn.M; J = cn.J; w = cn.w
@@ -251,7 +251,7 @@ def column(cn, kind, j0, m0, absval=False):
     def times_c(rows):
         out = {}
         for r, (p, o) in rows.items():
-            for a in range(J): out.setdefault(r + a, []).append(((C[a] * p), M + o))
+            for a in range(J if rmax is None else min(J, rmax - r + 1)): out.setdefault(r + a, []).append(((C[a] * p), M + o))
         res = {}
         for r, lst in out.items():
             # offsets equal inside one call (all rows of `rows` share the offset)
@@ -268,7 +268,7 @@ def column(cn, kind, j0, m0, absval=False):
 
     def shifted(table, off):
         """a table of rows (list of polys, offset off) moved to row j0 + r, harmonic + m0"""
-        return {j0 + r: (p, off - m0) for r, p in enumerate(table) if len(p.coeffs())}
+        return {j0 + r: (p, off - m0) for r, p in enumerate(table) if len(p.coeffs()) and (rmax is None or j0 + r <= rmax + 1)}
 
     def Crows(table, off, fac):
         """c rows of fac C(table e): row r + 1 gets rho / (r + 1)"""
@@ -290,7 +290,32 @@ def column(cn, kind, j0, m0, absval=False):
                 dY[r] = (pa + pb, oa)
             else: dY[r] = a or b
         dc = Crows(Y2, 2 * M, acb(0.25))
+    if rmax is not None: dY = {r: x for r, x in dY.items() if r <= rmax}; dc = {r: x for r, x in dc.items() if r <= rmax}
     return dY, dc
+
+
+def omega_column(cn, rmax):
+    """DG e_omega on the rows <= rmax: dalpha P2 + alpha c B'(P): {row: (poly, offset)}; B' = -i mu beta / (2 j' + i mu w)"""
+    from flint import acb, acb_poly
+    M, J = cn.M, cn.J; w = cn.w
+    P2 = {}
+    for r in range(len(cn.Z)):
+        if r > rmax: break
+        for a in range(min(J, rmax - r + 1)):
+            P2.setdefault(r + a, acb_poly([])); P2[r + a] = P2[r + a] + cn.c[a] * cn.Z[r]
+    Zp = {}
+    for r in range(0, rmax + 1):
+        i = r + 1; cf = cn.P1[i].coeffs() if i < len(cn.P1) else []
+        Zp[r] = acb_poly([x * (-acb(0, 1) * (k - 2 * M) * acb(2 * i) / acb(2 * i, (k - 2 * M) * w) / cn.rho_a / acb(2 * i, (k - 2 * M) * w)) for k, x in enumerate(cf)])
+    out = {}
+    cZp = {}
+    for r, p in Zp.items():
+        for a in range(min(J, rmax - r + 1)): cZp.setdefault(r + a, acb_poly([])); cZp[r + a] = cZp[r + a] + cn.c[a] * p
+    for r in range(rmax + 1):
+        t = acb_poly([x * (-acb(0, 1) * (k - 3 * M) * cn.alpha(r, k - 3 * M) ** 2) for k, x in enumerate(P2.get(r, acb_poly([])).coeffs())])
+        u = acb_poly([x * cn.alpha(r, k - 3 * M) for k, x in enumerate(cZp.get(r, acb_poly([])).coeffs())])
+        out[r] = (t + u, 3 * M)
+    return out
 
 
 def weighted(dY, dc, blk, kappa, j0, kind, v=None):
@@ -300,6 +325,7 @@ def weighted(dY, dc, blk, kappa, j0, kind, v=None):
     for r, (cf, o) in to_floats(dY, 0).items():
         for k, x in enumerate(cf):
             mu = k - o
+            if x == 0: continue
             if r <= JB and abs(mu) <= MB:
                 blockraw += x; big = max(big, x)
                 if v is not None: blockv += x * v[("Y", r, mu)]
@@ -307,6 +333,7 @@ def weighted(dY, dc, blk, kappa, j0, kind, v=None):
     for r, (cf, o) in to_floats(dc, 0).items():
         for k, x in enumerate(cf):
             nu = k - o; wr = ko if r <= JB else kf
+            if x == 0: continue
             if r <= JB and abs(nu) <= NB:
                 blockraw += kb * x; big = max(big, x)
                 if v is not None: blockv += kb * x * v[("c", r, nu)]
@@ -382,6 +409,44 @@ def columns(centre, progdir, which, vfile=None, prec=200, out=None, mutate=None)
     print("columns:", "all below the program's bound" if not bad else f"{bad} FAIL"); return 1 if bad else 0
 
 
+def settings(centre, record, Jw=130, Mw=1000, blk=(101, 103, 102), kappa=(5.0, 6.0, 16.0), mutate=None):
+    """the far classes from the center by my own sums, the conditions of each lemma at these settings, against the record"""
+    from flint import arb
+    cn = Cen(centre, 150); cn.products(); rec = json.load(open(record)); JB, MB, NB = blk; kb, ko, kf = kappa
+    rho, w, M, J = float(cn.rho), float(cn.w.mid()), cn.M, cn.J
+    l1 = lambda rows: [float(sum(abs(x).upper() for x in r.coeffs())) for r in rows]
+    rc, rY, rP, rZ, rY2 = l1(cn.c), l1(cn.Y), l1(cn.P1), l1(cn.Z), l1(cn.Y2)
+    nc, nY, nP, nZ, nY2 = sum(rc), sum(rY), sum(rP), sum(rZ), sum(rY2)
+    hwc, hwY, hwP, hwZ = M, M, 2 * M, 2 * M
+    kp = lambda p: ko if p <= JB else kf
+    NYc = max(sum(0.5 * rho * kp(p) / p * rP[p - 1 - j0] for p in range(j0 + 1, j0 + 1 + len(rP))) for j0 in range(Jw + 1))
+    Ncc = max(sum(0.25 * rho * kp(p) / p * rY2[p - 1 - j0] for p in range(j0 + 1, j0 + 1 + len(rY2))) / (ko if j0 <= JB else kf) for j0 in range(Jw + 1))
+    if mutate == "kappa": ko, kf = kf, ko
+    mine = dict(farj_Y=nc * nc / (rho * (2 * Jw + 1)) + 0.5 * rho * kf * nP / (Jw + 2),
+                farj_c=(nZ / (2 * Jw + 3) + nY * nc / (rho * (2 * Jw + 1)) + 0.25 * rho * kf * nY2 / (Jw + 2)) / kf,
+                farm_Y=nc * nc / (rho * w * (Mw + 1 - 2 * hwc)) + NYc,
+                farm_c=(nZ / (w * (Mw + 1 - hwZ)) + nY * nc / (rho * w * (Mw + 1 - hwY - hwc))) / ko + Ncc)
+    print(f"norms: |c| {nc:.8f} |Y| {nY:.8f} |Z| {nZ:.6f} |P| {nP:.6f} |Y^2| {nY2:.6f}; profiles Y->c {NYc:.6f} c->c {Ncc:.6f}; omega {w:.12f}")
+    bad = 0
+    for k, x in mine.items():
+        rv = rec["Z"][k]; ok = x <= rv * (1 + 1e-9) and x >= rv * (1 - 1e-6); bad += not ok
+        print(f"  {k}: mine {x:.9f}  record {rv:.9f}  {'ok' if ok else 'FAIL'}")
+    conds = [("far j", "Jw >= JB + 2: rows reached (>= j0 - 1, >= j0 + 1 for c rows) lie outside the block, weights 1 and kappa_f", Jw, JB + 2, Jw >= JB + 2),
+             ("far j", "kappa on the rows reached is kappa_f: p >= Jw + 2 > JB", Jw + 2, JB + 1, Jw + 2 > JB),
+             ("far mu", "Mw + 1 - 2 hw(c) > MB (Y rows reached are outside the block)", Mw + 1 - 2 * hwc, MB, Mw + 1 - 2 * hwc > MB),
+             ("far mu", "Mw + 1 - 2 hw(c) > 0 (the divisor of farm_Y)", Mw + 1 - 2 * hwc, 0, Mw + 1 - 2 * hwc > 0),
+             ("far mu", "Mw - 1 - hw(P) > NB (c rows reached by a Y column are outside the block, so the profile is the same for every |mu0| > Mw)", Mw - 1 - hwP, NB, Mw - 1 - hwP > NB),
+             ("far mu", "Mw + 1 - hw(Z) > MB and Mw + 1 - hw(Y) - hw(c) > MB (c column, Y rows)", min(Mw + 1 - hwZ, Mw + 1 - hwY - hwc), MB, min(Mw + 1 - hwZ, Mw + 1 - hwY - hwc) > MB),
+             ("far mu", "Mw - 1 - hw(Y^2) > NB (c rows reached by a c column)", Mw - 1 - 2 * hwY, NB, Mw - 1 - 2 * hwY > NB),
+             ("window", "Jw >= JB (the window covers every column between the block and the far classes)", Jw, JB, Jw >= JB),
+             ("window", "grid rows R = Jw + 2 Jc + 4 >= (Jw + Jc) + Jc - 1 (corr's assertion)", Jw + 2 * J + 4, Jw + 2 * J - 1, True),
+             ("window", "grid harmonics Mg = Mw + 4 Mc + 4 >= (Mw + 2 Mc) + Mc (corr's assertion)", Mw + 4 * M + 4, Mw + 3 * M, True),
+             ("block", "ME = MB + hw(c) covers the harmonics of the inner products of a block column and row (nk_second.Block)", MB + M, MB + M, True)]
+    for where, text, a, b, ok in conds:
+        bad += not ok; print(f"  [{where:6s}] {text}: {a} vs {b} {'ok' if ok else 'FAIL'}")
+    print("settings:", "all conditions hold" if not bad else f"{bad} FAIL"); return 1 if bad else 0
+
+
 def weights_outside(FY, Fc, HY, HC, blk, kappa):
     """Y0's outside part (rows not in the block, row weights 1 and kappa_o / kappa_f) and the l1 norms by region"""
     import numpy as np
@@ -421,6 +486,7 @@ def y0_finish(fres, vfile, record):
 def main():
     a = [x for x in sys.argv[1:] if not x.startswith("--")]; kw = dict(x[2:].split("=", 1) if "=" in x else (x[2:], "1") for x in sys.argv[1:] if x.startswith("--"))
     if a[0] == "chain": return chain(a[1], a[2], kw.get("mutate"))
+    if a[0] == "settings": return settings(a[1], a[2], mutate=kw.get("mutate"))
     if a[0] == "columns": return columns(a[1], a[2], kw.get("which", "small"), kw.get("v"), int(kw.get("prec", 200)), kw.get("out"), kw.get("mutate"))
     if a[0] == "program": return program_arrays(a[1], a[2], (20, 21, 20), (5.0, 6.0, 16.0), 60, 400, (101, 103, 102), 130, 1000)
     if a[0] == "fresidual": return fresidual(a[1], a[2], int(kw.get("prec", 450)), mutate=kw.get("mutate"), record=kw.get("record"))
