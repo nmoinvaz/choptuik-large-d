@@ -104,6 +104,9 @@ def a_fit():
     return float(c[2]), float(c[1]), float(c[0]), float(np.sqrt(np.mean((np.polyval(c, x) - a) ** 2)))
 
 
+FRACTION = 0.95          # of -2 Re u_*: at 0.88 solution 8 at D 25 is 6e-2 off at M 33 J 340, at 0.95 within 5e-3
+
+
 def u_line(got):
     """(k0, k1) of -2 Re u_* = k0 + k1 x, x = 1/(D - 2), by least squares through the mean estimate of each state in ustar.json"""
     k = np.polyfit([x_of(key.split()[1]) for key in got], [v[2] for v in got.values()], 1)
@@ -111,14 +114,14 @@ def u_line(got):
 
 
 def a_of(D, got=None):
-    """the fit at D, held at its largest value below the D where it turns down; with got (ustar.json), no more than 0.88 of -2 Re u_* there,
+    """the fit at D, held at its largest value below the D where it turns down; with got (ustar.json), no more than FRACTION of -2 Re u_* there,
     since a singularity is outside |v| = 1 only for a below -2 Re u_*"""
     c0, c1, c2, _ = a_fit()
     x = min(x_of(D), -c1 / (2 * c2))
     a = c0 + c1 * x + c2 * x * x
     if got:
         k0, k1 = u_line(got)
-        a = min(a, 0.88 * (k0 + k1 * x_of(D)))
+        a = min(a, FRACTION * (k0 + k1 * x_of(D)))
     return round(a, 4)
 
 
@@ -177,7 +180,7 @@ def a_header(out):
     if os.path.exists(f"{out}/ustar.json"):
         with open(f"{out}/ustar.json") as f: got = json.load(f)
         k0, k1 = u_line(got)
-        lines.append(f"# a walk takes min(that, 0.88 (-2 Re u_*)) with the line -2 Re u_* = {k0:.4f} + {k1:.3f} x through the means of the states below.")
+        lines.append(f"# a walk takes min(that, {FRACTION} (-2 Re u_*)) with the line -2 Re u_* = {k0:.4f} + {k1:.3f} x through the means of the states below.")
         lines.append("# coef_ratio: the largest coefficient over the last 31 powers over that around 0.7 J; ustar: the mean -2 Re u_* of the state itself.")
         lines.append("# second estimate -2 Re u_* of the nearest singularity (range of three fit windows), solution D: " +
                      ", ".join(f"{k} {v[0]:.3f}-{v[1]:.3f}" for k, v in sorted(got.items(), key=lambda t: (t[0].split()[0], -float(t[0].split()[1])))))
