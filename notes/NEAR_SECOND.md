@@ -190,3 +190,54 @@ shapes, chosen after seeing the other.** `check` holds the period and causality 
 - **Controls:** Δ × 1.01 (where the state's series reach) starts 6×10⁻³ off and blows up at t = 0.22. Π̃ × 1.01 gives
   164 per echo. An end at 0.98 α/a grows junk. A bump rounded to float64 is not linear: its cell-to-cell noise grows at
   the centre. A run to τ₀ + 17Δ/16 takes one thread 5 min on 4096 cells and 14 on 8192, a pass 2 and 5.
+
+## 8. The pass matrix of solution 2: the planted case and the floors
+
+The growing modes of solution 2 at D = 20.043653 are to be read from the pass matrix of section 7, on x T_k and T_k,
+k ≤ N. It was first tried on solution 1, whose answer is one mode. **The rule, the floors and the matrices below were
+fixed before any matrix of solution 2 was formed.** Table `solver/matter/data/near_start_second.csv`, runs in
+`I1331-control-win2` and `I1331-step3-win2`; `python3 solver/matter/near_start.py check --part=spectrum` exits 0, and
+with `--mutate=raw`, `full`, `dtau`, `noplant` or `inverse` it exits 1. *Numerical evidence.*
+
+**Two changes to the method, both made after a first failure:**
+
+- With the two symmetry directions left in, the matrix gives no mode. The two are nearly parallel, with μ = −1 and
+  −2.87. They are taken out of the matrix, which is exact because the map keeps their span, and their own eigenvalues
+  come from one direct pass of each.
+- The λ = 0 direction is not ∂τu. The run's time is central proper time, so it is ∂τu + α(∂τ + x∂x)u with
+  α = t*/c₀(τ₀) − 1 = −0.1298; the passes give −0.1296 (4096 cells) and −0.1298 (8192). The symmetry pair then reads
+  λ = 0.999901 and 0.000097 on 8192 cells.
+
+**The rule.** A mode is an eigenvalue found at N = 7, 8, 9 and 10, each within 10% of their mean, under the flat
+weight and x⁶, the two means within 10%, and above the floor F; both members of a complex pair must appear. Anything
+else found is *not decided*. λ takes the principal branch of ln(−μ); the neighbor branch is a column of the table.
+
+**Two matrices:** the 8192-cell one, and M* = (4 M₈₁₉₂ − M₄₀₉₆)/3, entry by entry. M* is allowed because
+‖M₄₀₉₆ − M₂₀₄₈‖/‖M₈₁₉₂ − M₄₀₉₆‖ is 3.80 to 4.01 and the median of that ratio over the entries 4.00 to 4.02 (N = 7 to
+10, both weights): second order. Solution 2 gets M* only if its own ratios lie in 3 to 5.
+
+**Two floors.** F is the largest |μ| of a false eigenvalue of solution 1: below it a value is not distinguished from
+noise. F_c is the size from which every planted mode is found: only above it is the absence of a further mode shown.
+So a count of solution 2 reads "at least n modes with |μ| > F", and "exactly n" only above F_c.
+
+| matrix | solution 1's mode | F | F_c |
+|---|---|---|---|
+| 8192 cells | −9.35 (flat), −9.28 (x⁶) | 4.81 | 20 |
+| M* | −9.273, λ = 2.1099 (1/γ = 2.1108) | 1.81 | 20 |
+
+**The planted test.** A rank-one term gives a smooth shape g (of degree 10) the eigenvalue μ: L + (μg − Lg)ℓ, ℓ the
+part along g, with Lg taken from the next coarser matrix so that the grid's error on g stays in. "Found" means a value
+within 20% of μ under both weights; at 10%, the rule's own tolerance, the table is the same.
+
+| shape (q, r), matrix | 1.5 | 2 | 3 | 4 | 6 | 10 | 20 | 40 |
+|---|---|---|---|---|---|---|---|---|
+| Gaussian e^(−2x²), both | no | no | yes | yes | yes | yes | yes | yes |
+| narrow e^(−4x²), both | no | no | no | no | no | no | yes | yes |
+| q only, 8192 cells | no | no | no | no | no | yes | yes | yes |
+| q only, M* | yes | yes | yes | yes | yes | yes | yes | yes |
+
+- The three shapes were chosen after a first one, a wave cos 6x², failed: the map amplifies it strongly, so its term
+  changed the whole spectrum and not one mode. The code now requires ‖Lg‖ < 0.5‖g‖.
+- The matrix is strongly non-normal (19 space dimensions stretch the data, section 7), so small grid errors move its
+  eigenvalues: without them every planted value comes out exact. For the narrow shape at 6 and 10 the term also costs
+  solution 1's own mode, so that shape is a harsher test than a second mode of the solution would be.
