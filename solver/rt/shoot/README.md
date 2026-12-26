@@ -9,7 +9,7 @@ staged solve's options above `strong::solve_in` in `src/strong.rs`.
 
 ```
 cargo build --release              # the binary is target/release/rtshoot
-cargo test --locked --features few-sizes     # M 16, 24, 32 and 48 only; the default set builds all sizes
+cargo test --locked --features few-sizes     # M 16, 24, 32 and 48; the default set is 32, 48, 64 and 96
 ```
 
 A state is a text file (`rtshoot 1`, `D hi lo`, `M`, `nodes`, the parts as hex); `solver/rt/rt_shoot.py` reads, writes

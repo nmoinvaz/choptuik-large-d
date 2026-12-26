@@ -1,7 +1,8 @@
 """The right sides of solver/rt/shoot/src/eqs.rs in double-double against the ones solved from Omega_i with sympy, at several D.
 
-    python3 solver/rt/rt_shoot_rhs_check.py [--exe=PATH] [--Ds=4,3.2,11.5] [--M=16] [--bar=1e-28] [--w=1] [--mutate=o1|o2|o3|o4]
-                  (exit 1 when a right side is off by more than --bar of the largest right side of its field)
+    python3 solver/rt/rt_shoot_rhs_check.py [--exe=PATH] [--Ds=4,3.2,11.5] [--M=32] [--bar=1e-28] [--w=1] [--mutate=o1|o2|o3|o4]
+                  (exit 1 when a right side is off by more than --bar of the largest right side of its field, exit 2 when
+                   rtshoot does not run, for example because it was built without --M)
 
 For each D (a decimal, split into its two double parts) random trigonometric fields of low harmonics are put on the M points
 t_j = 2 pi j / M (omega_4 on the odd harmonics, the rest on the integer ones), with their exact t-derivatives. `rtshoot eqrhs`
@@ -29,7 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 kw = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--"))
 exe = kw.get("exe", os.path.join(HERE, "shoot", "target", "release", "rtshoot"))
 Ds = kw.get("Ds", "4,3.2,11.5").split(",")
-M = int(kw.get("M", 16))
+M = int(kw.get("M", 32))
 bar = float(kw.get("bar", 1e-28))
 mut = kw.get("mutate")
 mp.mp.dps = 60
@@ -100,7 +101,8 @@ def run(label, param, name, D_exact, x0, mu_pair, F, Ft, wvar):
     r = subprocess.run([exe, "eqrhs", path], capture_output=True, text=True)
     os.unlink(path)
     if r.returncode:
-        sys.exit(f"{label}: rtshoot eqrhs exited {r.returncode}: {r.stderr.strip()[:300]}")
+        print(f"{label}: rtshoot eqrhs exited {r.returncode}: {r.stderr.strip()[:300]}", file=sys.stderr)
+        sys.exit(2)
     got = {}
     for line in r.stdout.split("\n"):
         if line:

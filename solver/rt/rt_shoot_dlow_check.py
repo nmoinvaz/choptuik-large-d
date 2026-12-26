@@ -1,7 +1,7 @@
 """A D whose second part is not 0: rt_shoot.py's reader and writer, `rtshoot resid` and rt_shoot_check_hp.py all take D as hi + lo.
 
     python3 solver/rt/rt_shoot_dlow_check.py [--exe=PATH] [--state=PATH] [--D=3.2] [--lo=1e-10] [--tmp=DIR] [--hp=1]
-                  [--mutate=reader|lo|hp]      (exit 1 when a check fails)
+                  [--mutate=reader|lo|hp]      (exit 1 when a check fails, 2 when a program does not run)
 
 1. rt_shoot.py: write(..., lo=) and read() keep D's second part, `regrid` carries it, and `regrid --D=3.2` writes the decimal
    as the double nearest it and the double nearest the rest (the sum is the decimal to 1e-31).
@@ -51,6 +51,9 @@ def put(name, D, lo_, drop=False):
 
 def resid(path):
     r = subprocess.run([exe, "resid", path], capture_output=True, text=True)
+    if "max|F| " not in r.stdout:
+        print(f"rtshoot resid exited {r.returncode}: {r.stderr[-300:]}", file=sys.stderr)
+        sys.exit(2)
     blocks = [[float(v) for v in m.split()] for m in re.findall(r"block \d+: (.*)", r.stdout)]
     return float(re.search(r"max\|F\| ([0-9.e+-]+)", r.stdout).group(1)), blocks
 
@@ -60,7 +63,8 @@ def hp(path):
     r = subprocess.run([sys.executable, os.path.join(HERE, "rt_shoot_check_hp.py"), path, "--only=seg0", "--bar=1", "--cbar=1e9",
                         "--procs=1", f"--json={out}"], capture_output=True, text=True)
     if r.returncode:
-        sys.exit(f"hp check exited {r.returncode}: {r.stderr[-300:]}")
+        print(f"hp check exited {r.returncode}: {r.stderr[-300:]}", file=sys.stderr)
+        sys.exit(2)
     return json.load(open(out))
 
 
