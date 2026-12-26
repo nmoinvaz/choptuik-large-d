@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 647 result · 92 negative · 116 correction · 8 retraction · 58 superseded
+60 discovery · 649 result · 92 negative · 117 correction · 8 retraction · 58 superseded
 
 ## Discovery
 
@@ -73,6 +73,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1067"></a>F1067 | 2026-12-26 | The third echoing solution goes on to D 11.4, where its period is 3.5264135, by the series around the center with 41 harmonics and 370 powers. At D 12 it is 3.3962460, against 2.9025592 for the second and 2.3891886 for the first. The last steps in harmonics and in powers move it by 1.4e-8 at D 11.4. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1065"></a>F1065 | 2026-12-26 | The periods of echoing solutions 2, 3 and 4 are known at every D from 12, 16 and 22 to infinity: each is one polynomial of degree 19 in 1/(D - 2) through 20 solves of the series around the center, every harmonic free. Solves not used differ from it by at most 1.7e-12, 1.3e-12 and 2.2e-11. The grid solves that count agree to 5e-11 for solution 2, 8.4e-7 for 3 and 4e-8 for 4. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1064"></a>F1064 | 2026-12-26 | Lean proves the area theorem, Koebe's quarter theorem with the constant 1/4 and the reflection principle, none of them found in Mathlib 4.34.1. From them it proves the first lemma of the large-D proof of echo-free solutions at one boundary line, and its third step: smooth at the light cone exactly when real on both sides. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1063"></a>F1063 | 2026-12-26 | Lean proves that the solutions of the certificate for every real D >= 200 are smooth in both variables (u, theta) inside the certificate's radius. At D = infinity this needs no further hypothesis. At finite D it uses the program's contraction number q < 1, which stays a hypothesis with the other computed bounds. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1062"></a>F1062 | 2026-12-26 | A second program, started from the solver's states, converges on solutions 6 to 11 at D = infinity and finds the field equations met, also at D = 1000. Its periods agree with the table's from 4e-14 at solution 6 to 5e-9 at solution 11. No search for further solutions between them was made. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
@@ -822,6 +824,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1066"></a>F1066 | 2026-12-26 | Eight grid rows of solution 4 in ladder_solutions.csv (D 54 to 120), graded solved with errors near 1e-14, are off by 6.3e-5 (D 54) to 1.4e-6 (D 120): harmonics above the 5th to 7th were tied to ratios that are not this solution's, and the residual does not see it. They are preliminary now, with the distance from the polynomial as their error. | correction | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1051"></a>F1051 | 2026-12-25 | The bound 1/(n - 1 + min q) on the inverse in the constraint step of Gundlach's form needs n - 1 + min q > 0. That fails at D 4 and 4.25 (min q = -1.81 and -1.38) and holds at the eleven dimensions checked from D 4.5 to 1000. The measured norm does not exceed 1/(n - 1) at any of the thirteen. | numerical evidence | numerics method | [#1128](https://github.com/nmoinvaz/choptuik-large-d/issues/1128) |
 | <a id="f1046"></a>F1046 | 2026-12-25 | On the box [0, 1/2000] (every D >= 2002) Delta(D) differs from Delta(infinity) by at most 10.3753/(D - 2) + 5.32e-13. The slope is now bounded over the whole box by balls (at most 10.3752938); before, its largest value was read at 201 points and 5.3149e-13 was printed rounded down as 5.31e-13. | certified | selection rule | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1040"></a>F1040 | 2026-12-25 | The test that two boxes of D hold the same solution used the radius (1 - Z)/C, on which the bound C is not certified. It now asks that one certified ball lies in the other. All three joins pass: the centers are at most 1.5e-17 apart and the radii are 6.1e-13 to 3.4e-11, so one branch covers every D >= 200, as stated before. | correction | Krawczyk certificates | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
