@@ -115,7 +115,7 @@ def conditions(k, w):
     )
 
 
-def late(k, w, a, J, N=6000):
+def late(k, w, a, J, N=6000, at=False):
     """ln of the tail's part of the power v^(J+1): the integral of its jump over u > 0, in leading order (exponents
     of order omega^2 and omega, and the powers of the heat equation)"""
     a0, B = map(float, law.shape(k))
@@ -141,6 +141,8 @@ def late(k, w, a, J, N=6000):
     )
     q = np.where(2 * B * S > 0.45 * w, -1e9, q)
     m = q.real.max()
+    if at:
+        return S[q.real.argmax()]
     return np.log(np.trapezoid(np.exp(q - m), x)) + m
 
 
@@ -259,6 +261,65 @@ def across(start, J, As):
         )
 
 
+def fixed(path, w, J, M, size, ks):
+    """g at fixed shape numbers k and one omega, over the tail's part and over the same ratio in the linear regime
+    (A = 0.05), where the tail is all there is.  The ratio tends to its value at S = 0 like 1/J.  The scale a is set so
+    that ln|g| is about `size` in the linear regime."""
+    import subprocess
+    import tempfile
+
+    import ladder_climb as lc
+
+    K, out = (M + 1) // 2, tempfile.mkdtemp()
+    k1 = law.brentq(lambda k: law.power(k) - 0.05**2 / 2 / w**2, 1e-4, 0.99999999)
+    a = law.brentq(lambda x: late(k1, w, np.exp(x), J).real + 13.3 - size, -9, 0, xtol=1e-3)
+    a = float(np.exp(a))
+    Y, Z = np.zeros((J + 1, K), complex), np.zeros((J + 1, K), complex)
+    Y[0, 0] = 0.05
+
+    def at(A, Y, Z):
+        q = A / abs(Y[0, 0])
+        lc.write(f"{out}/in", M, J, a, w, Y * q, Z * q)
+        t = subprocess.run(
+            ["nice", "-n", "10", lc.EXE, f"{out}/in", f"{out}/out", "1", OPT.get("threads", "1"), "30", "1e-14"],
+            capture_output=True,
+            text=True,
+        )
+        if t.returncode:
+            raise SystemExit(t.stdout[-300:])
+        g = [complex(*map(float, x.split()[1:])) for x in t.stdout.splitlines() if x.startswith("g ")][-1]
+        return *lc.read(f"{out}/out")[4:], g
+
+    def shape(Y):
+        L = float((np.abs(Y[0]) ** 2).sum() / 2)
+        return L / abs(Y[0, 0]) ** 2, law.brentq(lambda k: law.power(k) - L / w**2, 1e-4, 0.99999999)
+
+    Y, Z, g = at(0.05, Y, Z)
+    r0, A, turns = np.log(g) - late(shape(Y)[1], w, a, J), 0.05, 0
+    new = not os.path.exists(path)
+    with open(path, "a") as f:
+        if new:
+            f.write(
+                "omega,J,M,a,S,k,A,ln_abs_g,ln_ratio,turns_of_ratio,ln_zigzag_over_tail,turns_of_zigzag_over_tail\n"
+            )
+        for k in ks:
+            L = law.power(k) * w * w
+            to = np.sqrt(L / shape(Y)[0])
+            for B in np.linspace(A, to, max(2, int(np.ceil((to - A) * 6 / w)) + 1))[1:]:
+                Y, Z, g = at(B, Y, Z)
+            A = np.sqrt(L / shape(Y)[0])
+            Y, Z, g = at(A, Y, Z)
+            q = shape(Y)[1]
+            d = np.log(g) - late(q, w, a, J) - r0
+            t = d.imag / 2 / np.pi
+            turns = t + round(turns - t)
+            z, c = zigzag(q, w), conditions(q, w)
+            S = late(q, w, a, J, at=True)
+            f.write(f"{w},{J},{M},{a:.6f},{S:.5f},{q:.5f},{A:.5f},{np.log(abs(g)):.2f},{d.real:.5f},{turns:.5f},")
+            f.write(f"{z[0] + c[1]:.4f},{z[1] / 2 / np.pi - c[0] / 2:.4f}\n")
+            f.flush()
+
+
 def states():
     return {
         int(r["solution"]): dict(
@@ -308,6 +369,10 @@ def write_states(dirs):
 
 def logs(d):
     return lambda k, w: [np.log(w) ** i for i in range(d + 1)]
+
+
+def in_shape(k, w):
+    return [1, np.log(k), np.log(k) ** 2]
 
 
 def by_root(D, ns, targets, deg):
@@ -536,11 +601,15 @@ if __name__ == "__main__":
         ns, T = list(range(a, b + 1)), list(range(b + 1, int(OPT.get("to", 100)) + 1))
         rows = []
         for f, cond in (("zigzag", zigzag), ("tail", conditions)):
-            for d in (2, 3):
-                o, C = solve(cond, logs(d), D, ns, T)
-                rows += [[n, f"{f} {2 * d + 2}"] + [f"{x:.6f}" for x in o[n]] for n in T]
+            kinds = [(f"{f} {2 * d + 2}", logs(d), "ln omega") for d in (2, 3)]
+            for name, basis, x in kinds + ([(f"{f} by shape 6", in_shape, "ln k")] if b > 30 else []):
+                o, C = solve(cond, basis, D, ns, T)
+                rows += [[n, name] + [f"{x:.6f}" for x in o[n]] for n in T]
                 first = "size, then phase" if f == "zigzag" else "phase, then size"
-                print(f"{f}: {first}, by powers of ln omega:", np.array2string(C.T, precision=4))
+                U = np.array([basis(D[n]["k"], D[n]["w"]) for n in ns])
+                turn = np.array([(2 * n, 0) if f == "tail" else (0, 2 * np.pi * n) for n in ns])
+                rms = np.sqrt(np.mean((np.array([cond(D[n]["k"], D[n]["w"]) for n in ns]) - turn - U @ C) ** 2, 0))
+                print(f"{name}: {first}, by powers of {x}:", np.array2string(C.T, precision=4), "rms of the fit", rms)
         for d in (2, 3):
             o = by_root(D, ns, T, d)
             rows += [
@@ -555,15 +624,19 @@ if __name__ == "__main__":
             n = int(r[0])
             q = f"   minus solved {float(r[2]) - D[n]['w']:+.6f} {float(r[3]) - D[n]['A']:+.6f}" if n in D else ""
             if q or n % 10 == 0:
-                print(f"{n:3d}  {r[1]:13s} omega {float(r[2]):.5f}  A {float(r[3]):.5f}{q}")
+                print(f"{n:3d}  {r[1]:19s} omega {float(r[2]):.5f}  A {float(r[3]):.5f}{q}")
     elif cmd == "marks":
         # half the distance of the two forms with the same number of constants, in the forecast named by --of
         of = OPT.get("of", "2_20")
         first = of == "2_20"
         path, at, sizes = (
-            (f"{HERE}/data/ladder_law_forms_forecast_2_20.csv", (30, 40, 50), (6,))
+            (f"{HERE}/data/ladder_law_forms_forecast_2_20.csv", (30, 40, 50), ("6",))
             if first
-            else (f"{HERE}/data/ladder_law_next_forecast_{of}.csv", (75, 100), (6, 8))
+            else (
+                f"{HERE}/data/ladder_law_next_forecast_{of}.csv",
+                (75, 100),
+                (("6", "8") if of == "15_30" else ("6", "8", "by shape 6")),
+            )
         )
         F, D, rows = {}, states(), []
         for r in csv.DictReader(open(path)):
@@ -647,6 +720,8 @@ if __name__ == "__main__":
             csv.writer(f, lineterminator="\n").writerows(rows)
     elif cmd == "held":
         held(v[1], float(v[2]), int(v[3]), list(map(float, v[4].split(","))))
+    elif cmd == "fixed":
+        fixed(v[1], float(v[2]), int(v[3]), int(v[4]), float(v[5]), list(map(float, v[6].split(","))))
     elif cmd == "across":
         a, b, d = map(float, v[3].split(":"))
         across(v[1], int(v[2]), np.arange(a, b + d / 2, d))

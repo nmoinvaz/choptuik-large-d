@@ -15,9 +15,11 @@ ladder_newton, and take --threads=T and --tol=1e-20.  OUT is a folder of states.
     jump OUT m n M [--points=] [--k=100]
         from solution m straight to n: held solves to the point that quadratics through 2 to 14 give, one free solve,
         the same guards
-    leap OUT n M [--J=] [--off=]  from the four nearest solved states straight to n, one free solve: each number of the
+    leap OUT n M [--J=] [--off=] [--near=m1,m2,...]
+        from the four nearest solved states below straight to n, one free solve: each number of the
         start is a cubic in 1/omega^2 through them; the point and the guards as in jump, with cubics through all states,
         and its number must come out of the turns of the phase between the two zigzags (gI of ladder_law.py);
+        --near takes these states instead, on either side of n, and the polynomial through them for the point too;
         --off=1 starts one solution too high and must be refused
     ladder OUT n M1,M2,... J      the solved state n at each M in turn, as OUT/nN_Mm.txt, the last one as OUT/nN.txt
     verify OUT n ... [--m=25]     the solved state n (or its rung at --m harmonics) at J + 30 and at J + 30 with 0.8 a,
@@ -417,17 +419,24 @@ def jump(out, m, n, M):
 
 
 def leap(out, n, M):
-    """From the four nearest solved states below n straight to n.  The point is the one that cubics in sqrt(n + 1)
-    through every solved state from 2 up give for A^2 and omega^2: no condition of a law enters.  Each number of the
-    start is a cubic in 1/omega^2 through the four states, all in the map r = 0.8.  One free solve, and the guards.
+    """From solved states straight to n.  The point is the one that cubics in sqrt(n + 1) through every solved state
+    from 2 up give for A^2 and omega^2: no condition of a law enters.  Each number of the start is a cubic in 1/omega^2
+    through the four nearest states below, all in the map r = 0.8.  One free solve, and the guards.
+    --near=NUMBERS takes these states instead, for the point too, by the polynomial through them.
     --off=1 starts one solution too high and must be refused"""
     have = sorted(int(b) for b in (os.path.basename(p)[1:-4] for p in glob.glob(f"{out}/n*.txt")) if b.isdigit())
-    S = {m: read(f"{out}/n{m}.txt") for m in have if 2 <= m < n}
+    given = [int(m) for m in OPT["near"].split(",")] if "near" in OPT else []
+    S = {m: read(f"{out}/n{m}.txt") for m in have if (m in given if given else 2 <= m < n)}
+    near = sorted(S) if given else sorted(S)[-4:]
+    if given and near != sorted(given):
+        sys.exit(f"not every state of {given} is there")
     x = [np.sqrt(m + 1.0) for m in S]
-    fit2 = [np.polyfit(x, [f(q) ** 2 for q in S.values()], 3) for f in (lambda q: q[3], lambda q: abs(q[4][0, 0]))]
-    at = lambda j: [np.sqrt(np.polyval(c, np.sqrt(j + 1.0))) for c in fit2]
+    fit2 = [
+        np.polyfit(np.array(x) - x[-1], [f(q) ** 2 for q in S.values()], len(near) - 1 if given else 3)
+        for f in (lambda q: q[3], lambda q: abs(q[4][0, 0]))
+    ]
+    at = lambda j: [np.sqrt(np.polyval(c, np.sqrt(j + 1.0) - x[-1])) for c in fit2]
     (w1, A1), (wp, Ap), (ws, As) = at(n), at(n - 1), at(n + float(OPT.get("off", 0)))
-    near = sorted(S)[-4:]
     t = {m: S[m][3] ** -2 for m in near}
     c = {m: np.prod([(ws**-2 - t[j]) / (t[m] - t[j]) for j in near if j != m]) for m in near}
     center = sum(c[m] * fit(S[m][4][:1], M, 0)[0] / S[m][3] for m in near) * ws
@@ -453,11 +462,13 @@ def leap(out, n, M):
     same = listed(out, n, w, A, *d)
     print(f"solution {n}  M {M}  J {J}  omega {w:.12f}  A {A:.12f}  off the start by {off[0]:+.4f} {off[1]:+.4f} steps")
     turn = {
-        m: law.conditions(quantities(o[3], o[4][0])[1], o[3])[1] / (2 * np.pi) - m for m, o in S.items() if m > n - 9
+        m: law.conditions(quantities(o[3], o[4][0])[1], o[3])[1] / (2 * np.pi) - m
+        for m, o in S.items()
+        if given or m > n - 9
     }
     here = law.conditions(quantities(w, Y[0])[1], w)[1] / (2 * np.pi)
-    want = np.polyval(np.polyfit(list(turn), list(turn.values()), 2), n)
-    print(f"solution {n}  turns {here:.5f}, less the remainder {want:.5f} of those below: number {here - want:.5f}")
+    want = np.polyval(np.polyfit(np.array(list(turn)) - n, list(turn.values()), 2), 0)
+    print(f"solution {n}  turns {here:.5f}, less the remainder {want:.5f} of the others: number {here - want:.5f}")
     if same:
         sys.exit(f"REFUSED: solution {n} came out as {same}, omega {w:.9f}")
     if abs(here - want - n) > 0.1:
