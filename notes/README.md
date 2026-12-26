@@ -86,6 +86,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [MIXED_PRECISION.md](MIXED_PRECISION.md) | Mixed-precision Newton for the double-double solver (`hp/`) |
 | [MODE_COUNT.md](MODE_COUNT.md) | Mode count: how many unstable modes does the DSS solution have? |
 | [MODE_HORIZON.md](MODE_HORIZON.md) | The mode determinant near D 3: where its sign is lost, and a matched determinant (#1083) |
+| [MODE_ZEROS.md](MODE_ZEROS.md) | do zeros of the test field's modes explain the count 2k − 1? (#1330, #361 P13) |
 | [MULTIDOUBLE_AUDIT.md](MULTIDOUBLE_AUDIT.md) | What of hp could move into multidouble (audit of 2026-11-04) |
 | [NEG_N.md](NEG_N.md) | Form S at negative n = D − 2 (#1107) |
 | [NEW_MATH.md](NEW_MATH.md) | Mathematics from our own equations and data: a running notebook (#1326, #361) |
