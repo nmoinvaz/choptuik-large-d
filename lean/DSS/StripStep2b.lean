@@ -315,6 +315,9 @@ theorem step2_upper (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (hR
         (∀ ω, e' ω = Top (Wup R L) (Wup_invariant R L) (fun z => aOne M L (Zup M L z))
           (fun z => aTwo M L (Zup M L z)) (fun z => aThree L (Zup M L z)) e' ω) → e' = e) ∧
       DifferentiableOn ℂ (extW (Wup R L) e) (interior (Wup R L)) ∧
+      (∀ ω ∈ interior (Wup R L), HasDerivAt (extW (Wup R L) e)
+        (extW (Wup R L) e ω + DSS.EchoFreeContract.bfun (aOne M L (Zup M L ω)) (aTwo M L (Zup M L ω))
+          (aThree L (Zup M L ω)) (extW (Wup R L) e ω)) ω) ∧
       ∀ ω : Wup R L, (ω.1.im = L * π ∨ ω.1.im = 0) → (e ω).im = 0 := by
   have hR0 : 0 < R := by linarith
   have hπ := Real.pi_gt_three
@@ -358,7 +361,9 @@ theorem step2_upper (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (hR
     (fun ω hω h => (hreal _ hSlit ω hω h).2.2)
   have h2 : e2 = e := hu e2 hn2 hf2
   have h3 : e3 = e := hu e3 hn3 hf3
-  refine ⟨e, hn, hf, hu, hh, ?_⟩
+  have hode := step2_ode _ _ _ _ _ (fun ω hω => (hb ω hω).1) (fun ω hω => (hb ω hω).2.1)
+    (fun ω hω => (hb ω hω).2.2) hdiff.1 hdiff.2.1 hdiff.2.2 e hn hf hh
+  refine ⟨e, hn, hf, hu, hh, hode, ?_⟩
   rintro ⟨ω, hωW⟩ (hl | hl)
   · have := hr2 ⟨ω, hωW⟩ hl
     rwa [h2] at this
@@ -491,6 +496,9 @@ theorem step2_lower (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (hR
         (∀ ω, e' ω = Top (Wlo R M) (Wlo_invariant R M) (fun z => aOne M L (Zlo M L z))
           (fun z => aTwo M L (Zlo M L z)) (fun z => aThree L (Zlo M L z)) e' ω) → e' = e) ∧
       DifferentiableOn ℂ (extW (Wlo R M) e) (interior (Wlo R M)) ∧
+      (∀ ω ∈ interior (Wlo R M), HasDerivAt (extW (Wlo R M) e)
+        (extW (Wlo R M) e ω + DSS.EchoFreeContract.bfun (aOne M L (Zlo M L ω)) (aTwo M L (Zlo M L ω))
+          (aThree L (Zlo M L ω)) (extW (Wlo R M) e ω)) ω) ∧
       ∀ ω : Wlo R M, (ω.1.im = -(M * π) ∨ ω.1.im = 0) → (e ω).im = 0 := by
   have hR0 : 0 < R := by linarith
   have hπ := Real.pi_gt_three
@@ -534,7 +542,9 @@ theorem step2_lower (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (hR
     (fun ω hω h => (hreal _ hSlit ω hω h).2.2)
   have h2 : e2 = e := hu e2 hn2 hf2
   have h3 : e3 = e := hu e3 hn3 hf3
-  refine ⟨e, hn, hf, hu, hh, ?_⟩
+  have hode := step2_ode _ _ _ _ _ (fun ω hω => (hb ω hω).1) (fun ω hω => (hb ω hω).2.1)
+    (fun ω hω => (hb ω hω).2.2) hdiff.1 hdiff.2.1 hdiff.2.2 e hn hf hh
+  refine ⟨e, hn, hf, hu, hh, hode, ?_⟩
   rintro ⟨ω, hωW⟩ (hl | hl)
   · have := hr2 ⟨ω, hωW⟩ hl
     rwa [h2] at this

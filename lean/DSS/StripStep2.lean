@@ -256,11 +256,12 @@ theorem bfun_differentiableOn (U : Set ℂ) (a1 a2 a3 f : ℂ → ℂ) (d1 : Dif
 
 /-- Differentiation under the integral: `∫_0^∞ e^(−t) B(ω + t) dt` is holomorphic on an open set that is
 invariant under translation to the right, for `B` holomorphic and bounded there. -/
-theorem param_integral_differentiableOn (U : Set ℂ) (hU : IsOpen U)
+theorem param_integral_hasDerivAt (U : Set ℂ) (hU : IsOpen U)
     (hinv : ∀ z ∈ U, ∀ t : ℝ, 0 ≤ t → z + (t : ℂ) ∈ U) (B : ℂ → ℂ) (hB : DifferentiableOn ℂ B U) (C : ℝ)
-    (hC : ∀ z ∈ U, ‖B z‖ ≤ C) :
-    DifferentiableOn ℂ (fun ω : ℂ => ∫ t in Ioi (0 : ℝ), ((Real.exp (-t) : ℝ) : ℂ) * B (ω + t)) U := by
-  intro ω₀ hω₀
+    (hC : ∀ z ∈ U, ‖B z‖ ≤ C) {ω₀ : ℂ} (hω₀ : ω₀ ∈ U) :
+    IntegrableOn (fun t : ℝ => ((Real.exp (-t) : ℝ) : ℂ) * deriv B (ω₀ + t)) (Ioi 0) ∧
+    HasDerivAt (fun ω : ℂ => ∫ t in Ioi (0 : ℝ), ((Real.exp (-t) : ℝ) : ℂ) * B (ω + t))
+      (∫ t in Ioi (0 : ℝ), ((Real.exp (-t) : ℝ) : ℂ) * deriv B (ω₀ + t)) ω₀ := by
   obtain ⟨ρ, hρ, hball⟩ := Metric.isOpen_iff.1 hU ω₀ hω₀
   set r : ℝ := ρ / 4 with hr
   have hr0 : 0 < r := by positivity
@@ -284,45 +285,114 @@ theorem param_integral_differentiableOn (U : Set ℂ) (hU : IsOpen U)
   have hcont : ∀ ω ∈ Metric.ball ω₀ r, ContinuousOn (fun t : ℝ => B (ω + t)) (Ici 0) := by
     intro ω hω
     refine ContinuousOn.comp (hB.continuousOn) (by fun_prop) (fun t ht => hmem ω hω t ht)
-  have hd : HasDerivAt (fun ω : ℂ => ∫ t in Ioi (0 : ℝ), ((Real.exp (-t) : ℝ) : ℂ) * B (ω + t))
-      (∫ t in Ioi (0 : ℝ), ((Real.exp (-t) : ℝ) : ℂ) * deriv B (ω₀ + t)) ω₀ := by
-    refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := volume.restrict (Ioi (0 : ℝ)))
+  refine hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := volume.restrict (Ioi (0 : ℝ)))
       (F := fun (ω : ℂ) (t : ℝ) => ((Real.exp (-t) : ℝ) : ℂ) * B (ω + t))
       (F' := fun (ω : ℂ) (t : ℝ) => ((Real.exp (-t) : ℝ) : ℂ) * deriv B (ω + t))
-      (bound := fun t => Real.exp (-t) * (C / r)) (Metric.ball_mem_nhds ω₀ hr0) ?_ ?_ ?_ ?_ ?_ ?_).2
-    · filter_upwards [Metric.ball_mem_nhds ω₀ hr0] with ω hω
-      refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioi
+      (bound := fun t => Real.exp (-t) * (C / r)) (Metric.ball_mem_nhds ω₀ hr0) ?_ ?_ ?_ ?_ ?_ ?_
+  · filter_upwards [Metric.ball_mem_nhds ω₀ hr0] with ω hω
+    refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioi
+    exact (Complex.continuous_ofReal.comp (Real.continuous_exp.comp continuous_neg)).continuousOn.mul
+      ((hcont ω hω).mono Ioi_subset_Ici_self)
+  · have hω := Metric.mem_ball_self hr0 (x := ω₀)
+    refine Integrable.mono' ((integrableOn_exp_neg_Ioi 0).mul_const C) ?_ ?_
+    · refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioi
       exact (Complex.continuous_ofReal.comp (Real.continuous_exp.comp continuous_neg)).continuousOn.mul
-        ((hcont ω hω).mono Ioi_subset_Ici_self)
-    · have hω := Metric.mem_ball_self hr0 (x := ω₀)
-      refine Integrable.mono' ((integrableOn_exp_neg_Ioi 0).mul_const C) ?_ ?_
-      · refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioi
-        exact (Complex.continuous_ofReal.comp (Real.continuous_exp.comp continuous_neg)).continuousOn.mul
-          ((hcont ω₀ hω).mono Ioi_subset_Ici_self)
-      · refine (ae_restrict_iff' measurableSet_Ioi).2 (Filter.Eventually.of_forall fun t ht => ?_)
-        rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
-        have := Real.exp_pos (-t)
-        have h2 := hC _ (hmem ω₀ hω t (le_of_lt ht))
-        nlinarith
-    · refine Measurable.aestronglyMeasurable ?_
-      refine (Complex.measurable_ofReal.comp (Real.measurable_exp.comp measurable_neg)).mul ?_
-      exact (measurable_deriv B).comp (measurable_const.add Complex.measurable_ofReal)
-    · refine (ae_restrict_iff' measurableSet_Ioi).2 (Filter.Eventually.of_forall fun t ht ω hω => ?_)
-      have ht0 : 0 ≤ t := le_of_lt ht
-      have hc : ∀ z ∈ Metric.sphere (ω + t) r, ‖B z‖ ≤ C := fun z hz =>
-        hC z (hsub ω hω t ht0 (Metric.sphere_subset_closedBall hz))
-      have hdc : DiffContOnCl ℂ B (Metric.ball (ω + t) r) :=
-        hB.diffContOnCl_ball (hsub ω hω t ht0)
-      have := Complex.norm_deriv_le_of_forall_mem_sphere_norm_le hr0 hdc hc
+        ((hcont ω₀ hω).mono Ioi_subset_Ici_self)
+    · refine (ae_restrict_iff' measurableSet_Ioi).2 (Filter.Eventually.of_forall fun t ht => ?_)
       rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
-      have he := Real.exp_pos (-t)
-      exact mul_le_mul_of_nonneg_left this he.le
-    · exact (integrableOn_exp_neg_Ioi 0).mul_const (C / r)
-    · refine (ae_restrict_iff' measurableSet_Ioi).2 (Filter.Eventually.of_forall fun t ht ω hω => ?_)
-      have hBd : DifferentiableAt ℂ B (ω + t) :=
-        hB.differentiableAt (hU.mem_nhds (hmem ω hω t (le_of_lt ht)))
-      exact (hBd.hasDerivAt.comp_add_const ω (t : ℂ)).const_mul _
-  exact hd.differentiableAt.differentiableWithinAt
+      have := Real.exp_pos (-t)
+      have h2 := hC _ (hmem ω₀ hω t (le_of_lt ht))
+      nlinarith
+  · refine Measurable.aestronglyMeasurable ?_
+    refine (Complex.measurable_ofReal.comp (Real.measurable_exp.comp measurable_neg)).mul ?_
+    exact (measurable_deriv B).comp (measurable_const.add Complex.measurable_ofReal)
+  · refine (ae_restrict_iff' measurableSet_Ioi).2 (Filter.Eventually.of_forall fun t ht ω hω => ?_)
+    have ht0 : 0 ≤ t := le_of_lt ht
+    have hc : ∀ z ∈ Metric.sphere (ω + t) r, ‖B z‖ ≤ C := fun z hz =>
+      hC z (hsub ω hω t ht0 (Metric.sphere_subset_closedBall hz))
+    have hdc : DiffContOnCl ℂ B (Metric.ball (ω + t) r) :=
+      hB.diffContOnCl_ball (hsub ω hω t ht0)
+    have := Complex.norm_deriv_le_of_forall_mem_sphere_norm_le hr0 hdc hc
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
+    have he := Real.exp_pos (-t)
+    exact mul_le_mul_of_nonneg_left this he.le
+  · exact (integrableOn_exp_neg_Ioi 0).mul_const (C / r)
+  · refine (ae_restrict_iff' measurableSet_Ioi).2 (Filter.Eventually.of_forall fun t ht ω hω => ?_)
+    have hBd : DifferentiableAt ℂ B (ω + t) :=
+      hB.differentiableAt (hU.mem_nhds (hmem ω hω t (le_of_lt ht)))
+    exact (hBd.hasDerivAt.comp_add_const ω (t : ℂ)).const_mul _
+
+theorem param_integral_differentiableOn (U : Set ℂ) (hU : IsOpen U)
+    (hinv : ∀ z ∈ U, ∀ t : ℝ, 0 ≤ t → z + (t : ℂ) ∈ U) (B : ℂ → ℂ) (hB : DifferentiableOn ℂ B U) (C : ℝ)
+    (hC : ∀ z ∈ U, ‖B z‖ ≤ C) :
+    DifferentiableOn ℂ (fun ω : ℂ => ∫ t in Ioi (0 : ℝ), ((Real.exp (-t) : ℝ) : ℂ) * B (ω + t)) U :=
+  fun _ hω₀ => (param_integral_hasDerivAt U hU hinv B hB C hC hω₀).2.differentiableAt.differentiableWithinAt
+
+/-- `G(ω) = ∫_0^∞ e^(−t) B(ω + t) dt` satisfies `G' = G − B`. -/
+theorem param_integral_ode (U : Set ℂ) (hU : IsOpen U)
+    (hinv : ∀ z ∈ U, ∀ t : ℝ, 0 ≤ t → z + (t : ℂ) ∈ U) (B : ℂ → ℂ) (hB : DifferentiableOn ℂ B U) (C : ℝ)
+    (hC : ∀ z ∈ U, ‖B z‖ ≤ C) {ω₀ : ℂ} (hω₀ : ω₀ ∈ U) :
+    HasDerivAt (fun ω : ℂ => ∫ t in Ioi (0 : ℝ), ((Real.exp (-t) : ℝ) : ℂ) * B (ω + t))
+      ((∫ t in Ioi (0 : ℝ), ((Real.exp (-t) : ℝ) : ℂ) * B (ω₀ + t)) - B ω₀) ω₀ := by
+  obtain ⟨hint, hd⟩ := param_integral_hasDerivAt U hU hinv B hB C hC hω₀
+  have hmem : ∀ t : ℝ, 0 ≤ t → ω₀ + (t : ℂ) ∈ U := fun t ht => hinv ω₀ hω₀ t ht
+  have hu : ∀ x ∈ Ioi (0 : ℝ), HasDerivAt (fun t : ℝ => B (ω₀ + t)) (deriv B (ω₀ + x)) x := by
+    intro x hx
+    have hBd : DifferentiableAt ℂ B (ω₀ + x) := hB.differentiableAt (hU.mem_nhds (hmem x (le_of_lt hx)))
+    have h1 : HasDerivAt (fun w : ℂ => B (ω₀ + w)) (deriv B (ω₀ + x)) (x : ℂ) :=
+      hBd.hasDerivAt.comp_const_add ω₀ (x : ℂ)
+    exact h1.comp_ofReal
+  have hv : ∀ x ∈ Ioi (0 : ℝ), HasDerivAt (fun t : ℝ => ((Real.exp (-t) : ℝ) : ℂ))
+      (-((Real.exp (-x) : ℝ) : ℂ)) x := by
+    intro x _
+    have h1 := (hasDerivAt_neg x).exp
+    exact h1.ofReal_comp.congr_deriv (by push_cast; ring)
+  have hBcont : ContinuousOn (fun t : ℝ => B (ω₀ + t)) (Ici 0) :=
+    ContinuousOn.comp hB.continuousOn (by fun_prop) (fun t ht => hmem t ht)
+  have hexp : Continuous (fun t : ℝ => ((Real.exp (-t) : ℝ) : ℂ)) :=
+    Complex.continuous_ofReal.comp (Real.continuous_exp.comp continuous_neg)
+  have hbd : ∀ t : ℝ, 0 ≤ t → ‖B (ω₀ + t) * ((Real.exp (-t) : ℝ) : ℂ)‖ ≤ C * Real.exp (-t) := by
+    intro t ht
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
+    exact mul_le_mul_of_nonneg_right (hC _ (hmem t ht)) (Real.exp_pos _).le
+  have huv' : IntegrableOn ((fun t : ℝ => B (ω₀ + t)) * fun t : ℝ => -((Real.exp (-t) : ℝ) : ℂ)) (Ioi 0) := by
+    refine Integrable.mono' ((integrableOn_exp_neg_Ioi 0).const_mul C) ?_ ?_
+    · refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioi
+      exact (hBcont.mono Ioi_subset_Ici_self).mul hexp.neg.continuousOn
+    · refine (ae_restrict_iff' measurableSet_Ioi).2 (Filter.Eventually.of_forall fun t ht => ?_)
+      have := hbd t (le_of_lt ht)
+      simpa [Pi.mul_apply, norm_neg] using this
+  have hu'v : IntegrableOn ((fun t : ℝ => deriv B (ω₀ + t)) * fun t : ℝ => ((Real.exp (-t) : ℝ) : ℂ)) (Ioi 0) :=
+    hint.congr_fun (fun t _ => mul_comm _ _) measurableSet_Ioi
+  have hBc : ContinuousAt B ω₀ := (hB.differentiableAt (hU.mem_nhds hω₀)).continuousAt
+  have hzero : Tendsto ((fun t : ℝ => B (ω₀ + t)) * fun t : ℝ => ((Real.exp (-t) : ℝ) : ℂ)) (𝓝[>] 0)
+      (𝓝 (B ω₀)) := by
+    have h1 : ContinuousAt (fun t : ℝ => B (ω₀ + t)) 0 := by
+      have : ContinuousAt (fun t : ℝ => ω₀ + (t : ℂ)) 0 := by fun_prop
+      exact ContinuousAt.comp_of_eq hBc this (by simp)
+    have h2 : Tendsto (fun t : ℝ => B (ω₀ + t) * ((Real.exp (-t) : ℝ) : ℂ)) (𝓝 0)
+        (𝓝 (B (ω₀ + ((0 : ℝ) : ℂ)) * ((Real.exp (-(0 : ℝ)) : ℝ) : ℂ))) :=
+      (h1.mul hexp.continuousAt).tendsto
+    have e0 : B (ω₀ + ((0 : ℝ) : ℂ)) * ((Real.exp (-(0 : ℝ)) : ℝ) : ℂ) = B ω₀ := by simp
+    rw [e0] at h2
+    exact h2.mono_left nhdsWithin_le_nhds
+  have hinfty : Tendsto ((fun t : ℝ => B (ω₀ + t)) * fun t : ℝ => ((Real.exp (-t) : ℝ) : ℂ)) atTop (𝓝 0) := by
+    refine squeeze_zero_norm' ?_ (by simpa using Real.tendsto_exp_neg_atTop_nhds_zero.const_mul C)
+    filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
+    exact hbd t ht
+  have hibp := integral_Ioi_mul_deriv_eq_deriv_mul hu hv huv' hu'v hzero hinfty
+  have e1 : ∫ t in Ioi (0 : ℝ), ((fun t : ℝ => B (ω₀ + t)) t) * (-((Real.exp (-t) : ℝ) : ℂ))
+      = -∫ t in Ioi (0 : ℝ), ((Real.exp (-t) : ℝ) : ℂ) * B (ω₀ + t) := by
+    rw [← integral_neg]
+    refine setIntegral_congr_fun measurableSet_Ioi (fun t _ => ?_)
+    ring
+  have e2 : ∫ t in Ioi (0 : ℝ), deriv B (ω₀ + t) * ((Real.exp (-t) : ℝ) : ℂ)
+      = ∫ t in Ioi (0 : ℝ), ((Real.exp (-t) : ℝ) : ℂ) * deriv B (ω₀ + t) := by
+    refine setIntegral_congr_fun measurableSet_Ioi (fun t _ => ?_)
+    ring
+  rw [e1, e2] at hibp
+  refine hd.congr_deriv ?_
+  linear_combination hibp
 
 open scoped Classical in
 /-- A function on `W` extended by `0` to the plane. -/
@@ -374,6 +444,47 @@ theorem Top_holo (W : Set ℂ) (hW : ∀ ω ∈ W, ∀ t : ℝ, 0 ≤ t → ω +
   have hext : extW W (Top W hW a1 a2 a3 u) ω = Top W hW a1 a2 a3 u ⟨ω, hωW⟩ := by simp [extW, hωW]
   rw [hext, h]
   rfl
+
+theorem step2_ode (W : Set ℂ) (hW : ∀ ω ∈ W, ∀ t : ℝ, 0 ≤ t → ω + (t : ℂ) ∈ W) (a1 a2 a3 : ℂ → ℂ)
+    (hb1 : ∀ ω ∈ W, ‖a1 ω‖ ≤ 1 / 32) (hb2 : ∀ ω ∈ W, ‖a2 ω‖ ≤ 1 / 32) (hb3 : ∀ ω ∈ W, ‖a3 ω‖ ≤ 1 / 32)
+    (d1 : DifferentiableOn ℂ a1 (interior W)) (d2 : DifferentiableOn ℂ a2 (interior W))
+    (d3 : DifferentiableOn ℂ a3 (interior W)) (e : W →ᵇ ℂ) (hn : ‖e‖ ≤ 1 / 2)
+    (hf : ∀ ω, e ω = Top W hW a1 a2 a3 e ω) (hh : DifferentiableOn ℂ (extW W e) (interior W)) :
+    ∀ ω ∈ interior W,
+      HasDerivAt (extW W e) (extW W e ω + bfun (a1 ω) (a2 ω) (a3 ω) (extW W e ω)) ω := by
+  intro ω₀ hω₀
+  set U := interior W with hUdef
+  have hbE : ∀ z ∈ U, ‖extW W e z‖ ≤ 1 / 2 := by
+    intro z hz
+    have hzW := interior_subset hz
+    have : extW W e z = e ⟨z, hzW⟩ := by simp [extW, hzW]
+    rw [this]
+    exact (norm_coe_le_norm e _).trans hn
+  have hB := bfun_differentiableOn U a1 a2 a3 (extW W e) d1 d2 d3 hh
+    (fun z hz => hb1 z (interior_subset hz)) (fun z hz => hb3 z (interior_subset hz)) hbE
+  have hbB : ∀ z ∈ U, ‖bfun (a1 z) (a2 z) (a3 z) (extW W e z)‖ ≤ 17 / 64 := by
+    intro z hz
+    have := bfun_bound (1 / 32) (by norm_num) le_rfl (a1 z) (a2 z) (a3 z) (extW W e z)
+      (hb1 z (interior_subset hz)) (hb2 z (interior_subset hz)) (hb3 z (interior_subset hz)) (hbE z hz)
+    linarith
+  have hG := param_integral_ode U isOpen_interior (interior_invariant W hW)
+    (fun z => bfun (a1 z) (a2 z) (a3 z) (extW W e z)) hB (17 / 64) hbB hω₀
+  have hEq : ∀ ω ∈ U, extW W e ω = -∫ t in Ioi (0 : ℝ), ((Real.exp (-t) : ℝ) : ℂ) *
+      bfun (a1 (ω + t)) (a2 (ω + t)) (a3 (ω + t)) (extW W e (ω + t)) := by
+    intro ω hω
+    have hωW := interior_subset hω
+    have h := hf ⟨ω, hωW⟩
+    rw [Top_eq_integral W hW a1 a2 a3 e ω hωW] at h
+    have hext : extW W e ω = e ⟨ω, hωW⟩ := by simp [extW, hωW]
+    rw [hext]
+    exact h
+  have hev : extW W e =ᶠ[𝓝 ω₀] fun ω => -∫ t in Ioi (0 : ℝ), ((Real.exp (-t) : ℝ) : ℂ) *
+      bfun (a1 (ω + t)) (a2 (ω + t)) (a3 (ω + t)) (extW W e (ω + t)) := by
+    filter_upwards [(isOpen_interior (s := W)).mem_nhds hω₀] with ω hω
+    exact hEq ω hω
+  refine (hG.neg.congr_of_eventuallyEq hev).congr_deriv ?_
+  rw [hEq ω₀ hω₀]
+  ring
 
 theorem step2_holomorphic (W : Set ℂ) (hW : ∀ ω ∈ W, ∀ t : ℝ, 0 ≤ t → ω + (t : ℂ) ∈ W) (a1 a2 a3 : ℂ → ℂ)
     (h1 : ContinuousOn a1 W) (h2 : ContinuousOn a2 W) (h3 : ContinuousOn a3 W)
