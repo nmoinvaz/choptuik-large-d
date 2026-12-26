@@ -52,8 +52,10 @@ p and q are polynomials in l; everything else has no free number.
     settle STATE L1,L2,... J1,J2,... --exe=FILE --m=M [--path=J,M] [--threads=1] [--dd]
         ln K of the source at -S0 at the omega of a solved state and at l = L, with J1, J2, ... powers: A is held and
         moved from the solution's in steps of 2%, with --path in a smaller solve: rows of data/ladder_law_settle.csv;
-        --dd for the double-double build of ladder_newton_n.cpp on the way, and --final=FILE for another one at the end
+        --dd for the double-double build of ladder_newton_n.cpp on the way, --final=FILE for another one at the end
     reread FILES                  data/ladder_law_settle.csv again from the kept solves (settle --keep=DIR)
+    parts FILES                   the tail's own factor and K next to solutions, from kept solves on both sides of
+        them: data/ladder_law_parts.csv and data/ladder_law_parts_at_solutions.csv
     digits STATES --exe=FILE      the decimal digits that a held solve loses: data/ladder_law_held_digits.csv
     settled [--plant=constant|inverse|power]
         the rule written before those runs, on three readings of ln K; --plant tries it on a known law
@@ -479,7 +481,7 @@ def settle(state, targets, Js):
             "1",
             OPT.get("threads", "1"),
             "30",
-            "1e-14",
+            "1e-14" if exe else OPT.get("tol", "1e-14"),
         ]
         t = subprocess.run(run, capture_output=True, text=True)
         if t.returncode:
@@ -510,6 +512,8 @@ def settle(state, targets, Js):
     for J in Js:
         new = scale(J)
         Y, Z = (lc.fit(lc.revar(F, a, new, J), M, J) for F in (Y, Z))
+        if "final" in OPT and (o := at(abs(Y[0, 0]), Y, Z, J, new, M)):  # a start that the fixed point can hold
+            Y, Z, _ = o
         if (o := at(abs(Y[0, 0]), Y, Z, J, new, M, OPT.get("final"))) is None:
             sys.exit(f"the held solve with {J} powers failed")
         Y, Z, g = o
@@ -548,6 +552,75 @@ def digits(states):
         print(*rows[-1], flush=True)
         with open(path, "w", newline="") as o:
             csv.writer(o, lineterminator="\n").writerows([head] + sorted(rows, key=lambda r: [float(x) for x in r[:4]]))
+
+
+def parts(paths):
+    """The two parts of g apart, from held solves just below and just above a solution's l at its omega.  Below it the
+    ratio g/tail is the tail's own factor.  Its line in alpha^2 through the nearest two or three gives the
+    factor at the solution, and there g = 0 gives the source: K = -factor / exp(size and phase conditions).  Above it K is
+    read from g/tail less that line, and its own line in l must meet the first value.  The mean over a period removes
+    the swing (`unmixed`)."""
+    turn, D, G = lambda x: (x + 0.5) % 1 - 0.5, states(), {}
+    for f in paths:
+        z = np.load(f)
+        Y, a, w = z["Y"], float(z["a"]), float(z["w"])
+        J, n = len(Y) - 2, min(D, key=lambda n: abs(D[n]["w"] - w))
+        if abs(D[n]["w"] - w) > 1e-6:
+            continue
+        k = law.brentq(lambda k: law.power(k) - (np.abs(Y[0]) ** 2).sum() / 2 / w**2, 1e-4, 0.99999)
+        js = np.array([j for j in range(J, J - 150, -5) if abs(Y[j + 1, 0]) > np.exp(20)])
+        t, S = late(k, w, a, js, at=True, top=3 * action(k)[1])
+        u = np.exp(np.array([np.log(unmixed(Y[j + 1], k, w, x)) for j, x in zip(js, S)]) - t)
+        G.setdefault(n, []).append(
+            ((1 - k) / (1 + k), ell(k, w), conditions(k, w), u, S / action(k)[1], J, 2 * Y.shape[1] - 1)
+        )
+    head = "solution omega l alpha2 J M part ln_size turns spread_ln spread_turns S_over_S0_from to".split()
+    out = [head]
+    head = (
+        "solution omega l alpha2 ln_factor turns_of_factor size_condition ln_K turns_of_K ln_K_above turns_of_K_above"
+    )
+    sums = [head.split()]
+
+    def mean(x):
+        turns = np.unwrap(x.imag) / 2 / np.pi
+        return x.real.mean(), turns.mean(), x.real.std(), turns.std()
+
+    for n, L in sorted(G.items()):
+        d = D[n]
+        l0, a0, c0 = ell(d["k"], d["w"]), (1 - d["k"]) / (1 + d["k"]), conditions(d["k"], d["w"])
+        low = sorted(x for x in L if x[1] < l0)[-3:]
+        T = [mean(np.log(x[3])) for x in low]
+        line = [np.polyfit([x[0] for x in low], [t[i] for t in T], 1) for i in (0, 1)] if len(low) > 1 else None
+        for x in sorted(L, key=lambda x: x[1]):
+            y, part = np.log(x[3]), "tail"
+            if x[1] > l0:
+                if line is None:
+                    continue
+                tau = np.exp(np.polyval(line[0], x[0]) + 2j * np.pi * np.polyval(line[1], x[0]))
+                y, part = np.log(x[3] - tau) - x[2][1] + 1j * np.pi * x[2][0], "source"
+            m = mean(y)
+            out.append(
+                [n, f"{d['w']:.6f}", f"{x[1]:.4f}", f"{x[0]:.4f}", x[5], x[6], part, f"{m[0]:.4f}", f"{turn(m[1]):.4f}"]
+            )
+            out[-1] += [f"{m[2]:.4f}", f"{m[3]:.4f}", f"{x[4][0]:.3f}", f"{x[4][-1]:.3f}"]
+            print(*out[-1])
+        if line is None:
+            continue
+        q = [np.polyval(c, a0) for c in line]
+        row = [n, f"{d['w']:.6f}", f"{l0:.4f}", f"{a0:.4f}", f"{q[0]:.4f}", f"{turn(q[1]):.4f}", f"{c0[1]:.4f}"]
+        row += [f"{q[0] - c0[1]:.4f}", f"{turn(0.5 + q[1] + c0[0] / 2):.4f}"]
+        up = [o for o in out[1:] if o[0] == n and o[6] == "source" and float(o[2]) < l0 + 0.5]
+        if len(up) > 1:
+            t = np.unwrap([float(o[8]) for o in up], period=1)
+            row += [
+                f"{np.polyval(np.polyfit([float(o[2]) for o in up], v, 1), l0):.4f}"
+                for v in ([float(o[7]) for o in up], t)
+            ]
+        sums.append(row + [""] * (len(sums[0]) - len(row)))
+        print("   ", *sums[-1])
+    for name, x in (("ladder_law_parts", out), ("ladder_law_parts_at_solutions", sums)):
+        with open(f"{HERE}/data/{name}.csv", "w", newline="") as f:
+            csv.writer(f, lineterminator="\n").writerows(x)
 
 
 def settled():
@@ -1152,6 +1225,8 @@ if __name__ == "__main__":
             reading(x["Y"], float(x["a"]), float(x["w"]))
     elif cmd == "settle":
         settle(v[1], list(map(float, v[2].split(","))), list(map(int, v[3].split(","))))
+    elif cmd == "parts":
+        parts(v[1:])
     elif cmd == "digits":
         digits(v[1:])
     elif cmd == "settled":
