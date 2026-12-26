@@ -75,8 +75,9 @@ not negative. The float chain takes its own number of steps in each piece of col
 them in every piece, so it is at least each column's own chain. γ = γ(n) · (2 m_it + 12) counts the sums of those m_it
 steps. The other roundings are not γ's: a, b and h = 1/(1 + e₁(2j + 2)) are rounded factors, and errf pays for them with
 its 1e-13 · Op, as it pays for the fields' errors and for what the iteration leaves. The column of w takes the iteration
-in `weighted` as well, but its bound zw is left as it was, on γ · Op, which is under the other columns (0.46 at
-D = 20002).
+in `weighted` as well, but its bound zw is left as it was, on γ · Op. A sample stores zw together with the near
+columns, as own = max(largest near column, zw), and `join` carries own + τ from the nodes to the box. zw is 0.46 at
+D = 20002, under the near columns, so it does not set that entry.
 
 `nk_point.py` now prints a warning when rem · |X′A| is above 1e-3 (`nk_point_tol_check.py`).
 
@@ -126,6 +127,9 @@ The count of samples for the box, by the arithmetic of `join` (`second_box_plan_
 With a near column and a high column of 0.67 at the nodes, estimates from the single values of D above (`logs/plan.log`,
 which holds the command of every row here and in section 9; the bounds B are those of `logs/fc_k3.log`):
 
+`join` closes when R + (Z − 1) r + C r²/2 < 0 and Z + C r < 1 at r = 2R/(1 − Z), where R is X′F on the box. That needs
+(1 − Z)² > 2 C · X′F, not only Z < 1. With C = 1.29e13 (at D = 20002) and X′F = 1.13e-16 (N = 27), it is Z ≤ 0.945.
+
 | K | N | Z | X′F on the box |
 |---|---|---|---|
 | 9 | 25 | 0.90 | 1.6e-16 |
@@ -135,6 +139,9 @@ which holds the command of every row here and in section 9; the bounds B are tho
 N = 27 still closes with a near column of 0.72 at the nodes (Z = 0.92, `logs/plan_limits.log`).
 
 ## 5. Commands
+
+The samples of the box are made with commit `1b30b671c`. It is `b58842676` with two changes that only make `nk_point.py`
+faster: rows that are zero are left out of each piece of columns, and the chain on the moduli runs in real numbers.
 
 From `solver/inner_conv`, every machine at one commit and with LF line endings, because a sample's tag hashes the
 program files. `START` is `centre_36_m131.json` of raw folder `I361-second-nk-mm5` (sha256
