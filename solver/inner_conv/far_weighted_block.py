@@ -249,7 +249,7 @@ def block_constants(mt, J, M, M2, Lm, J0, sw=2.0, fl=None, mutate=None):
     out = dict(J=J, M=M, M2=M2, Lm=Lm, J0=J0, n=n, nc=mt.nc, rows=len(mt.jr)); tm = {}
     out["float"] = dict(a=a_f, a_dag=dag_f, bN=W.b_N(), c=W.c_norm(), dN=W.d_norm()); tm["float"] = time.time() - t0
     gm = "gram" if mutate == "gram" else None
-    t0 = time.time(); Xw = X * wB[:, None] / wB[None, :]; ub, _ = op_upper(Xw, gm); a_dag = ub + wround(Xw); tm["a_dag"] = time.time() - t0
+    t0 = time.time(); Xw = X * wB[:, None] / wB[None, :] if mutate != "weight" else X.copy(); ub, _ = op_upper(Xw, gm); a_dag = ub + wround(Xw); tm["a_dag"] = time.time() - t0
     t0 = time.time(); a_hat = residual_upper(X, W.Mx, wB) * (0.0 if mutate == "a" else 1.0); tm["a"] = time.time() - t0
     t0 = time.time(); idx = W.cx[W.cx < mt.nc - 1]; parts = []; extra = 0.0
     for sg in (1, -1):
@@ -396,8 +396,77 @@ def main():
     print(__doc__); return 2
 
 
+def weighted_diff(mtA, mtB, rows, J0, sw=2.0):
+    """the 2-norm of W_r (V_A - V_B) W_c^-1 on the rows `rows` (indices into both) and all the computed columns of the positive harmonics (and omega)"""
+    wf = fwh.wfun("H", sw, float(J0)); wr = wf(mtA.jr[rows], mtA.mr[rows]); cq, cn = mtA.cols; wc = np.append(wf(cq, cn), 1.0)
+    D = (mtA.V[rows] - mtB.V[rows]) * wr[:, None] / wc[None, :]; return float(np.linalg.norm(D, 2))
+
+
 def check():
-    return 0
+    """the controls: each prints ok or FAIL, exit 1 on any FAIL; every --mutate=NAME makes the check of that name fail. Needs --center=C.npz and --fields=F.pkl (the enclosure of
+    the same centre); about 2 minutes"""
+    bad = []; mut = MUTATE
+    def ok(name, cond, val):
+        print(f"{'ok  ' if cond else 'FAIL'} {name}: {val}", flush=True)
+        if not cond: bad.append(name)
+    # 1 planted norm: P = H diag(s) H^T with the +-1 Sylvester matrix of order 128 has 2-norm 128 max(s)
+    H = np.array([[1.0]])
+    for _ in range(7): H = np.block([[H, H], [H, -H]])
+    P = H @ np.diag(np.array([2.0 ** -i for i in range(128)])) @ H.T; ub, fv = op_upper(P, "gram" if mut == "gram" else None)
+    ok("gram: op_upper of a planted matrix is above 128 and within 1e-6", 128 <= ub <= 128 * (1 + 1e-6), (ub, fv))
+    # 2 exact products
+    rng = np.random.default_rng(5); A = rng.standard_normal((30, 40)) + 1j * rng.standard_normal((30, 40)); B = rng.standard_normal((40, 20)) + 1j * rng.standard_normal((40, 20))
+    mid, rad, _ = exact_matmul(A, B); ok("exact_matmul equals numpy to 1e-13, radius 0", np.abs(mid - A @ B).max() < 1e-13 and rad == 0.0, (np.abs(mid - A @ B).max(), rad))
+    # 3 the residual of a planted pair: M = [[2, 1], [1, 1]], X' = M^-1 + 1e-3 ones
+    Mp = np.array([[2.0, 1.0], [1.0, 1.0]]); Xp = np.array([[1.0, -1.0], [-1.0, 2.0]]) + 1e-3; w2 = np.ones(2)
+    true = float(np.linalg.norm(np.eye(2) - Xp @ Mp, 2)); got = residual_upper(Xp, Mp, w2) * (0.0 if mut == "a" else 1.0)
+    ok("a: residual_upper of a planted pair is above the 2-norm and within 2x", true * (1 - 1e-9) <= got <= 2 * true, (got, true))
+    center, fields = KW["center"], KW["fields"]; fl = load_fields(fields); res = _Unpickler(open(fields, "rb")).load()
+    d = selftest_fields(fl, center); ok("the enclosed arrays equal the float64 fields of far_weighted.Fields", max(d.values()) < 1e-11, d)
+    J, M, M2, Lm, N1, J0 = 8, 5, 11, 131, 20, 45; sw = 2.0
+    mt = section(fl, J, M, M2, Lm, N1); o = block_constants(mt, J, M, M2, Lm, J0, sw, fl, mut if mut in ("gram", "a", "field", "box", "round", "weight") else None)
+    f, c = o["float"], o["cert"]
+    for k in ("a_dag", "bN", "c", "dN"):
+        fv = f[k]
+        ok(f"{k}: certified is above float64 and within 5 % (matrix part {o['hat'][k]:.6e})", fv * (1 - 1e-9) <= c[k] <= fv * 1.05, (c[k], f[k], c[k] / f[k]))
+    ok("a: certified a is below 1e-3 (it is the residual of the float inverse, not compared to the float value)", c["a"] < 1e-3, (c["a"], f["a"]))
+    # 4 the fields' enclosure: a random perturbation of every array in the l1_w norm moves the section by at most Op1(n + delta) - Op1(n)
+    Y = Young(fl, J0, sw); n0 = Y.norms(0.0, 1.0, False); rng = np.random.default_rng(7); ff = FloatFields(fl, N1); dl = {}; pert = {}
+    wt = Y.base
+    for k in KEYS:
+        z = rng.standard_normal(fl.arr[k].shape) + 1j * rng.standard_normal(fl.arr[k].shape); z = z * np.exp(-0.3 * np.abs(Y.mu)) * (np.abs(fl.arr[k]) > 0)
+        z *= 1e-7 / float((np.abs(z) * wt).sum()) * n0[k] ; dl[k] = float((np.abs(z) * wt).sum()); pert[k] = z
+    ffp = FloatFields(fl, N1); ffp.f = {k: (fl.arr[k] + pert[k])[:N1 + 2] for k in KEYS}; mtp = fwh.Mats(ffp, J, M2, Lm, N1, tol=1e-15)
+    allr = np.arange(len(mt.jr)); obs = weighted_diff(mtp, mt, allr, J0, sw); nn = {k: n0[k] + dl[k] for k in KEYS}; bound = (Y.op1(nn)["op"] - Y.op1(n0)["op"]) * (0.0 if mut == "field" else 1.0) + 1e-18
+    ok("field: observed change of the section from perturbed fields is below the Op1 difference", obs <= bound, (obs, bound))
+    # 4b the rounding of the chain: the same float32-rounded fields in a complex64 chain and a complex128 chain; the difference is rounding only, bounded by gamma with u = 2^-24
+    f32 = FloatFields(fl, N1); f32.f = {k: v.astype(np.complex64) for k, v in f32.f.items()}; f64 = FloatFields(fl, N1); f64.f = {k: v.astype(complex) for k, v in f32.f.items()}
+    m64 = fwh.Mats(f64, J, M2, Lm, N1, tol=1e-15); old = fwh.nk.Matrices.dt; fwh.nk.Matrices.dt = np.complex64
+    try: m32 = fwh.Mats(f32, J, M2, Lm, N1, tol=1e-15)
+    finally: fwh.nk.Matrices.dt = old
+    obs = weighted_diff(m32, m64, allr, J0, sw); Er = errors(fl, m64, J, M, M2, Lm, J0, sw, mutate="round" if mut == "round" else None); bound = Er["round"] * 2.0 ** 29 + 1e-18
+    ok(f"round: observed difference of a complex64 and a complex128 chain ({m32.V.dtype}) is below gamma Amax Op1 at u 2^-24", m32.V.dtype == np.complex64 and obs <= bound, (obs, bound))
+    # 5 the iteration of d stopped early
+    mtB = fwh.Mats(FloatFields(fl, N1), J, M2, Lm, N1, tol=1e-1); obs = weighted_diff(mtB, mt, allr, J0, sw); wmax = (1 + (N1 + Lm) / J0) ** sw
+    bound = (mtB.rem + mt.rem) * np.sqrt(2 * mtB.nc) * wmax * 1.5 * (0.0 if mut == "iter" else 1.0) + 1e-18
+    ok(f"iter: observed change from stopping the iteration after {mtB.m_it} steps (not {mt.m_it}) is below E_iter", obs <= bound, (obs, bound, mtB.rem))
+    # 6 the box: a section with fewer harmonics against the larger one on the common rows
+    Ls = 31; mts = section(fl, J, M, M2, Ls, N1); common = np.nonzero(np.abs(mt.mr) <= Ls)[0]; rowsB = np.nonzero(np.abs(mts.mr) <= Ls)[0]
+    wf = fwh.wfun("H", sw, float(J0)); D = (mt.V[common] - mts.V[rowsB]) * wf(mt.jr[common], mt.mr[common])[:, None] / np.append(wf(*mt.cols), 1.0)[None, :]; obs = float(np.linalg.norm(D, 2))
+    Es = errors(fl, mts, J, M, M2, Ls, J0, sw, mutate="box" if mut == "box" else None); bound = Es["leave_out"] + Es["leave_omega"] + 1e-18
+    ok(f"box: observed change from the harmonic box 131 to {Ls} is below leave_out", obs <= bound and (mut == "box" or obs > 1e-12), (obs, bound))
+    # 7 the strip tail rows: the rows beyond harmonic Ls of the large section, for the block columns
+    out_rows = np.nonzero(np.abs(mt.mr) > Ls)[0]; cb = np.nonzero((mt.cols[0] <= J) & (mt.cols[1] <= M))[0]; wr = wf(mt.jr[out_rows], mt.mr[out_rows]); wc = wf(mt.cols[0][cb], mt.cols[1][cb])
+    obs = float(np.linalg.norm(mt.V[np.ix_(out_rows, cb)] * wr[:, None] / wc[None, :], 2)) * (1 if mut != "tail" else 1.0)
+    tl = tail_rows(res, None, J, M, M2, Ls, N1, J0, mutate=None); bound = tl["c_harm"][0] * (1e-8 if mut == "tail" else 1.0)
+    ok(f"tail: the rows beyond harmonic {Ls} of the block columns are below the strip bound", obs <= bound, (obs, bound))
+    # 8 D1 (bQ) in balls against the float64 formula on the same grid and strips
+    sig = (0.05, 0.1, 0.15, 0.19); bq = d1_cut(res, o["hat"]["a_dag"], J0, M, M2, sig, 2, mutate=mut if mut in ("sqrt2", "strip") else None); bf = float_d1(center, J, M, M2, J0, o["float"]["a_dag"], sig, sw, N1=N1)
+    ok("bQ: certified D1 is not below the float64 value on the same grid (and within 5 %)", bq[0] >= bf[0] * (1 - 1e-4) and bq[0] <= 1.05 * bf[0], (bq[0], bf))
+    # 9 Y0
+    y = y0_cert(res, [J0])[J0]; yf = fwh.centre(center, J0s=(float(J0),))[f"H{float(J0):g}"]
+    ok("y0: certified defect of the centre is above the float64 one", y[0] >= yf * (1 - 1e-9), (y, yf))
+    print("exit", 1 if bad else 0); return 1 if bad else 0
 
 
 if __name__ == "__main__":
