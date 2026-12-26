@@ -83,8 +83,10 @@ end DSS.NKBindNorm
 set_option linter.unusedSectionVars false
 set_option maxHeartbeats 800000
 namespace DSS.NKBindNums
-open DSS.NKBoxArith DSS.NKNodes DSS.NKNumbers DSS.NKCenterData DSS.NKWideContr DSS.NKWideB DSS.NKWideOm DSS.NKWideTau5 DSS.NKBindCol DSS.NKBindRes DSS.NKContrNumbers DSS.NKReal DSS.NKWideColumn
+open Metric Set DSS.NKAlgebra DSS.NKFieldWF DSS.NKBoxLocal DSS.NKBoxCover DSS.NKCenters DSS.NKBoxArith DSS.NKNodes DSS.NKNumbers DSS.NKCenterData DSS.NKWideContr DSS.NKWideB DSS.NKWideOm DSS.NKWideTau5 DSS.NKBindCol DSS.NKBindRes DSS.NKContrNumbers DSS.NKReal DSS.NKWideColumn
 #print axioms cos_of_check
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms nodeNums_of_bd
 end DSS.NKBindNums
 
 -- NKBindCol

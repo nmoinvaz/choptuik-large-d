@@ -24,7 +24,7 @@ FILES = ["NKBindOne", "NKBindForm", "NKBindNorm", "NKBindNums", "NKBindCol", "NK
 IMPORTS = [f"import DSS.{f}" for f in FILES]
 AXOUT = LEAN / "review" / "Axioms_leanbind.lean"
 # (file, source modules, errors read off a run)
-PARTS = [("MustFail_leanbind", ["NKBindOne", "NKBindForm", "NKBindNorm", "NKBindNums", "NKBindCol", "NKBindContr", "NKBindRes", "NKBindBox", "NKBindJoin"], 73)]
+PARTS = [("MustFail_leanbind", ["NKBindOne", "NKBindForm", "NKBindNorm", "NKBindNums", "NKBindCol", "NKBindContr", "NKBindRes", "NKBindBox", "NKBindJoin"], 75)]
 
 
 def sections(files, emit):
