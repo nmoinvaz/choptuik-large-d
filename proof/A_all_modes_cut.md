@@ -1105,7 +1105,7 @@ second echoing solution at D = ∞, the centre `centre_36_m131.json`.
 | the ball run at r₁ = e^(−0.1π/ω), J = 80, N = 101: left side 3.154×10⁻³ < 1, 5 outside (5.2114 twice, 4.4639, 2.1128, 1.0) | run made by t5 (`go2.log`, sol2_cert) | the rows above | §9, [raw `go2.log`] |
 | **the count: exactly five eigenvalues of the monodromy M outside \|z\| = r₁, with multiplicity** | ***certified***, with the trusted code of the rows above; rests on Lemma H2x through the envelope of the run (see below) | the rows above | §9 to §12 |
 | Lemma I: eigenvalues of M ↔ modes in 𝒫, with multiplicity and Jordan structure | *proved* (M compact: §12; regularity Lemma R); checked by `ball_ident_check.py jordan` | none beyond H1 | §13 |
-| the exact modes λ = 0, 1, 2 | *proved* (symmetry, algebra on the equations: A_all_modes_second.md §2) and *checked* (residuals 7×10⁻¹³ at the centre) | the centre | §13.4 |
+| the exact modes λ = 0, 1, 2 | *proved* (symmetry, algebra on the equations: A_all_modes_second.md §2) and *checked* (residuals 7×10⁻¹³ at the centre; their values at θ = 0 are eigenvectors of the head's monodromy with ν = −e^(λπ/ω) to 7×10⁻¹⁰, `exactmodes`) | the centre | §13.4 |
 | **five modes with Re λ > −0.1, with multiplicity (λ = 0, 1, 2 and two more)** | ***certified*** (the count, Lemma I) | as the count | §13 |
 | the count at r₂ = e^(0.5π/ω): exactly four outside | **TODO(t5)**: *conditional* on t5's run (`--circle=0.5 --want=4`); float64 forecast 4 outside, left side 8.4×10⁻⁴ | as the count | §14 |
 | **three growing modes (Re λ > 0) besides the two shifts, with multiplicity** | *conditional* on the run at r₂ and nothing else (14.3) | the run at r₂ | §14.3 |
@@ -1124,3 +1124,51 @@ profile and η: 2.3 core hours with the stored steps). Until it is made, the cou
 **What would change a status.** A failing check in `ball_ident_check.py` or a different count at r₂ in t5's run. The
 three exits of the report: sd ≠ 4 at r₂ contradicts the float64 spectrum (A_all_modes_second.md, the second solution);
 a left side ≥ 1 at r₂ leaves the count of five standing and the two multipliers unlocated.
+
+
+## 16. Commands and controls of sections 9, 10, 12 to 14
+
+All from `solver/inner_conv`, with `OMP_NUM_THREADS=1`, CENTRE = `centre_36_m131.json`. FLAT.npz is the float64 cache of
+the review's `flatrun`: `review_ball_close.py flatrun CENTRE OUTDIR` writes `OUTDIR/flat.npz` (one process, 1 minute;
+its last line is `flat r_t, weight dropped: tail sound True, count outside 5, left side 2.4630e-03`, exit 0, reproduced
+here). Every plain command exits 0 and each mutation 1 (the table is the output of one script run, with the seconds of
+each):
+
+| command (from `solver/inner_conv`, `OMP_NUM_THREADS=1`) | exit | last line | seconds |
+|---|---|---|---|
+| `ball_ident_check.py dyson` | 0 | PASS dyson | 1 |
+| `ball_ident_check.py dyson --mutate=exponent` | 1 | FAIL dyson (mutation exponent) | 1 |
+| `ball_ident_check.py dyson --mutate=shrink` | 1 | FAIL dyson (mutation shrink) | 2 |
+| `ball_ident_check.py dyson --mutate=energy` | 1 | FAIL dyson (mutation energy) | 1 |
+| `ball_ident_check.py dyson --mutate=nowendel` | 1 | FAIL dyson (mutation nowendel) | 2 |
+| `ball_ident_check.py jordan` | 0 | PASS jordan | 1 |
+| `ball_ident_check.py jordan --mutate=nu` | 1 | FAIL jordan (mutation nu) | 0 |
+| `ball_ident_check.py jordan --mutate=sign` | 1 | FAIL jordan (mutation sign) | 1 |
+| `ball_ident_check.py moments CENTRE` | 0 | PASS moments | 4 |
+| `ball_ident_check.py moments CENTRE --mutate=weakA` | 1 | FAIL moments (mutation weakA) | 4 |
+| `ball_ident_check.py moments CENTRE --mutate=noB` | 1 | FAIL moments (mutation noB) | 4 |
+| `ball_ident_check.py moments CENTRE --mutate=halfmoment` | 1 | FAIL moments (mutation halfmoment) | 4 |
+| `ball_ident_check.py weights` | 0 | PASS weights | 0 |
+| `ball_ident_check.py weights --mutate=halfexp` | 1 | FAIL weights (mutation halfexp) | 0 |
+| `ball_ident_check.py exactmodes CENTRE` | 0 | PASS exactmodes | 8 |
+| `ball_ident_check.py exactmodes CENTRE --mutate=nu` | 1 | FAIL exactmodes (mutation nu) | 7 |
+| `ball_ident_check.py crop CENTRE` | 0 | PASS crop | 16 |
+| `ball_ident_check.py crop CENTRE --mutate=big` | 1 | FAIL crop (mutation big) | 16 |
+| `ball_ident_check.py flatdom CENTRE` | 0 | PASS flatdom | 7 |
+| `ball_ident_check.py flatdom CENTRE --mutate=keepweight` | 1 | FAIL flatdom (mutation keepweight) | 6 |
+| `ball_ident_check.py circle_pilot CENTRE --J=80 --N=101 --K=256` | 0 | PASS circle_pilot | 16 |
+| `ball_ident_check.py circle_pilot CENTRE --J=80 --N=101 --K=256 --mutate=samecircle` | 1 | FAIL circle_pilot (mutation samecircle) | 19 |
+| `ball_ident_check.py circle_run CENTRE FLAT.npz --J=80 --N=101 --K=400` | 0 | PASS circle_run | 127 |
+| `ball_ident_check.py circle_run CENTRE FLAT.npz --J=80 --N=101 --K=400 --mutate=samecircle` | 1 | FAIL circle_run (mutation samecircle) | 122 |
+
+What each command checks: `dyson` (§12.2, 12.5: K_n in balls, Wendel's bound, the planted propagators against the Dyson
+and the energy bounds), `jordan` (§13.3: Lemma I's partitions), `moments` (§12.1: the inequalities of Lemma Mom on the
+centre), `weights` (§13.2: Peetre's inequality with constant 1), `exactmodes` (§13.4: the exact modes against the head's
+monodromy), `flatdom` (§10.5: the tail terms of the flat and the envelope configuration), `crop` (§9: Lemma Crop),
+`circle_pilot` and `circle_run` (§14.2: float64 forecasts at the two radii; the mutation uses r₁ twice, so the count 4
+at the second radius is not found). The ball run at the second radius is not among them: it is t5's (`TODO(t5)` in
+§14.2).
+
+The numbers of §14.2's last column come from `circle_run` and `circle_pilot` above. `circle_run` on the reviewer's cache
+and on the cache made again here by `flatrun` give the same line to every printed digit (left side 2.4630×10⁻³ at r₁,
+8.3990×10⁻⁴ at r₂).
