@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. Every number of three or more digits must be covered by a check or stand in FREE with its reason.
-Exit 1 on a miss. Mutations, each must fail: box, limit, single, modes, trunc, odd, cone, rate, stored, join, digit (a digit of the text), extra (an uncovered number in the text).
+Exit 1 on a miss. Mutations, each must fail: box, limit, single, modes, trunc, odd, boxes, cone, rate, stored, join, digit (a digit of the text), extra (an uncovered number in the text).
 Not checked here: the certificates themselves (Table IV names their programs) and the bibliography."""
 import csv
 import json
@@ -103,6 +103,9 @@ for M in range(1, 16, 2):
     has(f"M = {M}: {s}", t, ok=abs(s - v) + Decimal(cut[M]["Delta_err"]) < Decimal("1e-15") and abs(Decimal(sec[M]["Delta"]) - v) <= Decimal(sec[M]["Delta_radius"]) + Decimal(cut[M]["Delta_err"]))
 own = {M for M in cut if M <= 181} - ({77} if mut == "odd" else set()); zz = max(float(r["Z"]) for r in cut.values())
 has(f"every odd M: {len(own)} runs to 181, largest Z {zz}", "Each odd $M$ up to $181$ has a computation of its own", "covers all $M\\ge135$", "For $M<135$", "odd $M\\le181$ &", "$27\\le M\\le133$", "\\file{nk\\_cut\\_second.py}, $M\\le25$", "For each odd $M\\le181$", "at most $0.78$", ok=own == set(range(1, 182, 2)) and zz <= 0.78 and set(sec) == set(range(1, 26, 2)))
+hw = {1: ("A_certify.md", "(2.5421480475, 0.7769940136) ± 10⁻⁹"), 3: ("A_M.md", "p̂ + T·([−10⁻¹⁰, 10⁻¹⁰]²"), 5: ("A_lemmas_M.md", "X = [−9×10⁻¹⁹, 9×10⁻¹⁹]²"), 7: ("A_lemmas_M.md", "X = [−10⁻¹⁵, 10⁻¹⁵]²")}
+if mut == "boxes": hw[5] = ("A_lemmas_M.md", "X = [−9×10⁻¹⁸, 9×10⁻¹⁸]²")
+has("one simple zero in a box, M = 1, 3, 5, 7: half-widths from the notes", "$M=1$, $3$, $5$, $7$ a separate proof", "is $10^{-9}$, $10^{-10}$, $9\\times10^{-19}$ and $10^{-15}$", ok=all(t in " ".join(note(f).split()) for f, t in hw.values()))
 t2 = " ".join(note("A_all_truncation2.md").split()); has("Theorem on every odd M >= 135 (A_all_truncation2.md 6)", "$M\\ge135$", "$M=135$", "M\\ge137$", "$1.08\\times10^{-14}$", "$6\\times10^{-15}$", "\\sigma=0.425", "$0.3841$", "$0.5204$", "$0.7433$", "0.9045$", "\\delta=1.08\\times10^{-14}",
     "e^{-\\sigma(M-101)}", "$|\\mu|\\le101$", "$|\\mu|>101$", ok=all(v in t2 for v in ("Let M ≥ M₀′ = 135 be odd", "r₁₃₅ = 1.078×10⁻¹⁴", "≤ 1.30×10⁻¹⁴ at M = 135", "0.5204 + 0.3841", "0.7433", "Z_M = 0.9045", "(0.425, 1, 101, 0.425, 35)")) and 0.4301 * 1.30e-14 < 6e-15)
 has("second programs", "\\pm8.93\\times10^{-15}", "\\pm4.7\\times10^{-20}", ok="8.93×10⁻¹⁵" in s2 and "4.7e-20" in (ROOT / "findings.csv").read_text())
