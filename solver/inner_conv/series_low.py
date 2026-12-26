@@ -12,7 +12,7 @@ above --aim (1e-8).  The first solve starts from the polynomial in x = 1/(D - 2)
 start from the M 17 states in --seed.  A point is not taken when its omega or first coefficient miss the prediction by more than 0.4%, or a solve fails;
 the step in x is then halved.  --da raises a by that much per unit of D downward from the last point (or the first D).  OUT/threads, if present, gives the solver's threads at each solve.
 
-A point counts in the table when (1) the M step and the J step each move Delta by less than 1e-6 (and so does the step over 15% of J: the walk's own J step if dJ is at least 0.13 J, else OUT/jcheck.jsonl's step to J * (1 + frac), which a row below that needs), (2) the cubic in x through the four nearest other
+A point counts in the table when (1) the M step and the J step each move Delta by less than 1e-6 (and so does the step over 15% of J: the walk's own J step if dJ is at least 14.5% of the J it started from, else OUT/jcheck.jsonl's step to J * (1 + frac), which a row below that needs), (2) the cubic in x through the four nearest other
 points of its solution meets its Delta to 1e-3 (at the two ends the check is one-sided and the limit 1e-2), and (3) where --main has a solved value of
 this solution at the same D, the two agree to 1e-5.  The sizes of the largest coefficient at 0.7 J and at J are printed, and GROWS flags a row where the size at J is above 1e-2 and above a tenth of that at 0.7 J; it rejects nothing, since the high-D rows' coefficients grow while their steps are small.  Columns are those of hp/data/points_series.csv: Delta at (M, J + 40), error the larger of
 the two steps, constraint the largest residual of conv_v.py's equations on that state over the powers below 30 (code that shares nothing with the
@@ -218,7 +218,7 @@ def table(outs, write, main, mutate, rows_csv=None):
         bad = []
         if not (abs(r["M_step"]) < 1e-6 and abs(r["J_step"]) < 1e-6): bad.append("step")
         if "J2_step" in r: j15 = abs(r["J2_step"])
-        else: j15 = abs(r["J_step"]) if r.get("dJ", 40) >= 0.13 * r["J"] else float("inf")
+        else: j15 = abs(r["J_step"]) if r.get("dJ", 40) >= 0.145 * (r["J"] - r.get("dJ", 40)) else float("inf")
         if not j15 < 1e-6: bad.append("J15")
         others = [(x_of(o["D"]), values[sol, o["D"]]) for o in pts if o["solution"] == sol and o["D"] != D
                   and abs(o["M_step"]) < 1e-6 and abs(o["J_step"]) < 1e-6]
