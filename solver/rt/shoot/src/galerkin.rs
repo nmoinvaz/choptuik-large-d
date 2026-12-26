@@ -83,18 +83,44 @@ impl<'a, P: Precision<Native>, const B: usize> Galerkin<'a, P, B> {
         split::<P>(&self.down(&self.cols, &x))
     }
 
-    /// the state of the coefficients
-    pub fn state(&self, y: &[&[f64]]) -> Vec<Vec<f64>> {
-        let (m, at) = (8 * B, |i: usize| P::new(&y.iter().map(|p| p[i]).collect::<Vec<_>>()));
+    fn up(&self, at: &[(usize, usize, usize)], y: &[P::Scalar]) -> Vec<P::Scalar> {
         let mut x = vec![P::ZERO; self.sh.len()];
-        for &(i, c, p) in &self.cols {
+        for &(i, c, p) in at {
             let e = &self.basis[p].1;
-            for j in 0..m {
-                x[i + j] = P::dot((0..e.len()).map(|k| (e[k][j], at(c + k))));
+            for j in 0..8 * B {
+                x[i + j] = P::dot((0..e.len()).map(|k| (e[k][j], y[c + k])));
             }
         }
-        *x.last_mut().unwrap() = at(self.n - 1);
-        split::<P>(&x)
+        *x.last_mut().unwrap() = y[self.n - 1];
+        x
+    }
+
+    /// the state of the coefficients
+    pub fn state(&self, y: &[&[f64]]) -> Vec<Vec<f64>> {
+        let y: Vec<P::Scalar> = (0..self.n).map(|i| P::new(&y.iter().map(|p| p[i]).collect::<Vec<_>>())).collect();
+        split::<P>(&self.up(&self.cols, &y))
+    }
+
+    /// J v in the harmonics, at the state with the parts z on the points
+    pub fn along(&self, z: &[&[f64]], v: &[P::Scalar]) -> Result<Vec<P::Scalar>, String> {
+        let v = split::<P>(&self.up(&self.cols, v));
+        let f = Jvp::<P>::jvp(self.sh, z, &v.iter().map(|v| &v[..]).collect::<Vec<_>>(), false)?;
+        Ok(self.down(&self.rows, &f))
+    }
+
+    /// J^-1 b for each b, or J^-T b, from the factors of J on the points. Every harmonic must be kept
+    pub fn solves(&self, lu: &MixedLu, b: &[Vec<P::Scalar>], transposed: bool) -> Vec<Vec<P::Scalar>> {
+        let (from, to) = if transposed { (&self.cols, &self.rows) } else { (&self.rows, &self.cols) };
+        let n = self.n;
+        let (mut hi, mut lo) = (vec![0.0; n * b.len()], vec![0.0; n * b.len()]);
+        hi.par_chunks_mut(n).zip(lo.par_chunks_mut(n)).zip(b).for_each(|((hi, lo), b)| {
+            for ((h, l), v) in hi.iter_mut().zip(lo).zip(self.up(from, b)) {
+                let v = P::to_dd(v);
+                (*h, *l) = (v.hi, v.lo);
+            }
+        });
+        lu.solve_many(&mut hi, &mut lo, b.len(), transposed, true);
+        hi.par_chunks(n).zip(lo.par_chunks(n)).map(|(h, l)| self.down(to, &h.iter().zip(l).map(|(&h, &l)| P::from_dd(DD { hi: h, lo: l })).collect::<Vec<_>>())).collect()
     }
 
     /// what unknown i is: its place, field and harmonic
