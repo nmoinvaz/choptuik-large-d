@@ -150,3 +150,10 @@ solved after a half step at D 3.012146.
 D 3.008 gave 14.5571553252 (forecast 14.5571 +- 0.0003, hit). Leaving points out shows that ln(D - 3) fits better than the root below D 3.15.
 Solution 3 at D 3.0065, polynomials in the logarithm through 5 to 9 points: 14.50140 +- 0.00005 (the root gave 14.5010 +- 0.0010).
 D 3.005: 14.4328 +- 0.0003 (the root gave 14.4310 +- 0.0030).
+
+## 2026-12-26 14:46 UTC, solution 4: the kick at D 11
+
+Seen before this was written: the lowest singular value of the clean D 11 state on 48 points is 2.0e-22 with float64 factors, the kick moved Delta by +2.5e-6
+(not by 1e-5: the 87 directions share the length), and the first step at the stage 1e-12 took 5.2e-7 of it back.
+Solution 4's lone weak direction was 1.5e-25 at D 9 and 3.0e-27 at D 10, so about 5e-29 at D 11. For Delta to 1e-7 the equations would have to hold to 4e-35.
+Forecast: the stage 1e-26 does not bring Delta back; it ends 5e-7 to 3e-6 above the start's 4.1915274329. If it comes back within 1e-7, my picture of the weak direction is wrong.
