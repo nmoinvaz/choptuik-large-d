@@ -61,7 +61,7 @@ it is.
 | Proposition 1 | no order in 1/D fixes the period ([proof](LARGE_D.md#proposition-1-the-1n-expansion-never-fixes-the-period)) | proved; checked symbolically |
 | Exact inner modes | the growth rates 0 and 1 at D = ∞, from the shifts of phase and time, are exact ([proof](PROOF.md), section 2) | proved |
 | Proposition 5 | at D = ∞ the inner problem, in s = r²/(2(D − 2)), is a nonlinear heat equation, and a shift of r² is an exact mode with λ = 2 ([proof](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact)) | proved; checked symbolically |
-| γ∞ = 1/2 | the critical exponent's limit, from γ = 1/λ | certified that 1/λ tends to 1/2; γ = 1/λ is the standard scaling argument[^2] |
+| γ∞ = 1/2 | the limit of γ, from γ = 1/λ | certified that 1/λ tends to 1/2; γ = 1/λ is the standard scaling argument[^2] |
 
 The solution is regular at the center and analytic across the past light cone. The solutions of all D ≥ 200 form one
 curve, continuous in 1/(D − 2). The growing mode is counted among modes that are smooth across the past light cone,
