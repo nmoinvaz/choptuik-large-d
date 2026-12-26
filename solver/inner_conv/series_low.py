@@ -6,7 +6,7 @@
         [--main=CSV] [--mutate=jump|main|step|state]
 
 At each D three solves: (M 33, J), (M 41, J) and (M 41, J + 40), at a = --a (0.08), the last two started from the one before.  J starts at --J (170) and goes up by 40 when the last J step is
-above 1e-8.  The first solve starts from the polynomial in x = 1/(D - 2) through the (33, J) states of the four nearest points; the first points
+above --aim (1e-8).  The first solve starts from the polynomial in x = 1/(D - 2) through the (33, J) states of the four nearest points; the first points
 start from the M 17 states in --seed.  A point is not taken when its omega or first coefficient miss the prediction by more than 0.4%, or a solve fails;
 the step in x is then halved.  OUT/threads, if present, gives the solver's threads at each solve.
 
@@ -80,7 +80,7 @@ def solve(out, sol, D, M, J, a, guess):
     return dst, rec
 
 
-def walk(out, sol, Ds, seed, a, J):
+def walk(out, sol, Ds, seed, a, J, aim):
     os.makedirs(f"{out}/states", exist_ok=True)
     log = f"{out}/walk.jsonl"
     hist = {0: []}                                                     # the states solved at (33, J): [(x, state path)]
@@ -89,7 +89,7 @@ def walk(out, sol, Ds, seed, a, J):
         with open(log) as f: done = [r for r in map(json.loads, f) if r["solution"] == sol]
     for r in done:
         hist[0].append((x_of(r["D"]), f"{out}/states/{r['states'][0]}"))
-        J = r["J_next"]
+        J = r["J"] - (0 if abs(r["J_step"]) > aim else 40)
     seeds = []
     for p in glob.glob(f"{seed}/s{sol}_D*_M17_*.txt"):
         m = re.search(r"_D([0-9.]+)_M", p)
@@ -130,15 +130,14 @@ def walk(out, sol, Ds, seed, a, J):
             J += 40
             todo = [D] + todo
             continue
-        J_next = J + 40 if abs(Js) > 1e-8 else J
         rec = dict(solution=sol, D=D, Delta=f"{d:.12f}", M_step=Ms, J_step=Js, M=41, J=J + 40, a=a, miss=miss, states=[os.path.basename(p) for p in states],
-                   solves=recs, J_next=J_next, utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()))
+                   solves=recs, utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()))
         with open(log, "a") as f: f.write(json.dumps(rec) + "\n")
         print(f"solution {sol} D {D}: Delta {d:.12f}  M step {Ms:+.1e}  J step {Js:+.1e}  J {J + 40}  miss {miss:.1e}  "
               f"{'/'.join(str(r['steps']) for r in recs)} steps  {'/'.join(format(r['seconds'], '.0f') for r in recs)} s", flush=True)
         hist[0].append((x, states[0]))
         done.append(rec)
-        J = J_next
+        J = J + 40 if abs(Js) > aim else J
 
 
 def constraint(rec, mutate):
@@ -206,7 +205,7 @@ if __name__ == "__main__":
     kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
     if args[0] == "walk":
         out = os.path.abspath(args[1])
-        walk(out, int(args[2]), args[3:], kw["seed"], float(kw.get("a", 0.08)), int(kw.get("J", 170)))
+        walk(out, int(args[2]), args[3:], kw["seed"], float(kw.get("a", 0.08)), int(kw.get("J", 170)), float(kw.get("aim", 1e-8)))
     elif args[0] == "table":
         sys.exit(1 if table(args[1:], kw.get("write"), kw.get("main"), kw.get("mutate")) else 0)
     else:
