@@ -1435,6 +1435,9 @@ def matrix_bars(rows, bad):
             if all(got):
                 print(f"{g} cells, degree {N} (the mode: {mode:.4f}): "
                       + ", ".join(f"{name} {float(r['growth']):.3f}" for name, r in zip(WEIGHTS, got)))
+    fine, mid = rows.get("matrix1-8-flat_8192"), rows.get("matrix1-8-flat_4096")
+    if fine and mid:
+        print(f"degree 8, flat: (4 v8192 - v4096) / 3 = {(4 * float(fine['growth']) - float(mid['growth'])) / 3:.3f}")
     for N in (7, 8):
         for name in WEIGHTS:
             r = rows.get(f"matrix1-{N}-{name}_{cells}")
@@ -1468,6 +1471,11 @@ def pure_bars(rows, bad):
             print(f"{kind}, {g} cells (the mode: {mode:.4f}): " + ", ".join(
                 f"{'I' if c.startswith('lobe') else 'K'} {'2 to 3' if c.endswith('23') else '1 to 2'} {v}"
                 for c, v in got.items()))
+            print("  gamma " + ", ".join(f"{float(r[c]):.6f} ({float(r[c]) / GAMMA_REF - 1:+.2%})"
+                                       for c in ("gamma_k", "gamma_k_23") if r[c])
+                  + "; growth per echo " + ", ".join(r[c] for c in ("growth_echo_a", "growth_echo_b") if r[c])
+                  + "".join(f"; I against K {float(got[i]) / float(got[k]) - 1:+.2%}" for i, k in
+                            (("lobe_ratio", "k_ratio"), ("lobe_ratio_23", "k_ratio_23")) if i in got and k in got))
             if "k_ratio_23" not in got:
                 bad(f"{kind}, {g} cells: no third lobe")
             for c, v in got.items():

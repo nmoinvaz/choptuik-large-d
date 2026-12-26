@@ -137,8 +137,8 @@ to my questions, not the papers in full.
 
 `solver/matter/near_start.py` starts `ell_collapse_dd.py` from solution 1's stored state at D = 20.043653, N cells
 across L₀ (table `solver/matter/data/near_start_control.csv`, runs in `I1331-control-win2` of choptuik-large-d-raw2).
-**The period is met; the growth rate is not established to 1%.** `check` holds the bars that are met and
-`check --part=rate` exits 1. *Numerical evidence.*
+**The period is met. With shapes from the pass matrix the rate is within 1% in γ, but per lobe only for one of two
+shapes, chosen after seeing the other.** `check` holds the period and causality bars. *Numerical evidence.*
 
 - **The arrays' end decides the run.** With the end on the whole grid or on the ingoing light ray, its errors grow and
   the run fails by t = 0.66, so §4's smooth cut does not work on a fixed grid here. The end used moves faster than
@@ -166,9 +166,27 @@ across L₀ (table `solver/matter/data/near_start_control.csv`, runs in `I1331-c
 
 - On the finer pair I's error grows and K's falls. I has no third lobe there (the 4096 run fails before the fourth
   zero). The grid also feeds the difference at every step, perhaps about like e^(2τ) (ratio −8.26), close to the mode's.
-- **A perturbation put in once** has no such source, and is not yet the mode: from the second lobe to the third the
-  shaped one grows by −6.1 and the bump by −1.3, on 4096 and 8192 cells. Step 3 cannot take a rate from this method
-  until later lobes agree.
+- **A perturbation put in once** has no such source. Shaped like the grid difference it grows by −6.1 from the second
+  lobe to the third, and the bump by −1.3, on 4096 and 8192 cells: neither is the mode yet (`check --part=rate` exits 1).
+- **A pass** runs a perturbed start over Δ/2, maps the difference back, turns the sign of p and m and takes out the two
+  symmetry directions. Power iteration on it does not settle: after 8 to 10 passes it gives −8.07 to −8.53, from −6.3 to
+  −9.8 on the way (`check --part=power` exits 1). In 19 space dimensions the center sees high derivatives of the data,
+  so the map stretches what a fit of the shape adds.
+- **So the pass map is taken as a matrix,** from one pass of each of x T_k and T_k, k ≤ N, by least squares on x ≤ 1. At
+  N = 8 with a flat weight the largest growth is −9.686, −9.404, −9.311 on 2048, 4096, 8192 cells, and
+  (4 v₈₁₉₂ − v₄₀₉₆)/3 = −9.280. At N = 7 and 8 on 8192 cells seven weights give −9.258 to −9.317
+  (`check --part=matrix`). N = 4 to 6 give −9.00 to −9.47, and N = 9 and 10 depend on the weight.
+- **Full runs with the 4096-cell eigenvector of N = 8,** at 10⁻⁷ and 10⁻⁸, on 4096 and 8192 cells:
+
+| weight | lobes 1 to 2 | lobes 2 to 3 | γ | growth per echo |
+|---|---|---|---|---|
+| flat | −9.41 | −9.42 to −9.47 | 0.4696 to 0.4709 (−0.9 to −0.6%) | 88.5 to 89.7 |
+| x⁶ | −9.29 to −9.30 | −9.30 to −9.35 | 0.4721 to 0.4736 (−0.35 to −0.04%) | 86.3 to 87.5 |
+
+- I and K agree to 0.06% in these, so their disagreement above comes from the grid difference. The two shapes differ
+  by 1.3% per lobe: a few lobes measure the shape as much as the mode. `check --part=pure` exits 1 (flat),
+  `--weight=x6` exits 0, and its control `--mutate=bump` exits 1. Step 3 should take its shape from the matrix and quote
+  the spread over degrees and weights with the rate.
 - **Controls:** Δ × 1.01 (where the state's series reach) starts 6×10⁻³ off and blows up at t = 0.22. Π̃ × 1.01 gives
   164 per echo. An end at 0.98 α/a grows junk. A bump rounded to float64 is not linear: its cell-to-cell noise grows at
-  the centre. A run to τ₀ + 17Δ/16 takes one thread 5 min on 4096 cells and 14 on 8192.
+  the centre. A run to τ₀ + 17Δ/16 takes one thread 5 min on 4096 cells and 14 on 8192, a pass 2 and 5.
