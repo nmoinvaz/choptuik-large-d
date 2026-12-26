@@ -275,3 +275,8 @@ whole range and 12.5 over the last step. From 1.2e-8 at D 3.0021:
 
 - Forecast: 256 points stay below 1e-6 down to a D between 3.0010 and 3.0015 (80 %). This is an extrapolation from four points.
 - D 3.0019 and D 3.0017 tell the two powers apart.
+
+### Outcome at D 3.0019
+
+Δ = 14.216141226255 (hit), first weak step 0.088 (hit), constraint 2.0e-8 (hit; a power of 5.1 from D 3.0021), last step 9.0e-10, start off by 1.7e-5.
+Time 22 minutes on 8 threads, less than the 25 to 45 I expected. Preliminary: it has no second setting and no solve on 192 points.
