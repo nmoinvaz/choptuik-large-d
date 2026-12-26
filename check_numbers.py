@@ -5281,7 +5281,7 @@ def rt_low_d(shift="0"):
                   ("Delta at the minimum", p(turn), 1.917, 1e-3, m),
                   ("D of the minimum", float(turn), 3.0011, 1e-4, m),
                   ("the second solution's lowest D", float(min(d for s, d in best if s == "2")), 3.00005, 1e-5,
-                   [("README.md", "The second is solved at points from D = 3.00005 to 8000")])]
+                   [("README.md", "Downward the second is solved to D = 3.00005")])]
 
 
 GROUPS = []     # the groups of CHECKS in this run, for the check that reads them
