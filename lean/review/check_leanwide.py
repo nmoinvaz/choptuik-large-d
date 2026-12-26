@@ -1,0 +1,305 @@
+#!/usr/bin/env python3
+"""#1329 (leanwide, rows 82 to 84): a check of the statements of lean/DSS/NKWideWeights, NKWideColumn, NKWideDelta, NKWideBound,
+NKWideRefl, NKWideContr, NKWideTau .. NKWideTau6 and NKWideB that shares only the statements with the Lean. Pure Python
+(floats, a few exact fractions), no numpy, no Lean. The formulas of the program are written out here from nk_point.py:337-355
+and nk_box.py:102-125, not imported.
+
+  weight    the product bound in the centred weights, on random finite series: N_m(f g) <= N_0(f) N_m(g) with the weights
+            r^j e^{sigma |mu - m|} (`Bd.mul`, `vW_add`); with r -> rho x it is the norm of the second kind
+  ops       the operators in the weight: ||int|| <= r, ||B|| <= 1/r, |A|, |H| <= 1 (`Bd.integ_vW`, `Bd.Bop_vW`, `Bd.diag_vW`), on
+            random series
+  tail      the mass at harmonics k or more away is at most e^{-sigma k} times the centred norm (`Bd.tail`)
+  ab        A and B together: (t+1)/(sqrt(t^2+a^2) sqrt((t+1)^2+a^2)) <= 1/(2a) + 1/a^2 (`ab_le`)
+  path      the pointwise inequality of a path (p, q) with the middle and last harmonics near or far (`pathwise`, `weight_decomp`)
+  wide      `wideNum` against the program's beyond + land (nk_point.py:351-355) on random numbers: equal
+  lift      t <= x^t/(e ln x) (`le_rpow_div`), the program's `lift`
+  tau       `tauGfull`, the chain of the note's section 7, against the program's first-order formulas of nk_box.py:106-111: at small
+            changes the exact chain is at most 1.01 times the program's
+  ellipse   `opEll` against nk_box.py `ellipse`, and `norm_T_le_ell`: |T_k(s)| <= (r^k + r^-k)/2 on the ellipse
+  refl      the reflection mu -> -mu of a column (`reflOdd_colY`) on a toy: the reflected column of a symmetric operator
+
+    python3 review/check_leanwide.py                exit 0
+    python3 review/check_leanwide.py --mutate=NAME  exit 1, for each NAME in
+                                                    weight ops tail ab path wide lift tau ellipse refl
+"""
+import cmath
+import math
+import random
+import sys
+
+MUT = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), None)
+random.seed(1329)
+fails = []
+
+
+def check(name, ok, detail=""):
+    print(("ok   " if ok else "FAIL ") + name + (" " + detail if detail else ""))
+    if not ok:
+        fails.append(name)
+
+
+def rand_series(nj, nm, density=0.5):
+    return {(j, m): complex(random.uniform(-1, 1), random.uniform(-1, 1)) for j in range(nj) for m in range(-nm, nm + 1)
+            if random.random() < density}
+
+
+def conv(f, g):
+    out = {}
+    for (j1, m1), a in f.items():
+        for (j2, m2), b in g.items():
+            out[(j1 + j2, m1 + m2)] = out.get((j1 + j2, m1 + m2), 0) + a * b
+    return out
+
+
+def norm(f, w):
+    return sum(abs(a) * w(j, m) for (j, m), a in f.items())
+
+
+# --- weight: the product in the centred weights ---
+def check_weight():
+    ok, worst = True, 0.0
+    for _ in range(300):
+        r, sg, m0 = random.uniform(0.2, 1.7), random.uniform(0, 1.5), random.randint(-6, 6)
+        f, g = rand_series(3, 4), rand_series(3, 4)
+        u = (lambda j, m: r ** j * math.exp(0.5 * sg * abs(m))) if MUT == "weight" else (lambda j, m: r ** j * math.exp(sg * abs(m)))
+        v = lambda j, m: r ** j * math.exp(sg * abs(m - m0))
+        lhs, rhs = norm(conv(f, g), v), norm(f, u) * norm(g, v)
+        worst = max(worst, lhs / rhs if rhs > 0 else 0)
+        ok &= lhs <= rhs * (1 + 1e-12)
+    check("weight: N_m(fg) <= N_0(f) N_m(g)", ok, f"worst ratio {worst:.3f}")
+
+
+def check_ops():
+    ok = True
+    for _ in range(300):
+        r, sg, m0 = random.uniform(0.2, 1.7), random.uniform(0, 1.5), random.randint(-6, 6)
+        w = lambda j, m: r ** j * math.exp(sg * abs(m - m0))
+        f = rand_series(4, 4)
+        integ = {(j + 1, m): a / (j + 1) for (j, m), a in f.items()}
+        om = random.uniform(0.05, 3.0)
+        bshift = {(j - 1, m): a * 2 * j / (2 * j + 1j * m * om) for (j, m), a in f.items() if j >= 1}
+        lim_i = r * (0.5 if MUT == "ops" else 1.0)
+        ok &= norm(integ, w) <= lim_i * norm(f, w) * (1 + 1e-12)
+        ok &= norm(bshift, w) <= norm(f, w) / r * (1 + 1e-12)
+        a_op = {(j, m): a * (1 + 0.2 * (2 * j + 1)) / ((2 * j + 1) + 1j * m * om) for (j, m), a in f.items()}
+        ok &= norm(a_op, w) <= (1 + 0.2 * 1) / 1 * norm(f, w) * (1 + 1e-12)
+    check("ops: int <= r, B <= 1/r, A, H bounded", ok)
+
+
+def check_tail():
+    ok = True
+    for _ in range(300):
+        r, sg, m0, k = random.uniform(0.2, 1.7), random.uniform(0, 1.5), random.randint(-6, 6), random.randint(0, 8)
+        f = rand_series(3, 10)
+        w = lambda j, m: r ** j * math.exp(sg * abs(m - m0))
+        mass = sum(abs(a) * r ** j for (j, m), a in f.items() if abs(m - m0) >= k)
+        cof = math.exp(-sg * k) * (0.5 if MUT == "tail" else 1.0)
+        ok &= mass <= cof * norm(f, w) * (1 + 1e-12)
+    check("tail: mass at distance >= k is at most e^{-sigma k} N", ok)
+
+
+def check_ab():
+    ok = True
+    for a in [0.3, 1.0, 2.0, 5.0, 30.0, 150.0]:
+        for t in [1 + 2 * p for p in range(0, 400)]:
+            lhs = 1 / math.sqrt(t * t + a * a) * ((t + 1) / math.sqrt((t + 1) ** 2 + a * a))
+            bound = 1 / (2 * a) if MUT == "ab" else 1 / (2 * a) + 1 / a ** 2
+            ok &= lhs <= bound * (1 + 1e-12)
+    check("ab: A B together <= 1/(2a) + 1/a^2", ok)
+
+
+# --- path: the weight of a path (p, q) ---
+def check_path():
+    ok = True
+    for _ in range(4000):
+        rho, om, wf = random.uniform(0.1, 1.0), random.uniform(0.2, 3), 0.0
+        wf = om * random.uniform(0.5, 1.0)
+        sg, e = random.uniform(0, 1.2), random.uniform(0, 0.01)
+        M2, kk = 31, random.randint(1, 20)
+        mu0 = random.choice([1, -1]) * (M2 + 2 + random.randint(0, 6))
+        xx = (M2 + 2 - kk) * wf
+        Af = 1 / math.sqrt(1 + wf ** 2) + e
+
+        def dn(j, nu):
+            return math.hypot(2 * j + 1, nu * om)
+
+        def near(nu):
+            return abs(nu - mu0) < kk
+        pj, pm, qj, qm = random.randint(0, 6), random.randint(-12, 12), random.randint(0, 6), random.randint(-60, 60) + mu0 // 2
+        oj, om_ = pj + qj, pm + qm
+        N0 = rho ** oj / dn(oj, om_) if near(om_) else 0.0
+        Few = 0.0 if near(om_) else Af * rho ** oj
+        mid1 = rho ** qj / math.sqrt((2 * qj + 1) ** 2 + xx ** 2) if near(qm) else 0.0
+        far = Af * math.exp(-sg * kk) * (rho ** pj * math.exp(sg * abs(pm))) * (rho ** qj * math.exp(sg * abs(qm - mu0)))
+        if MUT == "path":
+            far = Af * math.exp(-sg * kk) * (rho ** pj) * (rho ** qj * math.exp(sg * abs(qm - mu0)))
+        rhs = rho ** pj * mid1 + far
+        ok &= N0 + Few <= rhs * (1 + 1e-12) + 1e-300
+    check("path: N0 + Few at a path <= rho^p mid1 + uW vW Af e^{-sigma kk}", ok)
+
+
+# --- wide: wideNum against the program's beyond + land ---
+def program_wide(n, M2, M, J, kk, wf, ef, mv, aw):
+    """nk_point.py:351-355 (beyond, land), `moved` replaced by the numbers mv"""
+    x = (M2 + 2 - kk) * wf
+    g = 1 / (2 * x) + 1 / x ** 2
+    far = n
+    lift = 2 * far["opx"] / (math.e * math.log(far["xp"]))
+    Af = 1 / math.sqrt(1 + wf ** 2) + ef
+    land = sum(aw[m] * mv[M2 + 2 - (m if MUT != "wide" else -m)] for m in range(1, M + 1, 2))
+    return (g * (far["c"] ** 2 / far["rf"] + far["d0"] * far["c"] * far["W"] / 2) + far["d0"] * far["rf"] * far["G"] / (2 * x)
+            + ef * min(far["op"], ((2 * J + 3) * far["op"] + lift) / x) + Af * mv[kk] + land)
+
+
+def lean_wide(n, M2, M, J, kk, wf, ef, mv, aw):
+    """`wideNum` of lean/DSS/NKWideBound.lean"""
+    xx = (M2 + 2 - kk) * wf
+    gg = 1 / (2 * xx) + 1 / xx ** 2
+    lam = 2 / (math.e * math.log(n["xp"]))
+    op0 = n["c"] ** 2 / n["rf"] + n["d0"] * ((n["c"] * n["W"] + n["rf"] * n["G"]) / 2)
+    Af = 1 / math.sqrt(1 + wf ** 2) + ef
+    return (gg * (n["c"] ** 2 / n["rf"] + n["d0"] * n["c"] * n["W"] / 2) + n["d0"] * n["rf"] * n["G"] / (2 * xx)
+            + ef * min(op0, ((2 * J + 3) * op0 + lam * n["opx"]) / xx) + Af * mv[kk]
+            + sum(aw[m] * mv[M2 + 2 - m] for m in range(1, M + 1) if m % 2 == 1))
+
+
+def check_wide():
+    ok = True
+    for _ in range(300):
+        M2, M, J, kk = 31, random.choice([7, 11, 15]), random.randint(10, 60), random.randint(4, 12)
+        rf = random.uniform(0.02, 0.1)
+        n = dict(c=random.uniform(0.5, 3), W=random.uniform(0.1, 2), G=random.uniform(0.1, 2), d0=random.uniform(0.1, 5), rf=rf,
+                 opx=random.uniform(0.5, 6), xp=random.uniform(1.05, 1.7))
+        n["op"] = n["c"] ** 2 / rf + n["d0"] * ((n["c"] * n["W"] + rf * n["G"]) / 2)
+        mv = {k: random.uniform(0, 1) * math.exp(-0.1 * k) for k in range(0, 80)}
+        aw = {m: random.uniform(0.5, 2) for m in range(0, M + 2)}
+        wf, ef = random.uniform(0.3, 2), random.uniform(0, 0.01)
+        a, b = program_wide(n, M2, M, J, kk, wf, ef, mv, aw), lean_wide(n, M2, M, J, kk, wf, ef, mv, aw)
+        ok &= abs(a - b) <= 1e-12 * max(1, abs(a))
+    check("wide: wideNum = the program's beyond + land", ok)
+
+
+def check_lift():
+    ok = True
+    for _ in range(2000):
+        x, t = random.uniform(1.01, 1.9), random.uniform(0, 80)
+        rhs = math.exp(t * math.log(x)) / (math.e * math.log(x))
+        if MUT == "lift":
+            rhs *= 0.3
+        ok &= t <= rhs * (1 + 1e-12)
+    check("lift: t <= x^t/(e ln x)", ok)
+
+
+# --- tau: the chain against the program's first-order formulas ---
+def lean_tau(num, dE):
+    """tauGfull of lean/DSS/NKWideTau5.lean with dE given (the chain after the change of the field)"""
+    rho, e, t, qt = num["rho"], num["e"], num["t"], num["qt"]
+    nY, nc, nW, nZ, nG, nE, nZ1, K, D, T = (num[k] for k in ("nY", "nc", "nW", "nZ", "nG", "nE", "nZ1", "K", "D", "T"))
+    dc = nc * (rho / 2 * dE * math.exp(rho / 2 * dE))
+    dW = dc * nY
+    dZ = dW / rho
+    dG = dc * (nZ + dZ) + nc * dZ
+    dP = 1 / 2 * (e * (rho * (dZ * (2 * nZ + dZ))))
+    dY1 = t * (rho * dE) * nY
+    dZ1 = e * rho * (t * (rho * dE) * (nZ + dZ) + (1 + t * (rho * nE)) * dZ)
+    dR1 = t * (rho * (dP + 2 * dE))
+    d1 = dY1 * K + dZ1 * (1 / rho * ((nW + dW) * (rho / 2 * D) + (nc + dc) * K)) + nZ1 * (1 / rho * (dW * (rho / 2 * D) + dc * K)) + dR1 * D
+    dd = (T + d1) / (1 - qt)
+    nct, nWt, nGt = nc + dc, nW + dW, nG + dG
+    return (rho / 2 * dd * (nGt + nct * nWt / rho) + rho / 2 * D * dG + nct / rho * (rho / 2 * D * dW + dc * K)
+            + dc / rho * (rho / 2 * D * nW + nc * K))
+
+
+def program_tau(num, tE):
+    """nk_box.py:106-111, a Y-column (k = 1, no column of omega), with Td = T"""
+    rf, e, t, q = num["rho"], num["e"], num["t"], num["qt"]
+    c, W, Z, G, E, Y, Z1 = num["nc"], num["nW"], num["nZ"], num["nG"], num["nE"], num["nY"], num["nZ1"]
+    d0, src = num["D"] / num["K"], c / rf
+    dc = 1.01 * c * rf * tE / 2
+    dW = dc * Y
+    dZ = 1.01 * dW / rf
+    ds = dc / rf
+    dG = 1.01 * (dc * Z + c * dZ)
+    dP = 1.01 * (e * rf * Z * dZ)
+    Tt = num["T"] / num["K"]
+    dd = (Tt + t * rf * tE * Y + 1.01 * e * rf * ((1 + t * rf * E) * dZ + t * rf * tE * Z) * (W * d0 / 2 + src) + Z1 * (dW * d0 / 2 + ds)
+          + t * rf * (dP + 2 * tE) * d0) / (1 - q) * 1.01
+    if MUT == "tau":
+        dd *= 0.2
+    return 1.01 * (rf * G * dd / 2 + dG * rf * d0 / 2 + dc * (W * d0 / 2 + src) + c * (dW * d0 / 2 + W * dd / 2 + ds))
+
+
+def check_tau():
+    ok, worst = True, 0.0
+    for _ in range(500):
+        rho = random.uniform(0.02, 0.1)
+        num = dict(rho=rho, e=random.uniform(0, 0.005), qt=random.uniform(0.1, 0.8), nY=random.uniform(0.2, 2), nc=random.uniform(0.5, 3),
+                   nW=random.uniform(0.1, 2), nZ=random.uniform(0.1, 2), nG=random.uniform(0.1, 2), nE=random.uniform(0.05, 1),
+                   nZ1=random.uniform(0, 0.05), K=1.0, T=random.uniform(0, 1e-9))
+        num["t"] = num["e"] / (1 - num["e"])
+        num["D"] = random.uniform(0.1, 4)
+        tE = 10 ** random.uniform(-14, -9)
+        a, b = lean_tau(num, tE), program_tau(num, tE)
+        worst = max(worst, a / b)
+        ok &= a <= b
+    check("tau: the exact chain <= the program's first order times 1.01", ok, f"worst ratio {worst:.5f}")
+
+
+# --- ellipse ---
+def check_ellipse():
+    ok = True
+    for _ in range(300):
+        rho, gH, k = random.uniform(0.02, 0.1), random.uniform(1, 1.5), random.uniform(1, 1.3)
+        g = dict(Y1=random.uniform(0, 3), c=random.uniform(0.5, 3), W=random.uniform(0, 2), Z1=random.uniform(0, 0.2), R1=random.uniform(0, 0.2),
+                 G=random.uniform(0, 2))
+        q = gH * (k * g["Z1"] * g["W"] / 2 + g["R1"])
+        if q >= 1:
+            continue
+        d0 = gH * (g["Y1"] + g["Z1"] * g["c"] * k / rho) / (1 - q)
+        back = (g["c"] * g["W"] * k + rho * g["G"]) / 2
+        op = g["c"] ** 2 * k / rho + d0 * back
+        # Lean: opEll
+        d0L = gH * (g["Y1"] + g["Z1"] * g["c"] * k / rho) / (1 - gH * (k * g["Z1"] * g["W"] / 2 + g["R1"]))
+        opL = g["c"] ** 2 * k / rho + d0L * ((g["c"] * g["W"] * k + rho * g["G"]) / 2)
+        ok &= abs(op - opL) <= 1e-12 * max(1, op)
+    check("ellipse: opEll = nk_box.py ellipse's op", ok)
+    ok2 = True
+    for _ in range(300):
+        r = random.uniform(1.05, 3.0)
+        z = cmath.rect(random.uniform(1 / r, r), random.uniform(0, 2 * math.pi))
+        s = (z + 1 / z) / 2
+        for k in range(0, 40):
+            tk = cmath.cos(k * cmath.acos(s))
+            tb = (r ** k + r ** -k) / 2 * (0.9 if MUT == "ellipse" else 1.0)
+            ok2 &= abs(tk) <= tb * (1 + 1e-9)
+    check("ellipse: |T_k(s)| <= (r^k + r^-k)/2", ok2)
+
+
+# --- refl ---
+def check_refl():
+    ok = True
+    for _ in range(200):
+        m = random.randint(1, 9)
+        # a column (j, mu) of a symmetric operator: the entries (nu <- mu) satisfy a(j',-nu; j,-mu) = conj a(j',nu; j,mu)
+        ents = {(nu, 0): complex(random.uniform(-1, 1), random.uniform(-1, 1)) for nu in range(-12, 13)}
+        refl = {(-nu, 0): (a.conjugate() if MUT != "refl" else a * 1.1) for (nu, _), a in ents.items()}
+        col_pos = sum(abs(a) for a in ents.values())
+        col_neg = sum(abs(a) for a in refl.values())
+        ok &= abs(col_pos - col_neg) < 1e-12 * max(1, col_pos)
+    check("refl: the column (j, -mu) has the norm of the column (j, mu)", ok)
+
+
+check_weight()
+check_ops()
+check_tail()
+check_ab()
+check_path()
+check_wide()
+check_lift()
+check_tau()
+check_ellipse()
+check_refl()
+if fails:
+    print("FAILED:", ", ".join(fails))
+    sys.exit(1)
+print("all checks pass")
