@@ -4,11 +4,11 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 04:46 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 80. Neither
+**State, 2026-12-26 04:46 UTC. No law is proved. The common idea holds as far as solutions are solved, up to 80. Neither
 of its two versions, as fitted, is exact.**
 
-- **Solved:** 1 to 80, with none left out by the count of the turns of the phase. From 21 on the last step in M moves ω
-  by at most 2.7×10⁻⁴ (at 80).
+- **Solved:** 1 to 50 and every fifth from 55 to 80, with none left out up to 50 by the count of the turns of the
+  phase. From 21 on the last step in M moves ω by at most 2.7×10⁻⁴ (at 80).
 - **The idea of the law:** a solution is smooth only when two exponentially small disturbances cancel. The first starts
   where the center's curve is a zigzag of null lines, at s = −s₀. Their phase against each other grows by 2π from one
   solution to the next, and their sizes must be equal. This makes A² and ω² grow by about 4 and about 1.9 per solution
@@ -179,8 +179,6 @@ harmonics each, in J by about 20 powers at the M given.
 | 70 | 13.19198593 | 17.88790189 | 65 | 618 | −9.1×10⁻⁵ | 0 (J 638, M 57) |
 | 75 | 13.59092987 | 18.47725105 | 73 | 661 | 1.6×10⁻⁵, 4.0×10⁻⁵ | 0 (J 681, M 57) |
 | 80 | 13.97709905 | 19.04703225 | 65 | 704 | 2.7×10⁻⁴ | 0 (J 724, M 57) |
-| 85 | 14.35159018 | 19.59891250 | 57 | 766 | – | – |
-| 90 | 14.71300970 | 20.13411158 | 57 | 809 | – | – |
 
 `data/ladder_law_solutions.csv` holds a row for each solution. A row whose last step in M or in J was not solved cannot
 enter it: `ladder_climb.py solutions` then writes no table.
