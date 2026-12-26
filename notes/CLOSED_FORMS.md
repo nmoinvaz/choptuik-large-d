@@ -17,6 +17,9 @@ that Δ is analytic in 1/D, which the double-double points support
 The closest sits 1.3×10⁻⁵ from the limit, about 840 times its uncertainty, and forcing any of them makes the fit predict
 the unseen points at least 100 times worse.
 
+The certificate of [proof/A_all.md](../proof/A_all.md) encloses Δ∞ to 8.7×10⁻¹⁹ without assuming that Δ is analytic in
+1/D, and all nine constants lie outside that enclosure, so none of them is Δ∞.
+
 Nor is Δ∞ a product of two of the listed constants with rational prefactor i/j (i, j ≤ 12) and exponents ±1/2, ±1, ±2.
 None of those 514 332 expressions lies in the double-double window. About 0.02 would be expected by chance, so this null
 has little power.

@@ -101,7 +101,9 @@ A few values of Δ and γ (numerical evidence):
 |---|---|---|
 | 4 | 3.445452402 | 0.37396072 |
 | 5 | 3.2217019446 | 0.413126936 |
-| 7 | 2.84275320647 | 0.439991242 |
+| 10 | 2.521078<wbr>919562 | 0.45558<wbr>79375 |
+| 20 | 2.112080<wbr>154580 | 0.4737106 |
+| 50 | 1.841659<wbr>503007 | 0.487364941 |
 
 [METHODS.md](METHODS.md#the-values-and-where-they-come-from) has the whole table from D = 4 to 1000, with the source and
 the error of each value.
@@ -216,10 +218,9 @@ resolution only (numerical evidence, [notes/MODE_COUNT.md](notes/MODE_COUNT.md))
 
 ### Below D = 4 and the limit D → 3
 
-As D falls from 4, Δ rises to 3.4668 near D = 3.76.
-Δ has a minimum, 1.917, near D = 3.0011 and rises below it, to 2.966 at the lowest solved point, D = 3.0000056
-(numerical evidence). Whether Δ has a limit at D = 3 is open. No law we tried follows the points down to there
-([notes/LOW_D_LIMIT.md](notes/LOW_D_LIMIT.md)).
+As D falls from 4, Δ rises to 3.4668 near D = 3.76. Δ has a minimum, 1.917, near D = 3.0011 and rises below it, to 2.966
+at the lowest solved point, D = 3.0000056 (numerical evidence). Whether Δ has a limit at D = 3 is open. No law we tried
+follows the points down to there ([notes/LOW_D_LIMIT.md](notes/LOW_D_LIMIT.md)).
 
 ![The first solution's echo period at every D, then D = 3 to 4, then D = 3 to 3.1 stretched toward D = 3](solver/rt/rt_low_end.svg)
 
@@ -288,8 +289,8 @@ solved, and their periods fall to 0.4076 ([notes/LADDER_LAW.md](notes/LADDER_LAW
 each solution has one more oscillating pair than the last. Why, and whether it goes on, is not known. At finite D only
 solutions 1 and 2 were counted: one and three.
 
-The number says how many quantities must be tuned to reach a solution. Collapses with one tuned strength reach only
-solution 1.
+The number says how many quantities must be tuned to reach a solution. A family of collapses with one tuned strength
+reaches solution 1 only, which is why simulations find Choptuik's solution and not the others.
 
 In five-dimensional vacuum gravity Bizoń, Chmaj and Schmidt found a second echoing solution with two growing modes, and
 conjectured an infinite sequence[^30]. For perfect fluids at D = ∞ Clark and Pimentel find a discrete family, and each
@@ -388,8 +389,8 @@ published value of Δ is set against ours in
   analytic in 1/D. The points support it but do not prove it. The enclosure does not need it.
 - The limit D → 3: Ecker et al. read Δ → 0, and our points rise down to D = 3.0000056. A turn below that is not
   excluded.
-- <a id="closed-forms-tested-and-excluded"></a>A closed form for Δ∞ is open. Nine constants were tried, and none is Δ∞
-  if Δ is analytic in 1/D ([notes/CLOSED_FORMS.md](notes/CLOSED_FORMS.md)).
+- <a id="closed-forms-tested-and-excluded"></a>A closed form for Δ∞ is open. Nine constants were tried, and none is Δ∞:
+  the closest is 1.3×10⁻⁵ away ([notes/CLOSED_FORMS.md](notes/CLOSED_FORMS.md)).
 - The selection rule, our explanation of the value of Δ∞, is a conjecture. No computed value uses it
   ([SELECTION.md](SELECTION.md)).
 - Growing modes below D = 772 are counted at a few D only. Lower D with complex λ, Re λ > 6.6 and modes that are not
@@ -458,7 +459,7 @@ reviewed the work. The results should be read with that in mind, and corrections
 [^30]: P. Bizoń, T. Chmaj and B. G. Schmidt, PRL 97, 131101 (2006),
     [gr-qc/0608102](https://arxiv.org/abs/gr-qc/0608102).
 [^31]: C. R. Clark and G. L. Pimentel, [arXiv:2612.11918](https://arxiv.org/abs/2612.11918) (2026).
-[^32]: D. Christodoulou, Ann. Math. 140, 607 (1994).
+[^32]: D. Christodoulou, Ann. Math. 140, 607 (1994); not read here, credited through Brady's paper.
 [^33]: P. R. Brady, PRD 51, 4168 (1995), [gr-qc/9409035](https://arxiv.org/abs/gr-qc/9409035).
 [^34]: W. Zhao, [arXiv:1503.00666](https://arxiv.org/abs/1503.00666) (2015).
 [^35]: P. R. Brady, M. W. Choptuik, C. Gundlach and D. W. Neilsen, CQG 19, 6359 (2002),
