@@ -1174,6 +1174,30 @@ section Flds
 /-- The numbers a cell needs besides the node's: `NodeQ` asks `q ≤ qq` of the row (the contraction constant of `hF`). -/
 def NodeQ (n : BoxNumbers) (i : ℕ) : Prop := ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).q : ℝ) ≤ n.qq
 
+/-- **The node's ball at a point of its cell**: what `cell_key` knows about the node `i` whose cell holds `e`, for the later weights (`hW`): the node's fixed point `E`
+and `ω₀`, the contraction `Φ_e(·; Y_e, ω_e)` on the ball of the row about `E`, which holds `E₀`, and the geometry of the cell. -/
+structure CellBall (n : BoxNumbers) (cx : ℕ → EOdd ρ) (e : ℝ) (i : ℕ) (E E₀ : S ρ) (ω₀ : ℝ) : Prop where
+  hi : i < n.N
+  he : e ∈ Icc (n.a : ℝ) n.b
+  hlt : |sOf (n.a : ℝ) n.b e - sOf (n.a : ℝ) n.b (ekB n i)| ≤ gapAt n.N (rnode n.N) i * (1 + n.eta)
+  hde : |e - ekB n i| ≤ deB n i
+  hθ : (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).2 = (ω₀ : ℂ)
+  hω₀ : ω₀ ≠ 0
+  hfix : E = Phi ρ (ekB n i) (ω₀ : ℂ) (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).1 E
+  hs0 : (0 : ℝ) ≤ (n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s
+  hs1 : ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ) < 1
+  hw1 : ((n.w1.getD i 0 : ℚ) : ℝ) ≤ (n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s * |ω₀|
+  hwe : ‖(thetaX ρ ((chebPoly n.K cx n.a n.b e : EOdd ρ) : XP ρ)).2 - (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).2‖ ≤ (n.w1.getD i 0 : ℚ)
+  hmap : Set.MapsTo (Phi ρ e (thetaX ρ ((chebPoly n.K cx n.a n.b e : EOdd ρ) : XP ρ)).2 (thetaX ρ ((chebPoly n.K cx n.a n.b e : EOdd ρ) : XP ρ)).1)
+    (closedBall E ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).eps1 : ℝ)) (closedBall E ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).eps1 : ℝ))
+  hlip : LipschitzOnWith (((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).q : ℝ).toNNReal)
+    (Phi ρ e (thetaX ρ ((chebPoly n.K cx n.a n.b e : EOdd ρ) : XP ρ)).2 (thetaX ρ ((chebPoly n.K cx n.a n.b e : EOdd ρ) : XP ρ)).1)
+    (closedBall E ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).eps1 : ℝ))
+  hq1 : ((((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).q : ℝ).toNNReal : NNReal) : ℝ) < 1
+  hE₀B : E₀ ∈ closedBall E ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).eps1 : ℝ)
+  hfixE : E₀ = Phi ρ e (thetaX ρ ((chebPoly n.K cx n.a n.b e : EOdd ρ) : XP ρ)).2 (thetaX ρ ((chebPoly n.K cx n.a n.b e : EOdd ρ) : XP ρ)).1 E₀
+
+
 /-- **The field at each real `e` of the box, from the numbers at the nodes** (the common part of `hflds`, `hfldsW`, `hF`): at every `e = c + h x` there
 are `E₀` (with `FieldContrE`, constant the row's `q ≤ qq`) and `ω` real with `ω ≠ 0`, and the fields at `E₀` have, in both weights, norms
 at most `grow`'s output of the node whose cell holds `e` (`FldCover`). -/
@@ -1191,7 +1215,7 @@ theorem cell_key (n : BoxNumbers) (hn : n.Check ρ) (hr0 : 0 ≤ (n.r : ℝ)) (c
       thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ) = ((thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).1, (ω : ℂ)) ∧
       FieldNorms ρ 0 ((n.c + n.h * x : ℝ) : ℂ) (e1 (n.c + n.h * x) : ℂ) (ω : ℂ) (thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).1 E₀ n₁ ∧
       FieldNorms (ρ * n.fld.x') 0 ((n.c + n.h * x : ℝ) : ℂ) (e1 (n.c + n.h * x) : ℂ) (ω : ℂ) (thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).1 E₀ nₓ ∧
-      FldCover n n₁ nₓ := by
+      FldCover n n₁ nₓ ∧ ∃ (i : ℕ) (E : S ρ) (ω₀ : ℝ), CellBall n cx (n.c + n.h * x) i E E₀ ω₀ := by
   have hab' : (n.a : ℝ) < n.b := by exact_mod_cast hn.hab
   have hρn : (n.rho : ℝ) = ρ := hn.hρ
   have hρ : 0 < ρ := Fact.out
@@ -1319,7 +1343,13 @@ theorem cell_key (n : BoxNumbers) (hn : n.Check ρ) (hr0 : 0 ≤ (n.r : ℝ)) (c
   rw [hωc] at F1 F2
   have hqi : (((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).q : ℝ).toNNReal : ℝ) ≤ n.qq := by
     rw [Real.coe_toNNReal _ hq0']; exact hqn i hi
-  exact ⟨E₀, ε, _, ω, _, _, hF', hqi, hωne, Prod.ext rfl hωc, F1, F2, hcov⟩
+  have hcb : CellBall n cx (n.c + n.h * x) i E E₀ ω₀ := by
+    obtain ⟨hmap, hlip, -⟩ := hfx (n.c + n.h * x) he hde ((thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).1,
+      (thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).2) hy1b hw1b
+    have hq1n : ((((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).q : ℝ).toNNReal : NNReal) : ℝ) < 1 := by
+      rw [Real.coe_toNNReal _ hq0']; exact hq1'
+    exact ⟨hi, he, hlt', hde, hθ, hω₀, hfix, hs0, hs1, hw1, hw1b, hmap, hlip, hq1n, hE₀B, hfixE⟩
+  exact ⟨E₀, ε, _, ω, _, _, hF', hqi, hωne, Prod.ext rfl hωc, F1, F2, hcov, i, E, ω₀, hcb⟩
 
 /-- **`hflds` and `hfldsW` of `box_certificate` from the numbers at the nodes** (`cell_key`, then `tauFields_of_norms`). What stays beyond `NodeOK`:
 `hEball` (the real field lies in the ball of the ellipse, from `grow` on the ellipse: item 4) and the arithmetic `qB < 1`. -/
@@ -1357,11 +1387,11 @@ theorem flds_of_nodes (n : BoxNumbers) (hn : n.Check ρ) (hr0 : 0 ≤ (n.r : ℝ
     rw [chebPolyC_real]; exact hθ
   constructor
   · intro x hx
-    obtain ⟨E₀, ε, q, ω, n₁, nₓ, hF, -, hω, hθ, h1, hx1, hcov⟩ := key x hx
+    obtain ⟨E₀, ε, q, ω, n₁, nₓ, hF, -, hω, hθ, h1, hx1, hcov, -⟩ := key x hx
     refine ⟨hrange x hx, tauFields_of_norms hF hω hθ (hx₀ x ω hθ) (hEball _ (hmemx x hx) E₀ hF.toFieldContr.fix) h1 hx1 hcov.Px hcov.Ex
       hcov.nY hcov.nZ hcov.nE hcov.cn hcov.Wn hcov.Gn hcov.y1 hcov.z1 hcov.r1 hcov.cx hcov.Wx hcov.Gx hcov.y1x hcov.z1x hcov.r1x hq hqx⟩
   · intro x hx
-    obtain ⟨E₀, ε, q, ω, n₁, nₓ, hF, -, hω, hθ, h1, hx1, hcov⟩ := key x hx
+    obtain ⟨E₀, ε, q, ω, n₁, nₓ, hF, -, hω, hθ, h1, hx1, hcov, -⟩ := key x hx
     refine ⟨hrange x hx, tauFieldsW_of_norms hF hω hθ (hx₀ x ω hθ) (hEball _ (hmemx x hx) E₀ hF.toFieldContr.fix) h1 hx1 hcov.Px hcov.Ex
       hcov.nY hcov.nE hcov.cn hcov.Wn hcov.Gn hcov.y1 hcov.z1 hcov.r1 hcov.cx hcov.Wx hcov.Gx hcov.y1x hcov.z1x hcov.r1x hcov.Zn hcov.Zx hq hqx⟩
 
@@ -1387,7 +1417,7 @@ theorem hF_of_nodes (n : BoxNumbers) (hn : n.Check ρ) (hr0 : 0 ≤ (n.r : ℝ))
   intro e he
   have hxs : |sOf (n.a : ℝ) n.b e| ≤ 1 := abs_sOf_le hab' he
   have hce : n.c + n.h * sOf (n.a : ℝ) n.b e = e := DSS.NKBindContr.e_of_s hab' e
-  obtain ⟨E₀, ε, q, ω, n₁, nₓ, hF, hqq, hω, hθ, h1, hx1, hcov⟩ := key _ hxs
+  obtain ⟨E₀, ε, q, ω, n₁, nₓ, hF, hqq, hω, hθ, h1, hx1, hcov, -⟩ := key _ hxs
   rw [hce] at hF hθ h1
   refine ⟨E₀, ε, q, ω, hω, by rw [hθ], hF, hqq, ?_, ?_, ?_, ?_, ?_⟩
   · exact (bd_iff_norm.1 h1.hc).trans hcov.cn
