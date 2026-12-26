@@ -1,15 +1,32 @@
 #!/usr/bin/env python3
-"""third_review.py: an independent review of the third solution's certificate (proof/A_all_third_review.md).
-Own code throughout: it reads the center's JSON and the records, and imports nothing of nk_second.py or third_361_run.py.
+"""third_review.py: an independent review of the third solution's certificate (proof/A_all_third_review.md).  Own code: it reads the
+center's JSON and the records and does not use nk_second.py or third_361_run.py, except `program`, which calls nk_second.Bounds to
+write the bounds it uses for single columns.  Needs python-flint (0.9.0), mpmath, numpy.  Every number it prints comes from the files.
 
-  third_review.py chain CENTRE.json NK_THIRD.json [--mutate=Z|Y0|kappa|center]
-      the theorem the run proves, from Z, Y0, |A| and K: K(r) by my own sum over the factors of A c B c Y, the radii in exact
-      fractions, the radius of the original problem, Delta with its error.  Exit 0 when it closes and agrees with the record
-      --mutate=Z raises Z to 1.0001, --mutate=Y0 multiplies Y0 by 30, --mutate=kappa swaps kappa_o and kappa_f in K,
-      --mutate=center moves one coefficient of the center by 1e-20 (its l1 norm and omega are re-read: the record then no
-      longer matches the center's sha256).  Each must exit 1
-  third_review.py fresidual CENTRE.json OUT.npz [--rows=block|all] [--prec=500]     (added below)
-"""
+  chain CENTRE.json RECORD.json [--quoted=DELTA,ERR] [--fres=FRES.npz] [--mutate=Z|Y0|kappa]
+      the theorem the run proves: my K(r) (a sum over the ordered pairs of the factors of A c B c Y and Y Y c) against the program's
+      formula, Z < 1 and injectivity, p(r) < 0 in exact fractions on a grid and its roots, the radius of the original problem (with --fres
+      the l1 norm of F_c), Delta = 2 pi / omega with its error against the quoted text.  Exit 0 when it closes and the quoted Delta covers.
+      --mutate=Z raises Z to 1.0001, Y0 multiplies Y0 by 30, kappa takes kappa_f as the direction size and kappa_o as the row weight in K.
+      Each must exit 1.  Run it on the records of the two controls too: no radius, exit 1
+  fresidual CENTRE.json OUT.npz [--prec=450] [--record=nk_third.json] [--mutate=coef]
+      F(center) in ball arithmetic, by rows (fmpz_poly / acb_poly in the harmonic); the modulus of every entry rounded up to a float.
+      Prints the l1 norms by region and the outside part of Y0 (rows outside the block, weights 1, kappa_o, kappa_f); with --record it
+      exits 1 when that part is above the record's Y0.  --mutate=coef moves one coefficient of Y by 1e-20 and must exit 1
+  y0 FRES.npz V.npz RECORD.json
+      the rest of Y0, the block rows times v of `inverse`'s v.npz (needs the inverse's column sums, which is why it is a separate step);
+      exit 1 when Y0 is above the record's
+  settings CENTRE.json RECORD.json [--mutate=kappa]
+      the four far classes from the center by my own sums, against the record, and each lemma's condition at Jw 130, Mw 1000, block
+      (101, 103, 102).  Exit 1 on a difference above 1e-6 or a failed condition; --mutate=kappa swaps kappa_o and kappa_f in them
+  program CENTRE.json OUTDIR
+      runs nk_second.Bounds on a small block (20, 21, 20) with its inverse (Jw 60, Mw 400) and on the real block with v = 0 (rows
+      outside the block only, Jw 130, Mw 1000), and saves the per-column bounds to OUTDIR/small.npz and big.npz
+  columns CENTRE.json OUTDIR --which=small|big [--v=V.npz] [--prec=200] [--first=N] [--out=F.json] [--mutate=bound]
+      columns outside the block: DG e in ball arithmetic and the same with every operand its modulus (my path sum), against the
+      program's bound for that column.  For `small` the inverse's v is in small.npz and the whole weighted column is compared; for `big`
+      the rows outside the block (the block rows need v: pass --v=V.npz of `inverse`).  Exit 1 when a column is above its bound or the path
+      sum differs from the program's by more than 1e-6.  --mutate=bound halves the first window column's bound: must exit 1"""
 import hashlib
 import json
 import math
@@ -70,22 +87,34 @@ def chain(centre, record, mutate=None):
     Yn, cn = l1_up(c["Yre"], c["Yim"], one), l1_up(c["cre"], c["cim"], one)
     ks = [Fraction(x) for x in rec["kappa"]]
     kmin, kmax = min(ks), max(ks)
-    if mutate == "kappa": ks = [ks[0], ks[2], ks[1]]
+    if mutate == "kappa": kmin, kmax = ks[2], ks[1]            # kappa_o and kappa_f in each other's role: the direction size and the row weight
     Z, Y0, A = Fraction(rec["Z"]["Z"]), Fraction(rec["Y0"]), Fraction(rec["Aop"])
     if mutate == "Z": Z = Fraction(10001, 10000)
     if mutate == "Y0": Y0 *= 30
     up = 1 + Fraction(1, 10 ** 9)
     p = lambda r: A * Kmine(r, Yn, cn, w, rho, kmin, kmax) * up * r * r - (1 - Z) * r + Y0 * up
     print(f"center sha256 {hashlib.sha256(raw).hexdigest()[:16]}  record's {rec.get('center_sha256', '-')[:16]}")
+    def Kprog(r):
+        """the program's Kbound / close's K, transcribed: kappa = min, kM = max of the three, 4 a b c/k + ..."""
+        k_, kM = min(float(x) for x in rec["kappa"]), max(float(x) for x in rec["kappa"]); rr = Fraction(r); g = 1 / (1 - rr / w)
+        a, b, a1, b1, a2, b2 = g, g / rho, g * g / w, g * g / (rho * w), 2 * g ** 3 / w ** 2, 2 * g ** 3 / (rho * w ** 2); Ym, cm = Yn + rr, cn + rr / Fraction(k_)
+        KY = 4 * a * b * cm / Fraction(k_) + 2 * a * b * Ym / Fraction(k_) ** 2 + 2 * (a1 * b + a * b1) * cm ** 2 + 4 * (a1 * b + a * b1) * cm * Ym / Fraction(k_) + (a2 * b + 2 * a1 * b1 + a * b2) * cm ** 2 * Ym
+        return KY + Fraction(kM) * rho / 4 * (2 * cm + 4 * Ym / Fraction(k_))
+    worstK = max(abs(Kmine(Fraction(r), Yn, cn, w, rho, kmin, kmax) / Kprog(r) - 1) for r in (0, 1e-24, 1e-22, 1e-12, 1e-4, 0.01))
+    print(f"my K against the program's formula, r from 0 to 0.01: largest relative difference {float(worstK):.2e} {'ok' if worstK < 1e-12 else 'FAIL'}")
+    if worstK >= 1e-12: print("DOES NOT CLOSE: K differs"); return 1
     print(f"|Y| <= {float(Yn):.8f}  |c| <= {float(cn):.8f}  omega {float(w):.15f}  rho {rho}  kappa {[float(k) for k in ks]}")
     K0 = Kmine(Fraction(0), Yn, cn, w, rho, kmin, kmax)
     print(f"K(0) {float(K0):.4f}  Z {float(Z):.6f}  Y0 {float(Y0):.4e}  |A| {float(A):.4e}")
     ok = Z < 1
-    rmin_r, rmax_r = Fraction(rec["rmin"]), Fraction(rec["rmax"])
+    grid = [Fraction(10.0 ** (-k / 40)) for k in range(80, 1400)]
+    good = [r for r in grid if p(r) < 0] if Z < 1 else []
+    if not good:
+        print("no radius with p(r) < 0 on the grid 10^(-k/40), k = 80 .. 1399"); print("DOES NOT CLOSE"); return 1
+    rmin_r, rmax_r = min(good), max(good)
+    if "rmin" in rec: rmin_r, rmax_r = Fraction(rec["rmin"]), Fraction(rec["rmax"])
     for name, r in (("rmin", rmin_r), ("rmax", rmax_r)):
         v = p(r); print(f"p({name} = {float(r):.5e}) = {float(v):.4e}  {'<0' if v < 0 else 'NOT < 0'}"); ok &= v < 0
-    lo_, hi_ = Fraction(0), rmax_r
-    f = lambda r: p(r)
     a, b = Fraction(0), rmin_r                      # p(0) = Y0 > 0, p(rmin) < 0: the first root lies between
     for _ in range(80):
         m = (a + b) / 2
@@ -98,8 +127,7 @@ def chain(centre, record, mutate=None):
         if p(m) < 0: a = m
         else: b = m
     r2 = a
-    print(f"p < 0 on [{float(r1):.4e}, {float(r2):.4e}] (roots by bisection; the record: [{float(rmin_r):.4e}, {float(rmax_r):.4e}])")
-    # the zero is within r_min of the center and unique in B(center, r_max): the F ball.  The original problem: r_orig
+    print(f"p < 0 on [{float(r1):.4e}, {float(r2):.4e}] (roots by bisection; the record: " + (f"[{float(Fraction(rec['rmin'])):.4e}, {float(Fraction(rec['rmax'])):.4e}])" if "rmin" in rec else "no radii)"))
     fres = [x for x in sys.argv if x.startswith("--fres=")]
     if fres:
         import numpy as np
@@ -119,10 +147,12 @@ def chain(centre, record, mutate=None):
     print(f"A is injective: Z < 1 gives A dagger DF invertible on l1, so A dagger is onto, so the square block A_B is onto and invertible: {'yes' if Z < 1 else 'NO'}")
     wl, wh = w - rmin_r, w + rmin_r
     D = 2 * mp.pi / mp.mpf(w.numerator) * w.denominator; Dl, Dh = 2 * mp.pi / mp.mpf(wh.numerator) * wh.denominator, 2 * mp.pi / mp.mpf(wl.numerator) * wl.denominator
-    rad = max(D - Dl, Dh - D); printed = mp.mpf("1.3852986176814631453391054"); quoted = mp.mpf("5.2e-25")
+    rad = max(D - Dl, Dh - D)
+    qs = [x for x in sys.argv if x.startswith("--quoted=")]; qv = qs[0][9:].split(",") if qs else ["1.3852986176814631453391054", "5.2e-25"]
+    printed = mp.mpf(qv[0]); quoted = mp.mpf(qv[1])
     cover = max(Dh - printed, printed - Dl)
     print(f"Delta in [{mp.nstr(Dl, 28)}, {mp.nstr(Dh, 28)}]; midpoint {mp.nstr(D, 28)}; radius {mp.nstr(rad, 4)}")
-    print(f"printed 1.3852986176814631453391054: farthest end {mp.nstr(cover, 4)} away; quoted +- 5.2e-25: {'covers' if cover <= quoted else 'DOES NOT COVER'}")
+    print(f"printed {qv[0]}: farthest end {mp.nstr(cover, 4)} away; quoted +- 5.2e-25: {'covers' if cover <= quoted else 'DOES NOT COVER'}")
     ok &= cover <= quoted
     print("CLOSES" if ok else "DOES NOT CLOSE"); return 0 if ok else 1
 
@@ -136,7 +166,8 @@ def fresidual(centre, out, prec=450, blk=(101, 103, 102), kappa=(5.0, 6.0, 16.0)
     from flint import acb, acb_poly, arb, ctx, fmpz_poly
     t0 = time.time(); ctx.prec = prec; c = read_centre(centre); S, rho, one = c["S"], c["rho"], c["one"]
     J, W = len(c["Yre"]), len(c["Yre"][0]); M = (W - 1) // 2
-    if mutate == "coef": c["Yre"][5][M + 3] += int(1e-20 * one)
+    if mutate == "coef": c["Yre"][120][M + 3] += int(1e-20 * one)                  # outside the block rows
+    if mutate == "coefblock": c["Yre"][5][M + 3] += int(1e-20 * one)                # inside them: only a v-weighted sum sees it
     Y = [(fmpz_poly(c["Yre"][j]), fmpz_poly(c["Yim"][j])) for j in range(J)]; C = [(fmpz_poly(c["cre"][j]), fmpz_poly(c["cim"][j])) for j in range(J)]
     zero = (fmpz_poly([]), fmpz_poly([]))
 
@@ -380,7 +411,7 @@ def column_list(which):
             ("c", 0, 1000), ("c", 0, -998), ("c", 131, 0), ("c", 150, 40), ("c", 0, 1002), ("c", 70, -1002)]
 
 
-def columns(centre, progdir, which, vfile=None, prec=200, out=None, mutate=None):
+def columns(centre, progdir, which, vfile=None, prec=200, out=None, mutate=None, first=None):
     import numpy as np
     import time
     t0 = time.time(); z = np.load(f"{progdir}/{which}.npz"); blk = tuple(int(x) for x in z["blk"]); kappa = (5.0, 6.0, 16.0); Jw, Mw = int(z["Jw"]), int(z["Mw"])
@@ -390,15 +421,15 @@ def columns(centre, progdir, which, vfile=None, prec=200, out=None, mutate=None)
         zv = np.load(vfile) if vfile else z; yj, ym, cj, cm = zv["yj"], zv["ym"], zv["cj"], zv["cm"]; vv = zv["v"]; nY = len(yj)
         v = {("Y", int(a), int(b)): float(x) for a, b, x in zip(yj, ym, vv[:nY])}; v.update({("c", int(a), int(b)): float(x) for a, b, x in zip(cj, cm, vv[nY:nY + len(cj)])})
     wY, wC = z["wY"], z["wC"]; bad = 0; rows = []
-    for kind, j0, m0 in column_list(which):
+    for kind, j0, m0 in column_list(which)[:first]:
         dY, dc = column(cn, kind, j0, m0); aY, ac = column(cn, kind, j0, m0, absval=True)
-        if mutate == "column": dY = {r: (p * 2, o) for r, (p, o) in dY.items()}
         t, braw, bv, big = weighted(dY, dc, blk, kappa, j0, kind, v); ta, braw_a, bva, _ = weighted(aY, ac, blk, kappa, j0, kind, v)
         inwin = j0 <= Jw and abs(m0) <= Mw
         prog = float((wY if kind == "Y" else wC)[j0, Mw + m0]) if inwin else None
         if inwin: where = "window"
         elif j0 > Jw: where = "far j"; prog = float(z[f"farj_{kind}"]) if "farj_Y" in z else FAR[f"farj_{'Y' if kind == 'Y' else 'c'}"]
         else: where = "far mu"; prog = float(z[f"farm_{kind}"]) if "farm_Y" in z else FAR[f"farm_{'Y' if kind == 'Y' else 'c'}"]
+        if mutate == "bound" and where == "window" and not rows: prog *= 0.5          # the first window column's bound halved
         mine = t + (bv if v is not None else 0.0); path = ta + (bva if v is not None else 0.0)
         ok = mine <= prog * (1 + 1e-6) and (where != "window" or abs(path - prog) <= 1e-6 * max(prog, 1e-30) + 1e-30)
         bad += not ok
@@ -466,8 +497,12 @@ def report_f(FY, Fc, HY, HC, blk, kappa, record=None):
     print(f"|F_Y| l1 {FY.sum():.4e} (block rows {FY[inY].sum():.4e}), |F_c| l1 {Fc.sum():.4e} (block rows {Fc[inC].sum():.4e}); outside part of Y0 {out * (1 + 1e-9):.6e}")
     if not record: return 0
     r = json.load(open(record)); lim = (1 - r["Z"]["Z"]) ** 2 / (4 * r["Aop"] * 1638.1866)
-    print(f"the record's Y0 {r['Y0']:.4e}; its outside part may not exceed {r['Y0']:.4e} (nor the limit {lim:.3e}): {'ok' if out * (1 + 1e-9) <= r['Y0'] else 'FAIL'}")
-    return 0 if out * (1 + 1e-9) <= r["Y0"] else 1
+    blockF = float(FY[inY].sum() + (kappa[0] * Fc)[inC].sum()); good = out * (1 + 1e-9) <= r["Y0"]
+    print(f"the record's Y0 {r['Y0']:.4e}; its outside part may not exceed {r['Y0']:.4e} (nor the limit {lim:.3e}): {'ok' if good else 'FAIL'}")
+    need = blockF <= r["Y0"] - out * (1 + 1e-9)
+    print(f"the block rows (weighted, v not applied) {blockF:.3e} against what is left of the record's Y0, {r['Y0'] - out:.3e}: {'ok' if need else 'FAIL'} "
+          f"(a necessary condition when every v_r >= 1; the sum with v is `y0`)")
+    return 0 if good and need else 1
 
 
 def y0_finish(fres, vfile, record):
@@ -487,7 +522,7 @@ def main():
     a = [x for x in sys.argv[1:] if not x.startswith("--")]; kw = dict(x[2:].split("=", 1) if "=" in x else (x[2:], "1") for x in sys.argv[1:] if x.startswith("--"))
     if a[0] == "chain": return chain(a[1], a[2], kw.get("mutate"))
     if a[0] == "settings": return settings(a[1], a[2], mutate=kw.get("mutate"))
-    if a[0] == "columns": return columns(a[1], a[2], kw.get("which", "small"), kw.get("v"), int(kw.get("prec", 200)), kw.get("out"), kw.get("mutate"))
+    if a[0] == "columns": return columns(a[1], a[2], kw.get("which", "small"), kw.get("v"), int(kw.get("prec", 200)), kw.get("out"), kw.get("mutate"), int(kw["first"]) if "first" in kw else None)
     if a[0] == "program": return program_arrays(a[1], a[2], (20, 21, 20), (5.0, 6.0, 16.0), 60, 400, (101, 103, 102), 130, 1000)
     if a[0] == "fresidual": return fresidual(a[1], a[2], int(kw.get("prec", 450)), mutate=kw.get("mutate"), record=kw.get("record"))
     if a[0] == "y0": return y0_finish(a[1], a[2], a[3])
