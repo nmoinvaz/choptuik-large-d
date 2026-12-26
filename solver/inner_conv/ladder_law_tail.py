@@ -44,6 +44,9 @@ p and q are polynomials in l; everything else has no free number.
         g over the tail's part at the state's omega with other A: rows of data/ladder_law_two_parts.csv
     fixed FILE W J M SIZE k1,k2,... --exe=FILE
         the same at omega = W and fixed shapes, with the scale that gives ln|g| = SIZE at small A: rows of FILE
+    offlist [FILES]
+        ln K of the source at -S0 from rows of `fixed` with k <= 0.05, ln|g/tail| less the size condition, and the
+        rule written before the runs: data/ladder_law_off_list.csv
     weight                        a mixture of both partners with a free weight: data/ladder_law_weight.csv
     partner [FILES]               the phase of g over the tail's part from one omega to the next, against that of the
         zigzag's part at S1; FILES of `fixed` go to data/ladder_law_fixed_shape.csv
@@ -384,6 +387,42 @@ def partner(paths):
                 if 0.29 < k < 0.8:
                     off.append((abs(d), abs(d - z)))
     return np.array(off)
+
+
+def offlist(paths):
+    """A row counts where S < 0.5, as in `partner`: beyond that the integral over the jump has lost its peak.
+    The rule: the distance between the curves ln K(l) of two omega must not change with l by more than 0.5 and by more
+    than twice the change from J 160 to 240."""
+    keep = f"{HERE}/data/ladder_law_off_list.csv"
+    if paths:
+        rows = []
+        for r in (r for p in paths for r in csv.DictReader(open(p)) if float(r["k"]) < 0.051):
+            k, w = float(r["k"]), float(r["omega"])
+            ok = float(r["S"]) < 0.5
+            z = [f"{ell(k, w):.4f}", r["S"], r["ln_abs_g"], r["ln_ratio"]]
+            rows.append([w, r["J"], r["M"], r["k"], *z, f"{float(r['ln_ratio']) - conditions(k, w)[1]:.3f}", int(ok)])
+        with open(keep, "w", newline="") as f:
+            head = "omega,J,M,k,l,S,ln_abs_g,ln_abs_g_over_tail,ln_K,counts".split(",")
+            csv.writer(f, lineterminator="\n").writerows([head] + sorted(rows, key=lambda r: (r[0], int(r[1]), r[4])))
+    G = {}
+    for r in csv.DictReader(open(keep)):
+        if r["counts"] == "1" and r["M"] == "17":
+            G.setdefault((float(r["omega"]), int(r["J"])), []).append((float(r["l"]), float(r["ln_K"])))
+    at = lambda q, x: np.interp(x, *zip(*sorted(G[q])))
+    for q, v in sorted(G.items()):
+        print(q, " ".join(f"{x:.2f}:{y:.2f}" for x, y in sorted(v)))
+    change = [abs(at((w, 240), x) - y) for (w, J), v in G.items() if J == 160 and (w, 240) in G for x, y in v]
+    ws = sorted({w for w, J in G if J == 240})
+    for i, a in enumerate(ws):
+        for b in ws[i + 1 :]:
+            lo, hi = (f(g(x for x, _ in G[w, 240]) for w in (a, b)) for f, g in ((max, min), (min, max)))
+            if hi > lo:
+                x = np.linspace(lo, hi, 41)
+                d = at((b, 240), x) - at((a, 240), x)
+                print(f"omega {a:g} and {b:g}: l {lo:.2f} to {hi:.2f}, the distance changes by {np.ptp(d):.2f}")
+            else:
+                print(f"omega {a:g} and {b:g}: no common l")
+    print(f"largest change from J 160 to 240: {max(change):.2f}" if change else "no change with J known")
 
 
 def weight():
@@ -825,6 +864,8 @@ if __name__ == "__main__":
         held(v[1], float(v[2]), int(v[3]), list(map(float, v[4].split(","))))
     elif cmd == "fixed":
         fixed(v[1], float(v[2]), int(v[3]), int(v[4]), float(v[5]), list(map(float, v[6].split(","))))
+    elif cmd == "offlist":
+        offlist(v[1:])
     elif cmd == "weight":
         weight()
     elif cmd == "partner":

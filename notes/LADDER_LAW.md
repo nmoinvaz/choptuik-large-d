@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 05:13 UTC. No law is proved. The common idea holds as far as solutions are solved, up to 80. Neither
+**State, 2026-12-26 05:38 UTC. No law is proved. The common idea holds as far as solutions are solved, up to 80. Neither
 of its two versions, as fitted, is exact.**
 
 - **Solved:** 1 to 50 and every fifth from 55 to 80, with none left out up to 50 by the count of the turns of the phase.
@@ -773,7 +773,17 @@ This tests the cubic and not 𝒦(ℓ) itself: a free function of ℓ can follow
 number p. It is refuted if the distance between the curves of two ω changes with ℓ by more than 0.5 and by more than
 twice the change from J 160 to 240. If it holds, f(ℓ) can be compared with the cubic.
 
-(The runs have not been made yet.)
+*Result: undecided, because the measurement is too coarse* (`ladder_law_tail.py offlist`,
+`data/ladder_law_off_list.csv`). The rule allows a change of 0.5, or of twice the change from J 160 to 240. That change
+reaches 1.85, so only a change above 3.71 could have refuted the form. The one pair of ω with a common range of ℓ, 4 and
+5 for ℓ from 5.30 to 5.52, gives 0.44.
+
+- The rows reach less far than planned. At ω 6 only k = 0.05 can be read at J 240, at ω 5 only 0.05 and 0.04, at ω 4 all
+  but 0.012. For smaller k the peak that gives S jumps above 0.5, and such rows never counted (`partner` has the same
+  limit).
+- All 20 values that count lie between 4.09 and 6.59, for ℓ from 5.07 to 6.21 and all three ω. No trend shows beyond
+  this scatter. That agrees with an exponent without a power of ℓ, and is too coarse to test it.
+- With 25 harmonics in the place of 17, at ω 5 and J 240, ln 𝒦 moves by at most 0.02.
 
 *Status:* the slopes are numerical evidence, their cause is not known.
 
