@@ -10,7 +10,7 @@
 // -DDDNUM takes double-doubles in place of the fixed point (ladder_dd.h).
 // IN, OUT: "M J a", omega, then for each power j = 0..J the re and im of the K harmonics of Y_j and then of Z_j; Y_(0,1) is real (conv_v.py's
 // state has it imaginary).  -DMUTATE flips one 1/n term.  LADDER_FAULT=1 puts an error into a product (conv_v.py must find it), LADDER_FAULT=2
-// leaves omega's weights out of the elimination (exit 1).  Exit 1 without convergence, and then nothing is written.
+// leaves omega's weights out of the elimination (exit 1), -DMUTNAN lets a double-double state that blew up pass.  Exit 1 without convergence, and then nothing is written.
 #include <gmp.h>
 #include <mpfr.h>
 #include <algorithm>
@@ -672,6 +672,15 @@ static int eliminate(std::vector<Run*>& P, int k, int r0, int T) {
     return S;
 }
 
+// the larger of the two; std::max(a, NaN) is a, so a state that blew up would count as solved
+#ifdef MUTNAN
+static double top_of(double a, double x) { return std::max(a, x); }
+static bool finite_(double) { return true; }
+#else
+static double top_of(double a, double x) { return x > a || x != x ? x : a; }
+static bool finite_(double x) { return std::isfinite(x); }
+#endif
+
 int main(int argc, char** argv) {
     if (argc < 3) {
         puts("ladder_newton_n IN OUT [n=0] [hold=0|1] [threads=1] [steps=12] [tol=1e-12]");
@@ -781,7 +790,7 @@ int main(int argc, char** argv) {
         values(v, J, w, R1, R2);
         double most = 0;
         for (Field* f : {&v.Y, &v.Z, &v.B, &v.E, &v.c, &v.W, &v.X, &v.U})
-            for (const Fx& x : f->g) most = std::max(most, fabs(dbl(x)));
+            for (const Fx& x : f->g) most = top_of(most, fabs(dbl(x)));
         if (!DD && most > ldexp(1, 64 * IL - 12)) {
             printf("the iterate's fields reach %.1e: too large for IL %d\n", most, IL);
             return 1;
@@ -789,7 +798,7 @@ int main(int argc, char** argv) {
         double res = 0;
         for (int k = 0; k <= J; k++)
             for (int j = 0; j < n; j++) {
-                res = std::max(res, std::max(fabs(dbl(R1[k][j])), fabs(dbl(R2[k][j]))) / (1 + 2 * k));
+                res = top_of(res, top_of(fabs(dbl(R1[k][j])), fabs(dbl(R2[k][j]))) / (1 + 2 * k));
                 for (Fx* r : {&R1[k][j], &R2[k][j]})
                     if (noise) {
                         Fx e = fromd(noise * (2 * drand48() - 1));
@@ -820,7 +829,7 @@ int main(int argc, char** argv) {
             parallel(T, m + 1, [&](int p) { linear(v, part[p], k, w, R1, R2); });
             double top = 0;
             for (Run* t : P)
-                for (const Fx& x : t->y[k + 1]) top = std::max(top, fabs(dbl(x)));
+                for (const Fx& x : t->y[k + 1]) top = top_of(top, fabs(dbl(x)));
             if (!DD && top > ldexp(1, 64 * IL - 24)) {
                 printf("a part reaches %.1e in one row: too large for IL %d, GROW %d\n", top, IL, GROW);
                 return 1;
@@ -874,9 +883,9 @@ int main(int argc, char** argv) {
         }
         double big = 0, c0 = 1e-300;
         for (int k = 0; k <= J; k++)
-            for (int j = 0; j < n; j++) big = std::max(big, fabs(dbl(dy[k][j])));
+            for (int j = 0; j < n; j++) big = top_of(big, fabs(dbl(dy[k][j])));
         for (int j = 0; j < n; j++)
-            c0 = std::max(c0, fabs(dbl(dy[0][j])));  // limits the step, with omega; the late powers follow the center
+            c0 = top_of(c0, fabs(dbl(dy[0][j])));  // limits the step, with omega; the late powers follow the center
         double lam = std::min(1.0, std::min(0.5 / c0, 0.1 / (fabs(dbl(sw)) + 1e-300)));
         Fx L = fromd(lam);
         for (int k = 0; k <= J; k++)
@@ -907,7 +916,7 @@ int main(int argc, char** argv) {
         }
         if (!(big < 1e60)) break;
         // only a step that was taken counts: an estimate from the last two misses errors in rows of large gain
-        if (lam == 1 && std::max(big, fabs(dbl(sw))) < tol) {
+        if (lam == 1 && top_of(big, fabs(dbl(sw))) < tol) {
             rc = 0;
             break;
         }
@@ -922,11 +931,11 @@ int main(int argc, char** argv) {
         double res = 0;
         for (int k = 0; k <= J; k++)
             for (int j = 0; j < n; j++) {
-                res = std::max(res, fabs(dbl(R1[k][j])) / (1 + 2 * k));
-                if (!(H && k == J && j < 2)) res = std::max(res, fabs(dbl(R2[k][j])) / (1 + 2 * k));
+                res = top_of(res, fabs(dbl(R1[k][j])) / (1 + 2 * k));
+                if (!(H && k == J && j < 2)) res = top_of(res, fabs(dbl(R2[k][j])) / (1 + 2 * k));
             }
         printf("solved to |R| %.2e\n", res);
-        rc = !(res < (DD ? 1e-12 : 1e-20));
+        rc = !(res < (DD ? 1e-12 : 1e-20) && finite_(dbl(w)));
     }
     if (rc) {
         puts("no convergence, nothing written");
