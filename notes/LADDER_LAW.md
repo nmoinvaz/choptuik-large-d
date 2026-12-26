@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 08:39 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
+**State, 2026-12-26 08:40 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
 Both of its versions were tested at marks written before the solves, and both failed. With constants from 15 to 50 a
 plain quadratic in √(n + 1) misses 100 by less than either.**
 
@@ -756,6 +756,55 @@ whose jump has some amplitude g. `ladder_law_tail.py across` divides g by the ta
 - *Status:* numerical evidence at one ω. The two forms differ by less than 2% here, so this does not choose between
   them.
 
+**The tail's own factor, worked out** (`ladder_law_resonance.py`). Step 3 takes the tail's equation as linear, and
+assumes that the rest of the center adds only logarithms and powers. That assumption is wrong. Its first correction
+grows like √ω and turns with ω.
+
+1. *The first nonlinear term.* In flat coordinates y_s = y_xx/(1 − y_x²), so the slope u = y_x = tanh φ obeys u_s = u_xx
+   + ⅓(u³)_xx + … .
+2. *Waves.* The data (x + i0)^(±iω) at s = 0 are a sum of waves e^(ikx − k²s) with k > 0 and weights k^(−1 ∓ iω). Each
+   wave alone gives step 3. The cubic term joins three of them into k = k₁ + k₂ + k₃, with the denominator k² − k₁² −
+   k₂² − k₃².
+3. *A resonance.* The denominator vanishes on a curve. There the weight turns like (k₁k₂/|k₃|)^(∓iω), and this is
+   stationary at one point, (k₁, k₂, k₃) = (⅔, ⅔, −⅓)k, where k₁k₂/|k₃| = 4k/3. The sizes e^(±πω) of the three weights
+   cancel. The pole's residue at that point gives, with α² = (1 − k)/(1 + k) for the shape number k,
+
+```math
+\ln(\text{tail's own factor})=\alpha^2\rho(\omega)+O(\alpha^4),\qquad
+\rho(\omega)\simeq\frac{27}{16}\sqrt{\frac{\pi\omega}3}\;e^{i(\omega\ln\frac43+\frac\pi4)} .
+```
+
+*Status:* a formal derivation by hand. The other parts of the integral are not worked out. ρ itself is computed without
+the formula, from the third order in A of the equations' own recursion (`table`, `data/ladder_law_resonance.csv`):
+
+| ω | ln size, exact | turns, exact | ln size, formula | turns, formula | difference |
+|---|---|---|---|---|---|
+| 4 | −0.37 | 0.32 | −1.23 | 0.51 | 1.47 |
+| 8 | −4.47 | 0.22 | −4.88 | 0.04 | 1.17 |
+| 12 | −4.65 | −0.63 | −2.73 | −0.85 | 2.35 |
+| 16 | 1.67 | −0.95 | 4.32 | −0.86 | 2.71 |
+| 20 | 6.29 | 0.09 | 7.47 | 0.31 | 1.83 |
+| 24 | 1.86 | 1.18 | 1.38 | 1.33 | 1.04 |
+| 28 | −7.47 | 0.95 | −7.62 | 0.80 | 0.95 |
+
+The difference stays below 2.8 from ω 2 to 28, while the formula grows to 9.1. `check` tests the three waves and the
+difference at ω 24 and 28. `--mutate=ratio` (3/2 for 4/3), `size` and `cubic` fail it.
+
+- *For the law.* √ω is small against the terms ω² and ω of step 5, so k∞ and the mean step 1.895 of ω² stay. But the
+  O(ln^p ω) in the two conditions must be O(√ω), with a part that turns once when ω grows by 2π/ln(4/3) = 21.8.
+- *For the two forms.* Their remainders are polynomials in ln ω or in ln k. No such polynomial follows this term. The
+  list of 1 to 100 covers ω from 3 to 15, less than one turn.
+- *What is open.* The solutions have α² between 0.91 and 0.94, so the orders α⁴ and up count. Each has a resonance of
+  its own, of five, seven, … waves. By the same count of powers each would also grow like √ω. That is not worked out.
+
+*A test, written at 08:42 UTC before it was run.* `fixed` solves the whole equations at ω = 12, 16 and 20, up from small
+A at fixed k. The formula and the recursion say that the tail's size falls with α at ω 12, and rises at 16 and 20.
+Expected at k = 0.9 (α² = 0.053), as ln of the size and in turns: −0.24 and −0.033 at ω 12, 0.09 and −0.050 at 16, 0.33
+and 0.005 at 20. It is refuted if one of the three differs from its value by more than a quarter of abs(α²ρ), as a
+complex logarithm.
+
+(The runs have not been made yet.)
+
 **Which partner it is.** For k well above the solutions' values the second source alone sets g. Its two candidates
 differ in phase: at fixed k the part of the zigzag at S₁ (step 6) turns against the tail's part by 0.31 to 0.34 of a
 full turn when ω grows by 2. `ladder_law_tail.py fixed` solves with ω and k held. This is g over the tail's part with
@@ -995,10 +1044,10 @@ at 08:01, before any value was read. The limits and the cases below never change
 - While this was looked into, the tail's part in the program turned out to be wrong ("The tail's part with no free
   number", above).
 
-*A third reading, added at 08:20 UTC, also before any value was read.* g is not the amplitude of the first harmonic
-alone. A disturbance carries the factor e^P(ϑ), with P = ωC/(2S)∫(c − C)dϑ from step 2. The solver's last power holds a
-first harmonic only, so g mixes the amplitudes of all harmonics. That is the ripple. Dividing each power's row of
-harmonics by e^P and taking the first harmonic undoes it, with no free number (`unmixed`).
+*A third reading, added in 2d85f9576 at 08:18 UTC, also before any value was read.* g is not the amplitude of the first
+harmonic alone. A disturbance carries the factor e^P(ϑ), with P = ωC/(2S)∫(c − C)dϑ from step 2. The solver's last power
+holds a first harmonic only, so g mixes the amplitudes of all harmonics. That is the ripple. Dividing each power's row
+of harmonics by e^P and taking the first harmonic undoes it, with no free number (`unmixed`).
 
 - *Test where the tail leads* (ω 6.06, ℓ 4.1, J 480, one solve): ln|g/tail| goes up and down by 1.07 over the powers 380
   to 480. Without the mixing it only drifts, by 0.13, and its phase stays within 0.005 of a turn.
@@ -1135,6 +1184,7 @@ clang++ -O3 -mcpu=native -std=c++17 -DFL=4 -I/opt/homebrew/include -L/opt/homebr
 | ladder_law_source.csv, ladder_law_next_order.csv | `ladder_law_source.py points DIR`, `order DIR`, with full-digit states |
 | ladder_law_off_list.csv | `ladder_law_tail.py offlist FILES` with the states of kk2 in I1326-law2-mm5 |
 | ladder_law_slopes.csv | `ladder_law_center.py slopes` |
+| ladder_law_resonance.csv | `ladder_law_resonance.py table` |
 | ladder_law_held.csv | `ladder_law_tail.py held DIR W J A1,A2 --exe=FILE` |
 | ladder_law_centers.csv | `ladder_law.py centers DIR` |
 | ladder_law_forecast.csv | `ladder_law.py forecast --write` |
@@ -1154,6 +1204,7 @@ Each check was seen to pass and, with its fault, to fail (2026-12-25, 21:32 to 2
 | check | exit | with the fault | exit |
 |---|---|---|---|
 | `ladder_law.py check` | 0 | `--mutate=action`, `--mutate=shape`, `--mutate=index` | 1, 1, 1 |
+| `ladder_law_resonance.py check` | 0 | `--mutate=ratio`, `cubic`, `size` | 1 each |
 | `ladder_law_tail.py check` (again 26 Dec, 08:00 UTC) | 0 | `--mutate=gamma`, `path`, `action`, `partner`, `power`, `turn` | 1 each |
 | `ladder_law_center.py check DIR` | 0 | `--mutate=wrong_k`, `--mutate=period` | 1, 1 |
 | `ladder_law_source.py check DIR` | 0 | `--mutate=next_order`, `digits`, `angle` | 1 each |

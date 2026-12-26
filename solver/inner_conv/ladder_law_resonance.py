@@ -125,9 +125,7 @@ def check():
 if __name__ == "__main__":
     v = [x for x in sys.argv[1:] if not x.startswith("--")]
     if v[:1] == ["table"]:
-        table(
-            [float(x) for x in v[1:]] or [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 24, 28, 32, 40]
-        )
+        table([float(x) for x in v[1:]] or range(2, 29, 2))
     elif v[:1] == ["check"]:
         sys.exit(check())
     else:
