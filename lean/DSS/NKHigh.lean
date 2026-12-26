@@ -166,4 +166,170 @@ theorem dE_van {e : ℝ} {x₀ : S ρ × ℂ} {E₀ : S ρ} {ε : ℝ} {q : NNRe
 
 end DE
 
+section Tail
+
+open Complex
+
+theorem norm_le_of_coef_le {f g : S ρ} {C : ℝ} (h : ∀ p, ‖Alg.coef p g‖ ≤ C * ‖Alg.coef p f‖) : ‖g‖ ≤ C * ‖f‖ := by
+  rw [Alg.norm_eq_tsum g, Alg.norm_eq_tsum f, ← tsum_mul_left]
+  refine Summable.tsum_le_tsum (fun p => ?_) (Alg.summable_coef g) ((Alg.summable_coef f).mul_left C)
+  calc ‖Alg.coef p g‖ * wt ρ 0 p ≤ (C * ‖Alg.coef p f‖) * wt ρ 0 p :=
+        mul_le_mul_of_nonneg_right (h p) (Weight.pos (w := wt ρ 0) p).le
+    _ = C * (‖Alg.coef p f‖ * wt ρ 0 p) := by ring
+
+/-- **`A_e` at high powers**: if `f` has order `n`, then `‖A_e(ω) f‖ ≤ (1/(2n+1) + e)‖f‖` for real `ω ≠ 0`, `e ≥ 0`. -/
+theorem norm_Aop_van {e : ℝ} (he : 0 ≤ e) {ω : ℝ} (hω : ω ≠ 0) {n : ℕ} {f : S ρ} (hf : Van n f) :
+    ‖Aop ρ 0 e (ω : ℂ) f‖ ≤ (1 / (2 * (n : ℝ) + 1) + e) * ‖f‖ := by
+  refine norm_le_of_coef_le fun ⟨j, μ⟩ => ?_
+  have hre : ((ω : ℂ)).re ≠ 0 := by simpa using hω
+  rw [coef_Aop ρ 0 e (ω : ℂ) hre f j μ]
+  by_cases hj : j < n
+  · rw [hf j hj μ]; simp
+  · push Not at hj
+    have hj1 : (0 : ℝ) < 2 * (j : ℝ) + 1 := by positivity
+    have hden : (2 * (j : ℝ) + 1) ≤ ‖((2 * j + 1 : ℂ) + I * μ * (ω : ℂ))‖ := by
+      have := Complex.abs_re_le_norm ((2 * j + 1 : ℂ) + I * μ * (ω : ℂ))
+      have hr : ((2 * j + 1 : ℂ) + I * μ * (ω : ℂ)).re = 2 * (j : ℝ) + 1 := by
+        simp [Complex.mul_re, Complex.mul_im]
+      rw [hr, abs_of_pos hj1] at this
+      exact this
+    have hnum : ‖(1 + (e : ℂ) * (2 * j + 1))‖ = 1 + e * (2 * (j : ℝ) + 1) := by
+      have : (1 + (e : ℂ) * (2 * j + 1)) = ((1 + e * (2 * (j : ℝ) + 1) : ℝ) : ℂ) := by push_cast; ring
+      rw [this, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    rw [norm_mul, norm_div, hnum]
+    have h1 : (1 + e * (2 * (j : ℝ) + 1)) / ‖((2 * j + 1 : ℂ) + I * μ * (ω : ℂ))‖ ≤ 1 / (2 * (n : ℝ) + 1) + e := by
+      calc (1 + e * (2 * (j : ℝ) + 1)) / ‖((2 * j + 1 : ℂ) + I * μ * (ω : ℂ))‖ ≤ (1 + e * (2 * (j : ℝ) + 1)) / (2 * (j : ℝ) + 1) :=
+            div_le_div_of_nonneg_left (by positivity) hj1 hden
+        _ = 1 / (2 * (j : ℝ) + 1) + e := by field_simp
+        _ ≤ 1 / (2 * (n : ℝ) + 1) + e := by
+            have : (n : ℝ) ≤ j := by exact_mod_cast hj
+            have hn1 : (0 : ℝ) < 2 * (n : ℝ) + 1 := by positivity
+            have := one_div_le_one_div_of_le hn1 (by linarith : 2 * (n : ℝ) + 1 ≤ 2 * (j : ℝ) + 1)
+            linarith
+    exact mul_le_mul_of_nonneg_right h1 (norm_nonneg _)
+
+/-- **`∫` at high powers**: if `f` has order `n`, then `‖∫ f‖ ≤ ρ/(n+1) ‖f‖` (`∫` divides the power `j ≥ n` by `j + 1`). -/
+theorem norm_integ_van {n : ℕ} {f : S ρ} (hf : Van n f) : ‖integ ρ 0 f‖ ≤ ρ / ((n : ℝ) + 1) * ‖f‖ := by
+  have hρ : 0 < ρ := Fact.out
+  set t' : Idx → ℂ := fun p => if n ≤ p.1 then tI p else 0 with ht'
+  have hb : ∀ p : Idx, ‖t' p‖ * wt ρ 0 ((fun p : Idx => (p.1 + 1, p.2)) p) ≤ ρ / ((n : ℝ) + 1) * wt ρ 0 p := by
+    intro p
+    have hw := Weight.pos (w := wt ρ 0) p
+    simp only [ht']
+    by_cases hp : n ≤ p.1
+    · simp only [hp, ite_true]
+      rw [wt_succ]
+      have h1 : ‖tI p‖ ≤ 1 / ((n : ℝ) + 1) := by
+        unfold tI
+        rw [norm_div, norm_one]
+        have : (n : ℝ) ≤ p.1 := by exact_mod_cast hp
+        have hc : ‖((p.1 : ℂ) + 1)‖ = (p.1 : ℝ) + 1 := by
+          have : ((p.1 : ℂ) + 1) = (((p.1 : ℝ) + 1 : ℝ) : ℂ) := by push_cast; ring
+          rw [this, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+        rw [hc]
+        exact one_div_le_one_div_of_le (by positivity) (by linarith)
+      calc ‖tI p‖ * (ρ * wt ρ 0 p) ≤ 1 / ((n : ℝ) + 1) * (ρ * wt ρ 0 p) :=
+            mul_le_mul_of_nonneg_right h1 (by positivity)
+        _ = ρ / ((n : ℝ) + 1) * wt ρ 0 p := by ring
+    · simp only [hp, ite_false]; simp; positivity
+  have heq : integ ρ 0 f = Alg.opA (fun p : Idx => (p.1 + 1, p.2)) t' hb f := by
+    refine Alg.ext_coef fun ⟨j', μ⟩ => ?_
+    rcases j' with _ | j
+    · rw [coef_integ_zero]
+      exact (Alg.coef_opA_of_zero (fun p : Idx => (p.1 + 1, p.2)) t' hb (0, μ) (fun p h => by
+        simp [Prod.ext_iff] at h) f).symm
+    · rw [coef_integ]
+      have := Alg.coef_opA_of_unique (fun p : Idx => (p.1 + 1, p.2)) t' hb (j, μ)
+        (fun p' h _ => by simpa [Prod.ext_iff] using h) f
+      rw [show (j + 1, μ) = (fun p : Idx => (p.1 + 1, p.2)) (j, μ) from rfl, this]
+      by_cases hj : n ≤ j
+      · simp [ht', hj, tI]
+      · rw [hf j (by omega) μ]; simp
+  rw [heq]
+  exact (ContinuousLinearMap.le_opNorm _ f).trans (mul_le_mul_of_nonneg_right (Alg.opNorm_opA_le _ _ hb) (norm_nonneg _))
+
+end Tail
+
+section Core
+
+/-- The change of `G = cZ` for a change `d'` of the field `E` and a direction `k₁` of `Y` (`h₂ = 0`): `δc = c · ½∫d′`,
+`δW = δc Y + c k₁`, `δZ = B(ω) δW`, `δG = δc Z + c δZ` (the note's derivative, `dFgen` with `h₂ = 0`). -/
+noncomputable def deltaG (ω : ℂ) (Y E₀ k₁ d' : S ρ) : S ρ :=
+  cOf ρ E₀ * ((1 / 2 : ℂ) • integ ρ 0 d') * Zof ρ ω Y E₀ +
+    cOf ρ E₀ * Bop ρ 0 ω (cOf ρ E₀ * ((1 / 2 : ℂ) • integ ρ 0 d') * Y + cOf ρ E₀ * k₁)
+
+theorem deltaG_van {ω : ℂ} {m : ℕ} {Y E₀ k₁ d' : S ρ} (hk : Van (m + 1) k₁) (hd : Van (m + 1) d') :
+    Van m (deltaG ω Y E₀ k₁ d') := by
+  have hI : Van (m + 2) ((1 / 2 : ℂ) • integ ρ 0 d') := (Van.integ hd).smul _
+  have hδc : Van (m + 2) (cOf ρ E₀ * ((1 / 2 : ℂ) • integ ρ 0 d')) := Van.mul _ hI
+  have hW1 : Van (m + 1) (cOf ρ E₀ * ((1 / 2 : ℂ) • integ ρ 0 d') * Y) := by
+    have h1 := Van.mono (Nat.le_succ (m + 1)) (Van.mul Y hδc)
+    rwa [mul_comm Y] at h1
+  have hW : Van (m + 1) (cOf ρ E₀ * ((1 / 2 : ℂ) • integ ρ 0 d') * Y + cOf ρ E₀ * k₁) :=
+    hW1.add (Van.mul _ hk)
+  have hZ : Van m (Bop ρ 0 ω (cOf ρ E₀ * ((1 / 2 : ℂ) • integ ρ 0 d') * Y + cOf ρ E₀ * k₁)) := Van.Bop ω hW
+  have hG1 : Van m (cOf ρ E₀ * ((1 / 2 : ℂ) • integ ρ 0 d') * Zof ρ ω Y E₀) := by
+    have h1 := Van.mono (by omega : m ≤ m + 2) (Van.mul (Zof ρ ω Y E₀) hδc)
+    rwa [mul_comm (Zof ρ ω Y E₀)] at h1
+  exact hG1.add (Van.mul _ hZ)
+
+/-- **`‖A δG‖` at high powers**, from the norms of the fields: with `‖c‖ ≤ cn`, `‖cY‖ ≤ Wn`, `‖cZ‖ ≤ Gn` and `‖d′‖ ≤ d0 ‖k₁‖`
+for `d′` and `k₁` of order `m + 1`: `‖A_e(ω) δG‖ ≤ (1/(2m+1) + e) (cn²/ρ + d0 (cn Wn + ρ Gn)/(2(m+2))) ‖k₁‖`. For
+`m + 1 = J + 2` this is the note's `high` (nk_point.py:348) without the rounding term. -/
+theorem high_core {e : ℝ} (he : 0 ≤ e) {ω : ℝ} (hω : ω ≠ 0) {m : ℕ} {Y E₀ k₁ d' : S ρ} (hk : Van (m + 1) k₁)
+    (hd : Van (m + 1) d') {cn Wn Gn d0 : ℝ} (hc : ‖cOf ρ E₀‖ ≤ cn) (hW : ‖Wof ρ Y E₀‖ ≤ Wn) (hG : ‖Gof ρ (ω : ℂ) Y E₀‖ ≤ Gn)
+    (hd0 : 0 ≤ d0) (hdn : ‖d'‖ ≤ d0 * ‖k₁‖) :
+    ‖Aop ρ 0 e (ω : ℂ) (deltaG (ω : ℂ) Y E₀ k₁ d')‖ ≤
+      (1 / (2 * (m : ℝ) + 1) + e) * (cn ^ 2 / ρ + d0 * (cn * Wn + ρ * Gn) / (2 * ((m : ℝ) + 2))) * ‖k₁‖ := by
+  have hρ : 0 < ρ := Fact.out
+  set Id : S ρ := (1 / 2 : ℂ) • integ ρ 0 d' with hId
+  have hIdv : Van (m + 2) Id := (Van.integ hd).smul _
+  have hAv := norm_Aop_van he hω (deltaG_van (ω := (ω : ℂ)) (Y := Y) (E₀ := E₀) hk hd)
+  have hIdn : ‖Id‖ ≤ ρ * d0 / (2 * ((m : ℝ) + 2)) * ‖k₁‖ := by
+    have h1 := norm_integ_van hd
+    have h2 : ‖Id‖ = (1 / 2) * ‖integ ρ 0 d'‖ := by
+      rw [hId, norm_smul]; simp
+    rw [h2]
+    have h3 : ρ / (((m + 1 : ℕ) : ℝ) + 1) * ‖d'‖ ≤ ρ / ((m : ℝ) + 2) * (d0 * ‖k₁‖) := by
+      push_cast
+      have : ((m : ℝ) + 1 + 1) = (m : ℝ) + 2 := by ring
+      rw [this]
+      exact mul_le_mul_of_nonneg_left hdn (by positivity)
+    have h4 := h1.trans h3
+    calc 1 / 2 * ‖integ ρ 0 d'‖ ≤ 1 / 2 * (ρ / ((m : ℝ) + 2) * (d0 * ‖k₁‖)) := by
+          have : ‖integ ρ 0 d'‖ ≤ ρ / ((m : ℝ) + 2) * (d0 * ‖k₁‖) := by
+            have := h1.trans h3; simpa using this
+          linarith
+      _ = ρ * d0 / (2 * ((m : ℝ) + 2)) * ‖k₁‖ := by field_simp
+  have hBn : ‖Bop ρ 0 (ω : ℂ)‖ ≤ 1 / ρ := norm_Bop_real_le ρ 0 hω
+  have hdelta : deltaG (ω : ℂ) Y E₀ k₁ d' = Id * Gof ρ (ω : ℂ) Y E₀ +
+      cOf ρ E₀ * Bop ρ 0 (ω : ℂ) (Id * Wof ρ Y E₀ + cOf ρ E₀ * k₁) := by
+    unfold deltaG Gof Wof
+    rw [← hId]; ring_nf
+  have hdG : ‖deltaG (ω : ℂ) Y E₀ k₁ d'‖ ≤
+      (cn ^ 2 / ρ + d0 * (cn * Wn + ρ * Gn) / (2 * ((m : ℝ) + 2))) * ‖k₁‖ := by
+    rw [hdelta]
+    have hcn : 0 ≤ cn := (norm_nonneg _).trans hc
+    have hWn : 0 ≤ Wn := (norm_nonneg _).trans hW
+    have hGn : 0 ≤ Gn := (norm_nonneg _).trans hG
+    have e1 : ‖Id * Gof ρ (ω : ℂ) Y E₀‖ ≤ ρ * d0 / (2 * ((m : ℝ) + 2)) * ‖k₁‖ * Gn :=
+      (norm_mul_le _ _).trans (mul_le_mul hIdn hG (norm_nonneg _) (by positivity))
+    have e2 : ‖Bop ρ 0 (ω : ℂ) (Id * Wof ρ Y E₀ + cOf ρ E₀ * k₁)‖ ≤
+        1 / ρ * (ρ * d0 / (2 * ((m : ℝ) + 2)) * ‖k₁‖ * Wn + cn * ‖k₁‖) := by
+      refine ((Bop ρ 0 (ω : ℂ)).le_opNorm _).trans (mul_le_mul hBn ?_ (norm_nonneg _) (by positivity))
+      refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+      · exact (norm_mul_le _ _).trans (mul_le_mul hIdn hW (norm_nonneg _) (by positivity))
+      · exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right hc (norm_nonneg _))
+    calc ‖Id * Gof ρ (ω : ℂ) Y E₀ + cOf ρ E₀ * Bop ρ 0 (ω : ℂ) (Id * Wof ρ Y E₀ + cOf ρ E₀ * k₁)‖
+        ≤ ‖Id * Gof ρ (ω : ℂ) Y E₀‖ + ‖cOf ρ E₀ * Bop ρ 0 (ω : ℂ) (Id * Wof ρ Y E₀ + cOf ρ E₀ * k₁)‖ := norm_add_le _ _
+      _ ≤ ρ * d0 / (2 * ((m : ℝ) + 2)) * ‖k₁‖ * Gn + cn * (1 / ρ * (ρ * d0 / (2 * ((m : ℝ) + 2)) * ‖k₁‖ * Wn + cn * ‖k₁‖)) :=
+          add_le_add e1 ((norm_mul_le _ _).trans (mul_le_mul hc e2 (norm_nonneg _) hcn))
+      _ = (cn ^ 2 / ρ + d0 * (cn * Wn + ρ * Gn) / (2 * ((m : ℝ) + 2))) * ‖k₁‖ := by field_simp; ring
+  calc ‖Aop ρ 0 e (ω : ℂ) (deltaG (ω : ℂ) Y E₀ k₁ d')‖ ≤ (1 / (2 * (m : ℝ) + 1) + e) * ‖deltaG (ω : ℂ) Y E₀ k₁ d'‖ := hAv
+    _ ≤ (1 / (2 * (m : ℝ) + 1) + e) * ((cn ^ 2 / ρ + d0 * (cn * Wn + ρ * Gn) / (2 * ((m : ℝ) + 2))) * ‖k₁‖) :=
+        mul_le_mul_of_nonneg_left hdG (by positivity)
+    _ = _ := by ring
+
+end Core
+
 end DSS.NKHigh
