@@ -20,8 +20,9 @@ which since #366 take the outer radius as an option (`--kappa1=`, `--zb=`; §3.6
   (θ₀ at most 2.3×10⁻³). The run at 73.89 reproduces the stored record, Lipschitz file and Lemma J file bit for bit
   apart from the radius fields and times; the run without the option does too. Lemma D′ for Lemma LC and Lemma J is
   written (§3.6). The status is *certified* (computer-assisted; trusted code `b8m_lc.py`, `b8m_lcj.py`, the lemma of
-  §3.6). It was reviewed in [P2_review.md](P2_review.md) at 73.89 only and is **not reviewed** below 73.89 or for the
-  option. The probe's numbers at 14 and 16 (§3.3) were not rerun with the option and stay *numerical evidence*.
+  §3.6). It was reviewed in [P2_review.md](P2_review.md) at 73.89, and below 73.89 and for the option in
+  [HJ_review.md](HJ_review.md). The probe's numbers at 14 and 16 (§3.3) were not rerun with the option and stay
+  *numerical evidence*.
 - **The route stops at u* near 0.01, not at n₀.** At ln n₀ = 45 full-mode Lemma LC closes at ρ_max = Z_B =
   0.0085, 0.0090 and 0.0095 and fails on "c lower bound" at 0.0101 and above (§3.3). The levers of P7_scope.md 4.4
   (u* = 0.04) need a route that does not use the F band of B8: Route 1.
