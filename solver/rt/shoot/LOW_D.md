@@ -1,7 +1,7 @@
 # A solution followed toward D = 3 with `rtshoot`
 
 How to take one of the echoing solutions from its center-series states to low D (#1326). It carries solution 3 from D
-9.4 to 3.0065. It does not yet carry solution 4 from D 9.5. The numbers are numerical evidence. "Points" are the points
+9.4 to 3.005. It does not yet carry solution 4 from D 9.5. The numbers are numerical evidence. "Points" are the points
 in time, M.
 
 **What decides.** The equations fix the period only through the solution being smooth at the light cone. A solution that
@@ -129,7 +129,7 @@ The steps in D that worked for solution 3:
 | 4 to 3.35 | 96 | 0.05 | 74 to 90 with the present program |
 | 3.3 to 3.14 | 128 | 0.04 to 0.02 | 167 to 192 |
 | 3.12 to 3.067 | 192, checked against 128 | 0.02, 0.013 | 434 to 465 |
-| 3.05 to 3.0065 | 192 | 0.017 to 0.0015 | 487 to 1676 |
+| 3.05 to 3.005 | 192 | 0.017 to 0.0015 | 487 to 1676 |
 
 At D 4.4 a step of 0.15 was refused, since the guess was 5e-4 off; 0.05 solved. On the move to more points take half a
 step first: at D 3.3 the first solve on 128 points was refused, D 3.3245 and then D 3.3 solved. At D 3.037 the first
@@ -167,13 +167,36 @@ last three are read by hand.
 - A second setting starts from the solved state, which is almost a root of the new system already: at D 3.067 |F| was
   5.8e-14. So it tests the nodes and orders, not the root. For the root, move the start with `--kick`: at D 3.067 on 128
   points, Δ moved by 3.2e-7 came back to 14.9775250049, 1.6e-9 from the value on 192 points.
+- The start does not decide Δ. A solve from the solved state itself, or from a state of the series, says nothing here.
+  For solution 3 three things show it below D 8, where the walk leaves the series:
+
+  - Kicks at D 7.9 on 48 points came back: moved by 2.0e-7, to 2.6e-11 of the value on 64 points. At D 8.5 and 9.1 they
+    did not: moved by 7.5e-7 and 7.8e-7, Δ stayed 9.4e-7 and 7.8e-7 off. There the period is the series'.
+  - Every start of the walk was off itself, by extrapolation, and in both directions ("start off by" in the table's
+    print):
+
+    | D | start off by | then off the polynomial by |
+    |---|---|---|
+    | 7 | +3.4e-6 | 2.7e-8 |
+    | 6.4 | +2.0e-5 | 2.9e-8 |
+    | 5 | -4.0e-4 | 3.7e-6 |
+    | 4.55 | +4.9e-4 | 1.6e-7 |
+    | 3.5 | -4.9e-5 | 1.8e-8 |
+    | 3.05 | +4.8e-5 | 7.1e-8 |
+    | 3.0145 | +2.6e-4 | 8.7e-7 |
+    | 3.0065 | -1.2e-4 | 6.2e-6 |
+
+    A period kept from the start would be off the polynomial by the size of the second column.
+  - Kicks of 1e-5 in Δ at D 3.0065 on 192 points came back: from +1e-5 to +2.1e-12, from -1e-5 to +1.9e-12 of the walk's
+    value. D 7 on 64 points is checked along its weakest direction only: moved by 1e-4 both ways along it, 4.8e-8 in Δ,
+    it came back to 1.2e-10. With Δ off by 1e-5 it does not solve.
 - One RT point of the walk, not a seed, meets a series point at the same D to 1e-7, before the walk goes below the
   series.
 - The constraint falls by 100 or more on the next number of points (solution 3, D 7.3: 2.4e-10 on 48 points, 2.3e-13 on
   64). A false root keeps it: the one known for solution 2, at D 3.43, has 0.23.
 
-By these rules 61 of solution 3's points count, D 9.1 to 3.01 (`hp/data/points_rt_third.csv`). D 3.008 and
-3.0065 are preliminary: they have no second setting beyond them yet.
+By these rules 64 of solution 3's points count, D 9.1 to 3.005 (`hp/data/points_rt_third.csv`). Every second point below
+D 3.05 has its own second setting, and D 3.005 agrees with its own to 1.6e-12.
 
 ## 6. What failed
 
@@ -187,6 +210,9 @@ By these rules 61 of solution 3's points count, D 9.1 to 3.01 (`hp/data/points_r
   each line of ξ, which folded the high harmonics of ω₃⁺ onto the low ones, by up to 5.5e-4 at D 9. `rt_shoot_map.py`
   now takes eight times as many and refuses a line that moves when they are doubled. From a clean start at D 9, 64
   points fix Δ only to about 1e-6: moved by 1.8e-6, it came back half way.
+- A kick at D 11 on 48 points: Δ moved by 2.5e-6 and was still 2.0e-6 off after the stage 1e-26. So the solved states of
+  solution 4 at D 9 to 16 check the state at a given Δ. They do not check Δ, which they take from the series' start. The
+  logs are in `dh370/x7/` of raw I1326-lowd-mm5, with the start states.
 - What leaves Δ open there is one direction. Its singular value is 1.5e-25 on 64 points, a factor 8e5 below the ninth
   smallest; solution 3's lies 1400 to 2800 below at D 8.5 to 7. The difference of the two solved states at D 9, 9.2e-7
   apart in Δ, stands in for the singular vector here:
