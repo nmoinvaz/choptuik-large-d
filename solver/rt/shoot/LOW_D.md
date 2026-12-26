@@ -78,8 +78,13 @@ points the stage 1e-22 without `--accept` (it drifts off). Plain Newton is refus
 exit 0, 6.6e-6 above the series points' polynomial, and its own error said 2e-6. At D 10, where the series has
 4.588931518657, it gave 4.588970652 on 48 points and 4.588972300 on 64 points with one stage more (1e-25), both with
 exit
-1. The printed smallest singular value was 1.5e-22 to 2e-20 there, against 5e-19 to 1e-14 for solution 3 at D 8.8 to
-   7.6.
+1.
+
+**The test before a walk.** A seed keeps its source's values in the directions that the solve cannot resolve, so its
+agreement with the series proves nothing. Solve one seed again with `--kick=1e-5` added to `rtshoot newton`. It moves
+the start along the weakest directions, in the combination that moves Δ most, and prints how far. Δ must come back to
+1e-7. If it does not, the walk will not hold from that D: take lower seeds. The printed "sigma" does not decide this,
+since it is a rough estimate.
 
 ## 5. When a point counts
 

@@ -26,7 +26,8 @@
 //!
 //! newton --noise=e[,...]: the constraint joined to the equations in the weak directions (`strong::joint_in`), for a start whose weak directions
 //! are not known. Stage by stage the residual counts as exact to e, e falling; the constraint counts to --tau_c. --accept=a keeps the last stage
-//! that converged with Delta's error below a when a finer one does not. Control: --mutate=joint
+//! that converged with Delta's error below a when a finer one does not. --kick=e moves the start by e along the weakest directions, a test of
+//! whether the solve finds its way back. Control: --mutate=joint
 //! newton --cut=s[,...]: the solve without the directions of singular values below s, for large D (`strong`, whose options
 //! are there), whose SOLVED line says how many it left out, up to which value, and what they could move Delta by to first
 //! order; --harm=h solves for the harmonics of t up to h only (`galerkin`).
@@ -1654,7 +1655,7 @@ fn run() -> Result<bool, String> {
         "step", "min_step", "max_step", "var", "order", "theta", "err", "jump", "constraint", "constraint_ratio", "top", "Ms",
         "tail", "kmax", "ks_max", "steps", "ends_in", "keep", "fix", "near", "slope", "det", "vars", "root",
         "rates", "tol", "scan", "box", "trend", "beyn", "out", "vectors", "refine", "poly", "poly_bar", "span", "lu", "coarse",
-        "harm", "cut", "weak", "sweeps", "last", "chord", "inner", "leap", "pass", "perturb", "stage", "dirs", "noise", "accept", "tau_c", "prior", "floor", "rate", "by", "taper", "scaled", "cone",
+        "harm", "cut", "weak", "sweeps", "last", "chord", "inner", "leap", "pass", "perturb", "stage", "dirs", "noise", "accept", "kick", "tau_c", "prior", "floor", "rate", "by", "taper", "scaled", "cone",
     ];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
         return Err(format!("unknown option --{k}"));

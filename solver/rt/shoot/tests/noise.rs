@@ -50,3 +50,17 @@ fn a_wrong_constraint_is_noticed() {
     let (_, delta, text) = solve("wrong", &["--noise=1", "--tau_c=1e-7", "--tol=1e-8", "--mutate=joint"]);
     assert!(!((delta - DELTA).abs() < 1e-9), "{text}");
 }
+
+/// At D = 4 no direction is below 1e-14, so --kick moves the start along the weakest one
+#[test]
+fn a_kicked_start_comes_back() {
+    let (ok, delta, text) = solve("kick", &["--noise=1e-12,1e-16,1e-22", "--tau_c=1e-7", "--tol=1e-8", "--kick=1e-5"]);
+    assert!(ok && text.contains("moved by 1e-5 along 1 directions") && (delta - DELTA).abs() < 1e-12, "{text}");
+}
+
+/// With neither the equations nor the constraint in the weak directions, the moved start stays
+#[test]
+fn an_unresolved_kick_stays() {
+    let (_, delta, text) = solve("stays", &["--noise=1", "--tau_c=1e9", "--tol=1e-8", "--kick=1e-3"]);
+    assert!(!((delta - DELTA).abs() < 1e-9), "{text}");
+}

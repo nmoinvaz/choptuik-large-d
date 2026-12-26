@@ -376,6 +376,8 @@ pub const MUT_JOINT: u8 = 6;
 /// directions leaves d^2 in the strong rows, far above what the weak rows can take. A new Jacobian is formed when the steps
 /// shrink by less than --rate (0.3), at most --iter times. The SOLVED line gives the error of Delta by the three groups' errors, and
 /// what Delta would be with the equations' rows or the constraint's alone.
+/// --kick=e moves the start by e along the directions of singular values below 1e-14, in the combination that moves Delta most, and the prior's
+/// origin with it: a solve that resolves them brings Delta back, and one that keeps its start's values there does not.
 pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<Solved, String> {
     let sh = layout::<B>(s, o)?;
     let num = |k: &str, d: f64| o.kw.get(k).map_or(Ok(d), |v| v.parse::<f64>().map_err(|e| format!("--{k}: {e}")));
@@ -383,6 +385,7 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let noises = o.kw["noise"].split(',').map(|v| v.parse::<f64>().map_err(|e| format!("--noise: {e}"))).collect::<Result<Vec<_>, _>>()?;
     let (tau_c, prior, floor) = (num("tau_c", 1e-7)?, num("prior", 1e-5)?, num("floor", 1e-9)?);
     let (rate, tol, pass) = (num("rate", 0.3)?, num("tol", 1e-12)?, num("pass", 1e-8)?);
+    let (kick, small) = (num("kick", 0.0)?, if np > 2 { 1e-45 } else { 1e-27 });
     let g = Galerkin::<P, B>::new(&sh, top(o, s.m)?)?;
     let n = g.len();
     let read = |y: &[Vec<f64>]| (0..n).map(|i| P::new(&y.iter().map(|p| p[i]).collect::<Vec<_>>())).collect::<Vec<_>>();
@@ -394,7 +397,7 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
         let c: Vec<f64> = constraints(&sh, &state(x)).iter().map(|v| v.hi).collect();
         if o.mutate == MUT_JOINT { c.iter().enumerate().map(|(i, v)| if i % m < m / 2 { *v } else { -v + 1e-3 }).collect() } else { c }
     };
-    let start = read(&g.coefficients(&s.parts(np)));
+    let mut start = read(&g.coefficients(&s.parts(np)));
     let mut x = start.clone();
     let mut seed = 1u64;
     let mut v: Vecs<P> = (0..w)
@@ -441,6 +444,16 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             })
             .collect();
         println!("  jacobian {it}: {count} weak of sigma {:.1e} up, next {:.1e}; Delta {}; {:.0} s, the factors at {t1:.0} s", sv[0], sv[count], show(delta(&state(&x))), t.elapsed().as_secs_f64());
+        if it == 0 && kick != 0.0 {
+            // the prior is the distance from the moved start, so nothing remembers the state before
+            let low = sg.iter().filter(|&&s| s < 1e-14).count().max(1);
+            let size = sides[..low].iter().map(|s| s.1 * s.1).sum::<f64>().sqrt();
+            for (q, s) in vs.iter().zip(&sides[..low]) {
+                add::<P>(&mut x, of::<P>(kick * s.1 / size), q);
+            }
+            start.clone_from(&x);
+            println!("  moved by {kick:.0e} along {low} directions of sigma up to {:.1e}: Delta {:+.1e}", sg[low - 1], kick * size);
+        }
         let mut past = f64::INFINITY;
         loop {
             // the strong directions
@@ -471,7 +484,7 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
                 held.clone_from(&dz);
                 add::<P>(&mut x, P::ONE, &dz);
                 (f, last) = (residual(&x)?, size);
-                if size < 1e-27 {
+                if size < small {
                     break;
                 }
             }
