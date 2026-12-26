@@ -39,15 +39,15 @@ def patched_dphi():
 dPhi_c = patched_dphi()
 
 
-def shifted(cen, a, b, kdeg):
-    """coefficients in t of the centre cut at kdeg: Y (kdeg + 1, rows, odd window) complex float, omega (kdeg + 1)"""
+def shifted(cen, a, b, kdeg, name="Y"):
+    """coefficients in t of the centre cut at kdeg: the field (kdeg + 1, rows, harmonics) complex float, omega (kdeg + 1)"""
     wide = cen["bmax"] - cen["amin"]
     n = len(cen["w"])
     s0 = (a + b - 2 * cen["amin"]) / wide - 1; sig = (b - a) / wide
     T = [[Fraction(math.comb(k, j)) * s0 ** (k - j) * sig ** j if k >= j else Fraction(0) for k in range(n)] for j in range(kdeg + 1)]
     Tf = np.array([[float(x) for x in row] for row in T])
     sc = 2.0 ** -cen["S"]
-    re, im = (np.array(x.astype(float)) * sc for x in cen["Y"])
+    re, im = (np.array(x.astype(float)) * sc for x in cen[name])
     Y = np.einsum("jk,kpm->jpm", Tf, re + 1j * im)
     w = [float(sum(Fraction(cen["w"][k]) * T[j][k] for k in range(n)) / (1 << cen["S"])) for j in range(kdeg + 1)]
     return Y, w
@@ -156,6 +156,18 @@ def disc(args):
         e = m + h * t
         Yt = sum(Yc[j] * t ** j for j in range(Yc.shape[0]))
         wt = sum(wk[j] * t ** j for j in range(len(wk)))
+        if args.fields:
+            Yr = np.zeros((J + 6, win.no), complex); d = (win.no - Yt.shape[1]) // 2
+            Yr[:, d:d + Yt.shape[1]] = Yt[:J + 6]
+            fx = fields_c(Yr, wt, e, J + 4, win)
+            errs = []
+            for nm, lim in (("E", J + 1), ("c", J + 2), ("Z", J + 1)):
+                ar = sum(shifted(cen, a, b, rec["KDEG"], nm)[0][j] * t ** j for j in range(rec["KDEG"] + 1))
+                C = np.zeros_like(fx[nm][:lim + 1]); wd = ar.shape[1]; dd = (C.shape[1] - wd) // 2
+                nr = min(lim + 1, ar.shape[0]); C[:nr, dd:dd + wd] = ar[:nr]
+                errs.append(float(np.abs(fx[nm][:lim + 1] - C).sum()))
+            say(f"    fields: |E - Ebar| {errs[0]:.2e} (record's eps on the disc {rec['disc']['eps']:.2e}), |c - cbar| {errs[1]:.2e}, |Z - Zbar| {errs[2]:.2e}")
+            ok &= errs[0] <= rec["disc"]["eps"]
         res = columns_norms(Yt, wt, e, rec, win, args.P if args.P else J + 4, M)
         top = max(res, key=lambda x: x[2] / (Mw if x[0] == "omega" else Mh))
         ratio = max(x[2] / (Mw if x[0] == "omega" else Mh) for x in res)
@@ -206,6 +218,7 @@ def main():
     ap.add_argument("--centre", required=True); ap.add_argument("--record", required=True)
     ap.add_argument("--K", type=int, default=151); ap.add_argument("--P", type=int, default=0)
     ap.add_argument("--theta", default="0,45,90,135,180"); ap.add_argument("--radii", default="1,10,r")
+    ap.add_argument("--fields", action="store_true", help="disc: also |E - Ebar| (p <= J + 1) against the record's eps of Lemma 1 on the disc")
     ap.add_argument("--mutate", choices=["bound"])
     ap.add_argument("--left", action="store_true", help="disc: one real point left of the interval, next to a pole of Lemma 10's multiplier")
     args = ap.parse_args()
