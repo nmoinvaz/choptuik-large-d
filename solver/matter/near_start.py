@@ -43,7 +43,8 @@ Distance: rms of (p, m) - (p, m exact) over x_j <= min(1, 0.99 x_end(tau_k)), di
 The solution's two symmetry directions (a shift of T*, a change of scale) are spanned by d/dtau and x d/dx of the exact
 fields; the growth of a perturbation is that of the difference from the unperturbed run with their least-squares part
 taken out. Rate: lambda = ln(|P d(k+8)| / |P d(k)|) / (Delta/2), both over the region of k+8; gamma = 1/lambda.
-Period: from the first three zeros of Pt(0), half a period apart: Delta = 2 ln((z2 - z1)/(z3 - z2)).
+Period: from the first three zeros of Pt(0), half a period apart: Delta = 2 ln((z2 - z1)/(z3 - z2)), read only from a
+run that reached its end.
 """
 import csv
 import json
@@ -641,10 +642,10 @@ def inside_difference(np, A, B, k):
 
 COLS = ["row", "cells", "edge", "ray_k", "speed", "margin", "ghosts", "order", "outside", "eps", "k", "status", "t_end",
         "steps",
-        "wall_s", "max_da", "max_dc", "zeros", "Delta", "Delta_err", "dist_0", "dist_4", "dist_8", "dist_12", "dist_16",
-        "x_ray_16", "cells_16", "diff_all", "diff_cone", "diff_a", "factor_0_16", "rate_a", "rate_b", "gamma_a",
+        "wall_s", "max_da", "max_dc", "zeros", "Delta", "Delta_err", "dist_0", "dist_1", "dist_4", "dist_8", "dist_12", "dist_16",
+        "err_max_6", "x_ray_16", "cells_16", "diff_all", "diff_cone", "diff_a", "factor_0_16", "rate_a", "rate_b", "gamma_a",
         "gamma_b", "gamma_err_a", "gamma_err_b", "growth_echo_a"]
-DIST = ((0, "dist_0"), (4, "dist_4"), (8, "dist_8"), (12, "dist_12"), (16, "dist_16"))
+DIST = ((0, "dist_0"), (1, "dist_1"), (4, "dist_4"), (8, "dist_8"), (12, "dist_12"), (16, "dist_16"))
 
 
 def table():
@@ -674,6 +675,8 @@ def table():
         meta = run["meta"]
         r = row(name, meta)
         n, D = period(np, run)
+        if meta["status"]:
+            D = None  # a run that blew up crosses zero in its noise
         r.update(edge=f"{meta.get('edge', 0.0):.6f}", ray_k=meta.get("ray_k", 0) or "", margin=meta.get("margin", ""),
                  speed=f"{meta.get('speed', 1.0):.6f}" if meta.get("edge", 0) else "", order=meta.get("order", ""),
                  ghosts=meta.get("ghosts", 0), outside=meta.get("outside", 1), eps=meta["eps"], status=meta["status"],
@@ -684,6 +687,9 @@ def table():
             v = distance(run, k)
             if math.isfinite(v):
                 r[col] = f"{v:.4e}"
+        d6 = np.abs(fields(np, run["samples"][6]) - run["exact"][6, 0, :2])
+        if np.isfinite(d6).any():
+            r["err_max_6"] = f"{np.nanmax(d6):.4e}"
         if meta.get("ray_k"):
             x16 = meta["ray_x"][16]
             r.update(x_ray_16=f"{x16:.5f}", cells_16=int(x16 * math.exp(-meta["delta"]) * meta["cells"]))
@@ -804,12 +810,10 @@ def check():
         if len(slow) < 2:
             bad("slow end: fewer than two grids")
         for g in slow:
-            worst = 0.0
-            for c in ("dist_4", "dist_8"):
-                v, w = rows[f"slow_{g}"][c], rows[f"in_{g}"][c]
-                worst = max(worst, float(v) / float(w) if v else math.inf)
-            print(f"slow_{g}: an end at {rows[f'slow_{g}']['speed']} c, distance over the control's at Delta/4, /2: "
-                  f"{worst:.3g} (bar above {SLOW_MIN:g}; inf: the run ended first)")
+            r, q = rows[f"slow_{g}"], rows[f"in_{g}"]
+            worst = float(r["err_max_6"] or "inf") / float(q["err_max_6"])
+            print(f"slow_{g}: an end at {r['speed']} c ran to t {r['t_end']} (the control {q['t_end']}); its largest error "
+                  f"at tau0 + 3/8 Delta is {r['err_max_6']}, {worst:.3g} times the control's (bar above {SLOW_MIN:g})")
             if not worst > SLOW_MIN:
                 bad(f"slow_{g}: the slow end shows no junk")
     if MUTATE != "edge":
@@ -820,7 +824,8 @@ def check():
         if start != "scale":
             for g in grids:
                 r = rows[f"{start}_{g}"]
-                print(f"{start}_{g}: start distance {float(r['dist_0'] or 'nan'):.3e} (bar {TOL0:.0e}), Delta "
+                print(f"{start}_{g}: start distance {float(r['dist_0'] or 'nan'):.3e} (bar {TOL0:.0e}), at Delta/16 "
+                      f"{r['dist_1'] or 'none'}, ran to t {r['t_end']}, Delta "
                       f"{r['Delta'] or 'none'} (bar {DELTA_REF} +- 1%), status {r['status']}")
                 if not float(r["dist_0"] or "nan") <= TOL0:
                     bad(f"{start}_{g}: the start is not the solution")
@@ -829,7 +834,8 @@ def check():
             for g in grids[1:]:
                 o = rows.get(f"order-{start}_{g}", {})
                 orders = [o.get(c, "") for c in ("dist_4", "dist_8", "dist_12", "dist_16")]
-                print(f"order of convergence to {g} cells at Delta/4, /2, 3/4, 1: {', '.join(v or 'none' for v in orders)}")
+                print(f"order of convergence to {g} cells at Delta/16: {o.get('dist_1') or 'none'}; at Delta/4, /2, 3/4, 1: "
+                      f"{', '.join(v or 'none' for v in orders)}")
                 if not all(v and float(v) >= ORDER_MIN for v in orders):
                     bad(f"order-{start}_{g}: does not converge")
         factors = {}
