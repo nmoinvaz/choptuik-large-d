@@ -88,11 +88,11 @@ svg.text(xm(m[0]) + 10, ym(2.7259) + 4, "steepest at Δ = 2.73", 10.5, INK)
 
 # Figure 3
 svg = G.Svg(742, surface="#ffffff"); Hh = 205
-xm, ym = G.axes(svg, 50, 14, 290, Hh, span, (1, 16), "D − 3", "echo period Δ", xfmt=p10, yfmt=lambda v: f"{v:g}")
+xm, ym = G.axes(svg, 50, 14, 290, Hh, span, (0.9, 16), "D − 3", "echo period Δ", xfmt=p10, yfmt=lambda v: f"{v:g}")
 for s in reversed([s for s in NAMES if len(sol[s]) > 1]): line(svg, [(xm(d - 3), ym(v)) for d, v in sol[s]], COL[s])
 pk = max(sol["2"], key=lambda t: t[1]); svg.text(xm(0.05), ym(pk[1]) - 6, f"{VAL['Deltapeak']} at D = {VAL['Dpeak']}", 10.5, INK, anchor="end"); svg.text(xm(0.006), ym(13.1), "third", 11, COL["3"], anchor="end"); svg.text(xm(1e-3), ym(6.2), "second", 11, COL["2"], anchor="end"); svg.text(xm(1e-3), ym(2.3), "first", 11, COL["1"], anchor="end")
 A, B = 418, 270
-xm, ym = G.axes(svg, A, 14, B, Hh, (-0.003, 0.03), (0.9, 2.4), "1/(D − 2)", "echo period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+xm, ym = G.axes(svg, A, 14, B, Hh, (-0.005, 0.03), (0.9, 2.4), "1/(D − 2)", "echo period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
 assert max(v for s in NAMES for d, v in sol[s] if 1 / (d - 2) <= 0.03) < 2.4, "the right panel ends below a point"
 for s in reversed(NAMES):
     if s in inf: dot(svg, xm(0), ym(inf[s]), COL[s])
@@ -102,6 +102,6 @@ for s in reversed(NAMES):
         line(svg, [(xm(u), ym(v)) for u, v in p], COL[s], 1.4, ' stroke-dasharray="4 3"')
     elif len(p) > 1: line(svg, [(xm(u), ym(v)) for u, v in p], COL[s])
     else: dot(svg, xm(p[0][0]), ym(p[0][1]), COL[s], 3.2); svg.text(xm(p[0][0]) + 7, ym(p[0][1]) + 12, s, 11, COL[s])
-for s, y in ((s, ym(inf[s])) for s in inf): svg.text(xm(0) + (6 if s in ("8", "10") else -6), y + 4, s, 11, COL[s], anchor="start" if s in ("8", "10") else "end")
+for s, y in ((s, ym(inf[s])) for s in inf): svg.text(xm(0) - (20 if s in ("6", "8", "10") else 6), y + 4, s, 11, COL[s], anchor="end")
 (out / "solutions.svg").write_text(svg.finish(14 + Hh + 42), encoding="utf-8")
 print({s: len(v) for s, v in sol.items()}, "points;", len(g), "dimensions with gamma;", "highest", top, "lowest", low, "second highest", pk)
