@@ -8,9 +8,9 @@
     six_nodes.py low OUT CSV D... --from=D,D,D [--M=41,49] [--J=170] [--a=0.05] [--da=0.002] [--mstep=D,D]    below the lowest node, one D after another
     six_nodes.py mstep OUT CSV D...                                   the step in M of low rows that have none
     six_nodes.py lowcheck CSV [--mutate=point]                                                        each low point against the three before it
-low starts each D from the three states nearest in x (quadratic in x), first those in OUT/states of the three D of --from.  A row
-of kind low is solved at (M1, J) and (M1, J + 40) at a and at a second a: a + da, or a - da where the start at a + da has a coefficient of the powers
-below J/3 above 10 times the largest at a (the series grows there and the solve diverges).  The a with the smaller J step is kept (and is the a of the next D), J goes up by
+low starts each D from OUT/start/low_D<D>.txt where there is one (a solve made by hand at a D between), else from the quadratic in x through the three
+states nearest in x, each with its coefficients as they are at its own a, first those in OUT/states of the three D of --from.  A row of kind low is
+solved at (M1, J) and (M1, J + 40) at a + da and then at a, where a is --a or the a of the D before.  The a with the smaller J step is kept, J goes up by
 40 while that step is above 1e-9 (the other a then at that J too), and the D of --mstep are solved at M2 as well.  The other a, its J step and the
 difference of the two Delta at that J
 go to low_six_a.csv beside CSV (--da=0: one a, no second file).  An M step above 1e-7 at M 41 moves the next D to M 49 and 57.  low stops, exit 1, where
@@ -36,6 +36,8 @@ import re
 import sys
 import time
 from decimal import Decimal
+
+import numpy as np
 
 import six_solve as S
 from six_walk import guess
@@ -135,6 +137,22 @@ def six_miss(rows, D, Delta):
     return float(Delta) - sum(up[i][1] * math.prod((x - X[j]) / (X[i] - X[j]) for j in range(6) if j != i) for i in range(6))
 
 
+def predict(out, known, D, M, J, a):
+    """the start of D at a: OUT/start/low_D<D>.txt where there is one, else the quadratic in x through the three states nearest in x, the
+    coefficients of each taken as they are, at its own a (re-expanding a state to a larger a blows up its high powers)"""
+    given = f"{out}/start/low_D{D}.txt"
+    if os.path.exists(given): return S.load(given, M, J, a)
+    x = S.x_of(D)
+    near = sorted(known, key=lambda k: abs(k[0] - x))[:3]
+    states = []
+    for _, p in near:
+        _, _, _, w, Y, Z = S.L.read(p)
+        states.append((w, S.L.fit(Y, M, J), S.L.fit(Z, M, J)))
+    X = [k[0] for k in near]
+    c = [np.prod([(x - X[j]) / (X[i] - X[j]) for j in range(len(X)) if j != i]) for i in range(len(X))]
+    return tuple(sum(ci * s[n] for ci, s in zip(c, states)) for n in range(3))
+
+
 def trial(out, D, M, J, a, start):
     """the solves at J and J + 40 from the start (w, Y, Z); those that converged"""
     recs = []
@@ -165,8 +183,9 @@ def low(out, path, Ds, first, Ms, J0, a, da, mstep):
     for D in Ds:
         if D in done: continue
         x, t0 = S.x_of(D), time.time()
-        g = guess(sorted(known, key=lambda k: abs(k[0] - x))[:3], x, Ms[0], J0, a)
-        tries = [trial(out, D, Ms[0], J0, a, g)]
+        new = round(a + da, 6)
+        g = predict(out, known, D, Ms[0], J0, new)
+        tries = [trial(out, D, Ms[0], J0, new, g)]
         if not tries[0]: return 1
         rec = tries[0][0]
         miss = float(max(abs(rec["omega"] - g[0]) / rec["omega"], abs(rec["A"] - abs(g[1][0, 0])) / rec["A"]))
@@ -174,16 +193,7 @@ def low(out, path, Ds, first, Ms, J0, a, da, mstep):
         if miss > 0.004:
             for r in tries[0]: os.replace(r["path"], r["path"] + ".rejected")
             return 1
-        if da:
-            last = tries[0][-1]["path"]
-            b = round(a + da, 6)
-            start = S.load(last, Ms[0], J0, b)
-            growth = abs(start[1][:J0 // 3]).max() / abs(S.load(last, Ms[0], J0, a)[1][:J0 // 3]).max()
-            if growth > 10:
-                print(f"D {D}: at a {b:g} the low powers are {growth:.0e} times those at a {a:g}, so a {round(a - da, 6):g} instead", flush=True)
-                b = round(a - da, 6)
-                start = S.load(last, Ms[0], J0, b)
-            tries.append(trial(out, D, Ms[0], J0, b, start))
+        if da: tries.append(trial(out, D, Ms[0], J0, a, S.load(tries[0][-1]["path"], Ms[0], J0, a)))
         full = [t for t in tries if len(t) == 2]
         if not full: return 1
         best = list(min(full, key=lambda t: abs(change(t[1], t[0]))))
