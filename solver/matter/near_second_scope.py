@@ -5,6 +5,10 @@
     python3 solver/matter/near_second_scope.py --map           also check the map from the echoing state's fields to the
                                                                evolution's variables symbolically (sympy; run it under a
                                                                memory cap)
+    python3 solver/matter/near_second_scope.py --split         where solution 2's growing pair becomes two real rates, and its
+                                                               rates at D_CTRL, from every stored D (numpy); exit 1 when
+                                                               the pair's squared frequency does not rise with D
+    python3 solver/matter/near_second_scope.py --split --mutate=order   the upper rates of D 8 and 12 taken as a pair; exit 1
     python3 solver/matter/near_second_scope.py --time          run ell_collapse.py once on two stored amplitudes (numba)
     python3 solver/matter/near_second_scope.py --time-dd       time ell_collapse_dd.py's evolve at three grids (numba)
     python3 solver/matter/near_second_scope.py --mutate=gamma  gamma of solution 1 times 1.01; the verdict number moves, exit 1
@@ -37,6 +41,7 @@ FILES = dict(
     modes=P("solver", "inner_conv", "data", "modes_by_solution.csv"),
     low_modes=P("hp", "data", "second_solution_low_modes.csv"),
     rates=P("hp", "data", "second_solution_rates.csv"),
+    rt_modes=P("solver", "rt", "data", "rt_modes.csv"),
     limit=P("hp", "data", "second_solution_limit.csv"),
     bisect=P("solver", "matter", "data", "bisect_n2_l1_dx0.0006.jsonl"),
 )
@@ -121,6 +126,39 @@ def sol2_modes():
     real = [r for r in inf if abs(float(r["re"]) - 2) < 1e-6]
     out["inf"] = (float(real[0]["re"]), float(pair[0]["re"]), float(pair[0]["im"]), "spectrum, M 45")
     return out
+
+
+def split():
+    """the pair m +- i w of solution 2: m and w^2 are smooth in D, w^2 < 0 where the pair is two real rates m +- sqrt(-w^2)"""
+    import numpy as np
+    pts = {(1e300 if d == "inf" else float(d)): (v[0], v[1], v[2] ** 2) for d, v in sol2_modes().items()}
+    for d in ("8", "12"):
+        rt = [r for r in rows("rt_modes") if r["solution"] == "2" and r["D"] == d and r["kind"] == "physical"]
+        v = sorted(float(r["lambda"]) for r in rt if r["M"] == max((q["M"] for q in rt), key=int))
+        print(f"D {d}: real rates " + ", ".join(f"{x:.4f}" for x in v) + " (rt_modes.csv)")
+        pts[float(d)] = (v[0], (v[1] + v[2]) / 2, (1 if MUTATE == "order" else -1) * ((v[2] - v[1]) / 2) ** 2)
+    ds = sorted(pts)
+    if any(pts[a][2] >= pts[b][2] for a, b in zip(ds, ds[1:])):
+        fail("the pair's squared frequency does not rise with D: the rates are paired wrongly")
+    x, t, at, fast = np.array([1 / (d - 2) for d in ds]), 1 / (float(D_CTRL) - 2), [], []
+    delta = lagrange_delta(float(D_CTRL))
+    for deg in range(2, 6):
+        low, m, w2 = (float(np.polyval(np.polyfit(x, [pts[d][k] for d in ds], deg), t)) for k in range(3))
+        c = np.polyfit(x, [pts[d][2] for d in ds], deg)
+        at += [2 + 1 / z.real for z in np.roots(c) if abs(z.imag) < 1e-9 and 1 / 48 < z.real < 1 / 10]
+        fast.append(m + math.sqrt(max(-w2, 0)))
+        kind = f"{m - math.sqrt(-w2):.3f}, {m + math.sqrt(-w2):.3f}" if w2 < 0 else f"{m:.3f} +- {math.sqrt(w2):.3f}i"
+        print(f"degree {deg} in 1/(D - 2): at D {D_CTRL} the pair {kind}, the third rate {low:.3f}")
+    if not at:
+        return fail("no fit has the split between D 12 and 50")
+    print(f"the split between D {min(at):.1f} and {max(at):.1f}; the fastest rate at D {D_CTRL} {min(fast):.2f} to {max(fast):.2f}, "
+          f"so {math.exp(min(fast) * delta):.0f} to {math.exp(max(fast) * delta):.0f} per echo (a spread over fits)")
+
+
+def lagrange_delta(d):
+    sys.path.insert(0, P("hp"))
+    import delta_nodes
+    return float(delta_nodes.period(delta_nodes.rows()["2"]["node"], str(d)))
 
 
 def lagrange(xs, ys, x):
@@ -258,6 +296,8 @@ def main():
     print(f"\n== G. float64 evolution, l = 1, dx 6e-4 (bisect_n2_l1_dx0.0006.jsonl): {len(walls)} runs, "
           f"median {statistics.median(walls):.1f} s, max {max(walls):.1f} s (Mac)")
 
+    if "--split" in sys.argv:
+        split()
     if "--map" in sys.argv:
         map_check()
     if "--time" in sys.argv:

@@ -8,11 +8,12 @@
   stored, and F411 reads the evolved critical solution as DSS there. Growth over one echo is e^(Δ/γ) = 86.16 (two stored
   sources agree to 1e-12): the added amplitude must stay below 1.2e-3 and above the truncation error. One echo at 1%
   needs about 2.6e4 cells across the first slice: 43 minutes per double-double run (*assumed* cost model).
-- **Step 3 (solution 2) waits for its growing modes near D = 20.** They are computed at D 55 and 65 (a count) and D 50
-  and 80 (roots), not at D ≤ 30 where evolutions work (F397, F411). "Not known at finite D" is wrong above D 50.
-- **Step 4 (search in three parameters) is not worth doing with this code.** The three modes grow at about 226 per echo
-  (D 20, extrapolated). A fixed grid resolves 2.9 echoes only at 1e5 cells (10 hours per run), and a three-parameter
-  search needs many runs. It needs a grid that follows the echo: a regrid by e^(−Δ) after each echo (new code).
+- **Step 3 (solution 2) waits for its growing modes near D = 20.** They are computed at D 8, 55 and 65 (a count)
+  and at D 12, 50 and 80 (roots), not between D 12 and 50, where the pair becomes two real rates (section 1).
+- **Step 4 (search in three parameters) is not worth doing with this code.** The three modes grow by 218 to 538 per echo
+  (D 20, a spread over fits, section 1). A fixed grid resolves 2.9 echoes only at 1e5 cells (10 hours per run), and a
+  three-parameter search needs many runs. It needs a grid that follows the echo: a regrid by e^(−Δ) after each echo (new
+  code).
 
 ## 1. Which D
 
@@ -32,8 +33,14 @@ Growth over one echo is exp(Re λ Δ), λ in the echo's own log time, Δ its per
   rates. The pair's real part is 2.2411, 2.2368, 2.2310, 2.2256 at D 50, 55, 65, 80 and 2.2070 at ∞. A quadratic in
   1/(D − 2) through D 50, 80 and ∞ misses D 55 and 65 by 2.1e-4 and 1.7e-4. Its value 2.3427 at D 20.043653 is an
   extrapolation by a factor 2.6 in 1/(D − 2): *assumed*. Solution 2's Δ there is 2.31328 (`hp/delta_nodes.py`).
-- **To compute the modes at D ≈ 20:** `hp/second_low.py` (`convert`, `refit`, `rates`, `count`, `locate`) on a form-S
-  state of solution 2, with the Rust `hpkernel` (local machines only). Form-S states exist for D 36 to 250
+- **Below D 50 the pair does not stay a pair.** At D 8 and 12 all three rates are real (`solver/rt/data/rt_modes.csv`):
+  1.3643, 2.0489 and 2.8109 at D 12. The two upper ones approach each other as D rises (RT_FORMULATION.md 17). With them
+  in the fit (`near_second_scope.py --split`; polynomials of degree 2 to 5 in 1/(D − 2) through D 8, 12, 50, 55, 65, 80
+  and ∞) the split lies between D 17.2 and 25.6. The fastest rate at D 20.04 is then 2.33 to 2.72, so 218 to 538 per
+  echo: a spread over fits. The value 2.3427 above used no D below 50. *Numerical evidence.*
+- **To compute the modes at D ≈ 20:** the RT program (`rtshoot modes`, `solver/rt/rt_shoot_modes.py`), as at D 8 and 12,
+  or `hp/second_low.py` (`convert`, `refit`, `rates`, `count`, `locate`) on a form-S state of solution 2, with the Rust
+  `hpkernel` (local machines only). Form-S states exist for D 36 to 250
   (`I1326-dh370/low/walk/*/D*/release_ls_h*_D*.0000.npz`) and a D 24 state (SECOND_SOLUTION.md 4); at D 24 harmonic 13
   has a singular value of 5e-16, and at D 80 the double-double count was invalid. The program finds zeros of det M, not
   eigenvectors, and I found no finite-D eigenvector program. Adding one mode alone needs it.
