@@ -58,14 +58,14 @@ def along(n, path):
     return [n, f"{w:.6f}", f"{k:.6f}"] + [f"{x:.4f}" for x in out] + [f"{S[-1]:.1f}"]
 
 
-def write_along(dirs):
+def write_along(dirs, keep=True):
     rows = []
     for n in [*range(5, 50, 5), *range(50, 101, 5)]:
         p = next((q for d in dirs for q in (f"{d}/n{n}.txt", f"{d}/n{n}.txt.gz") if os.path.exists(q)), None)
         if p:
             rows.append(along(n, p))
             print(*rows[-1], flush=True)
-    if not MUT:
+    if keep and not MUT:
         head = "solution omega k below_0 0_to_S0 above_S0 last_S".split()
         with open(ALONG, "w", newline="") as f:
             csv.writer(f, lineterminator="\n").writerows([head] + rows)
@@ -193,7 +193,7 @@ def check():
         ok(f"A_1 against the zigzag form's, k {k}", abs(A[0] - complex(P.real - th, P.imag - lr)), 1e-7)
         ok(f"Re A_4000 against the tail's, k {k}", abs(A[-1].real + T.reE(k) + np.pi / 2), 1e-3)
     dirs = sys.argv[2:] and [a for a in sys.argv[2:] if not a.startswith("--")]
-    V = write_along(dirs) if dirs else np.array([list(r.values()) for r in csv.DictReader(open(ALONG))], float)
+    V = write_along(dirs, keep=False) if dirs else np.array([list(r.values()) for r in csv.DictReader(open(ALONG))], float)
     ok("largest change of the action by the true center", abs(V[:, 3:6]).max(), 1)
     print("PASS" if not bad else f"{bad} FAILED")
     sys.exit(bad > 0)
