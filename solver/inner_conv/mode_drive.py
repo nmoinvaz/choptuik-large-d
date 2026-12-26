@@ -51,7 +51,7 @@ class Radius:
         s.seen.append((r, near)); s.r = min(r * min(max((s.aim - s.zero) / max(near - s.zero, 1e-3), 0.6), 1.6), s.most)
     def next(s, left):
         """the largest radius up to 2 % above s.r that covers what is left in equal discs"""
-        return left / 2 / max(1, math.ceil(left / 2 / s.r - 0.02))
+        return min(left / 2 / max(1, math.ceil(left / 2 / s.r - 0.02)), s.most)
 
 
 def line(a, kw, rest):

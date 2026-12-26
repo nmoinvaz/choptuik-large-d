@@ -34,7 +34,7 @@ It reads the centers' polynomials (nk_box.py's poly.json, Chebyshev series in e)
         largest column plus XA delta stays below 1. --terms=run: the run's code (delta 0). --terms=5: five terms, as before this box. An estimate from the stored XA, not a rerun.
 
     python3 mode_box2_check.py path FIELDS.npz RECORDS.jsonl ... --re=-0.1 [--code=SHA12] [--rmax=0.13]
-        what mode_path.py leaves open (it needs one record with the field file's hash, one pair of box ends, and nothing else): here every record must carry the field file's hash and its whole
+        what mode_path.py leaves open (it asks for the hash of a given field file, one pair of box ends and r <= 0.13): here every record must carry the field file's hash and its whole
         box string, the line's re, mutate null, the one code (--code names it), and r <= rmax (the aliasing weight 1.3 h of mode_box.py holds for r <= 0.13), and the discs must cover 0 <= Im
         lam <= w by mode_path.py's rule. The settings J, M, M2, Lm, N1 are printed, not required to agree (each record is a bound on its own). Exit 0 if all hold.
 
@@ -49,6 +49,7 @@ import mpmath as mp
 
 kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--") and "=" in v)
 mutate = kw.get("mutate")
+assert mutate in (None, "shift", "drop", "short", "bigr", "box", "low", "w", "noE", "hash", "code"), "no such mutation"
 mp.mp.dps = 80
 RHO = mp.mpf(41) / 1024
 E_VALUES = [Fraction(1, 2000), Fraction(1, 1700), Fraction(1, 1500), Fraction(7, 10000), Fraction(3, 4000), Fraction(4, 5000), Fraction(9, 10000)]
