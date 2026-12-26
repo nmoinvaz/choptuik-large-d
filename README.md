@@ -95,15 +95,16 @@ and λ = 2 mode. One theorem can be read with nothing but Mathlib:
 
 ### Values
 
-A few values of Δ and γ (numerical evidence):
+Δ and γ at five dimensions (numerical evidence):
 
 | D | Δ | γ |
 |---|---|---|
 | 4 | 3.445452402 | 0.37396072 |
 | 5 | 3.2217019446 | 0.413126936 |
-| 10 | 2.521078<wbr>919562 | 0.45558<wbr>79375 |
-| 20 | 2.112080<wbr>154580 | 0.4737106 |
-| 50 | 1.841659<wbr>503007 | 0.487364941 |
+
+- D = 10: Δ = 2.521078919562 and γ = 0.4555879375
+- D = 20: Δ = 2.112080154580 and γ = 0.4737106
+- D = 50: Δ = 1.841659503007 and γ = 0.487364941
 
 [METHODS.md](METHODS.md#the-values-and-where-they-come-from) has the whole table from D = 4 to 1000, with the source and
 the error of each value.
