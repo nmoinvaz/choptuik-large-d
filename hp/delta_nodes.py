@@ -4,15 +4,14 @@
     python3 hp/delta_nodes.py SOL D...            print Delta; D from the solution's lowest node up, or inf
     python3 hp/delta_nodes.py --check [SOL...]    misses at the held-out D and at main's stored points; exit 1 if a held-out miss passes --tol=1e-8
                                                   or a stored one --stored-tol=1e-8
-    python3 hp/delta_nodes.py --mutate ...        shift one node by 1e-6: --check must fail
+    python3 hp/delta_nodes.py --check --mutate    shift one node by 1e-6: must fail
+    python3 hp/delta_nodes.py --check --mutate=swap   relabel one row as the next solution: must fail
     python3 hp/delta_nodes.py --make DIR...       rewrite hp/data/all_D_nodes.csv from the nodes.csv of ladder_nodes.py in DIR...
 The rows are numerical evidence.  A D below a solution's lowest node is refused."""
 import csv
 import math
 import os
 import sys
-
-import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NODES = os.path.join(HERE, "data", "all_D_nodes.csv")
@@ -45,6 +44,7 @@ def stored(sol):
 
 
 def make(dirs):
+    import numpy as np
     best = {}
     for d in dirs:
         for r in csv.reader(open(os.path.join(d, "nodes.csv"))):
@@ -57,12 +57,43 @@ def make(dirs):
     print(f"{len(best)} rows")
 
 
+def curves():
+    """main's rows of every solution as {solution: sorted [(x, Delta)]}"""
+    out = {}
+    for r in csv.DictReader(open(os.path.join(HERE, "data", "solutions_all_D.csv"))):
+        if r["best"] == "1": out.setdefault(r["solution"], {})[x_of(r["D"])] = float(r["Delta"])
+    return {s: sorted(v.items()) for s, v in out.items()}
+
+
+def near(curve, x, gap=0.03):
+    """the cubic in x through the four nearest stored points, or None where the stored points do not enclose x closely"""
+    lo = [u for u, _ in curve if u <= x + 1e-12]; hi = [u for u, _ in curve if u >= x - 1e-12]
+    if not lo or not hi or min(hi) - max(lo) > gap or len(curve) < 4: return None
+    pts = sorted(curve, key=lambda p: abs(p[0] - x))[:4]
+    return sum(f * math.prod((x - v) / (u - v) for v, _ in pts if v != u) for u, f in pts)
+
+
+def identity(found):
+    """each (solution, D, Delta) against every solution's stored curve: the number of rows that lie on another one"""
+    C = curves(); bad = count = 0
+    for sol, D, delta in found:
+        d = {s: abs(delta - v) for s, v in ((s, near(c, x_of(D))) for s, c in C.items()) if v is not None}
+        if not d: continue
+        count += 1; other = min(d, key=d.get)
+        wrong = (other != sol and d[other] < d[sol] and d[sol] > 1e-5) if sol in d else d[other] < 1e-4          # curves cross, so a margin
+        if wrong: bad += 1; print(f"solution {sol} D {D}: Delta {delta:.10f} is nearest to solution {other} ({d[other]:.1e}" + (f", own {d[sol]:.1e})" if sol in d else ", own curve not stored there)"))
+    print(f"identity: {count} rows compared with the stored curves, {bad} on another solution")
+    return bad
+
+
 def check(sols, tol, stol, mutate):
-    bad = 0
+    found = [(r["solution"], r["D"], float(r["Delta"])) for p in (NODES, os.path.join(HERE, "data", "points_series.csv")) if os.path.exists(p) for r in csv.DictReader(open(p))]
+    if mutate == "swap": found[1] = (str(int(found[1][0]) + 1), *found[1][1:])
+    bad = identity([f for f in found if not sols or f[0] in sols or mutate == "swap"])
     for sol, r in rows().items():
         if sols and sol not in sols: continue
         nodes = [dict(q) for q in r.get("node", [])]
-        if mutate: nodes[len(nodes) // 2]["Delta"] = str(float(nodes[len(nodes) // 2]["Delta"]) + 1e-6)
+        if mutate == "": nodes[len(nodes) // 2]["Delta"] = str(float(nodes[len(nodes) // 2]["Delta"]) + 1e-6)
         low = max(x_of(q["D"]) for q in nodes); held = [(abs(period(nodes, q["D"]) - float(q["Delta"])), q["D"]) for q in r.get("held", []) if x_of(q["D"]) <= low]
         old = [(abs(period(nodes, D) - v), D) for D, v in stored(sol) if x_of(D) <= low]
         step = max(max(float(q["M_step"]), float(q["J_step"])) for q in nodes)
@@ -75,7 +106,7 @@ def check(sols, tol, stol, mutate):
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]; kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
     if "make" in kw: make(a)
-    elif "check" in kw: sys.exit(check(a, float(kw.get("tol", 1e-8)), float(kw.get("stored-tol", 1e-8)), "mutate" in kw) > 0)
+    elif "check" in kw: sys.exit(check(a, float(kw.get("tol", 1e-8)), float(kw.get("stored-tol", 1e-8)), kw.get("mutate")) > 0)
     else:
         for D in a[1:]:
             try: print(f"solution {a[0]}  D {D}  Delta {period(rows()[a[0]]['node'], D):.10f}")
