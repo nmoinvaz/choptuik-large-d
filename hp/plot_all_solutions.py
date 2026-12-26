@@ -91,7 +91,7 @@ def table(*flags):
     for r in read(f"{d}/solutions_newest.csv"):
         put(NAMES[int(r["solution"]) - 1], INF if r["D"] == "inf" else r["D"], r["Delta"], (10,), r["source"], r["method"], r["M"], r["grade"], r["error"])
     for r in read(rt):
-        put(NAMES[int(r["solution"]) - 1], r["D"], r["Delta"], (1, int(r["M"])), "solver/rt/data/rt_values.csv", "RT", r["M"], "preliminary" if float(r["constraint"]) > 1e-4 else "solved", secs=r["seconds"])
+        put(NAMES[int(r["solution"]) - 1], r["D"], r["Delta"], (1, int(r["M"])), "solver/rt/data/rt_values.csv", "RT", r["M"], "preliminary" if float(r["constraint"]) > 1e-4 or int(r["solution"]) > 2 else "solved", secs=r["seconds"])      # solutions 3 and up count from points_rt_*.csv, by rt_low.py's rules
     far = {r["log"]: r for r in read(os.path.join(os.path.dirname(rt), "rt_large_D.csv"))}
     for n, r in far.items():
         if re.fullmatch(r"n_[\d.]+(_low)?_qd|n_140_c1_strong", n) and n != "n_140_qd" and r["stage_ends"] == "done":

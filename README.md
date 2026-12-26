@@ -422,9 +422,9 @@ in the limit D = ∞.
 
 One polynomial in 1/(D − 2) gives the echo period of each of solutions 2 to 11: from D = 12, 16 and 22 for 2 to 4, from
 46 for 5 and 6 and from 56 for 7 to 11, up to infinity (`python3 hp/delta_nodes.py 5 1000`). Downward the second is
-solved to D = 3.00009, with preliminary points to 3.00005, the third to 7.6, the fourth to 9, the fifth to 20.72, the
-sixth to 14 and solutions 7 to 9 to 34. The order of the periods changes between D = 44 and 93. Every point is in
-[hp/data/solutions_all_D.csv](hp/data/solutions_all_D.csv).
+solved to D = 3.00009, with preliminary points to 3.00005, the third to 3.067, the fourth to 9, the fifth to 12.5, the
+sixth to 14, the seventh to 22, and the eighth and ninth to 31. The order of the periods changes between D = 44 and 93.
+Every point is in [hp/data/solutions_all_D.csv](hp/data/solutions_all_D.csv).
 
 In the limit D = ∞, solutions 1 to 50 and every fifth from 55 to 100 are solved. Their periods fall to 0.4076
 ([notes/LADDER_LAW.md](notes/LADDER_LAW.md)).

@@ -3,14 +3,14 @@
 **Verdict.** Eleven echoing solutions are solved from D 56 to infinity. The first is Choptuik's critical solution and is
 solved from D 3 to 10⁵. The periods of solutions 2 to 11 are known at every D up to infinity, from D 12, 16 and 22 for 2
 to 4, from 46 for 5 and 6 and from 56 for 7 to 11, each as one polynomial (section 1.1). Downward, the second is solved
-to D 3.00009, with preliminary points to D 3.00005, the third to D 7.6, the fourth to D 9, the fifth to D 20.72, the
-sixth to D 14 and solutions 7 to 9 to D 34 ([THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md),
-[FOURTH_SOLUTION_LOW.md](FOURTH_SOLUTION_LOW.md)). The fifth's 32-point solves down to D 33.25 stay preliminary
-([FIFTH_SOLUTION_LOW.md](FIFTH_SOLUTION_LOW.md)). They differ in echo period Δ, in strength A at the center and in the
-size of the third harmonic. Their periods cross each other between D 44 and 93. Solutions 3 to 5 have |F| near the
-arithmetic's floor on 32 points, and solution 6 needs 48. Solutions 7 to 11 are solved by another method only, the
-series around the center ([CONVERGENT_SERIES.md](CONVERGENT_SERIES.md) section 6), with every harmonic free. Nobody has
-shown whether the list ends. *Numerical evidence*, no bound.
+to D 3.00009, with preliminary points to D 3.00005, the third to D 3.067, the fourth to D 9, the fifth to D 12.5, the
+sixth to D 14, the seventh to D 22 and the eighth and ninth to D 31 ([THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md),
+[FOURTH_SOLUTION_LOW.md](FOURTH_SOLUTION_LOW.md), [LOW_D.md](../solver/rt/shoot/LOW_D.md)). The fifth's 32-point solves
+down to D 33.25 stay preliminary ([FIFTH_SOLUTION_LOW.md](FIFTH_SOLUTION_LOW.md)). They differ in echo period Δ, in
+strength A at the center and in the size of the third harmonic. Their periods cross each other between D 44 and 93.
+Solutions 3 to 5 have |F| near the arithmetic's floor on 32 points, and solution 6 needs 48. Solutions 7 to 11 are
+solved by another method only, the series around the center ([CONVERGENT_SERIES.md](CONVERGENT_SERIES.md) section 6),
+with every harmonic free. Nobody has shown whether the list ends. *Numerical evidence*, no bound.
 
 ![Echo period and strength of the solutions against D](../hp/data/ladder_solutions.svg)
 
@@ -46,13 +46,13 @@ Where each was solved (`hp/data/solutions_all_D.csv`, the rows marked best; `pyt
 |---|---|---|---|---|
 | 1 | 3.00001 to 10⁵ | 2728 | 32 to 512 | 2693 solved, 35 preliminary |
 | 2 | 3.00005 to ∞ | 213 | 32 to 192; series, M 33 | 200 solved, 13 preliminary |
-| 3 | 7.6 to ∞ | 93 | 32 to 96; series, M 33 to 49 | 82 solved, 11 preliminary |
-| 4 | 9 to ∞ | 84 | 32, 48; series, M 33 to 49 | solved |
-| 5 | 20.72 to ∞ | 85 | 32; series, M 33 to 49 | 67 solved, 18 preliminary, all of these on 32 points |
+| 3 | 3.05 to ∞ | 142 | 32 to 64; RT, M 64 to 192; series, M 33 to 49 | 121 solved, 21 preliminary |
+| 4 | 9 to ∞ | 84 | 32, 48; series, M 33 to 57 | solved |
+| 5 | 12.5 to ∞ | 94 | 32; series, M 33 to 49 | 76 solved, 18 preliminary, all of these on 32 points |
 | 6 | 14 to ∞ | 138 | 32, 48; series, M 41 to 65 | 133 solved, 5 preliminary |
-| 7 | 34 to ∞ | 32 | series, M 41 and 49 | solved |
-| 8 | 34 to ∞ | 22 | series, M 41 to 57 | solved |
-| 9 | 34 to ∞ | 21 | series, M 41 to 65 | solved |
+| 7 | 22 to ∞ | 37 | series, M 41 to 65 | solved |
+| 8 | 31 to ∞ | 23 | series, M 41 to 65 | solved |
+| 9 | 31 to ∞ | 22 | series, M 41 to 65 | solved |
 | 10 | 56 to ∞ | 16 | series, M 57 | solved |
 | 11 | 56 to ∞ | 16 | series, M 57 and 65 | solved |
 
@@ -90,10 +90,22 @@ and 1.0×10⁻⁸ at D 60.7. From 33 to 41 it moves by up to 4.1×10⁻⁷, at D
 the other eleven to 1.2×10⁻⁸ or better.
 
 Below these ranges there are single solves of the same series (`hp/data/points_series_low.csv`,
-`hp/data/points_series_s4low.csv`, the rows of kind `low` in `solver/inner_conv/data/nodes_six.csv`): solution 3 at D
-8.8 (Δ 4.378341820, error 1.6×10⁻⁸), solution 4 at D 13, 12.5 and 12 (Δ 3.881116834, error 8.9×10⁻⁷), solution 6 at D
-40, 34, 31, 26 and 22 (Δ 2.879646522; the largest error is 2.2×10⁻⁷, at D 26). Its rows at D 42, 38, 28 and 24 have no
-second number of harmonics yet and are graded preliminary.
+`points_series_s3low.csv`, `points_series_s4low.csv`, `points_series_s5low.csv` and the rows of kind `low` in
+`solver/inner_conv/data/nodes_*.csv`). The lowest, each with an error below 10⁻⁶, are:
+
+| solution | D | Δ |
+|---|---|---|
+| 4 | 9 | 5.115261 |
+| 5 | 12.5 | 4.195956 |
+| 6 | 14 | 4.151686 |
+| 7 | 22 | 3.039006 |
+| 8 | 31 | 2.497973 |
+| 9 | 31 | 2.582883 |
+
+Solution 3 goes on with the shooting solver of RT's equations from a converted series state
+([LOW_D.md](../solver/rt/shoot/LOW_D.md), `hp/data/points_rt_third.csv`). Where the two methods meet, D 9.1 to 7.6, they
+agree to 2×10⁻⁹. Its period has a maximum of 14.97754 at D 3.0675 (preliminary, ± 3×10⁻⁵ over the fits), as those of
+solutions 1 and 2 have maxima near D 3.
 
 On the nodes, from 33 to 41 harmonics Δ moves by at most 4×10⁻¹¹ for solution 3 and 8×10⁻⁹ for solution 4, both at
 the lowest D; from 41 to 49 at D 22 by 2.5×10⁻¹² (`hp/data/all_D_msteps.csv`).
@@ -330,10 +342,10 @@ known one, and neither reports a search for another. These quotations are from
 - **Solutions 7 to 11** are solved by the series only at finite D. No full solve on a grid confirms them: 7 needs more
   than 32 points, and 8 to 11 have not been tried from the series' fields.
 - **Whether the list ends** is not known, nor whether solutions exist off the ladder (section 10), nor the modes of
-  solution 6 and up (section 8).
-- **Below D 46** the third is solved to D 7.6, the fourth to D 9, the fifth to D 20.72, the sixth to D 14 and solutions
-  7 to 9 to D 34. Solutions 10 and 11 have not been followed below D 56. So whether they reach D = 3 as the first and
-  second do is not known.
+  solutions 8 and up (section 8; for 6 and 7 see [MODES_6_7.md](MODES_6_7.md)).
+- **Below D 46** the third is solved to D 3.067, the fourth to D 9, the fifth to D 12.5, the sixth to D 14, the seventh
+  to D 22 and the eighth and ninth to D 31. Solutions 10 and 11 have not been followed below D 56. So whether solutions
+  4 to 11 reach D = 3 as the first and second do is not known.
 
 ## 12. Commands
 
