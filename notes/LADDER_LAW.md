@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 00:59 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 50. Neither
+**State, 2026-12-26 01:00 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 50. Neither
 of its two versions, as fitted, is exact.**
 
 - **Solved:** 1 to 50, with none left out by the count of the turns of the phase. From 21 on the last step in M moves ω
@@ -214,16 +214,16 @@ Newton step with an error of 10⁻³⁰ in every equation (`ladder_climb.py nois
 | 35 | 65 | 304 | 2.2×10²⁵ |
 | 40 | 73 | 343 | 2.7×10²⁹ |
 
-The factor grows by 5 to 7 per solution. FL is the number of words after the point: FL = 4 keeps 77 decimals and FL = 6
-keeps 115. How many are needed is measured by solving one state with two builds from the same moved start, down to a
-step of 10⁻³⁰ (`ladder_climb.py words`, `data/ladder_law_words.csv`):
+The factor grows by 5 to 7 per solution. FL is the number of words after the point: FL = 4 keeps 77 decimals, FL = 5
+keeps 96, FL = 6 keeps 115. How many are needed is measured by solving one state with two builds from the same moved
+start, down to a step of 10⁻³⁰ (`ladder_climb.py words`, `data/ladder_law_words.csv`):
 
 | n | M | J | FL | ω apart | a coefficient apart, at most | factor on an error |
 |---|---|---|---|---|---|---|
 | 50 | 49 | 445 | 4 and 6 | 5.5×10⁻³⁹ | 7.1×10⁻³⁷ | 5.8×10³⁶ |
 
 At 50 the rounding of FL = 4 moves ω by 6×10⁻³⁹, which is 10⁻⁷⁷ times the factor. At 5 to 7 per solution it stays below
-10⁻¹² up to 80. So FL = 4 serves up to 75, FL = 6 from 76 on.
+10⁻¹² up to 80. So FL = 4 serves up to 75 and FL = 5 from 76 on.
 
 **Old against new** (`ladder_climb.py compare`): the same solution at the same M and J, with both solvers, differs by
 
@@ -349,14 +349,7 @@ same with five ways to write the remainder.
 | 50 | 11.43759 | 15.28507 | +0.0069 | −0.0085 | +0.0236 | +0.0048 | 0.0083 | 0.0067 | ω | A |
 
 - **At 30, 40 and 50 neither form passes.** The zigzag form is inside the mark for ω and outside it for A, the tail form
-  the other way round:
-
-| n | zigzag form misses ω by | allowed | A by | allowed | tail form misses ω by | A by |
-|---|---|---|---|---|---|---|
-| 30 | 0.0018 | 0.0037 | 0.0038 | 0.0033 | 0.0092 | 0.0028 |
-| 40 | 0.0042 | 0.0062 | 0.0064 | 0.0053 | 0.0167 | 0.0042 |
-| 50 | 0.0069 | 0.0083 | 0.0085 | 0.0067 | 0.0236 | 0.0048 |
-
+  the other way round.
 - At all three the zigzag form is the nearest of the five forms in ω and the tail form in A.
 - **By the written rule the two are not separated.** It asks that at 30, 40 and 50 every zigzag remainder with three
   constants misses ω by less than every tail remainder does. This holds at 40 (0.0059 at most against 0.0090 at least)
@@ -432,6 +425,10 @@ ways:
 
 - *Marks:* a form passes at n when ω and A both lie within half the distance to the other form with the same kind of
   remainder, the last two columns.
+- *Which row decides* (written 01:00 UTC, 26 December, before 75 was started): the one *by shape*. It is the only one in
+  which the forms are further apart than the change that two more constants make. A form is confirmed when it passes
+  there at 75 and at 100. When both forms miss, both have failed, as at 30, 40 and 50. The rows in ln ω are reported and
+  decide nothing.
 - *What it can decide:* by shape, the forms are 0.014 apart in ω at 100, far above any error of a solve. In powers of ln
   ω they are 0.002 apart, no more than the change from six constants to eight. So with those a pass says little about
   which form is right.
@@ -639,7 +636,7 @@ part of the list, never the whole of it.
 
 ## Scripts, data and controls
 
-Build the solver from the repository's root. It needs GMP, MPFR and a BLAS. Solutions from 76 on use `-DFL=6`.
+Build the solver from the repository's root. It needs GMP, MPFR and a BLAS. Solutions from 76 on use `-DFL=5`.
 
 ```sh
 clang++ -O3 -mcpu=native -std=c++17 -DFL=4 -I/opt/homebrew/include -L/opt/homebrew/lib \
