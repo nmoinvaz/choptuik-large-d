@@ -93,7 +93,8 @@ used, so b_N, c, d_N and dH are those of M2 35 (they do not depend on M2, see ab
 
 Not run: J 120 (needs a larger centre), D 125, the comb weight Jp 20 / Jm 90, block sizes M 45, 57 and 73 (a†, b_N, c,
 d_N do not depend on M: a† was 8.9×10⁷ at M 13, 33 and 45; but a larger block moves k = M2 + 1 − M down, so M2 must
-grow by the same number), the K bound (the rigorous constants are made on `wip/i89-far-cert`).
+grow by the same number), the K bound (the rigorous constants that depend on the centre only are in
+[A_far_weighted_cert.md](A_far_weighted_cert.md)).
 
 ## Lowest D: forecast only, no new run
 
