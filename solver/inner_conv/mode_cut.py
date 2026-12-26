@@ -434,14 +434,14 @@ def cmd_h2x(path):
             if MUT == "nogain" and r.get("ok"): r["th_hh"] = r["th_hh"] * (2 * J + 1)
             good = r.get("ok") and r1.get("ok") and r["th_hh"] < 1 and r1["th_hh"] < 1 and not (MUT == "nogain") and x > math.exp(float(KW.get("af", 0.2)))
             say(f"x {x:.3f} J {J}: " + (f"theta_hh {r['th_hh']:.4f} (x = 1: {r1.get('th_hh', float('nan')):.4f}) theta_low {r['th_low']:.3g}  s {r['s']:.3e} (low part {r['th_low'] * r['sl']:.2e}, residual {r['Fres']:.2e} + {r['Ftail']:.2e})  J* {r['Jstar']:.1f}" if r.get("ok") else f"refused: {r.get('why')}") + ("" if good else "   (not usable)"))
-            if good: rows.append(r)
+            if good: r["th1"] = r1["th_hh"]; rows.append(r)
             if good and (best is None or r["Jstar"] < best["Jstar"]): best = r
     if "csv" in KW:
         new = not os.path.exists(KW["csv"])
         with open(KW["csv"], "a", newline="") as f:
             w = csv.writer(f, lineterminator="\n")
-            if new: w.writerow(["x", "J", "theta_hh", "theta_low", "s", "Jstar"])
-            for r in rows: w.writerow([f"{r['x']:.3f}", r["J"], f"{r['th_hh']:.6f}", f"{r['th_low']:.4e}", f"{r['s']:.4e}", f"{r['Jstar']:.2f}"])
+            if new: w.writerow(["x", "J", "theta_hh", "theta_hh_x1", "theta_low", "s", "Jstar", "low_part", "residual_rows", "tail_part"])
+            for r in rows: w.writerow([f"{r['x']:.3f}", r["J"], f"{r['th_hh']:.6f}", f"{r['th1']:.6f}", f"{r['th_low']:.4e}", f"{r['s']:.4e}", f"{r['Jstar']:.2f}", f"{r['th_low'] * r['sl']:.4e}", f"{r['Fres']:.4e}", f"{r['Ftail']:.4e}"])
     ok = best is not None
     if ok: say(f"best: x {best['x']}, J {best['J']}: sum over j >= J of |Y* - Y|_j x^j <= {best['s']:.3e}, so the per-power sum is at most min(R, s x^-j), below R from the power {best['Jstar']:.1f}: --h2env={max(best['Jstar'], best['J']):.1f}:1:{math.log(best['x']):.4f}")
     say(("PASS" if ok else "FAIL") + " h2x" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
