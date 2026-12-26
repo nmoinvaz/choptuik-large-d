@@ -185,10 +185,22 @@ def cmd_hlevels():
                 A, A2 = level_S(F, k, nn), level_S(HF, k, nn)
                 kind = "S" if k % 2 == 0 else "V"
                 r = float(norm2(A2, kind, nn, Xr) / norm2(A, kind, nn, Xr)) ** 0.5 if norm2(A, kind, nn, Xr) else 0
-                qk = (nn - 1) / ((nn + 1) / 2 + (k if MUT != "q" else 0) - (0 if MUT != "q" else 0.9) * (k + 0 if MUT == "q" else 0))
-                if MUT == "q": qk = (nn - 1) / ((nn + 1) / 2 + k) * 0.5
+                qk = (nn - 1) / ((nn + 1) / 2 + k) * (0.5 if MUT == "q" else 1)
                 worst = max(worst, r / qk)
     check("||P_k H f|| <= q_k ||P_k f||, q_k = (n-1)/((n+1)/2 + k), exact norms of 120 random polynomials", worst <= 1, f"largest ratio to the bound {worst:.4f}")
+    # the note's formula P_l(I f) = int s^(1+l) (P_l f)(sx) ds holds for I' f = int_0^1 s f(sx) ds, not for I f = e x^2 I' f
+    jm = 3; f = x ** (2 * jm); sS = sp.Symbol("s", positive=True)
+    ok_prime = True; ok_note = True
+    for l in range(0, 4):
+        Ip = sp.integrate(sS * f.subs(x, sS * x), (sS, 0, 1))
+        If = sp.Rational(1, 1) / n * x ** 2 * Ip
+        Pl = lambda g: P(l, g, "S")
+        rhs = sp.integrate(sS ** (1 + l) * Pl(f).subs(x, sS * x), (sS, 0, 1), conds="none")
+        ok_prime = ok_prime and sp.simplify(Pl(Ip) - rhs) == 0
+        ok_note = ok_note and sp.simplify(Pl(If) - rhs) == 0
+    check("P_l(I' f) = int s^(1+l) (P_l f)(sx) ds for I' f = int_0^1 s f(sx) ds (dilation), l <= 3", ok_prime)
+    check("the note's identity P_l(I f) = int s^(1+l)(P_l f)(sx) ds is false for I f = e x^2 I' f (it drops e x^2 and its commutators): top order only", not ok_note)
+    check("d(I f) = e x f exactly, so P_l(I f) = P_(l-1)(e x f) for l >= 1", sp.simplify(sp.diff(sp.Rational(1, 1) / n * x ** 2 * sp.integrate(sS * f.subs(x, sS * x), (sS, 0, 1)), x) - x * f / n) == 0)
     # I is unbounded on level 0: f_eps = x^-a on [eps, X], a = 5/2 < (n+1)/2 = 3 (n = 5)
     nn, a, e = 5, Fr(5, 2), Fr(1, 5)
     out = []
@@ -462,8 +474,8 @@ def cmd_number():
         # the sup of |E| over the real segment cannot exceed these; sample the planted g = A * 2u/(rho - u) extremal (Re g <= A on |u|<rho, g(0)=0) to see the bound is not violated
         # extremal for Re g <= A: g = 2 A u/(rho + u)... (maps the disc onto Re g < A); its derivative at u real
         uu = float(s.mid()); gex = 2 * float(A.mid()) * rho.mid()
-        ex = 2 * 2 * float(A.mid()) * float(rho.mid()) / (float(rho.mid()) - uu) ** 2
-        check(f"D {Ds}: the extremal g = 2 A u/(rho - u) (Re g <= A needs |u| <= rho: g(rho-) -> A... ) has E = 2g' = {ex:.2f} <= own bound {up(E1):.2f}", ex <= up(E1))
+        ex = 2 * 2 * float(A.mid()) * float(rho.mid()) / (float(rho.mid()) - uu) ** 2   # g' = 2 A rho/(rho + u)^2 at u = -s
+        check(f"D {Ds}: the extremal g = 2 A u/(rho + u) (Re g < A, g(0) = 0) has |E| = 2|g'(-s)| = {ex:.3f}, equal to my bound {up(E1):.3f} (it is attained, so Re g <= A alone gives no better)", abs(ex - up(E1)) < 1e-9 * up(E1))
     # monotone in e: the bound grows with e, so the endpoint D = 10018/9 is the worst case
     check("m_x(e) is increasing in e (s = eX^2 enters through (rho^2 - s^2)(rho - s)^2 and the factor e): worst case at the smallest D", out["1113.1111111111"][4] > out["1114"][4] > out["2002"][4] > out["10000"][4])
     # k1 from the author's recipe with my C_nl (top-order only) and with the author's
@@ -471,6 +483,20 @@ def cmd_number():
         nn = out[Ds][5]; mxv = out[Ds][4]
         k1 = math.floor(((nn - 1) / 2 + 0.5 * mxv + cn + 0.1) / (1 - mxv)) + 1
         say(f"      D {Ds}: k1 = {k1} with the author's C_nl = {cn}")
+    nodes = list(csv.DictReader(open(os.path.join(HERE, "data", "cone_range_nodes.csv"))))
+    nY = max(float(r["Y_norm"]) for r in nodes); nZ = max(float(r["Z_norm"]) for r in nodes); nE = max(float(r["E_norm"]) for r in nodes)
+    say("   corrected top-order non-local constant: a = (sup|c e x Psi_b|, sup|c e x Pi_b|) only (section level of this review), with the note's nodes' norms")
+    for Ds in ("1113.1111111111", "2002"):
+        nf = out[Ds][5]; ef = 1 / nf; sf = ef * 1.6 ** 2; k0 = math.ceil((nf + 5) / 2); qk = (nf - 1) / ((nf + 1) / 2 + k0)
+        a1 = ef * 1.6 * 1.5376 * (ef * 1.6 * nZ); a2 = ef * 1.6 * 1.5376 * nY
+        e1 = ef / (1 - ef); R1 = e1 * sf * (0.5 * (nY ** 2 + sf * ef * nZ ** 2) + 2 * nE)
+        b1 = (1 + e1 * sf * nE) * nY; b2 = (1 + e1 * sf * nE) * ef * 1.6 * nZ
+        Cn = qk * math.hypot(a1, a2) * math.hypot(b1, b2) / (1 - qk * R1)
+        mxv = out[Ds][4]
+        k1 = math.floor(((nf - 1) / 2 + 0.5 * mxv + Cn + 0.1) / (1 - mxv)) + 1
+        say(f"      D {Ds}: corrected C_nl = {Cn:.4f} (a = {a1:.2e}, {a2:.2e}); k1 = {k1}")
+        out[Ds] = out[Ds] + (Cn, k1)
+    check("with the exact top-order coefficient, k1 is within 1 of the note's (1113.11: 624, 2002: 1061): the J terms of a1, a2 are immaterial for k1", abs(out["1113.1111111111"][7] - 624) <= 1 and abs(out["2002"][7] - 1061) <= 1)
     return out
 
 
