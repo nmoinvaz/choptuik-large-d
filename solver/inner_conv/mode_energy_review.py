@@ -419,7 +419,8 @@ def cmd_energy():
                 Cn = qk * math.hypot(a1, a2) * math.hypot(b1, b2) / (1 - qk * r1)
                 lam = float(lam2) ** 0.5
                 s_prin = beta - float(rate_prin) / float(lam2); s_N = Cn - abs(float(rate_N)) / float(lam2)
-                s_tot = (beta + Cn) - float(rate) / float(lam2) - nrest / lam
+                s_tot = (beta + Cn) - float(rate) / float(lam2) + nrest / lam
+                if s_tot < 0 or s_prin < 0 or s_N < 0: say(f"      state {st} (deg {deg}): s_prin {s_prin:.4f} s_N {s_N:.4f} s_tot {s_tot:.4f}; rate/L2 {float(rate) / float(lam2):.4f}, prin/L2 {float(rate_prin) / float(lam2):.4f}, N/L2 {float(rate_N) / float(lam2):.4f}, rest {nrest / lam:.4f}, beta {beta:.4f}, Cn {Cn:.4f}")
                 worst["prin"] = max(worst["prin"], -s_prin); worst["N"] = max(worst["N"], -s_N); worst["tot"] = max(worst["tot"], -s_tot)
                 slackN = min(slackN, s_N)
                 summary.append((n, k, s_prin, s_N, s_tot, float(rate) / float(lam2), beta, Cn, st >= states - 6))
