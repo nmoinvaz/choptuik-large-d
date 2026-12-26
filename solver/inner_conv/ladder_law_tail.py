@@ -26,7 +26,8 @@ p and q are polynomials in l; everything else has no free number.
     next [--first=15] [--last=30] [--to=100] [--write]
         both forms with a remainder in powers of ln omega, fitted to the later solutions only, against quadratics and
         cubics fitted to the same: data/ladder_law_next_forecast_15_30.csv; with --last above 30 also the remainder in
-        powers of ln k: data/ladder_law_next_forecast_15_50.csv
+        powers of ln k: data/ladder_law_next_forecast_15_50.csv; with --linear a remainder in 1, ln omega, omega at 75
+        and 100 alone: data/ladder_law_next_forecast_15_50_linear.csv
     marks [--of=15_50]            the forecasts from 2 to 20 at 30, 40 and 50 against the marks fixed before 21 was
         solved (half the distance between the zigzag and the tail form): data/ladder_law_marks.csv; with --of the
         later forecast at 75 and 100: data/ladder_law_marks_15_30.csv, data/ladder_law_marks_15_50.csv
@@ -456,6 +457,10 @@ def in_shape(k, w):
     return [1, np.log(k), np.log(k) ** 2]
 
 
+def linear(k, w):
+    return [1, np.log(w), w]
+
+
 def by_root(D, ns, targets, deg):
     x = np.sqrt(np.array(ns) + 1.0)
     P = [np.polyfit(x, [D[n][q] ** 2 for n in ns], deg) for q in ("w", "A")]
@@ -678,12 +683,13 @@ if __name__ == "__main__":
                     + [[n, "one amplitude 4"] + [f"{q:.6f}" for q in o[n]] for n in T]
                 )
     elif cmd == "next":
-        D, a, b = states(), int(OPT.get("first", 15)), int(OPT.get("last", 30))
+        D, a, b, lin = states(), int(OPT.get("first", 15)), int(OPT.get("last", 30)), "linear" in OPT
         ns, T = list(range(a, b + 1)), list(range(b + 1, int(OPT.get("to", 100)) + 1))
-        rows = []
+        T, rows = [75, 100] if lin else T, []
         for f, cond in (("zigzag", zigzag), ("tail", conditions)):
             kinds = [(f"{f} {2 * d + 2}", logs(d), "ln omega") for d in (2, 3)]
-            for name, basis, x in kinds + ([(f"{f} by shape 6", in_shape, "ln k")] if b > 30 else []):
+            kinds += [(f"{f} by shape 6", in_shape, "ln k")] if b > 30 else []
+            for name, basis, x in [(f"{f} with omega 6", linear, "ln omega, and omega")] if lin else kinds:
                 o, C = solve(cond, basis, D, ns, T)
                 rows += [[n, name] + [f"{x:.6f}" for x in o[n]] for n in T]
                 first = "size, then phase" if f == "zigzag" else "phase, then size"
@@ -691,12 +697,12 @@ if __name__ == "__main__":
                 turn = np.array([(2 * n, 0) if f == "tail" else (0, 2 * np.pi * n) for n in ns])
                 rms = np.sqrt(np.mean((np.array([cond(D[n]["k"], D[n]["w"]) for n in ns]) - turn - U @ C) ** 2, 0))
                 print(f"{name}: {first}, by powers of {x}:", np.array2string(C.T, precision=4), "rms of the fit", rms)
-        for d in (2, 3):
+        for d in () if lin else (2, 3):
             o = by_root(D, ns, T, d)
             rows += [
                 [n, f"{'quadratics' if d == 2 else 'cubics'} {2 * d + 2}", *(f"{x:.6f}" for x in o[n]), ""] for n in T
             ]
-        path = f"{HERE}/data/ladder_law_next_forecast_{a}_{b}.csv"
+        path = f"{HERE}/data/ladder_law_next_forecast_{a}_{b}{'_linear' * lin}.csv"
         if "write" in OPT and not os.path.exists(path):
             head = ["solution", f"form_and_free_constants_fitted_to_{a}_to_{b}", "omega", "A", "k"]
             with open(path, "w", newline="") as f:
@@ -704,7 +710,7 @@ if __name__ == "__main__":
         for r in list(csv.reader(open(path)))[1:] if os.path.exists(path) else rows:
             n = int(r[0])
             q = f"   minus solved {float(r[2]) - D[n]['w']:+.6f} {float(r[3]) - D[n]['A']:+.6f}" if n in D else ""
-            if q or n % 10 == 0:
+            if q or lin or n % 10 == 0:
                 print(f"{n:3d}  {r[1]:19s} omega {float(r[2]):.5f}  A {float(r[3]):.5f}{q}")
     elif cmd == "marks":
         # half the distance of the two forms with the same number of constants, in the forecast named by --of

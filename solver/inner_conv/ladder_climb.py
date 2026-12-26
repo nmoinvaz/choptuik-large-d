@@ -548,6 +548,21 @@ def reside(p, s=1.0):
     return float(np.abs(c.res(c.pack(Y * q * s, Z * q, w))).max())
 
 
+def terms_of_residual(n, p, rs):
+    """The size of the terms in conv_v.py's equations at the state, from its residual with Y off by 1e-6.  In double
+    precision the residual grows with them: data/ladder_law_residual_size.csv, for residuals of 1e-12 or more"""
+    path = f"{HERE}/data/ladder_law_residual_size.csv"
+    R = {int(r["solution"]): r for r in csv.DictReader(open(path))} if os.path.exists(path) else {}
+    if n not in R or R[n]["residual"] != f"{rs:.1e}":
+        T = reside(p, 1 + 1e-6) / 1e-6
+        R[n] = dict(solution=n, residual=f"{rs:.1e}", size_of_the_terms=f"{T:.1e}", relative=f"{rs / T:.1e}")
+        with open(path, "w", newline="") as f:
+            o = csv.DictWriter(f, R[n], lineterminator="\n")
+            o.writeheader()
+            o.writerows(R[m] for m in sorted(R))
+    return float(R[n]["size_of_the_terms"])
+
+
 def verify(out, n):
     p = f"{out}/n{n}.txt"
     f = f"{out}/n{n}_M{OPT['m']}.txt" if "m" in OPT else p
@@ -630,7 +645,7 @@ def row_of(p, r, least):
         (f"fewer than {least} decimals", dec < least),
         (f"growing part too small, ln|g| {G:.1f}", few),
         ("the other map disagrees", not abs(da - dJ) <= near),
-        ("residual", not rs < 1e-12),
+        ("residual", not (rs < 1e-12 or rs < 1e-12 / 310 * terms_of_residual(n, p, rs))),
     )
     bad = [q for q, t in tests if t]
     rungs = [r["M_first"] if "M_first" in r else str(min(read_M(f) for f in glob.glob(p[:-4] + "_M*.txt")))]
@@ -700,7 +715,8 @@ def solutions(dirs):
     what the size of the growing part allows.  Over solutions 2 to 16 the change with J + 30 was e^(-ln|g| - 7.4) at
     most, with ln|g| from the rule.  A row is good when 6 or more decimals stand (4 from solution 12 on, where J + 20 is
     solved and another a only at some n), the change in the other map agrees, and the other code's residual is below
-    1e-12.  A row whose last step in M or in J was not solved is never good."""
+    1e-12, or below 3.2e-15 of the size of its terms, the same limit at solution 12.  A row whose last step in M or in
+    J was not solved is never good."""
     R = {}
     for n in range(12, int(OPT.get("last", 100)) + 1):
         if got := from_rungs(n, dirs):  # above 50 the solutions are not solved in order

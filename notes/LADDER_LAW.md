@@ -4,11 +4,11 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 01:57 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 50. Neither
+**State, 2026-12-26 02:54 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 70. Neither
 of its two versions, as fitted, is exact.**
 
-- **Solved:** 1 to 50, with none left out by the count of the turns of the phase. From 21 on the last step in M moves ω
-  by at most 2.8×10⁻⁵ (at 49).
+- **Solved:** 1 to 70, with none left out by the count of the turns of the phase. From 21 on the last step in M moves ω
+  by at most 1.1×10⁻⁴ (at 65).
 - **The idea of the law:** a solution is smooth only when two exponentially small disturbances cancel. The first starts
   where the center's curve is a zigzag of null lines, at s = −s₀. Their phase against each other grows by 2π from one
   solution to the next, and their sizes must be equal. This makes A² and ω² grow by about 4 and about 1.9 per solution
@@ -36,7 +36,7 @@ explains each term.
 a path above S = 0:
 
 ```math
-\Phi=\omega^2\!\int_{-S_0}^{S_1}\!\frac{C^2}{4S^2}\,dS,\qquad
+\Phi=-\omega^2\!\int_{-S_0}^{S_1}\!\frac{C^2}{4S^2}\,dS,\qquad
 \mathrm{Re}\,\Phi-\omega(\pi-\arg s_1)=p,\qquad
 \mathrm{Im}\,\Phi-\omega\ln\Bigl|\frac{s_1}{s_0}\Bigr|=2\pi n+q.
 ```
@@ -168,6 +168,11 @@ harmonics each, in J by about 20 powers at the M given.
 | 40 | 10.43176050 | 13.78245642 | 73 | 363 | −4.3×10⁻⁶, 3.6×10⁻⁷ | −1.4×10⁻¹² (J 383, M 49) |
 | 45 | 10.94811619 | 14.55499003 | 65 | 402 | −4.5×10⁻⁵, 1.6×10⁻⁵ | 4.5×10⁻¹² (J 422, M 49) |
 | 50 | 11.43758772 | 15.28506700 | 73 | 445 | 2.7×10⁻⁵, −2.0×10⁻⁶ | 5.3×10⁻¹⁵ (J 465, M 49) |
+| 55 | 11.90400607 | 15.97899277 | 65 | 489 | −7.0×10⁻⁶ | −5.2×10⁻¹⁴ (J 509, M 57) |
+| 60 | 12.35034885 | 16.64165203 | 65 | 532 | −7.3×10⁻⁵ | 5.3×10⁻¹⁵ (J 552, M 57) |
+| 65 | 12.77901739 | 17.27690902 | 65 | 575 | −1.1×10⁻⁴ | 0 (J 595, M 57) |
+| 70 | 13.19198593 | 17.88790189 | 65 | 618 | −9.1×10⁻⁵ | 0 (J 638, M 57) |
+| 75 | 13.59087346 | 18.47733856 | 57 | 681 | – | – |
 
 `data/ladder_law_solutions.csv` holds a row for each solution. A row whose last step in M or in J was not solved cannot
 enter it: `ladder_climb.py solutions` then writes no table.
@@ -222,8 +227,9 @@ start, down to a step of 10⁻³⁰ (`ladder_climb.py words`, `data/ladder_law_w
 |---|---|---|---|---|---|---|
 | 50 | 49 | 445 | 4 and 6 | 5.5×10⁻³⁹ | 7.1×10⁻³⁷ | 5.8×10³⁶ |
 
-At 50 the rounding of FL = 4 moves ω by 6×10⁻³⁹, which is 10⁻⁷⁷ times the factor. At 5 to 7 per solution it stays below
-10⁻¹² up to 80. So FL = 4 serves up to 75 and FL = 5 from 76 on.
+At 50 the rounding of FL = 4 moves ω by 6×10⁻³⁹, which is 10⁻⁷⁷ times the factor. At 75 the steps of FL = 4 stop falling
+at 10⁻¹⁸, 10²¹ times higher, which is a factor of 6.8 per solution. The solver then asks for more words, since a step
+must be below 10⁻²⁰. FL = 4 serves up to 67, FL = 5 up to 90 and FL = 6 to 100.
 
 **When the solver stops.** Until 01:47 UTC on 26 December it stopped when |R| was below 10⁻¹² and the next step,
 estimated from the last two, was small. The estimate can fail. At 55 (M 57, J 509) |R| was 1.3×10⁻¹⁴, and the next step
@@ -239,7 +245,7 @@ Every state accepted by the old rule is solved on with the new one (`ladder_clim
 |---|---|---|
 | 10⁻⁹ or more | 1 | 55 Jup (7e-06, -3e-05) |
 | 10⁻¹² to 10⁻⁹ | 0 |  |
-| less than 10⁻¹² | 2 |  |
+| less than 10⁻¹² | 17 |  |
 
 **Old against new** (`ladder_climb.py compare`): the same solution at the same M and J, with both solvers, differs by
 
@@ -377,13 +383,13 @@ same with five ways to write the remainder.
 
 Miss of ω with each way to write the remainder, all fitted to 2 to 20 (`ladder_law_tail.py remainders --last=20`):
 
-| remainder | zigzag, n = 30 | zigzag, n = 40 | zigzag, n = 50 | tail, n = 30 | tail, n = 40 | tail, n = 50 |
-|---|---|---|---|---|---|---|
-| 1, ℓ, ℓ² | +0.0008 | +0.0027 | +0.0049 | +0.0092 | +0.0166 | +0.0236 |
-| 1, ln ω, ln\|s₁/s₀\| | +0.0018 | +0.0042 | +0.0069 | +0.0075 | +0.0141 | +0.0204 |
-| 1, ln ω, ℓ | +0.0018 | +0.0043 | +0.0070 | +0.0075 | +0.0141 | +0.0204 |
-| 1, 1/ω, 1/ω² | −0.0044 | −0.0059 | −0.0063 | +0.0039 | +0.0090 | +0.0144 |
-| 1, ℓ (two constants) | −0.0079 | −0.0088 | −0.0083 | +0.0215 | +0.0325 | +0.0418 |
+| remainder | zigzag, n = 30 | zigzag, n = 40 | zigzag, n = 50 | zigzag, n = 60 | zigzag, n = 70 | tail, n = 30 | tail, n = 40 | tail, n = 50 | tail, n = 60 | tail, n = 70 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1, ℓ, ℓ² | +0.0008 | +0.0027 | +0.0049 | +0.0074 | +0.0100 | +0.0092 | +0.0166 | +0.0236 | +0.0298 | +0.0353 |
+| 1, ln ω, ln\|s₁/s₀\| | +0.0018 | +0.0042 | +0.0069 | +0.0097 | +0.0125 | +0.0075 | +0.0141 | +0.0204 | +0.0261 | +0.0313 |
+| 1, ln ω, ℓ | +0.0018 | +0.0043 | +0.0070 | +0.0098 | +0.0126 | +0.0075 | +0.0141 | +0.0204 | +0.0262 | +0.0313 |
+| 1, 1/ω, 1/ω² | −0.0044 | −0.0059 | −0.0063 | −0.0061 | −0.0053 | +0.0039 | +0.0090 | +0.0144 | +0.0195 | +0.0243 |
+| 1, ℓ (two constants) | −0.0079 | −0.0088 | −0.0083 | −0.0070 | −0.0054 | +0.0215 | +0.0325 | +0.0418 | +0.0495 | +0.0562 |
 
 **The next constants, and a new forecast (written 22:55, committed 22:59 UTC, when 31 to 34 were solved too).** The
 misses of the forms fitted to 2 to 20 grow smoothly from 21 on. Two changes remove most of them: leave out the low
@@ -407,8 +413,8 @@ all. So they are a good description between 10 and 31 and no derived constants. 
 | 40 | A | 13.78246 | 13.78256 | 13.78243 | 13.78212 | 13.78231 | 13.78199 | 13.78263 |
 | 50 | ω | 11.43759 | 11.43851 | 11.43801 | 11.43838 | 11.43782 | 11.43725 | 11.43723 |
 | 50 | A | 15.28507 | 15.28540 | 15.28508 | 15.28408 | 15.28458 | 15.28382 | 15.28576 |
-| 75 | ω |  | 13.59425 | 13.59275 | 13.59330 | 13.59167 | 13.58912 | 13.58902 |
-| 75 | A |  | 18.47862 | 18.47765 | 18.47354 | 18.47507 | 18.47321 | 18.48110 |
+| 75 | ω | 13.59087 | 13.59425 | 13.59275 | 13.59330 | 13.59167 | 13.58912 | 13.58902 |
+| 75 | A | 18.47734 | 18.47862 | 18.47765 | 18.47354 | 18.47507 | 18.47321 | 18.48110 |
 | 100 | ω |  | 15.42153 | 15.41899 | 15.41911 | 15.41637 | 15.41099 | 15.41079 |
 | 100 | A |  | 21.16662 | 21.16496 | 21.15630 | 21.15894 | 21.15646 | 21.17319 |
 
@@ -450,6 +456,25 @@ ways:
   which form is right.
 - None of the fits is exact: the root mean square of what is left is 10⁻³ with ln ω and six constants, 2×10⁻⁴ with eight
   and up to 1.5×10⁻² by shape.
+
+**The score against this forecast** (`ladder_law_tail.py marks --of=15_50`, `data/ladder_law_marks_15_50.csv`):
+
+(not solved yet)
+
+Solution 75 is solved at M 57 and its last steps in M are running. The score is written when they are done.
+
+**A remainder with a term linear in ω** (`next --first=15 --last=50 --linear --write`). It was chosen because the slopes
+below fall linearly in ω. In the tail form the size remainder of 20 to 70 is then fitted to 3.5×10⁻⁴, against 4.7×10⁻³
+with (ln ω)² and as many constants. No derivation gives such a term. The file was written at 02:25 UTC, 26 December.
+Solution 75 had been seen in a log before the commit, so only 100 is a test. It passes when it is nearer to solution
+100, in ω and in A, than every other row with six constants of the forecast above.
+
+| n | form | ω | A | ω minus solved | A minus solved |
+|---|---|---|---|---|---|
+| 75 | zigzag | 13.59133 | 18.47849 | +0.00046 | +0.00116 |
+| 75 | tail | 13.58955 | 18.47499 | −0.00133 | −0.00235 |
+| 100 | zigzag | 15.41638 | 21.16691 |  |  |
+| 100 | tail | 15.41184 | 21.15810 |  |  |
 
 ## Is every solution on the list, and no other
 
@@ -621,10 +646,76 @@ line, read at S = 0 (`ladder_law_tail.py partner`, `data/ladder_law_fixed_shape_
 powers of ln ω. In powers of ln k it asks for 0.70 to 1.51, and the size asks for a negative weight in 15 of 18 fits. A
 real mixture would have one weight for all. So this weight is a fitted number, and no law.
 
+**The assumption of step 1, tested.** The solver's c is the length density of the curve, so each solved state gives the
+true C(S) (`ladder_law_center.py along`). This is ω² times the change of the action ∫C²/(4S²)dS when the closed form
+with the same L₂/ω² is replaced by the solved center:
+
+| n | ω | S from −0.75S₀ to 0 | 0 to S₀ | above S₀ |
+|---|---|---|---|---|
+| 5 | 5.12 | +0.409 | +0.096 | −0.195 |
+| 10 | 6.26 | +0.650 | +0.102 | −0.293 |
+| 20 | 7.96 | +0.661 | +0.102 | −0.362 |
+| 30 | 9.30 | +0.659 | +0.099 | −0.396 |
+| 40 | 10.43 | +0.654 | +0.096 | −0.421 |
+| 50 | 11.44 | +0.648 | +0.094 | −0.441 |
+| 60 | 12.35 | +0.644 | +0.091 | −0.456 |
+| 70 | 13.19 | +0.638 | +0.089 | −0.470 |
+
+The action is changed by numbers below 0.7 that hardly move while ω² grows by a factor of 4 from 10 to 70. So the center
+misses the closed form by order 1/ω², and no term of order ω in the two conditions comes from there. Below −0.75S₀ this
+was not measured. *Status:* numerical evidence for S between −0.75S₀ and 18.
+
+**The remainders do not settle.** If a form is right to the order it claims, the slope of its remainder in ln ω tends to
+a constant. Between solutions five apart (`ladder_law_center.py slopes`):
+
+| n | ω | zigzag, size | phase | tail, size | phase | all zigzags, size | phase |
+|---|---|---|---|---|---|---|---|
+| 10 to 15 | 6.72 | 5.08 | 4.23 | 4.49 | −2.60 | 5.64 | 3.79 |
+| 15 to 20 | 7.57 | 4.28 | 4.76 | 3.51 | −2.85 | 4.72 | 4.35 |
+| 20 to 25 | 8.31 | 3.68 | 5.15 | 2.73 | −3.02 | 3.98 | 4.84 |
+| 25 to 30 | 8.98 | 3.17 | 5.46 | 2.05 | −3.13 | 3.35 | 5.29 |
+| 30 to 35 | 9.59 | 2.71 | 5.71 | 1.44 | −3.19 | 2.76 | 5.70 |
+| 35 to 40 | 10.16 | 2.30 | 5.90 | 0.87 | −3.21 | 2.21 | 6.09 |
+| 40 to 45 | 10.69 | 1.92 | 6.06 | 0.34 | −3.19 | 1.68 | 6.44 |
+| 45 to 50 | 11.19 | 1.57 | 6.19 | −0.16 | −3.14 | 1.15 | 6.77 |
+| 50 to 55 | 11.67 | 1.24 | 6.30 | −0.64 | −3.05 | 0.62 | 7.07 |
+| 55 to 60 | 12.13 | 0.91 | 6.38 | −1.12 | −2.94 | 0.06 | 7.35 |
+| 60 to 65 | 12.56 | 0.61 | 6.42 | −1.58 | −2.82 | −0.51 | 7.57 |
+| 65 to 70 | 12.99 | 0.34 | 6.44 | −2.00 | −2.69 | −1.11 | 7.75 |
+| 70 to 75 | 13.39 | −0.03 | 6.69 | −2.51 | −2.30 | −1.85 | 8.12 |
+
+The slope of the size falls steadily with ω in each form, by 0.6 to 1.2 per unit of ω, and it passes through zero in the
+tail form near ω = 11. The third pair of columns takes the sum over all zigzags S_m = −S₀ + iπm/(2B), with the signs
+(−1)^m of the half periods, as the partner. It drifts in the same way. **So no choice of partner is what is missing.**
+Common to all three is the source at −S₀, whose amplitude 𝒦(ℓ) step 4 only assumes.
+
+*Conjecture:* 𝒦 causes the drift. The next order of step 2 near −S₀ is, by an estimate by hand that was not checked, a
+term L²/(24(S + S₀)) in −d ln f/dS with L = ln(4/(B(S + S₀))). Then ln 𝒦 is a cubic in ℓ at leading order, too steep for
+the remainders used so far.
+
+*What would refute it* (`ladder_law_center.py cause`, written 02:52 UTC, 26 December, before 80 to 100 were solved). If
+𝒦 is the cause, the size remainder must go on as a cubic in ℓ. If a term of order ω is missing in the exponent, it must
+go on as 1, ln ω, ω. Both are fitted to solutions 30 to 50, where they agree to 10⁻⁴. The conjecture is refuted if at
+100 the remainder lies nearer to the second in both forms, and supported if it lies nearer to the first in both.
+Otherwise, or if the last step in M moves it by more than a quarter of the distance, nothing is decided. Solution 75 had
+been solved at M 57 before this was written, so it does not count.
+
+| n | form | cubic in ℓ | with ω | halfway | solved |
+|---|---|---|---|---|---|
+| 75 | zigzag | 10.0061 | 9.9928 | 9.9994 | 9.9952 |
+| 75 | tail | 8.6587 | 8.6498 | 8.6542 | 8.6416 |
+| 100 | zigzag | 9.9449 | 9.8945 | 9.9197 | not solved |
+| 100 | tail | 8.2550 | 8.2135 | 8.2342 | not solved |
+
+This tests the cubic and not 𝒦(ℓ) itself: a free function of ℓ can follow any single curve. A test without that gap
+needs two states with the same ℓ at different ω, off the list. It was not run.
+
+*Status:* the slopes are numerical evidence, their cause is a conjecture.
+
 **Step 6, the zigzag at S₁, and which partner wins.** The zigzags at −S₀ + iπm/(2B) send disturbances too. Their size
 against the tail's is, in the leading exponents, e^(0.0066ω² + 0.009ω) for m = 1 at k = 0.0275, with 0.0018, 0.0009 and
 0.0005 in place of 0.0066 for m = 2, 3, 4. At ω = 6 the factor for m = 1 is only 1.4. For ω → ∞ it must win if its
-amplitude is not zero, and the balance is then the first form: Φ(k) = ∫C²/(4S²)dS from −S₀ to S₁ replaces E(k). Its
+amplitude is not zero, and the balance is then the first form: Φ(k) = −∫C²/(4S²)dS from −S₀ to S₁ replaces −E(k). Its
 limits are k∞ = 0.02726 and a step of ω² of 1.932, 2% above the tail's. In the range that can be solved both partners
 are of the same size, so neither form is exact there. The amplitude at S₁ is the complex conjugate problem of step 4, so
 no new function enters.
@@ -707,6 +798,7 @@ clang++ -O3 -mcpu=native -std=c++17 -DFL=4 -I/opt/homebrew/include -L/opt/homebr
 | ladder_law_remainders_2_20.csv | `ladder_law_tail.py remainders --last=20 --to=100 --write` |
 | ladder_law_next_forecast_15_30.csv | `ladder_law_tail.py next --write` |
 | ladder_law_next_forecast_15_50.csv | `ladder_law_tail.py next --first=15 --last=50 --write` |
+| ladder_law_next_forecast_15_50_linear.csv | `ladder_law_tail.py next --first=15 --last=50 --linear --write` |
 | ladder_law_marks.csv | `ladder_law_tail.py marks` |
 | ladder_law_scores_2_9.csv, ladder_law_scores_2_14.csv, ladder_law_scores_2_20.csv | `ladder_law_tail.py score 2_9 (or 2_14, 2_20)` |
 | ladder_law_bases.csv | `ladder_law_tail.py bases` |
@@ -714,6 +806,10 @@ clang++ -O3 -mcpu=native -std=c++17 -DFL=4 -I/opt/homebrew/include -L/opt/homebr
 | ladder_law_amplitude_2_16.csv | `ladder_law_tail.py amplitude --last=16 --write` |
 | ladder_law_two_parts.csv | `ladder_law_tail.py across STATE 150 7.25:9.25:0.25 --scale=0.8 --exe=FILE`, `6.75:4.75:-0.5` |
 | ladder_law_fixed_shape.csv | `ladder_law_tail.py fixed FILE 6 480 9 80 0.9,0.7,... --exe=FILE`, then `partner FILES` |
+| ladder_law_along.csv | `ladder_law_center.py along DIR` with the states of I1326-law-mm5/states |
+| ladder_law_cause_forecast.csv | `ladder_law_center.py cause --write` |
+| ladder_law_residual_size.csv | `ladder_climb.py solutions OUT1 OUT2` |
+| ladder_law_slopes.csv | `ladder_law_center.py slopes` |
 | ladder_law_held.csv | `ladder_law_tail.py held DIR W J A1,A2 --exe=FILE` |
 | ladder_law_centers.csv | `ladder_law.py centers DIR` |
 | ladder_law_forecast.csv | `ladder_law.py forecast --write` |
@@ -734,6 +830,8 @@ Each check was seen to pass and, with its fault, to fail (2026-12-25, 21:32 to 2
 |---|---|---|---|
 | `ladder_law.py check` | 0 | `--mutate=action`, `--mutate=shape`, `--mutate=index` | 1, 1, 1 |
 | `ladder_law_tail.py check` | 0 | `--mutate=gamma`, `--mutate=path`, `--mutate=action`, `--mutate=partner` | 1, 1, 1, 1 |
+| `ladder_law_center.py check DIR` | 0 | `--mutate=wrong_k`, `--mutate=period` | 1, 1 |
+| `ladder_climb.py polish OUT _Jup 60`: moved by 9×10⁻²⁶ | 0 | the state of 55 at J 509 that the old stop rule had accepted: moved by 7×10⁻⁶ in ω, 3×10⁻⁵ in A | 1 |
 | `ladder_climb.py residual OUT`: 1.5×10⁻¹⁴ | 0 | `LADDER_FAULT=1`, 10⁻⁶ in one product: 1.1×10⁻⁶ | 1 |
 | a solve of the new solver | 0 | `LADDER_FAULT=2`, omega's weights left out of the elimination: no convergence, nothing written | 1 |
 | `ladder_climb.py leap OUT 20 41` | 0 | `--off=1`, a start one solution too high: number 21.015, refused | 1 |
