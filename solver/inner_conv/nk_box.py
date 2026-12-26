@@ -13,7 +13,9 @@ The factor H has poles at e1 = -1/(2j + 2), so f uses H with the powers above N 
     nk_box.py sample a b K DIR J M N i            DIR/s<N>_<i>.npz; the middle i = (N - 1)/2 (N odd) also bounds B on the ellipses
     nk_box.py join a b K DIR J M N                the verdict: exit 0 if it closes
     nk_box.py margin a b K DIR J M N [--procs=8]  at every node and weight: the contraction constant of E on its whole ball against the one used; exit 0 if none is above (--mutate=tight: without the 2%, exits 1)
-the options of nk_point.py (--rho --Jc --Mc --M2 --dm --d1 --dN --dL) must be the same in every call; --mutate=center (xbar(e) = xbar(e_c)) or inverse0 (X'(e) = X'(e_c)) in sample must not close"""
+the options of nk_point.py (--rho --Jc --Mc --M2 --dm --d1 --dN --dL) must be the same in every call;
+--ell=R,... (in sample and join alike): the ellipses of the middle sample, default 3 to 20; a short box allows larger ones, and ellipse() refuses those that reach the poles.
+--mutate=center (xbar(e) = xbar(e_c)) or inverse0 (X'(e) = X'(e_c)) in sample must not close"""
 import hashlib
 import json
 import sys
@@ -28,7 +30,7 @@ import nk_point
 from nk_fixed import Fld, Z0, top, up
 from nk_point import Matrices, Norms, Point, grow, kw, pack, unpacked
 
-mutate = kw.get("mutate"); ELL = (3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 14.0, 17.0, 20.0)
+mutate = kw.get("mutate"); ELL = tuple(float(v) for v in kw.get("ell", "3,4,5,6,8,10,12,14,17,20").split(",")); assert min(ELL) > 1, ELL
 node = lambda k, K: Fraction(round(np.cos(np.pi * (2 * k + 1) / (2 * K)) * 2 ** 30), 2 ** 30)
 ball = lambda f: arb(f.numerator) / f.denominator
 
