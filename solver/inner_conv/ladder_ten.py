@@ -24,10 +24,18 @@ four solves.  CSV_a.csv gets the change of Delta at (M1, J1) between a and da a.
 (Ma, J1, a) and (Ma, J1, da a), then (M1, J1, a) from the former: the a step is then at Ma, and CSV_a.csv says so.  A D already in CSV is skipped,
 and a solve whose state is already in RUN is read back.  Small steps do not tell the
 solutions apart, so a node more than 2e-3 of the walk's range of Delta from the walk's cubic in x there (--walk) is refused.
-The tables are written from solver/inner_conv, with RUN, DIR and the seeds in the raw folder I1326-s10-win2:
-    python3 ladder_ten.py nodes 10 RUN/nodes10 data/nodes_ten.csv --bin=DIR --seeds=RUN/walk10,RUN/walk10b --M=M1,M2 --J=J1,J2 --a=D:a,...
-    python3 ladder_ten.py nodes 11 RUN/nodes11 data/nodes_eleven.csv --bin=DIR --seeds=RUN/walk11,RUN/walk11b --M=M1,M2 --J=J1,J2 --a=D:a,...
-which also write data/nodes_ten_a.csv and data/nodes_eleven_a.csv."""
+The tables are written from solver/inner_conv, with RUN, DIR and the walks in the folder I1326-s10-win2 of the raw-data repository.
+T is "python3 ladder_ten.py nodes", B is "--bin=DIR --solver=ladder_newton_dd", S10 and S11 are "--seeds=RUN/walk10,RUN/walk10b
+--walk=RUN/walk10,RUN/walk10b" and "--seeds=RUN/walk11,RUN/walk11b --walk=RUN/walk11,RUN/walk11b,RUN/walk11c", and A11 is
+"--a=190:0.015801688,112:0.022,90:0.026,78:0.028".  data/nodes_ten.csv:
+    T 10 RUN/nodes10 data/nodes_ten.csv B S10 --M=49,57 --J=210,250 --a=128:0.0172797,186:0.0171022 --only=inf,2668.2,682.33,314.917,300,186.746,127.92
+    T 10 RUN/nodes10 data/nodes_ten.csv B S10 --M=49,57 --J=210,250 --a=56:0.028 --only=96.5449,78.3027,67.2623,74,100
+    T 10 RUN/nodes10 data/nodes_ten.csv B S10 --M=49,57 --J=250,300 --a=56:0.028 --only=60.6557,60,57.1163,56
+data/nodes_eleven.csv:
+    T 11 RUN/nodes11 data/nodes_eleven.csv B S11 --M=49,57 --J=210,250 A11 --only=inf,2668.2,682.33,314.917,300,186.746,127.92,100,96.5449,78.3027
+    T 11 RUN/nodes11 data/nodes_eleven.csv B S11 --M=57,65 --J=300,350 A11,67.3:0.030 --only=67.2623,74,60.6557,60,57.1163,56
+The same commands write data/nodes_ten_a.csv and data/nodes_eleven_a.csv.  RUN/walk11c holds solves at M 41 J 300 by precision at D 56, 60,
+62.48, 65 and 78: below D 62 the walk at M 25 is several times 1e-3 off."""
 import csv
 import glob
 import os
