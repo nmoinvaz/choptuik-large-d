@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """nk_box_xsum_check.py --xsum=small: nk_box.py's bound of the rounding of X'(e) = sum T_k(s) X_k in float64 (Xsum, Xround) against the exact rational sum.
 
-X_k are random complex 40 x 40 matrices with column sums of the sizes the second solution's box has (|X'| 6.5e10, falling by about 80 a degree), at the 25 nodes of K = 8.
-The bound must hold at every node. --mutate=tight divides it by 100 and must exit 1."""
+X_k are random complex 40 x 40 matrices with column sums of the sizes the second solution's box has (|X'| 6.5e10, falling by about 80 a degree), at the 27 nodes, K = 9.
+The bound must hold at every node; the exact sum takes the exact T_k, so the rounding of t_k is in the error. --mutate=tight divides it by 100 and must exit 1."""
 import sys
 from fractions import Fraction
 
@@ -12,8 +12,8 @@ import nk_box
 from nk_box import Xround, Xsum, ball, cheb, kw, node
 
 assert kw.get("xsum") == "small" and nk_box.SMALL
-K, N, n = 8, 25, 40
-size = [6.5e10, 3.1e9, 3.9e7, 5e5, 6e3, 80.0, 1.0, 0.012]
+K, N, n = 9, 27, 40
+size = [6.5e10, 3.1e9, 3.9e7, 5e5, 6e3, 80.0, 1.0, 0.012, 1.5e-4]
 r = np.random.default_rng(361)
 X = np.stack([(r.standard_normal((n, n)) + 1j * r.standard_normal((n, n))) for _ in range(K)])
 X = np.stack([x * (v / np.abs(x).sum(0).max()) for x, v in zip(X, size)])

@@ -49,7 +49,9 @@ def Xsum(X, t):
 
 
 def Xround(nX):
-    """a bound of what Xsum is off by, in the norm that nX holds for each X_k; with --xsum=small that of its order: u |X_0| + (K + 3) u (the others), 2.3e-16 being over 2 u"""
+    """a bound of what Xsum is off by, in the norm that nX holds for each X_k (K of them). With --xsum=small, u = 2^-53, per real part: t_0 = 1 exactly, so X_0 takes only the
+    last addition, u |X_0|. A term k >= 1, with |T_k| <= 1, takes the rounding of t_k to float64 (2 u if not to nearest), of the product (u), of at most K - 2 additions among
+    these terms and of the last one: (K + 2) u |X_k|. A complex modulus keeps both bounds (Minkowski). 2.3e-16 is over 2 u."""
     if SMALL: return 2.3e-16 * (nX[0] + (len(nX) + 2) * nX[1:].sum())
     return 20 * len(nX) * 2.3e-16 * nX.sum()
 
