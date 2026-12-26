@@ -190,6 +190,8 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   never lives only on a machine's disk, and it is never written outside that repository (the cloud continuation runs
   up–up21 wrote theirs to `/home/claude/dss/hp_scan`, which was never pushed, and their records are missing). Clone it
   once beside your checkout, `git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2`.
+  In a partial clone (`--filter=blob:none`) also run `git config gc.auto 0` and `git config maintenance.auto false`:
+  automatic packing there leaves large temporary packs that filled two disks.
   Output up to 2026-12-26 is in the first one, [choptuik-large-d-raw](https://github.com/nmoinvaz/choptuik-large-d-raw),
   which takes no new folder: a task that already has a folder there finishes in it, and a new folder's name must not be
   one of the first repository's (`make_index.py` refuses it). A citation "raw FOLDER HASH" is looked up in both.
