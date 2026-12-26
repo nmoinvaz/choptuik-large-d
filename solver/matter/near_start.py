@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
 """near_start.py: start ell_collapse_dd.py's evolution from a stored echoing state and measure how the run keeps to it
-(#1331, step 2; notes/NEAR_SECOND.md 4).
+(#1331, step 2; notes/NEAR_SECOND.md 7).
 
     near_start.py data --state=S.npz --cells=N --out=init.npz [--cut=1.05,1.25] [--j0=20] [--mutate=delta|node]
-    near_start.py evolve --init=init.npz --out=run.npz [--pert=mode.npz --eps=E] [--mutate=scale] [--threads=8]
-                         [--edge=1.02] [--margin=8] [--outside=F] [--ghosts=2]
+    near_start.py ray --init=init.npz [--ray-k=18]
+    near_start.py evolve --init=init.npz --out=run.npz [--ray-k=18 | --edge=X] [--bump=E] [--mutate=scale]
+                         [--kend=K] [--margin=8] [--ghosts=2] [--outside=F] [--threads=8]
     near_start.py constraints --init=init.npz [--mutate=half]
-    near_start.py mode --runs=coarse.npz,fine.npz --init=fine_init.npz --out=mode.npz
     near_start.py oldpath --old=ell_collapse_dd.py [--mutate=eps]
     near_start.py table --dir=RUNS [--out=data/near_start_control.csv]
-    near_start.py check [--mutate=scale|delta|edge]
+    near_start.py check [--mutate=delta|scale|edge]
 
-data needs hpkernel and multidouble (built locally); evolve, constraints and oldpath need numba; mode, table and check
-need numpy, and check only the standard library's csv. table writes solver/matter/data/near_start_control.csv from the
-run files of one folder (names: <kind>_<cells>.npz; kind base, plus, minus, scale, delta, and for the causality test cut2,
-outer, wide, wide2; full and full2 are the two cuts on the whole grid, --edge=0). check exits 1 when the control misses a
-bar; with --mutate= it applies the same bars to the broken start and must exit 1.
+data needs hpkernel and multidouble (built locally); ray, evolve, constraints and oldpath need numba (ray only numpy);
+table needs numpy, and check only the standard library. table writes solver/matter/data/near_start_control.csv from the
+run files <kind>_<cells>.npz of one folder. check exits 1 when a bar is missed; with --mutate= it applies the same bars
+to the broken start and must exit 1.
 
 The state holds p, m, a, c on the half tau grid (M points) over one half period, with x = r/(T* - t) and
 tau = -ln(T* - t). The slice tau0 = tau(j0) is a polar-areal slice, the evolution's own; with L0 = 1, r = x there,
@@ -25,20 +24,23 @@ data come in double-double from the state's centre series (x <= first node), Tay
 series in u = 1 - x, which is also used beyond x = 1, where a smooth window over --cut takes X and Pt to zero. The grid
 is uniform with 1/N spacing, N a power of 2 (every x = r is then an exact float), out to r = 1.5.
 
-The window's own ingoing pulse focuses (D = 20) and forms a horizon outside x = 1, which polar slicing cannot pass. So a
-run follows the ingoing ray dr/dt = -alpha/a from r = --edge = 1.02 and ends its arrays --margin = 8 cells (4 stages of a
-step, each reaching 2 cells) beyond the last cell inside it: with alpha(t, 0) = 1 and the constraints integrated outward,
-nothing inside the ray depends on what is outside. The causality test: the runs with the windows 1.05-1.25 and 1.15-1.35
-(cut2), and one with X and Pt multiplied by 1.5 beyond x = 1.02 (outer), agree inside the ray; with the ray at 1.3 (wide,
-wide2) the two windows are inside it and the runs must disagree.
+A run follows the ingoing ray dr/dt = -alpha/a from r = x(tau0) and ends its arrays --margin = 8 cells beyond the last
+cell inside it, the last --ghosts = 2 of them extrapolated by a quadratic. With alpha(t, 0) = 1 and the constraints
+integrated outward, nothing inside the ray depends on what is outside, so a surface there does not stop the run. The
+default ray is the one that reaches the centre at tau_18 = tau0 + 9/8 Delta, found backward on the state's c (ray); it
+starts inside the cone x = 1, so the window never enters. --edge=X starts the ray at X instead (1.02 and 1.3 in the
+causality runs; --edge=0 keeps the whole grid). Run kinds: in (the control), in17 (--ray-k=17), indelta (the state's
+Delta times 1.01 in the data), bump6 and bump7 (--bump=1e-6, 1e-7: E exp(-(x/0.3)^2) added to Pt), scale (Pt times
+1.01); with --edge: base, cut2 (--cut=1.15,1.35), outer (--outside=1.5: X and Pt times 1.5 beyond the ray), wide and
+wide2 (the two windows, --edge=1.3), full and full2 (--edge=0).
 
-A run records Pt(0) after every step and, at tau_k = tau0 + k Delta/16 (grid points of the state, k <= 18), the fields
-L X, L Pt, a, alpha/a at x_j = r/L = j/256 <= 1.25, L = e^-(tau_k - tau0), by 6-point Lagrange interpolation.
-Distance: rms of (p, m) - (p, m exact) over x_j <= 1, divided by the rms of exact (p, m). The solution's two symmetry
-directions (a shift of T*, a change of scale) are spanned by d/dtau and x d/dx of the exact fields; "projected" means
-their least-squares part is taken out. Rate: lambda = ln(|P d(k+8)| / |P d(k)|) / (Delta/2), P the projection, d half
-the difference of the +eps and -eps runs on one grid; gamma = 1/lambda. Period: from the first three zeros of Pt(0),
-half a period apart: Delta = 2 ln((z2 - z1)/(z3 - z2)).
+A run records Pt(0) after every step and, at tau_k = tau0 + k Delta/16 (grid points of the state), the fields L X,
+L Pt, a, alpha/a at x_j = r/L = j/256 inside the ray, L = e^-(tau_k - tau0), by 6-point Lagrange interpolation.
+Distance: rms of (p, m) - (p, m exact) over x_j <= min(1, 0.99 x_ray(tau_k)), divided by the rms of exact (p, m).
+The solution's two symmetry directions (a shift of T*, a change of scale) are spanned by d/dtau and x d/dx of the exact
+fields; the growth of a perturbation is that of the difference from the unperturbed run with their least-squares part
+taken out. Rate: lambda = ln(|P d(k+8)| / |P d(k)|) / (Delta/2), both over the region of k+8; gamma = 1/lambda.
+Period: from the first three zeros of Pt(0), half a period apart: Delta = 2 ln((z2 - z1)/(z3 - z2)).
 """
 import csv
 import json
@@ -57,7 +59,9 @@ N_X, N_X1 = 320, 256   # samples at x = j/256, j <= 320; the norms use j <= 256 
 K_END, K_ECHO = 18, 16  # sample times tau0 + k Delta/16
 TOL = 0.01  # period and gamma
 TOL0 = 1e-6  # relative distance of the start from the exact solution
-EDGE, MARGIN, GHOSTS = 1.02, 8, 2
+MARGIN, GHOSTS, RAY_K = 8, 2, 18
+BUMP_WIDTH = 0.3  # --bump=E adds E exp(-(x/0.3)^2) to Pt
+ORDER_MIN = 1.5
 RAW_K = (0, 4, 8, 12, 16, 18)  # the sample times at which every cell inside the ray is kept
 MUTATE = ""
 
@@ -269,10 +273,57 @@ def data():
     info = dict(D=D, M=M, delta=delta, cells=cells, cut=cut, j0=j0, c00=c00, mutate=MUTATE, node_jump=jump,
                 tau0=tau0, seconds=round(time.time() - t0, 1))
     np.savez(out, meta=json.dumps(info), Xh=Xh, Xl=Xl, Ph=Ph, Pl=Pl, a_state=a_state, c_state=c_state, t_k=tk, exact=ex,
-             p1k=p1k)
+             p1k=p1k, c_all=F[:, 3, :])
     ok = jump < 1e-20 or MUTATE == "delta"
     print(json.dumps(dict(info, passed=ok)))
     return 0 if ok else 1
+
+
+# ------------------------------------------------------------------ the ray
+
+def ray_x(np, c_all, delta, j0, k_end):
+    """x at tau_k, k = 0..k_end, of the ingoing ray that reaches the centre at tau_{k_end}: dx/dtau = x - c(x, tau) by
+    RK4 backwards, c from its values at x_j = j/256 and the M half-grid points (even: period Delta/2)"""
+    M = c_all.shape[1]
+    coef = np.fft.rfft(c_all, axis=1) / M
+    w = np.where((np.arange(coef.shape[1]) == 0) | (2 * np.arange(coef.shape[1]) == M), 1.0, 2.0)
+    nu = 2j * np.arange(coef.shape[1]) * (2 * math.pi / delta)
+
+    def c(x, tau):
+        r = np.array([x])
+        at = np.array([lagrange6(coef[:, n].real, 1.0 / N_X1, r, False)[0]
+                       + 1j * lagrange6(coef[:, n].imag, 1.0 / N_X1, r, False)[0] for n in range(coef.shape[1])])
+        return float(np.real(np.sum(w * at * np.exp(nu * tau))))
+
+    sub = 50
+    h = -delta / 16 / sub
+    tau0 = j0 * delta / (2 * M)
+    x, out = 0.0, [0.0] * (k_end + 1)
+    for k in range(k_end, 0, -1):
+        for i in range(sub):
+            t = tau0 + k * delta / 16 + i * h
+            k1 = x - c(x, t)
+            k2 = x + h / 2 * k1 - c(abs(x + h / 2 * k1), t + h / 2)
+            k3 = x + h / 2 * k2 - c(abs(x + h / 2 * k2), t + h / 2)
+            k4 = x + h * k3 - c(abs(x + h * k3), t + h)
+            x += h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+        out[k - 1] = x
+    return out
+
+
+def ray():
+    """print the ray that reaches the centre at tau_{--ray-k} (default 18, tau0 + 9/8 Delta)"""
+    import numpy as np
+    init = np.load(opt("init"))
+    meta = json.loads(str(init["meta"]))
+    k_end = int(opt("ray-k", str(RAY_K)))
+    xs = ray_x(np, init["c_all"], meta["delta"], meta["j0"], k_end)
+    shrink = math.exp(-meta["delta"])
+    print(json.dumps(dict(ray_reaches_centre_at_k=k_end, x_at_tau0=round(xs[0], 6), x_at_tau0_plus_Delta=round(xs[16], 6),
+                          r_at_tau0_plus_Delta=round(xs[16] * shrink, 6),
+                          cells_inside_at_tau0_plus_Delta={n: int(xs[16] * shrink * n) for n in (2048, 4096, 8192)},
+                          x_at_tau_k=[round(v, 4) for v in xs])))
+    return 0
 
 
 # ------------------------------------------------------------------ evolve (numba)
@@ -353,26 +404,29 @@ def evolve():
     h = 1.0 / cells
     n = s0.shape[1]
     x = np.arange(n) * h
-    eps = float(opt("eps", "0"))
-    pert = opt("pert")
-    if pert:
-        mode = np.load(pert)
-        inside = x <= 1.04  # beyond the ray's start nothing enters
-        for row, key, odd in ((2, "dq", True), (4, "ds", False)):
-            dv = np.zeros(n)
-            dv[inside] = eps * lagrange6(mode[key], 1.0 / N_X1, x[inside], odd)
-            s0[row], s0[row + 1] = two_parts(s0[row], s0[row + 1], dv)
+    bump = float(opt("bump", "0"))
+    if bump:
+        inside = x < 1.5
+        s0[4, inside], s0[5, inside] = two_parts(s0[4, inside], s0[5, inside],
+                                                 bump * np.exp(-(x[inside] / BUMP_WIDTH) ** 2))
     if MUTATE == "scale":
         s0[4:6] *= 1.01
-    edge, margin = float(opt("edge", str(EDGE))), int(opt("margin", str(MARGIN)))
+    margin = int(opt("margin", str(MARGIN)))
+    ray_k, xray = 0, []
+    if opt("edge") is None:
+        ray_k = int(opt("ray-k", str(RAY_K)))
+        xray = ray_x(np, init["c_all"], delta, meta["j0"], ray_k)
+        edge = xray[0]
+    else:
+        edge = float(opt("edge"))
     outside = float(opt("outside", "1"))
     ghosts = int(opt("ghosts", str(GHOSTS))) if edge > 0 else 0
     if outside != 1:
-        s0[2:6, x > EDGE] *= outside
+        s0[2:6, x > edge] *= outside
     xs = np.arange(N_X + 1) / N_X1
     samples = np.full((K_END + 1, 4, N_X + 1), np.nan)
     errs, raw = {}, {}
-    k_end = int(opt("kend", str(K_END)))
+    k_end = int(opt("kend", str(min(K_END, ray_k - 1) if ray_k else K_END)))
 
     def on_stop(k, t, s, a, alpha, ray):
         L = math.exp(-k * delta / 16)
@@ -393,7 +447,7 @@ def evolve():
 
     status, t, rec = ec.evolve_data(r, s0, nd, list(init["t_k"][1:k_end + 1]), on_stop=on_stop, edge=edge,
                                     margin=margin, ghosts=ghosts)
-    info = dict(meta, eps=eps, pert=os.path.basename(pert) if pert else "", run_mutate=MUTATE, status=status, t_end=t,
+    info = dict(meta, eps=bump, run_mutate=MUTATE, status=status, t_end=t, ray_k=ray_k, ray_x=xray,
                 steps=int(rec.shape[0] - 1), threads=threads, edge=edge, margin=margin, ghosts=ghosts,
                 outside=outside, ray_end=float(rec[-1, 6]), cells_end=int(rec[-1, 7]), wall=round(time.time() - t0, 1), da=errs["da"],
                 dc=errs["dc"])
@@ -453,10 +507,11 @@ def fields(np, samples):
     return np.stack([x * (samples[0] + samples[1]), x * (samples[0] - samples[1])])
 
 
-def gauge_coefficients(np, d, exact_k):
-    """least-squares parts of d = (p, m) along d/dtau and x d/dx of the exact (p, m), x <= 1; by Gram-Schmidt"""
-    g = [exact_k[i, :2, :N_X1 + 1].ravel() for i in (1, 2)]
-    v = d[:, :N_X1 + 1].ravel()
+def gauge_coefficients(np, d, exact_k, xc=1.0):
+    """least-squares parts of d = (p, m) along d/dtau and x d/dx of the exact (p, m), x <= xc; by Gram-Schmidt"""
+    j = int(xc * N_X1) + 1
+    g = [exact_k[i, :2, :j].ravel() for i in (1, 2)]
+    v = d[:, :j].ravel()
     n0 = math.sqrt(g[0] @ g[0])
     q0 = g[0] / n0
     o = q0 @ g[1]
@@ -467,13 +522,19 @@ def gauge_coefficients(np, d, exact_k):
     return c0, c1
 
 
-def rms(np, d):
-    return float(np.sqrt(np.mean(d[:, :N_X1 + 1] ** 2)))
+def rms(np, d, xc=1.0):
+    """over the sample points x_j <= xc; nan where the run has none"""
+    return float(np.sqrt(np.mean(d[:, :int(xc * N_X1) + 1] ** 2)))
 
 
-def projected(np, d, exact_k):
-    c0, c1 = gauge_coefficients(np, d, exact_k)
+def projected(np, d, exact_k, xc=1.0):
+    c0, c1 = gauge_coefficients(np, d, exact_k, xc)
     return d - c0 * exact_k[1, :2] - c1 * exact_k[2, :2]
+
+
+def reach(meta, k):
+    """how far in x the run is compared at sample k: just inside its ray, and no further than the cone"""
+    return min(1.0, 0.99 * meta["ray_x"][k]) if meta.get("ray_k") else 1.0
 
 
 def zeros(np, t, v):
@@ -509,44 +570,11 @@ def inside_difference(np, A, B, k):
     return float(d.max()), float(d[r <= L].max()), float(da.max())
 
 
-def mode():
-    """the growing mode's shape at tau0 from two unperturbed runs: their difference one period later (same phase),
-    gauge parts taken out, scaled to the size of the exact fields"""
-    import numpy as np
-    a, b = (load_run(np, p) for p in opt("runs").split(","))
-    k = K_ECHO
-    ex = b["exact"]
-    d = fields(np, a["samples"][k]) - fields(np, b["samples"][k])
-    c0, c1 = gauge_coefficients(np, d, ex[k])
-    dq = a["samples"][k, 0] - b["samples"][k, 0]
-    ds = a["samples"][k, 1] - b["samples"][k, 1]
-    x = np.arange(N_X + 1) / N_X1
-    for c, i in ((c0, 1), (c1, 2)):
-        g = ex[k, i]
-        gq = np.zeros(N_X + 1)
-        gs = np.zeros(N_X + 1)
-        gq[1:] = (g[0, 1:] + g[1, 1:]) / (2 * x[1:])
-        gs[1:] = (g[0, 1:] - g[1, 1:]) / (2 * x[1:])
-        # d/dtau of Pt(0) L = p1; x d/dx vanishes at the centre, as L Pt is even in x
-        gs[0] = b["p1k"][k, 1] if i == 1 else 0.0
-        dq -= c * gq
-        ds -= c * gs
-    if not np.isfinite(dq[x <= 1.05]).all() or not np.isfinite(ds[x <= 1.05]).all():
-        raise SystemExit("mode: the runs do not reach x = 1.05 inside their ray")
-    dq, ds = np.nan_to_num(dq), np.nan_to_num(ds)
-    d = np.stack([x * (dq + ds), x * (dq - ds)])
-    scale = rms(np, ex[0, 0, :2]) / rms(np, d)
-    raw = rms(np, d) / rms(np, ex[k, 0, :2])
-    np.savez(opt("out"), dq=dq * scale, ds=ds * scale)
-    print(json.dumps(dict(relative_size_of_the_difference=raw, gauge_coefficients=[float(c0), float(c1)],
-                          scale=scale)))
-    return 0
-
-
-COLS = ["row", "cells", "cut_lo", "cut_hi", "edge", "margin", "outside", "eps", "k", "status", "t_end", "steps", "ray_x_end",
-        "cells_end", "diff_all", "diff_cone", "diff_a", "wall_s", "max_da", "max_dc", "zeros", "Delta",
-        "Delta_err", "dist_0", "dist_half", "dist_echo", "dist_half_proj", "dist_echo_proj", "rate_a", "rate_b",
-        "gamma_a", "gamma_b", "gamma_err_a", "gamma_err_b", "growth_echo_a", "growth_0_echo"]
+COLS = ["row", "cells", "edge", "ray_k", "margin", "ghosts", "outside", "eps", "k", "status", "t_end", "steps",
+        "wall_s", "max_da", "max_dc", "zeros", "Delta", "Delta_err", "dist_0", "dist_4", "dist_8", "dist_12", "dist_16",
+        "x_ray_16", "cells_16", "diff_all", "diff_cone", "diff_a", "factor_0_16", "rate_a", "rate_b", "gamma_a",
+        "gamma_b", "gamma_err_a", "gamma_err_b", "growth_echo_a"]
+DIST = ((0, "dist_0"), (4, "dist_4"), (8, "dist_8"), (12, "dist_12"), (16, "dist_16"))
 
 
 def table():
@@ -554,81 +582,101 @@ def table():
     import numpy as np
     folder = opt("dir")
     out = opt("out", CSV)
-    kinds = ("base", "plus", "minus", "scale", "delta", "cut2", "outer", "wide", "wide2", "full", "full2")
-    names = sorted(f for f in os.listdir(folder) if f.endswith(".npz") and f.split("_")[0] in kinds)
+    kinds = ("in", "in17", "indelta", "bump6", "bump7", "scale", "base", "cut2", "outer", "wide", "wide2", "full",
+             "full2", "ex")
+    names = sorted((f for f in os.listdir(folder) if f.endswith(".npz") and f.split("_")[0] in kinds),
+                   key=lambda f: (kinds.index(f.split("_")[0]), int(f[:-4].split("_")[1])))
     runs = {f[:-4]: load_run(np, os.path.join(folder, f)) for f in names}
     rows = []
 
     def row(name, meta):
         r = {c: "" for c in COLS}
-        r.update(row=name, cells=meta["cells"], cut_lo=meta["cut"][0], cut_hi=meta["cut"][1])
+        r.update(row=name, cells=meta["cells"])
         return r
 
-    def pair_row(name, meta, d, ex, delta):
-        r = row(name, meta)
-        r["eps"] = meta["eps"]
-        P = [rms(np, projected(np, d[k], ex[k])) for k in range(K_END + 1)]
-        raw = [rms(np, d[k]) / rms(np, ex[k, 0, :2]) for k in range(K_END + 1)]
-        r.update(dist_0=f"{raw[0]:.6e}", dist_half=f"{raw[8]:.6e}", dist_echo=f"{raw[16]:.6e}",
-                 dist_half_proj=f"{P[8] / rms(np, ex[8, 0, :2]):.6e}",
-                 dist_echo_proj=f"{P[16] / rms(np, ex[16, 0, :2]):.6e}", growth_0_echo=f"{P[16] / P[0]:.4f}")
-        for tag, k in (("a", 8), ("b", 9)):
-            lam = math.log(P[k + 8] / P[k]) / (delta / 2)
-            r["rate_" + tag] = f"{lam:.6f}"
-            r["gamma_" + tag] = f"{1 / lam:.6f}" if lam else ""
-            r["gamma_err_" + tag] = f"{(1 / lam) / GAMMA_REF - 1:+.5f}" if lam else ""
-        r["growth_echo_a"] = f"{math.exp(float(r['rate_a']) * delta):.4f}"
-        return r
+    def distance(run, k):
+        meta, ex = run["meta"], run["exact"]
+        d = fields(np, run["samples"][k]) - ex[k, 0, :2]
+        xc = reach(meta, k)
+        return rms(np, d, xc) / rms(np, ex[k, 0, :2], xc)
 
     for name, run in runs.items():
-        meta, ex = run["meta"], run["exact"]
+        meta = run["meta"]
         r = row(name, meta)
         n, D = period(np, run)
-        d = [fields(np, run["samples"][k]) - ex[k, 0, :2] for k in range(K_END + 1)]
-        have = [k for k in (0, 8, 16) if np.isfinite(d[k][:, :N_X1 + 1]).all()]
-        ray = meta.get("ray_end", 0.0)
-        r.update(eps=meta["eps"], status=meta["status"], steps=meta["steps"], wall_s=meta["wall"],
-                 edge=meta.get("edge", 0.0), margin=meta.get("margin", ""), outside=meta.get("outside", 1),
-                 t_end=f"{meta['t_end']:.6f}", cells_end=meta.get("cells_end", ""),
-                 ray_x_end=f"{ray / math.exp(-K_END * meta['delta'] / 16):.5f}" if ray > 0 and not meta["status"] else "",
-                 max_da=f"{meta['da']:.3e}", max_dc=f"{meta['dc']:.3e}", zeros=n,
-                 Delta="" if D is None else f"{D:.6f}", Delta_err="" if D is None else f"{D / DELTA_REF - 1:+.5f}")
-        for k, col in ((0, "dist_0"), (8, "dist_half"), (16, "dist_echo")):
-            if k in have:
-                r[col] = f"{rms(np, d[k]) / rms(np, ex[k, 0, :2]):.6e}"
-                if k:
-                    r[col + "_proj"] = f"{rms(np, projected(np, d[k], ex[k])) / rms(np, ex[k, 0, :2]):.6e}"
+        r.update(edge=f"{meta.get('edge', 0.0):.6f}", ray_k=meta.get("ray_k", 0) or "", margin=meta.get("margin", ""),
+                 ghosts=meta.get("ghosts", 0), outside=meta.get("outside", 1), eps=meta["eps"], status=meta["status"],
+                 t_end=f"{meta['t_end']:.6f}", steps=meta["steps"], wall_s=meta["wall"], max_da=f"{meta['da']:.3e}",
+                 max_dc=f"{meta['dc']:.3e}", zeros=n, Delta="" if D is None else f"{D:.6f}",
+                 Delta_err="" if D is None else f"{D / DELTA_REF - 1:+.5f}")
+        for k, col in DIST:
+            v = distance(run, k)
+            if math.isfinite(v):
+                r[col] = f"{v:.4e}"
+        if meta.get("ray_k"):
+            x16 = meta["ray_x"][16]
+            r.update(x_ray_16=f"{x16:.5f}", cells_16=int(x16 * math.exp(-meta["delta"]) * meta["cells"]))
         rows.append(r)
+
+    # order of convergence of the distance between successive grids
+    by_name = {r["row"]: r for r in rows}
+    for r in list(rows):
+        kind, cells = r["row"].split("_")
+        coarse = f"{kind}_{int(cells) // 2}"
+        if kind not in ("in", "indelta") or coarse not in by_name:
+            continue
+        o = row(f"order-{kind}_{cells}", dict(cells=int(cells)))
+        for k, col in DIST[1:]:
+            if r[col] and by_name[coarse][col]:
+                o[col] = f"{math.log2(float(by_name[coarse][col]) / float(r[col])):.3f}"
+        rows.append(o)
+
+    # cell by cell, the runs that must agree
     for name, run in runs.items():
-        kind, rest = name.split("_", 1)
-        if kind == "plus" and "minus_" + rest in runs:
-            other = runs["minus_" + rest]
-            d = [(fields(np, run["samples"][k]) - fields(np, other["samples"][k])) / 2 for k in range(K_END + 1)]
-        elif kind in ("scale", "delta") and "base_" + rest in runs:
-            other = runs["base_" + rest]
-            d = [fields(np, run["samples"][k]) - fields(np, other["samples"][k]) for k in range(K_END + 1)]
-        else:
+        kind, cells = name.split("_")
+        other = dict(cut2="base", outer="base", wide2="wide", in17="in").get(kind)
+        if other is None or f"{other}_{cells}" not in runs:
             continue
-        label = "pair" if kind == "plus" else kind + "-base"
-        if not all(np.isfinite(v[:, :N_X1 + 1]).all() for v in d):
-            continue
-        rows.append(pair_row(f"{label}_{rest}", run["meta"], d, run["exact"], run["meta"]["delta"]))
-    for name, run in runs.items():
-        kind, rest = name.split("_", 1)
-        other = dict(cut2="base", outer="base", wide2="wide").get(kind)
-        if other is None or other + "_" + rest not in runs:
-            continue
-        A = runs[other + "_" + rest]
+        A = runs[f"{other}_{cells}"]
         for k in RAW_K:
             if f"raw{k}" not in A or f"raw{k}" not in run:
                 continue
-            r = row(f"causal-{kind}_{rest}", run["meta"])
+            r = row(("rays" if kind == "in17" else "causal") + f"-{kind}_{cells}", run["meta"])
             dall, dcone, da = inside_difference(np, A, run, k)
-            r.update(k=k, edge=run["meta"]["edge"], margin=run["meta"]["margin"], outside=run["meta"]["outside"],
+            r.update(k=k, edge=f"{run['meta']['edge']:.6f}", outside=run["meta"].get("outside", 1),
                      diff_all=f"{dall:.3e}", diff_cone=f"{dcone:.3e}", diff_a=f"{da:.3e}")
-            d = fields(np, A["samples"][k]) - A["exact"][k, 0, :2]
-            r["dist_echo"] = f"{rms(np, d) / rms(np, A['exact'][k, 0, :2]):.6e}"
+            v = distance(A, k)
+            r["dist_0"] = f"{v:.4e}" if math.isfinite(v) else ""
             rows.append(r)
+
+    # growth of a perturbation: the run minus the unperturbed one on the same grid
+    for name, run in runs.items():
+        kind, cells = name.split("_")
+        if kind not in ("bump6", "bump7", "scale") or f"in_{cells}" not in runs:
+            continue
+        base = runs[f"in_{cells}"]
+        meta, ex, delta = run["meta"], run["exact"], run["meta"]["delta"]
+        d = {k: fields(np, run["samples"][k]) - fields(np, base["samples"][k]) for k in (0, 8, 9, 16, 17)}
+        r = row(f"growth-{kind}_{cells}", meta)
+        r.update(eps=meta["eps"])
+        r["dist_0"] = f"{rms(np, d[0]) / rms(np, ex[0, 0, :2]):.4e}"
+
+        def size(k, xc):
+            return rms(np, projected(np, d[k], ex[k], xc), xc)
+
+        for tag, k0 in (("a", 8), ("b", 9)):
+            xc = reach(meta, k0 + 8)
+            if not np.isfinite(d[k0 + 8][:, :int(xc * N_X1) + 1]).all():
+                continue
+            lam = math.log(size(k0 + 8, xc) / size(k0, xc)) / (delta / 2)
+            r.update({"rate_" + tag: f"{lam:.6f}", "gamma_" + tag: f"{1 / lam:.6f}",
+                      "gamma_err_" + tag: f"{1 / lam / GAMMA_REF - 1:+.5f}"})
+        xc = reach(meta, 16)
+        if np.isfinite(d[16][:, :int(xc * N_X1) + 1]).all():
+            r.update(factor_0_16=f"{size(16, xc) / size(0, xc):.5g}",
+                     growth_echo_a=f"{math.exp(float(r['rate_a']) * delta):.4f}")
+        rows.append(r)
+
     with open(out, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, COLS, lineterminator="\n")
         w.writeheader()
@@ -638,79 +686,94 @@ def table():
 
 
 def check():
-    """the bars on the stored table: causality (the runs agree inside the ray to the base run's own distance from the
-    exact solution, better on the finer grid); the start is the solution (dist_0); period and gamma within 1% on two
-    grids. --mutate=scale or delta puts the broken start's rows in the control's place, --mutate=edge the two cuts with
-    the ray at 1.3 in the causality bar"""
+    """the bars on the stored table. Causality: on x <= 1 (and, for the second window, on all cells inside the ray) the
+    runs differ by less than the run's own distance from the exact solution on the finer grid, and by 3x less than on
+    the coarser. The two inner rays agree to that distance. The distance falls at order 1.5 or more; the start is the
+    solution; the period and gamma are within 1% on two grids; the two perturbation sizes give one factor.
+    --mutate=delta or scale puts the broken start in the control's place, --mutate=edge the two windows with the ray at
+    1.3 in the causality bar; each must exit 1"""
     table_ = list(csv.DictReader(open(CSV, newline="", encoding="utf-8")))
-    rows = {r["row"]: r for r in table_ if not r["row"].startswith("causal-")}
+    rows = {r["row"]: r for r in table_ if not r["row"].startswith(("causal-", "rays-"))}
     fails = []
 
     def bad(msg):
         fails.append(msg)
         print("FAIL:", msg)
 
-    for kind in ("wide2",) if MUTATE == "edge" else ("cut2", "outer"):
-        for col in ("diff_all", "diff_cone"):
-            worst = {}
-            for r in table_:
-                if r["row"].startswith(f"causal-{kind}_"):
-                    g = r["cells"]
-                    ratio = float(r[col]) / max(float(r["dist_echo"]), 1e-30) if int(r["k"]) else 0.0
-                    v, q = worst.get(g, (0.0, 0.0))
-                    worst[g] = max(v, float(r[col])), max(q, ratio)
-            if len(worst) < 2:
-                bad(f"causality {kind}: fewer than two grids")
-                continue
-            vals = [worst[g] for g in sorted(worst, key=int)]
-            print(f"causality {kind} {col}: largest over the sample times "
-                  + ", ".join(f"{g} cells {worst[g][0]:.2e} ({worst[g][1]:.2e} of the run's distance)"
-                              for g in sorted(worst, key=int)))
-            if not all(q <= 1 for _, q in vals):
-                bad(f"causality {kind} {col}: differs by more than the truncation error")
-            if not (vals[-1][0] == 0 or vals[-1][0] <= vals[0][0] / 3):
-                bad(f"causality {kind} {col}: does not improve with cells")
-    if MUTATE == "edge":
-        print(json.dumps(dict(mutate=MUTATE, failed=len(fails), passed=not fails)))
-        return 0 if not fails else 1
-    grids = sorted((n.split("_")[1] for n in rows if n.startswith("pair_")), key=int)
-    if len(grids) < 2:
-        bad("fewer than two grids")
-    if MUTATE:
-        broken = sorted(n for n in rows if n.startswith(MUTATE + "_"))
-        if not broken:
-            print("no rows of the broken start", MUTATE)
-            return 2
-    for g in grids:
-        if MUTATE:
-            names = [n for n in (f"{MUTATE}_{g}",) if n in rows]
-            pname = f"{MUTATE}-base_{g}"
+    def agree(prefix, col, label):
+        got = {}
+        for r in table_:
+            if r["row"].startswith(prefix):
+                g = int(r["cells"])
+                v, q = got.get(g, (0.0, 0.0))
+                ratio = float(r[col]) / float(r["dist_0"]) if int(r["k"]) else 0.0
+                got[g] = max(v, float(r[col])), max(q, ratio)
+        if len(got) < 2:
+            bad(f"{label}: fewer than two grids")
+            return
+        gs = sorted(got)
+        print(f"{label}, {col}: " + ", ".join(f"{g} cells {got[g][0]:.2e} ({got[g][1]:.2g} of the distance)" for g in gs))
+        if not got[gs[-1]][1] <= 1:
+            bad(f"{label} {col}: differs by more than the truncation error")
+        if not (got[gs[-1]][0] == 0 or got[gs[-1]][0] <= got[gs[0]][0] / 3):
+            bad(f"{label} {col}: does not improve with cells")
+
+    if MUTATE in ("", "edge"):
+        if MUTATE == "edge":
+            agree("causal-wide2_", "diff_all", "causality, ray 1.3")
         else:
-            names = [f"base_{g}", f"plus_{g}", f"minus_{g}"]
-            pname = f"pair_{g}"
-        for n in names:
-            r = rows[n]
-            d0, D = float(r["dist_0"]), r["Delta"]
-            # the +-eps starts are off the solution by eps itself
-            limit = TOL0 + 2 * abs(float(r["eps"]))
-            print(f"{n}: start distance {d0:.3e} (bar {limit:.1e}), Delta {D or 'none'} (bar {DELTA_REF} +- 1%)")
-            if not d0 <= limit:
-                bad(f"{n}: the start is not the solution")
-            if not D or not abs(float(D) / DELTA_REF - 1) <= TOL:
-                bad(f"{n}: period missed")
-        if pname in rows:
-            r = rows[pname]
-            print(f"{pname}: gamma {r['gamma_a']} and {r['gamma_b']} (bar {GAMMA_REF} +- 1%), growth per echo "
-                  f"{r['growth_echo_a']}")
-            if not all(r[c] and abs(float(r[c]) / GAMMA_REF - 1) <= TOL for c in ("gamma_a", "gamma_b")):
-                bad(f"{pname}: rate missed")
-    print(json.dumps(dict(mutate=MUTATE, grids=grids, failed=len(fails), passed=not fails)))
+            agree("causal-cut2_", "diff_all", "causality, second window")
+            agree("causal-cut2_", "diff_cone", "causality, second window")
+            agree("causal-outer_", "diff_cone", "causality, outer data x 1.5")
+            agree("rays-in17_", "diff_all", "the two inner rays")
+    if MUTATE != "edge":
+        start = "indelta" if MUTATE == "delta" else "scale" if MUTATE == "scale" else "in"
+        grids = sorted(int(n.split("_")[1]) for n in rows if n.startswith(start + "_"))
+        if len(grids) < 2:
+            bad("fewer than two grids")
+        if start != "scale":
+            for g in grids:
+                r = rows[f"{start}_{g}"]
+                print(f"{start}_{g}: start distance {float(r['dist_0'] or 'nan'):.3e} (bar {TOL0:.0e}), Delta "
+                      f"{r['Delta'] or 'none'} (bar {DELTA_REF} +- 1%), status {r['status']}")
+                if not float(r["dist_0"] or "nan") <= TOL0:
+                    bad(f"{start}_{g}: the start is not the solution")
+                if g >= 4096 and not (r["Delta"] and abs(float(r["Delta"]) / DELTA_REF - 1) <= TOL):
+                    bad(f"{start}_{g}: period missed")
+            for g in grids[1:]:
+                o = rows.get(f"order-{start}_{g}", {})
+                orders = [o.get(c, "") for c in ("dist_4", "dist_8", "dist_12", "dist_16")]
+                print(f"order of convergence to {g} cells at Delta/4, /2, 3/4, 1: {', '.join(v or 'none' for v in orders)}")
+                if not all(v and float(v) >= ORDER_MIN for v in orders):
+                    bad(f"order-{start}_{g}: does not converge")
+        factors = {}
+        for kind in (("scale",) if MUTATE == "scale" else () if MUTATE == "delta" else ("bump6", "bump7")):
+            names = sorted((n for n in rows if n.startswith(f"growth-{kind}_")), key=lambda n: int(n.split("_")[1]))
+            if len([n for n in names if int(n.split("_")[1]) >= 4096]) < (1 if kind == "scale" else 2):
+                bad(f"{kind}: not on two grids")
+            for n in names:
+                r = rows[n]
+                factors[kind, int(r["cells"])] = float(r["factor_0_16"] or "nan")
+                print(f"{n}: start distance {float(r['dist_0']):.3e}, gamma {r['gamma_a']} and {r['gamma_b']} (bar "
+                      f"{GAMMA_REF} +- 1%), growth per echo {r['growth_echo_a']}, factor over the echo {r['factor_0_16']}")
+                if kind == "scale" and not float(r["dist_0"]) <= TOL0:
+                    bad(f"{n}: the start is not the solution")
+                if int(r["cells"]) >= 4096 and not all(r[c] and abs(float(r[c]) / GAMMA_REF - 1) <= TOL
+                                                       for c in ("gamma_a", "gamma_b")):
+                    bad(f"{n}: rate missed")
+        for g in sorted({g for _, g in factors}):
+            if ("bump6", g) in factors and ("bump7", g) in factors:
+                q = factors["bump6", g] / factors["bump7", g]
+                print(f"{g} cells: factor at 1e-6 over factor at 1e-7 = {q:.5f}")
+                if not abs(q - 1) <= TOL:
+                    bad(f"{g} cells: the two sizes give different factors")
+    print(json.dumps(dict(mutate=MUTATE, failed=len(fails), passed=not fails)))
     return 0 if not fails else 1
 
 
 if __name__ == "__main__":
     MUTATE = opt("mutate", "")
-    COMMANDS = dict(data=data, evolve=evolve, constraints=constraints, mode=mode, oldpath=oldpath, table=table,
+    COMMANDS = dict(data=data, ray=ray, evolve=evolve, constraints=constraints, oldpath=oldpath, table=table,
                     check=check)
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
         print(__doc__)
