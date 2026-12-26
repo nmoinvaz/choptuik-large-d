@@ -144,6 +144,9 @@ The present math paper has its own numbers.
 | `DSS/NKWideBound.lean`, `NKWideRefl.lean`, `NKWideContr.lean` | `wide_column`, `wideNum` (the program's `wide`), `dFodd_refl`, `norm_colV_neg`, `contr_of_near_high_wide_pos` | 82 | same |
 | `DSS/NKWideTau.lean` … `NKWideTau6.lean`, `NKWideTauOm.lean`, `NKWideTauNum.lean` | `delta_E`, `delta_d`, `tau_G`, `tau_col`, `tau_colY`, `tau_Gom`, `tau_colom`, `tau_colW` | 83 | same |
 | `DSS/NKWideB.lean`, `NKWideOm.lean` | `colT_bound`, `B_colY`, `norm_T_le_ell`, `colTom_bound`, `fcol_bound_om` | 84 | same |
+| `DSS/NKBindForm.lean`, `NKBindNorm.lean` | `X′` from its block form: `idfin_XPoly`, `hXout_of_form`, `XPoly_refl`, `XhPoly_real`, `XhPoly_norm_le` | 88 | propext, Classical.choice, Quot.sound |
+| `DSS/NKBindCol.lean`, `NKBindRes.lean`, `NKBindContr.lean` | `near_col`, `omega_col`, `B_F`, `tau_F`, `res_col`, `contr_box` | 89 | same |
+| `DSS/NKBindOne.lean`, `NKBindNums.lean`, `NKBindBox.lean`, `NKBindJoin.lean` | `boxHypL_branch_smooth`, `BoxNumbers.Check`, `nodeNums_of_bd`, `box_certificate`, `box_join` | 90 | same |
 
 The #1130 files state each identity in jet variables (each partial derivative at the point an independent number, the
 equations and their differential consequences hypotheses) and prove each hand-written derivative to be the true one.
@@ -440,3 +443,7 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && python3 review/make_mustfail_leanwide.py --check        # #1329: the Axioms and MustFail files are what the sources give (exit 0)
     cd lean && python3 review/check_leanwide.py                        # #1329: weight, ops, tail, ab, path, wide, lift, tau, tauom, toywide, ellipse, refl (exit 0; --mutate=weight|ops|tail|ab|path|wide|lift|tau|tauom|toywide|ellipse|refl each exit 1)
     cd lean && lake env lean review/NonVacuous_leanwide.lean            # #1329: FieldContrE and FieldBd hold at e = 0, center colW (exit 0)
+    cd lean && lake env lean review/Axioms_leanbind.lean               # #1329 rows 88-90: propext, Classical.choice, Quot.sound (61 theorems)
+    cd lean && lake env lean review/MustFail_leanbind.lean             # #1329: must fail (82 errors; 61 wrong_ copies)
+    cd lean && python3 review/make_mustfail_leanbind.py --check        # #1329: the Axioms and MustFail files are what the sources give (exit 0)
+    cd lean && python3 review/check_leanbind.py [--data=DIR]           # #1329: cos, zbox, rbox, closes, q, nodeq, join (boxes 1, 2: nk_box_numbers{1,2}.json), high, dg, ellipse, omega (exit 0; --mutate=cos|eps|tau|rho|closes|join|q|high|dg|ellipse|omega|nodeq each exit 1)

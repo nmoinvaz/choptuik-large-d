@@ -396,7 +396,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `hp/review/` | 10 | Review RV2: audit of hp/data/delta_dd.csv against the run files it is built from. |
 | `hp/src/` | 24 | Double-double DSS solver kernel. |
 | `hp/trackb2/` | 45 | B2's real problem (no manufactured source) solved by plain Newton from a stored full solve resampled to M 8 (stored_start.py), #1154 step 0 … |
-| `lean/review/` | 45 | Reads the output of `lean MustFail_*.lean` and reports each `wrong_` theorem without an error, and errors that are not from a wrong statement (unknown … |
+| `lean/review/` | 47 | Reads the output of `lean MustFail_*.lean` and reports each `wrong_` theorem without an error, and errors that are not from a wrong statement (unknown … |
 | `lean/tools/` | 5 | Write a Krawczyk instance as a Lean file of exact rationals for DSS/Krawczyk.lean (#1077). |
 | `matter/sigma_ms/` | 13 | A chain of run_eta.py runs in eps = 1/eta at one M: each coupling seeded by the secant through the two previous states (the first two from a given state and … |
 | `matter/sigma_ms/python/sigmams/` | 1 | The sigma-model DSS kernel on multishoot (matter/sigma_ms): Solver and isa. |
@@ -431,7 +431,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/inner_amp/` | 72 | Inner Stokes multipliers to high order in the amplitude, in ball arithmetic (python-flint), all harmonics exact. |
 | `solver/inner_analytic/` | 5 | Two equivalent forms of the D = infinity inner problem (math paper Prop. |
 | `solver/inner_borel/` | 8 | inner_Mconv.py with the late orders of each mode normalized by its exact linear (2F0) form, as agent C suggests: basis_{k,m}(j) = 2^j Gamma(j + a_k - delta/2 … |
-| `solver/inner_conv/` | 204 | Final review of A_all_modes_cut.md (#361, P13): checks that share no code with mode_cut*.py, mode_second.py, mode_tail.py or ball_ident_check.py (only … |
+| `solver/inner_conv/` | 205 | Final review of A_all_modes_cut.md (#361, P13): checks that share no code with mode_cut*.py, mode_second.py, mode_tail.py or ball_ident_check.py (only … |
 | `solver/inner_large_d/` | 23 | Where the affine horizon series loses its digits: float64 against double-double, order by order (#1090). |
 | `solver/inner_pert/` | 40 | The D = infinity amplitude of the finite-D states against the selection's (agent-comms#54, notes/EEG_PROFILE.md 3.5.1). |
 | `solver/inner_stokes/` | 56 | Adaptive winding count of the zeros of the selection multiplier R_1(A, w/w_inf) (issue #995, notes/DIRECTION_REVIEW.md 2.3): excited echoing solutions at D = … |
