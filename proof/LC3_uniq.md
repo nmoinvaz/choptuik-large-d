@@ -52,8 +52,8 @@ n, which is the larger of the two in an upper bound and is compensated in the lo
 
 For a group [a, b] of ln n the check builds `GeoLC` with n a ball on each sub-interval [aⱼ, bⱼ] (widths 0.02, 0.05,
 0.2, 0.5; 672 sub-intervals from 15 to 201; contiguity is checked, `--mutate=gap`). `known_lc` and `kernel_lc` then
-return, as point numbers (`up`, `lo` take the ends of balls), upper numbers at least and lower numbers at most their value at
-every n in the sub-interval. The group's worst case (largest upper, smallest lower, termwise) is injected into
+return, as point numbers (`up`, `lo` take the ends of balls), upper numbers at least and lower numbers at most their
+value at every n in the sub-interval. The group's worst case (largest upper, smallest lower, termwise) is injected into
 `closure` and `lipschitz` on the geometry at n = a (a point, so the secants are exact).
 
 *Soundness.* For n in [a, b] every number the code uses is a valid bound at n: row 1 by n₀ᵉ ≥ nᵉ; rows 2 to 6 by the
@@ -89,9 +89,9 @@ limit matrix is that of the floor entries and the entries g_N0 feeds. `tail` eva
 | 200 to 201 (tail seed) | 0.0476 | 3.1×10⁻¹⁷ | 0.9874 | 1498 | +19.9 % |
 
 Every group closes and contracts; d₀ = 2.4283×10⁷ at 15 to 2.4242×10⁷. θ ≈ 0.0476 at the end is `contraction_check`'s
-choice λ = ρ + 0.05, not the matrix: the Perron root is 10⁻¹⁷. θ falls from 0.676 and never rises. The ± here are
-none: θ is an upper bound from arb. The excess column is the ball's overestimate of one number over its point value at the
-left end; the largest groups use the widest sub-intervals.
+choice λ = ρ + 0.05, not the matrix: the Perron root is 10⁻¹⁷. θ falls from 0.676 and never rises. There is no ±:
+θ is an upper bound from arb. The excess column is the ball's overestimate of g_F over its point value at the left end;
+the late groups use the widest sub-intervals.
 
 ## 5. Controls (all in `--groups=0`, each exits 1)
 
@@ -106,14 +106,14 @@ left end; the largest groups use the widest sub-intervals.
 
 ## 6. Not covered
 
-- **Trusted code:** `b8m3_lc.py`, `b8m_lc.py`, `b8m_bounds.py`, `b8_alg.py`, `atoms_M`, `la.py` and B_chain 13.4's induction (B3_scope 16.4). A bound is valid at n for the code's formulas at that n: Lemma K's constants are written at n₀, and
-  the check applies them at the n of each ball.
+- **Trusted code:** `b8m3_lc.py`, `b8m_lc.py`, `b8m_bounds.py`, `b8_alg.py`, `atoms_M`, `la.py` and B_chain 13.4's
+  induction (B3_scope 16.4). Lemma K's constants are written at n₀; the check applies them at the n of each ball.
 - Rows 2 to 6 and the tail (§3) are by hand. The sample of `tail` is not a proof.
 - Arc mode, K = 4, box `uniq`. The full mode of Lemma J (B3_scope 17.1, θ_LC = 0.9907) is a different class and not
   covered. A tighter group at 15 would lower θ at 15 only by the 2.3 % excess.
 - The class constants are doubles with 6 digits; the lemma's h of 16.1 is the unrounded `hyp` of `lip 15`.
-- **G2** (double sector, σ at M = 3): B3_hyps 1 proves σ of the model, of the formal series and of the exact flow for real p,
-  and B3_scope 17.6 proves the class σ-invariant and the box closed under p → p̄. With uniqueness for every n, the
+- **G2** (double sector, σ at M = 3): B3_hyps 1 proves σ of the model, the formal series and the exact flow for real
+  p, and B3_scope 17.6 proves the class σ-invariant and the box closed under p → p̄. With uniqueness for every n, the
   mirror of a fixed point is the fixed point of the same class, so Z is σ-symmetric for real p. **That closes G2's σ
   part.** Left: the contraction on the slit double sector (13.4's text, "estimates for p̄") has no run at M = 3; the
   check here is for the upper sector.

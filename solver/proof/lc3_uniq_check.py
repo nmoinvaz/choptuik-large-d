@@ -104,9 +104,10 @@ def walk(o, path, out, kind="up"):
                 out[f"{path}|{r}|{key}"] = (kind, a, c)
     elif isinstance(o, E.Q):
         walk(o.v, path + ".v", out, kind)
-        for nm in ("d", "d2"):
-            if getattr(o, nm) is not None:
-                walk(getattr(o, nm), path + "." + nm, out, kind)
+        if o.d is not None:
+            walk(o.d, path + ".d", out, kind)
+        if o.d2 is not None:
+            walk(o.d2, path + ".d2", out, kind)
         if o.lo is not None:
             walk(o.lo, path + ".lo", out, "lo")
     elif isinstance(o, dict):
