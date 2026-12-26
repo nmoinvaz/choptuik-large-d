@@ -7,6 +7,7 @@
     near_start.py evolve --init=init.npz --out=run.npz [--ray-k=18 --x0=1 [--speed=V] | --edge=X] [--bump=E [--bump-bits=53]]
                          [--mutate=scale] [--kend=K] [--margin=8] [--ghosts=2] [--ghost-order=2] [--outside=F]
                          [--replay=run.npz] [--max-steps=200000] [--threads=8]
+    near_start.py planted --init=init.npz [--mutate=extremum]
     near_start.py constraints --init=init.npz [--mutate=half]
     near_start.py oldpath --old=ell_collapse_dd.py [--mutate=eps]
     near_start.py table --dir=RUNS [--out=data/near_start_control.csv]
@@ -48,6 +49,10 @@ fields; the growth of a perturbation is that of the difference from the unpertur
 taken out. Rate: lambda = ln(|P d(k+8)| / |P d(k)|) / (Delta/2), both over the region of k+8; gamma = 1/lambda.
 Period: from the first three zeros of Pt(0), half a period apart: Delta = 2 ln((z2 - z1)/(z3 - z2)), read only from a
 run that reached its end.
+Rate from two runs: I_j = the extremum of Pt(0) between its zeros j and j + 1 times their distance. A shift of T* and a
+change of scale leave I_j unchanged, and it is equal and opposite for j = 1, 2 on the solution. A difference of two
+runs along the growing mode therefore changes by -e^(lambda Delta/2) from I_1 to I_2. The two runs: the control on two
+grids, whose truncation errors differ. planted tests this on a known mode.
 """
 import csv
 import json
@@ -325,7 +330,7 @@ def data():
                 delta_shift=start.shift if MUTATE == "delta" else 0.0,
                 tau0=tau0, seconds=round(time.time() - t0, 1))
     np.savez(out, meta=json.dumps(info), Xh=Xh, Xl=Xl, Ph=Ph, Pl=Pl, a_state=a_state, c_state=c_state, t_k=tk, exact=ex,
-             p1k=p1k, c_all=F[:, 3, :])
+             p1k=p1k, c_all=F[:, 3, :], p1=truth.zh[:M], c0=truth.zh[M:2 * M])
     ok = jump < 1e-20
     print(json.dumps(dict(info, passed=ok)))
     return 0 if ok else 1
@@ -637,6 +642,103 @@ def period(np, run):
     return len(z), 2 * math.log((z[1] - z[0]) / (z[2] - z[1]))
 
 
+# ------------------------------------------------------------------ numbers of Pt(0) that no gauge moves
+
+def lagrange_at(ts, vs, x, deriv=False):
+    """the polynomial through (ts, vs), or its derivative, at x"""
+    out = 0.0
+    n = len(ts)
+    for i in range(n):
+        others = [j for j in range(n) if j != i]
+        den = 1.0
+        for j in others:
+            den *= ts[i] - ts[j]
+        if deriv:
+            num = sum(math.prod(x - ts[j] for j in others if j != q) for q in others)
+        else:
+            num = math.prod(x - ts[j] for j in others)
+        out += vs[i] * num / den
+    return out
+
+
+def root(f, a, b):
+    fa = f(a)
+    for _ in range(80):
+        m = 0.5 * (a + b)
+        if (f(m) < 0) == (fa < 0):
+            a = m
+        else:
+            b = m
+    return 0.5 * (a + b)
+
+
+def lobes(np, t, v):
+    """[I_1, I_2], I_j = the extremum of Pt(0) between its zeros j and j + 1, times their distance: unchanged by a shift
+    of T* and by a change of scale, equal and opposite on the solution; None without three zeros"""
+    i = np.nonzero(np.sign(v[1:]) * np.sign(v[:-1]) < 0)[0]
+    if len(i) < 3:
+        return None
+    z = [root(lambda x: lagrange_at(t[k - 1:k + 3] - t[k], v[k - 1:k + 3], x), 0.0, t[k + 1] - t[k]) + t[k]
+         for k in i[:3]]
+    out = []
+    for j in range(2):
+        a, b = i[j], i[j + 1]
+        m = a + 1 + int(np.argmax(np.abs(v[a + 1:b + 1])))
+        ts, vs = t[m - 2:m + 3] - t[m], v[m - 2:m + 3]
+        x = root(lambda y: lagrange_at(ts, vs, y, True), ts[1], ts[3])
+        out.append(float(lagrange_at(ts, vs, x) * (z[j + 1] - z[j])))
+    return out
+
+
+def central_history(np, p1, c0, delta, j0, dp1=None, n=4000):
+    """(t, Pt(0)) of the state at n + 1 values of tau from tau0 over 9/8 Delta: Pt(0) = p1 e^(tau - tau0),
+    dt = c0 e^-(tau - tau0) dtau. dp1(tau): a perturbation added to p1"""
+    M = p1.size
+    tau0 = j0 * delta / (2 * M)
+    tau = tau0 + np.arange(n + 1) * (9 * delta / 8) / n
+    c = np.fft.rfft(np.concatenate([p1, -p1])) / (2 * M)
+    k = np.arange(c.size)
+    w = np.where((k == 0) | (k == M), 1.0, 2.0)
+    p = np.real(np.exp(2j * np.pi * np.outer(tau, k) / delta) @ (w * c))
+    cc = np.fft.rfft(c0) / M
+    kk = np.arange(cc.size)
+    ww = np.where((kk == 0) | (2 * kk == M), 1.0, 2.0)
+    nu = 4j * np.pi * kk / delta
+    t = np.real((np.exp((nu - 1) * (tau - tau0)[:, None]) - 1) @ (ww * cc * np.exp(nu * tau0) / (nu - 1)))
+    if dp1 is not None:
+        p = p + dp1(tau, p)
+    return t, p * np.exp(tau - tau0)
+
+
+def planted():
+    """the estimator of the rate on a known answer: the state's central history plus a mode growing at 1/GAMMA_REF,
+    under a shift and a change of scale 1000 times larger. --mutate=extremum leaves out the zero distance"""
+    import numpy as np
+    init = np.load(opt("init"))
+    meta = json.loads(str(init["meta"]))
+    p1, c0, delta, j0 = init["p1"], init["c0"], meta["delta"], meta["j0"]
+    lam, eps, s, shift = 1 / GAMMA_REF, 1e-6, 1e-3, 1e-3
+    tau0 = j0 * delta / (2 * p1.size)
+    t, v = central_history(np, p1, c0, delta, j0)
+    # a second wave of the state's own shape, so it changes sign over half a period as the mode does
+    other = central_history(np, p1, c0, delta, (j0 + p1.size // 5) % (2 * p1.size))[1]
+    tau = tau0 + np.arange(t.size) * (9 * delta / 8) / (t.size - 1)
+    wave = other * np.exp(-(tau - tau0))
+    t1, v1 = central_history(np, p1, c0, delta, j0, dp1=lambda tau, p: eps * np.exp(lam * (tau - tau0)) * wave)
+    t2, v2 = (1 + s) * t1 + shift, v1 / (1 + s)
+    base, pert = lobes(np, t, v), lobes(np, t2, v2)
+    if MUTATE == "extremum":
+        def height(t, v):
+            i = np.nonzero(np.sign(v[1:]) * np.sign(v[:-1]) < 0)[0]
+            return [float(v[i[j] + 1:i[j + 1] + 1][np.argmax(np.abs(v[i[j] + 1:i[j + 1] + 1]))]) for j in (0, 1)]
+        base, pert = height(t, v), height(t2, v2)
+    d = [pert[j] - base[j] for j in (0, 1)]
+    want = -math.exp(lam * delta / 2)
+    ok = abs(d[1] / d[0] / want - 1) < 1e-3
+    print(json.dumps(dict(mutate=MUTATE, exact_I=lobes(np, t, v), ratio=d[1] / d[0], planted=want, passed=ok)))
+    return 0 if ok else 1
+
+
 def load_run(np, path):
     d = np.load(path)
     run = {k: d[k] for k in d.files if k != "meta"}
@@ -663,7 +765,7 @@ COLS = ["row", "cells", "edge", "ray_k", "speed", "margin", "ghosts", "order", "
         "wall_s", "max_da", "max_dc", "zeros", "Delta", "Delta_err", "dist_0", "dist_1", "dist_4", "dist_8", "dist_12", "dist_16",
         "err_max_6", "x_ray_16", "cells_16", "diff_all", "diff_cone", "diff_a", "factor_0_16", "rate_a", "rate_b", "gamma_a",
         "gamma_b", "gamma_err_a", "gamma_err_b", "growth_echo_a", "sign_resid",
-        "over_floor"]
+        "over_floor", "I_1", "I_2", "dI_1", "dI_2", "lobe_ratio"]
 DIST = ((0, "dist_0"), (1, "dist_1"), (4, "dist_4"), (8, "dist_8"), (12, "dist_12"), (16, "dist_16"))
 
 
@@ -801,6 +903,32 @@ def table():
                      growth_echo_a=f"{math.exp(float(r['rate_a']) * delta):.4f}")
         rows.append(r)
 
+    # the invariant numbers, and how a difference of two runs grows from the first to the second
+    delta = next(iter(runs.values()))["meta"]["delta"]
+    I = {n: lobes(np, run["t"], run["pt0"]) for n, run in runs.items() if n.split("_")[0] in ("in", "scale")}
+    init = np.load(os.path.join(folder, f"init_{max(int(n.split('_')[1]) for n in I)}.npz"))
+    r = row("lobes-exact", dict(cells=""))
+    exact = lobes(np, *central_history(np, init["p1"], init["c0"], delta, json.loads(str(init["meta"]))["j0"]))
+    r.update(I_1=f"{exact[0]:.9f}", I_2=f"{exact[1]:.9f}")
+    rows.append(r)
+    for name, v in I.items():
+        kind, cells = name.split("_")
+        r = row(f"lobes-{name}", dict(cells=int(cells)))
+        if v:
+            r.update(I_1=f"{v[0]:.9f}", I_2=f"{v[1]:.9f}")
+        rows.append(r)
+        other = f"in_{int(cells) // 2}" if kind == "in" else f"in_{cells}"
+        if other not in I:
+            continue
+        r = row(f"rate-{name}", dict(cells=int(cells)))
+        if v and I[other]:
+            d = [I[other][j] - v[j] for j in (0, 1)] if kind == "in" else [v[j] - I[other][j] for j in (0, 1)]
+            lam = 2 * math.log(abs(d[1] / d[0])) / delta
+            r.update(dI_1=f"{d[0]:.6e}", dI_2=f"{d[1]:.6e}", lobe_ratio=f"{d[1] / d[0]:.5f}", rate_a=f"{lam:.6f}",
+                     gamma_a=f"{1 / lam:.6f}", gamma_err_a=f"{1 / lam / GAMMA_REF - 1:+.5f}",
+                     growth_echo_a=f"{(d[1] / d[0]) ** 2:.3f}")
+        rows.append(r)
+
     with open(out, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, COLS, lineterminator="\n")
         w.writeheader()
@@ -927,6 +1055,19 @@ def check():
                       f"{', '.join(v or 'none' for v in orders)}")
                 if not all(v and float(v) >= ORDER_MIN for v in orders):
                     bad(f"order-{start}_{g}: does not converge")
+        # the rate: the invariant numbers' difference between two runs grows by -e^(lambda Delta/2) per half echo
+        kind = "indelta" if MUTATE == "delta" else "scale" if MUTATE == "scale" else "in"
+        names = sorted((n for n in rows if n.startswith(f"rate-{kind}_")), key=lambda n: int(n.split("_")[1]))
+        if MUTATE in ("", "delta", "scale"):
+            if len(names) < 2:
+                bad(f"rate from the {kind} runs: not on two grids")
+            for n in names:
+                r = rows[n]
+                print(f"{n}: lobe ratio {r['lobe_ratio'] or 'none'} (the mode: "
+                      f"{-math.exp(DELTA_REF / GAMMA_REF / 2):.4f}), gamma {r['gamma_a'] or 'none'} (bar {GAMMA_REF} "
+                      f"+- 1%), growth per echo {r['growth_echo_a'] or 'none'}")
+                if not (r["gamma_a"] and float(r["lobe_ratio"]) < 0 and abs(float(r["gamma_a"]) / GAMMA_REF - 1) <= TOL):
+                    bad(f"{n}: rate missed")
         if MUTATE == "scale":
             names = sorted((n for n in rows if n.startswith("growth-scale_")), key=lambda n: int(n.split("_")[1]))
             if not names:
@@ -947,7 +1088,7 @@ def check():
 
 if __name__ == "__main__":
     MUTATE = opt("mutate", "")
-    COMMANDS = dict(data=data, ray=ray, evolve=evolve, constraints=constraints, oldpath=oldpath, table=table,
+    COMMANDS = dict(planted=planted, data=data, ray=ray, evolve=evolve, constraints=constraints, oldpath=oldpath, table=table,
                     check=check)
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
         print(__doc__)
