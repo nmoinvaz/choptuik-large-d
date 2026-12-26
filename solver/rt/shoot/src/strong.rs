@@ -592,6 +592,22 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
         held.derivative(&held_dd);
         Ok(At::Down(f))
     };
+    // J in P or double-double, again while w is far from the left null vector it gives: R w would then be a residual in the other weak rows
+    let turned = |x: &[P::Scalar]| -> Result<At<P>, String> {
+        for i in 0.. {
+            held.next();
+            let j = if dd { down(x)? } else { At::Full(Factors::<P>::new(&held, &parts(x).iter().map(|v| &v[..]).collect::<Vec<_>>(), true)?) };
+            if hold == 0.0 || o.mutate == MUT_HELD {
+                return Ok(j);
+            }
+            let near = held.turn(|e| j.solve(e, true));
+            if near > 0.9 || i == 2 {
+                println!("    w within {:.1e} of the left null vector, formed {} times", (1.0 - near * near).max(0.0).sqrt(), i + 1);
+                return Ok(j);
+            }
+        }
+        unreachable!()
+    };
     let mut v: Vecs<P> = (0..w)
         .map(|_| {
             (0..n)
@@ -650,11 +666,6 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     if hold != 0.0 {
         held.start(&mut x, o.mutate == MUT_HELD);
         start.clone_from(&x);
-        if o.mutate != MUT_HELD {
-            let j = if dd { down(&x)? } else { At::Full(Factors::<P>::new(&held, &parts(&x).iter().map(|v| &v[..]).collect::<Vec<_>>(), true)?) };
-            held.turn(|e| j.solve(e, true));
-            held.next();
-        }
     }
     'jacobians: for it in 0..o.iter {
         let (y, t0) = (parts(&x), t.elapsed().as_secs_f64());
@@ -662,11 +673,7 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
         // whether a stage needs J factored in P: the last one, when the f64 factors' own error reaches the smallest singular value
         let whole = |k: usize, low: f64| !fast || k + 1 == noises.len() && low < full;
         let (j, t1, (vs, us, sv)) = if dd {
-            held.next();
-            let j = down(&x)?;
-            if hold != 0.0 && o.mutate != MUT_HELD {
-                held.turn(|e| j.solve(e, true));
-            }
+            let j = turned(&x)?;
             let t1 = t.elapsed().as_secs_f64();
             let At::Down(f) = &j else { unreachable!() };
             let (a, b, _) = weak::<Double>(f, &mut vd, if it == 0 { sweeps + 2 } else { sweeps });
@@ -701,14 +708,11 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             println!("  jacobian {it}: factors {:.1} s, subspaces {:.1} s, the small matrix {:.1} s", t1 - t0, t2 - t1, t.elapsed().as_secs_f64() - t2);
             (j, t1, found)
         } else {
-            held.next();
-            let f = Factors::<P>::new(&held, &y, true)?;
-            if hold != 0.0 && o.mutate != MUT_HELD {
-                held.turn(|e| f.solve_t(e));
-            }
+            let j = turned(&x)?;
             let t1 = t.elapsed().as_secs_f64();
-            let found = weak::<P>(&f, &mut v, if it == 0 { sweeps + 2 } else { sweeps });
-            (At::Full(f), t1, found)
+            let At::Full(f) = &j else { unreachable!() };
+            let found = weak::<P>(f, &mut v, if it == 0 { sweeps + 2 } else { sweeps });
+            (j, t1, found)
         };
         low = sv[0];
         let count = sv.iter().filter(|&&s| s < cut).count();

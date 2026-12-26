@@ -268,13 +268,16 @@ impl<'a, 'b, P: TransposeSolve<Native>, const B: usize> Held<'a, 'b, P, B> {
         *self.at.write().unwrap() = Some((x[n - 1] - by * x[c], w.clone(), w, vec![]));
         x[n - 1] = P::ZERO;
     }
-    /// w for the next Jacobian: the left null vector, by the factors
-    pub fn turn(&self, solve_t: impl Fn(&[P::Scalar]) -> Vec<P::Scalar>) {
+    /// w for the next Jacobian: the left null vector, by the factors; and its cosine with the last w
+    pub fn turn(&self, solve_t: impl Fn(&[P::Scalar]) -> Vec<P::Scalar>) -> f64 {
         let mut e = vec![P::ZERO; self.g.n];
         e[self.g.n - 1] = -P::ONE;
         let mut w = solve_t(&e);
         unit::<P>(&mut w);
-        self.at.write().unwrap().as_mut().unwrap().2 = w;
+        let mut at = self.at.write().unwrap();
+        let a = at.as_mut().unwrap();
+        a.2 = w;
+        P::to_dd(P::dot(a.1.iter().copied().zip(a.2.iter().copied()))).hi
     }
     pub fn next(&self) {
         if let Some(a) = self.at.write().unwrap().as_mut() {
