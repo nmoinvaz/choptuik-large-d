@@ -1,20 +1,173 @@
 import DSS.NKBoxLocal
 import DSS.NKBoxCover
 import DSS.NKBoxShift
+import DSS.NKBoxAllow
 import DSS.NKHoloFix
 import DSS.NKComplexE
 import DSS.NKComplexCol
 import DSS.NKColumnBound
+import DSS.NKColumnProg
 
 /-!
-#1329 (leanbox, proof/FORMAL.md rows 76 to 78): for every theorem of `DSS/NKComplexCol.lean`, `DSS/NKColumnBound.lean`, a copy `wrong_<name>` whose
+#1329 (leanbox, proof/FORMAL.md rows 76 to 78): for every theorem of `DSS/NKComplexE.lean`, `DSS/NKComplexCol.lean`, `DSS/NKColumnBound.lean`, `DSS/NKColumnProg.lean`, a copy `wrong_<name>` whose
 conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.
 From `lean/`:
 
-    lake env lean review/MustFail_leanbox_3.lean     -- exit 1, with 32 errors
+    lake env lean review/MustFail_leanbox_3.lean     -- exit 1, with 59 errors
 
 Made by `review/make_mustfail_leanbox.py` from the sources.
 -/
+
+-- NKComplexE
+set_option linter.unusedSectionVars false
+namespace DSS.NKComplexE
+open Filter Topology Metric Set DSS.NKAlgebra
+local notation "C∞" => ((⊤ : ℕ∞) : WithTop ℕ∞)
+variable (ρ : ℝ) [Fact (0 < ρ)]
+theorem wrong_nuBC_real (e : ℝ) : ¬ (nuBC (e : ℂ) = nuB e) := by
+  ext p
+  simp only [nuBC, nuB_apply, BoundedContinuousFunction.coe_ofNormedAddCommGroupDiscrete]
+  push_cast; rfl
+theorem wrong_AopC_real (e : ℝ) (ω : ℂ) : ¬ (AopC ρ (e : ℂ) ω = Aop ρ 0 e ω) := by
+  simp [AopC, Aop, nuBC_real]
+theorem wrong_coef_HopT (N₀ : ℕ) (e : ℂ) (f : S ρ) (j : ℕ) (μ : ℤ) : ¬ (Alg.coef (j, μ) (HopT ρ N₀ e f) = hc e (min j N₀) * Alg.coef (j, μ) f) := by
+  unfold HopT
+  rw [FunLike.coe_sum, Finset.sum_apply, map_sum]
+  simp only [FunLike.coe_smul, Pi.smul_apply, map_smul, coef_diagA, smul_eq_mul, indB,
+    BoundedContinuousFunction.coe_ofNormedAddCommGroupDiscrete]
+  rw [Finset.sum_eq_single (min j N₀)]
+  · simp
+  · intro m _ hm
+    have : ¬ (min j N₀ = m) := fun h => hm h.symm
+    simp [this]
+  · intro h
+    exfalso; exact h (Finset.mem_range.2 (by omega))
+theorem wrong_PofC_real (e : ℝ) (ω : ℂ) (Y E : S ρ) : ¬ (PofC ρ (e : ℂ) ω Y E = Pof ρ e ω Y E) := rfl
+theorem wrong_FgenC_real (e : ℝ) (E : S ρ × ℂ → S ρ) (y : S ρ × ℂ) : ¬ (FgenC ρ (e : ℂ) E y = Fgen ρ e E y) := by
+  simp [FgenC, Fgen, AopC_real]
+section Smooth
+variable {ρ}
+theorem wrong_isOpen_re_ne : ¬ (IsOpen {ω : ℂ | ω.re ≠ 0}) := isOpen_ne_fun Complex.continuous_re continuous_const
+theorem wrong_isBLM_diag : ¬ (IsBoundedLinearMap ℂ (fun m : Bdd => (diagA m : S ρ →L[ℂ] S ρ))) :=
+  { map_add := fun x y => diagA_add x y
+    map_smul := fun c x => diagA_smul c x
+    bound := ⟨1, one_pos, fun m => by simpa using norm_diagA_le (w := wt ρ 0) m⟩ }
+theorem wrong_contDiff_diag : ¬ (ContDiff ℂ C∞ (fun m : Bdd => (diagA m : S ρ →L[ℂ] S ρ))) := isBLM_diag.contDiff
+theorem wrong_differentiableAt_Bop (ω : ℂ) (hω : ω.re ≠ 0) : ¬ (DifferentiableAt ℂ (fun ω => Bop ρ 0 ω) ω) := by
+  have := DifferentiableAt.comp (𝕜 := ℂ) (g := fun ω => Bop ρ 0 ω) ω (hasDerivAt_Bop ρ 0 ω hω).differentiableAt
+    (differentiableAt_id (x := ω))
+  exact this
+theorem wrong_contDiffAt_Bop {ω₀ : ℂ} (h : ω₀.re ≠ 0) : ¬ (ContDiffAt ℂ C∞ (fun ω => Bop ρ 0 ω) ω₀) := by
+  have hd : DifferentiableOn ℂ (fun ω => Bop ρ 0 ω) {ω : ℂ | ω.re ≠ 0} := fun ω hω =>
+    (differentiableAt_Bop ω hω).differentiableWithinAt
+  exact (DifferentiableOn.analyticOnNhd hd isOpen_re_ne ω₀ h).contDiffAt
+theorem wrong_contDiffAt_rrA {ω₀ : ℂ} (h : ω₀.re ≠ 0) : ¬ (ContDiffAt ℂ C∞ (fun ω => rr aA ω) ω₀) := by
+  have hd : DifferentiableOn ℂ (fun ω => rr aA ω) {ω : ℂ | ω.re ≠ 0} := fun ω hω =>
+    (hasDerivAt_rr aA aA_nonneg ω hω).differentiableAt.differentiableWithinAt
+  exact (DifferentiableOn.analyticOnNhd hd isOpen_re_ne ω₀ h).contDiffAt
+theorem wrong_nuBC_eq (e : ℂ) : ¬ (nuBC e = nuBC 0 + e • (1 : Bdd)) := by
+  ext p
+  simp [nuBC]
+theorem wrong_contDiff_nuBC : ¬ (ContDiff ℂ C∞ nuBC) := by
+  have : nuBC = fun e : ℂ => nuBC 0 + e • (1 : Bdd) := funext nuBC_eq
+  rw [this]
+  exact contDiff_const.add (contDiff_id.smul contDiff_const)
+theorem wrong_contDiffAt_AopC {p₀ : ℂ × ℂ} (h : p₀.2.re ≠ 0) : ¬ (ContDiffAt ℂ C∞ (fun p : ℂ × ℂ => AopC ρ p.1 p.2) p₀) := by
+  unfold AopC
+  have h1 : ContDiffAt ℂ C∞ (fun p : ℂ × ℂ => rr aA p.2) p₀ := (contDiffAt_rrA h).comp p₀ contDiffAt_snd
+  have h2 : ContDiff ℂ C∞ (fun p : ℂ × ℂ => nuBC p.1) := contDiff_nuBC.comp contDiff_fst
+  exact (contDiff_diag (ρ := ρ)).contDiffAt.comp p₀ (h2.contDiffAt.mul h1)
+theorem wrong_contDiff_hc (m : ℕ) {e₀ : ℂ} (h1 : 1 - e₀ ≠ 0) (h2 : 1 + e₀ / (1 - e₀) * (2 * (m : ℂ) + 2) ≠ 0) : ¬ (ContDiffAt ℂ C∞ (fun e => hc e m) e₀) := by
+  unfold hc
+  have h3 : ContDiffAt ℂ C∞ (fun e : ℂ => e / (1 - e)) e₀ := contDiffAt_id.div (contDiffAt_const.sub contDiffAt_id) h1
+  exact contDiffAt_const.div (contDiffAt_const.add (h3.mul contDiffAt_const)) h2
+theorem wrong_contDiffAt_HopT {N₀ : ℕ} {e₀ : ℂ} (h : Good N₀ e₀ 1) : ¬ (ContDiffAt ℂ C∞ (fun e => HopT ρ N₀ e) e₀) := by
+  unfold HopT
+  refine ContDiffAt.sum fun m hm => ?_
+  exact (contDiff_hc m h.2.1 (h.2.2 m (by simpa [Nat.lt_succ_iff] using hm))).smul contDiffAt_const
+end Smooth
+section Fields
+variable {ρ}
+theorem wrong_contDiffAt_ZP {t₀ : S ρ × (S ρ × ℂ) × ℂ} (h : t₀.2.1.2.re ≠ 0) : ¬ (ContDiffAt ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => Zof ρ t.2.1.2 t.2.1.1 t.1) t₀ ∧
+    ContDiffAt ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => PofC ρ t.2.2 t.2.1.2 t.2.1.1 t.1) t₀) := by
+  have hY : ContDiff ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => t.2.1.1) := contDiff_fst.comp (contDiff_fst.comp contDiff_snd)
+  have hω : ContDiff ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => t.2.1.2) := contDiff_snd.comp (contDiff_fst.comp contDiff_snd)
+  have he : ContDiff ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => t.2.2) := contDiff_snd.comp contDiff_snd
+  have hE : ContDiff ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => t.1) := contDiff_fst
+  have hc : ContDiff ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => cOf ρ t.1) := by
+    unfold cOf
+    exact contDiff_exp_S.comp (((1 / 2 : ℂ) • integ ρ 0).contDiff.comp hE)
+  have hW : ContDiff ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => Wof ρ t.2.1.1 t.1) := hc.mul hY
+  have hB : ContDiffAt ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => Bop ρ 0 t.2.1.2) t₀ :=
+    ContDiffAt.comp (g := fun ω => Bop ρ 0 ω) t₀ (contDiffAt_Bop h) hω.contDiffAt
+  have hZ : ContDiffAt ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => Zof ρ t.2.1.2 t.2.1.1 t.1) t₀ := hB.clm_apply hW.contDiffAt
+  refine ⟨hZ, ?_⟩
+  unfold PofC
+  exact ((hY.contDiffAt.mul hY.contDiffAt).add (he.contDiffAt.smul (contDiffAt_const.mul (hZ.mul hZ)))).const_smul (1 / 2 : ℂ)
+theorem wrong_contDiffAt_PhiT {N₀ : ℕ} {t₀ : S ρ × (S ρ × ℂ) × ℂ} (h : Good N₀ t₀.2.2 t₀.2.1.2) : ¬ (ContDiffAt ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => PhiT ρ N₀ t.2.2 t.2.1.2 t.2.1.1 t.1) t₀) := by
+  obtain ⟨-, hP⟩ := contDiffAt_ZP (t₀ := t₀) h.1
+  have he : ContDiff ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => t.2.2) := contDiff_snd.comp contDiff_snd
+  have hE : ContDiff ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => t.1) := contDiff_fst
+  have he1 : ContDiffAt ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => t.2.2 / (1 - t.2.2)) t₀ :=
+    he.contDiffAt.div (contDiffAt_const.sub he.contDiffAt) h.2.1
+  have hH : ContDiffAt ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => HopT ρ N₀ t.2.2) t₀ :=
+    ContDiffAt.comp (g := fun e => HopT ρ N₀ e) t₀ (contDiffAt_HopT (ρ := ρ) (N₀ := N₀) (e₀ := t₀.2.2) (show Good N₀ t₀.2.2 1 from ⟨by simp, h.2.1, h.2.2⟩)) he.contDiffAt
+  unfold PhiT
+  exact hH.clm_apply (hP.add (he1.smul (contDiffAt_const.mul (hE.contDiffAt.mul (hP.sub hE.contDiffAt)))))
+theorem wrong_contDiffAt_FgenC_fst {t₀ : S ρ × (S ρ × ℂ) × ℂ} (h : t₀.2.1.2.re ≠ 0) : ¬ (ContDiffAt ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => t.2.1.1 - AopC ρ t.2.2 t.2.1.2 (Gof ρ t.2.1.2 t.2.1.1 t.1)) t₀) := by
+  obtain ⟨hZ, -⟩ := contDiffAt_ZP (t₀ := t₀) h
+  have hY : ContDiff ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => t.2.1.1) := contDiff_fst.comp (contDiff_fst.comp contDiff_snd)
+  have hω : ContDiff ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => t.2.1.2) := contDiff_snd.comp (contDiff_fst.comp contDiff_snd)
+  have he : ContDiff ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => t.2.2) := contDiff_snd.comp contDiff_snd
+  have hE : ContDiff ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => t.1) := contDiff_fst
+  have hc : ContDiff ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => cOf ρ t.1) := by
+    unfold cOf
+    exact contDiff_exp_S.comp (((1 / 2 : ℂ) • integ ρ 0).contDiff.comp hE)
+  have hG : ContDiffAt ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => Gof ρ t.2.1.2 t.2.1.1 t.1) t₀ := hc.contDiffAt.mul hZ
+  have hA : ContDiffAt ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => AopC ρ t.2.2 t.2.1.2) t₀ := by
+    unfold AopC
+    have h1 : ContDiffAt ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => rr aA t.2.1.2) t₀ :=
+      ContDiffAt.comp (g := fun ω => rr aA ω) t₀ (contDiffAt_rrA h) hω.contDiffAt
+    have h2 : ContDiff ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => nuBC t.2.2) := contDiff_nuBC.comp he
+    exact (contDiff_diag (ρ := ρ)).contDiffAt.comp t₀ (h2.contDiffAt.mul h1)
+  exact hY.contDiffAt.sub (hA.clm_apply hG)
+theorem wrong_contDiffAt_FgenC_snd (t₀ : S ρ × (S ρ × ℂ) × ℂ) : ¬ (ContDiffAt ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ =>
+      Alg.coef ((0 : ℕ), (1 : ℤ)) t.2.1.1 + Alg.coef ((0 : ℕ), (-1 : ℤ)) t.2.1.1) t₀) := by
+  have hY : ContDiff ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => t.2.1.1) := contDiff_fst.comp (contDiff_fst.comp contDiff_snd)
+  have h1 : ContDiff ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => Alg.coef ((0 : ℕ), (1 : ℤ)) t.2.1.1) :=
+    (Alg.coef ((0 : ℕ), (1 : ℤ))).contDiff.comp hY
+  have h2 : ContDiff ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => Alg.coef ((0 : ℕ), (-1 : ℤ)) t.2.1.1) :=
+    (Alg.coef ((0 : ℕ), (-1 : ℤ))).contDiff.comp hY
+  exact (h1.add h2).contDiffAt
+theorem wrong_contDiffAt_FgenC {t₀ : S ρ × (S ρ × ℂ) × ℂ} (h : t₀.2.1.2.re ≠ 0) : ¬ (ContDiffAt ℂ C∞ (fun t : S ρ × (S ρ × ℂ) × ℂ => FgenC ρ t.2.2 (fun _ => t.1) t.2.1) t₀) :=
+  (contDiffAt_FgenC_fst h).prodMk (contDiffAt_FgenC_snd t₀)
+end Fields
+theorem wrong_good_of_re {N₀ : ℕ} {e ω : ℂ} (hω : ω.re ≠ 0) (he1 : ‖e‖ < 1) (hre : -(1 / (2 * (N₀ : ℝ) + 1)) < e.re) : ¬ (Good N₀ e ω) := by
+  have h1 : 1 - e ≠ 0 := by
+    intro h
+    have : e = 1 := by linear_combination -h
+    rw [this] at he1; simp at he1
+  refine ⟨hω, h1, fun m hm => ?_⟩
+  intro h0
+  have h2 : 1 + e * (2 * (m : ℂ) + 1) = 0 := by
+    have : (1 + e / (1 - e) * (2 * (m : ℂ) + 2)) * (1 - e) = 1 + e * (2 * (m : ℂ) + 1) := by
+      field_simp; ring
+    rw [← this, h0, zero_mul]
+  have h3 := congrArg Complex.re h2
+  simp at h3
+  have hm' : (m : ℝ) ≤ N₀ := by exact_mod_cast hm
+  have hpos : (0 : ℝ) < 2 * (N₀ : ℝ) + 1 := by positivity
+  have hmpos : (0 : ℝ) < 2 * (m : ℝ) + 1 := by positivity
+  have h4 : -(1 / (2 * (m : ℝ) + 1)) ≤ -(1 / (2 * (N₀ : ℝ) + 1)) := by
+    rw [neg_le_neg_iff]
+    exact one_div_le_one_div_of_le hmpos (by linarith)
+  have h5 : -(1 / (2 * (m : ℝ) + 1)) < e.re := lt_of_le_of_lt h4 hre
+  have h6 : e.re * (2 * (m : ℝ) + 1) > -1 := by
+    have := mul_lt_mul_of_pos_right h5 hmpos
+    rw [neg_mul, one_div, inv_mul_cancel₀ hmpos.ne'] at this
+    linarith
+  nlinarith
+end DSS.NKComplexE
 
 -- NKComplexCol
 set_option linter.unusedSectionVars false
@@ -349,4 +502,34 @@ theorem wrong_column_bound_box_real {ϱ c h : ℝ} (hϱ : 1 < ϱ) (hh : 0 < h) (
     _ ≤ (most + τ + (2 : ℝ)⁻¹ / 2 ^ 30 * (B / ((ϱ + ϱ⁻¹) / 2 - 1)) + ε) / c₀ + ε + τ := by linarith
 end Column
 end DSS.NKColumnBound
+
+-- NKColumnProg
+set_option linter.unusedSectionVars false
+namespace DSS.NKColumnProg
+open Metric Set DSS.NKCheb DSS.NKNodes DSS.NKBoxCover DSS.NKBoxAllow DSS.NKAlgebra DSS.NKComplexE DSS.NKComplexCol
+  DSS.NKColumnBound
+variable {ρ : ℝ} [Fact (0 < ρ)] {N₀ : ℕ} {x₀ : ℂ → S ρ × ℂ} {E₁ : S ρ} {ε₁ q R' : ℝ}
+theorem wrong_column_bound_prog_real {ϱ c h : ℝ} (hϱ : 1 < ϱ) (hh : 0 < h) (hC : CNums N₀ (Ue ϱ c h) x₀ E₁ ε₁ q R')
+    {Xh : ℂ → XP ρ →L[ℂ] XP ρ} (hX : DifferentiableOn ℂ Xh (Ell ϱ)) (hd : S ρ × ℂ) {N d : ℕ} (hN : 1 ≤ N)
+    (hN1 : N ≤ 1000) (hdN : d < N) (hd1 : 1 ≤ d) {B most τ c₀ ε : ℝ}
+    (hB : ∀ w ∈ Ell ϱ, ‖fcol ρ N₀ E₁ ε₁ Xh c h x₀ hd w‖ ≤ B) (colR : ℝ → XP ρ)
+    (hτ : ∀ x : ℝ, |x| ≤ 1 → ‖colR x - fcol ρ N₀ E₁ ε₁ Xh c h x₀ hd (x : ℂ)‖ ≤ τ)
+    (hnode : ∀ j < N, ‖colR (rnode N j)‖ ≤ most) (hc0 : 0 < c₀)
+    (hc : c₀ + d * N * (2 : ℝ) ^ (-30 : ℤ) ≤ ezFactor N d) (hε : 2 * B * (ϱ⁻¹) ^ d / (ϱ - 1) ≤ ε) {x : ℝ} (hx : |x| ≤ 1) : ¬ (‖colR x‖ ≤ (most + τ + ε) / c₀ + ε + τ) := by
+  have h1 := box_bound_prog hN hN1 hdN hd1 (m := most + τ) hϱ (column_holo hϱ hh hC hX hd) hB (fun j hj => by
+    have := hτ (rnode N j) (abs_rnode_le N j)
+    have h2 := hnode j hj
+    calc ‖fcol ρ N₀ E₁ ε₁ Xh c h x₀ hd (rnode N j : ℂ)‖ ≤ ‖colR (rnode N j)‖ +
+          ‖colR (rnode N j) - fcol ρ N₀ E₁ ε₁ Xh c h x₀ hd (rnode N j : ℂ)‖ := by
+          calc _ = ‖colR (rnode N j) - (colR (rnode N j) - fcol ρ N₀ E₁ ε₁ Xh c h x₀ hd (rnode N j : ℂ))‖ := by
+                congr 1; abel
+            _ ≤ _ := norm_sub_le _ _
+      _ ≤ most + τ := add_le_add h2 this) hc0 hc hε hx
+  have h3 := hτ x hx
+  calc ‖colR x‖ ≤ ‖fcol ρ N₀ E₁ ε₁ Xh c h x₀ hd (x : ℂ)‖ + ‖colR x - fcol ρ N₀ E₁ ε₁ Xh c h x₀ hd (x : ℂ)‖ := by
+        calc _ = ‖fcol ρ N₀ E₁ ε₁ Xh c h x₀ hd (x : ℂ) + (colR x - fcol ρ N₀ E₁ ε₁ Xh c h x₀ hd (x : ℂ))‖ := by
+              congr 1; abel
+          _ ≤ _ := norm_add_le _ _
+    _ ≤ (most + τ + ε) / c₀ + ε + τ := by linarith
+end DSS.NKColumnProg
 
