@@ -1,7 +1,9 @@
 import Mathlib
 import DSS.EchoFreeCapstone
+import DSS.EchoFreeZero
 import DSS.EchoFreeFlow
 import DSS.EchoFreeCont
+import DSS.EchoFreeSlowCont
 
 /-!
 # Theorem 1, step 2: C(N) is continuous between whole numbers (proof/FORMAL.md row 85; #1329) — work in progress
@@ -9,7 +11,7 @@ import DSS.EchoFreeCont
 
 namespace DSS.EchoFreeUnif
 
-open Set PowerSeries DSS.EchoFreeCenter DSS.EchoFreeStart DSS.EchoFreeNode DSS.EchoFreeDecay DSS.EchoFreeCone DSS.EchoFreeSigns DSS.EchoFreeAlgebra DSS.EchoFreeCapstone
+open Set PowerSeries DSS.CentreSeries DSS.EchoFreeCenter DSS.EchoFreeStart DSS.EchoFreeNode DSS.EchoFreeDecay DSS.EchoFreeCone DSS.EchoFreeSigns DSS.EchoFreeAlgebra DSS.EchoFreeCapstone
 open scoped PowerSeries Topology
 open Filter
 
@@ -409,8 +411,497 @@ theorem cone_s_decay_explicit {n N b w1 : ℝ} {χ : ℝ → ℝ} (hn : 1 < n) (
   rw [this]
   nlinarith [Real.rpow_pos_of_pos hw1 ((n - 1) / (2 * (n + 1)))]
 
+/-- **The plane solution from a start in the cone with g > 0.** -/
+theorem plane_sol {n N y₁ χ₁ : ℝ} (hn : 1 < n) (hN : n / 2 < N) (hy : 1 < y₁) (h0 : 0 < χ₁) (h1 : y₁ * χ₁ < 1)
+    (hg : 0 < gg y₁ χ₁) :
+    ∃ χ : ℝ → ℝ, χ y₁ = χ₁ ∧
+      (∀ y ∈ Ioc 1 y₁, HasDerivWithinAt χ (fld (2 * N / n - 1) N y (χ y)) (Ioc 1 y₁) y) ∧
+      (∀ y ∈ Ioc 1 y₁, 0 < χ y ∧ y * χ y < 1 ∧ 0 < gg y (χ y)) := by
+  have hN0 : 0 < N := by linarith
+  have hκ0 : 0 ≤ 2 * N / n - 1 := by
+    rw [sub_nonneg, le_div_iff₀ (by linarith)]; linarith
+  have hκN : 1 + (2 * N / n - 1) < 2 * N := by
+    have : 2 * N / n < 2 * N := by
+      rw [div_lt_iff₀ (by linarith)]; nlinarith
+    linarith
+  obtain ⟨χ, hχb, hode, hcone⟩ := cone_exists_Ioc (κ := 2 * N / n - 1) (N := N) hκ0 hN0 hy h0 h1
+  have hg0 : 0 < gg y₁ (χ y₁) := by rw [hχb]; exact hg
+  have hS4 := S4_invariant_Ioc hκ0 hκN hode hcone hg0
+  exact ⟨χ, hχb, hode, fun y hy => ⟨(hcone y hy).1, (hcone y hy).2, hS4 y hy⟩⟩
+
+/-- The data of the center's curve for the parameter N: the datum a with 2a² = 1 − n/(2N), a start x₁ in the cone (x < c, 0 < χ,
+y χ < 1, g > 0, y strictly decreasing in x on (0, x₁]) and the plane solution χ through its end point (y(x₁), χ(x₁)). -/
+def ValidCenter (n N a x₁ : ℝ) (χ : ℝ → ℝ) : Prop :=
+  0 < a ∧ 2 * a ^ 2 = 1 - n / (2 * N) ∧ 0 < x₁ ∧ x₁ < rho0 n a ∧
+  (∀ x ∈ Ioc 0 x₁, x < ev (cS n a) x ∧ 0 < chic n a x ∧ yc n a x * chic n a x < 1 ∧
+    0 < gg (yc n a x) (chic n a x) ∧ dyc n a x < 0) ∧
+  χ (yc n a x₁) = chic n a x₁ ∧
+  (∀ y ∈ Ioc 1 (yc n a x₁), HasDerivWithinAt χ (fld (2 * N / n - 1) N y (χ y)) (Ioc 1 (yc n a x₁)) y) ∧
+  (∀ y ∈ Ioc 1 (yc n a x₁), 0 < χ y ∧ y * χ y < 1)
+
+/-- A start from `center_start_unif` and the plane solution through its end point give a `ValidCenter`. -/
+theorem valid_of_start {n N a x₁ : ℝ} (hn : 1 < n) (hN : n / 2 < N) (ha : 0 < a) (h2a : 2 * a ^ 2 = 1 - n / (2 * N))
+    (hx₁ : 0 < x₁) (hρ : x₁ < rho0 n a)
+    (hst : ∀ x ∈ Ioc 0 x₁, x < ev (cS n a) x ∧ 0 < chic n a x ∧ yc n a x * chic n a x < 1 ∧
+      0 < gg (yc n a x) (chic n a x) ∧ dyc n a x < 0) :
+    ∃ χ : ℝ → ℝ, ValidCenter n N a x₁ χ ∧ ∀ y ∈ Ioc 1 (yc n a x₁), 0 < gg y (χ y) := by
+  obtain ⟨hxc, hχ1, hyχ1, hg1, -⟩ := hst x₁ ⟨hx₁, le_rfl⟩
+  have hy1 : 1 < yc n a x₁ := by unfold yc; rw [lt_div_iff₀ hx₁]; linarith
+  obtain ⟨χ, hχb, hode, hcone⟩ := plane_sol hn hN hy1 hχ1 hyχ1 hg1
+  exact ⟨χ, ⟨ha, h2a, hx₁, hρ, hst, hχb, hode, fun y hy => ⟨(hcone y hy).1, (hcone y hy).2.1⟩⟩,
+    fun y hy => (hcone y hy).2.2⟩
+
+/-- **The plane solution does not depend on the start x₁.** Two `ValidCenter` data with the same N and a agree on (1, y(x₁)] for
+x₂ ≤ x₁: along the center's curve both are solutions of dχ/dx = fld · dy/dx (y strictly decreasing), so they agree from x₂ to x₁
+(Grönwall), and then by `cone_unique`. -/
+theorem valid_agree {n N a x₁ x₂ : ℝ} {χ χ₂ : ℝ → ℝ} (hn : 1 < n) (hN : n / 2 < N)
+    (h₁ : ValidCenter n N a x₁ χ) (h₂ : ValidCenter n N a x₂ χ₂) (hx : x₂ ≤ x₁) :
+    ∀ y ∈ Ioc 1 (yc n a x₁), χ y = χ₂ y := by
+  obtain ⟨ha, h2a, hx₁0, hρ₁, hst₁, hb₁, hd₁, hc₁⟩ := h₁
+  obtain ⟨-, -, hx₂0, hρ₂, hst₂, hb₂, hd₂, hc₂⟩ := h₂
+  have hN0 : 0 < N := by linarith
+  have hn0 : 0 < n := by linarith
+  have hnN : 0 < n / (2 * N) := by positivity
+  have ha2 : 2 * a ^ 2 < 1 := by rw [h2a]; linarith
+  have hκ0 : 0 ≤ 2 * N / n - 1 := by rw [sub_nonneg, le_div_iff₀ hn0]; linarith
+  have h1a : 1 - 2 * a ^ 2 = n / (2 * N) := by linarith
+  have hNa : Nof n a = N := by unfold Nof; rw [h1a]; field_simp
+  have hka : kof a = 2 * N / n - 1 := by
+    unfold kof; rw [h1a, h2a]; field_simp
+  have hρ : ∀ x ∈ Ioc 0 x₁, |x| < rho0 n a := fun x hx => by
+    rw [abs_of_pos hx.1]; exact lt_of_le_of_lt hx.2 hρ₁
+  have hder : ∀ x ∈ Ioc 0 x₁, HasDerivAt (yc n a) (dyc n a x) x ∧
+      HasDerivAt (chic n a) (fld (2 * N / n - 1) N (yc n a x) (chic n a x) * dyc n a x) x := by
+    intro x hx
+    obtain ⟨hy', hχ'⟩ := center_curve_ode hn ha ha2 (hρ x hx) hx.1 (hst₁ x hx).1
+    rw [hka, hNa] at hχ'
+    exact ⟨hy', hχ'⟩
+  have hy1 : ∀ x ∈ Ioc 0 x₁, 1 < yc n a x := fun x hx => by
+    unfold yc; rw [lt_div_iff₀ hx.1]; linarith [(hst₁ x hx).1]
+  have hanti : StrictAntiOn (yc n a) (Ioc 0 x₁) := by
+    refine strictAntiOn_of_deriv_neg (convex_Ioc 0 x₁) (fun x hx => (hder x hx).1.continuousAt.continuousWithinAt)
+      (fun x hx => ?_)
+    rw [interior_Ioc] at hx
+    rw [(hder x ⟨hx.1, hx.2.le⟩).1.deriv]
+    exact (hst₁ x ⟨hx.1, hx.2.le⟩).2.2.2.2
+  have hI : Icc x₂ x₁ ⊆ Ioc 0 x₁ := fun x hx => ⟨lt_of_lt_of_le hx₂0 hx.1, hx.2⟩
+  have hyle : ∀ x ∈ Icc x₂ x₁, yc n a x₁ ≤ yc n a x ∧ yc n a x ≤ yc n a x₂ := fun x hxx =>
+    ⟨hanti.antitoneOn (hI hxx) ⟨hx₁0, le_rfl⟩ hxx.2, hanti.antitoneOn ⟨hx₂0, hx⟩ (hI hxx) hxx.1⟩
+  have hyx₂1 : yc n a x₁ ≤ yc n a x₂ := (hyle x₂ ⟨le_rfl, hx⟩).1
+  have hy11 : 1 < yc n a x₁ := hy1 x₁ ⟨hx₁0, le_rfl⟩
+  -- the bound on dy/dx
+  have hdycc : ContinuousOn (dyc n a) (Icc x₂ x₁) := by
+    obtain ⟨hb, hc, hp, hm⟩ := ok_built (a := a) hn
+    intro x hx
+    have hxρ := hρ x (hI hx)
+    have c1 : ContinuousAt (ev (d⁄dX (cS n a))) x := (hasDerivAt_ev hc.deriv hxρ).continuousAt
+    have c2 : ContinuousAt (ev (cS n a)) x := (hasDerivAt_ev hc hxρ).continuousAt
+    have hx0 : x ≠ 0 := (hI hx).1.ne'
+    unfold dyc
+    exact (((c1.mul continuousAt_id).sub c2).div (continuousAt_id.pow 2) (pow_ne_zero 2 hx0)).continuousWithinAt
+  obtain ⟨D, hD⟩ := isCompact_Icc.exists_bound_of_continuousOn hdycc
+  obtain ⟨K, hK⟩ := clField_lipschitz (κ := 2 * N / n - 1) (N := N) (a := yc n a x₁) (b := yc n a x₂) hκ0 hy11
+  have hlip : ∀ y ∈ Icc (yc n a x₁) (yc n a x₂), ∀ u v : ℝ, 0 < u → y * u < 1 → 0 < v → y * v < 1 →
+      |fld (2 * N / n - 1) N y u - fld (2 * N / n - 1) N y v| ≤ K * |u - v| := by
+    intro y hy u v hu hu1 hv hv1
+    have hyp : 0 < y := by linarith [hy.1]
+    have hmem : ∀ {w : ℝ}, 0 < w → y * w < 1 → w ∈ Icc 0 (1 / y) := fun {w} h0 h1 =>
+      ⟨h0.le, by rw [le_div_iff₀ hyp]; linarith⟩
+    have h := (hK y hy).dist_le_mul u v
+    have ex : clField (2 * N / n - 1) N y u = fld (2 * N / n - 1) N y u := by
+      unfold clField; rw [cl_of_mem (hmem hu hu1).1 (hmem hu hu1).2]
+    have ey : clField (2 * N / n - 1) N y v = fld (2 * N / n - 1) N y v := by
+      unfold clField; rw [cl_of_mem (hmem hv hv1).1 (hmem hv hv1).2]
+    rw [ex, ey] at h
+    simpa [Real.dist_eq] using h
+  set f : ℝ → ℝ := fun x => χ₂ (yc n a x) with hf
+  set g : ℝ → ℝ := chic n a with hg
+  have hcm : ∀ x ∈ Icc x₂ x₁, yc n a x ∈ Ioc 1 (yc n a x₂) := fun x hx => ⟨hy1 x (hI hx), (hyle x hx).2⟩
+  have hfd : ∀ x ∈ Icc x₂ x₁, HasDerivWithinAt f (dyc n a x * fld (2 * N / n - 1) N (yc n a x) (f x)) (Icc x₂ x₁) x := by
+    intro x hx
+    have h1 := hd₂ (yc n a x) (hcm x hx)
+    have h2 := (hder x (hI hx)).1.hasDerivWithinAt (s := Icc x₂ x₁)
+    have h3 : HasDerivWithinAt (fun x => χ₂ (yc n a x)) (dyc n a x • fld (2 * N / n - 1) N (yc n a x) (χ₂ (yc n a x)))
+        (Icc x₂ x₁) x := h1.scomp x h2 (fun x' hx' => hcm x' hx')
+    rw [smul_eq_mul] at h3
+    exact h3
+  have hgd : ∀ x ∈ Icc x₂ x₁, HasDerivAt g (fld (2 * N / n - 1) N (yc n a x) (g x) * dyc n a x) x := fun x hx =>
+    (hder x (hI hx)).2
+  have hΔ0 : ∀ x ∈ Icc x₂ x₁, g x - f x = 0 := by
+    refine eq_zero_of_abs_deriv_le_mul_abs_self_of_eq_zero_right (f := fun x => g x - f x)
+      (f' := fun x => fld (2 * N / n - 1) N (yc n a x) (g x) * dyc n a x - dyc n a x * fld (2 * N / n - 1) N (yc n a x) (f x))
+      (K := |D| * K) (a := x₂) (b := x₁) ?_ ?_ ?_ ?_
+    · intro x hx
+      exact ((hgd x hx).continuousAt.continuousWithinAt).sub (hfd x hx).continuousWithinAt
+    · intro x hx
+      have hnh : Icc x₂ x₁ ∈ 𝓝[Ici x] x :=
+        mem_nhdsGE_iff_exists_Icc_subset.2 ⟨x₁, hx.2, Icc_subset_Icc hx.1 le_rfl⟩
+      exact ((hgd x ⟨hx.1, hx.2.le⟩).hasDerivWithinAt.sub (hfd x ⟨hx.1, hx.2.le⟩)).mono_of_mem_nhdsWithin hnh
+    · simp only [hf, hg]; rw [hb₂]; ring
+    · intro x hx
+      have hxI : x ∈ Icc x₂ x₁ := ⟨hx.1, hx.2.le⟩
+      have hyI : yc n a x ∈ Icc (yc n a x₁) (yc n a x₂) := hyle x hxI
+      have hcf := hc₂ (yc n a x) (hcm x hxI)
+      have hcg := hst₁ x (hI hxI)
+      have hgy : yc n a x * g x < 1 := hcg.2.2.1
+      have := hlip (yc n a x) hyI (g x) (f x) hcg.2.1 hgy hcf.1 hcf.2
+      rw [Real.norm_eq_abs, Real.norm_eq_abs, show fld (2 * N / n - 1) N (yc n a x) (g x) * dyc n a x -
+        dyc n a x * fld (2 * N / n - 1) N (yc n a x) (f x) = dyc n a x * (fld (2 * N / n - 1) N (yc n a x) (g x) -
+        fld (2 * N / n - 1) N (yc n a x) (f x)) by ring, abs_mul]
+      have hdD0 : ‖dyc n a x‖ ≤ D := hD x hxI
+      have hdD : |dyc n a x| ≤ |D| := by rw [Real.norm_eq_abs] at hdD0; exact hdD0.trans (le_abs_self D)
+      calc |dyc n a x| * |fld (2 * N / n - 1) N (yc n a x) (g x) - fld (2 * N / n - 1) N (yc n a x) (f x)|
+          ≤ |D| * (K * |g x - f x|) := mul_le_mul hdD this (abs_nonneg _) (abs_nonneg _)
+        _ = |D| * K * |g x - f x| := by ring
+  have hx1 : g x₁ = f x₁ := by have := hΔ0 x₁ ⟨hx, le_rfl⟩; linarith
+  have hχeq : χ₂ (yc n a x₁) = χ (yc n a x₁) := by
+    have : chic n a x₁ = χ₂ (yc n a x₁) := hx1
+    rw [← this, hb₁]
+  intro y hy
+  have hay : (1 + y) / 2 < y := by linarith [hy.1]
+  have ha' : 1 < (1 + y) / 2 := by linarith [hy.1]
+  have hsub1 : Icc ((1 + y) / 2) (yc n a x₁) ⊆ Ioc 1 (yc n a x₁) := fun z hz => ⟨by linarith [hz.1], hz.2⟩
+  have hsub2 : Icc ((1 + y) / 2) (yc n a x₁) ⊆ Ioc 1 (yc n a x₂) := fun z hz => ⟨by linarith [hz.1], hz.2.trans hyx₂1⟩
+  exact cone_unique (κ := 2 * N / n - 1) (N := N) (a := (1 + y) / 2) (b := yc n a x₁) (χ₁ := χ) (χ₂ := χ₂) hκ0 ha'
+    (fun z hz => (hd₁ z (hsub1 hz)).mono hsub1) (fun z hz => hc₁ z (hsub1 hz))
+    (fun z hz => (hd₂ z (hsub2 hz)).mono hsub2) (fun z hz => hc₂ z (hsub2 hz)) hχeq.symm ⟨hay.le, hy.2⟩
+
+
+/-- **A uniform rate gives continuity.** If r(N, w) is continuous in N at N₀ for each w in (0, v₀) and |r(N, w) − C(N)| ≤ A w^ε
+for all N near N₀ and w in (0, v₀), then C is continuous at N₀. -/
+theorem cont_of_rate {r : ℝ → ℝ → ℝ} {C : ℝ → ℝ} {N₀ v0 A ε : ℝ} (hε : 0 < ε) (hv0 : 0 < v0)
+    (hr : ∀ w ∈ Set.Ioo 0 v0, ContinuousAt (fun N => r N w) N₀)
+    (hrate : ∀ᶠ N in 𝓝 N₀, ∀ w ∈ Set.Ioo 0 v0, |r N w - C N| ≤ A * w ^ ε) : ContinuousAt C N₀ := by
+  rw [Metric.continuousAt_iff]
+  intro η hη
+  -- a w in (0, v0) with |A| w^ε < η / 3
+  have hlim : Tendsto (fun w : ℝ => |A| * w ^ ε) (𝓝[>] 0) (𝓝 0) := by
+    have h := (Real.continuousAt_rpow_const 0 ε (Or.inr hε.le)).tendsto
+    rw [Real.zero_rpow hε.ne'] at h
+    have := (h.const_mul |A|).mono_left (nhdsWithin_le_nhds : 𝓝[>] (0 : ℝ) ≤ 𝓝 0)
+    simpa using this
+  obtain ⟨w, hw1, hw2⟩ : ∃ w ∈ Set.Ioo 0 v0, |A| * w ^ ε < η / 3 := by
+    have e1 : ∀ᶠ w in 𝓝[>] (0 : ℝ), |A| * w ^ ε < η / 3 := hlim.eventually (gt_mem_nhds (by linarith))
+    have e2 : ∀ᶠ w in 𝓝[>] (0 : ℝ), w ∈ Set.Ioo 0 v0 := by
+      filter_upwards [Ioo_mem_nhdsGT hv0] with w hw using hw
+    exact (e1.and e2).exists.imp fun w h => ⟨h.2, h.1⟩
+  have hwε : 0 ≤ w ^ ε := Real.rpow_nonneg hw1.1.le ε
+  have hAw : A * w ^ ε ≤ |A| * w ^ ε := mul_le_mul_of_nonneg_right (le_abs_self A) hwε
+  have hrN := Metric.continuousAt_iff.mp (hr w hw1) (η / 3) (by linarith)
+  obtain ⟨δ1, hδ1, hδ1'⟩ := hrN
+  obtain ⟨δ2, hδ2, hδ2'⟩ := Metric.eventually_nhds_iff.mp hrate
+  refine ⟨min δ1 δ2, lt_min hδ1 hδ2, fun N hN => ?_⟩
+  have hN1 : dist N N₀ < δ1 := lt_of_lt_of_le hN (min_le_left _ _)
+  have hN2 : dist N N₀ < δ2 := lt_of_lt_of_le hN (min_le_right _ _)
+  have h1 := hδ2' hN2 w hw1
+  have h0 : |r N₀ w - C N₀| ≤ A * w ^ ε := hδ2' (by simpa using hδ2) w hw1
+  have h2 := hδ1' hN1
+  rw [Real.dist_eq] at h2 ⊢
+  have e : C N - C N₀ = -(r N w - C N) + (r N w - r N₀ w) + (r N₀ w - C N₀) := by ring
+  rw [e]
+  calc |-(r N w - C N) + (r N w - r N₀ w) + (r N₀ w - C N₀)|
+      ≤ |-(r N w - C N) + (r N w - r N₀ w)| + |r N₀ w - C N₀| := abs_add_le _ _
+    _ ≤ |-(r N w - C N)| + |r N w - r N₀ w| + |r N₀ w - C N₀| := by gcongr; exact abs_add_le _ _
+    _ < η := by rw [abs_neg]; linarith
+
+
+/-- A `ValidCenter` exists for every n > 1, N > n/2. -/
+theorem center_data_exists {n N : ℝ} (hn : 1 < n) (hN : n / 2 < N) :
+    ∃ a x₁ : ℝ, ∃ χ : ℝ → ℝ, ValidCenter n N a x₁ χ ∧ ∀ y ∈ Ioc 1 (yc n a x₁), 0 < gg y (χ y) := by
+  obtain ⟨ha, h2a, -, -⟩ := aof_spec hn hN
+  obtain ⟨δ, x₁, hδ, hx₁, hst, -, -⟩ := DSS.EchoFreeCont.center_start_unif hn ha
+  obtain ⟨-, hρ, hst'⟩ := hst (aof n N) (by simpa using hδ)
+  obtain ⟨χ, hχ⟩ := valid_of_start hn hN ha h2a hx₁ hρ hst'
+  exact ⟨aof n N, x₁, χ, hχ⟩
+
+/-- The limit of r along any `ValidCenter` exists, for N > 1 not whole. -/
+theorem limit_exists_valid {n N a x₁ : ℝ} {χ : ℝ → ℝ} (hn : 1 < n) (hN : n / 2 < N) (hN1 : 1 < N)
+    (hint : ∀ k : ℕ, N ≠ k) (h : ValidCenter n N a x₁ χ) : ∃ C : ℝ, Tendsto (rr n N χ) (𝓝[>] 0) (𝓝 C) := by
+  obtain ⟨c, hc, hgap⟩ := exists_gap hN1 hint
+  have hden : ∀ j : ℕ, 2 ≤ j → c * j ≤ |N - j| := fun j _ => hgap j
+  obtain ⟨ha, h2a, hx₁0, hρ₁, hst₁, hb₁, hd₁, hc₁⟩ := h
+  have hN0 : 0 < N := by linarith
+  have hκ0 : 0 ≤ 2 * N / n - 1 := by
+    rw [sub_nonneg, le_div_iff₀ (by linarith)]; linarith
+  have hκN : 1 + (2 * N / n - 1) < 2 * N := by
+    have : 2 * N / n < 2 * N := by
+      rw [div_lt_iff₀ (by linarith)]; nlinarith
+    linarith
+  obtain ⟨hxc, hχ1, hyχ1, hg1, -⟩ := hst₁ x₁ ⟨hx₁0, le_rfl⟩
+  have hy1 : 1 < yc n a x₁ := by unfold yc; rw [lt_div_iff₀ hx₁0]; linarith
+  have hg0 : 0 < gg (yc n a x₁) (χ (yc n a x₁)) := by rw [hb₁]; exact hg1
+  have hS4 := S4_invariant_Ioc hκ0 hκN hd₁ hc₁ hg0
+  have hcone : ∀ y ∈ Ioc 1 (yc n a x₁), 0 < χ y ∧ y * χ y < 1 ∧ 0 < gg y (χ y) :=
+    fun y hy => ⟨(hc₁ y hy).1, (hc₁ y hy).2, hS4 y hy⟩
+  obtain ⟨T, wa, hwa, hT⟩ := cone_s_decay hn hN hy1 hd₁ hcone
+  have hρ0 : 0 < slowRho n N c := slowRho_pos hc hN1
+  obtain ⟨C, hC, -⟩ := dev_explicit (n := n) (N := N) (b := yc n a x₁) (T := T) (wa := wa) (c := c)
+    (w2 := min (min wa (yc n a x₁ - 1)) (min (slowRho n N c / 2) 1)) hn hN hN1 hc hden hd₁ hcone hT
+    (lt_min (lt_min hwa (by linarith)) (lt_min (by positivity) one_pos))
+    ((min_le_left _ _).trans (min_le_left _ _)) ((min_le_left _ _).trans (min_le_right _ _))
+    ((min_le_right _ _).trans (min_le_left _ _)) ((min_le_right _ _).trans (min_le_right _ _))
+  exact ⟨C, hC⟩
+
+/-- **The center's constant, as a property of N.** Along every `ValidCenter` datum, r = (ψ_c − ψ₀)/w^N has the limit C at 0⁺. -/
+def CenterConstProp (n N C : ℝ) : Prop :=
+  ∀ a x₁ : ℝ, ∀ χ : ℝ → ℝ, ValidCenter n N a x₁ χ → Tendsto (rr n N χ) (𝓝[>] 0) (𝓝 C)
+
+/-- The limit does not depend on the datum: C(N) exists for N > 1 not whole, N > n/2. -/
+theorem center_const_exists {n N : ℝ} (hn : 1 < n) (hN : n / 2 < N) (hN1 : 1 < N) (hint : ∀ k : ℕ, N ≠ k) :
+    ∃ C : ℝ, CenterConstProp n N C := by
+  obtain ⟨a₀, x₀, χ₀, hv₀, -⟩ := center_data_exists hn hN
+  obtain ⟨C, hC⟩ := limit_exists_valid hn hN hN1 hint hv₀
+  refine ⟨C, fun a x₂ χ hv => ?_⟩
+  have haa : a = a₀ := by
+    have h1 := hv.2.1
+    have h2 := hv₀.2.1
+    have ha := hv.1
+    have ha0 := hv₀.1
+    nlinarith [sq_nonneg (a - a₀), sq_nonneg (a + a₀)]
+  subst haa
+  have hev : ∀ {x₃ x₄ : ℝ} {χ₃ χ₄ : ℝ → ℝ}, ValidCenter n N a x₃ χ₃ → ValidCenter n N a x₄ χ₄ → x₄ ≤ x₃ →
+      rr n N χ₃ =ᶠ[𝓝[>] 0] rr n N χ₄ := by
+    intro x₃ x₄ χ₃ χ₄ h3 h4 hle
+    have hagree := valid_agree hn hN h3 h4 hle
+    have hy1 : 1 < yc n a x₃ := by
+      obtain ⟨hxc, -⟩ := h3.2.2.2.2.1 x₃ ⟨h3.2.2.1, le_rfl⟩
+      unfold yc; rw [lt_div_iff₀ h3.2.2.1]; linarith
+    filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < yc n a x₃ - 1 by linarith)] with w hw
+    unfold rr
+    rw [hagree (1 + w) ⟨by linarith [hw.1], by linarith [hw.2]⟩]
+  rcases le_total x₂ x₀ with h | h
+  · exact hC.congr' (hev hv₀ hv h)
+  · exact hC.congr' (hev hv hv₀ h).symm
+
+
+
+open Classical in
+/-- **C(N), the center's constant** (0 where it is not defined). -/
+def Cc (n N : ℝ) : ℝ := if h : ∃ C, CenterConstProp n N C then Classical.choose h else 0
+
+theorem Cc_spec {n N : ℝ} (hn : 1 < n) (hN : n / 2 < N) (hN1 : 1 < N) (hint : ∀ k : ℕ, N ≠ k) :
+    CenterConstProp n N (Cc n N) := by
+  have h := center_const_exists hn hN hN1 hint
+  unfold Cc
+  split_ifs
+  exact Classical.choose_spec h
+
+theorem Lf_cont {n N₀ T : ℝ} (hN1 : 1 < N₀) : ContinuousAt (fun N => Lf n N T) N₀ := by
+  have hB : ContinuousAt slowB N₀ := by
+    unfold slowB
+    exact continuousAt_const.mul (continuousAt_id.div (continuousAt_id.sub continuousAt_const) (by show N₀ - 1 ≠ 0; intro h; linarith))
+  have hκ : ContinuousAt (fun N : ℝ => 2 * N / n - 1) N₀ :=
+    ((continuousAt_const.mul continuousAt_id).div_const n).sub continuousAt_const
+  unfold Lf
+  have h1 : ContinuousAt (fun N : ℝ => 2 * slowB N) N₀ := continuousAt_const.mul hB
+  fun_prop
+
+
+theorem aof_cont {n N₀ : ℝ} (hn : 1 < n) (hN : n / 2 < N₀) : ContinuousAt (aof n) N₀ := by
+  have hN0 : 0 < N₀ := by linarith
+  unfold aof
+  refine Real.continuous_sqrt.continuousAt.comp (f := fun N : ℝ => (2 * N - n) / (4 * N)) ?_
+  exact ((continuousAt_const.mul continuousAt_id).sub continuousAt_const).div (continuousAt_const.mul continuousAt_id)
+    (by show 4 * N₀ ≠ 0; positivity)
+
+/-- **C is continuous at every N₀ > 1 not whole with N₀ > n/2.** -/
+theorem Cc_continuousAt {n N₀ : ℝ} (hn : 1 < n) (hN : n / 2 < N₀) (hN1 : 1 < N₀) (hint : ∀ k : ℕ, N₀ ≠ k) :
+    ContinuousAt (Cc n) N₀ := by
+  have hN0 : 0 < N₀ := by linarith
+  have hn0 : 0 < n := by linarith
+  set ε : ℝ := (n - 1) / (2 * (n + 1)) with hε
+  have hε0 : 0 < ε := by rw [hε]; have : 0 < n - 1 := by linarith
+                         positivity
+  have hε1 : ε ≤ 1 := by rw [hε, div_le_one (by positivity)]; linarith
+  obtain ⟨c, ρm, Bm, hc, hρm, t, htopen, ht0, htp, hslowcont⟩ := DSS.EchoFreeSlowCont.slow_unif (n := n) hN1 hint
+  obtain ⟨hA0, h2A0, hNA0, -⟩ := aof_spec hn hN
+  obtain ⟨δ, x₁, hδ, hx₁, hst, hycont, hchicont⟩ := DSS.EchoFreeCont.center_start_unif hn hA0
+  have haofc : ContinuousAt (aof n) N₀ := aof_cont hn hN
+  have hY : ContinuousAt (fun N => yc n (aof n N) x₁) N₀ := hycont.comp haofc
+  have hX : ContinuousAt (fun N => chic n (aof n N) x₁) N₀ := hchicont.comp haofc
+  have hY0 : 1 < yc n (aof n N₀) x₁ := by
+    obtain ⟨-, -, hst'⟩ := hst (aof n N₀) (by simpa using hδ)
+    obtain ⟨hxc, -⟩ := hst' x₁ ⟨hx₁, le_rfl⟩
+    unfold yc; rw [lt_div_iff₀ hx₁]; linarith
+  set Ymin : ℝ := (1 + yc n (aof n N₀) x₁) / 2 with hYmin
+  have hYminlt : Ymin < yc n (aof n N₀) x₁ := by rw [hYmin]; linarith
+  have hYmin1 : 1 < Ymin := by rw [hYmin]; linarith
+  have hgood : ∀ᶠ N in 𝓝 N₀, N ∈ t ∧ n / 2 < N ∧ N₀ / 2 < N ∧ N < 2 * N₀ ∧ |aof n N - aof n N₀| < δ ∧
+      Ymin < yc n (aof n N) x₁ := by
+    have e1 : ∀ᶠ N in 𝓝 N₀, N ∈ t := htopen.mem_nhds ht0
+    have e2 : ∀ᶠ N in 𝓝 N₀, n / 2 < N := lt_mem_nhds hN
+    have e3 : ∀ᶠ N in 𝓝 N₀, N₀ / 2 < N := lt_mem_nhds (by linarith)
+    have e4 : ∀ᶠ N in 𝓝 N₀, N < 2 * N₀ := gt_mem_nhds (by linarith)
+    have e5 : ∀ᶠ N in 𝓝 N₀, |aof n N - aof n N₀| < δ :=
+      (haofc.sub continuousAt_const).abs.eventually (gt_mem_nhds (by simpa using hδ))
+    have e6 : ∀ᶠ N in 𝓝 N₀, Ymin < yc n (aof n N) x₁ := hY.eventually (lt_mem_nhds hYminlt)
+    exact e1.and (e2.and (e3.and (e4.and (e5.and e6))))
+  have hex : ∀ N : ℝ, (n / 2 < N ∧ |aof n N - aof n N₀| < δ) → ∃ χ : ℝ → ℝ,
+      ValidCenter n N (aof n N) x₁ χ ∧ ∀ y ∈ Ioc 1 (yc n (aof n N) x₁), 0 < gg y (χ y) := by
+    intro N ⟨hNn, hNδ⟩
+    obtain ⟨hapos, hρ, hst'⟩ := hst (aof n N) hNδ
+    obtain ⟨-, h2a, -, -⟩ := aof_spec hn hNn
+    exact valid_of_start hn hNn hapos h2a hx₁ hρ hst'
+  choose! χ hχ using hex
+  set κhi : ℝ := 2 * (2 * N₀) / n - 1 with hκhi
+  obtain ⟨wd0, hwd0, hwd01, hsm⟩ := exists_small (n := n) (N := N₀ / 2) (κ := κhi) hn (by positivity)
+  set wd : ℝ := min wd0 (Ymin - 1) with hwd
+  have hwd_pos : 0 < wd := lt_min hwd0 (by linarith)
+  have hwd1 : wd ≤ 1 := (min_le_left _ _).trans hwd01
+  have hwd_Y : wd ≤ Ymin - 1 := min_le_right _ _
+  set Yc : ℝ := 4 * n * (n + 1) / ((2 * n + 1) * (n - 1)) with hYc
+  set Tb : ℝ := max (2 / wd ^ ε) (Yc ^ 2) with hTb
+  set w2 : ℝ := min wd (min (ρm / 2) 1) with hw2
+  have hw2pos : 0 < w2 := lt_min hwd_pos (lt_min (by positivity) one_pos)
+  set v0 : ℝ := w2 / 2 with hv0
+  have hv0pos : 0 < v0 := by positivity
+  have hv0w2 : v0 < w2 := by rw [hv0]; linarith
+  have hw2ρ : w2 ≤ ρm / 2 := (min_le_right _ _).trans (min_le_left _ _)
+  have hw2wd : w2 ≤ wd := min_le_left _ _
+  have hw21 : w2 ≤ 1 := (min_le_right _ _).trans (min_le_right _ _)
+  -- the solutions are valid, in the cone with g > 0, and their ψ² decays with the uniform constant
+  have hκN : ∀ N, n / 2 < N → 0 ≤ 2 * N / n - 1 := fun N hNn => by
+    rw [sub_nonneg, le_div_iff₀ hn0]; linarith
+  have hdecay : ∀ N, (N ∈ t ∧ n / 2 < N ∧ N₀ / 2 < N ∧ N < 2 * N₀ ∧ |aof n N - aof n N₀| < δ ∧
+      Ymin < yc n (aof n N) x₁) → ∀ w ∈ Ioc 0 wd, (1 - χ N (1 + w)) ^ 2 ≤ Tb * w ^ (1 + ε) := by
+    intro N ⟨hNt, hNn, hNlo, hNhi, hNδ, hNY⟩
+    obtain ⟨hv, hg⟩ := hχ N ⟨hNn, hNδ⟩
+    obtain ⟨-, -, -, -, -, -, hd, hc⟩ := hv
+    have hN0' : 0 < N := by linarith
+    have hκ0 := hκN N hNn
+    have hs : ∀ w ∈ Ioc 0 wd, (1 + (n - 1) / (2 * (n + 1))) * ((1 + (2 * N / n - 1)) * w +
+        2 * (2 * N / n - 1) * Real.sqrt (2 * w)) ≤ 2 * N * (2 * n + 1) * (n - 1) / (2 * n * (n + 1)) := by
+      intro w hw
+      have h0 := hsm w ⟨hw.1, hw.2.trans (min_le_left _ _)⟩
+      have hκle : 2 * N / n - 1 ≤ κhi := by
+        rw [hκhi]; have : 2 * N / n ≤ 2 * (2 * N₀) / n := by gcongr
+        linarith
+      have h1 : (1 + (2 * N / n - 1)) * w + 2 * (2 * N / n - 1) * Real.sqrt (2 * w) ≤
+          (1 + κhi) * w + 2 * κhi * Real.sqrt (2 * w) := by
+        have := Real.sqrt_nonneg (2 * w)
+        nlinarith [hw.1]
+      have h2 : 2 * (N₀ / 2) * (2 * n + 1) * (n - 1) / (2 * n * (n + 1)) ≤ 2 * N * (2 * n + 1) * (n - 1) / (2 * n * (n + 1)) := by
+        have hn1 : 0 < n - 1 := by linarith
+        gcongr
+      have hε1' : 0 < 1 + (n - 1) / (2 * (n + 1)) := by positivity
+      calc _ ≤ (1 + (n - 1) / (2 * (n + 1))) * ((1 + κhi) * w + 2 * κhi * Real.sqrt (2 * w)) :=
+            mul_le_mul_of_nonneg_left h1 hε1'.le
+        _ ≤ _ := h0.trans h2
+    have := cone_s_decay_explicit (n := n) (N := N) (b := yc n (aof n N) x₁) (w1 := wd) (χ := χ N) hn hN0' hκ0 hwd_pos hwd1
+      (by linarith) hs hd (fun y hy => ⟨(hc y hy).1, (hc y hy).2, hg y hy⟩)
+    exact this
+  have hrateN : ∀ N, (N ∈ t ∧ n / 2 < N ∧ N₀ / 2 < N ∧ N < 2 * N₀ ∧ |aof n N - aof n N₀| < δ ∧
+      Ymin < yc n (aof n N) x₁) → ∀ w ∈ Set.Ioo 0 v0,
+      |rr n N (χ N) w - Cc n N| ≤ Lf n N Tb / ε * (|rr n N (χ N) v0| * Real.exp (Lf n N Tb / ε * v0 ^ ε)) * w ^ ε := by
+    intro N hN'
+    obtain ⟨hNt, hNn, hNlo, hNhi, hNδ, hNY⟩ := hN'
+    obtain ⟨hN1', hden, hρN, -, hint'⟩ := htp N hNt
+    obtain ⟨hv, hg⟩ := hχ N ⟨hNn, hNδ⟩
+    have hv' := hv
+    obtain ⟨-, -, -, -, -, -, hd, hcn⟩ := hv
+    have hN0' : 0 < N := by linarith
+    have hκ0 := hκN N hNn
+    have hmain := dev_explicit (n := n) (N := N) (b := yc n (aof n N) x₁) (T := Tb) (wa := wd) (c := c) (w2 := w2)
+      (χ := χ N) hn hNn hN1' hc hden hd (fun y hy => ⟨(hcn y hy).1, (hcn y hy).2, hg y hy⟩)
+      (hdecay N ⟨hNt, hNn, hNlo, hNhi, hNδ, hNY⟩) hw2pos hw2wd (by linarith) (by linarith) hw21
+    obtain ⟨C, hC, hrate⟩ := hmain
+    have hCC : C = Cc n N := tendsto_nhds_unique hC (Cc_spec hn hNn hN1' hint' _ _ _ hv')
+    intro w hw
+    rw [← hCC]
+    exact hrate v0 ⟨hv0pos, hv0w2⟩ w hw
+  have hsol : ∀ᶠ N in 𝓝 N₀, n / 2 < N ∧
+      (∀ y ∈ Ioc 1 (yc n (aof n N) x₁), HasDerivWithinAt (χ N) (fld (2 * N / n - 1) N y (χ N y)) (Ioc 1 (yc n (aof n N) x₁)) y) ∧
+      (∀ y ∈ Ioc 1 (yc n (aof n N) x₁), 0 < χ N y ∧ y * χ N y < 1) ∧ χ N (yc n (aof n N) x₁) = chic n (aof n N) x₁ := by
+    filter_upwards [hgood] with N hN'
+    obtain ⟨-, hNn, -, -, hNδ, -⟩ := hN'
+    obtain ⟨hv, -⟩ := hχ N ⟨hNn, hNδ⟩
+    obtain ⟨-, -, -, -, -, hb, hd, hcn⟩ := hv
+    exact ⟨hNn, hd, hcn, hb⟩
+  have hflow : ∀ y0, 1 < y0 → y0 < yc n (aof n N₀) x₁ → ContinuousAt (fun N => χ N y0) N₀ := fun y0 h1 h2 =>
+    DSS.EchoFreeFlow.flow_cont (n := n) (N0 := N₀) (y0 := y0) (Y := fun N => yc n (aof n N) x₁)
+      (X := fun N => chic n (aof n N) x₁) (χ := χ) hn hN0 hY hX h1 h2 hsol
+  have hrc : ∀ w ∈ Set.Ioc 0 v0, ContinuousAt (fun N => rr n N (χ N) w) N₀ := by
+    intro w hw
+    have hwρ : w < ρm := by linarith [hw.2, hv0w2, hw2ρ, hρm]
+    have h1 : w < yc n (aof n N₀) x₁ - 1 := by linarith [hw.2, hv0w2, hw2wd, hwd_Y, hYminlt]
+    unfold rr
+    refine ((continuousAt_const.sub (hflow (1 + w) (by linarith [hw.1]) (by linarith))).sub
+      (hslowcont w hw.1 hwρ)).div ?_ ?_
+    · exact Real.continuousAt_const_rpow hw.1.ne'
+    · exact (Real.rpow_pos_of_pos hw.1 _).ne'
+  set Lb : ℝ := Lf n N₀ Tb + 1 with hLb
+  have hLev : ∀ᶠ N in 𝓝 N₀, Lf n N Tb < Lb := (Lf_cont hN1).eventually (gt_mem_nhds (by rw [hLb]; linarith))
+  set R0 : ℝ := |rr n N₀ (χ N₀) v0| with hR0
+  have hRev : ∀ᶠ N in 𝓝 N₀, |rr n N (χ N) v0| < R0 + 1 :=
+    ((hrc v0 ⟨hv0pos, le_rfl⟩).abs).eventually (gt_mem_nhds (by linarith))
+  set A : ℝ := Lb / ε * ((R0 + 1) * Real.exp (Lb / ε * v0 ^ ε)) with hA
+  have hrate : ∀ᶠ N in 𝓝 N₀, ∀ w ∈ Set.Ioo 0 v0, |rr n N (χ N) w - Cc n N| ≤ A * w ^ ε := by
+    filter_upwards [hgood, hLev, hRev] with N hN' hL hR w hw
+    refine (hrateN N hN' w hw).trans ?_
+    obtain ⟨hNt, hNn, hNlo, hNhi, hNδ, hNY⟩ := hN'
+    obtain ⟨hN1', -, -, -, -⟩ := htp N hNt
+    have hB0 := slowB_pos hN1'
+    have hκ0 := hκN N hNn
+    have hNp : 0 < N := by linarith
+    have hLf0 : 0 ≤ Lf n N Tb := by unfold Lf; positivity
+    have hΛ : Lf n N Tb / ε ≤ Lb / ε := div_le_div_of_nonneg_right hL.le hε0.le
+    have hΛ0 : 0 ≤ Lf n N Tb / ε := by positivity
+    have hwε : 0 ≤ w ^ ε := Real.rpow_nonneg hw.1.le ε
+    have hv0ε : 0 ≤ v0 ^ ε := Real.rpow_nonneg hv0pos.le ε
+    refine mul_le_mul_of_nonneg_right ?_ hwε
+    rw [hA]
+    refine mul_le_mul hΛ (mul_le_mul hR.le ?_ (Real.exp_pos _).le (by linarith [abs_nonneg (rr n N₀ (χ N₀) v0)]))
+      (by positivity) (hΛ0.trans hΛ)
+    exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right hΛ hv0ε)
+  exact cont_of_rate (r := fun N w => rr n N (χ N) w) (C := Cc n) hε0 hv0pos
+    (fun w hw => hrc w ⟨hw.1, hw.2.le⟩) hrate
+
+
+/-- **C is continuous on every gap (k, k + 1) with k ≥ 2, for 1 < n < 4.** -/
+theorem Cc_continuousOn_gap {n : ℝ} (hn : 1 < n) (h4 : n < 4) {k : ℕ} (hk : 2 ≤ k) :
+    ContinuousOn (Cc n) (Ioo (k : ℝ) (k + 1)) := by
+  intro N hN
+  have hk2 : (2 : ℝ) ≤ k := by exact_mod_cast hk
+  have hint : ∀ j : ℕ, N ≠ j := by
+    intro j hj
+    rcases le_or_gt j k with h | h
+    · have : (j : ℝ) ≤ k := by exact_mod_cast h
+      linarith [hN.1]
+    · have : (k : ℝ) + 1 ≤ j := by exact_mod_cast h
+      linarith [hN.2]
+  exact (Cc_continuousAt hn (by linarith [hN.1]) (by linarith [hN.1]) hint).continuousWithinAt
+
+/-- **The pole of the center's constant at the whole numbers k ≥ k₀ (the one remaining hypothesis).** C(N) (N − k) → −R_k/2 as
+N → k from above and C(N) (N − k − 1) → −R_(k+1)/2 as N → k + 1 from below (step 3 of Theorem 1; Dulac's normal form with a
+parameter). Not proved in Lean. -/
+structure PoleLimits (n : ℝ) (k₀ : ℕ) : Prop where
+  below : ∀ k : ℕ, k₀ ≤ k →
+    Tendsto (fun N => Cc n N * (N - k)) (𝓝[>] (k : ℝ)) (𝓝 (-(DSS.EchoFreeZero.Rk n k) / 2))
+  above : ∀ k : ℕ, k₀ ≤ k →
+    Tendsto (fun N => Cc n N * (N - (k + 1))) (𝓝[<] ((k : ℝ) + 1)) (𝓝 (-(DSS.EchoFreeZero.Rk n (k + 1)) / 2))
+
+/-- **Theorem 1 (b) with the center's constant, given the pole.** For 1 < n < 4 and k₀ > 1, k₀ > 2/(4 − n): the constant C(N) of
+the center's curve (`Cc n`, not an arbitrary function) is continuous on every (k, k + 1), k ≥ k₀, so with `PoleLimits` it has a zero
+in each: infinitely many N, one in each gap, strictly increasing and unbounded. -/
+theorem echoFree_zeros_Cc {n : ℝ} {k₀ : ℕ} (h1 : 1 < n) (h4 : n < 4) (hk1 : 1 < k₀) (hk : 2 / (4 - n) < k₀)
+    (H : PoleLimits n k₀) :
+    ∃ N : ℕ → ℝ, StrictMono N ∧ Tendsto N atTop atTop ∧
+      ∀ j : ℕ, Cc n (N j) = 0 ∧ ((k₀ + j : ℕ) : ℝ) < N j ∧ N j < ((k₀ + j : ℕ) : ℝ) + 1 := by
+  have hNF : DSS.EchoFreeZero.NormalForm n (Cc n) k₀ :=
+    ⟨fun k hk' => Cc_continuousOn_gap h1 h4 (by omega), H.below, H.above⟩
+  choose f hf using fun j : ℕ => DSS.EchoFreeZero.zero_in_gap h1 h4 hk1 hk hNF (k := k₀ + j) (by omega)
+  refine ⟨f, ?_, ?_, fun j => ⟨(hf j).2, (hf j).1.1, (hf j).1.2⟩⟩
+  · refine strictMono_nat_of_lt_succ fun j => ?_
+    have a := (hf j).1.2
+    have b := (hf (j + 1)).1.1
+    have : ((k₀ + (j + 1) : ℕ) : ℝ) = ((k₀ + j : ℕ) : ℝ) + 1 := by push_cast; ring
+    linarith
+  · refine tendsto_atTop_mono (fun j => (hf j).1.1.le) ?_
+    have : Tendsto (fun j : ℕ => ((k₀ + j : ℕ) : ℝ)) atTop atTop :=
+      tendsto_natCast_atTop_atTop.comp (tendsto_atTop_mono (fun j => Nat.le_add_left j k₀) tendsto_id)
+    exact this
+
+
 end
 
 end DSS.EchoFreeUnif
-
-
