@@ -253,3 +253,44 @@ within 20% of μ under both weights; at 10%, the rule's own tolerance, the table
 - The two symmetry directions are taken out as on solution 1, with solution 2's own α = t*/c₀ − 1, which is given beside
   the α of its two direct runs.
 - Every value is reported, also those that fail, with the reason.
+
+### Solution 2 at N = 7 to 10: no stable value
+
+Solution 2 was solved at D = 20.043653 as a centre series (`near_start.py series`, M = 25, J = 160; Δ = 2.313280324552,
+5×10⁻¹¹ from `hp/delta_nodes.py`) and started like solution 1. Its control run converges to the state: 9.6e-6, 3.9e-4,
+3.3e-4 and 2.5e-3 from it at Δ/4 steps on 4096 cells.
+
+| matrix | stable values, N = 7 to 10 | symmetry λ (T, scale) |
+|---|---|---|
+| 4096 cells | none | 0.9970, 0.0053 |
+| 8192 cells | none | 0.9979, 0.0043 |
+| M* | none | |
+
+Solution 2's ratios are 3.53 to 4.00 (norm) and 3.93 to 4.01 (median), so M* was formed, and it agrees between
+(4 M₄₀₉₆ − M₂₀₄₈)/3 and (4 M₈₁₉₂ − M₄₀₉₆)/3 while its values change with N. `check` fails one bar here: on 4096 cells
+the scale eigenvector keeps 0.0021 of T, over 0.002; α from the passes is −0.1855 against t*/c₀ − 1 = −0.1873.
+
+**These passes were not quite linear.** They were made at amplitude 10⁻⁶, and the largest image reaches 8×10³. Solution
+2's pass of that shape differs from its 10⁻¹⁰ pass by 4×10⁻³ at 10⁻⁶, 4×10⁻⁵ at 10⁻⁸, 4×10⁻⁶ at 10⁻⁹, and 4×10⁻⁷ at
+10⁻¹¹ and 10⁻¹²: a quadratic part, the same on every grid, so M* keeps it. The range below is run at 10⁻¹¹.
+
+### A second range of N
+
+The two symmetry directions are exact and need no rate, so they measure how large a basis must be
+(`misfit` rows of the table; no evolution). The basis is even in x: x T_k(u) for X and T_k(u) for Π̃,
+u = 2(x/1.25)² − 1. Misfit on x ≤ 1, the larger of the two directions:
+
+| N | solution 1, flat | solution 2, flat | solution 1, x⁶ | solution 2, x⁶ |
+|---|---|---|---|---|
+| 7 | 2.5e-6 | 4.1e-5 | 6.3e-7 | 1.1e-5 |
+| 8 | 9.2e-7 | 1.8e-5 | 1.5e-7 | 2.3e-6 |
+| 9 | 2.3e-7 | 7.7e-6 | 4.3e-8 | 9.3e-7 |
+| 10 | 4.4e-8 | 2.6e-6 | 9.3e-9 | 3.7e-7 |
+| 11 | 7.3e-9 | 7.1e-7 | 1.6e-9 | 1.2e-7 |
+| 12 | 1.1e-9 | 1.6e-7 | 2.7e-10 | 3.2e-8 |
+| 13 | 2.4e-10 | 3.2e-8 | 3.5e-11 | 7.1e-9 |
+
+Solution 2 has solution 1's misfit at N = 7 from N = 11 on, and that at N = 10 from N = 13 on. **The range is N = 10 to
+13:** N = 10 misses the first mark by 4% under the flat weight (2.6e-6 against 2.5e-6) and meets it under x⁶, so it
+belongs to the range. The rules are the same; solution 1 goes first at N = 10 to 13, and the method does not decide
+solution 2 if solution 1's mode is not stable there.

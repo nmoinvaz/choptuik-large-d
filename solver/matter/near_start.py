@@ -1603,10 +1603,14 @@ def galerkin(np, folder, cells):
 
 
 SPECTRUM_N, SPECTRUM_W, SPECTRUM_CELLS = (7, 8, 9, 10), ("flat", "x6"), (4096, 8192)
+ALL_N = range(7, 14)
+# (pass amplitude, degrees): the range read first, and the range the symmetry misfits ask for (degree_range) with the
+# first one again at the same amplitude. Each is judged by the same rules on its own rows
+RANGES = (("1e-06", SPECTRUM_N), ("1e-11", (10, 11, 12, 13)), ("1e-11", SPECTRUM_N))
 SPECTRUM_COLS = ["solution", "matrix", "cells", "N", "weight", "mu_re", "mu_im", "lambda_re", "lambda_im", "mark",
                  "overlap_scale", "overlap_T", "coef_T", "coef_scale", "share", "residual", "cond",
                  "dist_4", "dist_8", "dist_12", "dist_16", "x_end_8", "status",
-                 "plant_mu", "shape", "lambda_im_next", "norm_ratio", "median_ratio", "amplitude", "from_k"]
+                 "plant_mu", "shape", "lambda_im_next", "norm_ratio", "median_ratio", "amplitude", "from_k", "mark_high"]
 # (matrix, its two grids, its planted matrix): "c*" is (4 M_c - M_c/2) / 3, entry by entry
 LEVELS = (("deflated", (4096, 8192), "planted"), ("extrapolated", ("4096*", "8192*"), "planted*"))
 ORDER_BAND = (3.0, 5.0)  # |M4096 - M2048| / |M8192 - M4096|; second order gives 4
@@ -1741,7 +1745,7 @@ def order_rows(np, folder, solution):
         return []
     x = np.arange(N_X1 + 1) / N_X1
     rows = []
-    for N in SPECTRUM_N:
+    for N in ALL_N:
         keys = [(fam, k) for fam in "qr" for k in range(N + 1)]
         if not all(k in W for _, W in got.values() for k in keys):
             continue
@@ -1762,6 +1766,7 @@ def spectrum_rows(np, folder, gauges, solution):
     (deflated; exact, since the map keeps their span), the matrix with them left in (full), their own 2 x 2 block, and,
     where order_rows finds second order, the matrix extrapolated to no grid spacing (extrapolated)"""
     x = np.arange(N_X1 + 1) / N_X1
+    eps = f"{load_run(np, os.path.join(folder, f'runbas_q0_{SPECTRUM_CELLS[0]}.npz'))['meta']['eps']:.0e}"
     rows = order_rows(np, folder, solution)
     second = bool(rows) and all(ORDER_BAND[0] <= float(r[c]) <= ORDER_BAND[1]
                                 for r in rows for c in ("norm_ratio", "median_ratio"))
@@ -1788,7 +1793,7 @@ def spectrum_rows(np, folder, gauges, solution):
             if plant:  # L g from the other grid, so that this grid's error on g stays in the planted matrix
                 other = f"{sum(SPECTRUM_CELLS) - cells}" + ("*" if matrix == "planted*" else "")
                 W = planted_images(np, V, W, level_images(np, folder, other)[1], plant["shape"], plant["plant_mu"])
-            for N in SPECTRUM_N:
+            for N in ALL_N:
                 keys = [(fam, k) for fam in "qr" for k in range(N + 1)]
                 if not all(k in V for k in keys):
                     continue
@@ -1806,6 +1811,9 @@ def spectrum_rows(np, folder, gauges, solution):
                         if float(row["lambda_re"]) > RE_LAMBDA:
                             rows.append(row)
         rows += symmetry_rows(np, C, gauges, cells, solution)
+    for r in rows:
+        if r["matrix"] != "symmetry":
+            r["amplitude"] = eps
     return rows
 
 
@@ -1903,6 +1911,47 @@ def full_bars(rows, bad):
             bad(f"full run {r['mark']} {r['amplitude']} {r['cells']}: the two amplitudes differ by {apart:.2%}")
 
 
+MISFIT_N = range(6, 25)
+
+
+def misfit_rows(np, folder, solution):
+    """how far the basis of degree N is from the two symmetry directions, which are exact and need no rate: least squares
+    of (p, m) on x <= 1, the misfit over the direction's own size, with no evolution. The basis is x T_k(u) for X and
+    T_k(u) for Pt, u = 2 (x / BASIS_X)^2 - 1: even in x, so the parity at the center is used"""
+    C = load_run(np, os.path.join(folder, f"ctrlpw_{SPECTRUM_CELLS[0]}.npz"))
+    J = N_X1 + 1
+    x = np.arange(J) / N_X1
+    info = json.dumps(dict(x_max=BASIS_X, cut=list(POWER_CUT)))
+    rows = []
+    for N in MISFIT_N:
+        unit = np.eye(N + 1)
+        shapes = [series(np, dict(q=c, r=0 * c, meta=info), x) for c in unit]
+        shapes += [series(np, dict(q=0 * c, r=c, meta=info), x) for c in unit]
+        for weight in SPECTRUM_W:
+            w = np.sqrt(WEIGHTS[weight](x))
+            A = np.array([(b * w).ravel() for b in shapes]).T
+            for name, g in gauge_dirs(np, C).items():
+                y = (g[:, :J] * w).ravel()
+                off = np.linalg.norm(A @ np.linalg.lstsq(A, y, rcond=None)[0] - y) / np.linalg.norm(y)
+                rows.append(dict(solution=solution, matrix="misfit", N=N, weight=weight, mark=name, residual=f"{off:.3e}"))
+    return rows
+
+
+def degree_range(rows):
+    """N_a and N_b of solution 2: the smallest degrees at which its misfit, the larger of the two directions', is no
+    larger than solution 1's at N = 7 and at N = 10, the larger degree of the two weights. No eigenvalue enters.
+    Returns {7: (N_a, per weight), 10: (N_b, per weight)}, None where no degree of MISFIT_N does"""
+    def worst(solution, N, weight):
+        return max(float(r["residual"]) for r in rows if (str(r["solution"]), r["matrix"], str(r["N"]), r["weight"])
+                   == (solution, "misfit", str(N), weight))
+
+    out = {}
+    for at in (SPECTRUM_N[0], SPECTRUM_N[-1]):
+        per = {w: next((N for N in MISFIT_N if worst("2", N, w) <= worst("1", at, w)), None) for w in SPECTRUM_W}
+        out[at] = (None if None in per.values() else max(per.values())), per
+    return out
+
+
 def control_rows(np, folder, solution):
     """one row per control run in_<cells>.npz of the folder: the distance from the state at Delta/4, /2, 3/4 and one echo"""
     rows = []
@@ -1921,23 +1970,32 @@ def control_rows(np, folder, solution):
 
 
 def spectrum():
-    """spectrum --sol1=DIR [--gauge1=DIR] [--sol2=DIR] [--gauge2=DIR] [--out=data/near_start_second.csv]: spectrum_rows of
+    """spectrum --sol1=DIR[,DIR] [--gauge1=DIR] [--sol2=DIR[,DIR]] [--gauge2=DIR] [--out=data/near_start_second.csv]: spectrum_rows of
     solution 1's basis runs (the planted case) and of solution 2's; the symmetry runs are in --gauge<n>, by default the
     basis runs' folder"""
     import numpy as np
     out = opt("out", os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "near_start_second.csv"))
     rows = []
     for solution in (1, 2):
-        folder = opt(f"sol{solution}")
-        if folder:
+        folders = opt(f"sol{solution}")
+        if folders:
+            folder = folders.split(",")[0]
             rows += control_rows(np, folder, solution)
+            rows += misfit_rows(np, folder, solution)
             rows += spectrum_rows(np, folder, opt(f"gauge{solution}", folder), solution)
             rows += full_rows(np, folder, solution)
+            for extra in folders.split(",")[1:]:
+                rows += spectrum_rows(np, extra, extra, solution)
     text = [{k: str(r.get(k, "")) for k in SPECTRUM_COLS} for r in rows]
-    for matrix, grids, _ in LEVELS:
-        for r, label in zip(rows, classify(text, SPECTRUM_N, SPECTRUM_W, matrix, grids=grids)[2]):
-            if label:
-                r["mark"] = label
+    for amp, degrees in RANGES:
+        column = "mark" if degrees == SPECTRUM_N else "mark_high"
+        these = [i for i, t in enumerate(text) if t["amplitude"] == amp and t["N"] in [str(n) for n in degrees]]
+        for matrix, grids, _ in LEVELS:
+            if not any(text[i]["matrix"] == matrix for i in these):
+                continue
+            for i, label in zip(these, classify([text[i] for i in these], degrees, SPECTRUM_W, matrix, grids=grids)[2]):
+                if label:
+                    rows[i][column] = label
     with open(out, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, SPECTRUM_COLS, lineterminator="\n")
         w.writeheader()
@@ -2009,7 +2067,7 @@ def classify(rows, degrees, weights, matrix, floor=None, grids=(4096, 8192)):
     one = [a for a, _ in of(1, weights[0]) if any(same(a, b) for b, _ in of(1, weights[-1]))]
     true = max(one, key=abs, default=0.0)
     floor = floor if floor is not None else max((abs(complex(float(r["mu_re"]), float(r["mu_im"]))) for r in rows
-                 if (r["solution"], r["matrix"], r["cells"]) == ("1", matrix, str(grids[-1]))
+                 if (r["solution"], r["matrix"], r["cells"]) == ("1", matrix, str(grids[-1])) and int(r["N"]) in degrees
                  and not same(true, complex(float(r["mu_re"]), float(r["mu_im"])))), default=0.0)
     plain = classify(rows, degrees, weights, "deflated")[0] if matrix == "extrapolated" else floor
     out = {}
@@ -2061,7 +2119,7 @@ def candidate_lines(rows, solution, mu, degrees, weights, delta_half, matrix, gr
             yield f"    {w}: {grids[0]} to {grids[1]} moves the mean by {abs(means[1] - means[0]) / abs(means[1]):.1%}"
 
 
-def planted_bars(rows, mode, bad, matrix, cells):
+def planted_bars(rows, mode, bad, matrix, cells, degrees):
     """the sensitivity test: a planted mu counts as found when stable_modes on the finer grid gives a value within 20% of
     it under both weights (and, printed beside it, within 10%). Returns the size from which on every shape is found at 20%,
     the floor F_c above which the absence of a further mode is shown, and the same at 10%; the bar is that there is an F_c"""
@@ -2069,7 +2127,7 @@ def planted_bars(rows, mode, bad, matrix, cells):
     for shape in PLANT_SHAPES:
         for mu in PLANT_MU:
             these = [r for r in rows if r["matrix"] == matrix and r["shape"] == shape and float(r["plant_mu"]) == mu]
-            got = {w: [a for a, _ in stable_modes(these, "1", w, cells, matrix)] for w in SPECTRUM_W}
+            got = {w: [a for a, _ in stable_modes(these, "1", w, cells, matrix, degrees)] for w in SPECTRUM_W}
             hit = [min(got[w], key=lambda a: abs(a - mu), default=complex(math.nan)) for w in SPECTRUM_W]
             for tol in (0.2, 0.1):
                 found[tol, shape, mu] = all(abs(a - mu) <= tol * abs(mu) for a in hit)
@@ -2086,18 +2144,9 @@ def planted_bars(rows, mode, bad, matrix, cells):
     return out
 
 
-def spectrum_bars(bad):
-    """on data/near_start_second.csv (classify, F; planted_bars, F_c). Solution 1, the planted case, must give one mode, within 2% of
-    -e^(Delta/(2 gamma)), and symmetry eigenvalues lambda = 1 (marked T) and 0 (marked scale) to 0.01, the scale
-    eigenvector with no part of T beyond 2e-3; planted_bars holds the sensitivity test. --mutate=raw asks for no
-    stability and no floor (N = 8 and the flat weight alone), --mutate=full takes the matrix with the symmetry directions left in,
-    --mutate=dtau takes d/dtau for the scale direction, --mutate=noplant reads the plain matrix for every planted one,
-    --mutate=inverse turns the order ratios over"""
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "near_start_second.csv"),
-              encoding="utf-8") as fh:
-        rows = list(csv.DictReader(fh))
-    degrees, weights = ((8,), ("flat",)) if MUTATE == "raw" else (SPECTRUM_N, SPECTRUM_W)
-    mode = -math.exp(DELTA_REF / GAMMA_REF / 2)
+def range_bars(rows, degrees, mode, bad):
+    """the rules on one range's rows: order, floors, the planted test, solution 1's mode and solution 2's values"""
+    degrees, weights = ((degrees[1],), ("flat",)) if MUTATE == "raw" else (degrees, SPECTRUM_W)
     orders = [r for r in rows if r["matrix"] == "order"]
     for r in orders:
         ratios = [float(r[c]) for c in ("norm_ratio", "median_ratio")]
@@ -2118,7 +2167,7 @@ def spectrum_bars(bad):
                 plain = [r for r in rows if r["solution"] == "1" and r["matrix"] == matrix]
                 planted = [dict(r, matrix=plant, shape=shape, plant_mu=str(m)) for r in plain for shape in PLANT_SHAPES
                            for m in PLANT_MU]
-            complete = planted_bars(planted, mode, bad, plant, grids[-1])
+            complete = planted_bars(planted, mode, bad, plant, grids[-1], degrees)
         for solution, (modes, candidates) in found.items():
             for w in weights:
                 for cells in grids:
@@ -2139,7 +2188,41 @@ def spectrum_bars(bad):
                     bad(f"solution 1, {matrix}: {len(modes)} modes, not one")
                 elif not abs(modes[0] / mode - 1) <= 0.02:
                     bad(f"solution 1, {matrix}: the mode {modes[0].real:.3f} is not within 2% of {mode:.3f}")
+
+
+def spectrum_bars(bad):
+    """on data/near_start_second.csv (classify, F; planted_bars, F_c). Solution 1, the planted case, must give one mode, within 2% of
+    -e^(Delta/(2 gamma)), and symmetry eigenvalues lambda = 1 (marked T) and 0 (marked scale) to 0.01, the scale
+    eigenvector with no part of T beyond 2e-3; planted_bars holds the sensitivity test. --mutate=raw asks for no
+    stability and no floor (N = 8 and the flat weight alone), --mutate=full takes the matrix with the symmetry directions left in,
+    --mutate=dtau takes d/dtau for the scale direction, --mutate=noplant reads the plain matrix for every planted one,
+    --mutate=inverse turns the order ratios over"""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "near_start_second.csv"),
+              encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    mode = -math.exp(DELTA_REF / GAMMA_REF / 2)
+    present = []
+    for amp, degrees in RANGES:
+        these = [r for r in rows if r["amplitude"] == amp and r["N"] in [str(n) for n in degrees]
+                 and r["matrix"] != "symmetry"]
+        if any(r["matrix"] == "deflated" and r["solution"] == "1" and r["N"] == str(degrees[-1]) for r in these):
+            present.append((amp, degrees, these))
+    if len(present) < len(RANGES):
+        print(f"ranges with solution 1's runs: {[(a, d[0], d[-1]) for a, d, _ in present]}")
+    for amp, degrees, these in present:
+        print(f"=== amplitude {amp}, N = {degrees[0]}..{degrees[-1]}")
+        range_bars(these, degrees, mode, bad)
     full_bars(rows, bad)
+    if any(r["matrix"] == "misfit" and r["solution"] == "2" for r in rows):
+        for name in ("T", "scale"):
+            for weight in SPECTRUM_W:
+                for solution in ("1", "2"):
+                    print(f"misfit solution {solution} {name} {weight}: " + " ".join(
+                        f"{r['N']}:{float(r['residual']):.1e}" for r in rows if (r["solution"], r["matrix"], r["mark"], r["weight"])
+                        == (solution, "misfit", name, weight)))
+        for at, (N, per) in degree_range(rows).items():
+            print(f"solution 2 reaches solution 1's misfit at N = {at} from N = {N} on (" + ", ".join(
+                f"{w} {v}" for w, v in per.items()) + ")")
     for solution in sorted({r["solution"] for r in rows}):
         sym = {(r["mark"], r["cells"]): float(r["lambda_re"]) for r in rows
                if r["solution"] == solution and r["matrix"] == "symmetry"}
