@@ -1,0 +1,29 @@
+solution,what,r_over_rho,value,bound
+solution 1,residual lam=1 h=G,1.0,2.7006686907053685e-14,1e-09
+solution 1,residual lam=0 h=Y_theta,1.0,2.559181791353198e-15,1e-09
+solution 1,"iteration designed head: steps, final error in A(r)",1.0,3.309793815629917e-12,1
+solution 1,"iteration small head J 12, M 13: steps, final error in A(r)",1.0,3.017986589638665e-10,24
+solution 1,"tail columns largest, bound 0.9980",1.0,0.2091086038247929,0.9979824821370099
+solution 1,"bracket columns largest, bound 224.45",1.0,52.3551765952381,224.44626023261355
+solution 1,"iteration designed head: steps, final error in A(r)",0.5,1.2173360527880841e-14,1
+solution 1,"iteration small head J 12, M 13: steps, final error in A(r)",0.5,4.587976483147112e-14,24
+solution 1,"tail columns largest, bound 0.9980",0.5,0.2797159236635537,0.9979824821370099
+solution 1,"bracket columns largest, bound 116.92",0.5,68.0458094993672,116.91609488915765
+solution 1,"iteration designed head: steps, final error in A(r)",0.125,6.654035208724417e-15,1
+solution 1,"iteration small head J 12, M 13: steps, final error in A(r)",0.125,1.7153182119214966e-14,24
+solution 1,"tail columns largest, bound 0.9999",0.125,0.8048674806348548,0.9998725322500901
+solution 1,"bracket columns largest, bound 248.41",0.125,214.6902644365183,248.4071658831357
+solution 2,residual lam=1 h=G,1.0,4.0412640113387635e-14,1e-09
+solution 2,residual lam=0 h=Y_theta,1.0,2.3937527128153718e-15,1e-09
+solution 2,"iteration designed head: steps, final error in A(r)",1.0,3.4312793463912302e-12,1
+solution 2,"iteration small head J 12, M 13: steps, final error in A(r)",1.0,8.159435877689956e-10,58
+solution 2,"tail columns largest, bound 0.9966",1.0,0.158314324398239,0.9966002468223151
+solution 2,"bracket columns largest, bound 509.16",1.0,86.77095473427579,509.1630661015208
+solution 2,"iteration designed head: steps, final error in A(r)",0.5,1.4801689231627298e-14,1
+solution 2,"iteration small head J 12, M 13: steps, final error in A(r)",0.5,1.0690771655334338e-13,58
+solution 2,"tail columns largest, bound 0.9966",0.5,0.19786659582919844,0.9966002468223151
+solution 2,"bracket columns largest, bound 200.73",0.5,104.69208756135171,200.73333709393594
+solution 2,"iteration designed head: steps, final error in A(r)",0.125,9.846615042885165e-15,1
+solution 2,"iteration small head J 12, M 13: steps, final error in A(r)",0.125,3.9509424213448396e-14,58
+solution 2,"tail columns largest, bound 0.9966",0.125,0.5973394278752496,0.9966002468223151
+solution 2,"bracket columns largest, bound 374.76",0.125,315.7142937893276,374.76039972505214
