@@ -1,7 +1,7 @@
 """One of our own solutions (form A, an npz of hp: zh, zl, meta) as a state of the RT shooting solver (rt_shoot.py's file).
 
     python3 solver/rt/rt_shoot_map.py STATE.npz OUT.rts [--M=48] [--nodes=0.1,...,0.8] [--bits=64] [--kt=0]
-                                      [--cut=N] [--mutate=lam|n|w]                (exit 1 when a check fails)
+                                      [--cut=N] [--dd=1] [--mutate=lam|n|w]      [--over=8] (exit 1 when a check fails)
 
 gg_to_rt.py states the map. RT's null coordinates are u^s = -e^{-lam tau} w^s(tau, x), s = +-1, with the two light-ray
 equations
@@ -14,6 +14,10 @@ x = 1 inward to 0, and w^+ from there outward to 1. Every step's series is kept,
 are known at any (tau, x) without a grid in x. Each RT point (t, xi) is then found by Newton's method on
 t = 2 omega tau - ln((w^+ + w^-) / 2) / mu, xi = (w^+ - w^-) / (w^+ + w^-), omega = 2 pi / Delta.
 
+--over: each line of xi is sampled on this many times the grid's points of t (default 8). 1 folds the theta truncation
+of w^+- onto the harmonics kept, mostly in omega_3^+ (rt_map_constraint.py shows it). Before the state is made the line
+xi = 0.5 is taken at --over and at twice it, and nothing is written when harmonics 0..10 move by more than 1e-8
+(--over=1 is refused).
 --cut: harmonics of t above N are set to zero; by default N is where their amplitude, the largest over the fields,
 meets the floor our state's truncation leaves (three times the median of the upper half), and 0 cuts nothing. The end
 series need it: a harmonic m has terms (m h / mu)^k / k! over an end interval h, up to e^34 at m = 48, h = 0.1, mu = 0.14.
@@ -21,8 +25,10 @@ The fields are found on the state's own number of points or M, whichever is larg
 By default M is the smallest size of rtshoot (32, 48, 64, 96, 128) with three points for each harmonic kept.
 
 --bits: 53 is numpy's float64, 64 the long double of x86 (the default there), more is MPFR (gmpy2, slow); past 53 the output
-has two parts a value. omega_3 needs second derivatives of w^+-, so rounding enters times about (M omega / c)^2: 1e-9 in
-float64 at D = 4, M = 192. The state's D is meta["D_str"], or the double meta["D"].
+has two parts a value. --dd=1 is 106 bits in double-double (multidouble, requirements-dd.txt; one thread, about a
+minute to tens of minutes), with the same steps as --bits=106; rt_map_dd_check.py compares its steps with MPFR's.
+omega_3 needs second derivatives of w^+-, so rounding enters times about (M omega / c)^2: 1e-9 in float64 at D = 4,
+M = 192. The state's D is meta["D_str"], or the double meta["D"].
 The checks: the state's own matching at its nodes, w^+- against their equations at random x on the state's angles (the
 same between the angles shows the state's truncation in M), and Delta from RT's formula
 4 pi mu + 2 pi <omega_3^+ - omega_3^->(xi = 0) against the state's. The bars: 1e-11 for the equations on the grid and
@@ -42,8 +48,26 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 class Arith:
     """float64, 80-bit long double or MPFR arrays through one interface."""
 
-    def __init__(self, bits):
-        self.bits = bits
+    def __init__(self, bits, dd=False):
+        self.bits, self.dd = bits, dd
+        if dd:
+            import rt_ddfun as f
+            from rt_dd import DD
+            assert bits == 106
+            DD.FAST = True
+            self.num = lambda v: v if isinstance(v, DD) else DD(float(v))
+
+            def arr(v):
+                if isinstance(v, DD):
+                    return v.copy()
+                if isinstance(v, list) and any(isinstance(a, DD) for a in v):
+                    return np.stack(v)
+                return DD(np.asarray(v, dtype=float))
+            self.arr = arr
+            self.pi = f.PI
+            self.exp, self.log, self.sqrt, self.sin, self.cos, self.tan = f.exp, f.log, f.sqrt, f.sin, f.cos, f.tan
+            self.eps = 2.0 ** -bits
+            return
         if bits == 64:
             assert LONG, "long double has no more bits than float64 here"
             self.num = np.longdouble
@@ -70,6 +94,8 @@ class Arith:
             self.eps = 2.0 ** -bits
 
     def zeros(self, shape):
+        if self.dd:
+            return type(self.pi).zeros(shape)
         z = np.zeros(shape)
         return z if self.bits == 53 else self.arr(z)
 
@@ -96,10 +122,10 @@ class Series:
 
 
 class Map:
-    def __init__(self, path, bits=53, kt=0, mutate=None, log=print):
+    def __init__(self, path, bits=53, kt=0, mutate=None, log=print, dd=False):
         d = np.load(path, allow_pickle=True)
         meta = json.loads(str(d["meta"]))
-        A = self.A = Arith(bits)
+        A = self.A = Arith(bits, dd)
         self.mut, self.log = mutate, log
         M = self.M = meta["M"]
         nodes = self.nodes = [float(v) for v in meta["nodes"]]
@@ -424,7 +450,7 @@ class Map:
             for r in range(der):
                 f = A.arr(np.arange(1, f.shape[0]))[:, None] * f[1:] / e.s
             h = (x[q] - e.x0) / e.s
-            F, G = L[q].dot(f.T), L[q].dot(D).dot(f.T)
+            F, G = L[q].dot(f.T), L[q].dot(D.dot(f.T))
             a, b = F[:, -1], G[:, -1]
             for k in range(f.shape[0] - 2, -1, -1):
                 a, b = a * h + F[:, k], b * h + G[:, k]
@@ -544,13 +570,32 @@ class Map:
         G = np.abs(np.fft.fft(f64(f) * (np.exp(-1j * np.pi * np.arange(N) / N) if odd else 1), axis=1)).max(axis=0) / N
         return np.r_[G[:N // 2], 0.0 if odd else G[N // 2]]
 
-    def state(self, M, nodes, cut=None):
-        """The unknowns of rt_shoot.py's state on M points of t, and the checks' numbers."""
+    def settled(self, over, xi=0.5):
+        """The largest move of harmonics 0..10 of the seven unknowns on the line xi from over points of t per grid
+        angle to twice as many."""
+        A = self.A
+        self.inv = 0.0
+        self.table()
+        N = 2 * over * self.M
+        o = self.omegas(*self.invert(2 * A.pi * A.arr(np.arange(N)) / N, xi), xi)
+        move = 0.0
+        for i, v in enumerate(o):
+            v = f64(v) * (np.exp(-1j * np.pi * np.arange(N) / N) if i > 4 else 1)  # omega_4 is antiperiodic
+            fine, coarse = np.fft.fft(v) / N, np.fft.fft(v[::2]) / (N // 2)
+            k = np.arange(-10, 11)
+            move = max(move, np.abs(fine[k] - coarse[k]).max())
+        return float(move)
+
+    def state(self, M, nodes, cut=None, over=8):
+        """The unknowns of rt_shoot.py's state on M points of t, and the checks' numbers. Each line is sampled on over
+        times the grid's points: omega_3 carries the theta truncation of w^+- far above the harmonics kept, which fewer
+        points fold onto them."""
         A = self.A
         Mout, M = M, max(M or 0, self.M)
         self.inv = 0.0
         self.table()
-        tj = 2 * A.pi * A.arr(np.arange(M)) / M
+        N = over * M
+        tj = 2 * A.pi * A.arr(np.arange(N)) / N
         line = lambda xi, s: self.omegas(*self.invert(tj + s, xi), xi)
         s = A.num(0)
         for _ in range(4):
@@ -563,7 +608,7 @@ class Map:
                 break
         o = line(0.0, s)
         out = [o[1] - o[2], o[3] - o[4], o[5] - o[6]]
-        delta = 4 * A.pi * self.mu + 2 * A.pi * out[1].sum() / M
+        delta = 4 * A.pi * self.mu + 2 * A.pi * out[1].sum() / N
         for v in nodes:
             o = line(v, s)
             out.append(o[0])
@@ -574,6 +619,7 @@ class Map:
         out = np.stack(out)
         odd = np.array([False, False, True] + [i > 4 for i in range(7)] * len(nodes) + [False, False, False, True])
         sp = np.maximum(self.spectrum(out[~odd], False), self.spectrum(out[odd], True))
+        sp = sp[:M // 2 + 1]
         self.floor = float(np.median(sp[M // 4:]))
         if cut is None:
             cut = next((k for k in range(1, len(sp)) if sp[k] < 3 * self.floor), len(sp) - 1)
@@ -581,7 +627,7 @@ class Map:
             cut = M // 2
         Mout = Mout or next((v for v in (32, 48, 64, 96, 128) if v >= 3 * cut), M)
         self.cut = min(cut, Mout // 2 - 1) if cut < M // 2 or Mout < M else M // 2
-        if self.cut < M // 2 or Mout != M:
+        if self.cut < M // 2 or Mout != N:
             new = A.zeros((len(out), Mout))
             for o in (False, True):
                 new[odd == o] = self.project(out[odd == o], o, self.cut, Mout)
@@ -613,16 +659,26 @@ def main():
     from rt_shoot import NODES, write
     pos = [a for a in sys.argv[1:] if not a.startswith("--")]
     kw = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--"))
-    unknown = set(kw) - {"M", "nodes", "bits", "kt", "cut", "mutate"}
+    unknown = set(kw) - {"M", "nodes", "bits", "kt", "cut", "mutate", "dd", "over"}
     if len(pos) != 2 or unknown or kw.get("mutate") not in (None, "lam", "n", "w"):
         sys.exit(f"unknown options {sorted(unknown)}\n{__doc__}" if unknown else __doc__)
     t0 = time.time()
-    g = Map(pos[0], bits=int(kw.get("bits", 64 if LONG else 53)), kt=int(kw.get("kt", 0)), mutate=kw.get("mutate"))
+    dd = bool(int(kw.get("dd", 0)))
+    g = Map(pos[0], bits=106 if dd else int(kw.get("bits", 64 if LONG else 53)), kt=int(kw.get("kt", 0)),
+            mutate=kw.get("mutate"), dd=dd)
     nodes = [float(v) for v in kw["nodes"].split(",")] if "nodes" in kw else NODES
     print(f"{pos[0]}: D {g.D!r} M {g.M} Delta {float(g.Delta)!r}; lam {float(g.lam):.16f} mu {float(g.mu):.16f}; "
           f"steps {len(g.fields)} fields, {len(g.wm)} w^-, {len(g.wp)} w^+; {time.time() - t0:.1f} s", flush=True)
+    over = int(kw.get("over", 8))
+    move = g.settled(over)
+    if not move < 1e-8:
+        sys.exit(f"  refused: harmonics 0..10 on the line xi = 0.5 move by {move:.1e} from {over} to {2 * over} "
+                 "points of t per grid angle (raise --over); nothing written")
+    print(f"  harmonics 0..10 on the line xi = 0.5 move by {move:.1e} from {over} to {2 * over} points of t "
+          "per grid angle", flush=True)
     ray, off = g.ray_check(True), g.ray_check(False)
-    M, parts, dd = g.state(int(kw["M"]) if "M" in kw else None, nodes, int(kw["cut"]) if "cut" in kw else None)
+    M, parts, dd = g.state(int(kw["M"]) if "M" in kw else None, nodes, int(kw["cut"]) if "cut" in kw else None,
+                              over)
     write(pos[1], g.D, M, nodes, parts)
     if g.Dlo:
         lines = open(pos[1]).read().split("\n")
