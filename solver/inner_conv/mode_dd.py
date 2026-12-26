@@ -37,6 +37,7 @@ refines that block's values left of the line.
     mode_dd.py walk [--lu=block] [--mutate=coarse]
 
 is the walk's planted check: a matrix with 16 known eigenvalues right of the line, which the count must give. --mutate=coarse, 4 pieces a side, must exit 1."""
+import os
 import hashlib
 import json
 import sys
@@ -576,6 +577,7 @@ def spectrum(path, kw, finish, float_block):
     block_lu = kw.get("lu", "dense") == "block"
     if block_lu and "plant" in kw: raise SystemExit("--plant adds a full rank-one block: it goes with the dense LU only")
     B64 = B.floats()
+    if "out" in kw: os.makedirs(kw["out"], exist_ok=True)
     if "walk_only" in kw:
         if not block_lu: raise SystemExit("--walk_only goes with --lu=block")
         tc = float(kw.get("tj_count", tj)); n = B.n; right = B.norm_inf() + 1; top = float(kw.get("top", 1))
