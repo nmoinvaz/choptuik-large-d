@@ -34,6 +34,12 @@ open Metric Set DSS.NKAlgebra DSS.NKConcrete DSS.NKCert DSS.NKBox DSS.NKNumbers 
 
 variable {ρ : ℝ} [Fact (0 < ρ)]
 
+/-- **The conclusion for one box**: one continuous branch of unique zeros in the balls, each a real, smooth solution. -/
+def BoxConcl (ρ : ℝ) [Fact (0 < ρ)] (n : BoxNumbers) (cx : ℕ → EOdd ρ) : Prop :=
+  ∃ z : ℝ → EOdd ρ, ContinuousOn z (Icc (n.a : ℝ) n.b) ∧
+      (∀ e ∈ Icc (n.a : ℝ) n.b, UniqueZero (Fodd ρ e (parityPres e)) (chebPoly n.K cx n.a n.b e) (n.r : ℝ) (z e)) ∧
+      ∀ e ∈ Icc (n.a : ℝ) n.b, RealSolution ρ e (z e) ∧ SmoothSol ρ e (z e)
+
 /-- **The certificate of one box**: from the numbers (`BoxNumbers.Check`) and what they bound, for every real `e ∈ [a, b]` the center
 `Σ_k cx_k T_k(s)` has exactly one zero of `F e` in the ball of radius `r` (`UniqueZero`), it depends continuously on `e`, and it is a real,
 smooth solution (`RealSolution`, `SmoothSol`). The hypotheses after `hn` are what the numbers bound (the program's ball arithmetic is
@@ -101,9 +107,7 @@ theorem box_certificate (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ
     (hcurv : ∀ e ∈ Icc (n.a : ℝ) n.b, ∀ x ∈ closedBall (chebPoly n.K cx n.a n.b e) (n.r : ℝ),
       ‖XPoly n.K' (blockCo n.J n.M) Mat n.a n.b e ∘L (dFodd (fun e => parityPres e) e x -
         dFodd (fun e => parityPres e) e (chebPoly n.K cx n.a n.b e))‖ ≤ (n.C : ℝ) * ‖x - chebPoly n.K cx n.a n.b e‖) :
-    ∃ z : ℝ → EOdd ρ, ContinuousOn z (Icc (n.a : ℝ) n.b) ∧
-      (∀ e ∈ Icc (n.a : ℝ) n.b, UniqueZero (Fodd ρ e (parityPres e)) (chebPoly n.K cx n.a n.b e) (n.r : ℝ) (z e)) ∧
-      ∀ e ∈ Icc (n.a : ℝ) n.b, RealSolution ρ e (z e) ∧ SmoothSol ρ e (z e) := by
+    BoxConcl ρ n cx := by
   have hab' : (n.a : ℝ) < n.b := by exact_mod_cast hn.hab
   have hρn : (n.rho : ℝ) = ρ := hn.hρ
   have hvr : (1 : ℝ) < n.vr := by exact_mod_cast hn.hvr
