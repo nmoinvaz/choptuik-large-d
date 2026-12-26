@@ -7,7 +7,7 @@
 
 At each D three solves: (M 33, J), (M 41, J) and (M 41, J + 40), at a = --a (0.08), the last two started from the one before.  J starts at --J (170) and goes up by 40 when the last J step is
 above --aim (1e-8).  A J step of 1e-6 or more does the point again at J + 40, up to --Jmax (330); --Jmin raises the J a restarted walk
-carries over.  The first solve starts from the polynomial in x = 1/(D - 2) through the (33, J) states of the four nearest points; the first points
+carries over.  --M (33) sets the lower harmonic number of the three solves; the other two have 8 more, and the value is theirs.  The first solve starts from the polynomial in x = 1/(D - 2) through the (33, J) states of the four nearest points; the first points
 start from the states in --seed
 (s<SOL>_D<D>_M<M>_*.txt, at any M, J and a).  A point is not taken when its omega or first coefficient miss the prediction by more than 0.4%, or a solve fails;
 the step in x is then halved.  OUT/threads, if present, gives the solver's threads at each solve.
@@ -92,7 +92,7 @@ def solve(out, sol, D, M, J, a, guess):
     return dst, rec
 
 
-def walk(out, sol, Ds, seed, a, J, aim, Jmin=0, Jmax=330):
+def walk(out, sol, Ds, seed, a, J, aim, Jmin=0, Jmax=330, M=33):
     os.makedirs(f"{out}/states", exist_ok=True)
     log = f"{out}/walk.jsonl"
     hist = {0: []}                                                     # the states solved at (33, J): [(x, state path)]
@@ -114,12 +114,12 @@ def walk(out, sol, Ds, seed, a, J, aim, Jmin=0, Jmax=330):
         x = x_of(D)
         if any(r["D"] == D for r in done): continue
         states, recs = [], []
-        for n, (M, Jn) in enumerate(((33, J), (41, J), (41, J + 40))):
-            if n: guess = load(states[-1], M, Jn, a)                        # the state just solved is far closer than any prediction
-            elif len(hist[0]) >= 3: guess = guess0 = predict(hist[0], x, M, Jn, a)
-            else: guess = guess0 = predict(hist[0] + [s for s in seeds if all(abs(s[0] - o[0]) > 1e-9 for o in hist[0])], x, M, Jn, a)
-            path, rec = solved[D, M, Jn] if (D, M, Jn) in solved else solve(out, sol, D, M, Jn, a, guess)
-            if path is not None: solved[D, M, Jn] = (path, rec)
+        for n, (Mn, Jn) in enumerate(((M, J), (M + 8, J), (M + 8, J + 40))):
+            if n: guess = load(states[-1], Mn, Jn, a)                        # the state just solved is far closer than any prediction
+            elif len(hist[0]) >= 3: guess = guess0 = predict(hist[0], x, Mn, Jn, a)
+            else: guess = guess0 = predict(hist[0] + [s for s in seeds if all(abs(s[0] - o[0]) > 1e-9 for o in hist[0])], x, Mn, Jn, a)
+            path, rec = solved[D, Mn, Jn] if (D, Mn, Jn) in solved else solve(out, sol, D, Mn, Jn, a, guess)
+            if path is not None: solved[D, Mn, Jn] = (path, rec)
             recs.append(rec)
             if path is None: break
             states.append(path)
@@ -146,7 +146,7 @@ def walk(out, sol, Ds, seed, a, J, aim, Jmin=0, Jmax=330):
             J += 40
             todo = [D] + todo
             continue
-        rec = dict(solution=sol, D=D, Delta=f"{d:.12f}", M_step=Ms, J_step=Js, M=41, J=J + 40, a=a, miss=miss, states=[os.path.basename(p) for p in states],
+        rec = dict(solution=sol, D=D, Delta=f"{d:.12f}", M_step=Ms, J_step=Js, M=M + 8, J=J + 40, a=a, miss=miss, states=[os.path.basename(p) for p in states],
                    solves=recs, utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()))
         with open(log, "a") as f: f.write(json.dumps(rec) + "\n")
         print(f"solution {sol} D {D}: Delta {d:.12f}  M step {Ms:+.1e}  J step {Js:+.1e}  J {J + 40}  miss {miss:.1e}  "
@@ -222,7 +222,7 @@ if __name__ == "__main__":
     if args[0] == "walk":
         out = os.path.abspath(args[1])
         walk(out, int(args[2]), args[3:], kw["seed"], float(kw.get("a", 0.08)), int(kw.get("J", 170)), float(kw.get("aim", 1e-8)),
-             int(kw.get("Jmin", 0)), int(kw.get("Jmax", 330)))
+             int(kw.get("Jmin", 0)), int(kw.get("Jmax", 330)), int(kw.get("M", 33)))
     elif args[0] == "table":
         sys.exit(1 if table(args[1:], kw.get("write"), kw.get("main"), kw.get("mutate")) else 0)
     else:
