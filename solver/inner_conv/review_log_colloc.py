@@ -92,7 +92,7 @@ def basis(mu, th, odd=True):
 
 
 class Grid:
-    def __init__(s, st, rN=1.8, rG=2.2, mutate=None, lattice=False):
+    def __init__(s, st, rN=1.8, rG=2.2, mutate=None, lattice=False, around=0.0, nodes=False):
         s.st = st; M, N, K, L = st["M"], st["N"], st["K"], st["L"]; s.mut = mutate or ""; D = LD(st["D"]) + (LD("1e-6") if s.mut == "dim" else 0); n = D - 2; s.e = 1 / n; s.e1 = 1 / (n - 1); s.n = n
         if s.mut == "e1": s.e1 = 1 / n
         s.u0 = LD(st["u0"]); s.S = np.log1p(LD(st["uend"]) / s.u0); s.w = st["w"] if s.mut != "period" else 2 * PI / (2 * PI / st["w"] + LD("1e-7"))
@@ -104,7 +104,9 @@ class Grid:
         s.x, s.om = leg(s.Np); s.x = (s.x + 1) / 2; s.om = s.om / 2
         s.xc = np.log1p(1 / s.u0) / s.S; s.xe = LD(1)
         g = np.random.default_rng(1); extra = np.sort(np.concatenate([g.uniform(0, 1, 40), 1 - 10 ** g.uniform(-4, -1, 20), s.xc + 10 ** g.uniform(-4, -1, 10) * (1 - s.xc)])).astype(LD)
+        if around: extra = s.xc + LD(around) * np.array([-2, -1, 1, 2], LD)
         s.xx = np.concatenate([s.x, [s.xc, s.xe], extra])
+        if nodes: s.xx = np.concatenate([s.x, [s.xc, s.xe], (1 - np.cos(PI * np.arange(N + 1, dtype=LD) / N)) / 2])
         if lattice: s.xx = np.concatenate([s.x, [s.xc, s.xe], (1 - np.cos(PI * np.arange(N + 1, dtype=LD) / N)) / 2])
 
     def fields(s, xs):
@@ -166,6 +168,111 @@ class Grid:
         s.r, s.q = r, q; return out
 
 
+def dtheta_even(f, th):
+    """d/dtheta of functions of period pi on the half-period grid th (odd number of points), by their even harmonics (float64); columns are points"""
+    t = th.astype(float); Gp = len(t); mm = np.arange(2, Gp, 2); B = np.empty((Gp, 2 * len(mm) + 1)); B[:, 0] = 1; B[:, 1::2] = np.cos(np.outer(t, mm)); B[:, 2::2] = -np.sin(np.outer(t, mm))
+    d = np.zeros_like(B); d[:, 1::2] = -mm * np.sin(np.outer(t, mm)); d[:, 2::2] = -mm * np.cos(np.outer(t, mm))
+    C = np.linalg.lstsq(B, f.astype(float), rcond=None)[0]; return d @ C
+
+
+def constraint(g):
+    """the momentum constraint K = w d_theta|u b + 2 delta b - e b u c Y Z = 0, b = 1 + e1 u E (R_tr - 2n phi_t phi_r = n K/(2 r b), solver/inner_conv/einstein_check.py),
+    which log_colloc.py does not impose; on the Gauss points.  Returns K and the size of its three terms"""
+    res = g.residual(); r, q = g.r, g.q; Np = g.Np; sl = slice(0, Np); e1, e, w = g.e1, g.e, g.w
+    u, D0, dUdx, H, U, Ht = (r[k][:, sl] for k in ("u", "D0", "dUdx", "H", "U", "Ht")); E, Ex = q["E"][:, sl], q["Ex"][:, sl]; c = q["c"][:, sl]; Y, Z = r["Y"][:, sl], r["Z"][:, sl]
+    Eth = dtheta_even(E, g.th).astype(LD); Et = Eth - U * Ht / D0 * (Ex / dUdx)                                   # d_theta E at fixed u
+    T1 = w * e1 * u * Et; dE = u / (D0 * dUdx) * Ex; b = 1 + e1 * u * E; T2 = 2 * e1 * (u * E + u * dE); T3 = e * b * u * c * Y * Z
+    return T1 + T2 - T3, (np.abs(T1).max(), np.abs(T2).max(), np.abs(T3).max()), U[0]
+
+
+def speeds(g):
+    """dU/dtheta along the slow (x - c) and fast (x + c) characteristics, rho U (2 (1 -+ c/x) - w tau)/w, at the points of g.xx; and q, the slow one without rho U / w"""
+    r, q = g.r, g.q; u, H, D0, Ht = r["u"], r["H"], r["D0"], r["Ht"]; x = np.sqrt(g.n * u); tau = Ht / H; rho = H / D0; qs = 2 * (1 - q["c"] / x) - g.w * tau; qf = 2 * (1 + q["c"] / x) - g.w * tau
+    return rho * r["U"] * qs / g.w, rho * r["U"] * qf / g.w, qs, rho, x, tau
+
+
+def ends(path, mean=np.mean):
+    """the characteristic speeds at the outer end and over U > 1; the exponent p of the irregular solutions |U - 1|^p at the cone"""
+    st = load(path); g = Grid(st, around=2e-3); g.residual(); r, q = g.r, g.q; Np = g.Np; out = {}
+    slow, fast, qs, rho, x, tau = speeds(g); U = r["U"][0]
+    out["end_slow_min"], out["end_fast_min"] = float(slow[:, Np + 1].min()), float(fast[:, Np + 1].min())
+    out["end_slow_max"], out["end_fast_max"] = float(slow[:, Np + 1].max()), float(fast[:, Np + 1].max())
+    m = (U[:Np] > 1.0001); out["slow_min_past_cone"] = float((slow[:, :Np][:, m]).min()); out["slow_max_inside"] = float((slow[:, :Np][:, (U[:Np] < 0.9999) & (U[:Np] > 1e-3)]).max())
+    out["cone_speed_max"] = float(np.abs(slow[:, Np]).max())
+    # exponent: dq/dU at U = 1 by the four points around the cone (columns Np + 2 ...), q/(rho U) already a smooth function
+    ex = Np + 2; h = float(g.xx[ex + 3] - g.xx[ex + 2]); dqx = (qs[:, ex] - 8 * qs[:, ex + 1] + 8 * qs[:, ex + 2] - qs[:, ex + 3]) / (12 * h); dUdx = r["dUdx"][:, Np]; qU = (dqx / dUdx).astype(float)
+    c1, E1, x1 = q["c"][:, Np], q["E"][:, Np], x[:, Np]; nu = (1 - c1 * g.n / (2 * x1) - c1 * x1 * E1 / g.n).astype(float); rq = (rho[:, Np] * r["U"][:, Np] * qU).astype(float)
+    out["p"] = float(-nu.mean() / rq.mean()); out["nu_range"] = (float(nu.min()), float(nu.max())); out["rho_q_range"] = (float(rq.min()), float(rq.max()))
+    return out
+
+
+def rows_at_nodes(g):
+    """my residual at the radial nodes of the program (Lobatto points) projected exactly (G -> infinity) on the program's harmonics: the rows of its system, in its order"""
+    res = g.residual(); Np = g.Np; M, K, N = g.st["M"], g.st["K"], g.st["N"]; sl = slice(Np + 2, Np + 3 + N); t = g.th.astype(float); Gp = g.Gp
+    mm = np.arange(1, 2 * K, 2); B = np.empty((Gp, 2 * K)); B[:, 0::2] = np.cos(np.outer(t, mm)); B[:, 1::2] = -np.sin(np.outer(t, mm)); out = []
+    Bf = np.empty((Gp, 2 * Gp)); mo = np.arange(1, Gp - 1, 2); Bo = np.empty((Gp, 2 * len(mo))); Bo[:, 0::2] = np.cos(np.outer(t, mo)); Bo[:, 1::2] = -np.sin(np.outer(t, mo))
+    for k in ("r1", "r2"):
+        v = res[k][:, sl]; hi = np.float64(v.astype(float)); lo = (v - hi.astype(LD)).astype(float)                           # full harmonic fit, then keep the first 2K
+        C = np.linalg.lstsq(Bo, hi, rcond=None)[0] + np.linalg.lstsq(Bo, lo, rcond=None)[0]; out.append(C[:2 * K])
+    ev = np.arange(2, 2 * K + 2, 2); Be = np.empty((Gp, 2 * len(np.arange(2, Gp, 2)) + 1)); me = np.arange(2, Gp, 2); Be[:, 0] = 1; Be[:, 1::2] = np.cos(np.outer(t, me)); Be[:, 2::2] = -np.sin(np.outer(t, me))
+    v = res["r5"]; C = np.linalg.lstsq(Be, v.astype(float), rcond=None)[0]; r5 = np.r_[C[0], C[1:2 * K + 1]]
+    return out[0], out[1], r5
+
+
+def translate(path, kw):
+    """the first-order change of the period when the equations are taken with an exact projection in the angle (no aliasing) and with E and c solved on my
+    grid instead of the program's: Delta' = -2 pi dw / w^2 from J d = -rows, J the program's Jacobian used as a linear map and rows my residual at its nodes"""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import log_colloc as L
+    st = load(path); g = Grid(st, nodes=True); R1, R2, R5 = rows_at_nodes(g); s, x = L.load(path); s.join(x); f, J = s.res(x, True); F = s.factors(J, 2 * s.K + 30); w = float(x.h[-1]); out = {}
+    def dd(v): h = np.asarray(v, float); return L.DD(h, np.asarray(v - h, float) if False else np.zeros_like(h))
+    def solve(rows):
+        h = rows.astype(np.float64); return -2 * np.pi * float(F.solve(L.DD(-h)).h[-1]) / w ** 2
+    z = lambda n: np.zeros(n)
+    full = np.r_[R1.ravel(), R2.ravel(), R5, 0.0]; out["all"] = solve(full)
+    out["yz_only"] = solve(np.r_[R1.ravel(), R2.ravel(), z(len(R5) + 1)]); out["cone_only"] = solve(np.r_[z(R1.size + R2.size), R5, 0.0])
+    a1, a2 = R1.copy(), R2.copy(); a1[:, 0] = 0; a2[:, 0] = 0; out["all_but_center_node"] = solve(np.r_[a1.ravel(), a2.ravel(), R5, 0.0])
+    out["own_residual_max"] = float(np.abs(f.h).max()); out["rows_max"] = float(np.abs(full).max()); out["rows_max_R1"] = float(np.abs(R1).max()); out["rows_max_R2"] = float(np.abs(R2).max()); out["rows_max_R5"] = float(np.abs(R5).max())
+    return out
+
+
+def eqs(mutate=None):
+    """sympy: (1) the four equations of log_colloc.py's docstring against proof/A_all.md section 1, symbolic n; E = F/(1 - e1 u F) against its linear equation;
+    (2) the change of variables u = U H(U, theta); (3) the shape functions of `sh` against sympy derivatives.  Returns the number of failures"""
+    import sympy as sp
+    bad = 0
+
+    def check(name, d):
+        nonlocal bad; ok = d == 0; bad += not ok; print(f"  [{'ok' if ok else 'FAIL'}] {name}" + ("" if ok else f": {d}"), flush=True)
+    n, u, th, w, U = sp.symbols("n u theta w U", positive=True); e = 1 / n; e1 = 1 / (n - 1); ec = e * (2 if mutate == "e" else 1)
+    Y, Z, E, c, F = (sp.Function(k)(u, th) for k in "YZEcF")
+    T = lambda f: u * sp.diff(f, u); P = (Y ** 2 + e * u * Z ** 2) / 2; Q = 2 * P
+    R1 = (2 * T(Y) + Y + w * sp.diff(Y, th)) - (c * Z + e * (2 * T(c * Z) + c * Z)); R2 = u * (2 * T(Z) + 2 * Z + w * sp.diff(Z, th)) - 2 * T(c * Y)
+    R3 = E + e1 * (2 * T(E) + 2 * E) - P - e1 * u * E * (P - E); R4 = 2 * T(c) - c * u * E
+    C1 = (Y + 2 * T(Y) + w * sp.diff(Y, th)) - c * (Z + ec * ((Z + 2 * T(Z)) + u * E * Z)); C2 = (2 * Z + 2 * T(Z) + w * sp.diff(Z, th)) - c * (2 * sp.diff(Y, u) + E * Y)
+    C3 = E + 2 * e1 * (E + T(E)) - Q / 2 - e1 * u * E * (Q / 2 - E); C4 = 2 * sp.diff(c, u) - c * E; sub = {sp.Derivative(c, u): c * E / 2}
+    print("1. the docstring against A_all.md section 1 (symbolic n)")
+    check("Y equation", sp.simplify((R1 - C1).doit().subs(sub))); check("Z equation (times u)", sp.simplify((R2 - u * C2).doit().subs(sub)))
+    check("E equation", sp.simplify((R3 - C3).doit())); check("c equation (times u)", sp.simplify(R4 - u * C4))
+    FE = (1 + 2 * e1) * F + 2 * e1 * T(F) + e1 * u * Q / 2 * F - Q / 2; Ef = F / (1 - e1 * u * F)
+    C3F = C3.subs(E, Ef).doit(); TF = sp.solve(FE, sp.Derivative(F, u))[0]
+    check("E = F/(1 - e1 u F) turns the E equation into the linear one for F", sp.simplify((C3F * (1 - e1 * u * F) ** 2).subs(sp.Derivative(F, u), TF)))
+    print("2. the change of variables u = U H(U, theta)")
+    H = sp.Function("H")(U, th); D0 = H + U * sp.diff(H, U); du = lambda g: sp.diff(g, U) / D0; dth = lambda g: sp.diff(g, th) - U * sp.diff(H, th) / D0 * sp.diff(g, U)
+    if mutate == "hprime": dth = lambda g: sp.diff(g, th)
+    a, t = sp.symbols("a t"); f = lambda a, t: a ** 3 * sp.sin(t) + t * a ** 2; g = f(U * H, th)
+    check("d/du at fixed theta = (1/(H + U H_U)) d/dU", sp.simplify(du(g) - sp.diff(f(a, t), a).subs({a: U * H, t: th})))
+    check("d/dtheta at fixed u = d_theta - U H_theta/(H + U H_U) d_U", sp.simplify(dth(g) - sp.diff(f(a, t), t).subs({a: U * H, t: th})))
+    rho = 1 / (1 + U * sp.diff(H, U) / H); tau = sp.diff(H, th) / H; dl = lambda g: rho * U * sp.diff(g, U)
+    check("u d/du = rho U d_U, d_theta|u = d_theta - tau (rho U d_U), tau = H_theta/H", sp.simplify(U * H * du(g) - dl(g)) + sp.simplify(dth(g) - (sp.diff(g, th) - tau * dl(g))))
+    check("du/dU = H/rho (the integral of E)", sp.simplify(D0 - H / rho))
+    print("3. the shape functions of `sh` (beta, U beta', beta2, U beta2') against sympy derivatives")
+    b = sp.Symbol("b", positive=True); Ug = np.linspace(0.0, 1.6, 17).astype(LD); Ug[0] = LD("0.0003")
+    for bend, beta, beta2 in (("n1", 1 - ((1 - U) / (1 + U / 1)) ** 2, 8 * U ** 2 * (U - 1) / (1 + U) ** 3), ("1", 2 * U / (U + 1), sp.Integer(0))):
+        want = [beta, U * sp.diff(beta, U), beta2, U * sp.diff(beta2, U)]; got = sh(bend, Ug); d = max(float(np.abs(got[k] - np.array([LD(str(sp.N(want[k].subs(U, sp.Float(float(x), 30)), 25))) for x in Ug], LD)).max()) for k in range(4))
+        check(f"shape {bend}: largest difference {d:.1e}", 0 if d < 1e-14 else d)
+    return bad
+
+
 def _lu(A):
     import scipy.linalg as sl; return sl.lu_factor(A)
 
@@ -218,6 +325,40 @@ def run(paths, kw):
     return 1 if bad else 0
 
 
+def faults(path, kw):
+    """each planted fault in this program must push the residual of the state above --tol (default 1e-9; the unmutated state is below it)"""
+    tol = kw.get("tol", "1e-9"); base = run([path], dict(kw, tol=tol)); missed = 0
+    if base: print("the unmutated state fails: no test of the faults"); return 1
+    for m in ("tau", "hprime", "rho", "dim", "harm", "period", "e1", "y2u"):
+        rc = run([path], dict(kw, tol=tol, mutate=m)); print(f"  --mutate={m}: exit {rc}"); missed += rc == 0
+    if missed: print(f"{missed} planted faults were not caught"); return 1
+    print("all planted faults caught (each run above printed FAIL)"); return 0
+
+
+def tails(path):
+    """Chebyshev coefficients of the stored fields in the radius and the harmonics: the geometric fall and where it meets the floor of this program's arithmetic"""
+    st = load(path); out = {}
+    for nm in "yz":
+        a = np.abs(cheb_coef(st[nm]).astype(float)); mx = a.max(0); N = st["N"]
+        out[nm] = {k: float(mx[k]) for k in (0, N // 8, N // 4, N // 2, 3 * N // 4, N - 1, N)}
+        h = np.abs(st[nm].astype(float)).max(1); mh = np.hypot(h[0::2], h[1::2]); out[nm + "_harm"] = {2 * k + 1: float(mh[k]) for k in range(0, len(mh), max(1, len(mh) // 8))}; out[nm + "_harm"][2 * len(mh) - 1] = float(mh[-1])
+    return out
+
+
 if __name__ == "__main__":
     kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[2:] if v.startswith("--")); a = [v for v in sys.argv[2:] if not v.startswith("--")]
-    if sys.argv[1] == "resid": sys.exit(run(a, kw))
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "eqs": sys.exit(1 if eqs(kw.get("mutate")) else 0)
+    if cmd == "resid": sys.exit(run(a, kw))
+    if cmd == "faults": sys.exit(faults(a[0], kw))
+    if cmd == "ends":
+        bad = 0
+        for p in a: o = ends(p); print(os.path.basename(p)); [print("   ", k, v) for k, v in o.items()]
+    if cmd == "tails":
+        for p in a: print(os.path.basename(p)); [print("   ", k, v) for k, v in tails(p).items()]
+    if cmd == "translate":
+        for p in a: print(os.path.basename(p)); [print("   ", k, v) for k, v in translate(p, kw).items()]
+    if cmd == "constraint":
+        for p in a:
+            K, sz, U = constraint(Grid(load(p))); K = np.abs(K).astype(float); print(f"{os.path.basename(p)}: max |K| {K.max():.2e}, terms {[f'{float(v):.1e}' for v in sz]}")
+    if cmd not in ("eqs", "resid", "faults", "ends", "tails", "translate", "constraint"): print(__doc__); sys.exit(2)
