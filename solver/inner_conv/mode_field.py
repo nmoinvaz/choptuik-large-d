@@ -11,15 +11,17 @@ The powers 0..J of v and the harmonics |mu| <= M of chi and Q are kept: (lam - L
 M(lam) chi = 0, M = (lam - D) C^-1 (lam - A) - Qb of order N, block Hessenberg in the power (C^-1 the inverse of the truncated product by c), det M = +-det(lam - L).
 
     mode_field.py spectrum STATE --J= --M= --out=DIR [--line=-2.1] [--top=1.05] [--tj=0.7] [--tj_check=0.85] [--procs=1] [--mutate=q|shift]
-    mode_field.py walk STATE --J= --M= --out=DIR --list=SPECTRUM.json [--pieces=48] [--procs=1] [--mutate=scale|coarse]
+    mode_field.py walk STATE --J= --M= --out=DIR --list=SPECTRUM.json [--pieces=48] [--procs=1] [--mutate=scale|drop]
     mode_field.py check STATE [--mutate=term]
     mode_field.py table DIR [--csv=data/mode_field.csv] [--check] [--mutate=mode|count]
 
 STATE is a state of the ladder (M J a, omega, then Y_j and Z_j on the odd harmonics).  spectrum takes the dense eigenvalues of L with Re lam > line and
 |Im lam| <= top omega and refines each by Newton on the bordered M(lam), at both radial scalings; it exits 1 unless the three known rates come out at
-lam = -2, -1, 0 (rates L = 0, 1, 2), each also at Im = +-omega, to 1e-3.  walk is the winding of det M along the rectangle line <= Re <= R, |Im| <= top omega,
+lam = -2, -1, 0 (rates L = 0, 1, 2) to 1e-3, no root is found twice and none lies near the top side.  The test field also has -2, -1, 0 at Im = +-omega, which are
+no spherical modes; how far those are off is printed, and table needs all three within 1e-3 at both blocks to tell them from spherical ones.  walk is the winding of det M along the rectangle line <= Re <= R, |Im| <= top omega,
 R the largest row sum of L plus 1, and exits 1 unless it is a count equal to the number of listed eigenvalues in the rectangle.  A step is taken as in
-mode_walk_dd.py; repeat a walk with --pieces=96, since a turn of a whole circle between samples is not seen.  check compares det M with det(lam - L).
+mode_walk_dd.py; repeat a walk with --pieces=96, since a turn of a whole circle between samples is not seen.  Its mutations: scale turns the phase of the
+second scaling, drop takes one eigenvalue from the list.  check compares det M with det(lam - L); its mutation term leaves out a term of M.
 
 table writes data/mode_field.csv from DIR/sN/spectrum_*.json and walk_*_summary.json:
 
@@ -212,15 +214,16 @@ def spectrum(path, kw):
         out.append(dict(re=z.real, im=z.imag, dense_re=z0.real, dense_im=z0.imag, newton_step=dz, scalings_differ=sd))
         say(f"  lam {z.real:+.12f} {z.imag:+.12f}i  L {z.real + 2:+.12f}  step {dz:.1e}  scalings {sd:.1e}  from dense {abs(z - z0):.1e}")
     zs = [complex(e["re"], e["im"]) for e in out]
-    miss = max(min((abs(z - (k + 1j * h * om)) for z in zs), default=np.inf) for k in KNOWN for h in (-1, 0, 1))
+    off = lambda hs: max(min((abs(z - (k + 1j * h * om)) for z in zs), default=np.inf) for k in KNOWN for h in hs)
+    miss, copies = off((0,)), off((-1, 1))
     twice = sum(abs(z - w) < 1e-6 for i, z in enumerate(zs) for w in zs[:i])
     ok = miss < 1e-3 and not twice and not near
     res = dict(state=os.path.basename(path), state_sha256=S.sha, J=J, M=M, order=2 * S.N, tj=tj, tj_check=tc, line=line, top=top, right=right, omega=om,
-               mutate=mutate, known_missed_by=float(miss), found_twice=int(twice), near_top=len(near), eigen=out, dense_seconds=t1 - t0, seconds=time.time() - t0, ok=ok)
+               mutate=mutate, known_missed_by=float(miss), copies_missed_by=float(copies), found_twice=int(twice), near_top=len(near), eigen=out, dense_seconds=t1 - t0, seconds=time.time() - t0, ok=ok)
     os.makedirs(kw["out"], exist_ok=True)
     stem = f"{kw['out']}/spectrum_J{J}_M{M}{('_' + mutate) if mutate else ''}"
     json.dump(res, open(stem + ".json", "w"), indent=1)
-    say(f"rates 0, 1, 2 and their copies at Im +-omega missed by at most {miss:.1e}; {twice} found twice; total {time.time() - t0:.0f} s")
+    say(f"rates 0, 1, 2 missed by at most {miss:.1e}, the copies at Im +-omega by {copies:.1e}; {twice} found twice; total {time.time() - t0:.0f} s")
     say(("PASS " if ok else "FAIL ") + os.path.basename(stem) + (f" (mutation {mutate})" if mutate else ""))
     return 0 if ok else 1
 
@@ -233,9 +236,9 @@ def walk(path, kw):
     S = State(path, J, M); om = S.omega
     if ref["state_sha256"] != S.sha or (J, M) != (ref["J"], ref["M"]) or ref["mutate"]:
         raise SystemExit("--list is of another state or block, or of a mutated run")
-    pieces = 4 if mutate == "coarse" else int(kw.get("pieces", 48))
+    pieces = int(kw.get("pieces", 48))
     ytop = top * om
-    listed = sum(e["re"] >= line and abs(e["im"]) <= ytop for e in ref["eigen"])
+    listed = sum(e["re"] >= line and abs(e["im"]) <= ytop for e in ref["eigen"]) - (mutate == "drop")
     xs = [float(v) for v in line + np.geomspace(right - line, 0.5, pieces)] + [line]
     xs[0] = right
     segments = dict(right=[complex(right, ytop * i / 4) for i in range(5)],
@@ -375,7 +378,7 @@ def table(folder, kw):
             max(big["eigen"], key=lambda e: e["re"])["re"] += 2e-3
         rates, alone = spherical(big)
         om = big["omega"]
-        prev = spherical(runs[-2])[0] if len(runs) > 1 else []
+        prev, prev_alone = spherical(runs[-2]) if len(runs) > 1 else ([], [])
         walks = [json.load(open(p)) for p in sorted(glob.glob(os.path.join(d, "walk_J*_summary.json")))]
         walks = [x for x in walks if not x["mutate"] and (x["J"], x["M"], x["state_sha256"]) == (big["J"], big["M"], big["state_sha256"])]
         inside = sum(e["re"] >= big["line"] and abs(e["im"]) <= big["top"] * om for e in big["eigen"]) + (mutate == "count" and sol == sols[-1])
@@ -390,7 +393,7 @@ def table(folder, kw):
                 if far is not None: worst_known = max(worst_known, far)
                 w.writerow([sol, big["state_sha256"][:16], big["J"], big["M"], big["order"], role, f"{L.real:.9f}", f"{L.imag:.9f}",
                             "" if move is None or not np.isfinite(move) else f"{move:.1e}", f"{e['scalings_differ']:.1e}", "" if far is None else f"{far:.1e}"])
-        good = (big["ok"] and counted == [48, 96] and len(prev) == len(rates) and runs[-2]["J"] < big["J"] and runs[-2]["M"] < big["M"] and worst_move < 1e-3
+        good = (big["ok"] and runs[-2]["ok"] and counted == [48, 96] and len(alone) == 3 == len(prev_alone) and len(prev) == len(rates) and runs[-2]["J"] < big["J"] and runs[-2]["M"] < big["M"] and worst_move < 1e-3
                 and (sol not in known or worst_known < 1e-3 and len(known[sol]) == len(rates))) if len(runs) > 1 else False
         ok &= good
         say(f"solution {sol}: blocks {', '.join('(%d,%d)' % (r['J'], r['M']) for r in runs)}; {len(rates)} spherical rates with Re >= {big['line'] + 2:g}, "
