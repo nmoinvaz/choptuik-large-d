@@ -1,7 +1,7 @@
 # A solution followed toward D = 3 with `rtshoot`
 
 How to take one of the echoing solutions from its center-series states to low D (#1326). It carries solution 3 from D
-9.4 to 3.02. It does not yet carry solution 4 from D 9.5. The numbers are numerical evidence. "Points" are the points
+9.4 to 3.0145. It does not yet carry solution 4 from D 9.5. The numbers are numerical evidence. "Points" are the points
 in time, M.
 
 **What decides.** The equations fix the period only through the solution being smooth at the light cone. A solution that
@@ -125,11 +125,11 @@ The steps in D that worked for solution 3:
 | 4 to 3.35 | 96 | 0.05 | 74 to 90 with the present program |
 | 3.3 to 3.14 | 128 | 0.04 to 0.02 | 167 to 192 |
 | 3.12 to 3.067 | 192, checked against 128 | 0.02, 0.013 | 434 to 465 |
-| 3.05 to 3.02 | 192 | 0.017 to 0.006 | 487 to 855 |
+| 3.05 to 3.0145 | 192 | 0.017 to 0.0055 | 487 to 898 |
 
 At D 4.4 a step of 0.15 was refused, since the guess was 5e-4 off; 0.05 solved. On the move to more points take half a
 step first: at D 3.3 the first solve on 128 points was refused, D 3.3245 and then D 3.3 solved. At D 3.037 the first
-solve was refused too, with D 3.05 the lowest state; D 3.0433 and then D 3.037 solved.
+solve was refused too, with D 3.05 the lowest state; D 3.0433 and then D 3.037 solved. `walk` takes the half step by itself.
 
 **The maximum.** Solution 3's Δ rises to 14.97754 ± 0.00003 at D 3.0675 and falls again below. This is the top of the
 polynomial in √(D - 3) through the five points on 192 points, D 3.05, 3.067, 3.08, 3.1 and 3.12. The ± is the change
@@ -154,8 +154,8 @@ last three are read by hand.
 - The constraint falls by 100 or more on the next number of points (solution 3, D 7.3: 2.4e-10 on 48 points, 2.3e-13 on
   64). A false root keeps it: the one known for solution 2, at D 3.43, has 0.23.
 
-By these rules 56 of solution 3's points count, D 9.1 to 3.037 (`hp/data/points_rt_third.csv`). Preliminary are D 3.028
-and 3.02, which have no second setting yet.
+By these rules 58 of solution 3's points count, D 9.1 to 3.02 (`hp/data/points_rt_third.csv`). D 3.0145 is preliminary: it
+has no second setting yet.
 
 ## 6. What failed
 
