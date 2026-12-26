@@ -7,7 +7,7 @@
     near_start.py series --D=D --from=A.npz,B.npz,... --out=S.npz
     near_start.py gauge --control=ctrlpw_N.npz --dir=OUT
     near_start.py spectrum --sol1=RUNS1 [--gauge1=DIR] [--sol2=RUNS2] [--out=data/near_start_second.csv]
-    near_start.py check --part=spectrum [--mutate=onedegree|full]
+    near_start.py check --part=spectrum [--mutate=raw|full|dtau]
     near_start.py ray --init=init.npz [--ray-k=18] [--x0=1]
     near_start.py evolve --init=init.npz --out=run.npz [--ray-k=18 --x0=1 [--speed=V] | --edge=X] [--bump=E [--bump-bits=53 | --shape=shape.npz]]
                          [--mutate=scale] [--kend=K] [--margin=8] [--ghosts=2] [--ghost-order=2] [--outside=F]
@@ -417,7 +417,7 @@ def data():
     if series:
         M = int(opt("M", "128"))
         truth = SeriesProfile(opt("state"), opt("like"), M)
-        truth.fit = 8 if MUTATE == "fit" else SERIES_FIT
+        truth.fit = 8 if MUTATE == "fit" else int(opt("fit", str(SERIES_FIT)))
         zh, zl, meta = truth.zh, truth.zl, dict(D=round(1 / float(z["e"]) + 2, 9), M=M)
     else:
         from hpkernel.driver import load
@@ -939,6 +939,14 @@ def rms(np, d, xc=1.0):
     return float(np.sqrt(np.mean(d[:, :int(xc * N_X1) + 1] ** 2)))
 
 
+def distance(np, run, k):
+    """rms of (p, m) - (p, m exact) at sample k over the rms of exact (p, m), inside the ray"""
+    meta, ex = run["meta"], run["exact"]
+    d = fields(np, run["samples"][k]) - ex[k, 0, :2]
+    xc = reach(meta, k)
+    return rms(np, d, xc) / rms(np, ex[k, 0, :2], xc)
+
+
 def projected(np, d, exact_k, xc=1.0):
     c0, c1 = gauge_coefficients(np, d, exact_k, xc)
     return d - c0 * exact_k[1, :2] - c1 * exact_k[2, :2]
@@ -1138,12 +1146,6 @@ def table():
         r.update(row=name, cells=meta["cells"])
         return r
 
-    def distance(run, k):
-        meta, ex = run["meta"], run["exact"]
-        d = fields(np, run["samples"][k]) - ex[k, 0, :2]
-        xc = reach(meta, k)
-        return rms(np, d, xc) / rms(np, ex[k, 0, :2], xc)
-
     for name, run in runs.items():
         meta = run["meta"]
         r = row(name, meta)
@@ -1158,7 +1160,7 @@ def table():
                  max_dc=f"{meta['dc']:.3e}", zeros=n, Delta="" if D is None else f"{D:.6f}",
                  Delta_err="" if D is None else f"{D / DELTA_REF - 1:+.5f}")
         for k, col in DIST:
-            v = distance(run, k)
+            v = distance(np, run, k)
             if math.isfinite(v):
                 r[col] = f"{v:.4e}"
         d6 = np.abs(fields(np, run["samples"][6]) - run["exact"][6, 0, :2])
@@ -1207,7 +1209,7 @@ def table():
             dall, dcone, da = inside_difference(np, A, run, k)
             r.update(k=k, edge=f"{run['meta']['edge']:.6f}", outside=run["meta"].get("outside", 1),
                      diff_all=f"{dall:.3e}", diff_cone=f"{dcone:.3e}", diff_a=f"{da:.3e}")
-            v = distance(A, k)
+            v = distance(np, A, k)
             r["dist_0"] = f"{v:.4e}" if math.isfinite(v) else ""
             rows.append(r)
 
@@ -1598,15 +1600,26 @@ def galerkin(np, folder, cells):
 
 SPECTRUM_N, SPECTRUM_W, SPECTRUM_CELLS = (7, 8, 9, 10), ("flat", "x6"), (4096, 8192)
 SPECTRUM_COLS = ["solution", "matrix", "cells", "N", "weight", "mu_re", "mu_im", "lambda_re", "lambda_im", "mark",
-                 "overlap_scale", "overlap_T", "coef_T", "coef_scale", "residual", "cond"]
+                 "overlap_scale", "overlap_T", "coef_T", "coef_scale", "share", "residual", "cond",
+                 "dist_4", "dist_8", "dist_12", "dist_16", "x_end_8", "status"]
 GAUGE_DEG = 18
 
 
+def gauge_share(np, C):
+    """alpha of the scale direction d/dtau + alpha (d/dtau + x d/dx). The run's time is central proper time, dt =
+    c0(tau) e^-(tau - tau0) dtau, so t* - t = h(tau) e^-(tau - tau0) with h not c0: scaling t* - t and r alike moves
+    (tau, x) by h/c0 in tau and h/c0 - 1 in ln x. At tau0, h = t* = t_8 / (1 - e^(-Delta/2))"""
+    m = C["meta"]
+    return float(C["t_k"][8] / (1 - np.exp(-m["delta"] / 2)) / m["c00"] - 1)
+
+
 def gauge_dirs(np, C):
-    """the two symmetry directions of the exact fields at tau0, (p, m) at x_j: d/dtau + x d/dx, the shift of T*, and
-    d/dtau, the change of scale in the state's time"""
+    """the two symmetry directions of the exact fields at tau0, (p, m) at x_j: T, the shift of t*, along d/dtau + x d/dx,
+    and scale, the change of scale about t*"""
     ex = C["exact"][0]
-    return dict(T=(ex[1] + ex[2])[:2], scale=ex[1][:2])
+    T = (ex[1] + ex[2])[:2]
+    share = gauge_share(np, C)
+    return dict(T=T, scale=ex[1][:2] + share * T)
 
 
 def gauge():
@@ -1670,7 +1683,7 @@ def symmetry_rows(np, C, folder, cells, solution):
         over = [float(abs(np.vdot(dirs[n][:, :J].ravel(), v)) / (np.linalg.norm(dirs[n][:, :J]) * np.linalg.norm(v)))
                 for n in ("scale", "T")]
         big = Y[np.argmax(np.abs(Y[:, i])), i]
-        rows.append(spectrum_row(np, solution, "symmetry", cells, e[i], C["meta"]["delta"],
+        rows.append(spectrum_row(np, solution, "symmetry", cells, e[i], C["meta"]["delta"], share=f"{gauge_share(np, C):.5f}",
                                  mark="T" if share[i] == max(share) else "scale", overlap_scale=f"{over[0]:.5f}",
                                  overlap_T=f"{over[1]:.5f}", coef_T=f"{(Y[0, i] / big).real:.5f}",
                                  coef_scale=f"{(Y[1, i] / big).real:.5f}", residual=f"{max(out):.2e}"))
@@ -1711,6 +1724,23 @@ def spectrum_rows(np, folder, gauges, solution):
     return rows
 
 
+def control_rows(np, folder, solution):
+    """one row per control run in_<cells>.npz of the folder: the distance from the state at Delta/4, /2, 3/4 and one echo"""
+    rows = []
+    for cells in (2048, 4096, 8192):
+        path = os.path.join(folder, f"in_{cells}.npz")
+        if not os.path.exists(path):
+            continue
+        run = load_run(np, path)
+        row = dict(solution=solution, matrix="control", cells=cells, status=run["meta"]["status"],
+                   x_end_8=f"{run['meta']['ray_x'][8]:.6f}" if run["meta"].get("ray_x") else "")
+        for k, col in DIST[2:]:
+            v = distance(np, run, k)
+            row[col] = f"{v:.4e}" if math.isfinite(v) else ""
+        rows.append(row)
+    return rows
+
+
 def spectrum():
     """spectrum --sol1=DIR [--gauge1=DIR] [--sol2=DIR] [--gauge2=DIR] [--out=data/near_start_second.csv]: spectrum_rows of
     solution 1's basis runs (the planted case) and of solution 2's; the symmetry runs are in --gauge<n>, by default the
@@ -1721,6 +1751,7 @@ def spectrum():
     for solution in (1, 2):
         folder = opt(f"sol{solution}")
         if folder:
+            rows += control_rows(np, folder, solution)
             rows += spectrum_rows(np, folder, opt(f"gauge{solution}", folder), solution)
     with open(out, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, SPECTRUM_COLS, lineterminator="\n")
@@ -1751,28 +1782,35 @@ def stable_modes(rows, solution, weight, cells=8192, matrix="deflated", degrees=
 def spectrum_bars(bad):
     """on data/near_start_second.csv. A mode: found at N = 7, 8, 9 and 10 on 8192 cells (stable_modes), under both
     weights, with the two within STABLE. Solution 1, the planted case, must give one mode, within 2% of -e^(Delta/(2
-    gamma)), and symmetry eigenvalues lambda = 1 (marked T) and 0 (marked scale) to 0.01. --mutate=onedegree asks for no
-    stability (N = 8 alone), --mutate=full takes the matrix with the symmetry directions left in"""
+    gamma)), and symmetry eigenvalues lambda = 1 (marked T) and 0 (marked scale) to 0.01, the scale eigenvector with no
+    part of T beyond 2e-3. --mutate=raw asks for no stability (N = 8 and the flat weight alone), --mutate=full takes the
+    matrix with the symmetry directions left in, --mutate=dtau takes d/dtau for the scale direction"""
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "near_start_second.csv"),
               encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
     matrix = "full" if MUTATE == "full" else "deflated"
-    degrees = (8,) if MUTATE == "onedegree" else SPECTRUM_N
+    degrees, weights = ((8,), ("flat",)) if MUTATE == "raw" else (SPECTRUM_N, SPECTRUM_W)
     mode = -math.exp(DELTA_REF / GAMMA_REF / 2)
     for solution in sorted({r["solution"] for r in rows}):
-        found = {w: stable_modes(rows, solution, w, matrix=matrix, degrees=degrees) for w in SPECTRUM_W}
-        for w in SPECTRUM_W:
+        found = {w: stable_modes(rows, solution, w, matrix=matrix, degrees=degrees) for w in weights}
+        for w in weights:
             for cells in (4096, 8192):
                 got = stable_modes(rows, solution, w, cells, matrix, degrees)
                 print(f"solution {solution}, {cells} cells, weight {w}: " + (", ".join(
                     f"mu {m.real:.3f}{m.imag:+.3f}j (spread {off:.1%})" for m, off in got) or "none"))
-        both = [(a, min((b for b, _ in found["x6"]), key=lambda b: abs(a - b), default=None)) for a, _ in found["flat"]]
+        first_, last = found[weights[0]], found[weights[-1]]
+        both = [(a, min((b for b, _ in last), key=lambda b: abs(a - b), default=None)) for a, _ in first_]
         both = [(a, b) for a, b in both if b is not None and abs(a - b) <= STABLE * abs(a)]
         print(f"solution {solution}: {len(both)} modes")
         sym = {(r["mark"], r["cells"]): float(r["lambda_re"]) for r in rows
                if r["solution"] == solution and r["matrix"] == "symmetry"}
         for (mark, cells), lam in sorted(sym.items()):
             print(f"solution {solution}, {cells} cells, symmetry {mark}: lambda {lam:.6f}")
+        for r in rows:  # the scale eigenvector has no share of T once T's share alpha is in its direction
+            if (r["solution"], r["matrix"], r["mark"]) == (solution, "symmetry", "scale"):
+                share = float(r["coef_T"]) + (float(r["share"]) if MUTATE == "dtau" else 0.0)
+                if not abs(share) <= 2e-3:
+                    bad(f"solution {solution}, {r['cells']} cells: the scale eigenvector has {share:.4f} of T")
         for mark, want in (("T", 1.0), ("scale", 0.0)):
             for cells in ("4096", "8192"):
                 if not abs(sym.get((mark, cells), math.nan) - want) <= 0.01:
