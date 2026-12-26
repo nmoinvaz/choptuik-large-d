@@ -137,7 +137,7 @@ when D 3.067, the point next to the top, is left out. Leaving out any other one 
 ## 5. When a point counts
 
 `python3 solver/rt/rt_low.py table OUT --series=CSV` applies the first four of these and exits 1 when one fails. The
-last two are read by hand.
+last three are read by hand.
 
 - 64 points or more, exit 0, "rows" below 3e-7, the constraint below 1e-6.
 - Δ meets the polynomial in 1/(D - 2), below D 3.5 in √(D - 3), through its eight nearest neighbors to 2e-5 (1e-3 at the
@@ -145,6 +145,9 @@ last two are read by hand.
 - Every second value agrees to 1e-6: the next lower number of points, the second setting, the series at the same D.
 - The point has a second setting or a series value, or lies between two points that have one. So the lowest point needs
   its own: the limit at an end, 1e-3, does not see an error of 1e-4.
+- A second setting starts from the solved state, which is almost a root of the new system already: at D 3.067 |F| was
+  5.8e-14. So it tests the nodes and orders, not the root. For the root, move the start with `--kick`: at D 3.067 on 128
+  points, Δ moved by 3.2e-7 came back to 14.9775250049, 1.6e-9 from the value on 192 points.
 - One RT point of the walk, not a seed, meets a series point at the same D to 1e-7, before the walk goes below the
   series.
 - The constraint falls by 100 or more on the next number of points (solution 3, D 7.3: 2.4e-10 on 48 points, 2.3e-13 on
