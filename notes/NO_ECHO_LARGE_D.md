@@ -64,9 +64,9 @@ where dω/dζ = 0, is avoided: only |ω| ≥ R is used below.
 ≤ 0 and x ≥ R (below it). Put h = −1 + e. Then e_ω = e + b(ω, e), and for |e| ≤ 1/2, d ≥ 128 Lemma 1 gives |b| ≤ 34/d,
 |∂b/∂e| ≤ 30/d. Solve **(3)  e(ω) = −∫ e^(ω−s) b(s, e(s)) ds** from ω to +∞, in Ω_1 in the direction 1 + i until y = R if y < R and x < R, then horizontally, and in Ω_c in the
 mirrored way. The path stays in the region, d ≥ R on it, |e^(ω−s)| = e^(−t) with t = Re s − x, and |ds| ≤ √2 dt. So the
-right side is a contraction of the ball |e| ≤ 1/2 (34√2 < 64, 30√2 < 64). Both regions are simply connected, so the
-integral does not depend on the path. This gives analytic solutions f_c on Ω_c and f_1 on Ω_1 without any singular
-point. The horizontal paths on boundary lines are real. Hence:
+right side is a contraction of the ball |e| ≤ 1/2 (34√2 < 64, 30√2 < 64). The integral has a complex derivative at every
+point, by its derivatives along 1 and 1 + i. This gives analytic solutions f_c on Ω_c and f_1 on Ω_1 without any
+singular point. The horizontal paths on boundary lines are real. Hence:
 - f_c is real on the bottom line, and bounded for Re ω → +∞, that is ζ → 0. So **f_c is the center's solution.**
 - f_1 is real on the top line and on the upper side of the slit.
 
@@ -78,7 +78,8 @@ at the cone exactly if f_c(ω_t) is real.* Proof: Ω_c contains the part x ≤ �
 and f_c → 0 there, since p → 0. If f_c(ω_t) is real, f_c is real on the top line for x ≤ −X, since (2) is real there. It
 is also real on the bottom line. So the reflection f_c(conj ζ) = conj f_c(ζ) makes it single-valued around ζ = −κ, and a
 bounded single-valued function is analytic. Conversely, an analytic f that is real for ζ > −κ is real for ζ < −κ.
-Analytic in ζ means analytic in w and in x (Theorem 1, step 1).
+Analytic in ζ means analytic in w and in x (Theorem 1, step 1). *In Lean:* steps 1 to 3 for the solutions of (3), rows
+79 to 81 and 91 to 93 of [FORMAL.md](../proof/FORMAL.md); not that f_c is the center's solution.
 
 Since f_1 is real on the top line: **the solution is analytic at the cone exactly if δ = f_c − f_1 is real at ω_t.**
 
