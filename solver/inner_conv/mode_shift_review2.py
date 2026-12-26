@@ -143,10 +143,11 @@ class Bg:
     def D(s, x, F): return s.mul(s.ci, s.Dt(x, F))
 
 
-def background_residual(bg, jmax):
+def background_residual(bg, jmax, hmax=25):
     """kappa_s = D^2 kappa - sigma kappa^3 for kappa = Y/(-t), s = u t^2/2, sigma = 1/2:  2 Y_u = c^-1 (2 + ..) c^-1 (1 + ..) Y - Y^3/2"""
     Y = bg.Y; lhs = 2 * bg.Du(Y); rhs = bg.D(2, bg.D(1, Y)) - bg.mul(bg.mul(Y, Y), Y) / 2
-    d = np.abs(lhs - rhs)[:jmax]; return d.max(), np.abs(lhs[:jmax]).max()
+    sel = np.abs(bg.mu) <= hmax            # the state keeps harmonics to 49 and is converged to 1e-13 only below about 25
+    d = np.abs(lhs - rhs)[:jmax][:, sel]; return d.max(), np.abs(lhs[:jmax][:, sel]).max()
 
 
 def test_matrix(bg, J, M, mut=None):
@@ -178,7 +179,7 @@ def numtest(path):
     jm, mm = int(kw.get("jm", 12)), int(kw.get("mm", M - 16))     # the residuals are read on powers < jm and harmonics |mu| <= mm: higher ones carry the truncation
     H = 2 * M + 2; bg = Bg(st, J, H, 1.0); om = bg.om; sg = 1.0 if mutate == "sigma" else 0.5
     r, sc = background_residual(bg, jm)
-    check("state solves kappa_s = D^2 kappa - sigma kappa^3 (own equation, sigma = 1/2, s = u t^2 / 2)", r < 1e-9 * max(1, sc), f"(max {r:.1e} against {sc:.1e}; omega {om:.9f})")
+    check("state solves kappa_s = D^2 kappa - sigma kappa^3 (own equation, sigma = 1/2, s = u t^2 / 2)", r < 1e-9 * max(1, sc), f"(max {r:.1e} against {sc:.1e}, powers < {jm}, |mu| <= 25; omega {om:.9f})")
     A, mus, n = test_matrix(bg, J, M); N = (J + 1) * n
     ev, V = np.linalg.eig(A)
     cand = [i for i in range(len(ev)) if ev[i].real > 0.05 and abs(ev[i].imag) < om and ev[i].imag > 0]
@@ -273,7 +274,7 @@ def rates(path):
     J, M = int(kw.get("J", 90)), int(kw.get("M", 31)); beta = float(kw.get("b", 0.5)); st = load_state(path); H = min(2 * M + 2, 2 * st["M"])
     t0 = time.time(); bg = Bg(st, J, H, beta); om = bg.om
     r, sc = background_residual(bg, J // 3)
-    check("state, re-expanded in w = u/(u + b a), solves kappa_s = D^2 kappa - sigma kappa^3", r < 1e-6 * max(1, sc), f"(max {r:.1e} against {sc:.1e}; b/a = {beta})")
+    check("state, re-expanded in w = u/(u + b a), solves kappa_s = D^2 kappa - sigma kappa^3", r < 1e-6 * max(1, sc), f"(max {r:.1e} against {sc:.1e}, powers < {J // 3}, |mu| <= 25; b/a = {beta})")
     A, mus, n = test_matrix(bg, J, M, mutate if mutate == "q" else None)
     print(f"   matrix {A.shape[0]} built in {time.time() - t0:.0f} s; omega {om:.9f}", flush=True)
     ev = sl.eigvals(A, overwrite_a=True, check_finite=False)
