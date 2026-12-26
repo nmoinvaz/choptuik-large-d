@@ -5,7 +5,7 @@
 //!   rtshoot regrid STATE OUT [--nodes=x,...] [--M=m]         the state at other nodes, on another number of t points
 //!   rtshoot modes STATE [--rates=r,..] [--scan=a,b,n] [--box=re0,re1,im0,im1] ...   the modes exp(rate t) (below)
 //!   rtshoot svals STATE [--prec=d|q] [--weak=n]              the smallest singular values in the harmonics of t (`galerkin`)
-//!   rtshoot predict OUT STATE [STATE2 ...] --to=D [--by=D|1/D|D^-1/2] [--taper=k]  the start at D, extrapolated from the states;
+//!   rtshoot predict OUT STATE [STATE2 ...] --to=D [--by=D|1/D|D^-1/2|eps] [--taper=k]  the start at D, extrapolated from the states;
 //!     the harmonics of t above k from fewer of them, 3 less for every 2 harmonics
 //!   rtshoot jac STATE OUT                                    the Jacobian, as f64 values by columns
 //!   rtshoot walk OUTDIR STATE [STATE2 ...] --to=D            continuation in D (multisolver's `walk`) from solved states
@@ -1154,6 +1154,7 @@ enum By {
     D,
     Inverse,
     InverseRoot,
+    Eps,
 }
 
 /// The state at D predicted by Lagrange's polynomial through the given ones (their grids alike): in D, or in 1/D or
@@ -1163,6 +1164,7 @@ fn predict(h: &[StateFile], d: f64, by: By) -> StateFile {
         By::D => d,
         By::Inverse => DD::ONE / d,
         By::InverseRoot => DD::ONE / d.sqrt(),
+        By::Eps => eps_of(d),
     };
     let t = at(DD::from_f64(d));
     let n = h[0].z[0].len();
@@ -1178,7 +1180,7 @@ fn predict(h: &[StateFile], d: f64, by: By) -> StateFile {
             a
         })
         .collect();
-    let size: Vec<DD> = h.iter().map(|s| if by == By::D { DD::ONE } else { (s.d / DD::from_f64(d)).sqrt() }).collect();
+    let size: Vec<DD> = h.iter().map(|s| if matches!(by, By::D | By::Eps) { DD::ONE } else { (s.d / DD::from_f64(d)).sqrt() }).collect();
     for i in 0..n {
         let mut v = DD::ZERO;
         for ((s, wi), size) in h.iter().zip(&w).zip(&size) {
@@ -1189,6 +1191,17 @@ fn predict(h: &[StateFile], d: f64, by: By) -> StateFile {
         out.z[1][i] = v.lo;
     }
     out
+}
+
+/// predict in eps = sqrt(D - 3), of eps omega_1 in place of omega_1, which grows as 1 / eps towards D = 3
+fn predict_eps(h: &[StateFile], d: f64) -> StateFile {
+    let turned = |s: &StateFile, back: bool| {
+        let mut z = s.parts(2);
+        Var::scale::<Double>(eps_of(s.d), &mut z, s.m, s.nodes.len(), back);
+        StateFile { z, ..s.clone() }
+    };
+    let h: Vec<StateFile> = h.iter().map(|s| turned(s, false)).collect();
+    turned(&predict(&h, d, By::Eps), true)
 }
 
 /// predict, the harmonics of t above `from` from fewer of the nearest states: 3 less for every 2 harmonics, down to 3. They fall fast, so a
@@ -1217,7 +1230,8 @@ fn by(kw: &HashMap<String, String>) -> Result<By, String> {
         None | Some("D") => Ok(By::D),
         Some("1/D") => Ok(By::Inverse),
         Some("D^-1/2") => Ok(By::InverseRoot),
-        Some(v) => Err(format!("--by={v}: D, 1/D or D^-1/2")),
+        Some("eps") => Ok(By::Eps),
+        Some(v) => Err(format!("--by={v}: D, 1/D, D^-1/2 or eps")),
     }
 }
 
@@ -1689,6 +1703,7 @@ fn run() -> Result<bool, String> {
                     let from = v.parse().map_err(|e| format!("--taper: {e}"))?;
                     sized!(h[0].m, tapered(&h, d, by, from, &o))?
                 }
+                None if by == By::Eps => predict_eps(&h, d),
                 None => predict(&h, d, by),
             };
             r.write(out).map(|_| true)
@@ -1746,6 +1761,24 @@ mod tests {
         assert!((v[0][0].abs() - 1.0).abs() < 1e-9);
         let r0: Vec<f64> = reflect(&[&[1.0][..], &vec![0.0; n - 1]].concat());
         assert!((dot(&u[0], &r0).abs() - 1.0).abs() < 1e-9);
+    }
+
+    /// Fields quadratic in eps = sqrt(D - 3), with omega_1 = (a quadratic) / eps, come back exactly in eps and not in D
+    #[test]
+    fn predictor_in_eps() {
+        let (m, k) = (4, 2);
+        let at = |d: f64| {
+            let e = (d - 3.0f64).sqrt();
+            let mut hi: Vec<f64> = (0..m * (7 + NF * k) + 1).map(|i| 1.0 + 0.1 * i as f64 * e - 0.3 * e * e).collect();
+            for i in (0..k).flat_map(|j| (0..m).map(move |i| (3 + NF * j + eqs::W) * m + i)) {
+                hi[i] /= e;
+            }
+            StateFile { d: DD::from_f64(d), w: false, m, nodes: vec![0.3, 0.6], z: vec![hi.clone(), vec![0.0; hi.len()]] }
+        };
+        let h: Vec<StateFile> = [3.3, 3.2, 3.1].map(at).to_vec();
+        let off = |s: StateFile| s.z[0].iter().zip(&at(3.04).z[0]).map(|(a, b)| (a / b - 1.0).abs()).fold(0.0, f64::max);
+        assert!(off(predict_eps(&h, 3.04)) < 1e-12);
+        assert!(off(predict(&h, 3.04, By::D)) > 1e-3);
     }
 
     /// One planted branch y0(eps) among six unknowns, mixed by a reflection: g(y0, eps) = 0 and y_i = a_i y0
