@@ -2992,3 +2992,75 @@ python3 solver/rt/rt_shoot_modes.py check                       # 17.5's tables;
 python3 solver/rt/rt_shoot_poles.py STATE.rts --log=LOG         # small boxes; --mutate=k|mean|omega_2 exits 1
 python3 solver/rt/rt_shoot_cond.py RTSHOOT STATE.rts            # 17.6's singular values and gains
 ```
+
+## 18. Following an echoing solution toward D = 3 (#1326)
+
+**Verdict: `rtshoot`, with the weak directions solved in stages, carries the third solution from D 9.4 to D 3.0026, at
+1.5 to 28 minutes a point. It does not carry the fourth.** All numbers are numerical evidence. The commands, the rules
+and every failed trial are in [LOW_D.md](../solver/rt/shoot/LOW_D.md), the values in `solver/rt/data/rt_values.csv` and
+`hp/data/points_rt_third.csv`, the raw output in `I1326-lowd-mm5`.
+
+### 18.1 The wall
+
+The center series needs more powers as D falls: 330 at D 12, 940 at D 8.8 and 1550 at D 7.9 for solution 3. Digits are
+not the limit there: one step of the fixed-point build from the double-double state at D 7.9 moves it by 1.0e-19. RT's
+equations have no such wall. But they hold almost as well along about 2M - 2 directions in which the solution is not
+smooth at the light cone, and plain Newton does not get past them.
+
+### 18.2 The ideas and what they gave
+
+| idea | measured | kept |
+|---|---|---|
+| the center series in double-double | -87% to -91% a step, Δ equal to 1e-12 at D 8.8 | yes, for the starts |
+| a chosen per D in the series | D 8.8, 17 harmonics, 800 powers: 2.2e-6 off at a 0.080, 1e-7 at 0.090 | when a point needs it |
+| RT, the weak directions in stages to 1e-26 | solution 3 meets the series to 3.3e-8 or better from D 9.1 to 7.6, on 48 points | yes |
+| the constraint as rows of those stages | alone it leaves Δ open by 2e-6 at high D | yes |
+| float64 factors, exact derivatives along the weak directions | D 7: 83 s for 174 s (-52%), Δ equal to 1e-15 | yes |
+| those factors in the last stage at D 7.9 | no convergence; with exact factors 1.5e-10 from the series | exact where the smallest singular value is below 1e-14 |
+| √(D - 3), then ln(D - 3), in place of 1/D for the prediction | D 3.005: refused from √(D - 3), solved from ln(D - 3) | below D 3.5 and 3.15 |
+| end nodes 0.042 and 0.915 on 192 points (17.8) | D 3.1 solves; with 0.07 and 0.9 it was refused twice | yes |
+| the last node at 0.8 | smallest singular value 3.3e-18 to 1.6e-15 (solution 3, D 7.9); solution 4 at D 10 diverges | no |
+| 64 points for solution 4 at D 10 | 4.1e-5 off, against 3.9e-5 on 48 points | no |
+| the cut between weak and strong at 7e-3, not 1e-3 | solution 4 at D 8: strong steps to 1e-22, against a stall at 8e-10 | for solution 4 |
+| solution 4 with Δ held fixed, the residual that is left as its equation, in quad-double | D 8.5: a start 6.0e-6 off pointed 5.0e-6 the right way once, then the state did not settle | no |
+| 256 points | D 3.0026: 4.1e-10 from 192 points, constraint 8.3e-10 for 9.5e-7; D 3.0021 solves, which 192 points refused | below D 3.0026 |
+
+### 18.3 Solution 3
+
+Δ rises from 4.2456 at D 9.1 to 14.97754 ± 0.00003 at D 3.0675 and falls below it; LOW_D.md says what the ± is.
+
+| D | Δ | points | minus the next lower number of points | minus a second setting | seconds |
+|---|---|---|---|---|---|
+| 9.1 | 4.245582668599 | 64 | -1.7e-10 | series: +1.3e-11 | 95 |
+| 7.6 | 5.066152359626 | 64 | +1.6e-8 | series: -8.4e-11 | 115 |
+| 6.7 | 5.837187484334 | 64 | +1.7e-7 | -2.7e-12 | 204 |
+| 5.4 | 7.700741395263 | 64 | | +2.9e-10 | 182 |
+| 4.7 | 9.263764847214 | 64 | | +5.3e-11 | 205 |
+| 4 | 11.324972345442 | 96 | | -6.9e-13 | 252 |
+| 3.1 | 14.942210418484 | 192 | +2.7e-10 | | 434 |
+| 3.067 | 14.977525006496 | 192 | +1.6e-8 | -7.8e-14 | 465 |
+| 3.01 | 14.617134882939 | 192 | | -3.3e-13 | 1269 |
+| 3.005 | 14.432334421360 | 192 | | +1.6e-12 | 1603 |
+| 3.0026 | 14.278081783822 | 256 | -4.1e-10 | +3.3e-10 (over the limit of the constraint) | 1185 |
+
+From D 3.05 to 3.005 both settings use 192 points, so the number of points has been varied only at D 3.0026 there. The
+points between D 3.005 and 3.0026, and below, are in LOW_D.md with what each still lacks.
+
+### 18.4 Solution 4
+
+The walk from D 9.5 is 1.8e-6 off at D 9.25 and 7.0e-6 at D 9. Part of that was a faulty start: the converter folded the
+high harmonics of ω₃⁺ onto the low ones, by up to 5.5e-4 at D 9. From a clean start 64 points still fix Δ only to about
+1e-6 there, because one direction with a singular value of 1.5e-25 changes Δ by 0.14 per unit length. Solution 3's
+weakest one has 3.0e-17 at D 7. The solved states of solution 4 at D 9 to 16 therefore check the series' state at its Δ
+and not its Δ. Holding Δ fixed did not get around it (18.2), so solution 4 stays with the series.
+
+### 18.5 Checks
+
+- `cargo test` in `solver/rt/shoot`: `tests/noise.rs` moves a start along the weak directions. A solve that uses the
+  equations brings the whole state back to 1e-8. One that does not must leave it more than 1e-6 off.
+- `rt_low.py table --low=3.005`: exit 0, and exit 1 with `--mutate=jump`, `check`, `end`, `constraint`, `second` and
+  `own`. The six controls of the rule below D 3.0026 exit 1 on planted records. A jump of 1e-4 planted at any point
+  below D 3.5 is found, except at the lowest one, where the limit is 1e-3.
+- `solver/inner_conv/check_ladder_dd.py`: the double-double series build against the fixed-point one, 2.5e-25 apart in ω
+  at D 16. A start that blows up must give exit 1. `--mutate=product`, `elimination`, `equation`, `sum` and `nan` exit
+  1.
