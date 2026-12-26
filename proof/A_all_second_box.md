@@ -122,21 +122,23 @@ python3 second_box_reach_361.py START reach/n2.json reach/n1.json reach/n0.json 
 ```
 
 The count of samples for the box, by the arithmetic of `join` (`second_box_plan_361.py` on the log of
-`second_box_forecast_361.py`):
-
-With a near column and a high column of 0.67 at the nodes, estimates from the single values of D above (`logs/plan.log`,
-which holds the command of every row here and in section 9; the bounds B are those of `logs/fc_k3.log`):
+`second_box_forecast_361.py`; `logs/plan.log` holds the command of every row here and in section 9).
 
 `join` closes when R + (Z − 1) r + C r²/2 < 0 and Z + C r < 1 at r = 2R/(1 − Z), where R is X′F on the box. That needs
 (1 − Z)² > 2 C · X′F, not only Z < 1. With C = 1.29e13 (at D = 20002) and X′F = 1.13e-16 (N = 27), it is Z ≤ 0.945.
+Commit `1dde7ce1c`, made after the samples' commit, bounds C by the majorant's own series and gives 1.97e12 on the same
+numbers (`logs/curv.log`), so Z ≤ 0.978. The samples do not use C.
 
-| K | N | Z | X′F on the box |
+τ is the largest a sample prints. It was 0.035 at sample 13: 0.011 from the rounding of X′, the rest from H frozen
+above the power N, which grows with ‖X′A‖. The near column is the largest at a node with all its terms.
+
+| near column at a node | N | Z | X′F on the box |
 |---|---|---|---|
-| 9 | 25 | 0.90 | 1.6e-16 |
-| 9 | 27 | 0.86 | 1.2e-16 |
-| 9 | 29 | 0.84 | 9.7e-17 |
+| 0.68 | 27 | 0.928 | 1.1e-16 |
+| 0.69 | 27 | 0.941 | 1.1e-16 |
+| 0.70 | 29 | 0.925 | 9.2e-17 |
 
-N = 27 still closes with a near column of 0.72 at the nodes (Z = 0.92, `logs/plan_limits.log`).
+The high-power column is taken as 0.67 and X′F at a node as 3.8e-17.
 
 ## 5. Commands
 
@@ -216,18 +218,20 @@ section 2 of this note.
 
 ## 9. Toward D ≥ 2002
 
-These are forecasts by the same arithmetic (`logs/plan.log`). The values at the nodes are
-estimated from the single centers of section 4.
+These are forecasts by the same arithmetic (`logs/plan.log`, `logs/plan_curv.log`). The values at the nodes are
+estimated from the single centers of section 4, with τ scaled by ‖X′A‖. N is the smallest that closes.
 
-| box | smallest D | K | N | Z |
-|---|---|---|---|---|
-| [0, 1/10000] | 10002 | 9 | 27 | 0.86 |
-| [0, 1/2000] | 2002 | 12 | 75 | 0.95 |
-| [0, 1/2000], errf's 1e-13 taken as 3e-14 | 2002 | 12 | 59 | 0.93 |
-| width 1e-4 ending at 7e-4, bounds B of the first box | 1430 | 9 | 43 | 0.94 |
-| the same ending at 1e-3 | 1002 | 9 | none closes | |
+| box | smallest D | K | Z | N | N with C of `1dde7ce1c` |
+|---|---|---|---|---|---|
+| [0, 1/10000], near 0.69 | 10002 | 9 | 0.94 | 27 | 27 |
+| [0, 1/2000] | 2002 | 12 | 0.96 to 0.98 | 131 | 99 |
+| [0, 1/2000], errf's 1e-13 taken as 3e-14 | 2002 | 12 | 0.95 to 0.98 | 77 | 67 |
+| width 1e-4 ending at 7e-4, bounds B of the first box | 1430 | 9 | 0.96 to 0.98 | 131 | 65 |
 
-So one box down to D = 2002 should close, at about three times the samples of the first box. What grows with D
-decreasing is errf = |X′A| · 1e-13 · Op, the allowance for the rounding of the factors of the float products: |X′A| is
-1.25e9 at D = ∞ and 8.9e9 at D = 502. With this block nothing is forecast to close much below D = 1400. Going lower
-needs that term sharpened (section 4 of [A_all.md](A_all.md) takes 3e-14 for it) or a larger block.
+C of the larger boxes is scaled from D = 20002 by the same factor.
+
+So D = 2002 is within the method, at four times the samples of the first box, or about 2.5 times with errf's factor
+sharpened. What grows with D decreasing is errf = |X′A| · 1e-13 · Op, the allowance for the rounding of the factors of
+the float products, the rounding of V, and τ: |X′A| is 1.25e9 at D = ∞ and 8.9e9 at D = 502. With this block nothing
+is forecast to close much below D = 1400. Going lower needs those terms sharpened (section 4 of [A_all.md](A_all.md)
+takes 3e-14 for errf's) or a larger block.
