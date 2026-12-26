@@ -1,12 +1,24 @@
 #!/usr/bin/env python3
 """far_weighted_cert_review.py: independent review of far_weighted_cert.py (#89, proof/A_far_weighted_cert_review.md).
 
-Imports nothing from far_weighted_cert.py, far_weighted.py or far_weighted_quad.py, except in the commands `cmp_*` that compare with them.
-Commands, from solver/inner_conv (OUT a path of your own):
-    far_weighted_cert_review.py k --J0=45 --lmax=1300 [--D=2500] [--out=OUT.json] [--mutate=NAME]      K^2 = sup_n T(n): exact to lmax, own tail beyond
-    far_weighted_cert_review.py kball --J0=45 [--mutate=NAME]                                             the exact sums of K in arb at chosen n
-    far_weighted_cert_review.py selftest                                                                  every control of this file (each --mutate= must make one fail)
-No 80-bit type is used."""
+Imports nothing of the author's code except in `boxtest`, `boxref`, `d2box` (they run his solver, or a planted copy of it given by --plant=PATH) and `cmpk`, `cmpm` (his tables).
+The pickles of his fields (f70.pkl, f90.pkl) run code when loaded: they are read with a stub class here, which runs none of his. No 80-bit type is used.
+Commands, from solver/inner_conv, with IN the input folder of the task (centers c*.npz, f*.pkl, b*.json, d2_*.json) and each command's exit code 0 when it holds;
+the mutation in brackets, `--mutate=NAME`, must make it exit 1:
+    k --J0=45 --lmax=1300 [--out=F]      my exact sup of K^2 = T(n) for l <= lmax (counting formula for M, direct d-sums for L) and my own tail beyond
+    kball --J0=45                        my float64 T against arb sums from the definition, at chosen n           [noL]
+    cmpk --J0=45 --lmax=300              author's T_row over mine, every (l, P) and class                          [noL]
+    cmpm --J0=45 --ells=0,1,2,300        author's M (with its margins) over my exact finite sums, every P           [cmpm]
+    tailcheck --J0=45 --lmax=700         my tail bound on intervals inside the exact range, against the exact T    [tail2]
+    cmpf --center=C --fields=F --N=100 --LB=220       fields by power-by-power recursion in acb_poly, against his arrays and remainder   [H]
+    cmpms --fields=F --b=B               T and M_s of his arrays by my FFT grid, against his rows                    [lip]
+    bounds --fields=F --b=B --J0=45,70   Lemma C, D1, K Z2 recomputed in mpmath from my M_s, against his rows        [alpha, z2]
+    d2 --fields=F --d2=D --nu1=91        Phi^abs by my float64 recursion, sums C, R, sqrt(CR), against his            [noPE]
+    dom --fields=F                       |d Phi| <= Phi^abs entry by entry on the real operator                       [mmin]
+    lip --fields=F                       his q at eps 0 against the norm of the derivative of G on single coefficients  [lipq]
+    unpack --center=C                    my unpacking of the state against conv.Conv.unpack                         [unpack]
+    boxref|boxtest --center=C --fields=F --N=75 --L=60 [--plant=P]   his solver on a small box, his remainder against the distance to the big-box fields
+    d2box --center=C --fields=F --nu1=91 --N2=100 --L2=30 [--plant=P]    his d2_main sums on a small box against my recursion on the large one"""
 import json
 import sys
 import time
