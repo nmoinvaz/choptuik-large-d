@@ -47,7 +47,7 @@ theorem OmD_subset_closure (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 < m)
     rw [dist_eq_norm]
     have := Complex.norm_le_abs_re_add_abs_im (ω - ((x' : ℂ) + (y' : ℂ) * Complex.I))
     simp only [Complex.sub_re, Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, Complex.ofReal_im,
-      Complex.I_im, mul_zero, zero_mul, sub_zero, add_zero, Complex.sub_im, Complex.add_im, Complex.mul_im, mul_one,
+      Complex.I_im, mul_zero, sub_zero, add_zero, Complex.sub_im, Complex.add_im, Complex.mul_im, mul_one,
       zero_add] at this
     have e1 : |ω.re - x'| ≤ 3 * δ := by rw [abs_sub_comm]; exact hx'
     have e2 : |ω.im - y'| ≤ δ := by rw [abs_sub_comm]; exact hy3
@@ -59,7 +59,7 @@ theorem OmD_subset_closure (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 < m)
     · refine hmk (ω.re - 3 * δ) (by rw [sub_sub_cancel_left, abs_neg]; exact (abs_of_pos (by linarith : (0 : ℝ) < 3 * δ)).le)
         ⟨by simpa using hy1, by simpa using hy2, Or.inr (Or.inl ?_)⟩
       simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, Complex.ofReal_im, Complex.I_im,
-        mul_zero, zero_mul, sub_zero, add_zero, Complex.add_im, Complex.mul_im, mul_one, zero_add]
+        mul_zero, sub_zero, add_zero, Complex.add_im, Complex.mul_im, mul_one, zero_add]
       linarith [hy3'.1, hy3'.2]
     · have hD3 : 0 ≤ ω.im ∧ R ≤ ω.re := by
         rcases h3 with h | h | h
@@ -74,7 +74,7 @@ theorem OmD_subset_closure (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 < m)
           mul_one, mul_zero, zero_add, add_zero]
         rw [hy']; linarith [hD3.1]
       · simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, Complex.ofReal_im, Complex.I_im,
-          mul_zero, zero_mul, sub_zero, add_zero]
+          mul_zero]
         linarith [hD3.2]
 
 theorem tauR_line (R : ℝ) {ω : ℂ} (h : ω.im = R) : tauR R ω = 0 := by

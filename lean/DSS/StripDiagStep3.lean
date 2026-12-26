@@ -75,7 +75,7 @@ theorem cone_solution (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (
     have h1 := (hode (conj ω) hcω).conj_conj
     rw [Complex.conj_conj] at h1
     refine h1.congr_deriv ?_
-    simp only [hE, Function.comp_apply, map_add, bfun_conj, aC1, aC2, aC3, Complex.conj_conj]
+    simp only [hE, map_add, bfun_conj, aC1, aC2, aC3, Complex.conj_conj]
   · intro ω hω him
     have hcω : conj ω ∈ (OmD R (L * π) (M * π)) := hmaps hω
     have him' : (conj ω).im = M * π := by simp [him]
@@ -112,7 +112,6 @@ theorem cone_solution (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (
         fun t : ℝ => star (f ((t : ℂ) + (y₀ : ℂ) * Complex.I)) := by
       funext t
       simp only [hE, hf', hy₀]
-      congr 2
       apply Complex.ext <;> simp
     rw [hfun]
     refine h2.congr_deriv ?_
@@ -136,8 +135,8 @@ theorem cone_solution (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (
       have hcs : conj s ∈ OcD R M L := (OmD_conj R M L s).1 hs
       have hre' : (conj s).re ≤ -R := by simpa using hre
       obtain ⟨c1, c2, c3⟩ := st_ai_bound_cone M L R hM hL hR hRL hRM (conj s) hcs hre'
-      have hz : ZcR M L R (conj s) = Zst M L (conj s) := by simp only [ZcR, if_pos hre']
-      simp only [aC1, aC2, aC3, hz, RCLike.norm_conj, Complex.conj_re]
+      have hz : ZcR M L R (conj s) = Zst M L (conj s) := by simp only [ZcR, hre', ↓reduceIte]
+      simp only [aC1, aC2, aC3, hz, RCLike.norm_conj]
       exact ⟨c1, c2, c3⟩
     have hD0 : (128 : ℝ) ≤ (M + L) * π / 2 := by nlinarith
     have := diag_decay R (L * π) (M * π) hR hW (aC1 M L R) (aC2 M L R) (aC3 M L R) hc1 hc2 hc3
@@ -164,13 +163,24 @@ theorem cone_solution (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (
       have h1 := (hd (conj z) hcz).conj_conj
       rw [Complex.conj_conj] at h1
       refine h1.congr_deriv ?_
-      simp only [Function.comp_apply, map_add, bfun_conj, aC1, aC2, aC3, Complex.conj_conj]
+      simp only [map_add, bfun_conj, aC1, aC2, aC3]
     have key := diag_unique R (L * π) (M * π) hR0 (by linarith) (by positivity) hW (aC1 M L R) (aC2 M L R)
       (aC3 M L R) hc1 hc2 hc3 (fun ω hω => (hbb ω hω).1) (fun ω hω => (hbb ω hω).2.1)
       (fun ω hω => (hbb ω hω).2.2) e hn hf _ hcont hbd hode' (conj ω) hcω
     have h2 : conj (E' ω) = extW (OmD R (L * π) (M * π)) e (conj ω) := by simpa using key
     have h3 : E' ω = conj (extW (OmD R (L * π) (M * π)) e (conj ω)) := by rw [← h2]; simp
     exact h3
+
+theorem phi_lip (A1 A2 A3 z z' : ℂ) (a1 : ‖A1‖ ≤ 1 / 32) (a2 : ‖A2‖ ≤ 1 / 32) (a3 : ‖A3‖ ≤ 1 / 32)
+    (hz : ‖z‖ ≤ 1 / 2) (hz' : ‖z'‖ ≤ 1 / 2) :
+    ‖(z + bfun A1 A2 A3 z) - (z' + bfun A1 A2 A3 z')‖ ≤ 79 / 64 * ‖z - z'‖ := by
+  have hb := DSS.EchoFreeContract.bfun_lip (1 / 32) (by norm_num) le_rfl A1 A2 A3 z z' a1 a2 a3 hz hz'
+  have e : (z + bfun A1 A2 A3 z) - (z' + bfun A1 A2 A3 z') = (z - z') + (bfun A1 A2 A3 z - bfun A1 A2 A3 z') := by
+    ring
+  rw [e]
+  calc _ ≤ ‖z - z'‖ + ‖bfun A1 A2 A3 z - bfun A1 A2 A3 z'‖ := norm_add_le _ _
+    _ ≤ ‖z - z'‖ + 15 / 2 * (1 / 32) * ‖z - z'‖ := by linarith
+    _ = 79 / 64 * ‖z - z'‖ := by ring
 
 theorem top_real_spread (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (hRL : R ≤ L) (hRM : R ≤ M)
     (E : ℂ → ℂ) (hEb : ∀ ω ∈ OcD R M L, ‖E ω‖ ≤ 1 / 2)
@@ -208,7 +218,7 @@ theorem top_real_spread (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R)
     have hY := OcD_re_le R M L hR0 hc hre
     obtain ⟨x', -, hx'⟩ := (boundary_values M L hM hL).1 _ hY (by simp)
     have : ZcR M L R ((x : ℂ) + ((L * π : ℝ) : ℂ) * Complex.I) = (x' : ℂ) := by
-      simp only [ZcR, if_pos hre]; exact hx'
+      simp only [ZcR, hre, ↓reduceIte]; exact hx'
     rw [this]
     exact ai_real M L (by simp)
   refine DSS.Koebe.real_of_ode (α := α) (β := β) (t₀ := x₁) (Φ := Φ) (s := fun _ => Metric.closedBall (0 : ℂ) (1 / 2))
@@ -221,20 +231,11 @@ theorem top_real_spread (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R)
     simp only [hΦ, map_add, bfun_conj, c1, c2, c3]
   · intro x hx
     obtain ⟨a1, a2, a3⟩ := ZcR_ai_bound M L R hM hL hR hRL hRM _ (hmem x (by linarith [hx.2]))
-    generalize aOne M L (ZcR M L R ((x : ℂ) + ((L * π : ℝ) : ℂ) * Complex.I)) = A1 at *
-    generalize aTwo M L (ZcR M L R ((x : ℂ) + ((L * π : ℝ) : ℂ) * Complex.I)) = A2 at *
-    generalize aThree L (ZcR M L R ((x : ℂ) + ((L * π : ℝ) : ℂ) * Complex.I)) = A3 at *
     refine LipschitzOnWith.of_dist_le_mul (fun z hz z' hz' => ?_)
     have hz1 : ‖z‖ ≤ 1 / 2 := mem_closedBall_zero_iff.1 hz
     have hz2 : ‖z'‖ ≤ 1 / 2 := mem_closedBall_zero_iff.1 hz'
-    have hb := DSS.EchoFreeContract.bfun_lip (1 / 32) (by norm_num) le_rfl A1 A2 A3 z z' a1 a2 a3 hz1 hz2
     rw [dist_eq_norm, dist_eq_norm, hKc]
-    have e : Φ x z - Φ x z' = (z - z') + (DSS.EchoFreeContract.bfun A1 A2 A3 z - DSS.EchoFreeContract.bfun A1 A2 A3 z') := by
-      simp only [hΦ]; ring
-    rw [e]
-    calc _ ≤ ‖z - z'‖ + ‖DSS.EchoFreeContract.bfun A1 A2 A3 z - DSS.EchoFreeContract.bfun A1 A2 A3 z'‖ := norm_add_le _ _
-      _ ≤ ‖z - z'‖ + 15 / 2 * (1 / 32) * ‖z - z'‖ := by linarith
-      _ = 79 / 64 * ‖z - z'‖ := by ring
+    exact phi_lip _ _ _ z z' a1 a2 a3 hz1 hz2
   · intro x hx
     exact hode x (by linarith [hx.2])
   · intro x hx
@@ -260,14 +261,14 @@ theorem step3_closed (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (h
   intro ρ hρ0 hρ
   set X : ℝ := L * π + 4 * R with hX
   have hk : 0 < L / M := div_pos hL hM
-  have hΣ : ∀ w : ℂ, w.re ≤ -X → -(M * π) ≤ w.im → w.im ≤ L * π → w ∈ OcD R M L := fun w h1 h2 h3 =>
+  have hSig : ∀ w : ℂ, w.re ≤ -X → -(M * π) ≤ w.im → w.im ≤ L * π → w ∈ OcD R M L := fun w h1 h2 h3 =>
     ⟨h2, h3, Or.inr (Or.inl (by linarith))⟩
-  have hΣo : ∀ w : ℂ, w.re < -X → -(M * π) < w.im → w.im < L * π → w ∈ OiC R M L := fun w h1 h2 h3 =>
+  have hSigo : ∀ w : ℂ, w.re < -X → -(M * π) < w.im → w.im < L * π → w ∈ OiC R M L := fun w h1 h2 h3 =>
     ⟨h2, h3, Or.inr (Or.inl (by linarith))⟩
   obtain ⟨hc, hd, hb, hr⟩ := cone_transport M L X (1 / 2) hM hL E
-    (hEc.mono (fun w hw => hΣ w hw.1 hw.2.1 hw.2.2))
-    (hEd.mono (fun w hw => hΣo w hw.1 hw.2.1 hw.2.2))
-    (fun w h1 h2 h3 => hEb w (hΣ w h1 h2 h3)) (fun w h1 h2 => hEr w (hΣ w h1 (le_of_eq h2.symm) (by
+    (hEc.mono (fun w hw => hSig w hw.1 hw.2.1 hw.2.2))
+    (hEd.mono (fun w hw => hSigo w hw.1 hw.2.1 hw.2.2))
+    (fun w h1 h2 h3 => hEb w (hSig w h1 h2 h3)) (fun w h1 h2 => hEr w (hSig w h1 (le_of_eq h2.symm) (by
       rw [h2]; linarith)) h2) hρ0 hρ
   have hline : ∀ s : ℝ, -(L / M) - ρ < s → s < -(L / M) →
       omegaML M L (s : ℂ) = ((Fre M L s : ℝ) : ℂ) + ((L * π : ℝ) : ℂ) * Complex.I ∧ Fre M L s ≤ -(X + 1) := by
@@ -331,7 +332,7 @@ theorem step3_difference (L R : ℝ) (hR : 128 ≤ R) (hRL : R ≤ L) (E : ℂ �
     Or.inl ⟨by simpa using hRLπ, by simp⟩
   have h0 := he₁ ⟨_, hmem⟩ (by simp)
   have hext : extW (Wup R L) e₁ (((-(L * π + 4 * R) : ℝ) : ℂ) + ((L * π : ℝ) : ℂ) * Complex.I) =
-      e₁ ⟨_, hmem⟩ := by simp [extW, hmem]
+      e₁ ⟨_, hmem⟩ := extW_of_mem (Wup R L) e₁ _ hmem
   rw [hext, Complex.sub_im, h0, sub_zero]
 
 theorem Wlo_subset_OcD (R M L : ℝ) (hR : 0 < R) (hRM : R ≤ M * π) (hLπ : 2 * R ≤ L * π) :
@@ -349,24 +350,27 @@ theorem Wlo_interior_subset (R M L : ℝ) (hR : 0 < R) (hRM : R ≤ M * π) (hL 
   · exact Or.inl hy
   · push Not at hy
     obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hω)
-    have hp : ω + ((-(ε / 2) : ℝ) : ℂ) + ((ε / 2 : ℝ) : ℂ) * Complex.I ∈ Wlo R M := by
+    have hp : ω + ((-(ε / 4) : ℝ) : ℂ) + ((ε / 4 : ℝ) : ℂ) * Complex.I ∈ Wlo R M := by
       apply hball
       rw [Metric.mem_ball, dist_eq_norm]
-      have : ω + ((-(ε / 2) : ℝ) : ℂ) + ((ε / 2 : ℝ) : ℂ) * Complex.I - ω =
-          ((-(ε / 2) : ℝ) : ℂ) + ((ε / 2 : ℝ) : ℂ) * Complex.I := by ring
+      have : ω + ((-(ε / 4) : ℝ) : ℂ) + ((ε / 4 : ℝ) : ℂ) * Complex.I - ω =
+          ((-(ε / 4) : ℝ) : ℂ) + ((ε / 4 : ℝ) : ℂ) * Complex.I := by ring
       rw [this]
       refine lt_of_le_of_lt (Complex.norm_le_abs_re_add_abs_im _) ?_
       simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, Complex.ofReal_im, Complex.I_im,
-        mul_zero, zero_mul, sub_zero, add_zero, Complex.add_im, Complex.mul_im, mul_one, zero_add]
-      rw [abs_neg, abs_of_pos (by positivity : 0 < ε / 2)]
+        mul_zero, sub_zero, add_zero, Complex.add_im, Complex.mul_im, mul_one, zero_add]
+      rw [abs_neg, abs_of_pos (by positivity : 0 < ε / 4)]
       linarith
+    have him : (ω + ((-(ε / 4) : ℝ) : ℂ) + ((ε / 4 : ℝ) : ℂ) * Complex.I).im = ω.im + ε / 4 := by simp
+    have hre : (ω + ((-(ε / 4) : ℝ) : ℂ) + ((ε / 4 : ℝ) : ℂ) * Complex.I).re = ω.re - ε / 4 := by simp; ring
     rcases hp with hp | hp
-    · simp only [Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re, Complex.I_re,
-        Complex.I_im, mul_one, mul_zero, zero_add, add_zero] at hp
-      linarith [hp.2]
-    · simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, Complex.ofReal_im, Complex.I_im,
-        mul_zero, zero_mul, sub_zero, add_zero] at hp
-      exact Or.inr (Or.inr ⟨h2, by linarith [hp.2.2]⟩)
+    · exfalso
+      have := hp.2
+      rw [him] at this
+      linarith
+    · have := hp.2.2
+      rw [hre] at this
+      exact Or.inr (Or.inr ⟨h2, by linarith⟩)
 
 /-- On the part of Ω_c that horizontal rays reach, `f_c` is the solution of `step2_lower`. -/
 theorem cone_agrees_lower (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (hRL : R ≤ L) (hRM : R ≤ M)
@@ -387,7 +391,7 @@ theorem cone_agrees_lower (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ 
   have hO := Wlo_interior_subset R M L hR0 hRMπ hL hω
   have hZ : ZcR M L R ω = Zlo M L ω := by
     by_cases h : ω.re ≤ -R
-    · simp only [ZcR, if_pos h]
+    · simp only [ZcR, h, ↓reduceIte]
       have hm := Wlo_mem R M hR0 hRMπ (interior_subset hω)
       have hYlo : ω ∈ Ylo M := ⟨hm.2.1, hm.2.2, fun h0 => by rw [h0] at hm; simp at hm; linarith [hm.1]⟩
       exact (Zlo_eq_Zst M L hM hL hYlo (OiC_Yst R M L hR0 hO)).symm

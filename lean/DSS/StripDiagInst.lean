@@ -36,7 +36,7 @@ def OiC (R M L : ℝ) : Set ℂ :=
   {ω | -(M * π) < ω.im ∧ ω.im < L * π ∧ (ω.im < -R ∨ ω.re + ω.im < -2 * R ∨ (ω.im < 0 ∧ R < ω.re))}
 
 theorem OmD_conj (R M L : ℝ) (ω : ℂ) : ω ∈ OmD R (L * π) (M * π) ↔ conj ω ∈ OcD R M L := by
-  simp only [OmD, OcD, mem_setOf_eq, Complex.conj_re, Complex.conj_im]
+  simp only [OmD, OcD, mem_ofPred_eq, Complex.conj_re, Complex.conj_im]
   constructor
   · rintro ⟨h1, h2, h3⟩
     refine ⟨by linarith, by linarith, ?_⟩
@@ -52,7 +52,7 @@ theorem OmD_conj (R M L : ℝ) (ω : ℂ) : ω ∈ OmD R (L * π) (M * π) ↔ c
     · exact Or.inr (Or.inr ⟨by linarith [h.1], h.2⟩)
 
 theorem OiD_conj (R M L : ℝ) (ω : ℂ) : ω ∈ OiD R (L * π) (M * π) ↔ conj ω ∈ OiC R M L := by
-  simp only [OiD, OiC, mem_setOf_eq, Complex.conj_re, Complex.conj_im]
+  simp only [OiD, OiC, mem_ofPred_eq, Complex.conj_re, Complex.conj_im]
   constructor
   · rintro ⟨h1, h2, h3⟩
     refine ⟨by linarith, by linarith, ?_⟩
@@ -69,7 +69,7 @@ theorem OiD_conj (R M L : ℝ) (ω : ℂ) : ω ∈ OiD R (L * π) (M * π) ↔ c
 
 theorem OcD_isClosed (R M L : ℝ) : IsClosed (OcD R M L) := by
   unfold OcD
-  simp only [setOf_and, setOf_or]
+  simp only [ofPred_and, ofPred_or]
   refine (isClosed_le continuous_const Complex.continuous_im).inter
     ((isClosed_le Complex.continuous_im continuous_const).inter
       ((isClosed_le Complex.continuous_im continuous_const).union
@@ -106,7 +106,7 @@ theorem ZcR_continuousOn (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 0 < R) :
   have ht : IsClosed (OcD R M L ∩ {ω : ℂ | -R ≤ ω.re}) := hcl.inter (isClosed_le continuous_const Complex.continuous_re)
   have hU : OcD R M L = (OcD R M L ∩ {ω : ℂ | ω.re ≤ -R}) ∪ (OcD R M L ∩ {ω : ℂ | -R ≤ ω.re}) := by
     ext ω
-    simp only [mem_union, mem_inter_iff, mem_setOf_eq]
+    simp only [mem_union, mem_inter_iff, mem_ofPred_eq]
     constructor
     · intro h; rcases le_total ω.re (-R) with h' | h'
       · exact Or.inl ⟨h, h'⟩
@@ -120,7 +120,7 @@ theorem ZcR_continuousOn (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 0 < R) :
   · refine ((Zlo_package M L hM hL).1.mono (fun ω hω => OcD_re_ge R M L hR hω.1 hω.2)).congr (fun ω hω => ?_)
     by_cases h : ω.re ≤ -R
     · have hre : ω.re = -R := le_antisymm h hω.2
-      simp only [ZcR, if_pos h]
+      simp only [ZcR, h, ↓reduceIte]
       exact (Zlo_eq_Zst M L hM hL (OcD_re_ge R M L hR hω.1 hω.2) (OcD_re_le R M L hR hω.1 h)).symm
     · simp [ZcR, h]
 
@@ -134,9 +134,9 @@ theorem Zst_ne_one (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} (hω : ω �
 theorem ZcR_ne_one (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 0 < R) {ω : ℂ} (hω : ω ∈ OcD R M L) :
     ZcR M L R ω - 1 ≠ 0 := by
   by_cases h : ω.re ≤ -R
-  · simp only [ZcR, if_pos h]
+  · simp only [ZcR, h, ↓reduceIte]
     exact Zst_ne_one M L hM hL (OcD_re_le R M L hR hω h)
-  · simp only [ZcR, if_neg h]
+  · simp only [ZcR, h, ↓reduceIte]
     exact Zlo_ne_one M L hM hL (OcD_re_ge R M L hR hω (not_le.1 h).le)
 
 theorem approach_re (w : ℂ) (σ C : ℝ) (k : ℕ) : (approach w σ C k).re = w.re := by
@@ -262,13 +262,13 @@ theorem ZcR_ai_bound (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (h
   have hLπ : 2 * R ≤ L * π := by nlinarith
   intro ω hω
   by_cases h : ω.re ≤ -R
-  · simp only [ZcR, if_pos h]
+  · simp only [ZcR, h, ↓reduceIte]
     have hS := st_ai_bound_cone M L R hM hL hR hRL hRM ω hω h
     have hmin : (128 : ℝ) ≤ min (-ω.re) ((M + L) * π / 2) := le_min (by linarith) (by nlinarith)
     have h4 : 4 / min (-ω.re) ((M + L) * π / 2) ≤ 1 / 32 := by
       rw [div_le_div_iff₀ (by linarith) (by norm_num)]; linarith
     exact ⟨hS.1.trans h4, hS.2.1.trans h4, hS.2.2.trans h4⟩
-  · simp only [ZcR, if_neg h]
+  · simp only [ZcR, h, ↓reduceIte]
     have hWlo : ω ∈ Wlo R M := by
       obtain ⟨h1, h2, h3⟩ := hω
       push Not at h
@@ -282,7 +282,7 @@ theorem ZcR_ai_bound (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (h
 
 theorem OiC_isOpen (R M L : ℝ) : IsOpen (OiC R M L) := by
   unfold OiC
-  simp only [setOf_and, setOf_or]
+  simp only [ofPred_and, ofPred_or]
   refine (isOpen_lt continuous_const Complex.continuous_im).inter
     ((isOpen_lt Complex.continuous_im continuous_const).inter
       ((isOpen_lt Complex.continuous_im continuous_const).union
@@ -333,7 +333,7 @@ theorem ZcR_eq_Zst (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 0 < R) {ω : �
     ZcR M L R ω = Zst M L ω := by
   by_cases h : ω.re ≤ -R
   · simp [ZcR, h]
-  · simp only [ZcR, if_neg h]
+  · simp only [ZcR, h, ↓reduceIte]
     exact Zlo_eq_Zst M L hM hL (OcD_re_ge R M L hR (OiC_subset R M L hω) (not_le.1 h).le)
       (OiC_Yst R M L hR hω)
 
@@ -372,10 +372,10 @@ theorem aC_real (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 0 < R) {ω : ℂ} 
   have hci : (conj ω).im = -(M * π) := by simp [him]
   have hreal : (ZcR M L R (conj ω)).im = 0 := by
     by_cases h : (conj ω).re ≤ -R
-    · simp only [ZcR, if_pos h]
+    · simp only [ZcR, h, ↓reduceIte]
       obtain ⟨x, -, -, hx⟩ := (boundary_values M L hM hL).2.1 (conj ω) (OcD_re_le R M L hR hc h) hci
       rw [hx]; simp
-    · simp only [ZcR, if_neg h]
+    · simp only [ZcR, h, ↓reduceIte]
       have hY := OcD_re_ge R M L hR hc (not_le.1 h).le
       refine ((Zlo_package M L hM hL).2.1 _ hY).2.2.2.1 ?_
       intro hS
