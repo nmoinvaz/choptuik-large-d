@@ -2,16 +2,18 @@
 """rt_low.py: a solution followed down in D with the shooting solver of RT's equations, the constraint joined to the weak directions (#1326).
 
     rt_low.py seed OUT SOL D=STATE... --exe=PATH [--M=48] [--nodes=...] [--noise=1e-12,1e-16]      the first states, from rt_shoot_map.py's files
-    rt_low.py walk OUT SOL D... --exe=PATH [--M=48] [--top=3e-7] [--threads=4] [--order=6] [--nodes=...] [--noise=...] [--min=0.02]
+    rt_low.py walk OUT SOL D... --exe=PATH [--M=48] [--top=3e-7] [--threads=4] [--order=6] [--nodes=...] [--noise=...] [--min=0.02] [--by=1/D|eps]
     rt_low.py fine OUT SOL D... --exe=PATH                          the walk's points again on the next number of points
+    rt_low.py coarse OUT SOL D... --exe=PATH                        the same on the number of points below the walk's
     rt_low.py nodes OUT SOL D... --exe=PATH [--nodes=...]           the walk's points again on other nodes: the second setting
     rt_low.py table OUT... [--write=CSV] [--series=CSV] [--mutate=jump|step|series|nodes]      the points that count; exit 1 if a check fails
 
 seed: a mapped state is solved at its D.  Its weakest directions keep the source's values, so Delta there is not independent of the source.
 
-walk: OUT/M<M>/ holds the solved states <D>.rts, at least three to begin with.  Each D starts from the polynomial in 1/D through the --order nearest states.
-`rtshoot newton --noise` solves it; a point is refused when the solve fails or Delta misses the prediction by more than 1e-3 of itself, and the step in 1/D is then
-halved, down to --min in D.  When the top quarter of the harmonics is above --top, the walk goes on at the next number of points.  fine and nodes wait for a
+walk: OUT/M<M>/ holds the solved states <D>.rts, at least three to begin with.  Each D starts from the polynomial in 1/D through the --order nearest states,
+below D 3.5 in eps = sqrt(D - 3) with eps omega_1 in place of omega_1 (--by sets one of them everywhere).
+`rtshoot newton --noise` solves it; a point is refused when the solve fails or Delta misses the prediction by more than 1e-3 of itself, and the step is then
+halved, down to --min in D.  When the top quarter of the harmonics is above --top, the walk goes on at the next number of points.  fine, coarse and nodes wait for a
 point the walk has not reached yet, up to --wait (3600) seconds.  One line of OUT/walk.jsonl a solve.
 
 A point counts in the table when (1) the solves on two numbers of points differ by less than 1e-6 in Delta, (2) a solve on other nodes does too, or the
@@ -20,6 +22,7 @@ series value in --series at the same D agrees to 1e-6, (3) the cubic in 1/D thro
 """
 import csv
 import json
+import math
 import os
 import re
 import subprocess
@@ -93,25 +96,28 @@ def walk(kw, out, sol, Ds):
     todo = list(Ds)
     while todo:
         D = todo.pop(0)
-        x = 1 / float(D)
+        by = kw.get("by") or ("eps" if float(D) < 3.5 else "1/D")
+        var = (lambda d: math.sqrt(d - 3)) if by == "eps" else (lambda d: 1 / d)
+        x = var(float(D))
         known = states(out, M)
         if any(d == float(D) for d, _ in known): continue
-        near = sorted(known, key=lambda s: abs(1 / s[0] - x))[:order]
+        near = sorted(known, key=lambda s: abs(var(s[0]) - x))[:order]
         if len(near) < 3: raise SystemExit(f"{len(near)} states at M {M}: too few to start from")
         pre = f"{out}/M{M}/pre_{D}.rts"
-        code, text, _ = run([kw["exe"], "predict", pre, *[p for _, p in sorted(near)], f"--to={D}", "--by=1/D"], pre[:-4] + ".log", kw["threads"])
+        code, text, _ = run([kw["exe"], "predict", pre, *[p for _, p in sorted(near)], f"--to={D}", f"--by={by}"], pre[:-4] + ".log", kw["threads"])
         if code: raise SystemExit(f"predict to D {D} fails: {text[-300:]}")
-        rec = dict(solution=sol, D=D, nodes=nodes, order=len(near), **newton(kw, pre, f"{out}/M{M}/{D}.rts", M))
+        rec = dict(solution=sol, D=D, nodes=nodes, order=len(near), by=by, **newton(kw, pre, f"{out}/M{M}/{D}.rts", M))
         miss = float(rec["Delta"]) - float(rec["start"]) if "Delta" in rec else None
         good = miss is not None and abs(miss) < 1e-3 * float(rec["Delta"])
         note(out, dict(rec, miss=miss, taken=good))
         if not good:
             if miss is not None: os.replace(f"{out}/M{M}/{D}.rts", f"{out}/M{M}/refused_{D}.rts")
             back = min((d for d, _ in known), key=lambda d: abs(d - float(D)))
-            mid = 2 / (1 / back + x)
+            half = (var(back) + x) / 2
+            mid = 3 + half ** 2 if by == "eps" else 1 / half
             print(f"solution {sol} D {D} M {M}: refused, {'no solve' if miss is None else f'{miss:.1e} from the prediction'}, {rec['seconds']:.0f} s", flush=True)
             if abs(mid - back) < least: print(f"stopped above D {D}", flush=True); return 1
-            todo = [f"{mid:.5g}", D] + todo
+            todo = [f"{mid:.7g}", D] + todo
             continue
         line = f"solution {sol} D {D}: Delta {rec['Delta'][:16]}  M {M}  miss {miss:+.1e}  rows {rec['rows']:.0e}  constraint {rec['constraint']:.0e}  top {rec['top']:.0e}  {rec['seconds']:.0f} s"
         if rec["top"] > limit and M < SIZES[-1]:
@@ -127,8 +133,8 @@ def walk(kw, out, sol, Ds):
 
 
 def again(kw, out, sol, Ds, kind):
-    """the walk's points on the next number of points (fine) or on other nodes (nodes)"""
-    nodes = kw.get("nodes", NODES if kind == "fine" else "0.05,0.14,0.24,0.34,0.44,0.54,0.64,0.74,0.84,0.92")
+    """the walk's points on the next number of points (fine), on the one below (coarse) or on other nodes (nodes)"""
+    nodes = kw.get("nodes", NODES if kind != "nodes" else "0.05,0.14,0.24,0.34,0.44,0.54,0.64,0.74,0.84,0.92")
     bad = 0
     for D in Ds:
         for _ in range(int(kw.get("wait", 3600)) // 10):
@@ -139,7 +145,7 @@ def again(kw, out, sol, Ds, kind):
             print(f"solution {sol} D {D}: the walk has not solved it", flush=True)
             return 1
         r = own[0]
-        M = r["M"] if kind == "nodes" else SIZES[SIZES.index(r["M"]) + 1]
+        M = SIZES[SIZES.index(r["M"]) + dict(fine=1, coarse=-1, nodes=0)[kind]]
         d = f"{out}/{kind}{M}"
         os.makedirs(d, exist_ok=True)
         regrid(kw, f"{out}/M{r['M']}/{D}.rts", f"{d}/start_{D}.rts", M, nodes)
@@ -201,7 +207,7 @@ def table(outs, write, series, mutate):
 if __name__ == "__main__":
     args = [v for v in sys.argv[1:] if not v.startswith("--")]
     kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
-    if len(args) < 2 or args[0] not in ("seed", "walk", "fine", "nodes", "table"): sys.exit(__doc__)
+    if len(args) < 2 or args[0] not in ("seed", "walk", "fine", "coarse", "nodes", "table"): sys.exit(__doc__)
     if args[0] == "table": sys.exit(table(args[1:], kw.get("write"), kw.get("series"), kw.get("mutate")))
     out = os.path.abspath(args[1])
     kw.update(out=out, exe=os.path.abspath(os.path.expanduser(kw["exe"])), threads=int(kw.get("threads", 4)))
