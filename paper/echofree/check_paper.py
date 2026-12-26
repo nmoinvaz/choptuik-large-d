@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check_paper.py [--mutate=table|modes|bound|quote|real]: the numbers printed in main.tex against the files of solver/newmath. Exit 1 on a miss; each mutation must fail.
+"""check_paper.py [--mutate=table|modes|bound|quote|real|lean]: the numbers printed in main.tex against the files of solver/newmath. Exit 1 on a miss; each mutation must fail.
 Not checked here: the balls themselves (no_echo_whole_D.py, no_echo_tip.py, no_echo_large_D.py) and the bibliography."""
 import csv
 import math
@@ -52,4 +52,6 @@ V = read("no_echo_every_real_D.csv"); gap = min(float(v["gap"]) for v in V) - (1
 say(len(V) == len(U) == 64 and all(v["ok"] == "True" for v in V) and gap >= 0.508 and min(float(u["gap"]) for u in U) > 0.508 and m[0][0] == 0 and m[-1][1] == 0.5 and all(p[1] == q[0] for p, q in zip(m, m[1:])) and "at least $0.508$" in tex, f"every real n >= 4: {len(V)} joined pieces of m, gap at least {gap:.4f}")
 say(0.9 / 20 == 0.045 and 0.12 * (0.774 - 0.351) - 0.045 > 0 and (1 - 2 * 0.12 ** 2) / 1.12 ** 2 > 0.774 and 2 * 0.045 + 1 / (4 * 0.98 ** 2) < 0.351, "the barrier at 0.12")
 q = ["expect to find analytic solutions for isolated values", "do not have an analytic understanding of this spacing"]; q = [q[0] + "x", q[1]] if mut == "quote" else q; say(all(v in tex for v in q), "the two quotations are as recorded")
+L = [tuple(v.replace("\\_", "_") for v in g) for g in re.findall(r"\\texttt\{([\w\\]+)\} in \\texttt\{(lean/DSS/\w+\.lean)\}", tex)]; L = [(v + "x", f) for v, f in L] if mut == "lean" else L
+say(len(L) == 1 and all(re.search(rf"^theorem {v}\b", (HERE.parents[1] / f).read_text(encoding="utf-8"), re.M) for v, f in L), f"the Lean theorems named are in their files: {L}")
 print("PASS" if not bad else "FAIL"); sys.exit(bad > 0)

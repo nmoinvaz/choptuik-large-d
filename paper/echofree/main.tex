@@ -360,6 +360,10 @@ The checks below were made by agents too, and no expert outside the project has 
  \repo{no_echo_large_D.py}, \repo{no_echo_tip.py}).
 \item \emph{Theorems~\ref{thm:large} and~\ref{thm:real}(a).} An agent that had not seen the work computed the members by its
  own method and read every step of the proofs (\repo{no_echo_large_D_review.py}).
+\item \emph{Formal proof.} Theorem~\ref{thm:real}(a) is proved in Lean~4 with Mathlib, without \texttt{sorry} and with only the
+ standard axioms (\texttt{theorem1\_in\_x} in \texttt{lean/DSS/EchoFreeLiftThm.lean} of Ref.~\cite{repo}). There the solution
+ is infinitely differentiable at the light cone, in place of analytic. Lean starts from the equations for the functions
+ of $x$. That these equations are \eqref{eq:einstein} is not part of the formal proof.
 \item \emph{Theorem~\ref{thm:whole} for $D\ge7$ and Theorem~\ref{thm:real}(b).} Two more agents, one for each, read the proofs.
  A third wrote a second program for Proposition~\ref{prop:real}. It found two steps that the first program had left
  unproved. Both were repaired, and both programs pass all 64 pieces.
