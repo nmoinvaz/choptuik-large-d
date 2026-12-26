@@ -20,11 +20,12 @@ numpy, no Lean.
             Riemann), its derivative in y solves d = Phi_E d + Phi_y (`holo_E`, `hasFDerivAt_EfT`, `holo_colT`)
   high      the columns at high powers: a toy algebra, the real F' by central differences, the bound of `high_column_nums` within 10%;
             dE k has no power below that of k (`dE_van`, `Van.Phi_subY`)
+  lip       the Lipschitz constant of the complex Phi~ on a ball from the norms of the fields (`lip_PhiT`), sampled, on a toy algebra
   tau       a column bound at the nodes plus tau and the shift is a bound on the box (`column_bound_box_real`)
 
     python3 review/check_leanbox.py                exit 0
     python3 review/check_leanbox.py --mutate=NAME  exit 1, for each NAME in
-                                                   cover markov center foci cauchy shift allowance hop fixed high tau
+                                                   cover markov center foci cauchy shift allowance hop fixed high lip tau
 """
 import cmath
 import math
@@ -392,6 +393,72 @@ def _high():
 _a, _b, _low = _high()
 check("high: |(1 - X F') k| <= (1/(2m+1) + e)(c^2/rho + d0 (c W + rho G)/(2(m+2))) |k|, k at power m+1 (ratio %.3f)" % (_a / _b), _a <= _b)
 check("high: dE k has no power below that of k (order %d)" % _low, _low >= 4)
+
+# ------------------------------------------------------------------------------------------------ lip
+# the Lipschitz constant of Phi~ (complex e, H frozen above N0) on a ball of the field, from the norms of the fields there
+# (`lip_PhiT`): gH ((1 + a1 rho Eb) 1/2 ae rho K nu Zb Wb + a1 rho (Pb + 2 Eb)), checked on sampled pairs of a toy algebra
+
+def _lip():
+    random.seed(5)
+    rho, N, M, om, e, N0 = 0.1, 9, 7, 1.7, 0.05 + 0.02j, 3
+    e1 = e / (1 - e)
+    def add(a,b,s=1):
+        r=dict(a)
+        for k,v in b.items(): r[k]=r.get(k,0)+s*v
+        return r
+    def smul(c,a): return {k:c*v for k,v in a.items()}
+    def mul(a,b):
+        r={}
+        for (j,m),x in a.items():
+            for (j2,m2),y in b.items():
+                if j+j2<=N and abs(m+m2)<=M: r[(j+j2,m+m2)]=r.get((j+j2,m+m2),0)+x*y
+        return r
+    integ=lambda a:{(j+1,m):v/(j+1) for (j,m),v in a.items() if j+1<=N}
+    B=lambda a:{(j-1,m):v*2*j/(2*j+1j*m*om) for (j,m),v in a.items() if j>=1}
+    H=lambda a:{(j,m):v/(1+e1*(2*min(j,N0)+2)) for (j,m),v in a.items()}
+    U={(1,0):1.0}
+    def expo(a):
+        r,t={(0,0):1.0},{(0,0):1.0}
+        for n in range(1,12):
+            t=smul(1/n,mul(t,a)); r=add(r,t)
+        return r
+    def fields(Y,E):
+        c=expo(smul(0.5,integ(E))); W=mul(c,Y); Z=B(W); return c,W,Z
+    def P(Y,E):
+        c,W,Z=fields(Y,E); return smul(0.5,add(mul(Y,Y),smul(e,mul(U,mul(Z,Z)))))
+    def Phi(Y,E):
+        p=P(Y,E); return H(add(p,smul(e1,mul(U,mul(E,add(p,E,-1))))))
+    nrm=lambda a:sum(abs(v)*rho**j for (j,m),v in a.items())
+    Y={(0,1):0.5,(0,-1):-0.5,(1,1):0.3j,(1,-1):0.3j,(0,3):0.1,(0,-3):-0.1}
+    E1={}
+    for _ in range(100): E1=Phi(Y,E1)
+    eps=0.05
+    def rnd():
+        d={}
+        for j in range(N+1):
+            for m in range(-M,M+1):
+                d[(j,m)]=complex(random.gauss(0,1),random.gauss(0,1))
+        s=nrm(d); return smul(eps*random.random()/s,d)
+    samples=[add(E1,rnd()) for _ in range(25)]
+    Wb=max(nrm(fields(Y,E)[1]) for E in samples+[E1]); Zb=max(nrm(fields(Y,E)[2]) for E in samples+[E1])
+    Pb=max(nrm(P(Y,E)) for E in samples+[E1]); Eb=max(nrm(E) for E in samples+[E1])
+    gH=1.0; ae=abs(e); a1=abs(e1); K=1.0  # omega real: K = 1
+    # H~ norm: max multiplier
+    gH=max(abs(1/(1+e1*(2*min(j,N0)+2))) for j in range(N+1))
+    nu=math.exp(rho*eps)
+    qbT=gH*((1+a1*rho*Eb)*(0.5*ae*rho*K*nu*Zb*Wb)+a1*rho*(Pb+2*Eb))
+    worst=0
+    for _ in range(150):
+        a=random.choice(samples); b=random.choice(samples)
+        d=nrm(add(a,b,-1))
+        if d>0: worst=max(worst,nrm(add(Phi(Y,a),Phi(Y,b),-1))/d)
+
+    return worst, qbT
+
+
+_w, _q = _lip()
+_q = _q * (1 if MUT != "lip" else 0.1)
+check("lip: sampled Lipschitz ratio %.2e <= qbT %.2e" % (_w, _q), _w <= _q)
 
 if fails:
     print("FAILED:", ", ".join(fails))
