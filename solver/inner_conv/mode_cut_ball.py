@@ -482,7 +482,7 @@ def cmd_profile(path):
     say(f"float64 majorants {time.time() - t0:.0f} s; slack norm {np.linalg.norm(slk, 2) / om_lo:.2e}, omega part {np.linalg.norm(slo_all, 2) / om_lo:.2e}"); ctx.prec = int(KW.get("pprec", 96)); Fb = Fields(path, mt.JM + 3); Hd = Head(Fb, mt.JM, mt.NUC); say(f"ball exact block: n {Hd.n}, {len(Hd.ent)} entries, {len(Hd.nus)} harmonics ({time.time() - t0:.0f} s)")
     Ym = mt.sequences(F, MF, JF, rho, 0.0, n)[1]; worst = 0.0
     for kk, fb in (("Y", Fb.Y), ("c", Fb.c), ("W", Fb.W), ("Z", Fb.Z), ("G", Fb.G)):                    # mode_tail.sequences assumes the float64 fields are within 1e-10 of the cancellation-free majorant of the true ones
-        for j in range(min(JF - 2, len(fb) - 1) + 1):
+        for j in range(min(JF - 2, Fb.JF - 2) + 1):
             cf = fb[j].coeffs(); cf = cf + [acb(0)] * (2 * MF + 1 - len(cf)); a = np.array([complex(float(x.real.mid()), float(x.imag.mid())) for x in cf]); worst = max(worst, float(np.abs(a - F[kk][j]).max() / max(Ym[kk][j], 1e-300)))
     say(f"float64 fields against the ball fields: largest |difference| / (cancellation-free majorant) {worst:.2e} (mode_tail assumes 1e-10)")
     if not worst < 1e-10: say("FAIL: the float64 fields are not within the rounding that mode_tail.sequences assumes"); return 1
@@ -796,12 +796,18 @@ def cmd_planted(_=None):
         assert len(mu) == nth, "the profile's cells do not cover [0, pi]"; return mu, muJ
     mu0, mu0J = prof(0.0, 0.0, L, [J]); mu1, _ = prof(0.0, af, J + 1, []); up8 = 1 + 1e-8; nh = J + 1
     pj = dict(mu1=mu1, af=af, I0J=float(mu0J[J].sum() * h) * up8 + 1e-12, I0=float(mu0.sum() * h) * up8 + 1e-12, slk=0.0, nd={0: 0.0}, sl=np.zeros((2 * nh, 2 * nh)), bd={0: np.zeros((2 * nh, 2 * nh))}, tail_ok=True, slo=np.zeros((2 * nh, 2 * nh)))
+    eps_om = float(KW.get("domega", 0))
+    if eps_om:
+        ixh = np.concatenate([np.arange(J + 1), L + np.arange(J + 1)]); Bm = (np.abs(C).sum(0) + np.diag(D))[np.ix_(ixh, ixh)]; pj["slo"] = Bm * (eps_om / (om * (1 + eps_om))) * (1 + 1e-9); pj["slk"] = float(np.linalg.norm(pj["slo"], 2))
     say(f"planted L={L} J={J} beta={beta}: profile done, I0 {pj['I0']:.3f}, I0J {pj['I0J']:.3f} ({time.time() - t0:.0f} s)"); b = fup(arb(abs(C[4, L + J, J + 1])) / arb(om)); r = arb(rf)
     row, vs, R = solve_head(Hh, pj, 0, J, K, m, d, procs, b, r, None, t0, KW.get("label", "planted"))
     Mf = mc.exact_monodromy(mc.A_of(C, D, om), n); whole = int((np.abs(np.linalg.eigvals(Mf)) > rf).sum()); claim = bool(row["closes"]); consistent = (not claim) or whole == R.sd; ok = consistent
     ix = np.concatenate([np.arange(J + 1), L + np.arange(J + 1)]); Mj = mid_np(load_mat(os.path.join(d, "M.txt"))); E = Mf.copy(); E[np.ix_(ix, ix)] -= Mj; Ehh = E[np.ix_(ix, ix)]; M0 = np.zeros((n, n), complex); M0[np.ix_(ix, ix)] = Mj
     zs = rf * np.exp(2j * np.pi * (np.arange(48) + 0.5) / 48); sup_hh = max(np.linalg.norm(np.linalg.solve(z * np.eye(2 * (J + 1)) - Mj, Ehh), 2) for z in zs); sup_all = max(np.linalg.norm(np.linalg.solve(z * np.eye(n) - M0, E), 2) for z in zs)
     ok &= (row["a1"] + row["anum"]) >= sup_hh * 0.999 and (row["lhs"] >= sup_all * 0.999 or row["lhs"] == float("inf")); say(f"true sup|R E_hh| {sup_hh:.3e} <= bound a1 + a_num {row['a1'] + row['anum']:.3e}; true sup|(z - M0)^-1 E| {sup_all:.3e} <= left side {row['lhs']:.3e}")
+    if eps_om:
+        Mf2 = mc.exact_monodromy(mc.A_of(C, D, om * (1 + eps_om)), n); dO = (Mf2 - Mf)[np.ix_(ix, ix)]; sup_om = max(np.linalg.norm(np.linalg.solve(z * np.eye(2 * (J + 1)) - Mj, dO), 2) for z in zs); good = row["aom"] >= sup_om * 0.999; ok &= good
+        say(f"omega changed by {eps_om:g} relative: true sup|R (M'_hh - M_hh)| {sup_om:.3e} <= a_om {row['aom']:.3e}: {'ok' if good else 'BELOW'}")
     say(f"head outside {R.sd}, whole system outside {whole} (float64, DOP853): claim {'count equal' if claim else 'refused'}; {'consistent' if consistent else 'INCONSISTENT'}"); say(("PASS" if ok else "FAIL") + " planted" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
 
 
@@ -823,6 +829,79 @@ def cmd_controls(path):
     for tag, args, want in cases:
         rc, last = run(args); good = rc == want; ok &= good; say(f"  {tag:60s} exit {rc} (want {want})  {'ok' if good else 'FAIL'}   {last[:90]}")
     say(("PASS" if ok else "FAIL") + " controls"); return 0 if ok else 1
+
+
+def centre_Y_sums(path, sig, JF=130):
+    """per power j the sum over mu of |Y_(j,mu)| e^(sig |mu|) of the stored centre, as arb upper bounds (Y exact: hi + lo of the stored double-double; the scaled coefficients of the certificate)"""
+    d = json.load(open(path)); out = [arb(0)] * (JF + 1); es = {}
+    for r in d["Y"]:
+        j, mu = r[0], r[1]
+        if j > JF: continue
+        z = acb(fmpq(0), fmpq(0)) if False else acb(arb(r[2]) + arb(r[3]), arb(r[4]) + arb(r[5])); e = es.get(abs(mu)) or es.setdefault(abs(mu), (arb(sig) * abs(mu)).exp()); out[j] = out[j] + abs(z) * e
+    return [arb(x.upper()) for x in out]
+
+
+def majorant_values(Yj, rho, x):
+    """the generating functions at x of the nonnegative majorants of Y, c, W, Z, G (mode_tail.series_maj): Y(x) = sum Y_j x^j, c(x) = exp(rho/4 int_0^x Y(t)^2 dt), W = c Y, Z = (W - W_0) / (rho x), G = c Z.  Every coefficient of the majorant sequence at power j is at most value x^-j"""
+    n = len(Yj); P = [arb(0)] * (2 * n - 1)
+    for a in range(n):
+        for b in range(n): P[a + b] += Yj[a] * Yj[b]
+    xx = arb(x); I = arb(0); xp = xx
+    for k in range(2 * n - 1): I += P[k] * xp / (k + 1); xp = xp * xx
+    Y = sum((Yj[j] * xx ** j for j in range(n)), arb(0)); c = (rho / 4 * I).exp(); W = c * Y; Z = (W - Yj[0]) / (rho * xx); G = c * Z
+    return dict(Y=Y, c=c, W=W, Z=Z, G=G)
+
+
+def cmd_envelope(path):
+    """H3 for the centre, proved (proof/A_all_modes_cut.md section 12): the centre's Y is a polynomial in u (powers <= 130), so the majorant series of Y, c, W, Z, G are entire and their coefficients obey Cauchy's estimate m_j <= M(x) x^-j for every
+    x > 0, with M(x) the majorant's value at x (closed forms, in balls).  The float64 pipeline assumes beyond the stored powers (j > JF - 2) the sums a[lim] Q^(j - lim) times --tailmult; this command checks, for every sequence, every
+    sigma of --sigmas (and 0) and every power j in (lim, JE], that the assumed value is at or above min over a grid of x of M(x) x^-j; prints the largest ratio bound / assumed (exit 0 when it is at most 1) and the sum beyond JE.
+    --mutate=cauchy5 multiplies the bound by 1e5 (the check must fail)"""
+    sys.argv = ["mode_cut.py"] + [f"--{k}={v}" for k, v in KW.items() if k in ("q", "kappa", "JM", "nth", "NUc", "JE", "sigmas", "tailmult", "abs")]; sys.path.insert(0, HERE); import mode_cut as mc
+    ms, mt = mc.import_modules(); rho, om, F, MF, JF = mt.load(path); n = mt.JE + 1; lim = JF - 2; mult = float(KW.get("tailmult", 1)); ctx.prec = 200; rb = arb(fmpq(1, 36)); sigmas = [0.0] + list(mt.SIGMAS)
+    assert abs(float(rho) - 1 / 36) < 1e-15; xs = [1.02 + 0.02 * i for i in range(30)]; worst = 0.0; where = None; rows = []; tail_sum = 0.0; t0 = time.time()
+    orig = mt.sequences
+    for sg in sigmas:
+        Yj = centre_Y_sums(path, sg, JF); vals = {x: majorant_values(Yj, rb, x) for x in xs}; tot, Ym, out = orig(F, MF, JF, rho, sg, n)[0:3]
+        for k in "YcWZG":
+            E = out[k] * (mult if k else 1)                              # sequences() has the tail at a[lim] Q^i; the --tailmult factor is applied here, not by the patch
+            for j in range(lim + 1, n):
+                best = min(float((vals[x][k] / arb(x) ** j).upper()) for x in xs) * (1e5 if MUT == "cauchy5" else 1.0)
+                if k == "Y" and j <= JF: best = min(best, float(Yj[j].upper()))
+                r = best / E[j]
+                if r > worst: worst = r; where = (sg, k, j, best, float(E[j]))
+            tail_sum = max(tail_sum, sum(min(float((vals[x][k] / arb(x) ** j).upper()) for x in xs) for j in (n, n + 100, n + 1000)))
+        say(f"  sigma {sg}: done ({time.time() - t0:.0f} s), worst ratio so far {worst:.3e}")
+    ok = worst <= 1.0; say(f"H3 envelope: largest (Cauchy bound / assumed value) over sigma, sequence and power in ({lim}, {n - 1}]: {worst:.3e} at sigma {where[0]}, {where[1]}, power {where[2]} (bound {where[3]:.3e}, assumed {where[4]:.3e}); values at powers {n}, {n + 100}, {n + 1000} at most {tail_sum:.2e}")
+    if "csv" in KW: csv_row(KW["csv"], dict(label=KW.get("label", ""), tailmult=mult, q=mt.Q, worst_ratio=worst, sigma=where[0], seq=where[1], power=where[2], bound=where[3], assumed=where[4], beyond_JE=tail_sum))
+    say(("PASS" if ok else "FAIL") + " envelope" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
+def cmd_slackcheck(path):
+    """F1's control: the data-slack matrix of mode_cut.slack_matrices (entries_delta, nonnegative terms) against the exact change of the entry majorants in balls, entry by entry: the matrix must be at or above the exact one
+    (1e-9 relative).  The float64 difference max(e1 - e0, 0) of the first version is computed too and is below the exact matrix in many entries (the slack 1.4e-20 is lost where the stored sum is above 1e-4).
+    --mutate=oldslack takes the first version as the matrix: the check must fail.  Heads: --JM layers (default 40: the balls take O(JM^3) operations)"""
+    sys.argv = ["mode_cut.py"] + [f"--{k}={v}" for k, v in KW.items() if k in ("q", "kappa", "JM", "nth", "NUc", "JE", "sigmas", "abs", "tailmult", "h2")]; sys.path.insert(0, HERE); import mode_cut as mc; import review_mode_ball as rbl
+    ms, mt = mc.import_modules(); rho, om, F, MF, JF = mt.load(path); om_lo = om * (1 - 1e-12) - mt.EPS; mc.patch_hypotheses(mt, np.abs(F["Y"]).sum(1), om_lo); n = mt.JE + 1; nb = mt.JM + 1; ctx.prec = 200; t0 = time.time()
+    tot, Ym, sto = mt.sequences(F, MF, JF, rho, 0.0, n)[0:3]; dl = mt.slack_series(sto["Y"], dict(c=sto["c"], Z=sto["Z"]), rho); r_ = arb(fmpq(1, 36))
+    S0 = {k: [arb(float(v)) for v in sto[k][:nb + 2]] for k in "YcWG"}; S1 = {k: [arb(float(sto[k][i])) + arb(float(dl[k][i])) for i in range(nb + 2)] for k in "YcWG"}
+    b0 = rbl.entries_exact(S0, r_, mt.JM); b1 = rbl.entries_exact(S1, r_, mt.JM); ex = mt.block_matrix(*[np.array([[float((x - y).upper()) * mt.INF for x, y in zip(a, b)] for a, b in zip(p_, q_)]) for p_, q_ in zip(b1, b0)], nb)
+    new = mc.slack_matrices(mt, sto, rho, nb, ""); old = mc.slack_matrices(mt, sto, rho, nb, "oldslack"); used = old if MUT == "oldslack" else new; bad = lambda M: int((M < ex * (1 - 1e-9) - 1e-50).sum()); npos = int((ex > 0).sum())
+    say(f"JM {mt.JM}: exact slack matrix 2-norm {np.linalg.norm(ex, 2):.3e}; entries_delta {np.linalg.norm(new, 2):.3e} (entries below exact: {bad(new)}); float64 difference of the first version {np.linalg.norm(old, 2):.3e} (entries below exact: {bad(old)} of {npos} positive)  ({time.time() - t0:.0f} s)")
+    ok = bad(used) == 0 and np.linalg.norm(ex, 2) > 1e-30; say(("PASS" if ok else "FAIL") + " slackcheck" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
+def cmd_provcontrols(path):
+    """F3's control: `run --verify=1` (the check of the cache and the step directory against the centre, nothing else) on the centre, on the centre with omega changed by 1e-6 relative (a second file in --work), with that centre and
+    --mutate=nocheck, and on a cache without the centre id (--oldcache).  --cache is a cache of `profile` for this centre (any J: only its id is read).  Expected exits 0, 1, 0, 1.  Exit 0 when all four behave"""
+    import subprocess; from decimal import Decimal, getcontext; getcontext().prec = 60; w = KW["work"]; os.makedirs(w, exist_ok=True); me = os.path.abspath(__file__); d = json.load(open(path)); p2 = os.path.join(w, "centre_omega_1e-6.json")
+    d["omega"] = str(Decimal(d["omega"]) * (1 + Decimal("1e-6"))); json.dump(d, open(p2, "w"))
+    def run(centre, cache, extra=()):
+        r = subprocess.run([sys.executable, me, "run", centre, "--J=8", "--N=20", "--K=64", "--m=30", f"--cache={cache}", f"--dir={w}/steps", "--verify=1"] + list(extra), capture_output=True, text=True); out = (r.stdout.strip().splitlines() or [""])[-1]; return r.returncode, out
+    cases = [("plain: cache and centre agree", path, KW["cache"], (), 0), ("omega * (1 + 1e-6)", p2, KW["cache"], (), 1), ("omega * (1 + 1e-6), --mutate=nocheck", p2, KW["cache"], ("--mutate=nocheck",), 0), ("cache without a centre id", path, KW["oldcache"], (), 1)]; ok = True
+    for tag, c, ca, ex, want in cases:
+        rc, out = run(c, ca, ex); good = rc == want; ok &= good; say(f"  {tag:45s} exit {rc} (want {want})  {'ok' if good else 'FAIL'}   {out[:110]}")
+    say(("PASS" if ok else "FAIL") + " provcontrols"); return 0 if ok else 1
 
 
 def cmd_compare(_=None):
@@ -853,6 +932,9 @@ def main():
     if c == "plant": return cmd_plant(ARGS[1])
     if c == "planted": return cmd_planted()
     if c == "compare": return cmd_compare()
+    if c == "envelope": return cmd_envelope(ARGS[1])
+    if c == "slackcheck": return cmd_slackcheck(ARGS[1])
+    if c == "provcontrols": return cmd_provcontrols(ARGS[1])
     if c == "controls": return cmd_controls(ARGS[1])
     if c == "profile": return cmd_profile(ARGS[1])
     if c == "rescheck": return cmd_rescheck(ARGS[1])
