@@ -55,7 +55,7 @@ theorem Kd_hasDerivAt (G : ℂ → ℂ) (R : ℝ) (hc : Continuous fun σ : ℝ 
     HasDerivAt (Kd G R) (-G ((ξ : ℂ) + (R : ℂ) * Complex.I)) ξ := by
   have hK : ∀ ξ' : ℝ, Kd G R ξ' = Kd G R 0 - ∫ x in (0 : ℝ)..ξ', G ((x : ℂ) + (R : ℂ) * Complex.I) := by
     intro ξ'
-    have h := integral_Ioi_sub_Ioi' (hint 0) (hint ξ')
+    have h := intervalIntegral.integral_Ioi_sub_Ioi' (hint 0) (hint ξ')
     unfold Kd
     linear_combination (-1 : ℂ) * h
   have h1 : HasDerivAt (fun u : ℝ => ∫ x in (0 : ℝ)..u, G ((x : ℂ) + (R : ℂ) * Complex.I))
@@ -70,8 +70,9 @@ theorem continuous_ray (s : ℝ) : Continuous (ray s) := by
   unfold ray; fun_prop
 
 theorem hasDerivAt_ray_σ (s σ : ℝ) : HasDerivAt (ray s) cdir σ := by
-  have := (((hasDerivAt_id σ).ofReal_comp.mul_const cdir).const_add (s : ℂ))
-  simpa [ray] using this
+  have h := (((hasDerivAt_id σ).ofReal_comp.mul_const cdir).const_add (s : ℂ))
+  unfold ray
+  exact h.congr_deriv (by simp)
 
 theorem hasDerivAt_ray_s (s σ t : ℝ) : HasDerivAt (fun t : ℝ => ray (s + t) σ) 1 t := by
   have := ((((hasDerivAt_id t).const_add s).ofReal_comp).add_const ((σ : ℂ) * cdir))
@@ -90,7 +91,7 @@ theorem Jd_dirc (G : ℂ → ℂ) (R : ℝ) (ω : ℂ) (V : Set ℂ) (hV : IsOpe
   have hFU : ContinuousOn (fun σ : ℝ => G (ray s σ) * cdir) (ray s ⁻¹' V) :=
     (hG.continuousOn.comp (continuous_ray s).continuousOn (fun σ hσ => hσ)).mul continuousOn_const
   have hy0 : ω.im ∈ ray s ⁻¹' V := hseg _ ⟨le_rfl, hy⟩
-  have hmeas := hFU.stronglyMeasurableAtFilter hU ω.im hy0
+  have hmeas := hFU.stronglyMeasurableAtFilter (μ := volume) hU ω.im hy0
   have hat : ContinuousAt (fun σ : ℝ => G (ray s σ) * cdir) ω.im :=
     (hFU.continuousAt (hU.mem_nhds hy0))
   have h1 := intervalIntegral.integral_hasDerivAt_left hint hmeas hat
@@ -104,7 +105,7 @@ theorem Jd_dirc (G : ℂ → ℂ) (R : ℝ) (ω : ℂ) (V : Set ℂ) (hV : IsOpe
     unfold Jd
     have e1 : (ω + (t : ℂ) * cdir).im = ω.im + t := by simp [cdir]
     have e2 : (ω + (t : ℂ) * cdir).re - (ω + (t : ℂ) * cdir).im = s := by simp [cdir, hs]
-    rw [e1, e2]
+    rw [e2, e1]
   rw [hfun]
   rw [ray_self] at h2
   exact h2.congr_deriv (by ring)
@@ -147,14 +148,14 @@ theorem Jd_dir1 (G : ℂ → ℂ) (R : ℝ) (ω : ℂ) (V : Set ℂ) (hV : IsOpe
           have hz := hseg σ hσ
           have hGd : HasDerivAt G (deriv G (ray s σ)) (ray s σ) := (hG.differentiableAt (hV.mem_nhds hz)).hasDerivAt
           have := hGd.scomp σ (hasDerivAt_ray_σ s σ)
-          simpa [mul_comm] using this) (hcont'.mono (by rw [uIcc_of_le hy])).intervalIntegrable
+          exact this.congr_deriv (by rw [smul_eq_mul, mul_comm])) (hcont'.mono (by rw [uIcc_of_le hy])).intervalIntegrable
       rw [this, ray_self]
     have hfun : (fun t : ℝ => Jd G R (ω + (t : ℂ))) = fun t : ℝ => ∫ σ in ω.im..R, G (ray (s + t) σ) * cdir := by
       funext t
       unfold Jd
       have e1 : (ω + (t : ℂ)).im = ω.im := by simp
       have e2 : (ω + (t : ℂ)).re - (ω + (t : ℂ)).im = s + t := by simp [hs]; ring
-      rw [e1, e2]
+      rw [e2, e1]
     rw [hfun]
     have h0 := hmain.2
     simp only [add_zero] at h0
@@ -163,9 +164,9 @@ theorem Jd_dir1 (G : ℂ → ℂ) (R : ℝ) (ω : ℂ) (V : Set ℂ) (hV : IsOpe
   · filter_upwards [Metric.ball_mem_nhds (0 : ℝ) hδ] with t ht
     rw [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs] at ht
     exact ((hcont t ht).mono hsub).aestronglyMeasurable measurableSet_uIoc
-  · have := hcont 0 (by simpa using hδ)
-    simp only [add_zero] at this
-    exact (this.mono (by rw [uIcc_of_le hy])).intervalIntegrable
+  · have h0 := hcont 0 (by simpa using hδ)
+    simp only [add_zero] at h0 ⊢
+    exact (h0.mono (by rw [uIcc_of_le hy])).intervalIntegrable
   · have := hcont'
     simp only [add_zero]
     exact (this.mono hsub).aestronglyMeasurable measurableSet_uIoc
@@ -195,8 +196,7 @@ theorem Hd_dir_one (G : ℂ → ℂ) (R : ℝ) (ω : ℂ) (V : Set ℂ) (hV : Is
   have hin : HasDerivAt (fun t : ℝ => s + t + R) 1 0 := by
     simpa using ((hasDerivAt_id (0 : ℝ)).const_add s).add_const R
   have hK : HasDerivAt (fun t : ℝ => Kd G R (s + t + R)) (-G ((((s + 0 + R : ℝ)) : ℂ) + (R : ℂ) * Complex.I)) 0 := by
-    have := hK0.scomp (0 : ℝ) hin
-    simpa using this
+    exact (hK0.scomp (0 : ℝ) hin).congr_deriv (by simp)
   have hsum := hJ.add hK
   have hfun : (fun t : ℝ => Hd G R (ω + (t : ℂ))) = fun t : ℝ => Jd G R (ω + (t : ℂ)) + Kd G R (s + t + R) := by
     funext t
@@ -241,6 +241,6 @@ theorem diag_hasDerivAt (G : ℂ → ℂ) (R : ℝ) (V O : Set ℂ) (hV : IsOpen
   · filter_upwards [hO.mem_nhds hω₀] with ω hω
     exact Hd_dir_one G R ω V hV hG (hseg ω hω) (hOR ω hω) hlc hlint
   · filter_upwards [hO.mem_nhds hω₀] with ω hω
-    exact Hd_dir_c G R ω V hV hG (hseg ω hω) (hOR ω hω)
+    exact (Hd_dir_c G R ω V hV hG (hseg ω hω) (hOR ω hω)).congr_deriv (by ring)
 
 end DSS.Strip

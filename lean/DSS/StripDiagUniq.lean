@@ -86,7 +86,7 @@ theorem UhorD_inv (R l : ℝ) : ∀ z ∈ UhorD R l, ∀ t : ℝ, 0 ≤ t → z 
   · exact ⟨by simpa using h1', by simpa using h2', Or.inr (by simp; linarith)⟩
 
 theorem ray_path (ω : ℂ) (t : ℝ) : ray (ω.re - ω.im) (ω.im + t) = ω + (t : ℂ) * cdir := by
-  apply Complex.ext <;> simp [ray_re, ray_im, cdir]
+  apply Complex.ext <;> simp [ray_re, ray_im, cdir] <;> ring
 
 theorem diag_unique (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 < m) (hW : DiagInv R (OmD R m l))
     (a1 a2 a3 : ℂ → ℂ) (h1 : ContinuousOn a1 (OmD R m l)) (h2 : ContinuousOn a2 (OmD R m l))
@@ -136,7 +136,8 @@ theorem diag_unique (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 < m) (hW : 
       have h0 : Tendsto (fun k : ℕ => (((1 : ℝ) / ((k : ℝ) + 1) : ℝ) : ℂ) * Complex.I) atTop (𝓝 0) := by
         have := (Complex.continuous_ofReal.tendsto 0).comp tendsto_one_div_add_atTop_nhds_zero_nat
         simpa using this.mul_const Complex.I
-      simpa using h0.const_add p
+      have h1 := h0.const_add p
+      rwa [add_zero] at h1
     have hev : ∀ᶠ k : ℕ in atTop, z k ∈ UhorD R l := by
       have := (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually (gt_mem_nhds (sub_pos.2 hRl))
       filter_upwards [this] with k hk

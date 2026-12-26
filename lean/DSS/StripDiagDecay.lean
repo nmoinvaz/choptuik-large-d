@@ -32,8 +32,7 @@ theorem pathPt_re (R : ℝ) (ω : ℂ) (t : ℝ) : (pathPt R ω t).re = ω.re + 
 theorem integral_exp_neg_le_one (u : ℝ) (hu : 0 ≤ u) : ∫ t in (0 : ℝ)..u, Real.exp (-t) ≤ 1 := by
   have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun t : ℝ => -Real.exp (-t))
     (f' := fun t : ℝ => Real.exp (-t)) (a := 0) (b := u) (fun t _ => by
-      have := ((hasDerivAt_neg t).exp).neg
-      simpa using this) (by
+      exact ((hasDerivAt_neg t).exp.neg).congr_deriv (by simp)) (by
       exact (Real.continuous_exp.comp continuous_neg).intervalIntegrable _ _)
   rw [h]
   simp only [neg_zero, Real.exp_zero]

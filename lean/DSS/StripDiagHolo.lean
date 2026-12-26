@@ -125,12 +125,12 @@ theorem diagInv_OmD (R m l : ℝ) (hR : 0 < R) (hRl : R ≤ l) (hm : 0 ≤ m) : 
   · rcases tauR_cases R hR m l hω with ⟨hτ, hh⟩ | ⟨hy, hd, hτ⟩
     · obtain ⟨h1, h2, -⟩ := hω
       rw [hτ]
-      simp only [Complex.ofReal_zero, zero_mul, add_zero, Complex.add_im, Complex.ofReal_im, Complex.add_re,
-        Complex.ofReal_re]
-      refine ⟨by linarith, by linarith, ?_⟩
+      have hre : (ω + ((0 : ℝ) : ℂ) * cdir + (t : ℂ)).re = ω.re + t := by simp
+      have him : (ω + ((0 : ℝ) : ℂ) * cdir + (t : ℂ)).im = ω.im := by simp
+      refine ⟨by rw [him]; exact h1, by rw [him]; exact h2, ?_⟩
       rcases hh with h | h
-      · exact Or.inl h
-      · exact Or.inr (Or.inr ⟨h.1, by linarith [h.2]⟩)
+      · exact Or.inl (by rw [him]; exact h)
+      · exact Or.inr (Or.inr ⟨by rw [him]; exact h.1, by rw [hre]; linarith [h.2]⟩)
     · obtain ⟨h1, h2, -⟩ := hω
       rw [hτ]
       refine ⟨?_, ?_, Or.inl ?_⟩ <;> simp [cdir] <;> linarith
@@ -213,7 +213,7 @@ theorem TopD_eq_Hd (R : ℝ) (W : Set ℂ) (hW : DiagInv R W) (a1 a2 a3 : ℂ �
     rw [hτ, max_eq_left (by linarith), min_eq_right ht.le, max_eq_left (by linarith)]
   have hray : ∀ t : ℝ, ray s (ω.im + t) = ω + (t : ℂ) * cdir := by
     intro t
-    apply Complex.ext <;> simp [ray_re, ray_im, cdir, hsdef]
+    apply Complex.ext <;> simp [ray_re, ray_im, cdir, hsdef] <;> ring
   -- the part along the ray
   have hJ : (∫ t in (0 : ℝ)..τ, Φ t) = Complex.exp ω * Jd G R ω := by
     have hsh := intervalIntegral.integral_comp_add_left (fun σ : ℝ => G (ray s σ) * cdir) (a := 0) (b := τ) ω.im
@@ -268,6 +268,9 @@ theorem tauR_zero_of_hor (R l : ℝ) (hR : 0 < R) {ω : ℂ} (hω : ω ∈ UhorD
   · unfold tauR; exact max_eq_left ((min_le_left _ _).trans (by linarith))
   · unfold tauR; exact max_eq_left ((min_le_right _ _).trans (by linarith))
 
+theorem extW_of_mem (W : Set ℂ) (u : W → ℂ) (z : ℂ) (hz : z ∈ W) : extW W u z = u ⟨z, hz⟩ := by
+  simp [extW, hz]
+
 theorem extW_continuousOn (W : Set ℂ) (u : W → ℂ) (hu : Continuous u) : ContinuousOn (extW W u) W := by
   rw [continuousOn_iff_continuous_domRestrict]
   have : W.domRestrict (extW W u) = u := by
@@ -315,7 +318,7 @@ theorem Bf_continuousOn (R m l : ℝ) (a1 a2 a3 : ℂ → ℂ) (h1 : ContinuousO
     refine bfun_continuous (X := W) _ _ _ _ (hc h1) (hc h2) (hc h3) ?_ (fun x => hb1 _ x.2) (fun x => hb3 _ x.2)
       (fun x => ?_)
     · rw [hext]; exact hu
-    · rw [show extW W u x.1 = u x by simp [extW, x.2]]; exact hbu x
+    · rw [show extW W u x.1 = u x by simp [extW, x.2] ]; exact hbu x
   exact continuousOn_iff_continuous_domRestrict.2 hBc
 
 theorem G_line (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 ≤ m) (hW : DiagInv R (OmD R m l))
@@ -447,7 +450,7 @@ theorem diag_ode (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 ≤ m) (hW : D
     bfun_bound_17 _ _ _ _ (hb1 z (hUW hz)) (hb2 z (hUW hz)) (hb3 z (hUW hz)) (hbE z hz)
   have hfe : ∀ ω (hω : ω ∈ W), extW W e ω = TopD R W hW a1 a2 a3 e ⟨ω, hω⟩ := by
     intro ω hω
-    rw [show extW W e ω = e ⟨ω, hω⟩ by simp [extW, hω]]
+    rw [show extW W e ω = e ⟨ω, hω⟩ by simp [extW, hω] ]
     exact hf ⟨ω, hω⟩
   -- the horizontal part
   have hhor : ∀ ω ∈ UhorD R l, HasDerivAt (extW W e) (extW W e ω + bfun (a1 ω) (a2 ω) (a3 ω) (extW W e ω)) ω := by
@@ -512,7 +515,8 @@ theorem diag_ode (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 ≤ m) (hW : D
       have h0 : Tendsto (fun k : ℕ => (((1 : ℝ) / ((k : ℝ) + 1) : ℝ) : ℂ) * Complex.I) atTop (𝓝 0) := by
         have := (Complex.continuous_ofReal.tendsto 0).comp tendsto_one_div_add_atTop_nhds_zero_nat
         simpa using this.mul_const Complex.I
-      simpa using h0.const_add ω₀
+      have h1 := h0.const_add ω₀
+      rwa [add_zero] at h1
     have hev : ∀ᶠ k : ℕ in atTop, z k ∈ UhorD R l := by
       have := (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually (gt_mem_nhds (sub_pos.2 hRl))
       filter_upwards [this] with k hk
@@ -554,7 +558,7 @@ theorem diag_main (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 ≤ m) (hW : 
         (fun x => (norm_coe_le_norm (s k) x).trans (hsb k))
       refine this.congr (fun z hz => ?_)
       have hzW := OiD_subset R m l hz
-      simp only [extW, hzW, dite_true]
+      rw [extW_of_mem W _ z hzW, extW_of_mem W _ z hzW]
       exact hs k ⟨z, hzW⟩
   have hu : TendstoUniformly (fun k => ⇑(s k)) ⇑e atTop :=
     BoundedContinuousFunction.tendsto_iff_tendstoUniformly.1 hlim
@@ -563,7 +567,7 @@ theorem diag_main (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 ≤ m) (hW : 
     intro ε hε
     filter_upwards [Metric.tendstoUniformly_iff.1 hu ε hε] with k hk z hz
     have hzW := OiD_subset R m l hz
-    simp only [extW, hzW, dite_true]
+    rw [extW_of_mem W _ z hzW, extW_of_mem W _ z hzW]
     exact hk ⟨z, hzW⟩
   have hdiff : DifferentiableOn ℂ (extW W e) (OiD R m l) :=
     hUW.tendstoLocallyUniformlyOn.differentiableOn (Filter.Eventually.of_forall hind) (OiD_isOpen R m l)

@@ -39,8 +39,7 @@ theorem cd_of_partials (f D : ℂ → ℂ) (ω₀ : ℂ) (hD : ContinuousAt D ω
   have hD' : ∀ᶠ ω in 𝓝 ω₀, ‖D ω - D ω₀‖ < ε / 8 := by
     have := hD.eventually (Metric.ball_mem_nhds (D ω₀) hε')
     filter_upwards [this] with ω hω
-    rw [Metric.mem_ball, dist_eq_norm] at hω
-    exact hω
+    rwa [dist_eq_norm] at hω
   obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 (h1.and (h2.and hD'))
   have hc : ‖cdir‖ = Real.sqrt 2 := norm_cdir
   have hs2 : Real.sqrt 2 ≤ 2 := by
@@ -92,7 +91,7 @@ theorem cd_of_partials (f D : ℂ → ℂ) (ω₀ : ℂ) (hD : ContinuousAt D ω
     have ht' : |t| ≤ |a| := by
       rcases mem_uIcc.1 ht with ⟨h1', h2'⟩ | ⟨h1', h2'⟩
       · rw [abs_of_nonneg h1', abs_of_nonneg (h1'.trans h2')]; exact h2'
-      · rw [abs_of_nonpos h2', abs_of_nonpos (h2'.trans h1')]; linarith
+      · rw [abs_of_nonpos h2', abs_of_nonpos (h1'.trans h2')]; linarith
     have hdist : dist (ω₀ + (t : ℂ)) ω₀ < δ := by
       rw [dist_eq_norm, add_sub_cancel_left, Complex.norm_real, Real.norm_eq_abs]
       linarith
@@ -101,7 +100,7 @@ theorem cd_of_partials (f D : ℂ → ℂ) (ω₀ : ℂ) (hD : ContinuousAt D ω
     (fun t ht => hφ t (by
       rcases mem_uIcc.1 ht with ⟨h1', h2'⟩ | ⟨h1', h2'⟩
       · rw [abs_of_nonneg h1', abs_of_nonneg (h1'.trans h2')]; exact h2'
-      · rw [abs_of_nonpos h2', abs_of_nonpos (h2'.trans h1')]; linarith)) hbd1
+      · rw [abs_of_nonpos h2', abs_of_nonpos (h1'.trans h2')]; linarith)) hbd1
     (convex_uIcc 0 a) left_mem_uIcc right_mem_uIcc
   -- the second segment
   have hψ : ∀ t : ℝ, |t| ≤ |b| →
@@ -132,7 +131,7 @@ theorem cd_of_partials (f D : ℂ → ℂ) (ω₀ : ℂ) (hD : ContinuousAt D ω
     have ht' : |t| ≤ |b| := by
       rcases mem_uIcc.1 ht with ⟨h1', h2'⟩ | ⟨h1', h2'⟩
       · rw [abs_of_nonneg h1', abs_of_nonneg (h1'.trans h2')]; exact h2'
-      · rw [abs_of_nonpos h2', abs_of_nonpos (h2'.trans h1')]; linarith
+      · rw [abs_of_nonpos h2', abs_of_nonpos (h1'.trans h2')]; linarith
     have hdist : dist (ω₀ + (a : ℂ) + (t : ℂ) * cdir) ω₀ < δ := by
       rw [dist_eq_norm, show ω₀ + (a : ℂ) + (t : ℂ) * cdir - ω₀ = (a : ℂ) + (t : ℂ) * cdir by ring]
       calc ‖(a : ℂ) + (t : ℂ) * cdir‖ ≤ ‖(a : ℂ)‖ + ‖(t : ℂ) * cdir‖ := norm_add_le _ _
@@ -146,7 +145,7 @@ theorem cd_of_partials (f D : ℂ → ℂ) (ω₀ : ℂ) (hD : ContinuousAt D ω
     (fun t ht => hψ t (by
       rcases mem_uIcc.1 ht with ⟨h1', h2'⟩ | ⟨h1', h2'⟩
       · rw [abs_of_nonneg h1', abs_of_nonneg (h1'.trans h2')]; exact h2'
-      · rw [abs_of_nonpos h2', abs_of_nonpos (h2'.trans h1')]; linarith)) hbd2
+      · rw [abs_of_nonpos h2', abs_of_nonpos (h1'.trans h2')]; linarith)) hbd2
     (convex_uIcc 0 b) left_mem_uIcc right_mem_uIcc
   have key : f ω - f ω₀ - (ω - ω₀) • D ω₀ =
       ((f (ω₀ + (a : ℂ) + (b : ℂ) * cdir) - (b : ℂ) * (cdir * D ω₀)) -
