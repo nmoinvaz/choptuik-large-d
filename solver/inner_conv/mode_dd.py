@@ -282,6 +282,12 @@ def blocks(b64, n):
     return out
 
 
+def slim(B64):
+    """B64 with its structured LU and the two diagonals alone: what the block LU's refinements and walk read"""
+    out = Blocks((None, None, None, B64[3], B64[4])); out.s = B64.s
+    return out
+
+
 def start(B, B64, z0):
     """an eigenvector (h, k) of the block near z0 by inverse iteration on the eliminated system, and the left one, with the condition number |l||x|/|l.x|"""
     A, C, Q, _, d2 = B64
@@ -586,9 +592,9 @@ def spectrum(path, kw, finish, float_block):
 
     top = 1.0                                                                          # the rectangle's half height over omega
 
-    def walk(B64w):
+    def walk(B64w, other=None):
         say(f"winding count along Re {line} and {right:.0f} (the largest row sum of moduli plus 1), |Im| <= {top * om:.6f}, at the radial scaling {tc}, checked against {tc - 0.05:.2f}")
-        return winding(B64w, line, top * om, right, other=lambda: rescaled(B64w, (tc - 0.05) / tc, n), symmetric="plant" not in kw, pieces=4 if mutate == "coarse" else 48)
+        return winding(B64w, line, top * om, right, other=other or (lambda: rescaled(B64w, (tc - 0.05) / tc, n)), symmetric="plant" not in kw, pieces=4 if mutate == "coarse" else 48)
 
     seeds = []
     if "seeds" in kw:                                                                  # the smaller block's refined values, as starts for the float64 values left of the line
@@ -629,6 +635,8 @@ def spectrum(path, kw, finish, float_block):
             seeded = near is not None and abs(near - z0) < 1.5
             one(z0, near if seeded else z0, z0.real < line and not seeded, seeded)
     else:
+        B64 = slim(B64)
+
         def take(z0):
             info = one(z0, z0, False, False)
             if info["converged"] and abs(info["im"]) > 1e-6: mirror(info)
@@ -640,14 +648,13 @@ def spectrum(path, kw, finish, float_block):
         clear = {f: min((abs(v - f) for v in near), default=1.0) for f in (1.0, 1.02, 1.04, 1.06, 1.08)}
         order = [float(kw["top"])] if "top" in kw else sorted(clear, key=lambda f: (-min(clear[f], 0.008), f))    # the lowest top with room, else the roomiest
         for top in order[:3]:
-            t = time.time(); B64w = rescaled(B64, tc / tj, n)
-            B64.s = None                                                                # its structured copy is built again after the walk
+            t = time.time()
+            B64 = None                                                                 # one structured copy at a time: built again after the walk
             try:
-                wn = walk(B64w)
+                wn = walk(slim(blocks(rescaled(B.floats(), tc / tj, n), n)), lambda: slim(blocks(rescaled(B.floats(), (tc - 0.05) / tj, n), n)))
             except Unsettled as e:
                 say(str(e))
-            del B64w
-            B64 = blocks(tuple(B64), n)
+            B64 = slim(blocks(B.floats(), n))
             if wn is not None: break
         if wn is None:
             res.update(pairs=pairs, winding=None); say(f"total {time.time() - t0:.0f} s")
