@@ -5,12 +5,13 @@ The equations are conv_v.py's, with u = x^2/n, n = D - 2, e = 1/n, e1 = e/(1 - e
     (1 + 2 delta + w d_theta) Y = c (Z + e [(1 + 2 delta) Z + u E Z]),    (2 + 2 delta + w d_theta) Z = c [2 Y_u + E Y],
     E + 2 e1 (1 + delta) E = Q/2 + e1 u E (Q/2 - E),   Q = Y^2 + e u Z^2,    2 c_u = c E,    c(0) = 1.
 With E = F/(1 - e1 u F) the third is linear: (1 + 2 e1 (1 + delta) + e1 u Q/2) F = Q/2.  It and the fourth hold on each line of theta alone, so F
-and c are eliminated there and the unknowns are Y, Z and w.
-Radius: s = ln(1 + u/u0), Chebyshev points of 0 <= s <= S with u(S) = uend past the light cone at every theta.  Both equations are taken at every
+and c are eliminated there and the unknowns are Y, Z, the light cone h(theta) and w.
+Radius: U = u/h(theta), s = ln(1 + U/u0), Chebyshev points of 0 <= s <= S with U(S) = uend past the light cone U = 1.  Both equations are taken at every
 point: at the center they are regular, and at uend all characteristics leave.  Angle: Galerkin on the odd harmonics to M, products on G points.
 All arithmetic is in double-double (multidouble's Python package): the linear system has singular values far below 1e-16.
 
     log_colloc.py solve STATE D M N UEND [--u0=0.05] [--G=2M] [--it=8] [--tol=1e-12] [--out=FILE.npz] [--mutate=kinetic] [--full]
+    log_colloc.py check STATE_AT_D12 [--mutate=jac]
 STATE is a file of ladder_newton_n or an npz of this program."""
 import sys
 import time
@@ -111,7 +112,8 @@ class Log:
             dd([[f(m * g) for m in mu for f in (lambda q, m=m: -m * si[q % (2 * G)], lambda q, m=m: -m * co[q % (2 * G)])] for g in range(G)])
         s.B, s.Bt = basis([2 * k + 1 for k in range(s.K)]); s.P = s.B.T * dd([mp.mpf(2) / G])                                          # f = sum re cos - im sin
         C, Ct = basis([2 * k for k in range(s.K + 1)]); i = np.r_[0, 2:2 * s.K + 2]; s.C, s.Ct = C[:, i], Ct[:, i]; s.PC = s.C.T * dd([mp.mpf(2) / G]); s.PC[0] = s.PC[0] * 0.5
-        s.L = len(i); s.nf = 4 * s.K * (N + 1); s.size = s.nf + s.L; s.PB = s.Dt = None
+        s.L = len(i); s.nf = 4 * s.K * (N + 1); s.size = s.nf + s.L; s.Dt = s.P @ s.Bt
+        s.FC, s.FS = (dd([[f[2 * k * g % (2 * G)] / G for g in range(G)] for k in range(2 * s.K)]) for f in (co, si))                 # half the cos and sin parts at the even harmonics to 2M
 
     def fields(s, y, z, l):
         """y, z: [harmonic part, point], l the harmonics of ln h -> values on the lines, and what the tangent needs"""
@@ -126,7 +128,6 @@ class Log:
         R = s.P @ (Y + dY * 2 + w * yt - c * W), s.P @ (Z * 2 + dZ * 2 + w * zt - c * V), s.PC @ (c1 / xh - 1 + w * lt * 0.5); f = DD(np.zeros(s.size + 1))
         f[:nf // 2], f[nf // 2:nf], f[nf:-1], f[-1:] = R[0].reshape(-1), R[1].reshape(-1), R[2].reshape(-1), y[1, :1]
         if not tangent: return f
-        if s.PB is None: s.PB = (s.P[:, None, :] * s.B.T[None]).reshape(k * k, s.G); s.Dt = s.P @ s.Bt
         J = DD(np.zeros((s.size + 1, s.size + 1))); iA = 1 / (A * A); cEY, cEZ, cW, cV = c * Y, c * e * u * Z, c * W, c * V; lines = DD(np.zeros((s.G, m, m))); pick = lambda dg: bmm(DD(*(np.broadcast_to(v, (s.G, 1, m)).copy() for v in (s.at1.h, s.at1.l))), dg)[:, 0]
         ch = c1 / xh; hI = h[:, :, None] * s.Int[None]
         for b, src in enumerate((Li * (A * Y)[:, None, :], Li * (A * e * u * Z)[:, None, :])):
@@ -135,7 +136,7 @@ class Log:
             if b == 0: T[1] = T[1] - (c / h * 2)[:, :, None] * s.Du - (c * E)[:, :, None] * I
             else: T[0] = T[0] - c[:, :, None] * (I * (1 + e) + s.del_ * e * (2 * q)) - (c * e * u * E)[:, :, None] * I
             for a in (0, 1):
-                C = (s.PB @ T[a].reshape(s.G, m * m)).reshape(k, k, m, m).transpose(0, 2, 1, 3)
+                C = s.project(T[a])
                 if a == b: C = C + (w * s.Dt)[:, None, :, None] * I[None, :, None, :]
                 J[a * k * m:(a + 1) * k * m, b * k * m:(b + 1) * k * m] = C.reshape(k * m, k * m)
             t = ch * pick(dg)                                                                                                       # [line, point]
@@ -147,6 +148,12 @@ class Log:
             J[nf:-1, nf + r] = (s.PC @ (ch * ((dg @ s.at1.T) - 0.5) * v + w * vt * 0.5)).reshape(-1)
         J[:o, -1] = (s.P @ yt).reshape(-1); J[o:nf, -1] = (s.P @ zt).reshape(-1); J[nf:-1, -1] = (s.PC @ (lt * 0.5)).reshape(-1); J.h[-1, m] = 1
         return f, J
+
+    def project(s, T):
+        """[harmonic part, i, harmonic part, j] of the matrices T on the lines, [line, i, j]: products of two harmonics are sums of the even ones"""
+        m = T.shape[1]; K = s.K; c, S = ((F @ T.reshape(s.G, m * m)).reshape(2 * K, m, m) for F in (s.FC, s.FS)); i = np.arange(K); p, d = i[:, None] + i + 1, i[:, None] - i; ad = np.abs(d); sg = np.sign(d)[:, :, None, None] * 1.0
+        r = DD(np.zeros((K, 2, K, 2, m, m))); cp, cd, sp = c[p], c[ad], S[p]; sd = S[ad]; sd = DD(sd.h * sg, sd.l * sg)
+        r[:, 0, :, 0], r[:, 1, :, 1], r[:, 0, :, 1], r[:, 1, :, 0] = cd + cp, cd - cp, sd - sp, -(sp + sd); return r.reshape(2 * K, 2 * K, m, m).transpose(0, 2, 1, 3)
 
     def unpack(s, x): k = s.nf // 2; return x[:k].reshape(2 * s.K, s.N + 1), x[k:2 * k].reshape(2 * s.K, s.N + 1), x[2 * k:-1], x[-1:]
 
@@ -226,7 +233,16 @@ def tails(s, x):
     return max(q[0] for q in r), max(q[1] for q in r)
 
 
+def check(path, mutate):
+    """the Jacobian against central differences at M 9, N 10; --mutate=jac spoils one entry"""
+    s = Log("12", 9, 10, "1.3", "0.08"); x = start(s, path); J = s.res(x, True)[1]; v = np.random.default_rng(0).normal(size=s.size + 1); eps = 1e-9
+    if mutate == "jac": J.h[s.nf + 1, 7] += 1e-6
+    d = (s.res(x + DD(v) * eps) - s.res(x - DD(v) * eps)) * (0.5 / eps) - (J @ DD(v[:, None]))[:, 0]; ok = d.max() < 1e-9
+    print(f"{'ok  ' if ok else 'FAIL'} Jacobian against central differences: largest difference {d.max():.1e}"); return ok
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "check": sys.exit(0 if check(sys.argv[2], "".join(v[9:] for v in sys.argv[3:] if v.startswith("--mutate="))) else 1)
     path, D, M, N, uend = sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]), sys.argv[6]; kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[7:]); t0 = time.time()
     s = Log(D, M, N, uend, kw.get("u0", "0.05"), int(kw.get("G", 0)) or None, kw.get("mutate")); x = start(s, path); d0 = s.period(x); print(f"set up in {time.time() - t0:.1f} s, {s.size + 1} unknowns", flush=True)
     x = s.newton(x, int(kw.get("it", 8)), float(kw.get("tol", 1e-12)), full="full" in kw); ok = s.step < 1e-6; q = exp(s.C @ s.unpack(x)[2][:, None]).h; t = tails(s, x)
