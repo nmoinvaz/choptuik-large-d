@@ -23,7 +23,7 @@ for n, rows in sorted(mine.items()):
         if p["M"] != q["M"]: dM = d
         else: dJ = d
     D = Decimal(L["Delta"]) + (Decimal("1e-6") if mut == "limit" and n == 2 else 0); err = max(v for v in (dM, dJ) if v is not None) if dM is not None else None
-    stand = min(24, int(-(2 * err).log10())) if err else 6; diff = D - Decimal(R["Delta"]); room = (err or Decimal("1e-6")) + sum(abs(Decimal(R[k])) for k in ("Delta_change_at_last_M", "Delta_change_J_plus_30")); ok = abs(diff) <= room; bad += not ok
+    stand = min(24, int(-(2 * err).log10())) if err else 6; diff = D - Decimal(R["Delta"]); room = (err or Decimal("1e-6")) + sum(abs(Decimal(R[k])) for k in ("Delta_change_at_last_M", "Delta_change_at_higher_J")); ok = abs(diff) <= room; bad += not ok
     print(f"| {n} | {round(D, min(24, stand + 1))} | {L['M']} | {L['J']} | {L['a']} | {e1(dM) if dM is not None else '-'} | {e1(dJ) if dJ is not None else '-'} | {stand if err else '-'} | {round(Decimal(R['Delta']), min(24, stand + 1))} | {R['M']} | {R['J']} | {float(R['a']):.5f} | {float(diff):+.1e}{'' if ok else ' FAIL'} | {L['A_moved']} | {L['omega_moved']} |")
 known = {}
 for v in read(os.path.join(DATA, "modes_by_solution.csv")):

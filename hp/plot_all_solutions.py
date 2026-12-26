@@ -20,6 +20,7 @@ data/solutions_newest.csv gives the rows that no other table has yet, and they w
 data/solutions_by_method.csv has every solution and D of that list and every published D, with one column each for RT, Choptuik (tilted or not) and Gundlach. other holds a value from
 none of the three: fit, series, inner, or interpolated between our solved points (compare_published.py) where only a paper has the D. published is the most accurate published value
 there (published_delta.csv, published_delta_enclosures.csv and published_lowD_table.csv state the sources and uncertainties). note names each value that is not solved in the sense below.
+Solutions 12 and up are solved at infinite D only and stay in solver/inner_conv/data/ladder_law_solutions.csv.
 table exits 1 when two solved values differ by more than 1e-12 and than ten times either's error, or when a solved point is missing; --mutate=shift moves one of each pair by 1e-9 and
 --mutate=drop leaves one point out, and each must exit 1 (they write nothing). A tilted row's error is its change from the next lower M or, on the stretched grid, the change to M 384
 estimated for it, where the source gives one; without that estimate the row is preliminary. An RT row with a constraint above 1e-4 is preliminary. RT's error from D 15 up is the largest
@@ -107,7 +108,7 @@ def table(*flags):
     for n in (6, 7):
         for r in read(f"{conv}/conv_walk_sol{n}_M17_J130.csv"): put(NAMES[n - 1], INF if r["D"] == "inf" else r["D"], r["Delta"], (1, int(r["M"])), f"solver/inner_conv/data/conv_walk_sol{n}_M17_J130.csv", "series", r["M"], "preliminary", secs=r["seconds"])
     for r in read(f"{conv}/conv_weak2.csv"): put(NAMES[int(r["solution"]) - 1], r["D"], r["Delta"], (1, int(r["M"])), "solver/inner_conv/data/conv_weak2.csv", "series", r["M"], "preliminary", r["err"])
-    for r in read(f"{conv}/ladder_law_solutions.csv"):
+    for r in (r for r in read(f"{conv}/ladder_law_solutions.csv") if int(r["solution"]) <= len(NAMES)):
         err = f"1e-{r['decimals_that_stand']}"; put(NAMES[int(r["solution"]) - 1], INF, r["Delta"], (3, int(r["M"])), "solver/inner_conv/data/ladder_law_solutions.csv", "series", r["M"], "solved" if r["verdict"] == "good" else "preliminary", err)
     curves = delta_nodes.rows()
     for n, kinds in curves.items():
