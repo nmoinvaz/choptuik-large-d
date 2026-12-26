@@ -107,3 +107,12 @@ Known value: 5.115261042572. The start with 10 harmonics: the first step moved D
 
 - Forecast: the first step moves Delta by less than 1e-6. The solve ends within 1e-6 of the known value (75%), within 1e-7 (45%).
 - A start moved by 1e-5 comes back to within 1e-7: 35%.
+
+## 2026-12-26 13:49 UTC, solution 4 at D 9 on 64 and 96 points
+
+On 48 points the repaired start crept to +2.3e-7 with the constraint stuck at 3.8e-10; stopped. On 64 points, with the constraint trusted to 1e-11, the solve went
+1.5e-4 off at first and came back: 5.1152610929, +5.0e-8 from the series, whose own error at D 9 is 7.3e-7 (points_series_s4low.csv). "rows" is 1.3e-6, above the
+limit 3e-7. Forecasts, before the results:
+
+- 64 points moved by 1e-5: back to within 1e-7 of 5.1152610929: 50%. Within 1e-6: 75%.
+- 96 points from the repaired start: within 2e-7 of 5.1152610929: 65%.
