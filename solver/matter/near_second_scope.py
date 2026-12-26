@@ -226,6 +226,16 @@ def main():
         print(f"{float(d):g} | {de2:.6f} | pair Re {re_pair:.4f} | exp {math.exp(re_pair * de2):.1f} | echoes at 1e-16 "
               f"{echoes(1e-16, re_pair, de2):.2f} | at 1e-32 {echoes(1e-32, re_pair, de2):.2f}")
 
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("delta_nodes", P("hp", "delta_nodes.py"))
+    dn = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(dn)
+    d2c = dn.period(dn.rows()["2"]["node"], D_CTRL)
+    r2c = lagrange(qx, qy, 1 / (float(D_CTRL) - 2))
+    print(f"solution 2 at the control's D {D_CTRL}: Delta {d2c:.7f} (hp/delta_nodes.py, the polynomial through its series nodes), "
+          f"pair Re {r2c:.4f} (extrapolated), exp {math.exp(r2c * d2c):.1f}, echoes {echoes(1e-16, r2c, d2c):.2f} at 1e-16, "
+          f"{echoes(1e-32, r2c, d2c):.2f} at 1e-32")
+
     print("\n== E. cells needed (assumed: truncation error (10/cells)^2, cells counted across the interior L = T* - t at the end of "
           "the window; 1e-5 is 1% of the largest amplitude 1e-3 that stays linear; cost 3.8 s x (L0/dx/1000)^2 in dd)")
     print("solution | D | echoes N | growth over N | cells across L at the end | L0/dx at the start | dd run time, s")

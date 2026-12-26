@@ -1,0 +1,130 @@
+# NEAR_SECOND: can a collapse be evolved near the second echoing solution? (#1331, step 1)
+
+**Verdict: do it only after two things, and only to about one echo.** Every number below is printed by
+`python3 solver/matter/near_second_scope.py` (exit 0; `--mutate=gamma` exits 1).
+
+- **Step 2 (control on solution 1) can start at D = 20.043653,** in double-double, after one code change: reading the
+  starting slice from a stored state (section 4). The state `up2_D20.0437.npz`, γ = 0.473754 and Δ = 2.111140 are
+  stored, and F411 reads the evolved critical solution as DSS there. Growth over one echo is e^(Δ/γ) = 86.16 (two stored
+  sources agree to 1e-12): the added amplitude must stay below 1.2e-3 and above the truncation error. One echo at 1%
+  needs about 2.6e4 cells across the first slice: 43 minutes per double-double run (*assumed* cost model).
+- **Step 3 (solution 2) waits for its growing modes near D = 20.** They are computed at D 55 and 65 (a count) and D 50
+  and 80 (roots), not at D ≤ 30 where evolutions work (F397, F411). "Not known at finite D" is wrong above D 50.
+- **Step 4 (search in three parameters) is not worth doing with this code.** The three modes grow at about 226 per echo
+  (D 20, extrapolated). A fixed grid resolves 2.9 echoes only at 1e5 cells (10 hours per run), and a three-parameter
+  search needs many runs. It needs a grid that follows the echo: a regrid by e^(−Δ) after each echo (new code).
+
+## 1. Which D
+
+Growth over one echo is exp(Re λ Δ), λ in the echo's own log time, Δ its period in it. For solution 1, λ = 1/γ.
+
+| solution, D | Δ | growing modes λ | exp(Re λ Δ) | source |
+|---|---|---|---|---|
+| 1, ∞ | 1.643894 | 2 | 26.78 | `hp/data/second_solution_limit.csv`; GAMMA.md |
+| 2, ∞ | 1.496023 | 2; 2.206976 ± 1.187382i | 19.93; 27.16 | `solutions_all_D.csv`; `solver/inner_conv/data/modes_by_solution.csv` |
+| 1, 20.043653 | 2.111140 | 2.1108 | 86.16 | `solutions_all_D.csv`; `hp/data/gamma_all.csv` |
+| 2, 55 | 1.795258 | 1.95126; 2.23685 ± 0.76369i | 33.2; 55.5 | `hp/data/second_solution_low_modes.csv` |
+| 2, 65 | 1.749886 | 1.96464; 2.23100 ± 0.82408i | 31.1; 49.6 | same |
+
+- The pair turns by 1.776, 1.371 and 1.442 rad per echo at D = ∞, 55 and 65. Solution 1's Δ and γ are taken where both
+  tables hold the same D (167 of 197 γ rows); its growth per echo is 10031 at D 4 and 27.5 at D 1000.
+- **D = ∞ tells** the count (one real mode, one pair) and the size, 20 to 30 per echo. **It cannot tell** the finite-D
+  rates. The pair's real part is 2.2411, 2.2368, 2.2310, 2.2256 at D 50, 55, 65, 80 and 2.2070 at ∞. A quadratic in
+  1/(D − 2) through D 50, 80 and ∞ misses D 55 and 65 by 2.1e-4 and 1.7e-4. Its value 2.3427 at D 20.043653 is an
+  extrapolation by a factor 2.6 in 1/(D − 2): *assumed*. Solution 2's Δ there is 2.31328 (`hp/delta_nodes.py`).
+- **To compute the modes at D ≈ 20:** `hp/second_low.py` (`convert`, `refit`, `rates`, `count`, `locate`) on a form-S
+  state of solution 2, with the Rust `hpkernel` (local machines only). Form-S states exist for D 36 to 250
+  (`I1326-dh370/low/walk/*/D*/release_ls_h*_D*.0000.npz`) and a D 24 state (SECOND_SOLUTION.md 4); at D 24 harmonic 13
+  has a singular value of 5e-16, and at D 80 the double-double count was invalid. The program finds zeros of det M, not
+  eigenvectors, and I found no finite-D eigenvector program. Adding one mode alone needs it.
+
+## 2. How many echoes
+
+A start off the solution by ε along the fastest mode leaves it (size 0.1) after N = ln(0.1/ε) / (Re λ Δ) echoes. The
+mode's prefactor is *assumed* 1: 10⁻³ or 10³ would move N at D = ∞ by +2.1 or −2.1. The program recounts N echo by echo.
+
+| solution, D | rate used | N at 1e-16 | N at 1e-32 |
+|---|---|---|---|
+| 1, ∞ | 2 | 10.51 | 21.71 |
+| 2, ∞ | 2.2070 (pair) | 10.46 | 21.62 |
+| 1, 4 | 2.6741 | 3.75 | 7.75 |
+| 1, 20.043653 | 2.1108 | 7.75 | 16.02 |
+| 2, 55 | 2.2368 | 8.60 | 17.78 |
+| 2, 20.043653 | 2.3427 (*assumed*) | 6.37 | 13.17 |
+
+- **Second way:** D 4 gives 3.75; the code's bisections at D 3.05 and 4 read two (LOW_D_BELOW.md 4.1).
+- **Roundoff does not limit it:** at D 20.04 a double and a double-double start would allow 7.7 and 16.0 echoes. The
+  truncation error seeds the modes at 1e-5 to 1e-3. *Assumed:* (10/cells)², cells counted across L = T* − t. One echo at
+  a seed of 1e-5 (1% of the largest linear amplitude 1e-3) needs 3162 cells at its end: 2.6e4 at the start for solution
+  1, 3.1e4 for solution 2. Measure the constant: run the unperturbed start on two grids and take the ratio.
+
+## 3. What the code can do
+
+`ell_collapse.py` (float64, numba) and `ell_collapse_dd.py` (double-double, ℓ = 0 only, no snapshots), in
+`solver/matter/`.
+
+- **Coordinates:** polar-areal gauge, central proper time (α(t, 0) = 1), unknowns χ, X = χ_r, Π̃ = Π/rˡ; a and α from
+  the constraints. D enters as n = D − 2 in the powers of r and the constraints, non-integer allowed.
+- **Grid:** r = L_g sinh(x/L_g), L_g = 0.05, dx = 4e-4, r_max = 30; second order, RK4, CFL 0.3, Kreiss-Oliger term 0.5.
+  The spacing is uniform below r = 0.05: the centre is not refined as the echoes shrink.
+- **ℓ = 0 in float64 is NaN as shipped** (two powers of r infinite at r = 0; I confirmed it); LOW_D_BELOW.md 4.1 zeroes
+  them.
+- **Passed and failed.** F396: a D 14 control misses its γ bar (−0.068 against 0.06); above D ≈ 20 the near-vacuum
+  response grows with the amplitude. F397: that is float64 roundoff amplified at the centre (no growing mode through D
+  40), but at D 60 the Kreiss-Oliger term adds a true mode. F411: double-double reads DSS at D 20.04 by both rules; at D
+  24.08 and 30.07 the width-1 jobs pass, the width-0.5 jobs miss rule R (+0.144, +0.137 at dx 1e-4); none reads CSS.
+  F393: at D 3.02 only two echo triples are valid; its D 3.05 error is 0.067, LOW_D_BELOW.md's −0.027 (not reconciled).
+- **Seconds per run (this sprite, one thread, 2026-12-26).** `--time` reproduces the stored ℓ = 1 record at dx 6e-4
+  (status, t and peak to 1e-9): 6.3 s dispersed, 2.8 s collapsed (the Mac's median over 39 runs: 11.4 s). `--time-dd` at
+  D 20.043653, r_max 10: 1.1 s at 151 points, 3.8 s at 301, 14.2 s at 600, so ∝ 1/dx², plus about 15 s to compile.
+  `ell_collapse_dd.py selftest --n=20000` exits 0 (worst relative error 7.3e-32, bar 1e-30; `--mutate=prod` exits 1).
+  The dd jobs' own seconds are in raw folders I do not have. I ran all of it in a second venv with numba.
+
+## 4. Starting from a stored state
+
+The equations of `hp/src/model.rs` are the evolution's in τ = −ln(T* − t), x = r/(T* − t), with
+p = r(X + Π̃), m = r(X − Π̃) (ℓ = 0), c = α/a, and ds² = e^(−2τ)[a²((x² − c²)dτ² − 2x dτ dx + dx²) + x²dΩ²].
+`--map` checks it symbolically: the p and m equations, the constraint for a and the metric (g_tr = 0, g_tt = −a²c²,
+g_rr = a²) reduce to zero; `--map --mutate=map` flips a sign and exits 1. *Checked symbolically.*
+
+- **Slices:** τ = const is a polar-areal slice, the evolution's own. Pick τ₀ and L₀ = T* − t₀ (free, by the scale): r =
+  xL₀. The evolution needs X = (p + m)/(2r) and Π̃ = (p − m)/(2r) on the grid, in double-double for the dd file. a and α
+  follow from the constraints, so the state's a and c are a check. χ enters no ℓ = 0 equation.
+- **Centre:** a(0) = 1, and central proper time is dt = c₀(τ) e^(−τ) dτ with c₀ the state's centre datum (periodic
+  factor, so Δ is the same in both times). Regularity: p ≈ rΠ̃(0), m ≈ −rΠ̃(0), so X is odd and Π̃ even, as the code
+  assumes. p and m flip sign over half a period; a and c do not.
+- **Outside x = 1:** the state ends at the horizon series. Data at x > 1 reach the centre only after T* (x = 1 is the
+  null cone of the singular point), so a smooth cut at x ≈ 1 + δ should change the interior only at the cone's shift
+  (*not tested*). Whether the horizon series continues past x = 1 at D 20 is not known.
+- **Reading a state:** `hp/largeD_profiles.py` `profile(f, xs)` gives p, m, a, c on the half τ grid, through `hpkernel`.
+- **Stored states of solution 2 at D ≤ 30,** by the source column of `solutions_all_D.csv`: D 12 to 28.5071, series
+  nodes (`all_D_nodes.csv`; states `s2_D<D>_M33_J200_a0.08.npz`, read by `hp/delta_nodes.py --make`; folder not named
+  here); D 6.875 to 12, form S (`I1326-dh370`; D 8 in `I1326-s2-mm5`); D 6.15 to 7.5, form A on tilted lines
+  (`I1326-s2-mm5`); D 7.0039 to 8.125 typed from `REPORT_1326d.md`, no state named. I need the raw INDEX.md, and a
+  converter for the series states, which I did not find. Solution 1 at D 20.043653: `up2_D20.0437.npz`
+  (`gamma_dd.jsonl`; double-double, M 32).
+
+## 5. Prior work (no novelty claim)
+
+Nine WebSearch queries (standard mode, 2026-12-26) and two fetches: I read result lists and what the fetch tool returned
+to my questions, not the papers in full.
+
+- Liebling, PRD 58, 084015 (gr-qc/9805043): a complex field's CSS solution has several unstable modes; one family of
+  data reaches it (abstract). Hirschmann, gr-qc/9506078 (excerpt): complex field, two growing modes. Gundlach,
+  gr-qc/9604019 (excerpt): the real field's Choptuik solution has one growing mode.
+- Bizoń, Chmaj and Schmidt, gr-qc/0608102 (fetched): 5D vacuum, two parameters; p* bisected for each a, then a*
+  bisected; a codimension-two DSS attractor, Δ₂ ≈ 0.395, rates 6.67 and 6.03; one example tuned to about 1e-26 in
+  quadruple precision. The page gives no echo count or grid.
+- Gundlach, Hilditch and Martín-García, arXiv:2507.07636 (first 100 000 of 317 589 characters, fetched): "there could
+  also be more than one type II critical solution for m = 0, although this has not been observed" (Sec. II.6).
+- Result lists only: arXiv:2209.08404, gr-qc/0305003, hep-th/0502034, arXiv:2602.10185, arXiv:1908.05971.
+- **No evolution near a second DSS solution of the real massless field, and no multi-parameter tuning for one, turned
+  up.** That says only what nine queries found.
+
+## 6. The smallest useful experiment
+1. **Code (not done here):** initial data for both files from `profile` at one τ₀, and a double-double `evolve` that
+   accepts it and returns slices.
+2. **Control on solution 1,** D = 20.043653, double-double, two grids (2.6e4 and 5.2e4 cells across L₀): the unperturbed
+   start first (its drift is the truncation seed, ∝ dx²), then plus a₀ times the growing mode, or the fields times 1.01.
+   Rate and period to 1% on both grids. A wrong period must leave at once.
+3. **Then** solution 2's modes near D = 20, step 3, and step 4 only with a regridding code.
