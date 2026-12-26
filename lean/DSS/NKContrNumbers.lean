@@ -1,4 +1,5 @@
 import DSS.NKColumnProg
+import DSS.NKHigh
 import DSS.NKColumns
 import DSS.NKFinalSmooth
 
@@ -57,5 +58,95 @@ theorem contr_of_numbers (X : ℝ → EOdd ρ →L[ℂ] EOdd ρ) (x₀R : ℝ �
   by_cases hn : p ∈ Near
   · exact (hnear p hp hn e he).trans (mul_le_mul_of_nonneg_right ((le_max_left _ _).trans (le_max_left _ _)) (hρ p).le)
   · exact (hfar p hp hn e he).trans (mul_le_mul_of_nonneg_right ((le_max_right _ _).trans (le_max_left _ _)) (hρ p).le)
+
+/-- The note's `high` for the numbers `cn, Wn, Gn, y1, z1, qq` and the largest `e`, `ef`, at the powers `≥ J + 2`
+(nk_point.py:348, without the rounding term). -/
+noncomputable def zHigh (ρ : ℝ) (J : ℕ) (ef cn Wn Gn y1 z1 qq : ℝ) : ℝ :=
+  (1 / (2 * ((J + 1 : ℕ) : ℝ) + 1) + ef) *
+    (cn ^ 2 / ρ + ((y1 + z1 * cn / ρ) / (1 - qq)) * (cn * Wn + ρ * Gn) / (2 * (((J + 1 : ℕ) : ℝ) + 2)))
+
+/-- **`Z ≤ max(block columns, high, wide)`, with `high` from the norms of the fields**: the columns at the powers `≥ J + 2`
+(`high_column_nums`), the near columns (`j ≤ J + 1`, `|μ| ≤ M₂`, `Znear`), the columns at high harmonics (`j ≤ J + 1`, `|μ| > M₂`,
+`Zwide`) and the column of `ω` (`Zw`) bound `‖1 − X dF‖` at every `e` of `P`. Hypotheses: at each `e` a contracted ball of the
+field with `q ≤ qq` and the norms `cn, Wn, Gn, y1, z1`; `ω` real; `X` the identity on the vectors of order `J + 1` with no `ω`
+part; and the bounds `Znear`, `Zwide`, `Zw` (the program's block columns, `wide` and the column of `ω`). -/
+theorem contr_of_near_high_wide (X : ℝ → EOdd ρ →L[ℂ] EOdd ρ) (x₀R : ℝ → EOdd ρ) (P : Set ℝ)
+    (J M₂ : ℕ) {ef cn Wn Gn y1 z1 qq Znear Zwide Zw : ℝ} (hqq : qq < 1)
+    (he : ∀ e ∈ P, 0 ≤ e ∧ e ≤ ef)
+    (hF : ∀ e ∈ P, ∃ (E₀ : S ρ) (ε : ℝ) (q : NNReal) (ω : ℝ), ω ≠ 0 ∧ (thetaX ρ (x₀R e : XP ρ)).2 = (ω : ℂ) ∧
+      FieldContrE P e (thetaX ρ (x₀R e : XP ρ)) E₀ ε q ∧ (q : ℝ) ≤ qq ∧ ‖cOf ρ E₀‖ ≤ cn ∧
+      ‖Wof ρ (thetaX ρ (x₀R e : XP ρ)).1 E₀‖ ≤ Wn ∧
+      ‖Gof ρ (thetaX ρ (x₀R e : XP ρ)).2 (thetaX ρ (x₀R e : XP ρ)).1 E₀‖ ≤ Gn ∧
+      ‖(1 + (e1 e : ℂ) • (uEl ρ * E₀)) * (thetaX ρ (x₀R e : XP ρ)).1‖ ≤ y1 ∧
+      ‖(1 + (e1 e : ℂ) • (uEl ρ * E₀)) * ((e : ℂ) • (uEl ρ * Zof ρ (thetaX ρ (x₀R e : XP ρ)).2
+        (thetaX ρ (x₀R e : XP ρ)).1 E₀))‖ ≤ z1)
+    (hX : ∀ e ∈ P, ∀ v : EOdd ρ, DSS.NKAlgebra.Van (J + 1) (thetaX ρ (v : XP ρ)).1 → (thetaX ρ (v : XP ρ)).2 = 0 → X e v = v)
+    (hnear : ∀ (p : Idx) (hp : ¬ Even p.2), p.1 ≤ J + 1 → (p.2).natAbs ≤ M₂ → ∀ e ∈ P,
+      ‖colV X x₀R e (colY p hp)‖ ≤ Znear * ρ ^ p.1)
+    (hwide : ∀ (p : Idx) (hp : ¬ Even p.2), p.1 ≤ J + 1 → M₂ < (p.2).natAbs → ∀ e ∈ P,
+      ‖colV X x₀R e (colY p hp)‖ ≤ Zwide * ρ ^ p.1)
+    (hω : ∀ e ∈ P, ‖colV X x₀R e colW‖ ≤ Zw) :
+    ∀ e ∈ P, ‖ContinuousLinearMap.id ℂ (EOdd ρ) - X e ∘L dFodd (fun e => parityPres e) e (x₀R e)‖ ≤
+      max (max Znear Zwide) (max (zHigh ρ J ef cn Wn Gn y1 z1 qq) Zw) := by
+  have hρ : 0 < ρ := Fact.out
+  have hnear' : ∀ (p : Idx) (hp : ¬ Even p.2), p ∈ {p : Idx | p.1 ≤ J + 1} → ∀ e ∈ P,
+      ‖colV X x₀R e (colY p hp)‖ ≤ max Znear Zwide * ρ ^ p.1 := by
+    intro p hp hpJ e he'
+    have hpJ' : p.1 ≤ J + 1 := hpJ
+    have hρp : 0 ≤ ρ ^ p.1 := (pow_pos hρ _).le
+    by_cases hm : (p.2).natAbs ≤ M₂
+    · exact (hnear p hp hpJ' hm e he').trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hρp)
+    · exact (hwide p hp hpJ' (by omega) e he').trans (mul_le_mul_of_nonneg_right (le_max_right _ _) hρp)
+  have hfar' : ∀ (p : Idx) (hp : ¬ Even p.2), p ∉ {p : Idx | p.1 ≤ J + 1} → ∀ e ∈ P,
+      ‖colV X x₀R e (colY p hp)‖ ≤ zHigh ρ J ef cn Wn Gn y1 z1 qq * ρ ^ p.1 := by
+    intro p hp hpJ e he'
+    have hpJ' : J + 2 ≤ p.1 := by
+      have : ¬ p.1 ≤ J + 1 := hpJ
+      omega
+    obtain ⟨E₀, ε, q, ω, hω0, hxω, hFc, hq, hc, hW, hG, hy, hz⟩ := hF e he'
+    have hk : DSS.NKAlgebra.Van (J + 1 + 1) (thetaX ρ ((colY p hp : EOdd ρ) : XP ρ)).1 := by
+      intro j hj μ
+      have : p ≠ (j, μ) := fun h => by
+        have h1 := congrArg Prod.fst h
+        simp only at h1
+        omega
+      simp only [colY, ContinuousLinearEquiv.apply_symm_apply, Alg.coef_coe, Fin1.cf_single, Finsupp.single_apply]
+      simp [this]
+    have hk2 : (thetaX ρ ((colY p hp : EOdd ρ) : XP ρ)).2 = 0 := by
+      simp [colY]
+    have h1 := DSS.NKHigh.high_column_nums (fun e => parityPres e) (he e he').1 hFc hω0 hxω (X e) (m := J + 1) (hX e he') (colY p hp) hk hk2
+      hc hW hG hy hz
+    have hnk : ‖(thetaX ρ ((colY p hp : EOdd ρ) : XP ρ)).1‖ = ρ ^ p.1 := by
+      have h2 := norm_colY (ρ := ρ) p hp
+      have h3 : ‖(colY p hp : EOdd ρ)‖ = ‖((colY p hp : EOdd ρ) : XP ρ)‖ := rfl
+      rw [h3, norm_XP, hk2, norm_zero, add_zero] at h2
+      exact h2
+    rw [hnk] at h1
+    refine h1.trans (mul_le_mul_of_nonneg_right ?_ (pow_pos hρ _).le)
+    unfold zHigh
+    have hqnn : (0 : ℝ) ≤ q := q.2
+    have hq1 : (q : ℝ) < 1 := hFc.toFieldContr.q_lt
+    have hcn : 0 ≤ cn := (norm_nonneg _).trans hc
+    have hWn : 0 ≤ Wn := (norm_nonneg _).trans hW
+    have hGn : 0 ≤ Gn := (norm_nonneg _).trans hG
+    have hy0 : 0 ≤ y1 := (norm_nonneg _).trans hy
+    have hz0 : 0 ≤ z1 := (norm_nonneg _).trans hz
+    have hd : (y1 + z1 * cn / ρ) / (1 - (q : ℝ)) ≤ (y1 + z1 * cn / ρ) / (1 - qq) :=
+      div_le_div_of_nonneg_left (by positivity) (by linarith) (by linarith)
+    have hee := (he e he').2
+    have he0 := (he e he').1
+    push_cast
+    have hJ0 : (0 : ℝ) ≤ 1 / (2 * ((J : ℝ) + 1) + 1) := by positivity
+    refine mul_le_mul (add_le_add le_rfl hee) (add_le_add le_rfl ?_) ?_ (by linarith)
+    · exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hd (by positivity)) (by positivity)
+    · have : 0 ≤ (y1 + z1 * cn / ρ) / (1 - (q : ℝ)) := by
+        have : 0 < 1 - (q : ℝ) := by linarith
+        positivity
+      positivity
+  have := contr_of_numbers X x₀R P {p : Idx | p.1 ≤ J + 1} (Znear := max Znear Zwide)
+    (Zfar := zHigh ρ J ef cn Wn Gn y1 z1 qq) (Zw := Zw) hnear' hfar' hω
+  intro e he'
+  refine (this e he').trans ?_
+  simp only [max_assoc]; exact le_rfl
 
 end DSS.NKContrNumbers
