@@ -1,7 +1,7 @@
 import DSS
 
 /-!
-Axioms of the #1329 theorems of `DSS/EchoFreeStart.lean` and `DSS/EchoFreeNode.lean` (Theorem 1 of notes/NEW_MATH.md: the center's solution, its start in the cone,
+Axioms of the #1329 theorems of `DSS/EchoFreeStart.lean`, `DSS/EchoFreeNode.lean`, `DSS/EchoFreeDecay.lean` and `DSS/EchoFreeCapstone.lean` (Theorem 1 of notes/NEW_MATH.md: the center's solution, its start in the cone,
 the node at N not whole; proof/FORMAL.md rows 68 and 69). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leancenter2.lean
@@ -64,3 +64,20 @@ Each must print only propext, Classical.choice and Quot.sound.
 #print axioms DSS.EchoFreeNode.abs_ev_le
 #print axioms DSS.EchoFreeNode.deriv_bound
 #print axioms DSS.EchoFreeNode.slow_curve_deviation
+
+-- row 68: psi^2/w tends to 0 at the cone
+#print axioms DSS.EchoFreeDecay.barrier_down
+#print axioms DSS.EchoFreeDecay.decay_ineq
+#print axioms DSS.EchoFreeDecay.s_decay
+#print axioms DSS.EchoFreeDecay.exists_small
+#print axioms DSS.EchoFreeDecay.cone_s_decay
+#print axioms DSS.EchoFreeDecay.cone_s_tendsto
+#print axioms DSS.EchoFreeDecay.center_s_decay
+
+-- row 69: the center's curve at the node
+#print axioms DSS.EchoFreeCapstone.Hf_bound_pow
+#print axioms DSS.EchoFreeCapstone.deviation_pow
+#print axioms DSS.EchoFreeCapstone.pow_bound
+#print axioms DSS.EchoFreeCapstone.slow_ev_bound
+#print axioms DSS.EchoFreeCapstone.plane_from_cone
+#print axioms DSS.EchoFreeCapstone.center_curve_deviation

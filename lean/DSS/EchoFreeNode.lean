@@ -39,12 +39,12 @@ proved is the part that Theorem 1 uses.
 |H − N/w| ≤ L (`Hf_bound`), so r = z/w^N has r′ = r h, |h| ≤ L: r(v)² e^{−2L (v − w)} ≤ r(w)² ≤ r(v)² e^{2L (v − w)} for
 w < v, so r vanishes nowhere or everywhere, and r has a limit C at 0⁺: ψ − ψ₀ = C w^N (1 + o(1)), C ≠ 0 unless ψ = ψ₀.
 
-The hypothesis |ψ − ψ₀| ≤ w is the statement that the curve enters the node along the slow direction. In Poincaré's
-coordinates every curve in a neighborhood except ξ = 0 does (η = C ξ^N, N > 1); here it is a hypothesis, named in the
-statement. For the center's solution it is not proved (the barrier argument gives ψ² < 2 w (1 − ψ) only, `S4_invariant_Ioc`).
+The hypothesis |ψ − ψ₀| ≤ w of `deviation` and `slow_curve_deviation` says that the curve enters the node along the slow direction.
+In Poincaré's coordinates every curve in a neighborhood except ξ = 0 does (η = C ξ^N, N > 1). It is a named hypothesis of these two
+theorems. For the center's solution it is not needed: `DSS/EchoFreeCapstone.lean` replaces it by ψ² ≤ T w^(1+ε), which `DSS/EchoFreeDecay.lean`
+proves from (S4) (`center_curve_deviation`).
 
-Not in Lean: Poincaré's theorem (the change of coordinates), that the center's curve satisfies |ψ − ψ₀| ≤ w near the
-node, the continuity of C in N, and Dulac's normal form with a parameter near a whole N.
+Not in Lean: Poincaré's theorem (the change of coordinates), the continuity of C in N, and Dulac's normal form with a parameter near a whole N.
 -/
 
 namespace DSS.EchoFreeNode
