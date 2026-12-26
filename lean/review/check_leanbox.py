@@ -18,11 +18,13 @@ numpy, no Lean.
             (`coef_HopT`, `Good`)
   fixed     a toy field equation E = H~(P + e1 u E (P - E)) on truncated series in u: the fixed point is holomorphic in e (Cauchy-
             Riemann), its derivative in y solves d = Phi_E d + Phi_y (`holo_E`, `hasFDerivAt_EfT`, `holo_colT`)
+  high      the columns at high powers: a toy algebra, the real F' by central differences, the bound of `high_column_nums` within 10%;
+            dE k has no power below that of k (`dE_van`, `Van.Phi_subY`)
   tau       a column bound at the nodes plus tau and the shift is a bound on the box (`column_bound_box_real`)
 
     python3 review/check_leanbox.py                exit 0
     python3 review/check_leanbox.py --mutate=NAME  exit 1, for each NAME in
-                                                   cover markov center foci cauchy shift allowance hop fixed tau
+                                                   cover markov center foci cauchy shift allowance hop fixed high tau
 """
 import cmath
 import math
@@ -299,6 +301,97 @@ for _ in range(200):
     claimed = most + (tau if MUT != "tau" else 0)
     ok &= all(v <= claimed + 1e-15 for v in f_nodes)
 check("tau: the node values of the column of F~ are at most most + tau", ok)
+
+
+# ------------------------------------------------------------------------------------------------ high
+# the columns at high powers (`high_column_nums`, nk_point.py:348): a toy algebra (powers <= 9, harmonics <= 7), the real F' by central
+# differences, X' = identity on the tail; the bound is within 10% of the truth, and a column one power lower than the bound assumes fails
+
+
+def _high():
+    rho, N, M, om, e = 0.1, 9, 7, 1.7, 0.05
+    e1 = e / (1 - e)
+
+    def add(a, b, s=1):
+        r = dict(a)
+        for k, v in b.items():
+            r[k] = r.get(k, 0) + s * v
+        return r
+
+    def smul(c, a):
+        return {k: c * v for k, v in a.items()}
+
+    def mul(a, b):
+        r = {}
+        for (j, m), x in a.items():
+            for (j2, m2), y in b.items():
+                if j + j2 <= N and abs(m + m2) <= M:
+                    r[(j + j2, m + m2)] = r.get((j + j2, m + m2), 0) + x * y
+        return r
+
+    integ = lambda a: {(j + 1, m): v / (j + 1) for (j, m), v in a.items() if j + 1 <= N}
+    B = lambda a: {(j - 1, m): v * 2 * j / (2 * j + 1j * m * om) for (j, m), v in a.items() if j >= 1}
+    A = lambda a: {(j, m): v * (1 + e * (2 * j + 1)) / (2 * j + 1 + 1j * m * om) for (j, m), v in a.items()}
+    H = lambda a: {(j, m): v / (1 + e1 * (2 * j + 2)) for (j, m), v in a.items()}
+    U = {(1, 0): 1.0}
+
+    def expo(a):
+        r, t = {(0, 0): 1.0}, {(0, 0): 1.0}
+        for n in range(1, 12):
+            t = smul(1 / n, mul(t, a))
+            r = add(r, t)
+        return r
+
+    def fields(Y, E):
+        c = expo(smul(0.5, integ(E)))
+        W = mul(c, Y)
+        Z = B(W)
+        return c, W, Z, mul(c, Z)
+
+    def Phi(Y, E):
+        c, W, Z, G = fields(Y, E)
+        P = smul(0.5, add(mul(Y, Y), smul(e, mul(U, mul(Z, Z)))))
+        return H(add(P, smul(e1, mul(U, mul(E, add(P, E, -1))))))
+
+    def efix(Y):
+        E = {}
+        for _ in range(60):
+            E = Phi(Y, E)
+        return E
+
+    def F1(Y):
+        E = efix(Y)
+        return add(Y, A(fields(Y, E)[3]), -1)
+
+    nrm = lambda a: sum(abs(v) * rho ** j for (j, m), v in a.items())
+    Y = {(0, 1): 0.3, (0, -1): -0.3, (1, 1): 0.2j, (1, -1): 0.2j, (0, 3): 0.05, (0, -3): -0.05}
+    E = efix(Y)
+    c, W, Z, G = fields(Y, E)
+    j0 = 4
+    k = {(j0, 1): 1.0}
+    hh = 1e-6
+    Fp = smul(1 / (2 * hh), add(F1(add(Y, k, hh)), F1(add(Y, k, -hh)), -1))
+    col = add(k, Fp, -1)
+    actual = nrm(col)
+    dE = smul(1 / (2 * hh), add(efix(add(Y, k, hh)), efix(add(Y, k, -hh)), -1))
+    low = min([j for (j, m), v in dE.items() if abs(v) > 1e-9] or [99])
+    cn, Wn, Gn = nrm(c), nrm(W), nrm(G)
+    one_e = add({(0, 0): 1.0}, smul(e1, mul(U, E)))
+    y1, z1 = nrm(mul(one_e, Y)), nrm(mul(one_e, smul(e, mul(U, Z))))
+    qq = 0.0
+    for key in [(j, m) for j in range(3) for m in range(-3, 4)]:
+        d = {key: 1e-6}
+        col2 = smul(1 / 2e-6, add(Phi(Y, add(E, d)), Phi(Y, add(E, d, -1)), -1))
+        qq = max(qq, nrm(col2) / (rho ** key[0] * 1e-6) * 1e-6)
+    d0 = (y1 + z1 * cn / rho) / (1 - qq)
+    m = j0 - 1 if MUT != "high" else j0 + 1
+    bound = (1 / (2 * m + 1) + e) * (cn ** 2 / rho + d0 * (cn * Wn + rho * Gn) / (2 * (m + 2))) * nrm(k)
+    return actual, bound, low
+
+
+_a, _b, _low = _high()
+check("high: |(1 - X F') k| <= (1/(2m+1) + e)(c^2/rho + d0 (c W + rho G)/(2(m+2))) |k|, k at power m+1 (ratio %.3f)" % (_a / _b), _a <= _b)
+check("high: dE k has no power below that of k (order %d)" % _low, _low >= 4)
 
 if fails:
     print("FAILED:", ", ".join(fails))
