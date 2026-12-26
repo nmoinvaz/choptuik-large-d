@@ -88,7 +88,7 @@ theorem box_certificate (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ
         (n.c + n.h * x) n.fld.x' n.fld.Px n.fld.Ex n.fld.nY n.fld.nE n.fld.cn n.fld.Wn n.fld.Gn n.fld.y1 n.fld.z1 n.fld.r1
         n.fld.cx n.fld.Wx n.fld.Gx n.fld.y1x n.fld.z1x n.fld.r1x n.fld.Zn n.fld.Zx)
     -- the values at the nodes (the program's ball arithmetic)
-    (hnode : ∀ (p : Idx) (hp : ¬ Even p.2), p.1 ≤ n.J + 1 → ∀ j < n.N,
+    (hnode : ∀ (p : Idx) (hp : ¬ Even p.2), p.1 ≤ n.J + 1 → 0 < p.2 → p.2.natAbs ≤ n.M₂ → ∀ j < n.N,
       ‖colV (XPoly n.K' (blockCo n.J n.M) Mat n.a n.b) (chebPoly n.K cx n.a n.b) (n.c + n.h * rnode n.N j) (colY p hp)‖ ≤ n.near.m * ρ ^ p.1)
     (hnodeW : ∀ j < n.N,
       ‖colV (XPoly n.K' (blockCo n.J n.M) Mat n.a n.b) (chebPoly n.K cx n.a n.b) (n.c + n.h * rnode n.N j) colW‖ ≤ n.omc.m)

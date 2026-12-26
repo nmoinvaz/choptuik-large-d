@@ -63,7 +63,7 @@ theorem contr_box {a b c h : ℝ} {J M M₂ : ℕ} (hM₂ : Odd M₂) (hab : a <
     (hτω : ∀ x : ℝ, |x| ≤ 1 → ∀ ω : ℝ, wlow ≤ |ω| →
       XA * (tauW (ρ := ρ) N₀ (c + h * x) ω x' qt Px Ex nY nE cn Wn Gn z1 r1 Wx z1x r1x Zn Zx).1 +
         XAd * (tauW (ρ := ρ) N₀ (c + h * x) ω x' qt Px Ex nY nE cn Wn Gn z1 r1 Wx z1x r1x Zn Zx).2 ≤ τbarW)
-    (hnode : ∀ (p : Idx) (hp : ¬ Even p.2), p.1 ≤ J + 1 → ∀ j < N, ‖colV X x₀R (c + h * rnode N j) (colY p hp)‖ ≤ mbar * ρ ^ p.1)
+    (hnode : ∀ (p : Idx) (hp : ¬ Even p.2), p.1 ≤ J + 1 → 0 < p.2 → p.2.natAbs ≤ M₂ → ∀ j < N, ‖colV X x₀R (c + h * rnode N j) (colY p hp)‖ ≤ mbar * ρ ^ p.1)
     (hnodeW : ∀ j < N, ‖colV X x₀R (c + h * rnode N j) colW‖ ≤ mbarW) (hc0 : 0 < c₀)
     (hcos : c₀ + d * N * (2 : ℝ) ^ (-30 : ℤ) ≤ ezFactor N d)
     (hε : 2 * (1 + XO * (2 + A * opEll ρ gH kB y1b z1b cb Wb Gb r1b)) * (ϱ⁻¹) ^ d / (ϱ - 1) ≤ εb)
@@ -89,7 +89,7 @@ theorem contr_box {a b c h : ℝ} {J M M₂ : ℕ} (hM₂ : Odd M₂) (hab : a <
     exact (hmain e he).trans hZ
   · have hs := abs_sOf_le hab he
     have h1 := near_col (c := (a + b) / 2) (h := (b - a) / 2) hϱ (by linarith) hC hX hXO hXO0 hnum hq X x₀R (Icc a b) hXhX hXA0 hXA hqt hqC hx'
-      hflds p hp (τbar := τbar) (mbar := mbar) (c₀ := c₀) (εb := εb) hN hN1 hdN hd1 (hτj p hp hpJ) (hnode p hp hpJ) hc0 hcos hε hs
+      hflds p hp (τbar := τbar) (mbar := mbar) (c₀ := c₀) (εb := εb) hN hN1 hdN hd1 (hτj p hp hpJ) (hnode p hp hpJ hμ hμM) hc0 hcos hε hs
     rw [e_of_s hab e] at h1
     exact h1.trans (by rw [mul_comm]; exact mul_le_mul_of_nonneg_right hZn (pow_pos hρ _).le)
   · have hs := abs_sOf_le hab he
