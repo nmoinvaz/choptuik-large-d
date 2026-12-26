@@ -570,9 +570,9 @@ def dec(x, digits=9):
     v = float(arb(x).upper()); return "%.*e" % (digits, v * (1 + 10.0 ** -(digits - 1)))
 
 
-def bounds_main(res, Kjson, J0s, s, sigmas, nu1s, Ms_Lms, o):
+def bounds_main(res, Kjson, J0s, s, sigmas, nu1s, Mbs, o):
     """every constant of steps 3 to 6 for one center and weights; returns the rows (J0, sigma, quantity, bound)"""
-    J, M = res["J"], res["M"]; r = arb(1) / 25; e = arb(1) / 98; e1 = arb(1) / 97; w = res["omega"]; rows = []; info = ms_grid(res, sigmas, Ng=int(o.get("Ng", 4096)))
+    J = res["J"]; r = arb(1) / 25; e = arb(1) / 98; e1 = arb(1) / 97; w = res["omega"]; rows = []; info = ms_grid(res, sigmas, Ng=int(o.get("Ng", 4096)))
     for J0 in J0s:
         K = json.load(open(Kjson[J0])); Kall = arb(K["K_bound_all"]); Kpar = arb(K["K_bound_parity"]); mutate = o.get("mutate")
         rows += [dict(J0=J0, sigma=None, quantity="K_all", bound=dec(Kall)), dict(J0=J0, sigma=None, quantity="K_parity", bound=dec(Kpar))]
@@ -588,12 +588,14 @@ def bounds_main(res, Kjson, J0s, s, sigmas, nu1s, Ms_Lms, o):
             near = lemma_C({k: mv[(k, sg, 0)] for k in ("Y", "c", "Z", "E", "PE")}, r, e, e1, w, J, J0, s, 0, mutate)
             rows.append(dict(J0=J0, sigma=sg, quantity="Lemma_C_near_Op_sigma", bound=dec(near["Op"]) if near["Op"] is not None else "inf"))
             if near["Op"] is None: continue
+            for Mb in Mbs:
+                for nu1 in nu1s:
+                    v = (arb(2).sqrt() if mutate != "sqrt2" else arb(1)) * near["Op"] * (-(arb(sg) * (nu1 + 1 - Mb))).exp()
+                    rows.append(dict(J0=J0, sigma=sg, quantity=f"D1_cut_M{Mb}_nu1_{nu1}", bound=dec(v)))
+        for Mb in Mbs:
             for nu1 in nu1s:
-                v = (arb(2).sqrt() if mutate != "sqrt2" else arb(1)) * near["Op"] * (-(arb(sg) * (nu1 + 1 - M))).exp()
-                rows.append(dict(J0=J0, sigma=sg, quantity=f"D1_cut_nu1_{nu1}", bound=dec(v)))
-        for nu1 in nu1s:
-            cand = [(float(r_["bound"]), r_["sigma"]) for r_ in rows if r_["J0"] == J0 and r_["quantity"] == f"D1_cut_nu1_{nu1}"]
-            if cand: v, sgb = min(cand); rows.append(dict(J0=J0, sigma=sgb, quantity=f"D1_best_nu1_{nu1}", bound="%.9e" % v))
+                cand = [(float(r_["bound"]), r_["sigma"]) for r_ in rows if r_["J0"] == J0 and r_["quantity"] == f"D1_cut_M{Mb}_nu1_{nu1}"]
+                if cand: v, sgb = min(cand); rows.append(dict(J0=J0, sigma=sgb, quantity=f"D1_best_M{Mb}_nu1_{nu1}", bound="%.9e" % v))
         costs = [mv[(k, 0.0, 0)] for k in ("Y", "c", "Z", "E", "P")]
         z = z2_values(costs, r, e, e1, w, J0, s, Kall, mutate)
         for nm, v in z.items():
@@ -602,7 +604,7 @@ def bounds_main(res, Kjson, J0s, s, sigmas, nu1s, Ms_Lms, o):
     return rows, info
 
 
-def compare_main(center, J, M, J0s, sigmas, nu1s, L=100, res=None):
+def compare_main(center, J, Mbs, J0s, sigmas, nu1s, L=100, res=None):
     """the float64 values beside the certified ones (far_weighted.py and far_weighted_quad.py imported here only): {(J0, sigma, quantity): value}"""
     sys.argv = sys.argv[:1]
     import far_weighted as fw
@@ -624,7 +626,8 @@ def compare_main(center, J, M, J0s, sigmas, nu1s, L=100, res=None):
                 out[(J0, sg, f"T({k})")] = fw.sup_torus(F)[0]
                 for j in sorted({0, J + 1}): out[(J0, sg, f"M_s({k};j={j})")] = fw.mult_norm(F, 2.0, J0, j)
             nr = fw.bound_high(fl, J, 2.0, J0, sigma=sg, jh=0)["Op"]; out[(J0, sg, "Lemma_C_near_Op_sigma")] = nr
-            for nu1 in nu1s: out[(J0, sg, f"D1_cut_nu1_{nu1}")] = np.sqrt(2) * nr * np.exp(-sg * (nu1 + 1 - M))
+            for Mb in Mbs:
+                for nu1 in nu1s: out[(J0, sg, f"D1_cut_M{Mb}_nu1_{nu1}")] = np.sqrt(2) * nr * np.exp(-sg * (nu1 + 1 - Mb))
         out[(J0, 0.0, "Lemma_C_far_Op")] = fw.bound_high(fl, J, 2.0, J0)["Op"]
         wt = fq.Wt("comb", 2.0, J0); cs = fq.field_costs(fl, wt); a0 = fq.alpha0(fl); Kc = wt.K()[0]
         for nm, rad in (("S0", 0), ("S0.01", 1e-2)):
@@ -824,9 +827,9 @@ def main(argv):
     if pos and pos[0] == "all":
         import pickle
         res = pickle.load(open(o["fields"], "rb")); J0s = [int(x) for x in o.get("J0", "45,%d" % res["J"]).split(",")]; sigmas = [float(x) for x in o.get("sigmas", "0,0.05,0.1,0.15,0.19").split(",")]
-        nu1s = [int(x) for x in o.get("nu1", "45,57,73").split(",")]; Kjson = {J0: o["Kdir"] + "/K%d.json" % J0 for J0 in J0s}
-        rows, info = bounds_main(res, Kjson, J0s, 2, sigmas, nu1s, None, o)
-        cmp_ = compare_main(o["center"], res["J"], res["M"], J0s, sigmas, nu1s, res=res) if "nocompare" not in o else {}
+        nu1s = [int(x) for x in o.get("nu1", "45,57,73,109,123").split(",")]; Mbs = [int(x) for x in o.get("Mb", "13,33").split(",")]; Kjson = {J0: o["Kdir"] + "/K%d.json" % J0 for J0 in J0s}
+        rows, info = bounds_main(res, Kjson, J0s, 2, sigmas, nu1s, Mbs, o)
+        cmp_ = compare_main(o["center"], res["J"], Mbs, J0s, sigmas, nu1s, res=res) if "nocompare" not in o else {}
         bad = check_rows(rows, cmp_)
         fd = {k[2]: v for k, v in cmp_.items() if k[0] == "fields"}
         out = dict(rows=rows, failures=bad, fields_vs_float64_l1_diff=fd, precision_bits=ctx.prec, center_sha256=res["center_sha256"], code_sha256=SELF_HASH, fields_code_sha256=res["code_sha256"],

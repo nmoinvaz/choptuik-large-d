@@ -12,17 +12,17 @@ has read this note or the code.** The lemmas it serves are *proved* by hand and 
 **For both centers (J 70, M 57 and J 90, M 73) and J₀ ∈ {J, 45}, the constants that depend on the center only are
 *certified* at D 100 for strips σ ≤ 0.19** (section 4; one row per constant, with the float64 value beside it, in the
 CSV). Where float64 has a value, the certified one agrees to 7 digits at σ ≤ 0.1 (T, M_s, Lemma C, on the same grid), to
-1e-4 (D2) and to the ratio of the two K (K Z̃₂ is 1.0 to 1.6 % above float64, which takes the sharp K at n ≤ 3J₀+40,
-88.55, where K is 89.96). K is *proved*: it equals the computed sup, 89.96 (J₀ 90), 70.05 (J₀ 70), 45.17 (J₀ 45). The
-far bound of Lemma C is 0.670 (J 70) and 0.602 (J 90); D2's √(CR) is 0.162 / 0.069 (J 70) and 0.217 / 0.097 (J 90) at ν₁
-91 / 147; K Z̃₂ is 6.1e3 to 6.9e3 (S → 0) and 2.5e4 to 2.8e4 (S 0.01).
+1e-4 (D2, J 70) and 0.4 % (D2, J 90: float64 cuts the output powers at 100) and to the ratio of the two K (K Z̃₂ is 1.0
+to 1.6 % above float64, which takes the sharp K at n ≤ 3J₀+40, 88.55, where K is 89.96). K is *proved*: it equals the
+computed sup, 89.96 (J₀ 90), 70.05 (J₀ 70), 45.17 (J₀ 45). The far bound of Lemma C is 0.670 (J 70) and 0.602 (J 90);
+D2's √(CR) is 0.162 / 0.069 (J 70) and 0.217 / 0.097 (J 90) at ν₁ 91 / 147; K Z̃₂ is 6.1e3 to 6.9e3 (S → 0) and 2.5e4 to
+2.8e4 (S 0.01).
 
-- *Strips stop at σ 0.19.* The fixed point that encloses the fields closes only up to weight σ 0.2 (q 0.715; above 1
-  from 0.25), while the arrays of the enclosure show the fields converging to about 0.4 (`explain --strip=1`:
-  outer-harmonic mass 1e-8 at σ 0.3, 3e-3 at 0.4, 1 at 0.5; *numerical evidence*). So the best σ of D1 is the largest
-  one scanned (0.19) for Lm 73 at the small center, 0.05 at Lm 57, and 0 for Lm ≤ M, and float64's scan to 0.5 is not
-  certified.
-- *`all` exits 1.* 48 and 45 rows at σ ≥ 0.15 are below float64 by at most 3.2e-8 (σ 0.15) and 1.4e-6 (0.19). The cause
+- *Strips stop at σ 0.19.* The fixed point that encloses the fields closes only up to weight σ 0.2 (q 0.715), while the
+  arrays of the enclosure show the fields converging to about 0.4 (`explain --strip=1`: outer-harmonic mass 1e-8 at σ
+  0.3, 3e-3 at 0.4, 1 at 0.5; *numerical evidence*). So the best σ of D1 is the largest one scanned, 0.19, at every Lm
+  and M_b (Lm 73, M_b 33: 0.030 at J 70, 0.027 at J 90); float64's scan to 0.5 is not certified.
+- *`all` exits 1.* 69 and 66 rows at σ ≥ 0.15 are below float64 by at most 3.3e-8 (σ 0.15) and 1.4e-6 (0.19). The cause
   is float64's round-off in its own fields, amplified by e^{σ|μ|} (`explain`, section 6); no certified row is below
   float64 at σ ≤ 0.1.
 - *The `--mutate=` controls were not run*: the permission check declined them. Only `check` without a mutation ran (exit
@@ -33,7 +33,12 @@ far bound of Lemma C is 0.670 (J 70) and 0.602 (J 90); D2's √(CR) is 0.162 / 0
 Center: the float64 coefficients of `c70_57_70_100.npz` (M 57, J 70) and `c90_73_90_100.npz` (M 73, J 90), taken as
 exact dyadic numbers, ρ the stored float, rescaled to r = 1/25 (exact), e = 1/98, ω the stored float. The fields are
 those of the whole series, every harmonic (float64 keeps |μ| ≤ the state's L). Weight w = (1 + (p + |μ|)/J₀)², s = 2, J₀
-∈ {J, 45}. Strips σ ∈ {0, 0.05, 0.1, 0.15, 0.19}.
+∈ {J, 45}; strips σ ∈ {0, 0.05, 0.1, 0.15, 0.19}. The norms: K, with ‖fg‖_w ≤ K‖f‖_w‖g‖_w; M_s(f; j), the norm of
+multiplication by f on ‖·‖_w for vectors on p ≥ j; Op, the operator norm on ‖·‖_{w,σ} of dΦ on inputs on p ≥ J+2 (far)
+or on every power (near); D1 = √2 Op_σ e^{−σ(Lm+1−M_b)} for the rows of the block (M_b its harmonics, both signs of the
+input); D2, √(CR), the operator norm of the other rows on the columns p' ≤ J+1, |ν| > ν₁; K Z̃₂ in ‖·‖_* = K‖·‖_w, the
+unknown normed ‖Y‖_w + |ω|. Not bounded here: a†, the block's other columns, Lemma E (the block program's coordinates
+are ℓ²).
 
 ## 2. The product constant K (step 2), *certified*
 
@@ -43,17 +48,16 @@ with 0 ≤ p ≤ P, μ ∈ ℤ (Lemma A of the note: Cauchy–Schwarz gives K �
 pairs (1,1), (0,0), (0,1) of the fields (K/√2).
 
 **K1 (exact form).** S = M + L(π_a) + L(π_b), M = Σ_{0≤μ≤ν, μ≡π_a} Σ_{p≤P} G(p+μ) G(ℓ−p−μ), L(π) = Σ_{d≥1, d≡π} Σ_{p≤P}
-G(p+d) G(ℓ−p+d). *Proof.* For 0 ≤ μ ≤ ν: |m|₁ = p+μ and |n−m|₁ = ℓ−p−μ. For μ = −d < 0: |m|₁ = p+d, |n−m|₁ = ℓ−p+d. For
-μ = ν+d: |m|₁ = p+ν+d,
-|n−m|₁ = P−p+d, and p → P−p gives the form of L with d ≡ π_b. ∎
+G(p+d) G(ℓ−p+d). *Proof.* For 0 ≤ μ ≤ ν: |m|₁ = p+μ,
+|n−m|₁ = ℓ−p−μ. For μ = −d < 0: |m|₁ = p+d, |n−m|₁ = ℓ−p+d. For μ = ν+d: |m|₁ = p+ν+d, |n−m|₁ = P−p+d; p → P−p gives L with d ≡ π_b. ∎
 
 **K2 (evaluation for ℓ ≤ ℓ₀ = 28 J₀).** M and L are sums of non-negative terms. L(π) is a sum over p ≤ P of suffix sums
 Σ_{x≥x₀, x≡q (2)} G(x)G(x+δ), δ = ℓ−2p, x₀ = p+d_min, and M is a difference of cumulative sums. They are formed in
 float64 for all (P, ν) with P+ν ≤ ℓ₀ (a few seconds per class), each with relative margin 1e-9: a cumulative sum of n ≤
 5·10⁴ non-negative doubles has relative error ≤ n 2⁻⁵³ < 6·10⁻¹², and the one subtraction (in M) gets an absolute term
 16 (ℓ+10) 2⁻⁵³ (ℓ+1) ΣP_w. The diagonal sums stop at x = 4·10⁴; what lies beyond is added as the ball J₀⁸ ζ(8,
-J₀+x_c+1−ℓ₀) (G(x+δ) ≤ G(x−ℓ₀)). Control: `check` (unmutated, exit 0) compares every class with a brute-force double sum
-(|μ| ≤ 30000): smallest ratio 1.0000000000 (exit 0).
+J₀+x_c+1−ℓ₀) (G(x+δ) ≤ G(x−ℓ₀)). `check` (exit 0) compares every class with a brute-force double sum (|μ| ≤ 30000):
+smallest ratio 1.0000000000.
 
 **K3 (tail, ℓ > ℓ₀).** Let la ≤ ℓ ≤ lb and h = ℓ/2. Split m into R₁ = {|m|₁ ≤ h}, R₂ = {|n−m|₁ ≤ h} and the rest. In R₁,
 |n−m|₁ ≥ ℓ−s with s = |m|₁, so a(n)/a(n−m) ≤ (J₀+ℓ)/(J₀+ℓ−s) ≤ 1 + s/(J₀+la−s) for s ≤ la/2 and ≤ 1 + s/(J₀+s) otherwise
@@ -88,14 +92,14 @@ e_f|g| + e_g|f| + e_f e_g in the remainder; the Picard series of exp stops at a 
 float64 fields (`all`, `fields_vs_float64_l1_diff`):
 |Δ|₁ ≤ 1.7e-12 for every field (float64's own round-off; the enclosures' remainders are 1.7e-12 or less).
 
-T of a field: the maximum on a 4096 × 4096 grid of the torus (matrix products, float64, error ≤ 1e-10 Σ|F_σ|: a dot
-product of n terms has error ≤ (n+6) 2⁻⁵³ Σ|a||b|, twiddle factors ≤ 1e-15) plus (π/N_g) Σ(p+|μ|)|F_σ| (Lipschitz term
-of section 2 of A_far_weighted.md; 0.56 % of T for Z, less for the others). M_s(f; j) = T + ε_s + κ e + 3e-16 Σ|F| (the
-float rounding of the array), κ = sup V e^{σ|μ|}/Ω over (p, μ), V = (1 + |m|₁/(J₀+j))², computed in balls (the strip σ
-must stay below SG: 0.19). Lemma C, D1 (with √2) and the recursion of Z̃₂ (Lemma 9's majorant: the least fixed point is
-below any d with F(d) ≤ d, checked in balls; g(0), g′(0) in closed form; K Z̃₂ at S → 0 is K·2q(10⁻⁶), q(S) =
-(g(S)−g(0)−g′(0)S)/S², which grows with S, and K·8q(S) at S = 0.01) are formulas in arb. K in them is the proved bound
-of section 2 (a definition of ‖·‖_*: any upper bound serves; float64 uses the sharp K at n ≤ 3J₀+40).
+T of a field: the maximum on a 4096 × 4096 grid of the torus (float64 matrix products; error ≤ 1e-10 Σ|F_σ|, since a dot
+product of n terms has error ≤ (n+6) 2⁻⁵³ Σ|a||b| and the twiddle factors ≤ 1e-15) plus (π/N_g) Σ(p+|μ|)|F_σ| (section 2
+of A_far_weighted.md; 0.56 % of T for Z, less for the others). M_s(f; j) = T + ε_s + κ e + 3e-16 Σ|F| (the float
+rounding of the array), κ = sup V e^{σ|μ|}/Ω over (p, μ), V = (1 + |m|₁/(J₀+j))², in balls (σ stays below SG: 0.19).
+Lemma C, D1 (with √2) and Z̃₂ are formulas in arb: for Z̃₂ (Lemma 9's majorant) the least fixed point is below any d
+with F(d) ≤ d (checked in balls), g(0) and g′(0) are in closed form, K Z̃₂ at S → 0 is K·2q(10⁻⁶), q(S) =
+(g(S)−g(0)−g′(0)S)/S² (it grows with S), and K·8q(S) at S = 0.01. K in them is the proved bound of section 2 (a
+definition of ‖·‖_*: any upper bound serves; float64 uses the sharp K at n ≤ 3J₀+40).
 
 **D2.** Φ^abs of A_far_weighted_lemmas.md section 2 is formed for every input power p' ≤ J+1 with the fields as
 majorants (|f̃| and the remainder as an arbitrary non-negative array of that norm: the recursion has non-negative
@@ -106,8 +110,8 @@ is in the remainder.
 
 ## 4. Table
 
-Entries: certified bound [float64 value of far_weighted.py / far_weighted_quad.py on the same grid]. D1 = √2 Op_σ
-e^{−σ(Lm+1−M)}, M the center's M; in parentheses the best σ among those scanned.
+Entries: certified bound [float64 value of far_weighted.py / far_weighted_quad.py on the same grid]. D1 for the block
+M_b 33 (the CSV has M_b 13 and Lm 123 as well); in parentheses the best σ scanned.
 
 | quantity | J 70 (M 57) J₀ 70 | J 70 (M 57) J₀ 45 | J 90 (M 73) J₀ 90 | J 90 (M 73) J₀ 45 |
 |---|---|---|---|---|
@@ -117,9 +121,10 @@ e^{−σ(Lm+1−M)}, M the center's M; in parentheses the best σ among those sc
 | Lemma C far Op | 0.6701 [0.6701] | 0.6768 [0.6768] | 0.6016 [0.6016] | 0.6086 [0.6086] |
 | near Op, σ 0 | 34.91 [34.91] | 42.25 [42.25] | 32.45 [32.45] | 42.25 [42.25] |
 | near Op, σ 0.19 | 50.88 [50.88] | 68.14 [68.14] | 45.66 [45.66] | 68.14 [68.14] |
-| D1 cut, Lm 73: best (σ) | 2.846 (0.19) | 3.812 (0.19) | 44.21 (0.05) | 57.95 (0.05) |
-| D1 cut, Lm 57: best (σ) | 47.65 (0.05) | 57.95 (0.05) | 45.89 (0.0) | 59.75 (0.0) |
-| D1 cut, Lm 45: best (σ) | 49.37 (0.0) | 59.75 (0.0) | 45.89 (0.0) | 59.75 (0.0) |
+| D1 cut, M_b 33, Lm 109: best (σ) | 3.186e-05 (0.19) | 4.268e-05 (0.19) | 2.86e-05 (0.19) | 4.268e-05 (0.19) |
+| D1 cut, M_b 33, Lm 73: best (σ) | 0.02978 (0.19) | 0.03988 (0.19) | 0.02672 (0.19) | 0.03988 (0.19) |
+| D1 cut, M_b 33, Lm 57: best (σ) | 0.6225 (0.19) | 0.8338 (0.19) | 0.5587 (0.19) | 0.8338 (0.19) |
+| D1 cut, M_b 33, Lm 45: best (σ) | 6.086 (0.19) | 8.152 (0.19) | 5.462 (0.19) | 8.152 (0.19) |
 | D2 √(CR), ν₁ 91 | 0.1621 [0.1621] | 0.163 [0.163] | 0.2168 [0.216] | 0.2187 [0.2178] |
 | D2 √(CR), ν₁ 147 | 0.06863 [0.06863] | 0.06883 [0.06883] | 0.09691 [0.09655] | 0.09736 [0.09699] |
 | K Z̃₂, S → 0 | 6279 [6194] | 6105 [6046] | 6901 [6794] | 6105 [6046] |
@@ -127,13 +132,10 @@ e^{−σ(Lm+1−M)}, M the center's M; in parentheses the best σ among those sc
 
 ## 5. What is trusted
 
-- The lemmas of the two notes (A, B, C, D1, D2, G, the form of Z̃₂), which are *proved* by hand and under review; the
-  code implements the formulas as written there. α at p = j uses odd harmonics for the near bound (A acts on odd
-  harmonics).
-- python-flint 0.9.0 / FLINT 3.6.0 (arb, fmpz_poly), numpy's matrix products and `np.exp` (error bounds above), Python's
-  integers.
-- Float64 sums of non-negative terms with a relative margin 1e-9 (n ≤ 4·10⁶ terms: error ≤ n 2⁻⁵³ < 5e-10); float64
-  values of weights X^p e^{SG|μ|} carry the same margin.
+- The lemmas of the two notes (*proved* by hand, under review); the code implements the formulas as written. α at p = j
+  uses odd harmonics for the near bound.
+- python-flint 0.9.0 / FLINT 3.6.0, numpy's matrix products and `np.exp` (error bounds above); float64 sums of
+  non-negative terms with relative margin 1e-9 (n ≤ 4·10⁶: error < 5e-10), the weights X^p e^{SG|μ|} likewise.
 - The center as exact dyadic numbers rescaled by (r/ρ)^p in balls (r = 1/25, ρ the stored float), e = 1/98 exactly (the
   stored e is the float of it), ω the stored float. The unpacking of the state vector is rewritten here (conv.py's
   layout: odd μ > 0 as (re, im) pairs per power, then ω); the arrays rebuilt from the file are compared with the fields'
@@ -143,8 +145,6 @@ e^{−σ(Lm+1−M)}, M the center's M; in parentheses the best σ among those sc
 
 - Not done: the weight (Jp 20, Jm 90); σ above 0.19 (q is 0.715 at SG 0.2, and float64 scans to 0.5); the block, Lemma E
   and the whole bound; the centers' residual Y₀.
-- The `--mutate=` controls were not run (verdict).
-- Discrepancies. The certified Lemma C, M_s and T agree with float64 on
-  the same grid to 1e-8, except at σ ≥ 0.15, where float64 is above the certified value by up to 1.4e-6: the float64
-  fields carry round-off (|Δ|₁ e^{σ|μ|} = 8e-6 for Z at σ 0.19, `explain`); `all` exits 1 on those rows because its
-  threshold (certified below float64 by more than 1e-9) was not loosened.
+- Discrepancies: certified Lemma C, M_s and T equal float64's on the same grid to 1e-8, except at σ ≥ 0.15, where
+  float64 is above by up to 1.4e-6: its fields carry round-off (|Δ|₁ e^{σ|μ|} = 8e-6 for Z at σ 0.19, `explain`). `all`
+  exits 1 on those rows: its threshold (certified below float64 by more than 1e-9) was not loosened.
