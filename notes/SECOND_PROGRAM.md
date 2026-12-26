@@ -31,7 +31,7 @@ M is the number of the highest harmonic and J the number of powers. "a" is the s
 
 | n | period, second program | M | J | a | last change in M | in J | decimals that stand | repository's period | M | J | a | difference | A moved by | omega moved by |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 1.6438937 | 49 | 84 | 0.0558 | 0.0e+00 | 0.0e+00 | - | 1.6438937 | 49 | 70 | 0.07438 | +9.4e-27 | +5.3e-06 | +0.0e+00 |
+| 1 | 1.643893745125357513722869 | 49 | 84 | 0.0558 | 1.0e-35 | 1.0e-35 | 24 | 1.643893745125357513722869 | 49 | 70 | 0.07438 | +9.4e-27 | +5.3e-06 | +0.0e+00 |
 | 2 | 1.496022781007737448646148 | 49 | 90 | 0.035475 | 7.3e-28 | 7.0e-35 | 24 | 1.496022781007737448646148 | 49 | 70 | 0.04728 | -4.9e-26 | +1.1e-05 | +1.6e-04 |
 | 3 | 1.385298617681463145339 | 49 | 102 | 0.026625 | 6.0e-22 | 1.1e-29 | 20 | 1.385298617681463145339 | 49 | 70 | 0.03548 | +3.6e-22 | -3.5e-05 | -1.1e-04 |
 | 4 | 1.298614210723507008 | 49 | 123 | 0.021525 | 1.1e-18 | 1.9e-33 | 17 | 1.298614210723503847 | 49 | 70 | 0.02868 | +3.2e-15 | +4.8e-05 | -6.5e-05 |
@@ -39,7 +39,7 @@ M is the number of the highest harmonic and J the number of powers. "a" is the s
 | 6 | 1.16941764478511 | 49 | 155 | 0.01575 | 3.0e-14 | 1.8e-32 | 13 | 1.16941764478509 | 41 | 90 | 0.02099 | +2.6e-14 | +7.1e-05 | +5.2e-04 |
 | 7 | 1.119251903445 | 49 | 165 | 0.01395 | 6.5e-13 | 9.0e-29 | 11 | 1.119251903446 | 41 | 98 | 0.01857 | -9.7e-13 | +1.8e-04 | +5.5e-04 |
 | 8 | 1.07571926 | 41 | 173 | 0.012525 | 1.9e-08 | 1.1e-24 | 7 | 1.07571926 | 41 | 90 | 0.02053 | -2.6e-11 | +6.3e-04 | -2.3e-04 |
-| 9 | 1.03742450 | 41 | 173 | 0.0114 | 3.6e-08 | 3.6e-13 | 7 | 1.03742450 | 41 | 97 | 0.01866 | +3.4e-11 | +1.0e-05 | +4.6e-06 |
+| 9 | 1.03742450 | 41 | 173 | 0.0114 | 3.6e-08 | 4.5e-13 | 7 | 1.03742450 | 41 | 97 | 0.01866 | +3.4e-11 | +1.0e-05 | +4.6e-06 |
 | 10 | 1.0033578 | 41 | 192 | 0.010425 | 2.6e-07 | 4.5e-17 | 6 | 1.0033578 | 41 | 104 | 0.01710 | +6.1e-10 | -5.0e-05 | +8.8e-06 |
 
 - **Solutions 4 and 5** differ from the repository's rows by 3.2e-15 and 5.6e-15. Those are the changes that the
@@ -48,7 +48,7 @@ M is the number of the highest harmonic and J the number of powers. "a" is the s
 - **Solution 8** did not settle with 49 harmonics: the steps stayed near 1e-8. Double-double in the Newton matrix is not
   enough there.
 - **Solution 9** stalled at 5e-10 when A and omega were set free. It is closed by held solves instead: A and omega move
-  until the open equation is met, to 1e-12 in both. Solution 10 is closed in the same way.
+  by a secant method until the open equation, evaluated at 240 bits, is met. Solution 10 is closed in the same way.
 - **Too few powers give a wrong root.** With 33 harmonics, solution 10 closes at J = 172, 182 and 192 on periods that
   differ by 1.2e-8 and 1.2e-13, and with 41 harmonics by 3.4e-11 and 4.5e-17. At J = 162 it closes too, but on the
   period 1.00367, which is 3e-4 from the repository's 1.00336. The open equation then has almost no hold on A and omega:
@@ -105,7 +105,7 @@ fields.
 ```
 python3 paper_review_phys_limits.py --to=7 --matrix=49 --runs=10:33,10:41,22:41,34:41,34:49 --save=DIR --csv=limits_1to7.csv
 python3 paper_review_phys_limits.py --from=8 --to=8 --matrix=41 --runs=10:33,10:41,22:41 --save=DIR --csv=limits_8.csv
-python3 paper_review_phys_limits.py --from=9 --to=9 --close --matrix=41 --runs=0:33,0:41,12:41 --save=DIR --csv=limits_9.csv
+python3 paper_review_phys_limits.py --from=9 --to=9 --close --move=1e-13 --matrix=41 --runs=0:33,0:41,12:41 --save=DIR --csv=limits_9.csv
 python3 paper_review_phys_limits.py --from=10 --to=10 --close --extra=40 --move=1e-13 --matrix=41 --runs=10:33,20:33,0:41,10:41,20:41 --save=DIR --csv=limits_10.csv
 python3 paper_review_phys_modes.py DIR --sol=1 --J=55 --M=15
 python3 paper_review_phys_modes.py DIR --sol=2 --J=60 --M=15

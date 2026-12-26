@@ -20,7 +20,7 @@ print("| n | period, second program | M | J | a | last change in M | in J | deci
 for n, rows in sorted(mine.items()):
     dM = dJ = None; L = rows[-1]; R = theirs[n]
     for p, q in zip(rows, rows[1:]):
-        d = abs(Decimal(q["Delta"]) - Decimal(p["Delta"]))
+        d = max(abs(Decimal(q["Delta"]) - Decimal(p["Delta"])), Decimal("1e-35"))      # 35 decimals are stored
         if p["M"] != q["M"]: dM = d
         else: dJ = d
     D = Decimal(L["Delta"]) + (Decimal("1e-6") if mut == "limit" and n == 2 else 0); err = max(v for v in (dM, dJ) if v is not None) if dM is not None else None
