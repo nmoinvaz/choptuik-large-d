@@ -19,9 +19,10 @@ write the bounds it uses for single columns.  Needs python-flint (0.9.0), mpmath
   settings CENTRE.json RECORD.json [--mutate=kappa]
       the four far classes from the center by my own sums, against the record, and each lemma's condition at Jw 130, Mw 1000, block
       (101, 103, 102).  Exit 1 on a difference above 1e-6 or a failed condition; --mutate=kappa swaps kappa_o and kappa_f in them
-  program CENTRE.json OUTDIR
+  program CENTRE.json OUTDIR [--v=V.npz]
       runs nk_second.Bounds on a small block (20, 21, 20) with its inverse (Jw 60, Mw 400) and on the real block with v = 0 (rows
-      outside the block only, Jw 130, Mw 1000), and saves the per-column bounds to OUTDIR/small.npz and big.npz
+      outside the block only, Jw 130, Mw 1000), and saves the per-column bounds to OUTDIR/small.npz and big.npz.  With --v=V.npz (`inverse`'s
+      v.npz) it does the real block only, with that v, into big_v.npz.  Needs no 80-bit long double (nothing here uses one)
   columns CENTRE.json OUTDIR --which=small|big [--v=V.npz] [--prec=200] [--first=N] [--out=F.json] [--mutate=bound]
       columns outside the block: DG e in ball arithmetic and the same with every operand its modulus (my path sum), against the
       program's bound for that column.  For `small` the inverse's v is in small.npz and the whole weighted column is compared; for `big`
@@ -170,7 +171,6 @@ def fresidual(centre, out, prec=450, blk=(101, 103, 102), kappa=(5.0, 6.0, 16.0)
     if mutate == "coef": c["Yre"][120][M + 3] += int(1e-20 * one)                  # outside the block rows
     if mutate == "coefblock": c["Yre"][5][M + 3] += int(1e-20 * one)                # inside them: only a v-weighted sum sees it
     Y = [(fmpz_poly(c["Yre"][j]), fmpz_poly(c["Yim"][j])) for j in range(J)]; C = [(fmpz_poly(c["cre"][j]), fmpz_poly(c["cim"][j])) for j in range(J)]
-    zero = (fmpz_poly([]), fmpz_poly([]))
 
     def conv(a, b, rows):
         out = []
@@ -183,7 +183,7 @@ def fresidual(centre, out, prec=450, blk=(101, 103, 102), kappa=(5.0, 6.0, 16.0)
     P1 = conv(C, Y, 2 * J - 1); print(f"P1 {time.time() - t0:.0f} s", flush=True)
     Y2 = conv(Y, Y, 2 * J - 1); print(f"Y2 {time.time() - t0:.0f} s", flush=True)
     Y2c = conv(Y2, C, 3 * J - 2); print(f"Y2c {time.time() - t0:.0f} s", flush=True)
-    H1, H2, H3 = 2 * M, 3 * M, 3 * M                                         # P1 and P2 harmonics, Y2c harmonics
+    H1, H3 = 2 * M, 3 * M                                                    # P1's and Y2c's harmonics
     w = arb(int(json.load(open(centre))["w"])) * arb(2) ** (-S); rho_a = arb(rho.numerator) / rho.denominator
     two = lambda n: arb(2) ** (-n)
 
