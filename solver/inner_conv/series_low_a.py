@@ -2,21 +2,24 @@
 """series_low_a.py: echoing solutions of D = infinity followed to low D, with a second map parameter at every point (#1326).
 
     series_low_a.py walk OUT SOL D... --seed=DIR --exe=EXE --above=D:Delta,... [--a=] [--da=0.002] [--M=49] [--J=300] [--dJ=40] [--Jmax=1000]
-                    [--aim=1e-7] [--threads=1] [--free=3.2] [--slope=0] [--atD=] [--seta=] [--setJ=] [--setM=]
+                    [--aim=1e-7] [--threads=1] [--free=3.2] [--slope=0] [--atD=] [--seta=] [--setJ=] [--setM=] [--afit] [--also=DIR]
     series_low_a.py ascan OUT SOL D STATE --J=J --a=a1,a2,... --ref=a:J --csv=CSV [--exe=EXE] [--M=33] [--threads=1] [--check] [--mutate=miss]
-    series_low_a.py rows SOL OUT... --csv=CSV [--above=D:Delta,...] [--check] [--mutate=jump|step]
+    series_low_a.py ustar OUT STATE...                                  -2 Re u_* of each state, into OUT/ustar.json
+    series_low_a.py rows SOL OUT... --csv=CSV [--above=D:Delta,...] [--check] [--mutate=jump|step|loo]
 
 EXE is ladder_newton_n.cpp built with -DDDNUM (branch wip/i1326-lowd-speed, ae7351cab).  At each D the solver runs at (M, J), (M + 8, J) and
-(M + 8, J + dJ), each from the one before, and at (M + 8, J + dJ) with a + da.  The point counts when the M step, the J step and the a step each move Delta
-by less than 1e-6 and Delta is within 1e-3 of the cubic in x = 1/(D - 2) through the four nearest points above it (--above gives the solved ones; solutions
-cross, so a small residual does not show the branch).  At every second point the J step is measured at a + da as well, and the a with the smaller J step
-is used from then on; the second a is above at one such point and below at the next.  --slope raises a by that much for each unit of D walked down (a larger a needs fewer powers at lower D); with --atD the first a of D is --seta + slope (atD - D).
---seta, --setJ and --setM replace the a, J and M a resumed walk would take up.  A state of D already in OUT/states starts that D, the one with most powers.  A J or M step of 1e-6 or more redoes the point at J + dJ or M + 8; a failed solve or a miss of the cubic halves the step in D, and a step below 0.2 ends the walk.  --seed holds the states s<SOL>_D<D>_M*.txt that start it,
-one for each D.  Only the states of the value of each point are kept.
+(M + 8, J + dJ) with dJ at least 15% of J, each from the one before, and at (M + 8, J + dJ) with a - da.  With --afit the a of D is a_of(D), the fit
+through BEST_A; without it --slope raises a by that much for each unit of D walked down, from --seta at --atD (a larger a needs fewer powers at lower D).
+A row needs four misses below 1e-6: the M step, the J step, the a step, and the polynomial through the 8 nearest other points (leave one out).  A new
+point must also be within 1e-3 of the cubic in x = 1/(D - 2) through the four points above it (--above gives the solved ones; solutions cross, so a small
+residual does not show the branch).  A J or M step of 1e-6 or more redoes the point at a larger J or M + 8; a failed solve or a miss of the cubic halves
+the step in D, and a step below 0.2 ends the walk.  --seed holds the states s<SOL>_D<D>_M*.txt that start it, one for each D.  --seta, --setJ and --setM
+replace the a, J and M a resumed walk would take up.  --also holds states that replace the guesses' states of their D (the same solution walked up in a).  A state of D already in OUT/states starts that D, the one with most powers.  Only the states of
+the value of each point are kept.
 
 rows writes the points that count as rows of kind low into CSV (solver/inner_conv/data/nodes_eight.csv, nodes_nine.csv), keeping its other rows; --check
-compares instead.  It tests each point against the cubic again and exits 1 if one misses; --mutate=jump moves one Delta by 1e-2, and step gives one point
-an M step of 2e-6 (with --check, exit 1).
+compares instead.  It tests each point against the cubic and by leaving it out, and exits 1 if one misses the cubic.  With --check, --mutate=jump moves
+one Delta by 1e-2, step gives one point an M step of 2e-6 and loo moves one Delta by 3e-6; each must exit 1.
 """
 import ctypes
 import ctypes.wintypes as wt
@@ -89,6 +92,69 @@ def cubic(points, D):
     return float(sum(c * p[1] for c, p in zip(lagrange(xs, x_of(D)), near)))
 
 
+# the best a of walks at low D, (solution, D, a): 9 from data/nodes_nine_a.csv; 5 and 6 from their walkers (#1326), 6 at D 14 a lower bound
+BEST_A = [(9, 31, 0.047), (5, 20, 0.065), (5, 13.5, 0.07), (6, 14, 0.075)]
+
+
+def a_fit():
+    """(c0, c1, c2, rms) of the least-squares a = c0 + c1 x + c2 x^2 in x = 1/(D - 2) through BEST_A"""
+    x, a = [x_of(str(D)) for _, D, _ in BEST_A], [v for _, _, v in BEST_A]
+    c = np.polyfit(x, a, 2)
+    return float(c[2]), float(c[1]), float(c[0]), float(np.sqrt(np.mean((np.polyval(c, x) - a) ** 2)))
+
+
+def a_of(D):
+    """the fit at D, held at its largest value below the D where it turns down"""
+    c0, c1, c2, _ = a_fit()
+    x = min(x_of(D), -c1 / (2 * c2))
+    return round(c0 + c1 * x + c2 * x * x, 4)
+
+
+def leave_one_out(points, D, value, k=8):
+    """value less the polynomial in x through the k points of [(D, Delta)] other than D that are nearest to it, at D"""
+    near = sorted((p for p in points if p[0] != D), key=lambda p: abs(x_of(p[0]) - x_of(D)))[:k]
+    return value - float(sum(c * p[1] for c, p in zip(lagrange([x_of(p[0]) for p in near], x_of(D)), near)))
+
+
+def u_star(path):
+    """|u_*|, its angle in degrees and -2 Re u_* of the nearest singularity, from a three-term fit c_m = p c_(m-1) + q c_(m-2) of the first harmonic's
+    coefficients in t = u/a, over three windows of m: an estimate, no better than the spread of the three"""
+    M, J, a, w, Y, Z = L.read(path)
+    c = [Y[0, 0]] + [sum(Y[j, 0] * ((-1) ** (m - j) * math.comb(m - 1, j - 1)) for j in range(1, m + 1)) for m in range(1, 51)]
+    out = []
+    for lo, hi in ((20, 35), (28, 43), (36, 51)):
+        A = np.array([[c[m - 1], c[m - 2]] for m in range(lo, hi)]); b = np.array(c[lo:hi]); g = 1 / np.abs(b)
+        pq = np.linalg.lstsq(A * g[:, None], b * g, rcond=None)[0]
+        u = a / max(np.roots([1, -pq[0], -pq[1]]), key=abs)
+        out.append((abs(u), math.degrees(math.atan2(u.imag, u.real)), -2 * u.real))
+    return out
+
+
+def ustar(out, states):
+    """prints u_star of each state and writes OUT/ustar.json, which the header of the a tables quotes"""
+    got = {}
+    for p in states:
+        m = re.search(r"s(\d+)_D([0-9.]+)_M\d+_J\d+", p)
+        est = u_star(p)
+        v = [e[2] for e in est]
+        got[f"{m[1]} {m[2]}"] = [min(v), max(v)]
+        print(f"solution {m[1]} D {m[2]}: " + "  ".join(f"|u| {e[0]:.4f} at {e[1]:+.0f} deg, -2 Re u {e[2]:.4f}" for e in est))
+    with open(f"{out}/ustar.json", "w") as f: json.dump(got, f, indent=0)
+    return 0
+
+
+def a_header(out):
+    """the comment lines of data/nodes_eight_a.csv and data/nodes_nine_a.csv"""
+    c0, c1, c2, rms = a_fit()
+    lines = [f"# best a of the map v = u/(u + a) against D, x = 1/(D - 2): a = {c0:.5f} + {c1:.4f} x + {c2:.3f} x^2, rms {rms:.1e},",
+             "# least squares through " + ", ".join(f"{v} (solution {s}, D {D:g})" for s, D, v in BEST_A) + "; the last is a lower bound."]
+    if os.path.exists(f"{out}/ustar.json"):
+        with open(f"{out}/ustar.json") as f: got = json.load(f)
+        lines.append("# second estimate -2 Re u_* of the nearest singularity (range of three fit windows), solution D: " +
+                     ", ".join(f"{k} {lo:.3f}-{hi:.3f}" for k, (lo, hi) in sorted(got.items(), key=lambda t: (t[0].split()[0], -float(t[0].split()[1])))))
+    return lines
+
+
 def low_priority_run(cmd):
     """the solver at below-normal priority, with its peak working set (Windows)"""
     class PMC(ctypes.Structure):
@@ -153,8 +219,10 @@ def walk(out, sol, Ds, seed, exe, above, a, da, M, J, dJ, Jmax, aim, threads, fr
                 if r["solution"] != sol or not r["counts"]: continue
                 known[x_of(r["D"])] = f"{out}/states/{r['state']}"
                 points.append((r["D"], float(r["Delta"])))
-                a, M, J = r["a_next"], r["M"] - 8, r["J_next"] - dJ
+                a, M, J = r["a_next"], r["M"] - 8, r["J_next"] - (0 if "loo" in r else dJ)
                 count += 1
+    also = glob.glob(f"{reset['also']}/s{sol}_D*_M*.txt") if "also" in reset else []
+    for q in sorted(also, key=state_a): known[x_of(re.search(r"_D([0-9.]+)_M", q)[1])] = q      # guesses only; the largest a of each D
     a, J, M = float(reset.get("seta", a)), int(reset.get("setJ", J)), int(reset.get("setM", M))
     todo = [D for D in Ds if not any(D == p[0] for p in points)]
     t_point = time.time()
@@ -165,14 +233,15 @@ def walk(out, sol, Ds, seed, exe, above, a, da, M, J, dJ, Jmax, aim, threads, fr
             return 3
         x = x_of(D)
         last = min((p[0] for p in points), key=float)
-        a_D = round(float(reset["seta"]) + slope * (float(reset["atD"]) - float(D)) if "atD" in reset else a + slope * (float(last) - float(D)), 6)
+        a_D = a_of(D) if "afit" in reset else round(float(reset["seta"]) + slope * (float(reset["atD"]) - float(D)) if "atD" in reset else a + slope * (float(last) - float(D)), 6)
         own = [p for p in glob.glob(f"{out}/states/s{sol}_D{D}_M*_J*.txt") if close_in_a(p, a_D)]
         if own:
             guess0 = load(max(own, key=lambda p: int(re.search(r"_J(\d+)", p)[1])), M, J, a_D)
         else:                                                            # omega from the cubic in Delta, which is good to about 1e-5
             guess0 = (2 * math.pi / cubic(points, D),) + predict(known, x, M, J, a_D)[1:]
         recs, states, why = [], [], None
-        for n, (Mn, Jn) in enumerate(((M, J), (M + 8, J), (M + 8, J + dJ))):
+        dJ_n = max(dJ, 20 * math.ceil(0.15 * J / 20))                   # the J step is over at least 15% of J
+        for n, (Mn, Jn) in enumerate(((M, J), (M + 8, J), (M + 8, J + dJ_n))):
             path, rec = W.solve(D, Mn, Jn, a_D, load(states[-1], Mn, Jn, a_D) if n else guess0)
             recs.append(rec)
             if path is None:
@@ -183,18 +252,18 @@ def walk(out, sol, Ds, seed, exe, above, a, da, M, J, dJ, Jmax, aim, threads, fr
             d0, d1, d = (r["Delta"] for r in recs)
             Ms, Js = d1 - d0, d - d1
             branch = d - cubic(points, D)
-            if abs(Js) >= 1e-6 and J + 2 * dJ <= Jmax:
-                print(f"solution {sol} D {D}: J step {Js:+.1e} at J {J + dJ}, again", flush=True)
-                J += dJ
+            if abs(Js) >= 1e-6 and J + dJ_n + dJ <= Jmax:
+                print(f"solution {sol} D {D}: J step {Js:+.1e} at J {J + dJ_n}, again", flush=True)
+                J += dJ_n
                 continue
             if abs(Ms) >= 1e-6 and M + 8 <= 73:
                 print(f"solution {sol} D {D}: M step {Ms:+.1e} at M {M + 8}, again", flush=True)
                 M += 8
                 continue
             if abs(branch) > 1e-3: why = f"Delta {d:.6f} misses the cubic through the points above by {branch:+.1e}"
-        if why is None:                                                  # the same point at a second map parameter
-            a2 = round(a_D + (da if (count // 2) % 2 == 0 else -da), 6)
-            path2, rec2 = W.solve(D, M + 8, J + dJ, a2, load(states[2], M + 8, J + dJ, a2))
+        if why is None:                                                  # the same point at a smaller map parameter, inside the window
+            a2 = round(a_D - da, 6)
+            path2, rec2 = W.solve(D, M + 8, J + dJ_n, a2, load(states[2], M + 8, J + dJ_n, a2))
             if path2 is None: why = f"no solve at a {a2:g}, exit {rec2['exit']}"
         if why is not None:
             mid = f"{2 + 2 / (x + x_of(last)):.6g}"                      # half way in x
@@ -207,26 +276,22 @@ def walk(out, sol, Ds, seed, exe, above, a, da, M, J, dJ, Jmax, aim, threads, fr
             todo = [mid] + todo
             continue
         As = rec2["Delta"] - d
-        value, state, a_used, Ju, other = recs[2], states[2], a_D, Js, a2
-        if count % 2 == 0:                                               # which a has the smaller J step
-            path1, rec1 = W.solve(D, M + 8, J, a2, load(states[1], M + 8, J, a2))
-            if path1 is not None and abs(rec2["Delta"] - rec1["Delta"]) < abs(Js):
-                value, state, a_used, Ju, other = rec2, path2, a2, rec2["Delta"] - rec1["Delta"], a_D
-                As = d - rec2["Delta"]
-        counts = abs(Ms) < 1e-6 and abs(Ju) < 1e-6 and abs(As) < 1e-6
-        J_next = J + dJ + (dJ if abs(Ju) > aim and J + 2 * dJ <= Jmax else 0)
-        r = dict(solution=sol, D=D, Delta=f"{value['Delta']:.12f}", M=M + 8, J=J + dJ, a=a_used, a_other=other, M_step=Ms, J_step=Ju, a_step=As, branch=branch,
-                 counts=counts, a_next=a_used, J_next=J_next, state=os.path.basename(state), seconds=value["seconds"], point_seconds=round(time.time() - t_point, 1),
+        value, state = recs[2], states[2]
+        loo = leave_one_out(points, D, d)                                # from above only; rows() redoes it with the points below
+        counts = abs(Ms) < 1e-6 and abs(Js) < 1e-6 and abs(As) < 1e-6
+        J_next = J + (40 if abs(Js) > aim else 0)
+        r = dict(solution=sol, D=D, Delta=f"{value['Delta']:.12f}", M=M + 8, J=J + dJ_n, a=a_D, a_other=a2, M_step=Ms, J_step=Js, a_step=As, branch=branch,
+                 loo=loo, counts=counts, a_next=a_D, J_next=J_next, state=os.path.basename(state), seconds=value["seconds"], point_seconds=round(time.time() - t_point, 1),
                  peak_MB=max(v["peak_MB"] for v in recs + [rec2]), steps=[v["steps"] for v in recs + [rec2]], utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()))
         with open(log, "a") as f: f.write(json.dumps(r) + "\n")
-        print(f"solution {sol} D {D}: Delta {r['Delta']}  M {M + 8} step {Ms:+.1e}  J {J + dJ} step {Ju:+.1e}  a {a_used:g} step {As:+.1e}  cubic {branch:+.1e}  "
+        print(f"solution {sol} D {D}: Delta {r['Delta']}  M {M + 8} step {Ms:+.1e}  J {J + dJ} step {Ju:+.1e}  a {a_D:g} step {As:+.1e}  cubic {branch:+.1e}  loo {loo:+.1e}  "
               f"{r['point_seconds']:.0f} s{'' if counts else '  does NOT count'}", flush=True)
         t_point = time.time()
         W.drop(D, keep=[state])
         todo.pop(0)
         known[x] = state
         points.append((D, value["Delta"]))
-        a, J = a_used, J_next - dJ
+        a, J = a_D, J_next
         count += 1
         if not counts:
             print(f"solution {sol}: stopped after D {D}, a step is 1e-6 or more", flush=True)
@@ -243,17 +308,21 @@ def rows(sol, outs, path, solved, check, mutate):
     pts = sorted(pts.values(), key=lambda r: -float(r["D"]))
     if mutate == "jump": pts[-1]["Delta"] = f"{float(pts[-1]['Delta']) + 1e-2:.12f}"
     if mutate == "step": pts[-1]["M_step"] = 2e-6
+    if mutate == "loo": pts[len(pts) // 2]["Delta"] = f"{float(pts[len(pts) // 2]['Delta']) + 3e-6:.12f}"
     with open(path, encoding="utf-8", newline="") as f: old = f.read().replace("\r\n", "\n").rstrip("\n").split("\n")
     other = [l for l in old[1:] if l.split(",")[2] != "low"]
     above = [(l.split(",")[1], float(l.split(",")[3])) for l in other if l.split(",")[1] != "inf"]
     above += [(D, float(v)) for D, v in (p.split(":") for p in solved.split(",") if p)]
     new, bad = [], []
+    every = above + [(r["D"], float(r["Delta"])) for r in pts]
     for r in pts:
         miss = float(r["Delta"]) - cubic(above, r["D"])
         good = abs(r["M_step"]) < 1e-6 and abs(r["J_step"]) < 1e-6 and abs(r["a_step"]) < 1e-6
         if not abs(miss) <= 1e-3: bad.append((r["D"], miss))
         above.append((r["D"], float(r["Delta"])))
-        if good:
+        loo = leave_one_out(every, r["D"], float(r["Delta"]))
+        if not abs(loo) < 1e-6: print(f"solution {sol} D {r['D']}: leaving it out, the polynomial through the 8 nearest misses it by {loo:+.1e}")
+        if good and abs(loo) < 1e-6:
             new.append(f"{sol},{r['D']},low,{r['Delta']},{r['M']},{r['J']},{r['a']:g},{abs(r['M_step']):.1e},{abs(r['J_step']):.1e},{r['seconds']:.0f}")
     text = "\n".join([old[0]] + other + new) + "\n"
     for D, miss in bad: print(f"solution {sol} D {D}: misses the cubic through the points above by {miss:+.1e}")
@@ -271,9 +340,9 @@ def rows(sol, outs, path, solved, check, mutate):
 
 def ascan(out, sol, D, state, J, values, ref, path, exe, M, threads, check, mutate):
     """makes data/nodes_eight_a.csv and data/nodes_nine_a.csv: how far Delta at a fixed J misses the converged value, against a: the solve of ref = a:J from STATE, then each a from its neighbor nearer the reference.
-    The rows solution,D,M,J,a,Delta,miss of CSV are made from OUT/ascan.jsonl; --check solves nothing and compares CSV with the records."""
+    The rows solution,D,M,J,a,Delta,miss of CSV are made from OUT/ascan.jsonl; STATE none solves nothing, and --check also writes nothing and compares."""
     log, a_ref, J_ref = f"{out}/ascan.jsonl", float(ref.split(":")[0]), int(ref.split(":")[1])
-    if not check:
+    if not check and state != "none":
         W = Walk(out, sol, exe, threads)
 
         def one(a, J, src):
@@ -294,7 +363,7 @@ def ascan(out, sol, D, state, J, values, ref, path, exe, M, threads, check, muta
         base = recs[(r["D"], r["M"], r["ref"][1], r["ref"][0])]
         miss = r["Delta"] - base["Delta"] + (1e-6 if mutate == "miss" else 0)
         text.append(f"{sol},{r['D']},{r['M']},{r['J']},{r['a']:g},{r['Delta']:.12f},{miss:+.2e}")
-    text = "\n".join(["solution,D,M,J,a,Delta,miss"] + text) + "\n"
+    text = "\n".join(a_header(out) + ["solution,D,M,J,a,Delta,miss"] + text) + "\n"
     old = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
     if not check and not mutate:
         with open(path, "w", encoding="utf-8", newline="\n") as f: f.write(text)
@@ -309,7 +378,9 @@ if __name__ == "__main__":
     if args and args[0] == "walk":
         sys.exit(walk(os.path.abspath(args[1]), int(args[2]), args[3:], kw["seed"], os.path.abspath(kw["exe"]), kw["above"], float(kw["a"]), float(kw.get("da", 0.002)),
                       int(kw.get("M", 49)), int(kw.get("J", 300)), int(kw.get("dJ", 40)), int(kw.get("Jmax", 1000)), float(kw.get("aim", 1e-7)),
-                      int(kw.get("threads", 1)), float(kw.get("free", 3.2)), float(kw.get("slope", 0)), {k: v for k, v in kw.items() if k in ("atD", "seta", "setJ", "setM")}))
+                      int(kw.get("threads", 1)), float(kw.get("free", 3.2)), float(kw.get("slope", 0)), {k: v for k, v in kw.items() if k in ("afit", "also", "atD", "seta", "setJ", "setM")}))
+    if args and args[0] == "ustar":
+        sys.exit(ustar(os.path.abspath(args[1]), args[2:]))
     if args and args[0] == "ascan":
         sys.exit(ascan(os.path.abspath(args[1]), int(args[2]), args[3], args[4], int(kw["J"]), [float(v) for v in kw["a"].split(",") if v], kw["ref"], kw["csv"],
                        os.path.abspath(kw.get("exe", "")), int(kw.get("M", 33)), int(kw.get("threads", 1)), "check" in kw, kw.get("mutate", "")))
