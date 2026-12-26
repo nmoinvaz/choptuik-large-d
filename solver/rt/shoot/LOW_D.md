@@ -155,11 +155,11 @@ last three are read by hand.
 
   | | points | √(D - 3) | ln(D - 3) |
   |---|---|---|---|
-  | solution 1 | 53 | 2.2e-5 | 1.3e-7 |
-  | solution 2 | 50 | 9.0e-6 | 2.5e-7 |
-  | solution 3 | 67 | 3.2e-5 | 5.2e-6 |
+  | solution 1 | 55 | 2.2e-5 | 1.3e-7 |
+  | solution 2 | 52 | 9.0e-6 | 2.5e-7 |
+  | solution 3 | 69 | 3.2e-5 | 5.5e-6 |
 
-  At the lowest point the logarithm is not always better: solution 3 misses there by 1.2e-4, in the root by 1.3e-5. So
+  At the lowest point the logarithm is not always better: solution 3 misses there by 1.4e-4, in the root by 2.9e-5. So
   the limit at the ends stays, and the lowest point needs its second setting.
 - Every second value agrees to 1e-6: the next lower number of points, the second setting, the series at the same D.
 - Below D 3.0026, where 192 points no longer keep the constraint, a point needs three things: (a) 256 points, their
@@ -172,6 +172,13 @@ last three are read by hand.
   constraint is below 1e-6 too (control `--mutate=second`). If it is not, the point needs another second value, and
   lying between two others does not help it (`--mutate=own`). A value on 192 points and one on 256 confirm each other
   when both constraints are below 1e-6 and the step is below 1e-7.
+- A second setting has other nodes and other orders of both end series than every other solve of the point. The table
+  reads them from the records and the logs and refuses a repeated one (`--mutate=nodes`, `orders`) and a missing log.
+  Down to D 3.0021 a second setting also weighs the constraint ten times less (`--tau_c=1e-8` for 1e-9). From D 3.0017
+  down it differs in the nodes and the orders only, not in the weight, and the table prints "same weight". That is a
+  weaker test. The reason: with the lighter weight the constraint came out 26 times larger at D 3.0026 on 192 points and
+  42 times larger at D 3.0021 on 256, so 2e-6 to 7e-6 was expected at D 3.0017, over the limit of 1e-6. This was fixed
+  before the solve.
 - A second setting starts from the solved state, which is almost a root of the new system already: at D 3.067 |F| was
   5.8e-14. So it tests the nodes and orders, not the root. For the root, move the start with `--kick`: at D 3.067 on 128
   points, Δ moved by 3.2e-7 came back to 14.9775250049, 1.6e-9 from the value on 192 points.
@@ -203,28 +210,41 @@ last three are read by hand.
 - The constraint falls by 100 or more on the next number of points (solution 3, D 7.3: 2.4e-10 on 48 points, 2.3e-13 on
   64). A false root keeps it: the one known for solution 2, at D 3.43, has 0.23.
 
-By these rules 65 of solution 3's points count, D 9.1 to 3.005 and D 3.0026 (`hp/data/points_rt_third.csv`). Below D
-3.05 each has its own second value or lies between two that have one. The lowest points:
+By these rules 69 of solution 3's points count, D 9.1 to 3.0017 (`hp/data/points_rt_third.csv`). Below D 3.05 each has
+its own second value or lies between two that have one. The lowest points:
 
-| D | points | Δ | constraint | second setting off by | its constraint | off the polynomial in ln(D - 3) | seconds | |
-|---|---|---|---|---|---|---|---|---|
-| 3.01 | 192 | 14.617134882939 | 9.1e-8 | 3.3e-13 | 2.8e-7 | 1.2e-7 | 1269 | counts |
-| 3.008 | 192 | 14.557155325215 | 1.2e-7 | none | | 1.7e-6 | 1676 | counts |
-| 3.0065 | 192 | 14.501366012029 | 1.2e-7 | 9.9e-13 | 3.4e-7 | 2.0e-6 | 1561 | counts |
-| 3.005 | 192 | 14.432334421360 | 8.5e-8 | 1.6e-12 | 3.4e-7 | 1.2e-6 | 1603 | counts |
-| 3.004 | 192 | 14.376231681249 | 1.3e-7 | 3.0e-11 | 4.8e-6 | 1.3e-6 | 953 | preliminary |
-| 3.0032 | 192 | 14.323548598359 | 5.3e-7 | 1.0e-10 | 2.3e-5 | 2.3e-6 | 995 | preliminary |
-| 3.0026 | 192 | 14.278081784228 | 9.5e-7 | 7.3e-10 | 2.5e-5 | | 906 | |
-| 3.0026 | 256 | 14.278081783822 | 8.3e-10 | 4.1e-10, from 192 points | 9.5e-7 | 7.2e-6 | 1185 | counts |
-| 3.0021 | 256 | 14.235033532995 | 1.2e-8 | | | 5.6e-5, at the end | 3467 | preliminary |
+| D | points | Δ | constraint | second setting off by | its constraint | 192 points off by | their constraint | off the polynomial in ln(D - 3) | seconds |
+|---|---|---|---|---|---|---|---|---|---|
+| 3.01 | 192 | 14.617134882939 | 9.1e-8 | 3.3e-13 | 2.8e-7 | | | 1.2e-7 | 1269 |
+| 3.008 | 192 | 14.557155325215 | 1.2e-7 | none | | | | 1.7e-6 | 1676 |
+| 3.0065 | 192 | 14.501366012029 | 1.2e-7 | 9.9e-13 | 3.4e-7 | | | 2.0e-6 | 1561 |
+| 3.005 | 192 | 14.432334421360 | 8.5e-8 | 1.6e-12 | 3.4e-7 | | | 1.2e-6 | 1603 |
+| 3.004 | 256 | 14.376231681234 | 1.3e-10 | 1.6e-11 | 4.8e-6 | 1.5e-11 | 1.3e-7 | 1.3e-6 | 1036 |
+| 3.0032 | 256 | 14.323548598529 | 5.2e-10 | 2.7e-10 | 2.3e-5 | 1.7e-10 | 5.3e-7 | 2.3e-6 | 1112 |
+| 3.0026 | 256 | 14.278081783822 | 8.3e-10 | 3.3e-10 | 2.5e-5 | 4.1e-10 | 9.5e-7 | 7.2e-6 | 1185 |
+| 3.0021 | 256 | 14.235033532995 | 1.2e-8 | 1.2e-12 | 5.1e-7 | 9.4e-10 | 8.6e-6 | 1.9e-5 | 3467 |
+| 3.0019 | 256 | 14.216141226255 | 2.0e-8 | none | | none | | does not count | 1314 |
+| 3.0017 | 256 | 14.196078556044 | 1.9e-8 | 4.0e-13 | 3.0e-8 | 6.1e-8 | 2.0e-5 | 1.4e-4, at the end | 1480 |
 
-The second setting at D 3.008 was stopped to make room for another run. It did not fail, and the point counts by those
-at D 3.01 and 3.0065. D 3.0021 was refused on 192 points.
-
-D 3.0026 is the only D at 3.05 or below where two numbers of points have been compared, and the step is 4.1e-10. The
-points from D 3.05 to 3.005 rest on 192 points alone, both settings included. Their constraints are 8 times smaller or
-more than the one at D 3.0026 on 192 points, so their steps should not be larger, but that has not been tested. The next
-lowest D with two numbers of points is 3.067, where 128 points are 1.6e-8 off with a constraint of 1.1e-5.
+- D 3.004, 3.0032 and 3.0026 count by their two numbers of points. The solves on 256 points started from the states on
+  192, so they test the number of points, not the root. The root is that of the walk on 192 points, from extrapolated
+  starts off by 6.8e-5, 1.4e-4 and 2.4e-6. Their second settings use 192 points and break the
+  limit of the constraint.
+- D 3.0021 counts by its second setting on 256 points. 192 points refused it from the extrapolated start and solved it
+  from the state on 256 points, over the limit of the constraint. That solve too tests the number of points, not the
+  root, and confirms nothing.
+- D 3.0017 counts by a weaker second setting: other nodes and orders, the same weight of the constraint. Its error,
+  6.1e-8, is the difference of 192 points, whose solve had settled (last step 2.6e-11).
+- D 3.0019 is only a step of the walk to D 3.0017 and was not tested. The table leaves it out by `--skip=3.0019` and
+  fails without that. Leaving it out makes a wide gap: D 3.0021 then misses the polynomial by 1.9e-5, just inside the
+  limit of 2e-5. With D 3.0019 in, it misses by 6.4e-7.
+- The seconds from D 3.004 to 3.0026 are those of a start from the solved state on 192 points. From D 3.0021 down the
+  starts were extrapolated: 4 threads and a load of 32 to 35 at D 3.0021, 8 threads at D 3.0019 and 3.0017.
+- The second setting at D 3.008 was stopped to make room for another run. It did not fail, and the point counts by those
+  at D 3.01 and 3.0065.
+- From D 3.05 to 3.005 no point has been compared with another number of points: both settings use 192. The five
+  comparisons below, 1.5e-11 to 6.1e-8, are the only ones at D 3.05 or less. The next D with one is 3.067, where 128
+  points are 1.6e-8 off with a constraint of 1.1e-5.
 
 ## 6. What failed
 
@@ -310,3 +330,59 @@ lowest D with two numbers of points is 3.067, where 128 points are 1.6e-8 off wi
   and 7 solve.
 - 192 points with the end nodes 0.07 and 0.9 at D 3.1: refused twice. The nodes 0.042 and 0.915 solve it.
 - The last node at 0.8 for solution 4 at D 10: the light cone's series diverged there.
+
+## 7. How far this route goes below D 3.0017
+
+Two different things stop a solve there. Only one of them needs more points.
+
+**The start is too far off.** The program stops a solve whose first weak step is 0.5 or more. Smaller steps in ln(D - 3)
+cure this:
+
+| start at | from the state at | step in ln(D - 3) | points | first weak step | |
+|---|---|---|---|---|---|
+| D 3.0026 | 3.0032 | 0.21 | 192 | 0.29 | solved |
+| D 3.0021 | 3.0026 | 0.21 | 192 | 0.56 | refused |
+| D 3.0021 | 3.0026 | 0.21 | 256 | 0.43 | solved |
+| D 3.0017 | 3.0021 | 0.21 | 256 | 0.55 | refused |
+| D 3.0019 | 3.0021 | 0.10 | 256 | 0.088 | solved |
+| D 3.0017 | 3.0019 | 0.11 | 256 | 0.034 | solved |
+
+So the walk's smallest step is now 0.05 in ln(D - 3) (`--min_ln`) and no longer 0.002 in D, which allowed no half step
+here.
+
+**The number of points is too small.** Only more points cure that. It shows in two places:
+
+| D | constraint, 192 points | constraint, 256 points | Δ, 256 less 192 |
+|---|---|---|---|
+| 3.004 | 1.3e-7 | 1.3e-10 | -1.5e-11 |
+| 3.0032 | 5.3e-7 | 5.2e-10 | +1.7e-10 |
+| 3.0026 | 9.5e-7 | 8.3e-10 | -4.1e-10 |
+| 3.0021 | 8.6e-6 | 1.2e-8 | -9.4e-10 |
+| 3.0019 | | 2.0e-8 | |
+| 3.0017 | 2.0e-5 | 1.9e-8 | -6.1e-8 |
+
+- The constraint on 256 points is still 50 times below its limit. It does not grow evenly, so no power of D - 3 carries
+  it further. A fit of that kind fails on 192 points, where the answer is known. From 2e-8 to 1e-6, D - 3 shrank by a
+  factor of 1.4 on 64 points, 2.0 on 96, 2.9 on 128 and 9.5 on 192. With these factors 256 points would reach D 3.0012,
+  3.0009, 3.0006 or 3.0002. The factor grows with the number of points, so the lower end is likelier.
+- The solve on 192 points that rule (c) asks for ends sooner. Its difference grew 65 times over the last step, to 6.1e-8
+  of the 1e-7 allowed. It will probably pass 1e-7 before D 3.0014. This says that 192 points are too few there, not that
+  256 are.
+
+What would have to change to go lower:
+
+- 320 points beside 256 would take the place of 256 beside 192. The program would need one more size compiled, and the
+  walk its nodes. A Jacobian's time grows with the third to fourth power of the number of points, which makes 2.0 to 2.4
+  times that of 256. So a solve would take 34 to 48 minutes on 4 threads from the state on 256 points (17 to 20 on 256),
+  and 43 to 60 minutes on 8 threads from an extrapolated start (22 to 25 on 256). The memory, by the square of the
+  number of points, would be 13 to 14 GB for 8 to 9. All of this is an estimate, and the build has no time estimate at
+  all.
+- Or another measure of the number of points in place of (c). For this there is no tested one.
+
+The cost on macmini-m5-pro, 4 threads, below D 3.2:
+
+| points | one Jacobian, s | a solve from a solved state, s | a solve from an extrapolated start, s |
+|---|---|---|---|
+| 128 | 60 to 82 | | 167 to 190 |
+| 192 | 187 to 602 | 434 to 1150 | 487 to 1676 |
+| 256 | 657 to 796 | 1036 to 1185 | 3467; on 8 threads 1314 and 1480 |
