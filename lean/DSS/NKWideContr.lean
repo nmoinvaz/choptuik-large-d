@@ -8,7 +8,7 @@ import DSS.NKWideRefl
 block's matrix `X`, `aw`, `moved`), and `wide_of_WideAt`: they bound every column `j ≤ J+1`, `|μ| > M₂` by `Zwide ρ^j`
 (`NKWideBound.wide_column`). `norm_colV_neg`: the column `(j, −μ)` has the norm of the column `(j, μ)` (reflection).
 
-`contr_of_near_high_wide'` is `contr_of_near_high_wide` with `hwide` replaced by `WideAt` at every `e` and `hnear` asked for
+`contr_of_near_high_wide_pos` is `contr_of_near_high_wide` with `hwide` replaced by `WideAt` at every `e` and `hnear` asked for
 `μ > 0` only (`hrefX`: `X e` commutes with the reflection, `hrefx`: the center is real).
 -/
 
@@ -83,7 +83,6 @@ theorem contr_of_near_high_wide_pos (X : ℝ → EOdd ρ →L[ℂ] EOdd ρ) (x�
       ‖(1 + (e1 e : ℂ) • (uEl ρ * E₀)) * (thetaX ρ (x₀R e : XP ρ)).1‖ ≤ y1 ∧
       ‖(1 + (e1 e : ℂ) • (uEl ρ * E₀)) * ((e : ℂ) • (uEl ρ * Zof ρ (thetaX ρ (x₀R e : XP ρ)).2
         (thetaX ρ (x₀R e : XP ρ)).1 E₀))‖ ≤ z1)
-    (hX : ∀ e ∈ P, ∀ v : EOdd ρ, DSS.NKAlgebra.Van (J + 1) (thetaX ρ (v : XP ρ)).1 → (thetaX ρ (v : XP ρ)).2 = 0 → X e v = v)
     (hnearPos : ∀ (p : Idx) (hp : ¬ Even p.2), p.1 ≤ J + 1 → 0 < p.2 → (p.2).natAbs ≤ M₂ → ∀ e ∈ P,
       ‖colV X x₀R e (colY p hp)‖ ≤ Znear * ρ ^ p.1)
     (hW : ∀ e ∈ P, WideAt X x₀R P J M M₂ Zwide e)
@@ -95,6 +94,13 @@ theorem contr_of_near_high_wide_pos (X : ℝ → EOdd ρ →L[ℂ] EOdd ρ) (x�
     intro e he'
     obtain ⟨E₀, ε, q, ω, -, -, hFc, -⟩ := hF e he'
     exact hasFDerivAt_Fodd (fun e => parityPres e) hFc
+  have hX : ∀ e ∈ P, ∀ v : EOdd ρ, DSS.NKAlgebra.Van (J + 1) (thetaX ρ (v : XP ρ)).1 → (thetaX ρ (v : XP ρ)).2 = 0 → X e v = v := by
+    intro e he' v hv hv2
+    obtain ⟨E₀, ε, q, ω, ef, wf, x', kk, wX, aw, mv, cn, Wn, Gn, y1, z1, r1, cx, Wx, Gx, y1x, z1x, r1x, hFc, hω', hxω, he0, hef,
+      hwf0, hwf, hw, hkM, hXout, -⟩ := hW e he'
+    refine hXout v (fun p hp => ?_) hv2
+    have hpJ : p.1 ≤ J := (mem_blockF.1 hp).1
+    exact hv p.1 (by omega) p.2
   refine contr_of_near_high_wide X x₀R P J M₂ hqq he hF hX ?_ ?_ hω
   · intro p hp hj hμ e he'
     rcases lt_trichotomy p.2 0 with hneg | hzero | hpos
