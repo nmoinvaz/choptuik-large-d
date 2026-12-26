@@ -328,3 +328,5 @@ theorem center_start_unif {n a₀ : ℝ} (hn : 1 < n) (ha₀ : 0 < a₀) :
     exact continuousAt_const.sub ((((h1.sub continuousAt_const).mul (hcomp hpp))).div continuousAt_id ha₀.ne')
 
 end
+
+end DSS.EchoFreeCont
