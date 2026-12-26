@@ -1,13 +1,15 @@
 import DSS.NKBoxLocal
 import DSS.NKBoxCover
 import DSS.NKBoxShift
+import DSS.NKBoxAllow
 import DSS.NKHoloFix
 import DSS.NKComplexE
 import DSS.NKComplexCol
 import DSS.NKColumnBound
+import DSS.NKColumnProg
 
 /-!
-Axioms of the theorems of `DSS/NKBoxLocal.lean`, `DSS/NKBoxCover.lean`, `DSS/NKBoxShift.lean`, `DSS/NKHoloFix.lean`, `DSS/NKComplexE.lean`, `DSS/NKComplexCol.lean`, `DSS/NKColumnBound.lean` (#1329, leanbox, proof/FORMAL.md rows 76 to 78). Run from `lean/` after `lake build`:
+Axioms of the theorems of `DSS/NKBoxLocal.lean`, `DSS/NKBoxCover.lean`, `DSS/NKBoxShift.lean`, `DSS/NKBoxAllow.lean`, `DSS/NKHoloFix.lean`, `DSS/NKComplexE.lean`, `DSS/NKComplexCol.lean`, `DSS/NKColumnBound.lean`, `DSS/NKColumnProg.lean` (#1329, leanbox, proof/FORMAL.md rows 76 to 78). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leanbox.lean
 
@@ -86,6 +88,26 @@ variable [CompleteSpace V]
 end Cauchy
 end DSS.NKBoxShift
 
+-- NKBoxAllow
+set_option linter.unusedSectionVars false
+namespace DSS.NKBoxAllow
+open Metric Set Finset DSS.NKCheb DSS.NKNodes DSS.NKBoxCover DSS.NKBoxArith Polynomial.Chebyshev
+#print axioms δr_pos
+#print axioms δr_small
+#print axioms sin_half_ge
+#print axioms arccos_shift
+#print axioms cpoly_cont
+#print axioms exists_max
+#print axioms cpoly_shift
+#print axioms ez_shift
+section Vector
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+#print axioms ez_banach_shift
+#print axioms nodes_to_box_shift
+end Vector
+#print axioms box_bound_prog
+end DSS.NKBoxAllow
+
 -- NKHoloFix
 namespace DSS.NKHoloFix
 open Metric Set Filter Topology
@@ -129,6 +151,7 @@ variable {ρ}
 #print axioms contDiffAt_FgenC_snd
 #print axioms contDiffAt_FgenC
 end Fields
+#print axioms good_of_re
 end DSS.NKComplexE
 
 -- NKComplexCol
@@ -186,4 +209,13 @@ variable {ρ : ℝ} [Fact (0 < ρ)] {N₀ : ℕ} {x₀ : ℂ → S ρ × ℂ} {E
 #print axioms column_bound_box_real
 end Column
 end DSS.NKColumnBound
+
+-- NKColumnProg
+set_option linter.unusedSectionVars false
+namespace DSS.NKColumnProg
+open Metric Set DSS.NKCheb DSS.NKNodes DSS.NKBoxCover DSS.NKBoxAllow DSS.NKAlgebra DSS.NKComplexE DSS.NKComplexCol
+  DSS.NKColumnBound
+variable {ρ : ℝ} [Fact (0 < ρ)] {N₀ : ℕ} {x₀ : ℂ → S ρ × ℂ} {E₁ : S ρ} {ε₁ q R' : ℝ}
+#print axioms column_bound_prog_real
+end DSS.NKColumnProg
 

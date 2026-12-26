@@ -20,13 +20,13 @@ mfm = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mfm)
 mfm.KEEP = mfm.KEEP + ("local notation",)
 
-FILES = ["NKBoxLocal", "NKBoxCover", "NKBoxShift", "NKHoloFix", "NKComplexE", "NKComplexCol", "NKColumnBound"]
+FILES = ["NKBoxLocal", "NKBoxCover", "NKBoxShift", "NKBoxAllow", "NKHoloFix", "NKComplexE", "NKComplexCol", "NKColumnBound", "NKColumnProg"]
 IMPORTS = [f"import DSS.{f}" for f in FILES]
 AXOUT = LEAN / "review" / "Axioms_leanbox.lean"
 # (file, source modules, errors read off a run)
 PARTS = [("MustFail_leanbox", ["NKBoxLocal", "NKBoxCover"], 40),
-         ("MustFail_leanbox_2", ["NKBoxShift", "NKHoloFix", "NKComplexE"], 35),
-         ("MustFail_leanbox_3", ["NKComplexCol", "NKColumnBound"], 32)]
+         ("MustFail_leanbox_2", ["NKBoxShift", "NKBoxAllow", "NKHoloFix"], 22),
+         ("MustFail_leanbox_3", ["NKComplexE", "NKComplexCol", "NKColumnBound", "NKColumnProg"], 59)]
 
 
 def sections(files, emit):
