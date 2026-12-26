@@ -879,4 +879,68 @@ theorem bd_yR_chebPoly_sub (hr : 0 < r) {a b e e' : ℝ} (hab : a < b) (he : e �
 
 end Center
 
+
+section Cell
+
+/-- The numbers one node adds to its row: the norms `g1` (weight `ρ`) and `gx` (weight `ρx′`) of the center's fields at the node, the weighted
+move `y1x` of `Y` over the cell at weight `ρx′`, the bounds `dE1, dEx` of `(H_{e′} − H_e) Q(E)` in the two weights, and the two `d`
+with `step(d) ≤ d`. -/
+structure NodeD where
+  g1 : GN
+  gx : GN
+  y1x : ℝ
+  dE1 : ℝ
+  dEx : ℝ
+  d1 : ℝ
+  dx : ℝ
+
+/-- **The fixed point of a cell and its norms in both weights.** At `e′` in the cell of node `ek` (`|e′ − ek| ≤ de`), with the center `(Y′, ω′)` at `e′` in reach
+(`Y′` within `y1` in the weight `ρ` and `y1x` in the weight `ρx′`, `ω′` within `w1 ≤ s|ω₀|`), the fixed point `E′` of the node's ball is the field of
+`FieldContrE` and its fields have the program's `growOut` as bounds in both weights (the numbers `n.fld`). -/
+theorem cell_norms {P : Set ℝ} {x₀ : ℝ → EOdd ρ} {ek de y1 y1x w1 s dE dEx d dx x' : ℝ} {r : NodeRow} {ρq : ℚ} (hρq : ρ = ρq) (hx' : 1 < x')
+    {ω₀ : ℝ} (hω₀ : ω₀ ≠ 0) (hθ : (thetaX ρ (x₀ ek : XP ρ)).2 = (ω₀ : ℂ)) (hek0 : 0 ≤ ek) (hde0 : 0 ≤ de) (hs0 : 0 ≤ s) (hs : s < 1)
+    (hw1 : w1 ≤ s * |ω₀|) (hK : 1 / (1 - s) ≤ (r.K : ℝ)) (hε : 0 < r.eps1) (hq0 : 0 ≤ r.q) (hq1 : r.q < 1) (hK0 : 0 ≤ r.K) (hW0 : 0 ≤ r.Wb)
+    (hZ0 : 0 ≤ r.Zb) (hP0 : 0 ≤ r.Pb) (hE0 : 0 ≤ r.Eb) (hρε : ρq * r.eps1 < 1) (hqb : qbRat ρq r.bk r.K r.Wb r.Zb r.Pb r.Eb r.eps1 ≤ r.q)
+    (hbk0 : 0 ≤ r.bk) (hbk1 : r.bk < 1) (hbk : ek + de ≤ r.bk) (hPnn : ∀ e' ∈ P, 0 ≤ e')
+    {n nx : GN} {E : S ρ} (hn : FieldNorms ρ 0 (ek : ℂ) (tp ek : ℂ) (ω₀ : ℂ) (thetaX ρ (x₀ ek : XP ρ)).1 E n)
+    (hnx : FieldNorms (ρ * x') 0 (ek : ℂ) (tp ek : ℂ) (ω₀ : ℂ) (thetaX ρ (x₀ ek : XP ρ)).1 E nx)
+    (hfix : E = Phi ρ ek (ω₀ : ℂ) (thetaX ρ (x₀ ek : XP ρ)).1 E)
+    (hdE : ∀ e' ∈ P, |e' - ek| ≤ de → ‖Hop ρ 0 e' (Qof ek (ω₀ : ℂ) (thetaX ρ (x₀ ek : XP ρ)).1 E) -
+      Hop ρ 0 ek (Qof ek (ω₀ : ℂ) (thetaX ρ (x₀ ek : XP ρ)).1 E)‖ ≤ dE)
+    (hdEx : ∀ e' ∈ P, |e' - ek| ≤ de → Bd (uW (ρ * x') 0) dEx (Hop ρ 0 e' (Qof ek (ω₀ : ℂ) (thetaX ρ (x₀ ek : XP ρ)).1 E) -
+      Hop ρ 0 ek (Qof ek (ω₀ : ℂ) (thetaX ρ (x₀ ek : XP ρ)).1 E)))
+    (hWb : (growOut ρ ek de y1 (1 / (1 - s)) n (r.eps1 : ℝ)).W ≤ r.Wb) (hZb : (growOut ρ ek de y1 (1 / (1 - s)) n (r.eps1 : ℝ)).Z ≤ r.Zb)
+    (hPb : (growOut ρ ek de y1 (1 / (1 - s)) n (r.eps1 : ℝ)).P ≤ r.Pb) (hEb : (growOut ρ ek de y1 (1 / (1 - s)) n (r.eps1 : ℝ)).E ≤ r.Eb)
+    (hres : stepG ρ ek de y1 (1 / (1 - s)) dE 1 n 0 < (1 - (r.q : ℝ)) * r.eps1)
+    (hd0 : 0 ≤ d) (hstep : stepG ρ ek de y1 (1 / (1 - s)) dE 1 n d ≤ d)
+    (hdx0 : 0 ≤ dx) (hstepx : stepG (ρ * x') ek de y1x (1 / (1 - s)) dEx 1 nx dx ≤ dx)
+    {e' : ℝ} (he' : e' ∈ P) (hd : |e' - ek| ≤ de) {Y' : S ρ} {ω' : ℂ} (hy1 : ‖Y' - (thetaX ρ (x₀ ek : XP ρ)).1‖ ≤ y1)
+    (hy1x : Bd (uW (ρ * x') 0) y1x (Y' - (thetaX ρ (x₀ ek : XP ρ)).1)) (hy2 : ‖ω' - (thetaX ρ (x₀ ek : XP ρ)).2‖ ≤ w1)
+    {E' : S ρ} (hE' : E' = Phi ρ e' ω' Y' E') :
+    FieldNorms ρ 0 (e' : ℂ) (e1 e' : ℂ) ω' Y' E' (growOut ρ ek de y1 (1 / (1 - s)) n d) ∧
+      FieldNorms (ρ * x') 0 (e' : ℂ) (e1 e' : ℂ) ω' Y' E' (growOut (ρ * x') ek de y1x (1 / (1 - s)) nx dx) := by
+  have hρ : 0 < ρ := Fact.out
+  have hrx : 0 < ρ * x' := by nlinarith
+  have hs1 : 0 < 1 - s := by linarith
+  have hk1 : 1 ≤ 1 / (1 - s) := by rw [le_div_iff₀ hs1]; linarith
+  have hb : ek + de < 1 := lt_of_le_of_lt hbk (by exact_mod_cast hbk1)
+  have hnode := nodeBd_of_numbers (P := P) hek0 hde0 hb hω₀ hθ hn hfix hs0 hs hw1 hdE r hWb hZb hPb hEb hres
+  obtain ⟨hmap, hlip, Es, hEs, hfixs⟩ := nodeBd_fixed hρq hω₀ hθ hs hw1 hK hε hq0 hq1 hK0 hW0 hZ0 hP0 hE0 hρε hqb hbk0 hbk1 hbk hPnn
+    hnode e' he' hd (Y', ω') hy1 hy2
+  have hEE : E' = Es := Phi_unique e' ω' Y' hE' hfixs
+  have hE'B : E' ∈ closedBall E (r.eps1 : ℝ) := hEE ▸ hEs
+  have hEB : E ∈ closedBall E (r.eps1 : ℝ) := mem_closedBall_self (by exact_mod_cast hε.le)
+  have hq1' : (((r.q : ℝ).toNNReal : NNReal) : ℝ) < 1 := by
+    rw [Real.coe_toNNReal _ (by exact_mod_cast hq0)]; exact_mod_cast hq1
+  have hmult : ∀ (g : S ρ) (p : Idx), ‖Alg.coef p (Bop ρ 0 ω' g) - Alg.coef p (Bop ρ 0 (ω₀ : ℂ) g)‖ ≤
+      (1 / (1 - s) - 1) * ‖Alg.coef p (Bop ρ 0 (ω₀ : ℂ) g)‖ := fun g p => by
+    have h3 : ‖ω' - (ω₀ : ℂ)‖ ≤ s * |ω₀| := by rw [← hθ]; exact hy2.trans hw1
+    exact bop_mult_near hω₀ hs h3 g p
+  have hfixg : E = Phi ρ ek (ω₀ : ℂ) (thetaX ρ (x₀ ek : XP ρ)).1 E := hfix
+  refine ⟨(grow_real hρ le_rfl hek0 hde0 hb hd hk1 hω₀ hn (bd_iff_norm.2 hy1) hmult hfixg (bd_iff_norm.2 (hdE e' he' hd)) hq1' hmap hlip
+    hEB hE'B hE' hd0 hstep).2, (grow_real hrx le_rfl hek0 hde0 hb hd hk1 hω₀ hnx hy1x hmult hfixg (hdEx e' he' hd) hq1' hmap hlip hEB hE'B hE'
+    hdx0 hstepx).2⟩
+
+end Cell
+
 end DSS.NKHypGrow
