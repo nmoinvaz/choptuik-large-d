@@ -144,3 +144,9 @@ solved after a half step at D 3.012146.
   1e-31, below double-double.
 - Last node 0.8 on 48 points: the cone series converges from the clean state (65%); the smallest singular value rises to 1e-23 to 1e-21 (60%); a kick comes back
   within 1e-7 (20%).
+
+## 2026-12-26 14:40 UTC, solution 3 below D 3.008, in ln(D - 3)
+
+D 3.008 gave 14.5571553252 (forecast 14.5571 +- 0.0003, hit). Leaving points out shows that ln(D - 3) fits better than the root below D 3.15.
+Solution 3 at D 3.0065, polynomials in the logarithm through 5 to 9 points: 14.50140 +- 0.00005 (the root gave 14.5010 +- 0.0010).
+D 3.005: 14.4328 +- 0.0003 (the root gave 14.4310 +- 0.0030).
