@@ -203,6 +203,9 @@ structure BoxNumbers.Check (ρ : ℝ) (n : BoxNumbers) : Prop where
   hXO : max 1 (∑ k ∈ Finset.range n.K', ((n.vr : ℝ) ^ k + ((n.vr : ℝ) ^ k)⁻¹) / 2 * (n.nX.getD k 0 : ℚ)) ≤ n.ell.XO
   hXO0 : 0 ≤ n.ell.XO
   hXA0 : 0 ≤ n.ell.XA
+  hXA1 : 1 + (n.ef : ℝ) ≤ n.ell.XA
+  hwlow0 : 0 < n.fld.wlow
+  hXAdw : (n.ell.XA : ℝ) / n.fld.wlow ≤ n.ell.XAd
   hXAd0 : 0 ≤ n.ell.XAd
   hτn : ∀ x : ℝ, |x| ≤ 1 → ∀ j : ℕ, j ≤ n.J + 1 →
     (n.ell.XA : ℝ) * tauY (ρ := ρ) n.N₀ ((n.a + n.b) / 2 + (n.b - n.a) / 2 * x) n.fld.x' n.fld.qt n.fld.Px n.fld.Ex n.fld.nY n.fld.nZ n.fld.nE
