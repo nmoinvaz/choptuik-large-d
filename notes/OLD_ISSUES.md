@@ -24,7 +24,7 @@ Covered ([A_all.md](../proof/A_all.md), main.tex Theorems 1 to 6):
 - One echoing solution of the **exact** equations (every harmonic, no projection) for every real D ≥ 200 and D = ∞,
   unique in a ball (radius 6.14×10⁻¹³ on the first box, 7.11×10⁻¹³ on D 200 to 299.6, F1023). |Δ(D) − Δ∞| ≤
   10.3753/(D−2) + 5.32×10⁻¹³ for D ≥ 2002. Single D at 300 to 10⁵ by two programs (F963), and at 175 and 150 (F1061).
-- One growing mode for every D ≥ 1114 (F966, A_all_modes_box.md). A second echoing solution at D = ∞.
+- One growing mode for every D ≥ 1114 (A_all_modes_box.md; F966 is the D = ∞ count). A second solution at D = ∞.
 - At **D = ∞ only**: the M-harmonic systems for every odd M (Theorem T, T′, A_all_truncation.md), and at fixed M a
   convergent center series exactly when every multiplier vanishes (F973, *conditional* on Braaksma).
 
@@ -33,7 +33,7 @@ Not covered, and each of the six issues falls under one of these:
    1.618637988 (−2.5×10⁻²), Δ₅ = 1.645163153 (+1.3×10⁻³) against Δ∞ = 1.643893745 (the truncation table of main.tex).
    The all-harmonics family does not solve the model, and no continuation joins two sets of equations.
 2. **The selection rule.** A_all.md has no multiplier. That the zero of S₁ and the convergent-series solution coincide
-   at M = ∞ is *numerical evidence* only ([ALL_HARMONICS_MAP.md](ALL_HARMONICS_MAP.md) §3, main.tex "Selects").
+   at M = ∞ is *numerical evidence* only (ALL_HARMONICS_MAP.md §3; main.tex, "What selects the period").
 3. D < 150 (PROOF_QUEUE P12). 4. Global uniqueness (map §4). 5. Link L5, that the computed solution lies in the
    certified ball: at D 2231 only the first row agrees, to 2.6×10⁻¹³ (map §7).
 
@@ -120,7 +120,7 @@ Not covered, and each of the six issues falls under one of these:
    Below 150 the present space fails: no form of it closes at D 60, and it does not close at D 100 (F986). An explicit
    inverse of the far operator cuts the D 60 defect from 1.09 to 0.135, and the certificate still fails by the
    harmonic cuts (F995). The 3-harmonic form-S truncation at D 50 has one zero in a box of radius 10⁻²⁰⁰ (F843), which
-   says nothing about the full equations; a radii polynomial stalls (F848, F858, F866).
+   says nothing about the full equations; a radii polynomial stalls (F848, F858).
    **Left** ([A_FINITE_D_LOW.md](A_FINITE_D_LOW.md) §5):
    - A weighted ℓ² (Hardy space) norm for the far space, "a conjecture about a route": Lemmas 3 to 8 derived again, the
      quadratic remainder and near columns open. It is the one route the note finds to D 40 to 60.
