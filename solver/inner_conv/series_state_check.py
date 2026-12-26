@@ -20,7 +20,9 @@ the certified centers of nk_point.py (JSON with rho; powers of u) and this scrip
     fields --state=F [--D=..] [--var=u|v] [--mutate=product]
                                              the field equations by differences, center to light cone.  A state in
                                              powers of v is turned into powers of u at finite D unless --var=v; at
-                                             low D the light cone is past the radius in u, so use --var=v there
+                                             low D the light cone is past the radius in u, so use --var=v there.  At D 9.4
+                                             that fails too, where the series of E does not reach the cone: use
+                                             series_low_fields.py
     count --state=F                          extrema of the scalar field at the center, harmonics, radius
     table --what=W --states F ... --csv=C [--newton=DIR] [--D=..]  one CSV row per state; exit 1 when a row of
                                              fields fails (--mutate=product makes one)
