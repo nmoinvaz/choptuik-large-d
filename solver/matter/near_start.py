@@ -58,7 +58,7 @@ Rate from two runs: K_j = the extremum of lobe j times its distance from the zer
 needing no zero after the lobe. I_j = the extremum of Pt(0) between its zeros j and j + 1 times their distance. A shift of T* and a
 change of scale leave I_j unchanged, and it is equal and opposite for j = 1, 2 on the solution. A difference of two
 runs along the growing mode therefore changes by -e^(lambda Delta/2) from I_1 to I_2. The two runs: the control on two
-grids, whose truncation errors differ, or a perturbed run and its control. planted tests I_j on a known mode. The rate
+grids, whose truncation errors differ, or a perturbed run and its control. planted tests I_j and K_j on a known mode. The rate
 is not the same from I and from K, nor from the perturbations (check --part=rate).
 """
 import csv
@@ -782,12 +782,12 @@ def lobes_k(np, t, v):
     return out
 
 
-def central_history(np, p1, c0, delta, j0, dp1=None, n=4000):
-    """(t, Pt(0)) of the state at n + 1 values of tau from tau0 over 9/8 Delta: Pt(0) = p1 e^(tau - tau0),
+def central_history(np, p1, c0, delta, j0, dp1=None, n=4000, span=9 / 8):
+    """(t, Pt(0)) of the state at n + 1 values of tau from tau0 over span Delta: Pt(0) = p1 e^(tau - tau0),
     dt = c0 e^-(tau - tau0) dtau. dp1(tau): a perturbation added to p1"""
     M = p1.size
     tau0 = j0 * delta / (2 * M)
-    tau = tau0 + np.arange(n + 1) * (9 * delta / 8) / n
+    tau = tau0 + np.arange(n + 1) * (span * delta) / n
     c = np.fft.rfft(np.concatenate([p1, -p1])) / (2 * M)
     k = np.arange(c.size)
     w = np.where((k == 0) | (k == M), 1.0, 2.0)
@@ -803,31 +803,40 @@ def central_history(np, p1, c0, delta, j0, dp1=None, n=4000):
 
 
 def planted():
-    """the estimator of the rate on a known answer: the state's central history plus a mode growing at 1/GAMMA_REF,
-    under a shift and a change of scale 1000 times larger. --mutate=extremum leaves out the zero distance"""
+    """the two estimators of the rate on a known answer: the state's central history plus a mode growing at
+    1/GAMMA_REF, under a shift and a change of scale 1000 times larger. I_j over 9/8 Delta, K_j to the third lobe over
+    25/16 Delta, as the long runs. --mutate=extremum leaves out the zero distance"""
     import numpy as np
     init = np.load(opt("init"))
     meta = json.loads(str(init["meta"]))
     p1, c0, delta, j0 = init["p1"], init["c0"], meta["delta"], meta["j0"]
-    lam, eps, s, shift = 1 / GAMMA_REF, 1e-6, 1e-3, 1e-3
+    lam, eps, s, shift = 1 / GAMMA_REF, 1e-7, 1e-3, 1e-3  # at 1e-6 the third lobe is 0.14% from linear
     tau0 = j0 * delta / (2 * p1.size)
-    t, v = central_history(np, p1, c0, delta, j0)
-    # a second wave of the state's own shape, so it changes sign over half a period as the mode does
-    other = central_history(np, p1, c0, delta, (j0 + p1.size // 5) % (2 * p1.size))[1]
-    tau = tau0 + np.arange(t.size) * (9 * delta / 8) / (t.size - 1)
-    wave = other * np.exp(-(tau - tau0))
-    t1, v1 = central_history(np, p1, c0, delta, j0, dp1=lambda tau, p: eps * np.exp(lam * (tau - tau0)) * wave)
-    t2, v2 = (1 + s) * t1 + shift, v1 / (1 + s)
-    base, pert = lobes(np, t, v), lobes(np, t2, v2)
-    if MUTATE == "extremum":
-        def height(t, v):
-            i = np.nonzero(np.sign(v[1:]) * np.sign(v[:-1]) < 0)[0]
-            return [float(v[i[j] + 1:i[j + 1] + 1][np.argmax(np.abs(v[i[j] + 1:i[j + 1] + 1]))]) for j in (0, 1)]
-        base, pert = height(t, v), height(t2, v2)
-    d = [pert[j] - base[j] for j in (0, 1)]
     want = -math.exp(lam * delta / 2)
-    ok = abs(d[1] / d[0] / want - 1) < 1e-3
-    print(json.dumps(dict(mutate=MUTATE, exact_I=lobes(np, t, v), ratio=d[1] / d[0], planted=want, passed=ok)))
+    out, ok = dict(mutate=MUTATE, planted=want), True
+    for name, estimator, span, n in (("I", lobes, 9 / 8, 4000), ("K", lobes_k, 25 / 16, 6000)):
+        t, v = central_history(np, p1, c0, delta, j0, n=n, span=span)
+        # a second wave of the state's own shape, so it changes sign over half a period as the mode does
+        other = central_history(np, p1, c0, delta, (j0 + p1.size // 5) % (2 * p1.size), n=n, span=span)[1]
+        tau = tau0 + np.arange(n + 1) * (span * delta) / n
+        wave = other * np.exp(-(tau - tau0))
+        t1, v1 = central_history(np, p1, c0, delta, j0, n=n, span=span,
+                                 dp1=lambda tau, p: eps * np.exp(lam * (tau - tau0)) * wave)
+        t2, v2 = (1 + s) * t1 + shift, v1 / (1 + s)
+        base, pert = estimator(np, t, v), estimator(np, t2, v2)
+        if MUTATE == "extremum":
+            def height(t, v, count):
+                i = np.nonzero(np.sign(v[1:]) * np.sign(v[:-1]) < 0)[0]
+                ends = list(i[1:]) + [v.size - 1]
+                return [float(v[a + 1:b + 1][np.argmax(np.abs(v[a + 1:b + 1]))]) for a, b in zip(i, ends)][:count]
+            base, pert = height(t, v, len(base)), height(t2, v2, len(pert))
+        d = [b - a for a, b in zip(base, pert)]
+        ratios = [d[j + 1] / d[j] for j in range(len(d) - 1)]
+        out[f"exact_{name}"] = estimator(np, *central_history(np, p1, c0, delta, j0, n=n, span=span))
+        out[f"ratios_{name}"] = ratios
+        ok = ok and len(ratios) == (1 if name == "I" else 2) and all(abs(q / want - 1) < 1e-3 for q in ratios)
+    out["passed"] = bool(ok)
+    print(json.dumps(out))
     return 0 if ok else 1
 
 
