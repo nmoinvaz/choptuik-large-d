@@ -6,7 +6,7 @@ as a 4 x 4 linear system (plain truncated products, mpmath numbers), its slow se
 its plane flow from DOP853 (scipy).
 
  (a) `coeff_cont_built`: the coefficients of b, c, p, m at a and at a + 1e-7 differ by at most 1e-5 (they are polynomials in a),
-     and the series satisfy (c - x) p - (c + x) m = 2 a x (the constant beta = a of the center).
+     and the series satisfy (c - x) p - (c + x) m = 2 a x (beta = a) and x ((n - 1)(b - 1) - p^2 - m^2) + c (p^2 - m^2) = 0 (M = 0).
  (b) `center_start_unif`: for every a within delta = 0.02 of a0 and every x in (0, x1], x1 = 0.01: x < c, 0 < chi, y chi < 1,
      g = 2 (y - 1) chi - (1 - chi)^2 > 0 and dy/dx < 0, and a -> (y, chi)(x1) moves by at most 1e-3 over the box.
  (c) `flow_cont`: the plane flow from the center to w = 0.05 changes by at most 2e-3 for a change of N by 1e-3, and by about
@@ -169,6 +169,11 @@ Xs = pad([0, 1], 14)
 Hh = sub(mul(sub(c1, Xs), p1, 14), mul(add(c1, Xs), m1, 14))
 check("a: the center series satisfy (c - x) p - (c + x) m = 2 a x to order 14 (beta = a)",
       all(abs(Hh[i] - (2 * a0 if i == 1 else 0)) < mp.mpf("1e-30") for i in range(15)))
+P2 = add(mul(p1, p1, 14), mul(m1, m1, 14))
+Q2 = sub(mul(p1, p1, 14), mul(m1, m1, 14))
+Mh = add(mul(Xs, sub(scal(n - 1, sub(b1, pad([1], 14))), P2), 14), mul(c1, Q2, 14))
+check("a: x ((n - 1)(b - 1) - p^2 - m^2) + c (p^2 - m^2) = 0 to order 14 (the constraint M = 0)",
+      all(abs(x) < mp.mpf("1e-30") for x in Mh))
 
 # (b) --------------------------------------------------------------------------------------------------------------------
 x1 = mp.mpf("0.01")
