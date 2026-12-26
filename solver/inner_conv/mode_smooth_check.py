@@ -36,7 +36,7 @@ ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 MUT = KW.get("mutate", "")
 SIGMA = -0.1
 BAD = []
-XSEG = 1.25                           # the segment is [-X, X]; every ray leaves through +-X when c(e X^2, theta) < X
+XSEG = 1.6                            # the segment is [-X, X]; every ray leaves through +-X when c(e X^2, theta) < X
 
 
 def say(*a): print(*a, flush=True)
@@ -147,7 +147,7 @@ def cmd_cone(path):
     check(f"D {st.D:.6g}: every ray leaves through +-X (c(e X^2, theta) < X), and u(X) = e X^2 is inside the series", X_ok, f"max c(e X^2) {cX:.5f}, e X^2 = {e * X * X:.3g}")
     return dict(D=round(st.D, 6), n=n, e=e, omega=om, half_period=Th, lambda_g=lam_g, alpha_mean=a_mean, n_half_minus_lambda_g=n / 2 - lam_g, q_flow=qm, q_formula=q_pred,
                 q_max_on_segment=max(qq), x_h_min=float(x.min()), x_h_max=float(x.max()), c_max_cone=float(cc.max()), k0=k0, log_ress_at_k0=r_ess_log, log_thr=SIGMA * Th,
-                k0_over_n=k0 / n)
+                k0_over_n=k0 / n, k_sobolev=math.floor((n / 2 - SIGMA) / lam_g + 0.5))
 
 
 # ---- the disc ---------------------------------------------------------------------------------------------------------------------------
@@ -155,7 +155,7 @@ def cmd_cone(path):
 def cmd_disc(path, rs=None):
     st = State(path); e = st.e; out = []; th = np.linspace(0, 2 * np.pi, 97)[:-1]; Th = np.pi / st.om
     mc = float(np.max(st.ev("c", np.linspace(0, e * 4.0, 400), 0.0).real)); em2 = e * mc * mc
-    for fac in ([0.5, 2.0, 8.0] if MUT == "small" else [1.5, 4.0, 16.0]):
+    for fac in ([0.5, 2.0, 8.0] if MUT == "small" else [4.0, 8.0, 16.0]):
         r = fac * 1.05 * em2 if not rs else rs
         if r > 0.04: continue
         R = math.sqrt(r / e); ph = np.linspace(0, 2 * np.pi, 193)[:-1]; uu = r * np.exp(1j * ph)
