@@ -346,6 +346,93 @@ def cmp_fields_main(center, pkl, N, LB=130, SG=0.2, mutate=None):
     return 0 if ok else 1
 
 
+# ---------------------------------------------------------------------------------------------------------------- T and M_s of the fields
+def load_pickle_arrays(pkl):
+    import pickle, __main__
+    __main__.Fx = Fx
+    res = pickle.load(open(pkl, "rb")); out = {}
+    for k in "YcZEP":
+        fx = res[k]; re = np.frompyfunc(float, 1, 1)(fx.re).astype(float) * 2.0 ** -256; im = np.frompyfunc(float, 1, 1)(fx.im).astype(float) * 2.0 ** -256
+        out[k] = (re + 1j * im, float(fx.e))
+    out["PE"] = (out["P"][0] - 2 * out["E"][0], out["P"][1] + 2 * out["E"][1])
+    return out, res
+
+
+def fft_grid_max(F, sigma, Ng):
+    """max over the Ng x Ng grid of |sum F[p, mu] e^(-sigma mu) e^(i p phi) e^(i mu theta)| by a 2D FFT (the author uses matrix products), and the sums for the Lipschitz term"""
+    N1, M1 = F.shape; L = (M1 - 1) // 2; mu = np.arange(-L, L + 1)
+    Fs = F * np.exp(-sigma * mu.astype(float))[None, :]
+    G = np.zeros((Ng, Ng), dtype=complex)
+    G[:N1, mu % Ng] = Fs
+    A = np.abs(np.fft.ifft2(G)) * (Ng * Ng); best = float(A.max()); ij = np.unravel_index(int(A.argmax()), A.shape)
+    a = np.abs(Fs); S0 = float(a.sum()); p = np.arange(N1)[:, None]
+    lip = np.pi / Ng * float((a * (p + np.abs(mu)[None, :])).sum())
+    return best, lip, S0, ij
+
+
+def refine_sup(F, sigma, start, Ng, mutate=None):
+    """a lower bound of the sup of |f| near a grid maximum, by local ascent on the continuous function (for the width of the grid bound)"""
+    from scipy.optimize import minimize
+    N1, M1 = F.shape; L = (M1 - 1) // 2; mu = np.arange(-L, L + 1); p = np.arange(N1)
+    Fs = F * np.exp(-sigma * mu.astype(float))[None, :]
+    def f(v):
+        return -abs(np.exp(1j * p * v[0]) @ Fs @ np.exp(1j * mu * v[1]))
+    v0 = np.array([2 * np.pi * start[0] / Ng, 2 * np.pi * start[1] / Ng])
+    r = minimize(f, v0, method="Nelder-Mead", options=dict(xatol=1e-12, fatol=1e-14, maxiter=2000))
+    return -r.fun
+
+
+def ms_mine(F, e_rem, sigma, J0, j, s, X, SG, Ng=4096, mutate=None):
+    N1, M1 = F.shape; L = (M1 - 1) // 2
+    best, lip, S0, ij = fft_grid_max(F, sigma, Ng)
+    T = (best + lip + 1e-10 * S0) * MARG
+    mu = np.arange(-L, L + 1); p = np.arange(N1)[:, None]; J1 = J0 + j
+    a = np.abs(F) * np.exp(-sigma * mu.astype(float))[None, :]
+    eps = float((a * ((1 + (p + np.abs(mu)[None, :]) / J1) ** s - 1)).sum()) * MARG
+    # kappa = sup over all (p, mu) of V e^(sigma |mu|) / Om, bounded on a box large enough that the maximum sits inside, and by the product bound beyond
+    pp = np.arange(0, 3000, dtype=float)[:, None]; mm = np.arange(0, 3000, dtype=float)[None, :]
+    kap = float(((1 + (pp + mm) / J1) ** s * np.exp(-pp * np.log(X)) * np.exp((sigma - SG) * mm)).max()) * MARG
+    if mutate == "kappa": kap = 1.0
+    return T + eps + kap * e_rem + 3e-16 * S0 * (1 + (N1 + L) / J1) ** s, dict(T=T, grid=best, lip=lip, eps=eps, kap=kap, ij=ij, S0=S0)
+
+
+def cmp_ms_main(pkl, bjson, J0s, sigmas, js, mutate=None):
+    arr, res = load_pickle_arrays(pkl); b = json.load(open(bjson)); rows = {(r["J0"], r["sigma"], r["quantity"]): float(r["bound"]) for r in b["rows"] if r["quantity"].startswith(("M_s", "T("))}
+    X, SG = res["X"], res["SG"]; worst_lo = 9.0; worst_hi = 0.0; detail = []
+    refined = {}
+    for name in ("Y", "c", "Z", "E", "P", "PE"):
+        F, er = arr[name]
+        for sg in sigmas:
+            for J0 in J0s:
+                for j in js:
+                    mine, d = ms_mine(F, er, sg, J0, j, 2, X, SG, mutate=mutate)
+                    theirs = rows.get((J0, sg, f"M_s({name};j={j})"))
+                    if theirs is None: continue
+                    ratio = theirs / mine; worst_lo = min(worst_lo, ratio); worst_hi = max(worst_hi, ratio); detail.append((name, sg, J0, j, ratio))
+            key = (name, sg)
+            if key not in refined:
+                sup = refine_sup(F, sg, d["ij"], 4096); refined[key] = (sup, d["T"], rows.get((J0s[0], sg, f"T({name})")))
+    for (name, sg), (sup, tmine, ttheirs) in refined.items():
+        print(f"  T({name}) sigma {sg}: refined sup {sup:.9f} <= my bound {tmine:.9f}; author's T {ttheirs if ttheirs is None else '%.9f' % ttheirs}")
+    print(f"M_s: author's certified / my bound over {len(detail)} rows: smallest {worst_lo:.9f}, largest {worst_hi:.9f}")
+    ok = worst_lo >= 1 - 1e-6 and all(sup <= tm for sup, tm, _ in refined.values())
+    return 0 if ok else 1
+
+
+def tail_check_main(J0, lmax, mutate=None):
+    """my tail bound on intervals [la, lb] inside the exact range against the exact maximum of T over l in [la, lb]: the bound must be above (and how far)"""
+    best, rows = exact_T(J0, lmax, 2500, None, keep="all"); allworst = 9.0
+    for name in ("all", "odd_odd", "even_even", "even_odd"):
+        par = None if name == "all" else 1; la = 100; worst = 9.0
+        while la < lmax:
+            lb = min(lmax, int(la * 1.05) + 1)
+            ex = max(float(rows[(name, l)].max()) for l in range(la, lb + 1))
+            tb = float(tail_interval(J0, la, lb, par, mutate).upper()); worst = min(worst, tb / ex)
+            la = lb + 1
+        print(f"  {name}: smallest (tail bound / exact max T) over the intervals of 5 % in [100, {lmax}]: {worst:.4f}", flush=True); allworst = min(allworst, worst)
+    return 0 if allworst >= 1 else 1
+
+
 def cmp_m_main(J0, ells, mutate=None):
     """the author's M (his T_row with the L sums set to zero: the double cumulative sums and their subtraction) against my exact finite sum sum_j cnt(j) G(j) G(l - j) in arb, every P"""
     import far_weighted_cert as fc
@@ -373,6 +460,8 @@ def main(argv):
     if pos and pos[0] == "k":
         k_main(int(o.get("J0", 45)), int(o.get("lmax", 1300)), int(o.get("D", 2500)), o.get("out"), o.get("mutate")); return 0
     if pos and pos[0] == "cmpf": return cmp_fields_main(o["center"], o["fields"], int(o.get("N", 40)), int(o.get("LB", 130)), float(o.get("SG", 0.2)), o.get("mutate"))
+    if pos and pos[0] == "cmpms": return cmp_ms_main(o["fields"], o["b"], [int(x) for x in o.get("J0", "45,70").split(",")], [float(x) for x in o.get("sigmas", "0,0.1,0.19").split(",")], [int(x) for x in o.get("js", "0,71").split(",")], o.get("mutate"))
+    if pos and pos[0] == "tailcheck": return tail_check_main(int(o.get("J0", 45)), int(o.get("lmax", 600)), o.get("mutate"))
     if pos and pos[0] == "cmpm": return cmp_m_main(int(o.get("J0", 45)), [int(x) for x in o.get("ells", "0,1,2,3,5,8,13,40,100,300,700,1260").split(",")], o.get("mutate"))
     if pos and pos[0] == "cmpk": return cmp_k_main(int(o.get("J0", 45)), int(o.get("lmax", 300)), o.get("mutate"))
     if pos and pos[0] == "kball": return kball_main(int(o.get("J0", 45)), o.get("mutate"))
