@@ -22,7 +22,8 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. **Not reviewe
 3. **(b) Uniqueness is local**: in a ball of radius r (6.14×10⁻¹³ on the box), and by Lemma 2's own inequalities in one
    of radius (1 − Z)/C = 9.0×10⁻¹⁰ on the box (`box_rate.py`). Section 4 lists seven things it does not exclude. The
    most important: the third echoing solution has a series of radius 0.036, below ρ = 0.040, so it is outside the space
-   although it is analytic at its light cone.
+   although it is analytic at its light cone. It has its own certificate at ρ = 1/56
+   ([A_all_third.md](../proof/A_all_third.md)).
 4. **(c) The family is continuous on [0, 1/2000] and real-analytic on (0, 1/2000]** (Propositions C1, C2, section 5;
    proofs given, unreviewed). Δ(D) → Δ(∞) follows, with no rate from continuity alone. The box alone gives
    |Δ(D) − Δ(∞)| ≤ 10.38/(D − 2) + 5.3×10⁻¹³, a rate with a floor. A rate O(1/n) with no floor needs the box at a
@@ -230,13 +231,13 @@ radius is any one below (1 − Z)/C). Not excluded:
 
 1. **Other zeros of F farther away.** Lemma 2 says nothing outside the ball.
 2. **The excited echoing solutions.** The second, third and fourth solutions at D = ∞ have other Δ and larger |Y(0, ·)|
-   (`conv.py` ZEROS: A = 3.77, 4.32, 5.00 at M = 3). The second one has *numerical evidence* only
-   ([A_all.md](../proof/A_all.md) 8, no certificate). They are "excluded by distance, not by a theorem"
-   (A_all_spacetime 5, item 4).
+   (`conv.py` ZEROS: A = 3.77, 4.32, 5.00 at M = 3). The second and the third have certificates of their own
+   ([A_all.md](../proof/A_all.md) 8, [A_all_third.md](../proof/A_all_third.md)). They are "excluded by distance, not by
+   a theorem" (A_all_spacetime 5, item 4).
 3. **Solutions outside the space.** The series radius falls with the amplitude: 0.07, 0.049, 0.036
    (`CONVERGENT_SERIES.md` 3). The third solution has radius 0.036 < ρ = 0.040. It is a solution regular at the center
    and, if its series radius is the one measured, analytic at its light cone (the cone is at u about e·c², below 10⁻³),
-   and it is not in 𝒜 for this ρ. So
+   and it is not in 𝒜 for this ρ; its certificate uses ρ = 1/56. So
    "analytic at the light cone" is a larger class than "series convergent to ρ". T3 does not say that the solution it
    finds is the only one analytic at the cone.
 4. **Solutions with other symmetry.** 𝒜₁ has odd harmonics only (y odd under a half period). Solutions with even
