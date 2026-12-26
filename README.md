@@ -105,8 +105,8 @@ and λ = 2 mode. One theorem can be read with nothing but Mathlib:
 | 20 | 2.112080155 | 0.4737106 |
 | 50 | 1.841659503 | 0.487364941 |
 
-[METHODS.md](METHODS.md#the-values-and-where-they-come-from) has the whole table from D = 4 to 1000 with more digits, and
-the source and the error of each value.
+[METHODS.md](METHODS.md#the-values-and-where-they-come-from) has the whole table from D = 4 to 1000 with more digits,
+and the source and the error of each value.
 
 From D = 100 up each value here is a full solve: the whole system, solved at that D alone. The error in brackets is an
 estimate, not a bound ([how it is made](METHODS.md#the-kinds-of-rows-in-hpdatadelta_allcsv)). γ at these D is in
@@ -270,15 +270,15 @@ the D in the last column up to infinity (`python3 hp/delta_nodes.py 5 1000`):
 | Solution | Solved down to D = | One polynomial from D = |
 |---|---|---|
 | 2 | 3.00009, with preliminary points to 3.00005 | 12 |
-| 3 | 3.0026 | 16 |
+| 3 | 3.0017 | 16 |
 | 4 | 8 | 22 |
 | 5 | 10 | 46 |
 | 6 | 11 | 46 |
-| 7 | 16 | 56 |
-| 8 | 20 | 56 |
-| 9 | 20 | 56 |
-| 10 | 38 | 56 |
-| 11 | 38 | 56 |
+| 7 | 14.75 | 56 |
+| 8 | 19 | 56 |
+| 9 | 19 | 56 |
+| 10 | 27 | 56 |
+| 11 | 30 | 56 |
 
 The order of the periods changes between D = 44 and 93. At D = ∞, solutions 1 to 50 and every fifth from 55 to 100 are
 solved, and their periods fall to 0.4076 ([notes/LADDER_LAW.md](notes/LADDER_LAW.md),
