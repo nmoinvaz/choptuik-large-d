@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 05:00 UTC. No law is proved. The common idea holds as far as solutions are solved, up to 80. Neither
+**State, 2026-12-26 05:13 UTC. No law is proved. The common idea holds as far as solutions are solved, up to 80. Neither
 of its two versions, as fitted, is exact.**
 
 - **Solved:** 1 to 50 and every fifth from 55 to 80, with none left out up to 50 by the count of the turns of the phase.
@@ -357,7 +357,15 @@ constants a form has; 12 to 14 had been seen before):
 | 35 | −3.3×10⁻⁶ | 1.8×10⁻¹³ | +0.00297 | +0.01295 | +0.00858 | −0.01287 | +0.02727 | yes |
 | 40 | 3.6×10⁻⁷ | −1.4×10⁻¹² | +0.00423 | +0.01665 | +0.01143 | −0.02038 | +0.03255 | yes |
 | 45 | 1.6×10⁻⁵ | 4.5×10⁻¹² | +0.00556 | +0.02020 | +0.01428 | −0.02933 | +0.03736 | yes |
-| 50 | −2.0×10⁻⁶ | 5.3×10⁻¹⁵ | +0.00694 | +0.02357 | +0.01708 | −0.03957 | +0.04175 | yes |
+| 50 | −2.0×10⁻⁶ | 4.0×10⁻¹³ | +0.00694 | +0.02357 | +0.01708 | −0.03957 | +0.04175 | yes |
+| 55 | −7.0×10⁻⁶ | −5.2×10⁻¹⁴ | +0.00832 | +0.02674 | +0.01982 | −0.05101 | +0.04578 | yes |
+| 60 | −7.3×10⁻⁵ | 5.3×10⁻¹⁵ | +0.00973 | +0.02976 | +0.02249 | −0.06350 | +0.04951 | yes |
+| 65 | −1.1×10⁻⁴ | 0 | +0.01115 | +0.03262 | +0.02510 | −0.07696 | +0.05296 | yes |
+| 70 | −9.1×10⁻⁵ | 0 | +0.01255 | +0.03530 | +0.02763 | −0.09133 | +0.05616 | yes |
+| 75 | 4.0×10⁻⁵ | 0 | +0.01387 | +0.03777 | +0.03001 | −0.10660 | +0.05907 | yes |
+| 80 | 2.7×10⁻⁴ | 0 | +0.01522 | +0.04015 | +0.03236 | −0.12259 | +0.06182 | yes |
+| 85 | – | 0 | +0.01665 | +0.04248 | +0.03474 | −0.13919 | +0.06449 | no |
+| 90 | – | 0 | +0.02054 | +0.04718 | +0.03952 | −0.15398 | +0.06947 | no |
 
 **What the order of the forms depends on** (`ladder_law_tail.py bases`, `data/ladder_law_bases.csv`). Miss of ω at
 solution 20, all fitted to 2 to 9:
@@ -789,19 +797,25 @@ puts the estimate by hand in and fails.
 **The source is not at −S₀ but next to it** (`ladder_law_source.py points`, `data/ladder_law_source.csv`). The solved
 center is smooth at S = −S₀. It is singular at a pair of points −S₀ + S₀Y/ω, one above and one below the real line:
 
-| n | ω | Y | spread | added to the size | zigzag size left | tail size left |
-|---|---|---|---|---|---|---|
-| 20 | 7.96 | −1.16 ± 1.52i | 0.29 | 2.26 | 6.64 | 6.12 |
-| 30 | 9.30 | −1.06 ± 1.35i | 0.09 | 2.54 | 6.89 | 6.22 |
-| 40 | 10.43 | −0.96 ± 1.37i | 0.03 | 2.79 | 6.93 | 6.10 |
-| 50 | 11.44 | −0.97 ± 1.25i | 0.04 | 2.84 | 7.04 | 6.06 |
-| 60 | 12.35 | −0.88 ± 1.27i | 0.03 | 3.04 | 6.93 | 5.80 |
-| 70 | 13.19 | −0.85 ± 1.26i | 0.03 | 3.15 | 6.84 | 5.56 |
-| 75 | 13.59 | −0.86 ± 1.24i | 0.03 | 3.16 | 6.84 | 5.49 |
-| 80 | 13.98 | −0.82 ± 1.26i | 0.03 | 3.27 | 6.73 | 5.30 |
+| n | ω | Y | spread | abs(Y·L) | added to the size | zigzag size left | tail size left |
+|---|---|---|---|---|---|---|---|
+| 20 | 7.96 | −1.16 ± 1.52i | 0.29 | 13.21 | 2.26 | 6.64 | 6.12 |
+| 30 | 9.30 | −1.06 ± 1.35i | 0.09 | 12.48 | 2.54 | 6.89 | 6.22 |
+| 40 | 10.43 | −0.96 ± 1.37i | 0.03 | 12.49 | 2.79 | 6.93 | 6.10 |
+| 50 | 11.44 | −0.97 ± 1.25i | 0.04 | 12.10 | 2.84 | 7.04 | 6.06 |
+| 60 | 12.35 | −0.88 ± 1.27i | 0.03 | 12.02 | 3.04 | 6.93 | 5.80 |
+| 70 | 13.19 | −0.85 ± 1.26i | 0.03 | 11.98 | 3.15 | 6.84 | 5.56 |
+| 75 | 13.59 | −0.86 ± 1.24i | 0.03 | 11.95 | 3.16 | 6.84 | 5.49 |
+| 80 | 13.98 | −0.82 ± 1.26i | 0.03 | 11.95 | 3.27 | 6.73 | 5.30 |
 
-- *This confirms the scale S₀/ω that step 4 assumes.* The spread is the change between two ranges of powers. Below
-  solution 20 the powers do not give the points well.
+- *The distance is S₀/ω divided by a logarithm.* Near −S₀ the exponent of a disturbance is y²ω²L²/(4π²S₀²) in leading
+  order, with y = S + S₀, L = ln(4/(By)) and C² = 2yL²/π². In units of Y it is Y²L²/(4π²). Step 2 must fail where this
+  is of order 1, and there the center is singular: abs(Y·L) stays between 11.95 and 12.5 from solution 30 on and settles
+  near 11.95, so the exponent there is 3.6 in size.
+- *So 𝒦 has no power of ℓ in its exponent, to leading order.* If the point stays at a fixed value of Y·L for ℓ → ∞, the
+  action up to it is bounded, and ln 𝒦 can grow only like ln ℓ. This is a formal argument on top of numbers. It speaks
+  against the cubic of the conjecture above.
+- The spread is the change between two ranges of powers. Below solution 20 the powers do not give the points well.
 - *Its cost in size* is the change of the size condition when the action starts at the upper point and not at −S₀. It
   grows by about 1.8 per unit of ln ω and removes no drift: without it the size remainder of the tail form still goes
   from 6.1 at 20 through 6.2 at 45 to 5.3 at 80.

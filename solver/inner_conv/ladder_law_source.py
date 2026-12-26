@@ -86,6 +86,12 @@ def lnc(S, U, S0, w, eta=0.0):
     return np.vstack([0 * q[:1], np.cumsum(np.diff(S)[:, None] * (q[1:] + q[:-1]) / 2, 0)]), q
 
 
+def scaled(ell, Y):
+    """|Y L| with L = ln(4 / (B y)) at the point y = S + S0: near -S0 the closed form has C^2 = 2 y L^2 / pi^2"""
+    Y = complex(Y.real, abs(Y.imag))
+    return abs(Y * (ell + np.log(4 / Y)))
+
+
 def point(path):
     U, k, w, S0, B = powers(path)
     J, N = len(U) - 1, 2001
@@ -110,7 +116,7 @@ def point(path):
     R = -S0 * (1 - np.exp(-np.linspace(0, 1, 3001) * np.log(50)))
     at0 = np.exp(lnc(R, U, S0, w)[0]).mean(1).real ** 2
     row = [w, k, np.log(2 * w / np.arctanh(k)), Yc.real, abs(Yc.imag), np.nanstd(Y), D.real, D.imag, x[end], at0[-1]]
-    return row + [f(k, w) - D.real for f in SIZES.values()]
+    return row + [f(k, w) - D.real for f in SIZES.values()] + [scaled(row[2], Yc)]
 
 
 def order(path, at=(0.5, 0.3, 0.2, 0.1, 0.05)):
@@ -180,7 +186,13 @@ if __name__ == "__main__":
         head = (
             "solution omega k l distance_times_omega_over_S0 height_times_omega_over_S0 spread size_added phase_added"
         )
-        table(dirs, ns, point, SOURCE, head + " continued_to C2_at_0.02_S0 zigzag_size_left tail_size_left")
+        table(
+            dirs,
+            ns,
+            point,
+            SOURCE,
+            head + " continued_to C2_at_0.02_S0 zigzag_size_left tail_size_left distance_times_L",
+        )
     elif v[:1] == ["order"]:
         head = "solution omega y_over_S0 rate_per_ln_y estimate_L2_over_24 weighted_mean_left_over_omega2"
         table(dirs, ns or [20, 50, 75], order, ORDER, head)
