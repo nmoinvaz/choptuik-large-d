@@ -158,20 +158,20 @@ def core(C, D, om, b, J, M, P, pj, r, K, Ns, plain=False, R=None):
     for k in range(K): Ph = P[k] @ Ph; rows[k + 1] = np.linalg.norm(Ph, axis=1)
     I1 = float(pj["mu1"].sum() * hf); eth = math.exp(-af * (J + 1) + I1); I0J = pj["I0J"]; Ns = list(Ns); en = eta_nodes(P, Wm[:, kJ], kJ, Fc, b, h, I0J) if not plain else np.zeros(K + 1)
     eta = {N: float(KW.get("etascale", 1)) * (en + math.exp(I0J + pj["I0"]) * math.pi * (pj["nd"][N] + pj["slk"])) for N in Ns}                       # per node: rows of the true head block against the computed ones
-    Psi = np.eye(n, dtype=complex); a1 = 0.0; aD = {N: 0.0 for N in Ns}; aT = 0.0; intF = 0.0; first = None; wk = Wm[:, kJ]
+    Psi = np.eye(n, dtype=complex); a1 = 0.0; aD = {N: 0.0 for N in Ns}; aT = 0.0; aO = 0.0; intF = 0.0; first = None; wk = Wm[:, kJ]
     for k in range(K - 1, -1, -1):
         cb = (R.apply(Psi) if not plain else np.linalg.norm(Psi, axis=0)); cg = float(cb @ wk); a1 += b * h * cg * Fc[k]; intF += h * Fc[k]
         if k == K - 1: first = float(cb[kJ])
         if not plain:
             c = cb @ Wm; cell = {N: np.minimum(Wm @ (rows[k] + eta[N][k]) + b * h * Fc[k] * wk, math.exp(pj["I0"])) for N in Ns}      # the rows for every s of the cell: carried from s_k by Wm, plus what enters inside it
-            aT += h * float(c @ (pj["sl"] @ cell[Ns[0]]))
+            aT += h * float(c @ (pj["sl"] @ cell[Ns[0]])); aO += h * float(c @ (pj["slo"] @ cell[Ns[0]])) if "slo" in pj else 0.0
             for N in Ns: aD[N] += h * float(c @ (pj["bd"][N] @ cell[N]))
         Psi = Psi @ P[k]
     if MUT == "nosuper": a1 = 0.0
     out = []; a21 = a22 = eth / r; Rn = R.norm_bound() if R else 0.0
     for N in Ns:
-        a11 = a1 + aD[N] + aT; lhs = a11 + a11 * a21 / (1 - a22) if a22 < 1 else float("inf")      # a12 <= a11: the rows of Phi_ht obey the bounds of Phi_hh
-        out.append(dict(J=J, N=N, a1=a1, aD=aD[N], adat=aT, eps_th=eth, lhs=lhs, Rnorm=Rn, Rfactors=R.R22 if R else 0.0, K0=R.K0 if R else 0, theta=R.theta if R else 0.0, sd=R.sd if R else 0, first_cb=first, b=b,
+        a11 = a1 + aD[N] + aT + aO; lhs = a11 + a11 * a21 / (1 - a22) if a22 < 1 else float("inf")      # a12 <= a11: the rows of Phi_ht obey the bounds of Phi_hh
+        out.append(dict(J=J, N=N, a1=a1, aD=aD[N], adat=aT, aom=aO, eps_th=eth, lhs=lhs, Rnorm=Rn, Rfactors=R.R22 if R else 0.0, K0=R.K0 if R else 0, theta=R.theta if R else 0.0, sd=R.sd if R else 0, first_cb=first, b=b,
                         intF=intF, I0J=I0J, I1=I1, nd=pj["nd"][N], slk=pj["slk"], eta=float(eta[N].max()), eps_num_allowed=0.1 / Rn if Rn else 0.0, tail_ok=pj["tail_ok"]))
     return out, R
 
@@ -179,7 +179,7 @@ def core(C, D, om, b, J, M, P, pj, r, K, Ns, plain=False, R=None):
 def profile_of(prof, J, Ns):
     """the cached log-norm arrays of one head as the dict core takes"""
     nd = dict((int(a), float(b)) for a, b in prof[f"nd_{J}"]); hf = math.pi / len(prof[f"mu1_{J}"])
-    return dict(mu1=prof[f"mu1_{J}"], af=float(prof["meta"][0]), I0J=float(prof[f"mu0J_{J}"].sum() * hf), I0=float(prof["mu0"].sum() * hf), slk=float(prof[f"slk_{J}"][0]), nd=nd, sl=prof[f"sl_{J}"],
+    return dict(mu1=prof[f"mu1_{J}"], af=float(prof["meta"][0]), I0J=float(prof[f"mu0J_{J}"].sum() * hf), I0=float(prof["mu0"].sum() * hf), slk=float(prof[f"slk_{J}"][0]), nd=nd, sl=prof[f"sl_{J}"], slo=prof[f"slo_{J}"] if f"slo_{J}" in prof.files else np.zeros_like(prof[f"sl_{J}"]),
                 bd={N: prof[f"bd_{J}_{N}"] for N in Ns}, tail_ok=bool(prof[f"ok_{J}"][0]))
 
 
@@ -253,16 +253,22 @@ def beta_of(C, L, J): return float(abs(C[4, L + J, J + 1]))
 
 # ---- the log-norm profile of the whole system (mode_tail's machinery), cached ----------------------------------------------------------
 
-def patch_hypotheses(mt, ysum_stored):
-    """H2 with the certificate's radius (--abs) and H3 with the proved decay (--q) and envelope (--tailmult), the wrapping of review_mode_tail.py's `sens`"""
-    R = float(KW["abs"]) if "abs" in KW else None; mult = float(KW.get("tailmult", 1.0)); orig_seq = mt.sequences
+def patch_hypotheses(mt, ysum_stored, om_lo=None):
+    """H2 with the certificate's radius (--abs) and H3 with the proved decay (--q) and envelope (--tailmult), the wrapping of review_mode_tail.py's `sens`.
+    --h2=plain (default): the certificate's bound is used as it is given, |dY|_j <= R for every power j (the norm is sum |Y_(j,mu)| rho^j, so each power's sum of moduli is at most R) and |d omega| <= R, in
+    the plain sums only; dZ carries the factor of B_omega, |B_omega' - B_omega| <= |d omega| / (rho omega_lo) per coefficient.  --h2=legacy: the relative form of the first version (R / plain sum of the stored power
+    times the weighted sum; 1e-4 relative beyond the stored powers), kept to reproduce old runs"""
+    R = float(KW["abs"]) if "abs" in KW else None; mult = float(KW.get("tailmult", 1.0)); orig_seq = mt.sequences; plain = KW.get("h2", "plain") == "plain"
+    if plain and (R is None or om_lo is None): raise SystemExit("--h2=plain needs --abs (the certificate's radius) and the centre's omega")
     def slack(Ys, S, rho_):
         n = len(Ys); dl = mt.KAPPA * Ys
-        if R is not None:
+        if plain: dl = np.full(n, R)
+        elif R is not None:
             kj = np.full(n, mt.KAPPA); kj[:len(ysum_stored)] = R / np.maximum(ysum_stored, 1e-300); dl = kj * Ys
         Ed = (np.convolve(Ys, dl)[:n] + 0.5 * np.convolve(dl, dl)[:n]) * mt.INF; e = np.zeros(n); e[0] = 1.0
         for j in range(1, n): e[j] = rho_ / (2 * j) * float(np.dot(Ed[:j], e[j - 1::-1])) * mt.INF
         e[0] = 0.0; Dc = np.convolve(S["c"], e)[:n] * mt.INF; DW = (np.convolve(Dc, Ys + dl)[:n] + np.convolve(S["c"], dl)[:n]) * mt.INF; DZ = np.zeros(n); DZ[:-1] = DW[1:] / rho_ * mt.INF
+        if plain and MUT != "noomegaz": Wc = np.convolve(S["c"], Ys)[:n] * mt.INF; DZ[:-1] += R / (rho_ * om_lo) * Wc[1:] * mt.INF
         DG = (np.convolve(Dc, S["Z"] + DZ)[:n] + np.convolve(S["c"], DZ)[:n]) * mt.INF; return dict(Y=dl, c=Dc, W=DW, Z=DZ, G=DG)
     def seq(F, MF_, JF, rho_, sig, n):
         tot, Ym, out = orig_seq(F, MF_, JF, rho_, sig, n); lim = JF - 2
@@ -272,14 +278,61 @@ def patch_hypotheses(mt, ysum_stored):
     mt.slack_series = slack; mt.sequences = seq
 
 
+def entries_delta(S, Dl, rho, nb, INF):
+    """the change of mode_tail.entries when the sequences S (Y, c, W, G) get the slack Dl, from nonnegative terms only (no subtraction): the entries are linear in c and bilinear in (G, Y) and (W, Y), so
+    P(S + Dl) - P(S) = P(Dl; c) + G dY + dG Y + dG dY.  Returns B00, B01, B10 as float64 arrays of the shapes of mode_tail.entries.  The difference of the two float64 entry matrices, max(e1 - e0, 0), is not
+    this matrix: the stored sums at low powers are 1e-4 and more, so e1 = e0 + 1.4e-20 rounds to e0 there, and the slack is lost (review F1, a_dat 2.2e-4 instead of 1.1e-3)"""
+    Y, c, W, G = S["Y"], S["c"], S["W"], S["G"]; dY, dc, dW, dG = Dl["Y"], Dl["c"], Dl["W"], Dl["G"]; s = np.sqrt(2 * (np.arange(nb + 2) + 1) / rho)
+    B00 = np.zeros((nb + 1, nb + 1)); B01 = np.zeros((nb + 1, nb + 1)); B10 = np.zeros((nb + 1, nb + 2))
+    for j in range(nb + 1):
+        w = rho / (2 * (j - np.arange(j))) if j else np.zeros(0)
+        for d in range(j): B00[j, j - 1 - d] = np.dot(w[:d + 1] * (G[:d + 1] * dY[d::-1][:d + 1] + dG[:d + 1] * Y[d::-1][:d + 1] + dG[:d + 1] * dY[d::-1][:d + 1]), np.ones(d + 1))
+        w2 = rho / (2 * (j + 1 - np.arange(j + 1)))
+        for jp in range(j + 1):
+            k = j - jp; B01[j, jp] = dc[j - jp] * s[jp]
+            B10[j, jp] = s[j] * (dc[j + 1 - jp] + np.dot(w2[:k + 1], W[:k + 1] * dY[k::-1][:k + 1] + dW[:k + 1] * Y[k::-1][:k + 1] + dW[:k + 1] * dY[k::-1][:k + 1]))
+    return B00 * INF, B01 * INF, B10 * INF
+
+
+def slack_matrices(mt, sto, rho, nb, mut=""):
+    """the data-slack matrix of the exact block (layers 0..nb-1, rows h then k) by entries_delta; mut = oldslack: the float64 difference max(e1 - e0, 0) of the first version (the control: it must come out below the exact one)"""
+    dl = mt.slack_series(sto["Y"], dict(c=sto["c"], Z=sto["Z"]), rho)
+    if mut == "oldslack":
+        tot = {k: sto[k] + dl[k] for k in sto}; e1 = mt.entries(tot, rho, mt.JM); e0 = mt.entries(sto, rho, mt.JM); return mt.block_matrix(*[np.maximum(x - y, 0) for x, y in zip(e1, e0)], nb)
+    return mt.block_matrix(*entries_delta(sto, dl, rho, mt.JM, mt.INF), nb)
+
+
+def omega_matrix(Cn, D, cutM, ix, om_lo, dom):
+    """Lemma Omega (proof/A_all_modes_cut.md, section 11): with the fields fixed, A = (C(theta) - D) u, u = 1/omega, is linear in u, and |u' - u| = |omega' - omega| / (omega omega') <= dom / om_lo^2, so the change of omega adds
+    du (C(theta) - D) to A.  Returns its entrywise majorant on the layers ix: the harmonics of the block (sum of |C_nu|), the entries beyond them (cutM) and the diagonal D, times dom / om_lo^2 (the units of the
+    data-slack matrix, which is divided by om_lo too)"""
+    B = np.abs(Cn).sum(0) + cutM + np.diag(D); return B[np.ix_(ix, ix)] * (dom / om_lo ** 2) * (1 + 1e-9)
+
+
+def centre_id(path):
+    """the sha256 of the centre file and its omega string: what a profile cache is bound to"""
+    import hashlib, json
+    return hashlib.sha256(open(path, "rb").read()).hexdigest(), str(json.load(open(path))["omega"])
+
+
+def check_cache_id(prof, path):
+    """refuse a cache made for another centre or another omega (a perturbed omega gives a different file, so a stale cache cannot meet it); returns the message of the refusal or None.  --mutate=nocheck skips it"""
+    if MUT == "nocheck": return None
+    if "sha" not in prof.files or "omega_str" not in prof.files: return "the cache has no centre id (made before the slack fix of F1/F3): rerun logprofile"
+    sha, om = centre_id(path); a, b = str(prof["sha"]), str(prof["omega_str"])
+    if a != sha: return f"the cache is for another centre file (sha256 {a[:12]}, this one {sha[:12]})"
+    if b != om: return f"the cache is for another omega ({b}, this one {om})"
+    return None
+
+
 def cmd_logprofile(path):
-    ms, mt = import_modules(); t0 = time.time(); rho, om, F, MF, JF = mt.load(path); ysum = np.abs(F["Y"]).sum(1); patch_hypotheses(mt, ysum)
-    Js = [int(x) for x in KW.get("Js", "80").split(",")]; Ns = [int(x) for x in KW.get("Ns", "61,71,81,91,101,111,121").split(",")]; af = float(KW.get("af", 0.3)); n = mt.JE + 1; om_lo = om * (1 - 1e-12) - mt.EPS
-    tot, Ym, sto = mt.sequences(F, MF, JF, rho, 0.0, n)[0:3]; Ssig = {sg: mt.sequences(F, MF, JF, rho, sg, n)[0] for sg in mt.SIGMAS}
+    ms, mt = import_modules(); t0 = time.time(); rho, om, F, MF, JF = mt.load(path); ysum = np.abs(F["Y"]).sum(1); om_lo = om * (1 - 1e-12) - mt.EPS; patch_hypotheses(mt, ysum, om_lo); plain = KW.get("h2", "plain") == "plain"
+    Js = [int(x) for x in KW.get("Js", "80").split(",")]; Ns = [int(x) for x in KW.get("Ns", "61,71,81,91,101,111,121").split(",")]; af = float(KW.get("af", 0.3)); n = mt.JE + 1; dom = float(KW.get("abs", 0)); sha, omstr = centre_id(path)
+    tot, Ym, sto = mt.sequences(F, MF, JF, rho, 0.0, n)[0:3]; Ssig = {sg: mt.sequences(F, MF, JF, rho, sg, n)[2 if plain else 0] for sg in mt.SIGMAS}
     Cn, D = mt.head_harmonics(F, mt.JM, mt.NUC); nb = mt.JM + 1
-    cutM = mt.block_matrix(*mt.cut_matrix(Ssig, rho, mt.JM, mt.NUC), nb); e1 = mt.entries(tot, rho, mt.JM); e0 = mt.entries(sto, rho, mt.JM)
-    slk = mt.block_matrix(*[np.maximum(x - y, 0) for x, y in zip(e1, e0)], nb); Mdiff = cutM + slk; h = math.pi / mt.NTH; out = {}
-    say(f"setup {time.time() - t0:.0f} s; slack norm {np.linalg.norm(slk, 2) / om_lo:.2e}")
+    cutM = mt.block_matrix(*mt.cut_matrix(Ssig, rho, mt.JM, mt.NUC), nb); slk = slack_matrices(mt, sto, rho, nb, MUT)
+    slo_all = omega_matrix(Cn, D, cutM, np.arange(2 * nb), om_lo, dom) * om_lo if plain else np.zeros((2 * nb, 2 * nb)); Mdiff = cutM + slk + slo_all; h = math.pi / mt.NTH; out = {}
+    say(f"setup {time.time() - t0:.0f} s; slack norm {np.linalg.norm(slk, 2) / om_lo:.2e}, omega part {np.linalg.norm(slo_all, 2) / om_lo:.2e}")
     def prof(a0, a1, Jc, Jl):
         amin, amax, adot = min(a0, a1), max(a0, a1), (a1 - a0) / math.pi
         tails = mt.tail_terms(tot, rho, om_lo, amin, amax, adot, Jc); allow = mt.lipschitz_allow(Cn, D, om_lo, amin, amax, adot, h, Mdiff, Jc)
@@ -287,25 +340,27 @@ def cmd_logprofile(path):
     mu0, mu0J, _ = prof(0.0, 0.0, mt.JM, Js); out["mu0"] = mu0; say(f"a = 0: I0 = {mu0.sum() * h:.4f}  ({time.time() - t0:.0f} s)")
     for J in Js:
         mu1, _, t1 = prof(0.0, af, J + 1, []); out[f"mu1_{J}"] = mu1; out[f"mu0J_{J}"] = mu0J[J]; ok = bool(t1[2] and t1[1] < 0)
-        ix = np.concatenate([np.arange(J + 1), nb + np.arange(J + 1)]); out[f"slk_{J}"] = np.array([np.linalg.norm(slk[np.ix_(ix, ix)], 2) / om_lo])
-        out[f"sl_{J}"] = slk[np.ix_(ix, ix)] / om_lo; nd = []
+        ix = np.concatenate([np.arange(J + 1), nb + np.arange(J + 1)]); sd = slk[np.ix_(ix, ix)] / om_lo; so = slo_all[np.ix_(ix, ix)] / om_lo; out[f"slk_{J}"] = np.array([np.linalg.norm(sd + so, 2)])
+        out[f"sl_{J}"] = sd; out[f"slo_{J}"] = so; nd = []
         for N in Ns:
             Bd = mt.block_matrix(*mt.cut_matrix(Ssig, rho, J, N), J + 1) / om_lo; out[f"bd_{J}_{N}"] = Bd; nd.append([N, np.linalg.norm(Bd, 2)])
         out[f"nd_{J}"] = np.array(nd); out[f"ok_{J}"] = np.array([ok])
         say(f"J={J}: I1 = {mu1.sum() * h:.3f}, eps_th = {math.exp(-af * (J + 1) + mu1.sum() * h):.3e}, I0J = {mu0J[J].sum() * h:.3f}, tail sound {ok}  ({time.time() - t0:.0f} s)")
-    out["meta"] = np.array([af, om, rho, mt.KAPPA, mt.Q, mt.NTH, float(KW.get("abs", 0)), float(KW.get("tailmult", 1))])
+    out["meta"] = np.array([af, om, rho, mt.KAPPA, mt.Q, mt.NTH, float(KW.get("abs", 0)), float(KW.get("tailmult", 1))]); out["sha"] = np.array(sha); out["omega_str"] = np.array(omstr); out["h2"] = np.array(KW.get("h2", "plain"))
     np.savez(KW["out"], **out); return 0
 
 
 def cmd_run(path, cache):
-    ms, mt = import_modules(); F = ms.fld(path); prof = np.load(cache); om = F["om"]; r = math.exp(-0.1 * math.pi / om); Nmax = int(KW.get("Nmax", 121))
+    ms, mt = import_modules(); F = ms.fld(path); prof = np.load(cache); bad = check_cache_id(prof, path)
+    if bad: say("REFUSED: " + bad); return 1
+    om = F["om"]; r = math.exp(-0.1 * math.pi / om); Nmax = int(KW.get("Nmax", 121))
     have = sorted(int(k[4:]) for k in prof.files if k.startswith("mu1_")); Js = [int(x) for x in KW["Js"].split(",")] if "Js" in KW else have
     Ns = [int(x) for x in KW.get("Ns", "81,91,101,111,121").split(",")]; K = int(KW.get("K", 400)); t0 = time.time(); Jmax = max(Js)
     Cm, Dm, s = head_matrices(ms, F, Jmax, Nmax); say(f"matrices J={Jmax}, |nu| <= {Nmax}: {time.time() - t0:.0f} s; circle r = {r:.6f}"); rows = []
     for J in Js:
         for d in criterion(ms, F, Cm, Dm, Jmax, Nmax, J, prof, r, K=K, Ns=Ns):
             rows.append(d)
-        d = rows[-1]; say(f"J={J}: outside {d['sd']}  a_D {d['aD']:.1e} a_dat {d['adat']:.1e} |R|sup {d['Rnorm']:.2e} (factors {d['Rfactors']:.1e}, K0 {d['K0']})  a1 {d['a1']:.2e}  eps_th {d['eps_th']:.2e}  b {d['b']:.1f}  intF {d['intF']:.2e}  " +
+        d = rows[-1]; say(f"J={J}: outside {d['sd']}  a_D {d['aD']:.1e} a_dat {d['adat']:.1e} a_om {d['aom']:.1e} |R|sup {d['Rnorm']:.2e} (factors {d['Rfactors']:.1e}, K0 {d['K0']})  a1 {d['a1']:.2e}  eps_th {d['eps_th']:.2e}  b {d['b']:.1f}  intF {d['intF']:.2e}  " +
                           "  ".join(f"N={x['N']}: {x['lhs']:.2e}" for x in rows if x['J'] == J) + f"  ({time.time() - t0:.0f} s)")
     if "out" in KW:
         new = not os.path.exists(KW["out"])
@@ -347,7 +402,9 @@ def old_bounds(csvpath, centre, J):
 def cmd_blocks(path, cache):
     """(b) the real system: the monodromy of the head J = 120 against the heads J0, the measured blocks E_hh, E_ht, E_th of E = M_120 - (M_J0 + 0) and sup_z |R E_hh|, with the new bounds
     (plain: |E_hh| and |E_ht| themselves; with the resolvent: |R E_hh|) and the old ones of data/mode_tail.csv.  Exit 1 if a bound is below a measured value or the new one is not below the old"""
-    ms, mt = import_modules(); F = ms.fld(path); prof = np.load(cache); om = F["om"]; r = math.exp(-0.1 * math.pi / om); Jf = int(KW.get("J", 120)); K = int(KW.get("K", 400)); J0s = [int(x) for x in KW.get("J0s", "40,48,56,64").split(",")]
+    ms, mt = import_modules(); F = ms.fld(path); prof = np.load(cache); bad = check_cache_id(prof, path)
+    if bad: say("REFUSED: " + bad); return 1
+    om = F["om"]; r = math.exp(-0.1 * math.pi / om); Jf = int(KW.get("J", 120)); K = int(KW.get("K", 400)); J0s = [int(x) for x in KW.get("J0s", "40,48,56,64").split(",")]
     t0 = time.time(); Cf, Df, sf = head_matrices(ms, F, Jf, 121); Mf, Pfull = monodromy(A_of(Cf, Df, om), K); Phi_k = [np.eye(2 * (Jf + 1), dtype=complex)]
     for k in range(K): Phi_k.append(Pfull[k] @ Phi_k[-1])
     nf = Jf + 1; say(f"the J = {Jf} system, |M| = {np.linalg.norm(Mf, 2):.4f} ({time.time() - t0:.0f} s); circle {r:.5f}")
