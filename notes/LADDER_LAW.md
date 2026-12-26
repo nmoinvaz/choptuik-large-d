@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 07:58 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
+**State, 2026-12-26 08:00 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
 Both of its versions were tested at marks written before the solves, and both failed. With constants from 15 to 50 a
 plain quadratic in √(n + 1) misses 100 by less than either.**
 
@@ -718,54 +718,66 @@ arg Γ(1 + iω) and |Γ(−iω)|⁻² = ω sinh(πω)/π,
 These are the two conditions of the second form. The second says that Re E(k) → 0, so k tends to a fixed number k∞ =
 0.02752, and then the first says that ω² grows by 2/(L₂/ω²) = 1.895 from one solution to the next.
 
+**The tail's part with no free number.** g is the first harmonic of the power J + 1. The tail's part of it is the
+integral of the jump of step 3 over S, with φ turned into κt. That is one more power of x, so x^(½ − iω)e^(−x), and near
+S = 0 step 2 continues it. At small A the equations are linear and g follows from a recursion. There g is the tail's
+part times e^S, to 5×10⁻⁴ in size and 10⁻³ of a turn (`ladder_law_tail.py check`; `--mutate=power` and `--mutate=turn`
+fail it).
+
+*Corrected at 07:50 UTC, 26 December.* Until then the program had x^(−3/2) in the place of x^(1/2), and the turn x^(iω)
+with the wrong sign. It showed when ln|g/tail| at A = 0.05 went from 16.5 to 20.0 between 150 and 737 powers, where it
+must not move. The runs below were divided again by the right part, and no solve was repeated. The two forms, their
+forecasts and the marks do not use this part of the program.
+
 **The two parts seen apart.** Hold ω at the value of solution 9 and put A anywhere. The equations then have a solution
-whose jump has some amplitude g. `ladder_law_tail.py across` divides g by the tail's part (step 3, continued to S → 0 by
-step 2), at J 150 and M 17:
+whose jump has some amplitude g. `ladder_law_tail.py across` divides g by the tail's part, at J 150 and M 17:
 
-| A | k | ln of abs(g/tail) | size condition | which part leads |
-|---|---|---|---|---|
-| 4.75 | 0.2051 | −2.12 | −13.21 | tail |
-| 5.25 | 0.1607 | −2.35 | −13.24 | tail |
-| 5.75 | 0.1253 | −2.81 | −12.59 | tail |
-| 6.25 | 0.0975 | −3.69 | −11.16 | tail |
-| 6.75 | 0.0756 | −4.37 | −8.90 | tail |
-| 7.25 | 0.0585 | −1.48 | −5.70 | zigzag |
-| 7.50 | 0.0514 | 0.43 | −3.74 | zigzag |
-| 7.75 | 0.0452 | 2.17 | −1.50 | zigzag |
-| 8.00 | 0.0396 | 3.80 | 1.00 | zigzag |
-| 8.25 | 0.0348 | 6.18 | 3.79 | zigzag |
-| 8.50 | 0.0305 | 9.10 | 6.87 | zigzag |
-| 8.75 | 0.0268 | 13.22 | 10.26 | zigzag |
-| 9.00 | 0.0234 | 17.90 | 13.96 | zigzag |
-| 9.25 | 0.0205 | 22.32 | 17.99 | zigzag |
+| A | k | ln of abs(g/tail) | turns of g/tail | size condition | which part leads |
+|---|---|---|---|---|---|
+| 4.75 | 0.2051 | −2.12 | 0.06 | −13.21 | tail |
+| 5.25 | 0.1607 | −2.35 | 0.01 | −13.24 | tail |
+| 5.75 | 0.1253 | −2.81 | −0.05 | −12.59 | tail |
+| 6.25 | 0.0975 | −3.69 | −0.06 | −11.16 | tail |
+| 6.75 | 0.0756 | −4.37 | 0.03 | −8.90 | tail |
+| 7.25 | 0.0585 | −1.48 | 0.14 | −5.70 | zigzag |
+| 7.50 | 0.0514 | 0.43 | 0.07 | −3.74 | zigzag |
+| 7.75 | 0.0452 | 2.17 | −0.01 | −1.50 | zigzag |
+| 8.00 | 0.0396 | 3.80 | −0.13 | 1.00 | zigzag |
+| 8.25 | 0.0348 | 6.18 | −0.34 | 3.79 | zigzag |
+| 8.50 | 0.0305 | 9.10 | −0.31 | 6.87 | zigzag |
+| 8.75 | 0.0268 | 13.22 | −0.19 | 10.26 | zigzag |
+| 9.00 | 0.0234 | 17.90 | −0.17 | 13.96 | zigzag |
+| 9.25 | 0.0205 | 22.32 | −0.18 | 17.99 | zigzag |
 
-Below the solution's A, 7.030, the tail's part leads: ln|g/tail| stays between 11.8 and 13.3 while |g| itself moves by
-e³⁰. Above it the ratio grows by e²⁴·⁶, and the size condition ω² Re E + πω/2 grows by 23.7; the difference of the two
-stays within 1.4 of its mean. So the second part has the derived size, and the solution lies where the two are equal.
-*Status:* numerical evidence at one ω. The two forms differ by less than 2% here, so this does not choose between them.
-The phase of the ratio is not resolved.
+- *Below the solution's A, 7.030, the tail's part leads.* g/tail keeps its phase within 0.07 of a turn, while |g| itself
+  moves by e³⁰. Its size falls from e^(−2.1) to e^(−4.4).
+- *Above it the source leads.* The ratio grows by e²³·⁸ and the size condition ω² Re E + πω/2 by 23.7. So the second
+  part has the derived size, and the solution lies where the two are equal.
+- *Status:* numerical evidence at one ω. The two forms differ by less than 2% here, so this does not choose between
+  them.
 
 **Which partner it is.** For k well above the solutions' values the second source alone sets g. Its two candidates
 differ in phase: at fixed k the part of the zigzag at S₁ (step 6) turns against the tail's part by 0.31 to 0.34 of a
-full turn when ω grows by 2. `ladder_law_tail.py fixed` solves with ω and k held, at A close to 0 first, where the tail
-is all there is. This gives g over the tail's part at the value of S that J powers weigh most. Two J give a straight
-line, read at S = 0 (`ladder_law_tail.py partner`, `data/ladder_law_fixed_shape_at_0.csv`):
+full turn when ω grows by 2. `ladder_law_tail.py fixed` solves with ω and k held. This is g over the tail's part with
+480 powers (`data/ladder_law_fixed_shape.csv`; `partner` compares the turns):
 
-| k | turns at ω = 4 | turns at ω = 6 | turns at ω = 8 | zigzag at S₁ over tail: ω = 4 | ω = 6 | ω = 8 |
-|---|---|---|---|---|---|---|
-| 0.9 | 0.01 | 0.02 | 0.01 | 1.44 | 2.54 | 3.78 |
-| 0.7 | 0.07 | 0.04 | -0.01 | 0.29 | 0.62 | 0.96 |
-| 0.5 | 0.22 | 0.11 | -0.07 | 0.27 | 0.58 | 0.90 |
-| 0.4 | 0.19 | 0.13 | -0.11 | 0.27 | 0.58 | 0.90 |
-| 0.3 | 0.16 | 0.14 | -0.10 | 0.27 | 0.58 | 0.90 |
-| 0.2 | -0.06 | 0.05 | 0.20 | 0.28 | 0.59 | 0.91 |
-| 0.14 | -0.29 | -0.13 | 0.06 | 0.28 | 0.59 | 0.91 |
+| k | turns at ω = 4 | turns at ω = 6 | turns at ω = 8 | zigzag at S₁: ω = 4 | ω = 6 | ω = 8 | ln of the size at ω = 4 | ω = 6 | ω = 8 |
+|---|---|---|---|---|---|---|---|---|---|
+| 0.9 | 0.02 | 0.02 | 0.01 | 1.44 | 2.54 | 3.78 | −0.05 | −0.12 | −0.11 |
+| 0.7 | 0.07 | 0.06 | 0.01 | 0.29 | 0.62 | 0.96 | −0.17 | −0.62 | −0.63 |
+| 0.5 | 0.17 | 0.11 | −0.03 | 0.27 | 0.58 | 0.90 | −0.36 | −1.38 | −1.22 |
+| 0.4 | 0.21 | 0.11 | −0.07 | 0.27 | 0.58 | 0.90 | −0.69 | −1.65 | −1.63 |
+| 0.3 | 0.27 | 0.08 | −0.10 | 0.27 | 0.58 | 0.90 | −2.19 | −1.88 | −2.29 |
+| 0.2 | 0.09 | 0.01 | −0.01 | 0.28 | 0.59 | 0.91 | −1.52 | −2.35 | −2.94 |
+| 0.14 | −0.31 | −0.04 | −0.01 | 0.28 | 0.59 | 0.91 | −2.88 | −3.24 | −2.79 |
+| 0.1 | −0.70 | 0.09 | −0.04 | 0.28 | 0.59 | 0.91 | −0.62 | −3.93 | −2.92 |
 
-- *k from 0.3 to 0.7:* from one ω to the next the ratio turns by 0.17 at most, up and down, and each time by less than
-  its distance from the zigzag's turn. **There the second source is the tail.** Its part is multiplied by a factor of
-  order 1 that depends on k and hardly on ω, as step 5 assumes.
-- *k = 0.2 and 0.14:* from ω = 6 to 8 it turns by 0.24 and 0.22, nearer to the zigzag's 0.32. The two J are further
-  apart here, so this is open.
+- **The second source is the tail.** At ω = 6 and 8 its phase stays within 0.11 of a turn for every k from 0.9 to 0.1,
+  where the zigzag's part is 0.58 to 0.91 of a turn away for k up to 0.7. At ω = 4 the source at −S₀ takes over below k
+  = 0.2.
+- *The tail's part carries a factor of its own,* e^(−0.1) at k = 0.9 and e^(−2.8) to e^(−3.9) at 0.14 and 0.1. It
+  depends on k and little on ω. Step 5 calls it a factor of order 1. No derivation gives it here, and the size remainder
+  of the tail form contains it.
 - *Status:* numerical evidence, ω from 4 to 8. The solutions from 9 on have k below 0.07, so this does not say which
   partner the later solutions have.
 
@@ -855,14 +867,18 @@ twice the change from J 160 to 240. If it holds, f(ℓ) can be compared with the
 
 *Result: undecided, because the measurement is too coarse* (`ladder_law_tail.py offlist`,
 `data/ladder_law_off_list.csv`). The rule allows a change of 0.5, or of twice the change from J 160 to 240. That change
-reaches 1.55, so only a change above 3.11 could have refuted the form. The one pair of ω with a common range of ℓ, 4 and
-5 for ℓ from 5.30 to 5.52, gives 0.44.
+reaches 1.55, so only a change above 3.11 could have refuted the form. The three pairs of ω give 0.63, 0.32 and 0.03.
+These are the values with the corrected tail. With the wrong one the result was the same, undecided.
 
-- The rows reach less far than planned. At ω 6 only k = 0.05 can be read at J 240, at ω 5 only 0.05 and 0.04, at ω 4 all
-  but 0.012. For smaller k the peak that gives S jumps above 0.5, and such rows never counted (`partner` has the same
-  limit).
-- All 26 values that count lie between 1.27 and 4.15, for ℓ from 5.07 to 6.21 and all three ω. No trend shows beyond
-  this scatter. That agrees with an exponent without a power of ℓ, and is too coarse to test it.
+| ω | values | ℓ | ln 𝒦 | mean |
+|---|---|---|---|---|
+| 4 | 12 | 5.07 to 6.50 | 1.27 to 2.82 | 2.26 |
+| 5 | 7 | 5.30 to 6.12 | 2.04 to 3.54 | 2.96 |
+| 6 | 4 | 5.48 to 5.70 | 3.04 to 4.15 | 3.65 |
+
+- The rows reach less far than planned. At ω 6 only k = 0.05 and 0.04 can be read, at ω 5 only down to 0.03 or 0.022.
+  For smaller k the peak that gives S jumps above 0.5, and such rows never counted.
+- *ln 𝒦 grows with ω here,* by more than its scatter from ω 4 to 6. No trend with ℓ shows beyond the scatter.
 - With 25 harmonics in the place of 17, at ω 5 and J 240, ln 𝒦 moves by at most 0.02.
 
 *Status:* the slopes are numerical evidence, their cause is not known.
@@ -941,12 +957,12 @@ logarithms of Y, so it needs a solver of its own.
 y → 0 in `ladder_law_next_order.csv`), and both sources arrive with ω^(−1/2). So the balance should hold no factor ω^p.
 
 **4. The number that would test it.** From solution 50 to 100 the size remainder of the tail form goes from −8.90 to
-−8.20. So ln|𝒦| must change by −0.70 from ℓ = 6.405 to 6.818, and its phase by −0.72, in radians. Known changes of the
-action and of k may add about 0.1.
+−8.20. It is the logarithm of the tail's own factor less ln|𝒦|. If the tail's factor stays, ln|𝒦| must change by −0.70
+from ℓ = 6.405 to 6.818. Its phase must change by −0.72, in radians.
 
-**5. What speaks against it in this range.** The rows off the list, at ω 4 to 6, give ln 𝒦 near 5. The solutions at the
-same ℓ, with ω 6 to 8, need 7.5 to 8.5. So the corrections in 1/ω may be of order 20/ω. Between 50 and 100 they could
-change ln 𝒦 by as much as the −0.70 itself.
+**5. What speaks against it in this range.** The rows off the list, at ω 4 to 6, give ln 𝒦 of 1.3 to 4.1, growing with
+ω. With a tail's factor of e^(−3) to e^(−4) the solutions need 4 to 5.5. So the corrections in 1/ω are not small at
+these ω. Between 50 and 100 they could change ln 𝒦 by as much as the −0.70 itself.
 
 *A cheaper test of the same step, written at 07:23 UTC before it was run* (`ladder_law_tail.py settle` and `settled`).
 ln 𝒦 is measured off the list at one ℓ = 6.8 and at three ω: 7.96, 10.00 and 11.90, those of solutions 20, 36 and 55. If
@@ -968,13 +984,13 @@ ln 𝒦 is measured off the list at one ℓ = 6.8 and at three ω: 7.96, 10.00 a
 | 10.00 | 41 | 900 | the value |
 | 11.90 | 49 | 1160 | the value |
 
-*What was changed after the first version of this text* (commit 6373c16f3, 07:24 UTC), at (The runs have not been made
-yet.)change UTC and before any value was read. The rule itself is the same.
+*What was changed after the first version of this text* (commit 6373c16f3, 07:24 UTC), at 07:59 UTC and before any value
+was read. The rule itself is the same.
 
 - The first list had 15 solves with J from 388 to 870, and a mean over three J. Its first solve stopped, since it needed
   numbers up to e¹⁵⁰ and the solver's words hold e¹¹⁶. Now ln|g| is kept near 75, and one solve gives the whole period.
-- While this was looked into, the tail's part in the program turned out to be wrong (next paragraph). It is corrected
-  here.
+- While this was looked into, the tail's part in the program turned out to be wrong ("The tail's part with no free
+  number", above). It is corrected here.
 
 - *The rule.* Let d₁ and d₂ be the changes of ln 𝒦 from ω 7.96 to 10.00 and from there to 11.90. A correction 1/ω gives
   d₂/d₁ = 0.63, 1/ω² gives 0.51, a power of ω gives 0.77. The limit 0.2 on abs(d₂) comes from step 4: a correction 1/ω
@@ -1123,7 +1139,7 @@ Each check was seen to pass and, with its fault, to fail (2026-12-25, 21:32 to 2
 | check | exit | with the fault | exit |
 |---|---|---|---|
 | `ladder_law.py check` | 0 | `--mutate=action`, `--mutate=shape`, `--mutate=index` | 1, 1, 1 |
-| `ladder_law_tail.py check` | 0 | `--mutate=gamma`, `--mutate=path`, `--mutate=action`, `--mutate=partner` | 1, 1, 1, 1 |
+| `ladder_law_tail.py check` (again 26 Dec, 08:00 UTC) | 0 | `--mutate=gamma`, `path`, `action`, `partner`, `power`, `turn` | 1 each |
 | `ladder_law_center.py check DIR` | 0 | `--mutate=wrong_k`, `--mutate=period` | 1, 1 |
 | `ladder_law_source.py check DIR` | 0 | `--mutate=next_order`, `--mutate=digits` | 1, 1 |
 | `ladder_climb.py polish OUT _Jup 60`: moved by 9×10⁻²⁶ | 0 | the state of 55 at J 509 that the old stop rule had accepted: moved by 7×10⁻⁶ in ω, 3×10⁻⁵ in A | 1 |
