@@ -889,7 +889,7 @@ python3 nk_box_second_wide.py interval 6 --cut=7 --Jw=130 --L=151 --ratio=6/5 --
     --centre=centre_r1.json.gz --out=wide_r1 --probe=12
 ```
 
-**Controls.** Each fails and exits 1. The first five are on [83/70000, 13/10000], the third interval above.
+**Controls.** Each fails and exits 1. The first six are on [83/70000, 13/10000], the third interval above.
 
 | control | result |
 |---|---|
@@ -903,7 +903,7 @@ python3 nk_box_second_wide.py interval 6 --cut=7 --Jw=130 --L=151 --ratio=6/5 --
 | the table's script, `--mutate=stale`, `gap`, `--check --mutate=value` | exit 1 |
 | `nk_box_second_delta.py --mutate=shift` | 0 of 268 rows inside |
 | `nk_box_second_lemma1.py table --mutate=low` | 4 measured values above their bounds |
-| `nk_box_second_lemma1.py disc --records=box3,... --mutate=left`, the disc moved to Re e < 0 | multiplier above 1 on 5 of 6 discs |
+| `nk_box_second_lemma1.py disc --records=box3,... --mutate=left`, the disc moved across Re e = 0 | multiplier above 1 on 5 of 6 discs |
 
 Unmutated, `disc` finds no multiplier above 1 on the six discs of the new and repeated intervals.
 
