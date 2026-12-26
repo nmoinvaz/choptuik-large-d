@@ -738,4 +738,241 @@ theorem slit_down_preimage (M L : ℝ) (hM : 0 < M) (hL : 0 < L) (Z : ℂ → �
       have := approach_pos (M * π / 2) (by positivity) k
       linarith
 
+theorem Dset_subset_Hbar (M L : ℝ) (hM : 0 < M) (hL : 0 < L) (Q : Set ℝ) (hQ : Q ⊆ Ioi 0) :
+    Dset M L Q ⊆ Hbar M L := by
+  have hk : 0 < L / M := div_pos hL hM
+  rintro ζ (hζ | ⟨x, hx, rfl⟩)
+  · exact upper_mem_Hbar M L hM hL hζ
+  · show (x : ℂ) ∈ Hbar M L
+    have h : x ≠ 0 ∧ x + L / M ≠ 0 := by
+      rcases hx with (hx | hx) | hx
+      · have hx' : x < -(L / M) := hx
+        exact ⟨by linarith, by linarith⟩
+      · exact ⟨by linarith [hx.2], by linarith [hx.1]⟩
+      · have := hQ hx
+        exact ⟨this.ne', by have : (0 : ℝ) < x := this; linarith⟩
+    refine ⟨by simp, ?_, ?_⟩
+    · exact_mod_cast h.1
+    · have : ((x : ℂ) + ((L / M : ℝ) : ℂ)) = ((x + L / M : ℝ) : ℂ) := by push_cast; ring
+      rw [this]; exact_mod_cast h.2
+
+/-- The common package of the three inverses: continuity, values, the side of the real axis, holomorphy. -/
+theorem inv_package (M L : ℝ) (hM : 0 < M) (hL : 0 < L) (Q : Set ℝ) (hQ : Q ⊆ Ioi 0)
+    (hQi : InjOn (Fre M L) Q) (Y : Set ℂ)
+    (hY : ∀ w ∈ Y, ∃ ζ ∈ Dset M L Q, omegaML M L ζ = w)
+    (hcl : ∀ ζ ∈ Hbar M L, omegaML M L ζ ∈ Y → ζ ∈ closure (Dset M L Q ∩ omegaML M L ⁻¹' Y) →
+      ζ ∈ Dset M L Q) :
+    ContinuousOn (Function.invFunOn (omegaML M L) (Dset M L Q)) Y ∧
+    (∀ w ∈ Y, Function.invFunOn (omegaML M L) (Dset M L Q) w ∈ Hbar M L ∧
+      omegaML M L (Function.invFunOn (omegaML M L) (Dset M L Q) w) = w ∧
+      (w ∈ stripSet M L → 0 < (Function.invFunOn (omegaML M L) (Dset M L Q) w).im) ∧
+      (w ∉ stripSet M L → (Function.invFunOn (omegaML M L) (Dset M L Q) w).im = 0)) ∧
+    DifferentiableOn ℂ (Function.invFunOn (omegaML M L) (Dset M L Q)) (stripSet M L ∩ Y) := by
+  have hDH := Dset_subset_Hbar M L hM hL Q hQ
+  have hinj := omegaML_injOn_Dset M L hM hL Q hQ hQi
+  set Zd := Function.invFunOn (omegaML M L) (Dset M L Q) with hZd
+  have hZmem : ∀ w ∈ Y, Zd w ∈ Dset M L Q := fun w hw => Function.invFunOn_mem (hY w hw)
+  have hZeq : ∀ w ∈ Y, omegaML M L (Zd w) = w := fun w hw => Function.invFunOn_eq (hY w hw)
+  have hspec : ∀ w ∈ Y, Zd w ∈ Hbar M L ∧ omegaML M L (Zd w) = w ∧
+      (w ∈ stripSet M L → 0 < (Zd w).im) ∧ (w ∉ stripSet M L → (Zd w).im = 0) := by
+    intro w hw
+    refine ⟨hDH (hZmem w hw), hZeq w hw, ?_, ?_⟩
+    · intro hS
+      rcases hZmem w hw with hpos | ⟨x, hx, hxe⟩
+      · exact hpos
+      · exfalso
+        have h1 := real_value_not_in_strip M L hM hL Q hQ hx
+        have h2 : omegaML M L (x : ℂ) = w := by
+          have := hZeq w hw
+          rw [← hxe] at this
+          exact this
+        exact h1 (by rw [h2]; exact hS)
+    · intro hS
+      by_contra hne
+      have hpos : 0 < (Zd w).im := lt_of_le_of_ne (hDH (hZmem w hw)).1 (Ne.symm hne)
+      apply hS
+      rw [← hZeq w hw, ← omegaML_image M L hM hL]
+      exact ⟨Zd w, hpos, rfl⟩
+  refine ⟨(inv_continuousOn M L hM hL _ Y hDH hinj hY hcl), hspec, ?_⟩
+  obtain ⟨Z, hZdiff, hZ, -, -⟩ := omegaML_inverse M L hM hL
+  refine (hZdiff.mono inter_subset_left).congr (fun w hw => ?_)
+  have h1 := hspec w hw.2
+  have h2 := hZ w hw.1
+  exact hinj (Or.inl (h1.2.2.1 hw.1)) (Or.inl h2.1) (by rw [h1.2.1, h2.2])
+
+def Yup (L : ℝ) : Set ℂ := {w : ℂ | 0 ≤ w.im ∧ w.im ≤ L * π ∧ w ≠ 0}
+def Ylo (M : ℝ) : Set ℂ := {w : ℂ | -(M * π) ≤ w.im ∧ w.im ≤ 0 ∧ w ≠ 0}
+def Yst (M L : ℝ) : Set ℂ := {w : ℂ | -(M * π) ≤ w.im ∧ w.im ≤ L * π ∧ ¬(w.im = 0 ∧ 0 ≤ w.re)}
+
+/-- The inverse, from above the slit (`ζ ≥ 1` on its upper side). -/
+noncomputable def Zup (M L : ℝ) : ℂ → ℂ := Function.invFunOn (omegaML M L) (Dset M L (Ici 1))
+/-- The inverse, from below the slit (`0 < ζ ≤ 1` on its lower side). -/
+noncomputable def Zlo (M L : ℝ) : ℂ → ℂ := Function.invFunOn (omegaML M L) (Dset M L (Ioc 0 1))
+/-- The inverse on the closed strip without the slit. -/
+noncomputable def Zst (M L : ℝ) : ℂ → ℂ := Function.invFunOn (omegaML M L) (Dset M L ∅)
+
+theorem not_mem_strip (M L : ℝ) {w : ℂ} (hw : w ∉ stripSet M L) :
+    w.im ≤ -(M * π) ∨ L * π ≤ w.im ∨ (w.im = 0 ∧ 0 ≤ w.re) := by
+  by_contra h
+  push Not at h
+  exact hw ⟨⟨h.1, h.2.1⟩, fun hh => absurd hh.2 (not_le.2 (h.2.2 hh.1))⟩
+
+theorem Zup_package (M L : ℝ) (hM : 0 < M) (hL : 0 < L) :
+    ContinuousOn (Zup M L) (Yup L) ∧
+    (∀ w ∈ Yup L, Zup M L w ∈ Hbar M L ∧ omegaML M L (Zup M L w) = w ∧
+      (w ∈ stripSet M L → 0 < (Zup M L w).im) ∧ (w ∉ stripSet M L → (Zup M L w).im = 0)) ∧
+    DifferentiableOn ℂ (Zup M L) (stripSet M L ∩ Yup L) := by
+  have hLπ : 0 < L * π := by positivity
+  have hMπ : 0 < M * π := by positivity
+  obtain ⟨Z, -, hZ, -, -⟩ := omegaML_inverse M L hM hL
+  refine inv_package M L hM hL (Ici 1) (fun x (hx : x ∈ Ici (1 : ℝ)) => show (0 : ℝ) < x from lt_of_lt_of_le one_pos hx)
+    (Fre_strictMonoOn_Ici M L hM hL).injOn (Yup L) ?_ ?_
+  · rintro w ⟨h0, h1, hw0⟩
+    by_cases hS : w ∈ stripSet M L
+    · obtain ⟨ζ, hζ, hωζ⟩ : w ∈ omegaML M L '' {ζ : ℂ | 0 < ζ.im} := by
+        rw [omegaML_image M L hM hL]; exact hS
+      exact ⟨ζ, Or.inl hζ, hωζ⟩
+    · rcases not_mem_strip M L hS with h | h | h
+      · linarith
+      · obtain ⟨x, hx, hxw⟩ := top_preimage M L hM hL Z hZ (le_antisymm h1 h)
+        exact ⟨x, Or.inr ⟨x, Or.inl (Or.inl hx), rfl⟩, hxw⟩
+      · have hre : 0 < w.re := by
+          rcases lt_or_eq_of_le h.2 with h' | h'
+          · exact h'
+          · exfalso; apply hw0; apply Complex.ext <;> simp [h.1, ← h']
+        obtain ⟨x, hx, hxw⟩ := slit_up_preimage M L hM hL Z hZ h.1 hre
+        exact ⟨x, Or.inr ⟨x, Or.inr hx, rfl⟩, hxw⟩
+  · intro ζ hζH hωY hcl
+    by_cases him : 0 < ζ.im
+    · exact Or.inl him
+    · have him0 : ζ.im = 0 := le_antisymm (not_lt.1 him) hζH.1
+      obtain ⟨x, rfl, hx⟩ := real_classify M L hζH him0
+      rcases hx with hx | hx | hx
+      · exact Or.inr ⟨x, Or.inl (Or.inl hx), rfl⟩
+      · exact Or.inr ⟨x, Or.inl (Or.inr hx), rfl⟩
+      · by_cases h1 : 1 ≤ x
+        · exact Or.inr ⟨x, Or.inr h1, rfl⟩
+        · exfalso
+          rw [not_le] at h1
+          obtain ⟨r, hr, hrP⟩ := omegaML_im_sign M L x hM hL hx h1.ne
+          rw [mem_closure_iff_nhds] at hcl
+          set m := min r (min x (1 - x)) with hm
+          have hm0 : 0 < m := lt_min hr (lt_min hx (sub_pos.2 h1))
+          have hmr : m ≤ r := min_le_left _ _
+          have hmx : m ≤ x := (min_le_right _ _).trans (min_le_left _ _)
+          have hm1 : m ≤ 1 - x := (min_le_right _ _).trans (min_le_right _ _)
+          obtain ⟨ζ', hb, hD, hY⟩ := hcl _ (Metric.ball_mem_nhds (x : ℂ) hm0)
+          rw [Metric.mem_ball, dist_eq_norm] at hb
+          rcases hD with hpos | ⟨y, hy, rfl⟩
+          · have h2 := (hrP ζ' hpos (lt_of_lt_of_le hb hmr)).1 h1
+            have h3 : 0 ≤ (omegaML M L ζ').im := hY.1
+            linarith
+          · have habs : |y - x| < m := by
+              have : ‖((y : ℂ) - x)‖ = |y - x| := by
+                rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
+              rw [← this]; exact hb
+            have hl := abs_lt.1 habs
+            have hk : 0 < L / M := div_pos hL hM
+            rcases hy with (hy | hy) | hy
+            · have hy' : y < -(L / M) := hy
+              linarith [hl.1]
+            · linarith [hl.1, hy.2]
+            · have : (1 : ℝ) ≤ y := hy
+              linarith [hl.2]
+
+theorem Zlo_package (M L : ℝ) (hM : 0 < M) (hL : 0 < L) :
+    ContinuousOn (Zlo M L) (Ylo M) ∧
+    (∀ w ∈ Ylo M, Zlo M L w ∈ Hbar M L ∧ omegaML M L (Zlo M L w) = w ∧
+      (w ∈ stripSet M L → 0 < (Zlo M L w).im) ∧ (w ∉ stripSet M L → (Zlo M L w).im = 0)) ∧
+    DifferentiableOn ℂ (Zlo M L) (stripSet M L ∩ Ylo M) := by
+  have hLπ : 0 < L * π := by positivity
+  have hMπ : 0 < M * π := by positivity
+  obtain ⟨Z, -, hZ, -, -⟩ := omegaML_inverse M L hM hL
+  refine inv_package M L hM hL (Ioc 0 1) (fun x (hx : x ∈ Ioc (0 : ℝ) 1) => hx.1)
+    (Fre_strictAntiOn_Ioc M L hM hL).injOn (Ylo M) ?_ ?_
+  · rintro w ⟨h0, h1, hw0⟩
+    by_cases hS : w ∈ stripSet M L
+    · obtain ⟨ζ, hζ, hωζ⟩ : w ∈ omegaML M L '' {ζ : ℂ | 0 < ζ.im} := by
+        rw [omegaML_image M L hM hL]; exact hS
+      exact ⟨ζ, Or.inl hζ, hωζ⟩
+    · rcases not_mem_strip M L hS with h | h | h
+      · obtain ⟨x, hx1, hx2, hxw⟩ := bot_preimage M L hM hL Z hZ (le_antisymm h h0)
+        exact ⟨x, Or.inr ⟨x, Or.inl (Or.inr ⟨hx1, hx2⟩), rfl⟩, hxw⟩
+      · linarith
+      · have hre : 0 < w.re := by
+          rcases lt_or_eq_of_le h.2 with h' | h'
+          · exact h'
+          · exfalso; apply hw0; apply Complex.ext <;> simp [h.1, ← h']
+        obtain ⟨x, hx0, hx1, hxw⟩ := slit_down_preimage M L hM hL Z hZ h.1 hre
+        exact ⟨x, Or.inr ⟨x, Or.inr ⟨hx0, hx1⟩, rfl⟩, hxw⟩
+  · intro ζ hζH hωY hcl
+    by_cases him : 0 < ζ.im
+    · exact Or.inl him
+    · have him0 : ζ.im = 0 := le_antisymm (not_lt.1 him) hζH.1
+      obtain ⟨x, rfl, hx⟩ := real_classify M L hζH him0
+      rcases hx with hx | hx | hx
+      · exact Or.inr ⟨x, Or.inl (Or.inl hx), rfl⟩
+      · exact Or.inr ⟨x, Or.inl (Or.inr hx), rfl⟩
+      · by_cases h1 : x ≤ 1
+        · exact Or.inr ⟨x, Or.inr ⟨hx, h1⟩, rfl⟩
+        · exfalso
+          rw [not_le] at h1
+          obtain ⟨r, hr, hrP⟩ := omegaML_im_sign M L x hM hL hx h1.ne'
+          rw [mem_closure_iff_nhds] at hcl
+          set m := min r (x - 1) with hm
+          have hm0 : 0 < m := lt_min hr (sub_pos.2 h1)
+          have hmr : m ≤ r := min_le_left _ _
+          have hm1 : m ≤ x - 1 := min_le_right _ _
+          obtain ⟨ζ', hb, hD, hY⟩ := hcl _ (Metric.ball_mem_nhds (x : ℂ) hm0)
+          rw [Metric.mem_ball, dist_eq_norm] at hb
+          rcases hD with hpos | ⟨y, hy, rfl⟩
+          · have h2 := (hrP ζ' hpos (lt_of_lt_of_le hb hmr)).2 h1
+            have h3 : (omegaML M L ζ').im ≤ 0 := hY.2.1
+            linarith
+          · have habs : |y - x| < m := by
+              have : ‖((y : ℂ) - x)‖ = |y - x| := by
+                rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
+              rw [← this]; exact hb
+            have hl := abs_lt.1 habs
+            have hk : 0 < L / M := div_pos hL hM
+            rcases hy with (hy | hy) | hy
+            · have hy' : y < -(L / M) := hy
+              linarith [hl.1]
+            · linarith [hl.1, hy.2]
+            · have : y ≤ 1 := hy.2
+              linarith [hl.1]
+
+theorem Zst_package (M L : ℝ) (hM : 0 < M) (hL : 0 < L) :
+    ContinuousOn (Zst M L) (Yst M L) ∧
+    (∀ w ∈ Yst M L, Zst M L w ∈ Hbar M L ∧ omegaML M L (Zst M L w) = w ∧
+      (w ∈ stripSet M L → 0 < (Zst M L w).im) ∧ (w ∉ stripSet M L → (Zst M L w).im = 0)) ∧
+    DifferentiableOn ℂ (Zst M L) (stripSet M L ∩ Yst M L) := by
+  have hLπ : 0 < L * π := by positivity
+  have hMπ : 0 < M * π := by positivity
+  obtain ⟨Z, -, hZ, -, -⟩ := omegaML_inverse M L hM hL
+  refine inv_package M L hM hL ∅ (fun x (hx : x ∈ (∅ : Set ℝ)) => absurd hx (Set.notMem_empty x))
+    (injOn_empty _) (Yst M L) ?_ ?_
+  · rintro w ⟨h0, h1, hslit⟩
+    by_cases hS : w ∈ stripSet M L
+    · obtain ⟨ζ, hζ, hωζ⟩ : w ∈ omegaML M L '' {ζ : ℂ | 0 < ζ.im} := by
+        rw [omegaML_image M L hM hL]; exact hS
+      exact ⟨ζ, Or.inl hζ, hωζ⟩
+    · rcases not_mem_strip M L hS with h | h | h
+      · obtain ⟨x, hx1, hx2, hxw⟩ := bot_preimage M L hM hL Z hZ (le_antisymm h h0)
+        exact ⟨x, Or.inr ⟨x, Or.inl (Or.inr ⟨hx1, hx2⟩), rfl⟩, hxw⟩
+      · obtain ⟨x, hx, hxw⟩ := top_preimage M L hM hL Z hZ (le_antisymm h1 h)
+        exact ⟨x, Or.inr ⟨x, Or.inl (Or.inl hx), rfl⟩, hxw⟩
+      · exact absurd h hslit
+  · intro ζ hζH hωY hcl
+    by_cases him : 0 < ζ.im
+    · exact Or.inl him
+    · have him0 : ζ.im = 0 := le_antisymm (not_lt.1 him) hζH.1
+      obtain ⟨x, rfl, hx⟩ := real_classify M L hζH him0
+      rcases hx with hx | hx | hx
+      · exact Or.inr ⟨x, Or.inl (Or.inl hx), rfl⟩
+      · exact Or.inr ⟨x, Or.inl (Or.inr hx), rfl⟩
+      · exfalso
+        apply hωY.2.2
+        exact ⟨omegaML_im_slit M L x hM hL hx.le, by rw [omegaML_re_real]; exact Fre_nonneg M L x hM hL hx⟩
+
 end DSS.Strip
