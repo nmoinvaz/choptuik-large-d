@@ -128,6 +128,10 @@ The present math paper has its own numbers.
 | `DSS/NKSmoothJoint.lean`, `NKFinalSmooth.lean` | `contDiffOn_series` (`Σ f_{jμ} u^j e^{iμθ}` is `C^∞` in `(u, θ)` on `\|u\| < s` when every weight is finite), `smooth_realSolution`, `smooth_realSolution_inf`; `certificate_real_smooth`, `certificate_poly_numbers_smooth` (the certificate with real zeros, with every solution `C^∞` in `(u, θ)`) | 73 | same |
 | `DSS/NKColumns.lean`, `NKIdFin.lean` | the columns lemma `opNorm_le_columns` on `EOdd`; `idPlusFinRank_chebPoly` (`X = 1 + finite rank` for `chebPoly` of operators from finite lists) | 74 | same |
 | `DSS/NKBoxArith.lean`, `tools/gen_nk_box_numbers.py` | `cosLow_le`, `ezFactor_ge`, `box_bound` (`‖f‖ ≤ (m+ε)/c + ε`), `qb_le_rat`, `qb_le_box`; the generator of `NKBoxNumbers.lean` | 75 | same |
+| `DSS/NKBoxLocal.lean`, `NKBoxCover.lean` | `FieldNumsLoc`, `NodeNums`, `fieldWF_of_loc`, `fieldNumsLoc_box` (the nodes' neighborhoods cover the box and `y1, w1` hold the center's change), `BoxHypL`, `certificate_poly_numbers_loc_smooth`, `abs_T_sub_le` | 76 | propext, Classical.choice, Quot.sound |
+| `DSS/NKBoxShift.lean`, `NKBoxAllow.lean` | `cauchy_shift`, `box_bound_shift`; `ez_shift`, `box_bound_prog` (the program's `d N 2⁻³⁰` follows) | 77 | same |
+| `DSS/NKHoloFix.lean`, `NKComplexE.lean`, `NKComplexCol.lean`, `NKLipT.lean`, `NKColumnBound.lean`, `NKColumnProg.lean`, `NKContrNumbers.lean` | `holo_fixedPoint`; `HopT`, `PhiT`, `FgenC` and their `C^∞`; `holo_E`, `holo_colT`, `lip_PhiT`, `cnums_of_numbers`; `column_holo`, `column_bound_prog_real`, `contr_of_numbers` | 78 | same |
+| `DSS/NKHigh.lean` | `Van.Phi_subY`, `dE_van`, `norm_Aop_van`, `norm_integ_van`, `high_core`, `dE_norm`, `high_column_nums` (the note's `high`) | 78 | same |
 
 The #1130 files state each identity in jet variables (each partial derivative at the point an independent number, the
 equations and their differential consequences hypotheses) and prove each hand-written derivative to be the true one.
@@ -406,3 +410,8 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && lake env lean review/Theorems.lean         # the library's 4242 theorems, as Lean lists them (exit 0)
     cd lean && lake env lean review/Axioms1135cov.lean    # #1135, the 40 theorems no other Axioms file prints: propext, Classical.choice, Quot.sound
     cd lean && python3 review/ci_review.py                # all of the review files above, judged; every theorem printed, and broken or listed in review/coverage.txt; with controls (CI)
+    cd lean && lake env lean review/Axioms_leanbox.lean               # #1329 rows 76-78: propext, Classical.choice, Quot.sound (132 theorems)
+    cd lean && for f in review/MustFail_leanbox.lean review/MustFail_leanbox_2.lean review/MustFail_leanbox_3.lean review/MustFail_leanbox_4.lean; do lake env lean $f; done   # #1329: must fail (40, 22, 63, 29 errors; 132 wrong_ copies)
+    cd lean && python3 review/make_mustfail_leanbox.py --check        # #1329: the Axioms and MustFail files are what the sources give (exit 0)
+    cd lean && python3 review/check_leanbox.py                        # #1329: cover, Markov, center, foci, Cauchy, shift, allowance, H frozen, holomorphic field, high columns, Lipschitz bound, tau (exit 0; --mutate=cover|markov|center|foci|cauchy|shift|allowance|hop|fixed|high|lip|tau each exit 1)
+    cd lean && lake env lean review/NonVacuous_leanbox.lean           # #1329: `NodeNums` holds at e = 0, center (0, 1) (exit 0)
