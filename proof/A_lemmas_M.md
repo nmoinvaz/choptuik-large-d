@@ -1842,12 +1842,13 @@ attempts and of the frame test, the lemma 6a exports) are in raw `I360-dh170/ech
 with python-flint 0.9.0 and FLINT 3.6.0 on x86-64 Linux; the `fpm` hash of the build is 24f385393086c3a8, where #1079's
 was 589e5a810bc50289. The difference was not investigated. The zeros have not been rerun on another machine.
 
-**What the same certificate needs at M = 5 for the second zero** (3.661910241, 1.102974183; harmonics from raw
+**The estimates made before the M = 5 run of the second zero** (3.661910241, 1.102974183; harmonics from raw
 `I1272-mac-mp/m5/zero.json`: B₃ 0.28063519733896712, C₃ 0.019459800934624459, B₅ 0.022433979886555779, C₅
-0.0027982446310790795). Nothing here has been run beyond the start data. The pilot of the start data, a call over p ±
-10⁻⁹ at the default r₀ = 0.0622, verifies: N = 138, contraction 0.4356 over the box and 0.4370 over the Cauchy box, sup
-|η| 6.68×10⁻²⁴, the Cauchy part of the derivatives 1.65×10⁻¹⁴ (exit 0). At r₀ = 0.05 it fails ("fixed point not
-verified", exit 1), so Z2's choice does not carry over. The rest is an estimate from M = 3, not a measurement:
+0.0027982446310790795). The run is in 7.3, which compares it with these estimates: its disc count and process time are
+below them, and its box is larger. Only the start data had been tried when they were made. The pilot of the start data,
+a call over p ± 10⁻⁹ at the default r₀ = 0.0622, verifies: N = 138, contraction 0.4356 over the box and 0.4370 over the
+Cauchy box, sup |η| 6.68×10⁻²⁴, the Cauchy part of the derivatives 1.65×10⁻¹⁴ (exit 0). At r₀ = 0.05 it fails ("fixed
+point not verified", exit 1), so Z2's choice does not carry over. The rest is an estimate from M = 3, not a measurement:
 - The box. The M = 5 certificate of the fundamental zero has boxes near 10⁻¹⁸ (§6.1). The second zero at M = 3 needs a
   box 5 decades smaller than the fundamental's (10⁻¹⁷ against 10⁻¹²), so M = 5 needs about 10⁻²³ or smaller, with the
   point's centre refined to a g(p̂) of that size (`refine` with `--iters=2`). The M = 5 certificate is the second-order
