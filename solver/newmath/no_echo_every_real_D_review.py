@@ -598,7 +598,10 @@ def lemma(mut, out):
             ("past the bottom line, |zeta|", zeta, "<", "0.0141"),
             ("past the bottom line, |a|", zeta / size, "<", "0.004"),
             ("past the bottom line, |c|", (2 * zeta + 1) / size, "<", "0.265"),
-            ("past the bottom line, 2 * 22 pi / 42", 44 * pi / 42, ">", "3.28")]
+            ("past the bottom line, 2 * 22 pi / 42", 44 * pi / 42, ">", "3.28"),
+            # (w + psi)^2 psi' = n ((1 + w) psi - w): the line psi = 1.1 w is crossed upward on the way in there
+            ("Theorem B step 2, psi' on psi = 1.1 w, w=2, n=4",
+             4 * (3 * arb("2.2") - 2) / (2 + arb("2.2")) ** 2, "<", "1.1")]
     ok = True
     table = []
     for name, val, rel, lim in rows:

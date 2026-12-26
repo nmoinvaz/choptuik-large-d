@@ -1,7 +1,7 @@
 """Referee's probe of no_echo_every_real_D.py: it runs that program's own walks and checks what it does not.
 
     python3 no_echo_every_real_D_review_probe.py --procs=2 --csv=no_echo_every_real_D_review_probe.csv
-    python3 no_echo_every_real_D_review_probe.py --mutate=branch | rect   (piece 40; each must exit 1)
+    python3 no_echo_every_real_D_review_probe.py --mutate=branch | rect | bound   (piece 40; each must exit 1)
 
 1. Start roots. At Re omega = 22 the root must satisfy the equation with the PRINCIPAL logarithm,
    u - 1 - ln u = 2 omega m^2 (u = 1 + mq), and at the mid m be the same root. The program only asks Im q > 0, which
@@ -11,8 +11,11 @@
 3. Krawczyk. Whether the point x of the operator lies in the box it is evaluated on, as the test requires, and how far
    out it is when not.
 4. The end values must be the CSV's, bit for bit.
+5. gfun() and gprime() bound g' and g'' by the integral formula, which holds for the principal branch. No call that
+   uses such a bound may be on the continued branch (Re z < -1, Im z < 0, past the bottom line).
 
---mutate=branch moves the start logarithm by 2 pi i; --mutate=rect drops one recorded rectangle."""
+--mutate=branch moves the start logarithm by 2 pi i; --mutate=rect drops one recorded rectangle; --mutate=bound
+counts the calls on both sides of the cut."""
 import argparse
 import csv
 import math
@@ -54,7 +57,8 @@ def probe(job):
     from flint import acb, arb, ctx
     ctx.prec = P.PREC
     out = {"k": k, "starts": 0, "bad_branch": 0, "min_im_log": 9.0, "max_im_log": -9.0, "kraw": 0, "kraw_out": 0,
-           "kraw_far": 0.0, "rects": 0, "hole": "", "csv_same": False, "fail": ""}
+           "kraw_far": 0.0, "rects": 0, "g_calls": 0, "g_below": 0, "g_bound": 0, "hole": "", "csv_same": False,
+           "fail": ""}
     rects = []
 
     old_init = P.Walk.__init__
@@ -84,6 +88,18 @@ def probe(job):
             out["bad_branch"] += 1
 
     P.Walk.__init__ = init
+
+    def cut(f):
+        def g(z):
+            mid, rad = P.split(z)
+            out["g_calls"] += 1
+            if bool(mid.real < -1) and (bool(mid.imag < -arb("1e-12")) or mut == "bound"):
+                out["g_below"] += 1
+                out["g_bound"] += bool(P.clearance(mid, rad) > arb("0.05"))
+            return f(z)
+        return g
+
+    P.gfun, P.gprime = cut(P.gfun), cut(P.gprime)
 
     def krawczyk(x, res, slope, derivative, failed):
         def watched(box):
@@ -170,7 +186,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--procs", type=int, default=1)
     ap.add_argument("--csv")
-    ap.add_argument("--mutate", choices=["branch", "rect"])
+    ap.add_argument("--mutate", choices=["branch", "rect", "bound"])
     ap.add_argument("--pieces")
     a = ap.parse_args()
     ks = [40] if a.mutate else [int(x) for x in a.pieces.split(",")] if a.pieces else list(range(64))
@@ -182,7 +198,7 @@ def main():
         for r in pool.imap(probe, jobs):
             rows.append(r)
             print(r, flush=True)
-            if r["fail"] or r["bad_branch"] or r["hole"] or not r["csv_same"]:
+            if r["fail"] or r["bad_branch"] or r["hole"] or r["g_bound"] or not r["csv_same"]:
                 bad.append(r["k"])
     print("pieces %d, start roots %d, off the principal sheet %d, Im ln u at the start in [%.4f, %.4f]" % (
         len(rows), sum(r["starts"] for r in rows), sum(r["bad_branch"] for r in rows),
@@ -191,6 +207,8 @@ def main():
         sum(r["kraw"] for r in rows), sum(r["kraw_out"] for r in rows), max(r["kraw_far"] for r in rows)))
     print("pieces with a hole in the rows %d, end values unlike the CSV %d" % (
         sum(bool(r["hole"]) for r in rows), sum(not r["csv_same"] for r in rows)))
+    print("calls of gfun and gprime %d, on the continued branch %d, of them with the principal branch's bound %d" % (
+        sum(r["g_calls"] for r in rows), sum(r["g_below"] for r in rows), sum(r["g_bound"] for r in rows)))
     if a.csv and not a.mutate:
         with open(a.csv, "w", newline="") as f:
             w = csv.DictWriter(f, list(rows[0]), lineterminator="\n")
