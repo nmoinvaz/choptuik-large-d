@@ -5,7 +5,7 @@
 
 STATE.npz is a solved 48-point state with a Jacobian cache beside it (sixth_grid.py's STATE.npz.<key>.J.npz; without one the
 Jacobian is built, minutes at M 48). Prints, for each of the kf + 1 columns of V (scaled unknowns, ladder_reduce.Reduced),
-its gain (the singular value of J diag(1/w)) and its weight (the sum of squares of its entries) in each group of form S's
+its gain (the reciprocal of its singular value of J diag(1/w): a move t along it changes F by t / gain) and its weight (the sum of squares of its entries) in each group of form S's
 unknowns: p1, c0, each node's p, m, c, and m_h. A move of t along V moves the state by V t / w, so a start shifted by t sits
 along these groups. Also prints the weight of p1's harmonics 1..kf+1 of the column's p1 part (cosine transform in tau).
 

@@ -100,6 +100,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [PAPER_CROSSCHECK.md](PAPER_CROSSCHECK.md) | Cross-check of the physics and mathematics papers |
 | [PAPER_FIXES.md](PAPER_FIXES.md) | Fixes applied to the two papers from notes/PAPER_CROSSCHECK.md |
 | [PLANTED_SELECTION.md](PLANTED_SELECTION.md) | Planted-truth test of the D = ∞ selection estimators |
+| [POINTS_1326s34.md](POINTS_1326s34.md) | Solutions 3 and 4 at 48 points, D 50 to 519 (#1326) |
 | [PRECISION_SURVEY.md](PRECISION_SURVEY.md) | Decimals read before the precision is set, in solver/proof (#879) |
 | [PROOF_QUEUE.md](PROOF_QUEUE.md) | The queue of work toward a proof of the selection rule |
 | [PUBLISHED_WORK.md](PUBLISHED_WORK.md) | Our values against published work, point by point |
