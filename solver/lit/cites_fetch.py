@@ -40,6 +40,9 @@ INSPIRE = {
     "brady_1995": ("arxiv:gr-qc/9409035", "gr-qc/9409035"),
     "christodoulou_1994": ("recid:391017", None),
     "gundlach_1997": ("arxiv:gr-qc/9604019", "gr-qc/9604019"),
+    "zhao_1503_inspire": ("arxiv:1503.00666", None),
+    "frolov_1999": ("arxiv:gr-qc/9806112", "gr-qc/9806112"),
+    "soda_hirata_1996": ("arxiv:gr-qc/9605023", "gr-qc/9605023"),
     "gundlach_1995_prl": ("arxiv:gr-qc/9507054", "gr-qc/9507054"),
     "guo_hadzic_jang_naked": ("arxiv:2112.10826", "2112.10826"),
     "glogic_hilditch_wallauch": ("arxiv:2512.16623", "2512.16623"),
@@ -50,6 +53,7 @@ INSPIRE = {
 OTHER = {
     "halldorsson": "1212.0276",
     "baldauf_sun": "1808.03936",
+    "zhao_1503": "1503.00666",
     "bizon_chmaj_tabor": "math-ph/9912009",
     "bizon_maison_wasserman": "math/0702156",
 }
