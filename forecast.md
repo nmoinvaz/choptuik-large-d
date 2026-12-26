@@ -64,3 +64,5 @@ Steps of 0.25 in D, 48 points. A prediction multiplies the offsets of the last t
 - Coordinator's forecast: |offset| <= 6e-7 at D 9 and smaller at D 8.5.
 - Mine: the offset grows, to between 1e-6 and 6e-6 at D 9, with either sign, because the stage 1e-19 keeps what the start says there. At D 8.5 a start
   moved by 1e-5 in Delta loses less than half of that.
+
+11:46 UTC, result: +1.8e-6 at D 9.25 against the interpolated series, +7.0e-6 at D 9. The offset grew; the walk was stopped there.

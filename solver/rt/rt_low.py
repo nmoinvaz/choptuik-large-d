@@ -56,7 +56,7 @@ def newton(kw, start, dst, M, tag=""):
     log = dst[:-4] + ".log"
     noise = kw.get("noise", "1e-12,1e-19,1e-26")
     code, text, sec = run([kw["exe"], "newton", start, dst + ".new", f"--kc={kw.get('kc', max(120, 2 * M))}", f"--ks={kw.get('ks', 240)}", f"--weak={2 * M + 32}", "--fast=1",
-                           f"--iter={kw.get('iter', 8)}", f"--noise={noise}", f"--tau_c={kw.get('tau_c', '1e-9')}", "--pass=1e-4", "--tol=1e-8"], log, kw["threads"])
+                           f"--iter={kw.get('iter', 8)}", f"--noise={noise}", f"--tau_c={kw.get('tau_c', '1e-9')}", "--pass=1e-4", f"--tol={kw.get('tol', '1e-8')}"], log, kw["threads"])
     m = LAST.search(text)
     err = re.search(r"Delta's error by the rows ([0-9.e+-]+)", text)
     first = re.search(r"^  start Delta ([0-9.]+)|jacobian 0: .*?Delta ([0-9.]+)", text, re.M)
