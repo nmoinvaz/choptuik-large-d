@@ -838,3 +838,15 @@ J grows with e to hold the columns beside the block below 1.
 **Results.** As in section 14.
 
 RESULTS16B
+
+**Three of the 49 intervals again.** With the changed program:
+
+| interval | from | settings changed | Z (before) | Y₀ (before) |
+|---|---|---|---|---|
+| [13/10000, 151/106250] | section 14 | none | 0.7439 (0.7442) | 2.74×10⁻¹⁴ (2.74×10⁻¹⁴) |
+| [209/50000, 21/5000] | section 15 | none | 0.9657 (0.9663) | 1.31×10⁻¹⁴ (1.31×10⁻¹⁴) |
+| [83/70000, 13/10000] | section 14 | disc 6/5000 for 1/500, p 8 for 7 | 0.7256 (0.7250) | 7.89×10⁻¹³ (7.89×10⁻¹³) |
+
+All three close. In the first two only the parts of Z and the constants that hold d move, all downward. The third takes
+a smaller disc because Lemma 10 needs R ≤ m, and one more node for it. Its probe finds all 12 norms below the bounds
+used.
