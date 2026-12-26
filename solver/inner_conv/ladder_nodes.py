@@ -7,11 +7,12 @@
         walk in x from the states --from (at least 4, one M, J and a) down to D = DSTOP; each point starts from the cubic through the 4 nearest
         states in x, and is taken only when its Delta is within 0.05 of the nearest two states' difference of the cubic's value and own() passes;
         a miss halves the step (down to 1e-4). States go to DIR/s<S>_D<D>_M<M>_J<J>.npz, one line per point to DIR/path.csv
-    ladder_nodes.py nodes DIR SOLUTION J M D... --pool=A.npz,B.npz,... [--dJ=30] [--a2=A2]
+    ladder_nodes.py nodes DIR SOLUTION J M D... --pool=A.npz,B.npz,... [--dJ=30] [--a2=A2] [--quick=D,D] [--qerr=E]
         each D is solved at M - 8 and M with the same J and a, from the cubic through the 4 pool states nearest in x, then at (M, J + dJ) from
         the M state with omega moved by 1e-4, which the solve must undo. Row of DIR/rows.csv: solution,D,Delta,form,M,J,a,error,J_step,
         constraint,seconds; error is the largest of the M step, the J step and the a step (--a2: one more solve at that a). A row whose
         Delta is nearer another solution's curve is not written and the run exits 1.
+        a D in --quick gets one solve at M and J, and --qerr in the error column (J_step blank).
 Stops at the first D that does not solve."""
 import csv
 import os
@@ -88,10 +89,17 @@ def path(d, sol, Dstop, start, dx, ref):
         print(f"solution {sol} D {D}: Delta {new[0]:.12f}  guess miss {miss:.1e}  nearest {near}", flush=True); pool.append(dst); e = en
 
 
-def nodes(d, sol, J, M, Ds, pool, dJ, a2, ref):
+def nodes(d, sol, J, M, Ds, pool, dJ, a2, ref, quick=(), qerr=""):
     lo = M - 8
     for D in Ds:
         out = {}; g, _ = guess(pool, D, f"{d}/guess_D{D}.npz")
+        if D in quick:
+            dst = f"{d}/s{sol}_D{D}_M{M}_J{J}.npz"; q = solve(f"{d}/guess_D{D}.npz", dst, D, M, J)
+            if q is None: print(f"solution {sol}: stopped at D {D}, M {M}", flush=True); sys.exit(1)
+            ok, near, v = own(sol, D, q[0], ref)
+            if not ok: print(f"solution {sol} D {D}: Delta {q[0]:.9f} is nearest to solution {near}, curves {v}; not written", flush=True); sys.exit(1)
+            with open(f"{d}/rows.csv", "a") as f: f.write(f"{sol},{D},{q[0]:.12f},series,{M},{J},{q[3]:.10g},{qerr},,{q[1]:.1e},{q[2]:.0f}\n")
+            print(f"solution {sol} D {D}: Delta {q[0]:.12f}  guess {g:.9f}  one solve, error column {qerr or 'blank'}  nearest {near}", flush=True); continue
         for m in (lo, M):
             dst = f"{d}/s{sol}_D{D}_M{m}_J{J}.npz"; out[m] = solve(f"{d}/guess_D{D}.npz", dst, D, m, J)
             if out[m] is None: print(f"solution {sol}: stopped at D {D}, M {m}", flush=True); sys.exit(1)
@@ -116,4 +124,4 @@ if __name__ == "__main__":
         sys.exit(0 if ok else 1)
     os.makedirs(a[1], exist_ok=True)
     if a[0] == "path": path(a[1], int(a[2]), a[3], kw["from"].split(","), float(kw.get("dx", 0.004)), ref)
-    if a[0] == "nodes": nodes(a[1], int(a[2]), int(a[3]), int(a[4]), a[5:], kw["pool"].split(","), int(kw.get("dJ", 30)), float(kw["a2"]) if "a2" in kw else None, ref)
+    if a[0] == "nodes": nodes(a[1], int(a[2]), int(a[3]), int(a[4]), a[5:], kw["pool"].split(","), int(kw.get("dJ", 30)), float(kw["a2"]) if "a2" in kw else None, ref, set(kw.get("quick", "").split(",")) - {""}, kw.get("qerr", ""))
