@@ -1,8 +1,8 @@
 # Does the list of echoing solutions end? (#1326)
 
-**Verdict.** For the complex scalar field at D = ∞ the list does not end. There are infinitely many smooth solutions with
-one rotating phase, with frequencies above any bound (Theorem 1). The proof is by hand, with six numerical constants
-certified in ball arithmetic. It has not been reviewed yet. For the real field nothing is proved.
+**Verdict.** For the complex scalar field at D = ∞ the list does not end. There are infinitely many smooth solutions
+with one rotating phase, with frequencies above any bound (Theorem 1). The proof is by hand, with six numerical
+constants certified in ball arithmetic. It has not been reviewed yet. For the real field nothing is proved.
 
 | step | what it says | status |
 |---|---|---|
@@ -60,8 +60,8 @@ ln|D(0, ω)| = O(ω), and its argument is O(ω ln ω).
 ## 2. From the size of D to the number of solutions
 
 **Notation.** $`u_\omega=\omega^{-2}\ln|D(\cdot,\omega)|`$. N is the inverse of $`E_1`$, and $`e=E_1(\xi)`$; the open
-lower half of the ξ plane near our curves is 0 < Im e < π, and ξ = 0 is Re e = +∞. P is analytic near ξ = 0 with P(0)
-= 0, and $`Q_-=P+H`$ with
+lower half of the ξ plane near our curves is 0 < Im e < π, and ξ = 0 is Re e = +∞. P is analytic near ξ = 0 with P(0) =
+0, and $`Q_-=P+H`$ with
 
 ```math
 H(e)=\tfrac12\int_0^\infty\frac{e^{-N}dN}{E_1(N)-e},\qquad \mathrm{Im}\,H>0 .
@@ -78,17 +78,18 @@ H(e)=\tfrac12\int_0^\infty\frac{e^{-N}dN}{E_1(N)-e},\qquad \mathrm{Im}\,H>0 .
 
 **Step 1: the limit.** The family $`u_\omega`$ is bounded above on compact sets by A3, and $`u_\omega(0)\to0`$ by A1,
 so it does not tend to −∞. Every sequence ω → ∞ therefore has a subsequence with $`u_\omega\to v`$ in $`L^1_{loc}`$, v
-subharmonic, v ≤ V, and $`\limsup u_\omega(z_\omega)\le v(z)`$ when $`z_\omega\to z`$ (Hörmander, *Notions of
-Convexity*, Thm. 3.2.12; quoted from memory, *unverified*). Hence v(0) ≥ 0 = V(0), and v(R − iη) = V(R − iη). Both
-points are interior points of their sets, where V is harmonic, and v − V ≤ 0 is subharmonic there. By the strong
-maximum principle v = Re P on $`U_P`$ and v = Re Q₋ on $`U_Q`$, for every subsequence. In the strip between, v may
-depend on the subsequence; only its bounds are used.
+subharmonic, v ≤ V, and $`\limsup u_\omega(z_\omega)\le v(z)`$ when $`z_\omega\to z`$ (Hörmander, *The Analysis of
+Linear Partial Differential Operators I*, Theorem 4.1.9; read as quoted in arXiv:1210.0834, (69)). Hence v(0) ≥ 0 =
+V(0), and v(R − iη) = V(R − iη). Both points are interior points of their sets, where V is harmonic, and v − V ≤ 0 is
+subharmonic there. By the strong maximum principle v = Re P on $`U_P`$ and v = Re Q₋ on $`U_Q`$, for every subsequence.
+In the strip between, v may depend on the subsequence; only its bounds are used.
 
 **Step 2: the argument where v is harmonic.** *If $`u_\omega\to\mathrm{Re}\,h`$ in $`L^1_{loc}(W)`$ with h analytic,
-then along a segment J in W without zeros the argument of D changes by ω²(Δ Im h + o(1)), uniformly in J on compact
-sets.* The zeros of D per ω² converge to the measure Δv/2π = 0, so a disc of radius 2r in W has n = o(ω²) of them.
-There $`D=e^g\prod(z-z_j)`$, and $`\omega^{-2}\mathrm{Re}\,g\to\mathrm{Re}\,h`$ in $`L^1`$, hence with its derivatives
-on the disc of radius r. Each factor $`z-z_j`$ turns by at most π along a segment. ∎
+then along a segment J, or a fixed smooth arc, in W without zeros the argument of D changes by ω²(Δ Im h + o(1)),
+uniformly in J on compact sets.* The zeros of D per ω² converge to the measure Δv/2π = 0, so a disc of radius 2r in W
+has n = o(ω²) of them. There $`D=e^g\prod(z-z_j)`$, and $`\omega^{-2}\mathrm{Re}\,g\to\mathrm{Re}\,h`$ in $`L^1`$,
+hence with its derivatives on the disc of radius r. Each factor $`z-z_j`$ turns by at most π along a segment, and by a
+bounded angle along a smooth arc. ∎
 
 **Step 3: the strip between.** Let r₁ = 0.313, r₂ = 0.72, and let ρ(y) = (1 − |y − 0.6|/ℓ)/ℓ, ℓ = 0.2, be the tent on
 [0.4, 0.8]. Its integral is 1 and |ρ′| = 25. For almost every y the segment from r₂ + iy to r₁ + iy has no zero. With
@@ -308,11 +309,11 @@ lies on this graph, because the distance from it satisfies an equation without a
 ε = O(|r₀|³ + |G₀|^{3/2}). Here $`2ir_0d\tau=i\omega\,dS/S`$, ηdτ = dS/2S, and e^γ − 1, Q, r₀U and ε are O(|S|²/ω²),
 so they integrate to O(1). On the last part S is real and $`|S^{\pm i\omega}|=1`$. ∎
 
-**Proof of A0.** (a) Lemma 5 for fixed ω, on any compact set of ξ, and the limit in Lemma 6 is uniform. (b) If D = D\*
-= 0, then y₋ = y₊ for small S > 0. So the solution is single valued and bounded around S = 0, hence analytic.
-Conversely an analytic solution is y₋ and y₊, by uniqueness. (c) For real ξ, if (u, v, N, C)(S) solves (1.2), so do
-the conjugates of (v, u, N, C) at $`\bar S`$, with the same center. So u₊ is the conjugate of v₋ for S > 0, and u₋ −
-u₊ is minus the conjugate of v₋ − v₊. ∎
+**Proof of A0.** (a) Lemma 5 for fixed ω, on any compact set of ξ, and the limit in Lemma 6 is uniform. (b) If D =
+D\* = 0, then y₋ = y₊ for small S > 0. So the solution is single valued and bounded around S = 0, hence analytic.
+Conversely an analytic solution is y₋ and y₊, by uniqueness. (c) For real ξ, if (u, v, N, C)(S) solves (1.2), so do the
+conjugates of (v, u, N, C) at $`\bar S`$, with the same center. So u₊ is the conjugate of v₋ for S > 0, and u₋ − u₊ is
+minus the conjugate of v₋ − v₊. ∎
 
 **A3 (proved).** *Let W be the set of ξ with e in {0 < r, |y| ≤ 1.19} or r ≥ 3.8, with ξ = 0. On W let V be the
 function of section 3, and for y < 0 its mirror image, with Q₊ for Q₋. For every compact K in W and h > 0 there is ω₀
@@ -330,8 +331,8 @@ happens in S. Finitely many ξ₀ cover K. ∎
 
 **Set-up.** ξ is R = 2.1 or a point near it with Im ξ ≤ 0. So e is near 0.0426, and T₀ is the lowest tip. Write
 $`\psi_\mp=-Q_\mp`$ for the value of ψ at T₀ from below and from above. The idea: compare y₋ and y₊ with one reference
-solution that is slow *behind* T₀, seen from the pole. Each of the two differences is born at the tip, where it solves an
-explicit limit problem.
+solution that is slow *behind* T₀, seen from the pole. Each of the two differences is born at the tip, where it solves
+an explicit limit problem.
 
 **Lemma 7 (geometry, proved).** *There is h₀ > 0 such that, for ξ near R, S is an analytic function of ψ on the half
 plane $`\mathrm{Re}\,\psi\lt\mathrm{Re}\,\psi_-+h_0`$ without two cuts, from ψ₋ and from ψ₊ to the right. The lower side
@@ -340,15 +341,15 @@ from below.*
 
 *Proof.* Take ξ = R and let the loops of section 3 grow past T₀. At a level just above ψ₋ they are three arcs. Two go
 from the pole to the segment from T₀ to e, on which Re ψ rises from T₀ to e. The third goes around from one side of the
-cut behind T₀ to the other. On the cut Re ψ > Re ψ₋ by C2, and it rises near T₀, where dψ ≈ N₀|t||dt|/2e². So for small h₀ the
-third arc ends close to T₀. The other obstacles are higher than T₀ by at least Re H − max(0, corners, δ) > 0 (C3, C5).
-For ξ near R all this persists. ∎
+cut behind T₀ to the other. On the cut Re ψ > Re ψ₋ by C2, and it rises near T₀, where dψ ≈ N₀|t||dt|/2e². So for small
+h₀ the third arc ends close to T₀. The other obstacles are higher than T₀ by at least Re H − max(0, corners, δ) > 0
+(C3, C5). For ξ near R all this persists. ∎
 
-**The reference solution.** Let S₀ be the point with ψ = Re ψ₋ + ¾h₀, a real number. Start there with U = V = 0 and with
-small ν, γ. Lemma 5 holds for this start as well. The two end values at 0⁺ depend on the two start values by an
+**The reference solution.** Let S₀ be the point with ψ = Re ψ₋ + ¾h₀, a real number. Start there with U = V = 0 and
+with small ν, γ. Lemma 5 holds for this start as well. The two end values at 0⁺ depend on the two start values by an
 invertible linear map up to O(ω⁻²). So one start of size O(ω⁻²) gives ν = γ = 0 at 0⁺. This solution $`y_r`$ is slow on
-the part of the region of Lemma 7 between the cuts, below the level of S₀ and away from T₀, and on to 0⁺. For ξ = R it is
-its own mirror image, as S₀ is real. Let (D₋, D₋\*) be the amplitudes of $`y_--y_r`$, and (D₊, D₊\*) those of
+the part of the region of Lemma 7 between the cuts, below the level of S₀ and away from T₀, and on to 0⁺. For ξ = R it
+is its own mirror image, as S₀ is real. Let (D₋, D₋\*) be the amplitudes of $`y_--y_r`$, and (D₊, D₊\*) those of
 $`y_+-y_r`$. Then **D = D₋ − D₊**.
 
 **Near the tip.** Now let τ = ω²(ψ − ψ₋). By Lemma 7 arg τ = 0 on the pole's side of T₀, −π below T₀, and −2π behind it.
@@ -358,32 +359,34 @@ $`\tau\approx\omega^2E_1(2N_0)/2(t-e)^2`$. Also r₀² = G₀/N₀ and η = r₀
 **Lemma 8 (slow up to the tip, proved).** *There are c, B, A₀ such that for A ≥ A₀ and ω ≥ ω₀(A), on A ≤ |τ| ≤ cω²,
 |U| + |V| + |ν| + |γ| ≤ B/|τ|: for y₋ where −π ≤ arg τ ≤ 0, for $`y_r`$ where −2π ≤ arg τ ≤ −π.*
 
-*Proof.* Fix c < h₀/2 so small that |N₀| ≥ M, a large number. Reach τ along the line τ + ϱe^{∓iπ/4}, ϱ falling to 0, from
-|τ′| = cω², where Lemma 5 gives B/ω². On it |τ′| ≥ |τ|/√2 and Re τ′ falls. Now |r₀| ≤ (M|τ|)^{−1/2} and |G₀| ≤ 1/|τ|. As
-in Lemma 5, |U| + |V| = O(1/|τ|) + O(|r₀γ|), and U − V = O(|τ|^{−3/2}) + O(|r₀|)(|ν| + |γ|). Hence
+*Proof.* Fix c < h₀/2 so small that |N₀| ≥ M, a large number. Reach τ along the line τ + ϱe^{∓iπ/4}, ϱ falling to 0,
+from |τ′| = cω², where Lemma 5 gives B/ω². On it |τ′| ≥ |τ|/√2 and Re τ′ falls. Now |r₀| ≤ (M|τ|)^{−1/2} and |G₀| ≤
+1/|τ|. As in Lemma 5, |U| + |V| = O(1/|τ|) + O(|r₀γ|), and U − V = O(|τ|^{−3/2}) + O(|r₀|)(|ν| + |γ|). Hence
 
 ```math
 |\nu_\tau|\le B|\tau|^{-2}+\frac B{M|\tau|}(|\nu|+|\gamma|),\qquad \gamma_\tau+2G_0\gamma=2G_0\big(\nu+O(1/|\tau|)\big).
 ```
 
-The second equation has the integrating factor τ^{1/2}, up to a factor near 1. So |τγ| ≤ B(1 + sup|τν|), and then the
-first closes the estimate when M is large. ∎
+As 4τG₀ = 1 + O(1/N₀), the integrating factor of the second equation differs between τ and τ′ from (τ′/τ)^{1/2} by at
+most a factor |τ′/τ|^{O(1/M)}. So |τγ| ≤ B(1 + sup|τν|), and then the first closes the estimate when M is large. ∎
 
 **Lemma 9 (what the tip does, proved).** *As ω → ∞ at fixed τ = −A, $`u_--u_r\to k_A\ne0`$ and
 $`(v_--v_r)/(u_--u_r)\to1`$.*
 
 *Proof.* On bounded sets of τ, G₀ → 1/4τ, r₀ → 0 and η → 0. So the limits of y₋ and $`y_r`$ satisfy ν = 0, u = v,
-$`u_\tau=e^\gamma(u-1)+uQ`$, γ_τ = 2Q − 1/2τ, Q = u²e^{−γ}/4τ, with the bound of Lemma 8. By the contraction there is one
-such solution on each side. With z = τe^{2γ} and f = u − 1 the limit problem is exactly (`derive`)
+$`u_\tau=e^\gamma(u-1)+uQ`$, γ_τ = 2Q − 1/2τ, Q = u²e^{−γ}/4τ, with the bound of Lemma 8. By the contraction there is
+one such solution on each side. With z = τe^{2γ} and f = u − 1 the limit problem is exactly (`derive`)
 
 ```math
 f_z=\frac f{(1+f)^2}+\frac{1+f}{4z}.\tag{5.1}
 ```
 
-Suppose the limit of $`u_--u_r`$ is 0. By the graph of Lemma 6 the two limits agree in γ too, so they are equal. They
-form one function, single valued for |τ| > √2A and O(1/|τ|), hence analytic in 1/z near z = ∞. Put q = −1/4z and F = 1 + f.
-Then (5.1) reads F = 1 + qF²(F + 4qF_q). Its power series F = Σ c_k q^k has c₀ = 1 and c_k = Σ c_i c_j(4l + 1)c_l over i + j
-+ l = k − 1. So c_k ≥ (4k − 3)c_{k−1} > 0, and it diverges for every q ≠ 0. Contradiction. ∎
+Suppose the limit of $`u_--u_r`$ is 0. By the graph of Lemma 6 the two limits agree in γ too, so they are equal at arg
+τ = −π and form one function on −2π ≤ arg τ ≤ 0. The limit problem is the same at arg τ = 0 and at −2π, and has only
+one slow solution on that ray. So the function is single valued for |τ| > √2A and O(1/|τ|), hence analytic in 1/z near
+z = ∞. Put q = −1/4z and F = 1 + f. Then (5.1) reads F = 1 + qF²(F + 4qF_q). Its power series F = Σ c_k q^k has c₀ = 1,
+and c_k is the sum of c_i c_j(4l + 1)c_l over all i, j, l that add up to k − 1. So c_k ≥ (4k − 3)c_{k−1} > 0, and the
+series diverges for every q ≠ 0. Contradiction. ∎
 
 (5.1) is equation (T) of [NO_ECHO_LARGE_D.md](../notes/NO_ECHO_LARGE_D.md), step 5, a note on the real field without
 echoes. The recursion for c_k is item 2 of its Lemma 2 and is proved again above. Nothing else of that note is used.
@@ -415,3 +418,52 @@ They integrate to O(ln ω). The rest is explicit: ln δu changes by Δτ − (i�
 ω ≥ ω₀, and its argument, followed in ω, is ω² Im Q₋(R) + O(ω) = ω²πR/2 + O(ω). *At ξ = R − iη.* The mirror image of
 Lemma 10 gives |D₊| ≤ exp(ω² Re Q₊ + Bω), and Re Q₊ = Re Q₋ − πη. So D = D₋(1 + o(1)) and
 $`u_\omega\to\mathrm{Re}\,Q_-`$. ∎
+
+## 6. Numerical checks
+
+`python3 solver/inner_conv/ladder_endless.py COMMAND`, with the packages of requirements.txt. Each check exits 1 when
+it fails, and each control (`--mutate=NAME`) fails and exits 1. The solved numbers are *numerical evidence*; only
+`geometry` is certified, and `derive` is a symbolic check.
+
+| command | what it checks | result | control |
+|---|---|---|---|
+| `derive` | (1.1) from the field equations; (1.2), (4.1), (5.1); the recursion of c_k | residuals exactly 0 | the sign of iω in a′ |
+| `amplitude` | A1's closed form at ω 2 and 4; A0(c) at ξ = 0.5 | to 6×10⁻¹⁹ and 10⁻⁵⁷ | D\* = +conjugate |
+| `slow` | Lemma 5 for ω 20 to 160: ω²\|ν\|, ω²\|γ\| after a half circle; Lemma 8: \|τ\| times each deviation | constant to 6×10⁻⁴; at most 1.06 | r₀ with the wrong sign: 126 |
+| `region` | A3 at four complex ξ, ω 4 to 10: (ln\|D\| − ω²V)/ω must not grow | 1.63 to 3.01 at ω 10, and flat from 8 on | the other branch for V |
+| `transport` | Lemma 10 at ξ = 2.1, ω 3 to 10: what is left of ln D | real part grows by 2.8 to 2.7 per unit of ln ω; argument settles at 0.62 turns | Q₊ for Q₋ |
+| `zeros` | the 30 stored zeros by one Newton step of a second program (`--n=30` for all) | the first 8 within 4×10⁻¹³, index +1 | ω moved by 10⁻⁴ |
+| `flux` | the crossings of step 5 as whole numbers, \|x\| < 40, arg x from −20° to 0, ω from 0.3 to 5.9 | FLUX | one stored zero left out |
+| `geometry` | C1 to C6 | section 3 | c1 to c6 |
+| `tip`, `fresh` | the size of the jump at the tip against the limit problem | below | the terms odd in iω left out |
+
+**The zeros** (`data/ladder_endless_zeros.csv`). The first is x = 7.97664, ω = 3.97897; the 30th x = 151.745, ω =
+10.7274. Below ω = 5, 6, 8 and 10 there are 3, 5, 13 and 25. So N/ω² is 0.12, 0.14, 0.20 and 0.25 there, against the
+proved lower limit 0.051. A second method (`solver/matter/css_inner.py`: matching the two continuations) gives zeros 1
+to 3 too.
+
+**Two forecasts of counts, written before the counts.** Zeros of D(·, ω) at ω = 16 with Im e above a mark. Above 1.0:
+forecast 7, counted 7. Above 1.6: forecast 3, counted 4, a miss by one; the zero in question was forecast at 1.578. An
+earlier forecast at ω = 10 missed (2.0 ± 0.5 against 0.60), because its constant came from the wrong part of the plane.
+
+**The tip test, as it happened.** The forecast is the limit problem of section 5 with its first correction, 1/√N₀.
+- First run, six points (ξ 10, 20, 40; ω 160, 320), error bars written before: three missed. The cause was the
+  tolerance of the integration. With converged runs all six pass, to 0.0003.
+- Two fresh points, forecast before their runs, (ξ, ω) = (10, 640) and (5, 320): the size of the jump passed at both,
+  0.1151 against 0.1154 and 0.1582 against 0.1584. The complex value missed its error bar at both.
+- So the size is evidence, and the phase is not. The proof uses neither: only that the limit is not 0.
+
+## 7. What is not proved
+
+**The real field.** There a solution carries all odd harmonics, and one complex number S_ν must vanish for each odd ν
+(notes/LADDER_LAW.md). *Assume* that the conditions for ν ≥ 3 can be met by the center's higher harmonics for all (ξ,
+ω) used in section 2, by a family that is analytic in ξ there, and that S₁ on this family has the size and argument of
+D up to o(ω²) in the exponent. Then section 2 applies word for word. Neither part of the assumption is proved. The slow
+flow of section 3 has one harmonic, so the higher harmonics change V itself, and the new V would have to be found
+first.
+
+**For the complex field** Theorem 1 does not say that every zero has index +1 (all 30 solved have), that the zeros are
+simple, or how many there are to leading order. It is about D = ∞ only: at finite D nothing follows without a bound
+that is uniform in the solution. *Quoted, not proved here:* the compactness theorem of step 1, Jensen's formula and the
+argument principle. *Trusted code:* `geometry` with python-flint 0.9.0 (Arb), one implementation; a float64
+recomputation of C4 to C6 by separate code agrees.

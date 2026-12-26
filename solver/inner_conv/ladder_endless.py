@@ -1,17 +1,25 @@
 #!/usr/bin/env python3
 """Checks for proof/LADDER_ENDLESS.md: the complex scalar field with one rotating phase at D = infinity.
 
-Phi = (-t)^(-i omega) f(s/t^2), c = c(s/t^2), Phi_s = Phi_ll, c_s = |Phi_l|^2 c, dl = c dt.  x = 2 A^2 is |Phi_l|^2 at the
-center for t = -1, xi = x/omega^2.  The solution is smooth when its power series in s converges, that is G(x, omega) = 0.
+Phi = (-t)^(-i omega) f(S), c^2 = C(S), S = omega^2 s/t^2, Phi_s = Phi_ll, c_s = |Phi_l|^2 c, dl = c dt.  x = 2 A^2 is
+|Phi_l|^2 at the center for t = -1, xi = x/omega^2.  The solution is smooth when D(xi, omega) = 0.
 
+    derive              the equations (1.1), (1.2), (4.1), (5.1) in sympy
+    amplitude           D at xi = 0 against its closed form, and D* = -conj D
+    zeros [--n=8]       the stored zeros data/ladder_endless_zeros.csv by one Newton step
+    region              the upper bound of |D| at four complex xi
+    transport           the formula for D at xi = 2.1
+    slow                slow solutions of (4.1), away from the tip and near it
+    flux                the crossings of the counting step as whole numbers
+    geometry [c1 .. c6] the constants C1 to C6 of section 3 in ball arithmetic (python-flint), about 5 minutes
     tip-forecast        forecast of the tip test from the limit problem: data/ladder_endless_tip_forecast.csv
     tip-converge        the solved values at four tolerances and three starts, no forecast read: ..._tip_converge.csv
     tip                 the tip test against the forecast: ..._tip.csv
     derived-converge    the forecast's own convergence in its start
     fresh-forecast      forecasts of two points not looked at before: ..._tip_fresh_forecast.csv
     fresh               their runs, one each: ..._tip_fresh.csv
-    geometry [c1 .. c6] the constants C1 to C6 of section 3 in ball arithmetic (python-flint), about 5 minutes
-Each check exits 1 when it fails.  --mutate=c1 to --mutate=c6 break the constant of that name.  --mutate=s (tip, fresh) drops the terms odd in i omega from the limit problem.
+Each check exits 1 when it fails.  --mutate=COMMAND breaks that check's input (c1 to c6 for geometry); --mutate=s (tip,
+fresh) drops the terms odd in i omega from the limit problem.
 """
 
 import bisect
@@ -207,13 +215,13 @@ def fresh_forecast():
 
 
 def derived_converge():
-    """the forecast's own convergence in its start t0"""
+    """the forecast's own convergence in its start t0, against half the smallest error bar of the size"""
     F, bad = derived(None), 0
     for xi, w in FRESH:
         N = N_at_tip(w, xi)
-        v = [derived(N, t0) - F for t0 in (3e4, 3e5, 3e6)]
-        bad += abs(v[2] - v[1]) > 1e-4
-        print(xi, w, *np.round(v, 6), "without the odd start", np.round(derived(N, 3e4, 0) - F, 6))
+        v = [derived(N, 3e4, 0) if MUT == "derived-converge" else derived(N), derived(N, 3e6)]
+        bad += abs(v[1] - v[0]) > SIZE_ERR / 2
+        print(xi, w, "a start 10 times farther moves the difference", np.round(v[0] - F, 6), "by", f"{abs(v[1] - v[0]):.1e}")
     return bad > 0
 
 
