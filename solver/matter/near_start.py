@@ -935,7 +935,7 @@ COLS = ["row", "cells", "edge", "ray_k", "speed", "margin", "ghosts", "order", "
         "gamma_b", "gamma_err_a", "gamma_err_b", "growth_echo_a", "growth_echo_b", "sign_resid",
         "over_floor", "I_1", "I_2", "I_3", "dI_1", "dI_2", "dI_3", "lobe_ratio", "lobe_ratio_23", "K_1", "K_2",
         "K_3", "dK_1", "dK_2", "dK_3", "k_ratio", "k_ratio_23", "gamma_k", "gamma_k_23", "pass", "growth", "cos", "degree",
-        "round_trip", "shape_diff", "growth_diff"]
+        "round_trip", "shape_diff", "growth_diff", "growth_im", "residual"]
 DIST = ((0, "dist_0"), (1, "dist_1"), (4, "dist_4"), (8, "dist_8"), (12, "dist_12"), (16, "dist_16"))
 
 
@@ -1171,6 +1171,15 @@ def table():
             r.update(shape_diff=f"{rms(np, a - b):.3e}", growth_diff=f"{ib['growth'] / ia['growth'] - 1:+.3e}")
             rows.append(r)
 
+    for cells in (2048, 4096, 8192):
+        if not os.path.exists(os.path.join(folder, f"runbas_q0_{cells}.npz")):
+            continue
+        for N, (pairs, rank) in galerkin(np, folder, cells).items():
+            for n, (g, res) in enumerate(pairs[:4]):
+                r = row(f"galerkin{n + 1}-{N}_{cells}", dict(cells=cells))
+                r.update(degree=N, growth=f"{g.real:.6f}", growth_im=f"{g.imag:.6f}", residual=f"{res:.2e}")
+                rows.append(r)
+
     with open(out, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, COLS, lineterminator="\n")
         w.writeheader()
@@ -1306,6 +1315,38 @@ def power_bars(rows, bad):
             bad("no pass to compare")
         elif not abs(h[at - 1] / mode - 1) <= TOL:
             bad(f"without the projection, pass {at} gives {h[at - 1]:.4f}: not yet within 1%")
+
+
+def galerkin(np, folder, cells):
+    """the pass map on the polynomials of degree N in x^2, from one pass of each basis function (basis_<q|r><k>.npz, run
+    as runbas_<q|r><k>_<cells>.npz): per N the eigenvalues of the least-squares matrix, as growth per pass (the mode
+    gives -e^(lambda Delta/2)), and each one's residual |T v - e v| / |e v| over x <= 1"""
+    C = load_run(np, os.path.join(folder, f"ctrlpw_{cells}.npz"))
+    x = np.arange(N_X + 1) / N_X1
+    V, W = {}, {}
+    for fam in "qr":
+        for k in range(99):
+            path = os.path.join(folder, f"runbas_{fam}{k}_{cells}.npz")
+            if not os.path.exists(path):
+                break
+            run = load_run(np, path)
+            v = series(np, np.load(os.path.join(folder, f"basis_{fam}{k}.npz")), x)
+            d = fields(np, (run["samples"][8] - C["samples"][8])[:2]) / run["meta"]["eps"]
+            d = np.where(np.isfinite(d), d, 0.0)
+            V[fam, k] = projected(np, v, C["exact"][0])[:, :N_X1 + 1].ravel()
+            W[fam, k] = -projected(np, d, C["exact"][8])[:, :N_X1 + 1].ravel()
+    top = min(max((k for f, k in V if f == fam), default=-1) for fam in "qr")
+    out = {}
+    for N in range(6, top + 1, 2):
+        keys = [(fam, k) for fam in "qr" for k in range(N + 1)]
+        U, sv, Vt = np.linalg.svd(np.array([V[k] for k in keys]).T, full_matrices=False)
+        keep = sv > 1e-9 * sv[0]
+        TU = np.array([W[k] for k in keys]).T @ Vt[keep].T / sv[keep]
+        e, Y = np.linalg.eig(U[:, keep].T @ TU)
+        order = np.argsort(-np.abs(e))
+        res = [float(np.linalg.norm(TU @ Y[:, i] - e[i] * (U[:, keep] @ Y[:, i])) / abs(e[i])) for i in order]
+        out[N] = [(complex(-e[i]), q) for i, q in zip(order, res)], int(keep.sum())
+    return out
 
 
 def pure_bars(rows, bad):
