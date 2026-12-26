@@ -141,10 +141,12 @@ def climb(bins, run, sol, D, known, rule, J0):
 
 def walk_delta(sol, dirs):
     """the walk's Delta at any D by the cubic in x through its four nearest states, and the limit for a row off it"""
-    known = {}
+    best = {}
     for d in dirs.split(","):
-        for p in glob.glob(f"{d}/s{sol}_D*_M25_J210_a*.txt"):
-            known[W.x_of(re.search(r"_D([0-9.]+|inf)_M", p)[1])] = 2 * np.pi / W.load(p)["w"]
+        for p in glob.glob(f"{d}/s{sol}_D*_M25_J*_a*.txt"):
+            D, J = re.search(r"_D([0-9.]+|inf)_M25_J(\d+)_", p).groups(); x = W.x_of(D)
+            if x not in best or int(J) > best[x][0]: best[x] = (int(J), p)          # a walk takes more powers at low D
+    known = {x: 2 * np.pi / W.load(p)["w"] for x, (_, p) in best.items()}
     if len(known) < 4: sys.exit(f"fewer than four walk states of solution {sol} in {dirs}")
 
     def at(D):
