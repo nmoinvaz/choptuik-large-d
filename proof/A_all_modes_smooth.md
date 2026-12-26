@@ -1,12 +1,12 @@
 # A_all_modes_smooth: is a smooth growing mode analytic? (#361, P13)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Not reviewed. Rederives t5's five-step argument (a
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Not reviewed. Works through a five-step argument (a
 monodromy on a smooth space F and on an analytic space E, then Theorem 2 of [A_all_modes_disc.md](A_all_modes_disc.md)).
 Status words as in [AGENTS.md](../AGENTS.md). Code `solver/inner_conv/mode_smooth_check.py`, tables
 `data/mode_smooth.csv`, `data/mode_smooth_disc.csv`. Notation of [A_all_modes_box.md](A_all_modes_box.md): e = 1/n, n =
 D − 2, u = e x², τ = −ln(−t).
 
-**Verdict.** The gap is not closed. The analytic half of the argument is *proved*, and stronger than t5 had it. The
+**Verdict.** The gap is not closed. The analytic half of the argument is *proved*, and stronger than first planned. The
 smooth half fails in two places as written and needs a hypothesis that is not proved here.
 - **Fails 1 (step 1, the domain).** On [0, X] the rays x − c below the cone reach the center. They do not leave through
   X. Repair: one transport equation on [−X, X] (section 1), where every ray leaves through ±X.
@@ -38,7 +38,7 @@ perturbed c and E. These are bounded integral operators: hE = (1 − HR₁)⁻¹
 A_all_modes_box.md 1, and hc = c·½∫₀^u hE. The derivative terms of the perturbed c and E carry no derivative of h.
 Nothing else enters.
 
-In t5's text the family whose backward flow contracts toward the cone is called outgoing. It is x − c, the ingoing rays
+The family whose backward flow contracts toward the cone is x − c, the ingoing rays
 of Lemma C of A_all_spacetime_review.md. On [−X, X] the two families are one.
 
 **Where the segment ends.** A ray leaves through X always (v = X + c > 0) and through −X when c(eX², θ) < X. The
@@ -57,7 +57,7 @@ are the modes of a strip of height 2ω once each, and Re λ > −0.1 is |μ| > e
 
 ## 2. The analytic side (steps 3 to 5)
 Let r ∈ (e m², ρ], R = √(r/e), E = the functions on |x| ≤ R continuous and analytic inside, with the sup norm
-(polynomials are dense; the ℓ¹ norm of t5's step 3 is not needed). For r = 4em² (D = 2002) R = 2.17 > X.
+(polynomials are dense; the ℓ¹ norm of the count is not needed). For r = 4em² (D = 2002) R = 2.17 > X.
 
 **Theorem A** (*proved*, from the certified numbers of A_all_modes_disc.md 4.3, which hold for D ≥ 200). For D ≥ 2002
 and r as above, the solution operator U(τ, τ₀) of section 1 is bounded on E, and **M is compact on E.**
@@ -73,7 +73,7 @@ the weight of the diagonal terms: a Volterra equation in C([τ₀, τ₁]; E), s
 Cauchy's estimates and Montel give compactness. From U(T) = U₀(T) + ∫₀^T U(T, s)𝓛U₀(s) ds, with U₀(s) compact for s > 0
 and the integrand norm-continuous and bounded, M = SU(T) is a norm limit of compact operators. ∎
 
-So r_ess(M|E) = 0, and the spectrum of M outside 0 is eigenvalues of finite multiplicity. *What t5 asked to check:*
+So r_ess(M|E) = 0, and the spectrum of M outside 0 is eigenvalues of finite multiplicity. *The link to Theorem 2:*
 Theorem 2 is about K(λ, e), not M, but its condition e‖c‖_r² < r is the invariance of (1), and q < 1 is (2). `disc`
 checks on the states (D = 200 to 10⁴, R = 2.05 to 4.1): e sup|c|²/r ≤ 0.30, min Re(x̄(x + c))/R² ≥ 0.45, and the circle
 |x| = R goes to |x| ≤ 0.73 R over half a period. With r below e m² the check exits 1.

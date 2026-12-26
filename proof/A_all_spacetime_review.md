@@ -238,10 +238,10 @@ strength this needs.
 - *What the count would not cover.* (i) Modes that are smooth but not analytic at the cone. The literature's count asks
   for regularity at the center and at the cone, and the full solver asks for a convergent series there. Finite
   smoothness is not enough: the singular branch at the cone has the exponent (n/2 − λ)/λ_g − 1
-  ([MODE_COUNT.md](../notes/MODE_COUNT.md) 1), so at large n it has many derivatives for every λ. That C^∞ modes are
-  analytic is plausible by the method of Galkowski and Zworski (Proc. London Math. Soc. 123, 498 (2021)) and Petersen
-  and Vasy (Commun. Math. Phys. 402, 2547 (2023)); I read abstracts only. (ii) Non-spherical modes. (iii) Nonlinear
-  evolution near the threshold.
+  ([MODE_COUNT.md](../notes/MODE_COUNT.md) 1), so at large n it has many derivatives for every λ: about D/2 for a
+  growing one ([A_all_modes_smooth.md](A_all_modes_smooth.md) 3). That C^∞ modes are analytic is plausible by the method
+  of Galkowski and Zworski (Proc. London Math. Soc. 123, 498 (2021)) and Petersen and Vasy (Commun. Math. Phys. 402,
+  2547 (2023)); I read abstracts only. (ii) Non-spherical modes. (iii) Nonlinear evolution near the threshold.
 
 ### (b) Beyond |u| = ρ
 
@@ -295,7 +295,7 @@ exists: every real D ≥ 299.6 by `nk_box.py` (A_all.md 7) and every real D ≥ 
 | 3 | (a) the count at D = ∞ | with Theorem M: one growing mode and γ → 1/2 for every large D | 1.3 to 5 hours of computing, 15 with splitting, plus new code |
 | 4 | (d) an explicit N₀ | "every large D" becomes "every D ≥ N₀ + 2" | `nk_box.py`; no box has closed yet by A_all.md 7 at 34fc5c69d |
 | 5 | (a) the count in boxes of 1/n | an explicit bound for one growing mode | the same count once per box |
-| 6 | (a)(i) smooth modes are analytic: *proved* for modes analytic at the center, which have the full radius ([A_all_modes_disc.md](A_all_modes_disc.md): Theorem 1 at D = ∞, Theorem 2 from D 200 up for a series that reaches past the cone). Open: smooth but not analytic modes at D = ∞, and at finite D a series that stops before the cone | closes the definition of a mode | on paper, with the two cited papers to read first |
+| 6 | (a)(i) smooth modes are analytic: *proved* for modes analytic at the center, which have the full radius ([A_all_modes_disc.md](A_all_modes_disc.md): Theorem 1 at D = ∞, Theorem 2 from D 200 up for a series that reaches past the cone). Open: smooth but not analytic modes at D = ∞, and at finite D a series that stops before the cone, reduced to the boundedness of the evolution over one period on a radial Sobolev space ([A_all_modes_smooth.md](A_all_modes_smooth.md), hypothesis (HF)) | closes the definition of a mode | on paper, with the two cited papers to read first |
 | 7 | (b) the exterior | the naked singularity | a new solver, then a new certificate |
 | 8 | non-spherical modes, nonlinear stability | "critical" for collapse in general | open problems; no estimate |
 

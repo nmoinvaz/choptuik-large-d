@@ -155,9 +155,10 @@ largest 5.703, 3.084, 1.816 against bounds 6.107, 3.351, 2.076 at D = 200; 23.29
 **4.4 Theorem M** (A_all_spacetime_review.md 5). Gained: the modes counted in 𝒜_ρ (D = ∞: A_all_modes.md and, for
 solution 2, A_all_modes_cut.md 15; D ≥ 2002: A_all_modes_box.md) are all the modes whose series at u = 0 has radius ≥ e
 m² (1.2×10⁻³ at D ≥ 2002, 0.0117 at D ≥ 200). Not gained: (a) a mode analytic at u = 0 and along the real axis through
-the cone, with a complex singularity nearer to 0 than r_∞ (item 6 of A_all_spacetime_review.md 7, narrowed to this); (b)
-modes smooth but not analytic at D = ∞ (section 3), neither counted nor excluded; (c) non-spherical modes; (d) a value
-of N₁.
+the cone, with a complex singularity nearer to 0 than r_∞ (item 6 of A_all_spacetime_review.md 7, narrowed to this;
+[A_all_modes_smooth.md](A_all_modes_smooth.md) proves the analytic half of an argument against such modes, and the
+smooth half rests on its hypothesis (HF)); (b) modes smooth but not analytic at D = ∞ (section 3), neither counted nor
+excluded; (c) non-spherical modes; (d) a value of N₁.
 
 ## 5. Commands and controls
 From `solver/inner_conv`. `ST` holds `st_17_46_D.npz` from `conv.py zero first 46 0.05 3,7,13,17 --out=inf17.npz` and

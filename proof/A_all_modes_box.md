@@ -7,6 +7,10 @@ perturbations): three modes have Re λ > −0.1, of which λ = 0 and λ = 1 are 
 third is real and larger than 1.5. Both lines are complete: Re λ = −0.1 by 43 pieces (largest column 0.9661) and
 Re λ = 1.5 by 17 pieces (0.7552), in `solver/inner_conv/data/mode_box_left.csv` and `mode_box_right.csv`.
 
+A mode counts here if its series at the center has a radius above e m². Modes that are only C^k from the center to a
+little past the cone, k ≥ 1004 at D = 2002, are covered on one hypothesis, (HF) of
+[A_all_modes_smooth.md](A_all_modes_smooth.md) (*conditional*).
+
 **Reviewed once** ([A_all_modes_box_review.md](A_all_modes_box_review.md), sections 1 to 4 and `mode_box.py`): no fault
 found in the argument, the operator, the fields' error terms or the bounds that changes a count. The pieces of the line
 Re λ = −0.1 above Im λ = 3.215 were made after that review, by the same program, and pass the review's own checks
