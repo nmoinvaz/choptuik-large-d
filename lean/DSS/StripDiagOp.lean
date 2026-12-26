@@ -19,6 +19,7 @@ exactly on the diagonal part, and `0` on `Im ω ≥ R` and on `Re ω ≥ −R`.
 -/
 
 set_option autoImplicit false
+set_option linter.unnecessarySeqFocus false
 
 namespace DSS.Strip
 

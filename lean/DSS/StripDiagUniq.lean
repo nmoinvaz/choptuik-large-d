@@ -14,6 +14,7 @@ on `OmD R m l`, bounded by `1/2` and solves `e' = e' + b(a, e')` in the open cor
 -/
 
 set_option autoImplicit false
+set_option linter.unnecessarySeqFocus false
 
 namespace DSS.Strip
 

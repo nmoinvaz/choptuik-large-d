@@ -12,6 +12,7 @@ where `f_c` is only known to be holomorphic inside the strip.
 -/
 
 set_option autoImplicit false
+set_option linter.unnecessarySeqFocus false
 
 namespace DSS.Strip
 
