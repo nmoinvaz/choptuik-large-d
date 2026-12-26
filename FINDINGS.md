@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 665 result · 93 negative · 118 correction · 8 retraction · 60 superseded
+60 discovery · 668 result · 93 negative · 118 correction · 8 retraction · 60 superseded
 
 ## Discovery
 
@@ -73,6 +73,9 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1090"></a>F1090 | 2026-12-26 | The third echoing solution is solved down to D 8.8 (period 4.378342), the fourth to D 12 (3.881117) and the sixth to D 22 (2.879647), by the series around the center. The last steps in harmonics and powers move the periods by 2e-8, 9e-7 and 2e-9. All three still rise toward D = 3. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) [#1328](https://github.com/nmoinvaz/choptuik-large-d/issues/1328) |
+| <a id="f1089"></a>F1089 | 2026-12-26 | All 36 pairs among echoing solutions 1 to 9 but one cross in period between D 44.42 and 81.92; solution 7 crosses the first below D 56, where its curve ends. Below the crossings a later solution has the longer period. At D 74 the seventh has the shortest. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1088"></a>F1088 | 2026-12-26 | The echo periods of solutions 7, 8 and 9 at every D from 56 to infinity are one polynomial each in 1/(D - 2), through 12 solves with every harmonic free. Nine solves not used are met to 9.2e-10. With 2 to 6 that makes eight such curves beside the first solution's table. No solve on a grid confirms 7 to 9. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1087"></a>F1087 | 2026-12-26 | Lean 4: the certificate on a whole range of D is one theorem over a finite list of rational numbers. If they satisfy the listed inequalities, and about 20 named statements hold, then for every real D of the range the system has exactly one solution near the stored center; it moves continuously with D, and ranges join. The numbers of three boxes are stored; some named statements are still open. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1086"></a>F1086 | 2026-12-26 | F1084 (a second program for every real D from 200 up) was reviewed with scripts that share no code with it, and it stands. The 52 intervals and their 51 joins were assembled again, the new lemma was proved again, and 16 thousand columns lie below their bounds. Five gaps in the argument move no number. The three new intervals were not run again. | certified | Krawczyk certificates | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1085"></a>F1085 | 2026-12-26 | Lean 4: the coordinate map of the echo-free proof is one to one and onto the slit strip, with explicit one-sided limits on the two sides of the slit, and Lemma 1's bounds on the coefficients hold on the whole strip. The chain of step 2 is proved along horizontal rays; that the integral does not depend on the path is not proved yet. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
