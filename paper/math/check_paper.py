@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. Every number of three or more digits must be covered by a check or stand in FREE with its reason.
-Exit 1 on a miss. Mutations, each must fail: box, limit, single, modes, second, trunc, odd, boxes, cone, rate, stored, join, smooth (Theorem E from a higher D), energy (a larger slope of c), range (a second place that says 2002), digit (a digit of the text), extra (an uncovered number in the text).
+Exit 1 on a miss. Mutations, each must fail: box, limit, single, modes, second, trunc, odd, boxes, cone, lines (one column of a line), pieces (a line one piece short), nine (one count of the reviews missing), rate, stored, join, smooth (Theorem E from a higher D), energy (a larger slope of c), range (a second place that says 2002), digit (a digit of the text), extra (an uncovered number in the text).
 Not checked here: the certificates themselves (Table IV names their programs) and the bibliography."""
 import csv
 import json
@@ -19,7 +19,7 @@ src = (HERE / "main.tex").read_text(encoding="utf-8"); src = src.replace("\\Dlow
 tex = " ".join(src.split("\\begin{document}")[1].split("\\begin{thebibliography}")[0].split())
 if mut == "digit": tex = tex.replace("0.9589", "0.9598")
 if mut == "extra": tex += " and $0.12345$"
-if mut == "range": tex = tex.replace("$D\\ge1114$", "$D\\ge2002$", 1)
+if mut == "range": tex = tex.replace("$D\\ge772$", "$D\\ge2002$", 1)
 left, bad = tex, 0
 note = lambda f: (ROOT / "proof" / f).read_text(encoding="utf-8"); rows = lambda f: list(csv.DictReader(open(f, newline="")))
 
@@ -41,7 +41,7 @@ def has(label, *texts, ok=True):
     for t in texts: left = left.replace(t, " @ ")
 
 
-say(tex.count("D\\ge2002") == 1, "D >= 2002 is the range of the rate alone: the mode count holds from 1114 up")
+say(tex.count("D\\ge2002") == 1, "D >= 2002 is the range of the rate alone: the mode count holds from 772 up")
 pi2 = Decimal("6.283185307179586476925286766559005768"); D8 = Decimal("1.643893745125357514")
 # Table I and the constants C
 box = [json.load(open(DATA / f"nk_box{i}.json")) for i in (1, 2, 3, 4)]
@@ -97,15 +97,23 @@ m, em, y = max(float(r["m_upper"]) for r in cone), max(float(r["e_m2_upper"]) fo
 has(f"cone: c <= {m}, e c^2 <= {em}, |Y01| >= {y}", "x_h\\le1.5376", "m\\le1.5376", "em^2\\le0.01167", "|Y_{0,1}|\\ge2.719", "in 128 intervals that cover all $e$", ok=m <= 1.5376 and em <= 0.01167 and y >= 2.719 and sum(int(r["intervals"]) for r in cone if r["end"] == "all") == 128 and all(r["ok"] == "1" for r in cone))
 # the modes
 mc = [r for r in rows(DATA / "mode_cert.csv") if re.fullmatch(r"right|top\d|left\d", r["contour"])]; big = lambda v: max(float(r[k]) for r in v for k in ("near", "high", "wide"))
-L, R = rows(DATA / "mode_box_left.csv"), rows(DATA / "mode_box_right.csv"); ph = sum(float(r["phase_over_pi"]) for r in mc); er = sum(float(r["error_over_pi"]) for r in mc); er += 1 if mut == "modes" else 0
+ph = sum(float(r["phase_over_pi"]) for r in mc); er = sum(float(r["error_over_pi"]) for r in mc); er += 1 if mut == "modes" else 0
 has(f"count at infinity: {len(mc)} pieces, {big(mc)}, winding {ph:.6f} +- {er:.1e}", "42 pieces", "norm is $0.8615$", "$3.000000$ with an error bound of $2.3\\times10^{-3}$", ok=len(mc) == 42 and big(mc) <= 0.8615 and abs(ph - 3) < 5e-7 and er <= 2.35e-3)
-L2, R2 = rows(DATA / "mode_box2_left.csv"), rows(DATA / "mode_box2_right.csv"); worst = [max(big(L), big(L2)), max(big(R), big(R2))]
-has(f"lines: {[len(v) for v in (L, L2, R, R2)]} pieces, {worst}", "43 pieces", "and 53 for all $e$ in $[1/2000,9/10^4]$", "at most $0.9661$", "17 pieces in each of the two ranges", "at most $0.9491$", ok=[len(v) for v in (L, L2, R, R2)] == [43, 53, 17, 17] and worst[0] <= 0.9661 and worst[1] <= 0.9491 and 2 + Fr(10000, 9) < 1114)
-en = " ".join(note("A_all_modes_energy.md").split()); en = en.replace("every real D ≥ 10018/9 and every integer k", "every real D ≥ 2002 and every integer k") if mut == "smooth" else en
+lines = {s: [rows(DATA / f"mode_box{b}_{s}.csv") for b in ("", "2", "3", "4")] for s in ("left", "right")}; bx = " ".join(note("A_all_modes_box.md").split())
+if mut == "lines": lines["right"][2][0]["wide"] = "0.9701"
+if mut == "pieces": lines["left"][3].pop()
+size = {s: [len(v) for v in b] for s, b in lines.items()}; worst = {s: max(map(big, b)) for s, b in lines.items()}
+has(f"lines: {size} pieces, {worst}", "continuous in $e$ on $[0,13/10^4]$", "on four ranges of $e$ that meet at $5/10^4$, $9/10^4$ and $11/10^4$", "covered by 43, 53, 57 and 61 pieces", "at most $0.9668$", "17, 17, 18 and 19 pieces", "at most $0.9680$", ok=size == {"left": [43, 53, 57, 61], "right": [17, 17, 18, 19]} and worst["left"] <= 0.9668 and worst["right"] <= 0.9680
+    and len({b[0]["fields"] for s in lines.values() for b in s}) == 4 and all(a[0]["fields"] == b[0]["fields"] for a, b in zip(*lines.values())) and "on the two boxes [9/10000, 11/10000] and [11/10000, 13/10000]" in bx and 2 + Fr(10000, 13) < 772)
+en = " ".join(note("A_all_modes_energy.md").split()); en = en.replace("every real D ≥ 10026/13 and every integer k", "every real D ≥ 2002 and every integer k") if mut == "smooth" else en
 er = rows(DATA / "mode_energy.csv"); one = min(float(r["one_minus_mx_low"]) for r in er) - (0.01 if mut == "energy" else 0)
-has(f"smooth modes from D 1114 (A_all_modes_energy.md, Theorem E), 1 - max|c_x| >= {one:.6f}", "exactly one growing spherical mode that is smooth across the past light cone", "For $D\\ge1114$ smoothness is enough", "$C^\\infty$ in $(u,\\theta)$ for $0\\le r\\le1.6\\,|t|$", "\\ge0.8925$",
-    "For $D\\ge1114$ it covers every spherical mode that is smooth across the past light cone, and at $D=\\infty$ every one that is analytic at the center", ok="For every real D ≥ 10018/9 and every integer k ≥ k1(D), M_F is bounded" in en and "So (HF) holds for C^∞ modes" in en and "Not covered: D = ∞" in en
-    and "X = 1.6," in en and m < 1.6 and one >= 0.8925 and min(Fr(r["D"]) for r in er) < 1114 and Fr(10018, 9) < 1114)
+has(f"smooth modes from D 772 (A_all_modes_energy.md, Theorem E), 1 - max|c_x| >= {one:.6f}", "exactly one growing spherical mode that is smooth across the past light cone", "For $D\\ge772$ smoothness is enough", "$C^\\infty$ in $(u,\\theta)$ for $0\\le r\\le1.6\\,|t|$", "\\ge0.8353$",
+    "For $D\\ge772$ it covers every spherical mode that is smooth across the past light cone, and at $D=\\infty$ every one that is analytic at the center", ok="For every real D ≥ 10026/13 and every integer k ≥ k1(D), M_F is bounded" in en and "So (HF) holds for C^∞ modes" in en and "Not covered: D = ∞" in en
+    and "X = 1.6," in en and m < 1.6 and one >= 0.8353 and min(Fr(r["D"]) for r in er) < 772 and Fr(10026, 13) < 772)
+r1, r2, r3 = (" ".join(note(f"A_all_modes_{f}_review.md").split()) for f in ("box", "box2", "box3")); at = {Fr(0): "| 0 | 3 | 1 |" in r1, Fr(1, 4000): "| 1/4000 | 3 | 1 |" in r1, Fr(1, 2000): "| 1/2000 | 3 | 1 |" in r1}
+at |= dict.fromkeys((Fr(1, 2000), Fr(1, 1500), Fr(9, 10000)), "**3 at a = −0.1 and 1 at a = 1.5** at e = 1/2000, 1/1500 and 9/10000" in r2) | dict.fromkeys((Fr(k, 10000) for k in range(9, 14)), "e = 9, 10, 11 (b1), 11, 12, 13 (b2) ×10⁻⁴ | 0 ×12 | 3.000000 and 1.000000" in r3)
+if mut == "nine": at[Fr(1, 1500)] = False
+has(f"the count in double precision at {len(at)} values of e to {max(at)}", "finds the same numbers at nine values of $e$ from $0$ to $13/10^4$", ok=len(at) == 9 and all(at.values()) and (min(at), max(at)) == (0, Fr(13, 10000)))
 # the harmonics
 cut = {int(r["M"]): r for r in rows(DATA / "trunc_cut.csv") if r["closes"] == "True"}; sec = {int(r["M"]): r for r in rows(DATA / "nk_cut_second.csv")}
 for M in range(1, 16, 2):
@@ -122,7 +130,7 @@ has("second programs", "\\pm8.93\\times10^{-15}", "\\pm4.7\\times10^{-20}", ok="
 b2 = rows(DATA / "nk_box_second.csv"); b3 = rows(DATA / "nk_box_second_wide.csv"); has("second program to D 200", "\\file{nk_box.py} & \\file{nk_box_second.py} &", ok=max(Fr(r["e_hi"]) for r in b2) == min(Fr(r["e_lo"]) for r in b3) and max(Fr(r["e_hi"]) for r in b3) == Fr(1, 198))
 has("single certificates below 200", "$D=175$ and at $150$", ok=all(t in a for t in ("| 175 | 76, 31", "| 150 | 84, 31")))
 has("Ecker et al.: the fit, D up to 200 (notes/REF_CHECK.md)", "$\\Delta\\approx1.6439+10.37/D$", ok="Δ ≈ 1.6439 + 10.37/D − O(1/D²)" in (ROOT / "notes/REF_CHECK.md").read_text(encoding="utf-8"))
-FREE = {"200": "the range of the theorem", "1114": "the range of the mode count, 2 + 10000/9 = 1113.1 rounded up", "2000": "1/2000 = 1/(2002 - 2)", "198": "1/198 = 1/(200 - 2)"}
+FREE = {"200": "the range of the theorem", "772": "the range of the mode count, 2 + 10000/13 = 771.2 rounded up", "2000": "1/2000 = 1/(2002 - 2)", "198": "1/198 = 1/(200 - 2)"}
 rest = [x for x in re.findall(r"(?<![\w.{])\d[\d.]*\d|\d", re.sub(r"\\(label|ref|eqref|cite|file)(\[[^]]*\])?\{[^}]*\}", " ", left)) if len(x.replace(".", "").lstrip("0")) >= 3 and x not in FREE]
 say(not rest, f"numbers of three or more digits without a check: {rest}")
 print("PASS" if not bad else "FAIL"); sys.exit(bad > 0)

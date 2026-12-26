@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. Every number of three or more digits must be covered by a check or stand in FREE with its reason.
 The tables come from values.tex, which make_values.py --check compares with the data. Exit 1 on a miss.
-Mutations, each must fail: limit, direct, forms, pivots, weak, far, offsets, minq, published, modes, join, atinf, finite, counts, counts2, counts6, counts10, list6, rates5, again, more, formula, low, second, lean, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
+Mutations, each must fail: limit, direct, forms, pivots, weak, far, offsets, minq, published, modes, join, atinf, finite, counts, counts2, counts6, counts10, list6, rates5, again, more, formula, low, second, lean, proved, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
 import csv
 import json
 import math
@@ -208,8 +208,10 @@ up45 = [v for d, v in mq.items() if d >= 4.5]; has(f"least q: {len(up45)} dimens
 ffs, ldi = note("FACTORED_FORM_S.md"), note("LARGE_D_INNER.md"); has("orders at the light cone", "$422$ at $D=250$, $1517$ at $D=1000$ and about $n+600$", ok=all(t in ffs for t in ("ks ≈ n + 600", "| D 250 | 0 | 422 |", "| 1000 | 48 | 1517 |")))
 has("rounding in powers of 1 - x^2 (LARGE_D_INNER.md 2 and 4)", "less than $10^2$ at $D=100$, but by more than $10^{14}$ at $D=245$", ok="| affine, amplification of noise on U, V | 7.2e1 | 2.5e4 | 7.2e9 | 8.4e14 |" in ldi and "| 2.3e+01 | 108 |" in ldi and "| 2.9e+15 | 146 |" in ldi)
 has("start of the second solution", "$D=1291$", ok="was started at D 1291" in note("ECHO_LADDER.md"))
+theorem = " ".join((ROOT / "paper/math/main.tex").read_text(encoding="utf-8").split()); theorem = theorem.replace("For every real $D\\ge772$", "For every real $D\\ge1114$") if mut == "proved" else theorem
+has("the ranges proved in the math paper", "exists for every $D\\ge200$ and at $D=\\infty$, and that it has one growing mode for $D\\ge772$", "proves it for $D\\ge772$", "for $D\\ge200$ contain all", ok="\\newcommand{\\Dlow}{200}" in theorem and "For every real $D\\ge772$ and for $D=\\infty$ the solution of Theorem~\\ref{th:branch} has exactly three modes" in theorem)
 # numbers that are taken from the cited papers or define a range
-FREE = ["$\\Delta=3.445452402(3)$", "$\\gamma\\simeq0.374$", "$3.02\\le D\\le14$", "$3.05\\le D\\le5.5$", "$\\Dinf\\approx1.6439$", "up to $D=200$", "(D-3)^{0.15}$", "$0.15$ as a lower", "$D=3.05$", "$D\\ge200$", "$D\\ge1114$", "32 are enough at $D=70$", "192 to 256 points", "at $D=100$"]
+FREE = ["$\\Delta=3.445452402(3)$", "$\\gamma\\simeq0.374$", "$3.02\\le D\\le14$", "$3.05\\le D\\le5.5$", "$\\Dinf\\approx1.6439$", "up to $D=200$", "(D-3)^{0.15}$", "$0.15$ as a lower", "$D=3.05$", "32 are enough at $D=70$", "192 to 256 points", "at $D=100$"]
 for t in FREE: left = left.replace(t, " @ ")
 rest = [x for x in re.findall(r"(?<![\w.])\d[\d.]*\d", re.sub(r"\\(cite|ref|eqref|label|includegraphics)(\[[^\]]*\])?\{[^}]*\}", " ", left)) if len(re.sub(r"\D", "", x)) >= 3]
 say(not rest, f"no uncovered number of three or more digits: {rest}")
