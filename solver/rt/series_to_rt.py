@@ -5,11 +5,13 @@
 
 Three maps, each with its own checks: solver/inner_conv/series_to_grid.py (the light cone's clock; --grid points in time), form S to form A (a from its
 constraint, the formula of hp/form_s.py's s_to_a, which needs the compiled kernel to import) and rt_shoot_map.py (RT's null coordinates).  The files of the
-first two stay beside OUT as OUT.grid.npz and OUT.A.npz.  One thread, one to two minutes.  On x86 the last map runs in 64-bit long doubles, on arm64 in
+first two stay beside OUT as OUT.grid.npz and OUT.A.npz.  Without --grid the maps run again on 192 and 256 points while the light rays' equations are
+off by more than the last map's bar on the grid.  One thread, one to two minutes a map.  On x86 the last map runs in 64-bit long doubles, on arm64 in
 float64.  "harmonics to N kept" is how many harmonics of the state are above its own noise.
 """
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -19,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 INNER = os.path.join(HERE, "..", "inner_conv")
 sys.path.insert(0, INNER)
 NODES = "0.07,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9"
+RAY = 1e-11                                                             # rt_shoot_map.py's bar for the light rays on the grid
 
 
 def series(path, D, dst):
@@ -62,14 +65,26 @@ def main(state, D, out, kw):
     b = out[:-4] if out.endswith(".rts") else out
     print(f"{state}: D {D} Delta {series(state, D, b + '.series.npz'):.13f}", flush=True)
     layout(D, b + ".like.npz")
-    for cmd in ([os.path.join(INNER, "series_to_grid.py"), "make", b + ".series.npz", b + ".like.npz", b + ".grid.npz", f"--M={kw.get('grid', 128)}"], None,
+    for grid in [kw["grid"]] if "grid" in kw else [128, 192, 256]:
+        code, ray = maps(D, b, out, grid, kw)
+        if code == 0 or ray is None or ray <= RAY: break
+    for s in (".series.npz", ".like.npz"): os.remove(b + s)
+    return code
+
+
+def maps(D, b, out, grid, kw):
+    """the maps on `grid` points in time: the exit code, and the largest residual of the light rays on the grid"""
+    ray = None
+    for cmd in ([os.path.join(INNER, "series_to_grid.py"), "make", b + ".series.npz", b + ".like.npz", b + ".grid.npz", f"--M={grid}"], None,
                 [os.path.join(HERE, "rt_shoot_map.py"), b + ".A.npz", out, f"--M={kw.get('M', 96)}", f"--nodes={kw.get('nodes', NODES)}"]
                 + [f"--{k}={kw[k]}" for k in ("cut", "bits", "mutate") if k in kw]):
         if cmd is None: form_a(b + ".grid.npz", b + ".A.npz"); continue
-        r = subprocess.run([sys.executable, *cmd], env={**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "VECLIB_MAXIMUM_THREADS": "1"})
-        if r.returncode: return r.returncode
-    for s in (".series.npz", ".like.npz"): os.remove(b + s)
-    return 0
+        r = subprocess.run([sys.executable, *cmd], stdout=subprocess.PIPE, text=True, env={**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "VECLIB_MAXIMUM_THREADS": "1"})
+        print(r.stdout, end="", flush=True)
+        found = re.search(r"light-ray equations (\S+) on the grid", r.stdout)
+        ray = float(found[1]) if found else ray
+        if r.returncode: return r.returncode, ray
+    return 0, ray
 
 
 if __name__ == "__main__":
