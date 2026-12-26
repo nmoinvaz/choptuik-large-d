@@ -60,8 +60,8 @@ between sizes; the spread over the phase θ of a pair's zero count is below 0.06
 | 3 | 0.166970 ± 1.149547 i | pair | 2.1670 ± 1.1495 i | 2.50 | 2×10⁻⁴ |
 | 3 | 0, 0 + iω | φ, constant | 2, none | 2, 0 | 6×10⁻⁴ |
 
-- The pairs match the spherical rates of `data/modes_by_solution.csv` minus 2 to 3×10⁻⁹ (solution 2), 5×10⁻⁵ (3). The last digits of a
-  rerun move with the BLAS thread count (up to 7×10⁻⁵ for the third's first pair).
+- The pairs match the spherical rates of `data/modes_by_solution.csv` minus 2 to 3×10⁻⁹ (solution 2), 5×10⁻⁵ (3).
+  The last digits of a rerun move with the BLAS thread count (up to 7×10⁻⁵ for the third's first pair).
 - Zeros per echo are the same on rays at 0, 25, 50 and 75 % of the series' radius, for χ and for Q = Du. On lines of
   fixed s a pair gives 2 or 3 in one echo (always 3 for the pair at Im 2.28). No zero is lost outward.
 - The rate −2 of solutions 2 and 3 and −1 of solution 3 move by more than 10⁻³ between sizes in float64: not listed.
