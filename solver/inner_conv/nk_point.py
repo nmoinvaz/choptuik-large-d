@@ -182,6 +182,14 @@ def grow(n, r, e, de=0.0, y1=0.0, k=1.0, dE=0.0, gH=1.0):
                 Z1=(n["Z1"] + b * r * f(b, E) * z - e * r * f(e, n["E"]) * n["Z"]) * w, R1=(n["R1"] + t(b) * r * (P + 2 * E) - t(e) * r * (n["P"] + 2 * n["E"])) * w)
 
 
+def slope(n, r, e, w0):
+    """d/dt at t = 0 of k(t) G(t), G = grow(n, r, e, y1=t, k=k)["G"] with equality in E's relation and k = 1/(1 - t/w0)"""
+    Y, c, Z, E = (n[v] for v in ("Y", "c", "Z", "E")); t = e / (1 - e); f = 1 + t * r * E; z, zE = Z / w0 + c / r, c * Y / 2          # dZ = z + zE dE
+    q = t * r * ((Y * Y + e * r * Z * Z) / 2 + 2 * E) + f * e * r * Z * zE
+    if not q < 1: return 0.0
+    dE = f * (Y + e * r * Z * z) / (1 - q); return (n["G"] / w0 + c * r * dE / 2 * Z + c * (z + zE * dE)) * (1 - 1e-12)
+
+
 class Exact:
     """norms of the exact fields at (Y, w), with weights exp(sigma |mu|) x^j: f(u, theta) -> f(x u, theta - i sigma) keeps the equations and only multiplies the coefficients, by exp(sigma mu) x^j.
     So nk_point.State at the moved Y encloses the moved fields, its remainder e in the moved norm; for a real f the weighted norm is |f_0| + 2 sum over mu > 0, at most twice the moved one"""
@@ -366,12 +374,14 @@ class Point:
     reach = (0.0, 1.0, 1.0)
 
     def curvature(s, r, XA, n, w0, e0):
-        """C with |X'F''(x)(h, k)| <= C |h||k| on the ball of radius r, by Cauchy's estimate in s and t of x + s h + t k, each on a circle of radius (r2 - r)/2; K(x + h) = A(G) there"""
+        """C with |X'F''(x)(h, k)| <= C |h||k| on the ball of radius r, K = A(G). S(t) = k(t) G(t) of grow majorizes K(x + h), |h| <= t, by a power series with positive coefficients: S''(r) <= 2 (S(t) - S(0) - t S'(0))/(t - r)^2.
+        With --cut: Cauchy's estimate in s and t of x + s h + t k, each on a circle of radius (r2 - r)/2"""
         def sup(r2):
             k = 1 / (1 - r2 / w0) if r2 < 0.99 * w0 else np.inf
             if CUT: g2 = np.exp(s.rf * (n["E"] + n["Y"] * r2 + r2 * r2 / 2) / 2); return XA * k * k * g2 * g2 * (n["Y"] + r2) / s.rf if k < np.inf else np.inf       # the majorants of the projected exponential, trunc_bound.py's Lemma C
             g = grow(n, s.rf, e0, y1=r2, k=k) if k < np.inf else None; return XA * k * g["G"] if g else np.inf
-        return min((4 * sup(x) / (x - r) ** 2 / (100 if mutate == "C_low" else 1) if x > 2 * r else np.inf, x) for x in np.geomspace(0.02, 2.5, 50))
+        s0, s1 = (0.0, 0.0) if CUT else (XA * n["G"] * (1 - 1e-12), XA * slope(n, s.rf, e0, w0) * (2 if mutate == "slope" else 1)); f = (4 if CUT else 2) / (100 if mutate == "C_low" else 1)
+        return min((f * (sup(x) - s0 - x * s1) / (x - r) ** 2 if x > 2 * r else np.inf, x) for x in np.geomspace(0.02, 2.5, 50))
 
 
 def main():

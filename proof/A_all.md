@@ -130,10 +130,10 @@ tails above, without any gain. What lands in the block moves by more than M₂+1
 A(cB(cY)) around x₀ in (δY, δω) is majorized by |X′A|·(1/ρ)·h(|δω|)·g(‖δY‖), because ‖c(Ȳ+δ)‖ ≤ ‖c‖e^{ρ(2‖Ȳ‖t+t²)/4} and
 |iμA|, |iμ/(2j+2+iμω̄)| ≤ 1/ω̄. Its coefficients are positive, so its second derivatives at (r, r) bound those on the ball
 in any two directions h, k, and the majorant gives C_note, the largest of g″h, g′h′ and gh″ times |X′A|/ρ, for C. The
-programs do not use this value. They use Cauchy's estimate of the second derivative (`Point.curvature` in `nk_point.py`,
-the "Second derivative" paragraph of section 6), which is larger: at the second solution C_note is 1.001×10¹² and the
-run's C is 1.20×10¹³, 12.0 times larger ([A_all_second_review.md](A_all_second_review.md) section 6, `check_C_361.py`).
-The inequality of Lemma 2 holds for the larger value, so it is the one that certifies.
+programs do not use this value. They use the bound of the "Second derivative" paragraph of section 6 (`Point.curvature`
+in `nk_point.py`), which is larger. The stored runs have Cauchy's estimate there: at the second solution C_note is
+1.001×10¹² and the run's C is 1.20×10¹³, 12.0 times larger ([A_all_second_review.md](A_all_second_review.md) section 6,
+`check_C_361.py`). The inequality of Lemma 2 holds for the larger value, so it is the one that certifies.
 
 ## 4. What is computed, and how
 
@@ -268,8 +268,22 @@ The rest is e^{−σs}Op_σ with weight 1, and e^{−σ(M₂+2−M)}Op_σ with w
 
 **Second derivative.** Let |h| ≤ r₂ be complex. Then |2j+2+iμω| falls by at most the factor 1 − r₂/ω̄. The function
 `grow` bounds the change of E by a scalar inequality with positive coefficients (written out in section 7), and from it
-the norms of all fields, so K(x₀+h) is bounded by S(r₂). For |x − x₀| ≤ r Cauchy's estimate in s and t of K(x + sh +
-tk), on two circles of radius (r₂−r)/2, gives |X′F″(x)(h, k)| ≤ 4S/(r₂−r)²·|h||k|.
+the norms of all fields, so X′K(x₀+h) is bounded by S(r₂).
+
+With equality in that relation S is a power series, S(t) = Σ sₖtᵏ with sₖ ≥ 0. Every field is a sum of products of its
+arguments, so the part of X′K(x₀+h) of degree k is a sum of k-linear maps, and their norms add up to at most sₖ. For |x
+− x₀| ≤ r this gives |X′F″(x)(h, k)| ≤ S″(r)·|h||k|. For k ≥ 2 the binomial term of tᵏ = (r + (t−r))ᵏ gives
+k(k−1)rᵏ⁻²(t−r)² ≤ 2tᵏ, so
+
+```math
+S''(r) \le \frac{2\,(S(t) - S(0) - t\,S'(0))}{(t-r)^2}\qquad\text{for every } t \gt r.
+```
+
+The program takes S(t) from `grow` (an upper bound), S(0) = |X′A|‖G‖ and S′(0) in closed form (`slope`), and the least
+value over 50 values of t. `nk_curvature_check.py` compares it with second differences of K formed by another program
+(exit 0; `--mutate=slope` and `--mutate=C_low` exit 1). The runs below and the boxes of
+[A_all_box.md](A_all_box.md) were made with Cauchy's estimate in s and t of K(x + sh + tk) on two circles of radius
+(t−r)/2, which gives the larger 4S(t)/(t−r)². It is still what `--cut` uses.
 
 **Fixed point.** The fields are stored by `nk_fixed.py` as integers times 2⁻¹²⁸ with one bound of the norm of all that
 is missing. Every bound here is a sum of moduli, so this loses nothing. `nk_fixed.py` compares each operation with the
