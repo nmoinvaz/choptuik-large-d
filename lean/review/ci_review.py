@@ -10,7 +10,7 @@ From `lean/`, after `lake build`:
 - `review/MustFail*.lean` must not compile, with exactly the number of errors its header states ("with five errors",
   "with 9 errors"), with no error that only says a name is unknown (a file that fails to find its targets would
   otherwise pass for the wrong reason), and without reaching Lean's error cap (past it the count is not the file's).
-- `review/Mutations.lean` and `review/NonVacuous.lean` must compile.
+- `review/Mutations.lean`, `review/NonVacuous.lean` and `review/ConstantsMain.lean` must compile.
 - Coverage: every theorem that `review/Theorems.lean` lists (the library's, as Lean reports them) must be printed by an
   Axioms file and, unless it is a control, broken by a MustFail file, or else be listed in `review/coverage.txt` with
   its reason. A break `wrong_<x>` declared in namespace N breaks N.<x>; a break named otherwise needs a `target` line.
@@ -85,7 +85,7 @@ def check_mustfail(rc, out, want):
     return "fails for an unknown name: %s" % unk[0][:120] if unk else None
 
 
-REQUIRED = ("review/Mutations.lean", "review/NonVacuous.lean")
+REQUIRED = ("review/Mutations.lean", "review/NonVacuous.lean", "review/ConstantsMain.lean")
 THEOREMS, COVERAGE = "review/Theorems.lean", "review/coverage.txt"
 PRINTED = re.compile(r"^'(.+?)' (?:depends on axioms|does not depend on any axioms)", re.M)
 CONTROL = re.compile(r"(?:^|_)control(?:_|$)")

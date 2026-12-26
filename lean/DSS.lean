@@ -234,3 +234,6 @@ import DSS.EchoFreeLiftConv
 import DSS.EchoFreeLiftThm
 
 import DSS.StripDiagStep3
+
+import DSS.MainEchoFreeLemmas
+import DSS.MainEchoFree
