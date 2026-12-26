@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="602" viewBox="0 0 860 602" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="860" height="602" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">How accurate the formula for the echo-free solutions is</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">At infinite dimension. The formula's drift rate against the solved one, for solutions 2 to 100,000. More fitted numbers, more digits.</text>
+<line x1="81.0" y1="98.0" x2="81.0" y2="518.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="81.0" y="533.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="142.9" y1="98.0" x2="142.9" y2="518.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="142.9" y="533.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="189.8" y1="98.0" x2="189.8" y2="518.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="189.8" y="533.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="236.6" y1="98.0" x2="236.6" y2="518.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="236.6" y="533.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="298.5" y1="98.0" x2="298.5" y2="518.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="298.5" y="533.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">50</text>
+<line x1="345.4" y1="98.0" x2="345.4" y2="518.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="345.4" y="533.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">100</text>
+<line x1="392.2" y1="98.0" x2="392.2" y2="518.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="392.2" y="533.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">200</text>
+<line x1="454.2" y1="98.0" x2="454.2" y2="518.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="454.2" y="533.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">500</text>
+<line x1="501.0" y1="98.0" x2="501.0" y2="518.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="501.0" y="533.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1,000</text>
+<line x1="547.9" y1="98.0" x2="547.9" y2="518.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="547.9" y="533.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2,000</text>
+<line x1="609.8" y1="98.0" x2="609.8" y2="518.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="609.8" y="533.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5,000</text>
+<line x1="656.6" y1="98.0" x2="656.6" y2="518.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="656.6" y="533.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10,000</text>
+<line x1="703.5" y1="98.0" x2="703.5" y2="518.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="703.5" y="533.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20,000</text>
+<line x1="765.4" y1="98.0" x2="765.4" y2="518.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="765.4" y="533.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">50,000</text>
+<line x1="812.3" y1="98.0" x2="812.3" y2="518.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="812.3" y="533.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">100,000</text>
+<line x1="70.0" y1="518.0" x2="830.0" y2="518.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="522.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="70.0" y1="434.0" x2="830.0" y2="434.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="438.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="70.0" y1="350.0" x2="830.0" y2="350.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="354.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="70.0" y1="266.0" x2="830.0" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="270.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">30</text>
+<line x1="70.0" y1="182.0" x2="830.0" y2="182.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="186.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">40</text>
+<line x1="70.0" y1="98.0" x2="830.0" y2="98.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="102.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">50</text>
+<line x1="70.0" y1="518.0" x2="830.0" y2="518.0" stroke="#52514e" stroke-width="1"/>
+<line x1="70.0" y1="98.0" x2="70.0" y2="518.0" stroke="#52514e" stroke-width="1"/>
+<text x="450.0" y="552.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">number of the solution (log scale)</text>
+<text x="39.2" y="308.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 39.2 308.0)">digits of the drift rate that are right</text>
+<polyline fill="none" stroke="#2a78d6" stroke-width="1.5" points="81.0,452.0 108.4,442.1 127.8,434.5 142.9,428.5 155.2,423.4 165.7,419.0 174.7,415.1 182.6,411.7 189.8,408.6 196.2,405.8 202.1,403.2 207.5,400.9 212.5,398.7 217.2,396.6 221.5,394.7 225.6,392.8 229.5,391.1 233.1,389.5 236.6,387.9 239.9,386.5 243.1,385.0 246.1,383.7 248.9,382.4 251.7,381.2 254.3,380.0 256.9,378.8 259.4,377.7 261.7,376.6 264.0,375.6 266.2,374.6 268.4,373.6 270.5,372.7 272.5,371.8 274.4,370.9 276.3,370.0 278.2,369.2 280.0,368.4 281.7,367.6 283.5,366.8 289.9,363.9 295.8,361.2 298.5,359.9 301.2,358.7 307.4,355.9 313.1,353.3 319.3,350.5 325.0,347.9 331.1,345.1 336.7,342.5 342.6,339.8 345.4,338.6 348.7,337.1 354.8,334.3 360.5,331.7 366.7,328.9 372.8,326.1 378.4,323.5 384.4,320.8 390.5,317.9 392.2,317.1 396.5,315.2 402.3,312.6 408.1,309.9 414.3,307.1 420.1,304.4 426.1,301.6 432.0,298.9 437.9,296.2 443.8,293.5 449.8,290.8 454.2,288.8 455.8,288.0 461.7,285.3 467.6,282.6 473.5,279.9 479.6,277.1 485.5,274.4 491.4,271.7 497.3,269.0 501.0,267.3 503.3,266.3 509.2,263.5 515.2,260.8 521.1,258.1 527.1,255.3 533.0,252.6 539.0,249.9 544.9,247.2 547.9,245.8 550.8,244.4 556.8,241.7 562.7,239.0 568.7,236.3 574.6,233.5 580.6,230.8 586.5,228.1 592.4,225.4 598.4,222.6 604.3,219.9 609.8,217.4 610.3,217.2 616.2,214.5 622.1,211.7 628.1,209.0 634.0,206.3 640.0,203.6 645.9,200.8 651.8,198.1 656.6,195.9 657.8,195.4 663.7,192.6 669.7,189.9 675.6,187.2 681.5,184.5 687.5,181.7 693.4,179.0 699.4,176.3 703.5,174.4 705.3,173.6 711.3,170.8 717.2,168.1 723.1,165.4 729.1,162.7 735.0,159.9 741.0,157.2 746.9,154.5 752.9,151.8 758.8,149.0 764.7,146.3 765.4,146.0 770.7,143.6 776.6,140.9 782.6,138.1 788.5,135.4 794.4,132.7 800.4,130.0 806.3,127.2 812.3,124.5"/>
+<g><circle cx="81.0" cy="452.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, seven fitted numbers: r off by 1.4e-08 of its value</title></g>
+<g><circle cx="108.4" cy="442.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, seven fitted numbers: r off by 9.2e-10 of its value</title></g>
+<g><circle cx="127.8" cy="434.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, seven fitted numbers: r off by 1.2e-10 of its value</title></g>
+<g><circle cx="142.9" cy="428.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, seven fitted numbers: r off by 2.2e-11 of its value</title></g>
+<g><circle cx="165.7" cy="419.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, seven fitted numbers: r off by 1.6e-12 of its value</title></g>
+<g><circle cx="189.8" cy="408.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, seven fitted numbers: r off by 9.6e-14 of its value</title></g>
+<g><circle cx="236.6" cy="387.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 20, seven fitted numbers: r off by 3.3e-16 of its value</title></g>
+<g><circle cx="298.5" cy="359.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 50, seven fitted numbers: r off by 1.5e-19 of its value</title></g>
+<g><circle cx="345.4" cy="338.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 100, seven fitted numbers: r off by 4.4e-22 of its value</title></g>
+<g><circle cx="392.2" cy="317.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 200, seven fitted numbers: r off by 1.2e-24 of its value</title></g>
+<g><circle cx="454.2" cy="288.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 500, seven fitted numbers: r off by 5.1e-28 of its value</title></g>
+<g><circle cx="501.0" cy="267.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1,000, seven fitted numbers: r off by 1.4e-30 of its value</title></g>
+<g><circle cx="547.9" cy="245.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 2,000, seven fitted numbers: r off by 3.9e-33 of its value</title></g>
+<g><circle cx="609.8" cy="217.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5,000, seven fitted numbers: r off by 1.6e-36 of its value</title></g>
+<g><circle cx="656.6" cy="195.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 10,000, seven fitted numbers: r off by 4.5e-39 of its value</title></g>
+<g><circle cx="703.5" cy="174.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 20,000, seven fitted numbers: r off by 1.2e-41 of its value</title></g>
+<g><circle cx="765.4" cy="146.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 50,000, seven fitted numbers: r off by 5.2e-45 of its value</title></g>
+<g><circle cx="812.3" cy="124.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 100,000, seven fitted numbers: r off by 1.4e-47 of its value</title></g>
+<polyline fill="none" stroke="#eb6834" stroke-width="1.5" points="81.0,476.3 108.4,469.9 127.8,465.0 142.9,461.1 155.2,457.8 165.7,455.0 174.7,452.5 182.6,450.3 189.8,448.3 196.2,446.5 202.1,444.8 207.5,443.3 212.5,441.9 217.2,440.5 221.5,439.3 225.6,438.1 229.5,437.0 233.1,436.0 236.6,435.0 239.9,434.0 243.1,433.1 246.1,432.2 248.9,431.4 251.7,430.6 254.3,429.8 256.9,429.1 259.4,428.4 261.7,427.7 264.0,427.0 266.2,426.4 268.4,425.7 270.5,425.1 272.5,424.5 274.4,424.0 276.3,423.4 278.2,422.9 280.0,422.3 281.7,421.8 283.5,421.3 289.9,419.4 295.8,417.7 298.5,416.9 301.2,416.1 307.4,414.3 313.1,412.6 319.3,410.8 325.0,409.1 331.1,407.3 336.7,405.6 342.6,403.9 345.4,403.1 348.7,402.1 354.8,400.3 360.5,398.6 366.7,396.8 372.8,395.0 378.4,393.3 384.4,391.5 390.5,389.7 392.2,389.2 396.5,387.9 402.3,386.2 408.1,384.5 414.3,382.7 420.1,381.0 426.1,379.2 432.0,377.4 437.9,375.7 443.8,373.9 449.8,372.1 454.2,370.9 455.8,370.4 461.7,368.6 467.6,366.9 473.5,365.1 479.6,363.3 485.5,361.6 491.4,359.8 497.3,358.0 501.0,357.0 503.3,356.3 509.2,354.5 515.2,352.7 521.1,351.0 527.1,349.2 533.0,347.5 539.0,345.7 544.9,343.9 547.9,343.0 550.8,342.2 556.8,340.4 562.7,338.6 568.7,336.9 574.6,335.1 580.6,333.3 586.5,331.6 592.4,329.8 598.4,328.1 604.3,326.3 609.8,324.7 610.3,324.5 616.2,322.8 622.1,321.0 628.1,319.2 634.0,317.5 640.0,315.7 645.9,313.9 651.8,312.2 656.6,310.8 657.8,310.4 663.7,308.7 669.7,306.9 675.6,305.1 681.5,303.4 687.5,301.6 693.4,299.8 699.4,298.1 703.5,296.9 705.3,296.3 711.3,294.5 717.2,292.8 723.1,291.0 729.1,289.3 735.0,287.5 741.0,285.7 746.9,284.0 752.9,282.2 758.8,280.4 764.7,278.7 765.4,278.5 770.7,276.9 776.6,275.1 782.6,273.4 788.5,271.6 794.4,269.9 800.4,268.1 806.3,266.3 812.3,264.6"/>
+<g><rect x="75.5" y="470.8" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, four: r off by 1.1e-05 of its value</title></g>
+<g><rect x="102.9" y="464.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, four: r off by 1.9e-06 of its value</title></g>
+<g><rect x="122.3" y="459.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, four: r off by 4.9e-07 of its value</title></g>
+<g><rect x="137.4" y="455.6" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, four: r off by 1.7e-07 of its value</title></g>
+<g><rect x="160.2" y="449.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, four: r off by 3.2e-08 of its value</title></g>
+<g><rect x="184.3" y="442.8" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, four: r off by 5.1e-09 of its value</title></g>
+<g><rect x="231.1" y="429.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 20, four: r off by 1.3e-10 of its value</title></g>
+<g><rect x="293.0" y="411.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 50, four: r off by 9.2e-13 of its value</title></g>
+<g><rect x="339.9" y="397.6" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 100, four: r off by 2.1e-14 of its value</title></g>
+<g><rect x="386.7" y="383.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 200, four: r off by 4.7e-16 of its value</title></g>
+<g><rect x="448.7" y="365.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 500, four: r off by 3.0e-18 of its value</title></g>
+<g><rect x="495.5" y="351.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 1,000, four: r off by 6.7e-20 of its value</title></g>
+<g><rect x="542.4" y="337.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2,000, four: r off by 1.5e-21 of its value</title></g>
+<g><rect x="604.3" y="319.2" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5,000, four: r off by 9.6e-24 of its value</title></g>
+<g><rect x="651.1" y="305.3" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 10,000, four: r off by 2.1e-25 of its value</title></g>
+<g><rect x="698.0" y="291.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 20,000, four: r off by 4.7e-27 of its value</title></g>
+<g><rect x="759.9" y="273.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 50,000, four: r off by 3.0e-29 of its value</title></g>
+<g><rect x="806.8" y="259.1" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 100,000, four: r off by 6.7e-31 of its value</title></g>
+<polyline fill="none" stroke="#1baf7a" stroke-width="1.5" points="81.0,500.7 108.4,497.5 127.8,495.1 142.9,493.2 155.2,491.6 165.7,490.3 174.7,489.1 182.6,488.1 189.8,487.2 196.2,486.3 202.1,485.6 207.5,484.8 212.5,484.2 217.2,483.6 221.5,483.0 225.6,482.4 229.5,481.9 233.1,481.4 236.6,481.0 239.9,480.5 243.1,480.1 246.1,479.7 248.9,479.3 251.7,479.0 254.3,478.6 256.9,478.3 259.4,477.9 261.7,477.6 264.0,477.3 266.2,477.0 268.4,476.7 270.5,476.5 272.5,476.2 274.4,475.9 276.3,475.7 278.2,475.4 280.0,475.2 281.7,474.9 283.5,474.7 289.9,473.8 295.8,473.1 298.5,472.7 301.2,472.3 307.4,471.5 313.1,470.7 319.3,469.9 325.0,469.1 331.1,468.3 336.7,467.5 342.6,466.7 345.4,466.4 348.7,465.9 354.8,465.1 360.5,464.3 366.7,463.5 372.8,462.7 378.4,461.9 384.4,461.1 390.5,460.3 392.2,460.1 396.5,459.5 402.3,458.7 408.1,457.9 414.3,457.1 420.1,456.3 426.1,455.5 432.0,454.7 437.9,453.9 443.8,453.1 449.8,452.3 454.2,451.7 455.8,451.5 461.7,450.7 467.6,449.9 473.5,449.1 479.6,448.3 485.5,447.5 491.4,446.7 497.3,445.9 501.0,445.4 503.3,445.1 509.2,444.3 515.2,443.5 521.1,442.7 527.1,441.9 533.0,441.1 539.0,440.3 544.9,439.5 547.9,439.1 550.8,438.7 556.8,437.9 562.7,437.1 568.7,436.3 574.6,435.5 580.6,434.6 586.5,433.8 592.4,433.0 598.4,432.2 604.3,431.4 609.8,430.7 610.3,430.6 616.2,429.8 622.1,429.0 628.1,428.2 634.0,427.4 640.0,426.6 645.9,425.8 651.8,425.0 656.6,424.4 657.8,424.2 663.7,423.4 669.7,422.6 675.6,421.8 681.5,421.0 687.5,420.2 693.4,419.4 699.4,418.6 703.5,418.1 705.3,417.8 711.3,417.0 717.2,416.2 723.1,415.4 729.1,414.6 735.0,413.8 741.0,413.0 746.9,412.2 752.9,411.4 758.8,410.6 764.7,409.8 765.4,409.7 770.7,409.0 776.6,408.2 782.6,407.4 788.5,406.6 794.4,405.8 800.4,405.0 806.3,404.2 812.3,403.4"/>
+<g><polygon points="81.0,494.2 87.5,506.2 74.5,506.2" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, one: r off by 8.7e-03 of its value</title></g>
+<g><polygon points="108.4,491.0 114.9,503.0 101.9,503.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, one: r off by 3.6e-03 of its value</title></g>
+<g><polygon points="127.8,488.6 134.3,500.6 121.3,500.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, one: r off by 1.9e-03 of its value</title></g>
+<g><polygon points="142.9,486.7 149.4,498.7 136.4,498.7" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, one: r off by 1.1e-03 of its value</title></g>
+<g><polygon points="165.7,483.8 172.2,495.8 159.2,495.8" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, one: r off by 5.0e-04 of its value</title></g>
+<g><polygon points="189.8,480.7 196.3,492.7 183.3,492.7" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, one: r off by 2.1e-04 of its value</title></g>
+<g><polygon points="236.6,474.5 243.1,486.5 230.1,486.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 20, one: r off by 3.9e-05 of its value</title></g>
+<g><polygon points="298.5,466.2 305.0,478.2 292.0,478.2" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 50, one: r off by 4.0e-06 of its value</title></g>
+<g><polygon points="345.4,459.9 351.9,471.9 338.9,471.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 100, one: r off by 7.1e-07 of its value</title></g>
+<g><polygon points="392.2,453.6 398.7,465.6 385.7,465.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 200, one: r off by 1.3e-07 of its value</title></g>
+<g><polygon points="454.2,445.2 460.7,457.2 447.7,457.2" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 500, one: r off by 1.3e-08 of its value</title></g>
+<g><polygon points="501.0,438.9 507.5,450.9 494.5,450.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 1,000, one: r off by 2.3e-09 of its value</title></g>
+<g><polygon points="547.9,432.6 554.4,444.6 541.4,444.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 2,000, one: r off by 4.0e-10 of its value</title></g>
+<g><polygon points="609.8,424.2 616.3,436.2 603.3,436.2" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5,000, one: r off by 4.1e-11 of its value</title></g>
+<g><polygon points="656.6,417.9 663.1,429.9 650.1,429.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 10,000, one: r off by 7.2e-12 of its value</title></g>
+<g><polygon points="703.5,411.6 710.0,423.6 697.0,423.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 20,000, one: r off by 1.3e-12 of its value</title></g>
+<g><polygon points="765.4,403.2 771.9,415.2 758.9,415.2" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 50,000, one: r off by 1.3e-13 of its value</title></g>
+<g><polygon points="812.3,396.9 818.8,408.9 805.8,408.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 100,000, one: r off by 2.3e-14 of its value</title></g>
+<polyline fill="none" stroke="#eda100" stroke-width="1.5" points="81.0,494.6 108.4,499.9 127.8,499.4 142.9,498.5 155.2,497.6 165.7,496.7 174.7,496.0 182.6,495.3 189.8,494.6 196.2,494.0 202.1,493.5 207.5,493.0 212.5,492.5 217.2,492.1 221.5,491.6 225.6,491.2 229.5,490.9 233.1,490.5 236.6,490.1 239.9,489.8 243.1,489.5 246.1,489.2 248.9,488.9 251.7,488.6 254.3,488.4 256.9,488.1 259.4,487.9 261.7,487.6 264.0,487.4 266.2,487.2 268.4,487.0 270.5,486.7 272.5,486.5 274.4,486.3 276.3,486.1 278.2,485.9 280.0,485.8 281.7,485.6 283.5,485.4 289.9,484.7 295.8,484.1 298.5,483.9 301.2,483.6 307.4,482.9 313.1,482.3 319.3,481.7 325.0,481.1 331.1,480.5 336.7,479.9 342.6,479.3 345.4,479.0 348.7,478.6 354.8,478.0 360.5,477.4 366.7,476.7 372.8,476.1 378.4,475.5 384.4,474.9 390.5,474.2 392.2,474.0 396.5,473.6 402.3,473.0 408.1,472.3 414.3,471.7 420.1,471.1 426.1,470.4 432.0,469.8 437.9,469.2 443.8,468.5 449.8,467.9 454.2,467.4 455.8,467.3 461.7,466.6 467.6,466.0 473.5,465.4 479.6,464.7 485.5,464.1 491.4,463.5 497.3,462.8 501.0,462.4 503.3,462.2 509.2,461.6 515.2,460.9 521.1,460.3 527.1,459.6 533.0,459.0 539.0,458.4 544.9,457.7 547.9,457.4 550.8,457.1 556.8,456.4 562.7,455.8 568.7,455.2 574.6,454.5 580.6,453.9 586.5,453.3 592.4,452.6 598.4,452.0 604.3,451.3 609.8,450.8 610.3,450.7 616.2,450.1 622.1,449.4 628.1,448.8 634.0,448.1 640.0,447.5 645.9,446.9 651.8,446.2 656.6,445.7 657.8,445.6 663.7,445.0 669.7,444.3 675.6,443.7 681.5,443.0 687.5,442.4 693.4,441.8 699.4,441.1 703.5,440.7 705.3,440.5 711.3,439.8 717.2,439.2 723.1,438.6 729.1,437.9 735.0,437.3 741.0,436.6 746.9,436.0 752.9,435.4 758.8,434.7 764.7,434.1 765.4,434.0 770.7,433.4 776.6,432.8 782.6,432.2 788.5,431.5 794.4,430.9 800.4,430.2 806.3,429.6 812.3,429.0"/>
+<g><polygon points="81.0,488.1 87.5,494.6 81.0,501.1 74.5,494.6" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, the first formula: r off by 1.7e-03 of its value</title></g>
+<g><polygon points="108.4,493.4 114.9,499.9 108.4,506.4 101.9,499.9" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, the first formula: r off by 7.0e-03 of its value</title></g>
+<g><polygon points="127.8,492.9 134.3,499.4 127.8,505.9 121.3,499.4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, the first formula: r off by 6.0e-03 of its value</title></g>
+<g><polygon points="142.9,492.0 149.4,498.5 142.9,505.0 136.4,498.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, the first formula: r off by 4.7e-03 of its value</title></g>
+<g><polygon points="165.7,490.2 172.2,496.7 165.7,503.2 159.2,496.7" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, the first formula: r off by 2.9e-03 of its value</title></g>
+<g><polygon points="189.8,488.1 196.3,494.6 189.8,501.1 183.3,494.6" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, the first formula: r off by 1.7e-03 of its value</title></g>
+<g><polygon points="236.6,483.6 243.1,490.1 236.6,496.6 230.1,490.1" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 20, the first formula: r off by 4.8e-04 of its value</title></g>
+<g><polygon points="298.5,477.4 305.0,483.9 298.5,490.4 292.0,483.9" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 50, the first formula: r off by 8.6e-05 of its value</title></g>
+<g><polygon points="345.4,472.5 351.9,479.0 345.4,485.5 338.9,479.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 100, the first formula: r off by 2.3e-05 of its value</title></g>
+<g><polygon points="392.2,467.5 398.7,474.0 392.2,480.5 385.7,474.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 200, the first formula: r off by 5.8e-06 of its value</title></g>
+<g><polygon points="454.2,460.9 460.7,467.4 454.2,473.9 447.7,467.4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 500, the first formula: r off by 9.6e-07 of its value</title></g>
+<g><polygon points="501.0,455.9 507.5,462.4 501.0,468.9 494.5,462.4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 1,000, the first formula: r off by 2.4e-07 of its value</title></g>
+<g><polygon points="547.9,450.9 554.4,457.4 547.9,463.9 541.4,457.4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 2,000, the first formula: r off by 6.1e-08 of its value</title></g>
+<g><polygon points="609.8,444.3 616.3,450.8 609.8,457.3 603.3,450.8" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 5,000, the first formula: r off by 9.9e-09 of its value</title></g>
+<g><polygon points="656.6,439.2 663.1,445.7 656.6,452.2 650.1,445.7" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 10,000, the first formula: r off by 2.5e-09 of its value</title></g>
+<g><polygon points="703.5,434.2 710.0,440.7 703.5,447.2 697.0,440.7" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 20,000, the first formula: r off by 6.2e-10 of its value</title></g>
+<g><polygon points="765.4,427.5 771.9,434.0 765.4,440.5 758.9,434.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 50,000, the first formula: r off by 1.0e-10 of its value</title></g>
+<g><polygon points="812.3,422.5 818.8,429.0 812.3,435.5 805.8,429.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 100,000, the first formula: r off by 2.5e-11 of its value</title></g>
+<text x="830.0" y="80.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">the first formula</text>
+<circle cx="711.5" cy="76" r="4.5" fill="#eda100"/>
+<text x="695.5" y="80.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">one</text>
+<circle cx="666.4" cy="76" r="4.5" fill="#1baf7a"/>
+<text x="650.4" y="80.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">four</text>
+<circle cx="614.9" cy="76" r="4.5" fill="#eb6834"/>
+<text x="598.9" y="80.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">seven fitted numbers</text>
+<circle cx="461.3" cy="76" r="4.5" fill="#2a78d6"/>
+<text x="16.0" y="590.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/no_echo_phase.csv</text>
+<text x="16.0" y="574.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="574.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Below number 40 the solved rates come from the power series, from 40 up from the angle at the light cone</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="844" y="590" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
