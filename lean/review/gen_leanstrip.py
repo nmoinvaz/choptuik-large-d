@@ -12,7 +12,8 @@ NS = "DSS.Strip"
 GROUPS = {  # output file -> modules
     "MustFail_leanstrip.lean": ["StripMap"],
     "MustFail_leanstrip_2.lean": ["StripBoundary"],
-    "MustFail_leanstrip_3.lean": ["StripLemma1"] + [m for m in ["StripStep2", "StripStep2b"] if os.path.exists(f"{LEAN}/DSS/{m}.lean")],
+    "MustFail_leanstrip_3.lean": ["StripLemma1"],
+    "MustFail_leanstrip_4.lean": ["StripStep2", "StripStep2b"],
 }
 MODULES = [m for ms in GROUPS.values() for m in ms]
 MUT = {
@@ -37,6 +38,15 @@ MUT = {
  "lemma1_up": [("≤ 4 / d", "≤ 3 / d")], "lemma1_lo": [("≤ 4 / d", "≤ 3 / d")], "lemma1_st": [("≤ 4 / d", "≤ 3 / d")],
  "lemma1_pkg": [("≤ 4 / d", "≤ 3 / d")],
  "omegaML_preimage_bound": [("‖ζ‖ ≤ R", "‖ζ‖ ≤ ε")],
+ "step2_fixed": [("‖e‖ ≤ 1 / 2 ∧", "‖e‖ ≤ 1 / 4 ∧")],
+ "step2_holomorphic": [("‖e‖ ≤ 1 / 2 ∧", "‖e‖ ≤ 1 / 4 ∧")],
+ "step2_real": [("‖e‖ ≤ 1 / 2 ∧", "‖e‖ ≤ 1 / 4 ∧")],
+ "step2_upper": [("‖e‖ ≤ 1 / 2 ∧", "‖e‖ ≤ 1 / 4 ∧")],
+ "step2_lower": [("‖e‖ ≤ 1 / 2 ∧", "‖e‖ ≤ 1 / 4 ∧")],
+ "Top_bound": [("17 / 64 * Real.sqrt 2", "16 / 64 * Real.sqrt 2")],
+ "Top_lip": [("15 / 64 * Real.sqrt 2 * ε", "14 / 64 * Real.sqrt 2 * ε")],
+ "ai_bound_up": [("4 / d", "3 / d")], "ai_bound_lo": [("4 / d", "3 / d")],
+ "Wup_ai_bound": [("1 / 32", "1 / 64")], "Wlo_ai_bound": [("1 / 32", "1 / 64")],
 }
 CUSTOM = {}
 DECL = re.compile(r"^(theorem|lemma)\s+(\S+)", re.M)
@@ -121,6 +131,7 @@ def make(mod, ns, only=None):
 
 
 HEAD = """import DSS.StripLemma1
+import DSS.StripStep2b
 %(extra)s
 /-!
 #1329 leanstrip: mutated statements of %(mods)s (proof/FORMAL.md rows 79 to 81).
@@ -137,7 +148,8 @@ not because a name is unknown. Made by `review/gen_leanstrip.py`.
 set_option autoImplicit false
 
 namespace DSS.Strip
-open Real Set Filter Topology Metric
+open Real Set Filter Topology Metric MeasureTheory BoundedContinuousFunction
+open DSS.EchoFreeContract (bfun)
 
 """
 
@@ -160,6 +172,7 @@ def main():
     for m in MODULES:
         names += ci.declared(open(f"{LEAN}/DSS/{m}.lean").read())
     head = """import DSS.StripLemma1
+import DSS.StripStep2b
 %s
 /-!
 Axioms of the #1329 leanstrip library (proof/FORMAL.md rows 79 to 81: %s),
