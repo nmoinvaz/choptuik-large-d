@@ -25,6 +25,43 @@ It reads the coefficients of a state and forms everything else itself, in python
 - **Fields.** Values of the fields at points between the center and the light cone, and the field equations there
   by differences in space and time.
 
+## The dropped part
+
+[series_state_residual.csv](../solver/inner_conv/data/series_state_residual.csv) holds one row for each state. The
+norm is Σ |r| ρ^j over the coefficients, divided by the same sum for Y, at ρ = 0.25 in v. Both equations are zero up
+to rounding in the solver's own cut (`as_cut` at most 2×10⁻²⁰ on all 31 states).
+
+The largest dropped part is in the harmonics above M. It is shown here for the first equation:
+
+| solution | M = 17 | M = 21 | M = 25 | M = 29 | M = 33 | factor per 4 harmonics |
+|---|---|---|---|---|---|---|
+| 6 | 4.8e-5 | 3.5e-6 | 2.5e-7 | 1.8e-8 | 1.2e-9 | 13.5 to 14.4 |
+| 7 | 6.0e-5 | 4.7e-6 | 3.5e-7 | 2.6e-8 | 1.9e-9 | 12.8 to 13.8 |
+| 8 | 1.7e-4 | 1.7e-5 | 1.6e-6 | 1.4e-7 | 1.3e-8 | 10.3 to 11.1 |
+| 9 | 2.0e-4 | 2.0e-5 | 1.9e-6 | 1.8e-7 | 1.7e-8 | 10.1 to 10.8 |
+| 10 | 2.3e-4 | 2.3e-5 | 2.3e-6 | 2.2e-7 | 2.1e-8 | 9.8 to 10.6 |
+| 11 | 2.5e-4 | 2.6e-5 | 2.6e-6 | 2.6e-7 | 2.5e-8 | 9.7 to 10.4 |
+
+The factor grows with M in every row, and the second equation behaves the same way. The residual at harmonics up to M,
+which the solver's projection is meant to remove, falls by 10 to 17 for each 4 harmonics. The powers above J are
+10⁻⁵⁴ or smaller at ρ = 0.25.
+
+This norm is much larger than the error of the fields at the points used below. At v = 0.25 on solution 6 at M = 33
+the pointwise defect is a few times 10⁻¹⁶ of the largest term. The coefficients of the dropped harmonics alternate in
+sign from power to power, so they cancel at positive v and add at negative v.
+
+The effect of J is smaller than that of M. Raising J by 30 at M = 33 moves Δ by 1×10⁻¹⁴ for solution 6 and by
+3×10⁻⁹ for solution 11 ([series_state_count.csv](../solver/inner_conv/data/series_state_count.csv)).
+
+## The fields at D = ∞
+
+The equations are checked in (ξ, θ) by central differences on 20 points, out to u = a v/(1 − v) with v = 0.25, 0.5
+and 0.75. The last of these is past the radius of convergence in u, where only the series in v converges. All six
+states at M = 33 pass. The worst defect, relative to the largest term, is 1.8×10⁻¹² for the two wave equations and
+4.7×10⁻¹³ for c ([series_state_fields.csv](../solver/inner_conv/data/series_state_fields.csv)). The radius in v,
+from a root test, is above 1 for all six: 1.045 for solution 6 down to 1.012 for solution 11. A radius above 1 covers
+all u ≥ 0.
+
 ## The solver line by line
 
 Line numbers are those of commit 47ee44188.
