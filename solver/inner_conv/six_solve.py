@@ -25,27 +25,28 @@ def x_of(D):
 
 
 def revar_exact(path, J, a, b):
-    """(Y, Z) of the state at path, written in u/(u + a), as series in u/(u + b) up to power J.  The sums cancel by many tens of decades, so they are
-    taken in integers from all the digits of the state.  The state's own error grows with the power, so every power above J/3 past the smallest new
-    coefficient is set to zero."""
+    """(Y, Z) of the state at path, written in u/(u + a), as series in u/(u + b) up to power J.  With q = b/a, v_a = q v_b/(1 - (1 - q) v_b), so the
+    new power i is q ((1 - q) + q E)^(i-1) F_1, E the shift of the old powers F: one two-term step per power.  The sums cancel by many tens of
+    decades, so they are taken in integers from all the digits of the state.  The state's own error grows with the power, so every power above J/3
+    past the smallest new coefficient is set to zero."""
     with open(path) as f: t = f.read().split()
     K, J0 = (int(t[0]) + 1) // 2, int(t[1])
     W, top = 4 * K, min(J, J0)
-    with localcontext() as c:
-        c.prec = 120
-        F = [[int(Decimal(s) * (1 << 400)) for s in t[4 + j * W: 4 + (j + 1) * W]] for j in range(top + 1)]
-    q = Fraction(f"{b:.12g}") / Fraction(f"{a:.12g}")          # v_a = q v_b/(1 - (1 - q) v_b)
+    q = Fraction(f"{b:.12g}") / Fraction(f"{a:.12g}")
     n, d = q.numerator, q.denominator
-    np_, mp_ = [n ** i for i in range(top + 1)], [(d - n) ** i for i in range(top + 1)]
-    out, dn = [F[0]], 1
+    grow = max(0.0, math.log2(float(q + abs(1 - q))))  # bits per power by which a floor's error can grow, 0 for b <= a
+    E = 400 + (math.ceil(top * grow) + 40 if grow else 0)
+    with localcontext() as c:
+        c.prec = 120 + math.ceil((E - 400) * 0.31)
+        F = [[int(Decimal(s) * (1 << E)) for s in t[4 + j * W: 4 + (j + 1) * W]] for j in range(top + 1)]
+    out, V = [F[0]], np.array(F[1:], dtype=object)
     for i in range(1, top + 1):
-        dn *= d
-        c = [math.comb(i - 1, j - 1) * np_[j] * mp_[i - j] for j in range(1, i + 1)]
-        out.append([sum(ck * F[j + 1][k] for j, ck in enumerate(c)) // dn for k in range(W)])
+        out.append((n * V[0] // d).tolist())
+        V = ((d - n) * V[:-1] + n * V[1:]) // d
     sizes = [max(map(abs, row)) for row in out]
     cut = min(range(top // 3, top + 1), key=sizes.__getitem__)
     x = np.zeros((J + 1, W))
-    x[:cut + 1] = [[v / (1 << 400) for v in row] for row in out[:cut + 1]]
+    x[:cut + 1] = [[v / (1 << E) for v in row] for row in out[:cut + 1]]
     x = x.reshape(J + 1, 2, K, 2)
     return x[:, 0, :, 0] + 1j * x[:, 0, :, 1], x[:, 1, :, 0] + 1j * x[:, 1, :, 1]
 
