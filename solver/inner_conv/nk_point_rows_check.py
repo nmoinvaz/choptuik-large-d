@@ -3,7 +3,9 @@
 
 The matrices V, the chain on the moduli (weighted, for weights 1 and for random ones), its step count, what is left of E's derivative and every number of Point.bounds must have the same bits as those of the same
 code on whole arrays (Whole), and with --old those of another nk_point.py, such as the one before the change. CENTRE is any saved center, at D = infinity or at a finite D. Exit 0 if every bit is equal.
---mutate=low leaves out one row more, the one that B fills, and must fail."""
+--mutate=low leaves out one row more, the one that B fills, and must fail.
+The chain on the moduli runs in real numbers here. Against the complex chain of b58842676 it has the same bits with OpenBLAS on x86, and with Apple's Accelerate the
+last bits of errV, a bound, can differ."""
 import importlib.util
 import json
 import sys
@@ -49,6 +51,13 @@ def numbers(module, cls, f, J, M):
     return D, out, spent[-1], (time.time() - t) / 2
 
 
+def off(a, b):
+    """the largest difference relative to the entry, or to the largest entry of a matrix"""
+    if a.shape != b.shape: return np.inf
+    size = np.abs(b).max() if b.ndim > 1 else np.where(b == 0, 1, np.abs(b))
+    return float(np.max(np.abs(a - b) / size))
+
+
 def main():
     f, J, M = [v for v in sys.argv[1:] if not v.startswith("--")][:3]
     runs = [("whole arrays", nk_point, Whole)]
@@ -63,7 +72,7 @@ def main():
         _, ref, form_ref, weigh_ref = numbers(module, cls, f, int(J), int(M))
         differ = [k for k in ref if k not in new or ref[k].shape != new[k].shape or not np.array_equal(ref[k], new[k], equal_nan=False)]
         ok &= not differ and set(ref) == set(new)
-        print(f"D {D}, J {J}, M {M}, V {ref['V'].shape}, {int(ref['steps'])} steps: {len(ref)} arrays and numbers against {name}: {'every bit equal' if not differ else 'DIFFERENT: ' + ', '.join(differ)}")
+        print(f"D {D}, J {J}, M {M}, V {ref['V'].shape}, {int(ref['steps'])} steps: {len(ref)} arrays and numbers against {name}: {'every bit equal' if not differ else 'DIFFERENT: ' + ', '.join(f'{k} ({off(new[k], ref[k]):.0e})' for k in differ)}")
         print(f"    V {form_ref:.2f} s, now {form:.2f} s ({100 * (form / form_ref - 1):+.0f} %); chain on the moduli {weigh_ref:.2f} s, now {weigh:.2f} s ({100 * (weigh / weigh_ref - 1):+.0f} %)")
     print("PASS" if ok else "FAIL")
     return 0 if ok else 1
