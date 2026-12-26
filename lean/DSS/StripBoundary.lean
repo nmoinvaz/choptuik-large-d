@@ -411,4 +411,331 @@ theorem omegaML_im_sign (M L x : ℝ) (hM : 0 < M) (hL : 0 < L) (hx0 : 0 < x) (h
       linarith
     rw [hfin]; exact mul_pos hb0 this
 
+theorem upper_mem_Hbar (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ζ : ℂ} (hζ : 0 < ζ.im) : ζ ∈ Hbar M L := by
+  have hk : 0 < L / M := div_pos hL hM
+  refine ⟨hζ.le, fun h => ?_, fun h => ?_⟩
+  · rw [h] at hζ; simp at hζ
+  · have := congrArg Complex.im h
+    simp at this
+    linarith
+
+theorem omegaML_compact_preimage (M L R0 : ℝ) (hM : 0 < M) (hL : 0 < L) :
+    ∃ A : Set ℂ, IsCompact A ∧ A ⊆ Hbar M L ∧
+      ∀ ζ ∈ Hbar M L, ‖omegaML M L ζ‖ ≤ R0 → ζ ∈ A := by
+  obtain ⟨ε, R, hε, hεR, hbd⟩ := omegaML_preimage_bound M L R0 hM hL
+  set A : Set ℂ := {ζ | 0 ≤ ζ.im ∧ ε ≤ ‖ζ‖ ∧ ε ≤ ‖ζ + ((L / M : ℝ) : ℂ)‖ ∧ ‖ζ‖ ≤ R} with hA
+  refine ⟨A, ?_, ?_, ?_⟩
+  · refine Metric.isCompact_of_isClosed_isBounded ?_ ?_
+    · have h1 : IsClosed {ζ : ℂ | 0 ≤ ζ.im} := isClosed_le continuous_const Complex.continuous_im
+      have h2 : IsClosed {ζ : ℂ | ε ≤ ‖ζ‖} := isClosed_le continuous_const continuous_norm
+      have h3 : IsClosed {ζ : ℂ | ε ≤ ‖ζ + ((L / M : ℝ) : ℂ)‖} :=
+        isClosed_le continuous_const (continuous_norm.comp (continuous_id.add continuous_const))
+      have h4 : IsClosed {ζ : ℂ | ‖ζ‖ ≤ R} := isClosed_le continuous_norm continuous_const
+      exact h1.inter (h2.inter (h3.inter h4))
+    · exact (Metric.isBounded_closedBall (x := (0 : ℂ)) (r := R)).subset
+        (fun ζ hζ => by simpa using hζ.2.2.2)
+  · intro ζ hζ
+    exact ⟨hζ.1, norm_pos_iff.1 (lt_of_lt_of_le hε hζ.2.1), norm_pos_iff.1 (lt_of_lt_of_le hε hζ.2.2.1)⟩
+  · intro ζ hζ hω
+    obtain ⟨him, hz0, hzk⟩ := hζ
+    obtain ⟨h1, h2, h3⟩ := hbd ζ hz0 hzk hω
+    exact ⟨him, h1, h2, h3⟩
+
+/-- The inverse of `ω` on a set `D` of the closed half plane is continuous on `Y` when `ω` is one to one on `D`,
+every `w ∈ Y` has a preimage in `D`, and no preimage of a point of `Y` in `Hbar` is a limit of points of
+`D` with values in `Y` unless it is in `D`. -/
+theorem inv_continuousOn (M L : ℝ) (hM : 0 < M) (hL : 0 < L) (D Y : Set ℂ) (hD : D ⊆ Hbar M L)
+    (hinj : InjOn (omegaML M L) D) (hY : ∀ w ∈ Y, ∃ ζ ∈ D, omegaML M L ζ = w)
+    (hcl : ∀ ζ ∈ Hbar M L, omegaML M L ζ ∈ Y → ζ ∈ closure (D ∩ omegaML M L ⁻¹' Y) → ζ ∈ D) :
+    ContinuousOn (Function.invFunOn (omegaML M L) D) Y := by
+  intro w0 hw0
+  set Zd := Function.invFunOn (omegaML M L) D with hZd
+  have hZmem : ∀ w ∈ Y, Zd w ∈ D := fun w hw => Function.invFunOn_mem (hY w hw)
+  have hZeq : ∀ w ∈ Y, omegaML M L (Zd w) = w := fun w hw => Function.invFunOn_eq (hY w hw)
+  obtain ⟨A, hAc, hAH, hA⟩ := omegaML_compact_preimage M L (‖w0‖ + 1) hM hL
+  set S' : Set ℂ := Y ∩ Metric.closedBall w0 1 with hS'
+  have hmem : ∀ᶠ w in 𝓝[S'] w0, Zd w ∈ A := by
+    filter_upwards [self_mem_nhdsWithin] with w hw
+    have hwY : w ∈ Y := hw.1
+    have hnorm : ‖omegaML M L (Zd w)‖ ≤ ‖w0‖ + 1 := by
+      rw [hZeq w hwY]
+      have h1 := hw.2
+      rw [Metric.mem_closedBall, dist_eq_norm] at h1
+      calc ‖w‖ = ‖w0 + (w - w0)‖ := by ring_nf
+        _ ≤ ‖w0‖ + ‖w - w0‖ := norm_add_le _ _
+        _ ≤ _ := by linarith
+    exact hA _ (hD (hZmem w hwY)) hnorm
+  have hmain : Tendsto Zd (𝓝[S'] w0) (𝓝 (Zd w0)) := by
+    refine hAc.tendsto_nhds_of_unique_mapClusterPt hmem ?_
+    intro ζs hζsA hcl'
+    have hζsH : ζs ∈ Hbar M L := hAH hζsA
+    have hωeq : omegaML M L ζs = w0 := by
+      by_contra hne
+      have hδ : 0 < ‖omegaML M L ζs - w0‖ := norm_pos_iff.2 (sub_ne_zero.2 hne)
+      set δ := ‖omegaML M L ζs - w0‖ with hδdef
+      have hct := (omegaML_continuousOn M L) ζs hζsH
+      obtain ⟨ρ, hρ, hρP⟩ := Metric.continuousWithinAt_iff.1 hct (δ / 3) (by positivity)
+      have hfreq := (mapClusterPt_iff_frequently.1 hcl') (Metric.ball ζs ρ) (Metric.ball_mem_nhds _ hρ)
+      have hev : ∀ᶠ w in 𝓝[S'] w0, w ∈ Metric.ball w0 (δ / 3) ∧ w ∈ Y := by
+        filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds w0 (by positivity : 0 < δ / 3)),
+          self_mem_nhdsWithin] with w h1 h2
+        exact ⟨h1, h2.1⟩
+      obtain ⟨w, hw1, hw2⟩ := (hfreq.and_eventually hev).exists
+      have h1 := hρP (hD (hZmem w hw2.2)) hw1
+      rw [hZeq w hw2.2] at h1
+      have h2 := hw2.1
+      rw [Metric.mem_ball] at h2
+      have h3 : dist (omegaML M L ζs) w0 < δ := by
+        calc dist (omegaML M L ζs) w0 ≤ dist (omegaML M L ζs) w + dist w w0 := dist_triangle _ _ _
+          _ < δ / 3 + δ / 3 := by rw [dist_comm (omegaML M L ζs) w]; exact add_lt_add h1 h2
+          _ < δ := by linarith
+      rw [dist_eq_norm] at h3
+      exact lt_irrefl _ h3
+    have hclos : ζs ∈ closure (D ∩ omegaML M L ⁻¹' Y) := by
+      rw [mem_closure_iff_nhds]
+      intro V hV
+      have hfreq := (mapClusterPt_iff_frequently.1 hcl') V hV
+      obtain ⟨w, hwV, hwY⟩ := (hfreq.and_eventually
+        (eventually_mem_nhdsWithin.mono fun w h => h.1)).exists
+      refine ⟨Zd w, hwV, hZmem w hwY, ?_⟩
+      show omegaML M L (Zd w) ∈ Y
+      rw [hZeq w hwY]; exact hwY
+    have hζD : ζs ∈ D := hcl ζs hζsH (by rw [hωeq]; exact hw0) hclos
+    exact hinj hζD (hZmem w0 hw0) (by rw [hωeq, hZeq w0 hw0])
+  have : ContinuousWithinAt Zd S' w0 := hmain
+  exact (continuousWithinAt_inter (Metric.closedBall_mem_nhds w0 one_pos)).1 this
+
+/-- A limit point of the preimages of a sequence in the slit strip: `ζ_k = Z(w_k)` has a subsequence tending to
+a point `ζ*` of `Hbar` with `ω(ζ*) = lim w_k`. -/
+theorem exists_boundary_preimage (M L : ℝ) (hM : 0 < M) (hL : 0 < L) (Z : ℂ → ℂ)
+    (hZ : ∀ w ∈ stripSet M L, 0 < (Z w).im ∧ omegaML M L (Z w) = w) (w : ℂ) (wk : ℕ → ℂ)
+    (hwk : ∀ k, wk k ∈ stripSet M L) (hlim : Tendsto wk atTop (𝓝 w)) :
+    ∃ ζs ∈ Hbar M L, omegaML M L ζs = w ∧ ∀ ρ : ℝ, 0 < ρ → ∃ k, ‖Z (wk k) - ζs‖ < ρ := by
+  obtain ⟨A, hAc, hAH, hA⟩ := omegaML_compact_preimage M L (‖w‖ + 1) hM hL
+  obtain ⟨N0, hN0⟩ : ∃ N0 : ℕ, ∀ k ≥ N0, ‖wk k‖ ≤ ‖w‖ + 1 := by
+    obtain ⟨N0, hN0⟩ := eventually_atTop.1 (hlim.eventually (Metric.closedBall_mem_nhds w one_pos))
+    refine ⟨N0, fun k hk => ?_⟩
+    have h1 := hN0 k hk
+    rw [dist_eq_norm] at h1
+    calc ‖wk k‖ = ‖w + (wk k - w)‖ := by ring_nf
+      _ ≤ ‖w‖ + ‖wk k - w‖ := norm_add_le _ _
+      _ ≤ _ := by linarith
+  have hmemA : ∀ n : ℕ, Z (wk (n + N0)) ∈ A := by
+    intro n
+    have hs := hZ _ (hwk (n + N0))
+    exact hA _ (upper_mem_Hbar M L hM hL hs.1) (by rw [hs.2]; exact hN0 _ (by omega))
+  obtain ⟨ζs, hζsA, φ, hφ, hlimφ⟩ := hAc.tendsto_subseq hmemA
+  have hH : ∀ n : ℕ, Z (wk (φ n + N0)) ∈ Hbar M L := fun n =>
+    upper_mem_Hbar M L hM hL (hZ _ (hwk _)).1
+  refine ⟨ζs, hAH hζsA, ?_, ?_⟩
+  · have h1 : Tendsto (fun n : ℕ => omegaML M L (Z (wk (φ n + N0)))) atTop (𝓝 (omegaML M L ζs)) :=
+      ((omegaML_continuousOn M L) ζs (hAH hζsA)).tendsto.comp
+        (tendsto_nhdsWithin_iff.2 ⟨hlimφ, Filter.Eventually.of_forall hH⟩)
+    have h2 : Tendsto (fun n : ℕ => wk (φ n + N0)) atTop (𝓝 w) :=
+      hlim.comp (tendsto_atTop_mono (fun n => Nat.le_add_right _ _) hφ.tendsto_atTop)
+    have h3 : (fun n : ℕ => omegaML M L (Z (wk (φ n + N0)))) = fun n : ℕ => wk (φ n + N0) := by
+      funext n; exact (hZ _ (hwk _)).2
+    rw [h3] at h1
+    exact tendsto_nhds_unique h1 h2
+  · intro ρ hρ
+    obtain ⟨n, hn⟩ := (hlimφ.eventually (Metric.ball_mem_nhds ζs hρ)).exists
+    exact ⟨φ n + N0, by simpa [dist_eq_norm] using hn⟩
+
+/-- The points `w + σ (C/(k+1)) i` approach `w` along a vertical line. -/
+noncomputable def approach (w : ℂ) (σ C : ℝ) (k : ℕ) : ℂ :=
+  w + ((σ * (C / ((k + 1 : ℕ) : ℝ)) : ℝ) : ℂ) * Complex.I
+
+theorem approach_tendsto (w : ℂ) (σ C : ℝ) : Tendsto (approach w σ C) atTop (𝓝 w) := by
+  have h : Tendsto (fun k : ℕ => C / ((k + 1 : ℕ) : ℝ)) atTop (𝓝 0) :=
+    (tendsto_const_div_atTop_nhds_zero_nat C).comp (tendsto_add_atTop_nat 1)
+  have h2 : Tendsto (fun k : ℕ => ((σ * (C / ((k + 1 : ℕ) : ℝ)) : ℝ) : ℂ) * Complex.I) atTop
+      (𝓝 (((σ * 0 : ℝ) : ℂ) * Complex.I)) :=
+    (((Complex.continuous_ofReal.tendsto _).comp (h.const_mul σ)).mul_const Complex.I)
+  have h3 := (tendsto_const_nhds (x := w)).add h2
+  have e : w + ((σ * 0 : ℝ) : ℂ) * Complex.I = w := by simp
+  rw [e] at h3
+  exact h3
+
+theorem approach_im (w : ℂ) (σ C : ℝ) (k : ℕ) :
+    (approach w σ C k).im = w.im + σ * (C / ((k + 1 : ℕ) : ℝ)) := by
+  unfold approach
+  simp only [Complex.add_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
+    Complex.I_im]
+  ring
+
+theorem approach_pos (C : ℝ) (hC : 0 < C) (k : ℕ) : 0 < C / ((k + 1 : ℕ) : ℝ) :=
+  div_pos hC (by positivity)
+
+theorem approach_le (C : ℝ) (hC : 0 < C) (k : ℕ) : C / ((k + 1 : ℕ) : ℝ) ≤ C := by
+  rw [div_le_iff₀ (by positivity)]
+  have : (1 : ℝ) ≤ ((k + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_le_succ (Nat.zero_le k)
+  nlinarith
+
+theorem real_classify (M L : ℝ) {ζ : ℂ} (hζ : ζ ∈ Hbar M L) (him : ζ.im = 0) :
+    ∃ x : ℝ, ζ = (x : ℂ) ∧ (x < -(L / M) ∨ (-(L / M) < x ∧ x < 0) ∨ 0 < x) := by
+  obtain ⟨-, hz, hk⟩ := hζ
+  refine ⟨ζ.re, Complex.ext (by simp) (by simp [him]), ?_⟩
+  have hx0 : ζ.re ≠ 0 := by
+    intro h; apply hz; apply Complex.ext <;> simp [h, him]
+  have hxk : ζ.re + L / M ≠ 0 := by
+    intro h; apply hk; apply Complex.ext <;> simp [h, him]
+  rcases lt_trichotomy ζ.re 0 with h | h | h
+  · rcases lt_or_gt_of_ne (show ζ.re ≠ -(L / M) by intro h'; apply hxk; linarith) with h' | h'
+    · exact Or.inl h'
+    · exact Or.inr (Or.inl ⟨h', h⟩)
+  · exact absurd h hx0
+  · exact Or.inr (Or.inr h)
+
+theorem top_preimage (M L : ℝ) (hM : 0 < M) (hL : 0 < L) (Z : ℂ → ℂ)
+    (hZ : ∀ w ∈ stripSet M L, 0 < (Z w).im ∧ omegaML M L (Z w) = w) {w : ℂ} (hw : w.im = L * π) :
+    ∃ x : ℝ, x < -(L / M) ∧ omegaML M L (x : ℂ) = w := by
+  have hLπ : 0 < L * π := by positivity
+  have hMπ : 0 < M * π := by positivity
+  have hmem : ∀ k, approach w (-1) (L * π / 2) k ∈ stripSet M L := by
+    intro k
+    have h1 := approach_pos (L * π / 2) (by positivity) k
+    have h2 := approach_le (L * π / 2) (by positivity) k
+    have him := approach_im w (-1) (L * π / 2) k
+    refine ⟨⟨?_, ?_⟩, fun h => ?_⟩
+    · rw [him]; linarith
+    · rw [him]; linarith
+    · have := h.1; rw [him] at this; linarith
+  obtain ⟨ζs, hζH, hζw, -⟩ := exists_boundary_preimage M L hM hL Z hZ w _ hmem (approach_tendsto w (-1) _)
+  by_cases hpos : 0 < ζs.im
+  · exfalso
+    have : omegaML M L ζs ∈ stripSet M L := by
+      rw [← omegaML_image M L hM hL]; exact ⟨ζs, hpos, rfl⟩
+    rw [hζw] at this
+    have := this.1.2
+    linarith
+  · have him : ζs.im = 0 := le_antisymm (not_lt.1 hpos) hζH.1
+    obtain ⟨x, rfl, hx⟩ := real_classify M L hζH him
+    rcases hx with hx | hx | hx
+    · exact ⟨x, hx, hζw⟩
+    · exfalso
+      have := omegaML_im_bot M L x hx.1 hx.2
+      rw [hζw, hw] at this; linarith
+    · exfalso
+      have := omegaML_im_slit M L x hM hL hx.le
+      rw [hζw, hw] at this; linarith
+
+theorem bot_preimage (M L : ℝ) (hM : 0 < M) (hL : 0 < L) (Z : ℂ → ℂ)
+    (hZ : ∀ w ∈ stripSet M L, 0 < (Z w).im ∧ omegaML M L (Z w) = w) {w : ℂ} (hw : w.im = -(M * π)) :
+    ∃ x : ℝ, -(L / M) < x ∧ x < 0 ∧ omegaML M L (x : ℂ) = w := by
+  have hLπ : 0 < L * π := by positivity
+  have hMπ : 0 < M * π := by positivity
+  have hmem : ∀ k, approach w 1 (M * π / 2) k ∈ stripSet M L := by
+    intro k
+    have h1 := approach_pos (M * π / 2) (by positivity) k
+    have h2 := approach_le (M * π / 2) (by positivity) k
+    have him := approach_im w 1 (M * π / 2) k
+    refine ⟨⟨?_, ?_⟩, fun h => ?_⟩
+    · rw [him]; linarith
+    · rw [him]; linarith
+    · have := h.1; rw [him] at this; linarith
+  obtain ⟨ζs, hζH, hζw, -⟩ := exists_boundary_preimage M L hM hL Z hZ w _ hmem (approach_tendsto w 1 _)
+  by_cases hpos : 0 < ζs.im
+  · exfalso
+    have : omegaML M L ζs ∈ stripSet M L := by
+      rw [← omegaML_image M L hM hL]; exact ⟨ζs, hpos, rfl⟩
+    rw [hζw] at this
+    have := this.1.1
+    linarith
+  · have him : ζs.im = 0 := le_antisymm (not_lt.1 hpos) hζH.1
+    obtain ⟨x, rfl, hx⟩ := real_classify M L hζH him
+    rcases hx with hx | hx | hx
+    · exfalso
+      have := omegaML_im_top M L x hM hL hx
+      rw [hζw, hw] at this; linarith
+    · exact ⟨x, hx.1, hx.2, hζw⟩
+    · exfalso
+      have := omegaML_im_slit M L x hM hL hx.le
+      rw [hζw, hw] at this; linarith
+
+theorem slit_up_preimage (M L : ℝ) (hM : 0 < M) (hL : 0 < L) (Z : ℂ → ℂ)
+    (hZ : ∀ w ∈ stripSet M L, 0 < (Z w).im ∧ omegaML M L (Z w) = w) {w : ℂ} (hw : w.im = 0)
+    (hx : 0 < w.re) : ∃ x : ℝ, 1 ≤ x ∧ omegaML M L (x : ℂ) = w := by
+  have hLπ : 0 < L * π := by positivity
+  have hMπ' : 0 < M * π := by positivity
+  have hmem : ∀ k, approach w 1 (L * π / 2) k ∈ stripSet M L := by
+    intro k
+    have h1 := approach_pos (L * π / 2) (by positivity) k
+    have h2 := approach_le (L * π / 2) (by positivity) k
+    have him := approach_im w 1 (L * π / 2) k
+    have hMπ : 0 < M * π := by positivity
+    refine ⟨⟨?_, ?_⟩, fun h => ?_⟩
+    · rw [him]; linarith
+    · rw [him]; linarith
+    · have := h.1; rw [him] at this; linarith
+  obtain ⟨ζs, hζH, hζw, hnear⟩ :=
+    exists_boundary_preimage M L hM hL Z hZ w _ hmem (approach_tendsto w 1 _)
+  by_cases hpos : 0 < ζs.im
+  · exfalso
+    have : omegaML M L ζs ∈ stripSet M L := by
+      rw [← omegaML_image M L hM hL]; exact ⟨ζs, hpos, rfl⟩
+    rw [hζw] at this
+    exact this.2 ⟨hw, hx.le⟩
+  · have him : ζs.im = 0 := le_antisymm (not_lt.1 hpos) hζH.1
+    obtain ⟨x, rfl, hxc⟩ := real_classify M L hζH him
+    rcases hxc with hxc | hxc | hxc
+    · exfalso
+      have := omegaML_im_top M L x hM hL hxc
+      rw [hζw, hw] at this; linarith
+    · exfalso
+      have := omegaML_im_bot M L x hxc.1 hxc.2
+      rw [hζw, hw] at this; linarith
+    · refine ⟨x, ?_, hζw⟩
+      by_contra hlt
+      rw [not_le] at hlt
+      obtain ⟨r, hr, hrP⟩ := omegaML_im_sign M L x hM hL hxc hlt.ne
+      obtain ⟨k, hk⟩ := hnear r hr
+      have hs := hZ _ (hmem k)
+      have h1 := (hrP _ hs.1 hk).1 hlt
+      rw [hs.2, approach_im, hw] at h1
+      have := approach_pos (L * π / 2) (by positivity) k
+      linarith
+
+theorem slit_down_preimage (M L : ℝ) (hM : 0 < M) (hL : 0 < L) (Z : ℂ → ℂ)
+    (hZ : ∀ w ∈ stripSet M L, 0 < (Z w).im ∧ omegaML M L (Z w) = w) {w : ℂ} (hw : w.im = 0)
+    (hx : 0 < w.re) : ∃ x : ℝ, 0 < x ∧ x ≤ 1 ∧ omegaML M L (x : ℂ) = w := by
+  have hMπ : 0 < M * π := by positivity
+  have hLπ' : 0 < L * π := by positivity
+  have hmem : ∀ k, approach w (-1) (M * π / 2) k ∈ stripSet M L := by
+    intro k
+    have h1 := approach_pos (M * π / 2) (by positivity) k
+    have h2 := approach_le (M * π / 2) (by positivity) k
+    have him := approach_im w (-1) (M * π / 2) k
+    have hLπ : 0 < L * π := by positivity
+    refine ⟨⟨?_, ?_⟩, fun h => ?_⟩
+    · rw [him]; linarith
+    · rw [him]; linarith
+    · have := h.1; rw [him] at this; linarith
+  obtain ⟨ζs, hζH, hζw, hnear⟩ :=
+    exists_boundary_preimage M L hM hL Z hZ w _ hmem (approach_tendsto w (-1) _)
+  by_cases hpos : 0 < ζs.im
+  · exfalso
+    have : omegaML M L ζs ∈ stripSet M L := by
+      rw [← omegaML_image M L hM hL]; exact ⟨ζs, hpos, rfl⟩
+    rw [hζw] at this
+    exact this.2 ⟨hw, hx.le⟩
+  · have him : ζs.im = 0 := le_antisymm (not_lt.1 hpos) hζH.1
+    obtain ⟨x, rfl, hxc⟩ := real_classify M L hζH him
+    rcases hxc with hxc | hxc | hxc
+    · exfalso
+      have := omegaML_im_top M L x hM hL hxc
+      rw [hζw, hw] at this; linarith
+    · exfalso
+      have := omegaML_im_bot M L x hxc.1 hxc.2
+      rw [hζw, hw] at this; linarith
+    · refine ⟨x, hxc, ?_, hζw⟩
+      by_contra hlt
+      rw [not_le] at hlt
+      obtain ⟨r, hr, hrP⟩ := omegaML_im_sign M L x hM hL hxc hlt.ne'
+      obtain ⟨k, hk⟩ := hnear r hr
+      have hs := hZ _ (hmem k)
+      have h1 := (hrP _ hs.1 hk).2 hlt
+      rw [hs.2, approach_im, hw] at h1
+      have := approach_pos (M * π / 2) (by positivity) k
+      linarith
+
 end DSS.Strip
