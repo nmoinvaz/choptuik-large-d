@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """modes_all_csv.py: every eigenvalue with Re lambda >= -1.5 of mode_second.py's blocks for echoing solutions 1 to 5 at D = infinity, as one table and one
 figure, with the bars of proof/A_all_modes_second.md's section "The third, fourth and fifth solutions" (#361, #1326).  For solutions 4 and 5 the values
-are the ones refined from starting values, on blocks whose determinant float64 cannot give, so they are lists and not counts.
+are the ones refined from starting values, and the counts are mode_walk_dd.py's, of the determinant in double-double.
 
     modes_all_csv.py DIR DIR_DD DIR_45 [--csv=data/modes_by_solution.csv] [--svg=data/modes_by_solution.svg] [--check]
-                     [--mutate=count|mode|stable|ddcount|ddmode|ddstable|walk]
+                     [--mutate=count|mode|stable|ddcount|ddmode|ddstable|walk|full]
 
 DIR is the raw-data repository's I361-modes345-surface/, DIR_DD its I361-modesdd-surface/ and DIR_45 its I361-361s4modes/.  Each holds res/sN_Jj_Mm/ for
 solution N: the float64 run spectrum_Jj_Mm.json in DIR (solutions 1 to 3), the double-double run spectrum_Jj_Mm_dd.json in DIR_DD (1 to 3) and in DIR_45
-(4 and 5), and in DIR_45 the walks walk_Jj_Mm_linex.json along Re lambda = x.  The runs of 1 to 3 are written by
+(4 and 5), and in DIR_45 the float64 walks walk_Jj_Mm_linex.json along Re lambda = x and mode_walk_dd.py's walk_Jj_Mm_reAtoB_summary.json.  The runs of 1
+to 3 are written by
 
     mode_second.py DIR/center/sN.json spectrum --J=j --M=m --tj=0.7 --direct --cond=1 --claim=C --out=DIR/res/sN_Jj_Mm
     mode_second.py DIR/center/sN.json spectrum --prec=dd --J=j --M=m --tj=0.7 --tj_count=0.85 --claim=C --from=DIR/res/sN_Jj_Mm/spectrum_Jj_Mm.json
@@ -27,7 +28,9 @@ run's winding count must also be its count, so a list without a walk is never re
 walk right of a line gives beside what the list holds there in EXPECT_WALK; the script exits 1 when the runs do not give them. The mutations each must exit
 1. In float64, on solution 2's largest block: count (an eigenvalue above the line is dropped), mode (its eigenvalue at 0 moved by 2e-6), stable (its
 eigenvalue above the line farthest from 0, 1, 2 moved by 2e-4). ddcount, ddmode and ddstable do the same to solution 3 in double-double, the last by 2e-6.
-walk drops the eigenvalue farthest right from solution 4's walked block."""
+walk drops the eigenvalue farthest right from solution 4's walked block, and full the one from the first block of solution 5 that a walk counts whole.  A
+double-double walk counts only if its own record says so; a list is counted if a walk right of -0.1 of one of its solution's blocks gives that block's
+listed number and the largest block lists as many.  EXPECT_DD says what each walk and its list give."""
 import csv
 import glob
 import io
@@ -40,7 +43,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
 LINE, LEFT = -0.1, -1.5
 EXPECT = {(1, "f64"): (3, True), (1, "dd"): (3, True), (2, "f64"): (5, True), (3, "f64"): (7, False), (3, "dd"): (7, True),  # count above, resolved
-          (4, "dd"): (9, False), (5, "dd"): (6, False)}
+          (4, "dd"): (9, True), (5, "dd"): (11, True)}
+EXPECT_DD = {(4, 96, 31, "1.2"): (2, 2), (4, 96, 31, "norm"): (9, 9), (5, 116, 31, "norm"): (11, 11)}   # solution, J, M, right end: walk's count, list's
 EXPECT_WALK = {(4, 96, 31): (7, 7), (4, 100, 35): (7, 7)}                         # solution, J, M: the walk's count right of its line, the list's there
 MOVE = {"f64": 1e-4, "dd": 1e-6}
 COLUMNS = ["solution", "precision", "centre_sha256", "tj", "J", "M", "n", "role", "re", "im", "condition", "residual_block", "change"]
@@ -62,6 +66,8 @@ def load(d, dd, high):
             r["strip"] = strip
             found = glob.glob(os.path.join(os.path.dirname(path), f"walk_J{r['J']}_M{r['M']}_line*.json")) if r.get("winding") is None else []
             r["walk"] = [w for w in (json.load(open(w))["winding"] for w in sorted(found) if re.fullmatch(r"walk_J\d+_M\d+_line[\d.]+\.json", os.path.basename(w))) if w]   # None: unsettled
+            r["dd_walks"] = [w for w in (json.load(open(w)) for w in sorted(glob.glob(os.path.join(os.path.dirname(path), f"walk_J{r['J']}_M{r['M']}_re*_summary.json"))))
+                             if w["is_count"] and not w["mutate"] and w["center_sha256"] == r["center_sha256"]]
             out.setdefault((int(name[1]), prec), []).append(r)
     for key, runs in out.items():
         runs.sort(key=lambda r: (r["n"], r["J"]))
@@ -85,9 +91,23 @@ def nearest(z, zs, om=0.0):
     return min((abs(z - w - 2j * om * k) for w in zs for k in ((-1, 0, 1) if om else (0,))), default=float("inf"))
 
 
+def inside(r, w):
+    """the number of the list's eigenvalues in a walk's rectangle"""
+    return sum(w["line"] <= z.real <= w["right"] and abs(z.imag) <= w["top"] * r["omega"] * (1 + 1e-9) for z in r["strip"])
+
+
+def whole(w):
+    """a walk right of the line that holds every eigenvalue there with |Im| <= omega"""
+    return w["line"] == LINE and w["right"] > 100 and w["top"] == 1
+
+
 def mutated(res, how):
     if how == "walk":                                                              # an eigenvalue of solution 4's walked block is lost right of the walk's line
         r = next(r for r in res[4, "dd"] if r["walk"])
+        r["strip"].remove(max(r["strip"], key=lambda z: z.real))
+        return
+    if how == "full":
+        r = next(r for r in res[5, "dd"] if any(whole(w) for w in r["dd_walks"]))
         r["strip"].remove(max(r["strip"], key=lambda z: z.real))
         return
     dd = how.startswith("dd")
@@ -127,6 +147,7 @@ def verdicts(res):
         same = len(runs) > 1 and len(above(runs[-2])) == len(a)
         walked = big.get("winding") is not None
         counted = prec != "dd" or walked and big["winding"]["count"] == sum(z.real >= LINE for z in big["strip"])   # the walk sees the copies too
+        counted = counted or any(whole(w) and w["count"] == inside(r, w) and len(above(r)) == len(a) for r in runs for w in r.get("dd_walks", []))
         ok = err < 1e-6 and move < MOVE[prec] and same and counted
         out[sol, prec] = (len(a), ok)
         print(f"solution {sol}, {prec}: blocks {', '.join('(%d,%d)' % (r['J'], r['M']) for r in runs)}; largest: {len(a)} with Re >= {LINE}"
@@ -146,7 +167,16 @@ def walks(res):
                 print(f"solution {sol}, block ({r['J']}, {r['M']}): the walk along Re {w['line']} gives {w['winding']:.4f}, the list holds {listed} there")
     if got != EXPECT_WALK:
         print(f"expected (walk, list) {EXPECT_WALK}, got {got}")
-    return got == EXPECT_WALK
+    got_dd = {}
+    for sol, prec in sorted(res):
+        for r in res[sol, prec]:
+            for w in r.get("dd_walks", []):
+                got_dd[sol, r["J"], r["M"], "norm" if w["right"] > 100 else f"{w['right']:g}"] = (w["count"], inside(r, w))
+                print(f"solution {sol}, block ({r['J']}, {r['M']}): the double-double walk of {w['line']} <= Re <= {w['right']:.6g} gives {w['winding']:.6f}, "
+                      f"the list holds {inside(r, w)} there")
+    if got_dd != EXPECT_DD:
+        print(f"expected (walk, list) {EXPECT_DD}, got {got_dd}")
+    return got == EXPECT_WALK and got_dd == EXPECT_DD
 
 
 def figure(res, path):
@@ -174,7 +204,7 @@ def figure(res, path):
         lx, ly = 70 + 270 * (i % 3), y + 532 + 18 * (i // 3)
         marker(svg, shape, lx + 6, ly, color, label); svg.text(lx + 18, ly + 4, label, size=11, fill=INK)
     svg.text(70, y + 558 + more, "Filled: within 1e-4 (float64) or 1e-6 (double-double) of the next smaller block. Open: not. Shared eigenvalues are set side by side.", size=11)
-    height = footnote(svg, ["data/modes_by_solution.csv (modes_all_csv.py)", "mode_second.py --direct, --prec=dd"], host_specs(), [], y + 565 + more)
+    height = footnote(svg, ["data/modes_by_solution.csv (modes_all_csv.py)", "mode_second.py --direct, --prec=dd; mode_walk_dd.py"], host_specs(), [], y + 565 + more)
     open(path, "w", encoding="utf-8", newline="\n").write(svg.finish(height)); print(f"wrote {path}")
 
 
