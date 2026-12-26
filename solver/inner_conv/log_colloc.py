@@ -181,19 +181,6 @@ def lay(degrees, breaks):
     return x, parts
 
 
-def whole(degrees, parts):
-    """on all points: the derivative (at a shared point that of the piece which ends there), what to add for that of the next piece, and the integral from 0"""
-    n = sum(degrees) + 1; D, V, I = ([[mp.mpf(0)] * n for _ in range(n)] for _ in "DVI")
-    for k, (o, a, b, _) in zip(degrees, parts):
-        _, De, Ie, _ = cheb(k); w = b - a
-        for i in range(k + 1):
-            if o and not i: V[o] = [-q for q in D[o]]; V[o][o:o + k + 1] = [a + q / w for a, q in zip(V[o][o:], De[0])]
-            else:
-                D[o + i][o:o + k + 1] = [q / w for q in De[i]]; I[o + i] = list(I[o])
-                for j in range(k + 1): I[o + i][o + j] += w * Ie[i][j]
-    return D, V, I
-
-
 def shape(bend, U):
     """beta, U beta', beta2, U beta2' at U, mpmath or arrays"""
     b = (float if isinstance(U, (float, np.ndarray)) else mp.mpf)(bend.lstrip("mn")); b = dd([b]) if isinstance(U, DD) else b; k = 1 + U
@@ -213,9 +200,10 @@ class Log:
     def __init__(s, D, M, N, uend, u0="0.05", bend="0", G=None, mutate=None, cut=None, dense=True):
         s.degrees = str(N); d = s.deg = split(N); N = sum(d); mp.mp.dps = 50; s.D, s.M, s.N, s.uend, s.u0, s.bend, s.mutate = str(D), M, N, str(uend), str(u0), str(bend), mutate; n = mp.mpf(s.D) - 2; u0 = mp.mpf(s.u0); s.K = (M + 1) // 2; s.G = G = G or 2 * M; s.n = float(n)
         s.e = dd([1 / n]); s.e1 = dd([1 / (n - 1)]); s.nd = dd([n]); S = mp.log1p(mp.mpf(s.uend) / u0); s.cut = str(cut or CUT); b = mp.log1p(mp.mpf(s.cut) / u0) / S; q = len(d) - 1; x, s.parts = lay(d, [b * i / q for i in range(q)] + [b, mp.mpf(1)] if q else [mp.mpf(0), mp.mpf(1)]); u = [u0 * mp.expm1(S * q) for q in x]; s.S = float(S)
-        s.radii = u0, S, u; s.u = dd(u); s.at, s.kap = DD(np.zeros((1, N + 1))), DD(np.ones((1, N + 1))); s.A = [dd(v[3]) for v in s.parts]
-        if dense:                                                                                                                     # d/dU, U d/dU, its other side, half the integral over U
-            Dx, Vx, I = whole(d, s.parts); s.Du = dd([[q / S / (u[i] + u0) for q in Dx[i]] for i in range(N + 1)]); s.del_, s.jump = (dd([[u[i] * q / S / (u[i] + u0) for q in M[i]] for i in range(N + 1)]) for M in (Dx, Vx))
+        s.radii = u0, S, u; s.u = dd(u); s.A = [dd(v[3]) for v in s.parts]
+        assert not dense or len(d) == 1, "pieces are for log_chain.py"
+        if dense:                                                                                                                     # d/dU, U d/dU, half the integral over U
+            _, Dx, I, _ = cheb(N); s.Du = dd([[q / S / (u[i] + u0) for q in Dx[i]] for i in range(N + 1)]); s.del_ = dd([[u[i] * q / S / (u[i] + u0) for q in Dx[i]] for i in range(N + 1)])
             s.Int = dd([[I[i][j] * S * (u[j] + u0) / 2 for j in range(N + 1)] for i in range(N + 1)])
         q = [shape(s.bend, v) for v in u]; s.beta, s.dbeta, s.beta2, s.dbeta2 = (dd([v[k] for v in q]) for k in range(4))
         v = mp.log1p(1 / u0) / S; o, a, b, A = s.parts[-1]; X = 2 * (v - a) / (b - a) - 1; assert X > -1; r = [mp.mpf(0)] * (N + 1); r[o:] = [mp.fsum(mp.chebyt(m, X) * A[m][j] for m in range(d[-1] + 1)) for j in range(d[-1] + 1)]; s.at1 = dd([r])       # the value at U = 1
@@ -232,18 +220,15 @@ class Log:
         """gam by its harmonics"""
         s.gam = np.zeros(s.L); i = min(s.L, len(gam)); s.gam[:i] = gam[:i]; g = DD(s.gam[:, None]); ga, s.gt = s.C @ g, s.Ct @ g; s.a0, s.a1, s.b0, s.b1 = 1 - s.beta, s.beta + s.beta2 * ga, -s.dbeta, s.dbeta + s.dbeta2 * ga
 
-    def join(s, x):
-        """fixes the weights of the two sides at the shared points: the slower characteristic, which comes from the light cone, has the equation of the outer
-        element, the other one, which comes from the center, that of the inner element.  With one side for both the inner element is singular by itself"""
-        y, z, l, w = s.unpack(x); Y, Z, Q, Li, A, F, E, c, h, u, g, h0, H, rho = (v.h if isinstance(v, DD) else v for v in s.fields(y, z, l)); lt = h * (s.a1.h * (s.Ct.h @ l.h[:, None]) + s.beta2.h * s.gt.h) / H; o = np.array([p[0] for p in s.parts[1:]], int)
-        a, k = np.zeros_like(u), np.ones_like(u); k[:, o] = np.sqrt(s.e.h * u[:, o]); a[:, o] = 0.5 * ((2 - w.h * lt) * rho - 2 * c * rho / np.sqrt(np.maximum(u, 1e-300) * s.n))[:, o]; s.at, s.kap = DD(a), DD(k)
+    def join(s, x): pass
 
     def ddU(s, f): return f @ s.Du.T
     def delta(s, f): return f @ s.del_.T
-    def other(s, f): return f @ s.jump.T
     def integ(s, f): return f @ s.Int.T
     def lsolve(s, f): return bmm(s.Li, f[:, :, None])[:, :, 0]
     def factors(s, J, rank): return Factors(J, rank)
+    def sides(s, Y, Z): return [(slice(None), s.delta(Y), s.delta(Z), s.ddU(Y) * 2)]                                                    # points, U dY/dU, U dZ/dU, 2 dY/dU there
+    def mix(s, rows): return rows[0]
 
     def fields(s, y, z, l):
         """y, z: [harmonic part, point], l the harmonics of ln h -> values on the lines, and what the tangent needs"""
@@ -253,25 +238,27 @@ class Log:
 
     def res(s, x, tangent=False):
         y, z, l, w = s.unpack(x); Y, Z, Q, Li, A, F, E, c, h, u, g, h0, H, rho = s.fields(y, z, l); e, e1, N = s.e, s.e1, s.N; I = np.eye(N + 1); q = -1 if s.mutate == "kinetic" else 1; k, m, nf = 2 * s.K, N + 1, s.nf
-        YU, dY0, dZ0 = s.ddU(Y) * 2, s.delta(Y), s.delta(Z); dY, dZ, hu, l1t = rho * dY0, rho * dZ0, YU * rho / H, s.Ct @ l[:, None]; Ht = h * (s.a1 * l1t + s.beta2 * s.gt); lt = Ht / H; W = Z + e * (Z + dZ * (2 * q) + u * E * Z); V = hu + E * Y; yt, zt = s.Bt @ y - lt * dY, s.Bt @ z - lt * dZ
+        l1t = s.Ct @ l[:, None]; lt = h * (s.a1 * l1t + s.beta2 * s.gt) / H; Bty, Btz = s.Bt @ y, s.Bt @ z; sides = []
+        for i, dY0, dZ0, YU in s.sides(Y, Z): Zi, rh = Z[:, i], rho[:, i]; sides.append((i, dY0, dZ0, YU, Zi + e * (Zi + rh * dZ0 * (2 * q) + u[:, i] * E[:, i] * Zi), YU * rh / H[:, i] + E[:, i] * Y[:, i], Bty[:, i] - lt[:, i] * rh * dY0, Btz[:, i] - lt[:, i] * rh * dZ0))
         xh = exp((s.C @ l[:, None] + ln(s.nd)) * 0.5); c1 = exp(g @ s.at1.T)
-        part = s.at * (s.other(Y) + s.kap * s.other(Z)); R = s.P @ (Y + dY * 2 + w * yt - c * W + part), s.P @ (Z * 2 + dZ * 2 + w * zt - c * V + part / s.kap), s.PC @ (c1 / xh - 1 + w * l1t * 0.5); f = DD(np.zeros(s.size + 1))
+        R = *s.mix([(s.P @ (Y[:, i] + rho[:, i] * dY0 * 2 + w * yt - c[:, i] * W), s.P @ (Z[:, i] * 2 + rho[:, i] * dZ0 * 2 + w * zt - c[:, i] * V)) for i, dY0, dZ0, YU, W, V, yt, zt in sides]), s.PC @ (c1 / xh - 1 + w * l1t * 0.5); f = DD(np.zeros(s.size + 1))
         f[:nf // 2], f[nf // 2:nf], f[nf:-1], f[-1:] = R[0].reshape(-1), R[1].reshape(-1), R[2].reshape(-1), y[1, :1]
         if not tangent: return f
-        J = s.lines(w, Y, Z, Li, A, E, c, u, H, rho, W, V, lt, c1 / xh, q); iA, cW, cV, ch = 1 / (A * A), c * W, c * V, c1 / xh
+        J = s.lines(w, Y, Z, Li, A, E, c, u, H, rho, sides, lt, c1 / xh, q); iA, ch = 1 / (A * A), c1 / xh
+        def put(r, rows): a, b = s.mix([(s.P @ v1, s.P @ v2) for v1, v2 in rows]); J.cols[:o, r], J.cols[o:, r] = a.reshape(-1), b.reshape(-1)
         o, dF0 = nf // 2, s.delta(F); eta = 1 / rho                                                                                # the columns of ln h
         for r in range(s.L):
             v, vt = s.C[:, r:r + 1], s.Ct[:, r:r + 1]; dh = h * v; d0 = h0 * (1.0 if r == 0 else 0.0); dH = s.a0 * d0 + s.a1 * dh; du = s.u * dH; deta = (s.b0 * d0 + s.b1 * dh - (eta - 1) * dH) / H; drho = -(rho * rho * deta)
             dt = (s.a1 * (dh * l1t + h * vt) + dh * s.beta2 * s.gt - lt * dH) / H; dE = s.lsolve((e * du * Z * Z * A - e1 * du * Q * F) * 0.5 - 2 * e1 * drho * dF0) * iA + e1 * du * E * E
-            dg = s.integ(dE * H * eta + E * (dH * eta + H * deta)); J.cols[:o, r] = (s.P @ (((2 - w * lt) * drho - w * rho * dt) * dY0 - cW * dg - c * e * (drho * dZ0 * (2 * q) + du * E * Z + u * Z * dE))).reshape(-1)
-            J.cols[o:, r] = (s.P @ (((2 - w * lt) * drho - w * rho * dt) * dZ0 - cV * dg - c * (YU * (drho - rho * dH / H) / H + Y * dE))).reshape(-1)
+            dg = s.integ(dE * H * eta + E * (dH * eta + H * deta)); c1r, dHr = (2 - w * lt) * drho - w * rho * dt, drho - rho * dH / H; rest = c * e * (du * E * Z + u * Z * dE), c * Y * dE; ce = c * e * drho * (2 * q); cH = c / H * dHr
+            put(r, [(c1r[:, i] * dY0 - c[:, i] * W * dg[:, i] - ce[:, i] * dZ0 - rest[0][:, i], c1r[:, i] * dZ0 - c[:, i] * V * dg[:, i] - cH[:, i] * YU - rest[1][:, i]) for i, dY0, dZ0, YU, W, V, _, _ in sides])
             J.end[:s.L, r] = (s.PC @ (ch * ((dg @ s.at1.T) - v * 0.5) + w * vt * 0.5)).reshape(-1)
-        J.cols[:o, s.L] = (s.P @ yt).reshape(-1); J.cols[o:, s.L] = (s.P @ zt).reshape(-1); J.end[:s.L, s.L] = (s.PC @ (l1t * 0.5)).reshape(-1)
+        put(s.L, [v[6:] for v in sides]); J.end[:s.L, s.L] = (s.PC @ (l1t * 0.5)).reshape(-1)
         return f, J
 
-    def lines(s, w, Y, Z, Li, A, E, c, u, H, rho, W, V, lt, ch, q):
+    def lines(s, w, Y, Z, Li, A, E, c, u, H, rho, sides, lt, ch, q):
         """the tangent on the lines of theta"""
-        e, N, k, m = s.e, s.N, 2 * s.K, s.N + 1; I = np.eye(m)
+        e, N, k, m = s.e, s.N, 2 * s.K, s.N + 1; I = np.eye(m); W, V = sides[0][4:6]
         J = Tangent(s, DD(np.zeros((s.G, 2 * m, 2 * m))), w); iA = 1 / (A * A); cEY, cEZ, cW, cV = c * Y, c * e * u * Z, c * W, c * V; at1 = DD(*(np.broadcast_to(v, (s.G, 1, m)).copy() for v in (s.at1.h, s.at1.l)))
         hI = s.Int[None] * (H / rho)[:, None, :]; pc = DD(np.zeros((s.L, s.G * m)))
         for b, src in enumerate((Li * (A * Y)[:, None, :], Li * (A * e * u * Z)[:, None, :])):
@@ -279,7 +266,6 @@ class Log:
             T[b] = T[b] + I * (b + 1) + ((2 - w * lt) * rho)[:, :, None] * s.del_
             if b == 0: T[1] = T[1] - (c * rho / H * 2)[:, :, None] * s.Du - (c * E)[:, :, None] * I
             else: T[0] = T[0] - c[:, :, None] * (I * (1 + e) + rho[:, :, None] * s.del_ * e * (2 * q)) - (c * e * u * E)[:, :, None] * I
-            both = s.at[:, :, None] * s.jump; up = s.kap[:, :, None]; T[b] = T[b] + both; T[1 - b] = T[1 - b] + (both / up if b == 0 else both * up)
             for a in (0, 1): J.T[:, a * m:(a + 1) * m, b * m:(b + 1) * m] = T[a]
             t = ch * bmm(at1, dg)[:, 0]; t = (s.PC[:, :, None] * t[None]); t = DD(t.h.transpose(1, 0, 2), t.l.transpose(1, 0, 2)).reshape(s.G, s.L * m); t = (s.B.T @ t).reshape(k, s.L, m)
             J.rows[:s.L, b * k * m:(b + 1) * k * m] = DD(t.h.transpose(1, 0, 2), t.l.transpose(1, 0, 2)).reshape(s.L, k * m)
@@ -399,7 +385,7 @@ def tails(s, x):
 
 def check(path, mutate, bend="n1"):
     """the Jacobian against central differences at M 9, N 10; --mutate=jac spoils one entry"""
-    s = Log("12", 9, "5+5+6", "1.3", "0.08", bend); x = start(s, path); s.bends(np.r_[0.02, 0.3, -0.2, 0.1, np.zeros(s.L - 4)] if bend[0] in "mn" else [0.0]); s.join(x); J = s.res(x, True)[1]; v = np.random.default_rng(0).normal(size=s.size + 1); eps = 1e-9
+    s = Log("12", 9, 10, "1.3", "0.08", bend); x = start(s, path); s.bends(np.r_[0.02, 0.3, -0.2, 0.1, np.zeros(s.L - 4)] if bend[0] in "mn" else [0.0]); s.join(x); J = s.res(x, True)[1]; v = np.random.default_rng(0).normal(size=s.size + 1); eps = 1e-9
     if mutate == "jac": J.T.h[1, 7, 5] += 1e-6
     d = (s.res(x + DD(v) * eps) - s.res(x - DD(v) * eps)) * (0.5 / eps) - (J @ DD(v[:, None]))[:, 0]; ok = d.max() < 1e-9 and np.abs(J.dense() - (J @ DD(np.eye(s.size + 1))).h).max() < 1e-11
     print(f"{'ok  ' if ok else 'FAIL'} Jacobian against central differences: largest difference {d.max():.1e}"); return ok

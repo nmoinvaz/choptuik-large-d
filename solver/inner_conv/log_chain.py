@@ -2,14 +2,15 @@
 """log_chain.py: log_colloc.py's Newton step with the radius in pieces, eliminated from the center to the light cone (#1326).
 
 On each line of theta F and g = ln c are integrated from the center, so a piece needs only their values at its first point.  What enters a piece from inside is
-z = (Y, Z at the shared point; F, g there), what enters from outside is the slower characteristic's equation at the shared point.  For each piece the factors
+z = (Y, Z at the shared point; F, g there), what enters from outside is the slower characteristic's equation at the shared point, formed from the outer piece alone.  For each piece the factors
 of one dense block S_e and W_e = S_e^-1 (that equation) are kept, in files when a folder is given: a pass reads the first once and the second once.
 A block whose condition estimate is below BOUND, and always the one that holds the cone, gets a random shift U_e V_e^T of its own.  The solutions for all shifts and for
 the columns of the light cone and w are refined to double-double together, and one small double-double system puts in the cone's own equations and takes the shifts out.
 A step is judged by the residual of the whole system without the shifts.
 
     log_chain.py solve STATE D M:N:UEND:U0[:BEND:CUT] ...  as log_colloc.py, with N such as 8x16+72, and [--dir=FOLDER]
-    log_chain.py compare STATE D M:N:UEND:U0[:BEND:CUT] [--dir=FOLDER] [--plant=PIECE[+PIECE]] [--mutate=lnc|noshift]     the step against log_colloc.py's
+    log_chain.py check STATE_AT_D12 [--mutate=lnc]     the tangent against differences of the residual
+    log_chain.py compare STATE D M:N:UEND:U0[:BEND:CUT] [--dir=FOLDER] [--plant=PIECE[+PIECE]] [--mutate=lnc|noshift]     the step against that of one dense matrix
 --plant makes the blocks of those pieces singular by rank-one changes of the tangent; with --mutate=noshift that must fail; --mutate=lnc drops ln c at the cuts and must fail"""
 import os
 import sys
@@ -52,10 +53,22 @@ class Pieces(Log):
     def ddU(s, f): return s._deriv(f, 3)
     def delta(s, f): return s._deriv(f, 2)
 
-    def other(s, f):
-        r = DD(np.zeros(f.shape))
-        for (o, k, d, *_), (o1, k1, d1, *_) in zip(s.loc, s.loc[1:]): r[:, o1:o1 + 1] = f[:, o1:o1 + k1 + 1] @ d1[:1].T - f[:, o:o + k + 1] @ d[k:].T
+    def sides(s, Y, Z):
+        """at a shared point both equations are formed twice, with the derivatives of the piece that ends there and with those of the next one"""
+        r = super().sides(Y, Z)
+        if len(s.loc) > 1: out = lambda f, w: DD(*(np.hstack(v) for v in zip(*((q.h, q.l) for q in (f[:, p[0]:p[0] + p[1] + 1] @ p[w][:1].T for p in s.loc[1:]))))); r.append((np.array([p[0] for p in s.loc[1:]]), out(Y, 2), out(Z, 2), out(Y, 3) * 2))
         return r
+
+    def join(s, x):
+        """the combination k = (e u)^1/2 of the two equations at each shared point, a fixed matrix on the harmonic parts: (first + k second) is the equation of the
+        slower characteristic, which comes from the light cone, and (first - k second) that of the other, which comes from the center"""
+        y, z, l, w = s.unpack(x); h0, h = np.exp(l.h[0]), np.exp(s.C.h @ l.h)[:, None]; u = ((h0 * s.a0 + DD(h) * s.a1) * s.u).h; s.k = [DD((s.P.h * np.sqrt(s.e.h[0] * u[:, p[0]])) @ s.B.h) for p in s.loc[1:]]
+
+    def mix(s, rows):
+        """the rows at the shared points: the slower characteristic's equation from the outer piece alone, the other one from the inner piece alone"""
+        a, b = rows[0]
+        for n, (k, p) in enumerate(zip(s.k, s.loc[1:]) if len(rows) > 1 else ()): i, j = slice(p[0], p[0] + 1), slice(n, n + 1); a[:, i], b[:, i] = rows[1][0][:, j] + k @ rows[1][1][:, j], a[:, i] - k @ b[:, i]
+        return a, b
 
     def integ(s, f):
         r = DD(np.zeros(f.shape))
@@ -73,9 +86,9 @@ class Pieces(Log):
         for o, k, d, _, _ in s.loc: a = int(o > 0); i = slice(o + a, o + k + 1); L = r2[:, i][:, :, None] * d[a:]; s.Li.append((binv(L[:, :, a:] + co[:, i][:, :, None] * np.eye(k + 1 - a)), L[:, :, 0] if a else None))
         F = s.lsolve(Q * 0.5); A = 1 - e1 * u * F; E = F / A; g = s.integ(E * H / rho); return Y, Z, Q, s.Li, A, F, E, lc.exp(g), h, u, g, h0, H, rho
 
-    def lines(s, w, Y, Z, Li, A, E, c, u, H, rho, W, V, lt, ch, q):
+    def lines(s, w, Y, Z, Li, A, E, c, u, H, rho, sides, lt, ch, q):
         """for each piece the matrix of the lines [G, equation and new point; Y, Z at the piece's points, F and g at its first], the same for F and g at its last"""
-        J = Chain(s, w); e = s.e; iA = 1 / (A * A); cEY, cEZ, cW, cV, AY, AZ, r2, Hr, t1, t2, t3 = c * Y, c * e * u * Z, c * W, c * V, A * Y, A * e * u * Z, (2 - w * lt) * rho, H / rho, c * rho / H * 2, c * E, c * e * u * E
+        J = Chain(s, w); W, V = sides[0][4:6]; e = s.e; iA = 1 / (A * A); cEY, cEZ, cW, cV, AY, AZ, r2, Hr, t1, t2, t3 = c * Y, c * e * u * Z, c * W, c * V, A * Y, A * e * u * Z, (2 - w * lt) * rho, H / rho, c * rho / H * 2, c * E, c * e * u * E
         for n, ((o, k, d, du, I), (li, l0)) in enumerate(zip(s.loc, Li)):
             a = int(o > 0); i = slice(o + a, o + k + 1); al = slice(o, o + k + 1); m, kk = k + 1, k + 1 - a; cols = 2 * m + 2; G = s.G; one = DD(np.eye(m)[a:]); dF = DD(np.zeros((G, kk, cols))); on = float(a and s.mutate2 != "lnc")
             dF[:, :, a:m], dF[:, :, m + a:2 * m] = li * AY[:, i][:, None, :], li * AZ[:, i][:, None, :]
@@ -88,9 +101,10 @@ class Pieces(Log):
             add(T, (al_, b1, y), dn + one); add(T, (al_, b2, z), dn + one * 2); add(T, (al_, b2, y), -(R(t1) * du[a:]) - R(t2) * one)
             add(T, (al_, b1, z), -(R(c) * (one * (1 + e) + R(rho) * d[a:] * e * (2 * q))) - R(t3) * one); nx = None
             if n + 1 < len(s.loc):                                                                                                    # the last point is shared: the other side of the derivative there
-                D1 = s.loc[n + 1][2][0]; row = -d[k]; row[k:] = row[k:] + D1[:1]; at, ka = s.at[:, o + k], s.kap[:, o + k]; f = (at, at * ka), (at / ka, at); nx = f, D1[1:]
+                j = o + k; D1 = s.loc[n + 1][2][0]; row = -d[k]; row[k:] = row[k:] + D1[:1]; f = (r2[:, j], -(c[:, j] * rho[:, j] * e * (2 * q))), (-(t1[:, j] / s.u[j:j + 1]), r2[:, j]); jump = DD(np.zeros((G, 2, cols))); nx = f, D1[1:], jump
                 for x in (0, 1):
-                    for v, cc in enumerate((y, z)): add(T, (al_, (x + 1) * kk - 1, cc), f[x][v][:, None] * row)
+                    WV = sides[0][4 + x], sides[1][4 + x]; jump[:, x] = -(c[:, j] * (WV[1][:, n] - WV[0][:, j]))[:, None] * dg[:, -1]
+                    for v, cc in enumerate((y, z)): add(jump, (al_, x, cc), f[x][v][:, None] * row)
             else: g0 = DD(np.zeros((G, m, cols))); g0[:, a:] = dg; g0.h[:, 0, -1] = on; J.last = bmm(DD(*(np.broadcast_to(v[:, o:], (G, 1, m)).copy() for v in (s.at1.h, s.at1.l))), g0) * ch[:, :, None]
             out = DD(np.zeros((G, 2, cols))); out[:, 0], out[:, 1] = dF[:, -1], dg[:, -1]; J.T.append(T); J.O.append(out); J.next.append(nx)
         return J
@@ -114,10 +128,11 @@ class Chain:
     def piece(s, n, X, z):
         """piece n of the tangent on X, without the cone's columns, and F, g at its last point; z: F, g at its first"""
         q = s.s; o, k = q.loc[n][:2]; a = int(o > 0); P = s.at(X, slice(o, o + k + 1)); c = P.shape[3]; kk = k + 1 - a; K2 = 2 * q.K; f = np.s_[:]; L = s.on(P); L = DD(np.concatenate([L.h, z.h], 1), np.concatenate([L.l, z.l], 1)); r, out = bmm(s.T[n], L), bmm(s.O[n], L)
-        if s.next[n]:
-            co, d = s.next[n]; m = len(d.h); N = s.at(X, slice(o + k + 1, o + k + 1 + m)); v = s.on((d[None] @ move(N, 2, 0, 1, 3).reshape(m, 2 * K2 * c)).reshape(2, K2, 1, c))
-            for x in (0, 1): add(r, (f, (x + 1) * kk - 1), co[x][0][:, None] * v[:, 0] + co[x][1][:, None] * v[:, 1])
         r = wide(q.P, r.reshape(q.G, 2 * kk * c)) + wide(q.Dt, move(P[:, :, a:], 1, 0, 2, 3).reshape(K2, 2 * kk * c)) * s.w; r = move(r.reshape(K2, 2, kk, c), 1, 0, 2, 3)
+        if s.next[n]:                                                                                                                 # the jump of the derivatives, then the two characteristics
+            co, d, jump = s.next[n]; m = len(d.h); N = s.at(X, slice(o + k + 1, o + k + 1 + m)); v = s.on((d[None] @ move(N, 2, 0, 1, 3).reshape(m, 2 * K2 * c)).reshape(2, K2, 1, c)); t = bmm(jump, L); K = q.k[n]
+            for x in (0, 1): t[:, x] = t[:, x] + co[x][0][:, None] * v[:, 0] + co[x][1][:, None] * v[:, 1]
+            t = (q.P @ t.reshape(q.G, 2 * c)).reshape(K2, 2, c); r1, r2 = r[0, :, -1], r[1, :, -1]; r[0, :, -1], r[1, :, -1] = r1 + t[:, 0] + K @ (r2 + t[:, 1]), r1 - K @ r2
         for i, u, v in s.extra:
             if i == n: r = r + (DD(u[:, None]) @ (DD(v[None]) @ P[:, :, a:].reshape(-1, c))).reshape(*r.shape)
         return r, out
@@ -132,6 +147,8 @@ class Chain:
         q = s.s; x, b = X[:q.nf], X[q.nf:]; z = DD(np.zeros((q.G, 2, X.shape[1]))); r = DD(np.zeros((2, 2 * q.K, q.N + 1, X.shape[1])))
         for n in range(len(q.loc)): r[:, :, s.new(n)], z = s.piece(n, x, z)
         return stack(r.reshape(q.nf, -1) + s.cols @ b, s.low(x) + s.end @ b)
+
+    def dense(s): n = s.s.size + 1; E = np.eye(n); return np.hstack([(s @ DD(E[:, i:i + 256])).h for i in range(0, n, 256)])
 
 
 def blocks(q, T):
@@ -164,19 +181,19 @@ class Elim:
             for x in (0, 1):
                 for b in (0, 1): S[x, :, :, b] = blocks(q, T[:, x * kk:(x + 1) * kk, b * m + a:(b + 1) * m])
                 for i in range(kk): S[x, :, i, x, :, i] += D
-            S = S.reshape(ne, ne)
+            S = S.reshape(ne, ne); jump = J.next[n][2].h if not last else None; s.mixed(n, S, None if last else np.stack([np.stack([blocks(q, jump[:, x:x + 1, b * m + a:(b + 1) * m])[:, 0] for b in (0, 1)], 1) for x in (0, 1)]).reshape(2, 2 * q.K, ne))
             if a:                                                                                                                     # what comes from inside depends on these unknowns too: z = -H (d . x)
-                Cy = [np.stack([np.concatenate([blocks(q, T[:, x * kk:(x + 1) * kk, b * m:b * m + 1])[..., 0] for b in (0, 1)], 2) for x in (0, 1)]).reshape(ne, k4)]; Hy, Hq = s.H[-1]; S.reshape(ne, k4, kk)[:] -= (Cy[0] @ Hy + s.up(T[:, :, -2:] @ Hq, kk))[:, :, None] * J.next[n - 1][1].h
+                Cy = [np.stack([np.concatenate([blocks(q, T[:, x * kk:(x + 1) * kk, b * m:b * m + 1])[..., 0] for b in (0, 1)], 2) for x in (0, 1)]).reshape(ne, k4)]; s.mixed(n, Cy[0], None if last else np.stack([np.concatenate([blocks(q, jump[:, x:x + 1, b * m:b * m + 1])[:, 0, :, 0] for b in (0, 1)], 1) for x in (0, 1)])); Hy, Hq = s.H[-1]; S.reshape(ne, k4, kk)[:] -= (Cy[0] @ Hy + s.up(n, Hq))[:, :, None] * J.next[n - 1][1].h
             if n in plant: s.planted[n] = u = -(S @ plant[n]); J.extra.append((n, u, plant[n])); S += np.outer(u, plant[n])
             r = 2.0 ** -np.round(np.log2(np.abs(S).max(1))); S *= r[:, None]; t = time.time(); con = lambda M, lu: float(scipy.linalg.lapack.dgecon(lu[0], np.abs(M).sum(0).max())[0]); lu = scipy.linalg.lu_factor(S, check_finite=False); rc = con(S, lu); sh = None; nr = rank if last else 8; was = rc
-            while shift and (rc < BOUND or (last and sh is None)):
+            while (last and sh is None) or (shift and rc < BOUND):
                 u, v = g.normal(size=(ne, min(nr, ne))) / ne ** 0.5, g.normal(size=(min(nr, ne), ne)) / ne ** 0.5; sh = u / r[:, None], v; M = S + u @ v; lu = scipy.linalg.lu_factor(M, check_finite=False); rc = con(M, lu)
                 if nr >= ne: break
                 nr *= 2
             lu_s += time.time() - t; s.sh.append(sh); s.cond.append((was, rc)); s.st.put(f"S{n}", lu[0], lu[1], r, *Cy)
             if last: break
-            f = J.next[n][0]; Nc = np.concatenate([np.concatenate([blocks(q, f[x][b].h[:, None, None])[:, 0, :, 0] for b in (0, 1)], 1) for x in (0, 1)]); s.Nc.append(Nc)
-            e = np.zeros((k4, kk, k4)); e[np.arange(k4), -1, np.arange(k4)] = 1; W = scipy.linalg.lu_solve(lu, e.reshape(ne, k4) * r[:, None], check_finite=False); s.st.put(f"W{n}", W); z = s.out(n, W, s.back(n, W)); s.H.append((z[0] @ Nc, z[1] @ Nc))
+            N1, N2 = (np.concatenate([blocks(q, v.h[:, None, None])[:, 0, :, 0] for v in f], 1) for f in J.next[n][0]); Nc = N1 + q.k[n].h @ N2; s.Nc.append(Nc)
+            i = np.arange(2 * q.K); e = np.zeros((k4, kk, 2 * q.K)); e[i, -1, i] = 1; W = scipy.linalg.lu_solve(lu, e.reshape(ne, 2 * q.K) * r[:, None], check_finite=False); s.st.put(f"W{n}", W); z = s.out(n, W, s.back(n, W)); s.H.append((z[0] @ Nc, z[1] @ Nc))
         print(f"  blocks, 1/condition (bound {BOUND:.0e}): " + ", ".join(f"{n}: {a:.0e}" + (f" -> {b:.0e} with a shift of {len(v[1])}" if v else "") for n, ((a, b), v) in enumerate(zip(s.cond, s.sh))), flush=True)
         t1 = time.time(); s.V = [(n, v) for n, v in enumerate(s.sh) if v]; s.r = nr = sum(len(v[1]) for _, v in s.V); m = nr + q.L + 1; B = DD(np.zeros((q.nf, m))); c = 0
         for n, (u, _) in s.V: B.h.reshape(2, 2 * q.K, q.N + 1, m)[:, :, J.new(n), c:c + u.shape[1]] = u.reshape(2, 2 * q.K, -1, u.shape[1]); c += u.shape[1]
@@ -184,9 +201,14 @@ class Elim:
         sv = np.linalg.svd(C.h / np.abs(C.h).max(1)[:, None], compute_uv=False); cn, bound = sv[0] / sv[-1], FULL / max(now, m * 1e-32); s.info = s.base = f"factors {t1 - t0:.1f} s (LU {lu_s:.1f}), {s.st.size / 1e9:.2f} GB, {passes} passes to {now:.0e} in {time.time() - t1:.1f} s, small system {m} with condition {cn:.0e} (bound {bound:.0e})"
         if not cn < bound: raise Weak(f"the small system has condition {cn:.0e}, above {bound:.0e}")
 
-    def up(s, r, kk):
-        """[line, equation and new point, column] -> rows"""
-        q = s.q; c = r.shape[2]; return (q.P.h @ r.reshape(q.G, -1)).reshape(2 * q.K, 2, kk, c).transpose(1, 0, 2, 3).reshape(-1, c)
+    def mixed(s, n, A, jump=None):
+        """the rows A of piece n, made with its own derivatives, with the two characteristics at its last point; jump: what the other derivatives add, [equation, harmonic part, column]"""
+        if n + 1 < len(s.q.loc): a = A.reshape(2, 2 * s.q.K, -1, A.shape[1]); r1, r2 = a[0, :, -1].copy(), a[1, :, -1].copy(); K = s.q.k[n].h; t1, t2 = jump if jump is not None else (0, 0); a[0, :, -1], a[1, :, -1] = r1 + t1 + K @ (r2 + t2), r1 - K @ r2
+        return A
+
+    def up(s, n, z):
+        """the rows of piece n that F and g at its first point make"""
+        q = s.q; c = z.shape[2]; on = lambda T: np.ascontiguousarray((q.P.h @ (T.h[:, :, -2:] @ z).reshape(q.G, -1)).reshape(2 * q.K, 2, -1, c).transpose(1, 0, 2, 3)); return s.mixed(n, on(s.J.T[n]).reshape(-1, c), on(s.J.next[n][2])[:, :, 0] if s.J.next[n] else None)
 
     def cut(s, n, x):
         """d . x: what the unknowns of piece n + 1 put into the equations at the cut, on the harmonic parts"""
@@ -213,7 +235,7 @@ class Elim:
                     r, z = J.piece(n, X, z); R = R - r
                     if s.sh[n]: u, v = s.sh[n]; R = R - (DD(u) @ (DD(v) @ J.at(X, J.new(n)).reshape(-1, c))).reshape(*R.shape)
                 lu, piv, sc, *Cy = s.st.get(f"S{n}"); f = R.h.reshape(-1, c)
-                if n: f = f - Cy[0] @ zf[0] - s.up(J.T[n].h[:, :, -2:] @ zf[1], len(f) // (4 * q.K))
+                if n: f = f - Cy[0] @ zf[0] - s.up(n, zf[1])
                 x = scipy.linalg.lu_solve((lu, piv), f * sc[:, None], check_finite=False); xs.append(x)
                 if n + 1 < E: b = s.back(n, x); zf = s.out(n, x, (zf[0] + b[0], zf[1] + b[1]) if n else None)
             d = np.empty((2, 2 * q.K, q.N + 1, c))
@@ -237,29 +259,25 @@ class Elim:
         return x
 
 
-class Planted:
-    """a Tangent of log_colloc.py plus u v^T"""
-    def __init__(s, J, u, v): s.J, s.u, s.v = J, u, v
-    def dense(s): return s.J.dense() + s.u @ s.v.T
-    def __matmul__(s, X): return (s.J @ X) + DD(s.u) @ (DD(s.v.T) @ X)
+def check(path, mutate):
+    """the tangent in pieces against central differences, M 9; --mutate=lnc must fail"""
+    s = Pieces("12", 9, "3x5+6", "1.3", "0.08", "n1"); x = lc.start(s, path); s.bends(np.r_[0.02, 0.3, -0.2, 0.1, np.zeros(s.L - 4)]); s.join(x); s.mutate2 = mutate; J = s.res(x, True)[1]; v = np.random.default_rng(0).normal(size=s.size + 1); eps = 1e-9
+    d = (s.res(x + DD(v) * eps) - s.res(x - DD(v) * eps)) * (0.5 / eps) - (J @ DD(v[:, None]))[:, 0]; ok = d.max() < 1e-9; print(f"{'ok  ' if ok else 'FAIL'} tangent against central differences: largest difference {d.max():.1e}"); return ok
 
 
 def compare(path, D, spec, kw):
-    M, N, ue, u0, bend, cut = (spec.split(":") + ["n1", None][spec.count(":") - 3:])[:6]; a = Log(D, int(M), N, ue, u0, bend, cut=cut); x = lc.start(a, path); b = Pieces(D, int(M), N, ue, u0, bend, cut=cut); b.bends(a.gam); a.join(x); b.join(x); b.folder, b.mutate2 = kw.get("dir"), kw.get("mutate"); rank = 2 * a.K + 30
-    f, J = a.res(x, True); f1, J1 = b.res(x, True); print(f"residual {f.max():.1e}, the two differ by {(f - f1).max():.1e}", flush=True); t = time.time(); g = np.random.default_rng(3); b.plant = {}
-    for n in map(int, kw["plant"].split("+") if "plant" in kw else ()): o, k = b.loc[n][:2]; v = g.normal(size=4 * a.K * (k + (o == 0))); b.plant[n] = v / np.linalg.norm(v)
-    try: F1 = b.factors(J1, rank); d1 = F1.solve(-f1); print(f"pieces {time.time() - t:.1f} s: {F1.info}", flush=True)
+    """the step by elimination against the step from one dense matrix, which is the same tangent applied to all unit vectors"""
+    M, N, ue, u0, bend, cut = (spec.split(":") + ["n1", None][spec.count(":") - 3:])[:6]; s = Pieces(D, int(M), N, ue, u0, bend, cut=cut); x = lc.start(s, path); s.join(x); s.folder, s.mutate2 = kw.get("dir"), kw.get("mutate"); rank = 2 * s.K + 30; g = np.random.default_rng(3); s.plant = {}; t = time.time(); f, J = s.res(x, True); t0 = time.time() - t; t = time.time()
+    for n in map(int, kw["plant"].split("+") if "plant" in kw else ()): v = g.normal(size=4 * s.K * len(range(s.N + 1)[J.new(n)])); s.plant[n] = v / np.linalg.norm(v)
+    try: F1 = s.factors(J, rank); d1 = F1.solve(-f); print(f"pieces: tangent {t0:.1f} s, {time.time() - t:.1f} s: {F1.info}", flush=True)
     except Weak as e: print("FAIL: STOPPED,", e); return False
-    if b.plant:
-        U, V = [], []
-        for n, v in b.plant.items():
-            for q, Q in ((F1.planted[n], U), (v, V)): z = np.zeros((2, 2 * a.K, a.N + 1)); z[:, :, J1.new(n)] = q.reshape(2, 2 * a.K, -1); Q.append(np.r_[z.ravel(), np.zeros(a.L + 1)])
-        J = Planted(J, np.array(U).T, np.array(V).T)
-    t = time.time(); F = Factors(J, rank + 10 * len(b.plant)); d = F.solve(-f); r = (d1 - d).max() / d.max(); ok = r < 1e-9; print(f"dense {time.time() - t:.1f} s: {F.info}, residual of the whole system {(J @ d[:, None] + f[:, None]).max() / f.max():.0e}\n{'ok  ' if ok else 'FAIL'} step {d.max():.3e}, dw {d.h[-1]:.6e} and {d1.h[-1]:.6e}, largest difference over the step {r:.1e}"); return ok
+    if s.mutate2 == "lnc": s.mutate2 = None; J = s.res(x, True)[1]
+    t = time.time(); F = Factors(J, rank + 10 * len(s.plant)); d = F.solve(-f); r = (d1 - d).max() / d.max(); ok = r < 1e-9; print(f"dense {time.time() - t:.1f} s: {F.info}, residual of the whole system {(J @ d[:, None] + f[:, None]).max() / f.max():.0e}\n{'ok  ' if ok else 'FAIL'} step {d.max():.3e}, dw {d.h[-1]:.6e} and {d1.h[-1]:.6e}, largest difference over the step {r:.1e}"); return ok
 
 
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]; kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
+    if a[:1] == ["check"]: sys.exit(not check(a[1], kw.get("mutate")))
     if a[:1] == ["compare"]: sys.exit(not compare(a[1], a[2], a[3], kw))
     Pieces.folder = kw.get("dir"); kw["make"] = Pieces
     if a[:1] == ["solve"]: first = a[1].split(","); sys.exit(lc.solve(a[2], a[3:], first if len(first) > 1 else first[0], kw.get("out"), kw))
