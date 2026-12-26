@@ -24,11 +24,20 @@ import numpy as np
 from conv_v import ConvV
 
 
+class Past(Exception):
+    """a point outside the range of the lapse"""
+
+
 class Fields:
     """Y, Z and c of a series state at any u and theta"""
     def __init__(s, path):
         z = np.load(path); s.q = q = ConvV(int(z["M"]), int(z["J"]), float(z["a"]), float(z["e"])); s.n = 1 / float(z["e"]); s.Y, s.Z, s.w = q.unpack(z["x"])
-        s.Y, s.Z = s.Y[:, :-1], s.Z[:, :-1]; s.c = s.lapse()
+        s.Y, s.Z = s.Y[:, :-1], s.Z[:, :-1]
+        for i in range(8):                                              # the lapse as far out as the cone's Newton steps go: at D 9.5 past v = 0.97
+            s.c = s.lapse(top=1 - 0.03 * 1.5 ** -i)
+            try: cone(s); return
+            except Past: pass
+        raise SystemExit("the light cone is past the range of the lapse")
 
     def at(s, F, u, th):
         v = u / (u + s.q.a); return np.real(np.einsum("ij,jk,ik->i", v[:, None] ** np.arange(len(F)), F, np.exp(1j * th[:, None] * s.q.mu)))
@@ -52,7 +61,8 @@ class Fields:
 
     def lapse_at(s, u, th):
         """c and dc/du = c E/2 at any u and theta, from the interpolant in v"""
-        q = s.q; v = u / (u + q.a); assert v.max() <= s.v[-1], f"u {u.max():.3f} is past the range of the lapse"
+        q = s.q; v = u / (u + q.a)
+        if not v.max() <= s.v[-1]: raise Past(f"u {u.max():.3f} is past the range of the lapse")
         d = v[:, None] - s.v; hit = np.abs(d) < 1e-14; w = s.bary / np.where(hit, 1, d); w = np.where(hit.any(1)[:, None], hit, w); w = w / w.sum(1)[:, None]
         return np.real(np.einsum("ij,jk,ik->i", w, s.c, np.exp(1j * th[:, None] * s.kc)))
 
