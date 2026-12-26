@@ -247,7 +247,7 @@ theorem differentiableOn_gam (h : CNums N₀ U x₀ E₁ ε₁ q R') : Different
   have hn : U ∈ nhds e := h.isOpen.mem_nhds he
   exact ((holo_E h).differentiableAt hn |>.prodMk ((h.diff.differentiableAt hn).prodMk differentiableAt_id)).differentiableWithinAt
 
-theorem fderiv_PhiE (hg : DifferentiableAt ℂ (PsiJ ρ N₀) ((E₀ : S ρ), y, e)) :
+theorem fderiv_PhiE {E₀ : S ρ} {y : S ρ × ℂ} {e : ℂ} (hg : DifferentiableAt ℂ (PsiJ ρ N₀) ((E₀ : S ρ), y, e)) :
     fderiv ℂ (PhiE ρ N₀ e) (E₀, y) = (fderiv ℂ (PsiJ ρ N₀) (E₀, y, e)).comp
       ((ContinuousLinearMap.fst ℂ (S ρ) (S ρ × ℂ)).prod ((ContinuousLinearMap.snd ℂ (S ρ) (S ρ × ℂ)).prod 0)) := by
   have h1 : HasFDerivAt (fun p : S ρ × (S ρ × ℂ) => ((p.1, p.2, e) : T3 ρ))
