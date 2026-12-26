@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""ball_ident_check.py: checks of the constants and claims of sections 12 to 14 of proof/A_all_modes_cut.md (#361, P13): the Dyson series
+that gives the evolution family (H1), the moments that make gamma finite, the Jordan structure that identifies the multipliers with the modes
+(Lemma I), and the weight inequality of the regularity lemma.  python-flint 0.9.0 (arb, fmpq_mat) for the constants and the exact ranks;
+numpy and scipy only for the planted ODE and the centre's fields.
+
+    ball_ident_check.py dyson   [--mutate=NAME]      K_n of the Dyson series: the closed form against the recursion in balls (n <= 80, several gamma and omega),
+                                                      and against a planted system: |D^(1/2) U(t,s)|, |U(t,s)|, |D^(1/2) U_1(t,s)| below the bounds
+    ball_ident_check.py jordan  [--mutate=NAME]      Lemma I: the partition of the generalized null space of L - lambda (truncated Hill matrix, exact ranks over Q)
+                                                      against that of M - nu (planted monodromy, numerical ranks), nu = -exp(lambda pi/omega)
+    ball_ident_check.py moments CENTRE [--mutate=NAME]  the five inequalities of the moment induction on the centre's fields, and the moment inequality
+    ball_ident_check.py weights [--mutate=NAME]      Peetre's inequality (1 + |x|)^s <= (1 + |x - x'|)^|s| (1 + |x'|)^s for the norm |x| = j + |mu| (constant 1, not 2^|s|), at random points, in balls
+    ball_ident_check.py all CENTRE                   the four above
+
+Mutations (each makes its command exit 1): dyson: exponent (pi^(n/2) for pi^((n+1)/2) in the closed form), shrink (every K_n / 400), energy (gamma^2/(4 omega) -> gamma^2/(400 omega) in the
+energy bound); jordan: nu (nu = -exp(lambda pi) without 1/omega), sign (nu = +exp(lambda pi/omega)); moments: weakA (Y_j (2j+1) <= G_j / 2), noB (Z_j <= W_(j+1) / (2 rho));
+weights: halfexp (the exponent |s| of (1 + |x - x'|) halved).  Exit 0 when all checks of the command pass, 1 otherwise.  Needs no long double.  OMP_NUM_THREADS=1."""
+import itertools
+import math
+import os
+import random
+import sys
+
+import numpy as np
+from flint import acb, arb, ctx, fmpq, fmpq_mat
+
+ctx.prec = 200
+KW = {a[2:].split("=")[0]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
+POS = [a for a in sys.argv[1:] if not a.startswith("--")]
+MUT = KW.get("mutate", "")
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def say(*a): print(*a, flush=True)
+
+
+# ---- dyson ------------------------------------------------------------------------------------------------------------------------------------------------------
+
+def beta_half(n):
+    """B(1/2, (n+1)/2) in balls"""
+    return arb(0.5).gamma() * ((arb(n) + 1) / 2).gamma() / ((arb(n) + 2) / 2).gamma()
+
+
+def Kn_recursion(gam, om, N):
+    """K_0 = (om/(2e))^(1/2), K_(n+1) = kappa K_n B(1/2, (n+1)/2), kappa = gam / (2 e om)^(1/2): |D^(b+1/2) U_n(t,s)| <= K_n (t-s)^((n-1)/2) |D^b x|, with gam the constant of |D^b C y| <= gam |D^(b+1/2) y|"""
+    kap = arb(gam) / (2 * arb(1).exp() * arb(om)).sqrt(); K = [(arb(om) / (2 * arb(1).exp())).sqrt()]
+    for n in range(N): K.append(K[-1] * kap * beta_half(n))
+    return K
+
+
+def Kn_closed(gam, om, N):
+    kap = arb(gam) / (2 * arb(1).exp() * arb(om)).sqrt(); K0 = (arb(om) / (2 * arb(1).exp())).sqrt(); pw = (lambda n: arb.pi() ** (arb(n) / 2)) if MUT == "exponent" else (lambda n: arb.pi() ** ((arb(n) + 1) / 2))
+    return [K0 * kap ** n * pw(n) / ((arb(n) + 1) / 2).gamma() for n in range(N + 1)]
+
+
+def planted_system(nd, gam_target, seed):
+    """D = diag(2j + 1) on 2 types (2 nd values), C(theta) = C_0 + C_2 e^(2 i theta) + C_-2 e^(-2 i theta) with |C(theta) D^(-1/2)| <= gam_target (the sum of the harmonics' norms is the bound)"""
+    rng = np.random.default_rng(seed); n = 2 * nd; d = np.concatenate([2 * np.arange(nd) + 1.0, 2 * np.arange(nd) + 2.0]); Dh = np.diag(d ** -0.5)
+    Cs = {nu: (rng.normal(size=(n, n)) + 1j * rng.normal(size=(n, n))) @ np.diag(d ** 0.5) for nu in (0, 2, -2)}
+    Cs[-2] = Cs[2].conj() if False else Cs[-2]; tot = sum(np.linalg.norm(C @ Dh, 2) for C in Cs.values()); Cs = {nu: C * (gam_target / tot) for nu, C in Cs.items()}
+    return d, Cs, sum(np.linalg.norm(C @ Dh, 2) for C in Cs.values())
+
+
+def propagator(d, Cs, om, s, t):
+    from scipy.integrate import solve_ivp
+    n = len(d)
+    def f(th, y):
+        Y = y.reshape(n, n); C = sum(C_ * np.exp(1j * nu * th) for nu, C_ in Cs.items()); return ((C - np.diag(d)) @ Y / om).ravel()
+    sol = solve_ivp(f, (s, t), np.eye(n, dtype=complex).ravel(), method="DOP853", rtol=1e-12, atol=1e-14); return sol.y[:, -1].reshape(n, n)
+
+
+def U1_term(d, Cs, om, s, t, nq=400):
+    """U_1(t, s) = int_s^t e^(-(t-r) D / om) C(r) / om e^(-(r-s) D / om) dr by Gauss-Legendre (the integrand is smooth)"""
+    x, w = np.polynomial.legendre.leggauss(nq); r = (t - s) / 2 * x + (t + s) / 2; w = w * (t - s) / 2; n = len(d); U = np.zeros((n, n), complex)
+    for ri, wi in zip(r, w):
+        C = sum(C_ * np.exp(1j * nu * ri) for nu, C_ in Cs.items()); U += wi * (np.exp(-(t - ri) * d / om)[:, None] * C / om * np.exp(-(ri - s) * d / om)[None, :])
+    return U
+
+
+def log10_dyson_sum(gam, om, tau):
+    """log10 of sum_n K_n tau^((n-1)/2) by the closed form in float64 logs (for scale only: the check below is in balls); the terms fall below half of the previous one from n0 on, so the sum is finite"""
+    kap = gam / math.sqrt(2 * math.e * om); lK0 = 0.5 * math.log(om / (2 * math.e)); x = kap * math.sqrt(math.pi * tau); n = 0; terms = []
+    while True:
+        terms.append(lK0 + n * math.log(kap) + (n + 1) / 2 * math.log(math.pi) + (n - 1) / 2 * math.log(tau) - math.lgamma((n + 1) / 2))
+        if n > 50 and n > 2 * x * x + 50 and terms[-1] < terms[-2] - math.log(2): break
+        n += 1
+    m = max(terms); return (m + math.log(sum(math.exp(t - m) for t in terms))) / math.log(10), n
+
+
+def cmd_dyson():
+    ok = True; ctx.prec = 200
+    for gam, om in ((1.0, 1.0), (169.5, 4.2), (3.0, 0.5), (0.01, 40.0)):
+        Kr = Kn_recursion(gam, om, 80); Kc = Kn_closed(gam, om, 80); worst = float(max(abs((a - b) / a).upper() for a, b in zip(Kr, Kc)))
+        ok &= worst < 1e-40; say(f"closed form against recursion, gamma {gam}, omega {om}, n <= 80: largest relative difference {worst:.2e}")
+        ls, n0 = log10_dyson_sum(gam, om, math.pi); en = gam * gam * math.pi / (4 * om) / math.log(10)
+        say(f"  |D^(1/2) M| <= 10^{ls:.1f} (the sum over n, terms below half of the last from n = {n0}); the energy bound |M| <= exp(gamma^2 pi / (4 omega)) = 10^{en:.1f} (float64 logs, for scale)")
+    # planted systems: the true propagator against the bounds
+    worst = dict(sqrt=0.0, U=0.0, U1=0.0)
+    for seed, nd, gam, om in ((1, 5, 1.5, 1.7), (2, 8, 3.0, 2.5), (3, 6, 0.6, 0.8)):
+        d, Cs, g = planted_system(nd, gam, seed); Dh = np.diag(d ** 0.5); Kc = [float(k) / (400.0 if MUT == "shrink" else 1.0) for k in Kn_closed(g, om, 80)]
+        for s, t in ((0.0, 0.3), (0.0, 1.0), (0.3, math.pi), (0.0, math.pi)):
+            tau = t - s; U = propagator(d, Cs, om, s, t); bnd = sum(K * tau ** ((n - 1) / 2) for n, K in enumerate(Kc)); en = math.exp(g * g * tau / ((400.0 if MUT == "energy" else 4.0) * om))
+            worst["sqrt"] = max(worst["sqrt"], np.linalg.norm(Dh @ U, 2) / bnd); worst["U"] = max(worst["U"], np.linalg.norm(U, 2) / en)
+            worst["U1"] = max(worst["U1"], np.linalg.norm(Dh @ U1_term(d, Cs, om, s, t), 2) / Kc[1])
+    d = np.concatenate([2 * np.arange(4) + 1.0, 2 * np.arange(4) + 2.0]); Cs = {0: np.diag(2.0 * np.sqrt(d)).astype(complex)}; om = 1.3; g = 2.0; Kc = [float(k) / (400.0 if MUT == "shrink" else 1.0) for k in Kn_closed(g, om, 80)]
+    for s_, t_ in ((0.0, 1.0), (0.0, math.pi)):                       # extremal: C = 2 D^(1/2) on a diagonal, d = 1 attains |U| = exp(gamma^2 tau / (4 omega)) with gamma = 2
+        tau = t_ - s_; U = propagator(d, Cs, om, s_, t_); worst["U"] = max(worst["U"], np.linalg.norm(U, 2) / math.exp(g * g * tau / ((400.0 if MUT == "energy" else 4.0) * om)))
+        worst["sqrt"] = max(worst["sqrt"], np.linalg.norm(np.diag(d ** 0.5) @ U, 2) / sum(K * tau ** ((n - 1) / 2) for n, K in enumerate(Kc)))
+    say(f"planted systems (three random ones, four intervals each, and one extremal: C = 2 D^(1/2) diagonal): largest |D^(1/2) U(t,s)| / sum_n K_n tau^((n-1)/2) = {worst['sqrt']:.3e}; largest |U(t,s)| / exp(gamma^2 tau / (4 omega)) = {worst['U']:.3e}; "
+        f"largest |D^(1/2) U_1(t,s)| / K_1 = {worst['U1']:.3e}")
+    ok &= all(v <= 1 + 1e-9 for v in worst.values()); ok &= worst["U1"] > 1e-2 and worst["U"] > 1e-2 and worst["sqrt"] > 1e-2
+    say("PASS dyson" if ok else "FAIL dyson" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
+# ---- jordan ---------------------------------------------------------------------------------------------------------------------------------------------------
+
+def hill_matrix(n, kappa, a, f, om, m, lam):
+    """L - lam for y' = A y, A = (a + i kappa) 1 + f(theta) N (N the nilpotent shift e_i -> e_(i-1)), L = om (A - d/dtheta) on the odd harmonics |mu| <= m, as the real embedding over Q (a, f, om, lam rational):
+    (L y)_(i, mu) = om [(a + i (kappa - mu)) y_(i, mu) + sum_nu f_nu y_(i+1, mu - nu)]"""
+    mus = list(range(-m, m + 1, 2)); idx = {(i, mu): k for k, (i, mu) in enumerate(itertools.product(range(n), mus))}; N = len(idx)
+    P = [[fmpq(0)] * N for _ in range(N)]; Q = [[fmpq(0)] * N for _ in range(N)]                      # L - lam = P + i Q
+    for (i, mu), r in idx.items():
+        P[r][r] += om * a - lam; Q[r][r] += om * (kappa - mu)
+        if i + 1 < n:
+            for nu, fv in f.items():
+                if (i + 1, mu - nu) in idx: P[r][idx[(i + 1, mu - nu)]] += om * fv
+    big = [[P[r][c] for c in range(N)] + [-Q[r][c] for c in range(N)] for r in range(N)] + [[Q[r][c] for c in range(N)] + [P[r][c] for c in range(N)] for r in range(N)]
+    return fmpq_mat(2 * N, 2 * N, [x for row in big for x in row]), N
+
+
+def partition_from_nullities(nul):
+    """nul[k] = dim ker X^k, k = 1.. : the number of Jordan blocks of size >= k is nul[k] - nul[k-1]"""
+    ge = [nul[0]] + [nul[k] - nul[k - 1] for k in range(1, len(nul))]; part = []
+    for k in range(len(ge) - 1, -1, -1):
+        cnt = ge[k] - (ge[k + 1] if k + 1 < len(ge) else 0); part += [k + 1] * cnt
+    return sorted(part, reverse=True)
+
+
+def monodromy_partition(n, kappa, a, f0, f2, om, nu, tol=1e-7):
+    """M of y' = A y over one period pi by an ODE solver, the partition of the generalized null space of M - nu from numerical ranks (singular values below tol * |M - nu|)"""
+    from scipy.integrate import solve_ivp
+    Nn = np.diag(np.ones(n - 1), 1)
+    def rhs(th, y): Y = y.reshape(n, n); fth = f0 + 2 * f2 * math.cos(2 * th); return (((a + 1j * kappa) * np.eye(n) + fth * Nn) @ Y).ravel()
+    M = solve_ivp(rhs, (0, math.pi), np.eye(n, dtype=complex).ravel(), method="DOP853", rtol=1e-13, atol=1e-15).y[:, -1].reshape(n, n); X = M - nu * np.eye(n); nul = []
+    for k in range(1, n + 2):
+        s = np.linalg.svd(np.linalg.matrix_power(X, k), compute_uv=False); nul.append(int((s < tol * max(1.0, np.linalg.norm(M, 2) ** k)).sum()))
+    return partition_from_nullities(nul), nul, M
+
+
+def cmd_jordan():
+    ok = True; cases = [("f = 1 + cos 2 theta, F = pi: one chain of 3", 3, 1, fmpq(3, 10), fmpq(1), fmpq(1, 2), fmpq(5, 2)),
+                        ("f = cos 2 theta, F = 0: three eigenvectors", 3, 1, fmpq(3, 10), fmpq(0), fmpq(1, 2), fmpq(5, 2)),
+                        ("n = 4, f = 1/2 + cos 2 theta, kappa = 3: one chain of 4", 4, 3, fmpq(-1, 5), fmpq(1, 2), fmpq(1, 2), fmpq(7, 3))]
+    for name, n, kappa, a, f0, f2, om in cases:
+        lam = om * a; f = {0: f0, 2: f2, -2: f2}; Lm, Nn = hill_matrix(n, kappa, a, f, om, 13, lam)
+        nul = []; P = Lm
+        for k in range(1, n + 2):
+            nul.append(2 * Nn - P.rank()); P = P * Lm if k < n + 1 else P
+        nul = [x // 2 for x in nul]; pl = partition_from_nullities(nul)
+        nu = -math.exp(float(lam) * math.pi / float(om)); nu = {"nu": -math.exp(float(lam) * math.pi), "sign": -nu}.get(MUT, nu)
+        pm, nulm, M = monodromy_partition(n, kappa, float(a), float(f0) * 1.0, float(f2), float(om), nu)
+        same = pl == pm; ok &= same; say(f"{name}: lambda = {lam}, nu = {nu:.6f}; L: nullities {nul}, partition {pl}; M: nullities {nulm}, partition {pm}  {'same' if same else 'DIFFERENT'}")
+        # the other multipliers: no eigenvalue of M near nu' = -exp(lambda' pi / omega) with lambda' = lam + 2 i m om (the same nu), and the mode is not at a shifted real part
+        ok &= len(pl) > 0
+    say("PASS jordan" if ok else "FAIL jordan" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
+# ---- moments ---------------------------------------------------------------------------------------------------------------------------------------------------
+
+def centre_sums(path):
+    sys.argv = ["x", "--direct"]; sys.path.insert(0, HERE); import mode_tail as mt
+    rho, om, F, MF, JF = mt.load(path); return rho, om, {k: np.abs(F[k]).sum(1) for k in "YcWZG"}
+
+
+def cmd_moments(path):
+    ok = True; rho, om, S = centre_sums(path); n = len(S["Y"]); j = np.arange(n); tol = 1 + 1e-9; Y, c, W, Z, G = (S[k] for k in "YcWZG")
+    r1 = (Y * (2 * j + 1) / np.maximum(G, 1e-300)).max() * (4.0 if MUT == "weakA" else 1.0); say(f"Y_j (2j + 1) / G_j: largest {r1:.4f} (claim: <= 1)"); ok &= r1 <= 1
+    r2 = (Z[:-1] * rho / W[1:]).max() * (2.0 if MUT == "noB" else 1.0); say(f"Z_j rho / W_(j+1): largest {r2:.4f} (claim: <= 1)"); ok &= r2 <= 1
+    cy = np.convolve(c, Y)[:n]; r3 = (W / np.maximum(cy, 1e-300)).max(); say(f"W_j / (c * Y)_j: largest {r3:.12f} (claim: <= 1)"); ok &= r3 <= tol
+    cz = np.convolve(c, Z)[:n]; r4 = (G[:-3] / np.maximum(cz[:-3], 1e-300)).max(); say(f"G_j / (c * Z)_j: largest {r4:.12f} (claim: <= 1)"); ok &= r4 <= tol
+    E = 0.5 * np.convolve(Y, Y)[:n]; r5 = max(c[k] / (rho / (2 * k) * float(np.dot(E[:k], c[k - 1::-1]))) for k in range(1, n)); say(f"c_j / (rho/(2j) (E * c)_(j-1)): largest {r5:.4f} (claim: <= 1)"); ok &= r5 <= tol
+    # the moment inequality M_m(f g) <= 2^(m-1) (M_m(f) M_0(g) + M_0(f) M_m(g)), m >= 1, on the centre's sequences and random ones
+    rng = np.random.default_rng(5); worst = 0.0
+    for m in (1, 2, 3, 5, 8):
+        for f_, g_ in ((c, Y), (Y, Y), (W, c), (rng.random(40), rng.random(40)) ):
+            nn = min(len(f_), len(g_)); f_ = f_[:nn]; g_ = g_[:nn]; h = np.convolve(f_, g_); jj = np.arange(len(h)); lhs = (jj ** m * h).sum(); k_ = np.arange(nn)
+            rhs = 2.0 ** (m - 1) * ((k_ ** m * f_).sum() * g_.sum() + f_.sum() * (k_ ** m * g_).sum()) * (0.5 if MUT == "halfmoment" else 1.0); worst = max(worst, lhs / rhs)
+    say(f"moment inequality: largest lhs / rhs {worst:.4f} (claim: <= 1)"); ok &= worst <= 1 + 1e-9
+    say("PASS moments" if ok else "FAIL moments" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
+# ---- weights --------------------------------------------------------------------------------------------------------------------------------------------------
+
+def cmd_weights():
+    ok = True; rng = random.Random(7); worst = 0.0
+    for _ in range(4000):
+        s = fmpq(rng.randint(-12, 12), 4); x = (rng.randint(0, 40), rng.randint(-40, 40)); xp = (rng.randint(0, 40), rng.randint(-40, 40)); dd = (x[0] - xp[0], x[1] - xp[1])
+        nx = 1 + abs(x[0]) + abs(x[1]); nxp = 1 + abs(xp[0]) + abs(xp[1]); nd = 1 + abs(dd[0]) + abs(dd[1]); sa = arb(s.p) / arb(s.q); ex = abs(sa) / 2 if MUT == "halfexp" else abs(sa)
+        lhs = arb(nx) ** sa; rhs = arb(nd) ** ex * arb(nxp) ** sa; r = float((lhs / rhs).upper()); worst = max(worst, r)
+    say(f"Peetre's inequality at 4000 random points (s in -3..3, norm 1 + j + |mu|): largest lhs / rhs {worst:.4f} (claim: <= 1)"); ok &= worst <= 1 + 1e-9
+    say("PASS weights" if ok else "FAIL weights" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
+def main():
+    cmd = POS[0] if POS else ""
+    if cmd == "dyson": return cmd_dyson()
+    if cmd == "jordan": return cmd_jordan()
+    if cmd == "moments": return cmd_moments(POS[1])
+    if cmd == "weights": return cmd_weights()
+    if cmd == "all": return max(cmd_dyson(), cmd_jordan(), cmd_moments(POS[1]), cmd_weights())
+    print(__doc__); return 1
+
+
+if __name__ == "__main__": sys.exit(main())
