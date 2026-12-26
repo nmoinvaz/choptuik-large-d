@@ -58,7 +58,7 @@ fin = {s: sorted((float(d), d) for d in v if d != "inf") for s, v in sol.items()
 fitted = sum(r["method"] == "fit" for r in sol["1"].values()); mac("Npoints", f"{len(fin['1']) - fitted}"); mac("Nfit", f"{fitted}")
 firm = [s for s in sol if s != "1" and any(sol[s][k]["grade"] == "solved" for _, k in fin[s])]; mac("Nfirm", WORDS[len(firm)])
 assert all(sol[s]["inf"]["grade"] == "solved" for s in sol), "a solution without a solve at D = infinity"; mac("Ninf", WORDS[len(sol) - 1])
-short = lambda d: (f"{float(d):.10f}".rstrip("0") if float(d) < 3.001 else f"{float(d):.3f}" if float(d) < 3.01 else f"{float(d):.2f}".rstrip("0")).rstrip(".")
+short = lambda d: (f"{float(d):.10f}".rstrip("0") if float(d) < 3.001 else f"{float(d):.4f}".rstrip("0") if float(d) < 3.1 else f"{float(d):.2f}".rstrip("0")).rstrip(".")
 big = lambda d: "10^5" if d == "100000" else short(d)
 # Table I
 TD = ["3.00000558527", "3.001", "3.003", "3.01", "3.1", "3.5", "4", "5", "6", "10", "100", "1000", "10000", "100000"]
