@@ -25,7 +25,7 @@ One 48-point solve at one thread costs about 7900 s for the kf 5 stage and 4450 
 start from the old-tail 32-point states converged only linearly and gave no root at D 120 (10737 s); D 63 and D 250
 showed the same and were stopped.
 
-## sixth_grid.py on solution 5 (hp/sixth_grid.py of wip/i1326-s6-all, ce90a8c29)
+## sixth_grid.py on solution 5 (hp/sixth_grid.py)
 It holds the weak directions of one Jacobian. Solution 5 at D 46 has a slow direction of rate 1005 that they do not
 contain, so no step converges. The run from the stored state is a null check.
 
