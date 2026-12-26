@@ -6,7 +6,26 @@ import DSS.EchoFreeCont
 import DSS.EchoFreeSlowCont
 
 /-!
-# Theorem 1, step 2: C(N) is continuous between whole numbers (proof/FORMAL.md row 85; #1329) — work in progress
+# Theorem 1, step 2: the center's constant C(N) is continuous between whole numbers (proof/FORMAL.md row 85; #1329)
+
+C(N) is the limit at 0⁺ of r = (ψ_c − ψ₀)/w^N, where ψ_c = 1 − χ(1 + w) is the plane solution through the center's curve and ψ₀ the slow
+series (`DSS/EchoFreeCapstone.lean`). It is defined here for every N > 1 not whole with N > n/2, and shown continuous there, by the
+route of notes/NEW_MATH.md step 2: r_N(w) is continuous in N at each fixed w (the center series, the plane flow and the slow series are),
+and |r_N(w) − C(N)| ≤ A w^ε uniformly in N near N₀ (ε = (n − 1)/(2 (n + 1))), so C is a uniform limit of continuous functions.
+
+* Uniform constants near N₀ (item 1, each its own theorem): `slow_unif` (`DSS/EchoFreeSlowCont.lean`: one gap constant, one radius ρm of the
+  slow series, one bound for `slowB`), `center_start_unif` (`DSS/EchoFreeCont.lean`: one start x₁ of the center's curve in the cone),
+  `decay_unif` (one T in ψ² ≤ T w^(1+ε), from `s_decay_explicit`, `cone_s_decay_explicit`), `H_bound_explicit` (|H − N/w| ≤ L w^(ε−1) with
+  L = `Lf n N T`), `Lf_cont`, `aof_cont`. They hold on a neighborhood of N₀, not on a whole compact interval.
+* `rate_lemma`: r′ = r h with |h| ≤ L w^(ε−1) and |r| ≤ R gives a limit C and |r(w) − C| ≤ (L R/ε) w^ε.
+* `dev_explicit`: the rate for the center's curve, with explicit constants. `rderiv`: r′ = r h for two solutions.
+* `ValidCenter`, `valid_of_start`, `valid_agree`, `center_data_exists`: the data of the center's curve (the datum a, a start x₁ in the cone, the plane
+  solution χ through its end point); two such data agree near y = 1 (Grönwall along the center's curve), so the limit does not depend on x₁.
+* `CenterConstProp`, `center_const_exists`, `Cc`, `Cc_spec`: C(N) = `Cc n N`, the limit along every `ValidCenter`.
+* `cont_of_rate`, `Cc_continuousAt`, `Cc_continuousOn_gap`: C is continuous at every N₀ > 1, N₀ > n/2, not whole (flow_cont, slow_unif,
+  a uniform rate), hence on every (k, k + 1) with k ≥ 2, 1 < n < 4.
+
+No hypothesis. The pole of C at the whole numbers (step 3) is in `DSS/EchoFreePole.lean`.
 -/
 
 namespace DSS.EchoFreeUnif
@@ -907,36 +926,6 @@ theorem Cc_continuousOn_gap {n : ℝ} (hn : 1 < n) (h4 : n < 4) {k : ℕ} (hk : 
     · have : (k : ℝ) + 1 ≤ j := by exact_mod_cast h
       linarith [hN.2]
   exact (Cc_continuousAt hn (by linarith [hN.1]) (by linarith [hN.1]) hint).continuousWithinAt
-
-/-- **The pole of the center's constant at the whole numbers k ≥ k₀ (the one remaining hypothesis).** C(N) (N − k) → −R_k/2 as
-N → k from above and C(N) (N − k − 1) → −R_(k+1)/2 as N → k + 1 from below (step 3 of Theorem 1; Dulac's normal form with a
-parameter). Not proved in Lean. -/
-structure PoleLimits (n : ℝ) (k₀ : ℕ) : Prop where
-  below : ∀ k : ℕ, k₀ ≤ k →
-    Tendsto (fun N => Cc n N * (N - k)) (𝓝[>] (k : ℝ)) (𝓝 (-(DSS.EchoFreeZero.Rk n k) / 2))
-  above : ∀ k : ℕ, k₀ ≤ k →
-    Tendsto (fun N => Cc n N * (N - (k + 1))) (𝓝[<] ((k : ℝ) + 1)) (𝓝 (-(DSS.EchoFreeZero.Rk n (k + 1)) / 2))
-
-/-- **Theorem 1 (b) with the center's constant, given the pole.** For 1 < n < 4 and k₀ > 1, k₀ > 2/(4 − n): the constant C(N) of
-the center's curve (`Cc n`, not an arbitrary function) is continuous on every (k, k + 1), k ≥ k₀, so with `PoleLimits` it has a zero
-in each: infinitely many N, one in each gap, strictly increasing and unbounded. -/
-theorem echoFree_zeros_Cc {n : ℝ} {k₀ : ℕ} (h1 : 1 < n) (h4 : n < 4) (hk1 : 1 < k₀) (hk : 2 / (4 - n) < k₀)
-    (H : PoleLimits n k₀) :
-    ∃ N : ℕ → ℝ, StrictMono N ∧ Tendsto N atTop atTop ∧
-      ∀ j : ℕ, Cc n (N j) = 0 ∧ ((k₀ + j : ℕ) : ℝ) < N j ∧ N j < ((k₀ + j : ℕ) : ℝ) + 1 := by
-  have hNF : DSS.EchoFreeZero.NormalForm n (Cc n) k₀ :=
-    ⟨fun k hk' => Cc_continuousOn_gap h1 h4 (by omega), H.below, H.above⟩
-  choose f hf using fun j : ℕ => DSS.EchoFreeZero.zero_in_gap h1 h4 hk1 hk hNF (k := k₀ + j) (by omega)
-  refine ⟨f, ?_, ?_, fun j => ⟨(hf j).2, (hf j).1.1, (hf j).1.2⟩⟩
-  · refine strictMono_nat_of_lt_succ fun j => ?_
-    have a := (hf j).1.2
-    have b := (hf (j + 1)).1.1
-    have : ((k₀ + (j + 1) : ℕ) : ℝ) = ((k₀ + j : ℕ) : ℝ) + 1 := by push_cast; ring
-    linarith
-  · refine tendsto_atTop_mono (fun j => (hf j).1.1.le) ?_
-    have : Tendsto (fun j : ℕ => ((k₀ + j : ℕ) : ℝ)) atTop atTop :=
-      tendsto_natCast_atTop_atTop.comp (tendsto_atTop_mono (fun j => Nat.le_add_left j k₀) tendsto_id)
-    exact this
 
 
 end
