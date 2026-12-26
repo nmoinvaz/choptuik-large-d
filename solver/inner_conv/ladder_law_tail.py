@@ -296,7 +296,7 @@ def held(out, w, J, As):
 def across(start, J, As):
     """The amplitude g of the jump at the frequency of a solved state while A is held at other values, over the tail's
     part (`late`). Below the solution's A the tail part should lead and the ratio stay; above it the zigzag at -S0
-    leads, and the ratio's logarithm should follow omega^2 E(k) + pi omega/2 in size and minus pi times the phase
+    leads, and the ratio's logarithm should follow omega^2 E(k) + pi omega/2 in size and pi times the phase
     condition in phase."""
     import subprocess
 
@@ -411,7 +411,7 @@ def fixed(path, w, J, M, size, ks):
             S = late(q, w, a, J, at=True)[1]
             f.write(f"{w},{J},{M},{a:.6f},{S:.5f},{q:.5f},{A:.5f},{np.log(abs(g)):.2f},{d.real:.5f},{turns:.5f},")
             u = np.log(unmixed(np.array([g]), q, w, S)) - late(q, w, a, J)
-            f.write(f"{z[0] + c[1]:.4f},{z[1] / 2 / np.pi - c[0] / 2:.4f},{u.real:.5f},")
+            f.write(f"{z[0] + c[1]:.4f},{c[0] / 2 - z[1] / 2 / np.pi:.4f},{u.real:.5f},")
             f.write(f"{t + (u.imag / 2 / np.pi - t + 0.5) % 1 - 0.5 + turns - t:.5f}\n")
             f.flush()
 
@@ -429,7 +429,7 @@ def reading(Y, a, w):
     d = np.log(Y[js + 1, 0]) - t
     u = np.array([np.log(unmixed(Y[j + 1], k, w, s)) for j, s in zip(js, S)]) - t
     new = not os.path.exists(SETTLE)
-    turn = lambda x: f"{(x.imag / 2 / np.pi + c[0] / 2) % 1:.4f}"
+    turn = lambda x: f"{(x.imag / 2 / np.pi - c[0] / 2) % 1:.4f}"
     with open(SETTLE, "a", newline="") as f:
         o = csv.writer(f, lineterminator="\n")
         if new:
@@ -597,7 +597,7 @@ def parts(paths):
                 if line is None:
                     continue
                 tau = np.exp(np.polyval(line[0], x[0]) + 2j * np.pi * np.polyval(line[1], x[0]))
-                y, part = np.log(x[3] - tau) - x[2][1] + 1j * np.pi * x[2][0], "source"
+                y, part = np.log(x[3] - tau) - x[2][1] - 1j * np.pi * x[2][0], "source"
             m = mean(y)
             out.append(
                 [n, f"{d['w']:.6f}", f"{x[1]:.4f}", f"{x[0]:.4f}", x[5], x[6], part, f"{m[0]:.4f}", f"{turn(m[1]):.4f}"]
@@ -608,7 +608,7 @@ def parts(paths):
             continue
         q = [np.polyval(c, a0) for c in line]
         row = [n, f"{d['w']:.6f}", f"{l0:.4f}", f"{a0:.4f}", f"{q[0]:.4f}", f"{turn(q[1]):.4f}", f"{c0[1]:.4f}"]
-        row += [f"{q[0] - c0[1]:.4f}", f"{turn(0.5 + q[1] + c0[0] / 2):.4f}"]
+        row += [f"{q[0] - c0[1]:.4f}", f"{turn(0.5 + q[1] - c0[0] / 2):.4f}"]
         up = [o for o in out[1:] if o[0] == n and o[6] == "source" and float(o[2]) < l0 + 0.5]
         if len(up) > 1:
             t = np.unwrap([float(o[8]) for o in up], period=1)
