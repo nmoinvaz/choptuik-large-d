@@ -187,7 +187,7 @@ $`\ln C_E=87.457`$, $`m_\partial=1.869\times10^{-11}`$:
 | exact σ (balls), tail, slow start | 6.55×10⁻⁶ | 101.541 |
 | the same with §5's ℓ̃ (tail included) | 4.49×10⁻⁶ | **101.163** |
 
-Krawczyk's threshold (100.7, 100.9 with the tail) falls with L; `b7` is not rerun at the new L (it needs χ's 6 min solve).
+Krawczyk's threshold (100.7, 100.9 with the tail) falls with L; `b7` is not rerun at the new L (χ's solve takes 6 min).
 
 ## 7. Controls, found, not done
 
