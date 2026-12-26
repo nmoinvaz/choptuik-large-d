@@ -363,7 +363,8 @@ def known_rates():
 def tensor(rates):
     """tensor-type waves that grow: the rate L - 2 - l, which is lam - l (proof/A_all_modes_shift.md, section 3)"""
     out = []
-    for l in (2, 3):
+    top = max(z.real for z, _ in rates)
+    for l in range(2, max(4, int(np.ceil(top)))):
         t = [z - l for z, _ in rates if z.real - l > 0 and z.imag > -COPY]
         n = sum(z.real - l > 0 for z, _ in rates)
         out.append(f"l = {l}: {n}" + (" (" + ", ".join(f"{z.real:.4f}" + (f" +- {z.imag:.4f}i" if z.imag > COPY else "") for z in t) + ")" if t else ""))
