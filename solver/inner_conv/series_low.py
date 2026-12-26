@@ -170,12 +170,15 @@ def raise_M(out, sol, Ds):
     """8 more harmonics at a recorded point's last J: the new value takes the point's place, the M step is from the old one"""
     log = f"{out}/walk.jsonl"
     for D in Ds:
-        with open(log) as f: recs = [json.loads(line) for line in f]
-        i = max(i for i, r in enumerate(recs) if (r["solution"], r["D"]) == (sol, D))
+        def point():
+            with open(log) as f: recs = [json.loads(line) for line in f]
+            return recs, max(i for i, r in enumerate(recs) if (r["solution"], r["D"]) == (sol, D))
+        recs, i = point()
         r = recs[i]
         M, J, a = r["M"] + 8, r["J"], r["a"]
         path, rec = solve(out, sol, D, M, J, a, load(f"{out}/states/{r['states'][2]}", M, J, a))
         if path is None: print(f"solution {sol} D {D}: no solve at M {M}, exit {rec['exit']}"); return 1
+        recs, i = point()                                              # a walk may have added points meanwhile
         d, Ms = rec["Delta"], rec["Delta"] - r["solves"][2]["Delta"]
         recs[i] = dict(r, Delta=f"{d:.12f}", M_step=Ms, M=M, states=[r["states"][0], r["states"][2], os.path.basename(path)], solves=[r["solves"][0], r["solves"][2], rec],
                        utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()))
