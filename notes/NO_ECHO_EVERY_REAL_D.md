@@ -39,7 +39,7 @@ Let n ≥ 4 and |ω| ≥ 20 in the closed slit strip.
 
 1. **|a| ≤ 0.9/|ω|.** aω = F(z) = (z − ln(1 + z))(1 + z)/(2z²) is bounded and analytic in the upper half z-plane, so its
    largest modulus is on the real line. For z > −1, 0 ≤ F ≤ 1/2, since ln(1 + z) ≥ z/(1 + z). For z \< −1 put v = −1/z:
-   F = (1 + v ln((1 − v)/v) + iπv)(1 − v)/2, so |F| ≤ (1 − v + 1/e + πv(1 − v))/2 ≤ 0.866.
+   F = (1 + v ln((1 − v)/v) + iπv)(1 − v)/2, so |F| ≤ (1 − v + 1/e + πv(1 − v))/2 ≤ 0.867.
 2. **Above the slit |c| ≤ 0.135.** Im ω ≥ 0 reads Im ζ ≥ arg ζ, so |ζ| ≥ 1, and c = a(2 − 1/ζ).
 3. **Below it |c| ≤ 0.351.** c = 2a − 1/(nz²), and |ω| ≥ 20 says n|z|²|g(z)| ≥ 40. For |z| ≤ 0.98, |g| ≤ g(−0.98) \<
    3.06, so 1/(n|z|²) \< 0.077. For |z| ≥ 0.98, 1/(n|z|²) ≤ 1/(4 · 0.98²) \< 0.261.
@@ -142,5 +142,7 @@ Over all 64 pieces:
 
 ## Gaps
 
-Nobody has checked this yet. The program is one implementation with one ball library. The argument uses steps 1 to 3 of
-Theorem B as written there.
+[Reviewed](NO_ECHO_EVERY_REAL_D_review.md) by an agent that had not seen the work: the theorem holds. It found two steps
+that the program did not prove, the sheet of a start root and Krawczyk's test at a point outside its box. Both are
+repaired, and all 64 pieces pass again. The reviewer's own certificate, by another method, passes them too, with a gap of
+at least 0.513. Both programs use the same ball library. Nobody outside the project has read this.

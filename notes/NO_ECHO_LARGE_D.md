@@ -12,10 +12,9 @@ the light cone form one sequence, with exactly one member for every large whole 
 θ**, and θ → 0 as r → ∞, uniformly in D. So there are infinitely many at each such D, and they pile up at r² = D − 2. At
 D = ∞ the same holds with r²/2 = m + 3/4 + θ.
 
-**Theorem B (proved by hand below).** There are infinitely many members at every real D > 3 outside a finite set of D.
-The set lies among the zeros of the late constant S(n) of Theorem 2, between D = 6 and D = 998, and is empty as far as
-computed: S has 18 zeros up to D = 42, and none is an exception. It has no D ≤ 6 (by hand, step 5) and no D ≥ 998
-(computer-assisted, part 2 of [NO_ECHO_WHOLE_D.md](NO_ECHO_WHOLE_D.md)).
+**Theorem B.** There are infinitely many members at every real D > 3. For D ≤ 6 this is proved by hand below. For D > 6
+the hand proof leaves out a finite set of D, among the zeros of the late constant S(n) of Theorem 2. That this set is
+empty is computer-assisted: [NO_ECHO_EVERY_REAL_D.md](NO_ECHO_EVERY_REAL_D.md).
 
 *By hand:* both theorems, from Theorem 1 (steps 1 to 3), the Schwarz-Christoffel map, Koebe's quarter theorem and the
 reflection principle (textbook results). The script checks the algebra. The size of θ is b(1 − Q/2)/r to first order,
@@ -29,7 +28,7 @@ Theorem C, in the same note: computer-assisted, by another route.
 *Read by* the coordinator session and by two independent readers, one for each theorem
 ([review](NO_ECHO_LARGE_D_review.md)). They found no gap, and their repairs are in the text. The members the first found
 by a method of its own agree with ours to 5e-10. *Gaps, the most serious first.* (1) Nobody outside the project has read
-this. (2) No value of r₀ is given, so A says nothing about any one D, and B leaves its finite set open. (3) In A,
+this. (2) No value of r₀ is given, so A says nothing about any one D. (3) In A,
 members with r < r₀ are not counted. (4) Christodoulou's two papers were not read in the original, and no citation index
 was searched.
 
@@ -138,7 +137,7 @@ otherwise.
 1. *κ = ∞* is dω/dζ = (n/2)z/ζ with the strip y > −nπ/2. For all large κ ≤ ∞ step 2 gives f_1 on Ω_1, where Lemma 1
    holds with d = min(|ω|, πL/2). Ω_1 contains the bottom line for x ≤ −2R − nπ/2. f_1 is continuous in κ up to κ = ∞.
 2. *f_c on the bottom line* exists for κ ≤ ∞ by step 1 of Theorem 1. At κ = ∞, (w + ψ)²ψ′ = n((1 + w)ψ − w), one has
-   w/(1 + w) < ψ and ψ² ≤ 2w(1 − ψ) (S4, the limit of κ < ∞). The line ψ = (1 + ε)w is crossed only downward on the way
+   w/(1 + w) < ψ and ψ² ≤ 2w(1 − ψ) (S4, the limit of κ < ∞). The line ψ = (1 + ε)w is crossed only downward, for small w, on the way
    in. If ψ stayed above it, ψψ′ ≥ c > 0 would give ψ² ≥ 2cw, so ψ/w → ∞, ψψ′ → n and ψ² ~ 2nw, against ψ² ≤ 2w. So ψ/w
    → 1. This gives ζf → 0, and then (2) gives h_c → −1 for x → −∞.
 3. So there is an ω_b on the bottom line, x_b = −A, A ≥ 2R + nπ/2 + 256, with |e_c(ω_b)| ≤ 1/4 for all large κ ≤ ∞. From
@@ -156,7 +155,8 @@ otherwise.
    the center's solution tends to 1 as w → ∞. ∎
 
 At the zeros n = 6.109774, 8.167782, 10.205442 the difference is not 0 (check E). The review finds the same at all 18
-zeros of S with n ≤ 40 (`no_echo_theorem_B_review.csv`). So the exceptional set is empty as far as computed.
+zeros of S with n ≤ 40 (`no_echo_theorem_B_review.csv`). That δ ≠ 0 at every real n ≥ 4 is certified in
+[NO_ECHO_EVERY_REAL_D.md](NO_ECHO_EVERY_REAL_D.md), so there is no exception.
 
 ## Tests
 

@@ -44,12 +44,12 @@
 A massless scalar field coupled to gravity in $D$ spacetime dimensions, in spherical symmetry, has a family of
 continuously self-similar solutions that are regular at the center. One number labels them, the rate $k$ at which the
 scalar grows, $0<k<1$. At the past light cone of the singularity almost every known member is only finitely
-differentiable. We prove that infinitely many members are analytic there. This holds in every whole dimension $D\ge4$
-and in every real dimension $D>3$ outside a finite set, of which we know no element. The analytic members pile up at $k=1$. In
+differentiable. We prove that infinitely many members are analytic there. This holds in every dimension $D>3$, whole or
+not. The analytic members pile up at $k=1$. In
 large dimensions there is exactly one for each large integer $m$, at $k^2N=m+\frac34$ up to an error that is small when
-$(D-2)k^2$ is large. Here $N=(D-2)/(2(1-k^2))$ is the exponent of the term that is not smooth. For $D\ge7$ the proof in whole dimensions is
-computer-assisted. One part treats $7\le D\le1002$ and the other $D\ge998$. The two compute one sign in unrelated ways, and
-they agree where they overlap. We do not study the future of the singularity, and what we say on stability is numerical.
+$(D-2)k^2$ is large. Here $N=(D-2)/(2(1-k^2))$ is the exponent of the term that is not smooth. Above $D=6$ the
+proof that there are infinitely many in a given dimension is computer-assisted. In whole dimensions it says more and has two parts, $7\le D\le1002$ and $D\ge998$. The two
+compute one sign in unrelated ways, and they agree where they overlap. We do not study the future of the singularity, and what we say on stability is numerical.
 \end{abstract}
 
 \maketitle
@@ -106,11 +106,10 @@ This one is proved by hand and tells where the members are. It gives no value fo
 \begin{theorem}[real dimensions]\label{thm:real}
 \textup{(a)} For real $D$ with $3<D<6$ there is a smooth member with $\ell<N<\ell+1$ for every integer
 $\ell>\max\bigl(1,\frac n2,\frac2{4-n}\bigr)$.
-\textup{(b)} There are infinitely many smooth members at every real $D>3$ outside a finite set of dimensions. That set
-lies between $6$ and $998$ \textup{(}the bound $998$ is computer-assisted\textup{)}.
+\textup{(b)} There are infinitely many smooth members at every real $D>3$. For $D>6$ the proof is computer-assisted.
 \end{theorem}
 
-At $D=4$ part (a) covers every $\ell\ge2$. We know no dimension in the finite set of part (b), and by Theorem~\ref{thm:whole} it holds no integer.
+At $D=4$ part (a) covers every $\ell\ge2$. Theorem~\ref{thm:whole} says more than part (b) at an integer $D$: there is a member in each interval.
 
 \begin{figure}
 \centering
@@ -340,9 +339,8 @@ numerically $O(1/(nk^2))$.
 \item Theorem~\ref{thm:whole} gives at least one member in each interval, for large $\ell$. Theorem~\ref{thm:large} gives
  exactly one, but only for $nk^2\ge\lambda_0$, with no value for $\lambda_0$.
 \item $D=3$ is not covered: the proofs need $n>1$.
-\item The finite set in Theorem~\ref{thm:real}(b) is not known to be empty. It lies among the
- zeros of $S(n)$, between $D=6$ and $D=998$, both ends excluded. The zeros after $n=4$ start with $n=6.109774$, $8.167782$ and
- $10.205442$. There are 17 of them up to $D=42$, and by numerical evidence none belongs to the set.
+\item By hand, Theorem~\ref{thm:real}(b) holds outside a finite set of dimensions, among the zeros of $S(n)$. We have no
+ proof without a computer that this set is empty.
 \item The theorems treat the past of the singular point, up to its light cone. The apparent horizons beyond it
  (Section~\ref{sec:members}) are numerical, and we prove nothing about that region.
 \item The count of growing modes is numerical. A proof that row $j$ has $j$ of them would single out row 1 among infinitely
@@ -360,6 +358,8 @@ The checks below were made by agents too, and no expert outside the project has 
 \item \emph{Theorems~\ref{thm:large} and~\ref{thm:real}(a).} An agent that had not seen the work computed the members by its
  own method and read every step of the proofs (\repo{no\_echo\_large\_D\_review.py}).
 \item \emph{Theorem~\ref{thm:whole} for $D\ge7$ and Theorem~\ref{thm:real}(b).} Two more agents, one for each, read the proofs.
+ A third wrote a second program for Proposition~\ref{prop:real}. It found two steps that the first program had left
+ unproved. Both were repaired, and both programs pass all 64 pieces.
  The two parts of Table~\ref{tab:cover} agree at $D=998$ to $1002$.
 \item \emph{A second pair of programs.} A referee, another agent, derived the formulas again and wrote its own programs
  (\repo{paper\_review\_balls.py}, \repo{paper\_review\_tip.py}). They prove Proposition~\ref{prop:balls} for all 996 values of
@@ -759,7 +759,7 @@ Fix $n>1$ and let $\kappa\to\infty$, so $k\to1$ and $L\to\infty$.
  with $d=\min(|\omega|,\frac{\pi L}2)$. $\Omega_1$ contains the bottom line for $x\le-2M-\frac{\pi n}2$, and $f_1$ is continuous in $\kappa$ up
  to $\kappa=\infty$.
 \item The solution $f_c$ exists on the bottom line for all $\kappa\le\infty$ by Lemma~\ref{lem:reach}. At $\kappa=\infty$ we have
- $\frac w{1+w}<\psi$ and $\psi^2\le2w(1-\psi)$. For $\varepsilon>0$ the line $\psi=(1+\varepsilon)w$ is crossed only downward on the way in. If
+ $\frac w{1+w}<\psi$ and $\psi^2\le2w(1-\psi)$. For $\varepsilon>0$ and small $w$ the line $\psi=(1+\varepsilon)w$ is crossed only downward on the way in. If
  $\psi$ stayed above it, then $\psi\psi'\ge c>0$, so $\psi/w\to\infty$, $\psi\psi'\to n$ and $\psi^2\sim2nw$, against
  $\psi^2\le2w$. So $\psi/w\to1$, and \eqref{eq:h} gives $h_c\to-1$ for $x\to-\infty$.
 \item So there is a point $\omega_b$ of the bottom line, far to the left, with $|h_c(\omega_b)+1|\le\frac14$ for all large $\kappa\le\infty$.
@@ -772,11 +772,32 @@ Fix $n>1$ and let $\kappa\to\infty$, so $k\to1$ and $L\to\infty$.
  multiples of $\pi$ as $\kappa\to\infty$. By Step 3 each one is a smooth member.
 \item If $\delta(\omega_b)=0$ at $\kappa=\infty$, then $f_1$ is real on the bottom line and $S(n)=0$. The value of $f_1$ at a fixed point is
  analytic in $n$. For $1<n<4$ all $a_j$ of \eqref{eq:limit} are positive and the series diverges, so $S(n)$ is not zero
- there and its zeros are isolated. For large $n$, Steps 1, 2 and 5 at $\kappa=\infty$ give $\delta\ne0$. So finitely many
- exceptions are left. By Appendix~\ref{app:tip}, for $n\ge996$ the rate of $h_c-h_1$ is finite on the whole path from the
- tip, where the two solutions differ. So there is no exception with $n\ge996$. There is none with $n\le4$ by part (a) and
-Proposition~\ref{prop:late}.\qed
+ there and its zeros are isolated. For large $n$, Steps 1, 2 and 5 at $\kappa=\infty$ give $\delta\ne0$. So by hand finitely
+ many exceptions are left, none with $n\le4$ by part (a) and Proposition~\ref{prop:late}. Proposition~\ref{prop:real}
+ excludes the rest.\qed
 \end{enumerate}
+
+\begin{proposition}\label{prop:real}
+Let $n\ge4$ be real and $\kappa=\infty$. Then $\delta(\omega_b)\ne0$.
+\end{proposition}
+\begin{proof}[Proof \textup{(}computer-assisted\textup{)}]
+Put $t=1+w$ and $e=(w+\psi)/(t-\frac1t)-1$. Then \eqref{eq:planarlimit} becomes
+\[
+  \frac{\dd e}{\dd\omega}=\frac e{(1+e)^2}+c\,e+a,\qquad a=\frac\zeta{nz^2},\quad c=\frac{2\zeta-1}{nz^2}.
+\]
+With $z\sqrt n$ in place of $z$ all of this is analytic in $m=n^{-1/2}$ down to $m=0$, which is $n=\infty$.
+\begin{enumerate}
+\item \emph{Far out, by hand.} For $|\omega|\ge20$ one has $|a|\le0.045$ and $|c|\le0.351$. So on $|e|=0.12$, along a
+ horizontal line, $\dd|e|^2/\dd\re\omega\ge0.24\,(0.12\cdot0.423-0.045)>0$. Hence $|e|\le0.12$ is kept going left. Two solutions with
+ this bound for all large $\re\omega$ are equal, and $f_c$ and $f_1$ both have it.
+\item \emph{The square $|\re\omega|,|\im\omega|\le21$, by computer.} The program \repo{no\_echo\_every\_real\_D.py} encloses $e$ for all
+ $n\ge4$ at once, in 64 pieces of $0\le m\le\frac12$: that of $f_1$ above the slit and that of $f_c$ below. For small $n$ the square reaches past the bottom line, and
+ there the program follows the analytic continuation of $f_c$. Both are regular on the real axis up to $\omega=-1$. Their values of $e$ at $\omega=-1$ differ by
+ at least $0.508$.
+\item \emph{Conclusion.} Let $\delta(\omega_b)=0$. Then $f_c$ and $f_1$ agree on the line $\re\omega=\re\omega_b$ up to the real axis,
+ and from there along the axis to $\omega=-1$. By item 2 they do not agree there.\qedhere
+\end{enumerate}
+\end{proof}
 
 \begin{thebibliography}{99}
 \bibitem{BCGN} P. R. Brady, M. W. Choptuik, C. Gundlach and D. W. Neilsen, Black-hole threshold solutions in stiff fluid

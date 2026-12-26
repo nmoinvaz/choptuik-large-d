@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check_paper.py [--mutate=table|modes|bound|quote]: the numbers printed in main.tex against the files of solver/newmath. Exit 1 on a miss; each mutation must fail.
+"""check_paper.py [--mutate=table|modes|bound|quote|real]: the numbers printed in main.tex against the files of solver/newmath. Exit 1 on a miss; each mutation must fail.
 Not checked here: the balls themselves (no_echo_whole_D.py, no_echo_tip.py, no_echo_large_D.py) and the bibliography."""
 import csv
 import math
@@ -48,5 +48,8 @@ x, y = x + 1e-3, y + 1e-3; say(x < 3 and f"at most ${x:.3f}$ in the first case a
 b = max(float(v["theta_bound"]) for v in read("no_echo_tip.csv")) + 1e-5; out = 24.58 * (1 / 84.5 + 2 / (math.pi * 996))
 say(b <= 0.2685 and out <= 0.3067 and "0.2685+0.3067=0.5752" in tex and 0.5752 < math.pi / 4, f"phase: ray {b:.5f}, outer path {out:.5f}")
 say(abs(-math.pi / 2 * 0.9103 / math.sqrt(1000) + 0.0452) < 5e-5, "-(pi/2) b/sqrt(1000) = -0.0452")
+V = read("no_echo_every_real_D.csv"); gap = min(float(v["gap"]) for v in V) - (1e-3 if mut == "real" else 0); m = [(float(v["m_lo"]), float(v["m_hi"])) for v in V]; U = read("no_echo_every_real_D_review.csv")
+say(len(V) == len(U) == 64 and all(v["ok"] == "True" for v in V) and gap >= 0.508 and min(float(u["gap"]) for u in U) > 0.508 and m[0][0] == 0 and m[-1][1] == 0.5 and all(p[1] == q[0] for p, q in zip(m, m[1:])) and "at least $0.508$" in tex, f"every real n >= 4: {len(V)} joined pieces of m, gap at least {gap:.4f}")
+say(0.9 / 20 == 0.045 and 0.12 * (0.774 - 0.351) - 0.045 > 0 and (1 - 2 * 0.12 ** 2) / 1.12 ** 2 > 0.774 and 2 * 0.045 + 1 / (4 * 0.98 ** 2) < 0.351, "the barrier at 0.12")
 q = ["expect to find analytic solutions for isolated values", "do not have an analytic understanding of this spacing"]; q = [q[0] + "x", q[1]] if mut == "quote" else q; say(all(v in tex for v in q), "the two quotations are as recorded")
 print("PASS" if not bad else "FAIL"); sys.exit(bad > 0)
