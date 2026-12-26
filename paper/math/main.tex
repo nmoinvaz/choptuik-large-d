@@ -320,7 +320,10 @@ positive axis, that is, if and only if every Stokes multiplier vanishes.
 Conditions of this kind fix the width of a viscous finger and the speed of a growing
 crystal~\cite{Combescot1986,HongLanger1986,KruskalSegur1991,XieTanveer2003}. Clark and Pimentel find such a condition for
 self-similar fluids at large $D$~\cite{ClarkPimentel2026}. Here it is the same as convergence at the center, which is
-what the norm \eqref{eq:norm} encodes. The selected periods of the $M$-harmonic systems converge quickly.
+what the norm \eqref{eq:norm} encodes. For systems whose exponential rates are
+independent over the integers Costin proved that a Stokes constant vanishes exactly when the Borel transform is analytic at
+that rate~\cite{Costin1998}. Our rates coincide, so his theorem does not
+apply. The selected periods of the $M$-harmonic systems converge quickly.
 
 \begin{theorem}[certified]
 \label{th:trunc}
@@ -350,8 +353,11 @@ $15$ & $1.643893745138347$ & $\phantom{-}1.3\times10^{-11}$\\
 \end{table}
 
 Table~\ref{tab:trunc} gives the smallest cases. Each odd $M$ up to $181$ has a computation of its own, and one estimate covers
-all $M\ge135$. For $M<135$ the solution is shown to be unique only within the small ball of its computation. We prove no rate
-of convergence in $M$.
+all $M\ge135$. For $M<135$ the solution is shown to be unique only within the small ball of its computation. For
+$M=1$, $3$, $5$, $7$ a separate proof, given Braaksma's theorem, shows more (\file{PROOF.md} in Ref.~\cite{repo}). The Stokes
+multipliers have only one common zero in a box of data $(Y_0,\omega)$ around the solution, and it is simple. The half-width of the box in
+$|Y_{0,1}|$ and $\omega\Dinf/2\pi$ is $10^{-9}$, $10^{-10}$, $9\times10^{-19}$ and $10^{-15}$, and less in the higher harmonics.
+We prove no rate of convergence in $M$.
 
 With all harmonics the two halves of this picture do not meet yet. Theorem~\ref{th:branch} shows that the known branch
 ends at a convergent series. We cannot exclude other echoing branches whose radius of convergence shrinks to zero as
@@ -762,6 +768,7 @@ $0.7433$. So $\kappa\le0.9045$ at $M=135$ and $0.7433$ for $M\ge137$, and Lemma~
 $\delta=1.08\times10^{-14}$. All added terms fall with $M$, which covers every odd $M\ge135$. The zeros converge because
 the defect $F_M(Y,\omega)$ of the full solution tends to $0$. \qed
 
+\renewcommand{\bibfont}{\footnotesize}
 \begin{thebibliography}{99}
 \bibitem{Choptuik1993} M. W. Choptuik, Universality and scaling in gravitational collapse of a massless scalar field,
 Phys.\ Rev.\ Lett.\ \textbf{70}, 9 (1993).
@@ -797,6 +804,8 @@ arXiv:2612.11914 (2026).
 $\mathbb R^{1,1}$, J.\ reine angew.\ Math.\ \textbf{704}, 209 (2015), arXiv:1212.0276.
 \bibitem{Braaksma1992} B. L. J. Braaksma, Multisummability of formal power series solutions of nonlinear meromorphic
 differential equations, Ann.\ Inst.\ Fourier \textbf{42}, 517 (1992).
+\bibitem{Costin1998} O. Costin, On Borel summation and Stokes phenomena for rank-1 nonlinear systems of ordinary
+differential equations, Duke Math.\ J.\ \textbf{93}, 289 (1998), arXiv:math/0608408.
 \bibitem{Combescot1986} R. Combescot, T. Dombre, V. Hakim, Y. Pomeau and A. Pumir, Shape selection of Saffman--Taylor
 fingers, Phys.\ Rev.\ Lett.\ \textbf{56}, 2036 (1986).
 \bibitem{HongLanger1986} D. C. Hong and J. S. Langer, Analytic theory of the selection mechanism in the Saffman--Taylor
