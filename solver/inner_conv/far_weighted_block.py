@@ -266,3 +266,139 @@ def block_constants(mt, J, M, M2, Lm, J0, sw=2.0, fl=None, mutate=None):
         out["cert"] = dict(a=a_hat + a_dag * e_bb, a_dag=a_dag, bN=bN_hat + a_dag * e_N, c=c_hat + e_c, dN=d_hat + e_d)
         out["errs_used"] = dict(e_bb=float(e_bb), e_N=float(e_N), e_c=float(e_c), e_d=float(e_d))
     return out
+
+
+# ------------------------------------------------------------------------------------------------------------- Lemma C at a strip and a radius, in balls
+def ms_xs(res, name, sigma, x, J0, sw, j, Ng=4096):
+    """M_s(f; j) of the field `name` ('Y', 'c', 'Z', 'E', 'P' or 'PE') at the strip sigma and the radius x r, from the enclosure `res` as far_weighted_cert.ms_values does
+    (grid maximum of the torus + its Lipschitz term + eps_s + kappa times the remainder + the array's rounding), with the coefficients times x^p"""
+    fx = fc.fx_add(res["P"], res["E"], 1, -2) if name == "PE" else res[name]; F = fc.field_array(fx); F = F * (x ** np.arange(F.shape[0]))[:, None]
+    ng = Ng
+    while True:
+        T, best, lip, S0 = fc.sup_torus_bound(F, sigma, ng)
+        if lip < 0.01 * best or ng >= 8192: break
+        ng *= 2
+    J1 = J0 + j; kap = fc.kappa(J1, sw, res["X"] / x, res["SG"], sigma)
+    return T + fc.eps_sum(F, sigma, J1, sw) + kap * float(fx.e) + 3e-16 * S0 * (1 + (res["N"] + res["L"]) / J1) ** sw
+
+
+def near_op(res, J0, sigma=0.0, x=1.0, sw=2, jh=0, Ng=4096, mutate=None):
+    """Lemma C's Op for inputs at every power (jh 0: the near bound) on the strip sigma and the radius x r; an arb upper bound, or None when the denominator is not positive"""
+    ctx.prec = 200; J = res["J"]; r = arb(1) / 25 * arb(x); e = arb(1) / 98; e1 = arb(1) / 97; j = max(jh - 1, 0)
+    m = {k: ms_xs(res, k, sigma, x, J0, sw, j, Ng) for k in ("Y", "c", "Z", "E", "PE")}
+    if mutate == "strip": m = {k: ms_xs(res, k, 0.0, x, J0, sw, j, Ng) for k in m}
+    o = fc.lemma_C(m, r, e, e1, res["omega"], J, J0, sw, jh)
+    return None if o["Op"] is None else o["Op"].upper()
+
+
+def d1_cut(res, a_dag, J0, M, M2, sigmas=(0.05, 0.1, 0.15, 0.19), sw=2, mutate=None):
+    """bQ: the block rows of the columns at harmonics above M2 (Lemma D1): a_dag sqrt(2) Op_sigma e^{-sigma (M2 + 1 - M)}, the least over the strips of `sigmas`"""
+    best = (float("inf"), None, None)
+    for sg in sigmas:
+        op = near_op(res, J0, sg, 1.0, sw, 0, mutate=mutate)
+        if op is None: continue
+        v = a_dag * (np.sqrt(2) if mutate != "sqrt2" else 1.0) * float(op) * np.exp(-sg * (M2 + 1 - M)) * MARG
+        if v < best[0]: best = (float(v), sg, float(op))
+    return best
+
+
+def tail_rows(res, res_x, J, M, M2, Lm, N1, J0, sigmas=(0.05, 0.1, 0.15, 0.19), sw=2, mutate=None):
+    """the rows outside the box, for the block columns (c) and the computed columns outside the block (d): harmonics |mu| > Lm by the strip (sqrt 2 Op_sigma e^{-sigma (Lm + 1 - nu)}),
+    powers p > N1 by the radius x (x^{-(N1 - J)} Op_x, from the enclosure res_x made with a larger X; None when absent). Returns the bounds with the strip and x chosen"""
+    out = {}
+    for name, nu in (("c", M), ("d", M2)):
+        best = (float("inf"), None, None)
+        for sg in sigmas:
+            op = near_op(res, J0, sg, 1.0, sw, 0)
+            if op is None: continue
+            v = np.sqrt(2) * float(op) * np.exp(-sg * (Lm + 1 - nu)) * MARG
+            if v < best[0]: best = (float(v), sg, float(op))
+        out[name + "_harm"] = best
+    if res_x is not None:
+        for name in ("c", "d"):
+            best = (float("inf"), None, None)
+            for x in [v for v in (1.02, 1.05, 1.1, 1.15, 1.2, 1.25) if v < res_x["X"]]:
+                op = near_op(res_x, J0, 0.0, x, sw, 0)
+                if op is None: continue
+                v = x ** -(N1 - J) * float(op) * MARG
+                if v < best[0]: best = (float(v), x, float(op))
+            out[name + "_pow"] = best
+    return out
+
+
+def y0_cert(res, J0s, sw=2):
+    """the defect of the centre in H, in balls: F = A_e(c Z) - Y on the enclosure's box with the exact fixed point arrays (200 bits), the remainder of c Z times A's bound
+    and kappa; Y itself is an exact array. Returns {J0: (upper bound, array part, remainder part)}"""
+    ctx.prec = 200; fc.setup(res["N"], res["L"], res["X"], res["SG"]); N, L = res["N"], res["L"]; e = arb(1) / 98; w = arb(res["omega"])
+    G = fc.fx_mul(res["c"], res["Z"]); Y = res["Y"]; sc = arb(2) ** -fc.PB; Amax = float(fc.alpha_sup(e, res["omega"], 0, True).upper()) * MARG
+    d = np.zeros((N + 1, 2 * L + 1)); 
+    for p in range(N + 1):
+        for i in range(2 * L + 1):
+            g = acb(arb(int(G.re[p, i])) * sc, arb(int(G.im[p, i])) * sc); y = acb(arb(int(Y.re[p, i])) * sc, arb(int(Y.im[p, i])) * sc)
+            if g == 0 and y == 0: continue
+            mu = i - L; A = (1 + e * (2 * p + 1)) / acb(2 * p + 1, mu * w); d[p, i] = float(abs(A * g - y).upper()) * MARG
+    out = {}
+    for J0 in J0s:
+        p = np.arange(N + 1)[:, None]; mu = np.abs(np.arange(-L, L + 1))[None, :]; wt = (1 + (p + mu) / J0) ** sw
+        arr = float(np.sqrt(((d * wt) ** 2).sum())) * MARG; rem = Amax * fc.kappa(J0, sw, res["X"], res["SG"], 0.0) * float(G.e) * MARG
+        out[J0] = (arr + rem * (0.0 if MUTATE == "y0" else 1.0), arr, rem)
+    return out
+
+
+# ------------------------------------------------------------------------------------------------------------- commands
+def float_d1(state, J, M, M2, J0, a_dag, sigmas, sw=2.0, r=0.04, Lop=90, N1=40, grid=True):
+    """far_weighted_whole.high_terms restricted to the strips `sigmas` (float64, fields cut at Lop harmonics): the value bQ of the same formula as d1_cut; grid: the 4096 grid of the
+    certified code in place of far_weighted.sup_torus's 512, whose Lipschitz margin is 5 to 8 % of Op"""
+    fl = fwh.fw.Fields(state, r, max(N1 + 8, 130), Lop); best = (float("inf"), None); orig = fwh.fw.sup_torus
+    fwh.fw.sup_torus = lambda F, Ng=512: orig(F, 4096 if grid else Ng)
+    try:
+        for sg in sigmas:
+            op = fwh.fw.bound_high(fl, J, sw, float(J0), sigma=sg, kind="H", jh=0)["Op"]; v = a_dag * np.sqrt(2) * op * np.exp(-sg * (M2 + 1 - M))
+            if v < best[0]: best = (float(v), sg)
+    finally: fwh.fw.sup_torus = orig
+    return best
+
+
+def rss_mb():
+    import resource
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+
+
+def cmd_bounds(center, fields, o):
+    J, M, M2, Lm, N1, J0 = (int(o[k]) for k in ("J", "M", "M2", "Lm", "N1", "J0")); sw = float(o.get("s", 2.0)); t0 = time.time()
+    fl = load_fields(fields); res = _Unpickler(open(fields, "rb")).load(); resx = _Unpickler(open(o["fields_x"], "rb")).load() if o.get("fields_x") else None
+    mt = section(fl, J, M, M2, Lm, N1, tol=float(o.get("tol", 1e-15))); t_sec = time.time() - t0
+    out = block_constants(mt, J, M, M2, Lm, J0, sw, fl); out["time"]["section"] = t_sec
+    t1 = time.time(); sig = tuple(float(v) for v in o.get("sigmas", "0.05,0.1,0.15,0.19").split(","))
+    bq = d1_cut(res, out["hat"]["a_dag"], J0, M, M2, sig, int(sw)); out["bQ_cert"] = bq; out["bQ_float"] = float_d1(center, J, M, M2, J0, out["float"]["a_dag"], sig, sw, N1=N1)
+    out["tail"] = tail_rows(res, resx, J, M, M2, Lm, N1, J0, sig, int(sw)); out["y0"] = {str(k): v for k, v in y0_cert(res, [J0], int(sw)).items()}
+    out["y0_float"] = fwh.centre(center, J0s=(float(J0),))[f"H{float(J0):g}"]; out["time"]["rest"] = time.time() - t1; out["time"]["total"] = time.time() - t0; out["rss_mb"] = rss_mb()
+    out["meta"] = dict(code=SELF_HASH, center=hashlib.sha256(open(center, "rb").read()).hexdigest(), fields=hashlib.sha256(open(fields, "rb").read()).hexdigest(), s=sw,
+                       fields_remainder=fl.rem, python_flint="0.9.0")
+    if "out" in o: json.dump(out, open(o["out"], "w"), indent=1, default=float)
+    print_table(out); return 0
+
+
+def print_table(o):
+    f, h, c = o["float"], o["hat"], o.get("cert", {})
+    print(f"J {o['J']} M {o['M']} M2 {o['M2']} Lm {o['Lm']} J0 {o['J0']} n {o['n']}")
+    print(f"{'':8s}{'float64':>14s}{'matrix cert':>14s}{'certified':>14s}{'ratio':>10s}")
+    for k in ("a", "a_dag", "bN", "c", "dN"): print(f"{k:8s}{f[k]:14.6e}{h[k]:14.6e}{c.get(k, float('nan')):14.6e}{c.get(k, float('nan')) / f[k]:10.4f}")
+    print("bQ cert", o["bQ_cert"], "float (same strips)", o["bQ_float"]); print("tail", o["tail"]); print("y0 cert", o["y0"], "float", o["y0_float"]); print("time", o["time"], "rss MB", o["rss_mb"])
+
+
+def main():
+    cmd = POS[0] if POS else "check"
+    if cmd == "bounds": return cmd_bounds(POS[1], POS[2], KW)
+    if cmd == "table":
+        print_table(json.load(open(POS[1]))); return 0
+    if cmd == "check": return check()
+    print(__doc__); return 2
+
+
+def check():
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
