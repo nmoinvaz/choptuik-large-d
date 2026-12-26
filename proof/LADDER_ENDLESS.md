@@ -1,14 +1,14 @@
 # Does the list of echoing solutions end? (#1326)
 
-**Verdict so far.** For the complex scalar field at D = ∞ the list does not end, given one statement about an explicit
-function D, A2 below. The rest is proved: by hand, with six numerical constants certified in ball arithmetic. For the
-real field nothing is proved.
+**Verdict.** For the complex scalar field at D = ∞ the list does not end. There are infinitely many smooth solutions with
+one rotating phase, with frequencies above any bound (Theorem 1). The proof is by hand, with six numerical constants
+certified in ball arithmetic. It has not been reviewed yet. For the real field nothing is proved.
 
 | step | what it says | status |
 |---|---|---|
 | A0 | the zeros of D are the smooth solutions; D is entire in ξ | proved (section 4) |
 | A1 | size and argument of D at ξ = 0 | proved |
-| A2 | size and argument of D near one ξ = R | *open here, being written* |
+| A2 | size and argument of D near one ξ = R | proved (section 5) |
 | A3 | an upper bound for \|D\| for complex ξ, uniform also near ξ = 0 | proved (section 4) |
 | A4 | what that bound is | proved, constants certified (section 3) |
 | count | A0 to A4 give infinitely many zeros | proved (section 2) |
@@ -146,7 +146,7 @@ take ω₁ ≥ ω₀ and Ω > ω₁ of this kind, ω₁ as large as we like.
 Every isolated zero has a finite index. As c > 0, I(Ω) → ∞, so there is a zero above every ω₁. Different (ξ, ω) are
 different solutions. ∎
 
-**Theorem 1.** *Given A2, the complex field has infinitely many smooth solutions with one rotating phase at D =
+**Theorem 1.** *The complex field has infinitely many smooth solutions with one rotating phase at D =
 ∞, with 0 < x < 2.1 ω² and with ω above any bound. If N(Ω) counts those with ω ≤ Ω with their index, and there are
 finitely many below every Ω, then lim inf N(Ω)/Ω² ≥ 0.051.*
 
@@ -325,3 +325,93 @@ B/ω² of the same slow flow at S₀. From S₀ go on to 0⁺, with Re ψ fallin
 Bω). The same paths serve for all ξ near ξ₀, since N₀, C₀ and ψ are continuous in ξ at fixed S. This holds at ξ₀ = 0
 too, where N₀ = 0, C₀ = 1, ψ = −1/4S, L\* = 0 and S₀ = 3/8h: the pole t = e goes to infinity there, but nothing
 happens in S. Finitely many ξ₀ cover K. ∎
+
+## 5. A2: the size and the argument of D at ξ = R
+
+**Set-up.** ξ is R = 2.1 or a point near it with Im ξ ≤ 0. So e is near 0.0426, and T₀ is the lowest tip. Write
+$`\psi_\mp=-Q_\mp`$ for the value of ψ at T₀ from below and from above. The idea: compare y₋ and y₊ with one reference
+solution that is slow *behind* T₀, seen from the pole. Each of the two differences is born at the tip, where it solves an
+explicit limit problem.
+
+**Lemma 7 (geometry, proved).** *There is h₀ > 0 such that, for ξ near R, S is an analytic function of ψ on the half
+plane $`\mathrm{Re}\,\psi\lt\mathrm{Re}\,\psi_-+h_0`$ without two cuts, from ψ₋ and from ψ₊ to the right. The lower side
+of the lower cut is the segment from T₀ to e, seen from below. Its upper side is the cut of section 3 behind T₀, seen
+from below.*
+
+*Proof.* Take ξ = R and let the loops of section 3 grow past T₀. At a level just above ψ₋ they are three arcs. Two go
+from the pole to the segment from T₀ to e, on which Re ψ rises from T₀ to e. The third goes around from one side of the
+cut behind T₀ to the other. On the cut Re ψ > Re ψ₋ by C2, and it rises near T₀, where dψ ≈ N₀|t||dt|/2e². So for small h₀ the
+third arc ends close to T₀. The other obstacles are higher than T₀ by at least Re H − max(0, corners, δ) > 0 (C3, C5).
+For ξ near R all this persists. ∎
+
+**The reference solution.** Let S₀ be the point with ψ = Re ψ₋ + ¾h₀, a real number. Start there with U = V = 0 and with
+small ν, γ. Lemma 5 holds for this start as well. The two end values at 0⁺ depend on the two start values by an
+invertible linear map up to O(ω⁻²). So one start of size O(ω⁻²) gives ν = γ = 0 at 0⁺. This solution $`y_r`$ is slow on
+the part of the region of Lemma 7 between the cuts, below the level of S₀ and away from T₀, and on to 0⁺. For ξ = R it is
+its own mirror image, as S₀ is real. Let (D₋, D₋\*) be the amplitudes of $`y_--y_r`$, and (D₊, D₊\*) those of
+$`y_+-y_r`$. Then **D = D₋ − D₊**.
+
+**Near the tip.** Now let τ = ω²(ψ − ψ₋). By Lemma 7 arg τ = 0 on the pole's side of T₀, −π below T₀, and −2π behind it.
+As t → 0, N₀ → ∞ and $`4\tau G_0\to1`$, because $`G_0=(t-e)^2N_0e^{2N_0}/\omega^2`$ and
+$`\tau\approx\omega^2E_1(2N_0)/2(t-e)^2`$. Also r₀² = G₀/N₀ and η = r₀/ω.
+
+**Lemma 8 (slow up to the tip, proved).** *There are c, B, A₀ such that for A ≥ A₀ and ω ≥ ω₀(A), on A ≤ |τ| ≤ cω²,
+|U| + |V| + |ν| + |γ| ≤ B/|τ|: for y₋ where −π ≤ arg τ ≤ 0, for $`y_r`$ where −2π ≤ arg τ ≤ −π.*
+
+*Proof.* Fix c < h₀/2 so small that |N₀| ≥ M, a large number. Reach τ along the line τ + ϱe^{∓iπ/4}, ϱ falling to 0, from
+|τ′| = cω², where Lemma 5 gives B/ω². On it |τ′| ≥ |τ|/√2 and Re τ′ falls. Now |r₀| ≤ (M|τ|)^{−1/2} and |G₀| ≤ 1/|τ|. As
+in Lemma 5, |U| + |V| = O(1/|τ|) + O(|r₀γ|), and U − V = O(|τ|^{−3/2}) + O(|r₀|)(|ν| + |γ|). Hence
+
+```math
+|\nu_\tau|\le B|\tau|^{-2}+\frac B{M|\tau|}(|\nu|+|\gamma|),\qquad \gamma_\tau+2G_0\gamma=2G_0\big(\nu+O(1/|\tau|)\big).
+```
+
+The second equation has the integrating factor τ^{1/2}, up to a factor near 1. So |τγ| ≤ B(1 + sup|τν|), and then the
+first closes the estimate when M is large. ∎
+
+**Lemma 9 (what the tip does, proved).** *As ω → ∞ at fixed τ = −A, $`u_--u_r\to k_A\ne0`$ and
+$`(v_--v_r)/(u_--u_r)\to1`$.*
+
+*Proof.* On bounded sets of τ, G₀ → 1/4τ, r₀ → 0 and η → 0. So the limits of y₋ and $`y_r`$ satisfy ν = 0, u = v,
+$`u_\tau=e^\gamma(u-1)+uQ`$, γ_τ = 2Q − 1/2τ, Q = u²e^{−γ}/4τ, with the bound of Lemma 8. By the contraction there is one
+such solution on each side. With z = τe^{2γ} and f = u − 1 the limit problem is exactly (`derive`)
+
+```math
+f_z=\frac f{(1+f)^2}+\frac{1+f}{4z}.\tag{5.1}
+```
+
+Suppose the limit of $`u_--u_r`$ is 0. By the graph of Lemma 6 the two limits agree in γ too, so they are equal. They
+form one function, single valued for |τ| > √2A and O(1/|τ|), hence analytic in 1/z near z = ∞. Put q = −1/4z and F = 1 + f.
+Then (5.1) reads F = 1 + qF²(F + 4qF_q). Its power series F = Σ c_k q^k has c₀ = 1 and c_k = Σ c_i c_j(4l + 1)c_l over i + j
++ l = k − 1. So c_k ≥ (4k − 3)c_{k−1} > 0, and it diverges for every q ≠ 0. Contradiction. ∎
+
+(5.1) is equation (T) of [NO_ECHO_LARGE_D.md](../notes/NO_ECHO_LARGE_D.md), step 5, a note on the real field without
+echoes. The recursion for c_k is item 2 of its Lemma 2 and is proved again above. Nothing else of that note is used.
+
+**The way to S = 0⁺.** Let Λ be the path τ = −ℓ, ℓ from A to cω², and then a path on which Re ψ falls and arg S rises
+from near −π to 0, both at a rate at least κ|dS|. For ξ = R it exists: by Lemma 3 both hold on a circle about e from
+arg(t − e) = −π to 0. So follow such circles while shrinking them slowly, and end on S = s(1 − iκs), s → 0. On the first
+part arg S rises too. For ξ near R shift the path a little.
+
+**Lemma 10 (transport, proved).** *Uniformly for ξ near R, with $`\ln S_T=\ln(\tfrac12e^\xi E_1(\xi))-i\pi`$,*
+
+```math
+\ln D_-=\omega^2Q_-(\xi)+i\omega\ln S_T+O(\ln\omega),\qquad |D_-^*|\le\frac B\omega|D_-| .
+```
+
+*Proof.* Let p = δv/δu for $`y_--y_r`$. The graph of Lemma 6 holds up to the tip, as r₀ and G₀ are small on Λ. By (4.2)
+$`p_\tau=4ir_0p+Q(1-p^2)+\epsilon'(1+|p|^2)`$, ε′ = O(|r₀|³ + |G₀|^{3/2}).
+Here 4ir₀dτ = 2iω dS/S has the real part −2ω d arg S ≤ 0.
+- *First part.* Write α = 4ir₀ = 2(1 + O(1/N₀))/√(N₀ℓ). Then $`p_\ell=-\alpha p+(1-p^2)(1+o(1))/4\ell`$, with o(1) =
+  O(ℓ^{−1/2} + 1/N₀). p starts near 1. Up to ℓ = |N₀|² Re p stays positive: at Re p = 0 its derivative is at least (1 +
+  |p|²)/8ℓ − |Im α||p| > 0. And |p|² does not grow where |p| ≥ 1, up to an error whose integral is O(A^{−1/2}) + o(1).
+  After ℓ = |N₀|², Re α is larger than 1/ℓ by a factor of order |N₀|^{1/2}, so |p| falls below 1/2 and stays there.
+- *Second part.* |p|′ ≤ −2ωκ|p| + B(1 + |p|²) per length of S. So |p| = O(1/ω) at the end.
+
+So |p| ≤ 2 on Λ. In (4.2) e^γ − 1, Q, r₀², r₀U, r₀V, Qp and ε are O(1/ℓ) on the first part and O(|S|²/ω²) on the second.
+They integrate to O(ln ω). The rest is explicit: ln δu changes by Δτ − (iω + ½)Δ ln S + O(ln ω), from ln k_A + o(1). ∎
+
+**Proof of A2.** *At ξ = R.* The mirror image gives D₊ = the conjugate of D₋\*. So D = D₋(1 + O(1/ω)) is not 0 for
+ω ≥ ω₀, and its argument, followed in ω, is ω² Im Q₋(R) + O(ω) = ω²πR/2 + O(ω). *At ξ = R − iη.* The mirror image of
+Lemma 10 gives |D₊| ≤ exp(ω² Re Q₊ + Bω), and Re Q₊ = Re Q₋ − πη. So D = D₋(1 + o(1)) and
+$`u_\omega\to\mathrm{Re}\,Q_-`$. ∎
