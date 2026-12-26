@@ -412,6 +412,9 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let max = |c: &[f64]| c.iter().fold(0.0f64, |a, b| a.max(b.abs()));
     let t = Instant::now();
     let (mut k, mut done, mut theta, mut note) = (0, false, None, String::new());
+    // the last stage that converged with Delta's error below --accept: (state, noise, error)
+    let accept = num("accept", 0.0)?;
+    let mut kept: Option<(Vec<P::Scalar>, f64, f64)> = None;
     'jacobians: for it in 0..o.iter {
         let y = parts(&x);
         let j = Factors::<P>::new(&g, &y.iter().map(|v| &v[..]).collect::<Vec<_>>(), true)?;
@@ -505,7 +508,7 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             let (c, moves, error) = fit(1.0, 1.0, 1.0);
             let size = max(&c);
             println!("    noise {noise:.0e}: strong {}; C {:.1e}; weak step {size:.1e}, Delta {} {moves:+.1e} +- {error:.1e}; {:.0} s", trail.join(" "), max(&c0), show(delta(&state(&x))), t.elapsed().as_secs_f64());
-            if !size.is_finite() || !(size < 0.5) {
+            if !size.is_finite() || !(size < 0.5) || kept.is_some() && size > 1e2 * pass && size > 3.0 * past {
                 break 'jacobians;
             }
             for (q, &c) in vs.iter().zip(&c) {
@@ -522,6 +525,9 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
                     done = true;
                     break 'jacobians;
                 }
+                if error < accept && kept.as_ref().is_none_or(|q| error < q.2) {
+                    kept = Some((x.clone(), noise, error));
+                }
                 (k, past) = (k + 1, f64::INFINITY);
                 continue;
             }
@@ -530,6 +536,10 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             }
             past = size;
         }
+    }
+    if let (false, Some((y, noise, error))) = (done, kept) {
+        note = format!(" (stage {noise:.0e} kept, a finer one did not converge; Delta's error by the rows {error:.1e})");
+        (x, done) = (y, true);
     }
     Ok((state(&x), done, theta.unwrap_or(0.0), f64::NAN, note))
 }
