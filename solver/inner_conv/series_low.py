@@ -2,16 +2,17 @@
 """series_low.py: solutions of D = infinity followed to low D with the center series, ladder_newton_n.cpp (#1326).
 
     series_low.py walk OUT SOL D... --seed=DIR      solve at each D in turn (D as written is the D solved, at most six digits)
-        [--a=0.08] [--J=170] [--aim=1e-8] [--M=41]
+        [--a=0.08] [--J=170] [--aim=1e-8] [--M=41] [--dJ=0.15] [--da=0.001]
+    series_low.py jcheck OUT D... [--frac=0.15]      each point again at J * (1 + frac), from its last state; adds OUT/jcheck.jsonl
     series_low.py table OUT... --write=CSV          the points that count, from each OUT/walk.jsonl; exit 1 if a check fails
-        [--main=CSV] [--rows=CSV] [--mutate=jump|main|step|state]
+        [--main=CSV] [--rows=CSV] [--mutate=jump|main|step|J15|state]
 
-At each D three solves: (M - 8, J), (M, J) and (M, J + 40), M = --M (41), at a = --a (0.08), the last two started from the one before.  J starts at --J (170, and is not below it later) and goes up by 40 when the last J step is
+At each D three solves: (M - 8, J), (M, J) and (M, J + dJ), dJ = 40 or --dJ times J if larger, M = --M (41), at a = --a (0.08), the last two started from the one before.  J starts at --J (170, and is not below it later) and goes up by 40 when the last J step is
 above --aim (1e-8).  The first solve starts from the polynomial in x = 1/(D - 2) through the (M - 8, J) states of the four nearest points; the first points
 start from the M 17 states in --seed.  A point is not taken when its omega or first coefficient miss the prediction by more than 0.4%, or a solve fails;
-the step in x is then halved.  OUT/threads, if present, gives the solver's threads at each solve.
+the step in x is then halved.  --da raises a by that much per unit of D downward from the last point (or the first D).  OUT/threads, if present, gives the solver's threads at each solve.
 
-A point counts in the table when (1) the M step and the J step each move Delta by less than 1e-6, (2) the cubic in x through the four nearest other
+A point counts in the table when (1) the M step and the J step each move Delta by less than 1e-6 (and, where OUT/jcheck.jsonl has the point, so does the step to J * (1 + frac)), (2) the cubic in x through the four nearest other
 points of its solution meets its Delta to 1e-3 (at the two ends the check is one-sided and the limit 1e-2), and (3) where --main has a solved value of
 this solution at the same D, the two agree to 1e-5.  Columns are those of hp/data/points_series.csv: Delta at (M, J + 40), error the larger of
 the two steps, constraint the largest residual of conv_v.py's equations on that state over the powers below 30 (code that shares nothing with the
@@ -79,14 +80,17 @@ def solve(out, sol, D, M, J, a, guess):
     with open(f"{out}/solver.log", "a") as f: f.write(f"== solution {sol} D {D} M {M} J {J} a {a:g} threads {threads}: exit {r.returncode}, {sec:.0f} s\n{r.stdout}{r.stderr}")
     rec = dict(M=M, J=J, seconds=round(sec, 1), steps=len(re.findall(r"^it ", r.stdout, re.M)), exit=r.returncode)
     if r.returncode: return None, rec
+    with open(dst + ".part") as f: head = f.read(4000).split()
+    if not math.isfinite(float(head[3])) or "nan" in r.stdout:
+        rec["exit"] = 2
+        return None, rec
     os.replace(dst + ".part", dst)
-    with open(dst) as f: head = f.read(4000).split()
     _, _, _, w, Y, _ = L.read(dst)
     rec.update(omega=head[3], Delta=2 * math.pi / w, A=abs(complex(Y[0, 0])))
     return dst, rec
 
 
-def walk(out, sol, Ds, seed, a, J, aim, Mtop=41):
+def walk(out, sol, Ds, seed, a, J, aim, Mtop=41, jfrac=0.0, da=0.0):
     os.makedirs(f"{out}/states", exist_ok=True)
     log = f"{out}/walk.jsonl"
     J0 = J
@@ -96,8 +100,9 @@ def walk(out, sol, Ds, seed, a, J, aim, Mtop=41):
         with open(log) as f: done = [r for r in map(json.loads, f) if r["solution"] == sol]
     for r in done:
         hist[0].append((x_of(r["D"]), f"{out}/states/{r['states'][0]}"))
-        J = r["J"] - (0 if abs(r["J_step"]) > aim else 40)
+        J = r["J"] - (0 if abs(r["J_step"]) > aim else r.get("dJ", 40))
     J = max(J, J0)
+    a_ref, D_ref = (done[-1]["a"], float(done[-1]["D"])) if done else (a, float(Ds[0]))
     seeds = []
     for p in glob.glob(f"{seed}/s{sol}_D*_M17_*.txt"):
         m = re.search(r"_D([0-9.]+)_M", p)
@@ -107,8 +112,10 @@ def walk(out, sol, Ds, seed, a, J, aim, Mtop=41):
         D = todo.pop(0)
         x = x_of(D)
         if any(r["D"] == D for r in done): continue
+        a = round(a_ref + da * (D_ref - float(D)), 5)
         states, recs = [], []
-        for n, (M, Jn) in enumerate(((Mtop - 8, J), (Mtop, J), (Mtop, J + 40))):
+        dJ = max(40, 10 * round(jfrac * J / 10))
+        for n, (M, Jn) in enumerate(((Mtop - 8, J), (Mtop, J), (Mtop, J + dJ))):
             if n: guess = load(states[-1], M, Jn, a)                        # the state just solved is far closer than any prediction
             elif len(hist[0]) >= 3: guess = guess0 = predict(hist[0], x, M, Jn, a)
             else: guess = guess0 = predict(hist[0] + [s for s in seeds if all(abs(s[0] - o[0]) > 1e-9 for o in hist[0])], x, M, Jn, a)
@@ -121,7 +128,7 @@ def walk(out, sol, Ds, seed, a, J, aim, Mtop=41):
             w, A = float(recs[0]["omega"]), recs[0]["A"]
             miss = max(abs(w - guess0[0]) / w, abs(A - abs(guess0[1][0, 0])) / A)
         tol = 0.004 if len(hist[0]) > 2 else 0.01
-        if miss is None or miss > tol:
+        if miss is None or not miss <= tol:
             why = f"no solve, exit {recs[-1]['exit']}" if miss is None else f"{miss:.1e} from the prediction"
             print(f"solution {sol} D {D}: not taken, {why}", flush=True)
             for p in states: os.replace(p, p + ".rejected")
@@ -133,19 +140,33 @@ def walk(out, sol, Ds, seed, a, J, aim, Mtop=41):
             continue
         d33, d41, d = (r["Delta"] for r in recs)
         Ms, Js = d41 - d33, d - d41
-        if abs(Js) >= 1e-6 and J + 40 <= 330:                            # the point again at a larger J
-            print(f"solution {sol} D {D}: J step {Js:+.1e} at J {J + 40}, again", flush=True)
-            J += 40
+        if abs(Js) >= 1e-6 and J + dJ <= 330:                            # the point again at a larger J
+            print(f"solution {sol} D {D}: J step {Js:+.1e} at J {J + dJ}, again", flush=True)
+            J += dJ
             todo = [D] + todo
             continue
-        rec = dict(solution=sol, D=D, Delta=f"{d:.12f}", M_step=Ms, J_step=Js, M=Mtop, J=J + 40, a=a, miss=miss, states=[os.path.basename(p) for p in states],
+        rec = dict(solution=sol, D=D, Delta=f"{d:.12f}", M_step=Ms, J_step=Js, M=Mtop, J=J + dJ, dJ=dJ, a=a, miss=miss, states=[os.path.basename(p) for p in states],
                    solves=recs, utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()))
         with open(log, "a") as f: f.write(json.dumps(rec) + "\n")
-        print(f"solution {sol} D {D}: Delta {d:.12f}  M step {Ms:+.1e}  J step {Js:+.1e}  J {J + 40}  miss {miss:.1e}  "
+        print(f"solution {sol} D {D}: Delta {d:.12f}  M step {Ms:+.1e}  J step {Js:+.1e} over {dJ}  J {J + dJ}  miss {miss:.1e}  "
               f"{'/'.join(str(r['steps']) for r in recs)} steps  {'/'.join(format(r['seconds'], '.0f') for r in recs)} s", flush=True)
         hist[0].append((x, states[0]))
         done.append(rec)
-        J = J + 40 if abs(Js) > aim else J
+        J = J + dJ if abs(Js) > aim else J
+
+
+def jcheck(out, Ds, frac):
+    """for each point of OUT/walk.jsonl at these D: Delta again at J * (1 + frac) from the point's last state; appends OUT/jcheck.jsonl"""
+    with open(f"{out}/walk.jsonl") as f: recs = {r["D"]: r for r in map(json.loads, f)}
+    for D in Ds:
+        r = recs[D]
+        J2 = 10 * round(r["J"] * (1 + frac) / 10)
+        last = f"{out}/states/{r['states'][2]}"
+        path, rec = solve(out, r["solution"], D, r["M"], J2, r["a"], load(last, r["M"], J2, r["a"]))
+        if path is None: print(f"D {D}: no solve at J {J2}", flush=True); continue
+        step = rec["Delta"] - float(r["Delta"])
+        with open(f"{out}/jcheck.jsonl", "a") as f: f.write(json.dumps(dict(solution=r["solution"], D=D, J=r["J"], J2=J2, J2_step=step, seconds=rec["seconds"])) + "\n")
+        print(f"solution {r['solution']} D {D}: J {r['J']} to {J2}: {step:+.1e}  {rec['seconds']:.0f} s", flush=True)
 
 
 def constraint(rec, mutate):
@@ -162,6 +183,10 @@ def table(outs, write, main, mutate, rows_csv=None):
     for out in outs:
         with open(f"{out}/walk.jsonl") as f:
             for r in map(json.loads, f): pts[r["solution"], r["D"]] = dict(r, last=f"{out}/states/{r['states'][2]}")
+        if os.path.exists(f"{out}/jcheck.jsonl"):
+            with open(f"{out}/jcheck.jsonl") as f:
+                for j in map(json.loads, f):
+                    if (j["solution"], j["D"]) in pts: pts[j["solution"], j["D"]]["J2_step"] = j["J2_step"]
     pts = sorted(pts.values(), key=lambda r: (r["solution"], -float(r["D"])))
     ref = {}
     if main:
@@ -174,6 +199,7 @@ def table(outs, write, main, mutate, rows_csv=None):
         k = (r["solution"], r["D"])
         if mutate == "jump": values[k] += 1e-2
         if mutate == "step": r["J_step"] = 2e-6
+        if mutate == "J15": r["J2_step"] = 2e-6
         if mutate == "main":
             k = next((r["solution"], r["D"]) for r in pts if (r["solution"], Decimal(r["D"])) in ref)
             values[k] += 3e-5
@@ -182,6 +208,7 @@ def table(outs, write, main, mutate, rows_csv=None):
         sol, D, x = r["solution"], r["D"], x_of(r["D"])
         bad = []
         if not (abs(r["M_step"]) < 1e-6 and abs(r["J_step"]) < 1e-6): bad.append("step")
+        if not abs(r.get("J2_step", 0)) < 1e-6: bad.append("J15")
         others = [(x_of(o["D"]), values[sol, o["D"]]) for o in pts if o["solution"] == sol and o["D"] != D
                   and abs(o["M_step"]) < 1e-6 and abs(o["J_step"]) < 1e-6]
         near = sorted(others, key=lambda o: abs(o[0] - x))[:4]
@@ -218,7 +245,9 @@ if __name__ == "__main__":
     kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
     if args[0] == "walk":
         out = os.path.abspath(args[1])
-        walk(out, int(args[2]), args[3:], kw["seed"], float(kw.get("a", 0.08)), int(kw.get("J", 170)), float(kw.get("aim", 1e-8)), int(kw.get("M", 41)))
+        walk(out, int(args[2]), args[3:], kw["seed"], float(kw.get("a", 0.08)), int(kw.get("J", 170)), float(kw.get("aim", 1e-8)), int(kw.get("M", 41)), float(kw.get("dJ", 0)), float(kw.get("da", 0)))
+    elif args[0] == "jcheck":
+        jcheck(os.path.abspath(args[1]), args[2:], float(kw.get("frac", 0.15)))
     elif args[0] == "table":
         sys.exit(1 if table(args[1:], kw.get("write"), kw.get("main"), kw.get("mutate"), kw.get("rows")) else 0)
     else:
