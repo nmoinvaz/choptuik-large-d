@@ -40,7 +40,7 @@ def OcdD (R m : ℝ) : Set ℂ := {ω | -m < ω.im ∧ ω.im < R ∧ ω.re - ω.
 
 theorem OiD_isOpen (R m l : ℝ) : IsOpen (OiD R m l) := by
   unfold OiD
-  simp only [setOf_and, setOf_or]
+  simp only [ofPred_and, ofPred_or]
   refine (isOpen_lt continuous_const Complex.continuous_im).inter
     ((isOpen_lt Complex.continuous_im continuous_const).inter
       ((isOpen_lt continuous_const Complex.continuous_im).union
@@ -50,7 +50,7 @@ theorem OiD_isOpen (R m l : ℝ) : IsOpen (OiD R m l) := by
 
 theorem UhorD_isOpen (R l : ℝ) : IsOpen (UhorD R l) := by
   unfold UhorD
-  simp only [setOf_and, setOf_or]
+  simp only [ofPred_and, ofPred_or]
   refine (isOpen_lt continuous_const Complex.continuous_im).inter
     ((isOpen_lt Complex.continuous_im continuous_const).inter
       ((isOpen_lt continuous_const Complex.continuous_im).union
@@ -58,7 +58,7 @@ theorem UhorD_isOpen (R l : ℝ) : IsOpen (UhorD R l) := by
 
 theorem OcdD_isOpen (R m : ℝ) : IsOpen (OcdD R m) := by
   unfold OcdD
-  simp only [setOf_and]
+  simp only [ofPred_and]
   exact (isOpen_lt continuous_const Complex.continuous_im).inter
     ((isOpen_lt Complex.continuous_im continuous_const).inter
       (isOpen_lt (Complex.continuous_re.sub Complex.continuous_im) continuous_const))
@@ -78,7 +78,7 @@ theorem OcdD_subset (R m l : ℝ) (hRl : R ≤ l) : OcdD R m ⊆ OiD R m l := by
   rintro ω ⟨h1, h2, h3⟩
   exact ⟨h1, by linarith, Or.inr (Or.inl h3)⟩
 
-theorem OiD_cases (R m l : ℝ) (hR : 0 < R) (hRl : R < l) {ω : ℂ} (hω : ω ∈ OiD R m l) :
+theorem OiD_cases (R m l : ℝ) (hR : 0 < R) (_hRl : R < l) {ω : ℂ} (hω : ω ∈ OiD R m l) :
     ω ∈ UhorD R l ∨ ω ∈ OcdD R m ∨ (ω.im = R ∧ ω.re - ω.im < -2 * R) := by
   obtain ⟨h1, h2, h3 | h3 | h3⟩ := hω
   · exact Or.inl ⟨by linarith, h2, Or.inl h3⟩
@@ -162,7 +162,7 @@ theorem TopD_eq_horizontal (R : ℝ) (W : Set ℂ) (hW : DiagInv R W) (a1 a2 a3 
   have hpw : pathW R W hW ⟨ω, hω⟩ t = ⟨ω + (t : ℂ), hW'⟩ := Subtype.ext hp
   have hg : gph (tauR R ω) t = 1 := by
     unfold gph
-    rw [hτ, if_neg (not_le.2 ht)]
+    rw [hτ]; simp only [not_le.2 (show (0 : ℝ) < t from ht), ↓reduceIte]
     simp
   simp only [hp, hpw, hg, mul_one, extW, hW', dite_true]
 
@@ -190,7 +190,7 @@ theorem TopD_eq_Hd (R : ℝ) (W : Set ℂ) (hW : DiagInv R W) (a1 a2 a3 : ℂ �
       (u (pathW R W hW ⟨ω, hω⟩ t)) = Bf (pathPt R ω t) := by
     intro t
     have hm := pathPt_mem R W hW ⟨ω, hω⟩ t
-    simp only [hBf, extW, dif_pos hm]
+    simp only [hBf, extW, hm, ↓reduceDIte]
     rfl
   set Φ : ℝ → ℂ := fun t => ((Real.exp (-t) : ℝ) : ℂ) * (Bf (pathPt R ω t) * gph τ t) with hΦ
   have hTop : TopD R W hW a1 a2 a3 u ⟨ω, hω⟩ = -∫ t in Ioi (0 : ℝ), Φ t := by
@@ -224,7 +224,7 @@ theorem TopD_eq_Hd (R : ℝ) (W : Set ℂ) (hW : DiagInv R W) (a1 a2 a3 : ℂ �
           rw [uIcc_of_le hτ0] at ht
           have hp := hpath1 t ht.1 ht.2
           have hg : gph τ t = cdir * Complex.exp (((-t : ℝ) : ℂ) * Complex.I) := by
-            unfold gph; rw [if_pos ht.2]
+            unfold gph; simp only [ht.2, ↓reduceIte]
           have e : Complex.exp ω * Complex.exp (-(ω + (t : ℂ) * cdir)) =
               ((Real.exp (-t) : ℝ) : ℂ) * Complex.exp (((-t : ℝ) : ℂ) * Complex.I) := by
             rw [← Complex.exp_add, ← exp_neg_cdir]; congr 1; ring
@@ -244,7 +244,7 @@ theorem TopD_eq_Hd (R : ℝ) (W : Set ℂ) (hW : DiagInv R W) (a1 a2 a3 : ℂ �
           have ht' : τ < t := ht
           have hp := hpath2 t ht'
           have hg : gph τ t = Complex.exp (((-τ : ℝ) : ℂ) * Complex.I) := by
-            unfold gph; rw [if_neg (not_le.2 ht')]
+            unfold gph; simp only [not_le.2 ht', ↓reduceIte]
           have hq : (((t + (s + R - τ) : ℝ) : ℂ) + (R : ℂ) * Complex.I) = ω + (τ : ℂ) * cdir + ((t - τ : ℝ) : ℂ) := by
             apply Complex.ext <;> simp [cdir, hτdef, hsdef] <;> ring
           have e : Complex.exp ω * Complex.exp (-(ω + (τ : ℂ) * cdir + ((t - τ : ℝ) : ℂ))) =
@@ -295,7 +295,7 @@ theorem G_differentiableOn (R m l : ℝ) (a1 a2 a3 : ℂ → ℂ)
     (fun z hz => hb1 z (OiD_subset R m l hz)) (fun z hz => hb3 z (OiD_subset R m l hz)) hbf
   exact (differentiableOn_id.neg.cexp).mul hB
 
-theorem tauR_Ocd (R m : ℝ) (hR : 0 < R) {ω : ℂ} (hω : ω ∈ OcdD R m) : tauR R ω = R - ω.im := by
+theorem tauR_Ocd (R m : ℝ) (_hR : 0 < R) {ω : ℂ} (hω : ω ∈ OcdD R m) : tauR R ω = R - ω.im := by
   obtain ⟨-, h2, h3⟩ := hω
   unfold tauR
   rw [min_eq_left (by linarith), max_eq_right (by linarith)]
@@ -320,7 +320,7 @@ theorem Bf_continuousOn (R m l : ℝ) (a1 a2 a3 : ℂ → ℂ) (h1 : ContinuousO
     · rw [show extW (OmD R m l) u x.1 = u x by simp [extW, x.2] ]; exact hbu x
   exact continuousOn_iff_continuous_domRestrict.2 hBc
 
-theorem G_line (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 ≤ m) (hW : DiagInv R (OmD R m l))
+theorem G_line (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 ≤ m) (_hW : DiagInv R (OmD R m l))
     (a1 a2 a3 : ℂ → ℂ) (h1 : ContinuousOn a1 (OmD R m l)) (h2 : ContinuousOn a2 (OmD R m l))
     (h3 : ContinuousOn a3 (OmD R m l)) (hb1 : ∀ ω ∈ OmD R m l, ‖a1 ω‖ ≤ 1 / 32)
     (hb2 : ∀ ω ∈ OmD R m l, ‖a2 ω‖ ≤ 1 / 32) (hb3 : ∀ ω ∈ OmD R m l, ‖a3 ω‖ ≤ 1 / 32)
@@ -404,7 +404,7 @@ theorem TopD_holo (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 ≤ m) (hW : 
     exact TopD_eq_Hd R (OmD R m l) hW a1 a2 a3 u h1 h2 h3 hu hb1 hb2 hb3 hbu ω hωW hω.2.1.le (tauR_Ocd R m hR hω)
   -- the line
   have hlineN : IsOpen {ω : ℂ | -m < ω.im ∧ ω.im < l ∧ ω.re - ω.im < -2 * R} := by
-    simp only [setOf_and]
+    simp only [ofPred_and]
     exact (isOpen_lt continuous_const Complex.continuous_im).inter
       ((isOpen_lt Complex.continuous_im continuous_const).inter
         (isOpen_lt (Complex.continuous_re.sub Complex.continuous_im) continuous_const))

@@ -102,7 +102,7 @@ theorem gph_continuousAt {X : Type*} [TopologicalSpace X] (τ : X → ℝ) (x₀
     refine (continuousAt_const (y := cdir * Complex.exp (((-t : ℝ) : ℂ) * Complex.I))).congr ?_
     filter_upwards [hev] with x hx
     unfold gph
-    rw [if_pos hx.le]
+    simp only [hx.le, ↓reduceIte]
   · have hev : ∀ᶠ x in 𝓝 x₀, τ x < t := hτ.eventually (gt_mem_nhds h)
     have hc : ContinuousAt (fun x => Complex.exp (((-τ x : ℝ) : ℂ) * Complex.I)) x₀ := by
       have : ContinuousAt (fun x => ((-τ x : ℝ) : ℂ)) x₀ := Complex.continuous_ofReal.continuousAt.comp hτ.neg
@@ -110,7 +110,7 @@ theorem gph_continuousAt {X : Type*} [TopologicalSpace X] (τ : X → ℝ) (x₀
     refine hc.congr ?_
     filter_upwards [hev] with x hx
     unfold gph
-    rw [if_neg (not_le.2 hx)]
+    simp only [not_le.2 hx, ↓reduceIte]
 
 /-- The operator `T` of step 2 along the note's path. -/
 noncomputable def TopD (R : ℝ) (W : Set ℂ) (hW : DiagInv R W) (a1 a2 a3 : ℂ → ℂ) (u : W → ℂ) (ω : W) : ℂ :=
@@ -157,7 +157,7 @@ theorem TopD_bound (R : ℝ) (W : Set ℂ) (hW : DiagInv R W) (a1 a2 a3 : ℂ �
     (hb1 : ∀ ω ∈ W, ‖a1 ω‖ ≤ 1 / 32) (hb2 : ∀ ω ∈ W, ‖a2 ω‖ ≤ 1 / 32) (hb3 : ∀ ω ∈ W, ‖a3 ω‖ ≤ 1 / 32)
     (hbu : ∀ x, ‖u x‖ ≤ 1 / 2) (ω : W) : ‖TopD R W hW a1 a2 a3 u ω‖ ≤ 17 / 64 * Real.sqrt 2 :=
   T_ball _ _ _ _ _ (fun t _ => hb1 _ (pathW R W hW ω t).2) (fun t _ => hb2 _ (pathW R W hW ω t).2)
-    (fun t _ => hb3 _ (pathW R W hW ω t).2) (fun t _ => gph_norm _ t) (fun t _ => hbu _)
+    (fun t _ => hb3 _ (pathW R W hW ω t).2) (fun t _ => gph_norm _ t) (fun _ _ => hbu _)
 
 theorem TopD_lip (R : ℝ) (W : Set ℂ) (hW : DiagInv R W) (a1 a2 a3 : ℂ → ℂ) (u v : W → ℂ)
     (h1 : ContinuousOn a1 W) (h2 : ContinuousOn a2 W) (h3 : ContinuousOn a3 W) (hu : Continuous u)
@@ -166,8 +166,8 @@ theorem TopD_lip (R : ℝ) (W : Set ℂ) (hW : DiagInv R W) (a1 a2 a3 : ℂ → 
     (hε : 0 ≤ ε) (huv : ∀ x, ‖u x - v x‖ ≤ ε) (ω : W) :
     ‖TopD R W hW a1 a2 a3 u ω - TopD R W hW a1 a2 a3 v ω‖ ≤ 15 / 64 * Real.sqrt 2 * ε :=
   T_lip _ _ _ _ _ _ ε hε (fun t _ => hb1 _ (pathW R W hW ω t).2) (fun t _ => hb2 _ (pathW R W hW ω t).2)
-    (fun t _ => hb3 _ (pathW R W hW ω t).2) (fun t _ => gph_norm _ t) (fun t _ => hbu _) (fun t _ => hbv _)
-    (fun t _ => huv _) (TopD_integrable R W hW a1 a2 a3 u h1 h2 h3 hu hb1 hb2 hb3 hbu ω)
+    (fun t _ => hb3 _ (pathW R W hW ω t).2) (fun t _ => gph_norm _ t) (fun _ _ => hbu _) (fun _ _ => hbv _)
+    (fun _ _ => huv _) (TopD_integrable R W hW a1 a2 a3 u h1 h2 h3 hu hb1 hb2 hb3 hbu ω)
     (TopD_integrable R W hW a1 a2 a3 v h1 h2 h3 hv hb1 hb2 hb3 hbv ω)
 
 theorem TopD_continuous (R : ℝ) (W : Set ℂ) (hW : DiagInv R W) (a1 a2 a3 : ℂ → ℂ) (u : W → ℂ)
@@ -311,7 +311,7 @@ theorem diag_real (R : ℝ) (W : Set ℂ) (hW : DiagInv R W) (a1 a2 a3 : ℂ →
         have ht0 : 0 ≤ t := le_of_lt ht
         have hg : gph (tauR R ω.1) t = 1 := by
           unfold gph
-          rw [hτω, if_neg (not_le.2 ht)]
+          rw [hτω]; simp only [not_le.2 (show (0 : ℝ) < t from ht), ↓reduceIte]
           simp
         have hpm := (pathW R W hW ω t).2
         have e1 : (starRingEnd ℂ) (a1 (pathPt R ω.1 t)) = a1 (pathPt R ω.1 t) :=

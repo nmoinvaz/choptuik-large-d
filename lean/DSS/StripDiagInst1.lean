@@ -27,7 +27,7 @@ noncomputable def Z1R (M L R : ℝ) (ω : ℂ) : ℂ := if ω.re ≤ -R then Zst
 
 theorem OmD_isClosed (R m l : ℝ) : IsClosed (OmD R m l) := by
   unfold OmD
-  simp only [setOf_and, setOf_or]
+  simp only [ofPred_and, ofPred_or]
   refine (isClosed_le continuous_const Complex.continuous_im).inter
     ((isClosed_le Complex.continuous_im continuous_const).inter
       ((isClosed_le continuous_const Complex.continuous_im).union
@@ -64,7 +64,7 @@ theorem Z1R_continuousOn (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 0 < R) :
   have hU : OmD R (M * π) (L * π) =
       (OmD R (M * π) (L * π) ∩ {ω : ℂ | ω.re ≤ -R}) ∪ (OmD R (M * π) (L * π) ∩ {ω : ℂ | -R ≤ ω.re}) := by
     ext ω
-    simp only [mem_union, mem_inter_iff, mem_setOf_eq]
+    simp only [mem_union, mem_inter_iff, mem_ofPred_eq]
     constructor
     · intro h; rcases le_total ω.re (-R) with h' | h'
       · exact Or.inl ⟨h, h'⟩
@@ -77,16 +77,16 @@ theorem Z1R_continuousOn (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 0 < R) :
     simp [Z1R, h2]
   · refine ((Zup_package M L hM hL).1.mono (fun ω hω => Om_re_ge R M L hR hω.1 hω.2)).congr (fun ω hω => ?_)
     by_cases h : ω.re ≤ -R
-    · simp only [Z1R, if_pos h]
+    · simp only [Z1R, h, ↓reduceIte]
       exact (Zup_eq_Zst M L hM hL (Om_re_ge R M L hR hω.1 hω.2) (Om_re_le R M L hR hω.1 h)).symm
     · simp [Z1R, h]
 
 theorem Z1R_ne_one (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 0 < R) {ω : ℂ}
     (hω : ω ∈ OmD R (M * π) (L * π)) : Z1R M L R ω - 1 ≠ 0 := by
   by_cases h : ω.re ≤ -R
-  · simp only [Z1R, if_pos h]
+  · simp only [Z1R, h, ↓reduceIte]
     exact Zst_ne_one M L hM hL (Om_re_le R M L hR hω h)
-  · simp only [Z1R, if_neg h]
+  · simp only [Z1R, h, ↓reduceIte]
     exact Zup_ne_one M L hM hL (Om_re_ge R M L hR hω (not_le.1 h).le)
 
 theorem st_ai_bound_om (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (hRL : R ≤ L) (hRM : R ≤ M) :
@@ -141,13 +141,13 @@ theorem Z1R_ai_bound (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (h
   have hLπ : 2 * R ≤ L * π := by nlinarith
   intro ω hω
   by_cases h : ω.re ≤ -R
-  · simp only [Z1R, if_pos h]
+  · simp only [Z1R, h, ↓reduceIte]
     have hS := st_ai_bound_om M L R hM hL hR hRL hRM ω hω h
     have hmin : (128 : ℝ) ≤ min (-ω.re) ((M + L) * π / 2) := le_min (by linarith) (by nlinarith)
     have h4 : 4 / min (-ω.re) ((M + L) * π / 2) ≤ 1 / 32 := by
       rw [div_le_div_iff₀ (by linarith) (by norm_num)]; linarith
     exact ⟨hS.1.trans h4, hS.2.1.trans h4, hS.2.2.trans h4⟩
-  · simp only [Z1R, if_neg h]
+  · simp only [Z1R, h, ↓reduceIte]
     have hWup : ω ∈ Wup R L := by
       obtain ⟨h1, h2, h3⟩ := hω
       push Not at h
@@ -171,7 +171,7 @@ theorem Z1R_eq_Zst (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 0 < R) {ω : �
     (hω : ω ∈ OiD R (M * π) (L * π)) : Z1R M L R ω = Zst M L ω := by
   by_cases h : ω.re ≤ -R
   · simp [Z1R, h]
-  · simp only [Z1R, if_neg h]
+  · simp only [Z1R, h, ↓reduceIte]
     have hS := OiD_strip R M L hR hω
     exact Zup_eq_Zst M L hM hL (Om_re_ge R M L hR (OiD_subset R _ _ hω) (not_le.1 h).le)
       ⟨hS.1.1.le, hS.1.2.le, hS.2⟩
@@ -181,7 +181,7 @@ theorem a1_continuousOn (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 0 < R) :
       ContinuousOn (fun ω => aTwo M L (Z1R M L R ω)) (OmD R (M * π) (L * π)) ∧
       ContinuousOn (fun ω => aThree L (Z1R M L R ω)) (OmD R (M * π) (L * π)) :=
   ai_continuousOn M L hL (Z1R M L R) _ (Z1R_continuousOn M L R hM hL hR)
-    (fun ω hω => Z1R_ne_one M L R hM hL hR hω)
+    (fun _ hω => Z1R_ne_one M L R hM hL hR hω)
 
 theorem a1_differentiableOn (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 0 < R) :
     DifferentiableOn ℂ (fun ω => aOne M L (Z1R M L R ω)) (OiD R (M * π) (L * π)) ∧
@@ -200,10 +200,10 @@ theorem a1_real (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 0 < R) {ω : ℂ}
     (aOne M L (Z1R M L R ω)).im = 0 ∧ (aTwo M L (Z1R M L R ω)).im = 0 ∧ (aThree L (Z1R M L R ω)).im = 0 := by
   have hreal : (Z1R M L R ω).im = 0 := by
     by_cases h : ω.re ≤ -R
-    · simp only [Z1R, if_pos h]
+    · simp only [Z1R, h, ↓reduceIte]
       obtain ⟨x, -, hx⟩ := (boundary_values M L hM hL).1 ω (Om_re_le R M L hR hω h) him
       rw [hx]; simp
-    · simp only [Z1R, if_neg h]
+    · simp only [Z1R, h, ↓reduceIte]
       have hY := Om_re_ge R M L hR hω (not_le.1 h).le
       refine ((Zup_package M L hM hL).2.1 _ hY).2.2.2.1 ?_
       intro hS
@@ -259,7 +259,7 @@ theorem f1_solution_data (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R
       (fun ω hω => (hb ω hω).1) (fun ω hω => (hb ω hω).2.1) (fun ω hω => (hb ω hω).2.2) ((M + L) * π / 2) hD0
       (fun s hs hre => by
         have := st_ai_bound_om M L R hM hL hR hRL hRM s hs hre
-        simp only [Z1R, if_pos hre]
+        simp only [Z1R, hre, ↓reduceIte]
         exact this) e hn hf ω hx hy
   · intro e' hc hbd hd
     exact diag_unique R (M * π) (L * π) hR0 (by linarith) (by positivity) hW _ _ _ hc1 hc2 hc3

@@ -29,7 +29,7 @@ theorem pathPt_re (R : ℝ) (ω : ℂ) (t : ℝ) : (pathPt R ω t).re = ω.re + 
   · push Not at h
     rw [min_eq_right h.le, max_eq_left (by linarith : 0 ≤ max t 0 - tauR R ω)]; ring
 
-theorem integral_exp_neg_le_one (u : ℝ) (hu : 0 ≤ u) : ∫ t in (0 : ℝ)..u, Real.exp (-t) ≤ 1 := by
+theorem integral_exp_neg_le_one (u : ℝ) (_hu : 0 ≤ u) : ∫ t in (0 : ℝ)..u, Real.exp (-t) ≤ 1 := by
   have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun t : ℝ => -Real.exp (-t))
     (f' := fun t : ℝ => Real.exp (-t)) (a := 0) (b := u) (fun t _ => by
       exact ((hasDerivAt_neg t).exp.neg).congr_deriv (by simp)) (by
@@ -93,7 +93,8 @@ theorem diag_decay (R m l : ℝ) (hR : 128 ≤ R) (hW : DiagInv R (OmD R m l)) (
     have hle : ∀ z : ℝ, z ≤ 4 / min (-(pathPt R ω.1 t).re) D₀ → z ≤ δ₀ := fun z hz =>
       hz.trans (div_le_div_of_nonneg_left (by norm_num) (by linarith)
         (min_le_min_right D₀ (by rw [hre]; rw [hu] at ht; linarith [ht.2])))
-    have hbf := bfun_bound δ₀ hδ0 hδ1 _ _ _ _ (hle _ c1) (hle _ c2) (hle _ c3) (hbe (pathW R (OmD R m l) hW ω t))
+    have hbf : ‖bfun (a1 (pathPt R ω.1 t)) (a2 (pathPt R ω.1 t)) (a3 (pathPt R ω.1 t))
+        (e (pathW R (OmD R m l) hW ω t))‖ ≤ 17 / 2 * δ₀ := bfun_bound δ₀ hδ0 hδ1 _ _ _ _ (hle _ c1) (hle _ c2) (hle _ c3) (hbe (pathW R (OmD R m l) hW ω t))
     have hg := gph_norm (tauR R ω.1) t
     simp only [hΦ]
     rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
@@ -103,7 +104,8 @@ theorem diag_decay (R m l : ℝ) (hR : 128 ≤ R) (hW : DiagInv R (OmD R m l)) (
   have hb_second : ∀ t ∈ Ioi u, ‖Φ t‖ ≤ K₂ * Real.exp (-t) := by
     intro t ht
     have hm := (pathW R (OmD R m l) hW ω t).2
-    have hbf := bfun_bound_17 _ _ _ _ (hb1 _ hm) (hb2 _ hm) (hb3 _ hm) (hbe _)
+    have hbf : ‖bfun (a1 (pathPt R ω.1 t)) (a2 (pathPt R ω.1 t)) (a3 (pathPt R ω.1 t))
+        (e (pathW R (OmD R m l) hW ω t))‖ ≤ 17 / 64 := bfun_bound_17 _ _ _ _ (hb1 _ hm) (hb2 _ hm) (hb3 _ hm) (hbe _)
     have hg := gph_norm (tauR R ω.1) t
     simp only [hΦ]
     rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]

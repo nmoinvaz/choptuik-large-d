@@ -56,7 +56,7 @@ theorem boundary_ode (f Φ : ℂ → ℂ) (y₀ δ a b : ℝ) (hδ : 0 < δ)
         rw [abs_le]; constructor <;> cases abs_cases y₀ <;> cases abs_cases (y₀ + δ) <;> linarith
       linarith
   obtain ⟨C, hC⟩ := hSc.exists_bound_of_continuousOn hΦc
-  haveI : (𝓝[Ioc 0 δ] (0 : ℝ)).NeBot := by
+  have : (𝓝[Ioc 0 δ] (0 : ℝ)).NeBot := by
     rw [nhdsWithin_Ioc_eq_nhdsGT hδ]; infer_instance
   have key : ∀ t₁ t₂ : ℝ, a < t₁ → t₁ ≤ t₂ → t₂ < b →
       g t₂ - g t₁ = ∫ τ in t₁..t₂, Φ ((τ : ℂ) + (y₀ : ℂ) * Complex.I) := by
@@ -127,7 +127,7 @@ theorem boundary_ode (f Φ : ℂ → ℂ) (y₀ δ a b : ℝ) (hδ : 0 < δ)
       (hψc.mono (by rw [uIcc_of_le ht1x.le]; exact Icc_subset_Icc ht1a.le hx2.le)).intervalIntegrable
     have hopen : IsOpen (Ioo a b) := isOpen_Ioo
     have hψo : ContinuousOn ψ (Ioo a b) := hψc.mono Ioo_subset_Icc_self
-    have hmeas := hψo.stronglyMeasurableAtFilter hopen x ⟨hx1, hx2⟩
+    have hmeas := hψo.stronglyMeasurableAtFilter (μ := volume) hopen x ⟨hx1, hx2⟩
     have hat : ContinuousAt ψ x := hψo.continuousAt (hopen.mem_nhds ⟨hx1, hx2⟩)
     exact (intervalIntegral.integral_hasDerivAt_right hint hmeas hat).const_add (g t₁)
   refine hF.congr_of_eventuallyEq ?_
