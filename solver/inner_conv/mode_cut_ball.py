@@ -137,9 +137,13 @@ SAFE = 1 + 1e-9          # sums of at most 1e7 nonnegative float64 upper bounds:
 
 
 def fup(x):
-    """float64 >= the arb x (x an arb ball: its upper end)"""
-    u = x.upper(); f = float(u)
-    return f if arb(f) >= u else float(np.nextafter(f, np.inf))
+    """float64 >= the arb x (its upper end, rounded to nearest then widened by 2.3e-16 relative)"""
+    f = float(x.upper()); return f * (1 + 2.3e-16) if f >= 0 else f * (1 - 2.3e-16)
+
+
+def flo(x):
+    """float64 <= the arb x"""
+    f = float(x.lower()); return f * (1 - 2.3e-16) if f >= 0 else f * (1 + 2.3e-16)
 
 
 def abs_up(M):
@@ -245,6 +249,99 @@ def cmd_prop(path):
     say(f"J={J} N={N} K={K} m={m} prec={PREC}: monodromy |M|_F {np.linalg.norm(A):.4e}, max entry radius {mr:.2e}  ({time.time() - t0:.0f} s)"); return 0
 
 
+# ---- Lemma 4: the verified Schur form and the resolvent on the circle -------------------------------------------------------------------------
+
+def eye(n): return acb_mat(n, n, [acb(1) if i // n == i % n else acb(0) for i in range(n * n)])
+
+
+def from_np(X): return acb_mat(X.shape[0], X.shape[1], [acb(float(z.real), float(z.imag)) for z in X.ravel()])
+
+
+def norm2_up(P):
+    """upper bound of the spectral norm of an acb_mat: the least of the Frobenius norm and sqrt(|P|_1 |P|_inf)"""
+    A = abs_up(P); return min(math.sqrt(float((A * A).sum())), math.sqrt(float(A.sum(0).max() * A.sum(1).max()))) * SAFE
+
+
+def blocks(B, sd):
+    n = B.nrows(); E = B.entries(); g = lambda r0, r1, c0, c1: acb_mat(r1 - r0, c1 - c0, [E[i * n + j] for i in range(r0, r1) for j in range(c0, c1)])
+    return g(0, sd, 0, sd), g(0, sd, sd, n), g(sd, n, sd, n)
+
+
+class BallResolvent:
+    """Lemma 4 with every step verified in balls.  M is an exact (midpoint) acb_mat.  A float64 ordered Schur form of M (the eigenvalues with modulus above r first, sd of them) is the guess; Newton steps for the invariant subspace
+    (Sylvester solves in float64, residuals in balls) and Newton-Schulz steps for Q (Q (3 - Q^H Q)/2) refine it at working precision.  Then with the exact dyadic matrix Q and Z = Q^H (balls):
+      G = Z Q - 1 (ball), delta = |G|_F < 1: Q^-1 = (1 + G)^-1 Z, |Q| <= sqrt(1 + delta), |Q^-1| <= sqrt(1 + delta)/(1 - delta);
+      B = Z M Q (ball); T = [[B11, B12], [0, B22]] with the midpoints (exact); then M = Q T Q^-1 + dM, |dM| <= |Q||Q^-1| (|B - T| + delta |T|)/(1 - delta) = epsQ  (B_true = (1 + G)^-1 B, B_true - T = (1 + G)^-1 (B - T - G T)).
+    So M^ := Q T Q^-1 is exactly block triangular in the basis Q and the criterion's M~ is M^; epsQ is part of the numerical error.  T11 (sd x sd) by acb_mat.eig (rigorous isolation and eigenvectors, V^-1 by ball inversion),
+    T22's Neumann series by sub-multiplicativity (Lemma 4 of the note), X1 the Sylvester solution of T11 X - X T22 = T12 refined to a residual Res (ball), whose term R11 Res R22 is carried"""
+    def __init__(s, M, r, iters=6, K0max=400, K2=None, verbose=True):
+        s.r = r; s.n = n = M.nrows(); rf = float(r.mid()); t0 = time.time(); Mf = mid_np(M)
+        from scipy.linalg import schur, solve_sylvester
+        T0, Q0, sd = schur(Mf, output="complex", sort=lambda x: abs(x) > rf); s.sd = sd; Q = from_np(Q0); I = eye(n); It = 0
+        for It in range(iters):
+            Z = Q.conjugate().transpose(); Q = (Q * (I - (Z * Q - I) * arb(0.5))).mid(); Z = Q.conjugate().transpose(); B = (Z * (M * Q)).mid(); Bf = mid_np(B); res = float(np.abs(Bf[sd:, :sd]).max()) if sd else 0.0
+            if verbose: say(f"  schur refinement {It}: |T21| {res:.2e}")
+            if res < 1e-28 and It >= 1: break
+            Y = solve_sylvester(Bf[sd:, sd:], -Bf[:sd, :sd], -Bf[sd:, :sd]); K = np.zeros((n, n), complex); K[sd:, :sd] = Y; K[:sd, sd:] = -Y.conj().T; Q = (Q + Q * from_np(K)).mid()
+        s.Q = Q; s.Z = Z = Q.conjugate().transpose(); G = Z * Q - I; s.delta = delta = fro_up(G)
+        if not delta < 1e-12: raise RuntimeError(f"Q is not unitary enough: {delta:.1e}")
+        B = Z * (M * Q); T11, T12, T22 = [x.mid() for x in blocks(B, sd)]; s.T11, s.T12, s.T22 = T11, T12, T22; Tm = acb_mat(n, n, [acb(0)] * (n * n)); ent = list(Tm.entries())
+        for blk, r0, c0 in ((T11, 0, 0), (T12, 0, sd), (T22, sd, sd)):
+            for i in range(blk.nrows()):
+                for j in range(blk.ncols()): ent[(r0 + i) * n + c0 + j] = blk[i, j]
+        Tm = acb_mat(n, n, ent); eB = fro_up(B - Tm); nT = fro_up(Tm); nQ = math.sqrt(1 + delta); nQi = nQ / (1 - delta); s.nQ, s.nQi = nQ, nQi
+        s.epsQ = nQ * nQi * (eB + delta * nT) / (1 - delta) * SAFE; s.eB = eB
+        s.Z1 = acb_mat(sd, n, Z.entries()[:sd * n]); s.Z2 = acb_mat(n - sd, n, Z.entries()[sd * n:]); m2 = n - sd
+        # T11 = V diag(w) V^-1
+        if sd:
+            ev, V = T11.eig(right=True); s.w = ev; s.V = V; s.Vi = V.inv(); dist = [abs(w) - r for w in ev]; s.dist = np.array([flo(d) for d in dist])
+            if not (s.dist > 0).all(): raise RuntimeError(f"an eigenvalue of T11 is not outside the circle: {s.dist}")
+            Va = abs_up(V); s.vn = np.sqrt((Va ** 2).sum(0)) * SAFE; s.delta11 = float(s.dist.min()); s.R11 = fro_up(V) * fro_up(s.Vi) / s.delta11 * SAFE
+        else: s.w = []; s.dist = np.zeros(0); s.vn = np.zeros(0); s.delta11 = 1.0; s.R11 = 0.0
+        # the interior block's Neumann series
+        rl = flo(r); P = eye(m2); acc = 0.0; s.K0 = None; Ps = [P]; rk = 1.0
+        for k in range(1, K0max + 1):
+            acc += norm2_up(P) / rl ** k * SAFE; P = T22 * P; th = norm2_up(P) / rl ** k * SAFE
+            if th < 0.5 and k >= 4: s.K0 = k; s.theta = th; s.R22 = acc / (1 - th) * SAFE; break
+        if s.K0 is None: raise RuntimeError("the Neumann series of T22 does not close")
+        s.T22P = P                                                                             # T22^K0
+        # X1: T11 X - X T22 = T12 refined
+        if sd:
+            X = from_np(solve_sylvester(mid_np(T11), -mid_np(T22), mid_np(T12)))
+            for it in range(5):
+                Res = T11 * X - X * T22 - T12; rn = fro_up(Res)
+                if rn < 1e-28: break
+                X = (X + from_np(solve_sylvester(mid_np(T11), -mid_np(T22), -mid_np(Res)))).mid()
+            s.X1 = X; s.resX = rn
+        else: s.X1 = acb_mat(0, m2, []); s.resX = 0.0
+        K2 = K2 or 2 * s.K0 + 20; Y = s.X1; acc = 0.0
+        for k in range(1, K2 + 1):
+            if sd: acc += norm2_up(Y) / rl ** k * SAFE; Y = Y * T22
+        s.K2 = K2; s.S2 = (acc + (norm2_up(Y) / rl ** K2 * s.R22 if sd else 0.0)) * SAFE
+        s.RX = float(sum(s.vn[i] * fro_up(acb_mat(1, m2, (s.Vi * s.X1).entries()[i * m2:(i + 1) * m2])) / s.dist[i] for i in range(sd))) * SAFE if sd else 0.0
+        s.Rres = s.R11 * s.resX * s.R22 * SAFE
+        s.Rnorm = (s.R11 + s.RX + s.S2 + s.R22 + s.Rres) * nQ * nQi * SAFE
+        if verbose: say(f"  Schur: sd {sd}, delta {delta:.1e}, epsQ {s.epsQ:.1e}, K0 {s.K0} theta {s.theta:.3f} |R22| {s.R22:.3e} |R11| {s.R11:.3e} |X R22| {s.S2:.3e} |R| {s.Rnorm:.3e}, Sylvester residual {s.resX:.1e}, eigenvalues outside: {[round(abs(complex(w)), 4) for w in s.w]}  ({time.time() - t0:.0f} s)")
+
+    def apply(s, X, K1=None):
+        """per column c of the acb_mat X (n x m), an upper bound of sup over |z| = r of |(z - M^)^-1 X[:, c]|:  |Q| |R(z) Q^-1 x|, with Q^-1 x = xh + e, xh = Z x, |e| <= delta/(1 - delta) |xh|;
+        for xh = (x1, x2): |R(z) xh| <= |R11 (x1 + X1 x2)| + |X1 u| + |u| + |R11 Res u| with u = R22 x2 = sum_k z^-(k+1) T22^k x2 (the first K1 terms by moduli, the rest through T22^K0), and
+        |R11 y| <= sum_i |v_i| |(V^-1 y)_i| / dist_i for every z on the circle; the error e is carried by the whole matrix bound."""
+        r = s.r; rl = flo(r); sd = s.sd; K1 = K1 or 2 * s.K0; m = X.ncols(); colnorm = lambda A: np.sqrt((abs_up(A) ** 2).sum(0)) * SAFE
+        if MUT == "noresolvent": return colnorm(X) / rl
+        x2 = s.Z2 * X; x1 = s.Z1 * X if sd else None; xh = np.sqrt(colnorm(x2) ** 2 + (colnorm(x1) ** 2 if sd else 0.0)); U = np.zeros(m); V = np.zeros(m); Y = x2
+        for j in range(K1):
+            U += colnorm(Y) / rl ** (j + 1)
+            if sd: V += colnorm(s.X1 * Y) / rl ** (j + 1)
+            Y = s.T22 * Y
+        ty = colnorm(Y) / rl ** K1; U = (U + ty * s.R22) * SAFE; V = (V + ty * s.S2) * SAFE
+        if sd:
+            y1 = s.Vi * (x1 + s.X1 * x2); Ay = abs_up(y1); A = ((s.vn[:, None] * Ay) / s.dist[:, None]).sum(0) * SAFE
+        else: A = np.zeros(m)
+        out = A + V + U + s.R11 * s.resX * U + s.Rnorm * (s.delta / (1 - s.delta)) * xh
+        return out * s.nQ * SAFE
+
+
 # ---- check against the float64 matrices of mode_second ------------------------------------------------------------------------------------
 
 def import_ms(JF, MF):
@@ -268,11 +365,41 @@ def cmd_check(path):
     say(("PASS" if ok else "FAIL") + " check" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
 
 
+def load_chain(d, K, upto=None):
+    """the monodromy ball of the K stored steps of directory d"""
+    M = None
+    for k in range(K if upto is None else upto):
+        S = load_mat(step_path(d, k)); M = S if M is None else S * M
+    return M
+
+
+def omega_r(path):
+    d = json.load(open(path)); om = arb(d["omega"]); return om, (-arb("0.1") * arb.pi() / om).exp()
+
+
+def cmd_rescheck(path):
+    """Lemma 4 against sampling: for columns x of Psi(s_k) (products of the last steps, k = K-1, K-2, K-10, K-40, K/2) and the whole matrix, the ball bounds of sup_z |R(z) x| and |R| are at least the maximum over 96 values of z
+    of the float64 solve and within a factor 10 of it where that maximum exceeds 1e-8.  --mutate=halve halves the bounds (exit 1)"""
+    d = KW["dir"]; K = int(KW["K"]); ctx.prec = PREC; om, r = omega_r(path); M = load_chain(d, K).mid(); R = BallResolvent(M, r); n = M.nrows(); Mf = mid_np(M); zs = float(r.mid()) * np.exp(2j * np.pi * (np.arange(96) + 0.5) / 96)
+    Ls = [np.linalg.inv(z * np.eye(n) - Mf) for z in zs]; ok = True; sh = 0.5 if MUT == "halve" else 1.0; nh = n // 2
+    for k in (K - 1, K - 2, K - 10, K - 40, K // 2):
+        Psi = None
+        for kk in range(K - 1, k - 1, -1):
+            S = load_mat(step_path(d, kk)); Psi = S if Psi is None else Psi * S
+        cols = sorted(set(list(range(nh - 4, nh)) + list(range(2 * nh - 4, 2 * nh)) + list(range(0, nh - 4, max(1, nh // 8)))))
+        X = acb_mat(n, len(cols), [Psi[i, c] for i in range(n) for c in cols]); b = sh * R.apply(X); Xf = mid_np(X); t = np.max([np.linalg.norm(Li @ Xf, axis=0) for Li in Ls], axis=0); sig = t > 1e-8
+        good = bool(np.all(b >= t * 0.999)) and (not sig.any() or bool(np.all(b[sig] <= 10 * t[sig]))); ok &= good
+        say(f"  node {k}: {sig.sum()} of {len(cols)} columns above 1e-8, bound / sampled from {(b / np.maximum(t, 1e-300)).min():.2f} to {(b[sig] / t[sig]).max() if sig.any() else 0:.2f}  {'ok' if good else 'FAIL'}")
+    tn = max(np.linalg.norm(Li, 2) for Li in Ls[::6]); bn = sh * R.Rnorm; good = bn >= 0.999 * tn and bn <= 10 * tn; ok &= good
+    say(f"  |R|: bound {bn:.3e}, sampled (16 of 96 values of z) {tn:.3e}  {'ok' if good else 'FAIL'}"); say(("PASS" if ok else "FAIL") + " rescheck" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
 def main():
     if not ARGS: print(__doc__); return 2
     c = ARGS[0]
     if c == "check": return cmd_check(ARGS[1])
     if c == "prop": return cmd_prop(ARGS[1])
+    if c == "rescheck": return cmd_rescheck(ARGS[1])
     print(__doc__); return 2
 
 
