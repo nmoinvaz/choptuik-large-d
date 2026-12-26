@@ -2,7 +2,7 @@
 """series_low_a.py: echoing solutions of D = infinity followed to low D, with a second map parameter at every point (#1326).
 
     series_low_a.py walk OUT SOL D... --seed=DIR --exe=EXE --above=D:Delta,... [--a=] [--da=0.002] [--M=49] [--J=300] [--dJ=40] [--Jmax=1000]
-                    [--aim=1e-7] [--threads=1] [--free=3.2] [--slope=0] [--atD=] [--seta=] [--setJ=] [--setM=] [--afit] [--also=DIR]
+                    [--aim=1e-7] [--threads=1] [--free=3.2] [--slope=0] [--atD=] [--seta=] [--setJ=] [--setM=] [--afit] [--also=DIR] [--leadM=33]
     series_low_a.py ascan OUT SOL D STATE --J=J --a=a1,a2,... --ref=a:J --csv=CSV [--exe=EXE] [--M=33] [--threads=1] [--check] [--mutate=miss]
     series_low_a.py ustar OUT STATE...                                  -2 Re u_* of each state, into OUT/ustar.json
     series_low_a.py rows SOL OUT... --csv=CSV [--above=D:Delta,...] [--check] [--mutate=jump|step|loo]
@@ -14,7 +14,7 @@ A row needs four misses below 1e-6: the M step, the J step, the a step, and the 
 point must also be within 1e-3 of the cubic in x = 1/(D - 2) through the four points above it (--above gives the solved ones; solutions cross, so a small
 residual does not show the branch).  A J or M step of 1e-6 or more redoes the point at a larger J or M + 8; a failed solve or a miss of the cubic halves
 the step in D, and a step below 0.2 ends the walk.  --seed holds the states s<SOL>_D<D>_M*.txt that start it, one for each D.  --seta, --setJ and --setM
-replace the a, J and M a resumed walk would take up.  --also holds states that replace the guesses' states of their D (the same solution walked up in a).  A state of D already in OUT/states starts that D, the one with most powers; any other D is led in at M 33 (lead).  Only the states of
+replace the a, J and M a resumed walk would take up.  --also holds states that replace the guesses' states of their D (the same solution walked up in a).  A state of D already in OUT/states starts that D, the one with most powers; any other D is led in at M = --leadM (lead).  Only the states of
 the value of each point are kept.
 
 rows writes the points that count as rows of kind low into CSV (solver/inner_conv/data/nodes_eight.csv, nodes_nine.csv), keeping its other rows; --check
@@ -170,6 +170,8 @@ def low_priority_run(cmd):
 
 
 class Walk:
+    tol = "1e-9"                                                         # on the Newton step; at a large a its rounding floor is near 1e-10
+
     def __init__(self, out, sol, exe, threads):
         self.out, self.sol, self.exe, self.threads = out, sol, exe, threads
         os.makedirs(f"{out}/states", exist_ok=True)
@@ -182,7 +184,7 @@ class Walk:
         dst = f"{self.out}/states/s{self.sol}_D{D}_M{M}_J{J}_a{round(a, 6):g}.txt"
         L.write(dst + ".in", M, J, round(a, 6), guess[0], guess[1], guess[2])
         t = time.time()
-        rc, text, peak = low_priority_run([self.exe, dst + ".in", dst + ".part", str(Decimal(D) - 2), "0", str(self.threads), "20", "1e-12"])
+        rc, text, peak = low_priority_run([self.exe, dst + ".in", dst + ".part", str(Decimal(D) - 2), "0", str(self.threads), "20", self.tol])
         sec = time.time() - t
         os.remove(dst + ".in")
         with open(f"{self.out}/solver.log", "a") as f: f.write(f"== solution {self.sol} D {D} M {M} J {J} a {a:g}: exit {rc}, {sec:.0f} s\n{text}")
@@ -203,6 +205,12 @@ class Walk:
         self.solved = {k: v for k, v in self.solved.items() if k[0] != D}
 
 
+def predicted(points, D, k=8):
+    """Delta at D from the polynomial through the k points of [(D, Delta)] above D that are nearest to it"""
+    near = sorted((p for p in points if float(p[0]) > float(D)), key=lambda p: float(p[0]))[:k]
+    return float(sum(c * p[1] for c, p in zip(lagrange([x_of(p[0]) for p in near], x_of(D)), near)))
+
+
 def lead(W, known, points, D, a, M=33, J=340):
     """a state at D and a to start the point from, or None: a solve at small M at the a of the nearest state, so that nothing is re-expanded upward,
     and then a walked up at D"""
@@ -212,7 +220,7 @@ def lead(W, known, points, D, a, M=33, J=340):
     src = None
     for i in range(n + 1):
         ai = round(a0 + (a - a0) * i / max(n, 1), 6)
-        guess = load(src, M, J, ai) if src else (2 * math.pi / cubic(points, D),) + predict(known, x, M, J, ai)[1:]
+        guess = load(src, M, J, ai) if src else (2 * math.pi / predicted(points, D),) + predict(known, x, M, J, ai)[1:]
         src, rec = W.solve(D, M, J, ai, guess)
         print(f"solution {W.sol} D {D}: lead at M {M} J {J} a {ai:g}: " + (f"Delta {rec['Delta']:.6f}" if src else f"no solve, exit {rec['exit']}") + f", {rec['seconds']:.0f} s", flush=True)
         if not src: return None
@@ -250,12 +258,12 @@ def walk(out, sol, Ds, seed, exe, above, a, da, M, J, dJ, Jmax, aim, threads, fr
         x = x_of(D)
         last = min((p[0] for p in points), key=float)
         a_D = a_of(D) if "afit" in reset else round(float(reset["seta"]) + slope * (float(reset["atD"]) - float(D)) if "atD" in reset else a + slope * (float(last) - float(D)), 6)
-        own = [p for p in glob.glob(f"{out}/states/s{sol}_D{D}_M*_J*.txt") if close_in_a(p, a_D) and "_M33_" not in p]
+        own = [p for p in glob.glob(f"{out}/states/s{sol}_D{D}_M*_J*.txt") if close_in_a(p, a_D) and "_J340_" not in p]
         if own:
             guess0 = load(max(own, key=lambda p: int(re.search(r"_J(\d+)", p)[1])), M, J, a_D)
         else:
-            src = lead(W, known, points, D, a_D)
-            guess0 = load(src, M, J, a_D) if src else (2 * math.pi / cubic(points, D),) + predict(known, x, M, J, a_D)[1:]
+            src = lead(W, known, points, D, a_D, int(reset.get("leadM", 33)))
+            guess0 = load(src, M, J, a_D) if src else (2 * math.pi / predicted(points, D),) + predict(known, x, M, J, a_D)[1:]
         recs, states, why = [], [], None
         dJ_n = max(dJ, 20 * math.ceil(0.15 * J / 20))                   # the J step is over at least 15% of J
         for n, (Mn, Jn) in enumerate(((M, J), (M + 8, J), (M + 8, J + dJ_n))):
@@ -395,7 +403,7 @@ if __name__ == "__main__":
     if args and args[0] == "walk":
         sys.exit(walk(os.path.abspath(args[1]), int(args[2]), args[3:], kw["seed"], os.path.abspath(kw["exe"]), kw["above"], float(kw["a"]), float(kw.get("da", 0.002)),
                       int(kw.get("M", 49)), int(kw.get("J", 300)), int(kw.get("dJ", 40)), int(kw.get("Jmax", 1000)), float(kw.get("aim", 1e-7)),
-                      int(kw.get("threads", 1)), float(kw.get("free", 3.2)), float(kw.get("slope", 0)), {k: v for k, v in kw.items() if k in ("afit", "also", "atD", "seta", "setJ", "setM")}))
+                      int(kw.get("threads", 1)), float(kw.get("free", 3.2)), float(kw.get("slope", 0)), {k: v for k, v in kw.items() if k in ("afit", "also", "leadM", "atD", "seta", "setJ", "setM")}))
     if args and args[0] == "ustar":
         sys.exit(ustar(os.path.abspath(args[1]), args[2:]))
     if args and args[0] == "ascan":
