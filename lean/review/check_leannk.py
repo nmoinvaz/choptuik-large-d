@@ -242,7 +242,7 @@ def box_constants(es, perturb):
     data = {}
     for e in es:
         z = newton(e, mp.matrix([1, 0.5, 0.05, 0.001]))
-        x0 = mp.matrix([mp.nstr(t + perturb(e), 12) for t in z])
+        x0 = mp.matrix([mp.nstr(mp.re(t) + perturb(e), 12) for t in z])
         x0 = mp.matrix([mp.mpf(t) for t in x0])
         X = make_X(e, x0)
         r_, z_, c_ = constants(e, x0, X)
@@ -311,7 +311,7 @@ def sample_bounds(e, x0, X, R, Z, C, r, count=200):
 def part_b():
     e = mp.mpf("0.3")
     z = newton(e, mp.matrix([1, 0.5, 0.05, 0.001]))
-    x0 = mp.matrix([mp.mpf(mp.nstr(t, 9)) for t in z])
+    x0 = mp.matrix([mp.mpf(mp.nstr(mp.re(t), 9)) for t in z])  # real, also under --mutate=conj
     X = make_X(e, x0)
     R, Z, C = constants(e, x0, X)
     if mut == "C":
