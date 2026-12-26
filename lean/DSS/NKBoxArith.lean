@@ -3,7 +3,7 @@ import DSS.NKFieldWF
 import Mathlib.Analysis.Real.Pi.Bounds
 
 /-!
-# The arithmetic the stored box numbers go through (proof/A_all.md §7; proof/FORMAL.md row 74; #1329)
+# The arithmetic the stored box numbers go through (proof/A_all.md §7; proof/FORMAL.md row 75; #1329)
 
 Three statements that a generated file of numbers (`lean/tools/gen_nk_box_numbers.py`) instantiates:
 

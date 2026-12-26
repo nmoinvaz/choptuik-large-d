@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""#1329 (leansmooth, row 74): writes lean/DSS/NKBoxNumbers.lean, the per-box and per-node numbers of nk_box.py that
+"""#1329 (leansmooth, row 75): writes lean/DSS/NKBoxNumbers.lean, the per-box and per-node numbers of nk_box.py that
 `NKFinalReal.certificate_poly_numbers` and `NKBoxStep.nodes_to_box_sharp` take, with every arithmetic step a kernel check.
 
     python3 lean/tools/gen_nk_box_numbers.py [--data DIR]          write the file (DIR: solver/inner_conv/data)
@@ -317,7 +317,7 @@ def review_files(text, errors):
     mfm = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mfm)
     head = ["import DSS.NKBoxNumbers", "", "open Set DSS.NKStored DSS.NKCenterData DSS.NKBoxArith DSS.NKNumbers DSS.NKNodes DSS.NKCheb DSS.NKAlgebra", ""]
-    ax = head + ["/-!", "Axioms of the theorems of `DSS/NKBoxNumbers.lean` (#1329, leansmooth, proof/FORMAL.md row 74). From `lean/`:", "",
+    ax = head + ["/-!", "Axioms of the theorems of `DSS/NKBoxNumbers.lean` (#1329, leansmooth, proof/FORMAL.md row 75). From `lean/`:", "",
                  "    lake env lean review/Axioms_leansmoothnum.lean", "", "Made by `tools/gen_nk_box_numbers.py --review`.", "-/", "", "namespace DSS.NKBoxNumbers", ""]
     wrongs = []
     for it in mfm.items(text):
@@ -331,7 +331,7 @@ def review_files(text, errors):
     for k, part in enumerate(parts):
         name = "MustFail_leansmoothnum" + ("" if k == 0 else f"_{k + 1}")
         err = errors[k] if k < len(errors) else "0"
-        mf = head + ["/-!", "#1329 (leansmooth, row 74): for theorems of `DSS/NKBoxNumbers.lean` a copy `wrong_<name>` whose conclusion is replaced by `¬ P`.",
+        mf = head + ["/-!", "#1329 (leansmooth, row 75): for theorems of `DSS/NKBoxNumbers.lean` a copy `wrong_<name>` whose conclusion is replaced by `¬ P`.",
                      "This file must NOT compile. From `lean/`:", "", f"    lake env lean review/{name}.lean     -- exit 1, with {err} errors", "",
                      "Made by `tools/gen_nk_box_numbers.py --review`.", "-/", "", "namespace DSS.NKBoxNumbers", ""] + part + ["", "end DSS.NKBoxNumbers", ""]
         files.append((name, "\n".join(mf)))

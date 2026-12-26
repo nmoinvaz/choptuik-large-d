@@ -1,7 +1,7 @@
 import DSS.NKSmoothJoint
 
 /-!
-# The rotation `θ ↦ θ + t` on the algebra (proof/A_all.md §6; proof/FORMAL.md row 74; #1329)
+# The rotation `θ ↦ θ + t` on the algebra (proof/A_all.md §6; proof/FORMAL.md row 73; #1329)
 
 `rotS t : S s →+* S s` multiplies the coefficient `(j, μ)` by `e^{iμt}`. It is a ring homomorphism and an isometry of every weighted
 algebra, it commutes with `∫`, `B(ω)`, `A_e(ω)`, `H`, `u·`, `exp`, and so with `Φ` (`rotS_Phi`): `Φ(E; Y)` rotated is

@@ -4,7 +4,7 @@ import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import Mathlib.Analysis.Normed.Ring.Units
 
 /-!
-# The regularity of the field `E` at finite `D` (proof/A_all.md §6, "E is well defined"; proof/FORMAL.md row 74; #1329)
+# The regularity of the field `E` at finite `D` (proof/A_all.md §6, "E is well defined"; proof/FORMAL.md row 73; #1329)
 
 `NKSmoothFin.EfixReg` says: if `Y` has `WFin s k`, so has `E = Efix Y`. It is proved here from the one number of §6 that the program
 checks, the contraction `q = ½‖Z₁‖‖W‖ + ‖R₁‖ < 1` of `Φ(·; Y)` at `E` (`qb ρ e 1 ‖W‖ ‖Z‖ ‖P‖ ‖E‖ 0`), by
