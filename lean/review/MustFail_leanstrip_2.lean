@@ -6,7 +6,7 @@ import DSS.StripCone
 #1329 leanstrip: mutated statements of `DSS/StripBoundary.lean` (proof/FORMAL.md rows 79 to 81).
 This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail_leanstrip_2.lean     -- exit 1, with 40 errors
+    lake env lean review/MustFail_leanstrip_2.lean     -- exit 1, with 42 errors
 
 Each `wrong_x`, declared in the namespace of the library's `x`, is its statement changed so that it is false or
 unprovable (a changed constant, a dropped hypothesis), or, for a helper lemma, its conclusion with a false conjunct
@@ -222,5 +222,16 @@ theorem wrong_Zst_package (M L : ℝ) (hM : 0 < M) (hL : 0 < L) :
       Zst M L w ∈ Dset M L (∅)) ∧
     DifferentiableOn ℂ (Zst M L) (stripSet M L ∩ Yst M L)) ∧ (0 : ℕ) = 1 := by
   apply Zst_package <;> assumption
+
+theorem wrong_Z_injOn (M L : ℝ) (hM : 0 < M) (hL : 0 < L) :
+    (InjOn (Zup M L) (Yup L) ∧ InjOn (Zlo M L) (Ylo M) ∧ InjOn (Zst M L) (Yst M L)) ∧ (0 : ℕ) = 1 := by
+  apply Z_injOn <;> assumption
+
+theorem wrong_boundary_values (M L : ℝ) (hM : 0 < M) (hL : 0 < L) :
+    ((∀ w ∈ Yst M L, w.im = L * π → ∃ x : ℝ, x < -(L / M) ∧ Zst M L w = (x : ℂ)) ∧
+    (∀ w ∈ Yst M L, w.im = -(M * π) → ∃ x : ℝ, -(L / M) < x ∧ x < 0 ∧ Zst M L w = (x : ℂ)) ∧
+    (∀ w ∈ Yup L, w.im = 0 → 0 ≤ w.re → ∃ x : ℝ, 1 ≤ x ∧ Zup M L w = (x : ℂ)) ∧
+    (∀ w ∈ Ylo M, w.im = 0 → 0 ≤ w.re → ∃ x : ℝ, 0 < x ∧ x ≤ 1 ∧ Zlo M L w = (x : ℂ))) ∧ (0 : ℕ) = 1 := by
+  apply boundary_values <;> assumption
 
 end DSS.Strip
