@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """rt_low.py: a solution followed down in D with the shooting solver of RT's equations, the constraint joined to the weak directions (#1326).
 
-    rt_low.py seed OUT SOL D=STATE... --exe=PATH [--M=48] [--nodes=...] [--noise=1e-12,1e-16]      the first states, from rt_shoot_map.py's files
+    rt_low.py seed OUT SOL D=STATE... --exe=PATH [--M=48] [--nodes=...]      the first states, from rt_shoot_map.py's files
     rt_low.py walk OUT SOL D... --exe=PATH [--M=48] [--top=3e-7] [--threads=4] [--order=6] [--nodes=...] [--noise=...] [--min=0.02] [--by=1/D|eps]
     rt_low.py fine OUT SOL D... --exe=PATH                          the walk's points again on the next number of points
     rt_low.py coarse OUT SOL D... --exe=PATH                        the same on the number of points below the walk's
     rt_low.py nodes OUT SOL D... --exe=PATH [--nodes=...]           the walk's points again on other nodes: the second setting
     rt_low.py table OUT... [--write=CSV] [--series=CSV] [--mutate=jump|step|series|nodes]      the points that count; exit 1 if a check fails
 
-seed: a mapped state is solved at its D.  Its weakest directions keep the source's values, so Delta there is not independent of the source.
+seed: a mapped state is solved at its D.
 
 walk: OUT/M<M>/ holds the solved states <D>.rts, at least three to begin with.  Each D starts from the polynomial in 1/D through the --order nearest states,
 below D 3.5 in eps = sqrt(D - 3) with eps omega_1 in place of omega_1 (--by sets one of them everywhere).
@@ -50,9 +50,8 @@ def states(out, M):
 def newton(kw, start, dst, M, tag=""):
     """rtshoot newton from start; dst exists afterwards only if it solved"""
     log = dst[:-4] + ".log"
-    noise = kw.get("noise", "1e-12,1e-16,1e-19,1e-22")
-    code, text, sec = run([kw["exe"], "newton", start, dst + ".new", "--kc=120", "--ks=240", f"--weak={2 * M + 32}", "--fast=1", "--iter=5", f"--noise={noise}", "--tau_c=1e-9", "--pass=1e-8", "--tol=1e-8",
-                           "--accept=3e-7"], log, kw["threads"])
+    noise = kw.get("noise", "1e-12,1e-19,1e-26")
+    code, text, sec = run([kw["exe"], "newton", start, dst + ".new", "--kc=120", "--ks=240", f"--weak={2 * M + 32}", "--fast=1", "--iter=8", f"--noise={noise}", "--tau_c=1e-9", "--pass=1e-4", "--tol=1e-8"], log, kw["threads"])
     m = LAST.search(text)
     err = re.search(r"Delta's error by the rows ([0-9.e+-]+)", text)
     first = re.search(r"^  start Delta ([0-9.]+)|jacobian 0: .*?Delta ([0-9.]+)", text, re.M)
@@ -60,7 +59,8 @@ def newton(kw, start, dst, M, tag=""):
     if first: rec["start"] = first[1] or first[2]
     if code or not m or not err: return rec
     os.replace(dst + ".new", dst)
-    rec.update(Delta=m[2], constraint=float(m[4]), top=float(m[5]), rows=float(err[1]), stage="kept" if "kept" in text.splitlines()[-1] else "all")
+    alone = re.search(r"the equations alone ([0-9.e+-]+) \+- ([0-9.e+-]+)", text)
+    rec.update(Delta=m[2], constraint=float(m[4]), top=float(m[5]), rows=max(float(err[1]), abs(float(alone[1])), float(alone[2])))
     return rec
 
 
@@ -76,7 +76,6 @@ def regrid(kw, src, dst, M, nodes):
 
 def seed(kw, out, sol, pairs):
     M, bad = int(kw.get("M", 48)), 0
-    kw.setdefault("noise", "1e-12,1e-16")
     os.makedirs(f"{out}/M{M}", exist_ok=True)
     for D, src in (p.split("=", 1) for p in pairs):
         start = f"{out}/M{M}/seed_{D}.rts"
