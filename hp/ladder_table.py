@@ -47,7 +47,7 @@ NAMES = ["known", "second", "third", "fourth", "fifth", "sixth", "seventh", "eig
 POINTS = os.path.join(HERE, "data", "points_1326s34.csv")
 POINT_COLS = ["solution", "D", "Delta", "form", "M", "error", "constraint", "seconds", "kf", "ties", "node_change", "series", "verdict"]
 SERIES = os.path.join(HERE, "data", "series_ref_1326s34.csv")
-UNCOUNTED = ("tied tail", "no test")
+UNCOUNTED = ("tied tail", "no test", "not solved")
 COLS = ["solution", "D", "M", "released", "Delta", "step", "A", "h3", "h13", "F", "delta_error", "ks", "utc", "file"]
 
 
@@ -167,12 +167,12 @@ def grid_rows(raw):
     for key, v in best.items():
         if key in node:
             v[1]["node_change"] = mp.nstr(mp.mpf(v[1]["Delta"]) - node[key], 2)
-    solved = {k[:2] for k in best}
+    solved = set(best)
     for p in sorted(glob.glob(os.path.join(raw, "grid", "sol*", "**", "D*_M48_x0.8.log"), recursive=True), key=os.path.getmtime):
         text, sol = open(p).read(), solution_of(p)
         head = re.match(r"D (\S+), M 48 -> 48, kf (\d+)", text)
         outer = re.findall(r"^  ties \d+ \|t\| \S+: \|s\| \S+, next step \S+, Delta (\S+), \|F\| (\S+)$", text, re.M)
-        if not (head and "NOT SOLVED" in text and len(outer) >= 150) or (sol, mp.mpf(head[1])) in solved:
+        if not (head and "NOT SOLVED" in text and len(outer) >= 150) or (sol, mp.mpf(head[1]), int(head[2])) in solved:
             continue
         last = [mp.mpf(d) for d, _ in outer[-50:]]
         sec = re.search(r"NOT SOLVED .* (\d+) s", text)[1]
@@ -185,13 +185,14 @@ def grid_rows(raw):
 def grid_verdicts(rows):
     """a row at kf 5 holds the harmonics above the fifth by quotients that are not its own: its verdict is `tied tail` and its
     error the larger of its change and its miss from the series solver's Delta (series_ref_1326s34.csv, 7 digits). A repeat,
-    whose start was already its root, is `no test`. The rest are `own tail`"""
+    whose start was already its root, is `no test`, a solve that stopped at its floor `not solved`. The rest are `own tail`"""
     ref = {(r["solution"], mp.mpf(r["D"])): r["Delta"] for r in csv.DictReader(open(SERIES, newline=""))}
     for r in rows:
         r.setdefault("verdict", "")
         if "form" not in r or not r["form"].startswith("sixth_grid"):
             continue
-        r["verdict"] = "no test" if " repeat" in r["form"] else "tied tail" if r["kf"] == 5 else "own tail"
+        r["verdict"] = ("not solved" if " floor" in r["form"] else "no test" if " repeat" in r["form"] else "tied tail" if r["kf"] == 5
+                        else "own tail")
         s = ref.get((r["solution"], mp.mpf(r["D"])))
         if s:
             r["series"] = s
