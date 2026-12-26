@@ -142,4 +142,236 @@ theorem bd_exp_sub_one (hr : 0 < r) (hσ : 0 ≤ σ) {A : ℝ} {a : S ρ} (h : B
 
 end Pair
 
+
+section Fields
+
+variable {r σ : ℝ}
+
+/-- `Q = P + t u E (P − E)`, the argument of `H` (`t` stands for `e₁`, `ee` for `e`). -/
+noncomputable def Qg (tt ee ω : ℂ) (Y E : S ρ) : S ρ := PofC ρ ee ω Y E + tt • (uEl ρ * (E * (PofC ρ ee ω Y E - E)))
+
+noncomputable def Y1g (tt : ℂ) (Y E : S ρ) : S ρ := (1 + tt • (uEl ρ * E)) * Y
+
+noncomputable def Z1g (tt ee ω : ℂ) (Y E : S ρ) : S ρ := (1 + tt • (uEl ρ * E)) * (ee • (uEl ρ * Zof ρ ω Y E))
+
+noncomputable def R1g (tt ee ω : ℂ) (Y E : S ρ) : S ρ := tt • (uEl ρ * (PofC ρ ee ω Y E - (2 : ℂ) • E))
+
+theorem Qg_real (e : ℝ) (ω : ℂ) (Y E : S ρ) : Qg (e1 e : ℂ) (e : ℂ) ω Y E = Qof e ω Y E := rfl
+
+theorem Z1g_real (e : ℝ) (ω : ℂ) (Y E : S ρ) : Z1g (e1 e : ℂ) (e : ℂ) ω Y E = Z1of e ω Y E := rfl
+
+theorem R1g_real (e : ℝ) (ω : ℂ) (Y E : S ρ) : R1g (e1 e : ℂ) (e : ℂ) ω Y E = R1of e ω Y E := rfl
+
+theorem Y1g_real (e : ℝ) (Y E : S ρ) : Y1g (e1 e : ℂ) Y E = (1 + (e1 e : ℂ) • (uEl ρ * E)) * Y := rfl
+
+theorem pair_Id (hr : 0 < r) {d : ℝ} {g : S ρ} (hg : Bd (uW r σ) d g) :
+    Bd (uW r σ) (r * d / 2) ((1 / 2 : ℂ) • integ ρ 0 g) := by
+  rw [uW_eq_vW] at hg
+  have := bd_half (Bd.integ_vW hr hg)
+  rwa [← uW_eq_vW] at this
+
+/-- **`c` moves by `‖c‖ (e^{rd/2} − 1)`** when `E` moves by `d`. -/
+theorem pair_c (hr : 0 < r) (hσ : 0 ≤ σ) {nc d : ℝ} {E E'' : S ρ} (hc : Bd (uW r σ) nc (cOf ρ E))
+    (hd : Bd (uW r σ) d (E'' - E)) :
+    Pair r σ nc (nc * (Real.exp (r * d / 2) - 1)) (cOf ρ E) (cOf ρ E'') := by
+  have hn := uW_nonneg hr.le σ
+  have hm : ∀ p q, uW r σ (p + q) ≤ uW r σ p * uW r σ q := fun p q => uW_add hr.le hσ p q
+  refine ⟨hc, ?_⟩
+  have h1 := bd_exp_sub_one hr hσ (pair_Id hr hd)
+  have h2 := Bd.mul1 hn hn hm hc h1
+  have : cOf ρ E'' - cOf ρ E = cOf ρ E * (NormedSpace.exp ((1 / 2 : ℂ) • integ ρ 0 (E'' - E)) - 1) := by
+    rw [cOf_sub E'' E]; ring
+  rwa [this]
+
+theorem pair_W (hr : 0 < r) (hσ : 0 ≤ σ) {nc ny dc dy nW : ℝ} {Y Y'' E E'' : S ρ} (hc : Pair r σ nc dc (cOf ρ E) (cOf ρ E''))
+    (hy : Pair r σ ny dy Y Y'') (hW : Bd (uW r σ) nW (Wof ρ Y E)) :
+    Pair r σ nW ((nc + dc) * (ny + dy) - nc * ny) (Wof ρ Y E) (Wof ρ Y'' E'') :=
+  (Pair.mul hr hσ hc hy).of_bd hW
+
+/-- **`Z = B(ω) W` at another `ω′`** with `|m′ − m| ≤ (k − 1)|m|` coefficientwise for the multipliers of `B`. -/
+theorem pair_Z (hr : 0 < r) {ω : ℝ} (hω : ω ≠ 0) {ω' : ℂ} {k : ℝ} (hk1 : 1 ≤ k)
+    (hk : ∀ (g : S ρ) (p : Idx), ‖Alg.coef p (Bop ρ 0 ω' g) - Alg.coef p (Bop ρ 0 (ω : ℂ) g)‖ ≤
+      (k - 1) * ‖Alg.coef p (Bop ρ 0 (ω : ℂ) g)‖)
+    {nZ dW : ℝ} {W W'' : S ρ} (hZ : Bd (uW r σ) nZ (Bop ρ 0 (ω : ℂ) W)) (hW : Bd (uW r σ) dW (W'' - W)) :
+    Pair r σ nZ ((k - 1) * (nZ + r⁻¹ * dW) + r⁻¹ * dW) (Bop ρ 0 (ω : ℂ) W) (Bop ρ 0 ω' W'') := by
+  have hn := uW_nonneg hr.le σ
+  refine ⟨hZ, ?_⟩
+  have hW' : Bd (vW r σ 0) dW (W'' - W) := by rwa [← uW_eq_vW]
+  have hB : Bd (uW r σ) (r⁻¹ * dW) (Bop ρ 0 (ω : ℂ) (W'' - W)) := by
+    rw [uW_eq_vW]; exact Bd.Bop_vW hr hω hW'
+  have hBW : Bd (uW r σ) (nZ + r⁻¹ * dW) (Bop ρ 0 (ω : ℂ) W'') := by
+    have := hZ.add hn hB
+    rw [← map_add] at this
+    simpa using this
+  have e1 : Bop ρ 0 ω' W'' - Bop ρ 0 (ω : ℂ) W =
+      (Bop ρ 0 ω' W'' - Bop ρ 0 (ω : ℂ) W'') + Bop ρ 0 (ω : ℂ) (W'' - W) := by rw [map_sub]; abel
+  rw [e1]
+  have hk0 : 0 ≤ k - 1 := by linarith
+  have hC : 0 ≤ nZ + r⁻¹ * dW := hBW.nonneg
+  have hdiff : Bd (uW r σ) ((k - 1) * (nZ + r⁻¹ * dW)) (Bop ρ 0 ω' W'' - Bop ρ 0 (ω : ℂ) W'') := by
+    intro F
+    calc ∑ p ∈ F, ‖Alg.coef p (Bop ρ 0 ω' W'' - Bop ρ 0 (ω : ℂ) W'')‖ * uW r σ p
+        ≤ ∑ p ∈ F, (k - 1) * (‖Alg.coef p (Bop ρ 0 (ω : ℂ) W'')‖ * uW r σ p) := by
+          refine Finset.sum_le_sum fun p _ => ?_
+          rw [map_sub, ← mul_assoc]
+          exact mul_le_mul_of_nonneg_right (hk W'' p) (hn p)
+      _ = (k - 1) * ∑ p ∈ F, ‖Alg.coef p (Bop ρ 0 (ω : ℂ) W'')‖ * uW r σ p := by rw [Finset.mul_sum]
+      _ ≤ (k - 1) * (nZ + r⁻¹ * dW) := mul_le_mul_of_nonneg_left (hBW F) hk0
+  exact hdiff.add hn hB
+
+end Fields
+
+
+section Program
+
+/-- The program's `t(e) = e/(1−e)` (`grow`: `t`). -/
+noncomputable def tp (e : ℝ) : ℝ := e / (1 - e)
+
+/-- The program's `p(y, z, e) = (y² + e r z²)/2`. -/
+noncomputable def pp (r y z e : ℝ) : ℝ := (y * y + e * r * z * z) / 2
+
+/-- The program's `maj(y, z, E, e) = p + t(e) r E (p + E)`. -/
+noncomputable def maj (r y z E e : ℝ) : ℝ := pp r y z e + tp e * r * E * (pp r y z e + E)
+
+/-- The program's `f(e, E) = 1 + t(e) r E`. -/
+noncomputable def ff (r e E : ℝ) : ℝ := 1 + tp e * r * E
+
+/-- The ten norms of `grow`'s input `n` and output (`Y, c, W, Z, G, E, P, Y1, Z1, R1`). -/
+structure GN where
+  Y : ℝ
+  c : ℝ
+  W : ℝ
+  Z : ℝ
+  G : ℝ
+  E : ℝ
+  P : ℝ
+  Y1 : ℝ
+  Z1 : ℝ
+  R1 : ℝ
+
+/-- `W(d) = n.c (exp(r d/2) y − n.Y)`, `y = n.Y + y1`. -/
+noncomputable def Wd (r y1 d : ℝ) (n : GN) : ℝ := n.c * (Real.exp (r * d / 2) * (n.Y + y1) - n.Y)
+
+/-- `Z(d) = k (n.Z + W(d)/r)`. -/
+noncomputable def Zd (r y1 k d : ℝ) (n : GN) : ℝ := k * (n.Z + Wd r y1 d n / r)
+
+/-- The program's `step(d) = dE + gH (maj(y, Z(d), E + d, b) − base) + 1e-12 base`, `b = e + de`. -/
+noncomputable def stepG (r e de y1 k dE gH : ℝ) (n : GN) (d : ℝ) : ℝ :=
+  dE + gH * (maj r (n.Y + y1) (Zd r y1 k d n) (n.E + d) (e + de) - maj r n.Y n.Z n.E e) + 1e-12 * maj r n.Y n.Z n.E e
+
+/-- The dictionary `grow` returns for a `d` (without its final factor `1 + 1e-12`, which only enlarges). -/
+noncomputable def growOut (r e de y1 k : ℝ) (n : GN) (d : ℝ) : GN :=
+  let y := n.Y + y1
+  let c := n.c * Real.exp (r * d / 2)
+  let z := Zd r y1 k d n
+  let E := n.E + d
+  let b := e + de
+  let P := n.P + pp r y z b - pp r n.Y n.Z e
+  { Y := y, c := c, W := n.W + Wd r y1 d n, Z := z, G := n.G + c * z - n.c * n.Z, E := E, P := P,
+    Y1 := n.Y1 + y * ff r b E - n.Y * ff r e n.E,
+    Z1 := n.Z1 + b * r * ff r b E * z - e * r * ff r e n.E * n.Z,
+    R1 := n.R1 + tp b * r * (P + 2 * E) - tp e * r * (n.P + 2 * n.E) }
+
+/-- **The numbers `n` bound the fields at `(Y, ω, e)`** with `ee` for `e` and `tt` for `e₁`: the norms `Σ |f_p| r^j e^{σ|μ|}`. -/
+structure FieldNorms (r σ : ℝ) (ee tt ω : ℂ) (Y E : S ρ) (n : GN) : Prop where
+  hY : Bd (uW r σ) n.Y Y
+  hc : Bd (uW r σ) n.c (cOf ρ E)
+  hW : Bd (uW r σ) n.W (Wof ρ Y E)
+  hZ : Bd (uW r σ) n.Z (Zof ρ ω Y E)
+  hG : Bd (uW r σ) n.G (Gof ρ ω Y E)
+  hE : Bd (uW r σ) n.E E
+  hP : Bd (uW r σ) n.P (PofC ρ ee ω Y E)
+  hY1 : Bd (uW r σ) n.Y1 (Y1g tt Y E)
+  hZ1 : Bd (uW r σ) n.Z1 (Z1g tt ee ω Y E)
+  hR1 : Bd (uW r σ) n.R1 (R1g tt ee ω Y E)
+
+end Program
+
+
+section Step
+
+variable {r σ : ℝ}
+
+theorem norm_ofReal_le_self {x : ℝ} (hx : 0 ≤ x) : ‖(x : ℂ)‖ ≤ x := by
+  rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hx]
+
+theorem tp_nonneg {e : ℝ} (he : 0 ≤ e) (h1 : e < 1) : 0 ≤ tp e := div_nonneg he (by linarith)
+
+/-- **The pairs of every field** when `Y, ω, e, E` move to `Y′, ω′, e′, E″` (`‖Y′ − Y‖ ≤ y1`, `‖E″ − E‖ ≤ d`, `|e′ − e| ≤ de`,
+`|t′ − t| ≤ t(e + de) − t(e)`, the multipliers of `B` change by at most `k − 1` of themselves): the fields at the new point are
+bounded by the program's formulas, and `Q` changes by at most `maj(up) − maj(base)`. -/
+theorem grow_pairs (hr : 0 < r) (hσ : 0 ≤ σ) {e de y1 k d : ℝ} (he : 0 ≤ e) (hde : 0 ≤ de) (hb : e + de < 1) (hk1 : 1 ≤ k)
+    {n : GN} {ω : ℝ} (hω : ω ≠ 0) {ω' ee' tt' : ℂ} {Y Y' E E'' : S ρ}
+    (hn : FieldNorms r σ (e : ℂ) (tp e : ℂ) (ω : ℂ) Y E n)
+    (hy : Bd (uW r σ) y1 (Y' - Y)) (hd : Bd (uW r σ) d (E'' - E))
+    (hee : ‖ee' - (e : ℂ)‖ ≤ de) (htt : ‖tt' - (tp e : ℂ)‖ ≤ tp (e + de) - tp e)
+    (hk : ∀ (g : S ρ) (p : Idx), ‖Alg.coef p (Bop ρ 0 ω' g) - Alg.coef p (Bop ρ 0 (ω : ℂ) g)‖ ≤
+      (k - 1) * ‖Alg.coef p (Bop ρ 0 (ω : ℂ) g)‖) :
+    FieldNorms r σ ee' tt' ω' Y' E'' (growOut r e de y1 k n d) ∧
+      Pair r σ (maj r n.Y n.Z n.E e) (maj r (n.Y + y1) (Zd r y1 k d n) (n.E + d) (e + de) - maj r n.Y n.Z n.E e)
+        (Qg (tp e : ℂ) (e : ℂ) (ω : ℂ) Y E) (Qg tt' ee' ω' Y' E'') := by
+  have hn0 := uW_nonneg hr.le σ
+  have he1 : e < 1 := by linarith
+  have hne : ‖(e : ℂ)‖ ≤ e := norm_ofReal_le_self he
+  have hnt : ‖(tp e : ℂ)‖ ≤ tp e := norm_ofReal_le_self (tp_nonneg he he1)
+  have pY : Pair r σ n.Y y1 Y Y' := ⟨hn.hY, hy⟩
+  have pE : Pair r σ n.E d E E'' := ⟨hn.hE, hd⟩
+  have pc := pair_c hr hσ hn.hc hd
+  have pW := pair_W hr hσ pc pY hn.hW
+  have pZ := pair_Z hr (ω := ω) hω (ω' := ω') hk1 hk (hn.hZ : Bd (uW r σ) n.Z (Bop ρ 0 (ω : ℂ) (Wof ρ Y E))) pW.2
+  have hzeq : n.Z + ((k - 1) * (n.Z + r⁻¹ * ((n.c + n.c * (Real.exp (r * d / 2) - 1)) * (n.Y + y1) - n.c * n.Y)) +
+      r⁻¹ * ((n.c + n.c * (Real.exp (r * d / 2) - 1)) * (n.Y + y1) - n.c * n.Y)) = Zd r y1 k d n := by
+    unfold Zd Wd; ring
+  have pu : Pair r σ r 0 (uEl ρ) (uEl ρ) := Pair.refl (bd_uEl hr.le σ)
+  -- P
+  have pZZ := Pair.mul hr hσ pZ pZ
+  have pYY := Pair.mul hr hσ pY pY
+  have pPs := Pair.add hr pYY (Pair.smul hr (Pair.mul hr hσ pu pZZ) hne hee)
+  have pP0 := Pair.smul hr pPs (a := (1 / 2 : ℂ)) (a' := (1 / 2 : ℂ)) (αa := 1 / 2) (Δa := 0) (by simp) (by simp)
+  have pP : Pair r σ (pp r n.Y n.Z e) (pp r (n.Y + y1) (Zd r y1 k d n) (e + de) - pp r n.Y n.Z e)
+      (PofC ρ (e : ℂ) (ω : ℂ) Y E) (PofC ρ ee' ω' Y' E'') := by
+    refine pP0.mono (le_of_eq ?_) (le_of_eq ?_)
+    · unfold pp; ring
+    · rw [← hzeq]; unfold pp; ring
+  -- Q
+  have pPE := Pair.sub hr pP pE
+  have pQ0 := Pair.add hr pP (Pair.smul hr (Pair.mul hr hσ pu (Pair.mul hr hσ pE pPE)) hnt htt)
+  have pQ : Pair r σ (maj r n.Y n.Z n.E e) (maj r (n.Y + y1) (Zd r y1 k d n) (n.E + d) (e + de) - maj r n.Y n.Z n.E e)
+      (Qg (tp e : ℂ) (e : ℂ) (ω : ℂ) Y E) (Qg tt' ee' ω' Y' E'') := by
+    refine pQ0.mono (le_of_eq ?_) (le_of_eq ?_)
+    · unfold maj; ring
+    · unfold maj; ring
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, pQ⟩
+  · exact (pY.upper hr).mono_C (le_of_eq rfl)
+  · refine ((pc.upper hr)).mono_C (le_of_eq ?_)
+    simp only [growOut]; ring
+  · refine ((pW.upper hr)).mono_C (le_of_eq ?_)
+    simp only [growOut, Wd]; ring
+  · refine ((pZ.upper hr)).mono_C (le_of_eq ?_)
+    simp only [growOut]; rw [← hzeq]
+  · have pG := (Pair.mul hr hσ pc pZ).of_bd hn.hG
+    refine ((pG.upper hr)).mono_C (le_of_eq ?_)
+    simp only [growOut]; rw [← hzeq]; ring
+  · exact (pE.upper hr).mono_C (le_of_eq rfl)
+  · refine (pP.of_bd hn.hP |>.upper hr).mono_C (le_of_eq ?_)
+    simp only [growOut]; ring
+  · have ptE := Pair.smul hr (Pair.mul hr hσ pu pE) hnt htt
+    have p1 := Pair.add hr (Pair.refl (bd_one (ρ := ρ) (r := r) σ)) ptE
+    have pY1 := (Pair.mul hr hσ p1 pY).of_bd hn.hY1
+    refine (pY1.upper hr).mono_C (le_of_eq ?_)
+    simp only [growOut, ff, tp]; ring
+  · have ptE := Pair.smul hr (Pair.mul hr hσ pu pE) hnt htt
+    have p1 := Pair.add hr (Pair.refl (bd_one (ρ := ρ) (r := r) σ)) ptE
+    have pZu := Pair.smul hr (Pair.mul hr hσ pu pZ) hne hee
+    have pZ1 := (Pair.mul hr hσ p1 pZu).of_bd hn.hZ1
+    refine (pZ1.upper hr).mono_C (le_of_eq ?_)
+    simp only [growOut, ff, tp]; rw [← hzeq]; ring
+  · have p2E := Pair.smul hr pE (a := (2 : ℂ)) (a' := (2 : ℂ)) (αa := 2) (Δa := 0) (by simp) (by simp)
+    have pPm := Pair.sub hr (pP.of_bd hn.hP) p2E
+    have pR := (Pair.smul hr (Pair.mul hr hσ pu pPm) hnt htt).of_bd hn.hR1
+    refine (pR.upper hr).mono_C (le_of_eq ?_)
+    simp only [growOut, tp, pp]; rw [← hzeq]; ring
+
+end Step
+
 end DSS.NKHypGrow
