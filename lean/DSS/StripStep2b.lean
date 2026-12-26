@@ -325,6 +325,65 @@ theorem Wup_ai_bound (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (h
         norm_le_of_approach (Wup R L) _ hcont.2.2 ω hω _ hk (approach_tendsto ω (-1) R) _
         (fun k => (hint _ (hk k) (hint' k).1 (hint' k).2).2.2)⟩
 
+theorem Wup_dense (R L : ℝ) (hR : 0 < R) (hRL : 2 * R ≤ L * π) : Wup R L ⊆ closure (interior (Wup R L)) := by
+  have hV1 : {ω : ℂ | R < ω.im ∧ ω.im < L * π} ⊆ interior (Wup R L) := by
+    refine interior_maximal (fun ω h => Or.inl ⟨h.1.le, h.2.le⟩) ?_
+    exact (isOpen_lt continuous_const Complex.continuous_im).inter
+      (isOpen_lt Complex.continuous_im continuous_const)
+  have hV2 : {ω : ℂ | 0 < ω.im ∧ ω.im < R ∧ R < ω.re} ⊆ interior (Wup R L) := by
+    refine interior_maximal (fun ω h => Or.inr ⟨h.1.le, h.2.1.le, h.2.2.le⟩) ?_
+    exact (isOpen_lt continuous_const Complex.continuous_im).inter
+      ((isOpen_lt Complex.continuous_im continuous_const).inter (isOpen_lt continuous_const Complex.continuous_re))
+  intro ω hω
+  by_cases hA : R ≤ ω.im
+  · have hLπ : ω.im ≤ L * π := by
+      rcases hω with h | h
+      · exact h.2
+      · linarith [h.2.1]
+    set C : ℝ := (L * π - R) / 4 with hC
+    have hC0 : 0 < C := by rw [hC]; linarith
+    by_cases hm : ω.im < R + 2 * C
+    · refine mem_closure_of_tendsto (approach_tendsto ω 1 C) (Filter.Eventually.of_forall fun k => hV1 ?_)
+      have hi := approach_im ω 1 C k
+      have h1 := approach_pos C hC0 k
+      have h2 := approach_le C hC0 k
+      exact ⟨by rw [hi]; linarith, by rw [hi]; linarith [show L * π = R + 4 * C by rw [hC]; ring]⟩
+    · refine mem_closure_of_tendsto (approach_tendsto ω (-1) C) (Filter.Eventually.of_forall fun k => hV1 ?_)
+      have hi := approach_im ω (-1) C k
+      have h1 := approach_pos C hC0 k
+      have h2 := approach_le C hC0 k
+      exact ⟨by rw [hi]; linarith, by rw [hi]; linarith⟩
+  · push Not at hA
+    have hre : R ≤ ω.re ∧ 0 ≤ ω.im := by
+      rcases hω with h | h
+      · linarith [h.1]
+      · exact ⟨h.2.2, h.1⟩
+    set δ : ℕ → ℝ := fun k => (R / 4) / ((k + 1 : ℕ) : ℝ) with hδ
+    have hδ0 : ∀ k, 0 < δ k := fun k => approach_pos (R / 4) (by positivity) k
+    have hδle : ∀ k, δ k ≤ R / 4 := fun k => approach_le (R / 4) (by positivity) k
+    have hlim : ∀ σ : ℝ, Tendsto (fun k => ω + ((δ k : ℝ) : ℂ) * (1 + (σ : ℂ) * Complex.I)) atTop (𝓝 ω) := by
+      intro σ
+      have h0 : Tendsto δ atTop (𝓝 0) := by
+        exact (tendsto_const_div_atTop_nhds_zero_nat (R / 4)).comp (tendsto_add_atTop_nat 1)
+      have := (tendsto_const_nhds (x := ω)).add (((Complex.continuous_ofReal.tendsto 0).comp h0).mul_const
+        (1 + (σ : ℂ) * Complex.I))
+      simpa using this
+    by_cases hm : ω.im < R / 2
+    · refine mem_closure_of_tendsto (hlim 1) (Filter.Eventually.of_forall fun k => hV2 ?_)
+      have := hδ0 k
+      have := hδle k
+      simp only [Set.mem_ofPred_eq, Complex.add_im, Complex.add_re, Complex.mul_im, Complex.mul_re,
+        Complex.ofReal_re, Complex.ofReal_im, Complex.one_re, Complex.one_im, Complex.I_re, Complex.I_im]
+      refine ⟨by nlinarith, by nlinarith, by nlinarith⟩
+    · refine mem_closure_of_tendsto (hlim (-1)) (Filter.Eventually.of_forall fun k => hV2 ?_)
+      have := hδ0 k
+      have := hδle k
+      push Not at hm
+      simp only [Set.mem_ofPred_eq, Complex.add_im, Complex.add_re, Complex.mul_im, Complex.mul_re,
+        Complex.ofReal_re, Complex.ofReal_im, Complex.one_re, Complex.one_im, Complex.I_re, Complex.I_im,
+        Complex.neg_re, Complex.neg_im, Complex.ofReal_neg, Complex.ofReal_one]
+      refine ⟨by nlinarith, by nlinarith, by nlinarith⟩
+
 theorem Wup_interior (R L : ℝ) (hR : 0 < R) (hRL : R ≤ L * π) {ω : ℂ} (h : ω ∈ interior (Wup R L)) :
     0 < ω.im ∧ ω.im < L * π := by
   obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 h)
@@ -350,6 +409,10 @@ theorem step2_upper (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (hR
       (∀ ω ∈ interior (Wup R L), HasDerivAt (extW (Wup R L) e)
         (extW (Wup R L) e ω + DSS.EchoFreeContract.bfun (aOne M L (Zup M L ω)) (aTwo M L (Zup M L ω))
           (aThree L (Zup M L ω)) (extW (Wup R L) e ω)) ω) ∧
+      (∀ e' : ℂ → ℂ, ContinuousOn e' (Wup R L) → (∀ ω ∈ Wup R L, ‖e' ω‖ ≤ 1 / 2) →
+        (∀ ω ∈ interior (Wup R L), HasDerivAt e' (e' ω + DSS.EchoFreeContract.bfun (aOne M L (Zup M L ω))
+          (aTwo M L (Zup M L ω)) (aThree L (Zup M L ω)) (e' ω)) ω) →
+        ∀ ω ∈ Wup R L, e' ω = extW (Wup R L) e ω) ∧
       ∀ ω : Wup R L, (ω.1.im = L * π ∨ ω.1.im = 0) → (e ω).im = 0 := by
   have hR0 : 0 < R := by linarith
   have hπ := Real.pi_gt_three
@@ -395,12 +458,18 @@ theorem step2_upper (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (hR
   have h3 : e3 = e := hu e3 hn3 hf3
   have hode := step2_ode _ _ _ _ _ (fun ω hω => (hb ω hω).1) (fun ω hω => (hb ω hω).2.1)
     (fun ω hω => (hb ω hω).2.2) hdiff.1 hdiff.2.1 hdiff.2.2 e hn hf hh
-  refine ⟨e, hn, hf, hu, hh, hode, ?_⟩
-  rintro ⟨ω, hωW⟩ (hl | hl)
-  · have := hr2 ⟨ω, hωW⟩ hl
-    rwa [h2] at this
-  · have := hr3 ⟨ω, hωW⟩ hl
-    rwa [h3] at this
+  obtain ⟨e4, hn4, hf4, hun⟩ := step2_ode_unique (Wup R L) (Wup_invariant R L) _ _ _ hcont.1 hcont.2.1 hcont.2.2
+    (fun ω hω => (hb ω hω).1) (fun ω hω => (hb ω hω).2.1) (fun ω hω => (hb ω hω).2.2)
+    (Wup_dense R L hR0 (by nlinarith))
+  have h4 : e4 = e := hu e4 hn4 hf4
+  refine ⟨e, hn, hf, hu, hh, hode, fun e' hc' hb' hd' ω hω => ?_, ?_⟩
+  · have := hun e' hc' hb' hd' ω hω
+    rwa [h4] at this
+  · rintro ⟨ω, hωW⟩ (hl | hl)
+    · have := hr2 ⟨ω, hωW⟩ hl
+      rwa [h2] at this
+    · have := hr3 ⟨ω, hωW⟩ hl
+      rwa [h3] at this
 
 /-- The part of the lower channel of Ω_c that the horizontal rays reach. -/
 def Wlo (R M : ℝ) : Set ℂ :=
@@ -506,6 +575,66 @@ theorem Wlo_ai_bound (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (h
         norm_le_of_approach (Wlo R M) _ hcont.2.2 ω hω _ hk (approach_tendsto ω 1 R) _
         (fun k => (hint _ (hk k) (hint' k).1 (hint' k).2).2.2)⟩
 
+theorem Wlo_dense (R M : ℝ) (hR : 0 < R) (hRM : 2 * R ≤ M * π) : Wlo R M ⊆ closure (interior (Wlo R M)) := by
+  have hV1 : {ω : ℂ | -(M * π) < ω.im ∧ ω.im < -R} ⊆ interior (Wlo R M) := by
+    refine interior_maximal (fun ω h => Or.inl ⟨h.1.le, h.2.le⟩) ?_
+    exact (isOpen_lt continuous_const Complex.continuous_im).inter
+      (isOpen_lt Complex.continuous_im continuous_const)
+  have hV2 : {ω : ℂ | -R < ω.im ∧ ω.im < 0 ∧ R < ω.re} ⊆ interior (Wlo R M) := by
+    refine interior_maximal (fun ω h => Or.inr ⟨h.1.le, h.2.1.le, h.2.2.le⟩) ?_
+    exact (isOpen_lt continuous_const Complex.continuous_im).inter
+      ((isOpen_lt Complex.continuous_im continuous_const).inter (isOpen_lt continuous_const Complex.continuous_re))
+  intro ω hω
+  by_cases hA : ω.im ≤ -R
+  · have hMπ : -(M * π) ≤ ω.im := by
+      rcases hω with h | h
+      · exact h.1
+      · linarith [h.1]
+    set C : ℝ := (M * π - R) / 4 with hC
+    have hC0 : 0 < C := by rw [hC]; linarith
+    by_cases hm : -R - 2 * C < ω.im
+    · refine mem_closure_of_tendsto (approach_tendsto ω (-1) C) (Filter.Eventually.of_forall fun k => hV1 ?_)
+      have hi := approach_im ω (-1) C k
+      have h1 := approach_pos C hC0 k
+      have h2 := approach_le C hC0 k
+      exact ⟨by rw [hi]; linarith [show M * π = R + 4 * C by rw [hC]; ring], by rw [hi]; linarith⟩
+    · refine mem_closure_of_tendsto (approach_tendsto ω 1 C) (Filter.Eventually.of_forall fun k => hV1 ?_)
+      have hi := approach_im ω 1 C k
+      have h1 := approach_pos C hC0 k
+      have h2 := approach_le C hC0 k
+      push Not at hm
+      exact ⟨by rw [hi]; linarith, by rw [hi]; linarith⟩
+  · push Not at hA
+    have hre : R ≤ ω.re ∧ ω.im ≤ 0 := by
+      rcases hω with h | h
+      · linarith [h.2]
+      · exact ⟨h.2.2, h.2.1⟩
+    set δ : ℕ → ℝ := fun k => (R / 4) / ((k + 1 : ℕ) : ℝ) with hδ
+    have hδ0 : ∀ k, 0 < δ k := fun k => approach_pos (R / 4) (by positivity) k
+    have hδle : ∀ k, δ k ≤ R / 4 := fun k => approach_le (R / 4) (by positivity) k
+    have hlim : ∀ σ : ℝ, Tendsto (fun k => ω + ((δ k : ℝ) : ℂ) * (1 + (σ : ℂ) * Complex.I)) atTop (𝓝 ω) := by
+      intro σ
+      have h0 : Tendsto δ atTop (𝓝 0) :=
+        (tendsto_const_div_atTop_nhds_zero_nat (R / 4)).comp (tendsto_add_atTop_nat 1)
+      have := (tendsto_const_nhds (x := ω)).add (((Complex.continuous_ofReal.tendsto 0).comp h0).mul_const
+        (1 + (σ : ℂ) * Complex.I))
+      simpa using this
+    by_cases hm : -(R / 2) < ω.im
+    · refine mem_closure_of_tendsto (hlim (-1)) (Filter.Eventually.of_forall fun k => hV2 ?_)
+      have := hδ0 k
+      have := hδle k
+      simp only [Set.mem_ofPred_eq, Complex.add_im, Complex.add_re, Complex.mul_im, Complex.mul_re,
+        Complex.ofReal_re, Complex.ofReal_im, Complex.one_re, Complex.one_im, Complex.I_re, Complex.I_im,
+        Complex.neg_re, Complex.neg_im, Complex.ofReal_neg, Complex.ofReal_one]
+      refine ⟨by nlinarith, by nlinarith, by nlinarith⟩
+    · refine mem_closure_of_tendsto (hlim 1) (Filter.Eventually.of_forall fun k => hV2 ?_)
+      have := hδ0 k
+      have := hδle k
+      push Not at hm
+      simp only [Set.mem_ofPred_eq, Complex.add_im, Complex.add_re, Complex.mul_im, Complex.mul_re,
+        Complex.ofReal_re, Complex.ofReal_im, Complex.one_re, Complex.one_im, Complex.I_re, Complex.I_im]
+      refine ⟨by nlinarith, by nlinarith, by nlinarith⟩
+
 theorem Wlo_interior (R M : ℝ) (hR : 0 < R) (hRM : R ≤ M * π) {ω : ℂ} (h : ω ∈ interior (Wlo R M)) :
     -(M * π) < ω.im ∧ ω.im < 0 := by
   obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 h)
@@ -531,6 +660,10 @@ theorem step2_lower (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (hR
       (∀ ω ∈ interior (Wlo R M), HasDerivAt (extW (Wlo R M) e)
         (extW (Wlo R M) e ω + DSS.EchoFreeContract.bfun (aOne M L (Zlo M L ω)) (aTwo M L (Zlo M L ω))
           (aThree L (Zlo M L ω)) (extW (Wlo R M) e ω)) ω) ∧
+      (∀ e' : ℂ → ℂ, ContinuousOn e' (Wlo R M) → (∀ ω ∈ Wlo R M, ‖e' ω‖ ≤ 1 / 2) →
+        (∀ ω ∈ interior (Wlo R M), HasDerivAt e' (e' ω + DSS.EchoFreeContract.bfun (aOne M L (Zlo M L ω))
+          (aTwo M L (Zlo M L ω)) (aThree L (Zlo M L ω)) (e' ω)) ω) →
+        ∀ ω ∈ Wlo R M, e' ω = extW (Wlo R M) e ω) ∧
       ∀ ω : Wlo R M, (ω.1.im = -(M * π) ∨ ω.1.im = 0) → (e ω).im = 0 := by
   have hR0 : 0 < R := by linarith
   have hπ := Real.pi_gt_three
@@ -576,11 +709,17 @@ theorem step2_lower (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (hR
   have h3 : e3 = e := hu e3 hn3 hf3
   have hode := step2_ode _ _ _ _ _ (fun ω hω => (hb ω hω).1) (fun ω hω => (hb ω hω).2.1)
     (fun ω hω => (hb ω hω).2.2) hdiff.1 hdiff.2.1 hdiff.2.2 e hn hf hh
-  refine ⟨e, hn, hf, hu, hh, hode, ?_⟩
-  rintro ⟨ω, hωW⟩ (hl | hl)
-  · have := hr2 ⟨ω, hωW⟩ hl
-    rwa [h2] at this
-  · have := hr3 ⟨ω, hωW⟩ hl
-    rwa [h3] at this
+  obtain ⟨e4, hn4, hf4, hun⟩ := step2_ode_unique (Wlo R M) (Wlo_invariant R M) _ _ _ hcont.1 hcont.2.1 hcont.2.2
+    (fun ω hω => (hb ω hω).1) (fun ω hω => (hb ω hω).2.1) (fun ω hω => (hb ω hω).2.2)
+    (Wlo_dense R M hR0 (by nlinarith))
+  have h4 : e4 = e := hu e4 hn4 hf4
+  refine ⟨e, hn, hf, hu, hh, hode, fun e' hc' hb' hd' ω hω => ?_, ?_⟩
+  · have := hun e' hc' hb' hd' ω hω
+    rwa [h4] at this
+  · rintro ⟨ω, hωW⟩ (hl | hl)
+    · have := hr2 ⟨ω, hωW⟩ hl
+      rwa [h2] at this
+    · have := hr3 ⟨ω, hωW⟩ hl
+      rwa [h3] at this
 
 end DSS.Strip

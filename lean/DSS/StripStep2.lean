@@ -486,6 +486,73 @@ theorem step2_ode (W : Set ℂ) (hW : ∀ ω ∈ W, ∀ t : ℝ, 0 ≤ t → ω 
   rw [hEq ω₀ hω₀]
   ring
 
+/-- `e'` bounded by `1/2`, continuous on `W` and solving (2) in the interior, is the solution of (3). -/
+theorem ode_to_integral (W : Set ℂ) (hW : ∀ ω ∈ W, ∀ t : ℝ, 0 ≤ t → ω + (t : ℂ) ∈ W) (a1 a2 a3 : ℂ → ℂ)
+    (h1 : ContinuousOn a1 W) (h2 : ContinuousOn a2 W) (h3 : ContinuousOn a3 W)
+    (hb1 : ∀ ω ∈ W, ‖a1 ω‖ ≤ 1 / 32) (hb2 : ∀ ω ∈ W, ‖a2 ω‖ ≤ 1 / 32) (hb3 : ∀ ω ∈ W, ‖a3 ω‖ ≤ 1 / 32)
+    (e' : ℂ → ℂ) (hc' : ContinuousOn e' W) (hb' : ∀ ω ∈ W, ‖e' ω‖ ≤ 1 / 2)
+    (hd' : ∀ ω ∈ interior W, HasDerivAt e' (e' ω + bfun (a1 ω) (a2 ω) (a3 ω) (e' ω)) ω)
+    {ω : ℂ} (hω : ω ∈ interior W) :
+    e' ω = -∫ t in Ioi (0 : ℝ), ((Real.exp (-t) : ℝ) : ℂ) *
+      bfun (a1 (ω + t)) (a2 (ω + t)) (a3 (ω + t)) (e' (ω + t)) := by
+  have hmem : ∀ t : ℝ, 0 ≤ t → ω + (t : ℂ) ∈ interior W := fun t ht =>
+    interior_invariant W hW ω hω t ht
+  have hmemW : ∀ t : ℝ, 0 ≤ t → ω + (t : ℂ) ∈ W := fun t ht => interior_subset (hmem t ht)
+  set B : ℝ → ℂ := fun t => bfun (a1 (ω + t)) (a2 (ω + t)) (a3 (ω + t)) (e' (ω + t)) with hB
+  have hexp : Continuous (fun t : ℝ => ((Real.exp (-t) : ℝ) : ℂ)) :=
+    Complex.continuous_ofReal.comp (Real.continuous_exp.comp continuous_neg)
+  have hBcont : ContinuousOn B (Ici 0) := by
+    have hX : ∀ {f : ℂ → ℂ}, ContinuousOn f W → Continuous (fun x : Ici (0 : ℝ) => f (ω + (x.1 : ℝ))) := by
+      intro f hf
+      have : ContinuousOn (fun t : ℝ => f (ω + (t : ℂ))) (Ici 0) :=
+        ContinuousOn.comp hf (by fun_prop) (fun t ht => hmemW t ht)
+      exact continuousOn_iff_continuous_domRestrict.1 this
+    have hb : Continuous (fun x : Ici (0 : ℝ) => bfun (a1 (ω + (x.1 : ℝ))) (a2 (ω + (x.1 : ℝ)))
+        (a3 (ω + (x.1 : ℝ))) (e' (ω + (x.1 : ℝ)))) :=
+      bfun_continuous _ _ _ _ (hX h1) (hX h2) (hX h3) (hX hc') (fun x => hb1 _ (hmemW x.1 x.2))
+        (fun x => hb3 _ (hmemW x.1 x.2)) (fun x => hb' _ (hmemW x.1 x.2))
+    exact continuousOn_iff_continuous_domRestrict.2 hb
+  have hBb : ∀ t : ℝ, 0 ≤ t → ‖B t‖ ≤ 17 / 64 := by
+    intro t ht
+    have := bfun_bound (1 / 32) (by norm_num) le_rfl (a1 (ω + t)) (a2 (ω + t)) (a3 (ω + t)) (e' (ω + t))
+      (hb1 _ (hmemW t ht)) (hb2 _ (hmemW t ht)) (hb3 _ (hmemW t ht)) (hb' _ (hmemW t ht))
+    show ‖bfun _ _ _ _‖ ≤ _
+    linarith
+  set φ : ℝ → ℂ := fun x => ((Real.exp (-x) : ℝ) : ℂ) * e' (ω + x) with hφ
+  have hderiv : ∀ x ∈ Ici (0 : ℝ), HasDerivAt φ (((Real.exp (-x) : ℝ) : ℂ) * B x) x := by
+    intro x hx
+    have hx0 : 0 ≤ x := hx
+    have h1' : HasDerivAt (fun y : ℝ => e' (ω + y)) (e' (ω + x) + B x) x :=
+      ((hd' _ (hmem x hx0)).comp_const_add ω (x : ℂ)).comp_ofReal
+    have h2' : HasDerivAt (fun t : ℝ => ((Real.exp (-t) : ℝ) : ℂ)) (-((Real.exp (-x) : ℝ) : ℂ)) x := by
+      have := (hasDerivAt_neg x).exp
+      exact this.ofReal_comp.congr_deriv (by push_cast; ring)
+    refine (h2'.mul h1').congr_deriv ?_
+    ring
+  have hint : IntegrableOn (fun x : ℝ => ((Real.exp (-x) : ℝ) : ℂ) * B x) (Ioi 0) := by
+    refine Integrable.mono' ((integrableOn_exp_neg_Ioi 0).mul_const (17 / 64 : ℝ)) ?_ ?_
+    · exact ContinuousOn.aestronglyMeasurable (hexp.continuousOn.mul (hBcont.mono Ioi_subset_Ici_self))
+        measurableSet_Ioi
+    · refine (ae_restrict_iff' measurableSet_Ioi).2 (Filter.Eventually.of_forall fun t ht => ?_)
+      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
+      have := Real.exp_pos (-t)
+      have h2 := hBb t (le_of_lt ht)
+      nlinarith
+  have hlim : Tendsto φ atTop (𝓝 0) := by
+    refine squeeze_zero_norm' ?_ (by simpa using Real.tendsto_exp_neg_atTop_nhds_zero.const_mul (1 / 2 : ℝ))
+    filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
+    rw [hφ]
+    simp only
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
+    have := Real.exp_pos (-x)
+    nlinarith [hb' _ (hmemW x hx)]
+  have hmain := integral_Ioi_of_hasDerivAt_of_tendsto' hderiv hint hlim
+  have h0 : φ 0 = e' ω := by simp [hφ]
+  rw [h0] at hmain
+  have : e' ω = -∫ x in Ioi (0 : ℝ), ((Real.exp (-x) : ℝ) : ℂ) * B x := by
+    linear_combination hmain
+  exact this
+
 theorem step2_holomorphic (W : Set ℂ) (hW : ∀ ω ∈ W, ∀ t : ℝ, 0 ≤ t → ω + (t : ℂ) ∈ W) (a1 a2 a3 : ℂ → ℂ)
     (h1 : ContinuousOn a1 W) (h2 : ContinuousOn a2 W) (h3 : ContinuousOn a3 W)
     (hb1 : ∀ ω ∈ W, ‖a1 ω‖ ≤ 1 / 32) (hb2 : ∀ ω ∈ W, ‖a2 ω‖ ≤ 1 / 32) (hb3 : ∀ ω ∈ W, ‖a3 ω‖ ≤ 1 / 32)
@@ -568,5 +635,61 @@ theorem step2_real (W : Set ℂ) (hW : ∀ ω ∈ W, ∀ t : ℝ, 0 ≤ t → ω
   have hpt : Tendsto (fun k => (s k ω).im) atTop (𝓝 (e ω).im) :=
     (Complex.continuous_im.tendsto _).comp (hu.tendsto_at ω)
   exact tendsto_nhds_unique hpt (tendsto_const_nhds.congr (fun k => (hreal k ω hω).symm))
+
+/-- The solution of (3) is the only continuous `e'` on `W`, `|e'| ≤ 1/2`, that solves (2) in the interior of `W`
+(if `W` lies in the closure of its interior): the note's "the only one that is bounded as Re ω → +∞". -/
+theorem step2_ode_unique (W : Set ℂ) (hW : ∀ ω ∈ W, ∀ t : ℝ, 0 ≤ t → ω + (t : ℂ) ∈ W) (a1 a2 a3 : ℂ → ℂ)
+    (h1 : ContinuousOn a1 W) (h2 : ContinuousOn a2 W) (h3 : ContinuousOn a3 W)
+    (hb1 : ∀ ω ∈ W, ‖a1 ω‖ ≤ 1 / 32) (hb2 : ∀ ω ∈ W, ‖a2 ω‖ ≤ 1 / 32) (hb3 : ∀ ω ∈ W, ‖a3 ω‖ ≤ 1 / 32)
+    (hdense : W ⊆ closure (interior W)) :
+    ∃ e : W →ᵇ ℂ, ‖e‖ ≤ 1 / 2 ∧ (∀ ω, e ω = Top W hW a1 a2 a3 e ω) ∧
+      ∀ e' : ℂ → ℂ, ContinuousOn e' W → (∀ ω ∈ W, ‖e' ω‖ ≤ 1 / 2) →
+        (∀ ω ∈ interior W, HasDerivAt e' (e' ω + bfun (a1 ω) (a2 ω) (a3 ω) (e' ω)) ω) →
+        ∀ ω ∈ W, e' ω = extW W e ω := by
+  obtain ⟨e, hn, hf, hu, -⟩ := step2_fixed W hW a1 a2 a3 h1 h2 h3 hb1 hb2 hb3
+  refine ⟨e, hn, hf, fun e' hc' hb' hd' => ?_⟩
+  set g : C(W, ℂ) := ⟨fun ω => e' ω.1, continuousOn_iff_continuous_domRestrict.1 hc'⟩ with hg
+  set e'' : W →ᵇ ℂ := BoundedContinuousFunction.mkOfBound g 1 (fun x y => by
+    calc dist (g x) (g y) ≤ ‖g x‖ + ‖g y‖ := dist_le_norm_add_norm _ _
+      _ ≤ 1 := by
+        have hx := hb' x.1 x.2
+        have hy := hb' y.1 y.2
+        show ‖e' x.1‖ + ‖e' y.1‖ ≤ 1
+        linarith) with he''
+  have hn'' : ‖e''‖ ≤ 1 / 2 := (BoundedContinuousFunction.norm_le (by norm_num)).2 fun x => hb' x.1 x.2
+  have hF2c : Continuous (Top W hW a1 a2 a3 e'') :=
+    Top_continuous W hW a1 a2 a3 e'' h1 h2 h3 e''.continuous hb1 hb2 hb3
+      (fun x => (norm_coe_le_norm e'' x).trans hn'')
+  have hTop : ∀ z (hz : z ∈ W), Top W hW a1 a2 a3 e'' ⟨z, hz⟩ = -∫ t in Ioi (0 : ℝ),
+      ((Real.exp (-t) : ℝ) : ℂ) * bfun (a1 (z + t)) (a2 (z + t)) (a3 (z + t)) (e' (z + t)) := by
+    intro z hz
+    rw [Top_eq_integral W hW a1 a2 a3 e'' z hz]
+    congr 1
+    refine setIntegral_congr_fun measurableSet_Ioi (fun t ht => ?_)
+    have hzt : z + (t : ℂ) ∈ W := hW z hz t (le_of_lt ht)
+    have : extW W e'' (z + t) = e' (z + t) := by
+      simp only [extW, hzt, dite_true]
+      rfl
+    rw [this]
+  set F2 : ℂ → ℂ := fun z => -∫ t in Ioi (0 : ℝ), ((Real.exp (-t) : ℝ) : ℂ) *
+    bfun (a1 (z + t)) (a2 (z + t)) (a3 (z + t)) (e' (z + t)) with hF2
+  have hF2cont : ContinuousOn F2 W := by
+    rw [continuousOn_iff_continuous_domRestrict]
+    have : W.domRestrict F2 = Top W hW a1 a2 a3 e'' := by
+      funext ⟨z, hz⟩
+      exact (hTop z hz).symm
+    rw [this]; exact hF2c
+  have heq : EqOn e' F2 (interior W) := fun ω hω =>
+    ode_to_integral W hW a1 a2 a3 h1 h2 h3 hb1 hb2 hb3 e' hc' hb' hd' hω
+  have heqW : EqOn e' F2 W := heq.of_subset_closure hc' hF2cont interior_subset hdense
+  have hfix : ∀ ω : W, e'' ω = Top W hW a1 a2 a3 e'' ω := by
+    rintro ⟨z, hz⟩
+    rw [hTop z hz]
+    exact heqW hz
+  have hee : e'' = e := hu e'' hn'' hfix
+  intro ω hω
+  have : extW W e ω = e ⟨ω, hω⟩ := by simp [extW, hω]
+  rw [this, ← hee]
+  rfl
 
 end DSS.Strip
