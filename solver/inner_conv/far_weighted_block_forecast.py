@@ -16,7 +16,27 @@ import far_weighted_block as fb  # noqa: E402
 SIG = (0.05, 0.1, 0.15, 0.19)
 
 
+def timing(files, J, M2, Lm, N1, M, threads_ratio=1.0):
+    """times of the steps of three runs of `far_weighted_block.py bounds` (one JSON each) fitted by the cost laws of the note (section 5) and put at the full size:
+    section ~ cols N1 len(o)^2; a ~ n^3; bN ~ n^2 cols; a_dag, c, dN ~ n^3 / rows cols^2 (Gram of the smaller side)"""
+    import json
+    rows = []
+    for fn in files:
+        o = json.load(open(fn)); n = o["n"]; C = o["nc"]; R = o["rows"]; Lo = o["Lm"] + 1; N1_ = R // Lo - 1; t = o["time"]; rows.append((n, C, R, Lo, N1_, t, o["rss_mb"]))
+    full_n = (J + 1) * (M + 1) + 1; full_C = (J + 2) * ((M2 + 1) // 2) + 1; full_Lo = Lm + 1; units = lambda C, N1_, Lo: C * N1_ * Lo ** 2
+    beta = np.mean([r[5]["section"] / units(r[1], r[4], r[3]) for r in rows]); print("section s per cols*N1*len(o)^2:", [f"{r[5]['section'] / units(r[1], r[4], r[3]):.3g}" for r in rows])
+    cost = dict(a=lambda n, C, R: n ** 3, bN=lambda n, C, R: n ** 2 * 2 * C, a_dag=lambda n, C, R: n ** 3, c=lambda n, C, R: (2 * n) ** 2 * R, dN=lambda n, C, R: min(2 * C, R) ** 2 * max(2 * C, R))
+    out = dict(section=beta * units(full_C, N1, full_Lo) / threads_ratio)
+    for k, f in cost.items():
+        b = np.mean([r[5][k] / f(r[0], r[1], r[2]) for r in rows]); out[k] = b * f(full_n, full_C, (N1 + 1) * full_Lo) / threads_ratio
+    print(f"full case n {full_n} cols {full_C} rows {(N1 + 1) * full_Lo}: predicted seconds on the machine of the runs (4 threads):", {k: round(v) for k, v in out.items()})
+    V = (N1 + 1) * full_Lo * full_C * 16 / 2 ** 30; dn = (min(2 * full_C, (N1 + 1) * full_Lo)) ** 2 * 8 * 4 / 2 ** 30
+    print(f"memory: V {V:.1f} GiB, dense rows of d_N {(N1 + 1) * full_Lo * 2 * full_C * 16 / 2 ** 30:.1f} GiB, real embedding of the Gram of d_N (3 copies) {dn:.1f} GiB; peak RSS of the runs (MB) {[round(r[6]) for r in rows]}")
+
+
 def main():
+    if POS[0] == "timing":
+        timing(POS[1:], int(KW.get("J", 90)), int(KW.get("M2", 160)), int(KW.get("Lm", 210)), int(KW.get("N1", 140)), int(KW.get("M", 33))); return 0
     J0 = int(KW.get("J0", 90)); adag = float(KW.get("adag", 8.9e7)); M = int(KW.get("M", 33)); res = fb._Unpickler(open(POS[0], "rb")).load(); fl = fb.load_fields(POS[0]); Y = fb.Young(fl, J0)
     op1 = {}; opc = {}
     for sg in SIG:

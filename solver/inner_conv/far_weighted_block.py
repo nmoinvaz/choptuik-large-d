@@ -124,7 +124,7 @@ def op_upper(M, mutate=None, deltas=(1e-9, 1e-8, 1e-7, 1e-6, 1e-5, 1e-4, 1e-3, 1
     Hs = real_embed((H + H.conj().T) / 2)
     for d in deltas:
         t = lam * (1 + d) if mutate != "gram" else lam * (1 - 1e-3)
-        if verified_pd(t * np.eye(2 * m) - Hs, mutate): return float(np.sqrt(t + egram) * MARG), float(np.sqrt(lam))
+        if verified_pd(t * np.eye(2 * m) - Hs, mutate): return float(np.sqrt(t * (1 + 1e-14) + egram) * MARG), float(np.sqrt(lam))        # 1e-14: the rounding of t I - Hs on its diagonal
     return float("inf"), float(np.sqrt(lam))
 
 
@@ -391,7 +391,17 @@ def main():
     cmd = POS[0] if POS else "check"
     if cmd == "bounds": return cmd_bounds(POS[1], POS[2], KW)
     if cmd == "table":
-        print_table(json.load(open(POS[1]))); return 0
+        import csv
+        rows = []
+        for fn in POS[1:]:
+            o = json.load(open(fn)); print_table(o); c = o["cert"]; lab = os.path.basename(fn).replace(".json", "")
+            for k in ("a", "a_dag", "bN", "c", "dN"): rows.append(dict(case=lab, J0=o["J0"], quantity=k, float64=o["float"][k], matrix_cert=o["hat"][k], certified=c[k], ratio=c[k] / o["float"][k]))
+            rows.append(dict(case=lab, J0=o["J0"], quantity="bQ", float64=o["bQ_float"][0], matrix_cert="", certified=o["bQ_cert"][0], ratio=o["bQ_cert"][0] / o["bQ_float"][0]))
+            rows.append(dict(case=lab, J0=o["J0"], quantity="Y0", float64=o["y0_float"], matrix_cert="", certified=o["y0"][str(o["J0"])][0], ratio=o["y0"][str(o["J0"])][0] / o["y0_float"]))
+            for k, v in o["tail"].items(): rows.append(dict(case=lab, J0=o["J0"], quantity="tail_" + k, float64="", matrix_cert="", certified=v[0], ratio=""))
+        if "csv" in KW:
+            with open(KW["csv"], "w", newline="") as fh: w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+        return 0
     if cmd == "check": return check()
     print(__doc__); return 2
 
