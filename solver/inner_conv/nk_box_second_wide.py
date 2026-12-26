@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """nk_box_second_wide.py: nk_box_second.py with the sharper constants on the complex disc (Lemma 10 of
 proof/A_all_box_second.md, section 16), with the near columns computed in groups, so that a larger block fits in
-memory, and with the degree of the centre over one interval as an option (#361).  Every other line of the certificate is nk_box_second.py's, which this file imports and does not change.
+memory, and with the degrees in e of the centre and of the approximate inverse over one interval as options (#361).  Every other line of the certificate is nk_box_second.py's, which this file imports and does not change.
 
-    nk_box_second_wide.py interval K --centre=FILE --out=DIR [--group=10] [--kdeg=7] [the options of nk_box_second.py interval]
+    nk_box_second_wide.py interval K --centre=FILE --out=DIR [--group=10] [--kdeg=7] [--pa=3] [the options of nk_box_second.py interval]
         [--mutate=e0centre|drope|ainv|disc] [--probe=N [--probe_mutate=noinverse]]
     nk_box_second_wide.py cover --parts=CENTRE:DIR:CUT,... --out=DIR [--mutate=gap|join|radius|code]
     nk_box_second_wide.py centre ...                                  as nk_box_second.py centre
@@ -208,6 +208,7 @@ class Wide(nk.Interval):
                         del Dj
                 tot += np.abs(Ek).sum(axis=0)
             total[glob] = tot
+            say(f"group {gi + 1}: block part at most {tot.max():.4f}")
             rounding[glob] = nk.gam(2 * n + 20) * (s.v @ absD) + nk.gam(2 * nk.PD + 20) * (s.v[:n - 1] @ absPhi) + 1e-14
             if gi == 0: del s.Pk0, s.absPhi0
             del Pk, absPhi
@@ -302,8 +303,9 @@ def main():
     ap.add_argument("--probe_mutate", choices=["noinverse"])
     ap.add_argument("--redo", action="store_true")
     ap.add_argument("--kdeg", type=int, default=nk.KDEG, help="degree of the centre over one interval")
+    ap.add_argument("--pa", type=int, default=nk.PA, help="degree of the approximate inverse in e")
     cfg = ap.parse_args(argv)
-    nk.RATIO, nk.PD, nk.KDEG = Fraction(cfg.ratio), cfg.pd, cfg.kdeg
+    nk.RATIO, nk.PD, nk.KDEG, nk.PA = Fraction(cfg.ratio), cfg.pd, cfg.kdeg, cfg.pa
     if not nk.RATIO > 1: raise SystemExit("the second radius must be above rho")
     nk.ctx.prec = 200
     nk.code_hash = code_hash
