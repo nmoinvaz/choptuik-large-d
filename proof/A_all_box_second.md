@@ -721,7 +721,8 @@ lie in this section's ranges. With every stored Δ multiplied by 1 + 10⁻⁸ it
 
 ## 16. D = 200: the constants on a disc in the right half-plane
 
-DRAFT16
+With Lemma 10 below and two more options, the program certifies [21/5000, 1/198] in three intervals. With sections
+12, 14 and 15 they cover every real e in [0, 1/198], so every D from 200 up.
 
 ### Where section 15 stopped
 
@@ -778,7 +779,7 @@ negative axis, and a disc about m with R ≤ m stays in Re e ≥ 0.
 ### The program
 
 [nk_box_second_wide.py](../solver/inner_conv/nk_box_second_wide.py) imports the program of sections 12 to 15 and
-changes three things.
+changes four things.
 
 - On the disc it takes Lemma 10's constants. It refuses a disc with R > m, m + R ≥ 1 or R ≤ h.
 - It forms the near columns in groups of harmonics, so that the arrays of one group only are held at a time. Each
@@ -787,6 +788,7 @@ changes three things.
 - The degree of the center over one interval is an option (`--kdeg`, default 7). No bound changes: the center is any
   polynomial, and its defect is computed. `cover` and `nk_box_second_delta.py` rebuild each center at the degree its
   record names.
+- The degree of A_B in t is an option too (`--pa`, default 3).
 
 It also checks that Lemma 9's Cauchy radii stay below ω̲ − r_* (finding 2 of the review of section 15). Its `cover`
 takes the records of the earlier program by their hash. The earlier file is unchanged.
@@ -850,7 +852,8 @@ r_min of the center of each interval that holds e, the only one within r_max of 
 
 **What limits each part.** Z is from a column beside the block, at (J+1, 1), on all three intervals; the block columns
 are at most 0.23. Y₀ is the slaved fields' error on low modes. On the top interval (1 − Z)² = 0.0105 against
-2Z₂Y₀ = 4.8×10⁻³. Each interval took 73 to 122 minutes on a shared x86-64 laptop.
+2Z₂Y₀ = 4.8×10⁻³. Each interval took 73 to 122 minutes of wall time
+on a shared x86-64 laptop, the longest with 35 minutes of waiting for memory.
 
 **Past D = 200.** The center ends at e = 1/198. Lemma 10 removes the disc's limit on J, but Lemma 1 at the second
 radius is close to its own: at e = 0.005 its contraction constant is 0.89 at ρ′ = 11ρ/10 (0.42 at ρ), and it does not
