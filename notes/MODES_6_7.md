@@ -3,15 +3,15 @@
 **Verdict.** Solution 6 has 11 growing spherical modes and solution 7 has 13, besides the two shifts 0 and 1
 (*numerical evidence*, float64). The pattern 2n − 1 of solutions 1 to 5 holds for both.
 
-**Gravitational waves grow on both.** The l = 2 tensor wave has the rate L − 4 for a spherical rate L
+**Tensor-type gravitational waves grow on both.** The l = 2 wave has the rate L − 4 for a spherical rate L
 ([A_all_modes_shift.md](../proof/A_all_modes_shift.md), section 3). Solution 6 has one growing pair, 0.3319 ± 5.3225i.
 Solution 7 has two, 0.8439 ± 4.7806i and 0.2982 ± 5.3579i (*numerical evidence*). Every such wave decays on solutions 1
-to 5.
+to 5. Vector-type and scalar-type waves were not studied.
 
 ## Method
 
 A spherical mode of rate L is a mode of a massless test field on the same solution with rate λ = L − 2, except L = 1, 2
-(*proved* in [A_all_modes_shift.md](../proof/A_all_modes_shift.md), not reviewed). So no perturbed metric is needed.
+(*proved* in [A_all_modes_shift.md](../proof/A_all_modes_shift.md), unread by a second person). No metric is perturbed.
 
 [mode_field.py](../solver/inner_conv/mode_field.py) writes the test field's equation in v = u/(u + a):
 
@@ -68,7 +68,7 @@ growing spherical rates L, at the larger block:
 - Solution 7 at top = 1.05 put a copy of the 4.298 pair 0.025 below the top side. Both lists then printed FAIL, though
   the walks counted 23 = 23. The runs above use `--top=1.08`.
 - The theorem leaves out L = 1 and 2 (mod iω). The test field has λ = −1 and 0 there, and they are taken as the shift
-  and the known mode of rate 2, as the controls bear out.
+  and the known mode of rate 2, as the controls bear out. The second program counts each once on solution 6.
 
 ## Second program
 
@@ -80,8 +80,8 @@ theorem. At (J, M) = (115, 21) it counts winding 13 on −0.1 < Re L < 20, so 11
 
 ## What is not shown
 
-The counts are float64 results at two sizes of the block, not certified. They rest on the shift theorem, which is
-*proved* but not reviewed. Nothing here holds at finite D, and 2n − 1 for every n is a *conjecture*.
+The counts are float64 results at two sizes of the block, not certified. They rest on the shift theorem, whose proof
+is unread by a second person. Nothing here holds at finite D; 2n − 1 for every n is a *conjecture*.
 
 ## Reproducing
 
