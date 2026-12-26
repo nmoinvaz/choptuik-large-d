@@ -1,6 +1,7 @@
 import DSS.StripDiagInst
 import DSS.StripDiagDecay
 import DSS.StripDiagUniq
+import DSS.StripDiagInst1
 import DSS.StripDiagBdry
 import DSS.StripCone
 
@@ -324,5 +325,66 @@ theorem step3_difference (L R : ℝ) (hR : 128 ≤ R) (hRL : R ≤ L) (E : ℂ �
   have hext : extW (Wup R L) e₁ (((-(L * π + 4 * R) : ℝ) : ℂ) + ((L * π : ℝ) : ℂ) * Complex.I) =
       e₁ ⟨_, hmem⟩ := by simp [extW, hmem]
   rw [hext, Complex.sub_im, h0, sub_zero]
+
+theorem Wlo_subset_OcD (R M L : ℝ) (hR : 0 < R) (hRM : R ≤ M * π) (hLπ : 2 * R ≤ L * π) :
+    Wlo R M ⊆ OcD R M L := by
+  rintro ω (h | h)
+  · exact ⟨h.1, by linarith [h.2], Or.inl h.2⟩
+  · exact ⟨by linarith [h.1], by linarith [h.2.1], Or.inr (Or.inr ⟨h.2.1, h.2.2⟩)⟩
+
+theorem Wlo_interior_subset (R M L : ℝ) (hR : 0 < R) (hRM : R ≤ M * π) (hL : 0 < L) {ω : ℂ}
+    (hω : ω ∈ interior (Wlo R M)) : ω ∈ OiC R M L := by
+  obtain ⟨h1, h2⟩ := Wlo_interior R M hR hRM hω
+  have hLπ : 0 < L * π := by positivity
+  refine ⟨h1, by linarith, ?_⟩
+  by_cases hy : ω.im < -R
+  · exact Or.inl hy
+  · push Not at hy
+    obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hω)
+    have hp : ω + ((-(ε / 2) : ℝ) : ℂ) + ((ε / 2 : ℝ) : ℂ) * Complex.I ∈ Wlo R M := by
+      apply hball
+      rw [Metric.mem_ball, dist_eq_norm]
+      have : ω + ((-(ε / 2) : ℝ) : ℂ) + ((ε / 2 : ℝ) : ℂ) * Complex.I - ω =
+          ((-(ε / 2) : ℝ) : ℂ) + ((ε / 2 : ℝ) : ℂ) * Complex.I := by ring
+      rw [this]
+      refine lt_of_le_of_lt (Complex.norm_le_abs_re_add_abs_im _) ?_
+      simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, Complex.ofReal_im, Complex.I_im,
+        mul_zero, zero_mul, sub_zero, add_zero, Complex.add_im, Complex.mul_im, mul_one, zero_add]
+      rw [abs_neg, abs_of_pos (by positivity : 0 < ε / 2)]
+      linarith
+    rcases hp with hp | hp
+    · simp only [Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re, Complex.I_re,
+        Complex.I_im, mul_one, mul_zero, zero_add, add_zero] at hp
+      linarith [hp.2]
+    · simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, Complex.ofReal_im, Complex.I_im,
+        mul_zero, zero_mul, sub_zero, add_zero] at hp
+      exact Or.inr (Or.inr ⟨h2, by linarith [hp.2.2]⟩)
+
+/-- On the part of Ω_c that horizontal rays reach, `f_c` is the solution of `step2_lower`. -/
+theorem cone_agrees_lower (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (hRL : R ≤ L) (hRM : R ≤ M)
+    (E : ℂ → ℂ) (hc : ContinuousOn E (OcD R M L)) (hb : ∀ ω ∈ OcD R M L, ‖E ω‖ ≤ 1 / 2)
+    (hd : ∀ ω ∈ OiC R M L, HasDerivAt E (E ω + DSS.EchoFreeContract.bfun (aOne M L (ZcR M L R ω))
+      (aTwo M L (ZcR M L R ω)) (aThree L (ZcR M L R ω)) (E ω)) ω) :
+    ∃ e : Wlo R M →ᵇ ℂ, ‖e‖ ≤ 1 / 2 ∧
+      (∀ ω, e ω = Top (Wlo R M) (Wlo_invariant R M) (fun z => aOne M L (Zlo M L z))
+        (fun z => aTwo M L (Zlo M L z)) (fun z => aThree L (Zlo M L z)) e ω) ∧
+      ∀ ω ∈ Wlo R M, E ω = extW (Wlo R M) e ω := by
+  have hR0 : 0 < R := by linarith
+  have hπ := Real.pi_gt_three
+  have hRMπ : R ≤ M * π := by nlinarith
+  have hLπ : 2 * R ≤ L * π := by nlinarith
+  obtain ⟨e, hn, hf, -, -, -, huniq, -⟩ := step2_lower M L R hM hL hR hRL hRM
+  refine ⟨e, hn, hf, huniq E (hc.mono (Wlo_subset_OcD R M L hR0 hRMπ hLπ))
+    (fun ω hω => hb ω (Wlo_subset_OcD R M L hR0 hRMπ hLπ hω)) (fun ω hω => ?_)⟩
+  have hO := Wlo_interior_subset R M L hR0 hRMπ hL hω
+  have hZ : ZcR M L R ω = Zlo M L ω := by
+    by_cases h : ω.re ≤ -R
+    · simp only [ZcR, if_pos h]
+      have hm := Wlo_mem R M hR0 hRMπ (interior_subset hω)
+      have hYlo : ω ∈ Ylo M := ⟨hm.2.1, hm.2.2, fun h0 => by rw [h0] at hm; simp at hm; linarith [hm.1]⟩
+      exact (Zlo_eq_Zst M L hM hL hYlo (OiC_Yst R M L hR0 hO)).symm
+    · simp [ZcR, h]
+  have := hd ω hO
+  rwa [hZ] at this
 
 end DSS.Strip

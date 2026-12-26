@@ -17,8 +17,8 @@ open Complex Set Metric MeasureTheory DSS.Reflection
 open scoped Interval
 
 theorem glue_bd_upper {U : Set ℂ} (hU : IsOpen U) (y₀ : ℝ) {f : ℂ → ℂ} (hc : ContinuousOn f U)
-    (hd : DifferentiableOn ℂ f (U ∩ {z | y₀ < z.im})) {z w : ℂ} (hR : Rectangle z w ⊆ U) (hz : y₀ ≤ z.im)
-    (hw : y₀ ≤ w.im) : bd f z w = 0 := by
+    (hd : DifferentiableOn ℂ f (U ∩ {z | y₀ < z.im})) {z w : ℂ} (hR : Complex.Rectangle z w ⊆ U) (hz : y₀ ≤ z.im)
+    (hw : y₀ ≤ w.im) : DSS.Reflection.bd f z w = 0 := by
   refine integral_boundary_rect_eq_zero_of_differentiable_on_off_countable f z w ∅ countable_empty (hc.mono hR) ?_
   intro p hp
   have hp1 := mem_reProdIm.1 hp.1
@@ -29,8 +29,8 @@ theorem glue_bd_upper {U : Set ℂ} (hU : IsOpen U) (y₀ : ℝ) {f : ℂ → �
   exact (hd p this).differentiableAt ((hU.inter (isOpen_lt continuous_const Complex.continuous_im)).mem_nhds this)
 
 theorem glue_bd_lower {U : Set ℂ} (hU : IsOpen U) (y₀ : ℝ) {f : ℂ → ℂ} (hc : ContinuousOn f U)
-    (hd : DifferentiableOn ℂ f (U ∩ {z | z.im < y₀})) {z w : ℂ} (hR : Rectangle z w ⊆ U) (hz : z.im ≤ y₀)
-    (hw : w.im ≤ y₀) : bd f z w = 0 := by
+    (hd : DifferentiableOn ℂ f (U ∩ {z | z.im < y₀})) {z w : ℂ} (hR : Complex.Rectangle z w ⊆ U) (hz : z.im ≤ y₀)
+    (hw : w.im ≤ y₀) : DSS.Reflection.bd f z w = 0 := by
   refine integral_boundary_rect_eq_zero_of_differentiable_on_off_countable f z w ∅ countable_empty (hc.mono hR) ?_
   intro p hp
   have hp1 := mem_reProdIm.1 hp.1
