@@ -4,7 +4,7 @@
 
     near_start.py data --state=S.npz --cells=N --out=init.npz [--cut=1.05,1.25] [--j0=20] [--mutate=delta|node]
     near_start.py evolve --init=init.npz --out=run.npz [--pert=mode.npz --eps=E] [--mutate=scale] [--threads=8]
-                         [--edge=1.02] [--margin=8] [--outside=F]
+                         [--edge=1.02] [--margin=8] [--outside=F] [--ghosts=2]
     near_start.py constraints --init=init.npz [--mutate=half]
     near_start.py mode --runs=coarse.npz,fine.npz --init=fine_init.npz --out=mode.npz
     near_start.py oldpath --old=ell_collapse_dd.py [--mutate=eps]
@@ -57,7 +57,7 @@ N_X, N_X1 = 320, 256   # samples at x = j/256, j <= 320; the norms use j <= 256 
 K_END, K_ECHO = 18, 16  # sample times tau0 + k Delta/16
 TOL = 0.01  # period and gamma
 TOL0 = 1e-6  # relative distance of the start from the exact solution
-EDGE, MARGIN = 1.02, 8
+EDGE, MARGIN, GHOSTS = 1.02, 8, 2
 RAW_K = (0, 4, 8, 12, 16, 18)  # the sample times at which every cell inside the ray is kept
 MUTATE = ""
 
@@ -366,6 +366,7 @@ def evolve():
         s0[4:6] *= 1.01
     edge, margin = float(opt("edge", str(EDGE))), int(opt("margin", str(MARGIN)))
     outside = float(opt("outside", "1"))
+    ghosts = int(opt("ghosts", str(GHOSTS))) if edge > 0 else 0
     if outside != 1:
         s0[2:6, x > EDGE] *= outside
     xs = np.arange(N_X + 1) / N_X1
@@ -391,9 +392,9 @@ def evolve():
               f"cells {s.shape[1]} elapsed {time.time() - t0:.1f} s", flush=True)
 
     status, t, rec = ec.evolve_data(r, s0, nd, list(init["t_k"][1:k_end + 1]), on_stop=on_stop, edge=edge,
-                                    margin=margin)
+                                    margin=margin, ghosts=ghosts)
     info = dict(meta, eps=eps, pert=os.path.basename(pert) if pert else "", run_mutate=MUTATE, status=status, t_end=t,
-                steps=int(rec.shape[0] - 1), threads=threads, edge=edge, margin=margin,
+                steps=int(rec.shape[0] - 1), threads=threads, edge=edge, margin=margin, ghosts=ghosts,
                 outside=outside, ray_end=float(rec[-1, 6]), cells_end=int(rec[-1, 7]), wall=round(time.time() - t0, 1), da=errs["da"],
                 dc=errs["dc"])
     np.savez(opt("out"), meta=json.dumps(info), t=rec[:, 0] + rec[:, 1], pt0=rec[:, 2] + rec[:, 3],
