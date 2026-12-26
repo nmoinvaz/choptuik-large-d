@@ -2,8 +2,8 @@
 The echoing solutions at D = infinity by number, with the forecast to solution 100, and the scalar field at the center
 of three of them (#1326).
 
-    plot_ladder_inf.py forecast            data/ladder_inf_forecast.csv: omega of solutions 21 to 100 by four forms
-        fitted to solutions 2 to 20 (from ladder_law_tail.py forms)
+    plot_ladder_inf.py forecast            data/ladder_inf_forecast.csv: omega of solutions 51 to 100 by eight forms
+        fitted to solutions 15 to 50, committed before 51 was solved (from ladder_law_next_forecast_15_50.csv)
     plot_ladder_inf.py center N.txt ...    data/ladder_inf_center.csv: the center's harmonics of the states nN.txt of
         ladder_climb.py
     plot_ladder_inf.py                     data/ladder_inf.svg, and the plotted numbers
@@ -20,19 +20,15 @@ D = f"{HERE}/data"
 sys.path.insert(0, f"{HERE}/../../hp")
 import data_graphs as G
 
-FORMS = ("zigzag, 6", "tail, 6", "plain, 6", "plain, 8")
-FIRST, LAST = 21, 100
-
 
 def forecast():
     F = {}
-    for r in list(csv.reader(open(f"{D}/ladder_law_forms_forecast_2_{FIRST - 1}.csv")))[1:]:
+    for r in list(csv.reader(open(f"{D}/ladder_law_next_forecast_15_50.csv")))[1:]:
         F.setdefault(int(r[0]), {})[r[1]] = r[2]
-    rows = [[n] + [F[n][f.replace(",", "")] for f in FORMS] for n in range(FIRST, LAST + 1)]
+    forms = list(F[min(F)])
+    rows = [["solution"] + ["omega_" + f.replace(" ", "_") for f in forms]]
     with open(f"{D}/ladder_inf_forecast.csv", "w", newline="") as o:
-        csv.writer(o, lineterminator="\n").writerows(
-            [["solution"] + ["omega_" + f.replace(", ", "_") for f in FORMS]] + rows
-        )
+        csv.writer(o, lineterminator="\n").writerows(rows + [[n] + [F[n][f] for f in forms] for n in sorted(F)])
 
 
 def center(paths):
@@ -62,8 +58,8 @@ def draw():
         16,
         26,
         "The echoing solutions at infinite dimension",
-        "Dots are solved. The line is the forecast of the form that misses least so far; the band runs over the four "
-        "forms tried, all fitted to solutions 2 to 20.",
+        "Dots are solved: 1 to 50, then every fifth to 100. The line is a forecast from solutions 15 to 50, fixed "
+        "before 51 was solved. The eight forms tried differ by less than the width of the line.",
     )
     xm, ym = G.axes(
         svg,
@@ -71,7 +67,7 @@ def draw():
         y,
         w,
         330,
-        (0, 100),
+        (0, 104),
         (0, 1.8),
         "number of the solution",
         "echo period Δ at D = ∞",
@@ -79,10 +75,6 @@ def draw():
         yfmt=lambda v: f"{v:.1f}",
     )
     P = [(int(r[0]), [2 * math.pi / float(q) for q in r[1:]]) for r in R]
-    band = [(xm(n), ym(max(v))) for n, v in P] + [(xm(n), ym(min(v))) for n, v in reversed(P)]
-    svg.add(
-        '<polygon points="' + " ".join(f"{a:.1f},{b:.1f}" for a, b in band) + f'" fill="{G.SERIES[1]}" opacity="0.3"/>'
-    )
     svg.add(
         '<polyline points="'
         + " ".join(f"{xm(n):.1f},{ym(v[0]):.1f}" for n, v in P)
@@ -92,9 +84,8 @@ def draw():
         G.marker(svg, "circle", xm(n), ym(d), G.SERIES[0], f"solution {n}: Δ {d:.6f}")
     G.legend(svg, x + w, 26, [("solved", G.SERIES[0]), ("forecast", G.SERIES[1])])
     m = max(S)
-    G.callout(svg, xm(m), ym(S[m]), f"solution {m}: {S[m]:.4f}", 30, -60)
-    e = P[-1][1]
-    svg.text(xm(100) - 4, ym(max(e)) - 26, f"solution 100: {min(e):.3f} to {max(e):.3f}", 11, G.INK, "end", "bold")
+    f0 = dict(P)[m][0]
+    G.callout(svg, xm(m), ym(S[m]), f"solution {m}: {S[m]:.4f}, forecast {f0:.4f}", -70, -60)
     C = {}
     for r in csv.DictReader(open(f"{D}/ladder_inf_center.csv")):
         C.setdefault(int(r["solution"]), []).append(
@@ -138,7 +129,7 @@ def draw():
         svg,
         ["solver/inner_conv/data/ladder_law_states.csv, ladder_inf_forecast.csv, ladder_inf_center.csv"],
         None,
-        ["Solutions 1 to 11 have 6 decimals of \u0394 or more, 12 on have 4 or more; no forecast is proved"],
+        ["Every solved \u0394 stands to 5 decimals or more when harmonics or powers are added; no forecast is proved"],
         y + 260 + 40,
         "https://github.com/nmoinvaz/choptuik-large-d",
     )
