@@ -1037,11 +1037,12 @@ class Bounds:
     def verdict(s, Z, Y0):
         Aop = max(s.v.max(), 1.0); res = {}
         if Z >= 1: return dict(ok=False, Z=Z, Y0=Y0, Aop=Aop)
-        rs = [10.0 ** (-e / 4) for e in range(8, 80)]
         good = []
-        for r in rs:
-            Z2 = Aop * s.Kbound(r); p = Z2 * r * r - (1 - Z) * r + Y0
-            if p < 0: good.append((r, Z2))
+        for es in (range(8, 80), range(80, 120)):             # a large |A| puts every radius below the first grid
+            for r in (10.0 ** (-e / 4) for e in es):
+                Z2 = Aop * s.Kbound(r); p = Z2 * r * r - (1 - Z) * r + Y0
+                if p < 0: good.append((r, Z2))
+            if good: break
         if not good: return dict(ok=False, Z=Z, Y0=Y0, Aop=Aop)
         return dict(ok=True, Z=Z, Y0=Y0, Aop=Aop, rmin=min(g[0] for g in good), rmax=max(g[0] for g in good), Z2=good[0][1])
 
