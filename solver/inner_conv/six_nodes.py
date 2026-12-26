@@ -7,7 +7,7 @@
     six_nodes.py direct OUT CSV D... --seeds=DIR[,DIR] [--M=41,49] [--J=170,210] [--a=0.03]           the D as written, rows of kind direct
     six_nodes.py low OUT CSV D... --from=D,D,D [--M=41,49] [--J=250] [--a=0.03] [--mstep=D,D]        below the lowest node, one D after another
     six_nodes.py lowcheck CSV [--mutate=point]                                                        each low point against the three before it
-low starts the first D from the states in OUT/states of the three D of --from (quadratic in x) and each later one from the two nearest in x.  A row
+low starts each D from the three states nearest in x (quadratic in x), first those in OUT/states of the three D of --from.  A row
 of kind low is solved at (M1, J) and (M1, J + 40), and at (M2, J + 40) for the D of --mstep; a J step above 1e-9 raises J by 40 for the next D, and
 an M step above 1e-7 at M 41 moves the next D to M 49 and 57.  It stops, exit 1, where omega or the first coefficient misses the start by more than 0.4%.  lowcheck predicts Delta of each low row from the three rows
 before it (quadratic in x) and exits 1 above 5e-3; --mutate=point moves the last low row by 0.02 and must exit 1.
@@ -131,7 +131,7 @@ def low(out, path, Ds, first, Ms, J, a, mstep):
     for D in Ds:
         if D in done: continue
         x = S.x_of(D)
-        near = sorted(known, key=lambda k: abs(k[0] - x))[:2 if len(known) > len(first) else 3]
+        near = sorted(known, key=lambda k: abs(k[0] - x))[:3]
         g = guess(near, x, Ms[0], J, a)
         rec = S.solve(out, D, Ms[0], J, a, g)
         if not rec["path"]:
