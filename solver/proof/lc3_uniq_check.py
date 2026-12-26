@@ -380,7 +380,8 @@ def cmd_intervals(tail=False):
         rec.update(group=[g0, g1], excess=exc, samples=samples)
         records.append(rec)
         th = rec.get("theta")
-        print(f"  [{g0:>5}, {g1:>5}]  {th if th is None else format(th, '.4f'):>7}  {rec.get('perron', float('nan')):.4f}  "
+        ths = "none" if th is None else format(th, ".4f")
+        print(f"  [{g0:>5}, {g1:>5}]  {ths:>7}  {rec.get('perron', float('nan')):.4f}  "
               f"{rec['closure_ratio']:.4f}  {rec['d0']:.4g}  {rec.get('floored', '-')}  "
               + " ".join(f"{a} {v:+.2e}" for a, v in exc.items()), flush=True)
         allok &= bool(rec["closes"] and rec["contraction"] and rec["left_not_dominated"] == 0)
