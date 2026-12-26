@@ -120,7 +120,7 @@ here, not refereed again. Three gaps were found and are closed:
    this system.
 3. **[A_every_M.md](../proof/A_every_M.md) and [A_simple_zero.md](../proof/A_simple_zero.md):** their tables listed 44
    values of M from 41 to 133 as without a certificate. [A_all_truncation.md](../proof/A_all_truncation.md) 9.2 has a
-   run at each of them, and the tables now say so.
+   run at each of them, and the tables now say so. Its runs now cover every odd M from 1 to 181.
 
 Theorem B(1) is left out of paper/math on purpose. It is about the one-harmonic system at n ≥ e^62.5, and a reader of
 that paper gains little from it.
