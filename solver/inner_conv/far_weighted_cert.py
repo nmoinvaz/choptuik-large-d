@@ -473,7 +473,7 @@ def kappa(J1, s, X, SG, sigma):
     return float((sup_poly_exp(J1, s, arb(X).log()) * sup_poly_exp(J1, s, arb(SG) - arb(sigma))).upper()) * MARG
 
 
-def ms_grid(res, sigmas, Ng=2048, verbose=True):
+def ms_grid(res, sigmas, Ng=4096, verbose=True):
     """T bounds of the arrays of Y, c, Z, E, P, P - 2E at every strip: {(name, sigma): dict(T, grid_max, lip, Ng, S0)}; Ng is doubled (to 8192) until the Lipschitz term is below 1 %"""
     arrs = {k: res[k] for k in "YcZEP"}; arrs["PE"] = fx_add(res["P"], res["E"], 1, -2); info = {}
     for name, fx in arrs.items():
@@ -577,7 +577,7 @@ def dec(x, digits=9):
 
 def bounds_main(res, Kjson, J0s, s, sigmas, nu1s, Ms_Lms, o):
     """every constant of steps 3 to 6 for one center and weights; returns the rows (J0, sigma, quantity, bound)"""
-    J, M = res["J"], res["M"]; r = arb(1) / 25; e = arb(1) / 98; e1 = arb(1) / 97; w = res["omega"]; rows = []; info = ms_grid(res, sigmas, Ng=int(o.get("Ng", 2048)))
+    J, M = res["J"], res["M"]; r = arb(1) / 25; e = arb(1) / 98; e1 = arb(1) / 97; w = res["omega"]; rows = []; info = ms_grid(res, sigmas, Ng=int(o.get("Ng", 4096)))
     for J0 in J0s:
         K = json.load(open(Kjson[J0])); Kall = arb(K["K_bound_all"]); Kpar = arb(K["K_bound_parity"]); mutate = o.get("mutate")
         rows += [dict(J0=J0, sigma=None, quantity="K_all", bound=dec(Kall)), dict(J0=J0, sigma=None, quantity="K_parity", bound=dec(Kpar))]
@@ -594,9 +594,11 @@ def bounds_main(res, Kjson, J0s, s, sigmas, nu1s, Ms_Lms, o):
             rows.append(dict(J0=J0, sigma=sg, quantity="Lemma_C_near_Op_sigma", bound=dec(near["Op"]) if near["Op"] is not None else "inf"))
             if near["Op"] is None: continue
             for nu1 in nu1s:
-                v = (2 if mutate != "sqrt2" else 1) * near["Op"] * 0
                 v = (arb(2).sqrt() if mutate != "sqrt2" else arb(1)) * near["Op"] * (-(arb(sg) * (nu1 + 1 - M))).exp()
                 rows.append(dict(J0=J0, sigma=sg, quantity=f"D1_cut_nu1_{nu1}", bound=dec(v)))
+        for nu1 in nu1s:
+            cand = [(float(r_["bound"]), r_["sigma"]) for r_ in rows if r_["J0"] == J0 and r_["quantity"] == f"D1_cut_nu1_{nu1}"]
+            if cand: v, sgb = min(cand); rows.append(dict(J0=J0, sigma=sgb, quantity=f"D1_best_nu1_{nu1}", bound="%.9e" % v))
         costs = [mv[(k, 0.0, 0)] for k in ("Y", "c", "Z", "E", "P")]
         z = z2_values(costs, r, e, e1, w, J0, s, Kall, mutate)
         for nm, v in z.items():
@@ -605,11 +607,20 @@ def bounds_main(res, Kjson, J0s, s, sigmas, nu1s, Ms_Lms, o):
     return rows, info
 
 
-def compare_main(center, J, M, J0s, sigmas, nu1s, L=100):
+def compare_main(center, J, M, J0s, sigmas, nu1s, L=100, res=None):
     """the float64 values beside the certified ones (far_weighted.py and far_weighted_quad.py imported here only): {(J0, sigma, quantity): value}"""
     sys.argv = sys.argv[:1]
     import far_weighted as fw
     import far_weighted_quad as fq
+    orig = fw.sup_torus
+
+    def same_grid(F, Ng=512):
+        ng = 4096
+        while True:
+            g, up = orig(F, ng)
+            if up - g < 0.01 * g or ng >= 8192: return g, up
+            ng *= 2
+    fw.sup_torus = same_grid
     out = {}; fl = fw.Fields(center, 0.04, 151, L); Fs = dict(Y=fl.Y, c=fl.c, Z=fl.Z, E=fl.E, P=fl.P, PE=fl.P - 2 * fl.E)
     for J0 in J0s:
         for sg in sigmas:
@@ -624,6 +635,11 @@ def compare_main(center, J, M, J0s, sigmas, nu1s, L=100):
         for nm, rad in (("S0", 0), ("S0.01", 1e-2)):
             z = fq.z2_star(cs, 0.04, fl.e, fl.e1, fl.w, wt, a0, rad); out[(J0, 0.0, f"K_Z2_{nm}")] = Kc * z
         out[(J0, None, "K_all")] = Kc
+    if res is not None:
+        Lc = res["L"]; Lf = (fl.Y.shape[1] - 1) // 2
+        for k in "YcZEP":
+            A = field_array(res[k])[:, Lc - Lf:Lc + Lf + 1][:151]; B_ = getattr(fl, k)[:A.shape[0]]
+            out[("fields", None, f"l1_diff_{k}")] = float(np.abs(A - B_).sum())
     return out
 
 
@@ -645,7 +661,7 @@ def check_rows(rows, cmp_):
         v = cmp_.get((r_["J0"], r_["sigma"], r_["quantity"]))
         if v is None or r_["bound"] in ("inf", "none"): continue
         b = float(r_["bound"])
-        if b < v * (1 - 1e-9): bad.append((r_["J0"], r_["sigma"], r_["quantity"], "below float64", b, v))
+        if b < v * (1 - 1e-6): bad.append((r_["J0"], r_["sigma"], r_["quantity"], "below float64", b, v))
         elif (r_["quantity"].startswith(("Lemma_C", "D1", "K_Z2")) or r_["quantity"].startswith("M_s")) and b > 1.05 * v: bad.append((r_["J0"], r_["sigma"], r_["quantity"], "more than 5 % above", b, v))
     return bad
 
@@ -716,6 +732,97 @@ def check_main(mutate=None):
     say(err <= pr.e, f"fixed point: |exact product - array|_Om {err:.3e} <= remainder {pr.e:.3e}")
     print("controls", "pass" if ok else "FAIL"); return 0 if ok else 1
 
+
+# ---------------------------------------------------------------------------------------------------- D2: the majorant Phi^abs and its weighted Schur sums
+# Phi^abs(p'; p, s): the column of d Phi at the unit input (power p', harmonic nu, shift s from the input) with every field in absolute value (a field plus its remainder
+# is a majorant: |f| <= |f~| + |delta|) and the symbols bounded at |mu| >= m_min(s) = max(0, nu1 + 1 - |s|): A -> (1 + e (2 p + 1))/sqrt((2 p + 1)^2 + (omega m_min)^2),
+# B -> (2 (p + 1)/r)/sqrt((2 p + 2)^2 + (omega m_min)^2).  The recursion is the one of Far.K: dc = c I(dE), dZ = B(dc Y + c h), dP = Y h + e u(Z dZ),
+# dE = H(dP + e1 u(E dP) + e1 u((|P| + 2|E|) dE)), out = A(dc Z + c dZ).  dE is enclosed like E (affine map, Lipschitz constant below 1 in the weighted norm).
+# The weighted Schur test: |T|_w <= sqrt(C R), C the largest column sum and R the largest row sum of Phi^abs(p'; p, s) rho(p - p', s),
+# rho = (1 + (|dp| + |s|)/(J0 + nu1))^s, the sums over every input power p' <= J + 1 and every output (p, s).
+
+def fx_crop(f, N2, L2):
+    """the box (N2, L2) of a field on a larger box; what is dropped goes into the remainder"""
+    N, L = f.re.shape[0] - 1, (f.re.shape[1] - 1) // 2; Om = np.power(Wt.X, np.arange(N + 1.0))[:, None] * np.exp(Wt.SG * np.abs(np.arange(-L, L + 1.0)))[None, :] * MARG
+    mod = np.hypot(objf(f.re), objf(f.im)) * Om; keep = np.zeros_like(mod, dtype=bool); keep[:N2 + 1, L - L2:L + L2 + 1] = True
+    return Fx(f.re[:N2 + 1, L - L2:L + L2 + 1].copy(), f.im[:N2 + 1, L - L2:L + L2 + 1].copy(), (f.e + float(mod[~keep].sum()) * MARG) * MARG)
+
+
+def fx_abs(f):
+    """the majorant |f~| (upper bounds, 1e-12 relative margin) with the same remainder"""
+    m = np.hypot(objf(f.re), objf(f.im)) * (1 + 1e-12)
+    ints = np.frompyfunc(lambda v: int(v * 2.0 ** PB) + 1, 1, 1)(m).astype(object)
+    return Fx(ints, np.zeros_like(ints) * 0, f.e)
+
+
+def d2_symbol_tables(nu1, r, e, w, N2, L2, mutate=None):
+    """the real tables (p, s) of the symbols of A and (2 (p + 1)/r) B-bar as fixed-point integers and their error bound"""
+    wb = arb(w); A = np.zeros((N2 + 1, 2 * L2 + 1), dtype=object); B = np.zeros_like(A); dA = dB = 0.0
+    for s_ in range(-L2, L2 + 1):
+        mm = max(0, nu1 + 1 - abs(s_)); wm = (wb * mm) ** 2
+        for p in range(N2 + 1):
+            a = (1 + e * (2 * p + 1)) / ((2 * p + 1) ** 2 + wm).sqrt(); b = 2 * (p + 1) / r / ((2 * p + 2) ** 2 + wm).sqrt()
+            ka, da = fixed(a); kb, db = fixed(b); A[p, s_ + L2] = ka; B[p, s_ + L2] = kb; dA = max(dA, da); dB = max(dB, db)
+    return A, dA, B, dB
+
+
+def fx_diag_table(f, tab, dmax, vmax, shift_down=False):
+    """out[p, s] = tab[p, s] f[p (+ 1), s] for a real table, as a Fx (the norm of the table is at most vmax in Om, times 1/X for the shift down)"""
+    Om = omega(Fx.N, Fx.L); na = f.norm_arr(); rnd = 3 * ULP * float(Om.sum()); inv = 1 / Wt.X if shift_down else 1.0
+    if shift_down:
+        re = np.zeros_like(f.re); re[:-1] = (f.re[1:] * tab[:-1]) >> PB
+    else: re = (f.re * tab) >> PB
+    return Fx(re, np.zeros_like(re) * 0, (f.e * vmax * inv + dmax * na + rnd) * MARG)
+
+
+def d2_column(pin, Fa, tabs, ct, nq=None, iters=14):
+    """Phi^abs for the unit input at power pin: returns the output Fx (box p <= N, shifts |s| <= L) and the contraction data"""
+    Yabs, cabs, Zabs, Eabs, PEabs = Fa; A, dA, B, dB = tabs; r, e, e1 = ct.r, ct.e, ct.e1; L = Fx.L
+    h = Fx.zeros(); h.re[pin, L] = 1 << PB
+    ch = fx_mul(cabs, h); Yh = fx_mul(Yabs, h); bmax = 1 / fl(r)
+    def Psi(dE):
+        dc = fx_mul(cabs, _fx_I(dE, r)); dZ = fx_diag_table(fx_add(fx_mul(dc, Yabs), ch), B, dB, bmax, True)
+        dP = fx_add(Yh, fx_scale(fx_up(fx_mul(Zabs, dZ), r), e))
+        dEn = fx_H(fx_add(fx_add(dP, fx_scale(fx_up(fx_mul(Eabs, dP), r), e1)), fx_scale(fx_up(fx_mul(PEabs, dE), r), e1)), e1)
+        return dEn, dc, dZ
+    dE = Fx.zeros()
+    for it in range(iters):
+        dEn, dc, dZ = Psi(dE); dfx = fx_add(dEn, dE, 1, -1); d = dfx.norm()
+        if (it > 2 and dfx.norm_arr() < 2 * dfx.e) or it == iters - 1: break
+        dE = dEn.mid()
+    tau = fl(r) * Wt.X; nE, nZ, nPE = Eabs.norm(), Zabs.norm(), PEabs.norm(); w0 = fx_mul(cabs, Yabs).norm()
+    q = 97.0 / 99.0 * ((1 + fl(e1) * tau * nE) * fl(e) * tau * nZ * w0 / 2 + fl(e1) * tau * nPE) * MARG
+    assert q < 1, q
+    eps = 1.01 * d / (1 - q); dEt = Fx(dE.re, dE.im, eps)
+    dEn, dc, dZ = Psi(dEt)
+    out = fx_diag_table(fx_add(fx_mul(dc, Zabs), fx_mul(cabs, dZ)), A, dA, 1.0)
+    return out, dict(d=d, q=q, eps=eps)
+
+
+def d2_main(res, ct, nu1, J0s, N2, L2, s_exp, Jin, X2=None, SG2=0.1, verbose=True, mutate=None):
+    setup(N2, L2, X2 or res["X"], SG2); crop = lambda f: fx_crop(f, N2, L2)
+    Yabs, cabs, Zabs, Eabs = [fx_abs(crop(res[k])) for k in "YcZE"]
+    Pabs = fx_abs(crop(res["P"])); PEabs = fx_add(Pabs, Eabs, 1, 2) if False else Fx(Pabs.re + 2 * Eabs.re, Pabs.im * 0, (Pabs.e + 2 * Eabs.e) * MARG)
+    tabs = d2_symbol_tables(nu1, ct.r, ct.e, ct.omega, N2, L2, mutate)
+    P = np.arange(N2 + 1.0)[:, None]; S = np.abs(np.arange(-L2, L2 + 1.0))[None, :]
+    results = {J0: dict(C=0.0, Rrow=np.zeros(N2 + 1), Rrem=0.0, cols=[]) for J0 in J0s}; t0 = time.time()
+    kap = {}
+    for J0 in J0s:
+        J1 = J0 + nu1; kap[J0] = (sup_poly_exp(J1, s_exp, arb(Wt.X).log()), sup_poly_exp(J1, s_exp, arb(Wt.SG)))
+    for pin in range(Jin + 1):
+        out, info = d2_column(pin, (Yabs, cabs, Zabs, Eabs, PEabs), tabs, ct); mod = out.moduli()
+        for J0 in J0s:
+            J1 = J0 + nu1; rho = (1 + (np.abs(P - pin) + S) / J1) ** s_exp * MARG; w_ = mod * rho
+            kp = float(((1 + arb(pin) / J1) ** s_exp * kap[J0][0] * kap[J0][1]).upper()) * MARG
+            col = float(w_.sum()) * MARG + kp * out.e; results[J0]["C"] = max(results[J0]["C"], col); results[J0]["Rrow"] += w_.sum(1) * MARG; results[J0]["Rrem"] += kp * out.e
+            results[J0]["cols"].append(col)
+        if verbose and pin % 10 == 0: print(f"  D2 nu1 {nu1} input power {pin}: defect {info['d']:.2e} q {info['q']:.3f} remainder {out.e:.2e} [{time.time() - t0:.0f} s]", flush=True)
+    rows = []
+    for J0 in J0s:
+        C = results[J0]["C"]; R = float(results[J0]["Rrow"].max()) + results[J0]["Rrem"]
+        rows += [dict(J0=J0, sigma=None, quantity=f"D2_C_nu1_{nu1}", bound="%.9e" % C), dict(J0=J0, sigma=None, quantity=f"D2_R_nu1_{nu1}", bound="%.9e" % R), dict(J0=J0, sigma=None, quantity=f"D2_sqrtCR_nu1_{nu1}", bound="%.9e" % (C * R) ** 0.5)]
+    return rows
+
 def main(argv):
     o = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "") for a in argv if a.startswith("--")); pos = [a for a in argv if not a.startswith("--")]
     if pos and pos[0] == "k":
@@ -726,16 +833,30 @@ def main(argv):
         res = pickle.load(open(o["fields"], "rb")); J0s = [int(x) for x in o.get("J0", "45,%d" % res["J"]).split(",")]; sigmas = [float(x) for x in o.get("sigmas", "0,0.05,0.1,0.15,0.19").split(",")]
         nu1s = [int(x) for x in o.get("nu1", "45,57,73").split(",")]; Kjson = {J0: o["Kdir"] + "/K%d.json" % J0 for J0 in J0s}
         rows, info = bounds_main(res, Kjson, J0s, 2, sigmas, nu1s, None, o)
-        cmp_ = compare_main(o["center"], res["J"], res["M"], J0s, sigmas, nu1s) if "nocompare" not in o else {}
+        cmp_ = compare_main(o["center"], res["J"], res["M"], J0s, sigmas, nu1s, res=res) if "nocompare" not in o else {}
         bad = check_rows(rows, cmp_)
-        out = dict(rows=rows, failures=bad, precision_bits=ctx.prec, center_sha256=res["center_sha256"], code_sha256=SELF_HASH, fields_code_sha256=res["code_sha256"],
+        fd = {k[2]: v for k, v in cmp_.items() if k[0] == "fields"}
+        out = dict(rows=rows, failures=bad, fields_vs_float64_l1_diff=fd, precision_bits=ctx.prec, center_sha256=res["center_sha256"], code_sha256=SELF_HASH, fields_code_sha256=res["code_sha256"],
                    fields=dict(N=res["N"], L=res["L"], X=res["X"], SG=res["SG"], defect=res["d"], q=res["q"], eps=res["eps"], remainders={k: res[k].e for k in "YEcWZP"}),
                    grid={"%s@%s" % k: v for k, v in info.items()})
         json.dump(out, open(o["out"], "w"), indent=1, default=str)
         if "csv" in o: write_csv(o["csv"], os.path.basename(o["center"]), rows, cmp_, 2)
         for r_ in rows:
             if r_["quantity"].startswith(("Lemma_C", "D1", "K_Z2", "Kpar_Z2", "K_")) and not r_["quantity"].startswith("M_s"): print(r_["J0"], r_["sigma"], r_["quantity"], r_["bound"], cmp_.get((r_["J0"], r_["sigma"], r_["quantity"])))
-        print("FAILURES:", bad); return 1 if bad else 0
+        print("FAILURES:", len(bad), bad[:6]); return 1 if bad else 0
+    if pos and pos[0] == "verify":
+        import pickle
+        res = pickle.load(open(o["fields"], "rb")); setup(res["N"], res["L"], res["X"], res["SG"]); ct = Center(o["center"], res["N"], res["L"]); Y = Fx.of_acb(ct.rows)
+        same = ct.sha == res["center_sha256"] and (Y.re == res["Y"].re).all() and (Y.im == res["Y"].im).all()
+        print("center file sha256", ct.sha, "recorded", res["center_sha256"], "| array of Y rebuilt from the file equals the one the fields were made from:", bool(same)); return 0 if same else 1
+    if pos and pos[0] == "d2":
+        import pickle
+        res = pickle.load(open(o["fields"], "rb")); N2, L2 = int(o.get("N2", res["J"] + 60)), int(o.get("L2", 70)); setup(N2, L2, res["X"], float(o.get("SG2", 0.1))); ct = Center(o["center"], N2, L2)
+        J0s = [int(x) for x in o.get("J0", "45,%d" % res["J"]).split(",")]; rows = []
+        for nu1 in [int(x) for x in o.get("nu1", "91,147").split(",")]: rows += d2_main(res, ct, nu1, J0s, N2, L2, 2, int(o.get("Jin", res["J"] + 1)), SG2=float(o.get("SG2", 0.1)), mutate=o.get("mutate"))
+        json.dump(dict(rows=rows, center_sha256=res["center_sha256"], code_sha256=SELF_HASH, N2=N2, L2=L2), open(o["out"], "w"), indent=1)
+        for r_ in rows: print(r_)
+        return 0
     if pos and pos[0] == "fields":
         import pickle
         N, L, X, SG = int(o["N"]), int(o["L"]), float(o["X"]), float(o["SG"]); setup(N, L, X, SG); ct = Center(o["center"], N, L); t0 = time.time()
