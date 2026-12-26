@@ -598,6 +598,58 @@ theorem bop_mult_near {ω₀ : ℝ} (hω₀ : ω₀ ≠ 0) {ω' : ℂ} {s : ℝ}
         mul_le_mul_of_nonneg_left hq (norm_nonneg _)
     _ = _ := mul_comm _ _
 
+
+theorem bd_iff_norm {C : ℝ} {f : S ρ} : Bd (uW ρ 0) C f ↔ ‖f‖ ≤ C := by
+  have : uW ρ 0 = fun p : Idx => ρ ^ p.1 := funext fun p => by simp [uW]
+  rw [this]; exact bd_wt_iff
+
+theorem FieldNorms.base {e : ℂ} {tt ω : ℂ} {Y E : S ρ} {n : GN} (h : FieldNorms ρ 0 e tt ω Y E n) :
+    ‖Y‖ ≤ n.Y ∧ ‖E‖ ≤ n.E := ⟨bd_iff_norm.1 h.hY, bd_iff_norm.1 h.hE⟩
+
+/-- **The fields on a ball of `E`** (the weight `ρ`, `σ = 0`, so plain norms): the center's fields at `(Y, ω, e)` with norms `n`, `E₁` within
+`d₁` of `E`, and `(Y′, ω′, e′)` in reach. Then on `closedBall E₁ ε₁`, `‖W‖, ‖Z‖, ‖P‖, ‖E″‖` are at most the program's `growOut` at `d = ε₁ + d₁`
+(the numbers `Wb, Zb, Pb, Eb` of `NodeBd` and of `CNums`'s `hbd`). -/
+theorem ball_bounds {e de y1 k d₁ ε₁ : ℝ} (he : 0 ≤ e) (hde : 0 ≤ de) (hb : e + de < 1) (hk1 : 1 ≤ k)
+    {n : GN} {ω : ℝ} (hω : ω ≠ 0) {ω' ee' tt' : ℂ} {Y Y' E E₁ : S ρ}
+    (hn : FieldNorms ρ 0 (e : ℂ) (tp e : ℂ) (ω : ℂ) Y E n)
+    (hy : ‖Y' - Y‖ ≤ y1) (hE₁ : ‖E₁ - E‖ ≤ d₁)
+    (hee : ‖ee' - (e : ℂ)‖ ≤ de) (htt : ‖tt' - (tp e : ℂ)‖ ≤ tp (e + de) - tp e)
+    (hk : ∀ (g : S ρ) (p : Idx), ‖Alg.coef p (Bop ρ 0 ω' g) - Alg.coef p (Bop ρ 0 (ω : ℂ) g)‖ ≤
+      (k - 1) * ‖Alg.coef p (Bop ρ 0 (ω : ℂ) g)‖) :
+    ∀ E'' ∈ Metric.closedBall E₁ ε₁,
+      ‖Wof ρ Y' E''‖ ≤ (growOut ρ e de y1 k n (ε₁ + d₁)).W ∧ ‖Zof ρ ω' Y' E''‖ ≤ (growOut ρ e de y1 k n (ε₁ + d₁)).Z ∧
+      ‖PofC ρ ee' ω' Y' E''‖ ≤ (growOut ρ e de y1 k n (ε₁ + d₁)).P ∧ ‖E''‖ ≤ (growOut ρ e de y1 k n (ε₁ + d₁)).E := by
+  intro E'' hE''
+  have hd : ‖E'' - E‖ ≤ ε₁ + d₁ := by
+    have h1 : ‖E'' - E₁‖ ≤ ε₁ := by simpa [dist_eq_norm] using Metric.mem_closedBall.1 hE''
+    calc ‖E'' - E‖ = ‖(E'' - E₁) + (E₁ - E)‖ := by congr 1; abel
+      _ ≤ _ := (norm_add_le _ _).trans (add_le_add h1 hE₁)
+  have hdb : Bd (uW ρ 0) (ε₁ + d₁) (E'' - E) := bd_iff_norm.2 hd
+  have hyb : Bd (uW ρ 0) y1 (Y' - Y) := bd_iff_norm.2 hy
+  have hρ : 0 < ρ := Fact.out
+  have := (grow_pairs hρ le_rfl he hde hb hk1 hω hn hyb hdb hee htt hk).1
+  exact ⟨bd_iff_norm.1 this.hW, bd_iff_norm.1 this.hZ, bd_iff_norm.1 this.hP, bd_iff_norm.1 this.hE⟩
+
+
+/-- **The residual of `E₁` at the moved point**: `‖H′ Q′(E₁) − E‖ ≤ step(d₁)` when `‖E₁ − E‖ ≤ d₁` (weight `ρ`). -/
+theorem res_bound {e de y1 k d₁ dE gH : ℝ} (he : 0 ≤ e) (hde : 0 ≤ de) (hb : e + de < 1) (hk1 : 1 ≤ k)
+    {n : GN} {ω : ℝ} (hω : ω ≠ 0) {ω' ee' tt' : ℂ} {Y Y' E E₁ : S ρ}
+    (hn : FieldNorms ρ 0 (e : ℂ) (tp e : ℂ) (ω : ℂ) Y E n)
+    (hy : ‖Y' - Y‖ ≤ y1) (hE₁ : ‖E₁ - E‖ ≤ d₁)
+    (hee : ‖ee' - (e : ℂ)‖ ≤ de) (htt : ‖tt' - (tp e : ℂ)‖ ≤ tp (e + de) - tp e)
+    (hk : ∀ (g : S ρ) (p : Idx), ‖Alg.coef p (Bop ρ 0 ω' g) - Alg.coef p (Bop ρ 0 (ω : ℂ) g)‖ ≤
+      (k - 1) * ‖Alg.coef p (Bop ρ 0 (ω : ℂ) g)‖)
+    {H H' : S ρ →L[ℂ] S ρ} (hfix : E = H (Qg (tp e : ℂ) (e : ℂ) (ω : ℂ) Y E)) (hdE : ‖H' (Qg (tp e : ℂ) (e : ℂ) (ω : ℂ) Y E) -
+      H (Qg (tp e : ℂ) (e : ℂ) (ω : ℂ) Y E)‖ ≤ dE)
+    (hgH : ∀ f : S ρ, ‖H' f‖ ≤ gH * ‖f‖) (hgH0 : 0 ≤ gH) :
+    ‖H' (Qg tt' ee' ω' Y' E₁) - E‖ ≤ stepG ρ e de y1 k dE gH n d₁ := by
+  have hρ : 0 < ρ := Fact.out
+  have hd₁ : 0 ≤ d₁ := (norm_nonneg _).trans hE₁
+  refine bd_iff_norm.1 (grow_step hρ le_rfl he hde hb hk1 hω hn (bd_iff_norm.2 hy) (bd_iff_norm.2 hE₁) hee htt hk hfix
+    (bd_iff_norm.2 hdE) (fun C f hf => bd_iff_norm.2 ?_))
+  have := (bd_iff_norm.1 hf)
+  exact (hgH f).trans (mul_le_mul_of_nonneg_left this hgH0)
+
 end Step
 
 end DSS.NKHypGrow
