@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 693 result · 96 negative · 122 correction · 8 retraction · 66 superseded
+60 discovery · 694 result · 96 negative · 122 correction · 8 retraction · 66 superseded
 
 ## Discovery
 
@@ -73,6 +73,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1129"></a>F1129 | 2026-12-26 | The two open lemmas of F1121's weighted norm are proved: the quadratic term, and the cut in harmonics with a Schur test in place of the largest column. The norm costs less than F1121 says: with the center's residual measured in it, the test at D 100 is 0.7 to 1.2 times as hard as in the sum norm, not 4 to 6.5 times. The whole bound at D 100 is still not formed. | proved | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f1128"></a>F1128 | 2026-12-26 | Echo-free solutions, 3 < D < 6: the theorem that infinitely many exist is stated and proved in Lean in one file that needs only Mathlib to be read. It defines the four field equations for a, alpha and phi of (t, r) and what echo-free means; the drifts increase and stay below sqrt(D - 2). That the four equations are Einstein's is checked with sympy, not in Lean. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1127"></a>F1127 | 2026-12-26 | Five of Theorem B(3)'s eleven named hypotheses (H4, H7 to H10) are proved or certified, with an independent review that found no wrong step. The theorem now holds for n >= e^101.2 (was e^102.5), within e^77.3/n of the limit's zero. It still assumes Braaksma's theorem and that Lemma LC(3)'s solution is unique above ln n = 20, which is argued, not certified. | conditional | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f1126"></a>F1126 | 2026-12-26 | New lowest solves of the higher echoing solutions: the third to D 3.01 (period 14.617135), the fifth to D 11 (4.755351), the sixth to D 13 (4.459871), the eighth to D 24 (2.988311) and the ninth to D 24 (3.124787). The fourth at D 8 (5.843296) is preliminary, its last steps are 2e-6. Preliminary RT points take the third on to D 3.0065 (14.501366). | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
