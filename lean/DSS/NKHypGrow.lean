@@ -516,6 +516,88 @@ theorem grow_real (hr : 0 < r) (hσ : 0 ≤ σ) {e e' de y1 k d dE : ℝ} (he : 
   exact grow_bounds hr hσ he hde hb hk1 hω hn hy hee htt hk hfixg hdE (fun C f hf => by
     rw [one_mul]; rw [uW_eq_vW] at hf ⊢; exact bd_Hop hr.le e' hf) hd0 hstep hlim
 
+
+/-- **The multipliers of `B` near a real `ω₀`** (the program's `k = 1/(1 − w₁/w)`, `grow`'s `1/|a + iμω′| ≤ k/|a + iμω|`): for `‖ω′ − ω₀‖ ≤ s|ω₀|`,
+`s < 1`, each coefficient of `B(ω′) g − B(ω₀) g` is at most `1/(1−s) − 1` of the coefficient of `B(ω₀) g`. This is the difference form that
+`grow`'s `G`, `P` and `Z₁` formulas need; the inequality `|m′| ≤ k|m|` alone does not give it. -/
+theorem bop_mult_near {ω₀ : ℝ} (hω₀ : ω₀ ≠ 0) {ω' : ℂ} {s : ℝ} (hs : s < 1) (hω : ‖ω' - (ω₀ : ℂ)‖ ≤ s * |ω₀|) (g : S ρ)
+    (p : Idx) :
+    ‖Alg.coef p (Bop ρ 0 ω' g) - Alg.coef p (Bop ρ 0 (ω₀ : ℂ) g)‖ ≤ (1 / (1 - s) - 1) * ‖Alg.coef p (Bop ρ 0 (ω₀ : ℂ) g)‖ := by
+  obtain ⟨j, μ⟩ := p
+  have hω0 : 0 < |ω₀| := abs_pos.2 hω₀
+  have hs0 : 0 ≤ s := by
+    by_contra h
+    push Not at h
+    nlinarith [norm_nonneg (ω' - (ω₀ : ℂ))]
+  have hre : ω'.re ≠ 0 := by
+    intro h0
+    have h1 : |ω₀| ≤ ‖ω' - (ω₀ : ℂ)‖ := by
+      have := Complex.abs_re_le_norm (ω' - (ω₀ : ℂ))
+      simpa [h0, abs_sub_comm] using this
+    nlinarith
+  have hre0 : (ω₀ : ℂ).re ≠ 0 := by simpa using hω₀
+  rw [coef_Bop ρ 0 ω' hre g j μ, coef_Bop ρ 0 (ω₀ : ℂ) hre0 g j μ, ← sub_mul, norm_mul, norm_mul]
+  rw [← mul_assoc]
+  refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+  have hk0 : 0 ≤ 1 / (1 - s) - 1 := by
+    have : 1 ≤ 1 / (1 - s) := by rw [le_div_iff₀ (by linarith)]; linarith
+    linarith
+  by_cases hμ : μ = 0
+  · subst hμ
+    simp only [Int.cast_zero, mul_zero, zero_mul, add_zero, sub_self, norm_zero]
+    exact mul_nonneg hk0 (norm_nonneg _)
+  have ha : (2 * ((j : ℂ) + 1)) ≠ 0 := by
+    have : (0 : ℝ) < 2 * ((j : ℝ) + 1) := by positivity
+    intro h; have := congrArg Complex.re h; simp at this; linarith
+  have hμr : (μ : ℝ) ≠ 0 := by exact_mod_cast hμ
+  have hx'0 : ‖(2 * ((j : ℂ) + 1) + Complex.I * μ * ω')‖ ≥ |(μ : ℝ)| * ((1 - s) * |ω₀|) := by
+    have h1 := Complex.abs_im_le_norm (2 * ((j : ℂ) + 1) + Complex.I * μ * ω')
+    have h2 : (2 * ((j : ℂ) + 1) + Complex.I * μ * ω').im = μ * ω'.re := by simp
+    rw [h2, abs_mul] at h1
+    have h3 : (1 - s) * |ω₀| ≤ |ω'.re| := by
+      have := Complex.abs_re_le_norm (ω' - (ω₀ : ℂ))
+      have h4 : |ω₀| - |ω'.re| ≤ |(ω' - (ω₀ : ℂ)).re| := by
+        have : (ω' - (ω₀ : ℂ)).re = ω'.re - ω₀ := by simp
+        rw [this]
+        have := abs_sub_abs_le_abs_sub ω₀ ω'.re
+        rw [abs_sub_comm] at this; exact this
+      nlinarith
+    calc |(μ : ℝ)| * ((1 - s) * |ω₀|) ≤ |(μ : ℝ)| * |ω'.re| := mul_le_mul_of_nonneg_left h3 (abs_nonneg _)
+      _ ≤ _ := h1
+  have hpos : 0 < |(μ : ℝ)| * ((1 - s) * |ω₀|) := by
+    have : 0 < 1 - s := by linarith
+    positivity
+  have hx' : (2 * ((j : ℂ) + 1) + Complex.I * μ * ω') ≠ 0 := by
+    intro h; rw [h, norm_zero] at hx'0; linarith
+  have hx : (2 * ((j : ℂ) + 1) + Complex.I * μ * (ω₀ : ℂ)) ≠ 0 := by
+    intro h
+    have := congrArg Complex.im h; simp at this
+    rcases this with h | h
+    · exact hμ h
+    · exact hω₀ h
+  have heq : (2 * ((j : ℂ) + 1)) / (2 * ((j : ℂ) + 1) + Complex.I * μ * ω') - (2 * ((j : ℂ) + 1)) /
+      (2 * ((j : ℂ) + 1) + Complex.I * μ * (ω₀ : ℂ)) =
+      (2 * ((j : ℂ) + 1)) / (2 * ((j : ℂ) + 1) + Complex.I * μ * (ω₀ : ℂ)) *
+        (Complex.I * μ * ((ω₀ : ℂ) - ω') / (2 * ((j : ℂ) + 1) + Complex.I * μ * ω')) := by
+    field_simp; ring
+  have hq : ‖Complex.I * μ * ((ω₀ : ℂ) - ω') / (2 * ((j : ℂ) + 1) + Complex.I * μ * ω')‖ ≤ 1 / (1 - s) - 1 := by
+    rw [norm_div, norm_mul, norm_mul, Complex.norm_I, one_mul, Complex.norm_intCast]
+    have hn : ‖(ω₀ : ℂ) - ω'‖ ≤ s * |ω₀| := by rw [norm_sub_rev]; exact hω
+    rw [div_le_iff₀ (lt_of_lt_of_le hpos hx'0)]
+    have h1s : 0 < 1 - s := by linarith
+    have h1s' : (1 - s) ≠ 0 := h1s.ne'
+    have : 1 / (1 - s) - 1 = s / (1 - s) := by field_simp; ring
+    rw [this]
+    calc (|(μ : ℝ)|) * ‖(ω₀ : ℂ) - ω'‖ ≤ |(μ : ℝ)| * (s * |ω₀|) := mul_le_mul_of_nonneg_left hn (abs_nonneg _)
+      _ = s / (1 - s) * (|(μ : ℝ)| * ((1 - s) * |ω₀|)) := by field_simp
+      _ ≤ _ := mul_le_mul_of_nonneg_left hx'0 (div_nonneg hs0 h1s.le)
+  rw [heq, norm_mul]
+  calc ‖(2 * ((j : ℂ) + 1)) / (2 * ((j : ℂ) + 1) + Complex.I * μ * (ω₀ : ℂ))‖ * ‖Complex.I * μ * ((ω₀ : ℂ) - ω') /
+        (2 * ((j : ℂ) + 1) + Complex.I * μ * ω')‖
+      ≤ ‖(2 * ((j : ℂ) + 1)) / (2 * ((j : ℂ) + 1) + Complex.I * μ * (ω₀ : ℂ))‖ * (1 / (1 - s) - 1) :=
+        mul_le_mul_of_nonneg_left hq (norm_nonneg _)
+    _ = _ := mul_comm _ _
+
 end Step
 
 end DSS.NKHypGrow
