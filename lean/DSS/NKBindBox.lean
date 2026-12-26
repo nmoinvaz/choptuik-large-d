@@ -114,6 +114,8 @@ theorem box_certificate (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ
   have hvr : (1 : ℝ) < n.vr := by exact_mod_cast hn.hvr
   have hc0 : (0 : ℝ) < n.c₀ := by exact_mod_cast hn.hc0
   have hcos := cos_of_check hn.hcos
+  have hcosR := cos_of_check hn.hcosR
+  have hc0R : (0 : ℝ) < n.c₀R := by exact_mod_cast hn.hc0R
   have hrefX : ∀ e ∈ Icc (n.a : ℝ) n.b, ∀ v : EOdd ρ, XPoly n.K' (blockCo n.J n.M) Mat n.a n.b e (reflOdd v) =
       reflOdd (XPoly n.K' (blockCo n.J n.M) Mat n.a n.b e v) := fun e _ v =>
     XPoly_refl (blockCo_refl _ _) (blockCo_odd _ _) hMrefl _ _ e v
@@ -159,7 +161,7 @@ theorem box_certificate (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ
     exact ⟨Y, ω, h1, h13, h4, h10, h14⟩
   have hZn' : ((n.near.m : ℝ) + n.near.τ + n.near.ε) / n.c₀ + n.near.ε + n.near.τ ≤ n.near.Z := by exact_mod_cast hn.hZn
   have hZw' : ((n.omc.m : ℝ) + n.omc.τ + n.omc.ε) / n.c₀ + n.omc.ε + n.omc.τ ≤ n.omc.Z := by exact_mod_cast hn.hZw
-  have hRr' : ((n.resc.m : ℝ) + n.resc.τ + n.resc.ε) / n.c₀ + n.resc.ε + n.resc.τ ≤ n.R := by exact_mod_cast hn.hRr
+  have hRr' : ((n.resc.m : ℝ) + n.resc.τ + n.resc.ε) / n.c₀R + n.resc.ε + n.resc.τ ≤ n.R := by exact_mod_cast hn.hRr
   have hh0 : 0 < n.h := by unfold BoxNumbers.h; linarith
   have hwlow : ∀ x : ℝ, |x| ≤ 1 → ∀ (Y : S ρ) (ω : ℝ), thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ) = (Y, (ω : ℂ)) →
       (n.fld.wlow : ℝ) ≤ |ω| := by
@@ -189,8 +191,8 @@ theorem box_certificate (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ
       (ε₁ := n.eps1) (q := n.fld.qt) (R' := n.R') (ϱ := n.vr) (c := n.c) (h := n.h) hvr hh0 hC hXd hXO (by exact_mod_cast hn.hXO0)
       hnumF1 (XPoly n.K' (blockCo n.J n.M) Mat n.a n.b) (chebPoly n.K cx n.a n.b) (Icc (n.a : ℝ) n.b) hXhX
       (by exact_mod_cast hn.hXA0) hXA (by exact_mod_cast hn.hqt) rfl (by exact_mod_cast hn.hx') hflds
-      (τbar := n.resc.τ) (mbar := n.resc.m) (c₀ := n.c₀) (εb := n.resc.ε) (N := n.N) (d := n.d) (by have := hn.hN2; omega) hn.hN1000
-      hn.hcos.2.1 hn.hd1 (fun x hx => hn.hτr x hx) hnodeR hc0 hcos hn.hεr hs
+      (τbar := n.resc.τ) (mbar := n.resc.m) (c₀ := n.c₀R) (εb := n.resc.ε) (N := n.N) (d := n.dR) (by have := hn.hN2; omega) hn.hN1000
+      hn.hcosR.2.1 hn.hd1R (fun x hx => hn.hτr x hx) hnodeR hc0R hcosR hn.hεr hs
     have hce : n.c + n.h * sOf (n.a : ℝ) n.b e = e := e_of_s hab' e
     rw [hce] at h1
     exact h1.trans hRr'
