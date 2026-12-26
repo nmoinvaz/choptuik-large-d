@@ -1044,7 +1044,7 @@ harmonic, and no Stokes multiplier S_ν appears in it. What stands, by status wo
 | a second solution at D = ∞ (Δ = 1.496022781007737 ± 5.3×10⁻¹⁶) | *certified* by one program only | [A_all_second.md](A_all_second.md) §12, [A_all_second_review.md](A_all_second_review.md) |
 | single D = 300, 1000, 10⁴, 10⁵, same solution as the family | *certified* by two programs, reviewed; the code that closes the review's gaps is not reviewed | [A_finite_D.md](A_finite_D.md), [A_finite_D_review.md](A_finite_D_review.md) |
 | exactly one growing mode at D = ∞ | *certified* (count), reviewed; Theorem M *proved* | [A_all_modes.md](A_all_modes.md), [A_all_modes_review.md](A_all_modes_review.md) |
-| the same count at every D ≥ 2002 | **not closed**: N₁ has a value only as *numerical evidence*, and the box line Re λ = −0.1 was incomplete | [A_all_modes_n1.md](A_all_modes_n1.md), [A_all_modes_box_review.md](A_all_modes_box_review.md) |
+| the same count at every D ≥ 1114 | *certified* (spherical modes), reviewed | [A_all_modes_box.md](A_all_modes_box.md), [A_all_modes_box_review.md](A_all_modes_box_review.md), [A_all_modes_box2_review.md](A_all_modes_box2_review.md) |
 
 What this does for the chain. The link B4 is not used there, and R-conv and R-S are two rules for choosing the zero. At
 fixed M they agree (the *proved*, *conditional* link of Section 4.1's last paragraph). At M = ∞ that link stops, so the

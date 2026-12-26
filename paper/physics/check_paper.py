@@ -199,7 +199,7 @@ ffs, ldi = note("FACTORED_FORM_S.md"), note("LARGE_D_INNER.md"); has("orders at 
 has("rounding in powers of 1 - x^2 (LARGE_D_INNER.md 2 and 4)", "less than $10^2$ at $D=100$, but by more than $10^{14}$ at $D=245$", ok="| affine, amplification of noise on U, V | 7.2e1 | 2.5e4 | 7.2e9 | 8.4e14 |" in ldi and "| 2.3e+01 | 108 |" in ldi and "| 2.9e+15 | 146 |" in ldi)
 has("start of the second solution", "$D=1291$", ok="was started at D 1291" in note("ECHO_LADDER.md"))
 # numbers that are taken from the cited papers or define a range
-FREE = ["$\\Delta=3.445452402(3)$", "$\\gamma\\simeq0.374$", "$3.02\\le D\\le14$", "$3.05\\le D\\le5.5$", "$\\Dinf\\approx1.6439$", "up to $D=200$", "(D-3)^{0.15}$", "$0.15$ as a lower", "$D=3.05$", "$D\\ge200$", "$D\\ge2002$", "32 are enough at $D=70$", "192 to 256 points", "at $D=100$"]
+FREE = ["$\\Delta=3.445452402(3)$", "$\\gamma\\simeq0.374$", "$3.02\\le D\\le14$", "$3.05\\le D\\le5.5$", "$\\Dinf\\approx1.6439$", "up to $D=200$", "(D-3)^{0.15}$", "$0.15$ as a lower", "$D=3.05$", "$D\\ge200$", "$D\\ge1114$", "32 are enough at $D=70$", "192 to 256 points", "at $D=100$"]
 for t in FREE: left = left.replace(t, " @ ")
 rest = [x for x in re.findall(r"(?<![\w.])\d[\d.]*\d", re.sub(r"\\(cite|ref|eqref|label|includegraphics)(\[[^\]]*\])?\{[^}]*\}", " ", left)) if len(re.sub(r"\D", "", x)) >= 3]
 say(not rest, f"no uncovered number of three or more digits: {rest}")

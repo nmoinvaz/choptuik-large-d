@@ -2,19 +2,24 @@
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
 
-**For every real D ≥ 2002, and at D = ∞, the solution has exactly one growing physical mode** (*certified*, spherical
-perturbations): three modes have Re λ > −0.1, of which λ = 0 and λ = 1 are the shifts of the scale and of the time. The
-third is real and larger than 1.5. Both lines are complete: Re λ = −0.1 by 43 pieces (largest column 0.9661) and
-Re λ = 1.5 by 17 pieces (0.7552), in `solver/inner_conv/data/mode_box_left.csv` and `mode_box_right.csv`.
+**For every real D ≥ 10018/9 = 1113.11…, and at D = ∞, the solution has exactly one growing physical mode**
+(*certified*, spherical perturbations): three modes have Re λ > −0.1, of which λ = 0 and λ = 1 are the shifts of the
+scale and of the time. The third is real and larger than 1.5. Both lines are complete on two boxes, in
+`solver/inner_conv/data/`:
+
+| D | Re λ = −0.1: pieces, largest column | Re λ = 1.5 | tables |
+|---|---|---|---|
+| 2002 to ∞ | 43, 0.9661 | 17, 0.7552 | `mode_box_left.csv`, `mode_box_right.csv` |
+| 10018/9 to 2002 (section 6) | 53, 0.9657 | 17, 0.9491 | `mode_box2_left.csv`, `mode_box2_right.csv` |
 
 A mode counts here if its series at the center has a radius above e m². Modes that are only C^k from the center to a
 little past the cone, k ≥ 1004 at D = 2002, are covered on one hypothesis, (HF) of
 [A_all_modes_smooth.md](A_all_modes_smooth.md) (*conditional*).
 
-**Reviewed once** ([A_all_modes_box_review.md](A_all_modes_box_review.md), sections 1 to 4 and `mode_box.py`): no fault
-found in the argument, the operator, the fields' error terms or the bounds that changes a count. The pieces of the line
-Re λ = −0.1 above Im λ = 3.215 were made after that review, by the same program, and pass the review's own checks
-(section 5).
+**Reviewed once**, the first box in [A_all_modes_box_review.md](A_all_modes_box_review.md) (sections 1 to 4 and
+`mode_box.py`), the second in [A_all_modes_box2_review.md](A_all_modes_box2_review.md): no fault found in the argument,
+the operator, the fields' error terms or the bounds that changes a count. The pieces of the line Re λ = −0.1 above Im λ
+= 3.215 were made after that review, by the same program, and pass the review's own checks (section 5).
 
 [A_all_modes.md](A_all_modes.md) counts the growing modes at D = ∞. [A_all.md](A_all.md) section 7 has the solution for
 every real D in a box. This note joins the two: if no mode crosses a line Re λ = a for any D of a box that starts at
@@ -167,3 +172,30 @@ norm of the inverse within 0.23% at 12 points of the new pieces (`norms --J=30`)
         --fields2=F2.npz --poly2=P2 --cert2=J2                                     # exit 0; --mutate=drop, far: exit 1
 
 Records, logs and centers: raw folder I361-modebox-mm5 (R1 `first/b1_m01.jsonl`, R2 to R4 `second/b1_m01_top*.jsonl`).
+
+## 6. The second box: D from 10018/9 to 2002
+
+**For 1/2000 ≤ e ≤ 9/10000 the counts are again 3 and 1** (*certified*, spherical perturbations). At e = 1/2000 they are
+those of the first box. Lemma 1 holds on any interval of e on which K is continuous, so the counts hold on the whole box
+once two things are shown.
+
+1. *The solution at e = 1/2000 is the first box's.* `nk_box_join.py` on the two centers: they are 1.49×10⁻¹⁷ apart in
+   the norm of the certificates, whose radii are 6.14×10⁻¹³ and 1.31×10⁻¹⁴, so one ball lies in the other
+   (`data/mode_box_joins.csv`).
+2. *No mode crosses a line.* The lines Re λ = −0.1 and 1.5 are covered by 53 and 17 pieces, each for every e of the box.
+
+The center is that of the second certificate of [1/2000, 13/10000] (radius 1.31×10⁻¹⁴, `join41.log`), written for the
+smaller box. The two polynomials differ by 1.7×10⁻³² (`mode_box2_check.py poly`). The fields are made with the radius
+2×10⁻¹⁴, which covers both.
+
+*The program.* The records are from `mode_box.py` with sha256 c69e7c2db6dc. It sums the series of the tails until its
+rest is below 10⁻¹⁶, where five terms were summed before: on this box ‖X′A‖ reaches 3.0×10⁷ and five terms are not
+enough. The file in main differs from it in one summand, 10⁻¹⁵ added to a factor of the fields' errors. The run's factor
+is a bound without it (review, section 1), and with it a column grows by at most 4.1×10⁻⁴.
+
+    python3 mode_path.py F2A.npz a_m01_*.jsonl --re=-0.1       # exit 0; --mutate=drop, short: exit 1
+    python3 mode_path.py F2A.npz a_p15.jsonl --re=1.5          # exit 0; --mutate=drop, short: exit 1
+    python3 nk_box_join.py data/nk_box1.json BOX1_poly.json BOX2P.json BOX2P_poly.json    # exit 0; --mutate=shift: exit 1
+
+BOX2P.json is the record of `join41.log` as a file: its box, rho and radius. Records and centers: raw folder
+I361-modebox2a-mm5.

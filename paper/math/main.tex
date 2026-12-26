@@ -42,7 +42,7 @@ At the threshold of black-hole formation a collapsing massless scalar field appr
 ever smaller scales, by a factor $e^{-\Delta}$ each time. We prove, with computer assistance, that such an echoing
 solution exists in every dimension $D\ge\Dlow$. Its period is enclosed at every $D$, for example
 $\Delta(1000)=1.65424085414589\pm5.2\times10^{-14}$. The solutions form one continuous branch that ends, at $D=\infty$,
-at a solution with period $\Dinf=1.643893745125357514\pm8.7\times10^{-19}$. For $D\ge2002$ the solution has, besides
+at a solution with period $\Dinf=1.643893745125357514\pm8.7\times10^{-19}$. For $D\ge1114$ the solution has, besides
 the shift of time, exactly one growing spherical mode that is analytic up to and across the past light cone. Its rate
 tends to $2$, so the critical exponent, the inverse of this rate, tends to $1/2$. A second echoing solution exists at
 $D=\infty$, with period $1.496022781007737\pm5.3\times10^{-16}$, and it continues to all sufficiently large $D$. No
@@ -243,7 +243,7 @@ identified.
 
 \begin{theorem}[certified]
 \label{th:modes}
-For every real $D\ge2002$ and for $D=\infty$ the solution of Theorem~\ref{th:branch} has exactly three modes with
+For every real $D\ge1114$ and for $D=\infty$ the solution of Theorem~\ref{th:branch} has exactly three modes with
 $\operatorname{Re}\lambda>-0.1$, counted with multiplicity:
 \begin{enumerate}
 \item $\lambda=0$, $h=\dth Y$, from rescaling $t$ and $r$;
@@ -382,7 +382,7 @@ $e\norm c^2/\rho<1$, about $n>60$.
 
 \emph{The modes.} A mode is a point where $1-K(\lambda)$ is not invertible, $K$ being the linearized fixed-point map. The
 number of such points in a rectangle is a winding number of a determinant. Three are known at $D=\infty$. The computation
-shows that the number is three. For $D\ge2002$ it is enough to check that no mode crosses the lines
+shows that the number is three. For $D\ge1114$ it is enough to check that no mode crosses the lines
 $\operatorname{Re}\lambda=-0.1$ and $1.5$.
 
 \emph{Earlier uses.} The contraction with an approximate inverse goes back to Lanford's proof of the Feigenbaum
@@ -397,7 +397,7 @@ The theorems leave the following open.
 \begin{itemize}
 \item For $3<D<\Dlow$ there is a proof only at $D=4$~\cite{ReitererTrubowitz2019} and, by one program, at $D=175$ and
 at $150$. The computed solution continues there without a gap~\cite{companion}.
-\item The mode count has no certificate for $D<2002$. It covers every spherical mode whose power series at the center
+\item The mode count has no certificate for $D<1114$. It covers every spherical mode whose power series at the center
 reaches past the light cone, and at $D=\infty$ every one that is analytic at the center. Modes that are smooth but not
 analytic, and non-spherical modes, are not covered.
 \item The solution is constructed up to $r=|t|\sqrt{n\rho}$. We do not prove what happens beyond, so we do not claim that
@@ -684,13 +684,14 @@ by 42 pieces, with a bound for the whole piece in each. The largest column norm 
 $3.000000$ with an error bound of $2.3\times10^{-3}$, so it is $3$. The three known modes are therefore simple and there
 are no others.
 
-\emph{Every $D\ge2002$.} The solution is continuous in $e$ on $[0,1/2000]$, and so is $K(\lambda)$ in norm, for
+\emph{Every $D\ge1114$.} The solution is continuous in $e$ on $[0,9/10^4]$, and so is $K(\lambda)$ in norm, for
 the same reason as $F$ in Appendix~\ref{app:boxes}. The set of
 modes is periodic with period $2i\omega(e)$, so in the coordinate $\operatorname{Im}\lambda/\omega(e)$ the strip has only
 two edges, $\operatorname{Re}\lambda=-0.1$ and a large value where $\norm{K(\lambda)}<1$. The number of modes can change
 with $e$ only if one crosses the line $-0.1$. The computation shows that none does: 43 pieces cover the line for all $e$
-in the range at once, with column norms at most $0.9661$. So the number is $3$. In the same way 17 pieces, with norms at
-most $0.7552$, show that none crosses $\operatorname{Re}\lambda=1.5$. One mode $\lambda(e)$ lies to the right of it at $e=0$, so
+in $[0,1/2000]$ at once, and 53 for all $e$ in $[1/2000,9/10^4]$, with column norms at most $0.9661$. So the number is
+$3$. In the same way 17 pieces in each of the two ranges, with norms at most $0.9491$, show that none crosses
+$\operatorname{Re}\lambda=1.5$. One mode $\lambda(e)$ lies to the right of it at $e=0$, so
 one does at every $e$. It is simple, so it moves continuously with $e$. Its mirror image is itself modulo $2i\omega$, so it
 lies on $\operatorname{Im}\lambda=0$ or on $\operatorname{Im}\lambda=\omega$. These two lines stay a distance $\omega$ apart,
 and $\lambda(0)=2$. So $\lambda(e)$ is real for every $e$. Rouch\'e's theorem in the same operator form gives

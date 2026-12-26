@@ -6,7 +6,7 @@ may differ in fields, J, M and all other settings, if they are about the same e 
 distance over the box plus the smaller radius below the larger radius, so that one certified ball lies in the other (mode_box_review.py cover --poly2).
 
     mode_path.py FIELDS.npz RECORDS.jsonl [RECORDS.jsonl ...] --re=-0.1     exit 0 if the discs cover 0 <= Im lam <= w(e) for every e of the box
-    --csv=FILE       one row per piece; data/mode_box_left.csv (--re=-0.1) and data/mode_box_right.csv (--re=1.5) are made from the records of raw I361-modebox-mm5
+    --csv=FILE       one row per piece; data/mode_box_left.csv (--re=-0.1) and data/mode_box_right.csv (--re=1.5) are made from the records of raw I361-modebox-mm5, data/mode_box2_left.csv and data/mode_box2_right.csv from raw I361-modebox2a-mm5
     --mutate=drop (without the pieces over the line's middle), --mutate=short (the widest disc taken half as large): both must exit 1"""
 import csv
 import json

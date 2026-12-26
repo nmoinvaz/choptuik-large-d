@@ -27,11 +27,11 @@ It reads the centers' polynomials (nk_box.py's poly.json, Chebyshev series in e)
         the field file's e, w and Y at its Ny nodes of y against A.json's polynomials at the same e (t = y exactly): the field file was made from this center. The Y of the field file is
         a float64 interpolation from K_f states, so the difference is its dropped orders and rounding, not zero. Exit 0 if every node is below --tol in sum |Y| + |w|.
 
-    python3 mode_box2_check.py tails FIELDS.npz RECORDS.jsonl ... --terms=run|main
+    python3 mode_box2_check.py tails FIELDS.npz RECORDS.jsonl ... --terms=run|5
         mode_box.py's `tails` sums the Neumann series of the E equation to n terms and bounds the rest by d0 back q^(n+1), added to every tail T(k). The paths into the block weigh the
         tails by chi, whose differences sum to XA (the largest column of X'A), so a tail larger by delta moves a column by XA delta. For each piece (sg = Re l - r; q, d0, back from the
         field file's norms, formed here) this prints the largest XA delta, delta = d0 back (q^6 - q^(n+1)), n the first n >= 5 with q^(n+1) < 1e-16 (the run's code), and tells if the
-        largest column plus XA delta stays below 1. --terms=run: the run's code (delta 0). --terms=main: n = 5. An estimate of main's columns from the stored XA, not a rerun.
+        largest column plus XA delta stays below 1. --terms=run: the run's code (delta 0). --terms=5: five terms, as before this box. An estimate from the stored XA, not a rerun.
 
 --mutate=shift (poly: the variable t of A moved by 1e-9; omega: w of P moved by 1e-8; fields: y moved by 1e-3), drop (the last Chebyshev order of A left out), bigr (rfields below rcert + the difference), box (review: the first box's map), low (kbound: 0.99 for 1.01), w (kbound: w0 = 5.0): each must exit 1.
 """
@@ -162,7 +162,7 @@ def cmd_tails(a):
     n = {k: float(sum(np.abs(c).sum() for c in np.tensordot(C, o[k], 1))) * (1 + 1e-9) for k in ("c", "W", "G", "Y1", "Z1", "R1")}; recs = [json.loads(v) for f in a[1:] for v in open(f)]; out = []
     for v in recs:
         sg = v["l"][0] - v["r"]; beta = max(1.0, 2 / (2 + sg)); q = beta * n["Z1"] * n["W"] / 2 + n["R1"]; d0 = (n["Y1"] + beta * n["Z1"] * n["c"] / rho) / (1 - q); back = (beta * n["c"] * n["W"] + rho * n["G"]) / 2
-        run = next(m for m in range(5, 60) if q ** (m + 1) < 1e-16); delta = d0 * back * (q ** 6 - q ** (run + 1)) if kw.get("terms", "run") == "main" else 0.0
+        run = next(m for m in range(5, 60) if q ** (m + 1) < 1e-16); delta = d0 * back * (q ** 6 - q ** (run + 1)) if kw.get("terms", "run") == "5" else 0.0
         out.append((max(v["near"], v["high"], v["wide"]), v["XA"] * delta, v["XA"], delta, run, q, v["l"][1]))
     top = max(out, key=lambda t: t[0] + t[1])
     print(f"{len(recs)} pieces, --terms={kw.get('terms', 'run')}: n of the run {sorted({t[4] for t in out})}, q up to {max(t[5] for t in out):.4f}; largest XA {max(t[2] for t in out):.3e}, largest delta {max(t[3] for t in out):.2e}, largest XA delta {max(t[1] for t in out):.3e}")

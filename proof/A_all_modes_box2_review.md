@@ -1,4 +1,4 @@
-# Review of the second box of A_all_modes_box: the lines for every real D from 1113.11 to 2002 (#361, P13)
+# Review of the second box of A_all_modes_box: the lines for D from 10018/9 to 2002 (#361, P13)
 
 Reviewed: the records of raw folder I361-modebox2a-mm5 (`lines/`, `center/`), `mode_box.py` as run (sha256
 c69e7c2db6dc), `sub_box.py`, and [A_all_modes_box.md](A_all_modes_box.md) Lemma 1 with [A_all.md](A_all.md) section 7.
@@ -24,6 +24,14 @@ With 1 to 3 closed the claim is *certified* for spherical perturbations (odd har
 `run`, `sides`) with `mode_path.py`; python-flint 0.9.0 and FLINT 3.6.0 for the balls; float64 only where the program
 bounds its rounding. Named results: Gohberg and Sigal for Lemma 1, Theorem M, the D = ∞ count of A_all_modes.md.
 
+**All three are closed since** (not by the reviewer):
+
+1. The note states D ≥ 10018/9, the papers D ≥ 1114.
+2. The run's `tails` is in main. The commit before the last one of `mode_box.py` is the run's file, c69e7c2db6dc, and
+   the last one only puts the summand 10⁻¹⁵ back, as section 1 advises.
+3. `nk_box_join.py` on the first box's `poly.json` and this box's center: 1.49×10⁻¹⁷ apart, exit 0, and with
+   `--mutate=shift` exit 1 (`data/mode_box_joins.csv`).
+
 ## What I reran
 
 Exit codes are the programs'. P is the box's polynomials written for [1/2000, 9/10000]; F is `f2a.npz`.
@@ -44,7 +52,7 @@ Exit codes are the programs'. P is the box's polynomials written for [1/2000, 9/
 | `omega`; with `--mutate=shift` | 0; 1 | 2.9e-18 at 1/2000, 7.6e-18 over the box |
 | `fields`; with `--mutate=shift` | 0; 1 | 2.2e-14 at 12 nodes; 2.4e-5 |
 | `kbound`; with `--mutate=low`, `w` | 0; 1 1 | section 1 |
-| `tails --terms=run`; with `--terms=main` | 0; 1 | largest column 0.9657; 2.06 |
+| `tails --terms=run`; with `--terms=5` | 0; 1 | largest column 0.9657; 2.06 |
 
 ## 1. The two differences of `mode_box.py`
 

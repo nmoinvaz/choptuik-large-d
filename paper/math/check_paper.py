@@ -97,7 +97,8 @@ has(f"cone: c <= {m}, e c^2 <= {em}, |Y01| >= {y}", "x_h\\le1.5376", "m\\le1.537
 mc = [r for r in rows(DATA / "mode_cert.csv") if re.fullmatch(r"right|top\d|left\d", r["contour"])]; big = lambda v: max(float(r[k]) for r in v for k in ("near", "high", "wide"))
 L, R = rows(DATA / "mode_box_left.csv"), rows(DATA / "mode_box_right.csv"); ph = sum(float(r["phase_over_pi"]) for r in mc); er = sum(float(r["error_over_pi"]) for r in mc); er += 1 if mut == "modes" else 0
 has(f"count at infinity: {len(mc)} pieces, {big(mc)}, winding {ph:.6f} +- {er:.1e}", "42 pieces", "norm is $0.8615$", "$3.000000$ with an error bound of $2.3\\times10^{-3}$", ok=len(mc) == 42 and big(mc) <= 0.8615 and abs(ph - 3) < 5e-7 and er <= 2.35e-3)
-has(f"lines: {len(L)} pieces {big(L)}, {len(R)} pieces {big(R)}", "43 pieces", "at most $0.9661$", "17 pieces", "most $0.7552$", ok=len(L) == 43 and len(R) == 17 and big(L) <= 0.9661 and big(R) <= 0.7552)
+L2, R2 = rows(DATA / "mode_box2_left.csv"), rows(DATA / "mode_box2_right.csv"); worst = [max(big(L), big(L2)), max(big(R), big(R2))]
+has(f"lines: {[len(v) for v in (L, L2, R, R2)]} pieces, {worst}", "43 pieces", "and 53 for all $e$ in $[1/2000,9/10^4]$", "at most $0.9661$", "17 pieces in each of the two ranges", "at most $0.9491$", ok=[len(v) for v in (L, L2, R, R2)] == [43, 53, 17, 17] and worst[0] <= 0.9661 and worst[1] <= 0.9491 and 2 + Fr(10000, 9) < 1114)
 # the harmonics
 cut = {int(r["M"]): r for r in rows(DATA / "trunc_cut.csv") if r["closes"] == "True"}; sec = {int(r["M"]): r for r in rows(DATA / "nk_cut_second.csv")}
 for M in range(1, 16, 2):
@@ -114,7 +115,7 @@ has("second programs", "\\pm8.93\\times10^{-15}", "\\pm4.7\\times10^{-20}", ok="
 b2 = rows(DATA / "nk_box_second.csv"); has("second program to D 240.1", "$240.1$", "$D\\ge240.1$", ok=max(Fr(r["e_hi"]) for r in b2) == Fr(21, 5000))
 has("single certificates below 200", "$D=175$ and at $150$", ok=all(t in a for t in ("| 175 | 76, 31", "| 150 | 84, 31")))
 has("Ecker et al.: the fit, D up to 200 (notes/REF_CHECK.md)", "$\\Delta\\approx1.6439+10.37/D$", ok="Δ ≈ 1.6439 + 10.37/D − O(1/D²)" in (ROOT / "notes/REF_CHECK.md").read_text(encoding="utf-8"))
-FREE = {"200": "the range of the theorem", "2002": "the range of the mode count", "2000": "1/2000 = 1/(2002 - 2)", "198": "1/198 = 1/(200 - 2)"}
+FREE = {"200": "the range of the theorem", "1114": "the range of the mode count, 2 + 10000/9 = 1113.1 rounded up", "2000": "1/2000 = 1/(2002 - 2)", "198": "1/198 = 1/(200 - 2)"}
 rest = [x for x in re.findall(r"(?<![\w.{])\d[\d.]*\d|\d", re.sub(r"\\(label|ref|eqref|cite|file)(\[[^]]*\])?\{[^}]*\}", " ", left)) if len(x.replace(".", "").lstrip("0")) >= 3 and x not in FREE]
 say(not rest, f"numbers of three or more digits without a check: {rest}")
 print("PASS" if not bad else "FAIL"); sys.exit(bad > 0)
