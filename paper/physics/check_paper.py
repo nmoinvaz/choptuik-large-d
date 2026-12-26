@@ -171,7 +171,7 @@ def stands(s):
 off = [s for s in law if not stands(s)]; has(f"limits of {len(law)} solutions stand in Table II, misses {off}", "All \\Nsol{} are solved at $D=\\infty$", "change each period by less than one unit in the last printed digit", ok=not off and list(tab) == list(law) == [str(k) for k in range(1, 12)] and VAL["Nsol"] == "eleven" and VAL["Ninf"] == "ten")
 again = {r["solution"]: D(r["Delta"]) for r in rows("solver/newmath/paper_review_phys_limits.csv")}         # the last row of a solution is its finest run
 if mut == "again": again["8"] += D("2e-6")
-differ = [s for s, v in again.items() if (q := D(tab[s][0].strip("$"))) != v.quantize(D(1).scaleb(q.as_tuple().exponent))]; has(f"the second program's limits of solutions {', '.join(again)}: printed digits differ at {differ}", "A second program solved solutions 1 to 10 again and agrees in every printed digit", ok=not differ and list(again) == [str(k) for k in range(1, 11)])
+differ = [s for s, v in again.items() if (q := D(tab[s][0].strip("$"))) != v.quantize(D(1).scaleb(q.as_tuple().exponent))]; has(f"the second program's limits of solutions {', '.join(again)}: printed digits differ at {differ}", "A second program solved solutions 1 to 11 again and agrees in every printed digit", ok=not differ and list(again) == [str(k) for k in range(1, 12)])
 cls = {s: "solved" if any(t[2]["grade"] == "solved" for t in fin[s]) else "preliminary" if fin[s] else "none" for s in tab}
 if mut == "finite": cls["10"] = "none"
 has(f"at finite D: {cls}", "We followed solutions \\firmsols{} to finite $D$", ok=[cls[str(k)] for k in range(2, 12)] == ["solved"] * 10 and (VAL["Nfirm"], VAL["firmsols"]) == ("ten", "2 to 11") and all((tab[s][1] == tab[s][2] == "--") == (cls[s] == "none") for s in tab))

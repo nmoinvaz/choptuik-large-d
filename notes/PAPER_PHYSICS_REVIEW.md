@@ -342,14 +342,14 @@ was run. Nothing is wrong there.
 
 ## The limits, solved again
 
-Solutions 1 to 10 at D = infinity, and the growing modes of 1 to 5, were solved again with my own programs. The tables,
+Solutions 1 to 11 at D = infinity, and the growing modes of 1 to 5, were solved again with my own programs. The tables,
 the commands and what the two sets of programs share are in `notes/SECOND_PROGRAM.md`. Every period agrees with Table II
 in all its printed digits, and the growing modes number 2n - 1.
 
 The sentence for Sec. II D, in place of "The others are numerical evidence, by one program: ...":
 
 > The others are numerical evidence. More harmonics, higher powers and another scale of the variable change each period
-> by less than one unit in the last printed digit. A second program solved solutions 1 to 10 again and agrees in every
+> by less than one unit in the last printed digit. A second program solved solutions 1 to 11 again and agrees in every
 > printed digit; it shares with the first the equations, the rounded start values of $A$ and $\omega$ and the rule for
 > the number of powers, but no code.
 
@@ -365,7 +365,7 @@ Its numbers are in `solver/newmath/paper_review_phys_limits.csv`.
 | 10.375286/n | my own derivative at D = infinity, 10.37529; the differences at D = 1e4 and 1e5 | right |
 | periods at D = 1000, 400, 200 | my own solver, 10 digits | right |
 | Eq. (2) and gamma in Table I | 1/gamma at D = 1000 and 1e4 less two terms, times n^3: 517.8 and 525.0, against the fit's third term 525.8 | right |
-| periods of solutions 1 to 10 at D = infinity | my own solver, `notes/SECOND_PROGRAM.md` | right in every printed digit |
+| periods of solutions 1 to 11 at D = infinity | my own solver, `notes/SECOND_PROGRAM.md` | right in every printed digit |
 | modes of solutions 1, 2, 3 at D = infinity | my own winding numbers and eigenvalues (`paper_review_phys_modes.py`), the same note | 1, 3 and 5, right; also 7 for solution 4 and 9 for solution 5, which the paper does not count |
 | Table II, the crossing, the peak, the minimum, 22%, 31, 5.2, 4.0 and 1.4 digits, 2^97 | recomputed from `solutions_all_D.csv` | right |
 | Appendix B | both formulas from the printed constants: 3.7e-6 and 2.8e-7 for Delta, 2.6e-7 for gamma | right |

@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """The two tables of notes/SECOND_PROGRAM.md, from the CSVs of the second program and of the repository's programs.
 
-  python3 second_program_tables.py [--data=DIR] [--mutate=limit|mode]
+  python3 second_program_tables.py [--data=DIR] [--mutate=limit|mode|order]
 DIR holds the repository's ladder_law_solutions.csv and modes_by_solution.csv (default ../inner_conv/data; a solution that the second lacks gets a dash).
 A limit passes if the difference is at most the sum of both programs' last changes in M and J, and one unit in the
 last stored digit of the repository's. A mode passes if the difference is at most the largest
-miss of the exact values 0, 1 and 2 in the second program's run. Exit 1 if one does not, or if a count is not 2 n - 1.
-Controls, exit 1: limit (one period moved by 1e-6), mode (one rate moved by 1e-3)."""
+miss of the exact values 0, 1 and 2 in the second program's run. Exit 1 if one does not, if a count is not 2 n - 1,
+or if the last row of a solution is not its finest run (most harmonics, then most powers).
+Controls, exit 1: limit (one period moved by 1e-6), mode (one rate moved by 1e-3), order (a coarse run comes last)."""
 import csv
 import os
 import sys
@@ -18,7 +19,9 @@ for v in read(os.path.join(HERE, "paper_review_phys_limits.csv")): mine.setdefau
 theirs = {int(v["solution"]): v for v in read(os.path.join(DATA, "ladder_law_solutions.csv"))}
 print("| n | period, second program | M | J | a | last change in M | in J | decimals that stand | repository's period | M | J | a | difference | A moved by | omega moved by |\n|" + "---|" * 15)
 for n, rows in sorted(mine.items()):
+    if mut == "order" and n == 8: rows = rows + rows[:1]
     dM = dJ = None; L = rows[-1]; R = theirs[n]
+    if (int(L["M"]), int(L["J"])) != max((int(v["M"]), int(v["J"])) for v in rows): bad += 1; print(f"FAIL: the last run of solution {n} is not its finest")
     for p, q in zip(rows, rows[1:]):
         d = max(abs(Decimal(q["Delta"]) - Decimal(p["Delta"])), Decimal("1e-35"))      # 35 decimals are stored
         if p["M"] != q["M"]: dM = d

@@ -1,13 +1,13 @@
 # The limits and the growing modes at D = infinity, by a second program
 
-At D = infinity the repository has 56 solutions that repeat with a period: 1 to 50 and every fifth from 55 to 80
-(`solver/inner_conv/data/ladder_law_solutions.csv`, `notes/LADDER_LAW.md`). This note solves solutions 1 to 10 again and
+At D = infinity the repository has 60 solutions that repeat with a period: 1 to 50 and every fifth from 55 to 100
+(`solver/inner_conv/data/ladder_law_solutions.csv`, `notes/LADDER_LAW.md`). This note solves solutions 1 to 11 again and
 counts the growing modes of 1 to 5 again, with programs written for the review of the physics paper. They share no code
 with the repository's solvers, and they read none of its stored fields.
 
-**Result.** All ten periods agree with the repository's within the last changes of the two programs. The growing modes
-number 1, 3, 5, 7 and 9 for solutions 1 to 5, which is 2n - 1. The winding number and the
-eigenvalues give the same count each time.
+**Result.** All eleven periods agree with the repository's within the last changes of the two programs. The growing
+modes number 1, 3, 5, 7 and 9 for solutions 1 to 5, which is 2n - 1. The winding number and the eigenvalues give the
+same count each time.
 
 Status: numerical evidence. The changes and misses below are estimates of the error, not bounds.
 
@@ -16,10 +16,11 @@ Status: numerical evidence. The changes and misses below are estimates of the er
 Shared:
 
 - the equations at D = infinity;
-- the start numbers: A (the size of the first harmonic of Y at the center) and omega, rounded from the repository's rows
-  to four digits after the point (omega of 8 to 10 to five, omega of 1 is not rounded). The last columns of the first
-  table say how far each moved;
-- the scale of the variable u, which is 0.75 times the repository's column a for 1 to 7 and 0.61 times for 8 to 10;
+- the start numbers, rounded from the repository's rows: A (the size of the first harmonic of Y at the center) to four
+  decimals, and omega over the omega of solution 1 to four decimals (five for 8 to 11). The omega of solution 1 is not
+  rounded. So each solve is a second method, not a second search. The last columns of the first table say how far A and
+  omega moved from there;
+- the scale of the variable u, which is 0.75 times the repository's column a for 1 to 7 and 0.61 times for 8 to 11;
 - its rule for the least number of powers. My two sizes in J test that rule;
 - the idea to solve first with A and omega held and one equation left open.
 
@@ -42,6 +43,7 @@ M is the number of the highest harmonic and J the number of powers. "a" is the s
 | 8 | 1.07571926 | 41 | 173 | 0.012525 | 1.9e-08 | 1.1e-24 | 7 | 1.07571926 | 41 | 90 | 0.02053 | -2.6e-11 | +6.3e-04 | -2.3e-04 |
 | 9 | 1.03742450 | 41 | 173 | 0.0114 | 3.6e-08 | 4.5e-13 | 7 | 1.03742450 | 41 | 97 | 0.01866 | +3.4e-11 | +1.0e-05 | +4.6e-06 |
 | 10 | 1.0033578 | 41 | 192 | 0.010425 | 2.6e-07 | 4.5e-17 | 6 | 1.0033578 | 41 | 104 | 0.01710 | +6.1e-10 | -5.0e-05 | +8.8e-06 |
+| 11 | 0.9727669 | 41 | 192 | 0.0096 | 6.4e-08 | 9.9e-10 | 6 | 0.9727669 | 41 | 110 | 0.01580 | +1.9e-09 | +4.6e-05 | -1.8e-05 |
 
 - **Solutions 4 and 5** differ from the repository's rows by 3.2e-15 and 5.6e-15. Those are the changes that the
   repository's own table gives for 30 more powers, so its rows are short of powers there, not wrong.
@@ -55,11 +57,14 @@ M is the number of the highest harmonic and J the number of powers. "a" is the s
   which is 3e-4 from the repository's 1.00336 (A still moved by 1e-5 when I stopped that run). The open equation then
   has almost no hold on A and omega: at the start values it is 1.3e-16 at J = 162 and 5e-3 at J = 192. So a period
   counts here only if two values of J give it.
-- **Solution 11 is not closed.** Its powers fall too slowly for the sizes reached so far. The walk from solution 10
-  ended on a field that is not near a solution, so the start is the parabola in n through this program's own fields of
-  8, 9 and 10 (`--trend=160`). With 33 harmonics A and omega then go to the period 0.97251 at J = 172, which is 2.6e-4
-  below the repository's 0.97277, and at J = 182 to 0.97276, still moving when this was written. These are too few
-  powers, as at J = 162 for solution 10.
+- **Solution 11** needs the most powers. The walk from solution 10 ended on a field that is not near a solution, so the
+  start is the parabola in n through this program's own fields of 8, 9 and 10 (`--trend=160`), at the rounded A and
+  omega. With 33 harmonics, 182 powers close on 0.9727623, which is 4.6e-6 from the repository's period: too few powers,
+  as at J = 162 for solution 10. With 192 powers the period is 0.972767009554 and with 202 it is 0.972767010549. These
+  two are 9.9e-10 apart, and they close the solution.
+- **The harmonics explain the rest for solution 11.** With 33 harmonics its period is 6.6e-8 above the repository's,
+  which has 41. With 41 harmonics here (192 powers) it is 0.972766946453, and 1.9e-9 above. The repository's own table
+  gives 3.1e-9 for more powers.
 
 ## The growing modes
 
@@ -113,6 +118,7 @@ python3 paper_review_phys_limits.py --to=7 --matrix=49 --runs=10:33,10:41,22:41,
 python3 paper_review_phys_limits.py --from=8 --to=8 --matrix=41 --runs=10:33,10:41,22:41 --save=DIR --csv=limits_8.csv
 python3 paper_review_phys_limits.py --from=9 --to=9 --close --move=1e-13 --matrix=41 --runs=0:33,0:41,12:41 --save=DIR --csv=limits_9.csv
 python3 paper_review_phys_limits.py --from=10 --to=10 --close --extra=40 --move=1e-13 --matrix=41 --runs=10:33,20:33,0:41,10:41,20:41 --save=DIR --csv=limits_10.csv
+python3 paper_review_phys_limits.py --from=11 --to=11 --trend=160 --exact --close --tries=40 --path=150:33,172:33,182:33 --move=1e-13 --matrix=41 --runs=10:33,20:33,10:41,20:41 --save=DIR --csv=limits_11.csv
 python3 paper_review_phys_modes.py DIR --sol=1 --J=55 --M=15
 python3 paper_review_phys_modes.py DIR --sol=2 --J=60 --M=15
 python3 paper_review_phys_modes.py DIR --sol=3 --J=75 --M=17
@@ -125,12 +131,21 @@ python3 second_program_tables.py
 The last command prints the two tables from `paper_review_phys_limits.csv` and `paper_review_phys_modes.csv` and exits 1
 if a difference is larger than the errors allow.
 
-Controls, which must exit 1: `--to=2 --mutate=second` and `--to=2 --mutate=start --most=40` of the first program;
-`--mutate=half`, `step` and `quarter` of the second, and `--planted --mutate=oldrule`; `--mutate=limit` and `mode` of
-the tables.
+Controls, which must exit 1: `--to=2 --mutate=second` and `--to=2 --mutate=start --most=40` of the first program, and
+its `nofloor` (below); `--mutate=half`, `step` and `quarter` of the second, and `--planted --mutate=oldrule`;
+`--mutate=limit`, `mode` and `order` of the tables.
+
+A held solve has to end below 1e-34 or at the floor of its steps. One that uses up its 60 steps fails. The control of
+this rule needs a stored field and takes a minute. The first two commands must exit 0 and the last must exit 1:
+
+```
+python3 paper_review_phys_limits.py --to=1 --runs=10:21 --save=DIR
+python3 paper_review_phys_limits.py --again=1 --close --bits=186 --runs=60:21 --move=1e-13 --save=DIR
+python3 paper_review_phys_limits.py --again=1 --close --bits=186 --runs=60:21 --move=1e-13 --save=DIR --mutate=nofloor
+```
 
 **Where the rows come from.** Solutions 1 to 7 are one run of the final program (50 minutes on 3 threads). Solutions 8
-to 10 were continued from this program's own stored fields, one size after the other, with the options of the commands
+to 11 were continued from this program's own stored fields, one size after the other, with the options of the commands
 above but not by one command from start to end. All the controls named above have run, and each exits 1: `second` moves
 the periods of 1 and 2 by 1.4e-5 and 9.8e-6, and with `start` the open equation of solution 2 does not close.
 
