@@ -6,7 +6,7 @@ proof/A_all_modes_energy.md. No state files are needed; the one input of `number
                                                         Pi_t + x Pi_x + Pi = x^-n (x^n c Psi)_x, Psi_t + x Psi_x + Psi = (c Pi)_x (e = 1/n); the energy identity with
                                                         its boundary term; the commutators [d, x d/dx] = d, [d*, x d/dx] = d* (--mutate=dim: n + 1 in d*, exit 1;
                                                         --mutate=sign: the scaling term with the other sign, exit 1)
-    mode_energy_check.py closure [--kmax=4] [--mutate=dim]           sympy, n symbolic: P_k(a f) = sum_i a_{k,i} P_i f with analytic multipliers a_{k,i} (no pole at x = 0),
+    mode_energy_check.py closure [--kmax=4] [--mutate=odd]           sympy, n symbolic: P_k(a f) = sum_i a_{k,i} P_i f with analytic multipliers a_{k,i} (no pole at x = 0),
                                                         a_{k,k-1} = +-k a'; the level-k equations have the coefficient (k+1) c_x on the other field
     mode_energy_check.py rate [--n=5] [--mutate=dim|sign|smallX|smallk]
                                                         exact rational arithmetic, planted c(x, tau) < X: the rate d/dtau of the top-order energy of high-degree
@@ -83,7 +83,7 @@ def cmd_closure():
     import sympy as sp
     kmax = int(KW.get("kmax", 4))
     x, n = sp.symbols("x n", positive=True)
-    ds = lambda g: -g.diff(x) - (n + (1 if MUT == "dim" else 0)) * g / x
+    ds = lambda g: -g.diff(x) - n * g / x
     dd = lambda g: g.diff(x)
 
     def P(k, g, start):                      # start 'S': d first; 'V': d* first
@@ -108,7 +108,7 @@ def cmd_closure():
         return a
 
     cf = sp.Function("c")(x)
-    cs = sp.symbols("c2 c4 c6 c8 c10"); cev = 1 + sum(cs[j] * x ** (2 * j + 2) for j in range(5))           # an even analytic multiplier
+    cs = sp.symbols("c2 c4 c6 c8 c10"); cev = 1 + sum(cs[j] * x ** (2 * j + 2) for j in range(5)) + (cs[4] * x if MUT == "odd" else 0)           # an even analytic multiplier (--mutate=odd: not even)
     aod = x * (1 + sum(cs[j] * x ** (2 * j + 2) for j in range(5)))                                         # an odd one
     for k in range(1, kmax + 1):
         for kind in ("S", "V"):
@@ -335,7 +335,7 @@ def cmd_number_csv():
 def cmd_all():
     me = os.path.abspath(__file__)
     cmd_forms(); cmd_closure(); cmd_rate(); cmd_number_csv()
-    ctl = [(["forms", "--mutate=dim"], 1), (["closure", "--kmax=2", "--mutate=dim"], 1), (["number", "--mutate=bigm"], 1), (["forms", "--mutate=sign"], 1), (["rate", "--mutate=dim"], 1), (["rate", "--mutate=sign"], 1), (["rate", "--mutate=smallX"], 1), (["rate", "--mutate=smallk"], 1)]
+    ctl = [(["forms", "--mutate=dim"], 1), (["closure", "--kmax=2", "--mutate=odd"], 1), (["number", "--mutate=bigm"], 1), (["forms", "--mutate=sign"], 1), (["rate", "--mutate=dim"], 1), (["rate", "--mutate=sign"], 1), (["rate", "--mutate=smallX"], 1), (["rate", "--mutate=smallk"], 1)]
     for a, want in ctl:
         got = subprocess.run([sys.executable, me] + a, capture_output=True, text=True).returncode
         check(f"control {' '.join(a)}: exit {got}, wanted {want}", got == want)
