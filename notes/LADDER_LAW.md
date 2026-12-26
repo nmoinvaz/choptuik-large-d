@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 08:53 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
+**State, 2026-12-26 08:54 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
 Both of its versions were tested at marks written before the solves, and both failed. With constants from 15 to 50 a
 plain quadratic in √(n + 1) misses 100 by less than either.**
 
@@ -1201,8 +1201,9 @@ Look at a long rectangle in the plane of k and ω, k₁ ≤ k ≤ k₂ around k�
   26.5, first form) multiplies ω².
 - Along the sides the phase of P/Q moves by ω²·I(k), with I(k∞) = 3.25. So the winding number of S₁ around the rectangle
   grows like (ω_b² − ω_a²)·I/2π.
-- The top and the bottom add at most a bounded amount. Each unit of the winding number is a zero, so the number of
-  solutions grows without limit.
+- The top and the bottom add a phase of at most ω²·abs(I(k₂) − I(k₁)) and lower orders. This is a small part of the
+  sides' for a narrow rectangle. Each unit of the winding number is a zero, so the number of solutions grows without
+  limit.
 
 What this needs, in order:
 
