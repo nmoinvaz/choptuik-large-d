@@ -792,6 +792,117 @@ theorem nodeNums_of_node {a b : ℚ} (ha : 0 ≤ a) {x₀ : ℝ → EOdd ρ} {ek
                                                                    linarith) hω0 hω hn hfix hs0 hs hw1 hdE r hWb hZb hPb hEb hres
   exact nodeNums_of_bd ha hbk0 hbk1 hbk hρ hω hω0 hs hw1 hK hε hq0 hq1 hK0 hW0 hZ0 hP0 hE0 hρε hqb hbd
 
+
+/-- `NKFieldWF.fieldContrE_of_lip` with the constant `q` kept and the fixed point in the ball (a copy of its proof). -/
+theorem fieldContrE_of_lip' {P : Set ℝ} (hP : P ⊆ Ico 0 1) {e : ℝ} (he : e ∈ P) {x : S ρ × ℂ} (hx : x.2.re ≠ 0)
+    {E₁ : S ρ} {ε₁ q : ℝ} (hq0 : 0 ≤ q) (hq : q < 1) (hε : 0 < ε₁)
+    (hLy : ∀ᶠ y in 𝓝 x, ∀ E ∈ closedBall E₁ ε₁, ∀ E' ∈ closedBall E₁ ε₁,
+      ‖Phi ρ e y.2 y.1 E - Phi ρ e y.2 y.1 E'‖ ≤ q * ‖E - E'‖)
+    (hLe : ∀ᶠ e' in 𝓝[P] e, ∀ E ∈ closedBall E₁ ε₁, ∀ E' ∈ closedBall E₁ ε₁,
+      ‖Phi ρ e' x.2 x.1 E - Phi ρ e' x.2 x.1 E'‖ ≤ q * ‖E - E'‖)
+    (hres : ‖Phi ρ e x.2 x.1 E₁ - E₁‖ < (1 - q) * ε₁) :
+    ∃ (E₀ : S ρ) (ε : ℝ), E₀ ∈ closedBall E₁ ε₁ ∧ FieldContrE P e x E₀ ε q.toNNReal := by
+  have hq1 : 0 < 1 - q := by linarith
+  have hlip : ∀ E ∈ closedBall E₁ ε₁, ∀ E' ∈ closedBall E₁ ε₁,
+      ‖Phi ρ e x.2 x.1 E - Phi ρ e x.2 x.1 E'‖ ≤ q * ‖E - E'‖ := hLy.self_of_nhds
+  set Φ := Phi ρ e x.2 x.1 with hΦ
+  have hmap : MapsTo Φ (closedBall E₁ ε₁) (closedBall E₁ ε₁) := fun E hE => by
+    rw [mem_closedBall, dist_eq_norm]
+    have h1 := hlip E hE E₁ (mem_closedBall_self hε.le)
+    have h2 : ‖E - E₁‖ ≤ ε₁ := by simpa [dist_eq_norm] using mem_closedBall.1 hE
+    calc ‖Φ E - E₁‖ = ‖(Φ E - Φ E₁) + (Φ E₁ - E₁)‖ := by congr 1; abel
+      _ ≤ ‖Φ E - Φ E₁‖ + ‖Φ E₁ - E₁‖ := norm_add_le _ _
+      _ ≤ q * ε₁ + (1 - q) * ε₁ := add_le_add (h1.trans (mul_le_mul_of_nonneg_left h2 hq0)) hres.le
+      _ = ε₁ := by ring
+  have hLip : LipschitzOnWith q.toNNReal Φ (closedBall E₁ ε₁) := by
+    refine LipschitzOnWith.of_dist_le_mul fun E hE E' hE' => ?_
+    rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal q hq0]
+    exact hlip E hE E' hE'
+  have hqn : (q.toNNReal : ℝ) < 1 := by rwa [Real.coe_toNNReal q hq0]
+  obtain ⟨E₀, hE₀, hfix⟩ := exists_fix_of_contr hqn hε x.2 x.1 hmap hLip
+  have hdist : ‖E₀ - E₁‖ < ε₁ := by
+    have h1 := hlip E₀ hE₀ E₁ (mem_closedBall_self hε.le)
+    have h3 : ‖E₀ - E₁‖ ≤ q * ‖E₀ - E₁‖ + ‖Φ E₁ - E₁‖ := by
+      calc ‖E₀ - E₁‖ = ‖(Φ E₀ - Φ E₁) + (Φ E₁ - E₁)‖ := by
+            rw [sub_add_sub_cancel, show Φ E₀ = E₀ from hfix.symm]
+        _ ≤ ‖Φ E₀ - Φ E₁‖ + ‖Φ E₁ - E₁‖ := norm_add_le _ _
+        _ ≤ _ := add_le_add h1 le_rfl
+    nlinarith [norm_nonneg (E₀ - E₁)]
+  set ε := ε₁ - ‖E₀ - E₁‖ with hεdef
+  have hεpos : 0 < ε := by linarith
+  have hsub : closedBall E₀ ε ⊆ closedBall E₁ ε₁ := fun E hE => by
+    rw [mem_closedBall, dist_eq_norm] at hE ⊢
+    calc ‖E - E₁‖ = ‖(E - E₀) + (E₀ - E₁)‖ := by congr 1; abel
+      _ ≤ ‖E - E₀‖ + ‖E₀ - E₁‖ := norm_add_le _ _
+      _ ≤ ε + ‖E₀ - E₁‖ := add_le_add hE le_rfl
+      _ = ε₁ := by rw [hεdef]; ring
+  have hmapsto : ∀ (Ψ : S ρ → S ρ), (∀ E ∈ closedBall E₁ ε₁, ∀ E' ∈ closedBall E₁ ε₁, ‖Ψ E - Ψ E'‖ ≤ q * ‖E - E'‖) →
+      ‖Ψ E₀ - E₀‖ < (1 - q) * ε → MapsTo Ψ (closedBall E₀ ε) (closedBall E₀ ε) := fun Ψ hΨ hr E hE => by
+    rw [mem_closedBall, dist_eq_norm] at hE ⊢
+    have h1 := hΨ E (hsub (by simpa [dist_eq_norm] using hE)) E₀ hE₀
+    calc ‖Ψ E - E₀‖ = ‖(Ψ E - Ψ E₀) + (Ψ E₀ - E₀)‖ := by congr 1; abel
+      _ ≤ ‖Ψ E - Ψ E₀‖ + ‖Ψ E₀ - E₀‖ := norm_add_le _ _
+      _ ≤ q * ε + (1 - q) * ε := add_le_add (h1.trans (mul_le_mul_of_nonneg_left hE hq0)) hr.le
+      _ = ε := by ring
+  have hlipsub : ∀ (Ψ : S ρ → S ρ), (∀ E ∈ closedBall E₁ ε₁, ∀ E' ∈ closedBall E₁ ε₁, ‖Ψ E - Ψ E'‖ ≤ q * ‖E - E'‖) →
+      LipschitzOnWith q.toNNReal Ψ (closedBall E₀ ε) := fun Ψ hΨ => by
+    refine LipschitzOnWith.of_dist_le_mul fun E hE E' hE' => ?_
+    rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal q hq0]
+    exact hΨ E (hsub hE) E' (hsub hE')
+  have hr0 : 0 < (1 - q) * ε := mul_pos hq1 hεpos
+  have hfix' : Phi ρ e x.2 x.1 E₀ = E₀ := hfix.symm
+  have hcy : ∀ᶠ y in 𝓝 x, ‖Phi ρ e y.2 y.1 E₀ - E₀‖ < (1 - q) * ε := by
+    have h := (continuousAt_Phi_y e hx E₀).tendsto
+    rw [hfix'] at h
+    exact (tendsto_iff_norm_sub_tendsto_zero.1 h).eventually_lt_const hr0
+  have hce : ∀ᶠ e' in 𝓝[P] e, ‖Phi ρ e' x.2 x.1 E₀ - E₀‖ < (1 - q) * ε := by
+    have h := (((continuousOn_Phi x.2 x.1 E₀).mono hP) e he).tendsto
+    rw [hfix'] at h
+    exact (tendsto_iff_norm_sub_tendsto_zero.1 h).eventually_lt_const hr0
+  refine ⟨E₀, ε, hE₀, ⟨⟨hx, hqn, hεpos, hfix, ?_⟩, ?_⟩⟩
+  · filter_upwards [hLy, hcy] with y hy hy'
+    exact ⟨hmapsto _ hy hy', hlipsub _ hy⟩
+  · filter_upwards [hLe, hce] with e' hy hy'
+    exact ⟨hmapsto _ hy hy', hlipsub _ hy⟩
+
+
+/-- **`FieldContrE` at a point strictly inside a cell, with the constant of the node's row**: from the Lipschitz bound `q` and the residual on the node's
+ball for every `e′` of the cell and every `(Y, ω)` in reach (the data of `NodeBd`), at a center whose `R′`-neighborhood is in reach. -/
+theorem fieldContrE_node {P : Set ℝ} (hP : P ⊆ Ico 0 1) {ek de y1 w1 R' e q ε₁ : ℝ} {Yk : S ρ} {ωk : ℂ} {E₁ : S ρ}
+    (hq0 : 0 ≤ q) (hq1 : q < 1) (hε : 0 < ε₁)
+    (hlip : ∀ e' ∈ P, |e' - ek| ≤ de → ∀ y : S ρ × ℂ, ‖y.1 - Yk‖ ≤ y1 → ‖y.2 - ωk‖ ≤ w1 → ∀ E ∈ closedBall E₁ ε₁, ∀ E' ∈ closedBall E₁ ε₁,
+      ‖Phi ρ e' y.2 y.1 E - Phi ρ e' y.2 y.1 E'‖ ≤ q * ‖E - E'‖)
+    (hres : ∀ e' ∈ P, |e' - ek| ≤ de → ∀ y : S ρ × ℂ, ‖y.1 - Yk‖ ≤ y1 → ‖y.2 - ωk‖ ≤ w1 → ‖Phi ρ e' y.2 y.1 E₁ - E₁‖ < (1 - q) * ε₁)
+    (he : e ∈ P) (hde : |e - ek| < de) {Y : S ρ} {ω : ℂ} (hY : ‖Y - Yk‖ + R' ≤ y1) (hω : ‖ω - ωk‖ + R' ≤ w1) (hR' : 0 < R')
+    (hre : ω.re ≠ 0) :
+    ∃ (E₀ : S ρ) (ε : ℝ), E₀ ∈ closedBall E₁ ε₁ ∧ FieldContrE P e (Y, ω) E₀ ε q.toNNReal := by
+  have hU : ∀ᶠ y in 𝓝 ((Y, ω) : S ρ × ℂ), ‖y.1 - Y‖ < R' ∧ ‖y.2 - ω‖ < R' := by
+    have hopen : IsOpen {y : S ρ × ℂ | ‖y.1 - Y‖ < R' ∧ ‖y.2 - ω‖ < R'} :=
+      have hc1 : Continuous fun y : S ρ × ℂ => ‖y.1 - Y‖ := by fun_prop
+      have hc2 : Continuous fun y : S ρ × ℂ => ‖y.2 - ω‖ := by fun_prop
+      (isOpen_lt hc1 continuous_const).inter (isOpen_lt hc2 continuous_const)
+    exact hopen.mem_nhds ⟨by simpa using hR', by simpa using hR'⟩
+  have hreach : ∀ y : S ρ × ℂ, ‖y.1 - Y‖ < R' → ‖y.2 - ω‖ < R' → ‖y.1 - Yk‖ ≤ y1 ∧ ‖y.2 - ωk‖ ≤ w1 := fun y h1 h2 => by
+    constructor
+    · have := norm_sub_le_norm_sub_add_norm_sub y.1 Y Yk
+      linarith
+    · have := norm_sub_le_norm_sub_add_norm_sub y.2 ω ωk
+      linarith
+  have hI : Icc (e - (de - |e - ek|)) (e + (de - |e - ek|)) ∈ 𝓝 e := Icc_mem_nhds (by linarith) (by linarith)
+  refine fieldContrE_of_lip' hP he hre hq0 hq1 hε ?_ ?_ ?_
+  · filter_upwards [hU] with y hy
+    obtain ⟨h1, h2⟩ := hreach y hy.1 hy.2
+    exact fun E hE E' hE' => hlip e he (by linarith [abs_nonneg (e - ek)]) y h1 h2 E hE E' hE'
+  · filter_upwards [eventually_mem_nhdsWithin, nhdsWithin_le_nhds hI] with e' he' hI'
+    have hd' : |e' - ek| ≤ de := by
+      have h1 : |e' - e| ≤ de - |e - ek| := by rw [abs_le]; constructor <;> linarith [hI'.1, hI'.2]
+      calc |e' - ek| = |(e' - e) + (e - ek)| := by ring_nf
+        _ ≤ |e' - e| + |e - ek| := abs_add_le _ _
+        _ ≤ de := by linarith
+    obtain ⟨h1, h2⟩ := hreach (Y, ω) (by simpa using hR') (by simpa using hR')
+    exact fun E hE E' hE' => hlip e' he' hd' (Y, ω) h1 h2 E hE E' hE'
+  · exact hres e he (by linarith [abs_nonneg (e - ek)]) (Y, ω) (by linarith) (by linarith)
+
 end Node
 
 
