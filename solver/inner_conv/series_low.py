@@ -16,6 +16,7 @@ points of its solution meets its Delta to 1e-3 (at the two ends the check is one
 this solution at the same D, the two agree to 1e-5.  Columns are those of hp/data/points_series.csv: Delta at (M 41, J + 40), error the larger of
 the two steps, constraint the largest residual of conv_v.py's equations on that state over the powers below 30 (code that shares nothing with the
 solver; above those float64 cancellation swamps it; limit 1e-8), seconds of the last solve.
+Solution 3: the same table command writes hp/data/points_series_low.csv from its walk folder.
 Solution 4 from D 30 down, at a = 0.07 (at 0.08, J 200 is off by 1.7e-3 in Delta at D 22):
     python3 series_low.py walk OUT 4 22 24 26 28 30 20.5 20 19 ... --seed=SEEDS --J=200 --a=0.07 --aim=1e-7
     python3 series_low.py table OUT --write=../../hp/data/points_series_s4low.csv
