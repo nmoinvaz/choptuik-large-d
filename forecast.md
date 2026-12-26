@@ -90,3 +90,11 @@ directions), the strong part stalled near 1e-9. When it fell below (95), the str
 
 - Forecast: no solve within 1e-7. Delta ends between 1e-6 and 2e-5 off, and a start moved by 1e-5 does not come back.
 - The strong part no longer stalls. If it does, the reading of the cut is wrong.
+
+13:02 UTC, result: not solved in 9 Jacobians, Delta 5.115255512, -5.5e-6 off, inside the forecast. The strong part still stalled in Jacobians 1 to 4 with
+--cut=3e-3 and 94 weak directions, so the reading of the cut was wrong: the 95th singular value itself moves by about 1e-2 when the state moves by 1e-5.
+
+Next, from that end state: stages in steps of 10 (1e-19, 1e-20, ... 1e-24, 1e-26) with exact factors throughout. Reason: a stage ends only when its step is
+below 1e13 times the next stage's noise, so from 1e-19 straight to 1e-26 the step must fall to 2e-12, and it stays near 1e-7. At D 9 the smallest singular value is
+1.6e-20, 1e5 times D 10's, where the same stages failed.
+- Forecast: 40% that Delta comes within 1e-7 of 5.115261042572 in 12 Jacobians. If not, it stays between 1e-6 and 1e-5 off.
