@@ -32,7 +32,14 @@ for r in list(csv.reader(open(f"{HERE}/data/ladder_law_forms_forecast_2_20.csv")
 KINF, last = law.brentq(lambda k: law.action(k)[0].real, 0.02, 0.04, xtol=1e-10), max(S)
 W, PW, PH, X0, X1 = 1000, 370, 250, 80, 580
 svg = Svg(W)
-svg.text(24, 34, "The list of echoing solutions at D = \u221e, and a law tested on it", size=18, fill=INK, weight=600)
+svg.text(
+    24,
+    34,
+    "The list of echoing solutions at D = \u221e, and two forms of a law that both failed",
+    size=18,
+    fill=INK,
+    weight=600,
+)
 
 
 def line(xm, ym, pts, color, dash=False, w=2):
@@ -71,7 +78,7 @@ caption(
     X0 - 56,
     y - 22,
     f"1  Frequency of the solutions 1 to {last}",
-    "those solved so far; the period of the echo is \u0394 = 2\u03c0/\u03c9",
+    "all to 50, every fifth above; the period of the echo is \u0394 = 2\u03c0/\u03c9",
 )
 xm, ym = axes(
     svg,
