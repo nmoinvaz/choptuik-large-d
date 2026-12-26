@@ -10,7 +10,10 @@ numpy and scipy only for the planted ODE and the centre's fields.
                                                       against that of M - nu (planted monodromy, numerical ranks), nu = -exp(lambda pi/omega)
     ball_ident_check.py moments CENTRE [--mutate=NAME]  the five inequalities of the moment induction on the centre's fields, and the moment inequality
     ball_ident_check.py weights [--mutate=NAME]      Peetre's inequality (1 + |x|)^s <= (1 + |x - x'|)^|s| (1 + |x'|)^s for the norm |x| = j + |mu| (constant 1, not 2^|s|), at random points, in balls
-    ball_ident_check.py all CENTRE                   the four above
+    ball_ident_check.py circle_pilot CENTRE [--J=56 --N=61 --K=200] [--mutate=samecircle]   float64 forecast: the Schur form and Lemma 4's Neumann series at r1 = exp(-0.1 pi/omega) and r2 = exp(0.5 pi/omega)
+    ball_ident_check.py circle_run CENTRE CACHE.npz [--J=80 --N=101 --K=400]   float64 left side of (**) at r1 and r2 on a `mode_cut.py logprofile` cache
+    ball_ident_check.py flatdom CENTRE [--tol=1e-4] [--mutate=keepweight]   float64: the tail terms (Delta, d) of the flat, weightless configuration against those of t5's ball run (envelope, weight)
+    ball_ident_check.py all CENTRE                   the four first ones (not circle_pilot)
 
 Mutations (each makes its command exit 1): dyson: exponent (pi^(n/2) for pi^((n+1)/2) in the closed form), shrink (every K_n / 400), energy (gamma^2/(4 omega) -> gamma^2/(400 omega) in the
 energy bound); jordan: nu (nu = -exp(lambda pi) without 1/omega), sign (nu = +exp(lambda pi/omega)); moments: weakA (Y_j (2j+1) <= G_j / 2), noB (Z_j <= W_(j+1) / (2 rho));
@@ -201,12 +204,78 @@ def cmd_weights():
     say("PASS weights" if ok else "FAIL weights" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
 
 
+# ---- circle_pilot -----------------------------------------------------------------------------------------------------------------------------------------------
+
+def cmd_circle_pilot(path):
+    """float64, a forecast and not a bound: the head's monodromy (Magnus, Richardson K/2 and K) at (J, N), the Schur form and the Neumann series of Lemma 4 at the two radii
+    r1 = exp(-0.1 pi / omega) and r2 = exp(0.5 pi / omega): the number outside, the nearest eigenvalue's distance to the circle, K0, theta, |R11|, |R22|, |R|"""
+    sys.argv = ["x", "--direct"]; sys.path.insert(0, HERE); import mode_cut as mc
+    ms, mt = mc.import_modules(); F = ms.fld(path); om = F["om"]; J = int(KW.get("J", 56)); N = int(KW.get("N", 61)); K = int(KW.get("K", 200)); ok = True
+    Cm, Dm, s_ = mc.head_matrices(ms, F, J, N); C, D, M, P = mc.head_data(ms, F, Cm, Dm, J, N, J, N, K); ev = np.linalg.eigvals(M); ev = ev[np.argsort(-abs(ev))]
+    say(f"head J = {J}, N = {N}, K = {K}: n = {len(M)}, |M| = {np.linalg.norm(M, 2):.1f}; the largest multipliers: " + ", ".join(f"{abs(e):.4f}" for e in ev[:8]))
+    out = {}
+    for name, lam in (("r1 (Re lambda = -0.1)", -0.1), ("r2 (Re lambda = 0.5)", 0.5)):
+        r = math.exp(lam * math.pi / om)
+        if MUT == "samecircle": r = math.exp(-0.1 * math.pi / om)
+        try:
+            R = mc.Resolvent(M, r); out[name] = R; dmin = min(abs(abs(e) - r) for e in ev)
+            say(f"{name}: r = {r:.6f}, outside {R.sd} ({', '.join(f'{abs(w):.4f}' for w in R.w)}), nearest multiplier to the circle at distance {dmin:.4f} (relative {dmin / r:.3f}), K0 = {R.K0}, theta = {R.theta:.3f}, "
+                f"|R11| {R.R11:.3e}, |R22| {R.R22:.3e}, |X R22| {R.S2:.3e}, |R| {R.Rnorm:.3e}")
+        except RuntimeError as e: say(f"{name}: r = {r:.6f}: {e}"); ok = False
+    ok &= len(out) == 2 and out["r1 (Re lambda = -0.1)"].sd == 5 and out["r2 (Re lambda = 0.5)"].sd == 4
+    say("PASS circle_pilot" if ok else "FAIL circle_pilot" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
+def cmd_circle_run(path, cache):
+    """float64 forecast of the left side of (**) at the two radii on one cache of `mode_cut.py logprofile` (J, N from --J, --N; K from --K): the same call as `mode_cut.py run`, with r as an argument"""
+    sys.argv = ["x", "--direct"]; sys.path.insert(0, HERE); import mode_cut as mc
+    ms, mt = mc.import_modules(); F = ms.fld(path); prof = np.load(cache); bad = mc.check_cache_id(prof, path)
+    if bad: say("REFUSED: " + bad); return 1
+    om = F["om"]; J = int(KW.get("J", 80)); N = int(KW.get("N", 101)); K = int(KW.get("K", 400)); Cm, Dm, s_ = mc.head_matrices(ms, F, J, N); ok = True; res = {}
+    for name, lam, want in (("r1", -0.1, 5), ("r2", 0.5, 4)):
+        r = math.exp(lam * math.pi / om) if MUT != "samecircle" else math.exp(-0.1 * math.pi / om); d = mc.criterion(ms, F, Cm, Dm, J, N, J, prof, r, K=K, Ns=[N])[-1]; res[name] = d
+        say(f"{name}: Re lambda = {lam}, r = {r:.6f}: outside {d['sd']}, |R| {d['Rnorm']:.3e}, K0 {d['K0']}, a1 {d['a1']:.3e}, a_Delta {d['aD']:.3e}, a_dat {d['adat']:.3e}, a_om {d['aom']:.3e}, eps_th {d['eps_th']:.3e}, left side {d['lhs']:.4e}")
+        ok &= d["sd"] == want and d["lhs"] < 1
+    say("PASS circle_run" if ok else "FAIL circle_run" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
+def cmd_flatdom(path):
+    """the tail terms of mode_tail.tail_terms that the profile uses, for (A) the configuration of t5's ball run (the lemma's envelope --h2env=147:1:0.2231 and the weight e^(a_f (a + 1)) of `ga`) and (B) the flat configuration
+    (the certificate's r_t at every power, the weight of `ga` dropped: the review's one-substitution copy of the source).  Both are made by the program's own functions.  The profile depends on the tail only through the
+    returned (Delta vector, d), monotonically (nonnegative sums; (lambda_0 - d) in a denominator), so B is dominated by A when Delta_B <= Delta_A and d_B <= d_A.  Prints the largest relative excess of B over A in Delta
+    over the weights a_max = 0 ... a_f and J = 80, the difference of d, and exits 0 when d_B <= d_A and Delta_B <= (1 + --tol=1e-4) Delta_A (--mutate=keepweight keeps the weight in B: d_B = 3e50, exit 1)"""
+    import inspect
+    common = ["--af=0.2", "--q=0.8", "--abs=1.37e-20", "--JM=128"]
+    sys.argv = ["mode_cut.py"] + common + ([f"--h2env={KW['h2env']}"] if "h2env" in KW else [])
+    sys.path.insert(0, HERE); import mode_cut as mc
+    ms, mt = mc.import_modules(); rho, om, F, MF, JF = mt.load(path); R0 = 1.37e-20; om_lo, om_hi, dom = mc.om_interval(mt, om, R0); n = mt.JE + 1; af = 0.2; J = 80; tol = float(KW.get("tol", 1e-4))
+    src = inspect.getsource(mt.tail_terms); a = "wl(np.arange(jj) + 1)"; assert a in src; ns = dict(mt.__dict__); exec(src.replace(a, "np.ones(jj)").replace("def tail_terms", "def tail_terms_nw"), ns); tt_nw = ns["tail_terms_nw"]
+    sys.path.insert(0, HERE); import review_ball_close as rb
+    out = {}
+    for name, env in (("A", "147:1:0.2231"), ("B", None)):
+        mc.KW.pop("h2env", None)
+        if env: mc.KW["h2env"] = env
+        mc.patch_hypotheses(mt, rb.np_abs_sum(F), om_lo); tot, Ym, sto = mt.sequences(F, MF, JF, rho, 0.0, n)[0:3]; res = []
+        for amax in (0.0, 0.05, 0.1, 0.15, 0.2):
+            D, d, mono = (mt.tail_terms if name == "A" or MUT == "keepweight" else tt_nw)(tot, rho, om_lo, 0.0, amax, af / math.pi, J + 1); res.append((D, d, mono))
+        out[name] = res
+    ok = True; worstD = 0.0; worstd = -1e300
+    for (DA, dA, mA), (DB, dB, mB), amax in zip(out["A"], out["B"], (0.0, 0.05, 0.1, 0.15, 0.2)):
+        ex = float(np.max(DB / DA - 1)); worstD = max(worstD, ex); worstd = max(worstd, dB - dA)
+        say(f"a_max {amax}: d_A {dA:.6f}, d_B {dB:.6f}, Delta sum A {float(DA.sum()):.8g} B {float(DB.sum()):.8g}, largest Delta_B/Delta_A - 1 = {ex:.3e}"); ok &= dB <= dA and ex <= tol and mB and mA
+    say(f"B is dominated by A: largest excess of Delta {worstD:.3e} (allowed {tol:.0e}), largest d_B - d_A {worstd:.4f}")
+    say("PASS flatdom" if ok else "FAIL flatdom" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
 def main():
     cmd = POS[0] if POS else ""
     if cmd == "dyson": return cmd_dyson()
     if cmd == "jordan": return cmd_jordan()
     if cmd == "moments": return cmd_moments(POS[1])
     if cmd == "weights": return cmd_weights()
+    if cmd == "circle_pilot": return cmd_circle_pilot(POS[1])
+    if cmd == "circle_run": return cmd_circle_run(POS[1], POS[2])
+    if cmd == "flatdom": return cmd_flatdom(POS[1])
     if cmd == "all": return max(cmd_dyson(), cmd_jordan(), cmd_moments(POS[1]), cmd_weights())
     print(__doc__); return 1
 
