@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 678 result · 94 negative · 118 correction · 8 retraction · 63 superseded
+60 discovery · 678 result · 94 negative · 120 correction · 8 retraction · 63 superseded
 
 ## Discovery
 
@@ -855,6 +855,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1106"></a>F1106 | 2026-12-26 | Correction to F1102: solution 2's growing modes are also stored at D 8 and 12, where all three rates are real (1.364, 2.049, 2.811 at D 12). Two of them become the oscillating pair known from D 50 up, between D 17.2 and 25.6 by four polynomial fits. At D 20.04 the fits put the fastest rate at 2.33 to 2.72, a growth of 218 to 538 per echo. | numerical evidence | stability mode count | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
+| <a id="f1105"></a>F1105 | 2026-12-26 | Correction to LADDER_LAW.md: the zigzag's phase over the tail's had the wrong sign, so the runs at omega 4 to 8 did not decide which of the two is the second source. Runs at omega 8 to 16 do: the tail. The forecast that the source at -S0 is -i times a real size at every solution failed at 3 and 8 and held at 16 and 28 (limit 0.03 turn); 36 is not read. The source's size is unexplained. | numerical evidence | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1078"></a>F1078 | 2026-12-26 | 48 stored grid values of the periods of solutions 5 and 6 are wrong by 1.0e-6 to 1.3e-3, though each solve ended with a small residual. 21 used only 32 points in time. The other 27, of solution 6 between D 62 and 72, are off by up to 2.0e-6 for a cause not found. All 48 are now marked preliminary. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1066"></a>F1066 | 2026-12-26 | Eight grid rows of solution 4 in ladder_solutions.csv (D 54 to 120), graded solved with errors near 1e-14, are off by 6.3e-5 (D 54) to 1.4e-6 (D 120): harmonics above the 5th to 7th were tied to ratios that are not this solution's, and the residual does not see it. They are preliminary now, with the distance from the polynomial as their error. | correction | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1051"></a>F1051 | 2026-12-25 | The bound 1/(n - 1 + min q) on the inverse in the constraint step of Gundlach's form needs n - 1 + min q > 0. That fails at D 4 and 4.25 (min q = -1.81 and -1.38) and holds at the eleven dimensions checked from D 4.5 to 1000. The measured norm does not exceed 1/(n - 1) at any of the thirteen. | numerical evidence | numerics method | [#1128](https://github.com/nmoinvaz/choptuik-large-d/issues/1128) |
