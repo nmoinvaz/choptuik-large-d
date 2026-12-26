@@ -12,6 +12,12 @@ It shares no code with nk_box_second.py or nk_box_second_wide.py.  From the inte
         0 to the last end, and at each shared end the two centres, each cut at the degree its record names and evaluated
         by exact weights, differ by D with D + r_min(left) <= r_max(right).  With --cover, D is also compared with the
         join distances of that cover.json.
+    nk_box_second_d200_check.py z2 --parts=... --at=A,A2 [--mutate=norm]
+        Z2 of the records whose lower end is A, again from the centre and the record's eps_all, a_dagger and the formulas of
+        section 9, in float64 (the centre's norms by sums of moduli, P by an FFT product): to 1e-4 and not below the record.
+    nk_box_second_d200_check.py delta --parts=... [--dlo=200] [--mutate=shift]
+        the stored Delta of hp/data/delta_all.csv (rows solved at the decimal of D) and data/nk_runs.csv with D >= dlo
+        against 2 pi / (omega +- r_min) of the cover, omega evaluated exactly; --mutate=shift raises each Delta by 1e-8
     nk_box_second_d200_check.py lemma10 [--mutate=left]
         |1/(1 + e1 (2p + 2))| and |1/((1 - e)(1 + e1 (2p + 2)))| at 2000 points of the circle |e - m| = R of each
         of the six discs of the three new intervals and the repeats, p up to 500, against 1; with --mutate=left the disc
@@ -42,11 +48,13 @@ FIELDS = ("Y",)
 def say(*a): print(time.strftime("%H:%M:%S", time.gmtime()), *a, flush=True)
 
 
-def load_centre(path):
+def load_centre(path, names=("Y",)):
     raw = gzip.open(path, "rt").read(); d = json.loads(raw)
     assert Fraction(*d["rho"]) == RHO
-    Y = tuple(np.array([[[int(x) for x in row] for row in deg] for deg in d["Y"][i]], dtype=object) for i in (0, 1))
-    return dict(Y=Y, w=[int(x) for x in d["w"]], S=d["S"], amin=Fraction(d.get("amin", "0")), bmax=Fraction(d["bmax"]),
+    out = {}
+    for nm in names:
+        out[nm] = tuple(np.array([[[int(x) for x in row] for row in deg] for deg in d[nm][i]], dtype=object) for i in (0, 1))
+    return dict(out, w=[int(x) for x in d["w"]], S=d["S"], amin=Fraction(d.get("amin", "0")), bmax=Fraction(d["bmax"]),
                 sha=hashlib.sha256(raw.encode()).hexdigest(), JC=d["JC"], MC=d["MC"])
 
 
@@ -211,6 +219,153 @@ def cover(args):
     return 0 if ok else 1
 
 
+def shifted_float(cen, name, a, b, kdeg):
+    """the centre's field on [a, b] as the Taylor polynomial in t cut at kdeg: a complex float array (t degree, power,
+    harmonic), the scaled coefficients (rho^p included)"""
+    wide = cen["bmax"] - cen["amin"]
+    n = len(cen["w"])
+    s0 = (a + b - 2 * cen["amin"]) / wide - 1; sig = (b - a) / wide
+    T = np.array([[float(math.comb(k, j) * s0 ** (k - j) * sig ** j) if k >= j else 0.0 for k in range(n)]
+                  for j in range(kdeg + 1)])
+    sc = 2.0 ** -cen["S"]
+    re, im = (np.array(x.astype(float)) * sc for x in cen[name])
+    return np.einsum("jk,kpm->jpm", T, re + 1j * im)
+
+
+def z2_again(rec, cen, k, cut):
+    """Lemma 9's Z2 from the centre and the record's eps_all, a_dagger and wlo, by the formulas of section 9 (float64)"""
+    from scipy.signal import fftconvolve
+    a, b = Fraction(rec["a"]), Fraction(rec["b"]); kd = rec["KDEG"]
+    m, h = (a + b) / 2, (b - a) / 2
+    F = {nm: shifted_float(cen, nm, a, b, kd) for nm in ("Y", "c", "E", "Z")}
+    nrm = lambda x: float(np.abs(x).sum())
+    Y2 = fftconvolve(F["Y"], F["Y"]); Zs = fftconvolve(F["Z"], F["Z"])
+    P = Y2 / 2
+    Zp = np.zeros_like(Zs)
+    Zp[:, 1:, :] = Zs[:, :-1, :]
+    rho = float(RHO)
+    e_t = np.zeros(Zs.shape[0] + 1, complex)
+    P = np.pad(P, ((0, 1), (0, 0), (0, 0))) if False else P
+    Pn = np.zeros((Zs.shape[0] + 1,) + Zs.shape[1:], complex)
+    Pn[:Y2.shape[0], :Y2.shape[1], :Y2.shape[2]] += Y2 / 2
+    Pn[:Zs.shape[0], :, :] += float(m) * rho * Zp / 2
+    Pn[1:Zs.shape[0] + 1, :, :] += float(h) * rho * Zp / 2
+    ev = rec["eps_all"]
+    UPf = 1 + 1e-9
+    y0 = nrm(F["Y"]) * UPf; c0 = nrm(F["c"]) * UPf + ev["c"]; Z0 = nrm(F["Z"]) * UPf + ev["Z"]
+    E0 = nrm(F["E"]) * UPf + ev["E"]; P0 = nrm(Pn) * UPf + ev["P"]
+    wc = [x / 2.0 ** cen["S"] for x in rec_w(cen, a, b, kd)]
+    wlo = (wc[0] - sum(abs(x) for x in wc[1:])) * (1 - 1e-12)
+    bb = float(b) * (1 + 1e-12); b1 = bb / (1 - bb)
+    wl = wlo - 1e-6
+    # smallest nonnegative dE with step(dE) <= dE, as the section says "any dE with right side at most dE will do"
+    def dZf(dE, x): return (c0 * math.exp(rho * dE / 2) * (y0 + x) - c0 * y0 + c0 * y0 * x / wl) / (1 - x / wl) / rho
+    def step(dE, x):
+        dZ = dZf(dE, x)
+        dP = y0 * x + x * x / 2 + bb * rho * (Z0 * dZ + dZ * dZ / 2)
+        return dP + b1 * rho * (dE * (P0 + E0) + (E0 + dE) * (dP + dE))
+    al = (1 / math.hypot(1, wlo) + bb) * UPf
+    best = None
+    for x in (0.25, 0.5, 1.0, 1.5, 2.0):
+        dE = 0.0
+        try:
+            for _ in range(500):
+                new = step(dE, x)
+                if new - dE < 1e-13 * new: break
+                dE = new
+            dE = dE * (1 + 1e-6) + 1e-12
+            if not step(dE, x) <= dE: continue
+        except OverflowError: continue
+        g = lambda dE, x: al / (1 - x / wl) * c0 * math.exp(rho * dE / 2) * (Z0 + dZf(dE, x))
+        v = 2 * (g(dE, x) - al * c0 * Z0) / (x - 1e-6) ** 2
+        if best is None or v < best[0]: best = (v, x)
+    return rec["adag"] * best[0], dict(y0=y0, c0=c0, Z0=Z0, E0=E0, P0=P0, wlo=wlo, x=best[1])
+
+
+def rec_w(cen, a, b, kd):
+    """omega's Taylor coefficients in t (exact integers on 2^-S rounded as floats of the exact rationals)"""
+    wide = cen["bmax"] - cen["amin"]; n = len(cen["w"])
+    s0 = (a + b - 2 * cen["amin"]) / wide - 1; sig = (b - a) / wide
+    return [float(sum(Fraction(cen["w"][k]) * math.comb(k, j) * s0 ** (k - j) * sig ** j for k in range(j, n))) for j in range(kd + 1)]
+
+
+def z2(args):
+    parts = [p.split(":") for p in args.parts.split(",")]
+    sel = [Fraction(x) for x in args.at.split(",")]
+    ok = True
+    for centre, folder, cut in parts:
+        cen = None
+        for k in range(int(cut)):
+            p = os.path.join(folder, f"interval_{k}_of_{cut}.json")
+            if not os.path.exists(p): continue
+            r = json.load(open(p))
+            if Fraction(r["a"]) not in sel: continue
+            if cen is None: cen = load_centre(centre, ("Y", "c", "E", "Z"))
+            z, info = z2_again(r, cen, k, int(cut))
+            if args.mutate == "norm": z *= 0.9
+            rel = z / r["Z2"] - 1
+            good = z <= r["Z2"] * (1 + 1e-6) and abs(rel) < 1e-4
+            ok &= good
+            say(f"[{r['a']}, {r['b']}]: Z2 of the record {r['Z2']:.6e}, again {z:.6e} (ratio - 1 = {rel:+.2e}); Cauchy radius {info['x']}; "
+                f"norms y {info['y0']:.4f} c {info['c0']:.4f} Z {info['Z0']:.4f} E {info['E0']:.5f} P {info['P0']:.5f}; wlo {info['wlo']:.6f}")
+    say("Z2 agrees" if ok else "Z2 DIFFERS")
+    return 0 if ok else 1
+
+
+def omega_at(cen, a, b, kdeg, t):
+    W = weights(cen, a, b, kdeg, t)
+    den = 1
+    for w in W: den = den * w.denominator // math.gcd(den, w.denominator)
+    return arb(sum(cen["w"][k] * int(W[k] * den) for k in range(len(W)))) / arb(den) / arb(2) ** cen["S"]
+
+
+def delta(args):
+    """every row of hp/data/delta_all.csv with D in [--dlo, 240.2] solved at the exact decimal of D (kinds direct, ladder_fit)
+    and the certificate row of data/nk_runs.csv, against 2 pi / (omega +- r_min) of the interval of the cover that holds
+    e = 1/(D - 2): the stored Delta within the ball widened by the row's own error"""
+    import csv
+    from decimal import Decimal
+    here = os.path.dirname(os.path.abspath(__file__))
+    rows = [(q["D"], q["Delta"], q["err"] or "0", q["kind"], "delta_all") for q in
+            csv.DictReader(open(os.path.join(here, "..", "..", "hp", "data", "delta_all.csv"), newline=""))
+            if q["D"] != "inf" and float(q["D"]) >= args.dlo and q["kind"] in ("direct", "ladder_fit")]
+    rows += [(q["D"], q["Delta"], q["Delta_err"], "certificate", "nk_runs") for q in
+             csv.DictReader(open(os.path.join(here, "data", "nk_runs.csv"), newline=""))
+             if q["D"] != "inf" and float(q["D"]) >= args.dlo and q["closes"] == "yes"]
+    parts = [p.split(":") for p in args.parts.split(",")]
+    recs = []
+    for centre, folder, cut in parts:
+        cen = None
+        for k in range(int(cut)):
+            p = os.path.join(folder, f"interval_{k}_of_{cut}.json")
+            if not os.path.exists(p): continue
+            if cen is None: cen = load_centre(centre)
+            recs.append((Fraction(json.load(open(p))["a"]), Fraction(json.load(open(p))["b"]), json.load(open(p)), cen))
+    recs.sort(key=lambda x: x[0])
+    ctx.prec = 200
+    ok = True; n = 0; worst = 0.0; low = 0
+    for D, Delta, err, kind, src in rows:
+        e = 1 / (Fraction(Decimal(D)) - 2)
+        hit = [x for x in recs if x[0] <= e <= x[1]]
+        if not hit: continue
+        a, b, r, cen = hit[0]
+        t = (2 * e - a - b) / (b - a)
+        om = omega_at(cen, a, b, r["KDEG"], t)
+        ball = 2 * arb.pi() / (om + arb(0, r["rmin"]))
+        stored = Fraction(Decimal(Delta))
+        if args.mutate == "shift": stored *= 1 + Fraction(1, 10 ** 8)
+        gap = abs(arb(stored.numerator) / arb(stored.denominator) - ball.mid())
+        good = bool(gap <= ball.rad() + arb(err))
+        if e > Fraction(21, 5000):
+            worst = max(worst, float(gap.mid()) / float((ball.rad() + arb(err)).mid()))
+        n += 1; low += e > Fraction(21, 5000)
+        ok &= good
+        if not good or args.verbose: say(f"D = {D} ({kind}): stored {float(stored):.15f}, centre {float(ball.mid()):.15f}, |gap| {float(gap.mid()):.2e}, radius {float(ball.rad()):.2e}: {'inside' if good else 'OUTSIDE'}")
+    say(f"{n} stored rows with D >= {args.dlo} ({low} of them above e = 21/5000); the largest of |gap| / (radius + row error) among those {worst:.3f}")
+    say("every stored row is inside the enclosure" if ok and n else "a stored row is OUTSIDE (or none was found)")
+    return 0 if ok and n else 1
+
+
 def lemma10(args):
     """the two multipliers on the circle |e - m| = R, for the six discs; the three new intervals and the repeats"""
     discs = [(Fraction(21, 5000) + Fraction(3329, 742500)) / 2, (Fraction(3329, 742500) + Fraction(7079, 1485000)) / 2,
@@ -236,12 +391,14 @@ def lemma10(args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=["cover", "lemma10"])
+    ap.add_argument("cmd", choices=["cover", "lemma10", "z2", "delta"])
+    ap.add_argument("--dlo", type=float, default=200.0); ap.add_argument("--verbose", action="store_true")
+    ap.add_argument("--at", help="z2: the lower ends of the intervals to repeat, a, comma separated")
     ap.add_argument("--parts"); ap.add_argument("--n", type=int, default=52); ap.add_argument("--cover")
-    ap.add_argument("--mutate", choices=["gap", "Z", "join", "endpoint", "disc", "left"])
+    ap.add_argument("--mutate", choices=["gap", "Z", "join", "endpoint", "disc", "left", "norm", "shift"])
     args = ap.parse_args()
     if not __debug__: raise SystemExit("run without -O")
-    return {"cover": cover, "lemma10": lemma10}[args.cmd](args)
+    return {"cover": cover, "lemma10": lemma10, "z2": z2, "delta": delta}[args.cmd](args)
 
 
 if __name__ == "__main__":
