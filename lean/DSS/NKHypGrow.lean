@@ -1,6 +1,7 @@
 import DSS.NKWideB
 import DSS.NKWideDelta
 import DSS.NKWideTau2
+import DSS.NKBindNums
 
 /-!
 # `grow` (nk_point.py:167): the norms of the fields at every `(Y′, ω′, e′)` in reach (proof/A_all.md §7; #1329, leanhyp)
@@ -12,7 +13,7 @@ set_option linter.unusedSectionVars false
 
 namespace DSS.NKHypGrow
 
-open DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF Filter Topology
+open Metric Set DSS.NKReal DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF Filter Topology
 
 variable {ρ : ℝ} [Fact (0 < ρ)]
 
@@ -650,6 +651,63 @@ theorem res_bound {e de y1 k d₁ dE gH : ℝ} (he : 0 ≤ e) (hde : 0 ≤ de) (
   have := (bd_iff_norm.1 hf)
   exact (hgH f).trans (mul_le_mul_of_nonneg_left this hgH0)
 
+
 end Step
+
+section Node
+
+/-- **`NodeBd` from the numbers at the node** (`NKBindNums.nodeNums_of_bd`'s input, row 76): the node's center fields at `(Y_k, ω₀, e_k)` with norms `n` (value
+at one point), `E₁ = E` (its fixed point), the moves `y1`, `w1 ≤ s|ω₀|`, `de`, and `dE` (the bound of `(H_{e′} − H_{e_k}) Q(E)`). Every
+`NodeBd` number (`Wb, Zb, Pb, Eb` on the ball of radius `ε₁` about `E`, the residual of `E`) is the program's `growOut` at `d = ε₁` and
+`step(0)`. -/
+theorem nodeBd_of_numbers {P : Set ℝ} {x₀ : ℝ → EOdd ρ} {ek de y1 w1 s dE : ℝ} (hek : 0 ≤ ek) (hde : 0 ≤ de) (hb : ek + de < 1)
+    {n : GN} {ω₀ : ℝ} (hω₀ : ω₀ ≠ 0) (hθ : (thetaX ρ (x₀ ek : XP ρ)).2 = (ω₀ : ℂ)) {E : S ρ}
+    (hn : FieldNorms ρ 0 (ek : ℂ) (tp ek : ℂ) (ω₀ : ℂ) (thetaX ρ (x₀ ek : XP ρ)).1 E n)
+    (hfix : E = Phi ρ ek (ω₀ : ℂ) (thetaX ρ (x₀ ek : XP ρ)).1 E) (hs0 : 0 ≤ s) (hs : s < 1) (hw1 : w1 ≤ s * |ω₀|)
+    (hdE : ∀ e' ∈ P, |e' - ek| ≤ de → ‖Hop ρ 0 e' (Qof ek (ω₀ : ℂ) (thetaX ρ (x₀ ek : XP ρ)).1 E) -
+      Hop ρ 0 ek (Qof ek (ω₀ : ℂ) (thetaX ρ (x₀ ek : XP ρ)).1 E)‖ ≤ dE)
+    (r : NodeRow) (hWb : (growOut ρ ek de y1 (1 / (1 - s)) n (r.eps1 : ℝ)).W ≤ r.Wb)
+    (hZb : (growOut ρ ek de y1 (1 / (1 - s)) n (r.eps1 : ℝ)).Z ≤ r.Zb) (hPb : (growOut ρ ek de y1 (1 / (1 - s)) n (r.eps1 : ℝ)).P ≤ r.Pb)
+    (hEb : (growOut ρ ek de y1 (1 / (1 - s)) n (r.eps1 : ℝ)).E ≤ r.Eb)
+    (hres : stepG ρ ek de y1 (1 / (1 - s)) dE 1 n 0 < (1 - (r.q : ℝ)) * r.eps1) :
+    NodeBd P x₀ ek de y1 w1 r E := by
+  have hs1 : 0 < 1 - s := by linarith
+  have hk1 : 1 ≤ 1 / (1 - s) := by rw [le_div_iff₀ hs1]; linarith
+  have hnorm : ∀ e' : ℝ, |e' - ek| ≤ de → ‖(e' : ℂ) - (ek : ℂ)‖ ≤ de ∧ ‖(e1 e' : ℂ) - (tp ek : ℂ)‖ ≤ tp (ek + de) - tp ek := by
+    intro e' he'
+    have hee : ‖(e' : ℂ) - (ek : ℂ)‖ ≤ de := by
+      rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]; exact he'
+    refine ⟨hee, ?_⟩
+    have h1 := norm_tt_sub hde hb hee
+    have : ((e1 e' : ℝ) : ℂ) = (e' : ℂ) / (1 - (e' : ℂ)) := by unfold e1; push_cast; ring
+    rwa [this]
+  have hmult : ∀ y : S ρ × ℂ, ‖y.2 - (thetaX ρ (x₀ ek : XP ρ)).2‖ ≤ w1 → ∀ (g : S ρ) (p : Idx),
+      ‖Alg.coef p (Bop ρ 0 y.2 g) - Alg.coef p (Bop ρ 0 (ω₀ : ℂ) g)‖ ≤ (1 / (1 - s) - 1) * ‖Alg.coef p (Bop ρ 0 (ω₀ : ℂ) g)‖ := by
+    intro y hy g p
+    rw [hθ] at hy
+    exact bop_mult_near hω₀ hs (hy.trans hw1) g p
+  have hfixg : E = Hop ρ 0 ek (Qg (tp ek : ℂ) (ek : ℂ) (ω₀ : ℂ) (thetaX ρ (x₀ ek : XP ρ)).1 E) := hfix
+  have hgH' : ∀ (e' : ℝ) (f : S ρ), ‖Hop ρ 0 e' f‖ ≤ 1 * ‖f‖ := fun e' f => by
+    rw [one_mul]; exact ((Hop ρ 0 e').le_opNorm f).trans (mul_le_of_le_one_left (norm_nonneg _) (norm_Hop_le ρ 0 e'))
+  constructor
+  · intro e' he' hd y hy1 hy2
+    obtain ⟨hee, htt⟩ := hnorm e' hd
+    have := ball_bounds (d₁ := 0) (ε₁ := r.eps1) hek hde hb hk1 hω₀ (ω' := y.2) (ee' := (e' : ℂ)) (tt' := (e1 e' : ℂ))
+      (Y' := y.1) (E₁ := E) hn hy1 (by simp) hee htt (hmult y hy2)
+    refine ⟨fun E'' hE'' => ?_, fun E'' hE'' => ?_, fun E'' hE'' => ?_, fun E'' hE'' => ?_⟩
+    · have h := this E'' hE''; simp only [add_zero] at h; exact h.1.trans hWb
+    · have h := this E'' hE''; simp only [add_zero] at h; exact h.2.1.trans hZb
+    · have h := this E'' hE''; simp only [add_zero] at h; exact h.2.2.1.trans hPb
+    · have h := this E'' hE''; simp only [add_zero] at h; exact h.2.2.2.trans hEb
+  · intro e' he' hd y hy1 hy2
+    obtain ⟨hee, htt⟩ := hnorm e' hd
+    have h1 := res_bound (d₁ := 0) (dE := dE) (gH := 1) hek hde hb hk1 hω₀ (ω' := y.2) (ee' := (e' : ℂ)) (tt' := (e1 e' : ℂ))
+      (Y' := y.1) (E₁ := E) hn hy1 (by simp) hee htt (hmult y hy2) (H := Hop ρ 0 ek) (H' := Hop ρ 0 e') hfixg (hdE e' he' hd)
+      (hgH' e') zero_le_one
+    have h2 : Phi ρ e' y.2 y.1 E = Hop ρ 0 e' (Qg (e1 e' : ℂ) (e' : ℂ) y.2 y.1 E) := rfl
+    rw [h2]
+    exact lt_of_le_of_lt h1 hres
+
+end Node
 
 end DSS.NKHypGrow
