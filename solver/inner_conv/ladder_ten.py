@@ -12,7 +12,8 @@
     ladder_ten.py residual STATE.txt... [--mutate=y]               each state in conv_v.py's equations, which share no code with the solver; exit 1 above 1e-10
 
 DIR of --bin holds ladder_newton_n (FL 5, IL 3) and ladder_newton_n_64 (FL 6, IL 4, taken when the parts outgrow the first), built from
-ladder_newton_n.cpp with -DFL=5 -DIL=3 and -DFL=6 -DIL=4.  Each solve is at the decimal D as written, n = D - 2.
+ladder_newton_n.cpp with -DFL=5 -DIL=3 and -DFL=6 -DIL=4.  --solver=ladder_newton_dd takes a build of wip/i1326-lowd-speed (ae7351cab)
+with -DDDNUM, the same solve in double-doubles; each state's .log names the build that made it.  Each solve is at the decimal D as written, n = D - 2.
 walk follows the solution down in D from the START states (a D = infinity state, or earlier ones of a walk), in steps of x = 1/(D - 2); a solve whose
 omega or first coefficient miss the prediction by more than 0.4% (1% for the first two) is not taken and the step is halved.  A rerun goes on from the
 states already in RUN.  --a gives the map parameter as a function of D (the series needs a larger a at smaller D); --stops are D the walk must land on.
@@ -48,6 +49,7 @@ from ladder_nodes import nodes as node_list
 HEAD = ["solution", "D", "kind", "Delta", "M", "J", "a", "M_step", "J_step", "seconds"]
 AT_INFINITY = {"10": "1.0033578250455291978641586", "11": "0.97276694453826477712344336"}  # main's solver/inner_conv/data/ladder_law_solutions.csv
 LOCK = threading.Lock()
+SOLVER = "ladder_newton_n"                                                      # --solver=ladder_newton_dd takes the double-double build
 
 
 def low_priority():
@@ -68,7 +70,7 @@ def solve(bins, run, sol, D, start, threads, reuse=False):
         s.update(path=base + ".txt", seconds=sec, Delta=2 * np.pi / s["w"], A=abs(s["Y"][0, 0]))
         print(f"solution {sol} D {D} M {M} J {J} a {a:g}: Delta {s['Delta']:.12f}  from the stored state", flush=True); return s
     L.write(base + ".in", M, J, a, start["w"], start["Y"], start["Z"]); n = "0" if D == "inf" else str(Decimal(D) - 2); t = time.time()
-    for name in ("ladder_newton_n", "ladder_newton_n_64"):
+    for name in (SOLVER, "ladder_newton_n_64") if SOLVER == "ladder_newton_n" else (SOLVER,):
         exe = f"{bins}/{name}" + (".exe" if os.name == "nt" else "")
         if not os.path.exists(exe): sys.exit(f"no solver {exe}")
         r = subprocess.run([exe, base + ".in", base + ".part", n, "0", str(threads), "20"], capture_output=True, text=True)
@@ -291,6 +293,7 @@ def residual(paths, mutate):
 def main():
     args = [v for v in sys.argv[1:] if not v.startswith("--")]; kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
     ints = lambda key, default: [int(v) for v in kw.get(key, default).split(",")]
+    global SOLVER; SOLVER = kw.get("solver", SOLVER)
     cmd = args[0]
     if cmd == "check": sys.exit(check(args[1], float(kw.get("tol", 1e-8)), kw.get("mutate"), kw.get("walk")))
     if cmd == "residual": sys.exit(residual(args[1:], kw.get("mutate")) > 0)
