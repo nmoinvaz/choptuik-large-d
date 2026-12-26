@@ -117,8 +117,9 @@ Nine WebSearch queries (standard mode, 2026-12-26) and two fetches: I read resul
 to my questions, not the papers in full.
 
 - Liebling, PRD 58, 084015 (gr-qc/9805043): a complex field's CSS solution has several unstable modes; one family of
-  data reaches it (abstract). Hirschmann, gr-qc/9506078 (excerpt): complex field, two growing modes. Gundlach,
-  gr-qc/9604019 (excerpt): the real field's Choptuik solution has one growing mode.
+  data reaches it (abstract), and for κ ≳ 0.1 "it is the DSS which has multiple unstable modes". Hirschmann,
+  gr-qc/9506078 (excerpt): complex field, two growing modes. Gundlach, gr-qc/9604019 (excerpt): the real field's
+  Choptuik solution has one growing mode.
 - Bizoń, Chmaj and Schmidt, gr-qc/0608102 (fetched): 5D vacuum, two parameters; p* bisected for each a, then a*
   bisected; a codimension-two DSS attractor, Δ₂ ≈ 0.395, rates 6.67 and 6.03; one example tuned to about 1e-26 in
   quadruple precision. The page gives no echo count or grid.

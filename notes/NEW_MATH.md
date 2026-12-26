@@ -183,10 +183,12 @@ not.
 | Clark, Pimentel, arXiv:2612.11914, 2612.11918, 2612.11898 | recursion, App. C in part, summary, Table 1; the rest by SELECTION_PRIOR.md | **D = ∞, fluid p = wρ, 0 < w < 1: smoothness at the sonic point selects a discrete list, first the flat cosmology; γ = 1/2; "Each successive higher central density branch examined beyond GRHA has one additional physical growing mode"** | w = 1, a proof, higher members at finite D |
 | Carr, Coley, gr-qc/9806048 (review) | by search | D 4 fluids p = αμ: bands of solutions with "just one solution per band being analytic at the sonic point", numbered by oscillations; credited to Bogoyavlenskii 1985 and Ori, Piran 1990 (neither read) | the scalar beyond a list of names |
 | Sandine, arXiv:2310.18870 | abstract, Theorem 1.1, outline | Newtonian isothermal gas with gravity: "infinitely many radial self-similar implosion profiles", **proved**, analytic. The nearest theorem in kind; its method is another (gluing near the static solution) | relativity, scalar field |
+| Bizoń, Wasserman, gr-qc/0201046 (CQG 19, 3309) | introduction, Theorem 1 | D 4, SU(2) sigma model with gravity: for 0 ≤ α < 1/2 and every n ≥ 0 an analytic solution with n oscillations, **proved** by shooting. The nearest theorem with relativity | the massless scalar, other D |
+| Dai, Duyckaerts, arXiv:2004.08802 | abstract, theorem | focusing wave equations in every space dimension N ≥ 3, for a range of powers: a countable family of regular self-similar solutions, **proved** | gravity |
 | Merle, Raphaël, Rodnianski, Szeftel, Annals 196, 567 (2022); Guo, Hadžić, Jang, arXiv:2112.10826 | abstracts in part | smooth self-similar fluids: a sequence without gravity; one with gravity at small pressure | the scalar field |
 
-The sweep for works citing Brady 1995 and Zhao was 8 web searches, no citation index; it found no later work on the
-scalar's smooth members.
+INSPIRE lists 86 works citing Brady 1995 and none citing Zhao (LIT_REVIEW.md, the addendum of 2026-12-26, issue #1326).
+None found there treats the scalar's smooth members at another D.
 
 **So the family at every D, the list at D = ∞, the pattern "one more growing mode each" and the exponent 1/2 there are
 not ours.** Not found in the texts above: the sign argument, infinitely many smooth members at 3 < D < 6, the scalar's
@@ -227,8 +229,8 @@ equation "resembles a heat equation with spatial and temporal coordinates swappe
 Neither names the other subject. Rozali and Way was read in full, and Halldórsson in Sections 1, 9 and 11. The texts of
 Ecker, Ecker and Grumiller (arXiv:2611.07007 and 2601.14358) and of Clark and Pimentel (arXiv:2504.10590 and 2612.11914)
 were searched for the flow, and six web searches were made on 2026-12-25. None of them shows the link, or a curve in
-this plane that repeats itself at a discrete scale. No citation index was searched, so no claim of priority may rest on
-it.
+this plane that repeats itself at a discrete scale. Nor does any of the works that cite them (LIT_REVIEW.md, the
+addendum of 2026-12-26, issue #1326).
 
 ## Late harmonics at the center of the echoing solutions
 

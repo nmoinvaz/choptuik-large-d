@@ -29,8 +29,7 @@ Theorem C, in the same note: computer-assisted, by another route.
 ([review](NO_ECHO_LARGE_D_review.md)). They found no gap, and their repairs are in the text. The members the first found
 by a method of its own agree with ours to 5e-10. *Gaps, the most serious first.* (1) Nobody outside the project has read
 this. (2) No value of r₀ is given, so A says nothing about any one D. (3) In A,
-members with r < r₀ are not counted. (4) Christodoulou's two papers were not read in the original, and no citation index
-was searched.
+members with r < r₀ are not counted. (4) Christodoulou's two papers were not read in the original.
 
 ## Proof of Theorem A
 
@@ -173,7 +172,7 @@ zeros of S with n ≤ 40 (`no_echo_theorem_B_review.csv`). That δ ≠ 0 at ever
 
 ## Prior work, read on 2026-12-25
 
-Web search only, no citation index. It adds to the table in NEW_MATH.md.
+By web search. It adds to the table in NEW_MATH.md; the citation lists are in LIT_REVIEW.md, the addendum of 2026-12-26.
 
 | text | how read | contains | not found in it |
 |---|---|---|---|
