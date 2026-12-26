@@ -87,6 +87,23 @@ theorem bd_wt_iff {C : ℝ} {g : S ρ} : Bd (fun p : Idx => ρ ^ p.1) C g ↔ �
   · intro h F
     exact (Alg.sum_le_norm g F).trans h
 
+/-- Comparing two weights coefficient by coefficient. -/
+theorem Bd.of_le {h : S ρ} (hle : ∀ p, ‖Alg.coef p h‖ * v p ≤ ‖Alg.coef p g‖ * v' p) (hg : Bd v' C g) : Bd v C h :=
+  fun F => (Finset.sum_le_sum fun p _ => hle p).trans (hg F)
+
+/-- Bounds in two weights add to a bound in the sum of the weights. -/
+theorem Bd.add_w {C' : ℝ} (hg : Bd v C g) (hg' : Bd v' C' g) : Bd (fun p => v p + v' p) (C + C') g := fun F => by
+  calc ∑ p ∈ F, ‖Alg.coef p g‖ * (v p + v' p) = ∑ p ∈ F, ‖Alg.coef p g‖ * v p + ∑ p ∈ F, ‖Alg.coef p g‖ * v' p := by
+        rw [← Finset.sum_add_distrib]; exact Finset.sum_congr rfl fun p _ => by ring
+    _ ≤ C + C' := add_le_add (hg F) (hg' F)
+
+/-- Bounds in the weights `w m` (`m ∈ s`) add to a bound in their sum. -/
+theorem Bd.sum_w {ι : Type*} (s : Finset ι) {w : ι → Idx → ℝ} {c : ι → ℝ} (hg : ∀ m ∈ s, Bd (w m) (c m) g) :
+    Bd (fun p => ∑ m ∈ s, w m p) (∑ m ∈ s, c m) g := fun F => by
+  calc ∑ p ∈ F, ‖Alg.coef p g‖ * ∑ m ∈ s, w m p = ∑ m ∈ s, ∑ p ∈ F, ‖Alg.coef p g‖ * w m p := by
+        simp only [Finset.mul_sum]; exact Finset.sum_comm
+    _ ≤ ∑ m ∈ s, c m := Finset.sum_le_sum fun m hm => hg m hm F
+
 end Basic
 
 section Weights
@@ -307,24 +324,28 @@ theorem B_coeff_le_real (ω : ℝ) (j : ℕ) (μ : ℤ) :
   rw [norm_div, h1]
   exact div_le_one_of_le₀ h2 (norm_nonneg _)
 
-/-- **`B(ω)`** (`ω` real, `≠ 0`): `v(j, μ) ≤ v′(j+1, μ)` transfers the bound (`‖B‖ ≤ 1/r`). -/
-theorem Bd.Bop {ω : ℝ} (hω : ω ≠ 0) (hle : ∀ (j : ℕ) (μ : ℤ), v (j, μ) ≤ v' (j + 1, μ)) (hvn : ∀ p, 0 ≤ v p)
+/-- **`B(ω)`** (`ω` real, `≠ 0`) with its multiplier: `|2(j+1)/(2j+2+iμω)| v(j, μ) ≤ v′(j+1, μ)` transfers the bound. -/
+theorem Bd.Bop_gen {ω : ℝ} (hω : ω ≠ 0)
+    (hle : ∀ (j : ℕ) (μ : ℤ), ‖(2 * (j + 1 : ℂ)) / ((2 * (j + 1) : ℂ) + Complex.I * μ * ω)‖ * v (j, μ) ≤ v' (j + 1, μ))
     (hg : Bd v' C g) : Bd v C (Bop ρ 0 (ω : ℂ) g) := by
   refine Bd.of_inj (fun p => (p.1 + 1, p.2)) Set.univ ?_ (fun p hp => absurd (Set.mem_univ p) hp) ?_ hg
   · intro a _ b _ hab
     simp only [Prod.mk.injEq] at hab
     exact Prod.ext (by omega) hab.2
   · rintro ⟨j, μ⟩ _
+    show ‖Alg.coef (j, μ) (Bop ρ 0 (ω : ℂ) g)‖ * v (j, μ) ≤ ‖Alg.coef (j + 1, μ) g‖ * v' (j + 1, μ)
     rw [coef_Bop ρ 0 (ω : ℂ) (by simpa using hω), norm_mul]
-    have h1 := B_coeff_le_real ω j μ
-    have h2 : ‖Alg.coef (j + 1, μ) g‖ * v (j, μ) ≤ ‖Alg.coef (j + 1, μ) g‖ * v' (j + 1, μ) :=
-      mul_le_mul_of_nonneg_left (hle j μ) (norm_nonneg _)
     calc ‖(2 * (j + 1 : ℂ)) / ((2 * (j + 1) : ℂ) + Complex.I * μ * ω)‖ * ‖Alg.coef (j + 1, μ) g‖ * v (j, μ)
-        = ‖(2 * (j + 1 : ℂ)) / ((2 * (j + 1) : ℂ) + Complex.I * μ * ω)‖ * (‖Alg.coef (j + 1, μ) g‖ * v (j, μ)) := by ring
-      _ ≤ 1 * (‖Alg.coef (j + 1, μ) g‖ * v' (j + 1, μ)) :=
-          mul_le_mul h1 h2 (mul_nonneg (norm_nonneg _) (hvn _)) zero_le_one
-      _ = _ := by ring
+        = ‖Alg.coef (j + 1, μ) g‖ * (‖(2 * (j + 1 : ℂ)) / ((2 * (j + 1) : ℂ) + Complex.I * μ * ω)‖ * v (j, μ)) := by ring
+      _ ≤ ‖Alg.coef (j + 1, μ) g‖ * v' (j + 1, μ) := mul_le_mul_of_nonneg_left (hle j μ) (norm_nonneg _)
 
+/-- **`B(ω)`** (`ω` real, `≠ 0`): `v(j, μ) ≤ v′(j+1, μ)` transfers the bound (`‖B‖ ≤ 1/r`). -/
+theorem Bd.Bop {ω : ℝ} (hω : ω ≠ 0) (hle : ∀ (j : ℕ) (μ : ℤ), v (j, μ) ≤ v' (j + 1, μ)) (hvn : ∀ p, 0 ≤ v p)
+    (hg : Bd v' C g) : Bd v C (Bop ρ 0 (ω : ℂ) g) :=
+  Bd.Bop_gen hω (fun j μ => by
+    calc ‖(2 * (j + 1 : ℂ)) / ((2 * (j + 1) : ℂ) + Complex.I * μ * ω)‖ * v (j, μ) ≤ 1 * v (j, μ) :=
+          mul_le_mul_of_nonneg_right (B_coeff_le_real ω j μ) (hvn _)
+      _ ≤ v' (j + 1, μ) := by rw [one_mul]; exact hle j μ) hg
 
 theorem Bd.zero_weight (f : S ρ) : Bd (fun _ => (0 : ℝ)) 0 f := fun F => by simp
 
