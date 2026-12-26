@@ -22,7 +22,10 @@ the number of distinct refined eigenvalues there, the float64 count and --claim 
 changes the preconditioner and the winding's arithmetic, not the double-double residual. --starts=DD.json refines from the eigenvalues of another block of
 the same center instead of a float64 list: the winding comes first, then 0, 1, 2 and that block's values right of the line are refined, and if the refined list is
 still short of the winding's count, Arnoldi values at ten shifts, until it is not.  The exponents repeat with period 2 i omega, so the rectangle's half
-height is the lowest of omega times 1, 1.02, ... 1.08 that no Arnoldi value is near (or --top=F), and two eigenvalues 2 i omega apart are counted once.  A conjugate is taken from its partner (the fields are real).  --left also
+height is the lowest of omega times 1, 1.02, ... 1.08 that no Arnoldi value is near (or --top=F), and two eigenvalues 2 i omega apart are counted once.
+From about J = 76 the float64 determinant is rounding left of Re 1 (the same determinant at two radial scalings differs by more than 1 in its logarithm), and
+no count comes from the walk there.  --no_walk then refines 0, 1, 2, the starting values right of the line and --also=a+bj,..., and states no count.
+--walk_only --line=x (with --lu=block) walks alone, along Re = x, where the two scalings still agree.  A conjugate is taken from its partner (the fields are real).  --left also
 refines that block's values left of the line.
 
 --mutate=coarse (the sides of the contour start in 4 pieces), f64 (entries rounded to float64 and the residual formed in float64), lost (one refined eigenvalue above the line is left out before the counts are compared), plant (with
@@ -555,6 +558,22 @@ def spectrum(path, kw, finish, float_block):
     block_lu = kw.get("lu", "dense") == "block"
     if block_lu and "plant" in kw: raise SystemExit("--plant adds a full rank-one block: it goes with the dense LU only")
     B64 = B.floats()
+    if "walk_only" in kw:
+        if not block_lu: raise SystemExit("--walk_only goes with --lu=block")
+        tc = float(kw.get("tj_count", tj)); n = B.n; right = B.norm_inf() + 1; top = float(kw.get("top", 1))
+        del B.A, B.C, B.Q
+        say(f"winding count along Re {line} and {right:.0f}, |Im| <= {top * om:.6f}, at the radial scaling {tc}, checked against {tc - 0.05:.2f}; no refinements")
+        res = dict(precision="f64 determinant of the dd block", J=J, M=M, n=2 * B.N, omega=om, line=line, tj=tj, top=top, center_sha256=C.sha, mutate=mutate, lu="block")
+        try:
+            wn = winding(slim(blocks(rescaled(B64, tc / tj, n), n)), line, top * om, right, other=lambda: slim(blocks(rescaled(B64, (tc - 0.05) / tj, n), n)),
+                         pieces=4 if mutate == "coarse" else 48)
+        except Unsettled as e:
+            say(str(e)); res["winding"] = None; return finish(False, f"walk_J{J}_M{M}_line{line:g}", res)
+        wn["tj_count"] = tc; res["winding"] = wn
+        say(f"winding {wn['winding']:.4f} from {wn['points']} points: {wn['count']} eigenvalues of the block with Re >= {line}; the two scalings differ by {wn['noise']:.1e} in log f at the eight worst points")
+        say(f"total {time.time() - t0:.0f} s")
+        ok = abs(wn["winding"] - wn["count"]) < 1e-2 and wn["noise"] < 0.5 and ("claim" not in kw or wn["count"] == claim)
+        return finish(bool(ok), f"walk_J{J}_M{M}_line{line:g}", res)
     if block_lu: B64 = blocks(B64, B.n)
     if "compare" in kw:                                                                        # against mode_second.py's float64 block, built by other code
         t = time.time(); Lf = float_block(path, J, M, tj); Ld = B.full_float(); row = np.abs(Lf).max(1); worst = float((np.abs(Ld - Lf).max(1) / row).max()); del Lf, Ld
@@ -643,6 +662,19 @@ def spectrum(path, kw, finish, float_block):
 
         for i in (0, 1, 2): take(complex(i))
         say("errors of the modes 0, 1, 2: " + ", ".join(f"{min(abs(complex((p['re'] - i) + p['re_lo'], p['im'] + p['im_lo'])) for p in pairs):.2e}" for i in (0, 1, 2)))
+        if "no_walk" in kw:                                                             # what the starts reach, for a block whose determinant float64 cannot give
+            starts = floats + [complex(v) for v in kw.get("also", "").split(",") if v]
+            for z0 in starts:
+                if z0.real >= line and z0.imag > -1e-9 and all(abs(z0 - value(p)) > 1e-2 for p in pairs):
+                    take(z0)
+                    res.update(pairs=pairs, winding=None, strip=[repr(value(p)) for p in pairs])
+                    finish(False, f"spectrum_J{J}_M{M}_dd_part", res)
+            good = [value(p) for p in pairs if p["converged"]]
+            errs = [min(abs(complex((p["re"] - i) + p["re_lo"], p["im"] + p["im_lo"])) for p in pairs) for i in (0, 1, 2)]
+            res.update(pairs=pairs, winding=None, strip=[repr(complex(z)) for z in good], above=[repr(complex(z)) for z in good if z.real >= line], errors=errs,
+                       count=None, unconverged=[repr(value(p)) for p in pairs if not p["converged"]])
+            say(f"no walk: {sum(z.real >= line for z in good)} distinct converged eigenvalues with Re >= {line} were reached, a list and not a count; total {time.time() - t0:.0f} s")
+            return finish(all(e < tol for e in errs), f"spectrum_J{J}_M{M}_dd", res)
         extra = arnoldi_starts(B64, om, line)
         near = [abs(z.imag) / om for z in extra + floats if z.real >= line - 0.3]
         clear = {f: min((abs(v - f) for v in near), default=1.0) for f in (1.0, 1.02, 1.04, 1.06, 1.08)}
