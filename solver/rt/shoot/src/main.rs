@@ -280,6 +280,21 @@ fn quality<const B: usize>(s: &StateFile, o: &Opts) -> Result<Quality, String> {
     Ok(tails(&layout::<B>(s, o)?, s))
 }
 
+/// The constraint at every node and time, node by node
+fn constraints<const B: usize>(sh: &Shooting<Rt<B>, B>, s: &StateFile) -> Vec<DD> {
+    let z = s.parts(2);
+    let m = 8 * B;
+    let mu = DV::splat(DD::new(z[0][sh.off_global()], z[1][sh.off_global()]));
+    let mut out = Vec::with_capacity(sh.k() * m);
+    for i in 0..sh.k() {
+        let o = sh.off_node(i);
+        let st: Vec<Fl<DV, B>> = (0..NF).map(|f| Fl::load(&z[0][o + f * m..o + (f + 1) * m], &z[1][o + f * m..o + (f + 1) * m])).collect();
+        let c = sh.eq.constraint(sh.nodes[i], &st, mu);
+        out.extend((0..m).map(|j| c.get(j)));
+    }
+    out
+}
+
 fn tails<const B: usize>(sh: &Shooting<Rt<B>, B>, s: &StateFile) -> Quality {
     let z = s.parts(2);
     let m = 8 * B;
@@ -1618,7 +1633,7 @@ fn run() -> Result<bool, String> {
         "step", "min_step", "max_step", "var", "order", "theta", "err", "jump", "constraint", "constraint_ratio", "top", "Ms",
         "tail", "kmax", "ks_max", "steps", "ends_in", "keep", "fix", "near", "slope", "det", "vars", "root",
         "rates", "tol", "scan", "box", "trend", "beyn", "out", "vectors", "refine", "poly", "poly_bar", "span", "lu", "coarse",
-        "harm", "cut", "weak", "sweeps", "last", "chord", "inner", "leap", "perturb", "stage", "dirs", "by", "taper", "scaled", "cone",
+        "harm", "cut", "weak", "sweeps", "last", "chord", "inner", "leap", "pass", "perturb", "stage", "dirs", "by", "taper", "scaled", "cone",
     ];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
         return Err(format!("unknown option --{k}"));
