@@ -285,7 +285,7 @@ def table(outs, write, main, mutate, skip=None):
               f"  constraint {res:.1e}{'  FAILS ' + ','.join(bad) if bad else ''}", flush=True)
         if bad: failed.append((sol, D, bad))
         else:
-            rows.append([sol, D, f"{values[sol, D]:.12f}", "series", r["M"], r["J"], f"{r['a']:g}", f"{max(abs(r['M_step']), abs(r['J_step'])):.1e}",
+            rows.append([sol, D, f"{values[sol, D]:.12f}", "series", r["M"], r["J"], f"{r['a']:g}", f"{r.get('error', max(abs(r['M_step']), abs(r['J_step']))):.1e}",
                          f"{abs(r['J_step']):.1e}", f"{res:.1e}", f"{r['solves'][2]['seconds']:.0f}"])
     if skip:
         with open(skip) as f: have = {(int(r["solution"]), Decimal(r["D"])) for r in csv.DictReader(f)}
