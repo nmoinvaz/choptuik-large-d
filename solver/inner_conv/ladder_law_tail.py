@@ -60,9 +60,8 @@ p and q are polynomials in l; everything else has no free number.
     settled [--plant=constant|inverse|power]
         the rule written before those runs, on three readings of ln K; --plant tries it on a known law
     weight                        a mixture of both partners with a free weight: data/ladder_law_weight.csv
-    partner [FILES]               the phase of g over the tail's part from one omega to the next, against that of the
-        zigzag's part at S1; FILES of `fixed` go to data/ladder_law_fixed_shape.csv
-        and their limits at S = 0 to data/ladder_law_fixed_shape_at_0.csv
+    partner                       how far g over the tail's part turns from one omega to the next at a held shape,
+        against the zigzag's part at S1: data/ladder_law_partner.csv
     check [--mutate=gamma|path|action|partner|power|turn]
         the tail's jump against the late terms of its series and against the linear equations, Im E against the power,
         the interpolations, and the two measurements of `across` and `partner`; exit 1 when one fails, and each
@@ -557,8 +556,8 @@ def digits(states):
 def parts(paths):
     """The two parts of g apart, from held solves just below and just above a solution's l at its omega.  Below it the
     ratio g/tail is the tail's own factor.  Its line in alpha^2 through the nearest two or three gives the
-    factor at the solution, and there g = 0 gives the source: K = -factor / exp(size and phase conditions).  Above it K is
-    read from g/tail less that line, and its own line in l must meet the first value.  The mean over a period removes
+    factor at the solution, and there g = 0 gives the source: K = -factor / exp(size + i pi phase condition).  Above it
+    K is read from g/tail less that line, and its own line in l must meet the first value.  The mean over a period removes
     the swing (`unmixed`)."""
     turn, D, G = lambda x: (x + 0.5) % 1 - 0.5, states(), {}
     for f in paths:
@@ -672,43 +671,28 @@ def settled():
             print("does not settle")
 
 
-def partner(paths):
-    """Which partner is it: how far the phase of g/tail turns between two omega at one shape, against how far the
-    zigzag's part at S1 over the tail's part turns.  From the files of `fixed`; each phase is the straight line through
-    the runs at the two smallest S, read at S = 0.  Returns the turns and their distance from the zigzag's, k >= 0.3"""
-    keep = f"{HERE}/data/ladder_law_fixed_shape.csv"
-    R = [r for p in paths or [keep] for r in csv.DictReader(open(p))]
-    if paths:
-        with open(keep, "w", newline="") as f:
-            o = csv.DictWriter(f, R[0], lineterminator="\n")
-            o.writeheader()
-            o.writerows(sorted(R, key=lambda r: (float(r["omega"]), int(r["J"]), -float(r["k"]))))
-    G = {}
-    for r in R:
-        if float(r["S"]) < 0.5:  # beyond that the integral over the jump has lost its peak
-            G.setdefault((round(float(r["k"]), 2), float(r["omega"])), []).append(
-                [float(r[q]) for q in ("S", "turns_of_ratio", "ln_ratio", "turns_of_zigzag_over_tail")]
-            )
-    T, rows = {}, []
-    for (k, w), v in sorted(G.items(), key=lambda x: (-x[0][0], x[0][1])):
-        v = sorted(v)[:2]
-        if len(v) == 2:
-            (a, t, m, z), (b, u, n, _) = v
-            T[k, w] = t - (u - t) / (b - a) * a, z
-            rows.append([k, w, a, b, t, u, T[k, w][0], m - (n - m) / (b - a) * a, z])
-    with open(keep.replace(".csv", "_at_0.csv"), "w", newline="") as f:
-        head = "k omega S1 S2 turns_at_S1 turns_at_S2 turns_at_0 ln_ratio_at_0 turns_of_zigzag_over_tail".split()
-        csv.writer(f, lineterminator="\n").writerows([head] + [[f"{x:.4f}" for x in r] for r in rows])
-    ws, off = sorted({w for _, w in T}), []
-    print("   k   from   to   g/tail turns by   the zigzag's part over the tail's by")
-    for k in sorted({k for k, _ in T}, reverse=True):
+def partner():
+    """Which partner is it: how far g/tail turns between two omega at one shape, against how far the part of the zigzag
+    at S1 over the tail's part turns.  From data/ladder_law_fixed_unmixed.csv, at the most powers.  Returns the turns
+    and their distances from the zigzag's for k from 0.3 to 0.8."""
+    G, rows = {}, []
+    for r in csv.DictReader(open(f"{HERE}/data/ladder_law_fixed_unmixed.csv")):
+        key, J = (round(float(r["k"]), 2), float(r["omega"])), int(r["J"])
+        if key not in G or J > G[key][0]:
+            G[key] = [J] + [
+                float(r[q]) for q in ("turns_unmixed", "turns_of_zigzag_over_tail", "ln_unmixed", "ln_zigzag_over_tail")
+            ]
+    ws = sorted({w for _, w in G})
+    for k in sorted({k for k, _ in G}, reverse=True):
         for a, b in zip(ws, ws[1:]):
-            if (k, a) in T and (k, b) in T:
-                d, z = (T[k, b][q] - T[k, a][q] for q in (0, 1))
-                print(f"{k:.2f}  {a:5.1f} {b:5.1f}   {d:+.3f}   {z:+.3f}")
-                if 0.29 < k < 0.8:
-                    off.append((abs(d), abs(d - z)))
-    return np.array(off)
+            if (k, a) in G and (k, b) in G:
+                x, y = G[k, a], G[k, b]
+                rows.append([k, a, b, y[1] - x[1], y[2] - x[2], y[3], y[4]])
+                print("  ".join(f"{v:8.3f}" for v in rows[-1]))
+    with open(f"{HERE}/data/ladder_law_partner.csv", "w", newline="") as f:
+        head = "k from_omega to_omega turns_of_g_over_tail turns_of_zigzag_over_tail ln_g_over_tail ln_zigzag_over_tail"
+        csv.writer(f, lineterminator="\n").writerows([head.split()] + [[f"{v:.4f}" for v in r] for r in rows])
+    return np.array([(abs(r[3]), abs(r[3] - r[4])) for r in rows if 0.29 < r[0] < 0.81 and r[2] < 17])
 
 
 def offlist(paths):
@@ -1236,8 +1220,7 @@ if __name__ == "__main__":
     elif cmd == "weight":
         weight()
     elif cmd == "partner":
-        off = partner(v[1:])
-        print(f"shapes 0.3 to 0.7: largest turn {off[:, 0].max():.3f}, nearest to the zigzag's {off[:, 1].min():.3f}")
+        partner()
     elif cmd == "across":
         a, b, d = map(float, v[3].split(":"))
         across(v[1], int(v[2]), np.arange(a, b + d / 2, d))
@@ -1349,9 +1332,9 @@ if __name__ == "__main__":
         import io
 
         with contextlib.redirect_stdout(io.StringIO()):
-            off = partner([])
+            off = partner()
         near, far = off.T if mut != "partner" else off.T[::-1]
-        ok("turn of g/tail over its distance from the zigzag's, shapes 0.3 to 0.7", (near / far).max(), 1)
+        ok("turn of g/tail over its distance from the zigzag's, shapes 0.3 to 0.8, omega to 16", (near / far).max(), 1)
         print("PASS" if not bad else f"{bad} FAILED")
         sys.exit(bad > 0)
     else:

@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 09:30 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
+**State, 2026-12-26 09:31 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
 Both of its versions were tested at marks written before the solves, and both failed. With constants from 15 to 50 a
 plain quadratic in √(n + 1) misses 100 by less than either.**
 
@@ -887,32 +887,29 @@ value. At ω 20 the powers read the solution at S = 0.32, and there e^S is off b
   first order.
 
 **Which partner it is.** For k well above the solutions' values the second source alone sets g. Its two candidates
-differ in phase: at fixed k the part of the zigzag at S₁ (step 6) turns against the tail's part by 0.31 to 0.34 of a
-full turn when ω grows by 2. `ladder_law_tail.py fixed` solves with ω and k held. This is g over the tail's part with
-480 powers (`data/ladder_law_fixed_shape.csv`; `partner` compares the turns):
+differ in size and in phase. `ladder_law_tail.py fixed` solves with ω and k held, and `partner` compares g over the
+tail's part with the zigzag's part at S₁ (step 6) over the tail's part (`data/ladder_law_partner.csv`):
 
-| k | turns at ω = 4 | turns at ω = 6 | turns at ω = 8 | zigzag at S₁: ω = 4 | ω = 6 | ω = 8 | ln of the size at ω = 4 | ω = 6 | ω = 8 |
-|---|---|---|---|---|---|---|---|---|---|
-| 0.9 | 0.02 | 0.02 | 0.01 | −1.44 | −2.54 | −3.78 | −0.05 | −0.12 | −0.11 |
-| 0.7 | 0.07 | 0.06 | 0.01 | −0.29 | −0.62 | −0.96 | −0.17 | −0.62 | −0.63 |
-| 0.5 | 0.17 | 0.11 | −0.03 | −0.27 | −0.58 | −0.90 | −0.36 | −1.38 | −1.22 |
-| 0.4 | 0.21 | 0.11 | −0.07 | −0.27 | −0.58 | −0.90 | −0.69 | −1.65 | −1.63 |
-| 0.3 | 0.27 | 0.08 | −0.10 | −0.27 | −0.58 | −0.90 | −2.19 | −1.88 | −2.29 |
-| 0.2 | 0.09 | 0.01 | −0.01 | −0.28 | −0.59 | −0.91 | −1.52 | −2.35 | −2.94 |
-| 0.14 | −0.31 | −0.04 | −0.01 | −0.28 | −0.59 | −0.91 | −2.88 | −3.24 | −2.79 |
-| 0.1 | −0.70 | 0.09 | −0.04 | −0.28 | −0.59 | −0.91 | −0.62 | −3.93 | −2.92 |
+| k | from ω | to ω | turns of g/tail | turns of the zigzag's part/tail | ln abs(g/tail) at the end | ln of the zigzag's part/tail there |
+|---|---|---|---|---|---|---|
+| 0.9 | 8 | 12 | −0.04 | −2.82 | −0.05 | 8.42 |
+| 0.9 | 12 | 16 | −0.02 | −3.19 | 0.31 | 8.80 |
+| 0.7 | 8 | 12 | −0.11 | −0.63 | −0.41 | 1.50 |
+| 0.7 | 12 | 16 | −0.04 | −0.47 | 0.38 | 1.13 |
+| 0.5 | 8 | 12 | −0.15 | −0.56 | −0.78 | 1.23 |
+| 0.5 | 12 | 16 | −0.06 | −0.38 | 0.34 | 1.26 |
+| 0.3 | 8 | 12 | −0.19 | −0.56 | −1.22 | 1.16 |
 
-- **The second source is the tail.** At ω = 6 and 8 its phase stays within 0.11 of a turn for every k from 0.9 to 0.1,
-  where the zigzag's part is 0.58 to 0.91 of a turn away for k up to 0.7. At ω = 4 the source at −S₀ takes over below k
-  = 0.2.
-- *The tail's part carries a factor of its own,* e^(−0.1) at k = 0.9 and e^(−2.8) to e^(−3.9) at 0.14 and 0.1. It
-  depends on k and little on ω. Step 5 calls it a factor of order 1. No derivation gives it here, and the size remainder
-  of the tail form contains it.
-- *Status:* numerical evidence, ω from 4 to 8. The solutions from 9 on have k below 0.07, so this does not say which
-  partner the later solutions have.
-- *Two statements of the first reading are reversed.* It left k = 0.2 and 0.14 open, since the ratio turned there by
-  0.24 and 0.22 from ω = 6 to 8, nearer to the zigzag's 0.32. It now turns by at most 0.04 with 480 powers, and by 0.13
-  and 0.07 with 240. It also gave the tail a factor of order 1, and at small k that is wrong.
+- **The second source is the tail.** From ω = 8 to 12 and from 12 to 16 g turns against the tail's part by at most 0.19
+  of a turn, where the zigzag's part would turn by 0.38 to 3.2. For k = 0.8 and up the zigzag's part is also larger than
+  g by a factor e² to e²⁹.
+- **Next to solution 20** the size alone decides. There g is e^(−3.7) of the tail's part (below). The zigzag at S₁ has
+  the same shape as the one at −S₀, so its part would carry the same amplitude, e^(4.6), and e^(0.5) from the exponents.
+- *The tail's part carries a factor of its own,* the τ of the next paragraphs. Step 5 took it for a number of order 1.
+- *A sign was wrong in the versions before 09:30 UTC, 26 December.* The zigzag's phase over the tail's had the sign of ω
+  ln abs(t), and g that of −ω ln abs(t). With the sign put right the older runs at ω = 4, 6 and 8 no longer separate the
+  two phases at k from 0.3 to 0.5: g turned by up to 0.24 where the zigzag's part turns by 0.32. The runs at 12 and 16
+  do.
 
 **A mixture of both partners fails.** With a free weight of the tail (`ladder_law_tail.py weight`,
 `data/ladder_law_weight.csv`) the phase asks for 0.31 to 0.36 in eight of nine fits, when its remainder is written in
@@ -1342,7 +1339,7 @@ clang++ -O3 -mcpu=native -std=c++17 -DFL=4 -I/opt/homebrew/include -L/opt/homebr
 | ladder_law_amplitude_2_9.csv | `ladder_law_tail.py amplitude --write` |
 | ladder_law_amplitude_2_16.csv | `ladder_law_tail.py amplitude --last=16 --write` |
 | ladder_law_two_parts.csv | `ladder_law_tail.py across STATE 150 7.25:9.25:0.25 --scale=0.8 --exe=FILE`, `6.75:4.75:-0.5` |
-| ladder_law_fixed_shape.csv | `ladder_law_tail.py fixed FILE 6 480 9 80 0.9,0.7,... --exe=FILE`, then `partner FILES` |
+| ladder_law_partner.csv | `ladder_law_tail.py partner` |
 | ladder_law_along.csv | `ladder_law_center.py along DIR` with the states of I1326-law-mm5 and I1326-law2-mm5 |
 | ladder_law_cause_forecast.csv | `ladder_law_center.py cause --write` |
 | ladder_law_residual.csv | `ladder_law_residual.py residual OUT 12 70 75 80 ...` |
@@ -1376,7 +1373,7 @@ Each check was seen to pass and, with its fault, to fail (2026-12-25, 21:32 to 2
 |---|---|---|---|
 | `ladder_law.py check` | 0 | `--mutate=action`, `--mutate=shape`, `--mutate=index` | 1, 1, 1 |
 | `ladder_law_resonance.py check` | 0 | `--mutate=ratio`, `cubic`, `size` | 1 each |
-| `ladder_law_tail.py check` (again 26 Dec, 08:00 UTC) | 0 | `--mutate=gamma`, `path`, `action`, `partner`, `power`, `turn` | 1 each |
+| `ladder_law_tail.py check` (again 26 Dec, 09:31 UTC) | 0 | `--mutate=gamma`, `path`, `action`, `partner`, `power`, `turn` | 1 each |
 | `ladder_law_center.py check DIR` | 0 | `--mutate=wrong_k`, `--mutate=period` | 1, 1 |
 | `ladder_law_source.py check DIR` | 0 | `--mutate=next_order`, `digits`, `angle` | 1 each |
 | `ladder_climb.py polish OUT _Jup 60`: moved by 9×10⁻²⁶ | 0 | the state of 55 at J 509 that the old stop rule had accepted: moved by 7×10⁻⁶ in ω, 3×10⁻⁵ in A | 1 |
