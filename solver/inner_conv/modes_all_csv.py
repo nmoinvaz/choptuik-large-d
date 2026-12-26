@@ -40,12 +40,13 @@ MOVE = {"f64": 1e-4, "dd": 1e-6}
 COLUMNS = ["solution", "precision", "centre_sha256", "tj", "J", "M", "n", "role", "re", "im", "condition", "residual_block", "change"]
 
 
-def load(d, dd):
-    """{(solution, precision): [run, ...] by block size}; a run's strip is its eigenvalues with Re >= -1.5"""
+def load(d, dd, high):
+    """{(solution, precision): [run, ...] by block size}; a run's strip is its eigenvalues with Re >= -1.5. high holds the runs of solutions 4 and 5, whose
+    centers are not those of the earlier runs in dd"""
     out = {}
-    for prec, folder, tail in (("f64", d, ""), ("dd", dd, "_dd")):
+    for prec, folder, tail, which in (("f64", d, "", "1-3"), ("dd", dd, "_dd", "1-3"), ("dd", high, "_dd", "45")):
         for path in sorted(glob.glob(os.path.join(folder, "res", "*", "spectrum_J*_M*.json"))):
-            name = re.fullmatch(r"s([1-3])_J\d+_M\d+", os.path.basename(os.path.dirname(path)))
+            name = re.fullmatch(rf"s([{which}])_J\d+_M\d+", os.path.basename(os.path.dirname(path)))
             if not name or not re.fullmatch(rf"spectrum_J\d+_M\d+{tail}\.json", os.path.basename(path)):   # another control's folder, or a mutation's file
                 continue
             r = json.load(open(path))
@@ -148,7 +149,7 @@ def verdicts_quiet(res):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     kw = {a[2:].split("=")[0]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
-    if len(args) != 2:
+    if len(args) != 3:
         print(__doc__); return 2
     res = load(*args); mutate = kw.get("mutate", "")
     if mutate:

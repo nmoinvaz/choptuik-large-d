@@ -21,7 +21,8 @@ the number of distinct refined eigenvalues there, the float64 count and --claim 
 --lu=block takes the float64 LU by the block's structure in the power (mode_hlu.py): the pivots of a dense LU of L - z at a fraction of its cost, for large J. It
 changes the preconditioner and the winding's arithmetic, not the double-double residual. --starts=DD.json refines from the eigenvalues of another block of
 the same center instead of a float64 list: the winding comes first, then 0, 1, 2 and that block's values right of the line are refined, and if the refined list is
-still short of the winding's count, Arnoldi values at ten shifts, until it is not.  A conjugate is taken from its partner (the fields are real).  --left also
+still short of the winding's count, Arnoldi values at ten shifts, until it is not.  The exponents repeat with period 2 i omega, so the rectangle's half
+height is the lowest of omega times 1, 1.02, ... 1.08 that no Arnoldi value is near (or --top=F), and two eigenvalues 2 i omega apart are counted once.  A conjugate is taken from its partner (the fields are real).  --left also
 refines that block's values left of the line.
 
 --mutate=coarse (the sides of the contour start in 4 pieces), f64 (entries rounded to float64 and the residual formed in float64), lost (one refined eigenvalue above the line is left out before the counts are compared), plant (with
@@ -508,7 +509,7 @@ def arnoldi_starts(B64, om, line, k=24, say_=say):
             v = e.eigenvalues
         new = 0
         for z in shift + 1 / v:
-            if abs(z.imag) <= om * 1.02 and z.real >= -1.5 and all(abs(z - w) > 2e-3 for w in found):
+            if abs(z.imag) <= om * 1.1 and z.real >= -1.5 and all(abs(z - w) > 2e-3 for w in found):
                 found.append(complex(z)); new += 1
         say_(f"  Arnoldi at {shift.real:+.2f}{shift.imag:+.2f}i: {len(v)} values, {new} new in the strip  ({time.time() - t:.0f} s)")
     return found
@@ -583,9 +584,11 @@ def spectrum(path, kw, finish, float_block):
 
     right = B.norm_inf() + 1
 
+    top = 1.0                                                                          # the rectangle's half height over omega
+
     def walk(B64w):
-        say(f"winding count along Re {line} and {right:.0f} (the largest row sum of moduli plus 1), |Im| <= {om:.6f}, at the radial scaling {tc}, checked against {tc - 0.05:.2f}")
-        return winding(B64w, line, om, right, other=lambda: rescaled(B64w, (tc - 0.05) / tc, n), symmetric="plant" not in kw, pieces=4 if mutate == "coarse" else 48)
+        say(f"winding count along Re {line} and {right:.0f} (the largest row sum of moduli plus 1), |Im| <= {top * om:.6f}, at the radial scaling {tc}, checked against {tc - 0.05:.2f}")
+        return winding(B64w, line, top * om, right, other=lambda: rescaled(B64w, (tc - 0.05) / tc, n), symmetric="plant" not in kw, pieces=4 if mutate == "coarse" else 48)
 
     seeds = []
     if "seeds" in kw:                                                                  # the smaller block's refined values, as starts for the float64 values left of the line
@@ -617,7 +620,7 @@ def spectrum(path, kw, finish, float_block):
         out = []
         for p in pairs:
             z = value(p)
-            if p["converged"] and z.real >= line and abs(z.imag) <= om * (1 + 1e-9) and all(abs(z - w) > 1e-6 for w in out): out.append(z)
+            if p["converged"] and z.real >= line and abs(z.imag) <= top * om * (1 + 1e-9) and all(abs(z - w) > 1e-6 for w in out): out.append(z)
         return out
 
     if not counted:
@@ -626,32 +629,40 @@ def spectrum(path, kw, finish, float_block):
             seeded = near is not None and abs(near - z0) < 1.5
             one(z0, near if seeded else z0, z0.real < line and not seeded, seeded)
     else:
-        t = time.time(); B64w = rescaled(B64, tc / tj, n)
-        B64.s = None                                                                    # its structured copy is built again after the walk
-        try:
-            wn = walk(B64w)
-        except Unsettled as e:
-            say(str(e)); res["winding"] = None; say(f"total {time.time() - t0:.0f} s")
-            return finish(False, f"spectrum_J{J}_M{M}_dd", res)
-        del B64w
-        B64 = blocks(tuple(B64), n)
-        say(f"winding {wn['winding']:.4f} from {wn['points']} points in {time.time() - t:.0f} s: {wn['count']} eigenvalues with Re >= {line}")
-
         def take(z0):
             info = one(z0, z0, False, False)
             if info["converged"] and abs(info["im"]) > 1e-6: mirror(info)
 
         for i in (0, 1, 2): take(complex(i))
+        say("errors of the modes 0, 1, 2: " + ", ".join(f"{min(abs(complex((p['re'] - i) + p['re_lo'], p['im'] + p['im_lo'])) for p in pairs):.2e}" for i in (0, 1, 2)))
+        extra = arnoldi_starts(B64, om, line)
+        near = [abs(z.imag) / om for z in extra + floats if z.real >= line - 0.3]
+        clear = {f: min((abs(v - f) for v in near), default=1.0) for f in (1.0, 1.02, 1.04, 1.06, 1.08)}
+        order = [float(kw["top"])] if "top" in kw else sorted(clear, key=lambda f: (-min(clear[f], 0.008), f))    # the lowest top with room, else the roomiest
+        for top in order[:3]:
+            t = time.time(); B64w = rescaled(B64, tc / tj, n)
+            B64.s = None                                                                # its structured copy is built again after the walk
+            try:
+                wn = walk(B64w)
+            except Unsettled as e:
+                say(str(e))
+            del B64w
+            B64 = blocks(tuple(B64), n)
+            if wn is not None: break
+        if wn is None:
+            res.update(pairs=pairs, winding=None); say(f"total {time.time() - t0:.0f} s")
+            return finish(False, f"spectrum_J{J}_M{M}_dd", res)
+        res["top"] = top
+        say(f"winding {wn['winding']:.4f} from {wn['points']} points in {time.time() - t:.0f} s: {wn['count']} eigenvalues of the block with Re >= {line}, |Im| <= {top} omega")
+
         for z0 in floats:                                                              # the other block's values right of the line, the upper half
             if z0.real >= line and z0.imag > -1e-9 and len(found()) < wn["count"] and all(abs(z0 - value(p)) > 1e-2 for p in pairs): take(z0)
-        if len(found()) < wn["count"]:
-            extra = arnoldi_starts(B64, om, line)
-            extra = [complex(z.real, abs(z.imag)) for z in extra if z.real >= line]
-            while extra and len(found()) < wn["count"]:                                 # the candidate farthest from everything found so far comes first
-                extra = [z for z in extra if all(abs(z - value(p)) > 0.15 for p in pairs)]
-                if not extra: break
-                z0 = max(extra, key=lambda z: min(abs(z - value(p)) for p in pairs))
-                extra.remove(z0); take(z0)
+        extra = [complex(z.real, abs(z.imag)) for z in extra if z.real >= line and abs(z.imag) <= top * om]
+        while extra and len(found()) < wn["count"]:                                     # the candidate farthest from everything found so far comes first
+            extra = [z for z in extra if all(abs(z - value(p)) > 0.15 for p in pairs)]
+            if not extra: break
+            z0 = max(extra, key=lambda z: min(abs(z - value(p)) for p in pairs))
+            extra.remove(z0); take(z0)
         for z0 in floats:                                                              # the next ones left of the line, for the margin
             if -1.5 <= z0.real < line and z0.imag >= 0 and "left" in kw and all(abs(z0 - value(p)) > 1e-2 for p in pairs): take(z0)
         floats = [value(p) for p in pairs]
@@ -664,13 +675,17 @@ def spectrum(path, kw, finish, float_block):
     refined = [z for i, z in enumerate(refined) if i not in same]
     close = min((abs(a - b) for i, a in enumerate(refined) for b in refined[i + 1:]), default=float("inf"))
     unconverged = [p["start_re"] + 1j * p["start_im"] for p in pairs if not p["converged"]]
-    inside = [z for z in refined if abs(z.imag) <= om * (1 + 1e-9) and z.real >= -1.5]
-    above = [z for z in inside if z.real >= line]
+    inside = [z for z in refined if abs(z.imag) <= top * om * (1 + 1e-9) and z.real >= -1.5]
+    block_above = [z for z in inside if z.real >= line]
+    above = []                                                                              # one of each class modulo 2 i omega (the exponents' period)
+    for z in sorted(block_above, key=lambda z: (abs(z.imag), -z.imag)):
+        if all(min(abs(z - w - 2j * om), abs(z - w + 2j * om)) > 0.05 for w in above): above.append(z)
+    copies = len(block_above) - len(above)
     errs = [min((abs(complex((p["re"] - i) + p["re_lo"], p["im"] + p["im_lo"])) for p in pairs), default=float("inf")) for i in (0, 1, 2)]
-    res.update(pairs=pairs, strip=[repr(complex(z)) for z in inside], count=len(above), above=[repr(complex(z)) for z in above], errors=errs,
+    res.update(pairs=pairs, strip=[repr(complex(z)) for z in inside], count=len(above), copies=copies, above=[repr(complex(z)) for z in above], errors=errs,
                distinct=close, merged=len(same), unconverged=[repr(complex(z)) for z in unconverged], float64_count=sum(z.real >= line for z in floats), float64_strip=[repr(complex(z)) for z in floats],
-               matched=match([z for z in floats if z.real >= line], above))
-    say(f"refined: {len(inside)} in the strip with Re >= -1.5, {len(above)} with Re >= {line}; closest two {close:.1e} apart; {len(same)} starts reached an eigenvalue already found, {len(unconverged)} did not converge")
+               matched=match([z for z in floats if z.real >= line], block_above))
+    say(f"refined: {len(inside)} in the strip with Re >= -1.5, {len(block_above)} with Re >= {line}, {copies} of them copies at 2 i omega: {len(above)} exponents; closest two {close:.1e} apart; {len(same)} starts reached an eigenvalue already found, {len(unconverged)} did not converge")
     say("errors of the modes 0, 1, 2: " + ", ".join(f"{e:.2e}" for e in errs))
     if wn is None:
         del B.A, B.C, B.Q                                                         # the refinements are done: the walk needs the float64 blocks alone
@@ -685,12 +700,12 @@ def spectrum(path, kw, finish, float_block):
         f"at {wn['worst']}; the two scalings differ by {wn['noise']:.1e} in log f at the eight worst points")
     claimed = [p for p in pairs if p["re"] >= line or p["start_re"] >= line]
     ok = all(p["converged"] for p in claimed) and abs(wn["winding"] - wn["count"]) < 1e-2 and wn["noise"] < 0.5
-    ok &= wn["count"] == len(above) == claim and (counted or res["float64_count"] == claim)
+    ok &= wn["count"] == len(block_above) and len(above) == claim and (counted or res["float64_count"] == claim)
     ok &= all(e < tol for e in errs) and (compared is None or compared < 1e-10)
     if "plant" in kw:
         found = min((abs(z - z_new) for z in refined), default=float("inf")); res["planted"] = dict(at=repr(z_new), moved_from=None if lam_planted is None else repr(complex(lam_planted)), found=found)
         say(f"planted value: nearest refined eigenvalue {found:.1e} away")
-        ok = all(p["converged"] for p in claimed) and wn["noise"] < 0.5 and found < 1e-10 and wn["count"] == len(above) == res["float64_count"] == claim
+        ok = all(p["converged"] for p in claimed) and wn["noise"] < 0.5 and found < 1e-10 and wn["count"] == len(block_above) == len(above) == res["float64_count"] == claim
     say(f"total {time.time() - t0:.0f} s")
     name = f"spectrum_J{J}_M{M}_dd" + ("_plant" if "plant" in kw else "") + (f"_entries_{entries}" if entries else "")
     return finish(bool(ok), name, res)
