@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 678 result · 95 negative · 121 correction · 8 retraction · 65 superseded
+60 discovery · 678 result · 96 negative · 121 correction · 8 retraction · 65 superseded
 
 ## Discovery
 
@@ -756,6 +756,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1111"></a>F1111 | 2026-12-26 | Theorem B's threshold cannot be joined to a certified D by continuation, the second aim of #366: the two belong to different equations. With 1, 3 or 5 harmonics the period at D = infinity is 2.1157, 1.6186 and 1.6452, against 1.6439 for the exact equations. Of the six oldest issues, #89 below D 150 adds most to what is proved; #366 and #1076 add nothing (notes/OLD_ISSUES.md). | negative result | selection rule | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) [#363](https://github.com/nmoinvaz/choptuik-large-d/issues/363) [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) [#1076](https://github.com/nmoinvaz/choptuik-large-d/issues/1076) [#1128](https://github.com/nmoinvaz/choptuik-large-d/issues/1128) |
 | <a id="f1109"></a>F1109 | 2026-12-26 | The zeros of the test field's modes do not explain why solution n has 2n - 1 growing modes (n = 1 to 3). A mode has 2 + 2 Im/omega zeros per echo, which repeats its frequency, and modes with more zeros grow faster, the reverse of Sturm's order. The argument of heat equations gives an upper bound on zeros and none on the number of modes. | numerical evidence | stability mode count | [#1330](https://github.com/nmoinvaz/choptuik-large-d/issues/1330) |
 | <a id="f1097"></a>F1097 | 2026-12-26 | Echoing solutions at D = infinity are solved to number 100 (every fifth from 55, period 0.407594). Both forms of the balance law miss their marks at 75 and 100, written before the solves. Plain quadratics in sqrt(n + 1), fitted to 15 to 50 like them, miss 100 by less: omega -0.0030, A -0.0027, against +0.0037, -0.0076 and +0.0177, +0.0005. | negative result | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1082"></a>F1082 | 2026-12-26 | The rule for the list at D = infinity passed its mark at solution 20, fixed before the solve (omega 7.9626 against 7.955 +- 0.030), but both of its forms miss the marks at 30, 40, 50 and 75: one is inside for omega and outside for A, the other the other way round. The common idea, two small disturbances that cancel, stands; neither formula is exact. | numerical evidence | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
