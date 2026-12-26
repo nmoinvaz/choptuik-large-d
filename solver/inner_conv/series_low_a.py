@@ -270,7 +270,7 @@ def rows(sol, outs, path, solved, check, mutate):
 
 
 def ascan(out, sol, D, state, J, values, ref, path, exe, M, threads, check, mutate):
-    """how far Delta at a fixed J misses the converged value, against a: the solve of ref = a:J from STATE, then each a from its neighbor nearer the reference.
+    """makes data/nodes_eight_a.csv and data/nodes_nine_a.csv: how far Delta at a fixed J misses the converged value, against a: the solve of ref = a:J from STATE, then each a from its neighbor nearer the reference.
     The rows solution,D,M,J,a,Delta,miss of CSV are made from OUT/ascan.jsonl; --check solves nothing and compares CSV with the records."""
     log, a_ref, J_ref = f"{out}/ascan.jsonl", float(ref.split(":")[0]), int(ref.split(":")[1])
     if not check:
@@ -311,7 +311,7 @@ if __name__ == "__main__":
                       int(kw.get("M", 49)), int(kw.get("J", 300)), int(kw.get("dJ", 40)), int(kw.get("Jmax", 1000)), float(kw.get("aim", 1e-7)),
                       int(kw.get("threads", 1)), float(kw.get("free", 3.2)), float(kw.get("slope", 0)), {k: v for k, v in kw.items() if k in ("atD", "seta", "setJ", "setM")}))
     if args and args[0] == "ascan":
-        sys.exit(ascan(os.path.abspath(args[1]), int(args[2]), args[3], args[4], int(kw["J"]), [float(v) for v in kw["a"].split(",")], kw["ref"], kw["csv"],
+        sys.exit(ascan(os.path.abspath(args[1]), int(args[2]), args[3], args[4], int(kw["J"]), [float(v) for v in kw["a"].split(",") if v], kw["ref"], kw["csv"],
                        os.path.abspath(kw.get("exe", "")), int(kw.get("M", 33)), int(kw.get("threads", 1)), "check" in kw, kw.get("mutate", "")))
     if args and args[0] == "rows":
         sys.exit(rows(int(args[1]), args[2:], kw["csv"], kw.get("above", ""), "check" in kw, kw.get("mutate", "")))
