@@ -56,7 +56,7 @@ Each ± says what kind of bar it is, and the second table gives the details.
 | Theorem B(1) | with one harmonic, exactly one solution for n = D − 2 ≥ e<sup>62.5</sup> | certified | [The selection at D = ∞](#the-selection-at-d---and-its-proofs) |
 | Proofs in Lean 4 | 33 of the 39 formal results | proved in Lean | [In Lean](#what-is-proved-and-how) |
 | Δ near D = 4 | agrees with the published values at D = 4; largest at D = 3.755725 | numerical evidence | [Published work](#relation-to-published-work) |
-| Other echoing solutions | six more; the second solved at points from D = 3.00005 to 8000 | numerical evidence | [More than one solution](#more-than-one-solution) |
+| Other echoing solutions | seven more at finite D; solutions 2 to 6 for every D from 46 up | numerical evidence | [More than one solution](#more-than-one-solution) |
 | The limit D → 3 | Δ has a minimum near D = 3.0011 and rises below it; whether it has a limit at D = 3 | the minimum numerical evidence; the limit open | [Below D = 4](#below-d--4-and-the-limit-d--3) |
 | The echo's shape | a single harmonic from D ≈ 45 up, a pulse near D = 3 | numerical evidence | [The echo](#the-echo) |
 
@@ -418,15 +418,15 @@ power law Δ = c (D − 3)^α holds the local exponent (D − 3)Δ′/Δ at α f
 
 ![Every echoing solution found so far: the echo period by dimension](hp/data/solutions_all_D.svg)
 
-The equations have more than one echoing solution (*numerical evidence*). Eight are solved so far. The first is
-Choptuik's critical solution, the subject of the rest of this page: it has a single growing disturbance. The second has
-three at D = 55 and 65.
+The equations have more than one echoing solution (*numerical evidence*). The first is Choptuik's critical solution, the
+subject of the rest of this page: it has a single growing disturbance. Solutions 2, 3 and 4 have three, five and seven
+in the limit D = ∞.
 
-The second is solved at points from D = 3.00005 to 8000 and the others at D = 45 and above. The seventh and eighth come
-from a series around the center, and their echo periods are good to about three decimals. Each has its own echo period,
-and the order of the periods changes between D = 44 and 66. Every point is in
-[hp/data/solutions_all_D.csv](hp/data/solutions_all_D.csv), and [notes/SECOND_SOLUTION.md](notes/SECOND_SOLUTION.md) has
-the details.
+One polynomial in 1/(D − 2) gives the echo period of each of solutions 2 to 6 from D = 12, 16, 22, 46 and 46 up to
+infinity (`python3 hp/delta_nodes.py 5 1000`). Downward the second is solved to D = 3.00005, the third to 9.4 and the
+fourth to 14. Solutions 7 and 8 are solved at a few D, to about three decimals. The order of the periods changes between
+D = 44 and 66. Every point is in [hp/data/solutions_all_D.csv](hp/data/solutions_all_D.csv).
+[notes/SECOND_SOLUTION.md](notes/SECOND_SOLUTION.md) and [notes/ECHO_LADDER.md](notes/ECHO_LADDER.md) have the details.
 
 ### The echo
 

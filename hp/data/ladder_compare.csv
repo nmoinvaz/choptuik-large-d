@@ -19,6 +19,8 @@ fourth,74,32,9,1.6572561318629,32,Gundlach,1.6572561270093,4.85e-9,raw I1326-win
 fifth,45,32,15,1.9180506397106,32,Gundlach,1.9180522140218,-1.57e-6,raw I1326-owntails-fleet/mm5/own_5/D45
 fifth,46,32,19,1.9025156150046,48,Gundlach,1.9025119658771,3.65e-6,raw I1326-owntails-fleet/dh610/grid_5/D46
 fifth,47,32,15,1.8876748619444,32,Gundlach,1.8876751999255,-3.38e-7,raw I1326-owntails-fleet/mm5/own_5/D47
+fifth,48,32,7,1.8734865334191,32,Gundlach,1.8734858482677,6.85e-7,fifth_solution_low.csv
+fifth,49,32,7,1.8599062014575,32,Gundlach,1.859905019733,1.18e-6,fifth_solution_low.csv
 fifth,50,32,7,1.846895375303,32,Gundlach,1.8468940126709,1.36e-6,raw I1326-owntails-fleet/macm3/std_5/D50
 fifth,51,32,7,1.8344185171044,32,Gundlach,1.8344170264708,1.49e-6,raw I1326-owntails-fleet/macm3/std_5/D51
 fifth,63,32,7,1.7166600065685,32,Gundlach,1.7166614824277,-1.48e-6,raw I1326-owntails-fleet/win2/choptuik-1326c84-out/std_5/p1_

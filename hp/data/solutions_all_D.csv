@@ -3351,6 +3351,9 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 2,8000,1.4981347938873230609599607,,Gundlach,32,,solved,1,second_solution.csv
 2,inf,1.496022781007737,,series,,,solved,1,"nk_point.py, all harmonics (raw I361-second-dh370, #361)"
 2,inf,1.4960227809787,-2.13e-11,inner,,,solved,0,third_solution_limit.csv
+3,9.4,4.124432508276,8.9e-08,series,41,528,solved,1,points_series_low.csv
+3,10,3.911370253307,7.3e-09,series,41,346,solved,1,points_series_low.csv
+3,10.7,3.702398350516,1.7e-09,series,41,427,solved,1,points_series_low.csv
 3,11.4,3.526413530560,1.4e-08,series,41,331,solved,1,points_series_low.csv
 3,12,3.396245950236,1.2e-08,series,41,116,solved,1,points_series_low.csv
 3,12.5263,3.294890824167,3.5e-08,series,41,95,solved,1,points_series_low.csv
@@ -3449,14 +3452,26 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 3,2054.98,1.396102274237,1.4e-11,series,33,305,solved,1,all_D_nodes.csv
 3,inf,1.3852986176814631453387461,1e-19,series,49,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
 3,inf,1.3852985587934,,inner,,,estimate,0,third_solution_limit.csv
+4,14,3.427720484659,8.7e-07,series,41,226,solved,1,points_series_s4low.csv
+4,15,3.257094996636,2.2e-07,series,41,209,solved,1,points_series_s4low.csv
+4,16,3.112425804824,2.1e-07,series,41,106,solved,1,points_series_s4low.csv
+4,17,2.988179092910,5.3e-07,series,41,89,solved,1,points_series_s4low.csv
+4,18,2.880288732732,4.1e-08,series,41,93,solved,1,points_series_s4low.csv
+4,19,2.785701060568,2.7e-08,series,41,152,solved,1,points_series_s4low.csv
+4,20,2.702078779315,1.8e-08,series,41,128,solved,1,points_series_s4low.csv
+4,20.5,2.663794977826,1.5e-08,series,41,128,solved,1,points_series_s4low.csv
 4,22,2.560836118332,9.7e-10,series,49,253,solved,1,all_D_nodes.csv
 4,22.1373,2.552204123491,1.9e-08,series,41,260,solved,1,all_D_nodes.csv
 4,22.5569,2.526561391359,1.2e-08,series,41,285,solved,1,all_D_nodes.csv
 4,23.2826,2.484670000106,7.0e-09,series,41,275,solved,1,all_D_nodes.csv
+4,24,2.446049431903,4.0e-09,series,41,120,solved,1,points_series_s4low.csv
 4,24.3571,2.427773355166,3.5e-09,series,41,302,solved,1,all_D_nodes.csv
 4,25.8481,2.357514710629,2.2e-09,series,41,298,solved,1,all_D_nodes.csv
+4,26,2.350857513354,2.0e-09,series,41,121,solved,1,points_series_s4low.csv
 4,27.8574,2.275895596765,1.0e-09,series,41,338,solved,1,all_D_nodes.csv
-4,30,2.2019596328808818935,1.3e-09,Gundlach,48,,solved,1,fourth_solution_low.csv
+4,28,2.270590684217,9.7e-10,series,41,123,solved,1,points_series_s4low.csv
+4,30,2.2019596328808818935,1.3e-09,Gundlach,48,,solved,0,fourth_solution_low.csv
+4,30,2.201959632089,4.7e-10,series,41,194,solved,1,points_series_s4low.csv
 4,30.3125,2.1921221286652230783,8.2e-07,Gundlach,32,471,preliminary,0,fourth_solution_low.csv
 4,30.3125,2.192122759250,1.0e-09,fit,33,,solved,1,delta_nodes.py
 4,30.5369,2.185193458745,3.8e-10,series,41,364,solved,1,all_D_nodes.csv
@@ -3544,143 +3559,288 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 4,2934.83,1.307736527026,1.8e-09,series,33,422,solved,1,all_D_nodes.csv
 4,inf,1.2986142107235038465428767,1e-13,series,49,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
 4,inf,1.2986141345,,inner,,,estimate,0,fit in 1/D of ladder_high_D.csv (#1326)
+5,33.25,2.1760964754414206779,,Gundlach,32,1463,preliminary,1,fifth_solution_low.csv
+5,33.5,2.1685625120866051532,,Gundlach,32,1433,preliminary,1,fifth_solution_low.csv
+5,34,2.1538606969350478764,,Gundlach,32,1463,preliminary,1,fifth_solution_low.csv
+5,34.5,2.139625562741090788,,Gundlach,32,1665,preliminary,1,fifth_solution_low.csv
+5,35,2.1258331570809771141,,Gundlach,32,1367,preliminary,1,fifth_solution_low.csv
+5,35.0625,2.1241391010345864993,,Gundlach,32,1599,preliminary,1,fifth_solution_low.csv
+5,35.625,2.1091817804231105221,,Gundlach,32,1396,preliminary,1,fifth_solution_low.csv
+5,36,2.0994900067611724446,,Gundlach,32,1038,preliminary,1,fifth_solution_low.csv
+5,36.75,2.080742989797047383,,Gundlach,32,1179,preliminary,1,fifth_solution_low.csv
+5,37.5,2.0627973908459803756,,Gundlach,32,1158,preliminary,1,fifth_solution_low.csv
+5,38,2.0512531862699347602,,Gundlach,32,1117,preliminary,1,fifth_solution_low.csv
+5,38.5,2.0400281143236391698,,Gundlach,32,950,preliminary,1,fifth_solution_low.csv
+5,39,2.0291090394357476115,,Gundlach,32,815,preliminary,1,fifth_solution_low.csv
+5,39.5,2.0184836076860754272,,Gundlach,32,1070,preliminary,1,fifth_solution_low.csv
+5,40.5,1.9980677999015130313,,Gundlach,32,459,preliminary,1,fifth_solution_low.csv
+5,41.5,1.9786949274101146359,,Gundlach,32,616,preliminary,1,fifth_solution_low.csv
+5,42.5,1.9602878251237336644,,Gundlach,32,676,preliminary,1,fifth_solution_low.csv
+5,43.5,1.9427766354521072076,,Gundlach,32,704,preliminary,1,fifth_solution_low.csv
+5,44,1.9343369389226334293,,Gundlach,32,402,preliminary,1,fifth_solution_low.csv
 5,45,1.918052214021768078207880,3.3e-06,Gundlach,32,,preliminary,1,raw I1326-owntails-fleet/mm5/own_5/D45
-5,46,1.902511965877070585377268,3.3e-06,Gundlach,48,,solved,1,raw I1326-owntails-fleet/dh610/grid_5/D46
-5,47,1.887675199925465068701861,3.3e-06,Gundlach,32,,preliminary,1,raw I1326-owntails-fleet/mm5/own_5/D47
-5,48,1.8734865334190701132293979,3.5e-14,Gundlach,32,,preliminary,1,ladder_solutions.csv
-5,49,1.8599062014574517368901858,4.3e-17,Gundlach,32,,preliminary,1,ladder_solutions.csv
-5,50,1.846894012670904958745774,3.3e-06,Gundlach,32,,preliminary,1,raw I1326-owntails-fleet/macm3/std_5/D50
-5,51,1.834417026470827086604913,3.3e-06,Gundlach,32,,preliminary,1,raw I1326-owntails-fleet/macm3/std_5/D51
-5,52,1.8224430015486292889614155,7.9e-17,Gundlach,32,,preliminary,1,ladder_solutions.csv
-5,54,1.7998783763437479172818797,2.2e-16,Gundlach,32,,preliminary,1,ladder_solutions.csv
-5,56,1.7789886195946010828679384,5.1e-09,Gundlach,32,,preliminary,1,ladder_solutions.csv
-5,58,1.7595920405690293211957726,2.0e-08,Gundlach,32,,preliminary,1,ladder_solutions.csv
-5,63,1.716661482427687573608578,,Gundlach,32,,preliminary,1,raw I1326-owntails-fleet/win2/choptuik-1326c84-out/std_5/p1_D63_h9
-5,68,1.680220045046758661132258,,Gundlach,32,,preliminary,1,raw I1326-owntails-fleet/win2/choptuik-1326c84-out/std_5/p1_D68_h9
-5,74,1.6431440885483,9.0e-08,Gundlach,48,,solved,0,raw I1326-win2-ladder/grid/m48_5_74
+5,46,1.902511965877070585377268,3.3e-06,Gundlach,48,,solved,0,raw I1326-owntails-fleet/dh610/grid_5/D46
+5,46,1.902511969623,6.1e-12,series,49,1520,solved,1,all_D_nodes.csv
+5,46.9096,1.888989446386,7.4e-09,series,41,1009,solved,1,all_D_nodes.csv
+5,47,1.887675199925465068701861,3.3e-06,Gundlach,32,,preliminary,0,raw I1326-owntails-fleet/mm5/own_5/D47
+5,47,1.887675607113,7.4e-09,fit,33,,solved,1,delta_nodes.py
+5,48,1.8734858482676544287,3.0e-06,Gundlach,32,,preliminary,0,fifth_solution_low.csv
+5,48,1.873488849559,7.4e-09,fit,33,,solved,1,delta_nodes.py
+5,49,1.85990501973296342,4.5e-06,Gundlach,32,,preliminary,0,fifth_solution_low.csv
+5,49,1.859909534375,7.4e-09,fit,33,,solved,1,delta_nodes.py
+5,49.7935,1.849540916694,6.0e-09,series,41,793,solved,1,all_D_nodes.csv
+5,50,1.846894012670904958745774,5.1e-06,Gundlach,32,,preliminary,0,raw I1326-owntails-fleet/macm3/std_5/D50
+5,50,1.846899090768,5.9e-09,series,41,1165,solved,1,all_D_nodes.csv
+5,51,1.834417026470827086604913,5.1e-06,Gundlach,32,,preliminary,0,raw I1326-owntails-fleet/macm3/std_5/D51
+5,51,1.834422164001,6.0e-09,fit,33,,solved,1,delta_nodes.py
+5,52,1.8224430015486292889614155,3.3e-06,Gundlach,32,,preliminary,0,ladder_solutions.csv
+5,52,1.822446286002,6.0e-09,fit,33,,solved,1,delta_nodes.py
+5,54,1.7998783763437479172818797,2.2e-06,Gundlach,32,,preliminary,0,ladder_solutions.csv
+5,54,1.799880533430,6.0e-09,fit,33,,solved,1,delta_nodes.py
+5,55.1767,1.787398809449,4.2e-09,series,41,687,solved,1,all_D_nodes.csv
+5,56,1.7789886195946010828679384,1.0e-06,Gundlach,32,,preliminary,0,ladder_solutions.csv
+5,56,1.778989633868,4.2e-09,fit,33,,solved,1,delta_nodes.py
+5,58,1.7595920405690293211957726,1.8e-07,Gundlach,32,,preliminary,0,ladder_solutions.csv
+5,58,1.759592217878,4.2e-09,fit,33,,solved,1,delta_nodes.py
+5,63,1.716661482427687573608578,1.2e-06,Gundlach,32,,preliminary,0,raw I1326-owntails-fleet/win2/choptuik-1326c84-out/std_5/p1_D63_h9
+5,63,1.716660235764,4.2e-09,fit,33,,solved,1,delta_nodes.py
+5,64.1726,1.707589633136,2.5e-09,series,41,783,solved,1,all_D_nodes.csv
+5,68,1.680220045046758661132258,1.1e-06,Gundlach,32,,preliminary,0,raw I1326-owntails-fleet/win2/choptuik-1326c84-out/std_5/p1_D68_h9
+5,68,1.680218980319,2.5e-09,fit,33,,solved,1,delta_nodes.py
+5,74,1.6431440885483,1.6e-07,Gundlach,48,,solved,0,raw I1326-win2-ladder/grid/m48_5_74
 5,74,1.643144249192,2.7e-09,series,33,276,solved,1,points_series.csv
-5,82,1.6023153068354992829453939,-2.646e-6,Gundlach,32,,preliminary,1,ladder_high_D.csv
-5,92,1.5614176593289153558161314,-6.306e-9,Gundlach,32,,preliminary,1,ladder_high_D.csv
-5,105,1.5200300074584174024307836,-7.006e-9,Gundlach,32,,preliminary,1,ladder_high_D.csv
-5,120,1.4835083218827519336416543,-8.103e-9,Gundlach,32,,preliminary,1,ladder_high_D.csv
-5,140,1.4470504840481275047534545,1.013e-8,Gundlach,32,,preliminary,1,ladder_high_D.csv
-5,155,1.4259020263761408487015806,2.232e-8,Gundlach,32,,preliminary,1,ladder_high_D.csv
-5,170,1.4084929285240331718098575,3.168e-8,Gundlach,32,,preliminary,1,ladder_high_D.csv
-5,185,1.3939098506855637810390383,2.367e-4,Gundlach,32,,preliminary,1,ladder_high_D.csv
-5,200,1.3815147957205245790702938,-6.245e-11,Gundlach,32,,preliminary,0,ladder_high_D.csv
+5,79.0366,1.616457273915,1.2e-09,series,41,969,solved,1,all_D_nodes.csv
+5,82,1.6023153068354992829453939,1.9e-08,Gundlach,32,,preliminary,0,ladder_high_D.csv
+5,82,1.602315325950,1.2e-09,fit,33,,solved,1,delta_nodes.py
+5,92,1.5614176593289153558161314,3.5e-08,Gundlach,32,,preliminary,0,ladder_high_D.csv
+5,92,1.561417694420,1.2e-09,fit,33,,solved,1,delta_nodes.py
+5,104.602,1.521142901629,4.6e-10,series,41,649,solved,1,all_D_nodes.csv
+5,105,1.5200300074584174024307836,1.8e-08,Gundlach,32,,preliminary,0,ladder_high_D.csv
+5,105,1.520029989877,5.0e-10,fit,33,,solved,1,delta_nodes.py
+5,120,1.4835083218827519336416543,1.3e-08,Gundlach,32,,preliminary,0,ladder_high_D.csv
+5,120,1.483508308777,5.0e-10,fit,33,,solved,1,delta_nodes.py
+5,140,1.4470504840481275047534545,1.013e-8,Gundlach,32,,preliminary,0,ladder_high_D.csv
+5,140,1.447050476775,5.0e-10,fit,33,,solved,1,delta_nodes.py
+5,152.534,1.429092410311,1.4e-10,series,41,551,solved,1,all_D_nodes.csv
+5,155,1.4259020263761408487015806,2.232e-8,Gundlach,32,,preliminary,0,ladder_high_D.csv
+5,155,1.425902017945,1.8e-10,fit,33,,solved,1,delta_nodes.py
+5,170,1.4084929285240331718098575,3.9e-08,Gundlach,32,,preliminary,0,ladder_high_D.csv
+5,170,1.408492890011,1.8e-10,fit,33,,solved,1,delta_nodes.py
+5,185,1.3939098506855637810390383,2.367e-4,Gundlach,32,,preliminary,0,ladder_high_D.csv
+5,185,1.393909747709,1.8e-10,fit,33,,solved,1,delta_nodes.py
+5,200,1.3815147957205245790702938,5.7e-09,Gundlach,32,,preliminary,0,ladder_high_D.csv
 5,200,1.381514789936,1.3e-07,series,33,291,solved,1,points_series.csv
-5,212,1.3726887516103576301040308,,Gundlach,32,,preliminary,1,ladder_high_D.csv
-5,250,1.3509287012742182773115489,,Gundlach,32,,preliminary,0,ladder_high_D.csv
+5,212,1.3726887516103576301040308,1.7e-04,Gundlach,32,,preliminary,0,ladder_high_D.csv
+5,212,1.372861479507,1.8e-10,fit,33,,solved,1,delta_nodes.py
+5,250,1.3509287012742182773115489,7.4e-06,Gundlach,32,,preliminary,0,ladder_high_D.csv
 5,250,1.350936072436,8.6e-08,series,33,275,solved,1,points_series.csv
-5,300,1.330540040574,5.5e-06,series,25,138,preliminary,1,points_series.csv
-5,360,1.313532292663,4.9e-06,series,25,50,preliminary,1,points_series.csv
-5,400,1.305023523114,4.6e-06,series,25,50,preliminary,1,points_series.csv
-5,519,1.287452248197,4.3e-06,series,25,132,preliminary,1,points_series.csv
-5,747,1.269403527676,4.1e-06,series,25,49,preliminary,1,points_series.csv
-5,1000,1.258997457847,4.0e-06,series,25,110,preliminary,1,points_series.csv
-5,1291,1.252066597599,4.0e-06,series,25,48,preliminary,1,points_series.csv
-5,2000,1.243617100426,3.9e-06,series,25,54,preliminary,1,points_series.csv
-5,3000,1.238485057336,3.9e-06,series,25,44,preliminary,1,points_series.csv
-5,4000,1.235917981024,3.9e-06,series,25,63,preliminary,1,points_series.csv
-5,5000,1.234377388665,3.9e-06,series,25,49,preliminary,1,points_series.csv
-5,8000,1.232066003830,3.9e-06,series,25,56,preliminary,1,points_series.csv
-5,16000,1.230139387430,3.9e-06,series,25,66,preliminary,1,points_series.csv
-5,32000,1.229175919310,3.9e-06,series,25,62,preliminary,1,points_series.csv
-5,100000,1.228520699492,3.9e-06,series,25,54,preliminary,1,points_series.csv
+5,256.97,1.347617520206,3.7e-11,series,41,601,solved,1,all_D_nodes.csv
+5,300,1.330539977268,2.6e-11,series,41,1000,solved,1,all_D_nodes.csv
+5,360,1.313532244324,7.2e-11,fit,33,,solved,1,delta_nodes.py
+5,360,1.313532292663,4.9e-06,series,25,50,preliminary,0,points_series.csv
+5,400,1.305023481247,7.2e-11,fit,33,,solved,1,delta_nodes.py
+5,400,1.305023523114,4.6e-06,series,25,50,preliminary,0,points_series.csv
+5,519,1.287452217763,7.2e-11,fit,33,,solved,1,delta_nodes.py
+5,519,1.287452248197,4.3e-06,series,25,132,preliminary,0,points_series.csv
+5,556.343,1.283485077829,8.2e-12,series,41,1035,solved,1,all_D_nodes.csv
+5,732.131,1.270238446222,5.3e-12,series,41,1015,solved,1,all_D_nodes.csv
+5,747,1.269403506584,4.4e-11,fit,33,,solved,1,delta_nodes.py
+5,747,1.269403527676,4.1e-06,series,25,49,preliminary,0,points_series.csv
+5,1000,1.258997441164,4.4e-11,fit,33,,solved,1,delta_nodes.py
+5,1000,1.258997457847,4.0e-06,series,25,110,preliminary,0,points_series.csv
+5,1291,1.252066583495,4.4e-11,fit,33,,solved,1,delta_nodes.py
+5,1291,1.252066597599,4.0e-06,series,25,48,preliminary,0,points_series.csv
+5,1626.13,1.247155286837,2.0e-12,series,41,1020,solved,1,all_D_nodes.csv
+5,2000,1.243617089111,4.4e-11,fit,33,,solved,1,delta_nodes.py
+5,2000,1.243617100426,3.9e-06,series,25,54,preliminary,0,points_series.csv
+5,2174.46,1.242382088515,1.5e-12,series,41,1042,solved,1,all_D_nodes.csv
+5,3000,1.238485047544,3.7e-11,fit,33,,solved,1,delta_nodes.py
+5,3000,1.238485057336,3.9e-06,series,25,44,preliminary,0,points_series.csv
+5,4000,1.235917971950,3.7e-11,fit,33,,solved,1,delta_nodes.py
+5,4000,1.235917981024,3.9e-06,series,25,63,preliminary,0,points_series.csv
+5,5000,1.234377380010,3.7e-11,fit,33,,solved,1,delta_nodes.py
+5,5000,1.234377388665,3.9e-06,series,25,49,preliminary,0,points_series.csv
+5,6454.23,1.232988684549,7.0e-13,series,41,1016,solved,1,all_D_nodes.csv
+5,8000,1.232065995785,3.7e-11,fit,33,,solved,1,delta_nodes.py
+5,8000,1.232066003830,3.9e-06,series,25,56,preliminary,0,points_series.csv
+5,16000,1.230139379880,3.7e-11,fit,33,,solved,1,delta_nodes.py
+5,16000,1.230139387430,3.9e-06,series,25,66,preliminary,0,points_series.csv
+5,32000,1.229175912003,3.7e-11,fit,33,,solved,1,delta_nodes.py
+5,32000,1.229175919310,3.9e-06,series,25,62,preliminary,0,points_series.csv
+5,100000,1.228520692348,3.7e-11,fit,33,,solved,1,delta_nodes.py
+5,100000,1.228520699492,3.9e-06,series,25,54,preliminary,0,points_series.csv
 5,inf,1.2282123363690319647066331,1e-12,series,49,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
 6,45,1.9495603952264860181927607,2.3e-09,Gundlach,32,,preliminary,1,ladder_solutions.csv
-6,46,1.931095822689652981744156,1.1e-03,Gundlach,48,,solved,1,raw I1326-owntails-fleet/dh170/s6_48/D46
-6,47,1.9153731746871060106989192,4.0e-14,Gundlach,32,,preliminary,1,ladder_solutions.csv
-6,48,1.899172321577839190722162,1.1e-03,Gundlach,32,,preliminary,1,raw I1326-owntails-fleet/mm5/std_6/p1_D48_h9
-6,49,1.8833264709768694073881420,1.6e-14,Gundlach,32,,preliminary,1,ladder_solutions.csv
-6,50,1.8675536802823,,Gundlach,64,,solved,1,own-tail solves (I1326-ladder)
-6,51,1.8538656698890280507281399,7.1e-08,Gundlach,32,,preliminary,1,ladder_solutions.csv
-6,53,1.8267101580650808257381146,1.6e-11,Gundlach,32,,preliminary,1,ladder_solutions.csv
-6,55,1.8017207227589118173061563,9.0e-12,Gundlach,32,,preliminary,1,ladder_solutions.csv
-6,57,1.7786597320677059006540874,8.3e-19,Gundlach,32,,preliminary,1,ladder_solutions.csv
-6,59,1.757624813346961642,,Gundlach,48,,solved,1,own-tail solves (I1326-ladder)
-6,59.00000001,1.7576248132443156812264906,,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
-6,59.00100001,1.7576145488314557920750080,,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
-6,59.00500001,1.7575734948182174101462349,,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
-6,59.0085905624,1.7575366481285033857756167,,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
-6,59.0229527722,1.7573893082479665465651696,,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
-6,59.0804016111,1.7568006977687912040509754,,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
-6,59.3101969668,1.7544581762432022491658232,,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
-6,60.2293783897,1.7452747898014121579088615,,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
-6,60.6893783897,1.7407880282822115079035229,,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
-6,60.9193783897,1.7385711604065484580636468,,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
-6,61,1.7376075689443249803183995,8.7e-08,Gundlach,32,,preliminary,1,ladder_solutions.csv
-6,61.4940931283,1.7331073316623445643759735,,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
-6,61.7814504976,1.7304151540969104100442371,,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
-6,62.0114504976,1.7282790768798028853450445,,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
-6,62.3774504976,1.7249137595249552213365411,,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
-6,62.7434504976,1.7215893244039306900969444,,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
-6,62.9734504976,1.7195207807239393239831424,,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
-6,63,1.719281872341486,,Gundlach,48,,solved,1,own-tail solves (I1326-ladder)
-6,63.03225002,1.7189933160884480572639221,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,63.0471226045,1.7188603474448761213667946,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,63.0685338323,1.7186690344537735035900925,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,63.0897225601,1.7184798424748864693723381,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,63.1197225601,1.7182122014428205651827919,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,63.1797225601,1.7176777122422180621211012,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,63.224992636,1.7172751376089753450791255,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,63.2713379987,1.7168636211942141438298578,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,63.3513379987,1.7161547465015685157129596,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,63.5113379987,1.7147425660726835668733191,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,63.6511221789,1.7135148523150655123938633,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,63.7725738222,1.7124526926608453359912457,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,63.9725738222,1.7107127172534066205379089,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,64.2425738222,1.7083816012250285056070571,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,64.5836125137,1.7054660818681003215177355,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,64.8371741786,1.7033190353494424478063510,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,65.1071741786,1.7010518768440643004517204,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,65.2755540896,1.6996478630254202415838819,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,65.5021206612,1.6977704844052059749825397,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,65.7409257304,1.6958062233545012653639348,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,65.9802383188,1.6938525786887350373410862,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,66.2226678489,1.6918884140567822349196181,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,66.4641805808,1.6899464442797032557618323,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,66.7061219942,1.6880156377098573298364097,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,66.9419711486,1.6861473676414596624403016,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,67.1719711486,1.6843385187972014220930577,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,67.4819711486,1.6819207068750951918287070,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,67.8219711486,1.6792952220519214100688499,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,68,1.6779465112146289348870159,3.3e-19,Gundlach,32,,preliminary,1,ladder_solutions.csv
-6,68.1619711486,1.6766968432152786463617697,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,68.5019711486,1.6741251493166506913297207,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,68.8419711486,1.6715797280177049919850888,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,69.1819711486,1.6690601754530776816328285,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,69.5219711486,1.6665660960172777367888430,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,69.8619711486,1.6640971021717306997460491,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,70.2019711486,1.6616528142582577290611894,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,70.5419711486,1.6592328603052588054489973,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,70.7819711486,1.6575391101830435065833017,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,71.0319711486,1.6557873512322088355458477,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,71.3019711486,1.6539096918476306255092605,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,71.5719711486,1.6520466506293764824355303,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,71.8419711486,1.6501980561532596476016770,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
-6,73.11111111,1.642065880656,,series,17,366,preliminary,1,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
-6,74,1.6359689697732,,Gundlach,32,,preliminary,1,own-tail solves (I1326-ladder)
+6,46,1.931095822689652981744156,1.1e-03,Gundlach,48,,solved,0,raw I1326-owntails-fleet/dh170/s6_48/D46
+6,46,1.93109584387984,3.3e-12,series,57,513,solved,1,all_D_nodes.csv
+6,46.3021,1.92588834285030,2.7e-12,series,57,551,solved,1,all_D_nodes.csv
+6,47,1.9153731746871060106989192,1.2e-03,Gundlach,32,,preliminary,0,ladder_solutions.csv
+6,47,1.914130868955,2.7e-12,fit,33,,solved,1,delta_nodes.py
+6,47.2252,1.91041590261740,1.4e-12,series,57,420,solved,1,all_D_nodes.csv
+6,48,1.899172321577839190722162,1.3e-03,Gundlach,32,,preliminary,0,raw I1326-owntails-fleet/mm5/std_6/p1_D48_h9
+6,48,1.897917699280,1.4e-12,fit,33,,solved,1,delta_nodes.py
+6,48.8216,1.88512469138822,6.8e-13,series,57,388,solved,1,all_D_nodes.csv
+6,49,1.8833264709768694073881420,9.2e-04,Gundlach,32,,preliminary,0,ladder_solutions.csv
+6,49,1.882407007980,7.2e-13,fit,33,,solved,1,delta_nodes.py
+6,50,1.8675536802823,3.0e-08,Gundlach,64,,solved,0,own-tail solves (I1326-ladder)
+6,50,1.86755370986224,5.2e-13,series,57,492,solved,1,all_D_nodes.csv
+6,51,1.8538656698890280507281399,5.5e-04,Gundlach,32,,preliminary,0,ladder_solutions.csv
+6,51,1.853316514167,7.2e-13,fit,33,,solved,1,delta_nodes.py
+6,51.1856,1.85073878772992,4.3e-13,series,57,578,solved,1,all_D_nodes.csv
+6,53,1.8267101580650808257381146,1.7e-04,Gundlach,32,,preliminary,0,ladder_solutions.csv
+6,53,1.826541936078,3.3e-10,fit,33,,solved,1,delta_nodes.py
+6,54.4658,1.80823273780021,3.3e-10,series,49,246,solved,1,all_D_nodes.csv
+6,55,1.8017207227589118173061563,9.4e-05,Gundlach,32,,preliminary,0,ladder_solutions.csv
+6,55,1.801815086632,3.3e-10,fit,33,,solved,1,delta_nodes.py
+6,57,1.7786597320677059006540874,2.5e-04,Gundlach,32,,preliminary,0,ladder_solutions.csv
+6,57,1.778907824264,3.3e-10,fit,33,,solved,1,delta_nodes.py
+6,58.8862,1.75879528696568,1.6e-10,series,49,251,solved,1,all_D_nodes.csv
+6,59,1.757624813346961642,1.8e-08,Gundlach,48,,solved,1,own-tail solves (I1326-ladder)
+6,59.00000001,1.7576248132443156812264906,1.8e-08,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
+6,59.00100001,1.7576145488314557920750080,1.8e-08,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
+6,59.00500001,1.7575734948182174101462349,1.9e-08,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
+6,59.0085905624,1.7575366481285033857756167,1.9e-08,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
+6,59.0229527722,1.7573893082479665465651696,2.1e-08,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
+6,59.0804016111,1.7568006977687912040509754,2.7e-08,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
+6,59.3101969668,1.7544581762432022491658232,4.2e-08,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
+6,60.2293783897,1.7452747898014121579088615,5.4e-08,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
+6,60.6893783897,1.7407880282822115079035229,1.9e-07,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
+6,60.9193783897,1.7385711604065484580636468,2.8e-07,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
+6,61,1.7376075689443249803183995,1.9e-04,Gundlach,32,,preliminary,0,ladder_solutions.csv
+6,61,1.737797902426,1.6e-10,fit,33,,solved,1,delta_nodes.py
+6,61.4940931283,1.7331073316623445643759735,5.5e-07,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
+6,61.7814504976,1.7304151540969104100442371,7.2e-07,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
+6,62.0114504976,1.7282790768798028853450445,8.7e-07,Gundlach,48,,solved,1,"march at M 48, win2 (ladder_8up_march.csv)"
+6,62.3774504976,1.7249137595249552213365411,1.1e-06,Gundlach,48,,preliminary,0,"march at M 48, win2 (ladder_8up_march.csv)"
+6,62.3774504976,1.724912633718,1.6e-10,fit,33,,solved,1,delta_nodes.py
+6,62.7434504976,1.7215893244039306900969444,1.4e-06,Gundlach,48,,preliminary,0,"march at M 48, win2 (ladder_8up_march.csv)"
+6,62.7434504976,1.721587912335,1.6e-10,fit,33,,solved,1,delta_nodes.py
+6,62.9734504976,1.7195207807239393239831424,1.6e-06,Gundlach,48,,preliminary,0,"march at M 48, win2 (ladder_8up_march.csv)"
+6,62.9734504976,1.719519174950,1.6e-10,fit,33,,solved,1,delta_nodes.py
+6,62.9734504976,1.71951917494965,9.3e-11,series,49,186,solved,1,all_D_nodes.csv
+6,63,1.719281872341486,4.9e-07,Gundlach,48,,solved,1,own-tail solves (I1326-ladder)
+6,63.03225002,1.7189933160884480572639221,4.9e-07,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,63.0471226045,1.7188603474448761213667946,5.0e-07,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,63.0685338323,1.7186690344537735035900925,5.0e-07,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,63.0897225601,1.7184798424748864693723381,5.1e-07,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,63.1197225601,1.7182122014428205651827919,5.2e-07,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,63.1797225601,1.7176777122422180621211012,5.3e-07,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,63.224992636,1.7172751376089753450791255,5.4e-07,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,63.2713379987,1.7168636211942141438298578,5.5e-07,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,63.3513379987,1.7161547465015685157129596,5.7e-07,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,63.5113379987,1.7147425660726835668733191,6.1e-07,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,63.6511221789,1.7135148523150655123938633,6.4e-07,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,63.7725738222,1.7124526926608453359912457,6.7e-07,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,63.9725738222,1.7107127172534066205379089,7.2e-07,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,64.2425738222,1.7083816012250285056070571,7.8e-07,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,64.5836125137,1.7054660818681003215177355,8.6e-07,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,64.7811,1.70379144401025,7.3e-11,series,49,227,solved,1,all_D_nodes.csv
+6,64.8371741786,1.7033190353494424478063510,9.1e-07,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,65.1071741786,1.7010518768440643004517204,9.7e-07,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,65.2755540896,1.6996478630254202415838819,1.0e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,65.2755540896,1.699646859769,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,65.5021206612,1.6977704844052059749825397,1.0e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,65.5021206612,1.697769435280,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,65.7409257304,1.6958062233545012653639348,1.1e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,65.7409257304,1.695805126907,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,65.9802383188,1.6938525786887350373410862,1.1e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,65.9802383188,1.693851435843,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,66.2226678489,1.6918884140567822349196181,1.2e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,66.2226678489,1.691887225230,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,66.4641805808,1.6899464442797032557618323,1.2e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,66.4641805808,1.689945210649,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,66.7061219942,1.6880156377098573298364097,1.3e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,66.7061219942,1.688014360185,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,66.9419711486,1.6861473676414596624403016,1.3e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,66.9419711486,1.686146048274,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,67.1719711486,1.6843385187972014220930577,1.4e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,67.1719711486,1.684337159516,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,67.4819711486,1.6819207068750951918287070,1.4e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,67.4819711486,1.681919295170,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,67.8219711486,1.6792952220519214100688499,1.5e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,67.8219711486,1.679293754621,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,68,1.6779465112146289348870159,1.7e-05,Gundlach,32,,preliminary,0,ladder_solutions.csv
+6,68,1.677929824109,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,68.1619711486,1.6766968432152786463617697,1.5e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,68.1619711486,1.676695321841,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,68.5019711486,1.6741251493166506913297207,1.6e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,68.5019711486,1.674123575704,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,68.8419711486,1.6715797280177049919850888,1.6e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,68.8419711486,1.671578103809,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,69.1819711486,1.6690601754530776816328285,1.7e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,69.1819711486,1.669058502250,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,69.5219711486,1.6665660960172777367888430,1.7e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,69.5219711486,1.666564375403,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,69.8619711486,1.6640971021717306997460491,1.8e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,69.8619711486,1.664095335712,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,70.2019711486,1.6616528142582577290611894,1.8e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,70.2019711486,1.661651003484,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,70.5419711486,1.6592328603052588054489973,1.9e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,70.5419711486,1.659231006688,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,70.7819711486,1.6575391101830435065833017,1.9e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,70.7819711486,1.657537227172,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,71.0319711486,1.6557873512322088355458477,1.9e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,71.0319711486,1.655785438321,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,71.3019711486,1.6539096918476306255092605,1.9e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,71.3019711486,1.653907747445,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,71.5719711486,1.6520466506293764824355303,2.0e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,71.5719711486,1.652044675561,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,71.8419711486,1.6501980561532596476016770,2.0e-06,Gundlach,48,,preliminary,0,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,71.8419711486,1.650196051231,7.3e-11,fit,33,,solved,1,delta_nodes.py
+6,71.8419711486,1.65019605123034,2.9e-11,series,49,201,solved,1,all_D_nodes.csv
+6,72.6552,1.64471367205170,2.6e-11,series,49,222,solved,1,all_D_nodes.csv
+6,73.11111111,1.641695144840,2.6e-11,fit,33,,solved,1,delta_nodes.py
+6,73.11111111,1.642065880656,,series,17,366,preliminary,0,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
+6,74,1.6359689697732,4.9e-05,Gundlach,32,,preliminary,0,own-tail solves (I1326-ladder)
+6,74,1.635920105591,2.6e-11,fit,33,,solved,1,delta_nodes.py
 6,74,1.6358993748,4.6e-04,series,25,,preliminary,0,solver/inner_conv/data/conv_weak2.csv
-6,94.90322581,1.532314786606,,series,17,286,preliminary,1,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
-6,100,1.513673392571,,series,17,226,preliminary,1,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
-6,143.2612613,1.409382057527,,series,17,304,preliminary,1,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
-6,250,1.306823517757,1.8e-06,series,33,291,preliminary,1,points_series.csv
-6,300,1.283964776200,1.8e-04,series,25,57,preliminary,1,points_series.csv
-6,360,1.264912986641,1.7e-04,series,25,57,preliminary,1,points_series.csv
-6,400,1.255384072670,1.6e-04,series,25,56,preliminary,1,points_series.csv
-6,519,1.235710764001,1.5e-04,series,25,111,preliminary,1,points_series.csv
-6,747,1.215508524484,1.4e-04,series,25,57,preliminary,1,points_series.csv
-6,1000,1.203862963654,1.3e-04,series,25,111,preliminary,1,points_series.csv
-6,1104.222222,1.200742515376,,series,17,321,preliminary,1,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
-6,1291,1.196107259625,1.2e-04,series,25,57,preliminary,1,points_series.csv
-6,2000,1.186652816867,1.2e-04,series,25,130,preliminary,1,points_series.csv
-6,3000,1.180910670573,1.2e-04,series,25,57,preliminary,1,points_series.csv
-6,4000,1.178038482614,1.1e-04,series,25,62,preliminary,1,points_series.csv
-6,8000,1.173728744974,1.1e-04,series,25,56,preliminary,1,points_series.csv
-6,16000,1.171573200566,1.1e-04,series,25,60,preliminary,1,points_series.csv
-6,32000,1.170495255278,1.1e-04,series,25,60,preliminary,1,points_series.csv
-6,100000,1.169762185726,1.1e-04,series,25,61,preliminary,1,points_series.csv
+6,83.2873,1.58314307257714,5.8e-12,series,49,261,solved,1,all_D_nodes.csv
+6,94.90322581,1.531974942196,5.8e-12,fit,33,,solved,1,delta_nodes.py
+6,94.90322581,1.532314786606,,series,17,286,preliminary,0,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
+6,97.9211,1.52070424452873,1.0e-12,series,49,265,solved,1,all_D_nodes.csv
+6,100,1.51334260886769,1.4e-12,series,49,284,solved,1,all_D_nodes.csv
+6,118.631,1.45903399535788,2.2e-12,series,49,241,solved,1,all_D_nodes.csv
+6,143.2612613,1.409114913949,2.2e-12,fit,33,,solved,1,delta_nodes.py
+6,143.2612613,1.409382057527,,series,17,304,preliminary,0,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
+6,149.082,1.39974431288096,1.6e-12,series,49,261,solved,1,all_D_nodes.csv
+6,196.238,1.34440208269187,9.3e-13,series,49,250,solved,1,all_D_nodes.csv
+6,200,1.34111419952428,9.0e-13,series,49,201,solved,1,all_D_nodes.csv
+6,250,1.306823515911,9.7e-13,fit,33,,solved,1,delta_nodes.py
+6,250,1.306823517757,1.8e-06,series,33,291,preliminary,0,points_series.csv
+6,274.684,1.29449962831428,4.7e-13,series,49,256,solved,1,all_D_nodes.csv
+6,300,1.28396623728351,4.0e-13,series,49,281,solved,1,all_D_nodes.csv
+6,360,1.264914206948,5.1e-13,fit,33,,solved,1,delta_nodes.py
+6,360,1.264912986641,1.7e-04,series,25,57,preliminary,0,points_series.csv
+6,400,1.255385185642,5.1e-13,fit,33,,solved,1,delta_nodes.py
+6,400,1.255384072670,1.6e-04,series,25,56,preliminary,0,points_series.csv
+6,419.34,1.25142908289245,2.3e-13,series,49,220,solved,1,all_D_nodes.csv
+6,519,1.235711680165,2.7e-13,fit,33,,solved,1,delta_nodes.py
+6,519,1.235710764001,1.5e-04,series,25,111,preliminary,0,points_series.csv
+6,732.131,1.21644373031425,1.2e-13,series,49,237,solved,1,all_D_nodes.csv
+6,747,1.215509269648,1.6e-13,fit,33,,solved,1,delta_nodes.py
+6,747,1.215508524484,1.4e-04,series,25,57,preliminary,0,points_series.csv
+6,1000,1.203863622946,1.6e-13,fit,33,,solved,1,delta_nodes.py
+6,1000,1.203862963654,1.3e-04,series,25,111,preliminary,0,points_series.csv
+6,1104.222222,1.200616573434,1.6e-13,fit,33,,solved,1,delta_nodes.py
+6,1104.222222,1.200742515376,,series,17,321,preliminary,0,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
+6,1291,1.196107866419,1.6e-13,fit,33,,solved,1,delta_nodes.py
+6,1291,1.196107259625,1.2e-04,series,25,57,preliminary,0,points_series.csv
+6,1626.13,1.19061232908615,6.6e-14,series,49,235,solved,1,all_D_nodes.csv
+6,2000,1.186653364396,1.0e-13,fit,33,,solved,1,delta_nodes.py
+6,2000,1.186652816867,1.2e-04,series,25,130,preliminary,0,points_series.csv
+6,3000,1.180911184507,1.0e-13,fit,33,,solved,1,delta_nodes.py
+6,3000,1.180910670573,1.2e-04,series,25,57,preliminary,0,points_series.csv
+6,4000,1.178038980396,1.0e-13,fit,33,,solved,1,delta_nodes.py
+6,4000,1.178038482614,1.1e-04,series,25,62,preliminary,0,points_series.csv
+6,6454.23,1.17476155728269,4.5e-14,series,49,232,solved,1,all_D_nodes.csv
+6,8000,1.173729219306,8.2e-14,fit,33,,solved,1,delta_nodes.py
+6,8000,1.173728744974,1.1e-04,series,25,56,preliminary,0,points_series.csv
+6,16000,1.171573663518,8.2e-14,fit,33,,solved,1,delta_nodes.py
+6,16000,1.171573200566,1.1e-04,series,25,60,preliminary,0,points_series.csv
+6,32000,1.170495712623,8.2e-14,fit,33,,solved,1,delta_nodes.py
+6,32000,1.170495255278,1.1e-04,series,25,60,preliminary,0,points_series.csv
+6,100000,1.169762639291,8.2e-14,fit,33,,solved,1,delta_nodes.py
+6,100000,1.169762185726,1.1e-04,series,25,61,preliminary,0,points_series.csv
 6,inf,1.1694176447850851446464105,1e-9,series,41,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
 7,64,1.7079328560226047939412047,3.7e-13,Gundlach,32,,not resolved,1,ladder_solutions.csv
 7,66,1.6900575118982508873639843,3.7e-15,Gundlach,32,,not resolved,0,ladder_solutions.csv

@@ -367,7 +367,7 @@ The tree above names the main files. The table below lists every folder that hol
 
 | folder | files | what it holds |
 |---|---|---|
-| `hp/` | 457 | #784: replay a refusal rule at Newton iteration 1 over anm_run.py logs of the octo-double corrector's natural test. |
+| `hp/` | 459 | #784: replay a refusal rule at Newton iteration 1 over anm_run.py logs of the octo-double corrector's natural test. |
 | `hp/compare/` | 2 | Ecker et al. (CriticalSpacetimeCrystal repo, FortranData/dimX/{256,512}/Delta.out and DeltaList.dat) against our Delta(D) (README rational formula, fitted on … |
 | `hp/data/` | 1 | How close an ingoing ray comes to closing, against D (ingoing_ray.csv, written by hp/ingoing_ray.py table), and each solution's extrapolation to D = 3. |
 | `hp/data/loader_fix/` | 5 | Attribute the changes in the held-out table (dd_fits_mp.py 10 45 --clean --dmax=60.1) to (a) the values (exact vs decimal-parsed) and (b) the cleaning set (D … |
@@ -431,7 +431,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/inner_amp/` | 72 | Inner Stokes multipliers to high order in the amplitude, in ball arithmetic (python-flint), all harmonics exact. |
 | `solver/inner_analytic/` | 5 | Two equivalent forms of the D = infinity inner problem (math paper Prop. |
 | `solver/inner_borel/` | 8 | inner_Mconv.py with the late orders of each mode normalized by its exact linear (2F0) form, as agent C suggests: basis_{k,m}(j) = 2^j Gamma(j + a_k - delta/2 … |
-| `solver/inner_conv/` | 191 | Final review of A_all_modes_cut.md (#361, P13): checks that share no code with mode_cut*.py, mode_second.py, mode_tail.py or ball_ident_check.py (only … |
+| `solver/inner_conv/` | 195 | Final review of A_all_modes_cut.md (#361, P13): checks that share no code with mode_cut*.py, mode_second.py, mode_tail.py or ball_ident_check.py (only … |
 | `solver/inner_large_d/` | 23 | Where the affine horizon series loses its digits: float64 against double-double, order by order (#1090). |
 | `solver/inner_pert/` | 40 | The D = infinity amplitude of the finite-D states against the selection's (agent-comms#54, notes/EEG_PROFILE.md 3.5.1). |
 | `solver/inner_stokes/` | 56 | Adaptive winding count of the zeros of the selection multiplier R_1(A, w/w_inf) (issue #995, notes/DIRECTION_REVIEW.md 2.3): excited echoing solutions at D = … |

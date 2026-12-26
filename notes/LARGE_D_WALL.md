@@ -177,7 +177,7 @@ of D: 31,078 records at raw-data commit 5d6161567b (`hp/data/wall_check.csv`). A
 | D from | to | records | files | off | farthest from the first solution | at D | file | nearest to another, all | nearest to another, off |
 |---|---|---|---|---|---|---|---|---|---|
 | 44 | 50 | 1302 | 57 | 0 | 4.7×10⁻⁷ | 49.0000 | `hp/data/published_delta.csv` | 1.3×10⁻⁵ |  |
-| 50 | 55 | 1806 | 115 | 131 | 1.5×10⁻¹ | 50.0000 | `solver/factored_s/join2_m5.csv` | 2.0×10⁻⁵ | 3.8×10⁻³ |
+| 50 | 55 | 1806 | 115 | 131 | 1.5×10⁻¹ | 50.0000 | `solver/factored_s/join2_m5.csv` | 9.5×10⁻⁶ | 3.8×10⁻³ |
 | 55 | 60 | 2963 | 129 | 13 | 1.4×10⁻¹ | 56.0000 | `solver/factored_s/join2_m5.csv` | 2.3×10⁻² | 2.3×10⁻² |
 | 60 | 65 | 4894 | 94 | 10 | 1.4×10⁻¹ | 63.2460 | `solver/factored_s/join2_m5.csv` | 8.3×10⁻³ | 8.3×10⁻³ |
 | 65 | 68 | 3366 | 52 | 0 | 2.2×10⁻⁷ | 65.0000 | `hp/data/published_delta.csv` | 4.8×10⁻² |  |
@@ -188,8 +188,8 @@ of D: 31,078 records at raw-data commit 5d6161567b (`hp/data/wall_check.csv`). A
 
 - **The continuation records stay on the first solution up to D 73**, to 2.8×10⁻⁶ or better, but for a few attempts that
   ended off it: 6.3×10⁻⁵ near D 50 and 55 (`I611-win`, `I611-mac`) and 9.6×10⁻⁴ at D 71.5 (`anm-mac/anm_J3.jsonl`). The
-  small distances in the first two bands, 1.3×10⁻⁵ and 2.0×10⁻⁵, belong to records of the first solution near a crossing
-  of two periods (the second at D 44.43, the third at 46.50: section 5 of [ECHO_LADDER.md](ECHO_LADDER.md)).
+  small distances in the first two bands, 1.3×10⁻⁵ and 9.5×10⁻⁶, belong to records of the first solution near a crossing
+  of two periods (the second at D 44.42, the sixth at 52.54: section 5 of [ECHO_LADDER.md](ECHO_LADDER.md)).
 - **The branches that left are far from every other solution.** The one that went farthest, 3.6×10⁻² from the first
   solution at D 80.629, stays 4.1×10⁻² or more from the others.
 - **The records farthest off, 0.05 to 0.15, are of another system.** They are the few-harmonic solves (M = 5 to 8) of

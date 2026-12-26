@@ -34,6 +34,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [FACTORED_FORM_S.md](FACTORED_FORM_S.md) | Form S with the fast mode factored out (#1126) |
 | [FACTORED_HORIZON.md](FACTORED_HORIZON.md) | The factored horizon segment: which factor, and what a reformulation can change (#491) |
 | [FAR_D_SCRIPTS.md](FAR_D_SCRIPTS.md) | The far-D scripts of #1162 and #1163 |
+| [FIFTH_SOLUTION_LOW.md](FIFTH_SOLUTION_LOW.md) | The fifth echoing solution below D 45: a preliminary walk (#1326, #1328) |
 | [FIRST_ORDER.md](FIRST_ORDER.md) | The 1/n coefficients of ω and γ from the inner problem |
 | [FORMULA_FORMS.md](FORMULA_FORMS.md) | The formula's shorter forms by range, and the earlier power series |
 | [FORMULA_REFIT.md](FORMULA_REFIT.md) | The rational form for Δ refitted on the double-double rows (#1189 part 2) |
@@ -111,6 +112,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [PAPER_MATH_REVIEW.md](PAPER_MATH_REVIEW.md) | Referee's report on paper/math (draft of December 2026) |
 | [PAPER_PHYSICS_REVIEW.md](PAPER_PHYSICS_REVIEW.md) | Referee's report on paper/physics (draft of December 2026) |
 | [PLANTED_SELECTION.md](PLANTED_SELECTION.md) | Planted-truth test of the D = ∞ selection estimators |
+| [POINTS_1326s5up.md](POINTS_1326s5up.md) | Solution 5 on 48 points: D 45, 46, 47, 74 (#1326) |
 | [PRECISION_SURVEY.md](PRECISION_SURVEY.md) | Decimals read before the precision is set, in solver/proof (#879) |
 | [PROOF_QUEUE.md](PROOF_QUEUE.md) | The queue of work toward a proof of the selection rule |
 | [PUBLISHED_WORK.md](PUBLISHED_WORK.md) | Our values against published work, point by point |
@@ -135,6 +137,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [SELECTION_PRIOR.md](SELECTION_PRIOR.md) | The closest published selection rule, read in full against ours (#1326) |
 | [SERIES_SOLVER_REVIEW.md](SERIES_SOLVER_REVIEW.md) | A second reading of the series solver at D = ∞ (#1326) |
 | [SIGMA_XCHECK.md](SIGMA_XCHECK.md) | Cross-check of #82's amplitude coefficients against K 33 runs (#395) |
+| [SIX_ALL_D.md](SIX_ALL_D.md) | Solution 6 at every D from 46 up: one polynomial in 1/(D - 2) (#1326) |
 | [SLAVING_BOUND.md](SLAVING_BOUND.md) | a D-uniform bound for form S's slaving solve (#1128, question 1) |
 | [SLAVING_REVIEW.md](SLAVING_REVIEW.md) | a review of SLAVING_BOUND.md, and what a large-D certificate in form S still needs (#1128, questions 2 to 4) |
 | [SOLUTION_SHEETS.md](SOLUTION_SHEETS.md) | Are the echoing solutions sheets of one function of complex D? (#1326, #1236) |

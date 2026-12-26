@@ -195,9 +195,10 @@ The equations have more than one echoing solution that is regular at the center 
 Figure~\ref{fig:solutions} and Table~\ref{tab:solutions} show \Nsol{} of them. We number them by $A$, the
 amplitude of the first harmonic of $p/x$ at the center times $\sqrt{D-2}$, with $p$ and $x$ of Sec.~\ref{sec:forms}. 
 
-All \Nsol{} are solved at $D=\infty$. The first two are proved to exist there~\cite{math}. The others are numerical evidence, by one
-program: more harmonics, higher powers and another scale of the variable change each period by less than one unit in the last
-printed digit. We followed
+All \Nsol{} are solved at $D=\infty$. The first two are proved to exist there~\cite{math}. The others are numerical evidence.
+More harmonics, higher powers and another scale of the variable change each period by less than one unit in the last
+printed digit. A second program solved solutions 1 to 9 again and agrees in every printed digit. It shares with the first
+the equations, the rounded start values of $A$ and $\omega$ and the rule for the number of powers, but no code. We followed
 solutions \firmsols{} to finite $D$. Solutions \onlyprelim{} have only preliminary values at finite $D$, and solutions
 \nofinite{} have none. Five more, solutions 12 to 16, are solved at $D=\infty$ to about four decimals and are not listed.
 
@@ -211,9 +212,10 @@ the second solution has the longer period. It reaches $\Deltapeak$ at $D=\Dpeak$
 lowest dimension computed.
 
 For solutions \curves{} one polynomial in $1/(D-2)$ each gives the period at every dimension from \curvelows{} up. It runs
-through $20$ solves, from the lowest dimension to $D=\infty$. Further solves of the same kind, at dimensions between them,
-differ from it by at most $3\times10^{-11}$. Our solves on a grid agree with it to $10^{-6}$, except eight of solution 4,
-which miss by up to $7\times10^{-5}$: their highest harmonics were held at another solution's ratios. We do not use those eight.
+through $20$ solves, $12$ for solution 5, from the lowest dimension to $D=\infty$. Further solves of the same kind, at
+dimensions between them, differ from it by at most $4\times10^{-11}$. Our solves on a grid agree with it to $10^{-6}$, except
+$56$ of solutions 4, 5 and 6, which miss by up to $1.3\times10^{-3}$. They used few points in time, or held their highest
+harmonics at ratios taken from another solution or dimension. We do not use those $56$.
 
 A critical solution must have exactly one growing mode, because one parameter is tuned. We counted the modes from the
 zeros of the determinant of the linearized problem, with the argument principle.
@@ -223,8 +225,10 @@ Ref.~\cite{math} proves it for $D\ge2002$.
 \item \emph{Second solution:} three, at $D=8$, $55$ and $65$ and at $D=\infty$. At $D=8$ the rates are $2.883$, $1.920$ and
 $1.213$. At $D=55$ they are $1.951$ and $2.237\pm0.764i$.
 \item \emph{Third solution:} five at $D=\infty$, with the rates $2$, $2.167\pm1.150i$ and $2.758\pm2.280i$.
+\item \emph{Fourth solution:} seven at $D=\infty$, with the rates $2$, $2.139\pm1.126i$, $2.720\pm2.228i$ and
+$3.290\pm3.345i$.
 \end{itemize}
-So the second and third solutions are not thresholds of one-parameter families. A family with three tuned parameters could
+The second program finds the same four numbers at $D=\infty$. So solutions 2 to 4 are not thresholds of one-parameter families. A family with three tuned parameters could
 reach the second.
 
 For the scalar field we found no earlier report of a second echoing solution in the papers cited here. Both Gundlach
@@ -233,7 +237,7 @@ unique.''~\cite{Gundlach1997} Ref.~\cite{EckerEtAl2026} adds: ``In practice, onl
 In five-dimensional vacuum gravity Bizo\'n, Chmaj and Schmidt found a second one with two growing modes, and
 conjectured an infinite sequence with more and more of them~\cite{BizonChmajSchmidt2006}. For perfect
 fluids at $D=\infty$ Clark and Pimentel find a discrete family, and each branch they examined has one growing mode more than
-the last~\cite{ClarkPimentel2026b}. Our counts $1$, $3$ and $5$ fit that picture, in steps of two. We do not know whether the sequence of the scalar field ends.
+the last~\cite{ClarkPimentel2026b}. Our counts $1$, $3$, $5$ and $7$ fit that picture, in steps of two. We do not know whether the sequence of the scalar field ends.
 
 \section{Two forms of the equations at large $D$}
 \label{sec:forms}

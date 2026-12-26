@@ -6,7 +6,9 @@
                                                   or a stored one --stored-tol=1e-4
     python3 hp/delta_nodes.py --check --mutate    shift one node by 1e-6: must fail
     python3 hp/delta_nodes.py --check --mutate=swap   relabel one row as the next solution: must fail
+    python3 hp/delta_nodes.py --cross             the D where two solutions have the same period, from the polynomials and solution 1's stored solves
     python3 hp/delta_nodes.py --make DIR...       rewrite hp/data/all_D_nodes.csv from the nodes.csv of ladder_nodes.py in DIR...
+    python3 hp/delta_nodes.py --add FILE.csv...   put the node, held and direct rows of each FILE (nodes_five.csv and nodes_six.csv in solver/inner_conv/data) in place of that solution's rows
 A row's error is its M step (the change of Delta from the next lower M) plus its J step.
 The rows are numerical evidence.  A D below a solution's lowest node is refused."""
 import csv
@@ -59,6 +61,19 @@ def make(dirs):
     print(f"{len(best)} rows")
 
 
+def add(files):
+    """the rows of each file replace its solutions' rows; a direct row, a solve at a D of the main table, is held out as well"""
+    kept = [r for kinds in rows().values() for v in kinds.values() for r in v]
+    for f in files:
+        new = [r for r in csv.DictReader(open(f)) if r["kind"] in ("node", "held", "direct")]
+        for r in new: r.update(kind="node" if r["kind"] == "node" else "held", error=f"{float(r['M_step']) + float(r['J_step']):.1e}")
+        kept = [r for r in kept if r["solution"] not in {n["solution"] for n in new}] + new
+    with open(NODES, "w", newline="") as f:
+        out = csv.writer(f, lineterminator="\n"); out.writerow(HEAD)
+        out.writerows([r[h] for h in HEAD] for r in sorted(kept, key=lambda r: (int(r["solution"]), r["kind"] != "node", x_of(r["D"]))))
+    print(f"{len(kept)} rows")
+
+
 def curves():
     """main's rows of every solution as {solution: sorted [(x, Delta)]}"""
     out = {}
@@ -105,9 +120,35 @@ def check(sols, tol, stol, mutate):
     return bad
 
 
+def first(D, k=7, gap=0.8):
+    """solution 1's period at D: the polynomial in x through its k nearest stored solves that are at least gap apart in D"""
+    pts = []
+    for d, v in sorted(((float(d), v) for d, v in stored("1")), key=lambda q: abs(q[0] - D)):
+        if all(abs(d - u) > gap for u, _ in pts): pts.append((d, v))
+        if len(pts) == k: break
+    return sum(v * math.prod((x_of(D) - x_of(u)) / (x_of(d) - x_of(u)) for u, _ in pts if u != d) for d, v in pts)
+
+
+def cross(top=100.0):
+    nodes = {s: r["node"] for s, r in rows().items()}; low = {s: max(float(q["D"]) for q in v if x_of(q["D"]) == max(x_of(w["D"]) for w in v)) for s, v in nodes.items()}; low["1"] = 40.0
+    f = {s: (lambda D, v=v: period(v, D)) for s, v in nodes.items()}; f["1"] = first
+    for s in sorted(f, key=int):
+        for t in sorted(f, key=int):
+            if int(t) <= int(s): continue
+            a, b = max(low[s], low[t]), top; g = lambda D: f[s](D) - f[t](D); ga = g(a)
+            if ga * g(b) > 0: print(f"{s} and {t}: the same order at D {a:g} and {b:g}"); continue
+            for _ in range(40):
+                m = (a + b) / 2
+                if g(m) * ga > 0: a = m
+                else: b = m
+            print(f"{s} and {t}: D {a:.3f}, Delta {f[t](a):.4f}")
+
+
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]; kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
     if "make" in kw: make(a)
+    elif "add" in kw: add(a)
+    elif "cross" in kw: cross()
     elif "check" in kw: sys.exit(check(a, float(kw.get("tol", 1e-8)), float(kw.get("stored-tol", 1e-4)), kw.get("mutate")) > 0)
     else:
         for D in a[1:]:

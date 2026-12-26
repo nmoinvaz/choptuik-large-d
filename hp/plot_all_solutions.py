@@ -5,7 +5,7 @@
     python3 plot_all_solutions.py [--out=data/solutions_all_D.svg]
 
 It reads delta_all, delta_tilted_lowD, stretched_walk, second_solution, second_solution_low, third_solution and third_solution_limit, ladder_solutions.csv (D 45 to 140),
-ladder_high_D.csv, third_solution_low.csv and fourth_solution_low.csv (D 47 down) and points_*.csv (one table per walk of solutions 3 to 8), all in data/, solver/rt/data/rt_values.csv and rt_large_D.csv, the values of Reiterer and Trubowitz's equations (#1328), and in solver/inner_conv/data/ conv_weak2.csv and the walks
+ladder_high_D.csv, third_solution_low.csv, fourth_solution_low.csv and fifth_solution_low.csv (D 49 down) and points_*.csv (one table per walk of solutions 3 to 8), all in data/, solver/rt/data/rt_values.csv and rt_large_D.csv, the values of Reiterer and Trubowitz's equations (#1328), and in solver/inner_conv/data/ conv_weak2.csv and the walks
 conv_walk_sol6_M17_J130.csv and conv_walk_sol7_M17_J130.csv. A solution is its number, 1 to 11, in all three tables.
 One row per solution, D and method: the row with the most released harmonics at the largest M. method: Choptuik (the Hamiltonian constraint integrated in x), Choptuik tilted (the same
 on lines tilted against x), Gundlach (the momentum constraint solved in tau), RT (Reiterer and Trubowitz's equations), fit (for the first solution a fit of the differences of Gundlach's direct solves; for the others
@@ -50,7 +50,10 @@ SHAPE = ["circle", "square", "diamond", "triangle", "cross", "triangle-down", "c
 def read(name): return list(csv.DictReader(open(name, newline="")))
 
 
-OFF = {(3, 16.5157), *((4, D) for D in (54, 58, 63, 68, 82, 92, 105, 120))}
+OFF = {(3, 16.5157), *((4, D) for D in (54, 58, 63, 68, 82, 92, 105, 120)),
+       *((6, D) for D in (62.37745049756, 62.74345049756, 62.97345049756, 65.275554089608, 65.502120661168, 65.740925730384, 65.980238318829, 66.222667848945, 66.464180580849,
+                          66.706121994217, 66.941971148564, 67.171971148564, 67.481971148564, 67.821971148564, 68.161971148564, 68.501971148564, 68.841971148564, 69.181971148564,
+                          69.521971148564, 69.861971148564, 70.201971148564, 70.541971148564, 70.781971148564, 71.031971148564, 71.301971148564, 71.571971148564, 71.841971148564))}
 ORDER = ["RT", "Gundlach", "Choptuik", "Choptuik tilted", "fit", "series", "inner"]
 
 
@@ -92,14 +95,14 @@ def table(*flags):
     for n, r in far.items():
         if re.fullmatch(r"n_[\d.]+(_low)?_qd|n_140_c1_strong", n) and n != "n_140_qd" and r["stage_ends"] == "done":
             put("first", r["D"], r["Delta"], (2, -int(r["undetermined"])), "solver/rt/data/rt_large_D.csv", "RT", r["M"], err=max((r[c].lstrip("-") for c in ("constraint", "first_order_estimate", "cut_spread", *(["measured_difference"] if n.startswith("n_140") else [])) if r[c]), key=float), secs=r["seconds"])
-    for f in ["third_solution_low.csv", "fourth_solution_low.csv", *sorted(os.path.basename(v) for v in glob.glob(f"{d}/points_*.csv"))]:
+    for f in ["third_solution_low.csv", "fourth_solution_low.csv", "fifth_solution_low.csv", *sorted(os.path.basename(v) for v in glob.glob(f"{d}/points_*.csv"))]:
         rows = [r for r in read(f"{d}/{f}") if r.get("grade") != "follows its seed"]
         for r in rows:
             if r["form"] == "series":
                 put(NAMES[int(r["solution"]) - 1], r["D"], r["Delta"], (2, int(r["M"])), f, "series", r["M"], "solved" if float(r["error"]) < 1e-6 else "preliminary", r["error"], r["seconds"]); continue
             rt_row = r["form"] == "RT"; err = r["error"]; wide = f.startswith("points_") and int(r["solution"]) < 5 and float(r["D"]) >= 45
             fine = int(r["M"]) >= (64 if rt_row else 32 if wide else 48)
-            put(NAMES[int(r["solution"]) - 1], r["D"], r["Delta"], (3, int(r["M"]), num(r.get("kf") or r["form"])), f, "RT" if rt_row else "Gundlach", r["M"], "solved" if fine and err and float(err) < 1e-6 else "preliminary", err, r["seconds"])
+            put(NAMES[int(r["solution"]) - 1], r["D"], r["Delta"], (3, int(r["M"]), num(r.get("kf") or r["form"])), f, "RT" if rt_row else "Gundlach", r["M"], "solved" if fine and err and float(err) < 1e-6 and r.get("grade") != "tied tail" else "preliminary", err, r["seconds"])
     conv = os.path.join(HERE, "..", "solver", "inner_conv", "data")
     for n in (6, 7):
         for r in read(f"{conv}/conv_walk_sol{n}_M17_J130.csv"): put(NAMES[n - 1], INF if r["D"] == "inf" else r["D"], r["Delta"], (1, int(r["M"])), f"solver/inner_conv/data/conv_walk_sol{n}_M17_J130.csv", "series", r["M"], "preliminary", secs=r["seconds"])
