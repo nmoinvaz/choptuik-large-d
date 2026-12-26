@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
-"""Independent review checks for proof/LADDER_ENDLESS.md (#1326). Shares no code with ladder_endless.py.
+"""Independent review checks for proof/LADDER_ENDLESS.md (#1326).  Shares no code with ladder_endless.py.
 
-The reduced system (1.2) of the note, in the unknowns (u, v, N, C), solved in ball arithmetic (python-flint acb):
+The reduced system (1.2) of the note, in the unknowns (u, v, N, C), is solved here in ball arithmetic (python-flint acb):
 
     4 S^2 C u' = w^2 C^2 (u-1) + 4 S^2 N u^2 v - 2 S C (u + i w u^2)
     4 S^2 C v' = w^2 C^2 (v-1) + 4 S^2 N v^2 u - 2 S C (v - i w v^2)
     2 S N' = i w N (u - v),   C' = 2 N u v,   center (1, 1, xi, 1).
 
-    derive            sympy: the residual of (1.1) and (1.2) against Phi_s = Phi_ll, c_s = |Phi_l|^2 c, and of (4.1)
-    dval W XI [RHO]  D(xi, omega) from the Stokes jump at S = rho (series at S0 = -rho, half circles above and below)
-    dtest             D at the first known zero (must be about 0), D* = -conj(D) at real xi, rho dependence
-    Each check exits 1 when it fails.  --mutate=NAME breaks the named input (see each command).
+D(xi, w) is computed two ways: dval (Taylor steps around S = 0 from S = -rho to S = +rho, difference of the two half circles, divided by the
+slow-flow phase) and dlarge (large-order growth of the formal series, the Stokes constant of the Borel singularity at w^2/4).
+
+    derive              sympy: the residuals of (1.1), (1.2) and (4.1) against Phi_s = Phi_ll, c_s = |Phi_l|^2 c      [--mutate=eq]
+    dtest               D by both methods; the known zero; D* = -conj D; the closed form at xi = 0                  [--mutate=sign]
+    consts [c1 c4 c5 c6] the constants of section 3 recomputed with mpmath                                            [--mutate=c1..c6]
+    a2 OUTCSV           ln|D|, arg D at xi = 2.1 and 2.1 - 0.05 i against Q_-                                       [--mutate=q]
+    a3 OUTCSV           ln|D|/w^2 at three complex xi against V                                                      [--mutate=v]
+    count OUTCSV        winding of D on 0 <= xi <= 2.1, w from 1.5 to 6 (zeros with their index)                     [--mutate=edge]
+Each check exits 1 when it fails.  An 80-bit longdouble is not needed.
 """
 
 import cmath
@@ -18,12 +24,15 @@ import math
 import os
 import sys
 
-from flint import acb, arb, ctx
+import mpmath as mp
+
+from flint import acb, acb_mat, arb, ctx
 
 OPT = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
 POS = [a for a in sys.argv[1:] if not a.startswith("--")]
 MUT = OPT.get("mutate")
 VERB = OPT.get("verbose") not in (None, "0")
+NOCORR = OPT.get("nocorr") is not None
 
 
 def report(name, ok, text):
@@ -302,6 +311,75 @@ def series0(sysm, K):
     return [u, v, N, C]
 
 
+def dlarge(w, xi, K=300, J=6, prec=500, kfirst=None):
+    """D from the large-order growth of the formal series of u (resurgence).  With a = w^2/4,
+    beta_1 = (x-1)/2 - i w, beta_2 = (x-1)/2 + i w, x = xi w^2:
+        u_k = sum_j [A_j G(k-beta_1-j) a^(beta_1+j-k) + B_j G(k-beta_2-j) a^(beta_2+j-k)],  G = Gamma,
+    solved for the A_j, B_j on 2J+2 values of k; D = s * 2 pi i A_0 a^(-beta_1) with the sign s fixed once by dval.
+    Returns (D_without_sign, spread between J and J-1)."""
+    old = ctx.prec
+    ctx.prec = prec
+    try:
+        sy = Sys(w, xi)
+        ser = series0(sy, K)
+        u = ser[0]
+        a = acb(w) ** 2 / 4
+        x = acb(xi) * w * w
+        b1 = (x - 1) / 2 - acb(0, 1) * w
+        b2 = (x - 1) / 2 + acb(0, 1) * w
+        res = []
+        for JJ in (J - 1, J):
+            n = 2 * JJ + 2
+            k0 = kfirst or K // 2
+            ks = [K - (n - 1 - i) * ((K - k0) // (n - 1)) for i in range(n)]
+            M = acb_mat(n, n)
+            rhs = acb_mat(n, 1)
+            for r, k in enumerate(ks):
+                for j in range(JJ + 1):
+                    M[r, 2 * j] = (acb(k) - b1 - j).gamma() * a ** (b1 + j - k)
+                    M[r, 2 * j + 1] = (acb(k) - b2 - j).gamma() * a ** (b2 + j - k)
+                rhs[r, 0] = u[k]
+            sol = M.solve(rhs)
+            res.append(2 * acb.pi() * acb(0, 1) * sol[0, 0])
+        return res[1], abs(res[1] - res[0])
+    finally:
+        ctx.prec = old
+
+
+def dauto(w, xi, J=8, tol=1e-7, kmax=1800):
+    """D by dlarge with K raised until the J and J-1 fits agree to tol (relative).  Returns (D, K, rel spread)"""
+    x = abs(complex(xi)) * w * w
+    K = int(120 + 6 * x)
+    while True:
+        D, sp = dlarge(w, xi, K, J, prec=700 + K)
+        rel = float((sp / abs(D)).mid()) if abs(D) > 0 else 1.0
+        if rel < tol or K >= kmax:
+            return D, K, rel
+        K = int(K * 1.4)
+
+
+def cplx(z):
+    return complex(float(z.real.mid()), float(z.imag.mid()))
+
+
+def psi_delta(xi, rho):
+    """psi(rho) - [-1/(4 rho) + (xi/2) ln rho], the slow-flow phase of section 3 (mpmath, 30 digits).
+    psi = int n dt / (2 (t-e)^2) with n = exp(-N), N' = -N e^N in t, N(e) = xi, t = e + 2 e^-xi S.
+    The path is t - e = lam * smax, lam real in (0, 1], smax = 2 e^-xi rho."""
+    with mp.workdps(30):
+        xi = mp.mpc(xi)
+        smax = 2 * mp.e ** (-xi) * rho
+        Nf = mp.odefun(lambda lam, N: -N * mp.e ** N * smax, 0, xi)
+
+        def g(lam):
+            sv = lam * smax
+            return (mp.e ** (-Nf(lam)) - mp.e ** (-xi) - xi * sv) / (2 * sv * sv) * smax
+
+        l0 = mp.mpf("1e-5")
+        g0 = -xi * mp.e ** xi / 4
+        return g0 * smax * l0 + mp.quad(g, [l0, 0.25, 1])
+
+
 def bits_needed(w, xi, rho, extra=60):
     """bits below which the Stokes jump E(rho) is lost: its size is exp(-w^2/4rho) rho^(Re(xi) w^2/2)"""
     xr = complex(xi).real
@@ -335,6 +413,439 @@ def dval(w, xi, rho, extra=60, kstart=None, verbose=False):
         Sw = S ** acb(0, -w)
         Du = (res[0][0] - res[1][0]) / (E * Sw)
         Dv = (res[0][1] - res[1][1]) / (E / Sw)
+        if not NOCORR:
+            c = psi_delta(xi, rho)
+            f = acb(mp.nstr(mp.re(mp.exp(w * w * c)), 25)) + acb(0, 1) * acb(mp.nstr(mp.im(mp.exp(w * w * c)), 25))
+            Du = Du / f
+            Dv = Dv / f
         return Du, Dv, bits, nst
     finally:
         ctx.prec = old
+
+
+# ---------------------------------------------------------------- section 3 functions (mpmath)
+
+mp.mp.dps = 15
+RAY = mp.expjpi(mp.mpf("0.35") / mp.pi)
+
+
+def hval(e, order=1):
+    """H(e) = 1/2 int_0^inf e^-N dN / (E1(N) - e) for Im e >= 0, along the ray N = r exp(0.35 i)
+    (the pole N = E1^-1(e) has Im N <= 0).  order 2 gives dH/de."""
+    e = mp.mpc(e)
+    f = lambda r: mp.e ** (-r * RAY) / (mp.e1(r * RAY) - e) ** order * RAY
+    return mp.quad(f, [0, 0.05, 0.3, 1, 3, 10, 40]) / 2
+
+
+def xi_of_e(e, guess):
+    return mp.findroot(lambda z: mp.e1(z) - e, mp.mpc(guess))
+
+
+def ph(xi, T=40):
+    """P(xi) = -psi(infinity) and H(e), Q_- = P + H, for Im xi <= 0 (sections 2 and 3)"""
+    xi = mp.mpc(xi)
+    e = mp.e1(xi)
+    Nf = mp.odefun(lambda s, N: -N * mp.e ** N, 0, xi)
+
+    def g(s):
+        return (mp.e ** (-Nf(s)) - mp.e ** (-xi) - xi * s) / (2 * s * s)
+
+    s0 = mp.mpf("1e-5")
+    I = -xi * mp.e ** xi / 4 * s0 + mp.quad(g, [s0, 0.5, 2, 6, 15, T])
+    psiT = -mp.e ** (-xi) / (2 * T) + xi / 2 * mp.log(mp.e ** xi * T / 2) + I
+    P = -(psiT + 1 / (2 * T))
+    H = hval(e)
+    return P, H, P + H, e
+
+
+def edge_points(r0, r1, y0, y1, n):
+    pts = []
+    for i in range(n + 1):
+        t = i / n
+        pts += [(r0 + (r1 - r0) * t, y0), (r0 + (r1 - r0) * t, y1), (r0, y0 + (y1 - y0) * t), (r1, y0 + (y1 - y0) * t)]
+    return pts
+
+
+def C1():
+    x0 = mp.findroot(mp.ei, 0.37)
+    Ng = mp.odefun(lambda sg, N: 1j * N * mp.e ** N, 0, mp.mpc(-x0, 0))
+    taus = [1e-3 * (100 ** (i / 60)) for i in range(61)] + [0.1 + (math.pi - 0.1) * i / 300 for i in range(301)]
+    m1 = m2 = 0.0
+    mre = 9.0
+    for tau in taus:
+        N = Ng(mp.pi - tau)
+        al = -mp.im(N)
+        r = float(-mp.sin(al) / mp.re(N * mp.e ** N))
+        m1 = max(m1, r)
+        if float(mp.tan(al / 2)) >= 1 / 1.67:
+            m2 = max(m2, r)
+        mre = min(mre, float(mp.re(N)))
+    k = 0.5 if MUT == "c1" else 1.0
+    ok = m1 <= 1.6493 * k and m2 <= 0.8291 * k and mre >= -0.3731 / k
+    return report("C1", ok, "max -q/q' %.4f (note <= 1.6493), where q >= 1/1.67 %.4f (<= 0.8291), min Re N %.5f (>= -0.3731)" % (m1, m2, mre))
+
+
+def C4():
+    mx = max(float(mp.re(hval(complex(r, y)))) for r, y in edge_points(0.72, 3.9, 0.0, 1.19, 24))
+    claim = -0.045 + (0.1 if MUT == "c4" else 0.0)
+    return report("C4", mx <= claim, "max Re H on the edge of [0.72, 3.9] x [0, 1.19] = %.4f (note: <= -0.045)" % mx)
+
+
+def C5():
+    m1 = min(float(mp.re(hval(complex(r, y)))) for r, y in edge_points(0.05, 0.313, 0.4, 0.8, 24))
+    m2 = min(float(mp.re(hval(complex(r, y)))) for r, y in edge_points(0.03, 0.05, 0.0, 0.8, 24))
+    k = 2.0 if MUT == "c5" else 1.0
+    ok = m1 >= 0.0134 * k and m2 >= 0.15 * k
+    return report("C5", ok, "min Re H on the edge of the first set %.4f (note > 0.0134), of the second %.4f (> 0.15)" % (m1, m2))
+
+
+def C6():
+    r1, r2 = 0.313, 0.72
+    slope = -9.0
+    for r in [r1 + (r2 - r1) * i / 12 for i in range(13)]:
+        for y in [0.4 + 0.4 * j / 8 for j in range(9)]:
+            slope = max(slope, float(mp.re(hval(complex(r, y), 2))))
+    gain = 9.0
+    for j in range(9):
+        y = 0.4 + 0.4 * j / 8
+        b = mp.findroot(lambda r: mp.re(hval(complex(r, y))), (r1, r2), solver="anderson", tol=1e-9)
+        gain = min(gain, float(mp.im(hval(complex(b, y)))))
+    delta = 0.0077
+    z0 = 0.72
+    S = 0.0
+    n = 40
+    for y0 in (0.45, 0.55):
+        h = 2 * 0.411 / n
+        for i in range(n):
+            for j in range(n):
+                r = z0 - 0.411 + (i + 0.5) * h
+                y = y0 - 0.411 + (j + 0.5) * h
+                if (r - z0) ** 2 + (y - y0) ** 2 < 0.411**2:
+                    S += max(0.0, float(mp.re(hval(complex(r, y))))) * h * h
+    B = math.pi * 0.411**2
+    loss = 25 * (S + delta * B + 0.2 * delta * (r2 - r1))
+    c = (gain * (0.0 if MUT == "c6" else 1.0) - loss) / (2 * math.pi)
+    ok = slope <= -0.28 and gain >= 0.468 and loss <= 0.147 and c >= 0.0511
+    return report("C6", ok, "slope %.3f (note <= -0.280), Im H at b(y) >= %.4f (>= 0.468), integral of w0 on the discs %.5f, loss %.4f (<= 0.147), c >= %.4f (>= 0.0511)" % (slope, gain, S, loss, c))
+
+
+def consts():
+    names = POS[1:] or ["c1", "c4", "c5", "c6"]
+    ok = True
+    for nm in names:
+        ok &= {"c1": C1, "c4": C4, "c5": C5, "c6": C6}[nm]()
+    return ok
+
+
+# ---------------------------------------------------------------- commands
+
+
+def derive():
+    import sympy as sp
+
+    S, T, w = sp.symbols("S T omega", positive=True)
+    s, t = sp.symbols("s t")
+    f, g, c = sp.Function("f"), sp.Function("g"), sp.Function("c")
+    I = sp.I
+    Sx = w**2 * s / t**2
+    Phi = (-t) ** (-I * w) * f(Sx)
+    Phib = (-t) ** (I * w) * g(Sx)
+    cc = c(Sx)
+    Pl = sp.diff(Phi, t) / cc
+    Pbl = sp.diff(Phib, t) / cc
+    eqs = [sp.diff(Phi, s) - sp.diff(Pl, t) / cc, sp.diff(Phib, s) - sp.diff(Pbl, t) / cc, sp.diff(cc, s) - Pl * Pbl * cc]
+    Sy = sp.symbols("Sy", positive=True)
+    F_, G_, C_, a_, b_ = sp.symbols("f_ g_ C_ a_ b_")
+    sgn = -1 if MUT == "eq" else 1
+    fp = I * w * (a_ - F_) / (2 * Sy)
+    gp = -I * w * (b_ - G_) / (2 * Sy)
+    ap = w**2 * C_ / (4 * Sy**2) * (a_ - F_) + a_**2 * b_ / C_ - (1 + sgn * I * w) * a_ / (2 * Sy)
+    bp = w**2 * C_ / (4 * Sy**2) * (b_ - G_) + b_**2 * a_ / C_ - (1 - sgn * I * w) * b_ / (2 * Sy)
+    Cp = 2 * a_ * b_
+
+    def Dt(e):
+        return sp.diff(e, Sy) + sp.diff(e, F_) * fp + sp.diff(e, G_) * gp + sp.diff(e, C_) * Cp + sp.diff(e, a_) * ap + sp.diff(e, b_) * bp
+
+    fS, gS, cS = f(Sy), g(Sy), c(Sy)
+    rep2 = {sp.Derivative(fS, (Sy, 2)): Dt(fp), sp.Derivative(gS, (Sy, 2)): Dt(gp)}
+    rep1 = {sp.Derivative(fS, Sy): fp, sp.Derivative(gS, Sy): gp, sp.Derivative(cS, Sy): Cp / (2 * sp.sqrt(C_))}
+    ok = True
+    for k, e in enumerate(eqs):
+        e = e.subs(s, Sy * t**2 / w**2).doit().subs(t, -T)
+        e = e.subs(rep2).subs(rep1).subs({fS: F_, gS: G_, cS: sp.sqrt(C_)})
+        r = sp.simplify(e)
+        ok &= r == 0
+        print("  PDE", k + 1, "residual", r)
+    # (4.1) from (1.2)
+    N0, C0, nu, ga, u, v = sp.symbols("N0 C0 nu gamma u v")
+    N = N0 * sp.exp(nu)
+    C = C0 * sp.exp(ga)
+    ww = w
+    up = ww**2 * C / (4 * S**2) * (u - 1) + N * u**2 * v / C - (u + I * ww * u**2) / (2 * S)
+    Np = I * ww * N * (u - v) / (2 * S)
+    Cp2 = 2 * N * u * v
+    N0p, C0p = -2 * N0 / C0, 2 * N0
+    r0 = 2 * S / (ww * C0)
+    G0 = N0 * r0**2
+    eta = r0 / ww
+    Q = G0 * u * v * sp.exp(nu - ga)
+    dtau = lambda e: e * 4 * S**2 / (ww**2 * C0)
+    chk = {
+        "u_tau": dtau(up) - (sp.exp(ga) * (u - 1) + u * (Q - eta - I * r0 * u)),
+        "nu_tau": dtau(Np / N - N0p / N0) - (I * r0 * (u - v) + 2 * r0**2),
+        "gamma_tau": dtau(Cp2 / C - C0p / C0) - (2 * Q - 2 * G0),
+        "r0_tau": dtau(sp.diff(r0, S) + sp.diff(r0, C0) * C0p) - 2 * r0 * (eta - G0),
+    }
+    for k, e in chk.items():
+        r = sp.simplify(e)
+        ok &= r == 0
+        print("  (4.1)", k, "residual", r)
+    return report("derive", ok, "all residuals zero" if ok else "a residual is not zero")
+
+
+def dtest():
+    ok = True
+    xz, wz = 0.5038236711725032, 3.978969507370368
+    d0, K0, _ = dauto(wz, xz)
+    d1, _, _ = dauto(wz, xz + 0.01)
+    r = float(abs(d0).mid()) / float(abs(d1).mid())
+    ok &= report("zero", r < 1e-9, "|D| at the zero of matter/CSS.md (omega 3.9789695074, xi = 2 f(0)^2) is %.1e of |D| 0.01 away" % r)
+    A, Kk, _ = dauto(4.0, 0.7)
+    A = cplx(A)
+    pts = {}
+    for rho in (0.06, 0.04, 0.03):
+        Du, Dv, _, _ = dval(4.0, 0.7, rho)
+        pts[rho] = (cplx(Du), cplx(Dv))
+    import numpy as np
+
+    rs = sorted(pts)
+    M = np.array([[1, r, r * r] for r in rs])
+    ext = np.linalg.solve(M, np.array([pts[r][0] for r in rs]))[0]
+    rel = abs(ext - A) / abs(A)
+    ok &= report("dval-vs-dlarge", rel < 0.01, "D(4, 0.7): dlarge %s, dval extrapolated in rho %s, relative difference %.1e" % (A, ext, rel))
+    Du, Dv = pts[0.06]
+    sym = abs(Dv + Du.conjugate()) / abs(Du)
+    ok &= report("conj", sym < 1e-8, "D* + conj(D) relative %.1e at (4, 0.7), rho 0.06" % sym)
+    for w in (3.0, 5.0):
+        D0, _ = dlarge(w, 0.0, 200, 6, 600)
+        form = 2 * mp.pi * (mp.mpf(w) ** 2 / 4) ** (1j * w) / (mp.gamma(1j * w / 2) * mp.gamma((1 + 1j * w) / 2))
+        e = abs(complex(cplx(D0)) - complex(form)) / abs(complex(form))
+        ok &= report("A1-closed-form", e < 1e-6, "D(0, %g) against 2 pi (w^2/4)^(i w) / (Gamma(i w/2) Gamma((1+i w)/2)): relative %.1e" % (w, e))
+    return ok
+
+
+def unwrap(angles):
+    out = [angles[0]]
+    for a in angles[1:]:
+        d = (a - out[-1] + math.pi) % (2 * math.pi) - math.pi
+        out.append(out[-1] + d)
+    return out
+
+
+def polyfit_ls(ws, ys, funcs):
+    import numpy as np
+
+    M = np.array([[f(w) for f in funcs] for w in ws])
+    c, *_ = np.linalg.lstsq(M, np.array(ys), rcond=None)
+    return c, float(np.max(np.abs(M @ c - np.array(ys))))
+
+
+def a2():
+    out = POS[1]
+    R, eta = 2.1, 0.05
+    P, H, Q, e = ph(R - 0.0001j)
+    Pc, Hc, Qc, ec = ph(complex(R, -eta))
+    qre = float(mp.re(Q)) + (0.0 if MUT != "q" else 0.3)
+    print("  Q_-(2.1) = %s, Q_-(2.1-0.05i) = %s" % (mp.nstr(Q, 8), mp.nstr(Qc, 8)))
+    ws = [3.0 + 0.04 * i for i in range(126)]
+    rows = []
+    for w in ws:
+        d, K, rel = dauto(w, R)
+        z = cplx(d)
+        rows.append((w, z.real, z.imag, K, rel))
+    with open(out, "w") as f:
+        f.write("omega,re_D,im_D,K,relspread\n")
+        for r in rows:
+            f.write("%.4f,%.17g,%.17g,%d,%.1e\n" % r)
+    lnD = [math.log(math.hypot(r[1], r[2])) for r in rows]
+    arg = unwrap([math.atan2(r[2], r[1]) for r in rows])
+    sel = [i for i, w in enumerate(ws) if w >= 4.5]
+    fs = [lambda w: w * w, lambda w: w, lambda w: math.log(w), lambda w: 1.0]
+    cr, er = polyfit_ls([ws[i] for i in sel], [lnD[i] for i in sel], fs)
+    ci, ei = polyfit_ls([ws[i] for i in sel], [arg[i] for i in sel], fs)
+    lnST = float(mp.log(abs(mp.e ** R * mp.e1(R) / 2)))
+    ok = True
+    ok &= report("A2-size", abs(cr[0] - qre) < 0.01 and abs(cr[1] - math.pi) < 0.3, "ln|D(2.1,w)| = a w^2 + b w + c ln w + d on w in [4.5, 8]: a = %.4f (Re Q_- = %.4f), b = %.3f (pi), c = %.2f; max residual %.1e" % (cr[0], qre, cr[1], cr[2], er))
+    ok &= report("A2-argument", abs(ci[0] - math.pi * R / 2) < 0.005 and abs(ci[1] - lnST) < 0.3, "arg D(2.1,w), followed in w: a = %.4f (pi R/2 = %.4f), b = %.3f (ln|S_T| = %.3f), c = %.2f; max residual %.1e" % (ci[0], math.pi * R / 2, ci[1], lnST, ci[2], ei))
+    ok &= report("A2-no-zero", min(math.hypot(r[1], r[2]) for r in rows) > 1.0, "min |D(2.1,w)| on w in [3, 8] is %.3g" % min(math.hypot(r[1], r[2]) for r in rows))
+    # complex xi
+    qc = float(mp.re(Qc))
+    ws2 = [4.0 + 0.5 * i for i in range(9)]
+    lns = []
+    for w in ws2:
+        d, K, rel = dauto(w, complex(R, -eta))
+        lns.append(math.log(float(abs(d).mid())))
+    c2, e2 = polyfit_ls(ws2, lns, fs)
+    ok &= report("A2-complex", abs(c2[0] - qc) < 0.01, "ln|D(2.1-0.05i,w)|: a = %.4f against Re Q_- = %.4f; u_w - Re Q_- at w = 6 is %.3f, at 8 %.3f" % (c2[0], qc, lns[4] / 36 - qc, lns[8] / 64 - qc))
+    return ok
+
+
+def a3():
+    out = POS[1]
+    cases = [("U_P", 1.0 + 0.6j), ("U_Q", 0.2 + 0.6j), ("strip", 0.5 + 0.6j)]
+    ok = True
+    rows = []
+    fs = [lambda w: w * w, lambda w: w, lambda w: math.log(w), lambda w: 1.0]
+    for name, e in cases:
+        guess = 0.3 - 0.2j
+        xi = complex(xi_of_e(mp.mpc(e), guess))
+        P, H, Q, ee = ph(xi)
+        rp, rq = float(mp.re(P)), float(mp.re(Q))
+        V = {"U_P": rp, "U_Q": rq, "strip": max(rp, rq)}[name] + (0.2 if MUT == "v" else 0.0) * (-1)
+        ws = [3.0 + 0.5 * i for i in range(11)]
+        lns = []
+        for w in ws:
+            d, K, rel = dauto(w, xi)
+            lns.append(math.log(float(abs(d).mid())))
+            rows.append((name, xi.real, xi.imag, w, lns[-1]))
+        c, er = polyfit_ls(ws, lns, fs)
+        up = max((lns[i] - V * ws[i] ** 2) / ws[i] for i in range(len(ws)))
+        slack = 0.0077 if name == "strip" else 0.0
+        okc = c[0] <= V + slack + 0.03 and (name == "strip" or abs(c[0] - V) < 0.03)
+        ok &= report("A3-" + name, okc, "xi = %.4f%+.4fi (e = %s): fitted ln|D| ~ a w^2: a = %.4f; V = %.4f (Re P %.4f, Re Q_- %.4f); max (ln|D| - V w^2)/w = %.2f" % (xi.real, xi.imag, e, c[0], V, rp, rq, up))
+    with open(out, "w") as f:
+        f.write("case,re_xi,im_xi,omega,ln_absD\n")
+        for r in rows:
+            f.write("%s,%.8f,%.8f,%.3f,%.8f\n" % r)
+    return ok
+
+
+_CACHE = {}
+
+
+def Dxw(xi, w):
+    """D(xi, w) for real xi in [0, 2.1] as a Python complex, cached; xi = 0 from the closed form of A1"""
+    key = (round(xi, 12), round(w, 12))
+    if key not in _CACHE:
+        if xi == 0.0:
+            z = 2 * mp.pi * (mp.mpf(w) ** 2 / 4) ** (1j * w) / (mp.gamma(1j * w / 2) * mp.gamma((1 + 1j * w) / 2))
+            _CACHE[key] = complex(z)
+        else:
+            d, K, rel = dauto(w, xi)
+            _CACHE[key] = cplx(d)
+    return _CACHE[key]
+
+
+def wrap(a):
+    return (a + math.pi) % (2 * math.pi) - math.pi
+
+
+def seg_change(A, B, depth=0, dA=None, dB=None):
+    """change of arg D from A = (xi, w) to B along the straight segment, by bisection until the pieces agree"""
+    dA = dA or Dxw(*A)
+    dB = dB or Dxw(*B)
+    d = wrap(cmath.phase(dB) - cmath.phase(dA))
+    if depth > 14:
+        raise RuntimeError("D has a zero or is too oscillatory near %s" % (A,))
+    M = ((A[0] + B[0]) / 2, (A[1] + B[1]) / 2)
+    if abs(d) <= 0.9 and depth >= 1:
+        dM = Dxw(*M)
+        d1 = wrap(cmath.phase(dM) - cmath.phase(dA))
+        d2 = wrap(cmath.phase(dB) - cmath.phase(dM))
+        if abs(d1 + d2 - d) < 0.05 and abs(d1) < 0.9 and abs(d2) < 0.9:
+            return d1 + d2
+    dM = Dxw(*M)
+    return seg_change(A, M, depth + 1, dA, dM) + seg_change(M, B, depth + 1, dM, dB)
+
+
+def rect_change(x0, x1, w0, w1, skip=None):
+    """counterclockwise change of arg D on the rectangle xi in [x0, x1], w in [w0, w1]; returns the four edges"""
+    es = {
+        "bottom": seg_change((x0, w0), (x1, w0)),
+        "right": seg_change((x1, w0), (x1, w1)),
+        "top": seg_change((x1, w1), (x0, w1)),
+        "left": seg_change((x0, w1), (x0, w0)),
+    }
+    if skip:
+        es[skip] = 0.0
+    return es
+
+
+def local_index(xi, w):
+    h = 1e-5
+    d0 = Dxw(xi, w)
+    dx = (Dxw(xi + h, w) - d0) / h
+    dw = (Dxw(xi, w + h) - d0) / h
+    det = dx.real * dw.imag - dx.imag * dw.real
+    return 1 if det > 0 else -1, det
+
+
+def newton_zero(xi, w):
+    import numpy as np
+
+    for _ in range(12):
+        d = Dxw(xi, w)
+        h = 1e-6
+        dx = (Dxw(xi + h, w) - d) / h
+        dw = (Dxw(xi, w + h) - d) / h
+        A = np.array([[dx.real, dw.real], [dx.imag, dw.imag]])
+        a, b = np.linalg.solve(A, -np.array([d.real, d.imag]))
+        xi, w = xi + a, w + b
+        if abs(a) + abs(b) < 1e-9:
+            break
+    return xi, w, abs(Dxw(xi, w))
+
+
+def count():
+    out = POS[1]
+    R, wa, wb = 2.1, 1.5, 6.0
+    skip = "bottom" if MUT == "edge" else None
+    es = rect_change(0.0, R, wa, wb, skip)
+    tot = sum(es.values()) / (2 * math.pi)
+    print("  edges (rad):", {k: round(v, 3) for k, v in es.items()}, " winding %.4f" % tot, flush=True)
+    ok = report("winding-integer", abs(tot - round(tot)) < 0.05, "winding of D on 0 <= xi <= 2.1, %g <= w <= %g is %.4f" % (wa, wb, tot))
+    boxes = [(0.0, R, wa, wb, round(tot))]
+    zeros = []
+    while boxes:
+        x0, x1, w0, w1, n = boxes.pop()
+        if n == 0:
+            continue
+        if x1 - x0 <= 0.3 and w1 - w0 <= 0.5:
+            xm, wm = (x0 + x1) / 2, (w0 + w1) / 2
+            zeros.append(newton_zero(xm, wm))
+            continue
+        xm, wm = (x0 + x1) / 2, (w0 + w1) / 2
+        xs = [(x0, xm), (xm, x1)] if x1 - x0 > 0.3 else [(x0, x1)]
+        wsl = [(w0, wm), (wm, w1)] if w1 - w0 > 0.5 else [(w0, w1)]
+        for a0, a1 in xs:
+            for b0, b1 in wsl:
+                e = rect_change(a0, a1, b0, b1)
+                boxes.append((a0, a1, b0, b1, round(sum(e.values()) / (2 * math.pi))))
+    uniq = []
+    for z in zeros:
+        if not any(abs(z[0] - u[0]) < 1e-6 and abs(z[1] - u[1]) < 1e-6 for u in uniq):
+            uniq.append(z)
+    idx = 0
+    with open(out, "w") as f:
+        f.write("xi,omega,absD,index,jacobian_det\n")
+        for xi, w, ad in sorted(uniq, key=lambda z: z[1]):
+            ix, det = local_index(xi, w)
+            idx += ix
+            f.write("%.12f,%.12f,%.3e,%d,%.4e\n" % (xi, w, ad, ix, det))
+            print("  zero xi %.9f w %.9f |D| %.1e index %+d" % (xi, w, ad, ix), flush=True)
+    ok &= report("sum-of-indices", idx == round(tot) and all(z[2] < 1e-6 for z in uniq), "%d zeros, sum of indices %d, winding %.3f" % (len(uniq), idx, tot))
+    ok &= report("known-zero", any(abs(z[0] - 0.50382367) < 1e-5 and abs(z[1] - 3.97896951) < 1e-5 for z in uniq), "the zero of matter/CSS.md (0.50382367, 3.97896951) is among them")
+    return ok
+
+
+def main():
+    cmd = POS[0] if POS else ""
+    fn = {"derive": derive, "dtest": dtest, "consts": consts, "a2": a2, "a3": a3, "count": count}.get(cmd)
+    if fn is None:
+        print(__doc__)
+        return 2
+    return 0 if fn() else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
