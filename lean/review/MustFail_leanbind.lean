@@ -1,17 +1,19 @@
 import DSS.NKBindOne
 import DSS.NKBindForm
+import DSS.NKBindNorm
 import DSS.NKBindNums
 import DSS.NKBindCol
 import DSS.NKBindContr
 import DSS.NKBindRes
 import DSS.NKBindBox
+import DSS.NKBindJoin
 
 /-!
-#1329 (leanbind, proof/FORMAL.md rows 88 to 90): for every theorem of `DSS/NKBindOne.lean`, `DSS/NKBindForm.lean`, `DSS/NKBindNums.lean`, `DSS/NKBindCol.lean`, `DSS/NKBindContr.lean`, `DSS/NKBindRes.lean`, `DSS/NKBindBox.lean`, a copy `wrong_<name>` whose
+#1329 (leanbind, proof/FORMAL.md rows 88 to 90): for every theorem of `DSS/NKBindOne.lean`, `DSS/NKBindForm.lean`, `DSS/NKBindNorm.lean`, `DSS/NKBindNums.lean`, `DSS/NKBindCol.lean`, `DSS/NKBindContr.lean`, `DSS/NKBindRes.lean`, `DSS/NKBindBox.lean`, `DSS/NKBindJoin.lean`, a copy `wrong_<name>` whose
 conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.
 From `lean/`:
 
-    lake env lean review/MustFail_leanbind.lean     -- exit 1, with 0 errors
+    lake env lean review/MustFail_leanbind.lean     -- exit 1, with 73 errors
 
 Made by `review/make_mustfail_leanbind.py` from the sources.
 -/
@@ -224,6 +226,148 @@ theorem wrong_XhPoly_real {a b : ℝ} (hab : a < b) (K : ℕ) (S : Finset Co) (M
   simp only [Polynomial.eval_map] at this
   rw [← this]; exact (Polynomial.eval₂_at_apply Complex.ofRealHom x)
 end DSS.NKBindForm
+
+-- NKBindNorm
+set_option linter.unusedSectionVars false
+set_option maxHeartbeats 800000
+namespace DSS.NKBindNorm
+open Metric Set Filter Topology DSS.NKAlgebra DSS.NKConcrete DSS.NKReal DSS.NKBindForm
+variable {ρ : ℝ} [Fact (0 < ρ)]
+theorem wrong_opNorm_le_columns_XP (T : XP ρ →L[ℂ] XP ρ) {Z : ℝ} (hZ : 0 ≤ Z)
+    (hY : ∀ p : Idx, ‖T ((thetaX ρ).symm (((Fin1.single p 1 : Fin1 (wt ρ 0)) : S ρ), 0))‖ ≤ Z * ρ ^ p.1)
+    (hω : ‖T ((thetaX ρ).symm (0, 1))‖ ≤ Z) : ¬ (‖T‖ ≤ Z) := by
+  refine ContinuousLinearMap.opNorm_le_bound _ hZ fun x => ?_
+  set Y := (thetaX ρ x).1 with hYdef
+  set ω := (thetaX ρ x).2 with hωdef
+  have hxn : ‖x‖ = ‖Y‖ + ‖ω‖ := norm_XP ρ _
+  let xS : Finset Idx → XP ρ := fun F => (thetaX ρ).symm (∑ p ∈ F, ((Fin1.single p (Alg.coef p Y) : Fin1 (wt ρ 0)) : S ρ), ω)
+  have hdec : ∀ F : Finset Idx, xS F = (∑ p ∈ F, Alg.coef p Y • (thetaX ρ).symm (((Fin1.single p 1 : Fin1 (wt ρ 0)) : S ρ), 0)) +
+      ω • (thetaX ρ).symm (0, 1) := by
+    intro F
+    simp only [xS]
+    rw [← Finset.sum_congr rfl fun p _ => symm_single p (Alg.coef p Y), ← map_smul, ← map_sum, ← map_add]
+    congr 1
+    ext <;> simp [Prod.fst_sum, Prod.snd_sum]
+  have hbound : ∀ F : Finset Idx, ‖T (xS F)‖ ≤ Z * ‖x‖ := by
+    intro F
+    rw [hdec, map_add, map_sum]
+    have h1 : ‖∑ p ∈ F, T (Alg.coef p Y • (thetaX ρ).symm (((Fin1.single p 1 : Fin1 (wt ρ 0)) : S ρ), 0))‖ ≤
+        ∑ p ∈ F, ‖Alg.coef p Y‖ * (Z * ρ ^ p.1) := by
+      refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun p _ => ?_)
+      rw [map_smul, norm_smul]
+      exact mul_le_mul_of_nonneg_left (hY p) (norm_nonneg _)
+    have h2 : ∑ p ∈ F, ‖Alg.coef p Y‖ * (Z * ρ ^ p.1) ≤ Z * ‖Y‖ := by
+      have := Alg.sum_le_norm Y F
+      have h3 : ∑ p ∈ F, ‖Alg.coef p Y‖ * (Z * ρ ^ p.1) = Z * ∑ p ∈ F, ‖Alg.coef p Y‖ * wt ρ 0 p := by
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun p _ => ?_
+        simp only [wt_apply, pow_zero, mul_one]; ring
+      rw [h3]
+      exact mul_le_mul_of_nonneg_left this hZ
+    have h4 : ‖T (ω • (thetaX ρ).symm (0, 1))‖ ≤ ‖ω‖ * Z := by
+      rw [map_smul, norm_smul]
+      exact mul_le_mul_of_nonneg_left hω (norm_nonneg _)
+    rw [hxn]
+    calc _ ≤ _ := norm_add_le _ _
+      _ ≤ Z * ‖Y‖ + ‖ω‖ * Z := add_le_add (h1.trans h2) h4
+      _ = Z * (‖Y‖ + ‖ω‖) := by ring
+  have htend : Tendsto xS atTop (𝓝 x) := by
+    have hx : x = (thetaX ρ).symm (Y, ω) := by simp [hYdef, hωdef]
+    rw [hx]
+    have hS := hasSum_single_coef Y
+    exact ((thetaX ρ).symm.continuous.tendsto _).comp (hS.prodMk_nhds (tendsto_const_nhds (x := ω)))
+  have h3 : Tendsto (fun F => ‖T (xS F)‖) atTop (𝓝 ‖T x‖) :=
+    (continuous_norm.tendsto _).comp ((T.continuous.tendsto _).comp htend)
+  exact le_of_tendsto h3 (Eventually.of_forall hbound)
+theorem wrong_blockOp_unit {δ : ℂ} {S : Finset Co} (hS : ∀ i ∈ S, OddCo i) (M : Co → Co → ℂ) {c : Co} (hc : c ∈ S) : ¬ (blockOp δ S M (unitV (ρ := ρ) c) = ∑ i ∈ S, M i c • (unitV i : EOdd ρ)) := by
+  classical
+  have h1 : ∀ i ∈ S, rowF (ρ := ρ) δ S M i (unitV (ρ := ρ) c) = M i c - if i = c then δ else 0 := fun i hi => by
+    rw [rowF_apply]
+    have : ∀ q ∈ S, (M i q - if i = q then δ else 0) * coordL q (unitV (ρ := ρ) c) =
+        if q = c then (M i c - if i = c then δ else 0) else 0 := fun q hq => by
+      rw [coordL_unitV (hS q hq) (hS c hc)]
+      by_cases hqc : q = c
+      · subst hqc; simp
+      · simp [hqc]
+    rw [Finset.sum_congr rfl this, Finset.sum_ite_eq' S c]
+    simp [hc]
+  rw [blockOp_apply]
+  have h2 : ∑ i ∈ S, rowF δ S M i (unitV (ρ := ρ) c) • (unitV i : EOdd ρ) =
+      ∑ i ∈ S, (M i c - if i = c then δ else 0) • (unitV i : EOdd ρ) := Finset.sum_congr rfl fun i hi => by rw [h1 i hi]
+  rw [h2]
+  simp only [sub_smul, Finset.sum_sub_distrib, ite_smul, zero_smul, Finset.sum_ite_eq', hc, ite_true]
+  abel
+theorem wrong_norm_blockOp_unit_le {δ : ℂ} {S : Finset Co} (hS : ∀ i ∈ S, OddCo i) (M : Co → Co → ℂ) {c : Co} (hc : c ∈ S) : ¬ (‖blockOp δ S M (unitV (ρ := ρ) c)‖ ≤ ∑ i ∈ S, ‖M i c‖) := by
+  rw [blockOp_unit hS M hc]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i hi => ?_)
+  rw [norm_smul, norm_unitV (hS i hi), mul_one]
+theorem wrong_XhPoly_unit_le {ϱ : ℝ} (hϱ : 1 < ϱ) {K : ℕ} {S : Finset Co} (hS : ∀ i ∈ S, OddCo i) {M : ℕ → Co → Co → ℂ}
+    {nM : ℕ → ℝ} (hnM : ∀ k < K, ∀ c ∈ S, ∑ i ∈ S, ‖M k i c‖ ≤ nM k) {w : ℂ} (hw : w ∈ DSS.NKCheb.Ell ϱ) {c : Co} (hc : c ∈ S) : ¬ (‖XhPoly (ρ := ρ) K S M w ((unitV c : EOdd ρ) : XP ρ)‖ ≤ ∑ k ∈ Finset.range K, (ϱ ^ k + (ϱ ^ k)⁻¹) / 2 * nM k) := by
+  have hϱ0 : 0 < ϱ := by linarith
+  unfold XhPoly
+  rw [sum_apply]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k hk => ?_)
+  rw [smul_apply, norm_smul, blockOpX_coe]
+  exact mul_le_mul (DSS.NKWideB.norm_T_le_ell hϱ hw k) ((norm_blockOp_unit_le hS _ hc).trans (hnM k (Finset.mem_range.1 hk) c hc))
+    (norm_nonneg _) (by positivity)
+theorem wrong_blockOpX_of_zero {δ : ℂ} {S : Finset Co} (M : Co → Co → ℂ) {v : XP ρ} (hv : ∀ q ∈ S, coordX q v = 0) : ¬ (blockOpX δ S M v = δ • v) := by
+  rw [blockOpX_apply]
+  have : ∀ i ∈ S, (∑ q ∈ S, (M i q - if i = q then δ else 0) * coordX (ρ := ρ) q v) = 0 := fun i _ =>
+    Finset.sum_eq_zero fun q hq => by rw [hv q hq, mul_zero]
+  rw [Finset.sum_eq_zero fun i hi => by rw [this i hi, zero_smul], add_zero]
+theorem wrong_XhPoly_out {K : ℕ} (hK : 0 < K) {S : Finset Co} (M : ℕ → Co → Co → ℂ) {v : XP ρ} (hv : ∀ q ∈ S, coordX q v = 0) (w : ℂ) : ¬ (XhPoly K S M w v = v) := by
+  unfold XhPoly
+  rw [sum_apply]
+  simp only [smul_apply, blockOpX_of_zero _ hv]
+  rw [Finset.sum_eq_single 0]
+  · simp [dl]
+  · intro k _ hk; simp [dl, hk]
+  · intro h; exact absurd (Finset.mem_range.2 hK) h
+theorem wrong_norm_uXP (p : Idx) : ¬ (‖(thetaX ρ).symm (((Fin1.single p 1 : Fin1 (wt ρ 0)) : S ρ), 0)‖ = ρ ^ p.1) := by
+  rw [norm_XP]
+  simp only [ContinuousLinearEquiv.apply_symm_apply, norm_zero, add_zero, Alg.norm_ofFin, Fin1.norm_single, norm_one, one_mul,
+    wt_apply, pow_zero, mul_one]
+theorem wrong_XhPoly_norm_le {ϱ : ℝ} (hϱ : 1 < ϱ) {K : ℕ} (hK : 0 < K) {T : Finset Co} (hS : ∀ i ∈ T, OddCo i) {M : ℕ → Co → Co → ℂ}
+    {nM : ℕ → ℝ} (hnM : ∀ k < K, ∀ c ∈ T, ∑ i ∈ T, ‖M k i c‖ ≤ nM k) {w : ℂ} (hw : w ∈ DSS.NKCheb.Ell ϱ) : ¬ (‖XhPoly (ρ := ρ) K T M w‖ ≤ max 1 (∑ k ∈ Finset.range K, (ϱ ^ k + (ϱ ^ k)⁻¹) / 2 * nM k)) := by
+  have hρ : 0 < ρ := Fact.out
+  have hZ : 0 ≤ max 1 (∑ k ∈ Finset.range K, (ϱ ^ k + (ϱ ^ k)⁻¹) / 2 * nM k) := (zero_le_one).trans (le_max_left _ _)
+  refine opNorm_le_columns_XP _ hZ (fun p => ?_) ?_
+  · by_cases hp : some p ∈ T
+    · have hodd : ¬ Even p.2 := hS _ hp
+      have hu := (thetaX_unitV_some (ρ := ρ) p).resolve_right hodd
+      have hcol : (thetaX ρ).symm (((Fin1.single p 1 : Fin1 (wt ρ 0)) : S ρ), 0) =
+          ((ρ ^ p.1 : ℝ) : ℂ) • ((unitV (some p) : EOdd ρ) : XP ρ) := by
+        have h1 : ((unitV (some p) : EOdd ρ) : XP ρ) = (thetaX ρ).symm (((Fin1.single p (((ρ ^ p.1)⁻¹ : ℝ) : ℂ) : Fin1 (wt ρ 0)) : S ρ), 0) := by
+          apply (thetaX ρ).injective
+          rw [hu]; simp
+        rw [h1, symm_single p (((ρ ^ p.1)⁻¹ : ℝ) : ℂ), smul_smul, ← Complex.ofReal_mul, mul_inv_cancel₀ (pow_pos hρ _).ne']
+        simp
+      rw [hcol, map_smul, norm_smul, Complex.norm_real, Real.norm_of_nonneg (pow_pos hρ _).le]
+      calc ρ ^ p.1 * ‖XhPoly K T M w ((unitV (some p) : EOdd ρ) : XP ρ)‖ ≤ ρ ^ p.1 * ∑ k ∈ Finset.range K, (ϱ ^ k + (ϱ ^ k)⁻¹) / 2 * nM k :=
+            mul_le_mul_of_nonneg_left (XhPoly_unit_le hϱ hS hnM hw hp) (pow_pos hρ _).le
+        _ ≤ max 1 (∑ k ∈ Finset.range K, (ϱ ^ k + (ϱ ^ k)⁻¹) / 2 * nM k) * ρ ^ p.1 := by
+            rw [mul_comm]; exact mul_le_mul_of_nonneg_right (le_max_right _ _) (pow_pos hρ _).le
+    · have hz : ∀ q ∈ T, coordX q ((thetaX ρ).symm (((Fin1.single p 1 : Fin1 (wt ρ 0)) : S ρ), 0)) = 0 := by
+        intro q hq
+        cases q with
+        | none => simp [coordX]
+        | some r =>
+          have hrp : r ≠ p := fun h => hp (h ▸ hq)
+          simp [coordX, Fin1.cf_single, hrp]
+      rw [XhPoly_out hK M hz, norm_uXP]
+      exact le_mul_of_one_le_left (pow_pos hρ _).le (le_max_left _ _)
+  · by_cases hp : none ∈ T
+    · have : (thetaX ρ).symm ((0 : S ρ), (1 : ℂ)) = ((unitV (none : Co) : EOdd ρ) : XP ρ) := rfl
+      rw [this]
+      exact (XhPoly_unit_le hϱ hS hnM hw hp).trans (le_max_right _ _)
+    · have hz : ∀ q ∈ T, coordX q ((thetaX ρ).symm ((0 : S ρ), (1 : ℂ))) = 0 := by
+        intro q hq
+        cases q with
+        | none => exact absurd hq hp
+        | some r => simp [coordX]
+      rw [XhPoly_out hK M hz, norm_XP]
+      simp
+end DSS.NKBindNorm
 
 -- NKBindNums
 set_option linter.unusedSectionVars false
@@ -589,7 +733,7 @@ namespace DSS.NKBindBox
 open Metric Set DSS.NKAlgebra DSS.NKConcrete DSS.NKCert DSS.NKBox DSS.NKNumbers DSS.NKCertificate DSS.NKReal
   DSS.NKFieldWF DSS.NKFinalReal DSS.NKFinalSmooth DSS.NKCenters DSS.NKCenterData DSS.NKBoxLocal DSS.NKBoxCover DSS.NKBindForm
   DSS.NKBindOne DSS.NKNodes DSS.NKCheb DSS.NKComplexE DSS.NKComplexCol DSS.NKColumnBound DSS.NKWideB DSS.NKWideColumn DSS.NKWideOm
-  DSS.NKWideContr DSS.NKContrNumbers DSS.NKBindCol DSS.NKBindRes DSS.NKBindNums DSS.NKWideTau5 DSS.NKBindContr
+  DSS.NKWideContr DSS.NKContrNumbers DSS.NKBindCol DSS.NKBindRes DSS.NKBindNums DSS.NKWideTau5 DSS.NKBindContr DSS.NKBindNorm
 variable {ρ : ℝ} [Fact (0 < ρ)]
 theorem wrong_box_certificate (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ) (Mat : ℕ → Co → Co → ℂ) (E₁ : S ρ)
     -- the center and the stored matrices
@@ -618,7 +762,7 @@ theorem wrong_box_certificate (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → E
       ‖Bop ρ 0 ω‖ ≤ n.ell.kB / ρ ∧ ‖HopT ρ n.N₀ e‖ ≤ n.ell.gH ∧ ‖AopC ρ e ω‖ ≤ n.ell.A ∧ ‖AderC ρ e ω‖ ≤ n.ell.Ad ∧
       ‖Bder ρ ω (Wof ρ Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e)))‖ ≤ n.ell.bW ∧
       ‖Y‖ ≤ n.ell.Yb ∧ Alg.coef ((0 : ℕ), (1 : ℤ)) Y + Alg.coef ((0 : ℕ), (-1 : ℤ)) Y = 0)
-    (hXO : ∀ w ∈ Ell (n.vr : ℝ), ‖XhPoly (ρ := ρ) n.K' (blockCo n.J n.M) Mat w‖ ≤ n.ell.XO)
+    (hnM : ∀ k < n.K', ∀ c ∈ blockCo n.J n.M, ∑ i ∈ blockCo n.J n.M, ‖Mat k i c‖ ≤ (n.nX.getD k 0 : ℚ))
     (hXA : ∀ x : ℝ, |x| ≤ 1 → ∀ (Y : S ρ) (ω : ℝ), thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ) = (Y, (ω : ℂ)) →
       ∀ f : S ρ, ‖XhPoly n.K' (blockCo n.J n.M) Mat (x : ℂ) ((thetaX ρ).symm (Aop ρ 0 (n.c + n.h * x) (ω : ℂ) f, 0))‖ ≤ n.ell.XA * ‖f‖)
     (hXAd : ∀ x : ℝ, |x| ≤ 1 → ∀ (Y : S ρ) (ω : ℝ), thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ) = (Y, (ω : ℂ)) →
@@ -653,9 +797,7 @@ theorem wrong_box_certificate (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → E
     -- the second derivative (the program's `C`, nk_box.py:134 `curvature`)
     (hcurv : ∀ e ∈ Icc (n.a : ℝ) n.b, ∀ x ∈ closedBall (chebPoly n.K cx n.a n.b e) (n.r : ℝ),
       ‖XPoly n.K' (blockCo n.J n.M) Mat n.a n.b e ∘L (dFodd (fun e => parityPres e) e x -
-        dFodd (fun e => parityPres e) e (chebPoly n.K cx n.a n.b e))‖ ≤ (n.C : ℝ) * ‖x - chebPoly n.K cx n.a n.b e‖) : ¬ (∃ z : ℝ → EOdd ρ, ContinuousOn z (Icc (n.a : ℝ) n.b) ∧
-      (∀ e ∈ Icc (n.a : ℝ) n.b, UniqueZero (Fodd ρ e (parityPres e)) (chebPoly n.K cx n.a n.b e) (n.r : ℝ) (z e)) ∧
-      ∀ e ∈ Icc (n.a : ℝ) n.b, RealSolution ρ e (z e) ∧ SmoothSol ρ e (z e)) := by
+        dFodd (fun e => parityPres e) e (chebPoly n.K cx n.a n.b e))‖ ≤ (n.C : ℝ) * ‖x - chebPoly n.K cx n.a n.b e‖) : ¬ (BoxConcl ρ n cx) := by
   have hab' : (n.a : ℝ) < n.b := by exact_mod_cast hn.hab
   have hρn : (n.rho : ℝ) = ρ := hn.hρ
   have hvr : (1 : ℝ) < n.vr := by exact_mod_cast hn.hvr
@@ -666,6 +808,8 @@ theorem wrong_box_certificate (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → E
     XPoly_refl (blockCo_refl _ _) (blockCo_odd _ _) hMrefl _ _ e v
   have hrefx : ∀ e ∈ Icc (n.a : ℝ) n.b, reflOdd (chebPoly n.K cx n.a n.b e) = chebPoly n.K cx n.a n.b e :=
     fun e _ => reflOdd_chebPoly _ _ hreal _ _ _
+  have hXO : ∀ w ∈ Ell (n.vr : ℝ), ‖XhPoly (ρ := ρ) n.K' (blockCo n.J n.M) Mat w‖ ≤ n.ell.XO := fun w hw =>
+    (XhPoly_norm_le hvr hn.hK' (blockCo_odd n.J n.M) hnM hw).trans hn.hXO
   have hXd : DifferentiableOn ℂ (XhPoly (ρ := ρ) n.K' (blockCo n.J n.M) Mat) (Ell (n.vr : ℝ)) :=
     (XhPoly_differentiable _ _ _).differentiableOn
   have hXhX : ∀ x : ℝ, |x| ≤ 1 → ∀ w : EOdd ρ, XhPoly n.K' (blockCo n.J n.M) Mat (x : ℂ) (w : XP ρ) =
@@ -759,4 +903,39 @@ theorem wrong_box_certificate (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → E
     (continuous_chebPoly _ _ _ _).continuousOn (fun e _ => reflOdd_chebPoly _ _ hreal _ _ _) hgap
   exact ⟨z, hzc, hz, hs⟩
 end DSS.NKBindBox
+
+-- NKBindJoin
+set_option linter.unusedSectionVars false
+namespace DSS.NKBindJoin
+open Metric Set DSS.NKAlgebra DSS.NKConcrete DSS.NKCert DSS.NKBox DSS.NKReal DSS.NKFinalSmooth DSS.NKCenters DSS.NKBindNums DSS.NKBindBox
+variable {ρ : ℝ} [Fact (0 < ρ)]
+theorem wrong_box_join {n₁ n₂ : BoxNumbers} (hb : n₁.b = n₂.a) (hab₁ : n₁.a ≤ n₁.b) (hab₂ : n₂.a ≤ n₂.b)
+    {cx₁ cx₂ : ℕ → EOdd ρ} (h₁ : BoxConcl ρ n₁ cx₁) (h₂ : BoxConcl ρ n₂ cx₂)
+    (hjoin : dist (chebPoly n₁.K cx₁ n₁.a n₁.b (n₁.b : ℝ)) (chebPoly n₂.K cx₂ n₂.a n₂.b (n₁.b : ℝ)) + n₁.r ≤ n₂.r ∨
+      dist (chebPoly n₁.K cx₁ n₁.a n₁.b (n₁.b : ℝ)) (chebPoly n₂.K cx₂ n₂.a n₂.b (n₁.b : ℝ)) + n₂.r ≤ n₁.r) : ¬ (∃ z : ℝ → EOdd ρ, ContinuousOn z (Icc (n₁.a : ℝ) n₂.b) ∧
+      (∀ e ∈ Icc (n₁.a : ℝ) n₁.b, UniqueZero (Fodd ρ e (parityPres e)) (chebPoly n₁.K cx₁ n₁.a n₁.b e) (n₁.r : ℝ) (z e)) ∧
+      (∀ e ∈ Icc (n₂.a : ℝ) n₂.b, UniqueZero (Fodd ρ e (parityPres e)) (chebPoly n₂.K cx₂ n₂.a n₂.b e) (n₂.r : ℝ) (z e)) ∧
+      ∀ e ∈ Icc (n₁.a : ℝ) n₂.b, RealSolution ρ e (z e) ∧ SmoothSol ρ e (z e)) := by
+  obtain ⟨z₁, hc₁, hu₁, hs₁⟩ := h₁
+  obtain ⟨z₂, hc₂, hu₂, hs₂⟩ := h₂
+  have hbr : (n₁.b : ℝ) = n₂.a := by exact_mod_cast hb
+  have hb₁ : (n₁.b : ℝ) ∈ Icc (n₁.a : ℝ) n₁.b := ⟨by exact_mod_cast hab₁, le_rfl⟩
+  have hb₂ : (n₁.b : ℝ) ∈ Icc (n₂.a : ℝ) n₂.b := ⟨hbr.ge, by rw [hbr]; exact_mod_cast hab₂⟩
+  have heq : z₁ n₁.b = z₂ n₁.b := by
+    refine (hu₁ _ hb₁).eq_of_subset_or (hu₂ _ hb₂) ?_
+    rcases hjoin with h | h
+    · exact Or.inl (subset_of_dist (by exact_mod_cast h))
+    · exact Or.inr (subset_of_dist (by rw [dist_comm] at h; exact_mod_cast h))
+  have hc₂' : ContinuousOn z₂ (Icc (n₁.b : ℝ) n₂.b) := by rw [hbr]; exact hc₂
+  obtain ⟨z, hzc, hz1, hz2⟩ := paste_Icc (a := (n₁.a : ℝ)) (b := n₁.b) (c := n₂.b) (by exact_mod_cast hab₁)
+    (by rw [hbr]; exact_mod_cast hab₂) hc₁ hc₂' heq
+  have hz2' : ∀ e ∈ Icc (n₂.a : ℝ) n₂.b, z e = z₂ e := fun e he => hz2 e (by rw [hbr]; exact he)
+  refine ⟨z, hzc, fun e he => ?_, fun e he => ?_, fun e he => ?_⟩
+  · rw [hz1 e he]; exact hu₁ e he
+  · rw [hz2' e he]; exact hu₂ e he
+  · rcases le_or_gt e n₁.b with h | h
+    · rw [hz1 e ⟨he.1, h⟩]; exact hs₁ e ⟨he.1, h⟩
+    · have : e ∈ Icc (n₂.a : ℝ) n₂.b := ⟨by rw [← hbr]; exact h.le, he.2⟩
+      rw [hz2' e this]; exact hs₂ e this
+end DSS.NKBindJoin
 

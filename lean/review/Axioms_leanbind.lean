@@ -1,13 +1,15 @@
 import DSS.NKBindOne
 import DSS.NKBindForm
+import DSS.NKBindNorm
 import DSS.NKBindNums
 import DSS.NKBindCol
 import DSS.NKBindContr
 import DSS.NKBindRes
 import DSS.NKBindBox
+import DSS.NKBindJoin
 
 /-!
-Axioms of the theorems of `DSS/NKBindOne.lean`, `DSS/NKBindForm.lean`, `DSS/NKBindNums.lean`, `DSS/NKBindCol.lean`, `DSS/NKBindContr.lean`, `DSS/NKBindRes.lean`, `DSS/NKBindBox.lean` (#1329, leanbind, proof/FORMAL.md rows 88 to 90). Run from `lean/` after `lake build`:
+Axioms of the theorems of `DSS/NKBindOne.lean`, `DSS/NKBindForm.lean`, `DSS/NKBindNorm.lean`, `DSS/NKBindNums.lean`, `DSS/NKBindCol.lean`, `DSS/NKBindContr.lean`, `DSS/NKBindRes.lean`, `DSS/NKBindBox.lean`, `DSS/NKBindJoin.lean` (#1329, leanbind, proof/FORMAL.md rows 88 to 90). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leanbind.lean
 
@@ -60,6 +62,22 @@ variable {ρ : ℝ} [Fact (0 < ρ)]
 #print axioms XhPoly_differentiable
 #print axioms XhPoly_real
 end DSS.NKBindForm
+
+-- NKBindNorm
+set_option linter.unusedSectionVars false
+set_option maxHeartbeats 800000
+namespace DSS.NKBindNorm
+open Metric Set Filter Topology DSS.NKAlgebra DSS.NKConcrete DSS.NKReal DSS.NKBindForm
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms opNorm_le_columns_XP
+#print axioms blockOp_unit
+#print axioms norm_blockOp_unit_le
+#print axioms XhPoly_unit_le
+#print axioms blockOpX_of_zero
+#print axioms XhPoly_out
+#print axioms norm_uXP
+#print axioms XhPoly_norm_le
+end DSS.NKBindNorm
 
 -- NKBindNums
 set_option linter.unusedSectionVars false
@@ -118,8 +136,16 @@ namespace DSS.NKBindBox
 open Metric Set DSS.NKAlgebra DSS.NKConcrete DSS.NKCert DSS.NKBox DSS.NKNumbers DSS.NKCertificate DSS.NKReal
   DSS.NKFieldWF DSS.NKFinalReal DSS.NKFinalSmooth DSS.NKCenters DSS.NKCenterData DSS.NKBoxLocal DSS.NKBoxCover DSS.NKBindForm
   DSS.NKBindOne DSS.NKNodes DSS.NKCheb DSS.NKComplexE DSS.NKComplexCol DSS.NKColumnBound DSS.NKWideB DSS.NKWideColumn DSS.NKWideOm
-  DSS.NKWideContr DSS.NKContrNumbers DSS.NKBindCol DSS.NKBindRes DSS.NKBindNums DSS.NKWideTau5 DSS.NKBindContr
+  DSS.NKWideContr DSS.NKContrNumbers DSS.NKBindCol DSS.NKBindRes DSS.NKBindNums DSS.NKWideTau5 DSS.NKBindContr DSS.NKBindNorm
 variable {ρ : ℝ} [Fact (0 < ρ)]
 #print axioms box_certificate
 end DSS.NKBindBox
+
+-- NKBindJoin
+set_option linter.unusedSectionVars false
+namespace DSS.NKBindJoin
+open Metric Set DSS.NKAlgebra DSS.NKConcrete DSS.NKCert DSS.NKBox DSS.NKReal DSS.NKFinalSmooth DSS.NKCenters DSS.NKBindNums DSS.NKBindBox
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms box_join
+end DSS.NKBindJoin
 
