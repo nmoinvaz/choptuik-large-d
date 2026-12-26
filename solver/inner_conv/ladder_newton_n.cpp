@@ -760,7 +760,6 @@ int main(int argc, char** argv) {
             iee.push_back(from(v.x));
         }
     }
-    double prev = 0;
     int rc = 1, o = H ? 2 : 0, m = n - o;
     std::vector<Run> part(m + 1);  // part p starts from harmonic p + o; part 1 of a free solve is driven by omega
     for (int it = 0; it < steps; it++) {
@@ -891,12 +890,11 @@ int main(int argc, char** argv) {
             printf("g %.15e %.15e\n", dbl(g[0]), dbl(g[1]));
         }
         if (!(big < 1e60)) break;
-        // steps shrink quadratically: the next one is estimated from the last two
-        if (big < 1e-18 || (it && lam == 1 && big < 1e-6 && big * (big / prev) * (big / prev) < 1e-20)) {
+        // only a step that was taken counts: an estimate from the last two misses errors in rows of large gain
+        if (lam == 1 && big < 1e-12) {
             rc = 0;
             break;
         }
-        prev = big;
     }
     if (!rc) {  // small steps alone do not show that the equations hold
         Run v;
@@ -912,7 +910,7 @@ int main(int argc, char** argv) {
                 if (!(H && k == J && j < 2)) res = std::max(res, fabs(dbl(R2[k][j])) / (1 + 2 * k));
             }
         printf("solved to |R| %.2e\n", res);
-        rc = !(res < 1e-12);
+        rc = !(res < 1e-20);
     }
     if (rc) {
         puts("no convergence, nothing written");
