@@ -3,9 +3,10 @@
 Both programs run unchanged; this driver sets their precision, keeps every bit of the center, and gives nk_second.py's
 peak-memory report a source on Windows, which has no `resource` module.
 
-  third_361_run.py sharpen BITS OUT.exact.json NK_POINT_ARGS...
+  third_361_run.py sharpen BITS OUT.exact.json NK_POINT_ARGS... [--series=1e-55]
       nk_point.py NK_POINT_ARGS with fields at BITS bits; its `--centre=1 --save=FILE.json` also writes OUT.exact.json,
-      the center as integers on the 2^-BITS grid
+      the center as integers on the 2^-BITS grid.  nk_point.py cuts the series for c at a tail of 1e-38, whatever BITS,
+      which holds the certificate's Y0 near 1e-38 |A|; --series moves that cut
   third_361_run.py centre SRC OUT.json --rho=1/56 [--grid=192] [--mutate=c]
       SRC: an exact center of `sharpen` or a center .json of nk_point.py.  nk_second.py's center at rho: Y rescaled, and c
       solved power by power from c = 1 + C(Y^2 c)/4 in integers.  Exit 1 when |F_c| on the box is above 2^(20-grid);
@@ -26,6 +27,7 @@ peak-memory report a source on Windows, which has no `resource` module.
       `verify`'s test of Delta alone, on a record it wrote.  Exit 0 within 1e-7 of D, else 1"""
 import argparse
 import ctypes
+import inspect
 import json
 import os
 import sys
@@ -67,6 +69,10 @@ def sharpen(bits, out, args):
         rows = [[j, i - s.Mc, exact(v.real), exact(v.imag)] for j, p in enumerate(s.Ya) for i, v in enumerate(p) if v != 0]
         json.dump(dict(S=bits, rho=str(s.fr), D=D, omega=exact(s.w), Y=rows), open(out, "w"))
     P.Point.save = save
+    tail = next((a[9:] for a in args if a.startswith("--series=")), None)
+    if tail:
+        src = inspect.getsource(P.cut_exponential); assert src.count("1e-38") == 3, "nk_point.cut_exponential has changed"
+        exec(src.replace("1e-38", tail), P.__dict__); print(f"series for c taken to {tail}", flush=True)
     print(f"precision {bits} bits", flush=True)
     return P.main()
 
