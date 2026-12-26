@@ -91,10 +91,9 @@ theorem flat_zero {z : ℝ → ℝ} {N C : ℝ} {M : ℕ} (hN0 : 0 < N) (hnw : �
       have hlow : ∀ k < i, iteratedDerivWithin k z (Ioo (-ε) ε) 0 = 0 := fun k hk => ih k hk (by omega)
       have h1 := taylor_lim hε hon (by omega : i ≤ M) hlow
       have h2 := lim_lower (z := z) (i := i) (by exact lt_of_le_of_lt (by exact_mod_cast hi) hfl) hlim
-      have := tendsto_nhds_unique h1 h2
+      have h3 := tendsto_nhds_unique h1 h2
       have hf : (i.factorial : ℝ) ≠ 0 := by positivity
-      field_simp at this
-      exact this
+      exact (div_eq_zero_iff.1 h3).resolve_right hf
   have hlow : ∀ k < ⌊N⌋₊ + 1, iteratedDerivWithin k z (Ioo (-ε) ε) 0 = 0 := fun k hk => hzero k (by omega)
   have h1 := taylor_lim hε hon (by omega : ⌊N⌋₊ + 1 ≤ M) hlow
   have hNm : N < ((⌊N⌋₊ + 1 : ℕ) : ℝ) := by push_cast; exact Nat.lt_floor_add_one N
