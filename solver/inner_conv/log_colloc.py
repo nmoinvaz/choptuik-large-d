@@ -63,13 +63,20 @@ def exp(a):
 def bmm(a, b): return DD(*(np.stack(q) for q in zip(*((c.h, c.l) for c in (a[i] @ b[i] for i in range(a.shape[0]))))))
 
 
-def linear(J, f, full=False):
-    """J^-1 f in double-double: GMRES about the float64 LU, which is exact but for the few directions below 1e-16; full: the double-double LU"""
-    r = 2.0 ** -np.round(np.log2(np.abs(J.h).max(1))); Ah, Al, bh, bl = J.h * r[:, None], J.l * r[:, None], f.h * r, f.l * r
-    if full: return DD(*md.dd_solve(Ah, Al, bh, bl)[:2])
-    lu = scipy.linalg.lu_factor(Ah, check_finite=False)
-    x = md.gcr(lambda h, l: md.dd_matvec(Ah, Al, h, l), lambda h, l: (scipy.linalg.lu_solve(lu, h, check_finite=False), np.zeros_like(h)), bh, bl, max_products=120, step_tol=1e-9, confirm=2)
-    linear.info = x[2]["products"], x[2]["converged"]; return DD(*x[:2])
+def linear(J, f, full=False, m=0):
+    """J^-1 f in double-double.  J has about one direction for each harmonic part with a singular value far below the rest, some below 1e-16.  So the
+    float64 factors are those of J + U V^T, U and V random with m columns, which has none; refinement solves it to double-double for f and U, and
+    J^-1 f comes from the small system 1 - V^T (J + U V^T)^-1 U in double-double (Woodbury).  full: the double-double LU of J instead"""
+    r = 2.0 ** -np.round(np.log2(np.abs(J.h).max(1))); Ah, Al, b = J.h * r[:, None], J.l * r[:, None], DD(f.h * r, f.l * r); n = len(r); t = time.time()
+    if full: linear.info = "double-double LU"; return DD(*md.dd_solve(Ah, Al, b.h, b.l)[:2])
+    g = np.random.default_rng(0); U, V = g.normal(size=(n, m)) / n ** 0.5, g.normal(size=(n, m)) / n ** 0.5; lu = scipy.linalg.lu_factor(Ah + U @ V.T, overwrite_a=True, check_finite=False); t1 = time.time()
+    B = DD(np.hstack([U, b.h[:, None]]), np.hstack([0 * U, b.l[:, None]])); X = DD(scipy.linalg.lu_solve(lu, B.h, check_finite=False)); A, Vd, Ud = DD(Ah, Al), DD(V.T), DD(U); last = np.inf; sz = np.abs(X.h).max(0)
+    for k in range(9):
+        R = B - A @ X - Ud @ (Vd @ X); d = scipy.linalg.lu_solve(lu, R.h, check_finite=False); now = (np.abs(d).max(0) / sz).max(); X = X + d
+        if now < 1e-29 or now > 0.1 * last: break
+        last = now
+    C = DD(np.eye(m)) - Vd @ X[:, :m]; q = (Vd @ X[:, m:])[:, 0]; tt = DD(*md.dd_solve(C.h, C.l, q.h, q.l)[:2]); sv = np.linalg.svd(C.h, compute_uv=False)
+    linear.info = f"LU {t1 - t:.1f} s, {k + 1} passes to {now:.0e}, small system {sv[0]:.0e} to {sv[-1]:.0e}"; return (X[:, m:] + X[:, :m] @ tt[:, None])[:, 0]
 
 
 def binv(a):
@@ -162,9 +169,9 @@ class Log:
 
     def newton(s, x, it=8, tol=1e-12, show=True, near=5.0, full=False):
         for k in range(it):
-            t = time.time(); f, J = s.res(x, True); t1 = time.time(); d = linear(J, -f, full); st = d.max(); lam = min(1.0, 0.1 / abs(d.h[-1]), near / st)
+            t = time.time(); f, J = s.res(x, True); t1 = time.time(); d = linear(J, -f, full, 2 * s.K + 10); st = d.max(); lam = min(1.0, 0.1 / abs(d.h[-1]), near / st)
             x = x + (d if lam == 1 else d * lam)
-            if show: print(f"  it {k}: |F| {f.max():.2e}  step {st:.2e}  dw {d.h[-1]:+.2e}  damping {lam:.2g}  Delta {s.period(x):.13f}  {t1 - t:.1f} + {time.time() - t1:.1f} s  {'' if full else linear.info}", flush=True)
+            if show: print(f"  it {k}: |F| {f.max():.2e}  step {st:.2e}  dw {d.h[-1]:+.2e}  damping {lam:.2g}  Delta {s.period(x):.13f}  {t1 - t:.1f} + {time.time() - t1:.1f} s  {linear.info}", flush=True)
             if st < tol or not np.isfinite(st): break
         s.step = st; return x
 
