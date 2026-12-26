@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 710 result · 97 negative · 123 correction · 8 retraction · 66 superseded
+60 discovery · 711 result · 97 negative · 123 correction · 8 retraction · 66 superseded
 
 ## Discovery
 
@@ -73,6 +73,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1148"></a>F1148 | 2026-12-26 | New lowest solves of the higher echoing solutions: the third to D 3.0017 (period 14.196079), the seventh to D 14.75 (4.283062), the eighth and ninth to D 19 (3.618385, 3.825544), the tenth to D 27 (2.962302) and the eleventh to D 30 (2.825047). Solution 6 at D 10 is not one: two sizes differ by 1.4e-5. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1147"></a>F1147 | 2026-12-26 | One independent reader found no wrong step in F1139's proof of the echo-free formula for q >= q0 > 0. Exact fractions give the pole order 2k - 1 for 12 orders and the degree in q for 5, and a separate integration gives g1 = 0.9102721693 (1 + q) at q = 0.3, 0.5 and 0.8. Theorem A and one residual estimate were not re-derived. | proved | numerics method | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1146"></a>F1146 | 2026-12-26 | The constants of F1145's bound that depend on the center only are certified at D = 100 for strips up to 0.19: product constant 89.96, far operator 0.602, its cut 0.217 at harmonic 91 and 0.097 at 147 (J 90). They agree with float64 to 0.4%, the product constant excepted (float64 stopped at 88.55). One program, not reviewed. | certified | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f1145"></a>F1145 | 2026-12-26 | In the weighted mean-square norm the all-harmonics certificate would close at D = 100 (sum norm: D = 150 so far): contraction constant 0.774 with all blocks computed in float64, the center's defect 14.8 times below the allowed one. A forecast puts the lowest D near 70. No interval arithmetic yet. | numerical evidence | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
