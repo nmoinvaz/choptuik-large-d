@@ -81,3 +81,12 @@ The polynomials in sqrt(D - 3) of degree 4 to 8 now fall one after the other, so
 | 3.01 | 14.622 | 0.015 |
 
 Maximum: 14.97754 +- 0.00002 near D 3.0676.
+
+## 2026-12-26 12:55 UTC, solution 4 at D 9 from the double-double converter's start (floor 3.0e-5), before the solve
+
+Known value: 5.115261042572 (series). An earlier start with floor 4.1e-5 ended 1.2e-5 off at the stage 1e-19.
+New in this solve: --cut=3e-3. In the earlier solves one singular value of 1.2e-3 to 2.1e-3 sat just above the cut of 1e-3. While it did (94 weak
+directions), the strong part stalled near 1e-9. When it fell below (95), the strong part converged to 1e-28. And the stage 1e-26 is tried.
+
+- Forecast: no solve within 1e-7. Delta ends between 1e-6 and 2e-5 off, and a start moved by 1e-5 does not come back.
+- The strong part no longer stalls. If it does, the reading of the cut is wrong.
