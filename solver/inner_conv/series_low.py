@@ -12,7 +12,7 @@ above --aim (1e-8).  The first solve starts from the polynomial in x = 1/(D - 2)
 start from the M 17 states in --seed.  A point is not taken when its omega or first coefficient miss the prediction by more than 0.4%, or a solve fails;
 the step in x is then halved.  --da raises a by that much per unit of D downward from the last point (or the first D).  OUT/threads, if present, gives the solver's threads at each solve.
 
-A point counts in the table when (1) the M step and the J step each move Delta by less than 1e-6 (and, where OUT/jcheck.jsonl has the point, so does the step to J * (1 + frac)), (2) the cubic in x through the four nearest other
+A point counts in the table when (1) the M step and the J step each move Delta by less than 1e-6 (and so does the step over 15% of J: the walk's own J step if dJ is at least 0.13 J, else OUT/jcheck.jsonl's step to J * (1 + frac), which a row below that needs), (2) the cubic in x through the four nearest other
 points of its solution meets its Delta to 1e-3 (at the two ends the check is one-sided and the limit 1e-2), and (3) where --main has a solved value of
 this solution at the same D, the two agree to 1e-5.  The sizes of the largest coefficient at 0.7 J and at J are printed, and GROWS flags a row where the size at J is above 1e-2 and above a tenth of that at 0.7 J; it rejects nothing, since the high-D rows' coefficients grow while their steps are small.  Columns are those of hp/data/points_series.csv: Delta at (M, J + 40), error the larger of
 the two steps, constraint the largest residual of conv_v.py's equations on that state over the powers below 30 (code that shares nothing with the
@@ -74,7 +74,7 @@ def solve(out, sol, D, M, J, a, guess):
         with open(f"{out}/threads") as f: threads = f.read().strip()
     exe = os.path.join(out, "bin", "ladder_newton_e")
     t = time.time()
-    r = subprocess.run(["nice", "-n", "12", exe, dst + ".in", dst + ".part", str(Decimal(D) - 2), "0", threads, "20"], capture_output=True, text=True)
+    r = subprocess.run(["nice", "-n", "12", exe, dst + ".in", dst + ".part", str(Decimal(D) - 2), "0", threads, "20", "1e-6"], capture_output=True, text=True)
     sec = time.time() - t
     os.remove(dst + ".in")
     with open(f"{out}/solver.log", "a") as f: f.write(f"== solution {sol} D {D} M {M} J {J} a {a:g} threads {threads}: exit {r.returncode}, {sec:.0f} s\n{r.stdout}{r.stderr}")
@@ -187,14 +187,15 @@ def tail_sizes(rec, mutate):
 
 
 def table(outs, write, main, mutate, rows_csv=None):
-    pts = {}
+    pts, jc = {}, {}
     for out in outs:
         with open(f"{out}/walk.jsonl") as f:
             for r in map(json.loads, f): pts[r["solution"], r["D"]] = dict(r, last=f"{out}/states/{r['states'][2]}")
         if os.path.exists(f"{out}/jcheck.jsonl"):
             with open(f"{out}/jcheck.jsonl") as f:
-                for j in map(json.loads, f):
-                    if (j["solution"], j["D"]) in pts: pts[j["solution"], j["D"]]["J2_step"] = j["J2_step"]
+                for j in map(json.loads, f): jc[j["solution"], j["D"], j["J"]] = j["J2_step"]
+    for (sol, D, J), step in jc.items():
+        if (sol, D) in pts and pts[sol, D]["J"] == J: pts[sol, D]["J2_step"] = step
     pts = sorted(pts.values(), key=lambda r: (r["solution"], -float(r["D"])))
     ref = {}
     if main:
@@ -216,7 +217,9 @@ def table(outs, write, main, mutate, rows_csv=None):
         sol, D, x = r["solution"], r["D"], x_of(r["D"])
         bad = []
         if not (abs(r["M_step"]) < 1e-6 and abs(r["J_step"]) < 1e-6): bad.append("step")
-        if not abs(r.get("J2_step", 0)) < 1e-6: bad.append("J15")
+        if "J2_step" in r: j15 = abs(r["J2_step"])
+        else: j15 = abs(r["J_step"]) if r.get("dJ", 40) >= 0.13 * r["J"] else float("inf")
+        if not j15 < 1e-6: bad.append("J15")
         others = [(x_of(o["D"]), values[sol, o["D"]]) for o in pts if o["solution"] == sol and o["D"] != D
                   and abs(o["M_step"]) < 1e-6 and abs(o["J_step"]) < 1e-6]
         near = sorted(others, key=lambda o: abs(o[0] - x))[:4]
