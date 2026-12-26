@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 09:35 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
+**State, 2026-12-26 09:38 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
 Both of its versions were tested at marks written before the solves, and both failed. With constants from 15 to 50 a
 plain quadratic in √(n + 1) misses 100 by less than either.**
 
@@ -1123,6 +1123,15 @@ assumes that arg 𝒦 is exactly −1/4 of a turn at every solution, with no dri
 and 20. The value −0.225 at 5 was seen before too, and it is off by 0.025. If −1/4 holds, the angle of τ is 5/4 of a
 turn more than what is left of the phase condition. That gives 0.087 of a turn at solution 3, 0.003 at 8, −0.090 at 16,
 −0.189 at 28 and −0.240 at 36. It is refuted if one of them is off by more than 0.03.
+
+*Result:* not read yet.
+
+*A second forecast, for the size, written at 09:39 UTC before a value of 𝒦 at 28 or 36 was read.* The source starts at
+its own singular point next to −S₀, and the way from there to −S₀ adds 2.26 to ln abs(𝒦) at solution 20, 2.51 at 28 and
+2.65 at 36 (`ladder_law_source.csv`, between its rows). If the amplitude at that point is one number for all solutions,
+it is 4.62 − 2.26 = 2.36, and ln abs(𝒦) is 4.87 at 28 and 5.01 at 36. If 𝒦 goes like a power of ω instead, the values at
+12 and 20 give ω^3.7, so 5.09 at 28 and 5.46 at 36. Each is refuted if the value at 36 is off by more than 0.22, half
+the distance between the two.
 
 *Result:* not read yet.
 
