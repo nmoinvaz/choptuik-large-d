@@ -1,7 +1,7 @@
 # A solution followed toward D = 3 with `rtshoot`
 
 How to take one of the echoing solutions from its center-series states to low D (#1326). It carries solution 3 from D
-9.4 to 3.0145. It does not yet carry solution 4 from D 9.5. The numbers are numerical evidence. "Points" are the points
+9.4 to 3.0065. It does not yet carry solution 4 from D 9.5. The numbers are numerical evidence. "Points" are the points
 in time, M.
 
 **What decides.** The equations fix the period only through the solution being smooth at the light cone. A solution that
@@ -13,16 +13,20 @@ with D, so the solve gets easier on the way down: 4.3e-20 at D 9.1, 3.4e-18 at D
 
 **The start must be better than that.** An error in the state shifts the small singular values, by about 1e-12 times its
 size (solution 4 at D 10). There the smallest one fell from 9e-17 to 1.5e-25 as the solves made the state cleaner, so
-one reading from one state says little, and no bound on it serves as a rule. What tells the starts apart is their floor,
-the size of the harmonics that the conversion could not keep (none is stored for solution 3 at D 10):
+one reading from one state says little, and no bound on it serves as a rule.
 
-| solution 3, D | floor | result | solution 4, D | floor | result |
+What tells the starts apart is ω₃⁺ against the constraint. At a node the constraint, with ω₁'s ξ-derivative taken out,
+gives ω₃⁺ from the other unknowns. `rt_omega3.py START` prints the largest difference and exits 1 above 1e-6:
+
+| solution 3, D | ω₃⁺ off by | result | solution 4, D | ω₃⁺ off by | result |
 |---|---|---|---|---|---|
-| 12.5263 | 2.6e-10 | solved | 12 to 16 | 3.2e-10 to 1.8e-8 | solved |
-| 12 | 2.8e-10 | solved | 11 | 2.2e-7 | solved; the walk from it is 6.6e-6 off at D 10.5 |
-| 11.4 | 5.0e-10 | solved | 10 | 2.8e-6 | 8.6e-7 off |
-| 10.7 | 1.1e-9 | solved | 9.5 | 2.2e-6 | 5.9e-7 off |
-| 9.4 | 3.5e-8 | solved; the walk from it holds | 9 | 4.1e-5 | 1.2e-5 off |
+| 12.5263 | 7.4e-8 | solved | 13 to 16 | 3.5e-9 to 2.5e-8 | solved |
+| 12 | 1.1e-7 | solved | 12 | 1.9e-7 | solved |
+| 11.4 | 1.7e-7 | solved | 11 | 3.7e-6 | solved; the walk from it is 6.6e-6 off at D 10.5 |
+| 10.7 | 3.3e-7 | solved | 10 | 2.3e-4 | 8.6e-7 off |
+| 9.4 | 1.3e-6 | solved; the walk from it holds | 9 | 5.5e-4 | 1.2e-5 off |
+
+These starts came from the converter before its correction (section 6). A start made now must pass this check too.
 
 The harmonics do not tell them apart. The top quarter of them on 48 points is 1.2e-8 for solution 4 at D 10.5, which is
 6.6e-6 off, and the same for solution 3 at D 7.9, which is right to 3e-9. Solution 3 holds up to 1.8e-7, at D 6.4.
@@ -125,7 +129,7 @@ The steps in D that worked for solution 3:
 | 4 to 3.35 | 96 | 0.05 | 74 to 90 with the present program |
 | 3.3 to 3.14 | 128 | 0.04 to 0.02 | 167 to 192 |
 | 3.12 to 3.067 | 192, checked against 128 | 0.02, 0.013 | 434 to 465 |
-| 3.05 to 3.0145 | 192 | 0.017 to 0.0055 | 487 to 898 |
+| 3.05 to 3.0065 | 192 | 0.017 to 0.0015 | 487 to 1676 |
 
 At D 4.4 a step of 0.15 was refused, since the guess was 5e-4 off; 0.05 solved. On the move to more points take half a
 step first: at D 3.3 the first solve on 128 points was refused, D 3.3245 and then D 3.3 solved. At D 3.037 the first
@@ -142,8 +146,21 @@ when D 3.067, the point next to the top, is left out. Leaving out any other one 
 last three are read by hand.
 
 - 64 points or more, exit 0, "rows" below 3e-7, the constraint below 1e-6.
-- Δ meets the polynomial in 1/(D - 2), below D 3.5 in √(D - 3), through its eight nearest neighbors to 2e-5 (1e-3 at the
-  two ends). Solution 3's points in steps of 0.05 meet it to 1e-7.
+- Δ meets the polynomial in 1/(D - 2), below D 3.5 in √(D - 3), below D 3.15 in ln(D - 3), through its eight nearest
+  neighbors to 2e-5 (1e-3 at the two ends). Solution 3's points in steps of 0.05 meet it to 1e-7. The logarithm came in
+  after D 3.028 failed the rule in √(D - 3), by 3.0e-5; in ln(D - 3) it misses by 7.8e-8, and its second setting agrees
+  to 4.7e-13. So the variable was tested on stored points of solutions 1 and 2, which had no part in the choice, thinned
+  to solution 3's D (`python3 solver/rt/rt_low.py rule`, control `--mutate=swap`). The worst miss below D 3.15, the two
+  lowest points left out:
+
+  | | points | √(D - 3) | ln(D - 3) |
+  |---|---|---|---|
+  | solution 1 | 47 | 2.5e-6 | 3.6e-7 |
+  | solution 2 | 44 | 7.8e-7 | 4.2e-7 |
+  | solution 3 | 61 | 6.4e-6 | 1.8e-7 |
+
+  At the lowest point the logarithm is not always better: solution 2 misses there by 2.8e-5, in the root by 1.7e-5. So
+  the limit at the ends stays, and the lowest point needs its second setting.
 - Every second value agrees to 1e-6: the next lower number of points, the second setting, the series at the same D.
 - The point has a second setting or a series value, or lies between two points that have one. So the lowest point needs
   its own: the limit at an end, 1e-3, does not see an error of 1e-4.
@@ -155,8 +172,8 @@ last three are read by hand.
 - The constraint falls by 100 or more on the next number of points (solution 3, D 7.3: 2.4e-10 on 48 points, 2.3e-13 on
   64). A false root keeps it: the one known for solution 2, at D 3.43, has 0.23.
 
-By these rules 58 of solution 3's points count, D 9.1 to 3.02 (`hp/data/points_rt_third.csv`). D 3.0145 is preliminary:
-it has no second setting yet.
+By these rules 61 of solution 3's points count, D 9.1 to 3.01 (`hp/data/points_rt_third.csv`). D 3.008 and
+3.0065 are preliminary: they have no second setting beyond them yet.
 
 ## 6. What failed
 
@@ -170,6 +187,21 @@ it has no second setting yet.
   each line of ξ, which folded the high harmonics of ω₃⁺ onto the low ones, by up to 5.5e-4 at D 9. `rt_shoot_map.py`
   now takes eight times as many and refuses a line that moves when they are doubled. From a clean start at D 9, 64
   points fix Δ only to about 1e-6: moved by 1.8e-6, it came back half way.
+- What leaves Δ open there is one direction. Its singular value is 1.5e-25 on 64 points, a factor 8e5 below the ninth
+  smallest; solution 3's lies 1400 to 2800 below at D 8.5 to 7. The difference of the two solved states at D 9, 9.2e-7
+  apart in Δ, stands in for the singular vector here:
+
+  | | |
+  |---|---|
+  | Δ per unit length | 0.14, of 0.18 for all directions below 1e-14 together |
+  | overlap with the time shift, with dz/dD, with the state itself | -0.20, -0.87, +0.88 |
+  | left after taking those three out | 0.42 |
+  | share of the harmonics 0, 1, 2, 10 | 0.95, 0.26, 0.13, 2.5e-4 |
+  | share of each node, of the light cone | 0.27 to 0.35, 0.18 |
+  | change of the constraint per unit length | 1.2e-8, against 6e-3 for the kick along all the weak directions |
+
+  So it is smooth and spread over the whole range, no symmetry, and the constraint does not see it. For Δ to 1e-7 the
+  equations must hold to about 1e-31, which is below double-double.
 - 64 points at D 8.2 for solution 3: the solve stays at the stage 1e-19, 1.2e-8 from the value on 48 points. D 8.5, 7.6
   and 7 solve.
 - 192 points with the end nodes 0.07 and 0.9 at D 3.1: refused twice. The nodes 0.042 and 0.915 solve it.

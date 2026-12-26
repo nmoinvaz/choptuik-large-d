@@ -7,6 +7,7 @@
     rt_low.py coarse OUT SOL D... --exe=PATH                        the same on the number of points below the walk's
     rt_low.py nodes OUT SOL D... --exe=PATH [--nodes=...] [--up=1]  the walk's points again on other nodes, orders and tau_c, and on --up sizes more points
     rt_low.py table OUT... [--write=CSV] [--series=CSV] [--mutate=jump|check|end|constraint]      the points that count; exit 1 if a check fails
+    rt_low.py rule [--mutate=swap]      from the repository's root: rule (1) near D 3 tested on stored points of solutions 1 to 3
 
 seed: a mapped state is solved at its D.
 
@@ -19,7 +20,8 @@ number of points.  fine, coarse and nodes wait for a point the walk has not reac
 The nodes go with the number of points (NODES).  Any solve stops at once, with exit code 1, when its end nodes are too far in for its number of points.
 
 A point on 64 points or more counts in the table when
-(1) it meets the polynomial in 1/(D - 2), below D 3.5 in sqrt(D - 3), through its eight nearest neighbors to 2e-5 (1e-3 at the two ends);
+(1) it meets the polynomial in 1/(D - 2), below D 3.5 in sqrt(D - 3), below D 3.15 in ln(D - 3), through its eight nearest neighbors to 2e-5
+(1e-3 at the two ends);
 (2) every second value that it has agrees to 1e-6: the next lower number of points, another setting (nodes), the series' value at the same D (--series);
 (3) it has another setting or a series value, or lies between two points that have one, and those agree to 1e-6; so the lowest point needs its own,
 since rule (1) does not see an error of 1e-4 at an end;
@@ -182,6 +184,35 @@ def again(kw, out, sol, Ds, kind):
     return bad
 
 
+def through(x, near):
+    """the polynomial through the points (u, v) of near, at x"""
+    y = 0.0
+    for u, v in near:
+        for b, _ in near: v *= (x - b) / (u - b) if b != u else 1
+        y += v
+    return y
+
+
+def rule(mutate):
+    """rule (1) near D 3 on stored points: the worst leave-one-out miss below D 3.15, the two lowest points left out"""
+    with open("hp/data/points_rt_third.csv") as f: third = sorted((float(r["D"]), float(r["Delta"])) for r in csv.DictReader(f))
+    with open("hp/data/solutions_all_D.csv") as f: rows = [r for r in csv.DictReader(f) if r["solution"] in "12" and r["best"] == "1" and r["grade"] == "solved" and r["D"] != "inf"]
+    sets, bad = {"3": third}, 0
+    for sol in "12":
+        P = [(float(r["D"]), float(r["Delta"])) for r in rows if r["solution"] == sol]
+        sets[sol] = sorted({min(P, key=lambda p: abs(math.log((p[0] - 3) / (d - 3)))) for d, _ in third})
+    for sol, P in sorted(sets.items()):
+        worst = {}
+        for name, var in (("sqrt(D - 3)", lambda d: math.sqrt(d - 3)), ("ln(D - 3)", lambda d: math.log(d - 3))):
+            miss = [through(var(d), sorted(((var(e), v) for e, v in P if e != d), key=lambda o: abs(o[0] - var(d)))[:8]) - y for d, y in P if d < 3.15]
+            worst[name] = max(map(abs, miss[2:]))
+            print(f"solution {sol}, {len(P)} points, {name}: worst {worst[name]:.1e}; the lowest point {miss[0]:+.1e}")
+        root, log = worst.values() if mutate != "swap" else reversed(worst.values())
+        bad += not log < root
+    print(f"the logarithm is worse for {bad} of {len(sets)} solutions")
+    return 1 if bad else 0
+
+
 def table(outs, write, series, mutate):
     """the rows of each solution on 64 points or more, judged by the three rules at the top"""
     pts = {}
@@ -211,13 +242,10 @@ def table(outs, write, series, mutate):
         if mutate == "end": second = second[:-1]
         if mutate == "constraint": pts[k := keys[len(keys) // 2]][best[k]]["constraint"] = 2e-6
         for k in keys:
-            var = (lambda d: math.sqrt(d - 3)) if float(k[1]) < 3.5 else (lambda d: 1 / (d - 2))
+            var = (lambda d: math.log(d - 3)) if float(k[1]) < 3.15 else (lambda d: math.sqrt(d - 3)) if float(k[1]) < 3.5 else (lambda d: 1 / (d - 2))
             own, x, bad = pts[k][best[k]], var(float(k[1])), []
-            near, pred = sorted(((var(float(o[1])), value[o]) for o in keys if o != k), key=lambda o: abs(o[0] - x))[:8], 0.0
-            for u, v in near:
-                for b, _ in near: v *= (x - b) / (u - b) if b != u else 1
-                pred += v
-            miss, inside = value[k] - pred, min(o[0] for o in near) < x < max(o[0] for o in near)
+            near = sorted(((var(float(o[1])), value[o]) for o in keys if o != k), key=lambda o: abs(o[0] - x))[:8]
+            miss, inside = value[k] - through(x, near), min(o[0] for o in near) < x < max(o[0] for o in near)
             if len(near) < 8 or not abs(miss) < (2e-5 if inside else 1e-3): bad.append("leave-one-out")
             around = [k] if k in second else [o for o in (next((o for o in reversed(second) if float(o[1]) > float(k[1])), None), next((o for o in second if float(o[1]) < float(k[1])), None)) if o]
             if k not in second and len(around) < 2: bad.append("no second setting beyond it")
@@ -238,6 +266,7 @@ def table(outs, write, series, mutate):
 if __name__ == "__main__":
     args = [v for v in sys.argv[1:] if not v.startswith("--")]
     kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
+    if args[:1] == ["rule"]: sys.exit(rule(kw.get("mutate")))
     if len(args) < 2 or args[0] not in ("seed", "walk", "fine", "coarse", "nodes", "table"): sys.exit(__doc__)
     if args[0] == "table": sys.exit(table(args[1:], kw.get("write"), kw.get("series"), kw.get("mutate")))
     out = os.path.abspath(args[1])
