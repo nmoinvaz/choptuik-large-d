@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 05:59 UTC. No law is proved. The common idea holds as far as solutions are solved, up to 90. Neither
+**State, 2026-12-26 06:03 UTC. No law is proved. The common idea holds as far as solutions are solved, up to 90. Neither
 of its two versions, as fitted, is exact.**
 
 - **Solved:** 1 to 50 and every fifth from 55 to 90, with none left out up to 50 by the count of the turns of the phase.

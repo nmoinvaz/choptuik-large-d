@@ -71,7 +71,7 @@ caption(
     X0 - 56,
     y - 22,
     f"1  Frequency of the solutions 1 to {last}",
-    "all solutions found; the period of the echo is \u0394 = 2\u03c0/\u03c9",
+    "those solved so far; the period of the echo is \u0394 = 2\u03c0/\u03c9",
 )
 xm, ym = axes(
     svg,
@@ -137,24 +137,26 @@ for c, (f, name, form) in zip(SERIES, FORMS):
 key(X0 + PW, y + 14, [(name, c, form) for c, (_, name, form) in zip(SERIES, FORMS)])
 
 G = {n: law.conditions(s["k"], s["omega"])[1] for n, s in S.items()}
-st = {n: G[n] - G[n - 1] - 2 * math.pi for n in S if n - 1 in S and n > 2}
+before = {b: a for a, b in zip(sorted(S), sorted(S)[1:]) if a > 1}
+st = {b: (G[b] - G[a]) / (b - a) - 2 * math.pi for b, a in before.items()}
 caption(
     svg,
     X1 - 56,
     y - 22,
     "4  Phase between neighbors, minus 2\u03c0",
-    "phase of the zigzag form, nothing fitted; the law says it tends to 0",
+    "zigzag form, nothing fitted, mean over the gap above 50; the law says it tends to 0",
 )
 xm, ym = axes(
     svg, X1, y, PW, PH, (0, last + 1), (0, 0.2), "number n of the solution", "phase step \u2212 2\u03c0 (radians)"
 )
-line(xm, ym, sorted(st.items()), SERIES[0], w=1.5)
+line(xm, ym, [((n + before[n]) / 2, v) for n, v in sorted(st.items())], SERIES[0], w=1.5)
 for n, v in sorted(st.items()):
-    marker(svg, "circle", xm(n), ym(v), SERIES[0], f"from {n - 1} to {n}: {v:+.4f}")
+    marker(svg, "circle", xm((n + before[n]) / 2), ym(v), SERIES[0], f"from {before[n]} to {n}: {v:+.4f}")
+MS = " to ".join(f"{f(S[n]['M'] for n in S):.0f}" for f in (min, max))
 bot = footnote(
     svg,
     [
-        "States: ladder_newton.cpp, the convergent center series at D = \u221e (41 to 73 harmonics). Law: "
+        f"States: ladder_newton.cpp, the convergent center series at D = \u221e ({MS} harmonics). Law: "
         "ladder_law.py, ladder_law_tail.py, notes/LADDER_LAW.md"
     ],
     host_specs(),
