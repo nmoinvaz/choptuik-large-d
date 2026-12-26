@@ -1,18 +1,20 @@
 # A solution followed toward D = 3 with `rtshoot`
 
 How to take one of the echoing solutions from its center-series states to low D (#1326). It carries solution 3 from D
-9.4 to @LOWEST@. It does not yet carry solution 4 from D 9.5. The numbers are numerical evidence. "Points" are the points in time, M.
+9.4 to 3.05. It does not yet carry solution 4 from D 9.5. The numbers are numerical evidence. "Points" are the points in
+time, M.
 
-**What decides.** The equations fix the period only through the solution being smooth at the light cone. A solution that is
-not differs from the right one by a high power of the distance to the cone, and the equations see that only at the last
-node. So there are 2M - 2 weak directions, or a few less, along which they hold almost as well. With the last node at 0.9,
-0.85 and 0.8, solution 3 at D 7.9 has the smallest singular value 3.3e-18, 1.9e-16 and 1.6e-15. The power falls with D, so the
-solve gets easier on the way down: 4.3e-20 at D 9.1, 3.4e-18 at D 7.9, 1.7e-16 at D 7, 5.5e-12 at D 4.7, 8e-9 at D 4.
+**What decides.** The equations fix the period only through the solution being smooth at the light cone. A solution that
+is not differs from the right one by a high power of the distance to the cone, and the equations see that only at the
+last node. So there are 2M - 2 weak directions, or a few less, along which they hold almost as well. With the last node
+at 0.9, 0.85 and 0.8, solution 3 at D 7.9 has the smallest singular value 3.3e-18, 1.9e-16 and 1.6e-15. The power falls
+with D, so the solve gets easier on the way down: 4.3e-20 at D 9.1, 3.4e-18 at D 7.9, 1.7e-16 at D 7, 5.5e-12 at D 4.7,
+8e-9 at D 4.
 
-**The start must be better than that.** An error in the state shifts the small singular values, by about 1e-12 times its size
-(solution 4 at D 10). There the smallest one fell from 9e-17 to 1.5e-25 as the solves made the state cleaner, so one reading
-from one state says little, and no bound on it serves as a rule. What tells the starts apart is their floor, the size of
-the harmonics that the conversion could not keep (none is stored for solution 3 at D 10):
+**The start must be better than that.** An error in the state shifts the small singular values, by about 1e-12 times its
+size (solution 4 at D 10). There the smallest one fell from 9e-17 to 1.5e-25 as the solves made the state cleaner, so
+one reading from one state says little, and no bound on it serves as a rule. What tells the starts apart is their floor,
+the size of the harmonics that the conversion could not keep (none is stored for solution 3 at D 10):
 
 | solution 3, D | floor | result | solution 4, D | floor | result |
 |---|---|---|---|---|---|
@@ -22,13 +24,16 @@ the harmonics that the conversion could not keep (none is stored for solution 3 
 | 10.7 | 1.1e-9 | solved | 9.5 | 2.2e-6 | 5.9e-7 off |
 | 9.4 | 3.5e-8 | solved; the walk from it holds | 9 | 4.1e-5 | 1.2e-5 off |
 
-**More digits did not help.** At one state of solution 4 at D 10, sixteen singular values from 6.4e-22 to 3.4e-12 are equal in
-all four printed digits in double-double and quad-double. From a start 4.3e-6 off in Δ, four quad-double Jacobians at the
-stage 1e-25 did not converge. Stages below 1e-25 were not tried in quad-double from there.
+The harmonics do not tell them apart. The top quarter of them on 48 points is 1.2e-8 for solution 4 at D 10.5, which is
+6.6e-6 off, and the same for solution 3 at D 7.9, which is right to 3e-9. Solution 3 holds up to 1.8e-7, at D 6.4.
 
-**A walk needs solves that remove the start's error.** Solution 3's do: its predictions at D 9.1 and 8.8 were 5.9e-7 and 3.5e-6
-off, and its points there meet the series to 1.9e-10 and 2.1e-9. Solution 4's do not. Walked from D 9.5 on 48 points with
-the stage 1e-19, it is off the series by
+**More digits did not help.** At one state of solution 4 at D 10, sixteen singular values from 6.4e-22 to 3.4e-12 are
+equal in all four printed digits in double-double and quad-double. From a start 4.3e-6 off in Δ, four quad-double
+Jacobians at the stage 1e-25 did not converge. Stages below 1e-25 were not tried in quad-double from there.
+
+**A walk needs solves that remove the start's error.** Solution 3's do: its predictions at D 9.1 and 8.8 were 5.9e-7 and
+3.5e-6 off, and its points there meet the series to 1.9e-10 and 2.1e-9. Solution 4's do not. Walked from D 9.5 on 48
+points with the stage 1e-19, it is off the series by
 
 | D | the prediction | the solved point |
 |---|---|---|
@@ -36,9 +41,9 @@ the stage 1e-19, it is off the series by
 | 9.25 | 8e-7 | 1.8e-6 |
 | 9 | 6.9e-6 | 7.0e-6 |
 
-(at D 9.25 against the series values around it, to 1e-7). At D 9 the offset is the prediction's: the polynomial through six
-states weights the last three with 4.1, -4.8 and 2.3 and so turns their offsets into 6.3e-6. The walk was stopped there. Both forecasts
-made before it missed: that the offset does not grow, and that it stays below 6e-6 at D 9.
+(at D 9.25 against the series values around it, to 1e-7). At D 9 the offset is the prediction's: the polynomial through
+six states weights the last three with 4.1, -4.8 and 2.3 and so turns their offsets into 6.3e-6. The walk was stopped
+there. Both forecasts made before it missed: that the offset does not grow, and that it stays below 6e-6 at D 9.
 
 `newton --noise` solves the strong directions to rounding and the weak ones in stages, each trusting the equations to a
 finer level, with the constraint and the start as the other two groups of rows.
@@ -53,12 +58,13 @@ cd solver/rt/shoot
 RUSTFLAGS="-C target-cpu=native" CARGO_BUILD_JOBS=4 nice cargo build --profile quick --locked --features large-sizes
 ```
 
-It needs about 10 GB of memory and takes 5 to 15 minutes. `large-sizes` adds 128, 192 and 256 points, needed below D 3.35.
-Python needs numpy and scipy.
+It needs about 10 GB of memory and takes 5 to 15 minutes. `large-sizes` adds 128, 192 and 256 points, needed below D
+3.35. Python needs numpy and scipy.
 
 ## 2. Six series states
 
-Six solved series states about 1 apart or closer (solution 3: D 9.4, 10, 10.7, 11.4, 12, 12.5263). M 41 or more, at the J where the J step is below 1e-7.
+Six solved series states about 1 apart or closer (solution 3: D 9.4, 10, 10.7, 11.4, 12, 12.5263). M 41 or more, at the
+J where the J step is below 1e-7.
 
 Turn each into an RT start, one thread and one to five minutes each:
 
@@ -67,8 +73,8 @@ python3 solver/rt/series_to_rt.py STATE.txt 12 start/12.rts
 ```
 
 It must end with exit 0 and print "ok". It finds the range of the lapse and the number of points in time itself. Look at
-"harmonics to N kept, floor of the rest" and compare the floor with the table above. More points in time do not lower it: at
-D 9 solution 4's is 4.1e-5 on 128 points and 2.1e-4 on 256.
+"harmonics to N kept, floor of the rest" and compare the floor with the table above. More points in time do not lower
+it: at D 9 solution 4's is 4.1e-5 on 128 points and 2.1e-4 on 256.
 
 ## 3. Solve the six states
 
@@ -77,8 +83,8 @@ python3 solver/rt/rt_low.py seed OUT 4 8=start/8.rts 8.5=start/8.5.rts ... --exe
 ```
 
 Each must solve, with Δ within 1e-7 of its series value ("from the source") and "rows" below 3e-7. "rows" near 2e-6
-means that neither the equations nor the constraint fixes Δ, only the start: solution 4 at D 10 and solution 6 at D 15 to 17
-do this. Such a seed is as good as its start, and a walk from it goes wrong.
+means that neither the equations nor the constraint fixes Δ, only the start: solution 4 at D 10 and solution 6 at D 15
+to 17 do this. Such a seed is as good as its start, and a walk from it goes wrong.
 
 **The test before a walk.** Solve the lowest seed again with `--kick=1e-5` added to `rtshoot newton`. It moves the start
 along the weakest directions, in the combination that moves Δ most, and prints how far. Δ must come back to 1e-7.
@@ -91,11 +97,12 @@ python3 solver/rt/rt_low.py fine OUT 4 7.6 7 6.4 ... --exe=RTSHOOT --threads=4  
 python3 solver/rt/rt_low.py nodes OUT 4 7 6 5 4.4 4 ... --up=1 --exe=RTSHOOT --threads=4        the second setting
 ```
 
-`walk` predicts each state from the six nearest solved ones, with a polynomial in 1/D, below D 3.5 in √(D - 3) with
-W = √(D - 3) ω₁ in place of ω₁. It goes to more points when the top quarter of the harmonics or the constraint passes
-1e-6 (`--top`) or 1e-5 (`--constraint`). It sets the nodes by the number of points, 0.07 and 0.9 at the ends up to 128 points, 0.042
-and 0.915 at 192, and stops with exit code 1 when they are too far in (notes/RT_FORMULATION.md 17.8). Run again with the same OUT, it goes on where it stopped. Everything is in OUT/walk.jsonl, and each solve's log lies
-beside its state.
+`walk` predicts each state from the six nearest solved ones, with a polynomial in 1/D, below D 3.5 in √(D - 3) with W =
+√(D - 3) ω₁ in place of ω₁. It goes to more points when the top quarter of the harmonics or the constraint passes 1e-6
+(`--top`, `--constraint`); solve the point where that happened again with `fine`. It sets the nodes by the number of
+points, 0.07 and 0.9 at the ends up to 128 points, 0.042 and 0.915 at 192, and stops with exit code 1 when they are too
+far in (notes/RT_FORMULATION.md 17.8). Run again with the same OUT, it goes on where it stopped. Everything is in
+OUT/walk.jsonl, and each solve's log lies beside its state.
 
 What `walk` runs at each point (`--weak` is 2M + 32):
 
@@ -104,8 +111,8 @@ rtshoot predict PRE STATE x6 --to=D --by=1/D
 rtshoot newton PRE NEW --kc=120 --ks=240 --weak=128 --fast=1 --iter=8 --noise=1e-12,1e-19,1e-26 --tau_c=1e-9 --pass=1e-4 --tol=1e-8
 ```
 
-`--fast=1` factors the Jacobian in float64 and takes exact derivatives only along the directions with singular values below
-1e-8. Below 1e-14 the last stage factors it in double-double.
+`--fast=1` factors the Jacobian in float64 and takes exact derivatives only along the directions with singular values
+below 1e-8. Below 1e-14 the last stage factors it in double-double.
 
 The steps in D that worked for solution 3:
 
@@ -116,20 +123,28 @@ The steps in D that worked for solution 3:
 | 5 to 4.55 | 64 | 0.15 | 190 to 210 |
 | 4.5 to 4.05 | 64 | 0.05 | 92 to 165 |
 | 4 to 3.35 | 96 | 0.05 | 74 to 90 with the present program |
-@STEPS@
+| 3.3 to 3.14 | 128 | 0.04 to 0.02 | 167 to 192 |
+| 3.12 to 3.067 | 192, checked against 128 | 0.02, 0.013 | 434 to 465 |
+| 3.05 | 192 | 0.017 | 796 |
 
-At D 4.4 a step of 0.15 was refused, since the guess was 5e-4 off; 0.05 solved. On the move to more points take half a step
-first: at D 3.3 the first solve on 128 points was refused, D 3.3245 and then D 3.3 solved.
+At D 4.4 a step of 0.15 was refused, since the guess was 5e-4 off; 0.05 solved. On the move to more points take half a
+step first: at D 3.3 the first solve on 128 points was refused, D 3.3245 and then D 3.3 solved.
+
+**The maximum.** Solution 3's Δ rises to 14.97754 ± 0.00003 at D 3.0675 and falls again below. This is the top of the
+polynomial in √(D - 3) through the five points on 192 points, D 3.05, 3.067, 3.08, 3.1 and 3.12. The ± is the change
+when D 3.067, the point next to the top, is left out. Leaving out any other one changes it by 1.5e-6 or less.
 
 ## 5. When a point counts
 
-`python3 solver/rt/rt_low.py table OUT --series=CSV` applies these and exits 1 when one fails:
+`python3 solver/rt/rt_low.py table OUT --series=CSV` applies the first four of these and exits 1 when one fails. The
+last two are read by hand.
 
-- 64 points or more, exit 0, "rows" below 3e-7.
-- Δ meets the polynomial in 1/(D - 2), below D 3.5 in √(D - 3), through its eight nearest neighbors to 2e-5 (1e-3 at the two ends). Solution 3's
-  points in steps of 0.05 meet it to 1e-7.
+- 64 points or more, exit 0, "rows" below 3e-7, the constraint below 1e-6.
+- Δ meets the polynomial in 1/(D - 2), below D 3.5 in √(D - 3), through its eight nearest neighbors to 2e-5 (1e-3 at the
+  two ends). Solution 3's points in steps of 0.05 meet it to 1e-7.
 - Every second value agrees to 1e-6: the next lower number of points, the second setting, the series at the same D.
-- The point has a second setting or a series value, or lies between two points that have one.
+- The point has a second setting or a series value, or lies between two points that have one. So the lowest point needs
+  its own: the limit at an end, 1e-3, does not see an error of 1e-4.
 - One RT point of the walk, not a seed, meets a series point at the same D to 1e-7, before the walk goes below the
   series.
 - The constraint falls by 100 or more on the next number of points (solution 3, D 7.3: 2.4e-10 on 48 points, 2.3e-13 on
@@ -143,5 +158,7 @@ first: at D 3.3 the first solve on 128 points was refused, D 3.3245 and then D 3
 - Solution 4 from seeds at D 11 to 16: at D 10.5 it was 6.6e-6 off with exit 0, at D 10 it was 3.9e-5 off. From the
   series' own state at D 10 it stays within 1e-6 of the series value, but with "rows" 2e-6, so that shows nothing.
 - Solution 4 from D 9.5 downward: 7.0e-6 off at D 9. A solve of the converted state at D 9 is 1.2e-5 off.
+- 64 points at D 8.2 for solution 3: the solve stays at the stage 1e-19, 1.2e-8 from the value on 48 points. D 8.5, 7.6
+  and 7 solve.
 - 192 points with the end nodes 0.07 and 0.9 at D 3.1: refused twice. The nodes 0.042 and 0.915 solve it.
 - The last node at 0.8 for solution 4 at D 10: the light cone's series diverged there.

@@ -431,7 +431,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/inner_amp/` | 72 | Inner Stokes multipliers to high order in the amplitude, in ball arithmetic (python-flint), all harmonics exact. |
 | `solver/inner_analytic/` | 5 | Two equivalent forms of the D = infinity inner problem (math paper Prop. |
 | `solver/inner_borel/` | 8 | inner_Mconv.py with the late orders of each mode normalized by its exact linear (2F0) form, as agent C suggests: basis_{k,m}(j) = 2^j Gamma(j + a_k - delta/2 … |
-| `solver/inner_conv/` | 207 | Final review of A_all_modes_cut.md (#361, P13): checks that share no code with mode_cut*.py, mode_second.py, mode_tail.py or ball_ident_check.py (only … |
+| `solver/inner_conv/` | 208 | Final review of A_all_modes_cut.md (#361, P13): checks that share no code with mode_cut*.py, mode_second.py, mode_tail.py or ball_ident_check.py (only … |
 | `solver/inner_large_d/` | 23 | Where the affine horizon series loses its digits: float64 against double-double, order by order (#1090). |
 | `solver/inner_pert/` | 40 | The D = infinity amplitude of the finite-D states against the selection's (agent-comms#54, notes/EEG_PROFILE.md 3.5.1). |
 | `solver/inner_stokes/` | 56 | Adaptive winding count of the zeros of the selection multiplier R_1(A, w/w_inf) (issue #995, notes/DIRECTION_REVIEW.md 2.3): excited echoing solutions at D = … |
@@ -465,11 +465,11 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/proof/review_p2c/` | 13 | P2c review (#1019): Lemma B5(1) (B5_inner.md sections 1-4) recomputed independently (P2_remaining.md section 6). |
 | `solver/proof/review_p6/` | 8 | PC1 of notes/P6_route3_review.md: the review's model against amp_flint.py's own passes and S_at. |
 | `solver/quadform/` | 5 | Algebraic approximants of Delta(D) fitted to points: sum_k A_k(eps) Delta^k = 0, eps = 1 / (D - 2). |
-| `solver/rt/` | 72 | The map from our gauge (hp/src/model.rs: x, tau, p, m, a, c, Delta) to the Reiterer-Trubowitz gauge (t, xi, mu, omega_i), applied to an hp state. |
+| `solver/rt/` | 74 | The map from our gauge (hp/src/model.rs: x, tau, p, m, a, c, Delta) to the Reiterer-Trubowitz gauge (t, xi, mu, omega_i), applied to an hp state. |
 | `solver/rt/review/` | 9 | d1_check4.py [--mutate]: my own warped-product reduction of Ric = 2 dphi dphi, box phi = 0 in the (tau, xi) gauge of Reiterer-Trubowitz (1203.3766), n = D-2 … |
 | `solver/rt/shoot/examples/` | 3 |  |
 | `solver/rt/shoot/src/` | 6 | Command line of the RT shooting solver (solver/rt/shoot, the equations in `eqs`). |
-| `solver/rt/shoot/tests/` | 1 |  |
+| `solver/rt/shoot/tests/` | 2 |  |
 | `solver/supercrit/` | 24 | The full coordinate map from this repository's CSS solutions at D = 4 (n = 2) to Brady's homothetic family (P. |
 | `src/` | 7 | Rust port of the DSSSpec multiple-shooting residual. |
 | `src/simd/` | 3 | Explicit SIMD backends for AVX2 (4 f64 lanes) and NEON (2 lanes), written once over a lane type. |

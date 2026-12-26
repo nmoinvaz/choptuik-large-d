@@ -2,18 +2,18 @@
 """rt_low.py: a solution followed down in D with the shooting solver of RT's equations, the constraint joined to the weak directions (#1326).
 
     rt_low.py seed OUT SOL D=STATE... --exe=PATH [--M=48] [--nodes=...]      the first states, from rt_shoot_map.py's files
-    rt_low.py walk OUT SOL D... --exe=PATH [--M=48] [--top=1e-6] [--constraint=1e-5] [--threads=4] [--order=6] [--nodes=...] [--noise=...] [--min=0.002] [--by=1/D|eps]
+    rt_low.py walk OUT SOL D... --exe=PATH [--M=48] [--top=1e-6] [--constraint=1e-6] [--threads=4] [--order=6] [--nodes=...] [--noise=...] [--min=0.002] [--by=1/D|eps]
     rt_low.py fine OUT SOL D... --exe=PATH                          the walk's points again on the next number of points
     rt_low.py coarse OUT SOL D... --exe=PATH                        the same on the number of points below the walk's
     rt_low.py nodes OUT SOL D... --exe=PATH [--nodes=...] [--up=1]  the walk's points again on other nodes, orders and tau_c, and on --up sizes more points
-    rt_low.py table OUT... [--write=CSV] [--series=CSV] [--mutate=jump|check|end]      the points that count; exit 1 if a check fails
+    rt_low.py table OUT... [--write=CSV] [--series=CSV] [--mutate=jump|check|end|constraint]      the points that count; exit 1 if a check fails
 
 seed: a mapped state is solved at its D.
 
 walk: OUT/M<M>/ holds the solved states <D>.rts, at least three to begin with.  Each D starts from the polynomial in 1/D through the --order nearest states,
 below D 3.5 in eps = sqrt(D - 3) with eps omega_1 in place of omega_1 (--by sets one of them everywhere).
 `rtshoot newton --noise` solves it; a point is refused when the solve fails or Delta misses the prediction by more than 1e-3 of itself, and the step is then
-halved, down to --min in D.  When the top quarter of the harmonics is above --top (1e-6) or the constraint above --constraint (1e-5), the walk goes on at the next
+halved, down to --min in D.  When the top quarter of the harmonics is above --top (1e-6) or the constraint above --constraint (1e-6), the walk goes on at the next
 number of points.  fine, coarse and nodes wait for a point the walk has not reached yet, up to --wait (3600) seconds.  One line of OUT/walk.jsonl a solve.
 --slow factors the Jacobian in double-double at every stage, for a point near D 8 that stops at the stage 1e-19.
 The nodes go with the number of points (NODES).  Any solve stops at once, with exit code 1, when its end nodes are too far in for its number of points.
@@ -21,10 +21,12 @@ The nodes go with the number of points (NODES).  Any solve stops at once, with e
 A point on 64 points or more counts in the table when
 (1) it meets the polynomial in 1/(D - 2), below D 3.5 in sqrt(D - 3), through its eight nearest neighbors to 2e-5 (1e-3 at the two ends);
 (2) every second value that it has agrees to 1e-6: the next lower number of points, another setting (nodes), the series' value at the same D (--series);
-(3) it has another setting or a series value, or lies between two points that have one, and those agree to 1e-6;
-(4) Delta's error by the equations' rows is below 3e-7.
+(3) it has another setting or a series value, or lies between two points that have one, and those agree to 1e-6; so the lowest point needs its own,
+since rule (1) does not see an error of 1e-4 at an end;
+(4) Delta's error by the equations' rows is below 3e-7, and the constraint below 1e-6.
 error is the largest of these differences and that error, for a point without a second setting those of the two points around it.
---mutate: jump moves one value by 1e-4, check moves one second value by 2e-6, end drops the last second setting.  Each must fail.
+--mutate: jump moves one value by 1e-4, check moves one second value by 2e-6, end drops the last second setting, constraint raises one
+constraint to 2e-6.  Each must fail.
 """
 import csv
 import json
@@ -141,7 +143,7 @@ def walk(kw, out, sol, Ds):
             todo = [f"{mid:.7g}", D] + todo
             continue
         line = f"solution {sol} D {D}: Delta {rec['Delta'][:16]}  M {M}  miss {miss:+.1e}  rows {rec['rows']:.0e}  constraint {rec['constraint']:.0e}  top {rec['top']:.0e}  {rec['seconds']:.0f} s"
-        if (rec["top"] > limit or rec["constraint"] > float(kw.get("constraint", 1e-5))) and M < SIZES[-1]:
+        if (rec["top"] > limit or rec["constraint"] > float(kw.get("constraint", 1e-6))) and M < SIZES[-1]:
             up = SIZES[SIZES.index(M) + 1]
             os.makedirs(f"{out}/M{up}", exist_ok=True)
             have = {d for d, _ in states(out, up)}
@@ -205,6 +207,7 @@ def table(outs, write, series, mutate):
         if mutate == "jump": value[keys[len(keys) // 2]] += 1e-4
         if mutate == "check": checks[second[len(second) // 2]] = {"setting": 2e-6}
         if mutate == "end": second = second[:-1]
+        if mutate == "constraint": pts[k := keys[len(keys) // 2]][best[k]]["constraint"] = 2e-6
         for k in keys:
             var = (lambda d: math.sqrt(d - 3)) if float(k[1]) < 3.5 else (lambda d: 1 / (d - 2))
             own, x, bad = pts[k][best[k]], var(float(k[1])), []
@@ -218,6 +221,7 @@ def table(outs, write, series, mutate):
             if k not in second and len(around) < 2: bad.append("no second setting beyond it")
             if not all(abs(d) < 1e-6 for o in {k, *around} for d in checks[o].values()): bad.append("a second value")
             if not own["rows"] < 3e-7: bad.append("rows")
+            if not own["constraint"] < 1e-6: bad.append("constraint")
             error = max([own["rows"], *(abs(d) for o in {k, *around} for d in checks[o].values())])
             print(f"solution {sol} D {k[1]}: Delta {value[k]:.12f}  M {best[k]}  {'  '.join(f'{n} {d:+.1e}' for n, d in checks[k].items())}  rows {own['rows']:.1e}  leave-one-out {miss:+.1e}"
                   f"{'' if inside else ' (end)'}  constraint {own['constraint']:.1e}  {own['seconds']:.0f} s{'  FAILS ' + ', '.join(bad) if bad else ''}")
