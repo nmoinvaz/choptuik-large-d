@@ -13,7 +13,7 @@ at ln n = 15, 20 and 45. The contraction holds at nine further ln n. Nothing fai
 
 | gap | what | status |
 |---|---|---|
-| G1 | "every n ≥ e¹⁵": contraction at 15 and 20 only; monotonicity of the secants was argued | 9 more ln n certified (4a); still not a proof |
+| G1 | "every n ≥ e¹⁵": contraction at 15 and 20 only; monotonicity of the secants was argued | closed later by [LC3_uniq.md](LC3_uniq.md): *certified* for ln n in [15, 201], *proved* beyond |
 | G2 | double sector and σ-symmetry at M = 3 | not computed; σ holds in the series (4b) |
 | G3 | (H8)(ii) with this d₀ first proves at ln n = 65.7, not 65.4 | 15.1's 65.4 is for d₀ = 0; 16.4's "from 66" is right |
 | G4 | no second closure; the L band of β̂ is the tightest (0.73 of its bound on the real axis) | listed, not closed |
@@ -84,7 +84,7 @@ d₀ is 2.3845×10⁷ at 25, 45 and 65.4. Non-increasing, no bump. *Argument, no
 of P_n(h) is a sum of products of n^e (e ≤ 0), ρ_max(n) = (1 + n^γ)²/n (decreasing, γ < ½), 1/N_L, 1/N_F, K_F and
 n/(n−1) (all decreasing). The one growing factor is (n−1)/n in the derivative constants (|Λ| ≈ (n−1)/|x²−1| against m =
 n w): 3.1×10⁻⁷ at e¹⁵. So M_n ≤ (1 + 3.1×10⁻⁷)M_15 at fixed h. I took the terms from Lemmas R and K, not from
-`b8m_bounds.py`.
+`b8m_bounds.py`. (The code takes n for n − 1 there, so it has no growing factor: LC3_uniq.md 1.)
 
 ## 4b. B_chain.md 13.2 and 13.3 at M = 3: every place M = 1 enters
 

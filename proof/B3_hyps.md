@@ -10,7 +10,7 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction; not checked b
 |---|---|---|---|
 | H9 | $`k_{-\nu}=-\overline{k_\nu}`$, $`L_{u_*}(\Psi_{\rm out})_{-\nu}=-\overline{L_{u_*}(\Psi_{\rm out})_\nu}`$, and the same for the exact tail map, real p | *proved* (§1) | the outer $`Y^-=\sigma Y^+`$ is a definition; its σ-invariant class is B3_scope 17.6 |
 | H10 | the degree step with $`(1-\mu)\sigma_{\min}`$ | *proved* (§2); σ in balls by a second program | the three inputs of §2 |
-| H7 | (S1): $`\ln n_1=71.8,\,127.4,\,185.1`$ (rounded up; only $`n_1<\infty`$ is used); (N) | (S1) *certified* (balls), (N) *proved* (§3) given LC(3)'s uniqueness at every n (certified at ln n = 15, 20, argued beyond) | $`n_1\le e^{100}`$ fails for stages 2, 3: (M) needs (N) |
+| H7 | (S1): $`\ln n_1=71.8,\,127.4,\,185.1`$ (rounded up; only $`n_1<\infty`$ is used); (N) | (S1) *certified* (balls), (N) *proved* (§3) given LC(3)'s uniqueness at every n ([LC3_uniq.md](LC3_uniq.md): *certified* to e²⁰¹, *proved* beyond) | $`n_1\le e^{100}`$ fails for stages 2, 3: (M) needs (N) |
 | H4 | A2: factor 1.04, not $`10^6`$; A4: δ(M = 3) ≤ δ_ref | *proved* (§4) | none |
 | H8 | the rest of ℓ̃ | *proved* (§5) from Lemma L's formulas | the sups of lemma L (certified inputs) |
 
@@ -131,7 +131,7 @@ $`n^{-1/2}`$ in ξ) is why the interval is compact. For the LC(3) gauge: d(n, p)
 bounded in the class $`\mathcal K_h`$ uniformly on $`[n_a,n_b]`$, a limit $`n_k\to n`$ is a solution in the closed class
 (locally uniform convergence on compacta of $`\mathcal D_n\cup L`$; the class bounds $`|U|\le hw`$,
 $`|xU'|\le h_{Sp}nw`$ are closed, and the derivative bound gives the equicontinuity at x = 1 that carries $`R_c(1)=0`$),
-and uniqueness (B3_scope 16: certified at ln n = 15, 20, argued by the monotone majorants beyond) identifies it.
+and uniqueness (LC3_uniq.md: certified for ln n in [15, 201], proved by hand beyond) identifies it.
 $`\blacksquare`$ (N) is by hand: no program, one reader (me).
 
 ## 4. H4: A2 and A4 (`delta`, exit 0; `--mutate=dphi|kphi`: 1, 1)

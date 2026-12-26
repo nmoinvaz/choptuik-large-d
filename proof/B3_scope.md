@@ -1895,8 +1895,8 @@ root 0.637, certified θ = 0.670 at ln n = 15; 0.145 and 0.1945 at 20. At ln n =
 9.8×10⁷, β̂ 75 to 10⁷, c 2.5×10⁷ off L and 314 on L), h_Sp = 4.5×10⁷ (`b8m3_lc_scan_K4_arc_uniq.jsonl`). **Every n ≥
 e¹⁵**: `monotone 15` checks that every atom the closure evaluates has e-order j ≥ 0 and ρ₄'s j ≥ 5 (so r₄ n^(K+1−j) and
 every term c n^e has e ≤ 0), and P_n(h) < h with the h of ln n = 15 at ln n = 15.5, 16, 17, 20, 25, 45, 115, 1015
-(largest ratio 0.9884, d₀ falls from 2.428 to 2.424×10⁷). The contraction is certified at ln n = 15 and 20 only; for
-larger n it follows by 15.5's argument applied to the secants (monotone majorants, *argued*, not rerun).
+(largest ratio 0.9884, d₀ falls from 2.428 to 2.424×10⁷). At the h of ln n = 15 the contraction
+is *certified* for ln n in [15, 201] and *proved* beyond: [LC3_uniq.md](LC3_uniq.md).
 
 ### 16.2 What changes at M = 3 (item 1)
 

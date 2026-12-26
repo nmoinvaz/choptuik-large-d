@@ -38,10 +38,10 @@ existence.
 | H1 | Braaksma's theorem | **nobody**: cited, named | – |
 | H2 | Theorem A(3) with its covering of lemma 6b₁(3) and lemma 6a(3) | A_M.md 6.2, A_lemmas_M.md 6 to 7, *certified* | 2 reviews |
 | H3 | lemma S(3) and its tube over the real box and the polydisc | J1_tube_box.md, B7_M3_complex.md 1, *certified* | 1 program, point runs |
-| H4 | B8(3), (H8)(ii), LC(3); A2 (factor 1.04 for η, room 10⁶) and A4 (δ(ln n) ≤ δ_ref from 66) | B3_scope 15, 16, *certified*; A2, A4 B3_hyps.md 4, *certified* at five n, monotone beyond argued | 2 programs; LC: no closure |
+| H4 | B8(3), (H8)(ii), LC(3); A2 (factor 1.04 for η, room 10⁶) and A4 (δ(ln n) ≤ δ_ref from 66) | B3_scope 15, 16, *certified*; LC(3)'s uniqueness for every n ≥ e¹⁵: [LC3_uniq.md](LC3_uniq.md), *certified* to e²⁰¹, *proved* beyond; A2, A4 B3_hyps.md 4, *certified* at five n, monotone beyond argued | 2 programs; LC: no second closure |
 | H5 | the J-arc | J_arc.md, *certified* | 2 readers (F950); five helper routines not read line by line |
 | H6 | H2 on the chain (J1(3)); lemma L(3) with its tail | J1_h2_M3_cert.md, J1_flow_M3.md, *certified*; the tail by hand | 2 programs each |
-| H7 | (M) at M = 3; (S1)'s n₁ and (N) | J1_close_M3.md 1 d; B3_hyps.md 3: (S1) *certified*, (N) *proved* by hand given LC(3)'s uniqueness at every n (argued above e²⁰) | 3 (author, review, B3_hyps_review.md) |
+| H7 | (M) at M = 3; (S1)'s n₁ and (N) | J1_close_M3.md 1 d; B3_hyps.md 3: (S1) *certified*, (N) *proved* by hand given LC(3)'s uniqueness at every n (H4) | 3 (author, review, B3_hyps_review.md) |
 | H8 | Lemma P(3), Ẽ, ℓ̃ | B7_M3.md 4, *certified*; ℓ̃'s rest: B3_hyps.md 5, *certified* (4.49×10⁻⁶ with the tail) | review repeats χ, C_E, ℓ̃₀; ψ_P, ψ_C bounds twice |
 | H9 | antisymmetry A1 of k and A2 of L(Ψ_out), real p | B3_hyps.md 1, *proved* (given H1 and B3_scope 17.6) | 2 (author, B3_hyps_review.md) |
 | H10 | the degree step with the exact constant σ | B3_hyps.md 2, *proved*, σ_min ≥ 0.8119 in balls (two programs) | 3 |
