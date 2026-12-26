@@ -18,7 +18,7 @@ number of points.  fine, coarse and nodes wait for a point the walk has not reac
 The nodes go with the number of points (NODES).  Any solve stops at once, with exit code 1, when its end nodes are too far in for its number of points.
 
 A point on 64 points or more counts in the table when
-(1) it meets the polynomial in 1/(D - 2) through its eight nearest neighbors to 2e-5 (1e-3 at the two ends);
+(1) it meets the polynomial in 1/(D - 2), below D 3.5 in sqrt(D - 3), through its eight nearest neighbors to 2e-5 (1e-3 at the two ends);
 (2) every second value that it has agrees to 1e-6: the next lower number of points, another setting (nodes), the series' value at the same D (--series);
 (3) it has another setting or a series value, or lies between two points that have one, and those agree to 1e-6;
 (4) Delta's error by the equations' rows is below 3e-7.
@@ -205,8 +205,9 @@ def table(outs, write, series, mutate):
         if mutate == "check": checks[second[len(second) // 2]] = {"setting": 2e-6}
         if mutate == "end": second = second[:-1]
         for k in keys:
-            own, x, bad = pts[k][best[k]], 1 / (float(k[1]) - 2), []
-            near, pred = sorted(((1 / (float(o[1]) - 2), value[o]) for o in keys if o != k), key=lambda o: abs(o[0] - x))[:8], 0.0
+            var = (lambda d: math.sqrt(d - 3)) if float(k[1]) < 3.5 else (lambda d: 1 / (d - 2))
+            own, x, bad = pts[k][best[k]], var(float(k[1])), []
+            near, pred = sorted(((var(float(o[1])), value[o]) for o in keys if o != k), key=lambda o: abs(o[0] - x))[:8], 0.0
             for u, v in near:
                 for b, _ in near: v *= (x - b) / (u - b) if b != u else 1
                 pred += v
