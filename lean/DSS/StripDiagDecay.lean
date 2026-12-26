@@ -48,9 +48,8 @@ theorem diag_decay (R m l : ℝ) (hR : 128 ≤ R) (hW : DiagInv R (OmD R m l)) (
     (e : OmD R m l →ᵇ ℂ) (hn : ‖e‖ ≤ 1 / 2) (hf : ∀ ω, e ω = TopD R (OmD R m l) hW a1 a2 a3 e ω) :
     ∀ ω : OmD R m l, ω.1.re ≤ -2 * R → |ω.1.im| ≤ |ω.1.re| → ‖e ω‖ ≤ 200 / min ‖ω.1‖ D₀ := by
   intro ω hx hy
-  set W := OmD R m l with hWdef
   have hR0 : 0 < R := by linarith
-  have hbe : ∀ y, ‖(e : W → ℂ) y‖ ≤ 1 / 2 := fun y => (norm_coe_le_norm e y).trans hn
+  have hbe : ∀ y, ‖(e : (OmD R m l) → ℂ) y‖ ≤ 1 / 2 := fun y => (norm_coe_le_norm e y).trans hn
   set x : ℝ := ω.1.re with hxdef
   set u : ℝ := -x / 2 with hu
   have hu0 : R ≤ u := by rw [hu]; linarith
@@ -70,11 +69,11 @@ theorem diag_decay (R m l : ℝ) (hR : 128 ≤ R) (hW : DiagInv R (OmD R m l)) (
     have : d ≤ ‖ω.1‖ := min_le_left _ _
     rw [hu]; linarith
   set Φ : ℝ → ℂ := fun t => ((Real.exp (-t) : ℝ) : ℂ) * (bfun (a1 (pathPt R ω.1 t)) (a2 (pathPt R ω.1 t))
-    (a3 (pathPt R ω.1 t)) (e (pathW R W hW ω t)) * gph (tauR R ω.1) t) with hΦ
+    (a3 (pathPt R ω.1 t)) (e (pathW R (OmD R m l) hW ω t)) * gph (tauR R ω.1) t) with hΦ
   have hTop : e ω = -∫ t in Ioi (0 : ℝ), Φ t := by
     rw [hf ω]; unfold TopD Tint; rfl
   have hint : IntegrableOn Φ (Ioi 0) :=
-    TopD_integrable R W hW a1 a2 a3 e h1 h2 h3 e.continuous hb1 hb2 hb3 hbe ω
+    TopD_integrable R (OmD R m l) hW a1 a2 a3 e h1 h2 h3 e.continuous hb1 hb2 hb3 hbe ω
   have hsplit : ∫ t in Ioi (0 : ℝ), Φ t = (∫ t in (0 : ℝ)..u, Φ t) + ∫ t in Ioi u, Φ t :=
     (intervalIntegral.integral_interval_add_Ioi hint (hint.mono_set (Ioi_subset_Ioi hu1.le))).symm
   set δ₀ : ℝ := 4 / min u D₀ with hδ₀
@@ -86,7 +85,7 @@ theorem diag_decay (R m l : ℝ) (hR : 128 ≤ R) (hW : DiagInv R (OmD R m l)) (
   set K₂ : ℝ := 17 / 64 * Real.sqrt 2 with hK₂
   have hb_first : ∀ t ∈ Ioc (0 : ℝ) u, ‖Φ t‖ ≤ K₁ * Real.exp (-t) := by
     intro t ht
-    have hm := (pathW R W hW ω t).2
+    have hm := (pathW R (OmD R m l) hW ω t).2
     have hre : (pathPt R ω.1 t).re = x + t := by
       rw [pathPt_re, max_eq_left ht.1.le]
     have hre' : (pathPt R ω.1 t).re ≤ -R := by rw [hre]; rw [hu] at ht; linarith [ht.2]
@@ -94,7 +93,7 @@ theorem diag_decay (R m l : ℝ) (hR : 128 ≤ R) (hW : DiagInv R (OmD R m l)) (
     have hle : ∀ z : ℝ, z ≤ 4 / min (-(pathPt R ω.1 t).re) D₀ → z ≤ δ₀ := fun z hz =>
       hz.trans (div_le_div_of_nonneg_left (by norm_num) (by linarith)
         (min_le_min_right D₀ (by rw [hre]; rw [hu] at ht; linarith [ht.2])))
-    have hbf := bfun_bound δ₀ hδ0 hδ1 _ _ _ _ (hle _ c1) (hle _ c2) (hle _ c3) (hbe _)
+    have hbf := bfun_bound δ₀ hδ0 hδ1 _ _ _ _ (hle _ c1) (hle _ c2) (hle _ c3) (hbe (pathW R (OmD R m l) hW ω t))
     have hg := gph_norm (tauR R ω.1) t
     simp only [hΦ]
     rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
@@ -103,7 +102,7 @@ theorem diag_decay (R m l : ℝ) (hR : 128 ≤ R) (hW : DiagInv R (OmD R m l)) (
     nlinarith
   have hb_second : ∀ t ∈ Ioi u, ‖Φ t‖ ≤ K₂ * Real.exp (-t) := by
     intro t ht
-    have hm := (pathW R W hW ω t).2
+    have hm := (pathW R (OmD R m l) hW ω t).2
     have hbf := bfun_bound_17 _ _ _ _ (hb1 _ hm) (hb2 _ hm) (hb3 _ hm) (hbe _)
     have hg := gph_norm (tauR R ω.1) t
     simp only [hΦ]

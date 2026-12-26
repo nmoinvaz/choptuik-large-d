@@ -24,6 +24,8 @@ namespace DSS.Strip
 
 open Real Set Filter Topology Metric
 open scoped ComplexConjugate
+open BoundedContinuousFunction
+open DSS.EchoFreeContract (bfun)
 
 /-- The note's Ω_c in the closed slit strip. -/
 def OcD (R M L : ℝ) : Set ℂ :=
@@ -219,7 +221,7 @@ theorem st_ai_bound_cone (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R
   intro ω hω h
   have hS := st_ai_bound_d M L R hM hL hR0 (by linarith) (by linarith)
     (OcD R M L ∩ {ω : ℂ | ω.re ≤ -R}) (fun ω hω => OcD_re_le R M L hR0 hω.1 hω.2)
-    (fun ω hω => by linarith [hω.2])
+    (fun ω hω => by have h2 : ω.re ≤ -R := hω.2; linarith)
     (fun ω hω hb k => by
       have hi := approach_im ω 1 R k
       have hr := approach_re ω 1 R k

@@ -196,7 +196,8 @@ theorem Hd_dir_one (G : ℂ → ℂ) (R : ℝ) (ω : ℂ) (V : Set ℂ) (hV : Is
   have hin : HasDerivAt (fun t : ℝ => s + t + R) 1 0 := by
     simpa using ((hasDerivAt_id (0 : ℝ)).const_add s).add_const R
   have hK : HasDerivAt (fun t : ℝ => Kd G R (s + t + R)) (-G ((((s + 0 + R : ℝ)) : ℂ) + (R : ℂ) * Complex.I)) 0 := by
-    exact (hK0.scomp (0 : ℝ) hin).congr_deriv (by simp)
+    refine (hK0.scomp (0 : ℝ) hin).congr_deriv ?_
+    simp
   have hsum := hJ.add hK
   have hfun : (fun t : ℝ => Hd G R (ω + (t : ℂ))) = fun t : ℝ => Jd G R (ω + (t : ℂ)) + Kd G R (s + t + R) := by
     funext t
