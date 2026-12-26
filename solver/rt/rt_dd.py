@@ -93,6 +93,24 @@ class DD:
     def __len__(self):
         return len(self.h)
 
+    def __iter__(self):
+        return (self[i] for i in range(len(self.h)))
+
+    def __array__(self, dtype=None, copy=None):
+        """The high parts: what a conversion to float64 gets."""
+        return np.array(self.h, dtype=dtype or np.float64)
+
+    def __float__(self):
+        return float(self.h)
+
+    __lt__ = lambda self, o: (self - o).h < 0
+    __gt__ = lambda self, o: (self - o).h > 0
+    __le__ = lambda self, o: (self - o).h <= 0
+    __ge__ = lambda self, o: (self - o).h >= 0
+
+    T = property(lambda self: DD(self.h.T, self.l.T))
+    FAST = False                                       # dot and sum in multidouble's fast sums
+
     def _bin(self, other, op, rev=False):
         ah, al = self.h, self.l
         bh, bl = _parts(other)
@@ -138,9 +156,16 @@ class DD:
     def dot(self, other):
         """The matrix product of two 2-D arrays, each entry a dd_dot."""
         oh, ol = _parts(other)
-        return DD(*md.dd_matmul(self.h, self.l, oh, ol))
+        mine = [np.ascontiguousarray(a) for a in (self.h, self.l)]
+        theirs = [np.ascontiguousarray(a) for a in (oh, ol)]
+        if oh.ndim == 1:
+            return DD(*md.dd_matvec(*mine, *theirs, fast=self.FAST))
+        return DD(*md.dd_matmul(*mine, *theirs, fast=self.FAST))
 
-    def sum(self):
+    def sum(self, axis=None):
+        if axis is not None:
+            assert axis == 0 and self.ndim == 2
+            return self.T.dot(np.ones(len(self)))
         return DD(*md._md.dd_dot(_flat(self.h, self.shape), _flat(self.l, self.shape), np.ones(self.h.size),
                                  np.zeros(self.h.size)))
 
@@ -158,6 +183,9 @@ class DD:
                 i[ax], j[ax] = k, k - 1
                 out[tuple(i)] = out[tuple(i)] + out[tuple(j)]
             return out
+        if func is np.where:
+            (ah, al), (bh, bl) = _parts(args[1]), _parts(args[2])
+            return DD(np.where(args[0], ah, bh), np.where(args[0], al, bl))
         return NotImplemented
 
 
