@@ -14,7 +14,7 @@ its plane flow from DOP853 (scipy).
  (d) `Cc_continuousAt`, `rate_lemma`: C(N) = lim (psi_c - psi_0)/w^N, N in (2.35, 2.65) at n = 2: the differences |r(w) - r(w/2)|
      shrink along w = 8e-4, 4e-4, 2e-4, 1e-4 (the Lean proves the weak rate w^eps, eps = (n - 1)/(2 (n + 1)) = 1/6), and C on a grid of
      61 points has no jump: the largest step |C(N + h) - C(N)| on a mesh h is at most 0.65 of that on 2 h (a jump keeps it).
- (e) the pole (NOT proved in Lean; it is the hypothesis `PoleLimits`): C(N) (N - 2) -> -R_2/2 as N -> 2 from both sides, with
+ (e) `pole_limit`, `normalFormData_Cc`: C(N) (N - 2) -> -R_2/2 as N -> 2 from both sides, with
      R_2 = (1 - 2N) a_1 + kappa (w + psi)^2 psi' coefficient, computed here from the slow recursion at N = 2; the table
      prints C (N - 2) for N - 2 = +-0.1, +-0.03, +-0.01 and the check requires the error to shrink (it is about 7 |N - 2|, the O(1) term
      of step 3) and to be < 0.15 at 0.01.
