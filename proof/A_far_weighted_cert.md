@@ -1,22 +1,22 @@
 # Certified bounds of the weighted norm at D 100 (#89, problem P12)
 
 Status words as in [AGENTS.md](../AGENTS.md). Code: [far_weighted_cert.py](../solver/inner_conv/far_weighted_cert.py),
-table: [data/far_weighted_cert.csv](../solver/inner_conv/data/far_weighted_cert.csv). Notation of
-[A_far_weighted.md](A_far_weighted.md) and [A_far_weighted_lemmas.md](A_far_weighted_lemmas.md). *Certified* below
-means: every step from the center's bits to the printed decimal is in ball arithmetic (python-flint arb), in integer
-arithmetic with a bounded remainder, or in a proof written here, given what section 5 trusts. **No independent review
-has read this note or the code.** The lemmas it serves are *proved* by hand and under review elsewhere.
+table: [data/far_weighted_cert.csv](../solver/inner_conv/data/far_weighted_cert.csv); raw output: folder
+I89-farcert-sprite of the raw-data repository. Notation of [A_far_weighted.md](A_far_weighted.md) and
+[A_far_weighted_lemmas.md](A_far_weighted_lemmas.md). *Certified* below means: every step from the center's bits to the
+printed decimal is in ball arithmetic (python-flint arb), in integer arithmetic with a bounded remainder, or in a proof
+written here, given what section 5 trusts. **No independent review has read this note or the code.** The lemmas it
+serves are *proved* by hand and under review elsewhere.
 
 ## Verdict
 
 **For both centers (J 70, M 57 and J 90, M 73) and J₀ ∈ {J, 45}, the constants that depend on the center only are
-*certified* at D 100 for strips σ ≤ 0.19** (section 4; one row per constant, with the float64 value beside it, in the
-CSV). Where float64 has a value, the certified one agrees to 7 digits at σ ≤ 0.1 (T, M_s, Lemma C, on the same grid), to
-1e-4 (D2, J 70) and 0.4 % (D2, J 90: float64 cuts the output powers at 100) and to the ratio of the two K (K Z̃₂ is 1.0
-to 1.6 % above float64, which takes the sharp K at n ≤ 3J₀+40, 88.55, where K is 89.96). K is *proved*: it equals the
-computed sup, 89.96 (J₀ 90), 70.05 (J₀ 70), 45.17 (J₀ 45). The far bound of Lemma C is 0.670 (J 70) and 0.602 (J 90);
-D2's √(CR) is 0.162 / 0.069 (J 70) and 0.217 / 0.097 (J 90) at ν₁ 91 / 147; K Z̃₂ is 6.1e3 to 6.9e3 (S → 0) and 2.5e4 to
-2.8e4 (S 0.01).
+*certified* at D 100 for strips σ ≤ 0.19** (section 4; the CSV has one row per constant, the float64 value beside it).
+Where float64 has a value, the certified one agrees to 7 digits at σ ≤ 0.1 (T, M_s, Lemma C), to 1e-4 (D2, J 70) and 0.4
+% (D2, J 90: float64 cuts the output powers at 100) and to the ratio of the two K (K Z̃₂ is 1.0 to 1.6 % above float64,
+which takes the sharp K at n ≤ 3J₀+40, 88.55, where K is 89.96). K is *proved*: it equals the computed sup, 89.96 (J₀
+90), 70.05 (J₀ 70), 45.17 (J₀ 45). The far bound of Lemma C is 0.670 (J 70) and 0.602 (J 90); D2's √(CR) is 0.162 /
+0.069 (J 70) and 0.217 / 0.097 (J 90) at ν₁ 91 / 147; K Z̃₂ is 6.1e3 to 6.9e3 (S → 0) and 2.5e4 to 2.8e4 (S 0.01).
 
 - *Strips stop at σ 0.19.* The fixed point that encloses the fields closes only up to weight σ 0.2 (q 0.715), while the
   arrays of the enclosure show the fields converging to about 0.4 (`explain --strip=1`: outer-harmonic mass 1e-8 at σ
@@ -74,9 +74,10 @@ J₀+S+1)] (arb's Hurwitz ζ). T(n) ≤ 2R₁ + mid. The intervals are [la, 1.05
 | 70 | 70.050 at (P, ν) = (270, 183) | 69.930 | 70.050 | 49.539 | 49.709 (0.3 %) | 1960 |
 | 90 | 89.958 at (P, ν) = (348, 235) | 89.805 | 89.958 | 63.615 | 63.761 (0.2 %) | 2520 |
 
-The float64 sup of far_weighted.py (n ≤ 600) is 89.9 at J₀ 90: agrees. The proved K equals the computed sup (the tail
-bound, 0.2 % below it, is smaller) for all classes together; for a parity class the first tail interval sets it, 0.2 to
-0.6 % above the sup (the target was 5 %).
+The float64 sup of far_weighted.py (n ≤ 600) is 89.9 at J₀ 90. The proved K equals the computed sup (the tail bound, 0.2
+% below it, is smaller) for all classes together; for a parity class the first tail interval sets it, 0.2 to 0.6 % above
+the sup (the target was 5 %). A parity class is used only where the fields have those parities; that argument is
+unreviewed (section 5).
 
 ## 3. The fields (steps 3 and 4)
 
@@ -88,9 +89,9 @@ product, so the rounding and what falls outside the box are bounded in the remai
 of radius ε around Ē, from c(E) = c(Ē) e^{I(E−Ē)}: L_z = (|c̄Y|/2) e^{3aε}, L_p = e τ Z_b L_z (Z_b = |Z̄| +
 |c̄Y|(e^{aε}−1)/τ, a = τ/2) and q = (97/99)[L_p (1 + e₁τ(|Ē|+ε)) + e₁τ(|P̄−2Ē| + L_pε + 2ε)]; if q < 1 and ε ≥ d/(1−q),
 G maps the ball into itself (Banach), so the field lies within ε of Ē. A product f g of two fields costs the cross terms
-e_f|g| + e_g|f| + e_f e_g in the remainder; the Picard series of exp stops at a tail below 1e-45. The check against the
-float64 fields (`all`, `fields_vs_float64_l1_diff`):
-|Δ|₁ ≤ 1.7e-12 for every field (float64's own round-off; the enclosures' remainders are 1.7e-12 or less).
+e_f|g| + e_g|f| + e_f e_g in the remainder; the Picard series of exp stops at a tail below 1e-45. J 70: box 151 × 130, d
+2.3e-14, q 0.715, ε 8.2e-14; J 90: box 200 × 160, d 1.7e-17, ε 6.1e-17 (8 iterations: 7 and 13 minutes). Against the
+float64 fields |Δ|₁ ≤ 1.7e-12 (`all`; float64's own round-off).
 
 T of a field: the maximum on a 4096 × 4096 grid of the torus (float64 matrix products; error ≤ 1e-10 Σ|F_σ|, since a dot
 product of n terms has error ≤ (n+6) 2⁻⁵³ Σ|a||b| and the twiddle factors ≤ 1e-15) plus (π/N_g) Σ(p+|μ|)|F_σ| (section 2
@@ -132,8 +133,8 @@ M_b 33 (the CSV has M_b 13 and Lm 123 as well); in parentheses the best σ scann
 
 ## 5. What is trusted
 
-- The lemmas of the two notes (*proved* by hand, under review); the code implements the formulas as written. α at p = j
-  uses odd harmonics for the near bound.
+- The lemmas of the two notes (*proved* by hand, under review; the parity argument for K/√2 is not); the code implements
+  the formulas as written. α at p = j uses odd harmonics for the near bound.
 - python-flint 0.9.0 / FLINT 3.6.0, numpy's matrix products and `np.exp` (error bounds above); float64 sums of
   non-negative terms with relative margin 1e-9 (n ≤ 4·10⁶: error < 5e-10), the weights X^p e^{SG|μ|} likewise.
 - The center as exact dyadic numbers rescaled by (r/ρ)^p in balls (r = 1/25, ρ the stored float), e = 1/98 exactly (the
@@ -143,8 +144,7 @@ M_b 33 (the CSV has M_b 13 and Lm 123 as well); in parentheses the best σ scann
 
 ## 6. What is not covered
 
-- Not done: the weight (Jp 20, Jm 90); σ above 0.19 (q is 0.715 at SG 0.2, and float64 scans to 0.5); the block, Lemma E
-  and the whole bound; the centers' residual Y₀.
+- Not done: the weight (Jp 20, Jm 90); σ > 0.19 (q 0.715 at SG 0.2; float64 scans to 0.5); the block, Lemma E, Y₀.
 - Discrepancies: certified Lemma C, M_s and T equal float64's on the same grid to 1e-8, except at σ ≥ 0.15, where
   float64 is above by up to 1.4e-6: its fields carry round-off (|Δ|₁ e^{σ|μ|} = 8e-6 for Z at σ 0.19, `explain`). `all`
   exits 1 on those rows: its threshold (certified below float64 by more than 1e-9) was not loosened.

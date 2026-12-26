@@ -71,7 +71,7 @@ class ExactT:
                 s.Suf[di, q, :] = row + s.tail_x
 
     def T_row(s, ell, pa):
-        """T(P, nu = ell - P) for P = 0 .. ell, class pa in {None, 0, 1} (mu = pa mod 2; pb = nu - pa mod 2).  Returns T, and a mask of the (P) where the class is non-empty"""
+        """T(P, nu = ell - P) for P = 0 .. ell, class pa in {None, 0, 1} (mu = pa mod 2; pb = nu - pa mod 2)"""
         J0, g, E = s.J0, s.g, s.ellmax
         sidx = np.arange(ell + 1)
         w = g[sidx] * g[ell - sidx]
@@ -83,7 +83,7 @@ class ExactT:
             R = np.cumsum(Pw); Rm = np.concatenate([[0.0], R])                      # Rm[j + 1] = sum_{i <= j} Pw[i]
             Mval = Rm[ell + 1] - Rm[P] - Rm[nu]                                   # sum_{mu=0}^{nu} Pw[mu + P] = R[ell] - R[P - 1]; sum Pw[mu - 1] = R[nu - 1]
         else:
-            Q = np.zeros(ell + 3); Qfull = np.zeros(ell + 1)
+            Qfull = np.zeros(ell + 1)
             for j in range(ell + 1): Qfull[j] = Pw[j] + (Qfull[j - 2] if j >= 2 else 0.0)
             def Qs(j):
                 j = np.asarray(j); out = np.zeros(j.shape); ok = j >= 0; out[ok] = Qfull[j[ok]]; return out
@@ -189,7 +189,6 @@ def k_main(J0, ellmax, out, mutate=None):
 # Om is submultiplicative, so |FG|_Om <= |F|_Om |G|_Om; u, I, B, H have the norms r X, r X/2, 1/(r X), 97/99 in it.  E is enclosed by Banach's
 # fixed point theorem for G on a ball around an array (defect d, Lipschitz constant q, ball radius d/(1 - q)); every float64 sum of non-negative terms below
 # carries the relative margin 1 + 1e-9 (a sum of n <= 4e6 non-negative doubles has relative error at most n 2^-53 < 5e-10).
-from fractions import Fraction
 
 from flint import acb, fmpz_poly
 
@@ -215,10 +214,6 @@ def fixed(x):
     """(integer k, float d) with |x - k 2^-PB| <= d for the arb x"""
     m, e = x.mid().man_exp(); k = int(e) + PB; m = int(m)
     return (m << k if k >= 0 else m >> -k), float(x.rad()) * (1 + 1e-9) + (0.0 if k >= 0 else ULP)
-
-
-def tofloat(a):
-    return np.array([[float(v) for v in row] for row in a]) * ULP if a.size else a
 
 
 def objf(a):
@@ -771,7 +766,7 @@ def fx_diag_table(f, tab, dmax, vmax, shift_down=False):
     return Fx(re, np.zeros_like(re) * 0, (f.e * vmax * inv + dmax * na + rnd) * MARG)
 
 
-def d2_column(pin, Fa, tabs, ct, nq=None, iters=14):
+def d2_column(pin, Fa, tabs, ct, iters=14):
     """Phi^abs for the unit input at power pin: returns the output Fx (box p <= N, shifts |s| <= L) and the contraction data"""
     Yabs, cabs, Zabs, Eabs, PEabs = Fa; A, dA, B, dB = tabs; r, e, e1 = ct.r, ct.e, ct.e1; L = Fx.L
     h = Fx.zeros(); h.re[pin, L] = 1 << PB
@@ -798,7 +793,7 @@ def d2_column(pin, Fa, tabs, ct, nq=None, iters=14):
 def d2_main(res, ct, nu1, J0s, N2, L2, s_exp, Jin, X2=None, SG2=0.1, verbose=True, mutate=None):
     setup(N2, L2, X2 or res["X"], SG2); crop = lambda f: fx_crop(f, N2, L2)
     Yabs, cabs, Zabs, Eabs = [fx_abs(crop(res[k])) for k in "YcZE"]
-    Pabs = fx_abs(crop(res["P"])); PEabs = fx_add(Pabs, Eabs, 1, 2) if False else Fx(Pabs.re + 2 * Eabs.re, Pabs.im * 0, (Pabs.e + 2 * Eabs.e) * MARG)
+    Pabs = fx_abs(crop(res["P"])); PEabs = Fx(Pabs.re + 2 * Eabs.re, Pabs.im * 0, (Pabs.e + 2 * Eabs.e) * MARG)
     tabs = d2_symbol_tables(nu1, ct.r, ct.e, ct.omega, N2, L2, mutate)
     P = np.arange(N2 + 1.0)[:, None]; S = np.abs(np.arange(-L2, L2 + 1.0))[None, :]
     results = {J0: dict(C=0.0, Rrow=np.zeros(N2 + 1), Rrem=0.0, cols=[]) for J0 in J0s}; t0 = time.time()
