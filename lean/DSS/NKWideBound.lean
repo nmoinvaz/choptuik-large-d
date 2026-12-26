@@ -754,6 +754,68 @@ theorem bd_colY {r : ℝ} (hr : 0 ≤ r) (σ : ℝ) (p : Idx) (hp : ¬ Even p.2)
 
 end ColY
 
+section Consts
+
+omit [Fact (0 < ρ)]
+
+/-- The near and far parts of `δG` add up to the program's `gg (c²/ρ + d₀cW/2) + d₀ρG/(2xx) + Af·moved`. -/
+theorem const_near (K ρ xx gg Af E d0 d0s cn Wn Gn cs Ws Gs ops mvk : ℝ) (hρ : 0 < ρ) (hxx : 0 < xx) (hK : 0 ≤ K)
+    (hAf : 0 ≤ Af) (hops : ops = cs ^ 2 / ρ + d0s * ((cs * Ws + ρ * Gs) / 2)) (hmv : ops * E ≤ mvk) :
+    ((1 / xx) * (Gn * (ρ * (d0 * K) / 2)) + (Af * E) * (Gs * (ρ * (d0s * K) / 2))) +
+      (cn * (gg / ρ * (Wn * (ρ * (d0 * K) / 2) + cn * K)) +
+        cs * (ρ⁻¹ * (Ws * (ρ * (d0s * K) / 2) + cs * K)) * (Af * E)) ≤
+    K * (gg * (cn ^ 2 / ρ + d0 * cn * Wn / 2) + d0 * ρ * Gn / (2 * xx) + Af * mvk) := by
+  have h1 : ((1 / xx) * (Gn * (ρ * (d0 * K) / 2)) + (Af * E) * (Gs * (ρ * (d0s * K) / 2))) +
+      (cn * (gg / ρ * (Wn * (ρ * (d0 * K) / 2) + cn * K)) +
+        cs * (ρ⁻¹ * (Ws * (ρ * (d0s * K) / 2) + cs * K)) * (Af * E)) =
+      K * (gg * (cn ^ 2 / ρ + d0 * cn * Wn / 2) + d0 * ρ * Gn / (2 * xx)) + Af * K * (ops * E) := by
+    rw [hops]; field_simp; ring
+  rw [h1]
+  have : Af * K * (ops * E) ≤ Af * K * mvk := mul_le_mul_of_nonneg_left hmv (mul_nonneg hAf hK)
+  nlinarith
+
+theorem const_sum {ι : Type*} (s : Finset ι) (K : ℝ) (hK : 0 ≤ K) (aw E ops mvv : ι → ℝ) (haw : ∀ i, 0 ≤ aw i)
+    (h : ∀ i ∈ s, ops i * E i ≤ mvv i) :
+    ∑ i ∈ s, (aw i * E i) * (ops i * K) ≤ K * ∑ i ∈ s, aw i * mvv i := by
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun i hi => ?_
+  have := mul_le_mul_of_nonneg_left (h i hi) (mul_nonneg (haw i) hK)
+  nlinarith
+
+theorem const_e (K e ef xx opx0 opx J2 j0 lam : ℝ) (he : 0 ≤ e) (hef : e ≤ ef) (hK : 0 ≤ K) (hxx : 0 < xx) (hop0 : 0 ≤ opx0)
+    (hopx : 0 ≤ opx) (hlam : 0 ≤ lam) (hj : 2 * j0 + 1 ≤ J2) (hj0 : 0 ≤ j0) :
+    min (e * (opx0 * K)) ((e / xx) * ((2 * j0 + 1) * (opx0 * K) + lam * opx * K)) ≤
+      K * (ef * min opx0 ((J2 * opx0 + lam * opx) / xx)) := by
+  have hJ : 0 ≤ J2 := by linarith
+  have hm0 : 0 ≤ min opx0 ((J2 * opx0 + lam * opx) / xx) := by
+    refine le_min hop0 ?_
+    positivity
+  have h1 : min (e * (opx0 * K)) ((e / xx) * ((2 * j0 + 1) * (opx0 * K) + lam * opx * K)) ≤
+      min (K * e * opx0) (K * e * ((J2 * opx0 + lam * opx) / xx)) := by
+    refine min_le_min (le_of_eq (by ring)) ?_
+    have : (2 * j0 + 1) * opx0 ≤ J2 * opx0 := mul_le_mul_of_nonneg_right hj hop0
+    calc (e / xx) * ((2 * j0 + 1) * (opx0 * K) + lam * opx * K) = K * e * (((2 * j0 + 1) * opx0 + lam * opx) / xx) := by
+          field_simp
+      _ ≤ K * e * ((J2 * opx0 + lam * opx) / xx) := by
+          refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg hK he)
+          exact div_le_div_of_nonneg_right (by linarith) hxx.le
+  refine h1.trans ?_
+  have h2 : min (K * e * opx0) (K * e * ((J2 * opx0 + lam * opx) / xx)) = K * e * min opx0 ((J2 * opx0 + lam * opx) / xx) := by
+    rw [← mul_min_of_nonneg _ _ (mul_nonneg hK he)]
+  rw [h2]
+  calc K * e * min opx0 ((J2 * opx0 + lam * opx) / xx) ≤ K * ef * min opx0 ((J2 * opx0 + lam * opx) / xx) :=
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hef hK) hm0
+    _ = _ := by ring
+
+omit [Fact (0 < ρ)] in
+theorem opB_nonneg {r cn Wn Gn y1 z1 r1 : ℝ} (hr : 0 < r) (hcn : 0 ≤ cn) (hWn : 0 ≤ Wn) (hGn : 0 ≤ Gn) (hy : 0 ≤ y1) (hz : 0 ≤ z1)
+    (hq : qB Wn z1 r1 < 1) : 0 ≤ opB r cn Wn Gn y1 z1 r1 := by
+  unfold opB d0B
+  have h1 : 0 < 1 - qB Wn z1 r1 := by linarith
+  positivity
+
+end Consts
+
 section Main
 
 /-- **The program's `beyond(kk)` + `land`** (nk_point.py:354-355), without the rounding term `errf`: with `xx = (M₂+2−kk) wf`,
@@ -767,6 +829,166 @@ noncomputable def wideNum (ρ : ℝ) (J M M₂ kk : ℕ) (wf ef x' : ℝ) (cn Wn
       (((2 * (J : ℝ) + 3) * opB ρ cn Wn Gn y1 z1 r1 + lamc x' * opB (ρ * x') cx Wx Gx y1x z1x r1x) /
         (((M₂ + 2 - kk : ℕ) : ℝ) * wf)) +
     Afc wf ef * mv kk + ∑ m ∈ modd M, aw m * mv (M₂ + 2 - m)
+
+open DSS.NKConcrete in
+/-- **The wide columns**: a column `u^j e^{iμθ}` with `j ≤ J+1` and `|μ| ≥ M₂+2` is bounded by `ρ^j · wideNum` (the program's
+`wide`, nk_point.py:351-355, for one `kk ≤ M₂+1−M`), at one `e`, from numbers only.
+
+Hypotheses (named): `hXout`, `hXin` (`X` is the identity outside the block and has the column weights `wX` on it); `haw` (the
+program's `aw`: `wX · |A_e| ≤ aw` at the block's rows); `hF0`, `hFx` (the norms of `Norms` in the weights `ρ` and `ρx′`);
+`hmv` (for every `n` a weight `σ` whose norms give `op e^{-σn} ≤ mv n`: the program's `moved`); `FieldContrE`. -/
+theorem wide_column (hp : ∀ e, ParityPres ρ e) {P : Set ℝ} {e ef : ℝ} (he0 : 0 ≤ e) (hef : e ≤ ef) {x : EOdd ρ} {E₀ : S ρ}
+    {ε : ℝ} {q : NNReal} (hF : FieldContrE P e (thetaX ρ (x : XP ρ)) E₀ ε q) {ω : ℝ} (hω : ω ≠ 0)
+    (hxω : (thetaX ρ (x : XP ρ)).2 = (ω : ℂ)) {wf : ℝ} (hwf0 : 0 < wf) (hwf : wf ≤ |ω|)
+    (X : EOdd ρ →L[ℂ] EOdd ρ) {wX : Idx → ℝ} (hw : ∀ p, 0 ≤ wX p) (J M M₂ kk : ℕ) (hkM : kk + M ≤ M₂ + 1)
+    (hXout : ∀ v : EOdd ρ, (∀ p ∈ blockF J M, Alg.coef p (thetaX ρ (v : XP ρ)).1 = 0) → (thetaX ρ (v : XP ρ)).2 = 0 → X v = v)
+    (hXin : ∀ (p : Idx) (hp : ¬ Even p.2), p ∈ blockF J M → ‖X (colY p hp)‖ ≤ wX p * ρ ^ p.1)
+    (p₀ : Idx) (hp₀ : ¬ Even p₀.2) (hj₀ : p₀.1 ≤ J + 1) (hμ : M₂ + 2 ≤ p₀.2.natAbs)
+    {aw : ℕ → ℝ} (haw0 : ∀ m, 0 ≤ aw m)
+    (haw : ∀ p ∈ blockF J M, ¬ Even p.2 →
+      wX p * (1 / dn p.1 p.2 ω + e * ((2 * (p.1 : ℝ) + 1) / dn p.1 p.2 ω)) ≤ aw p.2.natAbs)
+    {cn Wn Gn y1 z1 r1 : ℝ} (hF0 : FieldBd ρ 0 e (ω : ℂ) (thetaX ρ (x : XP ρ)).1 E₀ cn Wn Gn y1 z1 r1)
+    (hq0 : qB Wn z1 r1 < 1) {x' : ℝ} (hx' : 1 < x') {cx Wx Gx y1x z1x r1x : ℝ}
+    (hFx : FieldBd (ρ * x') 0 e (ω : ℂ) (thetaX ρ (x : XP ρ)).1 E₀ cx Wx Gx y1x z1x r1x) (hqx : qB Wx z1x r1x < 1)
+    {mv : ℕ → ℝ}
+    (hmv : ∀ n : ℕ, ∃ (σ cσ Wσ Gσ y1σ z1σ r1σ : ℝ), 0 ≤ σ ∧
+      FieldBd ρ σ e (ω : ℂ) (thetaX ρ (x : XP ρ)).1 E₀ cσ Wσ Gσ y1σ z1σ r1σ ∧ qB Wσ z1σ r1σ < 1 ∧
+      opB ρ cσ Wσ Gσ y1σ z1σ r1σ * Real.exp (-(σ * n)) ≤ mv n) :
+    ‖(ContinuousLinearMap.id ℂ (EOdd ρ) - X ∘L dFodd hp e x) (colY p₀ hp₀)‖ ≤
+      ρ ^ p₀.1 * wideNum ρ J M M₂ kk wf ef x' cn Wn Gn y1 z1 r1 cx Wx Gx y1x z1x r1x mv aw := by
+  classical
+  have hρ : 0 < ρ := Fact.out
+  have hkk : kk ≤ M₂ + 1 := by omega
+  have hxx1 : (1 : ℝ) ≤ ((M₂ + 2 - kk : ℕ) : ℝ) := by
+    have : 1 ≤ M₂ + 2 - kk := by omega
+    exact_mod_cast this
+  have hxx0 : 0 < ((M₂ + 2 - kk : ℕ) : ℝ) * wf := by nlinarith
+  set θx := thetaX ρ (x : XP ρ) with hθx
+  set k : EOdd ρ := colY p₀ hp₀ with hk
+  have hk1 : ∀ q : Idx, Alg.coef q (thetaX ρ (k : XP ρ)).1 = if p₀ = q then 1 else 0 := by
+    intro q
+    simp [hk, colY, Alg.coef_coe, Fin1.cf_single, Finsupp.single_apply]
+  have hk2 : (thetaX ρ (k : XP ρ)).2 = 0 := by simp [hk, colY]
+  have hp0B : p₀ ∉ blockF J M := by
+    intro hB
+    have h := (mem_blockF.1 hB).2
+    rw [Int.abs_eq_natAbs] at h
+    omega
+  have hXk : X k = k := by
+    refine hXout k (fun q hq => ?_) hk2
+    rw [hk1 q]
+    have : p₀ ≠ q := fun h => hp0B (h ▸ hq)
+    simp [this]
+  have hc0 : Alg.coef ((0 : ℕ), (1 : ℤ)) (thetaX ρ (k : XP ρ)).1 + Alg.coef ((0 : ℕ), (-1 : ℤ)) (thetaX ρ (k : XP ρ)).1 = 0 := by
+    rw [hk1, hk1]
+    have h1 : p₀ ≠ ((0 : ℕ), (1 : ℤ)) := fun h => by rw [h] at hμ; simp at hμ
+    have h2 : p₀ ≠ ((0 : ℕ), (-1 : ℤ)) := fun h => by rw [h] at hμ; simp at hμ
+    simp [h1, h2]
+  obtain ⟨dE, t, hdE, hLeq, hcol, hθt⟩ := column_eq hp hF X k hk2 hXk hc0
+  rw [hcol]
+  set kθ := thetaX ρ (k : XP ρ) with hkθ
+  have hFc := hF.toFieldContr
+  set d' := dE kθ with hd'
+  set δG := deltaG θx.2 θx.1 E₀ kθ.1 d' with hδG
+  have hxωC : θx.2 = (ω : ℂ) := hxω
+  have hdelta : ∀ {r σ : ℝ} (hr : 0 < r) (hσ : 0 ≤ σ) {cn Wn Gn y1 z1 r1 : ℝ}
+      (hFb : FieldBd r σ e (ω : ℂ) θx.1 E₀ cn Wn Gn y1 z1 r1) (hq1 : qB Wn z1 r1 < 1),
+      Bd (vW r σ p₀.2) (d0B r cn Wn y1 z1 r1 * r ^ p₀.1) d' ∧
+        Bd (vW r σ p₀.2) (opB r cn Wn Gn y1 z1 r1 * r ^ p₀.1) δG := by
+    intro r σ hr hσ cn Wn Gn y1 z1 r1 hFb hq1
+    have hkb := bd_colY (ρ := ρ) hr.le σ p₀ hp₀
+    have hd := dE_bd hr hσ hFc hω hxω hFb hq1 hLeq hk2 hkb
+    refine ⟨hd, ?_⟩
+    have := delta_bd hr hσ hω hFb hkb hd
+    rw [hδG, hxωC]
+    exact this
+  choose σ cσ Wσ Gσ y1σ z1σ r1σ hσ0 hFσ hqσ hopσ using hmv
+  have hρx : 0 < ρ * x' := by nlinarith
+  obtain ⟨hd0, hδ0⟩ := hdelta hρ le_rfl hF0 hq0
+  obtain ⟨hdx, hδx⟩ := hdelta hρx le_rfl hFx hqx
+  have hAf0 : 0 ≤ Afc wf ef := Afc_nonneg (he0.trans hef)
+  have hAf1 : 1 / Real.sqrt (1 + wf ^ 2) ≤ Afc wf ef := by unfold Afc; linarith
+  have hnear : Bd (fun p => N0w ρ ω kk p₀.2 p + Few ρ (Afc wf ef) kk p₀.2 p)
+      (((1 / (((M₂ + 2 - kk : ℕ) : ℝ) * wf)) * (Gn * (ρ * (d0B ρ cn Wn y1 z1 r1 * ρ ^ p₀.1) / 2)) +
+          (Afc wf ef * Real.exp (-(σ kk * kk))) * (Gσ kk * (ρ * (d0B ρ (cσ kk) (Wσ kk) (y1σ kk) (z1σ kk) (r1σ kk) * ρ ^ p₀.1) / 2))) +
+        (cn * (ggc (((M₂ + 2 - kk : ℕ) : ℝ) * wf) / ρ * (Wn * (ρ * (d0B ρ cn Wn y1 z1 r1 * ρ ^ p₀.1) / 2) + cn * ρ ^ p₀.1)) +
+          cσ kk * (ρ⁻¹ * (Wσ kk * (ρ * (d0B ρ (cσ kk) (Wσ kk) (y1σ kk) (z1σ kk) (r1σ kk) * ρ ^ p₀.1) / 2) + cσ kk * ρ ^ p₀.1)) *
+            (Afc wf ef * Real.exp (-(σ kk * kk))))) δG := by
+    obtain ⟨hdk, -⟩ := hdelta hρ (hσ0 kk) (hFσ kk) (hqσ kk)
+    have h1 := bd_T1_near (hσ0 kk) hkk hμ hwf0 hwf hAf1 hF0 (hFσ kk) hd0 hdk
+    have h2 := bd_T2_near (hσ0 kk) hω hkk hμ hwf0 hwf hAf1 hF0 (hFσ kk) (bd_colY (ρ := ρ) hρ.le 0 p₀ hp₀)
+      (bd_colY (ρ := ρ) hρ.le (σ kk) p₀ hp₀) hd0 hdk
+    rw [hδG, deltaG_eq, hxωC]
+    exact h1.add (fun p => add_nonneg (N0w_nonneg hρ.le _ _ _ _) (Few_nonneg hρ.le hAf0 _ _ _)) h2
+  have hL : Bd (fun p => ∑ m ∈ modd M, Lw ρ J m (aw m) p)
+      (∑ m ∈ modd M, (aw m * Real.exp (-(σ (M₂ + 2 - m) * ((M₂ + 2 - m : ℕ) : ℝ)))) *
+        (opB ρ (cσ (M₂ + 2 - m)) (Wσ (M₂ + 2 - m)) (Gσ (M₂ + 2 - m)) (y1σ (M₂ + 2 - m)) (z1σ (M₂ + 2 - m))
+          (r1σ (M₂ + 2 - m)) * ρ ^ p₀.1)) δG := by
+    refine Bd.sum_w (modd M) (fun m hm => ?_)
+    have hmM : m ≤ M := by
+      have := (Finset.mem_filter.1 hm).1
+      rw [Finset.mem_range] at this; omega
+    obtain ⟨hdk, -⟩ := hdelta hρ (hσ0 (M₂ + 2 - m)) (hFσ (M₂ + 2 - m)) (hqσ (M₂ + 2 - m))
+    have := bd_L (hσ0 (M₂ + 2 - m)) hω J m (M₂ + 2 - m) (by omega) (haw0 m) (hFσ (M₂ + 2 - m))
+      (bd_colY (ρ := ρ) hρ.le (σ (M₂ + 2 - m)) p₀ hp₀) hdk
+    rw [hδG, hxωC]
+    exact this
+  have hE : Bd (Newe ρ ω e kk p₀.2)
+      (min (e * (opB ρ cn Wn Gn y1 z1 r1 * ρ ^ p₀.1))
+        ((e / (((M₂ + 2 - kk : ℕ) : ℝ) * wf)) * ((2 * (p₀.1 : ℝ) + 1) * (opB ρ cn Wn Gn y1 z1 r1 * ρ ^ p₀.1) +
+          lamc x' * (x' ^ p₀.1)⁻¹ * (opB (ρ * x') cx Wx Gx y1x z1x r1x * (ρ * x') ^ p₀.1)))) δG :=
+    bd_Newe hρ he0 hxx0 hx' p₀.1 kk p₀.2 (fun p hn => dn_ge_xx hμ hwf0.le hwf hn) hδ0 hδx
+  have hall := (hnear.add_w hL).add_w hE
+  have hWnn : ∀ p, 0 ≤ (N0w ρ ω kk p₀.2 p + Few ρ (Afc wf ef) kk p₀.2 p) + ∑ m ∈ modd M, Lw ρ J m (aw m) p +
+      Newe ρ ω e kk p₀.2 p := fun p =>
+    add_nonneg (add_nonneg (add_nonneg (N0w_nonneg hρ.le _ _ _ _) (Few_nonneg hρ.le hAf0 _ _ _))
+      (Finset.sum_nonneg fun m _ => Lw_nonneg hρ.le (haw0 m) J m p)) (Newe_nonneg hρ.le he0 _ _ _ _)
+  apply normX_le J M X hw hXout hXin t (by rw [hθt])
+  have heq : (thetaX ρ (t : XP ρ)).1 = Aop ρ 0 e θx.2 δG := by rw [hθt]
+  rw [heq]
+  refine Bd.mono_C (Bd.of_le (fun p => ?_) hall) ?_
+  · by_cases hev : Even p.2
+    · have h0 : Alg.coef p (Aop ρ 0 e θx.2 δG) = 0 := by
+        rw [← heq]; exact t.2 p.1 p.2 hev
+      rw [h0, norm_zero, zero_mul]
+      exact mul_nonneg (norm_nonneg _) (hWnn p)
+    · obtain ⟨j, μ⟩ := p
+      have hre : θx.2.re ≠ 0 := by rw [hxωC]; simpa using hω
+      rw [coef_Aop ρ 0 e θx.2 hre δG j μ, norm_mul, hxωC, norm_a he0 j μ ω]
+      have hd := weight_decomp (J := J) (M := M) (M₂ := M₂) (kk := kk) hkM hμ hρ he0 hef hwf0.le hwf haw haw0 (p := (j, μ)) hev
+      have h5 : 0 ≤ ‖Alg.coef (j, μ) δG‖ := norm_nonneg _
+      calc (1 / dn j μ ω + e * ((2 * (j : ℝ) + 1) / dn j μ ω)) * ‖Alg.coef (j, μ) δG‖ * omegaXw ρ J M wX (j, μ)
+          = ‖Alg.coef (j, μ) δG‖ * ((1 / dn j μ ω + e * ((2 * (j : ℝ) + 1) / dn j μ ω)) * omegaXw ρ J M wX (j, μ)) := by ring
+        _ ≤ ‖Alg.coef (j, μ) δG‖ * ((N0w ρ ω kk p₀.2 (j, μ) + Few ρ (Afc wf ef) kk p₀.2 (j, μ)) +
+              ∑ m ∈ modd M, Lw ρ J m (aw m) (j, μ) + Newe ρ ω e kk p₀.2 (j, μ)) := by
+            refine mul_le_mul_of_nonneg_left ?_ h5
+            simp only at hd
+            linarith
+  · have hK : 0 ≤ ρ ^ p₀.1 := pow_nonneg hρ.le _
+    have e1 := const_near (ρ ^ p₀.1) ρ (((M₂ + 2 - kk : ℕ) : ℝ) * wf) (ggc (((M₂ + 2 - kk : ℕ) : ℝ) * wf)) (Afc wf ef)
+      (Real.exp (-(σ kk * kk))) (d0B ρ cn Wn y1 z1 r1) (d0B ρ (cσ kk) (Wσ kk) (y1σ kk) (z1σ kk) (r1σ kk)) cn Wn Gn (cσ kk)
+      (Wσ kk) (Gσ kk) (opB ρ (cσ kk) (Wσ kk) (Gσ kk) (y1σ kk) (z1σ kk) (r1σ kk)) (mv kk) hρ hxx0 hK hAf0 rfl (hopσ kk)
+    have e2 := const_sum (modd M) (ρ ^ p₀.1) hK aw (fun m => Real.exp (-(σ (M₂ + 2 - m) * ((M₂ + 2 - m : ℕ) : ℝ))))
+      (fun m => opB ρ (cσ (M₂ + 2 - m)) (Wσ (M₂ + 2 - m)) (Gσ (M₂ + 2 - m)) (y1σ (M₂ + 2 - m)) (z1σ (M₂ + 2 - m))
+        (r1σ (M₂ + 2 - m))) (fun m => mv (M₂ + 2 - m)) haw0 (fun m _ => hopσ (M₂ + 2 - m))
+    have hop0 : 0 ≤ opB ρ cn Wn Gn y1 z1 r1 :=
+      opB_nonneg hρ hF0.c.nonneg hF0.W.nonneg hF0.G.nonneg hF0.Y1.nonneg hF0.Z1.nonneg hq0
+    have hopx : 0 ≤ opB (ρ * x') cx Wx Gx y1x z1x r1x :=
+      opB_nonneg hρx hFx.c.nonneg hFx.W.nonneg hFx.G.nonneg hFx.Y1.nonneg hFx.Z1.nonneg hqx
+    have hlam : 0 ≤ lamc x' := by
+      have hL : 0 < Real.log x' := Real.log_pos hx'
+      unfold lamc; positivity
+    have e3 := const_e (ρ ^ p₀.1) e ef (((M₂ + 2 - kk : ℕ) : ℝ) * wf) (opB ρ cn Wn Gn y1 z1 r1)
+      (opB (ρ * x') cx Wx Gx y1x z1x r1x) (2 * (J : ℝ) + 3) (p₀.1 : ℝ) (lamc x') he0 hef hK hxx0 hop0 hopx hlam
+      (by have : (p₀.1 : ℝ) ≤ J + 1 := by exact_mod_cast hj₀
+          linarith) (by positivity)
+    have hx0 : 0 < x' := by linarith
+    have hKx : lamc x' * (x' ^ p₀.1)⁻¹ * (opB (ρ * x') cx Wx Gx y1x z1x r1x * (ρ * x') ^ p₀.1) =
+        lamc x' * opB (ρ * x') cx Wx Gx y1x z1x r1x * ρ ^ p₀.1 := by
+      rw [mul_pow]; field_simp
+    rw [hKx]
+    unfold wideNum
+    nlinarith [e1, e2, e3]
 
 end Main
 
