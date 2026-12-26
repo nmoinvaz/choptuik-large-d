@@ -4,10 +4,11 @@
 
     near_start.py data --state=S.npz --cells=N --out=init.npz [--cut=1.05,1.25] [--j0=20] [--mutate=delta|node]
     near_start.py ray --init=init.npz [--ray-k=18] [--x0=1]
-    near_start.py evolve --init=init.npz --out=run.npz [--ray-k=18 --x0=1 [--speed=V] | --edge=X] [--bump=E [--bump-bits=53]]
+    near_start.py evolve --init=init.npz --out=run.npz [--ray-k=18 --x0=1 [--speed=V] | --edge=X] [--bump=E [--bump-bits=53 | --shape=shape.npz]]
                          [--mutate=scale] [--kend=K] [--margin=8] [--ghosts=2] [--ghost-order=2] [--outside=F]
                          [--replay=run.npz] [--max-steps=200000] [--threads=8]
     near_start.py planted --init=init.npz [--mutate=extremum]
+    near_start.py shape --coarse=in_N.npz --fine=in_2N.npz --out=shape.npz
     near_start.py constraints --init=init.npz [--mutate=half]
     near_start.py oldpath --old=ell_collapse_dd.py [--mutate=eps]
     near_start.py table --dir=RUNS [--out=data/near_start_control.csv]
@@ -36,7 +37,7 @@ A perturbed run takes its steps, cells and end from the control's record (--repl
 is the response of one fixed scheme. The bump and the factor 1.01 are applied in double-double: rounded to float64, about
 1e-16 of the bump per cell, the error is grid noise that focusing at the centre amplifies past the response.
 Run kinds: in (the control), in17 (--ray-k=17), cubic (--ghost-order=3), slow (--speed=0.98, the end slower than
-light), indelta (the data as a Delta 1.01 times the state's would shift them, smooth: class WrongDelta), bump6 and bump7 (--bump=1e-6, 1e-7: E exp(-(x/0.3)^2) added
+light), long (--ray-k=30 --kend=25, the end at 1.039 alpha/a, for a fourth zero of Pt(0) and so a third I), indelta (the data as a Delta 1.01 times the state's would shift them, smooth: class WrongDelta), bump6 and bump7 (--bump=1e-6, 1e-7: E exp(-(x/0.3)^2) added
 to Pt), neg6 (--bump=-1e-6), scale (Pt times 1.01), f64bump6 and f64bump7 (--bump-bits=53), self (--replay with no change), null and nulldelta (--x0=0; nulldelta with the older data that restarted at the nodes and
 jumped there). With --edge (--speed 1): base, cut2 (--cut=1.15,1.35), outer (--outside=1.5: X and Pt times 1.5 beyond
 the end), wide and wide2 (the two windows, --edge=1.3), ex (--edge=1.02, extrapolated), full and full2 (--edge=0).
@@ -72,6 +73,7 @@ K_END, K_ECHO = 18, 16  # sample times tau0 + k Delta/16
 TOL = 0.01  # period and gamma
 TOL0 = 1e-6  # relative distance of the start from the exact solution
 MARGIN, GHOSTS, RAY_K = 8, 2, 18
+SHAPE_X, SHAPE_FADE, SHAPE_DEG = 0.76, 0.65, 16  # the mode's shape: its reach, where it starts to fade, its degree
 MAX_STEPS = 200000  # a run that needs more has left the solution for a horizon
 X0 = 1.0  # where the array end starts, on the cone
 BUMP_WIDTH = 0.3  # --bump=E adds E exp(-(x/0.3)^2) to Pt
@@ -400,6 +402,56 @@ def ray():
     return 0
 
 
+# ------------------------------------------------------------------ the mode's shape
+
+def shape():
+    """the growing mode on the first slice, from the difference of two grids' runs at tau0 + Delta/2 (--coarse, --fine),
+    where the mode dominates it; the mode there is -e^(lambda Delta/2) times the mode at tau0. X = x Q(x^2) and Pt =
+    R(x^2), Chebyshev series of degree 16 for x < 0.76, scaled so that the largest of |p|, |m| on x <= 0.65 is 1. A shift
+    of T* or a change of scale may remain in it: neither moves I_j"""
+    import numpy as np
+    A, B = load_run(np, opt("coarse")), load_run(np, opt("fine"))
+    cells, delta = A["meta"]["cells"], A["meta"]["delta"]
+    a, b, q = A["raw8"], B["raw8"], B["meta"]["cells"] // cells
+    L = math.exp(-delta / 2)
+    x = np.arange(min(a.shape[1], (b.shape[1] - 1) // q + 1)) / cells / L
+    x = x[x < SHAPE_X]
+    m = x.size
+    dX, dP = [-L * ((a[i, :m] - b[i, :q * m:q]) + (a[i + 1, :m] - b[i + 1, :q * m:q])) for i in (0, 2)]
+    u = 2 * (x / SHAPE_X) ** 2 - 1
+    cheb = np.polynomial.chebyshev
+    cq = cheb.chebfit(u[1:], dX[1:] / x[1:], SHAPE_DEG)
+    cr = cheb.chebfit(u, dP, SHAPE_DEG)
+    res = [float(np.abs(v).max()) for v in (x * cheb.chebval(u, cq) - dX, cheb.chebval(u, cr) - dP)]
+    size = np.abs(x * cheb.chebval(u, cq)) + np.abs(cheb.chebval(u, cr))
+    norm = float((x * size)[x <= SHAPE_FADE].max())
+    info = dict(coarse=os.path.basename(opt("coarse")), fine=os.path.basename(opt("fine")), cells=cells, x_max=SHAPE_X,
+                degree=SHAPE_DEG, fit_residual=[r / float(np.abs(v).max()) for r, v in zip(res, (dX, dP))], norm=norm)
+    np.savez(opt("out"), meta=json.dumps(info), q=cq / norm, r=cr / norm)
+    print(json.dumps(info))
+    return 0
+
+
+def add_shape(np, s0, cells, amp, path):
+    """amp times shape()'s series added to X and Pt, evaluated in decimal (no rounding noise from cell to cell)"""
+    z = np.load(path)
+    top = Decimal(str(SHAPE_X))
+    for row, key in ((2, "q"), (4, "r")):
+        c = [Decimal(float(v)) for v in z[key]]
+
+        def add(i, v):
+            x = Decimal(i) / cells
+            u = 2 * (x / top) ** 2 - 1
+            b1 = b2 = Decimal(0)
+            for a in reversed(c[1:]):
+                b1, b2 = 2 * u * b1 - b2 + a, b1
+            value = u * b1 - b2 + c[0]
+            wh, wl = window(float(x), SHAPE_FADE, SHAPE_X)
+            return v + amp * value * (x if key == "q" else 1) * (Decimal(wh) + Decimal(wl))
+
+        decimal_map(s0, row, range(int(np.ceil(SHAPE_X * cells))), add)
+
+
 # ------------------------------------------------------------------ evolve (numba)
 
 def lagrange6(f, h, r, odd):
@@ -480,7 +532,9 @@ def evolve():
     n = s0.shape[1]
     x = np.arange(n) * h
     bump = float(opt("bump", "0"))
-    if bump:
+    if bump and opt("shape"):
+        add_shape(np, s0, cells, Decimal(opt("bump")), opt("shape"))
+    elif bump:
         # in double-double: float64 rounding of the bump is grid noise that focusing amplifies past the response
         e, w = Decimal(opt("bump")), Decimal(str(BUMP_WIDTH))
         if opt("bump-bits") == "53":
@@ -517,6 +571,14 @@ def evolve():
         rr = xs * L
         av, al = a[0] + a[1], alpha[0] + alpha[1]
         in_ = rr <= ray if edge > 0 else rr <= x[-1] - 4 * h
+        if k <= K_END:
+            sample(k, t, s, a, alpha, ray, L, rr, in_, av, al)
+        if k == 0:
+            errs["da"], errs["dc"] = constraint_errors(np, meta, init, a, alpha)
+        print(f"k {k} t {t:.9f} Pt0 {float(s[4, 0]):.9g} max a {float(av.max()):.6f} ray r {ray:.6f} x {ray / L:.5f} "
+              f"cells {s.shape[1]} elapsed {time.time() - t0:.1f} s", flush=True)
+
+    def sample(k, t, s, a, alpha, ray, L, rr, in_, av, al):
         samples[k, 0, in_] = L * lagrange6(s[2] + s[3], h, rr[in_], True)
         samples[k, 1, in_] = L * lagrange6(s[4] + s[5], h, rr[in_], False)
         samples[k, 2, in_] = lagrange6(av, h, rr[in_], False)
@@ -524,10 +586,6 @@ def evolve():
         if k in RAW_K:
             m = int(np.searchsorted(x, ray, side="right")) if edge > 0 else s.shape[1]
             raw[f"raw{k}"] = np.stack([s[2, :m], s[3, :m], s[4, :m], s[5, :m], a[0, :m], a[1, :m]])
-        if k == 0:
-            errs["da"], errs["dc"] = constraint_errors(np, meta, init, a, alpha)
-        print(f"k {k} t {t:.9f} Pt0 {float(s[4, 0]):.9g} max a {float(av.max()):.6f} ray r {ray:.6f} x {ray / L:.5f} "
-              f"cells {s.shape[1]} elapsed {time.time() - t0:.1f} s", flush=True)
 
     replay, plan = opt("replay"), None
     if replay:
@@ -536,10 +594,15 @@ def evolve():
         if (om["cells"], om["edge"], om["margin"], om["ghosts"], om["order"]) != (cells, edge, margin, ghosts, order):
             raise SystemExit("--replay: the other run has another grid or end")
         plan = other["record"]
-    status, t, rec = ec.evolve_data(r, s0, nd, list(init["t_k"][1:k_end + 1]), on_stop=on_stop, edge=edge,
+    stops = list(init["t_k"][1:k_end + 1])
+    if k_end > K_END:
+        tau0 = meta["j0"] * delta / (2 * meta["M"])
+        stops += tau_times(init["c0"], delta, tau0, range(K_END + 1, k_end + 1))
+    status, t, rec = ec.evolve_data(r, s0, nd, stops, on_stop=on_stop, edge=edge,
                                     margin=margin, ghosts=ghosts, speed=speed, order=order, replay=plan,
                                     max_steps=int(opt("max-steps", str(MAX_STEPS))))
-    info = dict(meta, replay=os.path.basename(replay) if replay else "", eps=bump, run_mutate=MUTATE, status=status, t_end=t, ray_k=ray_k, ray_x=xray, speed=speed, order=order,
+    info = dict(meta, replay=os.path.basename(replay) if replay else "",
+                shape=os.path.basename(opt("shape")) if opt("shape") else "", eps=bump, run_mutate=MUTATE, status=status, t_end=t, ray_k=ray_k, ray_x=xray, speed=speed, order=order,
                 steps=int(rec.shape[0] - 1), threads=threads, edge=edge, margin=margin, ghosts=ghosts,
                 outside=outside, ray_end=float(rec[-1, 6]), cells_end=int(rec[-1, 7]), wall=round(time.time() - t0, 1), da=errs["da"],
                 dc=errs["dc"])
@@ -673,15 +736,16 @@ def root(f, a, b):
 
 
 def lobes(np, t, v):
-    """[I_1, I_2], I_j = the extremum of Pt(0) between its zeros j and j + 1, times their distance: unchanged by a shift
-    of T* and by a change of scale, equal and opposite on the solution; None without three zeros"""
+    """[I_1, I_2] or [I_1, I_2, I_3], I_j = the extremum of Pt(0) between its zeros j and j + 1, times their distance: unchanged by a shift
+    of T* and by a change of scale, equal and opposite from one lobe to the next on the solution; None without three
+    zeros"""
     i = np.nonzero(np.sign(v[1:]) * np.sign(v[:-1]) < 0)[0]
     if len(i) < 3:
         return None
     z = [root(lambda x: lagrange_at(t[k - 1:k + 3] - t[k], v[k - 1:k + 3], x), 0.0, t[k + 1] - t[k]) + t[k]
-         for k in i[:3]]
+         for k in i[:4]]
     out = []
-    for j in range(2):
+    for j in range(len(z) - 1):
         a, b = i[j], i[j + 1]
         m = a + 1 + int(np.argmax(np.abs(v[a + 1:b + 1])))
         ts, vs = t[m - 2:m + 3] - t[m], v[m - 2:m + 3]
@@ -765,7 +829,7 @@ COLS = ["row", "cells", "edge", "ray_k", "speed", "margin", "ghosts", "order", "
         "wall_s", "max_da", "max_dc", "zeros", "Delta", "Delta_err", "dist_0", "dist_1", "dist_4", "dist_8", "dist_12", "dist_16",
         "err_max_6", "x_ray_16", "cells_16", "diff_all", "diff_cone", "diff_a", "factor_0_16", "rate_a", "rate_b", "gamma_a",
         "gamma_b", "gamma_err_a", "gamma_err_b", "growth_echo_a", "sign_resid",
-        "over_floor", "I_1", "I_2", "dI_1", "dI_2", "lobe_ratio"]
+        "over_floor", "I_1", "I_2", "I_3", "dI_1", "dI_2", "dI_3", "lobe_ratio", "lobe_ratio_23"]
 DIST = ((0, "dist_0"), (1, "dist_1"), (4, "dist_4"), (8, "dist_8"), (12, "dist_12"), (16, "dist_16"))
 
 
@@ -774,7 +838,7 @@ def table():
     import numpy as np
     folder = opt("dir")
     out = opt("out", CSV)
-    kinds = ("in", "self", "in17", "cubic", "slow", "indelta", "bump6", "bump7", "neg6", "scale", "f64bump6", "f64bump7",
+    kinds = ("in", "long", "self", "in17", "cubic", "slow", "indelta", "bump6", "bump7", "neg6", "mode6", "mode7", "modeneg6", "scale", "f64bump6", "f64bump7",
              "null", "nulldelta", "base", "cut2",
              "outer", "wide", "wide2", "full", "full2", "ex")
     names = sorted((f for f in os.listdir(folder) if f.endswith(".npz") and f.split("_")[0] in kinds),
@@ -872,7 +936,8 @@ def table():
     # growth of a perturbation: the run minus the unperturbed one on the same grid
     for name, run in runs.items():
         kind, cells = name.split("_")
-        if kind not in ("bump6", "bump7", "neg6", "scale", "f64bump6", "f64bump7") or f"in_{cells}" not in runs:
+        if kind not in ("bump6", "bump7", "neg6", "mode6", "mode7", "modeneg6", "scale", "f64bump6",
+                        "f64bump7") or f"in_{cells}" not in runs:
             continue
         base = runs[f"in_{cells}"]
         meta, ex, delta = run["meta"], run["exact"], run["meta"]["delta"]
@@ -900,11 +965,12 @@ def table():
                 q = rms(np, projected(np, noise, ex[k], xc), xc)
                 least = min(least, size(k, xc) / q if q else math.inf)
             r["over_floor"] = f"{least:.4g}"
-        if kind == "neg6" and f"bump6_{cells}" in runs:  # the two signs cancel if the response is linear
+        twin_of = dict(neg6="bump6", modeneg6="mode6").get(kind)
+        if twin_of and f"{twin_of}_{cells}" in runs:  # the two signs cancel if the response is linear
             worst = 0.0
             for k in (8, 16):
                 xc = reach(meta, 16)
-                pos = fields(np, runs[f"bump6_{cells}"]["samples"][k]) - fields(np, base["samples"][k])
+                pos = fields(np, runs[f"{twin_of}_{cells}"]["samples"][k]) - fields(np, base["samples"][k])
                 v = rms(np, projected(np, d[k] + pos, ex[k], xc), xc) / rms(np, projected(np, pos, ex[k], xc), xc)
                 worst = max(worst, v)
             r["sign_resid"] = f"{worst:.3e}"
@@ -917,7 +983,7 @@ def table():
     # the invariant numbers, and how a difference of two runs grows from the first to the second
     delta = next(iter(runs.values()))["meta"]["delta"]
     I = {n: None if run["meta"]["status"] else lobes(np, run["t"], run["pt0"])  # none from a run that blew up
-         for n, run in runs.items() if n.split("_")[0] in ("in", "indelta", "scale")}
+         for n, run in runs.items() if n.split("_")[0] in ("in", "long", "indelta", "scale", "bump6", "bump7", "neg6", "mode6", "mode7", "modeneg6")}
     init = np.load(os.path.join(folder, f"init_{max(int(n.split('_')[1]) for n in I)}.npz"))
     r = row("lobes-exact", dict(cells=""))
     exact = lobes(np, *central_history(np, init["p1"], init["c0"], delta, json.loads(str(init["meta"]))["j0"]))
@@ -927,18 +993,23 @@ def table():
         kind, cells = name.split("_")
         r = row(f"lobes-{name}", dict(cells=int(cells)))
         if v:
-            r.update(I_1=f"{v[0]:.9f}", I_2=f"{v[1]:.9f}")
+            r.update({f"I_{j + 1}": f"{x:.9f}" for j, x in enumerate(v)})
         rows.append(r)
-        other = f"in_{int(cells) // 2}" if kind == "in" else f"in_{cells}"
+        grid_pair = kind in ("in", "long")  # one kind on two grids, the coarser one first
+        other = f"{kind}_{int(cells) // 2}" if grid_pair else f"in_{cells}"
         if other not in I:
             continue
         r = row(f"rate-{name}", dict(cells=int(cells)))
         if v and I[other]:
-            d = [I[other][j] - v[j] for j in (0, 1)] if kind == "in" else [v[j] - I[other][j] for j in (0, 1)]
+            d = [I[other][j] - v[j] if grid_pair else v[j] - I[other][j] for j in range(min(len(v), len(I[other])))]
             lam = 2 * math.log(abs(d[1] / d[0])) / delta
             r.update(dI_1=f"{d[0]:.6e}", dI_2=f"{d[1]:.6e}", lobe_ratio=f"{d[1] / d[0]:.5f}", rate_a=f"{lam:.6f}",
                      gamma_a=f"{1 / lam:.6f}", gamma_err_a=f"{1 / lam / GAMMA_REF - 1:+.5f}",
                      growth_echo_a=f"{(d[1] / d[0]) ** 2:.3f}")
+            if len(d) > 2:
+                lam = 2 * math.log(abs(d[2] / d[1])) / delta
+                r.update(dI_3=f"{d[2]:.6e}", lobe_ratio_23=f"{d[2] / d[1]:.5f}", rate_b=f"{lam:.6f}",
+                         gamma_b=f"{1 / lam:.6f}", gamma_err_b=f"{1 / lam / GAMMA_REF - 1:+.5f}")
         rows.append(r)
 
     with open(out, "w", newline="", encoding="utf-8") as fh:
@@ -1100,7 +1171,7 @@ def check():
 
 if __name__ == "__main__":
     MUTATE = opt("mutate", "")
-    COMMANDS = dict(planted=planted, data=data, ray=ray, evolve=evolve, constraints=constraints, oldpath=oldpath, table=table,
+    COMMANDS = dict(shape=shape, planted=planted, data=data, ray=ray, evolve=evolve, constraints=constraints, oldpath=oldpath, table=table,
                     check=check)
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
         print(__doc__)
