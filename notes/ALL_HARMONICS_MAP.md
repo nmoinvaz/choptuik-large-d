@@ -155,14 +155,13 @@ is "the center series converges" and R-S is "S₁ = 0 (with the tuned harmonics'
 analytic across the light cone" ([PROOF.md](../PROOF.md) 1). *New:* T3 and T5.
 
 *Argument.* Fix a real e in [0, 1/198], the boxes of `A_all.md` 7 (T3 is the first). They give a real zero (Y, ω) of
-F_e. By T4 it is a solution of the four equations with series convergent in |u| < ρ. By T5's Statement 1 every
-component of the Einstein-scalar equations holds. The solution is regular at the center for D ≥ 4 (Statement 2), and its
-past light cone is the periodic ray x_h with e ≤ u_h ≤ e·m² < ρ (Proposition 3b). With ‖c‖ = 1.5348, the norm
-`nk_point.py` prints for the center at D = 2231 (1.537 at D = ∞), e·m² ≤ e‖c‖² is below 1.3×10⁻³ for e ≤ 1/2000.
-[A_all_spacetime.md](../proof/A_all_spacetime.md) 3 gives the n from which e‖c‖² < ρ holds. The fields are
-analytic in |u| < ρ′ for ρ′ < ρ, and smooth in θ, so the solution is analytic across the cone (Statement 3).
-It is for the exact equations, all harmonics, and n ≥ 198. It does not give Theorem B's other clauses.
-*Conditional* on (H), (H₂), whose proofs are in the reviews, and on the status of T3.
+F_e. By T4 it is a solution of the four equations with series convergent in |u| < ρ. By T5's Statement 1 every component
+of the Einstein-scalar equations holds. The solution is regular at the center for D ≥ 4 (Statement 2), and its past
+light cone is the periodic ray x_h with e ≤ u_h ≤ e·m² < ρ (Proposition 3b), where e·m² ≤ 0.011661 < ρ for every real D
+≥ 200 ([A_finite_D.md](../proof/A_finite_D.md) 6, *certified*; at D = 2231 `nk_point.py` prints ‖c‖ = 1.5348). The
+fields are analytic in |u| < ρ′ for ρ′ < ρ, and smooth in θ, so the solution is analytic across the cone (Statement 3).
+It is for the exact equations, all harmonics, and n ≥ 198. It does not give Theorem B's other clauses. *Conditional* on
+(H), (H₂), whose proofs are in the reviews, and on the status of T3.
 
 **A2b.** *Old:* "F_n → F(A*, ω*)". *New:* Proposition C1 below: the zero x*(e) is continuous in e with values in X, so
 Y*(e) → Y*(0) and ω*(e) → ω*(0) as e → 0. This settles convergence to T1's center. It does not say that T1's center is
