@@ -48,9 +48,9 @@ def star(al, be, ga, p, q, g0, p0, eta, rho, rho_t, eta_t):
     return [p - p0, q - p0, g - g0, pt, qt]
 
 
-def leg(fun, y, t0, args=()):
+def leg(fun, y, t0, args=(), rtol=1e-11):
     """from tau = t0 > 0 down to A_TIP, then around the tip to -A_TIP on the lower side"""
-    o = dict(method="BDF", rtol=1e-9, atol=1e-12)
+    o = dict(method="BDF", rtol=rtol, atol=rtol * 1e-3)
     y = solve_ivp(lambda L, y: np.exp(L) * np.array(fun(L + 0j, y, *args)), (np.log(t0), np.log(A_TIP)), y, **o).y[:, -1]
     turn = lambda ph, y: 1j * A_TIP * np.exp(1j * ph) * np.array(fun(np.log(A_TIP) + 1j * ph, y, *args))
     return solve_ivp(turn, (0, -np.pi), y, **o).y[:, -1]
@@ -89,12 +89,13 @@ def full_problem(L, y, w, xi, e):
     return star(al, be, ga, p, q, g0, rho * rho, eta, rho, 1j * w * eta_t, eta_t) + [-2 * N * np.exp(2 * N) * z * z / w**2]
 
 
-def solved(w, xi):
+def solved(w, xi, rtol):
     """a/a0 at -A_TIP from the full equations, started near the center, and N there"""
     e, N0 = exp1(xi), xi * 1.02
     f = lambda N: 0.5 * np.exp(-2 * N) / (N * (exp1(N) - e) ** 2)
-    t0 = w * w * (quad(f, N0, N0 + 1, limit=400)[0] + quad(f, N0 + 1, N0 + 60, limit=400)[0])
-    y = leg(full_problem, np.array([0, 0, 0, 0, 0, N0], complex), t0, (w, xi, e))
+    o = dict(limit=800, epsrel=1e-12)
+    t0 = w * w * (quad(f, N0, N0 + 1, **o)[0] + quad(f, N0 + 1, N0 + 60, **o)[0])
+    y = leg(full_problem, np.array([0, 0, 0, 0, 0, N0], complex), t0, (w, xi, e), rtol)
     return np.exp(y[0]), y[5]
 
 
@@ -126,17 +127,19 @@ def tip_forecast():
 
 
 def tip():
+    """solved at two tolerances of the integrator; the verdict is for the tighter one"""
     F, bad, rows = derived(None), 0, []
     for r in read("ladder_endless_tip_forecast.csv"):
         xi, w = int(r["xi"]), int(r["omega"])
-        a, N = solved(w, xi)
-        want = float(r["difference"]) if MUT is None else abs(derived(N) - F)
-        ok = abs(abs(a - F) - want) < float(r["error"])
-        bad += not ok
-        rows.append([xi, w, f"{N.real:.3f}", f"{abs(a - F):.5f}", f"{want:.5f}", r["error"], r["old_law"], "OK" if ok else "BAD"])
+        (a9, _), (a, N) = solved(w, xi, 1e-9), solved(w, xi, 1e-11)
+        want, err = float(r["difference"]) if MUT is None else abs(derived(N) - F), float(r["error"])
+        v9, v = ("OK" if abs(abs(z - F) - want) < err else "BAD" for z in (a9, a))
+        bad += v == "BAD"
+        rows.append([xi, w, f"{N.real:.3f}", f"{want:.5f}", err, r["old_law"], f"{abs(a9 - F):.5f}", v9, f"{abs(a - F):.5f}", v])
         print(*rows[-1], flush=True)
     if MUT is None:
-        write("ladder_endless_tip.csv", ["xi", "omega", "re_N", "solved", "forecast", "error", "old_law", "verdict"], rows)
+        head = ["xi", "omega", "re_N", "forecast", "error", "old_law", "solved_rtol_1e-9", "verdict_1e-9", "solved_rtol_1e-11", "verdict"]
+        write("ladder_endless_tip.csv", head, rows)
     return bad > 0
 
 
