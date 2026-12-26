@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 08:54 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
+**State, 2026-12-26 08:57 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
 Both of its versions were tested at marks written before the solves, and both failed. With constants from 15 to 50 a
 plain quadratic in √(n + 1) misses 100 by less than either.**
 
