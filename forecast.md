@@ -1,0 +1,146 @@
+# Forecasts: faster points for solutions 3 to 9 at low D (#1326, #1328)
+
+Written 2026-12-26 07:25 UTC, before the runs they are about.
+
+## Stage 1
+
+1. **The constraint test.** At D 9.4, M 32, the 62 weak directions fall in two groups: 36 with singular values 1.5e-16 to
+   2.2e-11 (`d4(0)`, harmonics 1.5 to 15.5) and 26 from 5.4e-10 to 7.5e-5 (`m3(1)`, `s3`, `d3` near the light cone).
+   Forecast: a unit change along the second group breaks the constraint by more than 1e-2, along the first by less than
+   1e-4. If so, the second group is fixed by the constraint and the first is not. Fails if the second group's changes
+   are below 1e-3.
+2. **Solution 2's singular values.** Forecast: at D 12, M 32 its smallest is 1e3 to 1e6 times solution 3's at D 12, and it
+   grows as D falls to 8. That would explain why solution 2 needed no cuts.
+3. **The singularities of the series.** Forecast: the series of E in v has a pole nearer to 0 than the first singularities
+   of Y, Z and c. E solves a Riccati equation in u, so its poles move with the state, and at a pole 1/b and c have simple
+   zeros while Y, Z, c and alpha a stay analytic. If so, E's divergence near D 8 to 10 comes from the choice of the
+   unknown, and 1/b or alpha a in its place removes it. Fails if E and Y have the same radius.
+4. **The profile.** Forecast: over 90% of the time at J 600 is in the convolutions of the 2K + 1 tangents (`linear`), at 384
+   bits. The time grows as J^2 K^2 G.
+
+## Stage 1, second part (07:33 UTC, before the runs)
+
+5. **The constraint in the weak directions** (`rtshoot newton --noise`), M 32. Forecast: from the prediction at D 9.1 whose Delta
+   is 5.9e-7 off (its |F| is 9.3e-6) the solve ends within 2 Jacobians, and Delta is within 1e-6 of 4.2455826; from the prediction at
+   D 8.8 (3.5e-6 off) within 1e-6 of the series value. The control (the constraint with a wrong half) must fail or miss by more than
+   1e-4. Fails if a stage needs more than 4 Jacobians.
+6. **The series solver in double-double.** At D 12, M 41, J 330 a Newton step takes 27.6 s with 6 words, 11.1 s with 3 words
+   (`-DFL=2 -DIL=1 -DGROW=24`), the same omega in 34 digits. Forecast: double-double on two lanes takes 2 to 4 s and gives
+   Delta to 1e-12.
+
+## 2026-12-26 10:58 UTC, solution 3 below D 3.2, before D 3.17 and all lower points are solved
+
+From the points at D 3.2 and above, polynomials of degree 4 to 8 in sqrt(D - 3), and the same without D 3.2 for the spread:
+
+| D | forecast | +- |
+|---|---|---|
+| 3.17 | 14.73639 | 0.00001 |
+| 3.14 | 14.83826 | 0.00002 |
+| 3.1 | 14.9423 | 0.0001 |
+| 3.067 | 14.9779 | 0.0005 |
+| 3.05 | 14.9630 | 0.0011 |
+| 3.02 | 14.807 | 0.006 |
+| 3.01 | 14.658 | 0.012 |
+
+Maximum: 14.9779 at D 3.0671. The forecast for D 3.2 was 14.6222 +- 0.0002; the point is 14.6221778783.
+
+## 2026-12-26 11:19 UTC, again before D 3.08 and all lower points are solved, from the points at D 3.1 and above
+
+| D | forecast | +- |
+|---|---|---|
+| 3.08 | 14.97151 | 0.00003 |
+| 3.067 | 14.97755 | 0.0001 |
+| 3.05 | 14.9620 | 0.0004 |
+| 3.02 | 14.799 | 0.004 |
+| 3.01 | 14.640 | 0.012 |
+
+Maximum: 14.9776 +- 0.0001 near D 3.0675. D 3.17, 3.14 and 3.1 came out at 14.736389, 14.838257 and 14.942210: the first forecast was 0.9e-4 too high at D 3.1.
+
+## 2026-12-26 11:32 UTC, solution 4 walked from D 9.5 to 9 and 8.5, before the runs
+
+The states: D 9.5 (Delta 4.832407874, +5.9e-7 off the series) and D 10 (+8.6e-7), both solved to the stage 1e-19 from converted starts, and the seeds at D 11 to 14.
+Steps of 0.25 in D, 48 points. A prediction multiplies the offsets of the last two states by weights of 2.5 to 6.
+
+- Coordinator's forecast: |offset| <= 6e-7 at D 9 and smaller at D 8.5.
+- Mine: the offset grows, to between 1e-6 and 6e-6 at D 9, with either sign, because the stage 1e-19 keeps what the start says there. At D 8.5 a start
+  moved by 1e-5 in Delta loses less than half of that.
+
+11:46 UTC, result: +1.8e-6 at D 9.25 against the interpolated series, +7.0e-6 at D 9. The offset grew; the walk was stopped there.
+
+## 2026-12-26 11:46 UTC, solution 3 before D 3.05 and all lower points are solved on 192 points, from the points at D 3.067 and above
+
+The polynomials in sqrt(D - 3) of degree 4 to 8 now fall one after the other, so the forecast is their last value moved on by about one more step.
+
+| D | forecast | +- |
+|---|---|---|
+| 3.05 | 14.9618 | 0.0002 |
+| 3.037 | 14.9212 | 0.0006 |
+| 3.028 | 14.8690 | 0.0015 |
+| 3.02 | 14.794 | 0.004 |
+| 3.0145 | 14.716 | 0.007 |
+| 3.01 | 14.622 | 0.015 |
+
+Maximum: 14.97754 +- 0.00002 near D 3.0676.
+
+## 2026-12-26 12:55 UTC, solution 4 at D 9 from the double-double converter's start (floor 3.0e-5), before the solve
+
+Known value: 5.115261042572 (series). An earlier start with floor 4.1e-5 ended 1.2e-5 off at the stage 1e-19.
+New in this solve: --cut=3e-3. In the earlier solves one singular value of 1.2e-3 to 2.1e-3 sat just above the cut of 1e-3. While it did (94 weak
+directions), the strong part stalled near 1e-9. When it fell below (95), the strong part converged to 1e-28. And the stage 1e-26 is tried.
+
+- Forecast: no solve within 1e-7. Delta ends between 1e-6 and 2e-5 off, and a start moved by 1e-5 does not come back.
+- The strong part no longer stalls. If it does, the reading of the cut is wrong.
+
+13:02 UTC, result: not solved in 9 Jacobians, Delta 5.115255512, -5.5e-6 off, inside the forecast. The strong part still stalled in Jacobians 1 to 4 with
+--cut=3e-3 and 94 weak directions, so the reading of the cut was wrong: the 95th singular value itself moves by about 1e-2 when the state moves by 1e-5.
+
+Next, from that end state: stages in steps of 10 (1e-19, 1e-20, ... 1e-24, 1e-26) with exact factors throughout. Reason: a stage ends only when its step is
+below 1e13 times the next stage's noise, so from 1e-19 straight to 1e-26 the step must fall to 2e-12, and it stays near 1e-7. At D 9 the smallest singular value is
+1.6e-20, 1e5 times D 10's, where the same stages failed.
+- Forecast: 40% that Delta comes within 1e-7 of 5.115261042572 in 12 Jacobians. If not, it stays between 1e-6 and 1e-5 off.
+
+## 2026-12-26 13:23 UTC, solution 4 at D 9 from a repaired start, before the solve
+
+The run of finer stages was stopped after one Jacobian (-5.5e-6 off, unchanged): the start turned out to be wrong in one unknown only. omega_3^+ has a bump of up to 4e-4 in t
+at xi 0.2 to 0.6. The two equations of omega_1 give omega_3^+ and omega_3^- from the other unknowns without solving anything, and 16 to 20 harmonics can then be kept.
+Known value: 5.115261042572. The start with 10 harmonics: the first step moved Delta by +4.7e-6.
+
+- Forecast: the first step moves Delta by less than 1e-6. The solve ends within 1e-6 of the known value (75%), within 1e-7 (45%).
+- A start moved by 1e-5 comes back to within 1e-7: 35%.
+
+## 2026-12-26 13:49 UTC, solution 4 at D 9 on 64 and 96 points
+
+On 48 points the repaired start crept to +2.3e-7 with the constraint stuck at 3.8e-10; stopped. On 64 points, with the constraint trusted to 1e-11, the solve went
+1.5e-4 off at first and came back: 5.1152610929, +5.0e-8 from the series, whose own error at D 9 is 7.3e-7 (points_series_s4low.csv). "rows" is 1.3e-6, above the
+limit 3e-7. Forecasts, before the results:
+
+- 64 points moved by 1e-5: back to within 1e-7 of 5.1152610929: 50%. Within 1e-6: 75%.
+- 96 points from the repaired start: within 2e-7 of 5.1152610929: 65%.
+
+## 2026-12-26 14:07 UTC, solution 4 at D 9: results, and a quad-double run
+
+- 64 points moved (Delta +1.8e-6): ended 9.2e-7 off, exit 0. The forecast for 1e-7 missed, the one for 1e-6 hit.
+- 96 points from my repaired start: the solve broke down in the first Jacobian (constraint 3.1e-4). Miss.
+- From the start of the fixed converter on 48 points: 4e-8 to 1.9e-7 above the series value, rows 1.5e-6, exit 1.
+
+Quad-double from that state, stages 1e-26, 1e-30, 1e-34, exact factors, at most 75 minutes. Forecast: rows fall below 1e-8 and Delta settles
+within 1e-6 of 5.115261042572: 30%. The more likely end is that the stage 1e-26 does not converge, as at D 10.
+
+## 2026-12-26 14:07 UTC, solution 3 below D 3.01
+
+Results: D 3.0145 14.7146903429 (forecast 14.7147 +- 0.0005) and D 3.01 14.6171348829 (forecast 14.617 +- 0.002), both hit; D 3.01 was refused once and
+solved after a half step at D 3.012146.
+
+| D | forecast, polynomials in sqrt(D - 3) through 5 to 8 points | +- |
+|---|---|---|
+| 3.008 | 14.5571 | 0.0003 |
+| 3.0065 | 14.5010 | 0.0010 |
+| 3.005 | 14.4310 | 0.0030 |
+
+## 2026-12-26 14:17 UTC, solution 4 at D 9: two last tries in double-double from the clean 64-point state
+
+- Stage 1e-28 with exact factors, last node 0.9: the smallest singular value is 1.5e-25 and Delta moves by 0.14 per unit of its
+  direction, so noise of 1e-28 leaves Delta open by 1e-28 / 1.5e-25 x 0.14 = 9e-5. Forecast: it does not settle within 1e-7 (90%). For 1e-7 the noise must be
+  1e-31, below double-double.
+- Last node 0.8 on 48 points: the cone series converges from the clean state (65%); the smallest singular value rises to 1e-23 to 1e-21 (60%); a kick comes back
+  within 1e-7 (20%).
