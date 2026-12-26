@@ -10,7 +10,7 @@ again: each node is `nk_box.py`'s own `Box.sample` without the columns of 1 − 
 - `q`, `k`, `TE`, `tE`: not stored there; the floats the run's code forms again.
 - `Z`, `R`: the ellipses and their bound B from the stored samples; their join gives `nk_box<n>.json`'s Z and R.
 - `ydist`: the Y part of the distance of the certified centers of neighboring boxes at their shared end, rounded up.
-- `rec_vs_box1`: the distance of the D = ∞ record's center from box 1's at e = 0, with 2⁻⁵² |Y| for its float64 rounding.
+- `rec_vs_box1`: the distance of the D = ∞ record's center from box 1's at e = 0, plus 2⁻⁵² |Y| for float64 rounding.
 
 Controls: at every node of boxes 1 to 3 the ten norms, w0 and e equal the stored ones bit for bit; in boxes 1 and 3,
 which store X′, so do XA, R, tV, tF and B, and box 2's tF and tV follow from one |X′|. Commands and mutations are in
