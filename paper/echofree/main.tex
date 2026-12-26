@@ -444,28 +444,28 @@ The checks below were made by agents too, and no expert outside the project has 
 \item \emph{Identities.} Computer algebra~\cite{SymPy} confirms Proposition~\ref{prop:planar}, \eqref{eq:recursion}, the
  equations in $\omega$ and the scaled equation of Appendix~\ref{app:tip} (\repo{no_echo_proof.py},
  \repo{no_echo_large_D.py}, \repo{no_echo_tip.py}).
-\item \emph{Theorems~\ref{thm:large} and~\ref{thm:real}(a).} An agent that had not seen the work computed the members by its
- own method and read every step of the proofs (\repo{no_echo_large_D_review.py}).
+\item \emph{Theorems~\ref{thm:large} and~\ref{thm:real}(a).} An agent that had not seen the work computed the members its
+ own way and read every step (\repo{no_echo_large_D_review.py}).
 \item \emph{Theorem~\ref{thm:expansion}.} An agent that had not seen the work read the proof at $D=\infty$ and found no wrong
- step. The remainder of Lemma~\ref{lem:inner} was only outlined then and is written out since. The agent's own program
- (\repo{no_echo_formula_review.py}) finds the angle of the formula to $3\times10^{-16}$ at $r=16$. The proof for every $q$ has had no
- second reader yet. The numbers of Section~\ref{sec:expansion} are from \repo{no_echo_phase_D.py}.
+ step. Its own program (\repo{no_echo_formula_review.py}) finds the angle of the formula to $3\times10^{-16}$ at $r=16$. Another agent read the
+ proof for every $q$, except Theorem~\ref{thm:large}, Lemma~\ref{lem:imag} and the case $q=1$, and found no wrong step. Its program
+ (\repo{no_echo_formula_D_review.py}) checks the first orders of Lemma~\ref{lem:exponent} in exact fractions and finds $g_1$ to nine
+ digits at three values of $q$. The remainder of Lemma~\ref{lem:inner} at $D=\infty$ and $R_K$ in Appendix~\ref{app:expansion} were only outlined when
+ read and are written out since. The numbers of Section~\ref{sec:expansion} are from \repo{no_echo_phase_D.py}.
 \item \emph{Formal proof.} Theorem~\ref{thm:real}(a) is proved in Lean~4 with Mathlib, without \texttt{sorry} and with only the
- standard axioms (\repo{theorem1} in \repo{lean/DSS/MainEchoFree.lean} of Ref.~\cite{repo}, a file that can be read with
- nothing but Mathlib). There the solution is infinitely differentiable at the light cone, in place of analytic. Lean
- starts from four equations for the metric and the scalar as functions of $t$ and $r$. That these are the components of
+ standard axioms (\repo{theorem1} in \repo{lean/DSS/MainEchoFree.lean} of Ref.~\cite{repo}). There
+ $C^\infty$ at the light cone replaces analytic. Lean starts from four equations for the metric and the scalar as functions of $t$ and $r$. That these are the components of
  \eqref{eq:einstein} is checked by computer algebra, not in Lean.
 \item \emph{Theorem~\ref{thm:whole} for $D\ge7$ and Theorem~\ref{thm:real}(b).} Two more agents, one for each, read the proofs.
- A third wrote a second program for Proposition~\ref{prop:real}. It found two steps that the first program had left
- unproved. Both were repaired, and both programs pass all 64 pieces.
+ A third wrote a second program for Proposition~\ref{prop:real}. It found two steps left unproved by the
+ first. Both were repaired, and both programs pass all 64 pieces.
  The two parts of Table~\ref{tab:cover} agree at $D=998$ to $1002$.
 \item \emph{A second pair of programs.} A referee, another agent, derived the formulas again and wrote its own programs
  (\repo{paper_review_balls.py}, \repo{paper_review_tip.py}). They prove Proposition~\ref{prop:balls} for all 996 values of
  $n$ and the bounds of Proposition~\ref{prop:tip} again, with other steps and constants. Both pairs use the same ball
  arithmetic. Propositions~\ref{prop:between} and~\ref{prop:late} and Lemma~\ref{lem:stokes}, which turn the sign into the
  theorem, were read again but have no program.
-\item \emph{Planted errors.} Each program was also run with a mistake put in, such as a wrong sign or a strip left out of a
- cover, and then fails, as it must.
+\item \emph{Planted errors.} Each program was also run with a mistake put in, and then fails.
 \end{itemize}
 Trusted are the ball arithmetic, the computer algebra and the textbook theorems named in the proofs. Programs and data are
 in the folder \repo{solver/newmath} of Ref.~\cite{repo}.
@@ -764,7 +764,8 @@ at once, a class listed by Halldorsson~\cite[Theorem 9.1]{Halldorsson}.
 
 The notation is that of Appendix~\ref{app:strip}, with a fixed large $M$. As in Section~\ref{sec:expansion}, $r=\sqrt\lambda$,
 $q=\frac1{1+\kappa}$ and $L=\frac\lambda{2q}$. The proof covers $q_0\le q\le1$ at once, and $q=1$ is $D=\infty$
-(Remark~\ref{rem:infinity}). Constants $C$ depend on $q_0$ and on the numbers of terms $J$ and $K$, and $\lambda$ is as large as needed.
+(Remark~\ref{rem:infinity}). Constants $C$ depend on $q_0$ and on the numbers of terms $J$ and $K$, and $\lambda$ is as large as needed. They
+need $q_0$ only in Step 2, where $\kappa\le\frac1{q_0}$ and $|z|\le C/q$ on the path. Step 3 is uniform in $0<q\le1$.
 
 \step{Step 0: the equation for $f$}Put $c=1+qz=\frac{\zeta+\kappa}{1+\kappa}$. It vanishes at the light cone. Equation \eqref{eq:planar} becomes
 \begin{equation}\label{eq:fzeta}
@@ -803,8 +804,8 @@ $\rho=\sum\lambda^{1-l}\rho_l$, where $\rho_l$ is the coefficient of $\frac1z$ i
    yW\bigl(-2(1-y)(F+yF_y)-1-yF\bigr)=\lambda(1-y)^2F,\\ yW=(q+(1-q)y)U+yF^2 .
  \end{gather*}
  At $y=0$ a solution that is analytic there has $U^2+LU-L=0$. Take the root with $F\to0$ as $\lambda\to\infty$. A small change $d$ of $f$ at fixed
- $y$ has $yd_y=-(L/U^2+O(y))d$, and $L/U^2=E$ at this root. The rate $-E$ is negative, so by Briot and Bouquet's theorem there is exactly
- one analytic solution with this value at $y=0$. Along it $\mu=E/\zeta+O(\zeta^{-2})$.
+ $y$ has $yd_y=-(L/U^2+O(y))d$, and $L/U^2=E$ at this root. So the rate of $F=f/y$ is $-(E+1)$. It is negative, and by Briot and Bouquet's
+ theorem there is exactly one analytic solution with this value at $y=0$. Along it $\mu=E/\zeta+O(\zeta^{-2})$.
 \item At $1/\lambda=0$ the last equation, divided by $\lambda$, says $F=0$, with the identity as linear part. So any finite number of Taylor
  coefficients of the solution in item 3 are analytic in $1/\lambda$ near $0$, and they are those of $\hat f$. Compare items 2 and 3.\qedhere
 \end{enumerate}
@@ -816,8 +817,15 @@ Appendix~\ref{app:strip} leads on to $\omega_t$. The function $\omega/L$ of $\ze
 in a bounded set on which $\zeta$ is continuous in $\kappa$ too. So by compactness $|\zeta|$ and $|c|$ lie between two positive constants on it, and
 $|\omega|/C\le\lambda|z|^2\le C|\omega|$, $|\omega|\ge\frac15\eta^2$. This also holds on the pieces of length $\frac14|\omega|$ used now.
 
-Let $\hat f_K$ be the sum up to $l=K$. For every $K$, \emph{both $f_c$ and $f_1$ are $\hat f_K+O(|\omega|^{-K-1})$ on the path.} Indeed $\hat f_K$ solves
-\eqref{eq:fzeta} up to $O(|\omega|^{-K-1})$ per unit of $\omega$. So $g=f_c-\hat f_K$ is bounded and has
+Let $\hat f_K$ be the sum up to $l=K$. For every $K$, \emph{both $f_c$ and $f_1$ are $\hat f_K+O(|\omega|^{-K-1})$ on the path.} Indeed let
+$R_K$ be the left side of \eqref{eq:fzeta} minus the right side at $f=\hat f_K$. Its terms with $\lambda^0$ to $\lambda^{1-K}$ cancel. As the left side is cubic in
+$f$ and $W$ is a multiple of $c$, what is left is
+\[
+  R_K=c\sum_{l=K}^{3K}\lambda^{-l}Q_l(z)z^{-2l}
+\]
+with polynomials $Q_l$ in $z$ and $q$. Since $z$ is bounded on the path, $|R_K|\le C|c|(\lambda|z|^2)^{-K}\le C|c||\omega|^{-K}$. Solved for the
+derivative, \eqref{eq:fzeta} is $f_\omega=\frac{cf}W+\frac{c(1+f)}{\lambda z^2}$. So $\hat f_K$ solves it up to
+$\frac{c}{\lambda z^2W}R_K=O(|\omega|^{-K-1})$, because $W/c=1+O(1/|\omega|)$. Hence $g=f_c-\hat f_K$ is bounded and has
 $g_\omega=(1+O(1/|\omega|))g+O(|\omega|^{-K-1})$. Integrate from $\omega$ over a length $\frac14|\omega|$ in the direction of Step 2 of Appendix~\ref{app:strip}. The far
 end has a weight below $\e^{-|\omega|/8}$. The same holds for $f_1$.
 
