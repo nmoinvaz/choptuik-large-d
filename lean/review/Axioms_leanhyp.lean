@@ -128,6 +128,10 @@ end XAColumns
 section XAnodes
 #print axioms hXAcol_of_nodes
 end XAnodes
+section EllBox
+#print axioms hC_hnum_of_numbers
+#print axioms hC_hnum_of_data
+end EllBox
 section Capstone
 #print axioms nodeBd_of_ok
 #print axioms box_certificate_nodes

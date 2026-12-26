@@ -714,6 +714,8 @@ section XAColumns
 end XAColumns
 section XAnodes
 end XAnodes
+section EllBox
+end EllBox
 section Capstone
 end Capstone
 end DSS.NKHypGrow
