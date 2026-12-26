@@ -9,7 +9,10 @@ pub fn rhs<const B: usize>(text: &str) -> Result<(), String> {
     let mut it = text.split_whitespace();
     let w = it.next() == Some("eps");
     let mut v = it.map(|s| s.parse::<f64>().map_err(|e| format!("eqrhs: {s}: {e}")));
-    let mut next = || v.next().unwrap_or(Err("eqrhs: too few numbers".to_string()));
+    let mut next = || {
+        v.next()
+            .unwrap_or(Err("eqrhs: too few numbers".to_string()))
+    };
     let dim = DD::new(next()?, next()?);
     let m = next()? as usize;
     if m != 8 * B {
