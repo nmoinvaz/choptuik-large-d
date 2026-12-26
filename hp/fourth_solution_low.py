@@ -236,6 +236,15 @@ def main():
     solution, cols, line = opt.get("solution", "4"), int(opt.get("cols", len(COLS))), opt.get("line", "walk")
     if opt.get("error") == "largest":
         largest(raw, rows, [p for p in opt.get("also", "").split(",") if p])
+    if opt.get("drop"):
+        gone = {mp.mpf(d) for d in opt["drop"].split(",")}
+        rows = [p for p in rows if p["D"] not in gone]
+    if opt.get("misses"):
+        with open(opt["misses"]) as f:
+            miss = {mp.mpf(r["D"]): abs(float(r["miss"])) for r in csv.DictReader(f)}
+        for p in rows:
+            if miss.get(p["D"], 0) > float(p["error"] or 0):
+                p["error"] = f"{miss[p['D']]:.1e}"
     if not rows:
         raise SystemExit(f"{raw}: no solved points")
     if opt.get("mutate") == "bump":

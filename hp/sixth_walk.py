@@ -18,11 +18,14 @@ another solution. --mutate=jump adds 1 to the first guess, which must exit 2. A 
 solver's tolerance never computes s and so checks nothing: it is run again with --shift=1e-4.
 
 The table hp/data/points_1326s6.csv is written from these states and those of sixth_grid.py. Other solvers' states of D 46, 50
-and 74 serve as checks only. The same line with --check in place of --csv checks it, and with --mutate=bump must fail:
+and 74, and a second chain's of D 40, serve as checks only. --drop leaves out the rows below D 45, which the center series
+does not confirm, and --misses raises each error to the distance from that series (sixth_vs_series.py, run on a table made
+without --drop or --misses at --bar=1,
+so that D 40's distance is kept too). The same line with --check in place of --csv checks it, and with --mutate=bump --bump=1e-2 must fail:
 
     python3 fourth_solution_low.py table RAW/I1326-1326s6 --solution=6 --cols=8 --line=Delta --error=largest --bar=1e-3 \
-        --also=RAW/I1326-1326s6/prior/t5_grid6_D50.npz,RAW/I1326-1326s6/prior/m64_6_50.npz,RAW/I1326-1326s6/prior/m48_6_74f_point.npz,RAW/I1326-1326s6/prior/D46_m48.npz,RAW/I1326-1326s6/prior/D74_m32.npz \\
-        --csv=data/points_1326s6.csv
+        --also=RAW/I1326-1326s6/prior/t5_grid6_D50.npz,RAW/I1326-1326s6/prior/m64_6_50.npz,RAW/I1326-1326s6/prior/m48_6_74f_point.npz,RAW/I1326-1326s6/prior/D46_m48.npz,RAW/I1326-1326s6/prior/D74_m32.npz,RAW/I1326-1326s6/check/ties260/D40k11.npz \\
+        --drop=35,36.122449,37.323944,40 --misses=data/points_1326s6_series.csv --csv=data/points_1326s6.csv
 
 --prep writes a state resampled to --M points in tau with the Moebius parameter of the horizon series set to 0: with 8, a
 good state's residual on 48 points is of order 1 (notes/ECHO_LADDER.md section 9). --guess writes the polynomial in
