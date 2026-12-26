@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 09:18 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
+**State, 2026-12-26 09:30 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
 Both of its versions were tested at marks written before the solves, and both failed. With constants from 15 to 50 a
 plain quadratic in √(n + 1) misses 100 by less than either.**
 
@@ -893,14 +893,14 @@ full turn when ω grows by 2. `ladder_law_tail.py fixed` solves with ω and k he
 
 | k | turns at ω = 4 | turns at ω = 6 | turns at ω = 8 | zigzag at S₁: ω = 4 | ω = 6 | ω = 8 | ln of the size at ω = 4 | ω = 6 | ω = 8 |
 |---|---|---|---|---|---|---|---|---|---|
-| 0.9 | 0.02 | 0.02 | 0.01 | 1.44 | 2.54 | 3.78 | −0.05 | −0.12 | −0.11 |
-| 0.7 | 0.07 | 0.06 | 0.01 | 0.29 | 0.62 | 0.96 | −0.17 | −0.62 | −0.63 |
-| 0.5 | 0.17 | 0.11 | −0.03 | 0.27 | 0.58 | 0.90 | −0.36 | −1.38 | −1.22 |
-| 0.4 | 0.21 | 0.11 | −0.07 | 0.27 | 0.58 | 0.90 | −0.69 | −1.65 | −1.63 |
-| 0.3 | 0.27 | 0.08 | −0.10 | 0.27 | 0.58 | 0.90 | −2.19 | −1.88 | −2.29 |
-| 0.2 | 0.09 | 0.01 | −0.01 | 0.28 | 0.59 | 0.91 | −1.52 | −2.35 | −2.94 |
-| 0.14 | −0.31 | −0.04 | −0.01 | 0.28 | 0.59 | 0.91 | −2.88 | −3.24 | −2.79 |
-| 0.1 | −0.70 | 0.09 | −0.04 | 0.28 | 0.59 | 0.91 | −0.62 | −3.93 | −2.92 |
+| 0.9 | 0.02 | 0.02 | 0.01 | −1.44 | −2.54 | −3.78 | −0.05 | −0.12 | −0.11 |
+| 0.7 | 0.07 | 0.06 | 0.01 | −0.29 | −0.62 | −0.96 | −0.17 | −0.62 | −0.63 |
+| 0.5 | 0.17 | 0.11 | −0.03 | −0.27 | −0.58 | −0.90 | −0.36 | −1.38 | −1.22 |
+| 0.4 | 0.21 | 0.11 | −0.07 | −0.27 | −0.58 | −0.90 | −0.69 | −1.65 | −1.63 |
+| 0.3 | 0.27 | 0.08 | −0.10 | −0.27 | −0.58 | −0.90 | −2.19 | −1.88 | −2.29 |
+| 0.2 | 0.09 | 0.01 | −0.01 | −0.28 | −0.59 | −0.91 | −1.52 | −2.35 | −2.94 |
+| 0.14 | −0.31 | −0.04 | −0.01 | −0.28 | −0.59 | −0.91 | −2.88 | −3.24 | −2.79 |
+| 0.1 | −0.70 | 0.09 | −0.04 | −0.28 | −0.59 | −0.91 | −0.62 | −3.93 | −2.92 |
 
 - **The second source is the tail.** At ω = 6 and 8 its phase stays within 0.11 of a turn for every k from 0.9 to 0.1,
   where the zigzag's part is 0.58 to 0.91 of a turn away for k up to 0.7. At ω = 4 the source at −S₀ takes over below k
@@ -1082,16 +1082,45 @@ source leads, and g gives 𝒦.
 
 | n | ω | ℓ | α² | ln abs(τ) | turns of τ | ln abs(𝒦) | turns of 𝒦 |
 |---|---|---|---|---|---|---|---|
-| 12 | 6.6483 | 5.4368 | 0.8907 | −3.91 | −0.043 | 3.79 | 0.160 |
-| 20 | 7.9626 | 5.8045 | 0.9085 | −3.75 | −0.127 | 4.63 | −0.004 |
+| 5 | 5.1157 | 4.7472 | 0.8373 | −2.52 | 0.074 | 3.66 | −0.225 |
+| 12 | 6.6483 | 5.4368 | 0.8907 | −3.91 | −0.043 | 3.79 | −0.245 |
+| 20 | 7.9626 | 5.8045 | 0.9085 | −3.75 | −0.127 | 4.63 | −0.250 |
 
-*A test of the balance itself, written at 09:17 UTC before the solves on the other side were run.* If g is the sum of
-two parts that vary smoothly in ℓ, then 𝒦 read from above must meet this 𝒦 at the solution. At ω = 7.9626 the shape is
-held at ℓ = 5.9, 6.0 and 6.1, and at ω = 6.6483 at ℓ = 5.54, 5.64 and 5.74. A straight line through the three values of
-ln 𝒦 is taken to the solution's ℓ. The balance is refuted there if it misses ln|𝒦| = 4.634 or 3.788 by more than 0.2, or
-the angle −0.004 or 0.160 turns by more than 0.03.
+The angle of 𝒦 comes out as a quarter turn backward at both: 𝒦 = −i·abs(𝒦). So the phase condition would need no fitted
+constant beyond the angle of τ:
 
-*Result:* not run yet.
+```math
+\tfrac12\bigl(\text{phase condition}\bigr)=n-\tfrac54+\frac{\arg\tau}{2\pi}.
+```
+
+*A test of the balance itself, written at 09:17 UTC before the solves on the other side were run* (commit 98471866f). If
+g is the sum of two parts that vary smoothly in ℓ, then 𝒦 read from above must meet this 𝒦 at the solution. At ω =
+7.9626 the shape is held at ℓ = 5.9, 6.0 and 6.1, and at ω = 6.6483 at ℓ = 5.54, 5.64 and 5.74. A straight line through
+the three values of ln 𝒦 is taken to the solution's ℓ. The balance is refuted there if it misses ln|𝒦| = 4.634 or 3.788
+by more than 0.2, or the angle −0.004 or 0.160 turns by more than 0.03.
+
+*Result at ω = 7.9626: the size passes, the angle fails as written and passes with the sign put right.* The angles
+−0.004 and 0.160 of the rule were made with the wrong sign of the phase condition. The conditions of step 5 use the
+angle ω ln abs(t), and the solver's harmonics use −ω ln abs(t), as `late` does; the source over the tail then has the
+angle +π times the phase condition. With this sign the tail's side gives −0.250 at 20 and −0.245 at 12 (the table has
+it). From above, at ℓ = 5.9 and 6.0 (the solve at 6.1 did not converge):
+
+| ω = 7.9626 | ln abs(𝒦) | turns of 𝒦 |
+|---|---|---|
+| from the tail's side and g = 0 | 4.63 | −0.250 |
+| from above, at ℓ = 5.9 | 4.63 | −0.253 |
+| from above, at ℓ = 6.0 | 4.63 | −0.254 |
+| from above, taken to the solution | 4.62 | −0.252 |
+
+So g is the sum of two parts there, and both parts are known at the solution to a few hundredths. ω = 6.6483 is not read
+yet.
+
+*A forecast from the quarter turn, written at 09:31 UTC before any of these solves was read.* If arg 𝒦 is −1/4 of a turn
+at every solution, the angle of τ is 5/4 of a turn more than what is left of the phase condition. That gives 0.087 of a
+turn at solution 3, 0.003 at 8, −0.090 at 16, −0.189 at 28 and −0.240 at 36. It is refuted if one of them is off by more
+than 0.03.
+
+*Result:* not read yet.
 
 **Open question: the amplitude of the source at −S₀.** *A formal argument, not checked, and not carried out.* It could
 give 𝒦(ℓ) without a fitted constant.
