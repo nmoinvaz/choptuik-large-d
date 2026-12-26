@@ -13,7 +13,7 @@ Made by `review/make_mustfail_leanhyp.py` from the sources.
 set_option linter.unusedSectionVars false
 set_option maxHeartbeats 1600000
 namespace DSS.NKHypGrow
-open Metric Set DSS.NKBindBox DSS.NKWideContr DSS.NKColumnProg DSS.NKContrNumbers DSS.NKBindForm DSS.NKWideOm DSS.NKLipT DSS.NKComplexCol DSS.NKCenterData DSS.NKConcrete DSS.NKColumnBound DSS.NKBoxLocal DSS.NKBoxCover DSS.NKCenters DSS.NKCheb DSS.NKReal DSS.NKBoxArith DSS.NKBindCol DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF Filter Topology
+open Metric Set DSS.NKWideBound DSS.NKBindBox DSS.NKWideContr DSS.NKColumnProg DSS.NKContrNumbers DSS.NKBindForm DSS.NKWideOm DSS.NKLipT DSS.NKComplexCol DSS.NKCenterData DSS.NKConcrete DSS.NKColumnBound DSS.NKBoxLocal DSS.NKBoxCover DSS.NKCenters DSS.NKCheb DSS.NKReal DSS.NKBoxArith DSS.NKBindCol DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF Filter Topology
 variable {ρ : ℝ} [Fact (0 < ρ)]
 section Pair
 variable {r σ : ℝ}
@@ -132,6 +132,15 @@ section EllBox
 #print axioms hC_hnum_of_numbers
 #print axioms hC_hnum_of_data
 end EllBox
+section WX
+#print axioms norm_XPoly_colY_le
+end WX
+section Sigma
+#print axioms cell_sigma_at
+end Sigma
+section HW
+#print axioms hW_of_nodes
+end HW
 section Capstone
 #print axioms nodeBd_of_ok
 #print axioms box_certificate_nodes
