@@ -6,7 +6,8 @@
         [--main=CSV] [--mutate=jump|main|step|state]
 
 At each D three solves: (M 33, J), (M 41, J) and (M 41, J + 40), at a = --a (0.08), the last two started from the one before.  J starts at --J (170) and goes up by 40 when the last J step is
-above --aim (1e-8).  The first solve starts from the polynomial in x = 1/(D - 2) through the (33, J) states of the four nearest points; the first points
+above --aim (1e-8).  A J step of 1e-6 or more does the point again at J + 40, up to --Jmax (330); --Jmin raises the J a restarted walk
+carries over.  The first solve starts from the polynomial in x = 1/(D - 2) through the (33, J) states of the four nearest points; the first points
 start from the states in --seed
 (s<SOL>_D<D>_M<M>_*.txt, at any M, J and a).  A point is not taken when its omega or first coefficient miss the prediction by more than 0.4%, or a solve fails;
 the step in x is then halved.  OUT/threads, if present, gives the solver's threads at each solve.
@@ -19,6 +20,7 @@ solver; above those float64 cancellation swamps it; limit 1e-8), seconds of the 
 Solution 3: the same table command writes hp/data/points_series_low.csv from its walk folder.
 Solution 4 from D 30 down, at a = 0.07 (at 0.08, J 200 is off by 1.7e-3 in Delta at D 22):
     python3 series_low.py walk OUT 4 22 24 26 28 30 20.5 20 19 ... --seed=SEEDS --J=200 --a=0.07 --aim=1e-7
+    python3 series_low.py walk OUT 4 13 12.5 12 11 10.5 10 --seed=SEEDS --a=0.08 --aim=1e-7 --Jmin=400 --Jmax=800
     python3 series_low.py table OUT --write=../../hp/data/points_series_s4low.csv
 """
 import csv
@@ -86,7 +88,7 @@ def solve(out, sol, D, M, J, a, guess):
     return dst, rec
 
 
-def walk(out, sol, Ds, seed, a, J, aim):
+def walk(out, sol, Ds, seed, a, J, aim, Jmin=0, Jmax=330):
     os.makedirs(f"{out}/states", exist_ok=True)
     log = f"{out}/walk.jsonl"
     hist = {0: []}                                                     # the states solved at (33, J): [(x, state path)]
@@ -96,6 +98,7 @@ def walk(out, sol, Ds, seed, a, J, aim):
     for r in done:
         hist[0].append((x_of(r["D"]), f"{out}/states/{r['states'][0]}"))
         J = r["J"] - (0 if abs(r["J_step"]) > aim else 40)
+    J = max(J, Jmin)
     seeds = []
     for p in glob.glob(f"{seed}/s{sol}_D*_M*.txt"):
         m = re.search(r"_D([0-9.]+)_M", p)
@@ -131,7 +134,7 @@ def walk(out, sol, Ds, seed, a, J, aim):
             continue
         d33, d41, d = (r["Delta"] for r in recs)
         Ms, Js = d41 - d33, d - d41
-        if abs(Js) >= 1e-6 and J + 40 <= 330:                            # the point again at a larger J
+        if abs(Js) >= 1e-6 and J + 40 <= Jmax:                            # the point again at a larger J
             print(f"solution {sol} D {D}: J step {Js:+.1e} at J {J + 40}, again", flush=True)
             J += 40
             todo = [D] + todo
@@ -211,7 +214,8 @@ if __name__ == "__main__":
     kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
     if args[0] == "walk":
         out = os.path.abspath(args[1])
-        walk(out, int(args[2]), args[3:], kw["seed"], float(kw.get("a", 0.08)), int(kw.get("J", 170)), float(kw.get("aim", 1e-8)))
+        walk(out, int(args[2]), args[3:], kw["seed"], float(kw.get("a", 0.08)), int(kw.get("J", 170)), float(kw.get("aim", 1e-8)),
+             int(kw.get("Jmin", 0)), int(kw.get("Jmax", 330)))
     elif args[0] == "table":
         sys.exit(1 if table(args[1:], kw.get("write"), kw.get("main"), kw.get("mutate")) else 0)
     else:
