@@ -164,15 +164,16 @@ for s in range(first, int(opt.get("to", "11")) + 1) if "again" not in opt else [
         if h < 0.01: conv = False; break
     if not conv: bad += 1; print(f"FAIL  solution {s}: the walk stops"); break
     if J:
-        w = arb(w1); J += 10; good = 0
-        for k in range(25):                               # held at (A, omega) with 33 harmonics
+        w = arb(w1); J += 10; good = 0; J0 = J
+        while J <= J0 + 100:                               # held at (A, omega) with 33 harmonics
             y, dA, dw, last, it = exact(rho, y, w, J, 33, 104, True)
             show(f"held, J {J}, M 33: top power {max(abs(float(v)) for v in y[J]):.0e}; at omega {float(w):.9f} the open equation asks for a change of A {dA:.1e}, of omega {-dw:.1e}")
             good = good + 1 if abs(dw) < 1e-6 * w1 else 0
             if good == 2: break
             if abs(dw) < 1e-4 * w1 and abs(dA) < 3e-4 * A1: y[0][len(y[0]) // 2] -= arb(dA); w = (w - arb(dw)).mid(); J += 10 if good else 0
             else: J += 10
-        D, n, it, a, y, w = exact(rho, y, w, J, 33, 104); conv = n < 1e-30
+        if good < 2: bad += 1; print(f"FAIL  solution {s}: the open equation does not close near omega {w1:.6f}"); break
+        D, n, it, a, y, w = (closed if "close" in opt else exact)(rho, y, w, J, 33, 104); conv = n < (1e-12 if "close" in opt else 1e-30)
         print(("      " if conv else "FAIL  ") + f"solution {s} set free, J {J}, M 33: Delta {D.str(16, radius=False)}, A {a:.9f}, last step {n:.0e} after {it}  ({time.time() - t1:.0f} s)", flush=True)
         if not conv: bad += 1; break
     last = None
