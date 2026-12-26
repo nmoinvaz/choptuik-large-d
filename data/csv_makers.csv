@@ -1,4 +1,5 @@
 file,maker,command,note
+hp/data/all_D_msteps.csv,solver/inner_conv/ladder_mstep.py,python3 solver/inner_conv/ladder_mstep.py SOL M NODESDIR OUT D...,"the OUT/msteps.csv of its runs, one after the other; NODESDIR is newton/nodes of raw I1326-ninth-mm5"
 hp/data/chart_offset_w56.csv,hp/i1302/chart_offset_score.py,cd hp && python3 i1302/chart_offset_score.py --u320 U320.json --u384 U384.json --csv data/chart_offset_w56.csv,"U320 and U384 are the M 320 and M 384 records of the stage 2 test (raw-data repository, I1302 folders)"
 hp/data/complexd_delta.csv,hand,,"the three cdelta_*.csv of raw I1236-dh610/ofa, one after the other; made by complexd_delta.py on the branch wip/i1236-main (notes/COMPLEX_D_PORT.md 7)"
 hp/data/corrector_attempts.csv,hp/kantorovich_log.py,cd hp && python3 kantorovich_log.py parse LOG --sample NAME --csv data/corrector_attempts.csv --append 1,"one parse per sample, appended; LOG is anm_run.py's log; same table as raw I655-mac/corrector_attempts.csv"
@@ -10,6 +11,7 @@ hp/data/ladder_pattern.csv,hp/ladder_pattern.py,"cd hp && python3 ladder_pattern
 hp/data/ladder_smooth.csv,hp/ladder_pattern.py,cd hp && python3 ladder_pattern.py smooth,leave-one-out misfit of Delta in 1/(D - 2) for solutions 3 to 7; exit 1 if the third's exceeds 1e-6
 hp/data/ladder_solutions.csv,hp/ladder_table.py,cd hp && python3 ladder_table.py write RAW/I1326-ladder -o data/ladder_solutions.csv,RAW is the raw-data clone; the records are ladder_reduce.py's and ladder_solve.py's OUT.npz.jsonl in its I1326-ladder folder
 hp/data/nec_angle.csv,raw:I1150-mac/nec_angle.py,"bash I1150-mac/run_all.sh, then python3 nec_report.py . (raw-data repository, from I1150-mac)","hp/nec_angle.py reproduces the alpha columns from the states, one state per call; centre_tail is not reproduced there"
+hp/data/points_series_low.csv,solver/inner_conv/series_low.py,python3 solver/inner_conv/series_low.py table OUT --write=hp/data/points_series_low.csv,"OUT is the walk folder of raw I1326-series-low-macm3"
 hp/data/published_lowD_marks.csv,hand,,"typed from rows of published_delta.csv and Bland's thesis, Table 4.4; plot_all_solutions.py rings them in its second panel"
 hp/data/search_map.csv,hp/plot_search_map.py,cd hp && python3 plot_search_map.py collect data/search_map.csv --earlier=FILES,"FILES are comma lists of point files of argcount.py and third_zero.py in the raw-data repository (the counts of #1013, #1020, #1021 and #1326, and those still computing)"
 hp/data/second_solution_low.csv,hp/second_low_table.py,cd hp && python3 second_low_table.py RAW/I1326-dh370/low data/second_solution_low.csv --known=RAW,the walk rows (M 32); rows whose source starts with report: were typed from REPORT_1326d.md of wip/i1326-scan (2dd7f11eb) and are kept by the command
