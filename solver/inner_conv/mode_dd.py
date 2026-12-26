@@ -218,6 +218,20 @@ class Block:
 
 # ---- double-double complex vectors as [re_hi, re_lo, im_hi, im_lo] ------------------------------------------------------------------------
 
+def mv_hessenberg(B, x, n, chunk=8, extra=1):
+    """mv() for a matrix that is zero right of the first block (of n) above the diagonal: each chunk of rows takes the columns up to there, about half the work"""
+    rows = len(B[0]); parts = []
+    for r0 in range(0, rows, chunk * n):
+        r1 = min(r0 + chunk * n, rows); c = min(r1 + extra * n, rows)
+        parts.append(mv([np.ascontiguousarray(m[r0:r1, :c]) for m in B], [v[:c] for v in x]))
+    return [np.concatenate([q[i] for q in parts]) for i in range(4)]
+
+
+def hessenberg(M, n):
+    """whether every entry right of the first block above the diagonal is zero"""
+    return all(not m[r:r + n, r + 2 * n:].any() for m in M for r in range(0, len(m), n))
+
+
 def mv(B, x):
     """B x for a complex double-double matrix and vector"""
     a1 = md.dd_matvec(B[0], B[1], x[0], x[1]); a2 = md.dd_matvec(B[2], B[3], x[2], x[3])
@@ -256,8 +270,9 @@ def residual(B, h, k, z):
         A, C, Q, _, d2 = B.float64; x, y, w = ctop(h), ctop(k), z[0] + 1j * z[2]
         return cfrom(A @ x + C @ y - w * x), cfrom(Q @ x - (d2 + w) * y)
     Z = full_z(z, B.N)
-    rh = cadd(cadd(mv(B.A, h), mv(B.C, k)), cmul(Z, h), -1)
-    rk = cadd(cadd(mv(B.Q, h), cmul(B.d2, k), -1), cmul(Z, k), -1)
+    times = (lambda M, x: mv_hessenberg(M, x, B.n)) if getattr(B, "banded", False) else mv
+    rh = cadd(cadd(times(B.A, h), times(B.C, k)), cmul(Z, h), -1)
+    rk = cadd(cadd(times(B.Q, h), cmul(B.d2, k), -1), cmul(Z, k), -1)
     return rh, rk
 
 
@@ -344,7 +359,7 @@ def inverse_iteration(B, B64, z0, max_it=30):
     return x[:N], x[N:], est, it + 1
 
 
-def refine(B, B64, z0, max_factor=30, max_it=120, shift=False):
+def refine(B, B64, z0, max_factor=30, max_it=120, shift=False, step_tol=1e-24):
     """chord Newton on (L - z) x = 0, w^H h = 1: the residual in double-double, the correction from a float64 LU that is formed again when the steps stop falling.
     Returns z (four floats), h, k (double-double), and what it saw"""
     A, C, Q, _, d2 = B64; z0 = complex(z0); h0, k0, cond = start(B, B64, z0); zs, its_shift = z0, 0
@@ -377,7 +392,7 @@ def refine(B, B64, z0, max_factor=30, max_it=120, shift=False):
         size = max(abs(dz) / (1 + abs(z[0] + 1j * z[2])), float(np.linalg.norm(dh) / np.linalg.norm(ctop(h))))
         steps.append(size)
         if not np.isfinite(size): break
-        if size < 1e-24 or (len(steps) > 3 and size < 1e-13 and size > 0.3 * steps[-3]): break       # converged, or at the floor of the double-double residual
+        if size < step_tol or (len(steps) > 3 and size < 1e-13 and size > 0.3 * steps[-3]): break       # converged, or at the floor of the double-double residual
         if not fresh and len(steps) > 2 and size > 0.1 * steps[-2]:
             if nf >= max_factor: break
             lu = None
@@ -574,7 +589,10 @@ def spectrum(path, kw, finish, float_block):
         say(f"total {time.time() - t0:.0f} s")
         ok = abs(wn["winding"] - wn["count"]) < 1e-2 and wn["noise"] < 0.5 and ("claim" not in kw or wn["count"] == claim)
         return finish(bool(ok), f"walk_J{J}_M{M}_line{line:g}", res)
-    if block_lu: B64 = blocks(B64, B.n)
+    if block_lu:
+        B64 = blocks(B64, B.n)
+        B.banded = all(hessenberg(M_, B.n) for M_ in (B.A, B.C, B.Q))                      # the residual may then skip the zeros
+        if not B.banded: raise SystemExit("the block has entries above the first block superdiagonal: the block LU does not hold it")
     if "compare" in kw:                                                                        # against mode_second.py's float64 block, built by other code
         t = time.time(); Lf = float_block(path, J, M, tj); Ld = B.full_float(); row = np.abs(Lf).max(1); worst = float((np.abs(Ld - Lf).max(1) / row).max()); del Lf, Ld
         say(f"assembly: the double-double block against the float64 block, largest difference in a row over the row's largest entry {worst:.1e} ({time.time() - t:.0f} s)")
@@ -625,7 +643,7 @@ def spectrum(path, kw, finish, float_block):
 
     def one(z0, z_start, shift, seeded):
         """refine from z_start (z0 is the value of the list it came from) and keep what comes out"""
-        t = time.time(); z, h, k, info = refine(B, B64, z_start, shift=shift)
+        t = time.time(); z, h, k, info = refine(B, B64, z_start, shift=shift, step_tol=float(kw.get("step_tol", 1e-24)))
         if seeded: info.update(seed_re=z_start.real, seed_im=z_start.imag, start_re=z0.real, start_im=z0.imag, moved=abs(value(info) - z0))
         pairs.append(info); zf = value(info)
         say(f"  {z0.real:+.6f}{z0.imag:+.6f}i -> {zf.real:+.15f}{zf.imag:+.15f}i  moved {info['moved']:.1e}  step {info['step']:.1e}  residual {info['residual']:.1e}  "
@@ -765,7 +783,23 @@ def walk_check(coarse, block_lu=False):
     return 0 if w["count"] == len(eig) else 1
 
 
+def banded_check(short):
+    """mv_hessenberg() against mv() on a random double-double matrix that is zero right of the first block above the diagonal; short leaves that block out"""
+    rng = np.random.default_rng(3); n, blocks_ = 5, 37; N = n * blocks_
+    B = [rng.normal(size=(N, N)), 1e-17 * rng.normal(size=(N, N)), rng.normal(size=(N, N)), 1e-17 * rng.normal(size=(N, N))]
+    for m in B:
+        for r in range(0, N, n): m[r:r + n, r + 2 * n:] = 0
+    x = [rng.normal(size=N), 1e-17 * rng.normal(size=N), rng.normal(size=N), 1e-17 * rng.normal(size=N)]
+    a, b = mv(B, x), mv_hessenberg(B, x, n, extra=0 if short else 1)
+    worst = max(float(np.abs((a[i] - b[i]) + (a[i + 1] - b[i + 1])).max()) for i in (0, 2))
+    ok = worst < 1e-25 and hessenberg(B, n)
+    print(("PASS" if ok else "FAIL") + f": largest difference from the full product {worst:.1e}")
+    return 0 if ok else 1
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["banded"]:
+        sys.exit(banded_check("--mutate=short" in sys.argv))
     if sys.argv[1:2] != ["walk"]:
         print(__doc__); sys.exit(2)
     sys.exit(walk_check("--mutate=coarse" in sys.argv, "--lu=block" in sys.argv))
