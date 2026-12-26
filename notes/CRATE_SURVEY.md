@@ -170,7 +170,8 @@ that only adds powers, gets slower by a third. The bar set before the runs was a
 not handed out.
 
 `check_ladder_f64.py` compares both ways from one start. `--mutate=accept` lets a float64 step end the run,
-`--mutate=product` leaves one product out of the parts. Both exit 1.
+`--mutate=product` leaves one product out of the parts. Both exit 1 (`logs/f64opt2.log`). The first shows only in which step
+came last: at D 16, M 33 a float64 step below 10⁻⁶ already leaves every coefficient right to 10⁻¹⁵.
 
 ### 4.4 `rtshoot`: waiting threads, copies, and products entry by entry
 
@@ -188,17 +189,20 @@ octo-double, and each must see a changed input (another order of the columns, a 
 One solve of solution 3 at D 3.01, M 192, from the walk's own start, run back to back on mm5 with 4 threads (`out-crates/rtgs`,
 `logs/rtgs_q.log` and `logs/rtgs_q4.log`):
 
-| part of the solve | before | share | with the first two | share | time |
-|---|---|---|---|---|---|
-| Gram-Schmidt, 12 calls | 334.9 s | 23 % | 98.4 s | 9 % | −70.6 % |
-| Jacobians and their factors, 3 | 556.8 s | 39 % | 430.0 s | 40 % | −22.8 % |
-| small matrix, 2 | 329.1 s | 23 % | 333.5 s | 31 % | +1.3 % |
-| the rest | 219.0 s | 15 % | 219.3 s | 20 % | +0.1 % |
-| whole solve | 1439.8 s | | 1081.2 s | | −24.9 % |
+| part of the solve | before | share | with the first two | share | with all three | share |
+|---|---|---|---|---|---|---|
+| Gram-Schmidt, 12 calls | 334.9 s | 23 % | 98.4 s | 9 % | 100.0 s | 11 % |
+| Jacobians and their factors, 3 | 556.8 s | 39 % | 430.0 s | 40 % | 424.4 s | 47 % |
+| small matrix, 2 | 329.1 s | 23 % | 333.5 s | 31 % | 234.2 s | 26 % |
+| the rest | 219.0 s | 15 % | 219.3 s | 20 % | 150.5 s | 17 % |
+| whole solve | 1439.8 s | | 1081.2 s | −24.9 % | 909.1 s | −36.9 % |
+| user time | 3097 s | | 2632 s | −15.0 % | 2259 s | −27.1 % |
 
-Gram-Schmidt saves 16.4 % of the whole solve and the point loop 8.8 %. The user time falls by 15.0 % (3097 s to 2632 s): most of what
-Gram-Schmidt loses is waiting, which costs more on a busy machine (the load was 37 and 38 at the two starts). The two final states
-are the same byte for byte.
+Of the whole solve before, Gram-Schmidt saves 16.4 %, the point loop 8.8 % and the products 12.0 %. Much of what Gram-Schmidt loses
+is waiting, which costs more on a busy machine. These times were measured at a load of 33 to 38 on 18 cores, one solve each, and the
+gain will be smaller on an idle machine.
+
+With the first two the final state is the same byte for byte. The products change the rounding:
 
 PENDING_PRODUCT
 
@@ -213,12 +217,14 @@ throughout. The hours saved are forecasts: the measured change of time (section 
 | 2 | `mode_drive.py`: the next disc's radius from the last two | this repository | 37 h of 62 h | measured on one stretch, forecast for the rest | none, in use | none: `mode_box.py` is unchanged |
 | 3 | `ladder_newton_n` with a stop at 10⁻⁶ | this repository | 5 h of 36 h | logs of 378 solves | none, in use | none: the error left is about the square of the last step |
 | 4 | `ladder_newton_n`, float64 parts for steps in D and in M | this repository | up to 14 h of the same 36 h (model: −50 to −56 % together with #3) | three pairs, −54 %, −36 % and +31 % | merge `wip/i1326-f64-option`; the runner names the kind of step | memory +30 to +51 %; slower on steps in J |
-PENDING_RT
-| 7 | rtshoot: the first strong solve of a step in D by chord steps with the last D's factors | rtshoot, with `Factors` kept between calls | up to 11 h of 37 h (guess) | the first factors' share; the contraction was not measured | 6 to 10 h | none if the later Jacobians stay |
-| 8 | rtshoot: the small matrix with several tangents an evaluation | rtshoot `strong.rs` `jvp`; multishoot 14 has `jacobian_tangents` | about 2 h (guess) | the phase's share | 3 to 5 h | the solves' residuals |
-| 9 | `nk_point.py` in a real cosine and sine basis | this repository | about half of what V still costs | one pass, −75.7 % for −55.1 % | 4 to 6 h and a review | the rounding constant changes, so all samples of a box again |
-| 10 | `ladder_newton_n`: the sums with the fixed series by FFT products | multidouble `series`, or here | −20 % of a double-double step at J 1500, −45 % at J 3000 (operation counts) | not tried | 12 to 16 h | small once #4 leaves one or two such steps a solve |
-| 11 | hp to the current crates | hp | 0 h now | `cargo check` | 0.5 h and 2.5 h of CI | section 7 |
+| 5 | rtshoot: Gram-Schmidt in halves | rtshoot `strong.rs`; multisolver's `orthonormalize` has the plain loop too, in float64 and on few columns | 6 h of 37 h (−16.4 % of a solve; its share 23 % before, 9 % after) | one pair, same bytes | none once `merge/rt-fast` is in and built | none |
+| 6 | rtshoot: Taylor coefficients point by point | rtshoot `eqs.rs`; the crates already have what it needs | 3 h of 37 h (−8.8 % of a solve; the Jacobians 39 % before, 40 % after) | the same pair, same bytes | none, as #5 | none |
+| 7 | rtshoot: products of vectors by `dd_matmul` | rtshoot `strong.rs`, `galerkin.rs`; the product is multidouble's | 4 h of 37 h (−12.0 % of a solve; small matrix 23 % before, 26 % after) | one run against the pair | merge `wip/rt-matmul` | changes the rounding: PENDING_RISK |
+| 8 | rtshoot: the first strong solve of a step in D by chord steps with the last D's factors | rtshoot, with `Factors` kept between calls | up to 5 h of what #5 to #7 leave (guess) | the first Jacobian's factors and subspaces are about a quarter of a solve; the contraction was not measured | 6 to 10 h | none if the later Jacobians stay |
+| 9 | rtshoot: J times the weak directions with several double-double tangents an evaluation | rtshoot `galerkin.rs` `along`; multishoot's `Jvp` takes one direction, its `jacobian_tangents` several | about 1 h (guess: a quarter of that part) | its share, 19 % of a solve with #5 to #7 | 3 to 5 h | the solves' residuals |
+| 10 | `nk_point.py` in a real cosine and sine basis | this repository | about half of what V still costs | one pass, −75.7 % for −55.1 % | 4 to 6 h and a review | the rounding constant changes, so all samples of a box again |
+| 11 | `ladder_newton_n`: the sums with the fixed series by FFT products | multidouble `series`, or here | −20 % of a double-double step at J 1500, −45 % at J 3000 (operation counts) | not tried | 12 to 16 h | small once #4 leaves one or two such steps a solve |
+| 12 | hp to the current crates | hp | 0 h now | `cargo check` | 0.5 h and 2.5 h of CI | section 7 |
 
 *Moves into the crates.* They save lines and later work, not hours of this week. "Touches" names the branches of the
 crates with commits that are not in their main: `perf/survey-lu` of multidouble and `feat/locate-signal` of multisolver.
