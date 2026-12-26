@@ -112,7 +112,7 @@ has("one simple zero in a box, M = 1, 3, 5, 7: half-widths from the notes", "$M=
 t2 = " ".join(note("A_all_truncation2.md").split()); has("Theorem on every odd M >= 135 (A_all_truncation2.md 6)", "$M\\ge135$", "$M=135$", "M\\ge137$", "$1.08\\times10^{-14}$", "$6\\times10^{-15}$", "\\sigma=0.425", "$0.3841$", "$0.5204$", "$0.7433$", "0.9045$", "\\delta=1.08\\times10^{-14}",
     "e^{-\\sigma(M-101)}", "$|\\mu|\\le101$", "$|\\mu|>101$", ok=all(v in t2 for v in ("Let M ≥ M₀′ = 135 be odd", "r₁₃₅ = 1.078×10⁻¹⁴", "≤ 1.30×10⁻¹⁴ at M = 135", "0.5204 + 0.3841", "0.7433", "Z_M = 0.9045", "(0.425, 1, 101, 0.425, 35)")) and 0.4301 * 1.30e-14 < 6e-15)
 has("second programs", "\\pm8.93\\times10^{-15}", "\\pm4.7\\times10^{-20}", ok="8.93×10⁻¹⁵" in s2 and "4.7e-20" in (ROOT / "findings.csv").read_text())
-b2 = rows(DATA / "nk_box_second.csv"); has("second program to D 240.1", "$240.1$", "$D\\ge240.1$", ok=max(Fr(r["e_hi"]) for r in b2) == Fr(21, 5000))
+b2 = rows(DATA / "nk_box_second.csv"); b3 = rows(DATA / "nk_box_second_wide.csv"); has("second program to D 200", "\\file{nk_box.py} & \\file{nk_box_second.py} &", ok=max(Fr(r["e_hi"]) for r in b2) == min(Fr(r["e_lo"]) for r in b3) and max(Fr(r["e_hi"]) for r in b3) == Fr(1, 198))
 has("single certificates below 200", "$D=175$ and at $150$", ok=all(t in a for t in ("| 175 | 76, 31", "| 150 | 84, 31")))
 has("Ecker et al.: the fit, D up to 200 (notes/REF_CHECK.md)", "$\\Delta\\approx1.6439+10.37/D$", ok="Δ ≈ 1.6439 + 10.37/D − O(1/D²)" in (ROOT / "notes/REF_CHECK.md").read_text(encoding="utf-8"))
 FREE = {"200": "the range of the theorem", "1114": "the range of the mode count, 2 + 10000/9 = 1113.1 rounded up", "2000": "1/2000 = 1/(2002 - 2)", "198": "1/198 = 1/(200 - 2)"}

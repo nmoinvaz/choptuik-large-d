@@ -417,8 +417,8 @@ reviewed the work.
 \begin{itemize}
 \item \emph{Programs.} Table~\ref{tab:programs} lists them. The bounds use ball arithmetic~\cite{Arb}, and double
 precision with explicit rounding bounds for the large matrices. We trust that arithmetic and the lemmas of the Appendices.
-\item \emph{One program only.} The branch between $D=\Dlow$ and $240.1$ and the mode count of Theorem~\ref{th:modes} rest
-on one program each, and so do the harmonic systems with $27\le M\le133$. For the count of modes, \file{mode_box_review.py} in ordinary double precision finds the same numbers at three $D$.
+\item \emph{One program only.} The mode count of Theorem~\ref{th:modes} rests on one program, and so do the harmonic
+systems with $27\le M\le133$. For the count of modes, \file{mode_box_review.py} in ordinary double precision finds the same numbers at three $D$.
 \item \emph{Mutations.} The programs are also run on input broken on purpose, such as a shifted center or a dropped error
 term, and must then fail.
 \item \emph{Comparison with direct solves.} A separate solver, which imposes regularity at the center and at the light
@@ -747,7 +747,7 @@ statement & program & second program & note\\
 \hline
 Theorem~\ref{th:branch}, $D=\infty$ & \file{nk_cert.py} & \file{nk_second.py}, to $\pm8.93\times10^{-15}$ &
 \file{A_all.md}, \file{A_all_second.md}\\
-Theorem~\ref{th:branch}, real $D\ge\Dlow$ & \file{nk_box.py} & \file{nk_box_second.py}, $D\ge240.1$ &
+Theorem~\ref{th:branch}, real $D\ge\Dlow$ & \file{nk_box.py} & \file{nk_box_second.py} &
 \file{A_all.md}, \file{A_all_box_second.md}\\
 Table~\ref{tab:single}, finite $D$ & \file{nk_box_second.py} & \file{nk_point.py} & \file{A_finite_D.md}\\
 Eq.~\eqref{eq:rate} & \file{box_rate.py} & \file{paper_review_math_rate.py} & \file{A_all.md}\\
