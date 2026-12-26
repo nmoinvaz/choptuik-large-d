@@ -13,6 +13,7 @@ file is read.  float64 numpy/scipy; no 80-bit longdouble.  Run from solver/inner
         against the exact modes lambda = 0, 1, 2 written from the equations: pointwise in theta (Lemma I (b), the signs)
   ball_final_review.py blocks CENTRE [--J=80 --J2=110] [--mutate=big]   norms of the blocks of M of a J2 system cut at head J: tail effect on the head
   ball_final_review.py plant CENTRE [--circle=0.5] [--mutate=noresolvent]   the program's BallResolvent on my monodromy, a multiplier planted across the circle
+  ball_final_review.py h2x CENTRE [--mutate=nogain]             theta_hh of Lemma H2x (x = 1.25, J = 110) from my own sums of the fields: 0.8822 and 0.4981
   ball_final_review.py beta                                      the closed form of the Dyson constants against the recursion, Wendel's bound (mpmath)
   ball_final_review.py table CENTRE --csv=PATH                   the leading multipliers for several heads (data/ball_final_review.csv)
   ball_final_review.py all CENTRE                                every command above with its mutations; exit 0 when each exit code is as wanted
@@ -269,14 +270,36 @@ def cmd_blocks(path):
     n2 = J2 + 1; n1 = J1 + 1; hi = np.r_[0:n1, n2:n2 + n1]; ti = np.setdiff1d(np.arange(2 * n2), hi); mult = 1e12 if MUT == "big" else 1.0
     Mth = M2[np.ix_(ti, hi)] * mult; Mtt = M2[np.ix_(ti, ti)] * mult; Mht = M2[np.ix_(hi, ti)] * mult; Ehh = (M2[np.ix_(hi, hi)] - M1) * mult
     nz = lambda X: np.linalg.norm(X, 2); say(f"J {J1} head inside J {J2}, K {K}: |M_th| {nz(Mth):.3e}, |M_tt| {nz(Mtt):.3e}, |M_ht| {nz(Mht):.3e}, |M_hh - M~| {nz(Ehh):.3e}, |M_hh| {nz(M1):.3e}")
-    eps = 9.294e-4; ok = nz(Mth) < eps and nz(Mtt) < eps and nz(Mht) < eps * 1e3
+    A = head_matrices(S2, np.array([0.3, 1.7]), "")[:, :, :]; nzp = [(int(i), int(j)) for i, j in zip(*np.nonzero(np.abs(A[0][np.ix_(hi, ti)]) > 0))]
+    one = [(hi[i], ti[j]) for i, j in nzp]; say(f"entries of A(theta) from the tail (layers > {J1}) into the head: {len(one)} nonzero, at (row, column) {[(int(a), int(b)) for a, b in one]} (k_J = {n2 + J1}, h_(J+1) = {J1 + 1})")
+    eps = 9.294e-4; ok = nz(Mth) < eps and nz(Mtt) < eps and nz(Mht) < eps * 1e3 and one == [(n2 + J1, J1 + 1)] and bool(np.allclose(np.abs(A[0][np.ix_(hi, ti)]).sum(), np.abs(A[0][n2 + J1, J1 + 1])))
     say(("PASS" if ok else "FAIL") + " blocks" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
+def cmd_h2x(path):
+    """a spot check of Lemma H2x's central constant theta_hh (section 10.4, x = 1.25, J = 110) from sums of my own fields: plain per-power l1 sums s_j(f) = sum_mu |f[j, mu]| of Y, c, Z (all powers up to --Jt=330, the tail
+    beyond is bounded by the last ratio), the weighted norms ||f||_x = sum_j x^j s_j, then the formulas of 10.4 (a), (b).  Wanted: theta_hh = 0.8822 (the note; the second review's balls 0.88212) and theta_hh(1) = 0.4981 to 3 digits.
+    --mutate=nogain multiplies theta_hh by 2J + 1 (the factor of A dropped): exit 1"""
+    x = float(KW.get("x", 1.25)); J = int(KW.get("J", 110)); Jt = int(KW.get("Jt", 330)); rt = 1.37e-20; rho, om, Y, M = load_centre(path); F = fields(rho, om, Y, M, 2048, Jt)
+    sY = np.abs(F["Y"]).sum(1) if False else None
+    Yg = to_grid(Y[:131], 2048); sY = np.abs(from_grid(Yg, 400)).sum(1); sc = np.abs(from_grid(F["c"], 400)).sum(1); Zf = np.zeros((F["Z"].shape[0], 2 * 400 + 1), complex); Zc = from_grid(F["Z"], 400); sZ = np.abs(Zc).sum(1)
+    def wn(s, xx): j = np.arange(len(s)); t = s * xx ** j; return float(t.sum()), float(t[-1] / t.sum())
+    out = {}
+    for xx in (x, 1.0):
+        nY, rY = wn(sY, xx); nc, rc = wn(sc, xx); nZ, rZ = wn(sZ, xx); j = np.arange(len(sY)); Ymaj = lambda t: (sY * t ** j).sum()
+        tt = np.linspace(0, xx, 4001); integ = float(np.trapezoid(np.array([Ymaj(t) ** 2 for t in tt]), tt)); Cmaj = math.exp(0.25 * rho * integ * 1.001)
+        sb = 2.172e-6 if xx > 1 else 2.172e-6; sl = xx ** (J - 1) * rt; epsc = Cmaj ** 2 * (rho * xx / 4) * 2 * (nY + sb + sl) * (sb + sl)
+        NY = nY + sb + sl; Nc = nc + epsc; NZ = nZ + (epsc * NY + nc * (sb + sl)) / (rho * xx); qL = rho * xx * NY ** 2 / (4 * (J + 2))
+        kh = (1 - qL) ** -1 * (rho * xx / (4 * (J + 1))) * 2 * NY * Nc; th = (kh * NZ + Nc * (kh * NY + Nc) / (rho * xx)) / (2 * J + 1) * (2 * J + 1 if MUT == "nogain" else 1.0); out[xx] = th
+        say(f"  x {xx}: |Y|_x {nY:.4f}, |c|_x {nc:.4f}, |Z|_x {nZ:.4f} (last-term share {max(rY, rc, rZ):.1e}); C_maj {Cmaj:.4f}; N_Y {NY:.4f} N_c {Nc:.4f} N_Z {NZ:.4f}; q_L {qL:.4f}; kappa_h {kh:.4f}; theta_hh {th:.4f}")
+    ok = abs(out[x] - 0.8822) < 3e-3 and abs(out[1.0] - 0.4981) < 3e-3 and out[x] < 1
+    say(f"  note: theta_hh(x = {x}, J = {J}) = 0.8822, theta_hh(1) = 0.4981; mine {out[x]:.4f}, {out[1.0]:.4f}"); say(("PASS" if ok else "FAIL") + " h2x" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
 
 
 def cmd_all(path):
     import subprocess; me = __file__; table = []
     jobs = [("centre", [], 0), ("centre", ["--mutate=centre_omega"], 1), ("count", ["--J=56", "--K=256"], 0)] + [("count", ["--J=40", "--K=128", f"--mutate={m}"], 1) for m in ("nowi", "nogi", "halfi", "noch", "rho", "omega", "magnus2")] + \
-           [("plant", ["--circle=0.5"], 0), ("plant", ["--circle=0.5", "--mutate=noresolvent"], 1), ("plant", ["--circle=-0.1"], 0), ("blocks", [], 0), ("blocks", ["--mutate=big"], 1), ("modes", [], 0), ("modes", ["--mutate=sign"], 1), ("beta", [], 0), ("beta", ["--mutate=exponent"], 1), ("converge", [], 0)]
+           [("plant", ["--circle=0.5"], 0), ("plant", ["--circle=0.5", "--mutate=noresolvent"], 1), ("plant", ["--circle=-0.1"], 0), ("h2x", [], 0), ("h2x", ["--mutate=nogain"], 1), ("blocks", [], 0), ("blocks", ["--mutate=big"], 1), ("modes", [], 0), ("modes", ["--mutate=sign"], 1), ("beta", [], 0), ("beta", ["--mutate=exponent"], 1), ("converge", [], 0)]
     bad = 0
     for cmd, extra, want in jobs:
         r = subprocess.run([sys.executable, me, cmd, path] + extra, capture_output=True, text=True); last = (r.stdout.strip().splitlines() or [""])[-1]; flag = "ok" if r.returncode == want else "WRONG"; bad += r.returncode != want
@@ -286,4 +309,4 @@ def cmd_all(path):
 
 if __name__ == "__main__":
     cmd = ARGS[0]; path = ARGS[1] if len(ARGS) > 1 else None
-    sys.exit(dict(centre=cmd_centre, count=cmd_count, modes=cmd_modes, plant=cmd_plant, blocks=cmd_blocks, table=cmd_table, beta=cmd_beta, converge=cmd_converge, all=cmd_all)[cmd](path))
+    sys.exit(dict(centre=cmd_centre, count=cmd_count, modes=cmd_modes, plant=cmd_plant, h2x=cmd_h2x, blocks=cmd_blocks, table=cmd_table, beta=cmd_beta, converge=cmd_converge, all=cmd_all)[cmd](path))
