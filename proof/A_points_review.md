@@ -5,7 +5,20 @@ Review of the two single-dimension certificates of [A_all.md](A_all.md) section 
 
 ## Verdict
 
-In progress: the derivation below is done, the program runs are not.
+The two certificates hold up. No error was found in the bounds or in the runs.
+
+- All 16 bounds that `nk_point.py` uses at e = 1/(D−2) > 0 hold by hand (section 2).
+- A second program encloses the residual, 40 sample columns and the column of ω at D = 175 and at D = 150. Each is
+  below what the certificate printed, and the closing inequality and Δ follow (section 6).
+- The rerun at D = 175 gives the stored run again (section 4), and the full solver's rows lie inside both intervals
+  (section 5).
+- Four mutations are all caught (section 7).
+
+What rests on less: the bound C of the second derivative and the class bounds of the columns that were not sampled
+rest on the derivation of section 2 and on `nk_point.py`. The second program does not prove them a second time.
+
+Toward lower D, the column next to the block needs about J = 100 at D = 140 and J = 116 at D = 130 (section 8,
+numerical evidence).
 
 ## 1. What was checked, and what is shared
 
@@ -172,3 +185,35 @@ Each run stops at its first failure.
 
 All four are at D = 175, and all are caught by the second program. `nk_point.py` cannot catch a moved center in this
 way: the center it is given is only the start of its own Newton iteration.
+
+## 8. What D = 140 and 130 would need
+
+`review_points_89.py estimate` computes the two columns (J+1, 1) and (J+1, 3) as section 3 does, at a chosen D and
+block, with the center taken from a nearby D. These are single columns at a center that is not the certificate's, not
+a bound of Z: numerical evidence. The values are in
+[review_points_89_estimate.csv](../solver/inner_conv/data/review_points_89_estimate.csv), with M = 31.
+
+Column (J+1, 1):
+
+| D | J = 76 | J = 84 | J = 100 | J = 116 |
+|---|---|---|---|---|
+| 175 | 0.885 | | | |
+| 150 | | 0.926 | | |
+| 140 | | 0.983 | 0.873 | |
+| 130 | | 1.060 | 0.943 | 0.865 |
+
+The first two rows are controls. The column computed from the other D's center is 0.8847 at D = 175 and 0.9260 at
+D = 150, against 0.8853 and 0.9238 from the certificate's own center (section 6).
+
+The certificate's bound of this class was above the column by 0.022 at D = 175 and by 0.034 at D = 150. With such a
+gap:
+
+- **D = 140:** J = 84 gives a bound of about 1.02 and fails. J = 100 gives about 0.91.
+- **D = 130:** J = 100 gives about 0.98, which leaves little room. J = 116 gives about 0.90.
+
+The other constraint is the class of high harmonics, whose bound set Z at D = 175 (0.9476) and was held at 0.9089 at
+D = 150 by raising M₂ from 141 to 171. It was not estimated here. In the sample its columns are far below the bound, so
+a sharper bound there may cost less than a larger M₂.
+
+The D = 150 run had J = 84 and M₂ = 171 and took 7146 s on the machine that made it, against 3952 s for D = 175. The
+time and memory at J = 100 or 116 were not measured.
