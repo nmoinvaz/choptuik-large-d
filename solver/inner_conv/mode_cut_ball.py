@@ -16,6 +16,7 @@ import os
 import sys
 import time
 
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"): os.environ.setdefault(_v, "1")      # the guesses are small; BLAS threads would oversubscribe the forked workers
 import numpy as np
 from flint import acb, acb_mat, acb_poly, arb, arb_mat, ctx, fmpq, fmpz
 
@@ -251,7 +252,7 @@ def build_head(path, J, N, JF=None):
 def make_steps(H, K, m, d, procs):
     """the K Taylor steps, one file each (resumable), the steps split over forked processes (python-flint objects are shared copy-on-write)"""
     global _H; _H = H; os.makedirs(d, exist_ok=True); h = float(arb.pi() / K) * (1 + 1e-15); nrm = harmonic_norms(H); rem, cc = remainder_lemma(H, h, m, nrm); say(f"Lemma T: remainder bound {rem:.2e} per step (m = {m}, rho = {cc} h)")
-    jobs = [(list(range(K))[i::procs], d, K, m, rem, nrm) for i in range(procs)]; t0 = time.time()
+    only = [int(x) for x in KW["only"].split(",")] if "only" in KW else list(range(K)); jobs = [(only[i::procs], d, K, m, rem, nrm) for i in range(procs)]; t0 = time.time()
     if procs == 1: res = [_step_worker(jobs[0])]
     else:
         import multiprocessing as mp
@@ -261,7 +262,9 @@ def make_steps(H, K, m, d, procs):
 
 def cmd_prop(path):
     J, N, K, m = int(KW.get("J", 20)), int(KW.get("N", 40)), int(KW.get("K", 64)), int(KW.get("m", 30)); d = KW["out"]; procs = int(KW.get("procs", 1)); t0 = time.time(); ctx.prec = PREC
-    H = build_head(path, J, N); rem = make_steps(H, K, m, d, procs); ctx.prec = PREC; M = load_chain(d, K); mr = max(max(fup(x.real.rad()), fup(x.imag.rad())) for x in M.entries()); A = abs_up(M)
+    H = build_head(path, J, N); rem = make_steps(H, K, m, d, procs); ctx.prec = PREC
+    if "only" in KW: say(f"only steps {KW['only']} done (timing run)"); return 0
+    M = load_chain(d, K); mr = max(max(fup(x.real.rad()), fup(x.imag.rad())) for x in M.entries()); A = abs_up(M)
     say(f"J={J} N={N} K={K} m={m} prec={PREC}: monodromy |M|_F {np.linalg.norm(A):.4e}, max entry radius {mr:.2e}, Frobenius radius {rad_fro(M):.2e}  ({time.time() - t0:.0f} s)"); return 0
 
 
@@ -460,6 +463,12 @@ def cmd_profile(path):
     cutM = mt.block_matrix(*mt.cut_matrix(Ssig, rho, mt.JM, mt.NUC), nb); e1 = mt.entries(tot, rho, mt.JM); e0 = mt.entries(sto, rho, mt.JM)
     slk = mt.block_matrix(*[np.maximum(x - y, 0) for x, y in zip(e1, e0)], nb); Mdiff = cutM + slk; nth = mt.NTH; h = math.pi / nth; out = {}
     say(f"float64 majorants {time.time() - t0:.0f} s; slack norm {np.linalg.norm(slk, 2) / om_lo:.2e}"); ctx.prec = int(KW.get("pprec", 96)); Fb = Fields(path, mt.JM + 3); Hd = Head(Fb, mt.JM, mt.NUC); say(f"ball exact block: n {Hd.n}, {len(Hd.ent)} entries, {len(Hd.nus)} harmonics ({time.time() - t0:.0f} s)")
+    Ym = mt.sequences(F, MF, JF, rho, 0.0, n)[1]; worst = 0.0
+    for kk, fb in (("Y", Fb.Y), ("c", Fb.c), ("W", Fb.W), ("Z", Fb.Z), ("G", Fb.G)):                    # mode_tail.sequences assumes the float64 fields are within 1e-10 of the cancellation-free majorant of the true ones
+        for j in range(min(JF - 2, len(fb) - 1) + 1):
+            cf = fb[j].coeffs(); cf = cf + [acb(0)] * (2 * MF + 1 - len(cf)); a = np.array([complex(float(x.real.mid()), float(x.imag.mid())) for x in cf]); worst = max(worst, float(np.abs(a - F[kk][j]).max() / max(Ym[kk][j], 1e-300)))
+    say(f"float64 fields against the ball fields: largest |difference| / (cancellation-free majorant) {worst:.2e} (mode_tail assumes 1e-10)")
+    if not worst < 1e-10: say("FAIL: the float64 fields are not within the rounding that mode_tail.sequences assumes"); return 1
     omb = arb(om_lo)
     def prof(a0, a1, Jc, Jl):
         amin, amax, adot = min(a0, a1), max(a0, a1), (a1 - a0) / math.pi; tails = mt.tail_terms(tot, rho, om_lo, amin, amax, adot, Jc); allow = mt.lipschitz_allow(Cn, D, om_lo, amin, amax, adot, h, Mdiff, Jc)
@@ -721,6 +730,27 @@ def cmd_planted(_=None):
     say(f"head outside {R.sd}, whole system outside {whole} (float64, DOP853): claim {'count equal' if claim else 'refused'}; {'consistent' if consistent else 'INCONSISTENT'}"); say(("PASS" if ok else "FAIL") + " planted" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
 
 
+def cmd_controls(path):
+    """every check on a small head and its planted mutation: the plain command exits 0, the mutated one exits 1.  Writes steps into --work (default /tmp/mcb_controls).  Exit 0 when all of them behave"""
+    import subprocess; w = KW.get("work", "/tmp/mcb_controls"); os.makedirs(w, exist_ok=True); me = os.path.abspath(__file__); K = 64
+    def run(args):
+        r = subprocess.run([sys.executable, me] + args, capture_output=True, text=True); last = (r.stdout.strip().splitlines() or [r.stderr.strip().splitlines()[-1] if r.stderr.strip() else ""])[-1]; return r.returncode, last
+    rc, last = run(["prop", path, "--J=8", "--N=30", f"--K={K}", "--m=30", "--prec=128", f"--out={w}/s8"]); say(f"setup prop J=8 N=30 K={K} m=30: exit {rc}: {last}")
+    if rc: return 1
+    cases = [("check", ["check", path, "--J=8", "--N=20"], 0), ("check --mutate=dropentry", ["check", path, "--J=8", "--N=20", "--mutate=dropentry"], 1),
+             ("taylor", ["taylor", path, "--J=8", "--N=30", f"--K={K}", "--m=12"], 0), ("taylor --mutate=norem", ["taylor", path, "--J=8", "--N=30", f"--K={K}", "--m=12", "--mutate=norem"], 1),
+             ("rescheck", ["rescheck", path, f"--dir={w}/s8", f"--K={K}"], 0), ("rescheck --mutate=halve", ["rescheck", path, f"--dir={w}/s8", f"--K={K}", "--mutate=halve"], 1),
+             ("plant", ["plant", path, f"--dir={w}/s8", f"--K={K}"], 0), ("plant --mutate=noresolvent", ["plant", path, f"--dir={w}/s8", f"--K={K}", "--mutate=noresolvent"], 1)]
+    for tag, extra in (("planted (weak coupling: closes)", ["--beta=0.02", "--expect=close"]), ("planted (strong coupling: refused)", ["--beta=2.0", "--expect=refuse"])):
+        for mut, ex in (("", 0), ("nosuper", 1), ("dropcell", 1)):
+            if mut == "nosuper" and "close" in extra[-1]: continue                  # the entry's term is negligible where the coupling is weak: only the strong case can tell
+            cases.append((tag + (f" --mutate={mut}" if mut else ""), ["planted", "--L=" + KW.get("L", "24"), "--J=" + KW.get("PJ", "12"), f"--dir={w}/pl_{extra[0][7:]}_{mut or 'plain'}", f"--K={KW.get('PK', '64')}", "--m=24"] + extra + ([f"--mutate={mut}"] if mut else []), ex))
+    ok = True
+    for tag, args, want in cases:
+        rc, last = run(args); good = rc == want; ok &= good; say(f"  {tag:60s} exit {rc} (want {want})  {'ok' if good else 'FAIL'}   {last[:90]}")
+    say(("PASS" if ok else "FAIL") + " controls"); return 0 if ok else 1
+
+
 def main():
     if not ARGS: print(__doc__); return 2
     c = ARGS[0]
@@ -730,6 +760,7 @@ def main():
     if c == "taylor": return cmd_taylor(ARGS[1])
     if c == "plant": return cmd_plant(ARGS[1])
     if c == "planted": return cmd_planted()
+    if c == "controls": return cmd_controls(ARGS[1])
     if c == "profile": return cmd_profile(ARGS[1])
     if c == "rescheck": return cmd_rescheck(ARGS[1])
     print(__doc__); return 2
