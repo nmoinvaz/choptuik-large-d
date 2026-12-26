@@ -7,9 +7,11 @@ import DSS.NKComplexE
 import DSS.NKComplexCol
 import DSS.NKColumnBound
 import DSS.NKColumnProg
+import DSS.NKContrNumbers
+import DSS.NKHigh
 
 /-!
-Axioms of the theorems of `DSS/NKBoxLocal.lean`, `DSS/NKBoxCover.lean`, `DSS/NKBoxShift.lean`, `DSS/NKBoxAllow.lean`, `DSS/NKHoloFix.lean`, `DSS/NKComplexE.lean`, `DSS/NKComplexCol.lean`, `DSS/NKColumnBound.lean`, `DSS/NKColumnProg.lean` (#1329, leanbox, proof/FORMAL.md rows 76 to 78). Run from `lean/` after `lake build`:
+Axioms of the theorems of `DSS/NKBoxLocal.lean`, `DSS/NKBoxCover.lean`, `DSS/NKBoxShift.lean`, `DSS/NKBoxAllow.lean`, `DSS/NKHoloFix.lean`, `DSS/NKComplexE.lean`, `DSS/NKComplexCol.lean`, `DSS/NKColumnBound.lean`, `DSS/NKColumnProg.lean`, `DSS/NKContrNumbers.lean`, `DSS/NKHigh.lean` (#1329, leanbox, proof/FORMAL.md rows 76 to 78). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leanbox.lean
 
@@ -218,4 +220,58 @@ open Metric Set DSS.NKCheb DSS.NKNodes DSS.NKBoxCover DSS.NKBoxAllow DSS.NKAlgeb
 variable {ρ : ℝ} [Fact (0 < ρ)] {N₀ : ℕ} {x₀ : ℂ → S ρ × ℂ} {E₁ : S ρ} {ε₁ q R' : ℝ}
 #print axioms column_bound_prog_real
 end DSS.NKColumnProg
+
+-- NKContrNumbers
+set_option linter.unusedSectionVars false
+namespace DSS.NKContrNumbers
+open Metric Set DSS.NKCheb DSS.NKNodes DSS.NKBoxCover DSS.NKBoxAllow DSS.NKAlgebra DSS.NKConcrete DSS.NKReal DSS.NKComplexE
+  DSS.NKComplexCol DSS.NKColumnBound DSS.NKColumnProg
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms unit_col_bound
+#print axioms contr_of_numbers
+end DSS.NKContrNumbers
+
+-- NKHigh
+set_option linter.unusedSectionVars false
+namespace DSS.NKHigh
+open DSS.NKAlgebra
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms Van.Phi_subY
+section Deriv
+open Filter Topology Metric
+#print axioms deriv_mem_of_diff
+end Deriv
+section DE
+open Filter Topology Metric
+#print axioms neumann_mem
+#print axioms dE_van
+end DE
+section Tail
+open Complex
+#print axioms norm_le_of_coef_le
+#print axioms norm_Aop_van
+#print axioms norm_integ_van
+end Tail
+section Core
+#print axioms deltaG_van
+#print axioms high_core
+end Core
+section Column
+open DSS.NKConcrete
+#print axioms coe_dFodd
+#print axioms dFgen_eq
+#print axioms van_Aop
+#print axioms high_column
+end Column
+section DPhi
+#print axioms hasDerivAt_Phi_Y
+#print axioms norm_dEPhi_le
+#print axioms D_zero_k
+#print axioms dE_norm
+end DPhi
+section Final
+open DSS.NKConcrete
+#print axioms high_column_nums
+end Final
+end DSS.NKHigh
 
