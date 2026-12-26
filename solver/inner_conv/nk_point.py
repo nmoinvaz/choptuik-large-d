@@ -12,6 +12,7 @@ Op = |c|^2/rho + d0 (|c||W| + rho|G|)/2, d0 = (|Y1| + |Z1||c|/rho)/(1 - q), q = 
     nk_point.py START D J M [--rho=41/1024] [--Jc=J --Mc=M] [--M2=...] [--save=FILE.json] [--centre=1] [--cut=M] [--mutate=...] [--trace=1] [--fresh=1] [--damp=N]      START: conv.py state or saved centre; D = inf allowed; --centre=1 stops once the centre is saved;
 --cut=M (odd M, D = inf): the M-harmonic system of proof/A_all_truncation.md in place of the full one: every product keeps |mu| <= M + 1, c solves its projected equation, the block's M and the centre's Mc are
 cut to M, and the box of the matrices ends at M + 1; the bounds of what leaves the box are then 0 and the linearized exponential is bounded by its propagator exp(rho |E| / 2) (Norms); the output states the cut.
+--errv=weighted at a finite D: the same, column by column (nk_point_errv_check.py); the default there is one norm, enough where |X'A| is small (the first solution)
 --chain=1 with --cut: the rounding of the matrices is bounded column by column (weighted, gamma) as without --cut, not by one norm; needed where |X'A| is large (the second solution and the later ones).
 F_M restricts to the harmonics |mu| <= M, which hold its zeros, so the columns above M are not needed: with --M2 >= M the matrices hold every column of that subspace and the bound of the columns beyond M2 is 0. The pilot and the commands: proof/A_all_truncation.md section 9"""
 import hashlib
@@ -118,16 +119,16 @@ class Matrices:
             def rest(d):
                 if s.pro: dc = s.propagate(d); return dc, S_Z + s.B(s.mul("Y", s.o, s.v, dc))                    # delta c of the projected equation, not c times an integral
                 k = s.I(d); return k, S_Z + s.B(s.mul("W", s.o, s.v, k))
-            while e and not s.ab:                                                                         # what is left after the last step is at most q/(1 - q) times that step
+            while e:                                                                                      # what is left after the last step is at most q/(1 - q) times that step
                 k, dZ = rest(d); new = H * (S_Y + s.mul("Z1", s.v, s.o, dZ) + s.mul("R1", s.v, s.v, d)); rem = float(np.abs(new - d).sum((0, 1)).max()) * s.q / (1 - s.q) * 1.001 if s.q < 1 else np.inf; d = new; m_it += 1
-                if rem < s.tol or m_it >= 12: break
+                if (m_it >= s.m_it if s.ab else rem < s.tol or m_it >= 12): break            # on the moduli (weighted): as many steps as the chain took
             k, dZ = rest(d); P = s.mul("Z" if s.pro else "G", s.o, s.v, k) + s.mul("c", s.o, s.o, dZ); P *= s.a[:, :, None]
             if j0 is None: gf = s.box(s.f["G"], s.o); fg = -1j * s.o[None] / (2 * j + 1 + 1j * s.o[None] * w); P[:, :, -1] += (np.abs(fg) if s.ab else fg) * s.a * gf
             put(c0, nk, P[:N1 + 1]); c0 += nk
             if not s.ab: s.m_it = max(s.m_it, m_it); s.rem = max(s.rem, rem if e else 0.0)
     def weighted(s, wt):
-        """the column sums of wt (one weight per row) times the entries of the same chain on the moduli of every operand: what bounds the rounding of V's entries, which is relative to the moduli of the terms summed (D = infinity)"""
-        assert s.e0 == 0 and (not CUT or s.pro); keep = s.f, s.b, s.a; s.f, s.b, s.a, s.ab = {k: np.abs(f) for k, f in s.f.items()}, np.abs(s.b), np.abs(s.a), True; t = np.zeros(s.nc); wt = np.asarray(wt)[:, None]
+        """the column sums of wt (one weight per row) times the entries of the same chain on the moduli of every operand: what bounds the rounding of V's entries, which is relative to the moduli of the terms summed. At e > 0 only with --errv=weighted"""
+        assert not CUT or s.pro; keep = s.f, s.b, s.a; s.f, s.b, s.a, s.ab = {k: np.abs(f) for k, f in s.f.items()}, np.abs(s.b), np.abs(s.a), True; t = np.zeros(s.nc); wt = np.asarray(wt)[:, None]
         def put(c0, nk, P): t[c0:c0 + nk] = (wt * P.real.reshape(len(wt), nk)).sum(0)
         try: s.sweep(put)
         finally: s.f, s.b, s.a, s.ab = keep + (False,)
@@ -333,7 +334,7 @@ class Point:
         gam = g4(len(mt.o) + N1 + 2) * (2 * mt.m_it + 12); errf = XA * (abs(big_.op - b0.op) + b0.op * (1e-13 + 2 * up(w - arb(w0)) / w0) + mt.rem * b0.back)
         columns = bool(CUT) and kw.get("chain") == "1"                                                      # the rounding of every column, w's too, from weighted
         if CUT and not columns: errV = XA * b0.op * g4(len(mt.jr)) * (2 * mt.m_it + 6) * np.ones(mt.nc); gam = g4(len(mt.jr)) * (2 * mt.m_it + 6)          # propagate's recursion is as deep as the powers
-        else: gV = mt.gamma(); Tc = mt.weighted(np.ones_like(wt) if mutate == "wt_one" else wt) if e0 == 0 and mutate != "norm" else XA * b0.op * np.ones(mt.nc); errV = gV * Tc * (0 if mutate == "gam_drop" else 1)
+        else: gV = mt.gamma(); Tc = mt.weighted(np.ones_like(wt) if mutate == "wt_one" else wt) if (e0 == 0 or kw.get("errv") == "weighted") and mutate != "norm" else XA * b0.op * np.ones(mt.nc); errV = gV * Tc * (0 if mutate == "gam_drop" else 1)
         err = errf + errV.max()
         sg = np.arange(0.05, 0.9, 0.05); xs = np.arange(1.05, 1.75, 0.05); size = lambda b, f: b.op * f if b.q < 1 else np.inf; aN = 1 / (2 * N1 + 3) + e0
         fs, fx = [Norms(mt, sigma=g) for g in sg], [Norms(mt, x=x) for x in xs]; enclosed = lambda ws, i, at, ok=None: next((ws[k] for k in range(int(i), -1, -1) if (ok(ws[k]) if ok else ex(*at(ws[k])) is not None)), ws[0])
