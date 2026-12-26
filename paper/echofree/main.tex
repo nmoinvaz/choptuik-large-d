@@ -34,6 +34,9 @@
 \raggedbottom
 \renewcommand{\bibfont}{\small\raggedright\interlinepenalty=10000 }
 \newcommand{\step}[1]{\medskip\par\emph{#1.}\ \nopagebreak}
+\makeatletter
+\newcommand{\stephead}[1]{\medskip\par\emph{#1.}\par\nobreak\@afterheading}
+\makeatother
 
 \begin{document}
 
@@ -559,7 +562,8 @@ Put
 At $\zeta=0$ it says $\zeta f_\zeta=-\frac{n+1}2(f-f_0)+O(\zeta)$ with $f_0=-\frac1{n+1}$. So the solution regular at the
 center is the only one that is bounded at $\zeta=0$. The others grow like $|\zeta|^{-(n+1)/2}$.
 
-\step{Step 1: three small functions}\begin{lemma}\label{lem:koebe}
+\stephead{Step 1: three small functions}
+\begin{lemma}\label{lem:koebe}
 At each $\omega\ne0$ of the closed slit strip $|a_i|\le4/d$ with $d=\min(|\omega|,\frac{\pi\lambda}4)$, and where
 $\re\omega\le0$ also with $d=\min(|\omega|,\frac{\pi N}2)$.
 \end{lemma}
