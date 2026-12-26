@@ -165,3 +165,7 @@ import DSS.KoebeSharp
 import DSS.NKBoxLocal
 import DSS.NKBoxCover
 import DSS.NKBoxShift
+import DSS.NKHoloFix
+import DSS.NKComplexE
+import DSS.NKComplexCol
+import DSS.NKColumnBound
