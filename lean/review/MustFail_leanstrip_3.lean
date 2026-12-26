@@ -1,5 +1,6 @@
 import DSS.StripLemma1
 import DSS.StripStep2b
+import DSS.StripCone
 
 /-!
 #1329 leanstrip: mutated statements of `DSS/StripLemma1.lean` (proof/FORMAL.md rows 79 to 81).

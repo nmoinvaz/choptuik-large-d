@@ -197,3 +197,7 @@ import DSS.NKWideB
 import DSS.NKWideOm
 import DSS.NKWideTauOm
 import DSS.NKWideTauNum
+
+import DSS.StripLemma1
+import DSS.StripStep2b
+import DSS.StripCone

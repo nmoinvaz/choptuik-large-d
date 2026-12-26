@@ -13,7 +13,7 @@ GROUPS = {  # output file -> modules
     "MustFail_leanstrip.lean": ["StripMap"],
     "MustFail_leanstrip_2.lean": ["StripBoundary"],
     "MustFail_leanstrip_3.lean": ["StripLemma1"],
-    "MustFail_leanstrip_4.lean": ["StripStep2", "StripStep2b"],
+    "MustFail_leanstrip_4.lean": ["StripStep2", "StripStep2b", "StripCone"],
 }
 MODULES = [m for ms in GROUPS.values() for m in ms]
 MUT = {
@@ -46,6 +46,8 @@ MUT = {
  "Top_bound": [("17 / 64 * Real.sqrt 2", "16 / 64 * Real.sqrt 2")],
  "Top_lip": [("15 / 64 * Real.sqrt 2 * ε", "14 / 64 * Real.sqrt 2 * ε")],
  "ai_bound_up": [("4 / d", "3 / d")], "ai_bound_lo": [("4 / d", "3 / d")],
+ "cone_re_le": [("≤ -X", "≤ -X - 1")], "step3_link": [("(E (omegaML M L t₀)).im = 0", "(E (omegaML M L t₀)).re = 0")],
+ "coneRadius_pos": [("0 <", "0 ≤")],
  "Wup_ai_bound": [("1 / 32", "1 / 64")], "Wlo_ai_bound": [("1 / 32", "1 / 64")],
 }
 CUSTOM = {}
@@ -132,6 +134,7 @@ def make(mod, ns, only=None):
 
 HEAD = """import DSS.StripLemma1
 import DSS.StripStep2b
+import DSS.StripCone
 %(extra)s
 /-!
 #1329 leanstrip: mutated statements of %(mods)s (proof/FORMAL.md rows 79 to 81).
@@ -173,6 +176,7 @@ def main():
         names += ci.declared(open(f"{LEAN}/DSS/{m}.lean").read())
     head = """import DSS.StripLemma1
 import DSS.StripStep2b
+import DSS.StripCone
 %s
 /-!
 Axioms of the #1329 leanstrip library (proof/FORMAL.md rows 79 to 81: %s),

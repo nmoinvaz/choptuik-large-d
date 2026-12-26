@@ -1,12 +1,13 @@
 import DSS.StripLemma1
 import DSS.StripStep2b
+import DSS.StripCone
 import DSS.StripStep2
 
 /-!
-#1329 leanstrip: mutated statements of `DSS/StripStep2.lean`, `DSS/StripStep2b.lean` (proof/FORMAL.md rows 79 to 81).
+#1329 leanstrip: mutated statements of `DSS/StripStep2.lean`, `DSS/StripStep2b.lean`, `DSS/StripCone.lean` (proof/FORMAL.md rows 79 to 81).
 This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail_leanstrip_4.lean     -- exit 1, with 42 errors
+    lake env lean review/MustFail_leanstrip_4.lean     -- exit 1, with 46 errors
 
 Each `wrong_x`, declared in the namespace of the library's `x`, is its statement changed so that it is false or
 unprovable (a changed constant, a dropped hypothesis), or, for a helper lemma, its conclusion with a false conjunct
@@ -285,5 +286,45 @@ theorem wrong_step2_lower (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ 
           (aThree L (Zlo M L ω)) (extW (Wlo R M) e ω)) ω) ∧
       ∀ ω : Wlo R M, (ω.1.im = -(M * π) ∨ ω.1.im = 0) → (e ω).im = 0 := by
   apply step2_lower <;> assumption
+
+theorem wrong_coneRadius_pos (M L X : ℝ) (hM : 0 < M) (hL : 0 < L) :
+    0 ≤ coneRadius M L X := by
+  apply coneRadius_pos <;> assumption
+
+theorem wrong_cone_re_le (M L X : ℝ) (hM : 0 < M) (hL : 0 < L) {ρ : ℝ} (hρ0 : 0 < ρ)
+    (hρ : ρ ≤ coneRadius M L X) {ζ : ℂ} (hz : ‖ζ + ((L / M : ℝ) : ℂ)‖ < ρ) (hne : ζ + ((L / M : ℝ) : ℂ) ≠ 0) :
+    (omegaML M L ζ).re ≤ -X - 1 := by
+  apply cone_re_le <;> assumption
+
+theorem wrong_cone_transport (M L X B : ℝ) (hM : 0 < M) (hL : 0 < L) (E : ℂ → ℂ)
+    (hEc : ContinuousOn E {w : ℂ | w.re ≤ -X ∧ -(M * π) ≤ w.im ∧ w.im ≤ L * π})
+    (hEd : DifferentiableOn ℂ E {w : ℂ | w.re < -X ∧ -(M * π) < w.im ∧ w.im < L * π})
+    (hEb : ∀ w : ℂ, w.re ≤ -X → -(M * π) ≤ w.im → w.im ≤ L * π → ‖E w‖ ≤ B)
+    (hEr : ∀ w : ℂ, w.re ≤ -X → w.im = -(M * π) → (E w).im = 0)
+    {ρ : ℝ} (hρ0 : 0 < ρ) (hρ : ρ ≤ coneRadius M L (X + 1)) :
+    (ContinuousOn (fun ζ => E (omegaML M L ζ))
+        ({w : ℂ | w ∈ ball (((-(L / M) : ℝ)) : ℂ) ρ ∧ 0 ≤ w.im} \ {(((-(L / M) : ℝ)) : ℂ)}) ∧
+      DifferentiableOn ℂ (fun ζ => E (omegaML M L ζ)) {w : ℂ | w ∈ ball (((-(L / M) : ℝ)) : ℂ) ρ ∧ 0 < w.im} ∧
+      (∀ w ∈ ball (((-(L / M) : ℝ)) : ℂ) ρ, 0 < w.im → ‖E (omegaML M L w)‖ ≤ B) ∧
+      (∀ t : ℝ, -(L / M) < t → t < -(L / M) + ρ → (E (omegaML M L t)).im = 0)) ∧ (0 : ℕ) = 1 := by
+  apply cone_transport <;> assumption
+
+theorem wrong_step3_link (M L X B : ℝ) (hM : 0 < M) (hL : 0 < L) (E : ℂ → ℂ)
+    (hEc : ContinuousOn E {w : ℂ | w.re ≤ -X ∧ -(M * π) ≤ w.im ∧ w.im ≤ L * π})
+    (hEd : DifferentiableOn ℂ E {w : ℂ | w.re < -X ∧ -(M * π) < w.im ∧ w.im < L * π})
+    (hEb : ∀ w : ℂ, w.re ≤ -X → -(M * π) ≤ w.im → w.im ≤ L * π → ‖E w‖ ≤ B)
+    (hEr : ∀ w : ℂ, w.re ≤ -X → w.im = -(M * π) → (E w).im = 0)
+    {ρ : ℝ} (hρ0 : 0 < ρ) (hρ : ρ ≤ coneRadius M L (X + 1))
+    {t₀ : ℝ} (ht₀ : -(L / M) - ρ < t₀ ∧ t₀ < -(L / M)) {Φ : ℝ → ℂ → ℂ} {s : ℝ → Set ℂ} {K : NNReal}
+    (hsymm : ∀ x ∈ Ioo (-(L / M) - ρ) (-(L / M)), ∀ z : ℂ, Φ x ((starRingEnd ℂ) z) = (starRingEnd ℂ) (Φ x z))
+    (hlip : ∀ x ∈ Ioo (-(L / M) - ρ) (-(L / M)), LipschitzOnWith K (Φ x) (s x))
+    (hu : ∀ x ∈ Ioo (-(L / M) - ρ) (-(L / M)),
+      HasDerivAt (fun y : ℝ => E (omegaML M L y)) (Φ x (E (omegaML M L x))) x)
+    (hus : ∀ x ∈ Ioo (-(L / M) - ρ) (-(L / M)),
+      E (omegaML M L x) ∈ s x ∧ (starRingEnd ℂ) (E (omegaML M L x)) ∈ s x) :
+    (∃ h : ℂ → ℂ, DifferentiableOn ℂ h (ball (((-(L / M) : ℝ)) : ℂ) ρ) ∧
+      ∀ w ∈ ball (((-(L / M) : ℝ)) : ℂ) ρ, 0 < w.im → h w = E (omegaML M L w)) ↔
+      (E (omegaML M L t₀)).re = 0 := by
+  apply step3_link <;> assumption
 
 end DSS.Strip
