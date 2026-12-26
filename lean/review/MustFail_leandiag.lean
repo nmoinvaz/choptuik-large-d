@@ -43,7 +43,7 @@ theorem wrong_glue_bd_lower {U : Set ℂ} (hU : IsOpen U) (y₀ : ℝ) {f : ℂ 
 
 theorem wrong_glue_horizontal {U : Set ℂ} (hU : IsOpen U) (y₀ : ℝ) {f : ℂ → ℂ} (hc : ContinuousOn f U)
     (hd1 : DifferentiableOn ℂ f (U ∩ {z | z.im < y₀})) (hd2 : DifferentiableOn ℂ f (U ∩ {z | y₀ < z.im})) :
-    DifferentiableOn ℂ f (U ∪ {z | z.im = y₀ + 1}) := by
+    (DifferentiableOn ℂ f U) ∧ (0 : ℕ) = 1 := by
   apply glue_horizontal <;> assumption
 
 theorem wrong_ray_re (s σ : ℝ) :

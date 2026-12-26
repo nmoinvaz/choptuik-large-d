@@ -4,7 +4,7 @@ import DSS.StripDiagStep3
 #1329 leandiag: mutated statements of `DSS/StripDiagOp.lean`, `DSS/StripDiagHolo.lean` (proof/FORMAL.md rows 91 to 93).
 This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail_leandiag_2.lean     -- exit 1, with 43 errors
+    lake env lean review/MustFail_leandiag_2.lean     -- exit 1, with 46 errors
 
 Each `wrong_x`, declared in the namespace of the library's `x`, is its statement changed so that it is false or
 unprovable (a changed constant, a dropped hypothesis), or, for a helper lemma, its conclusion with a false conjunct
@@ -144,7 +144,7 @@ theorem wrong_OcdD_subset (R m l : ℝ) (hRl : R ≤ l) :
     (OcdD R m ⊆ OiD R m l) ∧ (0 : ℕ) = 1 := by
   apply OcdD_subset <;> assumption
 
-theorem wrong_OiD_cases (R m l : ℝ) (hR : 0 < R) (hRl : R < l) {ω : ℂ} (hω : ω ∈ OiD R m l) :
+theorem wrong_OiD_cases (R m l : ℝ) (hR : 0 < R) (_hRl : R < l) {ω : ℂ} (hω : ω ∈ OiD R m l) :
     (ω ∈ UhorD R l ∨ ω ∈ OcdD R m ∨ (ω.im = R ∧ ω.re - ω.im < -2 * R)) ∧ (0 : ℕ) = 1 := by
   apply OiD_cases <;> assumption
 
@@ -183,6 +183,10 @@ theorem wrong_tauR_zero_of_hor (R l : ℝ) (hR : 0 < R) {ω : ℂ} (hω : ω ∈
     (tauR R ω = 0) ∧ (0 : ℕ) = 1 := by
   apply tauR_zero_of_hor <;> assumption
 
+theorem wrong_extW_of_mem (W : Set ℂ) (u : W → ℂ) (z : ℂ) (hz : z ∈ W) :
+    (extW W u z = u ⟨z, hz⟩) ∧ (0 : ℕ) = 1 := by
+  apply extW_of_mem <;> assumption
+
 theorem wrong_extW_continuousOn (W : Set ℂ) (u : W → ℂ) (hu : Continuous u) :
     (ContinuousOn (extW W u) W) ∧ (0 : ℕ) = 1 := by
   apply extW_continuousOn <;> assumption
@@ -199,7 +203,7 @@ theorem wrong_G_differentiableOn (R m l : ℝ) (a1 a2 a3 : ℂ → ℂ)
     (DifferentiableOn ℂ (fun z => Complex.exp (-z) * bfun (a1 z) (a2 z) (a3 z) (f z)) (OiD R m l)) ∧ (0 : ℕ) = 1 := by
   apply G_differentiableOn <;> assumption
 
-theorem wrong_tauR_Ocd (R m : ℝ) (hR : 0 < R) {ω : ℂ} (hω : ω ∈ OcdD R m) :
+theorem wrong_tauR_Ocd (R m : ℝ) (_hR : 0 < R) {ω : ℂ} (hω : ω ∈ OcdD R m) :
     (tauR R ω = R - ω.im) ∧ (0 : ℕ) = 1 := by
   apply tauR_Ocd <;> assumption
 
@@ -215,7 +219,7 @@ theorem wrong_Bf_continuousOn (R m l : ℝ) (a1 a2 a3 : ℂ → ℂ) (h1 : Conti
     (ContinuousOn (fun z => bfun (a1 z) (a2 z) (a3 z) (extW (OmD R m l) u z)) (OmD R m l)) ∧ (0 : ℕ) = 1 := by
   apply Bf_continuousOn <;> assumption
 
-theorem wrong_G_line (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 ≤ m) (hW : DiagInv R (OmD R m l))
+theorem wrong_G_line (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 ≤ m) (_hW : DiagInv R (OmD R m l))
     (a1 a2 a3 : ℂ → ℂ) (h1 : ContinuousOn a1 (OmD R m l)) (h2 : ContinuousOn a2 (OmD R m l))
     (h3 : ContinuousOn a3 (OmD R m l)) (hb1 : ∀ ω ∈ OmD R m l, ‖a1 ω‖ ≤ 1 / 32)
     (hb2 : ∀ ω ∈ OmD R m l, ‖a2 ω‖ ≤ 1 / 32) (hb3 : ∀ ω ∈ OmD R m l, ‖a3 ω‖ ≤ 1 / 32)
@@ -239,6 +243,14 @@ theorem wrong_TopD_holo (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 ≤ m) 
     (hdu : DifferentiableOn ℂ (extW (OmD R m l) u) (OiD R m l)) (hbu : ∀ x, ‖u x‖ ≤ 1 / 2) :
     DifferentiableOn ℂ (extW (OmD R m l) (fun _ => (0 : ℂ)) + extW (OmD R m l) (TopD R (OmD R m l) hW a1 a2 a3 u)) (OiD R m l) := by
   apply TopD_holo <;> assumption
+
+theorem wrong_shift_im (ω : ℂ) (x : ℝ) :
+    ((ω + (x : ℂ) * Complex.I).im = ω.im + x) ∧ (0 : ℕ) = 1 := by
+  apply shift_im <;> assumption
+
+theorem wrong_shift_re (ω : ℂ) (x : ℝ) :
+    ((ω + (x : ℂ) * Complex.I).re = ω.re) ∧ (0 : ℕ) = 1 := by
+  apply shift_re <;> assumption
 
 theorem wrong_diag_ode (R m l : ℝ) (hR : 0 < R) (hRl : R < l) (hm : 0 ≤ m) (hW : DiagInv R (OmD R m l))
     (a1 a2 a3 : ℂ → ℂ) (h1 : ContinuousOn a1 (OmD R m l)) (h2 : ContinuousOn a2 (OmD R m l))
