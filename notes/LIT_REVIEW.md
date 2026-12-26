@@ -3228,7 +3228,7 @@ spot (`notes/DIRECTION_REVIEW.md` §2.3 and §4).
 - **Read as LaTeX** (the arXiv e-print, `curl`, 2026-12-24; quotes are verbatim, with the math rendered in Unicode, and
   each was checked by a script against the source). AGENTS.md says the shell reaches no website, but on this machine it
   reached arxiv.org, inspirehep.net, api.crossref.org and export.arxiv.org again.
-- **Not obtained:** Bland's thesis; Bizoń and Wasserman, CQG 19, 3309 (2002); Choptuik 1993; Straumann and Zhou 1990;
+- **Not obtained:** Bland's thesis; Choptuik 1993; Straumann and Zhou 1990;
   Bartnik and McKinnon 1988; Hunter 1977; Celletti and Chierchia's papers (records only).
 - **Text addressed to an AI agent:** none. Six sources state their own AI use; one of them (arXiv:2611.07007) cites this
   repository, see L13.
@@ -3268,7 +3268,7 @@ Columns as above. A second table, below, answers the four questions for each fam
 |---|---|---|---|---|---|
 | L18 | **P. Bizoń**, Commun. Math. Phys. 215, 45 (2000), arXiv:math-ph/9910026; **P. Bizoń, T. Chmaj, Z. Tabor**, Nonlinearity 13, 1411 (2000), arXiv:math-ph/9912009 | The first: TeX (33,932 characters), abstract, "Proof of Theorem 1" and "Stability". The second: TeX (38,676 characters), abstract and the statements of its two conjectures. | A countable family of self-similar wave maps (3+1 into S³) with the number of unstable modes equal to the index; the first excitation is the critical solution, and the second paper conjectures, from evolutions, that the codimension-one stable manifold of a solution with exactly one instability is the threshold. Shooting for the family | DSS. Gravity. A large-dimension limit. Its mode count uses the time-translation mode as a Sturm comparison function | "it follows by the standard result from Sturm-Liouville theory that there are exactly n positive eigenvalues" (Stability) |
 | L19 | **P. Bizoń, T. Chmaj, B. G. Schmidt**, Phys. Rev. Lett. 95, 071102 (2005), arXiv:gr-qc/0506074; **same authors**, Phys. Rev. Lett. 97, 131101 (2006), arXiv:gr-qc/0608102 | The 2006 paper: abstract, introduction, numerics by search. The 2005 paper: search only (no hit for "countable"). | A DSS critical solution of Einstein's equations (five-dimensional vacuum, SU(2) ansatz), and a second DSS solution with two unstable modes, predicted by a discrete symmetry and found in evolutions | The massless scalar; a solved, periodic second solution; a count past two; the echo periods | "a countable family of DSS solutions with increasing number of unstable modes" (Introduction) |
-| L20 | **C. Lechner, J. Thornburg, S. Husa, P. C. Aichelburg**, Phys. Rev. D 65, 081501 (2002), arXiv:gr-qc/0112008; **P. Bizoń, A. Wasserman**, Class. Quantum Grav. 19, 3309 (2002) (not obtained) | Lechner et al.: TeX (26,249 characters), whole. Bizoń–Wasserman: through Lechner et al. only. | In the SU(2) σ-model with gravity, a countable family of CSS solutions indexed by nodes, the first excitation with one unstable mode, and a DSS solution at large coupling, joined to the CSS one by a bifurcation resembling a heteroclinic loop | The scalar; a DSS ladder | "a countably infinite family of CSS solutions exists" (Introduction) |
+| L20 | **C. Lechner, J. Thornburg, S. Husa, P. C. Aichelburg**, Phys. Rev. D 65, 081501 (2002), arXiv:gr-qc/0112008; **P. Bizoń, A. Wasserman**, Class. Quantum Grav. 19, 3309 (2002) (read later: the addendum of 2026-12-26, issue #1326) | Lechner et al.: TeX (26,249 characters), whole. Bizoń–Wasserman: through Lechner et al. only. | In the SU(2) σ-model with gravity, a countable family of CSS solutions indexed by nodes, the first excitation with one unstable mode, and a DSS solution at large coupling, joined to the CSS one by a bifurcation resembling a heteroclinic loop | The scalar; a DSS ladder | "a countably infinite family of CSS solutions exists" (Introduction) |
 | L21 | **P. Bizoń, Z. Tabor**, Phys. Rev. D 64, 121701 (2001), arXiv:math-ph/0105016; **P. Bizoń**, Acta Phys. Polon. B 33, 1893 (2002), arXiv:math-ph/0206004; **P. Bizoń**, arXiv:2611.04861 (2026) | Abstracts; the 2026 paper's abstract and search of the TeX | Yang–Mills in 5+1: a countable family W_n of self-similar solutions with n unstable modes, W_1 the critical one (as quoted in the 2025 review); the 2026 paper: "infinitely many self-similar solutions with an increasing number of unstable modes" | DSS; gravity | "infinitely many self-similar solutions with an increasing number of unstable modes" (abstract of arXiv:2611.04861) |
 | L22 | **P. Bizoń, D. Maison, A. Wasserman**, Nonlinearity 20, 2061 (2007), arXiv:math/0702156; **P. Bizoń, P. Breitenlohner, D. Maison, A. Wasserman**, Nonlinearity 23, 225 (2010), arXiv:0905.3834 | Abstracts; the 2010 paper's "Linear stability analysis" by search | A countable family of regular self-similar solutions of the focusing wave equation, the n-th with n + 1 negative eigenvalues (one the gauge mode). Proved with a Sturm oscillation count | DSS; gravity | "the eigenfunction ξ^(n)(x) has n nodes, which in turn" (Linear stability analysis; the sentence ends "exactly n eigenvalues below k² = −1") |
 | L23 | **M. S. Volkov, O. Brodbeck, G. V. Lavrelashvili, N. Straumann**, Phys. Lett. B 349, 438 (1995), arXiv:hep-th/9502045; and, as records, Bartnik–McKinnon, Phys. Rev. Lett. 61, 141 (1988); Straumann–Zhou, Phys. Lett. B 237, 353 (1990); Choptuik–Chmaj–Bizoń, Phys. Rev. Lett. 77, 424 (1996), arXiv:gr-qc/9603051 | The 1995 paper: abstract and the node argument. The others: records and search snippets. | The Bartnik–McKinnon solutions: a countable static family of Einstein–Yang–Mills, the n-th with n odd-parity sphaleron-like unstable modes, proved; the even-parity count was not proved then. Total 2n in the literature (search snippet, not read) | A DSS family | "It is proven that there are precisely n odd-parity  sphaleron-like" (abstract) |
@@ -3450,7 +3450,7 @@ in `bib_inspire.txt`, `bib_arxiv.txt` and `bib_crossref.txt` on the sprite.
 
 ### Gap statement
 
-- **Not obtained.** Bland's thesis. Bizoń and Wasserman (CQG 19, 3309), Choptuik 1993, Bartnik–McKinnon, Straumann–Zhou,
+- **Not obtained.** Bland's thesis. Choptuik 1993, Bartnik–McKinnon, Straumann–Zhou,
   Hunter 1977, Celletti–Chierchia, Koike–Hara–Adachi on the relativistic Hunter family.
 - **Read in part.** L28: the four bootstrap sections by statements only. L3, L4, L5, L6, L8: by search. L27: the
   resolvent bounds skimmed. L30, L36, L37, L38: the proofs not read. The papers behind the Bartnik–McKinnon total of 2n
@@ -3987,7 +3987,7 @@ What earlier papers contain on continuously self-similar scalar solutions that a
 cone, and how each was read, is the table in [NEW_MATH.md](NEW_MATH.md), section "Prior work on solutions without an
 echo" (Christodoulou 1994, not read; Brady 1994; Zhao 2015; Brady, Choptuik, Gundlach and Neilsen 2002; Harada and Maeda
 2003; Clark and Pimentel 2026; Carr and Coley 1998; Sandine 2023; Merle, Raphaël, Rodnianski and Szeftel 2022; Guo,
-Hadžić and Jang 2021). No citation index was searched, so no claim of priority may rest on it.
+Hadžić and Jang 2021). The citation lists are in the addendum of 2026-12-26, issue #1326.
 
 ## Addendum (2026-12-25, #1326): the curve flow at D = ∞
 
@@ -4019,3 +4019,95 @@ cited there. The closest are Bizoń, Chmaj and Schmidt (row L19, vacuum in five 
 Pimentel (row L24, fluids). Section III C: neither the comparison of the two constraint violations at large D nor a jump
 to a distant D from a rescaled solution was found; the table of the addendum "who solves which constraint, for forms S
 and A" has the works read.
+
+## Addendum (2026-12-26, issue #1326): citation lists
+
+Forward citations of the works named in the issue, from INSPIRE (API, `refersto:recid:N`), Semantic Scholar and the
+arXiv API, then a title and abstract filter and a scan of the TeX of every candidate. Code: `solver/lit/`
+(`cites_fetch.py`, `cites_filter.py`, `tex_fetch.py`, `inspire_search.py`, `curve_search.py`, `bib_check.py`,
+`quote_check.py`). Lists, ledgers and the read status are CSV files in the raw-data repository, folder
+`I1326-citations-sprite2`. No sentence here says a result is new. "Not found"
+means in these texts and lists.
+
+**Channels.** INSPIRE and arXiv worked. Semantic Scholar answered 11 of 14 citation requests and 1 of 14 search requests
+(the others HTTP 429). OpenAlex refused every list request: its free daily budget for this network was spent
+(reset 07:18 UTC the next day), so its counts were not obtained. No sign-in or payment was used. The requests carried no
+name, project or e-mail address (user agent `client`).
+
+### Verdict, one row per statement
+
+| Statement | Closest prior statement, as read | Contains | Does not contain | Wording must change? |
+|---|---|---|---|---|
+| S1: DSS solutions 1 to 50 and more at D = ∞, 1 to 11 to finite D | Bizoń, Chmaj, Schmidt, PRL 97, 131101, gr-qc/0608102 (abstract and conclusion): "tempting to conjecture that the critical DSS solution is a ground state of a countable family of DSS solutions with increasing number of unstable modes". Same conjecture in the 2007 and 2025 reviews (L3, L4) | A second DSS solution of 5D vacuum gravity with two unstable modes | Any second DSS solution of the scalar field, a list, a period per member, finite D | No. Physics ("no earlier report ... in the papers cited here") stands: no citing paper scanned reports one |
+| S2: solution n has 2n − 1 growing modes | Count +1 per member: Clark, Pimentel, arXiv:2612.11918, Summary (fluid, D = ∞, CSS); Bizoń, arXiv:2611.04861 abstract (Yang–Mills, "infinitely many ... with an increasing number of unstable modes"); the 2025 review, from Bizoń–Wasserman (CSS_n has n growing modes). **Step 2:** Baldauf, Sun, arXiv:1808.03936, the theorem "An Abresch–Langer curve Γ_{m,n} has F-index 2n − 5" (Euclidean curve shortening, closed shrinkers, proved) | Counts that grow with the index, one proved at step 2 for another flow | A count for a DSS solution of the scalar field above two, by any method | Physics, on the counts: the CP count is +1 per branch, ours +2 |
+| S3: for every real D ≥ 200 a DSS solution exists near Choptuik's (computer-assisted) | Reiterer, Trubowitz, arXiv:1203.3766, "Main result" (Introduction, unnumbered): real analytic (φ, ζ, Q) on M, D = 4, "We do not study perturbations". Cadiot, Ionescu, Palasek, arXiv:2610.06678, Theorem 1: (d, p) = (9,3), (7,5), (6,7), wave equation, all d ≥ 9 for p = 3 by dummy variables | Existence at D = 4; a proof for every dimension above a bound in another equation | Gravity at another D; a range of D; D = ∞ | No. Math stands: no title or abstract of the 30 INSPIRE and 24 Semantic Scholar citers of 1203.3766 states such a result |
+| S4: for every real D > 3 infinitely many smooth CSS solutions (proof) | **Bizoń, Wasserman, CQG 19, 3309 (2002), gr-qc/0201046, Theorem 1:** for 0 ≤ α < 1/2 and every n ≥ 0 an analytic solution with n oscillations, by shooting, in the SU(2) sigma model coupled to gravity, D = 4. They write "As far as we know, this is the only case where the existence of a self-similar solution, which was numerically found as the critical solution in gravitational collapse, has been established rigorously." Dai, Duyckaerts, arXiv:2004.08802 (abstract): a countable family of regular self-similar solutions for N ≥ 3, supercritical p (and p ≤ 1 + 4/(N−3) if N ≥ 4), no gravity | Infinitely many analytic CSS solutions with gravity at D = 4; every N ≥ 3 for a wave equation | The massless scalar; any D other than 4; real D | **Yes**: echofree, "Related existence proofs" (see below) |
+| S5: D = ∞ is a heat equation along a moving curve; a mode is a test field's mode shifted by 2 | Rozali, Way, arXiv:1807.10283, Eqs. (2.8) (subequations `eq:largedflat`): "the scalar field equation resembles a heat equation with spatial and temporal coordinates swapped". Halldórsson, arXiv:1212.0276, Thm 9.1: curves that dilate and boost | The heat-equation remark. The classification of curves that move by their curvature in R^{1,1} | Any link of the two; a curve that repeats at a discrete scale; a linear stability, eigenvalue or index of a flow in R^{1,1}; the shift by 2 | No. Math cites both |
+
+**S4, what the closest works do.** Frolov (CQG 16, 1999, gr-qc/9806112; read: abstract, Secs. 3 and 4, conclusion)
+writes the n-dimensional "one-parameter family of self-similar scalar field solutions", with φ a function of z = −v/u
+only (Eq. (soln:metric), no ln t drift), matched to flat space on v = 0, so it has no regular center and is not the
+class of echofree. Soda, Hirata (PLB 387, 1996, gr-qc/9605023) is the same κ = 0 class (row K2 of the 2026-12-02
+addendum). Neither asks smoothness at a light cone. Zhao's family (NEW_MATH.md) stays the nearest for the class of
+echofree.
+
+**S5, the curve side.** Halldórsson's Euclidean classification (arXiv:1007.1617) and Au (arXiv:math/0102088, saddle
+point property) were seen in search results only. Baldauf and Sun give the F-index as the Morse index minus n + 2, for
+the operator L = Δ + |A|² − ½⟨x, ∇·⟩ + ½, and say (Introduction) that their Jacobi operator has the same number of
+negative eigenvalues as the Epstein–Weinstein linear stability operator. Epstein–Weinstein (CPAM 1987) and
+Abresch–Langer (JDG 1986) were not obtained (no free copy found).
+
+### What changed in our texts
+
+- paper/echofree, "Related existence proofs": Bizoń and Wasserman, and Dai and Duyckaerts, are cited.
+- paper/physics, on the counts of growing modes: the fluid's branches gain one mode each, ours two, and the text says
+  so.
+- NEW_MATH.md, "Prior work on solutions without an echo", has both works. NEAR_SECOND.md section 5 has Liebling's second
+  statement, that for κ ≳ 0.1 "it is the DSS which has multiple unstable modes".
+- Unchanged, since no text found contradicts them: paper/math on existence proofs for a range of dimensions and on the
+  curve in motion, and paper/physics on earlier reports of a second echoing solution.
+
+### Counts (INSPIRE `refersto:recid:N`, 2026-12-26)
+
+| Work | INSPIRE | Sem. Scholar | Work | INSPIRE | Sem. Scholar |
+|---|---|---|---|---|---|
+| Rozali–Way 1807.10283 | 14 | 2 | Gundlach 1997 | 151 | |
+| Reiterer–Trubowitz 1203.3766 | 30 | 24 | Gundlach 1995 PRL | 124 | |
+| Ecker–Ecker–Grumiller 2601.14358 | 7 | 4 | Christodoulou 1994 | 306 | |
+| EEGJ 2602.10185 | 7 | 3 | Brady 1995 | 86 | |
+| Clark–Pimentel 2504.10590 | 9 | 3 | Guo–Hadžić–Jang 2112.10826 | 18 | |
+| Clark–Pimentel 2612.11914, .11918, .11898 | 0, 0, 0 | | Bizoń–Wasserman 2002 | 15 | 15 |
+| Bizoń 2000 CMP | 30 | 62 | Bizoń–Wasserman 2000 | 18 | |
+| Bizoń–Chmaj–Tabor | not in INSPIRE | 55 | Bizoń–Maison–Wasserman | not in INSPIRE | 58 |
+| BCS 2005 / 2006 | 71 / 14 | | Liebling gr-qc/9805043 | 12 | |
+| Halldórsson 1212.0276 | not in INSPIRE | 11 | Baldauf–Sun 1808.03936 | not in INSPIRE | 6 |
+| Glogić–Hilditch–Wallauch | 1 | | Frolov 1999 / Soda–Hirata | 38 / 25 | |
+
+Merged: 782 distinct citing works; 222 name self-similarity and one of the second word group (title and abstract).
+OpenAlex counts (Halldórsson 24, Rozali–Way 15, from single-record calls) were not reproduced as lists.
+
+### Search ledger
+
+| Date | Channel | Query | Count |
+|---|---|---|---|
+| 2026-12-26 | INSPIRE | 26 citation lists (above); keyword searches on abstracts, 11 queries (`inspire_search.py`) | 3, 0, 5, 5, 21, 2, 7, 7, 0, 4, 1 |
+| 2026-12-26 | arXiv API | 14 queries on curve shortening, Minkowski plane, Abresch–Langer, rotating soliton, index, large D (`curve_search.py`) | 1, 4, 0, 5, 4, 0, 1, 0, 0, 0, 2, 0, 0, 1 |
+| 2026-12-26 | WebSearch (standard) | 4: Abresch–Langer stability; Minkowski flow stability; critical collapse and curve flow; DSS and curve shortening | none links the two subjects |
+| 2026-12-26 | e-prints, arxiv.org | 419 candidates, word list scan; 2 without TeX; 1 refused (HTTP 403) | 206 of the 222 kept scanned |
+
+### Read, and not read
+
+- **Read (part):** gr-qc/0201046 (abstract, introduction, Thm 1); gr-qc/9806112 (Secs. 3, 4, conclusion); gr-qc/9805043
+  (abstract, introduction, discussion); 1808.03936 (introduction, all theorem statements); 2004.08802, 0905.3834,
+  2211.13699 (abstract, theorem); 1203.3766 (abstract, Main result); 2610.22475, 2612.21206, 2007.13764 (hits).
+- **Scanned for the word list only:** the other 400 e-prints. Hits were read for about 30 of them, those on the gravity
+  side. The list of kept works with the status of each is `kept_read_status.csv`.
+- **Not obtained:** Epstein–Weinstein 1987, Abresch–Langer 1986, Christodoulou 1994, Roberts 1989, the Dias–Santos–Way
+  companion of 2610.22475 ("in preparation"), Soda–Hirata (PDF only: abstract), the 16 kept works without TeX.
+- **Text addressed to an AI agent:** none seen.
+- **References checked** (`bib_check.py`, arXiv API and INSPIRE; Crossref for those not in INSPIRE): gr-qc/0201046 CQG
+  19 (2002); gr-qc/0006034 PRD 62, 084031; gr-qc/9806112 CQG 16 (1999); gr-qc/9605023 PLB 387 (1996); 0905.3834
+  Nonlinearity 23, 225; gr-qc/9805043 PRD 58, 084015; Baldauf, Sun, Commun. Anal. Geom. 31, 595 (2023); Au, Commun.
+  Anal. Geom. 18, 1 (2010); Glogić, Maliborski, Schörkhuber, Nonlinearity 33, 2143 (2020); Bizoń, arXiv:2611.04861 =
+  Acta Phys. Polon. B 57, 1 (2026); 2007.13764 = PRD 103, 044016 (2021). *(unverified)* journals: 2004.08802, 1007.1617,
+  1510.05310.
