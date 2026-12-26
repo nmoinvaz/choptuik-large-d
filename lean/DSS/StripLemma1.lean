@@ -142,6 +142,7 @@ theorem Zlo_eq_Zst (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {w : ℂ} (h1 : w ∈ Y
 theorem lemma1_up (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} {d : ℝ} (hd : 0 < d) (hdω : d ≤ ‖ω‖)
     (hdL : 2 * d ≤ L * π) (hdM : 2 * d ≤ M * π) (h0 : 0 ≤ ω.im) (h1 : ω.im ≤ L * π) :
     ∃ F : ℂ → ℂ, DifferentiableOn ℂ F (ball ω d) ∧ F ω = Zup M L ω ∧
+      (∀ w ∈ ball ω d, 0 < w.im → w.im < L * π → F w = Zup M L w) ∧
       ∀ c₀ : ℝ, (c₀ = 0 ∨ c₀ = -(L / M) ∨ c₀ = 1) → ‖deriv F ω / (Zup M L ω - c₀)‖ ≤ 4 / d := by
   have hLπ : 0 < L * π := by positivity
   have hMπ : 0 < M * π := by positivity
@@ -175,8 +176,9 @@ theorem lemma1_up (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} {d : ℝ} (hd
         rw [hl] at hw0
         have := abs_lt.1 (himball w hw)
         exact ⟨⟨by linarith, by linarith [this.2]⟩, fun h => by linarith [h.1]⟩) hb0
-    refine ⟨F, hF, ?_, fun c₀ hc => ?_⟩
+    refine ⟨F, hF, ?_, fun w hw hp hq => ?_, fun c₀ hc => ?_⟩
     · rw [hFe ω (mem_ball_self hd) (by rw [hl]; exact h0)]
+    · exact hFe w hw (by rw [hl]; exact hp.le)
     · exact hbound c₀ hc
   · push Not at hmeet
     have hl : ∀ w : ℂ, ((w - ((L * π : ℝ) : ℂ) * Complex.I) / (-1)).im = L * π - w.im := fun w => by
@@ -200,13 +202,17 @@ theorem lemma1_up (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} {d : ℝ} (hd
     have hωst : ω ∈ Yst M L := hside ω (mem_ball_self hd) (by rw [hl]; linarith)
     have hFω : F ω = Zup M L ω := by
       rw [hFe ω (mem_ball_self hd) (by rw [hl]; linarith), Zup_eq_Zst M L hM hL hωYup hωst]
-    refine ⟨F, hF, hFω, fun c₀ hc => ?_⟩
-    have := hbound c₀ hc
-    rwa [← Zup_eq_Zst M L hM hL hωYup hωst] at this
+    refine ⟨F, hF, hFω, fun w hw hp hq => ?_, fun c₀ hc => ?_⟩
+    · have hwst := hside w hw (by rw [hl]; linarith)
+      have hwup : w ∈ Yup L := ⟨hp.le, hq.le, fun h => by rw [h] at hp; simp at hp⟩
+      rw [hFe w hw (by rw [hl]; linarith), ← Zup_eq_Zst M L hM hL hwup hwst]
+    · have := hbound c₀ hc
+      rwa [← Zup_eq_Zst M L hM hL hωYup hωst] at this
 
 theorem lemma1_lo (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} {d : ℝ} (hd : 0 < d) (hdω : d ≤ ‖ω‖)
     (hdL : 2 * d ≤ L * π) (hdM : 2 * d ≤ M * π) (h0 : -(M * π) ≤ ω.im) (h1 : ω.im ≤ 0) :
     ∃ F : ℂ → ℂ, DifferentiableOn ℂ F (ball ω d) ∧ F ω = Zlo M L ω ∧
+      (∀ w ∈ ball ω d, -(M * π) < w.im → w.im < 0 → F w = Zlo M L w) ∧
       ∀ c₀ : ℝ, (c₀ = 0 ∨ c₀ = -(L / M) ∨ c₀ = 1) → ‖deriv F ω / (Zlo M L ω - c₀)‖ ≤ 4 / d := by
   have hLπ : 0 < L * π := by positivity
   have hMπ : 0 < M * π := by positivity
@@ -242,8 +248,9 @@ theorem lemma1_lo (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} {d : ℝ} (hd
         rw [hl] at hw0
         have := abs_lt.1 (himball w hw)
         exact ⟨⟨by linarith [this.1], by linarith⟩, fun h => by linarith [h.1]⟩) hb0
-    refine ⟨F, hF, ?_, fun c₀ hc => ?_⟩
+    refine ⟨F, hF, ?_, fun w hw hp hq => ?_, fun c₀ hc => ?_⟩
     · rw [hFe ω (mem_ball_self hd) (by rw [hl]; linarith)]
+    · exact hFe w hw (by rw [hl]; linarith)
     · exact hbound c₀ hc
   · push Not at hmeet
     have hl : ∀ w : ℂ, ((w - ((-(M * π) : ℝ) : ℂ) * Complex.I) / 1).im = w.im + M * π := fun w => by
@@ -267,13 +274,17 @@ theorem lemma1_lo (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} {d : ℝ} (hd
     have hωst : ω ∈ Yst M L := hside ω (mem_ball_self hd) (by rw [hl]; linarith)
     have hFω : F ω = Zlo M L ω := by
       rw [hFe ω (mem_ball_self hd) (by rw [hl]; linarith), Zlo_eq_Zst M L hM hL hωYlo hωst]
-    refine ⟨F, hF, hFω, fun c₀ hc => ?_⟩
-    have := hbound c₀ hc
-    rwa [← Zlo_eq_Zst M L hM hL hωYlo hωst] at this
+    refine ⟨F, hF, hFω, fun w hw hp hq => ?_, fun c₀ hc => ?_⟩
+    · have hwst := hside w hw (by rw [hl]; linarith)
+      have hwlo : w ∈ Ylo M := ⟨hp.le, hq.le, fun h => by rw [h] at hq; simp at hq⟩
+      rw [hFe w hw (by rw [hl]; linarith), ← Zlo_eq_Zst M L hM hL hwlo hwst]
+    · have := hbound c₀ hc
+      rwa [← Zlo_eq_Zst M L hM hL hωYlo hωst] at this
 
 theorem lemma1_st (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} {d : ℝ} (hd : 0 < d) (hdω : d ≤ ‖ω‖)
     (hdN : 2 * d ≤ (M + L) * π) (hre : ω.re ≤ 0) (h0 : -(M * π) ≤ ω.im) (h1 : ω.im ≤ L * π) :
     ∃ F : ℂ → ℂ, DifferentiableOn ℂ F (ball ω d) ∧ F ω = Zst M L ω ∧
+      (∀ w ∈ ball ω d, -(M * π) < w.im → w.im < L * π → F w = Zst M L w) ∧
       ∀ c₀ : ℝ, (c₀ = 0 ∨ c₀ = -(L / M) ∨ c₀ = 1) → ‖deriv F ω / (Zst M L ω - c₀)‖ ≤ 4 / d := by
   have hLπ : 0 < L * π := by positivity
   have hMπ : 0 < M * π := by positivity
@@ -311,7 +322,8 @@ theorem lemma1_st (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} {d : ℝ} (hd
         rw [hl] at hw0
         have := abs_lt.1 (himball w hw)
         exact ⟨⟨by linarith [this.1], by linarith⟩, hnoslit w hw⟩) hb0
-    refine ⟨F, hF, hFe ω (mem_ball_self hd) (by rw [hl]; linarith), fun c₀ hc => ?_⟩
+    refine ⟨F, hF, hFe ω (mem_ball_self hd) (by rw [hl]; linarith),
+      fun w hw hp hq => hFe w hw (by rw [hl]; linarith), fun c₀ hc => ?_⟩
     exact hbound c₀ hc
   · push Not at htop
     have hl : ∀ w : ℂ, ((w - ((-(M * π) : ℝ) : ℂ) * Complex.I) / 1).im = w.im + M * π := fun w => by
@@ -328,7 +340,8 @@ theorem lemma1_st (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} {d : ℝ} (hd
       (fun w hw hw0 => by
         rw [hl] at hw0
         exact ⟨⟨by linarith, htop w hw⟩, hnoslit w hw⟩) hb0
-    refine ⟨F, hF, hFe ω (mem_ball_self hd) (by rw [hl]; linarith), fun c₀ hc => ?_⟩
+    refine ⟨F, hF, hFe ω (mem_ball_self hd) (by rw [hl]; linarith),
+      fun w hw hp hq => hFe w hw (by rw [hl]; linarith), fun c₀ hc => ?_⟩
     exact hbound c₀ hc
 
 end DSS.Strip
