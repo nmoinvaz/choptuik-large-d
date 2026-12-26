@@ -42,26 +42,35 @@ def x_of(D):
     return 1 / (float(D) - 2)
 
 
-def load(path, M, J, a):
-    """a state as (w, Y, Z) at this M, J and a.  To a larger a, the re-expansion multiplies the rounding of power k by (a/a0)^k, so the powers past
-    1e12 of that are left out."""
+def powers_kept(a0, a):
+    """the powers of a series in u/(u + a0) that survive re-expansion to a in float64: to a larger a the terms of power k cancel from (2a/a0 - 1)^k"""
+    return 1 << 30 if a <= a0 else int(math.log(1e10) / math.log(2 * a / a0 - 1)) + 1
+
+
+def load(path, M, J, a, keep=1 << 30):
+    """a state as (w, Y, Z) at this M, J and a, from its powers below keep and below powers_kept"""
     M0, J0, a0, w, Y, Z = L.read(path)
     if a != a0:
-        if a > a0:
-            keep = int(math.log(1e12) / math.log(a / a0)) + 1
-            Y, Z = Y[:keep], Z[:keep]
-        Y, Z = revar(Y, a0, a, J), revar(Z, a0, a, J)
-    return w, L.fit(Y, M, J), L.fit(Z, M, J)
+        keep = min(keep, powers_kept(a0, a))
+        Y, Z = revar(Y[:keep], a0, a, J), revar(Z[:keep], a0, a, J)
+    Y, Z = L.fit(Y, M, J), L.fit(Z, M, J)
+    Y[keep:], Z[keep:] = 0, 0
+    return w, Y, Z
 
 
 def lagrange(xs, x):
     return [np.prod([(x - b) / (u - b) for b in xs if b != u]) for u in xs]
 
 
+def state_a(path):
+    with open(path) as f: return float(f.readline().split()[2])
+
+
 def predict(known, x, M, J, a):
     """the polynomial in x through the four states of known {x: path} nearest to x"""
     near = sorted(known, key=lambda u: abs(u - x))[:4]
-    states = [load(known[u], M, J, a) for u in near]
+    keep = min(powers_kept(state_a(known[u]), a) for u in near)          # one cut for all four, or the high powers do not combine
+    states = [load(known[u], M, J, a, keep) for u in near]
     return tuple(sum(c * s[n] for c, s in zip(lagrange(near, x), states)) for n in range(3))
 
 
