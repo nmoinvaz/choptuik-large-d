@@ -9,6 +9,14 @@ bounded after the head's resolvent has been applied to the one column that coupl
     mode_cut.py selftest | check CENTER.json | rescheck CENTER.json | plant CENTER.json | blocks CENTER.json CACHE.npz --old=data/mode_tail.csv --out=data/mode_cut_blocks.csv (old hypotheses; with the proved ones --old=/dev/null --J0s=68,72,80 --out=data/mode_cut_blocks_cert.csv) | cost CENTER.json --out=data/mode_cut_cost.csv
     mode_cut.py merge data/mode_cut.csv RUN.csv...                   data/mode_cut.csv is written by this command from the RUN.csv files of `run`
 
+Since the closing of P13's gaps (proof/A_all_modes_cut.md sections 10 to 12), `logprofile` takes --h2=plain (default; the certificate's plain per-power bound with the envelope --h2env=Jb:C:xe of Lemma H2x, the exact slack matrix, omega
+in the budget), --h3=extend (default; the centre's fields beyond the stored powers by recursion, Lemma E) and, as the first version, --h2=legacy --h3=legacy.  New commands (CENTER = centre_36_m131.json, P = --q=0.8 --abs=1.37e-20 --tailmult=2e4 --kappa=1e-4 --JM=128):
+    mode_cut.py h2x CENTER $P --Js=100,110,120,130,140,150 --xs=1.21,1.23,1.25 --csv=data/mode_cut_h2x.csv      Lemma H2x: the constants theta, s and J* (exit 1 with --mutate=nogain)
+    mode_cut.py h2xcheck CENTER $P --Jmax=200 [--mutate=shrink]                                              the fixed point of Theta from the centre against the lemma's s (planted truth)
+    mode_cut.py h1const CENTER $P --NUc=90 --sigmas=0.05 --csv=data/mode_cut_h1.csv [--mutate=h1small]       the constants of the hypotheses of section 12 (H1)
+    mode_cut.py run CENTER CACHE.npz --Ns=101 --Nmax=101 --K=400 --label=NAME --out=data/mode_cut_h2scan.csv       one float64 run per envelope (the scan of section 10.5; a cache without the centre id is refused)
+    mode_cut.py run CENTER CACHE.npz --Ns=91,96,101 --Nmax=101 --K=400 --label=NAME --out=data/mode_cut_h2plain.csv   the table of section 9 (rows J = 72, 80)
+
 Float64 throughout: numerical evidence, not a certificate.  --mutate=NAME makes the check of its command fail (exit 1).  Needs numpy and scipy; OMP_NUM_THREADS=1 or 2."""
 import csv
 import math
@@ -254,7 +262,7 @@ def beta_of(C, L, J): return float(abs(C[4, L + J, J + 1]))
 # ---- the log-norm profile of the whole system (mode_tail's machinery), cached ----------------------------------------------------------
 
 def extend_tail(out, rho, lim, JF, n, INF):
-    """H3 for the centre, proved by a recursion from its own window.  The sums per power of the stored fields are valid for the powers j <= lim = JF - 2 (they include the rounding and the harmonics beyond the stored ones).
+    """H3 for the centre, proved by a recursion from its own window (proof/A_all_modes_cut.md, section 11).  The sums per power of the stored fields are valid for the powers j <= lim = JF - 2 (they include the rounding and the harmonics beyond the stored ones).
     Beyond them: Y is a polynomial of degree JF, so its sums are 0 for j > JF; c = 1 + (1/4) C(Y^2 c) gives c_j <= rho/(2j) sum_a E_a c_(j-1-a) with E = (1/2) Y * Y (sums of moduli multiply, and the
     algebra of all harmonics is an algebra for every weight e^(sigma |mu|)); W = c Y, Z_j = W_(j+1) / rho (|B| <= 1/rho), G = c Z, each by the sums of products.  The last entry of Z (power n - 1, about 1e-100) is set to its neighbour's value: it is not bounded here.  The values are nonnegative sums, each product
     taken times INF.  Returns the sequences with the stored window and this extension (clipped at 1e200)"""
@@ -299,6 +307,9 @@ def patch_hypotheses(mt, ysum_stored, om_lo=None):
     mt.slack_series = slack; mt.sequences = seq
 
 
+TRUNC = 1000.0           # the head's fields keep the harmonics |mu| <= MF = 215 (each product is cut there): what that leaves out of an entry is below this many times the centre's cut bound at N = MF (about 1e-28 at J = 128)
+
+
 def entries_delta(S, Dl, rho, nb, INF):
     """the change of mode_tail.entries when the sequences S (Y, c, W, G) get the slack Dl, from nonnegative terms only (no subtraction): the entries are linear in c and bilinear in (G, Y) and (W, Y), so
     P(S + Dl) - P(S) = P(Dl; c) + G dY + dG Y + dG dY.  Returns B00, B01, B10 as float64 arrays of the shapes of mode_tail.entries.  The difference of the two float64 entry matrices, max(e1 - e0, 0), is not
@@ -323,8 +334,23 @@ def slack_matrices(mt, sto, rho, nb, mut=""):
     return mt.block_matrix(*entries_delta(sto, dl, rho, mt.JM, mt.INF), nb)
 
 
+def tails_both(mt, tot, rho, om_lo, om_hi, amin, amax, adot, Jc):
+    """mode_tail.tail_terms at om_lo for Delta (it rises with 1/omega) and at om_hi for d (it falls with 1/omega: -(2j + 1) / omega + ...), so that both hold for every omega between"""
+    lo = mt.tail_terms(tot, rho, om_lo, amin, amax, adot, Jc)
+    if om_hi == om_lo: return lo
+    hi = mt.tail_terms(tot, rho, om_hi, amin, amax, adot, Jc); return lo[0], max(lo[1], hi[1]), bool(lo[2] and hi[2])
+
+
+def om_interval(mt, om, R):
+    """omega's three values of the profile: om_lo, om_hi and the radius dom_prof of the allowance (Lemma Omega, section 10.3).  The profile is computed at om_lo = om (1 - 5e-16), below the float64 omega by more than the float64
+    rounding of the stored omega (4.4e-16) and the certificate's radius R together; the head's block is perturbed by dom_prof (the matrix of omega_matrix in the allowance), the tail's Gershgorin bound d is taken at om_hi and its
+    coupling Delta at om_lo (d falls and Delta rises with 1/omega).  --h2=legacy keeps the first version's om (1 - 1e-12) - 1e-4 for both"""
+    if KW.get("h2", "plain") != "plain": o = om * (1 - 1e-12) - mt.EPS; return o, o, 0.0
+    return om * (1 - 5e-16), om * (1 + 5e-16), 3e-15 + R
+
+
 def omega_matrix(Bmaj, D, ix, om_lo, dom):
-    """Lemma Omega (proof/A_all_modes_cut.md, section 11): with the fields fixed, A = (C(theta) - D) u, u = 1/omega, is linear in u, and |u' - u| = |omega' - omega| / (omega omega') <= dom / om_lo^2, so the change of omega adds
+    """Lemma Omega (proof/A_all_modes_cut.md, section 10.3): with the fields fixed, A = (C(theta) - D) u, u = 1/omega, is linear in u, and |u' - u| = |omega' - omega| / (omega omega') <= dom / om_lo^2, so the change of omega adds
     du (C(theta) - D) to A.  Returns its entrywise majorant on the layers ix: Bmaj (the block matrix of mode_tail.entries of the centre's sums: sup over theta of the entries of C, harmonics all together, nonnegative) plus the
     diagonal D, times dom / om_lo^2 (the units of the data-slack matrix, which is divided by om_lo too)"""
     B = Bmaj + np.diag(D); return B[np.ix_(ix, ix)] * (dom / om_lo ** 2) * (1 + 1e-9)
@@ -347,16 +373,17 @@ def check_cache_id(prof, path):
 
 
 def cmd_logprofile(path):
-    ms, mt = import_modules(); t0 = time.time(); rho, om, F, MF, JF = mt.load(path); ysum = np.abs(F["Y"]).sum(1); om_lo = om * (1 - 1e-12) - mt.EPS; patch_hypotheses(mt, ysum, om_lo); plain = KW.get("h2", "plain") == "plain"
-    Js = [int(x) for x in KW.get("Js", "80").split(",")]; Ns = [int(x) for x in KW.get("Ns", "61,71,81,91,101,111,121").split(",")]; af = float(KW.get("af", 0.3)); n = mt.JE + 1; dom = float(KW.get("abs", 0)); sha, omstr = centre_id(path)
+    ms, mt = import_modules(); t0 = time.time(); rho, om, F, MF, JF = mt.load(path); ysum = np.abs(F["Y"]).sum(1); R0 = float(KW.get("abs", 0)); om_lo, om_hi, dom_prof = om_interval(mt, om, R0); patch_hypotheses(mt, ysum, om_lo); plain = KW.get("h2", "plain") == "plain"
+    Js = [int(x) for x in KW.get("Js", "80").split(",")]; Ns = [int(x) for x in KW.get("Ns", "61,71,81,91,101,111,121").split(",")]; af = float(KW.get("af", 0.3)); n = mt.JE + 1; dom = R0; sha, omstr = centre_id(path)
     tot, Ym, sto = mt.sequences(F, MF, JF, rho, 0.0, n)[0:3]; Ssig = {sg: mt.sequences(F, MF, JF, rho, sg, n)[2 if plain else 0] for sg in mt.SIGMAS}
     Cn, D = mt.head_harmonics(F, mt.JM, mt.NUC); nb = mt.JM + 1
-    cutM = mt.block_matrix(*mt.cut_matrix(Ssig, rho, mt.JM, mt.NUC), nb); slk = slack_matrices(mt, sto, rho, nb, MUT)
-    slo_all = omega_matrix(mt.block_matrix(*mt.entries(sto, rho, mt.JM), nb), D, np.arange(2 * nb), om_lo, dom) * om_lo if plain else np.zeros((2 * nb, 2 * nb)); Mdiff = cutM + slk + slo_all; h = math.pi / mt.NTH; out = {}
+    cutM = mt.block_matrix(*mt.cut_matrix(Ssig, rho, mt.JM, mt.NUC), nb) + TRUNC * mt.block_matrix(*mt.cut_matrix(Ssig, rho, mt.JM, MF), nb); slk = slack_matrices(mt, sto, rho, nb, MUT)
+    Bm = mt.block_matrix(*mt.entries(sto, rho, mt.JM), nb); slo_all = omega_matrix(Bm, D, np.arange(2 * nb), om_lo, dom) * om_lo if plain else np.zeros((2 * nb, 2 * nb)); slo_prof = omega_matrix(Bm, D, np.arange(2 * nb), om_lo, dom_prof) * om_lo if plain else slo_all
+    Mdiff = cutM + slk + slo_prof; h = math.pi / mt.NTH; out = {}
     say(f"setup {time.time() - t0:.0f} s; slack norm {np.linalg.norm(slk, 2) / om_lo:.2e}, omega part {np.linalg.norm(slo_all, 2) / om_lo:.2e}")
     def prof(a0, a1, Jc, Jl):
         amin, amax, adot = min(a0, a1), max(a0, a1), (a1 - a0) / math.pi
-        tails = mt.tail_terms(tot, rho, om_lo, amin, amax, adot, Jc); allow = mt.lipschitz_allow(Cn, D, om_lo, amin, amax, adot, h, Mdiff, Jc)
+        tails = tails_both(mt, tot, rho, om_lo, om_hi, amin, amax, adot, Jc); allow = mt.lipschitz_allow(Cn, D, om_lo, amin, amax, adot, h, Mdiff, Jc)
         m, mJ, _ = mt.profile_mu(Cn, D, om_lo, Jl, a0, a1, tails, allow, mt.NTH, Jc); return m, mJ, tails
     mu0, mu0J, _ = prof(0.0, 0.0, mt.JM, Js); out["mu0"] = mu0; say(f"a = 0: I0 = {mu0.sum() * h:.4f}  ({time.time() - t0:.0f} s)")
     for J in Js:
@@ -364,19 +391,19 @@ def cmd_logprofile(path):
         ix = np.concatenate([np.arange(J + 1), nb + np.arange(J + 1)]); sd = slk[np.ix_(ix, ix)] / om_lo; so = slo_all[np.ix_(ix, ix)] / om_lo; out[f"slk_{J}"] = np.array([np.linalg.norm(sd + so, 2)])
         out[f"sl_{J}"] = sd; out[f"slo_{J}"] = so; nd = []
         for N in Ns:
-            Bd = mt.block_matrix(*mt.cut_matrix(Ssig, rho, J, N), J + 1) / om_lo; out[f"bd_{J}_{N}"] = Bd; nd.append([N, np.linalg.norm(Bd, 2)])
+            Bd = (mt.block_matrix(*mt.cut_matrix(Ssig, rho, J, N), J + 1) + TRUNC * mt.block_matrix(*mt.cut_matrix(Ssig, rho, J, MF), J + 1)) / om_lo; out[f"bd_{J}_{N}"] = Bd; nd.append([N, np.linalg.norm(Bd, 2)])
         out[f"nd_{J}"] = np.array(nd); out[f"ok_{J}"] = np.array([ok])
         say(f"J={J}: I1 = {mu1.sum() * h:.3f}, eps_th = {math.exp(-af * (J + 1) + mu1.sum() * h):.3e}, I0J = {mu0J[J].sum() * h:.3f}, tail sound {ok}  ({time.time() - t0:.0f} s)")
-    out["meta"] = np.array([af, om, rho, mt.KAPPA, mt.Q, mt.NTH, float(KW.get("abs", 0)), float(KW.get("tailmult", 1))]); out["sha"] = np.array(sha); out["omega_str"] = np.array(omstr); out["h2"] = np.array(KW.get("h2", "plain"))
+    out["meta"] = np.array([af, om, rho, mt.KAPPA, mt.Q, mt.NTH, float(KW.get("abs", 0)), float(KW.get("tailmult", 1))]); out["sha"] = np.array(sha); out["omega_str"] = np.array(omstr); out["h2"] = np.array(KW.get("h2", "plain")); out["h3"] = np.array(KW.get("h3", "extend")); out["h2env"] = np.array(KW.get("h2env", "flat"))
     np.savez(KW["out"], **out); return 0
 
 
-def h2x_constants(rho, om, Fc, Yp, out_ext, ymaj_G, lim, JF, x, J, R, dom, row0, n):
-    """the constants of Lemma H2x (proof/A_all_modes_cut.md, section 11) for the weight x and the first high power J: Yp the per-power sums of the centre's Y (zero beyond JF), out_ext the sums of c, W, Z, G with the proved extension,
+def h2x_constants(rho, om, Fc, Yp, out_ext, ymaj_G, lim, JF, x, J, R, dom, row0, n, s_min=0.0):
+    """the constants of Lemma H2x (proof/A_all_modes_cut.md, section 10.4) for the weight x and the first high power J: Yp the per-power sums of the centre's Y (zero beyond JF), out_ext the sums of c, W, Z, G with the proved extension,
     Fc = (F['Y'], F['G']) the stored harmonic arrays for the residual rows, ymaj_G the cancellation-free majorant of G per power (rounding 1e-10 of it).  Returns a dict: theta_hh, theta_low, s (the bound of
     sum_(j >= J) sum_mu |Y*_(j,mu) - Y_(j,mu)| x^j), the fixed point of the radius, and the residual parts"""
     jj = np.arange(n); w = x ** jj; Yx = float((Yp * w).sum()); cx = float((out_ext["c"] * w).sum()); Zx = float((out_ext["Z"] * w).sum()); Pq = np.convolve(Yp, Yp); k = np.arange(len(Pq)); intY2 = float((Pq * x ** (k + 1) / (k + 1)).sum()); intY = float((Yp * x ** (jj + 1) / (jj + 1)).sum())
-    sl = x ** (J - 1) * R; s = 0.0
+    sl = x ** (J - 1) * R; s = s_min
     for _ in range(30):
         sb = s + sl; NY = Yx + sb; Cm = math.exp(rho / 4 * (intY2 + 2 * sb * intY + sb * sb * x)); eps_c = Cm * rho * x / 4 * 2 * NY * Cm * sb; Nc = cx + eps_c; NZ = Zx + (eps_c * NY + cx * sb) / (rho * x); qL = rho * x * NY ** 2 / (4 * (J + 2))
         if qL >= 1: return dict(ok=False, why=f"q_L {qL:.3f} >= 1")
@@ -389,23 +416,23 @@ def h2x_constants(rho, om, Fc, Yp, out_ext, ymaj_G, lim, JF, x, J, R, dom, row0,
         Ftail = float(sum(x ** j * (Yp[j] + out_ext["G"][j] / (2 * j + 1)) for j in range(lim + 1, JF + 1))) + float(sum(x ** j * out_ext["G"][j] / (2 * j + 1) for j in range(JF + 1, n)))
         Fw = dom / om * (Nc * NZ + Nc * Nc * NY / (rho * x)) / (2 * J + 1) * 4; F = (Fres + Ftail + Fw) * 1.001
         if th_hh >= 1: return dict(ok=False, why=f"theta_hh {th_hh:.3f} >= 1", th_hh=th_hh)
-        s2 = (th_lo * sl + F) / (1 - th_hh) * 1.001
+        s2 = max((th_lo * sl + F) / (1 - th_hh) * 1.001, s_min)
         if abs(s2 - s) < 1e-6 * s2: s = s2; break
         s = s2
     return dict(ok=True, x=x, J=J, th_hh=th_hh, th_low=th_lo, s=s, sl=sl, Fres=Fres, Ftail=Ftail, Fw=Fw, NY=NY, Nc=Nc, NZ=NZ, qL=qL, Cm=Cm, Jstar=(math.log(s / R) / math.log(x) if x > 1 else float("inf")))
 
 
 def cmd_h2x(path):
-    """Lemma H2x: the power-weighted bound of the true solution against the centre at high powers (proof/A_all_modes_cut.md, section 11).  For every weight x of --xs and first high power J of --Js prints the contraction constants
+    """Lemma H2x: the power-weighted bound of the true solution against the centre at high powers (proof/A_all_modes_cut.md, section 10.4).  For every weight x of --xs and first high power J of --Js prints the contraction constants
     of the map Theta (rows >= J of T(Y) = A(c B(c Y)) for the low part fixed) in the norm sum |f_(j,mu)| x^j, the radius s of the weighted ball and J* = ln(s / R) / ln x, the power from which the envelope s x^-j is below the
-    certificate's R (--abs).  Exit 0 when some pair has theta_hh < 1 at the weight x and at weight 1.  --mutate=nogain drops the factor 1/(2J + 1) of theta (the check must fail)"""
+    certificate's R (--abs).  Exit 0 when some pair has theta_hh < 1 at the weight x and at weight 1 and x above e^(a_f), --af (default 0.2): the profile's weights e^(a j) must be summable against s x^-j.  --mutate=nogain drops the factor 1/(2J + 1) of theta (the check must fail)"""
     ms, mt = import_modules(); rho, om, F, MF, JF = mt.load(path); n = mt.JE + 1; lim = JF - 2; R = float(KW["abs"]); xs = [float(v) for v in KW.get("xs", "1.23,1.24,1.25").split(",")]; Js = [int(v) for v in KW.get("Js", "110,120,130,140,150").split(",")]
     tot, Ym, out = mt.sequences(F, MF, JF, rho, 0.0, n); ext = extend_tail(out, rho, lim, JF, n, mt.INF); Yp = ext["Y"]; row0 = float(np.abs(F["Y"][0]).sum()); best = None; rows = []
     for x in xs:
         for J in Js:
-            r1 = h2x_constants(rho, om, (F["Y"], F["G"]), Yp, ext, Ym["G"], lim, JF, 1.0, J, R, R, row0, n); r = h2x_constants(rho, om, (F["Y"], F["G"]), Yp, ext, Ym["G"], lim, JF, x, J, R, R, row0, n)
+            r = h2x_constants(rho, om, (F["Y"], F["G"]), Yp, ext, Ym["G"], lim, JF, x, J, R, R, row0, n); r1 = h2x_constants(rho, om, (F["Y"], F["G"]), Yp, ext, Ym["G"], lim, JF, 1.0, J, R, R, row0, n, s_min=r.get("s", 0.0))      # the plain ball has the radius of the weighted one
             if MUT == "nogain" and r.get("ok"): r["th_hh"] = r["th_hh"] * (2 * J + 1)
-            good = r.get("ok") and r1.get("ok") and r["th_hh"] < 1 and r1["th_hh"] < 1 and not (MUT == "nogain")
+            good = r.get("ok") and r1.get("ok") and r["th_hh"] < 1 and r1["th_hh"] < 1 and not (MUT == "nogain") and x > math.exp(float(KW.get("af", 0.2)))
             say(f"x {x:.3f} J {J}: " + (f"theta_hh {r['th_hh']:.4f} (x = 1: {r1.get('th_hh', float('nan')):.4f}) theta_low {r['th_low']:.3g}  s {r['s']:.3e} (low part {r['th_low'] * r['sl']:.2e}, residual {r['Fres']:.2e} + {r['Ftail']:.2e})  J* {r['Jstar']:.1f}" if r.get("ok") else f"refused: {r.get('why')}") + ("" if good else "   (not usable)"))
             if good: rows.append(r)
             if good and (best is None or r["Jstar"] < best["Jstar"]): best = r
@@ -418,6 +445,63 @@ def cmd_h2x(path):
     ok = best is not None
     if ok: say(f"best: x {best['x']}, J {best['J']}: sum over j >= J of |Y* - Y|_j x^j <= {best['s']:.3e}, so the per-power sum is at most min(R, s x^-j), below R from the power {best['Jstar']:.1f}: --h2env={max(best['Jstar'], best['J']):.1f}:1:{math.log(best['x']):.4f}")
     say(("PASS" if ok else "FAIL") + " h2x" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
+def h1_constants(S, rho, n):
+    """the constants of section 12 (H1): gamma with ||C(theta) y|| <= gamma ||D^(1/2) y|| for every theta, from the sequences S (Y, c, W, G: sums of moduli per power, with the slack) by Young's inequality: the entries of the three blocks are
+    h <- h: b00_m = (rho/2)(G * Y)_(m-1) (m = j - j' >= 1); h <- k: c_(j-j') s_j' with s_j' = D_k^(1/2) / sqrt(rho); k <- h: s_j (c_m + (rho/2)(W * Y)_(m-1)), m = j + 1 - j' >= 0, and s_j <= sqrt(2 D_h(j') / rho) sqrt(max(m, 1))"""
+    Y, c, W, G = S["Y"][:n], S["c"][:n], S["W"][:n], S["G"][:n]; GY = np.convolve(G, Y)[:n]; WY = np.convolve(W, Y)[:n]; b00 = rho / 2 * GY.sum(); b01 = c.sum() / math.sqrt(rho)
+    beta = np.zeros(n); beta[0] = c[0]; beta[1:] = c[1:] + rho / 2 * WY[:n - 1]; b10 = math.sqrt(2 / rho) * float((np.sqrt(np.maximum(np.arange(n), 1)) * beta).sum()); return (b00 + b01 + b10) * 1.001, b00, b01, b10
+
+
+def cmd_h1const(path):
+    """the hypotheses of Pazy's Theorem 5.6.1 (Tanabe and Sobolevskii) for the system y' = (C(theta) - D) y / omega on l^2 (proof/A_all_modes_cut.md, section 12): gamma, the bound of C(theta) relative to D^(1/2) over the centre's sums plus the slack
+    (sigma = 0); the same at sigma = --sigma (0.05) with the factor sup (1 + |nu|) e^(-sigma |nu|) that bounds sum |nu| gamma_nu (the Hoelder constant); the relative bound epsilon and K of ||C y|| <= epsilon ||D y|| + K ||y||.  The check: the
+    largest singular value of C(theta) D^(-1/2) on the exact block (layers 0..JM, harmonics to NUc, 64 values of theta) must be at most gamma.  --mutate=h1small takes gamma times 0.05 (below the measured value: the check must fail)"""
+    ms, mt = import_modules(); rho, om, F, MF, JF = mt.load(path); om_lo = om_interval(mt, om, float(KW.get("abs", 0)))[0]; patch_hypotheses(mt, np.abs(F["Y"]).sum(1), om_lo); n = mt.JE + 1; tot, Ym, sto = mt.sequences(F, MF, JF, rho, 0.0, n)[0:3]
+    g, b00, b01, b10 = h1_constants(tot, rho, n); sg = float(KW.get("sigma", 0.05)); gs = h1_constants(mt.sequences(F, MF, JF, rho, sg, n)[2], rho, n)[0]; fac = max((1 + k) * math.exp(-sg * k) for k in range(0, 400)); Cn, D = mt.head_harmonics(F, mt.JM, mt.NUC)
+    nus = np.arange(-(Cn.shape[0] // 2), Cn.shape[0] // 2 + 1); Dm = D ** -0.5; best = 0.0
+    for k in range(64):
+        th = (k + 0.5) * math.pi / 64; Cth = np.tensordot(np.exp(1j * nus * th), Cn, axes=(0, 0)); best = max(best, float(np.linalg.norm(Cth * Dm[None, :], 2)))
+    gg = g * (0.05 if MUT == "h1small" else 1.0); eps = 0.01; say(f"gamma (all theta, sigma 0, with the slack) {g:.4f}: h <- h {b00:.3f}, h <- k {b01:.3f}, k <- h {b10:.3f}; at sigma {sg}: {gs:.4f}, so sum |nu| gamma_nu <= {gs * fac:.3f}; relative bound: ||C y|| <= {eps} ||D y|| + {g * g / (4 * eps):.3g} ||y||")
+    say(f"measured largest singular value of C(theta) D^(-1/2) on the exact block (J {mt.JM}, |nu| <= {mt.NUC}, 64 values of theta): {best:.4f} (gamma {gg:.4f})")
+    if "csv" in KW:
+        new = not os.path.exists(KW["csv"])
+        with open(KW["csv"], "a", newline="") as f:
+            w = csv.writer(f, lineterminator="\n")
+            if new: w.writerow(["gamma", "gamma_hh", "gamma_hk", "gamma_kh", "gamma_sigma", "sigma", "holder", "measured"])
+            w.writerow([f"{g:.6f}", f"{b00:.6f}", f"{b01:.6f}", f"{b10:.6f}", f"{gs:.6f}", sg, f"{gs * fac:.6f}", f"{best:.6f}"])
+    ok = best <= gg; say(("PASS" if ok else "FAIL") + " h1const" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
+def cmd_h2xcheck(path):
+    """a planted truth for Lemma H2x (proof/A_all_modes_cut.md, section 10.4): the rows >= J of the true solution are the fixed point of Theta (the low rows fixed at the centre's), found here by iterating the map Y = A(c B(c Y)) in float64
+    (rows of harmonics as FFTs, the Volterra equation of c by its recursion in the power, harmonics to the stored 215) from the centre.  The weighted norm sum_(j >= J) sum_mu |Y - Ybar|_(j,mu) x^j of the fixed point must be at or below the lemma's
+    s (printed by `h2x`, recomputed here for --x, --J), and the plain norm at or below r_t.  The truncation at the power --Jmax and the harmonics 215 and the float64 noise make this evidence, not a proof.
+    --mutate=shrink divides the lemma's s by 1e3 (the check must fail)"""
+    ms, mt = import_modules(); rho, om, F, MF, JF = mt.load(path); x = float(KW.get("x", 1.25)); J = int(KW.get("J", 110)); Jm = int(KW.get("Jmax", 240)); R = float(KW["abs"]); n = mt.JE + 1; lim = JF - 2
+    tot, Ym, out = mt.sequences(F, MF, JF, rho, 0.0, n); ext = extend_tail(out, rho, lim, JF, n, mt.INF); row0 = float(np.abs(F["Y"][0]).sum()); c = h2x_constants(rho, om, (F["Y"], F["G"]), ext["Y"], ext, Ym["G"], lim, JF, x, J, R, R, row0, n); s_lem = c["s"] / (1e3 if MUT == "shrink" else 1.0)
+    M = MF; NF = 1; 
+    while NF < 4 * M + 2: NF *= 2
+    mu = np.arange(-M, M + 1); Yc = np.zeros((Jm + 1, 2 * M + 1), complex); Yc[:min(JF, Jm) + 1] = F["Y"][:min(JF, Jm) + 1, :2 * M + 1] if F["Y"].shape[1] == 2 * M + 1 else 0
+    fft = lambda a: np.fft.fft(a, n=NF, axis=1); crop = lambda a: np.fft.ifft(a, axis=1)[:, M:M + 2 * M + 1]
+    def mul(ah, bh):
+        oh = np.empty_like(ah)
+        for j in range(Jm + 1): oh[j] = (ah[:j + 1] * bh[j::-1]).sum(0)
+        return crop(oh)
+    def T(Y):
+        Yh = fft(Y); E = 0.5 * mul(Yh, Yh); Eh = fft(E); ch = np.zeros((Jm + 1, NF), complex); cc = np.zeros((Jm + 1, 2 * M + 1), complex); cc[0, M] = 1.0; ch[0] = fft(cc[:1])[0]
+        for j in range(1, Jm + 1):
+            acc = (Eh[:j] * ch[j - 1::-1][:j]).sum(0); cc[j] = crop(acc[None, :])[0] * (rho / (2 * j)); ch[j] = fft(cc[j:j + 1])[0]
+        W = mul(ch, Yh); Z = np.zeros_like(W); jj = np.arange(Jm)[:, None]; Z[:-1] = W[1:] * (2 * (jj + 1) / (2 * (jj + 1) + 1j * mu[None, :] * om)) / rho; G = mul(ch, fft(Z)); jj = np.arange(Jm + 1)[:, None]; return G / (2 * jj + 1 + 1j * mu[None, :] * om)
+    Y = Yc.copy(); t0 = time.time()
+    for it in range(80):
+        Tn = T(Y); Yn = Yc.copy(); Yn[J:] = Tn[J:]; d = float(np.abs(Yn[J:] - Y[J:]).sum()); Y = Yn
+        if it % 5 == 0: say(f"  iteration {it}: change {d:.3e}  ({time.time() - t0:.0f} s)")
+        if d < 1e-12 * max(float(np.abs(Y[J:]).sum()), 1e-300) or d < 1e-40: break
+    dh = np.abs(Y[J:] - Yc[J:]).sum(1); w = x ** np.arange(J, Jm + 1); wn = float((dh * w).sum()); pn = float(dh.sum()); last = float(dh[-1] * w[-1]) / max(float((dh * w).max()), 1e-300)
+    say(f"fixed point of Theta from the centre: weighted norm sum_(j >= {J}) |Y - Ybar| x^j = {wn:.3e} (x = {x}), plain {pn:.3e}; the lemma's s = {s_lem:.3e}, r_t = {R:.3e}; the last row's share {last:.1e}; per power j x^j: " + ", ".join(f"{j}: {dh[j - J]:.2e}" for j in (110, 130, 131, 150, 175, 200) if j <= Jm))
+    ok = wn <= s_lem and pn <= R; say(("PASS" if ok else "FAIL") + " h2xcheck" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
 
 
 def cmd_run(path, cache):
@@ -592,6 +676,8 @@ def main():
     if c == "logprofile": return cmd_logprofile(ARGS[1])
     if c == "run": return cmd_run(ARGS[1], ARGS[2])
     if c == "h2x": return cmd_h2x(ARGS[1])
+    if c == "h1const": return cmd_h1const(ARGS[1])
+    if c == "h2xcheck": return cmd_h2xcheck(ARGS[1])
     if c == "selftest": return cmd_selftest()
     if c == "plant": return cmd_plant(ARGS[1])
     if c == "blocks": return cmd_blocks(ARGS[1], ARGS[2])
