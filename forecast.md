@@ -262,3 +262,16 @@ At equal steps in ln(D - 3) the error of the start of order 9 falls to 0.19 of i
 - D 3.0017: Δ as before. First weak step under 0.3 (75 %). Constraint 2e-8 to 2e-7.
 - Time: 25 to 45 minutes each on 8 threads.
 - If D 3.0019 is refused too, or D 3.0017 again, I stop there.
+
+## The lowest D that 256 points can carry, written 2026-12-26 20:47 UTC, while D 3.0019 is being solved
+
+The constraint on 256 points: 1.3e-10 at D 3.004, 5.2e-10 at 3.0032, 8.3e-10 at 3.0026, 1.2e-8 at 3.0021. It grows as a power of 1/(D - 3), 7.0 over the
+whole range and 12.5 over the last step. From 1.2e-8 at D 3.0021:
+
+| power | D 3.0019 | D 3.0017 | D 3.0014 | D 3.0011 | 1e-6 at D |
+|---|---|---|---|---|---|
+| 7.0 | 2.4e-8 | 5.3e-8 | 2.1e-7 | 1.1e-6 | 3.0011 |
+| 12.5 | 4.2e-8 | 1.7e-7 | 1.9e-6 | 3.9e-5 | 3.0015 |
+
+- Forecast: 256 points stay below 1e-6 down to a D between 3.0010 and 3.0015 (80 %). This is an extrapolation from four points.
+- D 3.0019 and D 3.0017 tell the two powers apart.
