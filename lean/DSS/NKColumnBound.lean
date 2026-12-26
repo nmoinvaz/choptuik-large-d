@@ -140,4 +140,41 @@ theorem column_bound_box_real {ϱ c h : ℝ} (hϱ : 1 < ϱ) (hh : 0 < h) (hC : C
 
 end Column
 
+section CenterC
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+
+/-- **The Chebyshev polynomial in a complex `e`**: `Σ_{k<K} T_k((e − c)/h) c_k`, `c = (a+b)/2`, `h = (b−a)/2`. -/
+noncomputable def chebPolyC (K : ℕ) (cf : ℕ → V) (a b : ℝ) (e : ℂ) : V :=
+  ∑ k ∈ Finset.range K, ((T ℂ (k : ℤ)).eval ((e - (((a + b) / 2 : ℝ) : ℂ)) / (((b - a) / 2 : ℝ) : ℂ))) • cf k
+
+theorem chebPolyC_diff (K : ℕ) (cf : ℕ → V) (a b : ℝ) : Differentiable ℂ (chebPolyC K cf a b) := by
+  have h1 : Differentiable ℂ (fun s : ℂ => ∑ k ∈ Finset.range K, ((T ℂ (k : ℤ)).eval s) • cf k) := chebPolyC_differentiable K cf
+  have h2 : Differentiable ℂ (fun e : ℂ => (e - (((a + b) / 2 : ℝ) : ℂ)) / (((b - a) / 2 : ℝ) : ℂ)) := by fun_prop
+  exact h1.comp h2
+
+/-- **At real `e` it is the real polynomial** `chebPoly` (with the coefficients `cf k = θ (cx k)`). -/
+theorem chebPolyC_real {ρ : ℝ} [Fact (0 < ρ)] (K : ℕ) (cx : ℕ → DSS.NKAlgebra.EOdd ρ) (a b e : ℝ) :
+    chebPolyC K (fun k => DSS.NKAlgebra.thetaX ρ ((cx k : DSS.NKAlgebra.EOdd ρ) : DSS.NKAlgebra.XP ρ)) a b (e : ℂ) =
+      DSS.NKAlgebra.thetaX ρ ((DSS.NKCenters.chebPoly K cx a b e : DSS.NKAlgebra.EOdd ρ) : DSS.NKAlgebra.XP ρ) := by
+  unfold chebPolyC DSS.NKCenters.chebPoly
+  have hs : ((e : ℂ) - (((a + b) / 2 : ℝ) : ℂ)) / (((b - a) / 2 : ℝ) : ℂ) = ((DSS.NKCenters.sOf a b e : ℝ) : ℂ) := by
+    unfold DSS.NKCenters.sOf; push_cast; ring
+  rw [hs]
+  have hT : ∀ k : ℕ, (T ℂ (k : ℤ)).eval ((DSS.NKCenters.sOf a b e : ℝ) : ℂ) = (((T ℝ (k : ℤ)).eval (DSS.NKCenters.sOf a b e) : ℝ) : ℂ) := by
+    intro k
+    have := congrArg (fun p => Polynomial.eval ((DSS.NKCenters.sOf a b e : ℝ) : ℂ) p) (Polynomial.Chebyshev.map_T (Complex.ofRealHom) (k : ℤ))
+    simp only [Polynomial.eval_map] at this
+    rw [← this]; exact Polynomial.eval₂_at_apply Complex.ofRealHom (DSS.NKCenters.sOf a b e)
+  simp only [hT]
+  have : ∀ (r : ℝ) (x : DSS.NKAlgebra.EOdd ρ), ((r : ℝ) • x : DSS.NKAlgebra.EOdd ρ) = (r : ℂ) • x := fun r x => (Complex.coe_smul r x).symm
+  rw [show ((∑ k ∈ Finset.range K, ((T ℝ (k : ℤ)).eval (DSS.NKCenters.sOf a b e)) • cx k : DSS.NKAlgebra.EOdd ρ) : DSS.NKAlgebra.XP ρ) =
+    ∑ k ∈ Finset.range K, (((T ℝ (k : ℤ)).eval (DSS.NKCenters.sOf a b e) : ℝ) : ℂ) • ((cx k : DSS.NKAlgebra.EOdd ρ) : DSS.NKAlgebra.XP ρ) from by
+      rw [Submodule.coe_sum]; refine Finset.sum_congr rfl fun k _ => ?_; rw [Submodule.coe_smul_of_tower, ← Complex.coe_smul]]
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [map_smul]
+
+end CenterC
+
 end DSS.NKColumnBound
