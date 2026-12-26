@@ -1,61 +1,73 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="663" viewBox="0 0 900 663" font-family="system-ui, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="695" viewBox="0 0 900 695" font-family="system-ui, sans-serif">
 <style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
-<rect width="900" height="663" fill="#fcfcfb"/>
-<text x="70.0" y="24.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Eigenvalues of the perturbations of echoing solutions 1, 2, 3 at D = ∞</text>
+<rect width="900" height="695" fill="#fcfcfb"/>
+<text x="70.0" y="24.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Eigenvalues of the perturbations of echoing solutions 1, 2, 3, 4, 5 at D = ∞</text>
 <text x="70.0" y="40.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Re λ ≥ −1.5, |Im λ| ≤ ω, the largest block of each solution; right of the dashed line: the count. Numerical evidence.</text>
-<line x1="158.7" y1="70.0" x2="158.7" y2="550.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="158.7" y="565.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-1</text>
-<line x1="336.2" y1="70.0" x2="336.2" y2="550.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="336.2" y="565.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
-<line x1="513.7" y1="70.0" x2="513.7" y2="550.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="513.7" y="565.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
-<line x1="691.1" y1="70.0" x2="691.1" y2="550.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="691.1" y="565.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
-<line x1="868.6" y1="70.0" x2="868.6" y2="550.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="868.6" y="565.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
-<line x1="70.0" y1="511.6" x2="870.0" y2="511.6" stroke="#e7e6e2" stroke-width="1"/>
-<text x="64.0" y="515.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-4</text>
-<line x1="70.0" y1="410.8" x2="870.0" y2="410.8" stroke="#e7e6e2" stroke-width="1"/>
-<text x="64.0" y="414.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-2</text>
+<line x1="285.7" y1="70.0" x2="285.7" y2="550.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="285.7" y="565.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="573.2" y1="70.0" x2="573.2" y2="550.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="573.2" y="565.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="860.7" y1="70.0" x2="860.7" y2="550.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="860.7" y="565.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="70.0" y1="533.4" x2="870.0" y2="533.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="537.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-5</text>
 <line x1="70.0" y1="310.0" x2="870.0" y2="310.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="64.0" y="314.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
-<line x1="70.0" y1="209.2" x2="870.0" y2="209.2" stroke="#e7e6e2" stroke-width="1"/>
-<text x="64.0" y="213.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
-<line x1="70.0" y1="108.4" x2="870.0" y2="108.4" stroke="#e7e6e2" stroke-width="1"/>
-<text x="64.0" y="112.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="70.0" y1="86.6" x2="870.0" y2="86.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="90.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
 <line x1="70.0" y1="550.0" x2="870.0" y2="550.0" stroke="#52514e" stroke-width="1"/>
 <line x1="70.0" y1="70.0" x2="70.0" y2="550.0" stroke="#52514e" stroke-width="1"/>
 <text x="470.0" y="584.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">Re λ (per unit of τ)</text>
 <text x="39.2" y="310.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 39.2 310.0)">Im λ (per unit of τ)</text>
-<line x1="318.5" y1="70" x2="318.5" y2="550" stroke="#52514e" stroke-width="1" stroke-dasharray="5 4"/>
-<g><circle cx="691.1" cy="310.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1: 2.000000 +0.000000i</title></g>
-<g><circle cx="513.7" cy="310.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1: 1.000000 -0.000000i</title></g>
-<g><circle cx="336.2" cy="310.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1: -0.000000 -0.000000i</title></g>
-<g><circle cx="110.8" cy="137.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1: -1.270058 +3.415809i</title></g>
-<g><circle cx="110.8" cy="482.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1: -1.270058 -3.415809i</title></g>
-<g><circle cx="91.0" cy="117.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1: -1.381665 +3.822136i</title></g>
+<line x1="271.3" y1="70" x2="271.3" y2="550" stroke="#52514e" stroke-width="1" stroke-dasharray="5 4"/>
+<g><circle cx="573.2" cy="310.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1: 2.000000 +0.000000i</title></g>
+<g><circle cx="429.4" cy="310.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1: 1.000000 -0.000000i</title></g>
+<g><circle cx="285.7" cy="310.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1: -0.000000 -0.000000i</title></g>
+<g><circle cx="103.1" cy="157.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1: -1.270058 +3.415809i</title></g>
+<g><circle cx="103.1" cy="462.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1: -1.270058 -3.415809i</title></g>
+<g><circle cx="87.0" cy="139.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1: -1.381665 +3.822136i</title></g>
 <g><circle cx="76.0" cy="602.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1: 3, double-double</title></g>
 <text x="88.0" y="606.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 1: 3, double-double</text>
-<g><rect x="722.4" y="364.3" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2: 2.206976 -1.187382i</title></g>
-<g><rect x="722.4" y="244.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2: 2.206976 +1.187382i</title></g>
-<g><rect x="697.6" y="304.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2: 2.000000 +0.000000i</title></g>
-<g><rect x="520.2" y="304.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2: 1.000000 -0.000000i</title></g>
-<g><rect x="342.7" y="304.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2: 0.000000 -0.000000i</title></g>
-<g><rect x="130.8" y="106.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2: -1.126391 +3.939163i</title></g>
-<circle cx="136.3" cy="508.5" r="4" fill="none" stroke="#eb6834" stroke-width="1.5"><title>solution 2: -1.126444 -3.939234i, not converged</title></circle>
-<g><rect x="330.5" y="596.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2: 5, float64</title></g>
-<text x="348.0" y="606.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 2: 5, float64</text>
-<g><polygon points="825.6,188.6 832.1,195.1 825.6,201.6 819.1,195.1" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3: 2.757804 +2.280365i</title></g>
-<g><polygon points="825.6,418.4 832.1,424.9 825.6,431.4 819.1,424.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3: 2.757804 -2.280365i</title></g>
-<g><polygon points="720.8,361.4 727.3,367.9 720.8,374.4 714.3,367.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3: 2.167013 -1.149527i</title></g>
-<g><polygon points="720.8,245.6 727.3,252.1 720.8,258.6 714.3,252.1" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3: 2.167013 +1.149527i</title></g>
-<g><polygon points="715.1,303.5 721.6,310.0 715.1,316.5 708.6,310.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3: 2.000000 +0.000000i</title></g>
-<g><polygon points="537.7,303.5 544.2,310.0 537.7,316.5 531.2,310.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3: 1.000000 +0.000000i</title></g>
-<g><polygon points="360.2,303.5 366.7,310.0 360.2,316.5 353.7,310.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3: 0.000000 +0.000000i</title></g>
-<circle cx="136.6" cy="517.8" r="4" fill="none" stroke="#1baf7a" stroke-width="1.5"><title>solution 3: -1.124711 -4.124226i, not converged</title></circle>
-<circle cx="136.6" cy="102.2" r="4" fill="none" stroke="#1baf7a" stroke-width="1.5"><title>solution 3: -1.124711 +4.124226i, not converged</title></circle>
-<g><polygon points="596.0,595.5 602.5,602.0 596.0,608.5 589.5,602.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3: 7, double-double</title></g>
-<text x="608.0" y="606.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 3: 7, double-double</text>
-<text x="70.0" y="628.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">Filled: within 1e-4 (float64) or 1e-6 (double-double) of the next smaller block. Open: not. Shared eigenvalues are set side by side.</text>
-<text x="16.0" y="651.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">data/modes_by_solution.csv (modes_all_csv.py)  ·  mode_second.py --direct, --prec=dd  ·  Apple M5 Pro, 48 GB, macOS 27.2.1</text>
+<g><rect x="597.4" y="357.6" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2: 2.206976 -1.187382i</title></g>
+<g><rect x="597.4" y="251.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2: 2.206976 +1.187382i</title></g>
+<g><rect x="579.7" y="304.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2: 2.000000 +0.000000i</title></g>
+<g><rect x="435.9" y="304.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2: 1.000000 -0.000000i</title></g>
+<g><rect x="292.2" y="304.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2: 0.000000 -0.000000i</title></g>
+<g><rect x="118.2" y="128.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2: -1.126391 +3.939163i</title></g>
+<circle cx="123.7" cy="486.0" r="4" fill="none" stroke="#eb6834" stroke-width="1.5"><title>solution 2: -1.126444 -3.939234i, not converged</title></circle>
+<g><rect x="340.5" y="596.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2: 5, float64</title></g>
+<text x="358.0" y="606.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 2: 5, float64</text>
+<g><polygon points="682.1,201.6 688.6,208.1 682.1,214.6 675.6,208.1" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3: 2.757804 +2.280365i</title></g>
+<g><polygon points="682.1,405.4 688.6,411.9 682.1,418.4 675.6,411.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3: 2.757804 -2.280365i</title></g>
+<g><polygon points="597.2,354.9 603.7,361.4 597.2,367.9 590.7,361.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3: 2.167013 -1.149527i</title></g>
+<g><polygon points="597.2,252.1 603.7,258.6 597.2,265.1 590.7,258.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3: 2.167013 +1.149527i</title></g>
+<g><polygon points="597.2,303.5 603.7,310.0 597.2,316.5 590.7,310.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3: 2.000000 +0.000000i</title></g>
+<g><polygon points="453.4,303.5 459.9,310.0 453.4,316.5 446.9,310.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3: 1.000000 +0.000000i</title></g>
+<g><polygon points="309.7,303.5 316.2,310.0 309.7,316.5 303.2,310.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3: 0.000000 +0.000000i</title></g>
+<circle cx="124.0" cy="494.3" r="4" fill="none" stroke="#1baf7a" stroke-width="1.5"><title>solution 3: -1.124711 -4.124226i, not converged</title></circle>
+<circle cx="124.0" cy="125.7" r="4" fill="none" stroke="#1baf7a" stroke-width="1.5"><title>solution 3: -1.124711 +4.124226i, not converged</title></circle>
+<g><polygon points="616.0,595.5 622.5,602.0 616.0,608.5 609.5,602.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3: 7, double-double</title></g>
+<text x="628.0" y="606.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 3: 7, double-double</text>
+<g><polygon points="321.7,303.5 328.2,315.5 315.2,315.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4: -0.000000 -0.000000i</title></g>
+<g><polygon points="465.4,303.5 471.9,315.5 458.9,315.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4: 1.000000 -0.000000i</title></g>
+<g><polygon points="609.2,303.5 615.7,315.5 602.7,315.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4: 2.000000 -0.000000i</title></g>
+<g><polygon points="593.2,253.2 599.7,265.2 586.7,265.2" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4: 2.139273 +1.126087i</title></g>
+<g><polygon points="593.2,353.8 599.7,365.8 586.7,365.8" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4: 2.139273 -1.126087i</title></g>
+<g><polygon points="676.8,204.0 683.3,216.0 670.3,216.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4: 2.720351 +2.227643i</title></g>
+<g><polygon points="676.8,403.0 683.3,415.0 670.3,415.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4: 2.720351 -2.227643i</title></g>
+<g><polygon points="758.7,154.0 765.2,166.0 752.2,166.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4: 3.290424 +3.345052i</title></g>
+<g><polygon points="758.7,453.0 765.2,465.0 752.2,465.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4: 3.290424 -3.345052i</title></g>
+<g><polygon points="76.0,613.5 82.5,625.5 69.5,625.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4: 9 (not resolved), double-double</title></g>
+<text x="88.0" y="624.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 4: 9 (not resolved), double-double</text>
+<g><polygon points="670.6,205.5 675.0,205.5 675.0,209.8 679.3,209.8 679.3,214.2 675.0,214.2 675.0,218.5 670.6,218.5 670.6,214.2 666.3,214.2 666.3,209.8 670.6,209.8" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5: 2.692783 +2.192351i</title></g>
+<g><polygon points="670.6,401.5 675.0,401.5 675.0,405.8 679.3,405.8 679.3,410.2 675.0,410.2 675.0,414.5 670.6,414.5 670.6,410.2 666.3,410.2 666.3,405.8 670.6,405.8" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5: 2.692783 -2.192351i</title></g>
+<g><polygon points="751.1,156.7 755.5,156.7 755.5,161.0 759.8,161.0 759.8,165.4 755.5,165.4 755.5,169.7 751.1,169.7 751.1,165.4 746.8,165.4 746.8,161.0 751.1,161.0" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5: 3.253125 +3.285374i</title></g>
+<g><polygon points="751.1,450.3 755.5,450.3 755.5,454.6 759.8,454.6 759.8,459.0 755.5,459.0 755.5,463.3 751.1,463.3 751.1,459.0 746.8,459.0 746.8,454.6 751.1,454.6" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5: 3.253125 -3.285374i</title></g>
+<g><polygon points="831.9,107.3 836.3,107.3 836.3,111.6 840.6,111.6 840.6,116.0 836.3,116.0 836.3,120.3 831.9,120.3 831.9,116.0 827.6,116.0 827.6,111.6 831.9,111.6" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5: 3.814531 +4.390660i</title></g>
+<g><polygon points="831.9,499.7 836.3,499.7 836.3,504.0 840.6,504.0 840.6,508.4 836.3,508.4 836.3,512.7 831.9,512.7 831.9,508.4 827.6,508.4 827.6,504.0 831.9,504.0" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5: 3.814531 -4.390660i</title></g>
+<g><polygon points="343.8,613.5 348.2,613.5 348.2,617.8 352.5,617.8 352.5,622.2 348.2,622.2 348.2,626.5 343.8,626.5 343.8,622.2 339.5,622.2 339.5,617.8 343.8,617.8" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5: 6 (not resolved), double-double</title></g>
+<text x="358.0" y="624.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 5: 6 (not resolved), double-double</text>
+<text x="70.0" y="646.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">Filled: within 1e-4 (float64) or 1e-6 (double-double) of the next smaller block. Open: not. Shared eigenvalues are set side by side.</text>
+<text x="16.0" y="683.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz, 32 GB, Windows 11 10.0.26200</text>
+<text x="16.0" y="669.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">data/modes_by_solution.csv (modes_all_csv.py)  ·  mode_second.py --direct, --prec=dd</text>
 </svg>

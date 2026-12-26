@@ -315,7 +315,7 @@ which the block's scaling then raises. With `--direct` the second solution's 0, 
 |---|---|---|
 | third | 7: 0, 1, 2, 2.167013 ± 1.149527 i, 2.757804 ± 2.280365 i | resolved in double-double |
 | fourth | 9 found: 0, 1, 2, 2.139273 ± 1.126087 i, 2.720351 ± 2.227643 i, 3.290424 ± 3.345052 i | two blocks agree, and a walk right of Re λ = 1.2; no count left of it |
-| fifth | not counted | center; three pairs on a block that does not hold 0, 1, 2 |
+| fifth | not counted | three pairs agree on two blocks, neither of which holds 0, 1, 2 |
 
 **The solutions.** The third's was remade with `solver/inner_conv/conv_ladder.py` and its starts (branch
 `wip/i361-conv-ladder`): ρ = 1/45, 130 powers, 121 harmonics, residual 7.8×10⁻¹³ and Δ = 1.3852986177 (SHA-256
@@ -397,17 +397,18 @@ diagonal balancing (`--tj=balance`) helps.
 Numerical evidence for at least 9, with the three pairs next to the third's two. An eigenvalue with −0.1 ≤ Re λ < 1.2
 could still be missed.
 
-**The fifth is not counted.** At (116, 31):
+**The fifth is not counted.** At (108, 35) and (116, 31):
 
-- Three of the four carried-over guesses converge: 2.6928 ± 2.1924 i, 3.2531 ± 3.2854 i and 3.8145 ± 4.3907 i.
-- 0, 1, 2 and the guess 2.12 + 1.11 i do not converge within 8 factorizations. Their condition numbers are 5×10¹⁵ to
-  3×10¹⁶, so the float64 inverse no longer preconditions them. Inverse iteration at 0.55 + 0.8i does not converge
-  either.
-- A walk along Re λ = 1.5 does not settle near 2.585 + iω. The float64 determinant's logarithms at two radial scalings
-  already differ by 0.35 at 2 + 5i and 0.57 at 1.5 + i.
+- Three of the four carried-over guesses converge: 2.6928 ± 2.1924 i, 3.2531 ± 3.2854 i and 3.8145 ± 4.3907 i. The
+  two blocks agree on them within 1×10⁻¹⁰.
+- 0, 1, 2 do not converge within 8 factorizations on either block, nor does the guess 2.12 + 1.11 i at (116, 31).
+  Their condition numbers there are 5×10¹⁵ to 3×10¹⁶, so the float64 inverse no longer preconditions them. Inverse
+  iteration at 0.55 + 0.8i does not converge either.
+- A walk along Re λ = 1.5 at (116, 31) does not settle near 2.585 + iω. The float64 determinant's logarithms at two
+  radial scalings already differ by 0.35 at 2 + 5i and 0.57 at 1.5 + i.
 
-The block does not show that it holds 0, 1, 2, so the three pairs are not shown to be the operator's. A count needs an
-inverse of higher precision than float64.
+Numerical evidence for the three pairs, on blocks that do not yet show that they hold 0, 1, 2. A count needs an inverse
+of higher precision than float64.
 
 
 **Controls.** For `--prec=dd`, on the first solution at (40, 21): a rank-one plant at 0.5 + i is found within
@@ -444,6 +445,7 @@ and `l4_part12.json.part` is a step kept by the fourth center's own run):
     python3 solver/inner_conv/mode_second.py DIR_45/center/l4.json spectrum --prec=dd --lu=block --walk_only --line=1.2 --J=96 --M=31 --tj=0.7 --tj_count=0.85 --out=DIR_45/res/s4_J96_M31
     python3 solver/inner_conv/mode_second.py DIR_45/center/l4.json spectrum --prec=dd --lu=block --walk_only --line=1.2 --J=100 --M=35 --tj=0.7 --tj_count=0.85 --out=DIR_45/res/s4_J100_M35
     python3 solver/inner_conv/mode_second.py DIR_45/center/l5.json spectrum --prec=dd --lu=block --J=116 --M=31 --tj=0.7 --no_walk --also=2.12+1.11j,2.69+2.19j,3.25+3.29j,3.8+4.4j --shifts=0.55+0.8j --inner=2 --max_lu=8 --step_tol=1e-18 --out=DIR_45/res/s5_J116_M31
+    python3 solver/inner_conv/mode_second.py DIR_45/center/l5.json spectrum --prec=dd --lu=block --J=108 --M=35 --tj=0.7 --no_walk --also=2.692783+2.19235j,3.253125+3.285374j,3.814531+4.39066j --inner=2 --max_lu=8 --step_tol=1e-18 --out=DIR_45/res/s5_J108_M35
     python3 solver/inner_conv/mode_second.py DIR_45/center/l5.json spectrum --prec=dd --lu=block --walk_only --line=1.5 --J=116 --M=31 --tj=0.7 --tj_count=0.85 --out=DIR_45/res/s5_J116_M31
     python3 solver/inner_conv/mode_dd.py walk
     python3 solver/inner_conv/modes_all_csv.py DIR DIR_DD DIR_45
