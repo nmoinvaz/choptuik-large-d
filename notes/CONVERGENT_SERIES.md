@@ -94,11 +94,11 @@ The differences have the size of the harmonics left out at M = 13 (2.7×10⁻¹�
   110) against 2.521079.
 - **Higher solutions.** The radius in u falls as the amplitude A grows: 0.07 for the first solution, 0.049 for the
   second, 0.036 for the third. More powers J are needed, about 2/ρ.
-- **Low D, higher solutions in v.** The same series in v, at M = 41, reaches D 9.4 for the third solution and D 14 for
+- **Low D, higher solutions in v.** The same series in v, at M = 41, reaches D 8.8 for the third solution and D 12 for
   the fourth (`hp/data/points_series_low.csv` and `points_series_s4low.csv`, with
   [THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md) and [FOURTH_SOLUTION_LOW.md](FOURTH_SOLUTION_LOW.md)). The powers
-  needed rise from 210 at D 22 to 640 at D 9.4 (third) and from 240 at D 30 to 360 at D 14 (fourth). The quoted error
-  there is 8.9×10⁻⁸ and 8.7×10⁻⁷, the larger of the last change by M and by J: an estimate, not a bound.
+  needed rise from 210 at D 22 to 940 at D 8.8 (third) and from 240 at D 30 to 600 at D 12 (fourth). The quoted error
+  there is 1.6×10⁻⁸ and 8.9×10⁻⁷, the larger of the last change by M and by J: an estimate, not a bound.
 - **Precision.** The scaled system has singular values near e^{−1/(2ρ)}, so ρ should be close to the radius.
 
 ## 4. What it could prove, and what is missing
