@@ -642,7 +642,7 @@ impl<const B: usize> Equations<B> for Rt<B> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use multishoot::lane::{BaseLane, QJet, QV};
+    use multishoot::lane::{BaseLane, QJet, DV, QV};
 
     /// 1 / (n + D - 2) as the centre's orders use it, times n + D - 2, less 1: in the lane's precision with `K`, and only in
     /// double-double by the parameter alone
@@ -673,5 +673,127 @@ mod tests {
         let r = K::one() / (K::var(DD::from_f64(5.0)) - K::from_f64(3.0));
         let x = Fl::<J, 1>::splat(DD::ONE).mulk(r);
         assert_eq!([0, 1].map(|k| x.0[0].coef(k).lane(0).hi), [0.5, -0.25]);
+    }
+
+    /// `taylor_coeffs` in operations on whole fields, its reference
+    fn whole_fields<T: Lane, const B: usize>(rt: &Rt<B>, x0: f64, g: &[T], w: &mut Work<T, B>) {
+        let kt = w.kt;
+        let rate = w.rate;
+        let dm = rt.dims::<T>();
+        let (n2, c3) = (dm.n2, dm.c3);
+        let one = Fl::<T, B>::splat(DD::ONE);
+        let imu = (one / one.mul_t(g[0])).0[0];
+        let x = OD::from_f64(x0);
+        let x2 = x * x;
+        let c0 = x * (OD::ONE - x2);
+        let ic0 = LaneConst::new(OD::ONE / c0);
+        let ix0 = LaneConst::new(OD::ONE / x);
+        let c1 = LaneConst::new(OD::ONE - x2 * OD::from_f64(3.0));
+        let c2 = LaneConst::new(-(x * OD::from_f64(3.0)));
+        let lx = LaneConst::from_f64(x0);
+        let lx2 = LaneConst::new(x2);
+        let (c, aux) = (&mut w.c, &mut w.aux);
+        for k in 0..kt {
+            let kf = k as f64;
+            let [e, v] = rt.comb::<T>(&dm, &c[W][k], &c[S2][k], &c[S3][k]);
+            aux[10][k] = e;
+            aux[11][k] = v;
+            let r = {
+                let v: [&[Fl<T, B>]; NF + 2] = std::array::from_fn(|i| if i < NF { &c[i][..] } else { &aux[3 + i][..] });
+                quads(&sums(&v, k), &dm.q)
+            };
+            for (i, ri) in r.iter().enumerate() {
+                aux[6 + i][k] = *ri;
+            }
+            // xi R_i, order k
+            let xr = |i: usize| if k > 0 { lx.mul(aux[6 + i][k]) + aux[6 + i][k - 1] } else { lx.mul(aux[6 + i][k]) };
+            let (xr1, xr2, xr3, xr4) = (xr(0), xr(1), xr(2), xr(3));
+            let rk = LaneConst::recip(k as u64 + 1);
+            let wk = c[W][k];
+            c[W][k + 1] = -ix0.mul(rk.mul(wk.mulk(K::from_f64(kf) + n2) + xr1.mul_t(imu).mul_pwr2(0.125)));
+            for i in 0..3 {
+                let (si, di) = (1 + 2 * i, 2 + 2 * i);
+                let ts = rt.dt(&c[si][k], i == 2, &rate).mul_t(imu);
+                let td = rt.dt(&c[di][k], i == 2, &rate).mul_t(imu);
+                aux[2 * i][k] = c[si][k] + ts;
+                aux[2 * i + 1][k] = c[di][k] + td;
+                let (ls, ld) = (&aux[2 * i], &aux[2 * i + 1]);
+                let mut rhs = lx2.mul(ls[k]) + lx.mul(ld[k]);
+                if k >= 1 {
+                    rhs = rhs + lx.mul(ls[k - 1]).mul_pwr2(2.0) + ld[k - 1] - c1.mul(c[si][k].mulf(kf));
+                }
+                if k >= 2 {
+                    rhs = rhs + ls[k - 2] - c2.mul(c[si][k - 1].mulf(kf - 1.0));
+                }
+                if k >= 3 {
+                    rhs = rhs + c[si][k - 2].mulf(kf - 2.0);
+                }
+                let t = match i {
+                    0 => (wk.mulk(dm.kt2) + c[S2][k]).mul_pwr2(2.0) + xr2.mul_t(imu).mul_pwr2(0.5),
+                    1 => xr3.mul_t(imu).mulk(n2).mul_pwr2(0.5) - wk.mulk(c3),
+                    _ => (c[S4][k] - xr4.mul_t(imu).mul_pwr2(0.5)).mulk(n2),
+                };
+                let s1 = ic0.mul(rk.mul(rhs - t));
+                c[di][k + 1] = lx.mul(s1) + c[si][k] + rk.mul(ts);
+                c[si][k + 1] = s1;
+            }
+        }
+    }
+
+    /// the numbers of the series, and how many differ between `taylor_coeffs` and its reference, and between it and itself from a
+    /// start off by 1e-15
+    fn differing<T: Lane, const B: usize>() -> [usize; 3] {
+        let rt = Rt::<B>::new(DD::from_f64(8.5), 24, 24, 0.05, 0.9);
+        let mut seed = 7u64;
+        let mut next = || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed >> 11) as f64 / (1u64 << 52) as f64 - 1.0
+        };
+        let mut work: [Work<T, B>; 3] = std::array::from_fn(|_| Work::new(NF, 12, 14));
+        for i in 0..NF {
+            let v = Fl::<DV, B>::from_fn(|_| DD { hi: next(), lo: next() * 1e-18 });
+            let mut x = Fl::<T, B>::cst(&v);
+            if T::TANGENT {
+                x = x + Fl::unit(i).mulf(next()) + Fl::unit(i + 2).mulf(next());
+            }
+            work.iter_mut().for_each(|w| w.c[i][0] = x);
+        }
+        let g = [T::splat(DD { hi: 0.73, lo: 1e-18 })];
+        let [a, b, off] = &mut work;
+        off.c[S3][0] = off.c[S3][0].adds(DD::from_f64(1e-15));
+        whole_fields(&rt, 0.31, &g, a);
+        rt.taylor_coeffs(0.31, &g, b);
+        rt.taylor_coeffs(0.31, &g, off);
+        let bits = |w: &Work<T, B>| -> Vec<u64> {
+            let all = w.c.iter().chain(&w.aux).flatten();
+            // SAFETY: a field is an array of f64 parts and nothing else
+            all.flat_map(|x| unsafe { std::slice::from_raw_parts((x as *const Fl<T, B>).cast::<u64>(), size_of::<Fl<T, B>>() / 8) }.to_vec()).collect()
+        };
+        let (a, b, off) = (bits(a), bits(b), bits(off));
+        assert!(a.iter().all(|&x| f64::from_bits(x).is_finite()));
+        let count = |x: &[u64], y: &[u64]| x.iter().zip(y).filter(|(x, y)| x != y).count();
+        [a.len(), count(&a, &b), count(&b, &off)]
+    }
+
+    #[test]
+    fn taylor_coefficients_have_the_whole_fields_bits() {
+        use multishoot::lane::{Dtn, Du, Fun, Jet, Qu, OV};
+        for (name, [all, same, off]) in [
+            ("double-double", differing::<DV, 2>()),
+            ("double-double, a tangent", differing::<Du, 2>()),
+            ("double-double, four float64 tangents", differing::<Dtn<4>, 2>()),
+            ("float64, four tangents", differing::<Fun<4>, 2>()),
+            ("float64, eight tangents", differing::<Fun<8>, 2>()),
+            ("quad-double", differing::<QV, 2>()),
+            ("quad-double, a tangent", differing::<Qu, 2>()),
+            ("octo-double", differing::<OV, 2>()),
+            ("double-double jet", differing::<Jet<3>, 2>()),
+            ("quad-double jet", differing::<QJet<3>, 2>()),
+        ] {
+            assert_eq!(same, 0, "{name}: {same} of {all} differ");
+            assert!(off > all / 50, "{name}: a start off by 1e-15 changes {off} of {all}");
+        }
     }
 }
