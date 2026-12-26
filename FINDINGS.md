@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 699 result · 96 negative · 122 correction · 8 retraction · 66 superseded
+60 discovery · 701 result · 96 negative · 122 correction · 8 retraction · 66 superseded
 
 ## Discovery
 
@@ -73,6 +73,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1136"></a>F1136 | 2026-12-26 | A second program finds the complex field's first five solutions at D = infinity, omega 3.97897, 4.51248, 4.95757, 5.34658 and 5.69628, all of index +1 and equal to the winding. They stay regular out to S = 60, and the 30th (omega 10.727) to S = 30. With omega moved by 0.05 the first ends at S = 2.7. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1135"></a>F1135 | 2026-12-26 | At D = infinity the complex scalar field with one rotating phase has smooth solutions above every frequency, so its list never ends. The sum of their indices up to omega is at least 0.051 omega^2. By hand, with six constants certified in ball arithmetic; reviewed independently, no error found. Smooth is proved out to S = 28 for large omega. Nothing follows for the real field. | proved | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1134"></a>F1134 | 2026-12-26 | The formula with fitted numbers beta_1 to beta_13 gives the drift rate of every echo-free solution at D = infinity from number 40 to 100,000 with a relative error of at most 1.0e-18 (99,961 solved by a phase condition), with four numbers of ten digits 3.0e-12, by the first rule 1.3e-4. The sum is asymptotic, not exact. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1133"></a>F1133 | 2026-12-26 | The drift rates r of the echo-free solutions at D = infinity obey 4/t^2 + t^2/2 - 3/2 = 2j + odd powers of t to every order, t = (sqrt(r^2 + 8) - r)/2, j the number. By hand, given Theorem A; reviewed, no wrong step, the remainder estimate written out after the review and not read again. That j is the place in the list is numerical. | proved | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1132"></a>F1132 | 2026-12-26 | Lemma LC(3)'s outer solution is the only one in its class for every n >= e^15: certified for ln n in [15, 201] (nine groups, contraction at most 0.677), proved by hand beyond. F865 had argued this above e^20. Theorem B(3) now assumes only Braaksma's theorem beside certified programs and proofs by hand. | certified | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
