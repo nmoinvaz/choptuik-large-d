@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 01:54 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 50. Neither
+**State, 2026-12-26 01:56 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 50. Neither
 of its two versions, as fitted, is exact.**
 
 - **Solved:** 1 to 50, with none left out by the count of the turns of the phase. From 21 on the last step in M moves ω
@@ -616,6 +616,11 @@ line, read at S = 0 (`ladder_law_tail.py partner`, `data/ladder_law_fixed_shape_
 - *Status:* numerical evidence, ω from 4 to 8. The solutions from 9 on have k below 0.07, so this does not say which
   partner the later solutions have.
 
+**A mixture of both partners fails.** With a free weight of the tail (`ladder_law_tail.py weight`,
+`data/ladder_law_weight.csv`) the phase asks for 0.31 to 0.36 in eight of nine fits, when its remainder is written in
+powers of ln ω. In powers of ln k it asks for 0.70 to 1.51, and the size asks for a negative weight in 16 of 18 fits. A
+real mixture would have one weight for all. So this weight is a fitted number, and no law.
+
 **Step 6, the zigzag at S₁, and which partner wins.** The zigzags at −S₀ + iπm/(2B) send disturbances too. Their size
 against the tail's is, in the leading exponents, e^(0.0066ω² + 0.009ω) for m = 1 at k = 0.0275, with 0.0018, 0.0009 and
 0.0005 in place of 0.0066 for m = 2, 3, 4. At ω = 6 the factor for m = 1 is only 1.4. For ω → ∞ it must win if its
@@ -689,6 +694,9 @@ clang++ -O3 -mcpu=native -std=c++17 -DFL=4 -I/opt/homebrew/include -L/opt/homebr
 | ladder_law_rungs.csv, ladder_law_second_a.csv | `ladder_climb.py rungs OUT ...` |
 | ladder_law_noise.csv | `ladder_climb.py noise OUT 9,16,20 --exe=FILE` |
 | ladder_law_words.csv | `ladder_climb.py words OUT 50 M49 FILE4 FILE6` |
+| ladder_law_times.csv | `ladder_climb.py times LOG ...` with the logs of the chains in I1326-law-mm5/logs of the raw-data repository |
+| ladder_law_polish.csv | `ladder_climb.py polish OUT _TAGS n ... --exe=FILE` |
+| ladder_law_weight.csv | `ladder_law_tail.py weight` |
 | ladder_law_growth.csv | `ladder_climb.py growth OUT 12,14,16 17 12 --exe=FILE` |
 | ladder_law_count.csv | `ladder_climb.py count OUT 5 5 13 0 --exe=FILE` |
 | ladder_law_states.csv, ladder_law_shapes.csv | `ladder_law_tail.py states OUT` |

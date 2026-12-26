@@ -702,11 +702,11 @@ def solutions(dirs):
     solved and another a only at some n), the change in the other map agrees, and the other code's residual is below
     1e-12.  A row whose last step in M or in J was not solved is never good."""
     R = {}
-    for n in range(12, int(OPT.get("last", 999)) + 1):
-        got = from_rungs(n, dirs)
-        if not got:
-            break
-        R[n] = row_of(*got, 4)
+    for n in range(12, int(OPT.get("last", 100)) + 1):
+        if got := from_rungs(n, dirs):  # above 50 the solutions are not solved in order
+            R[n] = row_of(*got, 4)
+        elif n <= 50:
+            sys.exit(f"solution {n} is not there: the table is not written")
     for d in dirs:
         if os.path.exists(f"{d}/verify.csv"):
             for r in csv.DictReader(open(f"{d}/verify.csv")):
