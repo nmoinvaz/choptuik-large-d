@@ -35,7 +35,7 @@ def say(*a): print(*a, flush=True)
 
 
 def load_centre(path):
-    d = json.load(open(path)); rho = float(Fraction(d["rho"])); om = float(d["omega"])
+    d = json.load(open(path)); rho = float(Fraction(d["rho"])); om = float(d["omega"]) * (1.001 if MUT == "centre_omega" else 1.0)
     rows = d["Y"]; M = max(abs(r[1]) for r in rows); J = max(r[0] for r in rows)
     Y = np.zeros((J + 1, 2 * M + 1), complex)
     for j, mu, rh, ih, rl, il in rows: Y[j, mu + M] = (rh + rl) + 1j * (ih + il)
@@ -163,6 +163,76 @@ def cmd_count(path):
     say(("PASS" if ok else "FAIL") + " count" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
 
 
+def exact_modes(S, th):
+    """(h, k~) of the three exact modes (lambda = 0, 1, 2) at the angles th, written from the equations: shape (3, 2(J+1), Q), k scaled by s_j"""
+    J = S["J"]; n1 = J + 1; rho = S["rho"]; om = S["om"]; Mc = S["Mc"]; mus = np.arange(-Mc, Mc + 1); F = S["F"]; jj = np.arange(n1)
+    Zf = np.zeros((J + 2, 2 * Mc + 1), complex)
+    for j in range(J + 2): Zf[j] = 2 * (j + 1) / (2 * j + 2 + 1j * mus * om) * F["W"][j + 1] / rho
+    E = np.exp(1j * np.outer(mus, th)); ev = lambda V, p=0: ((V * ((1j * mus) ** p)[None, :]) @ E).real
+    Y, Z, W, G = ev(F["Y"][:J + 2]), ev(Zf), ev(F["W"][:J + 2]), ev(F["G"][:J + 2])
+    du = lambda X: (jj + 1)[:, None] * X[1:n1 + 1] / rho                         # d/du of a scaled series, j = 0..J
+    Y0 = np.fft.fft(((F["Y"][0] @ np.exp(1j * mus[:, None] * (2 * np.pi * np.arange(256) / 256)[None, :])).real) ** 2) / 256
+    zt = np.zeros(2 * Mc + 1, complex)
+    for nu in range(-Mc, Mc + 1):
+        if nu % 2 == 0: zt[nu + Mc] = Y0[nu % 256] / (1 + 1j * nu * om)
+    zeta = (zt @ E).real
+    s = np.sqrt(2 * (jj + 1) / rho); out = np.zeros((3, 2 * n1, len(th)))
+    h0 = om * ev(F["Y"][:n1], 1); k0 = om * ev(Zf[:n1], 1)
+    h1 = G[:n1]; k1 = (2 * (jj + 2) - 2)[:, None] * Z[:n1] + om * ev(Zf[:n1], 1)
+    h2 = du(Y) - 0.25 * zeta[None, :] * G[:n1]; k2 = du(Z) - 0.5 * zeta[None, :] * du(W)
+    for i, (h, k) in enumerate(((h0, k0), (h1, k1), (h2, k2))): out[i, :n1] = h; out[i, n1:] = k / s[:, None]
+    return out
+
+
+def cmd_modes(path):
+    J = int(KW.get("J", 56)); K = int(KW.get("K", 256)); S = setup(path, J, int(KW.get("Nth", 1024))); om = S["om"]; M, steps = monodromy(S, K); h = math.pi / K
+    th = np.arange(K + 1) * h; EX = exact_modes(S, th); nu, V = np.linalg.eig(M); worst = []; ok = True; rows = np.r_[0:J - 10, J + 1:2 * J + 1 - 10]
+    for i, lam in enumerate((0.0, 1.0, 2.0)):
+        target = (1.0 if MUT == "sign" else -1.0) * math.exp(lam * math.pi / om); q = np.argmin(abs(nu - target)); z = V[:, q].real if abs(V[:, q].imag).max() < 1e-8 * abs(V[:, q]).max() else V[:, q]
+        y = np.zeros((len(z), K + 1), complex); y[:, 0] = z
+        for k in range(K): y[:, k + 1] = steps[k] @ y[:, k]
+        v = y * np.exp(-lam * th / om)[None, :]; e = EX[i]; a = (v[rows, 0] @ e[rows, 0]) / (e[rows, 0] @ e[rows, 0])
+        err = np.abs(v[rows] - a * e[rows]).max() / np.abs(a * e[rows]).max(); anti = np.abs(v[rows, -1] + v[rows, 0]).max() / np.abs(v[rows, 0]).max(); worst.append((lam, nu[q], err, anti))
+        say(f"  lambda {lam:.0f}: eigenvalue of M {nu[q].real:+.7f} (wanted {target:+.7f}); v = exp(-lambda theta/omega) y against the exact mode over theta in [0, pi], rows j < J - 10: max relative difference {err:.2e}; antiperiodic: |v(pi) + v(0)| {anti:.2e}")
+        ok = ok and err < 1e-4 and anti < 1e-4 and abs(nu[q] - target) < 1e-4 * abs(target)
+    say(("PASS" if ok else "FAIL") + " modes" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
+def cmd_beta(path=None):
+    """the closed form of the Dyson constants: prod_{i<n} B(1/2, (i+1)/2) = pi^((n+1)/2)/Gamma((n+1)/2), against the recursion; Wendel's bound; own code, mpmath"""
+    import mpmath as mp
+    mp.mp.dps = 60; ok = True; K = mp.mpf(1)
+    for n in range(0, 120):
+        closed = mp.pi ** (mp.mpf(n) / 2 if MUT == "exponent" else mp.mpf(n + 1) / 2) / mp.gamma(mp.mpf(n + 1) / 2)
+        if abs(K - closed) > mp.mpf(10) ** -40 * closed: ok = False; say(f"  n {n}: recursion {mp.nstr(K, 12)} closed form {mp.nstr(closed, 12)}"); break
+        B = mp.beta(mp.mpf(1) / 2, mp.mpf(n + 1) / 2); x = mp.mpf(n + 1) / 2; w = mp.sqrt(mp.pi / x) * mp.sqrt(1 + 1 / (2 * x))
+        if not B <= w: ok = False; say(f"  Wendel fails at n {n}")
+        K *= B
+    say("  K_n/K_0 kappa^-n: recursion and closed form agree to 1e-40 for n < 120; B(1/2, x) <= sqrt(pi/x) sqrt(1 + 1/(2x)) for x = 1/2 ... 60")
+    say(("PASS" if ok else "FAIL") + " beta" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
+def cmd_converge(path):
+    rows = []; ok = True; ref = None
+    for J, K in ((40, 256), (56, 256), (56, 512), (72, 256)):
+        S = setup(path, J, int(KW.get("Nth", 1024))); M, _ = monodromy(S, K); nu, lam = rates(M, S["om"]); big = [(abs(v), l) for v, l in zip(nu, lam) if abs(v) > math.exp(-0.1 * math.pi / S["om"])]
+        r = sorted(l.real for _, l in big); rows.append((J, K, len(big), r)); say(f"  J {J:3d} K {K:3d}: {len(big)} outside; rates " + " ".join(f"{x:.7f}" for x in r) + "; |nu| " + " ".join(f"{a:.7f}" for a, _ in big))
+        if ref is None: ref = r
+    d = max(abs(np.array(rows[2][3]) - np.array(rows[3][3]))); say(f"  largest difference of the rates between (J 56, K 512) and (J 72, K 256): {d:.2e}"); ok = all(x[2] == 5 for x in rows) and d < 2e-5
+    say(("PASS" if ok else "FAIL") + " converge"); return 0 if ok else 1
+
+
+def cmd_all(path):
+    import subprocess; me = __file__; table = []
+    jobs = [("centre", [], 0), ("centre", ["--mutate=centre_omega"], 1), ("count", ["--J=56", "--K=256"], 0)] + [("count", ["--J=40", "--K=128", f"--mutate={m}"], 1) for m in ("nowi", "nogi", "halfi", "noch", "rho", "omega", "magnus2")] + \
+           [("modes", [], 0), ("modes", ["--mutate=sign"], 1), ("beta", [], 0), ("beta", ["--mutate=exponent"], 1), ("converge", [], 0)]
+    bad = 0
+    for cmd, extra, want in jobs:
+        r = subprocess.run([sys.executable, me, cmd, path] + extra, capture_output=True, text=True); last = (r.stdout.strip().splitlines() or [""])[-1]; flag = "ok" if r.returncode == want else "WRONG"; bad += r.returncode != want
+        say(f"{cmd} {' '.join(extra)}: exit {r.returncode} (wanted {want}) {flag}: {last}")
+    return 1 if bad else 0
+
+
 if __name__ == "__main__":
     cmd = ARGS[0]; path = ARGS[1] if len(ARGS) > 1 else None
-    sys.exit(dict(centre=cmd_centre, count=cmd_count)[cmd](path))
+    sys.exit(dict(centre=cmd_centre, count=cmd_count, modes=cmd_modes, beta=cmd_beta, converge=cmd_converge, all=cmd_all)[cmd](path))
