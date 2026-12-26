@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 09:10 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
+**State, 2026-12-26 09:18 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
 Both of its versions were tested at marks written before the solves, and both failed. With constants from 15 to 50 a
 plain quadratic in √(n + 1) misses 100 by less than either.**
 
@@ -1071,6 +1071,28 @@ function of one variable. It could be computed once, from the late terms of the 
 real ℓ and at ℓ₁. Then neither form would need a fitted remainder of its own beyond powers of ω. This was not done, see
 the open question below.
 
+**The two parts apart, next to the solutions** (`parts`, `data/ladder_law_parts.csv` and
+`data/ladder_law_parts_at_solutions.csv`). The size and phase conditions fix the balance only up to two unknown numbers,
+the tail's own factor τ and the source's amplitude 𝒦. Both can be measured at the ω of a solution, from solves with the
+shape held. A little below the solution's ℓ the tail leads, and g over the tail's part is τ. A little above it the
+source leads, and g gives 𝒦.
+
+*The tail's side.* τ is a straight line in α² within its spread, so it can be taken to the solution's own shape. There g
+= 0, and the balance −τ = 𝒦·exp(size and phase conditions) gives 𝒦:
+
+| n | ω | ℓ | α² | ln abs(τ) | turns of τ | ln abs(𝒦) | turns of 𝒦 |
+|---|---|---|---|---|---|---|---|
+| 12 | 6.6483 | 5.4368 | 0.8907 | −3.91 | −0.043 | 3.79 | 0.160 |
+| 20 | 7.9626 | 5.8045 | 0.9085 | −3.75 | −0.127 | 4.63 | −0.004 |
+
+*A test of the balance itself, written at 09:17 UTC before the solves on the other side were run.* If g is the sum of
+two parts that vary smoothly in ℓ, then 𝒦 read from above must meet this 𝒦 at the solution. At ω = 7.9626 the shape is
+held at ℓ = 5.9, 6.0 and 6.1, and at ω = 6.6483 at ℓ = 5.54, 5.64 and 5.74. A straight line through the three values of
+ln 𝒦 is taken to the solution's ℓ. The balance is refuted there if it misses ln|𝒦| = 4.634 or 3.788 by more than 0.2, or
+the angle −0.004 or 0.160 turns by more than 0.03.
+
+*Result:* not run yet.
+
 **Open question: the amplitude of the source at −S₀.** *A formal argument, not checked, and not carried out.* It could
 give 𝒦(ℓ) without a fitted constant.
 
@@ -1297,6 +1319,7 @@ clang++ -O3 -mcpu=native -std=c++17 -DFL=4 -I/opt/homebrew/include -L/opt/homebr
 | ladder_law_residual.csv | `ladder_law_residual.py residual OUT 12 70 75 80 ...` |
 | ladder_law_verdict.csv | `ladder_law_tail.py verdict` |
 | ladder_law_settle.csv | `ladder_law_tail.py settle STATE 6.8 J1,J2,J3 --m=M --exe=FILE`, then `settled` |
+| ladder_law_parts.csv, ladder_law_parts_at_solutions.csv | `ladder_law_tail.py parts FILES` with the solves kept by `settle --keep` |
 | ladder_law_held_digits.csv | `ladder_law_tail.py digits STATES --exe=FILE` with a held solve kept by `settle --keep` and solution 20 |
 | ladder_law_numbers.csv | `ladder_climb.py numbers` |
 | ladder_law_source.csv, ladder_law_next_order.csv | `ladder_law_source.py points DIR`, `order DIR`, with full-digit states |
