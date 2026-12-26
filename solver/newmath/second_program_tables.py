@@ -10,9 +10,9 @@ Controls, exit 1: limit (one period moved by 1e-6), mode (one rate moved by 1e-3
 import csv
 import os
 import sys
-from decimal import Decimal
+from decimal import Decimal, getcontext
 
-HERE = os.path.dirname(os.path.abspath(__file__)); opt = dict((v[2:].split("=", 1) + ["1"])[:2] for v in sys.argv[1:]); DATA = opt.get("data", os.path.join(HERE, "..", "inner_conv", "data")); mut = opt.get("mutate", ""); bad = 0
+getcontext().prec = 60; HERE = os.path.dirname(os.path.abspath(__file__)); opt = dict((v[2:].split("=", 1) + ["1"])[:2] for v in sys.argv[1:]); DATA = opt.get("data", os.path.join(HERE, "..", "inner_conv", "data")); mut = opt.get("mutate", ""); bad = 0
 read = lambda p: list(csv.DictReader(open(p))); mine = {}; e1 = lambda x: f"{float(x):.1e}"
 for v in read(os.path.join(HERE, "paper_review_phys_limits.csv")): mine.setdefault(int(v["solution"]), []).append(v)
 theirs = {int(v["solution"]): v for v in read(os.path.join(DATA, "ladder_law_solutions.csv"))}
