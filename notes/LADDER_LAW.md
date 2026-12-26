@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 08:57 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
+**State, 2026-12-26 09:01 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
 Both of its versions were tested at marks written before the solves, and both failed. With constants from 15 to 50 a
 plain quadratic in √(n + 1) misses 100 by less than either.**
 
@@ -1152,7 +1152,7 @@ of harmonics by e^P and taking the first harmonic undoes it, with no free number
 | d₂/d₁ from 0.7 to 0.85 | like a power of ω: the count in step 3 is wrong |
 | anything else | does not settle: step 4 is of no use in this range |
 
-(The runs have not been made yet.)
+*State:* not decided. The solves at ℓ = 6.8 were still running when this was written, and no value at 6.8 had been read.
 
 **Why the remainders may not settle before solution 100.** This is reasoning and not a proof. The tail's disturbance is
 linear only for S ≫ 1/(2B). Its jump is smaller than the disturbance itself only for x > πω/2, that is for S < ωC∞²/(2π)
