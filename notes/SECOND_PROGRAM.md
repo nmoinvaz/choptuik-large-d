@@ -40,7 +40,7 @@ M is the number of the highest harmonic and J the number of powers. "a" is the s
 | 7 | 1.119251903445 | 49 | 165 | 0.01395 | 6.5e-13 | 9.0e-29 | 11 | 1.119251903446 | 41 | 98 | 0.01857 | -9.7e-13 | +1.8e-04 | +5.5e-04 |
 | 8 | 1.07571926 | 41 | 173 | 0.012525 | 1.9e-08 | 1.1e-24 | 7 | 1.07571926 | 41 | 90 | 0.02053 | -2.6e-11 | +6.3e-04 | -2.3e-04 |
 | 9 | 1.03742450 | 41 | 173 | 0.0114 | 3.6e-08 | 3.6e-13 | 7 | 1.03742450 | 41 | 97 | 0.01866 | +3.4e-11 | +1.0e-05 | +4.6e-06 |
-| 10 | 1.0033581 | 33 | 192 | 0.010425 | - | 1.2e-13 | - | 1.0033578 | 41 | 104 | 0.01710 | +2.6e-07 | -5.0e-05 | +7.2e-06 |
+| 10 | 1.0033578 | 41 | 172 | 0.010425 | 2.6e-07 | 1.2e-13 | 6 | 1.0033578 | 41 | 104 | 0.01710 | +6.4e-10 | -5.0e-05 | +8.8e-06 |
 
 - **Solutions 4 and 5** differ from the repository's rows by 3.2e-15 and 5.6e-15. Those are the changes that the
   repository's own table gives for 30 more powers, so its rows are short of powers there, not wrong.
@@ -89,9 +89,8 @@ strip passes 0.06 from the rate 3.253 - 3.285 i. The planted test (`--planted`) 
 new rule it counts 11 on seven strips, with 6 to 48 points a side. With the old rule (`--mutate=oldrule`) it finds 9 or
 10 on six of them and exits 1.
 
-The winding numbers of solutions 1 to 4 in the table are made with the new rule. That of solution 5 is from the first
-version, on the strip around Im = 0 (`--shift=0`), whose sides pass 0.7 from the nearest rate. It is being repeated with
-the new rule on the strip that failed.
+All five winding numbers in the table are made with the new rule, that of solution 5 on the strip that failed. The old
+rule gave 11 for solution 5 too, on the strip around Im = 0 (`--shift=0`), whose sides pass 0.7 from the nearest rate.
 
 **A warning on rounding.** With coefficients from transforms in double precision the same program first gave 8 to 10
 growing modes for solution 3 and 10 for solution 4, with whole winding numbers. The false ones moved with J and M.
@@ -110,7 +109,7 @@ python3 paper_review_phys_modes.py DIR --sol=1 --J=55 --M=15
 python3 paper_review_phys_modes.py DIR --sol=2 --J=60 --M=15
 python3 paper_review_phys_modes.py DIR --sol=3 --J=75 --M=17
 python3 paper_review_phys_modes.py DIR --sol=4 --J=85 --M=21
-python3 paper_review_phys_modes.py DIR --sol=5 --J=100 --M=21 --shift=0 --near=0,1,2,2.12+1.11j,2.69+2.19j,3.25+3.29j,3.8+4.4j
+python3 paper_review_phys_modes.py DIR --sol=5 --J=100 --M=21 --near=0,1,2,2.12+1.11j,2.69+2.19j,3.25+3.29j,3.8+4.4j
 python3 paper_review_phys_modes.py --planted
 python3 second_program_tables.py
 ```
