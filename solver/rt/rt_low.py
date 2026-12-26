@@ -15,6 +15,7 @@ below D 3.5 in eps = sqrt(D - 3) with eps omega_1 in place of omega_1 (--by sets
 `rtshoot newton --noise` solves it; a point is refused when the solve fails or Delta misses the prediction by more than 1e-3 of itself, and the step is then
 halved, down to --min in D.  When the top quarter of the harmonics is above --top (1e-6) or the constraint above --constraint (1e-5), the walk goes on at the next
 number of points.  fine, coarse and nodes wait for a point the walk has not reached yet, up to --wait (3600) seconds.  One line of OUT/walk.jsonl a solve.
+The nodes go with the number of points (NODES).  Any solve stops at once, with exit code 1, when its end nodes are too far in for its number of points.
 
 A point on 64 points or more counts in the table when
 (1) it meets the polynomial in 1/(D - 2) through its eight nearest neighbors to 2e-5 (1e-3 at the two ends);
@@ -29,13 +30,16 @@ import json
 import math
 import os
 import re
+import struct
 import subprocess
 import sys
 import time
 
 HEAD = ["solution", "D", "Delta", "form", "M", "J", "a", "error", "J_step", "constraint", "seconds"]
 SIZES = [32, 48, 64, 96, 128, 192, 256]
-NODES = "0.07,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9"
+NODES = {192: "0.042,0.178,0.284,0.389,0.495,0.6,0.705,0.81,0.915", 256: "0.031,0.17,0.28,0.39,0.5,0.61,0.72,0.83,0.937"}        # nearer to the ends on more points
+OTHER = {192: "0.03,0.14,0.25,0.36,0.47,0.58,0.69,0.8,0.925", 256: "0.025,0.14,0.255,0.37,0.485,0.6,0.715,0.83,0.945"}
+nodes_of = lambda kw, M: kw.get("nodes") or NODES.get(M, "0.07,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9")
 LAST = re.compile(r"^SOLVED.*? D ([0-9.]+) Delta ([0-9.]+) M (\d+); constraint ([0-9.e+-]+), top quarter of harmonics ([0-9.e+-]+), series ends: centre ([0-9.e+-]+), light cone ([0-9.e+-]+)", re.M)
 
 
@@ -51,8 +55,19 @@ def states(out, M):
     return sorted((float(f[:-4]), f"{d}/{f}") for f in os.listdir(d) if re.fullmatch(r"[0-9.]+\.rts", f)) if os.path.isdir(d) else []
 
 
+def fits(path):
+    """stop on end nodes too far in for the number of points: the end series grow like exp(z), and f64 factors fail from z 20 to 28 on (notes/RT_FORMULATION.md 17.8)"""
+    with open(path) as f: t = f.read().splitlines()
+    M = int(next(s for s in t if s.startswith("M ")).split()[1])
+    x = [float(v) for v in next(s for s in t if s.startswith("nodes ")).split()[1:]]
+    mu = struct.unpack(">d", bytes.fromhex(t[-1].split()[0]))[0]
+    z = M / 2 * x[0] / mu, M / 2 * (1 - x[-1]) / (2 * mu)
+    if max(z) > 18: raise SystemExit(f"{path}: M {M}, mu {mu:.4f}, end nodes {x[0]} and {x[-1]}: z {z[0]:.1f} and {z[1]:.1f}, above 18; move them nearer to 0 and 1")
+
+
 def newton(kw, start, dst, M, tag=""):
     """rtshoot newton from start; dst exists afterwards only if it solved"""
+    fits(start)
     log = dst[:-4] + ".log"
     noise = kw.get("noise", "1e-12,1e-19,1e-26")
     code, text, sec = run([kw["exe"], "newton", start, dst + ".new", f"--kc={kw.get('kc', max(120, 2 * M))}", f"--ks={kw.get('ks', 240)}", f"--weak={2 * M + 32}", "--fast=1",
@@ -85,8 +100,8 @@ def seed(kw, out, sol, pairs):
     os.makedirs(f"{out}/M{M}", exist_ok=True)
     for D, src in (p.split("=", 1) for p in pairs):
         start = f"{out}/M{M}/seed_{D}.rts"
-        regrid(kw, src, start, M, kw.get("nodes", NODES))
-        rec = dict(solution=sol, D=D, nodes=kw.get("nodes", NODES), **newton(kw, start, f"{out}/M{M}/{D}.rts", M, tag="seed"))
+        regrid(kw, src, start, M, nodes_of(kw, M))
+        rec = dict(solution=sol, D=D, nodes=nodes_of(kw, M), **newton(kw, start, f"{out}/M{M}/{D}.rts", M, tag="seed"))
         ok = "Delta" in rec
         note(out, dict(rec, miss=float(rec["Delta"]) - float(rec["start"]) if ok else None, taken=ok))
         bad += not ok
@@ -96,7 +111,7 @@ def seed(kw, out, sol, pairs):
 
 
 def walk(kw, out, sol, Ds):
-    M, order, nodes, least, limit = int(kw.get("M", 48)), int(kw.get("order", 6)), kw.get("nodes", NODES), float(kw.get("min", 0.002)), float(kw.get("top", 1e-6))
+    M, order, least, limit = int(kw.get("M", 48)), int(kw.get("order", 6)), float(kw.get("min", 0.002)), float(kw.get("top", 1e-6))
     todo = list(Ds)
     while todo:
         D = todo.pop(0)
@@ -110,7 +125,7 @@ def walk(kw, out, sol, Ds):
         pre = f"{out}/M{M}/pre_{D}.rts"
         code, text, _ = run([kw["exe"], "predict", pre, *[p for _, p in sorted(near)], f"--to={D}", f"--by={by}"], pre[:-4] + ".log", kw["threads"])
         if code: raise SystemExit(f"predict to D {D} fails: {text[-300:]}")
-        rec = dict(solution=sol, D=D, nodes=nodes, order=len(near), by=by, **newton(kw, pre, f"{out}/M{M}/{D}.rts", M))
+        rec = dict(solution=sol, D=D, nodes=nodes_of(kw, M), order=len(near), by=by, **newton(kw, pre, f"{out}/M{M}/{D}.rts", M))
         if rec.get("ends", 0) > 1e-24: kw = dict(kw, kc=5 * int(kw.get("kc", max(120, 2 * M))) // 4)      # for the points after this one
         miss = float(rec["Delta"]) - float(rec["start"]) if "Delta" in rec else None
         good = miss is not None and abs(miss) < 1e-3 * float(rec["Delta"])
@@ -130,7 +145,7 @@ def walk(kw, out, sol, Ds):
             os.makedirs(f"{out}/M{up}", exist_ok=True)
             have = {d for d, _ in states(out, up)}
             for d, p in states(out, M):                                      # as the prediction's states: not solved at this M
-                if d not in have: regrid(kw, p, f"{out}/M{up}/{os.path.basename(p)}", up, nodes)
+                if d not in have: regrid(kw, p, f"{out}/M{up}/{os.path.basename(p)}", up, nodes_of(kw, up))
             M = up
             line += f"; on at M {M}"
         print(line, flush=True)
@@ -139,7 +154,6 @@ def walk(kw, out, sol, Ds):
 
 def again(kw, out, sol, Ds, kind):
     """the walk's points on the next number of points (fine), on the one below (coarse) or on other nodes (nodes)"""
-    nodes = kw.get("nodes", NODES if kind != "nodes" else "0.05,0.14,0.24,0.34,0.44,0.54,0.64,0.74,0.84,0.92")
     bad = 0
     for D in Ds:
         for _ in range(int(kw.get("wait", 3600)) // 10):
@@ -151,6 +165,7 @@ def again(kw, out, sol, Ds, kind):
             return 1
         r = max(own, key=lambda r: r["M"])
         M = SIZES[SIZES.index(r["M"]) + dict(fine=1, coarse=-1, nodes=int(kw.get("up", 0)))[kind]]
+        nodes = nodes_of(kw, M) if kind != "nodes" else kw.get("nodes") or OTHER.get(M, "0.05,0.14,0.24,0.34,0.44,0.54,0.64,0.74,0.84,0.92")
         d = f"{out}/{kind}{M}"
         opts = dict(dict(kc=max(140, 5 * M // 2), ks=280, tau_c="1e-8"), **kw) if kind == "nodes" else kw
         os.makedirs(d, exist_ok=True)
