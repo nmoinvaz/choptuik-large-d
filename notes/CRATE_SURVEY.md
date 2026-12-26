@@ -45,6 +45,17 @@ Read from the running programs' logs and clocks between 12:41 and 13:02 UTC.
   | 128 | 12 | 488 | 474 | 521 | 262 | 125 | 287 | 2157 |
   | 192 | 8 | 1112 | 905 | 1926 | 722 | 1398 | 655 | 6718 |
 
+  A solve at M 192 and D 3.008 was sampled 20 times for 3 s, one sample about every 22 s (mm5 `out-crates/rtprof`).
+  Three spots stand out:
+
+  * *Gram-Schmidt.* `strong.rs` `orthonormal` holds 7 of the 12 samples between the first factors and the second. Most of its
+    time is threads that wait for each other (`swtch_pri`): it starts and joins one parallel loop for each of 416 columns, twice.
+  * *Copies.* In the Jacobian's float64 fill a third of the samples are in `memmove`, 87 % of it called from
+    `eqs.rs` `taylor_coeffs`. A field of 192 points with 4 or 8 tangents is several kB, and every `+` and `mul` there returns one
+    by value.
+  * *Projection to harmonics.* `galerkin.rs` `down` holds 2 of the 12 samples. It is a scalar double-double sum over 192 × 192
+    entries for each field, node and column.
+
 ## 3. Own implementations of what a crate has, or could have
 
 Lines are those of the file or of the part that would go.
@@ -178,14 +189,14 @@ The one risk is multisolver 0.11's rule for refused steps, which bit checks at a
 
 | what | where | outcome |
 |---|---|---|
-| a series one order at a time, `JetSession` | #914 | in use, about a third of the cost at D 253 |
-| two tangents an evaluation in octo-double | #921 | in use |
+| a series one order at a time, `JetSession` | #914 | in use, about −67 % at D 253 |
+| two tangents an evaluation in octo-double | #921 | in use, about −30 % at D 253 |
 | four and eight tangents, columns in flight | #1119 | options; −19.9 % for four in quad-double |
 | fast middle terms of the series | #1034 | merged; a series step 280 s → 158 s |
 | fast series product | #1060 | not planned: the chain to D 400 that wanted it is superseded |
-| chain route's speedup | #1032 | not planned, for the same reason |
-| lane vectors in the recursion | #998 | merged |
-| joint release solve | #1222 | stays on a branch |
+| the chain's projections by an octo-double elimination | #1032 | the corrector took −42 %; closed as not planned when the ladder replaced the chain |
+| lane vectors in the Taylor recursion | #998 | merged, −25 % to −28 % a step on x86 |
+| top harmonics released in one solve | #1222 | about −67 %; on a branch, merged with the far point's line if that comes back |
 | faster kernels in the crates | #1301 | three merged (−7.3 % to −13.0 %); #1285 was not, −17.2 % on arm64 but +2.6 % on x86 |
 | moves of `hp`'s solvers into the crates | #523, #1143, #1145, #1238, #1239 | done |
 | smaller C in lemma 2, `Point.curvature` | `wip/i361-curvature` 1dde7ce1c | 2 (S(t) − S(0) − t S′(0))/(t − r)² in place of 4 S(t)/(t − r)²: C falls 6.7 times on solution 2's sample; no column changes |
