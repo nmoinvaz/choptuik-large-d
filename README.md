@@ -222,6 +222,10 @@ One rational function of 1/(D − 2) fits Δ and γ at every D ≥ 4 (numerical 
   to 67.77, which it never saw, within 5.8×10⁻⁸ in Δ. That misfit on unseen points is the formula's bar.
 - At D = 4 it gives Δ = 3.4454524 and γ = 0.3739610. As D → ∞, Δ ≈ 1.6439 + 10.37/n and γ ≈ 1/2 − 0.758/n, with
   n = D − 2.
+- The formula, with this start at large D, is from 19 October 2026 (commit 1e7743efd). Ecker, Ecker & Grumiller's paper
+  of 4 November 2026[^23] gives Δ ≈ 1.6439 + 10.37/D from their own points, and the two agree. For γ there are older
+  fits: 0.466(1 − e<sup>−0.408 D</sup>) by Bland et al.[^4] and ½(1 − 1/D) by Emparan and Herzog[^27]. A ratio of
+  polynomials is the form of Padé's approximants[^28].
 - The coefficient table, the misfit by range, the fit's valley and the scatter of the computed γ above D ≈ 36 are in
   [notes/FORMULA_FORMS.md](notes/FORMULA_FORMS.md#the-rational-formula-coefficients-fit-and-accuracy), with the
   formula's shorter forms by range and the earlier power series.
@@ -247,6 +251,7 @@ that cut:
   so it failed its registered error-bar test.
 - It does not fix Δ(3): the two fits give 1.47 and 1.99 there. Below D = 3.02 it lies 3.2×10⁻⁵ to 8.9×10⁻⁵ below the
   solves.
+- Series in a variable that maps a cut plane onto a disc were used by Ciulli and Fischer and by Frazer in 1961[^29].
 - Details: [notes/FORMULA_FORMS.md](notes/FORMULA_FORMS.md#the-57-term-fit-on-the-cut-162-3-1206).
 
 ### The limit D → ∞
@@ -540,7 +545,8 @@ tests and the search are in [notes/CLOSED_FORMS.md](notes/CLOSED_FORMS.md).
 | γ at D = 3.5 | 0.3223856 | 0.32239[^5]; 0.349 ± 0.003[^4] | agrees with the first |
 | Δ∞ | finite (above) | Δ → 0 conjectured[^8][^5]; 5/2 hypothesized (Bland 2007[^4]) | both excluded |
 | γ∞ | 1/2 | 1/2[^6][^8] | agree |
-| a formula for γ(D) | rational in 1/(D − 2) | 0.466(1 − e<sup>−0.408 D</sup>)[^4]; ½(1 − 1/D) (Emparan and Herzog) | other forms and limits |
+| a formula for γ(D) | rational in 1/(D − 2) | 0.466(1 − e<sup>−0.408 D</sup>)[^4]; ½(1 − 1/D)[^27] | other forms and limits |
+| Δ(D) at large D | 1.6439 + 10.37/(D − 2) (19 October 2026) | 1.6439 + 10.37/D (4 November 2026)[^23] | agree |
 
 The point-by-point comparison, with the resolution study at D = 5 and the earlier formulas, is in
 [notes/PUBLISHED_WORK.md](notes/PUBLISHED_WORK.md). Every published value of Δ, including Ecker, Ecker and Grumiller's
@@ -722,3 +728,6 @@ theory.
 [^23]: C. Ecker, F. Ecker and D. Grumiller, "Critical collapse remains discretely self-similar at large D", arXiv:2611.07007 (2026).
 [^24]: E. W. Hirschmann and D. M. Eardley, PRD 52, 5850 (1995), [gr-qc/9506078](https://arxiv.org/abs/gr-qc/9506078).
 [^26]: E. W. Hirschmann and D. M. Eardley, PRD 56, 4696 (1997), [gr-qc/9511052](https://arxiv.org/abs/gr-qc/9511052).
+[^27]: R. Emparan and C. P. Herzog, RMP 92, 045005 (2020), [arXiv:2003.11394](https://arxiv.org/abs/2003.11394), Sec. X.3.
+[^28]: H. Padé, Ann. Sci. Éc. Norm. Supér. (3) 9, S3–S93 (1892), [doi:10.24033/asens.378](https://doi.org/10.24033/asens.378).
+[^29]: S. Ciulli and J. Fischer, Nucl. Phys. 24, 465 (1961); W. R. Frazer, Phys. Rev. 123, 2180 (1961).

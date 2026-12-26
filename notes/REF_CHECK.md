@@ -634,3 +634,11 @@ Read in the text of the arXiv PDFs, 2026-12-25. Journal data are from Crossref.
 | Halldorsson, J. reine angew. Math. 704 (2015) 209, arXiv:1212.0276 | Theorems 1.1 and 9.1 | all curves in the plane dX² − dT² that move by curvature through scaling and motions of the plane. Theorem 9.1: those that dilate and boost at once |
 | Day, Lessard, Mischaikow, SIAM J. Numer. Anal. 45, 1398 (2007) | Crossref entry only | cited for the method |
 | Lessard, Reinhardt, SIAM J. Numer. Anal. 52, 1 (2014) | Crossref entry only | cited for the method |
+
+## Addendum (2026-12-26): the README's credits for fitted formulas
+
+| Paper | What was read | What it is cited for |
+|---|---|---|
+| Padé, Ann. Sci. Éc. Norm. Supér. (3) 9, 3–93 (1892, supplement), doi:10.24033/asens.378 | Crossref and Numdam entries only | the form of a ratio of polynomials. Our formula is a least-squares fit, not an approximant of a power series |
+| Ciulli, Fischer, Nucl. Phys. 24, 465–473 (1961), doi:10.1016/0029-5582(61)90413-8, "A convergent set of integral equations for singlet proton-proton scattering" | Crossref entry only | series in a variable that maps a cut plane onto a disc, as later papers credit it |
+| Frazer, Phys. Rev. 123, 2180–2182 (1961), "Applications of Conformal Mapping to the Phenomenological Representation of Scattering Amplitudes" | Crossref entry and a search listing of its abstract | the same |
