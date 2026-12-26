@@ -16,6 +16,10 @@ stored ones within 1e-11 + 2e-15/(that share). With X.npy the same figures are p
 --code=DIR: the samples' seal from the programs in DIR, poly.json and X.npy. --keep=DIR: each node's row is kept there and a later run with the same node
 code reads it.
 --mutate=rho runs another weight and --mutate=te moves the recomputed tail term of tF by 1e-6; both must exit 1.
+--samples-on=PLATFORM: the samples were made on another kind of machine, whose float64 sums may differ from this one's in the last bits (box 4: Windows
+AMD64). The bit for bit control of the norms is then nk_box_norms.py on that platform, and --checked-there=5,25 names the nodes it has passed there. A node
+whose n differs here by at most 1e-13 of it is not a failure; every other control stays as it is. The json's "control" lists the nodes bit equal here, the
+differences, the nodes passed there and those not yet run there. Each platform's norms carry nk_point.py's factor 1 + 1e-9, far above the difference.
 Time: nk_fixed.py's norm of a field is kept on the field and its integers are converted with map; the controls show that the bits are the run's.
 check: the boxes from 1 on, one SAMPLES folder each. Every number of nk_box_numbers<n>.json that is in a sample is at least the sample's (all are upper bounds); q against the stored n; k, TE and tE against
 the floats that box wrote to RAWDIR/nodes<n>.npz (left out without --raw). Exit 1 if one is below. --mutate=nearest rounds the json's numbers to 12 digits to nearest and must exit 1.
@@ -31,6 +35,7 @@ import hashlib
 import inspect
 import json
 import os
+import platform
 import sys
 import time
 from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal, localcontext
@@ -220,12 +225,13 @@ def box(n, poly, samples, out):
     stored = [dict(np.load(f"{samples}/s{N}_{i}.npz")) for i in range(N)]
     me = hashlib.sha256((repr(BOXES[n]) + "".join(inspect.getsource(v) for v in (moduli, norm, Columnless, bounds, Numpy, box_of, node_row))).encode()).hexdigest()[:16]
     keep = OPT.get("keep") if not mutate else None
+    there, passed = OPT.get("samples-on"), {int(v) for v in OPT.get("checked-there", "").split(",") if v}
     done = []
     print(f"box {n}: {len(nodes)} of {N} nodes, X.npy {'used' if hasx else 'not stored'}, node code {me}", flush=True)
     for i in nodes:
         t1, c1, path = time.time(), time.process_time(), keep and f"{keep}/box{n}_{i}.json"
         d = json.load(open(path)) if path and os.path.exists(path) else None
-        if d is None or d.get("code") != me or d["bad"]:
+        if d is None or d.get("code") != me or (d["bad"] and not there):
             d = dict(node_row(s, n, i, stored[i], hasx, tag, mutate), code=me)
             d.update(wall=time.time() - t1, cpu=time.process_time() - c1)
             if path:
@@ -235,6 +241,17 @@ def box(n, poly, samples, out):
         print(f"node {i}: {d['wall']:.1f} s ({d['cpu']:.1f} s of CPU); {d['said']}; bad so far {sum(len(v['bad']) for v in done)}", flush=True)
     bad = [line for d in done for line in d["bad"]]
     rows = [d["row"] for d in done]
+    control = None
+    if there:
+        differ = {i: d["n"] for i, d in zip(nodes, done) if d["n"]}
+        excused = tuple(f"node {i}: {what} " for i, v in differ.items() if v <= 1e-13 for what in ("n differs", "q is not"))
+        bad = [line for line in bad if not line.startswith(excused)]
+        for r in rows:          # q of the stored norms: float64 products and a sum, the same bits on every platform
+            m = {k: float(v) for k, v in r["n"].items()}
+            r["q"] = exact(m["Z1"] * m["W"] / 2 + m["R1"])
+        control = dict(samples_on=there, compared_on=f"{platform.system()} {platform.machine()}", bit_equal_here=[i for i in nodes if i not in differ],
+                       differ_here={str(i): f"{v:.1e}" for i, v in differ.items()}, bit_equal_there=sorted(passed), not_run_there=[i for i in differ if i not in passed])
+        print(f"control: {len(control['bit_equal_here'])} nodes bit equal here, {len(differ)} differ here, of which not run on {there}: {control['not_run_there']}")
     if "code" in OPT and hasx:
         want, got = stored[0]["box"][6], seal(poly, OPT["code"], b["kw"])
         print(f"seal of the samples {want}, of {OPT['code']}, poly.json and X.npy {got}")
@@ -256,7 +273,7 @@ def box(n, poly, samples, out):
     if "raw" in OPT: np.savez(OPT["raw"], **{k: np.array([float(r[k]) for r in rows]) for k in ("q", "k", "TE", "tE")}, i=np.array([r["i"] for r in rows]))
     if ell:
         with open(out, "w") as g:
-            json.dump(dict(format=1, box=n, rho=b["kw"]["rho"], e=[b["a"], b["b"]], N=N, nodes=rows, **ell), g, indent=0)
+            json.dump(dict(format=1, box=n, rho=b["kw"]["rho"], e=[b["a"], b["b"]], N=N, nodes=rows, **ell, **(dict(control=control) if control else {})), g, indent=0)
             g.write("\n")
     print(f"PASS: box {n}, every control" + (f"; wrote {out}" if ell else "; no file (not every node)"))
     return 0
