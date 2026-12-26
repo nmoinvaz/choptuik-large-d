@@ -47,6 +47,7 @@ p and q are polynomials in l; everything else has no free number.
     weight                        a mixture of both partners with a free weight: data/ladder_law_weight.csv
     partner [FILES]               the phase of g over the tail's part from one omega to the next, against that of the
         zigzag's part at S1; FILES of `fixed` go to data/ladder_law_fixed_shape.csv
+        and their limits at S = 0 to data/ladder_law_fixed_shape_at_0.csv
     check [--mutate=gamma|path|action|partner]
         the tail's jump against the late terms of its series, Im E against the power, the interpolations, and the two
         measurements of `across` and `partner`; exit 1 when one fails, and each mutation must fail
