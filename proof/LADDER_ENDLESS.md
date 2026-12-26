@@ -1,10 +1,10 @@
 # Does the list of echoing solutions end? (#1326)
 
 **Verdict.** For the complex scalar field at D = ∞ the list does not end. There are infinitely many smooth solutions
-with one rotating phase, with frequencies above any bound (Theorem 1). *Smooth* is proved from the
-center out to S = 28 for large ω, and not for all S. The bound on how fast the list grows is for the
-sum of the indices of the zeros of D, not for the number of solutions. The proof is by hand, with six numerical
-constants certified in ball arithmetic. It has not been reviewed yet. For the real field nothing is proved.
+with one rotating phase, with frequencies above any bound (Theorem 1). *Smooth* is proved from the center out to S = 28
+for large ω, and not for all S. The bound on how fast the list grows is for the sum of the indices of the zeros of D,
+not for the number of solutions. The proof is by hand, with six numerical constants certified in ball arithmetic. It
+has not been reviewed yet. For the real field nothing is proved.
 
 | step | what it says | status |
 |---|---|---|
@@ -461,7 +461,7 @@ it fails, and each control (`--mutate=NAME`) fails and exits 1. The solved numbe
 | `region` | A3 at four complex ξ, ω 4 to 10: (ln\|D\| − ω²V)/ω must not grow | 1.63 to 3.01 at ω 10, and flat from 8 on | the other branch for V |
 | `ratio` | Lemma 10's ratio p from \|τ\| = 30 to 0⁺ at ξ = 2, 2.1 and 2.1 − 0.05i, ω 20 to 5120 | \|p\| ≤ 1 on the way; ω\|p\| = 0.0843, 0.0856, 0.0856 at the end, the same at every ω | S around 0 the other way: \|p\| up to 6×10⁴ |
 | `transport` | Lemma 10 at ξ = 2.1, ω 3 to 10: what is left of ln D | real part grows by 2.8 to 2.7 per unit of ln ω; argument settles at 0.62 turns | Q₊ for Q₋ |
-| `zeros` | the 30 stored zeros by one Newton step of a second program (`--n=30` for all) | the first 8 within 4×10⁻¹³, index +1 | ω moved by 10⁻⁴ |
+| `zeros` | the 30 stored zeros by one Newton step of a second program (`--n=30` for all) | all 30 within 5×10⁻¹¹ in x and ω, index +1 | ω moved by 10⁻⁴ |
 | `flux` | the crossings of step 5 as whole numbers, \|x\| < 40, arg x from −20° to 0, counted from ω = 0.3 to 5.9 | 5 stored zeros in through x > 0, 1 out through the ray, 0 through the arc; N = 4 at 5.9, 0 at 0.3: 5 − 1 = 4 | one stored zero left out: 4 − 1 against 4, fails |
 | `height` | A4 at nine e from its definition, without C1 to C6: the lowest pass of Re ψ to the edge of Δ on a grid, against max(0, Re H); Lemma 3 on each circle | within 2×10⁻⁴ where Re H > 0, and there the pass is at T₀; infinity elsewhere; all circles as in Lemma 3 | T₀ left out; "circles": n³ for n |
 | `outward` | solutions 1, 2, 3, 5 and 10 along real S to 10⁶ | regular; y₋ and y₊ agree to 10⁻⁷ or better; C ends 2 to 5% above e^ξ | x moved by 10⁻³: C → ∞ at S = 9 to 37 |
