@@ -2,7 +2,7 @@
 """rt_low.py: a solution followed down in D with the shooting solver of RT's equations, the constraint joined to the weak directions (#1326).
 
     rt_low.py seed OUT SOL D=STATE... --exe=PATH [--M=48] [--nodes=...]      the first states, from rt_shoot_map.py's files
-    rt_low.py walk OUT SOL D... --exe=PATH [--M=48] [--top=1e-6] [--constraint=1e-6] [--threads=4] [--order=6] [--nodes=...] [--noise=...] [--min=0.002] [--by=1/D|eps|ln]
+    rt_low.py walk OUT SOL D... --exe=PATH [--M=48] [--top=1e-6] [--constraint=1e-6] [--threads=4] [--order=6] [--nodes=...] [--noise=...] [--min=0.002] [--min_ln=0.05] [--by=1/D|eps|ln]
     rt_low.py fine OUT SOL D... --exe=PATH                          the walk's points again on the next number of points
     rt_low.py coarse OUT SOL D... --exe=PATH                        the same on the number of points below the walk's
     rt_low.py nodes OUT SOL D... --exe=PATH [--nodes=...] [--up=1]  the walk's points again on other nodes, orders and tau_c, and on --up sizes more points
@@ -14,7 +14,7 @@ seed: a mapped state is solved at its D.
 walk: OUT/M<M>/ holds the solved states <D>.rts, at least three to begin with.  Each D starts from the polynomial in 1/D through the --order nearest states,
 below D 3.5 in eps = sqrt(D - 3) with eps omega_1 in place of omega_1, below D 3.15 the same in ln(D - 3) through nine states (--by sets one of them everywhere).
 `rtshoot newton --noise` solves it; a point is refused when the solve fails or Delta misses the prediction by more than 1e-3 of itself, and the step is then
-halved, down to --min in D.  When the top quarter of the harmonics is above --top (1e-6) or the constraint above --constraint (1e-6), the walk goes on at the next
+halved, down to --min in D, below D 3.15 to --min_ln in ln(D - 3).  When the top quarter of the harmonics is above --top (1e-6) or the constraint above --constraint (1e-6), the walk goes on at the next
 number of points.  fine, coarse and nodes wait for a point the walk has not reached yet, up to --wait (3600) seconds.  One line of OUT/walk.jsonl a solve.
 --slow factors the Jacobian in double-double at every stage, for a point near D 8 that stops at the stage 1e-19.
 The nodes go with the number of points (NODES).  Any solve stops at once, with exit code 1, when its end nodes are too far in for its number of points.
@@ -26,6 +26,8 @@ A point on 64 points or more counts in the table when
 (3) it has another setting, whose own constraint is below 1e-6 too, or a series value, or a value on 192 points beside one on 256 with both
 constraints below 1e-6 and a step below 1e-7, or it lies between two points that have one of these, and those agree to 1e-6; so the lowest point
 needs its own, since rule (1) does not see an error of 1e-4 at an end, and so does one whose other setting breaks the limit of the constraint;
+another setting has other nodes and other orders of both end series (--kc, --ks) than the point's own solves, by the commands at the top of the
+logs; down to D 3.0021 it weighs the constraint ten times less too (--tau_c 1e-8 for 1e-9);
 (4) Delta's error by the equations' rows is below 3e-7, and the constraint below 1e-6.
 (5) below D 3.0026, where 192 points no longer keep the constraint: (a) 256 points, their constraint below 1e-6 and the solve's last step below
 1e-7 (exit 0 means below --tol, 1e-8); (b) another setting on 256 points, its constraint below 1e-6 and its value within 1e-7; (c) a solve on 192
@@ -33,12 +35,14 @@ points within 1e-7, at any constraint, as the measure of what the number of poin
 error is the largest of these differences and that error, for a point without a second setting those of the two points around it.
 --mutate: jump moves one value by 1e-4, check moves one second value by 2e-6, end drops the last second setting, constraint raises one
 constraint to 2e-6, second those of the lowest point's second values,
-own that of a second setting between two others.  Of the
+own that of a second setting between two others, nodes and orders give the lowest second setting the nodes or the orders of the point itself.  Of the
 lowest point, for (5): limit and step raise its constraint and last step, other its second setting's constraint, far moves that value and fewer the
 one on 192 points by 2e-7, none leaves the latter out.  Each must fail.
 --low=D leaves out the points below D, for the controls while the lowest ones do not count.
 --write holds the points that count and no others.  hp/data/points_rt_third.csv is
 `table OUT --series=hp/data/points_series_s3low.csv --write=hp/data/points_rt_third.csv`, OUT the folder rt/rtwalk/s3 of raw I1326-lowd-mm5.
+From D 3.0017 down a second setting in it differs from the first in the nodes and the orders of the end series only, not in the weight of the constraint,
+because with the lighter weight the constraint is expected at 2e-6 to 7e-6 there, over the limit; the table prints "same weight".
 """
 import csv
 import json
@@ -170,7 +174,7 @@ def walk(kw, out, sol, Ds):
             half = (var(back) + x) / 2
             mid = {"eps": lambda v: 3 + v * v, "ln": lambda v: 3 + math.exp(v), "1/D": lambda v: 1 / v}[by](half)
             print(f"solution {sol} D {D} M {M}: refused, {'no solve' if miss is None else f'{miss:.1e} from the prediction'}, {rec['seconds']:.0f} s", flush=True)
-            if abs(mid - back) < least: print(f"stopped above D {D}", flush=True); return 1
+            if (abs(half - var(back)) < float(kw.get("min_ln", 0.05)) if by == "ln" else abs(mid - back) < least): print(f"stopped above D {D}", flush=True); return 1
             todo = [f"{mid:.7g}", D] + todo
             continue
         line = f"solution {sol} D {D}: Delta {rec['Delta'][:16]}  M {M}  miss {miss:+.1e}  rows {rec['rows']:.0e}  constraint {rec['constraint']:.0e}  top {rec['top']:.0e}  {rec['seconds']:.0f} s"
@@ -240,6 +244,24 @@ def rule(mutate):
     return 1 if bad else 0
 
 
+def setting(r):
+    """a solve's nodes, orders of the end series and weight of the constraint, the last two from the command in its log"""
+    path = f"{r['out']}/{r['log']}"
+    if not os.path.exists(path) or not r.get("nodes"): return None
+    with open(path) as f: had = dict(re.findall(r"--(kc|ks|tau_c)=(\S+)", f.readline()))
+    return dict(nodes=[float(x) for x in r["nodes"].split(",")], **{k: float(v) for k, v in had.items()}) if len(had) == 3 else None
+
+
+def repeats(p, best, mutate):
+    """what the second setting of a point's records p shares with its other solves, and whether it has the weight of the constraint of the best"""
+    other, solves = setting(p["nodes"]), {m: setting(r) for m, r in p.items() if m != "nodes"}
+    if other is None or None in solves.values(): return ["a setting is unknown"], False
+    if mutate == "nodes": other["nodes"] = solves[best]["nodes"]
+    if mutate == "orders": other.update(kc=solves[best]["kc"], ks=solves[best]["ks"])
+    same = [name for name, keys in (("nodes", ["nodes"]), ("orders", ["kc", "ks"])) if any(other[k] == o[k] for o in solves.values() for k in keys)]
+    return [f"its second setting repeats the {n}" for n in same], other["tau_c"] == solves[best]["tau_c"]
+
+
 def below(p, value, mutate):
     """what fails of rule (5), of a point's records p by number of points"""
     own, other, fewer = (dict(p.get(m, {})) for m in (256, "nodes", 192))
@@ -261,7 +283,7 @@ def table(outs, write, series, mutate, low=3.0):
     for out in outs:
         with open(f"{out}/walk.jsonl") as f:
             for r in map(json.loads, f):
-                if r["taken"] and r["tag"] != "seed" and float(r["D"]) >= low: pts.setdefault((r["solution"], r["D"]), {})["nodes" if r["tag"] else r["M"]] = r
+                if r["taken"] and r["tag"] != "seed" and float(r["D"]) >= low: pts.setdefault((r["solution"], r["D"]), {})["nodes" if r["tag"] else r["M"]] = dict(r, out=out)
     ref = {}
     if series:
         with open(series) as f: ref = {(int(r["solution"]), float(r["D"])): float(r["Delta"]) for r in csv.DictReader(f)}
@@ -271,6 +293,8 @@ def table(outs, write, series, mutate, low=3.0):
         keys = sorted((k for k in pts if k[0] == sol and best[k] >= 64), key=lambda k: -float(k[1]))
         value = {k: float(pts[k][best[k]]["Delta"]) for k in keys}
         own_limit, checks = lambda k: pts[k]["nodes"]["constraint"] < 1e-6, {}
+        has = [k for k in keys if "nodes" in pts[k]]
+        shared = {k: repeats(pts[k], best[k], mutate if k == has[-1] else None) for k in has}
         if mutate == "own": pts[[k for k in keys if "nodes" in pts[k] and best[k] == 192][1]]["nodes"]["constraint"] = 2e-6
         if mutate == "second":
             k = [k for k in keys if "nodes" in pts[k] and own_limit(k) or best[k] > 192][-1]
@@ -282,7 +306,7 @@ def table(outs, write, series, mutate, low=3.0):
                 step = value[k] - float(p[max(lower)]["Delta"])
                 c[f"{'points' if max(lower) >= 192 and p[max(lower)]['constraint'] < 1e-6 and abs(step) < 1e-7 else 'M'} {max(lower)}"] = step
             if "nodes" in p:                                                     # one above the limit itself must agree, and confirms nothing
-                c[f"{'setting at M' if own_limit(k) else 'M'} {p['nodes']['M']}{'' if own_limit(k) else ' above the limit'}"] = value[k] - float(p["nodes"]["Delta"])
+                c[f"{'setting at M' if own_limit(k) else 'M'} {p['nodes']['M']}{', same weight' if shared[k][1] else ''}{'' if own_limit(k) else ' above the limit'}"] = value[k] - float(p["nodes"]["Delta"])
             if (sol, D) in ref: c["series"] = value[k] - ref[sol, D]
             checks[k] = c
         second = [k for k in keys if any(not n.startswith("M") for n in checks[k])]
@@ -300,6 +324,7 @@ def table(outs, write, series, mutate, low=3.0):
             if k not in second and len(around) < 2: bad.append("no second setting beyond it")
             if k not in second and any("above the limit" in n for n in checks[k]): bad.append("its second setting is above the limit")
             if not all(abs(d) < 1e-6 for o in {k, *around} for d in checks[o].values()): bad.append("a second value")
+            if k in shared: bad += shared[k][0]
             if not own["rows"] < 3e-7: bad.append("rows")
             if not own["constraint"] < 1e-6: bad.append("constraint")
             if float(k[1]) < 3.0026: bad += below(pts[k], value[k], mutate if k == keys[-1] else None)

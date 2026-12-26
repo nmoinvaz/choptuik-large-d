@@ -155,11 +155,11 @@ last three are read by hand.
 
   | | points | √(D - 3) | ln(D - 3) |
   |---|---|---|---|
-  | solution 1 | 53 | 2.2e-5 | 1.3e-7 |
-  | solution 2 | 50 | 9.0e-6 | 2.5e-7 |
-  | solution 3 | 67 | 3.2e-5 | 5.2e-6 |
+  | solution 1 | 54 | 2.2e-5 | 1.3e-7 |
+  | solution 2 | 51 | 9.0e-6 | 2.5e-7 |
+  | solution 3 | 68 | 3.2e-5 | 2.3e-6 |
 
-  At the lowest point the logarithm is not always better: solution 3 misses there by 1.2e-4, in the root by 1.3e-5. So
+  At the lowest point the logarithm is not always better: solution 3 misses there by 5.6e-5, in the root by 3.8e-5. So
   the limit at the ends stays, and the lowest point needs its second setting.
 - Every second value agrees to 1e-6: the next lower number of points, the second setting, the series at the same D.
 - Below D 3.0026, where 192 points no longer keep the constraint, a point needs three things: (a) 256 points, their
@@ -172,6 +172,13 @@ last three are read by hand.
   constraint is below 1e-6 too (control `--mutate=second`). If it is not, the point needs another second value, and
   lying between two others does not help it (`--mutate=own`). A value on 192 points and one on 256 confirm each other
   when both constraints are below 1e-6 and the step is below 1e-7.
+- A second setting has other nodes and other orders of both end series than every other solve of the point. The table
+  reads them from the records and the logs and refuses a repeated one (`--mutate=nodes`, `orders`) and a missing log.
+  Down to D 3.0021 a second setting also weighs the constraint ten times less (`--tau_c=1e-8` for 1e-9). From D 3.0017
+  down it differs in the nodes and the orders only, not in the weight, and the table prints "same weight". That is a
+  weaker test. The reason: with the lighter weight the constraint came out 26 times larger at D 3.0026 on 192 points and
+  42 times larger at D 3.0021 on 256, so 2e-6 to 7e-6 was expected at D 3.0017, over the limit of 1e-6. This was fixed
+  before the solve.
 - A second setting starts from the solved state, which is almost a root of the new system already: at D 3.067 |F| was
   5.8e-14. So it tests the nodes and orders, not the root. For the root, move the start with `--kick`: at D 3.067 on 128
   points, Δ moved by 3.2e-7 came back to 14.9775250049, 1.6e-9 from the value on 192 points.
