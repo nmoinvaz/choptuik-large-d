@@ -394,3 +394,16 @@ them apart: it is 1 for every state of solutions 8, 9 and 10 that was read.
 `ladder_nodes.py` now refuses a solve that is off the walk's interpolation at its D by more than 2e-3 of the walk's
 range of Δ. `--rows=FILE.csv` runs the same test on stored rows. It refuses the two states above (1.2e-2 and 4.5e-3
 off) and takes all rows of solution 9 (at most 1.1e-3 off). At 1e-3 it would have refused the true node at D = 186.746.
+
+**D = 50 and 46.** Each value was reached from the D = 56 node by solves at D = 53, 50, 48 and 46. It was then solved at
+two M, two J and a second a. The polynomial through the 12 nodes, carried below its range, was the check of the branch.
+
+| solution, D | Δ | M | J | step in M | step in J | step in a | the polynomial carried down |
+|---|---|---|---|---|---|---|---|
+| 8, 50 | 1.918980607575 | 57 | 340 | 6.4e-9 | 1.1e-17 | 5.3e-23 | 1.918980687 |
+| 8, 46 | 1.997465128174 | 57 | 340 | 1.5e-8 | 1.2e-13 | 2.5e-18 | 1.997466524 |
+| 9, 50 | 1.948220176121 | 65 | 340 | 1.2e-10 | 1.2e-11 | 1.1e-15 | 1.948220343 |
+| 9, 46 | 2.033855911566 | 65 | 340 | 6.5e-10 | 2.5e-8 | 6.4e-12 | 2.033858644 |
+
+A walk of solution 9 at M = 25, J = 210 gives 1.945063 at D = 50 and 2.160575 at D = 46. Its bend below D = 50 is from
+too few powers. Do not use that walk below D = 56.
