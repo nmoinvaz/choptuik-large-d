@@ -56,6 +56,9 @@ pairs whose scaled coefficients grow at most polynomially in (j, |μ|); Cv conve
 than any power. Then a mode analytic in the disc |u| < ρ, with polynomial growth at |u| = ρ, is in 𝒮 and Lemma I
 applies. What stays open: modes whose series has radius below ρ. I have no proof that analyticity along the segment from
 the centre to the cone gives radius ≥ ρ (each harmonic's u-ODE is coupled to all others through C(θ)).
+[A_all_modes_disc.md](A_all_modes_disc.md) answers part of it: at D = ∞ a mode analytic at u = 0 has radius ρ
+(Theorem 1, both solutions), and from D = 200 every mode with radius at least e m² is in 𝒜_ρ (Theorem 2). A mode
+analytic along the real axis through the cone with a complex singularity nearer to 0 is still open (its 4.4 (a)).
 
 ## 2. Step 2: H1
 
