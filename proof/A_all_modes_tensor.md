@@ -97,6 +97,9 @@ second solution the test field has a growing pair λ_t = 0.2070 ± 1.187i (and 0
 (l = 2: −1.793), still decaying for every l ≥ 1. The count for l = 0 on the second solution was run at J = 30, M = 13
 only (8, with 9 eigenvalues of the block in the window, more than `modes` finds at M = 21) and is not used.
 
+Later: at D = ∞ each λ_t is a spherical rate of the same solution minus 2, so the tensor rates follow from the
+spherical ones ([A_all_modes_shift.md](A_all_modes_shift.md), *proved* there, with a table for solutions 1 to 5).
+
 **Not proved.** (a) Any statement at finite D for all l: the table has l ≤ 20 (and 40, 100) and the program's truncation
 does not converge for l ≳ n/2 (l = 100 at D = 200: changes of 1 with J − 8 and M − 4), so it says nothing there. (b)
 That the modes found are all the modes: the operator is on the series that converge for |u| < ρ (ρ = 0.05 and 0.0361,
