@@ -36,7 +36,7 @@ import time
 HEAD = ["solution", "D", "Delta", "form", "M", "J", "a", "error", "J_step", "constraint", "seconds"]
 SIZES = [32, 48, 64, 96, 128, 192, 256]
 NODES = "0.07,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9"
-LAST = re.compile(r"^SOLVED.*? D ([0-9.]+) Delta ([0-9.]+) M (\d+); constraint ([0-9.e+-]+), top quarter of harmonics ([0-9.e+-]+)", re.M)
+LAST = re.compile(r"^SOLVED.*? D ([0-9.]+) Delta ([0-9.]+) M (\d+); constraint ([0-9.e+-]+), top quarter of harmonics ([0-9.e+-]+), series ends: centre ([0-9.e+-]+), light cone ([0-9.e+-]+)", re.M)
 
 
 def run(cmd, log, threads):
@@ -55,14 +55,15 @@ def newton(kw, start, dst, M, tag=""):
     """rtshoot newton from start; dst exists afterwards only if it solved"""
     log = dst[:-4] + ".log"
     noise = kw.get("noise", "1e-12,1e-19,1e-26")
-    code, text, sec = run([kw["exe"], "newton", start, dst + ".new", f"--kc={kw.get('kc', 120)}", f"--ks={kw.get('ks', 240)}", f"--weak={2 * M + 32}", "--fast=1",
+    code, text, sec = run([kw["exe"], "newton", start, dst + ".new", f"--kc={kw.get('kc', max(120, 2 * M))}", f"--ks={kw.get('ks', 240)}", f"--weak={2 * M + 32}", "--fast=1",
                            f"--iter={kw.get('iter', 8)}", f"--noise={noise}", f"--tau_c={kw.get('tau_c', '1e-9')}", "--pass=1e-4", "--tol=1e-8"], log, kw["threads"])
     m = LAST.search(text)
     err = re.search(r"Delta's error by the rows ([0-9.e+-]+)", text)
     first = re.search(r"^  start Delta ([0-9.]+)|jacobian 0: .*?Delta ([0-9.]+)", text, re.M)
     rec = dict(M=M, exit=code, seconds=round(sec, 1), jacobians=len(re.findall(r"^  jacobian", text, re.M)), log=os.path.relpath(log, kw["out"]), tag=tag)
     if first: rec["start"] = first[1] or first[2]
-    if code or not m or not err: return rec
+    if m: rec["ends"] = max(float(m[6]), float(m[7]))
+    if code or not m or not err or not rec["ends"] < 1e-20: return rec      # with a last term of 2e-15 the steps shrink by 0.8 only
     os.replace(dst + ".new", dst)
     alone = re.search(r"the equations alone ([0-9.e+-]+) \+- ([0-9.e+-]+)", text)
     rec.update(Delta=m[2], constraint=float(m[4]), top=float(m[5]), rows=max(float(err[1]), abs(float(alone[1])), float(alone[2])))
@@ -138,7 +139,6 @@ def walk(kw, out, sol, Ds):
 def again(kw, out, sol, Ds, kind):
     """the walk's points on the next number of points (fine), on the one below (coarse) or on other nodes (nodes)"""
     nodes = kw.get("nodes", NODES if kind != "nodes" else "0.05,0.14,0.24,0.34,0.44,0.54,0.64,0.74,0.84,0.92")
-    if kind == "nodes": kw = dict(dict(kc=140, ks=280, tau_c="1e-8"), **kw)
     bad = 0
     for D in Ds:
         for _ in range(int(kw.get("wait", 3600)) // 10):
@@ -148,12 +148,13 @@ def again(kw, out, sol, Ds, kind):
         else:
             print(f"solution {sol} D {D}: the walk has not solved it", flush=True)
             return 1
-        r = own[0]
+        r = max(own, key=lambda r: r["M"])
         M = SIZES[SIZES.index(r["M"]) + dict(fine=1, coarse=-1, nodes=int(kw.get("up", 0)))[kind]]
         d = f"{out}/{kind}{M}"
+        opts = dict(dict(kc=max(140, 5 * M // 2), ks=280, tau_c="1e-8"), **kw) if kind == "nodes" else kw
         os.makedirs(d, exist_ok=True)
-        regrid(kw, f"{out}/M{r['M']}/{D}.rts", f"{d}/start_{D}.rts", M, nodes)
-        rec = dict(solution=sol, D=D, nodes=nodes, **newton(kw, f"{d}/start_{D}.rts", f"{d}/{D}.rts", M, tag=kind if kind == "nodes" else ""))
+        regrid(kw, next(p for p in (f"{out}/{r['log'][:-4]}.rts", f"{out}/M{r['M']}/{D}.rts") if os.path.exists(p)), f"{d}/start_{D}.rts", M, nodes)
+        rec = dict(solution=sol, D=D, nodes=nodes, **newton(opts, f"{d}/start_{D}.rts", f"{d}/{D}.rts", M, tag=kind if kind == "nodes" else ""))
         note(out, dict(rec, taken="Delta" in rec))
         bad += "Delta" not in rec
         print(f"solution {sol} D {D} {kind} M {M}: " + (f"{rec['Delta'][:16]}  step {float(rec['Delta']) - float(r['Delta']):+.1e}  rows {rec['rows']:.0e}" if "Delta" in rec else "no solve") + f"  {rec['seconds']:.0f} s", flush=True)
