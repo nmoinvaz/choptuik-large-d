@@ -47,7 +47,10 @@ M is the number of the highest harmonic and J the number of powers. "a" is the s
 - **Solution 8** did not settle with 49 harmonics: the steps stayed near 1e-8. Double-double in the Newton matrix is not
   enough there.
 - **Solution 9** stalled at 5e-10 when A and omega were set free. It is closed by held solves instead: A and omega move
-  until the open equation asks for a change below 1e-12.
+  until the open equation is met, to 1e-12 in both.
+- **Too few powers give a wrong root.** Solution 10 closed at J = 162, but on the period 1.00367, which is 3e-4 from the
+  repository's 1.00336. The open equation then has almost no hold on A and omega: at the start values it is 1.3e-16 at
+  J = 162 and 5e-3 at J = 192. So a period counts here only if two values of J give it.
 
 ## The growing modes
 
@@ -84,9 +87,9 @@ strip passes 0.06 from the rate 3.253 - 3.285 i. The planted test (`--planted`) 
 new rule it counts 11 on seven strips, with 6 to 48 points a side. With the old rule (`--mutate=oldrule`) it finds 9 or
 10 on six of them and exits 1.
 
-The winding numbers in the table were made with the first version of the rule: 1 to 4 on the strip of the program, 5 on
-the strip around Im = 0 (`--shift=0`), whose sides pass 0.7 from the nearest rate. They agree with the eigenvalues, and
-are being repeated with the new rule.
+The winding numbers of solutions 1 to 4 in the table are made with the new rule. That of solution 5 is from the first
+version, on the strip around Im = 0 (`--shift=0`), whose sides pass 0.7 from the nearest rate. It is being repeated with
+the new rule on the strip that failed.
 
 **A warning on rounding.** With coefficients from transforms in double precision the same program first gave 8 to 10
 growing modes for solution 3 and 10 for solution 4, with whole winding numbers. The false ones moved with J and M.
@@ -118,5 +121,5 @@ Controls, which must exit 1: `--mutate=weight` and `--mutate=start` of the first
 
 **Where the rows come from.** The program changed while the rows were made: 1 to 7 come from its first free solve, which
 forms the Newton matrix again at each stall, 8 from the combined steps, 9 from held solves. The commands above are for
-the final program. It has run solution 9 so far. Its run for 1 to 6, with the controls `weight` and `start`, is queued
-and will replace those rows. The controls of the counts and of the tables have run, and each exits 1.
+the final program. Its run for 1 to 6, with the controls `weight` and `start`, is queued and will replace those rows.
+The controls of the counts and of the tables have run, and each exits 1.

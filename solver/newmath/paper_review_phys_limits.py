@@ -16,8 +16,8 @@ At 240 bits (python-flint) products and exp are formed at N theta of half a peri
 to 33 (--matrix=); beyond them it is the identity.
 Shared with the ladder's program (solver/inner_conv/ladder_climb.py): the equations, START, the scale RADIUS of the powers (its column a), and order(), the
 rule of notes/LADDER_LAW.md for the least J. No code. --save writes the field of the last run in 60 digits to DIR/sol<s>.npz, --from=S goes on from DIR/sol<S-1>.npz. --again=S
-takes DIR/sol<S>.npz of this program and makes the runs only, with J itself in place of dJ. --close makes the runs by held
-solves only (closed), for the solutions whose free matrix is too close to singular for double-double.
+takes DIR/sol<S>.npz of this program and (or DIR/<--field>.npz) and makes the runs only, with J itself in place of dJ. --close makes the runs by held
+solves only (closed), from --extra=30 powers above the rule, for the solutions whose free matrix is too close to singular for double-double.
 The changes are estimates of the error, not bounds. Exit 1 if a run does not converge, if omega ends more than 1e-3 from its start (relative), or if the
 last run is further from KNOWN than 1e-6.
 Controls, exit 1: weight (1/4 taken as 1/4 (1 + 1e-4) at 240 bits), start (every omega in START but the first off by 3%)."""
@@ -34,7 +34,7 @@ from flint import arb, arb_mat, arb_series, ctx
 from paper_review_phys_powers import Powers
 
 HERE = os.path.dirname(os.path.abspath(__file__)); src = open(os.path.join(HERE, "paper_review_math_num.py")).read(); env = {"__name__": "part"}
-keep = sys.argv; sys.argv = ["x"]; exec(src[: src.index("\nrho = 41 / 1024")], env); sys.argv = keep; Sys = env["Sys"]
+old = sys.argv; sys.argv = ["x"]; exec(src[: src.index("\nrho = 41 / 1024")], env); sys.argv = old; Sys = env["Sys"]
 opt = dict((v[2:].split("=", 1) + ["1"])[:2] for v in sys.argv[1:] if v.startswith("--")); mut = opt.get("mutate", ""); ctx.prec = 240; W1 = 3.82213590495805; np.seterr(all="ignore")
 START = {1: (2.7192, 1.0), 2: (3.6685, 1.0988), 3: (4.3652, 1.1867), 4: (4.9397, 1.2659), 5: (5.4394, 1.3384), 6: (5.887, 1.4056), 7: (6.296, 1.4686), 8: (6.6745, 1.52824),
          9: (7.0297, 1.58459), 10: (7.3641, 1.63839), 11: (7.6812, 1.68992)}
@@ -51,6 +51,11 @@ def order(R, w): return next(j for j in range(30, 400) if (j * math.log(2 * R) +
 
 def grid(Y, S, T):
     N = np.zeros((T.J + 1, 2 * T.L + 1), complex); j = min(S.J, T.J) + 1; l = min(S.L, T.L); N[:j, T.L - l: T.L + l + 1] = Y[:j, S.L - l: S.L + l + 1] * ((T.rho / S.rho) ** np.arange(j))[:, None]; N[:, abs(T.mu[0]) > T.M] = 0; return N
+
+
+def keep(name, y, w, rho):
+    h = len(y[0]) // 2; text = lambda k: np.array([[v[i + k].str(60, radius=False) for i in range(h)] for v in y])
+    np.savez(os.path.join(opt["save"], name + ".npz"), Y=np.array([[float(v[i]) + 1j * float(v[i + h]) for i in range(h)] for v in y]), re=text(0), im=text(h), w=w.str(60, radius=False), rho=rho)
 
 
 def exact(rho0, y0, w, J, M, N, hold=False, most=60):
@@ -124,25 +129,25 @@ def exact(rho0, y0, w, J, M, N, hold=False, most=60):
         y, w, old = y2, w2, n
     if hold == "open": v = rest(y, w)[J]; return y, [v[0], v[H]], n, it
     if hold: lin = form(y, w); last = n; x, dw, n = step(y, w, False); return y, float(x[0][H]), float(dw), last, it
-    if "save" in opt: np.savez(os.path.join(opt["save"], f"sol{s}.npz"), Y=np.array([[float(v[h]) + 1j * float(v[h + H]) for h in range(H)] for v in y]), re=np.array([[v[h].str(60, radius=False) for h in range(H)] for v in y]), im=np.array([[v[h + H].str(60, radius=False) for h in range(H)] for v in y]), w=w.str(60, radius=False), rho=rho0)
+    if "save" in opt: keep(f"sol{s}", y, w, rho0)
     return 2 * pi / w, n, it, -float(y[0][H]), y, w
 
 
 def closed(rho, y, w, J, M, N):
     """the same solution by held solves only. The open equation is evaluated at 240 bits and its two real parts are brought to zero by Broyden's method in
-    A and omega, from two differences of 1e-7; no matrix that contains A and omega is solved in double-double"""
+    A and omega, from two differences of 1e-7 (--move=); no matrix that contains A and omega is solved in double-double"""
     def at(u):
         nonlocal y
         t = time.time(); y[0][len(y[0]) // 2] = u[0]; y, f, last, it = exact(rho, y, u[1], J, M, N, "open")
         print(f"        J {J}, M {M}: held at omega {float(u[1]):.13f}, last step {last:.0e} after {it}, open equation {max(abs(float(v)) for v in f):.2e}  ({time.time() - t:.0f} s)", flush=True); good.append(last < 1e-30); return f
-    good = []; u = [y[0][len(y[0]) // 2], w]; f = at(u); e = arb("1e-7"); c = [[(a - b) / e for a, b in zip(at([(v + e * (i == k)).mid() for i, v in enumerate(u)]), f)] for k in (0, 1)]; G = [[c[0][0], c[1][0]], [c[0][1], c[1][1]]]; n = 1.0
+    good = []; u = [y[0][len(y[0]) // 2], w]; f = at(u); e = arb(opt.get("move", "1e-7")); c = [[(a - b) / e for a, b in zip(at([(v + e * (i == k)).mid() for i, v in enumerate(u)]), f)] for k in (0, 1)]; G = [[c[0][0], c[1][0]], [c[0][1], c[1][1]]]; n = 1.0
     for it in range(1, 11):
         q = G[0][0] * G[1][1] - G[0][1] * G[1][0]; d = [((f[0] * G[1][1] - f[1] * G[0][1]) / q).mid(), ((f[1] * G[0][0] - f[0] * G[1][0]) / q).mid()]; n = max(abs(float(v)) for v in d); size = arb(min(1.0, 0.003 / n)); d = [(v * size).mid() for v in d]
         u = [(a - b).mid() for a, b in zip(u, d)]; g = at(u); s2 = d[0] * d[0] + d[1] * d[1]; miss = [(g[i] - f[i] + G[i][0] * d[0] + G[i][1] * d[1]) / s2 for i in (0, 1)]; G = [[(G[i][k] - miss[i] * d[k]).mid() for k in (0, 1)] for i in (0, 1)]; f = g
         print(f"        moved A by {float(d[0]):.1e}, omega by {-float(d[1]):.1e}: Delta {float(2 * arb.pi() / u[1]):.16f}", flush=True)
         if n < 1e-13 or not all(good): break
     w = u[1]; n = n if all(good) else 1.0
-    if "save" in opt and n < 1e-12: h = len(y[0]) // 2; np.savez(os.path.join(opt["save"], f"sol{s}.npz"), Y=np.array([[float(v[i]) + 1j * float(v[i + h]) for i in range(h)] for v in y]), re=np.array([[v[i].str(60, radius=False) for i in range(h)] for v in y]), im=np.array([[v[i + h].str(60, radius=False) for i in range(h)] for v in y]), w=w.str(60, radius=False), rho=rho)
+    if "save" in opt and n < 1e-12: keep(f"sol{s}", y, w, rho)
     return 2 * arb.pi() / w, n, it, -float(y[0][len(y[0]) // 2]), y, w
 
 
@@ -159,7 +164,7 @@ if first > 1:                                         # this program's own field
 for s in range(first, int(opt.get("to", "11")) + 1) if "again" not in opt else [int(opt["again"])]:
     t1 = time.time(); A1, w1 = START[s][0], START[s][1] * W1; J = order(RADIUS[s], w1); new = SC * RADIUS[s]; y = [[(v * (arb(new) / arb(rho)) ** j).mid() for v in x] for j, x in enumerate(y[: int(0.6 * J) + 1])]; rho = new; m = len(y[0]) // 2; A0 = -y[0][m]; w0 = w
     show = lambda text: print(f"      solution {s} {text}  ({time.time() - t1:.0f} s)", flush=True); x, h, conv = 0.0, 0.25, True
-    if "again" in opt: z = np.load(os.path.join(opt["save"], f"sol{s}.npz")); y = [[arb(str(v)) for v in np.append(a, b)] for a, b in zip(z["re"], z["im"])]; w = arb(str(z["w"])); rho = float(z["rho"]); J = 0
+    if "again" in opt: z = np.load(os.path.join(opt["save"], opt.get("field", f"sol{s}") + ".npz")); y = [[arb(str(v)) for v in np.append(a, b)] for a, b in zip(z["re"], z["im"])]; w = arb(str(z["w"])); rho = float(z["rho"]); J = 0
     while x < 1 and J:                                      # the straight line in (A, omega)
         g = min(1.0, x + h); y1 = [list(v) for v in y]; m = len(y[0]) // 2; y1[0][m] = -(A0 + arb(g) * (A1 - A0)).mid(); y1, dA, dw, n, it = exact(rho, y1, (w0 + arb(g) * (w1 - w0)).mid(), int(0.6 * J), 21, 72, True, 25)
         if n < 1e-20: y, x = y1, g; show(f"walk {x:.3f}, J {int(0.6 * J)}, M 21: {it} steps")
@@ -169,7 +174,9 @@ for s in range(first, int(opt.get("to", "11")) + 1) if "again" not in opt else [
     if J:
         w = arb(w1); J += 10; good = 0; J0 = J
         if "close" in opt:
-            for J in range(J0, J0 + 31, 10): y, dA, dw, last, it = exact(rho, y, w, J, 33, 104, True); show(f"held, J {J}, M 33: last step {last:.0e}")
+            for J in range(J0 + int(opt.get("extra", "30")) % 20, J0 + int(opt.get("extra", "30")) + 1, 20):
+                y, dA, dw, last, it = exact(rho, y, w, J, 33, 104, True); show(f"held, J {J}, M 33: last step {last:.0e} after {it}, top power {max(abs(float(v)) for v in y[J]):.0e}")
+                if "save" in opt: keep(f"held{s}_{J}", y, w, rho)
             good = 2
         while J <= J0 + 100 and good < 2:                               # held at (A, omega) with 33 harmonics
             y, dA, dw, last, it = exact(rho, y, w, J, 33, 104, True)
