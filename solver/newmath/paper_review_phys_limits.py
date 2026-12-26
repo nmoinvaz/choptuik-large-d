@@ -2,7 +2,7 @@
 """Referee's direct solves of the echoing solutions 1 to 11 at D = infinity. No stored field is read: each solution starts from two numbers, A, the size
 of the first harmonic of Y(0,theta), and omega, rounded to four or five digits (START below).
 
-  python3 paper_review_phys_limits.py [--to=11] [--runs=10:33,10:41,22:41] [--csv=FILE] [--save=DIR] [--from=S] [--trace] [--matrix=33] [--mutate=weight|start]
+  python3 paper_review_phys_limits.py [--to=11] [--runs=10:33,10:41,22:41] [--csv=FILE] [--save=DIR] [--from=S] [--trace] [--matrix=33] [--mutate=second|start|weight]
 Equations at e = 0 (paper/math, App. A): Y = A(c Z), Z = B(c Y), c = exp(1/4 int Y^2 du), as series in u to the power J with odd harmonics to M.
  1 Solution 1 by Newton with 1, 3, 5, 9 harmonics, in double precision.
  2 From solution s - 1 to s: (A, omega) moves in a straight line to START[s], with the last equation (power J, first harmonic) left open, so that the
@@ -20,7 +20,9 @@ takes DIR/sol<S>.npz of this program and (or DIR/<--field>.npz) and makes the ru
 solves only (closed), from --extra=30 powers above the rule, for the solutions whose free matrix is too close to singular for double-double.
 The changes are estimates of the error, not bounds. Exit 1 if a run does not converge, if omega ends more than 1e-3 from its start (relative), or if the
 last run is further from KNOWN than 1e-6.
-Controls, exit 1: weight (1/4 taken as 1/4 (1 + 1e-4) at 240 bits), start (every omega in START but the first off by 3%)."""
+Controls, exit 1: second (2 T + 2 taken as 2 T + 2.0001 in the equation of Z at 240 bits), start (every omega in START but the first off by 3%; with --most=40, which
+ends the third stage 40 powers above the rule, it takes 3 minutes).
+weight (1/4 taken as 1/4 (1 + 1e-4)) is not a control: it only rescales Y, so A moves by -5e-5 of itself and the periods must stay as they are (exit 0)."""
 import csv
 import math
 import os
@@ -61,7 +63,7 @@ def keep(name, y, w, rho):
 def exact(rho0, y0, w, J, M, N, hold=False, most=60):
     """Newton from the field y0 with residuals at ctx.prec bits and the matrix of Powers. Below 1e-4 the last steps are combined (mixed), which
     makes up for the directions in which double-double is not enough"""
-    ctx.cap = J + 2; ms = list(range(1, M + 1, 2)); H = len(ms); Mm = min(M, int(opt.get("matrix", 33))); h = (Mm + 1) // 2; inside = np.r_[:h, H: H + h]; L = 2 * Mm + 2; pi = arb.pi(); rho = arb(rho0); quarter = arb(1) / 4 * (1 + (arb("1e-4") if mut == "weight" else 0)); mid = lambda s, n: (lambda v: v + [arb(0)] * (n - len(v)))([x.mid() for x in s.coeffs()][:n])
+    ctx.cap = J + 2; ms = list(range(1, M + 1, 2)); H = len(ms); Mm = min(M, int(opt.get("matrix", 33))); h = (Mm + 1) // 2; inside = np.r_[:h, H: H + h]; L = 2 * Mm + 2; pi = arb.pi(); rho = arb(rho0); quarter = arb(1) / 4 * (1 + (arb("1e-4") if mut == "weight" else 0)); second = 2 + (arb("1e-4") if mut == "second" else 0); mid = lambda s, n: (lambda v: v + [arb(0)] * (n - len(v)))([x.mid() for x in s.coeffs()][:n])
     cos = [[(pi * m * k / N).cos().mid() for k in range(N)] for m in ms]; sin = [[(pi * m * k / N).sin().mid() for k in range(N)] for m in ms]
     TO = arb_mat([[2 * v for v in x] for x in cos] + [[-2 * v for v in x] for x in sin]); BACK = arb_mat([[cos[i][k] / N for i in range(H)] + [-sin[i][k] / N for i in range(H)] for k in range(N)])
     values = lambda y: (arb_mat(y) * TO).table(); harmonics = lambda rows: [[v.mid() for v in x] for x in (arb_mat(rows) * BACK).table()]
@@ -85,7 +87,7 @@ def exact(rho0, y0, w, J, M, N, hold=False, most=60):
     def rest(y, w, want=False):
         val = values(y); cs, W, P = [], [], []
         for k in range(N): s = arb_series([v[k].mid() for v in val]); cs.append(arb_series(mid(((s * s).integral() * rho * quarter).exp(), J + 2))); W.append(mid(cs[-1] * s, J + 1))
-        z = values(div(harmonics([[v[j] for v in W] for j in range(1, J + 1)]), lambda j: 2 * (j + 1) / rho, 2, w))
+        z = values(div(harmonics([[v[j] for v in W] for j in range(1, J + 1)]), lambda j: 2 * (j + 1) / rho, second, w))
         for k in range(N): P.append(mid(cs[k] * arb_series([v[k].mid() for v in z]), J + 1))
         if want: odd = range(1, L, 2); turn = lambda v: [[x[k].mid() for x in v] + [arb(0)] * (J + 1 - len(v)) for k in range(N)]; return [table(v, o) for v, o in ((turn(val), odd), ([mid(c, J + 1) for c in cs], range(0, L + 1, 2)), (W, odd), (P, odd), (turn(z), odd))]
         return [[(p - q).mid() for p, q in zip(s, t)] for s, t in zip(y, div(harmonics([[v[j] for v in P] for j in range(J + 1)]), lambda j: arb(1), 1, w))]
@@ -178,7 +180,7 @@ for s in range(first, int(opt.get("to", "11")) + 1) if "again" not in opt else [
                 y, dA, dw, last, it = exact(rho, y, w, J, 33, 104, True); show(f"held, J {J}, M 33: last step {last:.0e} after {it}, top power {max(abs(float(v)) for v in y[J]):.0e}")
                 if "save" in opt: keep(f"held{s}_{J}", y, w, rho)
             good = 2
-        while J <= J0 + 100 and good < 2:                               # held at (A, omega) with 33 harmonics
+        while J <= J0 + int(opt.get("most", "100")) and good < 2:                               # held at (A, omega) with 33 harmonics
             y, dA, dw, last, it = exact(rho, y, w, J, 33, 104, True)
             show(f"held, J {J}, M 33: top power {max(abs(float(v)) for v in y[J]):.0e}; at omega {float(w):.9f} the open equation asks for a change of A {dA:.1e}, of omega {-dw:.1e}")
             good = good + 1 if abs(dw) < 1e-6 * w1 else 0
