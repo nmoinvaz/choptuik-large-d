@@ -458,7 +458,9 @@ pub const MUT_JOINT: u8 = 6;
 ///   c + V (x - start) over --prior, the distance from the start.
 /// The strong directions are solved again after each step in the weak ones, with the same Jacobian: a step d in the weak
 /// directions leaves d^2 in the strong rows, far above what the weak rows can take. A new Jacobian is formed when the steps
-/// shrink by less than --rate (0.3), at most --iter times. The SOLVED line gives the error of Delta by the three groups' errors, and
+/// shrink by less than --rate (0.3), and when they add up to more than s/--curve (1e-8), s the smallest singular value that the
+/// stage uses: J's singular values move by about 1e-9 for each unit step, so further away the factors say nothing of s. A stage ends
+/// when its step is below --pass and below that length for the next one. At most --iter Jacobians. The SOLVED line gives the error of Delta by the three groups' errors, and
 /// what Delta would be with the equations' rows or the constraint's alone.
 /// --fast=1 factors J in f64 and forms its part between the weak directions from derivatives along them (`weak_mixed`).
 /// --kick=e moves the start by e along the directions of singular values below 1e-14, in the combination that moves Delta most, and the prior's
@@ -469,7 +471,7 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let (w, sweeps, cut) = (num("weak", 120.0)? as usize, num("sweeps", 2.0)? as usize, num("cut", 1e-3)?);
     let noises = o.kw["noise"].split(',').map(|v| v.parse::<f64>().map_err(|e| format!("--noise: {e}"))).collect::<Result<Vec<_>, _>>()?;
     let (tau_c, prior, floor) = (num("tau_c", 1e-7)?, num("prior", 1e-5)?, num("floor", 1e-9)?);
-    let (rate, tol, pass) = (num("rate", 0.3)?, num("tol", 1e-12)?, num("pass", 1e-8)?);
+    let (rate, tol, pass, curve) = (num("rate", 0.3)?, num("tol", 1e-12)?, num("pass", 1e-8)?, num("curve", 1e-8)?);
     let fast = o.kw.contains_key("fast");
     let jac = Jac::<B>::new(s, o, &sh)?;
     let (kick, small) = (num("kick", 0.0)?, if np > 2 { 1e-45 } else { 1e-27 });
@@ -603,7 +605,9 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             start.clone_from(&x);
             println!("  moved by {kick:.0e} along {low} directions of sigma up to {:.1e}: Delta {:+.1e}", sg[low - 1], kick * size);
         }
-        let mut past = f64::INFINITY;
+        // how far x may go from the factors' state before the smallest singular value in use has changed by a part of itself
+        let range = |k: usize| sv[0].max(noises[k] / prior) / curve;
+        let (mut past, mut moved) = (f64::INFINITY, 0.0);
         loop {
             let (f, trail) = settle(&mut x, &j, us, vs)?;
             // the weak ones
@@ -642,8 +646,10 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             if !size.is_finite() || !(size < 0.5) || kept.is_some() && size > 1e2 * pass && size > 3.0 * past {
                 break 'jacobians;
             }
-            // a step no shorter than the last one: the factors are those of a state too far away
-            if size > 0.5 * past && size > if k + 1 == noises.len() { tol } else { pass } {
+            let end = k + 1 == noises.len();
+            let goal = if end { tol } else { pass.min(range(k + 1)).max(1e-11) };
+            // the factors are those of a state too far away
+            if moved > range(k) || size > 0.5 * past && size > goal {
                 break;
             }
             for (q, &c) in vs.iter().zip(&c) {
@@ -652,8 +658,8 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             if past.is_finite() {
                 theta.get_or_insert(size / past);
             }
-            let end = k + 1 == noises.len();
-            if size < if end { tol } else { pass } {
+            moved += size;
+            if size < goal {
                 if end {
                     let (a, b) = (fit(1.0, 0.0, 1.0), fit(0.0, 1.0, 1.0));
                     note = format!(" (Delta's error by the rows {error:.1e}; the equations alone {:+.1e} +- {:.1e}, the constraint alone {:+.1e} +- {:.1e})", a.1, a.2, b.1, b.2);
