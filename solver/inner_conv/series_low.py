@@ -2,17 +2,18 @@
 """series_low.py: solutions of D = infinity followed to low D with the center series, ladder_newton_n.cpp (#1326).
 
     series_low.py walk OUT SOL D... --seed=DIR      solve at each D in turn (D as written is the D solved, at most six digits)
+        [--a=0.08] [--J=170] [--aim=1e-8] [--M=41]
     series_low.py table OUT... --write=CSV          the points that count, from each OUT/walk.jsonl; exit 1 if a check fails
         [--main=CSV] [--mutate=jump|main|step|state]
 
-At each D three solves: (M 33, J), (M 41, J) and (M 41, J + 40), at a = --a (0.08), the last two started from the one before.  J starts at --J (170) and goes up by 40 when the last J step is
-above --aim (1e-8).  The first solve starts from the polynomial in x = 1/(D - 2) through the (33, J) states of the four nearest points; the first points
+At each D three solves: (M - 8, J), (M, J) and (M, J + 40), M = --M (41), at a = --a (0.08), the last two started from the one before.  J starts at --J (170) and goes up by 40 when the last J step is
+above --aim (1e-8).  The first solve starts from the polynomial in x = 1/(D - 2) through the (M - 8, J) states of the four nearest points; the first points
 start from the M 17 states in --seed.  A point is not taken when its omega or first coefficient miss the prediction by more than 0.4%, or a solve fails;
 the step in x is then halved.  OUT/threads, if present, gives the solver's threads at each solve.
 
 A point counts in the table when (1) the M step and the J step each move Delta by less than 1e-6, (2) the cubic in x through the four nearest other
 points of its solution meets its Delta to 1e-3 (at the two ends the check is one-sided and the limit 1e-2), and (3) where --main has a solved value of
-this solution at the same D, the two agree to 1e-5.  Columns are those of hp/data/points_series.csv: Delta at (M 41, J + 40), error the larger of
+this solution at the same D, the two agree to 1e-5.  Columns are those of hp/data/points_series.csv: Delta at (M, J + 40), error the larger of
 the two steps, constraint the largest residual of conv_v.py's equations on that state over the powers below 30 (code that shares nothing with the
 solver; above those float64 cancellation swamps it; limit 1e-8), seconds of the last solve."""
 import csv
@@ -80,10 +81,10 @@ def solve(out, sol, D, M, J, a, guess):
     return dst, rec
 
 
-def walk(out, sol, Ds, seed, a, J, aim):
+def walk(out, sol, Ds, seed, a, J, aim, Mtop=41):
     os.makedirs(f"{out}/states", exist_ok=True)
     log = f"{out}/walk.jsonl"
-    hist = {0: []}                                                     # the states solved at (33, J): [(x, state path)]
+    hist = {0: []}                                                     # the states solved at (M - 8, J): [(x, state path)]
     done = []
     if os.path.exists(log):
         with open(log) as f: done = [r for r in map(json.loads, f) if r["solution"] == sol]
@@ -100,7 +101,7 @@ def walk(out, sol, Ds, seed, a, J, aim):
         x = x_of(D)
         if any(r["D"] == D for r in done): continue
         states, recs = [], []
-        for n, (M, Jn) in enumerate(((33, J), (41, J), (41, J + 40))):
+        for n, (M, Jn) in enumerate(((Mtop - 8, J), (Mtop, J), (Mtop, J + 40))):
             if n: guess = load(states[-1], M, Jn, a)                        # the state just solved is far closer than any prediction
             elif len(hist[0]) >= 3: guess = guess0 = predict(hist[0], x, M, Jn, a)
             else: guess = guess0 = predict(hist[0] + [s for s in seeds if all(abs(s[0] - o[0]) > 1e-9 for o in hist[0])], x, M, Jn, a)
@@ -130,7 +131,7 @@ def walk(out, sol, Ds, seed, a, J, aim):
             J += 40
             todo = [D] + todo
             continue
-        rec = dict(solution=sol, D=D, Delta=f"{d:.12f}", M_step=Ms, J_step=Js, M=41, J=J + 40, a=a, miss=miss, states=[os.path.basename(p) for p in states],
+        rec = dict(solution=sol, D=D, Delta=f"{d:.12f}", M_step=Ms, J_step=Js, M=Mtop, J=J + 40, a=a, miss=miss, states=[os.path.basename(p) for p in states],
                    solves=recs, utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()))
         with open(log, "a") as f: f.write(json.dumps(rec) + "\n")
         print(f"solution {sol} D {D}: Delta {d:.12f}  M step {Ms:+.1e}  J step {Js:+.1e}  J {J + 40}  miss {miss:.1e}  "
@@ -205,7 +206,7 @@ if __name__ == "__main__":
     kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
     if args[0] == "walk":
         out = os.path.abspath(args[1])
-        walk(out, int(args[2]), args[3:], kw["seed"], float(kw.get("a", 0.08)), int(kw.get("J", 170)), float(kw.get("aim", 1e-8)))
+        walk(out, int(args[2]), args[3:], kw["seed"], float(kw.get("a", 0.08)), int(kw.get("J", 170)), float(kw.get("aim", 1e-8)), int(kw.get("M", 41)))
     elif args[0] == "table":
         sys.exit(1 if table(args[1:], kw.get("write"), kw.get("main"), kw.get("mutate")) else 0)
     else:
