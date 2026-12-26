@@ -6,7 +6,9 @@ no_echo_beta.csv as data only. Exit 1 when a check fails.
   residues [--orders=14]   exact fractions: the formal solution of (1) in 1/lam, all of M-hat's orders are Laurent
                            polynomials in z with powers -(2k+1)..-1 only (no pole at zeta = 0, O(1/zeta) at infinity),
                            and the residues at z = 0 sum to 2/t^2 - lam/2 (closed form from the binomial series).
-                           --mutate=residue changes one residue by 1; --mutate=pole adds 1/zeta to one order.
+                           --mutate=residue changes one residue by 1; --mutate=pole adds 1/zeta to one order;
+                           --mutate=slope changes one coefficient of f-hat at infinity (the slope of f-hat in 1/zeta must be -t^2/4,
+                           the curve that leaves the rest point at rate t).
   fit [--P=30] [--j0=6]   fits V_j = 4/t^2 + t^2/2 - 3/2 - 2j from the stored rates with every power of t free, P
                            terms on P numbers, and gives the even coefficients; a planted even term 1e-9 t^2 must be found
                            (--mutate=noplant leaves it out: the plant check must then fail; --mutate=even adds 1e-9 t^2 to
@@ -17,7 +19,9 @@ no_echo_beta.csv as data only. Exit 1 when a check fails.
                            - (2/t^2 + t^2/4 - 5/4) - 1/2 mod 1 (the 1/2 is the +-1/2 of (4)) with -(1/2)(beta_1 t + beta_3 t^3 + ...).
                            --mutate=sign flips the sign of the exponent in the comparison; --mutate=lower integrates
                            f_c through the lower half plane (the wrong sheet): the comparison must fail.
-Needs only python-flint (acb) and mpmath; no np.longdouble."""
+The committed table (about 1 minute on one core), from the repository root:
+    python3 solver/newmath/no_echo_formula_review.py phase --csv=solver/newmath/no_echo_formula_review.csv
+Needs only python-flint (acb), mpmath and numpy; no np.longdouble."""
 import csv
 import math
 import os
@@ -112,7 +116,12 @@ def part_residues():
         want = (Fr(1) if k == 0 else Fr(0)) + binom_half(k + 1) * 8 ** (k + 1) / 4
         ok = res == want; bad += not ok
         print(f"x^{k}: residue of M-hat at z = 0 is {res}, 2/t^2 - lam/2 gives {want}" + ("" if ok else "  DIFFERENT"))
-    f1 = [f[k].get(-1, 0) for k in range(1, K + 2)]
+    for k in range(1, K + 1):
+        a = f[k].get(-1, Fr(0))
+        if mutate == "slope" and k == 5: a += 1
+        want = binom_half(k + 1) * 8 ** k
+        ok = a == want; bad += not ok
+        if not ok or k <= 3: print(f"x^{k}: 1/z coefficient of f-hat at infinity is {a}, slope -t^2/4 of the curve leaving the rest point gives {want}" + ("" if ok else "  DIFFERENT"))
     print("f-hat: O(1/z) at infinity at every order:", all(max(f[k]) <= -1 for k in range(1, K + 2)),
           "; no positive power:", all(min(f[k]) >= -2 * k for k in range(1, K + 2)))
     print(f"{K + 1} orders, {bad} differ: " + ("PASS" if bad == 0 else "FAIL"))
