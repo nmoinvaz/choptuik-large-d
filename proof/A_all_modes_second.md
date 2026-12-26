@@ -314,7 +314,7 @@ which the block's scaling then raises. With `--direct` the second solution's 0, 
 | solution | eigenvalues with Re λ ≥ −0.1 | status |
 |---|---|---|
 | third | 7: 0, 1, 2, 2.167013 ± 1.149527 i, 2.757804 ± 2.280365 i | resolved in double-double |
-| fourth | 9 found: 0, 1, 2, 2.139273 ± 1.126087 i, 2.720351 ± 2.227643 i, 3.290424 ± 3.345052 i | two blocks agree, and a walk right of Re λ = 1.2; no count left of it |
+| fourth | 9 found: 0, 1, 2, 2.139273 ± 1.126087 i, 2.720351 ± 2.227643 i, 3.290424 ± 3.345052 i | two blocks agree, and a walk right of Re λ = 1.2; a second program counts 9 |
 | fifth | not counted | three pairs agree on two blocks, neither of which holds 0, 1, 2 |
 
 **The solutions.** The third's was remade with `solver/inner_conv/conv_ladder.py` and its starts (branch
@@ -398,8 +398,9 @@ diagonal balancing (`--tj=balance`) helps.
 - The center's cut does not matter here. Cut at power 115 or 100 (from 130) and corrected again, it gives 0, 1, 2 and
   the three pairs on (96, 31) within 5×10⁻¹⁶ of the uncut center's.
 
-Numerical evidence for at least 9, with the three pairs next to the third's two. An eigenvalue with −0.1 ≤ Re λ < 1.2
-could still be missed.
+This program alone gives at least 9, with the three pairs next to the third's two: it could miss an eigenvalue with
+−0.1 ≤ Re λ < 1.2. A second program, which shares no code with it, winds the whole line on its own block and gets 9
+([notes/SECOND_PROGRAM.md](../notes/SECOND_PROGRAM.md)). So the list is full, as numerical evidence.
 
 **The fifth is not counted.** At (108, 35) and (116, 31):
 
