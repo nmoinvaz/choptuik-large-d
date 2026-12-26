@@ -24,6 +24,7 @@ eigenvectors) that is then verified in balls, the float64 majorants of mode_tail
 Needs no 80-bit np.longdouble.  --mutate=NAME makes the check of its command exit 1.  Output goes to the paths given (the raw-data repository's task folder for a real run); data/mode_cut_ball.csv (the first version's rows), data/mode_cut_ball2.csv (since the slack fix: a_om is a column), data/mode_cut_ball_radius.csv, data/mode_cut_ball_profile.csv and
 data/mode_cut_ball_resolvent.csv are written by `run` / `planted`, `prop`, `profile`, `resolv` with --csv (mode_cut_ball.sh passes data/mode_cut_ball2.csv for `run` and the profile CSV for `profile`)."""
 import csv
+import hashlib
 import json
 import math
 import os
@@ -706,6 +707,7 @@ def cmd_run(path):
     bad = provenance(path, d, J, N, K, m, prof)
     if bad: say("REFUSED: " + bad); return 1
     if "verify" in KW: say("provenance ok: the cache and the directory belong to this centre"); return 0
+    say(f"circle Re lambda = {CIRCLE}; profile cache {os.path.basename(KW['cache'])} sha256 {hashlib.sha256(open(KW['cache'], 'rb').read()).hexdigest()}")
     pj = profile_of(prof, J, N)
     if not pj["tail_ok"]: say("FAIL: the tail of the profile is not sound (tail_ok False)"); return 1
     os.makedirs(d, exist_ok=True); H = build_head(path, J, N); om, r = omega_r(path); b = fup((arb(2 * (J + 1)) / H.F.rho).sqrt() / om)
