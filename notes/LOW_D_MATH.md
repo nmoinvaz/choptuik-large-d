@@ -130,6 +130,59 @@ below. The rows with (e) rest on it.
   if the state changes faster than the period. The field at the cone, u E, stays below 1 (0.9818 at D 6, 0.9846 at D 5.4), so no sonic point
   closes there so far.
 
+## The radius in pieces: what couples, memory and time
+
+**Status:** a design with its cost. The elimination is not written yet.
+
+The radius is cut in pieces of k points, N/k of them, and one longer piece of about 72 points holds the light cone. M is the top harmonic. Each point has
+2M unknowns, Y and Z on M odd harmonic parts each. Counts below keep the leading power of M.
+
+**What crosses a cut**, from the center outward:
+
+| what | numbers | why |
+|---|---|---|
+| Y and Z at the shared point | 2M | the two characteristics; the inner one takes the equation of the inner piece, the outer one that of the next piece |
+| E's own first-order equation | 2M | it is integrated from the center, one value on each of 2M lines of the angle |
+| ln c | 2M | the same, an integral from the center |
+| the shift's running sum | M | the M + 31 weak directions have their equations at the cone and their unknowns inside it |
+
+Against the direction, from the next piece, comes only the characteristic that travels inward: 2M equations at the shared point. The light cone ln h and w
+are M + 3 unknowns. They are seen by every piece as known columns, and their own equations use the cone's piece only.
+
+**So the elimination runs from the center to the cone.** Each piece has one dense block of 2Mk unknowns, 7M columns to the left, 2M rows to the right
+and M border columns. Per piece that is 4 M^2 k (k + 5) numbers.
+
+- **Factors:** 32 M^2 N (k + 5) bytes, against 32 M^2 N^2 for one piece.
+- **The rest:** 128 M^2 N bytes for the solutions of the shift in double-double, 128 M N k for the tangent.
+- **Time:** M^3 N (5.3 k^2 + 24 k + 42) operations for the factors. The refinement in double-double, about 100 M^3 N operations, takes longer.
+
+GB per solve to 1e-6 with 20 % more points than one piece needs, from `log_colloc_forecast.py pieces`. M, N and the caveats are those of the forecast
+above; solutions 5 to 7 rest on it more weakly.
+
+| D | solution | M | N | one piece | factors, k = 8 | factors, k = 16 | the rest | hours |
+|---|---|---|---|---|---|---|---|---|
+| 5 | 4 | 95 | 416 | 48 | 2.9 | 3.7 | 2.1 | 0.05 |
+| 5 | 5 | 117 | 803 | 275 | 6.6 | 9.2 | 3.9 | 0.2 |
+| 5 | 6 | 139 | 1298 | 1020 | 13 | 20 | 6.9 | 0.4 |
+| 5 | 7 | 162 | 1956 | 3117 | 25 | 38 | 12 | 1 |
+| 3.55 | 3 | 111 | 825 | 262 | 6.1 | 8.5 | 3.6 | 0.2 |
+| 3.55 | 4 | 149 | 1390 | 1335 | 16 | 24 | 8.1 | 0.6 |
+| 3.55 | 5 | 187 | 2727 | 8083 | 45 | 69 | 19 | 2 |
+| 3.55 | 6 | 225 | 4458 | 31255 | 101 | 158 | 39 | 6 |
+| 3.55 | 7 | 263 | 6776 | 98566 | 205 | 323 | 75 | 13 |
+| 3.1 | 3 | 127 | 2353 | 2779 | 18 | 28 | 8.2 | 0.6 |
+| 3.1 | 4 | 177 | 4132 | 16715 | 59 | 91 | 24 | 3 |
+| 3.1 | 5 | 228 | 8307 | 111401 | 187 | 296 | 68 | 11 |
+| 3.1 | 6 | 278 | 13801 | 458547 | 456 | 728 | 158 | 32 |
+| 3.1 | 7 | 329 | 21212 | 1511244 | 969 | 1550 | 325 | 78 |
+
+- **Solution 4 fits at D 3.1:** 82 GB in memory with k = 8. The factors are read only in order, so they can lie on the disk: then it is 24 GB of memory
+  and 91 GB of disk with k = 16.
+- **Solutions 6 and 7 do not fit at D 3.1**, even so. For them the harmonics are the next target: memory goes like M^2, and M grows with the period.
+- **Not counted, and in favor:** the points inside need only about 1e-9 of accuracy, not the 1e-20 that the loss N^p asks of the piece at the cone. They
+  may be fewer than here.
+- **The risk:** a block of the elimination may be nearly singular by itself. The choice of side at each cut was made against that.
+
 ## The failed starts at D 7 and D 5.4
 
 The step in D was not the cause. The new map's first solves reached U = 1.3, outside the region that the older states cover, so their fields there were

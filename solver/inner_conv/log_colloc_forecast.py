@@ -6,6 +6,7 @@ What log_colloc.py will need at lower D (#1326).
   log_colloc_forecast.py laws [--leave]                                 the three laws and their misses; --leave: each fitted without the lowest two D and tested there
   log_colloc_forecast.py table                                          radial points, harmonics, unknowns, memory and time against D for solutions 3 and 4
   log_colloc_forecast.py memory                                         peak memory at D 7, 6, 5 and 4 for solutions 4 to 7, an estimate
+  log_colloc_forecast.py pieces                                         the same with the radius in pieces, for solutions 3 to 7
 """
 import csv, json, sys
 from pathlib import Path
@@ -70,16 +71,35 @@ def table():
             L = np.polyval(c, 1 / np.sqrt(D - 3)); N = g * P * np.log1p(UEND * np.exp(L)); M = 8.5 * P; n = 2 * (M + 1) * (N + 1); print(f"| {k} | {D:g} | {P:.2f}{mark} | {L:.1f} | {N:.0f} | {M:.0f} | {n:.0f} | {8e-9 * n * n:.0f} | {1.4 * 8e-9 * n * n:.0f} | {(0.185e-6 * n * n + 4e-13 * n ** 3) / 3600:.2f} |")
 
 
+def sizes(k, D, out, t):
+    """period, harmonics and points for 1e-6 of solution k (3 to 7) in one piece.  Periods equally spaced from solutions 2 and 3; ln(radius) of 5 to 7 continued
+    with 0.9 times the difference of 4 and 3 (measured at D 10 for 5); factor of the points 3.5, 3.8 and 5.3 measured for 3, 4 and 5, 6.5 and 7.7 guessed for 6 and 7"""
+    at = lambda q: np.interp(np.log(D - 3), *zip(*sorted((np.log(d - 3), v) for (a, d), v in t.items() if a == q and 3 < d < 20))); L = lambda q: np.polyval(out[q][0], 1 / np.sqrt(D - 3))
+    p = at("3") + (k - 3) * (at("3") - at("2")); l = L("3") if k == 3 else L("4") + 0.9 * (k - 4) * (L("4") - L("3")); return p, 8.5 * p, {3: 3.5, 4: 3.8, 5: 5.3, 6: 6.5, 7: 7.7}[k] * p * np.log1p(UEND * np.exp(l))
+
+
+def quiet():
+    sys.stdout, old = open("/dev/null", "w"), sys.stdout; r = laws(); sys.stdout = old; return r
+
+
 def memory():
-    """peak in GB of one dense solve to 1e-6 for solutions 4 to 7: estimates.  Periods equally spaced from solutions 2 and 3; ln(radius) of 5 to 7 continued with
-    0.9 times the difference of 4 and 3 (measured at D 10 for 5); factor of the points 3.8 and 5.3 measured for 4 and 5, 6.5 and 7.7 guessed for 6 and 7"""
-    sys.stdout, old = open("/dev/null", "w"), sys.stdout; out, t = laws(); sys.stdout = old; L = lambda k, D: np.polyval(out[k][0], 1 / np.sqrt(D - 3))
-    print("| D | solution 4 | solution 5 | solution 6 | solution 7 |\n|---|---|---|---|---|")
+    """peak in GB of one dense solve to 1e-6 for solutions 4 to 7: estimates"""
+    out, t = quiet(); print("| D | solution 4 | solution 5 | solution 6 | solution 7 |\n|---|---|---|---|---|")
     for D in (10, 7, 6, 5, 4):
-        q = lambda k: np.interp(np.log(D - 3), *zip(*sorted((np.log(d - 3), v) for (a, d), v in t.items() if a == k and 3 < d < 20))); p3, dp = q("3"), q("3") - q("2"); r = []
-        for k, g in zip((4, 5, 6, 7), (3.8, 5.3, 6.5, 7.7)):
-            p = p3 + (k - 3) * dp; l = L("4", D) + 0.9 * (k - 4) * (L("4", D) - L("3", D)); N = g * p * np.log1p(UEND * np.exp(l)); M = 8.5 * p; r.append(f"{1.4 * 8e-9 * (2 * (M + 1) * (N + 1)) ** 2:.0f} (M {M:.0f}, {N:.0f})")
-        print(f"| {D:g} | " + " | ".join(r) + " |")
+        r = [sizes(k, D, out, t) for k in (4, 5, 6, 7)]; print(f"| {D:g} | " + " | ".join(f"{1.4 * 8e-9 * (2 * (M + 1) * (N + 1)) ** 2:.0f} (M {M:.0f}, {N:.0f})" for _, M, N in r) + " |")
+
+
+def chain(M, N, k, cone=72):
+    """GB of the factors, GB of everything else, and hours, for pieces of k points and one of `cone` points at the light cone"""
+    n = 32e-9 * M * M; fac = n * ((N - cone) * (k + 5) + cone * (cone + 5)); rest = n * 4 * N + 128e-9 * M * ((N - cone) * k + cone ** 2) + n * cone ** 2
+    lu = M ** 3 * ((N - cone) * (5.3 * k * k + 24 * k + 42) + cone * 5.3 * cone ** 2) / 2e11; dd = 4 * (6 * M * M * 2 * N * (M + 34) + 2 * M * 4 * ((N - cone) * k + cone ** 2) * (M + 34)) / 1.5e8; return fac, rest, (lu + dd) / 3600
+
+
+def pieces():
+    out, t = quiet(); print("| D | solution | M | points | dense, GB | factors, GB, k = 8 / 16 / 24 | the rest, GB, k = 16 | hours, k = 16 |\n|---|---|---|---|---|---|---|---|")
+    for D in (7.5, 7, 6, 5, 4.16, 3.55, 3.3, 3.1):
+        for k in (3, 4, 5, 6, 7):
+            _, M, N = sizes(k, D, out, t); N *= 1.2; c = {q: chain(M, N, q) for q in (8, 16, 24)}; print(f"| {D:g} | {k} | {M:.0f} | {N:.0f} | {1.4 * 32e-9 * (M * N / 1.2) ** 2:.0f} | " + " / ".join(f"{c[q][0]:.3g}" for q in (8, 16, 24)) + f" | {c[16][1]:.3g} | {c[16][2]:.2g} |")
 
 
 if __name__ == "__main__":
@@ -88,4 +108,5 @@ if __name__ == "__main__":
     elif a[:1] == ["laws"]: laws("--leave" in a)
     elif a[:1] == ["table"]: table()
     elif a[:1] == ["memory"]: memory()
+    elif a[:1] == ["pieces"]: pieces()
     else: sys.exit(__doc__)
