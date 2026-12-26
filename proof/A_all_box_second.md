@@ -801,9 +801,10 @@ changes four things.
 It also checks that Lemma 9's Cauchy radii stay below ω̲ − r_* (finding 2 of the review of section 15). Its `cover`
 takes the records of the earlier program by their hash. The earlier file is unchanged.
 
-**Why degree 8.** Near e = 0.005 the new intervals are 1.7×10⁻⁴ wide, against at most 7×10⁻⁵ in section 15. Y₀'s
-low-mode part comes from the first degree the center drops. With degree 7 it is 2.5×10⁻¹³ at half-width 7.1×10⁻⁵, and
-with degree 8 it is 5.5×10⁻¹⁴ at half-width 8.5×10⁻⁵ (`lowdiag.py`, logs in the raw folder).
+**The degree of the center.** The new intervals are 2.8×10⁻⁴ wide, against at most 7×10⁻⁵ in section 15. Part of Y₀'s
+low-mode part comes from the first degree the center drops: with degree 7 it is 2.5×10⁻¹³ at half-width 7.1×10⁻⁵.
+With degree 10 it is 5.3×10⁻¹⁴ at half-widths 8.5×10⁻⁵ and 1.06×10⁻⁴ alike, so the cut no longer shows (`lowdiag.py`
+and `lowdiag10.py`, with their logs, in the raw folder). The new intervals take `--kdeg=10`.
 
 **The degree of the inverse.** The first interval tried on this range, [11237/2475000, 1943/412500] with J = 74 and
 A_B of degree 3, does not close: Z = 1.126 at the block column (22, 1), while the columns beside the block are at
@@ -865,7 +866,7 @@ on a shared x86-64 laptop, the longest with 35 minutes of waiting for memory.
 
 **Past D = 200.** The center ends at e = 1/198. Lemma 10 removes the disc's limit on J, but Lemma 1 at the second
 radius is close to its own: at e = 0.005 its contraction constant is 0.89 at ρ′ = 11ρ/10 (0.42 at ρ), and it does not
-close at ρ′ = 23ρ/20. A larger e needs ρ′ nearer ρ, or the exponential of Lemma 1 treated exactly.
+close at ρ′ = 23ρ/20 (`preview.py` and `preview3_k5.log` in the raw folder). A larger e needs ρ′ nearer ρ, or the exponential of Lemma 1 treated exactly.
 
 **Three of the 49 intervals again.** With the changed program:
 
