@@ -1,5 +1,6 @@
 import DSS.NKFinalSmooth
 import DSS.NKBoxLocal
+import DSS.NKConcrete
 
 /-!
 # The far columns at high powers (proof/A_all.md §3, "High powers: `j ≥ J+2`, every `μ`"; nk_point.py:348; row 78; #1329)
@@ -331,5 +332,90 @@ theorem high_core {e : ℝ} (he : 0 ≤ e) {ω : ℝ} (hω : ω ≠ 0) {m : ℕ}
     _ = _ := by ring
 
 end Core
+
+section Column
+
+open DSS.NKConcrete
+
+/-- **`F′` on the odd space is `F′` of the map on `𝒜₁ × ℂ`**: if `L` is the derivative of `Fmap` at `θ x`, then
+`dFodd e x k = θ⁻¹ (L (θ k))`. -/
+theorem coe_dFodd (hp : ∀ e, ParityPres ρ e) {e : ℝ} {x : EOdd ρ} {L : S ρ × ℂ →L[ℂ] S ρ × ℂ}
+    (hL : HasFDerivAt (Fmap ρ e) L (thetaX ρ (x : XP ρ))) (k : EOdd ρ) :
+    ((dFodd hp e x k : EOdd ρ) : XP ρ) = (thetaX ρ).symm (L (thetaX ρ (k : XP ρ))) := by
+  have h1 := hasFDerivAt_Fx ρ hL
+  obtain ⟨LV, hLV, hLVe⟩ := hasFDerivAt_subtype (V := Xodd ρ) (isClosed_Xodd ρ) x.2 h1 (hp e)
+  have : dFodd hp e x = LV := hLV.fderiv
+  rw [this, hLVe k]
+  rfl
+
+theorem dFgen_eq (e : ℝ) (x₀ : S ρ × ℂ) (Ê : S ρ) (dE : S ρ × ℂ →L[ℂ] S ρ) (h : S ρ × ℂ) (h2 : h.2 = 0) :
+    dFgen ρ e x₀ Ê dE h = (h.1 - Aop ρ 0 e x₀.2 (deltaG x₀.2 x₀.1 Ê h.1 (dE h)),
+      Alg.coef ((0 : ℕ), (1 : ℤ)) h.1 + Alg.coef ((0 : ℕ), (-1 : ℤ)) h.1) := by
+  simp [dFgen, deltaG, h2]
+
+theorem van_Aop {e : ℝ} {ω : ℂ} {n : ℕ} {f : S ρ} (hf : Van n f) : Van n (Aop ρ 0 e ω f) := by
+  unfold Aop; exact Van.diagA _ hf
+
+/-- **The columns at high powers** (the note's `high`, nk_point.py:348, without the rounding term): for a direction `k` of
+order `m + 1` in `𝒜₁` (no `ω` part), an `X` that is the identity on the vectors of order `m` with no `ω` part, a field
+contraction at `x` with the numbers `cn ≥ ‖c‖`, `Wn ≥ ‖cY‖`, `Gn ≥ ‖cZ‖` and `d0` with `‖dE k‖ ≤ d0 ‖k‖` (the program's `d0`):
+`‖(1 − X dF) k‖ ≤ (1/(2m+1) + e)(cn²/ρ + d0 (cn Wn + ρ Gn)/(2(m+2))) ‖k‖`. For `m = J + 1` this is `high`. -/
+theorem high_column (hp : ∀ e, ParityPres ρ e) {P : Set ℝ} {e : ℝ} (he0 : 0 ≤ e) {x : EOdd ρ} {E₀ : S ρ} {ε : ℝ}
+    {q : NNReal} (hF : FieldContrE P e (thetaX ρ (x : XP ρ)) E₀ ε q) {ω : ℝ} (hω : ω ≠ 0)
+    (hxω : (thetaX ρ (x : XP ρ)).2 = (ω : ℂ)) (X : EOdd ρ →L[ℂ] EOdd ρ) {m : ℕ}
+    (hX : ∀ v : EOdd ρ, Van m (thetaX ρ (v : XP ρ)).1 → (thetaX ρ (v : XP ρ)).2 = 0 → X v = v)
+    (k : EOdd ρ) (hk : Van (m + 1) (thetaX ρ (k : XP ρ)).1) (hk2 : (thetaX ρ (k : XP ρ)).2 = 0)
+    {cn Wn Gn d0 : ℝ} (hc : ‖cOf ρ E₀‖ ≤ cn) (hW : ‖Wof ρ (thetaX ρ (x : XP ρ)).1 E₀‖ ≤ Wn)
+    (hG : ‖Gof ρ (thetaX ρ (x : XP ρ)).2 (thetaX ρ (x : XP ρ)).1 E₀‖ ≤ Gn) (hd0 : 0 ≤ d0)
+    (hdn : ∀ dE : S ρ × ℂ →L[ℂ] S ρ, HasFDerivAt (fun y : S ρ × ℂ => Efix ρ e y.2 y.1) dE (thetaX ρ (x : XP ρ)) →
+      ‖dE (thetaX ρ (k : XP ρ))‖ ≤ d0 * ‖(thetaX ρ (k : XP ρ)).1‖) :
+    ‖(ContinuousLinearMap.id ℂ (EOdd ρ) - X ∘L dFodd hp e x) k‖ ≤
+      (1 / (2 * (m : ℝ) + 1) + e) * (cn ^ 2 / ρ + d0 * (cn * Wn + ρ * Gn) / (2 * ((m : ℝ) + 2))) *
+        ‖(thetaX ρ (k : XP ρ)).1‖ := by
+  set θx := thetaX ρ (x : XP ρ) with hθx
+  set kθ := thetaX ρ (k : XP ρ) with hkθ
+  obtain ⟨L, dE, hL, hdE, hLeq, hLf⟩ := hasFDerivAt_Fmap hF.toFieldContr
+  have hdEv : Van (m + 1) (dE kθ) := dE_van hF.toFieldContr hLeq hk hk2
+  have hLk : L kθ = (kθ.1 - Aop ρ 0 e θx.2 (deltaG θx.2 θx.1 E₀ kθ.1 (dE kθ)),
+      Alg.coef ((0 : ℕ), (1 : ℤ)) kθ.1 + Alg.coef ((0 : ℕ), (-1 : ℤ)) kθ.1) := by
+    rw [hLf, dFgen_eq e θx E₀ dE kθ hk2]
+  have hc0 : Alg.coef ((0 : ℕ), (1 : ℤ)) kθ.1 + Alg.coef ((0 : ℕ), (-1 : ℤ)) kθ.1 = 0 := by
+    rw [hk 0 (by omega) 1, hk 0 (by omega) (-1)]; simp
+  -- the vector t = k − dF k
+  set r := dFodd hp e x k with hr
+  have hθr : thetaX ρ (r : XP ρ) = L kθ := by
+    have := coe_dFodd hp hL k
+    rw [hr, this]; simp
+    rfl
+  set t : EOdd ρ := k - r with ht
+  have hθt : thetaX ρ (t : XP ρ) = (Aop ρ 0 e θx.2 (deltaG θx.2 θx.1 E₀ kθ.1 (dE kθ)), 0) := by
+    have : (t : XP ρ) = (k : XP ρ) - (r : XP ρ) := rfl
+    rw [this, map_sub, hθr, hLk, hc0]
+    refine Prod.ext ?_ ?_
+    · simp only [Prod.fst_sub]; exact sub_sub_cancel _ _
+    · simp only [Prod.snd_sub]; rw [hk2]; simp
+  have hdG : Van m (deltaG θx.2 θx.1 E₀ kθ.1 (dE kθ)) := deltaG_van hk hdEv
+  have hXt : X t = t := hX t (by rw [hθt]; exact van_Aop hdG) (by rw [hθt])
+  have hXk : X k = k := hX k (hk.mono (Nat.le_succ m)) hk2
+  have hcol : (ContinuousLinearMap.id ℂ (EOdd ρ) - X ∘L dFodd hp e x) k = t := by
+    have : r = k - t := by rw [ht]; abel
+    have h0 : (ContinuousLinearMap.id ℂ (EOdd ρ) - X ∘L dFodd hp e x) k = k - X (dFodd hp e x k) := rfl
+    rw [h0, ← hr, this, map_sub, hXk, hXt]; abel
+  rw [hcol]
+  have hnorm : ‖t‖ = ‖Aop ρ 0 e θx.2 (deltaG θx.2 θx.1 E₀ kθ.1 (dE kθ))‖ := by
+    have : ‖t‖ = ‖(t : XP ρ)‖ := rfl
+    rw [this, norm_XP, hθt]; simp
+  rw [hnorm]
+  have hθx2 : θx.2 = (ω : ℂ) := hxω
+  have hE₀ : Efix ρ e θx.2 θx.1 = E₀ := Efix_at hF.toFieldContr
+  have hWn' : ‖Wof ρ θx.1 E₀‖ ≤ Wn := hW
+  rw [hθx2]
+  have hd' := hdn dE hdE
+  have := high_core he0 hω (Y := θx.1) (E₀ := E₀) (k₁ := kθ.1) (d' := dE kθ) hk hdEv hc (by simpa using hWn')
+    (by simpa [hθx2] using hG) hd0 hd'
+  simpa [hθx2] using this
+
+
+end Column
 
 end DSS.NKHigh
