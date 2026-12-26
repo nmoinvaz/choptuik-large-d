@@ -1626,14 +1626,15 @@ fn run() -> Result<bool, String> {
         Some("wsrc") => MUT_WSRC,
         Some("eps") => MUT_EPS,
         Some("strong") => strong::MUT_STRONG,
-        Some(k) => return Err(format!("--mutate={k}: coef, cone, early, wsrc, eps or strong")),
+        Some("dcon") => strong::MUT_DCON,
+        Some(k) => return Err(format!("--mutate={k}: coef, cone, early, wsrc, eps, strong or dcon")),
     };
     let known = [
         "jac", "ends", "lanes", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "slow", "M", "nodes", "to",
         "step", "min_step", "max_step", "var", "order", "theta", "err", "jump", "constraint", "constraint_ratio", "top", "Ms",
         "tail", "kmax", "ks_max", "steps", "ends_in", "keep", "fix", "near", "slope", "det", "vars", "root",
         "rates", "tol", "scan", "box", "trend", "beyn", "out", "vectors", "refine", "poly", "poly_bar", "span", "lu", "coarse",
-        "harm", "cut", "weak", "sweeps", "last", "chord", "inner", "leap", "pass", "perturb", "stage", "dirs", "by", "taper", "scaled", "cone",
+        "harm", "cut", "weak", "sweeps", "last", "chord", "inner", "leap", "pass", "dstep", "perturb", "stage", "dirs", "by", "taper", "scaled", "cone",
     ];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
         return Err(format!("unknown option --{k}"));

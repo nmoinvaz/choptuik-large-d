@@ -132,6 +132,8 @@ fn weak<P: TransposeSolve<Native>>(f: &Factors<P>, v: &mut Vecs<P>, sweeps: usiz
 
 /// mu's direction left out with the weak ones, the control of the cut
 pub const MUT_STRONG: u8 = 5;
+/// the constraint's size at the changed state in --dirs, not its change
+pub const MUT_DCON: u8 = 6;
 
 /// Newton's method without the weak directions, once per value of --cut, each from the last one's solution.
 /// Options: --weak=n directions followed (all those below the cut must be among them), --sweeps=n of inverse iteration,
@@ -151,7 +153,9 @@ pub const MUT_STRONG: u8 = 5;
 /// nonlinear.
 /// --pass=e hands over to the next cut once a step is below e. The directions left out turn a little from step to step, so the
 /// steps of an early stage can stall above --tol.
-/// The control --mutate=strong leaves out mu's direction as well.
+/// --dstep=h is the change along a direction for the constraint column of --dirs (1e-6).
+/// The control --mutate=strong leaves out mu's direction as well, --mutate=dcon takes that column from the size of the
+/// constraint at the changed state, not its change.
 pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<Solved, String> {
     let sh = layout::<B>(s, o)?;
     let num = |k: &str, d: f64| o.kw.get(k).map_or(Ok(d), |v| v.parse::<f64>().map_err(|e| format!("--{k}: {e}")));
@@ -186,6 +190,7 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let inner = num("inner", 0.0)?;
     let leap = num("leap", 0.0)? != 0.0;
     let pass = num("pass", 0.0)?;
+    let dstep = num("dstep", 1e-6)?;
     let mut kept = None;
     // the first step's contraction
     let mut theta = None;
@@ -328,8 +333,9 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             let names: Vec<String> = at[..4].iter().map(|&(a, i)| format!("{:.2} {}", a, g.name(i))).collect();
             let (c, r, pull) = (hi::<P>(dot::<P>(q, &x)), hi::<P>(dot::<P>(u, &f)), (delta(&state(&to)) - d0).hi / 1e-3);
             let mut to = x.clone();
-            add::<P>(&mut to, of::<P>(1e-6), q);
-            let breaks = constraints(&sh, &state(&to)).iter().zip(&c0).map(|(&a, &b)| (a - b).hi.abs()).fold(0.0, f64::max) / 1e-6;
+            add::<P>(&mut to, of::<P>(dstep), q);
+            let base = if o.mutate == MUT_DCON { vec![DD::ZERO; c0.len()] } else { c0.clone() };
+            let breaks = constraints(&sh, &state(&to)).iter().zip(&base).map(|(&a, &b)| (a - b).hi.abs()).fold(0.0, f64::max) / dstep;
             let missing = -r / s * pull;
             moves += if i < out { missing.abs() } else { 0.0 };
             text += &format!("{s:.2e},{},{c:.2e},{pull:.2e},{r:.2e},{:.2e},{missing:.2e},{breaks:.2e},{}\n", u8::from(i < out), -r / s, names.join("; "));
