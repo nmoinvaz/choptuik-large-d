@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 673 result · 94 negative · 118 correction · 8 retraction · 62 superseded
+60 discovery · 674 result · 94 negative · 118 correction · 8 retraction · 62 superseded
 
 ## Discovery
 
@@ -73,6 +73,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1099"></a>F1099 | 2026-12-26 | Lean 4: in the box theorem of the all-harmonics certificate eight of the named hypotheses follow from numbers at the nodes. The fields, the column sums, the ellipse and the wide columns are carried from the nodes to every real D of the box. The curvature bound and one parity lemma are still assumed, and the new numbers are not stored for the boxes yet (rows 94 to 96). | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1098"></a>F1098 | 2026-12-26 | A reason why both forms of the law for the echoing solutions fail: at first order in the center's size the tail's own factor has a resonance of three waves. Its logarithm grows like sqrt(omega) and turns once per 21.8 in omega, which no polynomial in ln omega follows. Formal derivation; the equations' recursion confirms it for omega 2 to 28. Higher orders are open. | numerical evidence | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1096"></a>F1096 | 2026-12-26 | At D = infinity every spherical mode of an echoing solution, rate L, is a mode of a test field on it with rate L - 2, except L = 1, 2, and gravitational waves have the rates L - 2 - l. Reason: the derivative of a heat solution along the curve perturbs the curve. So the counts need one linear equation on a fixed background. Solution 2's pair agrees to 1.3e-8. | proved | stability mode count | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) [#1330](https://github.com/nmoinvaz/choptuik-large-d/issues/1330) |
 | <a id="f1095"></a>F1095 | 2026-12-26 | Gravitational waves (tensor type, angular number l >= 2) on the echoing solution decay in every case computed: solution 1 at D = infinity, 10000, 2002, 1114, 500, 200, l up to 20: rightmost rate -l to within 5e-4. The wave is a massless test field on the fixed background (checked with sympy for l = 2, D = 5). Solution 2 at D = infinity, l = 2: -1.793. | numerical evidence | stability mode count | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
