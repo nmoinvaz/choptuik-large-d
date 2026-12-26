@@ -31,9 +31,10 @@ t < 0 < r. With Φ = ∂_r φ and Π = a ∂_t φ / α the four equations, each 
 * `momentum`: the momentum constraint R_tr = ∂_t φ ∂_r φ, that is n ∂_t a/(r a) = ∂_t φ ∂_r φ;
 * `wave`: □φ = 0, that is ∂_t (a ∂_t φ / α) = r⁻ⁿ ∂_r (rⁿ α ∂_r φ / a).
 With T_μν = ∂_μ φ ∂_ν φ − ½ g_μν (∂φ)², the angular components follow (Bianchi identity). Not in Lean: that these four are the
-covariant system. `lean/review/check_leanmain.py` checks it with sympy for n = 2, 3, 4 on the metric written out: the four imply
-every component of Ric − dφ ⊗ dφ, and they are G^t_t − T^t_t, G^r_r − T^r_r, R_tr − ∂_t φ ∂_r φ and □φ up to the factors
-−n/(r a³), n/(r a² α), n/(r a) and −1/(a α). The solutions are C² (so that `deriv` is the partial derivative) with a, α > 0. -/
+covariant system. `lean/review/check_leanmain.py` checks it with sympy, on the metric written out for n = 2, 3, 4 and for a symbolic n
+with the warped-product Ricci tensor (equal to the written-out one at n = 2, 3, 4): the four imply every component of Ric − dφ ⊗ dφ,
+and they are G^t_t − T^t_t, G^r_r − T^r_r, R_tr − ∂_t φ ∂_r φ and □φ up to the factors −n/(r a³), n/(r a² α), n/(r a) and −1/(a α).
+The solutions are C² (so that `deriv` is the partial derivative) with a, α > 0. -/
 structure EinsteinScalar (n : ℝ) (U : Set (ℝ × ℝ)) (a α φ : ℝ → ℝ → ℝ) : Prop where
   isOpen : IsOpen U
   domain : ∀ q ∈ U, q.1 < 0 ∧ 0 < q.2

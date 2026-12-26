@@ -4,8 +4,9 @@ with the Lean: the equations of `EinsteinScalar` are compared with the covariant
 the metric ds^2 = -al^2 dt^2 + a^2 dr^2 + r^2 dOmega_n^2 written out for n = 2, 3, 4, and a solution made here from the
 centre's series (own recursion) is run through them, with the drift of the file.
 
-  1. cov:   the four equations imply every component of Ric - dphi dphi (n = 2, 3, 4), and each is a component of
-            G - T (G_tt, G_rr), R_tr, box phi (exact factors printed).
+  1. cov:   the four equations imply every component of Ric - dphi dphi (n = 2, 3, 4 by brute-force curvature of the metric
+            written out, and for a symbolic n by the warped-product formulas, which reproduce the brute-force Ricci tensors at
+            n = 2, 3, 4), and each equation is a component of G - T (G_tt, G_rr), R_tr, box phi (exact factors).
   2. chain: E1-E4, M = 0 and the first integral K = const (in x) give the four equations in (t, r) (chain rule).
   3. sol:   a solution from the centre series (n = 5/2 and 3, a = 1/4, order 10) satisfies the four equations in (t, r) at
             sample points, with drift = sqrt(2 n) a > 0 and drift^2 = n (1 - n/(2N)) < n.
@@ -145,6 +146,87 @@ def covariant(nn):
     report(f'cov n={nn}: box phi = -wave/(a al)', sp.simplify(box + Ew / (a * al)) == 0)
 
 
+def warped_ricci(nn, a, al):
+    """Ricci of ds^2 = -al^2 dt^2 + a^2 dr^2 + r^2 dOmega_n (any n): R_ab = R2_ab - n Hess_ab(r)/r on (t, r) and
+    R_ij = ((n - 1)(1 - |dr|^2) - r box2 r) gamma_ij on the unit sphere; returns R_tt, R_tr, R_rr and the coefficient of gamma_ij."""
+    X = [t, r]
+    g = sp.diag(-al ** 2, a ** 2)
+    gi = g.inv()
+    Gam = [[[sum(gi[l, q] * (sp.diff(g[q, m], X[k]) + sp.diff(g[q, k], X[m]) - sp.diff(g[m, k], X[q])) for q in range(2)) / 2
+             for k in range(2)] for m in range(2)] for l in range(2)]
+    def R2(m, k):
+        s = 0
+        for l in range(2):
+            s += sp.diff(Gam[l][m][k], X[l]) - sp.diff(Gam[l][m][l], X[k])
+            for q in range(2):
+                s += Gam[l][l][q] * Gam[q][m][k] - Gam[l][k][q] * Gam[q][m][l]
+        return s
+    hess = lambda m, k: -Gam[1][m][k]
+    Rab = {(m, k): R2(m, k) - nn * hess(m, k) / r for m in range(2) for k in range(2)}
+    box = sum(gi[m, k] * hess(m, k) for m in range(2) for k in range(2))
+    ang = (nn - 1) * (1 - gi[1, 1]) - r * box
+    return Rab, ang
+
+
+def covariant_general():
+    """The reduction of cov(n), for a symbolic n, with the warped-product formulas; they reproduce the brute-force Ricci tensors."""
+    nn = sp.Symbol('n', positive=True)
+    a = sp.Function('a')(t, r)
+    al = sp.Function('al')(t, r)
+    ph = sp.Function('ph')(t, r)
+    eqs = four(nn, a, al, ph)
+    Ea, Eal, Et, Ew = eqs['hamiltonian'], eqs['slicing'], eqs['momentum'], eqs['wave']
+    ph_tt = sp.solve(Ew, sp.diff(ph, t, 2))[0]
+    rules = {'a_r': sp.diff(a, r) - Ea, 'al_r': sp.diff(al, r) - Eal, 'a_t': sp.diff(a, t) - Et}
+    def red(e):
+        for _ in range(40):
+            changed = False
+            for d in sorted(e.atoms(sp.Derivative), key=lambda d: -d.derivative_count):
+                cnt = dict(d.variable_count)
+                i, j = cnt.get(t, 0), cnt.get(r, 0)
+                new = None
+                if d.expr == a:
+                    base, rest = (rules['a_r'], (i, j - 1)) if j > 0 else (rules['a_t'], (i - 1, 0))
+                    new = base
+                    if rest[0]:
+                        new = sp.diff(new, t, rest[0])
+                    if rest[1]:
+                        new = sp.diff(new, r, rest[1])
+                elif d.expr == al and j > 0:
+                    new = rules['al_r']
+                    if i:
+                        new = sp.diff(new, t, i)
+                    if j - 1:
+                        new = sp.diff(new, r, j - 1)
+                elif d.expr == ph and j == 0 and i == 2:
+                    new = ph_tt
+                if new is not None:
+                    e = e.subs(d, new).doit()
+                    changed = True
+                    break
+            if not changed:
+                break
+        return e
+    Rab, ang = warped_ricci(nn, a, al)
+    dt_, dr_ = sp.diff(ph, t), sp.diff(ph, r)
+    comp = {'tt': Rab[(0, 0)] - dt_ * dt_, 'tr': Rab[(0, 1)] - dt_ * dr_, 'rr': Rab[(1, 1)] - dr_ * dr_, 'angular': ang}
+    for name, e in comp.items():
+        res = sp.simplify(red(e.doit()))
+        report(f'cov symbolic n: Ric_{name} - dphi dphi = 0 from the four equations (warped-product formulas)', res == 0)
+    # the warped formulas are the brute-force Ricci tensors at n = 2, 3, 4 (same metric, same fields)
+    for n0 in (2, 3, 4):
+        th = sp.symbols('th1:%d' % (n0 + 1), real=True)
+        Xs = [t, r] + list(th)
+        gg = [-al ** 2, a ** 2, r ** 2]
+        for k in range(1, n0):
+            gg.append(r ** 2 * sp.prod([sp.sin(th[j]) ** 2 for j in range(k)]))
+        Ric = ricci_diag(Xs, gg)
+        Rw, angw = warped_ricci(sp.Integer(n0), a, al)
+        ok = all(sp.simplify(Ric[m, k] - Rw[(m, k)]) == 0 for m in range(2) for k in range(2))
+        ok = ok and sp.simplify(Ric[2, 2] - angw) == 0
+        report(f'cov symbolic n: the warped-product Ricci tensor is the brute-force one at n = {n0}', ok)
+
+
 # --------------------------------------------------------------------------------------------- 2. chain rule
 def chain(nn):
     b, c, p, m = [sp.Function(s)(x) for s in 'bcpm']
@@ -257,6 +339,7 @@ if __name__ == '__main__':
     if MUT in (None, 'ra_sign', 'ral_sign', 'ta_factor', 'wave_n'):
         for nn in (2, 3, 4):
             covariant(nn)
+        covariant_general()
     if MUT in (None, 'ra_sign', 'ral_sign', 'ta_factor', 'wave_n', 'fp', 'delta', 'kfac'):
         chain(sp.Rational(5, 2))
     if MUT in (None, 'ra_sign', 'ral_sign', 'ta_factor', 'wave_n', 'drift_sign'):
