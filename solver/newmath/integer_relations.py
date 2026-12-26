@@ -252,7 +252,7 @@ def run_lll(kind, spec, N, ex, d, H):
     t = to_val(N, ex)
     F, dF = vec(kind, spec, t)
     mp.dps = WORK_DPS
-    S = mpf(10) ** (-ex)
+    S = 1 / (mpf(10) ** ex * sum(abs(x) for x in dF))
     k = len(F)
     rows = []
     for i, f in enumerate(F):
