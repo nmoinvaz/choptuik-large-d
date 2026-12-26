@@ -5,7 +5,8 @@ With --sol=5 the same for the fifth, from I1326-fifth-dh170.
     python3 fourth_solution_low.py ham RAW/I1326-fourth-macm3 [--threads=2] [--mutate=swap]
     python3 fourth_solution_low.py table RAW/I1326-fourth-macm3 --csv=data/fourth_solution_low.csv
     python3 fourth_solution_low.py table RAW/I1326-fourth-macm3 --check=data/fourth_solution_low.csv [--mutate=bump]
-    python3 fourth_solution_low.py table RAW/I1326-fifth-dh170 --sol=5 --csv=data/fifth_solution_low.csv
+    python3 fourth_solution_low.py table RAW/I1326-fifth-dh170 --sol=5 --grade=preliminary --bar=1e-6
+        --center=RAW/I1326-fifth-dh170/runs/ks_all.jsonl --csv=data/fifth_solution_low.csv
 
 `ham` needs the hp build (hpkernel); it writes <state>.ham.json beside each form-S state on 48 points or more: form A's
 segment residual in double-double with a slaved. `table` needs mpmath only.
@@ -34,7 +35,9 @@ grade), which checks the equations and is no second value, and "value" otherwise
 `table` exits 1 when a D's value (on 32 points for Gundlach's form, so that one grid is compared) is farther than
 --bar (1e-7) from the polynomial in 1/(D-2) through its neighbours' (the ends are not checked), when the two forms
 differ by more than --overlap (1e-9) at a shared D whose RT row is a value, or, with --check, when the rebuilt rows
-differ from the file. --mutate=bump adds 1e-6 to the middle row and must fail.
+differ from the file. --mutate=bump adds 1e-6 to the middle row and must fail. --grade=X names the grade of rows on fewer than 48 points (default
+"start"); --center=FILE adds the column center_move, the largest move of the center rows from 330 to 420 terms
+(horizon_ks_check.py --kc2=420, one JSON line per state in FILE).
 """
 import csv
 import glob
@@ -132,10 +135,11 @@ def table(raw):
     return rows
 
 
-def cells(p, sol="4"):
+def cells(p, sol="4", grade="start", center=None):
     seconds = "" if p["seconds"] is None else f"{p['seconds']:.0f}"
     return [sol, mp.nstr(p["D"], 17), mp.nstr(p["Delta"], 20), p["form"], str(p["M"]), p["error"], p["constraint"], seconds,
-            str(p["kf"]), str(p["kc"]), str(p["node"]), str(p["ks"]), p.get("grade") or ("start" if p["M"] < 48 else "value")]
+            str(p["kf"]), str(p["kc"]), str(p["node"]), str(p["ks"]),
+            p.get("grade") or (grade if p["M"] < 48 else "value"), *([] if center is None else [center.get(p["D"], "")])]
 
 
 def out_of_line(rows, bar):
@@ -199,7 +203,12 @@ def main():
         mid[len(mid) // 2]["walk"] += mp.mpf("1e-6")
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
-    w.writerows([COLS, *(cells(p, sol) for p in rows)])
+    center = None
+    if "center" in opt:
+        center = {mp.mpf(r["check"]["D"]): f"{r['check']['moved_center']:.1e}" for r in lines(opt["center"])
+                  if r.get("check") and not r.get("next")}
+    w.writerows([COLS + (["center_move"] if center is not None else []),
+                 *(cells(p, sol, opt.get("grade", "start"), center) for p in rows)])
     fail = 0
     for form, D, miss in out_of_line(rows, mp.mpf(opt.get("bar", "1e-7"))):
         print(f"out of line: {form} D {D} is {miss:+.1e} from its neighbours")
