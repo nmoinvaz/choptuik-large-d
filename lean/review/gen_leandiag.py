@@ -12,12 +12,12 @@ NS = "DSS.Strip"
 GROUPS = {  # output file -> modules
     "MustFail_leandiag.lean": ["StripDiagCR", "StripDiagGlue", "StripDiagInt", "StripDiagBdry"],
     "MustFail_leandiag_2.lean": ["StripDiagOp", "StripDiagHolo"],
-    "MustFail_leandiag_3.lean": ["StripDiagDecay", "StripDiagInst", "StripDiagStep3"],
+    "MustFail_leandiag_3.lean": ["StripDiagDecay", "StripDiagUniq", "StripDiagInst", "StripDiagInst1", "StripDiagStep3"],
 }
 MODULES = [m for ms in GROUPS.values() for m in ms]
 MUT = {
  "cd_of_partials": [("HasDerivAt f (D ω₀) ω₀", "HasDerivAt f (-D ω₀) ω₀")],
- "glue_horizontal": [("DifferentiableOn ℂ f U := ", "DifferentiableOn ℂ f (U ∪ {z | z.im = y₀ + 1}) := ")],
+ "glue_horizontal": [("DifferentiableOn ℂ f U", "DifferentiableOn ℂ f (U ∪ {z | z.im = y₀ + 1})")],
  "Kd_hasDerivAt": [("HasDerivAt (Kd G R) (-G", "HasDerivAt (Kd G R) (G")],
  "Jd_dirc": [("(-(cdir * G ω)) 0", "(cdir * G ω) 0")],
  "Jd_dir1": [("(G (ray (ω.re - ω.im) R) - G ω) 0", "(G (ray (ω.re - ω.im) R) + G ω) 0")],
