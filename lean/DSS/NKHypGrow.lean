@@ -2394,4 +2394,33 @@ theorem box_certificate_nodes (n : BoxNumbers) (hn : n.Check ρ) (hr0 : 0 ≤ (n
 
 end Capstone
 
+section WX
+
+/-- **The weight `wX` of `WideAt` from the column sums**: `‖X′(e) (u^j e^{iμθ}, 0)‖ ≤ ρ^j Σ_{i∈S} |Σ_k T_k(x) M_k(i, p)|` at `e = c + h x` (nk_point.py:324: `wt`). -/
+theorem norm_XPoly_colY_le {a b : ℝ} (hab : a < b) {K J M : ℕ} (Mat : ℕ → Co → Co → ℂ) (x : ℝ) (p : Idx) (hp : ¬ Even p.2)
+    (hpb : some p ∈ blockCo J M) :
+    ‖XPoly K (blockCo J M) Mat a b ((a + b) / 2 + (b - a) / 2 * x) (colY (ρ := ρ) p hp)‖ ≤
+      ρ ^ p.1 * ∑ i ∈ blockCo J M, ‖∑ k ∈ Finset.range K, (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval (x : ℂ) * Mat k i (some p)‖ := by
+  have hρ : 0 < ρ := Fact.out
+  have hT := blockCo_odd J M
+  have hu := (thetaX_unitV_some (ρ := ρ) p).resolve_right hp
+  have hcol2 : ((colY p hp : EOdd ρ) : XP ρ) = ((ρ ^ p.1 : ℝ) : ℂ) • ((unitV (some p) : EOdd ρ) : XP ρ) := by
+    have h1 : ((unitV (some p) : EOdd ρ) : XP ρ) = (thetaX ρ).symm (((Fin1.single p (((ρ ^ p.1)⁻¹ : ℝ) : ℂ) : Fin1 (wt ρ 0)) : S ρ), 0) := by
+      apply (thetaX ρ).injective
+      rw [hu]; simp
+    show (thetaX ρ).symm (((Fin1.single p 1 : Fin1 (wt ρ 0)) : S ρ), 0) = _
+    rw [h1, DSS.NKAlgebra.symm_single p (((ρ ^ p.1)⁻¹ : ℝ) : ℂ), smul_smul, ← Complex.ofReal_mul, mul_inv_cancel₀ (pow_pos hρ _).ne']
+    simp
+  have h0 : ‖XPoly K (blockCo J M) Mat a b ((a + b) / 2 + (b - a) / 2 * x) (colY (ρ := ρ) p hp)‖ =
+      ‖XhPoly K (blockCo J M) Mat (x : ℂ) ((colY p hp : EOdd ρ) : XP ρ)‖ := by
+    rw [XhPoly_real hab]; rfl
+  rw [h0, hcol2, map_smul, norm_smul, Complex.norm_real, Real.norm_of_nonneg (pow_pos hρ _).le, DSS.NKBindNorm.XhPoly_unit_eq hT Mat (x : ℂ) hpb]
+  refine mul_le_mul_of_nonneg_left ?_ (pow_pos hρ _).le
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i hi => ?_)
+  rw [norm_smul]
+  have : ‖((unitV i : EOdd ρ) : XP ρ)‖ = 1 := norm_unitV (hT i hi)
+  rw [this, mul_one]
+
+end WX
+
 end DSS.NKHypGrow
