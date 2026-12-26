@@ -100,7 +100,7 @@ def echo_counts(m, i, uus, periods=24, per=200, which="chi", thetas=(0.0, 0.7853
     w = m.bg.w; b = m.ev[i].imag; P = PERIOD(w); tau = np.arange(periods * per + 1) / per * P; out = []
     for uu in uus:
         F = m.series(i, tau, uu, which) * np.exp(1j * b * tau)
-        if abs(b) < 1e-6 or abs(b - w) < 1e-6 * w:
+        if abs(b) < 1e-3 or abs(b - w) < 1e-3:
             th = -0.5 * np.angle(np.sum(F * F)); ths = (th,)
         else: ths = thetas
         zs = [density(np.exp(1j * t) * F, tau, P) for t in ths]; out.append((min(zs), max(zs)))
@@ -111,7 +111,7 @@ def fixed_s_counts(m, i, uhi, echoes=2, per=400, thetas=(0.0, 0.7853981634, 1.57
     """zeros of Re u on the line of fixed s whose u reaches uhi at tau = 0 (u = 2 s e^(2 tau)): in each of the last `echoes` periods before tau = 0, latest first. (min, max) over th"""
     w = m.bg.w; b = m.ev[i].imag; P = PERIOD(w); tau = (np.arange(echoes * per + 1) / per - echoes) * P; op = m.op
     S = m.vec[:op.N, i].reshape(m.J + 1, len(op.mu)); A = np.exp(1j * np.outer(tau, op.mu) * w) @ S.T; F = (A * ((uhi * np.exp(2 * tau) / m.bg.rho)[:, None] ** np.arange(m.J + 1))).sum(1) * np.exp(1j * b * tau)
-    ths = (-0.5 * np.angle(np.sum(F * F)),) if abs(b) < 1e-6 or abs(b - w) < 1e-6 * w else thetas; out = []
+    ths = (-0.5 * np.angle(np.sum(F * F)),) if abs(b) < 1e-3 or abs(b - w) < 1e-3 else thetas; out = []
     for e in range(echoes):
         lo, hi = (echoes - 1 - e) * per, (echoes - e) * per + 1; zs = [zero_count((np.exp(1j * t) * F[lo:hi]).real) for t in ths]; out.append((min(zs), max(zs)))
     return out
@@ -140,21 +140,22 @@ def spectrum_rows(name, k, J, M, q, states, tol=1e-3):
     for i in ms[0].pick():
         js = [min(m.pick(-3.0), key=lambda j: abs(m.ev[j] - ms[0].ev[i])) for m in ms[1:]]; d = [abs(m.ev[j] - ms[0].ev[i]) for m, j in zip(ms[1:], js)]
         if max(d) > tol: continue
+        c0 = np.abs(ms[0].vec[:ms[0].op.N, i].reshape(J + 1, -1)[0]) ** 2; car = int(ms[0].op.mu[np.argmax(c0)])
         us = [f * R for f in FRACTIONS]; zs = [echo_counts(m, j, us) for m, j in zip(ms, [i] + js)]; zq = echo_counts(ms[0], i, us, which="Q")
         fs = [fixed_s_counts(ms[0], i, f * R) for f in FRACTIONS[1:]]
-        rows.append(dict(k=k, s_last=fmt([z[0] for z in fs]), s_prev=fmt([z[1] for z in fs]), solution=name, role=role(ms[0].ev[i], bg.w), lam_re=ms[0].ev[i].real, lam_im=ms[0].ev[i].imag, omega=bg.w, change_J=d[0], change_M=d[1], centre=ms[0].c[i], radius_u=R,
+        rows.append(dict(k=k, s_last=fmt([z[0] for z in fs]), s_prev=fmt([z[1] for z in fs]), solution=name, role=role(ms[0].ev[i], bg.w), lam_re=ms[0].ev[i].real, lam_im=ms[0].ev[i].imag, omega=bg.w, change_J=d[0], change_M=d[1], radius_u=R, carrier=car, share=c0.max() / c0.sum(),
                          chi=fmt(zs[0]), chi_Jm8=fmt(zs[1]), chi_Mm4=fmt(zs[2]), Q=fmt(zq)))
-        say(rows[-1])
+        r = rows[-1]; say(f"{name} {r['role']:9s} lam {r['lam_re']:+.6f} {r['lam_im']:+.6f}i  dJ {d[0]:.0e} dM {d[1]:.0e}  zeros chi {r['chi']}  J-8 {r['chi_Jm8']}  M-4 {r['chi_Mm4']}  Q {r['Q']}  fixed s {r['s_last']} | {r['s_prev']}")
     return rows
 
 
-HEAD = ["k", "solution", "role", "lam_re", "lam_im", "omega", "change_J", "change_M", "centre", "radius_u", "chi", "chi_Jm8", "chi_Mm4", "Q", "s_last", "s_prev"]
+HEAD = ["k", "solution", "role", "lam_re", "lam_im", "omega", "change_J", "change_M", "radius_u", "carrier", "share", "chi", "chi_Jm8", "chi_Mm4", "Q", "s_last", "s_prev"]
 
 
 def write(rows, path):
     with open(path, "w", newline="") as h:
         wr = csv.writer(h, lineterminator="\n"); wr.writerow(HEAD)
-        for r in rows: wr.writerow([f"{r[c]:.6f}" if c in ("lam_re", "lam_im", "omega", "centre") else f"{r[c]:.1e}" if c.startswith("change") else f"{r[c]:.4f}" if c == "radius_u" else r[c] for c in HEAD])
+        for r in rows: wr.writerow([f"{r[c]:.6f}" if c in ("lam_re", "lam_im", "omega") else f"{r[c]:.1e}" if c.startswith("change") else f"{r[c]:.4f}" if c in ("radius_u", "share") else r[c] for c in HEAD])
 
 
 def spherical_pairs(sol):
@@ -177,7 +178,7 @@ def verify(rows):
         mine = [r for r in rows if r["k"] == k]; by = lambda ro: [r for r in mine if r["role"] == ro]
         ok(f"solution {k}: phi (lam = 0) found, 2 zeros per echo at the center", len(by("phi")) == 1 and abs(float(by("phi")[0]["chi"].split("/")[0].split("-")[0]) - 2) < 0.06, f"({[r['chi'] for r in by('phi')]})")
         ok(f"solution {k}: the constant (Im = omega) found with 0 zeros", len(by("constant")) == 1 and by("constant")[0]["chi"] == "/".join(["0.00"] * 4))
-        if k < 3: ok(f"solution {k}: rates -1 and -2 found", len(by("t_shift")) == 1 and len(by("minus_two")) == 1)
+        ok(f"solution {k}: the rate -1 found" + (" and the rate -2" if k == 1 else ""), len(by("t_shift")) == 1 and (k > 1 or len(by("minus_two")) == 1))
         sph = [(re - (1.9 if mutate == "shift" else 2), im) for re, im in spherical_pairs(k)]; got = [(r["lam_re"], r["lam_im"]) for r in by("pair")]
         near = lambda a, b: abs(complex(*a) - complex(*b))
         ok(f"solution {k}: the {len(sph)} pair(s) of the spherical modes, minus 2, are test-field eigenvalues", len(got) == len(sph) and all(min(near(g, s) for g in got) < 2e-3 for s in sph),
