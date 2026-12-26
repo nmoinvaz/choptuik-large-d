@@ -15,6 +15,7 @@ points of its solution meets its Delta to 1e-3 (at the two ends the check is one
 this solution at the same D, the two agree to 1e-5.  Columns are those of hp/data/points_series.csv: Delta at (M 41, J + 40), error the larger of
 the two steps, constraint the largest residual of conv_v.py's equations on that state over the powers below 30 (code that shares nothing with the
 solver; above those float64 cancellation swamps it; limit 1e-8), seconds of the last solve."""
+import collections
 import csv
 import glob
 import json
@@ -165,6 +166,9 @@ def table(outs, write, main, mutate):
         with open(f"{out}/walk.jsonl") as f:
             for r in map(json.loads, f): pts[r["solution"], r["D"]] = dict(r, last=f"{out}/states/{r['states'][2]}")
     pts = sorted(pts.values(), key=lambda r: (r["solution"], -float(r["D"])))
+    for sol, n in sorted(collections.Counter(r["solution"] for r in pts).items()):
+        if n < 5: print(f"solution {sol}: {n} point(s), too few for the continuation test, left out")
+    pts = [r for r in pts if sum(o["solution"] == r["solution"] for o in pts) >= 5]
     ref = {}
     if main:
         with open(main) as f:
