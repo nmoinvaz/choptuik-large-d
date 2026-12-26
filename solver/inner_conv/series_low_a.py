@@ -13,7 +13,7 @@ through BEST_A; without it --slope raises a by that much for each unit of D walk
 A row needs four misses below 1e-6: the M step, the J step, the a step, and the polynomial through the 8 nearest other points (leave one out).  A new
 point must also be within 1e-3 of the cubic in x = 1/(D - 2) through the four points above it (--above gives the solved ones; solutions cross, so a small
 residual does not show the branch).  A J or M step of 1e-6 or more redoes the point at a larger J or M + 8; a failed solve or a miss of the cubic halves
-the step in D, and a step below 0.2 ends the walk.  --seed holds the states s<SOL>_D<D>_M*.txt that start it, one for each D.  --seta, --setJ and --setM
+the step in D, and a step below 0.2 ends the walk.  An a step of 1e-6 or more redoes the point at a larger J.  --seed holds the states s<SOL>_D<D>_M*.txt that start it, one for each D.  --seta, --setJ and --setM
 replace the a, J and M a resumed walk would take up.  --also holds states that replace the guesses' states of their D (the same solution walked up in a).  A state of D already in OUT/states starts that D, the one with most powers; any other D is led in at M = --leadM (lead).  Only the states of
 the value of each point are kept.
 
@@ -290,6 +290,10 @@ def walk(out, sol, Ds, seed, exe, above, a, da, M, J, dJ, Jmax, aim, threads, fr
             a2 = round(a_D - da, 6)
             path2, rec2 = W.solve(D, M + 8, J + dJ_n, a2, load(states[2], M + 8, J + dJ_n, a2))
             if path2 is None: why = f"no solve at a {a2:g}, exit {rec2['exit']}"
+            elif abs(rec2["Delta"] - d) >= 1e-6 and J + dJ_n + dJ <= Jmax:      # the window in a widens with J
+                print(f"solution {sol} D {D}: a step {rec2['Delta'] - d:+.1e} at J {J + dJ_n}, again", flush=True)
+                J += dJ_n
+                continue
         if why is not None:
             mid = f"{2 + 2 / (x + x_of(last)):.6g}"                      # half way in x
             print(f"solution {sol} D {D}: not taken, {why}", flush=True)
