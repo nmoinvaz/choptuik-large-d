@@ -3,7 +3,8 @@
 block (J, M) (#361, proof/A_all_second_box.md). A forecast, not a certificate.
 
 At each center (any D; the solve need only be good to about 1e-10) it forms the block inverse and prints the largest column of 1 - X'F' among the block's and among
-those next to it (j = J + 1), without the cut and rounding terms, and nk_point.py's bound of the columns j > J + 1, (1/(2J + 3) + e)(|c|^2/rho + d0 back/(J + 3)).
+those next to it (j = J + 1), without the cut and rounding terms, and nk_point.py's bound of the columns j > J + 1,
+(1/(2J + 3) + e)(|c|^2/rho + d0 back/(J + 3)) + errf, errf = |X'A| (|op of the enclosed fields - op| + 1e-13 op + rem back) being its rounding allowance.
 --high0=V: that bound at the first center must be V to 0.002, or it exits 1 (section 12 of A_all_second.md has 0.6519 at D = infinity); --mutate=noback drops
 the second term and must fail.
 --nodes: these centers (places in the list) are the K Chebyshev nodes of [0, --e0]; it prints their |Y_m| and |X_m| and nk_box.Box.ellipse's bounds on --ell.
@@ -60,16 +61,22 @@ def main():
         e = e_of(D)
         pt = Point(ball(e), fr, J, M, say)
         full, w, Eh = pt.load(f)
-        pt.defect(pt.real(full), w, Eh)
+        pt.defect(pt.real(full), w, Eh, True, 5)        # E solved again: a loose center's E is stale, and errf multiplies its error by |X'A|
         pt.st.derivative_fields()
         mt = Matrices(pt.st, J, pt.M2, pt.Lm, pt.N1, pt.tol)
         X = pt.inverse(mt)
         block, beside = columns(pt, mt, X)
         far = Norms(mt, extra=True)
         back = 0.0 if kw.get("mutate") == "noback" else far.d0 * far.back / (J + 3)
-        high = (1 / (2 * J + 3) + float(e)) * (far.n["c"] ** 2 / pt.rf + back) if far.q < 1 else np.inf
+        inb = (mt.jr <= J) & (abs(mt.mr) <= M)
+        wt = np.ones(len(mt.jr))
+        wt[inb] = (np.abs(X).sum(0) * (1 + 1e-10))[: pt.n]
+        XA = max(1 / np.sqrt(1 + (mt.w0 * 0.999999) ** 2) + float(e), float((wt * mt.ar).max()))
+        plain = Norms(mt)
+        errf = XA * (abs(far.op - plain.op) + plain.op * 1e-13 + mt.rem * plain.back)
+        high = (1 / (2 * J + 3) + float(e)) * (far.n["c"] ** 2 / pt.rf + back) + errf if far.q < 1 else np.inf
         high_first = high if high_first is None else high_first
-        say(f"centre {i}: D {D} e {float(e):.4e} |X'| {np.abs(X).sum(0).max():.3e} omega {float(pt.w):.15f}; block {block:.4f}, next {beside:.4f}, high {high:.4f}")
+        say(f"centre {i}: D {D} e {float(e):.4e} |X'| {np.abs(X).sum(0).max():.3e} omega {float(pt.w):.15f}; block {block:.4f}, next {beside:.4f}, high {high:.4f} (errf {errf:.4f}, |X'A| {XA:.3e})")
         if i in nodes:
             kept[i] = dict(e=e, Y=pt.Ya, w=pt.w, Eh=pt.st.Eh.rows(), X=X)
         del mt
