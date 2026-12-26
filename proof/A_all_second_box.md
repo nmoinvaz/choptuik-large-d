@@ -1,8 +1,9 @@
 # A_all_second_box: a box of dimensions for the second echoing solution
 
-**Nothing here is certified on a box yet.** The samples of the box run on another machine. No independent review has
-been made of this note, of `nk_box.py` at these settings, or of the option `--xsum=small`. This note has the statement
-the run would certify, the settings, the forecast, the commands and the checks.
+**Nothing here is certified on a box yet.** The samples of the box run on another machine. One finite dimension,
+D = 20002, closes (section 5). No independent review has been made of this note, of `nk_box.py` at these settings, or of
+the options `--xsum=small` and `--errv=weighted`. This note has the statement the run would certify, the settings, the
+forecast, the commands and the checks.
 
 ## 1. What the run would certify
 
@@ -122,7 +123,7 @@ python3 second_box_reach_361.py START reach/n2.json reach/n1.json reach/n0.json 
 ```
 
 The count of samples for the box, by the arithmetic of `join` (`second_box_plan_361.py` on the log of
-`second_box_forecast_361.py`; `logs/plan.log` holds the command of every row here and in section 9).
+`second_box_forecast_361.py`; `logs/plan.log` holds the command of every row here and in section 10).
 
 `join` closes when R + (Z − 1) r + C r²/2 < 0 and Z + C r < 1 at r = 2R/(1 − Z), where R is X′F on the box. That needs
 (1 − Z)² > 2 C · X′F, not only Z < 1. With C = 1.29e13 (at D = 20002) and X′F = 1.13e-16 (N = 27), it is Z ≤ 0.945.
@@ -140,7 +141,32 @@ above the power N, which grows with ‖X′A‖. The near column is the largest 
 
 The high-power column is taken as 0.67 and X′F at a node as 3.8e-17.
 
-## 5. Commands
+## 5. At D = 20002, one point
+
+With the settings of section 3 and no box, `nk_point.py` closes at D = 20002, the middle of the box in e:
+
+| quantity | value |
+|---|---|
+| R | 3.77e-17 |
+| Z: block 0.5400, next to the block 0.6614, j > 91 0.6601, \|μ\| > 161 0.6111, w 0.46 | 0.6614 |
+| C | 1.29e13 |
+| r | 2.23e-16 |
+| R + (Z − 1) r + C r²/2 | −3.74e-17 |
+| Z + C r | 0.6643 |
+| Δ | 1.4968676398979867 ± 8.9e-17 |
+
+The ± is the radius of the ball that holds the one zero. So at D = 20002 there is one solution within 2.2e-16 of the
+center. The first solution's Δ over [0, 1/2000], which holds this e, is 1.65 ± 6.1e-3 (`data/nk_box1.json`), so this is
+another solution. `python3 hp/delta_nodes.py 2 20002` gives 1.4968676399.
+
+```bash
+python3 nk_point.py CENTRE 20002 90 41 --Jc=130 --Mc=121 --rho=1/36 --M2=161 --dN=80 --dL=130 --tol=1e-14 --errv=weighted
+```
+
+CENTRE is `forecast/c3_1.json` of raw folder `I361-361s2box`. The run took 5934 s on one thread and 5.55 GB
+(`logs/point20002_full.log`). Its control `--mutate=shift`, which moves ω by 1e-6, «SHIFT».
+
+## 6. Commands
 
 The samples of the box are made with commit `1b30b671c`. It is `b58842676` with two changes that only make `nk_point.py`
 faster: rows that are zero are left out of each piece of columns, and the chain on the moduli runs in real numbers.
@@ -183,7 +209,7 @@ center of the certificate of section 12, `s2/centre_36_big.json` of raw folder `
 python3 nk_box_join_point.py box.json $DIR/poly.json POINT --r=2.06e-16 --first=data/nk_box1.json
 ```
 
-## 6. Checks that can fail
+## 7. Checks that can fail
 
 | check | what it shows | exit | control, exit |
 |---|---|---|---|
@@ -203,20 +229,20 @@ python3 nk_point_errv_check.py CENTRE 6 5 --Jc=30 --Mc=23 --M2=9 --dN=40 --dL=30
 
 Not yet run: the box's controls `--mutate=center` and `--mutate=inverse0`.
 
-## 7. Comparison with the solver of hp/
+## 8. Comparison with the solver of hp/
 
 `python3 hp/delta_nodes.py 2 10002 20002 2002`, run from the repository's root, interpolates the double-double solver's
 Δ(D) of this solution, which shares no code with these programs. It gives 1.4977121455, 1.4968676399 and 1.5044555708.
 The centers solved here have Δ = 1.4977121455464 at D = 10002 and 1.4968676398980 at D = 20002.
 
-## 8. What the claim would rest on
+## 9. What the claim would rest on
 
 The lemmas and trusted code of [A_all.md](A_all.md) sections 3, 4, 6 and 7: python-flint and FLINT, numpy's products
 (IEEE float64 and any summation order). The terms `nk_point.py` takes at the second solution
 ([A_all_second.md](A_all_second.md) section 12), with its model of the rounding of a matrix product. The bound of
 section 2 of this note.
 
-## 9. Toward D ≥ 2002
+## 10. Toward D ≥ 2002
 
 These are forecasts by the same arithmetic (`logs/plan.log`, `logs/plan_curv.log`). The values at the nodes are
 estimated from the single centers of section 4, with τ scaled by ‖X′A‖. N is the smallest that closes.
