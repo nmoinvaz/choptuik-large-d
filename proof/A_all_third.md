@@ -1,11 +1,11 @@
 # The third solution at D = ∞: its all-harmonics certificate (#361)
 
-**Certified by one program, `nk_second.py --dd` through `third_361_run.py`; this run has no independent review yet.**
-The equations at D = ∞ have a third solution with every harmonic, next to the two of [A_all.md](A_all.md) and
-[A_all_second.md](A_all_second.md):
+**Certified by one program, `nk_second.py --dd` through `third_361_run.py`, and reviewed
+([A_all_third_review.md](A_all_third_review.md)).** The equations at D = ∞ have a third solution with every harmonic,
+next to the two of [A_all.md](A_all.md) and [A_all_second.md](A_all_second.md):
 
-> There is exactly one zero of the D = ∞ equations in the ball of radius 1.18×10⁻²² about the stored center, and it lies
-> within 1.7×10⁻²⁴ of it. Its echo period is Δ = 1.3852986176814631453391054 ± 5.2×10⁻²⁵.
+> The D = ∞ equations have exactly one zero within 4.6×10⁻²⁴ of the stored center, and it lies within 1.7×10⁻²⁴ of it.
+> Its echo period is Δ = 1.38529861768146314533910544 ± 5.2×10⁻²⁵.
 
 | quantity | value | needed |
 |---|---|---|
@@ -22,7 +22,10 @@ close before, what was forecast and how the center was made. Section 5 is the ru
 
 ## 1. What it says and does not say
 
-- The ball is taken in the scaled ℓ¹ norm of (Y, c, ω) at ρ = 1/56. The zero is unique in that ball only.
+- That ball is in the norm |Y|₁ + |ω| at ρ = 1/56, with c the solution of its own equation. The program works with c as
+  a further unknown and the weights κ of `nk_second.py` on it. There the zero is unique in the ball of radius
+  1.18×10⁻²².
+- The zero is unique in these balls only.
 - Nothing is said about its growing modes, about finite D, or about solutions elsewhere.
 - The balls of the three certified solutions are far apart (Δ 1.6439, 1.4960, 1.3853), so there are at least three.
 
@@ -71,7 +74,7 @@ Block (101, 103, 102), κ = (5, 6, 16), Jw 130, Mw 1000 (`columns_101_103_102.lo
 - |A| 5.25×10¹⁷ and K 1638, so the radii polynomial needs **Y0 below 3.2×10⁻²⁴**.
 - The block (100, 81, 80) exits 1: its columns past μ read 21 (Y) and 147 (c) (`columns_100_81_80.log`).
 
-The window scans five powers past the block and every μ up to Mw; past the edge the columns fall.
+This forecast scans five powers past the block and every μ up to Mw. The run's window goes to power 130 (Jw).
 
 ## 4. The center
 
@@ -111,7 +114,7 @@ center of the second pass (`ver_third60.log`, `y0est.log`). On the final center 
 (101, 103, 102), 19 times under the limit of §3 (`y0est3.log`; norms past block (60, 31, 30) from smaller blocks). The
 block's rows give 9×10⁻²⁷ of it and the rest is the residual outside.
 
-**Independent check.** `third_361_check.py` compares the centre with a state of `ladder_newton.cpp` (branch
+**A check of the center.** `third_361_check.py` compares it with a state of `ladder_newton.cpp` (branch
 `wip/i1326-rule`), a second program that shares the equations and nothing else: M 81, J 130, series in u/(u + a),
 a = 0.035483196.
 
@@ -155,6 +158,10 @@ python third_361_run.py close third.json CENTRE --out=nk_third.json
 | `verify --mutate=inverse` | 1 h 13 min | 23.5 GB | Z 71.5 | 1 |
 | `close` on the records of the two controls | seconds | | no radius | 1, 1 |
 | `close --mutate=grid`, `--mutate=Y0` | seconds | | no radius | 1, 1 |
+| `close --mutate=probe`, `--mutate=center` | seconds | | the record's probe is missing; it is of another center | 1, 1 |
+
+The records of the two controls say `"mutate": null`, since the driver changes the program and not its argument. Records
+made from now on name the control and the center's sha256, and `close` refuses a control's.
 
 **Why `verify` exits 1 and the certificate still closes.** `verify` bounds Z, Y0 and \|A\|, then looks for a radius r
 with \|A\| K(r) r² − (1 − Z) r + Y0 < 0 on a fixed list of radii that ended at 1.8×10⁻²⁰. With \|A\| at 5×10¹⁷ every
@@ -210,6 +217,8 @@ fails without any mutation (§2).
   that forms each entry as a classical sum of products, python-flint and multidouble.
 - `third_361_run.py`, which makes the center and A and reads Δ from the record. A is an input the bound does not trust.
   The center is checked by the bound itself (Y0).
+- The conditions of the far lemmas on Jw and Mw. No line of `nk_second.py` checks them; `third_review.py settings` does,
+  and they hold (A_all_third_review.md §5).
 - That the equations `nk_second.py` implements are those of the problem.
 
 Raw output, with the scratch scripts behind the logs named above: folder `I361-361nk3` of

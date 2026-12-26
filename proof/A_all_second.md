@@ -60,7 +60,8 @@ notes/REF_CHECK.md)*.
 
 The space is X = ℓ¹ for Y, c and ω with the weighted norm ‖x‖ = ‖Y‖ + Σ κ_p |c_p| + |ω|, where κ is constant in each of
 three zones of c rows and columns: the block (κ_in = 4), the rows p ≤ J_B outside the harmonic block (κ_out = 4), and
-the rows p > J_B (κ_far = 16). All three are powers of 2.
+the rows p > J_B (κ_far = 16). All three are powers of 2 here. The third solution uses 5, 6 and 16
+([A_all_third.md](A_all_third.md)): `--dd` does not need powers of 2.
 
 A† = A_B ⊕ I, where A_B is a float matrix (an approximate inverse of the block DF_BB in the weighted coordinates) on the
 block (Y: j ≤ J_B = 60, |μ| ≤ M_B = 51; c: p ≤ 60, |ν| ≤ N_B = 50; and ω; n = 6284 unknowns) and I is the identity on
@@ -70,9 +71,10 @@ the tail.
 all x in B(x̄, r_max). If p(r) = Z2 r² − (1 − Z) r + Y0 < 0 for r = r_min and r = r_max (p is convex, so on the whole
 interval), then F has exactly one zero in B(x̄, r_max), and it lies in B(x̄, r_min).
 
-Proof: A† is injective because A_B is invertible, so zeros of F are the fixed points of T(x) = x − A†F(x). Z < 1
-makes A†DF(x̄) invertible. T maps B(x̄, r) into itself with Lipschitz constant Z + Z2 r < 1 when p(r) < 0, since
-‖T(x) − x̄‖ ≤ Y0 + Z r + Z2 r² and ‖DT‖ ≤ Z + Z2 r. The contraction principle finishes. ∎
+Proof: Z < 1 makes A†DF(x̄) invertible, so A† is onto. Then the square matrix A_B is onto, so it is invertible and A† is
+injective, and the zeros of F are the fixed points of T(x) = x − A†F(x). T maps B(x̄, r) into itself with Lipschitz
+constant Z + Z2 r < 1 when p(r) < 0, since ‖T(x) − x̄‖ ≤ Y0 + Z r + Z2 r² and ‖DT‖ ≤ Z + Z2 r. The contraction principle
+finishes. ∎
 
 The three constants are proved in §4 to §7, for the weighted norm above, in the following order: Y0 (exact
 residual), Z (columns), Z2 (second derivative).
