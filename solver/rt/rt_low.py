@@ -15,6 +15,7 @@ below D 3.5 in eps = sqrt(D - 3) with eps omega_1 in place of omega_1 (--by sets
 `rtshoot newton --noise` solves it; a point is refused when the solve fails or Delta misses the prediction by more than 1e-3 of itself, and the step is then
 halved, down to --min in D.  When the top quarter of the harmonics is above --top (1e-6) or the constraint above --constraint (1e-5), the walk goes on at the next
 number of points.  fine, coarse and nodes wait for a point the walk has not reached yet, up to --wait (3600) seconds.  One line of OUT/walk.jsonl a solve.
+--slow factors the Jacobian in double-double at every stage, for a point near D 8 that stops at the stage 1e-19.
 The nodes go with the number of points (NODES).  Any solve stops at once, with exit code 1, when its end nodes are too far in for its number of points.
 
 A point on 64 points or more counts in the table when
@@ -70,7 +71,7 @@ def newton(kw, start, dst, M, tag=""):
     fits(start)
     log = dst[:-4] + ".log"
     noise = kw.get("noise", "1e-12,1e-19,1e-26")
-    code, text, sec = run([kw["exe"], "newton", start, dst + ".new", f"--kc={kw.get('kc', max(120, 2 * M))}", f"--ks={kw.get('ks', 240)}", f"--weak={2 * M + 32}", "--fast=1",
+    code, text, sec = run([kw["exe"], "newton", start, dst + ".new", f"--kc={kw.get('kc', max(120, 2 * M))}", f"--ks={kw.get('ks', 240)}", f"--weak={2 * M + 32}", *([] if "slow" in kw else ["--fast=1"]),
                            f"--iter={kw.get('iter', 8)}", f"--noise={noise}", f"--tau_c={kw.get('tau_c', '1e-9')}", "--pass=1e-4", f"--tol={kw.get('tol', '1e-8')}"], log, kw["threads"])
     m = LAST.search(text)
     err = re.search(r"Delta's error by the rows ([0-9.e+-]+)", text)
