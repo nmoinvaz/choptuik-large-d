@@ -36,6 +36,8 @@ def inverse(a): return tuple(md.dd_inv((A(a[0]), A(a[1]))).x)
 
 
 class Powers:
+    open = 0
+
     def __init__(s, f, J, M, rho, w, lam=0, lam2=None, factor=1, keep=True):
         """f: Y, c, c Y, c Z, each four arrays (Re hi, Re lo, Im hi, Im lo) by power and harmonic 0 to L; w: omega as a Fraction; lam2 replaces lam in the
         second equation; factor multiplies g (controls); keep=False: only s.small, the matrix left for y_0, and s.phase, that of the other pivots' determinants
@@ -99,8 +101,8 @@ class Powers:
         o = np.zeros((s.k, 1)); one = lambda a, j: (a[0][j][:, None], a[1][j][:, None]); t1, t2 = s.turn(Y), s.turn(Z); return s.close([side(mm(s.D1(j), one(r, j)), one(t1, j)) for j in range(s.J + 1)], [side((o, o), one(t2, j)) for j in range(s.J + 1)], 0)
 
     def held(s, r):
-        """the step at fixed (A, omega): Y_(0,1) is kept, and the two equations at power J, harmonic 1 are left open"""
-        k = s.k; e = np.zeros((k, 2)); e[0, 0] = e[k // 2, 1] = 1; return s.close([side(mm(s.D1(j), (r[0][j][:, None], r[1][j][:, None])), (e * (j == s.J), 0 * e)) for j in range(s.J + 1)], [(np.zeros((k, 3)),) * 2] * (s.J + 1), 1)[0], 0.0
+        """the step at fixed (A, omega): Y_(0,1) is kept, and the two equations at power J, harmonic 2 s.open + 1 are left open"""
+        k = s.k; e = np.zeros((k, 2)); e[s.open, 0] = e[k // 2 + s.open, 1] = 1; return s.close([side(mm(s.D1(j), (r[0][j][:, None], r[1][j][:, None])), (e * (j == s.J), 0 * e)) for j in range(s.J + 1)], [(np.zeros((k, 3)),) * 2] * (s.J + 1), 1)[0], 0.0
 
     def turn(s, Y): h = s.k // 2; m = np.tile(s.odd * np.r_[np.ones(h), -np.ones(h)], s.J + 1); a, b = (A(np.concatenate([x[:, h:], x[:, :h]], 1)) for x in Y); p, q = md.dd_op(1, a.ravel(), b.ravel(), m, 0 * m); return p.reshape(a.shape), q.reshape(a.shape)          # -i m Y
 

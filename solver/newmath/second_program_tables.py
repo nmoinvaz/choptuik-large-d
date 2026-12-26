@@ -3,7 +3,8 @@
 
   python3 second_program_tables.py [--data=DIR] [--mutate=limit|mode]
 DIR holds the repository's ladder_law_solutions.csv and modes_by_solution.csv (default ../inner_conv/data; a solution that the second lacks gets a dash).
-A limit passes if the difference is at most the sum of both programs' last changes in M and J. A mode passes if the difference is at most the largest
+A limit passes if the difference is at most the sum of both programs' last changes in M and J, and one unit in the
+last stored digit of the repository's. A mode passes if the difference is at most the largest
 miss of the exact values 0, 1 and 2 in the second program's run. Exit 1 if one does not, or if a count is not 2 n - 1.
 Controls, exit 1: limit (one period moved by 1e-6), mode (one rate moved by 1e-3)."""
 import csv
@@ -23,7 +24,7 @@ for n, rows in sorted(mine.items()):
         if p["M"] != q["M"]: dM = d
         else: dJ = d
     D = Decimal(L["Delta"]) + (Decimal("1e-6") if mut == "limit" and n == 2 else 0); err = max(v for v in (dM, dJ) if v is not None) if dM is not None else None
-    stand = min(24, int(-(2 * err).log10())) if err else 6; diff = D - Decimal(R["Delta"]); room = (err or Decimal("1e-6")) + sum(abs(Decimal(R[k])) for k in ("Delta_change_at_last_M", "Delta_change_J_plus_30")); ok = abs(diff) <= room; bad += not ok
+    stand = min(24, int(-(2 * err).log10())) if err else 6; diff = D - Decimal(R["Delta"]); room = (err or Decimal("1e-6")) + sum(abs(Decimal(R[k])) for k in ("Delta_change_at_last_M", "Delta_change_J_plus_30")) + Decimal(1).scaleb(-len(R["Delta"].split(".")[1])); ok = abs(diff) <= room; bad += not ok
     print(f"| {n} | {round(D, min(24, stand + 1))} | {L['M']} | {L['J']} | {L['a']} | {e1(dM) if dM is not None else '-'} | {e1(dJ) if dJ is not None else '-'} | {stand if err else '-'} | {round(Decimal(R['Delta']), min(24, stand + 1))} | {R['M']} | {R['J']} | {float(R['a']):.5f} | {float(diff):+.1e}{'' if ok else ' FAIL'} | {L['A_moved']} | {L['omega_moved']} |")
 known = {}
 for v in read(os.path.join(DATA, "modes_by_solution.csv")):

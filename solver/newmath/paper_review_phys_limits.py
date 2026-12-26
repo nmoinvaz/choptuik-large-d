@@ -2,7 +2,7 @@
 """Referee's direct solves of the echoing solutions 1 to 11 at D = infinity. No stored field is read: each solution starts from two numbers, A, the size
 of the first harmonic of Y(0,theta), and omega, rounded to four or five digits (START below).
 
-  python3 paper_review_phys_limits.py [--to=11] [--runs=10:33,10:41,22:41] [--csv=FILE] [--save=DIR] [--from=S] [--trace] [--matrix=33] [--exact] [--mutate=second|start|weight]
+  python3 paper_review_phys_limits.py [--to=11] [--runs=10:33,10:41,22:41] [--csv=FILE] [--save=DIR] [--from=S] [--trace] [--matrix=33] [--exact] [--trend=160] [--mutate=second|start|weight]
 Equations at e = 0 (paper/math, App. A): Y = A(c Z), Z = B(c Y), c = exp(1/4 int Y^2 du), as series in u to the power J with odd harmonics to M.
  1 Solution 1 by Newton with 1, 3, 5, 9 harmonics, in double precision.
  2 From solution s - 1 to s: (A, omega) moves in a straight line to START[s], with the last equation (power J, first harmonic) left open, so that the
@@ -20,6 +20,8 @@ takes DIR/sol<S>.npz of this program and (or DIR/<--field>.npz) and makes the ru
 on from there. --close makes the runs by held
 solves only (closed), from --extra=30 powers above the rule, which it reaches
 in steps of 20, or by --path=J:M,...; there a pair that does not converge in --tries=60 steps is passed over, for the solutions whose free matrix is too close to singular for double-double.
+--trend=J1 replaces step 2: the field is the parabola through the three solutions before, to the power J1 (for 11, where the walk ends on a field that is
+not near a solution).
 The changes are estimates of the error, not bounds. Exit 1 if a run does not converge, if omega ends more than 1e-3 from its start (relative), or if the
 last run is further from KNOWN than 1e-6.
 Controls, exit 1: second (2 T + 2 taken as 2 T + 2.0001 in the equation of Z at 240 bits), start (every omega in START but the first off by 3%; with --most=40, which
@@ -47,7 +49,7 @@ RADIUS = {1: .0744, 2: .0473, 3: .0355, 4: .0287, 5: .0242, 6: .0210, 7: .0186, 
 KNOWN = {1: "1.6438937451253575137228694", 2: "1.496022781007737448646148", 3: "1.3852986176814631453387461", 4: "1.2986142107235038465428767", 5: "1.2282123363690319647066331", 6: "1.1694176447850851446464105", 7: "1.1192519034455138389471891", 8: "1.0757192556054054797637937",
          9: "1.0374245029912857064249068", 10: "1.0033578250455291978641586", 11: "0.97276694453826477712344336"}
 
-SC = float(opt.get("scale", 0.75))
+SC = float(opt.get("scale", 0.75)); OPEN = [int(opt.get("open", "1")) // 2]
 
 
 def order(R, w): return next(j for j in range(30, 400) if (j * math.log(2 * R) + math.lgamma(j + 1) + math.pi * w / 2 + 15.573 - 1.016 * w * w) / 1.2543 > 12)
@@ -103,8 +105,8 @@ def exact(rho0, y0, w, J, M, N, hold=False, most=60):
     def step(y, w, hold=hold): return pre(rest(y, w), hold)
 
     def pre(r, hold=hold):
-        r = [list(v) for v in r]
-        if hold: r[J][0] = r[J][H] = arb(0)
+        r = [list(v) for v in r]; lin[0].open = OPEN[0]
+        if hold: r[J][OPEN[0]] = r[J][H + OPEN[0]] = arb(0)
         size = max(abs(float(v)) for x in r for v in x); sc = arb(2) ** int(math.log2(size)) if size else arb(1); f = np.array([[two(v / sc) for v in x] for x in r]).transpose(2, 0, 1)
         f = f[:, :, inside]; x, dw = lin[0].held(f) if hold else lin[0].newton(f, lin[1], lin[2]); o = [list(v) for v in r]
         for j in range(J + 1):
@@ -133,6 +135,10 @@ def exact(rho0, y0, w, J, M, N, hold=False, most=60):
             if m < 1e-3 * size or not np.isfinite(m): break
             x, dw = mixed(x, dw, e, de)
         past = old; return x, dw, size, k, m
+    if "scan" in opt and hold:                          # the size of the first step for each choice of the open equation
+        r0 = rest(y, w); o = OPEN[0]; sizes = []
+        for OPEN[0] in range(h): sizes.append(pre(r0)[2])
+        OPEN[0] = o; print(f"        J {J}, M {M}: first step with the equation of harmonic 1, 3, 5, ... open: " + " ".join(f"{v:.0e}" for v in sizes), flush=True)
     for it in range(most):
         x, dw, n = step(y, w)
         if n < (1e-34 if hold == "open" else 1e-25 if hold else 1e-32) or not np.isfinite(n): break
@@ -148,7 +154,7 @@ def exact(rho0, y0, w, J, M, N, hold=False, most=60):
         else: y2, w2 = mixed(y, w, x, dw)
         if "trace" in opt: print(f"        step {it}: |dx| {n:.1e}, t {t:.2g}, Delta {float(2 * pi / w2):.14f}", flush=True)
         y, w, old = y2, w2, n
-    if hold == "open": v = rest(y, w)[J]; return y, [v[0], v[H]], n, it
+    if hold == "open": v = rest(y, w)[J]; return y, [v[OPEN[0]], v[H + OPEN[0]]], n, it
     if hold: lin = form(y, w); last = n; x, dw, n = step(y, w, False); return y, float(x[0][H]), float(dw), last, it
     if "save" in opt: keep(f"sol{s}", y, w, rho0)
     return 2 * pi / w, n, it, -float(y[0][H]), y, w
@@ -185,6 +191,10 @@ if first > 1:                                         # this program's own field
 for s in range(first, int(opt.get("to", "11")) + 1) if "again" not in opt else [int(opt["again"])]:
     t1 = time.time(); A1, w1 = START[s][0], START[s][1] * W1; J = order(RADIUS[s], w1); new = SC * RADIUS[s]; y = [[(v * (arb(new) / arb(rho)) ** j).mid() for v in x] for j, x in enumerate(y[: int(0.6 * J) + 1])]; rho = new; m = len(y[0]) // 2; A0 = -y[0][m]; w0 = w
     show = lambda text: print(f"      solution {s} {text}  ({time.time() - t1:.0f} s)", flush=True); x, h, conv = 0.0, 0.25, True
+    if "trend" in opt:                                    # the field from the parabola through this program's last three, with the powers of u/(0.6/A^2)
+        J1 = int(opt["trend"]); Y = np.zeros((J1 + 1, 17), complex); new = 0.6 / A1 ** 2; J = J if "path" in opt else 0
+        for c, k in ((3, s - 1), (-3, s - 2), (1, s - 3)): z = np.load(os.path.join(opt["save"], f"sol{k}.npz")); Y += c * z["Y"][: J1 + 1, :17] * (0.6 / abs(z["Y"][0, 0]) ** 2 / float(z["rho"])) ** np.arange(J1 + 1)[:, None]
+        Y[0, 0] = -1j * A1; y = [[arb(float(v)) for v in np.append(a.real, a.imag)] for a in Y]; w = arb(w1); rho = new; x = 1.0
     if "again" in opt: z = np.load(os.path.join(opt["save"], opt.get("field", f"sol{s}") + ".npz")); y = [[arb(str(v)) for v in np.append(a, b)] for a, b in zip(z["re"], z["im"])]; w = arb(str(z["w"])); rho = float(z["rho"]); x = 1.0; J = J if opt.get("field", "")[:4] in ("walk", "held") else 0
     while x < 1 and J:                                      # the straight line in (A, omega)
         g = min(1.0, x + h); y1 = [list(v) for v in y]; m = len(y[0]) // 2; y1[0][m] = -(A0 + arb(g) * (A1 - A0)).mid(); y1, dA, dw, n, it = exact(rho, y1, (w0 + arb(g) * (w1 - w0)).mid(), int(0.6 * J), 21, 72, True, 25)

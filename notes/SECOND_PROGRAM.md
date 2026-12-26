@@ -31,12 +31,12 @@ M is the number of the highest harmonic and J the number of powers. "a" is the s
 
 | n | period, second program | M | J | a | last change in M | in J | decimals that stand | repository's period | M | J | a | difference | A moved by | omega moved by |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 1.643893745125357513722869 | 41 | 62 | 0.0558 | 3.5e-28 | 1.8e-25 | 24 | 1.643893745125357513722869 | 49 | 70 | 0.07438 | +9.0e-27 | +5.3e-06 | +0.0e+00 |
-| 2 | 1.4960227810077374 | 41 | 68 | 0.035475 | 1.1e-18 | 4.0e-16 | 15 | 1.4960227810077374 | 49 | 70 | 0.04728 | +3.2e-25 | +1.1e-05 | +1.6e-04 |
-| 3 | 1.38529861768146 | 41 | 80 | 0.026625 | 1.8e-14 | 4.3e-14 | 13 | 1.38529861768146 | 49 | 70 | 0.03548 | +4.0e-22 | -3.5e-05 | -1.1e-04 |
-| 4 | 1.298614210723507008 | 49 | 103 | 0.021525 | 1.1e-18 | 1.6e-20 | 17 | 1.298614210723503847 | 49 | 70 | 0.02868 | +3.2e-15 | +4.8e-05 | -6.5e-05 |
-| 5 | 1.2282123363690376 | 49 | 124 | 0.01815 | 2.1e-16 | 1.1e-21 | 15 | 1.2282123363690320 | 49 | 80 | 0.02419 | +5.6e-15 | -4.4e-05 | +1.7e-04 |
-| 6 | 1.16941764478511 | 49 | 135 | 0.01575 | 3.0e-14 | 3.3e-18 | 13 | 1.16941764478509 | 41 | 90 | 0.02099 | +2.6e-14 | +7.1e-05 | +5.2e-04 |
+| 1 | 1.6438937 | 49 | 84 | 0.0558 | 0.0e+00 | 0.0e+00 | - | 1.6438937 | 49 | 70 | 0.07438 | +9.0e-27 | +5.3e-06 | +0.0e+00 |
+| 2 | 1.496022781007737448646148 | 49 | 90 | 0.035475 | 7.3e-28 | 7.0e-35 | 24 | 1.496022781007737448646148 | 49 | 70 | 0.04728 | -4.9e-26 | +1.1e-05 | +1.6e-04 |
+| 3 | 1.385298617681463145339 | 49 | 102 | 0.026625 | 6.0e-22 | 1.1e-29 | 20 | 1.385298617681463145339 | 49 | 70 | 0.03548 | +3.6e-22 | -3.5e-05 | -1.1e-04 |
+| 4 | 1.298614210723507008 | 49 | 123 | 0.021525 | 1.1e-18 | 1.9e-33 | 17 | 1.298614210723503847 | 49 | 70 | 0.02868 | +3.2e-15 | +4.8e-05 | -6.5e-05 |
+| 5 | 1.2282123363690376 | 49 | 134 | 0.01815 | 2.1e-16 | 9.9e-29 | 15 | 1.2282123363690320 | 49 | 80 | 0.02419 | +5.6e-15 | -4.4e-05 | +1.7e-04 |
+| 6 | 1.16941764478511 | 49 | 155 | 0.01575 | 3.0e-14 | 1.8e-32 | 13 | 1.16941764478509 | 41 | 90 | 0.02099 | +2.6e-14 | +7.1e-05 | +5.2e-04 |
 | 7 | 1.119251903445 | 49 | 165 | 0.01395 | 6.5e-13 | 9.0e-29 | 11 | 1.119251903446 | 41 | 98 | 0.01857 | -9.7e-13 | +1.8e-04 | +5.5e-04 |
 | 8 | 1.07571926 | 41 | 173 | 0.012525 | 1.9e-08 | 1.1e-24 | 7 | 1.07571926 | 41 | 90 | 0.02053 | -2.6e-11 | +6.3e-04 | -2.3e-04 |
 | 9 | 1.03742450 | 41 | 173 | 0.0114 | 3.6e-08 | 3.6e-13 | 7 | 1.03742450 | 41 | 97 | 0.01866 | +3.4e-11 | +1.0e-05 | +4.6e-06 |
@@ -123,11 +123,10 @@ Controls, which must exit 1: `--to=2 --mutate=second` and `--to=2 --mutate=start
 `--mutate=half`, `step` and `quarter` of the second, and `--planted --mutate=oldrule`; `--mutate=limit` and `mode` of
 the tables.
 
-**Where the rows come from.** The program changed while the rows were made: 1 to 7 come from its first free solve, which
-forms the Newton matrix again at each stall, 8 from the combined steps, 9 from held solves with an estimate of the open
-equation, 10 from the final program. The commands above are for the final program. Its run for 1 to 7, with the controls
-`second` and `start`, is under way and will replace those rows. The controls of the counts and of the tables have run,
-and each exits 1.
+**Where the rows come from.** Solutions 1 to 7 are one run of the final program (50 minutes on 3 threads). Solutions 8
+to 10 were continued from this program's own stored fields, one size after the other. All the controls named above have
+run, and each exits 1: `second` moves the periods of 1 and 2 by 1.4e-5 and 9.8e-6, and with `start` the open equation of
+solution 2 does not close.
 
 **A control that could not fail.** The first control of the periods took 1/4 as 1/4 (1 + 1e-4) in the exponent, and it
 passed. It has to: the change only rescales Y. A moved by -5e-5 of itself and the periods of 1 and 2 stayed the same to
