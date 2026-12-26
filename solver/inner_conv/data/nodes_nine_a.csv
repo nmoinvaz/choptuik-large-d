@@ -3,6 +3,9 @@
 # a walk takes min(that, 0.95 (-2 Re u_*)) with the line -2 Re u_* = 0.0402 + 0.307 x through the means of the states below.
 # coef_ratio: the largest coefficient over the last 31 powers over that around 0.7 J; ustar: the mean -2 Re u_* of the state itself.
 # second estimate -2 Re u_* of the nearest singularity (range of three fit windows), solution D: 8 43 0.048-0.051, 8 40 0.049-0.051, 8 37 0.051-0.052, 8 34 0.051-0.053, 8 31 0.048-0.050, 8 28 0.051-0.057, 9 43 0.043-0.051, 9 40 0.045-0.049, 9 37 0.047-0.049, 9 34 0.046-0.051, 9 31 0.046-0.050, 9 29 0.045-0.055
+# nodes_nine.csv D 19: its M_step is M 81 less M 73 at J 1200, its J_step J 1600 less J 1380, and the a step at J 1600 is 5.2e-13.
+# As the lowest row it is left out of the 6 nearest rows, not 8, since it is extrapolated: 3.2e-7 (weights add to 149), 1.1e-6 with 7
+# (341), 2.0e-6 with 8 (717).
 solution,D,M,J,a,Delta,miss,ustar,coef_ratio
 9,31,33,340,0.032,2.896782057857,+3.01e-01,0.0558,1.8
 9,31,33,340,0.038,2.593404091815,-1.90e-03,0.0522,0.92

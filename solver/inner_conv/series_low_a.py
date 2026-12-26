@@ -5,7 +5,7 @@
                     [--aim=1e-7] [--threads=1] [--free=3.2] [--slope=0] [--atD=] [--seta=] [--setJ=] [--setM=] [--afit] [--also=DIR] [--leadM=33 (0: none)] [--cap=a] [--ustar=ustar.json]
     series_low_a.py ascan OUT SOL D STATE --J=J --a=a1,a2,... --ref=a:J --csv=CSV [--exe=EXE] [--M=33] [--threads=1] [--walk=OUT,...] [--check] [--mutate=miss]
     series_low_a.py ustar OUT STATE...                                  -2 Re u_* of each state, into OUT/ustar.json
-    series_low_a.py rows SOL OUT... --csv=CSV [--above=D:Delta,...] [--check] [--mutate=jump|step|loo]
+    series_low_a.py rows SOL OUT... --csv=CSV [--above=D:Delta,...] [--check] [--mutate=jump|step|loo|low]
 
 EXE is ladder_newton_n.cpp built with -DDDNUM (branch wip/i1326-lowd-speed, ae7351cab).  At each D the solver runs at (M, J), (M + 8, J) and
 (M + 8, J + dJ) with dJ at least 15% of J, each from the one before, and at (M + 8, J + dJ) with a - da.  --cap bounds a.  With --afit the a of D is a_of(D), the fit
@@ -18,8 +18,9 @@ replace the a, J and M a resumed walk would take up.  --also holds states that r
 the value of each point are kept.
 
 rows writes the points that count as rows of kind low into CSV (solver/inner_conv/data/nodes_eight.csv, nodes_nine.csv), keeping its other rows; --check
-compares instead.  It tests each point against the cubic and by leaving it out, and exits 1 if one misses the cubic.  With --check, --mutate=jump moves
-one Delta by 1e-2, step gives one point an M step of 2e-6 and loo moves one Delta by 3e-6; each must exit 1.  The sizes of the coefficients around
+compares instead.  It tests each point against the cubic and by leaving it out (of its 8 nearest points; the lowest, which is extrapolated, of its 6), and
+exits 1 if one misses the cubic.  With --check, --mutate=jump moves one Delta by 1e-2, step gives one point an M step of 2e-6, loo moves one Delta by 3e-6
+and low the lowest Delta by 5e-6; each must exit 1.  The sizes of the coefficients around
 0.7 J and at J are printed at each solve and put in the a tables; they reject nothing, but large last coefficients with a failed J step lower a by 0.002.
 """
 import ctypes
@@ -172,7 +173,7 @@ def ustar(out, states):
     return 0
 
 
-def a_header(out):
+def a_header(out, sol):
     """the comment lines of data/nodes_eight_a.csv and data/nodes_nine_a.csv"""
     c0, c1, c2, rms = a_fit()
     lines = [f"# best a of the map v = u/(u + a) against D, x = 1/(D - 2): a = {c0:.5f} + {c1:.4f} x + {c2:.3f} x^2, rms {rms:.1e},",
@@ -184,6 +185,10 @@ def a_header(out):
         lines.append("# coef_ratio: the largest coefficient over the last 31 powers over that around 0.7 J; ustar: the mean -2 Re u_* of the state itself.")
         lines.append("# second estimate -2 Re u_* of the nearest singularity (range of three fit windows), solution D: " +
                      ", ".join(f"{k} {v[0]:.3f}-{v[1]:.3f}" for k, v in sorted(got.items(), key=lambda t: (t[0].split()[0], -float(t[0].split()[1])))))
+    if int(sol) == 9:
+        lines += ["# nodes_nine.csv D 19: its M_step is M 81 less M 73 at J 1200, its J_step J 1600 less J 1380, and the a step at J 1600 is 5.2e-13.",
+                  "# As the lowest row it is left out of the 6 nearest rows, not 8, since it is extrapolated: 3.2e-7 (weights add to 149), 1.1e-6 with 7",
+                  "# (341), 2.0e-6 with 8 (717)."]
     return lines
 
 
@@ -387,6 +392,7 @@ def rows(sol, outs, path, solved, check, mutate):
     if mutate == "jump": pts[-1]["Delta"] = f"{float(pts[-1]['Delta']) + 1e-2:.12f}"
     if mutate == "step": pts[0]["M_step"] = 2e-6                        # a point that counts, or the mutation changes nothing
     if mutate == "loo": pts[len(pts) // 2]["Delta"] = f"{float(pts[len(pts) // 2]['Delta']) + 3e-6:.12f}"
+    if mutate == "low": pts[-1]["Delta"] = f"{float(pts[-1]['Delta']) + 5e-6:.12f}"
     with open(path, encoding="utf-8", newline="") as f: old = f.read().replace("\r\n", "\n").rstrip("\n").split("\n")
     other = [l for l in old[1:] if l.split(",")[2] != "low"]
     above = [(l.split(",")[1], float(l.split(",")[3])) for l in other if l.split(",")[1] != "inf"]
@@ -398,8 +404,9 @@ def rows(sol, outs, path, solved, check, mutate):
         good = abs(r["M_step"]) < 1e-6 and abs(r["J_step"]) < 1e-6 and abs(r["a_step"]) < 1e-6
         if not abs(miss) <= 1e-3: bad.append((r["D"], miss))
         above.append((r["D"], float(r["Delta"])))
-        loo = leave_one_out(every, r["D"], float(r["Delta"]))
-        if not abs(loo) < 1e-6: print(f"solution {sol} D {r['D']}: leaving it out, the polynomial through the 8 nearest misses it by {loo:+.1e}")
+        k = 6 if r is pts[-1] else 8                                     # the lowest row is extrapolated, where 8 points weigh errors 5 times more
+        loo = leave_one_out(every, r["D"], float(r["Delta"]), k)
+        if not abs(loo) < 1e-6: print(f"solution {sol} D {r['D']}: leaving it out, the polynomial through the {k} nearest misses it by {loo:+.1e}")
         if good and abs(loo) < 1e-6:
             new.append(f"{sol},{r['D']},low,{r['Delta']},{r['M']},{r['J']},{r['a']:g},{abs(r['M_step']):.1e},{abs(r['J_step']):.1e},{r['seconds']:.0f}")
     text = "\n".join([old[0]] + other + new) + "\n"
@@ -451,7 +458,7 @@ def ascan(out, sol, D, state, J, values, ref, path, exe, M, threads, check, muta
         with open(f"{w}/walk.jsonl", encoding="utf-8") as f:
             for r in sorted((v for v in map(json.loads, f) if v["solution"] == sol), key=lambda v: -float(v["D"])):
                 text.append(f"{sol},{r['D']},{r['M']},{r['J']},{r['a']:g},{r['Delta']},,{state_columns(w + '/states/' + r['state'])}")
-    text = "\n".join(a_header(out) + ["solution,D,M,J,a,Delta,miss,ustar,coef_ratio"] + text) + "\n"
+    text = "\n".join(a_header(out, sol) + ["solution,D,M,J,a,Delta,miss,ustar,coef_ratio"] + text) + "\n"
     old = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
     if not check and not mutate:
         with open(path, "w", encoding="utf-8", newline="\n") as f: f.write(text)
