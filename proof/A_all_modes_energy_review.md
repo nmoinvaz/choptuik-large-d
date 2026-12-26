@@ -20,13 +20,13 @@ sharper. Four things in the text need repair; none moves k1 by more than 1.
 | 3 | gap | §5 | Nussbaum's formula is for the ball measure; the proof covers with diameters (Kuratowski). Say that the two are equivalent up to a factor 2, and state which essential spectrum is meant (item 7). |
 | 4 | gap | §7 | Theorem E for D in [1114, 2002) quotes Theorem A of smooth, which is stated for D ≥ 2002. Its inputs hold in box 2 (O4, section 9); smooth should say D ≥ 10018/9. |
 | 5 | wording | §4 | "I is bounded only above level (n−3)/2" is true for ‖P_lIf‖ ≤ C‖P_lf‖. The only real obstruction is level 0 of g = I hE; P_lg (l ≥ 1) is level l−1 of hE. |
-| 6 | wording | §3 | "the packets come within 0.2 of the bound (k ≤ 2)": mine come within 0.20 (k = 1) and 0.33 (k = 2). §6 sharpest bound is 4Aρ/(ρ−s)², the note's is 1.0003 times it. smooth §2: "r = 4em², R = 2.17" is R = 2m = 3.07. |
+| 6 | wording | §3 | "the packets come within 0.2 of the bound (k ≤ 2)": mine come within 0.12 to 0.18 (k = 1) and 0.30 to 0.38 (k = 2). §6 sharpest bound is 4Aρ/(ρ−s)², the note's is 1.0003 times it. smooth §2: "r = 4em², R = 2.17" is R = 2m = 3.07. |
 
 ## 1. Forecast (forecast.md, scored)
 
 Predicted: the N_k constants of §4 and the level induction of §5. Both hit (items 1, 2). Predicted a missing k a′
 term on P_k(I hE): it is there on the note's route and is not top order on the right route (item 1). Predicted slack
-0.1 to 1 below the bound: principal part 0.18 to 0.23 (k = 1), 0.30 to 0.38 (k = 2); the non-local bound 0.01 to 0.09.
+0.1 to 1 below the bound: principal part 0.12 to 0.18 (k = 1), 0.30 to 0.38 (k = 2); the non-local bound 0.01 to 0.09.
 
 ## 2. The system (step 2)
 
@@ -46,20 +46,25 @@ exp(½∫E du)), and compares with the note term by term (sympy, n symbolic): Π
 
 `level` (sympy, n symbolic, k ≤ 3) expands every term of the level-k equations, local and non-local, in the basis P_i:
 P_k(−(xf_x+f)) = −(x∂ₓ+k+1)P_kf; the local coupling is −cP_{k+1}Ψ + (−1)^k(k+1)c′P_kΨ and
-+cP_{k+1}Π + (−1)^k(k+1)c′P_kΠ; no pole at x = 0. **Right.** `energy` (exact Fractions) takes a planted c = exp(½∫E du) (E = E₀ + E₁s, sup c ≈ 1.2 to
-1.5 < X = 8/5), Π_b, Ψ_b, solves hE = (1 − HR₁)⁻¹HS₁ as a series (N = 50 terms or more), and forms the full right
-side with hc = c·I hE. For 50 states each (44 random polynomials of degree 3 to 6, 6 packets Π = (1−y²)⁶T_q(y),
-Ψ ≈ ±Π, y = 1 at X) at n = 5, 6, 20 and k = 1, 2:
++cP_{k+1}Π + (−1)^k(k+1)c′P_kΠ; no pole at x = 0. **Right.** `energy` (exact Fractions) takes a planted
+c = exp(½∫E du) (E = E₀ + E₁s, sup c ≈ 1.2 to 1.5 < X = 8/5), Π_b, Ψ_b, solves hE = (1 − HR₁)⁻¹HS₁ as a series
+(N = 50 terms or more), and forms the full right side with hc = c·I hE. For 50 states each (43 random polynomials of
+degree 3 to 6; 4 packets Π = (1−y²)⁶T_q(y), q = 8 to 24, Ψ ≈ ±Π, y = 1 at X; 3 narrow smooth bumps (1−y²)^{2M},
+M = 4, 8, 12) at n = 5, 6, 20 and k = 1, 2:
 - the principal rate equals (n+1)/2 − (k+1) times |Λ_k|², plus the boundary form, plus (−1)^k(2k+1)∫c_xΠ_kΨ_k xⁿ,
   exactly (difference 0). So the coefficient is 2k+1, not 2k+3, and the flux term is ≤ 0 as claimed;
-- principal rate ≤ β_k|Λ_k|², least slack over the states 0.20, 0.18, 0.23 (k = 1) and 0.33, 0.30, 0.38 (k = 2) at n = 5, 6, 20;
-- |⟨Λ_k, N_top⟩| ≤ C_nl|Λ_k|², N_top = (c e x Ψ_b P_khE, (−1)^k c e x Π_b P_khE): least slack 0.029, 0.091, 0.009 (k = 1) and 0.021, 0.072, 0.008 (k = 2), so the constant is nearly attained;
-- the remainder (full rate − principal − N_top) is lower order: ‖rest‖/‖W‖_(k−1) does not grow with the degree (3 to
-  44; largest 8.5, at degree 3). A missing top-order term would grow like the degree;
-- total: rate ≤ (β_k + C_nl)|Λ_k|² + ‖rest‖|Λ_k|, least slack 0.28 to 0.78 over the six cases. Packets reach rate/|Λ|² = 1.00 (n = 5, k = 1, bound
-  1.197 + 0.822), 8.50 (n = 20, k = 1, bound 8.697 + 0.461).
+- principal rate ≤ β_k|Λ_k|², least slack over the states 0.146, 0.117, 0.175 (k = 1) and 0.328, 0.301, 0.376
+  (k = 2) at n = 5, 6, 20;
+- |⟨Λ_k, N_top⟩| ≤ C_nl|Λ_k|², N_top = (c e x Ψ_b P_khE, (−1)^k c e x Π_b P_khE): least slack 0.029, 0.091, 0.009
+  (k = 1) and 0.022, 0.075, 0.008 (k = 2). The constant is nearly attained on non-oscillating states;
+- the remainder (full rate − principal − N_top) is lower order: ‖rest‖/‖W‖_(k−1) does not grow with the degree (3 to 56;
+  largest 8.1, and 7.5 at degree 40 against 8.1 at 56 for n = 20, k = 1). A missing top-order term would grow like
+  the degree;
+- total: rate ≤ (β_k + C_nl)|Λ_k|² + ‖rest‖|Λ_k|, least slack 0.29 to 0.68 over the six cases. The states reach
+  rate/|Λ|² = 1.003 (n = 5, k = 1, bound 1.197 + 0.822) and 8.52 (n = 20, k = 1, bound 8.697 + 0.461).
 
-Mutations: `--mutate=sign` (scaling term), `coef` (k+1 → k), `top` (sign of N_top), `noflux`: exit 1.
+Mutations: `--mutate=sign` (scaling term), `coef` (k+1 → k), `beta` (k+½ → k−2), `noflux`: exit 1. A sign flip of
+N_top is not caught here (§4, last item); `level --mutate=top` catches it.
 
 ## 4. The constraints (step 4)
 
@@ -74,6 +79,9 @@ Mutations: `--mutate=sign` (scaling term), `coef` (k+1 → k), `top` (sign of N_
 - *C_nl independent of k.* **Right**, a fortiori: the top-order coefficients do not contain k, and q_k falls with k.
   Corrected values (same nodes' norms): C_nl = 0.37, k1 = 623 at D = 1113.11; 0.20 and 1060 at D = 2002.
 - *(1 − HR₁)⁻¹.* The top-order bound 1/(1 − q_k sup|R₁|) is right. On F_k the inverse exists with all levels: O3.
+- *Remark (sketch, not checked further).* a = c e x Ψ_b vanishes like x² at 0, and H_k is a Volterra operator that
+  smooths away from 0, so a·H_k is compact on L²(xⁿdx): N_top would not enter the essential radius, and C_nl could be
+  dropped from β_k there. This is why N_top is small on oscillating and on central states in `energy`.
 
 ## 5. The space and section 5 (step 5)
 
@@ -107,8 +115,9 @@ evidence, 3 radii each).
 ## 7. Section 6 (step 7)
 
 Own route: h = g/(2A − g) maps |u| < ρ into the unit disc (Re g ≤ A = ln m, g(0) = 0);
-Schwarz–Pick |h′| ≤ (1−|h|²)ρ/(ρ²−|u|²) and |1+h| ≥ 1−|h| give sup|g′| ≤ 2Aρ/(ρ−s)² and sup|E| ≤ 4Aρ/(ρ−s)², attained by g = 2Au/(ρ+u), so it is sharp for
-the hypothesis. Borel–Carathéodory (circle r′ = (s+ρ)/2, then Cauchy) gives 102 at D = 1113.11: weaker, same order.
+Schwarz–Pick |h′| ≤ (1−|h|²)ρ/(ρ²−|u|²) and |1+h| ≥ 1−|h| give sup|g′| ≤ 2Aρ/(ρ−s)² and
+sup|E| ≤ 4Aρ/(ρ−s)², attained by g = 2Au/(ρ+u), so it is sharp for the hypothesis.
+Borel–Carathéodory (circle r′ = (s+ρ)/2, then Cauchy) gives 102 at D = 1113.11: weaker, same order.
 
 | D | own sup\|E\| | own m_x | note's sup\|E\| | note's m_x |
 |---|---|---|---|---|
