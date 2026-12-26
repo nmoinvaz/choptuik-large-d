@@ -1691,4 +1691,53 @@ theorem norm_chebPolyC_sub_le {ϱ c h : ℝ} (hϱ : 1 < ϱ) (hh : 0 < h) (K : �
 
 end CenterC
 
+
+section HopTSec
+
+/-- **`‖H̃_e‖ ≤ (1 + |e|)/(1 − (2N₀+1) max(0, −Re e))`** (the note's bound of `|H̃|`; `hc e m = (1−e)/(1 + e(2m+1))`). -/
+theorem norm_HopT_le {N₀ : ℕ} {e : ℂ} (he1 : ‖e‖ < 1) (hlast : 0 < 1 - (2 * (N₀ : ℝ) + 1) * max 0 (-e.re)) :
+    ‖HopT ρ N₀ e‖ ≤ (1 + ‖e‖) / (1 - (2 * (N₀ : ℝ) + 1) * max 0 (-e.re)) := by
+  set last := 1 - (2 * (N₀ : ℝ) + 1) * max 0 (-e.re) with hl
+  have hB0 : 0 ≤ (1 + ‖e‖) / last := by positivity
+  have h1e : (1 : ℂ) - e ≠ 0 := by
+    intro h
+    have : e = 1 := by linear_combination -h
+    rw [this] at he1; simp at he1
+  have hcoef : ∀ m : ℕ, m ≤ N₀ → ‖hc e m‖ ≤ (1 + ‖e‖) / last := by
+    intro m hm
+    have hden : ‖1 + e * (2 * (m : ℂ) + 1)‖ ≥ last := by
+      have h1 := Complex.re_le_norm (1 + e * (2 * (m : ℂ) + 1))
+      have h2 : (1 + e * (2 * (m : ℂ) + 1)).re = 1 + (2 * (m : ℝ) + 1) * e.re := by simp [Complex.mul_re]; ring
+      rw [h2] at h1
+      have h3 : (2 * (N₀ : ℝ) + 1) * max 0 (-e.re) ≥ (2 * (m : ℝ) + 1) * max 0 (-e.re) := by
+        have : (m : ℝ) ≤ N₀ := by exact_mod_cast hm
+        exact mul_le_mul_of_nonneg_right (by linarith) (le_max_left _ _)
+      have h4 : (2 * (m : ℝ) + 1) * max 0 (-e.re) ≥ -((2 * (m : ℝ) + 1) * e.re) := by
+        have : max 0 (-e.re) ≥ -e.re := le_max_right _ _
+        nlinarith [(by positivity : (0 : ℝ) ≤ 2 * (m : ℝ) + 1)]
+      linarith
+    have hdpos : 0 < ‖1 + e * (2 * (m : ℂ) + 1)‖ := lt_of_lt_of_le hlast hden
+    have hne : (1 + e * (2 * (m : ℂ) + 1)) ≠ 0 := norm_pos_iff.1 hdpos
+    have heq : hc e m = (1 - e) / (1 + e * (2 * (m : ℂ) + 1)) := by
+      unfold hc
+      rw [show (1 + e / (1 - e) * (2 * (m : ℂ) + 2)) = (1 + e * (2 * (m : ℂ) + 1)) / (1 - e) by field_simp; ring, one_div_div]
+    rw [heq, norm_div]
+    have hn1 : ‖(1 : ℂ) - e‖ ≤ 1 + ‖e‖ := by simpa using norm_sub_le (1 : ℂ) e
+    exact (div_le_div₀ (by positivity) hn1 hlast hden)
+  refine ContinuousLinearMap.opNorm_le_bound _ hB0 fun f => ?_
+  rw [← bd_iff_norm (ρ := ρ)]
+  have hf : Bd (fun p : Idx => ρ ^ p.1) ‖f‖ f := bd_wt_iff.2 le_rfl
+  have h2 := hf.scale (c := (1 + ‖e‖) / last) hB0
+  refine Bd.of_le (fun p => ?_) (h2.mono_C (le_of_eq (by ring)))
+  obtain ⟨j, μ⟩ := p
+  have hu : uW ρ 0 (j, μ) = ρ ^ j := by simp [uW]
+  rw [coef_HopT, norm_mul, hu]
+  have hm := hcoef (min j N₀) (min_le_right _ _)
+  have : 0 ≤ ‖Alg.coef (j, μ) f‖ * ρ ^ j := mul_nonneg (norm_nonneg _) (pow_nonneg (Fact.out : 0 < ρ).le _)
+  calc ‖hc e (min j N₀)‖ * ‖Alg.coef (j, μ) f‖ * ρ ^ j = ‖hc e (min j N₀)‖ * (‖Alg.coef (j, μ) f‖ * ρ ^ j) := by ring
+    _ ≤ (1 + ‖e‖) / last * (‖Alg.coef (j, μ) f‖ * ρ ^ j) := mul_le_mul_of_nonneg_right hm this
+    _ = _ := by ring
+
+end HopTSec
+
 end DSS.NKHypGrow
