@@ -332,7 +332,7 @@ caption is enough.
 | 10.375286/n | my own derivative at D = infinity, 10.37529; the differences at D = 1e4 and 1e5 | right |
 | periods at D = 1000, 400, 200 | my own solver, 10 digits | right |
 | Eq. (2) and gamma in Table I | 1/gamma at D = 1000 and 1e4 less two terms, times n^3: 517.8 and 525.0, against the fit's third term 525.8 | right |
-| modes of solutions 1, 2, 3 at D = infinity | my own winding numbers, every step at most 1 radian (`paper_review_phys_modes.py`) | MODESRESULT |
+| modes of solutions 1, 2, 3 at D = infinity | my own winding numbers, every step at most 1 radian (`paper_review_phys_modes.py`) | right: 1, 3 and 5 growing modes (notes/SECOND_PROGRAM.md) |
 | Table II, the crossing, the peak, the minimum, 22%, 31, 5.2, 4.0 and 1.4 digits, 2^97 | recomputed from `solutions_all_D.csv` | right |
 | Appendix B | both formulas from the printed constants: 3.7e-6 and 2.8e-7 for Delta, 2.6e-7 for gamma | right |
 | the citations | arXiv texts of thirteen papers, opened by me | findings 12 to 16 |
