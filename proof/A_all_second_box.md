@@ -129,7 +129,8 @@ The count of samples for the box, by the arithmetic of `join` (`second_box_plan_
 (1 − Z)² > 2 C · X′F, not only Z < 1. With C = 1.29e13 (at D = 20002) and X′F = 1.13e-16 (N = 27), it is Z ≤ 0.945.
 Commit `1dde7ce1c`, made after the samples' commit, bounds C by the majorant's own series and gives 1.97e12 on the same
 numbers (`logs/curv.log`), so Z ≤ 0.978. The samples do not use C. But a sample's tag hashes `nk_point.py`, so a `join`
-run from that commit refuses samples made by `1b30b671c`.
+run from that commit refuses samples made by `1b30b671c`. `nk_box_join_curv.py` (section 6) puts that bound in place
+without touching the files.
 
 τ is the largest a sample prints. It was 0.035 at sample 13: 0.011 from the rounding of X′, the rest from H frozen
 above the power N, which grows with ‖X′A‖. The near column is the largest at a node with all its terms.
@@ -192,6 +193,14 @@ python3 nk_box.py join 0 1/10000 9 $DIR 90 41 27 $OPT
 `nk_box.py margin` run is needed: this `nk_point.py` asserts the bound of the contraction constant on the whole ball
 each time it encloses E.
 
+`nk_box_join_curv.py` takes the arguments of `join`, runs it on the files the samples were made with, and replaces only
+`Point.curvature` in memory by that of `1dde7ce1c` (from git, or `--source=FILE`). It prints both bounds C and both
+verdicts, and exits 0 only if the new one closes and passes its own check:
+
+```bash
+python3 nk_box_join_curv.py join 0 1/10000 9 $DIR 90 41 27 $OPT         # and with --mutate=center, inverse0, curv
+```
+
 Controls, both must exit 1. Only one end sample is made with the wrong polynomial; `join` takes the largest value over
 the samples, so that is enough.
 
@@ -220,6 +229,7 @@ python3 nk_box_join_point.py box.json $DIR/poly.json POINT --r=2.06e-16 --first=
 | `nk_box_join_point.py` on planted records | the two tests of section 1 pass on a known case | 0 | `--mutate=shift`, `--mutate=same`: 1 |
 | `nk_point_tol_check.py` on a small case at finite D | the warning fires at tol 2e-9 and not at 1e-14 | 0 | `--mutate=loose`: 1 |
 | `nk_point_errv_check.py` at D = 20002, small block | V in float64 and in 128-bit arb differ by at most 3.7e-4 of γ · weighted; `weighted` is the float chain's on the moduli | 0 | `--mutate=short`, `small`, `tight`: 1 |
+| `nk_box_join_curv.py` on a box planted from the numbers of section 5 | both bounds close it; the new C is at least the majorant's second difference (0.99 of it) | 0 | `--mutate=curv`, `center`, `inverse0`: 1 |
 | `second_box_reach_361.py --high0=0.6519` | at D = ∞ it gives the high-power bound of section 12 | 0 | `--mutate=noback`: 1 |
 
 The case of `nk_point_errv_check.py`, with CENTRE the center at D = 20002 (raw folder `I361-361s2box`,
