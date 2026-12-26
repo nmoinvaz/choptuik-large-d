@@ -155,6 +155,10 @@ variable {ρ}
 #print axioms contDiffAt_FgenC
 end Fields
 #print axioms good_of_re
+section HopReal
+#print axioms coef_Hop_sub_HopT
+#print axioms Hop_eq_HopT_low
+end HopReal
 end DSS.NKComplexE
 
 -- NKComplexCol

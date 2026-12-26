@@ -254,4 +254,28 @@ theorem good_of_re {N₀ : ℕ} {e ω : ℂ} (hω : ω.re ≠ 0) (he1 : ‖e‖ 
     linarith
   nlinarith
 
+section HopReal
+
+/-- **`H̃` and `H` at real `e`**: the same multiplier `1/(1 + e₁(2j+2))` for `j ≤ N₀`, and `H̃` repeats the value at `N₀` above. -/
+theorem coef_Hop_sub_HopT {e : ℝ} (he : 0 ≤ e ∧ e < 1) (N₀ : ℕ) (f : S ρ) (j : ℕ) (μ : ℤ) :
+    Alg.coef (j, μ) (Hop ρ 0 e f - HopT ρ N₀ (e : ℂ) f) =
+      (1 / (1 + (e1 e : ℂ) * (2 * j + 2)) - hc (e : ℂ) (min j N₀)) * Alg.coef (j, μ) f := by
+  rw [map_sub, coef_Hop ρ 0 e he, coef_HopT]
+  ring
+
+/-- Below the power `N₀ + 1` they agree: `H f = H̃ f` when `f` has no coefficient above the power `N₀`. -/
+theorem Hop_eq_HopT_low {e : ℝ} (he : 0 ≤ e ∧ e < 1) (N₀ : ℕ) {f : S ρ} (hf : ∀ j μ, N₀ < j → Alg.coef (j, μ) f = 0) :
+    Hop ρ 0 e f = HopT ρ N₀ (e : ℂ) f := by
+  refine Alg.ext_coef fun ⟨j, μ⟩ => ?_
+  have := coef_Hop_sub_HopT ρ he N₀ f j μ
+  rw [map_sub] at this
+  by_cases hj : j ≤ N₀
+  · have h1 : hc (e : ℂ) (min j N₀) = 1 / (1 + (e1 e : ℂ) * (2 * j + 2)) := by
+      unfold hc; rw [min_eq_left hj]; unfold e1; push_cast; ring_nf
+    rw [h1] at this
+    exact sub_eq_zero.1 (by rw [this]; ring)
+  · rw [coef_Hop ρ 0 e he, coef_HopT, hf j μ (by omega)]; simp
+
+end HopReal
+
 end DSS.NKComplexE
