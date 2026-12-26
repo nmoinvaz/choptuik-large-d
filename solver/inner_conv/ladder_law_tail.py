@@ -570,8 +570,9 @@ def parts(paths):
     """The two parts of g apart, from held solves just below and just above a solution's l at its omega.  Below it the
     ratio g/tail is the tail's own factor.  Its line in alpha^2 through the nearest two or three gives the
     factor at the solution, and there g = 0 gives the source: K = -factor / exp(size + i pi phase condition).  Above it
-    K is read from g/tail less that line, and its own line in l must meet the first value.  The mean over the
-    powers removes what is left of the swing (`unmixed`)."""
+    K is read from g/tail less that line, and its own line in l must meet the first value.  The columns `apart` are the
+    same with K, held fixed, also taken out of the shapes below the solution, repeated until K stands: at small omega
+    the source is not yet small there.  The mean over the powers removes what is left of the swing (`unmixed`)."""
     turn, D, G = lambda x: (x + 0.5) % 1 - 0.5, states(), {}
     for f in paths:
         z = np.load(f)
@@ -597,7 +598,9 @@ def parts(paths):
     head = "solution omega l alpha2 J M part ln_size turns spread_ln spread_turns S_over_S0_from to".split()
     out = [head]
     head = (
-        "solution omega l alpha2 ln_factor turns_of_factor size_condition ln_K turns_of_K ln_K_above turns_of_K_above"
+        "solution omega l alpha2 ln_factor turns_of_factor size_condition ln_K turns_of_K ln_K_above turns_of_K_above "
+        "ln_factor_apart turns_of_factor_apart ln_K_apart turns_of_K_apart "
+        "turns_of_factor_if_K_is_minus_i"
     )
     sums = [head.split()]
 
@@ -610,8 +613,17 @@ def parts(paths):
         l0, a0 = ell(d["k"], d["w"]), (1 - d["k"]) / (1 + d["k"])
         c0 = turns_over_tail(d["k"], d["w"]), conditions(d["k"], d["w"])[1]
         low = sorted(x for x in L if x[1] < l0)[-3:]
-        T = [mean(np.log(x[3])) for x in low]
-        line = [np.polyfit([x[0] for x in low], [t[i] for t in T], 1) for i in (0, 1)] if len(low) > 1 else None
+        turned = lambda c: np.exp(c[1] + 2j * np.pi * c[0])
+
+        def through(K):
+            T = [mean(np.log(x[3] - K * turned(x[2]))) for x in low]
+            t = [
+                np.polyfit([x[0] for x in low], v, 1)
+                for v in ([q[0] for q in T], np.unwrap([q[1] for q in T], period=1))
+            ]
+            return t, [np.polyval(c, a0) for c in t]
+
+        line = through(0)[0] if len(low) > 1 else None
         for x in sorted(L, key=lambda x: x[1]):
             y, part = np.log(x[3]), "tail"
             if x[1] > l0:
@@ -637,7 +649,18 @@ def parts(paths):
                 f"{np.polyval(np.polyfit([float(o[2]) for o in up], v, 1), l0):.4f}"
                 for v in ([float(o[7]) for o in up], t)
             ]
-        sums.append(row + [""] * (len(sums[0]) - len(row)))
+        row += [""] * (len(sums[0]) - 5 - len(row))
+        K = 0
+        for _ in range(60):
+            p = through(K)[1]
+            K = -np.exp(p[0] + 2j * np.pi * p[1]) / turned(c0)
+        off = abs(through(K)[1][0] - p[0]) < 1e-6
+        row += (
+            [f"{p[0]:.4f}", f"{turn(p[1]):.4f}", f"{np.log(abs(K)):.4f}", f"{np.angle(K) / 2 / np.pi:.4f}"]
+            if off
+            else [""] * 4
+        )
+        sums.append(row + [f"{turn(c0[0] - 0.75):.4f}"])
         print("   ", *sums[-1])
     for name, x in (("ladder_law_parts", out), ("ladder_law_parts_at_solutions", sums)):
         with open(f"{HERE}/data/{name}.csv", "w", newline="") as f:

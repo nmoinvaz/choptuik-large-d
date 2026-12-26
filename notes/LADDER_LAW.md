@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 09:38 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
+**State, 2026-12-26 10:16 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
 Both of its versions were tested at marks written before the solves, and both failed. With constants from 15 to 50 a
 plain quadratic in √(n + 1) misses 100 by less than either.**
 
@@ -26,6 +26,11 @@ plain quadratic in √(n + 1) misses 100 by less than either.**
   The factor's logarithm grows like √ω and turns once per 21.8 in ω ("The tail's own factor, worked out"). Two
   independent computations agree with it. At the solutions the higher orders count too, and they are not worked out. So
   this is a reason and not yet a law.
+- **What is measured in the place of the two fitted remainders:** solves on both sides of a solution read the tail's own
+  factor and the source's amplitude 𝒦 apart ("The two parts apart, next to the solutions"). At solutions 12, 16, 20 and
+  28 the angle of 𝒦 is −1/4 of a turn to within 0.01 with the source taken out of the tail's side. So there the phase
+  condition needs no fitted constant beyond the angle of the tail's factor. The forecast that this holds at every
+  solution failed at 3 and 8. The size of 𝒦 is not explained: ln abs(𝒦) grows from 3.5 at 8 to 5.0 at 28.
 
 ![The list of solutions and the misses of the forecasts](../solver/inner_conv/data/ladder_law.svg)
 
@@ -1077,11 +1082,15 @@ source leads, and g gives 𝒦.
 *The tail's side.* τ is a straight line in α² within its spread, so it can be taken to the solution's own shape. There g
 = 0, and the balance −τ = 𝒦·exp(size and phase conditions) gives 𝒦:
 
-| n | ω | ℓ | α² | ln abs(τ) | turns of τ | ln abs(𝒦) | turns of 𝒦 |
-|---|---|---|---|---|---|---|---|
-| 5 | 5.1157 | 4.7472 | 0.8373 | −2.52 | 0.074 | 3.66 | −0.225 |
-| 12 | 6.6483 | 5.4368 | 0.8907 | −3.91 | −0.043 | 3.79 | −0.245 |
-| 20 | 7.9626 | 5.8045 | 0.9085 | −3.75 | −0.127 | 4.63 | −0.250 |
+| n | ω | ℓ | ln abs(τ) | turns of τ | ln abs(𝒦) | turns of 𝒦 | ln abs(𝒦), source taken out | turns | ln abs(𝒦) from above | turns |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 3 | 4.5356 | 4.317 | −2.34 | 0.266 | 2.84 | −0.072 | – | – | 3.46 | −0.091 |
+| 5 | 5.1157 | 4.747 | −2.52 | 0.074 | 3.66 | −0.225 | – | – | 1.97 | −0.543 |
+| 8 | 5.8409 | 5.126 | −3.40 | −0.034 | 3.63 | −0.286 | 3.52 | −0.232 | 3.56 | −0.191 |
+| 12 | 6.6483 | 5.437 | −3.91 | −0.043 | 3.79 | −0.245 | 3.98 | −0.241 | 3.95 | −0.249 |
+| 16 | 7.3432 | 5.647 | −3.78 | −0.071 | 4.33 | −0.231 | 4.32 | −0.244 | 4.32 | −0.240 |
+| 20 | 7.9626 | 5.804 | −3.75 | −0.127 | 4.63 | −0.250 | 4.62 | −0.248 | 4.62 | −0.252 |
+| 28 | 9.0488 | 6.033 | −3.73 | −0.187 | 4.98 | −0.247 | 4.99 | −0.248 | – | – |
 
 At solutions 12 and 20 the angle of 𝒦 is a quarter turn backward: 𝒦 = −i·abs(𝒦). There the phase condition needs no
 constant beyond the angle of τ:
@@ -1124,16 +1133,33 @@ and 20. The value −0.225 at 5 was seen before too, and it is off by 0.025. If 
 turn more than what is left of the phase condition. That gives 0.087 of a turn at solution 3, 0.003 at 8, −0.090 at 16,
 −0.189 at 28 and −0.240 at 36. It is refuted if one of them is off by more than 0.03.
 
-*Result:* not read yet.
+*Result: it fails as committed. It misses at 3 and 8 and passes at 16 and 28. 36 is not read yet.*
 
-*A second forecast, for the size, written at 09:39 UTC before a value of 𝒦 at 28 or 36 was read.* The source starts at
+| n | turns of τ, forecast | read | off | within 0.03 | with the source taken out | off |
+|---|---|---|---|---|---|---|
+| 3 | 0.087 | 0.266 | 0.178 | **no** | – | – |
+| 8 | 0.003 | −0.034 | −0.036 | **no** | 0.021 | 0.018 |
+| 16 | −0.090 | −0.071 | 0.019 | yes | −0.085 | 0.006 |
+| 28 | −0.189 | −0.187 | 0.003 | yes | −0.187 | 0.002 |
+
+- *What was wrong at small ω.* A little below the solution's ℓ the source is not yet small. At the nearest shape used
+  the source's part has 0.76 of the size of the tail's at solution 3, 0.27 at 8, 0.06 at 16 and 0.02 at 20, by the size
+  condition. The last two columns take it out: 𝒦 is held fixed over the shapes below the solution, and the reading is
+  repeated until 𝒦 stands. This was done after the forecast was scored. At 3 and 5 it does not converge.
+- *A new statement, made after the runs.* With the source taken out, the angle of 𝒦 is −0.232 at 8, −0.241 at 12, −0.244
+  at 16 and −0.248 at 20 and 28. It drifts toward −1/4 as ω grows and is not −1/4 at every solution.
+- *Both sides agree on the size.* With the source taken out, ln abs(𝒦) from below and from above differ by at most 0.04
+  at 8, 12, 16 and 20.
+
+*A second forecast, for the size, written at 09:38 UTC before a value of 𝒦 at 28 or 36 was read.* The source starts at
 its own singular point next to −S₀, and the way from there to −S₀ adds 2.26 to ln abs(𝒦) at solution 20, 2.51 at 28 and
 2.65 at 36 (`ladder_law_source.csv`, between its rows). If the amplitude at that point is one number for all solutions,
 it is 4.62 − 2.26 = 2.36, and ln abs(𝒦) is 4.87 at 28 and 5.01 at 36. If 𝒦 goes like a power of ω instead, the values at
 12 and 20 give ω^3.7, so 5.09 at 28 and 5.46 at 36. Each is refuted if the value at 36 is off by more than 0.22, half
 the distance between the two.
 
-*Result:* not read yet.
+*Result so far:* 4.98 at solution 28, or 4.99 with the source taken out. That is halfway between 4.87 and 5.09 and says
+nothing. The value at 36, which decides, is not read yet.
 
 **Open question: the amplitude of the source at −S₀.** *A formal argument, not checked, and not carried out.* It could
 give 𝒦(ℓ) without a fitted constant.
@@ -1264,6 +1290,9 @@ and its angle Θ must be a fixed number plus a multiple of 2π.
   change how many there are for large ω.
 - *What could change the count* is a zero. If the tail's factor or 𝒦 vanished near the curve, Θ would not be defined
   there and could lose whole turns. A bound of their logarithms by o(ω²) excludes this.
+- *Measured* at solutions 8 to 28 (numerical evidence): neither amplitude is near zero. ln of the size of the tail's
+  factor is −3.5 to −3.8, and ln abs(𝒦) is 3.5 to 5.0. The angle of 𝒦 goes to −1/4 of a turn, and that of the tail's
+  factor moves by −0.21 of a turn over these 20 solutions, while Θ turns 20 times.
 - *So a proof needs no formula for the two amplitudes.* It needs these two bounds, for all orders in α², since α² is
   near 0.93 at the solutions and tends to 0.946. The first order alone is no bound. These are items 3 and 4 below. Item
   1 comes before them.
