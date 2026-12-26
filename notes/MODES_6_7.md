@@ -13,8 +13,7 @@ to 5.
 A spherical mode of rate L is a mode of a massless test field on the same solution with rate λ = L − 2, except L = 1, 2
 (*proved* in [A_all_modes_shift.md](../proof/A_all_modes_shift.md), not reviewed). So no perturbed metric is needed.
 
-[mode_field.py](../solver/inner_conv/mode_field.py) writes the test field's equation in v = u/(u + a), from a ladder
-state:
+[mode_field.py](../solver/inner_conv/mode_field.py) writes the test field's equation in v = u/(u + a):
 
 ```
 (λ + 2θ + iμω) χ = c Q,  (λ + 2θ + 1 + iμω) Q = 2c dχ/du,  d/du = (1 − v)²/a d/dv,  θ = v(1 − v) d/dv.
@@ -48,7 +47,6 @@ Times and memory are of the larger block, on 2 processes. Each list matched its 
 
 "Largest change" is that of a growing rate between the two blocks. Every new check has a mutation that exits 1: `check
 --mutate=term`, `spectrum --mutate=q` and `shift`, `walk --mutate=scale` and `drop`, `table --mutate=mode` and `count`.
-A walk from 4 pieces a side still counted right, so it is no control.
 
 ## Solutions 6 and 7
 
@@ -74,7 +72,11 @@ growing spherical rates L, at the larger block:
 
 ## Second program
 
-The run on solution 6 is in progress.
+[paper_review_phys_modes.py](../solver/newmath/paper_review_phys_modes.py) solves the spherical equations with the
+perturbed metric, on its own solution 6. It shares no repository code with mode_field.py, and it does not use the shift
+theorem. At (J, M) = (115, 21) it counts winding 13 on −0.1 < Re L < 20, so 11 growing, and lists the same 13 rates
+(exit 0, 35 min, 1.6 GB). Its growing rates differ from those above by at most 1.3×10⁻⁴, its shifts by 7.2×10⁻⁴. Its
+`--near` points were the rates above to two decimals. Without them it listed 6 of the 13.
 
 ## What is not shown
 
