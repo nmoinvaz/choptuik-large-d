@@ -5,7 +5,7 @@ On each line of theta F and g = ln c are integrated from the center, so a piece 
 z = (Y, Z at the shared point; F, g there), what enters from outside is the slower characteristic's equation at the shared point, formed from the outer piece alone.  For each piece the factors
 of one dense block S_e and W_e = S_e^-1 (that equation) are kept, in files when a folder is given: a pass reads the first once and the second once.
 A block whose condition estimate is below BOUND, and always the one that holds the cone, gets a random shift U_e V_e^T of its own.  The solutions for all shifts and for
-the columns of the light cone and w are refined to double-double together, and one small double-double system puts in the cone's own equations and takes the shifts out.
+the columns of the light cone and w are refined to double-double together, kept by piece like the factors, and one small double-double system puts in the cone's own equations and takes the shifts out.
 A step is judged by the residual of the whole system without the shifts.
 
     log_chain.py solve STATE D M:N:UEND:U0[:BEND:CUT] ...  as log_colloc.py, with N such as 8x16+72, and [--dir=FOLDER]
@@ -24,7 +24,7 @@ import scipy.linalg
 import log_colloc as lc
 from log_colloc import DD, Factors, Log, Weak, bmm, binv, dd, wide
 
-BOUND = 1e-10                                                                                 # least reciprocal condition of a block: float64's 1e-16 over it is what a pass leaves, six digits a pass
+BOUND = 1e-12                                                                                 # chosen: a pass leaves about 1e-16 / (1/condition of the worst block), so at least four digits a pass
 FULL = 1e-6                                                                                   # largest residual of the whole system over the right side, and error allowed to the small system
 
 
@@ -127,26 +127,28 @@ class Chain:
 
     def piece(s, n, X, z):
         """piece n of the tangent on X, without the cone's columns, and F, g at its last point; z: F, g at its first"""
-        q = s.s; o, k = q.loc[n][:2]; a = int(o > 0); P = s.at(X, slice(o, o + k + 1)); c = P.shape[3]; kk = k + 1 - a; K2 = 2 * q.K; f = np.s_[:]; L = s.on(P); L = DD(np.concatenate([L.h, z.h], 1), np.concatenate([L.l, z.l], 1)); r, out = bmm(s.T[n], L), bmm(s.O[n], L)
+        q = s.s; o, k = q.loc[n][:2]; a = int(o > 0); P = X.span(n); c = P.shape[3]; kk = k + 1 - a; K2 = 2 * q.K; L = s.on(P); L = DD(np.concatenate([L.h, z.h], 1), np.concatenate([L.l, z.l], 1)); r, out = bmm(s.T[n], L), bmm(s.O[n], L)
         r = wide(q.P, r.reshape(q.G, 2 * kk * c)) + wide(q.Dt, move(P[:, :, a:], 1, 0, 2, 3).reshape(K2, 2 * kk * c)) * s.w; r = move(r.reshape(K2, 2, kk, c), 1, 0, 2, 3)
         if s.next[n]:                                                                                                                 # the jump of the derivatives, then the two characteristics
-            co, d, jump = s.next[n]; m = len(d.h); N = s.at(X, slice(o + k + 1, o + k + 1 + m)); v = s.on((d[None] @ move(N, 2, 0, 1, 3).reshape(m, 2 * K2 * c)).reshape(2, K2, 1, c)); t = bmm(jump, L); K = q.k[n]
+            co, d, jump = s.next[n]; m = len(d.h); N = X.get(n + 1); v = s.on((d[None] @ move(N, 2, 0, 1, 3).reshape(m, 2 * K2 * c)).reshape(2, K2, 1, c)); t = bmm(jump, L); K = q.k[n]
             for x in (0, 1): t[:, x] = t[:, x] + co[x][0][:, None] * v[:, 0] + co[x][1][:, None] * v[:, 1]
             t = (q.P @ t.reshape(q.G, 2 * c)).reshape(K2, 2, c); r1, r2 = r[0, :, -1], r[1, :, -1]; r[0, :, -1], r[1, :, -1] = r1 + t[:, 0] + K @ (r2 + t[:, 1]), r1 - K @ r2
         for i, u, v in s.extra:
             if i == n: r = r + (DD(u[:, None]) @ (DD(v[None]) @ P[:, :, a:].reshape(-1, c))).reshape(*r.shape)
         return r, out
 
-    def low(s, X):
-        """the cone's own equations and the phase condition on X"""
-        q = s.s; z = DD(np.zeros((q.G, 2, X.shape[1])))
-        for n, (o, k, *_) in enumerate(q.loc): L = s.on(s.at(X, slice(o, o + k + 1))); L = DD(np.concatenate([L.h, z.h], 1), np.concatenate([L.l, z.l], 1)); z = bmm(s.O[n], L)
-        return stack(q.PC @ bmm(s.last, L)[:, 0], X[q.N + 1:q.N + 2])
+    def low(s, X, c):
+        """the cone's own equations and the phase condition on X, c columns"""
+        q = s.s; z = DD(np.zeros((q.G, 2, c)))
+        for n in range(len(q.loc)):
+            P = X.span(n); L = s.on(P); L = DD(np.concatenate([L.h, z.h], 1), np.concatenate([L.l, z.l], 1)); z = bmm(s.O[n], L)
+            if n == 0: phase = P[0, 1:2, 0]
+        return stack(q.PC @ bmm(s.last, L)[:, 0], phase)
 
     def __matmul__(s, X):
-        q = s.s; x, b = X[:q.nf], X[q.nf:]; z = DD(np.zeros((q.G, 2, X.shape[1]))); r = DD(np.zeros((2, 2 * q.K, q.N + 1, X.shape[1])))
+        q = s.s; c = X.shape[1]; x, b = Whole(s, X[:q.nf]), X[q.nf:]; z = DD(np.zeros((q.G, 2, c))); r = DD(np.zeros((2, 2 * q.K, q.N + 1, c)))
         for n in range(len(q.loc)): r[:, :, s.new(n)], z = s.piece(n, x, z)
-        return stack(r.reshape(q.nf, -1) + s.cols @ b, s.low(x) + s.end @ b)
+        return stack(r.reshape(q.nf, -1) + s.cols @ b, s.low(x, c) + s.end @ b)
 
     def dense(s): n = s.s.size + 1; E = np.eye(n); return np.hstack([(s @ DD(E[:, i:i + 256])).h for i in range(0, n, 256)])
 
@@ -162,44 +164,93 @@ def blocks(q, T):
 class Store:
     """arrays by name, in memory or in files of the folder"""
 
-    def __init__(s, folder): s.d, s.f, s.size = {}, folder, 0; folder and os.makedirs(folder, exist_ok=True)
+    def __init__(s, folder): s.d, s.f, s.size = {}, folder, {}; folder and os.makedirs(folder, exist_ok=True)
 
     def put(s, name, *a):
-        s.size += sum(v.nbytes for v in a); s.d[name] = len(a) if s.f else a
+        s.size[name] = sum(v.nbytes for v in a); s.d[name] = len(a) if s.f else a
         for i, v in enumerate(a if s.f else ()): np.save(f"{s.f}/{name}_{i}.npy", v)
 
     def get(s, name): return s.d[name] if not s.f else [np.load(f"{s.f}/{name}_{i}.npy") for i in range(s.d[name])]
 
+    def GB(s, first): return sum(v for k, v in s.size.items() if k[0] in first) / 1e9
+
+
+class Whole:
+    """columns on all points in one array [unknown, column], read by piece as [Y or Z, harmonic part, point, column]"""
+
+    def __init__(s, J, X): s.J, s.X = J, X
+    def get(s, n): return s.J.at(s.X, s.J.new(n))
+    def span(s, n): o, k = s.J.s.loc[n][:2]; return s.J.at(s.X, slice(o, o + k + 1))                                                # with the point it shares with the piece before
+
+
+class Cols:
+    """the same, kept by piece in a store; from files, only the last three pieces read are in memory"""
+
+    def __init__(s, st, name): s.st, s.name, s.near = st, name, {}
+    def put(s, n, v): s.near.pop(n, None); s.st.put(f"{s.name}{n}", v.h, v.l)
+
+    def get(s, n):
+        if not s.st.f: return DD(*s.st.get(f"{s.name}{n}"))
+        if n not in s.near:
+            while len(s.near) > 2: del s.near[min(s.near)]
+            s.near[n] = DD(*s.st.get(f"{s.name}{n}"))
+        return s.near[n]
+
+    def span(s, n):
+        v = s.get(n)
+        if not n: return v
+        u = s.get(n - 1); return DD(np.concatenate([u.h[:, :, -1:], v.h], 2), np.concatenate([u.l[:, :, -1:], v.l], 2))
+
+
+def by_rows(f, S): return np.concatenate([f(S[i:i + 512]) for i in range(0, len(S), 512)])
+
 
 class Elim:
-    """the factors of a Chain plus the shifts, and the solution of the whole system"""
+    """the factors of a Chain plus the shifts, and the solution of the whole system.  A block is factored in place, as its transpose"""
 
     def __init__(s, J, rank, folder=None, shift=True, plant={}):
-        q = s.q = J.s; s.J = J; k4 = 4 * q.K; s.st = Store(folder); s.H, s.Nc, s.sh, s.cond, s.planted = [], [], [], [], {}; t0 = time.time(); g = np.random.default_rng(0); D = J.w.h[0] * q.Dt.h; lu_s = 0.0
-        for n, (o, k, *_) in enumerate(q.loc):
-            a = int(o > 0); m, kk = k + 1, k + 1 - a; ne = k4 * kk; T = J.T[n].h; S = np.empty((2, 2 * q.K, kk, 2, 2 * q.K, kk)); last = n + 1 == len(q.loc); Cy = []
-            for x in (0, 1):
-                for b in (0, 1): S[x, :, :, b] = blocks(q, T[:, x * kk:(x + 1) * kk, b * m + a:(b + 1) * m])
-                for i in range(kk): S[x, :, i, x, :, i] += D
-            S = S.reshape(ne, ne); jump = J.next[n][2].h if not last else None; s.mixed(n, S, None if last else np.stack([np.stack([blocks(q, jump[:, x:x + 1, b * m + a:(b + 1) * m])[:, 0] for b in (0, 1)], 1) for x in (0, 1)]).reshape(2, 2 * q.K, ne))
-            if a:                                                                                                                     # what comes from inside depends on these unknowns too: z = -H (d . x)
-                Cy = [np.stack([np.concatenate([blocks(q, T[:, x * kk:(x + 1) * kk, b * m:b * m + 1])[..., 0] for b in (0, 1)], 2) for x in (0, 1)]).reshape(ne, k4)]; s.mixed(n, Cy[0], None if last else np.stack([np.concatenate([blocks(q, jump[:, x:x + 1, b * m:b * m + 1])[:, 0, :, 0] for b in (0, 1)], 1) for x in (0, 1)])); Hy, Hq = s.H[-1]; S.reshape(ne, k4, kk)[:] -= (Cy[0] @ Hy + s.up(n, Hq))[:, :, None] * J.next[n - 1][1].h
-            if n in plant: s.planted[n] = u = -(S @ plant[n]); J.extra.append((n, u, plant[n])); S += np.outer(u, plant[n])
-            r = 2.0 ** -np.round(np.log2(np.abs(S).max(1))); S *= r[:, None]; t = time.time(); con = lambda M, lu: float(scipy.linalg.lapack.dgecon(lu[0], np.abs(M).sum(0).max())[0]); lu = scipy.linalg.lu_factor(S, check_finite=False); rc = con(S, lu); sh = None; nr = rank if last else 8; was = rc
-            while (last and sh is None) or (shift and rc < BOUND):
-                u, v = g.normal(size=(ne, min(nr, ne))) / ne ** 0.5, g.normal(size=(min(nr, ne), ne)) / ne ** 0.5; sh = u / r[:, None], v; M = S + u @ v; lu = scipy.linalg.lu_factor(M, check_finite=False); rc = con(M, lu)
-                if nr >= ne: break
-                nr *= 2
-            lu_s += time.time() - t; s.sh.append(sh); s.cond.append((was, rc)); s.st.put(f"S{n}", lu[0], lu[1], r, *Cy)
+        q = s.q = J.s; s.J = J; s.st, s.mem = Store(folder), Store(None); s.H, s.Nc, s.sh, s.cond, s.plant, s.planted = [], [], [], [], plant, {}; t0 = time.time(); g = np.random.default_rng(0); lu_s = 0.0; K2 = 2 * q.K; E = len(q.loc)
+        for n in range(E):
+            last = n + 1 == E; sh = None; was = None; nr = rank if last else 8
+            while True:
+                S, r, Cy = s.block(n); ne = len(S); S *= r[:, None]; t = time.time()
+                if (last or was is not None) and (shift or last):
+                    u, v = g.normal(size=(ne, min(nr, ne))) / ne ** 0.5, g.normal(size=(min(nr, ne), ne)) / ne ** 0.5; sh = u / r[:, None], v
+                    for i in range(0, ne, 512): S[i:i + 512] += u[i:i + 512] @ v
+                one = by_rows(lambda a: np.abs(a).sum(1), S).max(); lu = scipy.linalg.lu_factor(S.T, overwrite_a=True, check_finite=False); rc = float(scipy.linalg.lapack.dgecon(lu[0], one)[0]); lu_s += time.time() - t; was = rc if was is None else was
+                if rc >= BOUND or not shift or nr >= ne: break
+                nr *= 2 if sh else 1
+            s.sh.append(sh); s.cond.append((was, rc)); s.st.put(f"S{n}", lu[0], lu[1], r, *Cy); del S
             if last: break
             N1, N2 = (np.concatenate([blocks(q, v.h[:, None, None])[:, 0, :, 0] for v in f], 1) for f in J.next[n][0]); Nc = N1 + q.k[n].h @ N2; s.Nc.append(Nc)
-            i = np.arange(2 * q.K); e = np.zeros((k4, kk, 2 * q.K)); e[i, -1, i] = 1; W = scipy.linalg.lu_solve(lu, e.reshape(ne, 2 * q.K) * r[:, None], check_finite=False); s.st.put(f"W{n}", W); z = s.out(n, W, s.back(n, W)); s.H.append((z[0] @ Nc, z[1] @ Nc))
-        print(f"  blocks, 1/condition (bound {BOUND:.0e}): " + ", ".join(f"{n}: {a:.0e}" + (f" -> {b:.0e} with a shift of {len(v[1])}" if v else "") for n, ((a, b), v) in enumerate(zip(s.cond, s.sh))), flush=True)
-        t1 = time.time(); s.V = [(n, v) for n, v in enumerate(s.sh) if v]; s.r = nr = sum(len(v[1]) for _, v in s.V); m = nr + q.L + 1; B = DD(np.zeros((q.nf, m))); c = 0
-        for n, (u, _) in s.V: B.h.reshape(2, 2 * q.K, q.N + 1, m)[:, :, J.new(n), c:c + u.shape[1]] = u.reshape(2, 2 * q.K, -1, u.shape[1]); c += u.shape[1]
-        B[:, nr:] = J.cols; s.X, passes, now = s.refine(B); C = DD(np.zeros((m, m))); v = s.dot(s.X); lo = J.low(s.X); C[:nr, :nr], C[:nr, nr:], C[nr:, :nr], C[nr:, nr:] = np.eye(nr) - v[:, :nr], v[:, nr:], lo[:, :nr], J.end - lo[:, nr:]; s.C = C
-        sv = np.linalg.svd(C.h / np.abs(C.h).max(1)[:, None], compute_uv=False); cn, bound = sv[0] / sv[-1], FULL / max(now, m * 1e-32); s.info = s.base = f"factors {t1 - t0:.1f} s (LU {lu_s:.1f}), {s.st.size / 1e9:.2f} GB, {passes} passes to {now:.0e} in {time.time() - t1:.1f} s, small system {m} with condition {cn:.0e} (bound {bound:.0e})"
+            i = np.arange(K2); e = np.zeros((2 * K2, ne // (2 * K2), K2)); e[i, -1, i] = 1; W = scipy.linalg.lu_solve(lu, e.reshape(ne, K2) * r[:, None], trans=1, check_finite=False); s.st.put(f"W{n}", W); z = s.out(n, W, s.back(n, W)); s.H.append((z[0] @ Nc, z[1] @ Nc))
+        del lu; print(f"  blocks, 1/condition (bound {BOUND:.0e}): " + ", ".join(f"{n}: {a:.0e}" + (f" with a shift of {len(v[1])}" if v and a == b else f" -> {b:.0e} with a shift of {len(v[1])}" if v else "") for n, ((a, b), v) in enumerate(zip(s.cond, s.sh))), flush=True)
+        t1 = time.time(); s.V = [n for n, v in enumerate(s.sh) if v]; w = [len(s.sh[n][1]) for n in s.V]; s.r = nr = sum(w); m = nr + q.L + 1; first = dict(zip(s.V, np.cumsum([0] + w)))
+
+        def rhs(n):
+            c = J.at(J.cols, J.new(n)); B = DD(np.zeros((c.h[..., 0].size, m))); B[:, nr:] = c.reshape(len(B.h), -1)
+            if n in first: u = s.sh[n][0]; B.h[:, first[n]:first[n] + u.shape[1]] = u
+            return B
+        s.X = Cols(s.st, "X"); passes, now = s.refine(rhs, s.X, m); C = DD(np.zeros((m, m))); v = s.dot(s.X, m); lo = J.low(s.X, m); C[:nr, :nr], C[:nr, nr:], C[nr:, :nr], C[nr:, nr:] = np.eye(nr) - v[:, :nr], v[:, nr:], lo[:, :nr], J.end - lo[:, nr:]; s.C = C
+        sv = np.linalg.svd(C.h / np.abs(C.h).max(1)[:, None], compute_uv=False); cn, bound = sv[0] / sv[-1], FULL / max(now, m * 1e-32)
+        s.info = s.base = f"factors {t1 - t0:.1f} s (LU {lu_s:.1f}), {s.st.GB('SW'):.2f} GB and {s.st.GB('X'):.2f} of columns, {passes} passes to {now:.0e} in {time.time() - t1:.1f} s, small system {m} with condition {cn:.0e} (bound {bound:.0e})"
         if not cn < bound: raise Weak(f"the small system has condition {cn:.0e}, above {bound:.0e}")
+
+    def block(s, n):
+        """piece n's own block after the pieces inside it are eliminated, the powers of two that scale its rows, and what F, g, Y and Z at its first point put into it"""
+        q, J = s.q, s.J; o, k = q.loc[n][:2]; K2 = 2 * q.K; k4 = 2 * K2; a = int(o > 0); m, kk = k + 1, k + 1 - a; ne = k4 * kk; T = J.T[n].h; S = np.empty((2, K2, kk, 2, K2, kk)); last = n + 1 == len(q.loc); D = J.w.h[0] * q.Dt.h; Cy = []
+        for x in (0, 1):
+            for b in (0, 1): S[x, :, :, b] = blocks(q, T[:, x * kk:(x + 1) * kk, b * m + a:(b + 1) * m])
+            for i in range(kk): S[x, :, i, x, :, i] += D
+        S = S.reshape(ne, ne); jump = J.next[n][2].h if not last else None; s.mixed(n, S, None if last else np.stack([np.stack([blocks(q, jump[:, x:x + 1, b * m + a:(b + 1) * m])[:, 0] for b in (0, 1)], 1) for x in (0, 1)]).reshape(2, K2, ne))
+        if a:                                                                                                                         # z = -H (d . x) depends on these unknowns too
+            Cy = [np.stack([np.concatenate([blocks(q, T[:, x * kk:(x + 1) * kk, b * m:b * m + 1])[..., 0] for b in (0, 1)], 2) for x in (0, 1)]).reshape(ne, k4)]; s.mixed(n, Cy[0], None if last else np.stack([np.concatenate([blocks(q, jump[:, x:x + 1, b * m:b * m + 1])[:, 0, :, 0] for b in (0, 1)], 1) for x in (0, 1)]))
+            Hy, Hq = s.H[-1]; z = Cy[0] @ Hy + s.up(n, Hq); d = J.next[n - 1][1].h
+            for i in range(kk): S.reshape(ne, k4, kk)[:, :, i] -= z * d[i]
+        if n in s.plant:
+            if n not in s.planted: s.planted[n] = -(S @ s.plant[n]); J.extra.append((n, s.planted[n], s.plant[n]))
+            S += np.outer(s.planted[n], s.plant[n])
+        return S, 2.0 ** -np.round(np.log2(by_rows(lambda a: np.abs(a).max(1), S))), Cy
 
     def mixed(s, n, A, jump=None):
         """the rows A of piece n, made with its own derivatives, with the two characteristics at its last point; jump: what the other derivatives add, [equation, harmonic part, column]"""
@@ -224,37 +275,39 @@ class Elim:
         q = s.q; o, k = q.loc[n][:2]; a = int(o > 0); m = k + 1; kk = m - a; c = x.shape[1]; x = x.reshape(2, 2 * q.K, kk, c); L = (q.B.h @ x.transpose(1, 0, 2, 3).reshape(2 * q.K, -1)).reshape(q.G, 2, kk, c); O = s.J.O[n].h; r = O[:, :, a:m] @ L[:, 0] + O[:, :, m + a:2 * m] @ L[:, 1]
         return x[:, :, -1].reshape(4 * q.K, c), r + O[:, :, -2:] @ z[1] if z else r
 
-    def refine(s, B):
-        """(tangent + shifts)^-1 B without the cone's columns: passes from the center out and back, the residual in double-double"""
-        J, q = s.J, s.q; nf, c = B.shape; X = DD(np.zeros((nf, c))); last = np.inf; E = len(q.loc)
+    def refine(s, rhs, X, c):
+        """X = (tangent + shifts)^-1 rhs without the cone's columns: passes from the center out and back, the residual in double-double.  Each pass reads the factors once"""
+        J, q, E, last = s.J, s.q, len(s.q.loc), 1.0
         for p in range(12):
-            z = DD(np.zeros((q.G, 2, c))); zf = None; xs = []
+            z = DD(np.zeros((q.G, 2, c))); zf = None
             for n in range(E):
-                R = J.at(B, J.new(n))
+                R = rhs(n)
                 if p:
-                    r, z = J.piece(n, X, z); R = R - r
-                    if s.sh[n]: u, v = s.sh[n]; R = R - (DD(u) @ (DD(v) @ J.at(X, J.new(n)).reshape(-1, c))).reshape(*R.shape)
-                lu, piv, sc, *Cy = s.st.get(f"S{n}"); f = R.h.reshape(-1, c)
+                    r, z = J.piece(n, X, z); R = R - r.reshape(-1, c)
+                    if s.sh[n]: u, v = s.sh[n]; R = R - DD(u) @ (DD(v) @ X.get(n).reshape(-1, c))
+                lu, piv, sc, *Cy = s.st.get(f"S{n}"); f = R.h
                 if n: f = f - Cy[0] @ zf[0] - s.up(n, zf[1])
-                x = scipy.linalg.lu_solve((lu, piv), f * sc[:, None], check_finite=False); xs.append(x)
+                x = scipy.linalg.lu_solve((lu, piv), f * sc[:, None], trans=1, check_finite=False); s.st.put(f"d{n}", x)
                 if n + 1 < E: b = s.back(n, x); zf = s.out(n, x, (zf[0] + b[0], zf[1] + b[1]) if n else None)
-            d = np.empty((2, 2 * q.K, q.N + 1, c))
+            size, step, y = np.full(c, 1e-300), np.zeros(c), None
             for n in range(E - 1, -1, -1):
-                if n + 1 < E: xs[n] -= s.st.get(f"W{n}")[0] @ (s.Nc[n] @ s.cut(n, xs[n + 1]))
-                d[:, :, J.new(n)] = xs[n].reshape(2, 2 * q.K, -1, c)
-            d = d.reshape(nf, c); X = X + d; now = (np.abs(d).max(0) / np.maximum(np.abs(X.h).max(0), 1e-300)).max()
-            if now < 1e-29 or not now < 0.1 * last: break
+                x, = s.st.get(f"d{n}")
+                if n + 1 < E: x = x - s.st.get(f"W{n}")[0] @ (s.Nc[n] @ s.cut(n, y))
+                y = x; d = x.reshape(2, 2 * q.K, -1, c); V = X.get(n) + d if p else DD(d); X.put(n, V); size, step = np.maximum(size, np.abs(V.h).max((0, 1, 2))), np.maximum(step, np.abs(x).max(0))
+            now = (step / size).max(); left = now * now / last if p else 1.0                                                          # the next correction, were there one
+            if left < 1e-28 or p and not now < 0.1 * last: break
             last = now
-        if not now < 1e-22: raise Weak(f"refinement stalls at {now:.0e} after {p + 1} passes")
-        return X, p + 1, now
+        if not left < 1e-22: raise Weak(f"refinement stalls at {now:.0e} after {p + 1} passes")
+        return p + 1, left
 
-    def dot(s, X):
+    def dot(s, X, c):
         """V^T X"""
-        r = [DD(v) @ s.J.at(X, s.J.new(n)).reshape(-1, X.shape[1]) for n, (_, v) in s.V]; return stack(*r) if r else DD(np.zeros((0, X.shape[1])))
+        r = [DD(s.sh[n][1]) @ X.get(n).reshape(-1, c) for n in s.V]; return stack(*r) if r else DD(np.zeros((0, c)))
 
     def solve(s, f):
-        nf = s.q.nf; x = s.refine(f[:nf, None])[0]; b = stack(s.dot(x), f[nf:, None] - s.J.low(x))[:, 0]; t = DD(*md.dd_solve(s.C.h, s.C.l, b.h, b.l)[:2]); e = t[s.r:]; x = stack((x + s.X @ stack(t[:s.r], -e)[:, None])[:, 0], e)
-        s.full = (s.J @ x[:, None] - f[:, None]).max() / f.max(); s.info = f"{s.base}, residual of the whole system {s.full:.0e}"
+        J, nf = s.J, s.q.nf; F = Whole(J, f[:nf, None]); x = Cols(s.mem, "x"); s.refine(lambda n: F.get(n).reshape(-1, 1), x, 1); b = stack(s.dot(x, 1), f[nf:, None] - J.low(x, 1))[:, 0]; t = DD(*md.dd_solve(s.C.h, s.C.l, b.h, b.l)[:2]); e = t[s.r:]; w = stack(t[:s.r], -e)[:, None]; r = DD(np.zeros((2, 2 * s.q.K, s.q.N + 1, 1)))
+        for n in range(len(s.q.loc)): v = x.get(n); r[:, :, J.new(n)] = v + (s.X.get(n).reshape(-1, len(w.h)) @ w).reshape(*v.shape)
+        x = stack(r.reshape(-1), e); s.full = (J @ x[:, None] - f[:, None]).max() / f.max(); s.info = f"{s.base}, residual of the whole system {s.full:.0e}"
         if not s.full < FULL: raise Weak(f"the residual of the whole system is {s.full:.0e} of the right side")
         return x
 
