@@ -389,11 +389,13 @@ jobs:
         run: |
           python check_proof_table.py
           rc=0; python check_proof_table.py --mutate=drop_row > /dev/null || rc=$?; test $rc -eq 1
+          rc=0; python check_proof_table.py --mutate=drop_selection > /dev/null || rc=$?; test $rc -eq 1
 
       # readme_bars.py's selftest exits 1 when it finds its planted bare bar, and 2 when it misses it
       - name: Every README bar says what kind it is
         run: |
           python readme_bars.py
+          python readme_bars.py SELECTION.md
           rc=0; python readme_bars.py --selftest > /dev/null || rc=$?; test $rc -eq 1
 
       - name: No library module sets mpmath's precision when imported

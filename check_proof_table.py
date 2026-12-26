@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Check that the first table of the README's "What is proved, and how", which states each result, has a row for every
-named result.
+"""Check that the first tables of "What is proved, and how" in README.md and SELECTION.md, which state each result, have a
+row for every named result.
 
-    python3 check_proof_table.py [--mutate=drop_row]
+    python3 check_proof_table.py [--mutate=drop_row|drop_selection]
 
 The names are those of the form Proposition N, Theorem A(M = k), Theorem B(k), Theorem B(M), Lemma X (any case),
-Conjecture N and Corollary C, in README.md (outside that section) and PROOF.md. A row covers a name when its first column
+Conjecture N and Corollary C, in README.md and SELECTION.md (outside that section) and PROOF.md. A row covers a name when its first column
 names it: "Lemmas S, 6b₀" covers lemma S and lemma 6b₀, and a lemma's harmonic count, as in 6a(5), is dropped.
-Exits 1 when a name has no row. --mutate=drop_row removes the table's first row before the comparison (the control:
-the check must then fail).
+Exits 1 when a name has no row. --mutate=drop_row removes the README table's first row that names a result, and
+--mutate=drop_selection SELECTION.md's, before the comparison (the controls: the check must then fail).
 """
 import re
 import sys
 
-HEAD = "### What is proved, and how"
+HEAD = "## What is proved, and how"
 COLUMNS = "| Result | What it says | Status |"
 NAME = re.compile(r"\b(Proposition [1-9]|Theorem A\(M ?= ?\d\)|Theorem B\((?:\d|M)\)|[Ll]emmas? [A-Z0-9][A-Za-z0-9₀-₉]*(?:\.\d)?"
                   r"|Conjecture \d|Corollary C)")
@@ -65,15 +65,18 @@ def covered(first):
 
 def main():
     mutate = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), None)
-    readme = open("README.md").read()
-    firsts, rest = table(readme)
-    if mutate == "drop_row":
-        firsts = firsts[1:]
-    names = {norm(m.group(1)) for src in (rest, open("PROOF.md").read()) for m in NAME.finditer(src)} - {None}
+    firsts, rests = [], [open("PROOF.md", encoding="utf-8").read()]
+    for doc, control in (("README.md", "drop_row"), ("SELECTION.md", "drop_selection")):
+        rows, rest = table(open(doc, encoding="utf-8").read())
+        if mutate == control:
+            rows.remove(next(r for r in rows if NAME.search(r)))
+        firsts += rows
+        rests.append(rest)
+    names = {norm(m.group(1)) for src in rests for m in NAME.finditer(src)} - {None}
     have = set().union(*(covered(f) for f in firsts))
     have |= {a for a, parts in ALIASES.items() if parts <= have}
     missing = sorted(names - have)
-    print(f"{len(firsts)} rows, {len(names)} named results in README.md and PROOF.md")
+    print(f"{len(firsts)} rows, {len(names)} named results in README.md, SELECTION.md and PROOF.md")
     for n in missing:
         print(f"  no row: {n}")
     print("check:", "pass" if not missing else "FAIL")

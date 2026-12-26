@@ -587,7 +587,7 @@ Baldomá–Fontich–Guardia–Seara).
 
 - Gap (c) reduces to Olver's error control up to a routine step.
 - The inner half of gap (a) reduces to Braaksma's summability theorem, and the outer half is not needed at fixed M. Its
-  status, and that of the one-harmonic theorem, is under [Limits and open problems](README.md#limits-and-open-problems).
+  status, and that of the one-harmonic theorem, is in [SELECTION.md](SELECTION.md#what-is-open).
 - Gap (b) is narrower than stated above ([proof/B_tail.md](proof/B_tail.md)). Stated without harmonics, the condition is
   S(θ₀) ≡ 0 on the real label circle and uses F only on the real line. The weights $`e^{\pi\lvert\nu\rvert\omega/2}`$
   are the linear connection coefficients of each label harmonic and cancel in every tuning equation. The data agree. The

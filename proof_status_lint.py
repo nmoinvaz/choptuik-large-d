@@ -5,8 +5,8 @@ against the status tables. notes/CONSISTENCY_AUDIT.md, Part 2 (findings P2-5 to 
     python3 proof_status_lint.py [--rev REV] [--verbose]
     python3 proof_status_lint.py --selftest [--mutate=word]
 
-The reference is the README's status tables ("Main results", and the two of "What is proved, and how", which hold the
-Where and Reviews columns) and PROOF.md's "| Layer B item | Status |" table, which the README points to for results it does not list
+The reference is the status tables of README.md and SELECTION.md (the results, and the two of "What is proved, and how",
+which hold the Where and Reviews columns) and PROOF.md's "| Layer B item | Status |" table, which they point to for results they do not list
 itself. (H8) takes the status of PROOF.md's row for the global continuation B8, which states it. A result's status words
 are AGENTS.md's (proved, checked symbolically, certified, conditional, conjecture, numerical evidence) and open, as its
 Status cell has them; a Reviews cell records a review when it names a review note, an issue, a re-implementation or
@@ -27,7 +27,7 @@ A line of a proof note is listed when it makes one of three claims that the refe
 Review notes (*_review.md) record what was reviewed at the time and are not linted. Lines in code blocks, and lines that
 say "superseded" or "since resolved", are skipped. Exit 1 when a line is listed.
 
---rev REV reads the README, PROOF.md and proof/ at a commit (git show). --selftest plants one stale line of each kind
+--rev REV reads README.md, SELECTION.md (if it exists there), PROOF.md and proof/ at a commit (git show). --selftest plants one stale line of each kind
 into a copy of the current files ("Theorem A(M = 5) has not been reviewed independently." in proof/A_M2.md, "Theorem
 B(1) is open, future work." in proof/B_chain.md, "With these, lemma 6b₁ is proved." in proof/A_lemmas_M.md): the lint
 must list all three, and then exits 1 as on any listed line (2 when a plant is not listed). --selftest --mutate=word
@@ -132,13 +132,17 @@ def reference(read):
     """{key: dict(words, reviews, where, source)}"""
     ref = {}
     readme = read("README.md")
+    try:
+        readme += "\n" + read("SELECTION.md")
+    except subprocess.CalledProcessError:
+        pass
     tables = (table_rows(readme, r"\|\s*Result\s*\|\s*What it says\s*\|\s*Status")
               + table_rows(readme, r"\|\s*Result\s*\|\s*How, and what it assumes\s*\|\s*Reviews")
               + table_rows(readme, r"\|\s*Result\s*\|\s*Value\s*\|\s*Status"))
     for r in tables:
         where = re.findall(r"\((proof/[A-Za-z0-9_]+\.md)\)", r.get("Where", ""))
         for k in names_of(r["Result"]):
-            e = ref.setdefault(k, dict(words=set(), reviews="", where=set(), source="README.md"))
+            e = ref.setdefault(k, dict(words=set(), reviews="", where=set(), source="README.md or SELECTION.md"))
             e["words"] |= {w for w in WORDS if w in r.get("Status", "").lower()}
             e["reviews"] = e["reviews"] or r.get("Reviews", "")
             e["where"] |= set(where)

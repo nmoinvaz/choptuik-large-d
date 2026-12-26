@@ -42,9 +42,9 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "notes/BIAS.md", "notes/TAYLOR_DISCS.md", "notes/LIT_GAPS_EEG.md", "notes/QUADRATIC_FORMULA.md", "notes/P6_scope.md",
                      "notes/DINF_FITS.md", "notes/PUBLISHED_WORK.md", "notes/FACTORED_FORM_S.md", "notes/RT_LOW_END.md")}
 
-# The README's methods, large-D theory and reproduction sections live in these files; a quote checked
+# The README's methods, large-D theory, selection rule and reproduction sections live in these files; a quote checked
 # against "README.md" may sit in any of them.
-README_PARTS = ("METHODS.md", "LARGE_D.md", "REPRODUCE.md")
+README_PARTS = ("METHODS.md", "LARGE_D.md", "SELECTION.md", "REPRODUCE.md")
 for _name in README_PARTS:
     DOCS[_name] = open(os.path.join(ROOT, _name), encoding="utf-8").read()
 DOCS["README.md"] = "\n".join([DOCS["README.md"]] + [DOCS[n] for n in README_PARTS])
