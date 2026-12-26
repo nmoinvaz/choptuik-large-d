@@ -208,12 +208,22 @@ D = 150, against 0.8853 and 0.9238 from the certificate's own center (section 6)
 The certificate's bound of this class was above the column by 0.022 at D = 175 and by 0.034 at D = 150. With such a
 gap:
 
-- **D = 140:** J = 84 gives a bound of about 1.02 and fails. J = 100 gives about 0.91.
-- **D = 130:** J = 100 gives about 0.98, which leaves little room. J = 116 gives about 0.90.
+- **D = 140:** J = 84 gives a bound of 1.01 to 1.02 and fails. J = 100 gives 0.90 to 0.91.
+- **D = 130:** J = 100 gives 0.97 to 0.98, which leaves little room. J = 116 gives 0.89 to 0.90.
 
-The other constraint is the class of high harmonics, whose bound set Z at D = 175 (0.9476) and was held at 0.9089 at
-D = 150 by raising M₂ from 141 to 171. It was not estimated here. In the sample its columns are far below the bound, so
-a sharper bound there may cost less than a larger M₂.
+The other constraint is the class of high harmonics. With M₂ = 141 its bound went from 0.8447 at D = 200 to 0.9476 at D
+= 175 (both at J = 76, the first from `cert200.log` of the same raw folder), and it set Z at D = 175. At D = 150 it was
+0.9089 with M₂ = 171. It was not estimated here. In the sample its columns are far below the bound, so a sharper bound
+there may cost less than a larger M₂.
 
 The D = 150 run had J = 84 and M₂ = 171 and took 7146 s on the machine that made it, against 3952 s for D = 175. The
 time and memory at J = 100 or 116 were not measured.
+
+## 9. In A_all.md
+
+- Section 6 says that the runs at D = 175 and 150 have had no independent review and no second program. That sentence
+  and the status table can now point to this note, with the limits of the verdict: no second proof of C or of the
+  classes beyond the sample.
+- The same paragraph gives the growth of the first columns next to the block as 0.83, 0.91 and 0.96 toward lower D. The
+  third is at J = 84, the first two at J = 76, so at a fixed block the growth is larger than it reads. At J = 84 the
+  column (J+1, 1) goes from 0.92 at D = 150 to 0.98 at D = 140.
