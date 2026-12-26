@@ -155,7 +155,7 @@ first solution, which does: block (50, 41, 40) at ρ 5/128, κ = (4, 4, 16), fro
 
 | check | what breaks it | result | exit |
 |---|---|---|---|
-| `verify`, first solution | nothing | closes: Z 0.801, Y0 7.3×10⁻¹⁵, radius 3.8×10⁻¹⁴ to 8.9×10⁻¹¹, Δ 1.6438937451254 ± 5.9×10⁻¹⁴ | 0 |
+| `verify --probe=8`, first solution | nothing | probe passes (measured/bound at most 0.9989), closes: Z 0.801, Y0 7.3×10⁻¹⁵, radius 3.8×10⁻¹⁴ to 8.9×10⁻¹¹, Δ 1.6438937451254 ± 5.9×10⁻¹⁴ | 0 |
 | `verify --mutate=shift` | Y0 formed at ω + 10⁻⁶ | Y0 1.8×10⁻³, does not close | 1 |
 | `verify --mutate=inverse` | A times 2.1, unrefined | Z 1.81, does not close | 1 |
 | `delta` on that record, `--delta=1.6438937451253575` | nothing | 1.6×10⁻¹⁴ from it | 0 |
