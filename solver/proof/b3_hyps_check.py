@@ -11,7 +11,15 @@
     Mutations (exit 1 = caught, 3 = not caught): --mutate=noreflect (sigma without mu -> -mu: S1, S2 fail), --mutate=sign
     (-sigma on the odd fields as the lower sum: S3 fails), --mutate=entry (one stored entry of I + R times 1.001: S4 fails)
 
-Needs python-flint 0.9.0, mpmath, numpy, scipy. No 80-bit longdouble. Run from solver/proof.
+    sigma   H10: sigma_min = min over t in [0, 1] of 1 / ||L_t^-1||, L_t: k_+ -> [(I + t M_f) k]_+ on antisymmetric k, in balls (the inverse of the 4 x 4 complex
+            matrix [[A, B], [conj B, conj A]], t an interval), against the true norm (theta maximum) and a brute-force search, then ln n0 of the degree test
+            python3 b3_hyps_check.py sigma [--ell=ell.json]      mutations: entry (a wrong matrix entry), tail (epsilon_L = 0)
+    s1      H7: (S1)'s n1 at M = 3, the weighted crude Groenwall on lemma S(3)'s cells for the three stages of the chain at ln n = 100
+            python3 b3_hyps_check.py s1 [--nth=96 --nr=6 --json=f --planted=0]      mutations: stiff, ball (--planted=0 integrates the variational flow, 5 min)
+    ell     H8: the rest of l~ from Lemma L's integral formulas against b7_M3.py's bridge      python3 b3_hyps_check.py ell [--json=f]      mutation: rho
+    delta   H4: A4 (delta(ln n) <= delta_ref from ln n = 66) and A2 (the conversion of lemma S's eta)      mutations: dphi, kphi
+Exit 0 = every check passes; 1 = a check fails (with --mutate, 1 = caught, 3 = not caught). Needs python-flint 0.9.0, mpmath, numpy, scipy. No 80-bit
+longdouble. Run from solver/proof, with records in the tree.
 """
 import json
 import os
@@ -399,6 +407,10 @@ def cmd_sigma():
     print(f"   slow-start term of the exact R~ (not in the flow's matrix): d_start = {dstart:.3e}, in the k frame {dslow:.2e}")
     lnn = res["lnCE"] + math.log(cl(nV)) + math.log(res["Nl"]) + math.log(cl(nVi)) - math.log((1 - cl(mu)) * cl(smin) - dslow) - math.log(res["mbd"])
     lnn_p = lnn + math.log(cl(nVp)) - math.log(cl(nV))
+    if "ell" in OPTS:                                   # the l~ of the direct derivation (cmd_ell --json), with the tail
+        Nl2 = max(r_["ell_tail"] for r_ in json.load(open(OPTS["ell"]))["rows"])
+        lnn2 = lnn + math.log(Nl2 / res["Nl"])
+        print(f"   with N_l = {Nl2:.3e} (direct rest, tail included) in place of b7_M3's {res['Nl']:.3e}: ln n0 (degree) = {lnn2:.3f}")
     print(f"   mu = {float(mu):.5f}, (1 - mu) sigma_min = {(1 - float(mu)) * float(smin):.5f}; ln n0 (degree) = {lnn:.3f} with ||V||, {lnn_p:.3f} with ||V_+||; the review's 101.55 / 101.65")
     ok &= verdict(lnn > 101.5 and lnn < 102.5, f"P5 ln n0 with the tail and the exact constant: {lnn:.3f}, inside (101.5, 102.5)")
     print(f"   Q: ln n0 of b7_M3.py's test (row sum, flow only, rho_R = {res['rho_Rk']:.4f}): {res['lnCE'] + math.log(cl(nV)) + math.log(res['Nl']) + math.log(cl(nVi)) - math.log(1 - res['rho_Rk']) - math.log(res['mbd']):.3f}")

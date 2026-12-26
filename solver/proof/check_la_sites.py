@@ -246,6 +246,10 @@ EXEMPT.update({("b7_M3_check.py", None): NUMREAD})
 B3ROOM = ("b3_chain_room.py (#364, proof/B3_chain.md 5): reads the records of Theorem B(3)'s chain and prints the terms of ln n0 and the improvement each would "
           "need, in double precision; every number is printed from a record, none is an input of a certificate")
 EXEMPT[("b3_chain_room.py", None)] = B3ROOM
+B3HYPS = ("b3_hyps_check.py (#364, proof/B3_hyps.md): the checks of the named hypotheses of Theorem B(3). Its float64 parts (a 4 x 4 eigenframe, the true norm of a "
+          "real-linear map by a theta grid, brute-force searches, a random-jump algebra test, the variational flow of a planted-amplification control, the logs of ln n0) "
+          "are controls and printed readings of stored records; every bound it relies on (sigma in balls, the Groenwall sums, the conversion factor) is in arb")
+EXEMPT[("b3_hyps_check.py", None)] = B3HYPS
 AUDIT = ("the float64 audit (#1175): it calls and wraps raw float64 routines to compare each with an exact or la.py's double-double route, "
          "so that every quoted number's float64 error is measured; it certifies nothing and its output is a table of errors")
 EXEMPT.update({(f, None): AUDIT for f in ("float64_audit.py", "float64_audit_table.py", "float64_audit_stages.py")})
