@@ -26,7 +26,8 @@ not near a solution).
 The changes are estimates of the error, not bounds. Exit 1 if a run does not converge, if omega ends more than 1e-3 from its start (relative), or if the
 last run is further from KNOWN than 1e-6.
 Controls, exit 1: second (2 T + 2 taken as 2 T + 2.0001 in the equation of Z at 240 bits), start (every omega in START but the first off by 3%; with --most=40, which
-ends the third stage 40 powers above the rule, it takes 3 minutes).
+ends the third stage 40 powers above the rule, it takes 3 minutes), nofloor (a held solve does not stop at the floor of its steps and uses up all 60; after
+--to=1 --runs=10:21 --save=DIR, with --again=1 --close --bits=186 --runs=60:21 --move=1e-13 --save=DIR, which exits 0 without the mutation).
 weight (1/4 taken as 1/4 (1 + 1e-4)) is not a control: it only rescales Y, so A moves by -5e-5 of itself and the periods must stay as they are (exit 0)."""
 import csv
 import math
@@ -42,7 +43,7 @@ from paper_review_phys_powers import Powers
 
 HERE = os.path.dirname(os.path.abspath(__file__)); src = open(os.path.join(HERE, "paper_review_math_num.py")).read(); env = {"__name__": "part"}
 old = sys.argv; sys.argv = ["x"]; exec(src[: src.index("\nrho = 41 / 1024")], env); sys.argv = old; Sys = env["Sys"]
-opt = dict((v[2:].split("=", 1) + ["1"])[:2] for v in sys.argv[1:] if v.startswith("--")); mut = opt.get("mutate", ""); ctx.prec = 240; W1 = 3.82213590495805; np.seterr(all="ignore")
+opt = dict((v[2:].split("=", 1) + ["1"])[:2] for v in sys.argv[1:] if v.startswith("--")); mut = opt.get("mutate", ""); ctx.prec = int(opt.get("bits", "240")); W1 = 3.82213590495805; np.seterr(all="ignore")
 START = {1: (2.7192, 1.0), 2: (3.6685, 1.0988), 3: (4.3652, 1.1867), 4: (4.9397, 1.2659), 5: (5.4394, 1.3384), 6: (5.887, 1.4056), 7: (6.296, 1.4686), 8: (6.6745, 1.52824),
          9: (7.0297, 1.58459), 10: (7.3641, 1.63839), 11: (7.6812, 1.68992)}
 if mut == "start": START = {k: (a, w * (1.03 if k > 1 else 1)) for k, (a, w) in START.items()}
@@ -143,6 +144,7 @@ def exact(rho0, y0, w, J, M, N, hold=False, most=60):
     for it in range(most):
         x, dw, n = step(y, w)
         if n < (1e-34 if hold == "open" else 1e-25 if hold else 1e-32) or not np.isfinite(n): break
+        if hold == "open" and n < 1e-30 and n > 0.1 * old and mut != "nofloor": break              # the floor of the arithmetic at this J
         start = start or n; made += 1
         if it and (n > 0.1 * old if n > 1e-4 else made > 12 and n > 1e-3 * start): lin = form(y, w); x, dw, n = step(y, w); start, made = n, 0; past.clear()
         t = 1.0
@@ -163,11 +165,12 @@ def exact(rho0, y0, w, J, M, N, hold=False, most=60):
 
 def closed(rho, y, w, J, M, N):
     """the same solution by held solves only. The open equation is evaluated at 240 bits and its two real parts are brought to zero by Broyden's method in
-    A and omega, from two differences of 1e-7 (--move=); no matrix that contains A and omega is solved in double-double"""
+    A and omega, from two differences of 1e-7 (--move=); no matrix that contains A and omega is solved in double-double. A held solve has to end
+    below 1e-34 or at its floor; one that uses up its 60 steps fails"""
     def at(u):
         nonlocal y
         t = time.time(); y[0][len(y[0]) // 2] = u[0]; y, f, last, it = exact(rho, y, u[1], J, M, N, "open")
-        print(f"        J {J}, M {M}: held at omega {float(u[1]):.13f}, last step {last:.0e} after {it}, open equation {max(abs(float(v)) for v in f):.2e}  ({time.time() - t:.0f} s)", flush=True); good.append(last < 1e-30); return f
+        print(f"        J {J}, M {M}: held at omega {float(u[1]):.13f}, last step {last:.0e} after {it}, open equation {max(abs(float(v)) for v in f):.2e}  ({time.time() - t:.0f} s)", flush=True); good.append(last < 1e-30 and it < 59); return f
     good = []; u = [y[0][len(y[0]) // 2], w]; f = at(u); e = arb(opt.get("move", "1e-7")); c = [[(a - b) / e for a, b in zip(at([(v + e * (i == k)).mid() for i, v in enumerate(u)]), f)] for k in (0, 1)]; G = [[c[0][0], c[1][0]], [c[0][1], c[1][1]]]; n = 1.0
     for it in range(1, 11):
         q = G[0][0] * G[1][1] - G[0][1] * G[1][0]; d = [((f[0] * G[1][1] - f[1] * G[0][1]) / q).mid(), ((f[1] * G[0][0] - f[0] * G[1][0]) / q).mid()]; n = max(abs(float(v)) for v in d); size = arb(min(1.0, 0.003 / n)); d = [(v * size).mid() for v in d]
