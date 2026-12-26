@@ -152,6 +152,9 @@ structure BoxNumbers.Check (ρ : ℝ) (n : BoxNumbers) : Prop where
   hc0 : 0 < n.c₀
   hcos : CosCheck n.N n.d n.cosK n.c₀
   hvr : 1 < n.vr
+  hM₂ : Odd n.M₂
+  hwlow : (n.fld.wlow : ℝ) ≤ floor n.om
+  hef : (n.b : ℝ) ≤ n.ef
   hZn : (n.near.m + n.near.τ + n.near.ε) / n.c₀ + n.near.ε + n.near.τ ≤ n.near.Z
   hZw : (n.omc.m + n.omc.τ + n.omc.ε) / n.c₀ + n.omc.ε + n.omc.τ ≤ n.omc.Z
   hRr : (n.resc.m + n.resc.τ + n.resc.ε) / n.c₀ + n.resc.ε + n.resc.τ ≤ n.R
@@ -178,5 +181,10 @@ structure BoxNumbers.Check (ρ : ℝ) (n : BoxNumbers) : Prop where
       n.fld.cn n.fld.Wn n.fld.Gn n.fld.z1 n.fld.r1 n.fld.Wx n.fld.z1x n.fld.r1x n.fld.Zn n.fld.Zx).2 ≤ n.omc.τ
   hτr : ∀ x : ℝ, |x| ≤ 1 →
     (n.ell.XA : ℝ) * dGF ρ n.fld.x' (DSS.NKAlgebra.e1 ((n.a + n.b) / 2 + (n.b - n.a) / 2 * x)) n.fld.qt n.fld.Px n.fld.Ex n.fld.nY n.fld.cn n.fld.nZ n.N₀ ≤ n.resc.τ
+
+/-- `c = (a + b)/2` and `h = (b − a)/2` of the box `[a, b]`. -/
+noncomputable def BoxNumbers.c (n : BoxNumbers) : ℝ := ((n.a : ℝ) + n.b) / 2
+
+noncomputable def BoxNumbers.h (n : BoxNumbers) : ℝ := ((n.b : ℝ) - n.a) / 2
 
 end DSS.NKBindNums
