@@ -1,27 +1,33 @@
 #!/usr/bin/env python3
 """Final review of A_all_modes_cut.md (#361, P13): checks that share no code with mode_cut*.py, mode_second.py,
-mode_tail.py or ball_ident_check.py.  Only the centre file is read.  float64 numpy/scipy; no 80-bit longdouble.
+mode_tail.py or ball_ident_check.py (only `plant` imports mode_cut_ball.py's BallResolvent, to test it).  Only the centre
+file is read.  float64 numpy/scipy; no 80-bit longdouble.  Run from solver/inner_conv, OMP_NUM_THREADS=1.
 
   ball_final_review.py centre CENTRE [--Nth=1024] [--Jt=100]     the centre against the nonlinear equations written here
-  ball_final_review.py count CENTRE [--J=56] [--K=256] [--Nth=1024] [--mutate=NAME]
+  ball_final_review.py count CENTRE [--J=56] [--K=256] [--Nth=1024] [--Mc=420] [--mutate=NAME]
         the multipliers of the monodromy of the linearized system, their rates, and the count outside the circles
         Re lambda = -0.1 and Re lambda = 0.5 (expected 5 and 4; rates 0, 1, 2, 2.207 +- 1.187 i)
-  ball_final_review.py converge CENTRE                           J = 40, 56, 72 and K = 128, 256, 512: rates move less than 1e-6
-  ball_final_review.py modes CENTRE [--J=56] [--K=256] [--mutate=NAME]
+  ball_final_review.py converge CENTRE                           J = 40, 56, 72, 110 and K = 256, 512: count 5, rates move less than 2e-5
+  ball_final_review.py modes CENTRE [--J=56] [--K=256] [--mutate=sign]
         the eigenvector of M at -exp(lambda pi/omega), carried over [0, pi] and multiplied by exp(-lambda theta/omega),
-        against the exact modes lambda = 0 and 1 written from the equations: pointwise in theta (Lemma I, b)
-  ball_final_review.py ordered CENTRE                            the count is the same at the circles Re lambda = -0.1, 0.5 and for a parity-shifted check
-  ball_final_review.py all CENTRE                                every command above; exit 0 when each passes
-  --mutate= (exit 1 expected): nowi (drop W I(Y h) in the k equation), nogi (drop G I(Y h) in the h equation),
-        halfi (I f = integral without the 1/2), noch (drop c h in the k equation), rho (wrong rho in the scaling),
-        magnus2 (the Magnus step without its commutator, a convergence control), sign (nu = +exp(lambda pi/omega)),
-        omega (omega * 1.001)
+        against the exact modes lambda = 0, 1, 2 written from the equations: pointwise in theta (Lemma I (b), the signs)
+  ball_final_review.py blocks CENTRE [--J=80 --J2=110] [--mutate=big]   norms of the blocks of M of a J2 system cut at head J: tail effect on the head
+  ball_final_review.py plant CENTRE [--circle=0.5] [--mutate=noresolvent]   the program's BallResolvent on my monodromy, a multiplier planted across the circle
+  ball_final_review.py beta                                      the closed form of the Dyson constants against the recursion, Wendel's bound (mpmath)
+  ball_final_review.py table CENTRE --csv=PATH                   the leading multipliers for several heads (data/ball_final_review.csv)
+  ball_final_review.py all CENTRE                                every command above with its mutations; exit 0 when each exit code is as wanted
+Command that writes data/ball_final_review.csv:  python3 ball_final_review.py table CENTRE --csv=data/ball_final_review.csv
+--mutate= (exit 1 expected): nowi (drop W I(Y h) in the k equation), nogi (drop G I(Y h) in the h equation), halfi (I f = integral
+        without the 1/2), noch (drop c h in the k equation), rho (rho * 1.1), omega (omega * 1.001), magnus2 (Magnus step without
+        its commutator), sign (nu = +exp(lambda pi/omega)), centre_omega (omega * 1.001 in `centre`), big (blocks x 1e12),
+        noresolvent (the program's R replaced by 1/r), exponent (pi^(n/2) in the closed form)
 The equations (A_all.md section 1 at D = infinity): (2T+1+w d_th) Y = c Z,  u (2T+2+w d_th) Z = 2T (c Y),
 c = exp(1/4 int_0^u Y^2), T = u d_u.  Linearization: delta c = c I(Y h), I f = 1/2 int_0^u f; with W = cY, G = cZ
   w d_th h = -(2j+1) h + G I(Y h) + c k,   w d_th k = -(2j+2) k + 2(j+1) [W I(Y h) + c h]_(j+1)   (unscaled u-coefficients).
-Scaled coefficients f[j] = f_j rho^j (the file's convention), k scaled again by s_j = sqrt(2(j+1)/rho).
+Scaled coefficients f[j] = f_j rho^j (the file's convention: rows [j, mu, re_hi, im_hi, re_lo, im_lo]), k scaled again by
+s_j = sqrt(2(j+1)/rho).  The fields at an angle are evaluated from Fourier coefficients computed on a grid of Nth angles.
 """
-import json, math, sys
+import json, math, os, sys
 from fractions import Fraction
 import numpy as np
 import scipy.linalg as sl
@@ -96,7 +102,8 @@ def cmd_centre(path):
 
 # ---- the head matrix at a given theta ----------------------------------------------------------------------------------------------------
 
-def setup(path, J, Nth, Mcut=420):
+def setup(path, J, Nth, Mcut=None):
+    Mcut = int(KW.get("Mc", 420)) if Mcut is None else Mcut
     rho, om, Y, M = load_centre(path); F = fields(rho, om, Y, M, Nth, J + 3); Mf = F["Mf"]; Mc = min(Mcut, Mf)
     FF = {k: from_grid(F[k], Mf)[:, Mf - Mc:Mf + Mc + 1] for k in ("Y", "c", "W", "G")}
     return dict(rho=rho, om=om, F=FF, Mc=Mc, J=J)
@@ -214,18 +221,62 @@ def cmd_beta(path=None):
 
 def cmd_converge(path):
     rows = []; ok = True; ref = None
-    for J, K in ((40, 256), (56, 256), (56, 512), (72, 256)):
+    for J, K in ((40, 256), (56, 256), (56, 512), (72, 256), (110, 256)):
         S = setup(path, J, int(KW.get("Nth", 1024))); M, _ = monodromy(S, K); nu, lam = rates(M, S["om"]); big = [(abs(v), l) for v, l in zip(nu, lam) if abs(v) > math.exp(-0.1 * math.pi / S["om"])]
         r = sorted(l.real for _, l in big); rows.append((J, K, len(big), r)); say(f"  J {J:3d} K {K:3d}: {len(big)} outside; rates " + " ".join(f"{x:.7f}" for x in r) + "; |nu| " + " ".join(f"{a:.7f}" for a, _ in big))
         if ref is None: ref = r
-    d = max(abs(np.array(rows[2][3]) - np.array(rows[3][3]))); say(f"  largest difference of the rates between (J 56, K 512) and (J 72, K 256): {d:.2e}"); ok = all(x[2] == 5 for x in rows) and d < 2e-5
+    d = max(abs(np.array(rows[2][3]) - np.array(rows[3][3])).max(), abs(np.array(rows[3][3]) - np.array(rows[4][3])).max()); say(f"  largest difference of the rates between (J 56, K 512), (J 72, K 256) and (J 110, K 256): {d:.2e}"); ok = all(x[2] == 5 for x in rows) and d < 2e-5
     say(("PASS" if ok else "FAIL") + " converge"); return 0 if ok else 1
+
+
+def cmd_plant(path):
+    """the program's BallResolvent (mode_cut_ball.py, imported with --circle) on MY float64 monodromy of the head (J = 56): the smallest rank-one change E0 that puts an eigenvalue of M on the circle; at 0.5, 1, 1.5, -1.5 times
+    E0 the count outside (my own eigvals) is compared with the program's bound b of sup_z |R E| (sum of squares of the column bounds of R E0).  Wanted: b >= the true sup|R E| on 96 values of z, and b >= 1 wherever the count moved.
+    --circle=0.5 (default) or -0.1; --mutate=noresolvent (R replaced by 1/r in the program) must exit 1"""
+    J = int(KW.get("J", 56)); K = int(KW.get("K", 256)); circ = KW.get("circle", "0.5"); S = setup(path, J, 1024); M, _ = monodromy(S, K)
+    sys.argv = ["mode_cut_ball.py", f"--circle={circ}"] + ([f"--mutate={MUT}"] if MUT else []); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import mode_cut_ball as mb
+    mb.ctx.prec = 128; om, r = mb.omega_r(path); rf = float(r.mid()); R = mb.BallResolvent(mb.from_np(M), r, verbose=False); n = M.shape[0]; I = np.eye(n); Mc = M.astype(complex)
+    f = lambda t: np.linalg.svd(rf * np.exp(1j * t) * I - Mc, compute_uv=False)[-1]; ts = np.linspace(0, 2 * np.pi, 361); t = ts[int(np.argmin([f(x) for x in ts]))]
+    for step in (2e-3, 2e-4, 2e-5, 2e-6):
+        g = t + np.linspace(-10, 10, 21) * step; t = g[int(np.argmin([f(x) for x in g]))]
+    U, Sg, V = np.linalg.svd(rf * np.exp(1j * t) * I - Mc); E0 = Sg[-1] * np.outer(U[:, -1], V[-1, :]); count = lambda X: int((np.abs(np.linalg.eigvals(X)) > rf).sum())
+    base = count(Mc); say(f"circle Re lambda = {circ}: r = {rf:.6f}; the program's Schur form: sd {R.sd}, K0 {R.K0}, |R| {R.Rnorm:.3e}; my count {base}; smallest change reaching the circle {Sg[-1]:.3e}")
+    ok = R.sd == base; zs = rf * np.exp(2j * np.pi * (np.arange(96) + 0.5) / 96); cb = R.apply(mb.from_np(E0))
+    for fac in (0.5, 1.0, 1.5, -1.5):
+        b = abs(fac) * float(np.sqrt((cb ** 2).sum())); c = count(Mc + fac * E0); moved = c != base; tr = max(np.linalg.norm(np.linalg.solve(z * I - Mc, fac * E0), 2) for z in zs)
+        good = b >= tr * 0.999 and (b >= 1.0 or not moved) and (abs(fac) < 1.0 or b >= 1.0); ok &= good
+        say(f"  planted {fac:+.1f} x the change: count outside {c} (unplanted {base}), true sup|R E| >= {tr:.2e}, program's bound {b:.2e}: {'refused' if b >= 1 else 'accepted'}  {'ok' if good else 'FAIL'}")
+    say(("PASS" if ok else "FAIL") + " plant" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
+def cmd_table(path):
+    """CSV of the leading multipliers for several heads: columns J, K, Mc (harmonics kept in the fields), rank, |nu|, Re nu, Im nu, Re lambda, Im lambda; and the counts outside the two circles.  --csv=PATH"""
+    out = [("J", "K", "Mc", "rank", "abs_nu", "re_nu", "im_nu", "re_lambda", "im_lambda", "outside_m0.1", "outside_0.5")]
+    for J, K, Mc in ((40, 256, 420), (56, 256, 420), (56, 512, 420), (56, 256, 31), (56, 256, 61), (56, 256, 101), (56, 256, 215), (80, 256, 420), (110, 256, 420)):
+        KW["Mc"] = str(Mc); S = setup(path, J, 1024); M, _ = monodromy(S, K); nu, lam = rates(M, S["om"]); a = count_outside(nu, S["om"], -0.1); b = count_outside(nu, S["om"], 0.5)
+        for i in range(8): out.append((J, K, Mc, i, f"{abs(nu[i]):.9f}", f"{nu[i].real:.9f}", f"{nu[i].imag:.9f}", f"{lam[i].real:.9f}", f"{lam[i].imag:.9f}", a, b))
+        say(f"  J {J} K {K} Mc {Mc}: outside {a} / {b}; rates " + " ".join(f"{l.real:.6f}" for l in lam[:6]))
+    if "csv" in KW:
+        import csv
+        with open(KW["csv"], "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows(out)
+    say("PASS table"); return 0
+
+
+def cmd_blocks(path):
+    """the blocks of M for a whole system truncated at J2 = 110 (head J = 80): float64 norms of M_th, M_tt, M_ht against the note's bounds eps_th = eps_tt = 9.294e-4 (Lemma 2, J = 80), and |M_hh - M~_80| against the float64 floor.
+    The tail here is the part j = 81 ... 110 of the same system, so this is a lower bound of the true tail's effect, a sanity check of the sizes and not a bound.  --mutate=big (blocks x 1e12) must exit 1"""
+    J1 = int(KW.get("J", 80)); J2 = int(KW.get("J2", 110)); K = int(KW.get("K", 256)); S2 = setup(path, J2, 1024); M2, _ = monodromy(S2, K); S1 = setup(path, J1, 1024); M1, _ = monodromy(S1, K)
+    n2 = J2 + 1; n1 = J1 + 1; hi = np.r_[0:n1, n2:n2 + n1]; ti = np.setdiff1d(np.arange(2 * n2), hi); mult = 1e12 if MUT == "big" else 1.0
+    Mth = M2[np.ix_(ti, hi)] * mult; Mtt = M2[np.ix_(ti, ti)] * mult; Mht = M2[np.ix_(hi, ti)] * mult; Ehh = (M2[np.ix_(hi, hi)] - M1) * mult
+    nz = lambda X: np.linalg.norm(X, 2); say(f"J {J1} head inside J {J2}, K {K}: |M_th| {nz(Mth):.3e}, |M_tt| {nz(Mtt):.3e}, |M_ht| {nz(Mht):.3e}, |M_hh - M~| {nz(Ehh):.3e}, |M_hh| {nz(M1):.3e}")
+    eps = 9.294e-4; ok = nz(Mth) < eps and nz(Mtt) < eps and nz(Mht) < eps * 1e3
+    say(("PASS" if ok else "FAIL") + " blocks" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
 
 
 def cmd_all(path):
     import subprocess; me = __file__; table = []
     jobs = [("centre", [], 0), ("centre", ["--mutate=centre_omega"], 1), ("count", ["--J=56", "--K=256"], 0)] + [("count", ["--J=40", "--K=128", f"--mutate={m}"], 1) for m in ("nowi", "nogi", "halfi", "noch", "rho", "omega", "magnus2")] + \
-           [("modes", [], 0), ("modes", ["--mutate=sign"], 1), ("beta", [], 0), ("beta", ["--mutate=exponent"], 1), ("converge", [], 0)]
+           [("plant", ["--circle=0.5"], 0), ("plant", ["--circle=0.5", "--mutate=noresolvent"], 1), ("plant", ["--circle=-0.1"], 0), ("blocks", [], 0), ("blocks", ["--mutate=big"], 1), ("modes", [], 0), ("modes", ["--mutate=sign"], 1), ("beta", [], 0), ("beta", ["--mutate=exponent"], 1), ("converge", [], 0)]
     bad = 0
     for cmd, extra, want in jobs:
         r = subprocess.run([sys.executable, me, cmd, path] + extra, capture_output=True, text=True); last = (r.stdout.strip().splitlines() or [""])[-1]; flag = "ok" if r.returncode == want else "WRONG"; bad += r.returncode != want
@@ -235,4 +286,4 @@ def cmd_all(path):
 
 if __name__ == "__main__":
     cmd = ARGS[0]; path = ARGS[1] if len(ARGS) > 1 else None
-    sys.exit(dict(centre=cmd_centre, count=cmd_count, modes=cmd_modes, beta=cmd_beta, converge=cmd_converge, all=cmd_all)[cmd](path))
+    sys.exit(dict(centre=cmd_centre, count=cmd_count, modes=cmd_modes, plant=cmd_plant, blocks=cmd_blocks, table=cmd_table, beta=cmd_beta, converge=cmd_converge, all=cmd_all)[cmd](path))
