@@ -157,3 +157,20 @@ Seen before this was written: the lowest singular value of the clean D 11 state 
 (not by 1e-5: the 87 directions share the length), and the first step at the stage 1e-12 took 5.2e-7 of it back.
 Solution 4's lone weak direction was 1.5e-25 at D 9 and 3.0e-27 at D 10, so about 5e-29 at D 11. For Delta to 1e-7 the equations would have to hold to 4e-35.
 Forecast: the stage 1e-26 does not bring Delta back; it ends 5e-7 to 3e-6 above the start's 4.1915274329. If it comes back within 1e-7, my picture of the weak direction is wrong.
+
+## 2026-12-26 14:54 UTC, solution 4: going down with the period not fixed, the kick at D 7, 6.5 and 6
+
+The lone weak direction's singular value was 1.5e-25 at D 9 and 3.0e-27 at D 10 (1.7 decades per unit of D); solution 3's rose by 1.2 to 1.8 decades per unit from D 8.5 to 7.
+Delta moves 0.14 per unit of the direction. With equations held to n and a prior p a kick keeps the part (n/(sigma p))^2 of its size; p is 1e-3 in the last calls.
+What double-double leaves is Delta's error 0.14 n0/sigma with n0 about 1e-29.
+
+| D | period, from the values at D 8 and above | sigma, 1.2 to 1.8 decades per unit | left of a kick of 1e-5 at n 1e-26 | at n 1e-28 | error left by the arithmetic |
+|---|---|---|---|---|---|
+| 7 | 6.9085 +- 0.0003 | 4e-23 to 6e-22, middle 1.5e-22 | 6e-7 down to 3e-9 | below 1e-10 | 3.5e-8 to 2e-9 |
+| 6.5 | 7.6425 +- 0.0015 | 1.5e-22 to 5e-21, middle 8e-22 | 4e-8 or less | below 1e-10 | 1e-8 or less |
+| 6 | 8.577 +- 0.006 | 6e-22 to 4e-20, middle 5e-21 | 3e-9 or less | below 1e-10 | 2e-9 or less |
+
+Expected: at D 6 the kicks of both signs and the start off by 1e-3 come back to one Delta within 1e-7 (70%), at D 6.5 65%, at D 7 50%. The likeliest way to fail is not the
+singular value but the solve: states of 48 points are off by about 1e-6 there, and the other weak directions may keep Newton from settling.
+If two returns differ by more than 1e-7 at D 6, solution 4 in double-double ends there.
+Starts at D 8.5, 8 and 7.5: solved to 1e-16 only, at the periods 5.447633, 5.843296 and 6.32130. They count for nothing.
