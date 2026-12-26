@@ -112,7 +112,10 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [PAPER_MATH_REVIEW.md](PAPER_MATH_REVIEW.md) | Referee's report on paper/math (draft of December 2026) |
 | [PAPER_PHYSICS_REVIEW.md](PAPER_PHYSICS_REVIEW.md) | Referee's report on paper/physics (draft of December 2026) |
 | [PLANTED_SELECTION.md](PLANTED_SELECTION.md) | Planted-truth test of the D = ∞ selection estimators |
+| [POINTS_1326s3.md](POINTS_1326s3.md) | The third echoing solution below D 14 (#1326) |
+| [POINTS_1326s34.md](POINTS_1326s34.md) | Solutions 3 and 4 at 48 points, D 50 to 519 (#1326) |
 | [POINTS_1326s5up.md](POINTS_1326s5up.md) | Solution 5 on 48 points: D 45, 46, 47, 74 (#1326) |
+| [POINTS_1326s6.md](POINTS_1326s6.md) | The sixth echoing solution at more values of D (#1326) |
 | [PRECISION_SURVEY.md](PRECISION_SURVEY.md) | Decimals read before the precision is set, in solver/proof (#879) |
 | [PROOF_QUEUE.md](PROOF_QUEUE.md) | The queue of work toward a proof of the selection rule |
 | [PUBLISHED_WORK.md](PUBLISHED_WORK.md) | Our values against published work, point by point |
