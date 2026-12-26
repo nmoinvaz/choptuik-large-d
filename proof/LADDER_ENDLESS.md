@@ -193,7 +193,9 @@ the line Re t = r/2. Then $`\psi(t)-\psi(\infty)=-\frac1{2(t-e)}+\frac12\int_t^\
 first term has real part r/(r² + 4s²) > 0. For |s| ≥ r/2 go right from t: the integral is at most $`0.7e^{-r/2}/s^2`$,
 and half of it is smaller than r/(8s²). For |s| < r/2 go first up or down to |s| = r/2: half the integral is at most
 $`0.35e^{-r/2}(4/r+4/r^2)`$ < 0.07, against 1/(2r) > 0.13 at r = 3.8, and the ratio falls with r. So no loop below Re
-ψ(∞) reaches Re t = r/2, on either side of e, and L\* = Re ψ(∞). ∎
+ψ(∞) reaches Re t = r/2, on either side of e. Nor does one go around the pole: at t = e − ϱ, ϱ ≤ r/2, take the integral
+along a quarter circle about e and then to the right. Half of it is at most $`0.35e^{-r/2}(1+\pi/2)/\varrho`$ <
+0.14/ϱ, against 1/2ϱ. So L\* = Re ψ(∞). ∎
 
 **The region Δ for r < 3.8, 0 ≤ y ≤ 1.19.** For r ≥ 1 it is Re t > 0. For r < 1 it is Re t > 0 together with the disc
 |t − e| < d = 1.95, cut from T₀ straight away from e. As y + d < π, the disc stays in |Im t| < π. Put α = arg n = −Im
