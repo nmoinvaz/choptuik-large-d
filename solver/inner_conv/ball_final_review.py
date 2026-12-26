@@ -18,6 +18,7 @@ file is read.  float64 numpy/scipy; no 80-bit longdouble.  Run from solver/inner
   ball_final_review.py table CENTRE --csv=PATH                   the leading multipliers for several heads (data/ball_final_review.csv)
   ball_final_review.py all CENTRE                                every command above with its mutations; exit 0 when each exit code is as wanted
 Command that writes data/ball_final_review.csv:  python3 ball_final_review.py table CENTRE --csv=data/ball_final_review.csv
+(digits beyond 1e-8 depend on the BLAS thread count: a rerun with OMP_NUM_THREADS=2 differs by up to 4e-9)
 --mutate= (exit 1 expected): nowi (drop W I(Y h) in the k equation), nogi (drop G I(Y h) in the h equation), halfi (I f = integral
         without the 1/2), noch (drop c h in the k equation), rho (rho * 1.1), omega (omega * 1.001), magnus2 (Magnus step without
         its commutator), sign (nu = +exp(lambda pi/omega)), centre_omega (omega * 1.001 in `centre`), big (blocks x 1e12),
