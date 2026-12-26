@@ -642,3 +642,19 @@ Read in the text of the arXiv PDFs, 2026-12-25. Journal data are from Crossref.
 | Padé, Ann. Sci. Éc. Norm. Supér. (3) 9, 3–93 (1892, supplement), doi:10.24033/asens.378 | Crossref and Numdam entries only | the form of a ratio of polynomials. Our formula is a least-squares fit, not an approximant of a power series |
 | Ciulli, Fischer, Nucl. Phys. 24, 465–473 (1961), doi:10.1016/0029-5582(61)90413-8, "A convergent set of integral equations for singlet proton-proton scattering" | Crossref entry only | series in a variable that maps a cut plane onto a disc, as later papers credit it |
 | Frazer, Phys. Rev. 123, 2180–2182 (1961), "Applications of Conformal Mapping to the Phenomenological Representation of Scattering Amplitudes" | Crossref entry and a search listing of its abstract | the same |
+
+## Addendum (2026-12-26): prior work on the rates in `paper/echofree`
+
+Read in the free copies named. Journal data are from Crossref, and Voros's from Numdam.
+
+| Paper | What was read | What it says |
+|---|---|---|
+| Voros, Ann. Inst. H. Poincaré A 39 (3), 211–338 (1983), Numdam AIHPA_1983__39_3_211_0 | p. 234 | Eq. (4.29): Σ ħ²ⁿ ∮u₂ₙ dq = (2k + 1)πħ at fixed E. So k + ½ has only odd powers of ħ |
+| Noreen, Olaussen, Phys. Rev. Lett. 111, 040402 (2013), arXiv:1209.6242 | section "WKB and Dunham formulas" | "All odd terms beyond n = 1 in the series for S can be written as the derivative of a function which is single-valued". The formula was "first written down by Dunham" |
+| Dunham, Phys. Rev. 41, 713–720 (1932) | Crossref entry only | cited for the formula, as the two papers above credit it |
+| DLMF, Eqs. 28.8.1 and 30.9.1 | the formulas | the printed terms do not change under (s, h) → (−s, −h) and (q, γ) → (−q, −γ) |
+| Bizoń, Commun. Math. Phys. 215, 45–56 (2000), arXiv:math-ph/9910026 | end of section 3 | Eq. (28): Eₙ/Eₙ₊₁ → exp(2π/√7). No correction |
+| Bizoń, Maison, Wasserman, Nonlinearity 20, 2061–2074 (2007), arXiv:math/0702156 | Eqs. (42) to (46), Table I | limits of the ratios of the parameters cₙ and of bₙ − b_∞. No correction |
+| Bizoń, Breitenlohner, Maison, Wasserman, Nonlinearity 23, 225–236 (2010), arXiv:0905.3834 | Eqs. (36) to (44) | Eq. (42): cₙ is the cube of a linear function of n, for n ≫ 1. No correction |
+| Hirschmann, Eardley, Phys. Rev. D 51, 4198–4207 (1995), arXiv:gr-qc/9412066 | the sections on the numerical solution, the table | a complex scalar, "A single new solution was found", ω = 1.9154446 |
+| Halldorsson, J. reine angew. Math. 704 (2015) 209, arXiv:1212.0276 | sections 1 and 9, and a search of the whole text for "analytic" and "smooth" | "mean curvature flow of space-like curves in the Minkowski plane". It does not say which curves are analytic at the light cone |
