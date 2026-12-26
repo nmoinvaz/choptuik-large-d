@@ -5,8 +5,8 @@
     rt_low.py walk OUT SOL D... --exe=PATH [--M=48] [--top=3e-7] [--threads=4] [--order=6] [--nodes=...] [--noise=...] [--min=0.02] [--by=1/D|eps]
     rt_low.py fine OUT SOL D... --exe=PATH                          the walk's points again on the next number of points
     rt_low.py coarse OUT SOL D... --exe=PATH                        the same on the number of points below the walk's
-    rt_low.py nodes OUT SOL D... --exe=PATH [--nodes=...]           the walk's points again on other nodes: the second setting
-    rt_low.py table OUT... [--write=CSV] [--series=CSV] [--mutate=jump|step|series|nodes]      the points that count; exit 1 if a check fails
+    rt_low.py nodes OUT SOL D... --exe=PATH [--nodes=...] [--up=1]  the walk's points again on other nodes, orders and tau_c, and on --up sizes more points
+    rt_low.py table OUT... [--write=CSV] [--series=CSV] [--mutate=jump|check|end]      the points that count; exit 1 if a check fails
 
 seed: a mapped state is solved at its D.
 
@@ -16,9 +16,13 @@ below D 3.5 in eps = sqrt(D - 3) with eps omega_1 in place of omega_1 (--by sets
 halved, down to --min in D.  When the top quarter of the harmonics is above --top, the walk goes on at the next number of points.  fine, coarse and nodes wait for a
 point the walk has not reached yet, up to --wait (3600) seconds.  One line of OUT/walk.jsonl a solve.
 
-A point counts in the table when (1) the solves on two numbers of points differ by less than 1e-6 in Delta, (2) a solve on other nodes does too, or the
-series value in --series at the same D agrees to 1e-6, (3) the cubic in 1/D through its four nearest neighbors meets Delta to 1e-3 (1e-2 at the ends), and
-(4) Delta's error by the equations' rows is below 3e-7.  error is the largest of the differences and that error.
+A point on 64 points or more counts in the table when
+(1) it meets the polynomial in 1/(D - 2) through its eight nearest neighbors to 2e-5 (1e-3 at the two ends);
+(2) every second value that it has agrees to 1e-6: the next lower number of points, another setting (nodes), the series' value at the same D (--series);
+(3) it has another setting or a series value, or lies between two points that have one, and those agree to 1e-6;
+(4) Delta's error by the equations' rows is below 3e-7.
+error is the largest of these differences and that error, for a point without a second setting those of the two points around it.
+--mutate: jump moves one value by 1e-4, check moves one second value by 2e-6, end drops the last second setting.  Each must fail.
 """
 import csv
 import json
@@ -51,7 +55,8 @@ def newton(kw, start, dst, M, tag=""):
     """rtshoot newton from start; dst exists afterwards only if it solved"""
     log = dst[:-4] + ".log"
     noise = kw.get("noise", "1e-12,1e-19,1e-26")
-    code, text, sec = run([kw["exe"], "newton", start, dst + ".new", "--kc=120", "--ks=240", f"--weak={2 * M + 32}", "--fast=1", "--iter=8", f"--noise={noise}", "--tau_c=1e-9", "--pass=1e-4", "--tol=1e-8"], log, kw["threads"])
+    code, text, sec = run([kw["exe"], "newton", start, dst + ".new", f"--kc={kw.get('kc', 120)}", f"--ks={kw.get('ks', 240)}", f"--weak={2 * M + 32}", "--fast=1",
+                           f"--iter={kw.get('iter', 8)}", f"--noise={noise}", f"--tau_c={kw.get('tau_c', '1e-9')}", "--pass=1e-4", "--tol=1e-8"], log, kw["threads"])
     m = LAST.search(text)
     err = re.search(r"Delta's error by the rows ([0-9.e+-]+)", text)
     first = re.search(r"^  start Delta ([0-9.]+)|jacobian 0: .*?Delta ([0-9.]+)", text, re.M)
@@ -133,6 +138,7 @@ def walk(kw, out, sol, Ds):
 def again(kw, out, sol, Ds, kind):
     """the walk's points on the next number of points (fine), on the one below (coarse) or on other nodes (nodes)"""
     nodes = kw.get("nodes", NODES if kind != "nodes" else "0.05,0.14,0.24,0.34,0.44,0.54,0.64,0.74,0.84,0.92")
+    if kind == "nodes": kw = dict(dict(kc=140, ks=280, tau_c="1e-8"), **kw)
     bad = 0
     for D in Ds:
         for _ in range(int(kw.get("wait", 3600)) // 10):
@@ -143,7 +149,7 @@ def again(kw, out, sol, Ds, kind):
             print(f"solution {sol} D {D}: the walk has not solved it", flush=True)
             return 1
         r = own[0]
-        M = SIZES[SIZES.index(r["M"]) + dict(fine=1, coarse=-1, nodes=0)[kind]]
+        M = SIZES[SIZES.index(r["M"]) + dict(fine=1, coarse=-1, nodes=int(kw.get("up", 0)))[kind]]
         d = f"{out}/{kind}{M}"
         os.makedirs(d, exist_ok=True)
         regrid(kw, f"{out}/M{r['M']}/{D}.rts", f"{d}/start_{D}.rts", M, nodes)
@@ -155,6 +161,7 @@ def again(kw, out, sol, Ds, kind):
 
 
 def table(outs, write, series, mutate):
+    """the rows of each solution on 64 points or more, judged by the three rules at the top"""
     pts = {}
     for out in outs:
         with open(f"{out}/walk.jsonl") as f:
@@ -163,39 +170,40 @@ def table(outs, write, series, mutate):
     ref = {}
     if series:
         with open(series) as f: ref = {(int(r["solution"]), float(r["D"])): float(r["Delta"]) for r in csv.DictReader(f)}
-    keys = sorted(pts, key=lambda k: (k[0], -float(k[1])))
-    best = {k: max(m for m in pts[k] if m != "nodes") for k in keys if any(m != "nodes" for m in pts[k])}
-    keys = [k for k in keys if k in best]
-    value = {k: float(pts[k][best[k]]["Delta"]) for k in keys}
-    mid = keys[len(keys) // 2]
-    if mutate == "jump": value[mid] += 1e-2
+    best = {k: max([m for m in p if m != "nodes"], default=0) for k, p in pts.items()}
     rows, failed = [], []
-    for k in keys:
-        sol, D = k
-        own, x, bad, diffs = pts[k][best[k]], 1 / float(D), [], {}
-        lower = [m for m in pts[k] if m not in ("nodes", best[k])]
-        if lower: diffs["M"] = value[k] - float(pts[k][max(lower)]["Delta"])
-        if mutate == "step" and k == mid: diffs["M"] = 2e-6
-        if not abs(diffs.get("M", 1)) < 1e-6: bad.append("M")
-        if "nodes" in pts[k]:
-            r = pts[k]["nodes"]
-            diffs["nodes"] = float(r["Delta"]) - float(pts[k][r["M"]]["Delta"]) + (2e-6 if mutate == "nodes" else 0)
-        if (sol, float(D)) in ref: diffs["series"] = value[k] - ref[sol, float(D)] + (3e-6 if mutate == "series" else 0)
-        if not any(s in diffs for s in ("nodes", "series")): bad.append("one setting only")
-        bad += [s for s in ("nodes", "series") if s in diffs and not abs(diffs[s]) < 1e-6]
-        others = sorted(((1 / float(o[1]), value[o]) for o in keys if o[0] == sol and o != k), key=lambda o: abs(o[0] - x))
-        near, pred = others[:4], 0.0
-        for u, v in near:
-            for b, _ in near: v *= (x - b) / (u - b) if b != u else 1
-            pred += v
-        inside = bool(others) and min(o[0] for o in others) < x < max(o[0] for o in others)
-        cont = value[k] - pred
-        if len(near) < 4 or not abs(cont) < (1e-3 if inside else 1e-2): bad.append("continuation")
-        if not own["rows"] < 3e-7: bad.append("rows")
-        print(f"solution {sol} D {D}: Delta {value[k]:.12f}  M {best[k]}  {'  '.join(f'{n} {d:+.1e}' for n, d in diffs.items())}  rows {own['rows']:.1e}  leave-one-out {cont:+.1e}"
-              f"{'' if inside else ' (end)'}  constraint {own['constraint']:.1e}  {own['seconds']:.0f} s{'  FAILS ' + ', '.join(bad) if bad else ''}")
-        if bad: failed.append(k)
-        else: rows.append([sol, D, f"{value[k]:.12f}", "RT", best[k], "", "", f"{max([own['rows'], *map(abs, diffs.values())]):.1e}", "", f"{own['constraint']:.1e}", f"{own['seconds']:.0f}"])
+    for sol in sorted({k[0] for k in pts}):
+        keys = sorted((k for k in pts if k[0] == sol and best[k] >= 64), key=lambda k: -float(k[1]))
+        value = {k: float(pts[k][best[k]]["Delta"]) for k in keys}
+        checks = {}
+        for k in keys:
+            p, D, c = pts[k], float(k[1]), {}
+            lower = [m for m in p if m not in ("nodes", best[k])]
+            if lower: c[f"M {max(lower)}"] = value[k] - float(p[max(lower)]["Delta"])
+            if "nodes" in p: c[f"setting at M {p['nodes']['M']}"] = value[k] - float(p["nodes"]["Delta"])
+            if (sol, D) in ref: c["series"] = value[k] - ref[sol, D]
+            checks[k] = c
+        second = [k for k in keys if any(not n.startswith("M") for n in checks[k])]
+        if mutate == "jump": value[keys[len(keys) // 2]] += 1e-4
+        if mutate == "check": checks[second[len(second) // 2]] = {"setting": 2e-6}
+        if mutate == "end": second = second[:-1]
+        for k in keys:
+            own, x, bad = pts[k][best[k]], 1 / (float(k[1]) - 2), []
+            near, pred = sorted(((1 / (float(o[1]) - 2), value[o]) for o in keys if o != k), key=lambda o: abs(o[0] - x))[:8], 0.0
+            for u, v in near:
+                for b, _ in near: v *= (x - b) / (u - b) if b != u else 1
+                pred += v
+            miss, inside = value[k] - pred, min(o[0] for o in near) < x < max(o[0] for o in near)
+            if len(near) < 8 or not abs(miss) < (2e-5 if inside else 1e-3): bad.append("leave-one-out")
+            around = [k] if k in second else [o for o in (next((o for o in reversed(second) if float(o[1]) > float(k[1])), None), next((o for o in second if float(o[1]) < float(k[1])), None)) if o]
+            if k not in second and len(around) < 2: bad.append("no second setting beyond it")
+            if not all(abs(d) < 1e-6 for o in {k, *around} for d in checks[o].values()): bad.append("a second value")
+            if not own["rows"] < 3e-7: bad.append("rows")
+            error = max([own["rows"], *(abs(d) for o in {k, *around} for d in checks[o].values())])
+            print(f"solution {sol} D {k[1]}: Delta {value[k]:.12f}  M {best[k]}  {'  '.join(f'{n} {d:+.1e}' for n, d in checks[k].items())}  rows {own['rows']:.1e}  leave-one-out {miss:+.1e}"
+                  f"{'' if inside else ' (end)'}  constraint {own['constraint']:.1e}  {own['seconds']:.0f} s{'  FAILS ' + ', '.join(bad) if bad else ''}")
+            if bad: failed.append(k)
+            else: rows.append([sol, k[1], f"{value[k]:.12f}", "RT", best[k], "", "", f"{error:.1e}", "", f"{own['constraint']:.1e}", f"{own['seconds']:.0f}"])
     if write:
         with open(write, "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([HEAD] + rows)
     print(f"{len(rows)} points count, {len(failed)} fail")
