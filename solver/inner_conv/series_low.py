@@ -4,7 +4,7 @@
     series_low.py walk OUT SOL D... --seed=DIR      solve at each D in turn (D as written is the D solved, at most six digits)
         [--a=0.08] [--J=170] [--aim=1e-8] [--M=41]
     series_low.py table OUT... --write=CSV          the points that count, from each OUT/walk.jsonl; exit 1 if a check fails
-        [--main=CSV] [--mutate=jump|main|step|state]
+        [--main=CSV] [--rows=CSV] [--mutate=jump|main|step|state]
 
 At each D three solves: (M - 8, J), (M, J) and (M, J + 40), M = --M (41), at a = --a (0.08), the last two started from the one before.  J starts at --J (170) and goes up by 40 when the last J step is
 above --aim (1e-8).  The first solve starts from the polynomial in x = 1/(D - 2) through the (M - 8, J) states of the four nearest points; the first points
@@ -15,7 +15,12 @@ A point counts in the table when (1) the M step and the J step each move Delta b
 points of its solution meets its Delta to 1e-3 (at the two ends the check is one-sided and the limit 1e-2), and (3) where --main has a solved value of
 this solution at the same D, the two agree to 1e-5.  Columns are those of hp/data/points_series.csv: Delta at (M, J + 40), error the larger of
 the two steps, constraint the largest residual of conv_v.py's equations on that state over the powers below 30 (code that shares nothing with the
-solver; above those float64 cancellation swamps it; limit 1e-8), seconds of the last solve."""
+solver; above those float64 cancellation swamps it; limit 1e-8), seconds of the last solve.  --rows writes the same points as the rows of kind low of solver/inner_conv/data/nodes_five.csv
+(solution, D, kind, Delta, M, J, a, M_step, J_step, seconds).
+
+Solution 5's tables hp/data/points_series_s5low.csv and data/nodes_five.csv (rows of kind low) are written from solver/inner_conv by
+    python3 series_low.py table OUT/walk08 OUT/walk --write=../../hp/data/points_series_s5low.csv --rows=data/nodes_five.csv --main=../../hp/data/solutions_all_D.csv
+where OUT is the raw folder I1326-s5low-dh610 (a later directory's point replaces an earlier one at the same D)."""
 import csv
 import glob
 import json
@@ -150,7 +155,7 @@ def constraint(rec, mutate):
     return float(np.abs(r).reshape(2, 31, s.K, 2)[:, :30].max())
 
 
-def table(outs, write, main, mutate):
+def table(outs, write, main, mutate, rows_csv=None):
     pts = {}
     for out in outs:
         with open(f"{out}/walk.jsonl") as f:
@@ -170,7 +175,7 @@ def table(outs, write, main, mutate):
         if mutate == "main":
             k = next((r["solution"], r["D"]) for r in pts if (r["solution"], Decimal(r["D"])) in ref)
             values[k] += 3e-5
-    rows, failed, compared = [], [], 0
+    rows, nrows, failed, compared = [], [], [], 0
     for r in pts:
         sol, D, x = r["solution"], r["D"], x_of(r["D"])
         bad = []
@@ -195,8 +200,12 @@ def table(outs, write, main, mutate):
         else:
             rows.append([sol, D, f"{values[sol, D]:.12f}", "series", r["M"], r["J"], f"{r['a']:g}", f"{max(abs(r['M_step']), abs(r['J_step'])):.1e}",
                          f"{abs(r['J_step']):.1e}", f"{res:.1e}", f"{r['solves'][2]['seconds']:.0f}"])
+            nrows.append([sol, D, "low", f"{values[sol, D]:.12f}", r["M"], r["J"], f"{r['a']:g}", f"{abs(r['M_step']):.1e}", f"{abs(r['J_step']):.1e}",
+                          f"{r['solves'][2]['seconds']:.0f}"])
     if write:
         with open(write, "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([HEAD] + rows)
+    if rows_csv:
+        with open(rows_csv, "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "D", "kind", "Delta", "M", "J", "a", "M_step", "J_step", "seconds"]] + nrows)
     print(f"{len(rows)} points count, {len(failed)} fail, {compared} compared with main")
     return failed
 
@@ -208,6 +217,6 @@ if __name__ == "__main__":
         out = os.path.abspath(args[1])
         walk(out, int(args[2]), args[3:], kw["seed"], float(kw.get("a", 0.08)), int(kw.get("J", 170)), float(kw.get("aim", 1e-8)), int(kw.get("M", 41)))
     elif args[0] == "table":
-        sys.exit(1 if table(args[1:], kw.get("write"), kw.get("main"), kw.get("mutate")) else 0)
+        sys.exit(1 if table(args[1:], kw.get("write"), kw.get("main"), kw.get("mutate"), kw.get("rows")) else 0)
     else:
         sys.exit(__doc__)
