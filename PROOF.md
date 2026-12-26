@@ -434,7 +434,7 @@ and 2 would already be a publishable result. Stage 4 is where a new idea is need
 
 A second route, by every harmonic at once, runs beside these stages and does not use Stokes multipliers: a solution
 whose center series converges, in a weighted ℓ¹ space. It is *certified* at D = ∞ and for every real D ≥ 200 (two
-programs; the second is not reviewed below 240.1); the systems cut at M harmonics have a *certified* solution at D = ∞
+programs, both reviewed); the systems cut at M harmonics have a *certified* solution at D = ∞
 for every odd M; a second solution at D = ∞ is *certified* by two programs, both reviewed; the solution at single D =
 300, 1000, 10⁴ and 10⁵ is *certified* by two programs. There is exactly one growing physical mode at D = ∞ (*certified*,
 reviewed). The same holds for every D ≥ 1114 (*certified*, reviewed). None of this puts a solution at D near 40 to 60,

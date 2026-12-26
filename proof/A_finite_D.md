@@ -43,8 +43,8 @@ midpoint. That agreement is *numerical evidence*: the certificate says nothing f
 
 **Every D ≥ 279.8.** For every real e in [0, 9/2500] the system has a real solution near an explicit center, unique in
 an explicit ball, and it is one family in e ([A_all_box_second.md](A_all_box_second.md) 12 and 14; ρ = 5/128). For D ≥
-200 the first program says the same ([A_all.md](A_all.md) 7). The second program also closes on [9/2500, 21/5000], down
-to D = 240.1 (section 15 there); that part was reviewed once, and this note does not use it.
+200 the first program says the same ([A_all.md](A_all.md) 7). The second program also closes on [9/2500, 1/198], down
+to D = 200 (sections 15 and 16 there); both parts were reviewed once, and this note does not use them.
 
 ## 2. What a solution says about spacetime
 

@@ -25,7 +25,7 @@ one growing spherical mode.
 | item | content | status |
 |---|---|---|
 | Theorem 1 | the limit problem has exactly one solution in an explicit ball, Δ∞ = 1.643893745125357514 ± 8.7×10⁻¹⁹ | certified, two programs |
-| Theorem 2 | every real D ≥ 200 has one solution in an explicit ball, all on one branch that ends at Δ∞; for whole D it is a spacetime | certified, two programs from D = 240.1 up, one below |
+| Theorem 2 | every real D ≥ 200 has one solution in an explicit ball, all on one branch that ends at Δ∞; for whole D it is a spacetime | certified, two programs |
 | Theorem 3 | one growing spherical mode at every D ≥ 2002 and in the limit, where its rate is exactly 2, so 1/λ → 1/2 | certified, one program, reviewed |
 | Theorem 4 | the limit problem has a second solution, Δ = 1.496022781007737 ± 5.3×10⁻¹⁶ | certified, two programs |
 | Section "What selects the period" | the 1/D expansion fixes no period (Proposition), the rule by Stokes multipliers (Conjecture), its zeros with 1 to 7 harmonics and their limit | proved, conjecture, certified given Braaksma's theorem |

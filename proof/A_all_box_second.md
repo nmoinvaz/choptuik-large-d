@@ -8,7 +8,9 @@ section 12. Section 14 carries the program on to e = 9/2500 (D ≥ 2 + 2500/9 = 
 program of the reviewer's own: [A_all_box_low_review.md](A_all_box_low_review.md). No wrong bound; two of the 32
 intervals were made again, and the J = 72 intervals were not (the program needs 11.2 GB). Section 15 carries it on to e
 = 21/5000 (D = 240.095) and was reviewed once ([A_all_box_49_review.md](A_all_box_49_review.md)). Section 16 carries it
-on to e = 1/198 (D = 200); it has not been reviewed.
+on to e = 1/198 (D = 200) and was reviewed once, with programs of the reviewer's own
+([A_all_box_second_d200_review.md](A_all_box_second_d200_review.md)): no wrong bound; its three intervals were not run
+again.
 
 Sections 1 to 12 were worked out, and the verdict printed, without reading section 7 of [A_all.md](A_all.md), its
 programs or their reviews; section 13 compares the two. The equations are those of section 1 there, and the starting
@@ -62,8 +64,9 @@ Write ‖f‖_N for the part of the norm with p ≤ N. Then ‖fg‖_N ≤ ‖f�
 right side of the E equation at power p uses E below p only. So for any (Y, ω, e) with no vanishing denominator there is
 exactly one formal solution, built power by power.
 
-**Constants.** Let d ≥ ‖𝒟‖, ε ≥ |e|, ε₁ ≥ |e₁|, β ≥ ‖B‖, κ ≥ ‖𝒟/(1−e)‖, and γ ≥ sup 1/(ρ|2p+2+iμω|). For real e and ω,
-d = 1, β = 1/ρ, κ = 1/(1−e), γ = 1/(2ρ). For complex arguments they are those of section 7.
+**Constants.** Let d ≥ ‖𝒟‖, ε ≥ |e|, ε₁ ≥ |e₁|, β ≥ ‖B‖, κ ≥ ‖𝒟/(1−e)‖, and γ ≥ sup 1/(ρ|2p+2+iμω|). For real e and ω, d
+= 1, β = 1/ρ, κ = 1/(1−e), γ = 1/(2ρ). For complex arguments they are those of section 7, and those of Lemma 10 (section
+16) past e = 21/5000.
 
 **Lemma 1 (enclosure of c, E, Z).** Let c̄, Ē, Z̄ be any finite arrays, P̄ = (Y² + euZ̄²)/2, and define the defects
 
@@ -225,8 +228,9 @@ product, ‖Π(fᵢ+Δᵢ) − Πfᵢ‖ ≤ Π(‖fᵢ‖+‖Δᵢ‖) − Π�
 e_r)/(1−q) and, for the direction ω, w = ω̄₀(1−q). The norms of Ȳ, c̄, Ē, Z̄ and of the defects are bounded by Σ‖kth
 coefficient‖rᵏ.
 
-**Lemma 4 (analyticity).** If q < 1 and ε₁(2J+4) < 1, then for every unit h the vector g(t) = P DΦ(x̄(t), e(t)) h is
-analytic on |t| ≤ r, and ‖g‖ ≤ M, where M comes from Lemmas 1 and 3 with the constants above.
+**Lemma 4 (analyticity).** If q < 1 and either ε₁(2J+4) < 1 or the disc satisfies Lemma 10 (section 16), then for every
+unit h the vector g(t) = P DΦ(x̄(t), e(t)) h is analytic on |t| ≤ r, and ‖g‖ ≤ M, where M comes from Lemmas 1 and 3 with
+the constants above.
 
 *Proof.* The rows p ≤ J are a finite recursion, rational in t. Its denominators are 1 − e, 1 + e₁(2p+2) with p ≤ J+1,
 2p+1+iμω̄ and 2p+2+iμω̄, none of which vanishes under the two conditions. Lemma 1 at level J+1 bounds the true fields on
@@ -362,9 +366,10 @@ already in them) plus |Δω|, both centers cut at the degree KDEG that the inter
 
 ## 11. What is trusted
 
-python-flint: fmpz_poly for the exact integer convolutions, fmpq_mat for the exact inverses of the Vandermonde
-matrices, arb for the final test. The defects of section 6 are exact: the center is dyadic and every product is taken in
-integers. The rest is float64 through numpy and Apple Accelerate. Matrix products carry the standard bound
+python-flint: fmpz_poly for the exact integer convolutions, fmpq_mat for the exact inverses of the Vandermonde matrices,
+arb for the final test. The defects of section 6 are exact: the center is dyadic and every product is taken in integers.
+The rest is float64 through numpy and Apple Accelerate (OpenBLAS on the x86-64 Windows machine of section 16). Matrix
+products carry the standard bound
 |fl(MN) − MN| ≤ γ_n|M||N|, which assumes a conventional product and IEEE arithmetic. Recursions and sums of
 nonnegative numbers are taken up by a factor that covers their rounding. The recursion for dΦ is linear in its states
 (dE, dc, dZ, dP) and the fields are inputs, so each term of a result follows one chain of operations, and n counts the
@@ -679,12 +684,12 @@ the center of each interval that holds e, the only one within r_max of it, and i
 with the trusted code of section 11). Over all 49 intervals r_min is at most 3.29×10⁻¹² and r_max at least 1.31×10⁻¹²,
 on different intervals.
 
-**Where it stops.** Z at the near column (67, 1) is at most 0.96671, on [81/20000, 41/10000]. On the last interval it is
-0.9663, where (1 − Z)² = 1.1×10⁻³ against 2Z₂Y₀ = 6.7×10⁻⁴. Their ratio falls from 3.0 to 1.7 over the last five
-intervals, and a fit puts it at 1 near e = 0.00426, so little is left on this setting. Two limits lie ahead, and
-Lemma 1 on the complex disc is the first. Its contraction constant grows with J and with e_r, the largest e the disc
-reaches (the midpoint plus the disc radius). On [81/20000, 41/10000], with the radius changed and nothing else
-(`diag/scan_lemma.sh` in the raw folder):
+**Where it stops** (without Lemma 10; section 16 goes on). Z at the near column (67, 1) is at most 0.96671, on
+[81/20000, 41/10000]. On the last interval it is 0.9663, where (1 − Z)² = 1.1×10⁻³ against 2Z₂Y₀ = 6.7×10⁻⁴. Their ratio
+falls from 3.0 to 1.7 over the last five intervals, and a fit puts it at 1 near e = 0.00426, so little is left on this
+setting. Two limits lie ahead, and Lemma 1 on the complex disc is the first. Its contraction constant grows with J and
+with e_r, the largest e the disc reaches (the midpoint plus the disc radius). On [81/20000, 41/10000], with the radius
+changed and nothing else (`diag/scan_lemma.sh` in the raw folder):
 
 | J | Lemma 1 closes at e_r | and does not at e_r |
 |---|---|---|
@@ -697,7 +702,7 @@ reaches (the midpoint plus the disc radius). On [81/20000, 41/10000], with the r
 - e = 1/198 = 0.00505 is out of reach for J = 60, 66 and 72, and on these trends for any other. Lemma 1 already fails at
   e_r = 0.0046 with J = 60, and a larger J lowers that. A smaller J puts Z above 1: at J = 60 and e = 1/250 it is 1.041
   (section 14). So D = 200 needs a change to the program, to the Lemma's constants on the disc or to the near columns'
-  bound, and no setting of it.
+  bound, and no setting of it. Section 16 makes that change: Lemma 10 gives other constants on the disc.
 
 **Controls.** Each fails and exits 1, on the upper interval of [1/250, 41/10000].
 
@@ -815,8 +820,8 @@ A_B of degree 3, does not close: Z = 1.126 at the block column (22, 1), while th
 | 8.5×10⁻⁵ | 7.9×10⁻² | 2.2×10⁻⁶ | 7.9×10⁻⁸ |
 | 1.7×10⁻⁴ | 1.2 | 1.4×10⁻⁴ | 7.9×10⁻⁸ |
 
-(`patest.py` and its log in the raw folder). So the new intervals take `--pa=7`, which only adds terms to A_B; Lemma 3
-holds for any matrix polynomial.
+(`patest.py` and its log in the raw folder). So the new intervals take `--pa=7`, which makes A_B the interpolant at 8
+nodes; Lemma 3 holds for any matrix polynomial.
 
 **Run** from `solver/inner_conv`, with `Q` of section 15:
 
@@ -856,7 +861,7 @@ The join of section 10 passes at 21/5000, where the centers of section 15 and of
 and at the two ends between the three intervals. `cover` over all 52 intervals finds one unbroken range [0, 1/198].
 **So for every real e in [0, 1/198], that is every real D ≥ 200, the system of section 1 has a real solution within
 r_min of the center of each interval that holds e, the only one within r_max of it, and it is one family in e**
-(*certified*, with the trusted code of section 11 and Lemma 10; not reviewed). Over all 52 intervals r_min is at most
+(*certified*, with the trusted code of section 11 and Lemma 10; reviewed). Over all 52 intervals r_min is at most
 3.29×10⁻¹² and r_max at least 1.31×10⁻¹².
 
 **What limits each part.** Z is from a column beside the block, at (J+1, 1), on all three intervals; the block columns
