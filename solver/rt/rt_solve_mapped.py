@@ -5,7 +5,8 @@
 For each grid: the map (gg_to_rt.GGMap) gives the first guess, f64 Newton, then the refinement with the arb residual
 (rt_mp.newton_mixed, f64 Jacobian; it converges only while kappa 2^-53 < 1, and the record says whether it did).
 Records the mapped residual, kappa from rt_cond.extremes at the solution, Delta from xi = 0 and xi = 1, and
-Delta_RT - Delta_hp (hp/data/delta_all.csv at the state's D). Exits 1 if no grid converged.
+Delta_RT - Delta_hp (hp/data/delta_all.csv at the state's D; none where it has no row, and a diff of a grid whose mixed
+Newton did not converge is not a comparison). Exits 1 if no grid converged.
 """
 import os
 for _v in ("VECLIB_MAXIMUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
@@ -85,10 +86,11 @@ def main():
         with open(a.out, "a") as f:
             f.write(json.dumps(rec) + "\n")
         any_ok |= okm
+        diff = "none (D is not in delta_all.csv)" if rec["diff"] is None else f"{rec['diff']:+.2e}" + ("" if okm else " (not converged: no comparison)")
         how = f"f64 Newton {len(hist) - 1} its to {hist[-1]:.1e}" if hist else f"arb Newton {len(mh) - 1} its"
         print(f"D {D} grid {gr} L {rt.L}: mapped |F| {F0:.1e}, {how}, "
               f"mixed {'converged' if okm else 'NOT converged'} to {mh[-1]:.1e}; Delta {d0:.14f} (xi=1 {d1:.14f}) "
-              f"hp {ref} diff {rec['diff']:+.2e}; kappa {rec['kappa']:.2e}; first step max dz {step['max_dz']:.1e} "
+              f"hp {ref} diff {diff}; kappa {rec['kappa']:.2e}; first step max dz {step['max_dz']:.1e} "
               f"dDelta {step['dDelta']:+.1e} F after {step['F_after']:.1e}; {rec['secs']} s", flush=True)
     sys.exit(0 if any_ok else 1)
 
