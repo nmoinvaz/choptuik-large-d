@@ -5,8 +5,9 @@ table: [data/far_weighted_cert.csv](../solver/inner_conv/data/far_weighted_cert.
 I89-farcert-sprite of the raw-data repository. Notation of [A_far_weighted.md](A_far_weighted.md) and
 [A_far_weighted_lemmas.md](A_far_weighted_lemmas.md). *Certified* below means: every step from the center's bits to the
 printed decimal is in ball arithmetic (python-flint arb), in integer arithmetic with a bounded remainder, or in a proof
-written here, given what section 5 trusts. **No independent review has read this note or the code.** The lemmas it
-serves are *proved* by hand and under review elsewhere.
+written here, given what section 5 trusts. An independent review,
+[A_far_weighted_cert_review.md](A_far_weighted_cert_review.md), recomputed every constant with its own code and found no
+wrong bound in section 4. Lm in this note is the CSV's nu1, ν₁.
 
 ## Verdict
 
@@ -76,8 +77,9 @@ J₀+S+1)] (arb's Hurwitz ζ). T(n) ≤ 2R₁ + mid. The intervals are [la, 1.05
 
 The float64 sup of far_weighted.py (n ≤ 600) is 89.9 at J₀ 90. The proved K equals the computed sup (the tail bound, 0.2
 % below it, is smaller) for all classes together; for a parity class the first tail interval sets it, 0.2 to 0.6 % above
-the sup (the target was 5 %). A parity class is used only where the fields have those parities; that argument is
-unreviewed (section 5).
+the sup (the target was 5 %). K/√2 holds for a product of two factors of one parity each. The unknown Y has odd μ only,
+so c, E and P are even and Z is odd, and every product in Lemma G is of that kind (review, section 6). A factor that
+mixes the parities needs K of all classes.
 
 ## 3. The fields (steps 3 and 4)
 
@@ -133,8 +135,9 @@ M_b 33 (the CSV has M_b 13 and Lm 123 as well); in parentheses the best σ scann
 
 ## 5. What is trusted
 
-- The lemmas of the two notes (*proved* by hand, under review; the parity argument for K/√2 is not); the code implements
-  the formulas as written. α at p = j uses odd harmonics for the near bound.
+- The lemmas of the two notes (*proved* by hand, reviewed in
+  [A_far_weighted_lemmas_review.md](A_far_weighted_lemmas_review.md)); the code implements the formulas as written. α at
+  p = j uses odd harmonics for the near bound.
 - python-flint 0.9.0 / FLINT 3.6.0, numpy's matrix products and `np.exp` (error bounds above); float64 sums of
   non-negative terms with relative margin 1e-9 (n ≤ 4·10⁶: error < 5e-10), the weights X^p e^{SG|μ|} likewise.
 - The center as exact dyadic numbers rescaled by (r/ρ)^p in balls (r = 1/25, ρ the stored float), e = 1/98 exactly (the
@@ -145,6 +148,8 @@ M_b 33 (the CSV has M_b 13 and Lm 123 as well); in parentheses the best σ scann
 ## 6. What is not covered
 
 - Not done: the weight (Jp 20, Jm 90); σ > 0.19 (q 0.715 at SG 0.2; float64 scans to 0.5); the block, Lemma E, Y₀.
+- `check` does not see an error in the remainders of products, of shifts and of D2's κ′ terms: two planted ones pass it.
+  `boxref` and `d2box` of [far_weighted_cert_review.py](../solver/inner_conv/far_weighted_cert_review.py) reject both.
 - Discrepancies: certified Lemma C, M_s and T equal float64's on the same grid to 1e-8, except at σ ≥ 0.15, where
   float64 is above by up to 1.4e-6: its fields carry round-off (|Δ|₁ e^{σ|μ|} = 8e-6 for Z at σ 0.19, `explain`). `all`
   exits 1 on those rows: its threshold (certified below float64 by more than 1e-9) was not loosened.
