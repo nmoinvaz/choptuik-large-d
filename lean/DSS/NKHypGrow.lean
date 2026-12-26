@@ -4,6 +4,7 @@ import DSS.NKWideTau2
 import DSS.NKBindNums
 import DSS.NKBindCol
 import DSS.NKBoxCover
+import DSS.NKLipT
 
 /-!
 # `grow` (nk_point.py:167): the norms of the fields at every `(Y′, ω′, e′)` in reach (proof/A_all.md §7; #1329, leanhyp)
@@ -16,7 +17,7 @@ set_option maxHeartbeats 1600000
 
 namespace DSS.NKHypGrow
 
-open Metric Set DSS.NKCenterData DSS.NKConcrete DSS.NKColumnBound DSS.NKBoxLocal DSS.NKBoxCover DSS.NKCenters DSS.NKCheb DSS.NKReal DSS.NKBoxArith DSS.NKBindCol DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF Filter Topology
+open Metric Set DSS.NKLipT DSS.NKComplexCol DSS.NKCenterData DSS.NKConcrete DSS.NKColumnBound DSS.NKBoxLocal DSS.NKBoxCover DSS.NKCenters DSS.NKCheb DSS.NKReal DSS.NKBoxArith DSS.NKBindCol DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF Filter Topology
 
 variable {ρ : ℝ} [Fact (0 < ρ)]
 
@@ -1372,5 +1373,120 @@ theorem hF_of_nodes (n : BoxNumbers) (hn : n.Check ρ) (hr0 : 0 ≤ (n.r : ℝ))
   · have := bd_iff_norm.1 h1.hZ1; rw [hθ] at this ⊢; exact this.trans hcov.z1
 
 end Flds
+
+
+section Ellipse
+
+theorem norm_Ell_lt {ϱ : ℝ} (hϱ : 1 < ϱ) {w : ℂ} (hw : w ∈ Ell ϱ) : ‖w‖ < (ϱ + ϱ⁻¹) / 2 := by
+  have h := (Ell_eq_foci hϱ).subst (motive := fun S => w ∈ S) hw
+  simp only [Set.mem_setOf_eq] at h
+  have h2 : ‖w - 1‖ + ‖w + 1‖ ≥ 2 * ‖w‖ := by
+    have : (2 : ℂ) * w = (w - 1) + (w + 1) := by ring
+    calc 2 * ‖w‖ = ‖(2 : ℂ) * w‖ := by simp
+      _ = ‖(w - 1) + (w + 1)‖ := by rw [this]
+      _ ≤ _ := norm_add_le _ _
+  linarith
+
+/-- A point `e = c + h s` of the ellipse is within `h (ϱ + ϱ⁻¹)/2` of `c`. -/
+theorem norm_sub_of_mem_Ue {ϱ c h : ℝ} (hϱ : 1 < ϱ) (hh : 0 < h) {e : ℂ} (he : e ∈ Ue ϱ c h) :
+    ‖e - (c : ℂ)‖ ≤ h * ((ϱ + ϱ⁻¹) / 2) := by
+  have h1 := norm_Ell_lt hϱ he
+  have : e - (c : ℂ) = (h : ℂ) * ((e - c) / h) := by
+    have : (h : ℂ) ≠ 0 := by exact_mod_cast hh.ne'
+    field_simp
+  rw [this, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hh]
+  exact mul_le_mul_of_nonneg_left h1.le hh.le
+
+
+/-- **`hC` of `box_certificate` from the numbers of the ellipse**: `CNums` on `Ue ϱ c h` from the fields' norms at the middle node (`e = c`, `(Y, ω_c)`),
+the moves `y1`, `w1` of the center over the ellipse, `‖H̃‖ ≤ gH` and the change `dE` of `H` there, and the arithmetic of the ball
+(`Wb, Zb, Pb, Eb` at least `grow`'s output at `d = ε₁`, `qbT ≤ q < 1`, `step(0) < (1 − q) ε₁`). -/
+theorem cnums_ellipse {N₀ : ℕ} {ϱ c h : ℝ} (hϱ : 1 < ϱ) (hh : 0 < h) (hc0 : 0 ≤ c) {x₀C : ℂ → S ρ × ℂ}
+    (hx : Differentiable ℂ x₀C) {n : GN} {ωc : ℝ} (hωc : ωc ≠ 0) {Y E : S ρ} (hxc : x₀C (c : ℂ) = (Y, (ωc : ℂ)))
+    (hn : FieldNorms ρ 0 (c : ℂ) (tp c : ℂ) (ωc : ℂ) Y E n) (hfix : E = Phi ρ c (ωc : ℂ) Y E)
+    {y1 w1 s R' dE gH ε₁ q K Wb Zb Pb Eb : ℝ}
+    (hb : c + h * ((ϱ + ϱ⁻¹) / 2) < 1) (hlow : -(1 / (2 * (N₀ : ℝ) + 1)) < c - h * ((ϱ + ϱ⁻¹) / 2))
+    (hs0 : 0 ≤ s) (hs : s < 1) (hK : 1 / (1 - s) ≤ K) (hR : 0 < R') (hε : 0 < ε₁) (hq0 : 0 ≤ q) (hq1 : q < 1)
+    (hmY : ∀ e ∈ Ue ϱ c h, ‖(x₀C e).1 - Y‖ ≤ y1) (hmW : ∀ e ∈ Ue ϱ c h, ‖(x₀C e).2 - (ωc : ℂ)‖ ≤ w1)
+    (hw1R : w1 + R' ≤ s * |ωc|)
+    (hdE : ∀ e ∈ Ue ϱ c h, ‖HopT ρ N₀ e (Qof c (ωc : ℂ) Y E) - Hop ρ 0 c (Qof c (ωc : ℂ) Y E)‖ ≤ dE)
+    (hgH : ∀ e ∈ Ue ϱ c h, ‖HopT ρ N₀ e‖ ≤ gH) (hgH0 : 0 ≤ gH)
+    (hWb : (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) (y1 + R') (1 / (1 - s)) n ε₁).W ≤ Wb)
+    (hZb : (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) (y1 + R') (1 / (1 - s)) n ε₁).Z ≤ Zb)
+    (hPb : (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) (y1 + R') (1 / (1 - s)) n ε₁).P ≤ Pb)
+    (hEb : (growOut ρ c (h * ((ϱ + ϱ⁻¹) / 2)) (y1 + R') (1 / (1 - s)) n ε₁).E ≤ Eb)
+    (hqb : qbT ρ gH (c + h * ((ϱ + ϱ⁻¹) / 2)) (tp (c + h * ((ϱ + ϱ⁻¹) / 2))) K Wb Zb Pb Eb ε₁ ≤ q)
+    (hres : stepG ρ c (h * ((ϱ + ϱ⁻¹) / 2)) (y1 + R') (1 / (1 - s)) dE gH n 0 < (1 - q) * ε₁) :
+    CNums N₀ (Ue ϱ c h) x₀C E ε₁ q R' := by
+  have hρ : 0 < ρ := Fact.out
+  set al := (ϱ + ϱ⁻¹) / 2 with hal
+  have hal0 : 0 ≤ h * al := mul_nonneg hh.le (by have : 0 < ϱ := by linarith
+                                                 positivity)
+  have hs1 : 0 < 1 - s := by linarith
+  have hk1 : 1 ≤ 1 / (1 - s) := by rw [le_div_iff₀ hs1]; linarith
+  have hωpos : 0 < |ωc| := abs_pos.2 hωc
+  have hnorm : ∀ e ∈ Ue ϱ c h, ‖e - (c : ℂ)‖ ≤ h * al := fun e he => norm_sub_of_mem_Ue hϱ hh he
+  have hreach : ∀ e ∈ Ue ϱ c h, ∀ y : S ρ × ℂ, dist y (x₀C e) < R' → ‖y.1 - Y‖ ≤ y1 + R' ∧ ‖y.2 - (ωc : ℂ)‖ ≤ w1 + R' := by
+    intro e he y hy
+    rw [dist_eq_norm, Prod.norm_def, max_lt_iff] at hy
+    constructor
+    · have := norm_sub_le_norm_sub_add_norm_sub y.1 (x₀C e).1 Y
+      have h2 : ‖y.1 - (x₀C e).1‖ < R' := by simpa using hy.1
+      linarith [hmY e he]
+    · have := norm_sub_le_norm_sub_add_norm_sub y.2 (x₀C e).2 (ωc : ℂ)
+      have h2 : ‖y.2 - (x₀C e).2‖ < R' := by simpa using hy.2
+      linarith [hmW e he]
+  have hmult : ∀ e ∈ Ue ϱ c h, ∀ y : S ρ × ℂ, dist y (x₀C e) < R' → ∀ (g : S ρ) (p : Idx),
+      ‖Alg.coef p (Bop ρ 0 y.2 g) - Alg.coef p (Bop ρ 0 (ωc : ℂ) g)‖ ≤ (1 / (1 - s) - 1) * ‖Alg.coef p (Bop ρ 0 (ωc : ℂ) g)‖ := by
+    intro e he y hy g p
+    exact bop_mult_near hωc hs (by linarith [(hreach e he y hy).2]) g p
+  have hee : ∀ e ∈ Ue ϱ c h, ‖e - (c : ℂ)‖ ≤ h * al := hnorm
+  have htt : ∀ e ∈ Ue ϱ c h, ‖e / (1 - e) - (tp c : ℂ)‖ ≤ tp (c + h * al) - tp c := fun e he => norm_tt_sub hal0 hb (hee e he)
+  have hgH' : ∀ e ∈ Ue ϱ c h, ∀ f : S ρ, ‖HopT ρ N₀ e f‖ ≤ gH * ‖f‖ := fun e he f =>
+    ((HopT ρ N₀ e).le_opNorm f).trans (mul_le_mul_of_nonneg_right (hgH e he) (norm_nonneg _))
+  have hfixg : E = Hop ρ 0 c (Qg (tp c : ℂ) (c : ℂ) (ωc : ℂ) Y E) := hfix
+  refine cnums_of_numbers (ωc := ωc) (isOpen_Ue hϱ c h) hx.differentiableOn ?_ hε hq0 hq1 hR hωc hs hK ?_ hqb ?_ ?_ hgH ?_ ?_
+  · refine good_of_numbers hs hR (fun e he => by linarith [hmW e he]) fun e he => ?_
+    have h1 := hnorm e he
+    have h2 : ‖e‖ ≤ c + h * al := by
+      calc ‖e‖ = ‖(e - (c : ℂ)) + (c : ℂ)‖ := by ring_nf
+        _ ≤ ‖e - (c : ℂ)‖ + ‖(c : ℂ)‖ := norm_add_le _ _
+        _ ≤ h * al + c := add_le_add h1 (by rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hc0])
+        _ = c + h * al := by ring
+    refine ⟨lt_of_le_of_lt h2 hb, ?_⟩
+    have h3 : |(e - (c : ℂ)).re| ≤ h * al := (Complex.abs_re_le_norm _).trans h1
+    have h4 : (e - (c : ℂ)).re = e.re - c := by simp
+    rw [h4] at h3
+    have := (abs_le.1 h3).1
+    linarith
+  · exact fun e he => by linarith [hmW e he]
+  · intro e he
+    have h1 := hnorm e he
+    calc ‖e‖ = ‖(e - (c : ℂ)) + (c : ℂ)‖ := by ring_nf
+      _ ≤ ‖e - (c : ℂ)‖ + ‖(c : ℂ)‖ := norm_add_le _ _
+      _ ≤ h * al + c := add_le_add h1 (by rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hc0])
+      _ = c + h * al := by ring
+  · intro e he
+    have := htt e he
+    calc ‖e / (1 - e)‖ = ‖(e / (1 - e) - (tp c : ℂ)) + (tp c : ℂ)‖ := by ring_nf
+      _ ≤ ‖e / (1 - e) - (tp c : ℂ)‖ + ‖(tp c : ℂ)‖ := norm_add_le _ _
+      _ ≤ (tp (c + h * al) - tp c) + tp c := add_le_add this (by rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (tp_nonneg hc0 (by linarith))])
+      _ = tp (c + h * al) := by ring
+  · intro e he y hy
+    obtain ⟨hy1, hy2⟩ := hreach e he y hy
+    have := ball_bounds (d₁ := 0) (ε₁ := ε₁) hc0 hal0 hb hk1 hωc (ω' := y.2) (ee' := e) (tt' := e / (1 - e)) (Y' := y.1) (E₁ := E) hn hy1
+      (by simp) (hee e he) (htt e he) (hmult e he y hy)
+    refine ⟨fun E'' hE'' => ?_, fun E'' hE'' => ?_, fun E'' hE'' => ?_, fun E'' hE'' => ?_⟩
+    · have h := this E'' hE''; simp only [add_zero] at h; exact h.1.trans hWb
+    · have h := this E'' hE''; simp only [add_zero] at h; exact h.2.1.trans hZb
+    · have h := this E'' hE''; simp only [add_zero] at h; exact h.2.2.1.trans hPb
+    · have h := this E'' hE''; simp only [add_zero] at h; exact h.2.2.2.trans hEb
+  · intro e he y hy
+    obtain ⟨hy1, hy2⟩ := hreach e he y hy
+    have h1 := res_bound (d₁ := 0) (dE := dE) (gH := gH) hc0 hal0 hb hk1 hωc (ω' := y.2) (ee' := e) (tt' := e / (1 - e)) (Y' := y.1) (E₁ := E)
+      hn hy1 (by simp) (hee e he) (htt e he) (hmult e he y hy) (H := Hop ρ 0 c) (H' := HopT ρ N₀ e) hfixg (hdE e he) (hgH' e he) hgH0
+    exact lt_of_le_of_lt h1 hres
+
+end Ellipse
 
 end DSS.NKHypGrow
