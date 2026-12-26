@@ -13,10 +13,10 @@ numpy and scipy only for the planted ODE and the centre's fields.
     ball_ident_check.py circle_pilot CENTRE [--J=56 --N=61 --K=200] [--mutate=samecircle]   float64 forecast: the Schur form and Lemma 4's Neumann series at r1 = exp(-0.1 pi/omega) and r2 = exp(0.5 pi/omega)
     ball_ident_check.py circle_run CENTRE CACHE.npz [--J=80 --N=101 --K=400]   float64 left side of (**) at r1 and r2 on a `mode_cut.py logprofile` cache
     ball_ident_check.py flatdom CENTRE [--tol=1e-4] [--mutate=keepweight]   float64: the tail terms (Delta, d) of the flat, weightless configuration against those of t5's ball run (envelope, weight)
+    ball_ident_check.py exactmodes CENTRE [--J=56 --N=61 --K=200] [--mutate=nu]   the value at theta = 0 of the exact modes 0, 1, 2 is an eigenvector of the head's monodromy with nu = -exp(lambda pi/omega)
     ball_ident_check.py all CENTRE                   the four first ones (not circle_pilot)
 
-Mutations (each makes its command exit 1): dyson: exponent (pi^(n/2) for pi^((n+1)/2) in the closed form), shrink (every K_n / 400), energy (gamma^2/(4 omega) -> gamma^2/(400 omega) in the
-energy bound); jordan: nu (nu = -exp(lambda pi) without 1/omega), sign (nu = +exp(lambda pi/omega)); moments: weakA (Y_j (2j+1) <= G_j / 2), noB (Z_j <= W_(j+1) / (2 rho));
+Mutations (each makes its command exit 1): dyson: exponent (pi^(n/2) for pi^((n+1)/2) in the closed form), shrink (every K_n / 400), energy (the exponent of the energy bound divided by 100), nowendel (Wendel's factor dropped); jordan: nu (nu = -exp(lambda pi) without 1/omega), sign (nu = +exp(lambda pi/omega)); moments: weakA (Y_j (2j+1) <= G_j / 2), noB (Z_j <= W_(j+1) / (2 rho));
 weights: halfexp (the exponent |s| of (1 + |x - x'|) halved).  Exit 0 when all checks of the command pass, 1 otherwise.  Needs no long double.  OMP_NUM_THREADS=1."""
 import itertools
 import math
@@ -97,6 +97,9 @@ def cmd_dyson():
         ok &= worst < 1e-40; say(f"closed form against recursion, gamma {gam}, omega {om}, n <= 80: largest relative difference {worst:.2e}")
         ls, n0 = log10_dyson_sum(gam, om, math.pi); en = gam * gam * math.pi / (4 * om) / math.log(10)
         say(f"  |D^(1/2) M| <= 10^{ls:.1f} (the sum over n, terms below half of the last from n = {n0}); the energy bound |M| <= exp(gamma^2 pi / (4 omega)) = 10^{en:.1f} (float64 logs, for scale)")
+    # Wendel: B(1/2, x) <= sqrt(pi) x^(-1/2) (1 + 1/(2x))^(1/2), x = (n + 1)/2, so the ratio of consecutive terms tends to 0
+    wr = max(float((beta_half(n) / (arb.pi().sqrt() * ((arb(n) + 1) / 2) ** (-0.5) * ((1 + 1 / (arb(n) + 1)) ** 0.5 if MUT != "nowendel" else 1))).upper()) for n in range(0, 600)); ok &= wr <= 1 + 1e-12
+    say(f"Wendel's bound on B(1/2, (n + 1)/2), n < 600: largest ratio {wr:.6f} (claim: <= 1)")
     # planted systems: the true propagator against the bounds
     worst = dict(sqrt=0.0, U=0.0, U1=0.0)
     for seed, nd, gam, om in ((1, 5, 1.5, 1.7), (2, 8, 3.0, 2.5), (3, 6, 0.6, 0.8)):
@@ -267,6 +270,29 @@ def cmd_flatdom(path):
     say("PASS flatdom" if ok else "FAIL flatdom" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
 
 
+def cmd_exactmodes(path):
+    """the convention check of Lemma I on the real system: the value at theta = 0 of each exact mode of A_all_modes_second.md section 2 (lambda = 0: (i mu omega Y, i mu omega Z); lambda = 1: (G, (2j + 2 + i mu omega) Z);
+    lambda = 2: (d_u Y - zeta G / 4, d_u Z - zeta d_u W / 2), zeta = (1 + omega d_theta)^-1 Y_0^2), in the scaled basis (k / s_j), is an eigenvector of the float64 monodromy of the head (J, N, K) with the multiplier
+    nu = -exp(lambda pi / omega); the wrong multipliers +exp(lambda pi/omega) and -exp(lambda pi) give residuals of order 1.  Exit 0 when the three residuals are below --tol=1e-4 (the head's cut and float64:
+    the multipliers of 0, 1, 2 are good to 1e-9 to 1e-6) and the wrong ones are above 0.1.  --mutate=nu drops the 1/omega in nu"""
+    sys.argv = ["x", "--direct"]; sys.path.insert(0, HERE); import mode_cut as mc
+    ms, mt = mc.import_modules(); F = ms.fld(path); om = F["om"]; rho = F["rho"]; J = int(KW.get("J", 56)); N = int(KW.get("N", 61)); K = int(KW.get("K", 200)); tol = float(KW.get("tol", 1e-4))
+    Cm, Dm, s_ = mc.head_matrices(ms, F, J, N); C, D, M, P = mc.head_data(ms, F, Cm, Dm, J, N, J, N, K); MF = 215; mu = np.arange(-MF, MF + 1); n = J + 1; s = np.sqrt(2 * (np.arange(n) + 1) / rho); jj = np.arange(n + 1)[:, None]
+    def pad(A): return A[:n + 1]
+    def du(f): return (np.arange(1, n + 1)[:, None] * f[1:n + 1]) / rho                     # (d_u f)[j] = (j + 1) f[j + 1] / rho in the scaled coefficients
+    def mulz(zeta, f): return np.array([np.convolve(zeta, f[j])[MF:3 * MF + 1] for j in range(f.shape[0])])      # a function of theta times each row, cut at |mu| <= 215
+    Y0 = F["Y"][0]; Y02 = np.convolve(Y0, Y0)[MF:3 * MF + 1]; zeta = Y02 / (1 + 1j * mu * om)
+    Yb, Zb, Wb, Gb = (F[k][:n + 1] for k in "YZWG")
+    modes = {0: (1j * mu[None, :] * om * Yb[:n], 1j * mu[None, :] * om * Zb[:n]), 1: (Gb[:n], (2 * jj[:n] + 2 + 1j * mu[None, :] * om) * Zb[:n]),
+             2: (du(Yb) - 0.25 * mulz(zeta, Gb[:n]), du(Zb) - 0.5 * mulz(zeta, du(Wb)))}
+    ok = True
+    for lam, (h, k) in modes.items():
+        z = np.concatenate([h[:n].sum(1), k[:n].sum(1) / s]); nu = -math.exp(lam * math.pi / om) if MUT != "nu" else -math.exp(lam * math.pi); rg = lambda x: np.linalg.norm(M @ z - x * z) / np.linalg.norm(z)
+        good = rg(nu); bad = min(rg(-nu), rg(-math.exp(lam * math.pi))) if lam else rg(-nu); ok &= good < tol and (bad > 0.1 or lam == 0)
+        say(f"lambda = {lam}: |M z - nu z| / |z| = {good:.3e} for nu = {nu:.5f}; the wrong multipliers +exp(lambda pi/omega), -exp(lambda pi): {rg(-nu):.2e}, {rg(-math.exp(lam * math.pi)):.2e}")
+    say("PASS exactmodes" if ok else "FAIL exactmodes" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
 def main():
     cmd = POS[0] if POS else ""
     if cmd == "dyson": return cmd_dyson()
@@ -276,6 +302,7 @@ def main():
     if cmd == "circle_pilot": return cmd_circle_pilot(POS[1])
     if cmd == "circle_run": return cmd_circle_run(POS[1], POS[2])
     if cmd == "flatdom": return cmd_flatdom(POS[1])
+    if cmd == "exactmodes": return cmd_exactmodes(POS[1])
     if cmd == "all": return max(cmd_dyson(), cmd_jordan(), cmd_moments(POS[1]), cmd_weights())
     print(__doc__); return 1
 
