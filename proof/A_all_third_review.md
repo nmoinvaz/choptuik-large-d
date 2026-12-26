@@ -5,7 +5,8 @@ and to Δ, `close`, the center and Y0, the window and far classes at ρ 1/56, bl
 `third_361_run.py`. Not redone: the double-double block ([A_all_second_nk_review.md](A_all_second_nk_review.md)). Code:
 `solver/inner_conv/third_review.py` (own code; only `program` calls `nk_second.Bounds`, to read its bounds) and
 `third_review_block.py`. Status words as in [AGENTS.md](../AGENTS.md). Every number is printed by those scripts on the
-files of the run (center sha256 a96773da, `nk_third.json`). No inverse was available here.
+files of the run (center sha256 a96773da, `nk_third.json`). The parts that need the inverse of size 21115 ran on the
+machine that keeps it (§10). The findings of §1 have been answered (§11).
 
 ## 1. Verdict
 
@@ -69,8 +70,8 @@ Z, Y0, |A| are floats in the record (exact JSON round trip) with the program's 1
 
 These are the note's regions. The record's Y0 is 1.6957×10⁻²⁵, so the block's rows give 9.13×10⁻²⁷ (an average v of
 3.3×10⁷ on F_Y's 2.8×10⁻³⁴). That sum needs v, the column sums of \|A\|:
-`third_review.py y0 fres.npz KEEP/v.npz nk_third.json` finishes it (v.npz is 0.5 MB; exit 1 above the record's Y0). Not
-done here (§9).
+`third_review.py y0 fres.npz KEEP/v.npz nk_third.json` finishes it: the block rows give 9.1342×10⁻²⁷ and Y0 is
+1.695716×10⁻²⁵, the record's value to seven digits (exit 0).
 
 ## 5. Settings
 
@@ -145,6 +146,31 @@ and `run.rc` say they are controls; the note must say so where it cites them, an
 are coarse (Y0 3.6×10³ and Z 71; `chain` rejects both, exit 1, 1): they do not show that a Y0 or |A| wrong by 10 would
 be seen (the margin is 19).
 
-Not done, for want of the inverse: the 60 columns of the block at n 21115, Y0's block part, the v-weighted block rows of
-the window columns. Of `third_361_run.py` only `close` and `verify`'s dispatch enter the certificate: the rest makes or
+Of `third_361_run.py` only `close` and `verify`'s dispatch enter the certificate: the rest makes or
 prints things, and any center and any A give a valid bound.
+
+## 10. The parts that need the inverse
+
+Run on the Windows machine of the certificate, on its kept inverse A (`A.npy`, `Al.npy`) and v (raw folder
+`I361-nk3-review-win2`). `KEEP/block.npz` there is of the control `--mutate=inverse`, which ran last and wrote over the
+certificate's: its bounds are those of 2.1 A. So the check of the real A uses a stated bound (`--most`), and the
+comparison with the program's own bounds uses 2.1 A (`--scale=2.1`).
+
+| check | result | exit |
+|---|---|---|
+| 60 block columns of I − A DF, the real A | norm plus my error at most 4.96×10⁻⁸; the program's bound over all columns is 9.67×10⁻⁷ | 0 |
+| the same 60 columns with 2.1 A, against `block.npz` | all agree within its error, my error at most 2.7×10⁻⁸ | 0 |
+| control: 2.1 A against the real A's bound | six of six columns have norm 1.1 | 1 |
+| control: A × 1.1 in my product | six of six columns outside | 1 |
+| Y0 with the certificate's v | 1.695716×10⁻²⁵, ratio 1.000000 to the record | 0 |
+| 30 single columns with the certificate's v, 21 of them in the window, against the program's own bounds (`program`, then `columns --which=big_v`) | all below the bound, the closest by 5×10⁻⁵ of it | 0 |
+
+## 11. Answers to the findings
+
+| finding | answer |
+|---|---|
+| 1, the error of Δ | A_all_third.md now has 1.38529861768146314533910544 ± 5.2×10⁻²⁵. `chain` covers it (exit 0) and rejects the old text (exit 1). `close` adds the rounding of the printed number to its ± |
+| 2, two balls | A_all_third.md states 4.6×10⁻²⁴ for (Y, ω) and 1.18×10⁻²² for the program's unknowns |
+| 3, provenance | records name the center's sha256 and the control; `close` refuses a missing probe, a control and another center (`--mutate=probe`, `--mutate=center` exit 1) |
+| 4, the far lemmas' conditions | A_all_third.md §7 lists them as an assumption that `third_review.py settings` checks |
+| 5, wording | corrected in A_all_third.md and A_all_second.md, which now also shows that A is injective |
