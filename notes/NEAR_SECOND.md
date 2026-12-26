@@ -241,3 +241,15 @@ within 20% of μ under both weights; at 10%, the rule's own tolerance, the table
 - The matrix is strongly non-normal (19 space dimensions stretch the data, section 7), so small grid errors move its
   eigenvalues: without them every planted value comes out exact. For the narrow shape at 6 and 10 the term also costs
   solution 1's own mode, so that shape is a harsher test than a second mode of the solution would be.
+
+### Rules for solution 2, fixed before its eigenvalues
+
+- M* of solution 2 is used only if its own ratios, norm and median, lie in 3 to 5 at every N and weight. Its control
+  run converges at order 1.7 to 2.0, so they may not. Otherwise the 8192-cell table with F = 4.81 is the result.
+- F* was measured on solution 1, and solution 2's false values may be larger. So a value of M* between 1.81 and 4.81
+  counts as found only if it is stable in N within 10% under both weights in M* **and** the plain 8192-cell matrix
+  carries it: its eigenvalue nearest the M* value, the distance averaged over N = 7 to 10 and both weights, is within
+  10% and closer than the 4096-cell matrix's. Otherwise it is *not decided*.
+- The two symmetry directions are taken out as on solution 1, with solution 2's own α = t*/c₀ − 1, which is given beside
+  the α of its two direct runs.
+- Every value is reported, also those that fail, with the reason.

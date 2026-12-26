@@ -1873,6 +1873,35 @@ def same(a, b):
     return abs(a - b) <= STABLE * abs(a)
 
 
+def seen_plain(rows, solution, mu, degrees, weights):
+    """whether the plain matrices carry a value mu of the extrapolated one: per grid the eigenvalue nearest mu at every
+    degree and weight, the mean of the distances over |mu|. Seen: the mean on 8192 cells is within STABLE and smaller than
+    on 4096. Returns (seen, mean on 4096, mean on 8192)"""
+    off = []
+    for c in (4096, 8192):
+        d = []
+        for N in degrees:
+            for w in weights:
+                at = [complex(float(r["mu_re"]), float(r["mu_im"])) for r in rows
+                      if (r["solution"], r["matrix"], r["cells"], r["N"], r["weight"]) == (str(solution), "deflated", str(c), str(N), w)]
+                d.append(min((abs(a - mu) / abs(mu) for a in at), default=math.inf))
+        off.append(sum(d) / len(d))
+    return off[1] <= STABLE and off[1] < off[0], off[0], off[1]
+
+
+def why_not(rows, solution, mu, degrees, weights, matrix, grids, floor, plain_floor):
+    """the reasons a candidate is not a mode"""
+    found = {w: [a for a, _ in stable_modes(rows, solution, w, grids[-1], matrix, degrees)] for w in weights}
+    out = [f"not stable in N on {grids[-1]} under {w}" for w in weights if not any(same(mu, a) for a in found[w])]
+    if abs(mu) <= floor:
+        out.append(f"|mu| not above F = {floor:.2f}")
+    if matrix == "extrapolated" and floor < abs(mu) <= plain_floor:
+        seen, a, b = seen_plain(rows, solution, mu, degrees, weights)
+        if not seen:
+            out.append(f"below {plain_floor:.2f} and not seen in the plain matrix: off by {b:.1%} on 8192, {a:.1%} on 4096")
+    return "; ".join(out)
+
+
 def classify(rows, degrees, weights, matrix, floor=None, grids=(4096, 8192)):
     """(floor, {solution: (modes, candidates)}, a mark per row). The floor F is the largest |mu| of solution 1's false
     eigenvalues on the finer grid (8192 cells), those away from its one mode. A mode: stable_modes there under every weight, the
@@ -1884,10 +1913,13 @@ def classify(rows, degrees, weights, matrix, floor=None, grids=(4096, 8192)):
     floor = floor if floor is not None else max((abs(complex(float(r["mu_re"]), float(r["mu_im"]))) for r in rows
                  if (r["solution"], r["matrix"], r["cells"]) == ("1", matrix, str(grids[-1]))
                  and not same(true, complex(float(r["mu_re"]), float(r["mu_im"])))), default=0.0)
+    plain = classify(rows, degrees, weights, "deflated")[0] if matrix == "extrapolated" else floor
     out = {}
     for solution in sorted({r["solution"] for r in rows if r["matrix"] == matrix}):
         first_, last = of(solution, weights[0]), of(solution, weights[-1])
         modes = [a for a, _ in first_ if any(same(a, b) for b, _ in last) and abs(a) > floor]
+        if matrix == "extrapolated":  # below the plain matrix's floor the plain matrices must carry it too
+            modes = [a for a in modes if abs(a) > plain or seen_plain(rows, solution, a, degrees, weights)[0]]
         candidates = []
         for c in grids:
             for w in weights:
@@ -1974,7 +2006,8 @@ def spectrum_bars(bad):
         if MUTATE == "inverse":
             ratios = [1 / v for v in ratios]
         print(f"solution {r['solution']} order, N {r['N']} {r['weight']}: norm ratio {ratios[0]:.3f}, median ratio {ratios[1]:.3f}")
-        if not all(ORDER_BAND[0] <= v <= ORDER_BAND[1] for v in ratios):
+        formed = any((e["solution"], e["matrix"]) == (r["solution"], "extrapolated") for e in rows)
+        if formed and not all(ORDER_BAND[0] <= v <= ORDER_BAND[1] for v in ratios):
             bad(f"solution {r['solution']}, N {r['N']} {r['weight']}: not second order")
     levels = [("full", (4096, 8192), None)] if MUTATE == "full" else LEVELS
     for matrix, grids, plant in levels:
@@ -1996,9 +2029,11 @@ def spectrum_bars(bad):
                         f"mu {m.real:.3f}{m.imag:+.3f}j (spread {off:.1%})" for m, off in got) or "none"))
             print(f"solution {solution}, {matrix}: at least {len(modes)} growing modes found with |mu| > F = {floor:.2f}, "
                   f"{len(candidates)} candidates not decided; exactly that many only if none lies below F_c = {complete[0]:g}")
+            plain = classify(rows, degrees, weights, "deflated")[0]
             for label, values in (("mode", modes), ("not decided", candidates)):
                 for mu in values:
-                    print(f" {label}:")
+                    reason = why_not(rows, solution, mu, degrees, weights, matrix, grids, floor, plain)
+                    print(f" {label}{': ' + reason if label != 'mode' else ''}")
                     for line in candidate_lines(rows, solution, mu, degrees, weights, DELTA_HALF[solution], matrix, grids):
                         print(line)
             if solution == "1":
@@ -2011,6 +2046,20 @@ def spectrum_bars(bad):
                if r["solution"] == solution and r["matrix"] == "symmetry"}
         for (mark, cells), lam in sorted(sym.items()):
             print(f"solution {solution}, {cells} cells, symmetry {mark}: lambda {lam:.6f}")
+        for r in rows:
+            if r["solution"] == solution and r["matrix"] == "symmetry" and r["mark"] == "scale":
+                print(f"solution {solution}, {r['cells']} cells, alpha from the runs "
+                      f"{float(r['coef_T']) + float(r['share']):.5f}, t*/c0 - 1 = {float(r['share']):.5f}")
+        for matrix, grids, _ in LEVELS:
+            for cells in grids:
+                for N in SPECTRUM_N:
+                    for w in SPECTRUM_W:
+                        got = [r for r in rows if (r["solution"], r["matrix"], r["cells"], r["N"], r["weight"])
+                               == (solution, matrix, str(cells), str(N), w)]
+                        if got and solution != "1":
+                            print(f"every value, {matrix} {cells} N {N} {w}: " + ", ".join(
+                                f"{float(r['mu_re']):.3f}" + (f"{float(r['mu_im']):+.3f}j" if float(r["mu_im"]) else "")
+                                + f" [{r['mark'] or 'not stable'}]" for r in got))
         for r in rows:  # the scale eigenvector has no share of T once T's share alpha is in its direction
             if r["solution"] == solution and r["matrix"] == "symmetry" and float(r["coef_scale"]) == 1.0:
                 share = float(r["coef_T"]) + (float(r["share"]) if MUTATE == "dtau" else 0.0)
