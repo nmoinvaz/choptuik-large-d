@@ -6,15 +6,18 @@
 The solver does not impose RT's constraint, so a root of its equations need not solve Einstein's. A row whose constraint exceeds 1e-3
 is a false root: collect prints it and leaves it out (--mutate=keep writes it), and check fails on one.
 
-LOG is a log of rtshoot, the walk.csv of a walk in sqrt(D - 3), or rt_low_end.csv, whose rows at 192 points and more are read.
+LOG is a log of rtshoot, the walk.csv of a walk in sqrt(D - 3), rt_low_end.csv, whose rows at 192 points and more are read, or the walk.jsonl
+of rt_low.py, whose accepted rows of that solution are read, without its first states (tag seed), its solves on other nodes and its solves on other
+settings.
 
-SOLUTION is 1 or 2, as in notes/SECOND_SOLUTION.md. Rows are kept by (solution, D, M); a later log replaces an earlier row.
+SOLUTION counts from 1, as in notes/SECOND_SOLUTION.md. Rows are kept by (solution, D, M); a later log replaces an earlier row.
 The known values: hp/data/delta_all.csv for the first solution; for the second a file with the columns D, Delta, from (--known).
 Seconds are wall times of one Newton run on 3 or 4 threads of busy machines (macbook-air-m3, dh610).
 D is rounded to 12 decimals. D_solved is the double the solver used, as the log prints it: walks that add up their steps stand at
 3.067500000000008, not 3.0675, and Delta is the value there (up to 1e-13 from the value at D).
 """
 import csv
+import json
 import os
 import re
 import sys
@@ -80,9 +83,20 @@ def read_low_end(sol, path):
                 yield dict(solution=sol, **place(r["D"]), M=int(r["M"]), Delta=r["Delta"], constraint=r["constraint"], top_harmonics=r["top"], seconds=r["seconds"])
 
 
+def read_low(sol, path):
+    """walk.jsonl (rt_low.py)"""
+    with open(path) as f:
+        for r in map(json.loads, f):
+            if r["solution"] == sol and r["taken"] and not r["tag"]:
+                yield dict(solution=sol, **place(r["D"]), M=r["M"], Delta=r["Delta"], constraint=r["constraint"], top_harmonics=r["top"], seconds=r["seconds"])
+
+
 def read(sol, path):
     with open(path) as f:
         head = f.readline()
+    if path.endswith(".jsonl"):
+        yield from read_low(sol, path)
+        return
     for start, reader in (("eps,D,M,", read_eps), ("M,eps,D,", read_low_end)):
         if head.startswith(start):
             yield from reader(sol, path)
@@ -137,7 +151,7 @@ def collect():
     out = target()
     T = rows(out)
     for a in sys.argv[2:]:
-        if re.match(r"[12]=", a):
+        if re.match(r"\d+=", a):
             sol, path = a.split("=", 1)
             for r in read(int(sol), path):
                 if false_root(r):
@@ -147,7 +161,7 @@ def collect():
                 T[int(sol), Decimal(r["D"]), r["M"]] = r
     ref = {1: known(FIRST), 2: known(kw["known"]) if "known" in kw else None}
     for (sol, _, _), r in T.items():
-        if ref[sol] is not None:
+        if ref.get(sol) is not None:
             compare(r, ref[sol])
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", newline="") as f:
