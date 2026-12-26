@@ -425,7 +425,7 @@ up to infinity (`python3 hp/delta_nodes.py 5 1000`). Downward the second is solv
 fourth to 12 and the sixth to 22. The order of the periods changes between D = 44 and 82. Every point is in
 [hp/data/solutions_all_D.csv](hp/data/solutions_all_D.csv).
 
-In the limit D = ∞, solutions 1 to 50 and every fifth from 55 to 80 are solved. Their periods fall to 0.4495
+In the limit D = ∞, solutions 1 to 50 and every fifth from 55 to 100 are solved. Their periods fall to 0.4076
 ([notes/LADDER_LAW.md](notes/LADDER_LAW.md)).
 [notes/SECOND_SOLUTION.md](notes/SECOND_SOLUTION.md) and [notes/ECHO_LADDER.md](notes/ECHO_LADDER.md) have the details.
 
