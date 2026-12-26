@@ -36,7 +36,14 @@ Read from the running programs' logs and clocks between 12:41 and 13:02 UTC.
   points of the period and each power.
 * `rtshoot newton`: at M 192 one solve is two Jacobians with their use, 227 s and 215 s, then five steps of 6 to 9 s. The
   second is 107 s for the factors, 40 s for the weak subspaces and 62 s for the small matrix
-  (`rtwalk/s3/M192/3.037.log`).
+  (`rtwalk/s3/M192/3.037.log`). Over all solves with this method in `out-rt3low/rtwalk`, in seconds:
+
+  | points | solves | first Jacobian's factors | first strong solve | later factors | subspaces | small matrix | noise steps | all |
+  |---|---|---|---|---|---|---|---|---|
+  | 64 | 9 | 62 | 208 | 71 | 172 | 366 | 61 | 940 |
+  | 96 | 14 | 270 | 543 | 264 | 338 | 1304 | 152 | 2871 |
+  | 128 | 12 | 488 | 474 | 521 | 262 | 125 | 287 | 2157 |
+  | 192 | 8 | 1112 | 905 | 1926 | 722 | 1398 | 655 | 6718 |
 
 ## 3. Own implementations of what a crate has, or could have
 
@@ -58,3 +65,74 @@ Lines are those of the file or of the part that would go.
 | `ellrs` `dd.rs`, `oz.rs` | 733 | `dv`, `dot::dd_matmul`, `field::DMat` | bitwise `ddnp`'s on purpose | closed (#1101) |
 | `src/` (f64 kernel) | 3400 | `V8`, multishoot at f64 | the first solver's kernel, with its own SIMD | `solver/dss.py` and old scans |
 | `amp_flint_par.py`, `conv_exact` and the like | 876 | nothing: arb and FLINT integers | — | stays in FLINT |
+
+## 4. Prototypes
+
+### 4.1 `nk_point.py`: leave out rows that are zero, and take the moduli in real numbers
+
+Branch `wip/i361-nk-skip` (1b30b671c is the program, dbb3611a0 its check), in use for solution 2's 27 samples since 13:12 UTC.
+The columns of V that start at power j have zeros below row j − 1, and the chain on the moduli is a product of nonnegative
+real matrices that ran in complex numbers.
+
+| case | V | chain on the moduli | log |
+|---|---|---|---|
+| one matrix pass alone, box 4's node 27, M2 161, one thread | −55.1 % | — | mm5 `logs/nk_mul.log` |
+| D 1000, J 60, M 31, M2 91, wall clock under load 30 | −26 % | −82 % | mm5 `logs/rows2.log` |
+| the same in CPU time | PENDING_V | PENDING_C | dh370 `logs/rows3.log` |
+
+The matrix V, its inverse and every number of `Point.bounds` have the same bits as those of the same code on whole arrays, in
+every case run. Against b58842676 the chain's numbers can differ in the last bit (2×10⁻¹⁶ of an entry). `--mutate=low` leaves
+out one row more and fails, 16 of 22 arrays differ.
+
+In a real cosine and sine basis the pass takes −75.7 % instead of −55.1 % (same log). It is not bit for bit the same, and its
+rounding bound can grow by up to 4 for each product. Not done.
+
+### 4.2 `mode_box.py`: choose each disc's radius from the last two
+
+`solver/inner_conv/mode_drive.py` runs `mode_box.py`, unchanged, one disc at a time. The program's own rule raises the radius
+after each accepted disc until one is refused, so 119 of 291 discs were refused and took 45 % of the time (`discs.py` on the
+logs of four machines). The driver takes the largest column as linear in the radius and aims at 0.955.
+
+On a real stretch (line a_m01_5, 3.788249 to 3.83, mm5) it needed two discs, 971 s and 1120 s, none refused. `mode_path.py`
+joins them (exit 0) and refuses the line when any one file is missing (exit 1). `mode_drive.py test --mutate=old` fails.
+
+| line | old rule | driver |
+|---|---|---|
+| b2_m01_4 | 30.6 h | 8.4 h |
+| b1_m01_2 | 18.4 h | 10.0 h |
+| b2_m01_3 | 6.3 h | 3.0 h |
+| b2_m01_2 | 4.8 h | 3.0 h |
+| b1_m01_3 | 2.2 h | 1.2 h |
+
+These are forecasts from each line's own discs (13:01 UTC). In use since 13:34 UTC.
+
+### 4.3 `ladder_newton_n.cpp`: a stop at 10⁻⁶, and first steps with float64 parts
+
+*The stop.* The program ends at the first step below its tolerance, 10⁻¹² by default. Its error after a step s is about s².
+In the logs of two walks the steps that came after one below 10⁻⁶ were at most 3.7×10⁻¹².
+
+| walk | solves | steps | hours | steps after one below 10⁻⁶ | their share of the time |
+|---|---|---|---|---|---|
+| macbook-air-m3 `out-1326s4low` | 105 | 433 | 18.4 | 70 | −14.6 % |
+| macbook-air-m3 `out-1326six` | 273 | 941 | 11.1 | 141 | −13.3 % |
+
+In use since about 14:05 UTC, by argument 7.
+
+*Float64 parts.* Branch `wip/i1326-f64-parts`, argument 8, off by default. The M + 2 parts of a Newton step are carried in
+float64, about the iterate cut to float64. Values and residuals stay in double-double. Steps go on so while they pay. Then the
+parts are double-doubles for good, and only such a step can end the run. With the option off the program's output is the old
+one's, bit for bit.
+
+Three things make it work or not:
+
+* The products are summed in blocks of 32 rows, and the eliminations in panels. Without that a float64 step takes −68 % of the
+  CPU time of a double-double one, with it −89 % (M 57, J 1490: 195 s, 62 s and 21 s).
+* The parts must be combined when a row passes 2¹⁰, not 2²⁴. The digits lost in between are 7 of 16, not of 32. At 2²⁴ the
+  steps failed at M 57.
+* Float64 cannot end a solve at M 57. The linear system has directions weaker than 10⁻¹⁶, and the steps stall at about
+  5×10⁻⁵ (J 1490, a 0.075).
+
+PENDING_PAIRS
+
+`check_ladder_f64.py` compares both ways from one start. `--mutate=accept` lets a float64 step end the run, `--mutate=product`
+leaves one product out of the parts. Both exit 1.
