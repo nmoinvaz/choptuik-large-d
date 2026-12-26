@@ -5,6 +5,9 @@
     import ell_collapse_dd as ec       # or copied as ell_collapse.py into a directory a driver puts on sys.path
     python3 ell_collapse_dd.py selftest [--n=100000] [--mutate=prod]
 
+evolve_data takes double-double data on any radii and records Pt at the centre at every step; it can follow an ingoing
+ray and drop the cells beyond it (near_start.py).
+
 The equations, grid, centre closure, outgoing condition, Kreiss-Oliger term, constraint integration, central slicing,
 CFL step, statuses and central history are those of ell_collapse.py at l = 0 (L = 0, N = n):
     chi_t = c Pt,  X_t = (c Pt)_r,  Pt_t = r^-n (r^n c X)_r,  c = alpha / a,
@@ -250,11 +253,14 @@ def initial_data(r, A, r0=3.0, delta=1.0):
 
 def _coeffs(dx, Lg, nn, n, eps):
     key = ("c", dx, Lg, nn, n, eps, F64)
-    if key in _CACHE:
-        return _CACHE[key]
-    r = _grid_dec(dx, Lg, nn)
+    if key not in _CACHE:
+        _CACHE[key] = coeffs_from(_grid_dec(dx, Lg, nn), Decimal(repr(float(n))), eps)
+    return _CACHE[key]
+
+
+def coeffs_from(r, nd, eps):
+    """the differencing tables on the decimal radii r (r[0] = 0) with n = D - 2 = nd (a Decimal)"""
     N = len(r)
-    nd = Decimal(repr(float(n)))
     rN = [_dpow(v, nd) for v in r]
     rN1 = [_dpow(v, nd + 1) for v in r]
     cX, cPp, cPm = [Decimal(0)] * N, [Decimal(0)] * N, [Decimal(0)] * N
@@ -281,9 +287,7 @@ def _coeffs(dx, Lg, nn, n, eps):
         for v in arr.values():
             v[1] = 0.0
         consts[1::2] = 0.0
-    out = (arr, consts)
-    _CACHE[key] = out
-    return out
+    return arr, consts
 
 
 # ---- the evolution ----
@@ -452,6 +456,64 @@ def _rk_update(s, k1, k2, k3, k4, h6h, h6l):
 
 
 @njit
+def _solve_inside(s, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc, i_in):
+    """solve_constraints, where a surface beyond the cell i_in does not count: the cells below it are solved again
+    without it (the constraints integrate outward, so they do not depend on what follows)"""
+    c_, i_ = solve_constraints(s, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc)
+    if c_ >= 1.0 and i_ > i_in:
+        c_, i_ = solve_constraints(s[:, :i_], a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc)
+    return c_, i_
+
+
+@njit
+def _extrapolate(s, ng, order):
+    """the last ng cells of the fields from the order + 1 cells before each, by a polynomial of that order"""
+    N = s.shape[1]
+    for j in range(N - ng, N):
+        for f in range(3):
+            hi, lo = 2 * f, 2 * f + 1
+            h, l = 0.0, 0.0
+            w = 1.0
+            for q in range(1, order + 2):  # (-1)^(q+1) binomial(order + 1, q)
+                w = w * (order + 2 - q) / q
+                ph, pl = mul(s[hi, j - q], s[lo, j - q], w if q % 2 else -w, 0.0)
+                h, l = add(h, l, ph, pl)
+            s[hi, j], s[lo, j] = h, l
+
+
+@njit
+def _rk4_step(s, dt, a, b, alpha, mu, lnal, wk, F, G, k1, k2, k3, k4, tmp, rr, hh, p0, rp0, qc, cf, ar, i_in, ng, order):
+    """one step of length dt; returns (trapped, max mu, its index), s unchanged when a stage is trapped at or below
+    the cell i_in. ng > 0: the last ng cells are extrapolated after every stage instead of following the outer
+    condition"""
+    h6h, h6l = div(dt, 0.0, 6.0, 0.0)
+    compute_rhs(s, k1, b, alpha, cf, ar, F, G)
+    _stage(tmp, s, 0.5 * dt, 0.0, k1)
+    _extrapolate(tmp, ng, order)
+    c_, i_ = _solve_inside(tmp, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc, i_in)
+    if c_ >= 1.0:
+        return 1, c_, i_
+    compute_rhs(tmp, k2, b, alpha, cf, ar, F, G)
+    _stage(tmp, s, 0.5 * dt, 0.0, k2)
+    _extrapolate(tmp, ng, order)
+    c_, i_ = _solve_inside(tmp, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc, i_in)
+    if c_ >= 1.0:
+        return 1, c_, i_
+    compute_rhs(tmp, k3, b, alpha, cf, ar, F, G)
+    _stage(tmp, s, dt, 0.0, k3)
+    _extrapolate(tmp, ng, order)
+    c_, i_ = _solve_inside(tmp, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc, i_in)
+    if c_ >= 1.0:
+        return 1, c_, i_
+    compute_rhs(tmp, k4, b, alpha, cf, ar, F, G)
+    _rk_update(s, k1, k2, k3, k4, h6h, h6l)
+    _extrapolate(s, ng, order)
+    s[2, 0], s[3, 0] = 0.0, 0.0
+    c_, i_ = _solve_inside(s, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc, i_in)
+    return 0, c_, i_
+
+
+@njit
 def _evolve(s, t_end, cfl, bh_thresh, central_dt, disp_tmin, disp_frac, rdisp, dt_floor, max_central,
             rr, hh, p0, rp0, qc, cf, ar):
     N = s.shape[1]
@@ -494,26 +556,11 @@ def _evolve(s, t_end, cfl, bh_thresh, central_dt, disp_tmin, disp_frac, rdisp, d
             break
         if t >= t_end:
             break
-        h6h, h6l = div(dt, 0.0, 6.0, 0.0)
-        compute_rhs(s, k1, b, alpha, cf, ar, F, G)
-        _stage(tmp, s, 0.5 * dt, 0.0, k1)
-        c_, i_ = solve_constraints(tmp, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc)
-        if c_ >= 1.0:
+        trapped, c_, i_ = _rk4_step(s, dt, a, b, alpha, mu, lnal, wk, F, G, k1, k2, k3, k4, tmp, rr, hh, p0, rp0, qc,
+                                    cf, ar, N, 0, 2)
+        if trapped:
             status = 1; break
-        compute_rhs(tmp, k2, b, alpha, cf, ar, F, G)
-        _stage(tmp, s, 0.5 * dt, 0.0, k2)
-        c_, i_ = solve_constraints(tmp, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc)
-        if c_ >= 1.0:
-            status = 1; break
-        compute_rhs(tmp, k3, b, alpha, cf, ar, F, G)
-        _stage(tmp, s, dt, 0.0, k3)
-        c_, i_ = solve_constraints(tmp, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc)
-        if c_ >= 1.0:
-            status = 1; break
-        compute_rhs(tmp, k4, b, alpha, cf, ar, F, G)
-        _rk_update(s, k1, k2, k3, k4, h6h, h6l)
-        s[2, 0], s[3, 0] = 0.0, 0.0
-        maxmu, imax = solve_constraints(s, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc)
+        maxmu, imax = c_, i_
         th, tl = add(th, tl, dt, 0.0)
     return status, th, peak, central[:nc]
 
@@ -536,6 +583,143 @@ def evolve(r, chi, X, Pt, n, l, L, t_end, cfl, eps, bh_thresh, central_dt, disp_
                                        int(max_central), arr["r"], arr["h"], arr["p0"], arr["rp0"], arr["qc"],
                                        consts, ar)
     return int(status), float(t), float(peak), central, np.zeros((0, 2)), np.zeros((0, 5, r.size))
+
+
+# ---- evolution of given double-double data ----
+
+@njit
+def _end_coefficients(rr, n, nh, nl, cf):
+    """the outer condition's three coefficients (compute_rhs's cf[4:]) for arrays that end at the cell n - 1"""
+    q0h, q0l, q1h, q1l, q2h, q2l = rr[0, n - 3], rr[1, n - 3], rr[0, n - 2], rr[1, n - 2], rr[0, n - 1], rr[1, n - 1]
+    d01h, d01l = sub(q0h, q0l, q1h, q1l)
+    d02h, d02l = sub(q0h, q0l, q2h, q2l)
+    d12h, d12l = sub(q1h, q1l, q2h, q2l)
+    xh, xl = mul(d01h, d01l, d02h, d02l)
+    cf[4], cf[5] = div(-d12h, -d12l, xh, xl)
+    xh, xl = mul(d01h, d01l, d12h, d12l)
+    cf[6], cf[7] = div(-d02h, -d02l, -xh, -xl)
+    xh, xl = mul(d02h, d02l, d12h, d12l)
+    th, tl = add(-d02h, -d02l, -d12h, -d12l)
+    wh, wl = div(th, tl, xh, xl)
+    th, tl = div(nh, nl, 2 * q2h, 2 * q2l)
+    cf[8], cf[9] = add(wh, wl, th, tl)
+
+
+@njit
+def _speed(r, rh, b, alpha, n):
+    """c = alpha / a at the radius r, linear between the cells"""
+    i = min(max(np.searchsorted(rh[:n], r, side="right") - 1, 0), n - 2)
+    u = (r - rh[i]) / (rh[i + 1] - rh[i])
+    return (1 - u) * alpha[0, i] * b[0, i] + u * alpha[0, i + 1] * b[0, i + 1]
+
+
+@njit
+def _advance(s, th, tl, sh, sl, cfl, rec, nrec, edge, n, margin, nh, nl, a, b, alpha, mu, lnal, wk, F, G, k1, k2, k3,
+             k4, tmp, rr, hh, p0, rp0, qc, cf, ar, ng, speed, order, plan):
+    """steps from t = th + tl to t = sh + sl (the last step is cut to end there) and writes a row (t hi, t lo,
+    Pt(0) hi, lo, chi(0) hi, lo, edge, cells) after every step. With edge > 0 the arrays end margin cells beyond the
+    last cell inside the curve dr/dt = -speed c from that radius (speed 1: the ingoing ray); edge <= 0: all cells. Returns (t hi, t lo, rows,
+    status, edge, cells): status 0 reached, 1 trapped inside the ray, 2 rec is full, 3 not finite, 4 the ray is at the
+    centre. plan (m, 3), when not empty: step number nrec takes dt, cells and edge from plan[nrec] instead"""
+    rh = rr[0]
+    replay = plan.shape[0] > 0
+    while True:
+        remh, reml = sub(sh, sl, th, tl)
+        if remh <= 1e-13 * abs(sh):
+            return th, tl, nrec, 0, edge, n
+        if nrec >= rec.shape[0]:
+            return th, tl, nrec, 2, edge, n
+        i_in = n - 1
+        c1 = 0.0
+        if replay:
+            if nrec >= plan.shape[0]:
+                return th, tl, nrec, 2, edge, n
+            n = int(plan[nrec, 1])
+            i_in = n - 1 - margin if edge > 0 else n - 1
+            if edge > 0:
+                _end_coefficients(rr, n, nh, nl, cf)
+        elif edge > 0:
+            i_in = np.searchsorted(rh[:n], edge, side="right") - 1
+            n = min(n, i_in + 1 + margin)
+            if i_in < 8:
+                return th, tl, nrec, 4, edge, n
+            c1 = _speed(edge, rh, b, alpha, n)
+            _end_coefficients(rr, n, nh, nl, cf)
+        dt = plan[nrec, 0] if replay else cfl_dt(rh[:n], b, alpha, cfl)
+        if dt >= remh and not replay:
+            dt = remh
+        trapped, c_, i_ = _rk4_step(s[:, :n], dt, a, b, alpha, mu, lnal, wk, F, G, k1, k2, k3, k4, tmp, rr, hh, p0, rp0,
+                                    qc, cf, ar, i_in, ng, order)
+        if trapped:
+            return th, tl, nrec, 1, edge, n
+        if replay:
+            edge = plan[nrec, 2]
+        elif edge > 0:
+            c2 = _speed(edge - speed * dt * c1, rh, b, alpha, n)
+            edge = edge - 0.5 * speed * dt * (c1 + c2)
+        th, tl = add(th, tl, dt, 0.0)
+        rec[nrec, 0], rec[nrec, 1] = th, tl
+        rec[nrec, 2], rec[nrec, 3] = s[4, 0], s[5, 0]
+        rec[nrec, 4], rec[nrec, 5] = s[0, 0], s[1, 0]
+        rec[nrec, 6], rec[nrec, 7] = edge, n
+        nrec += 1
+        if not np.isfinite(s[4, 0]):
+            return th, tl, nrec, 3, edge, n
+
+
+def evolve_data(r_dec, s0, nd, t_stops, cfl=0.3, eps=0.5, on_stop=None, max_steps=4000000, edge=0.0, margin=8,
+                ghosts=0, speed=1.0, order=2, replay=None):
+    """evolve the double-double data s0 (6, N): chi, X, Pt as hi, lo rows, on the decimal radii r_dec (r[0] = 0), with
+    n = D - 2 = nd (a Decimal), to the increasing times t_stops. edge > 0: follow the ingoing ray from that radius and
+    drop the cells beyond it, all but margin of them (a surface out there does not stop the run). ghosts > 0: the last
+    ghosts cells are extrapolated by a polynomial of the given order instead of following the outer condition. speed > 1: the edge moves
+    faster than light, dr/dt = -speed c, so nothing enters through it. on_stop(k, t, s, a,
+    alpha, edge) is called at k = 0 (t = 0) and at each stop k = 1.. with the fields and the metric of that time, cut to
+    the cells still evolved; s, a, alpha are (.., n) hi/lo arrays. Returns (status, t, record): the record's row per
+    step is (t hi, t lo, Pt(0) hi, lo, chi(0) hi, lo, edge, cells), its first row t = 0. replay: such a record, whose
+    step sizes, cells and edge this run takes instead of its own, so that the difference of the two runs is the response
+    of one fixed scheme to the difference of their data."""
+    arr, consts = coeffs_from(r_dec, nd, eps)
+    ar = np.ascontiguousarray(np.concatenate([arr["cX"], arr["cPp"], arr["cPm"], arr["sc"]]))
+    rr, hh, p0, rp0, qc = arr["r"], arr["h"], arr["p0"], arr["rp0"], arr["qc"]
+    nh, nl = dd(nd)
+    s = np.ascontiguousarray(s0.copy())
+    N = s.shape[1]
+    if len(r_dec) != N:
+        raise ValueError("evolve_data: s0 and r_dec have different lengths")
+    a = np.zeros((2, N)); a[0] = 1.0
+    b = np.zeros((2, N)); b[0] = 1.0
+    alpha = np.zeros((2, N)); alpha[0] = 1.0
+    lnal = np.zeros((2, N))
+    wk = np.zeros((10, N))
+    mu = np.zeros(N)
+    F = np.zeros((2, N)); G = np.zeros((2, N))
+    k1, k2, k3, k4, tmp = (np.zeros_like(s) for _ in range(5))
+    edge = float(edge)
+    n = N
+    if edge > 0:
+        n = min(N, int(np.searchsorted(rr[0], edge, side="right")) + margin)
+    _solve_inside(s[:, :n], a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc, n - 1)
+    rec = np.zeros((max_steps + 1, 8))
+    rec[0, 2:] = s[4, 0], s[5, 0], s[0, 0], s[1, 0], edge, n
+    nrec, th, tl, status = 1, 0.0, 0.0, 0
+    plan = np.zeros((0, 3))
+    if replay is not None:  # the record of another run on the same grid: its steps, cells and edge
+        plan = np.zeros((replay.shape[0], 3))
+        plan[1:, 0] = (replay[1:, 0] - replay[:-1, 0]) + (replay[1:, 1] - replay[:-1, 1])
+        plan[:, 1], plan[:, 2] = replay[:, 7], replay[:, 6]
+    if on_stop:
+        on_stop(0, 0.0, s[:, :n], a[:, :n], alpha[:, :n], edge)
+    for k, (sh, sl) in enumerate((t if isinstance(t, tuple) else (float(t), 0.0) for t in t_stops), 1):
+        th, tl, nrec, status, edge, n = _advance(s, th, tl, sh, sl, float(cfl), rec, nrec, edge, n, int(margin), nh, nl,
+                                                 a, b, alpha, mu, lnal, wk, F, G, k1, k2, k3, k4, tmp,
+                                                 rr, hh, p0, rp0, qc, consts.copy(), ar,
+                                                 int(ghosts), float(speed), int(order), plan)
+        if status:
+            break
+        if on_stop:
+            on_stop(k, th, s[:, :n], a[:, :n], alpha[:, :n], edge)
+    return int(status), float(th), rec[:nrec].copy()
 
 
 # ---- selftest ----
