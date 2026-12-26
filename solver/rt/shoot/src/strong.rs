@@ -660,6 +660,8 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             .collect();
         let by = if matches!(j, At::Full(_)) { "exact" } else { "f64" };
         println!("  jacobian {it}: {count} weak of sigma {:.1e} up, next {:.1e}, {by} factors; Delta {}; {:.0} s, the factors at {t1:.0} s", sv[0], sv[count], show(delta(&state(&x))), t.elapsed().as_secs_f64());
+        let list = |v: &[f64]| v.iter().map(|s| format!("{s:.1e}")).collect::<Vec<_>>().join(" ");
+        println!("    beside the cut: {} | {}", list(&sv[count.saturating_sub(4)..count]), list(&sv[count..(count + 4).min(sv.len())]));
         println!("    the lowest: {}", sg.iter().step_by(sg.len().div_ceil(16).max(1)).map(|s| format!("{s:.3e}")).collect::<Vec<_>>().join(" "));
         if it == 0 && kick != 0.0 {
             // the prior is the distance from the moved start, so nothing remembers the state before
