@@ -8,7 +8,10 @@
 nodes solves D_j = 2 + 2 (Dlow - 2)/(1 + cos(pi j/(count - 1))), the last of which is D = infinity, then the held-out D, each at (M1, J1), (M2, J1)
 and (M2, J2), with --Mlow and --Jlow for the D below --split, and appends to CSV: Delta is that of (M2, J2), M_step and J_step the size of the
 change of Delta at each, seconds the sum of the three.
-A D already in CSV is skipped, so an interrupted run goes on.  The solutions are all of solution 6."""
+A D already in CSV is skipped, so an interrupted run goes on.  The solutions are all of solution 6.
+The table solver/inner_conv/data/nodes_six.csv is written from solver/inner_conv by
+    python3 six_nodes.py nodes OUT data/nodes_six.csv --seeds=OUT/seeds,OUT/start/w6
+with the built ladder_newton_n at OUT/bin/ladder_newton_e."""
 import csv
 import glob
 import math
