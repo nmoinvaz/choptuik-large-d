@@ -147,10 +147,9 @@ fn others<P: TransposeSolve<Native>, const B: usize>(g: &Galerkin<P, B>, j: &At<
     d
 }
 
-/// The weak directions from f64 factors: they give the two subspaces, and derivatives of F along the right one, in P, give J between them. With
-/// J = J' + E, J' the matrix of the factors, the right directions are first corrected so that J takes them into the left subspace: what is left
-/// out is of order E^2. Then the singular value decomposition of the small matrix. v is the subspace carried from step to step.
-fn weak_mixed<P: TransposeSolve<Native>, const B: usize>(g: &Galerkin<P, B>, j: &At<P>, lu: &MixedLu, z: &[&[f64]], v: &mut Vecs<P>, sweeps: usize) -> Result<(Vecs<P>, Vecs<P>, Vec<f64>), String> {
+/// The weak directions from f64 factors, first as two subspaces: v by inverse iteration, carried from step to step, and J'^-T v, J' the matrix
+/// of the factors. So J'^-1 e is orthogonal to v for every e orthogonal to the left one, however few the sweeps.
+fn subspaces<P: TransposeSolve<Native>, const B: usize>(g: &Galerkin<P, B>, lu: &MixedLu, v: &mut Vecs<P>, sweeps: usize) -> Vecs<P> {
     orthonormal::<P>(v);
     let mut u = g.solves(lu, v, true);
     orthonormal::<P>(&mut u);
@@ -160,9 +159,15 @@ fn weak_mixed<P: TransposeSolve<Native>, const B: usize>(g: &Galerkin<P, B>, j: 
         u = g.solves(lu, v, true);
         orthonormal::<P>(&mut u);
     }
+    u
+}
+
+/// J between the two subspaces, from derivatives of F along the right one in P. With J = J' + E, the right directions are first corrected so that
+/// J takes them into the left subspace: what is left out is of order E^2. Then the singular value decomposition of the small matrix.
+fn weak_mixed<P: TransposeSolve<Native>, const B: usize>(g: &Galerkin<P, B>, j: &At<P>, z: &[&[f64]], u: &Vecs<P>, v: &Vecs<P>) -> Result<(Vecs<P>, Vecs<P>, Vec<f64>), String> {
     let along = |v: &Vecs<P>| v.par_iter().map(|q| g.along(z, q)).collect::<Result<Vecs<P>, String>>();
     let jv = along(v)?;
-    let d = others(g, j, jv, &u, v);
+    let d = others(g, j, jv, u, v);
     let mut right = v.clone();
     right.par_iter_mut().zip(&d).for_each(|(q, d)| add::<P>(q, -P::ONE, d));
     let jv = along(&right)?;
@@ -179,7 +184,7 @@ fn weak_mixed<P: TransposeSolve<Native>, const B: usize>(g: &Galerkin<P, B>, j: 
         .par_iter()
         .map(|x| {
             let size = rsqrt::<P>(dot::<P>(&a[x.1], &a[x.1]));
-            times(&u, &a[x.1].iter().map(|&c| c * size).collect::<Vec<_>>())
+            times(u, &a[x.1].iter().map(|&c| c * size).collect::<Vec<_>>())
         })
         .collect();
     Ok((vs, us, s.iter().map(|x| x.0).collect()))
@@ -474,28 +479,67 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
         })
         .collect();
     let max = |c: &[f64]| c.iter().fold(0.0f64, |a, b| a.max(b.abs()));
+    // the strong directions solved from x with the factors at hand: the residual then, and the steps' sizes
+    let settle = |x: &mut Vec<P::Scalar>, j: &At<P>, us: &[Vec<P::Scalar>], vs: &[Vec<P::Scalar>]| -> Result<(Vec<P::Scalar>, Vec<String>), String> {
+        let (mut f, mut last, mut trail) = (residual(x)?, f64::INFINITY, vec![]);
+        let (mut before, mut held, mut halved) = (x.clone(), vec![], 0);
+        for _ in 0..12 {
+            let mut dz = others(&g, j, vec![f.clone()], us, vs).remove(0);
+            dz.iter_mut().for_each(|a| *a = -*a);
+            let size = self::max::<P>(&dz);
+            trail.push(format!("{size:.0e}"));
+            if !(size < 0.5 * last) {
+                // a step this large is outside Newton's range: half the last one instead
+                if size > 1e2 * last && halved < 6 {
+                    halved += 1;
+                    x.clone_from(&before);
+                    held.iter_mut().for_each(|a| *a = *a * of::<P>(0.5));
+                    add::<P>(x, P::ONE, &held);
+                    (f, last) = (residual(x)?, 2.0 * last);
+                    trail.push("half".into());
+                    continue;
+                }
+                break;
+            }
+            before.clone_from(x);
+            held.clone_from(&dz);
+            add::<P>(x, P::ONE, &dz);
+            (f, last) = (residual(x)?, size);
+            if size < small {
+                break;
+            }
+        }
+        Ok((f, trail))
+    };
     let t = Instant::now();
     let (mut k, mut done, mut theta, mut note) = (0, false, None, String::new());
     // the last stage that converged with Delta's error below --accept: (state, noise, error)
     let accept = num("accept", 0.0)?;
     let mut kept: Option<(Vec<P::Scalar>, f64, f64)> = None;
     'jacobians: for it in 0..o.iter {
-        let y = parts(&x);
+        let (y, t0) = (parts(&x), t.elapsed().as_secs_f64());
         let y: Vec<&[f64]> = y.iter().map(|v| &v[..]).collect();
-        let sweeps = if it == 0 { sweeps + 2 } else { sweeps };
         let (j, t1, (vs, us, sv)) = if fast {
             let z = g.state(&y);
             let z: Vec<&[f64]> = z.iter().map(|v| &v[..]).collect();
-            let lu = jac.factor(&z[..2], true)?;
+            let j = At::Mixed(jac.factor(&z[..2], true)?);
             let t1 = t.elapsed().as_secs_f64();
-            let j = At::Mixed(lu);
             let At::Mixed(lu) = &j else { unreachable!() };
-            let found = weak_mixed(&g, &j, lu, &z, &mut v, sweeps)?;
+            let u = subspaces(&g, lu, &mut v, sweeps.saturating_sub(it));
+            if it == 0 && kick == 0.0 {
+                // off the strong directions' solution J's weak part is that of the error, so only they are solved
+                let (_, trail) = settle(&mut x, &j, &u, &v)?;
+                println!("  jacobian 0: strong {}; Delta {}; {:.0} s, the factors at {t1:.0} s", trail.join(" "), show(delta(&state(&x))), t.elapsed().as_secs_f64());
+                continue;
+            }
+            let t2 = t.elapsed().as_secs_f64();
+            let found = weak_mixed(&g, &j, &z, &u, &v)?;
+            println!("  jacobian {it}: factors {:.1} s, subspaces {:.1} s, the small matrix {:.1} s", t1 - t0, t2 - t1, t.elapsed().as_secs_f64() - t2);
             (j, t1, found)
         } else {
             let f = Factors::<P>::new(&g, &y, true)?;
             let t1 = t.elapsed().as_secs_f64();
-            let found = weak::<P>(&f, &mut v, sweeps);
+            let found = weak::<P>(&f, &mut v, if it == 0 { sweeps + 2 } else { sweeps });
             (At::Full(f), t1, found)
         };
         let count = sv.iter().filter(|&&s| s < cut).count();
@@ -531,35 +575,7 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
         }
         let mut past = f64::INFINITY;
         loop {
-            // the strong directions
-            let (mut f, mut last, mut trail) = (residual(&x)?, f64::INFINITY, vec![]);
-            let (mut before, mut held, mut halved) = (x.clone(), vec![], 0);
-            for _ in 0..12 {
-                let mut dz = others(&g, &j, vec![f.clone()], us, vs).remove(0);
-                dz.iter_mut().for_each(|a| *a = -*a);
-                let size = self::max::<P>(&dz);
-                trail.push(format!("{size:.0e}"));
-                if !(size < 0.5 * last) {
-                    // a step this large is outside Newton's range: half the last one instead
-                    if size > 1e2 * last && halved < 6 {
-                        halved += 1;
-                        x.clone_from(&before);
-                        held.iter_mut().for_each(|a| *a = *a * of::<P>(0.5));
-                        add::<P>(&mut x, P::ONE, &held);
-                        (f, last) = (residual(&x)?, 2.0 * last);
-                        trail.push("half".into());
-                        continue;
-                    }
-                    break;
-                }
-                before.clone_from(&x);
-                held.clone_from(&dz);
-                add::<P>(&mut x, P::ONE, &dz);
-                (f, last) = (residual(&x)?, size);
-                if size < small {
-                    break;
-                }
-            }
+            let (f, trail) = settle(&mut x, &j, us, vs)?;
             // the weak ones
             let noise = noises[k];
             let r: Vec<f64> = us.par_iter().map(|u| hi::<P>(dot::<P>(u, &f))).collect();
