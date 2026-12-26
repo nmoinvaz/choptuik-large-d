@@ -8,13 +8,13 @@ The equations at e = 0 (paper/math, App. A) in T = u d/du: (2T + 1 + omega d) Y 
   (2T + 1 + lam + omega d) y = c z + c Z g,   (2T + 2 + lam + omega d) z = 2 (c y + c Y g)_u.
 Powers to J (y) and J - 1 (z), odd harmonics to M. c, c Y and c Z come from Y at 240 bits (products at N theta of half a period). The powers are eliminated
 in double-double from the highest down to the lowest (paper_review_phys_powers.py). What is left is a matrix S(lam) for the harmonics of y at the center.
-First count: the zeros of the determinant on -0.1 < Re < right, |Im - 0.37 omega| < omega, by the winding number of its phase, divided by the product of the
+First count: the zeros of the determinant on -0.1 < Re < right, |Im - 0.37 omega| < omega (--shift=0.37; a side that runs too close to a zero is miscounted), by the winding number of its phase, divided by the product of the
 diagonal, which has no zero there. Every step along the path that turns the phase by more than 1 radian is halved. Two of the zeros are the shifts, lam = 0
 and 1; lam and lam + 2 i omega are the same mode.
 Second count: the eigenvalues with |Im| <= omega nearest to 1.5 + 1.5 i n (12 each), or to the points of --near (3 each), by Arnoldi's method (scipy eigs) with the inverse of the equations. Each is
 made exact by the secant method on det S. Those in the strip must be as many as the winding number.
 Exit 1 if a count is not a whole number, a step is above 1.5 radian, 0, 1 or 2 is missed by more than 1e-3, or the two counts differ.
-Controls, exit 1: half (lam left out of the second equation), step (24 points, no halving), quarter (g with 0.26 for 1/4)."""
+Controls, exit 1: half (lam left out of the second equation), step (6 points a side, no halving), quarter (g with 0.26 for 1/4)."""
 import csv
 import os
 import sys
@@ -107,11 +107,11 @@ def rates(S, lams, want=12):
 if __name__ == "__main__":
     bad = 0; out = [["solution", "J", "M", "scale", "winding", "growing_modes", "largest_step", "points", "eigenvalues"]]
     for s in opt.get("sol", "1,2").split(","):
-        t0 = time.time(); J, M = int(opt.get("J", 40 + 15 * int(s))), int(opt.get("M", "15")); S = Modes(os.path.join([v for v in sys.argv[1:] if not v.startswith("--")][0], f"sol{s}.npz"), J, M); w = float(S.w); x0, x1, sh = -0.1, float(opt.get("right", "20")), 0.37 * w
+        t0 = time.time(); J, M = int(opt.get("J", 40 + 15 * int(s))), int(opt.get("M", "15")); S = Modes(os.path.join([v for v in sys.argv[1:] if not v.startswith("--")][0], f"sol{s}.npz"), J, M); w = float(S.w); x0, x1, sh = -0.1, float(opt.get("right", "20")), float(opt.get("shift", "0.37")) * w
         found = [z for z in rates(S, [complex(v) for v in opt["near"].split(",")] if "near" in opt else [1.5 + 1j * b for b in np.arange(0, w + 0.75, 1.5)], 3 if "near" in opt else 12) if x0 < z.real < x1]; ok = all(min((abs(z - e) for z in found), default=9) < 1e-3 for e in (0, 1, 2)); bad += not ok
         print(("ok    " if ok else "FAIL  ") + f"solution {s}, J {J}, M {M}: {len(found)} eigenvalues: " + ", ".join(f"{z.real:.7f}{z.imag:+.7f}i" for z in found) + f"  ({time.time() - t0:.0f} s)", flush=True); W, big, cnt = len(found), 0, 0
         if "no-winding" not in opt:
-            W, big, cnt = wind(S.det, [complex(x0, sh - w), complex(x1, sh - w), complex(x1, sh + w), complex(x0, sh + w), complex(x0, sh - w)], 6 if mut == "step" else 16); ok = abs(W - round(W)) < 1e-6 and big < 1.5 and round(W) == len(found); bad += not ok
+            W, big, cnt = wind(S.det, [complex(x0, sh - w), complex(x1, sh - w), complex(x1, sh + w), complex(x0, sh + w), complex(x0, sh - w)], 6 if mut == "step" else 24); ok = abs(W - round(W)) < 1e-6 and big < 1.5 and round(W) == len(found); bad += not ok
             print(("ok    " if ok else "FAIL  ") + f"  winding number {W:.6f} on -0.1 < Re < {x1:g}, {W - 2:.0f} growing modes besides the two shifts; {cnt} points, largest step {big:.2f} rad  ({time.time() - t0:.0f} s)", flush=True)
         out.append([s, J, M, opt.get("scale", "1"), f"{W:.6f}", round(W) - 2, f"{big:.2f}", cnt, " ".join(f"{z.real:.7f}{z.imag:+.7f}i" for z in found)])
     if "csv" in opt:
