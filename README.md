@@ -52,7 +52,7 @@ Each ± says what kind of bar it is, and the second table gives the details.
 | Conjecture 1 | the selection rule at D = ∞; its amplitude expansion gives Δ∞ = 1.64387 ± 0.00006 (an estimator range) | conjecture; the value numerical evidence | [The inner problem](LARGE_D.md#the-inner-problem-at-large-x) |
 | Theorems A(M = 1), A(M = 3), A(M = 5), A(M = 7) | with M harmonics kept, the selection condition has exactly one zero in its box, and it is simple | certified | [PROOF.md](PROOF.md) |
 | Theorem B(1) | with one harmonic, exactly one solution for n = D − 2 ≥ e<sup>62.5</sup> | certified | [The selection at D = ∞](#the-selection-at-d---and-its-proofs) |
-| Proofs in Lean 4 | 33 of the 39 formal results | proved in Lean | [In Lean](#what-is-proved-and-how) |
+| Proofs in Lean 4 | 99 of the 105 formal results | proved in Lean | [In Lean](#what-is-proved-and-how) |
 | Δ near D = 4 | agrees with the published values at D = 4; largest at D = 3.755725 | numerical evidence | [Published work](#relation-to-published-work) |
 | Other echoing solutions | seven more at finite D; solutions 2 to 6 for every D from 46 up | numerical evidence | [More than one solution](#more-than-one-solution) |
 | The limit D → 3 | Δ has a minimum near D = 3.0011 and rises below it; whether it has a limit at D = 3 | the minimum numerical evidence; the limit open | [Below D = 4](#below-d--4-and-the-limit-d--3) |
@@ -134,12 +134,13 @@ How each was established and checked (the two open results are left out):
 | Lemmas L, B5(2), P, LC, J; B7 | contractions and a Krawczyk test | B7, LC, J re-implemented by two reviews |
 | Theorem B(1) | the lemmas above. Assumes Braaksma's theorem | proof/P2_review.md, proof/P2b_review.md |
 
-In Lean: 33 of the 39 results that [proof/FORMAL.md](proof/FORMAL.md) §3 lists are also proved in Lean 4 with
+In Lean: 99 of the 105 results that [proof/FORMAL.md](proof/FORMAL.md) §3 lists are also proved in Lean 4 with
 Mathlib ([lean/](lean/)), using only Lean's three standard axioms. Each row there names what its proof takes as given.
 They include Propositions 1–4, Proposition 5's heat form and λ = 2 mode, Lemma B2 and the identities and bounds of the
 selection argument's matching steps (rows 11–16 and 19–21 there), and the last (Krawczyk) step of Theorems
 A(M = 1, 3, 5) given their stored enclosures. Not proved there: Theorem A's start values and validated integration,
-the M = 3 zero count, and four rows not yet judged.
+the M = 3 zero count, and parts of rows 15, 16, 26 and 81. One theorem can be read with nothing but Mathlib:
+[`MainEchoFree.lean`](lean/DSS/MainEchoFree.lean), on echo-free solutions for 3 < D < 6.
 
 ---
 
