@@ -34,7 +34,7 @@ use multishoot::multidouble::od::OD;
 use multishoot::periodic::{dmat_c, DMatC, Parity};
 use multishoot::lane::Lane;
 use multishoot::series::{series_lus, series_lus_f64, PeriodicLu};
-use multishoot::multidouble::field::cs_sq;
+use multishoot::multidouble::field::{cs_into, cs_sq, cs_sq_into};
 use multishoot::{cs, horner, Equations, Fl, LaneConst, Rate, State, Work, DD};
 use std::ops::{Add, Div, Mul, Neg, Sub};
 
@@ -254,6 +254,12 @@ fn end_sums<T: Lane, const B: usize>(f: &[Vec<Fl<T, B>>; NF + 2], k: usize) -> S
     let pr = |a: usize, b: usize| if k == 0 { f[a][0] * f[b][0] } else { f[a][0] * f[b][k] + f[a][k] * f[b][0] };
     let (e, v) = (NF, NF + 1);
     join([pr(W, e), sq(S2), sq(S4), pr(W, v), pr(S4, S2)], [sq(D2), sq(D4), pr(D2, D3), pr(D4, D2)])
+}
+
+/// a field's lane vector b, as a field of one
+#[inline(always)]
+fn at<T: Lane, const B: usize>(f: &Fl<T, B>, b: usize) -> Fl<T, 1> {
+    Fl([f.0[b]])
 }
 
 impl<const B: usize> Rt<B> {
@@ -559,49 +565,65 @@ impl<const B: usize> Equations<B> for Rt<B> {
         let lx = LaneConst::from_f64(x0);
         let lx2 = LaneConst::new(x2);
         let (c, aux) = (&mut w.c, &mut w.aux);
+        let drop_w = self.mutate == MUT_WSRC;
+        let mut s = [Fl::<T, B>::zero(); 9];
+        let mut dt = [Fl::<T, B>::zero(); 6];
         for k in 0..kt {
             let kf = k as f64;
-            let [e, v] = self.comb::<T>(&dm, &c[W][k], &c[S2][k], &c[S3][k]);
-            aux[10][k] = e;
-            aux[11][k] = v;
-            let r = {
-                let v: [&[Fl<T, B>]; NF + 2] = std::array::from_fn(|i| if i < NF { &c[i][..] } else { &aux[3 + i][..] });
-                quads(&sums(&v, k), &dm.q)
-            };
-            for (i, ri) in r.iter().enumerate() {
-                aux[6 + i][k] = *ri;
+            for b in 0..B {
+                let [e, v] = combined(&at(&c[W][k], b), &at(&c[S2][k], b), &at(&c[S3][k], b), dm.ke, drop_w);
+                aux[10][k].0[b] = e.0[0];
+                aux[11][k].0[b] = v.0[0];
             }
-            // xi R_i, order k
-            let xr = |i: usize| if k > 0 { lx.mul(aux[6 + i][k]) + aux[6 + i][k - 1] } else { lx.mul(aux[6 + i][k]) };
-            let (xr1, xr2, xr3, xr4) = (xr(0), xr(1), xr(2), xr(3));
+            for (o, x, y) in [(0, &c[W], &aux[10]), (5, &c[W], &aux[11]), (6, &c[D2], &c[D3]), (7, &c[S4], &c[S2]), (8, &c[D4], &c[D2])] {
+                cs_into(&mut s[o], x, y, k);
+            }
+            for (o, x) in [(1, S2), (2, D2), (3, S4), (4, D4)] {
+                cs_sq_into(&mut s[o], &c[x], k);
+            }
+            for (i, d) in dt.iter_mut().enumerate() {
+                *d = self.dt(&c[1 + i][k], i > 3, &rate);
+            }
             let rk = LaneConst::recip(k as u64 + 1);
-            let wk = c[W][k];
-            c[W][k + 1] = -ix0.mul(rk.mul(wk.mulk(K::from_f64(kf) + n2) + xr1.mul_t(imu).mul_pwr2(0.125)));
-            for i in 0..3 {
-                let (si, di) = (1 + 2 * i, 2 + 2 * i);
-                let ts = self.dt(&c[si][k], i == 2, &rate).mul_t(imu);
-                let td = self.dt(&c[di][k], i == 2, &rate).mul_t(imu);
-                aux[2 * i][k] = c[si][k] + ts;
-                aux[2 * i + 1][k] = c[di][k] + td;
-                let (ls, ld) = (&aux[2 * i], &aux[2 * i + 1]);
-                let mut rhs = lx2.mul(ls[k]) + lx.mul(ld[k]);
-                if k >= 1 {
-                    rhs = rhs + lx.mul(ls[k - 1]).mul_pwr2(2.0) + ld[k - 1] - c1.mul(c[si][k].mulf(kf));
+            // the rest point by point, so that no whole field is copied
+            for b in 0..B {
+                let q = |i: usize| at(&s[i], b);
+                let r = quads(&[q(0), q(1), q(2), q(3), q(4), q(5), q(6), q(7) - q(8)], &dm.q);
+                // xi R_i, order k
+                let xr = |i: usize| if k > 0 { lx.mul(r[i]) + at(&aux[6 + i][k - 1], b) } else { lx.mul(r[i]) };
+                let (xr1, xr2, xr3, xr4) = (xr(0), xr(1), xr(2), xr(3));
+                let wk = at(&c[W][k], b);
+                c[W][k + 1].0[b] = (-ix0.mul(rk.mul(wk.mulk(K::from_f64(kf) + n2) + xr1.mul_t(imu).mul_pwr2(0.125)))).0[0];
+                for i in 0..3 {
+                    let (si, di) = (1 + 2 * i, 2 + 2 * i);
+                    let ts = at(&dt[2 * i], b).mul_t(imu);
+                    let td = at(&dt[2 * i + 1], b).mul_t(imu);
+                    let sk = at(&c[si][k], b);
+                    let (lsk, ldk) = (sk + ts, at(&c[di][k], b) + td);
+                    let mut rhs = lx2.mul(lsk) + lx.mul(ldk);
+                    if k >= 1 {
+                        rhs = rhs + lx.mul(at(&aux[2 * i][k - 1], b)).mul_pwr2(2.0) + at(&aux[2 * i + 1][k - 1], b) - c1.mul(sk.mulf(kf));
+                    }
+                    if k >= 2 {
+                        rhs = rhs + at(&aux[2 * i][k - 2], b) - c2.mul(at(&c[si][k - 1], b).mulf(kf - 1.0));
+                    }
+                    if k >= 3 {
+                        rhs = rhs + at(&c[si][k - 2], b).mulf(kf - 2.0);
+                    }
+                    let t = match i {
+                        0 => (wk.mulk(dm.kt2) + sk).mul_pwr2(2.0) + xr2.mul_t(imu).mul_pwr2(0.5),
+                        1 => xr3.mul_t(imu).mulk(n2).mul_pwr2(0.5) - wk.mulk(c3),
+                        _ => (sk - xr4.mul_t(imu).mul_pwr2(0.5)).mulk(n2),
+                    };
+                    let s1 = ic0.mul(rk.mul(rhs - t));
+                    c[di][k + 1].0[b] = (lx.mul(s1) + sk + rk.mul(ts)).0[0];
+                    c[si][k + 1].0[b] = s1.0[0];
+                    aux[2 * i][k].0[b] = lsk.0[0];
+                    aux[2 * i + 1][k].0[b] = ldk.0[0];
                 }
-                if k >= 2 {
-                    rhs = rhs + ls[k - 2] - c2.mul(c[si][k - 1].mulf(kf - 1.0));
+                for (i, ri) in r.iter().enumerate() {
+                    aux[6 + i][k].0[b] = ri.0[0];
                 }
-                if k >= 3 {
-                    rhs = rhs + c[si][k - 2].mulf(kf - 2.0);
-                }
-                let t = match i {
-                    0 => (wk.mulk(dm.kt2) + c[S2][k]).mul_pwr2(2.0) + xr2.mul_t(imu).mul_pwr2(0.5),
-                    1 => xr3.mul_t(imu).mulk(n2).mul_pwr2(0.5) - wk.mulk(c3),
-                    _ => (c[S4][k] - xr4.mul_t(imu).mul_pwr2(0.5)).mulk(n2),
-                };
-                let s1 = ic0.mul(rk.mul(rhs - t));
-                c[di][k + 1] = lx.mul(s1) + c[si][k] + rk.mul(ts);
-                c[si][k + 1] = s1;
             }
         }
     }
