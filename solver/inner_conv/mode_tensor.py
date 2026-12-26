@@ -13,6 +13,7 @@ a pair on the powers j and harmonics mu of the background's own series (conv.py'
     mode_tensor.py modes L D|inf --states=DIR [--solution=first --J= --M= --parity=odd|even|both --csv=FILE]
                                                                                the rightmost lam at (J, M), (J - 8, M) and (J, M - 4)
     mode_tensor.py table --states=DIR --csv=data/mode_tensor.csv [--procs=4]   all of the table, 76 cases
+    mode_tensor.py resid L D --states=DIR [--J= --M= --lam=]                  an eigenvector put into the covariant equation T1 at points of the disc, with the background's own series
     mode_tensor.py count L D|inf --states=DIR [--J= --M= --parity= --a=-0.1 --want=N --mutate=parity]   winding number of det(1 - K_l) on the boundary of a - R .. R, one period 2 omega high
 States: DIR/<solution>_<D>.npz from `conv.py zero first 46 0.05 3,7,13,17 --out=first_inf.npz` and `conv.py go first_inf.npz 17:46:0.05:D --out=st` (renamed), and
 `conv.py zero second 46 0.0361 5,7,...,21 --out=second_inf.npz`. Float64 only; no 80-bit longdouble."""
@@ -269,6 +270,32 @@ def table():
     rows = [r for o in out for r in o]; show(rows); write_rows(kw["csv"], rows); return 0
 
 
+def resid(l, D):
+    """an eigenvector of the pair, as psi = e^(lam tau) x^l chi, put into the covariant equation T1 (check 2 of `eqs`) with the background's own c, c_tau, c_x (series) and b = 1 + e1 u E, at points of the disc"""
+    sol = kw.get("solution", "first"); bg = Bg(os.path.join(kw["states"], f"{sol}_{D}.npz")); J, M, par = int(kw.get("J", 40)), int(kw.get("M", 15)), kw.get("parity", "even"); e, rho, w = bg.e, bg.rho, bg.w
+    n = bg.n if e else 1e9; e1 = e / (1 - e); op = Op(bg, l, J, M, par); ev, vec = spectrum(op); c0 = centre(op, vec)
+    lamt = float(kw.get("lam", -l)); k = min((k for k in range(len(ev)) if abs(c0[k]) < 0.5), key=lambda k: abs(ev[k] - lamt)); lam = ev[k]; chi = vec[:op.N, k] / rho ** op.jj
+    Lang = l * l if mutate == "angular" else l * (l + n - 1) if e else None
+    if not e: say("D = inf: T1 has n = inf; use a finite D"); return 1
+    jc, mc = np.meshgrid(np.arange(bg.J + 1), np.arange(-bg.H, bg.H + 1), indexing="ij"); cj = bg.cc / rho ** jc; Ej = bg.Ec / rho ** jc
+    def ser(coef, jj, mm, p0, sig0, x, tau):
+        """value, d_tau, d_x, d_xx of sum coef x^(p0 + 2 jj) e^((sig0 + i mm w) tau) (u = e x^2 inside the coefficients)"""
+        pw = p0 + 2 * jj; sg = sig0 + 1j * mm * w; base = coef * e ** jj * x ** pw * np.exp(sg * tau)
+        return base.sum(), (sg * base).sum(), (pw * base).sum() / x, (pw * (pw - 1) * base).sum() / x ** 2
+    worst = 0.0; rng = np.random.default_rng(5)
+    for _ in range(4):
+        x = np.sqrt(rng.uniform(0.2, 0.5) * rho / e); tau = rng.uniform(0, 1)
+        psi, psit, psix, psixx = ser(chi, op.jj, op.mm, l, lam, x, tau)
+        N = lambda: None
+        # N = psi_tau + x psi_x and its derivatives, from the series with the factor (sg + p0 + 2 jj)
+        pw = l + 2 * op.jj; sg = lam + 1j * op.mm * w; base = chi * e ** op.jj * x ** pw * np.exp(sg * tau); fac = sg + pw
+        Nv, Nt, Nx = (fac * base).sum(), (sg * fac * base).sum(), (pw * fac * base).sum() / x
+        cv, ct, cx, _ = ser(cj.ravel(), jc.ravel(), mc.ravel(), 0, 0.0, x, tau); Ev = ser(Ej.ravel(), jc.ravel(), mc.ravel(), 0, 0.0, x, tau)[0]; u = e * x * x; b = 1 + e1 * u * Ev
+        RT1 = cv * psixx + cx * psix + n / x * cv * psix - ((Nt + x * Nx + Nv) / cv - Nv * (ct + x * cx) / cv ** 2) - cv * b * Lang * psi / x ** 2
+        size = abs(cv * psixx) + abs(cx * psix) + abs(n / x * cv * psix) + abs(cv * b * Lang * psi / x ** 2); worst = max(worst, abs(RT1) / size)
+    ok = worst < 1e-5 and not mutate; say(f"{sol} D {D} l {l} {par}: eigenvalue {lam:.9f}; |R_T1| / (size of its terms) at 4 points of the disc, at most {worst:.1e}"); return int(not ok)
+
+
 def winding(F, corners, step=0.05):
     """the change of the argument of F along the closed polygon, in turns; F(lam) -> (sign, log|det|)"""
     tot, prev = 0.0, None
@@ -305,4 +332,5 @@ if __name__ == "__main__":
     if a[0] == "zero": sys.exit(zero(a[1]))
     if a[0] == "modes": sys.exit(modes(int(a[1]), a[2]))
     if a[0] == "table": sys.exit(table())
+    if a[0] == "resid": sys.exit(resid(int(a[1]), a[2]))
     if a[0] == "count": sys.exit(count(int(a[1]), a[2]))
