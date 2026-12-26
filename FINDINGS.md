@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 705 result · 97 negative · 123 correction · 8 retraction · 66 superseded
+60 discovery · 706 result · 97 negative · 123 correction · 8 retraction · 66 superseded
 
 ## Discovery
 
@@ -73,6 +73,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1143"></a>F1143 | 2026-12-26 | Exactly one growing spherical mode for every real D >= 10026/13 (771.2), where 1113.1 was the limit before: two more boxes, lines Re lambda = -0.1 and 1.5 covered by 57 + 18 and 61 + 19 pieces (largest column 0.9680). It covers modes that are only smooth: max\|c_x\| <= 0.165, a second program finds 0.163. The count has one program; both halves are reviewed. | certified | stability mode count | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1141"></a>F1141 | 2026-12-26 | New lowest solves of the higher echoing solutions: the third to D 3.0026 (period 14.278082), the fourth to D 8 (5.843296), the fifth to D 10 (5.263023), the sixth to D 11 (5.316800), the seventh to D 16 (3.964379), the eighth and ninth to D 20 (3.460990, 3.650096), the tenth and eleventh to D 38 (2.323458, 2.381946). | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1140"></a>F1140 | 2026-12-26 | Echoing solution n has 2n - 1 growing spherical modes at D = infinity for n = 1 to 10: solutions 8, 9 and 10 have 15, 17 and 19 (test field, two block sizes, two states each, to 2.5e-8). Solution 7's 13 are met by a winding count of the spherical equations at one size. Solutions 8 to 10 rest on one program. For every n it is a conjecture. | numerical evidence | stability mode count | [#1330](https://github.com/nmoinvaz/choptuik-large-d/issues/1330) |
 | <a id="f1139"></a>F1139 | 2026-12-26 | For r to infinity at q >= q0 > 0 the finite-D formula of F1138 has only odd powers of 1/r, to every order, and g_k is a polynomial of degree at most k in q (by hand, not reviewed). The residues agree in exact fractions for 60 orders, and at 16 values of q the even powers to the 6th are below 1e-44 of the leading term. | proved | numerics method | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
