@@ -18,7 +18,6 @@ namespace DSS.NKBoxNumbers
 #print axioms b1_R_cos
 #print axioms b1_R_val_le
 #print axioms b1_R_bound
-#print axioms b1_close
 #print axioms b1_high_le
 #print axioms b1_wide_le
 #print axioms b1_q_lt
@@ -31,9 +30,7 @@ namespace DSS.NKBoxNumbers
 #print axioms b2_Z_bound
 #print axioms b2_R_cos
 #print axioms b2_R_val_le
-#print axioms b2_control_program_R
 #print axioms b2_R_bound
-#print axioms b2_close
 #print axioms b2_high_le
 #print axioms b2_wide_le
 #print axioms b2_q_lt
@@ -47,7 +44,6 @@ namespace DSS.NKBoxNumbers
 #print axioms b3_R_cos
 #print axioms b3_R_val_le
 #print axioms b3_R_bound
-#print axioms b3_close
 #print axioms b3_high_le
 #print axioms b3_wide_le
 #print axioms b3_q_lt
@@ -60,9 +56,7 @@ namespace DSS.NKBoxNumbers
 #print axioms b4_Z_bound
 #print axioms b4_R_cos
 #print axioms b4_R_val_le
-#print axioms b4_control_program_R
 #print axioms b4_R_bound
-#print axioms b4_close
 #print axioms b4_high_le
 #print axioms b4_wide_le
 #print axioms b4_q_lt

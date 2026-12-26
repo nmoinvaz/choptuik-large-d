@@ -6,7 +6,7 @@ open Set DSS.NKStored DSS.NKCenterData DSS.NKBoxArith DSS.NKNumbers DSS.NKNodes 
 #1329 (leansmooth, row 75): for theorems of `DSS/NKBoxNumbers.lean` a copy `wrong_<name>` whose conclusion is replaced by `¬ P`.
 This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail_leansmoothnum.lean     -- exit 1, with 20 errors
+    lake env lean review/MustFail_leansmoothnum.lean     -- exit 1, with 24 errors
 
 Made by `tools/gen_nk_box_numbers.py --review`.
 -/
@@ -36,7 +36,7 @@ theorem wrong_b1_R_cos : ¬ (CosCheck b1_N b1_R_d 6 b1_R_c0) := by
   refine ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, fun j hj => ?_, ?_⟩
   · exact (show ∀ j < 7, 0 ≤ cosLow (thetaOf b1_N b1_R_d 6) j by decide +kernel) j (Nat.lt_succ_of_le hj)
   · rw [show ((2 : ℚ) ^ (-30 : ℤ)) = 1 / 2 ^ 30 by norm_num]; decide +kernel
-theorem wrong_b1_R_val_le : ¬ (b1_R_val ≤ b1_Rbar) := by decide +kernel
+theorem wrong_b1_R_val_le : ¬ (b1_R_val ≤ box1.R) := by decide +kernel
 theorem wrong_b1_R_bound {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V] {f : ℂ → V}
     (hf : DifferentiableOn ℂ f (Ell (b1_R_rho : ℝ))) (hB : ∀ w ∈ Ell (b1_R_rho : ℝ), ‖f w‖ ≤ (b1_R_B : ℝ))
     (hnode : ∀ j < b1_N, ‖f (rnode b1_N j : ℂ)‖ ≤ ((b1_R_m + b1_R_tau : ℚ) : ℝ)) {x : ℝ} (hx : |x| ≤ 1) : ¬ (‖f (x : ℂ)‖ ≤ ((b1_R_val - b1_R_tau : ℚ) : ℝ)) := by
@@ -49,7 +49,6 @@ theorem wrong_b1_R_bound {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] 
   have e : ((b1_R_val - b1_R_tau : ℚ) : ℝ) = (((b1_R_m + b1_R_tau : ℚ) : ℝ) + (b1_R_eps : ℝ)) / (b1_R_c0 : ℝ) + (b1_R_eps : ℝ) := by
     unfold b1_R_val; push_cast; ring
   rw [e]; exact h
-theorem wrong_b1_close : ¬ (b1_nums.check) := by decide +kernel
 theorem wrong_b1_high_le : ¬ (b1_high ≤ box1.Z) := by decide +kernel
 theorem wrong_b1_wide_le : ¬ (b1_wide ≤ box1.Z) := by decide +kernel
 theorem wrong_b1_q_lt : ¬ (b1_q < 1) := by decide +kernel
@@ -82,7 +81,19 @@ theorem wrong_b2_R_cos : ¬ (CosCheck b2_N b2_R_d 6 b2_R_c0) := by
   refine ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, fun j hj => ?_, ?_⟩
   · exact (show ∀ j < 7, 0 ≤ cosLow (thetaOf b2_N b2_R_d 6) j by decide +kernel) j (Nat.lt_succ_of_le hj)
   · rw [show ((2 : ℚ) ^ (-30 : ℤ)) = 1 / 2 ^ 30 by norm_num]; decide +kernel
-theorem wrong_b2_R_val_le : ¬ (b2_R_val ≤ b2_Rbar) := by decide +kernel
-theorem wrong_b2_control_program_R : ¬ (¬ b2_R_val ≤ box2.R) := by decide +kernel
+theorem wrong_b2_R_val_le : ¬ (b2_R_val ≤ box2.R) := by decide +kernel
+theorem wrong_b2_R_bound {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V] {f : ℂ → V}
+    (hf : DifferentiableOn ℂ f (Ell (b2_R_rho : ℝ))) (hB : ∀ w ∈ Ell (b2_R_rho : ℝ), ‖f w‖ ≤ (b2_R_B : ℝ))
+    (hnode : ∀ j < b2_N, ‖f (rnode b2_N j : ℂ)‖ ≤ ((b2_R_m + b2_R_tau : ℚ) : ℝ)) {x : ℝ} (hx : |x| ≤ 1) : ¬ (‖f (x : ℂ)‖ ≤ ((b2_R_val - b2_R_tau : ℚ) : ℝ)) := by
+  have hr : (1 : ℝ) < (b2_R_rho : ℝ) := by norm_num [b2_R_rho]
+  have hc0 : (0 : ℝ) < (b2_R_c0 : ℝ) := by exact_mod_cast (show (0 : ℚ) < b2_R_c0 by decide +kernel)
+  have hε : 2 * (b2_R_B : ℝ) * ((b2_R_rho : ℝ)⁻¹) ^ b2_R_d / ((b2_R_rho : ℝ) - 1) ≤ (b2_R_eps : ℝ) := by
+    refine le_of_eq ?_; unfold b2_R_eps; push_cast; ring
+  have h := box_bound_prog (by norm_num [b2_N]) (by norm_num [b2_N]) (by norm_num [b2_N, b2_R_d]) (by norm_num [b2_R_d])
+    hr hf hB hnode hc0 (cos_of_check b2_R_cos) hε hx
+  have e : ((b2_R_val - b2_R_tau : ℚ) : ℝ) = (((b2_R_m + b2_R_tau : ℚ) : ℝ) + (b2_R_eps : ℝ)) / (b2_R_c0 : ℝ) + (b2_R_eps : ℝ) := by
+    unfold b2_R_val; push_cast; ring
+  rw [e]; exact h
+theorem wrong_b2_high_le : ¬ (b2_high ≤ box2.Z) := by decide +kernel
 
 end DSS.NKBoxNumbers
