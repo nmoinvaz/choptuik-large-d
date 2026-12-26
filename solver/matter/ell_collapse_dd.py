@@ -466,44 +466,48 @@ def _solve_inside(s, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc, i_in):
 
 
 @njit
-def _extrapolate(s, ng):
-    """the last ng cells of the fields from the three cells before each, by a quadratic"""
+def _extrapolate(s, ng, order):
+    """the last ng cells of the fields from the order + 1 cells before each, by a polynomial of that order"""
     N = s.shape[1]
     for j in range(N - ng, N):
         for f in range(3):
             hi, lo = 2 * f, 2 * f + 1
-            h, l = sub(s[hi, j - 1], s[lo, j - 1], s[hi, j - 2], s[lo, j - 2])
-            h, l = mul(h, l, 3.0, 0.0)
-            s[hi, j], s[lo, j] = add(h, l, s[hi, j - 3], s[lo, j - 3])
+            h, l = 0.0, 0.0
+            w = 1.0
+            for q in range(1, order + 2):  # (-1)^(q+1) binomial(order + 1, q)
+                w = w * (order + 2 - q) / q
+                ph, pl = mul(s[hi, j - q], s[lo, j - q], w if q % 2 else -w, 0.0)
+                h, l = add(h, l, ph, pl)
+            s[hi, j], s[lo, j] = h, l
 
 
 @njit
-def _rk4_step(s, dt, a, b, alpha, mu, lnal, wk, F, G, k1, k2, k3, k4, tmp, rr, hh, p0, rp0, qc, cf, ar, i_in, ng):
+def _rk4_step(s, dt, a, b, alpha, mu, lnal, wk, F, G, k1, k2, k3, k4, tmp, rr, hh, p0, rp0, qc, cf, ar, i_in, ng, order):
     """one step of length dt; returns (trapped, max mu, its index), s unchanged when a stage is trapped at or below
     the cell i_in. ng > 0: the last ng cells are extrapolated after every stage instead of following the outer
     condition"""
     h6h, h6l = div(dt, 0.0, 6.0, 0.0)
     compute_rhs(s, k1, b, alpha, cf, ar, F, G)
     _stage(tmp, s, 0.5 * dt, 0.0, k1)
-    _extrapolate(tmp, ng)
+    _extrapolate(tmp, ng, order)
     c_, i_ = _solve_inside(tmp, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc, i_in)
     if c_ >= 1.0:
         return 1, c_, i_
     compute_rhs(tmp, k2, b, alpha, cf, ar, F, G)
     _stage(tmp, s, 0.5 * dt, 0.0, k2)
-    _extrapolate(tmp, ng)
+    _extrapolate(tmp, ng, order)
     c_, i_ = _solve_inside(tmp, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc, i_in)
     if c_ >= 1.0:
         return 1, c_, i_
     compute_rhs(tmp, k3, b, alpha, cf, ar, F, G)
     _stage(tmp, s, dt, 0.0, k3)
-    _extrapolate(tmp, ng)
+    _extrapolate(tmp, ng, order)
     c_, i_ = _solve_inside(tmp, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc, i_in)
     if c_ >= 1.0:
         return 1, c_, i_
     compute_rhs(tmp, k4, b, alpha, cf, ar, F, G)
     _rk_update(s, k1, k2, k3, k4, h6h, h6l)
-    _extrapolate(s, ng)
+    _extrapolate(s, ng, order)
     s[2, 0], s[3, 0] = 0.0, 0.0
     c_, i_ = _solve_inside(s, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc, i_in)
     return 0, c_, i_
@@ -553,7 +557,7 @@ def _evolve(s, t_end, cfl, bh_thresh, central_dt, disp_tmin, disp_frac, rdisp, d
         if t >= t_end:
             break
         trapped, c_, i_ = _rk4_step(s, dt, a, b, alpha, mu, lnal, wk, F, G, k1, k2, k3, k4, tmp, rr, hh, p0, rp0, qc,
-                                    cf, ar, N, 0)
+                                    cf, ar, N, 0, 2)
         if trapped:
             status = 1; break
         maxmu, imax = c_, i_
@@ -611,10 +615,10 @@ def _speed(r, rh, b, alpha, n):
 
 @njit
 def _advance(s, th, tl, sh, sl, cfl, rec, nrec, edge, n, margin, nh, nl, a, b, alpha, mu, lnal, wk, F, G, k1, k2, k3,
-             k4, tmp, rr, hh, p0, rp0, qc, cf, ar, ng):
+             k4, tmp, rr, hh, p0, rp0, qc, cf, ar, ng, speed, order):
     """steps from t = th + tl to t = sh + sl (the last step is cut to end there) and writes a row (t hi, t lo,
     Pt(0) hi, lo, chi(0) hi, lo, edge, cells) after every step. With edge > 0 the arrays end margin cells beyond the
-    last cell inside the ingoing ray dr/dt = -c from that radius; edge <= 0: all cells. Returns (t hi, t lo, rows,
+    last cell inside the curve dr/dt = -speed c from that radius (speed 1: the ingoing ray); edge <= 0: all cells. Returns (t hi, t lo, rows,
     status, edge, cells): status 0 reached, 1 trapped inside the ray, 2 rec is full, 3 not finite, 4 the ray is at the
     centre"""
     rh = rr[0]
@@ -637,12 +641,12 @@ def _advance(s, th, tl, sh, sl, cfl, rec, nrec, edge, n, margin, nh, nl, a, b, a
         if dt >= remh:
             dt = remh
         trapped, c_, i_ = _rk4_step(s[:, :n], dt, a, b, alpha, mu, lnal, wk, F, G, k1, k2, k3, k4, tmp, rr, hh, p0, rp0,
-                                    qc, cf, ar, i_in, ng)
+                                    qc, cf, ar, i_in, ng, order)
         if trapped:
             return th, tl, nrec, 1, edge, n
         if edge > 0:
-            c2 = _speed(edge - dt * c1, rh, b, alpha, n)
-            edge = edge - 0.5 * dt * (c1 + c2)
+            c2 = _speed(edge - speed * dt * c1, rh, b, alpha, n)
+            edge = edge - 0.5 * speed * dt * (c1 + c2)
         th, tl = add(th, tl, dt, 0.0)
         rec[nrec, 0], rec[nrec, 1] = th, tl
         rec[nrec, 2], rec[nrec, 3] = s[4, 0], s[5, 0]
@@ -654,11 +658,12 @@ def _advance(s, th, tl, sh, sl, cfl, rec, nrec, edge, n, margin, nh, nl, a, b, a
 
 
 def evolve_data(r_dec, s0, nd, t_stops, cfl=0.3, eps=0.5, on_stop=None, max_steps=4000000, edge=0.0, margin=8,
-                ghosts=0):
+                ghosts=0, speed=1.0, order=2):
     """evolve the double-double data s0 (6, N): chi, X, Pt as hi, lo rows, on the decimal radii r_dec (r[0] = 0), with
     n = D - 2 = nd (a Decimal), to the increasing times t_stops. edge > 0: follow the ingoing ray from that radius and
     drop the cells beyond it, all but margin of them (a surface out there does not stop the run). ghosts > 0: the last
-    ghosts cells are extrapolated by a quadratic instead of following the outer condition. on_stop(k, t, s, a,
+    ghosts cells are extrapolated by a polynomial of the given order instead of following the outer condition. speed > 1: the edge moves
+    faster than light, dr/dt = -speed c, so nothing enters through it. on_stop(k, t, s, a,
     alpha, edge) is called at k = 0 (t = 0) and at each stop k = 1.. with the fields and the metric of that time, cut to
     the cells still evolved; s, a, alpha are (.., n) hi/lo arrays. Returns (status, t, record): the record's row per
     step is (t hi, t lo, Pt(0) hi, lo, chi(0) hi, lo, edge, cells), its first row t = 0."""
@@ -692,7 +697,7 @@ def evolve_data(r_dec, s0, nd, t_stops, cfl=0.3, eps=0.5, on_stop=None, max_step
         th, tl, nrec, status, edge, n = _advance(s, th, tl, sh, sl, float(cfl), rec, nrec, edge, n, int(margin), nh, nl,
                                                  a, b, alpha, mu, lnal, wk, F, G, k1, k2, k3, k4, tmp,
                                                  rr, hh, p0, rp0, qc, consts.copy(), ar,
-                                                 int(ghosts))
+                                                 int(ghosts), float(speed), int(order))
         if status:
             break
         if on_stop:

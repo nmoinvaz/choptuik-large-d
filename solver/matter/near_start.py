@@ -3,9 +3,10 @@
 (#1331, step 2; notes/NEAR_SECOND.md 7).
 
     near_start.py data --state=S.npz --cells=N --out=init.npz [--cut=1.05,1.25] [--j0=20] [--mutate=delta|node]
-    near_start.py ray --init=init.npz [--ray-k=18]
-    near_start.py evolve --init=init.npz --out=run.npz [--ray-k=18 | --edge=X] [--bump=E] [--mutate=scale]
-                         [--kend=K] [--margin=8] [--ghosts=2] [--outside=F] [--threads=8]
+    near_start.py ray --init=init.npz [--ray-k=18] [--x0=1]
+    near_start.py evolve --init=init.npz --out=run.npz [--ray-k=18 --x0=1 [--speed=V] | --edge=X] [--bump=E]
+                         [--mutate=scale] [--kend=K] [--margin=8] [--ghosts=2] [--ghost-order=2] [--outside=F]
+                         [--threads=8]
     near_start.py constraints --init=init.npz [--mutate=half]
     near_start.py oldpath --old=ell_collapse_dd.py [--mutate=eps]
     near_start.py table --dir=RUNS [--out=data/near_start_control.csv]
@@ -24,19 +25,21 @@ data come in double-double from the state's centre series (x <= first node), Tay
 series in u = 1 - x, which is also used beyond x = 1, where a smooth window over --cut takes X and Pt to zero. The grid
 is uniform with 1/N spacing, N a power of 2 (every x = r is then an exact float), out to r = 1.5.
 
-A run follows the ingoing ray dr/dt = -alpha/a from r = x(tau0) and ends its arrays --margin = 8 cells beyond the last
-cell inside it, the last --ghosts = 2 of them extrapolated by a quadratic. With alpha(t, 0) = 1 and the constraints
-integrated outward, nothing inside the ray depends on what is outside, so a surface there does not stop the run. The
-default ray is the one that reaches the centre at tau_18 = tau0 + 9/8 Delta, found backward on the state's c (ray); it
-starts inside the cone x = 1, so the window never enters. --edge=X starts the ray at X instead (1.02 and 1.3 in the
-causality runs; --edge=0 keeps the whole grid). Run kinds: in (the control), in17 (--ray-k=17), indelta (the state's
-Delta times 1.01 in the data), bump6 and bump7 (--bump=1e-6, 1e-7: E exp(-(x/0.3)^2) added to Pt), scale (Pt times
-1.01); with --edge: base, cut2 (--cut=1.15,1.35), outer (--outside=1.5: X and Pt times 1.5 beyond the ray), wide and
-wide2 (the two windows, --edge=1.3), full and full2 (--edge=0).
+A run ends its arrays --margin = 8 cells beyond a moving end, the last --ghosts = 2 of them extrapolated by a polynomial
+of --ghost-order. With alpha(t, 0) = 1 and the constraints integrated outward, a surface beyond the end does not stop it.
+The default end moves faster than light, dr/dt = -kappa alpha/a, from x = --x0 = 1 at tau0 to the centre at
+tau_18 = tau0 + 9/8 Delta, kappa found backward on the state's c (ray). Such an end is spacelike: everything inside it
+is fixed by the data inside it and nothing enters through it, so the window never matters. With the ingoing ray itself
+(--x0=0, or --edge=X for a start at X) the ingoing errors of the end stay at the end, grow like r^-9 and leak inward.
+Run kinds: in (the control), in17 (--ray-k=17), cubic (--ghost-order=3), slow (--speed=0.98, the end slower than
+light), indelta (the data as a Delta 1.01 times the state's would shift them, smooth: class WrongDelta), bump6 and bump7 (--bump=1e-6, 1e-7: E exp(-(x/0.3)^2) added
+to Pt), scale (Pt times 1.01), null and nulldelta (--x0=0; nulldelta with the older data that restarted at the nodes and
+jumped there). With --edge (--speed 1): base, cut2 (--cut=1.15,1.35), outer (--outside=1.5: X and Pt times 1.5 beyond
+the end), wide and wide2 (the two windows, --edge=1.3), ex (--edge=1.02, extrapolated), full and full2 (--edge=0).
 
 A run records Pt(0) after every step and, at tau_k = tau0 + k Delta/16 (grid points of the state), the fields L X,
 L Pt, a, alpha/a at x_j = r/L = j/256 inside the ray, L = e^-(tau_k - tau0), by 6-point Lagrange interpolation.
-Distance: rms of (p, m) - (p, m exact) over x_j <= min(1, 0.99 x_ray(tau_k)), divided by the rms of exact (p, m).
+Distance: rms of (p, m) - (p, m exact) over x_j <= min(1, 0.99 x_end(tau_k)), divided by the rms of exact (p, m).
 The solution's two symmetry directions (a shift of T*, a change of scale) are spanned by d/dtau and x d/dx of the exact
 fields; the growth of a perturbation is that of the difference from the unperturbed run with their least-squares part
 taken out. Rate: lambda = ln(|P d(k+8)| / |P d(k)|) / (Delta/2), both over the region of k+8; gamma = 1/lambda.
@@ -60,8 +63,10 @@ K_END, K_ECHO = 18, 16  # sample times tau0 + k Delta/16
 TOL = 0.01  # period and gamma
 TOL0 = 1e-6  # relative distance of the start from the exact solution
 MARGIN, GHOSTS, RAY_K = 8, 2, 18
+X0 = 1.0  # where the array end starts, on the cone
 BUMP_WIDTH = 0.3  # --bump=E adds E exp(-(x/0.3)^2) to Pt
 ORDER_MIN = 1.5
+SLOW_MIN = 10
 RAW_K = (0, 4, 8, 12, 16, 18)  # the sample times at which every cell inside the ray is kept
 MUTATE = ""
 
@@ -174,6 +179,46 @@ class Profile:
         return h, l
 
 
+class WrongDelta:
+    """the state's data plus, where a series still behaves with another Delta, the difference that Delta makes: the centre
+    series and Taylor steps for x <= 0.25 (faded out from 0.1), the horizon series for x >= 0.7 (faded in to 0.9). The
+    data stay smooth. No profile with another Delta exists everywhere: between the two, the integration from either side
+    blows up."""
+
+    def __init__(self, truth, zh, zl, meta):
+        self.truth, self.p = truth, Profile(zh, zl, meta)
+        self.zh, self.zl = zh, zl
+        self.shift = 0.0  # largest change of p or m
+
+    def __call__(self, x, cols):
+        from multidouble import dd_add
+        np, s, M = self.p.np, self.p.s, self.p.M
+        cols = list(cols)
+        take = [q * M + j for q in range(4) for j in cols]
+        h, l = self.truth(x, cols)
+        wh, wl = np.zeros_like(h), np.zeros_like(h)  # the other Delta's values
+        mid = (x > 0.1) & (x < 0.25)
+        low, high = x <= 0.1, x >= 0.7
+        wh[low], wl[low] = self.p.horner(0, x[low], cols)
+        wh[high], wl[high] = self.p.horner(1, 1.0 - x[high], cols)
+        sh, sl = (a[0].ravel() for a in self.p.horner(0, np.array([0.1]), range(M)))
+        at = 0.1
+        for i in np.nonzero(mid)[0]:
+            sh, sl = (np.asarray(v) for v in s.integrate(self.zh, self.zl, sh, sl, [at, float(x[i])]))
+            at = float(x[i])
+            wh[i], wl[i] = sh[take].reshape(4, -1), sl[take].reshape(4, -1)
+        for i in np.nonzero(low | mid | high)[0]:
+            xi = float(x[i])
+            f, g = window(xi, 0.1, 0.25) if xi < 0.5 else window(xi, 0.7, 0.9)
+            if xi >= 0.5:  # fade in
+                f, g = dd_add(1.0, 0.0, -f, -g)
+            dh, dl = dd_add(wh[i], wl[i], -h[i], -l[i])
+            dh, dl = dd_mul(dh, dl, f, g)
+            self.shift = max(self.shift, float(np.abs(dh[:2]).max()))
+            h[i], l[i] = dd_add(h[i], l[i], dh, dl)
+        return h, l
+
+
 def tau_times(c0_half, delta, tau0, ks):
     """t(tau0 + k Delta/16) = int c0(tau) e^-(tau - tau0) dtau, c0 (even: period Delta/2) from its M half-grid values"""
     import numpy as np
@@ -220,7 +265,7 @@ def data():
         bh, bl = zh.copy(), zl.copy()
         bh[-1] *= 1.01
         bl[-1] *= 1.01
-        start = Profile(bh, bl, meta)
+        start = WrongDelta(truth, bh, bl, meta)
 
     # the slice on the grid
     n = int(R_MAX * cells) + 1
@@ -269,21 +314,22 @@ def data():
         p1k[k] = sign * p1[jj], sign * dp1[jj]
     tau0 = j0 * delta / (2 * M)
     tk = tau_times(truth.zh[M:2 * M], delta, tau0, range(K_END + 1))
-    jump = max(truth.jump, start.jump)
+    jump = truth.jump
     info = dict(D=D, M=M, delta=delta, cells=cells, cut=cut, j0=j0, c00=c00, mutate=MUTATE, node_jump=jump,
+                delta_shift=start.shift if MUTATE == "delta" else 0.0,
                 tau0=tau0, seconds=round(time.time() - t0, 1))
     np.savez(out, meta=json.dumps(info), Xh=Xh, Xl=Xl, Ph=Ph, Pl=Pl, a_state=a_state, c_state=c_state, t_k=tk, exact=ex,
              p1k=p1k, c_all=F[:, 3, :])
-    ok = jump < 1e-20 or MUTATE == "delta"
+    ok = jump < 1e-20
     print(json.dumps(dict(info, passed=ok)))
     return 0 if ok else 1
 
 
 # ------------------------------------------------------------------ the ray
 
-def ray_x(np, c_all, delta, j0, k_end):
-    """x at tau_k, k = 0..k_end, of the ingoing ray that reaches the centre at tau_{k_end}: dx/dtau = x - c(x, tau) by
-    RK4 backwards, c from its values at x_j = j/256 and the M half-grid points (even: period Delta/2)"""
+def ray_x(np, c_all, delta, j0, k_end, speed=1.0, sub=50):
+    """x at tau_k, k = 0..k_end, of the curve dr/dt = -speed c that reaches the centre at tau_{k_end}: dx/dtau =
+    x - speed c(x, tau) by RK4 backwards (speed 1: the ingoing ray), c from its values at x_j = j/256 and the M half-grid points (even: period Delta/2)"""
     M = c_all.shape[1]
     coef = np.fft.rfft(c_all, axis=1) / M
     w = np.where((np.arange(coef.shape[1]) == 0) | (2 * np.arange(coef.shape[1]) == M), 1.0, 2.0)
@@ -295,33 +341,50 @@ def ray_x(np, c_all, delta, j0, k_end):
                        + 1j * lagrange6(coef[:, n].imag, 1.0 / N_X1, r, False)[0] for n in range(coef.shape[1])])
         return float(np.real(np.sum(w * at * np.exp(nu * tau))))
 
-    sub = 50
     h = -delta / 16 / sub
     tau0 = j0 * delta / (2 * M)
     x, out = 0.0, [0.0] * (k_end + 1)
     for k in range(k_end, 0, -1):
         for i in range(sub):
             t = tau0 + k * delta / 16 + i * h
-            k1 = x - c(x, t)
-            k2 = x + h / 2 * k1 - c(abs(x + h / 2 * k1), t + h / 2)
-            k3 = x + h / 2 * k2 - c(abs(x + h / 2 * k2), t + h / 2)
-            k4 = x + h * k3 - c(abs(x + h * k3), t + h)
+            k1 = x - speed * c(x, t)
+            k2 = x + h / 2 * k1 - speed * c(abs(x + h / 2 * k1), t + h / 2)
+            k3 = x + h / 2 * k2 - speed * c(abs(x + h / 2 * k2), t + h / 2)
+            k4 = x + h * k3 - speed * c(abs(x + h * k3), t + h)
             x += h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
         out[k - 1] = x
     return out
 
 
+def speed_for(np, c_all, delta, j0, k_end, x0):
+    """the factor speed >= 1 with which the curve from x0 at tau0 reaches the centre at tau_{k_end} (secant)"""
+    f = lambda v: ray_x(np, c_all, delta, j0, k_end, v, 10)[0] - x0
+    a, b = 1.0, 1.3
+    fa, fb = f(a), f(b)
+    for _ in range(30):
+        a, b, fa = b, b - fb * (b - a) / (fb - fa), fb
+        fb = f(b)
+        if abs(fb) < 1e-7:
+            return float(b)
+    raise SystemExit("speed_for: no convergence")
+
+
 def ray():
-    """print the ray that reaches the centre at tau_{--ray-k} (default 18, tau0 + 9/8 Delta)"""
+    """print the array end that reaches the centre at tau_{--ray-k} (default 18, tau0 + 9/8 Delta): from x0 = --x0 at
+    tau0 (default 1), or with --x0=0 the ingoing ray itself"""
     import numpy as np
     init = np.load(opt("init"))
     meta = json.loads(str(init["meta"]))
     k_end = int(opt("ray-k", str(RAY_K)))
-    xs = ray_x(np, init["c_all"], meta["delta"], meta["j0"], k_end)
-    shrink = math.exp(-meta["delta"])
-    print(json.dumps(dict(ray_reaches_centre_at_k=k_end, x_at_tau0=round(xs[0], 6), x_at_tau0_plus_Delta=round(xs[16], 6),
-                          r_at_tau0_plus_Delta=round(xs[16] * shrink, 6),
-                          cells_inside_at_tau0_plus_Delta={n: int(xs[16] * shrink * n) for n in (2048, 4096, 8192)},
+    x0 = float(opt("x0", str(X0)))
+    speed = speed_for(np, init["c_all"], meta["delta"], meta["j0"], k_end, x0) if x0 else 1.0
+    xs = ray_x(np, init["c_all"], meta["delta"], meta["j0"], k_end, speed)
+    at = {}
+    for name, k in (("half", 8), ("one", 16)):
+        rr = xs[k] * math.exp(-k * meta["delta"] / 16)
+        at[name] = dict(k=k, x=round(xs[k], 6), r=round(rr, 6), cells={n: int(rr * n) for n in (2048, 4096, 8192)})
+    print(json.dumps(dict(speed=round(speed, 6), ray_reaches_centre_at_k=k_end, x_at_tau0=round(xs[0], 6),
+                          at_tau0_plus_half_Delta=at["half"], at_tau0_plus_Delta=at["one"],
                           x_at_tau_k=[round(v, 4) for v in xs])))
     return 0
 
@@ -413,15 +476,20 @@ def evolve():
     if MUTATE == "scale":
         s0[4:6] *= 1.01
     margin = int(opt("margin", str(MARGIN)))
-    ray_k, xray = 0, []
+    ray_k, xray, speed = 0, [], 1.0
     if opt("edge") is None:
         ray_k = int(opt("ray-k", str(RAY_K)))
-        xray = ray_x(np, init["c_all"], delta, meta["j0"], ray_k)
+        x0 = float(opt("x0", str(X0)))
+        if x0:
+            speed = speed_for(np, init["c_all"], delta, meta["j0"], ray_k, x0)
+        xray = ray_x(np, init["c_all"], delta, meta["j0"], ray_k, speed)
         edge = xray[0]
+        speed = float(opt("speed", str(speed)))  # another speed of the end; xray stays the region compared
     else:
         edge = float(opt("edge"))
     outside = float(opt("outside", "1"))
     ghosts = int(opt("ghosts", str(GHOSTS))) if edge > 0 else 0
+    order = int(opt("ghost-order", "2"))
     if outside != 1:
         s0[2:6, x > edge] *= outside
     xs = np.arange(N_X + 1) / N_X1
@@ -447,8 +515,8 @@ def evolve():
               f"cells {s.shape[1]} elapsed {time.time() - t0:.1f} s", flush=True)
 
     status, t, rec = ec.evolve_data(r, s0, nd, list(init["t_k"][1:k_end + 1]), on_stop=on_stop, edge=edge,
-                                    margin=margin, ghosts=ghosts)
-    info = dict(meta, eps=bump, run_mutate=MUTATE, status=status, t_end=t, ray_k=ray_k, ray_x=xray,
+                                    margin=margin, ghosts=ghosts, speed=speed, order=order)
+    info = dict(meta, eps=bump, run_mutate=MUTATE, status=status, t_end=t, ray_k=ray_k, ray_x=xray, speed=speed, order=order,
                 steps=int(rec.shape[0] - 1), threads=threads, edge=edge, margin=margin, ghosts=ghosts,
                 outside=outside, ray_end=float(rec[-1, 6]), cells_end=int(rec[-1, 7]), wall=round(time.time() - t0, 1), da=errs["da"],
                 dc=errs["dc"])
@@ -571,7 +639,8 @@ def inside_difference(np, A, B, k):
     return float(d.max()), float(d[r <= L].max()), float(da.max())
 
 
-COLS = ["row", "cells", "edge", "ray_k", "margin", "ghosts", "outside", "eps", "k", "status", "t_end", "steps",
+COLS = ["row", "cells", "edge", "ray_k", "speed", "margin", "ghosts", "order", "outside", "eps", "k", "status", "t_end",
+        "steps",
         "wall_s", "max_da", "max_dc", "zeros", "Delta", "Delta_err", "dist_0", "dist_4", "dist_8", "dist_12", "dist_16",
         "x_ray_16", "cells_16", "diff_all", "diff_cone", "diff_a", "factor_0_16", "rate_a", "rate_b", "gamma_a",
         "gamma_b", "gamma_err_a", "gamma_err_b", "growth_echo_a"]
@@ -583,8 +652,8 @@ def table():
     import numpy as np
     folder = opt("dir")
     out = opt("out", CSV)
-    kinds = ("in", "in17", "indelta", "bump6", "bump7", "scale", "base", "cut2", "outer", "wide", "wide2", "full",
-             "full2", "ex")
+    kinds = ("in", "in17", "cubic", "slow", "indelta", "bump6", "bump7", "scale", "null", "nulldelta", "base", "cut2",
+             "outer", "wide", "wide2", "full", "full2", "ex")
     names = sorted((f for f in os.listdir(folder) if f.endswith(".npz") and f.split("_")[0] in kinds),
                    key=lambda f: (kinds.index(f.split("_")[0]), int(f[:-4].split("_")[1])))
     runs = {f[:-4]: load_run(np, os.path.join(folder, f)) for f in names}
@@ -606,6 +675,7 @@ def table():
         r = row(name, meta)
         n, D = period(np, run)
         r.update(edge=f"{meta.get('edge', 0.0):.6f}", ray_k=meta.get("ray_k", 0) or "", margin=meta.get("margin", ""),
+                 speed=f"{meta.get('speed', 1.0):.6f}" if meta.get("edge", 0) else "", order=meta.get("order", ""),
                  ghosts=meta.get("ghosts", 0), outside=meta.get("outside", 1), eps=meta["eps"], status=meta["status"],
                  t_end=f"{meta['t_end']:.6f}", steps=meta["steps"], wall_s=meta["wall"], max_da=f"{meta['da']:.3e}",
                  max_dc=f"{meta['dc']:.3e}", zeros=n, Delta="" if D is None else f"{D:.6f}",
@@ -635,14 +705,14 @@ def table():
     # cell by cell, the runs that must agree
     for name, run in runs.items():
         kind, cells = name.split("_")
-        other = dict(cut2="base", outer="base", wide2="wide", in17="in").get(kind)
+        other = dict(cut2="base", outer="base", wide2="wide", in17="in", cubic="in").get(kind)
         if other is None or f"{other}_{cells}" not in runs:
             continue
         A = runs[f"{other}_{cells}"]
         for k in RAW_K:
             if f"raw{k}" not in A or f"raw{k}" not in run:
                 continue
-            r = row(("rays" if kind == "in17" else "causal") + f"-{kind}_{cells}", run["meta"])
+            r = row(("ends" if kind in ("in17", "cubic") else "causal") + f"-{kind}_{cells}", run["meta"])
             dall, dcone, da = inside_difference(np, A, run, k)
             r.update(k=k, edge=f"{run['meta']['edge']:.6f}", outside=run["meta"].get("outside", 1),
                      diff_all=f"{dall:.3e}", diff_cone=f"{dcone:.3e}", diff_a=f"{da:.3e}")
@@ -689,19 +759,20 @@ def table():
 def check():
     """the bars on the stored table. Causality: on x <= 1 (and, for the second window, on all cells inside the ray) the
     runs differ by less than the run's own distance from the exact solution on the finer grid, and by 3x less than on
-    the coarser. The two inner rays agree to that distance. The distance falls at order 1.5 or more; the start is the
+    the coarser. The two array ends, and two extrapolation orders, agree to that distance; an end at 0.98 c shows the
+    junk (distance over 10x the control's). The distance falls at order 1.5 or more; the start is the
     solution; the period and gamma are within 1% on two grids; the two perturbation sizes give one factor.
     --mutate=delta or scale puts the broken start in the control's place, --mutate=edge the two windows with the ray at
     1.3 in the causality bar; each must exit 1"""
     table_ = list(csv.DictReader(open(CSV, newline="", encoding="utf-8")))
-    rows = {r["row"]: r for r in table_ if not r["row"].startswith(("causal-", "rays-"))}
+    rows = {r["row"]: r for r in table_ if not r["row"].startswith(("causal-", "ends-"))}
     fails = []
 
     def bad(msg):
         fails.append(msg)
         print("FAIL:", msg)
 
-    def agree(prefix, col, label):
+    def agree(prefix, col, label, improves=True):
         got = {}
         for r in table_:
             if r["row"].startswith(prefix):
@@ -716,7 +787,7 @@ def check():
         print(f"{label}, {col}: " + ", ".join(f"{g} cells {got[g][0]:.2e} ({got[g][1]:.2g} of the distance)" for g in gs))
         if not got[gs[-1]][1] <= 1:
             bad(f"{label} {col}: differs by more than the truncation error")
-        if not (got[gs[-1]][0] == 0 or got[gs[-1]][0] <= got[gs[0]][0] / 3):
+        if improves and not (got[gs[-1]][0] == 0 or got[gs[-1]][0] <= got[gs[0]][0] / 3):
             bad(f"{label} {col}: does not improve with cells")
 
     if MUTATE in ("", "edge"):
@@ -726,7 +797,21 @@ def check():
             agree("causal-cut2_", "diff_all", "causality, second window")
             agree("causal-cut2_", "diff_cone", "causality, second window")
             agree("causal-outer_", "diff_cone", "causality, outer data x 1.5")
-            agree("rays-in17_", "diff_all", "the two inner rays")
+            agree("ends-in17_", "diff_all", "the two array ends", improves=False)
+            agree("ends-cubic_", "diff_all", "extrapolation of order 2 and 3 at the end", improves=False)
+    if MUTATE == "":
+        slow = sorted(int(n.split("_")[1]) for n in rows if n.startswith("slow_"))
+        if len(slow) < 2:
+            bad("slow end: fewer than two grids")
+        for g in slow:
+            worst = 0.0
+            for c in ("dist_4", "dist_8"):
+                v, w = rows[f"slow_{g}"][c], rows[f"in_{g}"][c]
+                worst = max(worst, float(v) / float(w) if v else math.inf)
+            print(f"slow_{g}: an end at {rows[f'slow_{g}']['speed']} c, distance over the control's at Delta/4, /2: "
+                  f"{worst:.3g} (bar above {SLOW_MIN:g}; inf: the run ended first)")
+            if not worst > SLOW_MIN:
+                bad(f"slow_{g}: the slow end shows no junk")
     if MUTATE != "edge":
         start = "indelta" if MUTATE == "delta" else "scale" if MUTATE == "scale" else "in"
         grids = sorted(int(n.split("_")[1]) for n in rows if n.startswith(start + "_"))
