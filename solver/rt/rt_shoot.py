@@ -3,8 +3,9 @@ our own solutions mapped into RT's gauge (gg_to_rt.py), and read back.
 
     python3 solver/rt/rt_shoot.py from_rt STATE.npz OUT.rts [--M=48] [--nodes=0.1,0.2,...]
     python3 solver/rt/rt_shoot.py from_gg PROFILE.npz OUT.rts [--M=48] [--nodes=...]     (gg_to_rt.py profile's file)
-    python3 solver/rt/rt_shoot.py regrid IN.rts OUT.rts [--M=64] [--nodes=0.05,0.1,...] [--bar=1e-7] [--vars=W]
-                                                                  (another number of t points, other nodes, or both)
+    python3 solver/rt/rt_shoot.py regrid IN.rts OUT.rts [--M=64] [--nodes=0.05,0.1,...] [--bar=1e-7] [--vars=W] [--D=3.2]
+                                                                  (another number of t points, other nodes, or both; --D sets
+                                                                  D to a decimal, in its two parts, without moving the fields)
     python3 solver/rt/rt_shoot.py info IN.rts
 
 The unknowns are, on M points t_j = 2 pi j / M: d_i(t, 0) for i = 2, 3, 4; at each node omega_1, s_2, d_2, s_3, d_3, s_4,
@@ -20,6 +21,7 @@ the rounding of the top harmonics: regrid does them in that order.
 import os
 import sys
 import struct
+from decimal import Decimal
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -43,9 +45,15 @@ def fourier(f, t, anti):
     return (np.exp(1j * np.outer(t, k)) @ G.reshape(N + 1, -1)).real.reshape((len(t),) + f.shape[1:])
 
 
-def write(path, D, M, nodes, parts, wvars=False):
-    """wvars: the file holds W = eps w and eps (`vars W`, line `eps`), D being eps then"""
-    lo = 0.0
+def split_decimal(s):
+    """a decimal as the two parts the state file holds: the double nearest it and the double nearest the rest"""
+    hi = float(s)
+    return hi, float(Decimal(s) - Decimal(hi))
+
+
+def write(path, D, M, nodes, parts, wvars=False, lo=0.0):
+    """wvars: the file holds W = eps w and eps (`vars W`, line `eps`), D being eps then. lo: D's second part (D + lo is the
+    parameter, as the solver reads it)"""
     with open(path, "w") as o:
         o.write(f"rtshoot 1\n{'vars W' + chr(10) + 'eps' if wvars else 'D'} {D!r} {lo!r}\nM {M}\nnodes {' '.join(repr(float(v)) for v in nodes)}\n")
         o.write(f"parts {len(parts)}\nn {len(parts[0])}\n")
@@ -54,7 +62,8 @@ def write(path, D, M, nodes, parts, wvars=False):
 
 
 def read(path, W=False):
-    """(header, parts). A file in W and eps is refused unless W=True, and then has `eps` and no `D`."""
+    """(header, parts). A file in W and eps is refused unless W=True, and then has `eps` and no `D`. The header's D (or eps) is
+    the first part of the parameter and D_lo (eps_lo) the second, whose sum the solver takes."""
     head, z = {}, []
     with open(path) as f:
         assert f.readline().strip() == "rtshoot 1", path
@@ -72,7 +81,8 @@ def read(path, W=False):
     if wv and not W:
         sys.exit(f"{path}: a state in W = eps w and eps (vars W); this reader takes w and D (read(path, W=True))")
     out = dict(M=int(head["M"][0]), nodes=head["nodes"], wvars=wv)
-    out.update(eps=head["eps"][0]) if wv else out.update(D=head["D"][0])
+    key = "eps" if wv else "D"
+    out.update({key: head[key][0], key + "_lo": head[key][1] if len(head[key]) > 1 else 0.0})
     return out, np.array(z).T
 
 
@@ -159,7 +169,10 @@ def main():
             if z is None:
                 sys.exit(1)
             h["nodes"] = nodes
-        write(pos[2], h.get("eps", h.get("D")), M2, h["nodes"], z if M2 == h["M"] else [regrid(z[0], h["M"], M2, len(h["nodes"]))], h["wvars"])
+        if "D" in kw and h["wvars"]:
+            sys.exit("--D sets D, and a state in W has eps")
+        D, lo = split_decimal(kw["D"]) if "D" in kw else (h.get("eps", h.get("D")), h.get("eps_lo", h.get("D_lo", 0.0)))
+        write(pos[2], D, M2, h["nodes"], z if M2 == h["M"] else [regrid(z[0], h["M"], M2, len(h["nodes"]))], h["wvars"], lo)
     elif pos[0] == "info":
         h, z = read(pos[1], W=True)
         s = z.sum(axis=0)
