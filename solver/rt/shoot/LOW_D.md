@@ -217,11 +217,13 @@ its own second value or lies between two that have one. The lowest points:
 | 3.0026 | 256 | 14.278081783822 | 8.3e-10 | 3.3e-10 | 2.5e-5 | 4.1e-10 | 9.5e-7 | 7.2e-6 | 1185 |
 | 3.0021 | 256 | 14.235033532995 | 1.2e-8 | 1.2e-12 | 5.1e-7 | 9.4e-10 | 8.6e-6 | 5.6e-5, at the end | 3467 |
 
-- D 3.004, 3.0032 and 3.0026 count by their two numbers of points. Their second settings use 192 points and break the
+- D 3.004, 3.0032 and 3.0026 count by their two numbers of points. The solves on 256 points started from the states on
+  192, so they test the number of points, not the root. The root is that of the walk on 192 points, from extrapolated
+  starts off by 6.8e-5, 1.4e-4 and 2.4e-6. Their second settings use 192 points and break the
   limit of the constraint.
 - D 3.0021 counts by its second setting on 256 points. 192 points refused it from the extrapolated start and solved it
-  from the state on 256 points, over the limit of the constraint. That solve is the measure of the number of points, not
-  a confirmation.
+  from the state on 256 points, over the limit of the constraint. That solve too tests the number of points, not the
+  root, and confirms nothing.
 - The seconds on 256 points are those of a start from the solved state on 192 points, two Jacobians, except at D 3.0021:
   an extrapolated start, four Jacobians, on a machine with a load of 32 to 35.
 - The second setting at D 3.008 was stopped to make room for another run. It did not fail, and the point counts by those
