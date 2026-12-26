@@ -119,6 +119,8 @@ def extend(F, J, drop=40, order=60, use=250):
         ]
         for k in range(n, J + 1):
             y.append(np.dot(y[-order:], x))
+            if abs(y[-1]) > 3:
+                break
             G[k, c] = y[-1] * size
     return G
 
@@ -791,7 +793,7 @@ def again(out, n, M, J, tag):
     m, j, a, w, Y, Z = read(f"{out}/n{n}.txt")
     b = 4 * float(OPT["r"]) * quantities(w, Y[0])[2] if "r" in OPT else a * float(OPT.get("a", 1))
     J = J or order(b, w)
-    Y, Z = (fit(F if b == a else revar(F, a, b, J), M, J) for F in (extend(Y, J), extend(Z, J)))
+    Y, Z = (fit(F if b == a else revar(F, a, b, J), M, J) for F in (Y, Z))
     write(f"{out}/start{n}_{tag}.txt", M, J, b, w, Y, Z)
     print(f"solution {n}: M {m} -> {M}, J {j} -> {J}, a {a:.6f} -> {b:.6f}", flush=True)
     sys.exit(not solve(f"{out}/start{n}_{tag}.txt", f"{out}/n{n}_{tag}.txt"))

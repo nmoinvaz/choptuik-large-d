@@ -331,7 +331,8 @@ def fixed(path, w, J, M, size, ks):
 
 def partner(paths):
     """Which partner is it: how far the phase of g/tail turns between two omega at one shape, against how far the
-    zigzag's part at S1 over the tail's part turns.  From the files of `fixed`, the one with most powers per omega."""
+    zigzag's part at S1 over the tail's part turns.  From the files of `fixed`; each phase is the straight line through
+    the runs at the two smallest S, read at S = 0.  Returns the turns and their distance from the zigzag's, k >= 0.3"""
     keep = f"{HERE}/data/ladder_law_fixed_shape.csv"
     R = [r for p in paths or [keep] for r in csv.DictReader(open(p))]
     if paths:
@@ -339,19 +340,30 @@ def partner(paths):
             o = csv.DictWriter(f, R[0], lineterminator="\n")
             o.writeheader()
             o.writerows(sorted(R, key=lambda r: (float(r["omega"]), int(r["J"]), -float(r["k"]))))
-    best = {}
-    for r in sorted(R, key=lambda r: int(r["J"])):
-        best[round(float(r["k"]), 2), float(r["omega"])] = r
-    ws = sorted({w for _, w in best})
-    print("   k   from   to   g/tail turns by   the zigzag's part over the tail's by   ln|g/tail| at both")
-    off = []
-    for k in sorted({k for k, _ in best}, reverse=True):
+    G = {}
+    for r in R:
+        if float(r["S"]) < 0.5:  # beyond that the integral over the jump has lost its peak
+            G.setdefault((round(float(r["k"]), 2), float(r["omega"])), []).append(
+                [float(r[q]) for q in ("S", "turns_of_ratio", "ln_ratio", "turns_of_zigzag_over_tail")]
+            )
+    T, rows = {}, []
+    for (k, w), v in sorted(G.items(), key=lambda x: (-x[0][0], x[0][1])):
+        v = sorted(v)[:2]
+        if len(v) == 2:
+            (a, t, m, z), (b, u, n, _) = v
+            T[k, w] = t - (u - t) / (b - a) * a, z
+            rows.append([k, w, a, b, t, u, T[k, w][0], m - (n - m) / (b - a) * a, z])
+    with open(keep.replace(".csv", "_at_0.csv"), "w", newline="") as f:
+        head = "k omega S1 S2 turns_at_S1 turns_at_S2 turns_at_0 ln_ratio_at_0 turns_of_zigzag_over_tail".split()
+        csv.writer(f, lineterminator="\n").writerows([head] + [[f"{x:.4f}" for x in r] for r in rows])
+    ws, off = sorted({w for _, w in T}), []
+    print("   k   from   to   g/tail turns by   the zigzag's part over the tail's by")
+    for k in sorted({k for k, _ in T}, reverse=True):
         for a, b in zip(ws, ws[1:]):
-            if (k, a) in best and (k, b) in best:
-                x, y = best[k, a], best[k, b]
-                d, z = (float(y[q]) - float(x[q]) for q in ("turns_of_ratio", "turns_of_zigzag_over_tail"))
-                print(f"{k:.2f}  {a:5.1f} {b:5.1f}   {d:+.3f}   {z:+.3f}   {x['ln_ratio']} {y['ln_ratio']}")
-                if 0.15 < k < 0.6:
+            if (k, a) in T and (k, b) in T:
+                d, z = (T[k, b][q] - T[k, a][q] for q in (0, 1))
+                print(f"{k:.2f}  {a:5.1f} {b:5.1f}   {d:+.3f}   {z:+.3f}")
+                if 0.29 < k < 0.8:
                     off.append((abs(d), abs(d - z)))
     return np.array(off)
 
@@ -760,7 +772,7 @@ if __name__ == "__main__":
         fixed(v[1], float(v[2]), int(v[3]), int(v[4]), float(v[5]), list(map(float, v[6].split(","))))
     elif cmd == "partner":
         off = partner(v[1:])
-        print(f"shapes 0.2 to 0.5: largest turn {off[:, 0].max():.3f}, nearest to the zigzag's {off[:, 1].min():.3f}")
+        print(f"shapes 0.3 to 0.7: largest turn {off[:, 0].max():.3f}, nearest to the zigzag's {off[:, 1].min():.3f}")
     elif cmd == "across":
         a, b, d = map(float, v[3].split(":"))
         across(v[1], int(v[2]), np.arange(a, b + d / 2, d))
@@ -867,11 +879,8 @@ if __name__ == "__main__":
 
         with contextlib.redirect_stdout(io.StringIO()):
             off = partner([])
-        ok(
-            "turns of g/tail from one omega to the next at shapes 0.2 to 0.5",
-            off[:, 1 if mut == "partner" else 0].max(),
-            0.15,
-        )
+        near, far = off.T if mut != "partner" else off.T[::-1]
+        ok("turn of g/tail over its distance from the zigzag's, shapes 0.3 to 0.7", (near / far).max(), 1)
         print("PASS" if not bad else f"{bad} FAILED")
         sys.exit(bad > 0)
     else:

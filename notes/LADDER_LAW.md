@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 01:11 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 50. Neither
+**State, 2026-12-26 01:26 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 50. Neither
 of its two versions, as fitted, is exact.**
 
 - **Solved:** 1 to 50, with none left out by the count of the turns of the phase. From 21 on the last step in M moves ω
@@ -576,24 +576,29 @@ stays within 1.4 of its mean. So the second part has the derived size, and the s
 *Status:* numerical evidence at one ω. The two forms differ by less than 2% here, so this does not choose between them.
 The phase of the ratio is not resolved.
 
-**Which partner it is.** For k from 0.2 to 0.9 and ω from 4 to 8 the second source alone sets g. Its two candidates
-differ in phase: at fixed k the part of the zigzag at S₁ (step 6) turns against the tail's part by 0.31 of a full turn
-when ω grows by 2. `ladder_law_tail.py fixed` solves with ω and k held, at A close to 0 first, where the tail is all
-there is. This gives g over the tail's part, as S → 0:
+**Which partner it is.** For k well above the solutions' values the second source alone sets g. Its two candidates
+differ in phase: at fixed k the part of the zigzag at S₁ (step 6) turns against the tail's part by 0.31 to 0.34 of a
+full turn when ω grows by 2. `ladder_law_tail.py fixed` solves with ω and k held, at A close to 0 first, where the tail
+is all there is. This gives g over the tail's part at the value of S that J powers weigh most. Two J give a straight
+line, read at S = 0 (`ladder_law_tail.py partner`, `data/ladder_law_fixed_shape_at_0.csv`):
 
 | k | turns at ω = 4 | turns at ω = 6 | turns at ω = 8 | zigzag at S₁ over tail: ω = 4 | ω = 6 | ω = 8 |
 |---|---|---|---|---|---|---|
-| 0.9 | 0.05 | 0.06 | 0.06 | 1.44 | 2.54 | 3.78 |
-| 0.7 | 0.18 | 0.22 | 0.18 | 0.29 | 0.62 | 0.96 |
-| 0.5 | 0.41 | 0.42 | 0.32 | 0.27 | 0.58 | 0.90 |
-| 0.4 | 0.55 | 0.52 | 0.41 | 0.27 | 0.58 | 0.90 |
-| 0.3 | 0.74 | 0.65 | 0.52 | 0.27 | 0.58 | 0.90 |
-| 0.2 | 0.77 | 0.84 | 0.71 | 0.28 | 0.59 | 0.91 |
+| 0.9 | 0.04 | 0.06 | 0.06 | 1.44 | 2.54 | 3.78 |
+| 0.7 | 0.19 | 0.21 | 0.19 | 0.29 | 0.62 | 0.96 |
+| 0.5 | 0.47 | 0.46 | 0.34 | 0.27 | 0.58 | 0.90 |
+| 0.4 | 0.54 | 0.62 | 0.45 | 0.27 | 0.58 | 0.90 |
+| 0.3 | 0.66 | 0.80 | 0.66 | 0.27 | 0.58 | 0.90 |
+| 0.2 | 0.66 | 1.01 | 1.25 | 0.28 | 0.59 | 0.91 |
+| 0.14 | 0.62 | 1.10 | 1.32 | 0.28 | 0.59 | 0.91 |
 
-The ratio turns by 0.13 at most, and by 0.03 where 480 powers were used for both ω. The zigzag at S₁ asks for 0.31. **So
-the second source is the tail there.** Its part is multiplied by a factor of order 1 that depends on k and hardly on ω,
-as step 5 assumes. *Status:* numerical evidence for k ≥ 0.2 and ω ≤ 8. The solutions from 9 on have k < 0.07, where the
-ratio can be read only below the solution's A.
+- *k from 0.3 to 0.7:* from one ω to the next the ratio turns by 0.17 at most, up and down, and each time by less than
+  its distance from the zigzag's turn. **There the second source is the tail.** Its part is multiplied by a factor of
+  order 1 that depends on k and hardly on ω, as step 5 assumes.
+- *k = 0.2 and 0.14:* from ω = 6 to 8 it turns by 0.24 and 0.22, nearer to the zigzag's 0.32. The two J are further
+  apart here, so this is open.
+- *Status:* numerical evidence, ω from 4 to 8. The solutions from 9 on have k below 0.07, so this does not say which
+  partner the later solutions have.
 
 **Step 6, the zigzag at S₁, and which partner wins.** The zigzags at −S₀ + iπm/(2B) send disturbances too. Their size
 against the tail's is, in the leading exponents, e^(0.0066ω² + 0.009ω) for m = 1 at k = 0.0275, with 0.0018, 0.0009 and
