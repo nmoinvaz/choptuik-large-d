@@ -2,7 +2,7 @@
 """f_c != f_1 at kappa = infinity for every real n >= 4 (notes/NO_ECHO_EVERY_REAL_D.md, #1326).
 
     python no_echo_every_real_D.py --procs=2 --csv=no_echo_every_real_D.csv
-    python no_echo_every_real_D.py --mutate=same|coef|drop|lemma                # each must exit 1
+    python no_echo_every_real_D.py --mutate=same|coef|drop|lemma|sheet          # each must exit 1
 
 n = D - 2, m = 1/sqrt(n) in [0, 1/2], t = 1 + w, z = t^2/(1 - t^2), q = z/m, omega = (z - ln(1 + z))/(2 m^2).
     (E)  de/domega = e/(1 + e)^2 + c e + a,  1 + e = (w + psi)/(t - 1/t),  u = 1 + m q,  a = u/q^2,
@@ -21,7 +21,8 @@ step carries e at the mid m, with a radius for other starts (by the derivative a
 so one run covers every m of its piece. A root of q(omega) is certified by Krawczyk's test (R. Krawczyk, Computing 4
 (1969) 187), in arb (F. Johansson, IEEE Trans. Comput. 66 (2017) 1281).
 Controls that must fail: --mutate=same (f_1 by two paths instead of f_1 and f_c), coef (c times 1.001: the exact
-solution at n = 4 and the other program's value at n = 1000 are then missed), drop (one row left out), lemma (R = 12)."""
+solution at n = 4 and the other program's value at n = 1000 are then missed), drop (one row left out), lemma (R = 12),
+sheet (the starts of a piece are offered a root on the next sheet of the logarithm)."""
 import cmath
 import copy
 import csv
@@ -40,6 +41,7 @@ ctx.prec = PREC
 X, XS = 21, 22                                     # computed |Re omega| <= X; rows start at Re omega = XS
 A, B = 1.0, 1.0                                    # the comparison point omega = -A, the path's height B
 EMAX = arb("0.12")                                 # the barrier of the lemma
+NEXT_SHEET = False                                 # --mutate=sheet, while a piece is computed
 I = acb(0, 1)
 UNIT = acb(arb("0.5", "0.5"), 0)                   # [0, 1]
 
@@ -239,6 +241,27 @@ def root_once(m, w, q):
     q = krawczyk(q, res, q / (1 + mm * q), lambda box: 1 / (1 / box + m),
                  "no root at omega = %s, m = %s" % (w.str(5), m.str(5)))
     return q, 1 + m * q
+
+
+def next_sheet(m, w):
+    """a certified root (q, u) whose L = ln(1 + mq) is on the next branch, Im L near 2 pi; for --mutate=sheet"""
+    c = 2 * flt(w) * float(m.mid()) ** 2
+    L = 2j * cmath.pi
+    for _ in range(200):                                       # L = ln(c + 1 + L) + 2 pi i contracts onto it
+        L = cmath.log(c + 1 + L) + 2j * cmath.pi
+    L = acb(L.real, L.imag)
+    k = krawczyk(L, expm1(L) - L - 2 * w * m * m, expm1(L), expm1, "no root on the next sheet")
+    return expm1(k) / m, k.exp()
+
+
+def principal(m, w, u):
+    """whether the certified root u = 1 + mq of omega = w is on the sheet of the principal logarithm. Its L, with
+    exp L = u and exp L - 1 - L = 2 w m^2, is u - 1 - 2 w m^2, and 0 < Im L < pi says L = ln u with Im z > 0. A ball
+    of m that reaches 0, where L = 0, takes |z| < 1/2 instead: no other sheet has a root there for such small w m^2"""
+    if not bool(m.lower() > 0):
+        return bool(abs(u - 1).upper() < arb("0.5")) and bool(abs(2 * w * m * m).upper() < 1)
+    L = u - 1 - 2 * w * m * m
+    return bool(L.imag > 0) and bool(L.imag < arb.pi())
 
 
 def same_root(flow, root_, m):
@@ -453,12 +476,19 @@ class Walk:
         self.c, self.r, self.d, self.sd = start
         self.last = 1.0                                        # the last step taken
         (self.q, self.u), (self.q0, self.u0) = self.q_at(m, x, h), self.q_at(m.mid(), x, h)
+        w0 = acb(x, side * arb(h))
+        if NEXT_SHEET and x == float(XS):
+            (self.q, self.u), (self.q0, self.u0) = next_sheet(m, w0), next_sheet(m.mid(), w0)
         # which root a start at XS takes: by the center the one with |u| < 1/2, u = 1 + mq, unique there since
         # u = exp(u - 1 - c), c = 2 omega m^2, contracts for Re c > 0.2, and it is the slit's root 0 < u < 1 at h = 0;
-        # away from the center the one with Im z > 0, since omega(zeta) maps the upper half plane one to one
+        # away from the center the one with Im z > 0 and the principal ln(1 + z), since omega(zeta) maps the upper
+        # half plane one to one; Im z > 0 alone holds on the sheets omega + i pi n k as well
         near_center = side < 0 and bool(2 * XS * m * m > arb("0.25"))
         if x == float(XS) and not bool(abs(self.u) < arb("0.5") if near_center else self.q.imag > 0):
             raise Stop("the start at Re omega = %g is not certified on its sheet, h = %g" % (x, h))
+        if x == float(XS) and not near_center:
+            if not (principal(m, w0, self.u) and principal(m.mid(), w0, self.u0)):
+                raise Stop("the start at Re omega = %g has a root on another sheet of ln(1 + z), h = %g" % (x, h))
 
     def q_at(self, m, x, h, near=None):
         if near is None:
@@ -685,8 +715,10 @@ def one_side(m, side, height_of_path=B):
 
 
 def check_piece(args):
+    global NEXT_SHEET
     k, m_lo, m_hi = args
     ctx.prec = PREC
+    NEXT_SHEET = MUT == "sheet"
     t0 = time.time()
     m = hull(arb(m_lo), arb(m_hi))
     row = {"k": k, "m_lo": m_lo, "m_hi": m_hi}
@@ -859,7 +891,7 @@ def main():
     todo = pieces()
     if "pieces" in kw:
         todo = [todo[int(x)] for x in kw["pieces"].split(",")]
-    elif MUT in ("same", "drop"):
+    elif MUT in ("same", "drop", "sheet"):
         todo = todo[-1:]
     elif MUT:
         todo = []
