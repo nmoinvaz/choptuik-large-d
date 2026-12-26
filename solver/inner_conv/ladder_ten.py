@@ -14,9 +14,9 @@ walk follows the solution down in D from the START states (a D = infinity state,
 omega or first coefficient miss the prediction by more than 0.4% (1% for the first two) is not taken and the step is halved.  A rerun goes on from the
 states already in RUN.  --a gives the map parameter as a function of D (the series needs a larger a at smaller D); --stops are D the walk must land on.
 nodes solves D_j = 2 + 2 (Dlow - 2)/(1 + cos(pi j/(count - 1))), of which the last is D = infinity, then the held-out D, each at (M1, J1, a),
-(M2, J1, a), (M2, J2, a) and (M2, J1, da a), the first from the cubic in x through the four nearest states of --seeds.  CSV gets
+(M2, J1, a), (M2, J2, a) and (M1, J1, da a), the first from the cubic in x through the four nearest states of --seeds.  CSV gets
 solution,D,kind,Delta,M,J,a,M_step,J_step,seconds: Delta is that of (M2, J2, a), each step the size of the change of Delta, seconds the sum of the
-four solves.  CSV_a.csv gets the change of Delta at (M2, J1) between a and da a.  A D already in CSV is skipped.
+four solves.  CSV_a.csv gets the change of Delta at (M1, J1) between a and da a.  A D already in CSV is skipped.
 The tables are written from solver/inner_conv, with RUN, DIR and the seeds in the raw folder I1326-s10-win2:
     python3 ladder_ten.py nodes 10 RUN/nodes10 data/nodes_ten.csv --bin=DIR --seeds=RUN/walk10,RUN/walk10b --M=M1,M2 --J=J1,J2 --a=D:a,...
     python3 ladder_ten.py nodes 11 RUN/nodes11 data/nodes_eleven.csv --bin=DIR --seeds=RUN/walk11,RUN/walk11b --M=M1,M2 --J=J1,J2 --a=D:a,...
@@ -183,15 +183,15 @@ def run_nodes(sol, run, table, bins, dirs, Ms, Js, rule, J0, da, Dlow, count, he
     def one(job):
         D, kind = job
         M1, M2 = Ms; J1, J2 = Js; got, sec = [], 0.0
-        for M, J, factor, base in ((M1, J1, 1, None), (M2, J1, 1, 0), (M2, J2, 1, 1), (M2, J1, da, 1)):
+        for M, J, factor, base in ((M1, J1, 1, None), (M2, J1, 1, 0), (M2, J2, 1, 1), (M1, J1, da, 0)):
             if base is None: start = from_seeds(known, D, M, J, rule, J0)
             elif factor == 1: start = W.shape(got[base], M, J, got[base]["a"])
             else: start = reshaped(got[base], M, J, float(f"{got[base]['a'] * factor:.6g}"), J0)
             s = solve(bins, run, sol, D, start, 1)
             if s is None: print(f"solution {sol} D {D}: no node", flush=True); return False
             got.append(s); sec += s["seconds"]
-        dM, dJ, da_ = change(got[1], got[0]), change(got[2], got[1]), change(got[3], got[1])
-        add(second, ["solution", "D", "M", "J", "a", "a2", "a_step"], [sol, D, M2, J1, f"{got[1]['a']:g}", f"{got[3]['a']:g}", f"{abs(da_):.1e}"])
+        dM, dJ, da_ = change(got[1], got[0]), change(got[2], got[1]), change(got[3], got[0])
+        add(second, ["solution", "D", "M", "J", "a", "a2", "a_step"], [sol, D, M1, J1, f"{got[0]['a']:g}", f"{got[3]['a']:g}", f"{abs(da_):.1e}"])
         add(table, HEAD, [sol, D, kind, f"{got[2]['Delta']:.14f}", M2, J2, f"{got[2]['a']:g}", f"{abs(dM):.1e}", f"{abs(dJ):.1e}", f"{sec:.0f}"])
         print(f"solution {sol} D {D}: Delta {got[2]['Delta']:.14f}  M step {dM:+.1e}  J step {dJ:+.1e}  a step {da_:+.1e}  {sec:.0f} s", flush=True)
         return True
