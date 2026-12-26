@@ -4,13 +4,13 @@
 
     near_start.py data --state=S.npz --cells=N --out=init.npz [--cut=1.05,1.25] [--j0=20] [--mutate=delta|node]
     near_start.py ray --init=init.npz [--ray-k=18] [--x0=1]
-    near_start.py evolve --init=init.npz --out=run.npz [--ray-k=18 --x0=1 [--speed=V] | --edge=X] [--bump=E]
+    near_start.py evolve --init=init.npz --out=run.npz [--ray-k=18 --x0=1 [--speed=V] | --edge=X] [--bump=E [--bump-bits=53]]
                          [--mutate=scale] [--kend=K] [--margin=8] [--ghosts=2] [--ghost-order=2] [--outside=F]
                          [--replay=run.npz] [--max-steps=200000] [--threads=8]
     near_start.py constraints --init=init.npz [--mutate=half]
     near_start.py oldpath --old=ell_collapse_dd.py [--mutate=eps]
     near_start.py table --dir=RUNS [--out=data/near_start_control.csv]
-    near_start.py check [--mutate=delta|scale|edge|free]
+    near_start.py check [--mutate=delta|scale|edge|f64]
 
 data needs hpkernel and multidouble (built locally); ray, evolve, constraints and oldpath need numba (ray only numpy);
 table needs numpy, and check only the standard library. table writes solver/matter/data/near_start_control.csv from the
@@ -31,11 +31,12 @@ The default end moves faster than light, dr/dt = -kappa alpha/a, from x = --x0 =
 tau_18 = tau0 + 9/8 Delta, kappa found backward on the state's c (ray). Such an end is spacelike: everything inside it
 is fixed by the data inside it and nothing enters through it, so the window never matters. With the ingoing ray itself
 (--x0=0, or --edge=X for a start at X) the ingoing errors of the end stay at the end, grow like r^-9 and leak inward.
-A perturbed run takes its steps, cells and end from the control's record (--replay): each with its own would drop a few
-cells a step apart, and the noise of the end then exceeds the perturbation.
+A perturbed run takes its steps, cells and end from the control's record (--replay), so that the difference of the two
+is the response of one fixed scheme. The bump and the factor 1.01 are applied in double-double: rounded to float64, about
+1e-16 of the bump per cell, the error is grid noise that focusing at the centre amplifies past the response.
 Run kinds: in (the control), in17 (--ray-k=17), cubic (--ghost-order=3), slow (--speed=0.98, the end slower than
 light), indelta (the data as a Delta 1.01 times the state's would shift them, smooth: class WrongDelta), bump6 and bump7 (--bump=1e-6, 1e-7: E exp(-(x/0.3)^2) added
-to Pt), neg6 (--bump=-1e-6), scale (Pt times 1.01), free6, free7 and scaleown (the same without --replay), self (--replay with no change), null and nulldelta (--x0=0; nulldelta with the older data that restarted at the nodes and
+to Pt), neg6 (--bump=-1e-6), scale (Pt times 1.01), f64bump6 and f64bump7 (--bump-bits=53), self (--replay with no change), null and nulldelta (--x0=0; nulldelta with the older data that restarted at the nodes and
 jumped there). With --edge (--speed 1): base, cut2 (--cut=1.15,1.35), outer (--outside=1.5: X and Pt times 1.5 beyond
 the end), wide and wide2 (the two windows, --edge=1.3), ex (--edge=1.02, extrapolated), full and full2 (--edge=0).
 
@@ -54,7 +55,7 @@ import math
 import os
 import sys
 import time
-from decimal import Decimal
+from decimal import Decimal, localcontext
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CSV = os.path.join(HERE, "data", "near_start_control.csv")
@@ -475,11 +476,15 @@ def evolve():
     x = np.arange(n) * h
     bump = float(opt("bump", "0"))
     if bump:
-        inside = x < 1.5
-        s0[4, inside], s0[5, inside] = two_parts(s0[4, inside], s0[5, inside],
-                                                 bump * np.exp(-(x[inside] / BUMP_WIDTH) ** 2))
+        # in double-double: float64 rounding of the bump is grid noise that focusing amplifies past the response
+        e, w = Decimal(opt("bump")), Decimal(str(BUMP_WIDTH))
+        if opt("bump-bits") == "53":
+            exact = lambda i, v: v + Decimal(float(bump * math.exp(-(i * h / BUMP_WIDTH) ** 2)))
+        else:
+            exact = lambda i, v: v + e * (-((Decimal(i) / cells / w) ** 2)).exp()
+        decimal_map(s0, 4, np.nonzero(x < R_MAX)[0], exact)
     if MUTATE == "scale":
-        s0[4:6] *= 1.01
+        decimal_map(s0, 4, range(n), lambda i, v: v * Decimal("1.01"))
     margin = int(opt("margin", str(MARGIN)))
     ray_k, xray, speed = 0, [], 1.0
     if opt("edge") is None:
@@ -540,13 +545,14 @@ def evolve():
     return 0 if status == 0 else 1
 
 
-def two_parts(hi, lo, d):
-    """(hi + lo) + d, d float64, renormalized"""
-    s = hi + d
-    bb = s - hi
-    e = (hi - (s - bb)) + (d - bb) + lo
-    t = s + e
-    return t, e - (t - s)
+def decimal_map(s0, f, cells, fn):
+    """the double-double rows f, f + 1 of s0 at the cells: fn(i, value) in 40 decimal digits"""
+    with localcontext() as ctx:
+        ctx.prec = 40
+        for i in cells:
+            v = fn(int(i), Decimal(float(s0[f, i])) + Decimal(float(s0[f + 1, i])))
+            hi = float(v)
+            s0[f, i], s0[f + 1, i] = hi, float(v - Decimal(hi))
 
 
 def oldpath():
@@ -666,7 +672,7 @@ def table():
     import numpy as np
     folder = opt("dir")
     out = opt("out", CSV)
-    kinds = ("in", "self", "in17", "cubic", "slow", "indelta", "bump6", "bump7", "neg6", "scale", "scaleown", "free6", "free7",
+    kinds = ("in", "self", "in17", "cubic", "slow", "indelta", "bump6", "bump7", "neg6", "scale", "f64bump6", "f64bump7",
              "null", "nulldelta", "base", "cut2",
              "outer", "wide", "wide2", "full", "full2", "ex")
     names = sorted((f for f in os.listdir(folder) if f.endswith(".npz") and f.split("_")[0] in kinds),
@@ -753,7 +759,7 @@ def table():
     # growth of a perturbation: the run minus the unperturbed one on the same grid
     for name, run in runs.items():
         kind, cells = name.split("_")
-        if kind not in ("bump6", "bump7", "neg6", "scale", "free6", "free7") or f"in_{cells}" not in runs:
+        if kind not in ("bump6", "bump7", "neg6", "scale", "f64bump6", "f64bump7") or f"in_{cells}" not in runs:
             continue
         base = runs[f"in_{cells}"]
         meta, ex, delta = run["meta"], run["exact"], run["meta"]["delta"]
@@ -845,7 +851,7 @@ def check():
     junk (largest error over 10x the control's). The distance falls at order 1.5 or more; the start is the
     solution; the period and gamma are within 1% on two grids; the perturbation is linear (growth_bars).
     --mutate=delta or scale puts the broken start in the control's place, --mutate=edge the two windows with the ray at
-    1.3 in the causality bar, --mutate=free the perturbed runs that moved their own end; each must exit 1"""
+    1.3 in the causality bar, --mutate=f64 the perturbed runs whose bump was built in float64; each must exit 1"""
     table_ = list(csv.DictReader(open(CSV, newline="", encoding="utf-8")))
     rows = {r["row"]: r for r in table_ if not r["row"].startswith(("causal-", "ends-"))}
     fails = []
@@ -933,8 +939,8 @@ def check():
                     bad(f"{n}: the start is not the solution")
                 if not (r["gamma_a"] and abs(float(r["gamma_a"]) / GAMMA_REF - 1) <= TOL):
                     bad(f"{n}: rate missed")
-        elif MUTATE in ("", "free"):
-            growth_bars(rows, ("free6", "free7") if MUTATE == "free" else ("bump6", "bump7"), bad)
+        elif MUTATE in ("", "f64"):
+            growth_bars(rows, ("f64bump6", "f64bump7") if MUTATE == "f64" else ("bump6", "bump7"), bad)
     print(json.dumps(dict(mutate=MUTATE, failed=len(fails), passed=not fails)))
     return 0 if not fails else 1
 
