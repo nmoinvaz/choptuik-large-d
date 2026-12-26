@@ -54,7 +54,7 @@ A walk from 4 pieces a side still counted right, so it is no control.
 
 | solution | blocks (J, M) | N | list and winding, 48 and 96 | growing modes | largest change | list | each walk | memory |
 |---|---|---|---|---|---|---|---|---|
-| 6 | (90, 31), (110, 35) | 3996 | 21, 21, 21 | 11 | 7.2×10⁻⁹ | 338 s | 161, 169 s | MEM6 |
+| 6 | (90, 31), (110, 35) | 3996 | 21, 21, 21 | 11 | 7.2×10⁻⁹ | 338 s | 161, 169 s | 3.7 GB |
 | 7 | (100, 33), (110, 37) | 4218 | 23, 23, 23 | 13 | 1.9×10⁻⁸ | 400 s | 275, 333 s | 4.1 GB |
 
 Solution 6 ran on 3 processes and solution 7 on 2. The changes are differences between the two blocks, not bounds. The
