@@ -9,7 +9,7 @@ a pair on the powers j and harmonics mu of the background's own series (conv.py'
 
     mode_tensor.py eqs [--only=1,2,3] [--mutate=angular|coord]                       sympy checks of the equation (1: linearized Ricci on S^3, 2: coordinates, 3: the pair)
     mode_tensor.py flat [--mutate=angular|parity]                              flat background: lam = -l - k, and the first polynomial's coefficient
-    mode_tensor.py zero STATE [--J= --M= --mutate=angular|parity]              l = 0: lam = 0 with the background's own field as the mode
+    mode_tensor.py zero STATE [--J= --M= --tol=1e-8 --mutate=angular|parity]              l = 0: lam = 0 with the background's own field as the mode
     mode_tensor.py modes L D|inf --states=DIR [--solution=first --J= --M= --parity=odd|even|both --csv=FILE]
                                                                                the rightmost lam at (J, M), (J - 8, M) and (J, M - 4)
     mode_tensor.py table --states=DIR --csv=data/mode_tensor.csv [--procs=4]   all of the table, 47 cases
@@ -214,11 +214,11 @@ def flat():
 
 def zero(path):
     bg = Bg(path); J, M = int(kw.get("J", bg.J)), int(kw.get("M", bg.M)); par = "even" if mutate == "parity" else "odd"; op = Op(bg, 0, J, M, par); N = op.N
-    low = np.abs(bg.mus) <= 9; print(f"  background: the Z equation's residual is {np.abs(bg.dZ[:, low]).max() / bg.zsize:.1e} of the largest |Z| at harmonics up to 9, {np.abs(bg.dZ).max() / bg.zsize:.1e} at all (the state has harmonics up to 17 only)")
+    low = np.abs(bg.mus) <= 9; print(f"  background: the Z equation's residual is {np.abs(bg.dZ[:, low]).max() / bg.zsize:.1e} of the largest |Z| at harmonics up to 9, {np.abs(bg.dZ).max() / bg.zsize:.1e} at all (the state has harmonics up to {bg.M} only)")
     Y = np.array([bg.Yc[j, op.mm[i] + bg.H] if abs(op.mm[i]) <= bg.H and op.mm[i] % 2 else 0 for i, j in enumerate(op.jj)])
     chi = np.linalg.solve(np.diag(op.dchi), op.C @ Y) if par == "odd" else 0 * Y; v = np.concatenate([chi, Y]); res = np.linalg.norm(op.mat @ v) / max(np.linalg.norm(v), 1e-300)
     ev, vec = spectrum(op); k = np.argmin(abs(ev)); cos = abs(np.vdot(v, vec[:, k])) / np.linalg.norm(v) / np.linalg.norm(vec[:, k]) if np.linalg.norm(v) else 0
-    ok = abs(ev[k]) < 1e-8 and 1 - cos < 1e-9; print(f"  [{'ok' if ok else 'FAIL'}] l = 0, J {J}, M {M}, {par}: |Mat v|/|v| = {res:.1e} for v from Y; lam nearest 0: {ev[k]:.2e}; angle to its eigenvector: 1 - cos = {1 - cos:.1e}")
+    tol = float(kw.get("tol", 1e-8)); ok = abs(ev[k]) < tol and 1 - cos < 1e-9; print(f"  [{'ok' if ok else 'FAIL'}] l = 0, J {J}, M {M}, {par}: |Mat v|/|v| = {res:.1e} for v from Y; lam nearest 0: {ev[k]:.2e}; angle to its eigenvector: 1 - cos = {1 - cos:.1e}")
     return int(not ok)
 
 
