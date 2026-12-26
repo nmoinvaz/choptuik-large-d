@@ -217,7 +217,7 @@ def compare(o):
     with open(os.path.join(DATA, "solutions_all_D.csv"), newline="") as fh:
         table = {}
         for r in csv.DictReader(fh):
-            if (r["best"] == "1" or r["grade"] == "not resolved") and r["method"] != "series" and r["D"] != "inf":
+            if r["method"] == "Gundlach" and r["D"] != "inf":
                 table[(NAMES[int(r["solution"]) - 1], float(D_exact(r, "direct")))] = r
     rows = []
     for (s, D), (v, r) in sorted(top.items(), key=lambda t: (NAMES.index(t[0][0]), t[0][1])):

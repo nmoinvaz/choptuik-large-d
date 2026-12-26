@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """Every echoing solution found so far in one graph, over all dimensions: the echo period, and its difference from the first solution's (#1326).
 
-    python3 plot_all_solutions.py table [--mutate=shift|drop]     data/solutions_all_D.csv and data/solutions_by_method.csv
+    python3 plot_all_solutions.py table [--mutate=shift|drop|tail]    data/solutions_all_D.csv and data/solutions_by_method.csv
     python3 plot_all_solutions.py [--out=data/solutions_all_D.svg]
 
 It reads delta_all, delta_tilted_lowD, stretched_walk, second_solution, second_solution_low, third_solution and third_solution_limit, ladder_solutions.csv (D 45 to 140),
 ladder_high_D.csv, third_solution_low.csv and fourth_solution_low.csv (D 47 down) and points_*.csv (one table per walk of solutions 3 to 8), all in data/, solver/rt/data/rt_values.csv and rt_large_D.csv, the values of Reiterer and Trubowitz's equations (#1328), and in solver/inner_conv/data/ conv_weak2.csv and the walks
 conv_walk_sol6_M17_J130.csv and conv_walk_sol7_M17_J130.csv. A solution is its number, 1 to 11, in all three tables.
 One row per solution, D and method: the row with the most released harmonics at the largest M. method: Choptuik (the Hamiltonian constraint integrated in x), Choptuik tilted (the same
-on lines tilted against x), Gundlach (the momentum constraint solved in tau), RT (Reiterer and Trubowitz's equations), fit (Gundlach's direct solves, a fit of their differences),
+on lines tilted against x), Gundlach (the momentum constraint solved in tau), RT (Reiterer and Trubowitz's equations), fit (for the first solution a fit of the differences of Gundlach's direct solves; for the others
+the polynomial of delta_nodes.py, at a D where no solve of theirs counts as solved),
 series (the convergent series around the center; error is its last step in the number of harmonics) or inner (the limit of the inner problem or of a fit in 1/D). best marks one row per solution and D, the one the graph draws: for the first
-solution delta_all.csv's row where there is one, then RT's, then the rest in the order above. error is the source's own estimate, empty where it states none; Delta has 26 digits at most.
+solution delta_all.csv's row where there is one, for the others a series row with an error below 1e-8, then RT's, then the rest in the order above. error is the source's own estimate, empty where it states none; Delta has 26 digits at most.
 data/published_lowD_marks.csv: the published values ringed in the second panel (rows of main's published_delta.csv, and Bland's thesis, Table 4.4).
+data/all_D_nodes.csv has the solves of the series that give a solution's period at every D as one polynomial (delta_nodes.py). A grid or RT row of such a solution takes its distance
+from the polynomial as its error where that is larger than its own estimate, and it is preliminary from 1e-6 on: harmonics tied to another solution's ratios leave no trace in its residual.
+OFF lists the points where that happened, and one that is not in it makes table exit 1 (--mutate=tail moves a row by 5e-5).
 data/solutions_newest.csv gives the rows that no other table has yet, and they win over the rest.
 data/solutions_by_method.csv has every solution and D of that list and every published D, with one column each for RT, Choptuik (tilted or not) and Gundlach. other holds a value from
 none of the three: fit, series, inner, or interpolated between our solved points (compare_published.py) where only a paper has the D. published is the most accurate published value
@@ -34,6 +38,7 @@ from decimal import Decimal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import delta_nodes  # noqa: E402
 from data_graphs import INK, INK_SOFT, SERIES, SURFACE, Svg, axes, callout, caption, footnote, host_specs, legend, marker  # noqa: E402
 
 REPO, TABLE = "https://github.com/nmoinvaz/choptuik-large-d", os.path.join(HERE, "data", "solutions_all_D.csv")
@@ -45,6 +50,7 @@ SHAPE = ["circle", "square", "diamond", "triangle", "cross", "triangle-down", "c
 def read(name): return list(csv.DictReader(open(name, newline="")))
 
 
+OFF = {(3, 16.5157), *((4, D) for D in (54, 58, 63, 68, 82, 92, 105, 120))}
 ORDER = ["RT", "Gundlach", "Choptuik", "Choptuik tilted", "fit", "series", "inner"]
 
 
@@ -100,15 +106,33 @@ def table(*flags):
     for r in read(f"{conv}/conv_weak2.csv"): put(NAMES[int(r["solution"]) - 1], r["D"], r["Delta"], (1, int(r["M"])), "solver/inner_conv/data/conv_weak2.csv", "series", r["M"], "preliminary", r["err"])
     for r in read(f"{conv}/ladder_law_solutions.csv"):
         err = f"1e-{r['decimals_that_stand']}"; put(NAMES[int(r["solution"]) - 1], INF, r["Delta"], (3, int(r["M"])), "solver/inner_conv/data/ladder_law_solutions.csv", "series", r["M"], "solved" if r["verdict"] == "good" else "preliminary", err)
+    curves = delta_nodes.rows()
+    for n, kinds in curves.items():
+        for r in [v for rows in kinds.values() for v in rows]:
+            put(NAMES[int(n) - 1], INF if r["D"] == "inf" else r["D"], r["Delta"], (2, int(r["M"])), "all_D_nodes.csv", "series", r["M"], "solved" if float(r["error"]) < 1e-6 else "preliminary", r["error"], r["seconds"])
+    if mutate == "tail": k = (3, 74.0, "Gundlach"); out[k] = (out[k][0], str(Decimal(out[k][1]) + Decimal("5e-5")), *out[k][2:])  # noqa: E702
+    missed = set()
+    for (i, D, m), v in list(out.items()):
+        if m in ("RT", "Gundlach") and str(i + 1) in curves and D != INF:
+            try: miss = abs(float(v[1]) - delta_nodes.period(curves[str(i + 1)]["node"], D))
+            except ValueError: continue
+            stated = float(v[2]) if re.fullmatch(r"[\d.]+e-\d+", v[2] or "") else 0
+            if miss > max(stated, 1e-10): out[i, D, m] = (*v[:2], f"{miss:.1e}", *v[3:6], "preliminary" if v[6] == "solved" and miss >= 1e-6 else v[6], v[7]); missed |= {(i + 1, D)} if v[6] == "solved" and miss >= 1e-6 else set()
+    new = sorted(missed - OFF); print(len(missed), "points have a row 1e-6 or more from their solution's polynomial, graded preliminary", *(f"\nsolution {i} D {D:.12g}: not known before FAIL" for i, D in new))
+    for i, D in {(i, D) for i, D, _ in out if str(i + 1) in curves and D != INF} - {(i, D) for (i, D, m), v in out.items() if v[6] == "solved"}:
+        node = sorted(curves[str(i + 1)]["node"], key=lambda r: delta_nodes.x_of(r["D"])); held = max(abs(float(r["Delta"]) - delta_nodes.period(node, r["D"])) for r in curves[str(i + 1)]["held"])
+        try: value = delta_nodes.period(node, D)
+        except ValueError: continue
+        k = next(k for k, r in enumerate(node) if delta_nodes.x_of(r["D"]) >= delta_nodes.x_of(D)); out[i, D, "fit"] = ((0,), f"{value:.12f}", f"{held + max(float(r['error']) for r in node[max(k - 1, 0):k + 1]):.1e}", "fit", "33", "", "solved", "delta_nodes.py")
     best = {}
     for i, D, m in out:
-        rank = (out[i, D, m][6] != "solved", out[i, D, m][6] == "not resolved", not (i == 0 and out[i, D, m][7] == "delta_all.csv"), ORDER.index(m))
+        rank = (out[i, D, m][6] != "solved", out[i, D, m][6] == "not resolved", not (i == 0 and out[i, D, m][7] == "delta_all.csv"), not (i > 0 and m == "series" and float(out[i, D, m][2] or 1) < 1e-8), ORDER.index(m))
         if (i, D) not in best or rank < best[i, D][0]: best[i, D] = (rank, m)
     with open(TABLE if not mutate else os.devnull, "w", newline="") as f:
         q = csv.writer(f, lineterminator="\n"); q.writerow(["solution", "D", "Delta", "error", "method", "M", "seconds", "grade", "best", "source"])
         q.writerows([i + 1, "inf" if D == INF else f"{D:.12g}", *v[1:7], int(best[i, D][1] == m), v[7]] for (i, D, m), v in sorted(out.items(), key=lambda e: (e[0][0], e[0][1], ORDER.index(e[0][2]))))
     print(len(out), "rows,", len(best), "points")
-    return by_method(out, mutate)
+    return by_method(out, mutate) or int(bool(new))
 
 
 def published():
