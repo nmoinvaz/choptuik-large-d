@@ -1,8 +1,12 @@
 # The third echoing solution below D 45 (#1326, #1328)
 
-**Verdict.** The third echoing solution goes on below D 45, where it had never been solved, down to D 13.8282 with
-Δ = 3.0845. *Numerical evidence*, no bound. Δ is good to 7×10⁻⁹ down to D 24.14, 6×10⁻⁷ down to D 16.52 and about 10⁻⁵
-below that.
+**Verdict.** The third echoing solution goes on below D 45, where it had never been solved, down to D 9.4, where Δ =
+4.1244325. *Numerical evidence*, no bound. That point and 14 others from D 22.14 down are solves of the series around
+the center ([CONVERGENT_SERIES.md](CONVERGENT_SERIES.md)), in `hp/data/points_series_low.csv`. Their last step in
+harmonics and in powers is at most 1.6×10⁻⁷.
+
+On a grid in time it is solved down to D 13.8282 with Δ = 3.0845. Those values are good to 7×10⁻⁹ down to D 24.14,
+6×10⁻⁷ down to D 16.52 and about 10⁻⁵ below that.
 
 `hp/data/third_solution_low.csv` has every point, written by `hp/third_low_csv.py` from the raw-data folder
 `I1326-third-dh610`.

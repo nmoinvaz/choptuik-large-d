@@ -1,7 +1,12 @@
 # The fourth echoing solution below D 46 (#1326, #1328)
 
 **Verdict.** The fourth echoing solution goes on below D 45, where it had never been solved. In Gundlach's form, on 48
-points, Δ(40) = 1.9678606038 and Δ(30) = 2.2019596329. *Numerical evidence*, no bound.
+points, Δ(40) = 1.9678606038 and Δ(30) = 2.2019596329. By the series around the center
+([CONVERGENT_SERIES.md](CONVERGENT_SERIES.md)) it is solved down to D 14, where Δ = 3.42772. *Numerical evidence*, no
+bound.
+
+The series' points are `hp/data/points_series_s4low.csv` (`solver/inner_conv/series_low.py`), with 41 harmonics and 240
+to 360 powers. The last step in harmonics and in powers moves Δ by 9×10⁻⁷ at D 14 and by 2×10⁻⁸ at D 20.
 
 `hp/data/fourth_solution_low.csv` has every point, written by `hp/fourth_solution_low.py` from the raw-data folder
 `I1326-fourth-macm3`. Its column `grade` marks a row on 48 points as a value and a row on 32 as a start.
