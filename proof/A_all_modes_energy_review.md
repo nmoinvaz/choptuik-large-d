@@ -52,7 +52,8 @@ c = exp(½∫E du) (E = E₀ + E₁s, sup c ≈ 1.2 to 1.5 < X = 8/5), Π_b, Ψ_
 degree 3 to 6; 4 packets Π = (1−y²)⁶T_q(y), q = 8 to 24, Ψ ≈ ±Π, y = 1 at X; 3 narrow smooth bumps (1−y²)^{2M},
 M = 4, 8, 12) at n = 5, 6, 20 and k = 1, 2:
 - the principal rate equals (n+1)/2 − (k+1) times |Λ_k|², plus the boundary form, plus (−1)^k(2k+1)∫c_xΠ_kΨ_k xⁿ,
-  exactly (difference 0). So the coefficient is 2k+1, not 2k+3, and the flux term is ≤ 0 as claimed;
+  exactly (difference 0; also with n and X symbolic on degree-2 data, k ≤ 3: `principal`). So the coefficient is
+  2k+1, not 2k+3, and the flux term is ≤ 0 as claimed;
 - principal rate ≤ β_k|Λ_k|², least slack over the states 0.146, 0.117, 0.175 (k = 1) and 0.328, 0.301, 0.376
   (k = 2) at n = 5, 6, 20;
 - |⟨Λ_k, N_top⟩| ≤ C_nl|Λ_k|², N_top = (c e x Ψ_b P_khE, (−1)^k c e x Π_b P_khE): least slack 0.029, 0.091, 0.009
@@ -133,8 +134,8 @@ increasing in e, so D = 10018/9 is the worst case. `number --mutate=bigm`: exit 
 ## 8. Planted faults (step 8)
 
 `all` runs each part and the controls; exit 1, each: `system --mutate=hc`, `sign`; `speeds --mutate=smallX`;
-`level --mutate=coef`, `top`; `hlevels --mutate=q`; `lemmap --mutate=const`; `energy --mutate=sign`, `coef`, `beta`,
-`noflux`; `number --mutate=bigm`.
+`level --mutate=coef`, `top`; `hlevels --mutate=q`; `lemmap --mutate=const`; `principal --mutate=noflux`;
+`energy --mutate=sign`, `coef`, `beta`, `noflux`; `number --mutate=bigm`.
 
 Proposed diffs to the note (not applied):
 

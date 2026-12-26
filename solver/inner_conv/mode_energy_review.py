@@ -9,6 +9,7 @@ Written for the review in proof/A_all_modes_energy_review.md. Exact Fractions, s
                                                          sympy, n symbolic, k = 1..kmax: every term of the level-k equation, local and non-local; the coefficient of
                                                          P_k hE is c e x Psi_b (Pi eq) and (-1)^k c e x Pi_b (Psi eq); P_k g never appears (g = I hE, g' = e x hE)
     mode_energy_review.py hlevels [--mutate=q]           P_k H f = (n-1) int t^(n+k) (P_k f)(tx) dt on monomials; ||P_k H f|| <= q_k ||P_k f|| on random polynomials (exact)
+    mode_energy_review.py principal [--mutate=noflux]    the principal identity of section 3 with n and X symbolic, polynomial data (sympy)
     mode_energy_review.py energy  [--n=5,6,20] [--k=1,2] [--states=50] [--mutate=sign|coef|beta|noflux]
                                                          exact rational check of the level-k rate with the constraint terms in
     mode_energy_review.py number  [--mutate=bigm]        sup|E| by Schwarz-Pick (own route) and Borel-Caratheodory, m_x, k1(D), against the author's table
@@ -477,6 +478,38 @@ def cmd_lemmap():
     check("||d*g||^2 = ||g'||^2 + n ||g/x||^2 + n X^(n-1) g(X)^2 exactly (so ||g/x|| <= n^(-1/2) ||d*g||, the Hardy step of the compactness)", idn == 0 and hardy <= 1, f"identity defect {float(idn):.1e}, n||g/x||^2/||d*g||^2 up to {float(hardy):.4f}")
 
 
+
+def cmd_principal():
+    """the principal identity of section 3 with n and X symbolic, on polynomial data (sympy): <Lambda_k, prin Lambda_k> = ((n+1)/2 - (k+1))|Lambda_k|^2 + boundary + (-1)^k (2k+1) int c_x A B x^n"""
+    import sympy as sp
+    n, X = sp.symbols("n X", positive=True)
+    rnd = random.Random(5)
+    def sinner(A, B, kind):
+        off = n + 1 if kind == "S" else n + 3
+        return sum(u * v * X ** (off + 2 * (i + j)) / (off + 2 * (i + j)) for i, u in enumerate(A) for j, v in enumerate(B))
+    def sval(f, kind, x): return sum(v * x ** (2 * i) for i, v in enumerate(f)) * (x if kind == "V" else 1)
+    for k in (0, 1, 2, 3):
+        F = [sp.Integer(rnd.randint(-5, 5)) for _ in range(3)]; G = [sp.Integer(rnd.randint(-5, 5)) for _ in range(3)]
+        c = [sp.Integer(1), sp.Rational(rnd.randint(-3, 3), 10), sp.Rational(rnd.randint(-3, 3), 20)]; cs = pder(c)
+        A = level_S(F, k, n); B = level_V(G, k, n); sgn = (-1) ** k
+        ka, kb = ("S", "V") if k % 2 == 0 else ("V", "S")
+        xdx = lambda f, kind: pscale(pmuls(pder(f)), 2) if kind == "S" else padd(f, pscale(pmuls(pder(f)), 2))
+        if k % 2 == 0:
+            cpA = padd(pscale(pmul(c, op_ds(B, n)), -1), pscale(pmul(pmuls(cs), B), 2 * sgn * (k + 1))); cpB = padd(pmul(c, op_d(A, n)), pscale(pmul(cs, A), 2 * sgn * (k + 1)))
+        else:
+            cpA = padd(pscale(pmul(c, op_d(B, n)), -1), pscale(pmul(cs, B), 2 * sgn * (k + 1))); cpB = padd(pmul(c, op_ds(A, n)), pscale(pmul(pmuls(cs), A), 2 * sgn * (k + 1)))
+        prA = padd(pscale(padd(xdx(A, ka), pscale(A, k + 1)), -1), cpA); prB = padd(pscale(padd(xdx(B, kb), pscale(B, k + 1)), -1), cpB)
+        rate = sinner(A, prA, ka) + sinner(B, prB, kb)
+        lam2 = sinner(A, A, ka) + sinner(B, B, kb)
+        integrand = pmul(pmul(cs, A), B)
+        cxAB = 2 * sum(v * X ** (n + 3 + 2 * i) / (n + 3 + 2 * i) for i, v in enumerate(integrand))
+        aX = sval(A, ka, X); bX = sval(B, kb, X); cX = sval(c, "S", X)
+        flux = -X ** (n + 1) / 2 * (aX ** 2 + bX ** 2) + (sgn if MUT != "noflux" else 0) * X ** n * cX * aX * bX
+        closed = ((n + 1) / 2 - (k + 1)) * lam2 + flux + sgn * (2 * k + 1) * cxAB
+        d = sp.simplify(sp.expand(rate - closed))
+        check(f"k = {k}: principal rate = ((n+1)/2 - (k+1))|Lambda_k|^2 + flux + (-1)^k (2k+1) int c_x A B x^n, n and X symbolic, degree-2 data", d == 0, f"difference {d}")
+
+
 # ---- number ---------------------------------------------------------------------------------------------------------------------------------
 
 def cmd_number():
@@ -541,7 +574,7 @@ def cmd_number():
 
 
 CONTROLS = [["system", "--mutate=hc"], ["system", "--mutate=sign"], ["speeds", "--mutate=smallX"], ["level", "--kmax=2", "--mutate=coef"], ["level", "--kmax=2", "--mutate=top"],
-            ["hlevels", "--mutate=q"], ["lemmap", "--mutate=const"], ["energy", "--n=5", "--k=1", "--states=8", "--mutate=sign"], ["energy", "--n=5", "--k=1", "--states=8", "--mutate=coef"],
+            ["hlevels", "--mutate=q"], ["lemmap", "--mutate=const"], ["principal", "--mutate=noflux"], ["energy", "--n=5", "--k=1", "--states=8", "--mutate=sign"], ["energy", "--n=5", "--k=1", "--states=8", "--mutate=coef"],
             ["energy", "--n=5", "--k=1", "--states=8", "--mutate=beta"], ["energy", "--n=5", "--k=1", "--states=8", "--mutate=noflux"], ["number", "--mutate=bigm"]]
 
 
@@ -553,7 +586,7 @@ def cmd_controls():
 
 
 def cmd_all():
-    cmd_system(); cmd_speeds(); cmd_level(); cmd_hlevels(); cmd_lemmap(); cmd_energy(); cmd_number(); cmd_controls()
+    cmd_system(); cmd_speeds(); cmd_level(); cmd_hlevels(); cmd_lemmap(); cmd_principal(); cmd_energy(); cmd_number(); cmd_controls()
     return 1 if BAD else 0
 
 
@@ -566,6 +599,7 @@ def main():
     elif cmd == "energy": cmd_energy()
     elif cmd == "number": cmd_number()
     elif cmd == "lemmap": cmd_lemmap()
+    elif cmd == "principal": cmd_principal()
     elif cmd == "controls": cmd_controls()
     elif cmd == "all": return cmd_all()
     return 1 if BAD else 0
