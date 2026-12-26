@@ -751,6 +751,22 @@ def cmd_controls(path):
     say(("PASS" if ok else "FAIL") + " controls"); return 0 if ok else 1
 
 
+def cmd_compare(_=None):
+    """the float64 numbers of mode_cut.py (`run` CSV, --float) against the ball bounds (this program's CSV, --ball) at the same (J, N): a1, aD, adat, eps_th, Rnorm and the left side of the ball run must lie at or above the float64 ones (within --tol, default 1e-3 relative: the float64 values are what the note's
+    tables quote) and the counts agree.  Exit 1 otherwise"""
+    f = list(csv.DictReader(open(KW["float"]))); b = list(csv.DictReader(open(KW["ball"]))); tol = float(KW.get("tol", 1e-3)); ok = True; n = 0
+    for rb in b:
+        if "label" in KW and rb["label"] != KW["label"]: continue
+        for rf in f:
+            if rf["J"] == rb["J"] and rf["N"] == rb["N"]:
+                n += 1; line = []
+                for k_f, k_b in (("a1", "a1"), ("aD", "aD"), ("adat", "adat"), ("eps_th", "eps_th"), ("Rnorm", "Rnorm"), ("lhs", "lhs")):
+                    vf, vb = float(rf[k_f]), float(rb[k_b]); good = vb >= vf * (1 - tol) or vb == float("inf"); ok &= good; line.append(f"{k_b} ball {vb:.3e} / float64 {vf:.3e} {'ok' if good else 'BELOW'}")
+                good = int(rf["sd"]) == int(rb["sd"]); ok &= good; line.append(f"count {rb['sd']} / {rf['sd']} {'ok' if good else 'DIFFERS'}"); say(f"J={rb['J']} N={rb['N']}: " + "; ".join(line))
+    if not n: say("no common (J, N)"); ok = False
+    say(("PASS" if ok else "FAIL") + " compare"); return 0 if ok else 1
+
+
 def main():
     if not ARGS: print(__doc__); return 2
     c = ARGS[0]
@@ -760,6 +776,7 @@ def main():
     if c == "taylor": return cmd_taylor(ARGS[1])
     if c == "plant": return cmd_plant(ARGS[1])
     if c == "planted": return cmd_planted()
+    if c == "compare": return cmd_compare()
     if c == "controls": return cmd_controls(ARGS[1])
     if c == "profile": return cmd_profile(ARGS[1])
     if c == "rescheck": return cmd_rescheck(ARGS[1])
