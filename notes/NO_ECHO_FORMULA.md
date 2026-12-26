@@ -40,6 +40,18 @@ error of r.
 
 Solution 100,000 has r = 447.210804968813983248.
 
+Every number from 40 to 100,000 was solved by the angle below, 99,961 solutions (`no_echo_all.csv`). The largest error
+of r is at number 40, in each column:
+
+| numbers | first rule | β₁ to β₇, ten digits each | β₁ to β₁₃ |
+|---|---|---|---|
+| 40 to 99 | 1.3×10⁻⁴ | 3.0×10⁻¹² | 1.0×10⁻¹⁸ |
+| 100 to 999 | 2.3×10⁻⁵ | 6.4×10⁻¹⁵ | 4.4×10⁻²² |
+| 1000 to 9999 | 2.4×10⁻⁷ | 4.4×10⁻¹⁶ | 1.3×10⁻³⁰ |
+| 10,000 to 100,000 | 2.5×10⁻⁹ | 1.4×10⁻¹⁷ | 7.0×10⁻³³ |
+
+The angle misses its multiple of π by at most 8×10⁻¹⁷ π. The steps of r² rise all along, from 1.99695687 to 1.99999998.
+
 *Not an identity.* The β shrink to 3×10⁻⁸ near t²⁵ and then grow, to 3×10⁻⁴ at t⁶¹. So the sum is an approximation
 with a best number of terms: 2j comes out right to 2×10⁻¹⁴ at number 3 and to 4×10⁻¹⁹ at number 5, and not better. That
 it diverges is not proved. β₁ was compared with simple expressions in π, √2, ln 2, Γ(1/4) and Γ(1/3), with no match.

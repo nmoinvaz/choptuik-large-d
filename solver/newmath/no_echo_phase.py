@@ -8,6 +8,9 @@
     no_echo_phase.py check [--mutate=tip]                        the angle at rates of the recursion: a whole multiple of pi
     no_echo_phase.py list J... | --range=FROM:TO:STEP --csv=FILE [--procs=2] [--fine] [--mutate=beta]    r_j and the formula's error; by the angle from j = 40 up, below from
                                                                  the stored rates.  Exit 1 if from j = 40 up four numbers miss r by 1e-11 or seven by 1e-17
+    no_echo_phase.py summary RAW.csv --csv=FILE [--mutate=gap]   the largest errors per range of numbers in a table of every number from 40 to 100000
+                                                                 (raw I1326-echofree-rates-sprite/all.csv).  Exit 1 if a number is missing, r^2 - 2j does not
+                                                                 fall, a phase misses its multiple of pi by 1e-15, or a formula misses the limits of list
 The committed table: list 1 2 ... 39 and 100 numbers from 40 to 100000, --fine (90 s on three processes).
 
 1. With lam = r^2, z = zeta - 1, L = lam/2 and omega = L(ln zeta + 1/zeta - 1), equation (1) of notes/NO_ECHO_LARGE_D.md at kappa = 0 is
@@ -25,6 +28,7 @@ import os
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
+from fractions import Fraction
 
 from flint import acb, arb, ctx, fmpq, fmpq_poly
 
@@ -267,6 +271,23 @@ def listing(js, out):
     return 0 if worst[2] < 1e-11 and worst[3] < 1e-17 else 1
 
 
+def summary(raw, out):
+    rows = list(csv.DictReader(open(raw))); num = [int(r["number"]) for r in rows]
+    if mutate == "gap": del rows[500], num[500]
+    whole = num == list(range(40, 100001)); r2 = [Fraction(r["r2"]) for r in rows]
+    step = [b - a for a, b in zip(r2, r2[1:])]; falls = all(1 < s < 2 for s in step) and all(a < b for a, b in zip(step, step[1:]))
+    cols = ("old_formula_rel", "four_numbers_rel", "seven_numbers_rel", "phase_residual"); top = {}
+    with open(out, "w", newline="") as h:
+        w = csv.writer(h, lineterminator="\n"); w.writerow(["from", "to", "solutions", "first_rule", "four_numbers", "seven_numbers", "phase_over_pi"])
+        for a, b in ((40, 99), (100, 999), (1000, 9999), (10000, 100000), (40, 100000)):
+            part = [r for n, r in zip(num, rows) if a <= n <= b]; top = {c: max(abs(float(r[c])) for r in part) for c in cols}
+            w.writerow([a, b, len(part)] + [f"{top[c]:.2e}" for c in cols])
+    ok = whole and falls and top[cols[1]] < 1e-11 and top[cols[2]] < 1e-17 and top[cols[3]] < 1e-15
+    print(f"{len(rows)} solutions, every number from 40 to 100000: {whole}; steps of r^2 rise all along, {float(step[0]):.8f} to {float(step[-1]):.8f}: {falls}")
+    print("largest over all: " + ", ".join(f"{c} {top[c]:.2e}" for c in cols) + (": PASS" if ok else ": FAIL"))
+    return 0 if ok else 1
+
+
 if __name__ == "__main__":
     cmd = args[0] if args else ""
     if cmd == "saddle": sys.exit(saddle(int(kw.get("orders", 60))))
@@ -274,5 +295,6 @@ if __name__ == "__main__":
     if cmd == "rates": rates([int(a) for a in args[1:]], kw["csv"]); sys.exit(0)
     if cmd == "fit": sys.exit(fit(kw.get("csv")))
     if cmd == "check": sys.exit(check())
+    if cmd == "summary": sys.exit(summary(args[1], kw["csv"]))
     if cmd == "list": sys.exit(listing(list(range(*(lambda a, b, c: (a, b + 1, c))(*map(int, kw["range"].split(":"))))) if "range" in kw else [int(a) for a in args[1:]], kw["csv"]))
     sys.exit(__doc__)
