@@ -11,6 +11,7 @@ Phi = (-t)^(-i omega) f(S), c^2 = C(S), S = omega^2 s/t^2, Phi_s = Phi_ll, c_s =
     transport           the formula for D at xi = 2.1
     slow                slow solutions of (4.1), away from the tip and near it
     flux                the crossings of the counting step as whole numbers
+    counts              the scores of the forecasts of counts at omega 10 and 16
     geometry [c1 .. c6] the constants C1 to C6 of section 3 in ball arithmetic (python-flint), about 5 minutes
     tip-forecast        forecast of the tip test from the limit problem: data/ladder_endless_tip_forecast.csv
     tip-converge        the solved values at four tolerances and three starts, no forecast read: ..._tip_converge.csv
@@ -469,6 +470,20 @@ def turns(args):
     return out / 2 / math.pi
 
 
+def counts():
+    """the scores of the count forecasts: the mean number of zeros with Im e above a mark, from the forecast's own list"""
+    bad = 0
+    for r in read("ladder_endless_counts.csv"):
+        a, b = float(r["mark_from"]), float(r["mark_to"])
+        im = [float(z["im_e"]) for z in read(r["forecast_file"]) if z["omega"] == r["omega"]][MUT == "counts" :]
+        f = np.mean([sum(y > m for y in im) for m in np.linspace(a, b, 601)])
+        v = "HIT" if abs(f - float(r["counted"])) <= float(r["error"]) else "MISS"
+        ok = abs(f - float(r["forecast"])) < 0.02 and v == r["verdict"]
+        bad += not ok
+        print("omega", r["omega"], "marks", a, "to", b, f"forecast {f:.2f} +- {r['error']}, counted {r['counted']}: {v}", "" if ok else "NOT AS STORED")
+    return bad > 0
+
+
 def flux():
     """zeros in the sector -20 deg < arg x < 0, |x| < 40, at w = 0.3 and 5.9, against the stored real zeros and the leaving ones"""
     from multiprocessing import Pool
@@ -734,7 +749,7 @@ def geometry():
 
 if __name__ == "__main__":
     cmd = [a for a in sys.argv[1:] if not a.startswith("--")]
-    todo = {"tip-forecast": tip_forecast, "tip-converge": tip_converge, "tip": tip, "fresh-forecast": fresh_forecast, "fresh": fresh, "derived-converge": derived_converge, "geometry": geometry, "derive": derive, "amplitude": amplitude, "zeros": zeros, "region": region, "transport": transport, "slow": slow, "flux": flux}
+    todo = {"tip-forecast": tip_forecast, "tip-converge": tip_converge, "tip": tip, "fresh-forecast": fresh_forecast, "fresh": fresh, "derived-converge": derived_converge, "geometry": geometry, "derive": derive, "amplitude": amplitude, "zeros": zeros, "region": region, "transport": transport, "slow": slow, "flux": flux, "counts": counts}
     if not cmd or cmd[0] not in todo:
         sys.exit(__doc__)
     sys.exit(int(bool(todo[cmd[0]]())))

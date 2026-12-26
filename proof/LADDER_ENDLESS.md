@@ -442,9 +442,10 @@ it fails, and each control (`--mutate=NAME`) fails and exits 1. The solved numbe
 proved lower limit 0.051. A second method (`solver/matter/css_inner.py`: matching the two continuations) gives zeros 1
 to 3 too.
 
-**Two forecasts of counts, written before the counts.** Zeros of D(·, ω) at ω = 16 with Im e above a mark. Above 1.0:
-forecast 7, counted 7. Above 1.6: forecast 3, counted 4, a miss by one; the zero in question was forecast at 1.578. An
-earlier forecast at ω = 10 missed (2.0 ± 0.5 against 0.60), because its constant came from the wrong part of the plane.
+**Forecasts of counts, written before the counts** (`counts`). Zeros of D(·, ω) at ω = 16 with Im e above a mark. Above
+1.0: forecast 7, counted 7. Above 1.6: forecast 3, counted 4, a miss by one; the zero in question was forecast at
+1.578. An earlier forecast at ω = 10, the mean number above a mark between 1.0 and 1.6, missed: 2.0 ± 0.5 against 0.60.
+Its constant came from the wrong part of the plane.
 
 **The tip test, as it happened.** The forecast is the limit problem of section 5 with its first correction, 1/√N₀.
 - First run, six points (ξ 10, 20, 40; ω 160, 320), error bars written before: three missed. The cause was the
