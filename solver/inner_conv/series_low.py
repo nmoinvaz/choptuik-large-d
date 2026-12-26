@@ -4,7 +4,7 @@
     series_low.py walk OUT SOL D... --seed=DIR      solve at each D in turn (D as written is the D solved, at most six digits)
     series_low.py raise OUT SOL D...                8 more harmonics at a walked point; its J step stays the one measured before
     series_low.py table OUT... --write=CSV          the points that count, from each OUT/walk.jsonl; exit 1 if a check fails
-        [--main=CSV] [--mutate=jump|main|step|state]
+        [--main=CSV] [--skip=CSV] [--mutate=jump|main|step|state]       --skip leaves out the rows that CSV has
 
 At each D three solves: (M 33, J), (M 41, J) and (M 41, J + 40), at a = --a (0.08), the last two started from the one before.  J starts at --J (170) and goes up by 40 when the last J step is
 above --aim (1e-8), and the point is redone at once while it is 1e-6 or more (to J --Jmax, 610).  The first solve starts from the polynomial in x = 1/(D - 2) through the (33, J) states of the four nearest points; the first points
@@ -37,6 +37,15 @@ Solution 4 from D 30 down, at a = 0.07 (at 0.08, J 200 is off by 1.7e-3 in Delta
 The committed file, from the clone of choptuik-large-d-raw, run from the root:
 
     python3 solver/inner_conv/series_low.py table ../choptuik-large-d-raw/I1326-s4-low-macm3 --write=hp/data/points_series_s4low.csv
+
+Solution 3 below D 9.4 with the double-double build, OUT/threads 4 and OUT/tol 1e-7; the start is the first command's folder:
+
+    python3 series_low.py walk OUT 3 9.1 8.5 --seed=none --aim=1e-7 --Jmin=1000 --Jmax=1500 --dJ=100
+    python3 series_low.py walk OUT 3 8.2 7.9 --seed=none --aim=1e-7 --Jmin=1400 --Jmax=2400 --dJ=150
+    python3 series_low.py walk OUT 3 7.6 --seed=none --aim=1e-7 --Jmin=1900 --Jmax=3200 --dJ=200
+
+    python3 solver/inner_conv/series_low.py table ../choptuik-large-d-raw/I1326-lowd-mm5/series/s3 --write=hp/data/points_series_s3low.csv \
+        --skip=hp/data/points_series_low.csv
 """
 import collections
 import csv
@@ -230,7 +239,7 @@ def constraint(rec, mutate):
     return float(np.abs(r).reshape(2, 31, s.K, 2)[:, :30].max())
 
 
-def table(outs, write, main, mutate):
+def table(outs, write, main, mutate, skip=None):
     pts = {}
     for out in outs:
         with open(f"{out}/walk.jsonl") as f:
@@ -278,6 +287,9 @@ def table(outs, write, main, mutate):
         else:
             rows.append([sol, D, f"{values[sol, D]:.12f}", "series", r["M"], r["J"], f"{r['a']:g}", f"{max(abs(r['M_step']), abs(r['J_step'])):.1e}",
                          f"{abs(r['J_step']):.1e}", f"{res:.1e}", f"{r['solves'][2]['seconds']:.0f}"])
+    if skip:
+        with open(skip) as f: have = {(int(r["solution"]), Decimal(r["D"])) for r in csv.DictReader(f)}
+        rows = [r for r in rows if (r[0], Decimal(r[1])) not in have]
     if write:
         with open(write, "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([HEAD] + rows)
     print(f"{len(rows)} points count, {len(failed)} fail, {compared} compared with main")
@@ -294,6 +306,6 @@ if __name__ == "__main__":
     elif args[0] == "raise":
         sys.exit(raise_M(os.path.abspath(args[1]), int(args[2]), args[3:]))
     elif args[0] == "table":
-        sys.exit(1 if table(args[1:], kw.get("write"), kw.get("main"), kw.get("mutate")) else 0)
+        sys.exit(1 if table(args[1:], kw.get("write"), kw.get("main"), kw.get("mutate"), kw.get("skip")) else 0)
     else:
         sys.exit(__doc__)

@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""rt_low.py: a solution followed down in D with the shooting solver of RT's equations, the constraint joined to the weak directions (#1326).
+
+    rt_low.py walk OUT SOL D... --exe=PATH [--M=48] [--top=3e-7] [--threads=4] [--order=6] [--nodes=...] [--noise=...] [--min=0.02]
+    rt_low.py fine OUT SOL D... --exe=PATH                          the walk's points again on the next number of points
+    rt_low.py nodes OUT SOL D... --exe=PATH [--nodes=...]           the walk's points again on other nodes: the second setting
+    rt_low.py table OUT... [--write=CSV] [--series=CSV] [--mutate=jump|step|series|nodes]      the points that count; exit 1 if a check fails
+
+walk: OUT/M<M>/ holds the solved states <D>.rts, at least three to begin with.  Each D starts from the polynomial in 1/D through the --order nearest states.
+`rtshoot newton --noise` solves it; a point is refused when the solve fails or Delta misses the prediction by more than 1e-3 of itself, and the step in 1/D is then
+halved, down to --min in D.  When the top quarter of the harmonics is above --top, the walk goes on at the next number of points.  fine and nodes wait for a
+point the walk has not reached yet, up to --wait (3600) seconds.  One line of OUT/walk.jsonl a solve.
+
+A point counts in the table when (1) the solves on two numbers of points differ by less than 1e-6 in Delta, (2) a solve on other nodes does too, or the
+series value in --series at the same D agrees to 1e-6, (3) the cubic in 1/D through its four nearest neighbors meets Delta to 1e-3 (1e-2 at the ends), and
+(4) Delta's error by the equations' rows is below 1e-6.  error is the largest of the differences and that error.
+"""
+import csv
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+HEAD = ["solution", "D", "Delta", "form", "M", "J", "a", "error", "J_step", "constraint", "seconds"]
+SIZES = [32, 48, 64, 96, 128, 192, 256]
+NODES = "0.07,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9"
+WEAK = {32: 120, 48: 170, 64: 230, 96: 340, 128: 450, 192: 660, 256: 880}
+LAST = re.compile(r"^SOLVED.*? D ([0-9.]+) Delta ([0-9.]+) M (\d+); constraint ([0-9.e+-]+), top quarter of harmonics ([0-9.e+-]+)", re.M)
+
+
+def run(cmd, log, threads):
+    t = time.time()
+    r = subprocess.run(["nice", "-n", "8", *cmd], capture_output=True, text=True, env={**os.environ, "RAYON_NUM_THREADS": str(threads), "VECLIB_MAXIMUM_THREADS": "1"})
+    with open(log, "w") as f: f.write(" ".join(cmd) + "\n" + r.stdout + r.stderr)
+    return r.returncode, r.stdout, time.time() - t
+
+
+def states(out, M):
+    d = f"{out}/M{M}"
+    return sorted((float(f[:-4]), f"{d}/{f}") for f in os.listdir(d) if re.fullmatch(r"[0-9.]+\.rts", f)) if os.path.isdir(d) else []
+
+
+def newton(kw, start, dst, M, tag=""):
+    """rtshoot newton from start; dst exists afterwards only if it solved"""
+    log = dst[:-4] + ".log"
+    noise = kw.get("noise", "1e-12,1e-16,1e-19,1e-22")
+    code, text, sec = run([kw["exe"], "newton", start, dst + ".new", "--kc=120", "--ks=240", f"--weak={WEAK[M]}", "--iter=5", f"--noise={noise}", "--tau_c=1e-9", "--pass=1e-8", "--tol=1e-8",
+                           "--accept=3e-7"], log, kw["threads"])
+    m = LAST.search(text)
+    err = re.search(r"Delta's error by the rows ([0-9.e+-]+)", text)
+    first = re.search(r"jacobian 0: .*?Delta ([0-9.]+)", text)
+    rec = dict(M=M, exit=code, seconds=round(sec, 1), jacobians=len(re.findall(r"^  jacobian", text, re.M)), log=os.path.relpath(log, kw["out"]), tag=tag)
+    if first: rec["start"] = first[1]
+    if code or not m or not err: return rec
+    os.replace(dst + ".new", dst)
+    rec.update(Delta=m[2], constraint=float(m[4]), top=float(m[5]), rows=float(err[1]), stage="kept" if "kept" in text.splitlines()[-1] else "all")
+    return rec
+
+
+def note(out, rec):
+    rec["utc"] = time.strftime("%Y-%m-%d %H:%M", time.gmtime())
+    with open(f"{out}/walk.jsonl", "a") as f: f.write(json.dumps(rec) + "\n")
+
+
+def regrid(kw, src, dst, M, nodes):
+    code, text, _ = run([kw["exe"], "regrid", src, dst, f"--M={M}", f"--nodes={nodes}"], dst[:-4] + ".regrid.log", kw["threads"])
+    if code: raise SystemExit(f"regrid {src} to M {M} fails: {text[-300:]}")
+
+
+def walk(kw, out, sol, Ds):
+    M, order, nodes, least, limit = int(kw.get("M", 48)), int(kw.get("order", 6)), kw.get("nodes", NODES), float(kw.get("min", 0.02)), float(kw.get("top", 3e-7))
+    todo = list(Ds)
+    while todo:
+        D = todo.pop(0)
+        x = 1 / float(D)
+        known = states(out, M)
+        if any(d == float(D) for d, _ in known): continue
+        near = sorted(known, key=lambda s: abs(1 / s[0] - x))[:order]
+        if len(near) < 3: raise SystemExit(f"{len(near)} states at M {M}: too few to start from")
+        pre = f"{out}/M{M}/pre_{D}.rts"
+        code, text, _ = run([kw["exe"], "predict", pre, *[p for _, p in sorted(near)], f"--to={D}", "--by=1/D"], pre[:-4] + ".log", kw["threads"])
+        if code: raise SystemExit(f"predict to D {D} fails: {text[-300:]}")
+        rec = dict(solution=sol, D=D, nodes=nodes, order=len(near), **newton(kw, pre, f"{out}/M{M}/{D}.rts", M))
+        miss = float(rec["Delta"]) - float(rec["start"]) if "Delta" in rec else None
+        good = miss is not None and abs(miss) < 1e-3 * float(rec["Delta"])
+        note(out, dict(rec, miss=miss, taken=good))
+        if not good:
+            if miss is not None: os.replace(f"{out}/M{M}/{D}.rts", f"{out}/M{M}/refused_{D}.rts")
+            back = min((d for d, _ in known), key=lambda d: abs(d - float(D)))
+            mid = 2 / (1 / back + x)
+            print(f"solution {sol} D {D} M {M}: refused, {'no solve' if miss is None else f'{miss:.1e} from the prediction'}, {rec['seconds']:.0f} s", flush=True)
+            if abs(mid - back) < least: print(f"stopped above D {D}", flush=True); return 1
+            todo = [f"{mid:.5g}", D] + todo
+            continue
+        line = f"solution {sol} D {D}: Delta {rec['Delta'][:16]}  M {M}  miss {miss:+.1e}  rows {rec['rows']:.0e}  constraint {rec['constraint']:.0e}  top {rec['top']:.0e}  {rec['seconds']:.0f} s"
+        if rec["top"] > limit and M < SIZES[-1]:
+            up = SIZES[SIZES.index(M) + 1]
+            os.makedirs(f"{out}/M{up}", exist_ok=True)
+            have = {d for d, _ in states(out, up)}
+            for d, p in states(out, M):                                      # as the prediction's states: not solved at this M
+                if d not in have: regrid(kw, p, f"{out}/M{up}/{os.path.basename(p)}", up, nodes)
+            M = up
+            line += f"; on at M {M}"
+        print(line, flush=True)
+    return 0
+
+
+def again(kw, out, sol, Ds, kind):
+    """the walk's points on the next number of points (fine) or on other nodes (nodes)"""
+    nodes = kw.get("nodes", NODES if kind == "fine" else "0.05,0.14,0.24,0.34,0.44,0.54,0.64,0.74,0.84,0.92")
+    bad = 0
+    for D in Ds:
+        for _ in range(int(kw.get("wait", 3600)) // 10):
+            with open(f"{out}/walk.jsonl") as f: own = [r for r in map(json.loads, f) if (r["solution"], r["D"]) == (sol, D) and r["taken"] and not r["tag"]]
+            if own: break
+            time.sleep(10)
+        else:
+            print(f"solution {sol} D {D}: the walk has not solved it", flush=True)
+            return 1
+        r = own[0]
+        M = r["M"] if kind == "nodes" else SIZES[SIZES.index(r["M"]) + 1]
+        d = f"{out}/{kind}{M}"
+        os.makedirs(d, exist_ok=True)
+        regrid(kw, f"{out}/M{r['M']}/{D}.rts", f"{d}/start_{D}.rts", M, nodes)
+        rec = dict(solution=sol, D=D, nodes=nodes, **newton(kw, f"{d}/start_{D}.rts", f"{d}/{D}.rts", M, tag=kind if kind == "nodes" else ""))
+        note(out, dict(rec, taken="Delta" in rec))
+        bad += "Delta" not in rec
+        print(f"solution {sol} D {D} {kind} M {M}: " + (f"{rec['Delta'][:16]}  step {float(rec['Delta']) - float(r['Delta']):+.1e}  rows {rec['rows']:.0e}" if "Delta" in rec else "no solve") + f"  {rec['seconds']:.0f} s", flush=True)
+    return bad
+
+
+def table(outs, write, series, mutate):
+    pts = {}
+    for out in outs:
+        with open(f"{out}/walk.jsonl") as f:
+            for r in map(json.loads, f):
+                if r["taken"]: pts.setdefault((r["solution"], r["D"]), {})["nodes" if r["tag"] else r["M"]] = r
+    ref = {}
+    if series:
+        with open(series) as f: ref = {(int(r["solution"]), float(r["D"])): float(r["Delta"]) for r in csv.DictReader(f)}
+    keys = sorted(pts, key=lambda k: (k[0], -float(k[1])))
+    best = {k: max(m for m in pts[k] if m != "nodes") for k in keys if any(m != "nodes" for m in pts[k])}
+    keys = [k for k in keys if k in best]
+    value = {k: float(pts[k][best[k]]["Delta"]) for k in keys}
+    mid = keys[len(keys) // 2]
+    if mutate == "jump": value[mid] += 1e-2
+    rows, failed = [], []
+    for k in keys:
+        sol, D = k
+        own, x, bad, diffs = pts[k][best[k]], 1 / float(D), [], {}
+        lower = [m for m in pts[k] if m not in ("nodes", best[k])]
+        if lower: diffs["M"] = value[k] - float(pts[k][max(lower)]["Delta"])
+        if mutate == "step" and k == mid: diffs["M"] = 2e-6
+        if not abs(diffs.get("M", 1)) < 1e-6: bad.append("M")
+        if "nodes" in pts[k]:
+            r = pts[k]["nodes"]
+            diffs["nodes"] = float(r["Delta"]) - float(pts[k][r["M"]]["Delta"]) + (2e-6 if mutate == "nodes" else 0)
+        if (sol, float(D)) in ref: diffs["series"] = value[k] - ref[sol, float(D)] + (3e-6 if mutate == "series" else 0)
+        if not any(s in diffs for s in ("nodes", "series")): bad.append("one setting only")
+        bad += [s for s in ("nodes", "series") if s in diffs and not abs(diffs[s]) < 1e-6]
+        others = sorted(((1 / float(o[1]), value[o]) for o in keys if o[0] == sol and o != k), key=lambda o: abs(o[0] - x))
+        near, pred = others[:4], 0.0
+        for u, v in near:
+            for b, _ in near: v *= (x - b) / (u - b) if b != u else 1
+            pred += v
+        inside = bool(others) and min(o[0] for o in others) < x < max(o[0] for o in others)
+        cont = value[k] - pred
+        if len(near) < 4 or not abs(cont) < (1e-3 if inside else 1e-2): bad.append("continuation")
+        if not own["rows"] < 1e-6: bad.append("rows")
+        print(f"solution {sol} D {D}: Delta {value[k]:.12f}  M {best[k]}  {'  '.join(f'{n} {d:+.1e}' for n, d in diffs.items())}  rows {own['rows']:.1e}  leave-one-out {cont:+.1e}"
+              f"{'' if inside else ' (end)'}  constraint {own['constraint']:.1e}  {own['seconds']:.0f} s{'  FAILS ' + ', '.join(bad) if bad else ''}")
+        if bad: failed.append(k)
+        else: rows.append([sol, D, f"{value[k]:.12f}", "RT", best[k], "", "", f"{max([own['rows'], *map(abs, diffs.values())]):.1e}", "", f"{own['constraint']:.1e}", f"{own['seconds']:.0f}"])
+    if write:
+        with open(write, "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([HEAD] + rows)
+    print(f"{len(rows)} points count, {len(failed)} fail")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    args = [v for v in sys.argv[1:] if not v.startswith("--")]
+    kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
+    if len(args) < 2 or args[0] not in ("walk", "fine", "nodes", "table"): sys.exit(__doc__)
+    if args[0] == "table": sys.exit(table(args[1:], kw.get("write"), kw.get("series"), kw.get("mutate")))
+    out = os.path.abspath(args[1])
+    kw.update(out=out, exe=os.path.abspath(os.path.expanduser(kw["exe"])), threads=int(kw.get("threads", 4)))
+    sys.exit(walk(kw, out, int(args[2]), args[3:]) if args[0] == "walk" else again(kw, out, int(args[2]), args[3:], args[0]))
