@@ -55,3 +55,12 @@ Maximum: 14.9779 at D 3.0671. The forecast for D 3.2 was 14.6222 +- 0.0002; the 
 | 3.01 | 14.640 | 0.012 |
 
 Maximum: 14.9776 +- 0.0001 near D 3.0675. D 3.17, 3.14 and 3.1 came out at 14.736389, 14.838257 and 14.942210: the first forecast was 0.9e-4 too high at D 3.1.
+
+## 2026-12-26 11:32 UTC, solution 4 walked from D 9.5 to 9 and 8.5, before the runs
+
+The states: D 9.5 (Delta 4.832407874, +5.9e-7 off the series) and D 10 (+8.6e-7), both solved to the stage 1e-19 from converted starts, and the seeds at D 11 to 14.
+Steps of 0.25 in D, 48 points. A prediction multiplies the offsets of the last two states by weights of 2.5 to 6.
+
+- Coordinator's forecast: |offset| <= 6e-7 at D 9 and smaller at D 8.5.
+- Mine: the offset grows, to between 1e-6 and 6e-6 at D 9, with either sign, because the stage 1e-19 keeps what the start says there. At D 8.5 a start
+  moved by 1e-5 in Delta loses less than half of that.
