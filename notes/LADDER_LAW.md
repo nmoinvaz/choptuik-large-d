@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 09:01 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
+**State, 2026-12-26 09:10 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
 Both of its versions were tested at marks written before the solves, and both failed. With constants from 15 to 50 a
 plain quadratic in √(n + 1) misses 100 by less than either.**
 
@@ -1152,7 +1152,19 @@ of harmonics by e^P and taking the first harmonic undoes it, with no free number
 | d₂/d₁ from 0.7 to 0.85 | like a power of ω: the count in step 3 is wrong |
 | anything else | does not settle: step 4 is of no use in this range |
 
-*State:* not decided. The solves at ℓ = 6.8 were still running when this was written, and no value at 6.8 had been read.
+*How many digits a solve needs at ℓ = 6.8* (`digits`, `data/ladder_law_held_digits.csv`; measured at 09:09 UTC, 26
+December, before any value at 6.8 was read). One Newton step is taken from the finished solve at ω = 7.96 with 610
+powers, with and without an error of 10⁻³⁰ in every equation. The error alone moves g by 1.4×10³⁹, and g is 4.1×10³⁹:
+29.5 digits are lost. Solution 20 itself loses 29.7 with 185 powers. So the loss belongs to ω and k, not to the number
+of powers. To read ln g to 10⁻³ a build must keep about 33 digits behind the point, and 40 before it for g:
+
+| build | digits behind the point | before it | at ℓ = 6.8 |
+|---|---|---|---|
+| double-double | 31 to 32 in all | | ends at its own noise; used for the way to ℓ only |
+| 4 + 3 words of 64 bits | 77 | 57 | stopped by its own guard: the products need more room before the point |
+| 6 + 4 words | 115 | 77 | used for every value |
+
+*Result:* not read yet.
 
 **Why the remainders may not settle before solution 100.** This is reasoning and not a proof. The tail's disturbance is
 linear only for S ≫ 1/(2B). Its jump is smaller than the disturbance itself only for x > πω/2, that is for S < ωC∞²/(2π)
@@ -1285,6 +1297,7 @@ clang++ -O3 -mcpu=native -std=c++17 -DFL=4 -I/opt/homebrew/include -L/opt/homebr
 | ladder_law_residual.csv | `ladder_law_residual.py residual OUT 12 70 75 80 ...` |
 | ladder_law_verdict.csv | `ladder_law_tail.py verdict` |
 | ladder_law_settle.csv | `ladder_law_tail.py settle STATE 6.8 J1,J2,J3 --m=M --exe=FILE`, then `settled` |
+| ladder_law_held_digits.csv | `ladder_law_tail.py digits STATES --exe=FILE` with a held solve kept by `settle --keep` and solution 20 |
 | ladder_law_numbers.csv | `ladder_climb.py numbers` |
 | ladder_law_source.csv, ladder_law_next_order.csv | `ladder_law_source.py points DIR`, `order DIR`, with full-digit states |
 | ladder_law_off_list.csv | `ladder_law_tail.py offlist FILES` with the states of kk2 in I1326-law2-mm5 |

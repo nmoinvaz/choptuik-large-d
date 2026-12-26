@@ -54,6 +54,7 @@ p and q are polynomials in l; everything else has no free number.
         moved from the solution's in steps of 2%, with --path in a smaller solve: rows of data/ladder_law_settle.csv;
         --dd for the double-double build of ladder_newton_n.cpp on the way, and --final=FILE for another one at the end
     reread FILES                  data/ladder_law_settle.csv again from the kept solves (settle --keep=DIR)
+    digits STATES --exe=FILE      the decimal digits that a held solve loses: data/ladder_law_held_digits.csv
     settled [--plant=constant|inverse|power]
         the rule written before those runs, on three readings of ln K; --plant tries it on a known law
     weight                        a mixture of both partners with a free weight: data/ladder_law_weight.csv
@@ -515,9 +516,38 @@ def settle(state, targets, Js):
         a = new
         rows = np.vstack([Y, np.r_[g, np.zeros(Y.shape[1] - 1)]])
         if "keep" in OPT:
-            np.savez_compressed(f"{OPT['keep']}/held_w{w:.2f}_l{target}_J{J}_M{M}", Y=rows, a=a, w=w)
+            name = f"{OPT['keep']}/held_w{w:.2f}_l{target}_J{J}_M{M}"
+            np.savez_compressed(name, Y=rows, a=a, w=w)
+            os.replace(f"{tmp}/out", name + ".txt")
         reading(rows, a, w)
     return a, w, Y, Z
+
+
+def digits(states):
+    """What an error of 1e-30 in every equation does to a held solve, from one Newton step with and without it, over
+    the size of g: the decimal digits that a build must carry for ln g to be right at all.  g itself is not printed."""
+    import re
+    import subprocess
+
+    import ladder_climb as lc
+
+    path = f"{HERE}/data/ladder_law_held_digits.csv"
+    head = "omega l M J error step_without step_with_error size_of_g digits_lost".split()
+    rows = [list(r.values()) for r in csv.DictReader(open(path))] if os.path.exists(path) else []
+    for f in states:
+        M, J, a, w, Y, Z = lc.read(f)
+        k = law.brentq(lambda k: law.power(k) - (np.abs(Y[0]) ** 2).sum() / 2 / w**2, 1e-4, 0.99999)
+        big, size = [], 0
+        for e in ("0", "1e-30"):
+            run = ["nice", "-n", "10", lc.EXE, f, "/dev/null", "1", OPT.get("threads", "1"), "1"]
+            t = subprocess.run(run, capture_output=True, text=True, env={**os.environ, "LADDER_NOISE": e}).stdout
+            big.append(float(re.search(r"step (\S+)", t)[1]))
+            size = abs([complex(*map(float, x.split()[1:])) for x in t.splitlines() if x.startswith("g ")][-1])
+        row = [f"{w:.6f}", f"{ell(k, w):.4f}", str(M), str(J), "1e-30", f"{big[0]:.1e}", f"{big[1]:.1e}", f"{size:.1e}"]
+        rows = [r for r in rows if r[:4] != row[:4]] + [row + [f"{np.log10(big[1] / size) + 30:.1f}"]]
+        print(*rows[-1], flush=True)
+        with open(path, "w", newline="") as o:
+            csv.writer(o, lineterminator="\n").writerows([head] + sorted(rows, key=lambda r: [float(x) for x in r[:4]]))
 
 
 def settled():
@@ -1122,6 +1152,8 @@ if __name__ == "__main__":
             reading(x["Y"], float(x["a"]), float(x["w"]))
     elif cmd == "settle":
         settle(v[1], list(map(float, v[2].split(","))), list(map(int, v[3].split(","))))
+    elif cmd == "digits":
+        digits(v[1:])
     elif cmd == "settled":
         settled()
     elif cmd == "offlist":
