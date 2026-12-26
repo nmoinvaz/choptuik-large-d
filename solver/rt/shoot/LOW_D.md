@@ -1,7 +1,7 @@
 # A solution followed toward D = 3 with `rtshoot`
 
 How to take one of the echoing solutions from its center-series states to low D (#1326). It carries solution 3 from D
-9.4 to 3.028. It does not yet carry solution 4 from D 9.5. The numbers are numerical evidence. "Points" are the points
+9.4 to 3.02. It does not yet carry solution 4 from D 9.5. The numbers are numerical evidence. "Points" are the points
 in time, M.
 
 **What decides.** The equations fix the period only through the solution being smooth at the light cone. A solution that
@@ -125,7 +125,7 @@ The steps in D that worked for solution 3:
 | 4 to 3.35 | 96 | 0.05 | 74 to 90 with the present program |
 | 3.3 to 3.14 | 128 | 0.04 to 0.02 | 167 to 192 |
 | 3.12 to 3.067 | 192, checked against 128 | 0.02, 0.013 | 434 to 465 |
-| 3.05 to 3.028 | 192 | 0.017 to 0.006 | 487 to 796 |
+| 3.05 to 3.02 | 192 | 0.017 to 0.006 | 487 to 855 |
 
 At D 4.4 a step of 0.15 was refused, since the guess was 5e-4 off; 0.05 solved. On the move to more points take half a
 step first: at D 3.3 the first solve on 128 points was refused, D 3.3245 and then D 3.3 solved. At D 3.037 the first
@@ -154,8 +154,8 @@ last three are read by hand.
 - The constraint falls by 100 or more on the next number of points (solution 3, D 7.3: 2.4e-10 on 48 points, 2.3e-13 on
   64). A false root keeps it: the one known for solution 2, at D 3.43, has 0.23.
 
-By these rules 55 of solution 3's points count, D 9.1 to 3.037 (`hp/data/points_rt_third.csv`). Preliminary are D 3.5,
-where the constraint is 1.4e-6 on 96 points, and D 3.028, which has no second setting yet.
+By these rules 56 of solution 3's points count, D 9.1 to 3.037 (`hp/data/points_rt_third.csv`). Preliminary are D 3.028
+and 3.02, which have no second setting yet.
 
 ## 6. What failed
 
