@@ -13,6 +13,7 @@ rest has `|b| ≤ 17/64` and the weight `e^(−|x|/2) ≤ 2/|x| ≤ 4/d`.
 -/
 
 set_option autoImplicit false
+set_option linter.unnecessarySeqFocus false
 
 namespace DSS.Strip
 

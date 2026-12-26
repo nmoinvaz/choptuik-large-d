@@ -21,6 +21,7 @@ integrable on the line `Im = R`.
 -/
 
 set_option autoImplicit false
+set_option linter.unnecessarySeqFocus false
 
 namespace DSS.Strip
 

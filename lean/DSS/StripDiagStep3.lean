@@ -20,6 +20,7 @@ solution of `step2_upper` (real on the top line).  The ODE on the top line is a 
 -/
 
 set_option autoImplicit false
+set_option linter.unnecessarySeqFocus false
 
 namespace DSS.Strip
 

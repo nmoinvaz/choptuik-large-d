@@ -19,6 +19,7 @@ for `E` on Ω_c are `a_i(ZcR ω)`; for the Ω₁-shaped problem they are `aC_i �
 -/
 
 set_option autoImplicit false
+set_option linter.unnecessarySeqFocus false
 
 namespace DSS.Strip
 

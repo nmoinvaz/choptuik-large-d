@@ -15,6 +15,7 @@ No hypothesis stands for something not proved.
 -/
 
 set_option autoImplicit false
+set_option linter.unnecessarySeqFocus false
 
 namespace DSS.Strip
 
