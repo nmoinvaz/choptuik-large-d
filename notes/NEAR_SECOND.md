@@ -3,7 +3,8 @@
 **Verdict: do it only after two things, and only to about one echo.** Every number below is printed by
 `python3 solver/matter/near_second_scope.py` (exit 0; `--mutate=gamma` exits 1).
 
-- **Step 2 (control on solution 1) can start at D = 20.043653,** in double-double, after one code change: reading the
+- **Step 2 (control on solution 1) is run** (section 7): one echo at 1% took 2048 cells, not the 2.6e4 *assumed* here.
+  It can start at D = 20.043653, in double-double, after one code change: reading the
   starting slice from a stored state (section 4). The state `up2_D20.0437.npz`, γ = 0.473754 and Δ = 2.111140 are
   stored, and F411 reads the evolved critical solution as DSS there. Growth over one echo is e^(Δ/γ) = 86.16 (two stored
   sources agree to 1e-12): the added amplitude must stay below 1.2e-3 and above the truncation error. One echo at 1%
@@ -63,12 +64,13 @@ mode's prefactor is *assumed* 1: 10⁻³ or 10³ would move N at D = ∞ by +2.1
 - **Roundoff does not limit it:** at D 20.04 a double and a double-double start would allow 7.7 and 16.0 echoes. The
   truncation error seeds the modes at 1e-5 to 1e-3. *Assumed:* (10/cells)², cells counted across L = T* − t. One echo at
   a seed of 1e-5 (1% of the largest linear amplitude 1e-3) needs 3162 cells at its end: 2.6e4 at the start for solution
-  1, 3.1e4 for solution 2. Measure the constant: run the unperturbed start on two grids and take the ratio.
+  1, 3.1e4 for solution 2. Measured since on solution 1 (section 7): the constant is 2.4 to 21 over the echo, not 10,
+  and the distance to the state after one echo is 4.4e-3 on 2048 cells, far fewer than 2.6e4.
 
 ## 3. What the code can do
 
-`ell_collapse.py` (float64, numba) and `ell_collapse_dd.py` (double-double, ℓ = 0 only, no snapshots), in
-`solver/matter/`.
+`ell_collapse.py` (float64, numba) and `ell_collapse_dd.py` (double-double, ℓ = 0 only; its `evolve_data` takes stored
+data and hands snapshots back), in `solver/matter/`.
 
 - **Coordinates:** polar-areal gauge, central proper time (α(t, 0) = 1), unknowns χ, X = χ_r, Π̃ = Π/rˡ; a and α from
   the constraints. D enters as n = D − 2 in the powers of r and the constraints, non-integer allowed.
@@ -101,8 +103,10 @@ g_rr = a²) reduce to zero; `--map --mutate=map` flips a sign and exits 1. *Chec
   factor, so Δ is the same in both times). Regularity: p ≈ rΠ̃(0), m ≈ −rΠ̃(0), so X is odd and Π̃ even, as the code
   assumes. p and m flip sign over half a period; a and c do not.
 - **Outside x = 1:** the state ends at the horizon series. Data at x > 1 reach the centre only after T* (x = 1 is the
-  null cone of the singular point), so a smooth cut at x ≈ 1 + δ should change the interior only at the cone's shift
-  (*not tested*). Whether the horizon series continues past x = 1 at D 20 is not known.
+  null cone of the singular point), so the cut at x ≈ 1 + δ does not change the interior. It does not make a fixed grid
+  usable: on the whole grid the run ends in a trapped surface or a blow-up by t = 0.43, and the arrays have to end on a
+  surface inside the domain of dependence (section 7). Whether the horizon series continues past x = 1 at D 20 is not
+  known.
 - **Reading a state:** `hp/largeD_profiles.py` `profile(f, xs)` gives p, m, a, c on the half τ grid, through `hpkernel`.
 - **Stored states of solution 2 at D ≤ 30,** by the source column of `solutions_all_D.csv`: D 12 to 28.5071, series
   nodes (`all_D_nodes.csv`; states `s2_D<D>_M33_J200_a0.08.npz`, read by `hp/delta_nodes.py --make`; folder not named
@@ -136,3 +140,61 @@ to my questions, not the papers in full.
    start first (its drift is the truncation seed, ∝ dx²), then plus a₀ times the growing mode, or the fields times 1.01.
    Rate and period to 1% on both grids. A wrong period must leave at once.
 3. **Then** solution 2's modes near D = 20, step 3, and step 4 only with a regridding code.
+
+## 7. The control on solution 1, run
+
+`solver/matter/near_start.py` starts `ell_collapse_dd.py` from solution 1's stored state at D = 20.043653, N cells
+across L₀ (table `solver/matter/data/near_start_control.csv`, runs in `I1331-control-win2` of choptuik-large-d-raw2).
+**The period is met. With shapes from the pass matrix the rate is within 1% in γ, but per lobe only for one of two
+shapes, chosen after seeing the other.** `check` holds the period and causality bars. *Numerical evidence.*
+
+- **The arrays' end decides the run.** With the end on the whole grid or on the ingoing light ray, its errors grow and
+  the run fails by t = 0.66, so §4's smooth cut does not work on a fixed grid here. The end used moves faster than
+  light, dr/dt = −1.149 α/a, from x = 1 to the centre at τ₀ + 9Δ/8: nothing enters it. At τ₀ + Δ it holds 125 cells of
+  4096.
+
+| N | distance to the state at Δ/4, Δ/2, 3Δ/4, Δ | Δ from the zeros of Π̃(0) |
+|---|---|---|
+| 2048 | 1.3e-5, 6.9e-4, 2.9e-4, 4.4e-3 | 2.111565 (+0.020%) |
+| 4096 | 3.6e-6, 1.9e-4, 8.0e-5, 1.3e-3 | 2.111263 (+0.006%) |
+| 8192 | 9.9e-7, 5.4e-5, 2.2e-5, 3.6e-4 | 2.111175 (+0.002%) |
+
+- **No rate from a bump** 10⁻⁶ e^(−(r/0.3)²) on Π̃: it did not excite the mode. It is linear in size and sign, but does
+  not grow. A perturbation shaped like two grids' difference at Δ/2 does (650-fold between the first two lobes of
+  Π̃(0)), and the bump's effect at the third lobe is 10⁻⁵ of it: the bump has little of what grows.
+- **Rate from two grids, chosen after seeing the data.** I_j is the extremum of Π̃(0) between its zeros j and j + 1
+  times their distance, K_j the same with the zero before. The mode changes their differences by −e^(Δ/2γ) = −9.282 from
+  lobe to lobe. Below, the ratio, γ against 0.473754 and the growth per echo against 86.16:
+
+| difference | 2048 − 4096 | 4096 − 8192 |
+|---|---|---|
+| I, lobes 1 to 2 | −9.23: +0.27%, 85.1 (−1.2%) | −9.14: +0.72%, 83.5 (−3.1%) |
+| K, lobes 1 to 2 | −9.83: −2.5%, 96.6 | −9.69: −1.9%, 93.9 |
+| K, lobes 2 to 3 | | −9.85: −2.6%, 96.9 |
+
+- On the finer pair I's error grows and K's falls. I has no third lobe there (the 4096 run fails before the fourth
+  zero). The grid also feeds the difference at every step, perhaps about like e^(2τ) (ratio −8.26), close to the mode's.
+- **A perturbation put in once** has no such source. Shaped like the grid difference it grows by −6.1 from the second
+  lobe to the third, and the bump by −1.3, on 4096 and 8192 cells: neither is the mode (`check --part=rate` exits 1).
+- **A pass** runs a perturbed start over Δ/2, maps the difference back, turns the sign of p and m and takes out the two
+  symmetry directions. Power iteration on it does not settle: after 8 to 10 passes it gives −8.07 to −8.53, from −6.3 to
+  −9.8 on the way (`check --part=power` exits 1). In 19 space dimensions the center sees high derivatives of the data,
+  so the map stretches what a fit of the shape adds.
+- **So the pass map is taken as a matrix,** from one pass of each of x T_k and T_k, k ≤ N, by least squares on x ≤ 1. At
+  N = 8 with a flat weight the largest growth is −9.686, −9.404, −9.311 on 2048, 4096, 8192 cells, and
+  (4 v₈₁₉₂ − v₄₀₉₆)/3 = −9.280. At N = 7 and 8 on 8192 cells seven weights give −9.258 to −9.317
+  (`check --part=matrix`). N = 4 to 6 give −9.00 to −9.47, and N = 9 and 10 depend on the weight.
+- **Full runs with the 4096-cell eigenvector of N = 8,** at 10⁻⁷ and 10⁻⁸, on 4096 and 8192 cells:
+
+| weight | lobes 1 to 2 | lobes 2 to 3 | γ | growth per echo |
+|---|---|---|---|---|
+| flat | −9.41 | −9.42 to −9.47 | 0.4696 to 0.4709 (−0.9 to −0.6%) | 88.5 to 89.7 |
+| x⁶ | −9.29 to −9.30 | −9.30 to −9.35 | 0.4721 to 0.4736 (−0.35 to −0.04%) | 86.3 to 87.5 |
+
+- I and K agree to 0.06% in these, so their disagreement above comes from the grid difference. The two shapes differ
+  by 1.3% per lobe: a few lobes measure the shape as much as the mode. `check --part=pure` exits 1 (flat),
+  `--weight=x6` exits 0, and its control `--mutate=bump` exits 1. Step 3 should take its shape from the matrix and quote
+  the spread over degrees and weights with the rate.
+- **Controls:** Δ × 1.01 (where the state's series reach) starts 6×10⁻³ off and blows up at t = 0.22. Π̃ × 1.01 gives
+  164 per echo. An end at 0.98 α/a grows junk. A bump rounded to float64 is not linear: its cell-to-cell noise grows at
+  the centre. A run to τ₀ + 17Δ/16 takes one thread 5 min on 4096 cells and 14 on 8192, a pass 2 and 5.
