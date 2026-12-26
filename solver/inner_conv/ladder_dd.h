@@ -99,6 +99,9 @@ static inline Fx dot(const Fx* x, const Fx* y, int n, int step = 1) {
     double a[VL], b[VL];
     for (int u = 0; u < U; u++) {
         vout(a, s[u]), vout(b, e[u]);
+#ifdef MUTSUM
+        for (int i = 0; i < VL; i++) b[i] = 0;
+#endif
         for (int i = 0; i < VL; i++) add(r, r, two(a[i], b[i]));
     }
     for (; l < n; l++) add(r, r, mul(x[l], y[l * step]));
