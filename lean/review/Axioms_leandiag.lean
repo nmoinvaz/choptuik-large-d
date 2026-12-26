@@ -2,7 +2,7 @@ import DSS.StripDiagStep3
 
 /-!
 Axioms of the #1329 leandiag library (proof/FORMAL.md rows 91 to 93: `DSS/StripDiagCR.lean`, `DSS/StripDiagGlue.lean`, `DSS/StripDiagInt.lean`, `DSS/StripDiagBdry.lean`, `DSS/StripDiagOp.lean`, `DSS/StripDiagHolo.lean`, `DSS/StripDiagDecay.lean`, `DSS/StripDiagUniq.lean`, `DSS/StripDiagInst.lean`, `DSS/StripDiagInst1.lean`, `DSS/StripDiagStep3.lean`),
-every theorem and lemma (115). Run from `lean/` after `lake build`:
+every theorem and lemma (116). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leandiag.lean
 
@@ -10,7 +10,6 @@ Every theorem must print only propext, Classical.choice, Quot.sound (no native_d
 -/
 
 #print axioms DSS.Strip.Bf_continuousOn
-#print axioms DSS.Strip.Dset_mono
 #print axioms DSS.Strip.G_differentiableOn
 #print axioms DSS.Strip.G_line
 #print axioms DSS.Strip.Hd_dir_c
@@ -58,9 +57,7 @@ Every theorem must print only propext, Classical.choice, Quot.sound (no native_d
 #print axioms DSS.Strip.ZcR_continuousOn
 #print axioms DSS.Strip.ZcR_eq_Zst
 #print axioms DSS.Strip.ZcR_ne_one
-#print axioms DSS.Strip.Zlo_eq_Zst
 #print axioms DSS.Strip.Zst_ne_one
-#print axioms DSS.Strip.Zup_eq_Zst
 #print axioms DSS.Strip.a1_continuousOn
 #print axioms DSS.Strip.a1_differentiableOn
 #print axioms DSS.Strip.a1_real
@@ -88,6 +85,7 @@ Every theorem must print only propext, Classical.choice, Quot.sound (no native_d
 #print axioms DSS.Strip.extW_TopD_eq
 #print axioms DSS.Strip.extW_continuousOn
 #print axioms DSS.Strip.extW_norm
+#print axioms DSS.Strip.extW_of_mem
 #print axioms DSS.Strip.f1_solution_data
 #print axioms DSS.Strip.glue_bd_lower
 #print axioms DSS.Strip.glue_bd_upper
@@ -107,11 +105,14 @@ Every theorem must print only propext, Classical.choice, Quot.sound (no native_d
 #print axioms DSS.Strip.pathPt_zero
 #print axioms DSS.Strip.pathW_continuous_t
 #print axioms DSS.Strip.pathW_continuous_ω
+#print axioms DSS.Strip.phi_lip
 #print axioms DSS.Strip.ray_R
 #print axioms DSS.Strip.ray_im
 #print axioms DSS.Strip.ray_path
 #print axioms DSS.Strip.ray_re
 #print axioms DSS.Strip.ray_self
+#print axioms DSS.Strip.shift_im
+#print axioms DSS.Strip.shift_re
 #print axioms DSS.Strip.st_ai_bound_cone
 #print axioms DSS.Strip.st_ai_bound_d
 #print axioms DSS.Strip.st_ai_bound_om

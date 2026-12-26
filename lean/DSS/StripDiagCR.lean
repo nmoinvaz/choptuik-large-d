@@ -28,6 +28,7 @@ theorem norm_cdir : ‖cdir‖ = Real.sqrt 2 := by
   unfold cdir
   rw [Complex.norm_def, Complex.normSq_apply]
   simp
+  norm_num
 
 theorem cd_of_partials (f D : ℂ → ℂ) (ω₀ : ℂ) (hD : ContinuousAt D ω₀)
     (h1 : ∀ᶠ ω in 𝓝 ω₀, HasDerivAt (fun t : ℝ => f (ω + (t : ℂ))) (D ω) 0)

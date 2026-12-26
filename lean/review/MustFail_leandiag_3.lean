@@ -4,7 +4,7 @@ import DSS.StripDiagStep3
 #1329 leandiag: mutated statements of `DSS/StripDiagDecay.lean`, `DSS/StripDiagUniq.lean`, `DSS/StripDiagInst.lean`, `DSS/StripDiagInst1.lean`, `DSS/StripDiagStep3.lean` (proof/FORMAL.md rows 91 to 93).
 This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail_leandiag_3.lean     -- exit 1, with 53 errors
+    lake env lean review/MustFail_leandiag_3.lean     -- exit 1, with 51 errors
 
 Each `wrong_x`, declared in the namespace of the library's `x`, is its statement changed so that it is false or
 unprovable (a changed constant, a dropped hypothesis), or, for a helper lemma, its conclusion with a false conjunct
@@ -23,7 +23,7 @@ theorem wrong_pathPt_re (R : ℝ) (ω : ℂ) (t : ℝ) :
     ((pathPt R ω t).re = ω.re + max t 0) ∧ (0 : ℕ) = 1 := by
   apply pathPt_re <;> assumption
 
-theorem wrong_integral_exp_neg_le_one (u : ℝ) (hu : 0 ≤ u) :
+theorem wrong_integral_exp_neg_le_one (u : ℝ) (_hu : 0 ≤ u) :
     (∫ t in (0 : ℝ)..u, Real.exp (-t) ≤ 1) ∧ (0 : ℕ) = 1 := by
   apply integral_exp_neg_le_one <;> assumption
 
@@ -74,14 +74,6 @@ theorem wrong_OiD_conj (R M L : ℝ) (ω : ℂ) :
 theorem wrong_OcD_isClosed (R M L : ℝ) :
     (IsClosed (OcD R M L)) ∧ (0 : ℕ) = 1 := by
   apply OcD_isClosed <;> assumption
-
-theorem wrong_Dset_mono (M L : ℝ) {Q Q' : Set ℝ} (h : Q ⊆ Q') :
-    (Dset M L Q ⊆ Dset M L Q') ∧ (0 : ℕ) = 1 := by
-  apply Dset_mono <;> assumption
-
-theorem wrong_Zlo_eq_Zst (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {w : ℂ} (h1 : w ∈ Ylo M) (h2 : w ∈ Yst M L) :
-    (Zlo M L w = Zst M L w) ∧ (0 : ℕ) = 1 := by
-  apply Zlo_eq_Zst <;> assumption
 
 theorem wrong_OcD_re_le (R M L : ℝ) (hR : 0 < R) {ω : ℂ} (hω : ω ∈ OcD R M L) (hre : ω.re ≤ -R) :
     (ω ∈ Yst M L) ∧ (0 : ℕ) = 1 := by
@@ -184,10 +176,6 @@ theorem wrong_OmD_isClosed (R m l : ℝ) :
     (IsClosed (OmD R m l)) ∧ (0 : ℕ) = 1 := by
   apply OmD_isClosed <;> assumption
 
-theorem wrong_Zup_eq_Zst (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {w : ℂ} (h1 : w ∈ Yup L) (h2 : w ∈ Yst M L) :
-    (Zup M L w = Zst M L w) ∧ (0 : ℕ) = 1 := by
-  apply Zup_eq_Zst <;> assumption
-
 theorem wrong_Om_re_le (R M L : ℝ) (hR : 0 < R) {ω : ℂ} (hω : ω ∈ OmD R (M * π) (L * π)) (hre : ω.re ≤ -R) :
     (ω ∈ Yst M L) ∧ (0 : ℕ) = 1 := by
   apply Om_re_le <;> assumption
@@ -280,6 +268,11 @@ theorem wrong_cone_solution (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 �
         (∀ ω ∈ OiC R M L, HasDerivAt E' (E' ω + DSS.EchoFreeContract.bfun (aOne M L (ZcR M L R ω))
           (aTwo M L (ZcR M L R ω)) (aThree L (ZcR M L R ω)) (E' ω)) ω) → ∀ ω ∈ OcD R M L, E' ω = E ω) := by
   apply cone_solution <;> assumption
+
+theorem wrong_phi_lip (A1 A2 A3 z z' : ℂ) (a1 : ‖A1‖ ≤ 1 / 32) (a2 : ‖A2‖ ≤ 1 / 32) (a3 : ‖A3‖ ≤ 1 / 32)
+    (hz : ‖z‖ ≤ 1 / 2) (hz' : ‖z'‖ ≤ 1 / 2) :
+    (‖(z + bfun A1 A2 A3 z) - (z' + bfun A1 A2 A3 z')‖ ≤ 79 / 64 * ‖z - z'‖) ∧ (0 : ℕ) = 1 := by
+  apply phi_lip <;> assumption
 
 theorem wrong_top_real_spread (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (hRL : R ≤ L) (hRM : R ≤ M)
     (E : ℂ → ℂ) (hEb : ∀ ω ∈ OcD R M L, ‖E ω‖ ≤ 1 / 2)
