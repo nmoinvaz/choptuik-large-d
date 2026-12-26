@@ -478,7 +478,7 @@ def cmd_profile(path):
     Js = [int(x) for x in KW.get("Js", "80").split(",")]; Ns = [int(x) for x in KW.get("Ns", "61,71,81,91,101,111,121").split(",")]; af = float(KW.get("af", 0.3)); n = mt.JE + 1; procs = int(KW.get("procs", 1))
     tot, Ym, sto = mt.sequences(F, MF, JF, rho, 0.0, n)[0:3]; Ssig = {sg: mt.sequences(F, MF, JF, rho, sg, n)[2 if plain else 0] for sg in mt.SIGMAS}; Cn, D = mt.head_harmonics(F, mt.JM, mt.NUC); nb = mt.JM + 1
     cutM = mt.block_matrix(*mt.cut_matrix(Ssig, rho, mt.JM, mt.NUC), nb); slk = mc.slack_matrices(mt, sto, rho, nb, MUT)
-    slo_all = mc.omega_matrix(Cn, D, cutM, np.arange(2 * nb), om_lo, dom) * om_lo if plain else np.zeros((2 * nb, 2 * nb)); Mdiff = cutM + slk + slo_all; nth = mt.NTH; h = math.pi / nth; out = {}
+    slo_all = mc.omega_matrix(mt.block_matrix(*mt.entries(sto, rho, mt.JM), nb), D, np.arange(2 * nb), om_lo, dom) * om_lo if plain else np.zeros((2 * nb, 2 * nb)); Mdiff = cutM + slk + slo_all; nth = mt.NTH; h = math.pi / nth; out = {}
     say(f"float64 majorants {time.time() - t0:.0f} s; slack norm {np.linalg.norm(slk, 2) / om_lo:.2e}, omega part {np.linalg.norm(slo_all, 2) / om_lo:.2e}"); ctx.prec = int(KW.get("pprec", 96)); Fb = Fields(path, mt.JM + 3); Hd = Head(Fb, mt.JM, mt.NUC); say(f"ball exact block: n {Hd.n}, {len(Hd.ent)} entries, {len(Hd.nus)} harmonics ({time.time() - t0:.0f} s)")
     Ym = mt.sequences(F, MF, JF, rho, 0.0, n)[1]; worst = 0.0
     for kk, fb in (("Y", Fb.Y), ("c", Fb.c), ("W", Fb.W), ("Z", Fb.Z), ("G", Fb.G)):                    # mode_tail.sequences assumes the float64 fields are within 1e-10 of the cancellation-free majorant of the true ones
@@ -904,6 +904,48 @@ def cmd_provcontrols(path):
     say(("PASS" if ok else "FAIL") + " provcontrols"); return 0 if ok else 1
 
 
+def _conv(a, b, n):
+    out = [arb(0)] * n
+    for i, x in enumerate(a):
+        if x == 0: continue
+        for j in range(min(len(b), n - i)): out[i + j] += x * b[j]
+    return out
+
+
+def cmd_majcheck(path):
+    """the float64 majorants this note adds to mode_tail's, against the same real expressions in balls (python-flint, 100 bits) from the same float64 inputs: (1) mode_cut.extend_tail, the recursion that bounds the centre's c, W, Z, G beyond the stored
+    window (sigma 0 and --sigma, default 0.6); (2) mode_cut.patch_hypotheses' slack_series (--h2=plain: the certificate's R at every power below the envelope --h2env, the factor of B_omega in dZ): Dc, DW, DZ, DG.  The float64
+    value must be at or above the ball's upper end at every power (the pipeline's factors 1 + 1e-12 are in the floats, not in the balls).  --mutate=maj_half halves the float values (the check must fail)"""
+    sys.argv = ["mode_cut.py"] + [f"--{k}={v}" for k, v in KW.items() if k in ("q", "kappa", "JM", "nth", "NUc", "JE", "sigmas", "abs", "tailmult", "h2", "h3", "h2env")]; sys.path.insert(0, HERE); import mode_cut as mc
+    ms, mt = mc.import_modules(); rho, om, F, MF, JF = mt.load(path); om_lo = om * (1 - 1e-12) - mt.EPS; n = int(KW.get("n", mt.JE + 1)); lim = JF - 2; ctx.prec = 100; rb = arb(rho); t0 = time.time(); ok = True; worst = {}
+    orig = mt.sequences; mc.patch_hypotheses(mt, np.abs(F["Y"]).sum(1), om_lo); half = 0.5 if MUT == "maj_half" else 1.0
+    for sg in (0.0, float(KW.get("sigma", 0.6))):
+        _, _, out0 = orig(F, MF, JF, rho, sg, n)[0:3]; ext = mc.extend_tail(out0, rho, lim, JF, n, mt.INF); Y = [arb(float(v)) for v in ext["Y"]]; E = [x / 2 for x in _conv(Y, Y, n)]; c = [arb(float(v)) for v in out0["c"]]
+        for j in range(lim + 1, n): c[j] = rb / (2 * j) * sum((E[a] * c[j - 1 - a] for a in range(j)), arb(0))
+        W = [arb(float(v)) for v in out0["W"]]; Wc = _conv(c, Y, n); W[lim + 1:] = Wc[lim + 1:]; Z = [arb(float(v)) for v in out0["Z"]]
+        for j in range(lim + 1, n - 1): Z[j] = W[j + 1] / rb
+        Zlim_b = W[lim + 1] / rb; Z[lim] = arb(float(ext["Z"][lim])); Z[n - 1] = arb(float(ext["Z"][n - 1]))
+        Gc = _conv(c, Z, n); G = [arb(float(v)) for v in out0["G"]]; G[lim + 1:] = Gc[lim + 1:]
+        for nm, bl in (("c", c), ("W", W), ("Z", Z[:n - 1]), ("G", G)):
+            for j in range(lim if nm == "Z" else lim + 1, len(bl)):
+                f = float(ext[nm][j]) * half; u = float((Zlim_b if (nm == "Z" and j == lim) else bl[j]).upper()); r = u / f if f > 0 else float("inf")
+                if not f >= u: ok = False
+                worst[("ext", sg, nm)] = max(worst.get(("ext", sg, nm), 0.0), r)
+        say(f"  extend_tail, sigma {sg}: largest ball upper end / float64 value over the powers beyond {lim}: " + ", ".join(f"{nm} {worst[('ext', sg, nm)]:.12f}" for nm in "cWZG") + f"  ({time.time() - t0:.0f} s)")
+    _, _, sto = orig(F, MF, JF, rho, 0.0, n)[0:3]; sto = mc.extend_tail(sto, rho, lim, JF, n, mt.INF); dl = mt.slack_series(sto["Y"], dict(c=sto["c"], Z=sto["Z"]), rho); Ys = [arb(float(v)) for v in sto["Y"]]; dY = [arb(float(v)) for v in dl["Y"]]; cs = [arb(float(v)) for v in sto["c"]]; Zs = [arb(float(v)) for v in sto["Z"]]
+    Ed = [x + y / 2 for x, y in zip(_conv(Ys, dY, n), _conv(dY, dY, n))]; e = [arb(1)] + [arb(0)] * (n - 1)
+    for j in range(1, n): e[j] = rb / (2 * j) * sum((Ed[a] * e[j - 1 - a] for a in range(j)), arb(0))
+    e[0] = arb(0); Dc = _conv(cs, e, n); YpD = [x + y for x, y in zip(Ys, dY)]; DW = [x + y for x, y in zip(_conv(Dc, YpD, n), _conv(cs, dY, n))]; Wc = _conv(cs, Ys, n); dom = arb(float(KW.get("abs", 0))); olo = arb(om_lo)
+    DZ = [DW[j + 1] / rb + (dom / (rb * olo) * Wc[j + 1] if KW.get("h2", "plain") == "plain" else arb(0)) for j in range(n - 1)] + [arb(0)]; DG = [x + y for x, y in zip(_conv(Dc, [a + b for a, b in zip(Zs, DZ)], n), _conv(cs, DZ, n))]
+    for nm, bl in (("c", Dc), ("W", DW), ("Z", DZ), ("G", DG)):
+        for j in range(n - 1):
+            f = float(dl[nm][j]) * half; u = float(bl[j].upper())
+            if not f >= u: ok = False
+            worst[("sl", nm)] = max(worst.get(("sl", nm), 0.0), (u / f if f > 0 else (0.0 if u == 0 else float("inf"))))
+    say("  slack_series: largest ball upper end / float64 value: " + ", ".join(f"d{nm} {worst[('sl', nm)]:.12f}" for nm in "cWZG") + f"  ({time.time() - t0:.0f} s)")
+    say(("PASS" if ok else "FAIL") + " majcheck" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
 def cmd_compare(_=None):
     """the float64 numbers of mode_cut.py (`run` CSV, --float) against the ball bounds (this program's CSV, --ball) at the same (J, N): a1, aD, adat, eps_th, Rnorm and the left side of the ball run must lie at or above the float64 ones (within --tol, default 1e-3 relative: the float64 values are what the note's
     tables quote) and the counts agree.  Exit 1 otherwise"""
@@ -934,6 +976,7 @@ def main():
     if c == "compare": return cmd_compare()
     if c == "envelope": return cmd_envelope(ARGS[1])
     if c == "slackcheck": return cmd_slackcheck(ARGS[1])
+    if c == "majcheck": return cmd_majcheck(ARGS[1])
     if c == "provcontrols": return cmd_provcontrols(ARGS[1])
     if c == "controls": return cmd_controls(ARGS[1])
     if c == "profile": return cmd_profile(ARGS[1])

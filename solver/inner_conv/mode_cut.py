@@ -256,13 +256,13 @@ def beta_of(C, L, J): return float(abs(C[4, L + J, J + 1]))
 def extend_tail(out, rho, lim, JF, n, INF):
     """H3 for the centre, proved by a recursion from its own window.  The sums per power of the stored fields are valid for the powers j <= lim = JF - 2 (they include the rounding and the harmonics beyond the stored ones).
     Beyond them: Y is a polynomial of degree JF, so its sums are 0 for j > JF; c = 1 + (1/4) C(Y^2 c) gives c_j <= rho/(2j) sum_a E_a c_(j-1-a) with E = (1/2) Y * Y (sums of moduli multiply, and the
-    algebra of all harmonics is an algebra for every weight e^(sigma |mu|)); W = c Y, Z_j = W_(j+1) / rho (|B| <= 1/rho), G = c Z, each by the sums of products.  The values are nonnegative sums, each product
+    algebra of all harmonics is an algebra for every weight e^(sigma |mu|)); W = c Y, Z_j = W_(j+1) / rho (|B| <= 1/rho), G = c Z, each by the sums of products.  The last entry of Z (power n - 1, about 1e-100) is set to its neighbour's value: it is not bounded here.  The values are nonnegative sums, each product
     taken times INF.  Returns the sequences with the stored window and this extension (clipped at 1e200)"""
     Y = np.zeros(n); Y[:JF + 1] = out["Y"][:JF + 1]; E = 0.5 * np.convolve(Y, Y)[:n] * INF; c = out["c"].copy()
     with np.errstate(over="ignore", invalid="ignore"):
         for j in range(lim + 1, n):
             a = np.arange(0, j); c[j] = min(rho / (2 * j) * float(np.dot(E[a], c[j - 1 - a])) * INF, 1e200)
-        W = out["W"].copy(); W[lim + 1:] = np.minimum(np.convolve(c, Y)[:n][lim + 1:] * INF, 1e200); Z = out["Z"].copy(); Z[lim + 1:n - 1] = W[lim + 2:] / rho * INF; Z[lim] = max(Z[lim], W[lim + 1] / rho * INF); Z[n - 1] = Z[n - 2] * 0.5
+        W = out["W"].copy(); W[lim + 1:] = np.minimum(np.convolve(c, Y)[:n][lim + 1:] * INF, 1e200); Z = out["Z"].copy(); Z[lim + 1:n - 1] = W[lim + 2:] / rho * INF; Z[lim] = max(Z[lim], W[lim + 1] / rho * INF); Z[n - 1] = Z[n - 2]
         G = out["G"].copy(); G[lim + 1:] = np.minimum(np.convolve(c, Z)[:n][lim + 1:] * INF, 1e200)
     res = dict(Y=Y.copy(), c=c, W=W, Z=Z, G=G); res["Y"][:lim + 1] = out["Y"][:lim + 1]; res["Y"][lim + 1:JF + 1] = out["Y"][lim + 1:JF + 1]; return res
 
@@ -323,11 +323,11 @@ def slack_matrices(mt, sto, rho, nb, mut=""):
     return mt.block_matrix(*entries_delta(sto, dl, rho, mt.JM, mt.INF), nb)
 
 
-def omega_matrix(Cn, D, cutM, ix, om_lo, dom):
+def omega_matrix(Bmaj, D, ix, om_lo, dom):
     """Lemma Omega (proof/A_all_modes_cut.md, section 11): with the fields fixed, A = (C(theta) - D) u, u = 1/omega, is linear in u, and |u' - u| = |omega' - omega| / (omega omega') <= dom / om_lo^2, so the change of omega adds
-    du (C(theta) - D) to A.  Returns its entrywise majorant on the layers ix: the harmonics of the block (sum of |C_nu|), the entries beyond them (cutM) and the diagonal D, times dom / om_lo^2 (the units of the
-    data-slack matrix, which is divided by om_lo too)"""
-    B = np.abs(Cn).sum(0) + cutM + np.diag(D); return B[np.ix_(ix, ix)] * (dom / om_lo ** 2) * (1 + 1e-9)
+    du (C(theta) - D) to A.  Returns its entrywise majorant on the layers ix: Bmaj (the block matrix of mode_tail.entries of the centre's sums: sup over theta of the entries of C, harmonics all together, nonnegative) plus the
+    diagonal D, times dom / om_lo^2 (the units of the data-slack matrix, which is divided by om_lo too)"""
+    B = Bmaj + np.diag(D); return B[np.ix_(ix, ix)] * (dom / om_lo ** 2) * (1 + 1e-9)
 
 
 def centre_id(path):
@@ -352,7 +352,7 @@ def cmd_logprofile(path):
     tot, Ym, sto = mt.sequences(F, MF, JF, rho, 0.0, n)[0:3]; Ssig = {sg: mt.sequences(F, MF, JF, rho, sg, n)[2 if plain else 0] for sg in mt.SIGMAS}
     Cn, D = mt.head_harmonics(F, mt.JM, mt.NUC); nb = mt.JM + 1
     cutM = mt.block_matrix(*mt.cut_matrix(Ssig, rho, mt.JM, mt.NUC), nb); slk = slack_matrices(mt, sto, rho, nb, MUT)
-    slo_all = omega_matrix(Cn, D, cutM, np.arange(2 * nb), om_lo, dom) * om_lo if plain else np.zeros((2 * nb, 2 * nb)); Mdiff = cutM + slk + slo_all; h = math.pi / mt.NTH; out = {}
+    slo_all = omega_matrix(mt.block_matrix(*mt.entries(sto, rho, mt.JM), nb), D, np.arange(2 * nb), om_lo, dom) * om_lo if plain else np.zeros((2 * nb, 2 * nb)); Mdiff = cutM + slk + slo_all; h = math.pi / mt.NTH; out = {}
     say(f"setup {time.time() - t0:.0f} s; slack norm {np.linalg.norm(slk, 2) / om_lo:.2e}, omega part {np.linalg.norm(slo_all, 2) / om_lo:.2e}")
     def prof(a0, a1, Jc, Jl):
         amin, amax, adot = min(a0, a1), max(a0, a1), (a1 - a0) / math.pi
@@ -383,7 +383,9 @@ def h2x_constants(rho, om, Fc, Yp, out_ext, ymaj_G, lim, JF, x, J, R, dom, row0,
         Sh = 1 / (1 - qL); keh = Sh * rho * x / (4 * (J + 1)) * 2 * NY * Nc; kel = Cm * rho * x / 4 * 2 * NY * Nc
         th_hh = (keh * NZ + Nc * (keh * NY + Nc) / (rho * x)) / (2 * J + 1); th_lo = (kel * NZ + Nc * (kel * NY + Nc) / (rho * x)) / (2 * J + 1)
         FY, FG = Fc; Fres = 0.0
-        for j in range(J, lim + 1): Fres += x ** j * (float(np.abs(FY[j] - FG[j] / (2 * j + 1 + 1j * np.arange(-(FY.shape[1] // 2), FY.shape[1] // 2 + 1) * om)).sum()) + 1e-10 * ymaj_G[j] / (2 * j + 1))
+        for j in range(J, lim + 1):
+            miss = max(out_ext["G"][j] - float(np.abs(FG[j]).sum()), 0.0)                       # the harmonics beyond the stored ones and the rounding of the stored G: what the sums of mode_tail.sequences add to the stored sum
+            Fres += x ** j * (float(np.abs(FY[j] - FG[j] / (2 * j + 1 + 1j * np.arange(-(FY.shape[1] // 2), FY.shape[1] // 2 + 1) * om)).sum()) + (1e-10 * ymaj_G[j] + miss) / (2 * j + 1) + 1e-15 * Yp[j])
         Ftail = float(sum(x ** j * (Yp[j] + out_ext["G"][j] / (2 * j + 1)) for j in range(lim + 1, JF + 1))) + float(sum(x ** j * out_ext["G"][j] / (2 * j + 1) for j in range(JF + 1, n)))
         Fw = dom / om * (Nc * NZ + Nc * Nc * NY / (rho * x)) / (2 * J + 1) * 4; F = (Fres + Ftail + Fw) * 1.001
         if th_hh >= 1: return dict(ok=False, why=f"theta_hh {th_hh:.3f} >= 1", th_hh=th_hh)
