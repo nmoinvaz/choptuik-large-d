@@ -1,10 +1,11 @@
 import DSS.StripLemma1
 import DSS.StripStep2b
+import DSS.StripCone
 import DSS.StripStep2
 
 /-!
-Axioms of the #1329 leanstrip library (proof/FORMAL.md rows 79 to 81: `DSS/StripMap.lean`, `DSS/StripBoundary.lean`, `DSS/StripLemma1.lean`, `DSS/StripStep2.lean`, `DSS/StripStep2b.lean`),
-every theorem and lemma (119). Run from `lean/` after `lake build`:
+Axioms of the #1329 leanstrip library (proof/FORMAL.md rows 79 to 81: `DSS/StripMap.lean`, `DSS/StripBoundary.lean`, `DSS/StripLemma1.lean`, `DSS/StripStep2.lean`, `DSS/StripStep2b.lean`, `DSS/StripCone.lean`),
+every theorem and lemma (123). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leanstrip.lean
 
@@ -72,6 +73,9 @@ Every theorem must print only propext, Classical.choice, Quot.sound (no native_d
 #print axioms DSS.Strip.bfun_continuous
 #print axioms DSS.Strip.bfun_differentiableOn
 #print axioms DSS.Strip.bot_preimage
+#print axioms DSS.Strip.coneRadius_pos
+#print axioms DSS.Strip.cone_re_le
+#print axioms DSS.Strip.cone_transport
 #print axioms DSS.Strip.cot_key
 #print axioms DSS.Strip.exists_boundary_preimage
 #print axioms DSS.Strip.geom
@@ -127,6 +131,7 @@ Every theorem must print only propext, Classical.choice, Quot.sound (no native_d
 #print axioms DSS.Strip.step2_ode
 #print axioms DSS.Strip.step2_real
 #print axioms DSS.Strip.step2_upper
+#print axioms DSS.Strip.step3_link
 #print axioms DSS.Strip.stripSet_isOpen
 #print axioms DSS.Strip.top_preimage
 #print axioms DSS.Strip.upper_mem_Hbar

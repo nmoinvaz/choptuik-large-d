@@ -162,3 +162,6 @@ import DSS.NKFinalSmooth
 import DSS.KoebeFinal
 import DSS.KoebeStep3
 import DSS.KoebeSharp
+import DSS.StripLemma1
+import DSS.StripStep2b
+import DSS.StripCone
