@@ -337,3 +337,60 @@ j ≥ 40 do not: the ratios of neighbors run from 0.1 to 9.
 outside that step. `series_to_grid.py compare` (branch `wip/i1326-series-to-grid`) finds the two apart at the center
 (p1 by 9e-6 of 0.65) and together to 1e-8 toward the light cone. That grid state frees only the harmonics of p1 up to 5,
 so the grid side is being solved again with more.
+
+## 10. Solutions 8 and 9 as polynomials from D = 56 (#1326)
+
+Verdict: solutions 8 and 9 each have one polynomial in 1/(D − 2) through 12 solves from D = 56 to ∞. The solves at the
+held-out D = 60, 100 and 300 miss it by at most 7e-11 (solution 8) and 1.3e-10 (solution 9). One node shifted by 1e-6
+shows as 1e-6 at a held-out D. These are numerical evidence. The rows are in `nodes_eight.csv` and `nodes_nine.csv`
+under `solver/inner_conv/data`, and `hp/delta_nodes.py` reads them.
+
+A step is the change of Δ from the next lower M or J, or to the second map parameter a + 0.002. Solution 8 has
+a = 0.02957, and 0.0205 from D = 682 up. Solution 9 has a = 0.028.
+
+**Solution 8.**
+
+| D | Δ | M | J | step in M | step in J | step in a |
+|---|---|---|---|---|---|---|
+| 56 | 1.823763511309 | 49 | 300 | 4.9e-07 | 4.7e-16 | -1.1e-23 |
+| 57.1163 | 1.808404739727 | 49 | 300 | 4.4e-07 | 1.0e-16 | -6.3e-25 |
+| 60.6557 | 1.763676472064 | 49 | 300 | 3.0e-07 | 3.0e-19 | -3.4e-29 |
+| 67.2623 | 1.693462211695 | 49 | 300 | 1.6e-07 | 1.7e-24 | +3.8e-35 |
+| 78.3027 | 1.603732756780 | 49 | 250 | 6.4e-08 | 1.5e-22 | +2.3e-32 |
+| 96.5449 | 1.501905562804 | 49 | 250 | 2.0e-08 | 2.3e-31 | +6.4e-44 |
+| 127.92 | 1.396146337468 | 49 | 170 | 5.4e-09 | 2.0e-15 | +1.1e-28 |
+| 186.746 | 1.294727381848 | 49 | 170 | 1.3e-09 | 3.7e-24 | +2.2e-40 |
+| 314.917 | 1.205538857449 | 49 | 170 | 3.0e-10 | 3.4e-31 | -3.2e-54 |
+| 682.33 | 1.135691845500 | 49 | 170 | 8.0e-11 | 9.7e-25 | -4.4e-47 |
+| 2668.2 | 1.091075841296 | 49 | 170 | 3.1e-11 | 3.0e-28 | -4.6e-53 |
+| ∞ | 1.075719255563 | 49 | 170 | 2.1e-11 | 1.5e-28 | -7.1e-55 |
+
+**Solution 9.** The step in a was run at the four lowest nodes.
+
+| D | Δ | M | J | step in M | step in J | step in a |
+|---|---|---|---|---|---|---|
+| 56 | 1.844514371073 | 57 | 300 | 7.2e-08 | 3.0e-10 | -1.9e-16 |
+| 57.1163 | 1.827806161948 | 57 | 300 | 5.9e-08 | 2.6e-11 | -1.8e-17 |
+| 60.6557 | 1.779180135260 | 57 | 300 | 3.3e-08 | 3.0e-13 | -5.6e-21 |
+| 67.2623 | 1.702945408635 | 57 | 250 | 1.2e-08 | 7.1e-12 | -1.4e-17 |
+| 78.3027 | 1.605701308900 | 57 | 250 | 3.1e-09 | 2.0e-16 | not run |
+| 96.5449 | 1.495595535529 | 57 | 250 | 6.1e-10 | 5.3e-25 | not run |
+| 127.92 | 1.381520586870 | 57 | 170 | 1.0e-10 | 1.3e-11 | not run |
+| 186.746 | 1.272389299973 | 57 | 170 | 1.8e-11 | 3.4e-19 | not run |
+| 314.917 | 1.176609753660 | 57 | 170 | 3.4e-12 | 7.8e-27 | not run |
+| 682.33 | 1.101700624836 | 57 | 170 | 7.9e-13 | 1.6e-34 | not run |
+| 2668.2 | 1.053881019648 | 57 | 170 | 2.7e-13 | 5.3e-39 | not run |
+| ∞ | 1.037424503168 | 57 | 170 | 1.9e-13 | 3.8e-40 | not run |
+
+**Two nodes of solution 9 were first solved on solution 10.** At D = 67.2623 and 78.3027 the first solves gave
+Δ = 1.714629589 and 1.610103149. Their steps in M and J were small, so they solve the equations. The polynomial missed
+its held-out D by up to 9e-4, and that was the only sign. The cause was the starting guess, made from states at M = 17,
+J = 130, which are off between D = 66 and 100. The redone solves give 1.702945409 and 1.605701309.
+
+The state at D = 78.3027, followed up in D at M = 25, J = 210, ends at D = ∞ on Δ = 1.003347. Solution 10 has
+Δ = 1.00336 there. So the two states are solution 10. The count of sign changes of the center values does not tell
+them apart: it is 1 for every state of solutions 8, 9 and 10 that was read.
+
+`ladder_nodes.py` now refuses a solve that is off the walk's interpolation at its D by more than 2e-3 of the walk's
+range of Δ. `--rows=FILE.csv` runs the same test on stored rows. It refuses the two states above (1.2e-2 and 4.5e-3
+off) and takes all rows of solution 9 (at most 1.1e-3 off). At 1e-3 it would have refused the true node at D = 186.746.
