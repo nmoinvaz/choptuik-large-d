@@ -13,7 +13,7 @@ set_option linter.unusedSectionVars false
 
 namespace DSS.NKHypGrow
 
-open Metric Set DSS.NKReal DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF Filter Topology
+open Metric Set DSS.NKReal DSS.NKBoxArith DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF Filter Topology
 
 variable {ρ : ℝ} [Fact (0 < ρ)]
 
@@ -707,6 +707,54 @@ theorem nodeBd_of_numbers {P : Set ℝ} {x₀ : ℝ → EOdd ρ} {ek de y1 w1 s 
     have h2 : Phi ρ e' y.2 y.1 E = Hop ρ 0 e' (Qg (e1 e' : ℂ) (e' : ℂ) y.2 y.1 E) := rfl
     rw [h2]
     exact lt_of_le_of_lt h1 hres
+
+
+/-- **The contraction on the node's ball**, from `NodeBd` and the arithmetic of the row (`NodeArith`): for every `e′` in the cell and every `(Y, ω)` in reach,
+`Φ_{e′}(·; Y, ω)` maps `closedBall E₁ ε₁` into itself and is `q`-Lipschitz there, so it has one fixed point `E*` in it. -/
+theorem nodeBd_fixed {P : Set ℝ} {x₀ : ℝ → EOdd ρ} {ek de y1 w1 s : ℝ} {r : NodeRow} {E₁ : S ρ} {ω₀ : ℝ} {ρq : ℚ} (hρq : ρ = ρq)
+    (hω₀ : ω₀ ≠ 0) (hθ : (thetaX ρ (x₀ ek : XP ρ)).2 = (ω₀ : ℂ)) (hs : s < 1) (hw1 : w1 ≤ s * |ω₀|) (hK : 1 / (1 - s) ≤ (r.K : ℝ))
+    (hε : 0 < r.eps1) (hq0 : 0 ≤ r.q) (hq1 : r.q < 1) (hK0 : 0 ≤ r.K) (hW0 : 0 ≤ r.Wb) (hZ0 : 0 ≤ r.Zb) (hP0 : 0 ≤ r.Pb) (hE0 : 0 ≤ r.Eb)
+    (hρε : ρq * r.eps1 < 1) (hqb : qbRat ρq r.bk r.K r.Wb r.Zb r.Pb r.Eb r.eps1 ≤ r.q) (hbk0 : 0 ≤ r.bk) (hbk1 : r.bk < 1)
+    (hbk : ek + de ≤ r.bk) (hPnn : ∀ e' ∈ P, 0 ≤ e') (h : NodeBd P x₀ ek de y1 w1 r E₁) :
+    ∀ e' ∈ P, |e' - ek| ≤ de → ∀ y : S ρ × ℂ, ‖y.1 - (thetaX ρ (x₀ ek : XP ρ)).1‖ ≤ y1 → ‖y.2 - (thetaX ρ (x₀ ek : XP ρ)).2‖ ≤ w1 →
+      Set.MapsTo (Phi ρ e' y.2 y.1) (closedBall E₁ (r.eps1 : ℝ)) (closedBall E₁ (r.eps1 : ℝ)) ∧
+      LipschitzOnWith ((r.q : ℝ).toNNReal) (Phi ρ e' y.2 y.1) (closedBall E₁ (r.eps1 : ℝ)) ∧ ∃ E ∈ closedBall E₁ (r.eps1 : ℝ), E = Phi ρ e' y.2 y.1 E := by
+  intro e' he' hd y hy1 hy2
+  have hρ : 0 < ρ := Fact.out
+  have hq0' : (0 : ℝ) ≤ r.q := by exact_mod_cast hq0
+  have hq1' : (r.q : ℝ) < 1 := by exact_mod_cast hq1
+  have hε' : (0 : ℝ) < r.eps1 := by exact_mod_cast hε
+  have he0 := hPnn e' he'
+  have he1 : e' ≤ r.bk := by linarith [(abs_le.1 hd).2]
+  have he1' : e' < 1 := lt_of_le_of_lt he1 (by exact_mod_cast hbk1)
+  have hqe : qb ρ e' (r.K : ℝ) (r.Wb : ℝ) (r.Zb : ℝ) (r.Pb : ℝ) (r.Eb : ℝ) (r.eps1 : ℝ) ≤ (r.q : ℝ) :=
+    qb_le_box hρq hbk1 hbk0 hK0 hW0 hZ0 hP0 hE0 hε.le hρε hqb he0 he1
+  obtain ⟨hW, hZ, hP, hE⟩ := h.1 e' he' hd y hy1 hy2
+  have hB : ‖Bop ρ 0 y.2‖ ≤ (r.K : ℝ) / ρ := by
+    have h3 : ‖y.2 - (ω₀ : ℂ)‖ ≤ s * |ω₀| := by rw [← hθ]; exact hy2.trans hw1
+    have := norm_Bop_near (ρ := ρ) hω₀ hs h3
+    refine this.trans ?_
+    calc 1 / ρ * (1 / (1 - s)) ≤ 1 / ρ * (r.K : ℝ) := mul_le_mul_of_nonneg_left hK (by positivity)
+      _ = (r.K : ℝ) / ρ := by ring
+  have hlip := lip_Phi (ρ := ρ) ⟨he0, he1'⟩ hε'.le hB hW hZ hP hE
+  have hlip' : ∀ E ∈ closedBall E₁ (r.eps1 : ℝ), ∀ E' ∈ closedBall E₁ (r.eps1 : ℝ),
+      ‖Phi ρ e' y.2 y.1 E - Phi ρ e' y.2 y.1 E'‖ ≤ (r.q : ℝ) * ‖E - E'‖ := fun E hE E' hE' =>
+    (hlip E hE E' hE').trans (mul_le_mul_of_nonneg_right hqe (norm_nonneg _))
+  have hres := h.2 e' he' hd y hy1 hy2
+  have hmap : Set.MapsTo (Phi ρ e' y.2 y.1) (closedBall E₁ (r.eps1 : ℝ)) (closedBall E₁ (r.eps1 : ℝ)) := fun E hE => by
+    rw [mem_closedBall, dist_eq_norm]
+    have h1 := hlip' E hE E₁ (mem_closedBall_self hε'.le)
+    have h2 : ‖E - E₁‖ ≤ r.eps1 := by simpa [dist_eq_norm] using mem_closedBall.1 hE
+    calc ‖Phi ρ e' y.2 y.1 E - E₁‖ = ‖(Phi ρ e' y.2 y.1 E - Phi ρ e' y.2 y.1 E₁) + (Phi ρ e' y.2 y.1 E₁ - E₁)‖ := by congr 1; abel
+      _ ≤ _ := norm_add_le _ _
+      _ ≤ r.q * r.eps1 + (1 - r.q) * r.eps1 := add_le_add (h1.trans (mul_le_mul_of_nonneg_left h2 hq0')) hres.le
+      _ = r.eps1 := by ring
+  have hLip : LipschitzOnWith ((r.q : ℝ).toNNReal) (Phi ρ e' y.2 y.1) (closedBall E₁ (r.eps1 : ℝ)) := by
+    refine LipschitzOnWith.of_dist_le_mul fun E hE E' hE' => ?_
+    rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal _ hq0']
+    exact hlip' E hE E' hE'
+  have hqn : (((r.q : ℝ).toNNReal : NNReal) : ℝ) < 1 := by rwa [Real.coe_toNNReal _ hq0']
+  exact ⟨hmap, hLip, exists_fix_of_contr hqn hε' y.2 y.1 hmap hLip⟩
 
 end Node
 
