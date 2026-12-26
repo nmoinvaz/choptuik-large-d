@@ -149,6 +149,8 @@ pub const MUT_STRONG: u8 = 5;
 /// --leap=1 takes the first step of a cut below --inner whole, writes it to --stage and ends unsolved. It is for a start whose
 /// steps are all halved: the strong directions are then solved again on a grid with more nodes (regrid), where they are less
 /// nonlinear.
+/// --pass=e hands over to the next cut once a step is below e. The directions left out turn a little from step to step, so the
+/// steps of an early stage can stall above --tol.
 /// The control --mutate=strong leaves out mu's direction as well.
 pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<Solved, String> {
     let sh = layout::<B>(s, o)?;
@@ -183,15 +185,17 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let mut far = true;
     let inner = num("inner", 0.0)?;
     let leap = num("leap", 0.0)? != 0.0;
+    let pass = num("pass", 0.0)?;
     let mut kept = None;
     // the first step's contraction
     let mut theta = None;
     let t = Instant::now();
-    for &cut in &cuts {
-        if seen.iter().filter(|&&x| x < cut).count() == out {
+    for (k, &cut) in cuts.iter().enumerate() {
+        if done && seen.iter().filter(|&&x| x < cut).count() == out {
             continue;
         }
         done = false;
+        let mut passed = false;
         if far && cut < near {
             (far, kept) = (false, None);
         }
@@ -249,6 +253,10 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             let (mut dz, mut size) = step(f);
             println!("  cut {cut:.0e} step {it}: {count} weak of sigma {low:.1e} up, next {next:.1e}; |F| {fmax:.1e}, |dz| {size:.1e}; Delta {}; {:.0} s",
                 show(delta(&state(&x))), t.elapsed().as_secs_f64());
+            if size < pass && k + 1 < cuts.len() {
+                passed = true;
+                break;
+            }
             if leap && cut < inner {
                 add::<P>(&mut x, P::ONE, &dz);
                 break;
@@ -283,12 +291,12 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             }
         }
         let r = state(&x);
-        println!("stage {cut:.0e} {}: D {} M {}, {out} left out, |F| {:.2e}; Delta {}; {}", if done { "done" } else { "NOT done" },
+        println!("stage {cut:.0e} {}: D {} M {}, {out} left out, |F| {:.2e}; Delta {}; {}", if done { "done" } else if passed { "passed on" } else { "NOT done" },
             s.d.hi, s.m, max::<P>(&residual(&x)?), show(delta(&r)), tails(&layout::<B>(&r, o)?, &r));
         if let Some(p) = o.kw.get("stage") {
             r.write(p)?;
         }
-        if !done {
+        if !done && !passed {
             break;
         }
         if cut < lowest {
@@ -309,6 +317,7 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
         let (_, (q, u, sv)) = kept.as_ref().unwrap();
         let f = residual(&x)?;
         let d0 = delta(&state(&x));
+        let c0 = constraints(&sh, &state(&x));
         let mut moves = 0.0;
         let mut text = "sigma,left_out,component,dDelta,residual,missing_step,missing_Delta,dconstraint,unknowns\n".to_string();
         for (i, ((q, u), s)) in q.iter().zip(u).zip(sv).enumerate() {
@@ -320,7 +329,7 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             let (c, r, pull) = (hi::<P>(dot::<P>(q, &x)), hi::<P>(dot::<P>(u, &f)), (delta(&state(&to)) - d0).hi / 1e-3);
             let mut to = x.clone();
             add::<P>(&mut to, of::<P>(1e-6), q);
-            let breaks = tails(&sh, &state(&to)).constraint / 1e-6;
+            let breaks = constraints(&sh, &state(&to)).iter().zip(&c0).map(|(&a, &b)| (a - b).hi.abs()).fold(0.0, f64::max) / 1e-6;
             let missing = -r / s * pull;
             moves += if i < out { missing.abs() } else { 0.0 };
             text += &format!("{s:.2e},{},{c:.2e},{pull:.2e},{r:.2e},{:.2e},{missing:.2e},{breaks:.2e},{}\n", u8::from(i < out), -r / s, names.join("; "));
