@@ -15,7 +15,7 @@
 // powers, the transforms between harmonics and grid, and the eliminations.  Each is a product of matrices, done exactly
 // by residues with the dgemm of a BLAS.
 //
-// Build (GMP, MPFR and a BLAS; FL = 4 is enough up to solution 75, 5 to 100):
+// Build (GMP, MPFR and a BLAS; FL = 4 is enough up to solution 67, 5 to 90, 6 to 100):
 //     clang++ -O3 -mcpu=native -std=c++17 -DFL=4 -I/opt/homebrew/include -L/opt/homebrew/lib ladder_newton.cpp
 //         -o ladder_newton -lmpfr -lgmp -framework Accelerate
 //

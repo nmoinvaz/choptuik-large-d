@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 03:19 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 75. Neither
+**State, 2026-12-26 04:16 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 75. Neither
 of its two versions, as fitted, is exact.**
 
 - **Solved:** 1 to 75, with none left out by the count of the turns of the phase. From 21 on the last step in M moves ω
@@ -709,9 +709,10 @@ tail form near ω = 11. The third pair of columns takes the sum over all zigzags
 (−1)^m of the half periods, as the partner. It drifts in the same way. **So no choice of partner is what is missing.**
 Common to all three is the source at −S₀, whose amplitude 𝒦(ℓ) step 4 only assumes.
 
-*Conjecture:* 𝒦 causes the drift. The next order of step 2 near −S₀ is, by an estimate by hand that was not checked, a
-term L²/(24(S + S₀)) in −d ln f/dS with L = ln(4/(B(S + S₀))). Then ln 𝒦 is a cubic in ℓ at leading order, too steep for
-the remainders used so far.
+*Conjecture:* 𝒦 causes the drift. The reason given for it was an estimate by hand, a term L²/(24(S + S₀)) in −d ln f/dS
+with L = ln(4/(B(S + S₀))), which would make ln 𝒦 a cubic in ℓ. **That estimate was wrong.** The next order of step 2 is
+worked out below, and on the solved centers it is 9 to 1800 times smaller. The conjecture is left without a reason. Its
+test stays as it was written.
 
 *What would refute it* (`ladder_law_center.py cause`, written 02:52 UTC, 26 December, before 80 to 100 were solved). If
 𝒦 is the cause, the size remainder must go on as a cubic in ℓ. If a term of order ω is missing in the exponent, it must
@@ -737,7 +738,53 @@ twice the change from J 160 to 240. If it holds, f(ℓ) can be compared with the
 
 (The runs have not been made yet.)
 
-*Status:* the slopes are numerical evidence, their cause is a conjecture.
+*Status:* the slopes are numerical evidence, their cause is not known.
+
+**The next order of step 2, on the solved centers** (`ladder_law_source.py order`, `data/ladder_law_next_order.csv`).
+Write −d ln f/dS = ω²v₀ + ωv₁ + v₂ + … . The mean of each v over a period follows, order by order, from averages of the
+center's own c and its derivatives. On the solved centers of 20, 50 and 75 this gives the rate of ln f per unit of ln y
+at order 1, y = S + S₀:
+
+| y/S₀ | rate at 20 | at 50 | at 75 | the estimate by hand, 20 to 75 |
+|---|---|---|---|---|
+| 0.5 | −0.151 | −0.139 | −0.135 | 1.4 to 1.6 |
+| 0.3 | −0.119 | −0.106 | −0.101 | 1.7 to 1.8 |
+| 0.2 | −0.092 | −0.076 | −0.069 | 1.9 to 2.1 |
+| 0.1 | −0.056 | −0.034 | −0.020 | 2.3 to 2.5 |
+| 0.05 | −0.034 | −0.016 | −0.002 | 2.7 to 3.0 |
+
+With these three orders the mean of the equation over a period must vanish up to terms of order 1/ω. In units of ω²
+there is 0.80 left at 20, 0.57 at 50 and 0.48 at 75, at y = 0.5S₀, which falls like 1/ω. `check --mutate=next_order`
+puts the estimate by hand in and fails.
+
+**The source is not at −S₀ but next to it** (`ladder_law_source.py points`, `data/ladder_law_source.csv`). The solved
+center is smooth at S = −S₀. It is singular at a pair of points −S₀ + S₀Y/ω, one above and one below the real line:
+
+| n | ω | Y | spread | added to the size | zigzag size left | tail size left |
+|---|---|---|---|---|---|---|
+| 20 | 7.96 | −1.16 ± 1.52i | 0.29 | 2.26 | 6.64 | 6.12 |
+| 30 | 9.30 | −1.06 ± 1.35i | 0.09 | 2.54 | 6.89 | 6.22 |
+| 40 | 10.43 | −0.96 ± 1.37i | 0.03 | 2.79 | 6.93 | 6.10 |
+| 50 | 11.44 | −0.97 ± 1.25i | 0.04 | 2.84 | 7.04 | 6.06 |
+| 60 | 12.35 | −0.88 ± 1.27i | 0.03 | 3.04 | 6.93 | 5.80 |
+| 70 | 13.19 | −0.85 ± 1.26i | 0.03 | 3.15 | 6.84 | 5.56 |
+| 75 | 13.59 | −0.86 ± 1.24i | 0.03 | 3.16 | 6.84 | 5.49 |
+| 80 | 13.98 | −0.82 ± 1.26i | 0.03 | 3.27 | 6.73 | 5.30 |
+
+- *This confirms the scale S₀/ω that step 4 assumes.* The spread is the change between two ranges of powers. Below
+  solution 20 the powers do not give the points well.
+- *Its cost in size* is the change of the size condition when the action starts at the upper point and not at −S₀. It
+  grows by about 1.8 per unit of ln ω and removes no drift: without it the size remainder of the tail form still goes
+  from 6.1 at 20 through 6.2 at 45 to 5.3 at 80.
+- *Status:* numerical evidence, solutions 20 to 80. Step 4 can now be stated with the true points, but 𝒦 itself has not
+  been measured.
+
+**Why the remainders may not settle before solution 100.** This is reasoning and not a proof. The tail's disturbance is
+linear only for S ≫ 1/(2B). Its jump is smaller than the disturbance itself only for x > πω/2, that is for S < ωC∞²/(2π)
+(item 3 of step 3, with |1/Γ(−iω)| of order e^(πω/2)). With C∞² ≈ 1/(2B) the two ends are apart by a factor ω/(2π): 1.8
+at solution 50, 2.2 at 75, about 2.5 at 100. Both forms need this factor to be large. By their own steps of ω² it
+reaches 10 near solution 2000. So a miss at 75 or 100 refutes a form with its remainder. It does not refute the balance
+of step 5 for n → ∞.
 
 **Step 6, the zigzag at S₁, and which partner wins.** The zigzags at −S₀ + iπm/(2B) send disturbances too. Their size
 against the tail's is, in the leading exponents, e^(0.0066ω² + 0.009ω) for m = 1 at k = 0.0275, with 0.0018, 0.0009 and
@@ -799,7 +846,8 @@ part of the list, never the whole of it.
 
 ## Scripts, data and controls
 
-Build the solver from the repository's root. It needs GMP, MPFR and a BLAS. Solutions from 76 on use `-DFL=5`.
+Build the solver from the repository's root. It needs GMP, MPFR and a BLAS. Solutions from 68 on use `-DFL=5`, those
+from 91 on `-DFL=6`.
 
 ```sh
 clang++ -O3 -mcpu=native -std=c++17 -DFL=4 -I/opt/homebrew/include -L/opt/homebrew/lib \
@@ -836,6 +884,7 @@ clang++ -O3 -mcpu=native -std=c++17 -DFL=4 -I/opt/homebrew/include -L/opt/homebr
 | ladder_law_along.csv | `ladder_law_center.py along DIR` with the states of I1326-law-mm5/states |
 | ladder_law_cause_forecast.csv | `ladder_law_center.py cause --write` |
 | ladder_law_residual_size.csv | `ladder_climb.py solutions OUT1 OUT2` |
+| ladder_law_source.csv, ladder_law_next_order.csv | `ladder_law_source.py points DIR`, `order DIR`, with full-digit states |
 | ladder_law_slopes.csv | `ladder_law_center.py slopes` |
 | ladder_law_held.csv | `ladder_law_tail.py held DIR W J A1,A2 --exe=FILE` |
 | ladder_law_centers.csv | `ladder_law.py centers DIR` |
@@ -858,6 +907,7 @@ Each check was seen to pass and, with its fault, to fail (2026-12-25, 21:32 to 2
 | `ladder_law.py check` | 0 | `--mutate=action`, `--mutate=shape`, `--mutate=index` | 1, 1, 1 |
 | `ladder_law_tail.py check` | 0 | `--mutate=gamma`, `--mutate=path`, `--mutate=action`, `--mutate=partner` | 1, 1, 1, 1 |
 | `ladder_law_center.py check DIR` | 0 | `--mutate=wrong_k`, `--mutate=period` | 1, 1 |
+| `ladder_law_source.py check DIR` | 0 | `--mutate=next_order`, `--mutate=digits` | 1, 1 |
 | `ladder_climb.py polish OUT _Jup 60`: moved by 9×10⁻²⁶ | 0 | the state of 55 at J 509 that the old stop rule had accepted: moved by 7×10⁻⁶ in ω, 3×10⁻⁵ in A | 1 |
 | `ladder_climb.py residual OUT`: 1.5×10⁻¹⁴ | 0 | `LADDER_FAULT=1`, 10⁻⁶ in one product: 1.1×10⁻⁶ | 1 |
 | a solve of the new solver | 0 | `LADDER_FAULT=2`, omega's weights left out of the elimination: no convergence, nothing written | 1 |

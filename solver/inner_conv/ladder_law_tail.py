@@ -40,7 +40,7 @@ p and q are polynomials in l; everything else has no free number.
     held DIR W J A1,A2,... --exe=FILE [--m=9]
         g of held solves at omega = W against the tail's jump in leading order (no free number), rows of
         data/ladder_law_held.csv
-    across STATE J A1:A2:STEP --exe=FILE [--m=17] [--scale=0.75]
+    across STATE J A1:A2:STEP --exe=FILE [--m=17] [--scale=0.75 | --size=40]
         g over the tail's part at the state's omega with other A: rows of data/ladder_law_two_parts.csv
     fixed FILE W J M SIZE k1,k2,... --exe=FILE
         the same at omega = W and fixed shapes, with the scale that gives ln|g| = SIZE at small A: rows of FILE
@@ -240,6 +240,10 @@ def across(start, J, As):
     m0, j0, a0, w, Y, Z = lc.read(start)
     M = int(OPT.get("m", 17))
     a = a0 * float(OPT.get("scale", 0.75))
+    if "size" in OPT:  # the scale that gives ln|g| about this size where the tail leads
+        k = law.brentq(lambda k: law.power(k) - (np.abs(Y[0]) ** 2).sum() / 2 / w**2, 1e-3, 0.99999)
+        a = law.brentq(lambda x: late(k, w, np.exp(x), J).real + 13.3 - float(OPT["size"]), -9, 0, xtol=1e-3)
+        a = float(np.exp(a))
     Y, Z = (lc.fit(lc.revar(F, a0, a, J), M, J) for F in (Y, Z))
     path = f"{HERE}/data/ladder_law_two_parts.csv"
     rows = {}
@@ -250,7 +254,18 @@ def across(start, J, As):
         q = A / abs(Y[0, 0])
         lc.write(f"{tmp}/across.in", M, J, a, w, Y * q, Z * q)
         t = subprocess.run(
-            ["nice", "-n", "10", lc.EXE, f"{tmp}/across.in", f"{tmp}/across.out", "1", "2", "20", "1e-14"],
+            [
+                "nice",
+                "-n",
+                "10",
+                lc.EXE,
+                f"{tmp}/across.in",
+                f"{tmp}/across.out",
+                "1",
+                OPT.get("threads", "2"),
+                "20",
+                "1e-14",
+            ],
             capture_output=True,
             text=True,
         )
