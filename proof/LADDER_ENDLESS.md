@@ -436,9 +436,13 @@ it fails, and each control (`--mutate=NAME`) fails and exits 1. The solved numbe
 | `region` | A3 at four complex ξ, ω 4 to 10: (ln\|D\| − ω²V)/ω must not grow | 1.63 to 3.01 at ω 10, and flat from 8 on | the other branch for V |
 | `transport` | Lemma 10 at ξ = 2.1, ω 3 to 10: what is left of ln D | real part grows by 2.8 to 2.7 per unit of ln ω; argument settles at 0.62 turns | Q₊ for Q₋ |
 | `zeros` | the 30 stored zeros by one Newton step of a second program (`--n=30` for all) | the first 8 within 4×10⁻¹³, index +1 | ω moved by 10⁻⁴ |
-| `flux` | the crossings of step 5 as whole numbers, \|x\| < 40, arg x from −20° to 0, ω from 0.3 to 5.9 | FLUX | one stored zero left out |
+| `flux` | the crossings of step 5 as whole numbers, \|x\| < 40, arg x from −20° to 0, ω from 0.3 to 5.9 | 5 stored zeros in through x > 0, 1 out through the ray, 0 through the arc; N = 4 at 5.9, 0 at 0.3 | one stored zero left out |
 | `geometry` | C1 to C6 | section 3 | c1 to c6 |
 | `tip`, `fresh` | the size of the jump at the tip against the limit problem | below | the terms odd in iω left out |
+
+`flux` failed at first. Its sampler lost turns of the argument on the edge arg x = −20°, at ω below 0.6, and one face
+had the wrong sign. A turn lost on an edge that two faces share cancels in the balance. So each edge is now sampled
+until halving all steps changes nothing.
 
 **The zeros** (`data/ladder_endless_zeros.csv`). The first is x = 7.97664, ω = 3.97897; the 30th x = 151.745, ω =
 10.7274. Below ω = 5, 6, 8 and 10 there are 3, 5, 13 and 25. So N/ω² is 0.12, 0.14, 0.20 and 0.25 there, against the
