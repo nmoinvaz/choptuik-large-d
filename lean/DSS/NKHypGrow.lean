@@ -1645,4 +1645,50 @@ theorem norm_Bder_le_C {ω : ℂ} (hre : ω.re ≠ 0) (f : S ρ) : ‖Bder ρ ω
 
 end Ellipse
 
+section CenterC
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+
+theorem chebPolyC_fst (K : ℕ) (cf : ℕ → S ρ × ℂ) (a b : ℝ) (e : ℂ) :
+    (chebPolyC K cf a b e).1 = chebPolyC K (fun k => (cf k).1) a b e := by
+  unfold chebPolyC; simp [Prod.fst_sum]
+
+theorem chebPolyC_snd (K : ℕ) (cf : ℕ → S ρ × ℂ) (a b : ℝ) (e : ℂ) :
+    (chebPolyC K cf a b e).2 = chebPolyC K (fun k => (cf k).2) a b e := by
+  unfold chebPolyC; simp [Prod.snd_sum]
+
+theorem norm_chebPolyC_le {ϱ : ℝ} (hϱ : 1 < ϱ) (K : ℕ) (cf : ℕ → V) (a b : ℝ) {s : ℂ} (hs : s ∈ Ell ϱ) :
+    ‖∑ k ∈ Finset.range K, ((Polynomial.Chebyshev.T ℂ (k : ℤ)).eval s) • cf k‖ ≤
+      ∑ k ∈ Finset.range K, ‖cf k‖ * ((ϱ ^ k + (ϱ ^ k)⁻¹) / 2) := by
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ => ?_)
+  rw [norm_smul, mul_comm]
+  exact mul_le_mul_of_nonneg_left (DSS.NKWideB.norm_T_le_ell hϱ hs k) (norm_nonneg _)
+
+theorem norm_T_zero_le (k : ℕ) : ‖(Polynomial.Chebyshev.T ℂ (k : ℤ)).eval (0 : ℂ)‖ ≤ 1 := by
+  have h : (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval ((0 : ℝ) : ℂ) = (((Polynomial.Chebyshev.T ℝ (k : ℤ)).eval (0 : ℝ) : ℝ) : ℂ) := by
+    have := congrArg (fun p => Polynomial.eval ((0 : ℝ) : ℂ) p) (Polynomial.Chebyshev.map_T (Complex.ofRealHom) (k : ℤ))
+    simp only [Polynomial.eval_map] at this
+    rw [← this]; exact Polynomial.eval₂_at_apply Complex.ofRealHom (0 : ℝ)
+  have h0 : ((0 : ℝ) : ℂ) = 0 := by simp
+  rw [h0] at h
+  rw [h, Complex.norm_real, Real.norm_eq_abs]
+  exact Polynomial.Chebyshev.abs_eval_T_real_le_one _ (by simp)
+
+/-- **The move of a complex Chebyshev center over the ellipse**: `‖P(e) − P(c)‖ ≤ Σ ‖c_k‖ (t_k + 1)`, `t_k = (ϱ^k + ϱ^{-k})/2`
+(the note: `|T_k(s′) − T_k(0)| ≤ t_k + 1`). -/
+theorem norm_chebPolyC_sub_le {ϱ c h : ℝ} (hϱ : 1 < ϱ) (hh : 0 < h) (K : ℕ) (cf : ℕ → V) {a b : ℝ} (hc : c = (a + b) / 2)
+    (hh' : h = (b - a) / 2) {e : ℂ} (he : e ∈ Ue ϱ c h) :
+    ‖chebPolyC K cf a b e - chebPolyC K cf a b (c : ℂ)‖ ≤ ∑ k ∈ Finset.range K, ‖cf k‖ * ((ϱ ^ k + (ϱ ^ k)⁻¹) / 2 + 1) := by
+  subst hc hh'
+  have hs : ((e - (((a + b) / 2 : ℝ) : ℂ)) / (((b - a) / 2 : ℝ) : ℂ)) ∈ Ell ϱ := he
+  unfold chebPolyC
+  have h0 : (((((a + b) / 2 : ℝ) : ℂ) - (((a + b) / 2 : ℝ) : ℂ)) / (((b - a) / 2 : ℝ) : ℂ)) = 0 := by simp
+  rw [h0, ← Finset.sum_sub_distrib]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ => ?_)
+  rw [← sub_smul, norm_smul, mul_comm]
+  refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
+  exact (norm_sub_le _ _).trans (add_le_add (DSS.NKWideB.norm_T_le_ell hϱ hs k) (norm_T_zero_le k))
+
+end CenterC
+
 end DSS.NKHypGrow
