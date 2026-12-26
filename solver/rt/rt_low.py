@@ -38,9 +38,9 @@ constraint to 2e-6, second those of the lowest point's second values,
 own that of a second setting between two others, nodes and orders give the lowest second setting the nodes or the orders of the point itself.  Of the
 lowest point, for (5): limit and step raise its constraint and last step, other its second setting's constraint, far moves that value and fewer the
 one on 192 points by 2e-7, none leaves the latter out.  Each must fail.
---low=D leaves out the points below D, for the controls while the lowest ones do not count.
+--low=D leaves out the points below D, for the controls while the lowest ones do not count, --skip=D,D those that are steps of the walk only, by name.
 --write holds the points that count and no others.  hp/data/points_rt_third.csv is
-`table OUT --series=hp/data/points_series_s3low.csv --write=hp/data/points_rt_third.csv`, OUT the folder rt/rtwalk/s3 of raw I1326-lowd-mm5.
+`table OUT --series=hp/data/points_series_s3low.csv --skip=3.0019 --write=hp/data/points_rt_third.csv`, OUT the folder rt/rtwalk/s3 of raw I1326-lowd-mm5.
 From D 3.0017 down a second setting in it differs from the first in the nodes and the orders of the end series only, not in the weight of the constraint,
 because with the lighter weight the constraint is expected at 2e-6 to 7e-6 there, over the limit; the table prints "same weight".
 """
@@ -277,13 +277,14 @@ def below(p, value, mutate):
     return [f"(5{n})" for n, ok in good.items() if not ok]
 
 
-def table(outs, write, series, mutate, low=3.0):
+def table(outs, write, series, mutate, low=3.0, skip=()):
     """the rows of each solution on 64 points or more, judged by the three rules at the top"""
     pts = {}
     for out in outs:
         with open(f"{out}/walk.jsonl") as f:
             for r in map(json.loads, f):
                 if r["taken"] and r["tag"] != "seed" and float(r["D"]) >= low: pts.setdefault((r["solution"], r["D"]), {})["nodes" if r["tag"] else r["M"]] = dict(r, out=out)
+    for k in [k for k in pts if k[1] in skip]: print(f"solution {k[0]} D {k[1]}: left out, a step of the walk and no point"); del pts[k]
     ref = {}
     if series:
         with open(series) as f: ref = {(int(r["solution"]), float(r["D"])): float(r["Delta"]) for r in csv.DictReader(f)}
@@ -344,7 +345,7 @@ if __name__ == "__main__":
     kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
     if args[:1] == ["rule"]: sys.exit(rule(kw.get("mutate")))
     if len(args) < 2 or args[0] not in ("seed", "walk", "fine", "coarse", "nodes", "table"): sys.exit(__doc__)
-    if args[0] == "table": sys.exit(table(args[1:], kw.get("write"), kw.get("series"), kw.get("mutate"), float(kw.get("low", 3))))
+    if args[0] == "table": sys.exit(table(args[1:], kw.get("write"), kw.get("series"), kw.get("mutate"), float(kw.get("low", 3)), kw.get("skip", "").split(",")))
     out = os.path.abspath(args[1])
     kw.update(out=out, exe=os.path.abspath(os.path.expanduser(kw["exe"])), threads=int(kw.get("threads", 4)))
     if args[0] in ("seed", "walk"): sys.exit({"seed": seed, "walk": walk}[args[0]](kw, out, int(args[2]), args[3:]))

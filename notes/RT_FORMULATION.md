@@ -2995,7 +2995,7 @@ python3 solver/rt/rt_shoot_cond.py RTSHOOT STATE.rts            # 17.6's singula
 
 ## 18. Following an echoing solution toward D = 3 (#1326)
 
-**Verdict: `rtshoot`, with the weak directions solved in stages, carries the third solution from D 9.4 to D 3.0021, at
+**Verdict: `rtshoot`, with the weak directions solved in stages, carries the third solution from D 9.4 to D 3.0017, at
 1.5 to 58 minutes a point. It does not carry the fourth.** All numbers are numerical evidence. The commands, the rules
 and every failed trial are in [LOW_D.md](../solver/rt/shoot/LOW_D.md), the values in `solver/rt/data/rt_values.csv` and
 `hp/data/points_rt_third.csv`, the raw output in `I1326-lowd-mm5`.
@@ -3043,9 +3043,12 @@ smooth at the light cone, and plain Newton does not get past them.
 | 3.005 | 14.432334421360 | 192 | | +1.6e-12 | 1603 |
 | 3.0026 | 14.278081783822 | 256 | -4.1e-10 | | 1185 |
 | 3.0021 | 14.235033532995 | 256 | -9.4e-10 (their constraint 8.6e-6) | -1.2e-12 | 3467 |
+| 3.0017 | 14.196078556044 | 256 | -6.1e-8 (their constraint 2.0e-5) | -4.0e-13, at the same weight of the constraint | 1480 |
 
-From D 3.05 to 3.005 both settings use 192 points. At D 3.05 and below the number of points has been varied only at D
-3.004, 3.0032, 3.0026 and 3.0021, by 1.5e-11 to 9.4e-10 in Δ.
+From D 3.05 to 3.005 both settings use 192 points. At D 3.05 and below the number of points has been varied only at the
+five points from D 3.004 to 3.0017, by 1.5e-11 to 6.1e-8 in Δ. That difference grew 65 times over the last step, so 192
+points end there as a measure of the size. The constraint on 256 points, 1.9e-8 at D 3.0017, is still 50 times below its
+limit. LOW_D.md section 7 has both and what a larger size would cost.
 
 ### 18.4 Solution 4
 
@@ -3059,9 +3062,10 @@ and not its Δ. Holding Δ fixed did not get around it (18.2), so solution 4 sta
 
 - `cargo test` in `solver/rt/shoot`: `tests/noise.rs` moves a start along the weak directions. A solve that uses the
   equations brings the whole state back to 1e-8. One that does not must leave it more than 1e-6 off.
-- `rt_low.py table --low=3.005`: exit 0, and exit 1 with `--mutate=jump`, `check`, `end`, `constraint`, `second` and
-  `own`. The six controls of the rule below D 3.0026 exit 1 on planted records. A jump of 1e-4 planted at any point
-  below D 3.5 is found, except at the lowest one, where the limit is 1e-3.
+- `rt_low.py table --skip=3.0019`: exit 0, and exit 1 with each of its 14 mutations: `jump`, `check`, `end`,
+  `constraint`, `second`, `own`, `limit`, `step`, `other`, `far`, `fewer`, `none`, `nodes` and `orders`. Without
+  `--skip` it exits 1, on D 3.0019 only. A jump of 1e-4 planted at any one point is found, except upward at the lowest
+  one, where the limit is 1e-3.
 - `solver/inner_conv/check_ladder_dd.py`: the double-double series build against the fixed-point one, 2.5e-25 apart in ω
   at D 16. A start that blows up must give exit 1. `--mutate=product`, `elimination`, `equation`, `sum` and `nan` exit
   1.
