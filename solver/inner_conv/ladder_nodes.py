@@ -36,7 +36,7 @@ def run(sol, Dlow, walk, out, Ms, Js, n, held, part):
     todo = [(D, "node") for D in nodes(Dlow, n)][::-1] + [(D, "held") for D in held]
     for D, kind in todo[part[0]::part[1]]:
         if D in done: continue
-        x = W.x_of(D); near = sorted(sorted(known, key=lambda u: abs(u - x))[:4]); g = W.guess([(u, W.load(known[u])) for u in near], x)
+        x = W.x_of(D); near = sorted(sorted(known, key=lambda u: abs(u - x))[:4]); g = W.guess([(u, W.shape(W.load(known[u]), Ms[0], Js[0], a)) for u in near], x)          # walk states may differ in M and J
         got, ws, sec = [], [], 0.0
         J1, J2 = (130, 170) if x <= 1 / 98 else Js                                                    # D = 100 and up needs fewer powers
         for M, J in ((Ms[0], J1), (Ms[1], J1), (Ms[1], J2)):
