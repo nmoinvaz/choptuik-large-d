@@ -74,6 +74,15 @@ harmonic is free in these solves. *Numerical evidence.*
 From 33 to 41 harmonics Δ moves by at most 4×10⁻¹¹ for solution 3 and 8×10⁻⁹ for solution 4, both at the lowest D;
 from 41 to 49 at D 22 by 2.5×10⁻¹² (`hp/data/all_D_msteps.csv`).
 
+**Solution 7** has 12 nodes from D 56 to ∞ (`solver/inner_conv/data/nodes_seven.csv`), solved with J 210 and a = 0.03: M
+49 at D 56, 57.1163 and 60.6557, M 41 elsewhere. The last step in M is 1.0×10⁻⁸ to 1.8×10⁻⁸ (41 to 49) at the three
+lowest nodes and up to 4.1×10⁻⁷ (33 to 41) at D 67.2623, so a node's error at D 56 to 78 is that step. The solves not
+used miss the polynomial by 9.2×10⁻¹⁰ at D 74, 2.9×10⁻¹¹ at D 300 and 1.3×10⁻¹¹ at D 4395.11 (M 49, J 130). With the 12
+nodes and the solves at D 74 and 300 as 14 rows, D 4395.11 misses by 3.7×10⁻¹¹. These solves use the M and J of the
+nodes, so they test the polynomial, not the truncation. The other 11 nodes miss each node left out (D 56 cannot be) by
+6.1×10⁻⁹ (1.2×10⁻⁸ at D = ∞), which sizes the polynomial's own error at 11 nodes. The 13 stored grid points of solution
+7 miss it by 5.5×10⁻⁸ (D 66) to 8.7×10⁻³ (D 64), and by 1.8×10⁻⁵ to 1.8×10⁻⁴ at D 68 and above. *Numerical evidence.*
+
 **Correction.** Eight grid rows of solution 4 in `ladder_solutions.csv`, at D 54, 58, 63, 68, 82, 92, 105 and 120, were
 graded solved with errors near 10⁻¹⁴. They miss the polynomial by 6.3×10⁻⁵ (D 54) down to 1.4×10⁻⁶ (D 120). Their
 harmonics above the 5th to 7th were tied to ratios that are not this solution's own, and the residual does not see that.
