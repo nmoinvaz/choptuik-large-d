@@ -595,6 +595,179 @@ theorem bd_T2_near {ρ : ℝ} [Fact (0 < ρ)] {σ : ℝ} (hσ : 0 ≤ σ) {e ω 
   refine this.mono_C (le_of_eq ?_)
   ring
 
+/-- **The part of `δG` with `A` alone, near the column or far from it** (`N0 + Few`). -/
+theorem bd_T1_near {ρ : ℝ} [Fact (0 < ρ)] {σ : ℝ} (hσ : 0 ≤ σ) {e ω wf Af : ℝ} {kk M₂ : ℕ} (hkk : kk ≤ M₂ + 1) {μ₀ : ℤ}
+    (hμ : M₂ + 2 ≤ μ₀.natAbs) (hwf0 : 0 < wf) (hwf : wf ≤ |ω|) (hAf0 : 1 / Real.sqrt (1 + wf ^ 2) ≤ Af) {Y E : S ρ}
+    {cn Wn Gn y1 z1 r1 cσ Wσ Gσ y1σ z1σ r1σ : ℝ} (hF0 : FieldBd ρ 0 e (ω : ℂ) Y E cn Wn Gn y1 z1 r1)
+    (hFσ : FieldBd ρ σ e (ω : ℂ) Y E cσ Wσ Gσ y1σ z1σ r1σ) {D0 Dσ : ℝ} {d' : S ρ}
+    (hd0 : Bd (vW ρ 0 μ₀) D0 d') (hdσ : Bd (vW ρ σ μ₀) Dσ d') :
+    Bd (fun p => N0w ρ ω kk μ₀ p + Few ρ Af kk μ₀ p)
+      ((1 / (((M₂ + 2 - kk : ℕ) : ℝ) * wf)) * (Gn * (ρ * D0 / 2)) + (Af * Real.exp (-(σ * kk))) * (Gσ * (ρ * Dσ / 2)))
+      (T1of (ω : ℂ) Y E d') := by
+  have hρ : 0 < ρ := Fact.out
+  have hA0 : 0 ≤ Af := le_trans (by positivity) hAf0
+  have hxx : wf ≤ ((M₂ + 2 - kk : ℕ) : ℝ) * wf := by
+    have : (1 : ℝ) ≤ ((M₂ + 2 - kk : ℕ) : ℝ) := by
+      have : 1 ≤ M₂ + 2 - kk := by omega
+      exact_mod_cast this
+    nlinarith
+  have hxx0 : 0 < ((M₂ + 2 - kk : ℕ) : ℝ) * wf := by linarith
+  have h0 := (bd_T1 hρ le_rfl hF0 hd0).scale (c := 1 / (((M₂ + 2 - kk : ℕ) : ℝ) * wf)) (by positivity)
+  have hσ' := (bd_T1 hρ hσ hFσ hdσ).scale (c := Af * Real.exp (-(σ * kk))) (by positivity)
+  refine (h0.add_w hσ').mono_v fun p => ?_
+  have h1 := N0w_le (ω := ω) (kk := kk) (μ₀ := μ₀) (p := p) hρ.le hxx0 (fun hn => dn_ge_xx hμ hwf0.le hwf hn)
+  have h2 := Few_le (σ := σ) hρ.le hA0 hσ kk μ₀ p
+  linarith
+
+/-- **The rows of the block, in the weight `σ`**: `Lw ≤ aw e^{-σn} vW`, so `Bd (Lw) (aw e^{-σn} op K) δG`. -/
+theorem bd_L {ρ : ℝ} [Fact (0 < ρ)] {σ : ℝ} (hσ : 0 ≤ σ) {e ω : ℝ} (hω : ω ≠ 0) {μ₀ : ℤ} (J m n : ℕ) (hn : n + m ≤ μ₀.natAbs)
+    {aw : ℝ} (haw : 0 ≤ aw) {Y E : S ρ} {cσ Wσ Gσ y1σ z1σ r1σ : ℝ} (hFσ : FieldBd ρ σ e (ω : ℂ) Y E cσ Wσ Gσ y1σ z1σ r1σ)
+    {Kσ : ℝ} {k₁ d' : S ρ} (hkσ : Bd (vW ρ σ μ₀) Kσ k₁) (hdσ : Bd (vW ρ σ μ₀) (d0B ρ cσ Wσ y1σ z1σ r1σ * Kσ) d') :
+    Bd (Lw ρ J m aw) ((aw * Real.exp (-(σ * n))) * (opB ρ cσ Wσ Gσ y1σ z1σ r1σ * Kσ)) (deltaG (ω : ℂ) Y E k₁ d') := by
+  have hρ : 0 < ρ := Fact.out
+  have h := (delta_bd hρ hσ hω hFσ hkσ hdσ).scale (c := aw * Real.exp (-(σ * n))) (by positivity)
+  exact h.mono_v fun p => Lw_le hρ.le haw hσ J m n hn p
+
+section Eterm
+
+omit [Fact (0 < ρ)] in
+theorem two_j_le_dn (j : ℕ) (ν : ℤ) (ω : ℝ) : 2 * (j : ℝ) + 1 ≤ dn j ν ω := by
+  unfold dn
+  refine Real.le_sqrt_of_sq_le ?_
+  nlinarith [sq_nonneg ((ν : ℝ) * ω)]
+
+/-- `t ≤ x^t/(e log x)`. -/
+theorem le_rpow_div {x t : ℝ} (hx : 1 < x) :
+    t ≤ Real.exp (t * Real.log x) / (Real.exp 1 * Real.log x) := by
+  have hL : 0 < Real.log x := Real.log_pos hx
+  rw [le_div_iff₀ (by positivity)]
+  have := Real.add_one_le_exp (t * Real.log x - 1)
+  have h2 : Real.exp (t * Real.log x - 1) = Real.exp (t * Real.log x) / Real.exp 1 := by
+    rw [Real.exp_sub]
+  rw [h2] at this
+  have h3 : t * Real.log x ≤ Real.exp (t * Real.log x) / Real.exp 1 := by linarith
+  rw [le_div_iff₀ (Real.exp_pos 1)] at h3
+  nlinarith
+
+/-- The program's `lift` factor `2/(e ln x)`. -/
+noncomputable def lamc (x' : ℝ) : ℝ := 2 / (Real.exp 1 * Real.log x')
+
+/-- **The part with `e`**: `Newe ≤ e vW` and `Newe ≤ (e/xx)((2j₀+1) vW + 2 x^{j−j₀}/(e ln x) vW)`. -/
+theorem Newe_le_1 {ρ ω e : ℝ} (hρ : 0 ≤ ρ) (he : 0 ≤ e) (kk : ℕ) (μ₀ : ℤ) (p : Idx) :
+    Newe ρ ω e kk μ₀ p ≤ e * vW ρ 0 μ₀ p := by
+  rw [vW_zero]
+  unfold Newe
+  split_ifs
+  · have h1 : (2 * (p.1 : ℝ) + 1) / dn p.1 p.2 ω ≤ 1 := by
+      rw [div_le_one (dn_pos _ _ _)]; exact two_j_le_dn _ _ _
+    have h2 : 0 ≤ ρ ^ p.1 := pow_nonneg hρ _
+    calc ρ ^ p.1 * (e * ((2 * (p.1 : ℝ) + 1) / dn p.1 p.2 ω)) ≤ ρ ^ p.1 * (e * 1) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h1 he) h2
+      _ = _ := by ring
+  · exact mul_nonneg he (pow_nonneg hρ _)
+
+theorem Newe_le_2 {ρ ω e xx x' : ℝ} (hρ : 0 < ρ) (he : 0 ≤ e) (hxx : 0 < xx) (hx' : 1 < x') (j₀ : ℕ) (kk : ℕ) (μ₀ : ℤ) (p : Idx)
+    (hn : IsNear kk μ₀ p → xx ≤ dn p.1 p.2 ω) :
+    Newe ρ ω e kk μ₀ p ≤ (e / xx) * ((2 * (j₀ : ℝ) + 1) * vW ρ 0 μ₀ p + lamc x' * (x' ^ j₀)⁻¹ * vW (ρ * x') 0 μ₀ p) := by
+  rw [vW_zero, vW_zero]
+  unfold Newe
+  split_ifs with hnear
+  · have hxd := hn hnear
+    have hd := dn_pos p.1 p.2 ω
+    have hL : 0 < Real.log x' := Real.log_pos hx'
+    have hx0 : 0 < x' := by linarith
+    have h1 : (2 * (p.1 : ℝ) + 1) / dn p.1 p.2 ω ≤ (2 * (p.1 : ℝ) + 1) / xx :=
+      div_le_div_of_nonneg_left (by positivity) hxx hxd
+    have h2 : (2 * (p.1 : ℝ) + 1) ≤ (2 * (j₀ : ℝ) + 1) + 2 * (Real.exp (((p.1 : ℝ) - j₀) * Real.log x') / (Real.exp 1 * Real.log x')) := by
+      by_cases hj : (j₀ : ℝ) ≤ p.1
+      · have := le_rpow_div (t := (p.1 : ℝ) - j₀) hx'
+        linarith
+      · have hj := not_le.1 hj
+        have : 0 ≤ Real.exp (((p.1 : ℝ) - j₀) * Real.log x') / (Real.exp 1 * Real.log x') := by positivity
+        linarith
+    have h3 : ρ ^ p.1 * Real.exp (((p.1 : ℝ) - j₀) * Real.log x') = (ρ * x') ^ p.1 * (x' ^ j₀)⁻¹ := by
+      have e1 : Real.exp (((p.1 : ℝ) - j₀) * Real.log x') = x' ^ p.1 / x' ^ j₀ := by
+        rw [sub_mul, Real.exp_sub, Real.exp_nat_mul, Real.exp_nat_mul, Real.exp_log hx0]
+      rw [e1, mul_pow]; ring
+    have hρp : 0 ≤ ρ ^ p.1 := pow_nonneg hρ.le _
+    calc ρ ^ p.1 * (e * ((2 * (p.1 : ℝ) + 1) / dn p.1 p.2 ω)) ≤ ρ ^ p.1 * (e * ((2 * (p.1 : ℝ) + 1) / xx)) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h1 he) hρp
+      _ = (e / xx) * (ρ ^ p.1 * (2 * (p.1 : ℝ) + 1)) := by ring
+      _ ≤ (e / xx) * (ρ ^ p.1 * ((2 * (j₀ : ℝ) + 1) + 2 * (Real.exp (((p.1 : ℝ) - j₀) * Real.log x') / (Real.exp 1 * Real.log x')))) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h2 hρp) (by positivity)
+      _ = (e / xx) * ((2 * (j₀ : ℝ) + 1) * ρ ^ p.1 + lamc x' * (x' ^ j₀)⁻¹ * (ρ * x') ^ p.1) := by
+          unfold lamc
+          have : ρ ^ p.1 * (2 * (Real.exp (((p.1 : ℝ) - j₀) * Real.log x') / (Real.exp 1 * Real.log x'))) =
+              2 / (Real.exp 1 * Real.log x') * ((ρ ^ p.1 * Real.exp (((p.1 : ℝ) - j₀) * Real.log x'))) := by ring
+          rw [mul_add, this, h3]; ring
+  · have : 0 ≤ (e / xx) * ((2 * (j₀ : ℝ) + 1) * ρ ^ p.1 + lamc x' * (x' ^ j₀)⁻¹ * (ρ * x') ^ p.1) := by
+      have hL : 0 < Real.log x' := Real.log_pos hx'
+      have hx0 : 0 < x' := by linarith
+      unfold lamc
+      positivity
+    exact this
+
+/-- **`Bd Newe`** from the bounds of `g` in the weights `ρ` and `ρx′` (`xx`, `x′`, `lift`: nk_point.py:354). -/
+theorem bd_Newe {ω e xx x' : ℝ} (hρ : 0 < ρ) (he : 0 ≤ e) (hxx : 0 < xx) (hx' : 1 < x') (j₀ kk : ℕ) (μ₀ : ℤ)
+    (hn : ∀ p, IsNear kk μ₀ p → xx ≤ dn p.1 p.2 ω) {B0 Bx : ℝ} {g : S ρ} (h0 : Bd (vW ρ 0 μ₀) B0 g)
+    (hx : Bd (vW (ρ * x') 0 μ₀) Bx g) :
+    Bd (Newe ρ ω e kk μ₀) (min (e * B0) ((e / xx) * ((2 * (j₀ : ℝ) + 1) * B0 + lamc x' * (x' ^ j₀)⁻¹ * Bx))) g := by
+  have hL : 0 < Real.log x' := Real.log_pos hx'
+  have hx0 : 0 < x' := by linarith
+  by_cases hle : e * B0 ≤ (e / xx) * ((2 * (j₀ : ℝ) + 1) * B0 + lamc x' * (x' ^ j₀)⁻¹ * Bx)
+  · rw [min_eq_left hle]
+    exact (h0.scale he).mono_v fun p => Newe_le_1 hρ.le he kk μ₀ p
+  · rw [min_eq_right (not_le.1 hle).le]
+    have hc1 : 0 ≤ (e / xx) * (2 * (j₀ : ℝ) + 1) := by positivity
+    have hc2 : 0 ≤ (e / xx) * (lamc x' * (x' ^ j₀)⁻¹) := by unfold lamc; positivity
+    have := (h0.scale hc1).add_w (hx.scale hc2)
+    refine (this.mono_C (le_of_eq ?_)).mono_v fun p => ?_
+    · ring
+    · have := Newe_le_2 (ω := ω) hρ he hxx hx' j₀ kk μ₀ p (hn p)
+      calc Newe ρ ω e kk μ₀ p ≤ _ := this
+        _ = _ := by ring
+
+end Eterm
+
 end T2
+
+section ColY
+
+/-- The column vector `u^j e^{iμθ}` is bounded by `r^j` in the centred weight at its own harmonic. -/
+theorem bd_colY {r : ℝ} (hr : 0 ≤ r) (σ : ℝ) (p : Idx) (hp : ¬ Even p.2) :
+    Bd (vW r σ p.2) (r ^ p.1) (thetaX ρ ((colY p hp : EOdd ρ) : XP ρ)).1 := by
+  classical
+  intro F
+  have hk : ∀ q : Idx, Alg.coef q (thetaX ρ ((colY p hp : EOdd ρ) : XP ρ)).1 = if p = q then 1 else 0 := by
+    intro q
+    simp [colY, Alg.coef_coe, Fin1.cf_single, Finsupp.single_apply]
+  simp only [hk]
+  have hv : vW r σ p.2 p = r ^ p.1 := by simp [vW]
+  calc ∑ q ∈ F, ‖(if p = q then (1 : ℂ) else 0)‖ * vW r σ p.2 q ≤ ∑ q ∈ F, (if p = q then vW r σ p.2 q else 0) := by
+        refine Finset.sum_le_sum fun q _ => ?_
+        split_ifs <;> simp
+    _ ≤ r ^ p.1 := by
+        rw [Finset.sum_ite_eq]
+        split_ifs
+        · rw [hv]
+        · positivity
+
+end ColY
+
+section Main
+
+/-- **The program's `beyond(kk)` + `land`** (nk_point.py:354-355), without the rounding term `errf`: with `xx = (M₂+2−kk) wf`,
+`gg = 1/(2xx) + 1/xx²`, the plain numbers `cn, Wn, Gn, y1, z1, r1` (`d₀ = (y1 + z1 cn/ρ)/(1−q)`), the numbers of the weight `ρx′`
+(`cx, …`), `Af = 1/√(1+wf²) + ef`, `mv n` the program's `moved(n)` and `aw m` the weights of the block's rows. -/
+noncomputable def wideNum (ρ : ℝ) (J M M₂ kk : ℕ) (wf ef x' : ℝ) (cn Wn Gn y1 z1 r1 cx Wx Gx y1x z1x r1x : ℝ)
+    (mv aw : ℕ → ℝ) : ℝ :=
+  ggc (((M₂ + 2 - kk : ℕ) : ℝ) * wf) * (cn ^ 2 / ρ + d0B ρ cn Wn y1 z1 r1 * cn * Wn / 2) +
+    d0B ρ cn Wn y1 z1 r1 * ρ * Gn / (2 * (((M₂ + 2 - kk : ℕ) : ℝ) * wf)) +
+    ef * min (opB ρ cn Wn Gn y1 z1 r1)
+      (((2 * (J : ℝ) + 3) * opB ρ cn Wn Gn y1 z1 r1 + lamc x' * opB (ρ * x') cx Wx Gx y1x z1x r1x) /
+        (((M₂ + 2 - kk : ℕ) : ℝ) * wf)) +
+    Afc wf ef * mv kk + ∑ m ∈ modd M, aw m * mv (M₂ + 2 - m)
+
+end Main
 
 end DSS.NKWideBound
