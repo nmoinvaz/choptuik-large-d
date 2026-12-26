@@ -3,16 +3,17 @@
 
     series_low.py walk OUT SOL D... --seed=DIR      solve at each D in turn (D as written is the D solved, at most six digits)
         [--a=0.08] [--J=170] [--aim=1e-8] [--M=41] [--dJ=0.15] [--da=0.001]
-    series_low.py jcheck OUT D... [--frac=0.15]      each point again at J * (1 + frac), from its last state; adds OUT/jcheck.jsonl
+    series_low.py jcheck OUT D... [--frac=0.15] [--base=J]   each point again at J2 = the next multiple of 10 at or above J * (1 + frac), from its last state
+                                                       (--base: from the state at that J, J2 over the base); adds OUT/jcheck.jsonl
     series_low.py table OUT... --write=CSV          the points that count, from each OUT/walk.jsonl; exit 1 if a check fails
-        [--main=CSV] [--rows=CSV] [--mutate=jump|main|step|J15|state|grow]
+        [--main=CSV] [--rows=CSV] [--mutate=jump|main|step|J15|grid|order|state|grow]
 
 At each D three solves: (M - 8, J), (M, J) and (M, J + dJ), dJ = 40 or --dJ times J if larger, M = --M (41), at a = --a (0.08), the last two started from the one before.  J starts at --J (170, and is not below it later) and goes up by 40 when the last J step is
 above --aim (1e-8).  The first solve starts from the polynomial in x = 1/(D - 2) through the (M - 8, J) states of the four nearest points; the first points
 start from the M 17 states in --seed.  A point is not taken when its omega or first coefficient miss the prediction by more than 0.4%, or a solve fails;
 the step in x is then halved.  --da raises a by that much per unit of D downward from the last point (or the first D).  OUT/threads, if present, gives the solver's threads at each solve.
 
-A point counts in the table when (1) the M step and the J step each move Delta by less than 1e-6 (and so does the step over 15% of J: the walk's own J step if dJ is at least 14.5% of the J it started from, else OUT/jcheck.jsonl's step to J * (1 + frac), which a row below that needs), (2) the cubic in x through the four nearest other
+A point counts in the table when (1) the M step and the J step each move Delta by less than 1e-6 (and so does the step to a second J of at least 10 * floor(1.15 J / 10): the walk's own J step (second J = its J, base = J - dJ), else OUT/jcheck.jsonl's step (J2 over its base)), (2) the cubic in x through the four nearest other
 points of its solution meets its Delta to 1e-3 (at the two ends the check is one-sided and the limit 1e-2), and (3) where --main has a solved value of
 this solution at the same D, the two agree to 1e-5.  The sizes of the largest coefficient at 0.7 J and at J are printed, and GROWS flags a row where the size at J is above 1e-2 and above a tenth of that at 0.7 J; it rejects nothing, since the high-D rows' coefficients grow while their steps are small.  Columns are those of hp/data/points_series.csv: Delta at (M, J + 40), error the larger of
 the two steps, constraint the largest residual of conv_v.py's equations on that state over the powers below 30 (code that shares nothing with the
@@ -32,6 +33,7 @@ import subprocess
 import sys
 import time
 from decimal import Decimal
+from fractions import Fraction
 
 import numpy as np
 
@@ -155,18 +157,20 @@ def walk(out, sol, Ds, seed, a, J, aim, Mtop=41, jfrac=0.0, da=0.0):
         J = J + dJ if abs(Js) > aim else J
 
 
-def jcheck(out, Ds, frac):
+def jcheck(out, Ds, frac, base=None):
     """for each point of OUT/walk.jsonl at these D: Delta again at J * (1 + frac) from the point's last state; appends OUT/jcheck.jsonl"""
     with open(f"{out}/walk.jsonl") as f: recs = {r["D"]: r for r in map(json.loads, f)}
     for D in Ds:
         r = recs[D]
-        J2 = 10 * round(r["J"] * (1 + frac) / 10)
-        last = f"{out}/states/{r['states'][2]}"
+        b = base or r["J"]
+        J2 = 10 * math.ceil(Fraction(b) * (1 + Fraction(frac).limit_denominator(1000)) / 10)
+        last = f"{out}/states/{r['states'][2]}" if base is None else f"{out}/states/s5_D{D}_M{r['M']}_J{base}.txt"
+        ref = float(r["Delta"]) if base is None else next(v["Delta"] for v in r["solves"] if v["M"] == r["M"] and v["J"] == base)
         path, rec = solve(out, r["solution"], D, r["M"], J2, r["a"], load(last, r["M"], J2, r["a"]))
         if path is None: print(f"D {D}: no solve at J {J2}", flush=True); continue
-        step = rec["Delta"] - float(r["Delta"])
-        with open(f"{out}/jcheck.jsonl", "a") as f: f.write(json.dumps(dict(solution=r["solution"], D=D, J=r["J"], J2=J2, J2_step=step, seconds=rec["seconds"])) + "\n")
-        print(f"solution {r['solution']} D {D}: J {r['J']} to {J2}: {step:+.1e}  {rec['seconds']:.0f} s", flush=True)
+        step = rec["Delta"] - ref
+        with open(f"{out}/jcheck.jsonl", "a") as f: f.write(json.dumps(dict(solution=r["solution"], D=D, J=r["J"], base=b, J2=J2, J2_step=step, seconds=rec["seconds"])) + "\n")
+        print(f"solution {r['solution']} D {D}: J {b} to {J2}: {step:+.1e}  {rec['seconds']:.0f} s", flush=True)
 
 
 def constraint(rec, mutate):
@@ -187,15 +191,20 @@ def tail_sizes(rec, mutate):
 
 
 def table(outs, write, main, mutate, rows_csv=None):
+    if mutate == "order": outs = outs + [o for o in outs if o.endswith("walk14")]
     pts, jc = {}, {}
     for out in outs:
         with open(f"{out}/walk.jsonl") as f:
-            for r in map(json.loads, f): pts[r["solution"], r["D"]] = dict(r, last=f"{out}/states/{r['states'][2]}")
+            for r in map(json.loads, f):
+                k = r["solution"], r["D"]
+                if k in pts and r["J"] < pts[k]["J"]: sys.exit(f"{out} replaces D {r['D']} at J {pts[k]['J']} by J {r['J']}: list it before the directory with the higher J")
+                pts[k] = dict(r, last=f"{out}/states/{r['states'][2]}")
         if os.path.exists(f"{out}/jcheck.jsonl"):
             with open(f"{out}/jcheck.jsonl") as f:
-                for j in map(json.loads, f): jc[j["solution"], j["D"], j["J"]] = j["J2_step"]
-    for (sol, D, J), step in jc.items():
-        if (sol, D) in pts and pts[sol, D]["J"] == J: pts[sol, D]["J2_step"] = step
+                for j in map(json.loads, f): jc[j["solution"], j["D"], j["J"]] = j
+    for (sol, D, J), j in jc.items():
+        if (sol, D) in pts and pts[sol, D]["J"] == J:
+            pts[sol, D].update(J2_step=j["J2_step"], J2=j["J2"], base=j.get("base", J))
     pts = sorted(pts.values(), key=lambda r: (r["solution"], -float(r["D"])))
     ref = {}
     if main:
@@ -208,7 +217,7 @@ def table(outs, write, main, mutate, rows_csv=None):
         k = (r["solution"], r["D"])
         if mutate == "jump": values[k] += 1e-2
         if mutate == "step": r["J_step"] = 2e-6
-        if mutate == "J15": r["J2_step"] = 2e-6
+        if mutate == "J15": r["J2_step"] = 2e-6; r.setdefault("base", r["J"] - r.get("dJ", 40)); r.setdefault("J2", r["J"])
         if mutate == "main":
             k = next((r["solution"], r["D"]) for r in pts if (r["solution"], Decimal(r["D"])) in ref)
             values[k] += 3e-5
@@ -217,9 +226,11 @@ def table(outs, write, main, mutate, rows_csv=None):
         sol, D, x = r["solution"], r["D"], x_of(r["D"])
         bad = []
         if not (abs(r["M_step"]) < 1e-6 and abs(r["J_step"]) < 1e-6): bad.append("step")
-        if "J2_step" in r: j15 = abs(r["J2_step"])
-        else: j15 = abs(r["J_step"]) if r.get("dJ", 40) >= 0.145 * (r["J"] - r.get("dJ", 40)) else float("inf")
-        if not j15 < 1e-6: bad.append("J15")
+        if "J2_step" in r: j15, base, J2 = abs(r["J2_step"]), r["base"], r["J2"]
+        else: j15, base, J2 = abs(r["J_step"]), r["J"] - r.get("dJ", 40), r["J"]
+        need = 10 * math.floor(Fraction(115, 100) * base / 10)
+        if mutate == "grid" and J2 == need: J2 -= 10
+        if not (j15 < 1e-6 and J2 >= need): bad.append("J15")
         others = [(x_of(o["D"]), values[sol, o["D"]]) for o in pts if o["solution"] == sol and o["D"] != D
                   and abs(o["M_step"]) < 1e-6 and abs(o["J_step"]) < 1e-6]
         near = sorted(others, key=lambda o: abs(o[0] - x))[:4]
@@ -239,7 +250,7 @@ def table(outs, write, main, mutate, rows_csv=None):
         grows = sJ > 1e-2 and sJ > s07 / 10
         ngrow += grows
         print(f"solution {sol} D {D}: Delta {values[sol, D]:.12f}  M {r['M_step']:+.1e}  J {r['J_step']:+.1e}  leave-one-out {cont:+.1e}{'' if inside else ' (end)'}{agree}"
-              f"  constraint {res:.1e}  size at 0.7 J {s07:.1e}, at J {sJ:.1e}{'  GROWS' if grows else ''}{'  FAILS ' + ','.join(bad) if bad else ''}", flush=True)
+              f"  constraint {res:.1e}  J {base} to {J2} ({100 * (J2 - base) / base:.2f}%), size at 0.7 J {s07:.1e}, at J {sJ:.1e}{'  GROWS' if grows else ''}{'  FAILS ' + ','.join(bad) if bad else ''}", flush=True)
         if bad: failed.append((sol, D, bad))
         else:
             rows.append([sol, D, f"{values[sol, D]:.12f}", "series", r["M"], r["J"], f"{r['a']:g}", f"{max(abs(r['M_step']), abs(r['J_step'])):.1e}",
@@ -261,7 +272,7 @@ if __name__ == "__main__":
         out = os.path.abspath(args[1])
         walk(out, int(args[2]), args[3:], kw["seed"], float(kw.get("a", 0.08)), int(kw.get("J", 170)), float(kw.get("aim", 1e-8)), int(kw.get("M", 41)), float(kw.get("dJ", 0)), float(kw.get("da", 0)))
     elif args[0] == "jcheck":
-        jcheck(os.path.abspath(args[1]), args[2:], float(kw.get("frac", 0.15)))
+        jcheck(os.path.abspath(args[1]), args[2:], float(kw.get("frac", 0.15)), int(kw["base"]) if "base" in kw else None)
     elif args[0] == "table":
         sys.exit(1 if table(args[1:], kw.get("write"), kw.get("main"), kw.get("mutate"), kw.get("rows")) else 0)
     else:
