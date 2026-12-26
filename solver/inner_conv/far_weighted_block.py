@@ -317,7 +317,7 @@ def tail_rows(res, res_x, J, M, M2, Lm, N1, J0, sigmas=(0.05, 0.1, 0.15, 0.19), 
     if res_x is not None:
         for name in ("c", "d"):
             best = (float("inf"), None, None)
-            for x in [v for v in (1.02, 1.05, 1.1, 1.15, 1.2, 1.25) if v < res_x["X"]]:
+            for x in [v for v in (1.02, 1.05, 1.1, 1.15, 1.19) if v < res_x["X"]]:
                 op = near_op(res_x, J0, 0.0, x, sw, 0)
                 if op is None: continue
                 v = x ** -(N1 - J) * float(op) * MARG
