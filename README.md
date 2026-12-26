@@ -41,7 +41,7 @@ Each ± says what kind of bar it is, and the second table gives the details.
 | Result | Value | Status | Where |
 |---|---|---|---|
 | The echoing solution exists | for every real D ≥ 200 and at D = ∞; its period tends to Δ∞ = 1.643893745125357514 ± 8.7×10⁻¹⁹ (a rigorous enclosure) | certified | [What is proved](#what-is-proved-and-how) |
-| It has one growing mode | exactly one growing spherical mode for every real D ≥ 1114 and at D = ∞ | certified | [What is proved](#what-is-proved-and-how) |
+| It has one growing mode | exactly one growing spherical mode for every real D ≥ 772 and at D = ∞ | certified | [What is proved](#what-is-proved-and-how) |
 | Δ(D) computed | 1199 double-double points, D = 8.25–67.77; 195 full solves, D = 74–10⁵ | numerical evidence | [Values](#values) |
 | Δ(D) at low D | points below D = 4 to 3.044, to 3.0088 in a tilted chart, and to 3.00001 in Reiterer and Trubowitz's variables | numerical evidence | [Below D = 4](#below-d--4-and-the-limit-d--3) |
 | γ(D) computed | 67 values at D 8.25–61, 21 at D 250–32,000 | numerical evidence | [Values](#values) |
@@ -86,7 +86,7 @@ same two tables for the selection rule, with Propositions 2–4.
 | Result | What it says | Status | Where |
 |---|---|---|---|
 | The echoing solution exists | for every real D ≥ 200 and at D = ∞ the equations have exactly one solution in an explicit small ball, regular at the center and analytic across the past light cone; these solutions form one curve, continuous in 1/(D − 2), and Δ∞ = 1.643893745125357514 ± 8.7×10⁻¹⁹ (a rigorous enclosure) | certified | [the math paper](paper/math/dss_math.pdf), [proof/A_all.md](proof/A_all.md) |
-| It has one growing mode | for every real D ≥ 1114 and at D = ∞ exactly one spherical mode that is smooth across the past light cone grows on that solution, apart from the shift of time; its rate λ is exactly 2 at D = ∞ and tends to 2 | certified | [the math paper](paper/math/dss_math.pdf), [proof/A_all_modes_box.md](proof/A_all_modes_box.md) |
+| It has one growing mode | for every real D ≥ 772 and at D = ∞ exactly one spherical mode that is smooth across the past light cone grows on that solution, apart from the shift of time; its rate λ is exactly 2 at D = ∞ and tends to 2 | certified | [the math paper](paper/math/dss_math.pdf), [proof/A_all_modes_box.md](proof/A_all_modes_box.md) |
 | Proposition 1 | the 1/n expansion of the self-similar equations can be carried to all orders for any profile F and any ω, so no order fixes the period | proved; checked symbolically | [Proposition 1](LARGE_D.md#proposition-1-the-1n-expansion-never-fixes-the-period) |
 | Exact inner modes | the inner growth rates λ = 0 (θ shift) and λ = 1 (time shift) are exact | proved | [PROOF.md](PROOF.md) 2 |
 | Proposition 5 | the inner problem is an autonomous nonlinear heat equation in s = r²/(2n), and its r² shift is an exact λ = 2 mode | proved; checked symbolically | [Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact) |
@@ -97,7 +97,7 @@ How each was established and checked:
 | Result | How, and what it assumes | Reviews |
 |---|---|---|
 | The echoing solution exists | a contraction in a space of power series with every harmonic, in ball arithmetic. No condition on the period. Trusts python-flint, FLINT and the error bound of float64 matrix products. Code: [`nk_box.py`](solver/inner_conv/nk_box.py), [`nk_cert.py`](solver/inner_conv/nk_cert.py) | [proof/A_all_box_review.md](proof/A_all_box_review.md), [proof/A_all_finite_review.md](proof/A_all_finite_review.md), [proof/A_all_box4_review.md](proof/A_all_box4_review.md); a second program ([proof/A_all_box_second.md](proof/A_all_box_second.md)), reviewed too |
-| It has one growing mode | a certified count of the zeros of 1 − K(λ) at D = ∞ and two lines no mode crosses down to D = 1114; an energy estimate covers the modes that are only smooth. Trusts the same. Code: [`mode_cert.py`](solver/inner_conv/mode_cert.py), [`mode_box.py`](solver/inner_conv/mode_box.py) | [proof/A_all_modes_review.md](proof/A_all_modes_review.md), [proof/A_all_modes_box_review.md](proof/A_all_modes_box_review.md), [proof/A_all_modes_box2_review.md](proof/A_all_modes_box2_review.md), [proof/A_all_modes_energy_review.md](proof/A_all_modes_energy_review.md); one program |
+| It has one growing mode | a certified count of the zeros of 1 − K(λ) at D = ∞ and two lines no mode crosses down to D = 772; an energy estimate covers the modes that are only smooth. Trusts the same. Code: [`mode_cert.py`](solver/inner_conv/mode_cert.py), [`mode_box.py`](solver/inner_conv/mode_box.py) | [proof/A_all_modes_review.md](proof/A_all_modes_review.md), [proof/A_all_modes_box_review.md](proof/A_all_modes_box_review.md), [proof/A_all_modes_box2_review.md](proof/A_all_modes_box2_review.md), [proof/A_all_modes_box3_review.md](proof/A_all_modes_box3_review.md), [proof/A_all_modes_energy_review.md](proof/A_all_modes_energy_review.md); one program |
 | Proposition 1 | parity induction on the formal series. Code: [`largeD_expand.py`](solver/largeD_expand.py), [`largeD_formal_check.py`](solver/largeD_formal_check.py) | — |
 | Exact inner modes | symmetries | — |
 | Proposition 5 | symmetry, explicit series, Borel sums that commute with the generator. Code: [`heat_form.py`](solver/inner_pert/heat_form.py), [`expand_pert.py`](solver/inner_pert/expand_pert.py), [`rw_map.py`](solver/inner_pert/rw_map.py) | — |
@@ -306,7 +306,7 @@ and the full solves of the whole system from D = 250 to 8000 give
   where it extrapolates.
 - Why: in the D = ∞ inner problem the r²-shift of its heat equation is an exact λ = 2 mode
   ([Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact), proved), and no other spherical
-  mode grows there or at any D ≥ 1114, apart from the shift of time (certified). So γ = 1/λ tends to 1/2. The 1/n
+  mode grows there or at any D ≥ 772, apart from the shift of time (certified). So γ = 1/λ tends to 1/2. The 1/n
   coefficient 3.0324 is reproduced to 0.3% by the five-harmonic O(1/n) inner problem. The data, the fits and the
   argument are in [GAMMA.md](GAMMA.md).
 
@@ -514,7 +514,7 @@ The same two numbers, read as physics (`solver/plot_physics.py`):
   doing even there ([Large D](LARGE_D.md#large-d-what-the-1d-expansion-can-and-cannot-see)).
 
 The phenomenon is the same at every D ≥ 4, with the same echoing structure, a smooth Δ(D), and one unstable mode as in
-four dimensions. The single mode is proved for D ≥ 1114 and counted at D = 30, 45 and 61. At other D it is assumed,
+four dimensions. The single mode is proved for D ≥ 772 and counted at D = 30, 45 and 61. At other D it is assumed,
 since only that mode's growth rate is computed and not the full spectrum. Only the numbers change.
 
 A second massless scalar field that vanishes in the critical solution, a ghost or an ordinary one, adds no unstable
@@ -563,7 +563,7 @@ The large-D theory credits:
 
 ### Unstable modes
 
-- Exactly one growing spherical mode for every real D ≥ 1114 and at D = ∞, apart from the shift of time (certified;
+- Exactly one growing spherical mode for every real D ≥ 772 and at D = ∞, apart from the shift of time (certified;
   [What is proved, and how](#what-is-proved-and-how)).
 - One physical unstable mode at D = 30 and 45, and at D = 61 at one resolution (numerical evidence). An
   argument-principle count of the zeros of the growth-mode determinant, as Hirschmann and Eardley[^24] and Gundlach[^3]
@@ -610,7 +610,7 @@ The large-D theory credits:
   limit graph).
 - The selection rule is a conjecture. No computed value of Δ or γ uses it. What is proved of it, for a model with
   finitely many harmonics, and what is open: [SELECTION.md](SELECTION.md).
-- The number of unstable modes below D = 1114. One growing spherical mode is proved for D ≥ 1114 and at D = ∞. Below
+- The number of unstable modes below D = 772. One growing spherical mode is proved for D ≥ 772 and at D = ∞. Below
   that the single mode is checked at D = 30, 45 and 61 only; lower D with complex λ,
   Re λ > 6.6 and non-spherical perturbations are not covered ([notes/MODE_COUNT.md](notes/MODE_COUNT.md#summary)).
 - Evolutions. Collapses evolved above D = 14 ([#358](https://github.com/nmoinvaz/choptuik-large-d/issues/358))

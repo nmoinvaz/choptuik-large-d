@@ -5288,8 +5288,8 @@ def rt_low_d(shift="0"):
 def all_harmonics_proof(half_width=None):
     """README "What is proved, and how": the enclosure of Delta at D = infinity (the certificate of radius 1.37e-18 in
     solver/inner_conv/data/nk_certificates.csv), the lowest D of the boxes nk_box1.json to nk_box4.json that close, and the
-    lowest D of the mode count (the end 9/10000 of the second box of proof/A_all_modes_box.md; both its tables must hold
-    their pieces). half_width replaces the certificate's: --selftest reruns this check with ten times it"""
+    lowest D of the mode count (the end 13/10000 of the fourth box of proof/A_all_modes_box.md; the tables of the second to
+    fourth box must hold their pieces). half_width replaces the certificate's: --selftest reruns this check with ten times it"""
     import csv
     from fractions import Fraction as Q
     data = os.path.join(ROOT, "solver", "inner_conv", "data")
@@ -5298,17 +5298,19 @@ def all_harmonics_proof(half_width=None):
     box = [json.load(open(os.path.join(data, f"nk_box{i}.json"))) for i in (1, 2, 3, 4)]
     ends = [[Q(v) for v in b["box"]] for b in box]
     joined = ends[0][0] == 0 and all(a[1] == b[0] for a, b in zip(ends, ends[1:])) and all(b["closes"] for b in box)
-    left, right = rows("mode_box2_left.csv"), rows("mode_box2_right.csv")
+    pieces = [r for i in (2, 3, 4) for s in ("left", "right") for r in rows(f"mode_box{i}_{s}.csv")]
     q = [("README.md", "Δ∞ = 1.643893745125357514 ± 8.7×10⁻¹⁹")]
-    m = [("README.md", "exactly one growing spherical mode for every real D ≥ 1114 and at D = ∞"),
-         ("proof/A_all_modes_box.md", "| 10018/9 to 2002 (section 6) | 53, 0.9657 | 17, 0.9491 |")]
+    m = [("README.md", "exactly one growing spherical mode for every real D ≥ 772 and at D = ∞"),
+         ("proof/A_all_modes_box.md", "| 10018/9 to 2002 (section 6) | 53, 0.9657 | 17, 0.9491 |"),
+         ("proof/A_all_modes_box.md", "| 10022/11 to 10018/9 (section 7) | 57, 0.9668 | 18, 0.9680 |"),
+         ("proof/A_all_modes_box.md", "| 10026/13 to 10022/11 (section 7) | 61, 0.9657 | 19, 0.9526 |")]
     return [("Delta_inf's digits past 1.643893745125357", float(Q(c["Delta"]) - Q("1.643893745125357")), 5.14e-16, 1e-18, q),
             ("its half width, rounded up", 1e-20 * math.ceil(float(half_width or c["half_width"]) * 1e20), 8.7e-19, 1e-20, q),
             ("the boxes that close join up from D = infinity", int(joined), 1, 1, []),
             ("the lowest D they reach", float(2 + 1 / ends[-1][1]), 200, 1, [("README.md", "for every real D ≥ 200 and at D = ∞")]),
-            ("the lowest D of the mode count", float(2 + Q(10000, 9)), 1113.1, 0.1, m),
-            ("its pieces, both lines", len(left) + len(right), 70, 1, m),
-            ("the largest column norm of its pieces", max(float(r[k]) for r in left + right for k in ("near", "high", "wide")), 0.9657, 1e-4, m)]
+            ("the lowest D of the mode count", float(2 + Q(10000, 13)), 771.2, 0.1, m),
+            ("its pieces, both lines, boxes 2 to 4", len(pieces), 225, 1, m),
+            ("the largest column norm of its pieces", max(float(r[k]) for r in pieces for k in ("near", "high", "wide")), 0.9680, 1e-4, m)]
 
 
 @check

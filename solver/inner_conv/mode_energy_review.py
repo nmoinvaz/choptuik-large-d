@@ -520,13 +520,14 @@ def cmd_number():
         for r in csv.DictReader(h): box[(r["box"], r["end"])] = r
     X = arb(16) / 10; rho = arb(41) / 1024; m = arb("1.5376") if MUT != "bigm" else arb(60)
     check("m = 1.5376 >= m_upper of boxes 1 and 2 (own read)", m >= arb(box[("1", "all")]["m_upper"]) and m >= arb(box[("2", "all")]["m_upper"]), f"{box[('1', 'all')]['m_upper']}, {box[('2', 'all')]['m_upper']}")
-    check("the boxes cover e in [0, 13/10000], i.e. every D >= 771.2, so D >= 10018/9 (e <= 9/10000)", arb(box[("2", "all")]["e_hi"].split("/")[0]) / arb(box[("2", "all")]["e_hi"].split("/")[1]) >= arb(9) / 10000)
+    check("the boxes cover e in [0, 13/10000], i.e. every D >= 10026/13", box[("2", "all")]["e_hi"] == "13/10000")
     up = lambda a: float(a.upper())
     A = m.log()
     say("   D           own Schwarz-Pick sup|E|   own m_x      note's sup|E|/m_x   Caratheodory sup|E| (Re g <= A, circle s')   ")
     out = {}
-    for Ds in ("1113.1111111111", "1114", "2002", "10000"):
-        D = arb(Ds) if Ds != "1113.1111111111" else arb(10018) / 9
+    exact = {"771.2307692308": arb(10026) / 13, "1113.1111111111": arb(10018) / 9}
+    for Ds in ("771.2307692308", "1113.1111111111", "1114", "2002", "10000"):
+        D = exact.get(Ds) or arb(Ds)
         n = D - 2; e = 1 / n; s = e * X * X
         # own route 1: g' from h = g/(2A - g), Schwarz-Pick |h'(u)| <= (1 - |h|^2) rho / (rho^2 - |u|^2), |1 + h| >= 1 - |h|, E = 2 g'
         hb = s / rho
@@ -549,8 +550,8 @@ def cmd_number():
         uu = float(s.mid()); gex = 2 * float(A.mid()) * rho.mid()
         ex = 2 * 2 * float(A.mid()) * float(rho.mid()) / (float(rho.mid()) - uu) ** 2   # g' = 2 A rho/(rho + u)^2 at u = -s
         check(f"D {Ds}: the extremal g = 2 A u/(rho + u) (Re g < A, g(0) = 0) has |E| = 2|g'(-s)| = {ex:.3f}, equal to my bound {up(E1):.3f} (it is attained, so Re g <= A alone gives no better)", abs(ex - up(E1)) < 1e-9 * up(E1))
-    # monotone in e: the bound grows with e, so the endpoint D = 10018/9 is the worst case
-    check("m_x(e) is increasing in e (s = eX^2 enters through (rho^2 - s^2)(rho - s)^2 and the factor e): worst case at the smallest D", out["1113.1111111111"][4] > out["1114"][4] > out["2002"][4] > out["10000"][4])
+    # monotone in e: the bound grows with e, so the endpoint D = 10026/13 is the worst case
+    check("m_x(e) is increasing in e (s = eX^2 enters through (rho^2 - s^2)(rho - s)^2 and the factor e): worst case at the smallest D", out["771.2307692308"][4] > out["1113.1111111111"][4] > out["1114"][4] > out["2002"][4] > out["10000"][4])
     # k1 from the author's recipe with my C_nl (top-order only) and with the author's
     for Ds, cn in (("1113.1111111111", 0.92), ("2002", 0.55)):
         nn = out[Ds][5]; mxv = out[Ds][4]
@@ -559,7 +560,7 @@ def cmd_number():
     nodes = list(csv.DictReader(open(os.path.join(HERE, "data", "cone_range_nodes.csv"))))
     nY = max(float(r["Y_norm"]) for r in nodes); nZ = max(float(r["Z_norm"]) for r in nodes); nE = max(float(r["E_norm"]) for r in nodes)
     say("   corrected top-order non-local constant: a = (sup|c e x Psi_b|, sup|c e x Pi_b|) only (section level of this review), with the note's nodes' norms")
-    for Ds in ("1113.1111111111", "2002"):
+    for Ds in ("771.2307692308", "1113.1111111111", "2002"):
         nf = out[Ds][5]; ef = 1 / nf; sf = ef * 1.6 ** 2; k0 = math.ceil((nf + 5) / 2); qk = (nf - 1) / ((nf + 1) / 2 + k0)
         a1 = ef * 1.6 * 1.5376 * (ef * 1.6 * nZ); a2 = ef * 1.6 * 1.5376 * nY
         e1 = ef / (1 - ef); R1 = e1 * sf * (0.5 * (nY ** 2 + sf * ef * nZ ** 2) + 2 * nE)

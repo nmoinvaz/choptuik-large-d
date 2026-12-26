@@ -194,7 +194,7 @@ double-double value. What the issue still lacks:
 8. Corollary C speaks of the solutions computed for D = 8.25 to 67.77. The certified family stops at D = 200, so that
    they are on it is *numerical evidence* only. Without Theorem B, the family already gives a certified Δ at D = ∞ (its
    e = 0), and what is missing is the continuation from D = 200 down to that range.
-9. "Critical" means one growing mode. The count is *certified* at D = ∞ and at every real D ≥ 10018/9
+9. "Critical" means one growing mode. The count is *certified* at D = ∞ and at every real D ≥ 10026/13
    ([A_all_modes_box.md](A_all_modes_box.md)).
 
 ## 6. The cone condition over the whole range D ≥ 200 (#89, P10 and P12)

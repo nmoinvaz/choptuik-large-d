@@ -2,22 +2,25 @@
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
 
-**For every real D ≥ 10018/9 = 1113.11…, and at D = ∞, the solution has exactly one growing physical mode**
+**For every real D ≥ 10026/13 = 771.23…, and at D = ∞, the solution has exactly one growing physical mode**
 (*certified*, spherical perturbations): three modes have Re λ > −0.1, of which λ = 0 and λ = 1 are the shifts of the
-scale and of the time. The third is real and larger than 1.5. Both lines are complete on two boxes, in
+scale and of the time. The third is real and larger than 1.5. Both lines are complete on four boxes, in
 `solver/inner_conv/data/`:
 
 | D | Re λ = −0.1: pieces, largest column | Re λ = 1.5 | tables |
 |---|---|---|---|
 | 2002 to ∞ | 43, 0.9661 | 17, 0.7552 | `mode_box_left.csv`, `mode_box_right.csv` |
 | 10018/9 to 2002 (section 6) | 53, 0.9657 | 17, 0.9491 | `mode_box2_left.csv`, `mode_box2_right.csv` |
+| 10022/11 to 10018/9 (section 7) | 57, 0.9668 | 18, 0.9680 | `mode_box3_left.csv`, `mode_box3_right.csv` |
+| 10026/13 to 10022/11 (section 7) | 61, 0.9657 | 19, 0.9526 | `mode_box4_left.csv`, `mode_box4_right.csv` |
 
 A mode counts here if its series at the center has a radius above e m². **Every C^∞ mode from the center to a little
 past the cone counts too** (*proved*, Theorem E of [A_all_modes_energy.md](A_all_modes_energy.md)): with Re λ > −0.1 it
 is analytic. The theorem needs only C^k with k ≥ k1(D), 1060 at D = 2002.
 
 **Reviewed once**, the first box in [A_all_modes_box_review.md](A_all_modes_box_review.md) (sections 1 to 4 and
-`mode_box.py`), the second in [A_all_modes_box2_review.md](A_all_modes_box2_review.md): no fault found in the argument,
+`mode_box.py`), the second in [A_all_modes_box2_review.md](A_all_modes_box2_review.md), the third and fourth in
+[A_all_modes_box3_review.md](A_all_modes_box3_review.md): no fault found in the argument,
 the operator, the fields' error terms or the bounds that changes a count. The pieces of the line Re λ = −0.1 above Im λ
 = 3.215 were made after that review, by the same program, and pass the review's own checks (section 5).
 
@@ -154,9 +157,9 @@ Of the review's repairs, those of the text are made above. Three are not made, a
 
 - `fields` reads no certificate: the radius of the box is typed on its command line, so a field file does not record
   that the certificate's radius covers it. It should read the certificate and compare ω (review, section 4).
-- `mode_box.py join` refuses two field files for one line. `mode_path.py` accepts them but checks no radius, only the
-  box's ends and the hash of one file, and a field file does not record its center. `fields` should store the hash of
-  `poly.json`, and `mode_path.py` should match every file's hash, box and radius. The two versions of `mode_box.py`
+- `mode_box.py join` refuses two field files for one line. `mode_path.py` takes them all on its command line and refuses
+  a piece of any other file, or a disc wider than 0.13. A field file does not record its center: `fields` should store
+  the hash of `poly.json`. The two versions of `mode_box.py`
   (sha256 ac5c21eabd5c and 6fe8b216c208) differ in `fields` alone (review, section 7).
 - `nk_box.py margin` was not run on the second field file's box (`nk/box1p`), whose samples come from code older than
   83eee7bdd. On the center of the same box it found a rise of 1.0000313 at the 8 nodes of largest e, of 1.02 allowed
@@ -167,7 +170,8 @@ cover 0 ≤ Im λ ≤ 3.830 without a gap, and ω(e) is at most 3.822136. The tw
 within the 9.0e-10 where the first box's zero is unique. The review's operator, built from the center alone, gives the
 norm of the inverse within 0.23% at 12 points of the new pieces (`norms --J=30`).
 
-    python3 mode_path.py F2.npz R1.jsonl R2.jsonl R3.jsonl R4.jsonl --re=-0.1       # exit 0; --mutate=drop, short: exit 1
+    python3 mode_path.py F1.npz F2.npz R1.jsonl R2.jsonl R3.jsonl R4.jsonl --re=-0.1       # exit 0
+                                                                       # --mutate=drop, short, hash, bigr: exit 1
     python3 mode_box_review.py cover P1 R1.jsonl ... R4.jsonl --re=-0.1 --fields=F1.npz --cert=data/nk_box1.json \
         --fields2=F2.npz --poly2=P2 --cert2=J2                                     # exit 0; --mutate=drop, far: exit 1
 
@@ -199,3 +203,28 @@ is a bound without it (review, section 1), and with it a column grows by at most
 
 BOX2P.json is the record of `join41.log` as a file: its box, rho and radius. Records and centers: raw folder
 I361-modebox2a-mm5.
+
+## 7. The third and fourth boxes: D from 10026/13 to 10018/9
+
+**For 9/10000 ≤ e ≤ 13/10000 the counts are again 3 and 1** (*certified*, spherical perturbations), on the two boxes
+[9/10000, 11/10000] and [11/10000, 13/10000]. The argument is section 6's.
+
+1. *The solution is the second box's.* One certificate (radius 1.31×10⁻¹⁴, `join41.log`) covers [1/2000, 13/10000]. Its
+   center is written again for each smaller box (`sub_box.py`), and the polynomials differ from it by 2.3×10⁻³² and
+   1.5×10⁻³² (`mode_box2_check.py poly`). The fields are made with the radius 2×10⁻¹⁴, which covers both.
+2. *No mode crosses a line.* Both lines are covered on both boxes, by 57 + 18 and 61 + 19 pieces, each for every e of
+   its box.
+
+The records are from `mode_box.py` with sha256 c69e7c2db6dc, as in section 6, at J = 72 and 84 and M = 31.
+`mode_drive.py` chose the radii of the discs. It is not trusted: `mode_path.py` checks what they cover.
+
+**The C^∞ modes.** Theorem E of [A_all_modes_energy.md](A_all_modes_energy.md) holds on these boxes too. Its inputs are
+the bounds on c and R₁ of `data/cone_range.csv`, whose second box ends at e = 13/10000, and this count. The one number
+that depends on D, the bound on max|c_x|, is 0.165 at the lowest D and must be below 1.
+
+    python3 mode_path.py F2B1.npz lines/b1/*m01*.jsonl --re=-0.1       # exit 0; --mutate=drop, short, hash, bigr: exit 1
+    python3 mode_path.py F2B1.npz lines/b1/*p15*.jsonl --re=1.5        # the same; F2B2.npz and lines/b2 for the fourth box
+    python3 mode_energy_check.py number                                # exit 0; --mutate=bigm: exit 1
+
+Records, logs, centers and the hashes of the field files: raw folder I361-modebox2b-mm5 of
+[choptuik-large-d-raw2](https://github.com/nmoinvaz/choptuik-large-d-raw2).

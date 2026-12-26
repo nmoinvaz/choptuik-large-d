@@ -286,7 +286,7 @@ mode at D = ∞ apart from the shift of time, and λ(D) tends to 2 ([proof/A_all
 
 - **Uniqueness, for spherical modes settled.** The argument shows that λ = 2 is a growth rate at D = ∞. That it is the
   *only* one apart from λ = 1, the shift of time, is certified at D = ∞, and one growing mode is certified for every D ≥
-  1114 ([proof/A_all_modes_box.md](proof/A_all_modes_box.md)). Non-spherical modes are not covered. A real-axis scan of
+  772 ([proof/A_all_modes_box.md](proof/A_all_modes_box.md)). Non-spherical modes are not covered. A real-axis scan of
   the M = 3 and 5 inner models finds no other zero with 0.05 < λ < 12 (6.1).
 - **The 1/n coefficient.** λ₁ = 3.0324 should follow from first-order perturbation theory in the symmetry breaking: with
   the O(1/n) corrections to the inner equations (which break the s-translation),

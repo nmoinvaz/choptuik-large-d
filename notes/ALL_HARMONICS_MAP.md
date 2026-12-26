@@ -351,8 +351,8 @@ L4: every real D ≥ 200 (T2) and D = 175 and 150 one by one. D 40 to 60 is not 
 ([A_FINITE_D_LOW.md](A_FINITE_D_LOW.md)), and "inside the basin" is L5, which is **not met**
 ([OLD_ISSUES.md](OLD_ISSUES.md) §5). The count of growing modes at D = ∞ is
 `A_all_modes.md` (reviewed in `A_all_modes_review.md`). The count at finite D is `A_all_modes_box.md` (reviewed in
-`A_all_modes_box_review.md` and `A_all_modes_box2_review.md`): exactly one growing physical mode for every D ≥ 1114,
-*certified*. Below D 1114 it is not certified.
+`A_all_modes_box_review.md`, `A_all_modes_box2_review.md` and `A_all_modes_box3_review.md`): exactly one growing
+physical mode for every D ≥ 772, *certified*. Below D 771 it is not certified.
 
 ## 7. Are the computed solutions the certified ones?
 

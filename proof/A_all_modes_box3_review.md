@@ -6,6 +6,9 @@ commit a3856dd72; main's head 6fd2e45c0 adds only the `+1e-15` of k), `mode_driv
 10018/9), b2 = [11/10000, 13/10000] (D 771.23 to 10022/11). I did not make the runs. My code is the option `path` of
 `mode_box2_check.py`.
 
+**Since closed.** The C^∞ modes below D = 10018/9: Theorem E holds down to D = 10026/13
+([A_all_modes_energy.md](A_all_modes_energy.md) sections 6 and 7). `sub_box.py` and both diffs of section 1 are in.
+
 ## Verdict
 
 **For b1 and for b2 the two lines hold on the records, and I found no fault in a bound.** Both boxes are *certified* in
