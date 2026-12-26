@@ -60,6 +60,24 @@ The term is part of the bound, so a loose tolerance only costs sharpness. For th
 mattered: the largest |X′A| in the stored sample logs of its boxes is 4.52e5 (box 4, raw
 `I361-box4-mm5/samples_logs/s0.log`), where |X′A| · tol is 9e-4.
 
+**The rounding of V at e > 0.** V holds what the columns are made of, and its rounding is bounded by γ times the same
+chain run on the moduli of every operand (`Matrices.weighted`, with X′'s row sums as weights). `nk_point.py` did that at
+D = ∞ only. At e > 0 it took γ · ‖X′A‖ · Op on every column, which is 1.8 here: at D = 20002 the certificate at tol
+1e-14 gave Z = 2.44, with 2.04 in the block and 2.44 next to it, and it did not close (`logs/point_20002_tol.log`).
+`--errv=weighted` takes the chain on the moduli at e > 0 too. That chain then has E's iteration in it.
+
+*Lemma.* Let d_0 = H S and d_(n+1) = H (S + M d_n), with H ≥ 0 and S ≥ 0 entry by entry and M a linear map with no
+negative coefficient. Then d_n does not decrease with n. *Proof.* d_1 − d_0 = H M d_0 ≥ 0, and
+d_(n+1) − d_n = H M (d_n − d_(n−1)).
+
+On the moduli H, S and M are of this kind, and every later operation of the chain adds and multiplies numbers that are
+not negative. The float chain takes its own number of steps in each piece of columns. `weighted` takes the largest of
+them in every piece, so it is at least each column's own chain. γ = γ(n) · (2 m_it + 12) counts the sums of those m_it
+steps. The other roundings are not γ's: a, b and h = 1/(1 + e₁(2j + 2)) are rounded factors, and errf pays for them with
+its 1e-13 · Op, as it pays for the fields' errors and for what the iteration leaves. The column of w takes the iteration
+in `weighted` as well, but its bound zw is left as it was, on γ · Op, which is under the other columns (0.46 at
+D = 20002).
+
 `nk_point.py` now prints a warning when rem · |X′A| is above 1e-3 (`nk_point_tol_check.py`).
 
 The other additions change no number of the first solution: `--ell` (the ellipses, a list built into the program
@@ -79,6 +97,7 @@ before), `run` (one process, X′ kept in memory, the same numbers and the same 
 | ellipses | 3, 5, 8, 12, 16, 20, 25, 30, 35 |
 | rounding of X′ | `--xsum=small` |
 | tolerance of E's derivative | `--tol=1e-14` |
+| rounding of V | `--errv=weighted` |
 
 ## 4. Forecast
 
@@ -122,7 +141,7 @@ program files. `START` is `centre_36_m131.json` of raw folder `I361-second-nk-mm
 `5981245316894f4e0f1d6ef59bf104021eced83925287a1d93ba2d321214f731`).
 
 ```bash
-OPT="--rho=1/36 --Jc=130 --Mc=121 --M2=161 --dN=80 --dL=130 --xsum=small --ell=3,5,8,12,16,20,25,30,35 --tol=1e-14"
+OPT="--rho=1/36 --Jc=130 --Mc=121 --M2=161 --dN=80 --dL=130 --xsum=small --ell=3,5,8,12,16,20,25,30,35 --tol=1e-14 --errv=weighted"
 DIR=box10002; mkdir -p $DIR
 python3 nk_box.py nodes 0 1/10000 9                                    # prints "k D"
 python3 nk_point.py START D 90 41 $OPT --centre=1 --goal=1e-27 --save=$DIR/c$k.json
@@ -163,7 +182,15 @@ python3 nk_box_join_point.py box.json $DIR/poly.json POINT --r=2.06e-16 --first=
 | `nk_box_same.py` on one small sample | the defaults give the first solution's numbers bit for bit | 0 | `--mutate=ulp`: 1 |
 | `nk_box_join_point.py` on planted records | the two tests of section 1 pass on a known case | 0 | `--mutate=shift`, `--mutate=same`: 1 |
 | `nk_point_tol_check.py` on a small case at finite D | the warning fires at tol 2e-9 and not at 1e-14 | 0 | `--mutate=loose`: 1 |
+| `nk_point_errv_check.py` at D = 20002, small block | V in float64 and in 128-bit arb differ by at most 3.7e-4 of γ · weighted; `weighted` is the float chain's on the moduli | 0 | `--mutate=short`, `small`, `tight`: 1 |
 | `second_box_reach_361.py --high0=0.6519` | at D = ∞ it gives the high-power bound of section 12 | 0 | `--mutate=noback`: 1 |
+
+The case of `nk_point_errv_check.py`, with CENTRE the center at D = 20002 (raw folder `I361-361s2box`,
+`forecast/`). γ/1000 would still pass it, so `--mutate=tight` takes γ/10000:
+
+```bash
+python3 nk_point_errv_check.py CENTRE 6 5 --Jc=30 --Mc=23 --M2=9 --dN=40 --dL=30 --N1=12 --Lm=11 --rho=1/36
+```
 
 Not yet run: the box's controls `--mutate=center` and `--mutate=inverse0`.
 
