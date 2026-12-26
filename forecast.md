@@ -43,3 +43,15 @@ From the points at D 3.2 and above, polynomials of degree 4 to 8 in sqrt(D - 3),
 | 3.01 | 14.658 | 0.012 |
 
 Maximum: 14.9779 at D 3.0671. The forecast for D 3.2 was 14.6222 +- 0.0002; the point is 14.6221778783.
+
+## 2026-12-26 11:19 UTC, again before D 3.08 and all lower points are solved, from the points at D 3.1 and above
+
+| D | forecast | +- |
+|---|---|---|
+| 3.08 | 14.97151 | 0.00003 |
+| 3.067 | 14.97755 | 0.0001 |
+| 3.05 | 14.9620 | 0.0004 |
+| 3.02 | 14.799 | 0.004 |
+| 3.01 | 14.640 | 0.012 |
+
+Maximum: 14.9776 +- 0.0001 near D 3.0675. D 3.17, 3.14 and 3.1 came out at 14.736389, 14.838257 and 14.942210: the first forecast was 0.9e-4 too high at D 3.1.
