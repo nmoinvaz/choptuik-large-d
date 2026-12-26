@@ -119,8 +119,9 @@ def records(raw):
     for path in sorted(glob.glob(os.path.join(raw, "runs", "*", "s3.jsonl"))):
         for r in lines(path):
             if r["solved"] and r.get("mutate", "none") == "none":
-                meta = load_o(os.path.join(os.path.dirname(path), r["state"]))[1]
-                out.append(dict(D=mp.mpf(r["D"]), form="Gundlach", M=int(r["M"]), kf=int(r["kf"]), Delta=mp.mpf(r["Delta"]),
+                state = os.path.join(os.path.dirname(path), r["state"])
+                meta = load_o(state)[1]
+                out.append(dict(state=state, D=mp.mpf(r["D"]), form="Gundlach", M=int(r["M"]), kf=int(r["kf"]), Delta=mp.mpf(r["Delta"]),
                                 constraint="", seconds=r["seconds"], kc=r["kc"], node=meta["nodes"][-1], ks=r["ks"],
                                 trunc=max(r.get("trunc", {}).values(), default=0.0)))
     for folder in sorted(glob.glob(os.path.join(raw, "runs", "*", ""))):
@@ -131,8 +132,8 @@ def records(raw):
             meta = load_o(path[:-6])[1]
             # on 32 points p1's tail held at zero moves Delta by 6e-4 at D 13 (tied to its own ratios it agrees with 48 points)
             if r.get("mutate", "none") == "none" and (int(r["M"]) > 32 or r.get("tail")):
-                out.append(dict(D=mp.mpf(r["D"]), form="Gundlach", M=int(r["M"]), kf=int(r["kf"]), Delta=mp.mpf(r["Delta"]),
-                                constraint="", kc=meta["kc"],
+                out.append(dict(state=path[:-6], D=mp.mpf(r["D"]), form="Gundlach", M=int(r["M"]), kf=int(r["kf"]),
+                                Delta=mp.mpf(r["Delta"]), constraint="", kc=meta["kc"],
                                 # a chk folder waits on the walk between its solves, so its stamps do not time them
                                 seconds=None if before is None or os.path.basename(folder[:-1]).startswith("chk") else at - before,
                                 node=meta["nodes"][-1], ks=r["ks"], trunc=0.0))
@@ -145,9 +146,27 @@ def records(raw):
     return out
 
 
-def table_records(raw):
+def center_checked(raw, solves):
+    """the solves whose state has passed horizon_ks_check.py --kc2: RAW/logs/kscheck.jsonl, one line of its output per state
+    with "state", the path from RAW. A state with no line or a failing one gives no row and no error."""
+    path = os.path.join(raw, "logs", "kscheck.jsonl")
+    ok = {}
+    if os.path.exists(path):
+        with open(path) as f:
+            ok = {r["state"]: r["ok"] for r in map(json.loads, f)}
+    out = []
+    for p in solves:
+        name = os.path.relpath(p["state"], raw).replace("\\", "/")
+        if ok.get(name):
+            out.append(p)
+        else:
+            print(f"no row from {name}: center check {'failed' if name in ok else 'not run'}", file=sys.stderr)
+    return out
+
+
+def table_records(raw, checked=True):
     solves = {}
-    for p in records(raw):
+    for p in center_checked(raw, records(raw)) if checked else records(raw):
         solves.setdefault((p["D"], p["form"]), {}).setdefault(p["M"], {})[p["kf"]] = p
     best = {key: {M: by[M][max(by[M])] for M in by} for key, by in solves.items()}
     rows, gap = [], {}
