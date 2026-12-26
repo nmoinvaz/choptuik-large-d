@@ -4,11 +4,11 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 04:16 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 75. Neither
+**State, 2026-12-26 04:46 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 80. Neither
 of its two versions, as fitted, is exact.**
 
-- **Solved:** 1 to 75, with none left out by the count of the turns of the phase. From 21 on the last step in M moves ω
-  by at most 1.1×10⁻⁴ (at 65).
+- **Solved:** 1 to 80, with none left out by the count of the turns of the phase. From 21 on the last step in M moves ω
+  by at most 2.7×10⁻⁴ (at 80).
 - **The idea of the law:** a solution is smooth only when two exponentially small disturbances cancel. The first starts
   where the center's curve is a zigzag of null lines, at s = −s₀. Their phase against each other grows by 2π from one
   solution to the next, and their sizes must be equal. This makes A² and ω² grow by about 4 and about 1.9 per solution
@@ -88,7 +88,7 @@ were solved at M = 17, 21, 25, 33, 41 and 49, the others at 25, 33 and 41. **No 
 - Δ is printed to the decimals that stand: as far as both changes and the size of the growing part (next section) allow.
   These are observed changes, no bounds.
 - *Residual* is the largest residual in the equations of `conv_v.py`, an older solver in float64 that shares no code
-  with this one.
+  with this one. From 70 on it is judged as told under "The residual from 70 on".
 - Against the certified periods: Δ₁ differs by 4.1×10⁻²⁵ from [A_all.md](../proof/A_all.md), and Δ₂ by 3.9×10⁻²¹ from
   [A_all_second_nk.md](../proof/A_all_second_nk.md), inside its ±8.5×10⁻²¹.
 
@@ -148,6 +148,11 @@ changing remainder. `leap` takes the remainder from the eight solutions below an
 The numbers came out within 0.0003 of the integer. A start one solution too high, on purpose (`leap OUT 20 41 --off=1`),
 gave 21.015 and was refused.
 
+From 55 on only every fifth solution was solved, so the remainder is taken from the five below at that spacing. Tested
+on the solutions 26 to 50, all solved one by one, this gives numbers within 0.014 of the integer
+(`ladder_climb.py numbers`, `data/ladder_law_numbers.csv`). With the state of the next solution in its place it is one
+off and refused in all 24 cases (`--off=1`). So the solution called 75 is the 25th after 50, as far as the phase tells.
+
 `data/ladder_law_rungs.csv`, made by `ladder_climb.py rungs`, has every step. The steps here are changes of ω: in M by 8
 harmonics each, in J by about 20 powers at the M given.
 
@@ -173,9 +178,30 @@ harmonics each, in J by about 20 powers at the M given.
 | 65 | 12.77901739 | 17.27690902 | 65 | 575 | −1.1×10⁻⁴ | 0 (J 595, M 57) |
 | 70 | 13.19198593 | 17.88790189 | 65 | 618 | −9.1×10⁻⁵ | 0 (J 638, M 57) |
 | 75 | 13.59092987 | 18.47725105 | 73 | 661 | 1.6×10⁻⁵, 4.0×10⁻⁵ | 0 (J 681, M 57) |
+| 80 | 13.97709905 | 19.04703225 | 65 | 704 | 2.7×10⁻⁴ | 0 (J 724, M 57) |
+| 85 | 14.35159018 | 19.59891250 | 57 | 766 | – | – |
+| 90 | 14.71300970 | 20.13411158 | 57 | 809 | – | – |
 
 `data/ladder_law_solutions.csv` holds a row for each solution. A row whose last step in M or in J was not solved cannot
 enter it: `ladder_climb.py solutions` then writes no table.
+
+**The residual from 70 on.** The other code's residual had to be below 10⁻¹². **At 80 this limit failed: the residual is
+8.4×10⁻¹².** The state is not the cause. `conv_v.py` works in float64, and its terms grow with n, so its rounding passes
+10⁻¹² near 70. The equations do not change when the phase of the solution is turned, so a true residual has the same
+size at every phase. Rounding has not. So from 70 on the residual is computed at five phases and turned back. A row
+passes when the part common to all five is below 10⁻¹², after three of its standard errors are taken off
+(`ladder_climb.py rounding STATE`):
+
+| n | residual | largest at 5 phases | common part ± its standard error | common part beyond 3 of them |
+|---|---|---|---|---|
+| 70 | 1.7×10⁻¹² | 1.9×10⁻¹² | 8.2×10⁻¹³ ± 5.2×10⁻¹³ | 4.3×10⁻¹⁴ |
+| 75 | 1.6×10⁻¹² | 4.1×10⁻¹² | 2.1×10⁻¹² ± 7.4×10⁻¹³ | 4.3×10⁻¹³ |
+| 80 | 8.4×10⁻¹² | 9.3×10⁻¹² | 3.4×10⁻¹² ± 2.3×10⁻¹² | 7.4×10⁻¹³ |
+
+This is the same limit of 10⁻¹², applied to what float64 can still tell. It is weaker than the limit on a single phase:
+at 80 an error of the state that makes a residual below about 10⁻¹¹ would not be seen. With one number of the state
+moved by 10⁻¹¹ of itself (`--mutate=plant`) the residual is the same at all phases, and the state is refused. The same
+rule holds for every later row.
 
 **The cut in M is the largest error from 45 on.** M 41 is too few from 20 on (3×10⁻⁵ in ω). Later steps in M, from
 `data/ladder_law_rungs.csv` as change of ω and of A:
@@ -190,10 +216,14 @@ enter it: `ladder_climb.py solutions` then writes no table.
 | 65 | −1.1×10⁻⁴ | −5.1×10⁻⁵ |  |  |
 | 70 | −9.1×10⁻⁵ | −1.0×10⁻⁴ |  |  |
 | 75 | 1.6×10⁻⁵ | −1.2×10⁻⁴ | 4.0×10⁻⁵ | 3.1×10⁻⁵ |
+| 80 | 2.7×10⁻⁴ | −3.7×10⁻⁵ |  |  |
 
-The steps change sign and do not fall steadily: at 75 the one from 65 to 73 moves ω by more than the one before. So the
-last step in M is a size and not a bound. The digits of solutions 55 to 75 stand to about 10⁻⁴ in ω and in A. The step
-to M 73 is taken at 40, 50, 75 and 100.
+*The size of a step swings with n and grows.* The step in ω from 57 to 65 changes sign near 27, 33, 42, 54 and 74. Its
+largest values are 1×10⁻⁶ near 30, 6×10⁻⁶ near 38, 3×10⁻⁵ near 49, 1×10⁻⁴ near 65, and it is 2.7×10⁻⁴ at 80. So 57
+harmonics, enough at 50, are too few from about 80 on, and 65 are too few soon after. The last step in M is a size and
+not a bound: where the step happens to pass through zero it says nothing. The digits of 55 to 75 stand to about 10⁻⁴ in
+ω and in A, those of 80 to a few times 10⁻⁴. Solutions 85 to 100 are being solved with 73 to 97 harmonics and are not in
+the tables yet.
 
 ## The solver, and how many digits it needs
 
@@ -396,13 +426,13 @@ same with five ways to write the remainder.
 
 Miss of ω with each way to write the remainder, all fitted to 2 to 20 (`ladder_law_tail.py remainders --last=20`):
 
-| remainder | zigzag, n = 30 | zigzag, n = 40 | zigzag, n = 50 | zigzag, n = 60 | zigzag, n = 70 | tail, n = 30 | tail, n = 40 | tail, n = 50 | tail, n = 60 | tail, n = 70 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 1, ℓ, ℓ² | +0.0008 | +0.0027 | +0.0049 | +0.0074 | +0.0100 | +0.0092 | +0.0166 | +0.0236 | +0.0298 | +0.0353 |
-| 1, ln ω, ln\|s₁/s₀\| | +0.0018 | +0.0042 | +0.0069 | +0.0097 | +0.0125 | +0.0075 | +0.0141 | +0.0204 | +0.0261 | +0.0313 |
-| 1, ln ω, ℓ | +0.0018 | +0.0043 | +0.0070 | +0.0098 | +0.0126 | +0.0075 | +0.0141 | +0.0204 | +0.0262 | +0.0313 |
-| 1, 1/ω, 1/ω² | −0.0044 | −0.0059 | −0.0063 | −0.0061 | −0.0053 | +0.0039 | +0.0090 | +0.0144 | +0.0195 | +0.0243 |
-| 1, ℓ (two constants) | −0.0079 | −0.0088 | −0.0083 | −0.0070 | −0.0054 | +0.0215 | +0.0325 | +0.0418 | +0.0495 | +0.0562 |
+| remainder | zigzag, n = 30 | zigzag, n = 40 | zigzag, n = 50 | zigzag, n = 60 | zigzag, n = 70 | zigzag, n = 80 | tail, n = 30 | tail, n = 40 | tail, n = 50 | tail, n = 60 | tail, n = 70 | tail, n = 80 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1, ℓ, ℓ² | +0.0008 | +0.0027 | +0.0049 | +0.0074 | +0.0100 | +0.0125 | +0.0092 | +0.0166 | +0.0236 | +0.0298 | +0.0353 | +0.0401 |
+| 1, ln ω, ln\|s₁/s₀\| | +0.0018 | +0.0042 | +0.0069 | +0.0097 | +0.0125 | +0.0152 | +0.0075 | +0.0141 | +0.0204 | +0.0261 | +0.0313 | +0.0359 |
+| 1, ln ω, ℓ | +0.0018 | +0.0043 | +0.0070 | +0.0098 | +0.0126 | +0.0153 | +0.0075 | +0.0141 | +0.0204 | +0.0262 | +0.0313 | +0.0359 |
+| 1, 1/ω, 1/ω² | −0.0044 | −0.0059 | −0.0063 | −0.0061 | −0.0053 | −0.0044 | +0.0039 | +0.0090 | +0.0144 | +0.0195 | +0.0243 | +0.0286 |
+| 1, ℓ (two constants) | −0.0079 | −0.0088 | −0.0083 | −0.0070 | −0.0054 | −0.0035 | +0.0215 | +0.0325 | +0.0418 | +0.0495 | +0.0562 | +0.0618 |
 
 **The next constants, and a new forecast (written 22:55, committed 22:59 UTC, when 31 to 34 were solved too).** The
 misses of the forms fitted to 2 to 20 grow smoothly from 21 on. Two changes remove most of them: leave out the low
@@ -702,7 +732,8 @@ a constant. Between solutions five apart (`ladder_law_center.py slopes`):
 | 55 to 60 | 12.13 | 0.91 | 6.38 | −1.12 | −2.94 | 0.06 | 7.35 |
 | 60 to 65 | 12.56 | 0.61 | 6.42 | −1.58 | −2.82 | −0.51 | 7.57 |
 | 65 to 70 | 12.99 | 0.34 | 6.44 | −2.00 | −2.69 | −1.11 | 7.75 |
-| 70 to 75 | 13.39 | −0.03 | 6.69 | −2.51 | −2.30 | −1.85 | 8.12 |
+| 70 to 75 | 13.39 | 0.12 | 6.51 | −2.36 | −2.47 | −1.70 | 7.95 |
+| 75 to 80 | 13.78 | −0.16 | 6.43 | −2.78 | −2.37 | −2.42 | 7.95 |
 
 The slope of the size falls steadily with ω in each form, by 0.6 to 1.2 per unit of ω, and it passes through zero in the
 tail form near ω = 11. The third pair of columns takes the sum over all zigzags S_m = −S₀ + iπm/(2B), with the signs
@@ -778,6 +809,11 @@ center is smooth at S = −S₀. It is singular at a pair of points −S₀ + S�
   from 6.1 at 20 through 6.2 at 45 to 5.3 at 80.
 - *Status:* numerical evidence, solutions 20 to 80. Step 4 can now be stated with the true points, but 𝒦 itself has not
   been measured.
+
+**One amplitude for both zigzags.** At S₁ + y with y of order |S₁|/ω the equations of step 4 are the same with −S₁ in
+the place of S₀. So the zigzag at S₁ has the amplitude 𝒦(ℓ₁) of the same function at ℓ₁ = ln(ω/(BS₀ − iπ/2)), where ℓ =
+ln(ω/(BS₀)), and the remainder of the zigzag form is ln 𝒦(ℓ₁) − ln 𝒦(ℓ). *Status:* a formal scaling argument. It needs 𝒦
+at complex ℓ, which was not computed.
 
 **Why the remainders may not settle before solution 100.** This is reasoning and not a proof. The tail's disturbance is
 linear only for S ≫ 1/(2B). Its jump is smaller than the disturbance itself only for x > πω/2, that is for S < ωC∞²/(2π)
@@ -883,7 +919,8 @@ clang++ -O3 -mcpu=native -std=c++17 -DFL=4 -I/opt/homebrew/include -L/opt/homebr
 | ladder_law_fixed_shape.csv | `ladder_law_tail.py fixed FILE 6 480 9 80 0.9,0.7,... --exe=FILE`, then `partner FILES` |
 | ladder_law_along.csv | `ladder_law_center.py along DIR` with the states of I1326-law-mm5/states |
 | ladder_law_cause_forecast.csv | `ladder_law_center.py cause --write` |
-| ladder_law_residual_size.csv | `ladder_climb.py solutions OUT1 OUT2` |
+| ladder_law_residual_rounding.csv | `ladder_climb.py solutions OUT1 OUT2` |
+| ladder_law_numbers.csv | `ladder_climb.py numbers` |
 | ladder_law_source.csv, ladder_law_next_order.csv | `ladder_law_source.py points DIR`, `order DIR`, with full-digit states |
 | ladder_law_slopes.csv | `ladder_law_center.py slopes` |
 | ladder_law_held.csv | `ladder_law_tail.py held DIR W J A1,A2 --exe=FILE` |
@@ -912,6 +949,8 @@ Each check was seen to pass and, with its fault, to fail (2026-12-25, 21:32 to 2
 | `ladder_climb.py residual OUT`: 1.5×10⁻¹⁴ | 0 | `LADDER_FAULT=1`, 10⁻⁶ in one product: 1.1×10⁻⁶ | 1 |
 | a solve of the new solver | 0 | `LADDER_FAULT=2`, omega's weights left out of the elimination: no convergence, nothing written | 1 |
 | `ladder_climb.py leap OUT 20 41` | 0 | `--off=1`, a start one solution too high: number 21.015, refused | 1 |
+| `ladder_climb.py numbers` | 0 | `--off=1`, each state replaced by the next solution's | 1 |
+| `ladder_climb.py rounding STATE` of 80 | 0 | `--mutate=plant`, one number of the state off by 10⁻¹¹ of itself | 1 |
 | `ladder_climb.py growth OUT 9 9 12`: off by 0.75, allowed 4 | 0 | `--mutate=loss`, the first rule: off by 22.85 | 1 |
 | `ladder_climb.py solutions` for 1 to 11 | 0 | solution 9 at M 13 and J 70; the older solution 7 at J 80 | 1, 1 |
 | `ladder_climb.py walk` | 0 | `--stay`, a start left at the solution below: refused | 1 |

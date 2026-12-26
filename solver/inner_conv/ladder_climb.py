@@ -21,6 +21,9 @@ ladder_newton, and take --threads=T and --tol=1e-20.  OUT is a folder of states.
         and its number must come out of the turns of the phase between the two zigzags (gI of ladder_law.py);
         --near takes these states instead, on either side of n, and the polynomial through them for the point too;
         --off=1 starts one solution too high and must be refused
+    numbers [--off=1]             the number of every solution from the five at spacing 5 below it, as in leap, from
+        data/ladder_law_states.csv: data/ladder_law_numbers.csv; exit 1 when one is off by more than 0.1.  --off=1
+        takes the state of the next solution instead and must fail for all.
     ladder OUT n M1,M2,... J      the solved state n at each M in turn, as OUT/nN_Mm.txt, the last one as OUT/nN.txt
     verify OUT n ... [--m=25]     the solved state n (or its rung at --m harmonics) at J + 30 and at J + 30 with 0.8 a,
         and its residual by conv_v.py: one row of OUT/verify.csv
@@ -28,6 +31,9 @@ ladder_newton, and take --threads=T and --tol=1e-20.  OUT is a folder of states.
         the solved state n once more at other M, J or a (times the old a, or r times 4 s0), as OUT/nN_TAG.txt
     J = 0 in ladder and again is the order that the function order() asks for; --more=K adds K powers to it.
 
+    rounding FILE [--mutate=plant]
+        what rounding leaves of the residual of one state, by turning its phase; exit 1 above 1e-12.  --mutate=plant
+        moves one of its numbers by 1e-11 of itself and must fail.
     residual OUT                  each state in the equations of conv_v.py, which shares no code with ladder_newton
         (its phase: Re Y_(0,1) = 0); exit 1 above 1e-10
     growth OUT n1,n2,.. M G1,G2,.. [--mutate=loss]
@@ -511,6 +517,24 @@ def leap(out, n, M):
     shutil.copy(f"{out}/n{n}_M{M}.txt", f"{out}/n{n}.txt")
 
 
+def numbers():
+    rows, off = csv.DictReader(open(f"{HERE}/data/ladder_law_states.csv")), int(OPT.get("off", 0))
+    turn = {int(r["solution"]): law.conditions(float(r["k"]), float(r["omega"]))[1] / (2 * np.pi) for r in rows}
+    out = []
+    for n in sorted(turn):
+        near = [n - 5 * i for i in range(1, 6)]
+        if near[-1] > 0 and all(m in turn for m in near) and n + off in turn:
+            v = turn[n + off] - np.polyval(np.polyfit([m - n for m in near], [turn[m] - m for m in near], 2), 0)
+            out.append([n, f"{v:.5f}"])
+            print(*out[-1])
+    bad = [n for n, v in out if abs(float(v) - n) > 0.1]
+    if not off:
+        with open(f"{HERE}/data/ladder_law_numbers.csv", "w", newline="") as f:
+            csv.writer(f, lineterminator="\n").writerows([["solution", "number"]] + out)
+    print(f"{len(bad)} of {len(out)} are off by more than 0.1")
+    return len(bad)
+
+
 def ladder(out, n, Ms, J):
     m, j, a, w, Y, Z = read(f"{out}/n{n}.txt")
     J = J or order(a, w)
@@ -548,19 +572,36 @@ def reside(p, s=1.0):
     return float(np.abs(c.res(c.pack(Y * q * s, Z * q, w))).max())
 
 
-def terms_of_residual(n, p, rs):
-    """The size of the terms in conv_v.py's equations at the state, from its residual with Y off by 1e-6.  In double
-    precision the residual grows with them: data/ladder_law_residual_size.csv, for residuals of 1e-12 or more"""
-    path = f"{HERE}/data/ladder_law_residual_size.csv"
+def rotated(p, plant=0.0, turns=(np.pi / 2, 0.3, 0.9, 1.4, 2.1)):
+    """The residual of conv_v.py once more for the same state at other phases, each turned back: the rounding of double
+    precision changes with the phase, a true residual does not.  Gives the largest residual, the largest part common to
+    all, the standard error of that part, and the largest common part beyond three standard errors."""
+    M, J, a, w, Y, Z = read(p)
+    c, mu, R = ConvV(M, J, a, 0.0), np.arange(1, M + 1, 2), []
+    Y[10, 0] *= 1 + plant
+    for t in turns:
+        q = np.exp(1j * mu * t)
+        r = c.res(c.pack(Y * q, Z * q, w))[:-1]
+        R.append((r[::2] + 1j * r[1::2]).reshape(2, J + 1, -1) / q)
+    R, N = np.array(R), len(turns)
+    m = R.mean(0)
+    e = np.sqrt((abs(R - m) ** 2).sum(0) / (N - 1) / N)
+    i = np.unravel_index(abs(m).argmax(), m.shape)
+    return [float(x) for x in (abs(R).max(), abs(m[i]), e[i], max(0.0, (abs(m) - 3 * e).max()))]
+
+
+def true_residual(n, p, rs):
+    """What rounding cannot explain of a residual of 1e-12 or more: data/ladder_law_residual_rounding.csv"""
+    path = f"{HERE}/data/ladder_law_residual_rounding.csv"
     R = {int(r["solution"]): r for r in csv.DictReader(open(path))} if os.path.exists(path) else {}
     if n not in R or R[n]["residual"] != f"{rs:.1e}":
-        T = reside(p, 1 + 1e-6) / 1e-6
-        R[n] = dict(solution=n, residual=f"{rs:.1e}", size_of_the_terms=f"{T:.1e}", relative=f"{rs / T:.1e}")
+        head = "largest_of_5_phases", "largest_common_part", "its_standard_error", "beyond_3_standard_errors"
+        R[n] = dict(solution=n, residual=f"{rs:.1e}", **{h: f"{x:.1e}" for h, x in zip(head, rotated(p))})
         with open(path, "w", newline="") as f:
             o = csv.DictWriter(f, R[n], lineterminator="\n")
             o.writeheader()
             o.writerows(R[m] for m in sorted(R))
-    return float(R[n]["size_of_the_terms"])
+    return float(R[n]["beyond_3_standard_errors"])
 
 
 def verify(out, n):
@@ -645,7 +686,7 @@ def row_of(p, r, least):
         (f"fewer than {least} decimals", dec < least),
         (f"growing part too small, ln|g| {G:.1f}", few),
         ("the other map disagrees", not abs(da - dJ) <= near),
-        ("residual", not (rs < 1e-12 or rs < 1e-12 / 310 * terms_of_residual(n, p, rs))),
+        ("residual", not (rs < 1e-12 or true_residual(n, p, rs) < 1e-12)),
     )
     bad = [q for q, t in tests if t]
     rungs = [r["M_first"] if "M_first" in r else str(min(read_M(f) for f in glob.glob(p[:-4] + "_M*.txt")))]
@@ -715,7 +756,7 @@ def solutions(dirs):
     what the size of the growing part allows.  Over solutions 2 to 16 the change with J + 30 was e^(-ln|g| - 7.4) at
     most, with ln|g| from the rule.  A row is good when 6 or more decimals stand (4 from solution 12 on, where J + 20 is
     solved and another a only at some n), the change in the other map agrees, and the other code's residual is below
-    1e-12, or below 3.2e-15 of the size of its terms, the same limit at solution 12.  A row whose last step in M or in
+    1e-12, or what rounding cannot explain of it is (true_residual).  A row whose last step in M or in
     J was not solved is never good."""
     R = {}
     for n in range(12, int(OPT.get("last", 100)) + 1):
@@ -1152,6 +1193,12 @@ if __name__ == "__main__":
         jump(v[1], *map(int, v[2:5]))
     elif v[:1] == ["leap"]:
         leap(v[1], *map(int, v[2:4]))
+    elif v[:1] == ["rounding"]:
+        r = rotated(v[1], 1e-11 if OPT.get("mutate") == "plant" else 0.0)
+        print("largest {:.1e}  common part {:.1e} +- {:.1e}  beyond three times that {:.1e}".format(*r))
+        sys.exit(r[3] > 1e-12)
+    elif v == ["numbers"]:
+        sys.exit(numbers() > 0)
     elif v[:1] == ["ladder"]:
         ladder(v[1], int(v[2]), v[3], int(v[4]))
     elif v[:1] == ["rungs"]:
