@@ -3,7 +3,13 @@ import DSS.EchoFreeLiftSol
 /-!
 # Theorem 1, the lift to x, item 3: one solution from the center to the cone (proof/FORMAL.md row 97; #1329)
 
-Not in Lean: that E1–E4 are the Einstein–scalar equations.
+* `lift_core`: for a `ValidCenter` datum (a, x₁, χ) with g > 0 on the plane solution there are x_c > x₁, the inverse Y of x(y), and fields
+  b, c, p, m that equal the center's series on (0, x₁], are the formula fields (`bw`, `cw`, `pw`, `mw` at (Y x − 1, 1 − χ (Y x))) on (x₁, x_c),
+  solve E1–E4 and M = 0 on all of (0, x_c) (`Solves`), have c > x there and c − x → 0 at x_c.
+* `exists_solution_to_cone`: the same for n > 1, N > n/2, with the datum of `center_data_exists`.
+* `formula_tendsto`, `continuousAt_glue`: the continuity at x₁ of the glued fields (series on the left, formula fields on the right).
+
+Not in Lean: that E1–E4 are the Einstein–scalar equations. Controls: the mutated statements of `review/MustFail_leanlift.lean`.
 -/
 
 namespace DSS.EchoFreeLift

@@ -11,13 +11,15 @@ If w and ψ have the derivatives dw/dx = (1 + w)(q − 1)/x and dψ/dx = n (1 + 
 fields have derivatives with E1–E4 (`DSS.CssConstraint.Eqs`) and M = 0 (`Mc`), for every n ≠ 1, x ≠ 0, w ≠ 0, w + 2 ≠ 0
 (`lift_eqs`, `lift_M`). They are identities of rational functions: the constants N and κ do not occur, only a and n.
 
-* `psi_deriv_of_plane`: the plane system (w (w + 2) + κ (w + ψ)²) ψ′ = 2N ((1 + w) ψ − w) w′ with w′ = dw/dx above gives
-  the formula for dψ/dx, when the bracket is not 0 (κ = 2a²/(1 − 2a²), N = n/(2 (1 − 2a²))).
-* `lift_eqs_s`: the form for ψ = w s, with no division by w: p = a s, q = 2a² (2 (1 − w s) − w s²)/(w + 2), and w s′ equal to
-  the numerator below. It is the same identity written in (w, s).
+* `hasDerivAt_lift`: if w and ψ have those derivatives at x (w x ≠ 0, w x + 2 ≠ 0), the four fields have the derivatives
+  `jb`, `jc`, `jp`, `jm` (the right sides of E1–E4 solved for the derivatives), by the chain rule.
+* The pointwise form at w = 0 is not stated: with ψ = w s, p = a s and q = 2a² (2 (1 − w s) − w s²)/(w + 2) have no division by w,
+  and at w = 0 the equations E1, E2, E4 do not involve s′ (its coefficients carry a factor w), while E3 reduces to the constraint
+  (q − 1) p + (n/2)(p + m) = 0, that is s (0) = N/(N − 1). The cone point is reached in `DSS/EchoFreeLiftCone.lean` by continuity of the
+  C^∞ fields (`solvesAt_limit`), not by a pointwise identity.
 
-Not in Lean: that E1–E4 are the Einstein–scalar equations. Controls: `lift_eqs_control` (E3 with n/3 in place of n/2 is
-false at a point), `lift_M_control` (M with q in place of 2 a² g/(w (w + 2)) is false).
+Not in Lean: that E1–E4 are the Einstein–scalar equations. Controls: the mutated statements of `review/MustFail_leanlift.lean`;
+`review/check_leanlift.py` redoes the identities with sympy (`--mutate=e3`, `psi_sign`, `M_sign` exit 1).
 -/
 
 namespace DSS.EchoFreeLiftAlg

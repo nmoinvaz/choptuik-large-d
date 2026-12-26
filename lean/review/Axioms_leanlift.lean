@@ -88,9 +88,11 @@ Each must print only propext, Classical.choice and Quot.sound.
 #print axioms DSS.EchoFreeLiftFlat.lim_lower
 #print axioms DSS.EchoFreeLiftFlat.flat_zero
 
--- row 98: the converse
+-- row 98: the converse, and smooth at the cone exactly when C = 0
 #print axioms DSS.EchoFreeLiftConv.lift_isLift
 #print axioms DSS.EchoFreeLiftConv.converse_smooth
+#print axioms DSS.EchoFreeLiftConv.smooth_extension_of_Cc_zero
+#print axioms DSS.EchoFreeLiftConv.smooth_iff_Cc_zero
 
 -- row 99: Theorem 1 in x
 #print axioms DSS.EchoFreeLiftThm.coneSolution_of_Cc_zero
