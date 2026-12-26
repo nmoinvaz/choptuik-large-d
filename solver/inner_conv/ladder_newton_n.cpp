@@ -5,7 +5,9 @@
 // E_k holds Z below power k only, Z_k comes from the first equation over 1 + e (1 + 2k), and Y_(k+1) from the second.  The elimination then also
 // combines W, X, U, the last row of E's part below and the two running sums.  n = 0 stands for infinity.
 //
-//     ladder_newton_n IN OUT [n=0] [hold=0|1] [threads=1] [steps=12]
+//     ladder_newton_n IN OUT [n=0] [hold=0|1] [threads=1] [steps=12] [tol=1e-12]
+// It ends with the first whole step below tol. Newton's error after a step s is about s^2, so tol = 1e-6 is enough for 1e-12.
+// -DDDNUM takes double-doubles in place of the fixed point (ladder_dd.h).
 // IN, OUT: "M J a", omega, then for each power j = 0..J the re and im of the K harmonics of Y_j and then of Z_j; Y_(0,1) is real (conv_v.py's
 // state has it imaginary).  -DMUTATE flips one 1/n term.  LADDER_FAULT=1 puts an error into a product (conv_v.py must find it), LADDER_FAULT=2
 // leaves omega's weights out of the elimination (exit 1).  Exit 1 without convergence, and then nothing is written.
@@ -32,11 +34,16 @@
 #ifndef GROW
 #define GROW (64 * IL - 68)
 #endif
-constexpr int N = FL + IL;
-static_assert(GROW < 64 * FL - 64, "the parts may grow past the fraction words: take more FL or -DGROW=60");
 typedef unsigned __int128 u128;
 typedef __int128 i128;
 typedef uint64_t u64;
+#ifdef DDNUM
+constexpr bool DD = true;
+#include "ladder_dd.h"
+#else
+constexpr bool DD = false;
+constexpr int N = FL + IL;
+static_assert(GROW < 64 * FL - 64, "the parts may grow past the fraction words: take more FL or -DGROW=60");
 struct Fx {
     u64 d[N];
 };
@@ -209,6 +216,7 @@ static bool small(const Fx& a) {  // below 2^8 units of the last place
         if (a.d[i] != s) return false;
     return (a.d[0] ^ s) < 256;
 }
+#endif
 
 template <class F>
 static void parallel(int T, int n, F f) {
@@ -666,7 +674,7 @@ static int eliminate(std::vector<Run*>& P, int k, int r0, int T) {
 
 int main(int argc, char** argv) {
     if (argc < 3) {
-        puts("ladder_newton_n IN OUT [n=0] [hold=0|1] [threads=1] [steps=12]");
+        puts("ladder_newton_n IN OUT [n=0] [hold=0|1] [threads=1] [steps=12] [tol=1e-12]");
         return 2;
     }
     fault = getenv("LADDER_FAULT") ? atoi(getenv("LADDER_FAULT")) : 0;
@@ -674,6 +682,7 @@ int main(int argc, char** argv) {
     const char* ns = argc > 3 ? argv[3] : "0";
     bool H = argc > 4 && atoi(argv[4]);
     int T = argc > 5 ? atoi(argv[5]) : 1, steps = argc > 6 ? atoi(argv[6]) : 12, J;
+    const double tol = argc > 7 ? atof(argv[7]) : 1e-12;
     double a;
     FILE* fp = fopen(argv[1], "r");
     static char buf[4096];
@@ -770,6 +779,13 @@ int main(int argc, char** argv) {
         v.z = z;
         std::vector<Vec> R1(J + 1), R2(J + 1);
         values(v, J, w, R1, R2);
+        double most = 0;
+        for (Field* f : {&v.Y, &v.Z, &v.B, &v.E, &v.c, &v.W, &v.X, &v.U})
+            for (const Fx& x : f->g) most = std::max(most, fabs(dbl(x)));
+        if (!DD && most > ldexp(1, 64 * IL - 12)) {
+            printf("the iterate's fields reach %.1e: too large for IL %d\n", most, IL);
+            return 1;
+        }
         double res = 0;
         for (int k = 0; k <= J; k++)
             for (int j = 0; j < n; j++) {
@@ -805,11 +821,11 @@ int main(int argc, char** argv) {
             double top = 0;
             for (Run* t : P)
                 for (const Fx& x : t->y[k + 1]) top = std::max(top, fabs(dbl(x)));
-            if (top > ldexp(1, 64 * IL - 24)) {
+            if (!DD && top > ldexp(1, 64 * IL - 24)) {
                 printf("a part reaches %.1e in one row: too large for IL %d, GROW %d\n", top, IL, GROW);
                 return 1;
             }
-            if (k < J && top > ldexp(1, GROW)) {
+            if (k < J && top > ldexp(1, DD ? 24 : GROW)) {
                 eliminate(P, k, o, T);
                 count++;
                 grown += log10(top);
@@ -875,8 +891,8 @@ int main(int argc, char** argv) {
         std::chrono::duration<double> sec = std::chrono::steady_clock::now() - t0;
         printf(
             "it %d%s  |R| %.2e  step %.2e  center %.2e  d omega %.2e  %d eliminations over %.0f decades, %.1f s  "
-            "A %.15f  omega %.15f\n",
-            it, H ? " held" : "", res, big, c0, dbl(sw), count, grown, sec.count(), dbl(y[0][0]), dbl(w));
+            "A %.15f  omega %.15f  fields to %.1e\n",
+            it, H ? " held" : "", res, big, c0, dbl(sw), count, grown, sec.count(), dbl(y[0][0]), dbl(w), most);
         fflush(stdout);
         if (H) {
             Fx g[2];
@@ -891,7 +907,7 @@ int main(int argc, char** argv) {
         }
         if (!(big < 1e60)) break;
         // only a step that was taken counts: an estimate from the last two misses errors in rows of large gain
-        if (lam == 1 && std::max(big, fabs(dbl(sw))) < 1e-12) {
+        if (lam == 1 && std::max(big, fabs(dbl(sw))) < tol) {
             rc = 0;
             break;
         }
@@ -910,7 +926,7 @@ int main(int argc, char** argv) {
                 if (!(H && k == J && j < 2)) res = std::max(res, fabs(dbl(R2[k][j])) / (1 + 2 * k));
             }
         printf("solved to |R| %.2e\n", res);
-        rc = !(res < 1e-20);
+        rc = !(res < (DD ? 1e-12 : 1e-20));
     }
     if (rc) {
         puts("no convergence, nothing written");
@@ -920,7 +936,7 @@ int main(int argc, char** argv) {
     fprintf(fo, "%d %d %.17g\n", M, J, a);
     auto wr = [&](const Fx& r) {
         to(tmp.x, r);
-        mpfr_fprintf(fo, "%.*Re\n", 19 * FL + 3, tmp.x);
+        mpfr_fprintf(fo, "%.*Re\n", DD ? 35 : 19 * FL + 3, tmp.x);
     };
     wr(w);
     for (int k = 0; k <= J; k++) {
