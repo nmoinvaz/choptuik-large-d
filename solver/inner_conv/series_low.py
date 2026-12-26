@@ -108,6 +108,7 @@ def walk(out, sol, Ds, seed, a, J, aim, Jmin=0, Jmax=330):
         m = re.search(r"_D([0-9.]+)_M", p)
         if m: seeds.append((x_of(m[1]), p))
     todo = list(Ds)
+    solved = {}                                                        # this run's solves, so that a point done again keeps (M 41, J + 40)
     while todo:
         D = todo.pop(0)
         x = x_of(D)
@@ -117,7 +118,8 @@ def walk(out, sol, Ds, seed, a, J, aim, Jmin=0, Jmax=330):
             if n: guess = load(states[-1], M, Jn, a)                        # the state just solved is far closer than any prediction
             elif len(hist[0]) >= 3: guess = guess0 = predict(hist[0], x, M, Jn, a)
             else: guess = guess0 = predict(hist[0] + [s for s in seeds if all(abs(s[0] - o[0]) > 1e-9 for o in hist[0])], x, M, Jn, a)
-            path, rec = solve(out, sol, D, M, Jn, a, guess)
+            path, rec = solved[D, M, Jn] if (D, M, Jn) in solved else solve(out, sol, D, M, Jn, a, guess)
+            if path is not None: solved[D, M, Jn] = (path, rec)
             recs.append(rec)
             if path is None: break
             states.append(path)
@@ -129,6 +131,7 @@ def walk(out, sol, Ds, seed, a, J, aim, Jmin=0, Jmax=330):
         if miss is None or miss > tol:
             why = f"no solve, exit {recs[-1]['exit']}" if miss is None else f"{miss:.1e} from the prediction"
             print(f"solution {sol} D {D}: not taken, {why}", flush=True)
+            solved = {k: v for k, v in solved.items() if k[0] != D}
             for p in states: os.replace(p, p + ".rejected")
             if not hist[0]: return
             below = min(hist[0], key=lambda k: abs(k[0] - x))[0]
