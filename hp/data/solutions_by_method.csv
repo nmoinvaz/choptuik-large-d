@@ -3478,6 +3478,11 @@ solution,D,RT,Choptuik,Gundlach,other,other_method,difference,published,paper,pu
 6,32000,,,,1.170495712623,fit,,,,,series: preliminary
 6,100000,,,,1.169762639291,fit,,,,,series: preliminary
 6,inf,,,,1.1694176447850851446464105,series,,,,,
+7,22,,,,3.039006063572,series,,,,,series: preliminary
+7,24,,,,2.852154397670,series,,,,,
+7,26,,,,2.698874799591,series,,,,,series: preliminary
+7,28,,,,2.570859701396,series,,,,,
+7,31,,,,2.414025310985,series,,,,,series: preliminary
 7,34,,,,2.288230123909,series,,,,,
 7,38,,,,2.154663886234,series,,,,,
 7,42,,,,2.048894732157,series,,,,,
@@ -3510,6 +3515,7 @@ solution,D,RT,Choptuik,Gundlach,other,other_method,difference,published,paper,pu
 7,2668.2,,,,1.133435546995,series,,,,,
 7,4395.11,,,,1.127864560536,series,,,,,
 7,inf,,,,1.1192519034455138389471891,series,,,,,
+8,31,,,,2.497972851158,series,,,,,
 8,34,,,,2.357893851948,series,,,,,
 8,37,,,,2.243269829806,series,,,,,
 8,40,,,,2.147721621557,series,,,,,

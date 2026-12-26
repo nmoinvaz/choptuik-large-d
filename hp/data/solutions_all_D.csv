@@ -3929,6 +3929,11 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 6,100000,1.169762639291,8.2e-14,fit,33,,solved,1,delta_nodes.py
 6,100000,1.169762185726,1.1e-04,series,25,61,preliminary,0,points_series.csv
 6,inf,1.1694176447850851446464105,1e-9,series,41,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
+7,22,3.039006063572,1.2e-06,series,57,447,preliminary,1,solver/inner_conv/data/nodes_seven.csv
+7,24,2.852154397670,3.2e-07,series,57,389,solved,1,solver/inner_conv/data/nodes_seven.csv
+7,26,2.698874799591,4.2e-06,series,49,204,preliminary,1,solver/inner_conv/data/nodes_seven.csv
+7,28,2.570859701396,3.8e-08,series,57,208,solved,1,solver/inner_conv/data/nodes_seven.csv
+7,31,2.414025310985,1.6e-06,series,49,148,preliminary,1,solver/inner_conv/data/nodes_seven.csv
 7,34,2.288230123909,7.8e-07,series,49,95,solved,1,solver/inner_conv/data/nodes_seven.csv
 7,38,2.154663886234,3.3e-07,series,49,159,solved,1,solver/inner_conv/data/nodes_seven.csv
 7,42,2.048894732157,1.5e-07,series,49,104,solved,1,solver/inner_conv/data/nodes_seven.csv
@@ -3977,6 +3982,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 7,2668.2,1.133435546995,1.1e-09,series,41,408,solved,1,all_D_nodes.csv
 7,4395.11,1.127864560536,9.4e-13,series,49,189,solved,1,all_D_nodes.csv
 7,inf,1.1192519034455138389471891,1e-8,series,41,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
+8,31,2.497972851158,2.4e-10,series,65,299,solved,1,solver/inner_conv/data/nodes_eight.csv
 8,34,2.357893851948,4.3e-07,series,57,185,solved,1,solver/inner_conv/data/nodes_eight.csv
 8,37,2.243269829806,1.6e-07,series,57,175,solved,1,solver/inner_conv/data/nodes_eight.csv
 8,40,2.147721621557,4.4e-07,series,57,136,solved,1,solver/inner_conv/data/nodes_eight.csv
