@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 690 result · 96 negative · 122 correction · 8 retraction · 66 superseded
+60 discovery · 691 result · 96 negative · 122 correction · 8 retraction · 66 superseded
 
 ## Discovery
 
@@ -73,6 +73,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1126"></a>F1126 | 2026-12-26 | New lowest solves of the higher echoing solutions: the third to D 3.01 (period 14.617135), the fifth to D 11 (4.755351), the sixth to D 13 (4.459871), the eighth to D 24 (2.988311) and the ninth to D 24 (3.124787). The fourth at D 8 (5.843296) is preliminary, its last steps are 2e-6. Preliminary RT points take the third on to D 3.0065 (14.501366). | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1125"></a>F1125 | 2026-12-26 | The certificate of the third solution at D = infinity (F1115) was reviewed with scripts that share no code with it, and it stands: 60 columns of the block with its own inverse, 30 single columns, Y0 and the chain agree, and every planted fault is caught. Corrected: the quoted Delta had too few digits for its error, and the ball in (Y, omega) is 4.6e-24, not 1.18e-22. It is still one program. | certified | Krawczyk certificates | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1123"></a>F1123 | 2026-12-26 | New lowest solves of the higher echoing solutions: the third to D 3.02 (period 14.794340), the fourth to D 8.5 (5.447633), the fifth to D 12 (4.361442), the seventh to D 19 (3.411039), the eighth to D 25 (2.898242) and the ninth to D 27 (2.851701). The third's period falls below its maximum near D 3.07; D 3.0145 (14.714690) is preliminary. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1122"></a>F1122 | 2026-12-26 | Lean 4: step 3 of the large-D echo-free proof (Theorem A) no longer assumes anything of its solution. On the region of the light cone the equation e' = e + b(a, e) has exactly one bounded solution, and it extends analytically over the cone's point exactly if its value at one point is real. Not in Lean: that it is the center's solution of plane system (1) up to a factor, and steps 4 to 7. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
