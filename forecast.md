@@ -27,3 +27,19 @@ Written 2026-12-26 07:25 UTC, before the runs they are about.
 6. **The series solver in double-double.** At D 12, M 41, J 330 a Newton step takes 27.6 s with 6 words, 11.1 s with 3 words
    (`-DFL=2 -DIL=1 -DGROW=24`), the same omega in 34 digits. Forecast: double-double on two lanes takes 2 to 4 s and gives
    Delta to 1e-12.
+
+## 2026-12-26 10:58 UTC, solution 3 below D 3.2, before D 3.17 and all lower points are solved
+
+From the points at D 3.2 and above, polynomials of degree 4 to 8 in sqrt(D - 3), and the same without D 3.2 for the spread:
+
+| D | forecast | +- |
+|---|---|---|
+| 3.17 | 14.73639 | 0.00001 |
+| 3.14 | 14.83826 | 0.00002 |
+| 3.1 | 14.9423 | 0.0001 |
+| 3.067 | 14.9779 | 0.0005 |
+| 3.05 | 14.9630 | 0.0011 |
+| 3.02 | 14.807 | 0.006 |
+| 3.01 | 14.658 | 0.012 |
+
+Maximum: 14.9779 at D 3.0671. The forecast for D 3.2 was 14.6222 +- 0.0002; the point is 14.6221778783.
