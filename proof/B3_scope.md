@@ -932,10 +932,10 @@ parameters loosely, and the M = 1 point sits on a chosen radius, not a limit of 
 
 The estimate is for lever (a) alone. B8 and f₁ are held at M = 1 (10.7); B7's margin is measured in §11 and moves the
 numbers below by −3.7 to +0.8 (best rows 66.1 and 42.7 on the box of §11.6). The best of it is ln n₀(3) ≈ 44
-(reading inv) to 67 (reading r), against B(1)'s certified 89.75 and M = 1's 32 to 38 with the lever. Both are far above
-ln(D − 2) = 10.8 (D = 5×10⁴), so no port brings the threshold into the range of the computed solutions (§4.4.5). What a
-port to M = 3 would give is Theorem B(3) with an explicit n₀(3) of about e^{44} to e^{74}, which is less than B(1)'s
-e^{89.75}, if the following hold.
+(reading inv) to 67 (reading r), against the first chain's 89.75 (B(1) is certified from e^{62.5}, B1_ustar.md) and M =
+1's 32 to 38 with the lever. Both are far above ln(D − 2) = 10.8 (D = 5×10⁴), so no port brings the threshold into the
+range of the computed solutions (§4.4.5). What a port to M = 3 would give is Theorem B(3) with an explicit n₀(3) of
+about e^{44} to e^{74}, which is less than the first chain's e^{89.75}, if the following hold.
 1. **B5(1) on the fixed sector with the exact flow is proved at M = 3 up to u* ≈ 0.025 to 0.03**, with the label step
    bounded by the actual propagator of the linearized flow and not by 1 − ‖R‖. With ‖R‖ = r the sector ends at 0.0128
    and ln n₀(3) is 67 or more. With the strict ‖R‖ = ‖V‖‖V⁻¹‖r no sector works, since the factor is 1.34 at the
