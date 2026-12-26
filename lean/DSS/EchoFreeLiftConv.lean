@@ -24,7 +24,7 @@ open scoped ContDiff PowerSeries
 noncomputable section
 
 /-- The conclusion of `lift_core`, for the fields b, c, p, m of the center's datum (a, x₁, χ). -/
-def IsLift (n N a x₁ : ℝ) (χ : ℝ → ℝ) (xc : ℝ) (Y : ℝ → ℝ) (b c p m : ℝ → ℝ) : Prop :=
+def IsLift (n a x₁ : ℝ) (χ : ℝ → ℝ) (xc : ℝ) (Y : ℝ → ℝ) (b c p m : ℝ → ℝ) : Prop :=
   x₁ < xc ∧ Tendsto (Xf a χ x₁ (yc n a x₁)) (𝓝[>] 1) (𝓝 xc) ∧
     (∀ x ∈ Ioo x₁ xc, Y x ∈ Ioo 1 (yc n a x₁) ∧ Xf a χ x₁ (yc n a x₁) (Y x) = x) ∧
     Tendsto Y (𝓝[<] xc) (𝓝 1) ∧
@@ -35,7 +35,7 @@ def IsLift (n N a x₁ : ℝ) (χ : ℝ → ℝ) (xc : ℝ) (Y : ℝ → ℝ) (b
 
 theorem lift_isLift {n N a x₁ : ℝ} {χ : ℝ → ℝ} (hn : 1 < n) (hN : n / 2 < N)
     (hv : ValidCenter n N a x₁ χ) (hg : ∀ y ∈ Ioc 1 (yc n a x₁), 0 < gg y (χ y)) :
-    ∃ xc : ℝ, ∃ Y : ℝ → ℝ, ∃ b c p m : ℝ → ℝ, IsLift n N a x₁ χ xc Y b c p m := by
+    ∃ xc : ℝ, ∃ Y : ℝ → ℝ, ∃ b c p m : ℝ → ℝ, IsLift n a x₁ χ xc Y b c p m := by
   obtain ⟨xc, Y, hxc, hlim, hY, hYxc, b, c, p, m, hser, hform, hsol, hlt, hlimc⟩ := lift_core hn hN hv hg
   exact ⟨xc, Y, b, c, p, m, hxc, hlim, hY, hYxc, hser, hform, hsol, hlt, hlimc⟩
 
@@ -45,7 +45,7 @@ that are C^K at x_c (two-sided) for a whole number K > N, then `Cc n N = 0`. -/
 theorem converse_smooth {n N a x₁ xc : ℝ} {χ Y : ℝ → ℝ} {b c p m : ℝ → ℝ} {K : ℕ}
     (hn : 1 < n) (hN : n / 2 < N) (hN1 : 1 < N) (hint : ∀ k : ℕ, N ≠ k)
     (hv : ValidCenter n N a x₁ χ) (hg : ∀ y ∈ Ioc 1 (yc n a x₁), 0 < gg y (χ y))
-    (hL : IsLift n N a x₁ χ xc Y b c p m) (hK : N < K)
+    (hL : IsLift n a x₁ χ xc Y b c p m) (hK : N < K)
     {ε : ℝ} (hε : 0 < ε) {pe ce : ℝ → ℝ} (hpe : ContDiffAt ℝ K pe xc) (hce : ContDiffAt ℝ K ce xc)
     (hpx : ∀ x ∈ Ioo (xc - ε) xc, pe x = p x) (hcx : ∀ x ∈ Ioo (xc - ε) xc, ce x = c x) :
     Cc n N = 0 := by
@@ -66,12 +66,11 @@ theorem converse_smooth {n N a x₁ xc : ℝ} {χ Y : ℝ → ℝ} {b c p m : �
   have hK1 : (1 : ℝ) < K := by linarith
   have hK2 : 2 ≤ K := by have : 1 < K := by exact_mod_cast hK1
                          omega
-  have hKne : (K : WithTop ℕ∞) ≠ 0 := by simp; omega
+  have hKne : (K : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (by omega : K ≠ 0)
   set wE : ℝ → ℝ := fun x => ce x / x - 1 with hwE
   have hweC : ContDiffAt ℝ K wE xc' := (hce.div contDiffAt_id hxcpos.ne').sub contDiffAt_const
   set L := Ioo (max (xc' - ε) x₁) xc' with hLdef
-  have hLmem : L ∈ 𝓝[<] xc' := Ioo_mem_nhdsLT (by
-    have := lt_max_of_lt_right hxc (a := xc' - ε); linarith [le_max_left (xc' - ε) x₁, le_max_right (xc' - ε) x₁])
+  have hLmem : L ∈ 𝓝[<] xc' := Ioo_mem_nhdsLT (max_lt (by linarith) hxc)
   have hL1 : ∀ x ∈ L, x ∈ Ioo x₁ xc' := fun x hx => ⟨lt_of_le_of_lt (le_max_right _ _) hx.1, hx.2⟩
   have hL2 : ∀ x ∈ L, x ∈ Ioo (xc' - ε) xc' := fun x hx => ⟨lt_of_le_of_lt (le_max_left _ _) hx.1, hx.2⟩
   have hwEY : ∀ x ∈ L, wE x = Y x - 1 := by
@@ -100,7 +99,7 @@ theorem converse_smooth {n N a x₁ xc : ℝ} {χ Y : ℝ → ℝ} {b c p m : �
   have hB : ∀ᶠ x in 𝓝[<] xc', deriv wE x ≤ (2 * a ^ 2 - 1) / xc' := by
     filter_upwards [hLmem, hev'] with x hxL hxd
     have hd : HasDerivAt wE (deriv wE x) x :=
-      (hxd.differentiableAt (by exact_mod_cast (by omega : 1 ≤ K))).hasDerivAt
+      (hxd.differentiableAt (by exact_mod_cast (by omega : K ≠ 0))).hasDerivAt
     have hYI := (hY x (hL1 x hxL)).1
     have hYX := (hY x (hL1 x hxL)).2
     have hwx : 1 + wE x = Y x := by rw [hwEY x hxL]; ring
@@ -120,9 +119,9 @@ theorem converse_smooth {n N a x₁ xc : ℝ} {χ Y : ℝ → ℝ} {b c p m : �
     have hqm : hq a χ (Y x) - 1 < 0 := by linarith
     have hYp : 1 < Y x := hYI.1
     have hprod : x * deriv wE x = Y x * (hq a χ (Y x) - 1) := by
-      have hne : Y x * (hq a χ (Y x) - 1) ≠ 0 := (mul_neg_of_pos_of_neg (by linarith) hqm).ne
-      simp only [Function.comp] at huniq
+      have hne : Y x * (hq a χ (Y x) - 1) ≠ 0 := (mul_neg_of_pos_of_neg (a := Y x) (by linarith) hqm).ne
       field_simp at huniq
+      rw [div_eq_iff hqm.ne] at huniq
       linarith
     have hle : Y x * (hq a χ (Y x) - 1) ≤ 2 * a ^ 2 - 1 := by nlinarith
     have hDneg : deriv wE x < 0 := by
@@ -130,7 +129,7 @@ theorem converse_smooth {n N a x₁ xc : ℝ} {χ Y : ℝ → ℝ} {b c p m : �
       nlinarith
     rw [le_div_iff₀ hxcpos]
     nlinarith [hL1 x hxL |>.2]
-  have hdc : ContinuousAt (deriv wE) xc' := (hweC.derivWithin (m := 0) (by simp)).continuousAt
+  have hdc : ContinuousAt (deriv wE) xc' := (hweC.derivWithin (m := 0) (by simp only [zero_add]; exact_mod_cast (by omega : 1 ≤ K))).continuousAt
   have hder : deriv wE xc' ≤ (2 * a ^ 2 - 1) / xc' :=
     le_of_tendsto (hdc.tendsto.mono_left nhdsWithin_le_nhds) hB
   have hneg0 : deriv wE xc' < 0 := lt_of_le_of_lt hder (div_neg_of_neg_of_pos (by linarith) hxcpos)
