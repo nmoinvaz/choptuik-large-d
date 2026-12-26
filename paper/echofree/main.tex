@@ -134,7 +134,9 @@ is within $0.08$ of every dot above the lowest row.
  and Brady~\cite{Brady95} described it for every rate. Christodoulou's members have $0<k^2<\frac13$. According to the
  review~\cite{GHM}, he shows that they are not analytic at the light cone. All smooth members in $D=4$ that we find have
  $k^2\ge\frac13$. Zhao~\cite{Zhao} has the family in every dimension.
-\item \emph{Smooth members.} The two of~\cite{BCGN} in $D=4$ are the two lowest rows of Figure~\ref{fig:members}. At
+\item \emph{Smooth members.} The two of~\cite{BCGN} in $D=4$ are the two lowest rows of Figure~\ref{fig:members}. Beyond
+ them we found no earlier list of rates for the real scalar. For a complex one Hirschmann and Eardley~\cite{HE95} find a
+ single solution, in $D=4$. At
  $D=\infty$ Clark and Pimentel~\cite{CP} find a discrete list of smooth self-similar perfect fluids numerically, from the
  condition that a Stokes jump vanishes. The number $s$ of Lemma~\ref{lem:stokes} is such a jump. They note an even spacing
  of the large members and write that they ``do not have an analytic understanding of this spacing''. The stiff fluid is
@@ -142,19 +144,18 @@ is within $0.08$ of every dot above the lowest row.
 \item \emph{The method.} Merle, Rapha\"el, Rodnianski and Szeftel~\cite{MRRS} construct smooth self-similar implosions of
  a gas without gravity. They follow the Taylor series at the sonic point to high order and use that a limiting coefficient
  is not zero. The proof of Theorem~\ref{thm:whole} has the same plan. They write that they cannot prove analytically
- that their coefficient is not zero. Here that number is a function of the dimension, and most of our work goes into it.
-
+ that theirs is not zero. Here it depends on the dimension and is most of our work.
  Buckmaster, Cao-Labora and G\'omez-Serrano~\cite{BCG} find a smooth implosion between every two large neighboring
  resonances of one parity, for one gas. As in Appendix~\ref{app:balls}, a computer bounds the first coefficients and an
  induction the rest.
-\item \emph{Related existence proofs.} With gravity and in $D=4$, Bizo\'n and Wasserman~\cite{BizonWasserman} prove that
+\item \emph{Related existence proofs.} With gravity in $D=4$, Bizo\'n and Wasserman~\cite{BizonWasserman} prove that
  the $SU(2)$ sigma model, for every coupling constant below $\frac12$, has a countable family of self-similar solutions that are
  analytic inside the past light cone.
- Sandine~\cite{Sandine} proves that a Newtonian gas with gravity has infinitely many
- smooth self-similar implosions. Guo, Had\v zi\'c and Jang~\cite{GHJ} find one for a relativistic gas of small pressure.
- For wave maps into the three-sphere, Bizo\'n~\cite{Bizon} proves that there is a countable family
- and finds that its $j$-th member has $j$ growing modes. Dai and Duyckaerts~\cite{DaiDuyckaerts} prove a countable family
- for focusing wave equations with a range of powers, in every space dimension from three on.
+ Sandine~\cite{Sandine} proves infinitely many smooth self-similar implosions of a Newtonian gas with gravity. Guo, Had\v zi\'c and Jang~\cite{GHJ} find one for a relativistic gas of small pressure.
+ Bizo\'n~\cite{Bizon} proves a countable family for wave maps into the three-sphere
+ and finds that its $j$-th member has $j$ growing modes. Dai and Duyckaerts~\cite{DaiDuyckaerts} prove one
+ for focusing wave equations with a range of powers, in all space dimensions from three on. The laws found for
+ late members of such families hold to leading order only~\cite{Bizon,BMW,BBMW}.
 \end{itemize}
 
 \section{One equation for the whole family}\label{sec:equation}
@@ -361,7 +362,12 @@ The constant in $O$ depends on $J$ and $q_0$ only. The same holds at $D=\infty$,
 \end{theorem}
 
 The left side is $2L+1+O(1/L)$. So \eqref{eq:expansion} contains \eqref{eq:rule}, with $\theta=g_1(q)/(2r)+O(r^{-2})$, and all even powers
-of $1/r$ come from the square root. The proof is by hand, in Appendix~\ref{app:expansion}.
+of $1/r$ come from the square root.
+
+Odd powers alone are a known pattern in linear eigenvalue problems. In the semiclassical series at a fixed energy, the
+index plus one half has only odd powers of $\hbar$~\cite{Dunham,Voros,NoreenOlaussen}, and the tabulated Mathieu and
+spheroidal series fit the pattern~\cite[Secs.~28.8, 30.9]{DLMF}. We found no theorem that covers this nonlinear equation, so
+the proof is direct, by hand in Appendix~\ref{app:expansion}.
 
 \emph{What the theorem does not give.} It has no size for the error, so no first $m$, and it does not give the polynomials. At one fixed dimension it says nothing, because $r<\sqrt n$ there: $q\ge q_0$ means that $m$ is at most a
 fixed multiple of $n$.
@@ -420,7 +426,7 @@ $m$ & $D=4$ & $7$ & $12$ & $22$ & $102$ & $502$\\
 
 \emph{Accuracy.} Table~\ref{tab:accuracy} and Figure~\ref{fig:formula} compare the formula with members computed without it. It works at every
 fixed dimension we tried, which the theorem does not explain. It fails at $m=0$. More terms do not always help: at $m=1$ and $D\ge4$ the error
-is larger with $g_7$ than without it. We have not searched the literature for expansions of this kind.
+is larger with $g_7$ than without it.
 
 \section{Limits and open questions}
 
@@ -430,10 +436,9 @@ is larger with $g_7$ than without it. We have not searched the literature for ex
 \item $D=3$ is not covered: the proofs need $n>1$.
 \item By hand, Theorem~\ref{thm:real}(b) holds outside a finite set of dimensions, among the zeros of $S(n)$. We have no
  proof without a computer that this set is empty.
-\item The theorems treat the past of the singular point, up to its light cone. The apparent horizons beyond it
- (Section~\ref{sec:members}) are numerical, and we prove nothing about that region.
-\item The count of growing modes is numerical. A proof that row $j$ has $j$ of them would single out row 1 among infinitely
- many smooth solutions as the only one with a single growing mode.
+\item The theorems stop at the past light cone. The horizons beyond it (Section~\ref{sec:members}) are numerical.
+\item The count of growing modes is numerical. A proof that row $j$ has $j$ of them would single out row 1 as
+ the only smooth member with one.
 \end{itemize}
 
 \section{Computations and checks}
@@ -448,7 +453,7 @@ The checks below were made by agents too, and no expert outside the project has 
  own way and read every step (\repo{no_echo_large_D_review.py}).
 \item \emph{Theorem~\ref{thm:expansion}.} An agent that had not seen the work read the proof at $D=\infty$ and found no wrong
  step. Its own program (\repo{no_echo_formula_review.py}) finds the angle of the formula to $3\times10^{-16}$ at $r=16$. Another agent read the
- proof for every $q$, except Theorem~\ref{thm:large}, Lemma~\ref{lem:imag} and the case $q=1$, and found no wrong step. Its program
+ proof for every $q$, except Theorem~\ref{thm:large}, Lemma~\ref{lem:imag} and the case $q=1$, and found none either. Its program
  (\repo{no_echo_formula_D_review.py}) checks the first orders of Lemma~\ref{lem:exponent} in exact fractions and finds $g_1$ to nine
  digits at three values of $q$. The remainder of Lemma~\ref{lem:inner} at $D=\infty$ and $R_K$ in Appendix~\ref{app:expansion} were only outlined when
  read and are written out since. The numbers of Section~\ref{sec:expansion} are from \repo{no_echo_phase_D.py}.
@@ -460,12 +465,12 @@ The checks below were made by agents too, and no expert outside the project has 
  A third wrote a second program for Proposition~\ref{prop:real}. It found two steps left unproved by the
  first. Both were repaired, and both programs pass all 64 pieces.
  The two parts of Table~\ref{tab:cover} agree at $D=998$ to $1002$.
-\item \emph{A second pair of programs.} A referee, another agent, derived the formulas again and wrote its own programs
+\item \emph{A second pair of programs.} Another agent derived the formulas again and wrote its own programs
  (\repo{paper_review_balls.py}, \repo{paper_review_tip.py}). They prove Proposition~\ref{prop:balls} for all 996 values of
  $n$ and the bounds of Proposition~\ref{prop:tip} again, with other steps and constants. Both pairs use the same ball
  arithmetic. Propositions~\ref{prop:between} and~\ref{prop:late} and Lemma~\ref{lem:stokes}, which turn the sign into the
  theorem, were read again but have no program.
-\item \emph{Planted errors.} Each program was also run with a mistake put in, and then fails.
+\item \emph{Planted errors.} Each program was also run with a mistake put in, and failed.
 \end{itemize}
 Trusted are the ball arithmetic, the computer algebra and the textbook theorems named in the proofs. Programs and data are
 in the folder \repo{solver/newmath} of Ref.~\cite{repo}.
@@ -755,9 +760,9 @@ $\zeta\to0$ from above. The strip is $\im\omega<\pi L$ without the slit, and the
 the slit takes the place of the bottom line in Steps 2 and 3. Smooth now means that $f$ is analytic at $\zeta=0$. A half disc
 around $\zeta=0$ without its center lies in $\Omega_c$, since $\omega\approx L/\zeta$ there. The rest holds with the same constants, and the
 smooth members are at $\frac12nk^2=m+\frac34+o(1)$. In this limit the
-Einstein--scalar equations describe a spacelike curve in the plane with metric $dX^2-dT^2$ that moves along its normal with
-a speed equal to its curvature (\repo{solver/newmath/curve_flow_check.py}). The members are curves that expand and boost
-at once, a class listed by Halldorsson~\cite[Theorem 9.1]{Halldorsson}.
+Einstein--scalar equations are the mean curvature flow of curves in the Minkowski plane: a spacelike curve moves along its
+normal with a speed equal to its curvature (\repo{solver/newmath/curve_flow_check.py}). The members are curves that expand
+and boost at once. Halldorsson~\cite[Theorem 9.1]{Halldorsson} lists these, without saying which are analytic at the light cone.
 \end{remark}
 
 \section{The rule to every order: proof of Theorem~\ref{thm:expansion}}\label{app:expansion}
@@ -1083,6 +1088,8 @@ collapse, Class.\ Quantum Grav.\ \textbf{19}, 6359 (2002), arXiv:gr-qc/0207096.
 Math.\ \textbf{140}, 607 (1994).
 \bibitem{Brady95} P. R. Brady, Self-similar scalar field collapse: naked singularities and critical behavior, Phys.\ Rev.\ D
 \textbf{51}, 4168 (1995), arXiv:gr-qc/9409035.
+\bibitem{HE95} E. W. Hirschmann and D. M. Eardley, Universal scaling and echoing in the gravitational collapse of a complex
+scalar field, Phys.\ Rev.\ D \textbf{51}, 4198 (1995), arXiv:gr-qc/9412066.
 \bibitem{GHM} C. Gundlach, D. Hilditch and J. M. Mart\'in-Garc\'ia, Critical phenomena in gravitational collapse,
 arXiv:2507.07636 (2025).
 \bibitem{Zhao} W. Zhao, Homothety and quasi self similarity in asymptotically flat and AdS spacetimes, arXiv:1503.00666 (2015).
@@ -1099,13 +1106,24 @@ Phys.\ \textbf{405}, 248 (2024), arXiv:2310.18870.
 \bibitem{Halldorsson} H. P. Halldorsson, Self-similar solutions to the mean curvature flow in the Minkowski plane
 $\mathbb R^{1,1}$, J.\ reine angew.\ Math.\ \textbf{704}, 209 (2015), arXiv:1212.0276.
 \bibitem{Bizon} P. Bizo\'n, Equivariant self-similar wave maps from Minkowski spacetime into 3-sphere, Commun.\ Math.\ Phys.\
-\textbf{215}, 45 (2000).
+\textbf{215}, 45 (2000), arXiv:math-ph/9910026.
+\bibitem{BMW} P. Bizo\'n, D. Maison and A. Wasserman, Self-similar solutions of semilinear wave equations with a focusing
+nonlinearity, Nonlinearity \textbf{20}, 2061 (2007), arXiv:math/0702156.
+\bibitem{BBMW} P. Bizo\'n, P. Breitenlohner, D. Maison and A. Wasserman, Self-similar solutions of the cubic wave equation,
+Nonlinearity \textbf{23}, 225 (2010), arXiv:0905.3834.
 \bibitem{BizonWasserman} P. Bizo\'n and A. Wasserman, On the existence of self-similar spherically symmetric wave maps coupled
 to gravity, Class.\ Quantum Grav.\ \textbf{19}, 3309 (2002), arXiv:gr-qc/0201046.
 \bibitem{DaiDuyckaerts} W. Dai and T. Duyckaerts, Self-similar solutions of energy-supercritical focusing wave equations in all
 dimensions, arXiv:2004.08802.
 \bibitem{Arb} F. Johansson, Arb: efficient arbitrary-precision midpoint-radius interval arithmetic, IEEE Trans.\ Comput.\
 \textbf{66}, 1281 (2017).
+\bibitem{Dunham} J. L. Dunham, The Wentzel--Brillouin--Kramers method of solving the wave equation, Phys.\ Rev.\ \textbf{41},
+713 (1932).
+\bibitem{Voros} A. Voros, The return of the quartic oscillator. The complex WKB method, Ann.\ Inst.\ H. Poincar\'e A
+\textbf{39}, 211 (1983), Eq.~(4.29).
+\bibitem{NoreenOlaussen} A. Noreen and K. Olaussen, Quantum loop expansion to high orders, extended Borel summation, and
+comparison with exact results, Phys.\ Rev.\ Lett.\ \textbf{111}, 040402 (2013), arXiv:1209.6242.
+\bibitem{DLMF} NIST Digital Library of Mathematical Functions, \url{https://dlmf.nist.gov}.
 \bibitem{SymPy} A. Meurer \emph{et al.}, SymPy: symbolic computing in Python, PeerJ Comput.\ Sci.\ \textbf{3}, e103 (2017).
 \bibitem{repo} N. Moinvaziri, choptuik-large-d: data, code and proofs, \url{https://github.com/nmoinvaz/choptuik-large-d}.
 \bibitem{Arnold} V. I. Arnold, \emph{Geometrical Methods in the Theory of Ordinary Differential Equations}, 2nd ed. (Springer, New York,
