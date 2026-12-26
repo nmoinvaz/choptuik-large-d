@@ -5,12 +5,13 @@
     six_nodes.py nodes OUT CSV --seeds=DIR[,DIR] [--Dlow=46] [--count=20] [--held=300,100,50] [--M=41,49] [--J=170,210] [--a=0.03]
                                                   [--split=52 --Mlow=49,57 --Jlow=210,250]
     six_nodes.py direct OUT CSV D... --seeds=DIR[,DIR] [--M=41,49] [--J=170,210] [--a=0.03]           the D as written, rows of kind direct
-    six_nodes.py low OUT CSV D... --from=D,D,D [--M=41,49] [--J=170] [--a=0.05] [--da=0.01] [--mstep=D,D]     below the lowest node, one D after another
+    six_nodes.py low OUT CSV D... --from=D,D,D [--M=41,49] [--J=170] [--a=0.05] [--da=0.002] [--mstep=D,D]    below the lowest node, one D after another
     six_nodes.py lowcheck CSV [--mutate=point]                                                        each low point against the three before it
 low starts each D from the three states nearest in x (quadratic in x), first those in OUT/states of the three D of --from.  A row
 of kind low is solved at (M1, J) and (M1, J + 40) at a and at a second a: a + da, or a - da where the start at a + da has a coefficient of the powers
 below J/3 above 10 times the largest at a (the series grows there and the solve diverges).  The a with the smaller J step is kept (and is the a of the next D), J goes up by
-40 while that step is above 1e-9, and the D of --mstep are solved at M2 as well.  The other a, its J step and the difference of the two Delta at J + 40
+40 while that step is above 1e-9 (the other a then at that J too), and the D of --mstep are solved at M2 as well.  The other a, its J step and the
+difference of the two Delta at that J
 go to low_six_a.csv beside CSV (--da=0: one a, no second file).  An M step above 1e-7 at M 41 moves the next D to M 49 and 57.  low stops, exit 1, where
 omega or the first coefficient misses the start by more than 0.4%, or the J step stays above 1e-9 at J + 200.  lowcheck predicts Delta of each low row from the three rows
 before it (quadratic in x) and exits 1 above 5e-3; --mutate=point moves the last low row by 0.02 and must exit 1.
@@ -143,8 +144,10 @@ def low(out, path, Ds, first, Ms, J0, a, da, mstep):
     if os.path.exists(path):
         with open(path) as f: done = {r["D"]: r for r in csv.DictReader(f) if r["kind"] == "low"}
     for D in done: known.append((S.x_of(D), state(out, D)))
-    above = [r for r in done.values() if float(r["a"]) >= a]
-    if above: a = float(min(above, key=lambda r: float(r["D"]))["a"])                   # the a of the lowest D done
+    other_a = os.path.join(os.path.dirname(path), "low_six_a.csv")
+    if da and os.path.exists(other_a):                                                  # go on from the a of the lowest D that has two
+        with open(other_a) as f: two = [r["D"] for r in csv.DictReader(f)]
+        if two: a = float(done[min(two, key=float)]["a"])
     if any(float(r["M_step"] or 0) > 1e-7 and int(r["M"]) == Ms[1] for r in done.values()):
         Ms = [Ms[1], Ms[1] + 8]
     for D in Ds:
@@ -186,6 +189,13 @@ def low(out, path, Ds, first, Ms, J0, a, da, mstep):
             dJ = change(r, best[-1])
             best.append(r)
             print(f"D {D} M {Ms[0]} J {J} a {av:g}: Delta {r['Delta']:.14f}  change {dJ:+.2e}  {r['seconds']:.0f} s", flush=True)
+        kept = best[-1]
+        other = next((t for t in full if t[0]["a"] != av), None)
+        if other and J > J0 + 40:                                                       # the other a at the same J
+            r = S.solve(out, D, Ms[0], J, other[0]["a"], S.load(other[-1]["path"], Ms[0], J, other[0]["a"]))
+            if r["path"]:
+                other.append(r)
+                print(f"D {D} M {Ms[0]} J {J} a {r['a']:g}: Delta {r['Delta']:.14f}  {r['seconds']:.0f} s", flush=True)
         dM = ""
         if D in mstep:
             r = S.solve(out, D, Ms[1], J, av, S.load(best[-1]["path"], Ms[1], J, av))
@@ -198,15 +208,14 @@ def low(out, path, Ds, first, Ms, J0, a, da, mstep):
         every = best + [r for t in tries for r in t if r not in best]
         add(path, NODE_HEAD, [6, D, "low", f"{best[-1]['Delta']:.14f}", best[-1]["M"], J, f"{av:g}", dM, f"{abs(dJ):.1e}",
                               f"{sum(r['seconds'] for r in every):.0f}"])
-        for other in full:
-            if other[0]["a"] == av: continue
-            diff = change(best[1], other[1])
-            add(os.path.join(os.path.dirname(path), "low_six_a.csv"), A_HEAD,
-                [6, D, f"{av:g}", f"{abs(change(best[1], best[0])):.1e}", f"{other[0]['a']:g}", f"{abs(change(other[1], other[0])):.1e}",
-                 J0 + 40, f"{diff:+.1e}"])
-            print(f"D {D}: a {av:g} kept; Delta differs from a {other[0]['a']:g} at J {J0 + 40} by {diff:+.1e}", flush=True)
+        if other:
+            at = other[-1]["J"]
+            diff = change(next(r for r in best if r["J"] == at), other[-1])
+            add(other_a, A_HEAD, [6, D, f"{av:g}", f"{abs(change(best[1], best[0])):.1e}", f"{other[0]['a']:g}",
+                                  f"{abs(change(other[1], other[0])):.1e}", at, f"{diff:+.1e}"])
+            print(f"D {D}: a {av:g} kept; Delta differs from a {other[0]['a']:g} at J {at} by {diff:+.1e}", flush=True)
         for r in every:
-            if r is not best[-1]: os.remove(r["path"])
+            if r is not best[-1] and os.path.exists(r["path"]): os.remove(r["path"])
         known.append((x, best[-1]["path"]))
         a = av
         if Ms[0] == 41 and float(dM or 0) > 1e-7:
@@ -252,7 +261,7 @@ if __name__ == "__main__":
                            ints("M", "41,49"), ints("J", "170,210"), a))
     elif args[0] == "low":
         sys.exit(low(os.path.abspath(args[1]), args[2], args[3:], kw["from"].split(","), ints("M", "41,49"), int(kw.get("J", 170)),
-                     float(kw.get("a", 0.05)), float(kw.get("da", 0.01)), kw.get("mstep", "").split(",")))
+                     float(kw.get("a", 0.05)), float(kw.get("da", 0.002)), kw.get("mstep", "").split(",")))
     elif args[0] == "lowcheck":
         sys.exit(lowcheck(args[1], kw.get("mutate")))
     else:
