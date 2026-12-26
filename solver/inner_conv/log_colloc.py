@@ -156,10 +156,10 @@ def cheb(N):
 
 def shape(bend, U):
     """beta, U beta', beta2, U beta2' at U, mpmath or arrays"""
-    num = mp.mpf if isinstance(U, mp.mpf) else float; b = num(bend.lstrip("mn")); k = 1 + U
-    if bend[0] == "n": d = 1 + U / b; t = (1 - U) / d; return 1 - t * t, 2 * U * t * (1 + 1 / b) / d ** 2, 8 * U ** 2 * (U - 1) / k ** 3, 8 * U ** 2 * ((3 * U - 2) / k ** 3 - 3 * U * (U - 1) / k ** 4)
-    q = (1 + b) * U / (U + b) if b else 1 + 0 * U; dq = q * b / (U + b)
-    return (q, dq, 0 * U, 0 * U) if bend[0] != "m" else (q, dq, 4 * U * (U - 1) / k ** 2, 4 * U * ((2 * U - 1) / k ** 2 - 2 * U * (U - 1) / k ** 3))
+    b = (float if isinstance(U, (float, np.ndarray)) else mp.mpf)(bend.lstrip("mn")); b = dd([b]) if isinstance(U, DD) else b; k = 1 + U
+    if bend[0] == "n": d = 1 + U / b; t = (1 - U) / d; v = U / k; return 1 - t * t, 2 * U * t * (1 + 1 / b) / (d * d), 8 * v * v * (U - 1) / k, 8 * v * v * ((3 * U - 2) - 3 * v * (U - 1)) / k
+    q = (1 + b) * U / (U + b) if bend != "0" else 1 + 0 * U; dq = q * b / (U + b)
+    return (q, dq, 0 * U, 0 * U) if bend[0] != "m" else (q, dq, 4 * U * (U - 1) / (k * k), 4 * U * ((2 * U - 1) - 2 * U * (U - 1) / k) / (k * k))
 
 
 class Log:
@@ -299,10 +299,15 @@ def start(s, path):
             A = cheb(t.N)[3]; E = [[mp.chebyt(m, v) for m in range(t.N + 1)] for v in X]; I = dd([[mp.fsum(E[i][m] * A[m][j] for m in range(t.N + 1)) for j in range(t.N + 1)] for i in range(s.N + 1)]).T
             y[:k], z[:k] = yy[:k] @ I, zz[:k] @ I; return s.pack(y, z, l, w)
         if s.bend[0] in "mn": s.bends(gamma(t, xt, s.bend))
-        h = np.exp(s.C.h[:, :i] @ l.h[:i])[:, None]; h0 = np.exp(l.h[0]); u = s.u.h * (h0 * s.a0.h + h * s.a1.h); U = u / h0; ga = s.C.h[:, :i] @ t.gam[:i, None]      # float64: U of the old state for each point, by Newton's iteration
-        for _ in range(60): b, db, b2, db2 = shape(t.bend, U); H = h0 + b * (h - h0) + b2 * ga * h; eta = 1 + (db * (h - h0) + db2 * ga * h) / H; U = U * np.exp(-np.clip(np.log(np.maximum(U * H, 1e-300) / np.maximum(u, 1e-300)) / eta, -1, 1))
-        X = np.clip(2 * np.log1p(U / float(t.u0)) / t.S - 1, -1, 1.03); nb = np.polynomial.chebyshev; B = s.B.h[:, :k]; out = []
-        for f in (yy, zz): C = (B @ f.h[:k]) @ t.A.h.T; out.append(s.P @ DD(np.array([nb.chebval(X[g], C[g]) for g in range(s.G)])))
+        h = exp(s.C @ l[:, None]); h0 = exp(l[:1]); u = s.u * (h0 * s.a0 + h * s.a1); ga = s.C[:, :i] @ DD(t.gam[:i, None]); U = u * (1 / h0)                              # U of the old state for each point, by Newton's iteration
+        for n in range(60):
+            b, db, b2, db2 = shape(t.bend, U); H = h0 + b * (h - h0) + b2 * ga * h; d = (u / H - U) / (1 + (db * (h - h0) + db2 * ga * h) / H); U = U + DD(np.clip(d.h, -0.6 * U.h, 1.5 * U.h + 1e-300), d.l * (np.abs(d.h) < 0.6 * U.h))
+            if n > 3 and np.abs(d.h / np.maximum(U.h, 1e-300)).max() < 1e-16: break
+        X = ln(1 + U * dd([1 / mp.mpf(t.u0)])) * dd([2 / mp.log1p(mp.mpf(t.uend) / mp.mpf(t.u0))]) - 1; far = X.h > 1.03; X.h[far], X.l[far] = 1.03, 0.0; out = []; two = X * 2
+        for f in (yy, zz):
+            C = s.B[:, :k] @ f[:k] @ t.A.T; p = q = DD(np.zeros(X.shape))                                                          # Clenshaw's sum
+            for m in range(t.N, 0, -1): p, q = two * p - q + C[:, m:m + 1], p
+            out.append(s.P @ (X * p - q + C[:, :1]))
         return s.pack(out[0], out[1], l, w)
     a, w, Y, Z = series(path); k = min(2 * s.K, Y.shape[1]); B = s.B[:, :k]; aa = float(a)
     uu = np.geomspace(1e-3, 200, 600); lnc = np.log(center_c(s, Y.h[:, :k], Z.h[:, :k], aa, uu)); lam = cone(s.G, w.h[0], s.n, lnc, uu)
