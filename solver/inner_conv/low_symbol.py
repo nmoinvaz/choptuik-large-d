@@ -259,14 +259,14 @@ def fd_check(mutate, uf):
     r = 0.04; Y, Z, w, e, s = load_u(uf, r); N = Y.shape[0]; b0 = Basis(e, w, N, s.L, r=r); Yn, (E, c, Zn, P) = phi(b0, Y)
     b = Basis(e, w, N, s.L, ab=mutate == "abs", mutate=mutate, r=r); F = Far(b, Y, Zn, E, c, P); h = F.unit(20, 1); K = F.K(h)
     ep = 1e-4; Fd = (phi(b0, Y + ep * h)[0] - phi(b0, Y - ep * h)[0]) / (2 * ep); err = float(np.abs(K - Fd).sum() / np.abs(Fd).sum())
-    print(f"u D 200: |K h - (Phi(Y + eps h) - Phi(Y - eps h))/2eps|_1 / |.|_1 {err:.1e} (limit 1e-5)"); return err < 1e-5
+    print(f"u D {2 + 1 / e:.0f}: |K h - (Phi(Y + eps h) - Phi(Y - eps h))/2eps|_1 / |.|_1 {err:.1e} (limit 1e-5)"); return err < 1e-5
 
 
 def check(mutate, uf, vf):
     """fixed point of Phi, nk_point's bracket against its stored control (59.66 at D 200, rho 41/1024, J 76), v against u"""
     ok = True; r = 41 / 1024; Y, Z, w, e, s = load_u(uf, r); b = Basis(e, w, Y.shape[0], s.L, ab=mutate == "abs", mutate=mutate, r=r)
     Yn, (E, c, Zn, P) = phi(b, Y); res = float(np.abs(Yn - Y).max()); br = high_u(b, Y, Z, E, c, P, r, 76)[0]
-    print(f"u D 200: |Y - Phi(Y)| {res:.1e} (limit 1e-6), bracket {br:.2f} (59.66 +- 2%)"); ok &= res < 1e-6 and abs(br / 59.66 - 1) < 0.02
+    print(f"u D {2 + 1 / e:.0f}: |Y - Phi(Y)| {res:.1e} (limit 1e-6), bracket {br:.2f} (59.66 +- 2%)"); ok &= res < 1e-6 and abs(br / 59.66 - 1) < 0.02
     Y, Z, w, e, s = load_v(vf); sc = (0.5 ** np.arange(Y.shape[0]))[:, None]; b = VBasis(s.a, e, w, Y.shape[0], s.L, r=0.5, mutate=mutate)
     Yn, _ = b.phi(Y * sc); res = float(np.abs(Yn - Y * sc).max()); print(f"v D 60: |Y - Phi(Y)| {res:.1e} (limit 1e-6)"); ok &= res < 1e-6
     ok &= fd_check(mutate, uf)

@@ -43,6 +43,11 @@ named) over the radius r. Best value over r, at J 90 powers and M 13:
 | 50 | 54.1 | 47.7 | 30.4 | 28.0 | 34.2 |
 | 40 | 53.3 | 47.2 | 29.7 | 27.7 | 28.3 |
 
+The column sup takes its best value at r 0.055 to 0.06, where the near system does not contract. At the certificate's r
+41/1024 it is 36.4, 36.5 and 36.6 at D 100, 60 and 40 (low_symbol.csv). So its "lowest D 41" cannot be reached at that
+radius. [A_far_weighted.md](../proof/A_far_weighted.md) has the bound that belongs to it: below 0.9 down to D 59 at J
+90.
+
 - Control: nk_point.py's bracket (‖c‖²/ρ + d0 back/(J+3)) is 59.64 here at D 200, ρ = 41/1024, J 76; its stored value
   is 59.66.
 - The v rows (D 60, M 13, J 90) come from `conv_v.py` states, whose series in v converge only for a ≤ 0.10: a 0.12 and
