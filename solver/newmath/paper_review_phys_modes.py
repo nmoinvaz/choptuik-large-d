@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Referee's count of the growing modes of the echoing solutions at D = infinity (paper/physics, Table II).
 
-  python3 paper_review_phys_modes.py DIR [--sol=1,2,3] [--J=] [--M=15] [--scale=1] [--right=20] [--csv=FILE] [--no-winding] [--mutate=half|step|quarter]
+  python3 paper_review_phys_modes.py DIR [--sol=1,2,3] [--J=] [--M=15] [--scale=1] [--right=20] [--csv=FILE] [--near=0,1,2,2.1+1.1j] [--no-winding] [--mutate=half|step|quarter]
 DIR holds sol<s>.npz of paper_review_phys_limits.py (--save): the powers of Y in 60 digits. No other program's field is used.
 The equations at e = 0 (paper/math, App. A) in T = u d/du: (2T + 1 + omega d) Y = c Z, (2T + 2 + omega d) Z = 2 (c Y)_u, c = exp(1/4 int Y^2 du). A mode
 (y, z) e^(lam tau) solves, with g = 1/2 int Y y du,
@@ -11,7 +11,7 @@ in double-double from the highest down to the lowest (paper_review_phys_powers.p
 First count: the zeros of the determinant on -0.1 < Re < right, |Im - 0.37 omega| < omega, by the winding number of its phase, divided by the product of the
 diagonal, which has no zero there. Every step along the path that turns the phase by more than 1 radian is halved. Two of the zeros are the shifts, lam = 0
 and 1; lam and lam + 2 i omega are the same mode.
-Second count: the eigenvalues with |Im| <= omega nearest to 1.5 + 1.5 i n, by Arnoldi's method (scipy eigs) with the inverse of the equations. Each is
+Second count: the eigenvalues with |Im| <= omega nearest to 1.5 + 1.5 i n (12 each), or to the points of --near (3 each), by Arnoldi's method (scipy eigs) with the inverse of the equations. Each is
 made exact by the secant method on det S. Those in the strip must be as many as the winding number.
 Exit 1 if a count is not a whole number, a step is above 1.5 radian, 0, 1 or 2 is missed by more than 1e-3, or the two counts differ.
 Controls, exit 1: half (lam left out of the second equation), step (24 points, no halving), quarter (g with 0.26 for 1/4)."""
@@ -96,7 +96,7 @@ def rates(S, lams, want=12):
         P = S.at(l, True)
 
         def inv(x): u = x.astype(complex).reshape(2, S.J + 1, k); y, z = P.solve(u[0], u[1] * keep); return np.concatenate([y.ravel(), z.ravel()])
-        v = eigs(LinearOperator((2 * n, 2 * n), matvec=inv, dtype=complex), k=want, ncv=3 * want, tol=1e-9, v0=np.ones(2 * n, complex), return_eigenvectors=False); near += [(abs(1 / u), l - 1 / u) for u in v]
+        v = eigs(LinearOperator((2 * n, 2 * n), matvec=inv, dtype=complex), k=want, ncv=max(12, 3 * want), tol=1e-9, v0=np.ones(2 * n, complex), return_eigenvectors=False); near += [(abs(1 / u), l - 1 / u) for u in v]
     for d, z in sorted(near, key=lambda t: t[0]):          # the copy found nearest to its lam first
         if -0.3 < z.real and -0.01 < z.imag <= w + 0.01 and all(abs(z - v) > 1e-3 for v in out):
             z, e = S.zero(z); z = complex(z.real) if abs(z.imag) < 1e-6 else z
@@ -108,7 +108,7 @@ if __name__ == "__main__":
     bad = 0; out = [["solution", "J", "M", "scale", "winding", "growing_modes", "largest_step", "points", "eigenvalues"]]
     for s in opt.get("sol", "1,2").split(","):
         t0 = time.time(); J, M = int(opt.get("J", 40 + 15 * int(s))), int(opt.get("M", "15")); S = Modes(os.path.join([v for v in sys.argv[1:] if not v.startswith("--")][0], f"sol{s}.npz"), J, M); w = float(S.w); x0, x1, sh = -0.1, float(opt.get("right", "20")), 0.37 * w
-        found = [z for z in rates(S, [1.5 + 1j * b for b in np.arange(0, w + 0.75, 1.5)]) if x0 < z.real < x1]; ok = all(min((abs(z - e) for z in found), default=9) < 1e-3 for e in (0, 1, 2)); bad += not ok
+        found = [z for z in rates(S, [complex(v) for v in opt["near"].split(",")] if "near" in opt else [1.5 + 1j * b for b in np.arange(0, w + 0.75, 1.5)], 3 if "near" in opt else 12) if x0 < z.real < x1]; ok = all(min((abs(z - e) for z in found), default=9) < 1e-3 for e in (0, 1, 2)); bad += not ok
         print(("ok    " if ok else "FAIL  ") + f"solution {s}, J {J}, M {M}: {len(found)} eigenvalues: " + ", ".join(f"{z.real:.7f}{z.imag:+.7f}i" for z in found) + f"  ({time.time() - t0:.0f} s)", flush=True); W, big, cnt = len(found), 0, 0
         if "no-winding" not in opt:
             W, big, cnt = wind(S.det, [complex(x0, sh - w), complex(x1, sh - w), complex(x1, sh + w), complex(x0, sh + w), complex(x0, sh - w)], 6 if mut == "step" else 16); ok = abs(W - round(W)) < 1e-6 and big < 1.5 and round(W) == len(found); bad += not ok

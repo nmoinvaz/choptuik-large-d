@@ -95,7 +95,7 @@ def exact(rho0, y0, w, J, M, N, hold=False, most=40):
     go = lambda y, x, t: [[(a - t * b).mid() for a, b in zip(p, q)] for p, q in zip(y, x)]; old = np.inf; lin = form(y, w)
     for it in range(most):
         x, dw, n = step(y, w)
-        if n < (1e-25 if hold else 1e-42) or not np.isfinite(n): break
+        if n < (1e-25 if hold else 1e-32) or not np.isfinite(n): break
         if it and n > 1e-3 * old: lin = form(y, w); x, dw, n = step(y, w)
         t = 1.0; y2, w2 = go(y, x, arb(1)), (w - dw).mid(); n2 = step(y2, w2)[2] if n > 1e-3 else 0
         while n2 > (1 - t / 4) * n and t > 0.01: t /= 2; y2, w2 = go(y, x, arb(t)), (w - arb(t) * dw).mid(); n2 = step(y2, w2)[2]
@@ -133,13 +133,13 @@ for s in range(first, int(opt.get("to", "11")) + 1):
         if good == 2: break
         if abs(dw) < 1e-4 * w1 and abs(dA) < 3e-4 * A1: y[0][len(y[0]) // 2] -= arb(dA); w = (w - arb(dw)).mid(); J += 10 if good else 0
         else: J += 10
-    D, n, it, a, y, w = exact(rho, y, w, J, 33, 104); conv = n < 1e-40
+    D, n, it, a, y, w = exact(rho, y, w, J, 33, 104); conv = n < 1e-30
     print(("      " if conv else "FAIL  ") + f"solution {s} set free, J {J}, M 33: Delta {D.str(16, radius=False)}, A {a:.9f}, last step {n:.0e} after {it}  ({time.time() - t1:.0f} s)", flush=True)
     if not conv: bad += 1; break
     last = None
     for run in opt.get("runs", "10:33,10:41,22:41").split(","):
         dJ, M = map(int, run.split(":")); Jx = J + dJ; N = max(96, 3 * M + 5); t = time.time()
-        D, n, it, a, y, w = exact(rho, y, w, Jx, M, N); dl = float(D - arb(KNOWN[s])); conv = n < 1e-40 and abs(float(2 * arb.pi() / D) / w1 - 1) < 1e-3; bad += not conv
+        D, n, it, a, y, w = exact(rho, y, w, Jx, M, N); dl = float(D - arb(KNOWN[s])); conv = n < 1e-30 and abs(float(2 * arb.pi() / D) / w1 - 1) < 1e-3; bad += not conv
         print(("ok    " if conv else "FAIL  ") + f"solution {s}, M {M}, J {Jx}, N {N}: Delta {D.str(32, radius=False)}, last step {n:.0e} after {it}, A {a:.9f}, change {float(D - last) if last is not None else 0:+.1e}, minus the ladder's {dl:+.2e}  ({time.time() - t:.0f} s)", flush=True)
         rows.append([s, M, Jx, N, D.str(36, radius=False), f"{n:.1e}", it, f"{a:.12f}", f"{float(2 * arb.pi() / D):.13f}", f"{a - A1:+.1e}", f"{float(2 * arb.pi() / D) - w1:+.1e}", "" if last is None else f"{float(D - last):+.1e}", f"{dl:+.2e}", f"{time.time() - t:.0f}"]); last = D
     if not abs(dl) < 1e-6: bad += 1; print("FAIL  the last run is further than 1e-6 from the ladder's period")

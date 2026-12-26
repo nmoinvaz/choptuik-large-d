@@ -23,7 +23,7 @@ def add(a, b, sign=1): h, l = md.dd_op(0 if sign > 0 else 3, A(a[0]).ravel(), A(
 def times(a, c): h, l = md.dd_op(1, A(a[0]).ravel(), A(a[1]).ravel(), np.full(a[0].size, c[0]), np.full(a[0].size, c[1])); return h.reshape(a[0].shape), l.reshape(a[0].shape)
 
 
-def mm(a, b): return md.dd_matmul(A(a[0]), A(a[1]), A(b[0]), A(b[1]), True) if b[0].shape[1] and b[0].shape[0] else (np.zeros((a[0].shape[0], b[0].shape[1])),) * 2
+def mm(a, b): return md.dd_matmul(A(a[0]), A(a[1]), A(b[0]), A(b[1])) if b[0].shape[1] and b[0].shape[0] else (np.zeros((a[0].shape[0], b[0].shape[1])),) * 2
 
 
 def cols(a, i, j=None): return a[0][:, i:j], a[1][:, i:j]
