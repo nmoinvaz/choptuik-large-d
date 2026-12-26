@@ -1,15 +1,15 @@
 # The ladder of echoing solutions near D 46 (#1326)
 
-**Verdict.** Eight echoing solutions are solved at D 74, and the first six at D 45 as well. The first is Choptuik's
-critical solution and is solved from D 3 to 10⁵. The periods of solutions 2 to 6 are known at every D from 12, 16, 22,
-46 and 46 up to infinity, each as one polynomial (section 1.1). Downward, the second is solved to D 3.00005, the third
-to D 9.4 and the fourth to D 14 ([THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md),
+**Verdict.** Nine echoing solutions are solved from D 56 to infinity. The first is Choptuik's critical solution and is
+solved from D 3 to 10⁵. The periods of solutions 2 to 9 are known at every D from 12, 16, 22, 46, 46, 56, 56 and 56 up
+to infinity, each as one polynomial (section 1.1). Downward, the second is solved to D 3.00005, the third to D 8.8, the
+fourth to D 12 and the sixth to D 22 ([THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md),
 [FOURTH_SOLUTION_LOW.md](FOURTH_SOLUTION_LOW.md)). The fifth has 32-point solves down to D 33.25, preliminary
 ([FIFTH_SOLUTION_LOW.md](FIFTH_SOLUTION_LOW.md)). They differ in echo period Δ, in strength A at the center and in the
-size of the third harmonic. Their periods cross each other between D 44 and 66. Solutions 3 to 5 have |F| near the
-arithmetic's floor on 32 points, and solution 6 needs 48. Solutions 7 and 8 are solved by another method, the series
-around the center ([CONVERGENT_SERIES.md](CONVERGENT_SERIES.md) section 6), with Δ good to about 2×10⁻⁴ at D 74. Nobody
-has shown whether the list ends. *Numerical evidence*, no bound.
+size of the third harmonic. Their periods cross each other between D 44 and 82. Solutions 3 to 5 have |F| near the
+arithmetic's floor on 32 points, and solution 6 needs 48. Solutions 7 to 9 are solved by another method only, the series
+around the center ([CONVERGENT_SERIES.md](CONVERGENT_SERIES.md) section 6), with every harmonic free. Nobody has shown
+whether the list ends. *Numerical evidence*, no bound.
 
 ![Echo period and strength of the solutions against D](../hp/data/ladder_solutions.svg)
 
@@ -18,12 +18,12 @@ numbered by their strength A, the first harmonic of p1 at the center times √(D
 the logarithmic time τ after which every field repeats, and h3/A the third harmonic of p1 over the first. Every number
 below is in the CSV named beside it unless the text says that no file holds it. The commands are in section 12.
 
-## 1. The eight solutions
+## 1. The nine solutions
 
 Δ, A and h3/A at D 46 and 74 (`hp/data/ladder_pattern.csv`, from `ladder_solutions.csv`, `delta_all.csv` and
 `second_solution_low.csv`). A blank is not solved there or not tabulated. Solution 2 at D 46 is interpolated from D 44,
-45, 47, 48 and 50. Solutions 7 and 8 are `solver/inner_conv/data/conv_weak2.csv`; the series gives A in another time
-gauge, so their A is left out.
+45, 47, 48 and 50. At D 74 the Δ of solutions 6 to 9 is from section 1.1's polynomials; the series gives A in
+another time gauge, so the A of 7 to 9 is left out.
 
 | n | Δ, D 46 | A | h3/A | Δ, D 74 | A | h3/A |
 |---|---|---|---|---|---|---|
@@ -32,9 +32,10 @@ gauge, so their A is left out.
 | 3 | 1.8610 | 5.269 | 0.1691 | 1.6811 | 4.935 | 0.1410 |
 | 4 | 1.8785 | 6.143 | 0.1944 | 1.6573 | 5.703 | 0.1614 |
 | 5 | 1.9025 | 6.949 | 0.2147 | 1.6431 | 6.401 | 0.1781 |
-| 6 | 1.9322 | 7.704 | 0.2314 | 1.6360 | 7.053 | 0.1922 |
-| 7 | | | | 1.6338 | | |
+| 6 | 1.9322 | 7.704 | 0.2314 | 1.6359 | 7.053 | 0.1922 |
+| 7 | | | | 1.6337 | | |
 | 8 | | | | 1.6354 | | |
+| 9 | | | | 1.6400 | | |
 
 Where each was solved (`hp/data/solutions_all_D.csv`, the rows marked best; `python3 plot_all_solutions.py`):
 
@@ -42,26 +43,28 @@ Where each was solved (`hp/data/solutions_all_D.csv`, the rows marked best; `pyt
 |---|---|---|---|---|
 | 1 | 3.00001 to 10⁵ | 2727 | 32 to 512 | 2692 solved, 35 preliminary |
 | 2 | 3.00005 to 8000 | 212 | 32 to 192; series, M 33 | 199 solved, 13 preliminary |
-| 3 | 9.4 to ∞ | 79 | 32 to 96; series, M 33 and 41 | 74 solved, 5 preliminary |
-| 4 | 14 to ∞ | 76 | 32, 48; series, M 33 to 49 | solved |
+| 3 | 8.8 to ∞ | 87 | 32 to 96; series, M 33 to 49 | 76 solved, 11 preliminary |
+| 4 | 12 to ∞ | 79 | 32, 48; series, M 33 to 49 | solved |
 | 5 | 33.25 to ∞ | 72 | 32; series, M 33 to 49 | 52 solved, from D 46 up; 20 preliminary |
-| 6 | 45 to ∞ | 113 | 32, 48; series, M 49 and 57 | 112 solved, from D 46 up; 1 preliminary |
-| 7 | 66 to 722 | 12 | series, M 17 to 37 | preliminary |
-| 8 | 74 | 1 | series, M 25 | preliminary |
+| 6 | 24 to ∞ | 127 | 32, 48; series, M 41 to 57 | 121 solved, from D 26 up; 6 preliminary |
+| 7 | 56 to ∞ | 25 | series, M 41 and 49 | solved |
+| 8 | 56 to ∞ | 15 | series, M 41 and 49 | solved |
+| 9 | 56 to ∞ | 14 | series, M 41 and 57 | solved |
 
-Preliminary means fewer than 48 points for solutions 5 and 6, a row 10⁻⁶ or more from its solution's polynomial, any row
-of solutions 7 and 8, and for solution 1 an RT row whose constraint is above 10⁻⁴ or a row of the old walk near D 3.005,
-which RT finds off by up to 1.2×10⁻¹⁰. `solutions_by_method.csv` has the same points with one column per method and the
-published values. At D = ∞ the same solutions are zeros of the selection rule (section 6). A row's error is the last
-change of Δ when two more harmonics at the center are freed (`last_step` in `ladder_pattern.csv`), an estimate and no
-bound. At D 46 it is 3×10⁻¹⁵ for solution 1 (its `delta_error`), 3×10⁻⁸ for 4, 1×10⁻⁶ for 5 and 7×10⁻⁶ for 6.
+Preliminary means fewer than 48 points for solutions 5 and 6, a row 10⁻⁶ or more from its solution's polynomial, a
+series solve without a second number of harmonics, and for solution 1 an RT row whose constraint is above 10⁻⁴ or a row
+of the old walk near D 3.005, which RT finds off by up to 1.2×10⁻¹⁰. `solutions_by_method.csv` has the same points with
+one column per method and the published values. At D = ∞ the same solutions are zeros of the selection rule (section 6).
+A row's error is the last change of Δ when two more harmonics at the center are freed (`last_step` in
+`ladder_pattern.csv`), an estimate and no bound. At D 46 it is 3×10⁻¹⁵ for solution 1 (its `delta_error`), 3×10⁻⁸ for 4,
+1×10⁻⁶ for 5 and 7×10⁻⁶ for 6.
 
 ### 1.1 One polynomial for every D
 
-`python3 hp/delta_nodes.py SOL D` prints the period of solution 2 (D ≥ 12), 3 (D ≥ 16), 4 (D ≥ 22), 5 or 6 (D ≥ 46) at
-any D up to infinity. It is the polynomial in x = 1/(D − 2) through 20 solves of the series around the center (12 for
-solution 5) at Chebyshev points in x (`hp/data/all_D_nodes.csv`; solution 6: [SIX_ALL_D.md](SIX_ALL_D.md)). Every
-harmonic is free in these solves. *Numerical evidence.*
+`python3 hp/delta_nodes.py SOL D` prints the period of solution 2 (D ≥ 12), 3 (D ≥ 16), 4 (D ≥ 22), 5 or 6 (D ≥ 46), or
+7 to 9 (D ≥ 56) at any D up to infinity. It is the polynomial in x = 1/(D − 2) through 20 solves of the series around
+the center (12 for solutions 5 and 7 to 9) at Chebyshev points in x (`hp/data/all_D_nodes.csv`; solution 6:
+[SIX_ALL_D.md](SIX_ALL_D.md)). Every harmonic is free in these solves. *Numerical evidence.*
 
 | solution | solves not used, largest miss | grid solves that count, largest miss |
 |---|---|---|
@@ -70,9 +73,22 @@ harmonic is free in these solves. *Numerical evidence.*
 | 4 | 2.2×10⁻¹¹ (D 50, 63, 68, 74, 300) | 3.5×10⁻⁸ at D 45 |
 | 5 | 3.5×10⁻¹¹ (D 50, 300, 732, 1626, 6454) | 1.4×10⁻⁹ at D 74 |
 | 6 | 3.7×10⁻¹⁴ (D 50 to 300, six points) | 9.7×10⁻⁷ at D 65.1 |
+| 7 | 9.2×10⁻¹⁰ (D 74, 300, 4395) | none |
+| 8 | 6.8×10⁻¹¹ (D 60, 100, 300) | none |
+| 9 | 1.3×10⁻¹⁰ (D 60, 100, 300) | none |
 
-From 33 to 41 harmonics Δ moves by at most 4×10⁻¹¹ for solution 3 and 8×10⁻⁹ for solution 4, both at the lowest D;
-from 41 to 49 at D 22 by 2.5×10⁻¹² (`hp/data/all_D_msteps.csv`).
+The nodes of solution 7 below D 61 have 49 harmonics and the others 41. From 41 to 49 its Δ moves by 1.8×10⁻⁸ at D 56
+and 1.0×10⁻⁸ at D 60.7. From 33 to 41 it moves by up to 4.1×10⁻⁷, at D 67.3. Each of the twelve nodes left out is met by
+the other eleven to 1.2×10⁻⁸ or better.
+
+Below these ranges there are single solves of the same series (`hp/data/points_series_low.csv`,
+`hp/data/points_series_s4low.csv`, the rows of kind `low` in `solver/inner_conv/data/nodes_six.csv`): solution 3 at D
+8.8 (Δ 4.378341820, error 1.6×10⁻⁸), solution 4 at D 13, 12.5 and 12 (Δ 3.881116834, error 8.9×10⁻⁷), solution 6 at D
+40, 34, 31, 26 and 22 (Δ 2.879646522; the largest error is 2.2×10⁻⁷, at D 26). Its rows at D 42, 38, 28 and 24 have no
+second number of harmonics yet and are graded preliminary.
+
+On the nodes, from 33 to 41 harmonics Δ moves by at most 4×10⁻¹¹ for solution 3 and 8×10⁻⁹ for solution 4, both at
+the lowest D; from 41 to 49 at D 22 by 2.5×10⁻¹² (`hp/data/all_D_msteps.csv`).
 
 **Correction.** Eight grid rows of solution 4 in `ladder_solutions.csv`, at D 54, 58, 63, 68, 82, 92, 105 and 120, were
 graded solved with errors near 10⁻¹⁴. They miss the polynomial by 6.3×10⁻⁵ (D 54) down to 1.4×10⁻⁶ (D 120). Their
@@ -80,9 +96,9 @@ harmonics above the 5th to 7th were tied to ratios that are not this solution's 
 `solutions_all_D.csv` now grades them preliminary, gives each its distance from the polynomial as its error, and marks
 the polynomial's value as best there. A solve counts only when freeing more harmonics leaves Δ where it is.
 
-The same test moved 48 rows of solutions 5 and 6 to preliminary. The 21 rows with 32 points miss by up to 1.7×10⁻⁴
-(solution 5, D 212) and 1.3×10⁻³ (solution 6, D 48). The 27 march rows of solution 6 with 48 points, D 62.4 to 71.8,
-miss by 1.0×10⁻⁶ to 2.0×10⁻⁶.
+The same test moved 56 rows of solutions 5 and 6 to preliminary. The 28 rows with 32 points miss by up to 1.7×10⁻⁴
+(solution 5, D 212) and 1.6×10⁻³ (solution 6, D 47). The 28 rows of solution 6 with 48 points, D 62.4 to 71.8, miss by
+1.0×10⁻⁶ to 2.0×10⁻⁶.
 
 ## 2. How each is found
 
@@ -143,7 +159,7 @@ to its own quotients it moves by −8.8×10⁻⁴ at D 50 and +2.6×10⁻⁴ at 
 (`hp/data/ladder_8up_march.csv`). Extrapolated to D 74 it is 1.6359223 ± 7×10⁻⁸ (`ladder_8up_march74.py`; the spread
 over the degree of the polynomial). Solution 5 at D 74 moves by 9.0×10⁻⁸ from 32 to 48 points. Solution 7 has no second
 grid: two walks and two direct starts on 48 points at D 66 and 74 did not converge. The series shows that 32 points do
-not resolve it: Δ is 1.697945 at D 66 and 1.633809 at D 74, against 1.690058 and 1.632483 on 32 points. Those rows are
+not resolve it: Δ is 1.697945 at D 66 and 1.633741 at D 74, against 1.690058 and 1.632483 on 32 points. Those rows are
 graded "not resolved" and are not drawn. At 48 points Newton's method meets two roots that almost coincide, along a
 direction in the highest harmonics near the horizon, for solutions 3, 5, 6 and 7 alike. A restart from a perturbed state
 is not quoted: it needs the raw states.
@@ -169,23 +185,27 @@ is not quoted: it needs the raw states.
 - **The limit.** The second solution's amplitude and period at D = ∞, read from its finite-D solves alone, agree with
   the selection rule's second zero ([SECOND_SOLUTION.md](SECOND_SOLUTION.md) section 2).
 
-## 5. The crossings in Δ between D 44 and 66
+## 5. The crossings in Δ between D 44 and 82
 
 Where the echo periods of two solutions are equal (`python3 delta_nodes.py --cross`, from the polynomials of section 1.1
 and solution 1's stored solves):
 
-| | 2 | 3 | 4 | 5 | 6 |
-|---|---|---|---|---|---|
-| 1 | 44.421 | 46.490 | 48.570 | 50.593 | 52.542 |
-| 2 | | 49.175 | 51.560 | 53.843 | 56.024 |
-| 3 | | | 54.538 | 57.031 | 59.402 |
-| 4 | | | | 60.043 | 62.578 |
-| 5 | | | | | 65.564 |
+| | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 44.421 | 46.490 | 48.570 | 50.593 | 52.542 | below 56 | 56.226 | 57.971 |
+| 2 | | 49.175 | 51.560 | 53.843 | 56.024 | 58.110 | 60.111 | 62.036 |
+| 3 | | | 54.538 | 57.031 | 59.402 | 61.662 | 63.825 | 65.903 |
+| 4 | | | | 60.043 | 62.578 | 64.991 | 67.296 | 69.508 |
+| 5 | | | | | 65.564 | 68.113 | 70.547 | 72.879 |
+| 6 | | | | | | 71.057 | 73.609 | 76.052 |
+| 7 | | | | | | | 76.510 | 79.057 |
+| 8 | | | | | | | | 81.918 |
 
-The grid solves of `ladder_solutions.csv` give the same D to 0.07 (`python3 ladder_table.py cross`). Their rows of the
-fourth and sixth are the ones that section 1.1 grades preliminary. Along the first solution Δ at the crossings is
-1.8653, 1.8559, 1.8472, 1.8394 and 1.8325. Solution 7, by the series, crosses solution 6 near D 71.0, good to about
-0.3. At D 45 the order from the longest period down is 6, 5, 4, 3, 1, 2, and at D 74 it is 1, 2, 3, 4, 5, 6, 8, 7.
+The grid solves of `ladder_solutions.csv` give the same D to 0.07 for solutions 1 to 6
+(`python3 ladder_table.py cross`). Their rows of the fourth and sixth are the ones that section 1.1 grades preliminary,
+and their few rows of the seventh do not resolve it. Along the first solution Δ at the crossings with 2 to 6 is 1.8653,
+1.8559, 1.8472, 1.8394 and 1.8325. Solution 7 crosses the first below D 56, where its polynomial ends. At D 45 the order
+from the longest period down is 6, 5, 4, 3, 1, 2, and at D 74 it is 1, 2, 3, 4, 5, 9, 6, 8, 7.
 
 Only Δ agrees at a crossing: at the first, the second solution's A is 4.31 (D 44) and the first's 3.04 (D 46). No stored
 branch left the first solution for another one: [LARGE_D_WALL.md](LARGE_D_WALL.md), "Were the walls other solutions?".
@@ -212,21 +232,22 @@ stored file. The certified balls hold one zero each and say nothing about zeros 
 
 ## 7. The pattern in the amplitudes, and the next solution
 
-A grows with n and its increments shrink slowly. Δ at D 74 falls to solution 7 and rises again to 8. A is from
-`ladder_pattern.csv`, and Δ from there to solution 5, from the 48-point march for 6 and from the series for 7 and 8:
+A grows with n and its increments shrink slowly. Δ at D 74 falls to solution 7 and rises again to 8
+and 9. A is from `ladder_pattern.csv`, and Δ from section 1.1's polynomials:
 
 | n | A at D 74 | change | Δ at D 74 | change | A at D 46 | change |
 |---|---|---|---|---|---|---|
 | 3 | 4.9346 | | 1.681137 | | 5.2686 | 0.9906 |
 | 4 | 5.7027 | 0.7682 | 1.657256 | −0.023881 | 6.1428 | 0.8742 |
 | 5 | 6.4011 | 0.6984 | 1.643144 | −0.014112 | 6.9488 | 0.8061 |
-| 6 | 7.0526 | 0.6515 | 1.635922 | −0.007222 | 7.7035 | 0.7547 |
-| 7 | 7.6629 (32 points) | 0.6103 | 1.633809 | −0.002113 | | |
-| 8 | | | 1.635392 | +0.001583 | | |
+| 6 | 7.0526 | 0.6515 | 1.635920 | −0.007224 | 7.7035 | 0.7547 |
+| 7 | 7.6629 (32 points) | 0.6103 | 1.633741 | −0.002180 | | |
+| 8 | | | 1.635375 | +0.001635 | | |
+| 9 | | | 1.639970 | +0.004595 | | |
 
-The changes of A shrink by 0.91, 0.93 and 0.94 at D 74. Those of Δ grow by 0.0098, 0.0069, 0.0051 and 0.0037, a smooth
-run that solutions 7 and 8 were not fitted to. At D 46 Δ rises with n, past the crossings. At D = ∞ the changes of A are
-0.949, 0.697, 0.575, 0.500, 0.448 and 0.409 (section 6).
+The changes of A shrink by 0.91, 0.93 and 0.94 at D 74. Those of Δ grow by 0.0098, 0.0069, 0.0050, 0.0038 and 0.0030, a
+smooth run that solutions 7 to 9 were not fitted to. At D 46 Δ rises with n, past the crossings. At D = ∞ the changes of
+A are 0.949, 0.697, 0.575, 0.500, 0.448 and 0.409 (section 6).
 
 **The forecast**, made before solution 8 was solved and from the 32-point rows of 6 and 7. A polynomial in 1/(n + 1)
 through the last k solutions, evaluated at the next n, for k = 3, 4 and 5:
@@ -292,14 +313,12 @@ known one, and neither reports a search for another. These quotations are from
 
 ## 11. What is open
 
-- **Solutions 7 and 8** are solved by the series only, and Δ at D 74 still moves by 1.9×10⁻⁴ and 1.6×10⁻⁴ with the last
-  harmonics added. No full solve on a grid confirms either: 7 needs more than 32 points, and 8 has not been tried from
-  the series' fields.
-- **Solution 8** is solved at D 74 alone.
+- **Solutions 7 to 9** are solved by the series only at finite D. No full solve on a grid confirms them: 7 needs more
+  than 32 points, and 8 and 9 have not been tried from the series' fields.
 - **Whether the list ends** is not known, nor whether solutions exist off the ladder (section 10), nor the modes of
   solution 5 and up (section 8).
-- **Below D 45** the third is solved to D 9.4 and the fourth to D 14, the fifth only on 32 points and solutions 6 to 8
-  not yet. So whether they reach D = 3 as the first and second do is not known.
+- **Below D 46** the third is solved to D 8.8, the fourth to D 12 and the sixth to D 22, the fifth only on 32 points,
+  and solutions 7 to 9 not below D 56. So whether they reach D = 3 as the first and second do is not known.
 
 ## 12. Commands
 

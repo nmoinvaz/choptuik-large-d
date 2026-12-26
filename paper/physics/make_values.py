@@ -105,17 +105,18 @@ def growing():
 
 
 MODES = growing(); lines = []
+sys.path.insert(0, str(ROOT / "hp")); import delta_nodes  # noqa: E702,E402
+NODES = delta_nodes.rows()
 CURVE = {}                                                # solutions with one polynomial through solves up to D = infinity: its lowest dimension
 for r in rows("hp/data/all_D_nodes.csv"):
     if r["kind"] == "node" and r["D"] != "inf": CURVE[r["solution"]] = min(CURVE.get(r["solution"], 1e9), float(r["D"]))
-mac("curves", ", ".join(sorted(CURVE)[:-1]) + " and " + sorted(CURVE)[-1]); mac("curvelows", ", ".join(f"${'' if k else 'D='}{v:g}$" for k, (_, v) in enumerate(sorted(CURVE.items())[:-1])) + f" and ${sorted(CURVE.items())[-1][1]:g}$")
+assert sorted(map(int, CURVE)) == list(range(2, 2 + len(CURVE))); mac("curves", f"2 to {1 + len(CURVE)}"); mac("curvelows", ", ".join(f"${'' if k else 'D='}{v:g}$" for k, (_, v) in enumerate(sorted(CURVE.items())[:-1])) + f" and ${sorted(CURVE.items())[-1][1]:g}$")
 grade = lambda s, d: "" if sol[s][d]["grade"] == "solved" else r"\footnotemark[2]"
 listed = lambda v: v[0] if len(v) == 1 else ", ".join(v[:-1]) + " and " + v[-1]
 allsol = [str(s) for s in range(1, N + 1)]; plain = [s for s in allsol if fin[s] and s != "1" and s not in firm]; one = [s for s in allsol if len(fin[s]) == 1]; none = [s for s in allsol if not fin[s]]
-assert plain and one and none and firm == allsol[1:len(firm) + 1], "the classes of solutions at finite D have changed: change the text, Table II and the caption of Figure 2"
+assert none and not plain and not one and firm == allsol[1:len(firm) + 1], "the classes of solutions at finite D have changed: change the text, Table II and the caption of Figure 2"
 span = lambda v: f"{v[0]} to {v[-1]}" if len(v) > 2 else listed(v)
-mac("firmsols", span(firm)); mac("onlyprelim", span(plain)); mac("onlyone", "Solution " + "; solution ".join(f"{s} is computed at $D={short(fin[s][0][1])}$ only" for s in one)); mac("nofinite", span(none))
-assert all(sol[s][d]["method"] == "series" for s in plain for _, d in fin[s])
+mac("firmsols", span(firm)); mac("nofinite", span(none))
 number = lambda v: v.replace(".", "", 1).replace("-", "", 1).isdigit()
 both = [abs(float(r["Gundlach"]) - float(r["other"])) for r in rows("hp/data/solutions_by_method.csv") if r["solution"] == "7" and number(r["Gundlach"]) and number(r["other"])]
 e = math.floor(math.log10(max(both))); mac("sevendiff", f"{math.ceil(max(both) / 10 ** e)}\\times10^{{{e}}}"); mac("sevencount", WORDS[len(both)])
@@ -124,7 +125,7 @@ for s in allsol:
     row = ["--", "--"]
     if fin[s]:
         lo, hi = fin[s][0][1], fin[s][-1][1]; row[0] = f"${short(lo)}${grade(s, lo)} to " + (r"$\infty$" if s in CURVE else f"${big(hi)}${grade(s, hi)}") if lo != hi else f"${short(lo)}${grade(s, lo)} only"
-        row[1] = f"${a:.6f}$" + r"\footnotemark[1]" if s == "2" and "74" not in sol[s] else f"${val(s, '74', 6)}${grade(s, '74')}"
+        row[1] = f"${a if s == '2' else delta_nodes.period(NODES[s]['node'], '74'):.6f}$" + r"\footnotemark[1]" if "74" not in sol[s] else f"${val(s, '74', 6)}${grade(s, '74')}"
     lines.append(f"{s} & ${val(s, 'inf', 9)}$ & {row[0]} & {row[1]} & {MODES.get(s, '--')}" + r" \\")
 mac("tabsolutions", "%\n" + "\n".join(lines))
 import json

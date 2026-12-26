@@ -20,8 +20,8 @@ unresolved).
 | 4 | 250 | 1.40514773069 | 1.4051486 | 8.7e-7 | tied tail |
 | 4 | 519 | 1.35006291317 | 1.3500660 | 3.1e-6 | tied tail |
 
-The two rows of verdict *own tail* (kf 9, D 140 and 250, solution 4) miss the polynomial of `hp/delta_nodes.py`, which the
-series solver gives, by +3.7×10⁻⁹ and −1.1×10⁻⁹. They share neither equations' form nor code with it.
+The two rows of verdict *own tail* (kf 9, D 140 and 250, solution 4) miss the polynomial of `hp/delta_nodes.py`, which
+the series solver gives, by +3.7×10⁻⁹ and −1.1×10⁻⁹. They share neither equations' form nor code with it.
 
 ## Freeing harmonics (kf 9 and above; `no test` is a repeat of its start)
 - Solution 4 D 120, kf 9, 13, 23, own quotients from the kf 5 state: Δ moves by 10⁻⁴⁷ (`no test`).

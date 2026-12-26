@@ -148,7 +148,7 @@ grows at the rate $2$~\cite{math}.
 \begin{figure*}[t]
 \includegraphics[width=\textwidth]{solutions.pdf}
 \caption{The echo periods of the \Nsol{} solutions. Left: over all dimensions computed. Right: against $1/(D-2)$ at large
-$D$. Dots at $0$: solves at $D=\infty$. Colors on the left as on the right. Preliminary at finite $D$: solutions \onlyprelim{} (dashed; dot). \onlyone. Solutions \nofinite{} have no solve at finite $D$.}
+$D$. Dots at $0$: solves at $D=\infty$. Colors on the left as on the right. Solutions \nofinite{} have no solve at finite $D$.}
 \label{fig:solutions}
 \end{figure*}
 
@@ -199,8 +199,7 @@ All \Nsol{} are solved at $D=\infty$. The first two are proved to exist there~\c
 More harmonics, higher powers and another scale of the variable change each period by less than one unit in the last
 printed digit. A second program solved solutions 1 to 9 again and agrees in every printed digit. It shares with the first
 the equations, the rounded start values of $A$ and $\omega$ and the rule for the number of powers, but no code. We followed
-solutions \firmsols{} to finite $D$. Solutions \onlyprelim{} have only preliminary values at finite $D$, and solutions
-\nofinite{} have none. Solutions 12 to 50 and every fifth from 55 to 80 are solved at $D=\infty$ too, to four decimals or more, and are
+solutions \firmsols{} to finite $D$. Solutions \nofinite{} have no solve there. Solutions 12 to 50 and every fifth from 55 to 80 are solved at $D=\infty$ too, to four decimals or more, and are
 not listed.
 
 We looked only for solutions that change the sign of the field after half a period. Among these, a count of zeros at
@@ -212,11 +211,11 @@ of the first two are equal at $D=\Dcross$. The solutions do not meet there, sinc
 the second solution has the longer period. It reaches $\Deltapeak$ at $D=\Dpeak$ and falls to $\Deltatwolow$ at $D=\Dtwolow$, the
 lowest dimension computed.
 
-For solutions \curves{} one polynomial in $1/(D-2)$ each gives the period at every dimension from \curvelows{} up. It runs
-through $20$ solves, $12$ for solution 5, from the lowest dimension to $D=\infty$. Further solves of the same kind, at
-dimensions between them, differ from it by at most $4\times10^{-11}$. Our solves on a grid agree with it to $10^{-6}$, except
-$56$ of solutions 4, 5 and 6, which miss by up to $1.3\times10^{-3}$. They used few points in time, or held their highest
-harmonics at ratios taken from another solution or dimension. We do not use those $56$.
+For solutions \curves{} one polynomial in $1/(D-2)$ each gives the period at every dimension from \curvelows{} up, in that order. It runs
+through $20$ solves, $12$ for solutions 5 and 7 to 9, from the lowest dimension to $D=\infty$. Further solves of the same kind, at
+dimensions between them, differ from it by at most $10^{-9}$. Our solves on a grid agree with it to $10^{-6}$, except
+$64$ of solutions 4, 5 and 6, which miss by up to $1.6\times10^{-3}$. They used few points in time, or held their highest
+harmonics at ratios taken from another solution or dimension. We do not use those $64$.
 
 A critical solution must have exactly one growing mode, because one parameter is tuned. We counted the modes from the
 zeros of the determinant of the linearized problem, with the argument principle.
@@ -450,8 +449,8 @@ unknowns. We hold those, solve the rest, and then solve a small system for the h
 
 A solution is accepted when the residual is at the level of the arithmetic, when the
 harmonics that were held fixed follow the solution's own decay, and when it returns to the same period after a
-perturbation. The solves at $D=\infty$, and solutions
-\onlyprelim{} at finite $D$, use a power series around the center. Direct solves of
+perturbation. The solves at $D=\infty$, and those
+through which the polynomials run, use a power series around the center. Direct solves of
 solution 7 on 32 points do not resolve it: they differ from the series by up to $\sevendiff$ at the \sevencount{} dimensions
 compared, and are not used.
 
