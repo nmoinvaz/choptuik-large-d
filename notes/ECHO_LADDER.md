@@ -276,8 +276,9 @@ The 32-point value of solution 7 it rests on is 1.5×10⁻³ low.
 | 2 | three: a real rate and a complex pair | D 55 and 65 by a count of det M's zeros (1.95126 and 2.23685 ± 0.76369i at D 55); at D = ∞, M = 3: 1.978 and 2.438 ± 1.175i, and the pair at M = 7: 2.2101 ± 1.1835i |
 | 3 | five | at D = ∞, seven roots less the two gauge ones, in double-double on three blocks ([A_all_modes_second.md](../proof/A_all_modes_second.md)) |
 | 4 | seven | at D = ∞, by two programs ([A_all_modes_second.md](../proof/A_all_modes_second.md)) |
+| 5 | nine | at D = ∞, by two programs ([A_all_modes_second.md](../proof/A_all_modes_second.md)) |
 
-The counts are 1, 3, 5 and 7 for solutions 1 to 4. Sources: SECOND_SOLUTION.md sections 3 and 5, and
+The counts are 1, 3, 5, 7 and 9 for solutions 1 to 5. Sources: SECOND_SOLUTION.md sections 3 and 5, and
 [GAMMA.md](../GAMMA.md), "The count at the second zero". With three growing modes the second solution should not be the
 threshold of a one-parameter family.
 
