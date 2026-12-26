@@ -21,6 +21,7 @@ import math
 import os
 import sys
 
+import mpmath as mp
 import numpy as np
 from scipy.integrate import quad, solve_ivp
 from scipy.optimize import brentq
@@ -230,6 +231,254 @@ def fresh():
     if MUT is None:
         write("ladder_endless_tip_fresh.csv", ["xi", "omega", "forecast", "error", "solved", "size", "re", "im", "distance", "distance_error", "distance_verdict", "old_law", "old_error"], rows)
     return bad > 0
+
+
+# ---- the equations and the function D
+
+
+def derive():
+    """(1.1) from the field equations, (1.2), (4.1) and the tip equation (5.1), in sympy"""
+    import sympy as sp
+
+    I, S, w, T = sp.I, *sp.symbols("S omega T", positive=True)
+    f, g, C, a, b = sp.symbols("f g C a b", positive=True)
+    k = -1 if MUT == "derive" else 1
+    d = {f: I * w * (a - f) / (2 * S), g: -I * w * (b - g) / (2 * S), C: 2 * a * b, S: 1}
+    d[a] = w**2 * C * (a - f) / (4 * S**2) + a**2 * b / C - (1 + k * I * w) * a / (2 * S)
+    d[b] = w**2 * C * (b - g) / (4 * S**2) + a * b**2 / C - (1 - k * I * w) * b / (2 * S)
+    D = lambda e: sum(sp.diff(e, h) * d[h] for h in d)
+    # Phi = T^(-i w) f(S), its partner T^(i w) g(S), S = w^2 s/T^2, c^2 = C; Phi_l = -Phi_T/c
+    dT = lambda e: sp.diff(e, T) - D(e) * 2 * S / T
+    c, ds = sp.sqrt(C), lambda e: D(e) * w**2 / T**2
+    p, q = T ** (-I * w) * f, T ** (I * w) * g
+    pl, ql = -dT(p) / c, -dT(q) / c
+    eqs = [ds(p) + dT(pl) / c, ds(q) + dT(ql) / c, ds(c) - pl * ql * c]
+    u, v, N = a / f, b / g, f * g
+    eqs += [D(u) - (w**2 * C / 4 / S**2 * (u - 1) + N * u**2 * v / C - (u + I * w * u**2) / 2 / S), D(N) - I * w * N * (u - v) / 2 / S]
+    # (4.1) in the time tau of the slow flow N0' = -2 N0/C0, C0' = 2 N0
+    N0, C0, nu, ga, x, y = sp.symbols("N0 C0 nu gamma x y", positive=True)
+    r0 = 2 * S / (w * C0)
+    G0, lam, Q = N0 * r0**2, w**2 * C0 / (4 * S**2), N0 * r0**2 * x * y * sp.exp(nu - ga)
+    n, cc = N0 * sp.exp(nu), C0 * sp.exp(ga)
+    eqs += [(w**2 * cc / 4 / S**2 * (x - 1) + n * x**2 * y / cc - (x + I * w * x**2) / 2 / S) / lam - (sp.exp(ga) * (x - 1) + x * (Q - r0 / w - I * r0 * x))]
+    eqs += [(I * w * (x - y) / 2 / S + 2 / C0) / lam - (I * r0 * (x - y) + 2 * r0**2), (2 * n * x * y / cc - 2 * N0 / C0) / lam - 2 * Q + 2 * G0]
+    eqs += [(sp.diff(r0, S) + sp.diff(r0, C0) * 2 * N0) / lam - 2 * r0 * (r0 / w - G0)]
+    t, U = sp.symbols("tau u", positive=True)
+    Q = U**2 * sp.exp(-ga) / (4 * t)
+    z, fz = t * sp.exp(2 * ga), U - 1
+    zt = sp.exp(2 * ga) * (1 + 2 * t * (2 * Q - 1 / (2 * t)))
+    eqs += [(sp.exp(ga) * (U - 1) + U * Q) / zt - (fz / (1 + fz) ** 2 + (1 + fz) / (4 * z))]
+    res = [sp.simplify(sp.expand(e)) for e in eqs]
+    cs = [sp.Integer(1)]
+    for n in range(1, 9):
+        cs.append(sum(cs[i] * cs[j] * (4 * (n - 1 - i - j) + 1) * cs[n - 1 - i - j] for i in range(n) for j in range(n - i)))
+    q = sp.symbols("q", positive=True)
+    ser = sum(c_ * q**n for n, c_ in enumerate(cs))
+    left = sp.expand(ser - 1 - q * ser**2 * (ser + 4 * q * sp.diff(ser, q)))
+    ok = all(r == 0 for r in res) and all(left.coeff(q, n) == 0 for n in range(9)) and all(cs[n] >= (4 * n - 3) * cs[n - 1] for n in range(1, 9))
+    print("residuals", res, "series", cs, "OK" if ok else "BAD")
+    return not ok
+
+
+def series(xi, w, J):
+    """power series of a and b in S about the center, from (1.1)"""
+    iw, w2, O = acb(0, w), w * w, acb(0)
+    a, b, d, e, C, K = [acb(1)], [xi], [O], [O], [acb(1)], [2 * xi]
+    ab, aK, bK = [xi], [2 * xi], [2 * xi * xi]
+    dot = lambda p, q, n, k=0: sum((y * z for y, z in zip(p[k : n + 1], q[n - k :: -1])), O)
+    for j in range(1, J + 1):
+        C.append(2 * ab[j - 1] / j)
+        r, q = (4 * (j - 1) + 2 * (1 + iw)) * a[j - 1], (4 * (j - 1) + 2 * (1 - iw)) * b[j - 1]
+        if j > 1:
+            r, q = r - 2 * aK[j - 2], q - 2 * bK[j - 2]
+        d.append(r / w2 - dot(C, d, j, 1))
+        e.append(q / w2 - dot(C, e, j, 1))
+        a.append(d[j] * (1 + iw / (2 * j)))
+        b.append(e[j] * (1 - iw / (2 * j)))
+        ab.append(dot(a, b, j))
+        K.append(2 * ab[j] - dot(C, K, j, 1))
+        aK.append(dot(a, K, j))
+        bK.append(dot(b, K, j))
+    return a, b
+
+
+def D_of(xi, w, J, prec, K=10):
+    """(D, D*) from the growth of the coefficients: 2 pi i (w^2/4)^t a_j/Gamma(t), t = j + 1/2 - x/2 + i w, extrapolated in j
+    with the powers j^-k and j^(-2iw - k - 1), k < K"""
+    from flint import acb_mat
+
+    global acb, arb
+    from flint import acb, arb, ctx
+
+    ctx.prec = prec
+    w = arb(w)
+    xi = acb(arb(str(mp.re(xi))), arb(str(mp.im(xi)))) if not isinstance(xi, acb) else xi
+    x, n, out = xi * w * w, 2 * K, []
+    js = sorted({int(J * (0.35 + 0.65 * i / (n - 1))) for i in range(n)})
+    for y, s in zip(series(xi, w, J), (acb(0, w), acb(0, -w))):
+        M, r = acb_mat(n, n), acb_mat(n, 1)
+        for i, j in enumerate(js):
+            q, h, t = arb(J) / j, (-2 * s * arb(j).log()).exp(), j + arb("0.5") - x / 2 + s
+            for k in range(K):
+                M[i, k], M[i, K + k] = q**k, h * q ** (k + 1)
+            r[i, 0] = y[j] * (t * (w * w / 4).log() - t.lgamma()).exp() * acb(0, 2) * acb.pi()
+        out.append(M.solve(r)[0, 0])
+    return out[0], (None if xi.is_zero() else out[1] / xi)
+
+
+def lnD(xi, w, J=None, prec=None):
+    x = float(abs(xi)) * w * w
+    D = D_of(xi, str(w), J or int(300 + 9 * x + 30 * w), prec or int(600 + 9 * x))[0].log()
+    return mp.mpc(float(D.real.mid()), float(D.imag.mid()))
+
+
+def amplitude():
+    """A1 against the closed form, and D* = -conj D for real xi"""
+    from flint import acb, arb
+
+    bad, sign = 0, 1 if MUT == "amplitude" else -1
+    for w in ("2", "4"):
+        D = D_of(mp.mpf(0), w, 300, 300)[0]
+        v = arb(w)
+        c = 2 * arb.pi() * (acb(0, v) * (v * v / 4).log()).exp() * acb(0, v / 2).rgamma() * acb(arb("0.5"), v / 2).rgamma()
+        E, F = D_of(mp.mpf("0.5"), w, 400, 400)
+        r = [float(abs(D / c - 1)), float(abs(F - sign * E.conjugate()) / abs(E))]
+        ok = max(r) < 1e-12
+        bad += not ok
+        print(w, "D(0) over its closed form - 1:", f"{r[0]:.1e}", " D* + conj D:", f"{r[1]:.1e}", "OK" if ok else "BAD")
+    return bad > 0
+
+
+def zeros():
+    """the stored zeros, by one Newton step of a second program; --n=30 for all (long)"""
+    bad = 0
+    for r in read("ladder_endless_zeros.csv")[: int(OPT.get("n", 8))]:
+        w, x = mp.mpf(r["omega"]) + (mp.mpf("1e-4") if MUT == "zeros" else 0), mp.mpf(r["x"])
+        h, o = mp.mpf("1e-9"), dict(J=int(300 + 20 * x), prec=int(400 + 12 * x))
+        val = lambda w, x: (lambda D: mp.mpc(str(D.real.mid()).strip("[]").split()[0], str(D.imag.mid()).strip("[]").split()[0]))(D_of(x / w**2, mp.nstr(w, 40), **o)[0])
+        D0 = val(w, x)
+        Dw, Dx = (val(w + h, x) - D0) / h, (val(w, x + h) - D0) / h
+        det = Dw.real * Dx.imag - Dw.imag * Dx.real
+        dw, dx = (-D0.real * Dx.imag + D0.imag * Dx.real) / det, (-Dw.real * D0.imag + Dw.imag * D0.real) / det
+        # index of the zero as a map of the (xi, omega) plane; det is d(D)/d(omega, x)
+        ok = max(abs(dw), abs(dx)) < 1e-6 and -det > 0
+        bad += not ok
+        print(r["n"], r["omega"], r["x"], f"step {float(dw):.1e} {float(dx):.1e}", "index", "+1" if -det > 0 else "-1", "OK" if ok else "BAD", flush=True)
+    return bad > 0
+
+
+def Q_minus(xi):
+    """Q_- and P on the lower half plane: S at the tip has the argument -pi"""
+    e = mp.e1(xi)
+    q = -xi / 2 - xi / 2 * (mp.log(mp.exp(xi) / 2 * e) - 1j * mp.pi) + mp.quad(lambda t: mp.log(1 - mp.e1(xi + t) / e), [0, 1, 3, 8, 40]) / 2
+    p = -xi / 2 - mp.quad(lambda t: xi * mp.log(mp.exp(xi) / 2 * (mp.e1(xi * t) - e)), [0, 0.01, 0.5, 1]) / 2
+    return q, p
+
+
+def region():
+    """A3: ln|D| - w^2 V over w must not grow; V is Re P at the first two points and Re Q_- at the others"""
+    bad = 0
+    for e, kind in ((2 + 0.6j, 1), (1 + 0.6j, 1), (0.1 + 0.6j, 0), (0.2 + 0.4j, 0)):
+        for g in (0.05 - 0.05j, 0.2 - 0.2j, 0.3 - 0.6j, 0.5 - 0.5j):
+            xi = mp.findroot(lambda N: mp.e1(N) - e, mp.mpc(g), verify=False)
+            if abs(mp.e1(xi) - e) < 1e-12 and -2 < xi.imag < 0:
+                break
+        V = Q_minus(xi)[1 - kind if MUT == "region" else kind].real
+        v = [float((lnD(xi, w).real - w * w * V) / w) for w in (4, 6, 8, 10)]
+        ok = max(v[2:]) < 1.05 * max(v[:2])
+        bad += not ok
+        print("e", e, "xi", mp.nstr(xi, 6), "V", mp.nstr(V, 5), "(ln|D| - w^2 V)/w at 4, 6, 8, 10:", np.round(v, 3), "OK" if ok else "BAD", flush=True)
+    return bad > 0
+
+
+def transport():
+    """Lemma 10 at xi = 2.1: what is left of ln D after w^2 Q_- + i w ln S_T grows like ln w, its argument settles"""
+    xi, rows = mp.mpf("2.1"), []
+    q = Q_minus(xi)[0] - (1j * mp.pi * xi if MUT == "transport" else 0)
+    for w in (3, 4, 5, 6, 8, 10):
+        z = lnD(xi, w) - w * w * q - 1j * w * (mp.log(mp.exp(xi) / 2 * mp.e1(xi)) - 1j * mp.pi)
+        rows.append([w, float(z.real), float(z.imag / 2 / mp.pi) % 1])
+        print(w, "left: real part", round(rows[-1][1], 5), " argument in turns", round(rows[-1][2], 5), flush=True)
+    s = [(b[1] - a[1]) / math.log(b[0] / a[0]) for a, b in zip(rows, rows[1:])]
+    t = [abs((b[2] - a[2] + 0.5) % 1 - 0.5) for a, b in zip(rows, rows[1:])]
+    ok = max(s) < 3.5 and t[-1] < 0.02 and all(b < 1.05 * a for a, b in zip(t, t[1:]))
+    print("slope in ln omega", np.round(s, 3), "steps of the argument", np.round(t, 4), "OK" if ok else "BAD")
+    return not ok
+
+
+def slow():
+    """Lemmas 5 and 8: (4.1) from the pole along S < 0 toward the tip, and around a half circle to S > 0"""
+    k = -1 if MUT == "slow" else 1
+
+    def follow(xi, w, path):
+        def rate(S, y, dS):
+            u, v, nu, ga, n0 = y
+            C0 = np.exp(xi - np.exp(n0))
+            r, lam = 2 * S / (w * C0), w * w * C0 / (4 * S * S)
+            G = np.exp(n0) * r * r
+            q, eta = G * u * v * np.exp(nu - ga), r / w
+            U, V = np.exp(ga) * (u - 1) + u * (q - eta - 1j * r * u), np.exp(ga) * (v - 1) + v * (q - eta + 1j * r * v)
+            return dS * np.array([lam * U, lam * V, lam * (1j * r * (u - v) + 2 * r * r), 2 * lam * (q - G), -2 / C0])
+
+        S0, N = path[0], xi + 0j
+        for _ in range(50):
+            N += (exp1(N) - exp1(xi) - 2 * np.exp(-xi) * S0) * N * np.exp(N)
+        y = np.array([1 + 2j * S0 / w, 1 - 2j * S0 / w, 0, 0, np.log(N)])
+        for a, b in zip(path, path[1:]):
+            y = solve_ivp(lambda t, y: rate(a + (b - a) * t, y, b - a), (0, 1), y, method="BDF", rtol=1e-9, atol=1e-13).y[:, -1]
+            u, v, nu, ga, n0 = y
+            r = 2 * b / (w * np.exp(xi - np.exp(n0)))
+            yield 1 / abs(4 * np.exp(n0) * r * r), abs(u - 1 - k * 1j * r), abs(nu), abs(ga)
+
+    bad = 0
+    for xi in (2.1, 0.8):
+        ST, half = 0.5 * np.exp(xi) * exp1(xi), []
+        for w in (20, 40, 80, 160):
+            near = list(follow(xi, w, [-0.02 * ST] + [-(1 - d) * ST for d in (0.5, 0.2, 0.1, 0.05, 0.03)]))
+            m = max(4 * t * max(q) for t, *q in near if t > 1)
+            half.append([w * w * q for q in list(follow(xi, w, [-0.02 * ST] + [-0.5 * ST * np.exp(1j * p) for p in np.linspace(0, np.pi, 9)]))[-1][2:]])
+            bad += m > 20
+            print(xi, w, "near the tip, largest |tau| (|U|, |nu|, |gamma|):", round(m / 4, 2), " after the half circle, w^2 (|nu|, |gamma|):", np.round(half[-1], 6))
+        bad += np.max(np.abs(np.array(half[-1]) / half[1] - 1)) > 0.01
+    print("BAD" if bad else "OK")
+    return bad > 0
+
+
+def turns(args):
+    """winding of D along w = w0..w1, x = x0..x1 (straight), in turns; the points are halved until no step exceeds 1 radian"""
+    w0, w1, x0, x1, arc = args
+    at = lambda t: (w0 + (w1 - w0) * t, x0 * mp.exp(1j * arc * t) if arc else x0 + (x1 - x0) * t)
+    val = lambda t: (lambda w, x: lnD(x / w**2, w, 600, 420).imag)(*at(t))
+    P = [(t, val(t)) for t in (k / 16 for k in range(17))]
+    out, i = 0, 0
+    while i < len(P) - 1:
+        d = float((P[i + 1][1] - P[i][1] + mp.pi) % (2 * mp.pi) - mp.pi)
+        if abs(d) > 1 and P[i + 1][0] - P[i][0] > 1e-4:
+            t = (P[i][0] + P[i + 1][0]) / 2
+            P.insert(i + 1, (t, val(t)))
+        else:
+            out, i = out + d, i + 1
+    return out / 2 / math.pi
+
+
+def flux():
+    """zeros in the sector -20 deg < arg x < 0, |x| < 40, at w = 0.3 and 5.9, against the stored real zeros and the leaving ones"""
+    from multiprocessing import Pool
+
+    X, r, lo_, hi_ = 40.0, mp.mpf(40) * mp.exp(-1j * mp.pi / 9), 0.3, 5.9
+    jobs = {"axis lo": (lo_, lo_, 0, X, 0), "axis hi": (hi_, hi_, 0, X, 0), "ray lo": (lo_, lo_, 0, r, 0), "ray hi": (hi_, hi_, 0, r, 0)}
+    jobs |= {"arc lo": (lo_, lo_, X, 0, -math.pi / 9), "arc hi": (hi_, hi_, X, 0, -math.pi / 9)}
+    jobs |= {"end 0": (lo_, hi_, 0, 0, 0), "end ray": (lo_, hi_, r, r, 0), "end axis": (lo_, hi_, X, X, 0)}
+    with Pool(2) as pool:
+        t = dict(zip(jobs, pool.map(turns, jobs.values(), chunksize=1)))
+    N = {k: t["ray " + k] - t["arc " + k] - t["axis " + k] for k in ("lo", "hi")}
+    L = t["ray lo"] + t["end ray"] - t["ray hi"] - t["end 0"]
+    A = t["arc lo"] + t["end ray"] - t["arc hi"] - t["end axis"]
+    R = [z for z in read("ladder_endless_zeros.csv") if lo_ < float(z["omega"]) < hi_ and float(z["x"]) < X]
+    R = len(R) - (MUT == "flux")
+    ok = all(abs(v - round(v)) < 1e-6 for v in (L, A, *N.values())) and R - round(L) - round(A) == round(N["hi"]) - round(N["lo"])
+    print(f"in through x > 0: {R} stored zeros; out through the ray {L:.6f}, the arc {A:.6f}; N(5.9) = {N['hi']:.6f}, N(0.3) = {N['lo']:.6f}", "OK" if ok else "BAD")
+    return not ok
 
 
 # ---- the geometry of section 3 in ball arithmetic: N = E1^-1(t), n = exp(-N), H(e) = (1/2) int exp(-N) dN/(E1(N) - e)
@@ -477,7 +726,7 @@ def geometry():
 
 if __name__ == "__main__":
     cmd = [a for a in sys.argv[1:] if not a.startswith("--")]
-    todo = {"tip-forecast": tip_forecast, "tip-converge": tip_converge, "tip": tip, "fresh-forecast": fresh_forecast, "fresh": fresh, "derived-converge": derived_converge, "geometry": geometry}
+    todo = {"tip-forecast": tip_forecast, "tip-converge": tip_converge, "tip": tip, "fresh-forecast": fresh_forecast, "fresh": fresh, "derived-converge": derived_converge, "geometry": geometry, "derive": derive, "amplitude": amplitude, "zeros": zeros, "region": region, "transport": transport, "slow": slow, "flux": flux}
     if not cmd or cmd[0] not in todo:
         sys.exit(__doc__)
     sys.exit(int(bool(todo[cmd[0]]())))
