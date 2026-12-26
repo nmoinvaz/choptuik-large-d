@@ -753,7 +753,15 @@ disc of radius 5.25×10⁻⁴ about 0.004075, the factors and the columns of the
 
 (`nk_box_second_lemma1.py`, [nk_box_second_lemma1.csv](../solver/inner_conv/data/nk_box_second_lemma1.csv). The
 measured values are the largest norms over unit columns at the real point e = 0.0046 of the disc, so they are lower
-bounds of the sup over the disc.) Two factors carry the growth with J and e: d, which is above 2 and grows with J,
+bounds of the sup over the disc.) The table's commands, from `solver/inner_conv`, with `centre_r5.json.gz` of
+section 15:
+
+```
+python3 nk_box_second_lemma1.py node --centre=centre_r5.json.gz --e=23/5000 --J=60 --out=node.npz
+python3 nk_box_second_lemma1.py table --node=node.npz --J=60,72 --mid=163/40000 --out=data/nk_box_second_lemma1.csv
+```
+
+Two factors carry the growth with J and e: d, which is above 2 and grows with J,
 and e^{ρ‖E‖/2}, about 2.7. The measured multiplier of E's equation never exceeds 1.
 
 ### Lemma 10: the multiplier on the disc
@@ -867,6 +875,18 @@ close at ρ′ = 23ρ/20. A larger e needs ρ′ nearer ρ, or the exponential o
 | [209/50000, 21/5000] | section 15 | none | 0.9657 (0.9663) | 1.31×10⁻¹⁴ (1.31×10⁻¹⁴) |
 | [83/70000, 13/10000] | section 14 | disc 6/5000 for 1/500, p 8 for 7 | 0.7256 (0.7250) | 7.89×10⁻¹³ (7.89×10⁻¹³) |
 
-All three close. In the first two only the parts of Z and the constants that hold d move, all downward. The third takes
+All three close. In the first two, the constants that hold d and Z's interpolation part fall; the other parts of Z and
+Y₀ agree to 10⁻⁸ of their size. The third takes
 a smaller disc because Lemma 10 needs R ≤ m, and one more node for it. Its probe finds all 12 norms below the bounds
 used.
+
+```
+python3 nk_box_second_wide.py interval 0 --cut=17 --Jw=160 --L=151 --rdisc=1/1000 --pd=9 --centre=centre_r2b.json.gz \
+    --out=wide_r2b
+python3 nk_box_second_wide.py interval 4 --cut=5 --J=66 --Jw=160 --L=151 --rdisc=1/8000 --pd=11 \
+    --centre=centre_r5.json.gz --out=wide_r6
+python3 nk_box_second_wide.py interval 6 --cut=7 --Jw=130 --L=151 --ratio=6/5 --rdisc=6/5000 --pd=8 \
+    --centre=centre_r1.json.gz --out=wide_r1 --probe=12
+```
+
+CONTROLS16
