@@ -5,6 +5,8 @@
     import ell_collapse_dd as ec       # or copied as ell_collapse.py into a directory a driver puts on sys.path
     python3 ell_collapse_dd.py selftest [--n=100000] [--mutate=prod]
 
+evolve_data takes double-double data on any radii and records Pt at the centre at every step (near_start.py).
+
 The equations, grid, centre closure, outgoing condition, Kreiss-Oliger term, constraint integration, central slicing,
 CFL step, statuses and central history are those of ell_collapse.py at l = 0 (L = 0, N = n):
     chi_t = c Pt,  X_t = (c Pt)_r,  Pt_t = r^-n (r^n c X)_r,  c = alpha / a,
@@ -250,11 +252,14 @@ def initial_data(r, A, r0=3.0, delta=1.0):
 
 def _coeffs(dx, Lg, nn, n, eps):
     key = ("c", dx, Lg, nn, n, eps, F64)
-    if key in _CACHE:
-        return _CACHE[key]
-    r = _grid_dec(dx, Lg, nn)
+    if key not in _CACHE:
+        _CACHE[key] = coeffs_from(_grid_dec(dx, Lg, nn), Decimal(repr(float(n))), eps)
+    return _CACHE[key]
+
+
+def coeffs_from(r, nd, eps):
+    """the differencing tables on the decimal radii r (r[0] = 0) with n = D - 2 = nd (a Decimal)"""
     N = len(r)
-    nd = Decimal(repr(float(n)))
     rN = [_dpow(v, nd) for v in r]
     rN1 = [_dpow(v, nd + 1) for v in r]
     cX, cPp, cPm = [Decimal(0)] * N, [Decimal(0)] * N, [Decimal(0)] * N
@@ -281,9 +286,7 @@ def _coeffs(dx, Lg, nn, n, eps):
         for v in arr.values():
             v[1] = 0.0
         consts[1::2] = 0.0
-    out = (arr, consts)
-    _CACHE[key] = out
-    return out
+    return arr, consts
 
 
 # ---- the evolution ----
@@ -452,6 +455,32 @@ def _rk_update(s, k1, k2, k3, k4, h6h, h6l):
 
 
 @njit
+def _rk4_step(s, dt, a, b, alpha, mu, lnal, wk, F, G, k1, k2, k3, k4, tmp, rr, hh, p0, rp0, qc, cf, ar):
+    """one step of length dt; returns (trapped, max mu, its index), s unchanged when a stage is trapped"""
+    h6h, h6l = div(dt, 0.0, 6.0, 0.0)
+    compute_rhs(s, k1, b, alpha, cf, ar, F, G)
+    _stage(tmp, s, 0.5 * dt, 0.0, k1)
+    c_, i_ = solve_constraints(tmp, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc)
+    if c_ >= 1.0:
+        return 1, c_, i_
+    compute_rhs(tmp, k2, b, alpha, cf, ar, F, G)
+    _stage(tmp, s, 0.5 * dt, 0.0, k2)
+    c_, i_ = solve_constraints(tmp, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc)
+    if c_ >= 1.0:
+        return 1, c_, i_
+    compute_rhs(tmp, k3, b, alpha, cf, ar, F, G)
+    _stage(tmp, s, dt, 0.0, k3)
+    c_, i_ = solve_constraints(tmp, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc)
+    if c_ >= 1.0:
+        return 1, c_, i_
+    compute_rhs(tmp, k4, b, alpha, cf, ar, F, G)
+    _rk_update(s, k1, k2, k3, k4, h6h, h6l)
+    s[2, 0], s[3, 0] = 0.0, 0.0
+    c_, i_ = solve_constraints(s, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc)
+    return 0, c_, i_
+
+
+@njit
 def _evolve(s, t_end, cfl, bh_thresh, central_dt, disp_tmin, disp_frac, rdisp, dt_floor, max_central,
             rr, hh, p0, rp0, qc, cf, ar):
     N = s.shape[1]
@@ -494,26 +523,11 @@ def _evolve(s, t_end, cfl, bh_thresh, central_dt, disp_tmin, disp_frac, rdisp, d
             break
         if t >= t_end:
             break
-        h6h, h6l = div(dt, 0.0, 6.0, 0.0)
-        compute_rhs(s, k1, b, alpha, cf, ar, F, G)
-        _stage(tmp, s, 0.5 * dt, 0.0, k1)
-        c_, i_ = solve_constraints(tmp, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc)
-        if c_ >= 1.0:
+        trapped, c_, i_ = _rk4_step(s, dt, a, b, alpha, mu, lnal, wk, F, G, k1, k2, k3, k4, tmp, rr, hh, p0, rp0, qc,
+                                    cf, ar)
+        if trapped:
             status = 1; break
-        compute_rhs(tmp, k2, b, alpha, cf, ar, F, G)
-        _stage(tmp, s, 0.5 * dt, 0.0, k2)
-        c_, i_ = solve_constraints(tmp, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc)
-        if c_ >= 1.0:
-            status = 1; break
-        compute_rhs(tmp, k3, b, alpha, cf, ar, F, G)
-        _stage(tmp, s, dt, 0.0, k3)
-        c_, i_ = solve_constraints(tmp, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc)
-        if c_ >= 1.0:
-            status = 1; break
-        compute_rhs(tmp, k4, b, alpha, cf, ar, F, G)
-        _rk_update(s, k1, k2, k3, k4, h6h, h6l)
-        s[2, 0], s[3, 0] = 0.0, 0.0
-        maxmu, imax = solve_constraints(s, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc)
+        maxmu, imax = c_, i_
         th, tl = add(th, tl, dt, 0.0)
     return status, th, peak, central[:nc]
 
@@ -536,6 +550,73 @@ def evolve(r, chi, X, Pt, n, l, L, t_end, cfl, eps, bh_thresh, central_dt, disp_
                                        int(max_central), arr["r"], arr["h"], arr["p0"], arr["rp0"], arr["qc"],
                                        consts, ar)
     return int(status), float(t), float(peak), central, np.zeros((0, 2)), np.zeros((0, 5, r.size))
+
+
+# ---- evolution of given double-double data ----
+
+@njit
+def _advance(s, th, tl, sh, sl, cfl, rec, nrec, a, b, alpha, mu, lnal, wk, F, G, k1, k2, k3, k4, tmp,
+             rr, hh, p0, rp0, qc, cf, ar):
+    """steps from t = th + tl to t = sh + sl (the last step is cut to end there) and writes a row (t hi, t lo,
+    Pt(0) hi, lo, chi(0) hi, lo) after every step; returns (t hi, t lo, rows, status): status 0 reached, 1 trapped,
+    2 rec is full, 3 not finite"""
+    rh = rr[0]
+    while True:
+        remh, reml = sub(sh, sl, th, tl)
+        if remh <= 1e-13 * abs(sh):
+            return th, tl, nrec, 0
+        if nrec >= rec.shape[0]:
+            return th, tl, nrec, 2
+        dt = cfl_dt(rh, b, alpha, cfl)
+        if dt >= remh:
+            dt = remh
+        trapped, c_, i_ = _rk4_step(s, dt, a, b, alpha, mu, lnal, wk, F, G, k1, k2, k3, k4, tmp, rr, hh, p0, rp0, qc,
+                                    cf, ar)
+        if trapped:
+            return th, tl, nrec, 1
+        th, tl = add(th, tl, dt, 0.0)
+        rec[nrec, 0], rec[nrec, 1] = th, tl
+        rec[nrec, 2], rec[nrec, 3] = s[4, 0], s[5, 0]
+        rec[nrec, 4], rec[nrec, 5] = s[0, 0], s[1, 0]
+        nrec += 1
+        if not np.isfinite(s[4, 0]):
+            return th, tl, nrec, 3
+
+
+def evolve_data(r_dec, s0, nd, t_stops, cfl=0.3, eps=0.5, on_stop=None, max_steps=4000000):
+    """evolve the double-double data s0 (6, N): chi, X, Pt as hi, lo rows, on the decimal radii r_dec (r[0] = 0), with
+    n = D - 2 = nd (a Decimal), to the increasing times t_stops. on_stop(k, t, s, a, alpha) is called at k = 0 (t = 0)
+    and at each stop k = 1.. with the fields and the metric of that time; s, a, alpha are (.., N) hi/lo arrays. Returns
+    (status, t, record): the record's row per step is (t hi, t lo, Pt(0) hi, lo, chi(0) hi, lo), its first row t = 0."""
+    arr, consts = coeffs_from(r_dec, nd, eps)
+    ar = np.ascontiguousarray(np.concatenate([arr["cX"], arr["cPp"], arr["cPm"], arr["sc"]]))
+    rr, hh, p0, rp0, qc = arr["r"], arr["h"], arr["p0"], arr["rp0"], arr["qc"]
+    s = np.ascontiguousarray(s0.copy())
+    N = s.shape[1]
+    if len(r_dec) != N:
+        raise ValueError("evolve_data: s0 and r_dec have different lengths")
+    a = np.zeros((2, N)); a[0] = 1.0
+    b = np.zeros((2, N)); b[0] = 1.0
+    alpha = np.zeros((2, N)); alpha[0] = 1.0
+    lnal = np.zeros((2, N))
+    wk = np.zeros((10, N))
+    mu = np.zeros(N)
+    F = np.zeros((2, N)); G = np.zeros((2, N))
+    k1, k2, k3, k4, tmp = (np.zeros_like(s) for _ in range(5))
+    solve_constraints(s, a, b, alpha, mu, lnal, wk, rr, hh, p0, rp0, qc)
+    rec = np.zeros((max_steps + 1, 6))
+    rec[0, 2:] = s[4, 0], s[5, 0], s[0, 0], s[1, 0]
+    nrec, th, tl, status = 1, 0.0, 0.0, 0
+    if on_stop:
+        on_stop(0, 0.0, s, a, alpha)
+    for k, (sh, sl) in enumerate((t if isinstance(t, tuple) else (float(t), 0.0) for t in t_stops), 1):
+        th, tl, nrec, status = _advance(s, th, tl, sh, sl, float(cfl), rec, nrec, a, b, alpha, mu, lnal, wk, F, G,
+                                        k1, k2, k3, k4, tmp, rr, hh, p0, rp0, qc, consts, ar)
+        if status:
+            break
+        if on_stop:
+            on_stop(k, th, s, a, alpha)
+    return int(status), float(th), rec[:nrec].copy()
 
 
 # ---- selftest ----
