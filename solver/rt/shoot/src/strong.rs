@@ -466,7 +466,8 @@ pub const MUT_JOINT: u8 = 6;
 /// A stage ends when its step is below --pass and below that length for the next one. At most --iter Jacobians. The SOLVED line gives the error of Delta by the three groups' errors, and
 /// what Delta would be with the equations' rows or the constraint's alone.
 /// --fast=1 factors J in f64 and forms its part between the weak directions from derivatives along them (`weak_mixed`), for singular values below
-/// --exact (1e-8).
+/// --exact (1e-8). The last stage factors J in P when the smallest singular value is below --full (1e-14; 0 never does): the f64 path's weak part
+/// has errors near 1e-18, and at D = 7.9 its steps at 1e-26 did not shrink.
 /// --kick=e moves the start by e along the directions of singular values below 1e-14, in the combination that moves Delta most, and the prior's
 /// origin with it: a solve that resolves them brings Delta back, and one that keeps its start's values there does not.
 pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<Solved, String> {
@@ -476,7 +477,8 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let noises = o.kw["noise"].split(',').map(|v| v.parse::<f64>().map_err(|e| format!("--noise: {e}"))).collect::<Result<Vec<_>, _>>()?;
     let (tau_c, prior, floor) = (num("tau_c", 1e-7)?, num("prior", 1e-5)?, num("floor", 1e-9)?);
     let (rate, tol, pass, curve) = (num("rate", 0.3)?, num("tol", 1e-12)?, num("pass", 1e-8)?, num("curve", 1e-8)?);
-    let exact = num("exact", 1e-8)?;
+    let (exact, full) = (num("exact", 1e-8)?, num("full", 1e-14)?);
+    let mut low = f64::INFINITY;
     let fast = o.kw.contains_key("fast");
     let jac = Jac::<B>::new(s, o, &sh)?;
     let (kick, small) = (num("kick", 0.0)?, if np > 2 { 1e-45 } else { 1e-27 });
@@ -553,7 +555,9 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     'jacobians: for it in 0..o.iter {
         let (y, t0) = (parts(&x), t.elapsed().as_secs_f64());
         let y: Vec<&[f64]> = y.iter().map(|v| &v[..]).collect();
-        let (j, t1, (vs, us, sv)) = if fast {
+        // whether a stage needs J factored in P: the last one, when the f64 factors' own error reaches the smallest singular value
+        let whole = |k: usize, low: f64| !fast || k + 1 == noises.len() && low < full;
+        let (j, t1, (vs, us, sv)) = if !whole(k, low) {
             let z = g.state(&y);
             let z: Vec<&[f64]> = z.iter().map(|v| &v[..]).collect();
             let j = At::Mixed(jac.factor(&z[..2], true)?);
@@ -579,6 +583,7 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             let found = weak::<P>(&f, &mut v, if it == 0 { sweeps + 2 } else { sweeps });
             (At::Full(f), t1, found)
         };
+        low = sv[0];
         let count = sv.iter().filter(|&&s| s < cut).count();
         if count == w {
             return Err(format!("all {w} directions are below the cut {cut:e}: raise --weak"));
@@ -599,7 +604,8 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
                 (c, (delta(&state(&a)) - delta(&state(&b))).hi / (2.0 * h))
             })
             .collect();
-        println!("  jacobian {it}: {count} weak of sigma {:.1e} up, next {:.1e}; Delta {}; {:.0} s, the factors at {t1:.0} s", sv[0], sv[count], show(delta(&state(&x))), t.elapsed().as_secs_f64());
+        let by = if matches!(j, At::Full(_)) { "exact" } else { "f64" };
+        println!("  jacobian {it}: {count} weak of sigma {:.1e} up, next {:.1e}, {by} factors; Delta {}; {:.0} s, the factors at {t1:.0} s", sv[0], sv[count], show(delta(&state(&x))), t.elapsed().as_secs_f64());
         if it == 0 && kick != 0.0 {
             // the prior is the distance from the moved start, so nothing remembers the state before
             let low = sg.iter().filter(|&&s| s < 1e-14).count().max(1);
@@ -675,6 +681,9 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
                     kept = Some((x.clone(), noise, error));
                 }
                 (k, past) = (k + 1, f64::INFINITY);
+                if whole(k, low) && matches!(j, At::Mixed(_)) {
+                    break;
+                }
                 continue;
             }
             if size > rate * past {

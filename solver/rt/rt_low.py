@@ -2,7 +2,7 @@
 """rt_low.py: a solution followed down in D with the shooting solver of RT's equations, the constraint joined to the weak directions (#1326).
 
     rt_low.py seed OUT SOL D=STATE... --exe=PATH [--M=48] [--nodes=...]      the first states, from rt_shoot_map.py's files
-    rt_low.py walk OUT SOL D... --exe=PATH [--M=48] [--top=3e-7] [--threads=4] [--order=6] [--nodes=...] [--noise=...] [--min=0.02] [--by=1/D|eps]
+    rt_low.py walk OUT SOL D... --exe=PATH [--M=48] [--top=1e-6] [--threads=4] [--order=6] [--nodes=...] [--noise=...] [--min=0.002] [--by=1/D|eps]
     rt_low.py fine OUT SOL D... --exe=PATH                          the walk's points again on the next number of points
     rt_low.py coarse OUT SOL D... --exe=PATH                        the same on the number of points below the walk's
     rt_low.py nodes OUT SOL D... --exe=PATH [--nodes=...] [--up=1]  the walk's points again on other nodes, orders and tau_c, and on --up sizes more points
@@ -13,8 +13,8 @@ seed: a mapped state is solved at its D.
 walk: OUT/M<M>/ holds the solved states <D>.rts, at least three to begin with.  Each D starts from the polynomial in 1/D through the --order nearest states,
 below D 3.5 in eps = sqrt(D - 3) with eps omega_1 in place of omega_1 (--by sets one of them everywhere).
 `rtshoot newton --noise` solves it; a point is refused when the solve fails or Delta misses the prediction by more than 1e-3 of itself, and the step is then
-halved, down to --min in D.  When the top quarter of the harmonics is above --top, the walk goes on at the next number of points.  fine, coarse and nodes wait for a
-point the walk has not reached yet, up to --wait (3600) seconds.  One line of OUT/walk.jsonl a solve.
+halved, down to --min in D.  When the top quarter of the harmonics is above --top (1e-6) or the constraint above 1e-6, the walk goes on at the next number of
+points.  fine, coarse and nodes wait for a point the walk has not reached yet, up to --wait (3600) seconds.  One line of OUT/walk.jsonl a solve.
 
 A point on 64 points or more counts in the table when
 (1) it meets the polynomial in 1/(D - 2) through its eight nearest neighbors to 2e-5 (1e-3 at the two ends);
@@ -95,7 +95,7 @@ def seed(kw, out, sol, pairs):
 
 
 def walk(kw, out, sol, Ds):
-    M, order, nodes, least, limit = int(kw.get("M", 48)), int(kw.get("order", 6)), kw.get("nodes", NODES), float(kw.get("min", 0.02)), float(kw.get("top", 3e-7))
+    M, order, nodes, least, limit = int(kw.get("M", 48)), int(kw.get("order", 6)), kw.get("nodes", NODES), float(kw.get("min", 0.002)), float(kw.get("top", 1e-6))
     todo = list(Ds)
     while todo:
         D = todo.pop(0)
@@ -123,7 +123,7 @@ def walk(kw, out, sol, Ds):
             todo = [f"{mid:.7g}", D] + todo
             continue
         line = f"solution {sol} D {D}: Delta {rec['Delta'][:16]}  M {M}  miss {miss:+.1e}  rows {rec['rows']:.0e}  constraint {rec['constraint']:.0e}  top {rec['top']:.0e}  {rec['seconds']:.0f} s"
-        if rec["top"] > limit and M < SIZES[-1]:
+        if (rec["top"] > limit or rec["constraint"] > 1e-6) and M < SIZES[-1]:
             up = SIZES[SIZES.index(M) + 1]
             os.makedirs(f"{out}/M{up}", exist_ok=True)
             have = {d for d, _ in states(out, up)}

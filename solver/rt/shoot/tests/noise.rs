@@ -81,3 +81,12 @@ fn the_f64_factors_give_the_same() {
         assert!(ok && (delta - DELTA).abs() < 1e-12, "{text}");
     }
 }
+
+/// --full above every singular value: the last stage takes exact factors, the others do not
+#[test]
+fn the_last_stage_can_take_exact_factors() {
+    let (ok, delta, _, text) = solve("last", &["--noise=1e-12,1e-22", "--tau_c=1e-7", "--tol=1e-8", "--fast=1", "--full=1", "--kick=1e-5"]);
+    let by: Vec<&str> = text.lines().filter_map(|l| l.split(", ").find_map(|w| w.split(" factors;").next().filter(|f| *f == "f64" || *f == "exact"))).collect();
+    assert!(by.first() == Some(&"f64") && by.last() == Some(&"exact"), "{by:?} {text}");
+    assert!(ok && (delta - DELTA).abs() < 1e-12, "{text}");
+}
