@@ -6,9 +6,21 @@ transpose T of L - z is zero below its first block subdiagonal.  Gaussian elimin
 in the rows left over from power b - 1 and in the rows of power b + 1: the pivots are those of a dense LU of T, and the cost falls from order J^3 n^3 to order
 J^2 n^3 (n = M + 1).  A dense row and column (the border of the eigenpair's Newton iteration) take part in the pivoting at every step.
 
+StructuredDD does the same elimination in complex double-double on the block's double-double entries, by the kernel mode_hlu_dd.cpp.  A C++ compiler builds it
+on first use into the temporary folder (CXX, else g++ or clang++); nothing else needs one.
+
     mode_hlu.py check [--mutate=fill|pivot]     random matrices of the block's shape: determinant, solves and transposed solves against numpy's dense routines;
-                                              exit 1 when the determinant differs by more than 1e-10, or a solve's error is above 30 times the dense one's (and 1e-10).  fill leaves out one power's update, pivot takes no pivots."""
+                                              exit 1 when the determinant differs by more than 1e-10, or a solve's error is above 30 times the dense one's (and 1e-10).
+                                              Then the double-double kernel against python-flint's ball arithmetic on blocks near an eigenvalue, where float64 has
+                                              no digit left.  fill leaves out one power's update, pivot takes no pivots."""
+import ctypes
+import hashlib
+import os
+import shutil
+import subprocess
 import sys
+import tempfile
+from fractions import Fraction
 
 import numpy as np
 import scipy.linalg as sl
@@ -176,6 +188,98 @@ class Structured:
         return Factor(s, HessLU(T, 2 * s.n, border))
 
 
+# ---- the same in complex double-double, by mode_hlu_dd.cpp ----------------------------------------------------------------------------------
+
+_LIB = None
+
+
+def kernel():
+    """the compiled mode_hlu_dd.cpp, built once per source into the temporary folder"""
+    global _LIB
+    if _LIB is None:
+        src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mode_hlu_dd.cpp")
+        cxx = os.environ.get("CXX") or shutil.which("g++") or shutil.which("clang++")
+        if not cxx: raise SystemExit("mode_hlu_dd.cpp needs a C++ compiler: set CXX")
+        flags = ["-O3", "-march=native", "-ffp-contract=off", "-fno-math-errno", "-fno-trapping-math", "-shared"] + (["-static"] if os.name == "nt" else ["-fPIC"])
+        tag = hashlib.sha256(open(src, "rb").read() + " ".join([cxx] + flags).encode()).hexdigest()[:16]
+        path = os.path.join(tempfile.gettempdir(), f"mode_hlu_dd_{tag}.{'dll' if os.name == 'nt' else 'so'}")
+        if not os.path.exists(path):
+            part = f"{path}.{os.getpid()}"
+            subprocess.run([cxx, *flags, "-o", part, src], check=True)
+            try: os.replace(part, path)
+            except OSError:                                   # another process built it first
+                if not os.path.exists(path): raise
+        lib = ctypes.CDLL(path)
+        ptr, D = ctypes.c_void_p, ctypes.POINTER(ctypes.c_double)
+        lib.hlu_factor.restype = ptr
+        lib.hlu_factor.argtypes = [ctypes.c_long, ctypes.c_long] + [ctypes.POINTER(ptr)] * 4 + [D, D, D, D, ctypes.c_int, ctypes.c_int]
+        lib.hlu_logdet.argtypes = [ptr, D]; lib.hlu_logdet.restype = None
+        lib.hlu_free.argtypes = [ptr]; lib.hlu_free.restype = None
+        lib.hlu_solve.argtypes = [ptr, ctypes.c_int, D, D]; lib.hlu_solve.restype = ctypes.c_int
+        _LIB = lib
+    return _LIB
+
+
+def _double(a):
+    return a.ctypes.data_as(ctypes.POINTER(ctypes.c_double))
+
+
+class HessDD:
+    """the kernel's factors of one T: what HessLU offers, on complex128 vectors (the elimination itself is double-double)"""
+
+    def __init__(s, handle, ncol, keep):
+        s.lib, s.handle, s.ncol, s.keep = kernel(), handle, ncol, keep
+
+    def logdet(s):
+        out = np.empty(2); s.lib.hlu_logdet(s.handle, _double(out)); return complex(out[0], out[1])
+
+    def _solve(s, b, trans):
+        b = np.ascontiguousarray(b, complex); assert len(b) == s.ncol
+        x = np.empty_like(b)
+        if s.lib.hlu_solve(s.handle, trans, _double(b.view(float)), _double(x.view(float))): raise RuntimeError("factored without keep: no solves")
+        return x
+
+    def solve(s, b): return s._solve(b, 0)
+    def solve_t(s, b): return s._solve(b, 1)
+
+    def __del__(s):
+        if getattr(s, "handle", None): s.lib.hlu_free(s.handle); s.handle = None
+
+
+class StructuredDD:
+    """Structured in double-double. At, Ct, Qt are L's blocks A, C, Q transposed and d2 its diagonal, each [re_hi, re_lo, im_hi, im_lo]; ratio: the radial
+    scaling relative to the one the block was built with (entry (row power b', column power b) times ratio^(b - b'))"""
+
+    def __init__(s, At, Ct, Qt, d2, n, ratio=1.0, mutate=""):
+        N = len(d2[0]); J1 = N // n
+        s.N, s.n, s.mutate = N, n, mutate
+        s.parts = [[np.ascontiguousarray(a, float) for a in blk] for blk in (At, Ct, Qt, d2)]
+        s.ptrs = [(ctypes.c_void_p * 4)(*[a.ctypes.data for a in blk]) for blk in s.parts]
+        r = Fraction(float(ratio))
+        s.scale = np.empty(2 * (2 * J1 + 1))
+        for d in range(-J1, J1 + 1):
+            v = r ** d; hi = float(v); s.scale[2 * (d + J1)] = hi; s.scale[2 * (d + J1) + 1] = float(v - Fraction(hi))
+        s.h = (np.arange(J1)[:, None] * 2 * n + np.arange(n)[None, :]).ravel()
+        s.k = s.h + n
+
+    def factor(s, z, column=None, row=None, keep=True):
+        """the factors of T = (L - z)^T; z complex, or (re_hi, re_lo, im_hi, im_lo)"""
+        zz = np.array([z.real, 0.0, z.imag, 0.0] if np.isscalar(z) else z, float)
+        m = 2 * s.N
+        bcol = brow = None
+        if column is not None:
+            bc, br = np.zeros(m, complex), np.zeros(m, complex)
+            bc[s.h] = row
+            br[s.h] = -column[0]
+            br[s.k] = -column[1]
+            bcol, brow = _double(bc.view(float)), _double(br.view(float))
+        handle = kernel().hlu_factor(s.N, s.n, *s.ptrs, _double(s.scale), _double(zz), bcol, brow, int(keep), {"": 0, "fill": 1, "pivot": 2}[s.mutate])
+        return HessDD(handle, m + (column is not None), keep)
+
+    def lu(s, z, column=None, row=None, keep=True):
+        return Factor(s, s.factor(z, column, row, keep))
+
+
 class Factor:
     def __init__(s, S, f):
         s.S, s.f = S, f
@@ -227,9 +331,74 @@ def check(mutate):
         floor_t = np.linalg.norm(np.linalg.solve(A.T, A.T @ x) - x) / np.linalg.norm(x)
         print(f"blocks {nblocks:2d} of {nb:2d}, border {border}: determinant {e_det:.1e}, solve {e_solve:.1e} (dense {floor:.1e}), transposed {e_t:.1e} (dense {floor_t:.1e})")
         worst = max(worst, e_det / 1e-10, e_solve / max(1e-10, 30 * floor), e_t / max(1e-10, 30 * floor_t))
+    worst = max(worst, check_dd(mutate))
     ok = worst < 1
     print(("PASS" if ok else "FAIL") + f": largest difference over its limit {worst:.1e}" + (f" (mutation {mutate})" if mutate else ""))
     return 0 if ok else 1
+
+
+def check_dd(mutate):
+    """the double-double kernel on random blocks of mode_dd.py's shape, against python-flint at 400 bits, at a z within a rounding of an eigenvalue. Returns the
+    largest difference over its limit"""
+    import flint
+    old, flint.ctx.prec = flint.ctx.prec, 400
+    rng = np.random.default_rng(12)
+    worst = 0.0
+    for J1, n, ratio in ((1, 4, 1.0), (2, 4, 1.0), (5, 4, 0.8), (8, 5, 1.0), (12, 3, 1.25)):
+        N = J1 * n
+        jr = np.arange(N) // n
+        def block(upper):
+            hi = (rng.normal(size=(N, N)) + 1j * rng.normal(size=(N, N))) * np.exp(rng.uniform(-3, 3, size=N))[:, None]
+            hi[jr[None, :] - jr[:, None] > upper] = 0
+            lo = hi * 1e-17 * rng.normal(size=(N, N))
+            return [hi.real.copy(), lo.real.copy(), hi.imag.copy(), lo.imag.copy()]
+        A, C, Q = block(0), block(0), block(1)
+        d2h = rng.normal(size=N) + 1j * rng.normal(size=N) + 3
+        d2 = [d2h.real.copy(), 1e-17 * d2h.real, d2h.imag.copy(), 1e-17 * d2h.imag]
+        z0 = 0.3 + 0.2j
+        for i in range(0, N, n):                                                # a first pivot of every power that needs a swap
+            A[0][i, i], A[1][i, i], A[2][i, i], A[3][i, i] = z0.real, 1e-25, z0.imag, 0.0
+
+        def exact(blk, i, j): return flint.acb(flint.arb(float(blk[0][i, j])) + flint.arb(float(blk[1][i, j])), flint.arb(float(blk[2][i, j])) + flint.arb(float(blk[3][i, j])))
+        r = flint.arb(float(ratio))
+        L = flint.acb_mat(2 * N, 2 * N)
+        for i in range(N):
+            for j in range(N):
+                f = r ** int(jr[j] - jr[i])                                      # Factor's T = (L - z)^T, the scale by the row and column powers of L
+                L[i, j] = exact(A, i, j) * f; L[i, N + j] = exact(C, i, j) * f; L[N + i, j] = exact(Q, i, j) * f
+            L[N + i, N + i] = -flint.acb(flint.arb(float(d2[0][i])) + flint.arb(float(d2[1][i])), flint.arb(float(d2[2][i])) + flint.arb(float(d2[3][i])))
+        Lf = np.array([[complex(L[i, j]) for j in range(2 * N)] for i in range(2 * N)])
+        ev = np.linalg.eigvals(Lf)
+        S = StructuredDD([a.T for a in A], [a.T for a in C], [a.T for a in Q], d2, n, ratio=ratio, mutate=mutate)
+        for name, z in (("at z0", z0), ("near an eigenvalue", complex(ev[np.argmin(np.abs(ev - z0))]))):
+            M = flint.acb_mat([[L[i, j] - (flint.acb(z.real, z.imag) if i == j else 0) for j in range(2 * N)] for i in range(2 * N)])
+            x = rng.normal(size=2 * N) + 1j * rng.normal(size=2 * N)
+            acb = lambda v: flint.acb_mat([[flint.acb(float(c.real), float(c.imag))] for c in v])
+            vec = lambda m: np.array([complex(m[i, 0].mid()) for i in range(m.nrows())])
+            ref, refh = vec(M.solve(acb(x))), vec(M.conjugate().transpose().solve(acb(x)))
+            f = S.lu(z)
+            got = f.solve(x[:N], x[N:]); goth = f.solve_h(x[:N], x[N:])
+            det = M.det()
+            d = f.logdet() - complex(det.log().mid())
+            e_det = abs(np.exp(complex(d.real, d.imag)) - 1)
+            err = lambda a, b: np.linalg.norm(np.concatenate(a) - b) / np.linalg.norm(b)
+            e_s, e_h = err(got, ref), err(goth, refh)
+            col = (rng.normal(size=N) + 1j * rng.normal(size=N), rng.normal(size=N) + 1j * rng.normal(size=N)); row = rng.normal(size=N) + 1j * rng.normal(size=N)
+            B = flint.acb_mat(2 * N + 1, 2 * N + 1)
+            for i in range(2 * N):
+                for j in range(2 * N): B[i, j] = M[i, j]
+            for i in range(N):
+                B[i, 2 * N] = -flint.acb(col[0][i].real, col[0][i].imag); B[N + i, 2 * N] = -flint.acb(col[1][i].real, col[1][i].imag)
+                B[2 * N, i] = flint.acb(row[i].real, row[i].imag)
+            refb = vec(B.solve(acb(np.append(x, 0.5))))
+            y = S.lu(z, column=col, row=row).solve(x[:N], x[N:], 0.5)
+            e_b = np.linalg.norm(np.append(np.concatenate(y[:2]), y[2]) - refb) / np.linalg.norm(refb)
+            f64 = np.linalg.norm(np.linalg.solve(Lf - z * np.eye(2 * N), x) - ref) / np.linalg.norm(ref)
+            print(f"double-double, {J1:2d} powers of {n}, scaling {ratio}, {name}: determinant {e_det:.1e}, solve {e_s:.1e}, conjugate solve {e_h:.1e}, bordered {e_b:.1e} "
+                  f"(float64's solve {f64:.1e})")
+            worst = max(worst, e_det / 1e-10, e_s / 1e-10, e_h / 1e-10, e_b / 1e-10)
+    flint.ctx.prec = old
+    return worst
 
 
 if __name__ == "__main__":

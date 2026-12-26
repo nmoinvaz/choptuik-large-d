@@ -28,6 +28,7 @@ no count comes from the walk there.  --no_walk then refines 0, 1, 2, the startin
 Arnoldi values with Re >= x, and states no count; --step_tol sets where a refinement stops (1e-24), --max_lu the factorizations it may take (30).  --shifts=a+bj,...
 then runs inverse iteration at each shift (--inner residual corrections a solve, 4) and refines: the eigenvalue reached is the nearest one, so that none lies
 closer to the shift.  This is how the region that no walk covers is searched; it is not a count.
+--factor=dd (with --lu=block --no_walk) takes that LU in complex double-double (mode_hlu_dd.cpp), for blocks whose condition float64 cannot precondition.
 --walk_only --line=x (with --lu=block) walks alone, along Re = x, where the two scalings still agree.  A conjugate is taken from its partner (the fields are real).  --left also
 refines that block's values left of the line.
 
@@ -301,6 +302,13 @@ def blocks(b64, n):
     """b64 with the structured LU of mode_hlu.py"""
     out = Blocks(b64)
     out.s = hlu.Structured(b64, n)
+    return out
+
+
+def blocks_dd(B):
+    """the blocks for --factor=dd: the two diagonals, and the block's double-double entries as mode_hlu.py's StructuredDD; no float64 A, C, Q"""
+    out = Blocks((None, None, None, B.d1[0] + 1j * B.d1[2], B.d2[0] + 1j * B.d2[2]))
+    out.s = hlu.StructuredDD([a.T for a in B.A], [a.T for a in B.C], [a.T for a in B.Q], B.d2, B.n)
     return out
 
 
@@ -610,6 +618,9 @@ def spectrum(path, kw, finish, float_block):
         say(f"planted {z_new.real:+.4f}{z_new.imag:+.4f}i in place of {lam_planted.real:+.6f}{lam_planted.imag:+.6f}i by a rank-one change of the double-double block")
     res = dict(precision="dd", J=J, M=M, n=2 * B.N, omega=om, line=line, tj=tj, center_sha256=C.sha, mutate=mutate, entries=entries or "dd", direct=True, assembly_difference=compared)
     if block_lu: res["lu"] = "block"
+    if kw.get("factor", "f64") == "dd":                                          # the LU in double-double too: the preconditioner stays good where float64's is not
+        if not (block_lu and "no_walk" in kw): raise SystemExit("--factor=dd goes with --lu=block --no_walk (mode_walk_dd.py walks)")
+        B64 = blocks_dd(B); res["factor"] = "dd"
 
     counted = block_lu and ("starts" in kw or "no_walk" in kw)                                      # walk first, then refine until the refined list reaches the walk's count
     if counted:
