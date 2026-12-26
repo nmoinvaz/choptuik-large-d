@@ -12,14 +12,12 @@ the earlier review. Logs, `forecast.md` and `REPORT.md` (with the diffs to the n
 **The claim stands for every real D ≥ 200**: all 52 intervals close, the ends touch from 0 to 1/198, and every join
 holds. I found no wrong bound and no interval that fails. I found five gaps in the argument (none moves a number) and
 seven wordings, ranked in section 8. Not done: no interval was run again (5.2 GB, two hours), and Lemma 1 and 3 on the
-complex disc were tested at 15 points per disc, not recomputed. The margin of (1 − Z)² over 2Z₂Y₀ is 2.2 (top), 3.4,
-5.2.
+complex disc were tested at 15 points per disc, not recomputed. (1 − Z)² is 2.2 (top), 3.4 and 5.2 times 2Z₂Y₀.
 
 ## 1. Forecast (scored)
 
 I named the grouped `near()` (an index slip) and a use of the old d elsewhere. Neither is wrong (sections 3 and 5). I
-expected the column (J + 1, 1) at 0.93 to 0.99 of its bound; it is at 0.85 (random e) and 0.877 (end), its block part at
-0.99998.
+expected the column (J + 1, 1) at 0.93 to 0.99 of its bound; it is at 0.85 (random e) and 0.877 (end).
 
 ## 2. Lemma 10, proved again
 
@@ -99,12 +97,13 @@ apart) and at e = 1/198 Δ = 1.695088752462, the stored D = 200 row 1.6950887524
 7×10⁻¹³).
 
 The residual is 10⁻⁹ of Y₀: Y₀ is Lemma 1's error bound for the slaved fields (true error 0.1 to 5 % of eps_low,
-`fielderr`). `scan` on the top interval at e = 1/198 takes every column the program bounds: 3773 near columns (q ≤ 81, ν
-≤ 91, ω), 468 far powers (q = 82..120), 1558 far harmonics (ν = 93..129): largest 0.78725 at (81, 1) of 0.89733, then
-(81, 3), (81, 5) as in the record's `near_top`; far powers 0.8348 of Z_far_j, far harmonics 0.7729 of Z_far_mu.
-`fielderr`: the true slaved fields against the stored polynomials are 0.1 to 10 % of eps_low and eps_all at t = −1, 0.3,
-1 on each interval. `disc`: ‖P DΦ h‖ for 21 columns at 15 points of each disc (|t| = 1, 10, r), largest 0.058 of M, and
-|E − Ē| on the circle |t| = r is 1.5×10⁻¹¹ against the record's 2.6×10⁻¹⁰ (Lemma 1 on the disc, a factor 17). M is
+`fielderr`). `scan` at the upper end of each interval takes every column the program bounds (5.3 to 5.8 thousand: near q
+≤ J + 1, ν ≤ 91 and ω; far powers q = J + 2..J + 40; far harmonics ν = 93..129): the largest near column is (J + 1, 1)
+at 0.8755, 0.8769 and 0.8773 of Z_near, then (J + 1, 3) and (J + 1, 5) as in the record's `near_top`; far powers 0.83 of
+Z_far_j, far harmonics 0.76 to 0.77 of Z_far_mu. `fielderr`: the true slaved fields against the stored polynomials are
+0.1 to 10 % of eps_low and eps_all at t = −1, 0.3, 1 on each interval. `disc`: ‖P DΦ h‖ for 21 columns at 15 points of
+each disc (|t| = 1, 10, r), largest 0.058 of M, and
+|E − Ē| on the circle |t| = r is 1.6 to 1.8×10⁻¹¹ against the records' 2.6 to 2.7×10⁻¹⁰ (Lemma 1 on the disc, a factor 15 to 17). M is
 loose, and a real point at the pole of the multiplier (e = −0.01236, ×1000) stays below it: this tests the algebra of M,
 not Lemma 10.
 
