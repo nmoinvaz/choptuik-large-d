@@ -17,6 +17,8 @@ The factor H has poles at e1 = -1/(2j + 2), so f uses H with the powers above N 
     nk_box.py margin a b K DIR J M N [--procs=8]  at every node and weight: the contraction constant of E on its whole ball against the one used; exit 0 if none is above (--mutate=tight: without the 2%, exits 1)
 the options of nk_point.py (--rho --Jc --Mc --M2 --dm --d1 --dN --dL) must be the same in every call;
 --ell=R,... (in sample and join alike): the ellipses of the middle sample, default 3 to 20; a short box allows larger ones, and ellipse() refuses those that reach the poles.
+--xsum=small (in sample and join alike): X'(e) is summed with X_0 last, and tau takes the rounding bound of that order instead of 20 K times the sum of |X_k|,
+which is above 1 at the second solution (|X'| 6e10, far.op 486); nk_box_xsum_check.py checks the bound against exact sums.
 --mutate=center (xbar(e) = xbar(e_c)) or inverse0 (X'(e) = X'(e_c)) in sample must not close"""
 import hashlib
 import json
@@ -37,6 +39,19 @@ from nk_point import Matrices, Norms, Point, grow, kw, pack, unpacked
 mutate = kw.get("mutate"); ELL = tuple(float(v) for v in kw.get("ell", "3,4,5,6,8,10,12,14,17,20").split(",")); assert min(ELL) > 1, ELL
 node = lambda k, K: Fraction(round(np.cos(np.pi * (2 * k + 1) / (2 * K)) * 2 ** 30), 2 ** 30)
 ball = lambda f: arb(f.numerator) / f.denominator
+SMALL = kw.get("xsum") == "small"; assert kw.get("xsum") in (None, "small")
+
+
+def Xsum(X, t):
+    """X'(e) = sum t_k X_k in float64; with --xsum=small the terms k >= 1 first and X_0, whose factor is exactly 1, last"""
+    if SMALL: return sum(c * v for c, v in zip(X[:0:-1], t[:0:-1])) + X[0] * t[0]
+    return sum(c * v for c, v in zip(X, t))
+
+
+def Xround(nX):
+    """a bound of what Xsum is off by, in the norm that nX holds for each X_k; with --xsum=small that of its order: u |X_0| + (K + 3) u (the others), 2.3e-16 being over 2 u"""
+    if SMALL: return 2.3e-16 * (nX[0] + (len(nX) + 2) * nX[1:].sum())
+    return 20 * len(nX) * 2.3e-16 * nX.sum()
 
 
 def cheb(s, K):
@@ -93,7 +108,7 @@ class Box:
     def at(s, p, x, m=None):
         """the fields at xbar(e), e = e_c + h x, and X'(e)"""
         t = cheb(ball(x), s.K); t = t[:1] + [v * 0 for v in t[1:]] if m == "center" else t; add = lambda C: [[sum((v * c for v, c in zip(q, t)), Z0) for q in zip(*r)] for r in zip(*C)]; p.defect(add(s.Y), sum((v * c for v, c in zip(s.w, t)), arb(0)), Fld.of([[v.mid() for v in r] for r in add(s.Eh)], p.L), True, 5)
-        tf = [float(v.mid()) for v in cheb(ball(x), s.K)]; tf = tf[:1] + [0.0] * (s.K - 1) if m == "inverse0" else tf; return sum(c * v for c, v in zip(s.Xm, tf))
+        tf = [float(v.mid()) for v in cheb(ball(x), s.K)]; tf = tf[:1] + [0.0] * (s.K - 1) if m == "inverse0" else tf; return Xsum(s.Xm, tf)
 
     def change(s, ex, mt, de, y1, w1, sigma, x, low, gH=1.0):
         """nk_point.grow from the exact fields around the state's e to every e' with |e' - e| <= de, Re e' >= low; there |H'/H - 1| = m|e' - e|/((1 - e)|1 + e'(m - 1)|), m = 2j + 2"""
@@ -120,7 +135,7 @@ class Box:
             Td = min(Td, q ** -float(p.N - p.J) * (u["Y1"] + arg(u["c"] / rx, v.d0))); zs = u["Z"] * k / o["w0"]; Tw = min(Tw, q ** -float(p.N + 1) * arg(zs, u["Z1"] * zs / (1 - v.q)))
         q, d0 = far.q, top(far.d0, f["Z1"] * f["Z"] * k / o["w0"] / (1 - far.q)); src = top(f["c"] / rf, f["Z"] * k / o["w0"]); tE = 1.01 * TE / (1 - q); assert q < 0.9 and tE < 1e-6, (q, tE); dc = 1.01 * f["c"] * rf * tE / 2; dW = dc * f["Y"]; dZ = 1.01 * k * dW / rf; ds = top(dc / rf, dZ * k / o["w0"]); dG = 1.01 * (dc * f["Z"] + f["c"] * dZ); dP = 1.01 * b * rf * f["Z"] * dZ
         dd = (top(Td, Tw) + t * rf * tE * f["Y"] + 1.01 * b * rf * ((1 + t * rf * f["E"]) * dZ + t * rf * tE * f["Z"]) * (f["W"] * d0 / 2 + src) + f["Z1"] * (dW * d0 / 2 + ds) + t * rf * (dP + 2 * tE) * d0) / (1 - q) * 1.01
-        tV = 1.01 * XA * (rf * f["G"] * dd / 2 + dG * rf * d0 / 2 + dc * (f["W"] * d0 / 2 + src) + f["c"] * (dW * d0 / 2 + f["W"] * dd / 2 + ds) + dG * k / o["w0"]) + 20 * s.K * 2.3e-16 * s.nX.sum() * (2 + far.op); tF = 1.01 * XA * dG + 20 * s.K * 2.3e-16 * s.nX.sum() * up(sum((abs(z) for z in p.inblock()), arb(0)))
+        tV = 1.01 * XA * (rf * f["G"] * dd / 2 + dG * rf * d0 / 2 + dc * (f["W"] * d0 / 2 + src) + f["c"] * (dW * d0 / 2 + f["W"] * dd / 2 + ds) + dG * k / o["w0"]) + Xround(s.nX) * (2 + far.op); tF = 1.01 * XA * dG + Xround(s.nX) * up(sum((abs(z) for z in p.inblock()), arb(0)))
         res = dict(z=o["z"], zw=o["zw"], high=o["high"], wide=o["wide"], R=o["R"], tV=tV, tF=tF, XA=XA, w0=o["w0"] / k, e=b, n=np.array([f[v] for v in ("Y", "c", "W", "Z", "G", "E", "P", "Y1", "Z1", "R1")]), N=N, i=i, box=np.array(s.tag()), own=top(o["z"].max(), o["zw"]))
         if 2 * i == N - 1: res["B"] = np.array([s.ellipse(p.exact, mt, v) for v in ELL])
         np.savez(f"{s.dir}/s{N}_{i}{mutate or str()}.npz", **res); print(f"node {i}/{N}: e {e:.4e} (up to {de:.1e} away) near columns {o['z'].max():.4f}, w {o['zw']:.1e}, high {o['high']:.4f}, wide {o['wide']:.4f}; R {o['R']:.2e}; |X'A| {XA0:.2e} (box {XA:.2e}); tau {tV:.1e}, {tF:.1e}", flush=True)
