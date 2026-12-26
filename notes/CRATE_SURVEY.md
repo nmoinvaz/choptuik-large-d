@@ -139,7 +139,7 @@ s². In the logs of two walks the steps that came after one below 10⁻⁶ were 
 
 In use since about 14:05 UTC, by argument 7.
 
-*Float64 parts.* Branch `wip/i1326-f64-parts`, argument 8, off by default. The M + 2 parts of a Newton step are carried
+*Float64 parts.* Branch `wip/i1326-f64-option`, argument 8, off by default. The M + 2 parts of a Newton step are carried
 in float64, about the iterate cut to float64. Values and residuals stay in double-double. Steps go on so while they pay.
 Then the parts are double-doubles for good, and only such a step can end the run. With the option off the program's
 output is the old one's, bit for bit.
@@ -239,9 +239,9 @@ guess throughout. The hours saved are forecasts: the measured change of time (se
 | 11 | `ladder_newton_n`: the sums with the fixed series by FFT products | multidouble `series`, or here | −20 % of a double-double step at J 1500, −45 % at J 3000 (operation counts) | not tried | 12 to 16 h | small once #4 leaves one or two such steps a solve |
 | 12 | hp to the current crates | hp | 0 h now | `cargo check` | 0.5 h and 2.5 h of CI | section 7 |
 
-*Moves into the crates.* They save lines and later work, not hours of this week. "Touches" names the branches of the
-crates with commits that are not in their main: `perf/survey-lu` of multidouble and `feat/locate-signal` of multisolver.
-No pull request was open at 14:42 UTC.
+*Moves into the crates.* They save lines and later work, not hours of this week. The hours of work are guesses.
+"Touches" names the branches of the crates with commits that are not in their main: `perf/survey-lu` of multidouble and
+`feat/locate-signal` of multisolver. No pull request was open at 14:42 UTC.
 
 | # | what | into | lines here | work | gain | touches |
 |---|---|---|---|---|---|---|
