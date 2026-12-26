@@ -10,11 +10,15 @@ Radius: U = u/h(theta), s = ln(1 + U/u0), Chebyshev points of 0 <= s <= S with U
 point: at the center they are regular, and at uend all characteristics leave.  Angle: Galerkin on the odd harmonics to M, products on G points.
 All arithmetic is in double-double (multidouble's Python package): the linear system has singular values far below 1e-16.
 
-    log_colloc.py solve STATE D M N UEND [--u0=0.05] [--G=2M] [--it=8] [--tol=1e-12] [--out=FILE.npz] [--mutate=kinetic] [--full]
+    log_colloc.py solve STATE[,STATE...] D M:N:UEND:U0 ... [--out=PREFIX] [--it=8] [--tol=1e-9] [--show] [--rank=N] [--full] [--mutate=kinetic]
     log_colloc.py check STATE_AT_D12 [--mutate=jac]
-STATE is a file of ladder_newton_n or an npz of this program."""
+STATE is a file of ladder_newton_n or an npz of this program; several npz are extrapolated in 1/(D - 2).  Each M:N:UEND:U0 (harmonics, degree in the
+radius, outer end, scale of the logarithm) starts from the one before.  A solve stops with a message when the rank of the shift is too small
+(--rank=20 must stop) or double-double too short."""
 import concurrent.futures
+import json
 import os
+import resource
 import sys
 import time
 
@@ -75,6 +79,9 @@ def wide(a, b, cut=2048):
     n = b.shape[1]; r = list(POOL.map(lambda i: md.dd_matmul(a.h, a.l, np.ascontiguousarray(b.h[:, i:i + cut]), np.ascontiguousarray(b.l[:, i:i + cut])), range(0, n, cut))); return DD(np.hstack([q[0] for q in r]), np.hstack([q[1] for q in r]))
 
 
+class Weak(ArithmeticError): pass
+
+
 def linear(J, f, m):
     """J^-1 f in double-double.  J has about one direction for each harmonic part with a singular value far below the rest, some below 1e-16.  So the
     float64 factors are those of J + U V^T, U and V random with m columns, which has none; refinement solves it to double-double for f and U, and
@@ -83,11 +90,13 @@ def linear(J, f, m):
     if not m: A = J @ DD(np.eye(n)); linear.info = "double-double LU"; return DD(*md.dd_solve(A.h * r[:, None], A.l * r[:, None], b.h, b.l)[:2])
     g = np.random.default_rng(0); U, V = g.normal(size=(n, m)) / n ** 0.5, g.normal(size=(n, m)) / n ** 0.5; A *= r[:, None]; A += U @ V.T; lu = scipy.linalg.lu_factor(A, overwrite_a=True, check_finite=False); t1 = time.time()
     B = DD(np.hstack([U, b.h[:, None]]), np.hstack([0 * U, b.l[:, None]])); X = DD(scipy.linalg.lu_solve(lu, B.h, check_finite=False)); Vd, Ud = DD(V.T), DD(U); last = np.inf; sz = np.abs(X.h).max(0)
-    for k in range(9):
+    for k in range(12):
         R = J @ X; R = B - DD(R.h * r[:, None], R.l * r[:, None]) - Ud @ (Vd @ X); d = scipy.linalg.lu_solve(lu, R.h, check_finite=False); now = (np.abs(d).max(0) / sz).max(); X = X + d
         if now < 1e-29 or now > 0.1 * last: break
         last = now
+    if not now < 1e-22: raise Weak(f"refinement stalls at {now:.0e} after {k + 1} passes: a rank of {m} does not cover the weak directions")
     C = DD(np.eye(m)) - Vd @ X[:, :m]; q = (Vd @ X[:, m:])[:, 0]; tt = DD(*md.dd_solve(C.h, C.l, q.h, q.l)[:2]); sv = np.linalg.svd(C.h, compute_uv=False)
+    if sv[-1] < 1e6 * now * sv[0]: raise Weak(f"the small system reaches {sv[-1] / sv[0]:.0e} with an error of {now:.0e}: too little precision")
     linear.info = f"LU {t1 - t:.1f} s, {k + 1} passes to {now:.0e} in {time.time() - t1:.1f} s, small system {sv[0]:.0e} to {sv[-1]:.0e}"; return (X[:, m:] + X[:, :m] @ tt[:, None])[:, 0]
 
 
@@ -194,9 +203,10 @@ class Log:
     def pack(s, y, z, l, w):
         x = DD(np.zeros(s.size + 1)); k = s.nf // 2; x[:k], x[k:2 * k], x[2 * k:-1], x[-1:] = y.reshape(-1), z.reshape(-1), l, w; return x
 
-    def newton(s, x, it=8, tol=1e-12, show=True, near=5.0, full=False):
+    def newton(s, x, it=8, tol=1e-12, show=True, near=5.0, rank=None):
+        rank = 2 * s.K + 10 if rank is None else rank
         for k in range(it):
-            t = time.time(); f, J = s.res(x, True); t1 = time.time(); d = linear(J, -f, 0 if full else 2 * s.K + 10); st = d.max(); lam = min(1.0, 0.1 / abs(d.h[-1]), near / st)
+            s.count = k + 1; t = time.time(); f, J = s.res(x, True); t1 = time.time(); d = linear(J, -f, rank); st = d.max(); lam = min(1.0, 0.1 / abs(d.h[-1]), near / st)
             x = x + (d if lam == 1 else d * lam)
             if show: print(f"  it {k}: |F| {f.max():.2e}  step {st:.2e}  dw {d.h[-1]:+.2e}  damping {lam:.2g}  Delta {s.period(x):.13f}  {t1 - t:.1f} + {time.time() - t1:.1f} s  {linear.info}", flush=True)
             if st < tol or not np.isfinite(st): break
@@ -275,11 +285,33 @@ def check(path, mutate):
     print(f"{'ok  ' if ok else 'FAIL'} Jacobian against central differences: largest difference {d.max():.1e}"); return ok
 
 
+def predict(s, paths):
+    """the polynomial in 1/(D - 2) through the states of the paths, taken to this D on this grid"""
+    mp.mp.dps = 50; X = [1 / (mp.mpf(str(np.load(p)["D"])) - 2) for p in paths]; x = 1 / (mp.mpf(s.D) - 2); r = DD(np.zeros(s.size + 1))
+    for i, p in enumerate(paths): r = r + start(s, p) * dd([mp.fprod((x - b) / (X[i] - b) for j, b in enumerate(X) if j != i)])
+    return r
+
+
+def solve(D, specs, first, out, kw):
+    """one solve for each M:N:UEND:U0, each from the last one's state; a json line for each"""
+    path = first; last = None
+    for spec in specs:
+        M, N, ue, u0 = spec.split(":"); t = time.time(); s = Log(D, int(M), int(N), ue, u0, mutate=kw.get("mutate")); x = predict(s, path) if isinstance(path, list) else start(s, path); d0 = s.period(x)
+        try: x = s.newton(x, int(kw.get("it", 8)), float(kw.get("tol", 1e-9)), show="show" in kw, rank=0 if "full" in kw else int(kw["rank"]) if "rank" in kw else None)
+        except Weak as e: print(f"D {D} {spec}: STOPPED, {e}", flush=True); return 1
+        tl = tails(s, x); q = exp(s.C @ s.unpack(x)[2][:, None]).h; ok = s.step < 1e-6; d = s.period(x); sec = time.time() - t; big = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1 if sys.platform == "darwin" else 1 / 1024) / 1e9
+        rec = dict(D=D, M=s.M, N=s.N, uend=ue, u0=u0, Delta=f"{d:.13f}", moved=d - d0, change=None if last is None else d - last, newton_step=s.step, steps=s.count, cone=[round(float(q.min()), 5), round(float(q.max()), 5), round(float(q.mean()), 5)],
+                   tail_M=float(tl[1]), seconds=round(sec, 1), GB=round(big, 2), unknowns=s.size + 1, ok=ok, info=linear.info, utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()))
+        print(f"D {D} M {M} N {N} uend {ue} u0 {u0}: Delta {d:.13f}{'' if ok else ' NOT SOLVED'}  start off by {d0 - d:+.1e}  {'' if last is None else f'change {d - last:+.1e}'}  {s.count} steps, last {s.step:.0e}  tail M {tl[1]:.0e}  cone {q.min():.3f} to {q.max():.3f}  {sec:.0f} s, {big:.1f} GB  {linear.info}", flush=True)
+        if out:
+            with open(f"{out}.jsonl", "a") as f: f.write(json.dumps(rec) + "\n")
+        if not ok: return 1
+        last = d
+        if out: path = f"{out}_D{D}_M{M}_N{N}_{ue}_{u0}.npz"; s.save(path, x)
+    return 0
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "check": sys.exit(0 if check(sys.argv[2], "".join(v[9:] for v in sys.argv[3:] if v.startswith("--mutate="))) else 1)
-    path, D, M, N, uend = sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]), sys.argv[6]; kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[7:]); t0 = time.time()
-    s = Log(D, M, N, uend, kw.get("u0", "0.05"), int(kw.get("G", 0)) or None, kw.get("mutate")); x = start(s, path); d0 = s.period(x); print(f"set up in {time.time() - t0:.1f} s, {s.size + 1} unknowns", flush=True)
-    x = s.newton(x, int(kw.get("it", 8)), float(kw.get("tol", 1e-12)), full="full" in kw); ok = s.step < 1e-6; q = exp(s.C @ s.unpack(x)[2][:, None]).h; t = tails(s, x)
-    print(f"D {D} M {M} N {N} uend {uend} u0 {s.u0}: Delta {s.period(x):.13f}, minus the start's {s.period(x) - d0:+.2e}; cone u {q.min():.4f} to {q.max():.4f}; tails N {t[0]:.1e} M {t[1]:.1e}; {time.time() - t0:.0f} s{'' if ok else '  NOT CONVERGED'}")
-    if ok and "out" in kw: s.save(kw["out"], x)
-    sys.exit(0 if ok else 1)
+    kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[2:] if v.startswith("--")); a = [v for v in sys.argv[2:] if not v.startswith("--")]
+    if sys.argv[1] == "check": sys.exit(0 if check(a[0], kw.get("mutate")) else 1)
+    first = a[0].split(","); sys.exit(solve(a[1], a[2:], first if len(first) > 1 else first[0], kw.get("out"), kw))
