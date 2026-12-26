@@ -2,8 +2,8 @@
 """six_solve.py: one solve of ladder_newton_n for the solution-6 scripts six_walk.py and six_nodes.py (#1326).
 
     six_solve.py OUT D M J a START.txt     solve at D (as written: a decimal or inf) from START, re-expanded to this a; OUT/states gets the state
-OUT/bin/ladder_newton_dd is the solver, ladder_newton_n.cpp of commit ae7351cab built with -DDDNUM (before D 19: e6704cab8,
-FL 4, IL 2).  Each solve is appended to OUT/solver.log with its exit code, seconds and peak memory."""
+OUT/bin/ladder_newton_dd447 is the solver, ladder_newton_n.cpp of commit 447108a46 built with -DDDNUM (down to D 13: ae7351cab,
+before D 19: e6704cab8, FL 4, IL 2).  Each solve is appended to OUT/solver.log with its exit code, seconds and peak memory."""
 import math
 import os
 import re
@@ -69,7 +69,7 @@ def solve(out, D, M, J, a, guess, tag=""):
     L.write(dst + ".in", M, J, a, guess[0], guess[1], guess[2])
     n = "0" if D == "inf" else str(Decimal(D) - 2)
     t = time.time()
-    r = subprocess.run(["/usr/bin/time", "-l", "nice", "-n", "12", f"{out}/bin/ladder_newton_dd", dst + ".in", dst + ".part", n, "0", str(THREADS), "20"],
+    r = subprocess.run(["/usr/bin/time", "-l", "nice", "-n", "12", f"{out}/bin/ladder_newton_dd447", dst + ".in", dst + ".part", n, "0", str(THREADS), "20"],
                        capture_output=True, text=True)
     sec = time.time() - t
     os.remove(dst + ".in")
