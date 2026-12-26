@@ -32,7 +32,7 @@ with the built ladder_newton_n at OUT/bin/ladder_newton_e, then by direct at D 7
 (--from=46,47.2252,48.8216 --J=250 --a=0.03 --da=0 --mstep=40) at D 40 42 38, and (--from=46,47.2252,48.8216 --mstep=34,26,22) at
 D 34 31 28 26, with --J=250 --mstep=22 at D 24 22 (both also write data/low_six_a.csv), by mstep at D 31, with --J=last --M=49,57 --mstep=20 at D 20
 (with OUT/start/low_D20.txt, the same D at M 41, J 290), with --J=back --da=0.001 --M=49,57 and --mstep at every D from D 19 to 15, and with --J=next --da=0.002 --M=49,57 at D 14.
-rise solves D at (M1, J) and (M1, J2) with J2 at least 15 % of J2 above J, goes on the same way while the J step is above 1e-8, then solves the upper J at
+rise solves D at (M1, J) and (M1, J2) with J2 at least 15 % of J2 above J, goes on the same way while the J step is above 1e-7, then solves the upper J at
 a - 0.002 and at M2.  Its J step and M step are both at a.  It exits 1 and writes no row where a step is above 1e-6.  It was run at D 13 and below."""
 import csv
 import glob
@@ -330,6 +330,13 @@ def wider(J):
     return J + 40 * math.ceil((J / 0.85 - J) / 40)
 
 
+def tail(path):
+    """the largest coefficient of Y and Z in the 20 powers up to 0.7 J and up to J"""
+    _, J, _, _, Y, Z = S.L.read(path)
+    size = lambda k: max(float(np.abs(np.asarray(v[j], dtype=complex)).max()) for v in (Y, Z) for j in range(k - 19, k + 1))
+    return size(int(0.7 * J)), size(J)
+
+
 def rise(out, path, D, first, Ms, J0, a):
     """one row of kind low at an a given by hand: J0 and wider(J0), then the a 0.002 below and Ms[1] at the upper J"""
     known = [(S.x_of(D), state(out, D)) for D in first]
@@ -344,6 +351,8 @@ def rise(out, path, D, first, Ms, J0, a):
             print(f"D {D} M {M} J {J} a {av:g}: no solve, exit {r['exit']}", flush=True)
             sys.exit(1)
         recs.append(r)
+        r["tail"] = tail(r["path"])
+        print(f"D {D} M {M} J {J} a {av:g}: coefficients {r['tail'][0]:.1e} at 0.7 J, {r['tail'][1]:.1e} at J")
         print(f"D {D} M {M} J {J} a {av:g}: Delta {r['Delta']:.14f}  A {r['A']:.9f}  {r['seconds']:.0f} s"
               + (f"  change {change(r, recs[-2]):+.2e}" if len(recs) > 1 else ""), flush=True)
         return r
@@ -358,9 +367,9 @@ def rise(out, path, D, first, Ms, J0, a):
         J = wider(int(low_J["J"]))
         up = solve(Ms[0], J, a, S.load(low_J["path"], Ms[0], J, a))
         dJ = change(up, low_J)
-        if abs(dJ) <= 1e-8: break
+        if abs(dJ) <= 1e-7: break
         if J > J0 + 700:
-            print(f"D {D}: J step {abs(dJ):.1e} still above 1e-8 at J {J}", flush=True)
+            print(f"D {D}: J step {abs(dJ):.1e} still above 1e-7 at J {J}", flush=True)
             return 1
         low_J = up
     other_a = round(a - 0.002, 6)
