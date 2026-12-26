@@ -12,8 +12,9 @@ a pair on the powers j and harmonics mu of the background's own series (conv.py'
     mode_tensor.py zero STATE [--J= --M= --mutate=angular|parity]              l = 0: lam = 0 with the background's own field as the mode
     mode_tensor.py modes L D|inf --states=DIR [--solution=first --J= --M= --parity=odd|even|both --csv=FILE]
                                                                                the rightmost lam at (J, M), (J - 8, M) and (J, M - 4)
-    mode_tensor.py table --states=DIR --csv=data/mode_tensor.csv [--procs=4]   all of the table, 76 cases
+    mode_tensor.py table --states=DIR --csv=data/mode_tensor.csv [--procs=4]   all of the table, 47 cases
     mode_tensor.py resid L D --states=DIR [--J= --M= --lam=]                  an eigenvector put into the covariant equation T1 at points of the disc, with the background's own series
+    mode_tensor.py md data/mode_tensor.csv                                     the tables of the note, from the CSV
     mode_tensor.py count L D|inf --states=DIR [--J= --M= --parity= --a=-0.1 --want=N --mutate=parity]   winding number of det(1 - K_l) on the boundary of a - R .. R, one period 2 omega high
 States: DIR/<solution>_<D>.npz from `conv.py zero first 46 0.05 3,7,13,17 --out=first_inf.npz` and `conv.py go first_inf.npz 17:46:0.05:D --out=st` (renamed), and
 `conv.py zero second 46 0.0361 5,7,...,21 --out=second_inf.npz`. Float64 only; no 80-bit longdouble."""
@@ -203,8 +204,11 @@ def flat():
             print(f"  [{'ok' if ok else 'FAIL'}] flat, l {l}, D {D}: rightmost real lam {real[:3] if len(real) else '-'}, the ten -l - k found to {err:.1e}")
             if l and D != "inf" and not mutate:
                 k = np.argmin(abs(ev + l + 2)); v = vec[:op.N, k]; i0 = np.where((op.jj == 0) & (op.mm == 0))[0][0]; i1 = np.where((op.jj == 1) & (op.mm == 0))[0][0]
-                b1, b0 = e * v[i1] / rho / v[i0], 1 / (2 * l + n + 1); ok = abs(b1 / b0 - 1) < 1e-8; bad += not ok
-                print(f"  [{'ok' if ok else 'FAIL'}] flat, l {l}, D {D}: psi = r^l (t^2 + b r^2) of the flat wave equation has b = 1/(n + 2l + 1) = {b0:.10f}; the eigenvector for lam = -l - 2 gives {b1:.10f}")
+                import sympy as sp
+                t_, r_, b_ = sp.symbols("t r b", positive=True); nn = sp.Integer(int(round(n))); psi = r_ ** l * (t_ ** 2 + b_ * r_ ** 2)
+                wave = sp.simplify((-sp.diff(psi, t_, 2) + sp.diff(psi, r_, 2) + nn / r_ * sp.diff(psi, r_) - l * (l + nn - 1) / r_ ** 2 * psi) / r_ ** l)
+                b0 = float(sp.solve(wave, b_)[0]); b1 = (e * v[i1] / rho / v[i0]).real; ok = abs(b1 / b0 - 1) < 1e-8; bad += not ok
+                print(f"  [{'ok' if ok else 'FAIL'}] flat, l {l}, D {D}: psi = r^l (t^2 + b r^2) of the flat wave equation has b = {b0:.10f} (sympy); the eigenvector for lam = -l - 2 gives {b1:.10f}")
     print("PASS" if not bad else f"{bad} FAILED"); return bad
 
 
@@ -220,13 +224,14 @@ def zero(path):
 
 # ------------------------------------------------------------------------------------------------ 4. modes and count
 def families(op):
-    """the rightmost eigenvalue of each family, from eigenvectors that sit at small harmonics, Im folded to [0, w]: the half-period multiplier is sign * e^(lam Delta / 2), sign = +1 for Im near 0 in the even
-    class and near w in the odd class; 'any' is the rightmost whatever its Im"""
+    """the rightmost eigenvalue of each family, from eigenvectors that sit at small harmonics, Im folded to [0, w]. The half-period multiplier of a real exponent is sign * e^(lam Delta / 2): sign '+' for Im = 0 in
+    the even class (Im = w in the odd class), '-' for the other; 'any' is the rightmost eigenvalue whatever its Im (a complex pair when no real one is further right)"""
     ev, vec = spectrum(op); c = centre(op, vec); w = op.bg.w; out = {}; cls = 1 if op.parity == "even" else -1
     for k in np.argsort(-ev.real):
         if abs(c[k]) > 0.6 + op.M / 4: continue
-        z = ev[k] - 2j * w * np.round(ev[k].imag / (2 * w)); z = complex(z.real, abs(z.imag)); near0 = z.imag < w / 2
-        out.setdefault("any", z); out.setdefault("+" if near0 == (cls == 1) else "-", z)
+        z = ev[k] - 2j * w * np.round(ev[k].imag / (2 * w)); z = complex(z.real, abs(z.imag)); out.setdefault("any", z)
+        if z.imag < 1e-3 * w: out.setdefault("+" if cls == 1 else "-", z)
+        elif abs(z.imag - w) < 1e-3 * w: out.setdefault("-" if cls == 1 else "+", z)
         if len(out) == 3: break
     return out
 
@@ -245,7 +250,7 @@ HEAD = ["solution", "D", "l", "class", "sign", "lambda_re", "lambda_im", "J", "M
 
 
 def write_rows(path, rows):
-    with open(path, "w", newline="") as h: wr = csv.writer(h); wr.writerow(HEAD); wr.writerows(rows)
+    with open(path, "w", newline="") as h: wr = csv.writer(h, lineterminator="\n"); wr.writerow(HEAD); wr.writerows(rows)
 
 
 def show(rows):
@@ -259,13 +264,36 @@ def modes(l, D):
     return 0
 
 
+def md(path):
+    """the tables of proof/A_all_modes_tensor.md from the CSV: the rightmost lambda of the even class (the odd class gives the same real part), then the shifts lambda + l of the two real families"""
+    rows = list(csv.DictReader(open(path))); get = {(r["solution"], r["D"], int(r["l"]), r["class"], r["sign"]): r for r in rows}
+    Ds = ["inf", "10000", "2002", "1114", "500", "200"]; ls = sorted({int(r["l"]) for r in rows if r["solution"] == "first"})
+    print("| l | " + " | ".join(f"D {d}" for d in Ds) + " |\n|---|" + "---|" * len(Ds))
+    for l in ls:
+        cells = []
+        for d in Ds:
+            r = get.get(("first", d, l, "even", "any")); cells.append("" if r is None else f"{float(r['lambda_re']):.6f}")
+        print(f"| {l} | " + " | ".join(cells) + " |")
+    print("\nshifts lambda + l of the real exponents with sign + / sign - (even class):\n\n| l | " + " | ".join(f"D {d}" for d in Ds) + " |\n|---|" + "---|" * len(Ds))
+    for l in ls:
+        print(f"| {l} | " + " | ".join(("" if ("first", d, l, "even", "+") not in get else " / ".join(f"{float(get[('first', d, l, 'even', f)]['lambda_re']) + l:+.1e}" for f in "+-")) for d in Ds) + " |")
+    print("\nsecond solution, D inf (even class):\n\n| l | any | + | - |\n|---|---|---|---|")
+    for l in (2, 3):
+        c = lambda f: get[("second", "inf", l, "even", f)]; print(f"| {l} | {float(c('any')['lambda_re']):.6f} {'±' if float(c('any')['lambda_im']) > 1e-3 else ''} {float(c('any')['lambda_im']):.4f}i | {float(c('+')['lambda_re']):.6f} | {float(c('-')['lambda_re']):.6f} |")
+    for lo, hi in ((0, 20), (21, 100)):
+        ch = max(max(float(r["change_J"]), float(r["change_M"])) for r in rows if r["solution"] == "first" and r["class"] == "even" and r["sign"] == "any" and lo <= int(r["l"]) <= hi)
+        print(f"\nlargest change in J or M among the first table's entries, first solution, l {'<= 20' if hi == 20 else '= 40, 100'}: {ch:.1e}")
+    ch = max(max(float(r["change_J"]), float(r["change_M"])) for r in rows if r["solution"] == "second" and r["class"] == "even"); print(f"second solution: {ch:.1e}")
+
+
 def job(a): return rows_for(*a)
 
 
 def table():
-    """the table of proof/A_all_modes_tensor.md: first solution, l = 2, 3, 4, 6, 10, 20 at D = inf, 10000, 2002, 1114, 500, 200; second solution, l = 2, 3 at D = inf"""
+    """the table of proof/A_all_modes_tensor.md: first solution, l = 2, 3, 4, 6, 10, 20 at D = inf, 10000, 2002, 1114, 500, 200; second solution, l = 2, 3 at D = inf; and l = 40, 100 at the finite D that converge"""
     import multiprocessing as mp
     jobs = [("first", l, D, kw["states"]) for l in (2, 3, 4, 6, 10, 20) for D in ("inf", "10000", "2002", "1114", "500", "200")] + [("second", l, "inf", kw["states"]) for l in (2, 3)]
+    jobs += [("first", 40, D, kw["states"]) for D in ("10000", "2002", "1114", "500", "200")] + [("first", 100, D, kw["states"]) for D in ("10000", "2002", "1114", "500")]    # beyond the task's table; l = 100 at D = 200 does not converge
     with mp.get_context("spawn").Pool(int(kw.get("procs", 4))) as pool: out = pool.map(job, jobs, chunksize=1)
     rows = [r for o in out for r in o]; show(rows); write_rows(kw["csv"], rows); return 0
 
@@ -332,5 +360,6 @@ if __name__ == "__main__":
     if a[0] == "zero": sys.exit(zero(a[1]))
     if a[0] == "modes": sys.exit(modes(int(a[1]), a[2]))
     if a[0] == "table": sys.exit(table())
+    if a[0] == "md": sys.exit(md(a[1]) or 0)
     if a[0] == "resid": sys.exit(resid(int(a[1]), a[2]))
     if a[0] == "count": sys.exit(count(int(a[1]), a[2]))
