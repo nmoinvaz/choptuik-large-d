@@ -212,10 +212,10 @@ def predicted(points, D, k=8):
 
 
 def lead(W, known, points, D, a, M=33, J=340):
-    """a state at D and a to start the point from, or None: a solve at small M at the a of the nearest state, so that nothing is re-expanded upward,
-    and then a walked up at D"""
+    """a state at D and a to start the point from, or None: a solve at small M at the smallest a of the two nearest states, so that neither is
+    re-expanded upward, and then a walked up at D"""
     x = x_of(D)
-    a0 = min(state_a(known[min(known, key=lambda u: abs(u - x))]), a)
+    a0 = min([a] + [state_a(known[u]) for u in sorted(known, key=lambda u: abs(u - x))[:2]])
     n = math.ceil((a - a0) / 0.0022)
     src = None
     for i in range(n + 1):
@@ -259,14 +259,14 @@ def walk(out, sol, Ds, seed, exe, above, a, da, M, J, dJ, Jmax, aim, threads, fr
         last = min((p[0] for p in points), key=float)
         a_D = a_of(D) if "afit" in reset else round(float(reset["seta"]) + slope * (float(reset["atD"]) - float(D)) if "atD" in reset else a + slope * (float(last) - float(D)), 6)
         own = [p for p in glob.glob(f"{out}/states/s{sol}_D{D}_M*_J*.txt") if close_in_a(p, a_D) and "_J340_" not in p]
+        src = None if own else lead(W, known, points, D, a_D, int(reset.get("leadM", 33)))
         if own:
             guess0 = load(max(own, key=lambda p: int(re.search(r"_J(\d+)", p)[1])), M, J, a_D)
         else:
-            src = lead(W, known, points, D, a_D, int(reset.get("leadM", 33)))
-            guess0 = load(src, M, J, a_D) if src else (2 * math.pi / predicted(points, D),) + predict(known, x, M, J, a_D)[1:]
-        recs, states, why = [], [], None
+            guess0 = load(src, M, J, a_D) if src else None
+        recs, states, why = [], [], None if guess0 else "the lead-in at small M failed"
         dJ_n = max(dJ, 20 * math.ceil(0.15 * J / 20))                   # the J step is over at least 15% of J
-        for n, (Mn, Jn) in enumerate(((M, J), (M + 8, J), (M + 8, J + dJ_n))):
+        for n, (Mn, Jn) in enumerate(((M, J), (M + 8, J), (M + 8, J + dJ_n)) if guess0 else ()):
             path, rec = W.solve(D, Mn, Jn, a_D, load(states[-1], Mn, Jn, a_D) if n else guess0)
             recs.append(rec)
             if path is None:
