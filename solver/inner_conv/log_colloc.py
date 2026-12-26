@@ -156,8 +156,10 @@ def cheb(N):
 
 def shape(bend, U):
     """beta, U beta', beta2, U beta2' at U, mpmath or arrays"""
-    if bend[0] != "n": b = mp.mpf(bend) if isinstance(U, mp.mpf) else float(bend); q = (1 + b) * U / (U + b) if b else 1 + 0 * U; return q, q * b / (U + b), 0 * U, 0 * U
-    b = int(bend[1:]); d = 1 + U / b; t = (1 - U) / d; k = 1 + U; return 1 - t * t, 2 * U * t * (1 + 1 / (d * 0 + b)) / d ** 2, 8 * U ** 2 * (U - 1) / k ** 3, 8 * U ** 2 * ((3 * U - 2) / k ** 3 - 3 * U * (U - 1) / k ** 4)
+    num = mp.mpf if isinstance(U, mp.mpf) else float; b = num(bend.lstrip("mn")); k = 1 + U
+    if bend[0] == "n": d = 1 + U / b; t = (1 - U) / d; return 1 - t * t, 2 * U * t * (1 + 1 / b) / d ** 2, 8 * U ** 2 * (U - 1) / k ** 3, 8 * U ** 2 * ((3 * U - 2) / k ** 3 - 3 * U * (U - 1) / k ** 4)
+    q = (1 + b) * U / (U + b) if b else 1 + 0 * U; dq = q * b / (U + b)
+    return (q, dq, 0 * U, 0 * U) if bend[0] != "m" else (q, dq, 4 * U * (U - 1) / k ** 2, 4 * U * ((2 * U - 1) / k ** 2 - 2 * U * (U - 1) / k ** 3))
 
 
 class Log:
@@ -165,8 +167,8 @@ class Log:
     from 0 at the center, where U is a constant times u (a line that bends with the cone would cost harmonics there), to 1 at the cone U = 1, and beta2
     is 0 at both and U - 1 near the cone.  With rho = d ln U/d ln u and tau = d_theta ln u, both at fixed U: delta = rho U d_U, and d_theta at fixed u is
     d_theta - tau delta.  ln h (even harmonics) is an unknown, with the cone's own equation w x_h' = x_h - c, x_h^2 = n h.
-    bend: "n1" has beta = 1 - ((1 - U)/(1 + U))^2, and gam(theta), a fixed function made from the start (gamma), lets the slower characteristics part
-    from the cone at the same rate at every theta, so that they all leave at uend.  A number b: beta = (1 + b) U/(U + b), gam = 0."""
+    bend: a number b has beta = (1 + b) U/(U + b), gam = 0; "mb" the same beta, and gam(theta), a fixed function made from the start (gamma), lets the
+    slower characteristics part from the cone at the same rate at every theta, so that they all leave at uend; "nb" beta = 1 - ((1 - U)/(1 + U/b))^2."""
 
     def __init__(s, D, M, N, uend, u0="0.05", bend="0", G=None, mutate=None):
         mp.mp.dps = 50; s.D, s.M, s.N, s.uend, s.u0, s.bend, s.mutate = str(D), M, N, str(uend), str(u0), str(bend), mutate; n = mp.mpf(s.D) - 2; u0 = mp.mpf(s.u0); s.K = (M + 1) // 2; s.G = G = G or 2 * M; s.n = float(n)
@@ -233,7 +235,7 @@ class Log:
 
     def newton(s, x, it=8, tol=1e-12, show=True, near=5.0, rank=None):
         """a step with the factors of an earlier state counts only if it is a tenth of the last one; else the factors are made anew"""
-        rank = 2 * s.K + 30 if rank is None else rank; F = None; st = np.inf; s.count = s.made = 0; s.info = ""
+        rank = 2 * s.K + 30 if rank is None else rank; F = None; st = low = np.inf; s.count = s.made = 0; s.info = ""
         while s.count < it:
             t = time.time(); d = None
             if F and lam == 1 and st < 0.01:
@@ -242,7 +244,8 @@ class Log:
             if not old: F = None; f, J = s.res(x, True); F = Factors(J, rank); d = F.solve(-f); s.made += 1; s.info = F.info
             st = d.max(); lam = min(1.0, 0.1 / abs(d.h[-1]), near / st); x = x + (d if lam == 1 else d * lam); s.count += 1
             if show: print(f"  it {s.count}: step {st:.2e}  dw {d.h[-1]:+.2e}  damping {lam:.2g}  Delta {s.period(x):.13f}  {time.time() - t:.1f} s  {'old factors' if old else F.info}", flush=True)
-            if st < tol or not np.isfinite(st): break
+            low = min(low, st)
+            if st < tol or not np.isfinite(st) or st > 100 * low: break
         s.step = st; return x
 
     def period(s, x): return 2 * np.pi / x.h[-1]
@@ -280,11 +283,11 @@ def load(path):
     q = np.load(path); t = Log(str(q["D"]), int(q["M"]), int(q["N"]), str(q["uend"]), str(q["u0"]), str(q["bend"]) if "bend" in q else "0"); t.bends(q["gam"] if "gam" in q else [0.0]); return t, DD(q["h"], q["l"])
 
 
-def gamma(t, x):
+def gamma(t, x, bend):
     """gam for the state x on t: g = 1 + gam has w g' = (a - mean a) g and mean 1, a = (1 - u E) c/x at the cone, the local rate at which the slower
     characteristics part from it"""
     y, z, l, w = t.unpack(x); q = t.fields(y, z, l); E, c, u = q[6].h, q[7].h, q[9].h; T = np.polynomial.chebyshev; X = 2 * np.log1p(1 / float(t.u0)) / t.S - 1; H = T.chebval(X, (u * E @ t.A.h.T).T); cc = T.chebval(X, (c @ t.A.h.T).T)
-    h = np.exp(t.C.h @ l.h); a = (1 - H) * cc / np.sqrt(t.n * h); G = t.G; f = np.fft.rfft(a) / w.h[0]; k = np.arange(len(f)); f[1:] = f[1:] / (1j * k[1:]); f[0] = 0; f[1::2] = 0; g = np.exp(np.fft.irfft(f, G)); g /= g.mean(); return t.PC.h @ (g - 1)
+    h = np.exp(t.C.h @ l.h); a = (1 - H) * cc / np.sqrt(t.n * h); G = t.G; f = np.fft.rfft(a) / w.h[0]; k = 2 * np.arange(len(f)); f[1:] = f[1:] / (1j * k[1:]); f[0] = 0; g = np.exp(np.fft.irfft(f, G)); g /= g.mean(); return t.PC.h @ (g - 1 - shape(bend, 1.0)[1] * (1 - np.exp(l.h[0]) / h))
 
 
 def start(s, path):
@@ -295,7 +298,7 @@ def start(s, path):
             s.bends(t.gam); S = mp.log1p(mp.mpf(t.uend) / mp.mpf(t.u0)); X = [2 * mp.log1p((mp.mpf(a) + mp.mpf(b)) / mp.mpf(t.u0)) / S - 1 for a, b in zip(s.u.h, s.u.l)]
             A = cheb(t.N)[3]; E = [[mp.chebyt(m, v) for m in range(t.N + 1)] for v in X]; I = dd([[mp.fsum(E[i][m] * A[m][j] for m in range(t.N + 1)) for j in range(t.N + 1)] for i in range(s.N + 1)]).T
             y[:k], z[:k] = yy[:k] @ I, zz[:k] @ I; return s.pack(y, z, l, w)
-        if s.bend[0] == "n": s.bends(gamma(t, xt))
+        if s.bend[0] in "mn": s.bends(gamma(t, xt, s.bend))
         h = np.exp(s.C.h[:, :i] @ l.h[:i])[:, None]; h0 = np.exp(l.h[0]); u = s.u.h * (h0 * s.a0.h + h * s.a1.h); U = u / h0; ga = s.C.h[:, :i] @ t.gam[:i, None]      # float64: U of the old state for each point, by Newton's iteration
         for _ in range(60): b, db, b2, db2 = shape(t.bend, U); H = h0 + b * (h - h0) + b2 * ga * h; eta = 1 + (db * (h - h0) + db2 * ga * h) / H; U = U * np.exp(-np.clip(np.log(np.maximum(U * H, 1e-300) / np.maximum(u, 1e-300)) / eta, -1, 1))
         X = np.clip(2 * np.log1p(U / float(t.u0)) / t.S - 1, -1, 1.03); nb = np.polynomial.chebyshev; B = s.B.h[:, :k]; out = []
@@ -303,12 +306,16 @@ def start(s, path):
         return s.pack(out[0], out[1], l, w)
     a, w, Y, Z = series(path); k = min(2 * s.K, Y.shape[1]); B = s.B[:, :k]; aa = float(a)
     uu = np.geomspace(1e-3, 200, 600); lnc = np.log(center_c(s, Y.h[:, :k], Z.h[:, :k], aa, uu)); lam = cone(s.G, w.h[0], s.n, lnc, uu)
-    l = s.PC @ DD(lam)[:, None]; h = exp(s.C @ l); h0 = exp(l[0]); u = (h0 * s.a0 + h * s.a1) * s.u; v = u / (u + dd([mp.mpf(a)])); out = []
-    for F in (Y, Z):
-        q = DD(np.zeros(v.shape)); C = F[:, :k] @ B.T                                                                              # [power, line]
-        for j in range(F.shape[0] - 1, -1, -1): q = q * v + C[j][:, None]
-        out.append(s.P @ q)
-    return s.pack(out[0], out[1], l[:, 0], w)
+    l = s.PC @ DD(lam)[:, None]; h = exp(s.C @ l); h0 = exp(l[0])
+    for again in range(1 + (s.bend[0] in "mn")):
+        u = (h0 * s.a0 + h * s.a1) * s.u; v = u / (u + dd([mp.mpf(a)])); out = []
+        for F in (Y, Z):
+            q = DD(np.zeros(v.shape)); C = F[:, :k] @ B.T                                                                          # [power, line]
+            for j in range(F.shape[0] - 1, -1, -1): q = q * v + C[j][:, None]
+            out.append(s.P @ q)
+        x = s.pack(out[0], out[1], l[:, 0], w)
+        if s.bend[0] in "mn" and not again: s.bends(gamma(s, x, s.bend))
+    return x
 
 
 def center_c(s, Y, Z, a, u):
@@ -330,7 +337,7 @@ def tails(s, x):
 
 def check(path, mutate, bend="n1"):
     """the Jacobian against central differences at M 9, N 10; --mutate=jac spoils one entry"""
-    s = Log("12", 9, 10, "1.3", "0.08", bend); x = start(s, path); s.bends(np.r_[0.02, 0.3, -0.2, 0.1, np.zeros(s.L - 4)] if bend[0] == "n" else [0.0]); J = s.res(x, True)[1]; v = np.random.default_rng(0).normal(size=s.size + 1); eps = 1e-9
+    s = Log("12", 9, 10, "1.3", "0.08", bend); x = start(s, path); s.bends(np.r_[0.02, 0.3, -0.2, 0.1, np.zeros(s.L - 4)] if bend[0] in "mn" else [0.0]); J = s.res(x, True)[1]; v = np.random.default_rng(0).normal(size=s.size + 1); eps = 1e-9
     if mutate == "jac": J.T.h[1, 7, 5] += 1e-6
     d = (s.res(x + DD(v) * eps) - s.res(x - DD(v) * eps)) * (0.5 / eps) - (J @ DD(v[:, None]))[:, 0]; ok = d.max() < 1e-9 and np.abs(J.dense() - (J @ DD(np.eye(s.size + 1))).h).max() < 1e-11
     print(f"{'ok  ' if ok else 'FAIL'} Jacobian against central differences: largest difference {d.max():.1e}"); return ok
