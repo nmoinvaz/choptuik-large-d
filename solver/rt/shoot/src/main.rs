@@ -995,6 +995,9 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
 }
 
 fn solve<const B: usize>(s: &StateFile, o: &Opts) -> Result<Solved, String> {
+    if o.kw.contains_key("noise") {
+        return if o.quad { strong::joint_in::<Quad, B>(s, o, 4) } else { strong::joint_in::<Double, B>(s, o, 2) };
+    }
     if o.kw.contains_key("cut") {
         return if o.quad { strong::solve_in::<Quad, B>(s, o, 4) } else { strong::solve_in::<Double, B>(s, o, 2) };
     }
@@ -1626,14 +1629,15 @@ fn run() -> Result<bool, String> {
         Some("wsrc") => MUT_WSRC,
         Some("eps") => MUT_EPS,
         Some("strong") => strong::MUT_STRONG,
-        Some(k) => return Err(format!("--mutate={k}: coef, cone, early, wsrc, eps or strong")),
+        Some("joint") => strong::MUT_JOINT,
+        Some(k) => return Err(format!("--mutate={k}: coef, cone, early, wsrc, eps, strong or joint")),
     };
     let known = [
         "jac", "ends", "lanes", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "slow", "M", "nodes", "to",
         "step", "min_step", "max_step", "var", "order", "theta", "err", "jump", "constraint", "constraint_ratio", "top", "Ms",
         "tail", "kmax", "ks_max", "steps", "ends_in", "keep", "fix", "near", "slope", "det", "vars", "root",
         "rates", "tol", "scan", "box", "trend", "beyn", "out", "vectors", "refine", "poly", "poly_bar", "span", "lu", "coarse",
-        "harm", "cut", "weak", "sweeps", "last", "chord", "inner", "leap", "pass", "perturb", "stage", "dirs", "by", "taper", "scaled", "cone",
+        "harm", "cut", "weak", "sweeps", "last", "chord", "inner", "leap", "pass", "perturb", "stage", "dirs", "noise", "tau_c", "prior", "floor", "rate", "by", "taper", "scaled", "cone",
     ];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
         return Err(format!("unknown option --{k}"));

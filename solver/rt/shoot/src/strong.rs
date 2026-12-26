@@ -343,3 +343,180 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     }
     Ok((state(&x), done, theta.unwrap_or(0.0), f64::NAN, left_out))
 }
+
+/// the solution of the symmetric positive system a x = b, by Cholesky's method with the diagonal scaled to 1
+fn cholesky(mut a: Vec<Vec<f64>>, b: &[f64]) -> Vec<f64> {
+    let n = b.len();
+    let d: Vec<f64> = (0..n).map(|i| 1.0 / a[i][i].sqrt()).collect();
+    (0..n).for_each(|i| (0..n).for_each(|j| a[i][j] *= d[i] * d[j]));
+    let mut x: Vec<f64> = b.iter().zip(&d).map(|(b, d)| b * d).collect();
+    for i in 0..n {
+        for j in 0..=i {
+            let s: f64 = (0..j).map(|k| a[i][k] * a[j][k]).sum();
+            a[i][j] = if i == j { (a[i][i] - s).max(1e-300).sqrt() } else { (a[i][j] - s) / a[j][j] };
+        }
+        x[i] = (x[i] - (0..i).map(|k| a[i][k] * x[k]).sum::<f64>()) / a[i][i];
+    }
+    for i in (0..n).rev() {
+        x[i] = (x[i] - (i + 1..n).map(|k| a[k][i] * x[k]).sum::<f64>()) / a[i][i];
+    }
+    x.iter().zip(&d).map(|(x, d)| x * d).collect()
+}
+
+/// the control of `joint_in`: the constraint of the fit with one term's sign changed
+pub const MUT_JOINT: u8 = 6;
+
+/// Newton's method with the constraint in the weak directions (--noise). The equations fix the directions of singular values
+/// above --cut (1e-3). In the span of the others, V c, the step is the least-squares solution of three groups of rows, each over
+/// its error:
+///   u_i F + s_i c_i over max(s_i --floor, noise), the equations' rows, `noise` from the falling list --noise;
+///   C + C' V c over --tau_c, the constraint at the nodes, which the solver does not impose (`tails`);
+///   c + V (x - start) over --prior, the distance from the start.
+/// The strong directions are solved again after each step in the weak ones, with the same Jacobian: a step d in the weak
+/// directions leaves d^2 in the strong rows, far above what the weak rows can take. A new Jacobian is formed when the steps
+/// shrink by less than --rate (0.3), at most --iter times. The SOLVED line gives the error of Delta by the three groups' errors, and
+/// what Delta would be with the equations' rows or the constraint's alone.
+pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<Solved, String> {
+    let sh = layout::<B>(s, o)?;
+    let num = |k: &str, d: f64| o.kw.get(k).map_or(Ok(d), |v| v.parse::<f64>().map_err(|e| format!("--{k}: {e}")));
+    let (w, sweeps, cut) = (num("weak", 120.0)? as usize, num("sweeps", 2.0)? as usize, num("cut", 1e-3)?);
+    let noises = o.kw["noise"].split(',').map(|v| v.parse::<f64>().map_err(|e| format!("--noise: {e}"))).collect::<Result<Vec<_>, _>>()?;
+    let (tau_c, prior, floor) = (num("tau_c", 1e-7)?, num("prior", 1e-5)?, num("floor", 1e-9)?);
+    let (rate, tol, pass) = (num("rate", 0.3)?, num("tol", 1e-12)?, num("pass", 1e-8)?);
+    let g = Galerkin::<P, B>::new(&sh, top(o, s.m)?)?;
+    let n = g.len();
+    let read = |y: &[Vec<f64>]| (0..n).map(|i| P::new(&y.iter().map(|p| p[i]).collect::<Vec<_>>())).collect::<Vec<_>>();
+    let parts = |x: &[P::Scalar]| (0..P::PARTS).map(|q| x.iter().map(|&v| P::part(v, q)).collect()).collect::<Vec<Vec<f64>>>();
+    let state = |x: &[P::Scalar]| StateFile { z: g.state(&parts(x).iter().map(|v| &v[..]).collect::<Vec<_>>()), ..s.clone() };
+    let residual = |x: &[P::Scalar]| g.residual(&parts(x).iter().map(|v| &v[..]).collect::<Vec<_>>(), true);
+    let m = 8 * B;
+    let limits = |x: &[P::Scalar]| {
+        let c: Vec<f64> = constraints(&sh, &state(x)).iter().map(|v| v.hi).collect();
+        if o.mutate == MUT_JOINT { c.iter().enumerate().map(|(i, v)| if i % m < m / 2 { *v } else { -v + 1e-3 }).collect() } else { c }
+    };
+    let start = read(&g.coefficients(&s.parts(np)));
+    let mut x = start.clone();
+    let mut seed = 1u64;
+    let mut v: Vecs<P> = (0..w)
+        .map(|_| {
+            (0..n)
+                .map(|_| {
+                    seed ^= seed << 13;
+                    seed ^= seed >> 7;
+                    seed ^= seed << 17;
+                    of::<P>((seed >> 11) as f64 / (1u64 << 52) as f64 - 1.0)
+                })
+                .collect()
+        })
+        .collect();
+    let max = |c: &[f64]| c.iter().fold(0.0f64, |a, b| a.max(b.abs()));
+    let t = Instant::now();
+    let (mut k, mut done, mut theta, mut note) = (0, false, None, String::new());
+    'jacobians: for it in 0..o.iter {
+        let y = parts(&x);
+        let j = Factors::<P>::new(&g, &y.iter().map(|v| &v[..]).collect::<Vec<_>>(), true)?;
+        let t1 = t.elapsed().as_secs_f64();
+        let (vs, us, sv) = weak::<P>(&j, &mut v, if it == 0 { sweeps + 2 } else { sweeps });
+        let count = sv.iter().filter(|&&s| s < cut).count();
+        if count == w {
+            return Err(format!("all {w} directions are below the cut {cut:e}: raise --weak"));
+        }
+        let (vs, us, sg) = (&vs[..count], &us[..count], &sv[..count]);
+        // C is quadratic and Delta linear in the unknowns, so these differences are exact
+        let h = 1e-2;
+        let sides: Vec<(Vec<f64>, f64)> = vs
+            .par_iter()
+            .map(|q| {
+                let at = |h: f64| {
+                    let mut to = x.clone();
+                    add::<P>(&mut to, of::<P>(h), q);
+                    to
+                };
+                let (a, b) = (at(h), at(-h));
+                let c = limits(&a).iter().zip(&limits(&b)).map(|(a, b)| (a - b) / (2.0 * h)).collect();
+                (c, (delta(&state(&a)) - delta(&state(&b))).hi / (2.0 * h))
+            })
+            .collect();
+        println!("  jacobian {it}: {count} weak of sigma {:.1e} up, next {:.1e}; Delta {}; {:.0} s, the factors at {t1:.0} s", sv[0], sv[count], show(delta(&state(&x))), t.elapsed().as_secs_f64());
+        let mut past = f64::INFINITY;
+        loop {
+            // the strong directions
+            let (mut f, mut last, mut trail) = (residual(&x)?, f64::INFINITY, vec![]);
+            for _ in 0..12 {
+                let mut e = f.clone();
+                remove::<P>(&mut e, us);
+                let mut dz = j.solve(&e);
+                dz.iter_mut().for_each(|a| *a = -*a);
+                remove::<P>(&mut dz, vs);
+                let size = self::max::<P>(&dz);
+                trail.push(format!("{size:.0e}"));
+                if !(size < 0.5 * last) {
+                    break;
+                }
+                add::<P>(&mut x, P::ONE, &dz);
+                (f, last) = (residual(&x)?, size);
+                if size < 1e-27 {
+                    break;
+                }
+            }
+            // the weak ones
+            let noise = noises[k];
+            let r: Vec<f64> = us.par_iter().map(|u| hi::<P>(dot::<P>(u, &f))).collect();
+            let c0 = limits(&x);
+            let away: Vec<f64> = vs.iter().map(|q| x.iter().zip(&start).zip(q).map(|((&a, &b), &q)| hi::<P>(a - b) * hi::<P>(q)).sum()).collect();
+            // the normal equations of the rows, with each group on or off
+            let fit = |rows: f64, limit: f64, near: f64| {
+                let mut a = vec![vec![0.0; count]; count];
+                let mut b = vec![0.0; count];
+                for i in 0..count {
+                    let e = rows / (sg[i] * floor).max(noise);
+                    let q = near / prior;
+                    a[i][i] += (sg[i] * e).powi(2) + q * q;
+                    b[i] -= sg[i] * e * r[i] * e + away[i] * q * q;
+                    let lim = limit / tau_c;
+                    for l in 0..=i {
+                        let p: f64 = sides[i].0.iter().zip(&sides[l].0).map(|(a, b)| a * b).sum::<f64>() * lim * lim;
+                        a[i][l] += p;
+                        if l != i {
+                            a[l][i] += p;
+                        }
+                    }
+                    b[i] -= sides[i].0.iter().zip(&c0).map(|(a, b)| a * b).sum::<f64>() * lim * lim;
+                }
+                let g: Vec<f64> = sides.iter().map(|s| s.1).collect();
+                let c = cholesky(a.clone(), &b);
+                let e = cholesky(a, &g).iter().zip(&g).map(|(a, b)| a * b).sum::<f64>().sqrt();
+                let d: f64 = c.iter().zip(&g).map(|(a, b)| a * b).sum();
+                (c, d, e)
+            };
+            let (c, moves, error) = fit(1.0, 1.0, 1.0);
+            let size = max(&c);
+            println!("    noise {noise:.0e}: strong {}; C {:.1e}; weak step {size:.1e}, Delta {} {moves:+.1e} +- {error:.1e}; {:.0} s", trail.join(" "), max(&c0), show(delta(&state(&x))), t.elapsed().as_secs_f64());
+            if !size.is_finite() || !(size < 0.5) {
+                break 'jacobians;
+            }
+            for (q, &c) in vs.iter().zip(&c) {
+                add::<P>(&mut x, of::<P>(c), q);
+            }
+            if past.is_finite() {
+                theta.get_or_insert(size / past);
+            }
+            let end = k + 1 == noises.len();
+            if size < if end { tol } else { pass } {
+                if end {
+                    let (a, b) = (fit(1.0, 0.0, 1.0), fit(0.0, 1.0, 1.0));
+                    note = format!(" (Delta's error by the rows {error:.1e}; the equations alone {:+.1e} +- {:.1e}, the constraint alone {:+.1e} +- {:.1e})", a.1, a.2, b.1, b.2);
+                    done = true;
+                    break 'jacobians;
+                }
+                (k, past) = (k + 1, f64::INFINITY);
+                continue;
+            }
+            if size > rate * past {
+                break;
+            }
+            past = size;
+        }
+    }
+    Ok((state(&x), done, theta.unwrap_or(0.0), f64::NAN, note))
+}
