@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 01:56 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 50. Neither
+**State, 2026-12-26 01:57 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 50. Neither
 of its two versions, as fitted, is exact.**
 
 - **Solved:** 1 to 50, with none left out by the count of the turns of the phase. From 21 on the last step in M moves ω
@@ -618,7 +618,7 @@ line, read at S = 0 (`ladder_law_tail.py partner`, `data/ladder_law_fixed_shape_
 
 **A mixture of both partners fails.** With a free weight of the tail (`ladder_law_tail.py weight`,
 `data/ladder_law_weight.csv`) the phase asks for 0.31 to 0.36 in eight of nine fits, when its remainder is written in
-powers of ln ω. In powers of ln k it asks for 0.70 to 1.51, and the size asks for a negative weight in 16 of 18 fits. A
+powers of ln ω. In powers of ln k it asks for 0.70 to 1.51, and the size asks for a negative weight in 15 of 18 fits. A
 real mixture would have one weight for all. So this weight is a fitted number, and no law.
 
 **Step 6, the zigzag at S₁, and which partner wins.** The zigzags at −S₀ + iπm/(2B) send disturbances too. Their size
