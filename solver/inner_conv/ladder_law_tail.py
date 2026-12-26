@@ -52,7 +52,7 @@ p and q are polynomials in l; everything else has no free number.
     settle STATE L1,L2,... J1,J2,... --exe=FILE --m=M [--path=J,M] [--threads=1] [--dd]
         ln K of the source at -S0 at the omega of a solved state and at l = L, with J1, J2, ... powers: A is held and
         moved from the solution's in steps of 2%, with --path in a smaller solve: rows of data/ladder_law_settle.csv;
-        --dd for the double-double build of ladder_newton_n.cpp (enough digits up to about solution 40)
+        --dd for the double-double build of ladder_newton_n.cpp on the way, and --final=FILE for another one at the end
     reread FILES                  data/ladder_law_settle.csv again from the kept solves (settle --keep=DIR)
     settled [--plant=constant|inverse|power]
         the rule written before those runs, on three readings of ln K; --plant tries it on a known law
@@ -463,11 +463,23 @@ def settle(state, targets, Js):
         f = lambda x: late(k1, w, np.exp(x), J, top=3 * S0).real + size - 75
         return top if f(np.log(top)) < 0 else float(np.exp(law.brentq(f, -10, np.log(top), xtol=1e-3)))
 
-    def at(A, Y, Z, J, a, M):
+    def at(A, Y, Z, J, a, M, exe=None):
         q = A / abs(Y[0, 0])
         lc.write(f"{tmp}/in", M, J, a, w, Y * q, Z * q)
-        dd = ["0"] if "dd" in OPT else []  # ladder_newton_n takes n first, 0 for infinity
-        run = ["nice", "-n", "10", lc.EXE, f"{tmp}/in", f"{tmp}/out", *dd, "1", OPT.get("threads", "1"), "30", "1e-14"]
+        dd = ["0"] if "dd" in OPT and not exe else []  # ladder_newton_n takes n first, 0 for infinity
+        run = [
+            "nice",
+            "-n",
+            "10",
+            exe or lc.EXE,
+            f"{tmp}/in",
+            f"{tmp}/out",
+            *dd,
+            "1",
+            OPT.get("threads", "1"),
+            "30",
+            "1e-14",
+        ]
         t = subprocess.run(run, capture_output=True, text=True)
         if t.returncode:
             print(t.stdout[-1500:], flush=True)
@@ -497,7 +509,7 @@ def settle(state, targets, Js):
     for J in Js:
         new = scale(J)
         Y, Z = (lc.fit(lc.revar(F, a, new, J), M, J) for F in (Y, Z))
-        if (o := at(abs(Y[0, 0]), Y, Z, J, new, M)) is None:
+        if (o := at(abs(Y[0, 0]), Y, Z, J, new, M, OPT.get("final"))) is None:
             sys.exit(f"the held solve with {J} powers failed")
         Y, Z, g = o
         a = new
