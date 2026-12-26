@@ -174,13 +174,11 @@ import DSS.NKColumnProg
 import DSS.NKHigh
 import DSS.NKContrNumbers
 import DSS.NKLipT
-
 import DSS.EchoFreeCenter
 import DSS.EchoFreeStart
 import DSS.EchoFreeNode
 import DSS.EchoFreeDecay
 import DSS.EchoFreeCapstone
-
 import DSS.NKWideWeights
 import DSS.NKWideColumn
 import DSS.NKWideDelta
@@ -197,11 +195,9 @@ import DSS.NKWideB
 import DSS.NKWideOm
 import DSS.NKWideTauOm
 import DSS.NKWideTauNum
-
 import DSS.StripLemma1
 import DSS.StripStep2b
 import DSS.StripCone
-
 import DSS.NKBindOne
 import DSS.NKBindForm
 import DSS.NKBindBox
@@ -211,11 +207,10 @@ import DSS.NKBindRes
 import DSS.NKBindNums
 import DSS.NKBindNorm
 import DSS.NKBindJoin
-
 import DSS.EchoFreeCont
 import DSS.EchoFreeFlow
 import DSS.EchoFreeSlowCont
 import DSS.EchoFreeUnif
 import DSS.EchoFreePole
-
 import DSS.NKHypGrow
+import DSS.NKBoxNumbers
