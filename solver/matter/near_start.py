@@ -80,6 +80,7 @@ TOL = 0.01  # period and gamma
 TOL0 = 1e-6  # relative distance of the start from the exact solution
 MARGIN, GHOSTS, RAY_K = 8, 2, 18
 SHAPE_X, SHAPE_DEG = 0.76, 2  # the mode's shape: the reach of its fit and the degree in x^2
+POWER_X, POWER_CUT, ROUND_TRIP = 1.05, (1.02, 1.05), 1e-4  # power_step: the fit's reach, the fade, the fit's bar
 MAX_STEPS = 200000  # a run that needs more has left the solution for a horizon
 X0 = 1.0  # where the array end starts, on the cone
 BUMP_WIDTH = 0.3  # --bump=E adds E exp(-(x/0.3)^2) to Pt
@@ -441,9 +442,12 @@ def shape():
 
 
 def add_shape(np, s0, cells, cut, amp, path):
-    """amp times shape()'s series added to X and Pt, evaluated in decimal (no rounding noise from cell to cell)"""
+    """amp times the series of shape() or power_step() added to X and Pt, evaluated in decimal (no rounding noise from
+    cell to cell), faded out over the file's own window, else over the data's cut, which is outside the cone"""
     z = np.load(path)
-    top = Decimal(str(SHAPE_X))
+    info = json.loads(str(z["meta"]))
+    top = Decimal(str(info["x_max"]))
+    cut = info.get("cut", cut)
     for row, key in ((2, "q"), (4, "r")):
         c = [Decimal(float(v)) for v in z[key]]
 
@@ -454,10 +458,66 @@ def add_shape(np, s0, cells, cut, amp, path):
             for a in reversed(c[1:]):
                 b1, b2 = 2 * u * b1 - b2 + a, b1
             value = u * b1 - b2 + c[0]
-            wh, wl = window(float(x), *cut)  # the data's own cut, outside the cone
+            wh, wl = window(float(x), *cut)
             return v + amp * value * (x if key == "q" else 1) * (Decimal(wh) + Decimal(wl))
 
         decimal_map(s0, row, range(int(np.ceil(cut[1] * cells))), add)
+
+
+# ------------------------------------------------------------------ the mode by power iteration
+
+def series(np, z, x):
+    """(p, m) at x of a shape file: X = x Q(x^2), Pt = R(x^2)"""
+    u = 2 * (x / json.loads(str(z["meta"]))["x_max"]) ** 2 - 1
+    X, Pt = x * np.polynomial.chebyshev.chebval(u, z["q"]), np.polynomial.chebyshev.chebval(u, z["r"])
+    return np.stack([x * (X + Pt), x * (X - Pt)])
+
+
+def power_step():
+    """the next shape from one half period: the run that started from the control's data plus E times the previous shape,
+    minus the control, at tau0 + Delta/2, over E, with the sign of p and m turned and the two symmetry directions taken
+    out (x <= 1), fitted as X = x Q(x^2), Pt = R(x^2) and scaled to rms 1. growth is the signed norm ratio: the growing
+    mode gives -e^(lambda Delta/2). --mutate=noproj keeps the symmetry directions, --mutate=noturn the sign"""
+    import numpy as np
+    C, R = load_run(np, opt("control")), load_run(np, opt("run"))
+    eps, prev = R["meta"]["eps"], opt("prev")
+    x = np.arange(N_X + 1) / N_X1
+    use = x <= POWER_X
+    d = fields(np, (R["samples"][8] - C["samples"][8])[:2]) / eps
+    if not np.isfinite(d[:, use]).all():
+        raise SystemExit("power_step: the runs do not reach x = %g at k = 8" % POWER_X)
+    d = np.where(np.isfinite(d), d, 0.0)
+    if prev == "bump":
+        b = np.exp(-(x / BUMP_WIDTH) ** 2)
+        v = np.stack([x * b, -x * b])
+    else:
+        v = series(np, np.load(prev), x)
+    if MUTATE != "noproj":
+        d, v = projected(np, d, C["exact"][8]), projected(np, v, C["exact"][0])
+    nxt = d if MUTATE == "noturn" else -d
+    dot = float(np.sum(nxt[:, :N_X1 + 1] * v[:, :N_X1 + 1]) / (2 * (N_X1 + 1)))
+    growth = -math.copysign(rms(np, nxt) / rms(np, v), dot)
+    cos = dot / (rms(np, nxt) * rms(np, v))
+    nxt = nxt / rms(np, nxt)
+    j = use & (x > 0)
+    xj, u = x[j], 2 * (x[j] / POWER_X) ** 2 - 1
+    half = (nxt[0, j] + nxt[1, j]) / 2, (nxt[0, j] - nxt[1, j]) / 2  # x X = x^2 Q and x Pt = x R
+    cheb = np.polynomial.chebyshev
+    for degree in range(8, 41, 4):
+        V = cheb.chebvander(u, degree)
+        q, r = [np.linalg.lstsq(V * (xj ** w)[:, None], f, rcond=None)[0] for w, f in zip((2, 1), half)]
+        a, b = xj ** 2 * cheb.chebval(u, q), xj * cheb.chebval(u, r)
+        inside = xj <= 1
+        trip = float(max(np.abs(a + b - nxt[0, j])[inside].max(), np.abs(a - b - nxt[1, j])[inside].max())
+                     / np.abs(nxt[:, :N_X1 + 1]).max())
+        if trip < ROUND_TRIP / 10:
+            break
+    info = dict(x_max=POWER_X, cut=list(POWER_CUT), degree=degree, round_trip=trip, growth=growth, cos=cos, E=eps,
+                cells=R["meta"]["cells"], run=os.path.basename(opt("run")), prev=os.path.basename(prev),
+                run_status=R["meta"]["status"], x_end_8=R["meta"]["ray_x"][8], mutate=MUTATE)
+    np.savez(opt("out"), meta=json.dumps(info), q=q, r=r)
+    print(json.dumps(info))
+    return 0 if trip < ROUND_TRIP else 1
 
 
 # ------------------------------------------------------------------ evolve (numba)
@@ -1285,7 +1345,7 @@ def check():
 
 if __name__ == "__main__":
     MUTATE = opt("mutate", "")
-    COMMANDS = dict(shape=shape, planted=planted, data=data, ray=ray, evolve=evolve, constraints=constraints, oldpath=oldpath, table=table,
+    COMMANDS = dict(next=power_step, shape=shape, planted=planted, data=data, ray=ray, evolve=evolve, constraints=constraints, oldpath=oldpath, table=table,
                     check=check)
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
         print(__doc__)

@@ -3,7 +3,8 @@
 **Verdict: do it only after two things, and only to about one echo.** Every number below is printed by
 `python3 solver/matter/near_second_scope.py` (exit 0; `--mutate=gamma` exits 1).
 
-- **Step 2 (control on solution 1) can start at D = 20.043653,** in double-double, after one code change: reading the
+- **Step 2 (control on solution 1) is run** (section 7): one echo at 1% took 2048 cells, not the 2.6e4 *assumed* here.
+  It can start at D = 20.043653, in double-double, after one code change: reading the
   starting slice from a stored state (section 4). The state `up2_D20.0437.npz`, γ = 0.473754 and Δ = 2.111140 are
   stored, and F411 reads the evolved critical solution as DSS there. Growth over one echo is e^(Δ/γ) = 86.16 (two stored
   sources agree to 1e-12): the added amplitude must stay below 1.2e-3 and above the truncation error. One echo at 1%
@@ -56,12 +57,13 @@ mode's prefactor is *assumed* 1: 10⁻³ or 10³ would move N at D = ∞ by +2.1
 - **Roundoff does not limit it:** at D 20.04 a double and a double-double start would allow 7.7 and 16.0 echoes. The
   truncation error seeds the modes at 1e-5 to 1e-3. *Assumed:* (10/cells)², cells counted across L = T* − t. One echo at
   a seed of 1e-5 (1% of the largest linear amplitude 1e-3) needs 3162 cells at its end: 2.6e4 at the start for solution
-  1, 3.1e4 for solution 2. Measure the constant: run the unperturbed start on two grids and take the ratio.
+  1, 3.1e4 for solution 2. Measured since on solution 1 (section 7): the constant is 2.4 to 21 over the echo, not 10,
+  and the distance to the state after one echo is 4.4e-3 on 2048 cells, far fewer than 2.6e4.
 
 ## 3. What the code can do
 
-`ell_collapse.py` (float64, numba) and `ell_collapse_dd.py` (double-double, ℓ = 0 only, no snapshots), in
-`solver/matter/`.
+`ell_collapse.py` (float64, numba) and `ell_collapse_dd.py` (double-double, ℓ = 0 only; its `evolve_data` takes stored
+data and hands snapshots back), in `solver/matter/`.
 
 - **Coordinates:** polar-areal gauge, central proper time (α(t, 0) = 1), unknowns χ, X = χ_r, Π̃ = Π/rˡ; a and α from
   the constraints. D enters as n = D − 2 in the powers of r and the constraints, non-integer allowed.
@@ -94,8 +96,10 @@ g_rr = a²) reduce to zero; `--map --mutate=map` flips a sign and exits 1. *Chec
   factor, so Δ is the same in both times). Regularity: p ≈ rΠ̃(0), m ≈ −rΠ̃(0), so X is odd and Π̃ even, as the code
   assumes. p and m flip sign over half a period; a and c do not.
 - **Outside x = 1:** the state ends at the horizon series. Data at x > 1 reach the centre only after T* (x = 1 is the
-  null cone of the singular point), so a smooth cut at x ≈ 1 + δ should change the interior only at the cone's shift
-  (*not tested*). Whether the horizon series continues past x = 1 at D 20 is not known.
+  null cone of the singular point), so the cut at x ≈ 1 + δ does not change the interior. It does not make a fixed grid
+  usable: on the whole grid the run ends in a trapped surface or a blow-up by t = 0.43, and the arrays have to end on a
+  surface inside the domain of dependence (section 7). Whether the horizon series continues past x = 1 at D 20 is not
+  known.
 - **Reading a state:** `hp/largeD_profiles.py` `profile(f, xs)` gives p, m, a, c on the half τ grid, through `hpkernel`.
 - **Stored states of solution 2 at D ≤ 30,** by the source column of `solutions_all_D.csv`: D 12 to 28.5071, series
   nodes (`all_D_nodes.csv`; states `s2_D<D>_M33_J200_a0.08.npz`, read by `hp/delta_nodes.py --make`; folder not named
