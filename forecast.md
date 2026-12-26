@@ -66,3 +66,18 @@ Steps of 0.25 in D, 48 points. A prediction multiplies the offsets of the last t
   moved by 1e-5 in Delta loses less than half of that.
 
 11:46 UTC, result: +1.8e-6 at D 9.25 against the interpolated series, +7.0e-6 at D 9. The offset grew; the walk was stopped there.
+
+## 2026-12-26 11:46 UTC, solution 3 before D 3.05 and all lower points are solved on 192 points, from the points at D 3.067 and above
+
+The polynomials in sqrt(D - 3) of degree 4 to 8 now fall one after the other, so the forecast is their last value moved on by about one more step.
+
+| D | forecast | +- |
+|---|---|---|
+| 3.05 | 14.9618 | 0.0002 |
+| 3.037 | 14.9212 | 0.0006 |
+| 3.028 | 14.8690 | 0.0015 |
+| 3.02 | 14.794 | 0.004 |
+| 3.0145 | 14.716 | 0.007 |
+| 3.01 | 14.622 | 0.015 |
+
+Maximum: 14.97754 +- 0.00002 near D 3.0676.
