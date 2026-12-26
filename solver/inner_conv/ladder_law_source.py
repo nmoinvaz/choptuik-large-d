@@ -7,7 +7,7 @@ points DIR [n ...]    the powers of v = s/(s + a) are rewritten for a larger a, 
     data/ladder_law_source.csv
 order DIR [n ...]     the next order of a disturbance's exponent on the solved centers near -S0, and what is left of
     the equation of step 2 after it: data/ladder_law_next_order.csv
-check DIR [--mutate=next_order|digits]
+check DIR [--mutate=next_order|digits|angle]
     the next order cancels the equation's weighted mean, and two ranges of powers give the same singular points;
     exit 1 when one fails, and each mutation must fail
 """
@@ -119,9 +119,21 @@ def point(path):
     return row + [f(k, w) - D.real for f in SIZES.values()] + [scaled(row[2], Yc)]
 
 
+def angle(U, w, S0):
+    """how far a state's first power of S is from ((D - 2)(D - 1)Y - F^2 Y)/omega^2, D = t d/dt = omega d/d(theta)"""
+    e = np.exp(1j * np.outer(TH, 2 * np.arange(U.shape[1]) + 1))
+    D, y = 1j * w * (2 * np.arange(U.shape[1]) + 1), 2 * (e @ U[0]).real
+    d = ((D - 2) * (D - 1) * U[0] - e.conj().T @ y**3 / 2 / G) / w**2
+    return abs(U[1] / (F * S0) - d).max() / abs(d).max()
+
+
 def order(path, at=(0.5, 0.3, 0.2, 0.1, 0.05)):
     """the exponent's order 1 near -S0: V = w^2 v0 + w v1 + v2 - i theta with -v0' = C^2/(4 S^2)"""
     U, k, w, S0, B = powers(path)
+    U = U if MUT == "angle" else U.conj()  # the solver's angle is -omega ln|t|, here it is +omega ln|t|
+    if (miss := angle(U, w, S0)) > 1e-6:
+        print(f"the angle has the wrong sign: the first power of S is off by {miss:.2f}")
+        return [[np.nan] * 5 for _ in at]
     S = -S0 * (1 - np.exp(-np.linspace(0, 1, 4001) * np.log(50)))
     lc, q = lnc(S, U, S0, w)
     c, q, S = np.exp(lc.real)[40:], q.real[40:], S[40:]
@@ -168,6 +180,8 @@ def table(dirs, ns, f, path, head):
 
 def check(d):
     bad = 0
+    if MUT == "angle":
+        return any(np.isnan(order(f"{d}/n20.txt", (0.5,))[0]))
     a, b = (order(f"{d}/n{n}.txt", (0.5,))[0] for n in (20, 75))
     ok = b[4] / a[4] < 1.2 * a[0] / b[0]
     print(f"{'PASS' if ok else 'FAIL'} weighted mean left at 0.5 S0, over omega^2: {a[4]:.3f} at 20, {b[4]:.3f} at 75")

@@ -49,10 +49,11 @@ p and q are polynomials in l; everything else has no free number.
     offlist [FILES]
         ln K of the source at -S0 from rows of `fixed` with k <= 0.05, ln|g/tail| less the size condition, and the
         rule written before the runs: data/ladder_law_off_list.csv
-    settle STATE L J1,J2,... --exe=FILE --m=M [--path=J,M] [--threads=1] [--dd]
+    settle STATE L1,L2,... J1,J2,... --exe=FILE --m=M [--path=J,M] [--threads=1] [--dd]
         ln K of the source at -S0 at the omega of a solved state and at l = L, with J1, J2, ... powers: A is held and
         moved from the solution's in steps of 2%, with --path in a smaller solve: rows of data/ladder_law_settle.csv;
         --dd for the double-double build of ladder_newton_n.cpp (enough digits up to about solution 40)
+    reread FILES                  data/ladder_law_settle.csv again from the kept solves (settle --keep=DIR)
     settled [--plant=constant|inverse|power]
         the rule written before those runs, on three readings of ln K; --plant tries it on a known law
     weight                        a mixture of both partners with a free weight: data/ladder_law_weight.csv
@@ -73,6 +74,7 @@ import sys
 
 import numpy as np
 from mpmath import mp
+from scipy.integrate import cumulative_simpson
 from scipy.optimize import fsolve
 
 import ladder_law as law
@@ -144,10 +146,9 @@ def conditions(k, w):
 def action(k):
     """B, S0, and the integral of (C^2 - C_inf^2)/(4 S) d ln S from S to infinity on a grid of ln S"""
     b, B = map(float, law.shape(k))
-    S0, y = float(np.arctanh(B / b) / (2 * B)), np.linspace(np.log(1e-5), np.log(2e3 / B), 400)
-    C2 = [float((law.period(B * mp.coth(2 * B * (z + S0)), B) / (2 * mp.pi)) ** 2) for z in np.exp(y)]
-    f = (np.array(C2) - 1 / (2 * B)) / (4 * np.exp(y))
-    c = np.concatenate([[0], np.cumsum((f[1:] + f[:-1]) / 2 * (y[1] - y[0]))])
+    S0, y = float(np.arctanh(B / b) / (2 * B)), np.linspace(np.log(1e-5), np.log(60 / B), 20001)
+    f = (law.closed(np.exp(y) + S0, B) - 1 / (2 * B)) / (4 * np.exp(y))
+    c = cumulative_simpson(f, x=y, initial=0)
     return B, S0, y, c[-1] - c
 
 
@@ -368,7 +369,9 @@ def fixed(path, w, J, M, size, ks):
         q = A / abs(Y[0, 0])
         lc.write(f"{out}/in", M, J, a, w, Y * q, Z * q)
         t = subprocess.run(
-            ["nice", "-n", "10", lc.EXE, f"{out}/in", f"{out}/out", "1", OPT.get("threads", "1"), "30", "1e-14"],
+            ["nice", "-n", "10", lc.EXE, f"{out}/in", f"{out}/out"]
+            + (["0"] if "dd" in OPT else [])
+            + ["1", OPT.get("threads", "1"), "30", "1e-14"],
             capture_output=True,
             text=True,
         )
@@ -387,7 +390,8 @@ def fixed(path, w, J, M, size, ks):
     with open(path, "a") as f:
         if new:
             f.write(
-                "omega,J,M,a,S,k,A,ln_abs_g,ln_ratio,turns_of_ratio,ln_zigzag_over_tail,turns_of_zigzag_over_tail\n"
+                "omega,J,M,a,S,k,A,ln_abs_g,ln_ratio,turns_of_ratio,ln_zigzag_over_tail,turns_of_zigzag_over_tail,"
+                "ln_unmixed,turns_unmixed\n"
             )
         for k in ks:
             L = law.power(k) * w * w
@@ -403,27 +407,57 @@ def fixed(path, w, J, M, size, ks):
             z, c = zigzag(q, w), conditions(q, w)
             S = late(q, w, a, J, at=True)[1]
             f.write(f"{w},{J},{M},{a:.6f},{S:.5f},{q:.5f},{A:.5f},{np.log(abs(g)):.2f},{d.real:.5f},{turns:.5f},")
-            f.write(f"{z[0] + c[1]:.4f},{z[1] / 2 / np.pi - c[0] / 2:.4f}\n")
+            u = np.log(unmixed(np.array([g]), q, w, S)) - late(q, w, a, J)
+            f.write(f"{z[0] + c[1]:.4f},{z[1] / 2 / np.pi - c[0] / 2:.4f},{u.real:.5f},")
+            f.write(f"{t + (u.imag / 2 / np.pi - t + 0.5) % 1 - 0.5 + turns - t:.5f}\n")
             f.flush()
 
 
 SETTLE = OPT.get("table", f"{HERE}/data/ladder_law_settle.csv")
 
 
-def settle(state, target, Js):
+def reading(Y, a, w):
+    """rows of data/ladder_law_settle.csv from the powers 0 to J + 1 of a held solve"""
+    J, M = len(Y) - 2, 2 * Y.shape[1] - 1
+    k = law.brentq(lambda k: law.power(k) - (np.abs(Y[0]) ** 2).sum() / 2 / w**2, 1e-4, 0.99999)
+    c = conditions(k, w)
+    js = np.array([j for j in range(J, J - 200, -5) if j > 0 and abs(Y[j + 1, 0]) > np.exp(20)])
+    t, S = late(k, w, a, js, at=True, top=3 * action(k)[1])
+    d = np.log(Y[js + 1, 0]) - t
+    u = np.array([np.log(unmixed(Y[j + 1], k, w, s)) for j, s in zip(js, S)]) - t
+    new = not os.path.exists(SETTLE)
+    turn = lambda x: f"{(x.imag / 2 / np.pi + c[0] / 2) % 1:.4f}"
+    with open(SETTLE, "a", newline="") as f:
+        o = csv.writer(f, lineterminator="\n")
+        if new:
+            head = "omega l J M a power S_over_S0 ln_abs_g size_condition ln_K turns_of_K unmixed turns_unmixed"
+            o.writerow(head.split())
+        for j, x, z, s in zip(js, d, u, S):
+            row = [f"{w:.6f}", f"{ell(k, w):.5f}", J, M, f"{a:.6f}", j, f"{s / action(k)[1]:.4f}"]
+            row += [f"{np.log(abs(Y[j + 1, 0])):.3f}", f"{c[1]:.4f}", f"{x.real - c[1]:.4f}", turn(x)]
+            o.writerow(row + [f"{z.real - c[1]:.4f}", turn(z)])
+            if j in (js[0], js[-1]):
+                print(*row, flush=True)
+
+
+def settle(state, targets, Js):
     """ln K = ln|g/tail| less the size condition, where the source leads.  The map for J powers is a = 0.8 of the
     largest that keeps the zigzag outside the unit disc, or less, so that ln|g| stays near 75, for the words of the
     solver.  The powers below J read the same solution at larger S, as long as they are above e^20."""
+    if len(targets) > 1:
+        for target in targets:
+            state = settle(state, [target], Js)
+        return state
     import subprocess
     import tempfile
 
     import ladder_climb as lc
 
-    _, _, a, w, Y, Z = lc.read(state)
-    M, tmp = int(OPT["m"]), tempfile.mkdtemp()
+    a, w, Y, Z = lc.read(state)[2:] if isinstance(state, str) else state
+    M, tmp, target = int(OPT["m"]), tempfile.mkdtemp(), targets[0]
     k1 = float(np.tanh(2 * w * np.exp(-target)))
     B, S0 = action(k1)[:2]
-    top, size = 0.8 * 4 * S0 / w**2, conditions(k1, w)[1] + 4
+    top, size = 0.8 * 4 * S0 / w**2, max(conditions(k1, w)[1] + 4, 0)
 
     def scale(J):
         f = lambda x: late(k1, w, np.exp(x), J, top=3 * S0).real + size - 75
@@ -467,28 +501,11 @@ def settle(state, target, Js):
             sys.exit(f"the held solve with {J} powers failed")
         Y, Z, g = o
         a = new
-        k = law.brentq(lambda k: law.power(k) - ratio(Y) * abs(Y[0, 0]) ** 2 / w**2, 1e-4, 0.9)
-        G, c = np.append(Y[:, 0], g), conditions(k, w)
-        js = np.array([j for j in range(J, J - 200, -5) if j > 0 and abs(G[j + 1]) > np.exp(20)])
-        t, S = late(k, w, a, js, at=True, top=3 * action(k)[1])
-        d = np.log(G[js + 1]) - t
         rows = np.vstack([Y, np.r_[g, np.zeros(Y.shape[1] - 1)]])
-        u = np.array([np.log(unmixed(rows[j + 1], k, w, s)) for j, s in zip(js, S)]) - t
         if "keep" in OPT:
-            np.savez_compressed(f"{OPT['keep']}/held_w{w:.2f}_l{target}_J{J}_M{M}", Y=rows, a=a, k=k, w=w)
-        new = not os.path.exists(SETTLE)
-        with open(SETTLE, "a", newline="") as f:
-            o = csv.writer(f, lineterminator="\n")
-            if new:
-                head = "omega l J M a power S_over_S0 ln_abs_g size_condition ln_K turns_of_K unmixed turns_unmixed"
-                o.writerow(head.split())
-            for j, x, z, s in zip(js, d, u, S):
-                row = [f"{w:.6f}", f"{ell(k, w):.5f}", J, M, f"{a:.6f}", j, f"{s / action(k)[1]:.4f}"]
-                row += [f"{np.log(abs(G[j + 1])):.3f}", f"{c[1]:.4f}", f"{x.real - c[1]:.4f}"]
-                turn = lambda x: f"{(x.imag / 2 / np.pi + c[0] / 2) % 1:.4f}"
-                o.writerow(row + [turn(x), f"{z.real - c[1]:.4f}", turn(z)])
-                if j in (js[0], js[-1]):
-                    print(*row, flush=True)
+            np.savez_compressed(f"{OPT['keep']}/held_w{w:.2f}_l{target}_J{J}_M{M}", Y=rows, a=a, w=w)
+        reading(rows, a, w)
+    return a, w, Y, Z
 
 
 def settled():
@@ -1085,8 +1102,14 @@ if __name__ == "__main__":
         held(v[1], float(v[2]), int(v[3]), list(map(float, v[4].split(","))))
     elif cmd == "fixed":
         fixed(v[1], float(v[2]), int(v[3]), int(v[4]), float(v[5]), list(map(float, v[6].split(","))))
+    elif cmd == "reread":
+        if os.path.exists(SETTLE):
+            os.remove(SETTLE)
+        for p in v[1:]:
+            x = np.load(p)
+            reading(x["Y"], float(x["a"]), float(x["w"]))
     elif cmd == "settle":
-        settle(v[1], float(v[2]), list(map(int, v[3].split(","))))
+        settle(v[1], list(map(float, v[2].split(","))), list(map(int, v[3].split(","))))
     elif cmd == "settled":
         settled()
     elif cmd == "offlist":

@@ -28,6 +28,7 @@ import mpmath as mp
 import numpy as np
 from scipy.integrate import solve_ivp
 from scipy.optimize import brentq, fsolve
+from scipy.special import ellipkm1
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CENTERS = os.path.join(HERE, "data", "ladder_law_centers.csv")
@@ -46,6 +47,12 @@ def dperiod(a, B):
     K, E = mp.ellipk(m), mp.ellipe(m)
     Km = (E - (1 - m) * K) / (2 * m * (1 - m))
     return -2 * (a * a - B * B) * (8 * Km * B / (a + B) ** mp.mpf(2.5) - 2 * K / (a + B) ** mp.mpf(1.5))
+
+
+def closed(y, B):
+    """C^2 at S = -S0 + y by the closed form, y > 0"""
+    a = B / np.tanh(2 * B * y)
+    return (4 * ellipkm1(2 * B / (a + B)) / np.sqrt(a + B) / (2 * np.pi)) ** 2
 
 
 def shape(k):
