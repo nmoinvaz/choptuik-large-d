@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """#1329 (leansmooth, row 75): writes lean/DSS/NKBoxNumbers.lean, the per-box and per-node numbers of nk_box.py that
-`NKFinalReal.certificate_poly_numbers` and `NKBoxStep.nodes_to_box_sharp` take, with every arithmetic step a kernel check.
+`NKFinalReal.certificate_poly_numbers` and `NKBoxAllow.box_bound_prog` take, with every arithmetic step a kernel check.
 
     python3 lean/tools/gen_nk_box_numbers.py [--data DIR]          write the file (DIR: solver/inner_conv/data)
     ... --boxes=1,2,3                                              only these boxes (the file says so); with --check too
@@ -23,9 +23,12 @@ Input, written by nk_box.py (the table of lean-smooth REPORT.md names the line o
 
 Every float is read exactly (a double is a rational) and rounded outward to 12 digits: up when it must be an upper
 bound, down for lower bounds. The numbers of a box are the max over its nodes. The checks, in exact rationals:
-  Z column  (m + shift + tau + eps)/cos + eps + tau <= box.Z   (and high, wide <= box.Z)    nodes_to_box_sharp, box_bound
+  Z column  (m + tau + eps)/c0 + eps + tau <= box.Z   (and high, wide <= box.Z)          box_bound_prog (nk_box.py's join)
+            c0 + d N 2^-30 <= cos(pi d/2N)                                               CosCheck, cos_of_check
   R column  the same against box.R
   field     qbRat <= q < 1, res < (1 - q) eps1                                           qb_le_box, FieldNumsAt
+            q is qbRat rounded up at four digits and eps1 = 1.01 res/(1 - q) rounded up, neither is the program's;
+            tau is the largest node value of tV (tF) times max(1, (1 - q_node)/(1 - q)): a bound of the program's tau at the radius 1.01 TE_node/(1 - q)
   ydist     the Y parts of the center distances <= yBudgetIJ;  rec_vs_box1 <= box1.r - inf.r
 """
 import importlib.util
@@ -44,7 +47,9 @@ BOXES = {1: (Fraction(0), Fraction(1, 2000)), 2: (Fraction(1, 2000), Fraction(13
          3: (Fraction(13, 10000), Fraction(21, 6250)), 4: (Fraction(21, 6250), Fraction(1, 198))}
 KEYS = ("Y", "c", "W", "Z", "G", "E", "P", "Y1", "Z1", "R1")
 COS_K = 6
-MUTATIONS = ("q", "res", "ydist", "rec", "rho", "high")
+OPENS = ("open Set DSS.NKStored DSS.NKCenterData DSS.NKBoxArith DSS.NKNumbers DSS.NKNodes DSS.NKCheb DSS.NKAlgebra "
+         "DSS.NKBoxCover DSS.NKBoxAllow DSS.NKBindNums")
+MUTATIONS = ("c0", "shift", "q", "eps1", "res", "ydist", "rec", "rho", "high")
 
 
 def fr(x):
@@ -95,18 +100,18 @@ def cos_low(theta, k):
 
 def invented(i):
     """TEST DATA: invented numbers shaped like box i, NOT from any run of nk_box.py. Used by --selftest only."""
-    N = 25
+    N = 61
     zs, rs = float(stored()[f"box{i}"]["Z"]), float(stored()[f"box{i}"]["R"])
     nodes = []
     for j in range(N):
         s = 1 + 0.001 * (j % 5)
         nodes.append({"i": j, "own": 0.60 * zs * s, "R": 0.5 * rs * s, "tV": 2.0e-9 * s, "tF": 1.0e-17 * s,
-                      "high": 0.50 * zs * s, "wide": 0.10 * zs * s, "q": 0.30 * s, "k": 1.0 + 1e-4 * s, "TE": 3.0e-13 * s,
-                      "tE": 5.0e-13 * s,
+                      "high": 0.50 * zs * s, "wide": 0.10 * zs * s, "q": 0.001 * s, "k": 1.0 + 1e-4 * s, "TE": 3.0e-13 * s,
+                      "tE": 1.01 * 3.0e-13 * s / (1 - 0.001 * s),
                       "n": dict(zip(KEYS, [12.0 * s, 1.5 * s, 18.0 * s, 100.0 * s, 150.0 * s, 70.0 * s, 80.0 * s, 15.0 * s,
                                            0.05 * s, 0.02 * s]))})
     return {"format": 1, "box": i, "rho": "41/1024", "e": [str(BOXES[i][0]), str(BOXES[i][1])], "N": N, "nodes": nodes,
-            "Z": {"rho": 10.0, "d": 9, "B": 0.9}, "R": {"rho": 10.0, "d": 9, "B": 1e-13}}
+            "Z": {"rho": 10.0, "d": 20, "B": 1e10 * zs}, "R": {"rho": 10.0, "d": 20, "B": 1e10 * rs}}
 
 
 def invented_extra():
@@ -160,61 +165,80 @@ def derive(boxes, extra, mutate=None):
         assert sorted(v["i"] for v in nodes) == list(range(b["N"])), f"box {i}: node indices"
         mx = lambda key: max(up(v[key]) for v in nodes)
         r = dict(N=b["N"], lo=lo, hi=hi)
+        K = mx("k")
+        rs = max(up(v["TE"]) for v in nodes)
+        n0 = {k: max(up(v["n"][k]) for v in nodes) for k in KEYS}
+
+        def field(eps1):
+            a = rho * eps1
+            fa = 1 + Fraction(101, 100) * a
+            Wb = n0["W"] * fa if mutate != "ball" else n0["W"]
+            Zb = n0["Z"] + K / rho * n0["W"] * Fraction(101, 100) * a if mutate != "ball" else n0["Z"]
+            Pb = n0["P"] + Fraction(1, 2) * hi * rho * (Zb - n0["Z"]) * (Zb + n0["Z"])
+            Eb = n0["E"] + 2 * eps1
+            qbr = (1 + hi / (1 - hi) * rho * Eb) * (Fraction(1, 2) * hi * rho * K * (1 / (1 - rho * eps1)) * Zb * Wb) + hi / (1 - hi) * rho * (Pb + 2 * Eb)
+            return dict(Wb=Wb, Zb=Zb, Pb=Pb, Eb=Eb, qb=qbr)
+
+        eps1, f = Fraction(0), field(Fraction(0))
+        q = up(f["qb"], 4)
+        for _ in range(8):          # qb depends on eps1, weakly
+            if not q < 1:
+                break
+            wanted = up(Fraction(101, 100) * rs / (1 - q), 6)
+            if wanted == eps1:
+                break
+            eps1, f = wanted, field(wanted)
+            q = up(f["qb"], 4)
+        if mutate == "q":
+            q = mx("q")
+        if mutate == "eps1":
+            eps1 = mx("tE")
+            f = field(eps1)
+        lam = {v["i"]: max(Fraction(1), (1 - down(v["q"])) / (1 - q)) if q < 1 else Fraction(1) for v in nodes}
         for kind, claim in (("Z", st[f"box{i}"]["Z"]), ("R", st[f"box{i}"]["R"])):
             ell = b[kind]
             vr, d, B = up(ell["rho"]), int(ell["d"]), up(ell["B"])
             m = mx("own") if kind == "Z" else mx("R")
-            tau = mx("tV") if kind == "Z" else mx("tF")
+            key = "tV" if kind == "Z" else "tF"
+            tau = max(up(fr(v[key]) * lam[v["i"]]) for v in nodes)
             eps = 2 * B * (1 / vr) ** d / (vr - 1)
-            shift = Fraction(1, 2 ** 31) * B / ((vr + 1 / vr) / 2 - 1)
-            theta = up(Fraction(31416, 10000) * d / (2 * b["N"]) / 2 ** COS_K, 6)
+            theta = Fraction(31416, 10000) * d / (2 * b["N"]) / 2 ** COS_K
             chain = cos_low(theta, COS_K)
-            c = chain[-1]
+            allow = Fraction(d * b["N"], 2 ** 30)
+            c = down(chain[-1] - allow)
             if mutate == "eps":
                 eps = eps / 1000
             if mutate == "tau":
                 tau = Fraction(0)
-            if mutate == "shift":
-                shift = Fraction(0)
             if mutate == "cos":
                 c = Fraction(1)
-            true_cos = math.cos(math.pi * d / (2 * b["N"]))
-            need(f"box{i} {kind}: cos lower bound below cos", float(c) <= true_cos + 1e-15 or mutate == "cos")
-            need(f"box{i} {kind}: d < N", 0 < d < b["N"])
-            need(f"box{i} {kind}: angle", 2 ** COS_K * theta <= 3 and theta <= 1 and all(v >= 0 for v in chain)
-                 and Fraction(31416, 10000) * d / (2 * b["N"]) <= 2 ** COS_K * theta)
-            val = (m + shift + tau + eps) / c + eps + tau
+            if mutate == "c0":
+                c = up(chain[-1])
+            # NKBoxStep's node shift, which nk_box.py's allowance dN 2^-30 replaces
+            shift = Fraction(1, 2 ** 31) * B / ((vr + 1 / vr) / 2 - 1) if mutate == "shift" else Fraction(0)
+            need(f"box{i} {kind}: 0 < d < N <= 1000", 0 < d < b["N"] <= 1000)
+            need(f"box{i} {kind}: angle", theta <= 1 and 2 ** COS_K * theta <= 3 and all(v >= 0 for v in chain))
+            need(f"box{i} {kind}: c0 + dN 2^-30 <= cosLow", c + allow <= chain[-1] or mutate == "cos")
+            need(f"box{i} {kind}: c0 + dN 2^-30 <= cos", float(c + allow) <= math.cos(math.pi * d / (2 * b["N"])) + 1e-15 or mutate == "cos")
+            need(f"box{i} {kind}: 0 < c0", c > 0)
+            val = (m + shift + tau + eps) / c + eps + tau if c > 0 else claim + 1
             need(f"box{i} {kind}: val {float(val):.6g} <= stored {float(claim):.6g}", val <= claim)
-            r[kind] = dict(rho=vr, d=d, B=B, m=m, tau=tau, eps=eps, shift=shift, theta=theta, cos=c, val=val, claim=claim)
+            r[kind] = dict(rho=vr, d=d, B=B, m=m, tau=tau, eps=eps, c0=c, val=val, claim=claim)
         hi_, wi_ = mx("high"), mx("wide")
         if mutate == "high":
             hi_ = hi_ * 100
         need(f"box{i}: high {float(hi_):.6g} <= box.Z", hi_ <= st[f"box{i}"]["Z"])
         need(f"box{i}: wide {float(wi_):.6g} <= box.Z", wi_ <= st[f"box{i}"]["Z"])
         r["high"], r["wide"] = hi_, wi_
-        K = mx("k")
-        eps1 = max(up(v["tE"]) for v in nodes)
-        q = max(up(v["q"]) for v in nodes)
-        rs = max(up(v["TE"]) for v in nodes)
-        n0 = {k: max(up(v["n"][k]) for v in nodes) for k in KEYS}
-        a = rho * eps1
-        fa = 1 + Fraction(101, 100) * a
-        Wb = n0["W"] * fa if mutate != "ball" else n0["W"]
-        Zb = n0["Z"] + K / rho * n0["W"] * Fraction(101, 100) * a if mutate != "ball" else n0["Z"]
-        Pb = n0["P"] + Fraction(1, 2) * hi * rho * (Zb - n0["Z"]) * (Zb + n0["Z"])
-        Eb = n0["E"] + 2 * eps1
-        qbr = (1 + hi / (1 - hi) * rho * Eb) * (Fraction(1, 2) * hi * rho * K * (1 / (1 - rho * eps1)) * Zb * Wb) + hi / (1 - hi) * rho * (Pb + 2 * Eb)
-        if mutate == "q":
-            q = qbr / 2
         if mutate == "res":
             rs = rs * 10 ** 6
         if mutate == "rho":
             eps1 = Fraction(1000, 1)
         need(f"box{i}: rho eps1 < 1", rho * eps1 < 1)
-        need(f"box{i}: qb {float(qbr):.6g} <= q {float(q):.6g}", qbr <= q)
+        need(f"box{i}: qb {float(f['qb']):.6g} <= q {float(q):.6g}", f["qb"] <= q)
         need(f"box{i}: q < 1", q < 1)
         need(f"box{i}: res < (1 - q) eps1", rs < (1 - q) * eps1)
-        r["field"] = dict(K=K, eps1=eps1, q=q, res=rs, n0=n0, Wb=Wb, Zb=Zb, Pb=Pb, Eb=Eb, qb=qbr)
+        r["field"] = dict(K=K, eps1=eps1, q=q, res=rs, **f)
         res[i] = r
     yb = {}
     for ab in ("12", "23", "34"):
@@ -236,17 +260,18 @@ def render(res):
     ids = sorted(k for k in res if isinstance(k, int))
     o = []
     w = o.append
-    w("import DSS.NKBoxArith\nimport DSS.NKStored\nimport DSS.NKCenterData\n")
+    w("import DSS.NKBindNums\nimport DSS.NKBoxAllow\nimport DSS.NKStored\nimport DSS.NKCenterData\n")
     names = "{1..4}" if ids == [1, 2, 3, 4] else "{" + ",".join(map(str, ids)) + "}"
     w(f"/-!\nGenerated by `lean/tools/gen_nk_box_numbers.py` from `solver/inner_conv/data/nk_box_numbers{names}.json` and `nk_box_extra.json`; do not edit.")
     if names != "{1..4}":
         w(f"**Only box{'es' if len(ids) > 1 else ''} {', '.join(map(str, ids))}**: the other numbers of the four boxes are not in this file.")
     w("Every number is the maximum over the nodes of a box (or the minimum for lower bounds), read exactly and rounded outward to 12 digits.")
     w("For each box and column kind (`Z`: the near columns of `1 − X′F′`, `R`: `X′F`) the kernel checks")
-    w("`(m + shift + τ + ε)/c + ε + τ ≤ box.Z` (resp. `box.R`) with `c ≤ cos(πd/2N)` (`NKBoxArith.ezFactor_ge`),")
-    w("`ε = 2Bϱ^{-d}/(ϱ−1)`; for the field the numbers of `FieldNumsAt`: `qbRat ≤ q < 1` and `res < (1 − q) ε₁`; and the Y parts of the")
-    w("center distances against the budgets of `NKCenterData`. What a theorem here does not say is in the docstring of its definition.\n-/\n")
-    w("namespace DSS.NKBoxNumbers\n\nopen Set DSS.NKStored DSS.NKCenterData DSS.NKBoxArith DSS.NKNumbers DSS.NKNodes DSS.NKCheb DSS.NKAlgebra\n")
+    w("`(m + τ + ε)/c₀ + ε + τ ≤ box.Z` (resp. `box.R`) with `c₀ + dN·2⁻³⁰ ≤ cos(πd/2N)` (`NKBindNums.CosCheck`), the formula of the")
+    w("program's join (`NKBoxAllow.box_bound_prog`), with `ε = 2Bϱ^{-d}/(ϱ−1)`; for the field the numbers of `FieldNumsAt`: `qbRat ≤ q < 1` and")
+    w("`res < (1 − q) ε₁`; and the Y parts of the center distances against the budgets of `NKCenterData`.")
+    w("What a theorem here does not say is in the docstring of its definition.\n-/\n")
+    w(f"namespace DSS.NKBoxNumbers\n\n{OPENS}\n")
     for i in ids:
         r = res[i]
         p = f"b{i}_"
@@ -256,32 +281,35 @@ def render(res):
             k = r[kind]
             q = f"{p}{kind}_"
             what = "near columns of 1 − X′F′ (max over the nodes of `own`)" if kind == "Z" else "X′F (max over the nodes of `R`)"
-            w(f"/-- Box {i}, {what}: degree `d`, ellipse parameter `ϱ`, bound `B` on it, node maximum `m`, `τ`. -/")
-            w(f"def {q}d : ℕ := {k['d']}\ndef {q}rho : ℚ := {lit(k['rho'])}\ndef {q}B : ℚ := {lit(k['B'])}")
-            w(f"def {q}m : ℚ := {lit(k['m'])}\ndef {q}tau : ℚ := {lit(k['tau'])}")
-            w(f"/-- `ε = 2Bϱ^(−d)/(ϱ − 1)` and the shift of the node maxima from the program's nodes (rounded to 2⁻³⁰) to the exact zeros of `T_N`")
-            w(f"(Cauchy's estimate of `f′` on `[−1, 1]`: `B/(a − 1)`, `a = (ϱ + 1/ϱ)/2`, times `2⁻³¹`; **not proved in Lean**). -/")
+            w(f"/-- Box {i}, {what}: degree `d`, ellipse parameter `ϱ`, bound `B` on it, node maximum `m`. -/")
+            w(f"def {q}d : ℕ := {k['d']}\ndef {q}rho : ℚ := {lit(k['rho'])}\ndef {q}B : ℚ := {lit(k['B'])}\ndef {q}m : ℚ := {lit(k['m'])}")
+            tname = "tV" if kind == "Z" else "tF"
+            w(f"/-- The largest node value of `{tname}` times `max(1, (1 − q_node)/(1 − q))`: a bound of the program's `τ` at the radius `1.01 TE_node/(1 − q)`")
+            w(f"(`τ` is affine in the radius with nonnegative coefficients; **not proved in Lean**). -/")
+            w(f"def {q}tau : ℚ := {lit(k['tau'])}")
             w(f"def {q}eps : ℚ := 2 * {q}B * (1 / {q}rho) ^ {q}d / ({q}rho - 1)")
-            w(f"def {q}shift : ℚ := (1 / 2 ^ 31) * {q}B / (({q}rho + 1 / {q}rho) / 2 - 1)")
-            w(f"def {q}theta : ℚ := {lit(k['theta'])}\ndef {q}cos : ℚ := cosLow {q}theta {COS_K}\n")
-            w(f"theorem {q}cos_le : ({q}cos : ℝ) ≤ ezFactor {p}N {q}d :=")
-            w(f"  ezFactor_ge (k := {COS_K}) (by norm_num [{p}N]) (by norm_num [{q}theta]) (by norm_num [{q}theta])")
-            w(f"    (by norm_num [{q}theta, {q}d, {p}N]) (by norm_num [{q}theta]) (by decide +kernel)\n")
-            w(f"/-- The value `(m + shift + τ + ε)/c + ε + τ` of `NKBoxStep.nodes_to_box_sharp` (with `τ` the frozen-`H` gap at both ends). -/")
-            w(f"def {q}val : ℚ := ({q}m + {q}shift + {q}tau + {q}eps) / {q}cos + {q}eps + {q}tau\n")
+            w(f"/-- A lower bound of `cos(πd/2N) − dN·2⁻³⁰`. -/\ndef {q}c0 : ℚ := {lit(k['c0'])}\n")
+            w(f"theorem {q}cos : CosCheck {p}N {q}d {COS_K} {q}c0 := by")
+            w(f"  unfold CosCheck")
+            w(f"  refine ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, fun j hj => ?_, ?_⟩")
+            w(f"  · exact (show ∀ j < {COS_K + 1}, 0 ≤ cosLow (thetaOf {p}N {q}d {COS_K}) j by decide +kernel) j (Nat.lt_succ_of_le hj)")
+            w(f"  · rw [show ((2 : ℚ) ^ (-30 : ℤ)) = 1 / 2 ^ 30 by norm_num]; decide +kernel\n")
+            w(f"/-- The value `(m + τ + ε)/c₀ + ε + τ` of the program's join (with `τ` the frozen-`H` gap at both ends). -/")
+            w(f"def {q}val : ℚ := ({q}m + {q}tau + {q}eps) / {q}c0 + {q}eps + {q}tau\n")
             tgt = "Z" if kind == "Z" else "R"
             w(f"theorem {q}val_le : {q}val ≤ box{i}.{tgt} := by decide +kernel\n")
-            w(f"/-- The statement of the node step for a function `f` analytic on `Ell ϱ` with the bound `B` and the node values `m + shift + τ`. -/")
+            w(f"/-- The statement of the node step for a function `f` analytic on `Ell ϱ` with the bound `B` and the node values `m + τ`. -/")
             w(f"theorem {q}bound {{V : Type*}} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V] {{f : ℂ → V}}")
             w(f"    (hf : DifferentiableOn ℂ f (Ell ({q}rho : ℝ))) (hB : ∀ w ∈ Ell ({q}rho : ℝ), ‖f w‖ ≤ ({q}B : ℝ))")
-            w(f"    (hnode : ∀ j < {p}N, ‖f (node {p}N j : ℂ)‖ ≤ (({q}m + {q}shift + {q}tau : ℚ) : ℝ)) {{x : ℝ}} (hx : |x| ≤ 1) :")
+            w(f"    (hnode : ∀ j < {p}N, ‖f (rnode {p}N j : ℂ)‖ ≤ (({q}m + {q}tau : ℚ) : ℝ)) {{x : ℝ}} (hx : |x| ≤ 1) :")
             w(f"    ‖f (x : ℂ)‖ ≤ (({q}val - {q}tau : ℚ) : ℝ) := by")
             w(f"  have hr : (1 : ℝ) < ({q}rho : ℝ) := by norm_num [{q}rho]")
-            w(f"  have hc0 : (0 : ℝ) < ({q}cos : ℝ) := by norm_num [{q}cos, cosLow, cosStep, cosSeed, {q}theta]")
+            w(f"  have hc0 : (0 : ℝ) < ({q}c0 : ℝ) := by exact_mod_cast (show (0 : ℚ) < {q}c0 by decide +kernel)")
             w(f"  have hε : 2 * ({q}B : ℝ) * (({q}rho : ℝ)⁻¹) ^ {q}d / (({q}rho : ℝ) - 1) ≤ ({q}eps : ℝ) := by")
-            w(f"    refine le_of_eq ?_; unfold {q}eps; push_cast; field_simp")
-            w(f"  have h := box_bound (by norm_num [{p}N]) (by norm_num [{p}N, {q}d]) hr hf hB hnode hc0 {q}cos_le hε hx")
-            w(f"  have e : (({q}val - {q}tau : ℚ) : ℝ) = (({q}m + {q}shift + {q}tau : ℚ) + ({q}eps : ℚ)) / ({q}cos : ℝ) + ({q}eps : ℝ) := by")
+            w(f"    refine le_of_eq ?_; unfold {q}eps; push_cast; ring")
+            w(f"  have h := box_bound_prog (by norm_num [{p}N]) (by norm_num [{p}N]) (by norm_num [{p}N, {q}d]) (by norm_num [{q}d])")
+            w(f"    hr hf hB hnode hc0 (cos_of_check {q}cos) hε hx")
+            w(f"  have e : (({q}val - {q}tau : ℚ) : ℝ) = ((({q}m + {q}tau : ℚ) : ℝ) + ({q}eps : ℝ)) / ({q}c0 : ℝ) + ({q}eps : ℝ) := by")
             w(f"    unfold {q}val; push_cast; ring")
             w(f"  rw [e]; exact h\n")
         w(f"def {p}high : ℚ := {lit(r['high'])}\ndef {p}wide : ℚ := {lit(r['wide'])}")
@@ -289,7 +317,7 @@ def render(res):
         f = r["field"]
         w(f"/-- Box {i}, the numbers of `FieldNumsAt`: `K/ρ` bounds `‖B(ω)‖`, `ε₁` the radius of the ball of `E`, `res` bounds `‖Φ(E₁;x) − E₁‖` on the ball of `x`,")
         w(f"`Wb Zb Pb Eb` bound the fields on the ball of `E` (the program's norms enlarged by the radius: `W·(1 + 1.01ρε₁)` etc.; **the enlargement of")
-        w(f"`Z` and `P` is not proved in Lean**), `q` is the largest of the nodes' `q`. -/")
+        w(f"`Z` and `P` is not proved in Lean**). `q` is `qbRat` rounded up at four digits and `ε₁ = 1.01 res/(1 − q)` rounded up. -/")
         w(f"def {p}rhoQ : ℚ := (41 / 1024 : ℚ)\ndef {p}eMax : ℚ := {lit(r['hi'])}")
         for nm, key in (("K", "K"), ("eps1", "eps1"), ("q", "q"), ("res", "res"), ("Wb", "Wb"), ("Zb", "Zb"), ("Pb", "Pb"), ("Eb", "Eb")):
             w(f"def {p}{nm} : ℚ := {lit(f[key])}")
@@ -321,7 +349,7 @@ def review_files(text, errors):
     spec = importlib.util.spec_from_file_location("mfm", ROOT / "lean" / "review" / "make_mustfail_leanmap.py")
     mfm = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mfm)
-    head = ["import DSS.NKBoxNumbers", "", "open Set DSS.NKStored DSS.NKCenterData DSS.NKBoxArith DSS.NKNumbers DSS.NKNodes DSS.NKCheb DSS.NKAlgebra", ""]
+    head = ["import DSS.NKBoxNumbers", "", OPENS, ""]
     ax = head + ["/-!", "Axioms of the theorems of `DSS/NKBoxNumbers.lean` (#1329, leansmooth, proof/FORMAL.md row 75). From `lean/`:", "",
                  "    lake env lean review/Axioms_leansmoothnum.lean", "", "Made by `tools/gen_nk_box_numbers.py --review`.", "-/", "", "namespace DSS.NKBoxNumbers", ""]
     wrongs = []
