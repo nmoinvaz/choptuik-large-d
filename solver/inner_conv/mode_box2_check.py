@@ -23,7 +23,11 @@ It reads the centers' polynomials (nk_box.py's poly.json, Chebyshev series in e)
         of k - 1 if k were --rounding too small (moved_by is a series in (R, k - 1) with nonnegative coefficients, so a k - 1 smaller by the factor 1/(1 + t) lowers every moved field
         by at most that factor; the fields' errors enter a column only through `errors`). Exit 0 if k >= the exact k and every column plus its increase stays below 1.
 
---mutate=shift (e of A moved by 1e-9), drop (the last Chebyshev order of A left out), bigr (rfields below rcert + the difference), box (review: the first box's map), low (kbound: 0.99 for 1.01), w (kbound: w0 = 5.0): each must exit 1.
+    python3 mode_box2_check.py fields FIELDS.npz A.json LO HI [--tol=1e-13]
+        the field file's e, w and Y at its Ny nodes of y against A.json's polynomials at the same e (t = y exactly): the field file was made from this center. The Y of the field file is
+        a float64 interpolation from K_f states, so the difference is its dropped orders and rounding, not zero. Exit 0 if every node is below --tol in sum |Y| + |w|.
+
+--mutate=shift (poly: e of A moved by 1e-9; fields: y moved by 1e-3), drop (the last Chebyshev order of A left out), bigr (rfields below rcert + the difference), box (review: the first box's map), low (kbound: 0.99 for 1.01), w (kbound: w0 = 5.0): each must exit 1.
 """
 import json
 import re
@@ -134,5 +138,17 @@ def cmd_kbound(a):
     ok = float(Fraction(k_run) - need) >= 0 and worst < 1; print("PASS" if ok else "FAIL"); return 0 if ok else 1
 
 
+def cmd_fields(a):
+    import numpy as np
+    o = np.load(a[0]); ao, aw = load(a[1]); lo, hi = Fraction(a[2]), Fraction(a[3]); tol = mp.mpf(kw.get("tol", "1e-13")); Ny = len(o["w"]); K = len(aw); worst = mp.mpf(0); Y = o["Y"]
+    assert Fraction(float(o["ec"])) == (lo + hi) / 2 or abs(Fraction(float(o["ec"])) - (lo + hi) / 2) < Fraction(1, 10 ** 15), "the field file is about another box"
+    for i in range(Ny):
+        y = Fraction(float(np.cos(np.pi * (2 * i + 1) / (2 * Ny)))); t = y + (Fraction(1, 1000) if mutate == "shift" else 0); T = tm(t, K); ev = evaluate(ao["Y"], T); h = Y.shape[2] // 2
+        dY = sum((abs(mp.mpc(complex(Y[i, j, m + h])) - ev.get((j, m), 0)) for j in range(Y.shape[1]) for m in range(-h, h + 1)), mp.mpf(0)); dY += sum(abs(v) for k, v in ev.items() if k[0] >= Y.shape[1] or abs(k[1]) > h)
+        e_poly = (lo + hi) / 2 + (hi - lo) / 2 * y; dw = abs(sum(c * x for c, x in zip(aw, T)) - mp.mpf(float(o["w"][i]))); de = abs(mp.mpf(float(o["e"][i])) - mp.mpf(e_poly.numerator) / e_poly.denominator)
+        print(f"node {i}: e - e(y) {mp.nstr(de, 2)}, sum |Y_file - Y_poly| {mp.nstr(dY, 3)}, |w_file - w_poly| {mp.nstr(dw, 3)}"); worst = max(worst, dY + dw)
+    ok = worst < tol; print(f"largest {mp.nstr(worst, 3)} against {mp.nstr(tol, 2)}"); print("PASS" if ok else "FAIL"); return 0 if ok else 1
+
+
 if __name__ == "__main__":
-    args = [v for v in sys.argv[1:] if not v.startswith("--")]; sys.exit(dict(poly=cmd_poly, omega=cmd_omega, cert=cmd_cert, review=cmd_review, kbound=cmd_kbound)[args[0]](args[1:]))
+    args = [v for v in sys.argv[1:] if not v.startswith("--")]; sys.exit(dict(poly=cmd_poly, omega=cmd_omega, cert=cmd_cert, review=cmd_review, kbound=cmd_kbound, fields=cmd_fields)[args[0]](args[1:]))
