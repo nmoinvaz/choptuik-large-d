@@ -169,3 +169,5 @@ import DSS.NKHoloFix
 import DSS.NKComplexE
 import DSS.NKComplexCol
 import DSS.NKColumnBound
+import DSS.NKBoxAllow
+import DSS.NKColumnProg
