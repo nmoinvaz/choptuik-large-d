@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 645 result · 92 negative · 116 correction · 8 retraction · 58 superseded
+60 discovery · 647 result · 92 negative · 116 correction · 8 retraction · 58 superseded
 
 ## Discovery
 
@@ -73,6 +73,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1064"></a>F1064 | 2026-12-26 | Lean proves the area theorem, Koebe's quarter theorem with the constant 1/4 and the reflection principle, none of them found in Mathlib 4.34.1. From them it proves the first lemma of the large-D proof of echo-free solutions at one boundary line, and its third step: smooth at the light cone exactly when real on both sides. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
+| <a id="f1063"></a>F1063 | 2026-12-26 | Lean proves that the solutions of the certificate for every real D >= 200 are smooth in both variables (u, theta) inside the certificate's radius. At D = infinity this needs no further hypothesis. At finite D it uses the program's contraction number q < 1, which stays a hypothesis with the other computed bounds. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1062"></a>F1062 | 2026-12-26 | A second program, started from the solver's states, converges on solutions 6 to 11 at D = infinity and finds the field equations met, also at D = 1000. Its periods agree with the table's from 4e-14 at solution 6 to 5e-9 at solution 11. No search for further solutions between them was made. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1061"></a>F1061 | 2026-12-26 | The certificates at D = 175 and D = 150 are reviewed and hold. The 16 bounds used at 1/(D - 2) > 0 were derived again by hand, and a second program gets the residual and 40 sample columns below the printed bounds. The bound of the second derivative rests on one program. Estimates say that D 140 and 130 would need about 100 and 116 powers. | certified | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f999"></a>F999 | 2026-12-25 | Rule for the smooth solutions without an echo at large r: N = (D-2)/2 + m + 3/4 + b(1 - Q/2)/r, Q = r^2/(D-2), b = 0.91026. All 45 tried at five D from 27 to 152 lie within 0.56/r^2, nine of them forecast with a tolerance first. It would give infinitely many at every large whole D. The factor 1 - Q/2 is read off, not derived. | conjecture | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
