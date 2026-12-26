@@ -865,7 +865,7 @@ COLS = ["row", "cells", "edge", "ray_k", "speed", "margin", "ghosts", "order", "
         "steps",
         "wall_s", "max_da", "max_dc", "zeros", "Delta", "Delta_err", "dist_0", "dist_1", "dist_4", "dist_8", "dist_12", "dist_16",
         "err_max_6", "x_ray_16", "cells_16", "diff_all", "diff_cone", "diff_a", "factor_0_16", "rate_a", "rate_b", "gamma_a",
-        "gamma_b", "gamma_err_a", "gamma_err_b", "growth_echo_a", "sign_resid",
+        "gamma_b", "gamma_err_a", "gamma_err_b", "growth_echo_a", "growth_echo_b", "sign_resid",
         "over_floor", "I_1", "I_2", "I_3", "dI_1", "dI_2", "dI_3", "lobe_ratio", "lobe_ratio_23", "K_1", "K_2",
         "K_3", "dK_1", "dK_2", "dK_3", "k_ratio", "k_ratio_23", "gamma_k", "gamma_k_23"]
 DIST = ((0, "dist_0"), (1, "dist_1"), (4, "dist_4"), (8, "dist_8"), (12, "dist_12"), (16, "dist_16"))
@@ -1068,6 +1068,7 @@ def table():
             if j + 1 < len(d):
                 r[ratio] = f"{d[j + 1] / d[j]:.5f}"
                 r[gamma] = f"{delta / (2 * math.log(abs(d[j + 1] / d[j]))):.6f}"
+                r[("growth_echo_a", "growth_echo_b")[j]] = f"{(d[j + 1] / d[j]) ** 2:.3f}"
         a, b = runs[name], runs[other]
         if not pair and not a["meta"]["status"] and not b["meta"]["status"]:
             va, vb = lobes(np, a["t"], a["pt0"]), lobes(np, b["t"], b["pt0"])

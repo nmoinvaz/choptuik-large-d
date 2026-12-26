@@ -137,7 +137,7 @@ across L₀ (table `solver/matter/data/near_start_control.csv`, runs in `I1331-c
 `check --part=rate` exits 1. *Numerical evidence.*
 
 - **The arrays' end decides the run.** With the end on the whole grid or on the ingoing light ray, its errors grow and
-  the run fails by t = 0.65, so §4's smooth cut does not work on a fixed grid here. The end used moves faster than
+  the run fails by t = 0.66, so §4's smooth cut does not work on a fixed grid here. The end used moves faster than
   light, dr/dt = −1.149 α/a, from x = 1 to the centre at τ₀ + 9Δ/8: nothing enters it. At τ₀ + Δ it holds 125 cells of
   4096.
 
@@ -160,8 +160,8 @@ across L₀ (table `solver/matter/data/near_start_control.csv`, runs in `I1331-c
 | K, lobes 1 to 2 | −9.83: −2.5%, 96.6 | −9.69: −1.9%, 93.9 |
 | K, lobes 2 to 3 | | −9.85: −2.6%, 96.9 |
 
-- The error does not shrink on the finer pair. I has no third lobe there (the 4096 run fails before the fourth zero).
-  The grid also feeds the difference at every step, perhaps about like e^(2τ) (ratio −8.26), close to the mode's.
+- On the finer pair I's error grows and K's falls. I has no third lobe there (the 4096 run fails before the fourth
+  zero). The grid also feeds the difference at every step, perhaps about like e^(2τ) (ratio −8.26), close to the mode's.
 - **A perturbation put in once** has no such source, and is not yet the mode: from the second lobe to the third the
   shaped one grows by −6.1 and the bump by −1.3, on 4096 and 8192 cells. Step 3 cannot take a rate from this method
   until later lobes agree.
