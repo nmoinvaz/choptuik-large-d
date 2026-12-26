@@ -17,3 +17,13 @@ Written 2026-12-26 07:25 UTC, before the runs they are about.
    unknown, and 1/b or alpha a in its place removes it. Fails if E and Y have the same radius.
 4. **The profile.** Forecast: over 90% of the time at J 600 is in the convolutions of the 2K + 1 tangents (`linear`), at 384
    bits. The time grows as J^2 K^2 G.
+
+## Stage 1, second part (07:33 UTC, before the runs)
+
+5. **The constraint in the weak directions** (`rtshoot newton --noise`), M 32. Forecast: from the prediction at D 9.1 whose Delta
+   is 5.9e-7 off (its |F| is 9.3e-6) the solve ends within 2 Jacobians, and Delta is within 1e-6 of 4.2455826; from the prediction at
+   D 8.8 (3.5e-6 off) within 1e-6 of the series value. The control (the constraint with a wrong half) must fail or miss by more than
+   1e-4. Fails if a stage needs more than 4 Jacobians.
+6. **The series solver in double-double.** At D 12, M 41, J 330 a Newton step takes 27.6 s with 6 words, 11.1 s with 3 words
+   (`-DFL=2 -DIL=1 -DGROW=24`), the same omega in 34 digits. Forecast: double-double on two lanes takes 2 to 4 s and gives
+   Delta to 1e-12.
