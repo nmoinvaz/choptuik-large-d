@@ -167,7 +167,8 @@ python3 nk_point.py CENTRE 20002 90 41 --Jc=130 --Mc=121 --rho=1/36 --M2=161 --d
 
 CENTRE is `forecast/c3_1.json` of raw folder `I361-361s2box`. The run was made with commit `1b30b671c`, the samples'
 commit. The run took 5934 s on one thread and 5.55 GB (`logs/point20002_full.log`). Its control `--mutate=shift`, which
-moves ω by 1e-6, «SHIFT».
+moves ω by 1e-6, exits 1: R = 2.94 against 3.77e-17, and it does not close (6103 s, 5.56 GB,
+`logs/point20002_shift.log`). This run's C is Cauchy's. The join of the box takes C from commit `1dde7ce1c` (section 6).
 
 ## 6. Commands
 
@@ -226,6 +227,7 @@ python3 nk_box_join_point.py box.json $DIR/poly.json POINT --r=2.06e-16 --first=
 |---|---|---|---|
 | `nk_box_xsum_check.py --xsum=small` | the rounding bound holds against exact sums (error 3.3e-6, bound 2.3e-5) | 0 | `--mutate=tight`: 1 |
 | `nk_box_same.py` on one small sample | the defaults give the first solution's numbers bit for bit | 0 | `--mutate=ulp`: 1 |
+| `nk_point.py` at D = 20002, section 5 | one finite dimension of the box closes (Z = 0.6614, R = 3.77e-17) | 0 | `--mutate=shift`: 1 |
 | `nk_box_join_point.py` on planted records | the two tests of section 1 pass on a known case | 0 | `--mutate=shift`, `--mutate=same`: 1 |
 | `nk_point_tol_check.py` on a small case at finite D | the warning fires at tol 2e-9 and not at 1e-14 | 0 | `--mutate=loose`: 1 |
 | `nk_point_errv_check.py` at D = 20002, small block | V in float64 and in 128-bit arb differ by at most 3.7e-4 of γ · weighted; `weighted` is the float chain's on the moduli | 0 | `--mutate=short`, `small`, `tight`: 1 |
