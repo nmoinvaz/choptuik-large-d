@@ -6,7 +6,8 @@
 //!
 //! The directions are waves focused into the centre (notes/RT_LARGE_D.md): a unit change moves F by less than the cut.
 use super::*;
-use crate::galerkin::{top, Galerkin};
+use crate::galerkin::{pairs, top, Galerkin};
+use multidouble::dot::dd_matmul;
 use multidouble::precision::TransposeSolve;
 use multisolver::subspace::Factors;
 use rayon::prelude::*;
@@ -196,6 +197,19 @@ fn small<P: Precision<Native>>(mut a: Vecs<P>) -> (Vecs<P>, Vecs<P>, Vec<f64>) {
 /// the columns m times each column of c
 fn times<P: Precision<Native>>(m: &Vecs<P>, c: &[Vec<P::Scalar>]) -> Vecs<P> {
     let n = m[0].len();
+    if P::PARTS == 2 && !c.is_empty() {
+        let (ch, cl) = pairs::<P>(c.iter().flatten());
+        let rows: Vec<usize> = (0..n).step_by(256).collect();
+        let blocks: Vec<_> = rows.par_iter().map(|&a| {
+            let (h, l) = pairs::<P>(m.iter().flat_map(|q| &q[a..n.min(a + 256)]));
+            dd_matmul(c.len(), m.len(), h.len() / m.len(), (&ch, &cl), (&h, &l), true)
+        }).collect();
+        let of = |i: usize| blocks.iter().flat_map(move |(h, l)| {
+            let k = i * h.len() / c.len()..(i + 1) * h.len() / c.len();
+            h[k.clone()].iter().zip(&l[k]).map(|(&hi, &lo)| P::from_dd(DD { hi, lo }))
+        });
+        return (0..c.len()).map(|i| of(i).collect()).collect();
+    }
     c.par_iter().map(|c| (0..n).map(|i| P::dot(m.iter().zip(c).map(|(m, &c)| (m[i], c)))).collect()).collect()
 }
 
@@ -764,5 +778,28 @@ mod tests {
                 assert!((hi::<P>(dot::<P>(a, b)) - f64::from(i == j)).abs() < 1e-30);
             }
         }
+    }
+
+    /// `times` against its sums one by one, to the rounding of a sum of 37 terms, and its control, two columns of c exchanged
+    #[test]
+    fn times_is_the_sum_of_the_columns() {
+        type P = Double;
+        let mut seed = 1u64;
+        let mut next = || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            of::<P>((seed >> 11) as f64 / (1u64 << 52) as f64 - 1.0) / of::<P>(3.0)
+        };
+        let m: Vecs<P> = (0..37).map(|_| (0..700).map(|_| next()).collect()).collect();
+        let mut c: Vecs<P> = (0..5).map(|_| (0..37).map(|_| next()).collect()).collect();
+        let one_by_one: Vecs<P> = c.iter().map(|c| (0..700).map(|i| dot::<P>(&m.iter().map(|m| m[i]).collect::<Vec<_>>(), c)).collect()).collect();
+        let off = |a: &Vecs<P>| a.iter().flatten().zip(one_by_one.iter().flatten()).map(|(&x, &y)| hi::<P>(x - y).abs()).fold(0.0, f64::max);
+        let got = times::<P>(&m, &c);
+        assert_eq!((got.len(), got[0].len()), (5, 700));
+        assert!(off(&got) < 1e-30, "{:e}", off(&got));
+        c.swap(0, 1);
+        assert!(off(&times::<P>(&m, &c)) > 1e-3);
+        assert!(times::<P>(&m, &[]).is_empty());
     }
 }

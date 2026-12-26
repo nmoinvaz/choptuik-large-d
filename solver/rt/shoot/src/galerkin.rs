@@ -5,16 +5,29 @@
 use super::*;
 use multishoot::periodic::sin_cos_pi_od;
 use multisolver::subspace::{weak_subspace, Factors};
+use multidouble::dot::dd_matmul;
 use multidouble::linalg::ld_for;
 use multidouble::od::OD;
 use multidouble::precision::TransposeSolve;
 use rayon::prelude::*;
+
+/// the high and the low parts of double-doubles
+type Pairs = (Vec<f64>, Vec<f64>);
+
+pub fn pairs<'a, P: Precision<Native>>(x: impl Iterator<Item = &'a P::Scalar>) -> Pairs
+where
+    P::Scalar: 'a,
+{
+    x.map(|&x| P::to_dd(x)).map(|x| (x.hi, x.lo)).unzip()
+}
 
 /// E^T F(E y) = 0, E's columns the orthonormal harmonics of each field
 pub struct Galerkin<'a, P: Precision<Native>, const B: usize> {
     sh: &'a Shooting<Rt<B>, B>,
     /// per parity: the harmonics' numbers in half waves of t, and their values, by harmonic then point
     basis: [(Vec<i64>, Vec<Vec<P::Scalar>>); 2],
+    /// the values in double-double, and their transpose, for `dd_matmul`
+    dd: [[Pairs; 2]; 2],
     /// (first unknown, first coefficient, parity) of each field, of the unknowns and of the rows
     cols: Vec<(usize, usize, usize)>,
     rows: Vec<(usize, usize, usize)>,
@@ -62,18 +75,42 @@ impl<'a, P: Precision<Native>, const B: usize> Galerkin<'a, P, B> {
         if nc != nr {
             return Err(format!("{nc} coefficients, {nr} rows"));
         }
-        Ok(Galerkin { sh, basis, cols, rows, n: nc + 1 })
+        let dd = [0, 1].map(|p| {
+            let e: &Vec<Vec<P::Scalar>> = &basis[p].1;
+            [pairs::<P>(e.iter().flatten()), pairs::<P>((0..m).flat_map(|j| e.iter().map(move |e| &e[j])))]
+        });
+        Ok(Galerkin { sh, basis, dd, cols, rows, n: nc + 1 })
+    }
+
+    /// The fields of `at` (one tuple a field: where it starts in x, where in the result, its parity), m values each, times the basis
+    /// or its transpose
+    fn by_dd(&self, at: impl Iterator<Item = (usize, usize, usize)> + Clone, x: &[P::Scalar], transposed: bool, y: &mut [P::Scalar]) {
+        for p in [0, 1] {
+            let at = at.clone().filter(|a| a.2 == p);
+            let (points, kept, fields) = (8 * B, self.basis[p].1.len(), at.clone().count());
+            let (from, to) = if transposed { (points, kept) } else { (kept, points) };
+            let (h, l) = pairs::<P>(at.clone().flat_map(|(i, _, _)| &x[i..i + from]));
+            let e = &self.dd[p][usize::from(transposed)];
+            let (h, l) = dd_matmul(fields, from, to, (&h, &l), (&e.0, &e.1), true);
+            for (q, (_, i, _)) in at.enumerate() {
+                y[i..i + to].iter_mut().zip(h[q * to..].iter().zip(&l[q * to..])).for_each(|(y, (&hi, &lo))| *y = P::from_dd(DD { hi, lo }));
+            }
+        }
     }
 
     fn down(&self, at: &[(usize, usize, usize)], x: &[P::Scalar]) -> Vec<P::Scalar> {
         let m = 8 * B;
         let mut y = vec![P::ZERO; self.n];
+        y[self.n - 1] = x[x.len() - 1];
+        if P::PARTS == 2 {
+            self.by_dd(at.iter().copied(), x, true, &mut y);
+            return y;
+        }
         for &(i, c, p) in at {
             for (k, e) in self.basis[p].1.iter().enumerate() {
                 y[c + k] = P::dot(e.iter().copied().zip(x[i..i + m].iter().copied()));
             }
         }
-        y[self.n - 1] = x[x.len() - 1];
         y
     }
 
@@ -85,13 +122,17 @@ impl<'a, P: Precision<Native>, const B: usize> Galerkin<'a, P, B> {
 
     fn up(&self, at: &[(usize, usize, usize)], y: &[P::Scalar]) -> Vec<P::Scalar> {
         let mut x = vec![P::ZERO; self.sh.len()];
+        *x.last_mut().unwrap() = y[self.n - 1];
+        if P::PARTS == 2 {
+            self.by_dd(at.iter().map(|&(i, c, p)| (c, i, p)), y, false, &mut x);
+            return x;
+        }
         for &(i, c, p) in at {
             let e = &self.basis[p].1;
             for j in 0..8 * B {
                 x[i + j] = P::dot((0..e.len()).map(|k| (e[k][j], y[c + k])));
             }
         }
-        *x.last_mut().unwrap() = y[self.n - 1];
         x
     }
 
@@ -283,5 +324,37 @@ pub fn sigma<const B: usize>(s: &StateFile, o: &Opts) -> Result<(), String> {
         sigma_in::<Quad, B>(s, o, 4)
     } else {
         sigma_in::<Double, B>(s, o, 2)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `up` and `down` in double-double against their sums one by one, and `down` after `up` against the coefficients it began with, with
+    /// the harmonics cut and not. A coefficient off by 1e-25 must show.
+    #[test]
+    fn the_basis_and_its_transpose() {
+        let sh = Shooting::new(Rt::<2>::new(DD::from_f64(8.5), 8, 8, 0.1, 0.9), vec![0.1, 0.5, 0.9], 8);
+        for top in [10, 16] {
+            let g = Galerkin::<Double, 2>::new(&sh, top).unwrap();
+            let mut y: Vec<DD> = (0..g.n).map(|i| DD::from_f64((i as f64 + 0.3).sin()) / DD::from_f64(3.0)).collect();
+            let x = g.up(&g.cols, &y);
+            let back = g.down(&g.cols, &x);
+            let off = |a: DD, b: DD| (a - b).hi.abs();
+            let worst = |y: &[DD]| {
+                g.cols.iter().fold(off(x[x.len() - 1], y[g.n - 1]), |worst, &(i, c, p)| {
+                    let e = &g.basis[p].1;
+                    let up = |j: usize| <Double as Precision<Native>>::dot((0..e.len()).map(|k| (e[k][j], y[c + k])));
+                    let down = |k: usize| <Double as Precision<Native>>::dot(e[k].iter().copied().zip(x[i..i + 16].iter().copied()));
+                    let a = (0..16).map(|j| off(x[i + j], up(j))).fold(worst, f64::max);
+                    (0..e.len()).map(|k| off(back[c + k], down(k)).max(off(back[c + k], y[c + k]))).fold(a, f64::max)
+                })
+            };
+            assert!(worst(&y) < 1e-30, "{:e}", worst(&y));
+            let i = g.cols[4].1 + 3;
+            y[i] = y[i] + DD::from_f64(1e-25);
+            assert!(worst(&y) > 1e-26);
+        }
     }
 }
