@@ -100,9 +100,9 @@ python3 solver/rt/rt_low.py nodes OUT 4 7 6 5 4.4 4 ... --up=1 --exe=RTSHOOT --t
 `walk` predicts each state from the six nearest solved ones, with a polynomial in 1/D, below D 3.5 in √(D - 3) with W =
 √(D - 3) ω₁ in place of ω₁. It goes to more points when the top quarter of the harmonics or the constraint passes 1e-6
 (`--top`, `--constraint`); solve the point where that happened again with `fine`. It sets the nodes by the number of
-points, 0.07 and 0.9 at the ends up to 128 points, 0.042 and 0.915 at 192, and stops with exit code 1 when they are too
-far in (notes/RT_FORMULATION.md 17.8). Run again with the same OUT, it goes on where it stopped. Everything is in
-OUT/walk.jsonl, and each solve's log lies beside its state.
+points, 0.07 and 0.9 at the ends up to 96 points, 0.06 and 0.9 at 128, 0.042 and 0.915 at 192, and stops with exit code
+1 when they are too far in (notes/RT_FORMULATION.md 17.8). Run again with the same OUT, it goes on where it stopped.
+Everything is in OUT/walk.jsonl, and each solve's log lies beside its state.
 
 What `walk` runs at each point (`--weak` is 2M + 32):
 
