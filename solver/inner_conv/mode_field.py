@@ -13,7 +13,7 @@ M(lam) chi = 0, M = (lam - D) C^-1 (lam - A) - Qb of order N, block Hessenberg i
     mode_field.py spectrum STATE --J= --M= --out=DIR [--line=-2.1] [--top=1.05] [--tj=0.7] [--tj_check=0.85] [--procs=1] [--mutate=q|shift]
     mode_field.py walk STATE --J= --M= --out=DIR --list=SPECTRUM.json [--pieces=48] [--procs=1] [--mutate=scale|drop]
     mode_field.py check STATE [--mutate=term]
-    mode_field.py table DIR [--csv=data/mode_field.csv] [--check] [--mutate=mode|count]
+    mode_field.py table DIR [--csv=data/mode_field.csv] [--check] [--mutate=mode|count|state2]
 
 STATE is a state of the ladder (M J a, omega, then Y_j and Z_j on the odd harmonics).  spectrum takes the dense eigenvalues of L with Re lam > line and
 |Im lam| <= top omega and refines each by Newton on the bordered M(lam), at both radial scalings; it exits 1 unless the three known rates come out at
@@ -23,7 +23,8 @@ R the largest row sum of L plus 1, and exits 1 unless it is a count equal to the
 mode_walk_dd.py; repeat a walk with --pieces=96, since a turn of a whole circle between samples is not seen.  Its mutations: scale turns the phase of the
 second scaling, drop takes one eigenvalue from the list.  check compares det M with det(lam - L); its mutation term leaves out a term of M.
 
-table writes data/mode_field.csv from DIR/sN/spectrum_*.json and walk_*_summary.json:
+table writes data/mode_field.csv from DIR/sN/spectrum_*.json and walk_*_summary.json.  DIR/sN/state2/ holds the list of another state of solution N (another
+a, J or M) at a block; from solution 8 on it is required, and its spherical rates must be those of the larger block to 1e-3 (mutation state2 moves one):
 
     python3 solver/inner_conv/mode_field.py table RAW/I1330-mm5 --csv=solver/inner_conv/data/mode_field.csv
 """
@@ -332,7 +333,7 @@ def check(path, kw):
     return 0 if ok else 1
 
 
-COLUMNS = ["solution", "state_sha256", "J", "M", "order", "role", "rate_re", "rate_im", "change", "scalings_differ", "from_known"]
+COLUMNS = ["solution", "state_sha256", "J", "M", "order", "role", "rate_re", "rate_im", "change", "scalings_differ", "from_known", "from_second_state"]
 COPY = 1e-3
 
 
@@ -359,6 +360,16 @@ def known_rates():
     return {s: v[max(v)] for s, v in out.items()}
 
 
+def tensor(rates):
+    """tensor-type waves that grow: the rate L - 2 - l, which is lam - l (proof/A_all_modes_shift.md, section 3)"""
+    out = []
+    for l in (2, 3):
+        t = [z - l for z, _ in rates if z.real - l > 0 and z.imag > -COPY]
+        n = sum(z.real - l > 0 for z, _ in rates)
+        out.append(f"l = {l}: {n}" + (" (" + ", ".join(f"{z.real:.4f}" + (f" +- {z.imag:.4f}i" if z.imag > COPY else "") for z in t) + ")" if t else ""))
+    return "; ".join(out)
+
+
 def table(folder, kw):
     mutate = kw.get("mutate", "")
     path = kw.get("csv", os.path.join(HERE, "data", "mode_field.csv"))
@@ -383,22 +394,33 @@ def table(folder, kw):
         walks = [x for x in walks if not x["mutate"] and (x["J"], x["M"], x["state_sha256"]) == (big["J"], big["M"], big["state_sha256"])]
         inside = sum(e["re"] >= big["line"] and abs(e["im"]) <= big["top"] * om for e in big["eigen"]) + (mutate == "count" and sol == sols[-1])
         counted = sorted({x["pieces"] for x in walks if x["is_count"] and x["count"] == inside})
-        worst_move = worst_known = 0.0
+        other = [json.load(open(p)) for p in sorted(glob.glob(os.path.join(d, "state2", "spectrum_J*_M*.json")))]
+        other = [r for r in other if (r["J"], r["M"]) == (big["J"], big["M"]) and r["state_sha256"] != big["state_sha256"] and r["ok"]]
+        second = spherical(other[0])[0] if other else []
+        if mutate == "state2" and sol == sols[-1] and second:
+            second[0] = (second[0][0] + 2e-3, second[0][1])
+        worst_move = worst_known = worst_second = 0.0
         for role, group in (("spherical", rates), ("test_only", alone)):
             for z, e in group:
                 L = z + 2
                 move = min((abs(z - v - 2j * om * k) for v, _ in prev for k in (-1, 0, 1)), default=np.inf) if role == "spherical" else None
                 far = min(abs(L - v - 2j * om * k) for v in known[sol] for k in (-1, 0, 1)) if role == "spherical" and sol in known else None
+                apart = min(abs(z - v - 2j * om * k) for v, _ in second for k in (-1, 0, 1)) if role == "spherical" and second else None
+                if apart is not None: worst_second = max(worst_second, apart)
                 if move is not None: worst_move = max(worst_move, move)
                 if far is not None: worst_known = max(worst_known, far)
                 w.writerow([sol, big["state_sha256"][:16], big["J"], big["M"], big["order"], role, f"{L.real:.9f}", f"{L.imag:.9f}",
-                            "" if move is None or not np.isfinite(move) else f"{move:.1e}", f"{e['scalings_differ']:.1e}", "" if far is None else f"{far:.1e}"])
+                            "" if move is None or not np.isfinite(move) else f"{move:.1e}", f"{e['scalings_differ']:.1e}", "" if far is None else f"{far:.1e}",
+                            "" if apart is None else f"{apart:.1e}"])
         good = (big["ok"] and runs[-2]["ok"] and counted == [48, 96] and len(alone) == 3 == len(prev_alone) and len(prev) == len(rates) and runs[-2]["J"] < big["J"] and runs[-2]["M"] < big["M"] and worst_move < 1e-3
-                and (sol not in known or worst_known < 1e-3 and len(known[sol]) == len(rates))) if len(runs) > 1 else False
+                and (sol not in known or worst_known < 1e-3 and len(known[sol]) == len(rates))
+                and (len(second) == len(rates) and worst_second < 1e-3 if second else sol < 8)) if len(runs) > 1 else False
         ok &= good
         say(f"solution {sol}: blocks {', '.join('(%d,%d)' % (r['J'], r['M']) for r in runs)}; {len(rates)} spherical rates with Re >= {big['line'] + 2:g}, "
             f"{len(rates) - 2} growing; walks that count the list's {inside}: {counted} pieces; largest change {worst_move:.1e}"
-            + (f", from the known rates {worst_known:.1e} ({len(known[sol])} known)" if sol in known else "") + f": {'a count' if good else 'OPEN'}")
+            + (f", from the known rates {worst_known:.1e} ({len(known[sol])} known)" if sol in known else "")
+            + (f", from a second state {worst_second:.1e}" if second else "") + f": {'a count' if good else 'OPEN'}")
+        say(f"    tensor waves that grow, {tensor(rates)}")
     if "check" in kw:
         same = open(path, newline="").read().replace("\r\n", "\n") == buf.getvalue()
         say(f"{path}: {'as made from the runs' if same else 'DIFFERS from the runs'}"); ok &= same
