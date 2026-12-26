@@ -442,6 +442,7 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
         loop {
             // the strong directions
             let (mut f, mut last, mut trail) = (residual(&x)?, f64::INFINITY, vec![]);
+            let (mut before, mut held, mut halved) = (x.clone(), vec![], 0);
             for _ in 0..12 {
                 let mut e = f.clone();
                 remove::<P>(&mut e, us);
@@ -451,8 +452,20 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
                 let size = self::max::<P>(&dz);
                 trail.push(format!("{size:.0e}"));
                 if !(size < 0.5 * last) {
+                    // a step this large is outside Newton's range: half the last one instead
+                    if size > 1e2 * last && halved < 6 {
+                        halved += 1;
+                        x.clone_from(&before);
+                        held.iter_mut().for_each(|a| *a = *a * of::<P>(0.5));
+                        add::<P>(&mut x, P::ONE, &held);
+                        (f, last) = (residual(&x)?, 2.0 * last);
+                        trail.push("half".into());
+                        continue;
+                    }
                     break;
                 }
+                before.clone_from(&x);
+                held.clone_from(&dz);
                 add::<P>(&mut x, P::ONE, &dz);
                 (f, last) = (residual(&x)?, size);
                 if size < 1e-27 {

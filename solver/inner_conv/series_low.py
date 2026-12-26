@@ -13,6 +13,8 @@ the step in x is then halved.  --Jfix sets J whatever the last record had and --
 already has a state starts from its largest J.  --M (33) sets the lower harmonic number of the three solves; the other two have 8 more, and the value is
 theirs.  --par runs the three at once, each from the prediction.  OUT/threads, if present, gives the solver's threads at each solve.
 A solve that stops with "too large for IL" is run again by OUT/bin/ladder_newton_e3, if present (built with -DFL=6 -DIL=3).
+OUT/bin/ladder_newton_e may be the double-double build (-DDDNUM, ladder_dd.h).  --dJ (40) is J's step; at J near 1000 and above 40 powers are too few to measure one.
+OUT/tol, if present, gives the step below which a solve ends (1e-12).
 
 A point counts in the table when (1) the M step and the J step each move Delta by less than 1e-6, (2) the cubic in x through the four nearest other
 points of its solution meets its Delta to 1e-3 (at the two ends the check is one-sided and the limit 1e-2), and (3) where --main has a solved value of
@@ -92,9 +94,12 @@ def solve(out, sol, D, M, J, a, guess):
     threads = "2"
     if os.path.exists(f"{out}/threads"):
         with open(f"{out}/threads") as f: threads = f.read().strip()
+    tol = "1e-12"
+    if os.path.exists(f"{out}/tol"):
+        with open(f"{out}/tol") as f: tol = f.read().strip()
     exe = os.path.join(out, "bin", "ladder_newton_e")
     t = time.time()
-    run = lambda e: subprocess.run(["/usr/bin/time", "-l", "nice", "-n", "12", e, dst + ".in", dst + ".part", str(Decimal(D) - 2), "0", threads, "20"], capture_output=True, text=True)
+    run = lambda e: subprocess.run(["/usr/bin/time", "-l", "nice", "-n", "12", e, dst + ".in", dst + ".part", str(Decimal(D) - 2), "0", threads, "20", tol], capture_output=True, text=True)
     r = run(exe)
     wide = r.returncode != 0 and "too large for IL" in r.stdout and os.path.exists(exe + "3")
     if wide: r = run(exe + "3")
@@ -115,7 +120,7 @@ def passes(r):
     return abs(r["M_step"]) < 1e-6 and abs(r["J_step"]) < 1e-6
 
 
-def walk(out, sol, Ds, seed, a, J, aim, Jfix=0, Jmin=0, Jmax=610, M=33, par=False):
+def walk(out, sol, Ds, seed, a, J, aim, Jfix=0, Jmin=0, Jmax=610, M=33, par=False, dJ=40):
     os.makedirs(f"{out}/states", exist_ok=True)
     log = f"{out}/walk.jsonl"
     hist = {0: []}                                                     # the states solved at (33, J): [(x, state path)]
@@ -124,7 +129,7 @@ def walk(out, sol, Ds, seed, a, J, aim, Jfix=0, Jmin=0, Jmax=610, M=33, par=Fals
         with open(log) as f: done = [r for r in map(json.loads, f) if r["solution"] == sol and passes(r)]
     for r in done:
         hist[0].append((x_of(r["D"]), f"{out}/states/{r['states'][0]}"))
-        J = r["J"] - (0 if abs(r["J_step"]) > aim else 40)
+        J = r["J"] - (0 if abs(r["J_step"]) > aim else dJ)
     J = max(J, Jmin)
     if Jfix: J = Jfix
     seeds = []
@@ -138,7 +143,7 @@ def walk(out, sol, Ds, seed, a, J, aim, Jfix=0, Jmin=0, Jmax=610, M=33, par=Fals
         x = x_of(D)
         if any(r["D"] == D for r in done): continue
         states, recs = [], []
-        triple = ((M, J), (M + 8, J), (M + 8, J + 40))
+        triple = ((M, J), (M + 8, J), (M + 8, J + dJ))
         known = hist[0] if len(hist[0]) >= 3 else hist[0] + [s for s in seeds if all(abs(s[0] - o[0]) > 1e-9 for o in hist[0])]
         own = glob.glob(f"{out}/states/s{sol}_D{D}_M*_J*.txt")              # this D solved before, at a smaller J: the best start
         best = max(own, key=lambda p: int(re.search(r"_J(\d+)", p)[1])) if own else None
@@ -173,19 +178,19 @@ def walk(out, sol, Ds, seed, a, J, aim, Jfix=0, Jmin=0, Jmax=610, M=33, par=Fals
             continue
         d33, d41, d = (r["Delta"] for r in recs)
         Ms, Js = d41 - d33, d - d41
-        if abs(Js) >= 1e-6 and J + 80 <= Jmax:                            # the point again at a larger J
-            print(f"solution {sol} D {D}: J step {Js:+.1e} at J {J + 40}, again", flush=True)
-            J += 40
+        if abs(Js) >= 1e-6 and J + 2 * dJ <= Jmax:                            # the point again at a larger J
+            print(f"solution {sol} D {D}: J step {Js:+.1e} at J {J + dJ}, again", flush=True)
+            J += dJ
             todo = [D] + todo
             continue
-        rec = dict(solution=sol, D=D, Delta=f"{d:.12f}", M_step=Ms, J_step=Js, M=M + 8, J=J + 40, a=a, miss=miss, states=[os.path.basename(p) for p in states],
+        rec = dict(solution=sol, D=D, Delta=f"{d:.12f}", M_step=Ms, J_step=Js, M=M + 8, J=J + dJ, a=a, miss=miss, states=[os.path.basename(p) for p in states],
                    solves=recs, utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()))
         with open(log, "a") as f: f.write(json.dumps(rec) + "\n")
-        print(f"solution {sol} D {D}: Delta {d:.12f}  M step {Ms:+.1e}  J step {Js:+.1e}  J {J + 40}  miss {miss:.1e}  "
+        print(f"solution {sol} D {D}: Delta {d:.12f}  M step {Ms:+.1e}  J step {Js:+.1e}  J {J + dJ}  miss {miss:.1e}  "
               f"{'/'.join(str(r['steps']) for r in recs)} steps  {'/'.join(format(r['seconds'], '.0f') for r in recs)} s", flush=True)
         hist[0].append((x, states[0]))
         done.append(rec)
-        J = J + 40 if abs(Js) > aim else J
+        J = J + dJ if abs(Js) > aim else J
 
 
 def raise_M(out, sol, Ds):
@@ -285,7 +290,7 @@ if __name__ == "__main__":
     if args[0] == "walk":
         out = os.path.abspath(args[1])
         walk(out, int(args[2]), args[3:], kw["seed"], float(kw.get("a", 0.08)), int(kw.get("J", 170)), float(kw.get("aim", 1e-8)), int(kw.get("Jfix", 0)),
-             int(kw.get("Jmin", 0)), int(kw.get("Jmax", 610)), int(kw.get("M", 33)), "par" in kw)
+             int(kw.get("Jmin", 0)), int(kw.get("Jmax", 610)), int(kw.get("M", 33)), "par" in kw, int(kw.get("dJ", 40)))
     elif args[0] == "raise":
         sys.exit(raise_M(os.path.abspath(args[1]), int(args[2]), args[3:]))
     elif args[0] == "table":
