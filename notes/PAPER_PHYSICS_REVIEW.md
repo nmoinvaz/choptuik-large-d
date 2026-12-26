@@ -334,7 +334,38 @@ Section II D of cc0d5af06 is new. I compared its text, Table II and Figure 2 wit
 `ladder_law_count.csv`. Every period is rounded correctly, and the sentence on the count of zeros claims no more than was run.
 Nothing is wrong there.
 
-LIMITSSECTION
+## The limits, solved again
+
+Each solution starts from two numbers, A and omega, rounded to four or five digits. A is the size of the first harmonic of
+Y(0, theta). No stored field of the ladder is read, by itself or as a check on the way. The table is
+`paper_review_phys_limits.csv`, last run of each solution (`paper_review_phys_limits.py`).
+
+LIMITSTABLE
+
+"Decimals that stand" is the number of decimals that the last change in the harmonics and the last change in the powers
+leave alone. It is an estimate, not a bound.
+
+What the two programs share:
+
+- the equations at D = infinity;
+- the start numbers A and omega, which I rounded from the ladder's rows;
+- the size of the variable u (the ladder's column a), and the rule of `notes/LADDER_LAW.md` for the least number of powers. My
+  changes in J test that rule: when the period was set free at too few powers, the solve went to a wrong root;
+- the idea of a held solve: A and omega are fixed, one equation is left open, and only then is the period set free.
+
+What they do not share: any code, the variable (powers of u here, of u/(u + a) there), the arithmetic (python-flint at 240
+bits for the residual here), and the linear algebra (elimination power by power from the top, here in double-double).
+
+LIMITSSENTENCE
+
+**Modes at D = infinity**, on my own fields (`paper_review_phys_modes.py`, table `paper_review_phys_modes.csv`). Two counts that
+must agree: the winding number of the determinant, and the eigenvalues found by Arnoldi's method.
+
+MODESTABLE
+
+A warning for anyone who repeats this: the count is very sensitive to rounding from solution 3 on. With coefficients from
+transforms in double precision my own program first gave 8 to 10 growing modes for solution 3 and 10 for solution 4, with whole winding numbers. The
+false ones moved with J and M. With coefficients at 240 bits and the elimination in double-double they are gone.
 
 ## What I checked, and how
 

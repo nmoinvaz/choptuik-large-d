@@ -370,7 +370,7 @@ boxes not covered)`, EXIT 1. Leaving out one row makes no hole, since the discs 
   print. My box is 0.03 < Re < 6, |Im| < 8, in double precision. Not repeated by it: row 0, D = 6, D = infinity, row 3 at D
   = 5 and 12, and row 2 at D = 22. All 27 cases were run again with the paper's two programs after the repair below: 17 winding
   numbers (`no_echo_modes.py --count`, no step of the phase above 1.00) and 10 lists of eigenvalues (`no_echo_colloc.py`).
-  E27RESULT
+  Row j has j growing modes besides the shift in all 27, with the printed rates (dh610, 26 December, every run EXIT 0).
 - **"Out the same, bit for bit, on two of them"** (line 342): I did not repeat the reruns on other machines.
 - **The planted errors of the paper's programs** (line 344) are all run now, 25 in all. 24 exit 1, and the runs without a
   fault exit 0. The exception was `no_echo_modes.py` at D = 4, where it divided by n - 1 - lam, which is zero at the rate
