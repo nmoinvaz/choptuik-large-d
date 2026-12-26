@@ -1,0 +1,4 @@
+solution,constants,omega,A,mark_omega,mark_A,zigzag_omega_minus_solved,zigzag_A_minus_solved,tail_omega_minus_solved,tail_A_minus_solved,zigzag_inside,tail_inside,nearest_in_omega,nearest_in_A
+75,6,13.590930,18.477251,0.000344,0.001367,0.001686,0.000771,0.000997,-0.001964,A,none,tail 8,zigzag 8
+75,8,13.590930,18.477251,0.000206,0.000467,0.000437,0.000086,0.000024,-0.000848,A,omega,tail 8,zigzag 8
+75,by shape 6,13.590930,18.477251,0.003901,0.002669,0.001417,-0.004331,0.009218,0.001007,omega,A,tail 8,zigzag 8

@@ -4,10 +4,10 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 03:01 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 70. Neither
+**State, 2026-12-26 03:19 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 75. Neither
 of its two versions, as fitted, is exact.**
 
-- **Solved:** 1 to 70, with none left out by the count of the turns of the phase. From 21 on the last step in M moves ω
+- **Solved:** 1 to 75, with none left out by the count of the turns of the phase. From 21 on the last step in M moves ω
   by at most 1.1×10⁻⁴ (at 65).
 - **The idea of the law:** a solution is smooth only when two exponentially small disturbances cancel. The first starts
   where the center's curve is a zigzag of null lines, at s = −s₀. Their phase against each other grows by 2π from one
@@ -167,20 +167,33 @@ harmonics each, in J by about 20 powers at the M given.
 | 35 | 9.88348509 | 12.95907804 | 65 | 324 | −6.4×10⁻⁶, −3.3×10⁻⁶ | 1.8×10⁻¹³ (J 344, M 49) |
 | 40 | 10.43176050 | 13.78245642 | 73 | 363 | −4.3×10⁻⁶, 3.6×10⁻⁷ | −1.4×10⁻¹² (J 383, M 49) |
 | 45 | 10.94811619 | 14.55499003 | 65 | 402 | −4.5×10⁻⁵, 1.6×10⁻⁵ | 4.5×10⁻¹² (J 422, M 49) |
-| 50 | 11.43758772 | 15.28506700 | 73 | 445 | 2.7×10⁻⁵, −2.0×10⁻⁶ | 5.3×10⁻¹⁵ (J 465, M 49) |
+| 50 | 11.43758772 | 15.28506700 | 73 | 445 | 2.7×10⁻⁵, −2.0×10⁻⁶ | 4.0×10⁻¹³ (J 465, M 49) |
 | 55 | 11.90400607 | 15.97899277 | 65 | 489 | −7.0×10⁻⁶ | −5.2×10⁻¹⁴ (J 509, M 57) |
 | 60 | 12.35034885 | 16.64165203 | 65 | 532 | −7.3×10⁻⁵ | 5.3×10⁻¹⁵ (J 552, M 57) |
 | 65 | 12.77901739 | 17.27690902 | 65 | 575 | −1.1×10⁻⁴ | 0 (J 595, M 57) |
 | 70 | 13.19198593 | 17.88790189 | 65 | 618 | −9.1×10⁻⁵ | 0 (J 638, M 57) |
-| 75 | 13.59087346 | 18.47733856 | 57 | 681 | – | – |
+| 75 | 13.59092987 | 18.47725105 | 73 | 661 | 1.6×10⁻⁵, 4.0×10⁻⁵ | 0 (J 681, M 57) |
 
 `data/ladder_law_solutions.csv` holds a row for each solution. A row whose last step in M or in J was not solved cannot
 enter it: `ladder_climb.py solutions` then writes no table.
 
-**M hardly has to grow with n.** The harmonics of Y fall by a factor of about 8 from μ to μ + 8, at 14 as at 27. M 41 is
-too few from 20 on (3×10⁻⁵ in ω). The step from M 49 to 57 moves ω by up to 7×10⁻⁵, the one from 57 to 65 by 1×10⁻⁶ near
-30, 6×10⁻⁶ near 38 and 1.1×10⁻⁵ at 44, the one from 65 to 73 by 4×10⁻⁷ at 40. So what M leaves out does grow, by about
-20% per solution at first. The step to M 73 is taken at 40, 50, 75 and 100.
+**The cut in M is the largest error from 45 on.** M 41 is too few from 20 on (3×10⁻⁵ in ω). Later steps in M, from
+`data/ladder_law_rungs.csv` as change of ω and of A:
+
+| n | 57 to 65: ω | A | 65 to 73: ω | A |
+|---|---|---|---|---|
+| 40 | −4.3×10⁻⁶ | −5.9×10⁻⁶ | 3.6×10⁻⁷ | −4.7×10⁻⁷ |
+| 45 | 1.6×10⁻⁵ | −5.1×10⁻⁷ |  |  |
+| 50 | 2.7×10⁻⁵ | 1.9×10⁻⁵ | −2.0×10⁻⁶ | 2.0×10⁻⁶ |
+| 55 | −7.0×10⁻⁶ | 2.7×10⁻⁵ |  |  |
+| 60 | −7.3×10⁻⁵ | −3.8×10⁻⁶ |  |  |
+| 65 | −1.1×10⁻⁴ | −5.1×10⁻⁵ |  |  |
+| 70 | −9.1×10⁻⁵ | −1.0×10⁻⁴ |  |  |
+| 75 | 1.6×10⁻⁵ | −1.2×10⁻⁴ | 4.0×10⁻⁵ | 3.1×10⁻⁵ |
+
+The steps change sign and do not fall steadily: at 75 the one from 65 to 73 moves ω by more than the one before. So the
+last step in M is a size and not a bound. The digits of solutions 55 to 75 stand to about 10⁻⁴ in ω and in A. The step
+to M 73 is taken at 40, 50, 75 and 100.
 
 ## The solver, and how many digits it needs
 
@@ -245,7 +258,7 @@ Every state accepted by the old rule is solved on with the new one (`ladder_clim
 |---|---|---|
 | 10⁻⁹ or more | 1 | 55 Jup (7e-06, -3e-05) |
 | 10⁻¹² to 10⁻⁹ | 0 |  |
-| less than 10⁻¹² | 17 |  |
+| less than 10⁻¹² | 26 |  |
 
 **Old against new** (`ladder_climb.py compare`): the same solution at the same M and J, with both solvers, differs by
 
@@ -413,8 +426,8 @@ all. So they are a good description between 10 and 31 and no derived constants. 
 | 40 | A | 13.78246 | 13.78256 | 13.78243 | 13.78212 | 13.78231 | 13.78199 | 13.78263 |
 | 50 | ω | 11.43759 | 11.43851 | 11.43801 | 11.43838 | 11.43782 | 11.43725 | 11.43723 |
 | 50 | A | 15.28507 | 15.28540 | 15.28508 | 15.28408 | 15.28458 | 15.28382 | 15.28576 |
-| 75 | ω | 13.59087 | 13.59425 | 13.59275 | 13.59330 | 13.59167 | 13.58912 | 13.58902 |
-| 75 | A | 18.47734 | 18.47862 | 18.47765 | 18.47354 | 18.47507 | 18.47321 | 18.48110 |
+| 75 | ω | 13.59093 | 13.59425 | 13.59275 | 13.59330 | 13.59167 | 13.58912 | 13.58902 |
+| 75 | A | 18.47725 | 18.47862 | 18.47765 | 18.47354 | 18.47507 | 18.47321 | 18.48110 |
 | 100 | ω |  | 15.42153 | 15.41899 | 15.41911 | 15.41637 | 15.41099 | 15.41079 |
 | 100 | A |  | 21.16662 | 21.16496 | 21.15630 | 21.15894 | 21.15646 | 21.17319 |
 
@@ -459,20 +472,27 @@ ways:
 
 **The score against this forecast** (`ladder_law_tail.py marks --of=15_50`, `data/ladder_law_marks_15_50.csv`):
 
-(not solved yet)
+| n | remainder | zigzag form minus solved: ω | A | tail form minus solved: ω | A | mark: ω | A | zigzag form inside for | tail form inside for |
+|---|---|---|---|---|---|---|---|---|---|
+| 75 | ln ω, six | +0.0017 | +0.0008 | +0.0010 | −0.0020 | 0.0003 | 0.0014 | A | none |
+| 75 | ln ω, eight | +0.0004 | +0.0001 | +0.0000 | −0.0008 | 0.0002 | 0.0005 | A | ω |
+| 75 | **by shape, six** | +0.0014 | −0.0043 | +0.0092 | +0.0010 | 0.0039 | 0.0027 | ω | A |
 
-Solution 75 is solved at M 57 and its last steps in M are running. The score is written when they are done.
+**At 75 neither form passes.** The deciding row is "by shape". There the zigzag form is inside the mark for ω and
+outside for A, and the tail form is the other way around, as at 30, 40 and 50. The last step in M is 4.0×10⁻⁵ in ω and
+3.1×10⁻⁵ in A, against marks of 0.0039 and 0.0027. A form is confirmed only if it passes at 75 and at 100, so by the
+rule written before 75 neither can be confirmed any more. Solution 100 can still show which of them fails twice.
 
 **A remainder with a term linear in ω** (`next --first=15 --last=50 --linear --write`). It was chosen because the slopes
-below fall linearly in ω. In the tail form the size remainder of 20 to 70 is then fitted to 3.5×10⁻⁴, against 4.7×10⁻³
-with (ln ω)² and as many constants. No derivation gives such a term. The file was written at 02:25 UTC, 26 December.
-Solution 75 had been seen in a log before the commit, so only 100 is a test. It passes when it is nearer to solution
-100, in ω and in A, than every other row with six constants of the forecast above.
+below fall linearly in ω. In the tail form the size remainder of 15 to 50 is then fitted with a root mean square of
+4.4×10⁻⁴, against 2.8×10⁻³ with (ln ω)² and as many constants. No derivation gives such a term. The file was written at
+02:25 UTC, 26 December. Solution 75 had been seen in a log before the commit, so only 100 is a test. It passes when it
+is nearer to solution 100, in ω and in A, than every other row with six constants of the forecast above.
 
 | n | form | ω | A | ω minus solved | A minus solved |
 |---|---|---|---|---|---|
-| 75 | zigzag | 13.59133 | 18.47849 | +0.00046 | +0.00116 |
-| 75 | tail | 13.58955 | 18.47499 | −0.00133 | −0.00235 |
+| 75 | zigzag | 13.59133 | 18.47849 | +0.00040 | +0.00124 |
+| 75 | tail | 13.58955 | 18.47499 | −0.00138 | −0.00227 |
 | 100 | zigzag | 15.41638 | 21.16691 |  |  |
 | 100 | tail | 15.41184 | 21.15810 |  |  |
 
@@ -702,8 +722,8 @@ been solved at M 57 before this was written, so it does not count.
 
 | n | form | cubic in ℓ | with ω | halfway | solved |
 |---|---|---|---|---|---|
-| 75 | zigzag | 10.0061 | 9.9928 | 9.9994 | 9.9952 |
-| 75 | tail | 8.6587 | 8.6498 | 8.6542 | 8.6416 |
+| 75 | zigzag | 10.0061 | 9.9928 | 9.9994 | 9.9996 |
+| 75 | tail | 8.6587 | 8.6497 | 8.6542 | 8.6460 |
 | 100 | zigzag | 9.9449 | 9.8945 | 9.9197 | not solved |
 | 100 | tail | 8.2550 | 8.2135 | 8.2342 | not solved |
 
