@@ -150,11 +150,11 @@ def chain(centre, record, mutate=None):
     wl, wh = w - rmin_r, w + rmin_r
     D = 2 * mp.pi / mp.mpf(w.numerator) * w.denominator; Dl, Dh = 2 * mp.pi / mp.mpf(wh.numerator) * wh.denominator, 2 * mp.pi / mp.mpf(wl.numerator) * wl.denominator
     rad = max(D - Dl, Dh - D)
-    qs = [x for x in sys.argv if x.startswith("--quoted=")]; qv = qs[0][9:].split(",") if qs else ["1.3852986176814631453391054", "5.2e-25"]
+    qs = [x for x in sys.argv if x.startswith("--quoted=")]; qv = qs[0][9:].split(",") if qs else ["1.38529861768146314533910544", "5.2e-25"]
     printed = mp.mpf(qv[0]); quoted = mp.mpf(qv[1])
     cover = max(Dh - printed, printed - Dl)
     print(f"Delta in [{mp.nstr(Dl, 28)}, {mp.nstr(Dh, 28)}]; midpoint {mp.nstr(D, 28)}; radius {mp.nstr(rad, 4)}")
-    print(f"printed {qv[0]}: farthest end {mp.nstr(cover, 4)} away; quoted +- 5.2e-25: {'covers' if cover <= quoted else 'DOES NOT COVER'}")
+    print(f"printed {qv[0]}: farthest end {mp.nstr(cover, 4)} away; quoted +- {qv[1]}: {'covers' if cover <= quoted else 'DOES NOT COVER'}")
     ok &= cover <= quoted
     print("CLOSES" if ok else "DOES NOT CLOSE"); return 0 if ok else 1
 

@@ -13,6 +13,9 @@ python-flint, and nothing of nk_second.py or third_361_run.py.  It needs no 80-b
       R e_+, and my bound E of what the float arithmetic here adds.  With --block (the program's block.npz, keys colR, err) it needs
       |N - colR| <= err + E and N + E <= colR + err for every column.  Exit 0 when every column does, 1 otherwise.
       Time at n 21115 and 60 columns: about 21 matrix products per 1024 rows; memory about 2.5 GB.
+  --scale=S reads A.npy and Al.npy times S, rounded entry by entry as numpy does: `third_361_run.py verify --mutate=inverse` keeps the
+            block.npz of 2.1 A, so with --scale=2.1 that file can be compared.
+  --most=B  needs N + E <= B for every column (B: the certificate's bound of the block).
   --both    forms DF e_- too and checks DF e_- = S DF e_+ on every Y column (S x(j, mu) = conj x(j, -mu)): the real columns use it.
   --mutate  order: Y's a and b coordinates swapped in the read of A;  A: A times 1.1;  weight: kappa_block 4 for the written 5;
             drop: the c rows' entry of DF's first Y column left out.  Each must exit 1.
@@ -144,6 +147,12 @@ def df_column(cn, blk, kind, j0, m0, mutate=None):
     return z
 
 
+class Scaled:
+    """a matrix file times a number, read by rows"""
+    def __init__(s, A, by): s.A, s.by, s.shape, s.dtype = A, by, A.shape, A.dtype
+    def __getitem__(s, k): return s.A[k] * s.by
+
+
 def run(args):
     from flint import acb, arb, ctx
     t0 = time.time(); centre, blk, kappa, prec, mutate = args["centre"], args["blk"], args["kappa"], args["prec"], args["mutate"]
@@ -151,6 +160,7 @@ def run(args):
     yreps, creps, ia, ib, n = geometry(blk, mutate == "order")
     nm = os.path.join(args["akeep"], "A.npy"); Ah = np.load(nm, mmap_mode="r")
     Al = np.load(os.path.join(args["akeep"], "Al.npy"), mmap_mode="r") if os.path.exists(os.path.join(args["akeep"], "Al.npy")) else None
+    if args["scale"] != 1: Ah, Al = Scaled(Ah, args["scale"]), Scaled(Al, args["scale"]) if Al is not None else None
     assert Ah.shape == (n, n) and Ah.dtype == np.float64, f"A.npy is {Ah.shape}, the block (J, M, N) = {blk} has n = {n}"
     cn = tr.Cen(centre, prec); cn.products()
     print(f"center and products {time.time() - t0:.0f} s; n {n}, {len(yreps)} Y and {len(creps)} c representatives, A_l {'read' if Al is not None else 'absent'}", flush=True)
@@ -227,6 +237,7 @@ def run(args):
         if bz is not None:
             colR, perr = float(bz["colR"][q]), float(bz["err"][q]); line.update(colR=colR, err=perr)
             ok = abs(tot - colR) <= perr + E and tot + E <= colR + perr; bad += not ok; line["ok"] = bool(ok)
+        if args["most"] is not None: under = tot + E <= args["most"]; bad += not under; line["under"] = bool(under)
         results.append(line)
         print("  " + "  ".join(f"{k} {v:.6e}" if isinstance(v, float) else f"{k} {v}" for k, v in line.items()), flush=True)
     if args["out"]: json.dump(results, open(args["out"], "w"), indent=1)
@@ -239,7 +250,8 @@ def main():
     if not a or "blk" not in kw or "akeep" not in kw: raise SystemExit(__doc__)
     args = dict(centre=a[0], blk=tuple(int(x) for x in kw["blk"].split(",")), kappa=tuple(float(x) for x in kw.get("kappa", "5,6,16").split(",")),
                 akeep=kw["akeep"], cols=int(kw.get("cols", 60)), seed=int(kw.get("seed", 1)), reps=[int(x) for x in kw["reps"].split(",")] if "reps" in kw else None,
-                block=kw.get("block"), prec=int(kw.get("prec", 128)), rows=int(kw.get("rows", 1024)), out=kw.get("out"), both="both" in kw, mutate=kw.get("mutate"))
+                block=kw.get("block"), prec=int(kw.get("prec", 128)), rows=int(kw.get("rows", 1024)), out=kw.get("out"), both="both" in kw, mutate=kw.get("mutate"),
+                scale=float(kw.get("scale", 1)), most=float(kw["most"]) if "most" in kw else None)
     return run(args)
 
 
