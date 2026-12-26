@@ -100,10 +100,22 @@ def chain(centre, record, mutate=None):
     r2 = a
     print(f"p < 0 on [{float(r1):.4e}, {float(r2):.4e}] (roots by bisection; the record: [{float(rmin_r):.4e}, {float(rmax_r):.4e}])")
     # the zero is within r_min of the center and unique in B(center, r_max): the F ball.  The original problem: r_orig
-    Fc = rec.get("Fc_l1")
-    rorig = None
-    if mutate is None or mutate in ("Z", "Y0", "kappa"):
-        pass
+    fres = [x for x in sys.argv if x.startswith("--fres=")]
+    if fres:
+        import numpy as np
+        z = np.load(fres[0][7:]); Fc1 = mp.mpf(float(z["Fc"].sum())) * (1 + mp.mpf(10) ** -9)
+        Ym, cM, rh, km = mp.mpf(Yn.numerator) / Yn.denominator, mp.mpf(cn.numerator) / cn.denominator, mp.mpf(rho.numerator) / rho.denominator, mp.mpf(kmax.numerator) / kmax.denominator
+        def need(x):
+            e = mp.e ** (rh * (Ym + x) ** 2 / 4)
+            return x * (1 + km * e * rh / 4 * (2 * Ym + x) * cM) + e * km * Fc1
+        for name, r in (("rmin", rmin_r), ("rmax", rmax_r), ("root", r2)):
+            lo_, hi_ = mp.mpf(0), mp.mpf(r.numerator) / r.denominator
+            for _ in range(200):
+                m = (lo_ + hi_) / 2
+                if need(m) <= mp.mpf(r.numerator) / r.denominator: lo_ = m
+                else: hi_ = m
+            print(f"original problem: a zero within {mp.nstr(lo_, 5)} of the center (|Y - Ybar|_1 + |omega - omegabar|) is a zero of F in the ball of radius {name} = {float(r):.5e}"
+                  f"  (|F_c|_1 {mp.nstr(Fc1, 4)}, e^(rho|Y|^2/4) {mp.nstr(mp.e ** (rh * Ym ** 2 / 4), 5)}; ratio {mp.nstr(lo_ / (mp.mpf(r.numerator) / r.denominator), 4)})")
     print(f"A is injective: Z < 1 gives A dagger DF invertible on l1, so A dagger is onto, so the square block A_B is onto and invertible: {'yes' if Z < 1 else 'NO'}")
     wl, wh = w - rmin_r, w + rmin_r
     D = 2 * mp.pi / mp.mpf(w.numerator) * w.denominator; Dl, Dh = 2 * mp.pi / mp.mpf(wh.numerator) * wh.denominator, 2 * mp.pi / mp.mpf(wl.numerator) * wl.denominator
@@ -115,7 +127,7 @@ def chain(centre, record, mutate=None):
     print("CLOSES" if ok else "DOES NOT CLOSE"); return 0 if ok else 1
 
 
-def fresidual(centre, out, prec=450, blk=(101, 103, 102), kappa=(5.0, 6.0, 16.0)):
+def fresidual(centre, out, prec=450, blk=(101, 103, 102), kappa=(5.0, 6.0, 16.0), mutate=None, record=None):
     """F(center) in ball arithmetic by rows: F_Y = Y - A(c B(c Y)), F_c = c - 1 - C(Y^2 c)/4, every entry's modulus rounded up
     to a float (upper bounds, not midpoints).  Rows are fmpz_poly / acb_poly in the harmonic, so no 2D packing as nk_second.py.
     Saves FY (rows 0 .. J2-1, harmonics -H .. H), Fc likewise, and the weighted sum of what lies outside the block"""
@@ -124,6 +136,7 @@ def fresidual(centre, out, prec=450, blk=(101, 103, 102), kappa=(5.0, 6.0, 16.0)
     from flint import acb, acb_poly, arb, ctx, fmpz_poly
     t0 = time.time(); ctx.prec = prec; c = read_centre(centre); S, rho, one = c["S"], c["rho"], c["one"]
     J, W = len(c["Yre"]), len(c["Yre"][0]); M = (W - 1) // 2
+    if mutate == "coef": c["Yre"][5][M + 3] += int(1e-20 * one)
     Y = [(fmpz_poly(c["Yre"][j]), fmpz_poly(c["Yim"][j])) for j in range(J)]; C = [(fmpz_poly(c["cre"][j]), fmpz_poly(c["cim"][j])) for j in range(J)]
     zero = (fmpz_poly([]), fmpz_poly([]))
 
@@ -175,7 +188,198 @@ def fresidual(centre, out, prec=450, blk=(101, 103, 102), kappa=(5.0, 6.0, 16.0)
             Fc[p, m] = up(val)
     print(f"F_c {time.time() - t0:.0f} s", flush=True)
     np.savez(out, FY=FY, Fc=Fc, HY=HY, HC=HC, blk=np.array(blk), kappa=np.array(kappa))
-    return report_f(FY, Fc, HY, HC, blk, kappa)
+    return report_f(FY, Fc, HY, HC, blk, kappa, record)
+
+
+class Cen:
+    """the center as exact rows: Y, c (fmpz_poly pairs), their products, and acb rows for the columns of DG"""
+
+    def __init__(s, path, prec=200):
+        from flint import acb, acb_poly, arb, ctx, fmpz_poly
+        ctx.prec = prec; s.prec = prec; d = read_centre(path); s.S, s.rho, s.one = d["S"], d["rho"], d["one"]; s.d = d
+        s.w = arb(int(json.load(open(path))["w"])) * arb(2) ** (-s.S); s.rho_a = arb(s.rho.numerator) / s.rho.denominator
+        s.J, W = len(d["Yre"]), len(d["Yre"][0]); s.M = (W - 1) // 2
+        q = arb(2) ** (-s.S)
+        rowc = lambda re, im: acb_poly([acb(arb(a) * q, arb(b) * q) for a, b in zip(re, im)])
+        s.c = [rowc(d["cre"][j], d["cim"][j]) for j in range(s.J)]; s.Y = [rowc(d["Yre"][j], d["Yim"][j]) for j in range(s.J)]
+        s.cabs = [acb_poly([acb(abs(x)) for x in r.coeffs()]) for r in s.c]; s.Yabs = [acb_poly([acb(abs(x)) for x in r.coeffs()]) for r in s.Y]
+        s.P1 = s.Z = s.Y2 = None
+
+    def products(s):
+        """P1 = cY, Z = B(P1), Y2 = Y Y as acb rows with offset 2M (conv of acb rows of exact integers is exact below 'prec' bits)"""
+        from flint import acb, acb_poly
+        s.P1 = [acb_poly([]) for _ in range(2 * s.J - 1)]; s.Y2 = [acb_poly([]) for _ in range(2 * s.J - 1)]
+        for a in range(s.J):
+            for b in range(s.J): s.P1[a + b] = s.P1[a + b] + s.c[a] * s.Y[b]; s.Y2[a + b] = s.Y2[a + b] + s.Y[a] * s.Y[b]
+        s.Z = [s.beta_row(i, s.P1[i], 2 * s.M) for i in range(1, len(s.P1))]
+
+    def beta_row(s, i, row, off, absval=False):
+        """row i of a table (coefficient k is harmonic k - off) times beta(i, mu) = 2i / (2i + i mu w) / rho"""
+        from flint import acb, acb_poly
+        cf = row.coeffs()
+        f = lambda m: acb(2 * i) / acb(2 * i, m * s.w) / s.rho_a
+        if absval: f = lambda m: abs(acb(2 * i) / acb(2 * i, m * s.w) / s.rho_a)
+        return acb_poly([x * f(k - off) for k, x in enumerate(cf)])
+
+    def alpha(s, j, mu, absval=False):
+        from flint import acb
+        a = 1 / acb(2 * j + 1, mu * s.w)
+        return abs(a) if absval else a
+
+
+def to_floats(rows, off, scale=1.0):
+    """dict row -> (|coefficient| upper bounds as floats, offset)"""
+    out = {}
+    for r, (poly, o) in rows.items():
+        cf = poly.coeffs(); out[r] = ([float(abs(x).upper()) * (1 + 1e-15) for x in cf], o)
+    return out
+
+
+def column(cn, kind, j0, m0, absval=False):
+    """DG e at the unit vector (kind, j0, m0): {'Y': {row: (poly, offset)}, 'c': ...}; absval replaces every operand by its modulus"""
+    from flint import acb, acb_poly
+    C = cn.cabs if absval else cn.c; Y = cn.Yabs if absval else cn.Y; M = cn.M; J = cn.J; w = cn.w
+    P1, Z, Y2 = cn.P1, cn.Z, cn.Y2
+    if absval:
+        ab = lambda poly: acb_poly([acb(abs(x)) for x in poly.coeffs()])
+        P1 = [ab(x) for x in P1]; Y2 = [ab(x) for x in Y2]; Z = [cn.beta_row(i + 1, P1[i + 1], 2 * M, True) for i in range(len(P1) - 1)]
+
+    def lowerB(rows):
+        """rows: {r: (poly, off)} -> B: row r to r - 1"""
+        return {r - 1: (cn.beta_row(r, p, o, absval), o) for r, (p, o) in rows.items() if r >= 1}
+
+    def times_c(rows):
+        out = {}
+        for r, (p, o) in rows.items():
+            for a in range(J): out.setdefault(r + a, []).append(((C[a] * p), M + o))
+        res = {}
+        for r, lst in out.items():
+            # offsets equal inside one call (all rows of `rows` share the offset)
+            acc = acb_poly([])
+            for q, _ in lst: acc = acc + q
+            res[r] = (acc, lst[0][1])
+        return res
+
+    def alphaA(rows):
+        out = {}
+        for r, (p, o) in rows.items():
+            out[r] = (acb_poly([x * cn.alpha(r, k - o, absval) for k, x in enumerate(p.coeffs())]), o)
+        return out
+
+    def shifted(table, off):
+        """a table of rows (list of polys, offset off) moved to row j0 + r, harmonic + m0"""
+        return {j0 + r: (p, off - m0) for r, p in enumerate(table) if len(p.coeffs())}
+
+    def Crows(table, off, fac):
+        """c rows of fac C(table e): row r + 1 gets rho / (r + 1)"""
+        out = {}
+        for r, (p, o) in shifted(table, off).items():
+            out[r + 1] = (acb_poly([x * (fac * cn.rho_a / (r + 1)) for x in p.coeffs()]), o)
+        return out
+    if kind == "Y":
+        inner = lowerB(shifted(C, M))
+        dY = alphaA(times_c(inner)); dc = Crows(P1, 2 * M, acb(0.5))
+    else:
+        t1 = alphaA(shifted(Z, 2 * M)); inner = lowerB(shifted(Y, M)); t2 = alphaA(times_c(inner))
+        dY = {}
+        for r in set(t1) | set(t2):
+            a = t1.get(r); b = t2.get(r)
+            if a and b:
+                (pa, oa), (pb, ob) = a, b
+                assert oa == ob, "offsets of the two terms differ"
+                dY[r] = (pa + pb, oa)
+            else: dY[r] = a or b
+        dc = Crows(Y2, 2 * M, acb(0.25))
+    return dY, dc
+
+
+def weighted(dY, dc, blk, kappa, j0, kind, v=None):
+    """(tail, block part unweighted, block part with v, largest block entry) of the weighted column norm / weight of the unit vector"""
+    JB, MB, NB = blk; kb, ko, kf = kappa; tail = 0.0; blockraw = 0.0; blockv = 0.0; big = 0.0
+    kc = 1.0 if kind == "Y" else (kb if j0 <= JB and False else (ko if j0 <= JB else kf))
+    for r, (cf, o) in to_floats(dY, 0).items():
+        for k, x in enumerate(cf):
+            mu = k - o
+            if r <= JB and abs(mu) <= MB:
+                blockraw += x; big = max(big, x)
+                if v is not None: blockv += x * v[("Y", r, mu)]
+            else: tail += x
+    for r, (cf, o) in to_floats(dc, 0).items():
+        for k, x in enumerate(cf):
+            nu = k - o; wr = ko if r <= JB else kf
+            if r <= JB and abs(nu) <= NB:
+                blockraw += kb * x; big = max(big, x)
+                if v is not None: blockv += kb * x * v[("c", r, nu)]
+            else: tail += wr * x
+    return tail / kc, blockraw / kc, blockv / kc, big / kc
+
+
+def program_arrays(centre, outdir, small, kap, Jw1, Mw1, big, Jw2, Mw2):
+    """runs nk_second.py's own Bounds on the center and writes the bounds it uses for single columns (the one place this
+    script imports the program): npz `small.npz` for a small block with its inverse (wY, wC, v), npz `big.npz` for the real
+    block with v = 0, which leaves each column's rows outside the block (tail part)"""
+    import copy
+    import os
+    import numpy as np
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import nk_second as ns
+    d = json.load(open(centre)); ns.S = d["S"]; ns.RHO = tuple(d["rho"]); cen = ns.load_centre(centre)
+    e = cen.exact(0.25); cen.exact = lambda qc=0.25: e
+    os.makedirs(outdir, exist_ok=True)
+    b = ns.Bounds(cen, *small, kap[0], Jw1, Mw1, kout=kap[1], kfar=kap[2], dd=True, keep=os.path.join(outdir, "keep_small"))
+    o = b.far_and_total()
+    np.savez(os.path.join(outdir, "small.npz"), wY=o["wY"], wC=o["wC"], v=b.v, yj=b.B.yj, ym=b.B.ym, cj=b.B.cj, cm=b.B.cm, Z=o["Z"],
+             tailw=o["tailw"], farj_Y=o["farj_Y"], farj_c=o["farj_c"], farm_Y=o["farm_Y"], farm_c=o["farm_c"], blk=np.array(small), Jw=Jw1, Mw=Mw1)
+    print("small block done: Z", o["Z"], flush=True)
+    b2 = copy.copy(b); b2.JB, b2.MB, b2.NB = big; b2.Jw, b2.Mw = Jw2, Mw2; b2.kappa = kap[0]
+    Yf, cf, wf = cen.floats(); b2.B = ns.Block(ns.Float(b.rho, wf), Yf, cf, *big, kap[0]); b2.dd = None
+    b2.v = np.zeros(b2.B.n); b2.n, b2.nY, b2.nC = b2.B.n, b2.B.nY, b2.B.nC
+    tY, tC, _ = b2.window(True); wY, wC, _ = b2.window(False)
+    np.savez(os.path.join(outdir, "big.npz"), leaveY=tY, leaveC=tC, wY=wY, wC=wC, blk=np.array(big), Jw=Jw2, Mw=Mw2)
+    print("real block, tail part, done", flush=True)
+    return 0
+
+
+FAR = dict(farj_Y=0.5290706680513924, farj_c=0.4566653404650179, farm_Y=0.7147374384972739, farm_c=0.7013036356964848)  # nk_third.json
+
+
+def column_list(which):
+    if which == "small":
+        return [("Y", 21, -1), ("Y", 21, 1), ("Y", 22, -3), ("Y", 0, 23), ("Y", 0, -23), ("Y", 10, 101), ("Y", 60, 1), ("Y", 0, 399), ("Y", 5, -399),
+                ("c", 0, 22), ("c", 0, -22), ("c", 21, 0), ("c", 21, 2), ("c", 20, 22), ("c", 10, -100), ("c", 30, 398), ("c", 0, 400)]
+    return [("Y", 102, -1), ("Y", 102, 1), ("Y", 102, -103), ("Y", 103, 5), ("Y", 0, 105), ("Y", 0, -105), ("Y", 50, 105), ("Y", 101, 105),
+            ("Y", 130, 1), ("Y", 130, -999), ("Y", 60, 999), ("Y", 131, 1), ("Y", 140, 7), ("Y", 0, 1001), ("Y", 20, -1001), ("Y", 101, 1003),
+            ("c", 0, 104), ("c", 0, -104), ("c", 102, 0), ("c", 102, 2), ("c", 101, 104), ("c", 101, -104), ("c", 50, 104), ("c", 130, 0),
+            ("c", 0, 1000), ("c", 0, -998), ("c", 131, 0), ("c", 150, 40), ("c", 0, 1002), ("c", 70, -1002)]
+
+
+def columns(centre, progdir, which, vfile=None, prec=200, out=None, mutate=None):
+    import numpy as np
+    import time
+    t0 = time.time(); z = np.load(f"{progdir}/{which}.npz"); blk = tuple(int(x) for x in z["blk"]); kappa = (5.0, 6.0, 16.0); Jw, Mw = int(z["Jw"]), int(z["Mw"])
+    cn = Cen(centre, prec); cn.products(); print(f"products {time.time() - t0:.0f} s", flush=True)
+    v = None
+    if which == "small" or vfile:
+        zv = np.load(vfile) if vfile else z; yj, ym, cj, cm = zv["yj"], zv["ym"], zv["cj"], zv["cm"]; vv = zv["v"]; nY = len(yj)
+        v = {("Y", int(a), int(b)): float(x) for a, b, x in zip(yj, ym, vv[:nY])}; v.update({("c", int(a), int(b)): float(x) for a, b, x in zip(cj, cm, vv[nY:nY + len(cj)])})
+    wY, wC = z["wY"], z["wC"]; bad = 0; rows = []
+    for kind, j0, m0 in column_list(which):
+        dY, dc = column(cn, kind, j0, m0); aY, ac = column(cn, kind, j0, m0, absval=True)
+        if mutate == "column": dY = {r: (p * 2, o) for r, (p, o) in dY.items()}
+        t, braw, bv, big = weighted(dY, dc, blk, kappa, j0, kind, v); ta, braw_a, bva, _ = weighted(aY, ac, blk, kappa, j0, kind, v)
+        inwin = j0 <= Jw and abs(m0) <= Mw
+        prog = float((wY if kind == "Y" else wC)[j0, Mw + m0]) if inwin else None
+        if inwin: where = "window"
+        elif j0 > Jw: where = "far j"; prog = float(z[f"farj_{kind}"]) if "farj_Y" in z else FAR[f"farj_{'Y' if kind == 'Y' else 'c'}"]
+        else: where = "far mu"; prog = float(z[f"farm_{kind}"]) if "farm_Y" in z else FAR[f"farm_{'Y' if kind == 'Y' else 'c'}"]
+        mine = t + (bv if v is not None else 0.0); path = ta + (bva if v is not None else 0.0)
+        ok = mine <= prog * (1 + 1e-6) and (where != "window" or abs(path - prog) <= 1e-6 * max(prog, 1e-30) + 1e-30)
+        bad += not ok
+        print(f"  {kind} ({j0:4d},{m0:5d}) {where:7s} exact {mine:.6e} (tail {t:.4e}, block rows unweighted {braw:.3e}, largest {big:.2e})  my path sum {path:.6e}  "
+              f"program {prog:.6e}  exact/program {mine / prog if prog else 0:.4f} {'ok' if ok else 'FAIL'}  ({time.time() - t0:.0f} s)", flush=True)
+        rows.append(dict(kind=kind, j=j0, mu=m0, where=where, exact=mine, tail=t, block_unweighted=braw, path=path, program=prog))
+    if out: json.dump(rows, open(out, "w"), indent=1)
+    print("columns:", "all below the program's bound" if not bad else f"{bad} FAIL"); return 1 if bad else 0
 
 
 def weights_outside(FY, Fc, HY, HC, blk, kappa):
@@ -191,16 +395,36 @@ def weights_outside(FY, Fc, HY, HC, blk, kappa):
     return out, inY, inC
 
 
-def report_f(FY, Fc, HY, HC, blk, kappa):
+def report_f(FY, Fc, HY, HC, blk, kappa, record=None):
+    """the outside part of Y0, and when a record is given the limit (1 - Z)^2 / (4 |A| K) it must stay under"""
     out, inY, inC = weights_outside(FY, Fc, HY, HC, blk, kappa)
-    print(f"|F_Y| l1 {FY.sum():.4e} (block rows {FY[inY].sum():.4e}), |F_c| l1 {Fc.sum():.4e} (block rows {Fc[inC].sum():.4e}); outside part of Y0 {out:.6e}")
-    return 0
+    print(f"|F_Y| l1 {FY.sum():.4e} (block rows {FY[inY].sum():.4e}), |F_c| l1 {Fc.sum():.4e} (block rows {Fc[inC].sum():.4e}); outside part of Y0 {out * (1 + 1e-9):.6e}")
+    if not record: return 0
+    r = json.load(open(record)); lim = (1 - r["Z"]["Z"]) ** 2 / (4 * r["Aop"] * 1638.1866)
+    print(f"the record's Y0 {r['Y0']:.4e}; its outside part may not exceed {r['Y0']:.4e} (nor the limit {lim:.3e}): {'ok' if out * (1 + 1e-9) <= r['Y0'] else 'FAIL'}")
+    return 0 if out * (1 + 1e-9) <= r["Y0"] else 1
+
+
+def y0_finish(fres, vfile, record):
+    """Y0 = outside part + sum over the block rows of v_r d_r |F_r| with v of `inverse`'s v.npz (the one thing the script cannot do
+    without the inverse); exits 1 when the result is above the record's Y0 (1 + 1e-9)"""
+    import numpy as np
+    z = np.load(fres); FY, Fc, HY, HC = z["FY"], z["Fc"], int(z["HY"]), int(z["HC"]); blk = tuple(int(x) for x in z["blk"]); kappa = tuple(float(x) for x in z["kappa"])
+    zv = np.load(vfile); yj, ym, cj, cm, v = zv["yj"], zv["ym"], zv["cj"], zv["cm"], zv["v"]; nY, nC = len(yj), len(cj)
+    out, inY, inC = weights_outside(FY, Fc, HY, HC, blk, kappa)
+    sy = float((v[:nY] * FY[yj, HY + ym]).sum()); sc = float((kappa[0] * v[nY:nY + nC] * Fc[cj, HC + cm]).sum())
+    tot = (out + sy + sc) * (1 + 1e-9); r = json.load(open(record))
+    print(f"outside {out:.6e}  block rows: Y {sy:.4e}  c {sc:.4e}  Y0 {tot:.6e}  the record's {r['Y0']:.6e}  ratio {tot / r['Y0']:.6f}")
+    return 0 if tot <= r["Y0"] * (1 + 1e-9) else 1
 
 
 def main():
     a = [x for x in sys.argv[1:] if not x.startswith("--")]; kw = dict(x[2:].split("=", 1) if "=" in x else (x[2:], "1") for x in sys.argv[1:] if x.startswith("--"))
     if a[0] == "chain": return chain(a[1], a[2], kw.get("mutate"))
-    if a[0] == "fresidual": return fresidual(a[1], a[2], int(kw.get("prec", 450)))
+    if a[0] == "columns": return columns(a[1], a[2], kw.get("which", "small"), kw.get("v"), int(kw.get("prec", 200)), kw.get("out"), kw.get("mutate"))
+    if a[0] == "program": return program_arrays(a[1], a[2], (20, 21, 20), (5.0, 6.0, 16.0), 60, 400, (101, 103, 102), 130, 1000)
+    if a[0] == "fresidual": return fresidual(a[1], a[2], int(kw.get("prec", 450)), mutate=kw.get("mutate"), record=kw.get("record"))
+    if a[0] == "y0": return y0_finish(a[1], a[2], a[3])
     raise SystemExit(__doc__)
 
 
