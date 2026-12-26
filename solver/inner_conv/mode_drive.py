@@ -6,7 +6,7 @@ radius is the one at which near, taken as a line in the radius through the last 
 
     mode_drive.py FIELDS.npz J M --re=-0.1 --from=S0 --to=S1 --r=R --out=NAME [--program=mode_box.py] [--aim=0.955] [--goal=0.99] [options of mode_box.py run]
         each disc has its files NAME_k001.jsonl and .log, .... The discs of NAME.jsonl and NAME_k*.jsonl are kept: the run goes on at the first point of S0 to S1 that they leave open, so it can be started again
-        after a kill. Exit 0 when nothing is open. It refuses records of another program, field file, line or setting than its own.
+        after a kill; --plan=1 only prints the next disc. Exit 0 when nothing is open. It refuses records of another program, field file, line or setting than its own.
     mode_drive.py test [--mutate=old]        both rules on a model of the line b1_m01_4 (its radii and values of near); exit 0 if the old rule gives about the log's counts and this one refuses at most one disc in ten"""
 import glob
 import hashlib
@@ -73,6 +73,7 @@ def line(a, kw, rest):
     t, to = first_gap(records(), start, end); before = [v for f in [name + ".log"] + sorted(glob.glob(glob.escape(name) + "_k*.log")) if os.path.exists(f) for v in discs(open(f, errors="replace").read())]
     for y, r, near in [v for v in before if v[0] <= t + 2 * v[1]][-6:]: pick.add(r, near)
     k = max([int(f.rsplit("_k", 1)[1].split(".")[0]) for f in glob.glob(glob.escape(name) + "_k*.*")] or [0])
+    if "plan" in kw: print(f"{name}: {len(records())} discs so far; " + (f"next from {t:.6f} with r {pick.next(to + PAST - t):.5f}, open to {to:.6f}" if to > t else "nothing open")); return 0
     while to > t:
         # past the end by PAST: mode_box.py ends each disc 2e-6 r short, and would add a disc of radius 1e-8
         k += 1; out = f"{name}_k{k:03d}"; r = pick.next(to + PAST - t); call = [sys.executable, "-u", box, "run", a[0], J, M, f"--from={t!r}", f"--to={to + PAST!r}", f"--r={r!r}", f"--goal={kw.get('goal', '0.99')}", "--one=1", f"--out={out}.jsonl", *rest]
@@ -118,4 +119,4 @@ def test(mutate):
 
 if __name__ == "__main__":
     opts = [v for v in sys.argv[1:] if v.startswith("--")]; kw = dict(v[2:].split("=", 1) for v in opts); a = [v for v in sys.argv[1:] if not v.startswith("--")]
-    sys.exit(test(kw.get("mutate")) if a == ["test"] else line(a, kw, [v for v in opts if v[2:].split("=", 1)[0] not in ("from", "to", "r", "out", "aim", "goal", "program", "one")]))
+    sys.exit(test(kw.get("mutate")) if a == ["test"] else line(a, kw, [v for v in opts if v[2:].split("=", 1)[0] not in ("from", "to", "r", "out", "aim", "goal", "program", "one", "plan")]))
