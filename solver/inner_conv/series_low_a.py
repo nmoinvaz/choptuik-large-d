@@ -2,7 +2,7 @@
 """series_low_a.py: echoing solutions of D = infinity followed to low D, with a second map parameter at every point (#1326).
 
     series_low_a.py walk OUT SOL D... --seed=DIR --exe=EXE --above=D:Delta,... [--a=] [--da=0.002] [--M=49] [--J=300] [--dJ=40] [--Jmax=1000]
-                    [--aim=1e-7] [--threads=1] [--free=3.2] [--slope=0] [--atD=] [--seta=] [--setJ=] [--setM=] [--afit] [--also=DIR] [--leadM=33] [--cap=a] [--ustar=ustar.json]
+                    [--aim=1e-7] [--threads=1] [--free=3.2] [--slope=0] [--atD=] [--seta=] [--setJ=] [--setM=] [--afit] [--also=DIR] [--leadM=33 (0: none)] [--cap=a] [--ustar=ustar.json]
     series_low_a.py ascan OUT SOL D STATE --J=J --a=a1,a2,... --ref=a:J --csv=CSV [--exe=EXE] [--M=33] [--threads=1] [--walk=OUT,...] [--check] [--mutate=miss]
     series_low_a.py ustar OUT STATE...                                  -2 Re u_* of each state, into OUT/ustar.json
     series_low_a.py rows SOL OUT... --csv=CSV [--above=D:Delta,...] [--check] [--mutate=jump|step|loo]
@@ -298,11 +298,12 @@ def walk(out, sol, Ds, seed, exe, above, a, da, M, J, dJ, Jmax, aim, threads, fr
         if retry != D: lowered, retry = 0, D
         a_D = round(min(a_D, float(reset.get("cap", 1))) - 0.002 * lowered, 4)
         own = [p for p in glob.glob(f"{out}/states/s{sol}_D{D}_M*_J*.txt") if close_in_a(p, a_D) and "_J340_" not in p]
-        src = None if own else lead(W, known, points, D, a_D, int(reset.get("leadM", 33)))
+        leadM = int(reset.get("leadM", 33))                             # 0: no lead-in, for states already close in a
+        src = None if own or not leadM else lead(W, known, points, D, a_D, leadM)
         if own:
             guess0 = load(max(own, key=lambda p: int(re.search(r"_J(\d+)", p)[1])), M, J, a_D)
         else:
-            guess0 = load(src, M, J, a_D) if src else None
+            guess0 = load(src, M, J, a_D) if src else None if leadM else (2 * math.pi / predicted(points, D),) + predict({u: q for u, q in known.items() if state_a(q) >= 0.97 * a_D}, x, M, J, a_D)[1:]
         recs, states, why = [], [], None if guess0 else "the lead-in at small M failed"
         dJ_n = max(dJ, 20 * math.ceil(0.15 * J / 20))                   # the J step is over at least 15% of J
         for n, (Mn, Jn) in enumerate(((M, J), (M + 8, J), (M + 8, J + dJ_n)) if guess0 else ()):
