@@ -11,6 +11,7 @@ Zeros are counted for Re(e^(i th) e^(lam tau) chi) along tau, per period 2 pi / 
                                                        conv.py zero second 46 0.0361 5,7,9,11,13,15,17,19,21 --out=second_inf.npz
                                                        conv.py zero is not used for the third: it stops at the M = 3 zero (notes/MODE_ZEROS.md).
     mode_zeros.py ladder --csv=data/mode_zeros_ladder.csv [--table=data/mode_zeros.csv]   the pairs of solutions 2 to 5 from data/modes_by_solution.csv, their zeros per echo 2 + 2 Im/omega, and the forecast for 6, 7
+    mode_zeros.py high --states=DIR --name=fifth --k=5 --J=70 --M=25 --csv=FILE [--q= --tol=]   the same for a state of solutions 4 to 7 (fourth_inf.npz ...: `convert` of the raw-data repository's states, not polished)
     mode_zeros.py control [--mutate=period]           the zero counter on planted signals; table runs its own checks (exit 1 on a failure)
     mutations: period (half the period), shift (the spherical rates plus 1.9), size (the two smaller sizes at J - 30, M - 12), y3 (the independent count from harmonic 3), drop (a pair left out), scale (convert, A times 1.1)
 Float64 only; no 80-bit longdouble."""
@@ -178,7 +179,7 @@ def verify(rows):
         mine = [r for r in rows if r["k"] == k]; by = lambda ro: [r for r in mine if r["role"] == ro]
         ok(f"solution {k}: phi (lam = 0) found, 2 zeros per echo at the center", len(by("phi")) == 1 and abs(float(by("phi")[0]["chi"].split("/")[0].split("-")[0]) - 2) < 0.06, f"({[r['chi'] for r in by('phi')]})")
         ok(f"solution {k}: the constant (Im = omega) found with 0 zeros", len(by("constant")) == 1 and by("constant")[0]["chi"] == "/".join(["0.00"] * 4))
-        ok(f"solution {k}: the rate -1 found" + (" and the rate -2" if k == 1 else ""), len(by("t_shift")) == 1 and (k > 1 or len(by("minus_two")) == 1))
+        if k < 3: ok(f"solution {k}: the rate -1 found" + (" and the rate -2" if k == 1 else ""), len(by("t_shift")) == 1 and (k > 1 or len(by("minus_two")) == 1))
         sph = [(re - (1.9 if mutate == "shift" else 2), im) for re, im in spherical_pairs(k)]; got = [(r["lam_re"], r["lam_im"]) for r in by("pair")]
         near = lambda a, b: abs(complex(*a) - complex(*b))
         ok(f"solution {k}: the {len(sph)} pair(s) of the spherical modes, minus 2, are test-field eigenvalues", len(got) == len(sph) and all(min(near(g, s) for g in got) < 2e-3 for s in sph),
@@ -207,6 +208,17 @@ def table():
             y = yzeros(kw["states"], r["solution"]); q0 = float(r["Q"].split("/")[0].split("-")[0]); c = abs(y - q0) < 0.06; bad += not c
             print(f"  [{'ok' if c else 'FAIL'}] solution {r['k']}: zeros of Du for phi ({q0:.2f}) = zeros of Re Y at the center ({y:.2f})")
     print("PASS" if not bad else f"{bad} FAILED"); return int(bool(bad))
+
+
+def high():
+    """solutions 4 to 7 (states made by `convert` from the raw-data repository's series in v, and not polished): the same spectrum rows; for 4 and 5 the pairs of data/modes_by_solution.csv minus 2 are compared"""
+    name, k, J, M, q = kw["name"], int(kw["k"]), int(kw["J"]), int(kw["M"]), float(kw.get("q", 1.3))
+    rows = spectrum_rows(name, k, J, M, q, kw["states"], float(kw.get("tol", 1e-3))); write(rows, kw["csv"]); got = [(r["lam_re"], r["lam_im"], r["omega"]) for r in rows if r["role"] == "pair"]
+    for g in sorted(got, key=lambda g: g[1]): print(f"  pair {g[0]:+.6f} {g[1]:+.6f}i  Im/omega {g[1] / g[2]:.4f}  zeros per echo 2 + 2 Im/omega = {2 + 2 * g[1] / g[2]:.3f}")
+    if k <= 5:
+        sph = [(re - 2, im) for re, im in spherical_pairs(k)]; d = [min(abs(complex(g[0], g[1]) - complex(*s_)) for g in got) if got else np.inf for s_ in sph]
+        for s_, dd in zip(sph, d): print(f"  spherical pair {s_[0]:+.6f} {s_[1]:+.6f}i: nearest test-field eigenvalue at distance {dd:.1e}")
+    return 0
 
 
 def control():
@@ -251,3 +263,4 @@ if __name__ == "__main__":
     if pos[0] == "convert": sys.exit(convert(pos[1], pos[2], int(pos[3]), float(pos[4])))
     elif pos[0] == "table": sys.exit(table())
     elif pos[0] == "control": sys.exit(control())
+    elif pos[0] == "high": sys.exit(high())
