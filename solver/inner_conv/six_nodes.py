@@ -32,6 +32,7 @@ with the built ladder_newton_n at OUT/bin/ladder_newton_e, then by direct at D 7
 (--from=46,47.2252,48.8216 --J=250 --a=0.03 --da=0 --mstep=40) at D 40 42 38, and (--from=46,47.2252,48.8216 --mstep=34,26,22) at
 D 34 31 28 26, with --J=250 --mstep=22 at D 24 22 (both also write data/low_six_a.csv), by mstep at D 31, with --J=last --M=49,57 --mstep=20 at D 20
 (with OUT/start/low_D20.txt, the same D at M 41, J 290), with --J=back --da=0.001 --M=49,57 and --mstep at every D from D 19 to 15, and with --J=next --da=0.002 --M=49,57 at D 14.
+rise does not repeat a solve whose state is still in OUT/states, so a stopped run goes on where it was.
 rise solves D at (M1, J) and (M1, J2) with J2 at least 15 % of J2 above J, goes on the same way while the J step is above 1e-7, then solves the upper J at
 a - 0.002 and at M2.  Its J step and M step are both at a.  It exits 1 and writes no row where a step is above 1e-6.  It was run at D 13 and below."""
 import csv
@@ -41,6 +42,7 @@ import os
 import re
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 
 import numpy as np
@@ -337,6 +339,16 @@ def tail(path):
     return size(int(0.7 * J)), size(J)
 
 
+def left(out, D, M, J, a):
+    """the record of a solve that a stopped rise left: its state, and its seconds from solver.log; None where there is none"""
+    dst = f"{out}/states/s6_D{D}_M{M}_J{J}_a{a:.6g}.txt"
+    if not os.path.exists(dst): return None
+    with open(f"{out}/solver.log") as f: secs = re.findall(rf"^== D {re.escape(D)} M {M} J {J} a {re.escape(repr(a))}: exit 0, (\d+) s", f.read(), re.M)
+    if not secs: return None
+    _, _, _, w, Y, _ = S.L.read(dst)
+    return dict(D=D, M=M, J=J, a=a, seconds=float(secs[-1]), path=dst, omega=w, Delta=2 * math.pi / w, A=abs(complex(Y[0, 0])))
+
+
 def rise(out, path, D, first, Ms, J0, a):
     """one row of kind low at an a given by hand: J0 and wider(J0), then the a 0.002 below and Ms[1] at the upper J"""
     known = [(S.x_of(D), state(out, D)) for D in first]
@@ -345,8 +357,7 @@ def rise(out, path, D, first, Ms, J0, a):
     known += [(S.x_of(r["D"]), state(out, r["D"])) for r in rows if r["kind"] == "low"]
     start, recs = predict(out, known, D, Ms[0], J0, a), []
 
-    def solve(M, J, av, guess):
-        r = S.solve(out, D, M, J, av, guess)
+    def take(M, J, av, r):
         if not r["path"]:
             print(f"D {D} M {M} J {J} a {av:g}: no solve, exit {r['exit']}", flush=True)
             sys.exit(1)
@@ -357,7 +368,10 @@ def rise(out, path, D, first, Ms, J0, a):
               + (f"  change {change(r, recs[-2]):+.2e}" if len(recs) > 1 else ""), flush=True)
         return r
 
-    low_J = solve(Ms[0], J0, a, start)
+    def solve(M, J, av, guess):
+        return take(M, J, av, left(out, D, M, J, av) or S.solve(out, D, M, J, av, guess()))
+
+    low_J = solve(Ms[0], J0, a, lambda: start)
     miss = float(abs(low_J["omega"] - start[0]) / low_J["omega"])
     print(f"D {D}: miss of the start {miss:.1e}", flush=True)
     if miss > 0.004:
@@ -365,7 +379,7 @@ def rise(out, path, D, first, Ms, J0, a):
         return 1
     while True:
         J = wider(int(low_J["J"]))
-        up = solve(Ms[0], J, a, S.load(low_J["path"], Ms[0], J, a))
+        up = solve(Ms[0], J, a, lambda: S.load(low_J["path"], Ms[0], J, a))
         dJ = change(up, low_J)
         if abs(dJ) <= 1e-7: break
         if J > J0 + 700:
@@ -373,10 +387,11 @@ def rise(out, path, D, first, Ms, J0, a):
             return 1
         low_J = up
     other_a = round(a - 0.002, 6)
-    other = solve(Ms[0], J, other_a, S.load(up["path"], Ms[0], J, other_a))
-    diff = change(up, other)
-    last = solve(Ms[1], J, a, S.load(up["path"], Ms[1], J, a))
-    dM = abs(change(last, up))
+    pair = [(Ms[0], J, other_a), (Ms[1], J, a)]
+    with ThreadPoolExecutor(2) as pool:  # two solves of S.THREADS threads each
+        runs = [left(out, D, *k) or pool.submit(S.solve, out, D, *k, S.load(up["path"], *k)) for k in pair]
+        other, last = [take(*k, r if isinstance(r, dict) else r.result()) for k, r in zip(pair, runs)]
+    diff, dM = change(up, other), abs(change(last, up))
     miss6 = six_miss(rows, D, last["Delta"])
     print(f"D {D}: J step {abs(dJ):.1e} from J {low_J['J']} to {J}, M step {dM:.1e}, a difference {diff:+.1e}"
           + ("" if miss6 is None else f", miss of the polynomial through the six points above {miss6:+.1e}"), flush=True)
