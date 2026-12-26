@@ -4,8 +4,8 @@
     cd hp && python3 raw_sources.py check [--raw=CLONE] [--rev=origin/main] [--mutate=missing|unregister]
     cd hp && python3 raw_sources.py add PATH --reader=READER --role=ROLE [--issue=#N] [--overlay=0|1] [--note=TEXT]
                                         [--raw=CLONE] [--rev=origin/main]
-    cd hp && python3 raw_sources.py overlay [--raw=CLONE] [--rev=origin/main]
-    cd hp && python3 raw_sources.py selftest [--mutate=exists|discover|holds]
+    cd hp && python3 raw_sources.py overlay [--second] [--raw=CLONE] [--rev=origin/main]
+    cd hp && python3 raw_sources.py selftest [--mutate=exists|discover|holds|second]
 
 data/raw_sources.csv has one row per path of the raw-data repository (a folder, a subfolder, a file, or a pattern with *):
   path     the path, relative to the repository's root
@@ -30,6 +30,9 @@ data/raw_sources.csv has one row per path of the raw-data repository (a folder, 
   issue, note  where the folder comes from (the issue, the raw commit the table was built from, what it holds)
 The readers take the rows of their roles in the file's order. CLONE is a clone of the raw-data repository (default
 ../../choptuik-large-d-raw); only git objects are read (git ls-tree REV), so the clone needs a fetch, never a checkout.
+A path may also be in the second raw-data repository (--raw2=CLONE2, default ../../choptuik-large-d-raw2, left out when
+that clone is not there). Only the readers that update_delta.py runs on the pinned tree find it there, so add refuses
+such a path for any other reader.
 
 check: every registered path is in REV (a pattern must match a folder there), and every path of export_lowD and
 pinned_raw with overlay 0 is in the pinned commit, or the pinned tree would lack it; exit 1 otherwise. It lists, without
@@ -41,10 +44,11 @@ add: puts in a row after the last of its reader and role, after checking that PA
 reads (HOLDS), and rewrites the file with csv's minimal quoting; the default overlay is 1 when the pinned commit does
 not hold the path. It refuses a path the registry has for that reader and role, and an overlay 0 that check would
 refuse. Exit 1 and nothing written on a refusal.
-overlay: the paths hp/pinned_raw.sh checks out, one per line, each pattern expanded against REV's folders.
+overlay: the paths hp/pinned_raw.sh checks out, one per line, each pattern expanded against REV's folders: those of the
+first repository, or with --second those of the second.
 selftest: check, add and overlay on a planted path list, with the outcomes fixed here; each --mutate breaks one of them
 (exists: every path counts as present; discover: no folder is listed; holds: add takes a folder that holds nothing of its
-role) and the selftest must then fail.
+role; second: every path counts as the first repository's) and the selftest must then fail.
 """
 import csv
 import fnmatch
@@ -56,6 +60,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 CSV = os.path.join(HERE, "data", "raw_sources.csv")
 RAW = os.path.join(HERE, "..", "..", "choptuik-large-d-raw")
+RAW2 = RAW + "2"
 PINNED_SH = os.path.join(HERE, "pinned_raw.sh")
 PINNED_READERS = ("export_lowD", "pinned_raw")     # the readers update_delta.py runs on the pinned tree
 COLS = ["path", "reader", "role", "overlay", "issue", "note"]
@@ -190,11 +195,17 @@ def check(rows, files, folders, pinned):
     return missing, [r["path"] for r in rows if unpinned(r, pinned)], unregistered(rows, files)
 
 
-def overlay(rows, files, folders):
-    """the paths hp/pinned_raw.sh checks out from origin/main, patterns expanded against the tree's folders"""
+def in_second(p, second):
+    """whether the second repository, a tree (files, folders), holds the path"""
+    return MUTATE != "second" and (p in second[0] or p in second[1])
+
+
+def overlay(rows, files, folders, keep=lambda p: True):
+    """the paths hp/pinned_raw.sh checks out from origin/main of one repository, patterns expanded against its folders;
+    keep says whether a path without a pattern is that repository's"""
     out = []
     for r in rows:
-        if r["overlay"] != "1":
+        if r["overlay"] != "1" or ("*" not in r["path"] and not keep(r["path"])):
             continue
         p = r["path"]
         if "*" in p:
@@ -219,8 +230,9 @@ def save(rows, path=CSV):
         w.writerows(rows)
 
 
-def add_row(rows, p, opt, files, folders, pinned=None):
-    """(row, problems) for a new registry row; pinned is the pinned commit's tree (files, folders)"""
+def add_row(rows, p, opt, files, folders, pinned=None, second=(set(), set())):
+    """(row, problems) for a new registry row; files and folders are both repositories', pinned is the pinned commit's tree
+    (files, folders) and second the second repository's"""
     reader, role = opt.get("reader", ""), opt.get("role", "")
     bad = []
     if reader not in ROLES or role not in ROLES[reader]:
@@ -233,6 +245,8 @@ def add_row(rows, p, opt, files, folders, pinned=None):
         bad.append(f"{p} is not in the raw tree")
     elif not holds(p, role, files, folders):
         bad.append(f"{p} holds nothing that {reader} reads as {role} ({HOLDS.get(role, 'the file itself')})")
+    if reader not in PINNED_READERS and in_second(p, second):
+        bad.append(f"{p} is in the second raw-data repository, which {reader} does not read")
     ov = opt.get("overlay")
     if ov is None:
         ov = "0" if present(p, *pinned) else "1"
@@ -273,13 +287,22 @@ def selftest():
            and placed[:4] == ["I9-a", "I9-d/sub", "I9-gone", "I9-b"] and len(placed) == len(rows) + 1)
     ov = overlay(rows, files, folders)
     ok4 = ov == ["I9-a", "I9-d/sub", "I9-gone", "I7-f/rec.jsonl", "I9-b", "I9-c", "I9-d"]      # overlay 1 rows in order, I9-* expanded, repeats dropped
+    second = ({"I10-a/out/lift_D3.4_points.jsonl"}, {"I10-a", "I10-a/out"})
+    files2, folders2 = files | second[0], folders | second[1]
+    ten, bad_ten = add_row(rows, "I10-a", dict(reader="export_lowD", role="lifts"), files2, folders2, pinned, second)
+    _, bad_other = add_row(rows, "I10-a", dict(reader="export_tilted_lowD", role="pilot"), files2, folders2, pinned, second)
+    more = rows + [ten]
+    split = (overlay(more, files, folders, lambda p: not in_second(p, second)), overlay(more, *second, lambda p: in_second(p, second)))
+    ok5 = (not bad_ten and any("second" in b for b in bad_other) and split == (ov, ["I10-a"])
+           and "I10-a" not in check(more, files2, folders2, pinned)[0] and "I10-a" in check(more, files, folders, pinned)[0])
     for ok, what in ((ok1, f"a registered path not in the tree is missing: {missing}; an overlay-0 lift not pinned: {unpin}"),
                      (ok2, f"the unregistered lift folder and tilted folder are listed: {unlisted}"),
                      (ok3, f"add takes I9-b, after the other lifts ({bad_good or 'ok'}) and refuses a folder with no lift records, a duplicate, an absent path, "
                            f"an unpinned overlay 0 and a pattern for export_lowD ({len([b for b in (bad_c, bad_dup, bad_gone, bad_ov, bad_pat) if b])} of 5)"),
-                     (ok4, f"overlay expands the pattern: {ov}")):
+                     (ok4, f"overlay expands the pattern: {ov}"),
+                     (ok5, f"a folder of the second repository is registered for export_lowD only and overlaid from there: {split[1]}")):
         print(f"{'ok  ' if ok else 'FAIL'} {what}")
-    good_all = ok1 and ok2 and ok3 and ok4
+    good_all = ok1 and ok2 and ok3 and ok4 and ok5
     print(f"selftest: {'PASS' if good_all else 'FAIL'}" + (f" (mutation {MUTATE})" if MUTATE else ""))
     return 0 if good_all else 1
 
@@ -289,16 +312,20 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     opt = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
     MUTATE = opt.pop("mutate", None)
-    raw, rev = opt.pop("raw", RAW), opt.pop("rev", "origin/main")
+    raw, raw2, rev = opt.pop("raw", RAW), opt.pop("raw2", RAW2), opt.pop("rev", "origin/main")
     if not args or args[0] not in ("check", "add", "overlay", "selftest"):
         print(__doc__)
         return 2
     if args[0] == "selftest":
         return selftest()
     rows = load()
-    files, folders = tree(raw, rev)
+    first = tree(raw, rev)
+    second = tree(raw2, "origin/main") if os.path.isdir(raw2) else (set(), set())
+    files, folders = first[0] | second[0], first[1] | second[1]
     if args[0] == "overlay":
-        print("\n".join(overlay(rows, files, folders)))
+        out = (overlay(rows, *second, lambda p: in_second(p, second)) if "--second" in sys.argv
+               else overlay(rows, *first, lambda p: not in_second(p, second)))
+        print("".join(p + "\n" for p in out), end="")
         return 0
     if args[0] == "check":
         if MUTATE == "missing":
@@ -325,7 +352,7 @@ def main():
         return 1
     unknown = [k for k in opt if k not in ("reader", "role", "issue", "overlay", "note")]
     pinned = tree(raw, pin())
-    row, bad = add_row(rows, args[1].strip("/"), opt, files, folders, pinned)
+    row, bad = add_row(rows, args[1].strip("/"), opt, files, folders, pinned, second)
     bad += [f"unknown option --{k}" for k in unknown]
     for b in bad:
         print(f"REFUSED: {b}")

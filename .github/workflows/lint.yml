@@ -137,7 +137,7 @@ jobs:
         run: |
           cd hp
           python raw_sources.py selftest
-          for m in exists discover holds; do
+          for m in exists discover holds second; do
             if python raw_sources.py selftest --mutate=$m; then echo "control $m did not fail"; exit 1; fi
           done
           python export_lowD.py --verify_tilted
