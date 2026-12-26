@@ -11,6 +11,7 @@ carries over.  The first solve starts from the polynomial in x = 1/(D - 2) throu
 start from the states in --seed
 (s<SOL>_D<D>_M<M>_*.txt, at any M, J and a).  A point is not taken when its omega or first coefficient miss the prediction by more than 0.4%, or a solve fails;
 the step in x is then halved.  OUT/threads, if present, gives the solver's threads at each solve.
+A solve that stops with "too large for IL" is run again by OUT/bin/ladder_newton_e3, if present (built with -DFL=6 -DIL=3).
 
 A point counts in the table when (1) the M step and the J step each move Delta by less than 1e-6, (2) the cubic in x through the four nearest other
 points of its solution meets its Delta to 1e-3 (at the two ends the check is one-sided and the limit 1e-2), and (3) where --main has a solved value of
@@ -20,7 +21,7 @@ solver; above those float64 cancellation swamps it; limit 1e-8), seconds of the 
 Solution 3: the same table command writes hp/data/points_series_low.csv from its walk folder.
 Solution 4 from D 30 down, at a = 0.07 (at 0.08, J 200 is off by 1.7e-3 in Delta at D 22):
     python3 series_low.py walk OUT 4 22 24 26 28 30 20.5 20 19 ... --seed=SEEDS --J=200 --a=0.07 --aim=1e-7
-    python3 series_low.py walk OUT 4 13 12.5 12 11 10.5 10 --seed=SEEDS --a=0.08 --aim=1e-7 --Jmin=400 --Jmax=800
+    python3 series_low.py walk OUT 4 13 12.5 12 11 10.5 10 --seed=SEEDS --a=0.07 --aim=1e-7 --Jmin=440 --Jmax=840
     python3 series_low.py table OUT --write=../../hp/data/points_series_s4low.csv
 """
 import csv
@@ -75,11 +76,14 @@ def solve(out, sol, D, M, J, a, guess):
         with open(f"{out}/threads") as f: threads = f.read().strip()
     exe = os.path.join(out, "bin", "ladder_newton_e")
     t = time.time()
-    r = subprocess.run(["nice", "-n", "12", exe, dst + ".in", dst + ".part", str(Decimal(D) - 2), "0", threads, "20"], capture_output=True, text=True)
+    run = lambda e: subprocess.run(["nice", "-n", "12", e, dst + ".in", dst + ".part", str(Decimal(D) - 2), "0", threads, "20"], capture_output=True, text=True)
+    r = run(exe)
+    wide = r.returncode != 0 and "too large for IL" in r.stdout and os.path.exists(exe + "3")
+    if wide: r = run(exe + "3")
     sec = time.time() - t
     os.remove(dst + ".in")
     with open(f"{out}/solver.log", "a") as f: f.write(f"== solution {sol} D {D} M {M} J {J} a {a:g} threads {threads}: exit {r.returncode}, {sec:.0f} s\n{r.stdout}{r.stderr}")
-    rec = dict(M=M, J=J, seconds=round(sec, 1), steps=len(re.findall(r"^it ", r.stdout, re.M)), exit=r.returncode)
+    rec = dict(M=M, J=J, wide=wide, seconds=round(sec, 1), steps=len(re.findall(r"^it ", r.stdout, re.M)), exit=r.returncode)
     if r.returncode: return None, rec
     os.replace(dst + ".part", dst)
     with open(dst) as f: head = f.read(4000).split()
