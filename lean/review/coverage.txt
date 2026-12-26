@@ -482,3 +482,17 @@ unbroken DSS.NKAlgebra.weight_wt instance
 control DSS.EchoFreeS.b_four leanwhole
 control DSS.EchoFreeS.aQ_four leanwhole
 control DSS.EchoFreeS.not_lateSign_four leanwhole
+
+# leancenter Rows 67-69: dotted names of DSS/EchoFreeCenter.lean
+target DSS.EchoFreeCenter.wrong_Ok_norm_summable DSS.EchoFreeCenter.Ok.norm_summable
+target DSS.EchoFreeCenter.wrong_Ok_summable DSS.EchoFreeCenter.Ok.summable
+target DSS.EchoFreeCenter.wrong_Ok_add DSS.EchoFreeCenter.Ok.add
+target DSS.EchoFreeCenter.wrong_Ok_neg DSS.EchoFreeCenter.Ok.neg
+target DSS.EchoFreeCenter.wrong_Ok_sub DSS.EchoFreeCenter.Ok.sub
+target DSS.EchoFreeCenter.wrong_Ok_C_mul DSS.EchoFreeCenter.Ok.C_mul
+target DSS.EchoFreeCenter.wrong_Ok_const DSS.EchoFreeCenter.Ok.const
+target DSS.EchoFreeCenter.wrong_Ok_one DSS.EchoFreeCenter.Ok.one
+target DSS.EchoFreeCenter.wrong_Ok_X DSS.EchoFreeCenter.Ok.X
+target DSS.EchoFreeCenter.wrong_Ok_mul DSS.EchoFreeCenter.Ok.mul
+target DSS.EchoFreeCenter.wrong_Ok_pow2 DSS.EchoFreeCenter.Ok.pow2
+target DSS.EchoFreeCenter.wrong_Ok_deriv DSS.EchoFreeCenter.Ok.deriv
