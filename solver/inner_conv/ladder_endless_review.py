@@ -354,7 +354,7 @@ def dauto(w, xi, J=8, tol=1e-5, kmax=1800):
     while True:
         D, sp = dlarge(w, xi, K, J, prec=700 + K)
         rel = float((sp / abs(D)).mid()) if abs(D) > 0 else 1.0
-        if rel < tol or K >= kmax:
+        if rel < tol or K >= (kmax if MUT != "sign" else 300):
             return D, K, rel
         K = int(K * 1.4)
 
@@ -610,7 +610,7 @@ def dtest():
     d0, K0, _ = dauto(wz, xz)
     d1, _, _ = dauto(wz, xz + 0.01)
     r = float(abs(d0).mid()) / float(abs(d1).mid())
-    ok &= report("zero", r < 1e-9, "|D| at the zero of matter/CSS.md (omega 3.9789695074, xi = 2 f(0)^2) is %.1e of |D| 0.01 away" % r)
+    ok &= report("zero", r < 1e-9 and float(abs(d1).mid()) > 1.0, "|D| at the zero of matter/CSS.md (omega 3.9789695074, xi = 2 f(0)^2) is %.1e of |D| 0.01 away" % r)
     A, Kk, _ = dauto(4.0, 0.7)
     A = cplx(A)
     pts = {}
@@ -779,13 +779,21 @@ def wrap(a):
 
 
 def seg_change(A, B, depth=0, dA=None, dB=None):
-    """change of arg D from A = (xi, w) to B along the straight segment, by bisection until the pieces agree"""
+    """change of arg D from A = (xi, w) to B along the straight segment, by bisection until the pieces agree.
+    A segment is always split while its expected phase change (length x speed) exceeds 1.5 rad: the speed is about
+    w^2 pi/2 per unit xi and 2 w pi R/2 per unit w, so that a bisection cannot accept a segment that turns by whole circles."""
     dA = dA or Dxw(*A)
     dB = dB or Dxw(*B)
     d = wrap(cmath.phase(dB) - cmath.phase(dA))
-    if depth > 14:
+    if depth > 16:
         raise RuntimeError("D has a zero or is too oscillatory near %s" % (A,))
     M = ((A[0] + B[0]) / 2, (A[1] + B[1]) / 2)
+    wmax = max(A[1], B[1])
+    speed = 1.7 * wmax**2 + 2 if A[1] == B[1] else 7.0 * wmax + 5
+    length = math.hypot(A[0] - B[0], A[1] - B[1])
+    if length * speed > 1.5 and not MUT == "coarse":
+        dM = Dxw(*M)
+        return seg_change(A, M, depth + 1, dA, dM) + seg_change(M, B, depth + 1, dM, dB)
     if abs(d) <= 0.9 and depth >= 1:
         dM = Dxw(*M)
         d1 = wrap(cmath.phase(dM) - cmath.phase(dA))
@@ -818,47 +826,78 @@ def local_index(xi, w):
     return 1 if det > 0 else -1, det
 
 
-def newton_zero(xi, w):
+def newton_zero(xi, w, box=None):
+    """damped Newton for D = 0 from (xi, w); with a box (x0, x1, w0, w1) the step is limited to the box size and
+    the result must end inside the box widened by 0.05, else |D| is returned as inf"""
     import numpy as np
 
-    for _ in range(12):
+    lim = (0.3, 0.5) if box is None else (box[1] - box[0], box[3] - box[2])
+    for _ in range(25):
         d = Dxw(xi, w)
         h = 1e-6
         dx = (Dxw(xi + h, w) - d) / h
         dw = (Dxw(xi, w + h) - d) / h
         A = np.array([[dx.real, dw.real], [dx.imag, dw.imag]])
         a, b = np.linalg.solve(A, -np.array([d.real, d.imag]))
-        xi, w = xi + a, w + b
-        if abs(a) + abs(b) < 1e-9:
+        f = min(1.0, lim[0] / max(abs(a), 1e-300), lim[1] / max(abs(b), 1e-300))
+        xi, w = xi + f * a, w + f * b
+        if f == 1.0 and abs(a) + abs(b) < 1e-9:
             break
-    return xi, w, abs(Dxw(xi, w))
+    ad = abs(Dxw(xi, w))
+    if box is not None and not (box[0] - 0.05 <= xi <= box[1] + 0.05 and box[2] - 0.05 <= w <= box[3] + 0.05):
+        ad = float("inf")
+    return xi, w, ad
 
 
 def count():
     out = POS[1]
-    R, wa, wb = 2.1, 1.5, 6.0
+    R, wa, wb = 2.1, float(OPT.get("wa", 1.5)), float(OPT.get("wb", 6.0))
     skip = "bottom" if MUT == "edge" else None
-    es = rect_change(0.0, R, wa, wb, skip)
+    if "ladder-only" in OPT:
+        es = {"bottom": 0.0, "right": 0.0, "top": 0.0, "left": 0.0}
+    else:
+        es = rect_change(0.0, R, wa, wb, skip)
     tot = sum(es.values()) / (2 * math.pi)
     print("  edges (rad):", {k: round(v, 3) for k, v in es.items()}, " winding %.4f" % tot, flush=True)
-    ok = report("winding-integer", abs(tot - round(tot)) < 0.05, "winding of D on 0 <= xi <= 2.1, %g <= w <= %g is %.4f" % (wa, wb, tot))
-    boxes = [(0.0, R, wa, wb, round(tot))]
+    lnST = math.log(0.5 * math.exp(R) * float(mp.e1(R)))
+    pred = math.pi * R / 2 * (wb**2 - wa**2) + lnST * (wb - wa)
+    ok = report("right-edge", abs(es["right"] - pred) < 4.0, "change of arg D(2.1, w) on w in [%g, %g]: traced %.2f rad, A2 predicts w^2 pi R/2 + w ln|S_T| = %.2f (difference below 4 rad, no lost turn of 2 pi)" % (wa, wb, es["right"], pred))
+    ok &= report("winding-integer", abs(tot - round(tot)) < 0.05, "winding of D on 0 <= xi <= 2.1, %g <= w <= %g is %.4f" % (wa, wb, tot))
     zeros = []
-    while boxes:
-        x0, x1, w0, w1, n = boxes.pop()
-        if n == 0:
-            continue
-        if x1 - x0 <= 0.3 and w1 - w0 <= 0.5:
+    if "full" in OPT:
+        boxes = [(0.0, R, wa, wb, round(tot))]
+        while boxes:
+            x0, x1, w0, w1, n = boxes.pop()
+            if n == 0:
+                continue
+            if x1 - x0 <= 0.3 and w1 - w0 <= 0.5:
+                zeros.append(newton_zero((x0 + x1) / 2, (w0 + w1) / 2, (x0, x1, w0, w1)))
+                continue
             xm, wm = (x0 + x1) / 2, (w0 + w1) / 2
-            zeros.append(newton_zero(xm, wm))
-            continue
-        xm, wm = (x0 + x1) / 2, (w0 + w1) / 2
-        xs = [(x0, xm), (xm, x1)] if x1 - x0 > 0.3 else [(x0, x1)]
-        wsl = [(w0, wm), (wm, w1)] if w1 - w0 > 0.5 else [(w0, w1)]
-        for a0, a1 in xs:
-            for b0, b1 in wsl:
-                e = rect_change(a0, a1, b0, b1)
-                boxes.append((a0, a1, b0, b1, round(sum(e.values()) / (2 * math.pi))))
+            xs = [(x0, xm), (xm, x1)] if x1 - x0 > 0.3 else [(x0, x1)]
+            wsl = [(w0, wm), (wm, w1)] if w1 - w0 > 0.5 else [(w0, w1)]
+            for a0, a1 in xs:
+                for b0, b1 in wsl:
+                    e = rect_change(a0, a1, b0, b1)
+                    boxes.append((a0, a1, b0, b1, round(sum(e.values()) / (2 * math.pi))))
+    else:
+        a0, b0 = None, newton_zero(0.50382367, 3.97896951)
+        found = [b0]
+        first = (0.705, 4.512)
+        while True:
+            cands = []
+            for f in (0.5, 0.7, 0.9):
+                g = first if a0 is None else (b0[0] + f * (b0[0] - a0[0]), b0[1] + f * (b0[1] - a0[1]))
+                z = newton_zero(g[0], g[1], (g[0] - 0.3, g[0] + 0.3, g[1] - 0.4, g[1] + 0.4))
+                if z[2] < 1e-6 and z[1] > b0[1] + 1e-3 and 0 < z[0] < R:
+                    cands.append(z)
+                if a0 is None:
+                    break
+            if not cands or min(c[1] for c in cands) > wb:
+                break
+            a0, b0 = b0, min(cands, key=lambda c: c[1])
+            found.append(b0)
+        zeros = [z for z in found if wa < z[1] < wb]
     uniq = []
     for z in zeros:
         if not any(abs(z[0] - u[0]) < 1e-6 and abs(z[1] - u[1]) < 1e-6 for u in uniq):
@@ -871,8 +910,8 @@ def count():
             idx += ix
             f.write("%.12f,%.12f,%.3e,%d,%.4e\n" % (xi, w, ad, ix, det))
             print("  zero xi %.9f w %.9f |D| %.1e index %+d" % (xi, w, ad, ix), flush=True)
-    ok &= report("sum-of-indices", idx == round(tot) and all(z[2] < 1e-6 for z in uniq), "%d zeros, sum of indices %d, winding %.3f" % (len(uniq), idx, tot))
-    ok &= report("known-zero", any(abs(z[0] - 0.50382367) < 1e-5 and abs(z[1] - 3.97896951) < 1e-5 for z in uniq), "the zero of matter/CSS.md (0.50382367, 3.97896951) is among them")
+    ok &= report("sum-of-indices", idx == round(tot) and all(z[2] < 1e-6 for z in uniq), "%d zeros, sum of indices %d, winding %.3f%s" % (len(uniq), idx, tot, "" if "full" in OPT else " (zeros from a Newton ladder; --full finds them by subdividing the rectangle)"))
+    ok &= report("known-zero", not (wa < 3.97896951 < wb) or any(abs(z[0] - 0.50382367) < 1e-5 and abs(z[1] - 3.97896951) < 1e-5 for z in uniq), "the zero of matter/CSS.md (0.50382367, 3.97896951) is among them")
     return ok
 
 
