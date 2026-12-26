@@ -285,7 +285,10 @@ def fraction(x):
 def center(n, folder, sign):
     """Y (as {(j, mu): acb}), w and the unsymmetrized Y of the center polynomial of box n at s = sign"""
     s, b = box_of(n, folder, with_x=False)
-    p = s.point(Fraction(0))
+    kw = nk_point.kw                                 # the sizes of nk_point.Point, whose fields read does not need
+    Jc, Mc = int(kw.get("Jc", s.J)), int(kw.get("Mc", s.M))
+    p = SimpleNamespace(Jc=Jc, Mc=Mc, N=Jc + int(kw.get("dN", 30)), L=Mc + int(kw.get("dL", 44)))
+    p.real = lambda Ya: nk_point.Point.real(p, Ya)
     s.read(p)
     o = json.load(open(f"{folder}/poly.json"))
     ctx.prec = 256
@@ -293,7 +296,7 @@ def center(n, folder, sign):
     for k, rows in enumerate(s.Y):
         for j, row in enumerate(rows):
             for i, z in enumerate(row):
-                if not (z.real == 0 and z.imag == 0): Y[j, i - p.Mc] = Y.get((j, i - p.Mc), acb(0)) + z * sign ** k
+                if not (z.real == 0 and z.imag == 0): Y[j, i - Mc] = Y.get((j, i - Mc), acb(0)) + z * sign ** k
     for k, entries in enumerate(o["Y"]):
         for v in entries:
             z = acb(arb(v[2]) + (v[4] if len(v) > 4 else 0), arb(v[3]) + (v[5] if len(v) > 4 else 0))
