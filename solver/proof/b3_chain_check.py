@@ -10,7 +10,7 @@
     python3 b3_chain_check.py compare --run=OUT/run --raw=RAW [--tol=1e-12] [--mutate=bump]       every record of the run against the stored one
     python3 b3_chain_check.py kappa   --rec=b7cx.json --kappa=K      the measured product kappa of the polydisc is at most the K that B7 takes
 Rules (each row of the output names its rule):
-  R1 ln n0   a record made at a ln n0 above the theorem's (102.5) is refused; one below it is listed with the monotonicity that carries it
+  R1 ln n0   a record made at a ln n0 above the theorem's (101.2) is refused; one below it is listed with the monotonicity that carries it
   R2 box     a record over the real box must hold the zero (x^ +- 4.7e-10, or `uniq`/`zero`); over the complex box, the polydisc (1.369e-9 by discs);
              a real record read by a complex link is a scope mismatch
   R3 tube    the record's tube factor is at least ceil(rho_box / rho_centre) of the tube record of its box (real: data/j1_tube_box_M3.csv; complex: the run's)
@@ -41,7 +41,7 @@ ADDS = [a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--add_read=")]
 POS = [a for a in sys.argv[1:] if not a.startswith("--")]
 CMD = POS[0] if POS else "check"
 
-LNN, USTAR, RP = 102.5, 0.00855, "0.110"
+LNN, USTAR, RP = 101.2, 0.00855, "0.110"
 NEED_REAL = 4.7e-10          # A(3)'s zero is within 4.7e-10 of x^ (J1_tube_box.md 1); `lemma6_tube_box.py zero` exits 0 at 1e-9, 1 at 3e-10
 NEED_CX_DISC = 1.3691199627165777e-09     # b7_M3_complex_cover.json: the discs of X_C about x^; squares need 1.783e-9 (set again from the map's own cover record)
 TUBE_CENTRE = 339.11231

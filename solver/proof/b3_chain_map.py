@@ -24,7 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TREE = os.path.dirname(os.path.realpath(__file__))        # solver/proof, also when this script is run through the symlink of a chain run's folder
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 
-THEOREM = dict(lnn=102.5, ustar=0.00855, rp="0.110")     # B7_M3.md 1: n >= e^102.5; lemma S(3)'s r_p
+THEOREM = dict(lnn=101.2, ustar=0.00855, rp="0.110")     # B3_hyps.md 6: n >= e^101.2; lemma S(3)'s r_p
 REAL_BOX, CX_BOX = "1e-9", "2e-9"
 # what a program does when the argument is not given (read from the source: `check_defaults` finds each literal there)
 # key: program, then the sub-commands that use the argument (an empty tuple: all of them); the literal is looked for in the file named last (default: the program)
@@ -36,7 +36,7 @@ PROG_DEFAULT = {
                            L0=("82", 'OPTS.get("L0", "82")', ("seg", "peak", "inputs", "start", "region"), "j1_h2_path_M3.py")),
     "j1_labelflow_M3_rev.py": dict(rp=("0.110", 'OPTS.get("rp", "0.110" if M == 3')),
     "lemma6_tube_box.py": dict(rp=("0.110", 'opts.get("rp", "0.110" if M == 3')),
-    "b7_M3.py": dict(box=("1e-9", 'H.Inner(H.RP, "1e-9", "5781")', ("ell",)), tubefac=("5781", 'H.Inner(H.RP, "1e-9", "5781")', ("ell",)),
+    "b7_M3.py": dict(box=("1e-9", 'OPTS.get("sbox", "1e-9")', ("ell",)), tubefac=("5781", 'OPTS.get("tubefac", "5781")', ("ell",)),
                      rp=("0.110", "H.RP", ("ell", "b7", "chainrec"))),
 }
 INHERIT = {"close", "chainrec", "h2", "b7", "mkwork", "chainreccx", "h2cx"}     # their records say no box or tube: that of the records they read
