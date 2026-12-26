@@ -284,8 +284,10 @@ There is a $D_0$ such that in every dimension $D\ge D_0$ there are at least two 
 to 4 of Theorem~\ref{th:spacetime}, apart from the numbers in 3 and 4, with different periods.
 \end{corollary}
 
-We have no value for $D_0$. The computed second solution reaches from $D=8000$ down to nearly $D=3$. Numerically it has
-three growing modes, so it is not a threshold solution.
+We have no value for $D_0$. The computed second solution reaches from $D=8000$ down to nearly $D=3$. At $D=\infty$
+it has exactly three growing modes that are analytic at the center, besides the shifts $\lambda=0$ and $1$: $\lambda=2$ and,
+numerically, $\lambda=2.207\pm1.187\,\mathrm i$. The count is computer-assisted (\file{A\_all\_modes\_cut.md} in
+Ref.~\cite{repo}). So it is not a threshold solution.
 
 \section{What selects the period}
 \label{sec:selects}
@@ -394,8 +396,9 @@ The theorems leave the following open.
 \begin{itemize}
 \item For $3<D<\Dlow$ there is a proof only at $D=4$~\cite{ReitererTrubowitz2019} and, by one program, at $D=175$ and
 at $150$. The computed solution continues there without a gap~\cite{companion}.
-\item The mode count has no certificate for $D<2002$. It covers spherical modes that are analytic up to $u=\rho$. Modes
-that are smooth but not analytic at the light cone, and non-spherical modes, are not covered.
+\item The mode count has no certificate for $D<2002$. It covers every spherical mode whose power series at the center
+reaches past the light cone, and at $D=\infty$ every one that is analytic at the center. Modes that are smooth but not
+analytic, and non-spherical modes, are not covered.
 \item The solution is constructed up to $r=|t|\sqrt{n\rho}$. We do not prove what happens beyond, so we do not claim that
 the singularity is visible from far away. Smooth echoing exteriors are known in $D=4$ when the ratio of mass to radius is
 small~\cite{CicortasKehle2026}.

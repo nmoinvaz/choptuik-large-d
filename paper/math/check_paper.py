@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. Every number of three or more digits must be covered by a check or stand in FREE with its reason.
-Exit 1 on a miss. Mutations, each must fail: box, limit, single, modes, trunc, odd, boxes, cone, rate, stored, join, digit (a digit of the text), extra (an uncovered number in the text).
+Exit 1 on a miss. Mutations, each must fail: box, limit, single, modes, second, trunc, odd, boxes, cone, rate, stored, join, digit (a digit of the text), extra (an uncovered number in the text).
 Not checked here: the certificates themselves (Table IV names their programs) and the bibliography."""
 import csv
 import json
@@ -85,6 +85,8 @@ om = [val(pw, Decimal(v)) for v in (-1, 1)]; rad = Decimal(box[0]["radius"]); fl
 s2 = note("A_all_second.md"); has("second solution (A_all_second.md 12)", "1.496022781007737\\pm5.3\\times10^{-16}", "R=3.58\\times10^{-17}", "\\kappa=0.6519", "C=1.20\\times10^{13}", "\\delta=2.06\\times10^{-16}", "$2.1\\times10^{-16}$",
     ok=all(t in s2 for t in ("[1.496022781007737 ± 5.22×10⁻¹⁶]", "| 3.58×10⁻¹⁷ |", "| 1.20×10¹³ |", "| 2.06×10⁻¹⁶ |", "0.6519", "| 1/36, 90, 41, 161 |")))
 dw = pi2 / Decimal("1.496022781007737") - pi2 / D8; has("periods of the corollary", "near $1.644$", "near $1.496$", ok=f"{D8:.3f}" == "1.644"); has(f"distance in omega {dw:.4f}", "$0.378$", ok=0 <= dw - Decimal("0.3775") < Decimal("0.001"))
+g2 = {(round(float(r["re_lambda"]), 3), round(abs(float(r["im_lambda"])), 3)) for r in rows(DATA / "ball_final_review.csv")}; cn = " ".join(note("A_all_modes_cut.md").split()); cn = cn.replace("three growing modes", "four growing modes") if mut == "second" else cn
+has("growing modes of the second solution (A_all_modes_cut.md, ball_final_review.csv)", "exactly three growing modes", "$\\lambda=2.207\\pm1.187\\,\\mathrm i$", ok=(2.207, 1.187) in g2 and "Both counts are certified, and three growing modes follow" in cn)
 al = rows(ROOT / "hp/data/solutions_all_D.csv"); fig = [r for r in al if r["best"] == "1" and r["D"] != "inf" and float(r["D"]) >= 22]; n = [sum(r["solution"] == k for r in fig) for k in "12"]
 has(f"figure: {n} points", f"{n[0]} for the first and {n[1]} for the second"); m = max((r for r in al if r["solution"] == "2" and r["D"] != "inf"), key=lambda r: float(r["D"]))["D"]; has(f"second solution to D {m}", "$D=8000$", ok=m == "8000")
 f4 = [float(r["Delta"]) for r in al if r["solution"] == "1" and r["best"] == "1" and float(r["D"]) == 4]; has(f"D = 4: {f4}", "\\Delta\\approx3.445$", ok=abs(f4[0] - 3.445) < 6e-4)
