@@ -81,7 +81,7 @@ def exact_T(J0, lmax, D=2500, mutate=None, keep=None):
                 T = np.where(nu % 2 == nupar, T, 0.0)
             i = int(np.argmax(T)); best[name][2].append(float(T[i]))
             if T[i] > best[name][0]: best[name][0] = float(T[i]); best[name][1] = (i, ell - i)
-            if keep is not None and ell in keep: rows[(name, ell)] = T.copy()
+            if keep == 'all' or (keep is not None and ell in keep): rows[(name, ell)] = T.copy()
     return best, rows
 
 
@@ -178,10 +178,51 @@ def kball_main(J0, mutate=None):
     return 0 if worst >= 1 else 1
 
 
+def cmp_k_main(J0, lmax, mutate=None):
+    """my T(P, nu) against far_weighted_cert.ExactT.T_row at every (l, P) with l <= lmax, for each class: the ratio author/mine (the author's margin 1e-9 and mine overlap, so about 1)"""
+    import far_weighted_cert as fc
+    ex = fc.ExactT(float(J0), lmax); best, rows = exact_T(J0, lmax, 2500, mutate, keep="all")
+    lo = {"all": 9.0, "odd_odd": 9.0, "even_even": 9.0, "even_odd": 9.0}; hi = {k: 0.0 for k in lo}; where = {}
+    for ell in range(lmax + 1):
+        for name, pa, nupar in (("all", None, None), ("odd_odd", 1, 0), ("even_even", 0, 0), ("even_odd", 0, 1)):
+            a = ex.T_row(ell, pa); m = rows[(name, ell)]; nu = ell - np.arange(ell + 1)
+            ok = np.ones(ell + 1, bool) if nupar is None else (nu % 2 == nupar)
+            r = a[ok] / m[ok]
+            if len(r) == 0: continue
+            if r.min() < lo[name]: lo[name] = float(r.min()); where[name] = (ell, int(np.argmin(np.where(ok, a / np.maximum(m, 1e-300), 9.0))))
+            hi[name] = max(hi[name], float(r.max()))
+    for name in lo: print(f"J0 {J0} {name}: author/mine over every (l <= {lmax}, P): smallest {lo[name]:.12f} at {where.get(name)}, largest {hi[name]:.12f}")
+    return 0 if min(lo.values()) >= 1 - 5e-10 else 1
+
+
+def cmp_m_main(J0, ells, mutate=None):
+    """the author's M (his T_row with the L sums set to zero: the double cumulative sums and their subtraction) against my exact finite sum sum_j cnt(j) G(j) G(l - j) in arb, every P"""
+    import far_weighted_cert as fc
+    J = arb(J0); ex = fc.ExactT(float(J0), max(ells), Xc=600); ex.Suf[:] = 0.0; worst = 9.0
+    for ell in ells:
+        W = [(J / (J + j)) ** 4 * (J / (J + ell - j)) ** 4 for j in range(ell + 1)]
+        for name, pa, nupar in (("all", None, None), ("odd_odd", 1, 0), ("even_even", 0, 0), ("even_odd", 0, 1)):
+            a = ex.T_row(ell, pa); P = np.arange(ell + 1); nu = ell - P; j = np.arange(ell + 1)
+            lo = np.maximum(0, j[None, :] - P[:, None]); hi = np.minimum(nu[:, None], j[None, :])
+            cnt = count_in_class(lo, hi, pa)
+            for Pi in range(ell + 1):
+                if nupar is not None and (nu[Pi] % 2) != nupar: continue
+                tot = arb(0)
+                for jj in np.nonzero(cnt[Pi])[0]: tot += int(cnt[Pi, jj]) * W[jj]
+                ex_ = float(((1 + arb(ell) / J) ** 4 * tot).upper())
+                if mutate == "cmpm" and Pi == 0: ex_ *= 1.0001
+                worst = min(worst, a[Pi] / ex_)
+        print(f"  l {ell}: smallest author/exact so far {worst:.12f}", flush=True)
+    print(f"J0 {J0}: the author's M with margins over my exact finite sum: smallest ratio {worst:.12f} (must be >= 1)")
+    return 0 if worst >= 1 else 1
+
+
 def main(argv):
     o = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "") for a in argv if a.startswith("--")); pos = [a for a in argv if not a.startswith("--")]
     if pos and pos[0] == "k":
         k_main(int(o.get("J0", 45)), int(o.get("lmax", 1300)), int(o.get("D", 2500)), o.get("out"), o.get("mutate")); return 0
+    if pos and pos[0] == "cmpm": return cmp_m_main(int(o.get("J0", 45)), [int(x) for x in o.get("ells", "0,1,2,3,5,8,13,40,100,300,700,1260").split(",")], o.get("mutate"))
+    if pos and pos[0] == "cmpk": return cmp_k_main(int(o.get("J0", 45)), int(o.get("lmax", 300)), o.get("mutate"))
     if pos and pos[0] == "kball": return kball_main(int(o.get("J0", 45)), o.get("mutate"))
     print(__doc__); return 2
 
