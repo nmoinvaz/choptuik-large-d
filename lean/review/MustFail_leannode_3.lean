@@ -4,7 +4,7 @@ import DSS
 #1329: 32 mutated statements under the proof scripts of the true ones in `DSS/EchoFreePole.lean` (Theorem 1 of notes/NEW_MATH.md,
 step 3: the pole of the center's constant at a whole k; proof/FORMAL.md row 86). This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail_leannode_3.lean   -- exit 1, with 45 errors
+    lake env lean review/MustFail_leannode_3.lean   -- exit 1, with 44 errors
 
 Each mutation changes only the statement, as the `wrong_*` name says (`wrong_x` in namespace N breaks `N.x`): an exponent, a constant, an
 index shifted, a hypothesis weakened, a limit changed. Some mutations give more than one error; the count is Lean's.
