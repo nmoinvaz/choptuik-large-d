@@ -11,6 +11,8 @@ import DSS.NKWideTau4
 import DSS.NKWideTau5
 import DSS.NKWideTau6
 import DSS.NKWideB
+import DSS.NKWideOm
+import DSS.NKWideTauOm
 
 /-!
 #1329 (leanwide, proof/FORMAL.md rows 82 to 84): for every theorem of `DSS/NKWideTau.lean`, `DSS/NKWideTau2.lean`, `DSS/NKWideTau3.lean`, `DSS/NKWideTau4.lean`, a copy `wrong_<name>` whose

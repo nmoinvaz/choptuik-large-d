@@ -20,14 +20,15 @@ mfm = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mfm)
 mfm.KEEP = mfm.KEEP + ("local notation",)
 
-FILES = ["NKWideWeights", "NKWideColumn", "NKWideDelta", "NKWideBound", "NKWideRefl", "NKWideContr", "NKWideTau", "NKWideTau2", "NKWideTau3", "NKWideTau4", "NKWideTau5", "NKWideTau6", "NKWideB"]
+FILES = ["NKWideWeights", "NKWideColumn", "NKWideDelta", "NKWideBound", "NKWideRefl", "NKWideContr", "NKWideTau", "NKWideTau2", "NKWideTau3", "NKWideTau4", "NKWideTau5", "NKWideTau6", "NKWideB", "NKWideOm", "NKWideTauOm"]
 IMPORTS = [f"import DSS.{f}" for f in FILES]
 AXOUT = LEAN / "review" / "Axioms_leanwide.lean"
 # (file, source modules, errors read off a run)
 PARTS = [("MustFail_leanwide", ["NKWideWeights", "NKWideColumn", "NKWideDelta"], 86),
          ("MustFail_leanwide_2", ["NKWideBound", "NKWideRefl", "NKWideContr"], 72),
          ("MustFail_leanwide_3", ["NKWideTau", "NKWideTau2", "NKWideTau3", "NKWideTau4"], 39),
-         ("MustFail_leanwide_4", ["NKWideTau5", "NKWideTau6", "NKWideB"], 24)]
+         ("MustFail_leanwide_4", ["NKWideTau5", "NKWideTau6", "NKWideB"], 24),
+         ("MustFail_leanwide_5", ["NKWideOm", "NKWideTauOm"], 34)]
 
 
 def sections(files, emit):
