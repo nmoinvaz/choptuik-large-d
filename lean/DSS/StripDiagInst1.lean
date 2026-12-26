@@ -17,7 +17,7 @@ set_option autoImplicit false
 
 namespace DSS.Strip
 
-open Set Filter Topology Metric
+open Real Set Filter Topology Metric
 open scoped ComplexConjugate
 
 /-- The inverse of `ω` on Ω₁. -/
@@ -32,15 +32,6 @@ theorem OmD_isClosed (R m l : ℝ) : IsClosed (OmD R m l) := by
         ((isClosed_le (Complex.continuous_re.sub Complex.continuous_im) continuous_const).union
           ((isClosed_le continuous_const Complex.continuous_im).inter
             (isClosed_le continuous_const Complex.continuous_re)))))
-
-theorem Zup_eq_Zst (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {w : ℂ} (h1 : w ∈ Yup L) (h2 : w ∈ Yst M L) :
-    Zup M L w = Zst M L w := by
-  have hinj := omegaML_injOn_Dset M L hM hL (Ici 1) (fun x hx => by have := hx.out; linarith)
-    (Fre_strictMonoOn_Ici M L hM hL).injOn
-  have e1 := (Zup_package M L hM hL).2.1 w h1
-  have e2 := (Zst_package M L hM hL).2.1 w h2
-  have hmem2 : Zst M L w ∈ Dset M L (Ici 1) := Dset_mono M L (empty_subset _) e2.2.2.2.2
-  exact hinj e1.2.2.2.2 hmem2 (by rw [e1.2.1, e2.2.1])
 
 theorem Om_re_le (R M L : ℝ) (hR : 0 < R) {ω : ℂ} (hω : ω ∈ OmD R (M * π) (L * π)) (hre : ω.re ≤ -R) :
     ω ∈ Yst M L := by
@@ -59,7 +50,7 @@ theorem Om_re_ge (R M L : ℝ) (hR : 0 < R) {ω : ℂ} (hω : ω ∈ OmD R (M * 
   rcases h3 with h' | h' | h'
   · rw [h] at h'; simp at h'; linarith
   · rw [h] at h'; simp at h'; linarith
-  · rw [h] at h'; simp at h'; linarith [h'.2]
+  · rw [h] at h'; simp at h'; linarith
 
 theorem Z1R_continuousOn (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 0 < R) :
     ContinuousOn (Z1R M L R) (OmD R (M * π) (L * π)) := by
@@ -80,7 +71,8 @@ theorem Z1R_continuousOn (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 0 < R) :
   rw [hU]
   refine ContinuousOn.union_of_isClosed ?_ ?_ hs ht
   · refine ((Zst_package M L hM hL).1.mono (fun ω hω => Om_re_le R M L hR hω.1 hω.2)).congr (fun ω hω => ?_)
-    simp [Z1R, hω.2]
+    have h2 : ω.re ≤ -R := hω.2
+    simp [Z1R, h2]
   · refine ((Zup_package M L hM hL).1.mono (fun ω hω => Om_re_ge R M L hR hω.1 hω.2)).congr (fun ω hω => ?_)
     by_cases h : ω.re ≤ -R
     · simp only [Z1R, if_pos h]

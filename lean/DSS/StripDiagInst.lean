@@ -22,7 +22,7 @@ set_option autoImplicit false
 
 namespace DSS.Strip
 
-open Set Filter Topology Metric
+open Real Set Filter Topology Metric
 open scoped ComplexConjugate
 
 /-- The note's Ω_c in the closed slit strip. -/
@@ -78,19 +78,6 @@ theorem OcD_isClosed (R M L : ℝ) : IsClosed (OcD R M L) := by
 /-- The inverse of `ω` on Ω_c. -/
 noncomputable def ZcR (M L R : ℝ) (ω : ℂ) : ℂ := if ω.re ≤ -R then Zst M L ω else Zlo M L ω
 
-theorem Dset_mono (M L : ℝ) {Q Q' : Set ℝ} (h : Q ⊆ Q') : Dset M L Q ⊆ Dset M L Q' := by
-  unfold Dset
-  exact union_subset_union_right _ (image_mono (union_subset_union_right _ h))
-
-theorem Zlo_eq_Zst (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {w : ℂ} (h1 : w ∈ Ylo M) (h2 : w ∈ Yst M L) :
-    Zlo M L w = Zst M L w := by
-  have hinj := omegaML_injOn_Dset M L hM hL (Ioc 0 1) (fun x hx => hx.1)
-    (Fre_strictAntiOn_Ioc M L hM hL).injOn
-  have e1 := (Zlo_package M L hM hL).2.1 w h1
-  have e2 := (Zst_package M L hM hL).2.1 w h2
-  have hmem2 : Zst M L w ∈ Dset M L (Ioc 0 1) := Dset_mono M L (empty_subset _) e2.2.2.2.2
-  exact hinj e1.2.2.2.2 hmem2 (by rw [e1.2.1, e2.2.1])
-
 theorem OcD_re_le (R M L : ℝ) (hR : 0 < R) {ω : ℂ} (hω : ω ∈ OcD R M L) (hre : ω.re ≤ -R) :
     ω ∈ Yst M L := by
   obtain ⟨h1, h2, -⟩ := hω
@@ -108,7 +95,7 @@ theorem OcD_re_ge (R M L : ℝ) (hR : 0 < R) {ω : ℂ} (hω : ω ∈ OcD R M L)
   rcases h3 with h' | h' | h'
   · rw [h] at h'; simp at h'; linarith
   · rw [h] at h'; simp at h'; linarith
-  · rw [h] at h'; simp at h'; linarith [h'.2]
+  · rw [h] at h'; simp at h'; linarith
 
 theorem ZcR_continuousOn (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 0 < R) :
     ContinuousOn (ZcR M L R) (OcD R M L) := by
@@ -126,7 +113,8 @@ theorem ZcR_continuousOn (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 0 < R) :
   rw [hU]
   refine ContinuousOn.union_of_isClosed ?_ ?_ hs ht
   · refine ((Zst_package M L hM hL).1.mono (fun ω hω => OcD_re_le R M L hR hω.1 hω.2)).congr (fun ω hω => ?_)
-    simp [ZcR, hω.2]
+    have h2 : ω.re ≤ -R := hω.2
+    simp [ZcR, h2]
   · refine ((Zlo_package M L hM hL).1.mono (fun ω hω => OcD_re_ge R M L hR hω.1 hω.2)).congr (fun ω hω => ?_)
     by_cases h : ω.re ≤ -R
     · have hre : ω.re = -R := le_antisymm h hω.2

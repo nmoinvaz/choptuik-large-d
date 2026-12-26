@@ -23,7 +23,7 @@ set_option autoImplicit false
 
 namespace DSS.Strip
 
-open Set Filter Topology Metric
+open Real Set Filter Topology Metric
 open scoped ComplexConjugate
 
 theorem cone_solution (M L R : ℝ) (hM : 0 < M) (hL : 0 < L) (hR : 128 ≤ R) (hRL : R ≤ L) (hRM : R ≤ M) :
