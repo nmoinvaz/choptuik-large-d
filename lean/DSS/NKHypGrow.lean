@@ -9,7 +9,30 @@ import DSS.NKLipT
 /-!
 # `grow` (nk_point.py:167): the norms of the fields at every `(Y′, ω′, e′)` in reach (proof/A_all.md §7; #1329, leanhyp)
 
-Docstring is completed at the end of the file.
+Statements of `box_certificate` that spoke about every real `e` of a box, or every point of an ellipse or a ball, are derived here from numbers at finitely
+many points (the nodes), by the program's own `grow`. What is proved:
+
+* **`grow` (nk_point.py:167).** `Pair r σ α Δ f f′` (`f` has weighted size `α`, `f′ − f` at most `Δ`) with `Pair.add/sub/mul/smul`: the telescoped bound
+  `|Πa′ − Πa| ≤ Π(α+Δ) − Πα`. `bd_exp_sub_one`. `grow_pairs`: if `Y, ω, e, E` move to `Y′, ω′, e′, E″` (`‖Y′ − Y‖_w ≤ y1`, `|e′ − e| ≤ de`, the
+  multipliers of `B` change by at most `k − 1` of themselves, `‖E″ − E‖_w ≤ d`), every one of `c, W, Z, G, P, Y₁, Z₁, R₁` at the new point is bounded by `growOut`
+  (the program's formulas), and `Q = P + e₁uE(P − E)` changes by at most `maj(up) − maj(base)`. `grow_step`, `grow_bounds`, `grow_real`: the fixed point of
+  `Φ′` (the limit of its iterates from `E`) is within `d` of `E` in the weight if `stepG d ≤ d` (the program's `step`, with its `1e-12` term), with all the
+  fields. `bop_mult_near`: the difference form `|m′ − m| ≤ (k − 1)|m|` of the multipliers of `B` near a real `ω₀` (`k = 1/(1 − s)`): `|m′| ≤ k|m|`, the
+  program's comment, does not give it. The slope test of `grow` (`step(1.01d + 1e-9) − step(d) < 0.0099d + 1e-9`) is not used: the existence of `E′` comes from
+  the contraction of `Φ′` in the base norm on the node's ball (`nodeBd_fixed`), and the weighted bound from `step(d) ≤ d` alone.
+* **Item 2.** `nodeBd_of_numbers`, `nodeNums_of_node` (the row of a node from the node's fields: replaces `hnodesB`), `nodeBd_fixed`, `fieldContrE_node`,
+  `cell_norms`, `cell_key`, `flds_of_nodes` (`hflds`, `hfldsW`), `hF_of_nodes` (`hF`), `tauFields_of_norms`.
+* **Item 4.** `cnums_ellipse` (`hC`), `ellipse_fields`, `hnum_ellipse` (`hnum`), `norm_HopT_le`, `norm_AopC_near`, `norm_AderC_near`, `norm_Bder_le_C`,
+  `norm_chebPolyC_sub_le`, `chebPolyC_gauge`.
+* **Item 7.** `hXAcol_of_nodes` (`hXAcol` at every real `e` from the column sums at the nodes), `norm_a_le_odd`, `norm_a_cell`, `colsum_move`.
+
+What stays a hypothesis (each a named argument, and in the table of `lean/review/leanhyp_table.md`): `NodeOK` (at each node, the fields' norms `g1`, `gx` at the
+weights `ρ`, `ρx′` of the center's field, a value at one point, and the arithmetic `step(d) ≤ d`, `grow ≤ row`, `step(0) < (1 − q) ε₁`);
+`hdE`/`dE`, `dEx` (the bound of `(H′ − H) Q(E)`: the program's `change`, nk_box.py:91, computes it from the rows of the midpoint field and the radius `d` of its
+enclosure, which is not reproduced here); `hEball` (the real field lies in the ball of the ellipse: the real field against the field of `Φ̃`); the moves of the
+center over the ellipse (`hmY`, `hmW`) and the bounds `hgH`, `hYb` that the lemmas above give from the coefficients; `ykx` (the weighted norms of the
+center's coefficients); `hnM`; `xa0` (the column sums at the nodes); `NodeQ` (`q ≤ qq`). Not done here: items 3 (`hcurv`), 5 (`hW`), 6 (the parity
+lemma) and the capstone `box_certificate_nodes`.
 -/
 
 set_option linter.unusedSectionVars false
