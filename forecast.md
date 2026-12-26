@@ -125,3 +125,14 @@ limit 3e-7. Forecasts, before the results:
 
 Quad-double from that state, stages 1e-26, 1e-30, 1e-34, exact factors, at most 75 minutes. Forecast: rows fall below 1e-8 and Delta settles
 within 1e-6 of 5.115261042572: 30%. The more likely end is that the stage 1e-26 does not converge, as at D 10.
+
+## 2026-12-26 14:07 UTC, solution 3 below D 3.01
+
+Results: D 3.0145 14.7146903429 (forecast 14.7147 +- 0.0005) and D 3.01 14.6171348829 (forecast 14.617 +- 0.002), both hit; D 3.01 was refused once and
+solved after a half step at D 3.012146.
+
+| D | forecast, polynomials in sqrt(D - 3) through 5 to 8 points | +- |
+|---|---|---|
+| 3.008 | 14.5571 | 0.0003 |
+| 3.0065 | 14.5010 | 0.0010 |
+| 3.005 | 14.4310 | 0.0030 |
