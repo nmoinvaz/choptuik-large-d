@@ -16,6 +16,7 @@ Commands (from solver/newmath, python3 with mpmath and python-flint 0.9.0; all u
     python3 integer_relations.py bases
     python3 integer_relations.py targets
     python3 integer_relations.py calibrate --random=300             the chance formula against random numbers
+    python3 integer_relations.py summary integer_relations.csv        the tables of notes/INTEGER_RELATIONS.md
     python3 integer_relations.py check [--procs 4]                  planted truths only; exit 1 on a failure
     python3 integer_relations.py check --mutate=lastdigit           exit 1: the planted numbers' last digit changed by 5
     python3 integer_relations.py check --mutate=cap                 exit 1: the search height cut to 1/20 of the planted
@@ -494,6 +495,43 @@ def cmd_calibrate(a):
         print(f"{name},{d},{k},{H},{chance(H, d, k):.3f},{hit},{a['random']}", flush=True)
 
 
+def cmd_summary(path):
+    rows = list(csv.DictReader(open(path)))
+    from collections import Counter
+    print("rows", len(rows), dict(Counter(r["status"] for r in rows)))
+    print("rows with Hacc = 0 (nothing can be accepted):", sum(r["Hacc"] == "0" for r in rows))
+    print("sum of the formula's chance at Hmax over rows:",
+          f"{sum((2 * int(r['Hmax'])) ** int(r['k']) * 10.0 ** -int(r['digits']) for r in rows if int(r['Hmax']) >= 1):.2f}")
+    ds = sorted({int(r["digits"]) for r in rows})
+    print("\n| k | " + " | ".join(f"d={d}" for d in ds) + " |")
+    print("|---|" + "---|" * len(ds))
+    for k in sorted({int(r["k"]) for r in rows}):
+        cells = []
+        for d in ds:
+            hm = hmax(d, k)
+            cells.append(f"{hm} / {hm // MARGIN}")
+        print(f"| {k} | " + " | ".join(cells) + " |")
+    pairs = {}
+    for r in rows:
+        pairs[(r["basis"], r["digits"])] = r
+    print("\nbasis-digit pairs", len(pairs),
+          "random numbers", sum(int(r["random_n"]) for r in pairs.values()),
+          "accepted", sum(int(r["random_accepted"]) for r in pairs.values()),
+          "near misses", sum(int(r["random_near_miss"]) for r in pairs.values()),
+          "disagreements", sum(int(r["random_disagree"]) for r in pairs.values()),
+          "planted failures", sum(int(r["planted_fail"]) for r in pairs.values()))
+    for kind in ("linear", "multiplicative", "algebraic"):
+        sub = [r for r in pairs.values() if r["kind"] == kind]
+        print(kind, "pairs", len(sub), "near misses", sum(int(r["random_near_miss"]) for r in sub),
+              "disagreements", sum(int(r["random_disagree"]) for r in sub),
+              "planted heights recovered up to (min over pairs with Hmax >= 1000)",
+              min([int(r["planted_ok"]) for r in sub if int(r["Hmax"]) >= 1000] or [0]))
+    for r in rows:
+        if r["status"] not in ("none",):
+            print("NOT NONE:", r["basis"], r["target"], r["status"], r["pslq"], "| lll", r["lll"], "h", r["height"],
+                  "chance", r["chance"], "Hmax", r["Hmax"], "Hacc", r["Hacc"])
+
+
 def cmd_bases():
     print("kind,basis,k,vector")
     for kind, name, spec in all_bases():
@@ -555,6 +593,9 @@ def main(argv):
         return 0
     if cmd == "calibrate":
         cmd_calibrate(a)
+        return 0
+    if cmd == "summary":
+        cmd_summary(a["pos"][0])
         return 0
     if cmd == "targets":
         cmd_targets()
