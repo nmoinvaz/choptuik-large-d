@@ -173,9 +173,13 @@ shapes, chosen after seeing the other.** `check` holds the period and causality 
   −9.8 on the way (`check --part=power` exits 1). In 19 space dimensions the center sees high derivatives of the data,
   so the map stretches what a fit of the shape adds.
 - **So the pass map is taken as a matrix,** from one pass of each of x T_k and T_k, k ≤ N, by least squares on x ≤ 1. At
-  N = 8 with a flat weight the largest growth is −9.686, −9.404, −9.311 on 2048, 4096, 8192 cells, and
-  (4 v₈₁₉₂ − v₄₀₉₆)/3 = −9.280. At N = 7 and 8 on 8192 cells seven weights give −9.258 to −9.317
+  N = 8 with a flat weight the largest growth is −9.684, −9.405, −9.313 on 2048, 4096, 8192 cells, and
+  (4 v₈₁₉₂ − v₄₀₉₆)/3 = −9.282. At N = 7 and 8 on 8192 cells seven weights give −9.260 to −9.318
   (`check --part=matrix`). N = 4 to 6 give −9.00 to −9.47, and N = 9 and 10 depend on the weight.
+- These values come from passes at each function's own amplitude (section 8). At one amplitude of 10⁻⁶ they read
+  −9.686, −9.404, −9.311, −9.280 and −9.258 to −9.317.
+  `near_start.py table --dir=<control runs> --passes=<those passes>` writes the table;
+  the full runs below start from the eigenvector of the 10⁻⁶ matrix.
 - **Full runs with the 4096-cell eigenvector of N = 8,** at 10⁻⁷ and 10⁻⁸, on 4096 and 8192 cells:
 
 | weight | lobes 1 to 2 | lobes 2 to 3 | γ | growth per echo |
@@ -191,13 +195,15 @@ shapes, chosen after seeing the other.** `check` holds the period and causality 
   164 per echo. An end at 0.98 α/a grows junk. A bump rounded to float64 is not linear: its cell-to-cell noise grows at
   the centre. A run to τ₀ + 17Δ/16 takes one thread 5 min on 4096 cells and 14 on 8192, a pass 2 and 5.
 
-## 8. The pass matrix of solution 2: the planted case and the floors
+## 8. The pass matrix of solution 2: not decided
 
-The growing modes of solution 2 at D = 20.043653 are to be read from the pass matrix of section 7, on x T_k and T_k,
-k ≤ N. It was first tried on solution 1, whose answer is one mode. **The rule, the floors and the matrices below were
-fixed before any matrix of solution 2 was formed.** Table `solver/matter/data/near_start_second.csv`, runs in
-`I1331-control-win2` and `I1331-step3-win2`; `python3 solver/matter/near_start.py check --part=spectrum` exits 0, and
-with `--mutate=raw`, `full`, `dtau`, `noplant` or `inverse` it exits 1. *Numerical evidence.*
+The growing modes of solution 2 at D = 20.043653 were to be read from the pass matrix of section 7, on x T_k and T_k,
+k ≤ N. It was first tried on solution 1, whose answer is one mode. **The result: this method does not decide solution
+2.** At N = 7 to 10 no value of solution 2 is stable. That range is too coarse for it, and on the range it needs, N = 10
+to 13, the method loses solution 1's own mode. The rules, the floors and the matrices of each range were fixed before
+any eigenvalue of solution 2 on that range was formed. Table `solver/matter/data/near_start_second.csv`, runs in
+`I1331-control-win2` and `I1331-step3-win2`. `python3 solver/matter/near_start.py check --part=spectrum` exits 0, and
+with `--mutate=raw`, `full`, `dtau`, `noplant`, `inverse` or `coarsefit` it exits 1. *Numerical evidence.*
 
 **Two changes to the method, both made after a first failure:**
 
@@ -260,19 +266,29 @@ Solution 2 was solved at D = 20.043653 as a centre series (`near_start.py series
 5×10⁻¹¹ from `hp/delta_nodes.py`) and started like solution 1. Its control run converges to the state: 9.6e-6, 3.9e-4,
 3.3e-4 and 2.5e-3 from it at Δ/4 steps on 4096 cells.
 
-| matrix | stable values, N = 7 to 10 | symmetry λ (T, scale) |
-|---|---|---|
-| 4096 cells | none | 0.9970, 0.0053 |
-| 8192 cells | none | 0.9979, 0.0043 |
-| M* | none | |
+| matrix | stable values, N = 7 to 10 |
+|---|---|
+| 4096 cells | none |
+| 8192 cells | none |
+| M* | none |
 
-Solution 2's ratios are 3.53 to 4.00 (norm) and 3.93 to 4.01 (median), so M* was formed, and it agrees between
-(4 M₄₀₉₆ − M₂₀₄₈)/3 and (4 M₈₁₉₂ − M₄₀₉₆)/3 while its values change with N. `check` fails one bar here: on 4096 cells
-the scale eigenvector keeps 0.0021 of T, over 0.002; α from the passes is −0.1855 against t*/c₀ − 1 = −0.1873.
+Solution 2's ratios are 3.53 to 4.00 (norm) and 3.93 to 4.01 (median), so M* was formed. It agrees between
+(4 M₄₀₉₆ − M₂₀₄₈)/3 and (4 M₈₁₉₂ − M₄₀₉₆)/3 while its values change with N. The passes of this table were made at
+amplitude 10⁻⁶.
 
-**These passes were not quite linear.** They were made at amplitude 10⁻⁶, and the largest image reaches 8×10³. Solution
-2's pass of that shape differs from its 10⁻¹⁰ pass by 4×10⁻³ at 10⁻⁶, 4×10⁻⁵ at 10⁻⁸, 4×10⁻⁶ at 10⁻⁹, and 4×10⁻⁷ at
-10⁻¹¹ and 10⁻¹²: a quadratic part, the same on every grid, so M* keeps it. The second range is run as set out below.
+**Its two symmetry rates.** The direct passes start from the two directions fitted by polynomials. With degree 18 the
+fit is off by 2×10⁻⁸ (10⁻¹⁰ for solution 1), and the growing directions carry that into the pass:
+
+| fitted degree, cells | λ of T (1) | λ of scale (0) | α from the passes (state: −0.18726) |
+|---|---|---|---|
+| 18, 4096 | 0.9970 | 0.0053 | −0.18514 |
+| 18, 8192 | 0.9979 | 0.0043 | −0.18553 |
+| 24, 4096 | 0.9988 | 0.0013 | −0.18676 |
+| 24, 8192 | 0.9997 | 0.0003 | −0.18715 |
+
+`check` judges degree 24; `--mutate=coarsefit` judges degree 18, where the scale eigenvector keeps 0.0021 of T, over
+0.002. The state is not what limits this: at M = 21 in place of 25 the control's distance at Δ/2 changes by −0.3% and
+−1.0% (4096, 8192 cells), and α from the degree-18 passes by −3×10⁻⁵ and −4×10⁻⁵.
 
 ### A second range of N
 
@@ -295,19 +311,43 @@ Solution 2 has solution 1's misfit at N = 7 from N = 11 on, and that at N = 10 f
 belongs to the range. The rules are the same; solution 1 goes first at N = 10 to 13, and the method does not decide
 solution 2 if solution 1's mode is not stable there.
 
-### The passes' amplitude: two faults and a rule
+### The passes' amplitude
 
 A pass is the difference between a run with ε times a basis function added and the control, divided by ε.
 
 - **At ε = 10⁻⁶ it is not linear.** The largest image of step 2's passes (solution 1) differs from its 10⁻¹⁰ pass by
   0.3% (2.9×10⁻³), and solution 2's by 0.4% (4.2×10⁻³). The quadratic part is the same on every grid, so M* keeps it.
-- **At ε = 10⁻¹¹ rounding wins.** The samples are float64, so the difference carries about 5×10⁻¹⁶/ε of their size.
-  Solution 1's matrices at that amplitude lose the mode at N = 9 and 10 (8192 cells, flat, N = 10: μ = −9.74 at 10⁻⁶,
-  +11.50 at 10⁻¹¹). The first linearity test missed this because it looked at the largest image only.
+- **At ε = 10⁻¹¹ for all functions the matrices are wrong.** The samples are float64, so a difference carries rounding
+  of about 5×10⁻¹⁶/ε. Every column agrees with the rule's passes below to 6×10⁻⁶ or better, yet at N = 10 on 8192 cells
+  with the flat weight the largest eigenvalue is +11.5 where the other passes give −9.7. The matrix's eigenvalues depend
+  on errors far below what a test of one image sees.
 
-**Rule, fixed before any solution 2 pass of the second range.** Each basis function k has its own amplitude,
-ε_k = 3×10⁻⁸ / s_k, the same on the three grids. s_k is the largest |image| over x ≤ 1 on 4096 cells: for solution 1
-of its pass at 10⁻¹¹; for solution 2 of its pass at 10⁻⁶ for k ≤ 10, and s₁₀ (k/10)⁴ for k = 11 to 13. No amplitude is
-chosen again after an eigenvalue is seen. The test: the passes of the largest and the smallest image differ from passes
-at 10 ε_k by at most 10⁻⁵ (`near_start.py check --part=linear`); with `--mutate=amp` the passes made at one amplitude
-must fail, 10⁻⁶ on the largest image and 10⁻¹¹ on the smallest.
+**Rule, fixed before the second range.** Each basis function k has its own amplitude, ε_k = 3×10⁻⁸ / s_k, the same on
+the three grids. s_k is the largest |image| over x ≤ 1 on 4096 cells: for solution 1 of its pass at 10⁻¹¹, and for
+solution 2, whose passes were not run, of its pass at 10⁻⁶ (s₁₀ (k/10)⁴ for k = 11 to 13). The test: the passes of the
+largest and the smallest image differ from passes at 10 ε_k by at most 10⁻⁵ (`near_start.py check --part=linear`; they
+differ by 1×10⁻⁷ and 2×10⁻⁶). With `--mutate=amp` it exits 1: the 10⁻⁶ pass of the largest image differs by 2.9×10⁻³,
+and a pass at 10⁻¹³ of the smallest by 1.1×10⁻⁴. The 10⁻¹¹ passes do not fail it (9×10⁻⁷ on the smallest image), so
+**the test bounds the images and does not certify the matrix.**
+
+At these amplitudes N = 7 to 10 gives solution 1 what it gave at 10⁻⁶: its mode, −9.35 (flat) and −9.28 (x⁶) on 8192
+cells, and F = 4.78 (was 4.81), F_c = 20. M* is not formed there: with x⁶ at N = 10 the median ratio is 2.99.
+
+### Solution 1 at N = 10 to 13: the mode is lost
+
+No eigenvalue of solution 1 is stable over N = 10 to 13, on either grid or weight. The one nearest −9.28:
+
+| cells, weight | N = 10 | 11 | 12 | 13 |
+|---|---|---|---|---|
+| 4096, flat | −10.72 | −10.48 ∓ 5.03i | −8.27 | −10.25 |
+| 4096, x⁶ | −9.36 | −6.54 ∓ 1.24i | −9.71 | −8.75 |
+| 8192, flat | −9.72 | −6.38 ∓ 1.74i | −10.84 | −9.41 |
+| 8192, x⁶ | −9.29 | −7.69 | −9.71 | −7.78 ∓ 2.12i |
+
+False values reach 42, above the size from which the planted modes are found, and the x⁶ median ratios are 1.9 to 3.2,
+so there is no M*. The passes at 10⁻⁶, which reach N = 12 on 4096 cells, give nearly the same values there (flat:
+−10.77,
+−10.41 ∓ 4.78i, −8.40), so the loss is not the amplitude's.
+
+By the rule set before this range, **the method does not decide solution 2.** No pass of solution 2 was made for it, and
+no run with a mode added, since no mode was found.
