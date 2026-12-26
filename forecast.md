@@ -280,3 +280,29 @@ whole range and 12.5 over the last step. From 1.2e-8 at D 3.0021:
 
 Δ = 14.216141226255 (hit), first weak step 0.088 (hit), constraint 2.0e-8 (hit; a power of 5.1 from D 3.0021), last step 9.0e-10, start off by 1.7e-5.
 Time 22 minutes on 8 threads, less than the 25 to 45 I expected. Preliminary: it has no second setting and no solve on 192 points.
+
+### Outcome at D 3.0017 on 256 points, and on 192
+
+- 256 points: Δ = 14.196078556044 (hit), first weak step 0.034 (hit), start off by 4.5e-6, last step 7.7e-10. Constraint 1.9e-8, just below the 2e-8 to
+  2e-7 I gave: a narrow miss. 25 minutes on 8 threads.
+- 192 points from that state: 6.1e-8 off, where I expected less than 5e-9 (75 %): a miss, twelve times over. Their constraint 2.0e-5, at the lower edge
+  of 2e-5 to 1e-4. The solve settled (last step 2.6e-11), so the 6.1e-8 is the number of points. 860 s on 4 threads.
+
+## The lowest D that 256 points can carry, second try, written 2026-12-26 21:45 UTC, while the second setting at D 3.0017 is being solved
+
+The first try (D 3.0010 to 3.0015) is withdrawn. It took the constraint as a power of D - 3. The constraint went 1.2e-8, 2.0e-8, 1.9e-8 at D 3.0021,
+3.0019, 3.0017, so it is none. The same fit fails its control: on 192 points, from D 3.005 and up, it gives no usable answer, and they pass 1e-6 at
+D 3.0026.
+
+Instead: by what factor D - 3 shrinks while the constraint goes from 2e-8 to 1e-6.
+
+| points | 2e-8 at D | 1e-6 at D | factor in D - 3 | 256 points with this factor, from D 3.0017 |
+|---|---|---|---|---|
+| 64 | 4.844 | 4.319 | 1.4 | 3.0012 |
+| 96 | 3.874 | 3.439 | 2.0 | 3.0009 |
+| 128 | 3.409 | 3.140 | 2.9 | 3.0006 |
+| 192 | 3.0246 | 3.0026 | 9.5 | 3.0002 |
+
+- By the constraint 256 points reach a D between 3.0001 and 3.0010 (80 %). The factor grows with the number of points, so I expect the lower part.
+- By rule (5c) they stop sooner. The difference of 192 points was 9.4e-10 at D 3.0021 and 6.1e-8 at D 3.0017. One more step of 0.2 in ln(D - 3), to
+  D 3.0014, takes it over 1e-7 (85 %).
