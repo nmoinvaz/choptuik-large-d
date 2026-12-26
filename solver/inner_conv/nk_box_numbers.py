@@ -3,7 +3,7 @@
 without running the boxes again (#1329, #361).
 
     nk_box_numbers.py box n POLYDIR SAMPLEDIR data/nk_box_numbers<n>.json --raw=nodes<n>.npz [--keep=DIR] [--nodes=0,1] [--code=DIR] [--mutate=rho|te]
-    nk_box_numbers.py check data SAMPLES1 SAMPLES2 SAMPLES3 SAMPLES4 [--raw=RAWDIR] [--mutate=nearest]
+    nk_box_numbers.py check data SAMPLES1 [SAMPLES2 [SAMPLES3 [SAMPLES4]]] [--raw=RAWDIR] [--mutate=nearest]
     nk_box_numbers.py extra POLY1 POLY2 POLY3 POLY4 CENTER.json data/nk_box_extra.json [--check [--mutate=down]]
 
 box: every node is nk_box.py's own Box.sample, with the columns of 1 - X'F' left out of nk_point.py's bounds (Matrices without its sweep), so the fields, the
@@ -17,7 +17,7 @@ stored ones within 1e-11 + 2e-15/(that share). With X.npy the same figures are p
 code reads it.
 --mutate=rho runs another weight and --mutate=te moves the recomputed tail term of tF by 1e-6; both must exit 1.
 Time: nk_fixed.py's norm of a field is kept on the field and its integers are converted with map; the controls show that the bits are the run's.
-check: every number of nk_box_numbers<n>.json that is in a sample is at least the sample's (all are upper bounds); q against the stored n; k, TE and tE against
+check: the boxes from 1 on, one SAMPLES folder each. Every number of nk_box_numbers<n>.json that is in a sample is at least the sample's (all are upper bounds); q against the stored n; k, TE and tE against
 the floats that box wrote to RAWDIR/nodes<n>.npz (left out without --raw). Exit 1 if one is below. --mutate=nearest rounds the json's numbers to 12 digits to nearest and must exit 1.
 extra: the Y parts of the center distances at the shared ends (yDist) and the distance of the D = infinity record's center from box 1's center at e = 0
 (recDist), in ball arithmetic, the upper end rounded up. CENTER.json holds the certified center rounded to float64, so recDist carries 2^-52 |Y| for that.
@@ -360,7 +360,7 @@ def extra(polys, centre, out):
 
 def main():
     if POS[:1] == ["box"] and len(POS) == 5: return box(int(POS[1]), *POS[2:])
-    if POS[:1] == ["check"] and len(POS) == 6: return check(POS[1], POS[2:])
+    if POS[:1] == ["check"] and 3 <= len(POS) <= 6: return check(POS[1], POS[2:])
     if POS[:1] == ["extra"] and len(POS) == 7: return extra(POS[1:5], *POS[5:])
     sys.exit(__doc__)
 
