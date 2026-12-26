@@ -5,8 +5,8 @@ solutions 1 to 9 again and counts the growing modes of 1 to 5 again, with progra
 paper. They share no code with the repository's solvers, and they read none of its stored fields.
 
 **Result.** All nine periods agree with the repository's within the last changes of the two programs. The growing modes
-number 1, 3, 5, 7 and 9 for solutions 1 to 5, which is 2n - 1. For solution 5 the
-winding number is still running; nine is the count of the eigenvalues.
+number 1, 3, 5, 7 and 9 for solutions 1 to 5, which is 2n - 1. The winding number and the
+eigenvalues give the same count each time.
 
 Status: numerical evidence. The changes and misses below are estimates of the error, not bounds.
 
@@ -67,7 +67,7 @@ made twice: by the winding number of the determinant around the strip -0.1 < Re 
 | | | | | | | 2.7203511 +- 2.2276436 i | 2.7203511 +- 2.2276435 i | 1e-07 | 100, 35 | 1e-05 |
 | | | | | | | 2.1392736 +- 1.1260863 i | 2.1392731 +- 1.1260866 i | 6e-07 | 100, 35 | 1e-05 |
 | | | | | | | 2.0000003 | 2.0000000 | 3e-07 | 100, 35 | 1e-05 |
-| 5 | 100 | 21 | 0.01815 | running | 9 | 3.8145308 +- 4.3906601 i | 3.8145309 +- 4.3906600 i | 2e-07 | 116, 31 | 4e-05 |
+| 5 | 100 | 21 | 0.01815 | 11.0 | 9 | 3.8145308 +- 4.3906601 i | 3.8145309 +- 4.3906600 i | 2e-07 | 116, 31 | 4e-05 |
 | | | | | | | 3.2531259 +- 3.2853742 i | 3.2531250 +- 3.2853737 i | 1e-06 | 116, 31 | 4e-05 |
 | | | | | | | 2.6927845 +- 2.1923465 i | 2.6927829 +- 2.1923509 i | 5e-06 | 116, 31 | 4e-05 |
 | | | | | | | 2.1183596 +- 1.1099711 i | - | - | 116, 31 | 4e-05 |
@@ -84,8 +84,9 @@ strip passes 0.06 from the rate 3.253 - 3.285 i. The planted test (`--planted`) 
 new rule it counts 11 on seven strips, with 6 to 48 points a side. With the old rule (`--mutate=oldrule`) it finds 9 or
 10 on six of them and exits 1.
 
-The winding numbers of solutions 1 to 4 in the table were made with the first version of the rule. They agree with the
-eigenvalues, and are being repeated with the new one.
+The winding numbers in the table were made with the first version of the rule: 1 to 4 on the strip of the program, 5 on
+the strip around Im = 0 (`--shift=0`), whose sides pass 0.7 from the nearest rate. They agree with the eigenvalues, and
+are being repeated with the new rule.
 
 **A warning on rounding.** With coefficients from transforms in double precision the same program first gave 8 to 10
 growing modes for solution 3 and 10 for solution 4, with whole winding numbers. The false ones moved with J and M.
@@ -104,7 +105,7 @@ python3 paper_review_phys_modes.py DIR --sol=1 --J=55 --M=15
 python3 paper_review_phys_modes.py DIR --sol=2 --J=60 --M=15
 python3 paper_review_phys_modes.py DIR --sol=3 --J=75 --M=17
 python3 paper_review_phys_modes.py DIR --sol=4 --J=85 --M=21
-python3 paper_review_phys_modes.py DIR --sol=5 --J=100 --M=21 --near=0,1,2,2.12+1.11j,2.69+2.19j,3.25+3.29j,3.8+4.4j
+python3 paper_review_phys_modes.py DIR --sol=5 --J=100 --M=21 --shift=0 --near=0,1,2,2.12+1.11j,2.69+2.19j,3.25+3.29j,3.8+4.4j
 python3 paper_review_phys_modes.py --planted
 python3 second_program_tables.py
 ```

@@ -112,7 +112,7 @@ def exact(rho0, y0, w, J, M, N, hold=False, most=60):
         return [o[2 * H * j: 2 * H * (j + 1)] for j in range(J + 1)], o[-1]
     for it in range(most):
         x, dw, n = step(y, w)
-        if n < (1e-25 if hold else 1e-32) or not np.isfinite(n): break
+        if n < (1e-34 if hold == "open" else 1e-25 if hold else 1e-32) or not np.isfinite(n): break
         start = start or n; made += 1
         if it and (n > 0.1 * old if n > 1e-4 else made > 12 and n > 1e-3 * start): lin = form(y, w); x, dw, n = step(y, w); start, made = n, 0; past.clear()
         t = 1.0
@@ -122,23 +122,26 @@ def exact(rho0, y0, w, J, M, N, hold=False, most=60):
         else: y2, w2 = mixed(y, w, x, dw)
         if "trace" in opt: print(f"        step {it}: |dx| {n:.1e}, t {t:.2g}, Delta {float(2 * pi / w2):.14f}", flush=True)
         y, w, old = y2, w2, n
+    if hold == "open": v = rest(y, w)[J]; return y, [v[0], v[H]], n, it
     if hold: lin = form(y, w); last = n; x, dw, n = step(y, w, False); return y, float(x[0][H]), float(dw), last, it
     if "save" in opt: np.savez(os.path.join(opt["save"], f"sol{s}.npz"), Y=np.array([[float(v[h]) + 1j * float(v[h + H]) for h in range(H)] for v in y]), re=np.array([[v[h].str(60, radius=False) for h in range(H)] for v in y]), im=np.array([[v[h + H].str(60, radius=False) for h in range(H)] for v in y]), w=w.str(60, radius=False), rho=rho0)
     return 2 * pi / w, n, it, -float(y[0][H]), y, w
 
 
 def closed(rho, y, w, J, M, N):
-    """the same solution by held solves only: A and omega move by the changes that would close the open equation, until those are below 1e-12.
-    From the third solve on, the last three are combined to the point where the changes vanish by linear interpolation"""
-    past = []
-    for it in range(1, 13):
-        y, dA, dw, last, _ = exact(rho, y, w, J, M, N, True); h = len(y[0]) // 2; f = [dA, dw]; a = [y[0][h], w]; past = (past + [(a, f)])[-3:]; n = max(abs(dA), abs(dw)); b = [(u - arb(v)).mid() for u, v in zip(a, f)]
-        print(f"        held {it}, J {J}, M {M}: last step {last:.0e}, change of A {dA:.1e}, of omega {-dw:.1e}, Delta {float(2 * arb.pi() / w):.14f}", flush=True)
-        if last > 1e-20 or n < 1e-12: n = max(n, 0 if last <= 1e-20 else 1); break
-        if len(past) == 3:
-            G = np.array([[f[k] - q[k] for _, q in past[:2]] for k in (0, 1)]); g = np.linalg.solve(G, f) if np.linalg.cond(G) < 1e6 else [9, 9]
-            if max(abs(v) for v in g) < 2: b = [(u - sum((arb(float(t)) * ((a[k] - p[k]) - arb(f[k] - q[k])) for t, (p, q) in zip(g, past)), arb(0))).mid() for k, u in enumerate(b)]
-        y[0][h], w = b
+    """the same solution by held solves only. The open equation is evaluated at 240 bits and its two real parts are brought to zero by Broyden's method in
+    A and omega, from two differences of 1e-7; no matrix that contains A and omega is solved in double-double"""
+    def at(u):
+        nonlocal y
+        t = time.time(); y[0][len(y[0]) // 2] = u[0]; y, f, last, it = exact(rho, y, u[1], J, M, N, "open")
+        print(f"        J {J}, M {M}: held at omega {float(u[1]):.13f}, last step {last:.0e} after {it}, open equation {max(abs(float(v)) for v in f):.2e}  ({time.time() - t:.0f} s)", flush=True); good.append(last < 1e-30); return f
+    good = []; u = [y[0][len(y[0]) // 2], w]; f = at(u); e = arb("1e-7"); c = [[(a - b) / e for a, b in zip(at([(v + e * (i == k)).mid() for i, v in enumerate(u)]), f)] for k in (0, 1)]; G = [[c[0][0], c[1][0]], [c[0][1], c[1][1]]]; n = 1.0
+    for it in range(1, 11):
+        q = G[0][0] * G[1][1] - G[0][1] * G[1][0]; d = [((f[0] * G[1][1] - f[1] * G[0][1]) / q).mid(), ((f[1] * G[0][0] - f[0] * G[1][0]) / q).mid()]; n = max(abs(float(v)) for v in d); size = arb(min(1.0, 0.003 / n)); d = [(v * size).mid() for v in d]
+        u = [(a - b).mid() for a, b in zip(u, d)]; g = at(u); s2 = d[0] * d[0] + d[1] * d[1]; miss = [(g[i] - f[i] + G[i][0] * d[0] + G[i][1] * d[1]) / s2 for i in (0, 1)]; G = [[(G[i][k] - miss[i] * d[k]).mid() for k in (0, 1)] for i in (0, 1)]; f = g
+        print(f"        moved A by {float(d[0]):.1e}, omega by {-float(d[1]):.1e}: Delta {float(2 * arb.pi() / u[1]):.16f}", flush=True)
+        if n < 1e-13 or not all(good): break
+    w = u[1]; n = n if all(good) else 1.0
     if "save" in opt and n < 1e-12: h = len(y[0]) // 2; np.savez(os.path.join(opt["save"], f"sol{s}.npz"), Y=np.array([[float(v[i]) + 1j * float(v[i + h]) for i in range(h)] for v in y]), re=np.array([[v[i].str(60, radius=False) for i in range(h)] for v in y]), im=np.array([[v[i + h].str(60, radius=False) for i in range(h)] for v in y]), w=w.str(60, radius=False), rho=rho)
     return 2 * arb.pi() / w, n, it, -float(y[0][len(y[0]) // 2]), y, w
 
@@ -165,7 +168,10 @@ for s in range(first, int(opt.get("to", "11")) + 1) if "again" not in opt else [
     if not conv: bad += 1; print(f"FAIL  solution {s}: the walk stops"); break
     if J:
         w = arb(w1); J += 10; good = 0; J0 = J
-        while J <= J0 + 100:                               # held at (A, omega) with 33 harmonics
+        if "close" in opt:
+            for J in range(J0, J0 + 31, 10): y, dA, dw, last, it = exact(rho, y, w, J, 33, 104, True); show(f"held, J {J}, M 33: last step {last:.0e}")
+            good = 2
+        while J <= J0 + 100 and good < 2:                               # held at (A, omega) with 33 harmonics
             y, dA, dw, last, it = exact(rho, y, w, J, 33, 104, True)
             show(f"held, J {J}, M 33: top power {max(abs(float(v)) for v in y[J]):.0e}; at omega {float(w):.9f} the open equation asks for a change of A {dA:.1e}, of omega {-dw:.1e}")
             good = good + 1 if abs(dw) < 1e-6 * w1 else 0
