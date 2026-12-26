@@ -1,0 +1,3 @@
+label,J,JM,NUC,nth,af,float_field_ratio,I0,I0J,I1,eps_th,tail_ok,ball_minus_float_min,ball_minus_float_max,seconds
+J80_nth8_vs_float64,80,128,90,8,2.000000e-01,6.315601e-17,3.448506e+01,3.448506e+01,1.295309e+02,1.655724e+49,1,6.754760e-06,4.588264e-05,284
+J40_nth256_vs_float64,40,128,90,256,2.000000e-01,6.315601e-17,8.891443e+00,8.891443e+00,9.538073e+00,3.811690e+00,1,1.786236e-08,3.620076e-07,640

@@ -6,14 +6,17 @@
     mode_cut_ball.py run CENTRE --J=80 --N=101 --K=256 --m=40 --prec=128 --sprec=96 --procs=4 --want=5 --cache=CACHE.npz --dir=STEPS --csv=data/mode_cut_ball.csv --label=...   resumable: steps, M.txt, rows.npz, eta.npz, cb_*.npz in --dir
     mode_cut_ball.py prop CENTRE --J=40 --N=101 --K=256 --m=36 --prec=128 --out=DIR [--only=k,..] [--csv=data/mode_cut_ball_radius.csv]     enclosed Taylor steps and the monodromy's radius (--only: timing)
     mode_cut_ball.py rem CENTRE --J=80 --N=101                        the remainder bound of Lemma T over K and m
+    mode_cut_ball.py resolv CENTRE --J=80 --N=101 [--csv=data/mode_cut_ball_resolvent.csv]   Lemma 4 at size on the float64 monodromy of mode_cut.py, against mode_cut.Resolvent
     mode_cut_ball.py planted [--L=24 --J=12 --beta=3.0 --K=64 --m=24 --expect=close|refuse --csv=data/mode_cut_ball.csv --label=...]    a planted system proved end to end against float64 DOP853
-    mode_cut_ball.py compare --float=mode_cut_RUN.csv --ball=data/mode_cut_ball.csv [--label=..]       float64 numbers of mode_cut.py run against these bounds
+    mode_cut_ball.py compare --float=data/mode_cut_ball_float64.csv --ball=data/mode_cut_ball.csv --label=sol2_J40_N101_K256_nth256     float64 numbers against these bounds; the float64 file is written by
+        mode_cut.py logprofile CENTRE --Js=40 --JM=128 --NUc=90 --nth=256 --af=0.2 --q=0.8 --abs=1.37e-20 --tailmult=2e4 --kappa=1e-4 --sigmas=0.05,0.1,0.15,0.2,0.3,0.4,0.5,0.6 --Ns=101 --out=CACHE.npz, then
+        mode_cut.py run CENTRE CACHE.npz --Js=40 --Ns=101 --K=256 --Nmax=101 --label=J40 --out=data/mode_cut_ball_float64.csv
     mode_cut_ball.py check CENTRE --J=8 --N=20 | taylor CENTRE | rescheck CENTRE --dir=STEPS --K=64 | plant CENTRE --dir=STEPS --K=64 | controls CENTRE      checks; `controls` runs each with its mutation (exit 1)
 
 Every bound is made in python-flint balls and rounded outward.  Trusted: python-flint 0.9.0 / FLINT 3.6.0 (arb, acb, acb_mat), the JSON parser (the data), numpy/scipy only to *guess* (a float64 Schur form, a Sylvester solution,
 eigenvectors) that is then verified in balls, the float64 majorants of mode_tail.py (sequences, tails, allowances: nonnegative sums, factor 1 + 1e-12 each), float64 sums of the upper bounds made here (factor 1 + 1e-9).
-Needs no 80-bit np.longdouble.  --mutate=NAME makes the check of its command exit 1.  Output goes to the paths given (the raw-data repository's task folder for a real run); data/mode_cut_ball.csv and data/mode_cut_ball_radius.csv
-are written by `run` / `planted` / `prop` with --csv (mode_cut_ball.sh passes it)."""
+Needs no 80-bit np.longdouble.  --mutate=NAME makes the check of its command exit 1.  Output goes to the paths given (the raw-data repository's task folder for a real run); data/mode_cut_ball.csv, data/mode_cut_ball_radius.csv, data/mode_cut_ball_profile.csv and
+data/mode_cut_ball_resolvent.csv are written by `run` / `planted`, `prop`, `profile`, `resolv` with --csv (mode_cut_ball.sh passes the first and the third)."""
 import csv
 import json
 import math
@@ -496,13 +499,17 @@ def cmd_profile(path):
         for N in Ns:
             Bd = mt.block_matrix(*mt.cut_matrix(Ssig, rho, J, N), J + 1) / om_lo; out[f"bd_{J}_{N}"] = Bd; nd.append([N, np.linalg.norm(Bd, 2)])
         out[f"nd_{J}"] = np.array(nd); out[f"ok_{J}"] = np.array([ok]); say(f"J={J}: I1 = {mu1.sum() * h:.3f}, eps_th = {math.exp(-af * (J + 1) + mu1.sum() * h):.3e}, I0J = {mu0J[J].sum() * h:.3f}, tail sound {ok}  ({time.time() - t0:.0f} s)")
-    out["meta"] = np.array([af, om, rho, mt.KAPPA, mt.Q, mt.NTH, float(KW.get("abs", 0)), float(KW.get("tailmult", 1))]); np.savez(KW["out"], **out)
+    out["meta"] = np.array([af, om, rho, mt.KAPPA, mt.Q, mt.NTH, float(KW.get("abs", 0)), float(KW.get("tailmult", 1))]); np.savez(KW["out"], **out); dmin = dmax = ""
     if "ref" in KW:
-        ref = np.load(KW["ref"]); bad = 0
+        ref = np.load(KW["ref"]); bad = 0; lo, hi = [], []
         for k in out:
             if k.startswith(("mu", "mu0J")) and k in ref.files:
-                r = out[k] - ref[k]; say(f"  {k}: ball - float64 from {r.min():.2e} to {r.max():.2e} (|mu| up to {np.abs(ref[k]).max():.2e})"); bad += int(r.min() < -1e-6 * max(1, np.abs(ref[k]).max()))
+                r = out[k] - ref[k]; lo.append(r.min()); hi.append(r.max()); say(f"  {k}: ball - float64 from {r.min():.2e} to {r.max():.2e} (|mu| up to {np.abs(ref[k]).max():.2e})"); bad += int(r.min() < -1e-6 * max(1, np.abs(ref[k]).max()))
+        dmin, dmax = min(lo), max(hi)
         if bad: say("FAIL: the ball profile is below the float64 one"); return 1
+    if "csv" in KW:
+        for J in Js: csv_row(KW["csv"], dict(label=KW.get("label", ""), J=J, JM=mt.JM, NUC=mt.NUC, nth=nth, af=af, float_field_ratio=worst, I0=float(out["mu0"].sum() * h), I0J=float(out[f"mu0J_{J}"].sum() * h), I1=float(out[f"mu1_{J}"].sum() * h),
+                                              eps_th=math.exp(-af * (J + 1) + float(out[f"mu1_{J}"].sum() * h)) if out[f"mu1_{J}"].sum() * h < 700 else float("inf"), tail_ok=int(out[f"ok_{J}"][0]), ball_minus_float_min=dmin, ball_minus_float_max=dmax, seconds=int(time.time() - t0)))
     return 0
 
 
@@ -693,6 +700,18 @@ def cmd_rescheck(path):
 
 # ---- controls and the planted end-to-end case -------------------------------------------------------------------------------------------------
 
+def cmd_resolv(path):
+    """Lemma 4 at size: the verified Schur form and the resolvent bounds of BallResolvent for the float64 Magnus monodromy of mode_cut.py (head --J, --N, K = 400; the float64 matrix is taken as an exact one), against
+    mode_cut.Resolvent on the same matrix: the count, K0, |R| and the bound of sup|R e_c| for four columns.  The ball bounds must be at or above the float64 ones (tolerance 1e-3).  --csv appends a row"""
+    J, N = int(KW["J"]), int(KW["N"]); sys.argv = ["mode_cut.py", f"--Nmax={N}"]; sys.path.insert(0, HERE); import mode_cut as mc
+    ms, mt = mc.import_modules(); F = ms.fld(path); om = F["om"]; rf = math.exp(-0.1 * math.pi / om); t0 = time.time(); Cm, Dm, s_ = mc.head_matrices(ms, F, J, N); C, D, M, P = mc.head_data(ms, F, Cm, Dm, J, N, J, N, 400)
+    ctx.prec = PREC; omb, rb = omega_r(path); t1 = time.time(); R = BallResolvent(from_np(M), rb); tb = time.time() - t1; Rf = mc.Resolvent(M, rf); n = M.shape[0]; cols = [J + 1 + J, 0, J // 2, n // 2 - 1]
+    t2 = time.time(); cb = R.apply(from_np(np.eye(n)[:, cols])); ta = time.time() - t2; cf = Rf.apply(np.eye(n)[:, cols]); ok = bool(R.sd == Rf.sd and R.K0 == Rf.K0 and R.Rnorm >= Rf.Rnorm * 0.999 and np.all(cb >= cf * 0.999)); t3 = time.time(); R.apply(from_np(np.eye(n))); tc = time.time() - t3
+    say(f"J={J} N={N}: outside {R.sd} (float64 {Rf.sd}), K0 {R.K0} ({Rf.K0}), |R| {R.Rnorm:.4e} ({Rf.Rnorm:.4e}), columns {np.array2string(cb, precision=4)} ({np.array2string(cf, precision=4)}); build {tb:.0f} s, one cell (n columns) {tc:.1f} s")
+    if "csv" in KW: csv_row(KW["csv"], dict(J=J, N=N, sd=R.sd, K0=R.K0, theta=R.theta, R22=R.R22, Rnorm=R.Rnorm, Rnorm_float64=Rf.Rnorm, first_cb=float(cb[0]), first_cb_float64=float(cf[0]), epsQ=R.epsQ, delta=R.delta, build_seconds=tb, cell_seconds=tc, peak_gb=peak_gb()[0]))
+    say(("PASS" if ok else "FAIL") + " resolv"); return 0 if ok else 1
+
+
 def cmd_rem(path):
     """the remainder bound of Lemma T per step for a head, over K and the order m (to choose them), and the monodromy radius it implies with the measured amplification --amp (default 2e7)"""
     J, N = int(KW["J"]), int(KW["N"]); ctx.prec = PREC; H = build_head(path, J, N); nrm = harmonic_norms(H); amp = float(KW.get("amp", 2e7)); say(f"J={J} N={N}: remainder bound per step (rho = c h chosen), and amp x bound")
@@ -705,7 +724,7 @@ def cmd_taylor(path):
     """the remainder lemma against a longer order: for a few steps k, the order-m ball (with the remainder of Lemma T) must overlap the ball of order --mh (default m + 14).  --mutate=norem sets the remainder of the low order to 0:
     with an order too low to be exact the two balls are disjoint (exit 1)"""
     J, N, K, m = int(KW.get("J", 8)), int(KW.get("N", 30)), int(KW.get("K", 64)), int(KW.get("m", 12)); mh = int(KW.get("mh", m + 14)); ctx.prec = PREC; H = build_head(path, J, N); ok = True
-    for k in (0, K // 2, K - 1):
+    for k in ([int(x) for x in KW["ks"].split(",")] if "ks" in KW else (0, K // 2, K - 1)):
         lo = taylor_step(H, k, K, m); mut = MUT; hi = taylor_step(H, k, K, mh) if MUT != "norem" else None
         if hi is None:
             globals()["MUT"] = ""; hi = taylor_step(H, k, K, mh); globals()["MUT"] = mut
@@ -798,6 +817,7 @@ def main():
     if c == "run": return cmd_run(ARGS[1])
     if c == "taylor": return cmd_taylor(ARGS[1])
     if c == "rem": return cmd_rem(ARGS[1])
+    if c == "resolv": return cmd_resolv(ARGS[1])
     if c == "plant": return cmd_plant(ARGS[1])
     if c == "planted": return cmd_planted()
     if c == "compare": return cmd_compare()

@@ -177,7 +177,8 @@ residual Res, and R₁₁Res R₂₂ is carried.
 
 **Lemma L (λ_max in balls, proved).** H Hermitian (balls), V a float64 guess,
 G = VᴴV − 1, B = VᴴHV, δ = ‖G‖_F < 1: H = SᴴBS, S = V⁻¹ has squared singular values in [1/(1 + δ), 1/(1 − δ)]
-(Ostrowski), λ_max(B) ≤ max B_ii + ‖B − diag B‖₂ (Weyl), so λ_max(H) ≤ ℓ/(1 − δ) (ℓ > 0). The tail's Schur step uses B_ii/(1 + δ).
+(Ostrowski), λ_max(B) ≤ max B_ii + ‖B − diag B‖₂ (Weyl), so λ_max(H) ≤ ℓ/(1 − δ) (ℓ > 0).
+The tail's Schur step uses B_ii/(1 + δ).
 
 **Data and trust.** H2's slack is carried once, **in the majorant** (a_dat and the log norm's allowance); the balls hold
 the centre's fields exactly (ω to 50 digits) and their rounding. Enclosed: fields, matrices, steps, monodromy, Schur
@@ -196,8 +197,9 @@ guesses only. Open: H1, H2 (σ ≤ 0.6 sums, harmonics above 131, ω in the radi
 
 Monodromy radius (`data/mode_cut_ball_radius.csv`, K = 256): the largest entry radius is 2.0e7 × the remainder bound
 where that exceeds 2^−bits, else (4 to 6)e7 × 2^−bits (J = 20, 30, 40; 64 to 192 bits; m = 24 to 48). At J = 80 the
-bound is 3.5e-24 (m = 36), 1.7e-28 (m = 40), 2.5e-37 (m = 48), and grows 1e5 per 10 in J: m = 40 at 96 bits gives about
-3e-21 (|R|ε_num about 1e-7) against 6.9e-14 allowed.
+bound is 3.5e-24 (m = 36), 1.7e-28 (m = 40), 2.5e-37 (m = 48), growing 1e5 per 10 in J. One step at m = 40, 96 bits has
+radius 6.7e-28 (rounding; order 54 the same, and the two balls overlap), so M's radius is about 1.3e-20: |R|ε_num about
+1e-6 (the Frobenius radius is 15 to 30 times the largest entry's), against 6.9e-14 allowed.
 
 Controls (`mode_cut_ball.py controls CENTRE`; every plain command exits 0, its mutation 1; `compare` finds float64's
 numbers at or below the bounds at J = 30, 40):
