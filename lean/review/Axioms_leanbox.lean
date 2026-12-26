@@ -9,9 +9,10 @@ import DSS.NKColumnBound
 import DSS.NKColumnProg
 import DSS.NKContrNumbers
 import DSS.NKHigh
+import DSS.NKLipT
 
 /-!
-Axioms of the theorems of `DSS/NKBoxLocal.lean`, `DSS/NKBoxCover.lean`, `DSS/NKBoxShift.lean`, `DSS/NKBoxAllow.lean`, `DSS/NKHoloFix.lean`, `DSS/NKComplexE.lean`, `DSS/NKComplexCol.lean`, `DSS/NKColumnBound.lean`, `DSS/NKColumnProg.lean`, `DSS/NKContrNumbers.lean`, `DSS/NKHigh.lean` (#1329, leanbox, proof/FORMAL.md rows 76 to 78). Run from `lean/` after `lake build`:
+Axioms of the theorems of `DSS/NKBoxLocal.lean`, `DSS/NKBoxCover.lean`, `DSS/NKBoxShift.lean`, `DSS/NKBoxAllow.lean`, `DSS/NKHoloFix.lean`, `DSS/NKComplexE.lean`, `DSS/NKComplexCol.lean`, `DSS/NKColumnBound.lean`, `DSS/NKColumnProg.lean`, `DSS/NKContrNumbers.lean`, `DSS/NKHigh.lean`, `DSS/NKLipT.lean` (#1329, leanbox, proof/FORMAL.md rows 76 to 78). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leanbox.lean
 
@@ -274,4 +275,16 @@ open DSS.NKConcrete
 #print axioms high_column_nums
 end Final
 end DSS.NKHigh
+
+-- NKLipT
+set_option linter.unusedSectionVars false
+namespace DSS.NKLipT
+open Metric Set DSS.NKAlgebra DSS.NKComplexE DSS.NKComplexCol
+variable {ρ : ℝ} [Fact (0 < ρ)]
+#print axioms PofC_sub
+#print axioms PhiT_inner_sub
+#print axioms lip_PhiT
+#print axioms cnums_of_numbers
+#print axioms good_of_numbers
+end DSS.NKLipT
 

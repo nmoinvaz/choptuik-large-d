@@ -9,6 +9,7 @@ import DSS.NKColumnBound
 import DSS.NKColumnProg
 import DSS.NKContrNumbers
 import DSS.NKHigh
+import DSS.NKLipT
 
 /-!
 #1329 (leanbox, proof/FORMAL.md rows 76 to 78): for every theorem of `DSS/NKBoxLocal.lean`, `DSS/NKBoxCover.lean`, a copy `wrong_<name>` whose
