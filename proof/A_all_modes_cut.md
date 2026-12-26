@@ -29,11 +29,11 @@ every closing lemma true and listed what was missing; this version supplies it. 
 semigroup of D, with its constants and a moment argument for γ, and no cited theorem. §13 proves that the multipliers of
 the monodromy are the modes of the physical problem, with multiplicity and Jordan structure (Lemma I), in both
 directions. §10.4 and §10.5 say that Lemma H2x is not needed in float64 and which of three statements the count cites;
-§9 states the crop of the ball fields. §14 is the second circle at Re λ = 0.5, for the word *growing* (its numbers:
-TODO(t5)). §15 is the closing table. The count of five multipliers is ***certified*** (trusted code named in §15, and
-Lemma H2x through the envelope of the run); five modes with Re λ > −0.1 follow by Lemma I; **three growing modes besides
-the two shifts** are *conditional* on t5's run at the second radius and on nothing else. Not claimed: completeness, and
-finite D (Theorem M).
+§9 proves that the crop of the ball fields is covered (Lemma Crop). §14 is the second circle at Re λ = 0.5, for the word
+*growing* (its numbers: TODO(t5)). §15 is the closing table. The count of five multipliers is ***certified*** (trusted
+code named in §15, and Lemma H2x through the envelope of the run); five modes with Re λ > −0.1 follow by Lemma I;
+**three growing modes besides the two shifts** are *conditional* on t5's run at the second radius and on nothing else.
+Not claimed: completeness, and finite D (Theorem M).
 
 ## 1. What is shared, what is new
 
@@ -335,19 +335,45 @@ and exits 1; with `--adopt=1` and a cache whose μ₁ differs by 10⁻⁹ it kee
 
 **The crop.** The ball fields (`Fields`, `mode_cut_ball.py:67`) keep the harmonics |μ| ≤ 215 of every product
 (`truncate(L)`, line 78) and carry **no remainder**: they are not an enclosure of the centre's fields, and "enclosed in
-balls: the fields of the centre" below means these cropped fields. What covers the crop is the allowance `TRUNC` × (the
-centre's cut bound at N = 215) added to every entry (`mode_cut.py:310`, TRUNC = 1000; the largest entry of the cut bound
-at N = 215 is 3.05×10⁻²⁸, so the allowance is 3.05×10⁻²⁵). The second review's check `trunc` (§5 of the review;
-`review_ball_close.py trunc CENTRE F215.json`) carries the dropped ℓ¹ mass through every product of the field recursions
-at M = 215 and finds remainders at power 130 of 5.6×10⁻³⁹ (c), 5.8×10⁻³⁷ (W), 2.4×10⁻³⁵ (Z) and 9.9×10⁻³⁵ (G), in scaled
-coefficients. The effect on an entry is at most 100 times that (the sums of Y are 20 and the layer scaling is 96; the
-true factor is 27), below 10⁻³² against 3.05×10⁻²⁵: the allowance is true by a factor 3×10⁷ (`--mutate=big` exits 1).
-**Status: *checked in balls* on the centre by that program; not proved.** A lemma would bound a term of an entry with a
-field factor beyond |μ| = 215 by e^(−σ·216) times the same term at the σ-weights of the cut bound (the first-order part
-is at most 3 × the cut bound, a factor 330 under TRUNC), and the propagation of the crops through the Volterra recursion
-c = 1 + ¼C(Y²c) by the resolvent bound C_maj of Lemma H2x (a) at every power. That is not little work (the crops are
-made at every product, so the errors of c enter W, Z, G), and TRUNC is its stated room. The trusted items of the count
-include `TRUNC` and the review's `trunc` run (§15).
+balls: the fields of the centre" below means these cropped fields. What the run adds for the crop is the allowance
+`TRUNC` × (the centre's cut bound at N = 215) in every entry (`mode_cut.py:310`, TRUNC = 1000; the largest entry of that
+cut bound is 3.05×10⁻²⁸, so the allowance is 3.05×10⁻²⁵ at most).
+
+**Lemma Crop.** Let ε^c, ε^W, ε^Z, ε^G be the sequences of `ball_ident_check.py crop_errors`: with E = ½Y∗Y, c_j =
+(ρ/2j) Σ_m E_(m−1) c_(j−m), W = cY, Z = B(W), G = cZ, a product f·g that is cut at |μ| ≤ 215 loses a part of plain
+norm at most q_σ s^σ(f) ∗ s^σ(g), q_σ = e^(−216σ), for every σ for which the sums are finite (the dropped harmonics
+have e^(σ|μ|) ≥ q_σ⁻¹). The σ-weighted sums of the cropped factors are below the cancellation-free majorants of
+`mode_tail.series_maj` (cutting only removes coefficients and the algebra property gives the recursion). The error of a
+product is (e_f) g + f̃ (e_g) + its cut, so ε^c_j = (ρ/2j) Σ_m [dE_(m−1) c_(j−m) + E_(m−1) ε^c_(j−m)] + dc_j,
+ε^W = ε^c ∗ Y + dW, ε^Z_j = ε^W_(j+1)/ρ, ε^G = ε^c ∗ Z + c ∗ ε^Z + dG, with every drop (dE, dc, dW, dG) the least over
+σ ∈ {0.05, …, 0.6}. Then |entry(exact centre) − entry(ball fields)| ≤ `entries_delta`(S, ε), the same nonnegative
+bilinear form that Lemma D uses for the slack, entry by entry (the entries of the head matrix are exact functions of the
+cropped fields: `lam_nu` cuts only the window |ν| ≤ N, and a window of an exact product is exact).
+
+*What the program shows* (`ball_ident_check.py crop CENTRE`, float64 sums of nonnegative terms times 1 + 10⁻⁹):
+
+- Planted truth. The same recursions with the cut at |μ| ≤ 30, 40 and 50 (float64, the stored fields, cut at 215, as the
+  exact ones; the errors are large: up to 1.4×10⁻⁷ (c), 1.5×10⁻⁵ (W), 1.7×10⁻⁴ (Z) and 5.1×10⁻⁴ (G) per power at the cut
+  30 and 5×10⁻¹¹ to 3×10⁻⁷ at the cut 50, far above the rounding) have an actual per-power ℓ¹ error that is at most
+  2.8×10⁻³ of the bound, for c, W, Z, G and the powers 0 to 120 (the bound holds and is loose by about 350).
+- At the cut 215 the largest entry of the bound is 2.8×10⁻²⁸ (h ← h), 3.2×10⁻³³ (h ← k), 8.1×10⁻³¹ (k ← h), against the
+  largest allowance 3.05×10⁻²⁵, 2.6×10⁻³⁰, 7.8×10⁻²⁸. Entrywise the bound is below the allowance except in some h ← h
+  entries, where it is up to 13 times above it. Against the matrix the run actually uses, cut(N) + TRUNC·cut(215), for N
+  = 61 … 121 and N = 90 (the exact block), the excess (bound − allowance)⁺ is at most **3.9×10⁻²¹** of that matrix, and
+  the bound itself is at most 9.5×10⁻⁹ of cut(N). The program's own outward factors on these matrices are 1 + 10⁻¹²
+  (every entry) and 1 + 10⁻⁶ (`profile_of`), for the rounding of float64 sums, which is at most about 10⁻¹⁴. So the crop
+  is covered by what the run adds. (The matrices enter the budget additively with nonnegative weights in a_Δ, in the
+  Weyl allowance of the profile and in η; a relative excess of 4×10⁻²¹ in them moves nothing.)
+- The review's balls (remainders at power 130, scaled coefficients: c 5.6×10⁻³⁹, W 5.8×10⁻³⁷, Z 2.4×10⁻³⁵, G 9.9×10⁻³⁵)
+  are below the bound (3.6×10⁻³⁴, 5.9×10⁻³², 2.2×10⁻³⁰, 2.1×10⁻²⁷): the bound is loose by 10⁵ to 10⁷, which is why it
+  is not simply 3 × the cut bound.
+
+`--mutate=big` (the field errors × 10⁶) exits 1. **Status: *proved*** for the float64 sums of nonnegative terms of
+`mode_cut.py`/`mode_tail.py` (trusted code, as for the other allowances), with the second review's `trunc` check in
+balls (`review_ball_close.py trunc`: the remainders above, effect on an entry below 10⁻³², a factor 3×10⁷ under the
+allowance) as an independent confirmation. The first-order estimate "3 × the cut bound" is not enough because the crops
+propagate through the recursion; the entrywise comparison with TRUNC × cut(215) alone fails by up to 13×, and what makes
+the allowance sufficient is the size of cut(N) in the same matrix.
 
 **Trust.** Enclosed in balls: the cropped fields of the centre (ω to 50 digits), the head's matrices, steps, monodromy,
 Schur form, X₁, T₂₂ powers, column bounds, rows, η, the cells of μ (1280, tiling [0, π], asserted). Checked in balls
@@ -1073,7 +1099,7 @@ second echoing solution at D = ∞, the centre `centre_36_m131.json`.
 | Lemma D (the true fields enter only through the plain r_t), Lemma Ω | *proved* | the norm of `nk_point.py` (§10.1); input r_t = 1.37×10⁻²⁰ of [A_all_second_nk.md](A_all_second_nk.md) §8 and its join: *certified* there, the join not re-checked by the second review (its finding 8) | §10.2, §10.3 |
 | Lemma H2x (a power weight for the true solution) | *proved*; constants from float64 `mode_cut.py h2x`, *checked in balls* by the review (θ_hh, θ_low, s at five points, including x = 1.25, J = 110, the one used: s 9.2×10⁻⁷ against the note's 2.2×10⁻⁶) | used only by t5's ball run, through the envelope | §10.4 |
 | Lemma E (H3), the centre's fields beyond the stored powers | *proved*; its float64 values *checked in balls* (`majcheck`; the review's `lemmaE`) | the centre only | §11 |
-| the crop of the ball fields at \|μ\| = 215 | *checked in balls* by the review's `trunc` (remainders 10⁻³² against the allowance 3×10⁻²⁵); not proved | `TRUNC` = 1000 | §9 |
+| the crop of the ball fields at \|μ\| = 215 | *proved* (Lemma Crop, §9: float64 sums of nonnegative terms, planted-checked); the review's `trunc` in balls confirms it (remainders 10⁻³² against 3×10⁻²⁵) | `TRUNC` = 1000 and the outward factors of the matrices | §9 |
 | H1: evolution family, M compact with M X ⊂ X_∞, the log-norm bound, the count of the Riesz projection | *proved* (Dyson series, Lemma Mom, Lemma γ); no cited theorem; constants *checked* by `ball_ident_check.py dyson`, `moments`, `weights` | the profile μ for the log norm (float64 code below) | §12 |
 | float64 majorants of `mode_tail.py` (series, entries, d, Δ, allowances; the factors 1 + 10⁻⁹, 1 + 10⁻¹²), numpy `eigvalsh` and SVD norms with their 10⁻⁹ margins | *trusted code*; series, entries and d checked in balls by the first review, the extension, the slack series and the slack matrix there and here | python-flint, FLINT 3.6.0 | §9 |
 | the ball run at r₁ = e^(−0.1π/ω), J = 80, N = 101: left side 3.154×10⁻³ < 1, 5 outside (5.2114 twice, 4.4639, 2.1128, 1.0) | run made by t5 (`go2.log`, sol2_cert) | the rows above | §9, [raw `go2.log`] |
