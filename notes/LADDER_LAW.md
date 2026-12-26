@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 08:18 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
+**State, 2026-12-26 08:39 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
 Both of its versions were tested at marks written before the solves, and both failed. With constants from 15 to 50 a
 plain quadratic in √(n + 1) misses 100 by less than either.**
 
@@ -842,7 +842,7 @@ Common to all three is the source at −S₀, whose amplitude 𝒦(ℓ) step 4 o
 
 *Conjecture:* 𝒦 causes the drift. The reason given for it was an estimate by hand, a term L²/(24(S + S₀)) in −d ln f/dS
 with L = ln(4/(B(S + S₀))), which would make ln 𝒦 a cubic in ℓ. **That estimate was wrong.** The next order of step 2 is
-worked out below, and on the solved centers it is 9 to 1800 times smaller. The conjecture is left without a reason. Its
+worked out below, and on the solved centers it is 11 to 180 times smaller. The conjecture is left without a reason. Its
 test stays as it was written.
 
 *What would refute it* (`ladder_law_center.py cause`, written 02:52 UTC, 26 December, before 80 to 100 were solved). If
@@ -893,11 +893,11 @@ at order 1, y = S + S₀:
 
 | y/S₀ | rate at 20 | at 50 | at 75 | the estimate by hand, 20 to 75 |
 |---|---|---|---|---|
-| 0.5 | −0.151 | −0.139 | −0.135 | 1.4 to 1.6 |
-| 0.3 | −0.119 | −0.106 | −0.101 | 1.7 to 1.8 |
-| 0.2 | −0.092 | −0.076 | −0.069 | 1.9 to 2.1 |
-| 0.1 | −0.056 | −0.034 | −0.020 | 2.3 to 2.5 |
-| 0.05 | −0.034 | −0.016 | −0.002 | 2.7 to 3.0 |
+| 0.5 | −0.126 | −0.116 | −0.113 | 1.4 to 1.6 |
+| 0.3 | −0.087 | −0.079 | −0.077 | 1.7 to 1.8 |
+| 0.2 | −0.064 | −0.055 | −0.053 | 1.9 to 2.1 |
+| 0.1 | −0.039 | −0.030 | −0.026 | 2.3 to 2.5 |
+| 0.05 | −0.024 | −0.019 | −0.016 | 2.7 to 3.0 |
 
 With these three orders the mean of the equation over a period must vanish up to terms of order 1/ω. In units of ω²
 there is 0.80 left at 20, 0.57 at 50 and 0.48 at 75, at y = 0.5S₀, which falls like 1/ω. `check --mutate=next_order`
@@ -1156,7 +1156,7 @@ Each check was seen to pass and, with its fault, to fail (2026-12-25, 21:32 to 2
 | `ladder_law.py check` | 0 | `--mutate=action`, `--mutate=shape`, `--mutate=index` | 1, 1, 1 |
 | `ladder_law_tail.py check` (again 26 Dec, 08:00 UTC) | 0 | `--mutate=gamma`, `path`, `action`, `partner`, `power`, `turn` | 1 each |
 | `ladder_law_center.py check DIR` | 0 | `--mutate=wrong_k`, `--mutate=period` | 1, 1 |
-| `ladder_law_source.py check DIR` | 0 | `--mutate=next_order`, `--mutate=digits` | 1, 1 |
+| `ladder_law_source.py check DIR` | 0 | `--mutate=next_order`, `digits`, `angle` | 1 each |
 | `ladder_climb.py polish OUT _Jup 60`: moved by 9×10⁻²⁶ | 0 | the state of 55 at J 509 that the old stop rule had accepted: moved by 7×10⁻⁶ in ω, 3×10⁻⁵ in A | 1 |
 | `ladder_climb.py residual OUT`: 1.5×10⁻¹⁴ | 0 | `LADDER_FAULT=1`, 10⁻⁶ in one product: 1.1×10⁻⁶ | 1 |
 | a solve of the new solver | 0 | `LADDER_FAULT=2`, omega's weights left out of the elimination: no convergence, nothing written | 1 |

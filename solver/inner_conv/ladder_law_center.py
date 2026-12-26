@@ -23,7 +23,6 @@ import os
 import sys
 
 import numpy as np
-from scipy.special import ellipkm1
 
 import ladder_law as law
 import ladder_law_tail as T
@@ -32,12 +31,6 @@ HERE, OPT = T.HERE, T.OPT
 MUT = OPT.get("mutate")
 ALONG = f"{HERE}/data/ladder_law_along.csv"
 X, WX = np.polynomial.legendre.leggauss(80)
-
-
-def closed(y, B):
-    """C^2 at S = -S0 + y by the closed form, y > 0"""
-    a = B / np.tanh(2 * B * y)
-    return (4 * ellipkm1(2 * B / (a + B)) / np.sqrt(a + B) / (2 * np.pi)) ** 2
 
 
 def along(n, path):
@@ -58,7 +51,7 @@ def along(n, path):
         lnc = np.vstack([0 * f[:1], np.cumsum((v[1] - v[0]) / 3 * (f[:-2:2] + 4 * f[1:-1:2] + f[2::2]), 0)])
         S = w * w * a * v[::2] / (1 - v[::2]) / 2
         S, C2 = S[4:], np.exp(lnc).mean(1)[4:] ** 2  # C^2 and the closed form share 1 + 4 L2 S/omega^2
-        g = w * w * (C2 - closed(S + S0, B)) / (4 * S**2)
+        g = w * w * (C2 - law.closed(S + S0, B)) / (4 * S**2)
         cut = (S > -0.75 * S0) & (S < 0) if end < 0 else None
         for q in [cut] if end < 0 else [S < S0, S >= S0]:
             out.append(abs(np.trapezoid(g[q], S[q])) * np.sign(g[q].sum()))
