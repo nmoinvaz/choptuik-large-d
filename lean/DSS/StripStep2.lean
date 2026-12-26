@@ -375,4 +375,87 @@ theorem Top_holo (W : Set ℂ) (hW : ∀ ω ∈ W, ∀ t : ℝ, 0 ≤ t → ω +
   rw [hext, h]
   rfl
 
+theorem step2_holomorphic (W : Set ℂ) (hW : ∀ ω ∈ W, ∀ t : ℝ, 0 ≤ t → ω + (t : ℂ) ∈ W) (a1 a2 a3 : ℂ → ℂ)
+    (h1 : ContinuousOn a1 W) (h2 : ContinuousOn a2 W) (h3 : ContinuousOn a3 W)
+    (hb1 : ∀ ω ∈ W, ‖a1 ω‖ ≤ 1 / 32) (hb2 : ∀ ω ∈ W, ‖a2 ω‖ ≤ 1 / 32) (hb3 : ∀ ω ∈ W, ‖a3 ω‖ ≤ 1 / 32)
+    (d1 : DifferentiableOn ℂ a1 (interior W)) (d2 : DifferentiableOn ℂ a2 (interior W))
+    (d3 : DifferentiableOn ℂ a3 (interior W)) :
+    ∃ e : W →ᵇ ℂ, ‖e‖ ≤ 1 / 2 ∧ (∀ ω, e ω = Top W hW a1 a2 a3 e ω) ∧
+      (∀ e' : W →ᵇ ℂ, ‖e'‖ ≤ 1 / 2 → (∀ ω, e' ω = Top W hW a1 a2 a3 e' ω) → e' = e) ∧
+      DifferentiableOn ℂ (extW W e) (interior W) := by
+  obtain ⟨e, hnorm, hfix, huniq, s, hs0, hsb, hs, hlim⟩ := step2_fixed W hW a1 a2 a3 h1 h2 h3 hb1 hb2 hb3
+  refine ⟨e, hnorm, hfix, huniq, ?_⟩
+  have hind : ∀ k, DifferentiableOn ℂ (extW W (s k)) (interior W) := by
+    intro k
+    induction k with
+    | zero =>
+      rw [hs0]
+      have : extW W ((0 : W →ᵇ ℂ) : W → ℂ) = fun _ => 0 := by
+        funext z; simp [extW]
+      rw [this]; exact differentiableOn_const 0
+    | succ k ih =>
+      have := Top_holo W hW a1 a2 a3 d1 d2 d3 hb1 hb2 hb3 (s k) ih
+        (fun x => (norm_coe_le_norm (s k) x).trans (hsb k))
+      refine this.congr (fun z hz => ?_)
+      have hzW := interior_subset hz
+      simp only [extW, hzW, dite_true]
+      exact hs k ⟨z, hzW⟩
+  have hu : TendstoUniformly (fun k => ⇑(s k)) ⇑e atTop :=
+    BoundedContinuousFunction.tendsto_iff_tendstoUniformly.1 hlim
+  have hUW : TendstoUniformlyOn (fun k => extW W (s k)) (extW W e) atTop (interior W) := by
+    rw [Metric.tendstoUniformlyOn_iff]
+    intro ε hε
+    filter_upwards [Metric.tendstoUniformly_iff.1 hu ε hε] with k hk z hz
+    have hzW := interior_subset hz
+    simp only [extW, hzW, dite_true]
+    exact hk ⟨z, hzW⟩
+  exact hUW.tendstoLocallyUniformlyOn.differentiableOn (Filter.Eventually.of_forall hind) isOpen_interior
+
+theorem bfun_conj (a1 a2 a3 e : ℂ) :
+    (starRingEnd ℂ) (bfun a1 a2 a3 e) =
+      bfun ((starRingEnd ℂ) a1) ((starRingEnd ℂ) a2) ((starRingEnd ℂ) a3) ((starRingEnd ℂ) e) := by
+  unfold bfun
+  simp [map_sub, map_mul, map_add, map_div₀, map_pow, map_ofNat]
+
+theorem step2_real (W : Set ℂ) (hW : ∀ ω ∈ W, ∀ t : ℝ, 0 ≤ t → ω + (t : ℂ) ∈ W) (a1 a2 a3 : ℂ → ℂ)
+    (h1 : ContinuousOn a1 W) (h2 : ContinuousOn a2 W) (h3 : ContinuousOn a3 W)
+    (hb1 : ∀ ω ∈ W, ‖a1 ω‖ ≤ 1 / 32) (hb2 : ∀ ω ∈ W, ‖a2 ω‖ ≤ 1 / 32) (hb3 : ∀ ω ∈ W, ‖a3 ω‖ ≤ 1 / 32)
+    (c : ℝ) (hr1 : ∀ ω ∈ W, ω.im = c → (a1 ω).im = 0) (hr2 : ∀ ω ∈ W, ω.im = c → (a2 ω).im = 0)
+    (hr3 : ∀ ω ∈ W, ω.im = c → (a3 ω).im = 0) :
+    ∃ e : W →ᵇ ℂ, ‖e‖ ≤ 1 / 2 ∧ (∀ ω, e ω = Top W hW a1 a2 a3 e ω) ∧
+      (∀ e' : W →ᵇ ℂ, ‖e'‖ ≤ 1 / 2 → (∀ ω, e' ω = Top W hW a1 a2 a3 e' ω) → e' = e) ∧
+      ∀ ω : W, ω.1.im = c → (e ω).im = 0 := by
+  obtain ⟨e, hnorm, hfix, huniq, s, hs0, hsb, hs, hlim⟩ := step2_fixed W hW a1 a2 a3 h1 h2 h3 hb1 hb2 hb3
+  refine ⟨e, hnorm, hfix, huniq, ?_⟩
+  have hreal : ∀ k, ∀ ω : W, ω.1.im = c → (s k ω).im = 0 := by
+    intro k
+    induction k with
+    | zero => intro ω _; rw [hs0]; simp
+    | succ k ih =>
+      intro ω hω
+      rw [hs k ω]
+      have hline : ∀ t : ℝ, (shW W hW ω t).1.im = c := by
+        intro t; simp [shW, hω]
+      have hconj : (starRingEnd ℂ) (Top W hW a1 a2 a3 (s k) ω) = Top W hW a1 a2 a3 (s k) ω := by
+        unfold Top Tint
+        rw [map_neg, ← integral_conj]
+        congr 2
+        funext t
+        have e1 : (starRingEnd ℂ) (a1 (shW W hW ω t).1) = a1 (shW W hW ω t).1 :=
+          Complex.conj_eq_iff_im.2 (hr1 _ (shW W hW ω t).2 (hline t))
+        have e2 : (starRingEnd ℂ) (a2 (shW W hW ω t).1) = a2 (shW W hW ω t).1 :=
+          Complex.conj_eq_iff_im.2 (hr2 _ (shW W hW ω t).2 (hline t))
+        have e3 : (starRingEnd ℂ) (a3 (shW W hW ω t).1) = a3 (shW W hW ω t).1 :=
+          Complex.conj_eq_iff_im.2 (hr3 _ (shW W hW ω t).2 (hline t))
+        have e4 : (starRingEnd ℂ) (s k (shW W hW ω t)) = s k (shW W hW ω t) :=
+          Complex.conj_eq_iff_im.2 (ih _ (hline t))
+        simp only [map_mul, bfun_conj, e1, e2, e3, e4, map_one, Complex.conj_ofReal]
+      exact Complex.conj_eq_iff_im.1 hconj
+  intro ω hω
+  have hu : TendstoUniformly (fun k => ⇑(s k)) ⇑e atTop :=
+    BoundedContinuousFunction.tendsto_iff_tendstoUniformly.1 hlim
+  have hpt : Tendsto (fun k => (s k ω).im) atTop (𝓝 (e ω).im) :=
+    (Complex.continuous_im.tendsto _).comp (hu.tendsto_at ω)
+  exact tendsto_nhds_unique hpt (tendsto_const_nhds.congr (fun k => (hreal k ω hω).symm))
+
 end DSS.Strip
