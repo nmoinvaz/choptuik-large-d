@@ -2,6 +2,41 @@ import Mathlib
 import DSS.CentreExist
 import DSS.CssConstraint
 
+/-!
+# Theorem 1 of notes/NEW_MATH.md, step 1: the center's solution (proof/FORMAL.md row 67; #1329)
+
+E1–E4 are the equations of `DSS/CssConstraint.lean` (`Eqs`). For every real n > 1 and every real a, the formal
+solution of `DSS/CentreExist.lean` (b₀ = c₀ = 1, b₁ = c₁ = 0, p₀ = m₀ = 0, p₁ = a, m₁ = −a, `bS`, `cS`, `pS`, `mS`)
+has a positive radius of convergence, and its sums solve E1–E4, with the constraint M = 0, for 0 < |x| < ρ.
+
+The recursion has a unique denominator that grows like the index: at order j = k + 2 the coefficients obey
+(n + k + 1) b_j = …, (k + 2) c_j = …, and the 2 × 2 system with determinant −(k + 1)(n + k + 1) for p_j, m_j. The
+indices are whole, so no power x^n enters, for n whole or not. The convergence is by majorants, in the weighted sums
+`nm ρ K f = Σ_{i<K} |f_i| ρ^i` (a Banach algebra up to the truncation): with
+`tt ρ K b c p m` the sum of the four sums of b − 1, c − 1, p, m,
+
+* `step`: tt (L + 2) ≤ 2 |a| ρ + 2 ρ tt (L + 1) + 20 (n + 1)² tt (L + 1)² when tt (L + 1) ≤ 1 (the products carry a
+  factor of the antidiagonal sum `midW`, bounded by `midW_sum`; the factor j of X p′ is absorbed by the denominator);
+* `tt_bound`: with X₀ = 1/(40 (n + 1)²) and ρ = `rho0 n a` = X₀/(4 (|a| + 1)), tt (L + 2) ≤ X₀ for all L;
+* `coeff_bound`: |b_i| ρ^i ≤ 2, |c_i| ρ^i ≤ 2, |p_i| ρ^i ≤ 1, |m_i| ρ^i ≤ 1 for all i.
+
+The sums as functions of x: `Ok ρ f` (absolute convergence for |x| < ρ), `ev f x = Σ f_i x^i`, with `ev_mul` (Cauchy
+product), `ev_add`, `ev_sub`, `ev_C_mul`, `ev_X` and `hasDerivAt_ev` (termwise derivative, by `hasDerivAt_tsum`).
+
+* `ok_built`: the four series are `Ok (rho0 n a)`.
+* `center_eqs`: `Eqs n x (ev b x) (ev c x) (ev p x) (ev m x)` with the derivatives `ev (d⁄dX b) x`, …, for |x| < ρ;
+  `center_hasDerivAt` says these are the derivatives of the functions.
+* `center_M`: M = (n − 1)(b − 1) − p² − m² + (c/x)(p² − m²) = 0, from the series identity `Mhat_zero`
+  (X M̂′ = (1 − (n − 1) b) M̂ for M̂ = X M, `Mhat_diff`, and the order-by-order recursion `zero_of_diff`).
+* `center_beta`: (c − x) p − (c + x) m = 2 a x, so β = ((c − x) p − (c + x) m)/(2x) = a for every x ≠ 0
+  (`Hhat_diff`, `Hhat_eq`: X Ĥ′ = Ĥ for Ĥ = (c − X) p − (c + X) m).
+
+Uniqueness: the formal solution with b₀ = c₀ = 1 and p₁ = a is unique (`DSS.CentreSeries.centre_unique`, row 43);
+`DSS/EchoFreeStart.lean` carries it to the functions (`center_unique`).
+
+Not in Lean here: that E1–E4 are the Einstein–scalar equations (the note's transcription). Controls: none needed;
+the constants of `step` are checked by `review/check_leancenter.py` on exact coefficients (`--mutate=rho`).
+-/
 
 open PowerSeries Finset
 open scoped PowerSeries
@@ -68,14 +103,6 @@ theorem nm_add (ρ : ℝ) (K : ℕ) (f g : ℝ⟦X⟧) (hρ : 0 ≤ ρ) : nm ρ 
   rw [map_add, ← add_mul]
   gcongr
   exact abs_add_le _ _
-
-theorem nm_sub (ρ : ℝ) (K : ℕ) (f g : ℝ⟦X⟧) (hρ : 0 ≤ ρ) : nm ρ K (f - g) ≤ nm ρ K f + nm ρ K g := by
-  unfold nm
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_le_sum fun i _ => ?_
-  rw [map_sub, ← add_mul]
-  gcongr
-  exact abs_sub _ _
 
 theorem nm_C_mul (ρ : ℝ) (K : ℕ) (x : ℝ) (f : ℝ⟦X⟧) : nm ρ K (C x * f) = |x| * nm ρ K f := by
   unfold nm
@@ -300,10 +327,6 @@ theorem sumd_sub_one (f g : ℝ⟦X⟧) (k : ℕ) : sumd k (f - 1) g = sumd k f 
   refine Finset.sum_congr rfl fun q _ => ?_
   rw [map_sub, coeff_one]; simp
 
-theorem div_le_self' {x D : ℝ} (hx : 0 ≤ x) (hD : 1 ≤ D) : x / D ≤ x :=
-  div_le_self hx hD
-
-/-- ρ^(k+2) |R3| / (k + 1), weighted. -/
 theorem R3_le {n ρ : ℝ} (hn : 1 < n) (hρ : 0 ≤ ρ) (k : ℕ) (b c p m : ℝ⟦X⟧) :
     ρ ^ (k + 2) * |R3 n k b c p m| / ((k : ℝ) + 1) ≤
       midW ρ k (Gs n b c) p + 2 * midW ρ k (c - 1) p + n / 2 * midW ρ k (c - 1) (p + m) +
@@ -743,9 +766,6 @@ def Ok (ρ : ℝ) (f : ℝ⟦X⟧) : Prop := ∀ r : ℝ, 0 ≤ r → r < ρ →
 /-- The value of the series f at x. -/
 def ev (f : ℝ⟦X⟧) (x : ℝ) : ℝ := ∑' i, coeff i f * x ^ i
 
-theorem norm_term (f : ℝ⟦X⟧) {r : ℝ} (hr : 0 ≤ r) (i : ℕ) : ‖coeff i f * r ^ i‖ = |coeff i f| * r ^ i := by
-  rw [norm_mul, norm_pow, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hr]
-
 theorem Ok.norm_summable {ρ : ℝ} {f : ℝ⟦X⟧} (h : Ok ρ f) {x : ℝ} (hx : |x| < ρ) :
     Summable fun i => ‖coeff i f * x ^ i‖ := by
   have := h |x| (abs_nonneg x) hx
@@ -762,9 +782,6 @@ theorem ok_of_bound {ρ M : ℝ} (hρ : 0 < ρ) {f : ℝ⟦X⟧} (h : ∀ i, |co
     ((summable_geometric_of_lt_one (div_nonneg hr0 hρ.le) hq).mul_left M)
   calc |coeff i f| * r ^ i = (|coeff i f| * ρ ^ i) * (r / ρ) ^ i := by rw [div_pow]; field_simp
     _ ≤ M * (r / ρ) ^ i := by gcongr; exact h i
-
-theorem Ok.mono {ρ ρ' : ℝ} {f : ℝ⟦X⟧} (h : Ok ρ f) (hρ : ρ' ≤ ρ) : Ok ρ' f :=
-  fun r h0 h1 => h r h0 (lt_of_lt_of_le h1 hρ)
 
 theorem Ok.add {ρ : ℝ} {f g : ℝ⟦X⟧} (hf : Ok ρ f) (hg : Ok ρ g) : Ok ρ (f + g) := fun r h0 h1 =>
   Summable.of_nonneg_of_le (fun i => by positivity)
