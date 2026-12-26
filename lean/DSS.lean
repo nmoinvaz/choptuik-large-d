@@ -196,3 +196,4 @@ import DSS.NKWideTau6
 import DSS.NKWideB
 import DSS.NKWideOm
 import DSS.NKWideTauOm
+import DSS.NKWideTauNum

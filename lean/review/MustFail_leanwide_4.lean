@@ -13,6 +13,7 @@ import DSS.NKWideTau6
 import DSS.NKWideB
 import DSS.NKWideOm
 import DSS.NKWideTauOm
+import DSS.NKWideTauNum
 
 /-!
 #1329 (leanwide, proof/FORMAL.md rows 82 to 84): for every theorem of `DSS/NKWideTau5.lean`, `DSS/NKWideTau6.lean`, `DSS/NKWideB.lean`, a copy `wrong_<name>` whose
@@ -108,10 +109,8 @@ theorem wrong_tau_col {N₀ : ℕ} {U : Set ℂ} {x₀ : ℂ → S ρ × ℂ} {E
     (hF : FieldContrE P (c + h * x) (thetaX ρ (x₀R (c + h * x) : XP ρ)) E₀ ε q)
     {Y : S ρ} {ω : ℝ} (hω : ω ≠ 0) (hxθ : thetaX ρ (x₀R (c + h * x) : XP ρ) = (Y, (ω : ℂ)))
     (hx₀ : x₀ ((c + h * x : ℝ) : ℂ) = (Y, (ω : ℂ))) (hEball : E₀ ∈ closedBall E₁ ε₁)
-    (v : EOdd ρ) (hv2 : (thetaX ρ (v : XP ρ)).2 = 0) (hXv : X (c + h * x) v = v)
-    (hc0 : Alg.coef ((0 : ℕ), (1 : ℤ)) (thetaX ρ (v : XP ρ)).1 + Alg.coef ((0 : ℕ), (-1 : ℤ)) (thetaX ρ (v : XP ρ)).1 = 0)
+    (v : EOdd ρ) (hv2 : (thetaX ρ (v : XP ρ)).2 = 0)
     {Xh : ℂ → XP ρ →L[ℂ] XP ρ}
-    (hXhk : Xh (x : ℂ) ((thetaX ρ).symm ((thetaX ρ (v : XP ρ)).1, 0)) = (thetaX ρ).symm ((thetaX ρ (v : XP ρ)).1, 0))
     (hXhX : ∀ w : EOdd ρ, Xh (x : ℂ) (w : XP ρ) = ((X (c + h * x) w : EOdd ρ) : XP ρ)) {XA : ℝ} (hXA0 : 0 ≤ XA)
     (hXA : ∀ f : S ρ, ‖Xh (x : ℂ) ((thetaX ρ).symm (Aop ρ 0 (c + h * x) (ω : ℂ) f, 0))‖ ≤ XA * ‖f‖)
     {qt : ℝ} (hqt : qt < 1) (hqC : qC = qt)
@@ -131,8 +130,8 @@ theorem wrong_tau_col {N₀ : ℕ} {U : Set ℂ} {x₀ : ℂ → S ρ × ℂ} {E
   have hρ : 0 < ρ := Fact.out
   set kθ := thetaX ρ (v : XP ρ) with hkθ
   -- the real column
-  obtain ⟨dE, t, hdE, hLeq, hcol, hθt⟩ := column_eq (fun e => parityPres e) hF (X e) v hv2 hXv hc0
   have hFc := hF.toFieldContr
+  obtain ⟨Lr, dE, hLr, hdE, hLeq, hLf⟩ := hasFDerivAt_Fmap hFc
   have hxω : (thetaX ρ (x₀R e : XP ρ)).2 = (ω : ℂ) := by rw [hxθ]
   have hEfix : Efix ρ e (thetaX ρ (x₀R e : XP ρ)).2 (thetaX ρ (x₀R e : XP ρ)).1 = E₀ := Efix_at hFc
   -- the tilde side
@@ -164,30 +163,49 @@ theorem wrong_tau_col {N₀ : ℕ} {U : Set ℂ} {x₀ : ℂ → S ρ × ℂ} {E
       intro g; have := hLq g; simpa [hqC] using this) hx' hP hEx
     hSx hk hDn hY hcn hW hZ hG hEn hZ1
   -- the difference of the columns
-  have hfc : colT ρ N₀ E₁ ε₁ (e : ℂ) (x₀ (e : ℂ)) kθ = ((kθ.1 - Aop ρ 0 e (ω : ℂ) (deltaG (ω : ℂ) Y Et kθ.1 (L (kθ.1, 0)))), 0) := by
-    rw [hcolT kθ, dFgen_eq e (x₀ (e : ℂ)) Et L kθ hk2, hx₀]
-    simp only []
-    rw [hc0, hLk]
-  have hθtv : ((t : EOdd ρ) : XP ρ) = (thetaX ρ).symm (Aop ρ 0 e (ω : ℂ) (deltaG (ω : ℂ) Y E₀ kθ.1 (dE kθ)), 0) := by
-    have := congrArg (thetaX ρ).symm hθt
-    simpa [hxθ, hxω, hEfix] using this
-  have hsub : ∀ a b : S ρ, (thetaX ρ).symm (a - b, 0) = (thetaX ρ).symm (a, 0) - (thetaX ρ).symm (b, 0) := fun a b => by
-    rw [← map_sub]; congr 1; simp
   have hee : ((c : ℂ) + h * (x : ℂ)) = (e : ℂ) := by rw [he]; push_cast; ring
-  have hfcol : fcol ρ N₀ E₁ ε₁ Xh c h x₀ kθ (x : ℂ) = Xh (x : ℂ) ((thetaX ρ).symm
-      (Aop ρ 0 e (ω : ℂ) (deltaG (ω : ℂ) Y Et kθ.1 (L (kθ.1, 0))), 0)) := by
+  have hfc : colT ρ N₀ E₁ ε₁ (e : ℂ) (x₀ (e : ℂ)) kθ = (kθ.1 - Aop ρ 0 e (ω : ℂ) (deltaG (ω : ℂ) Y Et kθ.1 (L (kθ.1, 0))),
+      Alg.coef ((0 : ℕ), (1 : ℤ)) kθ.1 + Alg.coef ((0 : ℕ), (-1 : ℤ)) kθ.1) := by
+    rw [hcolT kθ, dFgen_eq e (x₀ (e : ℂ)) Et L kθ hk2, hx₀, hLk]
+  have hdF : ((dFodd (fun e => parityPres e) e (x₀R e) v : EOdd ρ) : XP ρ) = (thetaX ρ).symm
+      (kθ.1 - Aop ρ 0 e (ω : ℂ) (deltaG (ω : ℂ) Y E₀ kθ.1 (dE kθ)),
+        Alg.coef ((0 : ℕ), (1 : ℤ)) kθ.1 + Alg.coef ((0 : ℕ), (-1 : ℤ)) kθ.1) := by
+    rw [coe_dFodd (fun e => parityPres e) hLr v, hLf kθ, dFgen_eq e (thetaX ρ (x₀R e : XP ρ)) E₀ dE kθ hk2, hxθ]
+  have hcolV : ((colV X x₀R e v : EOdd ρ) : XP ρ) = (v : XP ρ) - Xh (x : ℂ) ((thetaX ρ).symm
+      (kθ.1 - Aop ρ 0 e (ω : ℂ) (deltaG (ω : ℂ) Y E₀ kθ.1 (dE kθ)),
+        Alg.coef ((0 : ℕ), (1 : ℤ)) kθ.1 + Alg.coef ((0 : ℕ), (-1 : ℤ)) kθ.1)) := by
+    have h1 : colV X x₀R e v = v - X e (dFodd (fun e => parityPres e) e (x₀R e) v) := rfl
+    rw [h1]
+    have : ((v - X e (dFodd (fun e => parityPres e) e (x₀R e) v) : EOdd ρ) : XP ρ) =
+        (v : XP ρ) - ((X e (dFodd (fun e => parityPres e) e (x₀R e) v) : EOdd ρ) : XP ρ) := rfl
+    rw [this, ← hXhX, hdF]
+  have hfcol : fcol ρ N₀ E₁ ε₁ Xh c h x₀ kθ (x : ℂ) = (v : XP ρ) - Xh (x : ℂ) ((thetaX ρ).symm
+      (kθ.1 - Aop ρ 0 e (ω : ℂ) (deltaG (ω : ℂ) Y Et kθ.1 (L (kθ.1, 0))),
+        Alg.coef ((0 : ℕ), (1 : ℤ)) kθ.1 + Alg.coef ((0 : ℕ), (-1 : ℤ)) kθ.1)) := by
     unfold fcol
-    rw [hee, hfc, hsub, map_sub, hXhk]
-    have : (thetaX ρ).symm kθ = (thetaX ρ).symm (kθ.1, 0) := by congr 1; exact Prod.ext rfl hk2
-    rw [this]; abel
-  have hcolV : ((colV X x₀R e v : EOdd ρ) : XP ρ) = Xh (x : ℂ) ((thetaX ρ).symm
-      (Aop ρ 0 e (ω : ℂ) (deltaG (ω : ℂ) Y E₀ kθ.1 (dE kθ)), 0)) := by
-    have h1 : colV X x₀R e v = X e t := hcol
-    rw [h1, ← hXhX t, hθtv]
-  rw [hfcol, hcolV, ← map_sub, ← hsub, ← map_sub]
-  refine (hXA _).trans (mul_le_mul_of_nonneg_left ?_ ?_)
-  · rw [norm_sub_rev]; exact htau
-  · exact hXA0
+    rw [hee, hfc, hkθ]
+    simp
+  rw [hcolV, hfcol]
+  have hdiff : (v : XP ρ) - Xh (x : ℂ) ((thetaX ρ).symm
+      (kθ.1 - Aop ρ 0 e (ω : ℂ) (deltaG (ω : ℂ) Y E₀ kθ.1 (dE kθ)),
+        Alg.coef ((0 : ℕ), (1 : ℤ)) kθ.1 + Alg.coef ((0 : ℕ), (-1 : ℤ)) kθ.1)) -
+      ((v : XP ρ) - Xh (x : ℂ) ((thetaX ρ).symm
+      (kθ.1 - Aop ρ 0 e (ω : ℂ) (deltaG (ω : ℂ) Y Et kθ.1 (L (kθ.1, 0))),
+        Alg.coef ((0 : ℕ), (1 : ℤ)) kθ.1 + Alg.coef ((0 : ℕ), (-1 : ℤ)) kθ.1))) =
+      -(Xh (x : ℂ) ((thetaX ρ).symm (Aop ρ 0 e (ω : ℂ) (deltaG (ω : ℂ) Y Et kθ.1 (L (kθ.1, 0)) -
+        deltaG (ω : ℂ) Y E₀ kθ.1 (dE kθ)), 0))) := by
+    rw [sub_sub_sub_cancel_left, ← map_sub, ← map_neg, ← map_sub]
+    congr 1
+    have : (thetaX ρ).symm (kθ.1 - Aop ρ 0 e (ω : ℂ) (deltaG (ω : ℂ) Y Et kθ.1 (L (kθ.1, 0))),
+        Alg.coef ((0 : ℕ), (1 : ℤ)) kθ.1 + Alg.coef ((0 : ℕ), (-1 : ℤ)) kθ.1) -
+        (thetaX ρ).symm (kθ.1 - Aop ρ 0 e (ω : ℂ) (deltaG (ω : ℂ) Y E₀ kθ.1 (dE kθ)),
+        Alg.coef ((0 : ℕ), (1 : ℤ)) kθ.1 + Alg.coef ((0 : ℕ), (-1 : ℤ)) kθ.1) =
+        -(thetaX ρ).symm (Aop ρ 0 e (ω : ℂ) (deltaG (ω : ℂ) Y Et kθ.1 (L (kθ.1, 0)) - deltaG (ω : ℂ) Y E₀ kθ.1 (dE kθ)), 0) := by
+      rw [← map_sub, ← map_neg]; congr 1; rw [map_sub]; ext <;> simp
+    exact this
+  rw [hdiff, norm_neg]
+  refine (hXA _).trans (mul_le_mul_of_nonneg_left ?_ hXA0)
+  exact htau
 end DSS.NKWideTau6
 
 -- NKWideB
