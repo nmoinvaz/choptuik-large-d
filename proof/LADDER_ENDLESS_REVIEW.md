@@ -208,3 +208,19 @@ xi0 and h the bound u_w <= V(xi0) + h holds on a disc, so v <= V(xi0) + h a.e. t
 2. Section 6 says the 30 zeros come from a second program; my D agrees at zeros 1 to 5, and zero 30 is a zero (regular
    to S = 30).
 3. 28 is not the limit: the exact slow flow gives S* >= 125, and 174 near xi = 1.567. State which is meant.
+
+## Commands of part 2 (from `solver/inner_conv`; each exits 0, and each control exits 1)
+
+| command | what | control |
+|---|---|---|
+| `lemma11 [--big]` | the 28; tips; zeros 1 to 5 to S = 60; with `--big` zero 30 to S = 30 (about 13 minutes) | `--mutate=l11`, `--mutate=off` |
+| `a2range CSV [--xis=1.6,1.7]` | A2's form at real xi in 1.6 to 2.0 | `--mutate=q` |
+| `sheet` | the sheet of Lemma 7, the loops at xi = R - 0.05i | `--mutate=sheet` |
+| `stokes` | (5.1), the recursion, the growth of c_k | `--mutate=rec` |
+| `index` | the Remark on the index at zero 1 | `--mutate=index` |
+| `far` | the far-loop constants | `--mutate=far` |
+| `consts c2 c3` | the cut margin at xi = 1.57, 1.8, 2.1; the corners | `--mutate=c2`, `--mutate=c3` |
+| `a3 CSV` | now also ln\|D\|/w at four points near xi = 0 | `--mutate=v` |
+
+`dauto` stops when the ball radii of the series leave fewer than 60 accurate bits and raises the precision; `cont_at`
+makes the series at S = 0 with more bits than the Taylor steps.
