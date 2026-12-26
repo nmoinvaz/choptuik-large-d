@@ -129,10 +129,10 @@ class Matrices:
             if not s.ab: s.m_it = max(s.m_it, m_it); s.rem = max(s.rem, rem if e else 0.0)
     def weighted(s, wt):
         """the column sums of wt (one weight per row) times the entries of the same chain on the moduli of every operand: what bounds the rounding of V's entries, which is relative to the moduli of the terms summed. At e > 0 only with --errv=weighted"""
-        assert not CUT or s.pro; keep = s.f, s.b, s.a; s.f, s.b, s.a, s.ab = {k: np.abs(f) for k, f in s.f.items()}, np.abs(s.b), np.abs(s.a), True; t = np.zeros(s.nc); wt = np.asarray(wt)[:, None]
+        assert not CUT or s.pro; keep = s.f, s.b, s.a, s.dt; s.f, s.b, s.a, s.dt, s.ab = {k: np.abs(f) for k, f in s.f.items()}, np.abs(s.b), np.abs(s.a), np.zeros(1, s.dt).real.dtype.type, True; t = np.zeros(s.nc); wt = np.asarray(wt)[:, None]
         def put(c0, nk, P): t[c0:c0 + nk] = (wt * P.real.reshape(len(wt), nk)).sum(0)
         try: s.sweep(put)
-        finally: s.f, s.b, s.a, s.ab = keep + (False,)
+        finally: s.f, s.b, s.a, s.dt, s.ab = keep + (False,)
         return t
     def gamma(s):
         """what weighted is multiplied by to bound the rounding of V. Without --cut every path of the chain has at most 12 + 2 m_it products of sums. With --cut a path that takes p steps of propagate
