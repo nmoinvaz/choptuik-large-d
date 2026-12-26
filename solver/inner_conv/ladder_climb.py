@@ -46,6 +46,9 @@ ladder_newton, and take --threads=T and --tol=1e-20.  OUT is a folder of states.
     noise OUT n1,n2,..            what a small error in the equations does to a state: data/ladder_law_noise.csv
     words OUT n TAG EXE1 EXE2     the state OUT/nN_TAG.txt solved by builds with fewer and with more words, and what an
         error in the equations does to it: data/ladder_law_words.csv
+    polish DIR TAGS n ...         the states nN_TAG.txt (best: nN.txt) solved on until a step really taken is below tol,
+        and how far each one moved: data/ladder_law_polish.csv
+    times LOG ...                 seconds per Newton step from the logs of the chains: data/ladder_law_times.csv
     compare FILE1 FILE2           two states number by number; exit 1 when omega differs by more than 1e-15
     table OUT [--write=CSV]       omega, A, <F^2>/2, k, gR, gI of every state in OUT
 """
@@ -60,6 +63,7 @@ import shutil
 import subprocess
 import sys
 import time
+from decimal import Decimal
 
 import numpy as np
 
@@ -862,6 +866,59 @@ def words(out, n, tag, A, B):
         )
 
 
+def polish(out, tags, ns):
+    """Every state n_TAG of the list again until a step really taken is below the solver's tol: how far omega and A of
+    the stored state were from there, data/ladder_law_polish.csv.  Exit 1 when one was off by 1e-9 or more"""
+    keep, rows, worst = f"{HERE}/data/ladder_law_polish.csv", [], 0
+    if os.path.exists(keep):
+        rows = [r for r in csv.reader(open(keep))][1:]
+    done = {(r[0], r[1]) for r in rows}
+    for n in ns:
+        for tag in tags:
+            p = f"{out}/n{n}{tag}.txt"
+            if (str(n), tag.strip("_") or "best") in done:
+                continue
+            if not os.path.exists(p):
+                print(f"no file {os.path.basename(p)}")
+                continue
+            dst = f"{out}/polished{n}{tag}.txt"
+            if not solve(p, dst):
+                sys.exit(1)
+            a, b = (open(q).read(40000).split() for q in (p, dst))
+            dw, dA = (float(Decimal(b[i]) - Decimal(a[i])) for i in (3, 4))
+            rows.append([str(n), tag.strip("_") or "best", a[0], a[1], f"{dw:.1e}", f"{dA:.1e}"])
+            worst = max(worst, abs(dw), abs(dA))
+            os.replace(dst, p)
+            with open(keep, "w", newline="") as f:
+                head = "solution state M J omega_moved A_moved".split()
+                csv.writer(f, lineterminator="\n").writerows([head] + sorted(rows, key=lambda r: (int(r[0]), r[1])))
+            print(*rows[-1], flush=True)
+    print(f"{len(rows) - len(done)} states solved on, largest move {worst:.1e}")
+    sys.exit(worst >= 1e-9 or len(rows) == len(done))
+
+
+def times(logs):
+    """seconds per Newton step of each solve in the logs of the chains, 4 threads (3 from solution 55 on) on a machine
+    shared with other jobs"""
+    rows, now = [], None
+    for p in logs:
+        for x in open(p):
+            if m := re.match(r"solution (\d+).*: M (?:\d+ -> )?(\d+),? J (?:\d+ -> )?(\d+)", x):
+                now, part = m.groups(), None
+            elif m := re.search(r"([\d.]+) s, of it ([\d.]+) in \d+ eliminations.* and ([\d.]+) in the sums", x):
+                part = m[2], m[3]
+            elif (m := re.search(r"(\d+) steps, (\d+) s, exit 0", x)) and now:
+                e, b = part or ("", "")
+                rows.append([*now, m[1], m[2], f"{int(m[2]) / int(m[1]):.1f}", e, b])
+                now = None
+    head = "solution M J steps seconds seconds_per_step of_it_eliminations of_it_sums_over_earlier_blocks".split()
+    with open(f"{HERE}/data/ladder_law_times.csv", "w", newline="") as f:
+        csv.writer(f, lineterminator="\n").writerows([head] + rows)
+    for r in rows:
+        if int(r[0]) % 5 == 0:
+            print(*r)
+
+
 def compare(p, q):
     """two states of the same M, J and a, number by number at 80 digits; exit 1 when omega differs by over 1e-15"""
     mp = law.mp
@@ -1099,6 +1156,10 @@ if __name__ == "__main__":
         noise(*v[1:3])
     elif v[:1] == ["words"]:
         words(v[1], v[2], v[3], os.path.abspath(v[4]), os.path.abspath(v[5]))
+    elif v[:1] == ["polish"]:
+        polish(v[1], ["_" + t if t != "best" else "" for t in v[2].split(",")], [int(x) for x in v[3:]])
+    elif v[:1] == ["times"]:
+        times(v[1:])
     elif v[:1] == ["compare"]:
         compare(*v[1:3])
     elif v[:1] == ["table"]:

@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 01:26 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 50. Neither
+**State, 2026-12-26 01:54 UTC. No law is proved. The common idea holds as far as solutions are solved, 1 to 50. Neither
 of its two versions, as fitted, is exact.**
 
 - **Solved:** 1 to 50, with none left out by the count of the turns of the phase. From 21 on the last step in M moves ω
@@ -224,6 +224,22 @@ start, down to a step of 10⁻³⁰ (`ladder_climb.py words`, `data/ladder_law_w
 
 At 50 the rounding of FL = 4 moves ω by 6×10⁻³⁹, which is 10⁻⁷⁷ times the factor. At 5 to 7 per solution it stays below
 10⁻¹² up to 80. So FL = 4 serves up to 75 and FL = 5 from 76 on.
+
+**When the solver stops.** Until 01:47 UTC on 26 December it stopped when |R| was below 10⁻¹² and the next step,
+estimated from the last two, was small. The estimate can fail. At 55 (M 57, J 509) |R| was 1.3×10⁻¹⁴, and the next step
+was still 5×10⁻⁵. That state was wrong by 7×10⁻⁶ in ω and 3×10⁻⁵ in A, and it was found because its step in J was as
+large as its step in M. A disturbance put in at a middle power reaches the last one with a larger factor than one put in
+at the center, so a small |R| does not bound the error. Now only a step that was taken counts, and it must be below
+10⁻²⁰. `LADDER_GUESS=1` brings the old rule back as a control.
+
+Every state accepted by the old rule is solved on with the new one (`ladder_climb.py polish`,
+`data/ladder_law_polish.csv`). This is how far they were off:
+
+| moved in ω or A by | states | which |
+|---|---|---|
+| 10⁻⁹ or more | 1 | 55 Jup (7e-06, -3e-05) |
+| 10⁻¹² to 10⁻⁹ | 0 |  |
+| less than 10⁻¹² | 2 |  |
 
 **Old against new** (`ladder_climb.py compare`): the same solution at the same M and J, with both solvers, differs by
 

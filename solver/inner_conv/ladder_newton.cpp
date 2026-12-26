@@ -15,18 +15,20 @@
 // powers, the transforms between harmonics and grid, and the eliminations.  Each is a product of matrices, done exactly
 // by residues with the dgemm of a BLAS.
 //
-// Build (GMP, MPFR and a BLAS; FL = 4 is enough up to solution 65, 6 to 100):
+// Build (GMP, MPFR and a BLAS; FL = 4 is enough up to solution 75, 5 to 100):
 //     clang++ -O3 -mcpu=native -std=c++17 -DFL=4 -I/opt/homebrew/include -L/opt/homebrew/lib ladder_newton.cpp
 //         -o ladder_newton -lmpfr -lgmp -framework Accelerate
 //
 // Usage: ladder_newton IN OUT [hold=0|1] [threads=1] [steps=12] [tol=1e-20]
 // IN, OUT: "M J a", omega, then for each power j = 0..J the re and im of the K harmonics of Y_j and then of Z_j.
-// hold=1 keeps A = Y_(0,1) and omega and leaves the first harmonic of Y_(J+1) free.  It stops when the next step would
-// be below tol, as the last two tell.  Prints the residual, the step, the number of eliminations and the time, and with
-// hold=1 also g, the first harmonic of Y_(J+1), whose zeros in the plane of A and omega are the solutions.  Without
-// convergence it exits 1 and writes nothing.
-// Two controls: LADDER_FAULT=1 in the environment puts an error of 1e-6 into one coefficient of a product, which
-// conv_v.py must find; LADDER_FAULT=2 leaves omega's weights out of the elimination, and the solver must exit 1.
+// hold=1 keeps A = Y_(0,1) and omega and leaves the first harmonic of Y_(J+1) free.  It stops when a step it has taken
+// is below tol and the residual below 1e-12.  Prints the residual, the step, the number of eliminations and the time,
+// and with hold=1 also g, the first harmonic of Y_(J+1), whose zeros in the plane of A and omega are the solutions.
+// Without convergence it exits 1 and writes nothing.
+// Three controls, set in the environment: LADDER_GUESS=1 also stops on a next step only estimated from the last two,
+// which accepts wrong states (ladder_climb.py polish must report them); LADDER_FAULT=1 puts an error of 1e-6 into one
+// coefficient of a product, which conv_v.py must find; LADDER_FAULT=2 leaves omega's weights out of the elimination,
+// and the solver must exit 1.
 #ifdef __APPLE__
 #define ACCELERATE_NEW_LAPACK
 #include <Accelerate/Accelerate.h>
@@ -850,6 +852,7 @@ int main(int argc, char** argv) {
     }
     setenv("VECLIB_MAXIMUM_THREADS", "1", 0);
     fault = getenv("LADDER_FAULT") ? atoi(getenv("LADDER_FAULT")) : 0;
+    const bool guess = getenv("LADDER_GUESS");
     const double noise = getenv("LADDER_NOISE") ? atof(getenv("LADDER_NOISE")) : 0;
     bool H = argc > 3 && atoi(argv[3]);
     int T = argc > 4 ? atoi(argv[4]) : 1, steps = argc > 5 ? atoi(argv[5]) : 12, J;
@@ -1068,8 +1071,8 @@ int main(int argc, char** argv) {
             printf("g %.15e %.15e\n", dbl(g[0]), dbl(g[1]));
         }
         if (!(big < 1e60)) break;
-        // steps shrink quadratically: the next one is estimated from the last two
-        if (big < 100 * tol || (it && lam == 1 && big < 1e-6 && big * (big / prev) * (big / prev) < tol)) {
+        // only a step taken counts: at solution 55 a residual of 1e-14 was still followed by a step of 5e-5
+        if (big < tol || (guess && it && lam == 1 && big < 1e-6 && big * (big / prev) * (big / prev) < tol)) {
             Run u;  // small steps alone do not show that the equations hold
             u.init(J, false);
             u.y = y;

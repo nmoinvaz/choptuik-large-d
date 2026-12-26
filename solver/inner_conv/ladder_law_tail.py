@@ -43,6 +43,7 @@ p and q are polynomials in l; everything else has no free number.
         g over the tail's part at the state's omega with other A: rows of data/ladder_law_two_parts.csv
     fixed FILE W J M SIZE k1,k2,... --exe=FILE
         the same at omega = W and fixed shapes, with the scale that gives ln|g| = SIZE at small A: rows of FILE
+    weight                        a mixture of both partners with a free weight: data/ladder_law_weight.csv
     partner [FILES]               the phase of g over the tail's part from one omega to the next, against that of the
         zigzag's part at S1; FILES of `fixed` go to data/ladder_law_fixed_shape.csv
     check [--mutate=gamma|path|action|partner]
@@ -366,6 +367,38 @@ def partner(paths):
                 if 0.29 < k < 0.8:
                     off.append((abs(d), abs(d - z)))
     return np.array(off)
+
+
+def weight():
+    """One partner that is a mixture: remainder of the zigzag plus lam times (tail - zigzag) as a polynomial in ln omega
+    or ln k, lam free.  A real mixture would give the same lam for both variables, every degree, window and condition"""
+    D, rows = states(), []
+    for part in (0, 1):
+        for name, x in (("ln omega", lambda d: np.log(d["w"])), ("ln k", lambda d: np.log(d["k"]))):
+            for lo, hi in ((10, 40), (10, 50), (15, 50)):
+                I = [n for n in sorted(D) if lo <= n <= hi]
+                c = np.array([conditions(D[n]["k"], D[n]["w"]) for n in I])
+                z = np.array([zigzag(D[n]["k"], D[n]["w"]) for n in I])
+                t = np.pi * (c[:, 0] - 2 * np.array(I)) if part == 0 else -c[:, 1]
+                z = z[:, 1] - 2 * np.pi * np.array(I) if part == 0 else z[:, 0]
+                X = np.array([x(D[n]) for n in I])
+                X = 2 * (X - X.min()) / np.ptp(X) - 1
+                for deg in (2, 3, 4):
+                    B = np.column_stack([X**i for i in range(deg + 1)] + [(z - t) / abs(z - t).max()])
+                    u = np.linalg.lstsq(B, z, rcond=None)[0]
+                    r = [
+                        np.sqrt(np.mean((y - C @ np.linalg.lstsq(C, y, rcond=None)[0]) ** 2))
+                        for y, C in ((z, B), (z, B[:, :-1]), (t, B[:, :-1]))
+                    ]
+                    rows.append(
+                        [("phase", "size")[part], name, lo, hi, deg, f"{u[-1] / abs(z - t).max():.2f}"]
+                        + [f"{q:.1e}" for q in r]
+                    )
+    with open(f"{HERE}/data/ladder_law_weight.csv", "w", newline="") as f:
+        head = "condition variable first last degree weight_of_tail rms_mixture rms_zigzag rms_tail".split()
+        csv.writer(f, lineterminator="\n").writerows([head] + rows)
+    for r in rows:
+        print(*r)
 
 
 def states():
@@ -770,6 +803,8 @@ if __name__ == "__main__":
         held(v[1], float(v[2]), int(v[3]), list(map(float, v[4].split(","))))
     elif cmd == "fixed":
         fixed(v[1], float(v[2]), int(v[3]), int(v[4]), float(v[5]), list(map(float, v[6].split(","))))
+    elif cmd == "weight":
+        weight()
     elif cmd == "partner":
         off = partner(v[1:])
         print(f"shapes 0.3 to 0.7: largest turn {off[:, 0].max():.3f}, nearest to the zigzag's {off[:, 1].min():.3f}")
