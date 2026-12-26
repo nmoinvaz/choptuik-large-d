@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 703 result · 96 negative · 123 correction · 8 retraction · 66 superseded
+60 discovery · 704 result · 96 negative · 123 correction · 8 retraction · 66 superseded
 
 ## Discovery
 
@@ -73,6 +73,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1140"></a>F1140 | 2026-12-26 | Echoing solution n has 2n - 1 growing spherical modes at D = infinity for n = 1 to 10: solutions 8, 9 and 10 have 15, 17 and 19 (test field, two block sizes, two states each, to 2.5e-8). Solution 7's 13 are met by a winding count of the spherical equations at one size. Solutions 8 to 10 rest on one program. For every n it is a conjecture. | numerical evidence | stability mode count | [#1330](https://github.com/nmoinvaz/choptuik-large-d/issues/1330) |
 | <a id="f1139"></a>F1139 | 2026-12-26 | For r to infinity at q >= q0 > 0 the finite-D formula of F1138 has only odd powers of 1/r, to every order, and g_k is a polynomial of degree at most k in q (by hand, not reviewed). The residues agree in exact fractions for 60 orders, and at 16 values of q the even powers to the 6th are below 1e-44 of the leading term. | proved | numerics method | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1138"></a>F1138 | 2026-12-26 | The formula for the drift rates of the solutions without an echo holds at finite D with R in place of r, 1/R^2 = 1/r^2 - 1/(D-2): 4/t^2 + t^2/2 - 3/2 = 2j + sum g_k(q) r^-k over odd k, g_k a polynomial of degree k in q = 1 - r^2/(D-2). 20 numbers give r from number 6 up to 2e-4, D 3.1 to 502. | numerical evidence | numerics method | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1136"></a>F1136 | 2026-12-26 | A second program finds the complex field's first five solutions at D = infinity, omega 3.97897, 4.51248, 4.95757, 5.34658 and 5.69628, all of index +1 and equal to the winding. They stay regular out to S = 60, and the 30th (omega 10.727) to S = 30. With omega moved by 0.05 the first ends at S = 2.7. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
