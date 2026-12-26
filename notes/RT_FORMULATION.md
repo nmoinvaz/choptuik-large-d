@@ -2995,8 +2995,8 @@ python3 solver/rt/rt_shoot_cond.py RTSHOOT STATE.rts            # 17.6's singula
 
 ## 18. Following an echoing solution toward D = 3 (#1326)
 
-**Verdict: `rtshoot`, with the weak directions solved in stages, carries the third solution from D 9.4 to D 3.0026, at
-1.5 to 28 minutes a point. It does not carry the fourth.** All numbers are numerical evidence. The commands, the rules
+**Verdict: `rtshoot`, with the weak directions solved in stages, carries the third solution from D 9.4 to D 3.0021, at
+1.5 to 58 minutes a point. It does not carry the fourth.** All numbers are numerical evidence. The commands, the rules
 and every failed trial are in [LOW_D.md](../solver/rt/shoot/LOW_D.md), the values in `solver/rt/data/rt_values.csv` and
 `hp/data/points_rt_third.csv`, the raw output in `I1326-lowd-mm5`.
 
@@ -3023,7 +3023,7 @@ smooth at the light cone, and plain Newton does not get past them.
 | 64 points for solution 4 at D 10 | 4.1e-5 off, against 3.9e-5 on 48 points | no |
 | the cut between weak and strong at 7e-3, not 1e-3 | solution 4 at D 8: strong steps to 1e-22, against a stall at 8e-10 | for solution 4 |
 | solution 4 with Δ held fixed, the residual that is left as its equation, in quad-double | D 8.5: a start 6.0e-6 off pointed 5.0e-6 the right way once, then the state did not settle | no |
-| 256 points | D 3.0026: 4.1e-10 from 192 points, constraint 8.3e-10 for 9.5e-7; D 3.0021 solves, which 192 points refused | below D 3.0026 |
+| 256 points | D 3.0026: 4.1e-10 from 192 points, constraint 8.3e-10 for 9.5e-7; D 3.0021 solves from an extrapolated start, which 192 points refused | below D 3.005 |
 
 ### 18.3 Solution 3
 
@@ -3041,10 +3041,11 @@ smooth at the light cone, and plain Newton does not get past them.
 | 3.067 | 14.977525006496 | 192 | +1.6e-8 | -7.8e-14 | 465 |
 | 3.01 | 14.617134882939 | 192 | | -3.3e-13 | 1269 |
 | 3.005 | 14.432334421360 | 192 | | +1.6e-12 | 1603 |
-| 3.0026 | 14.278081783822 | 256 | -4.1e-10 | +3.3e-10 (over the limit of the constraint) | 1185 |
+| 3.0026 | 14.278081783822 | 256 | -4.1e-10 | | 1185 |
+| 3.0021 | 14.235033532995 | 256 | -9.4e-10 (their constraint 8.6e-6) | -1.2e-12 | 3467 |
 
-From D 3.05 to 3.005 both settings use 192 points, so the number of points has been varied only at D 3.0026 there. The
-points between D 3.005 and 3.0026, and below, are in LOW_D.md with what each still lacks.
+From D 3.05 to 3.005 both settings use 192 points. At D 3.05 and below the number of points has been varied only at D
+3.004, 3.0032, 3.0026 and 3.0021, by 1.5e-11 to 9.4e-10 in Δ.
 
 ### 18.4 Solution 4
 

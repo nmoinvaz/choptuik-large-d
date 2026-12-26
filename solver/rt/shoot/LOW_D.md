@@ -203,28 +203,32 @@ last three are read by hand.
 - The constraint falls by 100 or more on the next number of points (solution 3, D 7.3: 2.4e-10 on 48 points, 2.3e-13 on
   64). A false root keeps it: the one known for solution 2, at D 3.43, has 0.23.
 
-By these rules 65 of solution 3's points count, D 9.1 to 3.005 and D 3.0026 (`hp/data/points_rt_third.csv`). Below D
-3.05 each has its own second value or lies between two that have one. The lowest points:
+By these rules 68 of solution 3's points count, D 9.1 to 3.0021 (`hp/data/points_rt_third.csv`). Below D 3.05 each has
+its own second value or lies between two that have one. The lowest points:
 
-| D | points | Δ | constraint | second setting off by | its constraint | off the polynomial in ln(D - 3) | seconds | |
-|---|---|---|---|---|---|---|---|---|
-| 3.01 | 192 | 14.617134882939 | 9.1e-8 | 3.3e-13 | 2.8e-7 | 1.2e-7 | 1269 | counts |
-| 3.008 | 192 | 14.557155325215 | 1.2e-7 | none | | 1.7e-6 | 1676 | counts |
-| 3.0065 | 192 | 14.501366012029 | 1.2e-7 | 9.9e-13 | 3.4e-7 | 2.0e-6 | 1561 | counts |
-| 3.005 | 192 | 14.432334421360 | 8.5e-8 | 1.6e-12 | 3.4e-7 | 1.2e-6 | 1603 | counts |
-| 3.004 | 192 | 14.376231681249 | 1.3e-7 | 3.0e-11 | 4.8e-6 | 1.3e-6 | 953 | preliminary |
-| 3.0032 | 192 | 14.323548598359 | 5.3e-7 | 1.0e-10 | 2.3e-5 | 2.3e-6 | 995 | preliminary |
-| 3.0026 | 192 | 14.278081784228 | 9.5e-7 | 7.3e-10 | 2.5e-5 | | 906 | |
-| 3.0026 | 256 | 14.278081783822 | 8.3e-10 | 4.1e-10, from 192 points | 9.5e-7 | 7.2e-6 | 1185 | counts |
-| 3.0021 | 256 | 14.235033532995 | 1.2e-8 | | | 5.6e-5, at the end | 3467 | preliminary |
+| D | points | Δ | constraint | second setting off by | its constraint | 192 points off by | their constraint | off the polynomial in ln(D - 3) | seconds |
+|---|---|---|---|---|---|---|---|---|---|
+| 3.01 | 192 | 14.617134882939 | 9.1e-8 | 3.3e-13 | 2.8e-7 | | | 1.2e-7 | 1269 |
+| 3.008 | 192 | 14.557155325215 | 1.2e-7 | none | | | | 1.7e-6 | 1676 |
+| 3.0065 | 192 | 14.501366012029 | 1.2e-7 | 9.9e-13 | 3.4e-7 | | | 2.0e-6 | 1561 |
+| 3.005 | 192 | 14.432334421360 | 8.5e-8 | 1.6e-12 | 3.4e-7 | | | 1.2e-6 | 1603 |
+| 3.004 | 256 | 14.376231681234 | 1.3e-10 | 1.6e-11 | 4.8e-6 | 1.5e-11 | 1.3e-7 | 1.3e-6 | 1036 |
+| 3.0032 | 256 | 14.323548598529 | 5.2e-10 | 2.7e-10 | 2.3e-5 | 1.7e-10 | 5.3e-7 | 2.3e-6 | 1112 |
+| 3.0026 | 256 | 14.278081783822 | 8.3e-10 | 3.3e-10 | 2.5e-5 | 4.1e-10 | 9.5e-7 | 7.2e-6 | 1185 |
+| 3.0021 | 256 | 14.235033532995 | 1.2e-8 | 1.2e-12 | 5.1e-7 | 9.4e-10 | 8.6e-6 | 5.6e-5, at the end | 3467 |
 
-The second setting at D 3.008 was stopped to make room for another run. It did not fail, and the point counts by those
-at D 3.01 and 3.0065. D 3.0021 was refused on 192 points.
-
-D 3.0026 is the only D at 3.05 or below where two numbers of points have been compared, and the step is 4.1e-10. The
-points from D 3.05 to 3.005 rest on 192 points alone, both settings included. Their constraints are 8 times smaller or
-more than the one at D 3.0026 on 192 points, so their steps should not be larger, but that has not been tested. The next
-lowest D with two numbers of points is 3.067, where 128 points are 1.6e-8 off with a constraint of 1.1e-5.
+- D 3.004, 3.0032 and 3.0026 count by their two numbers of points. Their second settings use 192 points and break the
+  limit of the constraint.
+- D 3.0021 counts by its second setting on 256 points. 192 points refused it from the extrapolated start and solved it
+  from the state on 256 points, over the limit of the constraint. That solve is the measure of the number of points, not
+  a confirmation.
+- The seconds on 256 points are those of a start from the solved state on 192 points, two Jacobians, except at D 3.0021:
+  an extrapolated start, four Jacobians, on a machine with a load of 32 to 35.
+- The second setting at D 3.008 was stopped to make room for another run. It did not fail, and the point counts by those
+  at D 3.01 and 3.0065.
+- From D 3.05 to 3.005 no point has been compared with another number of points: both settings use 192. The four
+  comparisons below, 1.5e-11 to 9.4e-10, are the only ones at D 3.05 or less. The next D with one is 3.067, where 128
+  points are 1.6e-8 off with a constraint of 1.1e-5.
 
 ## 6. What failed
 
