@@ -5311,6 +5311,55 @@ def all_harmonics_proof(half_width=None):
             ("the largest column norm of its pieces", max(float(r[k]) for r in left + right for k in ("near", "high", "wide")), 0.9657, 1e-4, m)]
 
 
+@check
+def readme_high_D(shift=0):
+    """README's table of full solves from D = 100 to 100,000: Delta and gamma to 18 decimals and the error, against
+    hp/data/delta_all.csv and gamma_all.csv. --selftest reruns it with every Delta moved by 2e-18"""
+    import csv
+    import re
+    from decimal import Decimal as Dc
+    text = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
+    table = text.split("| D | Δ | error of Δ | γ |\n|---|---|---|---|\n")[1].split("\n\n")[0].split("\n")
+    rows = lambda f: {float(r["D"]): r for r in csv.DictReader(open(os.path.join(ROOT, "hp", "data", f)))}  # noqa: E731
+    delta, gamma, q18, out = rows("delta_all.csv"), rows("gamma_all.csv"), Dc("1e-18"), []
+    plain = str.maketrans("⁻⁰¹²³⁴⁵⁶⁷⁸⁹", "-0123456789")
+    for line in table:
+        D, d, e, g = (c.strip() for c in line.strip("|").split("|"))
+        r, at, base = delta[float(D.replace(",", ""))], [("README.md", line)], Dc(d[:12])
+        out.append((f"Delta({D}) past its tenth decimal", float(Dc(r["Delta"]).quantize(q18) + Dc(shift) * q18 - base),
+                    float(Dc(d) - base), 1e-18, at))
+        m, x = re.fullmatch(r"([0-9.]+)×10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)", e).groups(); x = int(x.translate(plain))
+        out.append((f"its error at D = {D}", float(r["err"]), float(f"{m}e{x}"), 0.1 * 10.0**x, at))
+        if g:
+            base = Dc(g[:12])
+            out.append((f"gamma({D}) past its tenth decimal", float(Dc(gamma[float(D.replace(",", ""))]["gamma"]).quantize(q18) - base),
+                        float(Dc(g) - base), 1e-18, at))
+    out.append(("rows of the table", len(table), 14, 1, []))
+    return out
+
+
+@check
+def echo_free_formula(swap=False):
+    """README "Solutions without an echo": the coefficients of g_1 and g_3 (solver/newmath/no_echo_gamma_poly.csv) and the
+    formula's errors with the terms to 1/r^7 (no_echo_formula_D.csv), each to one digit. swap reads the errors with the
+    terms to 1/r^5: --selftest reruns this check with it"""
+    import csv
+    data = os.path.join(ROOT, "solver", "newmath")
+    rows = lambda f: list(csv.DictReader(open(os.path.join(data, f))))  # noqa: E731
+    c = [float(r["coefficient"]) for r in rows("no_echo_gamma_poly.csv") if r["order"] in ("1", "3")]
+    err = {(float(r["D"]), int(r["number"])): r["error_to_g5" if swap else "error_to_g7"] for r in rows("no_echo_formula_D.csv")}
+    q = [("README.md", "g_1=0.9102721693\\,(1+q),\\qquad g_3=0.2899656701 - 2.1603523025\\,q - 0.7949440485\\,q^2 - 0.1651704145\\,q^3 .")]
+    out = [(f"coefficient {i} of g_1, g_3", round(v, 10), w, 1e-10, q)
+           for i, (v, w) in enumerate(zip(c, (0.9102721693, 0.9102721693, 0.2899656701, -2.1603523025, -0.7949440485, -0.1651704145)))]
+    table = {3: ("3×10⁻³", "9×10⁻³", "1×10⁻²"), 4: ("4×10⁻⁴", "1×10⁻³", "2×10⁻³"), 6: ("2×10⁻⁵", "9×10⁻⁵", "2×10⁻⁴"), 8: ("3×10⁻⁶", "1×10⁻⁵", "3×10⁻⁵")}
+    plain = str.maketrans("⁻⁰¹²³⁴⁵⁶⁷⁸⁹", "-0123456789")
+    for j, cells in table.items():
+        for D, w in zip((4.0, 12.0, 102.0), cells):
+            x = int(w[4:].translate(plain))
+            out.append((f"error at D = {D:g}, solution {j}", float(f"{float(err[(D, j)]):.0e}"), float(f"{w[0]}e{x}"), 10.0**x, [("README.md", f"| {j} | " + " | ".join(cells) + " |")]))
+    return out
+
+
 GROUPS = []     # the groups of CHECKS in this run, for the check that reads them
 
 
@@ -5388,6 +5437,8 @@ MUTATIONS = [("gamma_large_limit", "the reading at the highest D moved by 1e-20"
              ("kf21_rows", "the stored Delta of the dev check moved by 1e-16", lambda: kf21_rows(move=1e-16)),
              ("rt_low_d", "every RT Delta + 1e-6", lambda: rt_low_d(shift="1e-6")),
              ("all_harmonics_proof", "ten times the certificate's half width", lambda: all_harmonics_proof(half_width=8.7e-18)),
+             ("readme_high_D", "every Delta moved by 2e-18", lambda: readme_high_D(shift=2)),
+             ("echo_free_formula", "the errors with the terms to 1/r^5 only", lambda: echo_free_formula(swap=True)),
              ("rt_delta_d4", "Reiterer-Trubowitz's 2K + 1e-20", lambda: rt_delta_d4(shift_2K="1e-20")),
              ("planted_grid", "one extra row (D = 40.123456) in the table", lambda: planted_grid(extra_row=40.123456)),
              ("m5_plan_schur", "the log's old float64 S line (5.454, 0.248)", lambda: m5_plan_schur(log_edit=("[0.383 0.204]", "[5.454 0.248]"))),

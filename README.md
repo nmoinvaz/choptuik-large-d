@@ -54,7 +54,8 @@ Each ± says what kind of bar it is, and the second table gives the details.
 | Why Δ has its value | the selection rule: only certain periods give a smooth solution at D = ∞ | conjecture; certified for a model with one harmonic | [SELECTION.md](SELECTION.md) |
 | Proofs in Lean 4 | 99 of the 105 formal results | proved in Lean | [In Lean](#what-is-proved-and-how) |
 | Δ near D = 4 | agrees with the published values at D = 4; largest at D = 3.755725 | numerical evidence | [Published work](#relation-to-published-work) |
-| Other echoing solutions | seven more at finite D; solutions 2 to 6 for every D from 46 up | numerical evidence | [More than one solution](#more-than-one-solution) |
+| Other echoing solutions | ten more, solutions 2 to 11, each for every D from 56 up and most of them far below | numerical evidence | [More than one solution](#more-than-one-solution) |
+| Solutions without an echo | infinitely many at every real D > 3; one formula for their drift rates in every D | computer-assisted proof; the formula is numerical evidence | [Without an echo](#solutions-without-an-echo) |
 | The limit D → 3 | Δ has a minimum near D = 3.0011 and rises below it; whether it has a limit at D = 3 | the minimum numerical evidence; the limit open | [Below D = 4](#below-d--4-and-the-limit-d--3) |
 | The echo's shape | a single harmonic from D ≈ 45 up, a pulse near D = 3 | numerical evidence | [The echo](#the-echo) |
 
@@ -142,6 +143,26 @@ What the symbols and the shading are: [METHODS.md](METHODS.md#the-points-of-the-
 | 1000 | 1.654240854146 | 0.499250 |
 | ∞ | 1.6438937454 ± 0.0000000030 | 1/2 (free fits: to about 3×10⁻²⁴) |
 | ∞, full solves | 1.643893745125357513722869 ± 5.9×10⁻²⁴ | |
+
+At high D, up to 100,000, every row is a full solve of its own. The error is an estimate, not a bound
+([METHODS.md](METHODS.md#the-kinds-of-rows-in-hpdatadelta_allcsv)), and γ is given where it was solved too:
+
+| D | Δ | error of Δ | γ |
+|---|---|---|---|
+| 100 | 1.745026484432823113 | 3.0×10⁻²³ | |
+| 200 | 1.695088752462195687 | 4.9×10⁻²⁰ | |
+| 250 | 1.684955205941560365 | 2.1×10⁻²⁵ | 0.497091748583586883 |
+| 300 | 1.678171015400871496 | 1.7×10⁻²⁵ | 0.497560029999994974 |
+| 519 | 1.663780871388325110 | 9.1×10⁻²⁶ | 0.498568971778188292 |
+| 1,000 | 1.654240854145891716 | 4.7×10⁻²⁶ | 0.499249993987938241 |
+| 2,000 | 1.649074313745289309 | 6.5×10⁻²⁶ | 0.499622985318640944 |
+| 4,000 | 1.646485794200099301 | 6.4×10⁻²⁶ | 0.499810984105300337 |
+| 8,000 | 1.645190212271047261 | 7.0×10⁻²⁶ | 0.499905364200746272 |
+| 10,000 | 1.644930989750304409 | 4.4×10⁻²⁶ | 0.499924270858367995 |
+| 20,000 | 1.644412438391850588 | 1.8×10⁻²⁵ | 0.499962114903925607 |
+| 32,000 | 1.644217945056575517 | 2.5×10⁻²⁵ | 0.499976316999391567 |
+| 50,000 | 1.644101239472611796 | 2.2×10⁻²⁵ | |
+| 100,000 | 1.643997495140069417 | 1.2×10⁻²⁴ | |
 
 Every value of Δ we computed, from D = 3.04315 to 10⁵, is in [`hp/data/delta_all.csv`](hp/data/delta_all.csv), one
 row per D. Each row has Δ in up to four parts (their sum is the value), the kind of computation, an error estimate and
@@ -297,6 +318,12 @@ about 3.5-fold with each added power of 1/n, toward 0, for three fit ranges.
 
 ### Below D = 4 and the limit D → 3
 
+![The first solution's echo period at every D, then D = 3 to 4, then D = 3 to 3.1 stretched toward D = 3](solver/rt/rt_low_end.svg)
+
+The first solution over the whole range, then the same curve enlarged twice toward D = 3. Δ rises to 3.4668 near D =
+3.76, falls to 1.917 near D = 3.0011, and rises again to 2.966 at the lowest solved point, D = 3.0000056
+(`python3 solver/rt/rt_low_end.py --plot`).
+
 Δ peaks at D ≈ 3.7557 (numerical evidence):
 
 | source | D of the maximum | Δ there |
@@ -400,6 +427,43 @@ and 93. Every point is in [hp/data/solutions_all_D.csv](hp/data/solutions_all_D.
 In the limit D = ∞, solutions 1 to 50 and every fifth from 55 to 100 are solved. Their periods fall to 0.4076
 ([notes/LADDER_LAW.md](notes/LADDER_LAW.md)).
 [notes/SECOND_SOLUTION.md](notes/SECOND_SOLUTION.md) and [notes/ECHO_LADDER.md](notes/ECHO_LADDER.md) have the details.
+
+### Solutions without an echo
+
+![Drift rate of the echo-free solutions 1 to 8 by dimension: solved points on the lines of one formula](solver/newmath/no_echo_every_D_formula.svg)
+
+The equations also have smooth solutions that do not echo. The field keeps its shape while it shrinks, and the scalar
+only drifts, like r ln(−t). There are infinitely many of them at every real D > 3
+([paper](paper/echofree/echofree.pdf), computer-assisted). Numbered by the drift rate r, smallest first, number 1 has r²
+= (D − 2)/(D − 1). From number 3 up one formula gives r in every dimension (*numerical evidence*). With
+
+```math
+\frac1{R^2}=\frac1{r^2}-\frac1{D-2},\qquad t=\tfrac12\big(\sqrt{R^2+8}-R\big),\qquad q=1-\frac{r^2}{D-2},
+```
+
+solution number j has
+
+```math
+\frac{4}{t^2}+\frac{t^2}{2}-\frac32\approx 2j+\frac{g_1(q)}{r}+\frac{g_3(q)}{r^3}+\frac{g_5(q)}{r^5}+\frac{g_7(q)}{r^7} ,
+```
+
+```math
+g_1=0.9102721693\,(1+q),\qquad g_3=0.2899656701 - 2.1603523025\,q - 0.7949440485\,q^2 - 0.1651704145\,q^3 .
+```
+
+g₅ and g₇ are polynomials of degree 5 and 7 in q ([`no_echo_gamma_poly.csv`](solver/newmath/no_echo_gamma_poly.csv)).
+So 20 numbers serve every solution and every D. The relative error of r:
+
+| solution | D = 4 | D = 12 | D = 102 |
+|---|---|---|---|
+| 3 | 3×10⁻³ | 9×10⁻³ | 1×10⁻² |
+| 4 | 4×10⁻⁴ | 1×10⁻³ | 2×10⁻³ |
+| 6 | 2×10⁻⁵ | 9×10⁻⁵ | 2×10⁻⁴ |
+| 8 | 3×10⁻⁶ | 1×10⁻⁵ | 3×10⁻⁵ |
+
+The left side and the odd powers are proved by hand for large r, the g are fitted. At one fixed D the rate stays below
+√(D − 2), so there the formula is only tested, from D = 3.1 to 502. At D = ∞ q is 1 and R is r, and the formula was
+checked at every number from 40 to 100,000 ([notes/NO_ECHO_FORMULA.md](notes/NO_ECHO_FORMULA.md)).
 
 ### The echo
 
