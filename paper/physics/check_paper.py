@@ -136,16 +136,13 @@ def at(s, x, k=6):
 if mut == "second": fin["2"] = [(d, v + (1e-3 if 40 < d < 50 else 0), r) for d, v, r in fin["2"]]
 VAL = dict(re.findall(r"\\newcommand\{\\(\w+)\}\{([^{}\n]+(?:\{[^{}]*\})?)\}", (HERE / "values.tex").read_text(encoding="utf-8"))); X = float(VAL["Dcross"])
 sg = [at("2", x) - at("1", x) for x in (X - .005, X + .005)]; has(f"crossing of the first two at {X}: difference {sg[0]:+.1e} and {sg[1]:+.1e} half a unit to each side", "equal at $D=\\Dcross$", ok=sg[0] > 0 > sg[1])
-import mpmath as mp
-J2 = sorted((mp.mpf(r["D"]), mp.mpf(r["Delta"])) for r in sol["2"] if r["grade"] == "solved" and r["D"] != "inf" and 4.2 <= float(r["D"]) <= 60)
-def miss(pts):
-    """largest miss of the degree 16 least-squares polynomial in 1/(D - 1), 40 digits"""
-    with mp.workdps(40):
-        u = [1 / (d - 1) for d, _ in pts]; a, b = min(u), max(u); T = mp.matrix([[mp.chebyt(j, (2 * v - a - b) / (b - a)) for j in range(17)] for v in u]); y = mp.matrix([v for _, v in pts])
-        return float(max(abs(v) for v in T * mp.qr_solve(T, y)[0] - y))
-def other(s): return [(d, v if d < 20 else mp.mpf(at(s, float(d), 4))) for d, v in J2 if d < 20 or d >= 44]
-gapped = miss(other("1") if mut == "join" else J2); wrong = [miss(other(s)) for s in "134"]; between = [float(d) for d, *_ in fin["2"] if 12 < d < 36]
-has(f"solution 2 across the gap: {len(J2)} periods, {float(J2[0][0])} to {float(J2[-1][0])}, miss {gapped:.2e}; another solution above it {[f'{v:.1e}' for v in wrong]}", "from $D=4.3$ to $55$ to $4\\times10^{-9}$", "more than $3\\times10^{-5}$", "a gap from $D=12$ to $36$", "degree $16$", ok=gapped < 4e-9 and min(wrong) > 3e-5 and not between)
+sys.path.insert(0, str(ROOT / "hp")); import delta_nodes  # noqa: E702,E402
+curve = delta_nodes.rows(); node = {s: curve[s]["node"] for s in curve}
+if mut == "join": node["2"] = [r if float(r["Delta"]) < 2.5 else {**r, "Delta": str(at("1", float(r["D"])))} for r in node["2"]]
+held = max(abs(float(r["Delta"]) - delta_nodes.period(node[s], r["D"])) for s in curve for r in curve[s]["held"]); lows = {s: min(float(r["D"]) for r in node[s] if r["D"] != "inf") for s in node}
+grid = sorted((abs(float(r["Delta"]) - delta_nodes.period(node[r["solution"]], r["D"])), r["solution"], r["D"], r["best"]) for r in rows("hp/data/solutions_all_D.csv") if r["solution"] in node and r["method"] == "Gundlach" and r["D"] != "inf" and float(r["D"]) >= lows[r["solution"]]); off8 = [t for t in grid if t[0] > 1e-6]
+has(f"polynomials of solutions {sorted(node)} from D {lows}: held-out miss {held:.1e}; {len(grid)} grid solves, worst {grid[-1][0]:.1e}, {len(off8)} of them over 1e-6, the next {grid[-len(off8) - 1][0]:.1e}", "For solutions \\curves{} one polynomial in $1/(D-2)$ each", "through $20$ solves", "at most $3\\times10^{-11}$", "agree with it to $10^{-6}$, except eight of solution 4", "up to $7\\times10^{-5}$",
+    ok=held < 3e-11 and all(len(v) == 20 and any(r["D"] == "inf" for r in v) for v in node.values()) and len(off8) == 8 and all(t[1] == "4" and t[3] == "0" for t in off8) and grid[-1][0] < 7e-5 and [f"{lows[s]:g}" for s in sorted(lows)] == re.findall(r"[\d.]+", VAL["curvelows"]))
 pk = max(fin["2"], key=lambda t: t[1]); has(f"second: peak {pk[:2]}, printed {VAL['Deltapeak']} at {VAL['Dpeak']}; lowest {fin['2'][0][:2]}, printed {VAL['Deltatwolow']} at {VAL['Dtwolow']}", "$\\Deltapeak$ at $D=\\Dpeak$", "$\\Deltatwolow$ at $D=\\Dtwolow$",
     ok=abs(pk[1] - float(VAL["Deltapeak"])) < .006 and abs(pk[0] - float(VAL["Dpeak"])) < .03 and f"{fin['2'][0][1]:.3f}" == VAL["Deltatwolow"] and f"{fin['2'][0][0]:.5f}" == VAL["Dtwolow"] and "peaks at 9.122 near D 3.193" in (ROOT / "FINDINGS.md").read_text(encoding="utf-8"))
 r8d = sorted((float(r["lambda"]) for r in rt if r["solution"] == "2" and float(r["D"]) == 8 and r["M"] == "24" and r["basis"] == "winding"), reverse=True); r1 = [r for r in rt if r["solution"] == "1" and float(r["D"]) == 4 and r["M"] == "24" and r["basis"] == "winding"]

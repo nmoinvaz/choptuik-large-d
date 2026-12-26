@@ -22,6 +22,7 @@
 % the two theorems of lean/DSS/MomentumConstraint.lean
 \newcommand{\LeanChoptuik}{\file{choptuik\_identity}}
 \newcommand{\LeanGundlach}{\file{gundlach\_identity}}
+\raggedbottom
 \begin{document}
 
 \title{Critical collapse of a scalar field from three to infinitely many dimensions}
@@ -177,7 +178,7 @@ back. The exponent is $\gamma=0.0934$ at $D=3.003$, the lowest dimension where w
 \begin{table}[t]
 \caption{The echoing solutions, numbered by the amplitude $A$ of the text. The last column counts growing modes, without
 those that only change the coordinates; a dash means not counted. $\Delta(\infty)$ is solved at $D=\infty$ itself. The third column
-gives the finite dimensions; a dash means none. Several ranges end at preliminary values. The range of solution 2 has a gap from $D=12$ to $36$.}
+gives the finite dimensions; a dash means none. Several ranges end at preliminary values. A range up to $\infty$ is one polynomial at its upper end, see the text.}
 \label{tab:solutions}
 \begin{ruledtabular}
 \begin{tabular}{lllll}
@@ -206,9 +207,12 @@ periods around the list, so it does not show that the list is complete.
 In the limit $D\to\infty$ the periods decrease with the number. At finite $D$ the periods cross: those
 of the first two are equal at $D=\Dcross$. The solutions do not meet there, since their $A$ differ. Below the crossing
 the second solution has the longer period. It reaches $\Deltapeak$ at $D=\Dpeak$ and falls to $\Deltatwolow$ at $D=\Dtwolow$, the
-lowest dimension computed. Between $D=12$ and $36$ we have no solve of it. One polynomial of degree $16$ in $1/(D-1)$ passes
-through its periods from $D=4.3$ to $55$ to $4\times10^{-9}$. With the periods of solution 1, 3 or 4 above the gap it misses
-by more than $3\times10^{-5}$. So the two parts belong together.
+lowest dimension computed.
+
+For solutions \curves{} one polynomial in $1/(D-2)$ each gives the period at every dimension from \curvelows{} up. It runs
+through $20$ solves, from the lowest dimension to $D=\infty$. Further solves of the same kind, at dimensions between them,
+differ from it by at most $3\times10^{-11}$. Our solves on a grid agree with it to $10^{-6}$, except eight of solution 4,
+which miss by up to $7\times10^{-5}$: their highest harmonics were held at another solution's ratios. We do not use those eight.
 
 A critical solution must have exactly one growing mode, because one parameter is tuned. We counted the modes from the
 zeros of the determinant of the linearized problem, with the argument principle.

@@ -104,6 +104,10 @@ def growing():
 
 
 MODES = growing(); lines = []
+CURVE = {}                                                # solutions with one polynomial through solves up to D = infinity: its lowest dimension
+for r in rows("hp/data/all_D_nodes.csv"):
+    if r["kind"] == "node" and r["D"] != "inf": CURVE[r["solution"]] = min(CURVE.get(r["solution"], 1e9), float(r["D"]))
+mac("curves", ", ".join(sorted(CURVE)[:-1]) + " and " + sorted(CURVE)[-1]); mac("curvelows", ", ".join(f"${'' if k else 'D='}{v:g}$" for k, (_, v) in enumerate(sorted(CURVE.items())[:-1])) + f" and ${sorted(CURVE.items())[-1][1]:g}$")
 grade = lambda s, d: "" if sol[s][d]["grade"] == "solved" else r"\footnotemark[2]"
 listed = lambda v: v[0] if len(v) == 1 else ", ".join(v[:-1]) + " and " + v[-1]
 allsol = [str(s) for s in range(1, N + 1)]; plain = [s for s in allsol if fin[s] and s != "1" and s not in firm]; one = [s for s in allsol if len(fin[s]) == 1]; none = [s for s in allsol if not fin[s]]
@@ -118,7 +122,7 @@ mac("uncounted", "first second third fourth fifth sixth seventh eighth ninth ten
 for s in allsol:
     row = ["--", "--"]
     if fin[s]:
-        lo, hi = fin[s][0][1], fin[s][-1][1]; row[0] = f"${short(lo)}${grade(s, lo)} to ${big(hi)}${grade(s, hi)}" if lo != hi else f"${short(lo)}${grade(s, lo)} only"
+        lo, hi = fin[s][0][1], fin[s][-1][1]; row[0] = f"${short(lo)}${grade(s, lo)} to " + (r"$\infty$" if s in CURVE else f"${big(hi)}${grade(s, hi)}") if lo != hi else f"${short(lo)}${grade(s, lo)} only"
         row[1] = f"${a:.6f}$" + r"\footnotemark[1]" if s == "2" and "74" not in sol[s] else f"${val(s, '74', 6)}${grade(s, '74')}"
     lines.append(f"{s} & ${val(s, 'inf', 9)}$ & {row[0]} & {row[1]} & {MODES.get(s, '--')}" + r" \\")
 mac("tabsolutions", "%\n" + "\n".join(lines))
