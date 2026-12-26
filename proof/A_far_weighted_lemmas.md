@@ -10,8 +10,10 @@ no certificate was run. Notation of [A_far_weighted.md](A_far_weighted.md).
 **Lemma G is *proved* (section 1): the quadratic term holds in ‖·‖_\* as stated, K entering only on a product of two
 perturbations. Lemma D is not right as written, since the largest column of Φ^abs in H is not an operator norm on H; it
 is *proved* in a changed form (section 2), and Lemma E needs its d to be an operator norm, which is 0.552 on the
-computed section (ℓ¹: 0.768). The price of H is smaller than F1121 says, and the test needs the centre's defect below
-1.6e-13 in ‖·‖_w at Z 0.7 (section 4); nothing of it was run on a whole bound.**
+computed section (ℓ¹: 0.768) and is not bounded on the whole operator. The price of H is smaller than F1121 says, and
+the test needs the centre's defect below 6.0e-14 in ‖·‖_w at Z 0.7 (section 4); nothing of it was run on a whole
+bound.** An independent review, [A_far_weighted_lemmas_review.md](A_far_weighted_lemmas_review.md), found no wrong step
+in Lemma G, D1 or D2; its corrections of the numbers are made below.
 
 - *The share of ω.* The norm ‖Y‖_w + \|ω\| gives \|v_ω\| ≤ S/K, not S. K Z̃₂ at S 0.01 is then 3.0e4 (J₀ 90) and 2.7e4
   (J₀ 45), where \|v_ω\| ≤ S would give 5.7e4 and 4.6e4 (sum norm 4.8e3). With R\* ≪ S, which is the case at the radius
@@ -23,8 +25,8 @@ computed section (ℓ¹: 0.768). The price of H is smaller than F1121 says, and 
 - *The residual is smaller in H.* ‖F(x̄)‖_w/‖F(x̄)‖₁ is 0.20 (J₀ 90) and 0.29 (J₀ 45) for the residual left by the cut
   in harmonics, 0.33 and 0.53 for a cut in powers at 20. With that the product Y₀ a† K Z̃₂ is 0.7 to 1.2 times the sum
   norm's (J₀ 90 and 45). (b), the block in the sum norm, gains nothing (section 3).
-- *K sharp is not proved.* The proved constant is 2^s‖w⁻¹‖₂ (209 at J₀ 90); the sharp 90 is a sup over n at n ≈ 4J₀, and
-  is 83.9, 88.4, 89.7, 89.9 for n ≤ 200, 300, 450, 600.
+- *K sharp is not proved.* The proved constant is 2^s‖w⁻¹‖₂ (209 at J₀ 90); the sharp one is 89.96, reached at
+  \|n\|₁ = 583 (45.17 at 291 for J₀ 45), and is 83.9, 88.4, 89.7, 89.9 for n ≤ 200, 300, 450, 600.
 
 ## 0. What every line uses
 
@@ -111,14 +113,17 @@ sum is the operator norm.
   powers (Lemma C). Images of different regions need not be orthogonal, so d ≤ √(Στ_j²) is all that holds in general;
   the matrix of region norms is better. On the computed section (D 100, 2128 columns, J₀ 90 and J₀ 45): d = 0.552 and
   0.550, N alone 0.518, high powers 0.551 (Lemma C measured), against √(Στ²) = 0.756 and the ℓ¹ largest column 0.768.
-  The section holds harmonics to 27 at p ≤ 91 and to 13 above; adding D2's ν > 27 gives d ≤ √(0.552² + 0.72²) = 0.91, or
-  0.95 with Lemma C's 0.611 for the high powers. Then b c < (1−a)(1−d) is a condition on b: b = 173 at M 13
-  (A_far_weighted.md section 8) fails it, so the block needs more harmonics (Lm near 72 by the cut model there).
+  The section holds harmonics to 27 at p ≤ 91 and to 13 above. On the whole operator the rule gives, with D2 above ν₁
+  and Lemma C's 0.611 for every high power, d ≤ √(0.518² + 0.72² + 0.611²) = 1.08 for ν₁ 27, which is of no use, and
+  0.83 for ν₁ 91. Then b c < (1−a)(1−d) is a condition on b: b = 173 at M 13 (A_far_weighted.md section 8) fails it, so
+  the block needs more harmonics (Lm near 72 by the cut model there).
 
 ## 3. The price (D 100, r 0.04, J 90, s 2; `data/far_weighted_quad.csv`)
 
 Z̃₂ is at S → 0 (R\* ≪ S); a† = ‖X′‖_w of the block (1275 unknowns, cond about 8e8); net = a† K Z̃₂, its ratio is to the
-sum norm's 2.03e11; K is the sup over n ≤ 3J₀ + 40 (88.6 at J₀ 90, 89.9 at n ≤ 600).
+sum norm's 2.03e11; K is the sup over n ≤ 3J₀ + 40; over all n it is 89.96 (J₀ 90) and 45.17 (J₀ 45), which raises K Z̃₂
+by 1.6 and 1.0%. The block's a† is in ℓ² on the real coordinates of μ > 0 with ω weighted 1, and K Z̃₂ in ‖Y‖_w + \|ω\|:
+in one norm the product is up to 1.22 times larger.
 
 | choice | K | K Z̃₂ (S 0.01) | K Z̃₂ (S → 0) | far D 100 / D 60 | a† | net (ratio) |
 |---|---|---|---|---|---|---|
@@ -144,7 +149,8 @@ smaller): no gain. At conversion 1 (a block in ℓ² with products costing K_B) 
 ## 4. The test, and how accurate the centre must be
 
 K Y₀ + (Z − 1)R + Z̃₂R²/2 < 0 with R = K r has a root iff Y₀ < (1 − Z)²/(2 a† K Z̃₂) (Y₀ in ‖·‖_w, a† K Z̃₂ at S → 0).
-With the rows above:
+With the rows above (the column with K/√2 rests on the parity argument, which is not proved; with the proved K of 209
+the J₀ 90 column is 2.3 times smaller, 2.6e-14 at Z 0.7):
 
 | Z | J₀ 90 | J₀ 45 | Jp 20, Jm 90 | with K/√2 | sum norm (in ‖·‖₁) |
 |---|---|---|---|---|---|
@@ -155,5 +161,6 @@ With the rows above:
 So the centre's defect in ‖·‖_w must be about 1e-13 (Z 0.7): the order of the Y₀ 8e-13 (ℓ¹) of A_all_box_second.md at D
 ≥ 279, not of a float64 centre (A_far_inverse.md reaches R 1.5e-3 at D 60 with one). It takes a dyadic centre with exact
 defects (A_all_box_second.md section 6), more harmonics than the M 33 centre (err 1.9e-2) and Lm near 72. Z is not
-formed: Lemma E's b is not bounded at M 13. *Not done:* Φ^abs and the Schur sums at D 100 (needs the ℓ¹ program's
-recursion), the interval version, the far-harmonic block Q's τ_Q (small by the symbol, not computed).
+formed: Lemma E's b is not bounded at M 13. *Not done:* the tails of D2's sums at D 100, which are float64 over 100
+powers and shifts (needs the ℓ¹ program's recursion), the interval version, the far-harmonic block Q's τ_Q (small by the
+symbol, not computed).
