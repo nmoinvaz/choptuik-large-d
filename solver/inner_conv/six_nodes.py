@@ -14,8 +14,9 @@ below J/3 above 10 times the largest at a (the series grows there and the solve 
 40 while that step is above 1e-9 (the other a then at that J too), and the D of --mstep are solved at M2 as well.  The other a, its J step and the
 difference of the two Delta at that J
 go to low_six_a.csv beside CSV (--da=0: one a, no second file).  An M step above 1e-7 at M 41 moves the next D to M 49 and 57.  low stops, exit 1, where
-omega or the first coefficient misses the start by more than 0.4%, or the J step stays above 1e-9 at J + 400.  lowcheck predicts Delta of each low row from the three rows
-before it (quadratic in x) and exits 1 above 5e-3; --mutate=point moves the last low row by 0.02 and must exit 1.
+omega or the first coefficient misses the start by more than 0.4%, the J step stays above 1e-9 at J + 400 or after 3 h, or Delta misses the polynomial
+through the six points above by more than 2e-4.  --J=last starts from the J of the lowest D done.  lowcheck predicts Delta of each low row from the three rows
+before it (quadratic in x) and exits 1 above 5e-3, or above 2e-4 from the six rows above it; --mutate=point moves the last low row by 0.02 and must exit 1.
 --seeds hold M 17 states s6_D<D>_M17_J*.txt; each start is the cubic in x through the four nearest of them.  precision appends to OUT/precision.csv.
 nodes solves D_j = 2 + 2 (Dlow - 2)/(1 + cos(pi j/(count - 1))), the last of which is D = infinity, then the held-out D, each at (M1, J1), (M2, J1)
 and (M2, J2), with --Mlow and --Jlow for the D below --split, and appends to CSV: Delta is that of (M2, J2), M_step and J_step the size of the
@@ -26,13 +27,14 @@ The table solver/inner_conv/data/nodes_six.csv is written from solver/inner_conv
     python3 six_nodes.py nodes OUT data/nodes_six.csv --seeds=OUT/seeds,OUT/start/w6
 with the built ladder_newton_n at OUT/bin/ladder_newton_e, then by direct at D 71.8419711486, 62.9734504976 and 200 and by low
 (--from=46,47.2252,48.8216 --J=250 --a=0.03 --da=0 --mstep=40) at D 40 42 38, and (--from=46,47.2252,48.8216 --mstep=34,26,22) at
-D 34 31 28 26, with --J=250 --mstep=22 at D 24 22 (both also write data/low_six_a.csv), and by mstep at D 31."""
+D 34 31 28 26, with --J=250 --mstep=22 at D 24 22 (both also write data/low_six_a.csv), by mstep at D 31, and with --J=last --M=49,57 --mstep=20,18,16,14,12 at D 20 18 16 14 12."""
 import csv
 import glob
 import math
 import os
 import re
 import sys
+import time
 from decimal import Decimal
 
 import six_solve as S
@@ -125,6 +127,14 @@ def state(out, D):
     return max(paths, key=lambda p: [int(v) for v in re.search(r"_M(\d+)_J(\d+)_", p).groups()])
 
 
+def six_miss(rows, D, Delta):
+    """Delta minus the polynomial in x through the six rows nearest above D (nodes and low); None with fewer than six"""
+    up = sorted({float(r["D"]): float(r["Delta"]) for r in rows if r["D"] != "inf" and float(r["D"]) > float(D)}.items())[:6]
+    if len(up) < 6: return None
+    X, x = [1 / (v - 2) for v, _ in up], S.x_of(D)
+    return float(Delta) - sum(up[i][1] * math.prod((x - X[j]) / (X[i] - X[j]) for j in range(6) if j != i) for i in range(6))
+
+
 def trial(out, D, M, J, a, start):
     """the solves at J and J + 40 from the start (w, Y, Z); those that converged"""
     recs = []
@@ -149,11 +159,12 @@ def low(out, path, Ds, first, Ms, J0, a, da, mstep):
     if da and os.path.exists(other_a):                                                  # go on from the a of the lowest D that has two
         with open(other_a) as f: two = [r["D"] for r in csv.DictReader(f)]
         if two: a = float(done[min(two, key=float)]["a"])
+    if J0 == "last": J0 = int(done[min(done, key=float)]["J"])
     if any(float(r["M_step"] or 0) > 1e-7 and int(r["M"]) == Ms[1] for r in done.values()):
         Ms = [Ms[1], Ms[1] + 8]
     for D in Ds:
         if D in done: continue
-        x = S.x_of(D)
+        x, t0 = S.x_of(D), time.time()
         g = guess(sorted(known, key=lambda k: abs(k[0] - x))[:3], x, Ms[0], J0, a)
         tries = [trial(out, D, Ms[0], J0, a, g)]
         if not tries[0]: return 1
@@ -179,6 +190,9 @@ def low(out, path, Ds, first, Ms, J0, a, da, mstep):
         av, J = best[0]["a"], J0 + 40
         dJ = change(best[1], best[0])
         while abs(dJ) > 1e-9:
+            if time.time() - t0 > 10800:
+                print(f"D {D}: above 3 h with a J step of {abs(dJ):.1e} at J {J}", flush=True)
+                return 1
             if J >= J0 + 400:
                 print(f"D {D}: J step {abs(dJ):.1e} still above 1e-9 at J {J}", flush=True)
                 return 1
@@ -207,6 +221,10 @@ def low(out, path, Ds, first, Ms, J0, a, da, mstep):
             best.append(r)
             print(f"D {D} M {Ms[1]} J {J} a {av:g}: Delta {r['Delta']:.14f}  M step {dM}  {r['seconds']:.0f} s", flush=True)
         every = best + [r for t in tries for r in t if r not in best]
+        with open(path) as f: miss6 = six_miss(list(csv.DictReader(f)), D, best[-1]["Delta"])
+        if miss6 is not None:
+            print(f"D {D}: miss of the polynomial through the six points above {miss6:+.1e}", flush=True)
+            if abs(miss6) > 2e-4: return 1
         add(path, NODE_HEAD, [6, D, "low", f"{best[-1]['Delta']:.14f}", best[-1]["M"], J, f"{av:g}", dM, f"{abs(dJ):.1e}",
                               f"{sum(r['seconds'] for r in every):.0f}"])
         if other:
@@ -219,9 +237,9 @@ def low(out, path, Ds, first, Ms, J0, a, da, mstep):
             if r is not best[-1] and os.path.exists(r["path"]): os.remove(r["path"])
         known.append((x, best[-1]["path"]))
         a = av
-        if Ms[0] == 41 and float(dM or 0) > 1e-7:
-            Ms = [49, 57]
-            print(f"M step {dM} above 1e-7: M 49 from the next D", flush=True)
+        if float(dM or 0) > 1e-7:
+            Ms = [Ms[1], Ms[1] + 8]
+            print(f"M step {dM} above 1e-7: M {Ms[0]} from the next D", flush=True)
     return 0
 
 
@@ -255,7 +273,8 @@ def lowcheck(path, mutate):
     if mutate == "point":
         lows[-1]["Delta"] = repr(float(lows[-1]["Delta"]) + 0.02)
         print(f"mutated: low D {lows[-1]['D']} moved by 0.02")
-    nodes = sorted((r for r in rows if r["kind"] == "node" and r["D"] != "inf"), key=lambda r: float(r["D"]))[:3]
+    nodes_of = [r for r in rows if r["kind"] == "node" and r["D"] != "inf"]
+    nodes = sorted(nodes_of, key=lambda r: float(r["D"]))[:3]
     seq = nodes[::-1] + sorted(lows, key=lambda r: -float(r["D"]))
     bad = 0
     for i in range(3, len(seq)):
@@ -265,7 +284,12 @@ def lowcheck(path, mutate):
         miss = float(seq[i]["Delta"]) - poly
         bad += abs(miss) > 5e-3
         print(f"D {seq[i]['D']}: Delta {float(seq[i]['Delta']):.10f}  from the three before {miss:+.1e}{'  FAILS' if abs(miss) > 5e-3 else ''}")
-    print(f"{len(seq) - 3} low points, {bad} fail")
+    for r in seq[3:]:
+        miss = six_miss(nodes_of + lows, r["D"], r["Delta"])
+        if miss is None: continue
+        bad += abs(miss) > 2e-4
+        print(f"D {r['D']}: from the six above {miss:+.1e}{'  FAILS' if abs(miss) > 2e-4 else ''}")
+    print(f"{len(seq) - 3} low points, {bad} misses above the bounds")
     return int(bad > 0 or len(seq) == 3)
 
 
@@ -285,7 +309,7 @@ if __name__ == "__main__":
         sys.exit(run_nodes(os.path.abspath(args[1]), args[2], seeds(kw["seeds"]), [(D, "direct") for D in args[3:]],
                            ints("M", "41,49"), ints("J", "170,210"), a))
     elif args[0] == "low":
-        sys.exit(low(os.path.abspath(args[1]), args[2], args[3:], kw["from"].split(","), ints("M", "41,49"), int(kw.get("J", 170)),
+        sys.exit(low(os.path.abspath(args[1]), args[2], args[3:], kw["from"].split(","), ints("M", "41,49"), kw.get("J") if kw.get("J") == "last" else int(kw.get("J", 170)),
                      float(kw.get("a", 0.05)), float(kw.get("da", 0.002)), kw.get("mstep", "").split(",")))
     elif args[0] == "mstep":
         sys.exit(more_m(os.path.abspath(args[1]), args[2], args[3:]))
