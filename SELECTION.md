@@ -1,8 +1,9 @@
 # The selection rule at D = ∞
 
 At leading order at large D every period solves the equations, and no order of the 1/D expansion fixes it (Propositions
-1–4). The computed solutions still tend to one period, Δ∞ = 1.6438937… The selection rule is our explanation: only for
-certain periods is the solution smooth across the light cone, and Δ∞ is one of them. It is a conjecture (Conjecture 1).
+1–4). The computed solutions still tend to one period, Δ∞ = 1.6438937454 ± 3.0×10⁻⁹ (an estimator range). The
+selection rule is our explanation: only for certain periods is the solution smooth across the light cone, and Δ∞ is one
+of them. It is a conjecture (Conjecture 1).
 
 What it is good for:
 
