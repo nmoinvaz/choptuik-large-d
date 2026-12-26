@@ -6,7 +6,7 @@
     series_low.py jcheck OUT D... [--frac=0.15] [--base=J]   each point again at J2 = the next multiple of 10 at or above J * (1 + frac), from its last state
                                                        (--base: from the state at that J, J2 over the base); adds OUT/jcheck.jsonl
     series_low.py table OUT... --write=CSV          the points that count, from each OUT/walk.jsonl; exit 1 if a check fails
-        [--main=CSV] [--rows=CSV] [--mutate=jump|main|step|J15|grid|order|state|grow]
+        [--main=CSV] [--rows=CSV] [--mutate=jump|main|step|J15|grid|order|state|grow|quintic]
 
 At each D three solves: (M - 8, J), (M, J) and (M, J + dJ), dJ = 40 or --dJ times J if larger, M = --M (41), at a = --a (0.08), the last two started from the one before.  J starts at --J (170, and is not below it later) and goes up by 40 when the last J step is
 above --aim (1e-8).  The first solve starts from the polynomial in x = 1/(D - 2) through the (M - 8, J) states of the four nearest points; the first points
@@ -14,15 +14,15 @@ start from the M 17 states in --seed.  A point is not taken when its omega or fi
 the step in x is then halved.  --da raises a by that much per unit of D downward from the last point (or the first D).  OUT/threads, if present, gives the solver's threads at each solve.
 
 A point counts in the table when (1) the M step and the J step each move Delta by less than 1e-6 (and so does the step to a second J of at least 10 * floor(1.15 J / 10): the walk's own J step (second J = its J, base = J - dJ), else OUT/jcheck.jsonl's step (J2 over its base)), (2) the cubic in x through the four nearest other
-points of its solution meets its Delta to 1e-3 (at the two ends the check is one-sided and the limit 1e-2), and (3) where --main has a solved value of
+points of its solution meets its Delta to 1e-3 (at the two ends the check is one-sided and the limit 1e-2); at D 13 and below, not at an end, the quintic through the six nearest meets it to 1e-6 (both misses are printed; --mutate=quintic moves D 12 by 3e-6), and (3) where --main has a solved value of
 this solution at the same D, the two agree to 1e-5.  The sizes of the largest coefficient at 0.7 J and at J are printed, and GROWS flags a row where the size at J is above 1e-2 and above a tenth of that at 0.7 J; it rejects nothing, since the high-D rows' coefficients grow while their steps are small.  Columns are those of hp/data/points_series.csv: Delta at (M, J + 40), error the larger of
 the two steps, constraint the largest residual of conv_v.py's equations on that state over the powers below 30 (code that shares nothing with the
 solver; above those float64 cancellation swamps it; limit 1e-8), seconds of the last solve.  --rows writes the same points as the rows of kind low of solver/inner_conv/data/nodes_five.csv
 (solution, D, kind, Delta, M, J, a, M_step, J_step, seconds).
 
 Solution 5's tables hp/data/points_series_s5low.csv and data/nodes_five.csv (rows of kind low) are written from solver/inner_conv by
-    python3 series_low.py table OUT/walk OUT/walk49 OUT/walk14 OUT/walk17 OUT/walk12 --write=../../hp/data/points_series_s5low.csv --rows=data/nodes_five.csv --main=../../hp/data/solutions_all_D.csv
-where OUT is the raw folder I1326-s5low-dh610 (a later directory's point replaces an earlier one at the same D)."""
+    python3 series_low.py table OUT/walk OUT/walk49 OUT/walk14 OUT/walk17 OUT/walk12 OUT/walk18 OUT/walk19 OUT/walk21 OUT/walk125 --write=../../hp/data/points_series_s5low.csv --rows=data/nodes_five.csv --main=../../hp/data/solutions_all_D.csv
+where OUT is the raw folder I1326-s5low-dh610 (a later directory's point replaces an earlier one at the same D, and the table exits if the later one has the lower J)."""
 import csv
 import glob
 import json
@@ -45,6 +45,17 @@ HEAD = ["solution", "D", "Delta", "form", "M", "J", "a", "error", "J_step", "con
 
 def x_of(D):
     return 1 / (float(D) - 2)
+
+
+def interp(x, nodes):
+    """the polynomial through the (x, value) nodes at x, in exact rationals"""
+    x, s = Fraction(x), Fraction(0)
+    for u, v in nodes:
+        t = Fraction(v)
+        for b, _ in nodes:
+            if b != u: t *= (x - Fraction(b)) / (Fraction(u) - Fraction(b))
+        s += t
+    return s
 
 
 def D_of(x):
@@ -217,6 +228,7 @@ def table(outs, write, main, mutate, rows_csv=None):
         k = (r["solution"], r["D"])
         if mutate == "jump": values[k] += 1e-2
         if mutate == "step": r["J_step"] = 2e-6
+        if mutate == "quintic": values[5, next(r["D"] for r in pts if float(r["D"]) == 12)] += 3e-6
         if mutate == "J15": r["J2_step"] = 2e-6; r.setdefault("base", r["J"] - r.get("dJ", 40)); r.setdefault("J2", r["J"])
         if mutate == "main":
             k = next((r["solution"], r["D"]) for r in pts if (r["solution"], Decimal(r["D"])) in ref)
@@ -233,11 +245,12 @@ def table(outs, write, main, mutate, rows_csv=None):
         if not (j15 < 1e-6 and J2 >= need): bad.append("J15")
         others = [(x_of(o["D"]), values[sol, o["D"]]) for o in pts if o["solution"] == sol and o["D"] != D
                   and abs(o["M_step"]) < 1e-6 and abs(o["J_step"]) < 1e-6]
-        near = sorted(others, key=lambda o: abs(o[0] - x))[:4]
-        pred = sum(v * np.prod([(x - b[0]) / (u - b[0]) for b in near if b[0] != u]) for u, v in near)
+        near = sorted(others, key=lambda o: abs(o[0] - x))[:6]
         inside = min(o[0] for o in others) < x < max(o[0] for o in others)
-        cont = float(values[sol, D] - pred)
+        cont = float(Fraction(values[sol, D]) - interp(x, near[:4]))
         if len(near) < 4 or not abs(cont) < (1e-3 if inside else 1e-2): bad.append("continuation")
+        cont5 = float(Fraction(values[sol, D]) - interp(x, near)) if len(near) == 6 else float("nan")
+        if inside and float(D) <= 13 and not abs(cont5) < 1e-6: bad.append("quintic")
         agree = ""
         if (sol, Decimal(D)) in ref:
             compared += 1
@@ -249,7 +262,7 @@ def table(outs, write, main, mutate, rows_csv=None):
         sJ, s07 = tail_sizes(r, mutate)
         grows = sJ > 1e-2 and sJ > s07 / 10
         ngrow += grows
-        print(f"solution {sol} D {D}: Delta {values[sol, D]:.12f}  M {r['M_step']:+.1e}  J {r['J_step']:+.1e}  leave-one-out {cont:+.1e}{'' if inside else ' (end)'}{agree}"
+        print(f"solution {sol} D {D}: Delta {values[sol, D]:.12f}  M {r['M_step']:+.1e}  J {r['J_step']:+.1e}  leave-one-out cubic {cont:+.1e} quintic {cont5:+.1e}{'' if inside else ' (end)'}{agree}"
               f"  constraint {res:.1e}  J {base} to {J2} ({100 * (J2 - base) / base:.2f}%), size at 0.7 J {s07:.1e}, at J {sJ:.1e}{'  GROWS' if grows else ''}{'  FAILS ' + ','.join(bad) if bad else ''}", flush=True)
         if bad: failed.append((sol, D, bad))
         else:
