@@ -428,9 +428,9 @@ reaches solution 1 only, which is why simulations find Choptuik's solution and n
 
 One polynomial in 1/(D − 2) gives the echo period of each of solutions 2 to 11: from D = 12, 16 and 22 for 2 to 4, from
 46 for 5 and 6 and from 56 for 7 to 11, up to infinity (`python3 hp/delta_nodes.py 5 1000`). Downward the second is
-solved to D = 3.00009, with preliminary points to 3.00005, the third to 3.005, the fourth to 8.5, the fifth to 10.5, the
-sixth to 12, the seventh to 17, and the eighth and ninth to 22. The order of the periods changes between D = 44
-and 93. Every point is in [hp/data/solutions_all_D.csv](hp/data/solutions_all_D.csv).
+solved to D = 3.00009, with preliminary points to 3.00005, the third to 3.0026, the fourth to 8, the fifth to 10, the
+sixth to 11, the seventh to 16, the eighth and ninth to 20, and the tenth and eleventh to 38. The order of the
+periods changes between D = 44 and 93. Every point is in [hp/data/solutions_all_D.csv](hp/data/solutions_all_D.csv).
 
 In the limit D = ∞, solutions 1 to 50 and every fifth from 55 to 100 are solved. Their periods fall to 0.4076
 ([notes/LADDER_LAW.md](notes/LADDER_LAW.md)).

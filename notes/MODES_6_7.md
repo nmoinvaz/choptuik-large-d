@@ -71,9 +71,10 @@ Times and memory are of the larger block, on 2 processes (3 for solution 6). The
 
 ## Second program
 
-[paper_review_phys_modes.py](../solver/newmath/paper_review_phys_modes.py) solves the spherical equations with the
-perturbed metric, on its own solutions 6 and 7. It shares no repository code with mode_field.py, and it does not use the
-shift theorem.
+[paper_review_phys_modes.py](../solver/newmath/paper_review_phys_modes.py) (its rows for solutions 6 and 7:
+[paper_review_phys_modes_6_7.csv](../solver/newmath/paper_review_phys_modes_6_7.csv)) solves the spherical equations
+with the perturbed metric, on its own solutions 6 and 7. It shares no repository code with mode_field.py, and it does
+not use the shift theorem.
 
 - Solution 6 at (J, M) = (115, 21): winding 13 on −0.1 < Re L < 20, so 11 growing, and the same 13 rates in its list
   (exit 0, 35 min, 1.6 GB). The growing rates differ from those above by at most 1.3×10⁻⁴, the shifts by 7.2×10⁻⁴. Its
