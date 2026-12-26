@@ -66,16 +66,17 @@ are run: μ odd (the half-period shift θ → θ + π acts by −1) and μ even 
 | check | what it shows | result | control, exit 1 |
 |---|---|---|---|
 | `flat` | c = 1, E = 0 (even class): the ten rightmost real λ are −l − k, and the eigenvector for −l − 2 has ψ = r^l(t² + b r²) with b = 1/(n + 2l + 1), the flat wave equation's value | l = 0, 2, 3, at D = ∞ and 200: found to 1e-7; b to 1e-8 | `--mutate=angular` (L = l², exponent s with s(s+n−1) = l²), `--mutate=parity` (odd class: no real λ) |
-| `zero` | l = 0, odd class: λ = 0 and its eigenvector is the background's own field (v built from Y) | \|λ\| < 1e-8, 1 − cos < 1e-9 at D = ∞ and 200, both solutions | `--mutate=parity` (v does not live on even μ) |
+| `zero` | l = 0, odd class: λ = 0 and its eigenvector is the background's own field (v built from Y) | first solution, D = ∞ and 200: \|λ\| < 1e-10, 1 − cos < 1e-13. Second solution: \|λ\| = 4e-8, 1 − cos = 1e-10, so it needs `--tol=1e-6` (its state's power tail is 6e-5, the first's 3e-8) | `--mutate=parity` (v does not live on even μ) |
 | `resid` | an eigenvector of the pair put into T1 with the background's own series of c, c_τ, c_x (not the pair's equations) | l = 2, 10 at D = 200 and l = 3 at D = 1114: 3e-11, 1.6e-10, 1.7e-12; the − family at l = 2, D = 200: 1.4e-7 | `--mutate=angular` (relative residual 1) |
 | `count` (J = 30, M = 13) | winding of det(1 − K_l) on Re λ = −0.1 .. 8, Im over one period 2ω (shifted by 0.137ω so that real exponents are not on the contour), against the eigenvalues of the block minus the poles of K in it | l = 0, odd class, first solution, D = ∞ and 200: +1 (λ = 0); l = 2 at D = ∞, 200, 1114, l = 1 and 20 at D = 200, l = 3 on the second solution, both classes: 0 | `--want=2` for l = 0 |
 
-The odd and even classes give the same table to 1e-8: harmonics shifted by one map one class onto the other and λ onto λ
-+ iω (*proved*, the equations depend on μ only through λ + iμω and c, E have even harmonics only), so the odd class is a
-second computation of the even one with a different truncation. "Both signs of the half period" are the real exponents
-with Im λ ≡ 0 (sign +) and Im λ ≡ ω (sign −) mod 2ω in the even class. `count` does not test the parity: both classes
-count the same modes. The background state is solved with harmonics up to 17; its Z equation holds to 2e-6 at harmonics
-up to 9 and fails above 17 by construction. A background at M = 13 moves the l = 2, D = 200 exponent by 3e-9.
+The odd and even classes give the same rightmost λ to 2e-8 for l ≤ 20 and 8e-6 for l = 40, 100: harmonics shifted by one
+map one class onto the other and λ onto λ + iω (*proved*, the equations depend on μ only through λ + iμω and c, E have
+even harmonics only), so the odd class is a second computation of the even one with a different truncation. "Both signs
+of the half period" are the real exponents with Im λ ≡ 0 (sign +) and Im λ ≡ ω (sign −) mod 2ω in the even class.
+`count` does not test the parity: both classes count the same modes. The background state is solved with harmonics up to
+17; its Z equation holds to 2e-6 at harmonics up to 9 and fails above 17 by construction. A background at M = 13 moves
+the l = 2, D = 200 exponent by 3e-9.
 
 ## 4. What is proved
 **Proposition 1** (*proved*, the equations of section 2). At e = 0 the pair depends on λ and l only through λ + l, so
