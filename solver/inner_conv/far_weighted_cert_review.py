@@ -382,9 +382,15 @@ def refine_sup(F, sigma, start, Ng, mutate=None):
     return -r.fun
 
 
-def ms_mine(F, e_rem, sigma, J0, j, s, X, SG, Ng=4096, mutate=None):
+_GRID = {}
+
+
+def ms_mine(F, e_rem, sigma, J0, j, s, X, SG, Ng=4096, mutate=None, tag=None):
     N1, M1 = F.shape; L = (M1 - 1) // 2
-    best, lip, S0, ij = fft_grid_max(F, sigma, Ng)
+    key = (tag, sigma, Ng)
+    if tag is None or key not in _GRID: _GRID[key] = fft_grid_max(F, sigma, Ng)
+    best, lip, S0, ij = _GRID[key]
+    if mutate == "lip": lip = 0.0
     T = (best + lip + 1e-10 * S0) * MARG
     mu = np.arange(-L, L + 1); p = np.arange(N1)[:, None]; J1 = J0 + j
     a = np.abs(F) * np.exp(-sigma * mu.astype(float))[None, :]
@@ -405,7 +411,7 @@ def cmp_ms_main(pkl, bjson, J0s, sigmas, js, mutate=None):
         for sg in sigmas:
             for J0 in J0s:
                 for j in js:
-                    mine, d = ms_mine(F, er, sg, J0, j, 2, X, SG, mutate=mutate)
+                    mine, d = ms_mine(F, er, sg, J0, j, 2, X, SG, mutate=mutate, tag=(pkl, name))
                     theirs = rows.get((J0, sg, f"M_s({name};j={j})"))
                     if theirs is None: continue
                     ratio = theirs / mine; worst_lo = min(worst_lo, ratio); worst_hi = max(worst_hi, ratio); detail.append((name, sg, J0, j, ratio))
@@ -513,6 +519,79 @@ def res_J(pkl):
     __main__.Fx = Fx; return pickle.load(open(pkl, "rb"))["J"]
 
 
+# ---------------------------------------------------------------------------------------------------------------- Lemma C, D1 and K Z2 in mpmath, from the lemmas' statements
+def lemma_c_mine(m, r, e, e1, om, J, J0, s, jh, mutate=None):
+    """A_far_weighted.md section 3: m = M_s(.; j) of Y, c, Z, E, PE, j = max(jh - 1, 0); the near bound is jh = 0"""
+    import mpmath as mp
+    j = max(jh - 1, 0); mY, mc, mZ, mE, mPE = [mp.mpf(m[k]) for k in ("Y", "c", "Z", "E", "PE")]
+    sg = (1 + mp.mpf(1) / (J0 + j)) ** s; rh = r * sg / (2 * (jh + 1))
+    t = 2 * j + 1
+    if jh > J: al = e + 1 / mp.mpf(2 * J + 3) if mutate != "alpha" else e + 1 / mp.mpf(2 * J + 1)                   # the far operator: alpha = e + 1/(2J + 3)
+    else: al = (1 + e * t) / mp.sqrt(t * t + om * om)                                                                   # inputs at every power: odd harmonics, mu = +-1 at least
+    k = 1 + e1 * r * sg * mE; g = e1 * r * sg * mPE; den = 1 - g - k * e * sg * mZ * mY * mc * rh
+    if den <= 0: return None
+    xE = k * (mY + e * sg * mZ * mc) / den; xc = rh * mc * xE; xZ = (mY * xc + mc) / r
+    return al * (mZ * xc + mc * xZ)
+
+
+def z2_mine(costs, r, e, e1, om, J0, s, K, mutate=None):
+    """K Z2~ at S -> 0 and S = 0.01 from the table of A_far_weighted_lemmas.md section 1 (L9), g by iterating the majorant system in 60 digits"""
+    import mpmath as mp
+    y0, c0, Z0, E0, P0 = [mp.mpf(x) for x in costs]; ru = r * (1 + mp.mpf(1) / J0) ** s; a0 = (1 + e) / mp.sqrt(1 + om * om); K = mp.mpf(K)
+    def g_of(S):
+        S = mp.mpf(S); xw = S / (K * om); vs = S / om
+        d = mp.mpf(0)
+        for it in range(3000):
+            x = ru * d / 2
+            dZ = (c0 * (mp.exp(x) * (y0 + S) - y0) + c0 * y0 * vs) / (r * (1 - xw))
+            dP = y0 * S + S * S / 2 + e * ru * (Z0 * dZ + dZ * dZ / 2)
+            nd = dP + e1 * ru * (d * (P0 + E0) + (E0 + d) * (dP + d))
+            if abs(nd - d) < mp.mpf(10) ** -55 * max(1, abs(nd)): d = nd; break
+            d = nd
+        x = ru * d / 2
+        dZ = (c0 * (mp.exp(x) * (y0 + S) - y0) + c0 * y0 * vs) / (r * (1 - xw))
+        return a0 * c0 * ((mp.exp(x) * (Z0 + dZ) - Z0 + Z0 * vs) / (1 - xw) + Z0)
+    g0 = a0 * c0 * Z0; h = mp.mpf(10) ** -30; g1 = (g_of(h) - g0) / h
+    out = {}
+    for name, S in (("S0", mp.mpf(10) ** -6), ("S0.01", mp.mpf(1) / 100)):
+        q = (g_of(S) - g0 - g1 * S) / (S * S); out[name] = K * (2 if name == "S0" else 8) * q * (1 if mutate != "z2" else mp.mpf("0.9"))
+    return out
+
+
+def cmp_bounds_main(pkl, bjson, J0s, sigmas, mutate=None):
+    import mpmath as mp
+    mp.mp.dps = 60
+    arr, res = load_pickle_arrays(pkl); b = json.load(open(bjson)); R = {(r["J0"], r["sigma"], r["quantity"]): float(r["bound"]) for r in b["rows"] if r["bound"] not in ("inf", "none")}
+    J = res["J"]; X, SG = res["X"], res["SG"]; r = mp.mpf(1) / 25; e = mp.mpf(1) / 98; e1 = mp.mpf(1) / 97; om = mp.mpf(res["omega"]); worst = 0.0; lowest = 9.0; n = 0; lines = []
+    def cmp(key, mine, note=""):
+        nonlocal worst, lowest, n
+        a = R.get(key)
+        if a is None: return
+        ratio = a / float(mine); lowest = min(lowest, ratio); worst = max(worst, ratio); n += 1; lines.append((key, a, float(mine), ratio))
+    for J0 in J0s:
+        Kall = R[(J0, None, "K_all")]
+        for sg in sigmas:
+            ms = {}
+            for name in ("Y", "c", "Z", "E", "P", "PE"):
+                F, er = arr[name]
+                for j in (0, J + 1):
+                    ms[(name, j)] = ms_mine(F, er, sg, J0, j, 2, X, SG, mutate=mutate, tag=(pkl, name))[0]; cmp((J0, sg, f"M_s({name};j={j})"), ms[(name, j)])
+            if sg == 0.0:
+                far = lemma_c_mine({k: ms[(k, J + 1)] for k in ("Y", "c", "Z", "E", "PE")}, r, e, e1, om, J, J0, 2, J + 2, mutate)
+                cmp((J0, 0.0, "Lemma_C_far_Op"), far)
+                z = z2_mine([ms[(k, 0)] for k in ("Y", "c", "Z", "E", "P")], r, e, e1, om, J0, 2, Kall, mutate)
+                for nm, v in z.items(): cmp((J0, 0.0, f"K_Z2_{nm}"), v)
+            near = lemma_c_mine({k: ms[(k, 0)] for k in ("Y", "c", "Z", "E", "PE")}, r, e, e1, om, J, J0, 2, 0, mutate)
+            cmp((J0, sg, "Lemma_C_near_Op_sigma"), near)
+            for Mb in (13, 33):
+                for nu1 in (45, 57, 73, 109, 123):
+                    cmp((J0, sg, f"D1_cut_M{Mb}_nu1_{nu1}"), mp.sqrt(2) * near * mp.exp(-mp.mpf(sg) * (nu1 + 1 - Mb)))
+    for key, a, m_, ratio in lines:
+        if key[2].startswith(("Lemma", "K_Z2")) or ratio < 1 - 1e-9: print(f"  {key}: author {a:.9g}, mine {m_:.9g}, ratio {ratio:.9f}")
+    print(f"{n} constants recomputed: author/mine between {lowest:.9f} and {worst:.9f} (must be >= 1 up to the 9 printed digits)")
+    return 0 if lowest >= 1 - 2e-9 and worst < 1.001 else 1
+
+
 def cmp_m_main(J0, ells, mutate=None):
     """the author's M (his T_row with the L sums set to zero: the double cumulative sums and their subtraction) against my exact finite sum sum_j cnt(j) G(j) G(l - j) in arb, every P"""
     import far_weighted_cert as fc
@@ -545,6 +624,7 @@ def main(argv):
     if pos and pos[0] == "d2":
         J = res_J(o["fields"]); pins = [int(x) for x in o["pins"].split(",")] if "pins" in o else list(range(J + 2))
         cmp_d2_main(o["fields"], o["d2"], int(o.get("nu1", 91)), [int(x) for x in o.get("J0", "45,70").split(",")], int(o.get("N2", J + 60)), int(o.get("L2", 70)), pins, o.get("mutate")); return 0
+    if pos and pos[0] == "bounds": return cmp_bounds_main(o["fields"], o["b"], [int(x) for x in o.get("J0", "45,70").split(",")], [float(x) for x in o.get("sigmas", "0,0.05,0.1,0.15,0.19").split(",")], o.get("mutate"))
     if pos and pos[0] == "cmpm": return cmp_m_main(int(o.get("J0", 45)), [int(x) for x in o.get("ells", "0,1,2,3,5,8,13,40,100,300,700,1260").split(",")], o.get("mutate"))
     if pos and pos[0] == "cmpk": return cmp_k_main(int(o.get("J0", 45)), int(o.get("lmax", 300)), o.get("mutate"))
     if pos and pos[0] == "kball": return kball_main(int(o.get("J0", 45)), o.get("mutate"))
