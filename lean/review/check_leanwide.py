@@ -20,7 +20,7 @@ and nk_box.py:102-125, not imported.
 
     python3 review/check_leanwide.py                exit 0
     python3 review/check_leanwide.py --mutate=NAME  exit 1, for each NAME in
-                                                    weight ops tail ab path wide lift tau ellipse refl
+                                                    weight ops tail ab path wide lift tau tauom ellipse refl
 """
 import cmath
 import math
@@ -245,6 +245,62 @@ def check_tau():
     check("tau: the exact chain <= the program's first order times 1.01", ok, f"worst ratio {worst:.5f}")
 
 
+def lean_tau_om(num, dE):
+    """tauGomfull of lean/DSS/NKWideTauOm.lean: (the part with A, the part with Ader)"""
+    rho, e, t, qt, om = num["rho"], num["e"], num["t"], num["qt"], num["om"]
+    nY, nc, nW, nZ, nG, nE, nZ1, D, T = (num[k] for k in ("nY", "nc", "nW", "nZ", "nG", "nE", "nZ1", "D", "T"))
+    dc = nc * (rho / 2 * dE * math.exp(rho / 2 * dE))
+    dW = dc * nY
+    dZ = dW / rho
+    dG = dc * (nZ + dZ) + nc * dZ
+    dP = 1 / 2 * (e * (rho * (dZ * (2 * nZ + dZ))))
+    dZ1 = e * rho * (t * (rho * dE) * (nZ + dZ) + (1 + t * (rho * nE)) * dZ)
+    dR1 = t * (rho * (dP + 2 * dE))
+    d1 = dZ1 * (1 / rho * ((nW + dW) * (rho / 2 * D)) + 1 / om * (nZ + dZ)) + nZ1 * (1 / rho * (dW * (rho / 2 * D)) + 1 / om * dZ) + dR1 * D
+    dd = (T + d1) / (1 - qt)
+    nct, nWt, nGt = nc + dc, nW + dW, nG + dG
+    a = (rho / 2 * dd * (nGt + nct * nWt / rho) + rho / 2 * D * dG + nct / rho * (rho / 2 * D * dW) + dc / rho * (rho / 2 * D * nW)
+         + dc * (1 / om * (nZ + dZ)) + nc * (1 / om * dZ))
+    return a, dG
+
+
+def program_tau_om(num, tE):
+    """nk_box.py:106-111 for the column of omega: src = k Z/w, d0 = Z1 src/(1 - q), Td = Tw, k = 1, plus the term dG k/w"""
+    rf, e, t, q, om = num["rho"], num["e"], num["t"], num["qt"], num["om"]
+    c, W, Z, G, E, Y, Z1 = num["nc"], num["nW"], num["nZ"], num["nG"], num["nE"], num["nY"], num["nZ1"]
+    src = Z / om
+    d0 = Z1 * src / (1 - q)
+    dc = 1.01 * c * rf * tE / 2
+    dW = dc * Y
+    dZ = 1.01 * dW / rf
+    ds = dZ / om
+    dG = 1.01 * (dc * Z + c * dZ)
+    dP = 1.01 * (e * rf * Z * dZ)
+    dd = (num["T"] + t * rf * tE * Y + 1.01 * e * rf * ((1 + t * rf * E) * dZ + t * rf * tE * Z) * (W * d0 / 2 + src) + Z1 * (dW * d0 / 2 + ds)
+          + t * rf * (dP + 2 * tE) * d0) / (1 - q) * 1.01
+    if MUT == "tauom":
+        dd *= 0.1
+    return 1.01 * (rf * G * dd / 2 + dG * rf * d0 / 2 + dc * (W * d0 / 2 + src) + c * (dW * d0 / 2 + W * dd / 2 + ds)), 1.01 * dG / om
+
+
+def check_tau_om():
+    ok, worst = True, 0.0
+    for _ in range(500):
+        rho = random.uniform(0.02, 0.1)
+        num = dict(rho=rho, e=random.uniform(0, 0.005), qt=random.uniform(0.1, 0.8), nY=random.uniform(0.2, 2), nc=random.uniform(0.5, 3),
+                   nW=random.uniform(0.1, 2), nZ=random.uniform(0.1, 2), nG=random.uniform(0.1, 2), nE=random.uniform(0.05, 1),
+                   nZ1=random.uniform(0, 0.05), T=random.uniform(0, 1e-9), om=random.uniform(0.3, 3))
+        num["t"] = num["e"] / (1 - num["e"])
+        num["D"] = num["nZ1"] * num["nZ"] / num["om"] / (1 - num["qt"])
+        tE = 10 ** random.uniform(-14, -9)
+        a1, a2 = lean_tau_om(num, tE)
+        b1, b2 = program_tau_om(num, tE)
+        a2 = a2 / num["om"]
+        worst = max(worst, a1 / b1, a2 / b2)
+        ok &= a1 <= b1 and a2 <= b2
+    check("tauom: the exact chain of the column of omega <= the program's", ok, f"worst ratio {worst:.5f}")
+
+
 # --- ellipse ---
 def check_ellipse():
     ok = True
@@ -297,6 +353,7 @@ check_path()
 check_wide()
 check_lift()
 check_tau()
+check_tau_om()
 check_ellipse()
 check_refl()
 if fails:
