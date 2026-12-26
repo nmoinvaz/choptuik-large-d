@@ -2453,4 +2453,48 @@ theorem norm_XPoly_colY_le {a b : ℝ} (hab : a < b) {K J M : ℕ} (Mat : ℕ �
 
 end WX
 
+section Sigma
+
+/-- **`grow` in another weight at a point of a cell** (the `σ`-weights of `WideAt`, nk_point.py:340-343): from the node's fields at the weight `(ρ, σ)` (a value at one point),
+the weighted move `y1σ` of the center over the cell, the change `dEσ` of `H` in that weight and `step(d) ≤ d`, the real field `E₀` of the cell has the norms `growOut`
+at the weight `(ρ, σ)`. The contraction of the ball is the one `cell_key` found (`CellBall`). -/
+theorem cell_sigma_at (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ) {e : ℝ} {i : ℕ} {E E₀ : S ρ} {ω₀ : ℝ} (hcb : CellBall n cx e i E E₀ ω₀)
+    {σ y1σ dEσ dσ : ℝ} (hσ : 0 ≤ σ) {g : GN} (ykσ : ℕ → ℝ) (hykσ : ∀ k < n.K, Bd (uW ρ σ) (ykσ k) (yR (cx k)))
+    (hy1σ : ∑ k ∈ Finset.range n.K, ykσ k * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) ≤ y1σ)
+    (hg : FieldNorms ρ σ (ekB n i : ℂ) (tp (ekB n i) : ℂ) (ω₀ : ℂ) (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).1 E g)
+    (hdE : Bd (uW ρ σ) dEσ (Hop ρ 0 e (Qof (ekB n i) (ω₀ : ℂ) (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).1 E) -
+      Hop ρ 0 (ekB n i) (Qof (ekB n i) (ω₀ : ℂ) (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).1 E)))
+    (hd0 : 0 ≤ dσ) (hstep : stepG ρ (ekB n i) (deB n i) y1σ (1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ))) dEσ 1 g dσ ≤ dσ) :
+    FieldNorms ρ σ (e : ℂ) (e1 e : ℂ) (thetaX ρ ((chebPoly n.K cx n.a n.b e : EOdd ρ) : XP ρ)).2 (thetaX ρ ((chebPoly n.K cx n.a n.b e : EOdd ρ) : XP ρ)).1 E₀
+      (growOut ρ (ekB n i) (deB n i) y1σ (1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ))) g dσ) := by
+  have hab' : (n.a : ℝ) < n.b := by exact_mod_cast hn.hab
+  have hρ : 0 < ρ := Fact.out
+  have har := hn.hrows i hcb.hi
+  dsimp only [NodeArith] at har
+  obtain ⟨-, -, -, -, hε, -, -, -, -, -, -, -, -, -, -, hbk1, hbk⟩ := har
+  have hekmem : ekB n i ∈ Icc (n.a : ℝ) n.b := by
+    have h1 := abs_le.1 (abs_rnode_le n.N i)
+    have hh : 0 < ((n.b : ℝ) - n.a) / 2 := by linarith
+    unfold ekB
+    constructor <;> nlinarith [h1.1, h1.2]
+  have hek0 : 0 ≤ ekB n i := le_trans (by exact_mod_cast hn.ha) hekmem.1
+  have hde0 : 0 ≤ deB n i := (abs_nonneg _).trans hcb.hde
+  have hbkl : ekB n i + deB n i < 1 := lt_of_le_of_lt hbk (by exact_mod_cast hbk1)
+  have hs1 : 0 < 1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ) := by linarith [hcb.hs1]
+  have hk1 : 1 ≤ 1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ)) := by rw [le_div_iff₀ hs1]; linarith [hcb.hs0]
+  have hy := center_move_Y (r := ρ) (σ := σ) hρ hab' hcb.he hekmem cx hykσ hcb.hlt
+  have hy' : Bd (uW ρ σ) y1σ ((thetaX ρ ((chebPoly n.K cx n.a n.b e : EOdd ρ) : XP ρ)).1 -
+      (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).1) := hy.mono_C hy1σ
+  have hmult : ∀ (g : S ρ) (p : Idx), ‖Alg.coef p (Bop ρ 0 (thetaX ρ ((chebPoly n.K cx n.a n.b e : EOdd ρ) : XP ρ)).2 g) -
+      Alg.coef p (Bop ρ 0 (ω₀ : ℂ) g)‖ ≤ (1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ)) - 1) * ‖Alg.coef p (Bop ρ 0 (ω₀ : ℂ) g)‖ := by
+    intro g' p
+    have h3 : ‖(thetaX ρ ((chebPoly n.K cx n.a n.b e : EOdd ρ) : XP ρ)).2 - (ω₀ : ℂ)‖ ≤ (n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s * |ω₀| := by
+      have := hcb.hwe; rw [hcb.hθ] at this; exact this.trans hcb.hw1
+    exact bop_mult_near hcb.hω₀ hcb.hs1 h3 g' p
+  have hq1 : (((((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).q : ℝ).toNNReal) : NNReal) : ℝ) < 1 := hcb.hq1
+  have hEB : E ∈ closedBall E ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).eps1 : ℝ) := mem_closedBall_self (by exact_mod_cast hε.le)
+  exact (grow_real hρ hσ hek0 hde0 hbkl hcb.hde hk1 hcb.hω₀ hg hy' hmult hcb.hfix hdE hq1 hcb.hmap hcb.hlip hEB hcb.hE₀B hcb.hfixE hd0 hstep).2
+
+end Sigma
+
 end DSS.NKHypGrow
