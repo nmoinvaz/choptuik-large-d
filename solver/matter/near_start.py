@@ -9,10 +9,11 @@
                          [--replay=run.npz] [--max-steps=200000] [--threads=8]
     near_start.py planted --init=init.npz [--mutate=extremum]
     near_start.py shape --coarse=in_N.npz --fine=in_2N.npz --out=shape.npz
+    near_start.py next --control=ctrl.npz --run=run.npz --prev=bump|shape.npz --out=next.npz [--mutate=noproj|noturn]
     near_start.py constraints --init=init.npz [--mutate=half]
     near_start.py oldpath --old=ell_collapse_dd.py [--mutate=eps]
     near_start.py table --dir=RUNS [--out=data/near_start_control.csv]
-    near_start.py check [--part=rate] [--mutate=delta|scale|edge|f64|size|ionly]
+    near_start.py check [--part=rate|power|pure] [--mutate=delta|scale|edge|f64|size|ionly|noproj|noturn]
 
 data needs hpkernel and multidouble (built locally); ray, evolve, constraints and oldpath need numba (ray only numpy);
 table needs numpy, and check only the standard library. table writes solver/matter/data/near_start_control.csv from the
@@ -37,6 +38,11 @@ is fixed by the data inside it and nothing enters through it, so the window neve
 A perturbed run takes its steps, cells and end from the control's record (--replay), so that the difference of the two
 is the response of one fixed scheme. The bump and the factor 1.01 are applied in double-double: rounded to float64, about
 1e-16 of the bump per cell, the error is grid noise that focusing at the centre amplifies past the response.
+The growing mode by power iteration (next): the control and the control plus E times a shape run to tau0 + Delta/2 with
+--ray-k=30 --x0=1.15 --kend=8 on data with --cut=1.2,1.4, so that the end is still at x = 1.073 there, and their
+difference, mapped back, is the next shape. Chains: A from the shape guess, B from the bump, C as A at E = 1e-7, D as A
+on 8192 cells, N as B without the projection. lpow7 and lpow8 are full runs (--ray-k=30 --kend=25, on long_N) with the
+last shape of A (4096) or D (8192) at E = 1e-7 and 1e-8.
 Run kinds: in (the control), in17 (--ray-k=17), cubic (--ghost-order=3), slow (--speed=0.98, the end slower than
 light), long (--ray-k=30 --kend=25, the end at 1.039 alpha/a, for a fourth zero of Pt(0)), indelta (the data as a Delta
 1.01 times the state's would shift them, smooth: class WrongDelta), bump6 and bump7 (--bump=1e-6, 1e-7: E
@@ -65,6 +71,7 @@ import csv
 import json
 import math
 import os
+import re
 import sys
 import time
 from decimal import Decimal, localcontext
@@ -80,7 +87,7 @@ TOL = 0.01  # period and gamma
 TOL0 = 1e-6  # relative distance of the start from the exact solution
 MARGIN, GHOSTS, RAY_K = 8, 2, 18
 SHAPE_X, SHAPE_DEG = 0.76, 2  # the mode's shape: the reach of its fit and the degree in x^2
-POWER_X, POWER_CUT, ROUND_TRIP = 1.05, (1.02, 1.05), 1e-4  # power_step: the fit's reach, the fade, the fit's bar
+POWER_X, POWER_CUT, ROUND_TRIP = 1.05, (1.1, 1.25), 1e-4  # power_step: the fit's reach, the fade, the fit's bar
 MAX_STEPS = 200000  # a run that needs more has left the solution for a horizon
 X0 = 1.0  # where the array end starts, on the cone
 BUMP_WIDTH = 0.3  # --bump=E adds E exp(-(x/0.3)^2) to Pt
@@ -503,14 +510,14 @@ def power_step():
     xj, u = x[j], 2 * (x[j] / POWER_X) ** 2 - 1
     half = (nxt[0, j] + nxt[1, j]) / 2, (nxt[0, j] - nxt[1, j]) / 2  # x X = x^2 Q and x Pt = x R
     cheb = np.polynomial.chebyshev
-    for degree in range(8, 41, 4):
+    for degree in range(8, 41, 2):  # the lowest that meets the bar: the centre amplifies what a fit adds
         V = cheb.chebvander(u, degree)
         q, r = [np.linalg.lstsq(V * (xj ** w)[:, None], f, rcond=None)[0] for w, f in zip((2, 1), half)]
         a, b = xj ** 2 * cheb.chebval(u, q), xj * cheb.chebval(u, r)
         inside = xj <= 1
         trip = float(max(np.abs(a + b - nxt[0, j])[inside].max(), np.abs(a - b - nxt[1, j])[inside].max())
                      / np.abs(nxt[:, :N_X1 + 1]).max())
-        if trip < ROUND_TRIP / 10:
+        if trip < ROUND_TRIP:
             break
     info = dict(x_max=POWER_X, cut=list(POWER_CUT), degree=degree, round_trip=trip, growth=growth, cos=cos, E=eps,
                 cells=R["meta"]["cells"], run=os.path.basename(opt("run")), prev=os.path.basename(prev),
@@ -927,7 +934,8 @@ COLS = ["row", "cells", "edge", "ray_k", "speed", "margin", "ghosts", "order", "
         "err_max_6", "x_ray_16", "cells_16", "diff_all", "diff_cone", "diff_a", "factor_0_16", "rate_a", "rate_b", "gamma_a",
         "gamma_b", "gamma_err_a", "gamma_err_b", "growth_echo_a", "growth_echo_b", "sign_resid",
         "over_floor", "I_1", "I_2", "I_3", "dI_1", "dI_2", "dI_3", "lobe_ratio", "lobe_ratio_23", "K_1", "K_2",
-        "K_3", "dK_1", "dK_2", "dK_3", "k_ratio", "k_ratio_23", "gamma_k", "gamma_k_23"]
+        "K_3", "dK_1", "dK_2", "dK_3", "k_ratio", "k_ratio_23", "gamma_k", "gamma_k_23", "pass", "growth", "cos", "degree",
+        "round_trip", "shape_diff", "growth_diff"]
 DIST = ((0, "dist_0"), (1, "dist_1"), (4, "dist_4"), (8, "dist_8"), (12, "dist_12"), (16, "dist_16"))
 
 
@@ -936,7 +944,7 @@ def table():
     import numpy as np
     folder = opt("dir")
     out = opt("out", CSV)
-    kinds = ("in", "long", "lmode6", "lmode7", "lbump6", "self", "in17", "cubic", "slow", "indelta", "bump6", "bump7", "neg6", "mode6", "mode7", "modeneg6", "scale", "f64bump6", "f64bump7",
+    kinds = ("in", "long", "lpow7", "lpow8", "lmode6", "lmode7", "lbump6", "self", "in17", "cubic", "slow", "indelta", "bump6", "bump7", "neg6", "mode6", "mode7", "modeneg6", "scale", "f64bump6", "f64bump7",
              "null", "nulldelta", "base", "cut2",
              "outer", "wide", "wide2", "full", "full2", "ex")
     names = sorted((f for f in os.listdir(folder) if f.endswith(".npz") and f.split("_")[0] in kinds),
@@ -1111,7 +1119,7 @@ def table():
         rows.append(r)
 
     K = {n: lobes_k(np, run["t"], run["pt0"]) for n, run in runs.items()
-         if n.split("_")[0] in ("in", "long", "lmode6", "lmode7", "lbump6")}
+         if n.split("_")[0] in ("in", "long", "lpow7", "lpow8", "lmode6", "lmode7", "lbump6")}
     for name, v in K.items():
         kind, cells = name.split("_")
         r = row(f"k-{name}", dict(cells=int(cells)))
@@ -1138,6 +1146,30 @@ def table():
             if len(di) > 2:
                 r["lobe_ratio_23"] = f"{di[2] / di[1]:.5f}"
         rows.append(r)
+
+    # power iteration: a row per pass (pass_<chain><n>_<cells>.npz), then the last shapes against chain A's
+    x = np.arange(N_X1 + 1) / N_X1
+    passes = {}
+    for f in os.listdir(folder):
+        m = re.fullmatch(r"pass_([A-Z])(\d+)_(\d+)\.npz", f)
+        if m:
+            z = np.load(os.path.join(folder, f))
+            v = series(np, z, x)
+            passes[m[1], int(m[3]), int(m[2])] = v / rms(np, v), json.loads(str(z["meta"]))
+    for (chain, cells, n), (v, info) in sorted(passes.items()):
+        r = row(f"pass-{chain}{n}_{cells}", dict(cells=cells))
+        r.update({"pass": n}, eps=info["E"], growth=f"{info['growth']:.6f}", cos=f"{info['cos']:.6f}",
+                 degree=info["degree"], round_trip=f"{info['round_trip']:.2e}", replay=info["run"], status=info["run_status"])
+        if (chain, cells, n - 1) in passes:
+            r["shape_diff"] = f"{rms(np, v - passes[chain, cells, n - 1][0]):.3e}"
+        rows.append(r)
+    last = {(c, g): passes[c, g, max(n for cc, gg, n in passes if (cc, gg) == (c, g))] for c, g, _ in passes}
+    for name, key in (("starts", ("B", 4096)), ("grids", ("D", 8192)), ("sizes", ("C", 4096))):
+        if key in last and ("A", 4096) in last:
+            (a, ia), (b, ib) = last["A", 4096], last[key]
+            r = row(f"last-{name}", dict(cells=key[1]))
+            r.update(shape_diff=f"{rms(np, a - b):.3e}", growth_diff=f"{ib['growth'] / ia['growth'] - 1:+.3e}")
+            rows.append(r)
 
     with open(out, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, COLS, lineterminator="\n")
@@ -1224,8 +1256,82 @@ def rate_bars(rows, bad):
                 bad(f"{label}, {g} cells: rate missed")
 
 
+def power_bars(rows, bad):
+    """power iteration: chains A (the mode-shaped guess) and B (the bump) on 4096 cells end within 1% of
+    -e^(Delta/(2 gamma)) and at the same shape (1% rms); D on 8192 cells and C at a tenth of the size agree with A to 1%.
+    --mutate=noturn puts a pass with the sign not turned in A's place, --mutate=noproj asks the chain without the
+    projection to be within 1% at the pass from which B stays there"""
+    mode = -math.exp(DELTA_REF / GAMMA_REF / 2)
+
+    def history(chain, cells):
+        out = []
+        while f"pass-{chain}{len(out) + 1}_{cells}" in rows:
+            out.append(float(rows[f"pass-{chain}{len(out) + 1}_{cells}"]["growth"]))
+        return out
+
+    def settled(h):
+        return next((n + 1 for n in range(len(h)) if all(abs(g / mode - 1) <= TOL for g in h[n:])), None)
+
+    for chain, cells in (("A", 4096), ("B", 4096), ("C", 4096), ("D", 8192), ("N", 4096)):
+        h = history(chain, cells)
+        print(f"chain {chain}, {cells} cells, growth per pass: {' '.join(f'{g:.4f}' for g in h)}; within 1% of "
+              f"{mode:.4f} from pass {settled(h)}")
+        if chain == "N":
+            continue
+        if not h:
+            bad(f"chain {chain}: not run")
+            continue
+        g = h[-1]
+        if chain == "A" and MUTATE == "noturn":
+            turned = [r for n, r in rows.items() if n.startswith("pass-T")]
+            g = float(turned[0]["growth"]) if turned else math.nan
+            print(f"the last pass of A with the sign not turned: growth {g:.4f}")
+        if not abs(g / mode - 1) <= TOL:
+            bad(f"chain {chain}: the last growth, {g:.4f}, is not within 1% of {mode:.4f}")
+        worst = max(float(rows[f"pass-{chain}{n + 1}_{cells}"]["round_trip"]) for n in range(len(h)))
+        if not worst <= ROUND_TRIP:
+            bad(f"chain {chain}: the fit's round trip, {worst:.1e}, is over {ROUND_TRIP:g}")
+    for name, label in (("starts", "the two starts"), ("grids", "4096 and 8192 cells"), ("sizes", "E 1e-6 and 1e-7")):
+        r = rows.get(f"last-{name}")
+        if not r:
+            bad(f"{label}: not compared")
+            continue
+        d, g = float(r["shape_diff"]), float(r["growth_diff"])
+        print(f"{label}: last shapes differ by {d:.3e} rms, growth by {g:+.3e} (bar {TOL:g})")
+        if not (d <= TOL and abs(g) <= TOL):
+            bad(f"{label} disagree")
+    if MUTATE == "noproj":
+        at, h = settled(history("B", 4096)), history("N", 4096)
+        if at is None or len(h) < at:
+            bad("no pass to compare")
+        elif not abs(h[at - 1] / mode - 1) <= TOL:
+            bad(f"without the projection, pass {at} gives {h[at - 1]:.4f}: not yet within 1%")
+
+
+def pure_bars(rows, bad):
+    """the full run with the last shape, replayed: I_j and K_j give -e^(Delta/(2 gamma)) to 1% from lobes 1 to 2 and 2
+    to 3, at both sizes and on both grids (I has no third lobe on 4096 cells)"""
+    mode = -math.exp(DELTA_REF / GAMMA_REF / 2)
+    for kind in ("lpow7", "lpow8"):
+        for g in (4096, 8192):
+            r = rows.get(f"krate-{kind}_{g}")
+            if not r:
+                bad(f"{kind}, {g} cells: not run")
+                continue
+            got = {c: r[c] for c in ("lobe_ratio", "lobe_ratio_23", "k_ratio", "k_ratio_23") if r[c]}
+            print(f"{kind}, {g} cells (the mode: {mode:.4f}): " + ", ".join(
+                f"{'I' if c.startswith('lobe') else 'K'} {'2 to 3' if c.endswith('23') else '1 to 2'} {v}"
+                for c, v in got.items()))
+            if "k_ratio_23" not in got:
+                bad(f"{kind}, {g} cells: no third lobe")
+            for c, v in got.items():
+                if not abs(float(v) / mode - 1) <= TOL:
+                    bad(f"{kind}, {g} cells: {c} {v} is not within 1%")
+
+
 def check():
-    """the bars on the stored table. --part=rate holds the growth rate's bar alone (rate_bars); it is not met, and exits
+    """the bars on the stored table. --part=power (power_bars) and --part=pure (pure_bars) hold the power iteration's.
+    --part=rate holds the growth rate's bar alone (rate_bars); it is not met, and exits
     1. Without it, the bars that are met. Causality: on x <= 1 (and, for the second window, on all cells inside the ray) the
     runs differ by less than the run's own distance from the exact solution on the finer grid, and by 3x less than on
     the coarser. The two array ends, and two extrapolation orders, agree to that distance; an end at 0.98 c shows the
@@ -1242,9 +1348,10 @@ def check():
         fails.append(msg)
         print("FAIL:", msg)
 
-    if opt("part") == "rate":
-        rate_bars(rows, bad)
-        print(json.dumps(dict(part="rate", mutate=MUTATE, failed=len(fails), passed=not fails)))
+    part = opt("part")
+    if part:
+        dict(rate=rate_bars, power=power_bars, pure=pure_bars)[part](rows, bad)
+        print(json.dumps(dict(part=part, mutate=MUTATE, failed=len(fails), passed=not fails)))
         return 0 if not fails else 1
 
     def agree(prefix, col, label, improves=True):
