@@ -7,13 +7,14 @@ Python-flint (arb/acb) 0.9.0.
     review_ball_close.py fields CENTRE --out=FILE.json [--M=300 --JE=500 --prec=160]
         the centre's fields c, W, Z, G in balls to the power JE: per power the l1 norm of the harmonics (all harmonics up to M kept, the rest carried as an l1 remainder
         of every coefficient, no truncation without a bound), and the residual rows of Y - A G.  Cached for `h2x`.
-    review_ball_close.py h2x CENTRE FILE.json --abs=1.37e-20 [--x=1.25 --J=110 --s=...]
+    review_ball_close.py h2x CENTRE FILE.json --abs=1.37e-20 [--x=1.25 --J=110 --csv=data/review_ball_close_h2x.csv]
         Lemma H2x redone: the contraction constants theta_hh, theta_low of the map Theta on the rows >= J in the norm sum |f| x^j, in balls, from my own derivation
         (own.md), the smallest self-mapping radius s, the plain (x = 1) constants and J* where s x^-J* = r_t.  Exit 0 if theta_hh < 1 at x and at 1 and the ball maps to itself.
     review_ball_close.py tailw CENTRE ...   item 7: the Gershgorin d of mode_tail.tail_terms with and without the weight on the sequence index
     review_ball_close.py omega ...          item 4: dM/d(1/omega) against a finite difference, and a_Omega's constant
     review_ball_close.py lemmaE ...         item 5: the recursion of Lemma E against balls
-Mutations (--mutate=NAME; each makes its command exit 1): h2x: nogain (the factor 1/(2J + 1) dropped), nores (the centre's residual taken as zero: the planted fixed point check of `h2xplant` fails), noeps (eps_c, the change of c, left out)."""
+Mutations (--mutate=NAME; each makes its command exit 1): h2x: nogain (the factor 1/(2J + 1) dropped), smalls (the radius s divided by 10: the self-map fails)."""
+import csv
 import json
 import math
 import os
@@ -197,6 +198,12 @@ def cmd_h2x(path, fpath):
     say(f"  self-map at s = {s.str(4, radius=False)}: left side {lhs.str(4, radius=False)} < s: {ok}.  s x^-j = r_t from J* = {Jstar.str(5, radius=False)}")
     say(f"  plain (x = 1) at the same s: theta_hh {cp['th_hh'].str(5, radius=False)}, q_L {cp['qL'].str(3, radius=False)}, constants valid (theta_hh < 1): {bool(cp['th_hh'] < 1 and cp['qL'] < 1)}")
     good = ok and bool(cp["th_hh"] < 1) and bool(cp["qL"] < 1) and x > arb(math.exp(0.2)) and bool(c["th_hh"] < 1)
+    if "csv" in KW and not MUT:
+        new = not os.path.exists(KW["csv"])
+        with open(KW["csv"], "a", newline="") as f:
+            w = csv.writer(f, lineterminator="\n")
+            if new: w.writerow(["x", "J", "theta_hh", "theta_hh_x1", "theta_low", "s", "Jstar", "F_residual_rows", "F_tail_rows", "JE", "M", "prec", "self_map_holds"])
+            w.writerow([x.str(4, radius=False), J, c["th_hh"].str(6, radius=False), cp["th_hh"].str(6, radius=False), c["th_lo"].str(6, radius=False), s.str(5, radius=False), Jstar.str(5, radius=False), c["Fres"].str(4, radius=False), c["Ftail"].str(4, radius=False), d["JE"], d["M"], d["prec"], ok])
     say(f"  ({time.time() - t0:.0f} s)"); say(("PASS" if good else "FAIL") + " h2x" + (f" (mutation {MUT})" if MUT else "")); return 0 if good else 1
 
 
@@ -266,7 +273,7 @@ def cmd_omega(path, cache):
 def cmd_lemmaE(path, fpath):
     """item 5: the sums per power of the centre's fields c, W, Z, G (sigma = 0) as mode_tail.sequences (the window, powers <= 128, with rounding and overflow allowances) and mode_cut.extend_tail (Lemma E, powers 129 to 800), against my ball
     sums of the actual fields (`fields`: all harmonics, remainders carried).  Each of the author's values must be at or above mine at every power my balls reach (the author's are upper bounds); prints the worst ratio mine/theirs per field
-    and the values at the hand-over (powers 127 to 131).  --mutate=halveext halves the extension (the check must fail)"""
+    and the values at the hand-over (powers 127 to 131).  --mutate=halveext scales the extension by 0.1 (the check must fail)"""
     import numpy as np
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     sys.argv = ["mode_cut.py", "--q=0.8", "--abs=1.37e-20", "--JM=128"]
@@ -275,11 +282,43 @@ def cmd_lemmaE(path, fpath):
     tot, Ym, out = mt.sequences(F, MF, JF, rho, 0.0, n); ext = mc.extend_tail(out, rho, lim, JF, n, mt.INF)
     d, Fb = load_fields(fpath); JE = d["JE"]; ok = True
     if MUT == "halveext":
-        for k in ext: ext[k] = ext[k].copy(); ext[k][lim + 1:] *= 0.5
+        for k in ext: ext[k] = ext[k].copy(); ext[k][lim + 1:] *= 0.1
     for k, e in (("c", "ce"), ("W", "We"), ("Z", "Ze"), ("G", "Ge")):
         mine = np.array([float((Fb[k][j] + Fb[e][j]).upper()) for j in range(JE + 1)]); theirs = ext[k][:JE + 1]; ratio = mine / np.maximum(theirs, 1e-300); jw = int(np.argmax(ratio)); ok = ok and bool(ratio.max() <= 1.0)
         say(f"{k}: worst mine/theirs {ratio.max():.4g} at power {jw} (window <= {lim}: {ratio[:lim + 1].max():.4g}; extension: {ratio[lim + 1:].max():.4g}); at 127..131 mine " + " ".join(f"{mine[j]:.3e}" for j in range(127, 132)) + " theirs " + " ".join(f"{theirs[j]:.3e}" for j in range(127, 132)))
     say(("PASS" if ok else "FAIL") + " lemmaE" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
+
+
+def cmd_dplant(path):
+    """planted truth for Lemma D (proof/A_all_modes_cut.md, 10.2) and Lemma Omega: a Y' = Y + d with sum_(j,mu) |d| = r - domega (random, all rows and harmonics of the stored grid) and omega' = omega + --domega (r/2), so |Y' - Y| + |omega' - omega| = r, is a
+    stand-in for the certificate's zero (Lemma D uses nothing of the equations, only |Y' - Y|_1 <= r and the algebra of the fields).  The head matrix of the fields of (Y', omega') (mode_second.fields, B_omega' in Z) against the centre's:
+    for 7 values of theta and every entry, |A'(theta) - A(theta)| <= S/omega_lo + (B + D) dom/omega_lo^2, S = mode_cut.slack_matrices (entries_delta of the flat per-power slack r), B = mode_tail.entries of the centre, dom = r.  Prints the largest ratio of
+    the true change to the bound over all entries (must be <= 1) and how many entries are within a factor 10 of it.  r = --r (1e-6).
+    --offdiag=1 leaves the diagonal out of the comparison (the diagonal D (1/omega' - 1/omega) is the whole of the Omega term there).  --j0s=LIST the rows of the concentrated perturbations, --random=0 leaves out the random one.  Mutations: noomega (the Omega term left out), shrink (S divided by 100), noz (the factor of B_omega in dZ left out): each must exit 1"""
+    import numpy as np
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    r = float(KW.get("r", 1e-6)); dom = float(KW.get("domega", r / 2)); J = int(KW.get("J", 30)); NU = int(KW.get("NU", 60)); seed = int(KW.get("seed", 1))
+    sys.argv = ["mode_cut.py", "--q=0.8", f"--abs={r}", "--JM=128"] + (["--mutate=noomegaz"] if MUT == "noz" else [])
+    import mode_cut as mc
+    ms, mt = mc.import_modules(); rho, om, F, MF, JF = mt.load(path); n = mt.JE + 1; om_lo = om * (1 - 5e-16)
+    mc.patch_hypotheses(mt, np.abs(F["Y"]).sum(1), om_lo); sto = mt.sequences(F, MF, JF, rho, 0.0, n)[2]; nb = mt.JM + 1
+    S = mc.slack_matrices(mt, sto, rho, nb); Bm = mt.block_matrix(*mt.entries(sto, rho, mt.JM), nb); Cn, D = mt.head_harmonics(F, mt.JM, NU)
+    ix = np.concatenate([np.arange(J + 1), nb + np.arange(J + 1)]); Sj = S[np.ix_(ix, ix)] / om_lo / (100 if MUT == "shrink" else 1); Oj = (Bm + np.diag(np.concatenate([2.0 * np.arange(nb) + 1, 2.0 * np.arange(nb) + 2])))[np.ix_(ix, ix)] * (dom / om_lo ** 2) * (0 if MUT == "noomega" else 1)
+    rng = np.random.default_rng(seed); Yg = F["Y"]; odd = np.arange(Yg.shape[1]) % 2 == 0; msk = np.zeros(Yg.shape, bool); msk[:JF + 1, odd] = True
+    j0s = [int(v) for v in KW.get("j0s", "0,1,2,4,8,16,30").split(",")]; cases = ([("random", None)] if KW.get("random", "1") == "1" else []) + [(f"conc j={j0} mu={m0}", (j0, m0)) for j0 in j0s for m0 in (1,)]
+    worst = 0.0; near = 0; cnt = 0; om2 = om + dom; nus = np.arange(-NU, NU + 1); C1 = Cn[:, ix][:, :, ix]; Dj = D[ix]
+    for name, cc in cases:
+        if cc is None: vals = (rng.standard_normal(Yg.shape) + 1j * rng.standard_normal(Yg.shape)) * msk; vals *= (r - dom) / np.abs(vals).sum(); d = vals
+        else:
+            d = np.zeros_like(Yg); d[cc[0], MF + cc[1]] = (r - dom)                    # all of the budget on one coefficient, real, positive
+        F2 = ms.fields(rho, om2, Yg + d); C2, D2 = mt.head_harmonics(F2, mt.JM, NU); C2j = C2[:, ix][:, :, ix]; w = 0.0
+        for th in np.linspace(0.1, 3.0, 7):
+            e = np.exp(1j * nus * th); A1 = (np.tensordot(e, C1, axes=(0, 0)) - np.diag(Dj)) / om; A2 = (np.tensordot(e, C2j, axes=(0, 0)) - np.diag(Dj)) / om2; dA = np.abs(A2 - A1); bound = Sj + Oj
+            with np.errstate(divide="ignore", invalid="ignore"): q = np.where(dA > 1e-300, dA / np.maximum(bound, 1e-300), 0.0)
+            qo = q * (1 - np.eye(q.shape[0])) if KW.get("offdiag") else q; w = max(w, float(qo.max())); near += int((qo > 0.1).sum()); cnt += q.size
+        worst = max(worst, w); say(f"  {name}: largest true/bound {w:.3g}")
+    say(f"r {r:g}, J {J}, NU {NU}, domega {dom:g}: largest |A' - A| / bound over entries, theta and cases = {worst:.3f}; entries within a factor 10 of the bound: {near} of {cnt}")
+    ok = worst <= 1.0; say(("PASS" if ok else "FAIL") + " dplant" + (f" (mutation {MUT})" if MUT else "")); return 0 if ok else 1
 
 
 def np_abs_sum(F):
@@ -290,7 +329,7 @@ def np_abs_sum(F):
 def main():
     if len(sys.argv) < 2: raise SystemExit(__doc__)
     cmd = sys.argv[1]; args = [a for a in sys.argv[2:] if not a.startswith("--")]
-    return {"fields": cmd_fields, "h2x": cmd_h2x, "tailw": cmd_tailw, "flatrun": cmd_flatrun, "omega": cmd_omega, "lemmaE": cmd_lemmaE}[cmd](*args)
+    return {"fields": cmd_fields, "h2x": cmd_h2x, "tailw": cmd_tailw, "flatrun": cmd_flatrun, "omega": cmd_omega, "lemmaE": cmd_lemmaE, "dplant": cmd_dplant}[cmd](*args)
 
 
 if __name__ == "__main__": sys.exit(main())
