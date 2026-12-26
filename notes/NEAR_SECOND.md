@@ -272,7 +272,7 @@ the scale eigenvector keeps 0.0021 of T, over 0.002; α from the passes is −0.
 
 **These passes were not quite linear.** They were made at amplitude 10⁻⁶, and the largest image reaches 8×10³. Solution
 2's pass of that shape differs from its 10⁻¹⁰ pass by 4×10⁻³ at 10⁻⁶, 4×10⁻⁵ at 10⁻⁸, 4×10⁻⁶ at 10⁻⁹, and 4×10⁻⁷ at
-10⁻¹¹ and 10⁻¹²: a quadratic part, the same on every grid, so M* keeps it. The range below is run at 10⁻¹¹.
+10⁻¹¹ and 10⁻¹²: a quadratic part, the same on every grid, so M* keeps it. The second range is run as set out below.
 
 ### A second range of N
 
@@ -294,3 +294,20 @@ Solution 2 has solution 1's misfit at N = 7 from N = 11 on, and that at N = 10 f
 13:** N = 10 misses the first mark by 4% under the flat weight (2.6e-6 against 2.5e-6) and meets it under x⁶, so it
 belongs to the range. The rules are the same; solution 1 goes first at N = 10 to 13, and the method does not decide
 solution 2 if solution 1's mode is not stable there.
+
+### The passes' amplitude: two faults and a rule
+
+A pass is the difference between a run with ε times a basis function added and the control, divided by ε.
+
+- **At ε = 10⁻⁶ it is not linear.** The largest image of step 2's passes (solution 1) differs from its 10⁻¹⁰ pass by
+  0.3% (2.9×10⁻³), and solution 2's by 0.4% (4.2×10⁻³). The quadratic part is the same on every grid, so M* keeps it.
+- **At ε = 10⁻¹¹ rounding wins.** The samples are float64, so the difference carries about 5×10⁻¹⁶/ε of their size.
+  Solution 1's matrices at that amplitude lose the mode at N = 9 and 10 (8192 cells, flat, N = 10: μ = −9.74 at 10⁻⁶,
+  +11.50 at 10⁻¹¹). The first linearity test missed this because it looked at the largest image only.
+
+**Rule, fixed before any solution 2 pass of the second range.** Each basis function k has its own amplitude,
+ε_k = 3×10⁻⁸ / s_k, the same on the three grids. s_k is the largest |image| over x ≤ 1 on 4096 cells: for solution 1
+of its pass at 10⁻¹¹; for solution 2 of its pass at 10⁻⁶ for k ≤ 10, and s₁₀ (k/10)⁴ for k = 11 to 13. No amplitude is
+chosen again after an eigenvalue is seen. The test: the passes of the largest and the smallest image differ from passes
+at 10 ε_k by at most 10⁻⁵ (`near_start.py check --part=linear`); with `--mutate=amp` the passes made at one amplitude
+must fail, 10⁻⁶ on the largest image and 10⁻¹¹ on the smallest.

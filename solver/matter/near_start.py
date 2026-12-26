@@ -11,6 +11,7 @@
     near_start.py evolve --init=initpw_N.npz --ray-k=30 --x0=1.15 --kend=16 --out=full_N.npz   # and, with
         --replay=full_N.npz --bump=1e-7 --shape=m1.npz, full_m1_1e-7_N.npz
     near_start.py check --part=spectrum [--mutate=raw|full|dtau|noplant|inverse|noproj|sign]
+    near_start.py check --part=linear [--mutate=amp]
     near_start.py ray --init=init.npz [--ray-k=18] [--x0=1]
     near_start.py evolve --init=init.npz --out=run.npz [--ray-k=18 --x0=1 [--speed=V] | --edge=X] [--bump=E [--bump-bits=53 | --shape=shape.npz]]
                          [--mutate=scale] [--kend=K] [--margin=8] [--ghosts=2] [--ghost-order=2] [--outside=F]
@@ -1604,9 +1605,9 @@ def galerkin(np, folder, cells):
 
 SPECTRUM_N, SPECTRUM_W, SPECTRUM_CELLS = (7, 8, 9, 10), ("flat", "x6"), (4096, 8192)
 ALL_N = range(7, 14)
-# (pass amplitude, degrees): the range read first, and the range the symmetry misfits ask for (degree_range) with the
+# (pass amplitude, "scaled" where each basis function has its own; degrees): the range read first, and the range the symmetry misfits ask for (degree_range) with the
 # first one again at the same amplitude. Each is judged by the same rules on its own rows
-RANGES = (("1e-06", SPECTRUM_N), ("1e-11", (10, 11, 12, 13)), ("1e-11", SPECTRUM_N))
+RANGES = (("1e-06", SPECTRUM_N), ("scaled", (10, 11, 12, 13)), ("scaled", SPECTRUM_N))
 SPECTRUM_COLS = ["solution", "matrix", "cells", "N", "weight", "mu_re", "mu_im", "lambda_re", "lambda_im", "mark",
                  "overlap_scale", "overlap_T", "coef_T", "coef_scale", "share", "residual", "cond",
                  "dist_4", "dist_8", "dist_12", "dist_16", "x_end_8", "status",
@@ -1766,7 +1767,7 @@ def spectrum_rows(np, folder, gauges, solution):
     (deflated; exact, since the map keeps their span), the matrix with them left in (full), their own 2 x 2 block, and,
     where order_rows finds second order, the matrix extrapolated to no grid spacing (extrapolated)"""
     x = np.arange(N_X1 + 1) / N_X1
-    eps = f"{load_run(np, os.path.join(folder, f'runbas_q0_{SPECTRUM_CELLS[0]}.npz'))['meta']['eps']:.0e}"
+    eps = amplitude(np, folder)
     rows = order_rows(np, folder, solution)
     second = bool(rows) and all(ORDER_BAND[0] <= float(r[c]) <= ORDER_BAND[1]
                                 for r in rows for c in ("norm_ratio", "median_ratio"))
@@ -1952,6 +1953,61 @@ def degree_range(rows):
     return out
 
 
+LINEAR_TOL = 1e-5
+
+
+def amplitude(np, folder):
+    """the amplitude of a folder's basis passes, "scaled" where they differ from function to function"""
+    cells = SPECTRUM_CELLS[0]
+    got = {f"{load_run(np, os.path.join(folder, f))['meta']['eps']:.0e}" for f in os.listdir(folder)
+           if re.fullmatch(rf"runbas_[qr]\d+_{cells}\.npz", f)}
+    return got.pop() if len(got) == 1 else "scaled"
+
+
+def image_sizes(np, folder, cells):
+    """the largest |image| over x <= 1 of each basis function's pass, by name"""
+    W = basis_images(np, folder, cells, project=False)[1]
+    return {f"{k[0]}{k[1]}": float(np.abs(v).max()) for k, v in W.items()}
+
+
+def linear_rows(np, folder, solution):
+    """whether the folder's passes are linear: each lin_<shape>_<label>_<cells>.npz, a pass of a basis shape at another
+    amplitude, against the folder's own pass of that shape; the relative difference of the two images"""
+    cells = SPECTRUM_CELLS[0]
+    found = sorted(f for f in os.listdir(folder) if re.fullmatch(rf"lin_[qr]\d+_[0-9a-z-]+_{cells}\.npz", f))
+    if not found:
+        return []
+    size = image_sizes(np, folder, cells)
+    C = load_run(np, os.path.join(folder, f"ctrlpw_{cells}.npz"))
+    rows = []
+    for f in found:
+        name, label = f.split("_")[1:3]
+        own, other = load_run(np, os.path.join(folder, f"runbas_{name}_{cells}.npz")), load_run(np, os.path.join(folder, f))
+        d = [fields(np, (r["samples"][8] - C["samples"][8])[:2])[:, :N_X1 + 1] / r["meta"]["eps"] for r in (own, other)]
+        rows.append(dict(solution=solution, matrix="linear", cells=cells, shape=name, amplitude=amplitude(np, folder),
+                         mark="largest" if size[name] == max(size.values())
+                         else "smallest" if size[name] == min(size.values()) else "other",
+                         plant_mu=f"{own['meta']['eps']:.1e}", weight=f"against {other['meta']['eps']:.1e}",
+                         residual=f"{np.linalg.norm(d[0] - d[1]) / np.linalg.norm(d[1]):.3e}"))
+    return rows
+
+
+def linear_bars(rows, bad):
+    """on the passes used for the second range (their own amplitude each), a pass and one at another amplitude differ by
+    at most 1e-5 on both the largest and the smallest image. --mutate=amp judges the passes made at one amplitude, 1e-6
+    (quadratic part) and 1e-11 (rounding of the samples), instead"""
+    got = [r for r in rows if r["matrix"] == "linear" and (r["amplitude"] == "scaled") == (MUTATE != "amp")]
+    for r in got:
+        print(f"solution {r['solution']}, {r['mark']} image {r['shape']}, passes at {r['amplitude']} ({r['plant_mu']}) "
+              f"{r['weight']}: {r['residual']}")
+        if not float(r["residual"]) <= LINEAR_TOL:
+            bad(f"solution {r['solution']}: {r['shape']} at {r['plant_mu']} is not linear to {LINEAR_TOL:g}")
+    for solution in ("1", "2"):
+        for end in ("largest", "smallest"):
+            if MUTATE != "amp" and not any((r["solution"], r["mark"]) == (solution, end) for r in got):
+                bad(f"solution {solution}: no linearity row for the {end} image")
+
+
 def control_rows(np, folder, solution):
     """one row per control run in_<cells>.npz of the folder: the distance from the state at Delta/4, /2, 3/4 and one echo"""
     rows = []
@@ -1970,7 +2026,7 @@ def control_rows(np, folder, solution):
 
 
 def spectrum():
-    """spectrum --sol1=DIR[,DIR] [--gauge1=DIR] [--sol2=DIR[,DIR]] [--gauge2=DIR] [--out=data/near_start_second.csv]: spectrum_rows of
+    """spectrum --sol1=DIR[,DIR] [--gauge1=DIR] [--sol2=DIR[,DIR]] [--lin1=DIR] [--lin2=DIR] (folders read for linearity rows only) [--gauge2=DIR] [--out=data/near_start_second.csv]: spectrum_rows of
     solution 1's basis runs (the planted case) and of solution 2's; the symmetry runs are in --gauge<n>, by default the
     basis runs' folder"""
     import numpy as np
@@ -1984,8 +2040,13 @@ def spectrum():
             rows += misfit_rows(np, folder, solution)
             rows += spectrum_rows(np, folder, opt(f"gauge{solution}", folder), solution)
             rows += full_rows(np, folder, solution)
+            rows += linear_rows(np, folder, solution)
             for extra in folders.split(",")[1:]:
                 rows += spectrum_rows(np, extra, extra, solution)
+                rows += linear_rows(np, extra, solution)
+            for other in (opt(f"lin{solution}") or "").split(","):
+                if other:
+                    rows += linear_rows(np, other, solution)
     text = [{k: str(r.get(k, "")) for k in SPECTRUM_COLS} for r in rows]
     for amp, degrees in RANGES:
         column = "mark" if degrees == SPECTRUM_N else "mark_high"
@@ -2335,6 +2396,12 @@ def check():
         print("FAIL:", msg)
 
     part = opt("part")
+    if part == "linear":
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "near_start_second.csv"),
+                  encoding="utf-8") as fh:
+            linear_bars(list(csv.DictReader(fh)), bad)
+        print(json.dumps(dict(part=part, mutate=MUTATE, failed=len(fails), passed=not fails)))
+        return 1 if fails else 0
     if part == "spectrum":
         spectrum_bars(bad)
         print(json.dumps(dict(part=part, mutate=MUTATE, failed=len(fails), passed=not fails)))
