@@ -128,3 +128,43 @@ to my questions, not the papers in full.
    start first (its drift is the truncation seed, ∝ dx²), then plus a₀ times the growing mode, or the fields times 1.01.
    Rate and period to 1% on both grids. A wrong period must leave at once.
 3. **Then** solution 2's modes near D = 20, step 3, and step 4 only with a regridding code.
+
+## 7. The control on solution 1, run
+
+`solver/matter/near_start.py` starts `ell_collapse_dd.py` from solution 1's stored state at D = 20.043653, N cells
+across L₀ (table `solver/matter/data/near_start_control.csv`, runs in raw folder `I1331-control-win2`). **The period is
+met; the growth rate is not established to 1%.** `check` holds the bars that are met and `check --part=rate` exits 1.
+*Numerical evidence.*
+
+- **The arrays' end decides the run.** With the end on the whole grid or on the ingoing light ray, its errors grow and
+  the run fails by t = 0.65, so §4's smooth cut does not work on a fixed grid here. The end used moves faster than
+  light, dr/dt = −1.149 α/a, from x = 1 to the centre at τ₀ + 9Δ/8: nothing enters it. At τ₀ + Δ it holds 125 cells of
+  4096.
+
+| N | distance to the state at Δ/4, Δ/2, 3Δ/4, Δ | Δ from the zeros of Π̃(0) |
+|---|---|---|
+| 2048 | 1.3e-5, 6.9e-4, 2.9e-4, 4.4e-3 | 2.111565 (+0.020%) |
+| 4096 | 3.6e-6, 1.9e-4, 8.0e-5, 1.3e-3 | 2.111263 (+0.006%) |
+| 8192 | 9.9e-7, 5.4e-5, 2.2e-5, 3.6e-4 | 2.111175 (+0.002%) |
+
+- **No rate from a bump** 10⁻⁶ e^(−(r/0.3)²) on Π̃: it did not excite the mode. It is linear in size and sign, but does
+  not grow. A perturbation shaped like two grids' difference at Δ/2 does (650-fold between the first two lobes of
+  Π̃(0)), and the bump's effect at the third lobe is 10⁻⁵ of it: the bump has little of what grows.
+- **Rate from two grids, chosen after seeing the data.** I_j is the extremum of Π̃(0) between its zeros j and j + 1
+  times their distance, K_j the same with the zero before. The mode changes their differences by −e^(Δ/2γ) = −9.282 from
+  lobe to lobe. Below, the ratio, γ against 0.473754 and the growth per echo against 86.16:
+
+| difference | 2048 − 4096 | 4096 − 8192 |
+|---|---|---|
+| I, lobes 1 to 2 | −9.23: +0.27%, 85.1 (−1.2%) | −9.14: +0.72%, 83.5 (−3.1%) |
+| K, lobes 1 to 2 | −9.83: −2.5%, 96.6 | −9.69: −1.9%, 93.9 |
+| K, lobes 2 to 3 | | −9.85: −2.6%, 96.9 |
+
+- The error does not shrink on the finer pair. I has no third lobe there (the 4096 run fails before the fourth zero).
+  The grid also feeds the difference at every step, perhaps about like e^(2τ) (ratio −8.26), close to the mode's.
+- **A perturbation put in once** has no such source, and is not yet the mode: from the second lobe to the third the
+  shaped one grows by −6.1 and the bump by −1.3, on 4096 and 8192 cells. Step 3 cannot take a rate from this method
+  until later lobes agree.
+- **Controls:** Δ × 1.01 (where the state's series reach) starts 6×10⁻³ off and blows up at t = 0.22. Π̃ × 1.01 gives
+  164 per echo. An end at 0.98 α/a grows junk. A bump rounded to float64 is not linear: its cell-to-cell noise grows at
+  the centre. A run to τ₀ + 17Δ/16 takes one thread 5 min on 4096 cells and 14 on 8192.
