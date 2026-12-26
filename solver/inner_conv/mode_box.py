@@ -403,7 +403,7 @@ def _state(a):
             if qq > 0.9: continue
             dE = 1.01 * TE / (1 - qq); dc = 1.01 * v["c"] * rf * dE / 2; dW = dc * v["Y"]; dZ = 1.05 * dW / rf; dG = 1.01 * (dc * v["Z"] + v["c"] * dZ); dP = 1.01 * float(b.b) * rf * v["Z"] * dZ; new = dict(c=dc, W=dW, G=dG, Y1=e1 * rf * dE * v["Y"], Z1=float(b.b) * rf * ((1 + e1 * rf * v["E"]) * dZ + 1.01 * e1 * rf * dE * v["Z"]), R1=e1 * rf * (dP + 2.01 * dE))
             if max(new.values()) < tau: tau = max(new.values()); keep = new
-        R = float(kw["radius"]); v = b.change(ex, ns, h, y1(1.0), w1, 0.0, 1.0, float(b.a)); out.update(err=err, tau=keep, moved=moved_by(v, ns.rf, float(b.b), R, 1 / (1 - 1.01 * R / ns.w0)), ec=str(b.c), h=str(b.h))
+        R = float(kw["radius"]); v = b.change(ex, ns, h, y1(1.0), w1, 0.0, 1.0, float(b.a)); out.update(err=err, tau=keep, moved=moved_by(v, ns.rf, float(b.b), R, 1 / (1 - 1.01 * R / ns.w0) + 1e-15), ec=str(b.c), h=str(b.h))
     return out
 
 
