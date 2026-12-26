@@ -394,6 +394,9 @@ diagonal balancing (`--tj=balance`) helps.
   eigenvalue of that block is closer to the shift than 0.92, as far as inverse iteration tells. At 0.55 + 2.4i and
   0.55 + 4i it did not converge. The (60, 31) value 0.499 + 1.608i is not reached on (100, 35).
 
+- The center's cut does not matter here. Cut at power 115 or 100 (from 130) and corrected again, it gives 0, 1, 2 and
+  the three pairs on (96, 31) within 5×10⁻¹⁶ of the uncut center's.
+
 Numerical evidence for at least 9, with the three pairs next to the third's two. An eigenvalue with −0.1 ≤ Re λ < 1.2
 could still be missed.
 
@@ -448,4 +451,8 @@ and `l4_part12.json.part` is a step kept by the fourth center's own run):
     python3 solver/inner_conv/mode_second.py DIR_45/center/l5.json spectrum --prec=dd --lu=block --J=108 --M=35 --tj=0.7 --no_walk --also=2.692783+2.19235j,3.253125+3.285374j,3.814531+4.39066j --inner=2 --max_lu=8 --step_tol=1e-18 --out=DIR_45/res/s5_J108_M35
     python3 solver/inner_conv/mode_second.py DIR_45/center/l5.json spectrum --prec=dd --lu=block --walk_only --line=1.5 --J=116 --M=31 --tj=0.7 --tj_count=0.85 --out=DIR_45/res/s5_J116_M31
     python3 solver/inner_conv/mode_dd.py walk
+    python3 solver/inner_conv/center_ladder.py DIR_45/center/l4.json l4_J115.json --rho=1/60 --J=115 --its=3
+    python3 solver/inner_conv/mode_second.py l4_J115.json spectrum --prec=dd --lu=block --J=96 --M=31 --tj=0.7 --no_walk --also=2.139273+1.126087j,2.720351+2.227643j,3.290424+3.345052j --inner=2 --max_lu=8 --step_tol=1e-18 --out=cut_J115
+    python3 solver/inner_conv/center_ladder.py DIR_45/center/l4.json l4_J100.json --rho=1/60 --J=100 --its=3
+    python3 solver/inner_conv/mode_second.py l4_J100.json spectrum --prec=dd --lu=block --J=96 --M=31 --tj=0.7 --no_walk --also=2.139273+1.126087j,2.720351+2.227643j,3.290424+3.345052j --inner=2 --max_lu=8 --step_tol=1e-18 --out=cut_J100
     python3 solver/inner_conv/modes_all_csv.py DIR DIR_DD DIR_45
