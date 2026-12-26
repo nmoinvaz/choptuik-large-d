@@ -238,7 +238,7 @@ solve, 37 to 42 minutes, missed: 58 minutes at a load of 32 to 35.
 - Time: 40 to 60 minutes on 4 threads.
 - 192 points cannot confirm it: their constraint is 9.5e-7 at D 3.0026, so it breaks the limit below.
 
-## The second setting at D 3.0017, written 2026-12-26 20:42 UTC, while D 3.0017 is still being solved
+## The second setting at D 3.0017, written 2026-12-26 20:40 UTC, while D 3.0017 is still being solved
 
 The second settings so far weighed the constraint ten times less than the walk (tau_c 1e-8 for 1e-9). Theirs came out 26 times larger at D 3.0026 on 192
 points (2.5e-5 for 9.5e-7) and 42 times larger at D 3.0021 on 256 (5.1e-7 for 1.2e-8). At D 3.0017 with 1e-8 it would be 2e-6 to 7e-6, over the limit.
@@ -246,3 +246,19 @@ So this one takes the walk's weight, 1e-9. It still has other nodes and other or
 
 - Its constraint: 5e-8 to 6e-7 (70 %). Its Δ within 1e-10 of the walk's (85 %).
 - 192 points from the state on 256: within 5e-9 (75 %), their constraint 2e-5 to 1e-4.
+
+### Outcome at D 3.0017, first try
+
+Refused after 1210 s, so the forecast that it solves in 40 to 60 minutes missed. The first weak step was 0.55, and the program stops a solve at 0.5 or
+more. The two other extrapolated starts below D 3.003 had 0.43 (D 3.0021 on 256 points, solved) and 0.56 (on 192, refused). The walk's own half step
+did not come, because its smallest step --min is 0.002 in D and the half step here is 0.0002.
+
+## A half step, D 3.0019, then D 3.0017 again, written 2026-12-26 20:44 UTC, before the solves
+
+At equal steps in ln(D - 3) the error of the start of order 9 falls to 0.19 of itself at a half step.
+
+- D 3.0019: Δ = 14.21615 ± 0.00005 (80 %; the polynomials of degree 2 to 10 give 14.216107 to 14.216198). First weak step 0.05 to 0.2. Constraint 1e-8
+  to 6e-8.
+- D 3.0017: Δ as before. First weak step under 0.3 (75 %). Constraint 2e-8 to 2e-7.
+- Time: 25 to 45 minutes each on 8 threads.
+- If D 3.0019 is refused too, or D 3.0017 again, I stop there.
