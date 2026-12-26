@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 643 result · 92 negative · 116 correction · 8 retraction · 58 superseded
+60 discovery · 645 result · 92 negative · 116 correction · 8 retraction · 58 superseded
 
 ## Discovery
 
@@ -73,6 +73,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1062"></a>F1062 | 2026-12-26 | A second program, started from the solver's states, converges on solutions 6 to 11 at D = infinity and finds the field equations met, also at D = 1000. Its periods agree with the table's from 4e-14 at solution 6 to 5e-9 at solution 11. No search for further solutions between them was made. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1061"></a>F1061 | 2026-12-26 | The certificates at D = 175 and D = 150 are reviewed and hold. The 16 bounds used at 1/(D - 2) > 0 were derived again by hand, and a second program gets the residual and 40 sample columns below the printed bounds. The bound of the second derivative rests on one program. Estimates say that D 140 and 130 would need about 100 and 116 powers. | certified | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f999"></a>F999 | 2026-12-25 | Rule for the smooth solutions without an echo at large r: N = (D-2)/2 + m + 3/4 + b(1 - Q/2)/r, Q = r^2/(D-2), b = 0.91026. All 45 tried at five D from 27 to 152 lie within 0.56/r^2, nine of them forecast with a tolerance first. It would give infinitely many at every large whole D. The factor 1 - Q/2 is read off, not derived. | conjecture | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f997"></a>F997 | 2026-12-25 | Smooth self-similar scalar solutions without an echo, regular at the center and the light cone, exist and are infinitely many at every real D with 3 < D < 6 (proved by hand, algebra checked by script). For each large whole k there is one with N = n/(2(1 - r^2/n)), n = D - 2, between k and k + 1. Read by the coordinator session only; no outside review. | proved | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f996"></a>F996 | 2026-12-25 | For every real D >= 2002 the all-harmonics solution has exactly one growing physical mode (spherical perturbations): three modes right of Re lambda = -0.1, two of them time shifts, the third real and above 1.5. The line -0.1 is complete, 43 pieces to Im 3.830 (omega at most 3.822136), largest column 0.9661. The review's program accepts them; its controls fail. | certified | stability mode count | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
