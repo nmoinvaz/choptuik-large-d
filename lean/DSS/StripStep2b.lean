@@ -18,8 +18,13 @@ With `ζ = ζ(ω)` (the inverse of the Schwarz-Christoffel map, `Zup` from above
   continuous `e`, `|e| ≤ 1/2`, with `e = T e` (equation (3) on horizontal rays); `e` is holomorphic on the interior and real
   on the top line and on the upper side of the slit.  `step2_lower` is the same below the slit with `Zlo`.
 
-Not in Lean: the diagonal part of Ω₁ (`x − y ≤ −2R`), the independence of the path, the ODE (2) for `e`, and
-the link with `cone_smooth_iff_ode` (it needs `e` near the cone, which lies in the diagonal part).
+`step2_upper` and `step2_lower` also give the ODE (2) for `e` in the interior (`e' = e + b`) and that `e` is the only continuous
+`e'`, `|e'| ≤ 1/2`, that solves it there (the note's "the only one that is bounded").  `lemma1_note_up`, `lemma1_note_lo`,
+`lemma1_note_st`: `|a_i| ≤ 4/d` in the note's parameters (`d = min(|ω|, πλ/4)` with `λ = nκ/(1 + κ)`; `d = min(|ω|, πN/2)`).
+
+Not in Lean: the diagonal part of Ω₁ (`x − y ≤ −2R`, reached by the diagonal path of the note), where the integral depends on the
+path and its independence (Cauchy on a region that is not convex, or the flow of a holomorphic ODE) is not proved; so `e` is
+not constructed near the cone, which lies in that part (`StripCone.lean` takes it as a hypothesis).
 -/
 
 set_option autoImplicit false

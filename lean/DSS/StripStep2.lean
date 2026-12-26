@@ -22,6 +22,8 @@ on the closed ball of radius `1/2` of the bounded continuous functions on a set 
 * `step2_holomorphic`: if the `a_i` are holomorphic on the interior of `W`, so is `e` (the iterates `Tᵏ 0` are, by the
   Cauchy estimate and differentiation under the integral; they converge uniformly; Weierstrass).
 * `step2_real`: `a_i` real on a horizontal line gives `e` real there.
+* `step2_ode`: `e` solves `e' = e + b(a₁, a₂, a₃, e)` in the interior (integration by parts, `param_integral_ode`).
+* `step2_ode_unique`: it is the only continuous `e'`, `|e'| ≤ 1/2`, that solves the ODE in the interior (`ode_to_integral`).
 
 What is not in Lean: the part of the region of the note that the horizontal rays do not reach (`x − y ≤ −2R`, reached
 by the diagonal path of the note): there the integral depends on the path, and its independence (Cauchy on a region
