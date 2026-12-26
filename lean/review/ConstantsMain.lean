@@ -60,20 +60,20 @@ partial def reach (env : Environment) (start : Array Name) : NameSet × Array Na
   return (seen, foreign)
 
 /-- The constants of the type of `name`, followed through our definitions. -/
-def check (name : Name) : CoreM (Nat × Array Name) := do
+def check (name : Name) : CoreM (NameSet × Array Name) := do
   let env ← getEnv
   let some ci := env.find? name | throwError "unknown constant {name}"
-  let (seen, foreign) := reach env ci.type.getUsedConstants
-  return (seen.size, foreign)
+  return reach env ci.type.getUsedConstants
 
 elab "#constants_main " id:ident : command => do
   let name ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo id
-  let (n, foreign) ← liftCoreM <| check name
+  let (seen, foreign) ← liftCoreM <| check name
   if foreign.size > 0 then
     throwError "{name}: constants of other DSS files in its type: {foreign}"
-  if n < 100 then
-    throwError "{name}: only {n} constants visited, the walk is too short"
-  logInfo m!"{name}: {n} constants, all from Lean, Mathlib or DSS.MainEchoFree"
+  for c in [`DSS.MainEchoFree.EchoFree, `DSS.MainEchoFree.EinsteinScalar, `DSS.MainEchoFree.Dt, `deriv, `AnalyticAt] do
+    unless seen.contains c do
+      throwError "{name}: the walk did not reach {c}, it does not follow the definitions"
+  logInfo m!"{name}: {seen.size} constants, all from Lean, Mathlib or DSS.MainEchoFree"
 
 elab "#constants_must_fail " id:ident : command => do
   let name ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo id
@@ -93,7 +93,7 @@ theorem planted_other_file : DSS.EchoFreeCenter.ev 0 0 = DSS.EchoFreeCenter.ev 0
 theorem planted_lemmas_file : DSS.MainEchoFreeLemmas.reg 1 = DSS.MainEchoFreeLemmas.reg 1 := rfl
 
 -- planted: reached only through the value of a definition of this file
-def plantedDef : ℝ := DSS.EchoFreeCenter.ev 0 0
+noncomputable def plantedDef : ℝ := DSS.EchoFreeCenter.ev 0 0
 
 theorem planted_through_def : plantedDef = plantedDef := rfl
 

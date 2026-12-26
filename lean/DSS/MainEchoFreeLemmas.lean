@@ -1,5 +1,23 @@
 import DSS.EchoFreeLiftThm
 
+/-!
+# The equations in (t, r) from E1–E4 in x (proof/FORMAL.md row 105; #1329)
+
+The proofs behind `DSS/MainEchoFree.lean`, whose statements are read without this file. Fields b, c, p, m of x that solve E1–E4
+and M = 0 (`DSS.CssConstraint.Eqs`, `Mc`) on (0, X), with b, c > 0 and k ((c − x) p − (c + x) m) = −δ x (`Good`, k² = n/2), give
+a = √b(x), α = √b(x) c(x), φ = δ log(−t) + F(x) at x = r/(−t), F′ = k (p + m)/x, and these satisfy the four equations in (t, r):
+
+* `dr_phi`, `dt_phi`: φ_r = k (p + m)/r and φ_t = k c (p − m)/r (the first integral turns δ into c (p − m)).
+* `hamiltonian_eq`, `slicing_eq`, `momentum_eq`, `wave_eq`: the four equations of `EinsteinScalar`, by `hasDerivAt_prof_r`,
+  `hasDerivAt_prof_t` (the chain rule) and the identities `alg_hamiltonian`, `alg_slicing`, `alg_momentum` (M = 0), `alg_wave2`
+  (E1, E3, E4: the coefficients of p′, m′ are x − c, x + c, so the light cone needs no limit).
+* `good_of_cone`: a `ConeSolution` gives these hypotheses: b > 0 (`pos_of_ode`), c > 0 on a shorter cone, the first integral
+  constant (`K_const`) and equal to 2a, F by integration; `center_clause`: the profiles are analytic at 0 (`analyticAt_ev`,
+  `primS`), and `contDiffOn_prof`, `contDiffOn_phi` carry the smoothness from x to (t, r).
+
+Not in Lean: that E1–E4 are the Einstein–scalar equations (`lean/review/check_leanmain.py`, sympy).
+-/
+
 open Set Filter Topology DSS.EchoFreeLiftGlue DSS.CssConstraint DSS.EchoFreeCenter DSS.CentreSeries
 open scoped ContDiff
 open PowerSeries
@@ -147,12 +165,18 @@ theorem hasDerivAt_prof_t {P : ℝ → ℝ} {P' t r : ℝ} (ht : t < 0) (hP : Ha
   have := HasDerivAt.comp t hP h1
   exact this.congr_deriv (by ring)
 
+/-- The partial derivative in t. -/
 def dt (f : ℝ → ℝ → ℝ) (t r : ℝ) : ℝ := deriv (fun s => f s r) t
+/-- The partial derivative in r. -/
 def dr (f : ℝ → ℝ → ℝ) (t r : ℝ) : ℝ := deriv (fun ρ => f t ρ) r
+/-- The field a(t, r) = √(b(x)). -/
 def fa (b : ℝ → ℝ) (t r : ℝ) : ℝ := Real.sqrt (b (r / -t))
+/-- The field α(t, r) = √(b(x)) c(x). -/
 def fal (b c : ℝ → ℝ) (t r : ℝ) : ℝ := Real.sqrt (b (r / -t)) * c (r / -t)
+/-- The field φ(t, r) = δ log(−t) + F(x). -/
 def fphi (δ : ℝ) (F : ℝ → ℝ) (t r : ℝ) : ℝ := δ * Real.log (-t) + F (r / -t)
 
+/-- The hypotheses on the fields of x. -/
 structure Good (n X k δ : ℝ) (b c p m : ℝ → ℝ) : Prop where
   hn : 1 < n
   solves : Solves n b c p m (Ioo 0 X)

@@ -1,10 +1,10 @@
 import DSS.MainEchoFreeLemmas
 
 /-!
-# Echo-free solutions of the Einstein–scalar equations (#1329): the statements, read with nothing but Mathlib at hand
-Not said here: that these are all the echo-free solutions (the theorem lists one for each N_j and does not count the rest);
-that the center r = 0 is part of the region (it is outside t < 0 < r and is described by profiles analytic at x = 0);
-anything on uniqueness, on stability, or on D = n + 2 ≥ 6 (the theorem needs 1 < n < 4).
+# Smooth echo-free solutions of the Einstein–scalar equations (#1329): the statements, to be read with nothing but Mathlib
+Not said: that these are all of them (`theorem1` gives one for each interval (k, k + 1) of N, more are seen; solutions for n ≥ 4 exist and are not here);
+that the center r = 0 is in the region (it is not, t < 0 < r; the profiles of a, α, φ are analytic at x = 0 and a = α = 1 there);
+anything on uniqueness, on stability, or on D = n + 2 ≥ 6.
 -/
 
 namespace DSS.MainEchoFree
@@ -24,12 +24,16 @@ def Dr (f : ℝ → ℝ → ℝ) (t r : ℝ) : ℝ := deriv (fun ρ => f t ρ) r
 def Region (X : ℝ) : Set (ℝ × ℝ) := {q | q.1 < 0 ∧ 0 < q.2 ∧ q.2 < X * -q.1}
 
 /-- **The Einstein equations with a massless scalar field**, Ric = dφ ⊗ dφ, in D = n + 2 dimensions (n real, n > 1), for the
-spherically symmetric metric ds² = −α² dt² + a² dr² + r² dΩ_n² and the field φ, as functions of (t, r) on an open set U
-inside t < 0 < r. With Φ = ∂_r φ and Π = a ∂_t φ / α they are the four equations below. The first three are
-G^t_t = T^t_t (`hamiltonian`), G^r_r = T^r_r (`slicing`) and R_tr = ∂_t φ ∂_r φ (`momentum`), each solved for the derivative of a,
-of α, of a; `wave` is □φ = 0, ∂_t(a ∂_t φ / α) = r⁻ⁿ ∂_r(rⁿ α ∂_r φ / a). Together they are equivalent to
-Ric = dφ ⊗ dφ with □φ = 0 (the angular components follow). Checked by computer algebra against the covariant equations for
-n = 2, 3, 4 in `lean/review/check_leanmain.py`, not in Lean. -/
+spherically symmetric metric ds² = −α² dt² + a² dr² + r² dΩ_n² and a field φ, all functions of (t, r) on an open set U inside
+t < 0 < r. With Φ = ∂_r φ and Π = a ∂_t φ / α the four equations, each from one component of the covariant system:
+* `hamiltonian`: G^t_t = T^t_t (the constraint on t = const), solved for ∂_r a;
+* `slicing`: G^r_r = T^r_r (polar slicing), solved for ∂_r α;
+* `momentum`: the momentum constraint R_tr = ∂_t φ ∂_r φ, that is n ∂_t a/(r a) = ∂_t φ ∂_r φ;
+* `wave`: □φ = 0, that is ∂_t (a ∂_t φ / α) = r⁻ⁿ ∂_r (rⁿ α ∂_r φ / a).
+With T_μν = ∂_μ φ ∂_ν φ − ½ g_μν (∂φ)², the angular components follow (Bianchi identity). Not in Lean: that these four are the
+covariant system. `lean/review/check_leanmain.py` checks it with sympy for n = 2, 3, 4 on the metric written out: the four imply
+every component of Ric − dφ ⊗ dφ, and they are G^t_t − T^t_t, G^r_r − T^r_r, R_tr − ∂_t φ ∂_r φ and □φ up to the factors
+−n/(r a³), n/(r a² α), n/(r a) and −1/(a α). The solutions are C² (so that `deriv` is the partial derivative) with a, α > 0. -/
 structure EinsteinScalar (n : ℝ) (U : Set (ℝ × ℝ)) (a α φ : ℝ → ℝ → ℝ) : Prop where
   isOpen : IsOpen U
   domain : ∀ q ∈ U, q.1 < 0 ∧ 0 < q.2
