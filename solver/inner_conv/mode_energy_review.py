@@ -9,10 +9,12 @@ Written for the review in proof/A_all_modes_energy_review.md. Exact Fractions, s
                                                          sympy, n symbolic, k = 1..kmax: every term of the level-k equation, local and non-local; the coefficient of
                                                          P_k hE is c e x Psi_b (Pi eq) and (-1)^k c e x Pi_b (Psi eq); P_k g never appears (g = I hE, g' = e x hE)
     mode_energy_review.py hlevels [--mutate=q]           P_k H f = (n-1) int t^(n+k) (P_k f)(tx) dt on monomials; ||P_k H f|| <= q_k ||P_k f|| on random polynomials (exact)
-    mode_energy_review.py energy  [--n=5,6,20] [--k=1,2] [--states=50] [--mutate=sign|coef|top|noflux]
+    mode_energy_review.py energy  [--n=5,6,20] [--k=1,2] [--states=50] [--mutate=sign|coef|beta|noflux]
                                                          exact rational check of the level-k rate with the constraint terms in
     mode_energy_review.py number  [--mutate=bigm]        sup|E| by Schwarz-Pick (own route) and Borel-Caratheodory, m_x, k1(D), against the author's table
-    mode_energy_review.py all                            everything; then every --mutate, each of which must exit 1
+    mode_energy_review.py lemmap [--mutate=const]        Lemma P's first step and the two Hardy inequalities, exact
+    mode_energy_review.py controls                       every --mutate above, each of which must exit 1
+    mode_energy_review.py all                            everything, then the controls
 """
 import csv
 import math
@@ -347,13 +349,16 @@ def cmd_energy():
             worst = dict(prin=-9.0, N=-9.0, tot=-9.0); idn = 0.0; slackN = 9.0; nmax = 0
             ratio_by_deg = {}
             for st in range(states):
-                if st < states - 6:
+                SPEC = (("p", 8), ("p", 16), ("p", 24), ("p", 24), ("m", 4), ("m", 8), ("m", 12))
+                if st < states - len(SPEC):
                     deg = rnd.choice([3, 4, 5, 6]); N = max(50, deg + 24)
                     F = [Fr(rnd.randint(-9, 9), rnd.randint(1, 4)) for _ in range(deg + 1)] + [Fr(0)] * (N - deg)
                     G = [Fr(rnd.randint(-9, 9), rnd.randint(1, 4)) for _ in range(deg + 1)] + [Fr(0)] * (N - deg)
                 else:
-                    pq = (4, 8, 16, 24, 24, 16)[st - (states - 6)]; sg_ = 1 if st % 2 == 0 else -1
-                    F, G = packet(3, pq, sg_); deg = max(len(F), len(G)) - 1; N = deg + 24
+                    kind, pq = SPEC[st - (states - len(SPEC))]; sg_ = 1 if st % 2 == 0 else -1
+                    if kind == "p": F, G = packet(3, pq, sg_)
+                    else: F, G = packet(pq, 0, sg_)                 # a narrow smooth bump at x = 3/4 (q = 0, M = pq), not oscillating: H does not average it away
+                    deg = max(len(F), len(G)) - 1; N = deg + 24
                     F = F + [Fr(0)] * (N + 1 - len(F)); G = G + [Fr(0)] * (N + 1 - len(G))
                 bg = background(n, N, random.Random(1000 * n + st))
                 h, R1, one = solve_hE(bg, F, G)
@@ -375,7 +380,8 @@ def cmd_energy():
                     cp_A = padd(pscale(pmul(c, op_d(B, n)), -1), pscale(pmul(cs, B), 2 * sgn * (k + 1)))
                     cp_B = padd(pmul(c, op_ds(A, n)), pscale(pmul(pmuls(cs), A), 2 * sgn * (k + 1)))
                 if MUT == "coef": cp_A = padd(pscale(pmul(c, op_ds(B, n) if k % 2 == 0 else op_d(B, n)), -1), pscale(pmul(pmuls(cs) if k % 2 == 0 else cs, B), 2 * sgn * k))
-                trA = pscale(padd(xdx(A, ka), pscale(A, k + 1)), -1); trB = pscale(padd(xdx(B, kb), pscale(B, k + 1)), -1)
+                tsg = 1 if MUT == "sign" else -1
+                trA = pscale(padd(xdx(A, ka), pscale(A, k + 1)), tsg); trB = pscale(padd(xdx(B, kb), pscale(B, k + 1)), tsg)
                 prA = padd(trA, cp_A); prB = padd(trB, cp_B)
                 rate_prin = inner(A, prA, ka, n, Xr) + inner(B, prB, kb, n, Xr)
                 # the claimed closed form: beta part and boundary
@@ -395,7 +401,7 @@ def cmd_energy():
                 else:                                # P_k hE = x h~ (V-type): c e x Psi_b x h~ = V-rep e c s G_b h~; (-1)^k c e x Pi_b x h~ = S-rep -e c s F_b h~
                     N_A = pscale(pmul(pmuls(bg["Gb"]), pmul(c, Pk_hE)), e)
                     N_B = pscale(pmul(pmuls(bg["Fb"]), pmul(c, Pk_hE)), e * sgn)
-                if MUT == "top": N_A = pscale(N_A, -1)
+                if MUT == "top": N_A = pscale(N_A, -1); N_B = pscale(N_B, -1)
                 rate_N = inner(A, N_A, ka, n, Xr) + inner(B, N_B, kb, n, Xr)
                 restA = padd(padd(At, pscale(prA, -1)), pscale(N_A, -1)); restB = padd(padd(Bt, pscale(prB, -1)), pscale(N_B, -1))
                 nrest = float(norm2(restA, ka, n, Xr) + norm2(restB, kb, n, Xr)) ** 0.5
@@ -408,7 +414,7 @@ def cmd_energy():
                 # bounds
                 mx = max(abs(float(2 * Fr(i, 200) * Xr * peval(cs, (Fr(i, 200) * Xr) ** 2))) for i in range(201)) * 1.001
                 cmaxv = bsup(c, Xr)
-                beta = (n + 1) / 2 - (k + 1) + (k + 0.5) * mx
+                beta = (n + 1) / 2 - (k + 1) + (k - 2 if MUT == "beta" else k + 0.5) * mx
                 assert cmaxv < 1.6, cmaxv
                 qk = (n - 1) / ((n + 1) / 2 + k)
                 a2 = float(e) * max(abs(float(peval(c, (Fr(i, 400) * Xr) ** 2) * peval(bg["Fb"], (Fr(i, 400) * Xr) ** 2) * Fr(i, 400) * Xr)) for i in range(401)) * 1.001
@@ -423,19 +429,51 @@ def cmd_energy():
                 if s_tot < 0 or s_prin < 0 or s_N < 0: say(f"      state {st} (deg {deg}): s_prin {s_prin:.4f} s_N {s_N:.4f} s_tot {s_tot:.4f}; rate/L2 {float(rate) / float(lam2):.4f}, prin/L2 {float(rate_prin) / float(lam2):.4f}, N/L2 {float(rate_N) / float(lam2):.4f}, rest {nrest / lam:.4f}, beta {beta:.4f}, Cn {Cn:.4f}")
                 worst["prin"] = max(worst["prin"], -s_prin); worst["N"] = max(worst["N"], -s_N); worst["tot"] = max(worst["tot"], -s_tot)
                 slackN = min(slackN, s_N)
-                summary.append((n, k, s_prin, s_N, s_tot, float(rate) / float(lam2), beta, Cn, st >= states - 6))
+                summary.append((n, k, s_prin, s_N, s_tot, float(rate) / float(lam2), beta, Cn, st >= states - 7))
             rows = [r for r in summary if r[0] == n and r[1] == k]
             pk = [r for r in rows if r[8]]
-            say(f"      packets: rate/|L|^2 {min(r[5] for r in pk):.4f} .. {max(r[5] for r in pk):.4f}; bound beta_k + C_nl = {rows[0][6]:.4f} + {rows[0][7]:.4f}; least slack of the principal part {min(r[2] for r in pk):.4f}; of the total {min(r[4] for r in pk):.4f}")
+            say(f"      specials (4 packets, 3 smooth bumps): rate/|L|^2 {min(r[5] for r in pk):.4f} .. {max(r[5] for r in pk):.4f}; bound beta_k + C_nl = {rows[0][6]:.4f} + {rows[0][7]:.4f}; least slack of the principal part {min(r[2] for r in pk):.4f}; of the total {min(r[4] for r in pk):.4f}")
             check(f"n = {n}, k = {k}, {states} states: principal rate = beta-form + boundary + (-1)^k (2k+1) int c_x A B, exactly (largest difference {idn:.1e})", idn < 1e-9)
             check(f"n = {n}, k = {k}: principal rate <= beta_k |Lambda_k|^2 (boundary term <= 0): least slack {min(r[2] for r in rows):.4f}, mean rate/|L|^2 {sum(r[5] for r in rows) / len(rows):.4f}, beta {rows[0][6]:.4f}", worst["prin"] <= 0)
             check(f"n = {n}, k = {k}: |<Lambda_k, N_top>| <= C_nl |Lambda_k|^2 with q_k |a||b| / (1 - q_k sup|R1|), C_nl = {rows[0][7]:.4f}: least slack {slackN:.4f}", worst["N"] <= 0)
             degs = sorted(ratio_by_deg)
             rr = [max(ratio_by_deg[d]) for d in degs]
             say(f"      ||rest|| / ||W||_(k-1) by degree (largest over states): " + ", ".join(f"{d}: {r:.3g}" for d, r in zip(degs, rr)))
-            check(f"n = {n}, k = {k}: the remainder after principal and top-order non-local terms is lower order: ||rest||/||W||_(k-1) does not grow with the degree", rr[-1] < 3 * rr[0] + 1)
+            check(f"n = {n}, k = {k}: the remainder after principal and top-order non-local terms is lower order: ||rest||/||W||_(k-1) does not grow with the degree", rr[-1] < 3 * rr[0])
             check(f"n = {n}, k = {k}: total: rate <= (beta_k + C_nl)|Lambda_k|^2 + ||rest|| |Lambda_k|: least slack {-worst['tot']:.4f}", worst["tot"] <= 0)
     return summary
+
+
+
+def cmd_lemmap():
+    """Lemma P's first step and the Hardy identity of section 5, exact rational arithmetic on random polynomials"""
+    rnd = random.Random(11); Xr = Fr(8, 5); worstV = Fr(0); worstS = Fr(0); idn = Fr(0); hardy = Fr(0); hardyS = Fr(0)
+    cV = Fr(1, 2) if MUT == "const" else Fr(1)
+    for n in (5, 6, 20, 1111):
+        for _ in range(12):
+            G = [Fr(rnd.randint(-9, 9), rnd.randint(1, 4)) for _ in range(rnd.randint(1, 7))]
+            F = [Fr(rnd.randint(-9, 9), rnd.randint(1, 4)) for _ in range(rnd.randint(1, 7))]
+            dsG = op_ds(G, n); dF = op_d(F, n)                                  # d* of V-type g = x G (S-type result), d of S-type F (V-type result)
+            nV = norm2(dsG, "S", n, Xr); nS = norm2(dF, "V", n, Xr)
+            for i in range(1, 41):
+                x = Xr * i / 40; s = x * x
+                gx = x * peval(G, s)
+                worstV = max(worstV, gx * gx * x ** (n - 1) * (n + 1) / (cV * nV) if nV else 0)
+                fx = peval(F, s) - peval(F, Xr * Xr)
+                worstS = max(worstS, fx * fx * x ** (n - 1) * (n - 1) / nS if nS else 0)
+            # ||d* g||^2 = ||g'||^2 + n ||g/x||^2 + n X^(n-1) g(X)^2, g = x G: g' = (G + 2 s G_s) in G-tilde form (x^0): V-type of x^n weight: g'^2 x^n = (G + 2 s G_s)^2 x^n
+            gp = padd(G, pscale(pmuls(pder(G)), 2)); gpn = inner(gp, gp, "S", n, Xr)
+            gx2 = norm2(G, "S", n, Xr)                                         # ||g / x||^2 = int G^2 x^n
+            gX = Xr * peval(G, Xr * Xr)
+            idn = max(idn, abs(nV - (gpn + n * gx2 + n * Xr ** (n - 1) * gX * gX)))
+            hardy = max(hardy, n * gx2 / nV if nV else 0)
+            hF = padd(F, [-peval(F, Xr * Xr)])                                  # f - f(X)
+            lhsS = sum(u * v * Xr ** (n - 1 + 2 * (i + j)) / (n - 1 + 2 * (i + j)) for i, u in enumerate(hF) for j, v in enumerate(hF))
+            hardyS = max(hardyS, lhsS * (n - 1) ** 2 / (4 * nS) * (2 if MUT == "const" else 1) if nS else 0)
+    check("Lemma P, V-type: g(x)^2 <= x^-(n-1) ||d*g||^2 / (n+1) at 40 points, 48 random polynomials, n = 5, 6, 20, 1111", worstV <= 1, f"largest ratio to the bound {float(worstV):.4f}")
+    check("Lemma P, S-type: (f(x) - f(X))^2 <= x^-(n-1) ||df||^2 / (n-1)", worstS <= 1, f"largest ratio {float(worstS):.4f}")
+    check("Hardy, S-type: int (f - f(X))^2 x^(n-2) <= 4/(n-1)^2 int f'^2 x^n (the near-0 step of the compactness for type S)", hardyS <= 1, f"largest ratio {float(hardyS):.4f}")
+    check("||d*g||^2 = ||g'||^2 + n ||g/x||^2 + n X^(n-1) g(X)^2 exactly (so ||g/x|| <= n^(-1/2) ||d*g||, the Hardy step of the compactness)", idn == 0 and hardy <= 1, f"identity defect {float(idn):.1e}, n||g/x||^2/||d*g||^2 up to {float(hardy):.4f}")
 
 
 # ---- number ---------------------------------------------------------------------------------------------------------------------------------
@@ -501,15 +539,20 @@ def cmd_number():
     return out
 
 
-def cmd_all():
+CONTROLS = [["system", "--mutate=hc"], ["system", "--mutate=sign"], ["speeds", "--mutate=smallX"], ["level", "--kmax=2", "--mutate=coef"], ["level", "--kmax=2", "--mutate=top"],
+            ["hlevels", "--mutate=q"], ["lemmap", "--mutate=const"], ["energy", "--n=5", "--k=1", "--states=8", "--mutate=sign"], ["energy", "--n=5", "--k=1", "--states=8", "--mutate=coef"],
+            ["energy", "--n=5", "--k=1", "--states=8", "--mutate=beta"], ["energy", "--n=5", "--k=1", "--states=8", "--mutate=noflux"], ["number", "--mutate=bigm"]]
+
+
+def cmd_controls():
     me = os.path.abspath(__file__)
-    cmd_system(); cmd_speeds(); cmd_level(); cmd_hlevels(); cmd_energy(); cmd_number()
-    ctl = [["system", "--mutate=hc"], ["system", "--mutate=sign"], ["speeds", "--mutate=smallX"], ["level", "--kmax=2", "--mutate=coef"], ["level", "--kmax=2", "--mutate=top"],
-           ["hlevels", "--mutate=q"], ["energy", "--n=5", "--k=1", "--states=8", "--mutate=sign"], ["energy", "--n=5", "--k=1", "--states=8", "--mutate=coef"],
-           ["energy", "--n=5", "--k=2", "--states=8", "--mutate=top"], ["energy", "--n=5", "--k=1", "--states=8", "--mutate=noflux"], ["number", "--mutate=bigm"]]
-    for a in ctl:
+    for a in CONTROLS:
         got = subprocess.run([sys.executable, me] + a, capture_output=True, text=True).returncode
         check(f"control {' '.join(a)}: exit {got}, wanted 1", got == 1)
+
+
+def cmd_all():
+    cmd_system(); cmd_speeds(); cmd_level(); cmd_hlevels(); cmd_lemmap(); cmd_energy(); cmd_number(); cmd_controls()
     return 1 if BAD else 0
 
 
@@ -521,6 +564,8 @@ def main():
     elif cmd == "hlevels": cmd_hlevels()
     elif cmd == "energy": cmd_energy()
     elif cmd == "number": cmd_number()
+    elif cmd == "lemmap": cmd_lemmap()
+    elif cmd == "controls": cmd_controls()
     elif cmd == "all": return cmd_all()
     return 1 if BAD else 0
 
