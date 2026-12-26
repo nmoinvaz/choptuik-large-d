@@ -1,5 +1,5 @@
 % Infinitely many smooth self-similar scalar-field solutions in every dimension D >= 4.
-% Build: tectonic -X compile main.tex (see Makefile). Figures: plot_members.py, plot_rough_part.py.
+% Build: tectonic -X compile main.tex (see Makefile). Figures: plot_members.py, plot_rough_part.py, plot_formula.py.
 \documentclass[aps,prd,twocolumn,superscriptaddress,nofootinbib,10pt]{revtex4-2}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{array}
@@ -46,13 +46,14 @@
 \affiliation{Independent researcher}
 
 \begin{abstract}
-A scalar field coupled to gravity can collapse to a singularity while looking the same on every scale. In spherical
-symmetry such continuously self-similar solutions form a one-parameter family that is regular at the center. At the past
-light cone of the singularity almost every known member is only finitely differentiable. We prove that infinitely many
-members are analytic there, in every spacetime dimension above three, whole or not. They pile up at one end of the
-family, and in high dimensions there is exactly one for each large integer, at a place given by a simple rule. Up to six
+A scalar field with gravity can collapse to a singularity while looking the same on every scale. In spherical
+symmetry such solutions form a one-parameter family, regular at the center, and at the past light cone of the singularity
+almost every known member is only finitely differentiable. We prove that infinitely many
+members are analytic there, in every spacetime dimension above three, whole or not. They pile up at one end,
+and in high dimensions there is exactly one for each large integer, at a place given by a simple rule. We
+expand it to every order when the integer grows no faster than the dimension, without an explicit error bound. Up to six
 dimensions the proof that there are infinitely many is by hand, and above six it is computer-assisted. We do not study
-the future of the singularity, and what we say on stability is numerical.
+the future of the singularity, and our statements on stability are numerical.
 \end{abstract}
 
 \maketitle
@@ -104,7 +105,8 @@ $\lambda_0\le nk^2<n$ form one sequence, with exactly one member for every large
 \end{equation}
 \end{theorem}
 
-This one is proved by hand and tells where the members are. It gives no value for $\lambda_0$.
+This one is proved by hand and tells where the members are. It gives no value for $\lambda_0$. Section~\ref{sec:expansion} expands
+the rule to every order in $1/(k\sqrt n)$, as long as $k$ stays away from $1$.
 
 \begin{theorem}[real dimensions]\label{thm:real}
 \textup{(a)} For real $D$ with $3<D<6$ there is a smooth member with $\ell<N<\ell+1$ for every integer
@@ -340,6 +342,86 @@ a change of the variables $s$ and $u$ by real polynomials in $s$, $u$ and $\frac
 $\theta\approx b\,(1-\frac{k^2}2)/(k\sqrt n)$, with the computed number $b=2A=0.9103$ (\repo{paper_review_factor.py}). The rest is
 numerically $O(1/(nk^2))$.
 
+\section{The rule to every order}\label{sec:expansion}
+
+Theorem~\ref{thm:large} leaves a correction $\theta$. As long as $k$ stays away from $1$ it can be expanded. In this section and
+in Appendix~\ref{app:expansion} put
+\[
+  r=k\sqrt n,\qquad q=1-k^2,\qquad L=N-\frac n2=\frac{r^2}{2q}
+\]
+(new meanings of $r$ and $q$).
+
+\begin{theorem}[expansion]\label{thm:expansion}
+For every odd $i$ there is a polynomial $g_i$ of degree at most $i$, such that for every $q_0>0$
+and every odd $J$ the members of Theorem~\ref{thm:large} with $q\ge q_0$ satisfy, as $r\to\infty$,
+\begin{equation}\label{eq:expansion}
+  \frac{3L+\sqrt{L^2+4L}}2=2m+\frac52+\sum_{\substack{i<J\\ i\text{ odd}}}\frac{g_i(q)}{r^i}+O(r^{-J}) .
+\end{equation}
+The constant in $O$ depends on $J$ and $q_0$ only. The same holds at $D=\infty$, where $q=1$ and $L=\frac12r^2$.
+\end{theorem}
+
+The left side is $2L+1+O(1/L)$. So \eqref{eq:expansion} contains \eqref{eq:rule}, with $\theta=g_1(q)/(2r)+O(r^{-2})$, and all even powers
+of $1/r$ come from the square root. The proof is by hand, in Appendix~\ref{app:expansion}.
+
+\emph{What the theorem does not give.} It has no size for the error, so no first $m$, and it does not give the polynomials. At one fixed dimension it says nothing, because $r<\sqrt n$ there: $q\ge q_0$ means that $m$ is at most a
+fixed multiple of $n$.
+
+\emph{High dimension.} At $D=\infty$ \eqref{eq:expansion} gives $nk^2=2m+\frac32+O(1/r)$. So from one large member to the next $nk^2$ grows
+by nearly $2$.
+
+\begin{table}
+\centering
+\caption{The coefficients of $q^i$ in $g_5$ and $g_7$. Computed, not proved.}\label{tab:coefficients}
+\begin{ruledtabular}
+\begin{tabular}{crrcrr}
+$i$ & $g_5$ & $g_7$ & $i$ & $g_5$ & $g_7$\\
+\hline
+0 & $0.220984$ & $0.185241$ & 4 & $-0.642097$ & $-18.957174$\\
+1 & $-1.568114$ & $-1.732387$ & 5 & $0.127387$ & $1.561930$\\
+2 & $6.754550$ & $7.401318$ & 6 &  & $0.255724$\\
+3 & $4.444481$ & $-28.587416$ & 7 &  & $-0.107992$\\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\emph{The polynomials, computed.} The angle in the proof can be computed at any $r$ and $q$. From 24 values of $r$, from 100 up, at each of
+16 values of $q$ we solved for the coefficients of $r^0$ to $r^{-23}$. The terms with $r^0$, $r^{-2}$, $r^{-4}$ and $r^{-6}$ come out below
+$10^{-30}$ at $r=100$. The others give
+\begin{align*}
+  g_1&=0.910272\,(1+q),\\
+  g_3&=0.289966-2.160352\,q-0.794944\,q^2-0.165170\,q^3 
+\end{align*}
+and Table~\ref{tab:coefficients}. Each $g_i$ was found from $i+1$ of the 16 values of $q$ and agrees with the others to $10^{-17}$. A
+polynomial of degree $i-1$ does not. The factor $1+q=2-k^2$ and the number $0.910272$ are those of Section~\ref{sec:members}.
+
+\begin{figure}
+\centering
+\includegraphics[width=\columnwidth]{formula.pdf}
+\caption{Members (dots) for $D$ from $3.1$ to $502$, and \eqref{eq:expansion} with the terms to $g_7$ (lines), the same 20 numbers
+everywhere. The lowest row is the flat cosmology. The next is $m=0$, where the formula fails.}
+\label{fig:formula}
+\end{figure}
+
+\begin{table}
+\centering
+\caption{Relative error of $k$ from \eqref{eq:expansion} with the terms to $g_7$, against the computed members.}\label{tab:accuracy}
+\begin{ruledtabular}
+\begin{tabular}{c@{\hspace{3pt}}cccccc}
+$m$ & $D=4$ & $7$ & $12$ & $22$ & $102$ & $502$\\
+\hline
+1 & $3\times10^{-3}$ & $7\times10^{-3}$ & $9\times10^{-3}$ & $1\times10^{-2}$ & $1\times10^{-2}$ & $1\times10^{-2}$\\
+2 & $4\times10^{-4}$ & $9\times10^{-4}$ & $1\times10^{-3}$ & $2\times10^{-3}$ & $2\times10^{-3}$ & $2\times10^{-3}$\\
+3 & $8\times10^{-5}$ & $2\times10^{-4}$ & $3\times10^{-4}$ & $4\times10^{-4}$ & $5\times10^{-4}$ & $5\times10^{-4}$\\
+4 & $2\times10^{-5}$ & $6\times10^{-5}$ & $9\times10^{-5}$ & $1\times10^{-4}$ & $2\times10^{-4}$ & $2\times10^{-4}$\\
+6 & $3\times10^{-6}$ & $8\times10^{-6}$ & $1\times10^{-5}$ & $2\times10^{-5}$ & $3\times10^{-5}$ & $3\times10^{-5}$\\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\emph{Accuracy.} Table~\ref{tab:accuracy} and Figure~\ref{fig:formula} compare the formula with members computed without it. It works at every
+fixed dimension we tried, which the theorem does not explain. It fails at $m=0$. More terms do not always help: at $m=1$ and $D\ge4$ the error
+is larger with $g_7$ than without it. We have not searched the literature for expansions of this kind.
+
 \section{Limits and open questions}
 
 \begin{itemize}
@@ -364,8 +446,12 @@ The checks below were made by agents too, and no expert outside the project has 
  \repo{no_echo_large_D.py}, \repo{no_echo_tip.py}).
 \item \emph{Theorems~\ref{thm:large} and~\ref{thm:real}(a).} An agent that had not seen the work computed the members by its
  own method and read every step of the proofs (\repo{no_echo_large_D_review.py}).
+\item \emph{Theorem~\ref{thm:expansion}.} An agent that had not seen the work read the proof at $D=\infty$ and found no wrong
+ step. The remainder of Lemma~\ref{lem:inner} was only outlined then and is written out since. The agent's own program
+ (\repo{no_echo_formula_review.py}) finds the angle of the formula to $3\times10^{-16}$ at $r=16$. The proof for every $q$ has had no
+ second reader yet. The numbers of Section~\ref{sec:expansion} are from \repo{no_echo_phase_D.py}.
 \item \emph{Formal proof.} Theorem~\ref{thm:real}(a) is proved in Lean~4 with Mathlib, without \texttt{sorry} and with only the
- standard axioms (\texttt{theorem1} in \texttt{lean/DSS/MainEchoFree.lean} of Ref.~\cite{repo}, a file that can be read with
+ standard axioms (\repo{theorem1} in \repo{lean/DSS/MainEchoFree.lean} of Ref.~\cite{repo}, a file that can be read with
  nothing but Mathlib). There the solution is infinitely differentiable at the light cone, in place of analytic. Lean
  starts from four equations for the metric and the scalar as functions of $t$ and $r$. That these are the components of
  \eqref{eq:einstein} is checked by computer algebra, not in Lean.
@@ -673,6 +759,176 @@ Einstein--scalar equations describe a spacelike curve in the plane with metric $
 a speed equal to its curvature (\repo{solver/newmath/curve_flow_check.py}). The members are curves that expand and boost
 at once, a class listed by Halldorsson~\cite[Theorem 9.1]{Halldorsson}.
 \end{remark}
+
+\section{The rule to every order: proof of Theorem~\ref{thm:expansion}}\label{app:expansion}
+
+The notation is that of Appendix~\ref{app:strip}, with a fixed large $M$. As in Section~\ref{sec:expansion}, $r=\sqrt\lambda$,
+$q=\frac1{1+\kappa}$ and $L=\frac\lambda{2q}$. The proof covers $q_0\le q\le1$ at once, and $q=1$ is $D=\infty$
+(Remark~\ref{rem:infinity}). Constants $C$ depend on $q_0$ and on the numbers of terms $J$ and $K$, and $\lambda$ is as large as needed.
+
+\step{Step 0: the equation for $f$}Put $c=1+qz=\frac{\zeta+\kappa}{1+\kappa}$. It vanishes at the light cone. Equation \eqref{eq:planar} becomes
+\begin{equation}\label{eq:fzeta}
+  W(2\zeta zf_\zeta-1-f)=\lambda z^2f,\ \ W=c(1+2\zeta f)+\zeta^2f^2 .
+\end{equation}
+A small difference $d$ of two solutions has, to first order, $d_\zeta=\mu d$ with
+\begin{equation}\label{eq:mu}
+  \mu=\frac12\Bigl(\frac1z-\frac1\zeta\Bigr)+\frac{\lambda z(c-\zeta^2f^2)}{2\zeta W^2},\quad
+  \omega_\zeta=\frac{\lambda z}{2\zeta c} .
+\end{equation}
+
+\stephead{Step 1: the exponent}
+\begin{lemma}\label{lem:exponent}
+Equation \eqref{eq:fzeta} has one formal solution $\hat f=\sum_{l\ge1}\lambda^{-l}P_l(z)z^{-2l}$ with polynomials $P_l$. Along it
+\[
+  \mu=\omega_\zeta+\frac12\Bigl(\frac1z-\frac1\zeta\Bigr)+\sum_{l\ge1}\lambda^{1-l}G_l(z)z^{1-2l}
+\]
+with polynomials $G_l$ of degree at most $2l-2$. In $P_l$ and $G_l$ the coefficient of $z^i$ is a polynomial in $q$ of degree at most $i$. Let
+$\rho=\sum\lambda^{1-l}\rho_l$, where $\rho_l$ is the coefficient of $\frac1z$ in $G_lz^{1-2l}$. Then
+\begin{equation}\label{eq:exponentE}
+  L+\rho=E,\qquad E=1+\tfrac12\bigl(L+\sqrt{L^2+4L}\bigr) .
+\end{equation}
+\end{lemma}
+\begin{proof}
+\begin{enumerate}
+\item Divided by $\lambda$, \eqref{eq:fzeta} gives the terms $f_l$ of $\hat f$ one after the other. The first is $f_1=-c/z^2$. By induction every
+ $f_l$ is a multiple of $c$, has no pole but $z=0$, of order at most $2l$, and is $O(1/\zeta)$ at $\zeta=\infty$. Indeed, if $c$ divides $f$, it
+ divides $W$. If $\zeta f$ is bounded, then $W=O(\zeta)$ and the bracket in \eqref{eq:fzeta} is bounded, and the division by $z^2$ gives $O(1/\zeta)$
+ again. As $q$ enters only through $qz$, the statement on degrees passes on too.
+\item Write $W=c(1+2\zeta f+\zeta^2f^2/c)$ and $c-\zeta^2f^2=c(1-\zeta^2f^2/c)$. So the last term of $\mu$ is $\omega_\zeta$ times a series in which every term
+ after the $1$ has the factor $\zeta c$. This cancels the poles of $\omega_\zeta$ at $\zeta=0$ and $c=0$. What is left has a pole at $z=0$ only, of order
+ at most $2l-1$, and is $O(1/\zeta)$ at $\infty$. That gives the $G_l$. Since $\omega_\zeta=L/\zeta+O(\zeta^{-2})$, in every order
+ $\mu=(L+\rho)/\zeta+O(\zeta^{-2})$.
+\item Put $\zeta=\frac1y$, $f=yF$ and $U=1+2F$. Then \eqref{eq:fzeta} reads
+ \begin{gather*}
+   yW\bigl(-2(1-y)(F+yF_y)-1-yF\bigr)=\lambda(1-y)^2F,\\ yW=(q+(1-q)y)U+yF^2 .
+ \end{gather*}
+ At $y=0$ a solution that is analytic there has $U^2+LU-L=0$. Take the root with $F\to0$ as $\lambda\to\infty$. A small change $d$ of $f$ at fixed
+ $y$ has $yd_y=-(L/U^2+O(y))d$, and $L/U^2=E$ at this root. The rate $-E$ is negative, so by Briot and Bouquet's theorem there is exactly
+ one analytic solution with this value at $y=0$. Along it $\mu=E/\zeta+O(\zeta^{-2})$.
+\item At $1/\lambda=0$ the last equation, divided by $\lambda$, says $F=0$, with the identity as linear part. So any finite number of Taylor
+ coefficients of the solution in item 3 are analytic in $1/\lambda$ near $0$, and they are those of $\hat f$. Compare items 2 and 3.\qedhere
+\end{enumerate}
+\end{proof}
+
+\step{Step 2: away from the tip}Let $0<\beta<\frac13$, $r^\beta\le\eta\le2r^\beta$ and $\zeta_0=1+\iu\eta/r$. Then
+$\omega(\zeta_0)=-\frac{\eta^2}4+\iu\,O(\eta^3/r)$. A short upright piece leads from there to the negative axis, and the path of Step 4 of
+Appendix~\ref{app:strip} leads on to $\omega_t$. The function $\omega/L$ of $\zeta$ depends on $\kappa$ only, and $0\le\kappa\le\frac1{q_0}$. Divided by $L$, the path stays
+in a bounded set on which $\zeta$ is continuous in $\kappa$ too. So by compactness $|\zeta|$ and $|c|$ lie between two positive constants on it, and
+$|\omega|/C\le\lambda|z|^2\le C|\omega|$, $|\omega|\ge\frac15\eta^2$. This also holds on the pieces of length $\frac14|\omega|$ used now.
+
+Let $\hat f_K$ be the sum up to $l=K$. For every $K$, \emph{both $f_c$ and $f_1$ are $\hat f_K+O(|\omega|^{-K-1})$ on the path.} Indeed $\hat f_K$ solves
+\eqref{eq:fzeta} up to $O(|\omega|^{-K-1})$ per unit of $\omega$. So $g=f_c-\hat f_K$ is bounded and has
+$g_\omega=(1+O(1/|\omega|))g+O(|\omega|^{-K-1})$. Integrate from $\omega$ over a length $\frac14|\omega|$ in the direction of Step 2 of Appendix~\ref{app:strip}. The far
+end has a weight below $\e^{-|\omega|/8}$. The same holds for $f_1$.
+
+So the rate $\mu$ of $\delta=f_c-f_1$ is the sum of Lemma~\ref{lem:exponent} up to $l=K$, at the price $O(\eta^{-2K})$ in $\ln\delta$. This sum has the
+integral
+\[
+  \omega+\frac12\ln\frac z\zeta+\rho\ln z+\sum_{l=2}^K\lambda^{1-l}T_l(z),
+\]
+where $T_l$ is real with the powers $z^{2-2l}$ to $z^{-1}$. At $\omega_t$ the arguments of $z$ and $\zeta$ are $\pi$. At $\zeta_0$ that of $z$ is $\frac\pi2$. By \eqref{eq:exponentE}
+$L+\frac\rho2=\frac{L+E}2$. Hence
+\begin{gather}\label{eq:outer}
+  \begin{split}
+  \arg\delta(\omega_t)={}&\arg\delta(\zeta_0)+\pi\Bigl(\frac{L+E}2-\frac14\Bigr)\\ &+B+O(\eta^{-2K}),
+  \end{split}\\
+  B=-\im\omega(\zeta_0)+\frac12\arg\zeta_0-\im\sum_{l=2}^K\lambda^{1-l}T_l\Bigl(\frac{\iu\eta}r\Bigr).\notag
+\end{gather}
+A real power series in $z=\iu\eta/r$ gets an imaginary part from odd powers only. As $\lambda=r^2$ and $\omega=\lambda z^2(\frac14+O(z))$, $B$ has only the
+powers $r^{-i}$ with $i\ge1$ odd:
+\begin{equation}\label{eq:B}
+  B=\sum_{\substack{i<J\\ i\text{ odd}}}b_i(\eta)r^{-i}+O(r^{-J}\eta^{J+2}).
+\end{equation}
+
+\step{Step 3: near the tip}Put $z=\varepsilon v$ with $\varepsilon=\frac1r$ (another new meaning of $\varepsilon$). Then \eqref{eq:fzeta} is
+\begin{equation}\label{eq:v}
+  \begin{gathered}
+  W(2\zeta vf_v-1-f)=v^2f,\\ \zeta=1+\varepsilon v,\qquad c=1+q\varepsilon v .
+  \end{gathered}
+\end{equation}
+\emph{It does not change under $(v,\varepsilon)\mapsto(-v,-\varepsilon)$.} Solved for the derivative it is $f_v=\Psi(v,f,\varepsilon)$, and $\Psi$ changes its sign. Here
+$\omega_v=\frac v{2\zeta c}$, so $\omega=\frac{v^2}4+O(|\varepsilon||v|^3)$, and
+$\Psi_f/\omega_v=1+O(|f|+|v|^{-2})$.
+
+Let $\varepsilon$ have either sign and $r=1/|\varepsilon|$. For $\varepsilon>0$ let $f^\varepsilon(v)$ be $f_1$ at $z=\varepsilon v$. For $\varepsilon<0$ let it be the conjugate of $f_c$ at $z=\varepsilon\bar v$.
+Both solve \eqref{eq:v}, because its coefficients are real. By the mirror symmetry of $\Omega_c$ and $\Omega_1$ both are defined, with $|f^\varepsilon|\le C/|\omega|$, for
+$v_0\le|v|\le5r^\beta$, $0\le\arg v\le\frac\pi2$, where $v_0$ is a constant.
+
+\begin{lemma}\label{lem:inner}
+There are functions $\varphi_i(v)$, real for $v>0$, with $|\varphi_i|\le C|v|^{i-2}$, and polynomials in $q$ of degree at most $i$ at each
+$v$, such that for every $J$ and $v_0\le|v|\le2r^\beta$, $0\le\arg v\le\frac\pi2$,
+\[
+  \Bigl|f^\varepsilon-\sum_{i<J}\varepsilon^i\varphi_i\Bigr|\le C|\varepsilon|^J|v|^{J-2} .
+\]
+\end{lemma}
+\begin{proof}
+\begin{enumerate}
+\item \emph{The $\varphi_i$.} For $|f|\le C|v|^{-2}$ the coefficient of $\varepsilon^j$ in $\Psi$ is $O(|v|^{j-1})$ and a polynomial in $q$ of degree at most $j$, and each
+ derivative in $f$ costs at most a factor $|v|^2$. Insert $f=\sum\varepsilon^i\varphi_i$ in \eqref{eq:v}. For $i=0$ this is \eqref{eq:tip} with $\omega=\frac{v^2}4$,
+ and $\varphi_0=f_+$. For $i\ge1$ it is linear, $\varphi_i'=\Psi_f(v,\varphi_0,0)\varphi_i+S_i$. A product of $l$ functions
+ $\varphi$ in $S_i$ comes with $|v|^{2l}$, so by induction $S_i=O(|v|^{i-1})$, which is $O(|v|^{i-2})$ per unit of $\omega$. Solve by the integral
+ from $\omega$ to $+\infty$ on the path of Step 2 of Appendix~\ref{app:strip}. All this is done for $\omega=\frac{v^2}4$ in $\Omega_1$, which contains $|v|\ge v_0$. Let $x=\re(s-\omega)$ at the point $s$ of the path. The rate is $1+O(1/|s|)$ and
+ $|s|\ge M$, so for large $M$ the weight is at most $\e^{-x/2}$. As $|s/\omega|$ and $|\omega/s|$ are at most $C(1+x)$, the integral is $O(|v|^{i-2})$. It is the only
+ solution that grows no faster than a power as $v\to+\infty$, since the others grow like $\e^{v^2/4}$ up to powers. For $v>0$ the path is real, so $\varphi_i$ is real. The factor
+ $\Psi_f(v,\varphi_0,0)$ does not contain $q$, so the degree in $q$ is as stated.
+\item \emph{The remainder.} Let $F=\sum_{i<J}\varepsilon^i\varphi_i$. With $\tau=\varepsilon|v|$, $|v|^2F$ is a polynomial in $\tau$ with bounded coefficients, and at such an $f$ the
+ function $|v|\Psi$ is analytic and bounded for small $|\tau|$. All its powers of $\tau$ below $J$ are matched. So $F$ solves \eqref{eq:v} up to
+ $O(|\varepsilon|^J|v|^{J-2})$ per unit of $\omega$, and $g=f^\varepsilon-F$ has
+ \[
+   g_\omega=\Bigl(1+O\Bigl(\frac1{|\omega|}\Bigr)\Bigr)g+O\bigl(|\varepsilon|^J|v|^{J-2}\bigr).
+ \]
+ Integrate along the same path, but only up to $x=3r^{2\beta}$. There $|v|\le5r^\beta$, so $\varepsilon v$ is small, and $\omega-\frac{v^2}4=O(r^{3\beta-1})$ is small. So
+ the path stays where the $\varphi_i$ are defined, if these are made with $M$ and $f^\varepsilon$ with $2M$. At the end $g$ is bounded and has a weight below
+ $\e^{-r^{2\beta}}$, which is smaller than every power of $\varepsilon$. The integral of the last term is at most $C|\varepsilon|^J|v|^{J-2}$, as in item 1.\qedhere
+\end{enumerate}
+\end{proof}
+
+\emph{The angle at a fixed $\eta$.} The point $v=\iu\eta$ is its own mirror image, $-\bar v=v$. So the lemma gives there
+\begin{equation}\label{eq:both}
+  f_1=\sum_{i<J}\varepsilon^i\varphi_i(\iu\eta)+\dots,\ \ f_c=\sum_{i<J}(-\varepsilon)^i\,\overline{\varphi_i(\iu\eta)}+\dots,
+\end{equation}
+\[
+  \delta=-2\iu\sum_{i\text{ even}}\varepsilon^i\im\varphi_i-2\sum_{i\text{ odd}}\varepsilon^i\re\varphi_i+\dots
+\]
+By Lemma~\ref{lem:imag} $\im\varphi_0(\iu\eta_0)\ne0$ at a fixed large $\eta_0$. So at $\eta_0$ $\arg\delta$ is $\pm\frac\pi2$, with one sign for all $\varepsilon$ and $q$, plus
+odd powers of $\varepsilon$. Their coefficients are polynomials in $q$ of degree at most the power, since $\varphi_0$ does not contain $q$.
+
+\emph{The angle up to $\eta=2r^\beta$.} There $\delta$ is tiny, and a bound on $f_1$ and $f_c$ alone says nothing about it. Use $\delta_v=\mu_v\delta$ with
+$\mu_v=\int_0^1\Psi_f(v,f_1+s\delta,\varepsilon)\,\dd s$, a smooth function of $f_1$ and $f_c$. An error $e$ in these changes it by $O(|v|e)$. So
+$\mu_v=\sum_{i<J}\varepsilon^i\mu_i(v)+O(|\varepsilon|^J|v|^{J+1})$ on $v=\iu\eta$, with polynomials $\mu_i$ in $q$ of degree at most $i$. By \eqref{eq:both} conjugation exchanges the
+expansion of $f_1$ at $\varepsilon$ with that of $f_c$ at $-\varepsilon$, and $\Psi_f(-v,f,-\varepsilon)=-\Psi_f(v,f,\varepsilon)$. Since $\mu_v$ is symmetric in $f_1$ and $f_c$,
+$\overline{\mu_i}=-(-1)^i\mu_i$ on $v=\iu\eta$. So $\re\mu_i=0$ for even $i$. As $\frac{\dd}{\dd\eta}\arg\delta=\re\mu_v$,
+\begin{equation}\label{eq:inner}
+  \arg\delta(\zeta_0)=\pm\frac\pi2+\sum_{\substack{i<J\\ i\text{ odd}}}\alpha_i(\eta)\varepsilon^i+O(\varepsilon^J\eta^{J+2})
+\end{equation}
+for $\eta_0\le\eta\le2r^\beta$, with $\alpha_i'=\re\mu_i(\iu\eta)$.
+
+\step{Step 4: joining}\emph{For odd $i<2K$ there is a number $\gamma_i$ with $\alpha_i+b_i=\gamma_i+O(\eta^{i-2K})$.} To see this, write $\hat f_K$ in $v$. Its terms are
+$P_l(\varepsilon v)v^{-2l}$, so the coefficient of $\varepsilon^i$ is a sum $\hat\varphi_i$ of real multiples of $v^{i-2l}$, $l\le K$. These $\hat\varphi_i$ solve the equations of the $\varphi_i$ up
+to $O(|v|^{i-2K-2})$ per unit of $\omega$. The difference $\varphi_i-\hat\varphi_i$ grows no faster than a power, so by the integral of item 1 and induction on $i$ it is
+$O(|v|^{i-2K-2})$. On $v=\iu\eta$ one has $(-1)^i\overline{\hat\varphi_i}=\hat\varphi_i$, so by \eqref{eq:both} the same holds for $f_c$. Hence $\mu_i$ differs from the
+coefficient of $\varepsilon^i$ in the sum of Step 2 by $O(|v|^{i-2K-1})$. The imaginary part of the integral of that sum at $\zeta_0$ is $-B$ up to a constant.
+So $(\alpha_i+b_i)'=O(\eta^{i-2K-1})$. Integrate from $\eta$ to $\infty$.
+
+The number $\gamma_i$ does not depend on $K$, because a larger $K$ adds only negative powers of $\eta$ to $b_i$. Now let $\beta=\frac1{2J+4}$, $\eta=r^\beta$ and
+$2\beta K\ge J+1$. The errors in \eqref{eq:outer}, \eqref{eq:B} and \eqref{eq:inner} are then $O(r^{\frac12-J})$. With $J+1$ in place of $J$ this gives, for every $J$,
+\begin{equation}\label{eq:phase}
+  \begin{split}
+  \frac1\pi\arg\delta(\omega_t)={}&\frac{L+E}2-\frac14\pm\frac12\\ &+\frac1\pi\sum_{\substack{i<J\\ i\text{ odd}}}\gamma_ir^{-i}+O(r^{-J}).
+  \end{split}
+\end{equation}
+
+\step{Step 5: the members}By Step 3 of Appendix~\ref{app:strip} the solution is a smooth member exactly if the left side of \eqref{eq:phase} is an integer.
+Put $g_i=-\frac2\pi\gamma_i$ and double \eqref{eq:phase}. For either sign
+\[
+  L+E+\frac12=2j+\sum_{\substack{i<J\\ i\text{ odd}}}g_ir^{-i}+O(r^{-J})
+\]
+with an integer $j$. By Theorem~\ref{thm:large} $L=m+\frac34+o(1)$, and $E=L+2+o(1)$. So $j=m+2$. As $L+E=\frac12(3L+\sqrt{L^2+4L})+1$, this is
+\eqref{eq:expansion}.
+
+\step{Step 6: the degree}By Step 3 $\alpha_i$ is a polynomial in $q$ of degree at most $i$. So is $b_i$. In $\omega$ the coefficient of $\lambda z^{i+2}$ has degree $i$, because
+$\omega_\zeta=\frac{\lambda z}{2(1+z)(1+qz)}$. In $\lambda^{1-l}T_l$ the power $z^{2-2l+i}$ comes with $r^{-i}$ and, by Lemma~\ref{lem:exponent}, with degree at most $i$. The
+angle of $\zeta_0$ has no $q$. So $\gamma_i$ is a limit of polynomials of degree at most $i$ as $\eta\to\infty$, and is one. It does not depend on $q_0$.\qed
 
 \section{Every whole dimension from 998 on}\label{app:tip}
 
