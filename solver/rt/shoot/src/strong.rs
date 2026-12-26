@@ -642,6 +642,10 @@ pub fn joint_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             if !size.is_finite() || !(size < 0.5) || kept.is_some() && size > 1e2 * pass && size > 3.0 * past {
                 break 'jacobians;
             }
+            // a step no shorter than the last one: the factors are those of a state too far away
+            if size > 0.5 * past && size > if k + 1 == noises.len() { tol } else { pass } {
+                break;
+            }
             for (q, &c) in vs.iter().zip(&c) {
                 add::<P>(&mut x, of::<P>(c), q);
             }
