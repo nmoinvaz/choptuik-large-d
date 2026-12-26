@@ -454,24 +454,36 @@ def slow():
 
 
 def turns(args):
-    """winding of D along w = w0..w1, x = x0..x1 (straight), in turns; the points are halved until no step exceeds 1 radian"""
+    """winding of D along omega = w0..w1 (even in ln omega), x = x0..x1 or an arc, in turns
+
+    Steps above 1 radian are halved.  Then every step is halved, and that must not change the result: a lost turn on an edge
+    that two faces share cancels in the balance of flux().
+    """
     w0, w1, x0, x1, arc = args
-    at = lambda t: (w0 + (w1 - w0) * t, x0 * mp.exp(1j * arc * t) if arc else x0 + (x1 - x0) * t)
+    at = lambda t: (w0 * (w1 / w0) ** t, x0 * mp.exp(1j * arc * t) if arc else x0 + (x1 - x0) * t)
     val = lambda t: (lambda w, x: lnD(x / w**2, w, 600, 420).imag)(*at(t))
-    P = [(t, val(t)) for t in (k / 16 for k in range(17))]
-    out, i = 0, 0
-    while i < len(P) - 1:
-        d = float((P[i + 1][1] - P[i][1] + mp.pi) % (2 * mp.pi) - mp.pi)
-        if abs(d) > 1 and P[i + 1][0] - P[i][0] > 1e-4:
-            t = (P[i][0] + P[i + 1][0]) / 2
-            P.insert(i + 1, (t, val(t)))
-        else:
-            out, i = out + d, i + 1
-    return out / 2 / math.pi
+    wrap = lambda d: float((d + mp.pi) % (2 * mp.pi) - mp.pi)
+    P, last = [(t, val(t)) for t in (k / 32 for k in range(33))], None
+    while True:
+        i = 0
+        while i < len(P) - 1:
+            if abs(wrap(P[i + 1][1] - P[i][1])) > 1:
+                t = (P[i][0] + P[i + 1][0]) / 2
+                P.insert(i + 1, (t, val(t)))
+            else:
+                i += 1
+        out = sum(wrap(b[1] - a[1]) for a, b in zip(P, P[1:])) / 2 / math.pi
+        if last is not None and abs(out - last) < 1e-9:
+            return out
+        last = out
+        P = sorted(P + [(t, val(t)) for t in ((a[0] + b[0]) / 2 for a, b in zip(P, P[1:]))], key=lambda p: p[0])
 
 
 def counts():
-    """the scores of the count forecasts: the mean number of zeros with Im e above a mark, from the forecast's own list"""
+    """the scores of the count forecasts: the mean number of zeros with Im e above a mark, from the forecast's own list
+
+    The lists are ladder_endless_gain_forecast.csv and ladder_endless_gain_forecast2.csv.
+    """
     bad = 0
     for r in read("ladder_endless_counts.csv"):
         a, b = float(r["mark_from"]), float(r["mark_to"])
@@ -496,10 +508,11 @@ def flux():
         t = dict(zip(jobs, pool.map(turns, jobs.values(), chunksize=1)))
     N = {k: t["ray " + k] - t["arc " + k] - t["axis " + k] for k in ("lo", "hi")}
     L = t["ray lo"] + t["end ray"] - t["ray hi"] - t["end 0"]
-    A = t["arc lo"] + t["end ray"] - t["arc hi"] - t["end axis"]
+    A = t["arc hi"] + t["end axis"] - t["arc lo"] - t["end ray"]  # its outward side is on the other hand
     R = [z for z in read("ladder_endless_zeros.csv") if lo_ < float(z["omega"]) < hi_ and float(z["x"]) < X]
     R = len(R) - (MUT == "flux")
     ok = all(abs(v - round(v)) < 1e-6 for v in (L, A, *N.values())) and R - round(L) - round(A) == round(N["hi"]) - round(N["lo"])
+    print({k: round(v, 4) for k, v in t.items()})
     print(f"in through x > 0: {R} stored zeros; out through the ray {L:.6f}, the arc {A:.6f}; N(5.9) = {N['hi']:.6f}, N(0.3) = {N['lo']:.6f}", "OK" if ok else "BAD")
     return not ok
 

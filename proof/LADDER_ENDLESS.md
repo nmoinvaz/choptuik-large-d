@@ -54,7 +54,7 @@ of D are exactly the smooth solutions.*
 
 **A1 (proved).** At ξ = 0 the equation for f is linear with the series
 $`{}_2F_0(i\omega/2,(1+i\omega)/2;;4S/\omega^2)`$, so
-$`D(0,\omega)=\pm2\pi(\omega^2/4)^{i\omega}/[\Gamma(i\omega/2)\,\Gamma((1+i\omega)/2)]`$. It has no zero for ω > 0,
+$`D(0,\omega)=2\pi(\omega^2/4)^{i\omega}/[\Gamma(i\omega/2)\,\Gamma((1+i\omega)/2)]`$. It has no zero for ω > 0,
 ln|D(0, ω)| = O(ω), and its argument is O(ω ln ω).
 
 ## 2. From the size of D to the number of solutions
@@ -71,18 +71,19 @@ H(e)=\tfrac12\int_0^\infty\frac{e^{-N}dN}{E_1(N)-e},\qquad \mathrm{Im}\,H>0 .
 - **A2.** For ω ≥ ω₀, D(R, ω) ≠ 0 and its argument, followed in ω, is $`\omega^2\pi R/2+o(\omega^2)`$. Here
   $`\pi R/2=\mathrm{Im}\,Q_-(R)`$, the value from below the axis. For every small η > 0,
   $`u_\omega(R-i\eta)\to\mathrm{Re}\,Q_-(R-i\eta)`$.
-- **A3.** $`\limsup u_\omega\le V`$, uniformly on compact sets of an open set W that holds all points used below.
+- **A3.** For each ξ₀ in an open set W that holds all points used below, and each h > 0: $`u_\omega\le V(\xi_0)+h`$ for
+  ξ near ξ₀ and ω large. V need not be continuous.
 - **A4** gives V. On a connected open set $`U_P`$, V = Re P; it contains a full disc about ξ = 0 and all e = r + iy
   with 0.72 ≤ r, 0 ≤ y ≤ 1.19. On a connected, simply connected open set $`U_Q`$, V = Re Q₋; it contains 0.05 ≤ r ≤
   0.313, 0.4 ≤ y ≤ 0.8, and R − iη for small η. For 0 < r ≤ 1, 0 ≤ y ≤ 1.19, V ≤ Re P + max(0, Re H, δ), δ = 0.0077.
 
 **Step 1: the limit.** The family $`u_\omega`$ is bounded above on compact sets by A3, and $`u_\omega(0)\to0`$ by A1,
 so it does not tend to −∞. Every sequence ω → ∞ therefore has a subsequence with $`u_\omega\to v`$ in $`L^1_{loc}`$, v
-subharmonic, v ≤ V, and $`\limsup u_\omega(z_\omega)\le v(z)`$ when $`z_\omega\to z`$ (Hörmander, *The Analysis of
-Linear Partial Differential Operators I*, Theorem 4.1.9; read as quoted in arXiv:1210.0834, (69)). Hence v(0) ≥ 0 =
-V(0), and v(R − iη) = V(R − iη). Both points are interior points of their sets, where V is harmonic, and v − V ≤ 0 is
-subharmonic there. By the strong maximum principle v = Re P on $`U_P`$ and v = Re Q₋ on $`U_Q`$, for every subsequence.
-In the strip between, v may depend on the subsequence; only its bounds are used.
+subharmonic, v ≤ V at every point, and $`\limsup u_\omega(z_\omega)\le v(z)`$ when $`z_\omega\to z`$ (Hörmander, *The
+Analysis of Linear Partial Differential Operators I*, Theorem 4.1.9; read as quoted in arXiv:1210.0834, (69)). Hence
+v(0) ≥ 0 = V(0), and v(R − iη) = V(R − iη). Both points are interior points of their sets, where V is harmonic, and v −
+V ≤ 0 is subharmonic there. By the strong maximum principle v = Re P on $`U_P`$ and v = Re Q₋ on $`U_Q`$, for every
+subsequence. In the strip between, v may depend on the subsequence; only its bounds are used.
 
 **Step 2: the argument where v is harmonic.** *If $`u_\omega\to\mathrm{Re}\,h`$ in $`L^1_{loc}(W)`$ with h analytic,
 then along a segment J, or a fixed smooth arc, in W without zeros the argument of D changes by ω²(Δ Im h + o(1)),
@@ -119,7 +120,8 @@ Both numbers are certified (C6 in section 3). They hold for every subsequence, s
 
 **Step 4: the curve κ.** Let $`\kappa_y`$ run from ξ = 0 along Im e = y to r₁ + iy, then inside $`U_Q`$ to
 $`z_1=R-i\eta`$, then straight up to R. On the last piece take $`F=e^{i\theta}De^{-\omega^2Q_-}`$ with the constant θ
-that makes F(z₁) real. Its argument changes by at most π(1 + n), n the number of real zeros in [0, η] of
+that makes F(z₁) real. Its argument changes by at most π(1 + 2n), if zeros of F on the way are passed on a small half
+circle. Here n is the number of real zeros in [0, η], with multiplicity, of
 $`G(w)=\tfrac12[F(z_1+iw)+\overline{F(z_1+i\bar w)}]`$, as G = Re F for real w. Here ln|G(0)| = o(ω²) by A2. For |w| ≤
 3η, $`\ln|G|\le\omega^2(2\pi\eta+o(1))`$ by A3: above the axis V = Re Q₊, and Re(Q₊ − Q₋) = π Im ξ ≤ 2πη. Jensen's
 formula gives n ≤ ω²(2πη + o(1))/ln 3. Adding the pieces and letting η → 0, the change of arg D along $`\kappa_y`$,
@@ -287,7 +289,7 @@ for ν and γ, make the map a contraction. At a return to S = 0 a path can be sh
 its end values are the center's. ∎
 
 For *fixed* ω the lemma holds on |S| ≤ s₁(ω, K), with |S| as the small parameter, C₀ = 1 and r₀ = 2S/ω. The path runs
-from S < 0 to S > 0 on a small half circle, below or above. This defines y₋ and y₊.
+from S < 0 to S > 0 close to a small half circle, below or above, so that it is damped. This defines y₋ and y₊.
 
 **Lemma 6 (differences, proved).** *Let y₁, y₂ be two solutions with the bounds of Lemma 5 on a damped path from S₀ to
 S = 0⁺, which ends along real S, and with center values at 0⁺. Then the difference has amplitudes D₁₂, D₁₂\* as in
@@ -316,16 +318,17 @@ conjugates of (v, u, N, C) at $`\bar S`$, with the same center. So u₊ is the c
 minus the conjugate of v₋ − v₊. ∎
 
 **A3 (proved).** *Let W be the set of ξ with e in {0 < r, |y| ≤ 1.19} or r ≥ 3.8, with ξ = 0. On W let V be the
-function of section 3, and for y < 0 its mirror image, with Q₊ for Q₋. For every compact K in W and h > 0 there is ω₀
-with $`u_\omega\le V+h`$ for ξ in K, ω ≥ ω₀.* W holds all of $`U_P`$, $`U_Q`$, the strip, the discs of Lemma 1, and
-the disc |w| ≤ 3η of step 4. *Proof.* Take one ξ₀ in K, and L = L\* − h/3. By section 3 the loops below L\* fill a
-region where S is an analytic function of ψ on Re ψ < L\*, and S → 0 for ψ → ∞. Go from S = 0⁻ on a small circle below
-S = 0 until Re ψ = L. Then go almost straight in the ψ plane, with Re ψ falling slowly, to the point S₀ with ψ = L −
-h/3. Do the same above S = 0. Both paths are damped and stay away from the tips. By Lemma 5 y₋ and y₊ are both within
-B/ω² of the same slow flow at S₀. From S₀ go on to 0⁺, with Re ψ falling. Lemma 6 gives |D| ≤ exp(−ω²(L\* − 2h/3) +
-Bω). The same paths serve for all ξ near ξ₀, since N₀, C₀ and ψ are continuous in ξ at fixed S. This holds at ξ₀ = 0
-too, where N₀ = 0, C₀ = 1, ψ = −1/4S, L\* = 0 and S₀ = 3/8h: the pole t = e goes to infinity there, but nothing
-happens in S. Finitely many ξ₀ cover K. ∎
+function of section 3, and for y < 0 its mirror image, with Q₊ for Q₋. For every ξ₀ in W and h > 0 there are ω₀ and a
+disc about ξ₀ with $`u_\omega\le V(\xi_0)+h`$ for ξ in the disc and ω ≥ ω₀.* W holds all of $`U_P`$, $`U_Q`$, the
+strip, the discs of Lemma 1, and the disc |w| ≤ 3η of step 4. *Proof.* Let L = L\* − h/3 at ξ₀. By section 3 the loops
+below L\* fill a region where S is an analytic function of ψ on Re ψ < L\*, and S → 0 for ψ → ∞. In the ψ plane S = 0⁻
+is +∞, and a small disc about S = 0 is the outside of a large disc. Start from S = 0⁻ in this disc and go around S = 0
+below, on a straight line in ψ on which Re ψ falls, until Re ψ = L. Then go almost straight in ψ, with Re ψ falling
+slowly, to the point S₀ with ψ = L − h/3. Do the same above S = 0. Both paths are damped and stay away from the tips.
+By Lemma 5 y₋ and y₊ are both within B/ω² of the same slow flow at S₀. From S₀ go on to 0⁺, with Re ψ falling. Lemma 6
+gives |D| ≤ exp(−ω²(L\* − 2h/3) + Bω) at ξ₀. The same paths serve for all ξ near ξ₀, with a loss below h/3, since N₀,
+C₀ and ψ are continuous in ξ at fixed S. This holds at ξ₀ = 0 too, where N₀ = 0, C₀ = 1, ψ = −1/4S, L\* = 0 and S₀ =
+3/8h: the pole t = e goes to infinity there, but nothing happens in S. ∎
 
 ## 5. A2: the size and the argument of D at ξ = R
 
@@ -456,15 +459,20 @@ Its constant came from the wrong part of the plane.
 
 ## 7. What is not proved
 
-**The real field.** There a solution carries all odd harmonics, and one complex number S_ν must vanish for each odd ν
-(notes/LADDER_LAW.md). *Assume* that the conditions for ν ≥ 3 can be met by the center's higher harmonics for all (ξ,
-ω) used in section 2, by a family that is analytic in ξ there, and that S₁ on this family has the size and argument of
-D up to o(ω²) in the exponent. Then section 2 applies word for word. Neither part of the assumption is proved. The slow
-flow of section 3 has one harmonic, so the higher harmonics change V itself, and the new V would have to be found
-first.
+In order of difficulty, the hardest first.
 
-**For the complex field** Theorem 1 does not say that every zero has index +1 (all 30 solved have), that the zeros are
-simple, or how many there are to leading order. It is about D = ∞ only: at finite D nothing follows without a bound
-that is uniform in the solution. *Quoted, not proved here:* the compactness theorem of step 1, Jensen's formula and the
-argument principle. *Trusted code:* `geometry` with python-flint 0.9.0 (Arb), one implementation; a float64
-recomputation of C4 to C6 by separate code agrees.
+1. **The real field.** There a solution carries all odd harmonics, and one complex number S_ν must vanish for each odd
+   ν (notes/LADDER_LAW.md). *Assume* (H1) that the conditions for ν ≥ 3 can be met by the center's higher harmonics for
+   all (ξ, ω) used in section 2, by a family that is analytic in ξ, and (H2) that A1 to A3 hold for S₁ on this family,
+   with a height V for which step 3 gives c > 0. Then section 2 gives infinitely many solutions. Neither is proved. The
+   slow flow of section 3 has one harmonic. Higher ones change V, so the new V would have to be found first.
+2. **Finite D.** Theorem 1 is about D = ∞ only. At finite D nothing follows without a bound that is uniform in the
+   solution.
+3. **How many.** The theorem does not say that N(Ω)/Ω² has a limit, that every zero has index +1 (all 30 solved have),
+   or that the zeros are simple.
+4. **Large S.** *Smooth* is the rule at S = 0 only. How a solution goes on for large S is not studied here.
+
+*Quoted, not proved here:* the compactness theorem of step 1, Jensen's formula and the argument principle. *Trusted
+code:* `geometry` with python-flint 0.9.0 (Arb), one implementation; a float64 recomputation of C4 to C6 by separate
+code agrees. *Where to look first for an error:* Lemma 3, Lemma 7 and the first part of Lemma 10. `region`, `slow` and
+`transport` test what these lemmas give, not their proofs.
