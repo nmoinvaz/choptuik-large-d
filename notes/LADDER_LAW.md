@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 10:22 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
+**State, 2026-12-26 11:40 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
 Both of its versions were tested at marks written before the solves, and both failed. With constants from 15 to 50 a
 plain quadratic in √(n + 1) misses 100 by less than either.**
 
@@ -1133,11 +1133,9 @@ and 20. The value −0.225 at 5 was seen before too, and it is off by 0.025. If 
 turn more than what is left of the phase condition. That gives 0.087 of a turn at solution 3, 0.003 at 8, −0.090 at 16,
 −0.189 at 28 and −0.240 at 36. It is refuted if one of them is off by more than 0.03.
 
-*Result: it fails as committed. It misses at 3 and 8 and passes at 16 and 28. 36 is not read yet.*
-
-*Written at 10:24 UTC, before any more of 36 was read:* the solve for its second shape, ℓ = 6.067 with M 41 and J 550,
-did not converge. The next shape in the queue, ℓ = 5.897, is read in its place, together with 5.519. If it does not
-converge either, 36 stays unread, and both forecasts are scored without it.
+*Result: it fails as committed. It misses at 3 and 8 and passes at 16 and 28. 36 was not read.* Two solves were tried
+for the second shape at 36. The one at ℓ = 6.067 (M 41, J 550) did not converge. The one at 5.897, chosen in its place
+at 10:22 UTC, was still running at 11:40, the end fixed for it. One shape gives no line in α², so 36 has no value.
 
 | n | turns of τ, forecast | read | off | within 0.03 | with the source taken out | off |
 |---|---|---|---|---|---|---|
@@ -1162,8 +1160,8 @@ it is 4.62 − 2.26 = 2.36, and ln abs(𝒦) is 4.87 at 28 and 5.01 at 36. If �
 12 and 20 give ω^3.7, so 5.09 at 28 and 5.46 at 36. Each is refuted if the value at 36 is off by more than 0.22, half
 the distance between the two.
 
-*Result so far:* 4.98 at solution 28, or 4.99 with the source taken out. That is halfway between 4.87 and 5.09 and says
-nothing. The value at 36, which decides, is not read yet.
+*Result: undecided.* The value at 36 decides, and it was not read. At 28 the size is 4.98 from the tail's side and 4.98
+at the one shape above the solution (ℓ = 6.133). This is halfway between 4.87 and 5.09, so it favors neither.
 
 *What is still unexplained:*
 
