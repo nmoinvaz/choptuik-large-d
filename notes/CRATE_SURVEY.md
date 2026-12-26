@@ -5,7 +5,8 @@ A survey of 2026-12-26. The crates are multidouble 10.6.0, multishoot 14.0.0 and
 [multisolver](https://github.com/nmoinvaz/multisolver)). `hp` pins 10.5.1, 10.2.2 and 0.9.3, and the shooting solver of
 the Rinne-type gauge (`solver/rt/shoot`, "rtshoot") pins 10.5.1, 14.0.0 and 0.11.0. Nothing in the crates was changed.
 
-Speed is given as the change of time in percent. A number is *measured* when a log is named, and a *guess* is called one.
+Speed is given as the change of time in percent. A number is *measured* when a log is named, and a *guess* is called
+one.
 
 ## 1. Where the time goes
 
@@ -25,17 +26,17 @@ Read from the running programs' logs and clocks between 12:41 and 13:02 UTC.
 
 ## 2. Profiles
 
-* `nk_box.py sample`: the matrix V of `nk_point.Matrices` and, with `--errv=weighted`, the same chain on the moduli. Both
-  are products of a block Toeplitz stack with dense columns, `Matrices.mul`. By flop count (N1 = 119 powers, 190
-  harmonics, 7452 columns, about 27 products a pass) a pass is 4e14 flops, which is the whole of the 22192 s of user time
-  in `s13_norm.log`. The product X′V is under 1 %.
+* `nk_box.py sample`: the matrix V of `nk_point.Matrices` and, with `--errv=weighted`, the same chain on the moduli.
+  Both are products of a block Toeplitz stack with dense columns, `Matrices.mul`. By flop count (N1 = 119 powers, 190
+  harmonics, 7452 columns, about 27 products a pass) a pass is 4e14 flops, which is the whole of the 22192 s of user
+  time in `s13_norm.log`. The product X′V is under 1 %.
 * `mode_box.py`: 1896 of 2159 samples of a worker's main thread are in the BLAS (`sample` on mm5), the complex products
   of `mul` and `amul`. 45 % of all the time in the logs so far went into discs that were then refused (section 4.2).
-* `ladder_newton_n.cpp`: 2615 of 2870 samples are in `dot` (`sample` on macbook-air-m3, M 57, J 3600). Most of them are the
-  Cauchy sums of a power series with a fixed one, about 16 for each of the M + 2 parts at each of the G = (3M + 5)/2
+* `ladder_newton_n.cpp`: 2615 of 2870 samples are in `dot` (`sample` on macbook-air-m3, M 57, J 3600). Most of them are
+  the Cauchy sums of a power series with a fixed one, about 16 for each of the M + 2 parts at each of the G = (3M + 5)/2
   points of the period and each power.
-* `rtshoot newton`: at M 192 one solve is two Jacobians with their use, 227 s and 215 s, then five steps of 6 to 9 s. The
-  second is 107 s for the factors, 40 s for the weak subspaces and 62 s for the small matrix
+* `rtshoot newton`: at M 192 one solve is two Jacobians with their use, 227 s and 215 s, then five steps of 6 to 9 s.
+  The second is 107 s for the factors, 40 s for the weak subspaces and 62 s for the small matrix
   (`rtwalk/s3/M192/3.037.log`). Over all solves with this method in `out-rt3low/rtwalk`, in seconds:
 
   | points | solves | first Jacobian's factors | first strong solve | later factors | subspaces | small matrix | noise steps | all |
@@ -48,13 +49,14 @@ Read from the running programs' logs and clocks between 12:41 and 13:02 UTC.
   A solve at M 192 and D 3.008 was sampled 20 times for 3 s, one sample about every 22 s (mm5 `out-crates/rtprof`).
   Three spots stand out:
 
-  * *Gram-Schmidt.* `strong.rs` `orthonormal` holds 7 of the 12 samples between the first factors and the second. Most of its
-    time is threads that wait for each other (`swtch_pri`): it starts and joins one parallel loop for each of 416 columns, twice.
-  * *Copies.* In the Jacobian's float64 fill a third of the samples are in `memmove`, 87 % of it called from
-    `eqs.rs` `taylor_coeffs`. A field of 192 points with 4 or 8 tangents is several kB, and every `+` and `mul` there returns one
+  * *Gram-Schmidt.* `strong.rs` `orthonormal` holds 7 of the 12 samples between the first factors and the second. Most
+    of its time is threads that wait for each other (`swtch_pri`): it starts and joins one parallel loop for each of 416
+    columns, twice.
+  * *Copies.* In the Jacobian's float64 fill a third of the samples are in `memmove`, 87 % of it called from `eqs.rs`
+    `taylor_coeffs`. A field of 192 points with 4 or 8 tangents is several kB, and every `+` and `mul` there returns one
     by value.
-  * *Projection to harmonics.* `galerkin.rs` `down` holds 2 of the 12 samples. It is a scalar double-double sum over 192 × 192
-    entries for each field, node and column.
+  * *Projection to harmonics.* `galerkin.rs` `down` holds 2 of the 12 samples. It is a scalar double-double sum over 192
+    × 192 entries for each field, node and column.
 
 ## 3. Own implementations of what a crate has, or could have
 
@@ -82,9 +84,9 @@ Lines are those of the file or of the part that would go.
 
 ### 4.1 `nk_point.py`: leave out rows that are zero, and take the moduli in real numbers
 
-Branch `wip/i361-nk-skip` (1b30b671c is the program, dbb3611a0 its check), in use for solution 2's 27 samples since 13:12 UTC.
-The columns of V that start at power j have zeros below row j − 1, and the chain on the moduli is a product of nonnegative
-real matrices that ran in complex numbers.
+Branch `wip/i361-nk-skip` (1b30b671c is the program, dbb3611a0 its check), in use for solution 2's 27 samples since
+13:12 UTC. The columns of V that start at power j have zeros below row j − 1, and the chain on the moduli is a product
+of nonnegative real matrices that ran in complex numbers.
 
 | case | V | chain on the moduli | log |
 |---|---|---|---|
@@ -92,21 +94,23 @@ real matrices that ran in complex numbers.
 | D 1000, J 60, M 31, M2 91, wall clock under load 30 | −26 % | −82 % | mm5 `logs/rows2.log` |
 | the same in CPU time | PENDING_V | PENDING_C | dh370 `logs/rows3.log` |
 
-The matrix V, its inverse and every number of `Point.bounds` have the same bits as those of the same code on whole arrays, in
-every case run. Against b58842676 the chain's numbers can differ in the last bit (2×10⁻¹⁶ of an entry). `--mutate=low` leaves
-out one row more and fails, 16 of 22 arrays differ.
+The matrix V, its inverse and every number of `Point.bounds` have the same bits as those of the same code on whole
+arrays, in every case run. Against b58842676 the chain's numbers can differ in the last bit (2×10⁻¹⁶ of an entry).
+`--mutate=low` leaves out one row more and fails, 16 of 22 arrays differ.
 
-In a real cosine and sine basis the pass takes −75.7 % instead of −55.1 % (same log). It is not bit for bit the same, and its
-rounding bound can grow by up to 4 for each product. Not done.
+In a real cosine and sine basis the pass takes −75.7 % instead of −55.1 % (same log). It is not bit for bit the same,
+and its rounding bound can grow by up to 4 for each product. Not done.
 
 ### 4.2 `mode_box.py`: choose each disc's radius from the last two
 
-`solver/inner_conv/mode_drive.py` runs `mode_box.py`, unchanged, one disc at a time. The program's own rule raises the radius
-after each accepted disc until one is refused, so 119 of 291 discs were refused and took 45 % of the time (`discs.py` on the
-logs of four machines). The driver takes the largest column as linear in the radius and aims at 0.955.
+`solver/inner_conv/mode_drive.py` runs `mode_box.py`, unchanged, one disc at a time. The program's own rule raises the
+radius after each accepted disc until one is refused, so 119 of 291 discs were refused and took 45 % of the time
+(`discs.py` on the logs of four machines). The driver takes the largest column as linear in the radius and aims at
+0.955.
 
-On a real stretch (line a_m01_5, 3.788249 to 3.83, mm5) it needed two discs, 971 s and 1120 s, none refused. `mode_path.py`
-joins them (exit 0) and refuses the line when any one file is missing (exit 1). `mode_drive.py test --mutate=old` fails.
+On a real stretch (line a_m01_5, 3.788249 to 3.83, mm5) it needed two discs, 971 s and 1120 s, none refused.
+`mode_path.py` joins them (exit 0) and refuses the line when any one file is missing (exit 1).
+`mode_drive.py test --mutate=old` fails.
 
 | line | old rule | driver |
 |---|---|---|
@@ -120,8 +124,8 @@ These are forecasts from each line's own discs (13:01 UTC). In use since 13:34 U
 
 ### 4.3 `ladder_newton_n.cpp`: a stop at 10⁻⁶, and first steps with float64 parts
 
-*The stop.* The program ends at the first step below its tolerance, 10⁻¹² by default. Its error after a step s is about s².
-In the logs of two walks the steps that came after one below 10⁻⁶ were at most 3.7×10⁻¹².
+*The stop.* The program ends at the first step below its tolerance, 10⁻¹² by default. Its error after a step s is about
+s². In the logs of two walks the steps that came after one below 10⁻⁶ were at most 3.7×10⁻¹².
 
 | walk | solves | steps | hours | steps after one below 10⁻⁶ | their share of the time |
 |---|---|---|---|---|---|
@@ -130,22 +134,22 @@ In the logs of two walks the steps that came after one below 10⁻⁶ were at mo
 
 In use since about 14:05 UTC, by argument 7.
 
-*Float64 parts.* Branch `wip/i1326-f64-parts`, argument 8, off by default. The M + 2 parts of a Newton step are carried in
-float64, about the iterate cut to float64. Values and residuals stay in double-double. Steps go on so while they pay. Then the
-parts are double-doubles for good, and only such a step can end the run. With the option off the program's output is the old
-one's, bit for bit.
+*Float64 parts.* Branch `wip/i1326-f64-parts`, argument 8, off by default. The M + 2 parts of a Newton step are carried
+in float64, about the iterate cut to float64. Values and residuals stay in double-double. Steps go on so while they pay.
+Then the parts are double-doubles for good, and only such a step can end the run. With the option off the program's
+output is the old one's, bit for bit.
 
 Three things make it work or not:
 
-* The products are summed in blocks of 32 rows, and the eliminations in panels. Without that a float64 step takes −68 % of the
-  CPU time of a double-double one, with it −89 % (M 57, J 1490: 195 s, 62 s and 21 s).
-* The parts must be combined when a row passes 2¹⁰, not 2²⁴. The digits lost in between are 7 of 16, not of 32. At 2²⁴ the
-  steps failed at M 57.
+* The products are summed in blocks of 32 rows, and the eliminations in panels. Without that a float64 step takes −68 %
+  of the CPU time of a double-double one, with it −89 % (M 57, J 1490: 195 s, 62 s and 21 s).
+* The parts must be combined when a row passes 2¹⁰, not 2²⁴. The digits lost in between are 7 of 16, not of 32. At 2²⁴
+  the steps failed at M 57.
 * Float64 cannot end a solve at M 57. The linear system has directions weaker than 10⁻¹⁶, and the steps stall at about
   5×10⁻⁵ (J 1490, a 0.075).
 
-Pairs run back to back on mm5 with 4 threads and a stop at 10⁻⁶ (`logs/lad_pair2.log`, `lad/new2/*_f1.log` and `*_f0.log`;
-the load was 30 to 47):
+Pairs run back to back on mm5 with 4 threads and a stop at 10⁻⁶ (`logs/lad_pair2.log`, `lad/new2/*_f1.log` and
+`*_f0.log`; the load was 30 to 47):
 
 | solve | start | steps, off | steps, on | off | on | time | user CPU time | memory |
 |---|---|---|---|---|---|---|---|---|
@@ -153,15 +157,16 @@ the load was 30 to 47):
 | s4, D 8.5, M 57, J 2800 | M 49 | 3 | 6 float64 + 1 | 740.1 s | 471.0 s | −36.4 % | −40.9 % | 1.95 to 2.91 GB |
 | s6, D 13, M 57, J 1490 | J 1250 | 2 | 2 float64 + 2 | 177.2 s | 233.0 s | +31.5 % | +21.6 % | 1.05 to 1.59 GB |
 
-The two final states differ by at most 5×10⁻¹⁴, 6×10⁻¹³ and 2×10⁻¹² in any coefficient, and A and omega agree to all 15 printed
-decimals. The last residuals are 2×10⁻²⁹, 7×10⁻²⁶ and 8×10⁻²⁰ with the
-option on, and 2×10⁻²⁸, 1×10⁻¹⁶ and 6×10⁻²⁰ with it off.
+The two final states differ by at most 5×10⁻¹⁴, 6×10⁻¹³ and 2×10⁻¹² in any coefficient, and A and omega agree to all 15
+printed decimals. The last residuals are 2×10⁻²⁹, 7×10⁻²⁶ and 8×10⁻²⁰ with the option on, and 2×10⁻²⁸, 1×10⁻¹⁶ and
+6×10⁻²⁰ with it off.
 
-**Float64 parts help far starts only**, a step in D or in M. A solve whose first step is already near 10⁻⁴, such as one that only
-adds powers, gets slower by a third. The bar set before the runs was at most +10 % at M 57, so the option was not handed out.
+**Float64 parts help far starts only**, a step in D or in M. A solve whose first step is already near 10⁻⁴, such as one
+that only adds powers, gets slower by a third. The bar set before the runs was at most +10 % at M 57, so the option was
+not handed out.
 
-`check_ladder_f64.py` compares both ways from one start. `--mutate=accept` lets a float64 step end the run, `--mutate=product`
-leaves one product out of the parts. Both exit 1.
+`check_ladder_f64.py` compares both ways from one start. `--mutate=accept` lets a float64 step end the run,
+`--mutate=product` leaves one product out of the parts. Both exit 1.
 
 ## 5. The list
 
@@ -169,22 +174,24 @@ PENDING_LIST
 
 ## 6. What should not move
 
-* **`nk_point.py`, `nk_box.py`, `mode_box.py`: the products.** Their rounding constants count the operations of these loops, and a
-  sample is sealed with the hash of the program. A crate's product would need a new error count and all samples again.
+* **`nk_point.py`, `nk_box.py`, `mode_box.py`: the products.** Their rounding constants count the operations of these
+  loops, and a sample is sealed with the hash of the program. A crate's product would need a new error count and all
+  samples again.
 * **`la.py`.** Its double-double path is multidouble's already. The FLINT path gives the same bits on every machine.
-* **`ddnp.py`, `ellrs`, `series_second.py`, the `review_*` programs.** They are second implementations. Taking the crate would
-  make them share what they check.
+* **`ddnp.py`, `ellrs`, `series_second.py`, the `review_*` programs.** They are second implementations. Taking the crate
+  would make them share what they check.
 * **`amp_flint_par.py`, `conv_exact` and the other arb programs.** They need balls. The crates have none.
 * **`src/`, `octo_corrector.py`, `reseed.py`, `solver/matter`.** Nothing ahead runs them.
-* **The equations** (`eqs.rs`, `rhs.rs`, `hp/src/form_s.rs`, `model.rs`). The crates are free of the physics, and should stay so.
+* **The equations** (`eqs.rs`, `rhs.rs`, `hp/src/form_s.rs`, `model.rs`). The crates are free of the physics, and should
+  stay so.
 
 ## 7. hp's move to the current releases
 
 From multidouble 10.5.1, multishoot 10.2.2 and multisolver 0.9.3 to 10.6.0, 14.0.0 and 0.11.0.
 
-*Cost.* A copy of `hp` and `hp/modecount_cx` with only the version lines changed passes `cargo check --all-targets` with no error
-and no change of source (mm5 `logs/hpbump.log`). What is left is the bit check in CI, `hp_bits.yml`: the last three version
-changes took 2 h 13 min to 2 h 29 min there. By hand it is about half an hour.
+*Cost.* A copy of `hp` and `hp/modecount_cx` with only the version lines changed passes `cargo check --all-targets` with
+no error and no change of source (mm5 `logs/hpbump.log`). What is left is the bit check in CI, `hp_bits.yml`: the last
+three version changes took 2 h 13 min to 2 h 29 min there. By hand it is about half an hour.
 
 *What it brings.*
 
@@ -197,8 +204,8 @@ changes took 2 h 13 min to 2 h 29 min there. By hand it is about half an hour.
 | multisolver 0.11 | `NewtonReport.theta_full`; small refused steps are halved | a damped run can take another path to the same solution |
 | multidouble 10.6 | `ser::Ser` | none |
 
-*When.* `hp` has no run ahead, so today it saves 0 h. Take it with the next run of `hp`, in the same change as the run's M.
-The one risk is multisolver 0.11's rule for refused steps, which bit checks at a converged state do not see.
+*When.* `hp` has no run ahead, so today it saves 0 h. Take it with the next run of `hp`, in the same change as the run's
+M. The one risk is multisolver 0.11's rule for refused steps, which bit checks at a converged state do not see.
 
 ## 8. Speedups tried before, and why they stopped
 
