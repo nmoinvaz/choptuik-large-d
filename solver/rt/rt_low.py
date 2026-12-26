@@ -42,7 +42,7 @@ import time
 
 HEAD = ["solution", "D", "Delta", "form", "M", "J", "a", "error", "J_step", "constraint", "seconds"]
 SIZES = [32, 48, 64, 96, 128, 192, 256]
-NODES = {192: "0.042,0.178,0.284,0.389,0.495,0.6,0.705,0.81,0.915", 256: "0.031,0.17,0.28,0.39,0.5,0.61,0.72,0.83,0.937"}        # nearer to the ends on more points
+NODES = {128: "0.06,0.17,0.28,0.385,0.49,0.595,0.7,0.8,0.9", 192: "0.042,0.178,0.284,0.389,0.495,0.6,0.705,0.81,0.915", 256: "0.031,0.17,0.28,0.39,0.5,0.61,0.72,0.83,0.937"}        # nearer to the ends on more points
 OTHER = {192: "0.03,0.14,0.25,0.36,0.47,0.58,0.69,0.8,0.925", 256: "0.025,0.14,0.255,0.37,0.485,0.6,0.715,0.83,0.945"}
 nodes_of = lambda kw, M: kw.get("nodes") or NODES.get(M, "0.07,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9")
 LAST = re.compile(r"^SOLVED.*? D ([0-9.]+) Delta ([0-9.]+) M (\d+); constraint ([0-9.e+-]+), top quarter of harmonics ([0-9.e+-]+), series ends: centre ([0-9.e+-]+), light cone ([0-9.e+-]+)", re.M)

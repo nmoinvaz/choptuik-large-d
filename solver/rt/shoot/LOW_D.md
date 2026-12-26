@@ -1,8 +1,8 @@
 # A solution followed toward D = 3 with `rtshoot`
 
 How to take one of the echoing solutions from its center-series states to low D (#1326). It carries solution 3 from D
-9.4 to 3.05. It does not yet carry solution 4 from D 9.5. The numbers are numerical evidence. "Points" are the points in
-time, M.
+9.4 to 3.0145. It does not yet carry solution 4 from D 9.5. The numbers are numerical evidence. "Points" are the points
+in time, M.
 
 **What decides.** The equations fix the period only through the solution being smooth at the light cone. A solution that
 is not differs from the right one by a high power of the distance to the cone, and the equations see that only at the
@@ -100,9 +100,9 @@ python3 solver/rt/rt_low.py nodes OUT 4 7 6 5 4.4 4 ... --up=1 --exe=RTSHOOT --t
 `walk` predicts each state from the six nearest solved ones, with a polynomial in 1/D, below D 3.5 in √(D - 3) with W =
 √(D - 3) ω₁ in place of ω₁. It goes to more points when the top quarter of the harmonics or the constraint passes 1e-6
 (`--top`, `--constraint`); solve the point where that happened again with `fine`. It sets the nodes by the number of
-points, 0.07 and 0.9 at the ends up to 128 points, 0.042 and 0.915 at 192, and stops with exit code 1 when they are too
-far in (notes/RT_FORMULATION.md 17.8). Run again with the same OUT, it goes on where it stopped. Everything is in
-OUT/walk.jsonl, and each solve's log lies beside its state.
+points, 0.07 and 0.9 at the ends up to 96 points, 0.06 and 0.9 at 128, 0.042 and 0.915 at 192, and stops with exit code
+1 when they are too far in (notes/RT_FORMULATION.md 17.8). Run again with the same OUT, it goes on where it stopped.
+Everything is in OUT/walk.jsonl, and each solve's log lies beside its state.
 
 What `walk` runs at each point (`--weak` is 2M + 32):
 
@@ -125,10 +125,12 @@ The steps in D that worked for solution 3:
 | 4 to 3.35 | 96 | 0.05 | 74 to 90 with the present program |
 | 3.3 to 3.14 | 128 | 0.04 to 0.02 | 167 to 192 |
 | 3.12 to 3.067 | 192, checked against 128 | 0.02, 0.013 | 434 to 465 |
-| 3.05 | 192 | 0.017 | 796 |
+| 3.05 to 3.0145 | 192 | 0.017 to 0.0055 | 487 to 898 |
 
 At D 4.4 a step of 0.15 was refused, since the guess was 5e-4 off; 0.05 solved. On the move to more points take half a
-step first: at D 3.3 the first solve on 128 points was refused, D 3.3245 and then D 3.3 solved.
+step first: at D 3.3 the first solve on 128 points was refused, D 3.3245 and then D 3.3 solved. At D 3.037 the first
+solve was refused too, with D 3.05 the lowest state; D 3.0433 and then D 3.037 solved. `walk` takes the half step by
+itself.
 
 **The maximum.** Solution 3's Δ rises to 14.97754 ± 0.00003 at D 3.0675 and falls again below. This is the top of the
 polynomial in √(D - 3) through the five points on 192 points, D 3.05, 3.067, 3.08, 3.1 and 3.12. The ± is the change
@@ -137,7 +139,7 @@ when D 3.067, the point next to the top, is left out. Leaving out any other one 
 ## 5. When a point counts
 
 `python3 solver/rt/rt_low.py table OUT --series=CSV` applies the first four of these and exits 1 when one fails. The
-last two are read by hand.
+last three are read by hand.
 
 - 64 points or more, exit 0, "rows" below 3e-7, the constraint below 1e-6.
 - Δ meets the polynomial in 1/(D - 2), below D 3.5 in √(D - 3), through its eight nearest neighbors to 2e-5 (1e-3 at the
@@ -145,14 +147,16 @@ last two are read by hand.
 - Every second value agrees to 1e-6: the next lower number of points, the second setting, the series at the same D.
 - The point has a second setting or a series value, or lies between two points that have one. So the lowest point needs
   its own: the limit at an end, 1e-3, does not see an error of 1e-4.
+- A second setting starts from the solved state, which is almost a root of the new system already: at D 3.067 |F| was
+  5.8e-14. So it tests the nodes and orders, not the root. For the root, move the start with `--kick`: at D 3.067 on 128
+  points, Δ moved by 3.2e-7 came back to 14.9775250049, 1.6e-9 from the value on 192 points.
 - One RT point of the walk, not a seed, meets a series point at the same D to 1e-7, before the walk goes below the
   series.
 - The constraint falls by 100 or more on the next number of points (solution 3, D 7.3: 2.4e-10 on 48 points, 2.3e-13 on
   64). A false root keeps it: the one known for solution 2, at D 3.43, has 0.23.
 
-By these rules 44 of solution 3's points count, D 9.1 to 3.067 (`hp/data/points_rt_third.csv`). Preliminary are D 4.28,
-4.22, 4.16, 4.1, 4.05, 3.55, 3.5, 3.4 and 3.35, where the constraint is between 1.2e-6 and 1.0e-5 on the walk's number
-of points, and D 3.05, which has no second setting yet.
+By these rules 58 of solution 3's points count, D 9.1 to 3.02 (`hp/data/points_rt_third.csv`). D 3.0145 is preliminary:
+it has no second setting yet.
 
 ## 6. What failed
 
@@ -162,6 +166,10 @@ of points, and D 3.05, which has no second setting yet.
 - Solution 4 from seeds at D 11 to 16: at D 10.5 it was 6.6e-6 off with exit 0, at D 10 it was 3.9e-5 off. From the
   series' own state at D 10 it stays within 1e-6 of the series value, but with "rows" 2e-6, so that shows nothing.
 - Solution 4 from D 9.5 downward: 7.0e-6 off at D 9. A solve of the converted state at D 9 is 1.2e-5 off.
+- The starts of solution 4 in the two items above were faulty at D 11 and below. The converter took M samples of t on
+  each line of ξ, which folded the high harmonics of ω₃⁺ onto the low ones, by up to 5.5e-4 at D 9. `rt_shoot_map.py`
+  now takes eight times as many and refuses a line that moves when they are doubled. From a clean start at D 9, 64
+  points fix Δ only to about 1e-6: moved by 1.8e-6, it came back half way.
 - 64 points at D 8.2 for solution 3: the solve stays at the stage 1e-19, 1.2e-8 from the value on 48 points. D 8.5, 7.6
   and 7 solve.
 - 192 points with the end nodes 0.07 and 0.9 at D 3.1: refused twice. The nodes 0.042 and 0.915 solve it.
