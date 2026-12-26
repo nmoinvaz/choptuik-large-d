@@ -182,13 +182,14 @@ fn times<P: Precision<Native>>(m: &Vecs<P>, c: &[Vec<P::Scalar>]) -> Vecs<P> {
     c.par_iter().map(|c| (0..n).map(|i| P::dot(m.iter().zip(c).map(|(m, &c)| (m[i], c)))).collect()).collect()
 }
 
-/// The directions of singular values below `cut` and those values, from the subspaces u and v of J', J = J' + E: first J' between them, then J from
+/// The directions of singular values below `cut`, those values and then the values of J' above them, from the subspaces u and v of J', J = J' + E: first J' between them, then J from
 /// derivatives of F along the right directions in P. The right ones are corrected so that J takes them into the left ones' span: J on a corrected
 /// one is known to order E^2, and is formed again for the values below 1e-15, where that counts.
 fn weak_mixed<P: TransposeSolve<Native>, const B: usize>(g: &Galerkin<P, B>, j: &At<P>, lu: &MixedLu, z: &[&[f64]], (u, v): (&Vecs<P>, &Vecs<P>), cut: f64) -> Result<(Vecs<P>, Vecs<P>, Vec<f64>), String> {
     let inverse: Vecs<P> = g.solves(lu, u, false).par_iter().map(|x| v.iter().map(|q| dot::<P>(q, x)).collect()).collect();
     let (left, right, s) = small::<P>(inverse);
     let first = s.iter().position(|&s| s > 0.5 / cut).unwrap_or(s.len() - 1);
+    let above: Vec<f64> = s[..first].iter().rev().map(|s| 1.0 / s).collect();
     let (mut us, mut vs) = (times::<P>(u, &right[first..]), times::<P>(v, &left[first..]));
     let (u0, v0) = (us.clone(), vs.clone());
     let along = |v: &[Vec<P::Scalar>]| v.par_iter().map(|q| g.along(z, q)).collect::<Result<Vecs<P>, String>>();
@@ -211,6 +212,7 @@ fn weak_mixed<P: TransposeSolve<Native>, const B: usize>(g: &Galerkin<P, B>, j: 
         let (left, right, s) = small::<P>(a);
         (us, vs, sv) = (times::<P>(&us, &left), times::<P>(&vs, &right), s);
     }
+    sv.extend(above);
     Ok((vs, us, sv))
 }
 
