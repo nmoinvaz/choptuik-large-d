@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 08:52 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
+**State, 2026-12-26 08:53 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
 Both of its versions were tested at marks written before the solves, and both failed. With constants from 15 to 50 a
 plain quadratic in √(n + 1) misses 100 by less than either.**
 
@@ -21,6 +21,11 @@ plain quadratic in √(n + 1) misses 100 by less than either.**
 - **The marks at 30, 40 and 50** are half the distance between the two versions, both fitted to 2 to 20. The results are
   in the table below.
 - **What the comparison depends on:** the way the remainder is written. The derivation does not fix it.
+- **A reason for the failure, found after it:** both forms assume that the tail's own factor holds only logarithms and
+  powers. A formal calculation at the first order in the size of the center gives a resonance of three waves instead.
+  The factor's logarithm grows like √ω and turns once per 21.8 in ω ("The tail's own factor, worked out"). Two
+  independent computations agree with it. At the solutions the higher orders count too, and they are not worked out. So
+  this is a reason and not yet a law.
 
 ![The list of solutions and the misses of the forecasts](../solver/inner_conv/data/ladder_law.svg)
 
@@ -687,9 +692,10 @@ a_m=\frac{(b)_m(b+\frac12)_m}{m!},\qquad b=-\frac{i\omega}2,\qquad (b)_m=b(b+1)\
 
 Items 1 to 4 are *proved* for the heat equation: item 3 is the connection formula of U (DLMF 13.2.41).
 `ladder_law_tail.py check` compares its two sides (they agree to 10⁻²⁰) and the a_m with their growth (3×10⁻⁷), and
-`--mutate=gamma`, a Γ(+iω) in place of Γ(−iω), fails both. *Assumed:* the true center's tail adds to the jump only a
-factor that depends on ω and k through logarithms and powers. The nonlinear terms at S of order 1/B are not small
-against 1, only against ω.
+`--mutate=gamma`, a Γ(+iω) in place of Γ(−iω), fails both. *Assumed when the forms were made:* the true center's tail
+adds to the jump only a factor that depends on ω and k through logarithms and powers. **This is wrong at the first order
+in α²:** the factor's logarithm holds a term of the size √ω ("The tail's own factor, worked out", below). The nonlinear
+terms at S of order 1/B are not small against 1, only against ω.
 
 For S ≪ 1/B the jump continues as step 2 says: e^(−x) and x^(−iω) are its two factors for C = C∞. *Assumed:* the terms
 that step 2 leaves out stay bounded on the way from S = ∞ to S → 0.
@@ -837,17 +843,8 @@ own, of five, seven, … waves.
 - *For the two forms.* Their remainders are polynomials in ln ω or in ln k. No such polynomial can follow the first
   order. That is a reason for their failure **only if the higher orders do not cancel it**, and this is not shown.
 
-*What this means for a proof that the list never ends.* A solution needs two numbers to vanish at once: the logarithm of
-the ratio tail/source at small S has the size 0 and the angle a multiple of 2π.
-
-- The size condition ties k to ω. It leaves one curve k(ω), which tends to k∞.
-- Along that curve the angle Θ grows by exactly 2π from one solution to the next. Its leading part is πL₂ = 1.055πω², so
-  Θ → ∞, and by continuity it meets every multiple of 2π. This is why the list should not end.
-- The resonance adds α² Im ρ, of the size √ω, to Θ, and α² Re ρ to the size condition. Both are small against ω², and so
-  are their slopes. So they move the places of the solutions, and they do not change how many there are for large ω.
-- The count could change only if the tail's own factor or the source's amplitude 𝒦 vanished somewhere near the curve.
-  Then Θ could lose whole turns. So a proof needs no formula for the factor. It needs two bounds along the curve: the
-  factor and 𝒦 are not 0, and their logarithms are o(ω²).
+*For a proof that the list never ends* the resonance changes the places of the solutions and not their number for large
+ω, as long as the sum of all orders is o(ω²). The section on the proof says why.
 
 *A test, written at 08:40 UTC before it was run* (commit 0d3930ac9). `fixed` solves the whole equations at ω = 12, 16
 and 20, up from small A at fixed k. The formula and the recursion say that the tail's size falls with α at ω 12, and
@@ -1176,9 +1173,29 @@ The factor by which the zigzag at S₁ leads is 5 to 6 at solution 100 (ω near 
 
 ## What a proof that the list never ends would need
 
-The count above suggests an argument that needs no exact value of any amplitude. Take the two sources of S₁ in the
-balance, P (tail, or the zigzag at S₁) and Q (zigzag at −S₀), as functions of k and ω. Look at a long rectangle in the
-plane of k and ω, k₁ ≤ k ≤ k₂ around k∞ and ω_a ≤ ω ≤ ω_b.
+**In plain words.** Near S = 0 two exponentially small disturbances of the center arrive: one from the zigzag at −S₀,
+with the amplitude 𝒦, and one from the tail at S = ∞, with a factor of its own. A center is a solution when their sum
+vanishes (in the first harmonic; the higher odd ones are item 1 below). So the ratio tail/source must have the size 1,
+and its angle Θ must be a fixed number plus a multiple of 2π.
+
+- *The size condition* ties the shape number k to ω. It leaves one curve k(ω), and k(ω) → k∞.
+- *The angle is what counts.* Along that curve Θ grows by exactly 2π from one solution to the next. Its leading part is
+  πL₂ = 1.055πω², so Θ → ∞. By continuity it meets every multiple of 2π, so the list does not end. One more solution
+  costs 1.895 in ω², on average.
+- *The resonance* of the tail's own factor ("The tail's own factor, worked out", above) adds terms of the size √ω at the
+  first order in α², one to Θ and one to the logarithm of the size. They turn slowly, once per 21.8 in ω. Both are small
+  against ω², and their slopes are small against the slope of ω². So they move the places of the solutions. They do not
+  change how many there are for large ω.
+- *What could change the count* is a zero. If the tail's factor or 𝒦 vanished near the curve, Θ would not be defined
+  there and could lose whole turns. A bound of their logarithms by o(ω²) excludes this.
+- *So a proof needs no formula for the two amplitudes.* It needs these two bounds, for all orders in α², since α² is
+  near 0.93 at the solutions and tends to 0.946. The first order alone is no bound. These are items 3 and 4 below. Item
+  1 comes before them.
+
+The count of turns around a rectangle makes this an argument that needs no curve k(ω):
+
+Take the two sources of S₁ in the balance, P (tail, or the zigzag at S₁) and Q (zigzag at −S₀), as functions of k and ω.
+Look at a long rectangle in the plane of k and ω, k₁ ≤ k ≤ k₂ around k∞ and ω_a ≤ ω ≤ ω_b.
 
 - On the side k₁ Q is more than twice P, and on the side k₂ it is the other way round, because R′(k) ≠ 0 at k∞ (R′ =
   26.5, first form) multiplies ω².
@@ -1195,7 +1212,8 @@ What this needs, in order:
 2. That center's rapidity continues to complex S up to a distance of order S₀/ω from −S₀ and S₁, and to S → ∞. *State:*
    missing; the separable part is explicit.
 3. S₁ = P + Q with both exponents of step 2 of the derivation and errors of o(ω²) in ln P and ln Q. *State:* formal
-   (step 2); the tail's part is proved for the heat equation (step 3).
+   (step 2); the tail's part is proved for the heat equation (step 3). Its own factor is worked out at the first order
+   in α² only, formally, and is O(√ω) there; a bound for all orders is **missing**.
 4. The amplitude of the zigzag is not zero, and its logarithm is o(ω²). *State:* **missing**: a nonlinear problem with
    one parameter ℓ, the smoothing of a null zigzag.
 5. No other source reaches the size of P and Q on the path used. *State:* missing; the exponents of the zigzags with m ≥
