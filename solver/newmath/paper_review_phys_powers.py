@@ -38,7 +38,8 @@ def inverse(a): return tuple(md.dd_inv((A(a[0]), A(a[1]))).x)
 class Powers:
     def __init__(s, f, J, M, rho, w, lam=0, lam2=None, factor=1, keep=True):
         """f: Y, c, c Y, c Z, each four arrays (Re hi, Re lo, Im hi, Im lo) by power and harmonic 0 to L; w: omega as a Fraction; lam2 replaces lam in the
-        second equation; factor multiplies g (controls); keep=False: only s.small, the matrix left for y_0, and s.phase, that of the other pivots"""
+        second equation; factor multiplies g (controls); keep=False: only s.small, the matrix left for y_0, and s.phase, that of the other pivots' determinants
+        over the product of all n + lam + i m omega"""
         s.J, s.M = J, M; odd, even = np.arange(1, M + 1, 2), np.arange(0, M + 2, 2); h = len(odd); s.k, s.q = k, q = 2 * h, 2 * len(even) - 1; s.odd = np.r_[odd, odd] * 1.0; s.two = two = isinstance(lam, complex); s.r = r = k * (1 + two)
         s.rho, s.half = Fraction(rho), Fraction(rho) * Fraction(factor) / 2; lam2 = lam if lam2 is None else lam2; stack = lambda a: tuple(np.concatenate([x, 0 * x]) for x in a) if two else a; mw = [pair(int(m) * w) for m in odd]; a = np.arange(h); s.phase = 0.0
 
@@ -53,7 +54,7 @@ class Powers:
 
         def pivot(n, lam, a):      # diagonal less the block a, whose columns are complex numbers [Re; Im]
             P = add(diagonal(n, lam), a if not two else tuple(np.concatenate([x, np.concatenate([-x[k:], x[:k]])], 1) for x in a), -1)
-            if two: s.phase += np.angle(np.linalg.slogdet(P[0][:k, :k] + 1j * P[0][k:, :k])[0]) - sum(np.angle(n + lam + 1j * x[0]) + np.angle(n + lam - 1j * x[0]) for x in mw)
+            if two: s.phase += (np.angle(np.linalg.slogdet(P[0][:k, :k] + 1j * P[0][k:, :k])[0]) if n > 1 else 0) - sum(np.angle(n + lam + 1j * x[0]) + np.angle(n + lam - 1j * x[0]) for x in mw)
             return P
         fC, fW, fG, s.fY = stack(table(f[1], odd, odd)), stack(table(f[2], odd, even)), stack(table(f[3], odd, even)), table(f[0], even, odd); s.D1 = lambda j: diagonal(2 * j + 1, lam); s.up, s.lo = [None] * (J + 1), [None] * (J + 1); row = s.row; prev = None
         for j in range(J, -1, -1):

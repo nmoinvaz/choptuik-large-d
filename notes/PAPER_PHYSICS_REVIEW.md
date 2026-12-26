@@ -172,9 +172,10 @@ grades, the abstract should count the solved ones:
 We find at least five further echoing solutions, and preliminary signs of two more.
 ```
 
-The limits at D = infinity come from another program and are stronger: `ladder_law_solutions.csv` (origin/wip/i1326-rule)
-has nine of them, solutions 1 to 5 with 49 harmonics. If the merged table takes them in, "at least eight further limits
-at D = infinity" would be right as soon as each is stable under a change of M and J.
+The limits at D = infinity are stronger, and they carry the claim now. At first they came from one program
+(`ladder_law_solutions.csv`). I solved them again with a program of my own (`paper_review_phys_limits.py`, results in
+`paper_review_phys_limits.csv`). The section "The limits, solved again" at the end has the table and says what the two
+programs share.
 
 **7. Table II, "computed for D: 3.00005 to 8000" for solution 2. B, a gap.** There is no solve between D = 12 and 36. The
 rows below were found from the side of low D with another program and form, so the reader should know why the two parts are one
@@ -258,7 +259,8 @@ dimensions, and already shows $\Delta$ and $\gamma$ falling toward $D=3$.
 **14. Lines 134-135, the value 1/2. C.** Ref. [12] states it as a conjecture and refers to Emparan and Herzog, Rev. Mod.
 Phys. 92, 045005 (2020), arXiv:2003.11394. Their Sec. X.C writes: "as D grows large, gamma approaches the value 1/2. In
 fact, the data are well approximated by" (1 - 1/D)/2, from the exponents of Sorkin and Oren and of Bland et al. They are
-not cited here. (Bland et al. themselves extrapolate to 0.466, so they are no source for 1/2.) Text:
+not cited here. Bland et al. extrapolate to 0.466, but Bland's thesis goes further: gamma(infinity) = 0.493 +- 0.007 from D up to 14 (its Eqs. 4.43 to 4.45),
+and it proposes 1/2. I read pp. 159 to 161. The fit in Fig. 2 of Rozali and Way is Bland's. The merged paper credits all of them. First text:
 
 ```latex
 The value $1/2$ was expected. Emparan and Herzog read it off the exponents known up to $D=14$~\cite{EmparanHerzog2020},
@@ -317,6 +319,22 @@ they said in private. Each should have agreed to that sentence before the paper 
 
 **24. Figure 2, left.** Curves 3 to 8 have no labels there and lie on each other. "Curves 3 to 8 as on the right" in the
 caption is enough.
+
+## The last reading, dc6eef858 and cc0d5af06
+
+I read dc6eef858 again as a whole and sent eight items for this paper. They are settled on main (fbeb81046, cf691172b, a7e98750c):
+
+| item | outcome |
+|---|---|
+| 1. the bound on the inverse needs n - 1 + min q > 0 | the text gives the eleven dimensions where it was checked, and says that the bound says nothing at D = 4 |
+| 2 to 7. wording and credit | in |
+| 8. what the test of the smooth curve uses | the text reads "through its periods"; the coordinator checks which points the test uses |
+
+Section II D of cc0d5af06 is new. I compared its text, Table II and Figure 2 with `ladder_law_solutions.csv` and
+`ladder_law_count.csv`. Every period is rounded correctly, and the sentence on the count of zeros claims no more than was run.
+Nothing is wrong there.
+
+LIMITSSECTION
 
 ## What I checked, and how
 

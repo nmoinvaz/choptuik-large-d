@@ -366,17 +366,17 @@ boxes not covered)`, EXIT 1. Leaving out one row makes no hole, since the discs 
   commonly stated. The paper should give the section numbers.
 - **Zhao, Brady, Sandine, GHJ, Bizon, Clark-Pimentel, MRRS**: the abstract, the introduction and the places cited, not
   the whole papers. The Arb and SymPy papers were not opened.
-- **Growing modes**: I repeated 10 of the 27 cases, and two more at D = 16. All rates agree to the five digits I
-  print. My box is 0.03 < Re < 6, |Im| < 8, in double precision. Not repeated: row 0, D = 6, D = infinity, row 3 at D
-  = 5 and 12, and row 2 at D = 22.
+- **Growing modes**: my own program repeated 10 of the 27 cases, and two more at D = 16. All rates agree to the five digits I
+  print. My box is 0.03 < Re < 6, |Im| < 8, in double precision. Not repeated by it: row 0, D = 6, D = infinity, row 3 at D
+  = 5 and 12, and row 2 at D = 22. All 27 cases were run again with the paper's two programs after the repair below: 17 winding
+  numbers (`no_echo_modes.py --count`, no step of the phase above 1.00) and 10 lists of eigenvalues (`no_echo_colloc.py`).
+  E27RESULT
 - **"Out the same, bit for bit, on two of them"** (line 342): I did not repeat the reruns on other machines.
 - **The planted errors of the paper's programs** (line 344) are all run now, 25 in all. 24 exit 1, and the runs without a
-  fault exit 0. The exception is `no_echo_modes.py` at D = 4. There the program divides by n - 1 - lam, which is zero at
-  the rate lam = 1 that it looks for. So at D = 4 and j = 1 the plain run exits 1 ("no rate 1", rates 0.98805 and
-  1.06396) and the run with `--mutate=shift` exits 0. D = 4 is in the program's default arguments. At D = 5 the plain run
-  gives 1 and 1.251606155 and exits 0, and `--mutate=shift` exits 1. The paper's rates at D = 4 come from
-  `no_echo_colloc.py`, which has no such factor and agrees with my program, so no number of the paper changes. Text for the
-  program: take D = 4 out of the defaults and refuse a D with n - 1 = 1 when lam = 1 is tested.
+  fault exit 0. The exception was `no_echo_modes.py` at D = 4, where it divided by n - 1 - lam, which is zero at the rate
+  lam = 1 that it looks for. This is repaired on main (8e580abed, the metric mode from the radial constraint): D = 4, j = 1 gives 1 and 1.063958123 and
+  exits 0, and `--mutate=shift` exits 1. I also bounded the steps of its winding number: a step was as large as 2.53 radian
+  at D = 4, and that count was wrong (4 for 2). No number of the paper changes.
 - **The programs behind the paper** were read after my own derivation, not checked line by line. My programs replace
   them for the claims in the table above.
 - **FLINT** is shared by both sets of ball programs.
