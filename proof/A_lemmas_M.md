@@ -1512,9 +1512,10 @@ implementation gives there by a contraction of its own.
 
 At M = 3, where the zero is known, the whole path ran from |ξ| = 0.0741 to ξ₁ = 0.3, the center and the derivatives at
 128 bits. The Krawczyk test of `box_test.py` passes: there is a zero in p̂ + T X′, exactly one, and J is non-singular
-on X′ (**certified**, trusting CAPD, `capd_flow.cpp`, `fixed_point_M_b.py` and `box_test.py`; not reviewed).
-Uniqueness in X rests on the stored certificate alone. The state and the first derivatives at p̂ overlap the stored
-run's in all 135 components.
+on X′ (**certified**, trusting CAPD, `capd_flow.cpp`, `fixed_point_M_b.py` and `box_test.py`). `fixed_point_M_b.py` is
+reviewed in [A_M_b_review.md](A_M_b_review.md), and the M = 7 run below in [A7_capd_review.md](A7_capd_review.md);
+the M = 3 run itself is not reviewed. Uniqueness in X rests on the stored certificate alone. The state and the first
+derivatives at p̂ overlap the stored run's in all 135 components.
 
 Controls that must fail, and did: the sign of [[C E] P] flipped, and the 2 of (2 + s) Q changed to 2.000001, each
 disjoint at row 21's first disc (50 and 43 of 51 components); the same two changes on the box path at |ξ| = 0.056 (450
@@ -1629,7 +1630,8 @@ So (H0)–(H3) hold, and **Theorem A(3) is certified**, assuming Braaksma's theo
 selection condition (S₁ = S₃ = 0, for the truncation of `inner_np.py`: b, c on |ν| ≤ 4, each binary product projected)
 has exactly one zero in the certificate's box, and it is simple. An independent review ([A_M_review.md](A_M_review.md))
 confirms the point certificate, H1–H3 and lemma 6a; the majorant code of lemma S, 6b₀ and the flat estimate, and the 6b₁
-disc certificates, are not yet reviewed.
+disc certificates, were not yet reviewed then. A second implementation has since confirmed lemma S(3), 6b₀(3) and the
+183 discs of 6b₁(3) (F682, F685); those do not cover the flat estimate.
 
 The rest of this section was written before the certificate finished.
 
@@ -1952,8 +1954,8 @@ of 13×17, which is not square, and a backward integration whose steps are swapp
   float64 rounding in `inner_np`: `inner_stokes/inner_mp.py` (mpmath, no code shared with `certify_M.py`) gives |J| ≤
   3.7×10⁻²¹ of max(1, max |y|) at p̂ at 30 digits and ≤ 5.4×10⁻³¹ at 40, and agrees with this code to 3.5×10⁻¹² at A +
   10⁻⁹ (this code did not finish at A + 10⁻³). A separate series certificate (`nk_point.py --cut=5 --chain=1`, whose
-  `--chain` is not yet reviewed) contains the zero: ω/ω∞ = 1.102974182701462319 ± 8.3×10⁻¹⁹. The numbers are in
-  raw `I360-dh170/echo_zeros_M5/REPORT.md`.
+  `--chain` is reviewed in [A_all_truncation_chain_review.md](A_all_truncation_chain_review.md)) contains the zero:
+  ω/ω∞ = 1.102974182701462319 ± 8.3×10⁻¹⁹. The numbers are in raw `I360-dh170/echo_zeros_M5/REPORT.md`.
 - `start_cover_M2.py --rerun` and `theorem_A_sets_M.py --M=5` compare against the fundamental zero's stored runs, so
   they do not apply to this zero. `theorem_A_sets_M5_s2.py` does the same check on this zero's own files.
 
