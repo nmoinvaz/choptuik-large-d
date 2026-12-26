@@ -8,8 +8,8 @@
     six_nodes.py low OUT CSV D... --from=D,D,D [--M=41,49] [--J=250] [--a=0.03] [--mstep=D,D]        below the lowest node, one D after another
     six_nodes.py lowcheck CSV [--mutate=point]                                                        each low point against the three before it
 low starts the first D from the states in OUT/states of the three D of --from (quadratic in x) and each later one from the two nearest in x.  A row
-of kind low is solved at (M1, J) and (M1, J + 40), and at (M2, J + 40) for the D of --mstep; a J step above 1e-9 raises J by 40 for the next D.  It
-stops, exit 1, where omega or the first coefficient misses the start by more than 0.4%.  lowcheck predicts Delta of each low row from the three rows
+of kind low is solved at (M1, J) and (M1, J + 40), and at (M2, J + 40) for the D of --mstep; a J step above 1e-9 raises J by 40 for the next D, and
+an M step above 1e-7 at M 41 moves the next D to M 49 and 57.  It stops, exit 1, where omega or the first coefficient misses the start by more than 0.4%.  lowcheck predicts Delta of each low row from the three rows
 before it (quadratic in x) and exits 1 above 5e-3; --mutate=point moves the last low row by 0.02 and must exit 1.
 --seeds hold M 17 states s6_D<D>_M17_J*.txt; each start is the cubic in x through the four nearest of them.  precision appends to OUT/precision.csv.
 nodes solves D_j = 2 + 2 (Dlow - 2)/(1 + cos(pi j/(count - 1))), the last of which is D = infinity, then the held-out D, each at (M1, J1), (M2, J1)
@@ -20,7 +20,7 @@ A D already in CSV is skipped, so an interrupted run goes on.  The solutions are
 The table solver/inner_conv/data/nodes_six.csv is written from solver/inner_conv by
     python3 six_nodes.py nodes OUT data/nodes_six.csv --seeds=OUT/seeds,OUT/start/w6
 with the built ladder_newton_n at OUT/bin/ladder_newton_e, then by direct at D 71.8419711486, 62.9734504976 and 200 and by low
-(--from=46,47.2252,48.8216 --mstep=40,31,22) at D 40 42 38 34 31 28 26 24 22."""
+(--from=46,47.2252,48.8216 --mstep=40,34,26,22) at D 40 42 38 34 31 28 26 24 22."""
 import csv
 import glob
 import math
@@ -126,6 +126,8 @@ def low(out, path, Ds, first, Ms, J, a, mstep):
     for D, r in done.items():
         known.append((S.x_of(D), state(out, D)))
         J = max(J, int(r["J"]) - 40)
+    if any(float(r["M_step"] or 0) > 1e-7 and int(r["M"]) == Ms[1] for r in done.values()):
+        Ms = [Ms[1], Ms[1] + 8]
     for D in Ds:
         if D in done: continue
         x = S.x_of(D)
@@ -154,6 +156,9 @@ def low(out, path, Ds, first, Ms, J, a, mstep):
                               f"{sum(r['seconds'] for r in recs):.0f}"])
         for r in recs[:-1]: os.remove(r["path"])
         known.append((x, recs[-1]["path"]))
+        if Ms[0] == 41 and float(dM or 0) > 1e-7:
+            Ms = [49, 57]
+            print(f"M step {dM} above 1e-7: M 49 from the next D", flush=True)
         if abs(dJ) > 1e-9:
             J += 40
             print(f"J step {abs(dJ):.1e} above 1e-9: J {J} from the next D", flush=True)
