@@ -6,6 +6,7 @@
                                                   [--split=52 --Mlow=49,57 --Jlow=210,250]
     six_nodes.py direct OUT CSV D... --seeds=DIR[,DIR] [--M=41,49] [--J=170,210] [--a=0.03]           the D as written, rows of kind direct
     six_nodes.py low OUT CSV D... --from=D,D,D [--M=41,49] [--J=170] [--a=0.05] [--da=0.002] [--mstep=D,D]    below the lowest node, one D after another
+    six_nodes.py mstep OUT CSV D...                                   the step in M of low rows that have none
     six_nodes.py lowcheck CSV [--mutate=point]                                                        each low point against the three before it
 low starts each D from the three states nearest in x (quadratic in x), first those in OUT/states of the three D of --from.  A row
 of kind low is solved at (M1, J) and (M1, J + 40) at a and at a second a: a + da, or a - da where the start at a + da has a coefficient of the powers
@@ -13,7 +14,7 @@ below J/3 above 10 times the largest at a (the series grows there and the solve 
 40 while that step is above 1e-9 (the other a then at that J too), and the D of --mstep are solved at M2 as well.  The other a, its J step and the
 difference of the two Delta at that J
 go to low_six_a.csv beside CSV (--da=0: one a, no second file).  An M step above 1e-7 at M 41 moves the next D to M 49 and 57.  low stops, exit 1, where
-omega or the first coefficient misses the start by more than 0.4%, or the J step stays above 1e-9 at J + 200.  lowcheck predicts Delta of each low row from the three rows
+omega or the first coefficient misses the start by more than 0.4%, or the J step stays above 1e-9 at J + 400.  lowcheck predicts Delta of each low row from the three rows
 before it (quadratic in x) and exits 1 above 5e-3; --mutate=point moves the last low row by 0.02 and must exit 1.
 --seeds hold M 17 states s6_D<D>_M17_J*.txt; each start is the cubic in x through the four nearest of them.  precision appends to OUT/precision.csv.
 nodes solves D_j = 2 + 2 (Dlow - 2)/(1 + cos(pi j/(count - 1))), the last of which is D = infinity, then the held-out D, each at (M1, J1), (M2, J1)
@@ -25,7 +26,7 @@ The table solver/inner_conv/data/nodes_six.csv is written from solver/inner_conv
     python3 six_nodes.py nodes OUT data/nodes_six.csv --seeds=OUT/seeds,OUT/start/w6
 with the built ladder_newton_n at OUT/bin/ladder_newton_e, then by direct at D 71.8419711486, 62.9734504976 and 200 and by low
 (--from=46,47.2252,48.8216 --J=250 --a=0.03 --da=0 --mstep=40) at D 40 42 38, and (--from=46,47.2252,48.8216 --mstep=34,26,22) at
-D 34 31 28 26 24 22, which also writes data/low_six_a.csv."""
+D 34 31 28 26, with --J=250 --mstep=22 at D 24 22 (both also write data/low_six_a.csv), and by mstep at D 31."""
 import csv
 import glob
 import math
@@ -178,7 +179,7 @@ def low(out, path, Ds, first, Ms, J0, a, da, mstep):
         av, J = best[0]["a"], J0 + 40
         dJ = change(best[1], best[0])
         while abs(dJ) > 1e-9:
-            if J >= J0 + 200:
+            if J >= J0 + 400:
                 print(f"D {D}: J step {abs(dJ):.1e} still above 1e-9 at J {J}", flush=True)
                 return 1
             J += 40
@@ -224,6 +225,30 @@ def low(out, path, Ds, first, Ms, J0, a, da, mstep):
     return 0
 
 
+def more_m(out, path, Ds):
+    """the step in M of the low rows of Ds that have none: one solve at M + 8 and the row's J and a, from the row's state"""
+    with open(path) as f: rows = list(csv.DictReader(f))
+    for row in rows:
+        D = row["D"]
+        if row["kind"] != "low" or D not in Ds or row["M_step"]: continue
+        M, J, a = int(row["M"]) + 8, int(row["J"]), float(row["a"])
+        src = state(out, D)
+        rec = S.solve(out, D, M, J, a, S.load(src, M, J, a))
+        if not rec["path"]:
+            print(f"D {D} M {M} J {J}: no solve, exit {rec['exit']}", flush=True)
+            return 1
+        dM = change(rec, dict(path=src))
+        row.update(Delta=f"{rec['Delta']:.14f}", M=M, M_step=f"{abs(dM):.1e}", seconds=f"{float(row['seconds']) + rec['seconds']:.0f}")
+        with open(path + ".part", "w") as f:
+            w = csv.DictWriter(f, NODE_HEAD, lineterminator="\n")
+            w.writeheader()
+            w.writerows(rows)
+        os.replace(path + ".part", path)
+        os.remove(src)
+        print(f"D {D} M {M} J {J} a {a:g}: Delta {rec['Delta']:.14f}  M step {dM:+.1e}  {rec['seconds']:.0f} s", flush=True)
+    return 0
+
+
 def lowcheck(path, mutate):
     with open(path) as f: rows = list(csv.DictReader(f))
     lows = [r for r in rows if r["kind"] == "low"]
@@ -262,6 +287,8 @@ if __name__ == "__main__":
     elif args[0] == "low":
         sys.exit(low(os.path.abspath(args[1]), args[2], args[3:], kw["from"].split(","), ints("M", "41,49"), int(kw.get("J", 170)),
                      float(kw.get("a", 0.05)), float(kw.get("da", 0.002)), kw.get("mstep", "").split(",")))
+    elif args[0] == "mstep":
+        sys.exit(more_m(os.path.abspath(args[1]), args[2], args[3:]))
     elif args[0] == "lowcheck":
         sys.exit(lowcheck(args[1], kw.get("mutate")))
     else:
