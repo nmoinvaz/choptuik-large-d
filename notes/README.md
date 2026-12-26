@@ -89,6 +89,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [NEG_N.md](NEG_N.md) | Form S at negative n = D − 2 (#1107) |
 | [NEW_MATH.md](NEW_MATH.md) | Mathematics from our own equations and data: a running notebook (#1326, #361) |
 | [NO_ECHO_EVERY_REAL_D.md](NO_ECHO_EVERY_REAL_D.md) | Theorem B at every real D > 3: no exceptional dimension |
+| [NO_ECHO_EVERY_REAL_D_review.md](NO_ECHO_EVERY_REAL_D_review.md) | Review: Theorem B has no exceptional dimension |
 | [NO_ECHO_LARGE_D.md](NO_ECHO_LARGE_D.md) | Smooth solutions without an echo at every large D |
 | [NO_ECHO_LARGE_D_review.md](NO_ECHO_LARGE_D_review.md) | Review: smooth solutions without an echo at every large D (#1326) |
 | [NO_ECHO_WHOLE_D.md](NO_ECHO_WHOLE_D.md) | Smooth solutions without an echo at every whole D from 4 on |
