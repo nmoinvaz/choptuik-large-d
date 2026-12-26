@@ -13,7 +13,7 @@ states nearest in x, each with its coefficients as they are at its own a, first 
 solved at (M1, J) and (M1, J + 40) at a + da and then at a, where a is --a or the a of the D before.  The a with the smaller J step is kept, J goes up by
 40 while that step is above 1e-9 (the other a then at that J too), and the D of --mstep are solved at M2 as well.  The other a, its J step and the
 difference of the two Delta at that J
-go to low_six_a.csv beside CSV (--da=0: one a, no second file).  An M step above 1e-7 at M 41 moves the next D to M 49 and 57.  low stops, exit 1, where
+go to low_six_a.csv beside CSV (--da=0: one a, no second file).  An M step above 1e-7 moves the next D up by 8 in both M.  low stops, exit 1, where
 omega or the first coefficient misses the start by more than 0.4%, the J step stays above 1e-9 at J + 400 or after 3 h, or Delta misses the polynomial
 through the six points above by more than 2e-4.  --J=last starts from the J of the lowest D done, --J=back from 40 below it.  lowcheck predicts Delta of each low row from the three rows
 before it (quadratic in x) and exits 1 above 5e-3, or above 2e-4 from the six rows above it; --mutate=point moves the last low row by 0.02 and must exit 1.
@@ -28,7 +28,7 @@ The table solver/inner_conv/data/nodes_six.csv is written from solver/inner_conv
 with the built ladder_newton_n at OUT/bin/ladder_newton_e, then by direct at D 71.8419711486, 62.9734504976 and 200 and by low
 (--from=46,47.2252,48.8216 --J=250 --a=0.03 --da=0 --mstep=40) at D 40 42 38, and (--from=46,47.2252,48.8216 --mstep=34,26,22) at
 D 34 31 28 26, with --J=250 --mstep=22 at D 24 22 (both also write data/low_six_a.csv), by mstep at D 31, with --J=last --M=49,57 --mstep=20 at D 20
-(with OUT/start/low_D20.txt, the same D at M 41, J 290), and with --J=back --da=0.001 --M=49,57 and --mstep at every D from D 19 down."""
+(with OUT/start/low_D20.txt, the same D at M 41, J 290), with --J=back --da=0.001 --M=49,57 and --mstep at every D from D 19 to 15, and with --J=last --da=0.002 below."""
 import csv
 import glob
 import math
@@ -179,8 +179,10 @@ def low(out, path, Ds, first, Ms, J0, a, da, mstep):
         with open(other_a) as f: two = [r["D"] for r in csv.DictReader(f)]
         if two: a = float(done[min(two, key=float)]["a"])
     if J0 in ("last", "back"): J0 = int(done[min(done, key=float)]["J"]) - (40 if J0 == "back" else 0)
-    if any(float(r["M_step"] or 0) > 1e-7 and int(r["M"]) == Ms[1] for r in done.values()):
-        Ms = [Ms[1], Ms[1] + 8]
+    lowest = done[min(done, key=float)] if done else None
+    if lowest and lowest["M_step"]:                                                     # a row with a step in M holds the larger M
+        M = int(lowest["M"])
+        Ms = [M, M + 8] if float(lowest["M_step"]) > 1e-7 else [M - 8, M]
     for D in Ds:
         if D in done: continue
         x, t0 = S.x_of(D), time.time()
