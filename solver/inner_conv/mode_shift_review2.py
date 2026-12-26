@@ -17,8 +17,12 @@ Y = -t kappa, z = s/t^2 = u/2, sigma = 1/2; and data/modes_by_solution.csv (solu
         the test field's spectrum in the variable w = u/(u + b a) (b = 1 is the state's own v), the background re-expanded by own binomial sums and
         c by own recurrence; dense eigenvalues of the 2N matrix; compares with the CSV of mode_field.py (path --csv) and lists the rest.
         q: the Q equation without its +1.
-    mode_shift_review2.py score --csv=PATH --st6=n6.txt --st7=n7.txt [--mutate=fc]    (fc: the forecast's real parts raised by 0.05)
+    mode_shift_review2.py compare RATES.json --csv=PATH --solution=N [--above=0.2]
+        the rows of that CSV against a list written by `rates`, and the eigenvalues of the list that no row has.
+    mode_shift_review2.py score --csv=PATH --st6=n6.txt --st7=n7.txt [--ladder=data/mode_zeros_ladder.csv] [--mutate=fc]    (fc: the forecast's real parts raised by 0.05)
         scores the forecast of notes/MODE_ZEROS.md section 6 against the CSV of mode_field.py.
+float64 only: no 80-bit np.longdouble, so it runs on ARM Macs. Memory: `rates` at J = 110, M = 35 holds 2.1 GB (2 threads of BLAS); run `algebra` under `ulimit -v 3000000`.
+States and the CSV: raw folder I1326-law-mm5 (law_states.tar.xz: st/n2.txt, e25/n4.txt, e25/n6.txt, e25/n7.txt) and solver/inner_conv/data/mode_field.csv of branch wip/i1330-modes67.
 """
 import json
 import os
@@ -328,6 +332,20 @@ def score():
         check(f"solution {sol}: forecast Im {fim} within 0.01 of Im taken as 2 omega - Im, {alt:.4f}", abs(fim - alt) < 0.01, f"(error {fim - alt:+.4f})")
         print(f"   solution {sol}: read without the mod 2 omega, the forecast Im {fim} is off from the CSV's {lam.imag:.4f} by {fim - lam.imag:+.4f}")
         check(f"solution {sol}: spherical Re within 0.01 of {fL}", abs(L.real - fL) < 0.01, f"(error {fL - L.real:+.4f})")
+    if "ladder" in kw:
+        lad = [r for r in read_csv(kw["ladder"]) if r["k"].isdigit() and r["j"].isdigit()]
+        top = {int(k): max((r for r in lad if r["k"] == k), key=lambda r: int(r["j"])) for k in {r["k"] for r in lad}}
+        ks = [2, 3, 4, 5]; re_ = [float(top[k]["lam_re"]) for k in ks]; gap = [float(top[k]["omega"]) - float(top[k]["lam_im"]) for k in ks]
+        def cont(v):
+            d = [b - a for a, b in zip(v, v[1:])]; sd = d[-1] - d[-2]; out = []; last = v[-1]; step = d[-1]
+            for _ in range(2): step += sd; last += step; out.append(last)
+            return out
+        r6, r7 = cont(re_); g6, g7 = cont(gap)
+        for sol, rr, gg in ((6, r6, g6), (7, r7, g7)):
+            fre, fim, _ = fc[sol]; im = om[sol] + (-gg)
+            print(f"   solution {sol}: the stated rule (second differences of Re and of the gap, ladder of solutions 2 to 5) gives Re {rr:.4f}, gap {gg:.4f}, Im {im:.4f}")
+            check(f"solution {sol}: the forecast's Re {fre} follows from its stated inputs", abs(rr - (fre - (0.05 if mutate == 'fc' else 0))) < 0.002, f"(rule {rr:.4f})")
+            check(f"solution {sol}: the forecast's Im {fim} follows from its stated inputs (omega of the M = 49 state)", abs(im - fim) < 0.003, f"(rule {im:.4f})")
     return bad
 
 
