@@ -1,4 +1,5 @@
-"""Referee's probe of no_echo_every_real_D.py: it runs that program's own walks and checks what it does not.
+"""Referee's probe of no_echo_every_real_D.py as reviewed (408114e7b, read from git with its CSV): it runs that
+program's own walks and checks what it does not.
 
     python3 no_echo_every_real_D_review_probe.py --procs=2 --csv=no_echo_every_real_D_review_probe.csv
     python3 no_echo_every_real_D_review_probe.py --mutate=branch | rect | bound   (piece 40; each must exit 1)
@@ -19,6 +20,7 @@ counts the calls on both sides of the cut."""
 import argparse
 import csv
 import math
+import subprocess
 import sys
 from fractions import Fraction
 from pathlib import Path
@@ -53,7 +55,8 @@ def covers(rects, x0, x1, h0, h1):
 
 def probe(job):
     k, mut = job
-    import no_echo_every_real_D as P
+    from no_echo_every_real_D_review_sheet import as_reviewed
+    P = as_reviewed()
     from flint import acb, arb, ctx
     ctx.prec = P.PREC
     out = {"k": k, "starts": 0, "bad_branch": 0, "min_im_log": 9.0, "max_im_log": -9.0, "kraw": 0, "kraw_out": 0,
@@ -176,8 +179,9 @@ def probe(job):
     row = {"e1_re": float(up["e"].real.mid()), "e1_im": float(up["e"].imag.mid()), "e1_r": float(up["er"]),
            "ec_re": float(dn["e"].real.mid()), "ec_im": float(dn["e"].imag.mid()), "ec_r": float(dn["er"]),
            "gap": float(abs(e1 - ec).lower())}
-    with open(HERE / "no_echo_every_real_D.csv", newline="") as f:
-        theirs = [r for r in csv.DictReader(f) if int(r["k"]) == k][0]
+    text = subprocess.run(["git", "show", "408114e7b:solver/newmath/no_echo_every_real_D.csv"], cwd=HERE, check=True,
+                          capture_output=True, encoding="utf-8").stdout
+    theirs = [r for r in csv.DictReader(text.splitlines()) if int(r["k"]) == k][0]
     out["csv_same"] = all(float(theirs[c]) == v for c, v in row.items())
     return out
 
