@@ -59,6 +59,7 @@
 mod eqs;
 mod galerkin;
 mod modes;
+mod rhs;
 mod stair;
 mod strong;
 use eqs::{Rt, MUT_COEF, MUT_CONE, MUT_EPS, MUT_NONE, MUT_WSRC, NF};
@@ -1702,6 +1703,11 @@ fn run() -> Result<bool, String> {
             sized!(s.m, modes::jacobian(&s, out, &o)).map(|_| true)
         }
         ["walk", dir, files @ ..] => walk(dir, files, &o),
+        ["eqrhs", f] => {
+            let text = std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))?;
+            let m = text.split_whitespace().nth(3).and_then(|s| s.parse::<usize>().ok()).unwrap_or(0);
+            sized!(m, rhs::rhs(&text)).map(|_| true)
+        }
         _ => Err("rtshoot resid STATE | newton STATE OUT | regrid STATE OUT | convert STATE OUT --vars=W|w | mirror STATE OUT | sigma STATE... | svals STATE | predict OUT STATE... --to=D | modes STATE | jac STATE OUT | walk OUTDIR [STATE...] --to=D".into()),
     }
 }
