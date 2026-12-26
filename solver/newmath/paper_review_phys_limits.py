@@ -2,7 +2,7 @@
 """Referee's direct solves of the echoing solutions 1 to 11 at D = infinity. No stored field is read: each solution starts from two numbers, A, the size
 of the first harmonic of Y(0,theta), and omega, rounded to four or five digits (START below).
 
-  python3 paper_review_phys_limits.py [--to=11] [--runs=10:33,10:41,22:41] [--csv=FILE] [--save=DIR] [--from=S] [--trace] [--matrix=33] [--mutate=second|start|weight]
+  python3 paper_review_phys_limits.py [--to=11] [--runs=10:33,10:41,22:41] [--csv=FILE] [--save=DIR] [--from=S] [--trace] [--matrix=33] [--exact] [--mutate=second|start|weight]
 Equations at e = 0 (paper/math, App. A): Y = A(c Z), Z = B(c Y), c = exp(1/4 int Y^2 du), as series in u to the power J with odd harmonics to M.
  1 Solution 1 by Newton with 1, 3, 5, 9 harmonics, in double precision.
  2 From solution s - 1 to s: (A, omega) moves in a straight line to START[s], with the last equation (power J, first harmonic) left open, so that the
@@ -16,8 +16,10 @@ At 240 bits (python-flint) products and exp are formed at N theta of half a peri
 to 33 (--matrix=); beyond them it is the identity.
 Shared with the ladder's program (solver/inner_conv/ladder_climb.py): the equations, START, the scale RADIUS of the powers (its column a), and order(), the
 rule of notes/LADDER_LAW.md for the least J. No code. --save writes the field of the last run in 60 digits to DIR/sol<s>.npz, --from=S goes on from DIR/sol<S-1>.npz. --again=S
-takes DIR/sol<S>.npz of this program and (or DIR/<--field>.npz) and makes the runs only, with J itself in place of dJ. --close makes the runs by held
-solves only (closed), from --extra=30 powers above the rule, for the solutions whose free matrix is too close to singular for double-double.
+takes DIR/sol<S>.npz of this program and (or DIR/<--field>.npz) and makes the runs only, with J itself in place of dJ; with a field walk<S> or held<S>_<J>_<M> it goes
+on from there. --close makes the runs by held
+solves only (closed), from --extra=30 powers above the rule, which it reaches
+in steps of 20, or by --path=J:M,...; there a pair that does not converge in --tries=60 steps is passed over, for the solutions whose free matrix is too close to singular for double-double.
 The changes are estimates of the error, not bounds. Exit 1 if a run does not converge, if omega ends more than 1e-3 from its start (relative), or if the
 last run is further from KNOWN than 1e-6.
 Controls, exit 1: second (2 T + 2 taken as 2 T + 2.0001 in the equation of Z at 240 bits), start (every omega in START but the first off by 3%; with --most=40, which
@@ -61,7 +63,8 @@ def keep(name, y, w, rho):
 
 
 def exact(rho0, y0, w, J, M, N, hold=False, most=60):
-    """Newton from the field y0 with residuals at ctx.prec bits and the matrix of Powers. Below 1e-4 the last steps are combined (mixed), which
+    """Newton from the field y0 with residuals at ctx.prec bits and the matrix of Powers. With --exact, steps above 1e-4 are true
+    Newton steps (newton). Below 1e-4 the last steps are combined (mixed), which
     makes up for the directions in which double-double is not enough"""
     ctx.cap = J + 2; ms = list(range(1, M + 1, 2)); H = len(ms); Mm = min(M, int(opt.get("matrix", 33))); h = (Mm + 1) // 2; inside = np.r_[:h, H: H + h]; L = 2 * Mm + 2; pi = arb.pi(); rho = arb(rho0); quarter = arb(1) / 4 * (1 + (arb("1e-4") if mut == "weight" else 0)); second = 2 + (arb("1e-4") if mut == "second" else 0); mid = lambda s, n: (lambda v: v + [arb(0)] * (n - len(v)))([x.mid() for x in s.coeffs()][:n])
     cos = [[(pi * m * k / N).cos().mid() for k in range(N)] for m in ms]; sin = [[(pi * m * k / N).sin().mid() for k in range(N)] for m in ms]
@@ -97,8 +100,10 @@ def exact(rho0, y0, w, J, M, N, hold=False, most=60):
 
     def form(y, w): f = rest(y, w, True); h, l = two(w); field = lambda t: [np.concatenate([t[n][:, 1: Mm + 1: 2], t[n + 2][:, 1: Mm + 1: 2]], 1) for n in (0, 1)]; return Powers(f, J, Mm, rho0, Fraction(h) + Fraction(l)), field(f[0]), field(f[4])
 
-    def step(y, w, hold=hold):
-        r = rest(y, w)
+    def step(y, w, hold=hold): return pre(rest(y, w), hold)
+
+    def pre(r, hold=hold):
+        r = [list(v) for v in r]
         if hold: r[J][0] = r[J][H] = arb(0)
         size = max(abs(float(v)) for x in r for v in x); sc = arb(2) ** int(math.log2(size)) if size else arb(1); f = np.array([[two(v / sc) for v in x] for x in r]).transpose(2, 0, 1)
         f = f[:, :, inside]; x, dw = lin[0].held(f) if hold else lin[0].newton(f, lin[1], lin[2]); o = [list(v) for v in r]
@@ -117,13 +122,27 @@ def exact(rho0, y0, w, J, M, N, hold=False, most=60):
         o = [(u - v).mid() for u, v in zip(a, f)]
         for n in range(k): t = g[n, 0].mid(); o = [(u - t * ((p - q) - d)).mid() for u, p, q, d in zip(o, a, past[n][0], F[n])]
         return [o[2 * H * j: 2 * H * (j + 1)] for j in range(J + 1)], o[-1]
+
+    def newton(y, w):
+        """the Newton step itself: the matrix of Powers only preconditions, and the derivative is a difference of 1e-30 at 240 bits"""
+        nonlocal past
+        r0 = rest(y, w); x, dw, n = pre(r0); old, past = past, []
+        for k in range(40):
+            size = max(max(abs(float(v)) for p in x for v in p), abs(float(dw))); h = arb("1e-30") / arb(size); r1 = rest(go(y, x, -h), (w + h * dw).mid())
+            e, de, m = pre([[((b - a) / h - a).mid() for a, b in zip(p, q)] for p, q in zip(r0, r1)])
+            if m < 1e-3 * size or not np.isfinite(m): break
+            x, dw = mixed(x, dw, e, de)
+        past = old; return x, dw, size, k, m
     for it in range(most):
         x, dw, n = step(y, w)
         if n < (1e-34 if hold == "open" else 1e-25 if hold else 1e-32) or not np.isfinite(n): break
         start = start or n; made += 1
         if it and (n > 0.1 * old if n > 1e-4 else made > 12 and n > 1e-3 * start): lin = form(y, w); x, dw, n = step(y, w); start, made = n, 0; past.clear()
         t = 1.0
-        if n > 1e-4:
+        if n > 1e-4 and "exact" in opt:
+            x, dw, n, k, m = newton(y, w); past.clear(); y2, w2 = go(y, x, arb(1)), (w - dw).mid()
+            if "trace" in opt: print(f"          exact step: |dx| {n:.1e}, {k} corrections, left {m:.0e}", flush=True)
+        elif n > 1e-4:
             y2, w2 = go(y, x, arb(1)), (w - dw).mid(); n2 = step(y2, w2)[2] if n > 1e-3 else 0; past.clear()
             while n2 > (1 - t / 4) * n and t > 0.01: t /= 2; y2, w2 = go(y, x, arb(t)), (w - arb(t) * dw).mid(); n2 = step(y2, w2)[2]
         else: y2, w2 = mixed(y, w, x, dw)
@@ -166,7 +185,7 @@ if first > 1:                                         # this program's own field
 for s in range(first, int(opt.get("to", "11")) + 1) if "again" not in opt else [int(opt["again"])]:
     t1 = time.time(); A1, w1 = START[s][0], START[s][1] * W1; J = order(RADIUS[s], w1); new = SC * RADIUS[s]; y = [[(v * (arb(new) / arb(rho)) ** j).mid() for v in x] for j, x in enumerate(y[: int(0.6 * J) + 1])]; rho = new; m = len(y[0]) // 2; A0 = -y[0][m]; w0 = w
     show = lambda text: print(f"      solution {s} {text}  ({time.time() - t1:.0f} s)", flush=True); x, h, conv = 0.0, 0.25, True
-    if "again" in opt: z = np.load(os.path.join(opt["save"], opt.get("field", f"sol{s}") + ".npz")); y = [[arb(str(v)) for v in np.append(a, b)] for a, b in zip(z["re"], z["im"])]; w = arb(str(z["w"])); rho = float(z["rho"]); J = 0
+    if "again" in opt: z = np.load(os.path.join(opt["save"], opt.get("field", f"sol{s}") + ".npz")); y = [[arb(str(v)) for v in np.append(a, b)] for a, b in zip(z["re"], z["im"])]; w = arb(str(z["w"])); rho = float(z["rho"]); x = 1.0; J = J if opt.get("field", "")[:4] in ("walk", "held") else 0
     while x < 1 and J:                                      # the straight line in (A, omega)
         g = min(1.0, x + h); y1 = [list(v) for v in y]; m = len(y[0]) // 2; y1[0][m] = -(A0 + arb(g) * (A1 - A0)).mid(); y1, dA, dw, n, it = exact(rho, y1, (w0 + arb(g) * (w1 - w0)).mid(), int(0.6 * J), 21, 72, True, 25)
         if n < 1e-20: y, x = y1, g; show(f"walk {x:.3f}, J {int(0.6 * J)}, M 21: {it} steps")
@@ -176,9 +195,13 @@ for s in range(first, int(opt.get("to", "11")) + 1) if "again" not in opt else [
     if J:
         w = arb(w1); J += 10; good = 0; J0 = J
         if "close" in opt:
-            for J in range(J0 + int(opt.get("extra", "30")) % 20, J0 + int(opt.get("extra", "30")) + 1, 20):
-                y, dA, dw, last, it = exact(rho, y, w, J, 33, 104, True); show(f"held, J {J}, M 33: last step {last:.0e} after {it}, top power {max(abs(float(v)) for v in y[J]):.0e}")
-                if "save" in opt: keep(f"held{s}_{J}", y, w, rho)
+            if "save" in opt: keep(f"walk{s}", y, w, rho)
+            J = J0 + int(opt.get("extra", "30")); path = [tuple(map(int, v.split(":"))) for v in opt["path"].split(",")] if "path" in opt else [(j, 33) for j in range(J0 + int(opt.get("extra", "30")) % 20, J + 1, 20)]
+            for j, M in path:
+                y1, dA, dw, last, it = exact(rho, y, w, j, M, max(72, 3 * M + 5), True, int(opt.get("tries", "60"))); show(f"held, J {j}, M {M}: last step {last:.0e} after {it}, top power {max(abs(float(v)) for v in y1[j]):.0e}")
+                if not last < 1e-20: continue
+                y = y1; J = j
+                if "save" in opt: keep(f"held{s}_{j}_{M}", y, w, rho)
             good = 2
         while J <= J0 + int(opt.get("most", "100")) and good < 2:                               # held at (A, omega) with 33 harmonics
             y, dA, dw, last, it = exact(rho, y, w, J, 33, 104, True)
