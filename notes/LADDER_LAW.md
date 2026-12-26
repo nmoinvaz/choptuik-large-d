@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 10:16 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
+**State, 2026-12-26 10:22 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
 Both of its versions were tested at marks written before the solves, and both failed. With constants from 15 to 50 a
 plain quadratic in √(n + 1) misses 100 by less than either.**
 
@@ -1135,6 +1135,10 @@ turn more than what is left of the phase condition. That gives 0.087 of a turn a
 
 *Result: it fails as committed. It misses at 3 and 8 and passes at 16 and 28. 36 is not read yet.*
 
+*Written at 10:24 UTC, before any more of 36 was read:* the solve for its second shape, ℓ = 6.067 with M 41 and J 550,
+did not converge. The next shape in the queue, ℓ = 5.897, is read in its place, together with 5.519. If it does not
+converge either, 36 stays unread, and both forecasts are scored without it.
+
 | n | turns of τ, forecast | read | off | within 0.03 | with the source taken out | off |
 |---|---|---|---|---|---|---|
 | 3 | 0.087 | 0.266 | 0.178 | **no** | – | – |
@@ -1160,6 +1164,14 @@ the distance between the two.
 
 *Result so far:* 4.98 at solution 28, or 4.99 with the source taken out. That is halfway between 4.87 and 5.09 and says
 nothing. The value at 36, which decides, is not read yet.
+
+*What is still unexplained:*
+
+- The size of the source: ln abs(𝒦) grows from 3.5 at solution 8 to 5.0 at 28, and no formula for it is given.
+- Why the angle of 𝒦 tends to −1/4 of a turn. The real coefficients of the inner problem are an argument for it and not
+  a derivation.
+- Solutions 3 and 5. Taking the source out of the shapes below them does not converge, so there 𝒦 is known only from
+  readings that mix the two parts.
 
 **Open question: the amplitude of the source at −S₀.** *A formal argument, not checked, and not carried out.* It could
 give 𝒦(ℓ) without a fitted constant.
@@ -1243,18 +1255,24 @@ of harmonics by e^P and taking the first harmonic undoes it, with no free number
 | anything else | does not settle: step 4 is of no use in this range |
 
 *How many digits a solve needs at ℓ = 6.8* (`digits`, `data/ladder_law_held_digits.csv`; measured at 09:09 UTC, 26
-December, before any value at 6.8 was read). One Newton step is taken from the finished solve at ω = 7.96 with 610
-powers, with and without an error of 10⁻³⁰ in every equation. The error alone moves g by 1.4×10³⁹, and g is 4.1×10³⁹:
-29.5 digits are lost. Solution 20 itself loses 29.7 with 185 powers. So the loss belongs to ω and k, not to the number
-of powers. To read ln g to 10⁻³ a build must keep about 33 digits behind the point, and 40 before it for g:
+December, after the last change of the rule and before any ln 𝒦 at 6.8 was formed). One Newton step is taken from the
+finished solve at ω = 7.96 with 610 powers, with and without an error of 10⁻³⁰ in every equation. The error alone moves
+g by 1.4×10³⁹, and g is 4.1×10³⁹: 29.5 digits are lost. Solution 20 itself loses 29.7 with 185 powers. So the loss
+belongs to ω and k, not to the number of powers. To read ln g to 10⁻³ a build must keep about 33 digits behind the
+point, and 40 before it for g:
 
 | build | digits behind the point | before it | at ℓ = 6.8 |
 |---|---|---|---|
 | double-double | 31 to 32 in all | | ends at its own noise; used for the way to ℓ only |
 | 4 + 3 words of 64 bits | 77 | 57 | stopped by its own guard: the products need more room before the point |
-| 6 + 4 words | 115 | 77 | used for every value |
+| 6 + 4 words | 115 | 77 | finished once at ω 7.96 (M 33), stopped by the same guard with M 41 |
+| 5 + 9 words | 96 | 173 | finished at ω 7.96 with M 41, no convergence at ω 10.00 |
 
-*Result:* not read yet.
+*Result: undecided. The test was ended at 10:20 UTC on 26 December.* Solves at ω 7.96, 10.00 and 11.90 were tried with
+the four builds of the table. Two of the five finished, both at ω 7.96, the one at ω 10.00 did not converge with any
+build, the one at 11.90 was stopped on its way, and no value of ln 𝒦 at ℓ = 6.8 was read. One number was seen there: the
+size of g at ω 7.96 to two digits, in the table of lost digits. The solves cannot settle the question with ω 7.96 alone.
+So step 4 stays a formal argument, not checked.
 
 **Why the remainders may not settle before solution 100.** This is reasoning and not a proof. The tail's disturbance is
 linear only for S ≫ 1/(2B). Its jump is smaller than the disturbance itself only for x > πω/2, that is for S < ωC∞²/(2π)
@@ -1389,7 +1407,7 @@ clang++ -O3 -mcpu=native -std=c++17 -DFL=4 -I/opt/homebrew/include -L/opt/homebr
 | ladder_law_cause_forecast.csv | `ladder_law_center.py cause --write` |
 | ladder_law_residual.csv | `ladder_law_residual.py residual OUT 12 70 75 80 ...` |
 | ladder_law_verdict.csv | `ladder_law_tail.py verdict` |
-| ladder_law_settle.csv | `ladder_law_tail.py settle STATE 6.8 J1,J2,J3 --m=M --exe=FILE`, then `settled` |
+| ladder_law_settle.csv (not made, the test was ended) | `ladder_law_tail.py settle STATE 6.8 J1,J2,J3 --m=M --exe=FILE`, then `settled` |
 | ladder_law_parts.csv, ladder_law_parts_at_solutions.csv | `ladder_law_tail.py parts FILES` with the solves kept by `settle --keep` |
 | ladder_law_held_digits.csv | `ladder_law_tail.py digits STATES --exe=FILE` with a held solve kept by `settle --keep` and solution 20 |
 | ladder_law_numbers.csv | `ladder_climb.py numbers` |

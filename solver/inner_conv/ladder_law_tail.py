@@ -541,7 +541,8 @@ def settle(state, targets, Js):
 
 def digits(states):
     """What an error of 1e-30 in every equation does to a held solve, from one Newton step with and without it, over
-    the size of g: the decimal digits that a build must carry for ln g to be right at all.  g itself is not printed."""
+    the size of g: the decimal digits that a build must carry for ln g to be right at all.  g is printed by its size
+    to two digits only."""
     import re
     import subprocess
 
