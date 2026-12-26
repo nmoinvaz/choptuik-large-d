@@ -1,9 +1,9 @@
 # The ladder of echoing solutions near D 46 (#1326)
 
 **Verdict.** Eight echoing solutions are solved at D 74, and the first six at D 45 as well. The first is Choptuik's
-critical solution and is solved from D 3 to 10⁵. The periods of the second, third and fourth are known at every D from 12,
-16 and 22 up to infinity, each as one polynomial (section 1.1). The fifth is solved to D 250. Downward, the second is
-solved to D 3.00005, the third to D 11.4 and the fourth to D 22 ([THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md),
+critical solution and is solved from D 3 to 10⁵. The periods of the second, third and fourth are known at every D from
+12, 16 and 22 up to infinity, each as one polynomial (section 1.1). The fifth is solved to D 250. Downward, the second
+is solved to D 3.00005, the third to D 11.4 and the fourth to D 22 ([THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md),
 [FOURTH_SOLUTION_LOW.md](FOURTH_SOLUTION_LOW.md)). They differ in echo period Δ, in strength A at the center and in the
 size of the third harmonic. Their periods cross each other between D 44 and 66. Solutions 3 to 5 have |F| near the
 arithmetic's floor on 32 points, and solution 6 needs 48. Solutions 7 and 8 are solved by another method, the series
@@ -73,8 +73,8 @@ from 41 to 49 at D 22 by 2.5×10⁻¹² (`hp/data/all_D_msteps.csv`).
 **Correction.** Eight grid rows of solution 4 in `ladder_solutions.csv`, at D 54, 58, 63, 68, 82, 92, 105 and 120, were
 graded solved with errors near 10⁻¹⁴. They miss the polynomial by 6.3×10⁻⁵ (D 54) down to 1.4×10⁻⁶ (D 120). Their
 harmonics above the 5th to 7th were tied to ratios that are not this solution's own, and the residual does not see that.
-`solutions_all_D.csv` now grades them preliminary, gives each its distance from the polynomial as its error, and marks the
-polynomial's value as best there. A solve counts only when freeing more harmonics leaves Δ where it is.
+`solutions_all_D.csv` now grades them preliminary, gives each its distance from the polynomial as its error, and marks
+the polynomial's value as best there. A solve counts only when freeing more harmonics leaves Δ where it is.
 
 ## 2. How each is found
 
@@ -289,8 +289,8 @@ known one, and neither reports a search for another. These quotations are from
 - **Solution 8** is solved at D 74 alone.
 - **Whether the list ends** is not known, nor whether solutions exist off the ladder (section 10), nor the modes of
   solution 4 and up (section 8).
-- **Below D 45** the third is solved to D 11.4 and the fourth to D 22, solutions 5 to 8 not yet. So whether they reach D = 3
-  as the first and second do is not known.
+- **Below D 45** the third is solved to D 11.4 and the fourth to D 22, solutions 5 to 8 not yet. So whether they reach D
+  = 3 as the first and second do is not known.
 
 ## 12. Commands
 
