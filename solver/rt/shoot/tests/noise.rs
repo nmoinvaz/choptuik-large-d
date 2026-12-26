@@ -64,3 +64,12 @@ fn an_unresolved_kick_stays() {
     let (_, delta, text) = solve("stays", &["--noise=1", "--tau_c=1e9", "--tol=1e-8", "--kick=1e-3"]);
     assert!(!((delta - DELTA).abs() < 1e-9), "{text}");
 }
+
+#[test]
+fn the_f64_factors_give_the_same() {
+    for (name, more) in [("fast", vec!["--kick=1e-5"]), ("fast_q", vec!["--prec=q", "--kt=60", "--plan_tol=1e-40"])] {
+        let args = [&["--noise=1e-12,1e-16,1e-22", "--tau_c=1e-7", "--tol=1e-8", "--fast=1"], &more[..]].concat();
+        let (ok, delta, text) = solve(name, &args);
+        assert!(ok && (delta - DELTA).abs() < 1e-12, "{text}");
+    }
+}
