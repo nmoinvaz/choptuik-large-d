@@ -15,7 +15,7 @@ solved at (M1, J) and (M1, J + 40) at a + da and then at a, where a is --a or th
 difference of the two Delta at that J
 go to low_six_a.csv beside CSV (--da=0: one a, no second file).  An M step above 1e-7 moves the next D up by 8 in both M.  low stops, exit 1, where
 omega or the first coefficient misses the start by more than 0.4%, the J step stays above 1e-9 at J + 400 or after 3 h, or Delta misses the polynomial
-through the six points above by more than 2e-4.  --J=last starts from the J of the lowest D done, --J=back from 40 below it.  lowcheck predicts Delta of each low row from the three rows
+through the six points above by more than 2e-4.  --J=last starts from the J of the lowest D done, --J=back from 40 below it, --J=next from that J plus its rise over the D before, less 40.  lowcheck predicts Delta of each low row from the three rows
 before it (quadratic in x) and exits 1 above 5e-3, or above 2e-4 from the six rows above it; --mutate=point moves the last low row by 0.02 and must exit 1.
 --seeds hold M 17 states s6_D<D>_M17_J*.txt; each start is the cubic in x through the four nearest of them.  precision appends to OUT/precision.csv.
 nodes solves D_j = 2 + 2 (Dlow - 2)/(1 + cos(pi j/(count - 1))), the last of which is D = infinity, then the held-out D, each at (M1, J1), (M2, J1)
@@ -28,7 +28,7 @@ The table solver/inner_conv/data/nodes_six.csv is written from solver/inner_conv
 with the built ladder_newton_n at OUT/bin/ladder_newton_e, then by direct at D 71.8419711486, 62.9734504976 and 200 and by low
 (--from=46,47.2252,48.8216 --J=250 --a=0.03 --da=0 --mstep=40) at D 40 42 38, and (--from=46,47.2252,48.8216 --mstep=34,26,22) at
 D 34 31 28 26, with --J=250 --mstep=22 at D 24 22 (both also write data/low_six_a.csv), by mstep at D 31, with --J=last --M=49,57 --mstep=20 at D 20
-(with OUT/start/low_D20.txt, the same D at M 41, J 290), with --J=back --da=0.001 --M=49,57 and --mstep at every D from D 19 to 15, and with --J=last --da=0.002 below."""
+(with OUT/start/low_D20.txt, the same D at M 41, J 290), with --J=back --da=0.001 --M=49,57 and --mstep at every D from D 19 to 15, and with --J=next --da=0.002 --M=49,57 below."""
 import csv
 import glob
 import math
@@ -178,7 +178,9 @@ def low(out, path, Ds, first, Ms, J0, a, da, mstep):
     if da and os.path.exists(other_a):                                                  # go on from the a of the lowest D that has two
         with open(other_a) as f: two = [r["D"] for r in csv.DictReader(f)]
         if two: a = float(done[min(two, key=float)]["a"])
-    if J0 in ("last", "back"): J0 = int(done[min(done, key=float)]["J"]) - (40 if J0 == "back" else 0)
+    if J0 in ("last", "back", "next"):
+        J1, J2 = (int(done[D]["J"]) for D in sorted(done, key=float)[:2])
+        J0 = J1 - (40 if J0 == "back" else 0) if J0 != "next" else J1 + max(0, J1 - J2 - 40)
     lowest = done[min(done, key=float)] if done else None
     if lowest and lowest["M_step"]:                                                     # a row with a step in M holds the larger M
         M = int(lowest["M"])
@@ -322,7 +324,7 @@ if __name__ == "__main__":
         sys.exit(run_nodes(os.path.abspath(args[1]), args[2], seeds(kw["seeds"]), [(D, "direct") for D in args[3:]],
                            ints("M", "41,49"), ints("J", "170,210"), a))
     elif args[0] == "low":
-        sys.exit(low(os.path.abspath(args[1]), args[2], args[3:], kw["from"].split(","), ints("M", "41,49"), kw.get("J") if kw.get("J") in ("last", "back") else int(kw.get("J", 170)),
+        sys.exit(low(os.path.abspath(args[1]), args[2], args[3:], kw["from"].split(","), ints("M", "41,49"), kw.get("J") if kw.get("J") in ("last", "back", "next") else int(kw.get("J", 170)),
                      float(kw.get("a", 0.05)), float(kw.get("da", 0.002)), kw.get("mstep", "").split(",")))
     elif args[0] == "mstep":
         sys.exit(more_m(os.path.abspath(args[1]), args[2], args[3:]))
