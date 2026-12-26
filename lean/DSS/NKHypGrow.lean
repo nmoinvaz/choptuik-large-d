@@ -372,6 +372,77 @@ theorem grow_pairs (hr : 0 < r) (hσ : 0 ≤ σ) {e de y1 k d : ℝ} (he : 0 ≤
     refine (pR.upper hr).mono_C (le_of_eq ?_)
     simp only [growOut, tp, pp]; rw [← hzeq]; ring
 
+
+/-- **One step of `grow`'s iteration**: if `E = H Q(E)` and `E″` is within `d` of `E`, then `Φ′(E″) = H′ Q′(E″)` is within
+`dE + gH (maj(up) − maj(base))` of `E`, where `dE` bounds `(H′ − H) Q(E)` and `gH` is the norm of `H′`. -/
+theorem grow_step (hr : 0 < r) (hσ : 0 ≤ σ) {e de y1 k d dE gH : ℝ} (he : 0 ≤ e) (hde : 0 ≤ de) (hb : e + de < 1) (hk1 : 1 ≤ k)
+    {n : GN} {ω : ℝ} (hω : ω ≠ 0) {ω' ee' tt' : ℂ} {Y Y' E E'' : S ρ}
+    (hn : FieldNorms r σ (e : ℂ) (tp e : ℂ) (ω : ℂ) Y E n)
+    (hy : Bd (uW r σ) y1 (Y' - Y)) (hd : Bd (uW r σ) d (E'' - E))
+    (hee : ‖ee' - (e : ℂ)‖ ≤ de) (htt : ‖tt' - (tp e : ℂ)‖ ≤ tp (e + de) - tp e)
+    (hk : ∀ (g : S ρ) (p : Idx), ‖Alg.coef p (Bop ρ 0 ω' g) - Alg.coef p (Bop ρ 0 (ω : ℂ) g)‖ ≤
+      (k - 1) * ‖Alg.coef p (Bop ρ 0 (ω : ℂ) g)‖)
+    {H H' : S ρ →L[ℂ] S ρ} (hfix : E = H (Qg (tp e : ℂ) (e : ℂ) (ω : ℂ) Y E)) (hdE : Bd (uW r σ) dE
+      (H' (Qg (tp e : ℂ) (e : ℂ) (ω : ℂ) Y E) - H (Qg (tp e : ℂ) (e : ℂ) (ω : ℂ) Y E)))
+    (hgH : ∀ (C : ℝ) (f : S ρ), Bd (uW r σ) C f → Bd (uW r σ) (gH * C) (H' f)) :
+    Bd (uW r σ) (stepG r e de y1 k dE gH n d) (H' (Qg tt' ee' ω' Y' E'') - E) := by
+  have hn0 := uW_nonneg hr.le σ
+  obtain ⟨-, pQ⟩ := grow_pairs hr hσ he hde hb hk1 hω hn hy hd hee htt hk
+  have h1 := hgH _ _ pQ.2
+  have h2 : H' (Qg tt' ee' ω' Y' E'') - E = (H' (Qg (tp e : ℂ) (e : ℂ) (ω : ℂ) Y E) - H (Qg (tp e : ℂ) (e : ℂ) (ω : ℂ) Y E)) +
+      H' (Qg tt' ee' ω' Y' E'' - Qg (tp e : ℂ) (e : ℂ) (ω : ℂ) Y E) := by
+    rw [map_sub]; nth_rewrite 1 [hfix]; abel
+  rw [h2]
+  refine (hdE.add hn0 h1).mono_C ?_
+  have : 0 ≤ maj r n.Y n.Z n.E e := pQ.1.nonneg
+  unfold stepG; linarith
+
+/-- **`grow`**: the fixed point `E′` of `Φ′` (the limit of its iterates from `E`) is within `d` of `E` in the weight, whenever
+`step(d) ≤ d`, and every field at `(Y′, ω′, e′, E′)` is bounded by the program's formulas (`growOut`). -/
+theorem grow_bounds (hr : 0 < r) (hσ : 0 ≤ σ) {e de y1 k d dE gH : ℝ} (he : 0 ≤ e) (hde : 0 ≤ de) (hb : e + de < 1) (hk1 : 1 ≤ k)
+    {n : GN} {ω : ℝ} (hω : ω ≠ 0) {ω' ee' tt' : ℂ} {Y Y' E E' : S ρ}
+    (hn : FieldNorms r σ (e : ℂ) (tp e : ℂ) (ω : ℂ) Y E n)
+    (hy : Bd (uW r σ) y1 (Y' - Y))
+    (hee : ‖ee' - (e : ℂ)‖ ≤ de) (htt : ‖tt' - (tp e : ℂ)‖ ≤ tp (e + de) - tp e)
+    (hk : ∀ (g : S ρ) (p : Idx), ‖Alg.coef p (Bop ρ 0 ω' g) - Alg.coef p (Bop ρ 0 (ω : ℂ) g)‖ ≤
+      (k - 1) * ‖Alg.coef p (Bop ρ 0 (ω : ℂ) g)‖)
+    {H H' : S ρ →L[ℂ] S ρ} (hfix : E = H (Qg (tp e : ℂ) (e : ℂ) (ω : ℂ) Y E)) (hdE : Bd (uW r σ) dE
+      (H' (Qg (tp e : ℂ) (e : ℂ) (ω : ℂ) Y E) - H (Qg (tp e : ℂ) (e : ℂ) (ω : ℂ) Y E)))
+    (hgH : ∀ (C : ℝ) (f : S ρ), Bd (uW r σ) C f → Bd (uW r σ) (gH * C) (H' f))
+    (hd0 : 0 ≤ d) (hstep : stepG r e de y1 k dE gH n d ≤ d)
+    (hlim : Tendsto (fun m : ℕ => (fun F => H' (Qg tt' ee' ω' Y' F))^[m] E) atTop (𝓝 E')) :
+    Bd (uW r σ) d (E' - E) ∧ FieldNorms r σ ee' tt' ω' Y' E' (growOut r e de y1 k n d) := by
+  have hall : ∀ m : ℕ, Bd (uW r σ) d ((fun F => H' (Qg tt' ee' ω' Y' F))^[m] E - E) := by
+    intro m
+    induction m with
+    | zero => simpa using Bd.zero (v := uW r σ) hd0
+    | succ m ih =>
+      rw [Function.iterate_succ_apply']
+      exact (grow_step hr hσ he hde hb hk1 hω hn hy ih hee htt hk hfix hdE hgH).mono_C hstep
+  have hd : Bd (uW r σ) d (E' - E) :=
+    Bd.of_tendsto (l := atTop) (hlim.sub_const E) (Eventually.of_forall hall)
+  exact ⟨hd, (grow_pairs hr hσ he hde hb hk1 hω hn hy hd hee htt hk).1⟩
+
+/-- **The iterates converge** to a fixed point in a ball on which `Φ′` maps into itself and is `q`-Lipschitz, `q < 1`. -/
+theorem tendsto_iterate_of_lip {α : Type*} [NormedAddCommGroup α] {Φ : α → α} {B : Set α} {q : NNReal} (hq : (q : ℝ) < 1)
+    (hmap : Set.MapsTo Φ B B) (hlip : LipschitzOnWith q Φ B) {E E' : α} (hE : E ∈ B) (hE' : E' ∈ B) (hfix : Φ E' = E') :
+    Tendsto (fun m : ℕ => Φ^[m] E) atTop (𝓝 E') := by
+  have hb : ∀ m : ℕ, ‖Φ^[m] E - E'‖ ≤ (q : ℝ) ^ m * ‖E - E'‖ := by
+    intro m
+    induction m with
+    | zero => simp
+    | succ m ih =>
+      have hm : Φ^[m] E ∈ B := hmap.iterate m hE
+      rw [Function.iterate_succ_apply']
+      have h1 := hlip.dist_le_mul (Φ^[m] E) hm E' hE'
+      rw [hfix, dist_eq_norm, dist_eq_norm] at h1
+      calc ‖Φ (Φ^[m] E) - E'‖ ≤ q * ‖Φ^[m] E - E'‖ := h1
+        _ ≤ q * ((q : ℝ) ^ m * ‖E - E'‖) := mul_le_mul_of_nonneg_left ih q.2
+        _ = (q : ℝ) ^ (m + 1) * ‖E - E'‖ := by ring
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero (fun m => norm_nonneg _) hb ?_
+  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one q.2 hq).mul_const ‖E - E'‖
+
 end Step
 
 end DSS.NKHypGrow
