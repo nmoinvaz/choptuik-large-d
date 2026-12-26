@@ -149,7 +149,9 @@ fields were made about. Two things are needed:
   older than 83eee7bdd, and `nk_box.py margin` was not run on box1p. On the center `box1c` of the same box it found a
   rise of 1.0000313 at the 8 nodes of largest e, of 1.02 allowed (`nk/margin1.log`). Smallest change: run it on box1p.
 - Both zeros are the same solution, over the same box of e. The centers' distance plus 8.3e-15 is 8.4e-15, and the first
-  zero is unique within 9.0e-10 (`mode_box_review.py cover --cert2`).
+  zero is unique within 9.0e-10 (`mode_box_review.py cover --cert2`). The radius in which a zero is unique is the
+  certificate's own r, 6.14e-13 for this box, not (1 − Z)/C, since C holds on the ball of r only (`nk_box.py join`,
+  [A_all.md](A_all.md) 7; r_max in [A_all_box_second.md](A_all_box_second.md) 10). 8.4e-15 is below it.
 
 `mode_box.py join` refuses two field files. `mode_path.py` accepts them but checks only the box's ends and one file's
 hash, and a field file does not record its center. Smallest change: `mode_path.py` matches every file's hash, box and

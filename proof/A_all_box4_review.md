@@ -117,7 +117,10 @@ nothing there exceeds it (`curv`; a lower estimate, not a bound). Δ(200) = 1.69
 `delta_all.csv` have D in [200, 6292/21] (the program's 225 add its single-D certificate), none outside 2πr/(ω(ω−r)) +
 err, largest ratio 5.7×10⁻⁷. The join at e = 21/6250 (`join34`, my sums of the two polynomials' coefficients at s = ∓1):
 centers 3.45×10⁻²⁰ apart, radii 2.45×10⁻¹² and 7.11×10⁻¹³, one zero of range 3 within (1−Z)/C = 6.0×10⁻¹¹: one solution
-on both (see finding 1). `end --mutate=end`, `delta --mutate=csvshift` and `endpoint`, `join34 --mutate=shift`: exit 1.
+on both (see finding 1). The radius in which that zero is unique is range 3's r = 2.45×10⁻¹², not (1−Z)/C, since C holds
+on the ball of r only ([A_all.md](A_all.md) 7; r_max in [A_all_box_second.md](A_all_box_second.md) 10). The sum of the
+distance and 7.11×10⁻¹³ is below it. `end --mutate=end`, `delta --mutate=csvshift` and `endpoint`,
+`join34 --mutate=shift`: exit 1.
 
 ## nk_box_record.py
 
