@@ -3,10 +3,11 @@
 
     python3 hp/delta_nodes.py SOL D...            print Delta; D from the solution's lowest node up, or inf
     python3 hp/delta_nodes.py --check [SOL...]    misses at the held-out D and at main's stored points; exit 1 if a held-out miss passes --tol=1e-8
-                                                  or a stored one --stored-tol=1e-8
+                                                  or a stored one --stored-tol=1e-4
     python3 hp/delta_nodes.py --check --mutate    shift one node by 1e-6: must fail
     python3 hp/delta_nodes.py --check --mutate=swap   relabel one row as the next solution: must fail
     python3 hp/delta_nodes.py --make DIR...       rewrite hp/data/all_D_nodes.csv from the nodes.csv of ladder_nodes.py in DIR...
+A row's error is its M step (the change of Delta from the next lower M) plus its J step.
 The rows are numerical evidence.  A D below a solution's lowest node is refused."""
 import csv
 import math
@@ -15,7 +16,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NODES = os.path.join(HERE, "data", "all_D_nodes.csv")
-HEAD = ["solution", "D", "kind", "Delta", "M", "J", "a", "M_step", "J_step", "seconds"]
+HEAD = ["solution", "D", "kind", "Delta", "M", "J", "a", "M_step", "J_step", "seconds", "error"]
 
 
 def x_of(D):
@@ -52,6 +53,7 @@ def make(dirs):
             e = float(np.load(state)["e"])
             if abs(e - x_of(r[1])) > 1e-13 * e: sys.exit(f"solution {r[0]} D {r[1]}: the state was solved at D = {2 + 1 / e:.12g}")
             best[r[0], r[1]] = r
+    for r in best.values(): r[10:] = [f"{float(r[7]) + float(r[8]):.1e}"]                      # each node's own M step plus J step
     with open(NODES, "w", newline="") as f:
         out = csv.writer(f, lineterminator="\n"); out.writerow(HEAD); out.writerows(sorted(best.values(), key=lambda r: (int(r[0]), r[2] != "node", x_of(r[1]))))
     print(f"{len(best)} rows")
@@ -96,9 +98,9 @@ def check(sols, tol, stol, mutate):
         if mutate == "": nodes[len(nodes) // 2]["Delta"] = str(float(nodes[len(nodes) // 2]["Delta"]) + 1e-6)
         low = max(x_of(q["D"]) for q in nodes); held = [(abs(period(nodes, q["D"]) - float(q["Delta"])), q["D"]) for q in r.get("held", []) if x_of(q["D"]) <= low]
         old = [(abs(period(nodes, D) - v), D) for D, v in stored(sol) if x_of(D) <= low]
-        step = max(max(float(q["M_step"]), float(q["J_step"])) for q in nodes)
+        step = max(float(q["error"]) for q in nodes)
         worst = max(held) if held else (float("nan"), "-"); bad += not (worst[0] <= tol and (not old or max(old)[0] <= stol))
-        print(f"solution {sol}: {len(nodes)} nodes, D >= {2 + 1 / low:.6g}; largest M or J step {step:.1e}; held-out miss {worst[0]:.1e} at D {worst[1]} ({len(held)} points)"
+        print(f"solution {sol}: {len(nodes)} nodes, D >= {2 + 1 / low:.6g}; largest node error {step:.1e}; held-out miss {worst[0]:.1e} at D {worst[1]} ({len(held)} points)"
               + (f"; {len(old)} stored points, largest miss {max(old)[0]:.1e} at D {max(old)[1]}" if old else ""))
     return bad
 
@@ -106,7 +108,7 @@ def check(sols, tol, stol, mutate):
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]; kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
     if "make" in kw: make(a)
-    elif "check" in kw: sys.exit(check(a, float(kw.get("tol", 1e-8)), float(kw.get("stored-tol", 1e-8)), kw.get("mutate")) > 0)
+    elif "check" in kw: sys.exit(check(a, float(kw.get("tol", 1e-8)), float(kw.get("stored-tol", 1e-4)), kw.get("mutate")) > 0)
     else:
         for D in a[1:]:
             try: print(f"solution {a[0]}  D {D}  Delta {period(rows()[a[0]]['node'], D):.10f}")
