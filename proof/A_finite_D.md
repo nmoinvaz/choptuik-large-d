@@ -173,9 +173,9 @@ an error in a bound and not in a column; that needs a certificate run.
 value, reviewed"). The enclosures of the solution and of Δ exist at D = 300, 1000, 10⁴ and 10⁵ and contain the
 double-double value. What the issue still lacks:
 
-1. **A D near 40 to 60.** Nothing on the full equations: the lowest certified D is 279.8 here, and with the first
-   program alone 200 for the family ([A_all.md](A_all.md) 7) and 175 and 150 as single points. At D = 50 only the M = 3
-   truncation is certified ([FACTORED_FORM_S.md](../notes/FACTORED_FORM_S.md) 13).
+1. **A D near 40 to 60.** Nothing on the full equations: the lowest certified D is 200 for the family (both
+   programs, [A_all.md](A_all.md) 7) and 175 and 150 as single points ([A_all.md](A_all.md) 6). At D = 50 only the
+   M = 3 truncation is certified ([FACTORED_FORM_S.md](../notes/FACTORED_FORM_S.md) 13).
 2. **The basin of Theorem B's construction.** That the solution lies in it is not shown.
 3. **A review of the first program's code** (`nk_point.py`) at finite D since it changed.
 4. **A check of N2** (a 1% error in a bound of e inside `consts`), which only a certificate run sees.
@@ -186,20 +186,22 @@ double-double value. What the issue still lacks:
 2. **Theorem B for these equations** with an explicit n₀. It is *certified* only for the one-harmonic model, which the
    solution certified here does not solve.
 3. **n₀ ≤ n at the certified D.** n₀ = e^{62.5} for M = 1, against n = 298 here.
-4. **A certified finite-D solution:** this note, at D ≥ 279.8, with the reviews of section 3 and the gaps above.
+4. **A certified finite-D solution:** this note, at D = 300 to 10⁵, and as one family at every real D ≥ 200
+   ([A_all.md](A_all.md) 7), with the reviews of section 3 and the gaps above.
 5. **The solution lies in Theorem B's uniqueness class** at that n. Not started.
 6. **Theorem B's solutions form one branch in n.** Not stated.
 7. **Braaksma's summability theorem.** Assumed.
 8. Corollary C speaks of the solutions computed for D = 8.25 to 67.77. The certified family stops at D = 200, so that
    they are on it is *numerical evidence* only. Without Theorem B, the family already gives a certified Δ at D = ∞ (its
    e = 0), and what is missing is the continuation from D = 200 down to that range.
-9. "Critical" means one growing mode. The count is *certified* at D = ∞ and at every real D ≥ 2002
+9. "Critical" means one growing mode. The count is *certified* at D = ∞ and at every real D ≥ 10018/9
    ([A_all_modes_box.md](A_all_modes_box.md)).
 
 ## 6. The cone condition over the whole range D ≥ 200 (#89, P10 and P12)
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-25. Code `solver/inner_conv/cone_range.py`
-(no independent review yet), data `data/cone_range.csv` and `data/cone_range_nodes.csv`.
+(reviewed in [A_finite_D_cone_review.md](A_finite_D_cone_review.md)), data `data/cone_range.csv` and
+`data/cone_range_nodes.csv`.
 
 **Verdict.** For every real e in (0, 1/198], that is every real D ≥ 200, and every solution in the ball of its box
 (table), sup |c| ≤ m ≤ 1.5376 and e m² ≤ 0.011661 < ρ = 41/1024 = 0.040039 (ρ/(e m²) ≥ 3.43), and |Y(0, 1)| ≥ 2.719. So
