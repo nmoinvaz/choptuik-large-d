@@ -98,3 +98,12 @@ Next, from that end state: stages in steps of 10 (1e-19, 1e-20, ... 1e-24, 1e-26
 below 1e13 times the next stage's noise, so from 1e-19 straight to 1e-26 the step must fall to 2e-12, and it stays near 1e-7. At D 9 the smallest singular value is
 1.6e-20, 1e5 times D 10's, where the same stages failed.
 - Forecast: 40% that Delta comes within 1e-7 of 5.115261042572 in 12 Jacobians. If not, it stays between 1e-6 and 1e-5 off.
+
+## 2026-12-26 13:23 UTC, solution 4 at D 9 from a repaired start, before the solve
+
+The run of finer stages was stopped after one Jacobian (-5.5e-6 off, unchanged): the start turned out to be wrong in one unknown only. omega_3^+ has a bump of up to 4e-4 in t
+at xi 0.2 to 0.6. The two equations of omega_1 give omega_3^+ and omega_3^- from the other unknowns without solving anything, and 16 to 20 harmonics can then be kept.
+Known value: 5.115261042572. The start with 10 harmonics: the first step moved Delta by +4.7e-6.
+
+- Forecast: the first step moves Delta by less than 1e-6. The solve ends within 1e-6 of the known value (75%), within 1e-7 (45%).
+- A start moved by 1e-5 comes back to within 1e-7: 35%.
