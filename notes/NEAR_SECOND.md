@@ -167,7 +167,7 @@ shapes, chosen after seeing the other.** `check` holds the period and causality 
 - On the finer pair I's error grows and K's falls. I has no third lobe there (the 4096 run fails before the fourth
   zero). The grid also feeds the difference at every step, perhaps about like e^(2τ) (ratio −8.26), close to the mode's.
 - **A perturbation put in once** has no such source. Shaped like the grid difference it grows by −6.1 from the second
-  lobe to the third, and the bump by −1.3, on 4096 and 8192 cells: neither is the mode yet (`check --part=rate` exits 1).
+  lobe to the third, and the bump by −1.3, on 4096 and 8192 cells: neither is the mode (`check --part=rate` exits 1).
 - **A pass** runs a perturbed start over Δ/2, maps the difference back, turns the sign of p and m and takes out the two
   symmetry directions. Power iteration on it does not settle: after 8 to 10 passes it gives −8.07 to −8.53, from −6.3 to
   −9.8 on the way (`check --part=power` exits 1). In 19 space dimensions the center sees high derivatives of the data,
