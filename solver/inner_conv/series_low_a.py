@@ -2,10 +2,10 @@
 """series_low_a.py: echoing solutions of D = infinity followed to low D, with a second map parameter at every point (#1326).
 
     series_low_a.py walk OUT SOL D... --seed=DIR --exe=EXE --above=D:Delta,... [--a=] [--da=0.002] [--M=49] [--J=300] [--dJ=40] [--Jmax=1000]
-                    [--aim=1e-7] [--threads=1] [--free=3.2] [--slope=0] [--atD=] [--seta=] [--setJ=] [--setM=] [--afit] [--also=DIR] [--leadM=33] [--cap=a]
-    series_low_a.py ascan OUT SOL D STATE --J=J --a=a1,a2,... --ref=a:J --csv=CSV [--exe=EXE] [--M=33] [--threads=1] [--check] [--mutate=miss]
+                    [--aim=1e-7] [--threads=1] [--free=3.2] [--slope=0] [--atD=] [--seta=] [--setJ=] [--setM=] [--afit] [--also=DIR] [--leadM=33] [--cap=a] [--ustar=ustar.json]
+    series_low_a.py ascan OUT SOL D STATE --J=J --a=a1,a2,... --ref=a:J --csv=CSV [--exe=EXE] [--M=33] [--threads=1] [--walk=OUT,...] [--check] [--mutate=miss]
     series_low_a.py ustar OUT STATE...                                  -2 Re u_* of each state, into OUT/ustar.json
-    series_low_a.py rows SOL OUT... --csv=CSV [--above=D:Delta,...] [--check] [--mutate=jump|step|loo]
+    series_low_a.py rows SOL OUT... --csv=CSV [--above=D:Delta,...] [--check] [--mutate=jump|step|loo|tail]
 
 EXE is ladder_newton_n.cpp built with -DDDNUM (branch wip/i1326-lowd-speed, ae7351cab).  At each D the solver runs at (M, J), (M + 8, J) and
 (M + 8, J + dJ) with dJ at least 15% of J, each from the one before, and at (M + 8, J + dJ) with a - da.  --cap bounds a.  With --afit the a of D is a_of(D), the fit
@@ -19,7 +19,8 @@ the value of each point are kept.
 
 rows writes the points that count as rows of kind low into CSV (solver/inner_conv/data/nodes_eight.csv, nodes_nine.csv), keeping its other rows; --check
 compares instead.  It tests each point against the cubic and by leaving it out, and exits 1 if one misses the cubic.  With --check, --mutate=jump moves
-one Delta by 1e-2, step gives one point an M step of 2e-6 and loo moves one Delta by 3e-6; each must exit 1.
+one Delta by 1e-2, step gives one point an M step of 2e-6, loo moves one Delta by 3e-6 and tail gives one point large last coefficients; each
+must exit 1.  A point whose last coefficients are above 1e-2 and have not fallen tenfold since 0.7 J does not count.
 """
 import ctypes
 import ctypes.wintypes as wt
@@ -103,11 +104,35 @@ def a_fit():
     return float(c[2]), float(c[1]), float(c[0]), float(np.sqrt(np.mean((np.polyval(c, x) - a) ** 2)))
 
 
-def a_of(D):
-    """the fit at D, held at its largest value below the D where it turns down"""
+def u_line(got):
+    """(k0, k1) of -2 Re u_* = k0 + k1 x, x = 1/(D - 2), by least squares through the mean estimate of each state in ustar.json"""
+    k = np.polyfit([x_of(key.split()[1]) for key in got], [v[2] for v in got.values()], 1)
+    return float(k[1]), float(k[0])
+
+
+def a_of(D, got=None):
+    """the fit at D, held at its largest value below the D where it turns down; with got (ustar.json), no more than 0.88 of -2 Re u_* there,
+    since a singularity is outside |v| = 1 only for a below -2 Re u_*"""
     c0, c1, c2, _ = a_fit()
     x = min(x_of(D), -c1 / (2 * c2))
-    return round(c0 + c1 * x + c2 * x * x, 4)
+    a = c0 + c1 * x + c2 * x * x
+    if got:
+        k0, k1 = u_line(got)
+        a = min(a, 0.88 * (k0 + k1 * x_of(D)))
+    return round(a, 4)
+
+
+def coef_sizes(path):
+    """the largest |Y| or |Z| over the 31 powers around 0.7 J and over the last 31"""
+    M, J, a, w, Y, Z = L.read(path)
+    size = lambda lo, hi: float(max(np.abs(Y[lo:hi]).max(), np.abs(Z[lo:hi]).max()))
+    j = int(0.7 * J)
+    return size(j - 15, j + 16), size(J - 30, J + 1)
+
+
+def diverged(sizes):
+    """a converged series falls to a floor near 1e-4 and rises a few times at the very end; a too large a leaves the last coefficients large"""
+    return sizes[1] > 1e-2 and sizes[1] > sizes[0] / 10
 
 
 def leave_one_out(points, D, value, k=8):
@@ -137,7 +162,7 @@ def ustar(out, states):
         m = re.search(r"s(\d+)_D([0-9.]+)_M\d+_J\d+", p)
         est = u_star(p)
         v = [e[2] for e in est]
-        got[f"{m[1]} {m[2]}"] = [min(v), max(v)]
+        got[f"{m[1]} {m[2]}"] = [min(v), max(v), sum(v) / len(v)]
         print(f"solution {m[1]} D {m[2]}: " + "  ".join(f"|u| {e[0]:.4f} at {e[1]:+.0f} deg, -2 Re u {e[2]:.4f}" for e in est))
     with open(f"{out}/ustar.json", "w") as f: json.dump(got, f, indent=0)
     return 0
@@ -150,8 +175,11 @@ def a_header(out):
              "# least squares through " + ", ".join(f"{v} (solution {s}, D {D:g})" for s, D, v in BEST_A) + "; the last is a lower bound."]
     if os.path.exists(f"{out}/ustar.json"):
         with open(f"{out}/ustar.json") as f: got = json.load(f)
+        k0, k1 = u_line(got)
+        lines.append(f"# a walk takes min(that, 0.88 (-2 Re u_*)) with the line -2 Re u_* = {k0:.4f} + {k1:.3f} x through the means of the states below.")
+        lines.append("# coef_ratio: the largest coefficient over the last 31 powers over that around 0.7 J; ustar: the mean -2 Re u_* of the state itself.")
         lines.append("# second estimate -2 Re u_* of the nearest singularity (range of three fit windows), solution D: " +
-                     ", ".join(f"{k} {lo:.3f}-{hi:.3f}" for k, (lo, hi) in sorted(got.items(), key=lambda t: (t[0].split()[0], -float(t[0].split()[1])))))
+                     ", ".join(f"{k} {v[0]:.3f}-{v[1]:.3f}" for k, v in sorted(got.items(), key=lambda t: (t[0].split()[0], -float(t[0].split()[1])))))
     return lines
 
 
@@ -194,7 +222,9 @@ class Walk:
             return None, rec
         os.replace(dst + ".part", dst)
         _, _, _, w, Y, _ = L.read(dst)
-        rec.update(Delta=2 * math.pi / w, omega=w, A=abs(complex(Y[0, 0])))
+        c07, cJ = coef_sizes(dst)
+        rec.update(Delta=2 * math.pi / w, omega=w, A=abs(complex(Y[0, 0])), c07=c07, cJ=cJ)
+        print(f"solution {self.sol} D {D} M {M} J {J} a {a:g}: coefficients {c07:.1e} at 0.7 J, {cJ:.1e} at J, ratio {cJ / c07:.2g}", flush=True)
         self.solved[key] = (dst, rec)
         return dst, rec
 
@@ -245,6 +275,8 @@ def walk(out, sol, Ds, seed, exe, above, a, da, M, J, dJ, Jmax, aim, threads, fr
                 points.append((r["D"], float(r["Delta"])))
                 a, M, J = r["a_next"], r["M"] - 8, r["J_next"] - (0 if "loo" in r else dJ)
                 count += 1
+    if "ustar" in reset:
+        with open(reset["ustar"]) as f: reset["got"] = json.load(f)
     also = glob.glob(f"{reset['also']}/s{sol}_D*_M*.txt") if "also" in reset else []
     for q in sorted(also, key=state_a): known[x_of(re.search(r"_D([0-9.]+)_M", q)[1])] = q      # guesses only; the largest a of each D
     a, J, M = float(reset.get("seta", a)), int(reset.get("setJ", J)), int(reset.get("setM", M))
@@ -257,8 +289,8 @@ def walk(out, sol, Ds, seed, exe, above, a, da, M, J, dJ, Jmax, aim, threads, fr
             return 3
         x = x_of(D)
         last = min((p[0] for p in points), key=float)
-        a_D = a_of(D) if "afit" in reset else round(float(reset["seta"]) + slope * (float(reset["atD"]) - float(D)) if "atD" in reset else a + slope * (float(last) - float(D)), 6)
-        a_D = min(a_D, float(reset.get("cap", 1)))                      # past its window in a the series grows and no J helps
+        a_D = a_of(D, reset.get("got")) if "afit" in reset else round(float(reset["seta"]) + slope * (float(reset["atD"]) - float(D)) if "atD" in reset else a + slope * (float(last) - float(D)), 6)
+        a_D = min(a_D, float(reset.get("cap", 1)))
         own = [p for p in glob.glob(f"{out}/states/s{sol}_D{D}_M*_J*.txt") if close_in_a(p, a_D) and "_J340_" not in p]
         src = None if own else lead(W, known, points, D, a_D, int(reset.get("leadM", 33)))
         if own:
@@ -308,10 +340,11 @@ def walk(out, sol, Ds, seed, exe, above, a, da, M, J, dJ, Jmax, aim, threads, fr
         As = rec2["Delta"] - d
         value, state = recs[2], states[2]
         loo = leave_one_out(points, D, d)                                # from above only; rows() redoes it with the points below
-        counts = abs(Ms) < 1e-6 and abs(Js) < 1e-6 and abs(As) < 1e-6
+        tail = coef_sizes(state)
+        counts = abs(Ms) < 1e-6 and abs(Js) < 1e-6 and abs(As) < 1e-6 and not diverged(tail)
         J_next = J + (40 if abs(Js) > aim else 0)
         r = dict(solution=sol, D=D, Delta=f"{value['Delta']:.12f}", M=M + 8, J=J + dJ_n, a=a_D, a_other=a2, M_step=Ms, J_step=Js, a_step=As, branch=branch,
-                 loo=loo, counts=counts, a_next=a_D, J_next=J_next, state=os.path.basename(state), seconds=value["seconds"], point_seconds=round(time.time() - t_point, 1),
+                 loo=loo, tail=tail, counts=counts, a_next=a_D, J_next=J_next, state=os.path.basename(state), seconds=value["seconds"], point_seconds=round(time.time() - t_point, 1),
                  peak_MB=max(v["peak_MB"] for v in recs + [rec2]), steps=[v["steps"] for v in recs + [rec2]], utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()))
         with open(log, "a") as f: f.write(json.dumps(r) + "\n")
         print(f"solution {sol} D {D}: Delta {r['Delta']}  M {M + 8} step {Ms:+.1e}  J {J + dJ_n} step {Js:+.1e}  a {a_D:g} step {As:+.1e}  cubic {branch:+.1e}  loo {loo:+.1e}  "
@@ -334,10 +367,12 @@ def rows(sol, outs, path, solved, check, mutate):
     for out in outs:
         with open(f"{out}/walk.jsonl") as f:
             for r in map(json.loads, f):
-                if r["solution"] == sol: pts[r["D"]] = r
+                if r["solution"] == sol:
+                    pts[r["D"]] = dict(r, tail=r.get("tail") or coef_sizes(f"{out}/states/{r['state']}"))
     pts = sorted(pts.values(), key=lambda r: -float(r["D"]))
     if mutate == "jump": pts[-1]["Delta"] = f"{float(pts[-1]['Delta']) + 1e-2:.12f}"
     if mutate == "step": pts[-1]["M_step"] = 2e-6
+    if mutate == "tail": pts[-1]["tail"] = [1.0, 1.0]
     if mutate == "loo": pts[len(pts) // 2]["Delta"] = f"{float(pts[len(pts) // 2]['Delta']) + 3e-6:.12f}"
     with open(path, encoding="utf-8", newline="") as f: old = f.read().replace("\r\n", "\n").rstrip("\n").split("\n")
     other = [l for l in old[1:] if l.split(",")[2] != "low"]
@@ -352,7 +387,8 @@ def rows(sol, outs, path, solved, check, mutate):
         above.append((r["D"], float(r["Delta"])))
         loo = leave_one_out(every, r["D"], float(r["Delta"]))
         if not abs(loo) < 1e-6: print(f"solution {sol} D {r['D']}: leaving it out, the polynomial through the 8 nearest misses it by {loo:+.1e}")
-        if good and abs(loo) < 1e-6:
+        if diverged(r["tail"]): print(f"solution {sol} D {r['D']}: the last coefficients are {r['tail'][1]:.1e}, {r['tail'][0]:.1e} at 0.7 J")
+        if good and abs(loo) < 1e-6 and not diverged(r["tail"]):
             new.append(f"{sol},{r['D']},low,{r['Delta']},{r['M']},{r['J']},{r['a']:g},{abs(r['M_step']):.1e},{abs(r['J_step']):.1e},{r['seconds']:.0f}")
     text = "\n".join([old[0]] + other + new) + "\n"
     for D, miss in bad: print(f"solution {sol} D {D}: misses the cubic through the points above by {miss:+.1e}")
@@ -368,7 +404,13 @@ def rows(sol, outs, path, solved, check, mutate):
     return 0 if ok else 1
 
 
-def ascan(out, sol, D, state, J, values, ref, path, exe, M, threads, check, mutate):
+def state_columns(path):
+    """the ustar and coef_ratio columns of the a tables"""
+    c07, cJ = coef_sizes(path)
+    return f"{sum(e[2] for e in u_star(path)) / 3:.4f},{cJ / c07:.2g}"
+
+
+def ascan(out, sol, D, state, J, values, ref, path, exe, M, threads, check, mutate, walks=()):
     """makes data/nodes_eight_a.csv and data/nodes_nine_a.csv: how far Delta at a fixed J misses the converged value, against a: the solve of ref = a:J from STATE, then each a from its neighbor nearer the reference.
     The rows solution,D,M,J,a,Delta,miss of CSV are made from OUT/ascan.jsonl; STATE none solves nothing, and --check also writes nothing and compares."""
     log, a_ref, J_ref = f"{out}/ascan.jsonl", float(ref.split(":")[0]), int(ref.split(":")[1])
@@ -392,8 +434,12 @@ def ascan(out, sol, D, state, J, values, ref, path, exe, M, threads, check, muta
     for r in sorted(recs.values(), key=lambda r: (-float(r["D"]), r["M"], r["J"], r["a"])):
         base = recs[(r["D"], r["M"], r["ref"][1], r["ref"][0])]
         miss = r["Delta"] - base["Delta"] + (1e-6 if mutate == "miss" else 0)
-        text.append(f"{sol},{r['D']},{r['M']},{r['J']},{r['a']:g},{r['Delta']:.12f},{miss:+.2e}")
-    text = "\n".join(a_header(out) + ["solution,D,M,J,a,Delta,miss"] + text) + "\n"
+        text.append(f"{sol},{r['D']},{r['M']},{r['J']},{r['a']:g},{r['Delta']:.12f},{miss:+.2e},{state_columns(r['state'])}")
+    for w in walks:                                                      # the points of the walks, no miss
+        with open(f"{w}/walk.jsonl", encoding="utf-8") as f:
+            for r in sorted((v for v in map(json.loads, f) if v["solution"] == sol), key=lambda v: -float(v["D"])):
+                text.append(f"{sol},{r['D']},{r['M']},{r['J']},{r['a']:g},{r['Delta']},,{state_columns(w + '/states/' + r['state'])}")
+    text = "\n".join(a_header(out) + ["solution,D,M,J,a,Delta,miss,ustar,coef_ratio"] + text) + "\n"
     old = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
     if not check and not mutate:
         with open(path, "w", encoding="utf-8", newline="\n") as f: f.write(text)
@@ -408,12 +454,13 @@ if __name__ == "__main__":
     if args and args[0] == "walk":
         sys.exit(walk(os.path.abspath(args[1]), int(args[2]), args[3:], kw["seed"], os.path.abspath(kw["exe"]), kw["above"], float(kw["a"]), float(kw.get("da", 0.002)),
                       int(kw.get("M", 49)), int(kw.get("J", 300)), int(kw.get("dJ", 40)), int(kw.get("Jmax", 1000)), float(kw.get("aim", 1e-7)),
-                      int(kw.get("threads", 1)), float(kw.get("free", 3.2)), float(kw.get("slope", 0)), {k: v for k, v in kw.items() if k in ("afit", "also", "cap", "leadM", "atD", "seta", "setJ", "setM")}))
+                      int(kw.get("threads", 1)), float(kw.get("free", 3.2)), float(kw.get("slope", 0)), {k: v for k, v in kw.items() if k in ("afit", "also", "cap", "leadM", "ustar", "atD", "seta", "setJ", "setM")}))
     if args and args[0] == "ustar":
         sys.exit(ustar(os.path.abspath(args[1]), args[2:]))
     if args and args[0] == "ascan":
         sys.exit(ascan(os.path.abspath(args[1]), int(args[2]), args[3], args[4], int(kw["J"]), [float(v) for v in kw["a"].split(",") if v], kw["ref"], kw["csv"],
-                       os.path.abspath(kw.get("exe", "")), int(kw.get("M", 33)), int(kw.get("threads", 1)), "check" in kw, kw.get("mutate", "")))
+                       os.path.abspath(kw.get("exe", "")), int(kw.get("M", 33)), int(kw.get("threads", 1)), "check" in kw, kw.get("mutate", ""),
+                       [w for w in kw.get("walk", "").split(",") if w]))
     if args and args[0] == "rows":
         sys.exit(rows(int(args[1]), args[2:], kw["csv"], kw.get("above", ""), "check" in kw, kw.get("mutate", "")))
     sys.exit(__doc__)
