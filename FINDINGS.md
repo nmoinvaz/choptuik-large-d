@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-60 discovery · 681 result · 96 negative · 121 correction · 8 retraction · 66 superseded
+60 discovery · 683 result · 96 negative · 121 correction · 8 retraction · 66 superseded
 
 ## Discovery
 
@@ -73,6 +73,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1117"></a>F1117 | 2026-12-26 | The center-series solver also runs in double-double (ladder_newton_n with -DDDNUM), and check_ladder_dd.py finds omega and every coefficient equal to the fixed-point build's to 1e-12. A state that blew up used to print a residual of 0 and exit 0, since std::max drops a NaN; it now exits 1. | measured | numerics method | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1116"></a>F1116 | 2026-12-26 | The shooting solver of RT's equations carries the third solution from D 9.4 to 3.05 by solving the 2M - 2 nearly free directions in stages. 44 points, D 9.1 to 3.067, pass the table's rules. Its period has a preliminary maximum 14.97754 +- 3e-5 (spread over fits) at D 3.0675 and falls below. The fourth solution fails from D 9.5: its starts are off by 1e-6 to 1e-5. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) [#1328](https://github.com/nmoinvaz/choptuik-large-d/issues/1328) |
 | <a id="f1115"></a>F1115 | 2026-12-26 | A third echoing solution at D = infinity is certified with every harmonic: exactly one zero within 1.18e-22 of the stored center, and Delta = 1.3852986176814631453391054 +- 5.2e-25. Contraction 0.8956, defect 1.70e-25 against 3.2e-24 allowed; two controls of the run and two of its last step fail. One program (nk_second.py --dd), this run not yet reviewed. | certified | Krawczyk certificates | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1114"></a>F1114 | 2026-12-26 | Of 782 works citing 26 papers closest to ours (INSPIRE, Semantic Scholar; 222 kept, scanned, about 15 read in part) none reports a second echoing solution of the scalar field, more than two growing modes for one, or an existence proof at another D. The nearest proof of infinitely many echo-free solutions with gravity is Bizon and Wasserman 2002: sigma model, D = 4. | measured | literature | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1113"></a>F1113 | 2026-12-26 | Lean 4: the theorem on echo-free solutions now speaks of solutions in x. For every real 3 < D < 6 there are infinitely many N whose fields equal the center's series near x = 0, solve the four field equations and the constraint through the light cone, and are C^infinity there. A center solution is smooth at the cone exactly when C(N) = 0. Not in Lean: that the equations are Einstein's. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
