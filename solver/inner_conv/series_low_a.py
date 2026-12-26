@@ -202,7 +202,7 @@ def low_priority_run(cmd):
 
 
 class Walk:
-    tol = "1e-7"                                                         # on the Newton step, whose rounding floor reaches 1e-8 at a large a
+    tol = "1e-6"                                                         # on the Newton step; the step after one below it moves 4e-12 at most
 
     def __init__(self, out, sol, exe, threads):
         self.out, self.sol, self.exe, self.threads = out, sol, exe, threads
