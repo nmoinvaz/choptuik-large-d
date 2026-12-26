@@ -31,9 +31,6 @@ ladder_newton, and take --threads=T and --tol=1e-20.  OUT is a folder of states.
         the solved state n once more at other M, J or a (times the old a, or r times 4 s0), as OUT/nN_TAG.txt
     J = 0 in ladder and again is the order that the function order() asks for; --more=K adds K powers to it.
 
-    rounding FILE [--mutate=plant]
-        what rounding leaves of the residual of one state, by turning its phase; exit 1 above 1e-12.  --mutate=plant
-        moves one of its numbers by 1e-11 of itself and must fail.
     residual OUT                  each state in the equations of conv_v.py, which shares no code with ladder_newton
         (its phase: Re Y_(0,1) = 0); exit 1 above 1e-10
     growth OUT n1,n2,.. M G1,G2,.. [--mutate=loss]
@@ -42,9 +39,11 @@ ladder_newton, and take --threads=T and --tol=1e-20.  OUT is a folder of states.
     count OUT n0 n1 M J [--width=3] [--points=10]
         the zeros of g(A, omega) in a loop around solutions n0..n1, by its winding number; adds a row to
         data/ladder_law_count.csv
-    solutions OUT ... [--last=]   data/ladder_law_solutions.csv, with the decimals that stand and a verdict: to 11
-        from the verify.csv of each OUT (a later OUT replaces the row of an earlier one), from 12 on from the tables of
-        rungs; exit 1 and no table when a row is not good, such as one whose last step in M or J is not known
+    solutions OUT ... [--last=] [--open]
+        data/ladder_law_solutions.csv, with the decimals that stand and a verdict: to 11 from the verify.csv of each
+        OUT (a later OUT replaces the row of an earlier one), from 12 on from the tables of rungs; exit 1 and no table
+        when a row is not good, such as one whose last step in M or J is not known.  --open lets those rows in as
+        preliminary, with the decimals that the known steps leave; every other failure still refuses the table
     rungs OUT ...                 data/ladder_law_rungs.csv: omega and A of every state OUT/nN_Mm.txt and
         OUT/nN_Jup.txt, so that each step in M and J can be read; data/ladder_law_second_a.csv: the same for
         OUT/nN_a2.txt, solved in another map, with its change of omega
@@ -572,36 +571,13 @@ def reside(p, s=1.0):
     return float(np.abs(c.res(c.pack(Y * q * s, Z * q, w))).max())
 
 
-def rotated(p, plant=0.0, turns=(np.pi / 2, 0.3, 0.9, 1.4, 2.1)):
-    """The residual of conv_v.py once more for the same state at other phases, each turned back: the rounding of double
-    precision changes with the phase, a true residual does not.  Gives the largest residual, the largest part common to
-    all, the standard error of that part, and the largest common part beyond three standard errors."""
-    M, J, a, w, Y, Z = read(p)
-    c, mu, R = ConvV(M, J, a, 0.0), np.arange(1, M + 1, 2), []
-    Y[10, 0] *= 1 + plant
-    for t in turns:
-        q = np.exp(1j * mu * t)
-        r = c.res(c.pack(Y * q, Z * q, w))[:-1]
-        R.append((r[::2] + 1j * r[1::2]).reshape(2, J + 1, -1) / q)
-    R, N = np.array(R), len(turns)
-    m = R.mean(0)
-    e = np.sqrt((abs(R - m) ** 2).sum(0) / (N - 1) / N)
-    i = np.unravel_index(abs(m).argmax(), m.shape)
-    return [float(x) for x in (abs(R).max(), abs(m[i]), e[i], max(0.0, (abs(m) - 3 * e).max()))]
-
-
-def true_residual(n, p, rs):
-    """What rounding cannot explain of a residual of 1e-12 or more: data/ladder_law_residual_rounding.csv"""
-    path = f"{HERE}/data/ladder_law_residual_rounding.csv"
-    R = {int(r["solution"]): r for r in csv.DictReader(open(path))} if os.path.exists(path) else {}
-    if n not in R or R[n]["residual"] != f"{rs:.1e}":
-        head = "largest_of_5_phases", "largest_common_part", "its_standard_error", "beyond_3_standard_errors"
-        R[n] = dict(solution=n, residual=f"{rs:.1e}", **{h: f"{x:.1e}" for h, x in zip(head, rotated(p))})
-        with open(path, "w", newline="") as f:
-            o = csv.DictWriter(f, R[n], lineterminator="\n")
-            o.writeheader()
-            o.writerows(R[m] for m in sorted(R))
-    return float(R[n]["beyond_3_standard_errors"])
+def with_digits(n, M, J, w):
+    """the residual of the same equations with 250 bits, from data/ladder_law_residual.csv; infinite when not there"""
+    path = f"{HERE}/data/ladder_law_residual.csv"
+    for r in csv.DictReader(open(path)) if os.path.exists(path) else ():
+        if (int(r["solution"]), int(r["M"]), int(r["J"])) == (n, M, J) and abs(float(r["omega"]) - w) < 1e-12:
+            return float(r["residual"])
+    return np.inf
 
 
 def verify(out, n):
@@ -677,7 +653,7 @@ def row_of(p, r, least):
         da = dJ
     G = grown(float(r["a"]), float(w), int(r["J"]))
     few = np.exp(-G - 7.4) > 0.5 * 10.0**-least
-    top = max(abs(dM), abs(dJ), abs(da), 1e-25, np.exp(-G - 7.4))
+    top = max(abs(dM), *(abs(d) for d in (dJ, da) if np.isfinite(d)), 1e-25, np.exp(-G - 7.4))
     dec = min(24, max(0, int(np.floor(-np.log10(2 * top))))) if np.isfinite(top) else 0
     near = 0.1 * max(abs(dJ), 1e-24) if least == 6 else 0.5 * 10.0**-least
     tests = (
@@ -685,8 +661,8 @@ def row_of(p, r, least):
         ("one J only", not np.isfinite(dJ)),
         (f"fewer than {least} decimals", dec < least),
         (f"growing part too small, ln|g| {G:.1f}", few),
-        ("the other map disagrees", not abs(da - dJ) <= near),
-        ("residual", not (rs < 1e-12 or true_residual(n, p, rs) < 1e-12)),
+        ("the other map disagrees", np.isfinite(dJ) and not abs(da - dJ) <= near),
+        ("residual", not (rs < 1e-12 or with_digits(n, M, int(r["J"]), float(w)) < 1e-12)),
     )
     bad = [q for q, t in tests if t]
     rungs = [r["M_first"] if "M_first" in r else str(min(read_M(f) for f in glob.glob(p[:-4] + "_M*.txt")))]
@@ -708,8 +684,17 @@ def row_of(p, r, least):
         r["minus_certified"],
         f"{G:.1f}",
         dec,
-        "good" if not bad else "not good: " + "; ".join(bad),
+        verdict_of(bad),
     ]
+
+
+def verdict_of(bad):
+    """good; preliminary when only a step in M or in J has not been solved yet; else not good"""
+    if not bad:
+        return "good"
+    open_steps = [q for q in bad if q in ("one M only", "one J only")]
+    rest = [q for q in bad if q not in open_steps and not (open_steps and q.startswith("fewer than"))]
+    return ("not good: " if rest else "preliminary: ") + "; ".join(rest or open_steps)
 
 
 def from_rungs(n, dirs):
@@ -755,9 +740,9 @@ def solutions(dirs):
     """decimals: how many decimals of Delta three things leave alone: the last step in M, the change with J + 30, and
     what the size of the growing part allows.  Over solutions 2 to 16 the change with J + 30 was e^(-ln|g| - 7.4) at
     most, with ln|g| from the rule.  A row is good when 6 or more decimals stand (4 from solution 12 on, where J + 20 is
-    solved and another a only at some n), the change in the other map agrees, and the other code's residual is below
-    1e-12, or what rounding cannot explain of it is (true_residual).  A row whose last step in M or in
-    J was not solved is never good."""
+    solved and another a only at some n), the change in the other map agrees, and the residual in the other code's
+    equations is below 1e-12, in double precision or with 250 bits (ladder_law_residual.py).  A row whose last step in
+    M or in J was not solved is never good."""
     R = {}
     for n in range(12, int(OPT.get("last", 100)) + 1):
         if got := from_rungs(n, dirs):  # above 50 the solutions are not solved in order
@@ -792,7 +777,7 @@ def solutions(dirs):
     ] + [R[n] for n in sorted(R)]
     for r in out:
         print(r[0], r[5], r[-2], r[-1], sep="  ")
-    if any(r[-1] != "good" for r in out[1:]):
+    if any(r[-1] != "good" and not ("open" in OPT and r[-1].startswith("preliminary")) for r in out[1:]):
         sys.exit("a row is not good: the table is not written")
     with open(f"{HERE}/data/ladder_law_solutions.csv", "w", newline="") as f:
         csv.writer(f, lineterminator="\n").writerows(out)
@@ -1172,6 +1157,8 @@ def count(out, n0, n1, M, J):
         f"solutions {n0} to {n1}: winding number of g {tot / 2 / np.pi:+.4f} (J {J}, largest step of the argument "
         f"{big:.2f}, smallest |g| {low:.1e}), {n1 - n0 + 1} known zeros inside"
     )
+    if round(tot / 2 / np.pi) != n0 - n1 - 1:
+        sys.exit("the count differs from the known solutions: at this M a zero may lie outside its cell")
 
 
 if __name__ == "__main__":
@@ -1193,10 +1180,6 @@ if __name__ == "__main__":
         jump(v[1], *map(int, v[2:5]))
     elif v[:1] == ["leap"]:
         leap(v[1], *map(int, v[2:4]))
-    elif v[:1] == ["rounding"]:
-        r = rotated(v[1], 1e-11 if OPT.get("mutate") == "plant" else 0.0)
-        print("largest {:.1e}  common part {:.1e} +- {:.1e}  beyond three times that {:.1e}".format(*r))
-        sys.exit(r[3] > 1e-12)
     elif v == ["numbers"]:
         sys.exit(numbers() > 0)
     elif v[:1] == ["ladder"]:
