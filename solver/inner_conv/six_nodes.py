@@ -3,15 +3,17 @@
 
     six_nodes.py precision OUT D... --seeds=DIR[,DIR] [--M=25,33,41,49] [--J=130,170] [--a=0.03]     the M ladder at the first J, then the last M at the second
     six_nodes.py nodes OUT CSV --seeds=DIR[,DIR] [--Dlow=46] [--count=20] [--held=300,100,50] [--M=41,49] [--J=170,210] [--a=0.03]
-                                                  [--split=50 --Mlow=49,57 --Jlow=210,250]
+                                                  [--split=52 --Mlow=49,57 --Jlow=210,250]
+    six_nodes.py direct OUT CSV D... --seeds=DIR[,DIR] [--M=41,49] [--J=170,210] [--a=0.03]           the D as written, rows of kind direct
 --seeds hold M 17 states s6_D<D>_M17_J*.txt; each start is the cubic in x through the four nearest of them.  precision appends to OUT/precision.csv.
 nodes solves D_j = 2 + 2 (Dlow - 2)/(1 + cos(pi j/(count - 1))), the last of which is D = infinity, then the held-out D, each at (M1, J1), (M2, J1)
 and (M2, J2), with --Mlow and --Jlow for the D below --split, and appends to CSV: Delta is that of (M2, J2), M_step and J_step the size of the
 change of Delta at each, seconds the sum of the three.
+direct solves the D given in the same way, for rows of main's table that the polynomial misses.
 A D already in CSV is skipped, so an interrupted run goes on.  The solutions are all of solution 6.
 The table solver/inner_conv/data/nodes_six.csv is written from solver/inner_conv by
     python3 six_nodes.py nodes OUT data/nodes_six.csv --seeds=OUT/seeds,OUT/start/w6
-with the built ladder_newton_n at OUT/bin/ladder_newton_e."""
+with the built ladder_newton_n at OUT/bin/ladder_newton_e, then by direct at the D that six_poly.py --check lists."""
 import csv
 import glob
 import math
@@ -81,12 +83,13 @@ def precision(out, Ds, known, Ms, Js, a):
     return 0
 
 
-def run_nodes(out, path, known, Dlow, count, held, Ms, Js, a, split=0, Mlow=None, Jlow=None):
+def run_nodes(out, path, known, todo, Ms, Js, a, split=0, Mlow=None, Jlow=None):
+    """one row of CSV a (D, kind) of todo"""
     done = set()
     if os.path.exists(path):
         with open(path) as f: done = {r["D"] for r in csv.DictReader(f)}
     bad = 0
-    for D, kind in [(D, "node") for D in nodes(Dlow, count)][::-1] + [(D, "held") for D in held]:
+    for D, kind in todo:
         if D in done: continue
         M2, J2 = (Mlow, Jlow) if D != "inf" and float(D) < split else (Ms, Js)
         recs = chain(out, D, [(M2[0], J2[0]), (M2[1], J2[0]), (M2[1], J2[1])], a, known)
@@ -109,8 +112,12 @@ if __name__ == "__main__":
     if args[0] == "precision":
         sys.exit(precision(os.path.abspath(args[1]), args[2:], seeds(kw["seeds"]), ints("M", "25,33,41,49"), ints("J", "130,170"), a))
     elif args[0] == "nodes":
-        sys.exit(run_nodes(os.path.abspath(args[1]), args[2], seeds(kw["seeds"]), float(kw.get("Dlow", 46)), int(kw.get("count", 20)),
-                           kw.get("held", "300,100,50").split(","), ints("M", "41,49"), ints("J", "170,210"), a,
-                           float(kw.get("split", 50)), ints("Mlow", "49,57"), ints("Jlow", "210,250")))
+        todo = [(D, "node") for D in nodes(float(kw.get("Dlow", 46)), int(kw.get("count", 20)))][::-1]
+        todo += [(D, "held") for D in kw.get("held", "300,100,50").split(",")]
+        sys.exit(run_nodes(os.path.abspath(args[1]), args[2], seeds(kw["seeds"]), todo, ints("M", "41,49"), ints("J", "170,210"), a,
+                           float(kw.get("split", 52)), ints("Mlow", "49,57"), ints("Jlow", "210,250")))
+    elif args[0] == "direct":
+        sys.exit(run_nodes(os.path.abspath(args[1]), args[2], seeds(kw["seeds"]), [(D, "direct") for D in args[3:]],
+                           ints("M", "41,49"), ints("J", "170,210"), a))
     else:
         sys.exit(__doc__)
