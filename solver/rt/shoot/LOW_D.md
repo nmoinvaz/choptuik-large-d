@@ -354,12 +354,12 @@ here.
 
 | D | constraint, 192 points | constraint, 256 points | Δ, 256 less 192 |
 |---|---|---|---|
-| 3.004 | 1.3e-7 | 1.3e-10 | 1.5e-11 |
-| 3.0032 | 5.3e-7 | 5.2e-10 | 1.7e-10 |
-| 3.0026 | 9.5e-7 | 8.3e-10 | 4.1e-10 |
-| 3.0021 | 8.6e-6 | 1.2e-8 | 9.4e-10 |
+| 3.004 | 1.3e-7 | 1.3e-10 | -1.5e-11 |
+| 3.0032 | 5.3e-7 | 5.2e-10 | +1.7e-10 |
+| 3.0026 | 9.5e-7 | 8.3e-10 | -4.1e-10 |
+| 3.0021 | 8.6e-6 | 1.2e-8 | -9.4e-10 |
 | 3.0019 | | 2.0e-8 | |
-| 3.0017 | 2.0e-5 | 1.9e-8 | 6.1e-8 |
+| 3.0017 | 2.0e-5 | 1.9e-8 | -6.1e-8 |
 
 - The constraint on 256 points is still 50 times below its limit. It does not grow evenly, so no power of D - 3 carries
   it further. A fit of that kind fails on 192 points, where the answer is known. From 2e-8 to 1e-6, D - 3 shrank by a
