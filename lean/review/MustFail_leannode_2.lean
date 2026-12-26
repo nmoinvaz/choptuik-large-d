@@ -1,11 +1,11 @@
 import DSS
 
 /-!
-#1329: 20 mutated statements under the proof scripts of the true ones in `DSS/EchoFreeUnif.lean` (Theorem 1 of notes/NEW_MATH.md,
+#1329: 19 mutated statements under the proof scripts of the true ones in `DSS/EchoFreeUnif.lean` (Theorem 1 of notes/NEW_MATH.md,
 step 2: the rate of the center's curve to the slow curve with explicit constants, the center's constant, its continuity; proof/FORMAL.md
 row 85). This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail_leannode_2.lean   -- exit 1, with 25 errors
+    lake env lean review/MustFail_leannode_2.lean   -- exit 1, with 23 errors
 
 Each mutation changes only the statement, as the `wrong_*` name says (`wrong_x` in namespace N breaks `N.x`): a factor, an exponent, a
 hypothesis weakened or reversed, a conclusion changed. Some mutations give more than one error (a failed step is followed by others that
@@ -853,24 +853,6 @@ theorem wrong_Cc_continuousOn_gap {n : ℝ} (hn : 1 < n) (h4 : n < 4) {k : ℕ} 
     · have : (k : ℝ) + 1 ≤ j := by exact_mod_cast h
       linarith [hN.2]
   exact (Cc_continuousAt hn (by linarith [hN.1]) (by linarith [hN.1]) hint).continuousWithinAt
-
-theorem wrong_echoFree_zeros_Cc {n : ℝ} {k₀ : ℕ} (h1 : 1 < n) (h4 : n < 4) (hk1 : 0 < k₀) (hk : 2 / (4 - n) < k₀)
-    (H : PoleLimits n k₀) :
-    ∃ N : ℕ → ℝ, StrictMono N ∧ Tendsto N atTop atTop ∧
-      ∀ j : ℕ, Cc n (N j) = 0 ∧ ((k₀ + j : ℕ) : ℝ) < N j ∧ N j < ((k₀ + j : ℕ) : ℝ) + 1 := by
-  have hNF : DSS.EchoFreeZero.NormalForm n (Cc n) k₀ :=
-    ⟨fun k hk' => Cc_continuousOn_gap h1 h4 (by omega), H.below, H.above⟩
-  choose f hf using fun j : ℕ => DSS.EchoFreeZero.zero_in_gap h1 h4 hk1 hk hNF (k := k₀ + j) (by omega)
-  refine ⟨f, ?_, ?_, fun j => ⟨(hf j).2, (hf j).1.1, (hf j).1.2⟩⟩
-  · refine strictMono_nat_of_lt_succ fun j => ?_
-    have a := (hf j).1.2
-    have b := (hf (j + 1)).1.1
-    have : ((k₀ + (j + 1) : ℕ) : ℝ) = ((k₀ + j : ℕ) : ℝ) + 1 := by push_cast; ring
-    linarith
-  · refine tendsto_atTop_mono (fun j => (hf j).1.1.le) ?_
-    have : Tendsto (fun j : ℕ => ((k₀ + j : ℕ) : ℝ)) atTop atTop :=
-      tendsto_natCast_atTop_atTop.comp (tendsto_atTop_mono (fun j => Nat.le_add_left j k₀) tendsto_id)
-    exact this
 
 end
 

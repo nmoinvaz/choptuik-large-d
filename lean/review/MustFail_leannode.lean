@@ -9,8 +9,8 @@ proof/FORMAL.md row 85). This file must NOT compile. From `lean/`:
 
 It shows that those proof scripts do not close a false goal. Each mutation changes only the statement, as the `wrong_*` name says:
 `wrong_x` in namespace N breaks `N.x`. Made by copying the true theorems and changing one thing in each statement (a factor, a
-hypothesis weakened, a conclusion changed). The count is Lean's. The review is in two files because `DSS/EchoFreeUnif.lean` has 20
-theorems with heavy proofs (`MustFail_leannode_2.lean`).
+hypothesis weakened, a conclusion changed). The count is Lean's. The review is in three files because the proofs are heavy (`MustFail_leannode_2.lean`: `DSS/EchoFreeUnif.lean`; `MustFail_leannode_3.lean`:
+`DSS/EchoFreePole.lean`).
 -/
 
 set_option autoImplicit false
