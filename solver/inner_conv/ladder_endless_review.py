@@ -349,6 +349,42 @@ def dlarge(w, xi, K=300, J=6, prec=500, kfirst=None):
         ctx.prec = old
 
 
+def dlarge_both(w, xi, K=300, J=8, prec=700):
+    """D and D* from the growth of the series of u and of v (the second amplitude is the coefficient of
+    the other Gamma-ratio, beta_2); returns (D, D*, relative spread of D between J and J-1)"""
+    old = ctx.prec
+    ctx.prec = prec
+    try:
+        sy = Sys(w, xi)
+        ser = series0(sy, K)
+        a = acb(w) ** 2 / 4
+        x = acb(xi) * w * w
+        b1 = (x - 1) / 2 - acb(0, 1) * w
+        b2 = (x - 1) / 2 + acb(0, 1) * w
+        out = {}
+        for name, comp in (("u", ser[0]), ("v", ser[1])):
+            res = []
+            for JJ in (J - 1, J):
+                n = 2 * JJ + 2
+                k0 = K // 2
+                ks = [K - (n - 1 - i) * ((K - k0) // (n - 1)) for i in range(n)]
+                M = acb_mat(n, n)
+                rhs = acb_mat(n, 1)
+                for r, k in enumerate(ks):
+                    for j in range(JJ + 1):
+                        M[r, 2 * j] = (acb(k) - b1 - j).gamma() * a ** (b1 + j - k)
+                        M[r, 2 * j + 1] = (acb(k) - b2 - j).gamma() * a ** (b2 + j - k)
+                    rhs[r, 0] = comp[k]
+                res.append(M.solve(rhs))
+            out[name] = res
+        D = 2 * acb.pi() * acb(0, 1) * out["u"][1][0, 0]
+        D2 = 2 * acb.pi() * acb(0, 1) * out["v"][1][1, 0]
+        Dp = 2 * acb.pi() * acb(0, 1) * out["u"][0][0, 0]
+        return D, D2, float((abs(D - Dp) / abs(D)).mid())
+    finally:
+        ctx.prec = old
+
+
 def dauto(w, xi, J=8, tol=1e-5, kmax=1800):
     """D by dlarge with K raised until the J and J-1 fits agree to tol (relative).  Returns (D, K, rel spread)"""
     x = abs(complex(xi)) * w * w
@@ -533,10 +569,10 @@ def C6():
 
 
 def consts():
-    names = POS[1:] or ["c1", "c2", "c4", "c5", "c6"]
+    names = POS[1:] or ["c1", "c2", "c3", "c4", "c5", "c6"]
     ok = True
     for nm in names:
-        ok &= {"c1": C1, "c2": c2, "c4": C4, "c5": C5, "c6": C6}[nm]()
+        ok &= {"c1": C1, "c2": c2, "c3": c3, "c4": C4, "c5": C5, "c6": C6}[nm]()
     return ok
 
 
@@ -949,8 +985,8 @@ def level_setup(e, nchi=200, nrho=220, rho_max=5.0, d=1.95):
     chiT = cmath.phase(-e)
     chiL = math.pi - xi.imag
     chis = chiL - 2 * math.pi + (np.arange(nchi) + 0.5) * 2 * math.pi / nchi
-    rho0 = 0.05
-    rhos = np.concatenate([[rho0], rho0 + (rho_max - rho0) * (np.arange(1, nrho) / (nrho - 1))])
+    rho0 = min(0.05, 0.25 * abs(e))
+    rhos = np.concatenate([[rho0], rho0 + (rho_max - rho0) * (np.arange(1, nrho) / (nrho - 1)) ** 1.6])
     psi = np.zeros((nrho, nchi), complex)
     xim = mp.mpc(xi)
     for k, chi in enumerate(chis):
@@ -1077,6 +1113,317 @@ def c2():
     return ok
 
 
+def xi_from_e(e):
+    """the xi with E1(xi) = e on the principal sheet with Im xi < 0 and Re xi > 0 (Im e >= 0)"""
+    e = complex(e)
+    z0 = 1.0 - 0.5j
+    for _ in range(60):
+        z0 = complex(-cmath.log(e) - cmath.log(z0) + 1 / z0 * 0.0)
+    guesses = [z0, complex(mp.exp(-0.5772 - mp.mpc(e)))] + [complex(a, -b) for a in (0.3, 1.0, 2.0, 2.8, 0.1, 1.5, -0.5, -1.5) for b in (0.3, 0.7, 1.0, 1.3, 0.05, 2.0, 3.0)]
+    for g in guesses:
+        try:
+            z = complex(mp.findroot(lambda z: mp.e1(z) - e, mp.mpc(g)))
+        except ValueError:
+            continue
+        if z.imag <= 1e-12 and z.real > -3 and abs(complex(mp.e1(z)) - e) < 1e-12:
+            return z
+    raise RuntimeError("no xi for e = %s" % (e,))
+
+
+def psi_at(xi, e, target):
+    """Re/Im psi at t = target (a point seen from the pole along the straight ray; ln S cut at arg S = pi)"""
+    xi = mp.mpc(xi)
+    s = mp.mpc(target) - mp.mpc(e)
+    chi = float(mp.arg(s))
+    if chi + float(mp.im(xi)) < -math.pi:
+        chi += 2 * math.pi
+    Nf = mp.odefun(lambda lam, N: -N * mp.e ** N * s, 0, xi)
+
+    def g(lam):
+        return (mp.e ** (-Nf(lam)) - mp.e ** (-xi) - xi * lam * s) / (2 * (lam * s) ** 2) * s
+
+    l0 = mp.mpf("1e-4")
+    G = (-xi * mp.e ** xi / 4) * s * l0 + mp.quad(g, [l0, 0.5, 1])
+    S1 = mp.e ** xi * s / 2
+    return -mp.e ** (-xi) / (2 * s) + xi / 2 * (mp.log(abs(S1)) + 1j * (chi + float(mp.im(xi)))) + G
+
+
+def c3():
+    """corners of Delta: Re psi(inf) - Re psi(corner) < max(0, Re H) on a grid of e in (0, 1] x [0, 1.19]"""
+    d = 1.95
+    worst = (9.0, None)
+    rs = [0.04, 0.08, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95, 1.0]
+    ys = [0.01, 0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 1.0, 1.19]
+    for r in rs:
+        for y in ys:
+            e = complex(r, y)
+            xi = xi_from_e(e)
+            P, H, Q, _ = ph(mp.mpc(xi))
+            top = max(0.0, float(mp.re(H)))
+            hh = math.sqrt(d * d - r * r)
+            for yc in (y + hh, y - hh):
+                gap = float(-mp.re(P) - mp.re(psi_at(xi, e, 1j * yc)))
+                margin = top - gap
+                if margin < worst[0]:
+                    worst = (margin, (r, y, yc, gap, top))
+    k = 0.0 if MUT != "c3" else 1.0
+    ok = worst[0] > 0.0 + k
+    r_, y_, yc_, gap_, top_ = worst[1]
+    return report("C3", ok, "smallest max(0, Re H) - (Re psi(inf) - Re psi(corner)) on %d x %d points: %.4f at e = %.2f+%.2fi, corner %.3fi (gap %.4f, max(0, Re H) %.4f)" % (len(rs), len(ys), worst[0], r_, y_, yc_, gap_, top_))
+
+
+def e1inv_real(t, xi):
+    """N in (0, xi) with E1(N) = t, for real t >= E1(xi)"""
+    lo, hi = mp.mpf("1e-300"), mp.mpf(xi)
+    for _ in range(70):
+        mid = (lo + hi) / 2
+        if mp.e1(mid) > t:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+
+def psi_gap(xi, e, S):
+    """Re psi(infinity) - psi(S) for real xi and real S > 0, along the slow flow"""
+    t1 = e + 2 * mp.e ** (-xi) * S
+    T = mp.mpf(30)
+    f = lambda t: mp.e ** (-e1inv_real(t, xi)) / (2 * (t - e) ** 2)
+    return mp.quad(f, [t1, t1 + 1, t1 + 6, T]) + 1 / (2 * (T - e))
+
+
+def reH_tip(e, k):
+    """Re H(e - 2 pi i k) for real e (the height of the tip T_k above Re P)"""
+    Y = 2 * math.pi * k
+    f = lambda N: mp.e ** (-N) * (mp.e1(N) - e) / ((mp.e1(N) - e) ** 2 + Y**2)
+    return mp.quad(f, [0, 0.1, 1, 5, 40]) / 2
+
+
+def cont_at(w, xi, rho, bits, smax, every=0):
+    """analytic solution at (xi, w) from S = rho to S = smax along real S; returns state, steps, collapse point"""
+    old = ctx.prec
+    ctx.prec = bits
+    try:
+        sy = Sys(w, xi)
+        K = int(1.3 * w * w / 4 / rho) + 10
+        ser = series0(sy, K)
+        S0 = acb(rho)
+        terms = [float(abs(ser[0][k] * S0**k).mid()) for k in range(1, K + 1)]
+        kmin = 1 + min(range(K), key=lambda k: terms[k])
+        y0 = [sum(c * S0**k for k, c in enumerate(comp[:kmin])) for comp in ser]
+        return sy.line(rho, smax, y0, 80, bits - 60, every=every)
+    finally:
+        ctx.prec = old
+
+
+def lemma11():
+    """Lemma 11: where 28 comes from, and the analytic solution at zeros up to S = 60"""
+    h = 1e-4
+    ok = True
+    xis = [0.1 * k for k in range(1, 22)] + [1.55, 1.56, 1.57, 1.58, 1.59]
+    xis.sort()
+    rows = []
+    for xi in xis:
+        e = mp.e1(xi)
+        rh = float(mp.re(hval(complex(e), 1)))
+        d1 = float(reH_tip(e, 1))
+        rows.append((xi, rh, d1))
+    below = [(x, max(0.0, rh, d1)) for x, rh, d1 in rows if rh <= 0.0088]
+    above = [(x, rh, d1) for x, rh, d1 in rows if rh > 0.0088]
+    smin = min(1 / (4 * (X + h)) for _, X in below)
+    claim = 28.0 * (1.5 if MUT == "l11" else 1.0)
+    ok &= report("L11-28", smin >= claim, "xi with Re H(e) <= 0.0088 (xi <= %.2f): min over the grid of 1/(4(V - Re P + 1e-4)) = %.2f (the note: 28); the largest Re H in the set is %.5f at xi %.2f; at xi = 1.5 the tip T_1 stands %.5f above Re P" % (max(x for x, _ in below), smin, max(rh for _, rh, _ in rows if rh <= 0.0088), max(x for x, rh, _ in rows if rh <= 0.0088), [d for x, rh, d in rows if abs(x - 1.5) < 1e-9][0]))
+    okt = all(rh > d1 for _, rh, d1 in above) and all(d1 < math.log(2) / (8 * math.pi**2) for _, _, d1 in rows)
+    ok &= report("L11-tips", okt, "for xi above that (Re H > 0.0088, to xi = 2.1): Re H exceeds the tip height, the smallest gap is %.4f; every tip height is below ln 2/(8 pi^2) = %.5f (the largest here %.5f)" % (min(rh - d1 for _, rh, d1 in above), math.log(2) / (8 * math.pi**2), max(d1 for _, _, d1 in rows)))
+    # the exact slow flow reaches further than 1/(4(X+h))
+    ex = []
+    for xi, X in below[::3]:
+        e = mp.e1(xi)
+        lo, hi = 1e-3, 1e9
+        for _ in range(30):
+            mid = math.sqrt(lo * hi)
+            if psi_gap(xi, e, mid) > X + h:
+                lo = mid
+            else:
+                hi = mid
+        ex.append(math.sqrt(lo * hi))
+    ok &= report("L11-exact", min(ex) > 28, "with the exact slow flow (C0 = e^(xi - N0) >= 1) the loops stay in the slow flow to S >= %.0f on the same grid" % min(ex))
+    # zeros: analytic solution continued to S = 60
+    zs = [(3.978969507370368, 0.5038236711725032), (5.696280408373, 0.961961285390)]
+    for w, xi in zs:
+        wz, xz = w, xi
+        if MUT == "off":
+            xz += 5e-5
+        y, n, fail = cont_at(wz, xz, 0.1, 350, 60.0)
+        u, v, N, C = [cplx(c) for c in y] if fail is None else [0j] * 4
+        okc = fail is None and abs(u) < 1.5 and 1 <= C.real < 4
+        ok &= report("L11-zero", okc, "omega %.4f xi %.6f: analytic solution to S = 60 in %d steps, %s; u = %.4f%+.4fi, C = %.4f" % (w, xi, n, "no collapse" if fail is None else "collapse at S = %.2f" % fail, u.real, u.imag, C.real))
+    if "big" in OPT:
+        w, x = 10.72737951246, 151.7449222938
+        y, n, fail = cont_at(w, x / w**2, 0.1, 760, 60.0)
+        u, v, N, C = [cplx(c) for c in y] if fail is None else [0j] * 4
+        ok &= report("L11-zero30", fail is None, "omega %.5f x %.4f (zero 30 of the note's list): analytic solution to S = 60 in %d steps, %s; u = %.4f%+.4fi, C = %.4f" % (w, x, n, "no collapse" if fail is None else "collapse at S = %.2f" % fail, u.real, u.imag, C.real))
+    return ok
+
+
+def stokes():
+    """Lemma 9: (5.1) from the limit problem, the recursion of c_k, c_k >= (4k-3) c_(k-1) > 0, and the growth that makes k_A != 0"""
+    import sympy as sp
+
+    U, G, T = sp.symbols("U G T")
+    Q = U**2 * sp.exp(-G) / (4 * T)
+    ut = sp.exp(G) * (U - 1) + U * Q
+    gt = 2 * Q - 1 / (2 * T)
+    zt = sp.exp(2 * G) * (1 + 2 * T * gt)
+    res = sp.simplify(ut / zt - ((U - 1) / U**2 + U / (4 * T * sp.exp(2 * G))))
+    ok = report("L9-5.1", res == 0, "f_z = f/(1+f)^2 + (1+f)/(4z) with z = tau e^(2 gamma), f = u - 1, from u_tau = e^g (u-1) + u Q, g_tau = 2Q - 1/(2 tau), Q = u^2 e^-g/(4 tau): residual %s" % res)
+    q = sp.symbols("q")
+    shift = 2 if MUT == "rec" else 1
+    N = 12
+    c = [sp.Integer(1)]
+    for k in range(1, N + 1):
+        c.append(sum(c[i] * c[j] * (4 * (k - 1 - i - j) + shift) * c[k - 1 - i - j] for i in range(k) for j in range(k - i)))
+    F = sum(c[k] * q**k for k in range(N + 1))
+    r = sp.expand(F - 1 - q * F**2 * (F + 4 * q * sp.diff(F, q)))
+    z = [sp.Poly(r, q).coeff_monomial(q**m) for m in range(N + 1)]
+    ok &= report("L9-recursion", all(v == 0 for v in z), "F = 1 + q F^2 (F + 4 q F_q) holds through q^%d with c_k = sum c_i c_j (4l+1) c_l, i+j+l = k-1: c = %s" % (N, c[:6]))
+    K = 400
+    cs = [1]
+    Pp = [1]
+    for k in range(1, K + 1):
+        cs.append(sum((4 * l + 1) * cs[l] * Pp[k - 1 - l] for l in range(k)))
+        Pp.append(sum(cs[i] * cs[k - i] for i in range(k + 1)))
+    pos = all(cs[k] >= (4 * k - 3) * cs[k - 1] > 0 for k in range(1, K + 1))
+    mp.mp.dps = 30
+    beta = mp.mpf(cs[K]) / cs[K - 1] / 4 - K + 1
+    Kc = [mp.mpf(cs[k]) / (mp.gamma(k + beta) * mp.mpf(4) ** k) for k in (100, 200, 300, 400)]
+    ok &= report("L9-growth", pos and 0.2 < Kc[-1] < 0.3 and abs(Kc[-1] - Kc[-2]) < 1e-3, "c_k >= (4k-3) c_(k-1) > 0 for k <= %d; c_k/(Gamma(k+b) 4^k) with b = %.4f is %s at k = 100, 200, 300, 400: a nonzero Stokes constant, about %.4f" % (K, beta, ", ".join(mp.nstr(x, 5) for x in Kc), Kc[-1]))
+    return ok
+
+
+def psi_below_start(xi):
+    """psi and N at t0 = e - 0.05i for real xi (Re psi seen from below the pole)"""
+    xi = mp.mpf(xi)
+    e = complex(mp.e1(xi))
+    rho0, u = 0.05, -1j
+    s0 = rho0 * u
+    Nf = mp.odefun(lambda lam, N: -N * mp.e ** N * s0, 0, xi)
+    g = lambda lam: (mp.e ** (-Nf(lam)) - mp.e ** (-xi) - xi * lam * s0) / (2 * (lam * s0) ** 2) * s0
+    G = (-xi * mp.e ** xi / 4) * s0 * mp.mpf("1e-4") + mp.quad(g, [mp.mpf("1e-4"), 0.5, 1])
+    S0 = mp.e ** xi * s0 / 2
+    psi0 = -mp.e ** (-xi) / (2 * s0) + xi / 2 * (mp.log(abs(S0)) + 1j * (-mp.pi / 2)) + G
+    return e, e - 0.05j, [complex(Nf(1)), complex(psi0)]
+
+
+def psi_follow(e, path, y):
+    from scipy.integrate import solve_ivp
+
+    for a, b in zip(path[:-1], path[1:]):
+        dd = b - a
+        f = lambda lam, yy: [x * dd for x in (-yy[0] * cmath.exp(yy[0]), cmath.exp(-yy[0]) / (2 * (a + lam * dd - e) ** 2))]
+        y = solve_ivp(f, [0, 1], y, rtol=1e-11, atol=1e-13, method="DOP853").y[:, -1]
+    return y
+
+
+def sheet():
+    """Lemma 7 at xi = 2.1: arg (psi - psi_-) on small circles about T0 from the pole side (arg t = 0) to behind T0
+    (arg t = -pi) must run 0, -pi, -2 pi, i.e. twice the angle; and the loops of Re psi for xi = R - i eta pass at T0"""
+    xi = 2.1
+    e, t0, y0 = psi_below_start(xi)
+    psiT = psi_follow(e, [t0, -0.3 - 0.3j, -0.0001j], y0)[1]
+    ok = True
+    for rho in (0.02, 0.01):
+        args = []
+        for th in (0.0, -math.pi / 4, -math.pi / 2, -3 * math.pi / 4, -math.pi + 1e-9):
+            tt = rho * cmath.exp(1j * th)
+            path = [t0, tt] if th > -math.pi / 2 + 1e-6 else [t0, -0.3 - 0.3j, tt - 0.2j * (1 if th < -math.pi / 2 else 0), tt]
+            if th <= -3 * math.pi / 4:
+                path = [t0, -0.3 - 0.3j, tt - 0.3j, tt]
+            pv = psi_follow(e, path, y0)[1] - psiT
+            args.append(cmath.phase(pv))
+        un = [args[0]]
+        for a in args[1:]:
+            un.append(un[-1] + wrap(a - un[-1]))
+        want = [2 * th for th in (0.0, -math.pi / 4, -math.pi / 2, -3 * math.pi / 4, -math.pi)]
+        err = max(abs(a - b) for a, b in zip(un, want))
+        tol = 0.7 * (0.3 if MUT == "sheet" else 1.0)
+        ok &= report("L7-sheet", err < tol, "rho %.3f: arg(psi - psi_-) at arg t = 0, -pi/4, -pi/2, -3pi/4, -pi is %s against twice the angle, largest difference %.3f rad (log corrections of order 1/ln(1/rho))" % (rho, ", ".join("%.3f" % a for a in un), err))
+    eta = 0.05
+    xic = mp.mpc(2.1, -eta)
+    ec = complex(mp.e1(xic))
+    G = level_setup(ec)
+    P, H, Q, _ = ph(xic)
+    V = -level_lstar(G)
+    ok &= report("L7-loops", abs(V - float(mp.re(Q))) < 0.003, "xi = 2.1 - 0.05i, e = %.4f%+.4fi: the loops of Re psi leave Delta first at T0: V = %.4f against Re Q_- = %.4f (Re P %.4f)" % (ec.real, ec.imag, V, float(mp.re(Q)), float(mp.re(P))))
+    return ok
+
+
+def index_remark():
+    """The remark on the index: index = M(after) - M(before), M = zeros of D(., w) in the lower half of a small disc,
+    and index <= m = multiplicity of xi0 (here 1: D_xi != 0)"""
+    xz, wz = 0.5038236711725032, 3.978969507370368
+    eps = 0.05
+
+    def winding_below(w):
+        n = 40
+        arc = [xz + eps * cmath.exp(1j * (math.pi + math.pi * k / n)) for k in range(n + 1)]
+        real = [xz - eps + 2 * eps * k / n for k in range(n + 1)]
+        pa = []
+        for z in arc + real:
+            d, K, rel = dauto(w, z)
+            pa.append(cplx(d))
+        steps = [abs(wrap(cmath.phase(b) - cmath.phase(a))) for a, b in zip(pa[:-1], pa[1:])]
+        if max(steps[: n] + steps[n + 1 :]) > 1.2:
+            raise RuntimeError("phase step too large on the contour")
+        # arc left -> right, then the real segment right -> left
+        arc_ch = sum(wrap(cmath.phase(b) - cmath.phase(a)) for a, b in zip(pa[: n + 1][:-1], pa[: n + 1][1:]))
+        real_ch = sum(wrap(cmath.phase(b) - cmath.phase(a)) for a, b in zip(pa[n + 1 :][:-1], pa[n + 1 :][1:]))
+        return (arc_ch - real_ch) / (2 * math.pi)
+
+    dw = 0.02
+    before, after = winding_below(wz - dw), winding_below(wz + dw)
+    d0 = Dxw(xz, wz)
+    h = 1e-6
+    dxi = abs((Dxw(xz + h, wz) - d0) / h)
+    if MUT == "index":
+        before, after = after, before
+    ok = report("index", abs(after - before - 1) < 0.05 and abs(before - round(before)) < 0.05 and abs(after - round(after)) < 0.05 and dxi > 1.0, "zero (%.6f, %.6f): zeros of D(., w) below the axis in the disc of radius %.2f about xi0: %.3f at w - %.2f, %.3f at w + %.2f; index = after - before = %.3f (the sign of the Jacobian gave +1); |D_xi| = %.3g so m = 1" % (xz, wz, eps, before, dw, after, dw, after - before, dxi))
+    return ok
+
+
+def a2range():
+    """A2's form at real xi in (1.57, 2.1], the set of step 3 of Lemma 11: ln|D| = w^2 Re Q_- + pi w + c ln w + d and
+    arg D = w^2 Im Q_- + w ln|S_T| + c ln w + d on w in [4.5, 8], and no zero of D on w in [3, 8]"""
+    out = POS[1] if len(POS) > 1 else None
+    ok = True
+    fs = [lambda w: math.log(w), lambda w: 1.0]
+    rows = []
+    for xi in (1.6, 1.7, 1.8, 1.9, 2.0):
+        ws = [3.0, 3.1, 3.2] + [3.45 + 0.25 * i for i in range(19)]
+        P, H, Q, e = ph(mp.mpc(xi, -1e-9))
+        qre, qim = float(mp.re(Q)), float(mp.im(Q))
+        if MUT == "q":
+            qre += 0.3
+        lnST = float(mp.log(mp.e ** xi * mp.e1(xi) / 2))
+        vals = []
+        for w in ws:
+            d, K, rel = dauto(w, xi)
+            vals.append(cplx(d))
+            rows.append((xi, w, vals[-1].real, vals[-1].imag))
+        arg = unwrap_pred(ws, [cmath.phase(z) for z in vals])
+        sel = [i for i, w in enumerate(ws) if w >= 4.5]
+        cr, er = polyfit_ls([ws[i] for i in sel], [math.log(abs(vals[i])) - qre * ws[i] ** 2 - math.pi * ws[i] for i in sel], fs)
+        ci, ei = polyfit_ls([ws[i] for i in sel], [arg[i] - qim * ws[i] ** 2 - lnST * ws[i] for i in sel], fs)
+        okx = er < 0.05 and ei < 0.1 and min(abs(z) for z in vals) > 1.0
+        ok &= report("A2-range", okx, "xi = %.1f: Re Q_- = %.5f, ln|D| - w^2 Re Q_- - pi w = %.2f ln w + %.2f (residual %.1e); arg D - w^2 Im Q_- - w ln|S_T|: residual %.1e rad; min |D| %.3g" % (xi, qre, cr[0], cr[1], er, ei, min(abs(z) for z in vals)))
+    if out:
+        with open(out, "w") as f:
+            f.write("xi,omega,re_D,im_D\n")
+            for r in rows:
+                f.write("%.4f,%.4f,%.17g,%.17g\n" % r)
+    return ok
+
+
 def cont():
     """the analytic solution at the zero of CSS.md, continued from S = 0.05 to S = 60 along the real axis"""
     xz, wz = 0.5038236711725032, 3.978969507370368
@@ -1101,7 +1448,7 @@ def cont():
 
 def main():
     cmd = POS[0] if POS else ""
-    fn = {"derive": derive, "dtest": dtest, "consts": consts, "a2": a2, "a3": a3, "count": count, "cont": cont, "levels": levels, "c2": c2}.get(cmd)
+    fn = {"derive": derive, "dtest": dtest, "consts": consts, "a2": a2, "a3": a3, "count": count, "cont": cont, "levels": levels, "c2": c2, "c3": c3, "lemma11": lemma11, "stokes": stokes, "sheet": sheet, "index": index_remark, "a2range": a2range}.get(cmd)
     if fn is None:
         print(__doc__)
         return 2
