@@ -12,6 +12,7 @@ All arithmetic is in double-double (multidouble's Python package): the linear sy
 
     log_colloc.py solve STATE[,STATE...] D M:N:UEND:U0[:BEND] ... [--out=PREFIX] [--it=8] [--tol=1e-9] [--show] [--rank=N] [--full] [--mutate=kinetic]
     log_colloc.py walk OUT D,D,... STATE.npz,... M N [--aim=1e-8] [--dN=12] [--order=6] [--uend=1.3] [--bend=1] [--center=0.054]
+    log_colloc.py rows CSV SOLUTION:MACHINE:OUT_points.jsonl ...
     log_colloc.py check STATE_AT_D12 [--mutate=jac]
 STATE is a file of ladder_newton_n or an npz of this program; several npz are extrapolated in ln(D - 3).  Each M:N:UEND:U0:BEND (harmonics, degree in the
 radius, outer end, scale of the logarithm, see Log) starts from the one before.  A solve stops with a message when the rank of the shift is too small
@@ -89,9 +90,11 @@ class Factors:
     right side f, and J^-1 f comes from the small system 1 - V^T (J + U V^T)^-1 U in double-double (Woodbury).  m = 0: double-double LU of J instead"""
 
     def __init__(s, J, m):
-        t = time.time(); s.J, s.m = J, m; A = J.dense(); s.r = 2.0 ** -np.round(np.log2(np.abs(A).max(1))); n = len(s.r); s.info = "double-double LU"
+        t = time.time(); s.J, s.m = J, m; A = J.dense(); n = len(A); cut = [slice(k, k + 512) for k in range(0, n, 512)]; s.r = 2.0 ** -np.round(np.log2(np.max([np.abs(A[:, k]).max(1) for k in cut], 0))); s.info = "double-double LU"
         if not m: A = J @ DD(np.eye(n)); s.lu = DD(A.h * s.r[:, None], A.l * s.r[:, None]); return
-        g = np.random.default_rng(0); s.U, s.V = g.normal(size=(n, m)) / n ** 0.5, DD(g.normal(size=(m, n)) / n ** 0.5); A *= s.r[:, None]; A += s.U @ s.V.h; s.lu = scipy.linalg.lu_factor(A, overwrite_a=True, check_finite=False); t1 = time.time()
+        g = np.random.default_rng(0); s.U, s.V = g.normal(size=(n, m)) / n ** 0.5, DD(g.normal(size=(m, n)) / n ** 0.5); A *= s.r[:, None]
+        for k in cut: A[:, k] += s.U @ s.V.h[:, k]
+        s.lu = scipy.linalg.lu_factor(A, overwrite_a=True, check_finite=False); t1 = time.time()
         s.X, k, now = s.refine(DD(s.U)); s.C = DD(np.eye(m)) - s.V @ s.X; sv = np.linalg.svd(s.C.h, compute_uv=False); s.info = f"LU {t1 - t:.1f} s, {k} passes to {now:.0e} in {time.time() - t1:.1f} s, small system {sv[0]:.0e} to {sv[-1]:.0e}"
         if not sv[-1] > 1e6 * now * sv[0]: raise Weak(f"the small system reaches {sv[-1] / sv[0]:.0e} with an error of {now:.0e}: too little precision")
 
@@ -122,11 +125,18 @@ class Tangent:
         r = r + wide(s.cols, X[nf:]); e = wide(s.rows, P) + s.end @ X[nf:]; return DD(np.vstack([r.h, e.h]), np.vstack([r.l, e.l]))
 
     def dense(s):
-        """in float64"""
-        q = s.s; k, m, nf = 2 * q.K, q.N + 1, q.nf; J = np.empty((nf + q.L + 1, nf + q.L + 1)); C = q.project(s.T.h); h = nf // 2; I = np.eye(m); D = s.w.h * q.Dt.h
+        """in float64, by columns, with no second matrix of its size: on the harmonics, products of two are sums of the even ones"""
+        q = s.s; K, m, nf = q.K, q.N + 1, q.nf; n = nf + q.L + 1; Jt = np.empty((n, n)); h = nf // 2; D = s.w.h * q.Dt.h; I = np.eye(m); i = np.arange(K)      # Jt[column, row]
         for a in (0, 1):
-            for b in (0, 1): v = C[:, a * m:(a + 1) * m, :, b * m:(b + 1) * m]; J[a * h:(a + 1) * h, b * h:(b + 1) * h] = (v + D[:, None, :, None] * I[None, :, None, :] if a == b else v).reshape(h, h)
-        J[:nf, nf:], J[nf:, :nf], J[nf:, nf:] = s.cols.h, s.rows.h, s.end.h; return J
+            for b in (0, 1):
+                T = s.T.h[:, a * m:(a + 1) * m, b * m:(b + 1) * m].transpose(0, 2, 1).reshape(q.G, m * m); c, S = ((F.h @ T).reshape(2 * K, m, m) for F in (q.FC, q.FS))
+                for j in range(K):
+                    p, d = i + j + 1, i - j; cp, cd, sp, sd = c[p], c[np.abs(d)], S[p], S[np.abs(d)] * np.sign(d)[:, None, None]
+                    for v, blocks in enumerate(((cd + cp, -(sp + sd)), (sd - sp, cd - cp))):                                       # the column's cos and sin part
+                        for u, r in enumerate(blocks):
+                            if a == b: r = r + D[2 * i + u, 2 * j + v][:, None, None] * I
+                            at = Jt[b * h + (2 * j + v) * m:b * h + (2 * j + v + 1) * m, a * h:(a + 1) * h].reshape(m, 2 * K, m); at[:, u::2] = r.transpose(1, 0, 2)
+        Jt[nf:, :nf], Jt[:nf, nf:], Jt[nf:, nf:] = s.cols.h.T, s.rows.h.T, s.end.h.T; return Jt.T
 
 
 def binv(a):
@@ -221,12 +231,6 @@ class Log:
             J.end[:s.L, r] = (s.PC @ (ch * ((dg @ s.at1.T) - v * 0.5) + w * vt * 0.5)).reshape(-1)
         J.cols[:o, s.L] = (s.P @ yt).reshape(-1); J.cols[o:, s.L] = (s.P @ zt).reshape(-1); J.end[:s.L, s.L] = (s.PC @ (l1t * 0.5)).reshape(-1); J.rows.h[s.L, m] = 1
         return f, J
-
-    def project(s, T):
-        """float64: [harmonic part, i, harmonic part, j] of the matrices T on the lines, [line, i, j]: products of two harmonics are sums of the even ones"""
-        m = T.shape[1]; K = s.K; c, S = ((F.h @ T.reshape(s.G, m * m)).reshape(2 * K, m, m) for F in (s.FC, s.FS)); i = np.arange(K); p, d = i[:, None] + i + 1, i[:, None] - i; ad = np.abs(d); sg = np.sign(d)[:, :, None, None] * 1.0
-        r = np.zeros((K, 2, K, 2, m, m)); cp, cd, sp, sd = c[p], c[ad], S[p], S[ad] * sg
-        r[:, 0, :, 0], r[:, 1, :, 1], r[:, 0, :, 1], r[:, 1, :, 0] = cd + cp, cd - cp, sd - sp, -(sp + sd); return r.reshape(2 * K, 2 * K, m, m).transpose(0, 2, 1, 3)
 
     def unpack(s, x): k = s.nf // 2; return x[:k].reshape(2 * s.K, s.N + 1), x[k:2 * k].reshape(2 * s.K, s.N + 1), x[2 * k:-1], x[-1:]
 
@@ -367,6 +371,16 @@ def predict(s, paths):
     s.bends(gam); return r
 
 
+CENTER = 0.054                                                                                # u0 times the cone's radius: the scale in u of the inner end of the logarithm
+
+
+def near_scale(D, M, ue, path):
+    """the mean radius of the light cone in the start"""
+    if isinstance(path, list): return float(np.exp(sum(float(a) * np.log(scale(np.load(p))) for a, p in zip(weights([var(np.load(p)["D"]) for p in path], var(D)), path))))
+    if path.endswith(".npz"): return scale(np.load(path))
+    s = Log(D, int(M), 16, ue, "0.05", "0"); return float(np.exp(s.unpack(start(s, path))[2].h[0]))
+
+
 def leave(s, x):
     """(2 - w tau) - 2 c/x_r, the rate at which the slower characteristics leave through U: its least value over theta at uend (must be positive, or data
     would be needed there), and 1 - (the largest u E on the cone), the local rate at which they part from the cone"""
@@ -376,7 +390,7 @@ def leave(s, x):
 
 def one(D, spec, path, out, kw, last=None):
     """one solve at M:N:UEND:U0:BEND from a state or the prediction from several; prints and logs it.  Returns (its record, its path) or None"""
-    M, N, ue, u0, bend = (spec.split(":") + ["n1"])[:5]; t = time.time(); s = Log(D, int(M), int(N), ue, u0, bend, mutate=kw.get("mutate")); x = predict(s, path) if isinstance(path, list) else start(s, path); d0 = s.period(x)
+    M, N, ue, u0, bend = (spec.split(":") + ["n1"])[:5]; t = time.time(); u0 = f"{CENTER / near_scale(D, M, ue, path):.3g}" if u0 == "auto" else u0; s = Log(D, int(M), int(N), ue, u0, bend, mutate=kw.get("mutate")); x = predict(s, path) if isinstance(path, list) else start(s, path); d0 = s.period(x)
     try: x = s.newton(x, int(kw.get("it", 8)), float(kw.get("tol", 1e-9)), show="show" in kw, rank=0 if "full" in kw else int(kw["rank"]) if "rank" in kw else None)
     except Weak as e: print(f"D {D} {spec}: STOPPED, {e}", flush=True); return None
     tl = tails(s, x); q = exp(s.C @ s.unpack(x)[2][:, None]).h; ok = s.step < 1e-6; d = s.period(x); sec = time.time() - t; big = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1 if sys.platform == "darwin" else 1 / 1024) / 1e9
@@ -405,7 +419,7 @@ def solve(D, specs, first, out, kw):
 
 def walk(out, Ds, known, M, N, kw):
     """down in D: each start is the polynomial through the nearest solved states, then 8 more harmonics and dN more points until both changes are below aim"""
-    ue, bend, center, order, dN, aim = kw.get("uend", "1.3"), kw.get("bend", "n1"), float(kw.get("center", 0.054)), int(kw.get("order", 6)), int(kw.get("dN", 12)), float(kw.get("aim", 1e-8)); have = []
+    ue, bend, center, order, dN, aim = kw.get("uend", "1.3"), kw.get("bend", "n1"), float(kw.get("center", CENTER)), int(kw.get("order", 6)), int(kw.get("dN", 12)), float(kw.get("aim", 1e-8)); have = []
     for p in known: q = np.load(p); have.append((float(q["D"]), p, scale(q)))
     todo = [(D, True) for D in Ds]; failed = 0
     while todo:
@@ -437,8 +451,24 @@ def walk(out, Ds, known, M, N, kw):
     return 0
 
 
+HEAD = ["solution", "D", "Delta", "error", "M", "N", "M_step", "N_step", "start_off", "uend", "u0", "shape", "cone_min", "cone_max", "seconds", "seconds_all", "GB", "machine", "utc"]
+
+
+def rows(out, files):
+    """the table of the solved points: SOLUTION:MACHINE:FILE_points.jsonl..., the last solve of each D; error is the larger of the two steps, a point with one above 1e-6 is left out"""
+    got = {}
+    for f in files:
+        k, m, f = f.split(":")
+        for r in map(json.loads, open(f)):
+            e = max(abs(r["M_step"]), abs(r["N_step"]))
+            if e <= 1e-6: got[int(k), float(r["D"])] = [k, r["D"], r["Delta"][:14], f"{e:.1e}", r["M"], r["N"], f"{r['M_step']:+.1e}", f"{r['N_step']:+.1e}", f"{r['start_off']:+.1e}", r["uend"], r["u0"], r["bend"], *r["cone"][:2], r["seconds_last"], r["seconds_all"], r["GB"], m, r["utc"]]
+    with open(out, "w") as h: h.write("\n".join(",".join(map(str, v)) for v in [HEAD] + [got[k] for k in sorted(got, key=lambda k: (k[0], -k[1]))]) + "\n")
+    print(len(got), "points"); return 0
+
+
 if __name__ == "__main__":
     kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[2:] if v.startswith("--")); a = [v for v in sys.argv[2:] if not v.startswith("--")]
     if sys.argv[1] == "check": sys.exit(0 if check(a[0], kw.get("mutate"), kw.get("bend", "n1")) else 1)
+    if sys.argv[1] == "rows": sys.exit(rows(a[0], a[1:]))
     if sys.argv[1] == "walk": sys.exit(walk(a[0], a[1].split(","), a[2].split(","), int(a[3]), int(a[4]), kw))
     first = a[0].split(","); sys.exit(solve(a[1], a[2:], first if len(first) > 1 else first[0], kw.get("out"), kw))
