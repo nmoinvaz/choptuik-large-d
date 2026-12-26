@@ -80,7 +80,8 @@ H(e)=\tfrac12\int_0^\infty\frac{e^{-N}dN}{E_1(N)-e},\qquad \mathrm{Im}\,H>0 .
 **Step 1: the limit.** The family $`u_\omega`$ is bounded above on compact sets by A3, and $`u_\omega(0)\to0`$ by A1,
 so it does not tend to −∞. Every sequence ω → ∞ therefore has a subsequence with $`u_\omega\to v`$ in $`L^1_{loc}`$, v
 subharmonic, v ≤ V at every point, and $`\limsup u_\omega(z_\omega)\le v(z)`$ when $`z_\omega\to z`$ (Hörmander, *The
-Analysis of Linear Partial Differential Operators I*, Theorem 4.1.9; read as quoted in arXiv:1210.0834, (69)). Hence
+Analysis of Linear Partial Differential Operators I*, Theorem 4.1.9; the book was not opened, the theorem is taken as
+quoted in arXiv:1210.0834, (69)). Hence
 v(0) ≥ 0 = V(0), and v(R − iη) = V(R − iη). Both points are interior points of their sets, where V is harmonic, and v −
 V ≤ 0 is subharmonic there. By the strong maximum principle v = Re P on $`U_P`$ and v = Re Q₋ on $`U_Q`$, for every
 subsequence. In the strip between, v may depend on the subsequence; only its bounds are used.
