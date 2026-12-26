@@ -1,17 +1,17 @@
 # Does the list of echoing solutions end? (#1326)
 
-**Verdict so far.** For the complex scalar field at D = ∞ the list does not end, given two statements about one explicit
-function D, A2 and A3 below. The rest is proved: by hand, with six numerical constants certified in ball arithmetic. For
-the real field nothing is proved.
+**Verdict so far.** For the complex scalar field at D = ∞ the list does not end, given one statement about an explicit
+function D, A2 below. The rest is proved: by hand, with six numerical constants certified in ball arithmetic. For the
+real field nothing is proved.
 
 | step | what it says | status |
 |---|---|---|
-| A0 | the zeros of D are the smooth solutions; D is entire in ξ | *being written* |
+| A0 | the zeros of D are the smooth solutions; D is entire in ξ | proved (section 4) |
 | A1 | size and argument of D at ξ = 0 | proved |
 | A2 | size and argument of D near one ξ = R | *open here, being written* |
-| A3 | an upper bound for \|D\| for complex ξ | *open here, being written* |
+| A3 | an upper bound for \|D\| for complex ξ, uniform also near ξ = 0 | proved (section 4) |
 | A4 | what that bound is | proved, constants certified (section 3) |
-| count | A1 to A4 give infinitely many zeros | proved (section 2) |
+| count | A0 to A4 give infinitely many zeros | proved (section 2) |
 
 **Whose problem.** A complex field $`\Phi=|t|^{-i\omega}f`$ whose phase rotates at one frequency is the ansatz of
 Hirschmann and Eardley (gr-qc/9412066, known to us by its abstract; gr-qc/9506078 v3, Secs. VI and VII read), here at
@@ -20,31 +20,42 @@ Hirschmann and Eardley (gr-qc/9412066, known to us by its abstract; gr-qc/950607
 
 ## 1. The function whose zeros are the solutions
 
-Write $`T=-t`$, $`\varepsilon=1/\omega`$, $`S=\omega^2s/T^2`$ and $`\xi=x/\omega^2`$, where $`x=2A^2`$ is
-$`|\Phi_\ell|^2`$ at the center at t = −1. With $`m=f'`$, $`C=c^2`$, $`a=f-2i\varepsilon Sm`$,
-$`b=f^*+2i\varepsilon Sm^*`$ the equations $`\Phi_s=\Phi_{\ell\ell}`$, $`c_s=|\Phi_\ell|^2c`$ are, with ' = d/dS,
+**The equations.** Write $`T=-t`$, $`S=\omega^2s/T^2`$ and $`\xi=x/\omega^2`$, where $`x=2A^2`$ is $`|\Phi_\ell|^2`$
+at the center at t = −1. For a real solution f\* is ξ times the conjugate of f; in general it is a second unknown
+function. Put C = c², $`a=f-\frac{2iS}\omega f'`$, $`b=f^*+\frac{2iS}\omega f^{*\prime}`$, ' = d/dS. Then
+$`\Phi_s=\Phi_{\ell\ell}`$, $`c_s=|\Phi_\ell|^2c`$ are, exactly (checked symbolically, `derive`),
 
 ```math
-C'=2ab,\qquad 4\varepsilon^2S^2m'=[C-2i\varepsilon S(2-3i\varepsilon)]\,m+(1-i\varepsilon)f+i\varepsilon S\,aC'/C,
+f'=\frac{i\omega(a-f)}{2S},\quad a'=\frac{\omega^2C}{4S^2}(a-f)+\frac{a^2b}C-\frac{1+i\omega}{2S}a,\quad C'=2ab,\tag{1.1}
 ```
 
-and the same for $`m^*`$ with i replaced by −i. The center values are $`f=1`$, $`f^*=\xi`$, $`C=1`$ at S = 0.
-
-A regular center fixes one power series in S. It diverges for almost all (ξ, ω). Its sum along S < 0 is one solution,
-which can be continued to S > 0 below or above S = 0. The two continuations differ, for S → 0 along S > 0, by
+with the same equations for (f\*, b) with −i for i. The center is f = 1, f\* = ξ, C = 1 at S = 0. With u = a/f, v =
+b/f\* and N = ff\* the function f drops out:
 
 ```math
-\delta m\simeq D(\xi,\omega)\,e^{-\omega^2/4S}\,S^{-3/2-i\omega+x/2}.
+u'=\frac{\omega^2C}{4S^2}(u-1)+\frac{Nu^2v}C-\frac{u+i\omega u^2}{2S},\quad N'=\frac{i\omega N(u-v)}{2S},\quad C'=2Nuv,\tag{1.2}
 ```
 
-- **D is the function of this note.** It is entire in ξ and analytic in ω > 0.
-- **D = 0 with ξ > 0 real is a smooth solution.** Then the partner amplitude, of $`\delta m^*`$, vanishes too, since it
-  is −ξ times the complex conjugate of D. The two continuations agree, the sum is single valued and bounded around
-  S = 0, and the series converges. The converse is clear. This item is used in both directions.
-- **A1 (proved).** At ξ = 0 the equation for f is linear and its series is $`{}_2F_0(i\omega/2,(1+i\omega)/2;;4S/\omega^2)`$,
-  so
-  $`D(0,\omega)=\pm2\pi i\,(\omega^2/4)^{1/2+i\omega}/[\Gamma(i\omega/2)\,\Gamma((1+i\omega)/2)]`$. It has no zero for
-  ω > 0, $`\ln|D(0,\omega)|=O(\omega)`$, and its argument is $`O(\omega\ln\omega)`$.
+and v′ is u′ with u and v exchanged and −i for i. *Smooth* means here: analytic at S = 0. This is the selection rule of
+matter/CSS.md, section 8.
+
+**The function D.** The center values fix one power series in S. It diverges for almost all (ξ, ω). But there is
+exactly one solution on small S < 0 that is bounded and has the center values at S = 0 (section 4). Continue it to S >
+0 below S = 0, call this $`y_-`$, and above, $`y_+`$. Both have the center values again at S → 0⁺, and
+
+```math
+u_--u_+\simeq D(\xi,\omega)\,E(S)\,S^{-i\omega},\qquad v_--v_+\simeq D^*(\xi,\omega)\,E(S)\,S^{i\omega},\qquad
+E=e^{-\omega^2/4S}S^{x/2-1/2}\qquad(S\to0^+).
+```
+
+**A0 (proved in section 4).** (a) D and D\* are entire in ξ and analytic in ω > 0. (b) If D = D\* = 0 at (ξ, ω), the
+solution is analytic at S = 0. (c) For real ξ, D\* is minus the complex conjugate of D. *So for real ξ > 0 the zeros
+of D are exactly the smooth solutions.*
+
+**A1 (proved).** At ξ = 0 the equation for f is linear with the series
+$`{}_2F_0(i\omega/2,(1+i\omega)/2;;4S/\omega^2)`$, so
+$`D(0,\omega)=\pm2\pi(\omega^2/4)^{i\omega}/[\Gamma(i\omega/2)\,\Gamma((1+i\omega)/2)]`$. It has no zero for ω > 0,
+ln|D(0, ω)| = O(ω), and its argument is O(ω ln ω).
 
 ## 2. From the size of D to the number of solutions
 
@@ -60,10 +71,10 @@ H(e)=\tfrac12\int_0^\infty\frac{e^{-N}dN}{E_1(N)-e},\qquad \mathrm{Im}\,H>0 .
 - **A2.** For ω ≥ ω₀, D(R, ω) ≠ 0 and its argument, followed in ω, is $`\omega^2\pi R/2+o(\omega^2)`$. Here
   $`\pi R/2=\mathrm{Im}\,Q_-(R)`$, the value from below the axis. For every small η > 0,
   $`u_\omega(R-i\eta)\to\mathrm{Re}\,Q_-(R-i\eta)`$.
-- **A3.** $`\limsup u_\omega\le V`$, uniformly on compact sets.
-- **A4** gives V. On a connected open set $`U_P`$, V = Re P; it contains a full disc about ξ = 0 and all e = r + iy with
-  0.72 ≤ r, 0 ≤ y ≤ 1.19. On a connected, simply connected open set $`U_Q`$, V = Re Q₋; it contains 0.05 ≤ r ≤ 0.313,
-  0.4 ≤ y ≤ 0.8, and R − iη for small η. For 0 < r ≤ 1, 0 ≤ y ≤ 1.19, V ≤ Re P + max(0, Re H, δ), δ = 0.0077.
+- **A3.** $`\limsup u_\omega\le V`$, uniformly on compact sets of an open set W that holds all points used below.
+- **A4** gives V. On a connected open set $`U_P`$, V = Re P; it contains a full disc about ξ = 0 and all e = r + iy
+  with 0.72 ≤ r, 0 ≤ y ≤ 1.19. On a connected, simply connected open set $`U_Q`$, V = Re Q₋; it contains 0.05 ≤ r ≤
+  0.313, 0.4 ≤ y ≤ 0.8, and R − iη for small η. For 0 < r ≤ 1, 0 ≤ y ≤ 1.19, V ≤ Re P + max(0, Re H, δ), δ = 0.0077.
 
 **Step 1: the limit.** The family $`u_\omega`$ is bounded above on compact sets by A3, and $`u_\omega(0)\to0`$ by A1,
 so it does not tend to −∞. Every sequence ω → ∞ therefore has a subsequence with $`u_\omega\to v`$ in $`L^1_{loc}`$, v
@@ -100,10 +111,10 @@ enough. So with $`2\pi c`$ = the gain less the loss,
 
 ```math
 2\pi c:=\int\rho\,\mathrm{Im}\,H(b(y)+iy)\,dy+\iint\rho'(w-w_0)\,dr\,dy
-\ \ge\ 0.466-25\Big[\sum_{j=1,2}\int_{B_j}w_0+\delta|B|+0.2\,\delta\,(r_2-r_1)\Big]\ \ge\ 0.324 .
+\ \ge\ 0.468-25\Big[\sum_{j=1,2}\int_{B_j}w_0+\delta|B|+0.2\,\delta\,(r_2-r_1)\Big]\ \ge\ 0.321 .
 ```
 
-Both numbers are certified (C6 in section 3). They hold for every subsequence, so **c ≥ 0.0516**.
+Both numbers are certified (C6 in section 3). They hold for every subsequence, so **c ≥ 0.051**.
 
 **Step 4: the curve κ.** Let $`\kappa_y`$ run from ξ = 0 along Im e = y to r₁ + iy, then inside $`U_Q`$ to
 $`z_1=R-i\eta`$, then straight up to R. On the last piece take $`F=e^{i\theta}De^{-\omega^2Q_-}`$ with the constant θ
@@ -118,13 +129,14 @@ averaged over y with ρ, is
 ```
 
 **Step 5: the count.** Let $`\Phi_0(\omega)`$ be the change of arg D from ξ = 0 to ξ = R along the real axis, for an ω
-without a zero there. If from some ω on there is no such ω, there is a solution at every ω, and nothing to prove. So take
-ω₁ ≥ ω₀ and Ω > ω₁ of this kind, ω₁ as large as we like.
-1. *Below the axis.* The region between $`\kappa_y`$ and [0, R] contains $`M(\omega)\ge0`$ zeros of D(·, ω), and the argument
-   principle gives $`2\pi M(\omega)=\Phi_\kappa(\omega)-\Phi_0(\omega)`$. So $`\Phi_0(\Omega)\le\Phi_\kappa(\Omega)`$.
+without a zero there. If from some ω on there is no such ω, there is a solution at every ω, and nothing to prove. So
+take ω₁ ≥ ω₀ and Ω > ω₁ of this kind, ω₁ as large as we like.
+1. *Below the axis.* The region between $`\kappa_y`$ and [0, R] contains $`M(\omega)\ge0`$ zeros of D(·, ω), and the
+   argument principle gives $`2\pi M(\omega)=\Phi_\kappa(\omega)-\Phi_0(\omega)`$. So
+   $`\Phi_0(\Omega)\le\Phi_\kappa(\Omega)`$.
 2. *In the real (ξ, ω) plane.* Go around the rectangle 0 ≤ ξ ≤ R, ω₁ ≤ ω ≤ Ω. By A1 and A2 there is no zero on its two
-   vertical sides. If it contains infinitely many zeros there is nothing to prove. Otherwise its zeros are isolated, and
-   the sum I(Ω) of their indices is
+   vertical sides. If it contains infinitely many zeros there is nothing to prove. Otherwise its zeros are isolated,
+   and the sum I(Ω) of their indices is
 
 ```math
 2\pi I(\Omega)=\Phi_0(\omega_1)+[\arg D(R,\cdot)]_{\omega_1}^{\Omega}-\Phi_0(\Omega)-[\arg D(0,\cdot)]_{\omega_1}^{\Omega}
@@ -134,9 +146,9 @@ without a zero there. If from some ω on there is no such ω, there is a solutio
 Every isolated zero has a finite index. As c > 0, I(Ω) → ∞, so there is a zero above every ω₁. Different (ξ, ω) are
 different solutions. ∎
 
-**Theorem 1.** *Given A2 and A3, the complex field has infinitely many smooth solutions with one rotating phase at D =
+**Theorem 1.** *Given A2, the complex field has infinitely many smooth solutions with one rotating phase at D =
 ∞, with 0 < x < 2.1 ω² and with ω above any bound. If N(Ω) counts those with ω ≤ Ω with their index, and there are
-finitely many below every Ω, then lim inf N(Ω)/Ω² ≥ 0.0516.*
+finitely many below every Ω, then lim inf N(Ω)/Ω² ≥ 0.051.*
 
 **In terms of crossings.** Item 1 at Ω and at ω₁ and item 2 together say R₊ − L = M(Ω) − M(ω₁): R₊ zeros come in
 through ξ > 0, L leave through κ. The proof never counts L alone. It uses M(Ω) ≥ 0 only, and M(ω₁) is a constant.
@@ -156,18 +168,19 @@ The center S = 0 is the pole t = e. n vanishes only at the *tips* $`T_k=2\pi ik`
 integration by parts gives Q₋ = P + H(e), and $`-\psi(T_k)=P+H(e-2\pi ik)`$. Also $`Q_--Q_+=i\pi\xi`$, so
 Re Q₋ > Re Q₊ for Im ξ < 0, and Im Q₋ = πξ/2 on the real axis.
 
-**The height L\*.** Near the pole {Re ψ < ℓ} is, for ℓ → −∞, a small disc that touches the pole on its S > 0 side. As ℓ
-grows its edge, a loop through the pole, moves outward, because dψ ≠ 0. Fix a region Δ around the pole. L\* is the
-largest ℓ ≤ Re ψ(∞) up to which all loops stay inside Δ; if T₀ is on the edge of Δ, also ℓ ≤ Re ψ(T₀). V = −L\*. A loop
-first touches the edge at a tip, at a corner that points into Δ, or at a **stop**: a point where Re ψ, restricted to the
-edge, has a local minimum and grows outward. At any other point the edge nearby is lower and was touched before.
+**The height L\*.** Near the pole {Re ψ < ℓ} is, for ℓ → −∞, a small disc that touches the pole on its S > 0 side. As
+ℓ grows its edge, a loop through the pole, moves outward, because dψ ≠ 0. Fix a region Δ around the pole. L\* is the
+largest ℓ ≤ Re ψ(∞) up to which all loops stay inside Δ; if T₀ is on the edge of Δ, also ℓ ≤ Re ψ(T₀). V = −L\*. A
+loop first touches the edge at a tip, at a corner that points into Δ, or at a **stop**: a point where Re ψ, restricted
+to the edge, has a local minimum and grows outward. At any other point the edge nearby is lower and was touched
+before.
 
 **A4 (proved by hand, with six constants C1 to C6 certified in ball arithmetic).** *Write e = r + iy.*
 1. *V = Re P for r ≥ 3.8 and all y, and for 0.72 ≤ r ≤ 3.8, 0 ≤ y ≤ 1.19.*
 2. *V = Re Q₋ for 0.05 ≤ r ≤ 0.313, 0.4 ≤ y ≤ 0.8, and for 0.03 ≤ r ≤ 0.05, 0 ≤ y ≤ 0.8. In both, Re H > 0.013. The
    second set contains e(R − iη) for R = 2.1, as $`E_1(2.1)=0.0426`$.*
 3. *For 0 < r ≤ 1, 0 ≤ y ≤ 1.19, V ≤ Re P + max(0, Re H(e), δ(r)), where δ(0.30) ≤ 0.0077.*
-4. *For 0.4 ≤ y ≤ 0.8, Re H falls in r from r₁ = 0.313 to r₂ = 0.72 with one zero b(y), and Im H(b(y) + iy) ≥ 0.466.*
+4. *For 0.4 ≤ y ≤ 0.8, Re H falls in r from r₁ = 0.313 to r₂ = 0.72 with one zero b(y), and Im H(b(y) + iy) ≥ 0.468.*
 
 V is not max(Re P, Re Q₋) at b(y): the tips T₁ and T₋₁ are higher by up to δ there. So the bound of w from below in
 step 3 is needed.
@@ -180,25 +193,26 @@ $`0.35e^{-r/2}(4/r+4/r^2)`$ < 0.07, against 1/(2r) > 0.13 at r = 3.8, and the ra
 ψ(∞) reaches Re t = r/2, on either side of e, and L\* = Re ψ(∞). ∎
 
 **The region Δ for r < 3.8, 0 ≤ y ≤ 1.19.** For r ≥ 1 it is Re t > 0. For r < 1 it is Re t > 0 together with the disc
-|t − e| < d = 1.95, cut from T₀ straight away from e. As y + d < π, the disc stays in |Im t| < π. Put α = arg n = −Im N.
+|t − e| < d = 1.95, cut from T₀ straight away from e. As y + d < π, the disc stays in |Im t| < π. Put α = arg n = −Im
+N.
 
 **Lemma 2 (proved by hand).** *Re n > 0 for Re t ≥ 0, t ≠ T_k.* On Im N = −π/2, Re N = X,
 $`\mathrm{Re}\,t=-\tfrac\pi2\int_X^\infty e^{-\tau}d\tau/(\tau^2+\pi^2/4)<0`$, and α = 0 on t > 0. ∎
 
 **Lemma 3 (circles, proved by hand).** *On a circle |t − e| = ρ inside Δ, cut behind T₀ if ρ > |e|, Re ψ has one local
 minimum, at |χ| < π/2, χ = arg(t − e). It grows from there to both ends of the cut, or for ρ < |e| to one maximum.*
-*Proof.* $`\partial_\chi\mathrm{Re}\,\psi=-\tfrac12|n/(t-e)|\sin(\alpha-\chi)`$. Where it vanishes r₀ = n/(t − e) is real and
-$`\partial_\chi(\alpha-\chi)=(\mathrm{Re}\,N-r_0)/r_0`$. This is negative:
-- *r₀ < 0.* Otherwise κ = −Re N ≥ |r₀|, and $`\rho=|n/r_0|\ge e^\kappa/\kappa\ge2.718>d`$. For r ≥ 1 we use ρ ≤ r < 3.8
-  only, and there κ ≤ 0.3731 (C1), so $`e^\kappa/\kappa>3.89`$.
+*Proof.* $`\partial_\chi\mathrm{Re}\,\psi=-\tfrac12|n/(t-e)|\sin(\alpha-\chi)`$. Where it vanishes r₀ = n/(t − e) is
+real and $`\partial_\chi(\alpha-\chi)=(\mathrm{Re}\,N-r_0)/r_0`$. This is negative:
+- *r₀ < 0.* Otherwise κ = −Re N ≥ |r₀|, and $`\rho=|n/r_0|\ge e^\kappa/\kappa\ge2.718>d`$. For r ≥ 1 we use ρ ≤ r <
+  3.8 only, and there κ ≤ 0.3731 (C1), so $`e^\kappa/\kappa>3.89`$.
 - *r₀ > 0.* Otherwise Re N ≥ r₀. Write $`t=e^{-N}J`$, $`J=\int_0^\infty e^{-s}ds/(N+s)`$, so $`e=e^{-N}(J-1/r_0)`$ and
   |J| < 1/r₀. Say Im N < 0; then Im J > 0 and 0 < α < arg t < arg e + π. So J − 1/r₀ is in the second quadrant, and
   arg e lies in (α + π/2, α + π) mod 2π. That contradicts 0 ≤ arg e < π/2. Im N > 0 is the mirror image. If N > 0,
   then e > 0, and $`t<e^{-N}/N`$ gives $`t-e<n/N`$, that is N < r₀.
 
-So α − χ passes each multiple of π at most once, downward. At the ends of the cut α − χ = −arg J, in (0, π) at the lower
-one and in (−π, 0) at the upper one: it passes 0 once and no other multiple. For ρ < |e| it falls by 2π from a value in
-(0, π). At χ = ∓π/2, Re t = r > 0, so |α| < π/2 and α − χ has the signs ±: the zero is between. ∎
+So α − χ passes each multiple of π at most once, downward. At the ends of the cut α − χ = −arg J, in (0, π) at the
+lower one and in (−π, 0) at the upper one: it passes 0 once and no other multiple. For ρ < |e| it falls by 2π from a
+value in (0, π). At χ = ∓π/2, Re t = r > 0, so |α| < π/2 and α − χ has the signs ±: the zero is between. ∎
 
 **No loop below L\* goes around the pole.** On the segment from T₀ to e, arg t = arg e and 0 < α < arg e < π/2, so Re
 ψ rises from T₀ to the pole on both sides of the pole. (Above e the value at T₀ is −Re Q₊ > −Re Q₋.) So on each full
@@ -239,4 +253,75 @@ first set and Re H > 0.15 on the edge of the second (C5). Item 4 is C6. ∎
 | C3 | the corners against max(0, Re H) | no failure on the cover |
 | C4 | Re H < 0 on the edge of [0.72, 3.9] × [0, 1.19] | margin 0.045 |
 | C5 | Re H > 0.0134 and Re H > 0.15 on the two edges | margins 0.0012, 0.0074 |
-| C6 | slope of Re H; Im H at b(y); the loss of step 3; c | ≤ −0.279; ≥ 0.466; ≤ 0.142; ≥ 0.0516 |
+| C6 | slope of Re H; Im H at b(y); the loss of step 3; c | ≤ −0.280; ≥ 0.468; ≤ 0.147; ≥ 0.0511 |
+
+## 4. Slow solutions: proof of A0 and A3
+
+**Coordinates.** Let N₀, C₀ be the slow flow of section 3 and N = N₀e^ν, C = C₀e^γ. Put τ = ω²ψ,
+$`r_0=2S/(\omega C_0)`$, G₀ = N₀r₀², η = r₀/ω, Q = G₀uve^{ν−γ}. Then (1.2) is exactly
+
+```math
+\begin{aligned}u_\tau&=e^\gamma(u-1)+u(Q-\eta-ir_0u),&\quad \nu_\tau&=ir_0(u-v)+2r_0^2,\\
+v_\tau&=e^\gamma(v-1)+v(Q-\eta+ir_0v),&\quad \gamma_\tau&=2Q-2G_0,\end{aligned}\qquad (r_0)_\tau=2r_0(\eta-G_0).\tag{4.1}
+```
+
+A path is *damped* if Re ψ falls along it at a rate at least κ|dψ|, κ > 0. Write U = u − 1 − ir₀, V = v − 1 + ir₀.
+
+**Lemma 5 (slow solutions, proved).** *Let K be a compact set of ξ, with a damped path from S = 0⁻ for each, of
+bounded length in S, on which N₀ and 1/C₀ are bounded. Then for ω ≥ ω₀ there is exactly one solution of (4.1) on the
+path with bounded u, v and with ν = γ = 0 at S = 0. It has |U| + |V| ≤ B|S|/ω² and |ν| + |γ| ≤ B|S|²/ω² there. It is
+analytic in ξ. B and ω₀ depend on K, κ and the bounds only. A path may also return to S = 0⁺; then ν = γ = 0 there as
+well.* *Proof.* η, r₀², G₀ and (r₀)_τ are O(|S|/ω²), so U_τ = e^γU + O(|S|/ω²) + O(|r₀|)(|U| + |γ|) + O(G₀)|ν|.
+Integrate from the start. The kernel has size $`e^{\mathrm{Re}(\tau-\tau')/2}`$, and dτ = ω²C₀dS/4S², so its integral
+is bounded, also with the weight |S′/S|. This gives the bound of U and V. Their main terms are equal, being even in
+r₀. So |U − V| = O(|S|²/ω³) + O(|r₀|)(|ν| + |γ|). By (4.1) ν_τ = ir₀(U − V) exactly, |r₀dτ| = ω|dS|/2|S| and |G₀dτ| =
+|N₀dS/C₀|, so
+
+```math
+|d\nu|+|d\gamma|\le B\,(|S|\omega^{-2}+|\nu|+|\gamma|)\,|dS| .
+```
+
+Gronwall's lemma bounds ν and γ. The same estimates for the difference of two candidates, with a weight e^{−λ·length}
+for ν and γ, make the map a contraction. At a return to S = 0 a path can be shrunk to S = 0 through damped paths, so
+its end values are the center's. ∎
+
+For *fixed* ω the lemma holds on |S| ≤ s₁(ω, K), with |S| as the small parameter, C₀ = 1 and r₀ = 2S/ω. The path runs
+from S < 0 to S > 0 on a small half circle, below or above. This defines y₋ and y₊.
+
+**Lemma 6 (differences, proved).** *Let y₁, y₂ be two solutions with the bounds of Lemma 5 on a damped path from S₀ to
+S = 0⁺, which ends along real S, and with center values at 0⁺. Then the difference has amplitudes D₁₂, D₁₂\* as in
+section 1, both 0 only if y₁ = y₂, and*
+
+```math
+|D_{12}|+|D_{12}^*|\le e^{B\omega}\,\big|e^{-\omega^2\psi(S_0)}\big|\,(|\delta u|+|\delta v|)(S_0).
+```
+
+*Proof.* The difference solves a linear system. Seek δν and δγ as X·(δu, δv). X obeys a Riccati equation in which,
+going away from 0⁺, −e^γX damps. So there is one bounded X, of size O(|r₀| + |G₀|). A difference that vanishes at 0⁺
+lies on this graph, because the distance from it satisfies an equation without a fast term. What is left is
+
+```math
+\delta u_\tau=[e^\gamma+2Q-\eta-2ir_0u+\epsilon]\,\delta u+[uQ/v+\epsilon]\,\delta v,\qquad
+\delta v_\tau=[e^\gamma+2Q-\eta+2ir_0v+\epsilon]\,\delta v+[vQ/u+\epsilon]\,\delta u,\tag{4.2}
+```
+
+ε = O(|r₀|³ + |G₀|^{3/2}). Here $`2ir_0d\tau=i\omega\,dS/S`$, ηdτ = dS/2S, and e^γ − 1, Q, r₀U and ε are O(|S|²/ω²),
+so they integrate to O(1). On the last part S is real and $`|S^{\pm i\omega}|=1`$. ∎
+
+**Proof of A0.** (a) Lemma 5 for fixed ω, on any compact set of ξ, and the limit in Lemma 6 is uniform. (b) If D = D\*
+= 0, then y₋ = y₊ for small S > 0. So the solution is single valued and bounded around S = 0, hence analytic.
+Conversely an analytic solution is y₋ and y₊, by uniqueness. (c) For real ξ, if (u, v, N, C)(S) solves (1.2), so do
+the conjugates of (v, u, N, C) at $`\bar S`$, with the same center. So u₊ is the conjugate of v₋ for S > 0, and u₋ −
+u₊ is minus the conjugate of v₋ − v₊. ∎
+
+**A3 (proved).** *Let W be the set of ξ with e in {0 < r, |y| ≤ 1.19} or r ≥ 3.8, with ξ = 0. On W let V be the
+function of section 3, and for y < 0 its mirror image, with Q₊ for Q₋. For every compact K in W and h > 0 there is ω₀
+with $`u_\omega\le V+h`$ for ξ in K, ω ≥ ω₀.* W holds all of $`U_P`$, $`U_Q`$, the strip, the discs of Lemma 1, and
+the disc |w| ≤ 3η of step 4. *Proof.* Take one ξ₀ in K, and L = L\* − h/3. By section 3 the loops below L\* fill a
+region where S is an analytic function of ψ on Re ψ < L\*, and S → 0 for ψ → ∞. Go from S = 0⁻ on a small circle below
+S = 0 until Re ψ = L. Then go almost straight in the ψ plane, with Re ψ falling slowly, to the point S₀ with ψ = L −
+h/3. Do the same above S = 0. Both paths are damped and stay away from the tips. By Lemma 5 y₋ and y₊ are both within
+B/ω² of the same slow flow at S₀. From S₀ go on to 0⁺, with Re ψ falling. Lemma 6 gives |D| ≤ exp(−ω²(L\* − 2h/3) +
+Bω). The same paths serve for all ξ near ξ₀, since N₀, C₀ and ψ are continuous in ξ at fixed S. This holds at ξ₀ = 0
+too, where N₀ = 0, C₀ = 1, ψ = −1/4S, L\* = 0 and S₀ = 3/8h: the pole t = e goes to infinity there, but nothing
+happens in S. Finitely many ξ₀ cover K. ∎
