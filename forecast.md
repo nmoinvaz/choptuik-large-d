@@ -174,3 +174,8 @@ Expected: at D 6 the kicks of both signs and the start off by 1e-3 come back to 
 singular value but the solve: states of 48 points are off by about 1e-6 there, and the other weak directions may keep Newton from settling.
 If two returns differ by more than 1e-7 at D 6, solution 4 in double-double ends there.
 Starts at D 8.5, 8 and 7.5: solved to 1e-16 only, at the periods 5.447633, 5.843296 and 6.32130. They count for nothing.
+
+## 2026-12-26 15:05 UTC, solution 3 at D 3.005, again in ln(D - 3)
+
+D 3.0065 gave 14.5013660120 (forecast 14.50140 +- 0.00005, hit; the root's 14.5010 +- 0.0010, hit). With it the polynomials in the logarithm through 5 to 9 points give
+D 3.005: 14.43242 +- 0.00010. D 3.004: 14.3768 +- 0.0006. D 3.003: 14.312 +- 0.003.
