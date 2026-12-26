@@ -92,6 +92,7 @@ class Series:
 
     def __init__(self, x0, s, lo, hi, f):
         self.x0, self.s, self.lo, self.hi, self.f = x0, s, float(lo), float(hi), f
+        self.pieces = []
 
 
 class Map:
@@ -106,6 +107,7 @@ class Map:
         self.D = float(Dx)
         self.Dlo = float(Dx - Fraction(self.D))
         self.kt = kt or (24 if bits == 53 else max(24, int(24 * bits / 53)))
+        self.short = 2 * self.kt
         z = sum((A.arr(d[p]) for p in ("zl", "z2", "z3") if p in d.files), A.arr(d["zh"]))
         K = len(nodes)
         assert len(z) == 4 * M * (K + 1) + 1, "not a form A state on lines of constant x"
@@ -121,20 +123,48 @@ class Map:
         node = [z[2 * M + 4 * M * i:2 * M + 4 * M * (i + 1)].reshape(4, M) for i in range(K)]
         cen = self.centre(z[:M], z[M:2 * M], nodes[0], meta["kc"])
         hor = self.horizon(z[-1 - 2 * M:-1 - M], z[-1 - M:-1], nodes[-1], meta["ks"])
-        self.fields = [cen]
-        gaps = [amax(self.at_grid(cen, nodes[0]) - node[0]), amax(self.at_grid(hor, nodes[-1]) - node[-1])]
+        self.trim(cen), self.trim(hor)
+        self.ends = cen.hi, hor.lo
+        self.fields, gaps = [cen], []
+        first, last = self.walk(self.at_grid(cen, cen.hi), cen.hi, nodes[0]), self.walk(self.at_grid(hor, hor.lo), hor.lo, nodes[-1])
+        self.fields += first[0]
+        gaps += [amax(first[1] - node[0]), amax(last[1] - node[-1])]
         for i in range(K - 1):
-            y, x = node[i], nodes[i]
-            while x < nodes[i + 1]:
-                e = self.step(y, x, nodes[i + 1])
-                self.fields.append(e)
-                x, y = e.hi, self.at_grid(e, e.hi)
+            els, y = self.walk(node[i], nodes[i], nodes[i + 1])
+            self.fields += els
             gaps.append(amax(y - node[i + 1]))
-        self.fields.append(hor)
+        self.fields += last[0][::-1] + [hor]
         self.gap = max(gaps)
         self.rays(hor)
 
     # ------------------------------------------------------------ our fields p, m, a, c
+    def trim(self, e):
+        """Shorten an end series to where its largest term is below 1e3 times its value and its last two are below rounding.
+
+        A harmonic m has the terms (m h / c)^k / k!, whose sum has size 1: far from the end they cancel to e^(m h / c)."""
+        t = np.array([[amax(g[k]) for k in range(g.shape[0])] for g in e.f])
+        k, f = np.arange(t.shape[1]), 1.0
+        while True:
+            v = t * f ** k
+            size = np.maximum(v[:, 0], v[:, 1])
+            if (v.max(axis=1) <= 1e3 * size).all() and (v[:, -2:].max(axis=1) <= self.A.eps * size).all():
+                break
+            f *= 0.9
+            assert f > 1e-3, "no part of an end series holds"
+        x = float(e.x0) + f * float(e.s)
+        if f < 1:
+            e.lo, e.hi = (e.lo, x) if e.s > 0 else (x, e.hi)
+
+    def walk(self, y, x, xto):
+        """Taylor steps from the fields y at x to xto, either way: the steps and the fields there."""
+        out = []
+        while x != xto:
+            e = self.step(y, x, xto)
+            out.append(e)
+            x = e.hi if xto > x else e.lo
+            y = self.at_grid(e, x)
+        return out, y
+
     def centre(self, p1, c0, x1, kc):
         """Orders 0..kc in h = x / x1 about x = 0; p = p1 x + .., m = -p1 x + .., a = 1 + .., c = c0 + .."""
         A, M, n, n1 = self.A, self.M, self.n, self.n1
@@ -216,7 +246,8 @@ class Map:
     def step(self, y, x0, xto):
         """One Taylor step of the fields from their values y at x0, at most to xto."""
         A, M, n, n1, K, om = self.A, self.M, self.n, self.n1, self.kt, self.om
-        s = A.num(0.1 * min(x0, 1 - x0))
+        way = 1 if xto > x0 else -1
+        s = A.num(0.1 * min(x0, 1 - x0) * way)
         x = A.num(x0)
         p, m, a, c, a2, q2, g, w, v = (A.zeros((K + 1, M)) for _ in range(9))
         p[0], m[0], a[0], c[0] = y
@@ -242,7 +273,8 @@ class Map:
             c[k + 1] = (s * g[k] - s * k * c[k]) / (x * (k + 1))
         f = np.stack([p, m, a, c])
         xe = x0 + float(s) * self.reach(f)
-        return Series(x, s, x0, xto if xe > xto - 1e-3 * (xe - x0) else xe, f)
+        xe = xto if way * (xe - xto) > -1e-3 * abs(xe - x0) else xe
+        return Series(x, s, min(x0, xe), max(x0, xe), f)
 
     def reach(self, f):
         """The |h| to which a truncated series holds to the arithmetic's rounding, by its last two orders."""
@@ -264,20 +296,39 @@ class Map:
     # ------------------------------------------------------------ the light rays
     def c_about(self, x0, s, inward):
         """c's series about x0 in h = (x - x0) / s, from the element on the side of x0 the step enters."""
-        A = self.A
         x = float(x0)
         e = next(e for e in self.fields if (e.lo < x <= e.hi if inward else e.lo <= x < e.hi))
-        c = e.f[3]
-        K = c.shape[0] - 1
-        d, q = (x0 - e.x0) / e.s, s / e.s
-        # Horner in the polynomial d + q h, kept to order kt
-        out = A.zeros((self.kt + 1, self.M))
-        for k in range(K, -1, -1):
+        end = e.lo if inward else e.hi
+        if e.f.shape[1] > 2 * self.short:      # the end series: from a shorter one about the middle of a piece
+            e = next((v for v in e.pieces if v.lo <= x <= v.hi), None) or self.piece(e, x)
+            return self.shift(e.f, x0 - e.x0, s, e.s, self.kt), end
+        return self.shift(e.f[3], x0 - e.x0, s, e.s, self.kt), end
+
+    def shift(self, c, d, s, scale, order):
+        """sum_k c_k h^k about a point d away, in units of s, to the given order: Horner in the polynomial d + s h."""
+        d, q = d / scale, s / scale
+        out = self.A.zeros((order + 1, self.M))
+        for k in range(c.shape[0] - 1, -1, -1):
             nxt = d * out
             nxt[1:] = nxt[1:] + q * out[:-1]
             nxt[0] = nxt[0] + c[k]
             out = nxt
-        return out, (e.lo if inward else e.hi)
+        return out
+
+    def piece(self, e, x):
+        """c's series to order `short` on a piece of e around x, a third as wide as the reach of its last two orders."""
+        w = 0.02
+        for _ in range(60):
+            f = self.shift(e.f[3], self.A.num(x) - e.x0, self.A.num(w), e.s, self.short)
+            r = self.reach(f[None])
+            if r >= 3:
+                break
+            w *= max(0.1, min(0.5, r / 4))
+        else:
+            raise SystemExit(f"no piece of c's series at x = {x}")
+        v = Series(self.A.num(x), self.A.num(w), x - w, x + w, f)
+        e.pieces.append(v)
+        return v
 
     def ray(self, y, x0, xto, sgn):
         """w^sgn from its values y at x0 to xto: the steps' series."""
@@ -309,6 +360,8 @@ class Map:
                 xe = stop
             e = Series(A.num(x), s, min(x, xe), max(x, xe), f)
             out.append(e)
+            if xe == x:
+                raise SystemExit(f"the light rays stop at x = {x}: no step holds to rounding")
             y, x = self.at_grid(e, xe)[0], xe
         return out, y
 
