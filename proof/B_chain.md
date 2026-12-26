@@ -499,7 +499,8 @@ caught.
 
 ### 8.4 Theorem B(1)
 
-*Superseded by §15: (H-LC), (H-G) and (H-J) are now proved for M = 1.*
+*Superseded by §15: (H-LC), (H-G) and (H-J) are now proved for M = 1. The threshold below is the first chain's; the
+certified one is e^{62.5} (§0).*
 
 **Theorem B(1) (M = 1; conditional on (H-LC), (H-G), (H-J) and on Braaksma's theorem).** For every n ≥ n₀ = e^{89.75} (D
 = n + 2) there is exactly one p_n = (A_n, ω_n/ω∞) in Theorem A's box X = x̂ ± 10⁻⁹ for which the centre-regular solution
@@ -1028,6 +1029,8 @@ the Neumann series there. That series converges in N as well, so N(Ψ_out) < ∞
 - |ω| multiplied by 10⁴: θ = 283.
 
 ## 15. Theorem B(1) (certified, assuming Braaksma's theorem)
+
+*The first chain's threshold; the certified one is e^{62.5} (§0 and below).*
 
 **Theorem B(1) (M = 1).** For every n ≥ n₀ = e^{89.75} (D = n + 2) there is exactly one p_n = (A_n, ω_n/ω∞) in
 Theorem A's box X = x̂ ± 10⁻⁹ for which the light-cone-gauge solution of Lemma LC (the unique centre-regular solution
