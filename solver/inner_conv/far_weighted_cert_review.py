@@ -192,7 +192,7 @@ def cmp_k_main(J0, lmax, mutate=None):
             if r.min() < lo[name]: lo[name] = float(r.min()); where[name] = (ell, int(np.argmin(np.where(ok, a / np.maximum(m, 1e-300), 9.0))))
             hi[name] = max(hi[name], float(r.max()))
     for name in lo: print(f"J0 {J0} {name}: author/mine over every (l <= {lmax}, P): smallest {lo[name]:.12f} at {where.get(name)}, largest {hi[name]:.12f}")
-    return 0 if min(lo.values()) >= 1 - 5e-10 else 1
+    return 0 if min(lo.values()) >= 1 - 1e-7 and max(hi.values()) <= 1 + 1e-6 else 1
 
 
 # ---------------------------------------------------------------------------------------------------------------- the fields, power by power
@@ -510,8 +510,9 @@ def cmp_d2_main(pkl, d2json, nu1, J0s, N2, L2, pins, mutate=None):
         q = {r["quantity"]: float(r["bound"]) for r in d2["rows"] if r["J0"] == J0}
         a = [q[f"D2_C_nu1_{nu1}"], q[f"D2_R_nu1_{nu1}"], q[f"D2_sqrtCR_nu1_{nu1}"]]; m = mine[J0]
         print(f"J0 {J0} nu1 {nu1}: mine C {m['C']:.6f} (column p' {m['argC']}), R {m['R']:.6f} (row p {m['argR']}), sqrtCR {m['sqrtCR']:.6f}; author's certified C {a[0]:.6f} R {a[1]:.6f} sqrtCR {a[2]:.6f}; ratio author/mine {a[2] / m['sqrtCR']:.6f}")
-        ok &= a[2] >= m["sqrtCR"] * (1 - 1e-6) if len(pins) == res_J(pkl) + 2 else True
-    return mine
+        ok &= (1 - 1e-6 <= a[2] / m["sqrtCR"] <= 1 + 1e-4) if len(pins) == res_J(pkl) + 2 else True
+    print("D2:", "my sqrt(CR) is within 1e-4 below the author's certified one in every case" if ok else "DIFFERENT")
+    return 0 if ok else 1
 
 
 def res_J(pkl):
@@ -674,6 +675,62 @@ def d2box_main(center, pkl, nu1, N2, L2, plant=None, mutate=None, pins=(0, 40, 7
     return 0 if worst >= 1 - 1e-9 else 1
 
 
+def unpack_main(center, mutate=None):
+    """my unpacking of the state (load_center_rows, scaled to r) against conv.py's Conv.unpack, which made the state: every coefficient, as exact numbers"""
+    import conv
+    z = np.load(center); M, J, rho, x = int(z["M"]), int(z["J"]), float(z["rho"]), z["x"]
+    D, w = conv.Conv(M, J, rho).unpack(x); Lc = M + 1
+    rows, om, J2, M2, e = load_center_rows(center, Lc)
+    f = (arb(1) / 25) / arb(rho); worst = 0.0
+    if mutate == "unpack": x = x.copy(); x[7] = np.nextafter(x[7], 9.0); D, w = conv.Conv(M, J, rho).unpack(x)
+    for p in range(J + 1):
+        for i in range(2 * Lc + 1):
+            mu = i - Lc; ref = D[p, mu + Lc]; got = rows[p][i]
+            expect = acb(arb(float(ref.real)) * f ** p, arb(float(ref.imag)) * f ** p)
+            worst = max(worst, float((got - expect).abs_upper().upper()))
+    print(f"unpack: largest |mine - conv.Conv.unpack scaled by (r/rho)^p| = {worst:.3e}; omega {om!r} = {float(w)!r}: {om == float(w)}; e {e!r}")
+    return 0 if worst < 1e-50 and om == float(w) else 1
+
+
+# ---------------------------------------------------------------------------------------------------------------- the Lipschitz constant of G, by its derivative
+def cconv(a, b, N, L):
+    from scipy.signal import fftconvolve
+    full = fftconvolve(a, b); return full[:N + 1, L:3 * L + 1]
+
+
+def lip_main(pkl, mutate=None, X=1.02, SG=0.2):
+    """q at eps = 0 from my derivation of section 3 (|.| the weighted l1 norm of the pickled arrays) against the norm of the derivative of G at E, which for an l1 norm is
+    the largest norm of its image of a single coefficient (p0, mu0), taken over a set of (p0, mu0)"""
+    import pickle, __main__
+    __main__.Fx = Fx
+    res = pickle.load(open(pkl, "rb")); N, L = res["N"], res["L"]; om = res["omega"]; r = 1 / 25; e = 1 / 98; e1 = 1 / 97
+    A = {}
+    for k in "YcWZPE":
+        fx = res[k]; A[k] = np.frompyfunc(float, 1, 1)(fx.re).astype(float) * 2.0 ** -256 + 1j * np.frompyfunc(float, 1, 1)(fx.im).astype(float) * 2.0 ** -256
+    Om = np.power(X, np.arange(N + 1.0))[:, None] * np.exp(SG * np.abs(np.arange(-L, L + 1.0)))[None, :]
+    nm = lambda a: float((np.abs(a) * Om).sum())
+    tau = r * X; a_ = tau / 2
+    Lz = nm(A["W"]) / 2; Lp = e * tau * nm(A["Z"]) * Lz
+    if mutate == "lipq": Lp = Lp / 10
+    q0 = 97 / 99 * (Lp * (1 + e1 * tau * nm(A["E"])) + e1 * tau * (nm(A["P"] - 2 * A["E"]) + 0.0))
+    mu = np.arange(-L, L + 1.0); p = np.arange(N + 1.0)[:, None]
+    Bsym = 2 * (p + 1) / (r * (2 * p + 2 + 1j * mu[None, :] * om)); Hs = 1 / (1 + e1 * (2 * p + 2)); Is = r / (2 * np.maximum(p, 1.0))
+    def sh(a): out = np.zeros_like(a); out[1:] = a[:-1]; return out
+    def dG(h):
+        dc = cconv(A["c"], sh(h) * Is, N, L); dZ = np.zeros_like(h); zin = cconv(dc, A["Y"], N, L); dZ[:-1] = zin[1:] * Bsym[:-1]
+        dP = e * r * sh(cconv(A["Z"], dZ, N, L))
+        inner = dP + e1 * r * sh(cconv(h, A["P"] - A["E"], N, L) + cconv(A["E"], dP - h, N, L))
+        return inner * Hs
+    best = 0.0; arg = None
+    for p0 in (0, 1, 2, 3, 5, 10, 20, 40, 80):
+        for mu0 in (0, 1, 2, 5, 20, 60):
+            h = np.zeros((N + 1, 2 * L + 1), complex); h[p0, L + mu0] = 1.0
+            ratio = nm(dG(h)) / Om[p0, L + mu0]
+            if ratio > best: best, arg = ratio, (p0, mu0)
+    print(f"q at eps 0 from the formulas of section 3: {q0:.6f}; norm of the derivative of G on single coefficients: {best:.6f} at (p, mu) = {arg}; the author's q at his eps: {res['q']:.6f}")
+    return 0 if best <= q0 else 1
+
+
 def cmp_m_main(J0, ells, mutate=None):
     """the author's M (his T_row with the L sums set to zero: the double cumulative sums and their subtraction) against my exact finite sum sum_j cnt(j) G(j) G(l - j) in arb, every P"""
     import far_weighted_cert as fc
@@ -705,11 +762,13 @@ def main(argv):
     if pos and pos[0] == "tailcheck": return tail_check_main(int(o.get("J0", 45)), int(o.get("lmax", 600)), o.get("mutate"))
     if pos and pos[0] == "d2":
         J = res_J(o["fields"]); pins = [int(x) for x in o["pins"].split(",")] if "pins" in o else list(range(J + 2))
-        cmp_d2_main(o["fields"], o["d2"], int(o.get("nu1", 91)), [int(x) for x in o.get("J0", "45,70").split(",")], int(o.get("N2", J + 60)), int(o.get("L2", 70)), pins, o.get("mutate")); return 0
+        return cmp_d2_main(o["fields"], o["d2"], int(o.get("nu1", 91)), [int(x) for x in o.get("J0", "45,70").split(",")], int(o.get("N2", J + 60)), int(o.get("L2", 70)), pins, o.get("mutate"))
     if pos and pos[0] == "bounds": return cmp_bounds_main(o["fields"], o["b"], [int(x) for x in o.get("J0", "45,70").split(",")], [float(x) for x in o.get("sigmas", "0,0.05,0.1,0.15,0.19").split(",")], o.get("mutate"))
     if pos and pos[0] == "boxref": return boxtest_ref_main(o["center"], o["fields"], int(o.get("N", 75)), int(o.get("L", 60)), o.get("plant"))
     if pos and pos[0] == "boxtest": return boxtest_main(o["center"], int(o.get("N", 30)), int(o.get("L", 64)), o.get("plant"))
     if pos and pos[0] == "d2box": return d2box_main(o["center"], o["fields"], int(o.get("nu1", 91)), int(o.get("N2", 80)), int(o.get("L2", 14)), o.get("plant"))
+    if pos and pos[0] == "unpack": return unpack_main(o["center"], o.get("mutate"))
+    if pos and pos[0] == "lip": return lip_main(o["fields"], o.get("mutate"))
     if pos and pos[0] == "cmpm": return cmp_m_main(int(o.get("J0", 45)), [int(x) for x in o.get("ells", "0,1,2,3,5,8,13,40,100,300,700,1260").split(",")], o.get("mutate"))
     if pos and pos[0] == "cmpk": return cmp_k_main(int(o.get("J0", 45)), int(o.get("lmax", 300)), o.get("mutate"))
     if pos and pos[0] == "kball": return kball_main(int(o.get("J0", 45)), o.get("mutate"))
