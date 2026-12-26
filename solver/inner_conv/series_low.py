@@ -5,9 +5,9 @@
     series_low.py table OUT... --write=CSV          the points that count, from each OUT/walk.jsonl; exit 1 if a check fails
         [--main=CSV] [--mutate=jump|main|step|state]
 
-At each D three solves: (M 33, J), (M 41, J) and (M 41, J + 40), at a = --a (0.08).  J starts at --J (170) and goes up by 40 when the last J step is
-above 1e-8.  Each solve starts from the polynomial in x = 1/(D - 2) through the last four solved states of its own level; the first points start
-from the M 17 states in --seed.  A point is not taken when its omega or first coefficient miss the prediction by more than 0.4%, or a solve fails;
+At each D three solves: (M 33, J), (M 41, J) and (M 41, J + 40), at a = --a (0.08), the last two started from the one before.  J starts at --J (170) and goes up by 40 when the last J step is
+above 1e-8.  The first solve starts from the polynomial in x = 1/(D - 2) through the (33, J) states of the four nearest points; the first points
+start from the M 17 states in --seed.  A point is not taken when its omega or first coefficient miss the prediction by more than 0.4%, or a solve fails;
 the step in x is then halved.  OUT/threads, if present, gives the solver's threads at each solve.
 
 A point counts in the table when (1) the M step and the J step each move Delta by less than 1e-6, (2) the cubic in x through the four nearest other
@@ -83,12 +83,12 @@ def solve(out, sol, D, M, J, a, guess):
 def walk(out, sol, Ds, seed, a, J):
     os.makedirs(f"{out}/states", exist_ok=True)
     log = f"{out}/walk.jsonl"
-    hist = {0: [], 1: [], 2: []}                                       # per level: [(x, state path)]
+    hist = {0: []}                                                     # the states solved at (33, J): [(x, state path)]
     done = []
     if os.path.exists(log):
         with open(log) as f: done = [r for r in map(json.loads, f) if r["solution"] == sol]
     for r in done:
-        for n in range(3): hist[n].append((x_of(r["D"]), f"{out}/states/{r['states'][n]}"))
+        hist[0].append((x_of(r["D"]), f"{out}/states/{r['states'][0]}"))
         J = r["J_next"]
     seeds = []
     for p in glob.glob(f"{seed}/s{sol}_D*_M17_*.txt"):
@@ -99,13 +99,11 @@ def walk(out, sol, Ds, seed, a, J):
         D = todo.pop(0)
         x = x_of(D)
         if any(r["D"] == D for r in done): continue
-        states, recs, guess0 = [], [], None
+        states, recs = [], []
         for n, (M, Jn) in enumerate(((33, J), (41, J), (41, J + 40))):
-            own = hist[n]
-            if len(own) >= 3: guess = predict(own, x, M, Jn, a)
-            elif n: guess = load(states[-1], M, Jn, a)
-            else: guess = predict(own + [s for s in seeds if all(abs(s[0] - o[0]) > 1e-9 for o in own)], x, M, Jn, a)
-            if n == 0: guess0 = guess
+            if n: guess = load(states[-1], M, Jn, a)                        # the state just solved is far closer than any prediction
+            elif len(hist[0]) >= 3: guess = guess0 = predict(hist[0], x, M, Jn, a)
+            else: guess = guess0 = predict(hist[0] + [s for s in seeds if all(abs(s[0] - o[0]) > 1e-9 for o in hist[0])], x, M, Jn, a)
             path, rec = solve(out, sol, D, M, Jn, a, guess)
             recs.append(rec)
             if path is None: break
@@ -138,7 +136,7 @@ def walk(out, sol, Ds, seed, a, J):
         with open(log, "a") as f: f.write(json.dumps(rec) + "\n")
         print(f"solution {sol} D {D}: Delta {d:.12f}  M step {Ms:+.1e}  J step {Js:+.1e}  J {J + 40}  miss {miss:.1e}  "
               f"{'/'.join(str(r['steps']) for r in recs)} steps  {'/'.join(format(r['seconds'], '.0f') for r in recs)} s", flush=True)
-        for n in range(3): hist[n].append((x, states[n]))
+        hist[0].append((x, states[0]))
         done.append(rec)
         J = J_next
 
