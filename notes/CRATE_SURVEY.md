@@ -73,6 +73,7 @@ Lines are those of the file or of the part that would go.
 | `nk_point.py` `Matrices`, `mode_box.py` `mul`/`amul`/`xmul` | 70, 40 | nothing (float64 block Toeplitz products) | the rounding constants are those of these loops | certificates: no move |
 | `la.py` | 893 | its double-double path is multidouble's Python package already | the FLINT path gives the same bits on every machine | certificates: no move |
 | `octo_corrector.py`, `reseed.py` | 1443, 1151 | multisolver's `newton`, `ladder` and `subspace` (moved in #1239) | the projections are of `hp`'s horizon series | chain runs, closed |
+| `ell_collapse_dd.py`, `ell_vac_dd.py` in `solver/matter`; `tau_map.py` `dd_matmul` | 110, 80; 12 | `two_sum`, `two_prod`, `dd_op`, `dd_matmul` | the first two run compiled by numba, which cannot call the package; `tau_map.py` already takes `two_prod` from it | closed tasks |
 | `ellrs` `dd.rs`, `oz.rs` | 733 | `dv`, `dot::dd_matmul`, `field::DMat` | bitwise `ddnp`'s on purpose | closed (#1101) |
 | `src/` (f64 kernel) | 3400 | `V8`, multishoot at f64 | the first solver's kernel, with its own SIMD | `solver/dss.py` and old scans |
 | `amp_flint_par.py`, `conv_exact` and the like | 876 | nothing: arb and FLINT integers | — | stays in FLINT |
@@ -143,7 +144,20 @@ Three things make it work or not:
 * Float64 cannot end a solve at M 57. The linear system has directions weaker than 10⁻¹⁶, and the steps stall at about
   5×10⁻⁵ (J 1490, a 0.075).
 
-PENDING_PAIRS
+Pairs run back to back on mm5 with 4 threads and a stop at 10⁻⁶ (`logs/lad_pair2.log`, `lad/new2/*_f1.log` and `*_f0.log`;
+the load was 30 to 47):
+
+| solve | start | steps, off | steps, on | off | on | time | CPU time | memory |
+|---|---|---|---|---|---|---|---|---|
+| s4, D 9, M 33, J 1800 | D 9.5 | 6 | 6 float64 + 1 | 211.7 s | 96.8 s | −54.3 % | −69.4 % | 482 to 628 MB |
+| s4, D 8.5, M 57, J 2800 | M 49 | 3 | 6 float64 + 1 | 740.1 s | 471.0 s | −36.4 % | −40.9 % | 1.95 to 2.91 GB |
+| s6, D 13, M 57, J 1490 | J 1250 | 2 | 2 float64 + 2 | 177.2 s | 233.0 s | +31.5 % | +21.6 % | 1.05 to 1.59 GB |
+
+The two final states differ by at most 5×10⁻¹⁴ (D 9) and 6×10⁻¹³ (D 8.5) in any coefficient, and A and omega agree to all 15
+printed decimals. The last residual is not larger with the option on.
+
+**Float64 parts help far starts only**, a step in D or in M. A solve whose first step is already near 10⁻⁴, such as one that only
+adds powers, gets slower by a third. The bar set before the runs was at most +10 % at M 57, so the option was not handed out.
 
 `check_ladder_f64.py` compares both ways from one start. `--mutate=accept` lets a float64 step end the run, `--mutate=product`
 leaves one product out of the parts. Both exit 1.
