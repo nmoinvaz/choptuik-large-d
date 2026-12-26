@@ -186,7 +186,7 @@ def main():
     MF = D.MF = min(int(kw.get("Mf", Mc + 30)), D.MF)                                              # the harmonics the field products keep
     Jb, Mb = int(kw.get("Jb", 90)), int(kw.get("Mb", 49))
     tj = float(kw.get("tj", 0.7))
-    tol, its = float(kw.get("tol", 1e-24)), int(kw.get("its", 20))
+    tol, its = float(kw.get("tol", 1e-20)), int(kw.get("its", 20))
     if arg[0].endswith((".json", ".part")):                                             # go on from a center of this program, or of the same format
         d = json.load(open(arg[0]))
         assert Fraction(d["rho"]) == rho
@@ -245,7 +245,8 @@ def main():
         if changes and mutate != "jac":                                                          # Anderson mixing over the last steps
             DF, DX = np.array(changes).T, np.array(steps[-len(changes):]).T
             scale = np.linalg.norm(DF, axis=0)
-            gamma = np.linalg.lstsq(DF / scale, f, rcond=1e-12)[0] / scale
+            re_im = lambda v: np.concatenate([v.real, v.imag])                                     # the field is real: the step is linear over the reals only
+            gamma = np.linalg.lstsq(re_im(DF / scale), re_im(f), rcond=1e-12)[0] / scale
             step = f - (DX + DF) @ gamma
         prev = f
         steps.append(step)

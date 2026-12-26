@@ -29,13 +29,15 @@ class HessLU:
         s.nblocks = inner // nb
         s.steps = []
         bord = np.arange(inner, s.n)
-        carried = np.arange(0, min(nb, inner))                    # the rows that hold what the earlier steps left
-        carried = np.concatenate([carried, bord])
+        carried = np.concatenate([np.arange(0, min(nb, inner)), bord])   # the rows that hold what the earlier steps left
+        held = T[carried]                                                # their entries in the columns still to be eliminated
+        eye = np.eye(nb, dtype=complex)
         for b in range(s.nblocks):
             c0, c1 = b * nb, (b + 1) * nb
             new = np.arange(c1, c1 + nb) if b + 1 < s.nblocks else np.arange(0)
             rows = np.concatenate([carried, new])
-            panel = np.asfortranarray(T[rows, c0:c1])
+            act = np.concatenate([held, T[c1:c1 + len(new), c0:]]) if len(new) else held      # columns c0 onward
+            panel = np.asfortranarray(act[:, :nb])
             if MUTATE == "pivot":
                 lu, piv = panel, np.arange(nb)
                 for i in range(nb):
@@ -47,24 +49,25 @@ class HessLU:
             perm = np.arange(len(rows))
             for i, p in enumerate(piv):
                 perm[i], perm[p] = perm[p], perm[i]
-            trail = T[rows[perm], c1:]
-            u12 = sl.solve_triangular(lu[:nb], trail[:nb], lower=True, unit_diagonal=True, check_finite=False)
+            trail = act[perm, nb:]
+            linv = sl.solve_triangular(lu[:nb], eye, lower=True, unit_diagonal=True, check_finite=False)      # U12 by a product: faster than trsm
+            u12 = linv @ trail[:nb]
             rest = trail[nb:]
             if not (MUTATE == "fill" and b == s.nblocks // 2):
                 rest -= lu[nb:] @ u12
             T[c0:c1, c1:] = u12
-            own = (rows >= c0) & (rows < c1)                        # the positions c0..c1 are among the rows; U goes there
+            own = (rows >= c0) & (rows < c1)                              # the positions c0..c1 are among the rows; U goes there
             assert int(own.sum()) == nb
-            carried = rows[~own]                                  # the other positions take the Schur complement
+            carried = rows[~own]                                        # the other positions take the Schur complement
             target = np.concatenate([np.arange(c0, c1), carried])
-            T[carried, c1:] = rest
+            held = rest
             where = {int(r): i for i, r in enumerate(rows)}
             sign = _parity(perm) ^ _parity(np.array([where[int(r)] for r in target]))
             s.steps.append((rows, perm, np.asfortranarray(lu), c0, c1, target, sign))
         if border:
             assert len(carried) == border
             s.last_rows = carried
-            s.last = sl.lu_factor(T[carried, inner:], check_finite=False)
+            s.last = sl.lu_factor(held, check_finite=False)
 
     def logdet(s):
         """log det T, up to a multiple of 2 pi i"""
