@@ -71,7 +71,6 @@ pt = {r["D"]: r for r in rows(DATA / "nk_box_second_point.csv")}
 for D, t, h in (("300", "300", "1.9\\times10^{-13}"), ("1000", "1000", "5.1\\times10^{-14}"), ("10000", "10^4", "3.9\\times10^{-14}"), ("100000", "10^5", "3.8\\times10^{-14}")):
     r = pt[D]; v = Decimal(r["Delta"]) + (Decimal("1e-13") if mut == "single" else 0); s = str(v.quantize(Decimal("1e-16"))); err = Decimal(r["Delta_rad"]) + abs(Decimal(s) - v)
     has(f"D = {D}: {s}, true radius with rounding {err:.2e}", f"${t}$ & ${s}$ & ${h}$", ok=err <= Decimal(h.replace("\\times10^{", "e").rstrip("}")) and r["Delta_balls_overlap"] == "yes")
-r = pt["1000"]; has("abstract, D = 1000", "\\Delta(1000)=1.65424085414589\\pm5.2\\times10^{-14}", ok=abs(Decimal(r["Delta"]) - Decimal("1.65424085414589")) + Decimal(r["Delta_rad"]) <= Decimal("5.2e-14"))
 far = max(abs(Decimal(r["stored_minus_Delta"])) for r in pt.values()); has(f"direct solves within {far:.2e}", "$1.3\\times10^{-22}$", ok=far <= Decimal("1.3e-22"))
 st = [r for r in rows(ROOT / "hp/data/delta_all.csv") if 200 <= D_exact(r) <= Fr(6292, 21)]; st = st[1:] if mut == "stored" else st
 has(f"{len(st)} stored solutions of the separate solver", f"{len(st)} stored solutions for $200\\le D\\le299.6$")
@@ -82,6 +81,7 @@ pw = [sum((w[k] * T[k][i] for k in range(len(w)) if i < len(T[k])), Decimal(0)) 
 sl = max(abs(-pi2 * val(dq, s) * 4000 / val(pw, s) ** 2) for s in (Decimal(i) / 50 - 1 for i in range(101))); sl += Decimal("0.01") if mut == "rate" else 0
 om = [val(pw, Decimal(v)) for v in (-1, 1)]; rad = Decimal(box[0]["radius"]); fl = sum(pi2 * rad / (o * (o - rad)) for o in om); has(f"rate: slope {sl:.5f}, sum of the two errors {fl:.4e}", "\\frac{10.3753}{D-2}+5.32\\times10^{-13}", "is at most $10.3753$", ok=sl <= Decimal("10.3753") and sl > Decimal("10.374") and Decimal("5.2e-13") < fl <= Decimal("5.32e-13"))
 # the second solution
+has("abstract: the limit, rounded, and its 18 decimals", "$\\Delta=1.64389$, which we enclose to 18 decimals", ok=f"{D8:.5f}" == "1.64389" and -D8.as_tuple().exponent == 18 and "8.7\\times10^{-19}" in tex)
 s2 = note("A_all_second.md"); has("second solution (A_all_second.md 12)", "1.496022781007737\\pm5.3\\times10^{-16}", "R=3.58\\times10^{-17}", "\\kappa=0.6519", "C=1.20\\times10^{13}", "\\delta=2.06\\times10^{-16}", "$2.1\\times10^{-16}$",
     ok=all(t in s2 for t in ("[1.496022781007737 ± 5.22×10⁻¹⁶]", "| 3.58×10⁻¹⁷ |", "| 1.20×10¹³ |", "| 2.06×10⁻¹⁶ |", "0.6519", "| 1/36, 90, 41, 161 |")))
 dw = pi2 / Decimal("1.496022781007737") - pi2 / D8; has("periods of the corollary", "near $1.644$", "near $1.496$", ok=f"{D8:.3f}" == "1.644"); has(f"distance in omega {dw:.4f}", "$0.378$", ok=0 <= dw - Decimal("0.3775") < Decimal("0.001"))
