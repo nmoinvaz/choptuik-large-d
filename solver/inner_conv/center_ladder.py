@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """center_ladder.py: a mode_second.py center from a state of ladder_newton.cpp (D = infinity, series in v = u/(u + a)), refined in double-double (#361, #1326).
 
-    center_ladder.py STATE.txt OUT.json --rho=1/60 [--J=130] [--Mc=121] [--cut=K] [--Jb=90] [--Mb=49] [--tj=0.7] [--window=12] [--its=20] [--tol=1e-24] [--mutate=sign|jac|omega]
+    center_ladder.py STATE.txt OUT.json --rho=1/60 [--J=130] [--Mc=121] [--cut=K] [--Jb=90] [--Mb=49] [--tj=0.7] [--window=12] [--its=20] [--tol=1e-24] [--keep=K] [--off=d] [--mutate=sign|jac|omega]
 
 STATE may also be a center this program wrote (OUT.json, or the OUT.json.part kept after every step), to go on from it.
 STATE: "M J a", omega, then for each power of v the re and im of the harmonics mu = 1, 3, ..., M of Y and then of Z (only Y and omega are used).
@@ -13,9 +13,13 @@ STATE: "M J a", omega, then for each power of v the re and im of the harmonics m
    phase condition (at the radial scaling --tj, a similarity that
    lowers its condition number), and outside that block from the diagonal.  The LU is formed once; Anderson mixing over the last --window steps speeds up its linear convergence.  Y is stored as two floats a part.
 
+--keep=K leaves omega and the harmonics mu <= K as the state has them and corrects the others from the diagonal alone, without a linearization: for a state
+whose low harmonics are already better than the linearization can solve for.  Exit 0 then asks the largest |F| above K alone to be below --tol.
+
 Prints the size of every residual.  Exit 0 when the largest |F_(j,mu)| (scaled by rho^j) is below --tol, else 1.
 --mutate=sign leaves the alternating sign out of step 1; jac solves with the block of another omega (w + 0.3), which no longer is the linearization, without mixing; omega keeps
-omega at its value plus 1e-6.  Each must end with exit 1."""
+omega at its value plus 1e-6.  Each must end with exit 1.  A state is already exact inside the block, so jac shows only from a start that is off there:
+--off=d adds d to the starting omega, which the right linearization takes back."""
 import json
 import sys
 import time
@@ -204,6 +208,7 @@ def main():
         U, lost = to_u(Yv, a, rho, J)
         say(f"u-series to power {J} at rho {rho}: the sums of harmonic 1 lose at most {lost:.0f} digits")
     say("largest |Y_j| rho^j: " + " ".join(f"{j}:{max(abs(complex(int(r), int(i))) for r, i in U[j]) * 2.0 ** -P:.1e}" for j in range(0, J + 1, 10)))
+    om += Fraction(kw.get("off", "0"))
     if mutate == "omega":
         om += Fraction(1, 10 ** 6)
     C = Field(rho, om, J, Mc)
@@ -215,6 +220,8 @@ def main():
     jj = np.arange(J + 1)[:, None]
     nb = len(range(1, Mb + 1, 2))
     window = int(kw.get("window", 12))
+    keep = int(kw.get("keep", 0))
+    nk = len(range(1, keep + 1, 2))
     lu = None
     size = float("inf")
     steps, changes, prev = [], [], None                                              # the steps taken and the changes of the correction
@@ -224,8 +231,19 @@ def main():
         size = float(np.abs(F).max())
         inb = float(np.abs(F[:Jb + 1, :nb]).max())
         say(f"iterate {it}: largest |F| {size:.3e} (inside the block {inb:.1e}), omega {float(C.om)!r}, Y_(0,1) {int(C.re[0][MF + 1]) * 2.0 ** -P!r}  ({time.time() - t:.0f} s)")
+        if keep:
+            kept, size = float(np.abs(F[:, :nk]).max()), float(np.abs(F[:, nk:]).max())
+            say(f"  kept harmonics (mu <= {keep}): largest |F| {kept:.3e}; above: {size:.3e}")
         if size < tol or it == its or not np.isfinite(size) or size > 1e6:
             break
+        if keep:
+            delta = -F / (2 * jj + 1 + 1j * mus[None, :] * float(C.om)); delta[:, :nk] = 0
+            for j in range(J + 1):
+                for i, mu in enumerate(range(1, Mc + 1, 2)):
+                    if delta[j, i] != 0:
+                        C.put(j, mu, C.re[j][MF + mu] + D.fx(float(delta[j, i].real)), C.im[j][MF + mu] + D.fx(float(delta[j, i].imag)))
+            write(C, arg[1] + ".part", size, arg[0], cut, Jb, Mb)
+            continue
         if lu is None:
             t = time.time()
             lu = linearization(C, rho, Jb, Mb, tj)
