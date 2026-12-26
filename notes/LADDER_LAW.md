@@ -4,11 +4,11 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 04:46 UTC. No law is proved. The common idea holds as far as solutions are solved, up to 80. Neither
+**State, 2026-12-26 05:00 UTC. No law is proved. The common idea holds as far as solutions are solved, up to 80. Neither
 of its two versions, as fitted, is exact.**
 
-- **Solved:** 1 to 50 and every fifth from 55 to 80, with none left out up to 50 by the count of the turns of the
-  phase. From 21 on the last step in M moves ω by at most 2.7×10⁻⁴ (at 80).
+- **Solved:** 1 to 50 and every fifth from 55 to 80, with none left out up to 50 by the count of the turns of the phase.
+  From 21 on the last step in M moves ω by at most 2.7×10⁻⁴ (at 80).
 - **The idea of the law:** a solution is smooth only when two exponentially small disturbances cancel. The first starts
   where the center's curve is a zigzag of null lines, at s = −s₀. Their phase against each other grows by 2π from one
   solution to the next, and their sizes must be equal. This makes A² and ω² grow by about 4 and about 1.9 per solution
@@ -23,8 +23,8 @@ of its two versions, as fitted, is exact.**
 
 ![The list of solutions and the misses of the forecasts](../solver/inner_conv/data/ladder_law.svg)
 
-The commands below run from the repository's root. OUT stands for a folder of states, one per run folder of
-`I1326-law-mm5` in the raw-data repository.
+The commands below run from the repository's root. OUT stands for a folder of states, unpacked from the archives of
+`I1326-law-mm5` (solutions 1 to 17) and `I1326-law2-mm5` (from 18 on) in the raw-data repository.
 
 ## The two forms
 
@@ -810,8 +810,9 @@ center is smooth at S = −S₀. It is singular at a pair of points −S₀ + S�
 
 **One amplitude for both zigzags.** At S₁ + y with y of order |S₁|/ω the equations of step 4 are the same with −S₁ in
 the place of S₀. So the zigzag at S₁ has the amplitude 𝒦(ℓ₁) of the same function at ℓ₁ = ln(ω/(BS₀ − iπ/2)), where ℓ =
-ln(ω/(BS₀)), and the remainder of the zigzag form is ln 𝒦(ℓ₁) − ln 𝒦(ℓ). *Status:* a formal scaling argument. It needs 𝒦
-at complex ℓ, which was not computed.
+ln(ω/(BS₀)), and the remainder of the zigzag form is ln 𝒦(ℓ₁) − ln 𝒦(ℓ). *Status:* a formal scaling argument. 𝒦 is one
+function of one variable. It could be computed once, from the late terms of the inner equations' own series in 1/y, at
+real ℓ and at ℓ₁. Then neither form would need a fitted remainder of its own beyond powers of ω. This was not done.
 
 **Why the remainders may not settle before solution 100.** This is reasoning and not a proof. The tail's disturbance is
 linear only for S ≫ 1/(2B). Its jump is smaller than the disturbance itself only for x > πω/2, that is for S < ωC∞²/(2π)
@@ -825,8 +826,10 @@ against the tail's is, in the leading exponents, e^(0.0066ω² + 0.009ω) for m 
 0.0005 in place of 0.0066 for m = 2, 3, 4. At ω = 6 the factor for m = 1 is only 1.4. For ω → ∞ it must win if its
 amplitude is not zero, and the balance is then the first form: Φ(k) = −∫C²/(4S²)dS from −S₀ to S₁ replaces −E(k). Its
 limits are k∞ = 0.02726 and a step of ω² of 1.932, 2% above the tail's. In the range that can be solved both partners
-are of the same size, so neither form is exact there. The amplitude at S₁ is the complex conjugate problem of step 4, so
-no new function enters.
+are of the same size, so neither form is exact there. Its amplitude is the function 𝒦 of step 4 at ℓ₁ (above), so no new
+function enters.
+
+The factor by which the zigzag at S₁ leads is 5 to 6 at solution 100 (ω near 15.4), and 10 only at ω near 18.
 
 ## What a proof that the list never ends would need
 
@@ -894,7 +897,7 @@ clang++ -O3 -mcpu=native -std=c++17 -DFL=4 -I/opt/homebrew/include -L/opt/homebr
 | ladder_law_rungs.csv, ladder_law_second_a.csv | `ladder_climb.py rungs OUT ...` |
 | ladder_law_noise.csv | `ladder_climb.py noise OUT 9,16,20 --exe=FILE` |
 | ladder_law_words.csv | `ladder_climb.py words OUT 50 M49 FILE4 FILE6` |
-| ladder_law_times.csv | `ladder_climb.py times LOG ...` with the logs of the chains in I1326-law-mm5/logs of the raw-data repository |
+| ladder_law_times.csv | `ladder_climb.py times LOG ...` with the logs of the chains, logs/logs.tar.gz of I1326-law2-mm5 in the raw-data repository |
 | ladder_law_polish.csv | `ladder_climb.py polish OUT _TAGS n ... --exe=FILE` |
 | ladder_law_weight.csv | `ladder_law_tail.py weight` |
 | ladder_law_growth.csv | `ladder_climb.py growth OUT 12,14,16 17 12 --exe=FILE` |
@@ -915,7 +918,7 @@ clang++ -O3 -mcpu=native -std=c++17 -DFL=4 -I/opt/homebrew/include -L/opt/homebr
 | ladder_law_amplitude_2_16.csv | `ladder_law_tail.py amplitude --last=16 --write` |
 | ladder_law_two_parts.csv | `ladder_law_tail.py across STATE 150 7.25:9.25:0.25 --scale=0.8 --exe=FILE`, `6.75:4.75:-0.5` |
 | ladder_law_fixed_shape.csv | `ladder_law_tail.py fixed FILE 6 480 9 80 0.9,0.7,... --exe=FILE`, then `partner FILES` |
-| ladder_law_along.csv | `ladder_law_center.py along DIR` with the states of I1326-law-mm5/states |
+| ladder_law_along.csv | `ladder_law_center.py along DIR` with the states of I1326-law-mm5 and I1326-law2-mm5 |
 | ladder_law_cause_forecast.csv | `ladder_law_center.py cause --write` |
 | ladder_law_residual_rounding.csv | `ladder_climb.py solutions OUT1 OUT2` |
 | ladder_law_numbers.csv | `ladder_climb.py numbers` |
