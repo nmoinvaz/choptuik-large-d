@@ -9,10 +9,12 @@ import re
 import subprocess
 import sys
 import time
-from decimal import Decimal
+from decimal import Decimal, localcontext
+from fractions import Fraction
+
+import numpy as np
 
 import ladder_n as L
-from conv_v import revar
 
 THREADS = 2
 
@@ -21,10 +23,36 @@ def x_of(D):
     return 0.0 if D == "inf" else 1 / (float(D) - 2)
 
 
+def revar_exact(path, J, a, b):
+    """(Y, Z) of the state at path, written in u/(u + a), as series in u/(u + b) up to power J.  The sums cancel by many tens of decades, so they are
+    taken in integers from all the digits of the state.  The state's own error grows with the power, so every power above J/3 past the smallest new
+    coefficient is set to zero."""
+    with open(path) as f: t = f.read().split()
+    K, J0 = (int(t[0]) + 1) // 2, int(t[1])
+    W, top = 4 * K, min(J, J0)
+    with localcontext() as c:
+        c.prec = 120
+        F = [[int(Decimal(s) * (1 << 400)) for s in t[4 + j * W: 4 + (j + 1) * W]] for j in range(top + 1)]
+    q = Fraction(f"{b:.12g}") / Fraction(f"{a:.12g}")          # v_a = q v_b/(1 - (1 - q) v_b)
+    n, d = q.numerator, q.denominator
+    np_, mp_ = [n ** i for i in range(top + 1)], [(d - n) ** i for i in range(top + 1)]
+    out, dn = [F[0]], 1
+    for i in range(1, top + 1):
+        dn *= d
+        c = [math.comb(i - 1, j - 1) * np_[j] * mp_[i - j] for j in range(1, i + 1)]
+        out.append([sum(ck * F[j + 1][k] for j, ck in enumerate(c)) // dn for k in range(W)])
+    sizes = [max(map(abs, row)) for row in out]
+    cut = min(range(top // 3, top + 1), key=sizes.__getitem__)
+    x = np.zeros((J + 1, W))
+    x[:cut + 1] = [[v / (1 << 400) for v in row] for row in out[:cut + 1]]
+    x = x.reshape(J + 1, 2, K, 2)
+    return x[:, 0, :, 0] + 1j * x[:, 0, :, 1], x[:, 1, :, 0] + 1j * x[:, 1, :, 1]
+
+
 def load(path, M, J, a):
     """the state at path as (w, Y, Z) at this M, J and a"""
     M0, J0, a0, w, Y, Z = L.read(path)
-    if a != a0: Y, Z = revar(Y, a0, a, J), revar(Z, a0, a, J)
+    if a != a0: Y, Z = revar_exact(path, J, a0, a)
     return w, L.fit(Y, M, J), L.fit(Z, M, J)
 
 

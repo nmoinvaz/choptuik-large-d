@@ -17,7 +17,12 @@ the certified centers of nk_point.py (JSON with rho; powers of u) and this scrip
     newton --state=F [--var=u|v] [--M=..] [--J=..] [--D=..] [--steps=..] [--mutate=jacobian]
                                              Newton by my own elimination on a larger cut (finite D: use v
                                              past solution 1, the radius in u is too short)
-    fields --state=F [--D=..] [--mutate=product]  the field equations by differences, center to light cone
+    fields --state=F [--D=..] [--var=u|v] [--mutate=product]
+                                             the field equations by differences, center to light cone.  A state in
+                                             powers of v is turned into powers of u at finite D unless --var=v; at
+                                             low D the light cone is past the radius in u, so use --var=v there.  At D 9.4
+                                             that fails too, where the series of E does not reach the cone: use
+                                             series_low_fields.py
     count --state=F                          extrema of the scalar field at the center, harmonics, radius
     table --what=W --states F ... --csv=C [--newton=DIR] [--D=..]  one CSV row per state; exit 1 when a row of
                                              fields fails (--mutate=product makes one)
@@ -198,12 +203,12 @@ def fields(st, Jx, Lc=None, Mz=None, Jz=None, e=None, mutate=None):
     al = 0 if st.a is None else 1
     a = arb(1) if st.a is None else st.a
     e = arb(0) if e is None else e
-    if e != 0 and al:
-        raise ValueError("finite n is written in u only")
     e1 = e / (1 - e)
     Y = st.series(Jx + 1)
     c, W, Z = Series(Lc, Jx + 1), Series(Lc + M, Jx + 1), Series(Mz, Jx + 1)
     E, P, Y2 = Series(Lc, Jx + 1), Series(Lc, Jx + 1), Series(2 * M, Jx + 1)
+    # finite n in v: R = u Z^2 and Q = u E (P - E)
+    R, Q, G = Series(Lc, Jx + 1), Series(Lc, Jx + 1), Series(Lc, Jx + 1)
     if st.Z is not None:
         given = st.series(Jx + 1, st.Z)
         Z.p[:min(Jx, st.J + 1)] = given.p[:min(Jx, st.J + 1)]
@@ -228,8 +233,20 @@ def fields(st, Jx, Lc=None, Mz=None, Jz=None, e=None, mutate=None):
             rhs = cut(rhs, Lc + M, Mz)
             Z.p[i] = diag(rhs, Mz, lambda mu: 1 / acb(2 * i + 2, mu * w))
         Y2.p[j] = conv(Y, Y, j, 2 * M)
-        if al:
+        if al and e == 0:
             E.p[j] = cut(Y2.p[j] * (A(1) / 2), 2 * M, Lc)
+        elif al:
+            # u = a v / (1 - v) and u d/du = v (1 - v) d/dv
+            P.p[j] = cut(Y2.p[j] * (A(1) / 2), 2 * M, Lc)
+            if j >= 1:
+                R.p[j] = R.p[j - 1] + conv(Z, Z, j - 1, Lc) * a
+                P.p[j] += R.p[j] * (e / 2)
+                G.p[j - 1] = P.p[j - 1] - E.p[j - 1]
+                Q.p[j] = Q.p[j - 1] + conv(E, G, j - 1, Lc) * a
+            rhs = P.p[j] + Q.p[j] * e1
+            if j >= 2:
+                rhs += E.p[j - 1] * (2 * e1 * (j - 1))
+            E.p[j] = rhs * (1 / (1 + e1 * (2 * j + 2)))
         else:
             Pj = cut(Y2.p[j] * (A(1) / 2), 2 * M, Lc)
             if e != 0 and j >= 1:
@@ -244,8 +261,8 @@ def fields(st, Jx, Lc=None, Mz=None, Jz=None, e=None, mutate=None):
             E.p[j] = rhs * (1 / (1 + e1 * (2 * j + 2)))
         if j < Jx:
             if al:
-                # (j+1) c_{j+1} = 2j c_j - (j-1) c_{j-1} + (a/4) (c Y^2)_j
-                rhs = conv(c, Y2, j, Lc) * (a / 4) * two
+                # (j+1) c_{j+1} = 2j c_j - (j-1) c_{j-1} + (a/2) (c E)_j, and E = Y^2/2 at n = infinity
+                rhs = (conv(c, Y2, j, Lc) * (a / 4) if e == 0 else conv(c, E, j, Lc) * (a / 2)) * two
                 if j >= 1:
                     rhs += c.p[j] * (2 * j)
                 if j >= 2:
@@ -710,15 +727,17 @@ def cone(f, st, e, steps=400, periods=20):
         coef.append([complex(float(v.real.mid()), float(v.imag.mid())) for v in cs] +
                     [0j] * (2 * c.K + 1 - len(cs)))
     ee = float(e.mid())
+    a = None if st.a is None else float(st.a.mid())
 
     def cf(x, th):
         u = ee * x * x
         z = cmath.exp(1j * th)
         s, uj = 0j, 1.0
+        var = u if a is None else u / (u + a)
         zk = [z ** (k - c.K) for k in range(2 * c.K + 1)]
         for row in coef:
             s += uj * sum(a * b for a, b in zip(row, zk))
-            uj *= u
+            uj *= var
             if uj < 1e-30:
                 break
         return s.real
@@ -817,13 +836,13 @@ def check_metric(st, f, n, points, h):
     return worst, min_1m2m, min_c
 
 
-def field_check(st, D, tol, extra=40, mutate=None):
+def field_check(st, D, tol, extra=40, mutate=None, var="u"):
     """Fields from the series on points between the center and past the light cone, and the field
     equations there.  D None: D = infinity, the line xi in (0, sqrt(u_max)] with u_max a third of the radius."""
-    if D is not None and st.a is not None:
+    if D is not None and st.a is not None and var == "u":
         st = st.in_u(min(st.J, 40))  # the cone is far inside the radius in u
     f = fields(st, st.J + extra, Lc=2 * st.M + 8, mutate=mutate,
-               e=None if D is None else 1 / arb(int(D) - 2))
+               e=None if D is None else 1 / (arb(D) - 2))
     R = radius(st)
     h = arb("1e-30")
     if D is None:
@@ -841,11 +860,11 @@ def field_check(st, D, tol, extra=40, mutate=None):
                 worst = here
         out.update(worst)
     else:
-        n = int(D) - 2
-        e = 1 / arb(n)
+        n = arb(D) - 2
+        e = 1 / n
         path = cone(f, st, e)
         xs = [x for _, x in path]
-        u_h = max(xs) ** 2 / n
+        u_h = max(xs) ** 2 / float(n.mid())
         w = float(st.omega.mid())
         pts = []
         for idx in (0, len(path) // 7, 2 * len(path) // 7, len(path) // 2, 5 * len(path) // 7):
@@ -856,8 +875,11 @@ def field_check(st, D, tol, extra=40, mutate=None):
                 pts.append((arb(t), arb(s * x * (-t))))
         worst, m1, mc = check_metric(st, f, n, pts, h)
         out = dict(worst, radius=R, x_cone_min=min(xs), x_cone_max=max(xs), u_cone_max=u_h,
-                   u_cone_over_radius=u_h / R, min_1_minus_2m_over_r=m1, min_c=mc,
-                   cone_closes=abs(path[-1][1] - path[0][1]))
+                   min_1_minus_2m_over_r=m1, min_c=mc, cone_closes=abs(path[-1][1] - path[0][1]))
+        if st.a is None:
+            out["u_cone_over_radius"] = u_h / R
+        else:  # R is the radius in v
+            out["v_cone_over_radius"] = u_h / (u_h + float(st.a.mid())) / R
     bad = [k for k in out if (k.startswith("eq_") or k in ("hamiltonian", "slicing", "momentum", "wave", "dphi"))
            and not out[k] < tol]
     out["failed"] = bad
@@ -990,7 +1012,7 @@ def main():
         sys.exit(0 if worst < args.tol else 1)
     if args.cmd == "fields":
         st = State.load(args.state)
-        out = field_check(st, args.D, args.tol, extra=min(args.extra, 40), mutate=args.mutate)
+        out = field_check(st, args.D, args.tol, extra=min(args.extra, 40), mutate=args.mutate, var=args.var)
         print(json.dumps(out))
         sys.exit(1 if out["failed"] else 0)
     if args.cmd == "planted":

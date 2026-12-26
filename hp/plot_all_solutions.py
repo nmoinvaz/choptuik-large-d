@@ -6,7 +6,7 @@
 
 It reads delta_all, delta_tilted_lowD, stretched_walk, second_solution, second_solution_low, third_solution and third_solution_limit, ladder_solutions.csv (D 45 to 140),
 ladder_high_D.csv, third_solution_low.csv, fourth_solution_low.csv and fifth_solution_low.csv (D 49 down) and points_*.csv (one table per walk of solutions 3 to 8), all in data/, solver/rt/data/rt_values.csv and rt_large_D.csv, the values of Reiterer and Trubowitz's equations (#1328), and in solver/inner_conv/data/ conv_weak2.csv and the walks
-conv_walk_sol6_M17_J130.csv and conv_walk_sol7_M17_J130.csv. A solution is its number, 1 to 11, in all three tables.
+conv_walk_sol6_M17_J130.csv and conv_walk_sol7_M17_J130.csv, and the rows of kind low of solver/inner_conv/data/nodes_*.csv (solves below a solution's lowest node). A solution is its number, 1 to 11, in all three tables.
 One row per solution, D and method: the row with the most released harmonics at the largest M. method: Choptuik (the Hamiltonian constraint integrated in x), Choptuik tilted (the same
 on lines tilted against x), Gundlach (the momentum constraint solved in tau), RT (Reiterer and Trubowitz's equations), fit (for the first solution a fit of the differences of Gundlach's direct solves; for the others
 the polynomial of delta_nodes.py, at a D where no solve of theirs counts as solved),
@@ -110,6 +110,10 @@ def table(*flags):
     for r in read(f"{conv}/conv_weak2.csv"): put(NAMES[int(r["solution"]) - 1], r["D"], r["Delta"], (1, int(r["M"])), "solver/inner_conv/data/conv_weak2.csv", "series", r["M"], "preliminary", r["err"])
     for r in (r for r in read(f"{conv}/ladder_law_solutions.csv") if int(r["solution"]) <= len(NAMES)):
         err = f"1e-{r['decimals_that_stand']}"; put(NAMES[int(r["solution"]) - 1], INF, r["Delta"], (3, int(r["M"])), "solver/inner_conv/data/ladder_law_solutions.csv", "series", r["M"], "solved" if r["verdict"] == "good" else "preliminary", err)
+    for f in sorted(glob.glob(f"{conv}/nodes_*.csv")):
+        for r in (r for r in read(f) if r.get("kind") == "low"):
+            steps = [float(r[c]) for c in ("M_step", "J_step") if r[c]]
+            put(NAMES[int(r["solution"]) - 1], r["D"], r["Delta"], (2, int(r["M"])), f"solver/inner_conv/data/{os.path.basename(f)}", "series", r["M"], "solved" if len(steps) == 2 and max(steps) < 1e-6 else "preliminary", f"{max(steps):.1e}" if len(steps) == 2 else "", r["seconds"])
     curves = delta_nodes.rows()
     for n, kinds in curves.items():
         for r in [v for rows in kinds.values() for v in rows]:
