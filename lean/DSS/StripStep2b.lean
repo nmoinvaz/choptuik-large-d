@@ -105,6 +105,38 @@ theorem Zlo_hasDerivAt (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} (h0 : -(
   filter_upwards [hopen.mem_nhds hmem] with y hy
   exact (hsp y (hsubY hy)).2.1
 
+theorem Zst_hasDerivAt (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} (hω : ω ∈ stripSet M L) :
+    HasDerivAt (Zst M L) (L * (Zst M L ω - 1) / (Zst M L ω * (Zst M L ω + ((L / M : ℝ) : ℂ))))⁻¹ ω := by
+  obtain ⟨hc, hsp, -⟩ := Zst_package M L hM hL
+  have hsubY : stripSet M L ⊆ Yst M L := fun w hw => ⟨hw.1.1.le, hw.1.2.le, hw.2⟩
+  have hζ : 0 < (Zst M L ω).im := (hsp ω (hsubY hω)).2.2.1 hω
+  have hcont : ContinuousAt (Zst M L) ω :=
+    hc.continuousAt (Filter.mem_of_superset ((stripSet_isOpen M L).mem_nhds hω) hsubY)
+  refine HasDerivAt.of_local_left_inverse (f := omegaML M L) hcont (omegaML_hasDerivAt M L hM hL hζ)
+    (omegaML_deriv_ne M L hM hL hζ) ?_
+  filter_upwards [(stripSet_isOpen M L).mem_nhds hω] with y hy
+  exact (hsp y (hsubY hy)).2.1
+
+theorem ai_bound_st (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} {d : ℝ} (hd : 0 < d) (hdω : d ≤ ‖ω‖)
+    (hdN : 2 * d ≤ (M + L) * π) (hre : ω.re ≤ 0) (hω : ω ∈ stripSet M L) :
+    ‖aOne M L (Zst M L ω)‖ ≤ 4 / d ∧ ‖aTwo M L (Zst M L ω)‖ ≤ 4 / d ∧
+      ‖aThree L (Zst M L ω)‖ ≤ 4 / d := by
+  obtain ⟨F, hF, hFω, hFZ, hbound⟩ := lemma1_st M L hM hL hd hdω hdN hre hω.1.1.le hω.1.2.le
+  have hopen : IsOpen {w : ℂ | -(M * π) < w.im ∧ w.im < L * π} :=
+    (isOpen_lt continuous_const Complex.continuous_im).inter (isOpen_lt Complex.continuous_im continuous_const)
+  have hev : F =ᶠ[𝓝 ω] Zst M L := by
+    filter_upwards [Metric.ball_mem_nhds ω hd,
+      hopen.mem_nhds (show ω ∈ {w : ℂ | -(M * π) < w.im ∧ w.im < L * π} from hω.1)] with w hw hw'
+    exact hFZ w hw hw'.1 hw'.2
+  have hder : deriv F ω = (L * (Zst M L ω - 1) / (Zst M L ω * (Zst M L ω + ((L / M : ℝ) : ℂ))))⁻¹ := by
+    rw [hev.deriv_eq]
+    exact (Zst_hasDerivAt M L hM hL hω).deriv
+  have hωY : ω ∈ Yst M L := ⟨hω.1.1.le, hω.1.2.le, hω.2⟩
+  have hζ : 0 < (Zst M L ω).im := ((Zst_package M L hM hL).2.1 ω hωY).2.2.1 hω
+  exact ai_of_bound M L hM hL hζ (4 / d) (fun c₀ hc => by
+    have := hbound c₀ hc
+    rwa [hder] at this)
+
 theorem ai_bound_up (M L : ℝ) (hM : 0 < M) (hL : 0 < L) {ω : ℂ} {d : ℝ} (hd : 0 < d) (hdω : d ≤ ‖ω‖)
     (hdL : 2 * d ≤ L * π) (hdM : 2 * d ≤ M * π) (h0 : 0 < ω.im) (h1 : ω.im < L * π) :
     ‖aOne M L (Zup M L ω)‖ ≤ 4 / d ∧ ‖aTwo M L (Zup M L ω)‖ ≤ 4 / d ∧

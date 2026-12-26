@@ -980,4 +980,79 @@ theorem Zst_package (M L : ℝ) (hM : 0 < M) (hL : 0 < L) :
         apply hωY.2.2
         exact ⟨omegaML_im_slit M L x hM hL hx.le, by rw [omegaML_re_real]; exact Fre_nonneg M L x hM hL hx⟩
 
+/-- The extensions are one to one (they are right inverses of `ω`). -/
+theorem Z_injOn (M L : ℝ) (hM : 0 < M) (hL : 0 < L) :
+    InjOn (Zup M L) (Yup L) ∧ InjOn (Zlo M L) (Ylo M) ∧ InjOn (Zst M L) (Yst M L) := by
+  refine ⟨fun w1 h1 w2 h2 h => ?_, fun w1 h1 w2 h2 h => ?_, fun w1 h1 w2 h2 h => ?_⟩
+  · have e1 := ((Zup_package M L hM hL).2.1 w1 h1).2.1
+    have e2 := ((Zup_package M L hM hL).2.1 w2 h2).2.1
+    rw [← e1, ← e2, h]
+  · have e1 := ((Zlo_package M L hM hL).2.1 w1 h1).2.1
+    have e2 := ((Zlo_package M L hM hL).2.1 w2 h2).2.1
+    rw [← e1, ← e2, h]
+  · have e1 := ((Zst_package M L hM hL).2.1 w1 h1).2.1
+    have e2 := ((Zst_package M L hM hL).2.1 w2 h2).2.1
+    rw [← e1, ← e2, h]
+
+/-- The values on the four boundary lines are real and lie in the intervals of the note: `ζ < −κ` on the top line,
+`−κ < ζ < 0` on the bottom line, `ζ ≥ 1` on the upper side of the slit, `0 < ζ ≤ 1` on its lower side. -/
+theorem boundary_values (M L : ℝ) (hM : 0 < M) (hL : 0 < L) :
+    (∀ w ∈ Yst M L, w.im = L * π → ∃ x : ℝ, x < -(L / M) ∧ Zst M L w = (x : ℂ)) ∧
+    (∀ w ∈ Yst M L, w.im = -(M * π) → ∃ x : ℝ, -(L / M) < x ∧ x < 0 ∧ Zst M L w = (x : ℂ)) ∧
+    (∀ w ∈ Yup L, w.im = 0 → 0 ≤ w.re → ∃ x : ℝ, 1 ≤ x ∧ Zup M L w = (x : ℂ)) ∧
+    (∀ w ∈ Ylo M, w.im = 0 → 0 ≤ w.re → ∃ x : ℝ, 0 < x ∧ x ≤ 1 ∧ Zlo M L w = (x : ℂ)) := by
+  have hMπ : 0 < M * π := by positivity
+  have hLπ : 0 < L * π := by positivity
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro w hw hl
+    obtain ⟨-, he, -, him, hD⟩ := (Zst_package M L hM hL).2.1 w hw
+    have hnS : w ∉ stripSet M L := fun hS => by linarith [hS.1.2]
+    have hi := him hnS
+    rcases hD with hpos | ⟨x, hx, hxe⟩
+    · exact absurd hi (ne_of_gt (show 0 < _ from hpos))
+    · rw [← hxe] at he
+      rcases hx with (hx | hx) | hx
+      · exact ⟨x, hx, hxe.symm⟩
+      · have := omegaML_im_bot M L x hx.1 hx.2
+        rw [he, hl] at this; linarith
+      · exact absurd hx (Set.notMem_empty x)
+  · intro w hw hl
+    obtain ⟨-, he, -, him, hD⟩ := (Zst_package M L hM hL).2.1 w hw
+    have hnS : w ∉ stripSet M L := fun hS => by linarith [hS.1.1]
+    have hi := him hnS
+    rcases hD with hpos | ⟨x, hx, hxe⟩
+    · exact absurd hi (ne_of_gt (show 0 < _ from hpos))
+    · rw [← hxe] at he
+      rcases hx with (hx | hx) | hx
+      · have := omegaML_im_top M L x hM hL hx
+        rw [he, hl] at this; linarith
+      · exact ⟨x, hx.1, hx.2, hxe.symm⟩
+      · exact absurd hx (Set.notMem_empty x)
+  · intro w hw hl hre
+    obtain ⟨-, he, -, him, hD⟩ := (Zup_package M L hM hL).2.1 w hw
+    have hnS : w ∉ stripSet M L := fun hS => hS.2 ⟨hl, hre⟩
+    have hi := him hnS
+    rcases hD with hpos | ⟨x, hx, hxe⟩
+    · exact absurd hi (ne_of_gt (show 0 < _ from hpos))
+    · rw [← hxe] at he
+      rcases hx with (hx | hx) | hx
+      · have := omegaML_im_top M L x hM hL hx
+        rw [he, hl] at this; linarith
+      · have := omegaML_im_bot M L x hx.1 hx.2
+        rw [he, hl] at this; linarith
+      · exact ⟨x, hx, hxe.symm⟩
+  · intro w hw hl hre
+    obtain ⟨-, he, -, him, hD⟩ := (Zlo_package M L hM hL).2.1 w hw
+    have hnS : w ∉ stripSet M L := fun hS => hS.2 ⟨hl, hre⟩
+    have hi := him hnS
+    rcases hD with hpos | ⟨x, hx, hxe⟩
+    · exact absurd hi (ne_of_gt (show 0 < _ from hpos))
+    · rw [← hxe] at he
+      rcases hx with (hx | hx) | hx
+      · have := omegaML_im_top M L x hM hL hx
+        rw [he, hl] at this; linarith
+      · have := omegaML_im_bot M L x hx.1 hx.2
+        rw [he, hl] at this; linarith
+      · exact ⟨x, hx.1, hx.2, hxe.symm⟩
+
 end DSS.Strip
