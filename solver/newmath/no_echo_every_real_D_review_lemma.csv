@@ -11,3 +11,4 @@ quantity,value,relation,limit,holds
 "past the bottom line, |a|",0.0036102,<,0.004,True
 "past the bottom line, |c|",0.2643903,<,0.265,True
 "past the bottom line, 2 * 22 pi / 42",3.2911923,>,3.28,True
+"Theorem B step 2, psi' on psi = 1.1 w, w=2, n=4",1.0430839,<,1.1,True
