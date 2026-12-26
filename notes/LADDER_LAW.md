@@ -849,7 +849,8 @@ own, of five, seven, … waves.
   order. That is a reason for their failure **only if the higher orders do not cancel it**, and this is not shown.
 
 *For a proof that the list never ends* the resonance changes the places of the solutions and not their number for large
-ω, as long as the sum of all orders is o(ω²). The section on the proof says why.
+ω, as long as the sum of all orders is o(ω²). The section on the proof says why. For the complex field, which has one
+harmonic, the proof is in [LADDER_ENDLESS.md](../proof/LADDER_ENDLESS.md).
 
 *A test, written at 08:40 UTC before it was run* (commit 0d3930ac9). `fixed` solves the whole equations at ω = 12, 16
 and 20, up from small A at fixed k. The formula and the recursion say that the tail's size falls with α at ω 12, and

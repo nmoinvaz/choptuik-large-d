@@ -1,0 +1,4 @@
+omega,mark_from,mark_to,forecast_file,forecast,error,counted,verdict
+10,1.0,1.6,ladder_endless_gain_forecast.csv,2.0,0.5,0.60,MISS
+16,1.0,1.0,ladder_endless_gain_forecast2.csv,7,0,7,HIT
+16,1.6,1.6,ladder_endless_gain_forecast2.csv,3,0,4,MISS
