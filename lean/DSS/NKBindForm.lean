@@ -1,6 +1,8 @@
 import DSS.NKWideContr
 import DSS.NKWideRefl
 import DSS.NKIdFin
+import DSS.NKColumnBound
+import DSS.NKBoxCover
 
 
 /-!
@@ -12,6 +14,8 @@ import DSS.NKIdFin
 
 * `idfin_XPoly`: `X′ = 1 + finite rank` (the field `idfin` of `BoxHyp`);
 * `XPoly_out`, `hXout_of_form`: `X′` fixes every vector with no coordinate in the block and no `ω` (`hXout` of `wide_column`);
+* `blockOpX`, `XhPoly`: the same block operators on all of `XP ρ`, `X̂(s) = Σ_k T_k(s) X̂_k` for complex `s` (entire); `XhPoly_real`: at real `s = x` it
+  extends `X′(c + h x)` (`hXhX`).
 * `XPoly_refl`: `X′(e)` commutes with `reflOdd` at real `e` when `M k (refl i) (refl q) = conj (M k i q)` on the block (nk_point.py:254-270
   makes the stored matrix commute with the reflection; `hrefX`).
 
@@ -284,5 +288,49 @@ theorem hXout_of_form {K : ℕ} (hK : 0 < K) (J M : ℕ) (Mat : ℕ → Co → C
   rcases mem_blockCo.1 hq with h | ⟨p, hp, -, rfl⟩
   · subst h; rw [coordL_none]; exact h2
   · rw [coordL_some, h1 p hp, mul_zero]
+
+/-- The coordinate of a vector of `XP ρ` (all harmonics): `coordL` is its restriction to `EOdd ρ`. -/
+noncomputable def coordX : Co → XP ρ →L[ℂ] ℂ
+  | some p => ((ρ ^ p.1 : ℝ) : ℂ) • ((Alg.coef p).comp ((ContinuousLinearMap.fst ℂ (S ρ) ℂ).comp
+      (thetaX ρ : XP ρ →L[ℂ] S ρ × ℂ)))
+  | none => (ContinuousLinearMap.snd ℂ (S ρ) ℂ).comp (thetaX ρ : XP ρ →L[ℂ] S ρ × ℂ)
+
+theorem coordX_coe (i : Co) (v : EOdd ρ) : coordX i (v : XP ρ) = coordL i v := by
+  cases i <;> rfl
+
+/-- **`X̂_k` on the whole space `XP ρ`**: the same block operator, the identity (times `δ`) on every other harmonic. -/
+noncomputable def blockOpX (δ : ℂ) (S : Finset Co) (M : Co → Co → ℂ) : XP ρ →L[ℂ] XP ρ :=
+  δ • (1 : XP ρ →L[ℂ] XP ρ) + ∑ i ∈ S, (∑ q ∈ S, (M i q - if i = q then δ else 0) • coordX (ρ := ρ) q).smulRight
+    (((unitV (ρ := ρ) i : EOdd ρ)) : XP ρ)
+
+theorem blockOpX_apply (δ : ℂ) (S : Finset Co) (M : Co → Co → ℂ) (v : XP ρ) :
+    blockOpX δ S M v = δ • v + ∑ i ∈ S, (∑ q ∈ S, (M i q - if i = q then δ else 0) * coordX (ρ := ρ) q v) • (((unitV (ρ := ρ) i : EOdd ρ)) : XP ρ) := by
+  simp [blockOpX]
+
+theorem blockOpX_coe (δ : ℂ) (S : Finset Co) (M : Co → Co → ℂ) (v : EOdd ρ) :
+    blockOpX δ S M (v : XP ρ) = ((blockOp δ S M v : EOdd ρ) : XP ρ) := by
+  rw [blockOpX_apply, blockOp_apply]
+  simp [rowF_apply, coordX_coe]
+
+/-- **`X̂(s)`**: the polynomial in the complex variable `s` of the box, with the coefficients `X̂_k`. -/
+noncomputable def XhPoly (K : ℕ) (S : Finset Co) (M : ℕ → Co → Co → ℂ) (s : ℂ) : XP ρ →L[ℂ] XP ρ :=
+  ∑ k ∈ Finset.range K, ((T ℂ (k : ℤ)).eval s) • blockOpX (dl k) S (M k)
+
+theorem XhPoly_differentiable (K : ℕ) (S : Finset Co) (M : ℕ → Co → Co → ℂ) :
+    Differentiable ℂ (XhPoly (ρ := ρ) K S M) :=
+  DSS.NKColumnBound.chebPolyC_differentiable K (fun k => blockOpX (dl k) S (M k))
+
+/-- **`hXhX`**: at a real `s = x` the extension `X̂` is `X′(c + h x)` on `EOdd`. -/
+theorem XhPoly_real {a b : ℝ} (hab : a < b) (K : ℕ) (S : Finset Co) (M : ℕ → Co → Co → ℂ) (x : ℝ) (w : EOdd ρ) :
+    XhPoly K S M (x : ℂ) (w : XP ρ) = ((XPoly K S M a b ((a + b) / 2 + (b - a) / 2 * x) w : EOdd ρ) : XP ρ) := by
+  unfold XhPoly XPoly
+  rw [chebPoly_apply_op, DSS.NKBoxCover.sOf_node hab]
+  simp only [sum_apply, smul_apply, blockOpX_coe, Submodule.coe_sum, Submodule.coe_smul]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  congr 1
+  have := congrArg (fun p => Polynomial.eval (x : ℂ) p) (Polynomial.Chebyshev.map_T (Complex.ofRealHom) (k : ℤ))
+  simp only [Polynomial.eval_map] at this
+  rw [← this]; exact (Polynomial.eval₂_at_apply Complex.ofRealHom x)
+
 
 end DSS.NKBindForm
