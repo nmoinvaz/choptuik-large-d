@@ -14,7 +14,7 @@ A row needs four misses below 1e-6: the M step, the J step, the a step, and the 
 point must also be within 1e-3 of the cubic in x = 1/(D - 2) through the four points above it (--above gives the solved ones; solutions cross, so a small
 residual does not show the branch).  A J or M step of 1e-6 or more redoes the point at a larger J or M + 8; a failed solve or a miss of the cubic halves
 the step in D, and a step below 0.2 ends the walk.  --seed holds the states s<SOL>_D<D>_M*.txt that start it, one for each D.  --seta, --setJ and --setM
-replace the a, J and M a resumed walk would take up.  --also holds states that replace the guesses' states of their D (the same solution walked up in a).  A state of D already in OUT/states starts that D, the one with most powers.  Only the states of
+replace the a, J and M a resumed walk would take up.  --also holds states that replace the guesses' states of their D (the same solution walked up in a).  A state of D already in OUT/states starts that D, the one with most powers; any other D is led in at M 33 (lead).  Only the states of
 the value of each point are kept.
 
 rows writes the points that count as rows of kind low into CSV (solver/inner_conv/data/nodes_eight.csv, nodes_nine.csv), keeping its other rows; --check
@@ -203,6 +203,22 @@ class Walk:
         self.solved = {k: v for k, v in self.solved.items() if k[0] != D}
 
 
+def lead(W, known, points, D, a, M=33, J=340):
+    """a state at D and a to start the point from, or None: a solve at small M at the a of the nearest state, so that nothing is re-expanded upward,
+    and then a walked up at D"""
+    x = x_of(D)
+    a0 = min(state_a(known[min(known, key=lambda u: abs(u - x))]), a)
+    n = math.ceil((a - a0) / 0.0022)
+    src = None
+    for i in range(n + 1):
+        ai = round(a0 + (a - a0) * i / max(n, 1), 6)
+        guess = load(src, M, J, ai) if src else (2 * math.pi / cubic(points, D),) + predict(known, x, M, J, ai)[1:]
+        src, rec = W.solve(D, M, J, ai, guess)
+        print(f"solution {W.sol} D {D}: lead at M {M} J {J} a {ai:g}: " + (f"Delta {rec['Delta']:.6f}" if src else f"no solve, exit {rec['exit']}") + f", {rec['seconds']:.0f} s", flush=True)
+        if not src: return None
+    return src
+
+
 def walk(out, sol, Ds, seed, exe, above, a, da, M, J, dJ, Jmax, aim, threads, free, slope=0, reset={}):
     W = Walk(out, sol, exe, threads)
     log = f"{out}/walk.jsonl"
@@ -234,11 +250,12 @@ def walk(out, sol, Ds, seed, exe, above, a, da, M, J, dJ, Jmax, aim, threads, fr
         x = x_of(D)
         last = min((p[0] for p in points), key=float)
         a_D = a_of(D) if "afit" in reset else round(float(reset["seta"]) + slope * (float(reset["atD"]) - float(D)) if "atD" in reset else a + slope * (float(last) - float(D)), 6)
-        own = [p for p in glob.glob(f"{out}/states/s{sol}_D{D}_M*_J*.txt") if close_in_a(p, a_D)]
+        own = [p for p in glob.glob(f"{out}/states/s{sol}_D{D}_M*_J*.txt") if close_in_a(p, a_D) and "_M33_" not in p]
         if own:
             guess0 = load(max(own, key=lambda p: int(re.search(r"_J(\d+)", p)[1])), M, J, a_D)
-        else:                                                            # omega from the cubic in Delta, which is good to about 1e-5
-            guess0 = (2 * math.pi / cubic(points, D),) + predict(known, x, M, J, a_D)[1:]
+        else:
+            src = lead(W, known, points, D, a_D)
+            guess0 = load(src, M, J, a_D) if src else (2 * math.pi / cubic(points, D),) + predict(known, x, M, J, a_D)[1:]
         recs, states, why = [], [], None
         dJ_n = max(dJ, 20 * math.ceil(0.15 * J / 20))                   # the J step is over at least 15% of J
         for n, (Mn, Jn) in enumerate(((M, J), (M + 8, J), (M + 8, J + dJ_n))):
@@ -284,7 +301,7 @@ def walk(out, sol, Ds, seed, exe, above, a, da, M, J, dJ, Jmax, aim, threads, fr
                  loo=loo, counts=counts, a_next=a_D, J_next=J_next, state=os.path.basename(state), seconds=value["seconds"], point_seconds=round(time.time() - t_point, 1),
                  peak_MB=max(v["peak_MB"] for v in recs + [rec2]), steps=[v["steps"] for v in recs + [rec2]], utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()))
         with open(log, "a") as f: f.write(json.dumps(r) + "\n")
-        print(f"solution {sol} D {D}: Delta {r['Delta']}  M {M + 8} step {Ms:+.1e}  J {J + dJ} step {Ju:+.1e}  a {a_D:g} step {As:+.1e}  cubic {branch:+.1e}  loo {loo:+.1e}  "
+        print(f"solution {sol} D {D}: Delta {r['Delta']}  M {M + 8} step {Ms:+.1e}  J {J + dJ_n} step {Js:+.1e}  a {a_D:g} step {As:+.1e}  cubic {branch:+.1e}  loo {loo:+.1e}  "
               f"{r['point_seconds']:.0f} s{'' if counts else '  does NOT count'}", flush=True)
         t_point = time.time()
         W.drop(D, keep=[state])
