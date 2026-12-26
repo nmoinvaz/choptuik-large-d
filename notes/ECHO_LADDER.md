@@ -302,11 +302,12 @@ The 32-point value of solution 7 it rests on is 1.5×10⁻³ low.
 | 4 | seven | at D = ∞, by two programs ([A_all_modes_second.md](../proof/A_all_modes_second.md)) |
 | 5 | nine | at D = ∞, by two programs ([A_all_modes_second.md](../proof/A_all_modes_second.md)) |
 | 6 | eleven | at D = ∞, by two programs ([MODES_6_7.md](MODES_6_7.md)) |
-| 7 | thirteen | at D = ∞, by one program ([MODES_6_7.md](MODES_6_7.md)) |
+| 7 | thirteen | at D = ∞, by two programs, one of them at one size ([MODES_6_7.md](MODES_6_7.md)) |
+| 8, 9, 10 | fifteen, seventeen, nineteen | at D = ∞, by one program ([MODES_6_7.md](MODES_6_7.md)) |
 
-The counts are 1, 3, 5, 7, 9, 11 and 13 for solutions 1 to 7. Sources: SECOND_SOLUTION.md sections 3 and 5, and
-[GAMMA.md](../GAMMA.md), "The count at the second zero". With three growing modes the second solution should not be the
-threshold of a one-parameter family.
+So solution n has 2n − 1 growing modes at D = ∞ for n = 1 to 10. For every n this is a *conjecture*. Sources:
+SECOND_SOLUTION.md sections 3 and 5, and [GAMMA.md](../GAMMA.md), "The count at the second zero". With three growing
+modes the second solution should not be the threshold of a one-parameter family.
 
 ## 9. Two traps near D 45
 
@@ -343,7 +344,7 @@ known one, and neither reports a search for another. These quotations are from
 - **Solutions 7 to 11** are solved by the series only at finite D. No full solve on a grid confirms them: 7 needs more
   than 32 points, and 8 to 11 have not been tried from the series' fields.
 - **Whether the list ends** is not known, nor whether solutions exist off the ladder (section 10), nor the modes of
-  solutions 8 and up (section 8; for 6 and 7 see [MODES_6_7.md](MODES_6_7.md)).
+  solutions 11 and up (section 8).
 - **Below D 46** the third is solved to D 3.005, the fourth to D 8.5, the fifth to D 10.5, the sixth to D 12, the
   seventh to D 17, and the eighth and ninth to D 22. Solutions 10 and 11 have not been followed below D 56. So whether
   solutions 4 to 11 reach D = 3 as the first and second do is not known.
