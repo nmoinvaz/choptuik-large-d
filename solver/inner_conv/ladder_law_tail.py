@@ -62,7 +62,7 @@ p and q are polynomials in l; everything else has no free number.
     weight                        a mixture of both partners with a free weight: data/ladder_law_weight.csv
     partner                       how far g over the tail's part turns from one omega to the next at a held shape,
         against the zigzag's part at S1: data/ladder_law_partner.csv
-    check [--mutate=gamma|path|action|partner|power|turn]
+    check [--mutate=gamma|path|action|partner|power|turn|sign]
         the tail's jump against the late terms of its series and against the linear equations, Im E against the power,
         the interpolations, and the two measurements of `across` and `partner`; exit 1 when one fails, and each
         mutation must fail
@@ -154,26 +154,39 @@ def action(k):
     return B, S0, y, c[-1] - c
 
 
+def jump(k, w, S):
+    """ln of the tail's jump at S > 0, taken from phi to Y = kappa t, with the solver's angle -omega ln|t|"""
+    B, S0, y, act = action(float(k))
+    T = w * w / (8 * B * S)
+    turn = -1j if OPT.get("mutate") == "turn" else 1j
+    size = np.log(w / np.sqrt(2 * np.pi)) - complex(mp.loggamma(1 + 1j * mp.mpf(w))) + 1j * w * np.log(2)
+    return size - w * w * np.interp(np.log(S), y, act) - T + (0.5 + turn * w) * np.log(T) - 2 * B * S0
+
+
+def turns_over_tail(k, w, partner=False):
+    """turns of the source at -S0, or of the zigzag at S1, over the tail's part of g: the two conditions are written for
+    the angle +omega ln|t|, and the solver's g has the other one (`jump`)"""
+    c = conditions(k, w)[0] / 2 - (zigzag(k, w)[1] / 2 / np.pi if partner else 0)
+    return -c if OPT.get("mutate") == "sign" else c
+
+
 def late(k, w, a, J, N=6000, at=False, top=np.inf):
     """ln of the tail's part of g, the first harmonic of Y at the power v^(J + 1), with no free number: the integral of
     its jump over u > 0, up to S = top.  The jump is step 3 of LADDER_LAW.md taken from phi to Y = kappa t, which is one
     more power of x = omega^2/(8 B S) there, and continued by the action.  At small A the exact series gives this
     times e^S.  `at`: also the S where the integral has its peak.  J may be a list."""
-    B, S0, y, act = action(float(k))
+    B = action(float(k))[0]
     x = np.linspace(-14, 9, N)
     S = w * w * a * np.exp(x) / 2
-    T = w * w / (8 * B * S)
-    turn = -1j if OPT.get("mutate") == "turn" else 1j
-    q = -w * w * np.interp(np.log(S), y, act) - T + (0.5 + turn * w) * np.log(T) - 2 * B * S0 - np.log1p(np.exp(x))
+    q = jump(k, w, S) - np.log1p(np.exp(x))
     if OPT.get("mutate") == "power":
-        q = q - 2 * np.log(T / w)
+        q = q - 2 * np.log(w / (8 * B * S))
     q = np.where((2 * B * S > 0.45 * w) | (S > top), -1e9, q)
-    size = np.log(w / np.sqrt(2 * np.pi)) - complex(mp.loggamma(1 + 1j * mp.mpf(w))) + 1j * w * np.log(2)
     out, peak = [], []
     for j in np.atleast_1d(J):
         p = q + (j + 1) * np.log1p(np.exp(-x))
         m = p.real.max()
-        out.append(np.log(np.trapezoid(np.exp(p - m), x)) + m + size)
+        out.append(np.log(np.trapezoid(np.exp(p - m), x)) + m)
         peak.append(S[p.real.argmax()])
     if np.ndim(J) == 0:
         out, peak = out[0], peak[0]
@@ -410,7 +423,7 @@ def fixed(path, w, J, M, size, ks):
             S = late(q, w, a, J, at=True)[1]
             f.write(f"{w},{J},{M},{a:.6f},{S:.5f},{q:.5f},{A:.5f},{np.log(abs(g)):.2f},{d.real:.5f},{turns:.5f},")
             u = np.log(unmixed(np.array([g]), q, w, S)) - late(q, w, a, J)
-            f.write(f"{z[0] + c[1]:.4f},{c[0] / 2 - z[1] / 2 / np.pi:.4f},{u.real:.5f},")
+            f.write(f"{z[0] + c[1]:.4f},{turns_over_tail(q, w, True):.4f},{u.real:.5f},")
             f.write(f"{t + (u.imag / 2 / np.pi - t + 0.5) % 1 - 0.5 + turns - t:.5f}\n")
             f.flush()
 
@@ -428,7 +441,7 @@ def reading(Y, a, w):
     d = np.log(Y[js + 1, 0]) - t
     u = np.array([np.log(unmixed(Y[j + 1], k, w, s)) for j, s in zip(js, S)]) - t
     new = not os.path.exists(SETTLE)
-    turn = lambda x: f"{(x.imag / 2 / np.pi - c[0] / 2) % 1:.4f}"
+    turn = lambda x: f"{(x.imag / 2 / np.pi - turns_over_tail(k, w)) % 1:.4f}"
     with open(SETTLE, "a", newline="") as f:
         o = csv.writer(f, lineterminator="\n")
         if new:
@@ -557,8 +570,8 @@ def parts(paths):
     """The two parts of g apart, from held solves just below and just above a solution's l at its omega.  Below it the
     ratio g/tail is the tail's own factor.  Its line in alpha^2 through the nearest two or three gives the
     factor at the solution, and there g = 0 gives the source: K = -factor / exp(size + i pi phase condition).  Above it
-    K is read from g/tail less that line, and its own line in l must meet the first value.  The mean over a period removes
-    the swing (`unmixed`)."""
+    K is read from g/tail less that line, and its own line in l must meet the first value.  The mean over the
+    powers removes what is left of the swing (`unmixed`)."""
     turn, D, G = lambda x: (x + 0.5) % 1 - 0.5, states(), {}
     for f in paths:
         z = np.load(f)
@@ -571,7 +584,15 @@ def parts(paths):
         t, S = late(k, w, a, js, at=True, top=3 * action(k)[1])
         u = np.exp(np.array([np.log(unmixed(Y[j + 1], k, w, x)) for j, x in zip(js, S)]) - t)
         G.setdefault(n, []).append(
-            ((1 - k) / (1 + k), ell(k, w), conditions(k, w), u, S / action(k)[1], J, 2 * Y.shape[1] - 1)
+            (
+                (1 - k) / (1 + k),
+                ell(k, w),
+                (turns_over_tail(k, w), conditions(k, w)[1]),
+                u,
+                S / action(k)[1],
+                J,
+                2 * Y.shape[1] - 1,
+            )
         )
     head = "solution omega l alpha2 J M part ln_size turns spread_ln spread_turns S_over_S0_from to".split()
     out = [head]
@@ -586,7 +607,8 @@ def parts(paths):
 
     for n, L in sorted(G.items()):
         d = D[n]
-        l0, a0, c0 = ell(d["k"], d["w"]), (1 - d["k"]) / (1 + d["k"]), conditions(d["k"], d["w"])
+        l0, a0 = ell(d["k"], d["w"]), (1 - d["k"]) / (1 + d["k"])
+        c0 = turns_over_tail(d["k"], d["w"]), conditions(d["k"], d["w"])[1]
         low = sorted(x for x in L if x[1] < l0)[-3:]
         T = [mean(np.log(x[3])) for x in low]
         line = [np.polyfit([x[0] for x in low], [t[i] for t in T], 1) for i in (0, 1)] if len(low) > 1 else None
@@ -596,7 +618,7 @@ def parts(paths):
                 if line is None:
                     continue
                 tau = np.exp(np.polyval(line[0], x[0]) + 2j * np.pi * np.polyval(line[1], x[0]))
-                y, part = np.log(x[3] - tau) - x[2][1] - 1j * np.pi * x[2][0], "source"
+                y, part = np.log(x[3] - tau) - x[2][1] - 2j * np.pi * x[2][0], "source"
             m = mean(y)
             out.append(
                 [n, f"{d['w']:.6f}", f"{x[1]:.4f}", f"{x[0]:.4f}", x[5], x[6], part, f"{m[0]:.4f}", f"{turn(m[1]):.4f}"]
@@ -607,7 +629,7 @@ def parts(paths):
             continue
         q = [np.polyval(c, a0) for c in line]
         row = [n, f"{d['w']:.6f}", f"{l0:.4f}", f"{a0:.4f}", f"{q[0]:.4f}", f"{turn(q[1]):.4f}", f"{c0[1]:.4f}"]
-        row += [f"{q[0] - c0[1]:.4f}", f"{turn(0.5 + q[1] - c0[0] / 2):.4f}"]
+        row += [f"{q[0] - c0[1]:.4f}", f"{turn(0.5 + q[1] - c0[0]):.4f}"]
         up = [o for o in out[1:] if o[0] == n and o[6] == "source" and float(o[2]) < l0 + 0.5]
         if len(up) > 1:
             t = np.unwrap([float(o[8]) for o in up], period=1)
@@ -1310,6 +1332,10 @@ if __name__ == "__main__":
             d = np.log(0.01 * linear_g(w, a, J)) - t - S
             ok(f"the tail's part times e^S against the linear equations, omega {w:g}, size", abs(d.real), 0.02)
             ok("    turns", abs((d.imag / 2 / np.pi + 0.5) % 1 - 0.5), 0.02)
+        for k, w, S in ((0.05, 8.0, 0.1), (0.3, 12.0, 0.2)):  # the source's own phase must not know the tail's Gamma
+            own = jump(k, w, S).imag / 2 / np.pi + turns_over_tail(k, w)
+            own -= (w * w * power(k) - 0.5) / 2 + w * np.log(action(k)[1] / S) / 2 / np.pi
+            ok(f"turns of the tail's jump and of the source over it against the source's own, k {k}", abs(own), 1e-6)
         for k in (0.05,):
             w = 1e4
             ok(

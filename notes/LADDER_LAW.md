@@ -4,7 +4,7 @@ At D = ∞ there are many echoing solutions. Number them n = 1, 2, 3, … by the
 period. A is the size of the first harmonic at the center. This note asks which law ω and A follow, and tests an answer
 by forecasts written down before the solves.
 
-**State, 2026-12-26 09:31 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
+**State, 2026-12-26 09:35 UTC. No law is proved. The idea of a balance holds as far as solutions are solved, up to 100.
 Both of its versions were tested at marks written before the solves, and both failed. With constants from 15 to 50 a
 plain quadratic in √(n + 1) misses 100 by less than either.**
 
@@ -1083,7 +1083,7 @@ source leads, and g gives 𝒦.
 | 12 | 6.6483 | 5.4368 | 0.8907 | −3.91 | −0.043 | 3.79 | −0.245 |
 | 20 | 7.9626 | 5.8045 | 0.9085 | −3.75 | −0.127 | 4.63 | −0.250 |
 
-The angle of 𝒦 comes out as a quarter turn backward at both: 𝒦 = −i·abs(𝒦). So the phase condition would need no fitted
+At solutions 12 and 20 the angle of 𝒦 is a quarter turn backward: 𝒦 = −i·abs(𝒦). There the phase condition needs no
 constant beyond the angle of τ:
 
 ```math
@@ -1096,26 +1096,33 @@ g is the sum of two parts that vary smoothly in ℓ, then 𝒦 read from above m
 the three values of ln 𝒦 is taken to the solution's ℓ. The balance is refuted there if it misses ln|𝒦| = 4.634 or 3.788
 by more than 0.2, or the angle −0.004 or 0.160 turns by more than 0.03.
 
-*Result at ω = 7.9626: the size passes, the angle fails as written and passes with the sign put right.* The angles
-−0.004 and 0.160 of the rule were made with the wrong sign of the phase condition. The conditions of step 5 use the
-angle ω ln abs(t), and the solver's harmonics use −ω ln abs(t), as `late` does; the source over the tail then has the
-angle +π times the phase condition. With this sign the tail's side gives −0.250 at 20 and −0.245 at 12 (the table has
-it). From above, at ℓ = 5.9 and 6.0 (the solve at 6.1 did not converge):
+*Result: the size passes at both, the angle fails as written and passes with the sign put right.* The angles −0.004 and
+0.160 of the rule were made with the wrong sign of the phase condition. The conditions of step 5 use the angle ω ln
+abs(t), and the solver's harmonics use −ω ln abs(t), as `late` does. So the source over the tail turns by +1/2 of the
+phase condition, in turns. The linear equations fix this sign without any of these solves: with the other one the
+source's own phase would contain the tail's Γ(1 + iω) twice (`check`, `--mutate=sign`). With the right sign:
 
-| ω = 7.9626 | ln abs(𝒦) | turns of 𝒦 |
-|---|---|---|
-| from the tail's side and g = 0 | 4.63 | −0.250 |
-| from above, at ℓ = 5.9 | 4.63 | −0.253 |
-| from above, at ℓ = 6.0 | 4.63 | −0.254 |
-| from above, taken to the solution | 4.62 | −0.252 |
+| | ω = 7.9626: ln abs(𝒦) | turns of 𝒦 | ω = 6.6483: ln abs(𝒦) | turns of 𝒦 |
+|---|---|---|---|---|
+| from the tail's side and g = 0 | 4.63 | −0.250 | 3.79 | −0.245 |
+| from above, first ℓ (5.9; 5.54) | 4.63 | −0.253 | 3.98 | −0.251 |
+| from above, second ℓ (6.0; 5.64) | 4.63 | −0.254 | 4.02 | −0.251 |
+| from above, third ℓ (6.1; 5.74) | no solve | | 4.03 | −0.254 |
+| from above, taken to the solution | 4.62 | −0.252 | 3.95 | −0.249 |
 
-So g is the sum of two parts there, and both parts are known at the solution to a few hundredths. ω = 6.6483 is not read
-yet.
+The solve at ℓ = 6.1 above solution 20 did not converge. So g is the sum of two parts there. The two ways agree at the
+solutions to 0.17 and 0.01 in ln of the size, and to 0.004 and 0.002 of a turn.
 
-*A forecast from the quarter turn, written at 09:31 UTC before any of these solves was read.* If arg 𝒦 is −1/4 of a turn
-at every solution, the angle of τ is 5/4 of a turn more than what is left of the phase condition. That gives 0.087 of a
-turn at solution 3, 0.003 at 8, −0.090 at 16, −0.189 at 28 and −0.240 at 36. It is refuted if one of them is off by more
-than 0.03.
+- *What −1/4 suggests.* The inner problem at −S₀ (below) has real coefficients, and a jump of a real series is i times a
+  real number. This is an argument and not a derivation: the solves gave the number first.
+- *What stays unexplained is the size.* ln abs(𝒦) grows from 3.95 to 4.62 between these two solutions, mostly with ω: at
+  one ω it moves by at most 0.04 when ℓ grows by 0.1. No formula for it is given here.
+
+*A forecast from the quarter turn, written at 09:31 UTC before any of these solves was read* (commit fd38ff962). It
+assumes that arg 𝒦 is exactly −1/4 of a turn at every solution, with no drift. Two values fixed that number, those at 12
+and 20. The value −0.225 at 5 was seen before too, and it is off by 0.025. If −1/4 holds, the angle of τ is 5/4 of a
+turn more than what is left of the phase condition. That gives 0.087 of a turn at solution 3, 0.003 at 8, −0.090 at 16,
+−0.189 at 28 and −0.240 at 36. It is refuted if one of them is off by more than 0.03.
 
 *Result:* not read yet.
 
@@ -1373,7 +1380,7 @@ Each check was seen to pass and, with its fault, to fail (2026-12-25, 21:32 to 2
 |---|---|---|---|
 | `ladder_law.py check` | 0 | `--mutate=action`, `--mutate=shape`, `--mutate=index` | 1, 1, 1 |
 | `ladder_law_resonance.py check` | 0 | `--mutate=ratio`, `cubic`, `size` | 1 each |
-| `ladder_law_tail.py check` (again 26 Dec, 09:31 UTC) | 0 | `--mutate=gamma`, `path`, `action`, `partner`, `power`, `turn` | 1 each |
+| `ladder_law_tail.py check` (again 26 Dec, 09:33 UTC) | 0 | `--mutate=gamma`, `path`, `action`, `partner`, `power`, `turn`, `sign` | 1 each |
 | `ladder_law_center.py check DIR` | 0 | `--mutate=wrong_k`, `--mutate=period` | 1, 1 |
 | `ladder_law_source.py check DIR` | 0 | `--mutate=next_order`, `digits`, `angle` | 1 each |
 | `ladder_climb.py polish OUT _Jup 60`: moved by 9×10⁻²⁶ | 0 | the state of 55 at J 509 that the old stop rule had accepted: moved by 7×10⁻⁶ in ω, 3×10⁻⁵ in A | 1 |
