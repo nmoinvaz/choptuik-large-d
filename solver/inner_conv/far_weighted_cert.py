@@ -592,10 +592,10 @@ def bounds_main(res, Kjson, J0s, s, sigmas, nu1s, Mbs, o):
                 cand = [(float(r_["bound"]), r_["sigma"]) for r_ in rows if r_["J0"] == J0 and r_["quantity"] == f"D1_cut_M{Mb}_nu1_{nu1}"]
                 if cand: v, sgb = min(cand); rows.append(dict(J0=J0, sigma=sgb, quantity=f"D1_best_M{Mb}_nu1_{nu1}", bound="%.9e" % v))
         costs = [mv[(k, 0.0, 0)] for k in ("Y", "c", "Z", "E", "P")]
-        z = z2_values(costs, r, e, e1, w, J0, s, Kall, mutate)
+        z = z2_values(costs, r, e, e1, w, J0, s, Kall, mutate); zpar = z2_values(costs, r, e, e1, w, J0, s, Kpar, mutate)
         for nm, v in z.items():
             rows.append(dict(J0=J0, sigma=0.0, quantity=f"K_Z2_{nm}", bound=dec(v) if v is not None else "none"))
-            if v is not None: rows.append(dict(J0=J0, sigma=0.0, quantity=f"Kpar_Z2_{nm}", bound=dec(v * Kpar / Kall)))
+            if zpar[nm] is not None: rows.append(dict(J0=J0, sigma=0.0, quantity=f"Kpar_Z2_{nm}", bound=dec(zpar[nm])))
     return rows, info
 
 
