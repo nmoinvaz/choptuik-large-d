@@ -18,7 +18,7 @@ the near columns and the column of `ω` on the whole box (`near_col`, `omega_col
 
 What is a hypothesis (each is a named argument; the table is `lean/review/leanbind_table.md`): `homegas`, `hreal`, `hynorm`, `hwnorm`, `hMrefl` (the
 stored center and matrices); `hnodes`, `hy`, `hw` (the numbers of `grow` at the nodes); `hC`, `hnum` (the numbers on the ellipse and the
-contraction of the field there); `hnM` (the column sums of the stored matrices, whence `XO`), `hXA`, `hXAd` (`X̂` is bounded by `XA`, `XAd` on `A f`, `Ȧ f`); `hflds`, `hfldsW` (the norms
+contraction of the field there); `hnM` (the column sums of the stored matrices, whence `XO`), `hXAcol` (the weighted column sums of the block at each real `e`: `|a_p| Σ_i |Σ_k T_k M_k(i, p)| ≤ XA`, whence `hXA`, `hXAd` for every `f`); `hflds`, `hfldsW` (the norms
 of the real field at each `e`); `hnode`, `hnodeW`, `hnodeR` (the values of the columns and of `X′F` at the nodes: ball arithmetic); `hF`, `hW` (the
 columns far from the block); `hcurv` (the second derivative, `C`).
 -/
@@ -74,10 +74,10 @@ theorem box_certificate (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ
       ‖Bder ρ ω (Wof ρ Y (EfT ρ n.N₀ E₁ n.eps1 e (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b e)))‖ ≤ n.ell.bW ∧
       ‖Y‖ ≤ n.ell.Yb ∧ Alg.coef ((0 : ℕ), (1 : ℤ)) Y + Alg.coef ((0 : ℕ), (-1 : ℤ)) Y = 0)
     (hnM : ∀ k < n.K', ∀ c ∈ blockCo n.J n.M, ∑ i ∈ blockCo n.J n.M, ‖Mat k i c‖ ≤ (n.nX.getD k 0 : ℚ))
-    (hXA : ∀ x : ℝ, |x| ≤ 1 → ∀ (Y : S ρ) (ω : ℝ), thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ) = (Y, (ω : ℂ)) →
-      ∀ f : S ρ, ‖XhPoly n.K' (blockCo n.J n.M) Mat (x : ℂ) ((thetaX ρ).symm (Aop ρ 0 (n.c + n.h * x) (ω : ℂ) f, 0))‖ ≤ n.ell.XA * ‖f‖)
-    (hXAd : ∀ x : ℝ, |x| ≤ 1 → ∀ (Y : S ρ) (ω : ℝ), thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ) = (Y, (ω : ℂ)) →
-      ∀ f : S ρ, ‖XhPoly n.K' (blockCo n.J n.M) Mat (x : ℂ) ((thetaX ρ).symm (Ader ρ (n.c + n.h * x) (ω : ℂ) f, 0))‖ ≤ n.ell.XAd * ‖f‖)
+    (hXAcol : ∀ x : ℝ, |x| ≤ 1 → ∀ (Y : S ρ) (ω : ℝ), thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ) = (Y, (ω : ℂ)) →
+      ∀ p : Idx, some p ∈ blockCo n.J n.M →
+        ‖(1 + ((n.c + n.h * x : ℝ) : ℂ) * (2 * p.1 + 1)) / ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (ω : ℂ))‖ *
+          ∑ i ∈ blockCo n.J n.M, ‖∑ k ∈ Finset.range n.K', (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval (x : ℂ) * Mat k i (some p)‖ ≤ n.ell.XA)
     -- the real field at each real e
     (hflds : ∀ x : ℝ, |x| ≤ 1 → (0 ≤ n.c + n.h * x ∧ n.c + n.h * x < 1) ∧
       TauFields (Icc (n.a : ℝ) n.b) (chebPoly n.K cx n.a n.b) (chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b) E₁ n.eps1
@@ -177,6 +177,34 @@ theorem box_certificate (n : BoxNumbers) (hn : n.Check ρ) (cx : ℕ → EOdd ρ
     simp only [Complex.ofReal_re] at h1
     have hw0 : (n.fld.wlow : ℝ) ≤ (floor n.om : ℝ) := by exact_mod_cast hn.hwlow
     exact hw0.trans h1
+  have hmem : ∀ x : ℝ, |x| ≤ 1 → n.c + n.h * x ∈ Icc (n.a : ℝ) n.b := fun x hx => by
+    have := abs_le.1 hx
+    unfold BoxNumbers.c BoxNumbers.h
+    constructor <;> nlinarith [this.1, this.2]
+  have hXA : ∀ x : ℝ, |x| ≤ 1 → ∀ (Y : S ρ) (ω : ℝ), thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ) = (Y, (ω : ℂ)) →
+      ∀ f : S ρ, ‖XhPoly n.K' (blockCo n.J n.M) Mat (x : ℂ) ((thetaX ρ).symm (Aop ρ 0 (n.c + n.h * x) (ω : ℂ) f, 0))‖ ≤ n.ell.XA * ‖f‖ := by
+    intro x hx Y ω hY f
+    have hw := hwlow x hx Y ω hY
+    have hw0 : (0 : ℝ) < n.fld.wlow := by exact_mod_cast hn.hwlow0
+    have hωne : ω ≠ 0 := fun h => by rw [h, abs_zero] at hw; linarith
+    have hex := hmem x hx
+    have h1e : 1 + (n.c + n.h * x) ≤ (n.ell.XA : ℝ) := by
+      have := hn.hXA1; have := hex.2.trans hn.hef; linarith
+    exact hXA_of_cols hn.hK' (blockCo_odd n.J n.M) Mat (x : ℂ) (le_trans (by exact_mod_cast hn.ha) hex.1) hωne h1e (hXAcol x hx Y ω hY) f
+  have hXAd : ∀ x : ℝ, |x| ≤ 1 → ∀ (Y : S ρ) (ω : ℝ), thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ) = (Y, (ω : ℂ)) →
+      ∀ f : S ρ, ‖XhPoly n.K' (blockCo n.J n.M) Mat (x : ℂ) ((thetaX ρ).symm (Ader ρ (n.c + n.h * x) (ω : ℂ) f, 0))‖ ≤ n.ell.XAd * ‖f‖ := by
+    intro x hx Y ω hY f
+    have hw := hwlow x hx Y ω hY
+    have hw0 : (0 : ℝ) < n.fld.wlow := by exact_mod_cast hn.hwlow0
+    have hωne : ω ≠ 0 := fun h => by rw [h, abs_zero] at hw; linarith
+    have hex := hmem x hx
+    have h1e : 1 + (n.c + n.h * x) ≤ (n.ell.XA : ℝ) := by
+      have := hn.hXA1; have := hex.2.trans hn.hef; linarith
+    have hXAd' : (n.ell.XA : ℝ) / |ω| ≤ n.ell.XAd := by
+      have h0 : (0 : ℝ) ≤ n.ell.XA := by exact_mod_cast hn.hXA0
+      exact (div_le_div_of_nonneg_left h0 hw0 hw).trans (by exact_mod_cast hn.hXAdw)
+    exact hXAd_of_cols hn.hK' (blockCo_odd n.J n.M) Mat (x : ℂ) (le_trans (by exact_mod_cast hn.ha) hex.1) hωne h1e hXAd'
+      (hXAcol x hx Y ω hY) f
   have hZc := contr_box (ρ := ρ) (a := n.a) (b := n.b) (c := n.c) (h := n.h) (J := n.J) (M := n.M) (M₂ := n.M₂) hn.hM₂ hab' rfl rfl
     (N₀ := n.N₀) (x₀C := chebPolyC n.K (fun k => thetaX ρ ((cx k : EOdd ρ) : XP ρ)) n.a n.b) (E₁ := E₁) (ε₁ := n.eps1)
     (q := n.fld.qt) (R' := n.R') hvr hC hXd hXO (by exact_mod_cast hn.hXO0) hnum1 hnumW1 hn.hq (XPoly n.K' (blockCo n.J n.M) Mat n.a n.b)
