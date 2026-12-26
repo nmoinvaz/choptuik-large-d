@@ -1,0 +1,909 @@
+import Mathlib
+import DSS.EchoFreeCenter
+import DSS.EchoFreeStart
+import DSS.EchoFreeAlgebra
+import DSS.EchoFreeSigns
+import DSS.EchoFreeCone
+
+/-!
+# Theorem 1 of notes/NEW_MATH.md, steps 2 and 3: the node at N not whole (proof/FORMAL.md row 69; #1329)
+
+The plane system w′ = w (w + 2) + κ (w + ψ)², ψ′ = 2N ((1 + w) ψ − w) has the node (0, 0) with the rates 2 and 2N.
+Poincaré's theorem for it (analytic coordinates with ξ′ = 2ξ, η′ = 2Nη, N > 1 not whole) is **not** proved here. What is
+proved is the part that Theorem 1 uses.
+
+**The divisors** of the monomials ξ^i η^j (i + j ≥ 2) in the two equations are 2 i + 2 N j − 2 (`div1`) and
+2 i + 2 N j − 2 N (`div2`).
+* `div1_ge`: for N ≥ 1, `div1` ≥ 2 (its smallest value, at (i, j) = (2, 0), `div1_min`) and `div1` ≥ i + j.
+* `div2_ge`: for N > 1 with |N − k| ≥ δ > 0 for every natural k (N in a compact interval without whole numbers has such a δ),
+  |`div2`| ≥ min (2, 2δ) (the smallest value is 2 δ' at (i, 0), i the whole number nearest to N, or 2) and
+  |`div2`| ≥ min (1, δ/N) (i + j): the divisors grow like i + j.
+* `div2_ge_near`: for |N − k| < 1/2, k ≥ 2, all divisors of the second equation except that of ξ^k (the resonant
+  monomial (k, 0), the one kept by Dulac's normal form with a parameter) are at least 1 and at least min (1, 1/(2N)) (i + j),
+  uniformly on the whole interval around k. This is the divisor estimate that the normal form with a parameter needs;
+  the normal form itself is not proved.
+
+**The analytic slow curve** (Briot–Bouquet by majorants). The slow curve ψ = Σ a_j w^j of (S7) (`echoA`,
+`DSS/EchoFreeSigns.lean`; 2 (N − j) a_j = R_j) has a positive radius of convergence for N > 1 not whole:
+* `exists_gap`: |N − j| ≥ c j for all j, c = min (1/2, δ/(2N));
+* `slow_step`: with T = Σ_{i ≤ L} |a_i| ρ^i, the sum to order L + 1 is at most
+  |a₁| ρ + (1/(2c)) ((1 + N) ρ T + (|κ|/ρ)(ρ + T)² T); the factor j of ψ′ in the cubic term is absorbed by the
+  denominator c j, and the 1/ρ is paid by (ρ + T)² = O(ρ²);
+* `slow_bound`: Σ_{i ≤ L+1} |a_i| ρ^i ≤ B ρ for all L, with B = 2 N/(N − 1) = 2 a₁ and
+  ρ = `slowRho n N c` = c/((1 + N) + |κ| (1 + B)²); `slow_ok`: the series is `Ok ρ`;
+* `Eser_zero`, `slow_curve`: the sum ψ₀ solves the plane system for |w| < ρ, ψ₀(0) = 0, ψ₀′(0) = N/(N − 1)
+  (`slow_curve_zero`). Only C = 0 is analytic: the other curves are below.
+
+**The other curves** (`deviation`, `slow_curve_deviation`). Let ψ be a solution of the plane system on (0, w₁), w₁ ≤ ρ/2, with
+|ψ − ψ₀| ≤ w (it enters the node along the slow direction), N > 1, κ ≥ 0. Then z = ψ − ψ₀ obeys z′ = z H(w), with
+|H − N/w| ≤ L (`Hf_bound`), so r = z/w^N has r′ = r h, |h| ≤ L: r(v)² e^{−2L (v − w)} ≤ r(w)² ≤ r(v)² e^{2L (v − w)} for
+w < v, so r vanishes nowhere or everywhere, and r has a limit C at 0⁺: ψ − ψ₀ = C w^N (1 + o(1)), C ≠ 0 unless ψ = ψ₀.
+
+The hypothesis |ψ − ψ₀| ≤ w is the statement that the curve enters the node along the slow direction. In Poincaré's
+coordinates every curve in a neighborhood except ξ = 0 does (η = C ξ^N, N > 1); here it is a hypothesis, named in the
+statement. For the center's solution it is not proved (the barrier argument gives ψ² < 2 w (1 − ψ) only, `S4_invariant_Ioc`).
+
+Not in Lean: Poincaré's theorem (the change of coordinates), that the center's curve satisfies |ψ − ψ₀| ≤ w near the
+node, the continuity of C in N, and Dulac's normal form with a parameter near a whole N.
+-/
+
+namespace DSS.EchoFreeNode
+
+open Finset PowerSeries DSS.EchoFreeCenter DSS.EchoFreeStart
+open scoped PowerSeries Topology
+
+noncomputable section
+
+/-! ### The divisors of the node -/
+
+/-- The divisor of ξ^i η^j in the equation of ξ (rate 2): 2 i + 2 N j − 2. -/
+def div1 (N : ℝ) (i j : ℕ) : ℝ := 2 * i + 2 * N * j - 2
+
+/-- The divisor of ξ^i η^j in the equation of η (rate 2N): 2 i + 2 N j − 2 N. -/
+def div2 (N : ℝ) (i j : ℕ) : ℝ := 2 * i + 2 * N * j - 2 * N
+
+/-- For N ≥ 1 and i + j ≥ 2, the first divisor is at least 2 (its smallest value, at (i, j) = (2, 0)) and at least
+i + j. -/
+theorem div1_ge {N : ℝ} (hN : 1 ≤ N) {i j : ℕ} (h : 2 ≤ i + j) :
+    2 ≤ div1 N i j ∧ ((i : ℝ) + j) ≤ div1 N i j := by
+  have h2 : (2 : ℝ) ≤ i + j := by exact_mod_cast h
+  have hj : (j : ℝ) ≤ N * j := by nlinarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]
+  unfold div1
+  constructor <;> nlinarith [(Nat.cast_nonneg i : (0 : ℝ) ≤ i)]
+
+theorem div1_min (N : ℝ) : div1 N 2 0 = 2 := by unfold div1; norm_num
+
+/-- The second divisor, for N > 1 with every |N − k| ≥ δ (N not whole, k a natural number) and i + j ≥ 2: at least
+min (2, 2 δ), and at least min (1, δ/N) (i + j). -/
+theorem div2_ge {N δ : ℝ} (hN : 1 < N) (hδ : 0 < δ) (hNδ : ∀ k : ℕ, δ ≤ |N - k|) {i j : ℕ} (h : 2 ≤ i + j) :
+    min 2 (2 * δ) ≤ |div2 N i j| ∧ min 1 (δ / N) * ((i : ℝ) + j) ≤ |div2 N i j| := by
+  have hN0 : 0 < N := by linarith
+  have hc1 : min 1 (δ / N) ≤ 1 := min_le_left _ _
+  have hc2 : min 1 (δ / N) ≤ δ / N := min_le_right _ _
+  have hc0 : 0 ≤ min 1 (δ / N) := le_min (by norm_num) (by positivity)
+  unfold div2
+  rcases Nat.eq_zero_or_pos j with rfl | hj
+  · have hi : 2 ≤ i := by omega
+    have hi' : (2 : ℝ) ≤ i := by exact_mod_cast hi
+    have hk := hNδ i
+    have e : 2 * (i : ℝ) + 2 * N * ((0 : ℕ) : ℝ) - 2 * N = 2 * ((i : ℝ) - N) := by push_cast; ring
+    rw [e, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+    have hab : |(i : ℝ) - N| = |N - i| := abs_sub_comm _ _
+    rw [hab]
+    refine ⟨?_, ?_⟩
+    · exact (min_le_right _ _).trans (by linarith)
+    · push_cast
+      rw [add_zero]
+      rcases le_or_gt (i : ℝ) (2 * N) with hle | hgt
+      · have : min 1 (δ / N) * i ≤ δ / N * (2 * N) := mul_le_mul hc2 hle (by positivity) (by positivity)
+        have e2 : δ / N * (2 * N) = 2 * δ := by field_simp
+        nlinarith
+      · have : (i : ℝ) ≤ 2 * |N - i| := by
+          have : |N - i| = i - N := by rw [abs_sub_comm, abs_of_pos (by linarith)]
+          rw [this]; linarith
+        nlinarith
+  · have hj1 : (1 : ℝ) ≤ j := by exact_mod_cast hj
+    have hpos : 0 ≤ 2 * (i : ℝ) + 2 * N * j - 2 * N := by
+      nlinarith [(Nat.cast_nonneg i : (0 : ℝ) ≤ i)]
+    rw [abs_of_nonneg hpos]
+    rcases Nat.lt_or_ge j 2 with hj2 | hj2
+    · have hj_eq : j = 1 := by omega
+      subst hj_eq
+      have hi : 1 ≤ i := by omega
+      have hi' : (1 : ℝ) ≤ i := by exact_mod_cast hi
+      push_cast
+      refine ⟨?_, ?_⟩
+      · exact (min_le_left _ _).trans (by nlinarith)
+      · nlinarith
+    · have hj2' : (2 : ℝ) ≤ j := by exact_mod_cast hj2
+      have hi0 : (0 : ℝ) ≤ i := Nat.cast_nonneg i
+      have e3 : 2 * (j - 1 : ℝ) ≤ 2 * N * (j - 1) := by nlinarith
+      refine ⟨?_, ?_⟩
+      · exact (min_le_left _ _).trans (by nlinarith)
+      · nlinarith
+
+/-- Near a whole k ≥ 2 (|N − k| < 1/2), all divisors of the second equation but that of ξ^k (the resonant monomial,
+(i, j) = (k, 0)) are at least 1 and at least min (1, 1/(2N)) (i + j): the normal form keeps the one monomial ξ^k and the
+others stay away from 0 on the whole interval. -/
+theorem div2_ge_near {N : ℝ} {k : ℕ} (hk : 2 ≤ k) (hNk : |N - k| < 1 / 2) {i j : ℕ} (h : 2 ≤ i + j)
+    (hne : ¬(j = 0 ∧ i = k)) :
+    1 ≤ |div2 N i j| ∧ min 1 (1 / (2 * N)) * ((i : ℝ) + j) ≤ |div2 N i j| := by
+  have hk' : (2 : ℝ) ≤ k := by exact_mod_cast hk
+  obtain ⟨hl, hu⟩ := abs_lt.mp hNk
+  have hN : 3 / 2 < N := by linarith
+  have hN0 : 0 < N := by linarith
+  have hc1 : min 1 (1 / (2 * N)) ≤ 1 := min_le_left _ _
+  have hc2 : min 1 (1 / (2 * N)) ≤ 1 / (2 * N) := min_le_right _ _
+  have hc0 : 0 ≤ min 1 (1 / (2 * N)) := le_min (by norm_num) (by positivity)
+  unfold div2
+  rcases Nat.eq_zero_or_pos j with rfl | hj
+  · have hi : 2 ≤ i := by omega
+    have hik : i ≠ k := fun h => hne ⟨rfl, h⟩
+    have hi' : (2 : ℝ) ≤ i := by exact_mod_cast hi
+    have hdist : 1 / 2 ≤ |N - i| := by
+      rcases lt_or_gt_of_ne hik with hlt | hgt
+      · have : (i : ℝ) + 1 ≤ k := by exact_mod_cast hlt
+        rw [abs_of_pos (by linarith)]; linarith
+      · have : (k : ℝ) + 1 ≤ i := by exact_mod_cast hgt
+        rw [abs_sub_comm, abs_of_pos (by linarith)]; linarith
+    have e : 2 * (i : ℝ) + 2 * N * ((0 : ℕ) : ℝ) - 2 * N = 2 * ((i : ℝ) - N) := by push_cast; ring
+    rw [e, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2), abs_sub_comm]
+    refine ⟨by linarith, ?_⟩
+    push_cast
+    rw [add_zero]
+    rcases le_or_gt (i : ℝ) (2 * N) with hle | hgt
+    · have : min 1 (1 / (2 * N)) * i ≤ 1 / (2 * N) * (2 * N) :=
+        mul_le_mul hc2 hle (by positivity) (by positivity)
+      have e2 : 1 / (2 * N) * (2 * N) = 1 := by field_simp
+      nlinarith
+    · have : (i : ℝ) ≤ 2 * |N - i| := by
+        have : |N - i| = i - N := by rw [abs_sub_comm, abs_of_pos (by linarith)]
+        rw [this]; linarith
+      nlinarith
+  · have hj1 : (1 : ℝ) ≤ j := by exact_mod_cast hj
+    have hpos : 0 ≤ 2 * (i : ℝ) + 2 * N * j - 2 * N := by
+      nlinarith [(Nat.cast_nonneg i : (0 : ℝ) ≤ i)]
+    rw [abs_of_nonneg hpos]
+    rcases Nat.lt_or_ge j 2 with hj2 | hj2
+    · have hj_eq : j = 1 := by omega
+      subst hj_eq
+      have hi : 1 ≤ i := by omega
+      have hi' : (1 : ℝ) ≤ i := by exact_mod_cast hi
+      push_cast
+      refine ⟨by nlinarith, by nlinarith⟩
+    · have hj2' : (2 : ℝ) ≤ j := by exact_mod_cast hj2
+      have hi0 : (0 : ℝ) ≤ i := Nat.cast_nonneg i
+      have e3 : 2 * (j - 1 : ℝ) ≤ 2 * N * (j - 1) := by nlinarith
+      refine ⟨by nlinarith, by nlinarith⟩
+
+
+/-! ### The slow curve at the node: majorants -/
+
+open DSS.EchoFreeSigns DSS.EchoFreeAlgebra DSS.EchoFreeCenter
+
+theorem sq2_zero_one (a : ℕ → ℝ) : sq2 a 0 = 0 ∧ sq2 a 1 = 0 := by
+  have e1 : Finset.Ioo 0 1 = ∅ := by decide
+  simp [sq2, e1]
+
+theorem sum_range_shift (ρ : ℝ) (a : ℕ → ℝ) (L : ℕ) :
+    ∑ k ∈ range L, |a (k + 1)| * ρ ^ (k + 1) ≤ ∑ i ∈ range (L + 1), |a i| * ρ ^ i := by
+  rw [Finset.sum_range_succ' (fun i => |a i| * ρ ^ i) L]
+  have : 0 ≤ |a 0| * ρ ^ 0 := by positivity
+  linarith
+
+theorem sq2_sum {ρ : ℝ} (hρ : 0 ≤ ρ) (a : ℕ → ℝ) (L : ℕ) :
+    ∑ m ∈ range (L + 2), ρ ^ m * |sq2 a m| ≤ (∑ i ∈ range (L + 1), |EchoFreeSigns.tt a i| * ρ ^ i) ^ 2 := by
+  set U : ℕ → ℝ := fun i => if i < L + 1 then |EchoFreeSigns.tt a i| * ρ ^ i else 0 with hU
+  have hU0 : ∀ i, 0 ≤ U i := fun i => by
+    simp only [hU]; split_ifs <;> positivity
+  have h1 : ∀ m ∈ range (L + 2), ρ ^ m * |sq2 a m| ≤ ∑ q ∈ antidiagonal m, U q.1 * U q.2 := by
+    intro m hm
+    have hmL : m < L + 2 := mem_range.mp hm
+    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+    unfold sq2
+    calc ρ ^ m * |∑ i ∈ Ioo 0 m, EchoFreeSigns.tt a i * EchoFreeSigns.tt a (m - i)|
+        ≤ ρ ^ m * ∑ i ∈ Ioo 0 m, |EchoFreeSigns.tt a i * EchoFreeSigns.tt a (m - i)| := by
+          gcongr; exact Finset.abs_sum_le_sum_abs _ _
+      _ = ∑ i ∈ Ioo 0 m, (|EchoFreeSigns.tt a i| * ρ ^ i) * (|EchoFreeSigns.tt a (m - i)| * ρ ^ (m - i)) := by
+          rw [Finset.mul_sum]
+          refine Finset.sum_congr rfl fun i hi => ?_
+          rw [mem_Ioo] at hi
+          have : ρ ^ m = ρ ^ i * ρ ^ (m - i) := by rw [← pow_add]; congr 1; omega
+          rw [abs_mul, this]; ring
+      _ ≤ ∑ i ∈ Ioo 0 m, U i * U (m - i) := by
+          refine Finset.sum_le_sum fun i hi => ?_
+          rw [mem_Ioo] at hi
+          have hi1 : i ≤ L := by omega
+          have hi2 : m - i ≤ L := by omega
+          have e1 : U i = |EchoFreeSigns.tt a i| * ρ ^ i := by simp [hU, hi1]
+          have e2 : U (m - i) = |EchoFreeSigns.tt a (m - i)| * ρ ^ (m - i) := by
+            simp [hU, hi2]
+          exact le_of_eq (by rw [e1, e2])
+      _ ≤ ∑ i ∈ range (m + 1), U i * U (m - i) := by
+          refine Finset.sum_le_sum_of_subset_of_nonneg ?_ fun i _ _ => mul_nonneg (hU0 _) (hU0 _)
+          intro i hi
+          rw [mem_Ioo] at hi
+          rw [mem_range]; omega
+  calc ∑ m ∈ range (L + 2), ρ ^ m * |sq2 a m|
+      ≤ ∑ m ∈ range (L + 2), ∑ q ∈ antidiagonal m, U q.1 * U q.2 := Finset.sum_le_sum h1
+    _ ≤ (∑ i ∈ range (L + 2), U i) * ∑ j ∈ range (L + 2), U j := conv_le hU0 hU0 (L + 2)
+    _ = (∑ i ∈ range (L + 1), |EchoFreeSigns.tt a i| * ρ ^ i) ^ 2 := by
+        have : ∑ i ∈ range (L + 2), U i = ∑ i ∈ range (L + 1), |EchoFreeSigns.tt a i| * ρ ^ i := by
+          rw [Finset.sum_range_succ]
+          have : U (L + 1) = 0 := by simp [hU]
+          rw [this, add_zero]
+          refine Finset.sum_congr rfl fun i hi => ?_
+          have hi' : i ≤ L := by have := mem_range.mp hi; omega
+          simp [hU, hi']
+        rw [this, pow_two]
+
+/-- The weighted convolution that bounds ρ^j |cub a j|. -/
+def cubW (ρ : ℝ) (a : ℕ → ℝ) (j : ℕ) : ℝ :=
+  ∑ q ∈ antidiagonal j, (ρ ^ q.1 * |sq2 a q.1|) * (ρ ^ (q.2 + 1) * |a (q.2 + 1)|)
+
+theorem cub_le {ρ : ℝ} (hρ : 0 < ρ) (a : ℕ → ℝ) (j : ℕ) :
+    ρ * (ρ ^ j * |cub a j|) ≤ j * cubW ρ a j := by
+  unfold cubW cub
+  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  have h0 : ∀ m ∈ Icc 2 j, 0 ≤ (ρ ^ m * |sq2 a m|) * (ρ ^ (j - m + 1) * |a (j - m + 1)|) :=
+    fun m _ => by positivity
+  calc ρ * (ρ ^ j * |∑ m ∈ Icc 2 j, sq2 a m * (((j - m + 1 : ℕ) : ℝ) * a (j - m + 1))|)
+      ≤ ρ * (ρ ^ j * ∑ m ∈ Icc 2 j, |sq2 a m * (((j - m + 1 : ℕ) : ℝ) * a (j - m + 1))|) := by
+        gcongr; exact Finset.abs_sum_le_sum_abs _ _
+    _ = ∑ m ∈ Icc 2 j, ((ρ ^ m * |sq2 a m|) * (ρ ^ (j - m + 1) * |a (j - m + 1)|)) * ((j - m + 1 : ℕ) : ℝ) := by
+        rw [Finset.mul_sum, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun m hm => ?_
+        rw [mem_Icc] at hm
+        have : ρ * ρ ^ j = ρ ^ m * ρ ^ (j - m + 1) := by
+          rw [← pow_succ', ← pow_add]; congr 1; omega
+        rw [abs_mul, abs_mul, abs_of_nonneg (Nat.cast_nonneg (α := ℝ) (j - m + 1))]
+        calc ρ * (ρ ^ j * (|sq2 a m| * (((j - m + 1 : ℕ) : ℝ) * |a (j - m + 1)|)))
+            = (ρ * ρ ^ j) * (|sq2 a m| * (((j - m + 1 : ℕ) : ℝ) * |a (j - m + 1)|)) := by ring
+          _ = _ := by rw [this]; ring
+    _ ≤ ∑ m ∈ Icc 2 j, ((ρ ^ m * |sq2 a m|) * (ρ ^ (j - m + 1) * |a (j - m + 1)|)) * (j : ℝ) := by
+        refine Finset.sum_le_sum fun m hm => ?_
+        rw [mem_Icc] at hm
+        have : ((j - m + 1 : ℕ) : ℝ) ≤ j := by exact_mod_cast (by omega : j - m + 1 ≤ j)
+        exact mul_le_mul_of_nonneg_left this (h0 m (mem_Icc.mpr hm))
+    _ = j * ∑ m ∈ Icc 2 j, (ρ ^ m * |sq2 a m|) * (ρ ^ (j - m + 1) * |a (j - m + 1)|) := by
+        rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun m _ => ?_; ring
+    _ ≤ j * ∑ m ∈ range (j + 1), (ρ ^ m * |sq2 a m|) * (ρ ^ (j - m + 1) * |a (j - m + 1)|) := by
+        apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg j)
+        refine Finset.sum_le_sum_of_subset_of_nonneg ?_ fun m _ _ => by positivity
+        intro m hm; rw [mem_Icc] at hm; rw [mem_range]; omega
+
+theorem cubW_sum {ρ : ℝ} (hρ : 0 < ρ) (a : ℕ → ℝ) (L : ℕ) :
+    ∑ j ∈ range (L + 2), cubW ρ a j ≤
+      (∑ m ∈ range (L + 2), ρ ^ m * |sq2 a m|) * ∑ l ∈ range L, ρ ^ (l + 1) * |a (l + 1)| := by
+  obtain ⟨hs0, hs1⟩ := sq2_zero_one a
+  set F : ℕ → ℝ := fun m => ρ ^ m * |sq2 a m| with hF
+  set G : ℕ → ℝ := fun l => if l < L then ρ ^ (l + 1) * |a (l + 1)| else 0 with hG
+  have hF0 : ∀ i, 0 ≤ F i := fun i => by simp only [hF]; positivity
+  have hG0 : ∀ i, 0 ≤ G i := fun i => by simp only [hG]; split_ifs <;> positivity
+  have h1 : ∀ j ∈ range (L + 2), cubW ρ a j ≤ ∑ q ∈ antidiagonal j, F q.1 * G q.2 := by
+    intro j hj
+    have hjL : j < L + 2 := mem_range.mp hj
+    unfold cubW
+    refine Finset.sum_le_sum fun q hq => ?_
+    have hq' := Finset.HasAntidiagonal.mem_antidiagonal.mp hq
+    by_cases hl : q.2 < L
+    · simp [hF, hG, hl]
+    · have hq1 : q.1 = 0 ∨ q.1 = 1 := by omega
+      have : F q.1 = 0 := by
+        rcases hq1 with h | h <;> simp [hF, h, hs0, hs1]
+      simp only [hF] at this
+      rw [this]; simp only [zero_mul]
+      exact mul_nonneg (hF0 _) (hG0 _)
+  calc ∑ j ∈ range (L + 2), cubW ρ a j ≤ ∑ j ∈ range (L + 2), ∑ q ∈ antidiagonal j, F q.1 * G q.2 :=
+        Finset.sum_le_sum h1
+    _ ≤ (∑ i ∈ range (L + 2), F i) * ∑ j ∈ range (L + 2), G j := conv_le hF0 hG0 (L + 2)
+    _ = _ := by
+        congr 1
+        simp only [hG]
+        rw [← Finset.sum_filter]
+        have : (range (L + 2)).filter (fun l => l < L) = range L := by
+          ext l; simp only [mem_filter, mem_range]; omega
+        rw [this]
+
+/-- The step of the majorant argument for the slow curve (S7): with ρ > 0, c > 0 and |N − j| ≥ c j for j ≥ 2,
+and T = Σ_{i ≤ L} |a_i| ρ^i, the sum to order L + 1 is at most |a_1| ρ + (1/(2c)) ((1 + N) ρ T + (|κ|/ρ)(ρ + T)² T). -/
+theorem slow_step {n N ρ c : ℝ} (hρ : 0 < ρ) (hc : 0 < c) (hN : 1 < N)
+    (hden : ∀ j : ℕ, 2 ≤ j → c * j ≤ |N - j|) (L : ℕ) :
+    ∑ i ∈ range (L + 2), |echoA n N i| * ρ ^ i ≤ |echoA n N 1| * ρ +
+      1 / (2 * c) * ((1 + N) * ρ * ∑ i ∈ range (L + 1), |echoA n N i| * ρ ^ i +
+        |kap n N| / ρ * ((ρ + ∑ i ∈ range (L + 1), |echoA n N i| * ρ ^ i) ^ 2 *
+          ∑ i ∈ range (L + 1), |echoA n N i| * ρ ^ i)) := by
+  set a := echoA n N with ha
+  have ha0 : a 0 = 0 := echoA_zero n N
+  set T := ∑ i ∈ range (L + 1), |a i| * ρ ^ i with hT
+  have hT0 : 0 ≤ T := Finset.sum_nonneg fun i _ => by positivity
+  have hρ0 := hρ.le
+  have hsplit : ∑ i ∈ range (L + 2), |a i| * ρ ^ i =
+      |a 0| * ρ ^ 0 + |a 1| * ρ ^ 1 + ∑ k ∈ range L, |a (k + 2)| * ρ ^ (k + 2) := by
+    rw [Finset.sum_range_succ', Finset.sum_range_succ']
+    simp only [pow_zero, mul_one, pow_one]
+    ring
+  rw [hsplit, ha0]
+  simp only [abs_zero, pow_zero, mul_one, pow_one, zero_add]
+  -- per k
+  have hk : ∀ k ∈ range L, |a (k + 2)| * ρ ^ (k + 2) ≤
+      1 / (2 * c) * ((1 + N) * ρ * (|a (k + 1)| * ρ ^ (k + 1)) + |kap n N| / ρ * cubW ρ a (k + 2)) := by
+    intro k _
+    have hj : 2 ≤ k + 2 := by omega
+    have hjpos : (0 : ℝ) < ((k + 2 : ℕ) : ℝ) := by positivity
+    have hNj : N ≠ ((k + 2 : ℕ) : ℝ) := by
+      intro h
+      have := hden (k + 2) hj
+      rw [h, sub_self, abs_zero] at this
+      nlinarith
+    have hspec := echoA_spec n N hj hNj
+    have hden' := hden (k + 2) hj
+    have hR : |Rj n N a (k + 2)| = 2 * |N - ((k + 2 : ℕ) : ℝ)| * |a (k + 2)| := by
+      rw [← hspec, abs_mul, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+    have hRb : |Rj n N a (k + 2)| ≤ |((k + 2 : ℕ) : ℝ) - 1 - 2 * N| * |a (k + 1)| + |kap n N| * |cub a (k + 2)| := by
+      unfold Rj
+      calc _ ≤ |(((k + 2 : ℕ) : ℝ) - 1 - 2 * N) * a (k + 2 - 1)| + |kap n N * cub a (k + 2)| := abs_add_le _ _
+        _ = _ := by rw [abs_mul, abs_mul]; rfl
+    have hlow : 2 * c * ((k + 2 : ℕ) : ℝ) * |a (k + 2)| ≤ |Rj n N a (k + 2)| := by
+      rw [hR]
+      have : 2 * c * ((k + 2 : ℕ) : ℝ) ≤ 2 * |N - ((k + 2 : ℕ) : ℝ)| := by linarith
+      exact mul_le_mul_of_nonneg_right this (abs_nonneg _)
+    have hcoef : |((k + 2 : ℕ) : ℝ) - 1 - 2 * N| ≤ (1 + N) * ((k + 2 : ℕ) : ℝ) := by
+      have h2 : (2 : ℝ) ≤ ((k + 2 : ℕ) : ℝ) := by exact_mod_cast hj
+      rw [abs_le]; constructor <;> nlinarith
+    have hcub := cub_le hρ a (k + 2)
+    -- multiply by ρ^(k+2) and divide by j
+    have e1 : 2 * c * (ρ ^ (k + 2) * |a (k + 2)|) * ((k + 2 : ℕ) : ℝ) ≤
+        ρ ^ (k + 2) * (|((k + 2 : ℕ) : ℝ) - 1 - 2 * N| * |a (k + 1)|) + |kap n N| * (ρ ^ (k + 2) * |cub a (k + 2)|) := by
+      have := mul_le_mul_of_nonneg_left (hlow.trans hRb) (pow_nonneg hρ0 (k + 2))
+      nlinarith
+    have e2 : ρ ^ (k + 2) * (|((k + 2 : ℕ) : ℝ) - 1 - 2 * N| * |a (k + 1)|) ≤
+        (1 + N) * ((k + 2 : ℕ) : ℝ) * (ρ * (|a (k + 1)| * ρ ^ (k + 1))) := by
+      have : ρ ^ (k + 2) * (|((k + 2 : ℕ) : ℝ) - 1 - 2 * N| * |a (k + 1)|) =
+          |((k + 2 : ℕ) : ℝ) - 1 - 2 * N| * (ρ * (|a (k + 1)| * ρ ^ (k + 1))) := by ring
+      rw [this]
+      have h3 : 0 ≤ ρ * (|a (k + 1)| * ρ ^ (k + 1)) := by positivity
+      exact mul_le_mul_of_nonneg_right hcoef h3
+    have e3 : |kap n N| * (ρ ^ (k + 2) * |cub a (k + 2)|) ≤
+        |kap n N| / ρ * (((k + 2 : ℕ) : ℝ) * cubW ρ a (k + 2)) := by
+      have : ρ ^ (k + 2) * |cub a (k + 2)| ≤ (((k + 2 : ℕ) : ℝ) * cubW ρ a (k + 2)) / ρ := by
+        rw [le_div_iff₀ hρ]; linarith [hcub]
+      calc |kap n N| * (ρ ^ (k + 2) * |cub a (k + 2)|) ≤ |kap n N| * ((((k + 2 : ℕ) : ℝ) * cubW ρ a (k + 2)) / ρ) :=
+            mul_le_mul_of_nonneg_left this (abs_nonneg _)
+        _ = _ := by ring
+    have hmain : 2 * c * (ρ ^ (k + 2) * |a (k + 2)|) * ((k + 2 : ℕ) : ℝ) ≤
+        ((1 + N) * ρ * (|a (k + 1)| * ρ ^ (k + 1)) + |kap n N| / ρ * cubW ρ a (k + 2)) * ((k + 2 : ℕ) : ℝ) := by
+      calc 2 * c * (ρ ^ (k + 2) * |a (k + 2)|) * ((k + 2 : ℕ) : ℝ)
+          ≤ _ := e1
+        _ ≤ (1 + N) * ((k + 2 : ℕ) : ℝ) * (ρ * (|a (k + 1)| * ρ ^ (k + 1))) +
+            |kap n N| / ρ * (((k + 2 : ℕ) : ℝ) * cubW ρ a (k + 2)) := add_le_add e2 e3
+        _ = _ := by ring
+    have h4 := le_of_mul_le_mul_right hmain hjpos
+    have h5 : |a (k + 2)| * ρ ^ (k + 2) * (2 * c) ≤
+        (1 + N) * ρ * (|a (k + 1)| * ρ ^ (k + 1)) + |kap n N| / ρ * cubW ρ a (k + 2) := by linarith
+    rw [one_div, ← div_eq_inv_mul, le_div_iff₀ (by positivity)]
+    exact h5
+  have hsum1 : ∑ k ∈ range L, |a (k + 1)| * ρ ^ (k + 1) ≤ T := sum_range_shift ρ a L
+  have hsum2 : ∑ k ∈ range L, cubW ρ a (k + 2) ≤ (ρ + T) ^ 2 * T := by
+    have hc0 : ∀ j, 0 ≤ cubW ρ a j := fun j => Finset.sum_nonneg fun q _ => by positivity
+    have h1 : ∑ k ∈ range L, cubW ρ a (k + 2) ≤ ∑ j ∈ range (L + 2), cubW ρ a j := by
+      rw [Finset.sum_range_succ' (fun j => cubW ρ a j) (L + 1), Finset.sum_range_succ' (fun j => cubW ρ a (j + 1)) L]
+      linarith [hc0 0, hc0 1]
+    refine h1.trans ((cubW_sum hρ a L).trans ?_)
+    have hF := sq2_sum hρ0 a L
+    have hS : ∑ i ∈ range (L + 1), |EchoFreeSigns.tt a i| * ρ ^ i ≤ ρ + T := by
+      have hpt : ∀ i ∈ range (L + 1), |EchoFreeSigns.tt a i| * ρ ^ i ≤ |a i| * ρ ^ i + (if i = 1 then ρ else 0) := by
+        intro i _
+        by_cases h : i = 1
+        · subst h
+          have e : EchoFreeSigns.tt a 1 = a 1 + 1 := by simp [EchoFreeSigns.tt]
+          have h1 : |a 1 + 1| ≤ |a 1| + 1 := by
+            have := abs_add_le (a 1) 1
+            simpa using this
+          have h2 : |EchoFreeSigns.tt a 1| * ρ ^ 1 ≤ (|a 1| + 1) * ρ ^ 1 := by
+            rw [e]; exact mul_le_mul_of_nonneg_right h1 (by positivity)
+          have key : (if (1 : ℕ) = 1 then ρ else 0) = ρ := by simp
+          rw [key]
+          simp only [pow_one] at h2 ⊢
+          linarith
+        · simp [EchoFreeSigns.tt, h]
+      refine (Finset.sum_le_sum hpt).trans ?_
+      rw [Finset.sum_add_distrib, Finset.sum_ite_eq' ]
+      by_cases hL : 1 ∈ range (L + 1)
+      · simp [hL]; linarith
+      · simp [hL]; linarith
+    have hG : ∑ l ∈ range L, ρ ^ (l + 1) * |a (l + 1)| ≤ T :=
+      le_trans (le_of_eq (Finset.sum_congr rfl fun l _ => mul_comm _ _)) hsum1
+    have hnn : 0 ≤ ∑ i ∈ range (L + 1), |EchoFreeSigns.tt a i| * ρ ^ i := Finset.sum_nonneg fun i _ => by positivity
+    exact mul_le_mul (hF.trans (pow_le_pow_left₀ hnn hS 2)) hG (Finset.sum_nonneg fun l _ => by positivity)
+      (by positivity)
+  have hfin : ∑ k ∈ range L, |a (k + 2)| * ρ ^ (k + 2) ≤
+      1 / (2 * c) * ((1 + N) * ρ * T + |kap n N| / ρ * ((ρ + T) ^ 2 * T)) := by
+    refine (Finset.sum_le_sum hk).trans ?_
+    rw [← Finset.mul_sum, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
+    apply mul_le_mul_of_nonneg_left _ (by positivity)
+    have h1 := mul_le_mul_of_nonneg_left hsum1 (by positivity : 0 ≤ (1 + N) * ρ)
+    have h2 := mul_le_mul_of_nonneg_left hsum2 (by positivity : 0 ≤ |kap n N| / ρ)
+    linarith
+  exact add_le_add le_rfl hfin
+
+/-- The distance of a real N that is not whole to the natural numbers, and the constant c of
+|N − j| ≥ c j: c = min (1/2, δ/(2N)), δ = min (fract N, 1 − fract N). -/
+theorem exists_gap {N : ℝ} (hN : 1 < N) (hint : ∀ k : ℕ, N ≠ k) :
+    ∃ c : ℝ, 0 < c ∧ ∀ j : ℕ, c * j ≤ |N - j| := by
+  have hN0 : 0 < N := by linarith
+  set k0 : ℕ := ⌊N⌋₊ with hk0
+  have h1 : (k0 : ℝ) ≤ N := Nat.floor_le hN0.le
+  have h2 : N < (k0 : ℝ) + 1 := Nat.lt_floor_add_one N
+  have h3 : (k0 : ℝ) < N := lt_of_le_of_ne h1 (fun h => hint k0 h.symm)
+  set δ := min (N - k0) (k0 + 1 - N) with hδ
+  have hδ0 : 0 < δ := lt_min (by linarith) (by linarith)
+  have hgap : ∀ j : ℕ, δ ≤ |N - j| := by
+    intro j
+    rcases Nat.lt_or_ge k0 j with hj | hj
+    · have : (k0 : ℝ) + 1 ≤ j := by exact_mod_cast hj
+      rw [abs_sub_comm, abs_of_pos (by linarith)]
+      have := min_le_right (N - k0) (k0 + 1 - N)
+      linarith
+    · have : (j : ℝ) ≤ k0 := by exact_mod_cast hj
+      rw [abs_of_pos (by linarith)]
+      have := min_le_left (N - k0) (k0 + 1 - N)
+      linarith
+  refine ⟨min (1 / 2) (δ / (2 * N)), lt_min (by norm_num) (by positivity), fun j => ?_⟩
+  have hc1 : min (1 / 2) (δ / (2 * N)) ≤ 1 / 2 := min_le_left _ _
+  have hc2 : min (1 / 2) (δ / (2 * N)) ≤ δ / (2 * N) := min_le_right _ _
+  have hc0 : 0 ≤ min (1 / 2) (δ / (2 * N)) := le_min (by norm_num) (by positivity)
+  rcases le_or_gt (j : ℝ) (2 * N) with hj | hj
+  · calc min (1 / 2) (δ / (2 * N)) * j ≤ δ / (2 * N) * (2 * N) :=
+          mul_le_mul hc2 hj (Nat.cast_nonneg j) (by positivity)
+      _ = δ := by field_simp
+      _ ≤ |N - j| := hgap j
+  · have : |N - j| = j - N := by rw [abs_sub_comm, abs_of_pos (by linarith)]
+    rw [this]
+    nlinarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]
+
+/-- B = 2 |a_1| = 2 N/(N − 1), and ρ = c/((1 + N) + |κ| (1 + B)²). -/
+def slowB (N : ℝ) : ℝ := 2 * (N / (N - 1))
+
+def slowRho (n N c : ℝ) : ℝ := c / ((1 + N) + |kap n N| * (1 + slowB N) ^ 2)
+
+theorem slowB_pos {N : ℝ} (hN : 1 < N) : 0 < slowB N := by
+  have : 0 < N - 1 := by linarith
+  simp only [slowB]; positivity
+
+theorem slowRho_pos {n N c : ℝ} (hc : 0 < c) (hN : 1 < N) : 0 < slowRho n N c := by
+  have := slowB_pos hN
+  simp only [slowRho]; positivity
+
+theorem slowRho_mul {n N c : ℝ} (hc : 0 < c) (hN : 1 < N) :
+    slowRho n N c * ((1 + N) + |kap n N| * (1 + slowB N) ^ 2) = c := by
+  have := slowB_pos hN
+  have h : 0 < (1 + N) + |kap n N| * (1 + slowB N) ^ 2 := by positivity
+  unfold slowRho
+  field_simp
+
+theorem slow_bound {n N c : ℝ} (hc : 0 < c) (hN : 1 < N) (hden : ∀ j : ℕ, 2 ≤ j → c * j ≤ |N - j|) :
+    ∀ L : ℕ, ∑ i ∈ range (L + 2), |echoA n N i| * slowRho n N c ^ i ≤ slowB N * slowRho n N c := by
+  have hN1 : 0 < N - 1 := by linarith
+  have ha1 : echoA n N 1 = N / (N - 1) := echoA_one n N
+  have ha1p : 0 < N / (N - 1) := by positivity
+  have hB0 := slowB_pos hN
+  have hρ := slowRho_pos (n := n) hc hN
+  have hρD := slowRho_mul (n := n) hc hN
+  have hBa : N / (N - 1) = slowB N / 2 := by simp only [slowB]; ring
+  generalize slowRho n N c = ρ at *
+  generalize hBdef : slowB N = B at *
+  generalize hkap : |kap n N| = K at *
+  have hK0 : 0 ≤ K := by rw [← hkap]; exact abs_nonneg _
+  intro L
+  induction L with
+  | zero =>
+    have : ∑ i ∈ range (0 + 2), |echoA n N i| * ρ ^ i = |echoA n N 1| * ρ := by
+      simp [Finset.sum_range_succ, echoA_zero]
+    rw [this, ha1, abs_of_pos ha1p, hBa]
+    nlinarith
+  | succ L ih =>
+    have h := slow_step (n := n) hρ hc hN hden (L + 1)
+    rw [hkap] at h
+    have hT0 : 0 ≤ ∑ i ∈ range (L + 1 + 1), |echoA n N i| * ρ ^ i := Finset.sum_nonneg fun i _ => by positivity
+    have hTB : ∑ i ∈ range (L + 1 + 1), |echoA n N i| * ρ ^ i ≤ B * ρ := ih
+    refine h.trans ?_
+    rw [abs_of_pos (by rw [ha1]; exact ha1p), ha1, hBa]
+    set T := ∑ i ∈ range (L + 1 + 1), |echoA n N i| * ρ ^ i with hT
+    have e1 : (1 + N) * ρ * T ≤ (1 + N) * ρ * (B * ρ) := mul_le_mul_of_nonneg_left hTB (by positivity)
+    have e2 : (ρ + T) ^ 2 * T ≤ (ρ + B * ρ) ^ 2 * (B * ρ) :=
+      mul_le_mul (pow_le_pow_left₀ (by positivity) (by linarith) 2) hTB hT0 (by positivity)
+    have e3 : K / ρ * ((ρ + T) ^ 2 * T) ≤ K / ρ * ((ρ + B * ρ) ^ 2 * (B * ρ)) :=
+      mul_le_mul_of_nonneg_left e2 (by positivity)
+    have e4 : (1 + N) * ρ * (B * ρ) + K / ρ * ((ρ + B * ρ) ^ 2 * (B * ρ)) =
+        ρ * (B * (ρ * ((1 + N) + K * (1 + B) ^ 2))) := by
+      field_simp
+    have e5 : 1 / (2 * c) * ((1 + N) * ρ * T + K / ρ * ((ρ + T) ^ 2 * T)) ≤
+        1 / (2 * c) * (ρ * (B * c)) := by
+      apply mul_le_mul_of_nonneg_left _ (by positivity)
+      rw [← hρD]
+      nlinarith
+    have e6 : 1 / (2 * c) * (ρ * (B * c)) = B * ρ / 2 := by
+      field_simp
+    linarith
+
+theorem slow_ok {n N c : ℝ} (hc : 0 < c) (hN : 1 < N) (hden : ∀ j : ℕ, 2 ≤ j → c * j ≤ |N - j|) :
+    Ok (slowRho n N c) (ser (echoA n N)) := by
+  have hρ := slowRho_pos (n := n) hc hN
+  refine ok_of_bound hρ (M := slowB N * slowRho n N c) fun i => ?_
+  rw [coeff_ser_eq]
+  have := slow_bound (n := n) hc hN hden i
+  have h2 : |echoA n N i| * slowRho n N c ^ i ≤ ∑ l ∈ range (i + 2), |echoA n N l| * slowRho n N c ^ l :=
+    Finset.single_le_sum (f := fun l => |echoA n N l| * slowRho n N c ^ l) (fun l _ => by positivity)
+      (mem_range.mpr (by omega))
+  linarith
+
+
+theorem ne_of_gap {N c : ℝ} (hc : 0 < c) (hden : ∀ j : ℕ, 2 ≤ j → c * j ≤ |N - j|) {j : ℕ} (hj : 2 ≤ j) :
+    (j : ℝ) ≠ N := by
+  intro h
+  have := hden j hj
+  rw [← h, sub_self, abs_zero] at this
+  have h2 : (2 : ℝ) ≤ j := by exact_mod_cast hj
+  nlinarith
+
+/-- The formal slow curve solves the plane system at every order, N not whole. -/
+theorem Eser_zero {n N c : ℝ} (hc : 0 < c) (hN : 1 < N) (hden : ∀ j : ℕ, 2 ≤ j → c * j ≤ |N - j|) :
+    Eser n N (echoA n N) = 0 := by
+  ext j
+  rw [map_zero]
+  rcases j with _ | _ | j
+  · exact (coeff_ser (n := n) (N := N) (echoA_zero n N)).1
+  · have h1 := (coeff_ser (n := n) (N := N) (echoA_zero n N)).2.1
+    rw [h1, echoA_one]
+    have : N - 1 ≠ 0 := by linarith
+    field_simp
+    ring
+  · exact coeff_ser_echoA (by linarith) (j + 2) (by exact_mod_cast ne_of_gap hc hden (by omega : 2 ≤ j + 2))
+
+theorem ev_zero_series (x : ℝ) : ev (0 : ℝ⟦X⟧) x = 0 := by simp [ev]
+
+theorem ev_two (x : ℝ) : ev (2 : ℝ⟦X⟧) x = 2 := by
+  have : (2 : ℝ⟦X⟧) = C 2 := (map_ofNat C 2).symm
+  rw [this, ev_const]
+
+/-- **The slow curve through the node (Briot–Bouquet by majorants), N not whole.** For N > 1 with |N − j| ≥ c j (j ≥ 2),
+the series ψ₀ = Σ a_j w^j of (S7) converges for |w| < ρ = `slowRho n N c`, and its sum solves
+(w (w + 2) + κ (w + ψ)²) ψ′ = 2N ((1 + w) ψ − w). -/
+theorem slow_curve {n N c : ℝ} (hc : 0 < c) (hN : 1 < N) (hden : ∀ j : ℕ, 2 ≤ j → c * j ≤ |N - j|) {w : ℝ}
+    (hw : |w| < slowRho n N c) :
+    HasDerivAt (ev (ser (echoA n N))) (ev (d⁄dX (ser (echoA n N))) w) w ∧
+      (w * (w + 2) + kap n N * (w + ev (ser (echoA n N)) w) ^ 2) * ev (d⁄dX (ser (echoA n N))) w =
+        2 * N * ((1 + w) * ev (ser (echoA n N)) w - w) := by
+  have hψ := slow_ok (n := n) hc hN hden
+  refine ⟨hasDerivAt_ev hψ hw, ?_⟩
+  have hE := Eser_zero (n := n) hc hN hden
+  unfold Eser at hE
+  have := congrArg (fun f => ev f w) hE
+  have o1 := Ok.one (slowRho n N c)
+  have oX := Ok.X (slowRho n N c)
+  have o2 : Ok (slowRho n N c) (2 : ℝ⟦X⟧) := by
+    rw [show (2 : ℝ⟦X⟧) = C 2 from (map_ofNat C 2).symm]; exact Ok.const _ 2
+  have hXp : Ok (slowRho n N c) (X + ser (echoA n N)) := oX.add hψ
+  have hsq : Ok (slowRho n N c) ((X + ser (echoA n N)) ^ 2) := hXp.pow2
+  have hL : Ok (slowRho n N c) (X * (X + 2) + C (kap n N) * (X + ser (echoA n N)) ^ 2) :=
+    (oX.mul (oX.add o2)).add (hsq.C_mul _)
+  have hA : Ok (slowRho n N c) ((X * (X + 2) + C (kap n N) * (X + ser (echoA n N)) ^ 2) * d⁄dX (ser (echoA n N))) :=
+    hL.mul hψ.deriv
+  have hB1 : Ok (slowRho n N c) ((1 + X) * ser (echoA n N) - X) := ((o1.add oX).mul hψ).sub oX
+  have hB : Ok (slowRho n N c) (C (2 * N) * ((1 + X) * ser (echoA n N) - X)) := hB1.C_mul _
+  rw [ev_sub hA hB hw, ev_mul hL hψ.deriv hw, ev_add (oX.mul (oX.add o2)) (hsq.C_mul _) hw,
+    ev_mul oX (oX.add o2) hw, ev_X, ev_add oX o2 hw, ev_X, ev_two, ev_C_mul, ev_pow2 hXp hw,
+    ev_add oX hψ hw, ev_X, ev_C_mul, ev_sub ((o1.add oX).mul hψ) oX hw, ev_mul (o1.add oX) hψ hw,
+    ev_add o1 oX hw, ev_one, ev_X, ev_zero_series] at this
+  linarith
+
+theorem slow_curve_zero {n N : ℝ} :
+    ev (ser (echoA n N)) 0 = 0 ∧ ev (d⁄dX (ser (echoA n N))) 0 = N / (N - 1) := by
+  refine ⟨?_, ?_⟩
+  · rw [ev_zero, coeff_ser_eq, echoA_zero]
+  · rw [ev_zero, coeff_derivative, coeff_ser_eq, echoA_one]
+    simp
+
+
+/-! ### Curves near the slow curve differ from it by C w^N (1 + o(1)) -/
+
+theorem Hf_bound {κ N M0 M' w u0 z ψ0' : ℝ} (hκ : 0 ≤ κ) (hN0 : 0 < N) (hw : 0 < w) (hM0 : 0 ≤ M0)
+    (hM' : 0 ≤ M') (hu0 : |u0| ≤ (1 + M0) * w) (hz : |z| ≤ w) (hp : |ψ0'| ≤ M') :
+    |(2 * N * (1 + w) - κ * (2 * u0 + z) * ψ0') / (w * (w + 2) + κ * (u0 + z) ^ 2) - N / w| ≤
+      (N + N * κ * (2 + M0) ^ 2 + κ * (3 + 2 * M0) * M') / 2 := by
+  have hD : 2 * w ≤ w * (w + 2) + κ * (u0 + z) ^ 2 := by
+    nlinarith [mul_nonneg hκ (sq_nonneg (u0 + z))]
+  have hD0 : 0 < w * (w + 2) + κ * (u0 + z) ^ 2 := by linarith
+  have e : (2 * N * (1 + w) - κ * (2 * u0 + z) * ψ0') / (w * (w + 2) + κ * (u0 + z) ^ 2) - N / w =
+      (N * w ^ 2 - N * κ * (u0 + z) ^ 2 - κ * w * (2 * u0 + z) * ψ0') /
+        (w * (w * (w + 2) + κ * (u0 + z) ^ 2)) := by
+    field_simp
+    ring
+  rw [e, abs_div, abs_of_pos (mul_pos hw hD0), div_le_iff₀ (mul_pos hw hD0)]
+  have h1 : |u0 + z| ≤ (2 + M0) * w := by
+    calc |u0 + z| ≤ |u0| + |z| := abs_add_le _ _
+      _ ≤ (2 + M0) * w := by nlinarith
+  have h2 : |2 * u0 + z| ≤ (3 + 2 * M0) * w := by
+    calc |2 * u0 + z| ≤ |2 * u0| + |z| := abs_add_le _ _
+      _ = 2 * |u0| + |z| := by rw [abs_mul, abs_two]
+      _ ≤ (3 + 2 * M0) * w := by nlinarith
+  have hA : |N * w ^ 2| = N * w ^ 2 := abs_of_nonneg (by positivity)
+  have hB : |N * κ * (u0 + z) ^ 2| ≤ N * κ * ((2 + M0) * w) ^ 2 := by
+    rw [abs_mul, abs_sq, abs_of_nonneg (by positivity : 0 ≤ N * κ)]
+    have h3 : (u0 + z) ^ 2 ≤ ((2 + M0) * w) ^ 2 := by
+      rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) h1 2
+    exact mul_le_mul_of_nonneg_left h3 (by positivity)
+  have hC : |κ * w * (2 * u0 + z) * ψ0'| ≤ κ * w * ((3 + 2 * M0) * w) * M' := by
+    rw [abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ κ * w)]
+    exact mul_le_mul (mul_le_mul_of_nonneg_left h2 (by positivity)) hp (abs_nonneg _) (by positivity)
+  have hnum : |N * w ^ 2 - N * κ * (u0 + z) ^ 2 - κ * w * (2 * u0 + z) * ψ0'| ≤
+      (N + N * κ * (2 + M0) ^ 2 + κ * (3 + 2 * M0) * M') * w ^ 2 := by
+    calc _ ≤ |N * w ^ 2 - N * κ * (u0 + z) ^ 2| + |κ * w * (2 * u0 + z) * ψ0'| := abs_sub _ _
+      _ ≤ |N * w ^ 2| + |N * κ * (u0 + z) ^ 2| + |κ * w * (2 * u0 + z) * ψ0'| := by
+          gcongr; exact abs_sub _ _
+      _ ≤ _ := by rw [hA]; nlinarith
+  have hL0 : 0 ≤ (N + N * κ * (2 + M0) ^ 2 + κ * (3 + 2 * M0) * M') / 2 := by positivity
+  calc _ ≤ (N + N * κ * (2 + M0) ^ 2 + κ * (3 + 2 * M0) * M') * w ^ 2 := hnum
+    _ = (N + N * κ * (2 + M0) ^ 2 + κ * (3 + 2 * M0) * M') / 2 * (2 * w * w) := by ring
+    _ ≤ (N + N * κ * (2 + M0) ^ 2 + κ * (3 + 2 * M0) * M') / 2 * (w * (w * (w + 2) + κ * (u0 + z) ^ 2)) := by
+        apply mul_le_mul_of_nonneg_left _ hL0
+        nlinarith
+
+/-- **Curves that enter the node near the slow curve.** Let ψ₀ be a solution of the plane system on (0, w₁) with
+|ψ₀| ≤ M₀ w and |ψ₀′| ≤ M′ (the analytic slow curve), κ ≥ 0, N > 1, and ψ another solution with |ψ − ψ₀| ≤ w. Then with
+r = (ψ − ψ₀)/w^N and some L ≥ 0, r² e^{−2L(v − w)} ≤ r(w)² ≤ r(v)² e^{2L(v − w)} for w < v (so r vanishes nowhere or
+everywhere: ψ = ψ₀ or ψ − ψ₀ ≍ w^N), and r has a limit C at 0⁺: ψ − ψ₀ = C w^N (1 + o(1)) for C ≠ 0. -/
+theorem deviation {κ N M0 M' w1 : ℝ} {ψ0 ψ0' ψ ψ' : ℝ → ℝ} (hκ : 0 ≤ κ) (hN : 1 < N) (hM0 : 0 ≤ M0)
+    (hM' : 0 ≤ M') (hw1 : 0 < w1)
+    (h0 : ∀ w ∈ Set.Ioo 0 w1, HasDerivAt ψ0 (ψ0' w) w)
+    (e0 : ∀ w ∈ Set.Ioo 0 w1, (w * (w + 2) + κ * (w + ψ0 w) ^ 2) * ψ0' w = 2 * N * ((1 + w) * ψ0 w - w))
+    (b0 : ∀ w ∈ Set.Ioo 0 w1, |ψ0 w| ≤ M0 * w) (b0' : ∀ w ∈ Set.Ioo 0 w1, |ψ0' w| ≤ M')
+    (h1 : ∀ w ∈ Set.Ioo 0 w1, HasDerivAt ψ (ψ' w) w)
+    (e1 : ∀ w ∈ Set.Ioo 0 w1, (w * (w + 2) + κ * (w + ψ w) ^ 2) * ψ' w = 2 * N * ((1 + w) * ψ w - w))
+    (hz : ∀ w ∈ Set.Ioo 0 w1, |ψ w - ψ0 w| ≤ w) :
+    ∃ L : ℝ, 0 ≤ L ∧
+      (∀ v ∈ Set.Ioo 0 w1, ∀ w ∈ Set.Ioo 0 v,
+        ((ψ v - ψ0 v) / v ^ N) ^ 2 * Real.exp (-(2 * L * (v - w))) ≤ ((ψ w - ψ0 w) / w ^ N) ^ 2 ∧
+        ((ψ w - ψ0 w) / w ^ N) ^ 2 ≤ ((ψ v - ψ0 v) / v ^ N) ^ 2 * Real.exp (2 * L * (v - w))) ∧
+      ∃ C : ℝ, Filter.Tendsto (fun w => (ψ w - ψ0 w) / w ^ N) (𝓝[>] 0) (𝓝 C) := by
+  set L : ℝ := (N + N * κ * (2 + M0) ^ 2 + κ * (3 + 2 * M0) * M') / 2 with hL
+  have hL0 : 0 ≤ L := by positivity
+  have hN0 : 0 < N := by linarith
+  set r : ℝ → ℝ := fun w => (ψ w - ψ0 w) / w ^ N with hr
+  set h : ℝ → ℝ := fun w => (2 * N * (1 + w) - κ * (2 * (w + ψ0 w) + (ψ w - ψ0 w)) * ψ0' w) /
+      (w * (w + 2) + κ * ((w + ψ0 w) + (ψ w - ψ0 w)) ^ 2) - N / w with hh
+  have hbound : ∀ w ∈ Set.Ioo 0 w1, |h w| ≤ L := by
+    intro w hw
+    have hu0 : |w + ψ0 w| ≤ (1 + M0) * w := by
+      calc |w + ψ0 w| ≤ |w| + |ψ0 w| := abs_add_le _ _
+        _ ≤ w + M0 * w := by rw [abs_of_pos hw.1]; linarith [b0 w hw]
+        _ = (1 + M0) * w := by ring
+    exact Hf_bound hκ hN0 hw.1 hM0 hM' hu0 (hz w hw) (b0' w hw)
+  have hrd : ∀ w ∈ Set.Ioo 0 w1, HasDerivAt r (r w * h w) w := by
+    intro w hw
+    have hwp : 0 < w := hw.1
+    have hz' := (h1 w hw).sub (h0 w hw)
+    have hp := Real.hasDerivAt_rpow_const (p := N) (x := w) (Or.inl hwp.ne')
+    have hA : 0 < w ^ N := Real.rpow_pos_of_pos hwp N
+    have hq := hz'.div hp hA.ne'
+    refine hq.congr_deriv ?_
+    have hD1 : 0 < w * (w + 2) + κ * (w + ψ w) ^ 2 := by positivity
+    have key : (w * (w + 2) + κ * (w + ψ w) ^ 2) * (ψ' w - ψ0' w) =
+        (ψ w - ψ0 w) * (2 * N * (1 + w) - κ * (2 * (w + ψ0 w) + (ψ w - ψ0 w)) * ψ0' w) := by
+      linear_combination (e1 w hw) - (e0 w hw)
+    have hsum : (w + ψ0 w) + (ψ w - ψ0 w) = w + ψ w := by ring
+    have hzp : ψ' w - ψ0' w = (ψ w - ψ0 w) * ((2 * N * (1 + w) - κ * (2 * (w + ψ0 w) + (ψ w - ψ0 w)) * ψ0' w) /
+        (w * (w + 2) + κ * ((w + ψ0 w) + (ψ w - ψ0 w)) ^ 2)) := by
+      rw [hsum, mul_div_assoc', eq_div_iff hD1.ne']
+      linarith [key]
+    have hpow : w ^ (N - 1) = w ^ N / w := Real.rpow_sub_one hwp.ne' N
+    simp only [Pi.sub_apply, hh, hr]
+    rw [hpow, show (ψ' w - ψ0' w) = _ from hzp]
+    field_simp
+  have hPd : ∀ w ∈ Set.Ioo 0 w1, HasDerivAt (fun w => r w ^ 2 * Real.exp (2 * L * w))
+      (2 * (r w) ^ 2 * Real.exp (2 * L * w) * (h w + L)) w := by
+    intro w hw
+    have h2 := ((hrd w hw).pow 2).mul (((hasDerivAt_id w).const_mul (2 * L)).exp)
+    refine h2.congr_deriv ?_
+    simp only [id, Pi.pow_apply]
+    ring
+  have hQd : ∀ w ∈ Set.Ioo 0 w1, HasDerivAt (fun w => r w ^ 2 * Real.exp (-(2 * L * w)))
+      (2 * (r w) ^ 2 * Real.exp (-(2 * L * w)) * (h w - L)) w := by
+    intro w hw
+    have h2 := ((hrd w hw).pow 2).mul ((((hasDerivAt_id w).const_mul (2 * L)).neg).exp)
+    refine h2.congr_deriv ?_
+    simp only [id, Pi.pow_apply, Pi.neg_apply]
+    ring
+  have hP : MonotoneOn (fun w => r w ^ 2 * Real.exp (2 * L * w)) (Set.Ioo 0 w1) := by
+    refine monotoneOn_of_deriv_nonneg (convex_Ioo 0 w1) (fun w hw => (hPd w hw).continuousAt.continuousWithinAt) ?_ ?_
+    · rw [interior_Ioo]; exact fun w hw => (hPd w hw).differentiableAt.differentiableWithinAt
+    · rw [interior_Ioo]
+      intro w hw
+      rw [(hPd w hw).deriv]
+      have := (abs_le.mp (hbound w hw)).1
+      have : 0 ≤ h w + L := by linarith
+      positivity
+  have hQ : AntitoneOn (fun w => r w ^ 2 * Real.exp (-(2 * L * w))) (Set.Ioo 0 w1) := by
+    refine antitoneOn_of_deriv_nonpos (convex_Ioo 0 w1) (fun w hw => (hQd w hw).continuousAt.continuousWithinAt) ?_ ?_
+    · rw [interior_Ioo]; exact fun w hw => (hQd w hw).differentiableAt.differentiableWithinAt
+    · rw [interior_Ioo]
+      intro w hw
+      rw [(hQd w hw).deriv]
+      have := (abs_le.mp (hbound w hw)).2
+      have h3 : h w - L ≤ 0 := by linarith
+      have h4 : 0 ≤ 2 * (r w) ^ 2 * Real.exp (-(2 * L * w)) := by positivity
+      exact mul_nonpos_of_nonneg_of_nonpos h4 h3
+  have hbd : ∀ v ∈ Set.Ioo 0 w1, ∀ w ∈ Set.Ioo 0 v,
+      r v ^ 2 * Real.exp (-(2 * L * (v - w))) ≤ r w ^ 2 ∧ r w ^ 2 ≤ r v ^ 2 * Real.exp (2 * L * (v - w)) := by
+    intro v hv w hw
+    have hw' : w ∈ Set.Ioo 0 w1 := ⟨hw.1, hw.2.trans hv.2⟩
+    have hP1 := hP hw' hv hw.2.le
+    have hQ1 := hQ hw' hv hw.2.le
+    simp only at hP1 hQ1
+    have E1 : 0 < Real.exp (2 * L * w) := Real.exp_pos _
+    have E2 : 0 < Real.exp (-(2 * L * w)) := Real.exp_pos _
+    constructor
+    · have : r v ^ 2 * Real.exp (-(2 * L * (v - w))) = (r v ^ 2 * Real.exp (-(2 * L * v))) / Real.exp (-(2 * L * w)) := by
+        rw [mul_div_assoc, ← Real.exp_sub]; ring_nf
+      rw [this, div_le_iff₀ E2]; exact hQ1
+    · have : r v ^ 2 * Real.exp (2 * L * (v - w)) = (r v ^ 2 * Real.exp (2 * L * v)) / Real.exp (2 * L * w) := by
+        rw [mul_div_assoc, ← Real.exp_sub]; ring_nf
+      rw [this, le_div_iff₀ E1]; exact hP1
+  refine ⟨L, hL0, fun v hv w hw => by simpa [hr, div_pow] using hbd v hv w hw, ?_⟩
+  -- the limit
+  set v0 := w1 / 2 with hv0
+  have hv0m : v0 ∈ Set.Ioo 0 w1 := ⟨by positivity, by linarith⟩
+  set R : ℝ := |r v0| * Real.exp (L * v0) with hR
+  have hR0 : 0 ≤ R := by positivity
+  have hrR : ∀ w ∈ Set.Ioo 0 v0, |r w| ≤ R := by
+    intro w hw
+    have := (hbd v0 hv0m w hw).2
+    have hex : Real.exp (2 * L * (v0 - w)) ≤ Real.exp (2 * L * v0) := by
+      apply Real.exp_le_exp.mpr; nlinarith [hw.1]
+    have h2 : r w ^ 2 ≤ (|r v0| * Real.exp (L * v0)) ^ 2 := by
+      calc r w ^ 2 ≤ r v0 ^ 2 * Real.exp (2 * L * (v0 - w)) := this
+        _ ≤ r v0 ^ 2 * Real.exp (2 * L * v0) := mul_le_mul_of_nonneg_left hex (sq_nonneg _)
+        _ = (|r v0| * Real.exp (L * v0)) ^ 2 := by
+            rw [mul_pow, sq_abs, ← Real.exp_nat_mul]; ring_nf
+    exact abs_le.mpr (abs_le_of_sq_le_sq' h2 hR0)
+  set g : ℝ → ℝ := fun w => r w + L * R * w with hg
+  have hgd : ∀ w ∈ Set.Ioo 0 v0, HasDerivAt g (r w * h w + L * R) w := by
+    intro w hw
+    have hw' : w ∈ Set.Ioo 0 w1 := ⟨hw.1, hw.2.trans hv0m.2⟩
+    have := (hrd w hw').add ((hasDerivAt_id w).const_mul (L * R))
+    refine this.congr_deriv ?_
+    simp
+  have hgm : MonotoneOn g (Set.Ioo 0 v0) := by
+    refine monotoneOn_of_deriv_nonneg (convex_Ioo 0 v0) (fun w hw => (hgd w hw).continuousAt.continuousWithinAt) ?_ ?_
+    · rw [interior_Ioo]; exact fun w hw => (hgd w hw).differentiableAt.differentiableWithinAt
+    · rw [interior_Ioo]
+      intro w hw
+      rw [(hgd w hw).deriv]
+      have hw' : w ∈ Set.Ioo 0 w1 := ⟨hw.1, hw.2.trans hv0m.2⟩
+      have h1 := hbound w hw'
+      have h2 := hrR w hw
+      have h3 : |r w * h w| ≤ L * R := by
+        rw [abs_mul]
+        calc |r w| * |h w| ≤ R * L := mul_le_mul h2 h1 (abs_nonneg _) hR0
+          _ = L * R := by ring
+      have := (abs_le.mp h3).1
+      linarith
+  have hbdd : BddBelow (g '' Set.Ioo 0 v0) := by
+    refine ⟨-R, ?_⟩
+    rintro _ ⟨w, hw, rfl⟩
+    have := (abs_le.mp (hrR w hw)).1
+    have : 0 ≤ L * R * w := by have := hw.1; positivity
+    simp only [hg]; linarith
+  have hlim := hgm.tendsto_nhdsWithin_Ioo_right (Set.nonempty_Ioo.mpr hv0m.1) hbdd
+  refine ⟨sInf (g '' Set.Ioo 0 v0), ?_⟩
+  have hlin : Filter.Tendsto (fun w : ℝ => L * R * w) (𝓝[>] 0) (𝓝 0) := by
+    have : Filter.Tendsto (fun w : ℝ => L * R * w) (𝓝 0) (𝓝 (L * R * 0)) := (continuous_const.mul continuous_id).tendsto 0
+    rw [mul_zero] at this
+    exact this.mono_left nhdsWithin_le_nhds
+  have := hlim.sub hlin
+  rw [sub_zero] at this
+  refine this.congr' ?_
+  filter_upwards with w
+  simp [hg, hr]
+
+
+/-! ### The slow curve is bounded by 2 B w, and the composition -/
+
+theorem abs_ev_le {ρ M : ℝ} (hρ : 0 < ρ) {f : ℝ⟦X⟧} (h0 : coeff 0 f = 0) (hb : ∀ i, |coeff i f| * ρ ^ i ≤ M)
+    {x : ℝ} (hx : |x| ≤ ρ / 2) : |ev f x| ≤ 2 * M * |x| / ρ := by
+  have hf := ok_of_bound hρ hb
+  have hx' : |x| < ρ := by linarith [abs_nonneg x]
+  have hsh := ev_sh hf hx'
+  rw [h0, zero_add] at hsh
+  have hs : Summable (fun i => ‖coeff i (sh f) * x ^ i‖) := (ok_sh_of hf).norm_summable hx'
+  have hterm : ∀ i : ℕ, ‖coeff i (sh f) * x ^ i‖ ≤ M / ρ * (1 / 2) ^ i := by
+    intro i
+    rw [norm_mul, norm_pow, Real.norm_eq_abs, Real.norm_eq_abs, coeff_sh]
+    have h1 := hb (i + 1)
+    have hρi : 0 < ρ ^ (i + 1) := by positivity
+    have h2 : |coeff (i + 1) f| ≤ M / ρ ^ (i + 1) := by rw [le_div_iff₀ hρi]; exact h1
+    have h3 : |x| ^ i ≤ (ρ / 2) ^ i := pow_le_pow_left₀ (abs_nonneg x) hx i
+    calc |coeff (i + 1) f| * |x| ^ i ≤ M / ρ ^ (i + 1) * (ρ / 2) ^ i :=
+          mul_le_mul h2 h3 (by positivity) (le_trans (abs_nonneg _) h2)
+      _ = M / ρ * (1 / 2) ^ i := by
+          rw [pow_succ, div_pow, div_pow, one_pow]; field_simp
+  have hsum : Summable (fun i : ℕ => M / ρ * (1 / 2 : ℝ) ^ i) := (summable_geometric_two).mul_left _
+  have hbd : |ev (sh f) x| ≤ 2 * M / ρ := by
+    calc |ev (sh f) x| = ‖∑' i, coeff i (sh f) * x ^ i‖ := by rw [Real.norm_eq_abs]; rfl
+      _ ≤ ∑' i, ‖coeff i (sh f) * x ^ i‖ := norm_tsum_le_tsum_norm hs
+      _ ≤ ∑' i : ℕ, M / ρ * (1 / 2 : ℝ) ^ i := Summable.tsum_le_tsum hterm hs hsum
+      _ = 2 * M / ρ := by rw [tsum_mul_left, tsum_geometric_two]; ring
+  rw [hsh, abs_mul]
+  calc |x| * |ev (sh f) x| ≤ |x| * (2 * M / ρ) := mul_le_mul_of_nonneg_left hbd (abs_nonneg _)
+    _ = 2 * M * |x| / ρ := by ring
+
+/-- |ψ₀′| ≤ N ((1 + w) M₀ + 1) from the equation, when |ψ₀| ≤ M₀ w. -/
+theorem deriv_bound {κ N M0 w ψ0 ψ0' : ℝ} (hκ : 0 ≤ κ) (hw : 0 < w) (hb : |ψ0| ≤ M0 * w)
+    (e : (w * (w + 2) + κ * (w + ψ0) ^ 2) * ψ0' = 2 * N * ((1 + w) * ψ0 - w)) (hN : 0 < N) :
+    |ψ0'| ≤ N * ((1 + w) * M0 + 1) := by
+  have hD : 2 * w ≤ w * (w + 2) + κ * (w + ψ0) ^ 2 := by nlinarith [mul_nonneg hκ (sq_nonneg (w + ψ0))]
+  have hD0 : 0 < w * (w + 2) + κ * (w + ψ0) ^ 2 := by linarith
+  have h1 : |(1 + w) * ψ0 - w| ≤ ((1 + w) * M0 + 1) * w := by
+    calc |(1 + w) * ψ0 - w| ≤ |(1 + w) * ψ0| + |w| := abs_sub _ _
+      _ = (1 + w) * |ψ0| + w := by rw [abs_mul, abs_of_pos (by linarith : 0 < 1 + w), abs_of_pos hw]
+      _ ≤ (1 + w) * (M0 * w) + w := by gcongr
+      _ = ((1 + w) * M0 + 1) * w := by ring
+  have h2 : (w * (w + 2) + κ * (w + ψ0) ^ 2) * |ψ0'| ≤ 2 * N * (((1 + w) * M0 + 1) * w) := by
+    have : |(w * (w + 2) + κ * (w + ψ0) ^ 2) * ψ0'| = (w * (w + 2) + κ * (w + ψ0) ^ 2) * |ψ0'| := by
+      rw [abs_mul, abs_of_pos hD0]
+    rw [← this, e, abs_mul, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2), abs_of_pos hN]
+    nlinarith
+  by_contra hcon
+  push Not at hcon
+  have : 2 * w * (N * ((1 + w) * M0 + 1)) < (w * (w + 2) + κ * (w + ψ0) ^ 2) * |ψ0'| := by
+    calc 2 * w * (N * ((1 + w) * M0 + 1)) < 2 * w * |ψ0'| := by gcongr
+      _ ≤ _ := mul_le_mul_of_nonneg_right hD (abs_nonneg _)
+  nlinarith
+
+/-- **The slow curve and the curves next to it.** N > 1 not whole, κ = 2N/n − 1 ≥ 0. If ψ solves the plane system on
+(0, w₁), w₁ ≤ ρ/2 (ρ = `slowRho n N c`), and |ψ − ψ₀| ≤ w, where ψ₀ is the sum of the slow series, then ψ − ψ₀ vanishes
+nowhere or everywhere, and r = (ψ − ψ₀)/w^N has two-sided bounds r(v)² e^{−2L (v − w)} ≤ r(w)² ≤ r(v)² e^{2L (v − w)} and a
+limit C at 0⁺: ψ − ψ₀ = C w^N (1 + o(1)) with C ≠ 0 unless ψ = ψ₀. -/
+theorem slow_curve_deviation {n N c w1 : ℝ} (hc : 0 < c) (hN : 1 < N)
+    (hden : ∀ j : ℕ, 2 ≤ j → c * j ≤ |N - j|) (hκ : 0 ≤ kap n N) (hw1 : 0 < w1) (hw1ρ : w1 ≤ slowRho n N c / 2)
+    {ψ ψ' : ℝ → ℝ} (h1 : ∀ w ∈ Set.Ioo 0 w1, HasDerivAt ψ (ψ' w) w)
+    (e1 : ∀ w ∈ Set.Ioo 0 w1, (w * (w + 2) + kap n N * (w + ψ w) ^ 2) * ψ' w = 2 * N * ((1 + w) * ψ w - w))
+    (hz : ∀ w ∈ Set.Ioo 0 w1, |ψ w - ev (ser (echoA n N)) w| ≤ w) :
+    ∃ L : ℝ, 0 ≤ L ∧
+      (∀ v ∈ Set.Ioo 0 w1, ∀ w ∈ Set.Ioo 0 v,
+        ((ψ v - ev (ser (echoA n N)) v) / v ^ N) ^ 2 * Real.exp (-(2 * L * (v - w))) ≤
+            ((ψ w - ev (ser (echoA n N)) w) / w ^ N) ^ 2 ∧
+        ((ψ w - ev (ser (echoA n N)) w) / w ^ N) ^ 2 ≤
+            ((ψ v - ev (ser (echoA n N)) v) / v ^ N) ^ 2 * Real.exp (2 * L * (v - w))) ∧
+      ∃ C : ℝ, Filter.Tendsto (fun w => (ψ w - ev (ser (echoA n N)) w) / w ^ N) (𝓝[>] 0) (𝓝 C) := by
+  have hN0 : 0 < N := by linarith
+  have hρ := slowRho_pos (n := n) hc hN
+  have hB0 := slowB_pos hN
+  have hmem : ∀ w ∈ Set.Ioo 0 w1, |w| < slowRho n N c := fun w hw => by
+    rw [abs_of_pos hw.1]; linarith [hw.2]
+  have hcoef : ∀ i, |coeff i (ser (echoA n N))| * slowRho n N c ^ i ≤ slowB N * slowRho n N c := fun i => by
+    rw [coeff_ser_eq]
+    have := slow_bound (n := n) hc hN hden i
+    have h2 : |echoA n N i| * slowRho n N c ^ i ≤ ∑ l ∈ range (i + 2), |echoA n N l| * slowRho n N c ^ l :=
+      Finset.single_le_sum (f := fun l => |echoA n N l| * slowRho n N c ^ l) (fun l _ => by positivity)
+        (mem_range.mpr (by omega))
+    linarith
+  have hb0 : ∀ w ∈ Set.Ioo 0 w1, |ev (ser (echoA n N)) w| ≤ 2 * slowB N * w := by
+    intro w hw
+    have := abs_ev_le hρ (f := ser (echoA n N)) (by rw [coeff_ser_eq, echoA_zero]) hcoef
+      (x := w) (by rw [abs_of_pos hw.1]; linarith [hw.2])
+    rw [abs_of_pos hw.1] at this
+    calc _ ≤ 2 * (slowB N * slowRho n N c) * w / slowRho n N c := this
+      _ = 2 * slowB N * w := by field_simp
+  have hcurve := fun w (hw : w ∈ Set.Ioo 0 w1) => slow_curve (n := n) hc hN hden (hmem w hw)
+  refine deviation (M0 := 2 * slowB N) (M' := N * ((1 + w1) * (2 * slowB N) + 1)) hκ hN (by positivity)
+    (by positivity) hw1 (fun w hw => (hcurve w hw).1) (fun w hw => (hcurve w hw).2) hb0
+    (fun w hw => deriv_bound hκ hw.1 (hb0 w hw) (hcurve w hw).2 hN0 |>.trans
+      (by have := hw.2; gcongr))
+    h1 e1 hz
+
+
+end
+
+end DSS.EchoFreeNode
