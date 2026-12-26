@@ -42,7 +42,7 @@ When a massless scalar field collapses at the threshold of black-hole formation,
 smaller scales. We prove, with computer assistance, that such an echoing solution exists in every spacetime dimension
 $D\ge\Dlow$. The solutions form one continuous branch that ends, in the limit of infinitely many dimensions, at a
 solution with echo period $\Delta=1.64389$, which we enclose to 18 decimals. For $D\ge1114$ the solution has, besides the
-shift of time, exactly one growing spherical mode that is analytic across the past light cone, and the critical
+shift of time, exactly one growing spherical mode that is smooth across the past light cone, and the critical
 exponent tends to one half. A second echoing solution exists in all sufficiently high dimensions. No condition is
 imposed on the period: it is fixed by the convergence of the power series at the center. We do not treat
 non-spherical modes, the region far outside the light cone, or the approach of generic data to the solution.
@@ -250,7 +250,13 @@ $\operatorname{Re}\lambda>-0.1$, counted with multiplicity:
 \item one real $\lambda(D)>1.5$.
 \end{enumerate}
 At $D=\infty$ the third is exactly $\lambda=2$, and $\lambda(D)=2+O(1/D)$.
+
+For $D\ge1114$ smoothness is enough: every perturbation $(-t)^{-\lambda}h$ with $\operatorname{Re}\lambda>-0.1$ that solves
+the linearized equations, with $h$ periodic in $\theta$ and $C^\infty$ in $(u,\theta)$ for $0\le r\le1.6\,|t|$, is a mode. So it is
+analytic and one of these three.
 \end{theorem}
+
+The region $r\le1.6\,|t|$ contains the past light cone, by item 3 of Theorem~\ref{th:spacetime}.
 
 The first two only move the solution. So one growing mode is left, as a critical solution needs, and
 $\gamma=1/\lambda\to\frac12$. Rozali and Way found this value for oscillating scalar stars at large $D$, noted that numerical
@@ -396,9 +402,9 @@ The theorems leave the following open.
 \begin{itemize}
 \item For $3<D<\Dlow$ there is a proof only at $D=4$~\cite{ReitererTrubowitz2019} and, by one program, at $D=175$ and
 at $150$. The computed solution continues there without a gap~\cite{companion}.
-\item The mode count has no certificate for $D<1114$. It covers every spherical mode whose power series at the center
-reaches past the light cone, and at $D=\infty$ every one that is analytic at the center. Modes that are smooth but not
-analytic, and non-spherical modes, are not covered.
+\item The mode count has no certificate for $D<1114$. For $D\ge1114$ it covers every spherical mode that is smooth across
+the past light cone, and at $D=\infty$ every one that is analytic at the center. Modes at $D=\infty$ that are smooth but
+not analytic, and non-spherical modes, are not covered.
 \item The solution is constructed up to $r=|t|\sqrt{n\rho}$. We do not prove what happens beyond, so we do not claim that
 the singularity is visible from far away. Smooth echoing exteriors are known in $D=4$ when the ratio of mass to radius is
 small~\cite{CicortasKehle2026}.
@@ -694,7 +700,19 @@ $\operatorname{Re}\lambda=1.5$. One mode $\lambda(e)$ lies to the right of it at
 one does at every $e$. It is simple, so it moves continuously with $e$. Its mirror image is itself modulo $2i\omega$, so it
 lies on $\operatorname{Im}\lambda=0$ or on $\operatorname{Im}\lambda=\omega$. These two lines stay a distance $\omega$ apart,
 and $\lambda(0)=2$. So $\lambda(e)$ is real for every $e$. Rouch\'e's theorem in the same operator form gives
-$\lambda-2=O(e)$. This proves Theorem~\ref{th:modes}. \qed
+$\lambda-2=O(e)$.
+
+\emph{Smooth modes, $D\ge1114$.} Put $x=r/|t|$. The linearized equations are a symmetric hyperbolic system for the
+perturbations of $Y$ and $exZ$. Its speeds $x\pm c$ point outward at $x=1.6$, since $|c|\le1.5376$. Let $U$ be the map that
+advances a perturbation by half a period. On the space of fields with $k$ square-integrable derivatives, each further
+derivative lowers the growth rate of the top-order energy by at least $1-\max|\partial_xc|\ge0.8925$. So for large $k$,
+depending on $D$, the essential spectral radius of $U$ is below $e^{-0.1\pi/\omega}$, by Nussbaum's
+formula~\cite{Nussbaum1970}. On functions analytic in a disc that contains $|x|\le1.6$, $U$ is compact, and these functions
+are dense in the first space. So beyond that radius $U$ has the same eigenvectors on both spaces. A smooth mode with
+$\operatorname{Re}\lambda>-0.1$ is therefore analytic in the disc. Then its norm is finite, and it is one of the three. High
+derivatives are used in this way for imploding fluids in
+Refs.~\cite{MerleRaphaelRodnianskiSzeftel2022,BuckmasterCaoLaboraGomezSerrano2025}. The full proof is Theorem~E of
+\file{A_all_modes_energy.md} in Ref.~\cite{repo}. This proves Theorem~\ref{th:modes}. \qed
 
 \section{Convergence and selection}
 \label{app:stokes}
@@ -754,6 +772,8 @@ Theorem~\ref{th:spacetime}, equations & \file{spacetime_check.py} & \file{einste
 \file{A_all_spacetime.md}\\
 Theorem~\ref{th:spacetime}, numbers & \file{cone_range.py} & \file{review_cone_range.py} & \file{A_finite_D.md}\\
 Theorem~\ref{th:modes} & \file{mode_cert.py}, \file{mode_box.py} & none & \file{A_all_modes.md}, \texttt{\ldots}\file{_box.md}\\
+Theorem~\ref{th:modes}, smooth modes & \file{mode_energy_check.py} & \file{mode_energy_review.py} &
+\file{A_all_modes_energy.md}\\
 Theorem~\ref{th:second} & \file{nk_point.py} & \file{nk_second.py}, to $\pm4.7\times10^{-20}$ &
 \file{A_all_second.md}\\
 Theorem~\ref{th:trunc}, $M\ge135$ & \file{trunc_bound2.py} & \file{trunc_review2_check.py} & \file{A_all_truncation2.md}\\
@@ -827,6 +847,11 @@ Chebyshev series, SIAM J.\ Numer.\ Anal.\ \textbf{52}, 1 (2014).
 arXiv:1601.00837.
 \bibitem{GohbergSigal1971} I. C. Gohberg and E. I. Sigal, An operator generalization of the logarithmic residue theorem
 and the theorem of Rouch\'e, Math.\ USSR-Sb.\ \textbf{13}, 603 (1971).
+\bibitem{Nussbaum1970} R. D. Nussbaum, The radius of the essential spectrum, Duke Math.\ J.\ \textbf{37}, 473 (1970).
+\bibitem{MerleRaphaelRodnianskiSzeftel2022} F. Merle, P. Rapha\"el, I. Rodnianski and J. Szeftel, On the implosion of a
+compressible fluid II: singularity formation, Ann.\ Math.\ \textbf{196}, 779 (2022), arXiv:1912.11009.
+\bibitem{BuckmasterCaoLaboraGomezSerrano2025} T. Buckmaster, G. Cao-Labora and J. G\'omez-Serrano, Smooth imploding
+solutions for 3D compressible fluids, Forum Math.\ Pi \textbf{13}, e6 (2025), arXiv:2208.09445.
 \bibitem{Trefethen} L. N. Trefethen, \emph{Approximation Theory and Approximation Practice}, Extended Edition (SIAM,
 Philadelphia, 2019).
 \bibitem{EhlichZeller1964} H. Ehlich and K. Zeller, Schwankung von Polynomen zwischen Gitterpunkten, Math.\ Z.\

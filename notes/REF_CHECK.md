@@ -479,6 +479,8 @@ Crossref and the arXiv API.
 | Maeda, Harada, Phys. Rev. D 64, 124024 (2001), gr-qc/0109095 | INSPIRE | OK |
 | Merle, Raphaël, Rodnianski, Szeftel, Ann. Math. 196, 567–778 (2022), 1912.10998 | Crossref, arXiv API | OK. Crossref title "On the implosion of a compressible fluid I: Smooth self-similar inviscid profile"; the arXiv title is "On smooth self similar solutions to the compressible Euler equations" |
 | Buckmaster, Cao-Labora, Gómez-Serrano, Forum Math. Pi 13, e6 (2025), 2208.09445 | arXiv API, Crossref | OK |
+| Merle, Raphaël, Rodnianski, Szeftel, Ann. Math. 196, 779–889 (2022), 1912.11009 | Crossref, arXiv API | OK, abstract read. Crossref title "On the implosion of a compressible fluid II: Singularity formation"; the arXiv title is "On the implosion of a three dimensional compressible fluid" |
+| Nussbaum, Duke Math. J. 37, 473–478 (1970) | Crossref (no pages); pages from two reference lists by Mallet-Paret and Nussbaum | Record OK, paper not obtained |
 | Biasi, Commun. Nonlinear Sci. Numer. Simul. 103, 106014 (2021), 2104.05728 | arXiv API, Crossref | OK |
 | Wang et al. (22 authors), 2509.14185; Wang, Léger, Lai, Buckmaster, 2511.22819 | arXiv API | OK as preprints; no journal reference found *(unverified)* |
 | Glogić, Hilditch, Wallauch, 2512.16623 | INSPIRE | OK, preprint |

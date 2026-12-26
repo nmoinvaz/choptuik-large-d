@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. Every number of three or more digits must be covered by a check or stand in FREE with its reason.
-Exit 1 on a miss. Mutations, each must fail: box, limit, single, modes, second, trunc, odd, boxes, cone, rate, stored, join, range (a second place that says 2002), digit (a digit of the text), extra (an uncovered number in the text).
+Exit 1 on a miss. Mutations, each must fail: box, limit, single, modes, second, trunc, odd, boxes, cone, rate, stored, join, smooth (Theorem E from a higher D), energy (a larger slope of c), range (a second place that says 2002), digit (a digit of the text), extra (an uncovered number in the text).
 Not checked here: the certificates themselves (Table IV names their programs) and the bibliography."""
 import csv
 import json
@@ -101,6 +101,11 @@ L, R = rows(DATA / "mode_box_left.csv"), rows(DATA / "mode_box_right.csv"); ph =
 has(f"count at infinity: {len(mc)} pieces, {big(mc)}, winding {ph:.6f} +- {er:.1e}", "42 pieces", "norm is $0.8615$", "$3.000000$ with an error bound of $2.3\\times10^{-3}$", ok=len(mc) == 42 and big(mc) <= 0.8615 and abs(ph - 3) < 5e-7 and er <= 2.35e-3)
 L2, R2 = rows(DATA / "mode_box2_left.csv"), rows(DATA / "mode_box2_right.csv"); worst = [max(big(L), big(L2)), max(big(R), big(R2))]
 has(f"lines: {[len(v) for v in (L, L2, R, R2)]} pieces, {worst}", "43 pieces", "and 53 for all $e$ in $[1/2000,9/10^4]$", "at most $0.9661$", "17 pieces in each of the two ranges", "at most $0.9491$", ok=[len(v) for v in (L, L2, R, R2)] == [43, 53, 17, 17] and worst[0] <= 0.9661 and worst[1] <= 0.9491 and 2 + Fr(10000, 9) < 1114)
+en = " ".join(note("A_all_modes_energy.md").split()); en = en.replace("every real D ≥ 10018/9 and every integer k", "every real D ≥ 2002 and every integer k") if mut == "smooth" else en
+er = rows(DATA / "mode_energy.csv"); one = min(float(r["one_minus_mx_low"]) for r in er) - (0.01 if mut == "energy" else 0)
+has(f"smooth modes from D 1114 (A_all_modes_energy.md, Theorem E), 1 - max|c_x| >= {one:.6f}", "exactly one growing spherical mode that is smooth across the past light cone", "For $D\\ge1114$ smoothness is enough", "$C^\\infty$ in $(u,\\theta)$ for $0\\le r\\le1.6\\,|t|$", "\\ge0.8925$",
+    "For $D\\ge1114$ it covers every spherical mode that is smooth across the past light cone, and at $D=\\infty$ every one that is analytic at the center", ok="For every real D ≥ 10018/9 and every integer k ≥ k1(D), M_F is bounded" in en and "So (HF) holds for C^∞ modes" in en and "Not covered: D = ∞" in en
+    and "X = 1.6," in en and m < 1.6 and one >= 0.8925 and min(Fr(r["D"]) for r in er) < 1114 and Fr(10018, 9) < 1114)
 # the harmonics
 cut = {int(r["M"]): r for r in rows(DATA / "trunc_cut.csv") if r["closes"] == "True"}; sec = {int(r["M"]): r for r in rows(DATA / "nk_cut_second.csv")}
 for M in range(1, 16, 2):
