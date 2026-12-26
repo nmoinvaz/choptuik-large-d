@@ -555,6 +555,7 @@ def cmd_s1():
                 z, rlo, rhi, t1, t2 = cell
                 q = BB.cell_inner(inner.rep, inner.dp, z, up(rhi), 0)
                 if not RV.domain_ok(q, R, fails, f"t={t}"):
+                    print("FAILED: " + "; ".join(fails))
                     return 1
                 q2 = RV.padded(q, R, rlo)
                 J = BB.cell_jac(inner.o, q2)
@@ -589,6 +590,7 @@ def cmd_s1():
                 selfv = 1 - 2 * eps0 * lv["v"] * nV
                 if not bool(selfv > arb("0.5")):
                     fails.append(f"t={t}: the b-mode row does not contract")
+                    print("FAILED: " + "; ".join(fails))
                     return 1
                 coupl_v = 2 * eps0 * Av / selfv
                 JFv = ell["v"] * nV

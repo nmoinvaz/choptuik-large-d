@@ -114,19 +114,20 @@ hold for every n ≥ e¹⁰⁰ (`region`), and the descent needs (N).
 **(N).** *Statement.* For the gauge $`c(0)=c^K(0)+d(n,p)`$, d continuous, the centre-regular solution $`Y^+(x;n,p)`$ of
 B8's ODE $`x u'=F(x,u;n,p)`$ is continuous in (x, n, p) on $`\{x\in\mathcal D_n\}`$; so $`Y(z;n,p)=Y^+(\sqrt{nz};n,p)`$
 is on the arc and the rays, for n in a compact interval $`[n_a,n_b]\subset[e^{15},\infty)`$ and p in the real box.
-*Proof.* (a) F is rational in (x, u, n) and analytic in p where C and $`D=x^2-C^2`$ are invertible. At x = 0 its
-linearization has eigenvalues 0 (on V, c) and $`-(n-1)`$ (on S, β), so $`2k+n-1\ne0`$ in the recursion; by Briot–Bouquet
-there is exactly one analytic solution with $`S(0)=\beta(0)=0`$, $`V(0)=[c(0)2F]`$, its coefficients rational in n and
-analytic in (p, d), on a disc whose radius $`r_c(n,p)`$ is bounded below on compacta (the majorant series of the
-recursion depends continuously on the parameters). (b) By B8(3) (B3_scope 15; every n ≥ e¹⁵) it continues analytically
-to all of $`\mathcal D_n`$ with C, D invertible; the solution lies in the open set where F is analytic, in a compact
-$`\Gamma_n`$. (c) Fix $`(n_*,p_*)`$ and a path γ from $`|x|=r_c/2`$ to the point; for (n, p) near $`(n_*,p_*)`$ the
-paths $`\gamma_n`$ (the same path rescaled in $`\xi=x/\sqrt n`$, a continuous family) stay in the analytic set, and the
-initial value at $`|x|=r_c/2`$ is continuous in (n, p) by (a). Continuous dependence of ODE solutions on parameters and
-data gives the claim. The caveat of B1_ustar_M_review 2.1 (the disc of (a) shrinks like $`n^{-1/2}`$ in ξ) is why the
-interval is compact. For the LC(3) gauge: d(n, p) is continuous in n, since $`Z=Z^K+U`$ is bounded in the class
-$`\mathcal K_h`$ uniformly on $`[n_a,n_b]`$, a limit $`n_k\to n`$ is a solution in the closed class, and uniqueness
-(B3_scope 16) identifies it. $`\blacksquare`$ (N) is by hand: no program, one reader (me).
+*Proof.* (a) (B8_constants 4, 10: taken) F is rational in (x, u, n) and analytic in p where C and
+$`D=x^2-C^2`$ are invertible. At x = 0 its linearization has eigenvalues 0 (on V, c) and $`-(n-1)`$ (on S, β), so
+$`2k+n-1\ne0`$ in the recursion; by Briot–Bouquet there is exactly one analytic solution with $`S(0)=\beta(0)=0`$,
+$`V(0)=[c(0)2F]`$, its coefficients rational in n and analytic in (p, d), on a disc whose radius $`r_c(n,p)`$ is bounded
+below on compacta (the majorant series of the recursion depends continuously on the parameters). (b) By B8(3) (B3_scope
+15; every n ≥ e¹⁵) it continues analytically to all of $`\mathcal D_n`$ with C, D invertible; the solution lies in the
+open set where F is analytic, in a compact $`\Gamma_n`$. (c) Fix $`(n_*,p_*)`$ and a path γ from $`|x|=r_c/2`$ to the
+point; for (n, p) near $`(n_*,p_*)`$ the paths $`\gamma_n`$ (the same path rescaled in $`\xi=x/\sqrt n`$, a continuous
+family) stay in the analytic set, and the initial value at $`|x|=r_c/2`$ is continuous in (n, p) by (a). Continuous
+dependence of ODE solutions on parameters and data gives the claim. The caveat of B1_ustar_M_review 2.1 (the disc of (a)
+shrinks like $`n^{-1/2}`$ in ξ) is why the interval is compact. For the LC(3) gauge: d(n, p) is continuous in n, since
+$`Z=Z^K+U`$ is bounded in the class $`\mathcal K_h`$ uniformly on $`[n_a,n_b]`$, a limit $`n_k\to n`$ is a solution in
+the closed class, and uniqueness (B3_scope 16) identifies it. $`\blacksquare`$ (N) is by hand: no program, one reader
+(me).
 
 ## 4. H4: A2 and A4 (`delta`, exit 0; `--mutate=dphi|kphi`: 1, 1)
 
@@ -196,5 +197,4 @@ Exit 1 = caught: `sym --mutate=noreflect` (σ without μ → −μ: S1, S2 fail)
 below the tail-inclusive value); `s1 --mutate=stiff|ball`; `ell --mutate=rho`; `delta --mutate=dphi|kphi`.
 - **Found:** B7_M3_review.md 1 (iii′) calls the semi-axis sum the norm (§2); its slow-start term 3×10⁻⁴ is 6.3×10⁻⁴ with
   Σ(1 + ε_L). B3_chain §3's "nobody" for A4 was a wording and a monotonicity step (§4).
-- **Not done:** the J1 chain's n₁ (last target 0.0058); a second reader of (N); a ball θ-maximum for σ; `b7` at the new
-  L; H1.
+- **Not done:** the J1 chain's n₁ (target 0.0058); a second reader of (N); a ball θ-maximum for σ; `b7` at new L; H1.
