@@ -136,3 +136,10 @@ solved after a half step at D 3.012146.
 | 3.008 | 14.5571 | 0.0003 |
 | 3.0065 | 14.5010 | 0.0010 |
 | 3.005 | 14.4310 | 0.0030 |
+
+## 2026-12-26 14:17 UTC, solution 4 at D 9: two last tries in double-double from the clean 64-point state
+
+- Stage 1e-28 with exact factors, last node 0.9: the smallest singular value is 1.5e-25, so 1e-28 fixes Delta to about 1e-4 of a unit step, that is 1e-7 or worse.
+  Forecast: it does not settle within 1e-7 (75%).
+- Last node 0.8 on 48 points: the cone series converges from the clean state (65%); the smallest singular value rises to 1e-23 to 1e-21 (60%); a kick comes back
+  within 1e-7 (20%).
