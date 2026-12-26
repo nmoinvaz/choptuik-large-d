@@ -171,26 +171,27 @@ def cmd_sigma(a, o):
         w.writerows([[x if isinstance(x, str) else f"{x:.6g}" for x in row] for row in rows])
 
 
-def z2_forecast(fl, s, J0, rad, kind="H", a_dag=1.0, mutate=None):
+def z2_forecast(fl, s, J0, rad, kind="H", a_dag=1.0, Kw=1.0):
     """Z2 of Lemma 9 (A_all_box_second.md section 9) with the constants of the centre at j = 0: in H the multiplier norms M_s(f; 0), the shifts
-    at the factor e^(s/J0), the norm |.|_* = K |.|_w (so rad is in |.|_*); in l1 the plain l1 norms. The smallest root of the majorant
+    at the factor e^(s/J0), the norm |.|_* = K |.|_w (so rad is in |.|_*); in l1 the plain l1 norms. Kw = K in H: the unknown (Y, omega) has the
+    norm |Y|_w + |omega|, so |v_omega| <= rad/K, while a centre vector's norm in |.|_* carries the factor K. The smallest root of the majorant
     system and 2 (g(rad) - g(0))/(rad - rad/2)^2. Returns Z2 (inf when the majorant has no root)."""
     r, e, e1, w = fl.r, fl.e, fl.e1, fl.w; L = fl.L
     mn = (lambda F: mult_norm(F, s, J0, 0)) if kind == "H" else (lambda F: float(np.abs(F).sum()))
     ru = r * ((1 + 1 / J0) ** s if kind == "H" else 1.0); y0, c0, Z0, E0, P0 = mn(fl.Y), mn(fl.c), mn(fl.Z), mn(fl.E), mn(fl.P)
     a0 = float(((1 + e * (2 * np.arange(0, 3000) + 1)) / np.sqrt((2 * np.arange(0, 3000) + 1.0) ** 2 + w ** 2)).max()); wl = w * 0.999999
     def g(S):
-        if S >= wl: return np.inf
-        dE = 0.0
+        if S >= Kw * wl: return np.inf
+        dE = 0.0; vs = S / wl; xw = vs / Kw
         for _ in range(4000):
-            dZ = (1 / r) * ((c0 * np.exp(ru * dE / 2) * (y0 + S) - c0 * y0) / (1 - S / wl) + c0 * y0 * (S / wl) / (1 - S / wl))
+            dZ = (1 / r) * (c0 * np.exp(ru * dE / 2) * (y0 + S) - c0 * y0 + c0 * y0 * vs) / (1 - xw)
             dP = y0 * S + S * S / 2 + e * ru * (Z0 * dZ + dZ * dZ / 2)
             new = dP + e1 * ru * (dE * (P0 + E0) + (E0 + dE) * (dP + dE))
             if abs(new - dE) < 1e-16 * max(1.0, abs(new)): dE = new; break
             if new > 1e6: return np.inf
             dE = new
-        dZ = (1 / r) * ((c0 * np.exp(ru * dE / 2) * (y0 + S) - c0 * y0) / (1 - S / wl) + c0 * y0 * (S / wl) / (1 - S / wl))
-        return a0 * c0 * np.exp(ru * dE / 2) * (Z0 + dZ) / (1 - S / wl)
+        dZ = (1 / r) * (c0 * np.exp(ru * dE / 2) * (y0 + S) - c0 * y0 + c0 * y0 * vs) / (1 - xw)
+        return a0 * c0 * ((np.exp(ru * dE / 2) * (Z0 + dZ) - Z0 + Z0 * vs) / (1 - xw) + Z0)
     if rad == 0: return a_dag * (g(1e-4) + g(-1e-4) - 2 * g(0.0)) / 1e-8      # g''(0): the limit of the radius of the ball going to 0
     ra = rad / 2; g1 = (g(1e-6) - g(-1e-6)) / 2e-6
     return a_dag * 2 * (g(rad) - g(0.0) - g1 * rad) / (rad - ra) ** 2
@@ -202,7 +203,7 @@ def cmd_z2(a, o):
         for r in [float(x) for x in o.get("r", "0.04").split(",")]:
             fl = Fields(f, r, 151)
             for rad in (0, 1e-3, 1e-2, 3e-2):
-                zh, zl = z2_forecast(fl, s, J0, rad), z2_forecast(fl, s, J0, rad, "l1")
+                zh, zl = z2_forecast(fl, s, J0, rad, Kw=Kc), z2_forecast(fl, s, J0, rad, "l1")
                 print(f"D {fl.D:.1f} r {r} radius {rad:g} (|.|_*): Z2/a_dag H {zh:.4g}  l1 {zl:.4g}; K {Kc:.1f}")
 
 
@@ -260,7 +261,7 @@ def rows_z2(a, o):
             for s_, J0_ in ((2.0, 90.0), (3.0, 90.0), (2.0, 45.0), (2.0, 20.0)):
                 Kc = product_constant(s_, J0_, 250)[0]
                 for rad in (0, 1e-2):
-                    zh = z2_forecast(fl, s_, J0_, rad); rows += [["z2", fl.D, r, s_, J0_, rad, "Z2_H", zh], ["z2", fl.D, r, s_, J0_, rad, "K_Z2_H", Kc * zh]]
+                    zh = z2_forecast(fl, s_, J0_, rad, Kw=Kc); rows += [["z2", fl.D, r, s_, J0_, rad, "Z2_H", zh], ["z2", fl.D, r, s_, J0_, rad, "K_Z2_H", Kc * zh]]
             for rad in (0, 1e-2): rows.append(["z2", fl.D, r, 0.0, 1.0, rad, "Z2_l1", z2_forecast(fl, 2.0, 90.0, rad, "l1")])
     return rows
 
