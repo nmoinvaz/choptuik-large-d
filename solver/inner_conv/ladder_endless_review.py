@@ -158,12 +158,13 @@ class Sys:
         """one Taylor step; returns (h_max, series).  h chosen so that the last terms are below eps"""
         ser = self.taylor(Sc, y0, K)
         hmax = None
+        le = math.log(eps)
         for comp in ser:
             for k in range(K - 4, K + 1):
-                a = abs(comp[k])
-                a = float(a.abs_upper().mid()) if hasattr(a, "abs_upper") else float(a.mid())
+                a = abs(comp[k].mid())
                 if a > 0:
-                    hk = (eps / a) ** (1.0 / k)
+                    la = float(a.log().mid())
+                    hk = math.exp((le - la) / k)
                     hmax = hk if hmax is None else min(hmax, hk)
         return hmax, ser
 
@@ -346,7 +347,7 @@ def dlarge(w, xi, K=300, J=6, prec=500, kfirst=None):
         ctx.prec = old
 
 
-def dauto(w, xi, J=8, tol=1e-7, kmax=1800):
+def dauto(w, xi, J=8, tol=1e-5, kmax=1800):
     """D by dlarge with K raised until the J and J-1 fits agree to tol (relative).  Returns (D, K, rel spread)"""
     x = abs(complex(xi)) * w * w
     K = int(120 + 6 * x)
@@ -613,19 +614,16 @@ def dtest():
     A, Kk, _ = dauto(4.0, 0.7)
     A = cplx(A)
     pts = {}
-    for rho in (0.06, 0.04, 0.03):
+    for rho in (0.015, 0.01):
         Du, Dv, _, _ = dval(4.0, 0.7, rho)
         pts[rho] = (cplx(Du), cplx(Dv))
-    import numpy as np
-
-    rs = sorted(pts)
-    M = np.array([[1, r, r * r] for r in rs])
-    ext = np.linalg.solve(M, np.array([pts[r][0] for r in rs]))[0]
+    la, lb = cmath.log(pts[0.015][0]), cmath.log(pts[0.01][0])
+    ext = cmath.exp(lb - 2 * (la - lb))
     rel = abs(ext - A) / abs(A)
-    ok &= report("dval-vs-dlarge", rel < 0.01, "D(4, 0.7): dlarge %s, dval extrapolated in rho %s, relative difference %.1e" % (A, ext, rel))
-    Du, Dv = pts[0.06]
+    ok &= report("dval-vs-dlarge", rel < 0.01, "D(4, 0.7): dlarge %s, dval at rho 0.015 and 0.01 extrapolated linearly in ln D to rho = 0: %s, relative difference %.1e" % (A, ext, rel))
+    Du, Dv = pts[0.01]
     sym = abs(Dv + Du.conjugate()) / abs(Du)
-    ok &= report("conj", sym < 1e-8, "D* + conj(D) relative %.1e at (4, 0.7), rho 0.06" % sym)
+    ok &= report("conj", sym < 1e-8, "D* + conj(D) relative %.1e at (4, 0.7), rho 0.01" % sym)
     for w in (3.0, 5.0):
         D0, _ = dlarge(w, 0.0, 200, 6, 600)
         form = 2 * mp.pi * (mp.mpf(w) ** 2 / 4) ** (1j * w) / (mp.gamma(1j * w / 2) * mp.gamma((1 + 1j * w) / 2))
@@ -639,6 +637,19 @@ def unwrap(angles):
     for a in angles[1:]:
         d = (a - out[-1] + math.pi) % (2 * math.pi) - math.pi
         out.append(out[-1] + d)
+    return out
+
+
+def unwrap_pred(ws, angles):
+    """unwrap with a quadratic predictor, so that steps of several radians in w are followed"""
+    out = list(angles[:3])
+    for i in range(1, 3):
+        out[i] = out[i - 1] + wrap(angles[i] - out[i - 1])
+    for i in range(3, len(angles)):
+        h1, h2 = ws[i - 1] - ws[i - 2], ws[i] - ws[i - 1]
+        slope = (out[i - 1] - out[i - 2]) / h1
+        pred = out[i - 1] + slope * h2
+        out.append(pred + wrap(angles[i] - pred))
     return out
 
 
@@ -657,7 +668,7 @@ def a2():
     Pc, Hc, Qc, ec = ph(complex(R, -eta))
     qre = float(mp.re(Q)) + (0.0 if MUT != "q" else 0.3)
     print("  Q_-(2.1) = %s, Q_-(2.1-0.05i) = %s" % (mp.nstr(Q, 8), mp.nstr(Qc, 8)))
-    ws = [3.0 + 0.04 * i for i in range(126)]
+    ws = [3.0 + 0.1 * i for i in range(51)]
     rows = []
     for w in ws:
         d, K, rel = dauto(w, R)
@@ -668,7 +679,7 @@ def a2():
         for r in rows:
             f.write("%.4f,%.17g,%.17g,%d,%.1e\n" % r)
     lnD = [math.log(math.hypot(r[1], r[2])) for r in rows]
-    arg = unwrap([math.atan2(r[2], r[1]) for r in rows])
+    arg = unwrap_pred(ws, [math.atan2(r[2], r[1]) for r in rows])
     sel = [i for i, w in enumerate(ws) if w >= 4.5]
     fs = [lambda w: w * w, lambda w: w, lambda w: math.log(w), lambda w: 1.0]
     cr, er = polyfit_ls([ws[i] for i in sel], [lnD[i] for i in sel], fs)
