@@ -59,19 +59,19 @@ are the modes of a strip of height 2ω once each, and Re λ > −0.1 is |μ| > e
 Let r ∈ (e m², ρ], R = √(r/e), E = the functions on |x| ≤ R continuous and analytic inside, with the sup norm
 (polynomials are dense; the ℓ¹ norm of t5's step 3 is not needed). For r = 4em² (D = 2002) R = 2.17 > X.
 
-**Theorem A** (*proved*, from the certified numbers of A_all_modes_disc.md 4.3). For D ≥ 2002 and r as above, the
-solution operator U(τ, τ₀) of section 1 is bounded on E, and **M is compact on E.**
+**Theorem A** (*proved*, from the certified numbers of A_all_modes_disc.md 4.3, which hold for D ≥ 200). For D ≥ 2002
+and r as above, the solution operator U(τ, τ₀) of section 1 is bounded on E, and **M is compact on E.**
 
 *Proof.* (1) The disc is invariant. With c's sup on |u| = r at most ‖c‖_r < R (this is e‖c‖_r² < r), Re(x̄(x + c)) ≥ R(R
 − ‖c‖_r) > 0 on |x| = R. So the backward flow x′ = −(x + c) maps the closed disc into the open disc, and for every time
 s > 0 the map ψ^{−s} sends it into a smaller one. (2) The lower-order operator 𝓛 is bounded on E: multiplication by the
-fields (sup ≤ ℓ¹ norm), I with ‖I‖ ≤ r/2, H with ‖H‖ ≤ 1, and the quotient W_odd/x, bounded by ‖W‖/R (Schwarz). The map
-hE = (1 − HR₁)⁻¹H(…) needs ‖R₁‖ < 1: this is q(r) < 1, certified (A_all_modes_disc.md 4.3, q(ρ) < 0.95). (3) Along the
-rays W(τ, x) = g W₀(ψ^{−τ}x) + ∫ g (𝓛W)(s, ψ^{−(τ−s)}x) ds, with g the weight of the diagonal terms: a Volterra equation
-in C([τ₀, τ₁]; E), so U exists and is bounded. (4) U₀(s) = (weight)·(composition with ψ^{−s}) is compact on E for s > 0:
-the composition's image is bounded on a larger disc, so Cauchy's estimates and Montel give compactness. From U(T) =
-U₀(T) + ∫₀^T U(T, s)𝓛U₀(s) ds, with U₀(s) compact for s > 0 and the integrand norm-continuous and bounded, M = SU(T) is
-a norm limit of compact operators. ∎
+fields (sup ≤ ℓ¹ norm), I with ‖I‖ ≤ r/2, H with ‖H‖ ≤ 1 (its kernel is positive with mass 1/(1 + 2e₁)), and the
+quotient W_odd/x, bounded by ‖W‖/R (Schwarz). The map hE = (1 − HR₁)⁻¹H(…) needs ‖R₁‖ < 1: this is q(r) < 1, certified
+(A_all_modes_disc.md 4.3, q(ρ) < 0.95). (3) Along the rays W(τ, x) = g W₀(ψ^{−τ}x) + ∫ g (𝓛W)(s, ψ^{−(τ−s)}x) ds, with g
+the weight of the diagonal terms: a Volterra equation in C([τ₀, τ₁]; E), so U exists and is bounded. (4) U₀(s) =
+(weight)·(composition with ψ^{−s}) is compact on E for s > 0: the composition's image is bounded on a larger disc, so
+Cauchy's estimates and Montel give compactness. From U(T) = U₀(T) + ∫₀^T U(T, s)𝓛U₀(s) ds, with U₀(s) compact for s > 0
+and the integrand norm-continuous and bounded, M = SU(T) is a norm limit of compact operators. ∎
 
 So r_ess(M|E) = 0, and the spectrum of M outside 0 is eigenvalues of finite multiplicity. *What t5 asked to check:*
 Theorem 2 is about K(λ, e), not M, but its condition e‖c‖_r² < r is the invariance of (1), and q < 1 is (2). `disc`
@@ -111,12 +111,16 @@ H^s:
 | 2002 | 0.996318 | 0.82453 | 0.43977 | 1003 | −0.304 | −0.1 |
 | 10000 | 0.999259 | 0.82246 | 0.43961 | 5002 | −0.294 | −0.1 |
 
-(`cone`, float64 states, *numerical evidence*: ± is the state's error, 10⁻⁸ in c.) So k0 = ⌊n/2 + 3.8⌋ for these D. No
-k0 holds for every D ≥ 2002, but every fixed D has one. For k below k0 a C^k eigenfunction with a branch exists in the
-model: f ↦ a f(qx) + f′(0) has on analytic functions the eigenvalues a q^j and on C^k also |x|^s with eigenvalue a q^s
-for every s > k. `lemma` (a = 1.7, q = 0.45, threshold 0.1, k0 = 4): spectrum on polynomials = a q^j to 10⁻¹²; at k = 3
-the eigenfunction |x|^{3.5} has eigenvalue 0.1039 > 0.1 (exit 1); with even polynomials as E the eigenvalue a q is lost
-(exit 1). That k0 → ∞ with D agrees with A_all_modes_disc.md 3: at D = ∞ a C^∞ mode need not be analytic.
+(`cone`, float64 states, *numerical evidence*: ± is the state's error, 10⁻⁸ in c.) So k0 = ⌊n/2 + 3.8⌋ for these D. With
+the fit λ_g = 1 − 7.4166/n + 107.5/n² of notes/MODE_COUNT.md 1 (*numerical evidence*), k0 = ⌊n/2 + 3.81 + 28/n⌋ for
+every D ≥ 2002. The solver's horizon series agrees: its resonances sit at λ = n/2 − λ_g(kk + 1) ∓ i(2j + 1)ω
+(`hp/src/model.rs`, no code shared with `cone`), and at D = 61 seven lie in 0.3 < Re λ < 6.6, as (6.6 − 0.3)/0.9. At D =
+2002 the same count gives k0 = 1003 of them right of Re λ = −0.1. No k0 holds for every D ≥ 2002, but every fixed D has
+one. For k below k0 a C^k eigenfunction with a branch exists in the model: f ↦ a f(qx) + f′(0) has on analytic functions
+the eigenvalues a q^j and on C^k also |x|^s with eigenvalue a q^s for every s > k. `lemma` (a = 1.7, q = 0.45, threshold
+0.1, k0 = 4): spectrum on polynomials = a q^j to 10⁻¹²; at k = 3 the eigenfunction |x|^{3.5} has eigenvalue 0.1039 > 0.1
+(exit 1); with even polynomials as E the eigenvalue a q is lost (exit 1). That k0 → ∞ with D agrees with
+A_all_modes_disc.md 3: at D = ∞ a C^∞ mode need not be analytic.
 
 ## 4. The center: C^k is the wrong space
 Near the center the equation is the radial wave equation in N = n + 1 space dimensions. For N = 2m + 3, φ = (1/r ∂_r)^m
