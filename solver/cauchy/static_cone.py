@@ -239,6 +239,9 @@ def explain():
     med = statistics.median(r["step"] for r in rows)
     print(f"(c) a null round trip across a static region of fixed extent has no n in it. The steps run from {lo:.3f} to {hi:.3f} ({hi / lo:.1f}-fold); "
           f"the best constant (the median {med:.3f}) is off by up to {100 * max(abs(r['step'] / med - 1) for r in rows):.0f}%")
+    print("    D     step n^1.5 for k = 3, 4, 5, ... (each step is solution k + 1 minus k)")
+    for D in sorted({r["D"] for r in rows}):
+        print(f"  {D:5.2f}  " + "  ".join(f"k {r['k']}: {r['step']:.4f} {r['step'] * r['n'] ** 1.5:5.2f}" for r in rows if r["D"] == D))
     c = 2 * math.pi * math.sqrt(6)
     judge("numerology, 2 pi sqrt 6 / n^1.5 (the constant picked after the data were seen, so it counts as fitted)", rows, lambda r, d=0: c / (nn(r, d) ** 1.5),
           lambda r: c / (nn(r, 1) ** 1.5))
@@ -258,7 +261,7 @@ def explain():
         d = D2[D]
         st = [(k, d[k + 1] - d[k]) for k in sorted(d) if k >= 5 and k + 1 in d]
         if D >= 13 and len(st) >= 3 and D != 13.1111:
-            print(f"  D {D:7.3f}: steps {', '.join(f'{x:.4f}' for _, x in st)}; change {', '.join(f'{st[i + 1][1] - st[i][1]:+.4f}' for i in range(len(st) - 1))}")
+            print(f"  D {D:7.3f}: steps {', '.join(f'{x:.4f}' for _, x in st)} (times n^1.5: {', '.join(f'{x * (D - 2) ** 1.5:.2f}' for _, x in st)}); change {', '.join(f'{st[i + 1][1] - st[i][1]:+.4f}' for i in range(len(st) - 1))}")
     if "--planted" in sys.argv:
         planted = [dict(r, step=2 * math.log(r["F"]) / (r["n"] / 2)) for r in rowsF]
         ok = judge("planted: steps made from 2 ln F/(n/2)", planted, lambda r, d=0: 2 * math.log(r["F"]) / (nn(r, d) / 2), lambda r: 2 * math.log(r["F"]) / (nn(r, 1) / 2))

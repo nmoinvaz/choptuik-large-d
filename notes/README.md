@@ -12,6 +12,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [BIAS.md](BIAS.md) | The held harmonics' bias |
 | [BOOTLOOPS.md](BOOTLOOPS.md) | BootLoops: what it is, and what it offers this project |
 | [B_chain_review16.md](B_chain_review16.md) | Review of B_chain.md section 16, the exact-flow chain (#366) |
+| [CAUCHY_HORIZON.md](CAUCHY_HORIZON.md) | Solution 1 from its past light cone to its future one (the Cauchy horizon) |
 | [CLOSED_FORMS.md](CLOSED_FORMS.md) | Closed forms tested and excluded: the tests, the table and the search |
 | [COMPLEX_D_PORT.md](COMPLEX_D_PORT.md) | hp's real-axis solver at complex D (#1232, step 3, candidate (b)) |
 | [CONSISTENCY_AUDIT.md](CONSISTENCY_AUDIT.md) | Consistency audit of statements and numbers (#653) |
@@ -29,6 +30,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [ECHO_LADDER.md](ECHO_LADDER.md) | The ladder of echoing solutions near D 46 (#1326) |
 | [EEG_PROFILE.md](EEG_PROFILE.md) | the large-D echo-profile model of arXiv:2611.07007, Eq. (16) |
 | [ERR_SCATTER.md](ERR_SCATTER.md) | The err of the qd rows and of dd run up6 (#1106) |
+| [EVEN_SPACING.md](EVEN_SPACING.md) | Why the periods of the echoing solutions are evenly spaced (#1326) |
 | [EXACT_RECIP.md](EXACT_RECIP.md) | The horizon series' exact 1/k (#1043) |
 | [EXCITED_REVIEW_1079.md](EXCITED_REVIEW_1079.md) | independent review of the two excited M = 3 zeros' certificates (#1079) |
 | [EXCITED_ZEROS_M3.md](EXCITED_ZEROS_M3.md) | proposed text for DIRECTION_REVIEW.md on #1021's M ≥ 5 tests of the excited M = 3 zeros |
