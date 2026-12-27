@@ -14,21 +14,22 @@ The first version of this note compared the centre's defect ‖F‖ = 2.1×10⁻
 
 - **The quantity.** Lemma 2 of [A_all.md](A_all.md) needs ‖X′F‖, the defect after the approximate inverse X′ of the
   block, not ‖F‖.
-- **The norm.** Lemma E bounds the linear part in max(‖x_B‖, λ‖x_F‖_w), with x_B the block's part and x_F the rest. The
-  quadratic constant was taken in ‖·‖_w. A vector has ‖x‖_w² ≤ (1 + 1/λ²) times the square of its mixed norm, so the
-  constant is a† K Z̃₂ (1 + 1/λ²).
+- **The norm.** Lemma E bounds the linear part in |x|_* = max(|x_B|, λ‖x_F‖_w), with x_B the block's part and x_F the
+  rest. The norms a, b, c, d and a† of the block program are those of |x_B|² = ‖Y_B‖_w² + ω². The quadratic constant
+  K Z̃₂ is for ‖Y‖_w + |ω|, which is larger: at most G |x|_*, where G is the maximum over 0 ≤ y ≤ 1 of
+  √(y² + 1/λ²) + √(1 − y²). So G² = (1 + 1/λ)² for λ ≤ 1 and 2(1 + 1/λ²) for λ ≥ 1, and each of the two factors of the
+  quadratic term costs one G.
 
-The test is therefore R < (1 − Z)²/(2 a† K Z̃₂ (1 + 1/λ²)) with R = max(‖X′PF‖, λ‖(1 − P)F‖_w), P the projection on the
-block, and a, b, a† times √2 for the norm ‖Y‖_w + \|ω\|
-([A_far_weighted_block_review.md](A_far_weighted_block_review.md), section 6). With the numbers of the table below at M2
-127 and the best λ (`far_weighted_defect.py allowed`):
+The test is therefore R < (1 − Z)²/(2 a† K Z̃₂ G²) with R = max(|X′PF|, λ‖(1 − P)F‖_w), P the projection on the block
+and Z = max(a + b/λ, λc + d). No √2 is needed on a, b and a†: G holds it. With the numbers of the table below at M2 127
+and the best λ (`far_weighted_defect.py allowed`):
 
-| centre, J₀ | ‖F‖ | ‖X′PF‖ | ‖(1 − P)F‖ | Z, λ | R allowed | allowed / R |
+| centre, J₀ | ‖F‖ | \|X′PF\| | ‖(1 − P)F‖ | Z, λ | R allowed | allowed / R |
 |---|---|---|---|---|---|---|
-| c90_73, 90 | 1.5×10⁻¹⁵ | 6.5×10⁻¹³ | 3.4×10⁻¹⁶ | 0.806, 1.16 | 1.1×10⁻¹⁴ | 0.017 |
-| c90_73, 45 | 1.8×10⁻¹⁵ | 6.8×10⁻¹³ | 8.6×10⁻¹⁶ | 0.812, 1.15 | 1.6×10⁻¹⁴ | 0.024 |
-| refined, 90 | 6.5×10⁻¹⁶ | 2.5×10⁻¹⁶ | 3.4×10⁻¹⁶ | 0.793, 0.97 | 1.1×10⁻¹⁴ | 32 |
-| refined, 45 | 1.0×10⁻¹⁵ | 2.6×10⁻¹⁶ | 8.6×10⁻¹⁶ | 0.799, 0.98 | 1.6×10⁻¹⁴ | 19 |
+| c90_73, 90 | 1.5×10⁻¹⁵ | 4.6×10⁻¹³ | 3.4×10⁻¹⁶ | 0.806, 1.16 | 7.9×10⁻¹⁵ | 0.017 |
+| c90_73, 45 | 1.8×10⁻¹⁵ | 4.8×10⁻¹³ | 8.6×10⁻¹⁶ | 0.812, 1.15 | 1.1×10⁻¹⁴ | 0.024 |
+| refined, 90 | 6.5×10⁻¹⁶ | 1.8×10⁻¹⁶ | 3.4×10⁻¹⁶ | 0.774, 0.70 | 6.4×10⁻¹⁵ | 26 |
+| refined, 45 | 1.0×10⁻¹⁵ | 1.9×10⁻¹⁶ | 8.6×10⁻¹⁶ | 0.780, 0.71 | 9.3×10⁻¹⁵ | 15 |
 
 The first three columns are measured by
 [far_weighted_defect.py](../solver/inner_conv/far_weighted_defect.py) with F in 200 bits and a float64 X′
@@ -40,11 +41,12 @@ The first three columns are measured by
   float64 file. There the test would close, *if* a, b, c, d and a† are what they are at c90_73. They must be computed
   again: the step is 4.6×10⁻¹³ long, and a† K Z̃₂ is about 6×10¹¹.
 - The numbers of a, a†, b, c, d and Z below stay. Every margin over ‖F‖ is withdrawn, and "allowed" below leaves out the
-  factor 1 + 1/λ².
+  factor G².
 - The certificates of A_all.md bound X′F in one norm and are not affected.
 
 `far_weighted_defect.py check` plants a step d of the centre and must find X′(F(x₀ + d) − F(x₀)) = −d (relative error
-5×10⁻¹¹). It fails with `--mutate=plain` (F in place of X′F), `sign` and `omega`.
+5×10⁻¹¹), and tests G on random vectors. It fails with `--mutate=plain` (F in place of X′F), `sign`, `omega` and `norm`
+(1 + 1/λ² in place of G²).
 
 ## Verdict
 
@@ -82,8 +84,7 @@ d_N and D2 are norms **on the section** (finite sets of columns and rows), not o
 | closes; Z (max norm), λ | yes; 0.8466, 1.73 | yes; 0.7739, 0.70 | no; 1.46, – | yes; 0.7802, 0.71 |
 | ‖X′F‖ allowed, K 89.96 / 45.17 | 1.73e-14 | 3.75e-14 | – | 5.45e-14 |
 | same with 1.22 on a† | 1.42e-14 | 3.08e-14 | – | 4.47e-14 |
-| ‖X′F‖ at c90_73 | 6.5e-13 | 6.5e-13 | 6.8e-13 | 6.8e-13 |
-| allowed / ‖X′F‖ (with 1.22) | 0.022 | 0.047 | – | 0.066 |
+| ‖X′F‖ at c90_73 | 4.6e-13 | 4.6e-13 | 4.8e-13 | 4.8e-13 |
 
 - D2 at M2 127 is the value at ν₁ = 109, an upper bound since D2 falls with ν₁. Z (sum norm combination) agrees with Z
   (max) to 4×10⁻⁵ in every column.

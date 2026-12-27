@@ -6,7 +6,7 @@ Status words as in [AGENTS.md](../AGENTS.md). Reviewed: [A_far_weighted_block.md
 Centre c70_57, J₀ 45, small case J 12, M 5, M2 11.
 
 **Remark added on 27 December 2026.** The margins of this review compare ‖F‖ with an allowance for ‖X′F‖ and leave out
-the factor 1 + 1/λ² of the mixed norm, as the notes under review did. They are withdrawn; the bounds of a, a†, b, c, d
+the factor G² of the mixed norm, as the notes under review did. They are withdrawn; the bounds of a, a†, b, c, d
 and the repairs F1 to F4 stand. The correction is in [A_far_d100.md](A_far_d100.md).
 
 ## Verdict

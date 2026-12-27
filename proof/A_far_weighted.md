@@ -103,7 +103,7 @@ J₀ 90). Norm max(\|x_B\|, λ\|x_F\|_w): \|T\| ≤ max(a + b/λ, λc + d); sum 
 this bound below 1 exists, for **either** mixed norm, iff a, d < 1 and b c < (1−a)(1−d) (checked on 2000 random
 matrices). Neither is better. Block in ℓ¹ or ℓ² makes no difference to this; with J₀ of order J the weights on the block
 are 1 to 5, so one norm for all is simplest.
-The quadratic term (Lemma G) is in ‖·‖_w: ‖x‖_w² ≤ (1 + 1/λ²) max(\|x_B\|, λ\|x_F\|_w)², a factor on its constant.
+The quadratic term (Lemma G) is in ‖Y‖_w + \|ω\|, which costs a factor G(λ)² here ([A_far_d100.md](A_far_d100.md)).
 
 ## 6. Lemma F (ω), *proved*
 
