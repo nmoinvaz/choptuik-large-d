@@ -31,8 +31,8 @@ data/raw_sources.csv has one row per path of the raw-data repository (a folder, 
 The readers take the rows of their roles in the file's order. CLONE is a clone of the raw-data repository (default
 ../../choptuik-large-d-raw); only git objects are read (git ls-tree REV), so the clone needs a fetch, never a checkout.
 A path may also be in the second raw-data repository (--raw2=CLONE2, default ../../choptuik-large-d-raw2, left out when
-that clone is not there). Only the readers that update_delta.py runs on the pinned tree find it there, so add refuses
-such a path for any other reader.
+that clone is not there). Only the readers that update_delta.py runs on the pinned tree and export_gamma_form_s find it
+there, so add refuses such a path for any other reader.
 
 check: every registered path is in REV (a pattern must match a folder there), and every path of export_lowD and
 pinned_raw with overlay 0 is in the pinned commit, or the pinned tree would lack it; exit 1 otherwise. It lists, without
@@ -63,6 +63,7 @@ RAW = os.path.join(HERE, "..", "..", "choptuik-large-d-raw")
 RAW2 = RAW + "2"
 PINNED_SH = os.path.join(HERE, "pinned_raw.sh")
 PINNED_READERS = ("export_lowD", "pinned_raw")     # the readers update_delta.py runs on the pinned tree
+SECOND_READERS = PINNED_READERS + ("export_gamma_form_s",)   # those that find a path of the second repository
 COLS = ["path", "reader", "role", "overlay", "issue", "note"]
 ROLES = {"export_lowD": ("raw_tasks", "raw_files", "relayout", "lifts", "tilted"),
          "export_tilted_lowD": ("pilot", "re-noded", "half-node", "horizon-node"),
@@ -245,7 +246,7 @@ def add_row(rows, p, opt, files, folders, pinned=None, second=(set(), set())):
         bad.append(f"{p} is not in the raw tree")
     elif not holds(p, role, files, folders):
         bad.append(f"{p} holds nothing that {reader} reads as {role} ({HOLDS.get(role, 'the file itself')})")
-    if reader not in PINNED_READERS and in_second(p, second):
+    if reader not in SECOND_READERS and in_second(p, second):
         bad.append(f"{p} is in the second raw-data repository, which {reader} does not read")
     ov = opt.get("overlay")
     if ov is None:
