@@ -365,6 +365,77 @@ def wscale(Mb, wr, wc):
     n, m = Mb.nrows(), Mb.ncols(); e = Mb.entries(); iw = [1 / x for x in wc]; return acb_mat(n, m, [e[i * m + j] * wr[i] * iw[j] for i in range(n) for j in range(m)])
 
 
+# ----------------------------------------------------------------------------------------------------------------- the Gram test against exact norms in balls
+def gram_matrices(rng, count):
+    """random and structured matrices (shape, kind): Gaussian complex and real, geometric spectra over 8 to 16 decades, repeated top singular value, near rank one, rank deficient, entries over 18 decades
+    (like the columns of V), Hilbert, Hadamard-type, and tall, wide and square shapes"""
+    out = []
+    def svd_matrix(m, k, s, complex_=True):
+        Q1, _ = np.linalg.qr(rng.standard_normal((m, min(m, k))) + (1j * rng.standard_normal((m, min(m, k))) if complex_ else 0)); Q2, _ = np.linalg.qr(rng.standard_normal((k, min(m, k))) + (1j * rng.standard_normal((k, min(m, k))) if complex_ else 0))
+        return (Q1 * s[None, :min(m, k)]) @ Q2.conj().T
+    for i in range(count):
+        kind = i % 10; m = int(rng.integers(8, 41)); k = int(rng.integers(8, 41)); r = min(m, k)
+        if kind == 0: A = rng.standard_normal((m, k)) + 1j * rng.standard_normal((m, k))
+        elif kind == 1: A = rng.standard_normal((m, k))
+        elif kind == 2: A = svd_matrix(m, k, 10.0 ** (-rng.uniform(8, 16) * np.arange(r) / max(r - 1, 1)))
+        elif kind == 3: s = 10.0 ** (-rng.uniform(1, 8) * np.arange(r) / max(r - 1, 1)); s[:min(4, r)] = 1.0; A = svd_matrix(m, k, s)
+        elif kind == 4: A = np.outer(rng.standard_normal(m) + 1j * rng.standard_normal(m), rng.standard_normal(k) + 1j * rng.standard_normal(k)) + 1e-9 * (rng.standard_normal((m, k)) + 1j * rng.standard_normal((m, k)))
+        elif kind == 5: s = 10.0 ** (-rng.uniform(2, 6) * np.arange(r) / max(r - 1, 1)); s[r // 2:] = 0.0; A = svd_matrix(m, k, s)
+        elif kind == 6: A = (rng.standard_normal((m, k)) + 1j * rng.standard_normal((m, k))) * 10.0 ** (-rng.uniform(0, 18, (m, k)))
+        elif kind == 7: n = max(m, 6); A = 1.0 / (np.arange(n)[:, None] + np.arange(n)[None, :] + 1.0)
+        elif kind == 8: H = np.array([[1.0]]); [H := np.block([[H, H], [H, -H]]) for _ in range(5)]; A = H * (rng.standard_normal(32)[None, :] * 10.0 ** (-3 * rng.random(32)[None, :]))
+        else: A = svd_matrix(m, k, np.ones(r)) * 3.0
+        out.append((kind, np.asarray(A)))
+    return out
+
+
+def gram_test(count=200, seed=11, mutate=None, verbose=True):
+    """op_upper of far_weighted_block against ball_norm (exact Cholesky in balls) on `count` matrices: op_upper must be at least the rigorous upper bound divided by (1 + 2e-9) (so not below the
+    true norm) and within 3e-8 above it. Returns (rows, worst_low, worst_high)"""
+    rng = np.random.default_rng(seed); rows = []; worst_low, worst_high = np.inf, 0.0
+    for idx, (kind, A) in enumerate(gram_matrices(rng, count)):
+        old = ctx.prec; ctx.prec = 200
+        try: Ab = acb_mat(A.shape[0], A.shape[1], [acb(float(z.real), float(z.imag)) for z in np.asarray(A, complex).ravel()]); lo, hi, kk = ball_norm(Ab, rel=1e-10)
+        finally: ctx.prec = old
+        ub, fv = fb.op_upper(A); ub = ub * (1 - 1e-6 if mutate == "gramlow" else 1.0); low = ub / hi; high = ub / hi - 1
+        rows.append(dict(i=idx, kind=kind, shape=A.shape, lower=lo, upper=hi, op_upper=ub, ratio=low, float_norm=fv)); worst_low = min(worst_low, low); worst_high = max(worst_high, high)
+    return rows, worst_low, worst_high
+
+
+def shift_planted(n=2500, delta=1e-14, tries=6, mutate=None):
+    """a dense symmetric matrix Q diag(1, ..., 1, -delta) Q^T, indefinite by delta: LAPACK's Cholesky often completes on it (the backward error n u is far above delta), and verified_pd must say False.
+    Returns (n of tries where np.linalg.cholesky completed, n of tries where verified_pd said True)"""
+    rng = np.random.default_rng(3); chol_ok = 0; vpd = 0
+    for _ in range(tries):
+        Q, _ = np.linalg.qr(rng.standard_normal((n, n))); d = np.ones(n); d[-1] = -delta; A = (Q * d[None, :]) @ Q.T; A = (A + A.T) / 2
+        try: np.linalg.cholesky(A); chol_ok += 1
+        except np.linalg.LinAlgError: pass
+        vpd += bool(fb.verified_pd(A, "gram" if mutate == "gramshift" else None))
+    return chol_ok, vpd
+
+
+def leave_exponents(fl, bad, mutate=None, verbose=True):
+    """the integers k of the leaving-path bounds exp(-sigma k) of far_weighted_block.errors, read back from its output (k = log(Op1_sigma / term) / sigma) and compared with the least total
+    variation of a path from a column harmonic nu to a row harmonic mu through a harmonic outside |mu| <= Lm, by brute force over the pairs: (Lm + 1 - |nu|) + (Lm + 1 - |mu|), and
+    for omega (which starts at harmonic 0) (Lm + 1) + (Lm + 1 - |mu|). The code's k must not exceed the least variation. --mutate=leave applies the planted error 'twice the exponent' to the output"""
+    def ok(name, cond, val):
+        print(f"{'ok  ' if cond else 'FAIL'} {name}: {val}", flush=True)
+        if not cond: bad.append(name)
+    class Dummy:
+        m_it = 8; nc = 85; rem = 0.0; N1 = 40
+        def gamma(self): return 3e-12
+    for (Lm, M, M2) in ((161, 5, 11), (225, 33, 167), (81, 5, 11)):
+        E = fb.errors(fl, Dummy(), 12, M, M2, Lm, 45.0, 2.0)
+        Y = fb.Young(fl, 45.0, 2.0); rows = np.arange(-Lm, Lm + 1); least = lambda rset, cset: min((Lm + 1 - abs(n)) + (Lm + 1 - abs(m)) for m in rset for n in cset)
+        odd = lambda lo, hi: [m for m in range(-hi, hi + 1) if m % 2 and abs(m) >= lo]
+        allowed = dict(leave_out=least(odd(0, Lm), odd(0, M2)), leave_blk=least(odd(0, M), odd(0, M2)), leave_bb=least(odd(0, M), odd(0, M)), leave_out_b=least(odd(0, Lm), odd(0, M)),
+                       leave_omega=min((Lm + 1) + (Lm + 1 - abs(m)) for m in odd(0, Lm)), leave_omega_b=min((Lm + 1) + (Lm + 1 - abs(m)) for m in odd(0, M)))
+        for name, kmax in allowed.items():
+            sg = E[name + "_sigma"]; oo = Y.op1(Y.norms(sg, 1.0, True)); base = oo["op"] if "omega" not in name else Y.opz_col(oo); v = E[name]
+            if mutate == "leave": v = v * np.exp(-sg * kmax)
+            k = float(np.log(base / v) / sg); ok(f"leave exponent {name} at Lm {Lm}, M {M}, M2 {M2}: the code's k {k:.4f} is at most the least path variation {kmax}", k <= kmax + 1e-6, (k, kmax))
+
+
 def sum_norm(X, n, wB):
     """the norm of the weighted block inverse X' from (Y, omega) with the norm |Y|_H + |omega| to the same norm (extreme points of the unit ball: a unit Y, or omega alone), against the l2 sum
     norm; X = [[X_YY, x_Yw], [x_wY, x_ww]] with n Y-coordinates (both signs) and the omega coordinate last, the weights wB. Returns (a2, a_s upper, a_s lower, parts)"""
@@ -469,7 +540,7 @@ def cmd_lemmaR():
 
 def check():
     bad = []; fl = fb.load_fields(POS[1]) if len(POS) > 1 else fb.load_fields(KW["fields"])
-    check_lemma_R(fl, bad); fd_check(fl, bad, mutate=MUTATE)
+    check_lemma_R(fl, bad); fd_check(fl, bad, mutate=MUTATE); leave_exponents(fl, bad, mutate=MUTATE)
     print("exit", 1 if bad else 0); return 1 if bad else 0
 
 
