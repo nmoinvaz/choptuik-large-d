@@ -410,6 +410,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/` | 110 | DSS solver (Python side) |
 | `solver/basics/` | 8 | Symbolic checks of the large-D structure of the DSS equations (#1086, notes/LARGE_D_BASICS.md). |
 | `solver/beyond_lc/` | 7 | Where the double-double solver matches decides its conditioning: a test on the full equations. |
+| `solver/cauchy/` | 3 | The equations of outer_patch.py from the covariant ones, checked symbolically (sympy). |
 | `solver/complexd/` | 28 | Error of the real branch against N (#1232, criteria.md A22, I1232-dh370): e_N(D) = \|Delta_N - Delta_dd\| for N 32, 48, 64 on the real axis, against the stored … |
 | `solver/eeg20/` | 7 | Ecker-Ecker-Grumiller Eq. |
 | `solver/eeg_profile/` | 10 | The selection rule's amplitude against the gauge rate's 1/n coefficient (#638; notes/DIRECTION_REVIEW.md 2.4). |
@@ -431,7 +432,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/inner_amp/` | 72 | Inner Stokes multipliers to high order in the amplitude, in ball arithmetic (python-flint), all harmonics exact. |
 | `solver/inner_analytic/` | 5 | Two equivalent forms of the D = infinity inner problem (math paper Prop. |
 | `solver/inner_borel/` | 8 | inner_Mconv.py with the late orders of each mode normalized by its exact linear (2F0) form, as agent C suggests: basis_{k,m}(j) = 2^j Gamma(j + a_k - delta/2 … |
-| `solver/inner_conv/` | 268 | Final review of A_all_modes_cut.md (#361, P13): checks that share no code with mode_cut*.py, mode_second.py, mode_tail.py or ball_ident_check.py (only … |
+| `solver/inner_conv/` | 269 | Final review of A_all_modes_cut.md (#361, P13): checks that share no code with mode_cut*.py, mode_second.py, mode_tail.py or ball_ident_check.py (only … |
 | `solver/inner_large_d/` | 23 | Where the affine horizon series loses its digits: float64 against double-double, order by order (#1090). |
 | `solver/inner_pert/` | 40 | The D = infinity amplitude of the finite-D states against the selection's (agent-comms#54, notes/EEG_PROFILE.md 3.5.1). |
 | `solver/inner_stokes/` | 56 | Adaptive winding count of the zeros of the selection multiplier R_1(A, w/w_inf) (issue #995, notes/DIRECTION_REVIEW.md 2.3): excited echoing solutions at D = … |
