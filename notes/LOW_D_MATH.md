@@ -21,7 +21,7 @@ distance to the light cone, which explodes toward D 3. A logarithmic radius pays
   solution 4. In pieces it goes like N: solution 4 at D 5.18 took 10 GB.
 - **3. The residual in quad-double (`--fine`) carries solutions 4 and 5.** Without it solution 5 stalled near 1e-8.
 - **4. The weak directions at the light cone in quad-double (`--exact`) open solutions 6 to 11.** Lowest D with both
-  steps: 4 at D 5.18, 5 at D 7, 6 at D 8.25, 7 at D 12.2, 8 at D 17.6, 9 at D 19, 10 at D 21.
+  steps: 4 at D 5.18, 5 at D 6.25, 6 at D 8.25, 7 at D 12.2, 8 at D 17.6, 9 at D 19, 10 at D 21.
 - **5. These rows agree with the series** wherever main's table has one (`against`: 17 rows, largest 4.8e-8).
 
 ## Recipe: a solution from its stored series states
@@ -64,7 +64,8 @@ exponent p of the weak direction: `--fine` works to p 15.8 and stops from 20.3.
 D 24, `I1326-s1011low-mm5/walk10/states`, `walk11`. There p is 15.1 to 34.9.
 
 - **D list:** D - 3 goes down by a factor of 0.95 a point, 0.92 for solution 4 (0.91 failed at D 5.5).
-- **`--harm`** is the harmonics a period: 12 for solutions 4 and 5, 14 for 6, 15 for 7, 23 for 8.
+- **`--harm`** is the harmonics a period: 12 for solutions 4 and 5, 14 for 6, 15 for 7, 23 for 8. Solution 5 ended at
+  14 to 15 down to D 7, 16.5 at D 6.6 and 18.4 at D 6.25.
 - **`--fill`** scales the number of points: 1 for solution 4, 1.2 for 5, 1.4 for 6. From 7 up `--cone=64`.
 - **Memory:** GB = 3.2e-8 (M + 1)^2 [29.5 a + c (c + 1)] for the factors, a points inside and c at the cone; the peak is
   1.6 to 2.8 times that. Stop the walk before the machine's memory. A walk starts at the largest M of its nearest
@@ -146,6 +147,7 @@ bound**.
 |---|---|---|---|---|---|---|---|---|---|
 | 4, 5.18 | 10.62517396931 | 133, 359 | -5.5e-09 | +6.2e-09 | +7.3e-05 |  |  |  |  |
 | 5, 7 | 8.278286184495 | 125, 270 | -2.7e-08 | -2.8e-08 | +6.0e-05 |  |  |  |  |
+| 5, 6.25 | 9.818630875883 | 181, 394 | +5.1e-08 | -4.4e-08 | -3.4e-05 |  |  |  |  |
 | 6, 9.4 | 6.401467418206 | 97, 182 | -9.5e-08 | +2.5e-08 |  |  | 3.3e-29 | 1e+00 |  |
 | 7, 12.2 | 5.218390946017 | 97, 282 | +1.0e-08 | +2.2e-12 | +1.9e-07 |  | 2.1e-36 | 1e-08 |  |
 | 8, 17.6 | 3.877295601772 | 97, 188 | +1.9e-10 | -2.3e-10 | -3.9e-05 | 1.6e-21 | 1.4e-28 | 9e-04 |  |
@@ -179,8 +181,8 @@ programs there first.** One D at a time, with both steps, and from solution 8 up
 | solution | lowest finished row | next D | forecast | states on |
 |---|---|---|---|---|
 | 4 | 5.18 | 5.08 | 20 min on 2 threads, 11 GB | Mac mini |
-| 5 | 7 | 6.6 again at a larger M | | dh610 |
-| 6 | 8.25 | 8, whose two layouts differ by 3.2e-5 | more points | MacBook M3 |
+| 5 | 6.25 | 6.6 again at M 157; below 6.25 | 18 GB and 2 h at 6.25 on 6 threads | dh610 |
+| 6 | 8.25 | 8, whose last step in points is 1.5e-6 | 84 min and 12 GB a solve | MacBook M3 |
 | 7 | 12.2 | 11.75 | 20 min on 4 threads, 11 GB; from D 11.3 on give the M 97 files | Mac mini |
 | 8 | 17.6 | 16.9 | 35 min on 6 threads, 7 GB | dh370 |
 | 9 | 19 | 21 again, then 18.3 | 4 min, then 20 min on 3 threads, 8 GB | Mac mini |

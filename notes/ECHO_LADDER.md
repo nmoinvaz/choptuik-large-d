@@ -3,9 +3,9 @@
 **Verdict.** Eleven echoing solutions are solved from D 56 to infinity. The first is Choptuik's critical solution and is
 solved from D 3 to 10⁵. The periods of solutions 2 to 11 are known at every D up to infinity, from D 12, 16 and 22 for 2
 to 4, from 46 for 5 and 6 and from 56 for 7 to 11, each as one polynomial (section 1.1). Downward, the second is solved
-to D 3.00009, with preliminary points to D 3.00005, the third to D 3.0017, the fourth to D 5.18, the fifth to D 7, the
-sixth to D 8.25, the seventh to D 12.2, the eighth to D 17.6, the ninth to D 19, the tenth to D 21 and the eleventh to D
-25 ([LOW_D_MATH.md](LOW_D_MATH.md), [THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md),
+to D 3.00009, with preliminary points to D 3.00005, the third to D 3.0017, the fourth to D 5.18, the fifth to D 6.25,
+the sixth to D 8.25, the seventh to D 12.2, the eighth to D 17.6, the ninth to D 19, the tenth to D 21 and the eleventh
+to D 25 ([LOW_D_MATH.md](LOW_D_MATH.md), [THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md),
 [FOURTH_SOLUTION_LOW.md](FOURTH_SOLUTION_LOW.md), [LOW_D.md](../solver/rt/shoot/LOW_D.md)). The fifth's 32-point solves
 down to D 33.25 stay preliminary ([FIFTH_SOLUTION_LOW.md](FIFTH_SOLUTION_LOW.md)). They differ in echo period Δ, in
 strength A at the center and in the size of the third harmonic. Their periods cross each other between D 44 and 93.
@@ -50,8 +50,8 @@ Where each was solved (`hp/data/solutions_all_D.csv`, the rows marked best; `pyt
 | 2 | 3.00005 to ∞ | 213 | 32 to 192; series, M 33 | 200 solved, 13 preliminary |
 | 3 | 3.0017 to ∞ | 158 | 32 to 64; RT, M 64 to 256; series, M 33 to 49 | 146 solved, 12 preliminary |
 | 4 | 5.18 to ∞ | 96 | 32, 48; series, M 33 to 57; log radius, M 57 to 133 | 91 solved, 5 preliminary |
-| 5 | 7 to ∞ | 105 | 32; series, M 33 to 65; log radius, M 81 to 125 | 87 solved, 18 preliminary, all of these on 32 points |
-| 6 | 8.25 to ∞ | 149 | 32, 48; series, M 41 to 65; log radius, M 81 to 137 | 141 solved, 8 preliminary |
+| 5 | 6.25 to ∞ | 107 | 32; series, M 33 to 65; log radius, M 81 to 181 | 88 solved, 19 preliminary, 18 of these on 32 points |
+| 6 | 8 to ∞ | 150 | 32, 48; series, M 41 to 65; log radius, M 81 to 161 | 141 solved, 9 preliminary |
 | 7 | 12.2 to ∞ | 49 | series, M 41 to 73; log radius, M 81 to 97 | solved |
 | 8 | 17.6 to ∞ | 34 | series, M 41 to 73; log radius, M 81 to 97 | solved |
 | 9 | 19 to ∞ | 31 | series, M 41 to 81; log radius, M 97 | solved |
@@ -98,7 +98,7 @@ Below these ranges there are single solves of the same series (`hp/data/points_s
 | solution | D | Δ |
 |---|---|---|
 | 4 | 5.18 | 10.625174 |
-| 5 | 7 | 8.278286 |
+| 5 | 6.25 | 9.818631 |
 | 6 | 8.25 | 7.595979 |
 | 7 | 12.2 | 5.218391 |
 | 8 | 17.6 | 3.877296 |
@@ -348,7 +348,7 @@ known one, and neither reports a search for another. These quotations are from
   than 32 points, and 8 to 11 have not been tried from the series' fields.
 - **Whether the list ends** is not known, nor whether solutions exist off the ladder (section 10), nor the modes of
   solutions 11 and up (section 8).
-- **Below D 46** the third is solved to D 3.0017, the fourth to D 5.18, the fifth to D 7, the sixth to D 8.25, the
+- **Below D 46** the third is solved to D 3.0017, the fourth to D 5.18, the fifth to D 6.25, the sixth to D 8.25, the
   seventh to D 12.2, the eighth to D 17.6, the ninth to D 19, the tenth to D 21 and the eleventh to D 25. So whether
   solutions 4 to 11 reach D = 3 as the first and second do is not known.
 
