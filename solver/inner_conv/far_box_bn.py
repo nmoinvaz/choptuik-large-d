@@ -3,13 +3,19 @@
 
     far_box_bn.py estimate --center=C --fields=F --J= --M= --M2= --Lm= --N1= --J0= [--out=OUT.json]    what the bound adds to b_N on one case: actual error, bound, norms
     far_box_bn.py table EST1.json EST2.json ... --csv=data/far_box_bn_estimate.csv                  the estimates of the cases and the extrapolation to D 100 (n 3094, a_dag 8.9002e7)
-    far_box_bn.py check --center=C --fields=F [--mutate=nobound|modulus|single]                     controls, exit 1 when one fails
+    far_box_bn.py check --center=C --fields=F [--mutate=nobound|modulus|single|noradius]                     controls, exit 1 when one fails
 
-For the float matrix product G = fl(X V) of complex matrices (X: m x k, V: k x q) the standard algorithm gives, for each entry, |fl(G) - G| <= sqrt(2) gamma_{2k} (|X||V|) with
-gamma_n = n u/(1 - n u) (Higham, Accuracy and Stability of Numerical Algorithms, 2nd ed., Lemma 3.1 for the real inner product of length 2k, any order of summation, also with
-fused multiply-add): the real part of an entry is sum (xr vr - xi vi), a real inner product of length 2k whose absolute sum is at most sum |x||v| (|xr vr| + |xi vi| <= |x||v|), and
-likewise the imaginary part sum (xr vi + xi vr). The assumption is that the library's complex matmul is the standard algorithm (OpenBLAS zgemm is; a 3M algorithm is not), tested by `check`.
+The complex product G = X V (X: m x k, V: k x q) is formed from four real products, Gr = fl(fl(Xr Vr) - fl(Xi Vi)), Gi = fl(fl(Xr Vi) + fl(Xi Vr)), each a conventional real matrix product
+(any order of summation, fused multiply-add allowed: Higham, Accuracy and Stability of Numerical Algorithms, 2nd ed., section 3.1 and Lemma 3.1, |fl(A B) - A B| <= gamma_k |A||B|, gamma_n =
+n u/(1 - n u)). Then the real part has |fl(Gr) - Gr| <= gamma_{k+1} Sr, Sr = |Xr||Vr| + |Xi||Vi| (the one subtraction adds u), the imaginary part the same with Si = |Xr||Vi| + |Xi||Vr|, and
+Sr, Si <= |X||V| entrywise (|xr vr| + |xi vi| <= |x||v| by Cauchy-Schwarz), so |fl(G) - G| <= sqrt(2) gamma_{k+1} |X||V| entrywise. No library complex routine (zgemm) is used.
+The matrix S = |X||V| in the bound is a float product of nonnegative matrices: |x| comes from hypot (relative error taken as 4u), and fl(|X||V|) >= (1 - gamma_k)(1 - 4u)^2 |X||V|, so the bound
+multiplies the float S by ROUND = (1 + 4u)^2/(1 - gamma_k) (u of the double-precision arithmetic of the bound). An underflow in the product adds at most 2^-1074 per operation (denormal spacing, u 2^-53)
+or 2^-149 (float32), so 4(k + 1) of them are added to every entry; the program stops if an entry of |X|, |V| or S is not finite or if max|X| max|V| k exceeds 2^1000 (no overflow in any partial sum,
+all of which are at most k max|X| max|V|). If X and V are balls of radii rX, rV around the float matrices used, the bound of the product of the balls' members is the rounding bound of the product of the
+midpoints plus rX (|V| + rV) + |X| rV, which `product_bound` takes with `rX=`, `rV=`; here X and V are exact doubles, so both are 0.
 The weighted 2-norm of the error is at most the Schur norm (or Frobenius norm) of the weighted bound matrix. Python-flint 0.9.0 (exact product in balls for the control), numpy.
+The BLAS and its version are recorded by `check` (numpy's configuration).
 No 80-bit type is used (ARM Macs run it)."""
 import json
 import os
@@ -34,16 +40,23 @@ def gam_u(k, u):
     return k * u / (1 - k * u) * 1.01
 
 
-def product_bound(X, V, u=fb.U, mutate=None):
-    """the entrywise bound of the rounding of fl(X V) in the unweighted entries: sqrt(2) gamma_{2k} (|X||V|), the nonnegative product itself in float with the margin of its own
-    rounding (relative gamma_{k+2} u-scaled, taken as the same gamma_{2k} again)"""
-    k = X.shape[1]; A = np.abs(X); B = np.abs(V)
+def product_bound(X, V, u=fb.U, mutate=None, rX=None, rV=None):
+    """the entrywise bound of fl(X V) formed from four real products at unit rounding u, in the unweighted entries (see the docstring); rX, rV: radii of X, V as balls (arrays of their shape) or None"""
+    k = X.shape[1]; uu = fb.U; eta = 2.0 ** -1074 if u < 2.0 ** -30 else 2.0 ** -149
+    A = np.hypot(X.real, X.imag); B = np.hypot(V.real, V.imag)
     if mutate == "modulus": A = np.abs(X @ V); B = None
+    if B is not None and not (np.isfinite(A).all() and np.isfinite(B).all() and A.max() * B.max() * k < 2.0 ** 1000): raise OverflowError("|X| or |V| not finite, or max|X| max|V| k >= 2^1000")
     P = A if B is None else A @ B
-    c = np.sqrt(2.0) * gam_u(2 * k, u) * (1 + gam_u(2 * k, u)) * MARG
+    if not np.isfinite(P).all(): raise OverflowError("|X||V| not finite")
+    P = P * ((1 + 4 * uu) ** 2 / (1 - gam_u(k, uu)))
+    c = np.sqrt(2.0) * gam_u(k + 1, u)
     if mutate == "nobound": c = 0.0
-    if mutate == "single": c = np.sqrt(2.0) * gam_u(2, u) * MARG
-    return c * P
+    if mutate == "single": c = np.sqrt(2.0) * gam_u(2, u)
+    out = c * P * 1.01 + 4 * (k + 1) * eta
+    if rX is not None or rV is not None:
+        rX = np.zeros(X.shape) if rX is None else rX; rV = np.zeros(V.shape) if rV is None else rV
+        if mutate != "noradius": out = out + rX @ (B + rV) + A @ rV
+    return out
 
 
 def norm_upper(Bw):
@@ -51,11 +64,12 @@ def norm_upper(Bw):
     return min(fb.schur_upper(Bw), float(np.linalg.norm(Bw)) * MARG)
 
 
-def product_float(X, V, wB, wc, u=fb.U, dt=complex, mutate=None):
-    """W_B X V W_c^-1 with the product X V in float (dtype dt, rounding unit u): returns (float matrix, bound of the weighted error in 2-norm). The exact entries of X and V are the
-    float numbers given, the weights are applied in float (fb.wround for them)"""
-    G = (X.astype(dt) @ V.astype(dt)).astype(complex)
-    Bw = product_bound(X, V, u, mutate) * wB[:, None] / wc[None, :]; Gw = G * wB[:, None] / wc[None, :]
+def product_float(X, V, wB, wc, u=fb.U, dt=complex, mutate=None, rX=None, rV=None):
+    """W_B X V W_c^-1 with the product X V from four real products in the real type of dt (rounding unit u): returns (float matrix, bound of the weighted error in 2-norm, entrywise weighted bound).
+    The exact entries of X and V are the float numbers given, the weights are applied in float (fb.wround for them)"""
+    rt = np.zeros(1, dt).real.dtype.type; Xr, Xi, Vr, Vi = (a.astype(rt) for a in (X.real, X.imag, V.real, V.imag))
+    G = ((Xr @ Vr - Xi @ Vi) + 1j * (Xr @ Vi + Xi @ Vr)).astype(complex)
+    Bw = product_bound(X, V, u, mutate, rX, rV) * wB[:, None] / wc[None, :]; Gw = G * wB[:, None] / wc[None, :]
     return Gw, norm_upper(Bw) + fb.wround(Gw), Bw
 
 
@@ -72,12 +86,12 @@ def estimate(center, fields, J, M, M2, Lm, N1, J0, sw=2.0):
     for X, Vb, wc in parts:
         t2 = time.time(); mid, rad, _ = fb.exact_matmul(X, Vb); ex_t += time.time() - t2
         Gx = mid * wB[:, None] / wc[None, :]; exact.append(Gx)
-        t2 = time.time(); Gf, bd, Bw = product_float(X, Vb, wB, wc, mutate=MUTATE if MUTATE in ("nobound", "modulus", "single") else None); fl_t += time.time() - t2; flt.append(Gf); bnd.append(Bw)
+        t2 = time.time(); Gf, bd, Bw = product_float(X, Vb, wB, wc, mutate=MUTATE if MUTATE in ("nobound", "modulus", "single", "noradius") else None); fl_t += time.time() - t2; flt.append(Gf); bnd.append(Bw)
         act = max(act, float(np.linalg.norm(Gf - Gx, 2)))
     Ge = np.concatenate(exact, axis=1); Gf = np.concatenate(flt, axis=1); Bw = np.concatenate(bnd, axis=1)
     bN_exact, _ = fb.op_upper(Ge); bN_float, _ = fb.op_upper(Gf)
     out.update(bN_exact=bN_exact, bN_float_product=bN_float, err_actual=float(np.linalg.norm(Gf - Ge, 2)), bound_schur=fb.schur_upper(Bw), bound_frob=float(np.linalg.norm(Bw)) * MARG,
-               bound_used=norm_upper(Bw) + fb.wround(Gf), t_exact=ex_t, t_float=fl_t, abs_prod_norm=fb.schur_upper(Bw) / (np.sqrt(2.0) * gam_u(2 * n, fb.U)), added=norm_upper(Bw) + fb.wround(Gf), added_over_bN=(norm_upper(Bw) + fb.wround(Gf)) / bN_exact)
+               bound_used=norm_upper(Bw) + fb.wround(Gf), t_exact=ex_t, t_float=fl_t, abs_prod_norm=fb.schur_upper(Bw) / (np.sqrt(2.0) * gam_u(n + 1, fb.U)), added=norm_upper(Bw) + fb.wround(Gf), added_over_bN=(norm_upper(Bw) + fb.wround(Gf)) / bN_exact)
     print(json.dumps(out), flush=True)
     if "out" in KW: json.dump(out, open(KW["out"], "w"), indent=1, default=float)
     return out
@@ -88,6 +102,9 @@ def check():
     def ok(name, cond, val):
         print(f"{'ok  ' if cond else 'FAIL'} {name}: {val}", flush=True)
         if not cond: bad.append(name)
+    try: bl = np.show_config(mode="dicts")["Build Dependencies"]["blas"]; cfg = (bl.get("name"), bl.get("version"))
+    except Exception: cfg = "unknown"
+    print("numpy", np.__version__, "BLAS", cfg, flush=True)
     rng = np.random.default_rng(11); m, k, q = 40, 300, 50
     X = (rng.standard_normal((m, k)) + 1j * rng.standard_normal((m, k))) * 10.0 ** rng.uniform(-3, 6, (m, k)); V = (rng.standard_normal((k, q)) + 1j * rng.standard_normal((k, q))) * 10.0 ** rng.uniform(-3, 3, (k, q))
     X[:, 1::2] = -X[:, ::2][:, :X[:, 1::2].shape[1]] * (1 + 1e-9 * rng.standard_normal((m, X[:, 1::2].shape[1])))
@@ -96,11 +113,14 @@ def check():
     mid, rad, _ = fb.exact_matmul(X, V)
     for name, dt, u in (("complex128", complex, fb.U), ("complex64 (u 2^-24, bound x 2^29 of the 64-bit one)", np.complex64, 2.0 ** -24)):
         Xr = X.astype(dt).astype(complex); Vr = V.astype(dt).astype(complex); midr, radr, _ = fb.exact_matmul(Xr, Vr)
-        G, bd, Bw = product_float(Xr, Vr, one, onec, u, dt, mut if mut in ("nobound", "modulus", "single") else None)
+        G, bd, Bw = product_float(Xr, Vr, one, onec, u, dt, mut if mut in ("nobound", "modulus", "single", "noradius") else None)
         err = float(np.linalg.norm(G - midr, 2))
         ok(f"{name}: the product's rounding is below the bound", err <= bd, (err, bd)); ok(f"{name}: the bound is within 1e5 of the rounding made", bd <= 1e5 * max(err, 1e-300), (bd, err))
+    rX = 1e-9 * np.abs(X); rV = 1e-9 * np.abs(V); Xp = X + rX * np.exp(2j * np.pi * rng.random(X.shape)) * rng.random(X.shape); Vp = V + rV * np.exp(2j * np.pi * rng.random(V.shape)) * rng.random(V.shape)
+    midp, _, _ = fb.exact_matmul(Xp, Vp); G, bd, _ = product_float(X, V, one, onec, fb.U, complex, mut if mut in ("nobound", "modulus", "single", "noradius") else None, rX, rV)
+    err = float(np.linalg.norm(G - midp, 2)); ok("balls of relative radius 1e-9 around X and V: the product of members is within the bound of the midpoints' float product", err <= bd, (err, bd))
     k = 300; d = 0.6 * 2.0 ** -23; Xp = np.tile(np.concatenate([[1.0], np.full(k - 1, d)]).astype(np.complex64), (8, 1)).astype(complex); Vp = np.ones((k, 8), complex)
-    midp, _, _ = fb.exact_matmul(Xp, Vp); G, bd, _ = product_float(Xp, Vp, np.ones(8), np.ones(8), 2.0 ** -24, np.complex64, mut if mut in ("nobound", "modulus", "single") else None)
+    midp, _, _ = fb.exact_matmul(Xp, Vp); G, bd, _ = product_float(Xp, Vp, np.ones(8), np.ones(8), 2.0 ** -24, np.complex64, mut if mut in ("nobound", "modulus", "single", "noradius") else None)
     err = float(np.linalg.norm(G - midp, 2)); ok("planted complex64 sum of 1 and 299 half-ulp-and-more terms: the rounding is below the bound and the bound is within 20x of it", err <= bd <= 20 * err, (err, bd))
     if "fields" in KW:
         o = estimate(KW["center"], KW["fields"], 8, 5, 11, 40, 20, 45)
@@ -116,7 +136,7 @@ def table():
     for f in POS[1:]:
         o = json.load(open(f)); r = o["abs_prod_norm"] / o["a_dag"]; rmax = max(rmax, r)
         rows.append([f"J{o['J']}M{o['M']}", o["n"], o["ncols"], o["a_dag"], o["bN_exact"], o["err_actual"], o["bound_used"], r, o["t_exact"], o["t_float"]])
-    n = 3094; dag = 8.9002e7; c = np.sqrt(2.0) * gam_u(2 * n, fb.U) * (1 + gam_u(2 * n, fb.U)) * MARG
+    n = 3094; dag = 8.9002e7; c = np.sqrt(2.0) * gam_u(n + 1, fb.U) * 1.01 * (1 + 4 * fb.U) ** 2 / (1 - gam_u(n, fb.U)) * MARG
     rows.append(["D100 extrapolated", n, "", dag, 0.54473, "", c * rmax * dag, rmax, 2532, ""])
     head = "case,n,ncols,a_dag,bN_exact,err_actual,bound_added,abs_prod_over_a_dag,t_exact_s,t_float_s"
     lines = [head] + [",".join(f"{v:.6g}" if isinstance(v, float) else str(v) for v in r) for r in rows]
