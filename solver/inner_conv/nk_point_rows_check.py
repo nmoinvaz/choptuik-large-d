@@ -4,8 +4,8 @@
 The matrices V, the chain on the moduli (weighted, for weights 1 and for random ones), its step count, what is left of E's derivative and every number of Point.bounds must have the same bits as those of the same
 code on whole arrays (Whole), and with --old those of another nk_point.py, such as the one before the change. CENTRE is any saved center, at D = infinity or at a finite D. Exit 0 if every bit is equal.
 --mutate=low leaves out one row more, the one that B fills, and must fail.
-The chain on the moduli runs in real numbers here. Against the complex chain of b58842676 it has the same bits with OpenBLAS on x86, and with Apple's Accelerate the
-last bits of errV, a bound, can differ."""
+The chain on the moduli runs in real numbers here. Against the complex chain of b58842676 it has the same bits with OpenBLAS on x86, except the column of omega of
+weighted, which can differ by one ulp and which no bound uses. With Apple's Accelerate the last bits of errV, a bound, can differ."""
 import importlib.util
 import json
 import sys
