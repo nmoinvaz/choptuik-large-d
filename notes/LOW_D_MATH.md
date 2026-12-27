@@ -23,14 +23,15 @@ eliminated from the center to the light cone, it goes like N. At D 7, M 73 to 81
 
 ## For the runners: a walk in pieces
 
-    python3 solver/inner_conv/log_chain.py walk st/p4 5.5,5.1,4.75,4.45,4.2,4 STATE.npz,STATE.npz,...
+    python3 solver/inner_conv/log_chain.py walk st/p4 5.5,5.1,4.75,4.45,4.2,4 STATE.npz,STATE.npz,... --fine --show
 
 - **States:** the best state of each of the nearest four to six solved D, from this program or from `log_colloc.py`. **Steps** of at most 0.2 in
   ln(D - 3). A failed start goes back halfway by itself.
 - **Sizes are set by the program:** M = 9.5 periods (`--harm`), pieces of 24 to 28 points inside, one piece from U = 0.7 to 1.2 at the light cone.
-  Solution 5: add `--fill=1.4`, not tested yet.
+  Solutions 5 and 6: add `--fill=1.4` (a guess; the layout step judges it).
+- **`--fine` always.** It forms the residual in quad-double. Without it solution 5 stalls at D 10 and solution 6 does not converge at all.
 - **Checks, all four:** (1) `M_step` and `N_step` of the POINT line below 1e-6. The second is a second layout: more points and other cuts. (2) `leave` in
-  `st/p4.jsonl` holds only positive numbers. (3) "residual of the whole system" below 1e-6; the program stops above it. (4) The start was off by at least
+  `st/p4.jsonl` holds only positive numbers. (3) "the last of n sweeps changed the step by" below 1e-2; the program stops above 0.1. (4) The start was off by at least
   1e-5 and came back.
 - **1/condition of each piece** is printed. A piece below 1e-12 gets a random shift, and the small system that takes the shifts out has its condition
   printed with its bound. Both bounds stop the solve by themselves.
@@ -94,8 +95,8 @@ Solution 3 agrees with its independent table (RT solver) to 4e-11 at D 12, 1.2e-
 | solution | state of the recipe |
 |---|---|
 | 4 | works, D 12 to 7 |
-| 5 | works at D 10: M 57 gives 5.2629766 at N 96 and 5.2630232918 at N 112, +1.6e-7 from the series. Newton's steps stay at 6e-9 |
-| 6 | **not solved** at D 11 with M 65, N 88: Newton takes steps of order 1. Too few points by rule 7 is the first suspect |
+| 5 | works at D 10 in pieces with `--fine`: 5.2630231347 at M 65, M step +1.2e-7, step in layout 4e-12, -1.3e-9 from the series |
+| 6 | converges at D 11 in pieces with `--fine`: 5.3168001390 at M 73, +6.1e-8 from the series. No M step or second layout yet |
 | 7, 8, 9 | not tried |
 
 **Why it gets harder with the number.** Past the cone the equations have irregular solutions |U - 1|^p, with the real part of p equal to
@@ -109,9 +110,31 @@ radial error is about the tail of the Chebyshev series times N^p.
 | 5 | 13.0 at 10 |
 | 6 | 21.5 at 20, 16.4 at 12, 15.8 at 11 (from the run on solution 6) |
 
-N^p beyond double-double's 1e32 is too much, but a small N^p is not enough: solution 6 at D 11 with 48 points has 3e26, like cases that work, and fails.
-There the first Newton step is 1.3 to 17.5 from a good start. With 64 and 88 points it landed on solution 4, with the same period both times. So compare
-with the stored period before calling a point solved.
+**Rounding at the cone.** An error e in the residual gives a step of about C e / h^p, with h the spacing of the points at the cone. Measured with noise of
+1e-32 on every residual, the size of double-double's own rounding:
+
+| solution, D | p | h | step |
+|---|---|---|---|
+| 5, 10 | 13.0 | 0.022 | 1e-7 |
+| 5, 10 | 13.0 | 0.029 | 4e-9 |
+| 5, 10 | 13.0 | 0.042 | 7e-11 |
+| 5, 10 | 13.0 | 0.054 | 1e-12 |
+| 4, 7.5 | 9.1 | 0.029 | 6e-14 |
+
+**The cure: the residual in quad-double, the factors unchanged** (`--fine`). Newton's steps for solution 5 at D 10, M 57:
+
+| layout | h | steps with `--fine` | without |
+|---|---|---|---|
+| 3x28+52, uend 1.3 | 0.029 | 9.4e-7, 2.3e-9, 3.4e-14 | stall at 3e-9 |
+| 3x28+60, uend 1.3 | 0.026 | 9.4e-7, 2.3e-9, 3.3e-14 | stall at 1e-8 |
+| 3x28+44, cut 0.7, uend 1.2 | 0.018 | 9.4e-7, 2.1e-9, 5.2e-13 | not run |
+
+It works while the factors can resolve the smallest singular value, 1.7e-28 of the matrix for solution 6 at D 12 (from the run on solution 6). For the same
+reason a solve is swept until a sweep changes the step by less than 1e-4: a residual of 1e-12 of the right side is not enough along that direction.
+
+**Without extra digits** the direction could be removed: write the fields as their first m Taylor terms at the cone plus (U - 1)^m times new unknowns, which
+lowers p by m. That costs m more angular systems of 2M unknowns and new code. The quad-double residual costs no memory, so it is the cheaper one as long
+as the smallest singular value stays above about 1e-30.
 
 ## The radius in pieces
 
