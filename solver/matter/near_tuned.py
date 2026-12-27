@@ -183,7 +183,10 @@ class Engine:
         for v, w in zip((self.s,) + self.metric[:5], kept[2]):
             v[..., :self.n] = w
         for _ in range(steps + 1):
+            edge = self.edge
             th, tl, _rows, status = self.advance(th, tl, 1)
+            if not 0 <= self.edge <= edge:              # the blow-up took the end with it
+                self.edge = edge
             bad = np.nonzero(~np.isfinite(self.s[:, :self.n]).all(axis=0))[0]
             if status == 1:
                 bad = np.nonzero(self.mu[:self.n] >= 0.999999)[0]
@@ -259,6 +262,9 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
         kept, was = en.keep(), (th, tl)
         th, tl, rows, status = en.advance(th, tl, chunk, stop)
         steps += len(rows)
+        gone = not 0 <= en.edge <= kept[1]              # a blow-up in the chunk took the end with it: look at the last one
+        if gone:
+            en.edge = kept[1]
         found = False
         for row in rows:
             t, pt = row[0] + row[1], row[2] + row[3]
@@ -296,7 +302,7 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
         if np.isfinite(Md):
             sdeep = min(sdeep, M0 / Md)
         hist.append((th, M, muin, rmu, en.edge, smin, peak))
-        halted = bool(bad.size) or status in (1, 3) or not np.isfinite(th)
+        halted = bool(bad.size) or status in (1, 3) or not np.isfinite(th) or (gone and status != 4)
         if mudeep >= bh:
             outcome = "bh"
         else:
