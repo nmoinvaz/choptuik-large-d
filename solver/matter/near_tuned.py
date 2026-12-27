@@ -215,7 +215,7 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
     zs, snaps = [], [(0.0, 1.0, en.r[:en.inside()].copy(), en.s[2, :en.inside()].copy(), en.s[4, :en.inside()].copy())]
     outcome, steps, mumax, mumax_at, endmu, endmu_at, regrids = "", 0, 0.0, 0.0, 0.0, 0.0, 0
     crossed, back, halt, why, shallow = None, None, None, "", None
-    deep, deep_at, peak_depth = 0.0, 0.0, None
+    deep, deep_at, peak_depth, crossed_depth = 0.0, 0.0, None, None
     at, fixed = sorted(at), []
     hist, centre = [], [(0.0, pt_last)]
     while not outcome:
@@ -242,7 +242,7 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
         if muin > mumax:
             mumax, mumax_at = muin, rmu / en.edge
         if crossed is None and muin >= 0.5:
-            crossed = th
+            crossed, crossed_depth = th, inside - 1 - j
         elif crossed is not None:
             back = muin if back is None else min(back, muin)
         k = int(en.mu[:en.n].argmax())
@@ -293,7 +293,8 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
     meta = dict(state=info["state"], p=p, K=K, pair=pair, E=E, size=size, regrid=regrid, mutate=mutate, bh=bh,
                 poke=poke, outcome=outcome, t_end=th, steps=steps, regrids=regrids, cells_end=int(en.n), smin=smin,
                 M0=M0, max_mu=mumax, max_mu_at=mumax_at, deep_mu=deep, deep_mu_at=deep_at, end_mu=endmu,
-                end_mu_at=endmu_at, peak_depth=peak_depth, why=why, shallow=shallow, crossed=crossed, back=back,
+                end_mu_at=endmu_at, peak_depth=peak_depth, why=why, shallow=shallow, crossed=crossed, crossed_depth=crossed_depth,
+                back=back,
                 halt=halt, zeros=len(zs), end=en.edge, wall=round(time.time() - t0, 1))
     return meta, np.array(zs), snaps, np.array(hist), np.array(centre), fixed
 
