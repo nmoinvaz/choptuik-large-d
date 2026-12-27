@@ -3,6 +3,7 @@
     near_tuned.py data --state=SERIES.npz [--like=S.npz] [--K=512] --out=base.npz     (needs multidouble)
     near_tuned.py run --data=base.npz --p=P --out=run.npz [--pair=a|b] [--E=1e-3] [--zeros=16] [--no-regrid]
                       [--mutate=two|stretch]                                          (needs numba)
+    near_tuned.py bisect --data=base.npz --lo=P --hi=P --dir=OUT [--pair=a|b] [--procs=11] [--tol=1e-14]
     near_tuned.py dist --s1=SERIES.npz --s2=SERIES.npz [--like=S.npz] run.npz ...        (needs multidouble, scipy)
 
 The data are near_start.py's slice of a series state (j0 = 53, D = 12) with S (E g + p h) added to Pt, S the largest of
@@ -11,8 +12,9 @@ on the grid r = L sinh(x / L), x = i h, with L = 1 and h = 1/K at the start. The
 that end moves inward at 1.02 times the run's own light speed, so that nothing enters through it. The scale is s = M0 / M,
 M the largest of sqrt(X^2 + Pt^2) on r <= 4 s: each time it has fallen by 2 since the last change, L and h are halved
 and the fields go onto the new grid by 8-point Lagrange interpolation in double-double (parity at r = 0). A run ends as
-a black hole (2m/r^(D-3) over 0.5, or a trapped stage), as dispersed (M under 1/20 of its largest), or after --zeros
-zeros of Pt(0) ("long"). Saved: the zeros of Pt(0), the fields just after each, and how it ended.
+a black hole (2m/r^(D-3) over 0.5 inside half the end's radius), as dispersed (M under 1/10 of its largest, or the end
+reaches the centre with no horizon; a trapped cell at the end itself is the end's and counts as that), or after --zeros
+zeros of Pt(0) ("long"). Saved: Pt(0) at every step, its zeros, the fields just after each, and how it ended.
 --mutate=two interpolates with 2 points; --mutate=stretch puts the fields on radii 1% off the ones it evolves on.
 """
 import json
@@ -41,7 +43,7 @@ except ImportError:                     # data needs neither
 
 D, J0, CUT, R_MAX = 12, 53, (1.2, 1.4), 1.5
 FACTOR = 2.0            # the scale's fall that halves L and h
-BH_MU, FALL = 0.5, 20.0
+BH_MU, FALL = 0.5, 10.0
 X0, SPEED, MARGIN, GHOSTS = 1.15, 1.02, 8, 2   # the end: from r = X0 at SPEED times the ingoing light, margin, ghosts
 NPTS = 8
 CHUNK = 16              # steps between looks at the run
@@ -195,6 +197,7 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
     t_last, pt_last = 0.0, float(en.s[4, 0])
     zs, snaps = [], [(0.0, 1.0, en.r[:en.n].copy(), en.s[2, :en.n].copy(), en.s[4, :en.n].copy())]
     outcome, steps, mumax, regrids = "", 0, 0.0, 0
+    hist, centre = [], [(0.0, pt_last)]
     while not outcome:
         th, tl, rows, status = en.advance(th, tl)
         steps += len(rows)
@@ -205,20 +208,23 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
                 zs.append(t_last + (t - t_last) * pt_last / (pt_last - pt))
                 found = True
             t_last, pt_last = t, pt
+            centre.append((t, pt))
         mu = float(en.mu[:en.n].max())
-        mumax = max(mumax, mu)
+        at = float(en.r[int(en.mu[:en.n].argmax())])
         if status == 1 or mu >= BH_MU:
-            outcome = "bh"
+            outcome = "bh" if at < 0.5 * en.edge else "disperse"
             break
+        mumax = max(mumax, mu)
         M = norm(en.s, en.r, min(4 * smin, en.edge))
         if status == 4:
-            outcome = "end"
+            outcome = "disperse"
             break
         if not np.isfinite(M) or status == 3 or len(rows) == 0:
-            outcome = "bh" if mumax > 0.3 else "nan"
+            outcome = "nan"
             break
         peak = max(peak, M)
         smin = min(smin, M0 / M)
+        hist.append((th, M, mu, at, en.edge, smin, peak))
         if found:
             j = min(int(np.searchsorted(en.r, 8 * smin)) + 1, en.n)
             snaps.append((t_last, smin, en.r[:j].copy(), en.s[2, :j].copy(), en.s[4, :j].copy()))
@@ -241,14 +247,14 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
     meta = dict(state=info["state"], p=p, K=K, pair=pair, E=E, size=size, regrid=regrid, mutate=mutate,
                 outcome=outcome, t_end=th, steps=steps, regrids=regrids, cells_end=int(en.n), smin=smin, M0=M0,
                 max_mu=mumax, zeros=len(zs), end=en.edge, wall=round(time.time() - t0, 1))
-    return meta, np.array(zs), snaps
+    return meta, np.array(zs), snaps, np.array(hist), np.array(centre)
 
 
-def save(path, meta, zs, snaps):
+def save(path, meta, zs, snaps, hist, centre):
     keys = {}
     for i, (t, smin, r, X, Pt) in enumerate(snaps):
         keys[f"snap{i}"] = np.stack([r, X, Pt])
-    np.savez_compressed(path, meta=json.dumps(meta), zeros=zs, snap_t=np.array([v[0] for v in snaps]),
+    np.savez_compressed(path, meta=json.dumps(meta), zeros=zs, hist=hist, centre=centre, snap_t=np.array([v[0] for v in snaps]),
                         snap_s=np.array([v[1] for v in snaps]), **keys)
 
 
@@ -256,6 +262,55 @@ def half_periods(zs):
     """Delta from each three zeros in a row, half a period apart"""
     d = np.diff(zs)
     return 2 * np.log(d[:-1] / d[1:])
+
+
+# ------------------------------------------------------------------ one parameter
+
+def one(job):
+    """one run of the bisection, in a worker: saved as DIR/<name>.npz; returns (p, outcome, zeros)"""
+    base, p, path, kw = job
+    meta, zs, snaps, hist, centre = evolve(base, p, **kw)
+    save(path, meta, zs, snaps, hist, centre)
+    return p, meta["outcome"], len(zs), meta["t_end"]
+
+
+def bisect(base, lo, hi, folder, procs, tol, kw, rounds=40):
+    """multisection: procs points between lo and hi at a time, keeping the first neighbours whose outcomes differ,
+    until hi - lo < tol. Writes folder/bisect.json after every round"""
+    from concurrent.futures import ProcessPoolExecutor
+    os.makedirs(folder, exist_ok=True)
+    t0, log, name = time.time(), [], lambda p: os.path.join(folder, f"run_{p!r}.npz")
+    with ProcessPoolExecutor(max_workers=procs) as pool:
+        ends = list(pool.map(one, [(base, p, name(p), kw) for p in (lo, hi)]))
+        log += ends
+        side = [ends[0][1], ends[1][1]]
+        if side[0] == side[1] or set(side) - {"bh", "disperse"}:
+            print(f"no bracket: {lo} is {side[0]}, {hi} is {side[1]}", flush=True)
+            return 1
+        for r in range(rounds):
+            if abs(hi - lo) < tol:
+                break
+            ps = [lo + (hi - lo) * k / (procs + 1) for k in range(1, procs + 1)]
+            ps = sorted(set(ps) - {lo, hi}, reverse=hi < lo)
+            if not ps:
+                break
+            got = list(pool.map(one, [(base, p, name(p), kw) for p in ps]))
+            log += got
+            for p, outcome, _, _ in got:
+                if outcome == side[0]:
+                    lo = p
+                else:
+                    if outcome != side[1]:
+                        print(f"p = {p!r}: {outcome}, neither side", flush=True)
+                        return 1
+                    hi = p
+                    break
+            print(f"round {r}: lo {lo!r} ({side[0]}) hi {hi!r} ({side[1]}) zeros {[g[2] for g in got]} "
+                  f"{time.time() - t0:.0f} s", flush=True)
+            with open(os.path.join(folder, "bisect.json"), "w", newline="\n") as f:
+                json.dump(dict(base=os.path.basename(base), lo=lo, hi=hi, lo_outcome=side[0], hi_outcome=side[1],
+                               settings=kw, runs=log, seconds=round(time.time() - t0)), f, indent=1)
+    return 0
 
 
 # ------------------------------------------------------------------ distances (needs multidouble and scipy)
@@ -335,15 +390,19 @@ def main():
         data(kw["state"], kw.get("like"), int(kw.get("K", 512)), kw["out"])
         return 0
     if pos[:1] == ["run"]:
-        meta, zs, snaps = evolve(kw["data"], float(kw["p"]), kw.get("pair", "a"), float(kw.get("E", 1e-3)),
+        meta, zs, snaps, hist, centre = evolve(kw["data"], float(kw["p"]), kw.get("pair", "a"), float(kw.get("E", 1e-3)),
                                  int(kw.get("zeros", 16)), "no-regrid" not in kw, kw.get("mutate", ""),
                                  log=lambda m: print(m, flush=True))
-        save(kw["out"], meta, zs, snaps)
+        save(kw["out"], meta, zs, snaps, hist, centre)
         print(json.dumps(meta))
         print("zeros", " ".join(f"{z:.10f}" for z in zs))
         if len(zs) > 2:
             print("Delta", " ".join(f"{v:.5f}" for v in half_periods(zs)))
         return 0
+    if pos[:1] == ["bisect"]:
+        more = dict(pair=kw.get("pair", "a"), E=float(kw.get("E", 1e-3)), zeros=int(kw.get("zeros", 40)))
+        return bisect(kw["data"], float(kw["lo"]), float(kw["hi"]), kw["dir"], int(kw.get("procs", 11)),
+                      float(kw.get("tol", 1e-14)), more)
     if pos[:1] == ["dist"]:
         for p in pos[1:]:
             rows = dist(p, kw["s1"], kw["s2"], kw.get("like"), p[:-4] + ".dist.json")
