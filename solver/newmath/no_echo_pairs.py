@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""no_echo_pairs.py [--D=4,5,12,inf] [--j=1,2,3,4] [--K=80] [--csv=FILE] [--merge=a.csv,b.csv] [--mutate=shift]: every rate of the modes of the smooth solutions without an echo
-(no_echo.py) whose real part lies above the resolution limit and whose |Im| < 12, real or complex, by the late coefficient of no_echo_modes.py.
+"""no_echo_pairs.py [--D=4.5,5,12,inf] [--j=1,2,3,4] [--K=80|auto] [--target=-4] [--csv=FILE] [--mutate=shift]: every rate of the modes of the smooth solutions without an
+echo (no_echo.py) whose real part lies above the resolution limit and whose |Im| < 12, real or complex, by the late coefficient of no_echo_modes.py.
+Other modes: --merge=a.csv,b.csv --csv=OUT (a later file replaces an earlier one for the same D and j; rows whose limit is above 0.3 are dropped), --summary=CSV and --follow=CSV
+(tables for the note), --edge=LO (real rates in (LO, -0.5) at K and 5K/4), --exponent (the exponent nu at the cone against its formula), --bracket=Da,Db,Re,Im.
 
-A rate is a zero of the late coefficient F(lam), an entire function of lam. Real rates are its sign changes. Complex ones are found by the winding number of F around boxes of the
-upper half plane, halved until a box holds one zero, and then by Newton; the total winding of the whole box must equal the real rates plus twice the complex ones found. A rate counts
-only if it moves by less than 1e-6 when K goes to 5K/4 (the strength r is found again at 5K/4).
+A rate is a zero of the late coefficient F(lam), an entire function of lam. Real rates are its sign changes (grid 0.1, 0.02 when the winding count is higher). Complex ones are found by
+the winding number of F around boxes of the upper half plane (Im from 0.002 to 12), halved until a box holds one zero, and then by Newton; the total winding of the whole box must equal
+the real rates plus twice the complex ones found. A rate counts only if it moves by less than 1e-6 when K goes to 5K/4 (the strength r is found again at 5K/4).
 Resolution limit (finite D, notes/WINDING_MODES.md 2.1): near the light cone a mode of rate lam has a part (distance)^nu with nu = N - 1 - lam/(1 - Q), Q = r^2/n, N = n/(2(1 - Q)). F sees
 it through the K-th coefficient, that of (1 - u/u_c)^nu, u_c = x_c^2; `nu_limit` is where that coefficient stops beating the analytic tail (u_2/u_c)^(-K) by e^14, and never beyond K/2.
-At D = infinity the limit is 0.8 K, read from the K test on r_1 and r_3 at K = 60 (notes/WINDING_MODES.md 2.1).
-Planted check: every case must return the rate 1 (shift of t) and at D = infinity also 0 and 2; --mutate=shift drops a term of no_echo_modes.mode and must lose it, exit 1."""
+A case whose series of c ends before the cone (u_2 <= u_c), or whose limit lies above 0.3 (so the planted rate 1 cannot be checked), is skipped. At D = infinity there is no such formula:
+the box ends at -0.8 K, and only the K test decides (the edge lies between -0.32 K and -0.34 K on r_3 and between -0.60 K and -0.83 K on r_1, at K = 60).
+Planted check: every case must return the rate 1 (shift of t) and at D = infinity also 0 and 2; --mutate=shift drops a term of no_echo_modes.mode and must lose it, exit 1.
+Needs python-flint; mp precision --prec=400."""
 import csv
 import math
 import os
@@ -117,7 +121,7 @@ def auto_K(D, j, target=-4.0, ks=(80, 100, 120, 140, 160, 200, 240, 280, 320)):
 
 
 def follow(fn):
-    """for each j the stable complex pair with the largest real part at every D, and the straight line through the last three D (real part against D) with where it meets 0"""
+    """for each j the stable complex pair with the largest real part at every D, and the straight line in 1/D through the three smallest D (an extrapolation, not data) with where Re and Im meet 0"""
     rows = [r for r in csv.reader(open(fn))][1:]; out = {}
     for r in rows:
         if r[9] == "pair" and float(r[7]) < 1e-6 and float(r[4]) < 0: out.setdefault((int(r[1]), r[0]), []).append((float(r[4]), float(r[5])))
@@ -125,12 +129,11 @@ def follow(fn):
         ds = sorted((float(d), d) for jj, d in out if jj == j and d != "inf"); pts = [(d, max(out[(j, s)])) for d, s in ds]
         print(f"r_{j}: nearest pair by D: " + "  ".join(f"{d:g}: {p[0]:.3f}{p[1]:+.3f}i" for d, p in pts) + (f"  inf: {max(out[(j, 'inf')])[0]:.3f}" if (j, "inf") in out else ""))
         if len(pts) >= 3:
-            (d1, p1), (d2, p2) = pts[-3], pts[-1]; slope = (p2[0] - p1[0]) / (d2 - d1); print(f"   line through D {d1:g} and {d2:g}: slope {slope:+.4f} per unit D, meets Re = 0 at D = {d2 - p2[0] / slope if slope else float('inf'):.1f}")
-
-
-def track(D, j, K, z0):
-    """the zero of F near z0 for this D (real D allowed), by Newton, and the strength"""
-    n = float(D) - 2; r, f = build(n, j, K); return r, newton(f, z0)
+            import numpy as np
+            (d_, v_) = zip(*pts[:3]); x_ = 1 / np.array(d_); cr = np.polyfit(x_, [v[0] for v in v_], 1); ci = np.polyfit(x_, [v[1] for v in v_], 1)
+            hit = lambda c: -c[1] / c[0] if c[0] * c[1] < 0 else float("inf")
+            print(f"   straight line in 1/D through the three smallest D ({', '.join(f'{d:g}' for d in d_)}): Re = {cr[1]:+.3f} {cr[0]:+.3f}/D, Im = {ci[1]:+.3f} {ci[0]:+.3f}/D;"
+                  f" Re reaches 0 at D = {hit(cr[::-1]):.2f}, Im reaches 0 at D = {hit(ci[::-1]):.2f}")
 
 
 def edge(D, j, K, lo):
@@ -169,6 +172,7 @@ if __name__ == "__main__":
         with open(kw["csv"], "w", newline="") as g: csv.writer(g, lineterminator="\n").writerows([HEAD] + sorted(rows, key=key))
         sys.exit(0)
     if "follow" in kw: follow(kw["follow"]); sys.exit(0)
+    if "summary" in kw: summary(kw["summary"]); sys.exit(0)
     if "edge" in kw: edge(kw.get("D", "12"), int(kw.get("j", 1)), int(kw.get("K", 80)), float(kw["edge"])); sys.exit(0)
     if "exponent" in kw: exponent(kw.get("D", "12"), int(kw.get("j", 1)), int(kw.get("K", 80))); sys.exit(0)
     if "bracket" in kw:
