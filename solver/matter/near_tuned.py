@@ -17,9 +17,11 @@ M the largest of sqrt(X^2 + Pt^2) on r <= 4 s: each time it has fallen by 2 sinc
 and the fields go onto the new grid by 8-point Lagrange interpolation in double-double (parity at r = 0).
 
 The test. Only cells up to the end can end a run: 8 cells of margin lie beyond it, which the exact equations cannot
-feel inside, and nothing they hold counts. A run is a black hole when 2m/r^(D-3) reaches 0.5 up to the end (or a cell
-there is trapped); it has dispersed when M, taken up to the end, is under 1/10 of its largest, or when the end reaches
-the centre with no horizon. It also stops after --zeros zeros of Pt(0) ("long"), and as "halt" at a non-finite value.
+feel inside, and nothing they hold counts. A run is a black hole when 2m/r^(D-3) reaches 0.5 at a cell at least
+32 cells inside the end (the last 16 follow the margin); it has dispersed when M, taken up to the end, is under 1/10 of
+its largest, or when the end reaches the centre with no horizon. It is "undecided" when the first cells to reach 0.5 (or
+to be trapped) are all closer to the end than that, or when the arrays halt at a non-finite value first; the bisection
+stops at such a run. Looks are taken every 16 steps. It also stops after --zeros zeros of Pt(0) ("long").
 Saved: Pt(0) at every step, its zeros, the fields just after each, and how it ended.
 --mutate=two interpolates with 2 points; --mutate=stretch puts the fields on radii 1% off the ones it evolves on.
 """
@@ -50,6 +52,7 @@ except ImportError:                     # data needs neither
 D, J0, CUT, R_MAX = 12, 53, (1.2, 1.4), 1.5
 FACTOR = 2.0            # the scale's fall that halves L and h
 BH_MU, FALL = 0.5, 10.0
+BH_DEPTH = 32           # the cells next to the end that may not decide a black hole (they follow the margin)
 X0, SPEED, MARGIN, GHOSTS = 1.15, 1.02, 8, 2   # the end: from r = X0 at SPEED times the ingoing light, margin, ghosts
 NPTS = 8
 CHUNK = 16              # steps between looks at the run
@@ -211,7 +214,8 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
     t_last, pt_last = 0.0, float(en.s[4, 0])
     zs, snaps = [], [(0.0, 1.0, en.r[:en.inside()].copy(), en.s[2, :en.inside()].copy(), en.s[4, :en.inside()].copy())]
     outcome, steps, mumax, mumax_at, endmu, endmu_at, regrids = "", 0, 0.0, 0.0, 0.0, 0.0, 0
-    crossed, back, halt = None, None, None
+    crossed, back, halt, why, shallow = None, None, None, "", None
+    deep, deep_at, peak_depth = 0.0, 0.0, None
     at, fixed = sorted(at), []
     hist, centre = [], [(0.0, pt_last)]
     while not outcome:
@@ -229,6 +233,11 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
         inside = en.inside()
         j = int(en.mu[:inside].argmax())
         muin, rmu = float(en.mu[j]), float(en.r[j])
+        far = max(inside - BH_DEPTH, 1)                 # the cells at least BH_DEPTH inside the end are the first far
+        jd = int(en.mu[:far].argmax())
+        mudeep = float(en.mu[jd])
+        if mudeep > deep:
+            deep, deep_at = mudeep, float(en.r[jd]) / en.edge
         # for a reader to check the label: the largest 2m/r and its radius as a fraction of the end's
         if muin > mumax:
             mumax, mumax_at = muin, rmu / en.edge
@@ -241,13 +250,18 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
         bad = np.nonzero(~np.isfinite(en.s[:, :en.n]).all(axis=0))[0]
         M = norm(en.s[:, :inside], en.r[:inside], min(4 * smin, en.edge))
         if np.isfinite(M):
+            if M > peak:
+                reach = max(int(np.searchsorted(en.r[:inside], min(4 * smin, en.edge))), 16)
+                peak_depth = inside - 1 - int((en.s[2, :inside][:reach] ** 2 + en.s[4, :inside][:reach] ** 2).argmax())
             peak = max(peak, M)
             smin = min(smin, M0 / M)
         hist.append((th, M, muin, rmu, en.edge, smin, peak))
-        if status == 1 or muin >= bh:
+        if mudeep >= bh:
             outcome = "bh"
+        elif muin >= bh or status == 1:
+            outcome, why, shallow = "undecided", "shallow", inside - 1 - int(np.nonzero(en.mu[:inside] >= min(bh, muin))[0][0])
         elif bad.size or status == 3 or not np.isfinite(th):
-            outcome = "halt"
+            outcome, why = "undecided", "halt"
             halt = (th, float(en.r[bad[0]]) / en.edge if bad.size else None)
         elif status == 4:
             outcome = "disperse"
@@ -256,7 +270,7 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
         if len(fixed) < len(at) and status == 0:
             fixed.append((th, en.r[:inside].copy(), en.s[:, :inside].copy()))
         if found:
-            n = min(int(np.searchsorted(en.r, 8 * smin)) + 1, inside)
+            n = min(int(np.searchsorted(en.r, 8 * smin)) + 1, far)
             snaps.append((t_last, smin, en.r[:n].copy(), en.s[2, :n].copy(), en.s[4, :n].copy()))
         if M < peak / FALL:
             outcome = "disperse"
@@ -278,8 +292,9 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
             en.s[:, en.inside():en.n] *= poke
     meta = dict(state=info["state"], p=p, K=K, pair=pair, E=E, size=size, regrid=regrid, mutate=mutate, bh=bh,
                 poke=poke, outcome=outcome, t_end=th, steps=steps, regrids=regrids, cells_end=int(en.n), smin=smin,
-                M0=M0, max_mu=mumax, max_mu_at=mumax_at, end_mu=endmu, end_mu_at=endmu_at, crossed=crossed,
-                back=back, halt=halt, zeros=len(zs), end=en.edge, wall=round(time.time() - t0, 1))
+                M0=M0, max_mu=mumax, max_mu_at=mumax_at, deep_mu=deep, deep_mu_at=deep_at, end_mu=endmu,
+                end_mu_at=endmu_at, peak_depth=peak_depth, why=why, shallow=shallow, crossed=crossed, back=back,
+                halt=halt, zeros=len(zs), end=en.edge, wall=round(time.time() - t0, 1))
     return meta, np.array(zs), snaps, np.array(hist), np.array(centre), fixed
 
 
@@ -301,7 +316,8 @@ def half_periods(zs):
 
 # ------------------------------------------------------------------ one parameter
 
-RUN = ("p", "outcome", "zeros", "t_end", "max_mu", "max_mu_at", "end_mu", "end_mu_at")
+RUN = ("p", "outcome", "zeros", "t_end", "max_mu", "max_mu_at", "deep_mu", "deep_mu_at", "end_mu", "end_mu_at",
+       "peak_depth", "why")
 
 
 def one(job):
@@ -314,10 +330,18 @@ def one(job):
 
 def bisect(base, lo, hi, folder, procs, tol, kw, rounds=40):
     """multisection: procs points between lo and hi at a time, keeping the first neighbours whose outcomes differ,
-    until hi - lo < tol. Writes folder/bisect.json after every round"""
+    until hi - lo < tol, or until a run is undecided: then the interval is the last lo side before the first such p and
+    the first hi side after it. Writes folder/bisect.json after every round"""
     from concurrent.futures import ProcessPoolExecutor
     os.makedirs(folder, exist_ok=True)
     t0, log, name = time.time(), [], lambda p: os.path.join(folder, f"run_{p!r}.npz")
+
+    def write(side, undecided=()):
+        with open(os.path.join(folder, "bisect.json"), "w", newline="\n") as f:
+            json.dump(dict(base=os.path.basename(base), lo=lo, hi=hi, lo_outcome=side[0], hi_outcome=side[1],
+                           undecided=list(undecided), settings=kw, runs=log, seconds=round(time.time() - t0)), f,
+                      indent=1)
+
     with ProcessPoolExecutor(max_workers=procs) as pool:
         ends = list(pool.map(one, [(base, p, name(p), kw) for p in (lo, hi)]))
         log += ends
@@ -325,6 +349,7 @@ def bisect(base, lo, hi, folder, procs, tol, kw, rounds=40):
         if side[0] == side[1] or set(side) - {"bh", "disperse"}:
             print(f"no bracket: {lo} is {side[0]}, {hi} is {side[1]}", flush=True)
             return 1
+        write(side)
         for r in range(rounds):
             if abs(hi - lo) < tol:
                 break
@@ -334,20 +359,25 @@ def bisect(base, lo, hi, folder, procs, tol, kw, rounds=40):
                 break
             got = list(pool.map(one, [(base, p, name(p), kw) for p in ps]))
             log += got
+            odd = [v[0] for v in got if v[1] == "undecided"]
+            seen = False
             for p, outcome, *_ in got:
-                if outcome == side[0]:
-                    lo = p
-                else:
-                    if outcome != side[1]:
-                        print(f"p = {p!r}: {outcome}, neither side", flush=True)
-                        return 1
+                if outcome == side[1]:
                     hi = p
                     break
+                if outcome == "undecided":
+                    seen = True
+                elif outcome != side[0]:
+                    odd.append(p)
+                    seen = True
+                elif not seen:
+                    lo = p
+            write(side, odd)
             print(f"round {r}: lo {lo!r} ({side[0]}) hi {hi!r} ({side[1]}) zeros {[g[2] for g in got]} "
                   f"{time.time() - t0:.0f} s", flush=True)
-            with open(os.path.join(folder, "bisect.json"), "w", newline="\n") as f:
-                json.dump(dict(base=os.path.basename(base), lo=lo, hi=hi, lo_outcome=side[0], hi_outcome=side[1],
-                               settings=kw, runs=log, seconds=round(time.time() - t0)), f, indent=1)
+            if odd:
+                print(f"undecided at p = {', '.join(repr(p) for p in odd)}; stopped", flush=True)
+                return 2
     return 0
 
 
@@ -470,8 +500,7 @@ def analyze(folder, controls=()):
     n = common(lo["zeros"], hi["zeros"])
     z = lo["zeros"][:n]
     half = [float(v) for v in half_periods(z)]
-    delta_late = float(np.mean(half[-4:]))
-    tstar = accumulation(z, delta_late)
+    tstar = accumulation(z, float(np.mean(half[-4:]))) if half else float("nan")
     points = []
     for p, outcome, *_ in B["runs"]:
         d = abs(p - pstar)
@@ -489,7 +518,11 @@ def analyze(folder, controls=()):
         periods = full_periods(run["zeros"])
         off.append(dict(p=run["meta"]["p"], outcome=run["meta"]["outcome"], zeros=len(run["zeros"]),
                         shared_zeros=common(run["zeros"], z), full_periods=periods))
-    out = dict(folder=os.path.basename(folder), K=lo["meta"]["K"], pair=lo["meta"]["pair"], state=lo["meta"]["state"],
+    odd = []
+    for p in B.get("undecided", []):
+        m = load(path(p))["meta"]
+        odd.append({k: m[k] for k in ("p", "why", "t_end", "halt", "shallow", "max_mu", "deep_mu", "zeros")})
+    out = dict(undecided=odd, lo=B["lo"], hi=B["hi"], folder=os.path.basename(folder), K=lo["meta"]["K"], pair=lo["meta"]["pair"], state=lo["meta"]["state"],
                E=lo["meta"]["E"], size=lo["meta"]["size"], pstar=pstar, width=width, zeros=z.tolist(), tstar=tstar,
                half_periods=half, full_periods=full_periods(z), departure=points, gamma_fit=float(slope),
                gamma_points=len(fit), gamma_spread=spread, controls=off)
@@ -501,8 +534,8 @@ def analyze(folder, controls=()):
 # ------------------------------------------------------------------ the table and the bars
 
 COLUMNS = ("row", "sol", "K", "pair", "mode", "p", "outcome", "index", "zero", "half_period", "full_period", "d1",
-           "d2", "zeros", "max_mu", "max_mu_at", "end_mu", "end_mu_at", "label_before", "width", "tstar",
-           "factor_per_echo")
+           "d2", "zeros", "max_mu", "max_mu_at", "deep_mu", "deep_mu_at", "end_mu", "end_mu_at", "peak_depth", "why",
+           "label_before", "width", "tstar", "factor_per_echo")
 
 
 def zero_rows(run, zeros, dist_file=None, **head):
@@ -561,6 +594,8 @@ def table(raw, out):
             v = dict(zip(RUN, v))
             rows.append(dict(head, row="run", mode="bisection", p=repr(v["p"]), outcome=v["outcome"], zeros=v["zeros"],
                              max_mu=f"{v['max_mu']:.4f}", max_mu_at=f"{v['max_mu_at']:.4f}",
+                             deep_mu=f"{v['deep_mu']:.4f}", deep_mu_at=f"{v['deep_mu_at']:.4f}",
+                             peak_depth=v["peak_depth"], why=v["why"],
                              end_mu=f"{v['end_mu']:.4f}", end_mu_at=f"{v['end_mu_at']:.4f}",
                              label_before=before.get(v["p"], "-" if before else "")))
     with open(out, "w", newline="") as f:
@@ -626,7 +661,12 @@ def check(path, mutate=""):
             pstar = float(pick(row="bisection", **head)[0]["p"])
             near = min(runs, key=lambda v: abs(float(v["p"]) - pstar))
             near["outcome"] = "bh" if near["outcome"] == "disperse" else "disperse"
-        wrong = [v["p"] for v in runs if (v["outcome"] == "bh") != (float(v["max_mu"]) >= BH_MU)]
+        wrong = [v["p"] for v in runs if (v["outcome"] == "bh") != (float(v["deep_mu"]) >= BH_MU)
+                 or (v["outcome"] == "disperse" and float(v["max_mu"]) >= BH_MU)]
+        odd = sum(v["outcome"] == "undecided" for v in runs)
+        shallow = sum(v["outcome"] == "disperse" and v["peak_depth"] != "" and int(v["peak_depth"]) < BH_DEPTH for v in runs)
+        bar(not odd, f"{name}: {odd} undecided runs")
+        bar(not shallow, f"{name}: {shallow} dispersals judged against a peak of M next to the end")
         changed = sum(v["label_before"] not in ("", "-", v["outcome"]) for v in runs)
         bar(not wrong, f"{name}: {len(runs)} labels agree with the stored 2m/r ({len(wrong)} do not)"
             + (f"; {changed} labels changed with the corrected test" if any(v["label_before"] for v in runs) else ""))
@@ -667,6 +707,9 @@ def main():
         print("  full-echo periods", " ".join(f"{v:.5f}" for v in o["full_periods"]))
         print(f"  departure: -ln(T* - t) = c + {o['gamma_fit']:.4f} ln(1/|p - p*|), {o['gamma_points']} runs, "
               f"rms {o['gamma_spread']:.3f}")
+        for u in o["undecided"]:
+            print(f"  undecided at p = {u['p']!r} ({u['why']}), t = {u['t_end']:.8f}, {u['zeros']} zeros, 2m/r {u['max_mu']:.4f}; "
+                  f"reached lo {o['lo']!r} hi {o['hi']!r}")
         for c in o["controls"]:
             print(f"  off by {c['p'] - o['pstar']:+.1e}: {c['outcome']}, {c['zeros']} zeros, {c['shared_zeros']} shared, periods "
                   + " ".join(f"{v:.4f}" for v in c["full_periods"]))
