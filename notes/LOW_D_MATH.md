@@ -29,9 +29,9 @@ distance to the light cone, which explodes toward D 3. A logarithmic radius pays
 **Set up** (Python 3.14, Rust for the last package, access to GitHub):
 
     git clone --depth 1 https://github.com/nmoinvaz/choptuik-large-d.git lowd && uv venv --python 3.14 venv
-    uv pip install --python venv numpy==2.5.4 scipy==1.18.1 mpmath==1.3.0 -r lowd/requirements-dd.txt
+    uv pip install --python venv maturin==1.16.0 numpy==2.5.4 scipy==1.18.1 mpmath==1.3.0; export PATH=$PWD/venv/bin:$PATH
+    uv pip install --python venv -r lowd/requirements-dd.txt        # has qd_matmul; without it --exact works, about ten times slower
     export RAYON_NUM_THREADS=8 OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=8; mkdir -p st
-    export PYTHONPATH=~/Source/md-107a-site        # multidouble with qd_matmul; without it --exact works, about ten times slower
     CHAIN="venv/bin/python lowd/solver/inner_conv/log_chain.py"; TEST="venv/bin/python lowd/solver/inner_conv/log_inputs.py"
 
 **1. Convert and solve, one D at a time,** for the lowest four to six D with a series state. Solution 7:
