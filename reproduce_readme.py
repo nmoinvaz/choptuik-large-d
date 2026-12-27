@@ -157,7 +157,7 @@ class Q:
                 ln = ln.strip()
                 if ln.startswith("|"):
                     c = table_cells(ln)
-                    if re.fullmatch(first, c[0]):
+                    if re.fullmatch(first, c[0]) and len(c) > max(cols):
                         g = [c[i] for i in cols]
                         break
             if g is None:
