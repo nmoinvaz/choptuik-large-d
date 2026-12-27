@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-63 discovery · 746 result · 103 negative · 127 correction · 8 retraction · 70 superseded
+63 discovery · 747 result · 103 negative · 127 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -76,6 +76,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1201"></a>F1201 | 2026-12-27 | The wave along the Cauchy horizon follows the echo's length: for solutions 1 to 11 its size is 0.437 exp(-2 pi^2/Delta), -23% to +15%, in 81 dimensions with Delta above 2.5 (solution 1 below D 4 left out). For shorter echoes solutions 2 to 5 dip near D 26 to 31: solution 3's wave turns by 131 degrees there, solution 1's does not and has no dip. Where the wave left at large D comes from is open. | numerical evidence | low D | [#1332](https://github.com/nmoinvaz/choptuik-large-d/issues/1332) |
 | <a id="f1199"></a>F1199 | 2026-12-27 | The plateau in the echoing solutions' wave on the past light cone is the static scale-invariant solution: metric function n/(n-1), scalar field linear in time. Its perturbations obey one relation, lam(2 al + n) = n(al + 4), between a rate per echo time and a power of r. Of the reasons tried for the even steps between periods none gives the step, about 15.3 n^-1.5. | checked symbolically | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1197"></a>F1197 | 2026-12-27 | A second program with other coordinates, equations and expansion at the cone agrees on x at the Cauchy horizon to 2e-4 in seven cases: solution 1 at D 3.6, 4, 5, 6 and 10, solution 2 at D 6.23, solution 3 at D 3.3. It read the power 1 + eps from the field itself at D 5 (1.4999 +- 0.0074) and D 3.6 (0.8053 +- 0.0067). Both start from the same cone data. | numerical evidence | low D | [#1332](https://github.com/nmoinvaz/choptuik-large-d/issues/1332) |
 | <a id="f1193"></a>F1193 | 2026-12-27 | The equations for scalar-type disturbances of a time-dependent scalar-field background, any D and l, in Regge-Wheeler gauge: one algebraic, three constraints, four free functions of r. Checked with sympy against explicit harmonics l = 1, 2, 3, against gauge changes, and on the l = 1 translation, which has rate 1. No rates computed. | checked symbolically | stability mode count | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
