@@ -592,6 +592,23 @@ line 32 cells inside, which is a continuous change. The reading holds if, going 
 without a jump and the horizon's radius over the end's radius rises towards 1, with s not falling near p = 1.861e-4. It
 is wrong if s falls there or if deep 2m/r jumps.
 
+**What the table showed, and a smaller domain.** The reading above failed on the place. Going up in p, deep 2m/r does
+cross 0.5 without a jump and s levels off at 4.1e-4, but the deep bump there is at 0.063 of the end's radius. What sits
+at the end is a second horizon, in the margin, which stops the clock while the bump still collapses. From p = -0.008 to
+p* the scale had fallen 28-fold. So this may be a threshold cut off early. The outer horizon comes from data beyond the
+cone, which the inside cannot feel, so a smaller domain should remove it. No rule and no step of the engine changes.
+
+Written at 03:52 UTC on 27 December 2026, before any run with a new start of the end. The end's start x0 is chosen
+by the outer region alone: the largest of 1.10, 1.05, 1.02, 1.00 and 0.95 for which, at both runs next to p*
+(p = 0.000186112518 and 0.000186112525, E = 1e-5, h = 1/1024), no cell up to the end or in the margin passes
+2m/r = 0.5 before a cell 32 or more inside does, or before M falls under 1/10 of its largest. If the end reaches the
+centre before either, x0 is too small and the work stops there. One x0 serves all runs. Two controls come first:
+
+- at one p, the runs from 1.15 and from the new x0 agree in X and Pt, 32 cells or more inside the smaller end, at two
+  times before t = 0.60, to 1e-8 of the field's size;
+- solution 1 (pair a, E = 1e-3, h = 1/512), bisected from 1e-6 on either side of p* = -0.0090614375826, gives the same
+  p* to 1e-10, five-zero echoes within 1 % of 2.389189, and a threshold.
+
 Commands, from `solver/matter`, with RAW the folder `I1331-tuned-win2` of choptuik-large-d-raw2 (the states are named in
 its README):
 
