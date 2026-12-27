@@ -130,6 +130,9 @@ if __name__ == "__main__" and sys.argv[1] == "model":
     a = [v for v in sys.argv[2:] if not v.startswith("--")]; model(a[0], a[1], a[2], int(a[3]), int(a[4]), a[5])
 
 
+CACHE = {}
+
+
 def eps_max(f, cap=1.02):
     """the largest eps with f(eps) <= cap (f increasing), by bisection on a log scale"""
     lo, hi = 1e-16, 1e3
@@ -143,11 +146,108 @@ def eps_max(f, cap=1.02):
 
 def point(job):
     """one e: the fields once, then the lemma at every weight"""
-    poly, a, b, e, tag = job; C = Center(poly, a, b); Y, w, x = C.at(e); sr = C.ser; ef = float(e); F = sr.fields(Y, w, ef); e1 = F["e1"]; rho = C.rho; out = []
-    D = sr.mul(F["P"] - 2 * F["E"], np.eye(1, 2 * sr.L + 1, sr.L, dtype=complex).repeat(sr.N + 1, 0) * 0 + 0) if False else F["P"] - 2 * F["E"]
+    poly, a, b, e, tag = job; C = CACHE.get((poly, a, b)) or CACHE.setdefault((poly, a, b), Center(poly, a, b)); Y, w, x = C.at(e); sr = C.ser; ef = float(e); F = sr.fields(Y, w, ef); e1 = F["e1"]; rho = C.rho; out = []
+    D = F["P"] - 2 * F["E"]
     for sg, xx in WEIGHTS:
         X, Em, z, m = (sr.norm(v, sg, xx) for v in (D, F["E"], F["Z"], F["W"])); r = rho * xx; t = e1 * r; aa = ef * r; q0 = t * X + (1 + t * Em) * aa * z * m / 2
         eps = 1e-9 if (sg, xx) == (0.0, 1.0) else 1e-2; eps = eps * (100 if mutate == "eps100" else 1)
         L = lemma(X, Em, z, m, t, aa, r, eps); Q = exactQ(X, Em, z, m, t, aa, r, eps)
         out.append(dict(sigma=sg, x=xx, X=X, Em=Em, z=z, m=m, q0=q0, eps=eps, lemma=L, exact=Q, eps_max=eps_max(lambda v: lemma(X, Em, z, m, t, aa, r, v)), eps_max_exact=eps_max(lambda v: exactQ(X, Em, z, m, t, aa, r, v)), theta=m / z))
     return tag, ef, x, out
+
+
+BOXES = {"1": ("box1.poly.json", "0", "1/2000", 25), "1p": ("box1p.poly.json", "0", "1/2000", 25), "2p": ("box2p.poly.json", "1/2000", "13/10000", 25),
+         "3": ("box3.poly.json", "13/10000", "21/6250", 61), "3p": ("box3p.poly.json", "13/10000", "21/6250", 61)}
+HEAD = ["box", "kind", "i", "s", "e", "D", "accepted", "X_min", "theta_max", "ratio_node", "ratio_weights", "weight_of_max", "eps_max_min", "eps_max_node", "q0_max", "exact_max"]
+
+
+def points(box):
+    """the nodes of the box, the middle between neighbors, and the two ends, as (kind, i, s, e)"""
+    name, a, b, N = BOXES[box]; a, b = Fraction(a), Fraction(b); c, h = (a + b) / 2, (b - a) / 2; xs = sorted((node(i, N), i) for i in range(N)); out = []
+    for k, (x, i) in enumerate(xs):
+        out.append(("node", i, x))
+        if k + 1 < N: out.append(("mid", i, (x + xs[k + 1][0]) / 2))
+    out += [("end", -1, Fraction(-1)), ("end", -2, Fraction(1))]
+    return [(kind, i, float(x), c + h * x if (c + h * x) > 0 else Fraction(1, 10 ** 8)) for kind, i, x in out]
+
+
+def summarize(box, kind, i, s, e, res):
+    acc = [o for o in res if 1.02 * o["q0"] < 0.9]; n = [o for o in res if (o["sigma"], o["x"]) == (0.0, 1.0)][0]; wt = [o for o in acc if (o["sigma"], o["x"]) != (0.0, 1.0)] or acc
+    top = max(wt, key=lambda o: o["lemma"]); return [box, kind, i, f"{s:.6f}", f"{float(e):.9e}", f"{2 + 1 / float(e):.2f}", len(acc), f"{min(o['X'] for o in acc):.6g}", f"{max(o['theta'] for o in acc):.5f}", f"{n['lemma']:.12f}",
+            f"{top['lemma']:.9f}", f"({top['sigma']:g},{top['x']:g})", f"{min(o['eps_max'] for o in acc):.4g}", f"{n['eps_max']:.4g}", f"{max(o['q0'] for o in acc):.4g}", f"{max(o['exact'] for o in acc):.9f}"]
+
+
+def run_rows(argv):
+    import multiprocessing as mp
+    a = [v for v in argv if not v.startswith("--")]; folder, out, boxes = a[0], a[1], a[2].split(","); jobs, meta = [], []
+    for box in boxes:
+        for kind, i, s, e in points(box): jobs.append((os.path.join(folder, BOXES[box][0]), BOXES[box][1], BOXES[box][2], e, (box, kind, i, s))); meta.append(box)
+    rows = []
+    with mp.get_context("spawn").Pool(int(kw.get("procs", 4))) as pool:
+        for (box, kind, i, s), ef, x, res in pool.imap(point, jobs, chunksize=1):
+            rows.append(summarize(box, kind, i, s, Fraction(ef), res)); print(rows[-1], flush=True)
+    with open(out, "w", newline="") as f: w = csv.writer(f); w.writerow(HEAD); w.writerows(rows)
+    worst = max(float(r[10]) for r in rows); worstn = max(float(r[9]) for r in rows); ok = worst <= 1.02 and worstn <= 1.02
+    print(f"{'PASS' if ok else 'FAIL'}: {len(rows)} points; the lemma's bound is at most {worstn:.9f} at the nodes' own frame (eps 1e-9) and {worst:.9f} at the weights (eps 1e-2), 1.02 allowed"); return 0 if ok else 1
+
+
+if __name__ == "__main__" and sys.argv[1] == "rows": sys.exit(run_rows([v for v in sys.argv[2:]]))
+
+
+def run_program(argv):
+    """the program's own State at one node of a box: the enclosed weights with E's radius, the constant on the ball and the constant used (needs nk_box.py, nk_point.py and python-flint)"""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import nk_box, nk_point
+    a = [v for v in argv if not v.startswith("--")]; folder, name, i = a[0], a[1], int(a[2]); poly, lo, hi, N = BOXES[name]; s = nk_box.Box(Fraction(lo), Fraction(hi), 12, folder, 60, 31); x = nk_box.node(i, N); p = s.point(x); s.read(p)
+    s.Xm = np.zeros((s.K, 1, 1)); nk_point.State.seen.clear(); s.at(p, x); p.st.derivative_fields(); ex = nk_point.Exact(p.st); rows = []
+    for sg, xx in WEIGHTS:
+        n0 = len(nk_point.State.seen); got = ex(sg, xx) is not None
+        if got and len(nk_point.State.seen) > n0: eps, q1, q = nk_point.State.seen[-1]; rows.append((sg, xx, eps, q1 / q * 1.02, q / 1.02)); print(f"sigma {sg:g} x {xx:g}: enclosed, eps {eps:.3e}, q {q / 1.02:.5f}, rise {q1 / q * 1.02:.9f}", flush=True)
+        else: print(f"sigma {sg:g} x {xx:g}: not enclosed", flush=True)
+    print("largest eps", max(r[2] for r in rows), "largest rise", max(r[3] for r in rows)); return 0
+
+
+if __name__ == "__main__" and sys.argv[1] == "program": sys.exit(run_program(sys.argv[2:]))
+
+
+def instance(rng, N=5, L=3):
+    """a random center: scaled series Y and E, e, omega, rho, and a weight, all generic (the lemma does not need E to solve anything)"""
+    rho = rng.uniform(0.02, 0.09); sr = Ser(N, L, rho); dec = 0.6 ** np.arange(N + 1)[:, None] * 0.8 ** np.abs(sr.mu)[None]
+    rnd = lambda: (rng.normal(size=(N + 1, 2 * L + 1)) + 1j * rng.normal(size=(N + 1, 2 * L + 1))) * dec
+    Y = rnd() * rng.choice([0.5, 2.0, 8.0]); E = rnd() * rng.choice([0.2, 1.0, 5.0]); w = rng.uniform(1, 5); e = 10 ** rng.uniform(-3, -0.8)
+    sg, x = [(0.0, 1.0), (0.3, 1.0), (0.0, 1.3), (0.6, 1.0), (0.0, 1.7)][rng.integers(5)]
+    return sr, Y, E, w, e, sg, x
+
+
+def qE(sr, Y, YY, E, w, e, sg, x):
+    """the constant of nk_point.py at the field E: t |P - 2E| + (1 + t |E|) a |Z| |W| / 2, all in the weighted norm"""
+    r = sr.rho * x; e1 = e / (1 - e); t, a = e1 * r, e * r; c = sr.expI(E); W = sr.mul(c, Y); Z = sr.B(W, w); P = YY + e / 2 * sr.up(sr.mul(Z, Z)); nm = lambda F: sr.norm(F, sg, x)
+    X, Em, z, m = nm(P - 2 * E), nm(E), nm(Z), nm(W); return t * X + (1 + t * Em) * a * z * m / 2, (X, Em, z, m, t, a, r)
+
+
+def sphere(sr, rng, eps, sg, x, shape):
+    h = rng.normal(size=shape) + 1j * rng.normal(size=shape); h *= rng.exponential(size=shape) ** 2; return h * eps / sr.norm(h, sg, x)
+
+
+def check(argv):
+    """random centers and weights: the true rise of the constant on a sampled ball, never above the lemma's bound and nk_point.py's own bound"""
+    rng = np.random.default_rng(361); worst = 0.0; tight = 0.0; bad = 0; above = 0; n = int(kw.get("n", 60)); big = 10.0 if mutate == "eps10" else 1.0
+    for k in range(n):
+        sr, Y, E, w, e, sg, x = instance(rng); tightcase = k % 5 == 4
+        if tightcase: Y = Y * 1e-3; Y[0, sr.L] = rng.uniform(5, 12); E = E * 0                  # W almost constant, so Z is small and a change of E moves it by the whole additive term
+        YY = sr.mul(Y, Y) / 2; q0, (X, Em, z, m, t, a, r) = qE(sr, Y, YY, E, w, e, sg, x)
+        eps = (Em if Em > 0 else 1.0) * rng.choice([1e-3, 1e-2, 0.1, 0.5]); bound = lemma(X, Em, z, m, t, a, r, eps, mutate); sup = exactQ(X, Em, z, m, t, a, r, eps)
+        h = [sphere(sr, rng, eps * big, sg, x, E.shape) for _ in range(150)]
+        for ph in (1, -1, 1j, -1j):
+            d = np.zeros(E.shape, complex); d[0, sr.L] = ph * eps * big; h.append(d)                 # the direction that moves Z by m eps/2
+        best = max(h, key=lambda v: qE(sr, Y, YY, E + v, w, e, sg, x)[0]); bq = qE(sr, Y, YY, E + best, w, e, sg, x)[0]; step = 0.5
+        for _ in range(150):
+            cand = best + step * eps * big * sphere(sr, rng, 1.0, sg, x, E.shape); cand *= min(1.0, eps * big / sr.norm(cand, sg, x)); v = qE(sr, Y, YY, E + cand, w, e, sg, x)[0]
+            if v > bq: best, bq = cand, v
+            else: step = max(step * 0.97, 1e-3)
+        rise = bq / q0; worst = max(worst, rise - 1); tight = max(tight, (rise - 1) / (bound - 1) if bound > 1 else 0)
+        above += rise > bound * (1 + 1e-12)
+        if rise > bound * (1 + 1e-12) or rise > sup * (1 + 1e-12) or bound < 1 or sup > bound * (1 + 1e-9): bad += 1; print(f"instance {k}: sampled rise {rise:.9f}, lemma {bound:.9f}, nk_point's {sup:.9f} (eps {eps:.3g}, theta {m / z:.2f}, sigma {sg} x {x})")
+    print(f"{'PASS' if not bad else 'FAIL'}: {n} instances, {bad} with a bound violated ({above} by the sampled rise, the others by nk_point's own bound exceeding the lemma's); largest sampled rise {worst:.3e}; the sampled rise reaches {tight:.3f} of the lemma's at most"); return 0 if not bad else 1
+
+
+if __name__ == "__main__" and sys.argv[1] == "check": sys.exit(check(sys.argv[2:]))
