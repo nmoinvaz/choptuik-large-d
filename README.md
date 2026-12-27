@@ -281,20 +281,21 @@ the D in the last column up to infinity (`python3 hp/delta_nodes.py 5 1000`):
 |---|---|---|
 | 2 | 3.00009, with preliminary points to 3.00005 | 12 |
 | 3 | 3.0017 | 16 |
-| 4 | 8 | 22 |
-| 5 | 10 | 46 |
-| 6 | 11 | 46 |
-| 7 | 14.75 | 56 |
-| 8 | 19 | 56 |
+| 4 | 5.18 | 22 |
+| 5 | 7 | 46 |
+| 6 | 8.25 | 46 |
+| 7 | 12.2 | 56 |
+| 8 | 17.6 | 56 |
 | 9 | 19 | 56 |
-| 10 | 27 | 56 |
-| 11 | 30 | 56 |
+| 10 | 21 | 56 |
+| 11 | 25 | 56 |
 
 [![Every solved point of the 11 solutions by dimension, colored by the method that solved it, with one lane per solution](hp/data/solutions_by_method_small.svg)](hp/data/solutions_by_method.svg)
 
 Every point of the 11 solutions, colored by the method that solved it (`python3 hp/plot_methods.py`). Near D = 3 the
 points come from the equations of Reiterer and Trubowitz, at large D from Gundlach's, and for solutions 4 to 11 mostly
-from a power series around the center.
+from a power series around the center, and at the lowest D of 4 to 10 from a grid on a logarithmic radius
+([notes/LOW_D_MATH.md](notes/LOW_D_MATH.md)).
 
 The order of the periods changes between D = 44 and 93. At D = ∞, solutions 1 to 50 and every fifth from 55 to 100 are
 solved, and their periods fall to 0.4076 ([notes/LADDER_LAW.md](notes/LADDER_LAW.md),

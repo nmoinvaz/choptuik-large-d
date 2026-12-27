@@ -2,7 +2,8 @@
 
 *Numerical evidence* throughout. Tools in `solver/inner_conv/`: `log_colloc.py`, one dense matrix, and the tables;
 `log_chain.py`, the radius in pieces; `log_inputs.py`, the tests of `--exact`. In `hp/data/`: solved rows
-[`points_log_s4.csv`](../hp/data/points_log_s4.csv), [`points_log_s6_s11.csv`](../hp/data/points_log_s6_s11.csv); every
+[`points_log_s4.csv`](../hp/data/points_log_s4.csv), [`points_log_s5.csv`](../hp/data/points_log_s5.csv),
+[`points_log_s6_s11.csv`](../hp/data/points_log_s6_s11.csv); every
 solve quoted `log_colloc_solves.csv`, `log_chain_solves.csv`.
 
 ## Verdict
@@ -20,14 +21,14 @@ distance to the light cone, which explodes toward D 3. A logarithmic radius pays
   solution 4. In pieces it goes like N: solution 4 at D 5.18 took 10 GB.
 - **3. The residual in quad-double (`--fine`) carries solutions 4 and 5.** Without it solution 5 stalled near 1e-8.
 - **4. The weak directions at the light cone in quad-double (`--exact`) open solutions 6 to 11.** Lowest D with both
-  steps: 4 at D 5.18, 6 at D 9.4, 7 at D 12.2, 8 at D 17.6, 9 at D 19, 10 at D 21.
+  steps: 4 at D 5.18, 5 at D 7, 6 at D 8.25, 7 at D 12.2, 8 at D 17.6, 9 at D 19, 10 at D 21.
 - **5. These rows agree with the series** wherever main's table has one (`against`: 17 rows, largest 4.8e-8).
 
 ## Recipe: a solution from its stored series states
 
 **Set up** (Python 3.14, Rust for the last package, access to GitHub):
 
-    git clone --depth 1 -b wip/i1326-lowd-math git@github.com:nmoinvaz/choptuik-large-d.git lowd && uv venv --python 3.14 venv
+    git clone --depth 1 https://github.com/nmoinvaz/choptuik-large-d.git lowd && uv venv --python 3.14 venv
     uv pip install --python venv numpy==2.5.4 scipy==1.18.1 mpmath==1.3.0 -r lowd/requirements-dd.txt
     export RAYON_NUM_THREADS=8 OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=8; mkdir -p st
     export PYTHONPATH=~/Source/md-107a-site        # multidouble with qd_matmul; without it --exact works, about ten times slower
@@ -138,11 +139,13 @@ It does not order the errors: it is 44 for 11 at D 25 (steps below 5e-10) and 1e
 ## Solved points
 
 `error` is the largest of three times the step in M into the row, the step in points and, where measured, `map_step` and
-`table_step`, the rule of an independent review of `--exact` (branch `wip/i1326-chainrev`). **Not a bound**.
+`table_step`, the rule of an independent review of `--exact` ([LOW_D_CHAIN_REVIEW.md](LOW_D_CHAIN_REVIEW.md)). **Not a
+bound**.
 
 | solution, D | period | M, points | M step | step in points | start or return off | known vectors | residual | ratio at the cone | minus the series |
 |---|---|---|---|---|---|---|---|---|---|
 | 4, 5.18 | 10.62517396931 | 133, 359 | -5.5e-09 | +6.2e-09 | +7.3e-05 |  |  |  |  |
+| 5, 7 | 8.278286184495 | 125, 270 | -2.7e-08 | -2.8e-08 | +6.0e-05 |  |  |  |  |
 | 6, 9.4 | 6.401467418206 | 97, 182 | -9.5e-08 | +2.5e-08 |  |  | 3.3e-29 | 1e+00 |  |
 | 7, 12.2 | 5.218390946017 | 97, 282 | +1.0e-08 | +2.2e-12 | +1.9e-07 |  | 2.1e-36 | 1e-08 |  |
 | 8, 17.6 | 3.877295601772 | 97, 188 | +1.9e-10 | -2.3e-10 | -3.9e-05 | 1.6e-21 | 1.4e-28 | 9e-04 |  |
@@ -176,7 +179,8 @@ programs there first.** One D at a time, with both steps, and from solution 8 up
 | solution | lowest finished row | next D | forecast | states on |
 |---|---|---|---|---|
 | 4 | 5.18 | 5.08 | 20 min on 2 threads, 11 GB | Mac mini |
-| 6 | 9.4 here; its walk runs on the MacBook M3 | from that walk | | MacBook M3 |
+| 5 | 7 | 6.6 again at a larger M | | dh610 |
+| 6 | 8.25 | 8, whose two layouts differ by 3.2e-5 | more points | MacBook M3 |
 | 7 | 12.2 | 11.75 | 20 min on 4 threads, 11 GB; from D 11.3 on give the M 97 files | Mac mini |
 | 8 | 17.6 | 16.9 | 35 min on 6 threads, 7 GB | dh370 |
 | 9 | 19 | 21 again, then 18.3 | 4 min, then 20 min on 3 threads, 8 GB | Mac mini |

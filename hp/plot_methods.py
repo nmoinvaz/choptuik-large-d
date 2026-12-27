@@ -16,12 +16,12 @@ from data_graphs import GRID, INK, INK_SOFT, SERIES, SURFACE, Svg, caption, esc,
 
 METHODS = [("Choptuik", "Choptuik's equations on a grid"), ("Gundlach", "Gundlach's equations on a grid"),
            ("RT", "Reiterer and Trubowitz's equations"), ("series", "power series from the center"),
-           ("pieces", "grid in pieces (new)"), ("fit", "fitted between solves")]
+           ("pieces", "grid on a log radius"), ("fit", "fitted between solves")]
 COLOR = dict(zip([m for m, _ in METHODS], [SERIES[0], SERIES[1], SERIES[2], SERIES[3], SERIES[8], SERIES[-1]]))
 TICKS = [(3.00001, "3.00001"), (3.0001, "3.0001"), (3.001, "3.001"), (3.01, "3.01"), (3.1, "3.1"), (4, "4"), (6, "6"), (10, "10"), (20, "20"), (50, "50"),
          (100, "100"), (1000, "1,000"), (10000, "10,000"), (100000, "100,000")]
 LO, HI = math.log10(4e-6), math.log10(1.6e5)
-ZOOM = (5.6, 115)
+ZOOM = (5, 115)
 
 
 def read(path):

@@ -79,10 +79,13 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [LOW_D_AT_3.md](LOW_D_AT_3.md) | the equations at D = 3 itself, in W = eps w and eps |
 | [LOW_D_AT_3_review.md](LOW_D_AT_3_review.md) | a second derivation of the equations at D = 3 and a test of the note's verdict |
 | [LOW_D_BELOW.md](LOW_D_BELOW.md) | what is critical below the sonic closing, 3 < D < D* (#1152) |
+| [LOW_D_CHAIN_REVIEW.md](LOW_D_CHAIN_REVIEW.md) | an independent review of log_chain.py and its rows (#1326) |
 | [LOW_D_CONTINUE.md](LOW_D_CONTINUE.md) | continuing the family through the sonic closing toward D = 3 (#1153) |
 | [LOW_D_FORM_S.md](LOW_D_FORM_S.md) | is there a low-D analogue of form S? (#1153) |
 | [LOW_D_LAYER.md](LOW_D_LAYER.md) | what the solution looks like near the center as eps falls to 0.0025 |
 | [LOW_D_LIMIT.md](LOW_D_LIMIT.md) | the limit D → 3 in Reiterer and Trubowitz's variables |
+| [LOW_D_MATH.md](LOW_D_MATH.md) | A cheaper method for solutions 4 to 11 at low D (#1326) |
+| [LOW_D_MATH_REVIEW.md](LOW_D_MATH_REVIEW.md) | an independent review of log_colloc.py and its rows (#1326) |
 | [LOW_D_SONIC.md](LOW_D_SONIC.md) | getting the low-D solution below the sonic closing (#997, experiment (b)) |
 | [LOW_D_SPEEDUP.md](LOW_D_SPEEDUP.md) | Faster low-D points: two analyses and their synthesis (2026-11-04) |
 | [MIXED_PRECISION.md](MIXED_PRECISION.md) | Mixed-precision Newton for the double-double solver (`hp/`) |

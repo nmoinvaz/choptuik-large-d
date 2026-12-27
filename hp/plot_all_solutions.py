@@ -57,7 +57,7 @@ OFF = {(3, 16.5157), *((4, D) for D in (54, 58, 63, 68, 82, 92, 105, 120)),
        *((6, D) for D in (62.37745049756, 62.74345049756, 62.97345049756, 65.275554089608, 65.502120661168, 65.740925730384, 65.980238318829, 66.222667848945, 66.464180580849,
                           66.706121994217, 66.941971148564, 67.171971148564, 67.481971148564, 67.821971148564, 68.161971148564, 68.501971148564, 68.841971148564, 69.181971148564,
                           69.521971148564, 69.861971148564, 70.201971148564, 70.541971148564, 70.781971148564, 71.031971148564, 71.301971148564, 71.571971148564, 71.841971148564))}
-ORDER = ["RT", "Gundlach", "Choptuik", "Choptuik tilted", "fit", "series", "inner"]
+ORDER = ["RT", "Gundlach", "Choptuik", "Choptuik tilted", "fit", "pieces", "series", "inner"]
 
 
 def digits(v, n=26):
@@ -102,7 +102,7 @@ def table(*flags):
     for n, r in far.items():
         if re.fullmatch(r"n_[\d.]+(_low)?_qd|n_140_c1_strong", n) and n != "n_140_qd" and r["stage_ends"] == "done":
             put("first", r["D"], r["Delta"], (2, -int(r["undetermined"])), "solver/rt/data/rt_large_D.csv", "RT", r["M"], err=max((r[c].lstrip("-") for c in ("constraint", "first_order_estimate", "cut_spread", *(["measured_difference"] if n.startswith("n_140") else [])) if r[c]), key=float), secs=r["seconds"])
-    for f in ["third_solution_low.csv", "fourth_solution_low.csv", "fifth_solution_low.csv", *sorted(os.path.basename(v) for v in glob.glob(f"{d}/points_*.csv"))]:
+    for f in ["third_solution_low.csv", "fourth_solution_low.csv", "fifth_solution_low.csv", *sorted(os.path.basename(v) for v in glob.glob(f"{d}/points_*.csv") if "points_log_" not in v)]:
         rows = [r for r in read(f"{d}/{f}") if r.get("grade") != "follows its seed"]
         for r in rows:
             if r["form"] == "series":
@@ -110,6 +110,10 @@ def table(*flags):
             rt_row = r["form"] == "RT"; err = r["error"]; wide = f.startswith("points_") and int(r["solution"]) < 5 and float(r["D"]) >= 45
             fine = int(r["M"]) >= (64 if rt_row else 32 if wide else 48)
             put(NAMES[int(r["solution"]) - 1], r["D"], r["Delta"], (3, int(r["M"]), num(r.get("kf") or r["form"])), f, "RT" if rt_row else "Gundlach", r["M"], "solved" if fine and err and float(err) < 1e-6 and r.get("grade") != "tied tail" else "preliminary", err, r["seconds"])
+    for f in sorted(glob.glob(f"{d}/points_log_*.csv")):
+        for r in read(f):
+            n = int(r["solution"]); done = r["error"] and float(r["error"]) < 1e-6 and (n < 8 or r["returns"])
+            put(NAMES[n - 1], r["D"], r["Delta"], (2, int(r["M"])), os.path.basename(f), "pieces", r["M"], "solved" if done else "preliminary", r["error"], r["seconds"])
     conv = os.path.join(HERE, "..", "solver", "inner_conv", "data")
     for n in (6, 7):
         for r in read(f"{conv}/conv_walk_sol{n}_M17_J130.csv"): put(NAMES[n - 1], INF if r["D"] == "inf" else r["D"], r["Delta"], (1, int(r["M"])), f"solver/inner_conv/data/conv_walk_sol{n}_M17_J130.csv", "series", r["M"], "preliminary", secs=r["seconds"])
@@ -162,7 +166,7 @@ def published():
 
 def by_method(out, mutate=None):
     """data/solutions_by_method.csv: every solution and D, one column per method; exit 1 when two of our methods disagree or a solved point is missing"""
-    points, bad, used, rest = {}, 0, ["RT", "Choptuik", "Gundlach"], ["fit", "series", "inner"]
+    points, bad, used, rest = {}, 0, ["RT", "Choptuik", "Gundlach"], ["fit", "pieces", "series", "inner"]
     for (i, D, m), v in sorted(out.items(), key=lambda e: e[0][2] == "Choptuik"): points.setdefault((i, D), {})[m.split()[0]] = v
     pub, near = published(); far = []
     for D in pub: points.setdefault((0, D), {})
@@ -179,6 +183,8 @@ def by_method(out, mutate=None):
             q.writerow([i + 1, "inf" if D == INF else f"{D:.12g}", *[v[m][1] if m in v else "" for m in used], *other, f"{gap:.1e}" if len(x) > 1 else "",
                         *([r[0], r[2], f"{Decimal(r[0]) - Decimal(ours):.1e}" if ours else ""] if r else [""] * 3), "; ".join(f"{m}: {v[m][6]}" for m in [*used, *rest] if m in v and v[m][6] != "solved")])
             if len(solved) > 1 and gap > max([BAR, *[10 * abs(Decimal(r[2])) for r in both if r[2]]]) and len(solved) == len(both): bad += 1; print(f"solution {i + 1} D {D:.12g}: the methods differ by {gap:.1e} FAIL")
+            two = [v[m] for m in ("pieces", "series") if m in v and v[m][6] == "solved"]; apart = abs(Decimal(two[0][1]) - Decimal(two[1][1])) if len(two) == 2 else 0
+            if apart > max([BAR, *[10 * Decimal(r[2] or 0) for r in two]]): bad += 1; print(f"solution {i + 1} D {D:.12g}: the grid and the series differ by {apart:.1e} FAIL")
     lost = {(i, D) for i, D, _ in out} - set(points)
     print(len(points), "points,", sum(sum(m in v for m in used) > 1 for v in points.values()), f"solved by two methods or more, {bad} apart by more than {BAR};", len(lost), "solved points missing;",
           f"{len(pub)} published values, the farthest from ours", *(f"{a:.1e} at D {b:g} ({c})" for a, b, c in sorted(far, reverse=True)[:3]))

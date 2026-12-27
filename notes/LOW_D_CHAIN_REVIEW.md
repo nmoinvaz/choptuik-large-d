@@ -57,10 +57,11 @@ imposed rows are as large as the imposed ones (out-of-band harmonics).
 
 `cheb(N)` is cached by the double-double object, built first at 50 digits, and the quad-double one reuses it. Gain: a
 random relative error of 1e-40 in all radial matrices gives +1.329e-8 (1.3e32 per unit); 1e-50 gives +1.2e-15, the same
-as 75-digit tables. So the cache is harmless by 9 orders. In double-double they would cost about 1. `k` and `gam`
-are the same float64 number in matrix and residual: harmless as grids, yet they set the discrete solution: k times 1.001
-moves the period by +3.6e-14, gam times 1.001 by -4.5e-10, and the gam of another start (1.6e-5 off) by +1.2e-8 at M 65
-(section 5).
+as 75-digit tables. So the cache is harmless by 9 orders at solution 6, D 12. At solutions 9 to 11, not tested here, it
+was not: it moved solution 11 by 5.3e-4 ([LOW_D_MATH.md](LOW_D_MATH.md), the paragraph on tables of 50 digits), and it
+is mended. In double-double they would cost about 1. `k` and `gam` are the same float64 number in matrix and residual:
+harmless as grids, yet they set the discrete solution: k times 1.001 moves the period by +3.6e-14, gam times 1.001 by
+-4.5e-10, and the gam of another start (1.6e-5 off) by +1.2e-8 at M 65 (section 5).
 
 ## 4. The residual in 64 digits (`resid64`, step 5) and the elimination (`elim`, step 6)
 
@@ -125,6 +126,5 @@ every piece and at the cone, taken at the row's M. E_map is the spread of a seco
 1. LOW_D_MATH.md, table of rows: `error` is the larger last step, yet D 12 has only a layout step and D 14.75 a layout
    step at M 73 (the row is M 81). "Known case ... 4.8391788740539 as stored" is the +3.04e-8 row. `error` is not a
    bound.
-2. check_links.py exits 1 on LOW_D_MATH.md:99 (LOW_D_MATH_REVIEW.md is on branch wip/i1326-logrev), as before this
-   review. Not done: solutions 1 to 3 below D 5.4; D 6 at M 117 (7 GB); D 9.4 at M 105 in the 28-layout (5 GB); D 6.6 in
+2. Not done: solutions 1 to 3 below D 5.4; D 6 at M 117 (7 GB); D 9.4 at M 105 in the 28-layout (5 GB); D 6.6 in
    another layout at M 89; a second start for solution 7; `--dir` factors in files; macOS and Windows.
