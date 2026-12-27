@@ -550,9 +550,9 @@ the second test had reached 0.48 and 0.50 next to the end.
 - **What showed it.** With the end started at r = 1.075, the first round of the planted race had four runs that reached
   0.50 to 0.51 next to the end, under 0.5 deep, alternating along p with halted runs. Taken further, all four halt at
   the end within 3×10⁻⁷ in t. 2m/r there climbs just before a halt, and a look every 16 steps sometimes catches it.
-- **The rule.** A crossing seen only closer to the end than 32 cells ends nothing. A deep cell at 0.5 later makes the run
-  a black hole. A halt at the end or a dispersal with under 0.5 at every cell 32 or more inside is no deep collapse.
-  Anything else after a shallow crossing is undecided.
+- **The rule.** A crossing seen only closer to the end than 32 cells ends nothing. A deep cell at 0.5 later makes the
+  run a black hole. A halt at the end or a dispersal with under 0.5 at every cell 32 or more inside is no deep
+  collapse. Anything else after a shallow crossing is undecided.
 - **Controls.** The four runs read undecided with the change switched off (`--mutate=shallow`) and no deep collapse with
   it. At p = −0.2 with the end from r = 1.05, a run crosses 29 cells inside the end and then deep: black hole with the
   change, undecided without.
