@@ -15,14 +15,10 @@ the same for all initial data and depend on D.
   of them exists for every real D ≥ 10,002 and at D = ∞ (certified, computer-assisted).
 - **There are smooth solutions without an echo**, infinitely many at every real D > 3 (computer-assisted proof).
 
-<p align="center">
-<img src="hp/data/first_period.svg" width="330" alt="Echo period by dimension D from 3 to 1000: it peaks at 3.47 near D = 4 and falls to its limit 1.6439">
-<img src="hp/data/first_exponent.svg" width="330" alt="Critical exponent by dimension D from 3 to 1000: it rises from 0.10 to its limit 1/2">
-</p>
+[![Echo period Δ(D) and critical exponent γ(D) with one rational formula for all D ≥ 4, and the double-double points from D = 3.045 to 73.3](solver/delta_small.svg)](solver/delta.svg)
 
-The echo period and the critical exponent of Choptuik's solution by dimension. The curves join solved points, and the
-dashed lines are the limits at D = ∞. [The detailed figure](METHODS.md#the-points-of-the-detailed-figure) shows every
-point, its error and the fitted formula.
+The echo period and the critical exponent by dimension, with one formula as dashed curves
+([symbols and shading](METHODS.md#the-points-of-the-first-figure)).
 
 Papers (PDF drafts, not reviewed outside this project):
 
