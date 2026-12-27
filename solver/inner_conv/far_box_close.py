@@ -187,6 +187,8 @@ def box():
     """--ea= --eb= --N= --Ks= --J= --M= --Jc= --Mc= --M2q= --cap= --d2= --start= --tmp= [--out=]: as far_box_plan.box_run, with the centre's whole weighted vector (block and the rows outside it), the test above"""
     ea, eb, N = float(KW["ea"]), float(KW["eb"]), int(KW["N"]); J, M = int(KW.get("J", 60)), int(KW.get("M", 21)); Jc, Mc = int(KW.get("Jc", J)), int(KW.get("Mc", M + 4)); Ks = [int(v) for v in str(KW.get("Ks", "4,5,6")).split(",")]
     Kx = int(KW["Kx"]) if "Kx" in KW else None
+    check_lemma(); check_defect()
+    if not ok_all[0]: print("the planted checks of the lemmas failed: exit 1"); return 1
     if MUTATE == "inverse0": Ks = [1]
     if MUTATE == "center": Kx = 1
     M2q, cap, d2 = int(KW.get("M2q", 160)), float(KW.get("cap", 0.19)), float(KW.get("d2", 0.08)); os.makedirs(KW["tmp"], exist_ok=True); dims = dict(M2=M + 8, Lm=M + 8, N1=J + 6); NB = [0]

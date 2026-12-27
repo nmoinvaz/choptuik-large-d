@@ -381,6 +381,11 @@ def table():
     c = json.load(open(KW["compare"])); rows += [dict(source="compare", case="J 24 M 9 M2 21", quantity=k, value=c[k], note="whole section, one thread") for k in ("t_matmul", "t_fft", "fft_over_matmul", "err", "bound_allrows", "bound_blockrows")]
     c = json.load(open(KW["est"])); rows += [dict(source="estimate", case="D 100 a priori", quantity=k, value=c[k], note="from the fields' norms, mu 2u") for k in ("e_P_col", "err_weighted", "adds")]
     c = json.load(open(KW["piece"])); rows += [dict(source="piece", case="D 100 J 11 columns", quantity=k, value=c[k], note="logged norms, one thread, extended to the other powers by the largest per-column bound") for k in ("t_fft", "nc", "err_weighted_full", "adds_to_a_and_bN")]
+    if "chunk_own" in KW:
+        c = json.load(open(KW["chunk_own"])); rows += [dict(source="chunk_own", case=f"nc {c['nc']} one thread", quantity=k, value=c[k], note="own transform, D 100 fields, P 288 Q 594") for k in ("t_fft_first", "t_fft", "t_matmul", "fft_over_matmul", "diff")]
+        c = json.load(open(KW["est_own"])); rows += [dict(source="estimate_own", case="D 100 a priori", quantity=k, value=c[k], note="own transform, from the fields' norms, mu 2u; extrapolated") for k in ("eps", "e_P_col", "err_weighted", "adds")]
+        c = json.load(open(KW["piece_own"])); rows += [dict(source="piece_own", case="D 100 J 11 columns", quantity=k, value=c[k], note="own transform, logged norms, one thread") for k in ("t_fft", "err_weighted_full", "adds_to_a_and_bN", "rem")]
+        rows.append(dict(source="piece_own", case="D 100 J 11 columns", quantity="e_col_max", value=max(c["e_col"]), note="own transform, logged norms, one thread"))
     with open(KW["out"], "w", newline="") as fh:
         w = csv.DictWriter(fh, ["source", "case", "quantity", "value", "note"], lineterminator="\n"); w.writeheader(); [w.writerow({k: (repr(v) if isinstance(v, float) else v) for k, v in r.items()}) for r in rows]
     print("wrote", KW["out"], len(rows), "rows"); return 0

@@ -156,25 +156,30 @@ norm of the rounding is at most w_row (Σ_pieces e_P² Σ_i 2/w_i²)^½ (the fac
 included), which bounds the operator norm used by `block_constants` for a, b_N, and a† times it is added as there.
 
 ### 2.4 Size at D 100 and tests
-At D 100 (J 90, M 29, M2 158, Lm 216, N1 140; fields f90r.pkl; a† = 8.9002×10⁷), a priori from the fields' norms
-(`far_box_fft.py estimate`, est_D100_fft.json): per-column e_P 8.0×10⁻¹³, weighted 1.33×10⁻¹⁰, **adds 0.0118 to a and b_N**
-(*numerical evidence*, an a priori estimate; target 0.05). The same estimate with the kernel transformed in float64
-instead (error ε√N‖f‖ per entry) adds 2.7 (8.6 with all rows' weights): the kernel must be transformed in balls. Sensitivity to
-the twiddle error μ was run only on an earlier, cruder version of the estimator (ℓ¹ norms for Φ): μ = 0.5u, 2u, 8u, 32u
-add 0.027, 0.030, 0.044, 0.100 there; the final estimator was run at μ = 2u only (0.0118). A run uses the logged norms
-(`piece`, below).
+At D 100 (J 90, M 29, M2 158, Lm 216, N1 140; fields f90r.pkl; a† = 8.9002×10⁷). Two transforms and two kinds of number, kept apart.
 
-Checks (`far_box_fft.py check`, small case J 8, M 5, M2 11, Lm 40, N1 20, J0 45): weighted difference of the FFT section
-to the matmul section 2.8×10⁻¹⁵ against bound 1.7×10⁻¹¹ (complex64: 1.3×10⁻⁶ against 9.1×10⁻³); the stored complex64
-kernel transforms are at 1.912×10⁻⁶ from numpy's double ones and d = 1.914×10⁻⁶. The bound is 6×10³ times the observed
-difference: it is a worst case over inputs, and the checks cannot see an understatement of a constant factor below that.
-Mutations (exit codes from `check_rc.txt`): `nobound` 1, `nopad` 1, `nokernel` 1 (kernel's d set to 0: the kernel check
-fires); base 0.
+| transform | size of the estimate | adds to a and b_N | label |
+|---|---|---|---|
+| numpy's (Assumption T: its error is Higham's radix-2 bound) | a priori from the fields' norms (est_D100_fft.json) | 0.0118 | **extrapolated** (*numerical evidence*) |
+| numpy's | from the logged norms of the piece | 0.0081 | **from logged norms** |
+| own (Lemma F2, no assumption on a library; ε = 4.55×10⁻¹⁴, P 288, Q 594) | a priori (est_D100_own.json) | 0.0312 | **extrapolated** |
+| own | from the logged norms of the piece (piece_own.json, 11 columns, one thread) | 0.0206 | **from logged norms** |
 
-Speed (one thread, `far_box_fft.py chunk`, D 100 sizes: n = 141, 216 × 217 harmonics, 96 columns, kernel W): FFT 1.33 s
-against matmul 18.0 s for one product (−92.6% of the time), results differ by 2.8×10⁻¹⁴ (*numerical evidence*, one
-machine under load). The case J 24, M 9, M2 21, Lm 60, N1 60 is not faster (+2.0% time, `compare_J24.json`, one run): there the transform of
-the kernel (3.9 s) and the transform itself match the little matmul work. The speedup is a property of the large sizes.
+The target is 0.05 for all rounding together; both own numbers meet it. Per column the own piece's largest e_col is 1.39×10⁻¹². The same estimate with the
+kernel transformed in float64 instead adds 2.7 (8.6 with all rows' weights): the kernel must be transformed in balls. Sensitivity to the twiddle error μ was run only on an
+earlier, cruder version of the estimator: μ = 0.5u, 2u, 8u, 32u add 0.027, 0.030, 0.044, 0.100 there; the final estimators were run at μ = 2u only.
+
+Checks (`far_box_fft.py check`, small case J 8, M 5, M2 11, Lm 40, N1 20, J0 45): weighted difference of the FFT section to the matmul section 2.8×10⁻¹⁵ against bound
+1.7×10⁻¹¹ (complex64: 1.3×10⁻⁶ against 9.1×10⁻³); the stored complex64 kernel transforms are at 1.912×10⁻⁶ from numpy's double ones and d = 1.914×10⁻⁶. The bound is
+6×10³ times the observed difference: it is a worst case over inputs, and the checks cannot see an understatement of a constant factor below that. The own transform is also compared
+with an exact DFT at four sizes up to 288 × 600, relative 2-norm errors 2.2×10⁻¹⁶ to 3.4×10⁻¹⁶ against own_eps 4.55×10⁻¹⁴ at the large one. Mutations (exit codes from step2b/mut_rc.txt): `nobound` 1, `nopad` 1, `nokernel` 1, `twist` 1 (one twiddle off by 10⁻¹², caught by the
+comparison with the exact DFT); base 0. Higham's Theorem 24.2 and Lemma 3.1, on which Lemma F2's stage constants rest, are *unverified* (the publisher's page returned HTTP 403).
+
+Speed (one thread, `far_box_fft.py chunk`, D 100 sizes: n = 141, 216 × 217 harmonics, 96 columns, kernel W): numpy's FFT 1.33 s against matmul 18.0 s for one product
+(−92.6% of the time), results differ by 2.8×10⁻¹⁴ (*numerical evidence*, one machine under load). The own transform (mixed-radix matmul stages, P 288, Q 594, no padding to a power of 2,
+1/N folded into the kernel's transform) takes 4.40 s against 14.35 s for the dense product on the same chunk (−69.3%; 8.17 s on its first call, which builds the twiddle matrices), and agrees with numpy's
+transform to 2.9×10⁻¹⁴. The piece of 11 columns took 862 s (forecast 1050 s, range 700 to 1500). The case J 24, M 9, M2 21, Lm 60, N1 60 is not faster (+2.0% time, `compare_J24.json`, one run, numpy transform): there the
+transform of the kernel (3.9 s) and the transform itself match the little matmul work. The speedup is a property of the large sizes.
 
 ## 3. What is computed once for the whole box (`far_box_once.py`, step 3)
 Box: e = 1/(D − 2) ∈ [e_lo, e_hi] = [1/173, 1/98], with e₁ = e/(1 − e) and ω(e) the centre's frequency (3.6006 at D 100, 3.6910 at D 175,
@@ -223,3 +228,58 @@ as Lemmas 3.1 and 3.2 say (*numerical evidence*; the ratio of the D 100 value to
 **Checks** (`far_box_once.py check`, exit 0): (1) Op at (e_hi, ω_lo, norm maxima) is at least Op at the 2 × 2 × 32 corners of the box and
 400 random points; (2) D2's column at (e_hi, ω_lo, larger fields) is entrywise at least its output at ten other (fields, e, ω) combinations, and monotone along (e, ω) and
 in the fields; (3) the stored table is nonincreasing in D. Mutations (exit codes in step3/rc.txt): `e` 1, `omega` 1, `norm` 1, `fields` 1, `tables` 1, `d2flip` 1; base 0.
+
+## 4. The box test in balls, in the weighted norm (`far_box_close.py`, step 4)
+
+**Setting.** For e in the box, x*(e) is the solution (F(x*(e); e) = 0), x₀(e) is the Chebyshev interpolant of the nodes' refined centres cut after K_c terms, and X′(e) is the
+interpolant of the nodes' approximate inverse cut after K terms. Norm: |x|_* = max(|x_B|, λ‖x_F‖_w), where x_B holds the block's weighted unknowns and ω
+(|x_B|² = ‖Y_B‖_w² + ω²) and x_F the other coordinates, in the weights w of A_far_weighted_block.md.
+
+**4.1 The closing test.** Lemma 2 of A_all.md needs R ≥ |X′F(x₀)|_*, Z ≥ |1 − X′F′(x)|_* and C ≥ |X′F″(x)(h, k)|_*/(|h|_*|k|_*) on |x − x₀|_* ≤ r. The constants of
+Lemma E, a, b_N, b_Q, c, d_N, a†, D2, d_H and K Z̃₂, are those of A_far_weighted_block.md sections 5 to 7, taken for the box (4.2). They give
+
+    Z(λ) = max(a + b/λ, λc + d),   b = hypot(b_N, b_Q),   d = sqrt(d_N² + D2² + d_H²),
+    C(λ) = max(a†, λ) · K Z̃₂ · G(λ)²,   G² = (1 + 1/λ)² for λ ≤ 1 and 2(1 + 1/λ²) for λ > 1.
+
+G² is the square of max over y in [0, 1] of √(y² + 1/λ²) + √(1 − y²), the largest |h|_*-to-(l₂ plus ω) ratio of the second-order terms (the program compares the
+closed form with a brute-force maximum). The test closes when Z < 1 and 2CR < (1 − Z)², and then the solution lies within r = 2R/(1 − Z) of x₀ (*proved*, Lemma 2). The test is
+evaluated in arb at 200 bits with every input rounded up, over a grid of λ, the best λ being refined on a finer grid; any λ's result is a valid test. With the D 100 constants
+(data/far_weighted_join.csv) it gives margin 32.785 (the certificate's 32.798), Z 0.76351 (0.76345), λ 0.8008 (0.8000): the small difference is the join's grid of λ.
+
+**Planted majorant.** The scalar map B′ = tR_B + aB + bF + a†Ks²/2, F′ = tR_F + cB + dF + Ks²/2 with s the largest sum of the l₂ norm and ω over the sphere of the radius is a worst
+case of the constants, and it has a fixed point (iterating from 0) up to a defect factor t*. The test's margin m must be at most t* (the test closes at defect factor t iff t < m). The program
+checks m ≤ t* on seven planted constant sets, including ones in which only the b-term, only the c-term or only D2 decides. Mutations of the test (G² as 1 + 1/λ²; b_Q left out;
+D2 and d_H left out; c left out) each exit 1.
+
+**4.2 What is computed for the box.** (i) a, b_N, c, d_N, a†: the nodes' values and the entries' Chebyshev coefficient norms, with the box lemma of 4.3. (ii) b_Q, D2, d_H, K Z̃₂: the corner of
+section 3 (the nodes' maxima in the acceptance run; the corner values are the D 100 end and larger). (iii) The loss terms of far_box_plan.box_run (a += a†·4.06·10⁻¹⁰,
+b_N += a†·3.93·10⁻¹⁰, d_N += 0.0102520) are carried over unchanged.
+
+**4.3 Lemma B (nodes to the box).** Let P(s) = Σ A_k T_k(s) be a polynomial of degree < N whose values at the N Chebyshev nodes have norm at most M (a norm that is a maximum of
+Hilbert norms, applied to each part). Then sup |P| ≤ M/cos(πd/2N) for degree d < N (Ehlich–Zeller 1964, *unverified*, with the node rounding of far_box_plan's `ez_factor` added). For
+an analytic f bounded by B on the ellipse of ρ, f is P plus a tail of norm at most ε = 2Bρ^{−d}/(ρ − 1) (cut at d), so sup |f| ≤ (M + ε)/cos(πd/2N) + ε
+(far_box_plan.box_from_nodes). The program checks it on the extremal polynomial T_d, on 1/(1.6 − s), and on random complex matrix polynomials (mutation `nofactor` exit 1).
+
+**4.4 Lemma R (the defect over the box).** Put g(e) = X′(e)F(x₀(e); e). Since F(x*(e); e) = 0, g = X′(F(x₀) − F(x*)) and, along the segment from x* to x₀,
+X′F′(x) = 1 − (1 − X′F′(x)), whose second term is at most Z + C|x − x₀|_* in |·|_*. So, with τ(e) = |x₀(e) − x*(e)|_*,
+
+    at a node e_i:  |g(e_i)|_* ≤ R₀ + (1 + Z + Cτ_i)τ_i,   R₀ = max((1 + a)R_NODE, λR_REST),
+
+R₀ being the size |X′F(x_i)|_* of the node's refined centre (the certified R of the node, in the two parts) and τ_i = |x₀(e_i) − x_i|_* ≤ Σ_{k ≥ K_c}^{N−1} max(n_{B,k}, λ n_{F,k}), where
+n_k are the norms of the Chebyshev coefficient vectors of the nodes' centres (the terms the cut drops). The box value then follows from Lemma B with the ellipse bound
+
+    **H_g**: |g| ≤ B_g(ρ) = (1 + Z + Cτ) · Σ_{k ≥ K_c} n_k (ρ^k + ρ^{−k})/2 on the ellipse ρ, with the coefficient norms n_k continued past N − 1 by their last ratio.
+
+H_g is a hypothesis, *not proved*: the centre's analyticity on an ellipse and the geometric decay of its coefficients beyond the nodes' (in the acceptance run, those above float64's
+noise floor are measured and the rest are the geometric continuation, labeled *extrapolated*). The factor (1 + Z) is not optional: without it the program's planted problem (X′ = (1 + Z_p)A⁻¹) is violated at its nodes
+(mutation `nofz` exit 1).
+
+**Planted problem.** F(x; s) = A(s)(x − x*(s)) with x*(s) a polynomial of degree 12, nodes carrying errors, X′ = (1 + Z_p)A⁻¹. The program checks that the box's R is at least the true
+sup over s of |X′F(x₀(s); s)|_* (2.84·10⁻¹⁴ against the bound 7.50·10⁻¹⁴, ratio 2.64) and that the node bound is at least the largest node value.
+
+**4.5 The light cone.** The test gives |x*(e) − x₀(e)|_* ≤ r_box = 2R_box/(1 − Z). Then ‖ΔY‖₁ + |Δω| ≤ (Σ w⁻²)^{1/2}(1 + λ⁻²)^{1/2} r_box (Cauchy–Schwarz; D 100: Σ w⁻² ≤ 1364.92 over all
+coefficients, 550.07 for the block; 1.373·10⁻¹³ from r = 2.32·10⁻¹⁵), and the rows of A_finite_D_review.md section 3 turn that into ‖Δc‖₁ and e‖c‖₁² < 0.04 over the box, with |Y(0, 1)| ≥ 2.743, after
+which the theorem of A_all_spacetime.md section 5 applies. **This is not run in step 4**: the acceptance run reports the nodes' e‖c‖₁² only (below).
+
+**4.6 What step 4's acceptance run is.** `far_box_close.py box` reruns far_box_plan's box procedure (13 nodes, float64, half-width of 2.5 in D at D 150) with the whole centre vector (block and the other rows) in the weighted norm, so the numbers in 4.7 are *numerical
+evidence*, not a certificate. It assumes at D 150 the D 100 certified node defects R_NODE and R_REST (an assumption).
