@@ -13,7 +13,7 @@ The tensor pair has K = -l^2 e e1: the vector pair differs by (1 + e1) c E chi. 
     mode_vector.py shift STATE [--J= --M= --tol=1e-7 --mutate=angular]   D = inf: the spectrum at l = 2, 3 is the spectrum at l = 0 minus l
     mode_vector.py modes L D|inf --states=DIR [--solution=first --J= --M= --parity=odd|even|both --csv=FILE]
     mode_vector.py table --states=DIR --csv=data/mode_vector.csv [--procs=4]   all of the table, 36 cases (the first solution: D inf, 10000, 2002, 1114, 500, 200 at l 2, 3, 4, 6, 10; the second: D inf at l 2, 3, 4)
-    mode_vector.py resid L D --states=DIR [--J= --M= --lam=]             an eigenvector put into the covariant Omega equation with the background's own series
+    mode_vector.py resid L D --states=DIR [--J= --M= --lam= --lami=]             an eigenvector put into the covariant Omega equation with the background's own series
     mode_vector.py md data/mode_vector.csv                                the tables of the note, from the CSV
     mode_vector.py count L D|inf --states=DIR [--J= --M= --parity= --a=-0.1 --want=N --mutate=parity]   winding number of det(1 - K_l)
 States: DIR/<solution>_<D>.npz made as in mode_tensor.py. Float64 only; no 80-bit longdouble."""
@@ -238,8 +238,9 @@ def resid(l, D):
     """an eigenvector, as Omega = e^((lam - n) tau) x^(n + l) chi put into the covariant Omega equation (check 4 of `eqs`) with the background's own c, c_tau, c_x (series) and b = 1 + e1 u E, at points of the disc. The common factor x^(n + l) is divided out"""
     sol = kw.get("solution", "first"); bg = mt.Bg(os.path.join(kw["states"], f"{sol}_{D}.npz")); J, M, par = int(kw.get("J", 40)), int(kw.get("M", 15)), kw.get("parity", "even"); e, rho, w = bg.e, bg.rho, bg.w
     if not e: say("D = inf: the equation has n = inf; use a finite D"); return 1
-    n = bg.n; e1 = e / (1 - e); op = VOp(bg, l, J, M, par); ev, vec = mt.spectrum(op); c0 = mt.centre(op, vec); sx = op.sL[0]
-    lamt = float(kw.get("lam", -l)); k = min((k for k in range(len(ev)) if abs(c0[k]) < 0.5), key=lambda k: abs(ev[k] - lamt)); lam = ev[k]; chi = vec[:op.N, k] / rho ** op.jj
+    n = bg.n; e1 = e / (1 - e); global mutate
+    m0, mutate = mutate, None; op = VOp(bg, l, J, M, par); mutate = m0; ev, vec = mt.spectrum(op); c0 = mt.centre(op, vec); sx = op.sL[0]
+    lamt = float(kw.get("lam", -l)) + 1j * float(kw.get("lami", 0)) * w; k = min((k for k in range(len(ev)) if abs(c0[k]) < 0.5), key=lambda k: abs(ev[k] - lamt)); lam = ev[k]; chi = vec[:op.N, k] / rho ** op.jj
     Lang = l * l if mutate == "angular" else (l - 1) * (l + n); s0 = n + sx
     jc, mc = np.meshgrid(np.arange(bg.J + 1), np.arange(-bg.H, bg.H + 1), indexing="ij"); cj = bg.cc / rho ** jc; Ej = bg.Ec / rho ** jc
 
@@ -255,7 +256,7 @@ def resid(l, D):
         cv, ct, cx, _ = ser(cj.ravel(), jc.ravel(), mc.ravel(), 0, 0.0, x, tau); Ev = ser(Ej.ravel(), jc.ravel(), mc.ravel(), 0, 0.0, x, tau)[0]; u = e * x * x; b = 1 + e1 * u * Ev
         RT1 = cv * psixx + cx * psix - n / x * cv * psix - ((Nt + x * Nx + Nv) / cv - Nv * (ct + x * cx) / cv ** 2) - cv * b * Lang * psi / x ** 2
         size = abs(cv * psixx) + abs(cx * psix) + abs(n / x * cv * psix) + abs(cv * b * Lang * psi / x ** 2); worst = max(worst, abs(RT1) / size)
-    ok = worst < 1e-5 and not mutate; say(f"{sol} D {D} l {l} {par}: eigenvalue {lam:.9f}; |R_T1| / (size of its terms) at 4 points of the disc, at most {worst:.1e}"); return int(not ok)
+    ok = worst < 1e-5; say(f"{sol} D {D} l {l} {par}: eigenvalue {lam:.9f}; |R_T1| / (size of its terms) at 4 points of the disc, at most {worst:.1e}"); return int(not ok)
 
 
 if __name__ == "__main__":
