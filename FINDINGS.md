@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-63 discovery · 746 result · 102 negative · 127 correction · 8 retraction · 70 superseded
+63 discovery · 746 result · 103 negative · 127 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -827,6 +827,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1200"></a>F1200 | 2026-12-27 | The echo-free solutions r_1 to r_4 have no pair of complex modes with a real part above -1.588 in 34 cases, D 4.5 to infinity, \|Im\| below 12. So no solution whose field also grows by a constant per echo (Ecker et al. 2026, Sec. 8.3) branches off them there. At fixed D unknowns and conditions are equal in number, which makes such a solution isolated (an argument). | numerical evidence | low D | [#1333](https://github.com/nmoinvaz/choptuik-large-d/issues/1333) |
 | <a id="f1198"></a>F1198 | 2026-12-27 | The equation left out of the horizon program cannot show too few points in time: for solution 10 at D 47 it holds to 4e-21 on 96 points although x is 20% off. On 112, 128 and 144 points x agrees to 1e-7. The points needed grow like the echo period times D - 2, about 0.7 to 1.2 of it for solutions 4 to 11. | measured | numerics method | [#1332](https://github.com/nmoinvaz/choptuik-large-d/issues/1332) |
 | <a id="f1195"></a>F1195 | 2026-12-27 | The rule that a mode's linearized constraint halves on the finer grid failed at D 3.0000107. The cause was the coarse grid: on 64 points the constraint's signed size crosses zero there (1.0, 0.07 and -0.89 at three neighboring D). The check now compares with the coarse grid's largest value within 10% of D - 3, and has a control. | measured | numerics method | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f1170"></a>F1170 | 2026-12-27 | An exponent read from a state with 64 points in tau (D 170) was 3.4e-16 off in 1/gamma, while the states with 48 points gave 1e-21. Its own numbers show it: the determinant's zero at rate 0 was 1.8e-11 off, against 2e-18 or less for the others. The export now leaves out a reading with more than 1e-15. | measured | gamma | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
