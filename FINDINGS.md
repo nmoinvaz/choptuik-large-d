@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-61 discovery · 723 result · 100 negative · 125 correction · 8 retraction · 70 superseded
+61 discovery · 724 result · 100 negative · 125 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -74,6 +74,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1171"></a>F1171 | 2026-12-27 | The first solution exists at D = 100: with the block's constants at the refined center (Z 0.7635, forecast 0.772) the closing test in the weighted mean-square norm holds with 32 times the room needed. Its period is 1.7450264844328232 within 1.2e-15; the direct solve is 5.2e-17 from the center. One program, its parts reviewed; no second program for the full run. | certified | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f1169"></a>F1169 | 2026-12-27 | The critical exponent of solution 1 is read at 14 more dimensions, D 74 to 215, from the stored states of Gundlach's equations: 0.491003641148712942 at D 74, 0.495502814639995039 at D 158. From D 114 up each lies within 8.9e-22 (in 1/gamma) of the polynomial through its 14 nearest neighbors. A forecast for D 169, written before the run, was 4.5e-23 off. | numerical evidence | gamma | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1323](https://github.com/nmoinvaz/choptuik-large-d/issues/1323) |
 | <a id="f1168"></a>F1168 | 2026-12-27 | Lean proves the gluing of any finite list of boxes, and with five boxes that a smooth real echoing solution exists for every real D >= 175 and at D = infinity, continuous in D. The computed bounds of each box stay hypotheses, as for the four boxes (D >= 200). One is weaker for the fifth box: its residual bound R is the program's and is not checked at Lean's larger tail radius (80% room). | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1167"></a>F1167 | 2026-12-27 | Echoing solution n has 2n - 1 growing spherical modes at D = infinity for n = 1 to 10. Solutions 8, 9 and 10 (15, 17 and 19) are now met by a second program at two sizes each, within 1.5e-5, with no eigenvalue left over. Both programs use the test field, the shift theorem and the same states. Solution 7's 13 are met by a winding count at one size. For every n it is a conjecture. | numerical evidence | stability mode count | [#1330](https://github.com/nmoinvaz/choptuik-large-d/issues/1330) |
