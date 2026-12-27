@@ -420,8 +420,10 @@ def case(path, l, J, M, par):
     bg = mt.Bg(path); B = Back(bg, kbar=KBAR, J=J); S = Sys(B, l, J, M, par, s_extra=1.0 if l == 1 else 0.0); return bg, B, S
 
 
-def candidates(S, shifts=(0.5,), nev=30, tol=TOL_CONSTRAINT):
-    """eigenvalues near the shifts with |Im| <= omega, an eigenvector at small harmonics, and every unused constraint at most tol: a list of (lam, constraint residuals, vector) sorted by Re"""
+def candidates(S, shifts=None, nev=36, tol=TOL_CONSTRAINT):
+    """eigenvalues near the shifts (default: 1/2 and 5/2 - l) with |Im| <= omega, and for each: the constraint residuals, the mean harmonic of its eigenvector, and whether it is physical (every unused constraint at most tol and an eigenvector
+    at small harmonics): a list of (lam, constraint residuals, vector, mean harmonic, physical) sorted by Re"""
+    shifts = shifts or sorted({0.5, 2.5 - S.l}, reverse=True)
     A = pencil(S); U = unused_blocks(S, S.J); w, V = eig_shift(S, A, shifts, nev=nev); out = []; om = S.B.bg_w
     for k in np.argsort(-w.real):
         if abs(w[k].imag) > om + 1e-3: continue
@@ -431,30 +433,32 @@ def candidates(S, shifts=(0.5,), nev=30, tol=TOL_CONSTRAINT):
     return out
 
 
-def distinct(cands, n=3):
-    """the first n distinct physical eigenvalues by real part, a complex conjugate pair counted once (Im >= 0 kept)"""
+def distinct(cands, n=3, om=None):
+    """the first n distinct physical eigenvalues by real part, a complex conjugate pair counted once (Im >= 0 kept). An eigenvalue with Im = +-omega is the copy of a real one in the other class and is skipped"""
     out = []
     for lam, c, v, wt, ok in cands:
-        if not ok: continue
+        if not ok or (om and abs(abs(lam.imag) - om) < 2e-3 * om): continue
         z = complex(lam.real, abs(lam.imag))
         if all(abs(z - y[0]) > 1e-6 for y in out): out.append((z, c))
         if len(out) == n: break
     return out
 
 
-HEAD = ["solution", "D", "l", "class", "rank", "lambda_re", "lambda_im", "J", "M", "change_J", "change_M", "constraint_max"]
+HEAD = ["solution", "D", "l", "class", "rank", "lambda_re", "lambda_im", "J", "M", "change_J", "change_M", "constraint_max", "rejected_max_re", "rejected_min_constraint"]
 
 
 def rows_for(sol, l, D, states, J0=None, M0=None, classes=("even", "odd")):
     path = os.path.join(states, f"{sol}_{D}.npz"); z = np.load(path); J0, M0 = J0 or int(z["J"]), M0 or int(z["M"]); rows = []
     for par in classes:
-        res = {}
+        res = {}; rej = None
         for tag, J, M in (("base", J0, M0), ("J", J0 - 8, M0), ("M", J0, M0 - 4)):
-            bg, B, S = case(path, l, J, M, par); res[tag] = distinct(candidates(S), 3 if tag == "base" else 8)
+            bg, B, S = case(path, l, J, M, par); cs = candidates(S); res[tag] = distinct(cs, 3 if tag == "base" else 8, bg.w)
+            if tag == "base":
+                r_ = [(x[0].real, max(x[1].values())) for x in cs if not x[4] and x[0].real > -S.l - 2]; rej = (max(r[0] for r in r_), min(r[1] for r in r_)) if r_ else (np.nan, np.nan)
         for i, (z0, c) in enumerate(res["base"]):
             near = lambda tag: min((y[0] for y in res[tag]), key=lambda y: abs(y - z0), default=np.nan)
             dJ, dM = abs(near("J") - z0), abs(near("M") - z0)
-            rows.append([sol, D, l, par, i + 1, f"{z0.real:.9f}", f"{z0.imag:.9f}", J0, M0, f"{dJ:.2e}", f"{dM:.2e}", f"{max(c.values()):.1e}"])
+            rows.append([sol, D, l, par, i + 1, f"{z0.real:.9f}", f"{z0.imag:.9f}", J0, M0, f"{dJ:.2e}", f"{dM:.2e}", f"{max(c.values()):.1e}", f"{rej[0]:.4f}", f"{rej[1]:.1e}"])
     return rows
 
 
@@ -464,7 +468,7 @@ def write_rows(path, rows):
 
 
 def show(rows):
-    for r in rows: say(f"{r[0]} D {r[1]} l {r[2]} {r[3]} #{r[4]}: lam {float(r[5]):+.9f} {float(r[6]):+.6f}i  J {r[7]} M {r[8]}  change J-8: {r[9]}  change M-4: {r[10]}  constraints {r[11]}")
+    for r in rows: say(f"{r[0]} D {r[1]} l {r[2]} {r[3]} #{r[4]}: lam {float(r[5]):+.9f} {float(r[6]):+.6f}i  J {r[7]} M {r[8]}  change J-8: {r[9]}  change M-4: {r[10]}  constraints {r[11]}; rejected by a constraint: Re up to {r[12]}, smallest residual {r[13]}")
 
 
 def modes(l, D):
