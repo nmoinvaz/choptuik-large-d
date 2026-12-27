@@ -144,16 +144,37 @@ def eps_max(f, cap=1.02):
     return lo
 
 
-def point(job):
-    """one e: the fields once, then the lemma at every weight"""
-    poly, a, b, e, tag = job; C = CACHE.get((poly, a, b)) or CACHE.setdefault((poly, a, b), Center(poly, a, b)); Y, w, x = C.at(e); sr = C.ser; ef = float(e); F = sr.fields(Y, w, ef); e1 = F["e1"]; rho = C.rho; out = []
-    D = F["P"] - 2 * F["E"]
+def evaluate(D, E, Z, W, mu, e, rho, N):
+    """the lemma at every weight of the program, from the arrays of P - 2E, E, Z, W (rows j, columns mu)"""
+    e1 = e / (1 - e); out = []; nm = lambda F, sg, xx: float((np.abs(F) * ((xx ** np.arange(F.shape[0]))[:, None] * np.exp(sg * mu)[None])).sum())
     for sg, xx in WEIGHTS:
-        X, Em, z, m = (sr.norm(v, sg, xx) for v in (D, F["E"], F["Z"], F["W"])); r = rho * xx; t = e1 * r; aa = ef * r; q0 = t * X + (1 + t * Em) * aa * z * m / 2
+        X, Em, z, m = (nm(v, sg, xx) for v in (D, E, Z, W)); r = rho * xx; t = e1 * r; aa = e * r; q0 = t * X + (1 + t * Em) * aa * z * m / 2
         eps = 1e-9 if (sg, xx) == (0.0, 1.0) else 1e-2; eps = eps * (100 if mutate == "eps100" else 1)
         L = lemma(X, Em, z, m, t, aa, r, eps); Q = exactQ(X, Em, z, m, t, aa, r, eps)
         out.append(dict(sigma=sg, x=xx, X=X, Em=Em, z=z, m=m, q0=q0, eps=eps, lemma=L, exact=Q, eps_max=eps_max(lambda v: lemma(X, Em, z, m, t, aa, r, v)), eps_max_exact=eps_max(lambda v: exactQ(X, Em, z, m, t, aa, r, v)), theta=m / z))
-    return tag, ef, x, out
+    return out
+
+
+def point(job):
+    """one e: the fields once (float64, FFT: reliable for sigma up to 0.25), then the lemma at every weight"""
+    poly, a, b, e, tag = job; C = CACHE.get((poly, a, b)) or CACHE.setdefault((poly, a, b), Center(poly, a, b)); Y, w, x = C.at(e); sr = C.ser; ef = float(e); F = sr.fields(Y, w, ef)
+    return tag, ef, x, evaluate(F["P"] - 2 * F["E"], F["E"], F["Z"], F["W"], sr.mu, ef, C.rho, sr.N)
+
+
+def point_arb(job):
+    """the same from the fields of review_box4_fields.py (python-flint balls, 200 bits; written from the equations, shares no code with nk_point.py): no noise at large sigma"""
+    import review_box4_fields as R
+    from flint import ctx
+    poly, a, b, e, tag, L, Nj = job; ctx.prec = 200; o = json.load(open(poly)); Y, w = R.center(o, a, b, e, Nj, L); fl = R.solve(Y, w, e, Fraction(41, 1024), Nj, L); ef = float(e); arr = {}
+    for k in ("E", "Z", "W", "P"): arr[k], _ = R_cplx(fl[k], L, Nj)
+    mu = np.arange(-L, L + 1); return tag, ef, float(w.mid()), evaluate(arr["P"] - 2 * arr["E"], arr["E"], arr["Z"], arr["W"], mu, ef, RHO, Nj)
+
+
+def R_cplx(fld, L, Nj):
+    out = np.zeros((Nj + 1, 2 * L + 1), complex); rad = 0.0
+    for j, p in enumerate(fld[:Nj + 1]):
+        for m, z in enumerate(p.coeffs()): out[j, m] = complex(float(z.real.mid()), float(z.imag.mid())); rad = max(rad, float(z.real.rad()), float(z.imag.rad()))
+    return out, rad
 
 
 BOXES = {"1": ("box1.poly.json", "0", "1/2000", 25), "1p": ("box1p.poly.json", "0", "1/2000", 25), "2p": ("box2p.poly.json", "1/2000", "13/10000", 25),
@@ -251,3 +272,39 @@ def check(argv):
 
 
 if __name__ == "__main__" and sys.argv[1] == "check": sys.exit(check(sys.argv[2:]))
+
+
+def run_arb(argv):
+    """q_ball.py arb CENTERS BOX NODES OUT.csv [--L=115 --Nj=160 --procs=2]: the lemma at every weight of the program at the given nodes of a box, from the fields in python-flint balls"""
+    import multiprocessing as mp
+    a = [v for v in argv if not v.startswith("--")]; folder, box, nodes, out = a[0], a[1], [int(v) for v in a[2].split(",")], a[3]; name, lo, hi, N = BOXES[box]; lo, hi = Fraction(lo), Fraction(hi); c, h = (lo + hi) / 2, (hi - lo) / 2
+    jobs = [(os.path.join(folder, name), lo, hi, c + h * node(i, N), (box, i), int(kw.get("L", 115)), int(kw.get("Nj", 160))) for i in nodes]; rows = []
+    with mp.get_context("spawn").Pool(int(kw.get("procs", 2))) as pool:
+        for (bx, i), ef, w, res in pool.imap(point_arb, jobs, chunksize=1):
+            for o in res: rows.append([bx, i, f"{ef:.9e}", f"{o['sigma']:g}", f"{o['x']:g}", f"{o['X']:.6g}", f"{o['theta']:.5f}", f"{o['q0']:.5g}", f"{o['lemma']:.9f}", f"{o['exact']:.9f}", f"{o['eps_max']:.4g}"]); print(rows[-1], flush=True)
+    with open(out, "w", newline="") as f: wr = csv.writer(f); wr.writerow(["box", "node", "e", "sigma", "x", "X", "theta", "q0", "lemma_at_eps", "nk_point_at_eps", "eps_max"]); wr.writerows(rows)
+    return 0
+
+
+if __name__ == "__main__" and sys.argv[1] == "arb": sys.exit(run_arb(sys.argv[2:]))
+
+
+def run_centers(argv):
+    """q_ball.py centers FOLDER OUT.csv: distance of the later centers box1p, box3p from the certified box1, box3: for every s in [-1, 1] at most the sum over the Chebyshev terms
+    of the l1 distance of the scaled coefficients (the norm of A(rho)) plus that of omega"""
+    a = [v for v in argv if not v.startswith("--")]; rows = []
+    def load(p):
+        o = json.load(open(p)); d = {}
+        for k, y in enumerate(o["Y"]):
+            for v in y: d[(k, v[0], v[1])] = complex(v[2] + v[4], v[3] + v[5])
+        return o, d
+    for x, y in (("box1", "box1p"), ("box3", "box3p")):
+        ox, dx = load(os.path.join(a[0], x + ".poly.json")); oy, dy = load(os.path.join(a[0], y + ".poly.json")); keys = set(dx) | set(dy)
+        dY = sum(abs(dx.get(k, 0) - dy.get(k, 0)) for k in keys) * (2.0 if mutate == "scale" else 1); dw = sum(abs(float(p) - float(q)) for p, q in zip(ox["w"], oy["w"]))
+        rows.append([x, y, len(ox["w"]), len(keys), f"{dY:.3e}", f"{dw:.3e}", f"{dY + dw:.3e}", f"{max(abs(dx.get(k, 0) - dy.get(k, 0)) for k in keys):.3e}"])
+        print(rows[-1])
+    with open(a[1], "w", newline="") as f: w = csv.writer(f); w.writerow(["center", "other", "K", "entries", "sum_k_l1_dY", "sum_k_dw", "bound_on_sup", "max_coefficient_diff"]); w.writerows(rows)
+    ok = all(float(r[6]) < 7e-17 for r in rows); print("PASS" if ok else "FAIL", "the bound on the distance of the two runs' centers over the whole box is below 7e-17 (the review's figure)"); return 0 if ok else 1
+
+
+if __name__ == "__main__" and sys.argv[1] == "centers": sys.exit(run_centers(sys.argv[2:]))
