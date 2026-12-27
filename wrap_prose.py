@@ -50,7 +50,7 @@ def bare(line):
 
 def skip(line):
     s = bare(line)
-    return (not s or s.startswith(("|", "![", "<", "#", "[^")) or "http" in line)
+    return (not s or s.startswith(("|", "![", "[![", "<", "#", "[^")) or "http" in line)
 
 
 def paragraphs(lines, code_rule=True):
