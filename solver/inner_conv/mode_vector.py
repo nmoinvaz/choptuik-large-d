@@ -10,7 +10,7 @@ The tensor pair has K = -l^2 e e1: the vector pair differs by (1 + e1) c E chi. 
 
     mode_vector.py eqs [--only=1,2,3,4,5] [--mutate=angular|coord]       sympy checks: 1 linearized Ricci of a warped product (n symbolic; l = 1, 2, 3), 2 the master equation, 3 l = 1, 4 covariant vs self-similar form, 5 the pair
     mode_vector.py flat [--mutate=angular|parity]                       flat background: lam = -l - k, and the first polynomial's coefficient from the flat Omega equation
-    mode_vector.py shift STATE [--J= --M= --tol=1e-7 --mutate=angular]   D = inf: the spectrum at l = 2, 3 is the spectrum at l = 0 minus l
+    mode_vector.py shift STATE [--J= --M= --tol=1e-7 --mutate=angular]   D = inf: the spectrum at l = 2, 3 is the spectrum at l = 0 minus l, and the l = 0 spectrum is the tensor l = 0 one plus 1 (in Re)
     mode_vector.py modes L D|inf --states=DIR [--solution=first --J= --M= --parity=odd|even|both --csv=FILE]
     mode_vector.py table --states=DIR --csv=data/mode_vector.csv [--procs=4]   all of the table, 36 cases (the first solution: D inf, 10000, 2002, 1114, 500, 200 at l 2, 3, 4, 6, 10; the second: D inf at l 2, 3, 4)
     mode_vector.py resid L D --states=DIR [--J= --M= --lam= --lami=]             an eigenvector put into the covariant Omega equation with the background's own series
@@ -203,6 +203,20 @@ def shift(path):
         for fam in ref:
             d = abs(got.get(fam, np.nan + 0j) + l - ref[fam]); ok = d < tol; bad += not ok
             print(f"  [{'ok' if ok else 'FAIL'}] l {l} {fam}: {got.get(fam)} + l - (l = 0 value {ref[fam]}) = {d:.1e}")
+    TOp = VOp.__bases__[0]; Jt, Mt = int(kw.get("Jt", 40)), int(kw.get("Mt", 13))
+    ev = lambda O: np.linalg.eigvals(O(bg, 0, Jt, Mt, "even").mat); v, tn = ev(VOp), ev(TOp); v = v[v.real > 0.5]
+    d = max(abs(tn - (z - 1)).min() for z in v) if len(v) else np.inf; ok = len(v) > 0 and d < float(kw.get("tolt", 1e-6)); bad += not ok
+    print(f"  [{'ok' if ok else 'FAIL'}] l = 0, J {Jt}, M {Mt}: each of the {len(v)} vector eigenvalues with Re > 0.5, minus 1, is an eigenvalue of the tensor l = 0 block (the test field), largest distance {d:.1e}")
+    to = TOp(bg, 0, Jt, Mt, "even"); vo = VOp(bg, 0, Jt, Mt, "even"); e_, vec = np.linalg.eig(to.mat); c0 = mt.centre(to, vec); N = to.N; nm = len(to.mu); rho = bg.rho
+    Dd = np.zeros((N, N), complex); i = np.arange(N - nm); Dd[i, i + nm] = (to.jj[i] + 1) / rho
+    worst = 0.0
+    for k in np.argsort(-e_.real):
+        if abs(c0[k]) > 1.5 or e_[k].real < -0.5: continue
+        x_, q_ = vec[:N, k], vec[N:, k]; w_ = np.concatenate([q_, 2 * Dd @ x_])
+        if np.linalg.norm(w_) < 1e-3: continue
+        w_ /= np.linalg.norm(w_); worst = max(worst, np.linalg.norm(vo.mat @ w_ - (e_[k] + 1) * w_))
+    ok = 0 < worst < float(kw.get("tolm", 1e-4)); bad += not ok
+    print(f"  [{'ok' if ok else 'FAIL'}] l = 0: (chi', Q') = (Q, 2 chi_u) of a tensor eigenvector with Re lam > -0.5 is a vector eigenvector with lam + 1 (the eigenvectors of the field mode, harmonics +-1): largest residual {worst:.1e}")
     return int(bad > 0)
 
 
