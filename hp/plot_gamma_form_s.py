@@ -41,7 +41,7 @@ def main():
     gray = SERIES[-1]
     W, X, PW, PH = 860, 96, 640, 240
     svg = Svg(W)
-    y0 = caption(svg, 16, 22, f"γ(D) nears 1/2 as 1/n, D 250 to {rows[-1]['D']}",
+    y0 = caption(svg, 16, 22, f"γ(D) nears 1/2 as 1/n, D {rows[0]['D']} to {rows[-1]['D']}",
                  "n = D − 2; the dashed line is the fit's first term alone")
     xr = (8, 5e4, "log")
     xm, ym = axes(svg, X, y0 + 10, PW, PH, xr, (1e-6, 1, "log"), "dimension D", "1/2 − γ", xfmt=decade, yfmt=decade)
@@ -57,7 +57,7 @@ def main():
     callout(svg, xm(float(hi["D"])), ym(gap[hi["D"]]), f"D {hi['D']}: γ {hi['gamma'][:14]}", dx=-190, dy=26)
 
     y1 = y0 + 10 + PH + 76
-    xm2, ym2 = axes(svg, X, y1, PW, PH, (200, 5e4, "log"), (1e-4, 10, "log"), "dimension D", "|λ − forecast| / its bar",
+    xm2, ym2 = axes(svg, X, y1, PW, PH, (100, 5e4, "log"), (1e-4, 10, "log"), "dimension D", "|λ − forecast| / its bar",
                     xfmt=lambda v: decade(v) or (f"{v:g}" if v in (200, 500, 2000, 5000, 20000) else ""),
                     yfmt=decade)
     svg.add(f'<path d="M{X},{ym2(1):.1f} L{X + PW},{ym2(1):.1f}" stroke="{SERIES[1]}" stroke-width="2"/>')

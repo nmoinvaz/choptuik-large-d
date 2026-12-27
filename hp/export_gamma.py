@@ -14,7 +14,7 @@ Rows, from the files that hold them (no raw-data clone is needed):
          (export_gamma_highM_lowD.py; its state_origin column marks the one state made by a lift)
   dd     data/gamma_dd.jsonl and data/local/gamma_dd.jsonl: gamma(D) from the double-double states, D 8.25 to 61.03, one row per D
          (the local file's where both have it, as check_numbers.py reads them), without the rows that have no gamma
-  form_s data/gamma_form_s.csv: gamma at D 250 and up from form S's stored states (export_gamma_form_s.py)
+  form_s data/gamma_form_s.csv: gamma at D 74 and up from form S's stored states (export_gamma_form_s.py)
 
 Columns: D, M, gamma (as the source writes it), kind, source (the file and, for dd, the state), err, err_kind, then err_bound,
 err_estimator, err_xcheck, err_rule, err_class and err_terms as in data/delta_err_terms.csv: err_terms is

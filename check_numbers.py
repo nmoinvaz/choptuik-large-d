@@ -1301,16 +1301,16 @@ def gamma_all_counts():
     import csv
     g = list(csv.DictReader(open(os.path.join(ROOT, "hp/data/gamma_all.csv"))))
     N = "notes/ERR_SCATTER.md"
-    t = [(N, "197 rows (32 low-D,\n16 at high M between D 3.125 and 3.475, 3 tau-mapped, 41 on the tilted states, 17 on the stretched grid, 67\ncontinuation D"),
-         (N, "21 large-D rows")]
+    t = [(N, "211 rows (32 low-D,\n16 at high M between D 3.125 and 3.475, 3 tau-mapped, 41 on the tilted states, 17 on the stretched grid, 67\ncontinuation D"),
+         (N, "35 large-D rows")]
     n = lambda k: sum(r["kind"] == k for r in g)                                          # noqa: E731
-    return [("gamma_all.csv rows", len(g), 197, 1, t), ("gamma_all.csv low-D rows", n("lowD"), 32, 1, t),
+    return [("gamma_all.csv rows", len(g), 211, 1, t), ("gamma_all.csv low-D rows", n("lowD"), 32, 1, t),
             ("gamma_all.csv high-M rows", n("highM"), 16, 1, t),
             ("gamma_all.csv tau rows", n("tau"), 3, 1, t), ("gamma_all.csv stretched rows", n("stretched"), 17, 1, t),
-            ("gamma_all.csv continuation rows", n("dd"), 67, 1, t), ("gamma_all.csv large-D rows", n("form_s"), 21, 1, t),
+            ("gamma_all.csv continuation rows", n("dd"), 67, 1, t), ("gamma_all.csv large-D rows", n("form_s"), 35, 1, t),
             ("gamma_all.csv high-M rows with gamma dM", sum(r["kind"] == "highM" and bool(r["err"]) for r in g), 8, 1,
              [(N, "6 low-D rows, 8 high-M rows")]),
-            ("gamma_all.csv rows without an err", sum(not r["err"] for r in g), 164, 1, [(N, "not an error bar for gamma: 164 of the 197 rows")])]
+            ("gamma_all.csv rows without an err", sum(not r["err"] for r in g), 178, 1, [(N, "not an error bar for gamma: 178 of the 211 rows")])]
 
 
 @check
@@ -3377,7 +3377,8 @@ def gamma_large_limit(shift="0", log="0"):
     highest D and log adds log * log(n)/n^2 to every reading: the controls"""
     import csv
     import mpmath as mp
-    pts = [(1 / (mp.mpf(r["D"]) - 2), mp.mpf(r["lam"]) - 2) for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/gamma_form_s.csv")))]
+    rows = list(csv.DictReader(open(os.path.join(ROOT, "hp/data/gamma_form_s.csv"))))
+    pts = [(1 / (mp.mpf(r["D"]) - 2), mp.mpf(r["lam"]) - 2) for r in rows if float(r["D"]) >= 250]
     pts = [(x, y + mp.mpf(log) * -mp.log(x) * x ** 2 + (mp.mpf(shift) if i == len(pts) - 1 else 0)) for i, (x, y) in enumerate(pts)]
 
     def at0(p):
@@ -3406,7 +3407,7 @@ def gamma_large_limit(shift="0", log="0"):
     G, R = "GAMMA.md", "README.md"
     ser = [(R, "λ = 2 + 3.0324521676/n − 34.381300/n² + …"), (G, "\\lambda = 2 + \\frac{3.0324521676}{n} - \\frac{34.381300}{n^2} + \\frac{525.829}{n^3}")]
     lim = [(G, "λ∞ = 2 to about 10⁻²³, and γ∞ = 1/2 to about 3×10⁻²⁴"), (R, "γ∞ = 1/2 to about 3×10⁻²⁴"), ("LARGE_D.md", "data: 1/2 to 3×10⁻²⁴")]
-    return [("large-D gamma readings", len(pts), 21, 1, [(R, "21 points, D = 250–32,000"), (G, "21 values from D 250 to 32000")]),
+    return [("large-D gamma readings", len(rows), 35, 1, [(R, "35 points, D = 74–32,000"), (G, "35 values from D 74 to 32000")]),
             ("lambda_inf - 2, all readings, in 1e-24", float(own[0] * 10 ** 24), 2.0, 0.1, [(G, "gives λ∞ − 2 = 2.0×10⁻²⁴")]),
             ("its largest change over the four fits, in 1e-24", float(max(abs(v - own[0]) for v in own) * 10 ** 24), 5.1, 0.1, [(G, "moves it by at most 5.1×10⁻²⁴")]),
             ("lambda_1", float(c[1]), 3.0324521676, 1e-10, ser), ("lambda_2", float(c[2]), -34.381300, 1e-6, ser),
@@ -3430,8 +3431,8 @@ def gamma_large_forecasts(swap=False):
     fc = [(lam[r["D"]] - Decimal(r["lam"]), Decimal(r["bar"])) for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/gamma_form_s_forecast.csv"))) if r["D"] in lam]
     tight = [abs(m) for m, b in fc if b == Decimal("1e-15")]
     G = "GAMMA.md"
-    return [("forecasts of large-D gamma readings", len(fc), 20, 1, [(G, "holds 20 forecasts\nfor 16 of the 21 readings")]),
-            ("of them inside their bar", sum(abs(m) <= b for m, b in fc), 19, 1, [(G, "19 fell inside the bar")]),
+    return [("forecasts of large-D gamma readings", len(fc), 21, 1, [(G, "holds 21 forecasts\nfor 17 of the 35 readings")]),
+            ("of them inside their bar", sum(abs(m) <= b for m, b in fc), 20, 1, [(G, "20 fell inside the bar")]),
             ("forecasts with a bar of 1e-15", len(tight), 11, 1, [(G, "Eleven of the\nbars were 10⁻¹⁵")]),
             ("their largest miss, in 1e-18", float(max(tight) * 10 ** 18), 4.8, 0.1, [(G, "largest miss against them was 4.8×10⁻¹⁸")])]
 
