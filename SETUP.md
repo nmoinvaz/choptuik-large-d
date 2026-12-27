@@ -53,7 +53,7 @@ hp/build.sh                                # hpkernel and multidouble's Python p
 ```
 
 The double-double fits of `solver/proof/la.py` (`la.lstsq`, `la.polyfit`, `la.dd_solve`, `la.dd_inv`, `la.eigh`) need
-multidouble's Python package from 6.7.0 on, which [requirements-dd.txt](requirements-dd.txt) pins at its 7.2.0 tag.
+multidouble's Python package from 6.7.0 on, which [requirements-dd.txt](requirements-dd.txt) pins at its 10.7.0 tag.
 `hp/pyproject.toml` names the same commit, so `hp/build.sh` reinstalls the same package and one venv serves both. The
 package needs Rust, like hpkernel. These need only the package, with no hpkernel: `check_numbers.py`,
 `hp/gamma_compare.py`, `hp/values_table.py`, `hp/lowD_max.py`, `hp/dd_fits.py`, `solver/matter/css_fit.py`,
