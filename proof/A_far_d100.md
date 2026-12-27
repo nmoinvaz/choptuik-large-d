@@ -58,10 +58,11 @@ on one thread beside a load of about 20, with a peak of 4.6 GB.
 
 **One number decides: bQ**, the cut of the far harmonics (ν > M2) in the block rows (Lemma D1), times a† ≈ 10⁸. It falls
 by e^−0.32 per harmonic of distance k = M2 + 1 − M, which is the decay of the centre at the strip width σ 0.32 where the
-bound stays finite. All other numbers (a, b_N, c, d_N, D2, dH) are fixed by the centre and ρ and do not change with M2.
-The contraction closes from M2 109 (J₀ 90) and 115 (J₀ 45) with the measured float64 numbers; bQ stops dominating b_N at
-M2 ≈ 112 and 120. The certified strip is narrower (σ ≤ 0.19), and its constants need M2 160 to 168 and rows to 225
-(section 5 of [A_far_weighted_block.md](A_far_weighted_block.md); the forecast of its section 7 is at M2 160 and 167).
+bound stays finite (float64, fields cut at 90 harmonics). All other numbers (a, b_N, c, d_N, D2, dH) are fixed by the
+centre and ρ and do not change with M2. The contraction closes from M2 109 (J₀ 90) and 115 (J₀ 45) with the measured
+float64 numbers; bQ stops dominating b_N at M2 ≈ 112 and 120. The certified strip is narrower (σ ≤ 0.19), and its
+constants need M2 160 to 168 and rows to 225 (section 5 of [A_far_weighted_block.md](A_far_weighted_block.md); the
+forecast of its section 7 is at M2 160 and 167).
 
 The sum norm (ℓ¹) does not close until k ≈ 150 (M2 ≈ 182 at M 33) and then with Z 0.985 (0.96 for k ≥ 165): a† is
 1.6×10⁸ and the strip is narrower (the bound is infinite from σ 0.22). The weighted norm is better by 74 harmonics.
