@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. Every number of three or more digits must be covered by a check or stand in FREE with its reason.
-Exit 1 on a miss. Mutations, each must fail: box, limit, single, modes, second, trunc, odd, boxes, cone, fifth (the last range ends elsewhere), reach (the light cone's bound stops at D = 200), lines (one column of a line), pieces (a line one piece short), nine (one count of the reviews missing), rate, stored, join, smooth (Theorem E from a higher D), energy (a larger slope of c), range (a second place that says 2002), digit (a digit of the text), extra (an uncovered number in the text).
+Exit 1 on a miss. Mutations, each must fail: box, limit, single, modes, second, trunc, odd, boxes, cone, fifth (the last range ends elsewhere), reach (the light cone's bound stops at D = 200), lines (one column of a line), pieces (a line one piece short), nine (one count of the reviews missing), rate, stored, join, smooth (Theorem E from a higher D), energy (a larger slope of c), range (a second place that says 2002), sbox (the second solution's range ends elsewhere), scone (its light cone), digit (a digit of the text), extra (an uncovered number in the text).
 Not checked here: the certificates themselves (Table IV names their programs) and the bibliography."""
 import csv
 import json
@@ -15,7 +15,7 @@ HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]; DATA = ROOT / "s
 sys.path.insert(0, str(ROOT / "hp"))
 from dd_parts import D_exact
 mut = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), "")
-src = (HERE / "main.tex").read_text(encoding="utf-8"); src = src.replace("\\Dlow", re.search(r"\\newcommand\{\\Dlow\}\{(\d+)\}", src)[1])
+src = (HERE / "main.tex").read_text(encoding="utf-8"); src = src.replace("\\Dlow", re.search(r"\\newcommand\{\\Dlow\}\{(\d+)\}", src)[1]); src = src.replace("\\Dsec", re.search(r"\\newcommand\{\\Dsec\}\{(\d+)\}", src)[1])
 tex = " ".join(src.split("\\begin{document}")[1].split("\\begin{thebibliography}")[0].split())
 if mut == "digit": tex = tex.replace("0.9589", "0.9598")
 if mut == "extra": tex += " and $0.12345$"
@@ -85,9 +85,18 @@ sl = max(abs(-pi2 * val(dq, s) * 4000 / val(pw, s) ** 2) for s in (Decimal(i) / 
 om = [val(pw, Decimal(v)) for v in (-1, 1)]; rad = Decimal(box[0]["radius"]); fl = sum(pi2 * rad / (o * (o - rad)) for o in om); has(f"rate: slope {sl:.5f}, sum of the two errors {fl:.4e}", "\\frac{10.3753}{D-2}+5.32\\times10^{-13}", "is at most $10.3753$", ok=sl <= Decimal("10.3753") and sl > Decimal("10.374") and Decimal("5.2e-13") < fl <= Decimal("5.32e-13"))
 # the second solution
 has("abstract: the limit, rounded, and its 18 decimals", "$\\Delta=1.64389$, which we enclose to 18 decimals", ok=f"{D8:.5f}" == "1.64389" and -D8.as_tuple().exponent == 18 and "8.7\\times10^{-19}" in tex)
-s2 = note("A_all_second.md"); has("second solution (A_all_second.md 12)", "1.496022781007737\\pm5.3\\times10^{-16}", "R=3.58\\times10^{-17}", "\\kappa=0.6519", "C=1.20\\times10^{13}", "\\delta=2.06\\times10^{-16}", "$2.1\\times10^{-16}$",
+s2 = note("A_all_second.md"); has("second solution (A_all_second.md 12)", "1.496022781007737\\pm5.3\\times10^{-16}", "R=3.58\\times10^{-17}", "\\kappa=0.6519", "C=1.20\\times10^{13}", "\\delta=2.06\\times10^{-16}",
     ok=all(t in s2 for t in ("[1.496022781007737 ± 5.22×10⁻¹⁶]", "| 3.58×10⁻¹⁷ |", "| 1.20×10¹³ |", "| 2.06×10⁻¹⁶ |", "0.6519", "| 1/36, 90, 41, 161 |")))
-dw = pi2 / Decimal("1.496022781007737") - pi2 / D8; has("periods of the corollary", "near $1.644$", "near $1.496$", ok=f"{D8:.3f}" == "1.644"); has(f"distance in omega {dw:.4f}", "$0.378$", ok=0 <= dw - Decimal("0.3775") < Decimal("0.001"))
+tb = json.load(open(DATA / "nk_box_solution2.json")); sb = " ".join(note("A_all_second_box.md").split()); tb["D"][0] = "2002" if mut == "sbox" else tb["D"][0]
+has("second solution on [0, 1/10000] (nk_box_solution2.json, A_all_second_box.md 5)", "$D\\ge10002$, and for $D=\\infty$", "exists in every dimension $D\\ge10002$", "for every real $D\\ge10002$. Its", "In every dimension $D\\ge10002$ there are", "real $D\\ge10002$ &", "For $D\\ge10002$ it is",
+    "$3.3\\times10^{-15}$", "\\Delta(10002)&=1.49771214554642\\pm6.0\\times10^{-15}", "R=1.46\\times10^{-16}", "\\kappa=0.9093", "C=1.41\\times10^{13}", "\\delta=3.23\\times10^{-15}", "$27$ nodes and $N_0=300$", "$1.7\\times10^{-25}$",
+    ok=tb["closes"] and tb["D"] == ["10002", "infinity"] and (tb["R"], tb["Z"], tb["radius"], tb["nodes"], tb["freeze"], tb["rho"]) == ("1.46e-16", "0.9093", "3.23e-15", 27, 300, "1/36") and tb["Delta"]["10002"] == "1.49771214554642 +/- 5.96e-15"
+    and "| C | 2.10e12 | 1.41e13 |" in sb and "1.7e-25 from the center of the certificate" in sb)
+c2 = rows(DATA / "cone_range_solution2.csv"); d2 = rows(DATA / "review_cone_range_solution2.csv"); m2 = max(float(r[k]) for v, k in ((c2, "m_upper"), (d2, "m")) for r in v) + (mut == "scone")
+em2 = max(float(r[k]) for v, k in ((c2, "e_m2_upper"), (d2, "e_m2")) for r in v); y2 = min(float(r["Y01_lower"]) for r in c2 + d2)
+has(f"second solution's cone: c <= {m2}, e c^2 <= {em2}, |Y01| >= {y2}", "1\\le x_h\\le1.7022", "|Y_{0,1}|\\ge3.668$. \\end", "m\\le1.7022", "em^2\\le2.9\\times10^{-4}", "|Y_{0,1}|\\ge3.668$. This", "in 8 intervals that cover all $e$", "between $1.496$ and $1.498$",
+    ok=m2 <= 1.7022 and em2 <= 2.9e-4 and y2 >= 3.668 and [int(r["intervals"]) for r in c2 if r["end"] == "all"] == [8] and max(Fr(r["e_hi"]) for r in c2) == Fr(1, 10000) and min(Fr(r["e_lo"]) for r in c2) == 0 and all(r["ok"] == "1" for r in c2 + d2) and [r["i"] for r in d2] == list("01234567") and {r["sub"] for r in d2} == {"8"})
+dw = pi2 / Decimal("1.496022781007737") - pi2 / D8; has("periods of the corollary", "near $1.644$", ok=f"{D8:.3f}" == "1.644"); has(f"distance in omega {dw:.4f}", "$0.378$", ok=0 <= dw - Decimal("0.3775") < Decimal("0.001"))
 g2 = {(round(float(r["re_lambda"]), 3), round(abs(float(r["im_lambda"])), 3)) for r in rows(DATA / "ball_final_review.csv")}; cn = " ".join(note("A_all_modes_cut.md").split()); cn = cn.replace("three growing modes", "four growing modes") if mut == "second" else cn
 has("growing modes of the second solution (A_all_modes_cut.md, ball_final_review.csv)", "exactly three growing modes", "$\\lambda=2.207\\pm1.187\\,\\mathrm i$", ok=(2.207, 1.187) in g2 and "Both counts are certified, and three growing modes follow" in cn)
 al = rows(ROOT / "hp/data/solutions_all_D.csv"); fig = [r for r in al if r["best"] == "1" and r["D"] != "inf" and float(r["D"]) >= 22]; n = [sum(r["solution"] == k for r in fig) for k in "12"]

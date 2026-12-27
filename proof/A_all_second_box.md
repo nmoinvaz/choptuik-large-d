@@ -24,7 +24,7 @@ Two more checks give the statement about the second solution (`nk_box_join_point
 - over the whole box Δ stays apart from the first solution's Δ on its own box, so the two solutions differ at every D.
 
 So D_0 = 10002 is a dimension from which on the second solution exists. Nothing is claimed about growing modes at finite
-D, about the solution beyond |u| < ρ at finite D, or about solutions outside the ball.
+D, about the region beyond |u| < ρ, or about solutions outside the ball.
 
 ## 2. What the program needed
 
@@ -201,6 +201,34 @@ only. In all nine coefficients of the stored X′ no entry differs from the refl
 **The same solution as at D = ∞, and not the first one.** `nk_box_join_point.py`: at e = 0 the box's center is 1.7e-25
 from the center of the certificate at D = ∞, whose radius is 2.06e-16, so that ball lies in the box's. Over the box Δ is
 in 1.50 ± 0.0040, the first solution's over its own box in 1.65 ± 0.0062. `--mutate=shift` and `--mutate=same` exit 1.
+
+**The light cone.** For e > 0 every solution in the box's ball is a spacetime in the sense of the theorem of
+[A_all_spacetime.md](A_all_spacetime.md), section 5: with m = sup |c|, `cone_range.py` finds e m² < ρ and Y(0, 1) ≠ 0 on
+the whole box ([cone_range_solution2.csv](../solver/inner_conv/data/cone_range_solution2.csv), 8 intervals that cover
+it). The method is that of [A_finite_D.md](A_finite_D.md) section 6.
+
+| quantity | bound |
+|---|---|
+| m | ≤ 1.7022 |
+| e m² | ≤ 2.895×10⁻⁴, 95 times below ρ = 1/36 |
+| \|Y(0, 1)\| | ≥ 3.668 |
+
+A second program, `review_cone_range.py`, gives the same three bounds on the same 8 intervals
+([review_cone_range_solution2.csv](../solver/inner_conv/data/review_cone_range_solution2.csv)); its m is larger by
+6×10⁻⁵ at most.
+
+Controls: the center of the first solution's box fails (selection defect 9.4e-3 against 3.6e-8), a box with its last
+interval left out fails, and `planted --rscale=1e6 --mutate=nochange` fails. `--mutate=cone` (m times 3) cannot fail
+here, since the room is 95. `planted` at the ball's own radius says nothing either: 3e-15 is below what float64 resolves
+in |c|. At 10⁶ times that radius the largest change of c is 0.22 of the bound. The second program's controls are a wrong
+polynomial (`wrongbox`), and in its mode `float` a bound without the change of c (`nochange`) or without the tails
+(`notail`).
+
+```bash
+python3 cone_range.py run --sub=8 --csv=data/cone_range_solution2.csv --box=s2,0,1/10000,$DIR/poly.json,JOINLOG
+python3 review_cone_range.py box --sub=8 --only=all --N=80 --L=48 --dP=100 --dL=130 --csv=data/review_cone_range_solution2.csv --box=...
+python3 review_cone_range.py float --at=1/10000 --rscale=1e6 --N=100 --L=64 --box=...
+```
 
 ## 6. At D = 20002, one point
 
