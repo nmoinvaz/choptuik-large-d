@@ -351,3 +351,60 @@ so there is no M*. The passes at 10⁻⁶, which reach N = 12 on 4096 cells, giv
 
 By the rule set before this range, **the method does not decide solution 2.** No pass of solution 2 was made for it, and
 no run with a mode added, since no mode was found.
+
+## 9. Each growing mode added alone
+
+**Each of solution 2's three growing modes, added alone to its data at D = 12, comes back half a period later as
+−e^(λΔ/2) times itself, within 0.6%** (*numerical evidence*, Δ = 2.902559, 4096 and 8192 cells). The shapes and λ come
+from the shooting solver in Reiterer and Trubowitz's gauge (solver/rt/shoot), not from the pass matrix. This does not
+show that there are no other growing modes.
+
+**The conversion is pointwise.** p and m are r ∂φ / ∂r along the two null directions, which no choice of time or frame
+changes. In that gauge's null frame D^± = ±∂_t + μ(1 ± ξ)∂_ξ they are p = ω₄⁺ / (√2 (μ/ξ − ω₂⁺)) and
+m = ω₄⁻ / (√2 (μ/ξ − ω₂⁻)). A polar slice is the curve along grad r, and x = r / r(ξ = 1) on it. The one unknown, the
+slice's time at the center, is fitted to the data: p and m then agree with the data to 1×10⁻¹¹ (D = 12 and 20.043653).
+With `--mutate=frame` (D r / r taken as μ/ξ) they differ by 0.39 and the script exits 1. A mode adds e^(rate·t) f to the
+state, and the shape is the change of p and m at fixed x. The choice of slice and of the unit of length moves the shape
+along the two symmetry directions only, which the angle leaves out (`solver/matter/rt_shape.py`).
+
+**The pass.** One half period from the data plus ε times the shape, less the control's, with ε = 3×10⁻⁸ / |F|. F is the
+image's part along the shape and the angle is between the two, both on x ≤ 1 with the two symmetry directions taken
+out. Ten times the amplitude changes an image by at most 1.1×10⁻⁶. The pilot is solution 1's one mode at D = 20.043653.
+Accept bars, fixed before the runs: 5° and 2% for the pilot, 5° and 5% for solution 2.
+
+| solution | λ | −e^(λΔ/2) | F, 4096 / 8192 | angle, 4096 / 8192 |
+|---|---|---|---|---|
+| 1 | 2.1108 | −9.282 | −9.281 / −9.282 | 0.018° / 0.019° |
+| 2 | 1.3643 | −7.243 | −7.204 / −7.226 | 0.35° / 0.38° |
+| 2 | 2.0489 | −19.561 | −19.516 / −19.545 | 0.07° / 0.06° |
+| 2 | 2.8109 | −59.110 | −59.082 / −59.100 | 0.02° / 0.01° |
+
+Parts of each image in solution 2's three shapes, fitted together, and what is left, over the image's size:
+
+| mode added | cells | along 1.3643 | along 2.0489 | along 2.8109 | left |
+|---|---|---|---|---|---|
+| 1.3643 | 4096 | 0.993 | 0.0020 | 0.0055 | 0.0059 |
+| 1.3643 | 8192 | 0.985 | 0.0046 | 0.0106 | 0.0058 |
+| 2.0489 | 4096 | 0.0011 | 1.001 | 0.0024 | 0.0011 |
+| 2.0489 | 8192 | 0.0012 | 1.001 | 0.0005 | 0.0010 |
+| 2.8109 | 4096 | 0.0014 | 0.0004 | 0.999 | 0.0002 |
+| 2.8109 | 8192 | 0.0007 | 0.0003 | 1.000 | 0.0002 |
+
+The rest of the smallest mode's image, 0.6%, sits at x < 0.5 and does not fall with the grid. Its source is not found.
+It is not the shape's truncation: the shapes from 32 and 48 points in t agree to 4×10⁻⁸.
+
+**Controls, both fail the angle test.** The mode of 2.0489 continued at the rate 2.3: 69°. The same mode with Π̃'s sign
+changed: 61°.
+
+Commands, from solver/matter. The states and solution 2's vectors are in the raw-data repository, folder
+I1328-modes-dh170 (`s2/s2_d12_M48.rts`, `bey/r_d12e1_M48.bin` to `e3`). The passes, shapes, solution 1's vector and the
+scripts that run them are in `I1331-step3b-win2` of choptuik-large-d-raw2.
+
+```
+python3 rt_shape.py s2_d12_M48.rts initpw_4096.npz r_d12e1_M48.bin --out=shape_m1.npz
+python3 near_start.py evolve --init=initpw_N.npz --replay=ctrlpw_N.npz --ray-k=30 --x0=1.15 --kend=8 --bump=EPS --shape=shape_m1.npz --out=m1_N.npz
+python3 rt_shape.py table DIR1 CTRL1 DIR2 --out=data/near_start_modes.csv
+python3 rt_shape.py check data/near_start_modes.csv
+```
+
+`check` holds the CSV to the bars; `--mutate=control`, `expected` and `linear` each exit 1.
