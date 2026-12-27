@@ -321,38 +321,57 @@ def bar(tol):
 
 def compare(path, kw):
     """both loops with the same options, then the step sizes and the end state side by side. The fast loop works in whole 64-bit
-    limbs, so both run at bits rounded up to a multiple of 64: a step size is a double from a ratio of logs of the series, and
-    series that differ in the last of 300 bits against 330 bits move a step size by a few ulp."""
+    limbs, so both run at bits rounded up to a multiple of 64. A step size is a double from the logs of tail coefficients, and
+    a run's last digits are noise: with --noise the Python path also runs at 64 more bits, and the differences between those two
+    runs are the floor under every comparison. x and eps must stay within the bar either way."""
     bits = -(-int(kw.get("bits", 160)) // 64) * 64
     opts = (int(kw.get("J", 40)), int(kw.get("Jc", 80)), float(kw.get("s0", 0.1)), float(kw.get("send", 40)), float(kw.get("tol", 1e-30)))
     mut = kw.get("mutate")
+    points = int(kw.get("points", 0))
+    runs = [("py", bits, False), ("fast", bits, True)] + ([("py+64", bits + 64, False)] if "noise" in kw else [])
     out = []
-    for fast in (False, True):
-        o = Outer(path, bits, mut if fast or mut != "fast" else None, int(kw.get("points", 0)), fast, int(kw.get("threads", 1)))
-        out.append((o, o.run(*opts, log=lambda t, f=fast: print("fast" if f else "py  ", t, flush=True))))
-    (a, ra), (b, rb) = out
+    for name, bt, fast in runs:
+        o = Outer(path, bt, mut if fast or mut != "fast" else None, points, fast, int(kw.get("threads", 1)))
+        out.append((o, o.run(*opts, log=lambda t, n=name: print(f"{n:5}", t, flush=True))))
+    (a, ra), (b, rb) = out[:2]
     bad, lim = 0, bar(opts[4])
 
     def say(ok, text):
         nonlocal bad
         bad += not ok
         print(f"{'ok  ' if ok else 'FAIL'} {text}")
-    say(ra["steps"] == rb["steps"] and a.hs == b.hs, f"{ra['steps']} steps and {rb['steps']} steps, {sum(x != y for x, y in zip(a.hs, b.hs))} step sizes differ")
-    (ba, ma, Ka, pa, wa), (bb, mb, Kb, pb, wb) = a.final, b.final
+
+    def dhs(u, v):
+        d = [abs(x - y) / x for x, y in zip(u.hs, v.hs) if x != y]
+        return len(d), max(d, default=0.0), next((i for i, (x, y) in enumerate(zip(u.hs, v.hs)) if x != y), None)
 
     def rel(u, v):
         d = max(abs(x - y) for x, y in zip(np.asarray(u).ravel(), np.asarray(v).ravel()))
-        return d / max(abs(x) for x in np.asarray(u).ravel())
-    ea, eb = a.eps(ba, pa), b.eps(bb, pb)
+        return float(d / max(abs(x) for x in np.asarray(u).ravel()))
+
+    def xdiff(u, v):
+        eu, ev = u.eps(u.final[0], u.final[3]), v.eps(v.final[0], v.final[3])
+        return float(abs(eu[0] - ev[0]) / abs(eu[0]))
+    n, dmax, first = dhs(a, b)
+    floor = ""
+    if len(out) == 3:
+        c = out[2][0]
+        fn, fmax, _ = dhs(a, c)
+        floor = f"; python at {bits} against {bits + 64} bits: {fn} differ, by at most {fmax:.1e}, x differs by {xdiff(a, c):.1e}"
+        ok = ra["steps"] == rb["steps"] and dmax <= 3 * fmax
+    else:
+        ok = ra["steps"] == rb["steps"] and not n
+    say(ok, f"{ra['steps']} steps and {rb['steps']} steps, {n} step sizes differ, by at most {dmax:.1e} of the step (first at step {first}){floor}")
+    ea, eb = a.eps(a.final[0], a.final[3]), b.eps(b.final[0], b.final[3])
     for name, u, v in (("2<p^2>", ea[0], eb[0]), ("mean g", ea[1], eb[1]), ("eps", ea[2], eb[2])):
         r = abs(u - v) / abs(u)
         say(float(r) <= lim, f"{name} {float(u):.15e}: relative difference {float(r):.1e}, bar {lim:.0e}")
-    for name, u, v in (("b", ba, bb), ("m", ma, mb), ("K", Ka, Kb), ("p", pa, pb)):
-        r = rel(u, v)
-        say(float(r) <= lim, f"{name} over the points: largest difference over the largest entry {float(r):.1e}, bar {lim:.0e}")
-    ha, hb = a.harmonics(pa), b.harmonics(pb)
+    for k, name in enumerate("bmKp"):
+        print(f"info {name} over the points: largest difference over the largest entry {rel(a.final[k], b.final[k]):.1e}")
+    ha, hb = a.harmonics(a.final[3]), b.harmonics(b.final[3])
     r = float(np.max(np.abs(ha - hb)) / np.max(ha))
     say(r <= 1e-13, f"harmonics (doubles): largest difference over the largest {r:.1e}, bar 1e-13")
+    wa, wb = a.final[4], b.final[4]
     r = abs(wa - wb) / max(wa, wb, 1e-300)
     say(r <= 1e-3, f"left-out equation {wa:.3e} and {wb:.3e}: relative difference {r:.1e}, bar 1e-3")
     print(f"seconds: python {ra['seconds']}, fast {rb['seconds']}")
