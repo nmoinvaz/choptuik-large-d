@@ -599,6 +599,11 @@ at the end is a second horizon, in the margin, which stops the clock while the b
 p* the scale had fallen 28-fold. So this may be a threshold cut off early. The outer horizon comes from data beyond the
 cone, which the inside cannot feel, so a smaller domain should remove it. No rule and no step of the engine changes.
 
+A correction, written at 04:35 UTC: the table did not show one change of label. Within 8e-10 of
+p = 0.000186112532 the label changes five times, black hole and no deep collapse in turn, with deep 2m/r 0.4992 to
+0.5003 and s 4.10e-4 to 4.11e-4 across them (`near_tuned.py analyze`, which had not been run on these runs since their
+bisection was stopped). So the committed rule reads "not a threshold" on them. Deep 2m/r still has no jump.
+
 Written at 03:52 UTC on 27 December 2026, before any run with a new start of the end. The end's start x0 is chosen
 by the outer region alone: the largest of 1.10, 1.05, 1.02, 1.00 and 0.95 for which, at both runs next to p*
 (p = 0.000186112518 and 0.000186112525, E = 1e-5, h = 1/1024), no cell up to the end or in the margin passes
@@ -679,6 +684,12 @@ The end is not mended further, and the labels are unchanged.
    smallest s within 20 % of 4.10e-4 on both sides; the deep 2m/r passing 0.5 with no two neighbours more than 0.1
    apart.
 4. If any fails, the result is "not decided".
+
+A change of rule 3 was ordered at 04:34 UTC, knowing the step 0.3 table above: the label rule gives the same verdict at
+both steps, every change within 1e-5 of p = 0.00018611, and s and 2m/r as before, the number of changes free. The reason
+is that labels which alternate while 2m/r stays between 0.4992 and 0.5003 are runs on the line of the label. It was to
+hold only if no step 0.15 run of solution 2 had ended. One had, at p = 0.000186112518 in the step test above (a black
+hole, deep 2m/r 0.5001). So the rules of 04:32 stand, and what the changed rule would say is given beside them.
 
 Commands, from `solver/matter`, with RAW the folder `I1331-tuned-win2` of choptuik-large-d-raw2 (the states are named in
 its README):
