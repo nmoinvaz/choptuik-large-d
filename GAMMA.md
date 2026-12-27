@@ -280,7 +280,7 @@ O(1/n). This matches the data, λ = 2 + 3.0324/n.
 solution along s, so a supercritical evolution forms its horizon at $`s_{\rm BH} \propto (p - p_*)`$, i.e.
 $`r_{\rm BH} \propto (p - p_*)^{1/2}`$. This is the DSS counterpart of Rozali and Way's
 $`r_{\rm div} = \sqrt{2(\varepsilon-1)}`$, from an exact symmetry. γ∞ = 1/2 follows from γ = 1/λ and three facts that
-are certified for the solution with every harmonic: it exists for every D ≥ 200, λ = 2 is its only growing spherical
+are certified for the solution with every harmonic: it exists for every D ≥ 175, λ = 2 is its only growing spherical
 mode at D = ∞ apart from the shift of time, and λ(D) tends to 2 ([proof/A_all_modes_box.md](proof/A_all_modes_box.md)).
 
 **The one-harmonic model's 1.769.** There λ = 2 is not a root, for two reasons:

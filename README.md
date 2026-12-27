@@ -7,7 +7,7 @@ repeats itself on ever smaller scales, each echo smaller than the last by a fact
 black hole's size scales like (p − p*)^γ in the tuning parameter p. The echo period Δ and the critical exponent γ are
 the same for all initial data and depend on D.
 
-- **The echoing solution exists** for every real D ≥ 200 and at D = ∞ (certified, computer-assisted).
+- **The echoing solution exists** for every real D ≥ 175 and at D = ∞ (certified, computer-assisted).
 - **Δ tends to a finite limit**, Δ∞ = 1.643893745125357514 ± 8.7×10⁻¹⁹ (a rigorous enclosure).
 - **γ tends to 1/2**, from an exact growth rate at D = ∞ and the standard relation γ = 1/λ[^2].
 - **Δ is solved from D = 3.0000056 to 10⁵**, and one fitted formula gives Δ and γ from D = 4 up (numerical evidence).
@@ -23,7 +23,7 @@ Papers (PDF drafts, not reviewed outside this project):
 
 - [*Critical collapse from three to infinite dimensions*](paper/physics/dss_physics.pdf) (physics): the computed values
   and the further solutions.
-- [*The echoing critical solution in every dimension D ≥ 200*](paper/math/dss_math.pdf) (mathematics): the
+- [*The echoing critical solution in every dimension D ≥ 175*](paper/math/dss_math.pdf) (mathematics): the
   computer-assisted proof.
 - [*Infinitely many smooth self-similar solutions of the Einstein–scalar equations in every dimension
   D ≥ 4*](paper/echofree/echofree.pdf) (mathematics): the solutions without an echo.
@@ -37,7 +37,7 @@ it is.
 
 | Result | Value | Status |
 |---|---|---|
-| [The echoing solution exists](#what-is-proved-and-how) | for every real D ≥ 200 and at D = ∞ | certified |
+| [The echoing solution exists](#what-is-proved-and-how) | for every real D ≥ 175 and at D = ∞ | certified |
 | [It has one growing mode](#what-is-proved-and-how) | for every real D ≥ 772 and at D = ∞ | certified |
 | [Limit of Δ](#the-limit-d--) | finite, enclosed to 18 decimals | certified |
 | [Limit of Δ, fitted](#the-limit-d--) | two fits of the points agree with it | conditional on Δ analytic in 1/D |
@@ -56,14 +56,14 @@ it is.
 
 | Result | What it says | Status |
 |---|---|---|
-| The echoing solution exists | for every real D ≥ 200 and at D = ∞, exactly one in an explicit small ball ([proof](proof/A_all.md)) | certified |
+| The echoing solution exists | for every real D ≥ 175 and at D = ∞, exactly one in an explicit small ball ([proof](proof/A_all.md)) | certified |
 | It has one growing mode | exactly one growing spherical mode for every real D ≥ 772 and at D = ∞ ([proof](proof/A_all_modes_box.md)) | certified |
 | Proposition 1 | no order in 1/D fixes the period ([proof](LARGE_D.md#proposition-1-the-1n-expansion-never-fixes-the-period)) | proved; checked symbolically |
 | Exact inner modes | the growth rates 0 and 1 at D = ∞, from the shifts of phase and time, are exact ([proof](PROOF.md), section 2) | proved |
 | Proposition 5 | at D = ∞ the inner problem, in s = r²/(2(D − 2)), is a nonlinear heat equation, and a shift of r² is an exact mode with λ = 2 ([proof](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact)) | proved; checked symbolically |
 | γ∞ = 1/2 | the limit of γ, from γ = 1/λ | certified that 1/λ tends to 1/2; γ = 1/λ is the standard scaling argument[^2] |
 
-The solution is regular at the center and analytic across the past light cone. The solutions of all D ≥ 200 form one
+The solution is regular at the center and analytic across the past light cone. The solutions of all D ≥ 175 form one
 curve, continuous in 1/(D − 2). The growing mode is counted among modes that are smooth across the past light cone,
 apart from the shift of time. Its rate λ is exactly 2 at D = ∞ and tends to 2.
 
@@ -73,7 +73,7 @@ How each result was established, and who checked it:
 
 | Result | How, and what it assumes | Reviews |
 |---|---|---|
-| The echoing solution exists | a contraction in a space of power series with every harmonic, in ball arithmetic; no condition on the period | [box](proof/A_all_box_review.md), [finite D](proof/A_all_finite_review.md), [D from 200](proof/A_all_box4_review.md); a [second program](proof/A_all_box_second.md), reviewed too |
+| The echoing solution exists | a contraction in a space of power series with every harmonic, in ball arithmetic; no condition on the period | [box](proof/A_all_box_review.md), [finite D](proof/A_all_finite_review.md), [D from 200](proof/A_all_box4_review.md), [D from 175](proof/A_all_box5_review.md); for D ≥ 200 also a [second program](proof/A_all_box_second.md), reviewed too |
 | It has one growing mode | a certified count at D = ∞, two lines that no mode crosses down to D = 772, and an energy estimate for modes that are only smooth | [D = ∞](proof/A_all_modes_review.md), boxes [1](proof/A_all_modes_box_review.md), [2](proof/A_all_modes_box2_review.md) and [3](proof/A_all_modes_box3_review.md), [energy](proof/A_all_modes_energy_review.md); one program |
 | Proposition 1 | parity induction on the formal series | — |
 | Exact inner modes | symmetries | — |
