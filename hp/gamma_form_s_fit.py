@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""lambda = 1/gamma's limit and 1/n coefficients from the large-D readings (data/gamma_form_s.csv), n = D - 2.
+"""lambda = 1/gamma's limit and 1/n coefficients from the readings at D 250 and up (data/gamma_form_s.csv), n = D - 2.
 
 Each fit is the polynomial in 1/n through its points, solved at 60 digits: as many powers as points, with the constant
 free (its value at 1/n = 0 is lambda(infinity)) or fixed at 2. The fits are all points, and all but one of the ends (the
@@ -15,6 +15,10 @@ lowest D, the highest D, both). Their spread is a spread over fit choices, not a
         data/gamma_form_s_terms.csv: what a term of size 1 outside the series, such as log(n)/n^2, does to the four free
         constants, and the largest size whose spread still hides in the readings' own. The control puts 1/n^2 in its
         place, which the series holds, and must fail: it spreads nothing
+    cd hp && python3 gamma_form_s_fit.py neighbors [--mutate=noisy]
+        each reading at D 114 to 300 against the polynomial in 1/n through the 14 others nearest to it in log n. The largest
+        miss must be 1e-20 or less. The control puts back the reading at D 170, which export_gamma_form_s.py leaves out
+        because its determinant is noisy (state at M 64), and must fail
 """
 import csv
 import os
@@ -32,7 +36,24 @@ mp.mp.dps = 60
 
 def readings():
     with open(SRC, newline="") as fh:
-        return [(mp.mpf(r["D"]), mp.mpf(r["lam"])) for r in csv.DictReader(fh)]
+        return [(mp.mpf(r["D"]), mp.mpf(r["lam"])) for r in csv.DictReader(fh) if float(r["D"]) >= 250]
+
+
+def neighbors(mutate):
+    with open(SRC, newline="") as fh:
+        pts = [(mp.mpf(r["D"]), mp.mpf(r["lam"])) for r in csv.DictReader(fh)]
+    if mutate:
+        pts.append((mp.mpf(170), mp.mpf("2.01693367869185393184782158472")))
+    worst = mp.mpf(0)
+    for D, lam in sorted(p for p in pts if 114 <= p[0] <= 300):
+        near = sorted((p for p in pts if p[0] != D), key=lambda p: abs(mp.log((p[0] - 2) / (D - 2))))[:14]
+        x, xs = 1 / (D - 2), [1 / (d - 2) for d, _ in near]
+        miss = mp.fsum(v * mp.fprod((x - b) / (a - b) for b in xs if b != a) for a, (_, v) in zip(xs, near)) - lam
+        worst = max(worst, abs(miss))
+        print(f"D {mp.nstr(D, 6).removesuffix('.0')}: {mp.nstr(miss, 2)}")
+    ok = worst <= mp.mpf("1e-20")
+    print(f"largest miss {mp.nstr(worst, 2)}: {'pass' if ok else 'FAIL'}" + (f" (mutate={mutate})" if mutate else ""))
+    return 0 if ok else 1
 
 
 def solve(pts, first):
@@ -140,13 +161,15 @@ def cmd_terms(verify, mutate):
 def main():
     args = sys.argv[1:]
     mutate = next((a.split("=", 1)[1] for a in args if a.startswith("--mutate=")), "")
-    if mutate not in ("", "log", "noise", "analytic"):
-        print("--mutate takes log, noise or analytic")
+    if mutate not in ("", "log", "noise", "analytic", "noisy"):
+        print("--mutate takes log, noise, analytic or noisy")
         return 2
     if "terms" in args:
         return cmd_terms("--verify" in args, mutate)
     if "planted" in args:
         return planted(mutate)
+    if "neighbors" in args:
+        return neighbors(mutate)
     rows = fits(readings())
     if "--verify" in args:
         with open(OUT, newline="") as fh:
