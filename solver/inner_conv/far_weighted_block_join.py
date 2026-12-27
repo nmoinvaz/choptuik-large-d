@@ -2,7 +2,7 @@
 """far_weighted_block_join.py: does the weighted-norm certificate at D = 100 close with the block's certified constants (#89)?
 
     far_weighted_block_join.py join BLK.json XF.json F90.pkl F90X12.pkl D2.json [--json=OUT]     exit 0 when it closes, 1 when it does not
-    far_weighted_block_join.py check F90.pkl [--center=c90_73r_90_100.npz] [--mutate=norm|noD2|nodH|nobQ|norest|smallball]     planted model problems; each mutation must exit 1
+    far_weighted_block_join.py check F90.pkl [--center=c90_73r_90_100.npz] [--mutate=norm|noD2|nodH|nobQ|norest|smallball|ball]     planted model problems; each mutation must exit 1
 BLK.json: `far_weighted_block.py bounds` of the full case; XF.json: `far_weighted_defect.py bound`; F90.pkl, F90X12.pkl: the enclosures of the center at X 1.02, SG 0.2 and at
 X 1.2, SG 0.02; D2.json: `far_weighted_cert.py d2` at the first odd harmonic above M2.  data/far_weighted_cert.csv gives K, the sup norms M_s and the far operator dH.
 
@@ -72,7 +72,7 @@ def test(a, a_dag, b, c, d, xf, rest, kz2):
     Z = np.maximum(f[0] + f[1] / lam, lam * f[2] + f[3]); score = np.where(Z < 1, (1 - np.minimum(Z, 1)) ** 2 / (np.maximum(f[4], lam * f[5]) * fd.mixed(lam)), 0.0)
     if not score.max() > 0: return dict(out, ok=False, why="Z >= 1 at every lambda")
     lam = arb(float(lam[int(np.argmax(score))])); big = lambda u, v: u if u > v else v; Z = up(big(up(a + b / lam), up(lam * c + d))); R = up(big(xf, up(lam * rest))); assert Z < 1 and lam < a_dag
-    r = up(2 * R / (1 - Z)); g2 = up(G2(lam)); s = up(g2.sqrt() * r); kz = kz2(s)
+    r = up(2 * R / (1 - Z)); g2 = up(G2(lam)); s = up(g2.sqrt() * r) if MUTATE != "ball" else r; kz = kz2(s)
     if kz is None: return dict(out, ok=False, Z=Z, lam=lam, R=R, why="no radius S above the ball")
     m = (1 - Z) ** 2 / (2 * R * a_dag * kz * g2); return dict(out, ok=bool(m > 1), Z=Z, lam=lam, R=R, radius=r, sum_radius=s, KZ2=kz, G2=g2, margin=arb(m.lower()))
 
@@ -105,18 +105,18 @@ def show(t):
     print("  CLOSES" if t["ok"] else f"  DOES NOT CLOSE {t.get('why', '')}")
 
 
-def join(blk, xf, f90, f90x, d2):
-    o = json.load(open(blk)); xF = json.load(open(xf)); fl, flx = fb.load_fields(f90), fb.load_fields(f90x); D = json.load(open(d2)); J0, J, M, M2, Lm, N1 = o["J0"], o["J"], o["M"], o["M2"], o["Lm"], o["rows"] // (o["Lm"] + 1) - 1
+def join(blk, xfile, f90, f90x, d2):
+    o = json.load(open(blk)); xF = json.load(open(xfile)); fl, flx = fb.load_fields(f90), fb.load_fields(f90x); D = json.load(open(d2)); J0, J, M, M2, Lm, N1 = o["J0"], o["J"], o["M"], o["M2"], o["Lm"], o["rows"] // (o["Lm"] + 1) - 1
     nu1 = M2 + 2 if M2 % 2 else M2 + 1; assert o["meta"]["center"] == D["center_sha256"] == xF["center_sha256"], "the inputs belong to different centers"; assert (xF["J"], xF["M"], xF["J0"]) == (J, M, J0), "X'F is of another block"
     name = xF["center"]; D2 = arb([r["bound"] for r in D["rows"] if r["J0"] == J0 and r["quantity"] == f"D2_sqrtCR_nu1_{nu1}"][0]); dH = cert(name, J0, "Lemma_C_far_Op"); H, E, T = o["hat"], dict(o["err"]), o["tail"]
-    f2 = max(1.0, iter_factor(fl, J0) / 1.5); E["iter"] *= f2; E["iter_omega"] *= f2; ch, cp = opz_tail(fb.Young(fl, J0), fb.Young(flx, J0), Lm, N1)
+    f2 = max(1.0, iter_factor(fl, J0) / 1.5); assert 1.5 * f2 <= 2, "far_weighted_defect.exact_block takes 2 for the iteration factor"; E["iter"] *= f2; E["iter_omega"] *= f2; ch, cp = opz_tail(fb.Young(fl, J0), fb.Young(flx, J0), Lm, N1)
     q = lambda *v: up(sum((arb(x) ** 2 for x in v), arb(0)).sqrt()); core = arb(E["round"]) + E["iter"] + E["field"]; om = arb(E["round_omega"]) + E["iter_omega"] + E["field_omega"]
     e_bb = q(core + E["leave_bb"], om + E["leave_omega_b"]); e_N = up(core + E["leave_blk"]); e_c = q(core + E["leave_out_b"], om + E["leave_omega"]); e_d = up(core + E["leave_out"])
     ad = arb(H["a_dag"]); a = up(H["a"] + ad * e_bb); bN = up(H["bN"] + ad * e_N); c = q(H["c"] + e_c, T["c_harm"][0], T["c_pow"][0], ch, cp)
-    tN = q(H["dN"] + e_d, T["d_harm"][0], T["d_pow"][0]); assert a <= xF["a"], "the bound of X'F was made for a smaller |1 - X'A|"
+    tN = q(H["dN"] + e_d, T["d_harm"][0], T["d_pow"][0]); xf = up(arb(xF["block"]) * ((1 + a) / (1 + arb(xF["a"])) if a > xF["a"] else 1))      # |X'P F| <= (1 + a)/(1 - a'') |X''P F|, stored for the a of XF.json
     print(f"{name}: J {J} M {M} M2 {M2} Lm {Lm} N1 {N1} J0 {J0}: iteration factor {1.5 * f2:.3f}, omega rows beyond the box {float(ch):.2e} (harmonics) {float(cp):.2e} (powers); D2 at {nu1} {float(D2):.6g}")
     print(f"  a {float(a):.6g} b_N {float(bN):.6g} bQ {o['bQ_cert'][0]:.6g} c {float(c):.6g} tau_N {float(tN):.6g} dH {float(dH):.6g}")
-    t = test(a, ad, q(bN, o["bQ_cert"][0]), c, q(tN, D2, dH), xF["block"], xF["rest"], kz2_of(name, J0, fl.omega)); show(t)
+    t = test(a, ad, q(bN, o["bQ_cert"][0]), c, q(tN, D2, dH), xf, xF["rest"], kz2_of(name, J0, fl.omega)); show(t)
     if "json" in KW: json.dump({k: (v if isinstance(v, (bool, str)) else float(v)) for k, v in dict(t, D2=D2, dH=dH, tau_N=tN, b_N=bN, bQ=o["bQ_cert"][0], c_omega_harm=ch, c_omega_pow=cp, iter_factor=1.5 * f2, code=o["meta"]["code"], center=name, center_sha256=o["meta"]["center"]).items()}, open(KW["json"], "w"), indent=1)
     return 0 if t["ok"] else 1
 
@@ -149,6 +149,9 @@ def check(f90):
         print(f"{'ok  ' if ok else 'FAIL'} b {b:.3f} c {c} d {d:.3f}: Z {float(t.get('Z', 9)):.4f} at lambda {float(t.get('lam', 0)):.3f}, margin {m:.2f}; the worst map keeps its fixed point to {lo:.2f} times the defect")
     kz = kz2_of(center, 90, fl.omega); small, big = kz(arb(0)), kz(arb("1e-5")); ref = cert(center, 90, "K_Z2_S0"); ok = small <= 1.001 * ref and big > 1.05 * small; bad += not ok
     print(f"{'ok  ' if ok else 'FAIL'} K Z2~ for a ball of radius 0: {float(small):.1f} (certified limit {float(ref):.1f}); of radius 1e-5: {float(big):.1f}, must be larger")
+    seen = []; t = test(0.02, dag, 0.6, 0.08, 0.73, 1.8e-16, 3.4e-16, lambda s: seen.append(s) or arb(k0)); y = np.linspace(0, 1, 100001)
+    far = float((np.sqrt(y * y + 1 / float(t["lam"]) ** 2) + np.sqrt(1 - y * y)).max() * 2 * float(t["R"]) / (1 - float(t["Z"]))); ok = far * (1 - 1e-9) <= float(seen[0]) <= 1.01 * far; bad += not ok
+    print(f"{'ok  ' if ok else 'FAIL'} the ball given to K Z2~: {float(seen[0]):.4e}, the largest ||Y||_w + |omega| at |x|_* = 2R/(1 - Z): {far:.4e}")
     t = test(arb("0.3"), arb(dag), arb("2.0"), arb("0.2"), arb("0.7"), 1.8e-16, 3.4e-16, kz); ok = not t["ok"]; bad += not ok; print(f"{'ok  ' if ok else 'FAIL'} b c above (1 - a)(1 - d) does not close: {t.get('why')}")
     print("PASS" if not bad else f"{bad} FAILED"); return 1 if bad else 0
 

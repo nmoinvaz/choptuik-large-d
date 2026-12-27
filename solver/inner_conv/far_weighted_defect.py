@@ -11,7 +11,7 @@ everything it uses (section 3 of proof/A_far_weighted_block.md gives the float b
     far_weighted_defect.py allowed --a=2.68e-7 --b=0.5447 --c=0.0707 --d=0.7241 --adag=8.9002e7 --kz2=7656 [--block=1.79e-16 --rest=3.43e-16]     the best lambda, the R it allows
     far_weighted_defect.py check --fields=F90.pkl --center=C.npz [--mutate=plain|sign|omega|norm]     X'(F(x0 + d) - F(x0)) = -d for a planted d, J 12, and G; a minute
     far_weighted_defect.py bound --fields=F90.pkl --center=C.npz [--fields_x=F90X12.pkl --out=XF.json --J=90 --M=33 --L=220 --J0=90 --Lm=131 --a=0.02]     |X'P F| and ||(1 - P)F|| in balls, 6 minutes
-    far_weighted_defect.py check_bound --fields=F90.pkl --center=C.npz [--mutate=cut|power|section|value]     its three parts at J 12, a minute
+    far_weighted_defect.py check_bound --fields=F90.pkl --center=C.npz [--mutate=cut|power|section|value|kappa]     its four parts at J 12, a minute
 
 F90.pkl is the enclosure `far_weighted_cert.py fields` writes; run from solver/inner_conv."""
 import csv
@@ -136,7 +136,7 @@ def rows_in_balls(center, J, L, X=1.0, SG=0.02):
     e = arb(1) / 98; w = arb(ct.omega); Y = res["Y"]; sc = arb(2) ** -fc.PB; at = lambda A, p, i: acb(arb(int(A.re[p, i])) * sc, arb(int(A.im[p, i])) * sc)
 
     def read(p, mu): v = (1 + e * (2 * p + 1)) / acb(2 * p + 1, mu * w) * at(G, p, L + mu) - at(Y, p, L + mu); m = complex(v.mid()); return m, float((v - acb(arb(m.real), arb(m.imag))).abs_upper()) * fc.MARG
-    return ct, G.e, read
+    return ct, G.e, read, (X, SG)
 
 
 def exact_block(fl, J, M, Lm, J0):
@@ -145,6 +145,12 @@ def exact_block(fl, J, M, Lm, J0):
     nX = fb.op_upper(X * sc)[0] + fb.wround(X * sc); a = (l2((np.eye(n + 1) - X @ A) * sc) + l2(g * (np.abs(X) @ np.abs(A) + np.eye(n + 1)) * sc)) * (1 + 1e-9)
     E = fb.errors(fl, mt, J, M, M + 2, Lm, J0, 2.0); err = float(np.hypot(E["round"] + 2 * E["iter"] + E["field"] + E["leave_bb"], E["round_omega"] + 2 * E["iter_omega"] + E["field_omega"] + E["leave_omega_b"])) * (0.0 if KW.get("mutate") == "section" else 1.0)
     return dict(X=X, A=A, wB=wB, jr=mt.jr[W.rb], mr=mt.mr[W.rb], nX=nX, a=a + nX * err, err=err, g=g)
+
+
+def row_weight(ct, J, M, J0, norm):
+    """kappa: ||A_e v||_w on the block is at most kappa times the l1 norm sum |v_{p,m}| X^p e^{SG |m|} of the array, (X, SG) = norm"""
+    X, SG = (fc.Wt.X, fc.Wt.SG) if KW.get("mutate") == "kappa" else norm
+    return max((1 + (p + m) / J0) ** 2 * X ** -p * np.exp(-SG * m) for p in range(J + 1) for m in range(1, M + 1)) * float(fc.alpha_sup(ct.e, ct.omega, 0, True).upper()) * fc.MARG
 
 
 def outside_in_balls(res, sha, J, M, J0):
@@ -161,10 +167,10 @@ def outside_in_balls(res, sha, J, M, J0):
 def bound():
     J, M, L, J0, Lm = opt("J", 90), opt("M", 33), opt("L", 220), opt("J0", 90.0), opt("Lm", 131); a1 = opt("a", 0.02); sha = hashlib.sha256(open(KW["center"], "rb").read()).hexdigest()
     assert sha == fb._Unpickler(open(KW["fields"], "rb")).load()["center_sha256"], "the fields belong to another center"
-    rest = outside_in_balls(fb._Unpickler(open(KW["fields_x"], "rb")).load(), sha, J, M, J0) if "fields_x" in KW else None; ct, rem, read = rows_in_balls(KW["center"], J, L); say(f"c Z modulo power {J + 2}: remainder {rem:.2e}"); B = exact_block(fb.load_fields(KW["fields"]), J, M, Lm, J0); assert B["a"] < 1
+    rest = outside_in_balls(fb._Unpickler(open(KW["fields_x"], "rb")).load(), sha, J, M, J0) if "fields_x" in KW else None; ct, rem, read, norm = rows_in_balls(KW["center"], J, L); say(f"c Z modulo power {J + 2}: remainder {rem:.2e}"); B = exact_block(fb.load_fields(KW["fields"]), J, M, Lm, J0); assert B["a"] < 1
     say(f"block of {len(B['jr'])} rows: |X''| <= {B['nX']:.5e}, |1 - X''A| <= {B['a']:.2e} (section off by {B['err']:.1e})"); F, dF = np.zeros(len(B["wB"]), complex), np.zeros(len(B["wB"]))
     for k, (p, mu) in enumerate(zip(B["jr"], B["mr"])): F[k], dF[k] = read(int(p), int(mu))
-    kap = max((1 + (p + m) / J0) ** 2 * fc.Wt.X ** -p * np.exp(-fc.Wt.SG * m) for p in range(J + 1) for m in range(1, M + 1)) * float(fc.alpha_sup(ct.e, ct.omega, 0, True).upper()) * fc.MARG
+    kap = row_weight(ct, J, M, J0, norm)
     val = l2(B["X"] @ F * B["wB"]); rnd = l2(B["g"] * (np.abs(B["X"]) @ np.abs(F)) * B["wB"]); tail = B["nX"] * (kap * rem + l2(dF * B["wB"])); top = (1 + a1) / (1 - B["a"]) * (val + rnd + tail) * (1 + 1e-9)
     say(f"|X''P F|: value {val:.4e}, rounding {rnd:.2e}, remainder {tail:.2e}"); say(f"J {J} M {M} J0 {J0:g}: |X'P F| <= {top:.4e} for every X' with |1 - X'A| <= {a1}, center {sha[:16]}")
     if rest is not None: say(f"||(1 - P)F||_w <= {rest:.4e}")
@@ -180,8 +186,10 @@ def check_bound():
     print(f"{'ok  ' if ok else 'FAIL'} harmonics to 24 or 100: the rows differ by {top:.2e}, remainder {r1[1]:.2e}")
     KW.pop("mutate", None); ct, res = center_fields(tmp, 18, 100); F = residual(res, ct.omega, ct.e, J); w2 = np.array([F[p, 100 + m] for p, m in at]) * (1.001 if mut == "value" else 1.0); rel = l2(w2 - v2) / l2(w2); ok = rel < 1e-9; bad += not ok
     print(f"{'ok  ' if ok else 'FAIL'} the rows of F against the iteration with powers to 18: relative difference {rel:.1e}"); KW["mutate"] = mut
-    fl = fb.load_fields(KW["fields"]); B1, B2 = exact_block(fl, J, M, 21, 90.0), exact_block(fl, J, M, 90, 90.0); sc = B1["wB"][:, None] / B1["wB"][None, :]; d = float(np.linalg.norm((B2["A"] - B1["A"]) * sc, 2)); ok = 1e-14 < d <= B1["err"]; bad += not ok
-    print(f"{'ok  ' if ok else 'FAIL'} section to harmonic 21 or 90: the block differs by {d:.2e}, bound {B1['err']:.2e}"); print("exit", int(bad > 0), f"{time.time() - T0:.0f} s"); return int(bad > 0)
+    fl = fb.load_fields(KW["fields"]); B1, B2 = exact_block(fl, J, M, 21, 90.0), exact_block(fl, J, M, 90, 90.0); (X, SG), al = r2[3], float(fc.alpha_sup(r2[0].e, r2[0].omega, 0, True).upper()); sc = B1["wB"][:, None] / B1["wB"][None, :]; d = float(np.linalg.norm((B2["A"] - B1["A"]) * sc, 2)); ok = 1e-14 < d <= B1["err"]; bad += not ok
+    print(f"{'ok  ' if ok else 'FAIL'} section to harmonic 21 or 90: the block differs by {d:.2e}, bound {B1['err']:.2e}")
+    kap, need = row_weight(r2[0], J, M, 90.0, r2[3]), max(al * (1 + (p + abs(m)) / 90.0) ** 2 / (X ** p * np.exp(SG * abs(m))) for p, m in at); ok = need <= kap; bad += not ok
+    print(f"{'ok  ' if ok else 'FAIL'} the weight of the remainder in the rows, one entry at a time: {need:.4f}, kappa {kap:.4f}"); print("exit", int(bad > 0), f"{time.time() - T0:.0f} s"); return int(bad > 0)
 
 
 def allowed():
@@ -200,7 +208,7 @@ def check():
     dF = out[1][0] - out[0][0]; got = -b.solve(dF) * (-1.0 if mut == "sign" else 1.0); got = -np.append(dF[b.jr, L + b.mr], 0.0) if mut == "plain" else got; want = b.read(z, xs[1] - xs[0])
     if mut == "omega": got[-1] = 0.0
     wt = np.append((1 + (b.jr + np.abs(b.mr)) / 90.0) ** 2, 1.0); rel = l2((got - want) * wt) / l2(want * wt); ok = rel < 1e-5; bad += not ok; print(f"{'ok  ' if ok else 'FAIL'} X'(F(x0 + d) - F(x0)) = -d: relative error {rel:.2e} (|d| {l2(want * wt):.3e})")
-    o = b.norms(out[1][0], 90.0); ok = abs(o["omega"] - abs(want[-1])) < 1e-3 * abs(want[-1]) * (0 if mut == "omega" else 1); bad += not ok; print(f"{'ok  ' if ok else 'FAIL'} norms: the planted step's omega part {o['omega']:.6e} against {abs(want[-1]):.6e}")
+    o = b.norms(dF * (1.01 if mut == "omega" else 1.0), 90.0); ok = abs(o["omega"] - abs(want[-1])) < 1e-3 * abs(want[-1]); bad += not ok; print(f"{'ok  ' if ok else 'FAIL'} norms: the planted step's omega part {o['omega']:.6e} against {abs(want[-1]):.6e}")
     for lam in (0.4, 1.0, 2.5):
         u = np.abs(rng.standard_normal((200000, 3))); s = np.maximum(np.hypot(u[:, 0], u[:, 1]), lam * u[:, 2]); top = float(((np.hypot(u[:, 0], u[:, 2]) + u[:, 1]) / s).max()); G = float(np.sqrt(mixed(lam) if mut != "norm" else 1 + 1 / lam ** 2))
         ok = 0.99 * G < top <= G * (1 + 1e-12); bad += not ok; print(f"{'ok  ' if ok else 'FAIL'} G at lambda {lam}: {G:.5f}, largest of 200000 random vectors {top:.5f}")
