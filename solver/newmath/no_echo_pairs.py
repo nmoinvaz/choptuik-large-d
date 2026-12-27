@@ -2,7 +2,7 @@
 """no_echo_pairs.py [--D=4.5,5,12,inf] [--j=1,2,3,4] [--K=80|auto] [--target=-4] [--csv=FILE] [--mutate=shift]: every rate of the modes of the smooth solutions without an
 echo (no_echo.py) whose real part lies above the resolution limit and whose |Im| < 12, real or complex, by the late coefficient of no_echo_modes.py.
 Other modes: --merge=a.csv,b.csv --csv=OUT (a later file replaces an earlier one for the same D and j; rows whose limit is above 0.3 are dropped), --summary=CSV and --follow=CSV
-(tables for the note), --edge=LO (real rates in (LO, -0.5) at K and 5K/4), --exponent (the exponent nu at the cone against its formula), --bracket=Da,Db,Re,Im.
+(tables for the note), --edge=LO (real rates in (LO, -0.5) at K and 5K/4), --exponent (the exponent nu at the cone against its formula), --bracket=Da,Db,Re,Im [--level=0] (follows a pair from Da to Db and bisects D to 1e-3 where its real part meets the level; exit 1 when it does not).
 
 A rate is a zero of the late coefficient F(lam), an entire function of lam. Real rates are its sign changes (grid 0.1, 0.02 when the winding count is higher). Complex ones are found by
 the winding number of F around boxes of the upper half plane (Im from 0.002 to 12), halved until a box holds one zero, and then by Newton; the total winding of the whole box must equal
@@ -198,9 +198,14 @@ if __name__ == "__main__":
     if "edge" in kw: edge(kw.get("D", "12"), int(kw.get("j", 1)), int(kw.get("K", 80)), float(kw["edge"])); sys.exit(0)
     if "exponent" in kw: exponent(kw.get("D", "12"), int(kw.get("j", 1)), int(kw.get("K", 80))); sys.exit(0)
     if "bracket" in kw:
-        lo, hi, z0 = kw["bracket"].split(","), None, None; (Da, Db), j, K = (float(lo[0]), float(lo[1])), int(kw.get("j", 1)), int(kw.get("K", 80)); z0 = complex(float(lo[2]), float(lo[3]))
-        ra, za = track(Da, j, K, z0); rb, zb = track(Db, j, K, za)
-        print(f"D {Da:g}: {za:.9f}   D {Db:g}: {zb:.9f}"); sys.exit(0 if za.real * zb.real < 0 else 1)
+        Da, Db, z0re, z0im = (float(v) for v in kw["bracket"].split(",")); j, K, lev = int(kw.get("j", 1)), int(kw.get("K", 80)), float(kw.get("level", 0))
+        ra, za = track(Da, j, K, complex(z0re, z0im)); rb, zb = track(Db, j, K, za); print(f"D {Da:g}: {za:.9f}   D {Db:g}: {zb:.9f}   (Re - {lev:g} changes sign: {(za.real - lev) * (zb.real - lev) < 0})")
+        if (za.real - lev) * (zb.real - lev) >= 0: sys.exit(1)
+        while abs(Db - Da) > 1e-3:
+            Dm = (Da + Db) / 2; rm, zm = track(Dm, j, K, za + (zb - za) * (Dm - Da) / (Db - Da))
+            if (zm.real - lev) * (za.real - lev) > 0: Da, za = Dm, zm
+            else: Db, zb = Dm, zm
+        print(f"Re = {lev:g} between D = {Da:.4f} and {Db:.4f}; at D = {(Da + Db) / 2:.4f} the rate is {za:.6f}, period 2 pi / Im = {2 * math.pi / za.imag:.3f}"); sys.exit(0)
     K0 = kw.get("K", "80"); bad = 0; allrows = []
     for D in kw.get("D", "12").split(","):
         for j in map(int, kw.get("j", "1,2,3").split(",")):
