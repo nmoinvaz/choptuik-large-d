@@ -563,7 +563,7 @@ the second test had reached 0.48 and 0.50 next to the end.
 
 **Threshold needs one change of label.** A threshold has exactly one change of label along p, over all runs of the
 bracket and the scan. A second change farther than 1e-13 from p* means not a threshold; one closer is at rounding level,
-is reported with its distance, and leaves the result undecided. This bar was fixed at 03:15 UTC on 27 December 2026 and
+is reported with its distance, and leaves the result undecided. This bar was fixed at 03:14 UTC on 27 December 2026 and
 the shallow rule at 02:56, both before any run of solution 2 under them; the runs of solution 2 above were made earlier.
 
 | Bisection | Changes of label | Farther than 1e-13 | Smallest scale falls, black hole / other | Called |
