@@ -148,7 +148,7 @@ def summary(fn):
         print(f"| {D} | {j} | {float(rs[0][2]):.6f} | {rs[0][6]} | {float(rs[0][8]):.1f} | {sum(r[9] == 'real' for r in st)} | {len(pr)} | {len(rs) - len(st)} | {near} | {nr} |")
     ok = [r for r in rows if float(r[7]) < 1e-6]; pairs = [r for r in ok if r[9] == "pair"]; best = max(pairs, key=lambda r: float(r[4]))
     print(f"\n{len(keys)} cases, {len(ok)} stable rates ({sum(r[9] == 'real' for r in ok)} real, {len(pairs)} complex pairs) and {len(rows) - len(ok)} that move; the pair nearest to zero is {float(best[4]):.4f} ± {float(best[5]):.4f}i "
-          f"(D {best[0]}, r_{best[1]}); the largest |Im| of a stable pair is {max(float(r[5]) for r in pairs):.4f}; stable pairs with Re >= 0: {sum(float(r[4]) >= 0 for r in pairs)}; "
+          f"(D {best[0]}, r_{best[1]}); |Im| of a stable pair lies between {min(float(r[5]) for r in pairs):.4f} and {max(float(r[5]) for r in pairs):.4f}; stable pairs with Re >= 0: {sum(float(r[4]) >= 0 for r in pairs)}; "
           f"the stable negative real rate nearest to zero: {max(float(r[4]) for r in ok if r[9] == 'real' and float(r[4]) < 0):.4f}; "
           f"the largest real part of any complex zero found, moving or not: {max(float(r[4]) for r in rows if r[9] == 'pair'):.4f}")
 

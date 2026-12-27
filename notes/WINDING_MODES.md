@@ -297,9 +297,10 @@ is skipped.
 
 *Forecast and outcome* (`forecast.md`). Before the run: 5 to 10 minutes a case on four processes, 100 minutes for 48
 cases, and I expected pairs between $`-3`$ and $`-0.5`$ (from an earlier winding count at D 12 that showed two zeros
-more than the real ones). Outcome: 3 to 5 minutes a case at $`K = 80`$, 14 minutes at $`K = 180`$, about 80 minutes of
-wall time for the whole list, the runs at larger $`K`$ included; the pairs are all below $`-1.58`$, not between $`-3`$
-and $`-0.5`$ as I expected for the nearest, and there are none above $`-1.58`$.
+more than the real ones). Outcome: 3 to 5 minutes a case at $`K = 80`$, 14 minutes at $`K = 180`$ (the first pass at D
+4.5; the final table has $`K = 160`$ there), about 80 minutes of wall time for the whole list, the runs at larger $`K`$
+included; the pairs are all below $`-1.58`$, not between $`-3`$ and $`-0.5`$ as I expected for the nearest, and there
+are none above $`-1.58`$.
 
 *What ran.* 34 of the 52 cases $`(D, j)`$ with $`D = 4, 4.5, 5, 5.5, 6, 7, 8, 10, 12, 16, 22, 40, \infty`$ and
 $`j = 1 \dots 4`$ (the log lines are in `final/` of the raw folder). The rest were skipped, for one of two reasons, each
@@ -320,8 +321,8 @@ two conjugate rates, not an error bar. The only errors in this section are the c
 
 | D | j | r_j | K | limit | stable real | stable pairs | moving | nearest pair | nearest real below 0 |
 |---|---|---|---|---|---|---|---|---|---|
-| 4.5 | 1 | 1.138291 | 180 | -3.8 | 5 | 1 | 2 | -1.5884 ± 0.1934i | -0.6060 |
-| 5 | 1 | 1.189013 | 140 | -6.3 | 5 | 2 | 2 | -1.7308 ± 0.2227i | -0.6767 |
+| 4.5 | 1 | 1.138291 | 160 | -3.0 | 4 | 1 | 1 | -1.5884 ± 0.1934i | -0.6060 |
+| 5 | 1 | 1.189013 | 120 | -5.9 | 4 | 2 | 3 | -1.7308 ± 0.2227i | -0.6767 |
 | 5.5 | 1 | 1.229875 | 80 | -5.7 | 4 | 1 | 3 | -1.8487 ± 0.2459i | -0.7362 |
 | 6 | 1 | 1.263552 | 80 | -7.6 | 5 | 2 | 3 | -1.9481 ± 0.2647i | -0.7870 |
 | 6 | 2 | 1.454221 | 160 | -4.1 | 6 | 1 | 2 | -2.1073 ± 0.2660i | -0.5763 |
@@ -337,7 +338,7 @@ two conjugate rates, not an error bar. The only errors in this section are the c
 | 12 | 1 | 1.444580 | 80 | -27.4 | 13 | 10 | 2 | -2.5206 ± 0.3562i | -1.0908 |
 | 12 | 2 | 1.754121 | 80 | -23.4 | 10 | 5 | 10 | -2.9637 ± 0.4136i | -0.8770 |
 | 12 | 3 | 1.968294 | 80 | -17.6 | 8 | 1 | 15 | -3.2659 ± 0.4292i | -0.7399 |
-| 12 | 4 | 2.125599 | 80 | -3.6 | 6 | 0 | 4 | none | -0.6418 |
+| 12 | 4 | 2.125599 | 100 | -6.5 | 8 | 0 | 6 | none | -0.6418 |
 | 16 | 1 | 1.489162 | 80 | -27.5 | 13 | 10 | 0 | -2.6723 ± 0.3740i | -1.1743 |
 | 16 | 2 | 1.835902 | 80 | -24.1 | 16 | 6 | 4 | -3.2237 ± 0.4349i | -0.9718 |
 | 16 | 3 | 2.086257 | 80 | -21.3 | 12 | 4 | 11 | -3.6218 ± 0.4420i | -0.8395 |
@@ -355,9 +356,9 @@ two conjugate rates, not an error bar. The only errors in this section are the c
 | inf | 3 | 2.511055 | 80 | -64.0 | 21 | 15 | 11 | -4.4380 ± 0.2055i | -1.2620 |
 | inf | 4 | 2.866293 | 80 | -64.0 | 15 | 12 | 17 | -5.3119 ± 0.3592i | -1.2187 |
 
-34 cases, 549 stable rates (370 real, 179 complex pairs) and 179 that move; the pair nearest to zero is -1.5884 ±
-0.1934i (D 4.5, r_1); the largest |Im| of a stable pair is 0.5626; stable pairs with Re >= 0: 0; the largest real part
-of a stable real rate other than 1 and the growing ones: -0.5735.
+34 cases, 549 stable rates (370 real, 179 complex pairs) and 181 that move; the pair nearest to zero is -1.5884 ±
+0.1934i (D 4.5, r_1); |Im| of a stable pair lies between 0.0201 and 0.5626; stable pairs with Re >= 0: 0; the stable
+negative real rate nearest to zero: -0.5735; the largest real part of any complex zero found, moving or not: -1.5884.
 
 *Following the nearest pair in $`D`$* (`no_echo_pairs.py --follow=no_echo_pairs.csv`; the pair with the largest real
 part at each $`D`$; the straight line is an extrapolation from the three smallest $`D`$ of that $`j`$, in $`1/D`$, not
@@ -385,20 +386,21 @@ between $`D`$ with a smooth $`\mathrm{Im}`$). **No pair crosses, and no bracket 
 mode, `--bracket=Da,Db,Re,Im --level=L`, was only tested: on the pair of $`r_1`$ from $`D = 12`$ to 16 it finds
 $`\mathrm{Re}\,\lambda = -2.6`$ at $`D = 13.8188`$, period 17.171, exit 0, and for the level 0 it reports no sign
 change, exit 1; `bracket_*.log`.) Had one crossed, its period would be $`2\pi/\mathrm{Im}\,\lambda`$: with
-$`\mathrm{Im}\,\lambda`$ between 0.2 and 0.56 for every stable pair, 16 to 33 in $`\tau`$, ten times the 1.6 to 3 of an
-echo.
+$`\mathrm{Im}\,\lambda`$ between 0.02 and 0.56 for the stable pairs, 11 to 310 in $`\tau`$, several times to a hundred
+times the 1.6 to 3 of an echo.
 
 ### 2.4 Verdict
 
 **Is there a branch of winding solutions from an echo-free solution in the range searched?** No pair of modes of
 $`r_1, \dots, r_4`$ comes within 1.58 of the imaginary axis. All 179 stable complex pairs have
-$`\mathrm{Re}\,\lambda \le -1.588`$ and $`|\mathrm{Im}\,\lambda| \le 0.563`$; none has $`\mathrm{Re}\,\lambda \ge 0`$;
-the nearest decaying real rate is $`-0.5735`$ or farther. So, for the $`D`$ and $`j`$ of the table and for
-$`|\mathrm{Im}\,\lambda| < 12`$, no pair of modes crosses $`\mathrm{Re}\,\lambda = 0`$, and no family of winding
-solutions starts at an echo-free solution there. *Status:* numerical evidence, from the late coefficient of the series
-at $`K`$ and $`5K/4`$, with the resolution limit of 2.1 (Re $`\lambda`$ above $`-3.7`$ to $`-27`$ for finite $`D`$, set
-by the case). The grid in $`D`$ is coarse. The pair of $`r_1`$ nearest to zero moves by at most 0.29 per unit $`D`$
-between neighbouring $`D`$, so a crossing between two of them would need a rate five times larger.
+$`|\mathrm{Im}\,\lambda| \le 0.563`$, and every complex zero found, stable or moving, has
+$`\mathrm{Re}\,\lambda \le -1.588`$; none has $`\mathrm{Re}\,\lambda \ge 0`$; the nearest decaying real rate is
+$`-0.5735`$ or farther. So, for the $`D`$ and $`j`$ of the table and for $`|\mathrm{Im}\,\lambda| < 12`$, no pair of
+modes crosses $`\mathrm{Re}\,\lambda = 0`$, and no family of winding solutions starts at an echo-free solution there.
+*Status:* numerical evidence, from the late coefficient of the series at $`K`$ and $`5K/4`$, with the resolution limit
+of 2.1 (Re $`\lambda`$ above $`-3`$ to $`-27`$ for finite $`D`$, set by the case). The grid in $`D`$ is coarse. The pair
+of $`r_1`$ nearest to zero moves by at most 0.29 per unit $`D`$ between neighbouring $`D`$, so a crossing between two of
+them would need a rate five times larger.
 
 **What the negative answer does not exclude.**
 
