@@ -8,6 +8,8 @@ keeps the tag, and replaces in memory only Point.curvature, adding the function 
 join twice, with Cauchy's estimate of the files on disk and with the new bound, and prints both. The samples do not use the bound.
 It stops unless that file and the five on disk have the sha256 written below, so run it in a checkout with the samples' nk_point.py.
 
+It refuses samples whose H is frozen above different powers (nk_box_tau.py): a bound on the ellipses at one power does not go with a tau at another.
+
 Its own check: with S(t) = |X'A| k(t) G(t) of grow, which majorizes the derivative's parts, S has no negative coefficient, so the second difference of S at 0, h, 2h is at
 least S''(0) and, for h small, at most any 2 (S(t) - S(0) - t S'(0))/(t - r)^2: the new C must be at least it at every call. --mutate=curv halves the new C and must be
 refused. That S majorizes K is checked by nk_curvature_check.py of 1dde7ce1c, not here. --mutate=center and --mutate=inverse0 are the box's controls, passed on to join.
@@ -45,6 +47,16 @@ if wrong:
     sys.exit(f"REFUSED: not the bytes this join was reviewed with: {', '.join(wrong)}")
 print(f"Point.curvature and slope taken from {source or COMMIT + ' by git'}; on disk: " + ", ".join(f"{k} {v[:12]}" for k, v in sums.items()), flush=True)
 
+import numpy as np  # noqa: E402
+
+args = [v for v in sys.argv[1:] if not v.startswith("--")]
+assert args[:1] == ["join"], "only join"
+ending = next((v.split("=", 1)[1] for v in sys.argv[1:] if v.startswith("--mutate=")), "")
+frozen = {int(v["freeze"]) if "freeze" in v.files else 0 for v in (np.load(os.path.join(args[4], f"s{args[7]}_{i}{ending}.npz")) for i in range(int(args[7])))}
+if len(frozen) > 1 and not ending:
+    sys.exit(f"REFUSED: the samples have H frozen above different powers: {sorted(frozen)} (0: the window's end)")
+print(f"H frozen above {'the window' if not max(frozen) else max(frozen)} in the samples", flush=True)
+
 import nk_box  # noqa: E402  both read their options at import
 import nk_point  # noqa: E402
 
@@ -77,7 +89,6 @@ def bound(label, fn, check):
     return curvature
 
 
-assert [v for v in sys.argv[1:] if not v.startswith("--")][:1] == ["join"], "only join"
 codes = []
 for label, fn, check in (("Cauchy's", old, False), (f"{COMMIT}'s", new, True)):
     nk_point.Point.curvature = bound(label, fn, check)

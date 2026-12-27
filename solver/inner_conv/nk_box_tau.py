@@ -4,10 +4,11 @@
     python3 nk_box_tau.py LO HI K DIR J M N I OUT [the options the samples were made with] --freeze=N0 [--mutate=XA|power|freeze]
 
 nk_box.py carries values from the nodes to the box with H frozen above a power N0, so that it has no pole near the box, and takes N0 = Jc + dN, the last power of its
-window. N0 is a free choice. A sample's own bounds hold for the true H at its node, and the frozen H enters in two places only: tau, the change of a column and of X'F
+window. Any N0 at or above the window will do: H and the frozen H then agree on every power of the window, the remainder's bound |H| <= 1 holds for both, and the ball E
+was enclosed in holds the frozen fixed point too, so every stored norm bounds the frozen fields. Below the window nothing bounds them. A sample's own bounds hold for the true H at its node, and the frozen H enters in two places only: tau, the change of a column and of X'F
 at real e, which falls like q^-(N0 + 1) for every weight q at which E's equation contracts, and the bound B on the ellipses (middle sample), where |H| is at most
-(1 + |e|)/(1 - (2 N0 + 1) max(0, -Re e)) and the pole at e = -1/(2 N0 + 1) must stay outside. For powers between the window's end and N0 the norm beyond the window, times
-1 + that bound, holds the change of H already.
+(1 + |e|)/(1 - (2 N0 + 1) max(0, -Re e)) and the pole at e = -1/(2 N0 + 1) must stay outside. On every power above the window the frozen H at e' differs from
+H at the center by at most 1 + that bound; times the remainder of what H acts on, this is a term of nk_box.py's `change` already.
 This script forms the fields of the sample again and takes everything else from the stored file. With N0 = Jc + dN it must give the stored tV and tF, and B, to 1e-9, or
 it exits 1 and writes nothing. Then it writes OUT/s<N>_<I>.npz, the stored sample with tV, tF and B at N0 = --freeze and the number `freeze`. nk_box.py and nk_point.py are
 imported as they are on disk: they must be the samples' files, whose hash the samples' tag holds. poly.json must be in OUT too for the join.
