@@ -81,9 +81,9 @@ def main(argv):
     svg.text((X(ZOOM[0]) + X(ZOOM[1])) / 2, y + 14, "below", size=10, fill=INK_SOFT, anchor="middle")
 
     y = caption(svg, 16, y + h + 78, "The shaded part, stretched sideways", f"D from {ZOOM[0]:g} to {ZOOM[1]:g}, with the same vertical scale. All the solutions change order between D = 44 and 93."); y += 4
-    zlo, zhi = 1.25, 9.8; hz = h * math.log(zhi / zlo) / (yhi - ylo); zx = lambda D: x0 + (w + 34) * math.log((D - 3) / (ZOOM[0] - 3)) / math.log((ZOOM[1] - 3) / (ZOOM[0] - 3)); zy = lambda v: y + hz * (1 - math.log(v / zlo) / math.log(zhi / zlo))
+    zlo, zhi = 1.25, 1.08 * max(p[2] for p in pts if ZOOM[0] <= p[1] <= ZOOM[1]); hz = h * math.log(zhi / zlo) / (yhi - ylo); zx = lambda D: x0 + (w + 34) * math.log((D - 3) / (ZOOM[0] - 3)) / math.log((ZOOM[1] - 3) / (ZOOM[0] - 3)); zy = lambda v: y + hz * (1 - math.log(v / zlo) / math.log(zhi / zlo))
     for D in (6, 7, 8, 9, 10, 12, 15, 20, 30, 40, 50, 60, 80, 100): svg.line(zx(D), y, zx(D), y + hz, GRID); svg.text(zx(D), y + hz + 16, str(D), size=11, fill=INK_SOFT, anchor="middle", tabular=True)
-    for v in (1.5, 2, 3, 4, 5, 7): svg.line(x0, zy(v), x0 + w + 34, zy(v), GRID); svg.text(x0 - 8, zy(v) + 4, f"{v:g}", size=11, fill=INK_SOFT, anchor="end", tabular=True)
+    for v in (1.5, 2, 3, 4, 5, 7, 10): svg.line(x0, zy(v), x0 + w + 34, zy(v), GRID); svg.text(x0 - 8, zy(v) + 4, f"{v:g}", size=11, fill=INK_SOFT, anchor="end", tabular=True)
     svg.line(x0, y, x0, y + hz, INK_SOFT); svg.line(x0, y + hz, x0 + w + 34, y + hz, INK_SOFT); svg.add(f'<text x="30" y="{y + hz / 2:.0f}" font-size="12" fill="{INK}" text-anchor="middle" transform="rotate(-90 30 {y + hz / 2:.0f})">echo period Δ</text>'); part = {}; thread(zx, zy, *ZOOM)
     for p in order:
         s, D, v, m, ok = p
