@@ -734,6 +734,23 @@ The fields next to the end move by 1e-2 to 1e-1 with the time step from t = 0.60
 tried on solution 2, p* moves by 1.4e-6 between them, and a third step, which would tell whether 0.15 is converged, was
 not run. So whether solution 2 can be reached in a collapse stays open.
 
+**Two more runs, to settle it.** Conditions fixed at 05:56 UTC on 27 December 2026, before the first of them. Solution
+2, E = 1e-5, pair a. A: step 0.1, h = 1/1024, bisected from 1e-5 on either side of p = 0.000187492966 down to |p - p*|
+of 1e-11, and 8 more runs on each side at |p - p*| from 1e-6 to 1e-5. B, only if A passes: h = 1/2048 at step 0.15, a
+coarse scan for the change of label, then the same bisection and the same 16 runs. Each batch must show:
+
+1. exactly one change of label among all its runs that end;
+2. A only: p* within 1.4e-6 of 0.000187492966, so that the third step moves it less than the second did (for B the move
+   is reported);
+3. the smallest s on each side below 4.1e-5, ten times under its level at step 0.3;
+4. on each of the two runs next to p*: a first echo within 1 % of 2.902559 with the distance to solution 2 at most 0.01,
+   and later at least two periods within 1 % of 2.389189, taken from zeros at distance at most 0.01 to solution 1.
+
+Condition 4 replaces the older bar, which first asked for a distance to solution 2 over 0.1: solution 1 itself sits
+nearer than that. If A and B pass all of it, the result is: numerical evidence, two grids and two steps, one parameter
+tuned near solution 2 leads to solution 1, and the change of label is a threshold. If A fails, it is not decided, step
+0.15 is not converged, and B is not run. If only B fails, the failed condition is the result, with no further tries.
+
 Commands, from `solver/matter`, with RAW the folder `I1331-tuned-win2` of choptuik-large-d-raw2 (the states are named in
 its README):
 
