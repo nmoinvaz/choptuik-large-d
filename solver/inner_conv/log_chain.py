@@ -28,7 +28,7 @@ import log_colloc as lc
 from log_colloc import DD, Factors, Log, Weak, bmm, binv, low, wide
 
 BOUND = 1e-12                                                                                 # chosen: a pass leaves about 1e-16 / (1/condition of the worst block), so at least four digits a pass
-FULL, SMALL = 1e-6, 1e-2                                                                      # largest residual of the whole system over the right side; error allowed to the small system: each sweep of `solve` gains at least that factor
+SMALL, LEFT = 1e-2, 0.1                                                                       # error allowed to the small system, each sweep of `solve` gains at least that; largest change of a step by its last sweep
 
 
 def move(a, *n): return DD(a.h.transpose(*n), a.l.transpose(*n))
@@ -318,14 +318,16 @@ class Elim:
         return stack(r.reshape(-1), e)
 
     def solve(s, f):
-        """`once`, repeated on what is left of the right side"""
-        x = s.once(f); left = np.inf
-        for n in range(5):
-            r = f - (s.J @ x[:, None])[:, 0]; s.full = r.max() / f.max()
-            if s.full < 1e-30 or not s.full < 0.1 * left: break                                                                            # a singular value of 1e-28 (solution 6) needs all of it
-            left = s.full; x = x + s.once(r)
-        s.info = f"{s.base}, residual of the whole system {s.full:.0e} after {n} more"
-        if not s.full < FULL: raise Weak(f"the residual of the whole system is {s.full:.0e} of the right side")
+        """`once`, repeated on what is left of the right side until that changes the step by less than 1e-4.  The residual alone does not judge a step: along a singular
+        value of 1e-28 (solution 6 at D 11) the smallest residual is a large error"""
+        x = s.once(f); last = np.inf
+        for n in range(6):
+            r = f - (s.J @ x[:, None])[:, 0]; d = s.once(r); s.left = d.max() / x.max()
+            if s.left < 0.5 * last: x = x + d
+            if s.left < 1e-4 or not s.left < 0.5 * last: break
+            last = s.left
+        s.info = f"{s.base}, residual of the whole system {r.max() / f.max():.0e}, the last of {n + 1} sweeps changed the step by {s.left:.0e}"
+        if not s.left < LEFT: raise Weak(f"the last sweep over the whole system still changes the step by {s.left:.0e}")
         return x
 
 
