@@ -229,7 +229,7 @@ derivatives are the two symmetry modes". I did not read the papers. From 1 to 3 
 
 | ingredient | from | status |
 |---|---|---|
-| data written as 𝒟(b, s, w), continuous on ℝ² × F_k(X) → F_k(X₀), |b|e^(τ₀) ≤ β₀ | 3 (a) | *proved* |
+| data written as 𝒟(b, s, w), continuous on ℝ² × F_k(X) → F_k(X₀), \|b\|e^(τ₀) ≤ β₀ | 3 (a) | *proved* |
 | the derivatives at the base are the modes λ = 0 and λ = 1, constants ω and −1 | 1 | *proved* |
 | the matrix of the two components is invertible, and Ran P has the growing direction as its only other part | 4 | *proved* |
 | ‖M^m(1 − P)‖ ≤ C e^(−0.1Tm) (stable part) | Corollary of the multiplicity note | *proved*, C not computed |
