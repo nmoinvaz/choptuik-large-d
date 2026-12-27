@@ -1,7 +1,8 @@
 # RT_LOW_END: Δ of the first solution down to D 3.0000056
 
 **Answer.** From its smallest value, 1.917 near D 3.00115, Δ rises as D falls, to 2.9658 at D 3.0000055852696, the last
-point solved (numerical evidence: M 192, with M 256 at Δ 2.688, 2.915 and 2.966). Q has a minimum near Δ 2.64 and rises
+point solved (numerical evidence: M 192 at 28 points, M 256 at 16). At a fixed D the change from M 192 to M 256 is at
+most 1.3×10⁻¹² (section 2.1). Q has a minimum near Δ 2.64 and rises
 after it, so this gives no sign of a turn up to Δ 2.688, and g, the inverse of Δ's slope in ε, keeps its sign down to
 the last point. The rise is steepest near Δ 2.726, where g is smallest, and less steep after it: between D 3.00000625
 and 3.00000559 Δ goes from 2.36 to 2.97. At the last point M 192's constraint passes near zero, so there it falls only
@@ -65,10 +66,11 @@ counts as preliminary.
 ## 1. What M decides
 
 `rtshoot` exits 1 and prints "a false root" where the constraint, which it does not impose, is above 10⁻³ or 1000 times
-the top quarter of the harmonics. Below ε 0.0027 every state trips this bar, at M 128, 192 and 256. The cause is the
+the top quarter of the harmonics. Below ε 0.0027 every state trips this bar at M 128 and 192, and at M 256 every
+state below 0.00265. The cause is the
 unit: the constraint is measured in ω₁'s units and ω₁ grows as 1/ε, while the share of the top harmonics has no unit.
 The ratio of the two therefore grows along the walk at M 128, away from the constraint's zeros, from 2×10³ at ε 0.0130
-to 1.2×10⁵ at 0.00239. It is 2×10³ to 1.5×10⁵ at M 192 and 6×10³ to 5×10⁴ at the three points at M 256. The bar stays,
+to 1.2×10⁵ at 0.00239. It is 2×10³ to 1.5×10⁵ at M 192 and 2×10² to 5×10⁴ at the 16 points at M 256. The bar stays,
 since it finds the false root of the second solution, whose constraint does not fall as M grows. What decides here is
 the fall: a state counts as solved if from M 128 to M 192 the constraint falls at least 100 times, Newton ends at its
 floor and Δ keeps its value.
@@ -216,6 +218,23 @@ a miss. The two ratios:
 near one: it did from Δ 2.467 to 2.518. With ε in μ's place among the unknowns the system is regular there. `rtshoot`
 forms the tangent in μ and prints dε/dΔ, which goes through 0 at a turn. The walk goes in μ for the same reason
 (`--var=mu`, `newton --fix=mu`). The sign of det J at fixed D is then the sign of dε/dμ and is no test of its own.
+
+### 2.1 Every stored D below 3.0101 on two grids
+
+`solver/rt/data/rt_values.csv` keeps in `grid_change` how far Δ at a fixed D moves from the next smaller M to the row's
+own. It estimates the error of the smaller M, so it is a cautious error for the larger one (*numerical evidence*, not a
+bound). `rt_values.py check` computes the column again from the rows, and `--mutate=grid` exits 1.
+
+| D | largest M | largest change of Δ |
+|---|---|---|
+| 3.0000056 to 3.00001 | 256 | 1.3×10⁻¹² |
+| 3.00001 to 3.0002 | 192 | 8.3×10⁻¹⁶ |
+| 3.0002 to 3.001 | 192 | 5.4×10⁻²² |
+| 3.001 to 3.0048 | 128 or 192 | 3.7×10⁻²⁰ |
+| 3.0048 to 3.0101 | 128 | 2.2×10⁻²⁴ |
+
+Fifteen of the 16 points at M 256 have a partner at M 192 and the same μ. The constraint falls 160 to 6500 times
+between them, except at Δ 2.7173 (42 times) and 2.9658 (25 times), where M 192's own constraint passes near zero.
 
 ## 3. Forecasts that missed
 

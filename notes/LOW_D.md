@@ -1105,3 +1105,20 @@ call and six chord steps: Δ(3.00584375) = 1.9936585325181057, |F| 1.9×10⁻²�
 term grows 5.0 times, to 4.4×10⁻⁵⁶, as in stage 6, and the centre series' 3.4 times, to 2.1×10⁻⁴⁶. At these rates both
 stay below 10⁻³⁵ to W198 (D 3.0047). The rows are in `hp/data/stretched_walk.csv`, where W160 is now the solve on the
 new nodes.
+
+## 24. The tilted rows below D 3.0089 against the RT solver (2026-12-27)
+
+All 107 tilted rows from D 3.0048 to 3.0088 were solved again with the RT solver at 96 and 128 points. Its two grids
+agree to 2.2×10⁻²⁴ there ([RT_LOW_END.md](RT_LOW_END.md) 2.1), so the difference is the tilted row's own error
+(*numerical evidence*).
+
+| tilted rows | number | largest error | stated error |
+|---|---|---|---|
+| M 384, D 3.0048 to 3.0062 | 23 | 1.2×10⁻¹⁰ | none stated |
+| M 320, D 3.0062 to 3.0088 | 84 | 4.7×10⁻¹⁰ at D 3.0064375 | 1.3×10⁻¹⁰ there |
+
+- 49 of the 84 rows with a stated error are off by more than it, the worst 4.3 times at D 3.00728125. The stated
+  error is an estimate of the cut in harmonics from the chart's own grids, not a bound.
+- The error changes sign several times along D, so it is not a smooth offset that a fit would show.
+- `hp/data/solutions_all_D.csv` takes the RT value at each of these D as the best row, and gives the tilted row at least
+  its distance from it as error. `hp/data/delta_tilted_lowD.csv` keeps the errors as they were stated.

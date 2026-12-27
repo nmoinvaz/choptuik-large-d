@@ -143,14 +143,15 @@ def compare(r, ref):
 
 
 def grid_changes(T):
-    """grid_change of every row of T"""
+    """grid_change of every row of T. A solve of rt_low_end.csv that is left out of T for its constraint still serves as the smaller M"""
+    A = {(1, Decimal(r["D"]), r["M"]): r for r in read_low_end(1, os.path.join(HERE, "rt_low_end.csv"))} | T
     best = {}
     for (sol, D, M), r in sorted(T.items()):
         best.setdefault(sol, {})[D] = (Decimal(r["D_solved"]), Decimal(r["Delta"]))
         r["grid_change"] = ""
-        a = max((m for s, d, m in T if (s, d) == (sol, D) and m < M), default=None)
+        a = max((m for s, d, m in A if (s, d) == (sol, D) and m < M), default=None)
         if a:
-            r["_from"] = T[sol, D, a]
+            r["_from"] = A[sol, D, a]
     for (sol, D, M), r in T.items():
         a = r.pop("_from", None)
         if a:

@@ -8,7 +8,7 @@
 <circle cx="350" cy="76" r="5" fill="#eb6834"/>
 <text x="361.0" y="80.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Gundlach's equations on a grid: 473</text>
 <circle cx="676" cy="76" r="5" fill="#1baf7a"/>
-<text x="687.0" y="80.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Reiterer and Trubowitz's equations: 324</text>
+<text x="687.0" y="80.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Reiterer and Trubowitz's equations: 425</text>
 <circle cx="24" cy="96" r="5" fill="#eda100"/>
 <text x="35.0" y="100.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">power series from the center: 406</text>
 <circle cx="350" cy="96" r="5" fill="#7a7668"/>
@@ -234,22 +234,6 @@
 <circle cx="678.5" cy="539.7" r="2.6" fill="#fcfcfb" stroke="#eb6834" stroke-width="1.1"><title>solution 6, D 300: 1.283967, Gundlach, not final</title></circle>
 <circle cx="684.4" cy="542.2" r="2.6" fill="#fcfcfb" stroke="#eb6834" stroke-width="1.1"><title>solution 6, D 360: 1.264916, Gundlach, not final</title></circle>
 <circle cx="696.4" cy="546.0" r="2.6" fill="#fcfcfb" stroke="#eb6834" stroke-width="1.1"><title>solution 6, D 519: 1.235716, Gundlach, not final</title></circle>
-<circle cx="103.3" cy="416.8" r="2.6" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00001: 2.731746, RT, not final</title></circle>
-<circle cx="103.3" cy="417.7" r="2.6" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00001: 2.717276, RT, not final</title></circle>
-<circle cx="103.4" cy="418.5" r="2.6" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00001: 2.702827, RT, not final</title></circle>
-<circle cx="104.2" cy="432.5" r="2.6" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00001: 2.480730, RT, not final</title></circle>
-<circle cx="104.7" cy="435.3" r="2.6" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00001: 2.437756, RT, not final</title></circle>
-<circle cx="107.3" cy="442.6" r="2.6" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00001: 2.331876, RT, not final</title></circle>
-<circle cx="108.0" cy="443.6" r="2.6" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00001: 2.317508, RT, not final</title></circle>
-<circle cx="108.3" cy="444.1" r="2.6" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00001: 2.310008, RT, not final</title></circle>
-<circle cx="109.6" cy="445.8" r="2.6" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00001: 2.286815, RT, not final</title></circle>
-<circle cx="110.0" cy="446.2" r="2.6" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00001: 2.279846, RT, not final</title></circle>
-<circle cx="111.0" cy="447.3" r="2.6" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00001: 2.265438, RT, not final</title></circle>
-<circle cx="149.0" cy="459.8" r="2.6" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00002: 2.097136, RT, not final</title></circle>
-<circle cx="151.6" cy="460.3" r="2.6" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00003: 2.091365, RT, not final</title></circle>
-<circle cx="154.1" cy="460.7" r="2.6" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00003: 2.085956, RT, not final</title></circle>
-<circle cx="157.1" cy="461.2" r="2.6" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00003: 2.079624, RT, not final</title></circle>
-<circle cx="163.3" cy="462.2" r="2.6" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00004: 2.067035, RT, not final</title></circle>
 <circle cx="173.6" cy="263.6" r="2.6" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 2, D 3.00005: 6.998741, RT, not final</title></circle>
 <circle cx="188.1" cy="262.5" r="2.6" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 2, D 3.00008: 7.047010, RT, not final</title></circle>
 <circle cx="189.4" cy="262.4" r="2.6" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 2, D 3.00008: 7.051629, RT, not final</title></circle>
@@ -1128,10 +1112,26 @@
 <circle cx="627.8" cy="493.9" r="2.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.5"><title>solution 6, D 65.1072: 1.701052, Gundlach</title></circle>
 <circle cx="102.8" cy="403.4" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.965818, RT</title></circle>
 <circle cx="103.0" cy="406.2" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.915381, RT</title></circle>
+<circle cx="103.3" cy="416.8" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.731746, RT</title></circle>
+<circle cx="103.3" cy="417.7" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.717276, RT</title></circle>
+<circle cx="103.4" cy="418.5" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.702827, RT</title></circle>
 <circle cx="103.4" cy="419.4" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.688400, RT</title></circle>
+<circle cx="104.2" cy="432.5" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.480730, RT</title></circle>
+<circle cx="104.7" cy="435.3" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.437756, RT</title></circle>
+<circle cx="107.3" cy="442.6" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.331876, RT</title></circle>
+<circle cx="108.0" cy="443.6" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.317508, RT</title></circle>
+<circle cx="108.3" cy="444.1" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.310008, RT</title></circle>
 <circle cx="108.9" cy="444.9" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.298377, RT</title></circle>
+<circle cx="109.6" cy="445.8" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.286815, RT</title></circle>
+<circle cx="110.0" cy="446.2" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.279846, RT</title></circle>
+<circle cx="111.0" cy="447.3" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.265438, RT</title></circle>
 <circle cx="120.8" cy="453.1" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.185697, RT</title></circle>
+<circle cx="149.0" cy="459.8" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00002: 2.097136, RT</title></circle>
+<circle cx="151.6" cy="460.3" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00003: 2.091365, RT</title></circle>
+<circle cx="154.1" cy="460.7" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00003: 2.085956, RT</title></circle>
+<circle cx="157.1" cy="461.2" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00003: 2.079624, RT</title></circle>
 <circle cx="160.0" cy="461.7" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00003: 2.073696, RT</title></circle>
+<circle cx="163.3" cy="462.2" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00004: 2.067035, RT</title></circle>
 <circle cx="168.0" cy="462.9" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00004: 2.057816, RT</title></circle>
 <circle cx="172.8" cy="463.7" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00005: 2.048471, RT</title></circle>
 <circle cx="175.1" cy="464.0" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00005: 2.044100, RT</title></circle>
@@ -1165,11 +1165,49 @@
 <circle cx="315.5" cy="470.9" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.004: 1.959494, RT</title></circle>
 <circle cx="321.7" cy="469.6" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00484: 1.975248, RT</title></circle>
 <circle cx="322.2" cy="469.5" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00491: 1.976410, RT</title></circle>
-<circle cx="322.8" cy="469.4" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.005: 1.978150, RT</title></circle>
+<circle cx="322.6" cy="469.4" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00497: 1.977571, RT</title></circle>
+<circle cx="323.0" cy="469.3" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00503: 1.978730, RT</title></circle>
 <circle cx="323.4" cy="469.2" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00509: 1.979888, RT</title></circle>
-<circle cx="327.8" cy="468.1" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00584: 1.993659, RT</title></circle>
-<circle cx="330.0" cy="467.5" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00625: 2.001007, RT</title></circle>
-<circle cx="335.9" cy="465.7" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.0075: 2.023061, RT</title></circle>
+<circle cx="324.1" cy="469.0" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00522: 1.982199, RT</title></circle>
+<circle cx="324.5" cy="468.9" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00528: 1.983353, RT</title></circle>
+<circle cx="324.9" cy="468.8" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00534: 1.984505, RT</title></circle>
+<circle cx="325.7" cy="468.6" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00547: 1.986804, RT</title></circle>
+<circle cx="326.0" cy="468.6" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00553: 1.987951, RT</title></circle>
+<circle cx="326.4" cy="468.5" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00559: 1.989096, RT</title></circle>
+<circle cx="327.1" cy="468.3" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00572: 1.991381, RT</title></circle>
+<circle cx="327.5" cy="468.2" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00578: 1.992521, RT</title></circle>
+<circle cx="328.2" cy="468.0" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00591: 1.994794, RT</title></circle>
+<circle cx="328.5" cy="467.9" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00597: 1.995928, RT</title></circle>
+<circle cx="328.8" cy="467.8" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00603: 1.997060, RT</title></circle>
+<circle cx="329.2" cy="467.7" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00609: 1.998190, RT</title></circle>
+<circle cx="329.5" cy="467.6" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00616: 1.999318, RT</title></circle>
+<circle cx="330.1" cy="467.4" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00628: 2.001568, RT</title></circle>
+<circle cx="330.6" cy="467.3" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00637: 2.003250, RT</title></circle>
+<circle cx="330.8" cy="467.3" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00641: 2.003810, RT</title></circle>
+<circle cx="331.1" cy="467.2" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00647: 2.004928, RT</title></circle>
+<circle cx="331.7" cy="467.0" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00659: 2.007157, RT</title></circle>
+<circle cx="332.2" cy="466.9" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00669: 2.008823, RT</title></circle>
+<circle cx="332.5" cy="466.8" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00675: 2.009932, RT</title></circle>
+<circle cx="332.6" cy="466.7" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00678: 2.010485, RT</title></circle>
+<circle cx="333.2" cy="466.5" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00691: 2.012693, RT</title></circle>
+<circle cx="333.7" cy="466.4" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.007: 2.014343, RT</title></circle>
+<circle cx="334.1" cy="466.3" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00709: 2.015988, RT</title></circle>
+<circle cx="334.2" cy="466.2" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00712: 2.016536, RT</title></circle>
+<circle cx="334.6" cy="466.1" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00722: 2.018174, RT</title></circle>
+<circle cx="335.2" cy="465.9" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00734: 2.020352, RT</title></circle>
+<circle cx="335.6" cy="465.8" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00744: 2.021979, RT</title></circle>
+<circle cx="335.7" cy="465.7" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00747: 2.022520, RT</title></circle>
+<circle cx="336.2" cy="465.6" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00756: 2.024141, RT</title></circle>
+<circle cx="336.7" cy="465.4" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00769: 2.026295, RT</title></circle>
+<circle cx="337.2" cy="465.3" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00781: 2.028440, RT</title></circle>
+<circle cx="337.7" cy="465.1" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00794: 2.030576, RT</title></circle>
+<circle cx="338.2" cy="464.9" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00806: 2.032703, RT</title></circle>
+<circle cx="338.7" cy="464.8" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00819: 2.034822, RT</title></circle>
+<circle cx="339.2" cy="464.6" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00831: 2.036932, RT</title></circle>
+<circle cx="339.7" cy="464.4" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00844: 2.039033, RT</title></circle>
+<circle cx="340.2" cy="464.3" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00856: 2.041126, RT</title></circle>
+<circle cx="340.6" cy="464.1" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00869: 2.043211, RT</title></circle>
+<circle cx="341.1" cy="463.9" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00881: 2.045286, RT</title></circle>
 <circle cx="345.2" cy="462.4" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.01: 2.064594, RT</title></circle>
 <circle cx="358.3" cy="456.7" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.015: 2.138620, RT</title></circle>
 <circle cx="367.6" cy="451.8" r="2.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.02: 2.203304, RT</title></circle>
@@ -3405,20 +3443,6 @@
 <circle cx="678.5" cy="1435.4" r="2.4" fill="#fcfcfb" stroke="#eb6834" stroke-width="1.1"><title>solution 6, D 300: 1.283967, Gundlach, not final</title></circle>
 <circle cx="684.4" cy="1435.4" r="2.4" fill="#fcfcfb" stroke="#eb6834" stroke-width="1.1"><title>solution 6, D 360: 1.264916, Gundlach, not final</title></circle>
 <circle cx="696.4" cy="1435.4" r="2.4" fill="#fcfcfb" stroke="#eb6834" stroke-width="1.1"><title>solution 6, D 519: 1.235716, Gundlach, not final</title></circle>
-<circle cx="103.4" cy="1211.5" r="2.4" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00001: 2.702827, RT, not final</title></circle>
-<circle cx="104.2" cy="1211.5" r="2.4" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00001: 2.480730, RT, not final</title></circle>
-<circle cx="104.7" cy="1211.5" r="2.4" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00001: 2.437756, RT, not final</title></circle>
-<circle cx="107.3" cy="1211.5" r="2.4" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00001: 2.331876, RT, not final</title></circle>
-<circle cx="108.0" cy="1211.5" r="2.4" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00001: 2.317508, RT, not final</title></circle>
-<circle cx="108.3" cy="1211.5" r="2.4" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00001: 2.310008, RT, not final</title></circle>
-<circle cx="109.6" cy="1211.5" r="2.4" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00001: 2.286815, RT, not final</title></circle>
-<circle cx="110.0" cy="1211.5" r="2.4" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00001: 2.279846, RT, not final</title></circle>
-<circle cx="111.0" cy="1211.5" r="2.4" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00001: 2.265438, RT, not final</title></circle>
-<circle cx="149.0" cy="1211.5" r="2.4" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00002: 2.097136, RT, not final</title></circle>
-<circle cx="151.6" cy="1211.5" r="2.4" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00003: 2.091365, RT, not final</title></circle>
-<circle cx="154.1" cy="1211.5" r="2.4" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00003: 2.085956, RT, not final</title></circle>
-<circle cx="157.1" cy="1211.5" r="2.4" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00003: 2.079624, RT, not final</title></circle>
-<circle cx="163.3" cy="1211.5" r="2.4" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 1, D 3.00004: 2.067035, RT, not final</title></circle>
 <circle cx="173.6" cy="1257.5" r="2.4" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 2, D 3.00005: 6.998741, RT, not final</title></circle>
 <circle cx="188.1" cy="1257.5" r="2.4" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 2, D 3.00008: 7.047010, RT, not final</title></circle>
 <circle cx="189.4" cy="1257.5" r="2.4" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.1"><title>solution 2, D 3.00008: 7.051629, RT, not final</title></circle>
@@ -4189,9 +4213,22 @@
 <circle cx="627.8" cy="1435.4" r="2.4" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.5"><title>solution 6, D 65.1072: 1.701052, Gundlach</title></circle>
 <circle cx="103.0" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.915381, RT</title></circle>
 <circle cx="103.4" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.688400, RT</title></circle>
+<circle cx="104.2" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.480730, RT</title></circle>
+<circle cx="104.7" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.437756, RT</title></circle>
+<circle cx="107.3" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.331876, RT</title></circle>
+<circle cx="108.0" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.317508, RT</title></circle>
+<circle cx="108.3" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.310008, RT</title></circle>
 <circle cx="108.9" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.298377, RT</title></circle>
+<circle cx="109.6" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.286815, RT</title></circle>
+<circle cx="110.0" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.279846, RT</title></circle>
+<circle cx="111.0" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.265438, RT</title></circle>
 <circle cx="120.8" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00001: 2.185697, RT</title></circle>
+<circle cx="149.0" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00002: 2.097136, RT</title></circle>
+<circle cx="151.6" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00003: 2.091365, RT</title></circle>
+<circle cx="154.1" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00003: 2.085956, RT</title></circle>
+<circle cx="157.1" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00003: 2.079624, RT</title></circle>
 <circle cx="160.0" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00003: 2.073696, RT</title></circle>
+<circle cx="163.3" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00004: 2.067035, RT</title></circle>
 <circle cx="168.0" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00004: 2.057816, RT</title></circle>
 <circle cx="172.8" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00005: 2.048471, RT</title></circle>
 <circle cx="175.1" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00005: 2.044100, RT</title></circle>
@@ -4225,11 +4262,44 @@
 <circle cx="315.5" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.004: 1.959494, RT</title></circle>
 <circle cx="321.7" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00484: 1.975248, RT</title></circle>
 <circle cx="322.2" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00491: 1.976410, RT</title></circle>
-<circle cx="322.8" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.005: 1.978150, RT</title></circle>
+<circle cx="322.6" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00497: 1.977571, RT</title></circle>
+<circle cx="323.0" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00503: 1.978730, RT</title></circle>
 <circle cx="323.4" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00509: 1.979888, RT</title></circle>
-<circle cx="327.8" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00584: 1.993659, RT</title></circle>
-<circle cx="330.0" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00625: 2.001007, RT</title></circle>
-<circle cx="335.9" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.0075: 2.023061, RT</title></circle>
+<circle cx="324.1" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00522: 1.982199, RT</title></circle>
+<circle cx="324.5" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00528: 1.983353, RT</title></circle>
+<circle cx="324.9" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00534: 1.984505, RT</title></circle>
+<circle cx="325.7" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00547: 1.986804, RT</title></circle>
+<circle cx="326.0" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00553: 1.987951, RT</title></circle>
+<circle cx="326.4" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00559: 1.989096, RT</title></circle>
+<circle cx="327.1" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00572: 1.991381, RT</title></circle>
+<circle cx="327.5" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00578: 1.992521, RT</title></circle>
+<circle cx="328.2" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00591: 1.994794, RT</title></circle>
+<circle cx="328.5" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00597: 1.995928, RT</title></circle>
+<circle cx="329.2" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00609: 1.998190, RT</title></circle>
+<circle cx="329.5" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00616: 1.999318, RT</title></circle>
+<circle cx="330.1" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00628: 2.001568, RT</title></circle>
+<circle cx="330.6" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00637: 2.003250, RT</title></circle>
+<circle cx="331.1" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00647: 2.004928, RT</title></circle>
+<circle cx="331.7" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00659: 2.007157, RT</title></circle>
+<circle cx="332.2" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00669: 2.008823, RT</title></circle>
+<circle cx="332.6" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00678: 2.010485, RT</title></circle>
+<circle cx="333.2" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00691: 2.012693, RT</title></circle>
+<circle cx="333.7" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.007: 2.014343, RT</title></circle>
+<circle cx="334.2" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00712: 2.016536, RT</title></circle>
+<circle cx="334.6" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00722: 2.018174, RT</title></circle>
+<circle cx="335.2" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00734: 2.020352, RT</title></circle>
+<circle cx="335.7" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00747: 2.022520, RT</title></circle>
+<circle cx="336.2" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00756: 2.024141, RT</title></circle>
+<circle cx="336.7" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00769: 2.026295, RT</title></circle>
+<circle cx="337.2" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00781: 2.028440, RT</title></circle>
+<circle cx="337.7" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00794: 2.030576, RT</title></circle>
+<circle cx="338.2" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00806: 2.032703, RT</title></circle>
+<circle cx="338.7" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00819: 2.034822, RT</title></circle>
+<circle cx="339.2" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00831: 2.036932, RT</title></circle>
+<circle cx="339.7" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00844: 2.039033, RT</title></circle>
+<circle cx="340.2" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00856: 2.041126, RT</title></circle>
+<circle cx="340.6" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00869: 2.043211, RT</title></circle>
+<circle cx="341.1" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.00881: 2.045286, RT</title></circle>
 <circle cx="345.2" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.01: 2.064594, RT</title></circle>
 <circle cx="358.3" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.015: 2.138620, RT</title></circle>
 <circle cx="367.6" cy="1211.5" r="2.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.5"><title>solution 1, D 3.02: 2.203304, RT</title></circle>
@@ -4821,6 +4891,6 @@
 <text x="487.0" y="1735.3" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension of spacetime D</text>
 <text x="16.0" y="1791.3" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">hp/data/solutions_all_D.csv</text>
 <text x="16.0" y="1775.3" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
-<text x="30.0" y="1775.3" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">4,190 points, 406 of them not final; a D solved by two methods counts twice · points at D = ∞ stand apart on the right</text>
+<text x="30.0" y="1775.3" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">4,291 points, 390 of them not final; a D solved by two methods counts twice · points at D = ∞ stand apart on the right</text>
 <a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="1791.2714775185223" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
 </svg>

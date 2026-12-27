@@ -45,7 +45,7 @@ Where each was solved (`hp/data/solutions_all_D.csv`, the rows marked best; `pyt
 
 | n | D solved | points | grid M | grade |
 |---|---|---|---|---|
-| 1 | 3.00001 to 10⁵ | 2728 | 32 to 512 | 2693 solved, 35 preliminary |
+| 1 | 3.00001 to 10⁵ | 2728 | 32 to 512 | solved |
 | 2 | 3.00005 to ∞ | 213 | 32 to 192; series, M 33 | 200 solved, 13 preliminary |
 | 3 | 3.0017 to ∞ | 158 | 32 to 64; RT, M 64 to 256; series, M 33 to 49 | 146 solved, 12 preliminary |
 | 4 | 8 to ∞ | 86 | 32, 48; series, M 33 to 57 | solved |

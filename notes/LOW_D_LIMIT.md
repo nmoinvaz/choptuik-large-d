@@ -206,7 +206,8 @@ leaves out the points below D 3.0012, exits 1):
 - **The points from D 3.00079 down** come from a separate walk in W = √(D − 3) ω₁ and √(D − 3), at 128 points. At D
   3.0000787 the constraint, in ω₁'s units, is 3.7e-6 there. Solved again at 192 points it is 4.5e-12, and Δ moves by
   4.6e-19. At D 3.0000327 it goes from 2.7e-4 to 3.8e-9 and at 3.0000097 from 3.0e-2 to 4.4e-6, and Δ moves by 5e-16 and
-  5e-12. So the rise is not an effect of the number of points. The other walk's own point at D 3.0006, 1.925384092570,
+  5e-12. The other stored points down to D 3.0002 were solved again at 192 points too, and Δ moves by at most 5.4e-22
+  there. So the rise is not an effect of the number of points. The other walk's own point at D 3.0006, 1.925384092570,
   lies in the range that the laws of section 5.2 forecast from the points above D 3.00084.
 - **By another program** ([RT_SHOOT_REVIEW.md](RT_SHOOT_REVIEW.md)). Six states at D 3.0015 to 3.0000787 were tested by
   a program that shares no code with the solver, in 40 digits. They meet its equations to the size of the harmonics left

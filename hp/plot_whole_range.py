@@ -134,7 +134,7 @@ def main(argv):
     cx = 24
     for m in ("RT", "Choptuik", "Gundlach"):
         svg.add(f'<circle cx="{cx}" cy="{y + 2}" r="5" fill="{COLOR[m]}"/>'); label = f"{NAME[m]}: {sum(p[2] == m for p in period):,}"; svg.text(cx + 10, y + 6, label, size=12, fill=INK); cx += 34 + 6.3 * len(label)
-    svg.add(f'<circle cx="{cx}" cy="{y + 2}" r="4" fill="{SURFACE}" stroke="{INK_SOFT}" stroke-width="1.3"/>'); svg.text(cx + 10, y + 6, "not final", size=12, fill=INK)
+    if len(solved) < len(period): svg.add(f'<circle cx="{cx}" cy="{y + 2}" r="4" fill="{SURFACE}" stroke="{INK_SOFT}" stroke-width="1.3"/>'); svg.text(cx + 10, y + 6, "not final", size=12, fill=INK)
     y += 22; cx = 24
     for c, label in ((PROOF, "proved"), (FIT, "fitted formula")): svg.add(f'<circle cx="{cx}" cy="{y + 2}" r="5" fill="{c}"/>'); svg.text(cx + 10, y + 6, label, size=12, fill=INK); cx += 34 + 6.3 * len(label)
     svg.add(f'<rect x="{cx - 5}" y="{y - 4}" width="24" height="12" rx="6" fill="none" stroke="{THEIRS}" stroke-width="1.5"/>'); svg.text(cx + 25, y + 6, "published earlier", size=12, fill=INK)
