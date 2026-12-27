@@ -556,7 +556,24 @@ the second test had reached 0.48 and 0.50 next to the end.
 - **Controls.** The four runs read undecided with the change switched off (`--mutate=shallow`) and no deep collapse with
   it. At p = −0.2 with the end from r = 1.05, a run crosses 29 cells inside the end and then deep: black hole with the
   change, undecided without.
-- **The control on solution 1 is unchanged by it.** None of its 134 runs was undecided, so none had a shallow crossing.
+- **The control on solution 1 is unchanged by it.** Its 134 runs labelled again from their records, at both grids, give
+  the same labels (`near_tuned.py relabel`; with a black hole taken at 0.6, 45 and 69 differ and it exits 1). A blow-up
+  in a run's last 16 steps can also throw the end, leaving no cell inside it: the cells are then read with the end from
+  before. No stored control run had that.
+
+**Threshold needs one change of label.** A threshold has exactly one change of label along p, over all runs of the
+bracket and the scan. A second change farther than 1e-13 from p* means not a threshold; one closer is at rounding level,
+is reported with its distance, and leaves the result undecided. This bar was fixed at 03:15 UTC on 27 December 2026 and
+the shallow rule at 02:56, both before any run of solution 2 under them; the runs of solution 2 above were made earlier.
+
+| Bisection | Changes of label | Farther than 1e-13 | Smallest scale falls, black hole / other | Called |
+| :-- | --: | --: | --: | :-- |
+| Solution 1, K = 512 | 1 | 0 | 238 / 62 | threshold |
+| Solution 1, K = 1024 | 2 (the second at 1.1e-15) | 0 | 37 / 64 | undecided at rounding level |
+| Planted race, K = 512, end from r = 1.075 | 17 | 15 | 1 / 1 | not a threshold |
+
+The second change at K = 1024 is one run that reached the scale limit. In the planted race the halt and the black hole
+come at the same instant, t = 0.742181, so which is first is decided step by step.
 
 Commands, from `solver/matter`, with RAW the folder `I1331-tuned-win2` of choptuik-large-d-raw2 (the states are named in
 its README):
