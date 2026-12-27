@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+"""An echoing solution from its past light cone to its future light cone (the Cauchy horizon), notes/CAUCHY_HORIZON.md.
+
+Outgoing cones u = const, s = ln(r/(-u)), tau = -ln(-u), n = D - 2. p and m are r d(phi) along the outgoing and the
+ingoing ray, b = a^2, g = (n - 1)(b - 1), K = r/(u dr/du), 1 on the past light cone
+and infinite on the future one (equations.py checks these against the covariant ones):
+  b_s = b (2 p^2 - g),  m_s = m - g m - (n/2)(p + m),  K_s = K (1 - g),  (1 - K) p_s = K p_tau + p - g p - (n/2)(p + m).
+Data: m and Delta on the past light cone (b there solves -b_tau = b (2 m^2 - g)). p is the solution smooth at K = 1, by its
+power series in s, then Taylor steps in s. Left as a check at every step: b_s - K (b_tau + b_s) = b (2 m^2 - g).
+
+usage: outer_patch.py run D:M|D:M:SOLUTION|STATE.npz ... [--bits=160] [--J=40] [--Jc=80] [--s0=0.1] [--send=40] [--tol=1e-30] [--csv=FILE]
+           [--points=N]                    N points of the half period instead of M: the pulse is steeper at large D
+                                           [--mutate=delta|half|sign]   data/cauchy_horizon.csv holds the options of each row
+                                           [--solution=1]   the number written into the row of a STATE.npz
+       outer_patch.py cone STATE.npz ... [--solution=1]   puts the data on the cone into data/cone_data.csv, for `run D:M:SOLUTION`
+       outer_patch.py table FILE.csv ...   puts the rows of --csv files together as data/cauchy_horizon.csv
+       outer_patch.py check [--mutate=delta|half|sign]   D 4 (10 s) against the published exponent, and D 10 from two starts
+Mutations: delta, the period off by 1e-3; half, n/2 in m's equation off by 1e-6; sign, p started 1e-6 off the smooth solution."""
+import csv
+import json
+import os
+import sys
+import time
+
+import gmpy2
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CONE = os.path.join(HERE, "data", "cone_data.csv")
+MGG = (1.4710439e-6, 8e-13)  # Martin-Garcia and Gundlach, gr-qc/0304070, Eq. (63), at D = 4
+PARTS = ("zh", "zl", "z2", "z3", "z4", "z5", "z6", "z7")
+
+
+def mp(x):
+    return gmpy2.mpfr(x)
+
+
+arr = np.frompyfunc(gmpy2.mpfr, 1, 1)
+
+
+def big(a):
+    return float(max(abs(x) for x in np.asarray(a).ravel()))
+
+
+def deriv(M, w):
+    """d/dtau on M points of half a period: (of antiperiodic functions, of periodic ones), from the 2 M point matrix"""
+    N = 2 * M
+    pi = gmpy2.const_pi()
+    c = np.array([mp(0)] + [w / 2 * (-1) ** k / gmpy2.tan(pi * k / N) for k in range(1, N)], dtype=object)
+    full = np.array([[c[(i - j) % N] for j in range(N)] for i in range(M)], dtype=object)
+    return full[:, :M] - full[:, M:], full[:, :M] + full[:, M:]
+
+
+def refine(f, N):
+    """an antiperiodic function given on M points, on N > M points of the same half period (M and N even)"""
+    M, pi = len(f), gmpy2.const_pi()
+    odd = range(1, M, 2)
+    c = [sum((f[j] * gmpy2.cos(pi * k * j / M) for j in range(M)), mp(0)) * 2 / M for k in odd]
+    d = [sum((f[j] * gmpy2.sin(pi * k * j / M) for j in range(M)), mp(0)) * 2 / M for k in odd]
+    return np.array([sum((a * gmpy2.cos(pi * k * j / N) + b * gmpy2.sin(pi * k * j / N) for k, a, b in zip(odd, c, d)), mp(0)) for j in range(N)], dtype=object)
+
+
+def solve(A, y):
+    A, y = A.copy(), y.copy()
+    n = len(y)
+    for i in range(n):
+        k = i + int(np.argmax([abs(float(v)) for v in A[i:, i]]))
+        if k != i:
+            A[[i, k]], y[[i, k]] = A[[k, i]], y[[k, i]]
+        f = A[i + 1:, i] / A[i, i]
+        A[i + 1:, i:] -= f[:, None] * A[i, i:]
+        y[i + 1:] -= f * y[i]
+    for i in range(n - 1, -1, -1):
+        y[i] = (y[i] - (A[i, i + 1:] * y[i + 1:]).sum()) / A[i, i]
+    return y
+
+
+def conv(a, b, k):
+    return (a[:k + 1] * b[k::-1]).sum(0)
+
+
+def horner(A, h):
+    y = A[-1]
+    for c in A[-2::-1]:
+        y = y * h + c
+    return y
+
+
+def from_state(path):
+    """D, M, Delta, m and (where the state holds it) a on the past light cone, from a solver's state"""
+    d = np.load(path)
+    meta = json.loads(str(d["meta"]))
+    z = sum((arr(d[k].astype(float)) for k in PARTS if k in d.files), arr(np.zeros(d["zh"].size)))
+    M = meta["M"]
+    stored = z.size == 4 * M * (len(meta["nodes"]) + 1) + 1
+    return mp(meta.get("D_str") or repr(float(meta["D"]))), M, z[-1], z[-1 - 2 * M:-1 - M] if stored else z[-1 - M:-1], z[-1 - M:-1] if stored else None
+
+
+def from_cone(name):
+    D, M, sol = (name + ":1").split(":")[:3]
+    r = [r for r in csv.DictReader(open(CONE)) if (r["solution"], r["D"], r["M"]) == (sol, D, M)]
+    if len(r) != int(M):
+        raise SystemExit(f"{CONE} has no data for solution {sol}, D {D}, M {M}")
+    return mp(D), int(M), mp(r[0]["Delta"]), np.array([mp(v["m"]) for v in r], dtype=object), None
+
+
+def write_cone(paths, sol):
+    gmpy2.get_context().precision = 200
+    out = []
+    for p in paths:
+        D, M, Delta, m, _ = from_state(p)
+        D = f"{D:.6f}".rstrip("0").rstrip(".")
+        out += [[sol, D, str(M), f"{Delta:.32f}", str(k), f"{v:.32f}"] for k, v in enumerate(m)]
+    new = {tuple(r[:3]) for r in out}
+    out += [r for r in list(csv.reader(open(CONE)))[1:] if tuple(r[:3]) not in new] if os.path.exists(CONE) else []
+    with open(CONE, "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["solution", "D", "M", "Delta", "k", "m"])
+        w.writerows(sorted(out, key=lambda r: (int(r[0]), float(r[1]), int(r[2]), int(r[4]))))
+    print(len(paths), "states,", len(out), "rows")
+    return 0
+
+
+class Outer:
+    def __init__(self, path, bits, mutate=None, points=None):
+        gmpy2.get_context().precision = bits
+        self.D, M, self.Delta, m, a = from_cone(path) if ":" in path else from_state(path)
+        if points and points > M:
+            m, a, M = refine(m, points), None, points
+        self.M, self.n = M, self.D - 2
+        self.Delta *= 1 + mp("1e-3") if mutate == "delta" else 1
+        self.half = self.n / 2 + (mp("1e-6") if mutate == "half" else 0)
+        self.mutate = mutate
+        self.A, self.P = deriv(M, 2 * gmpy2.const_pi() / self.Delta)
+        n1 = self.n - 1
+        B = solve(self.P - np.diag(2 * m * m + n1), -n1 * arr(np.ones(M)))
+        self.b0, self.m0 = 1 / B, m
+        self.cone_gap = None if a is None else big(self.b0 - a ** 2)
+
+    def rhs(self, b, m, K, p, g, p2, k):
+        b[k + 1] = (2 * conv(b, p2, k) - conv(b, g, k)) / (k + 1)
+        m[k + 1] = (m[k] - conv(g, m, k) - self.half * (p[k] + m[k])) / (k + 1)
+        K[k + 1] = (K[k] - conv(K, g, k)) / (k + 1)
+
+    def fields(self, J, count):
+        return [np.full((J + 1, self.M), mp(0), dtype=object) for _ in range(count)]
+
+    def cone_series(self, J):
+        """b, m, K, p in powers of s at the past light cone: p's k-th coefficient from a linear system"""
+        n, M = self.n, self.M
+        b, m, K, p, g, p2 = self.fields(J, 6)
+        b[0], m[0], K[0] = self.b0, self.m0, arr(np.ones(M))
+        for k in range(J + 1):
+            if k:
+                self.rhs(b, m, K, p, g, p2, k - 1)
+            g[k] = (n - 1) * (b[k] - (k == 0))
+            r = -n / 2 * m[k]
+            if k:
+                r = r + (K[1:k + 1] * (p[:k] @ self.A.T)[::-1]).sum(0) - (g[1:k + 1] * p[k - 1::-1]).sum(0)
+                r = r + sum((K[i] * (k - i + 1) * p[k - i + 1] for i in range(2, k + 1)), arr(np.zeros(M)))
+            p[k] = solve(self.A + np.diag((1 - g[0]) * (1 + k) - n / 2), -r)
+            p2[k] = conv(p, p, k)
+        return b, m, K, p
+
+    def step_series(self, b0, m0, K0, p0, J):
+        n = self.n
+        b, m, K, p, g, p2, q, pt = self.fields(J, 8)
+        b[0], m[0], K[0], p[0] = b0, m0, K0, p0
+        for k in range(J):
+            g[k] = (n - 1) * (b[k] - (k == 0))
+            p2[k] = conv(p, p, k)
+            self.rhs(b, m, K, p, g, p2, k)
+            pt[k] = self.A @ p[k]
+            r = conv(K, pt, k) + p[k] - conv(g, p, k) - n / 2 * (p[k] + m[k])
+            q[k] = (r + (K[1:k + 1] * q[k - 1::-1]).sum(0) if k else r) / (1 - K[0])
+            p[k + 1] = q[k] / (k + 1)
+        return b, m, K, p
+
+    def check(self, b, m, K, b_s):
+        g = (self.n - 1) * (b - 1)
+        return big(b_s - K * (self.P @ b + b_s) - b * (2 * m * m - g)) / max(1.0, big(K))
+
+    def eps(self, b, p):
+        """(mean of 2 p^2, mean of g, eps): m falls like e^{-(n/2 - 1 + g) s} and 1/K like e^{-(1 - g) s}, so m ~ K^{-eps}"""
+        x = 2 * (p * p).sum() / self.M
+        return x, (self.n - 1) * (b - 1).sum() / self.M, (self.n / 2 - 1 + x) / (1 - x)
+
+    def harmonics(self, p):
+        """sizes of p's harmonics 1, 3, 5, ... (coefficient of the cosine and sine together)"""
+        f = p.astype(float)
+        return 2 * np.abs(np.fft.fft(np.r_[f, -f])[1:self.M:2]) / (2 * self.M)
+
+    def run(self, J, Jc, s0, send, tol, log=lambda t: print(t, flush=True)):
+        t = time.time()
+        S = self.cone_series(Jc)
+        s = mp(s0)
+        last = max(big(A[-1]) * float(s) ** Jc for A in S)
+        log(f"D {self.D:.6f} M {self.M} Delta {self.Delta:.16f} cone series at s0 {s0}: last term {last:.0e}, "
+            f"max|p| on the cone {big(S[3][0]):.6f}" + (f", b solved minus stored {self.cone_gap:.0e}" if self.cone_gap is not None else ""))
+        b, m, K, p = (horner(A, s) for A in S)
+        if self.mutate == "sign":
+            p = p * (1 + mp("1e-6"))
+        worst, steps, show = 0.0, 0, min(1.0, 2 * s0)
+        while s < send:
+            A = self.step_series(b, m, K, p, J)
+            h = float(send - s)
+            for X in (A[0] - np.eye(J + 1, 1), A[1], A[3]):
+                top = max(big(X[0]), 1e-300)
+                h = min([h] + [(tol * top / max(big(X[k]), 1e-300)) ** (1 / k) for k in (J, J - 1)])
+            worst = max(worst, self.check(b, m, K, A[0][1]))
+            b, m, K, p = (horner(X, mp(h)) for X in A)
+            s, steps = s + mp(h), steps + 1
+            if s >= show or s >= send:
+                x, g, e = self.eps(b, p)
+                log(f"  s {float(s):6.2f} steps {steps:4d} K {big(K):.2e} 2<p^2> {float(x):.12e} mean g {float(g):.12e} "
+                    f"max|m| {big(m):.4e} max|p| {big(p):.4e} constraint {worst:.0e} {time.time() - t:.0f} s")
+                show *= 2
+        x, g, e = self.eps(b, p)
+        a = self.harmonics(p)
+        return dict(D=f"{self.D:.6f}".rstrip("0").rstrip("."), M=self.M, Delta=f"{self.Delta:.18f}", two_p2=f"{x:.15e}", mean_g=f"{g:.15e}",
+                    eps=f"{e:.18f}", max_p=f"{big(p):.6e}", max_m=f"{big(m):.6e}", K=f"{big(K):.3e}", constraint=f"{worst:.1e}",
+                    series_last=f"{last:.0e}", steps=steps, bits=gmpy2.get_context().precision, J=J, Jc=Jc, s0=s0, send=send, tol=tol,
+                    **{f"p{2 * i + 1}": f"{a[i]:.3e}" for i in range(6)}, p_tail=f"{a[-4:].max():.0e}", seconds=f"{time.time() - t:.0f}")
+
+
+def table(paths):
+    rows = [{"solution": "1", **r} for p in paths for r in csv.DictReader(open(p))]
+    with open(os.path.join(HERE, "data", "cauchy_horizon.csv"), "w", newline="") as f:
+        w = csv.DictWriter(f, list(rows[0]), lineterminator="\n")
+        w.writeheader()
+        w.writerows(sorted(rows, key=lambda r: (int(r["solution"]), float(r["D"]), int(r["M"]))))
+    print(len(rows), "rows, the largest constraint", max(float(r["constraint"]) for r in rows))
+    return 0
+
+
+def quiet(*_):
+    pass
+
+
+def check(mutate=None):
+    bad = 0
+
+    def say(ok, text):
+        nonlocal bad
+        bad += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} {text}")
+    r = Outer("4:64", 128, mutate).run(30, 60, 0.1, 30, 1e-24, quiet)
+    d = float(r["eps"]) - MGG[0]
+    say(abs(d) <= MGG[1] + 1e-12, f"D 4, M 64: exponent {float(r['eps']):.7e}, {d:+.1e} from the published 1.4710439(8)e-6")
+    say(float(r["constraint"]) < 1e-8, f"D 4: the equation left out holds to {r['constraint']}")
+    a, b = (Outer("10:48", 160, mutate).run(40, 80, s0, 12, 1e-30, quiet) for s0 in (0.1, 0.15))
+    d = float(a["two_p2"]) / float(b["two_p2"]) - 1
+    say(abs(d) < 1e-9, f"D 10, M 48: 2<p^2> {float(a['two_p2']):.9e} at s 12, started at s 0.1 and at 0.15: {d:+.0e} apart")
+    say(float(a["constraint"]) < 1e-12, f"D 10: the equation left out holds to {a['constraint']}")
+    print("PASS" if not bad else f"{bad} FAILED")
+    return int(bad > 0)
+
+
+def main(a):
+    kw = dict(v[2:].split("=", 1) for v in a if v.startswith("--"))
+    cmd, args = a[0], [v for v in a[1:] if not v.startswith("--")]
+    if cmd == "cone":
+        return write_cone(args, kw.get("solution", "1"))
+    if cmd == "table":
+        return table(args)
+    if cmd == "check":
+        return check(kw.get("mutate"))
+    for path in args:
+        o = Outer(path, int(kw.get("bits", 160)), kw.get("mutate"), int(kw.get("points", 0)))
+        row = o.run(int(kw.get("J", 40)), int(kw.get("Jc", 80)), float(kw.get("s0", 0.1)), float(kw.get("send", 40)), float(kw.get("tol", 1e-30)))
+        row = {"solution": (path + ":1").split(":")[2] if ":" in path else kw.get("solution", "1"), **row}
+        print("ROW", json.dumps(row), flush=True)
+        if "csv" in kw:
+            new = not os.path.exists(kw["csv"])
+            with open(kw["csv"], "a", newline="") as f:
+                w = csv.DictWriter(f, list(row), lineterminator="\n")
+                if new:
+                    w.writeheader()
+                w.writerow(row)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
