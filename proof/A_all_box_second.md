@@ -627,7 +627,8 @@ and 7 of data/nk_runs.csv, inside the enclosures, each widened by the row's own 
 ## 15. Toward D = 200: to e = 21/5000 (D = 240.1)
 
 The same program with J = 66 certifies [9/2500, 21/5000] in seventeen intervals. With sections 12 and 14 they cover
-every real e in [0, 21/5000], so every D from 2 + 5000/21 = 240.095… up. e = 1/198 (D = 200) is not reached.
+every real e in [0, 21/5000], so every D from 2 + 5000/21 = 240.095… up. e = 1/198 (D = 200) is not reached here;
+section 16 reaches it.
 
 **Run** from `solver/inner_conv`, with `P` of section 14. The records of sections 12, 14 and 15 were made before the
 program learned intervals of zero width, which changes no number at nonzero width.

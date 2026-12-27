@@ -19,9 +19,9 @@ of raw folder `I361-box-code-review-sprite` (`selftest.log`, `diffs.log`).
 | 5 | wording | A_all_second_box.md §7 | the planted box of the row for `nk_box_join_curv.py` is in no committed script (point 8) |
 | 6 | wording | A_all.md §3 and §4 | C_note 1.001e12 is below S″ 1.8e12; both are bounds (point 6) |
 
-Findings 1 and 3 cost one command each, no new samples; no finding changes a number of a run. Diffs are in `REPORT.md` of that raw folder.
-Not done: `nk_curvature_check.py` (it needs a raw state I do not have), a run at D = 20002, a real X′ (`reflect` runs
-on random matrices).
+Findings 1 and 3 cost one command each, no new samples; no finding changes a number of a run. Diffs are in `REPORT.md`
+of that raw folder. Not done: `nk_curvature_check.py` (it needs a raw state I do not have), a run at D = 20002, a real
+X′ (`reflect` runs on random matrices).
 
 ## 2. A: rows left out, moduli in real numbers
 

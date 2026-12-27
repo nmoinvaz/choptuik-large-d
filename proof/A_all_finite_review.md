@@ -275,6 +275,7 @@ them.
 ## 5. What I did not do
 
 * No second implementation of the certificate: the probes check the bounds one column at a time at small J and M and on
-  one centre of the size the author uses. A blind second certificate is being written elsewhere.
+  one centre of the size the author uses. A blind second certificate was written afterwards
+  ([A_all_box_second.md](A_all_box_second.md), [A_all_second.md](A_all_second.md)).
 * The rounding allowance g4·(2m_it+6) is tested (float64 against long double: 10⁻⁶ of the allowance), not derived.
 * ω-complex, μ-complex points of the Cauchy estimate are sampled (a few hundred random points), not maximized.
