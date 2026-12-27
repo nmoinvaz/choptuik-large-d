@@ -22,7 +22,8 @@ feel inside, and nothing they hold counts. A run is a black hole when 2m/r^(D-3)
 32 cells inside the end (the last 16 follow the margin); it has dispersed when M, taken up to the end, is under 1/10 of
 its largest, or when the end reaches the centre with no horizon. It is "undecided" when the first cells to reach 0.5 (or
 to be trapped) are all closer to the end than that, or when the arrays halt at a non-finite value first; the bisection
-stops at such a run. Looks are taken every 16 steps. It also stops after --zeros zeros of Pt(0) ("long").
+stops at such a run. Looks are taken every 16 steps. It also stops after --zeros zeros of Pt(0), or when the scale has
+fallen to 1e-9 ("long"): the bisection stops at that too.
 A full echo is one period, read from three zeros: 2 ln((z2 - z1) / (z3 - z2)) (half_period in the table); full_period is
 the value from five zeros, which spans two.
 Saved: Pt(0) at every step, its zeros, the fields just after each, and how it ended.
@@ -381,7 +382,7 @@ def bisect(base, lo, hi, folder, procs, tol, kw, rounds=40):
             print(f"round {r}: lo {lo!r} ({side[0]}) hi {hi!r} ({side[1]}) zeros {[g[2] for g in got]} "
                   f"{time.time() - t0:.0f} s", flush=True)
             if odd:
-                print(f"undecided at p = {', '.join(repr(p) for p in odd)}; stopped", flush=True)
+                print(f"neither a black hole nor dispersed at p = {', '.join(repr(p) for p in odd)}; stopped", flush=True)
                 return 2
     return 0
 
@@ -526,7 +527,7 @@ def analyze(folder, controls=()):
     odd = []
     for p in B.get("undecided", []):
         m = load(path(p))["meta"]
-        odd.append({k: m[k] for k in ("p", "why", "t_end", "halt", "shallow", "max_mu", "deep_mu", "zeros")})
+        odd.append({k: m[k] for k in ("p", "outcome", "why", "t_end", "halt", "shallow", "max_mu", "deep_mu", "zeros")})
     out = dict(undecided=odd, lo=B["lo"], hi=B["hi"], folder=os.path.basename(folder), K=lo["meta"]["K"], pair=lo["meta"]["pair"], state=lo["meta"]["state"],
                E=lo["meta"]["E"], size=lo["meta"]["size"], pstar=pstar, width=width, zeros=z.tolist(), tstar=tstar,
                half_periods=half, full_periods=full_periods(z), departure=points, gamma_fit=float(slope),
@@ -822,7 +823,8 @@ def main():
         print(f"  departure: -ln(T* - t) = c + {o['gamma_fit']:.4f} ln(1/|p - p*|), {o['gamma_points']} runs, "
               f"rms {o['gamma_spread']:.3f}")
         for u in o["undecided"]:
-            print(f"  undecided at p = {u['p']!r} ({u['why']}), t = {u['t_end']:.8f}, {u['zeros']} zeros, 2m/r {u['max_mu']:.4f}; "
+            print(f"  stopped at p = {u['p']!r} ({u['outcome']} {u['why']}), t = {u['t_end']:.8f}, {u['zeros']} zeros, "
+                  f"2m/r {u['max_mu']:.4f}; "
                   f"reached lo {o['lo']!r} hi {o['hi']!r}")
         for c in o["controls"]:
             print(f"  off by {c['p'] - o['pstar']:+.1e}: {c['outcome']}, {c['zeros']} zeros, {c['shared_zeros']} shared, periods "
