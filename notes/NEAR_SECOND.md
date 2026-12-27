@@ -413,21 +413,25 @@ python3 rt_shape.py check data/near_start_modes.csv
 ## 10. One parameter tuned at D = 12: solution 1 reached; solution 2's side not decided
 
 **Data near solution 1, tuned in one parameter, echo with its period. Data near solution 2 leave it before one half
-echo can be measured, and their bisection did not start.** Numerical evidence. Code: `solver/matter/near_tuned.py`;
+echo can be measured, and no bisection of theirs could start.** Numerical evidence. Code: `solver/matter/near_tuned.py`;
 numbers: `solver/matter/data/near_tuned.csv` and `I1331-tuned-win2` of choptuik-large-d-raw2.
 
 **Data.** The slice of a stored state (section 9) with S (E g + p h) added to Π̃. S is the largest of |X|, |Π̃| on
-r ≤ 1 (0.612 for solution 1, 1.259 for solution 2), E = 1e-3 is fixed and p is the only tuned parameter. The bumps,
+r ≤ 1 (0.612 for solution 1, 1.259 for solution 2), E is fixed (1e-3, and 1e-5 in the second test) and p is the only
+tuned parameter. The bumps,
 fixed before any run: g = e^(−((r−0.4)/0.15)²) + e^(−((r+0.4)/0.15)²), h = e^(−(r/0.3)²). The task's second pair was
 not run.
 
-**A grid that follows the echo.** r = sinh(x/L) L with x = i h. L and h are halved each time the field's scale halves,
+**A grid that follows the echo.** r = L sinh(x/L) with x = i h. L and h are halved each time the field's scale halves,
 and the fields go onto the new grid by 8-point interpolation in double-double. The arrays end on a surface that starts
 at r = 1.15 and moves inward at 1.02 times the run's own light speed. With the outer region kept instead, solution 1
 with nothing added reaches 2m/r = 0.5 at t = 0.496, at h = 1/256 and 1/1024: the tapered data beyond the solution's cone
 collapse. The moving end needs no T*.
 
-| solution 1, nothing added | half-echo periods from the zeros of Π̃(0) | distance to solution 1 at the zeros |
+Π̃(0) has one zero in each half echo, so three zeros in a row span one echo and give one period,
+2 ln((z2 − z1)/(z3 − z2)).
+
+| solution 1, nothing added | periods from three zeros | distance to solution 1 at the zeros |
 |---|---|---|
 | regridded, h = 1/512 | 2.38908, 2.38884 | at most 0.001 |
 | regridded, h = 1/1024 | 2.38916, 2.38910 | under 0.0005 |
@@ -444,10 +448,16 @@ collapse. The moving end needs no T*.
 - Undecided: the first cells to reach 0.5 are closer to the end than 32, or the arrays halt at a non-finite value. A
   bisection stops at such a run.
 
-It was corrected twice. The first form asked for the horizon inside half the end's radius, and called solution 2's black
-holes, which form farther out, dispersed. The second let a margin cell stop a run: in solution 2's bisection 131 of 134
-runs were stopped that way, and both sides of its "threshold" were the same run. No period is taken from those runs;
-they are in the raw folder.
+It was corrected three times:
+
+- The first form asked for the horizon inside half the end's radius, and called solution 2's black holes, which form
+  farther out, dispersed.
+- The second let a margin cell stop a run: in solution 2's bisection 131 of 134 runs were stopped that way, and both
+  sides of its "threshold" were the same run.
+- The third let the last cells before the end decide, which follow the margin.
+
+No period is taken from the runs stopped by the margin; they are in the raw folder. Solution 1's bisection was run again
+under the last form: the same 134 values of p, no label changed.
 
 **Why 0.5, and why 32 cells.**
 
@@ -465,8 +475,8 @@ they are in the raw folder.
 
 Halving h changes the inside by 1.0e-4 there.
 
-**The control: solution 1, p bisected between a black hole and dispersal** (pair a, E = 1e-3, both runs shared to 13
-zeros):
+**The control: solution 1, p bisected between a black hole and dispersal** (pair a, E = 1e-3; the two sides of each
+last bracket share 13 zeros):
 
 | h | p* | five full echoes | one echo per factor in \|p − p*\| | p off by ±1e-3 |
 |---|---|---|---|---|
@@ -481,18 +491,18 @@ zeros):
   and the bisection stopped there.
 
 **Solution 2's side, with E = 1e-3: the bisection did not start: p = 0 undecided.** At h = 1/512 with pair a,
-p = −0.008 is a black hole (2m/r = 0.5 at t = 0.602613, 84 cells inside
-the end) and p = 0 is undecided: the arrays halt at t = 0.637983, at 0.877 of the end's radius, with 2m/r at most 0.077
-deep inside. No other ends were tried, so there is no p*. The zeros of Π̃(0) and the fields just after them show how far
+p = −0.008 is a black hole (2m/r = 0.5 at t = 0.602613, 84 cells inside the end) and p = 0 is undecided: the arrays
+halt at t = 0.637983, at 0.877 of the end's radius, with 2m/r at most 0.077 deep inside. No other ends were tried, so
+there is no p*. The zeros of Π̃(0) and the fields just after them show how far
 the runs stayed on a solution (distance to solution 1 / to solution 2, at h = 1/512):
 
-| run | zero 1 | zero 2 | zero 3 | zero 4 | half-echo periods from the zeros |
+| run | zero 1 | zero 2 | zero 3 | zero 4 | periods from three zeros |
 |---|---|---|---|---|---|
 | solution 2, nothing added | 0.030/0.000 | 0.030/0.003 | 0.125/0.152 | | 2.9187 (2.9067 at 1/1024) |
 | p = 0 | 0.028/0.001 | 0.127/0.101 | 0.112/0.146 | 0.523/0.605 | 2.3875, 2.3210 |
 | p = −0.008 | 0.028/0.002 | 0.099/0.074 | 0.196/0.232 | | 2.4902 |
 
-- The measurement works on solution 2 itself: with nothing added the half-echo period is near 2.902559.
+- The measurement works on solution 2 itself: with nothing added the first period is near 2.902559.
 - With E = 1e-3 the runs are on solution 2 at the first zero and have left it by the second. No half echo of it is
   clean.
 - They are not shown to be on solution 1 either: after zero 1 the fields of p = 0 are 0.11 to 0.52 from solution 1.
@@ -502,6 +512,21 @@ the runs stayed on a solution (distance to solution 1 / to solution 2, at h = 1/
 - The grid's own error is a push too (an inference). The run with nothing added goes from 0.003 at zero 2 to 0.152 at
   zero 3, about 50 per half echo, and the fastest mode grows by 59. At h = 1/512 that is like a push of a few 1e-5, so
   a smaller E means nothing on that grid.
+
+**A second test, E = 1e-5 at h = 1/1024: stopped before a bisection.** The same data, end, labels and stops. Written
+before the runs (`forecast.md` in the raw folder): ends p = ±0.008, an undecided end doubled once; a pass is a first
+period within 2% of 2.902559 and, after leaving solution 2, two periods within 1% of 2.389189 with the distance to
+solution 1 under 0.02; E = 0 as its control.
+
+| p | outcome | when | zeros |
+|---|---|---|---|
+| −0.008 | black hole | t = 0.562466 | 2 |
+| +0.008 | undecided: the arrays halt | t = 0.650879, at 1.006 of the end (the margin) | 4 |
+| +0.016 | undecided: the arrays halt | t = 0.660918, at 0.987 of the end | 4 |
+
+The forecast is untested, and E = 0 was not run. These ends are far from tuned (|p| is 800 E or more), so they say
+nothing about solution 2's echo. With E = 1e-3 and with E = 1e-5, the side of solution 2's data that does not collapse
+halts at the end before it can disperse. Going on needs the end treated differently.
 
 Commands, from `solver/matter`, with RAW the folder `I1331-tuned-win2` of choptuik-large-d-raw2 (the states are named in
 its README):
