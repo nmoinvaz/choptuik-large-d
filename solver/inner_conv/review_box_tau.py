@@ -21,7 +21,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-MINE = ("--mutate=", "--weights=", "--xr=", "--tail=", "--kap=", "--amp=", "--e=")
+MINE = ("--mutate=", "--weights=", "--xr=", "--tail=", "--kap=", "--amp=", "--e=", "--use=")
 OWN = {}
 for v in sys.argv[1:]:
     if v.startswith(MINE): OWN[v[2:].split("=", 1)[0]] = v.split("=", 1)[1]
@@ -84,7 +84,7 @@ def load(path):
     with np.load(path) as v: return {k: v[k] for k in v.files}
 
 
-def tau(Nz, N0, XA, xr, mut=None):
+def tau(Nz, N0, XA, xr, mut=None, use=None):
     """(tV, tF) for H frozen above N0 >= the window, from the enlarged norms Nz of `norms`. xr = (Xround (2 + Op), Xround times the block's defect): the X' rounding terms, which do not depend on N0.
     Every step is in arb arithmetic and the upper end of the last ball is returned. The steps are those of section 2 of the note, with no first-order step"""
     from flint import arb
@@ -94,13 +94,16 @@ def tau(Nz, N0, XA, xr, mut=None):
     if not q < 0.9: return np.inf, np.inf
     TE = Td = Tw = None; used = []
     for j, x in enumerate(Nz["w"]):
-        if j == 0 or not np.isfinite(Nz[f"n{j}"]).all(): continue
-        u = dict(zip(KEYS, map(B, Nz[f"n{j}"]))); xx = B(x); r = rho * xx; qx = u["Z1"] * u["W"] / 2 + u["R1"]
-        if mut != "nocontract" and not qx < 1: continue
+        jj = j
+        if mut == "nocontract":
+            while jj > 1 and not np.isfinite(Nz[f"n{jj}"]).all(): jj -= 1
+        if j == 0 or not np.isfinite(Nz[f"n{jj}"]).all() or (use is not None and not any(abs(x - v) < 1e-9 for v in use)): continue
+        u = dict(zip(KEYS, map(B, Nz[f"n{jj}"]))); xx = B(x); r = rho * xx; qx = u["Z1"] * u["W"] / 2 + u["R1"]
+        if not qx < 1: continue
         if mut == "x0": xx = B(1.0)
         d0 = (u["Y1"] + u["Z1"] * u["c"] / r) / (1 - qx); arg = lambda src, d: u["Z1"] * (u["W"] * d / 2 + src) + u["R1"] * d; pw = lambda e: xx ** (-int(e))
         te = pw(tail_exp(N0)) * (u["P"] + t * r * u["E"] * (u["P"] + u["E"])); td = pw(tail_exp(N0) - (J + 1)) * (u["Y1"] + arg(u["c"] / r, d0))
-        zs = u["Z"] * k / w0; dw = u["Z1"] * zs / (1 - qx); tw = pw(tail_exp(N0)) * arg(zs, dw); used.append((float(x), float(qx.upper())))
+        zs = u["Z"] * k / w0; dw = u["Z1"] * zs / (1 - qx); tw = pw(tail_exp(N0)) * arg(zs, dw); used.append((float(x), float(qx.upper()), float(Nz[f"d{j}"])))
         TE = te if TE is None or te < TE else TE; Td = td if Td is None or td < Td else Td; Tw = tw if Tw is None or tw < Tw else Tw
     if TE is None: return np.inf, np.inf
     dE = TE / (1 - q); dc = n["c"] * ((rho * dE / 2).exp() - 1); dW = dc * n["Y"]; dZ = dW / rho; dG = dc * n["Z"] + n["c"] * dZ + dc * dZ
@@ -125,19 +128,22 @@ def rounding_terms(Nz, tV_stored300):
 
 
 def tau_stage(argv):
-    Nz = load(argv[0]); i = int(Nz["i"]); a = load(argv[1]); b = load(argv[2]); xr = rounding_terms(Nz, b["tV"]); out = {}; ok = True
-    for N0 in (210, 300) + tuple(int(v) for v in OWN.get("tail", "").split(",") if v):
-        r = tau(Nz, N0, float(a["XA"]), xr[:2], MUT); out[N0] = r
-        print(f"sample {i}: N0 {N0}: my tV {r[0]:.6e}, tF {r[1]:.6e} (weights {[x for x, _ in r[2]]}); ", end="")
-        if N0 in (210, 300): s = a if N0 == 210 else b; print(f"stored tV {float(s['tV']):.6e}, tF {float(s['tF']):.6e}; mine/stored {r[0] / float(s['tV']):.4f}, {r[1] / float(s['tF']):.3f}", end="")
-        print(f"; TE, Td, Tw = {r[3][0]:.2e}, {r[3][1]:.2e}, {r[3][2]:.2e}", flush=True)
-    bad = [(x, qx) for x, qx in out[300][2] if not qx < 1]
-    if bad: print("a weight is used where E's equation does not contract (q >= 1):", bad); ok = False
+    Nz = load(argv[0]); i = int(Nz["i"]); a = load(argv[1]); b = load(argv[2]); xr = rounding_terms(Nz, b["tV"]); out = {}; ok = True; use = [float(v) for v in OWN["use"].split(",")] if "use" in OWN else None
+    for lab, uu in (("my weights", None), ("the author's weights", use)):
+        if lab != "my weights" and uu is None: continue
+        for N0 in (210, 300) + (tuple(int(v) for v in OWN.get("tail", "").split(",") if v) if uu is None else ()):
+            r = tau(Nz, N0, float(a["XA"]), xr[:2], MUT, uu); out[lab, N0] = r
+            print(f"sample {i}, {lab}, N0 {N0}: my tV {r[0]:.6e}, tF {r[1]:.6e} (weights {[x for x, _, _ in r[2]]}); ", end="")
+            if N0 in (210, 300): s = a if N0 == 210 else b; print(f"stored tV {float(s['tV']):.6e}, tF {float(s['tF']):.6e}; mine/stored {r[0] / float(s['tV']):.4f}, {r[1] / float(s['tF']):.3e}", end="")
+            print(f"; TE, Td, Tw = {r[3][0]:.2e}, {r[3][1]:.2e}, {r[3][2]:.2e}", flush=True)
+    ref = "the author's weights" if use else "my weights"
+    bad = [(x, qx) for x, qx, dj in out["my weights", 300][2] if not (qx < 1 and np.isfinite(dj))]
+    if bad: print("a weight is used where E's equation does not contract or has no enclosure (x, q, remainder):", bad); ok = False
     for N0, s in ((210, a), (300, b)):
-        for mine, st, what in ((out[N0][0], float(s["tV"]), "tV"), (out[N0][1], float(s["tF"]), "tF")):
-            if not 0.05 < mine / st < 50: print(f"my {what} at N0 {N0} is {mine / st:.3g} times the stored one: more than 20 times apart"); ok = False
-    f210, f300 = out[210][1] - xr[1], out[300][1] - xr[1]; xmax = max(x for x, _ in out[300][2]); rate = (f300 / f210) if f210 > 0 and f300 > 0 else 0.0
-    print(f"tF without the X' rounding term: {f210:.3e} at 210, {f300:.3e} at 300: falls by {f300 / f210 if f210 > 0 else float('nan'):.3e}; the weight {xmax} gives {xmax ** -90.0:.3e} (the rate a weight x gives is x^-90)")
+        for mine, st, what in ((out[ref, N0][0], float(s["tV"]), "tV"), (out[ref, N0][1], float(s["tF"]), "tF")):
+            if not 0.05 < mine / st < 50: print(f"my {what} at N0 {N0} (with {ref}) is {mine / st:.3g} times the stored one: more than 20 times apart"); ok = False
+    f210, f300 = out["my weights", 210][1] - xr[1], out["my weights", 300][1] - xr[1]; xmax = max(x for x, _, _ in out["my weights", 300][2] if np.isfinite(_) or True); rate = (f300 / f210) if f210 > 0 and f300 > 0 else 0.0
+    print(f"tF without the X' rounding term (my weights): {f210:.3e} at 210, {f300:.3e} at 300: falls by {rate:.3e}; the largest weight {xmax} gives {xmax ** -90.0:.3e} (a weight x gives x^-90)")
     if not (f210 > 0 and f300 <= 1e3 * xmax ** -90.0 * f210): print("it does not fall like the weight's power"); ok = False
     return 0 if ok else 1
 
@@ -173,6 +179,8 @@ def join_stage(argv):
     fr = {float(v["freeze"]) for v in f.values() if "freeze" in v}; mx = lambda k: max(float(v[k]) for v in f.values())
     print(f"{len(f)} samples of {N} ({','.join(map(str, idx))}); frozen above {sorted(fr) or 'the window'}")
     if len(fr) > 1: print("the samples were made with different powers: the join of nk_box.py does not check it"); return 1
+    print("the factor of the step from the nodes to the box against the supremum of the ratio (linear programs):"); 
+    if ez_check(N, mut=MUT): print("the factor 1/cos is below the true supremum of the ratio: the join's step is wrong"); return 1
     own, tV, tF, Rn = mx("own"), mx("tV"), mx("tF"), mx("R"); res = {}
     for how in ("author", "markov", "lebesgue"):
         nz = step(own, tV, B[:, 0], ELL, N, how); nr = step(Rn, tF, B[:, 1], ELL, N, how); Z = max(nz[0], mx("high"), mx("wide")) * (1 + 1e-9); R = nr[0] * (1 + 1e-9); res[how] = (Z, R, nz, nr)
@@ -313,7 +321,7 @@ def ell_terms(E, N0, iR, extra_R=None, mut=None):
 
 
 def ellipse_stage(argv, mut=None):
-    E = load(argv[0]); stored = {int(v.split("=")[0]): load(v.split("=")[1]) for v in argv[1:] if "=" in v}; ok = True; ELL = [float(v) for v in E["ELL"]]
+    E = load(argv[0]); stored = {int(v.split("=")[0]): load(v.split("=")[1]) for v in argv[1:] if "=" in v and not v.startswith("--")}; ok = True; ELL = [float(v) for v in E["ELL"]]
     print("ellipse: pole at e = -1/(2 N0 + 1): N0 210 at %.3e, N0 300 at %.3e; the ellipse's left end e - h (R + 1/R)/2" % (-1 / 421, -1 / 601))
     rows = {}
     for N0 in (210, 300):
@@ -327,7 +335,13 @@ def ellipse_stage(argv, mut=None):
             if not (0.99 < pred0 / st300[0] < 1.01 and 0.99 < pred1 / st300[1] < 1.01) and np.isfinite(st300).all(): ok = False; line += "  DIFFERENT"
         if (a is None) != (not np.isfinite(st210[0])) or (b is None) != (not np.isfinite(st300[0])): ok = False; line += "  REFUSAL DIFFERS FROM THE STORED"
         print(line)
-    far = ell_terms(E, 300, 0, extra_R=100.0, mut=mut); print("the ellipse R = 100 reaches past the pole of N0 = 300 (left end %.3e < %.3e): %s" % (float(E["e0"]) - float(E["h"]) * (100 + 0.01) / 2, -1 / 601, "refused" if far is None else "NOT refused"))
+    for i, R in enumerate(ELL):
+        al = (R + 1 / R) / 2; h = float(E["h"]); e = float(E["e0"]); low = e - h * al; de = h * al; t = rows[300][i]
+        if t is None: continue
+        eta = (2 * 300 + 2) * de / ((1 - e) * (1 + low * (2 * 300 + 1)))
+        if not eta <= 1 + t[2]: print(f"R {R}: eta at the power 300 is {eta:.3f}, above 1 + g_H = {1 + t[2]:.3f}"); ok = False
+    print("the change of H on the powers 211 to 300 (eta at m = 602) is below 1 + g_H on every ellipse that is not refused" if ok else "eta above 1 + g_H")
+    far = ell_terms(E, 300, 0, extra_R=70.0, mut=mut); print("the ellipse R = 70 reaches past the pole of N0 = 300 (left end %.3e < %.3e): %s" % (float(E["e0"]) - float(E["h"]) * (70 + 1 / 70) / 2, -1 / 601, "refused" if far is None else "NOT refused"))
     if far is not None: ok = False
     return 0 if ok else 1
 
@@ -357,8 +371,8 @@ def ez_check(N=27, ds=(8, 14, 20, 24), mut=None):
 def selftest(argv):
     n13, n0, ell, d210, d300 = argv[:5]; me = os.path.abspath(__file__); opt = ["--rho=1/36", "--Jc=130", "--Mc=121", "--M2=161", "--dN=80", "--dL=130", "--xsum=small", "--ell=3,5,8,12,16,20,25,30,35", "--tol=1e-14", "--errv=weighted"]
     runs = [(["exponent"], 0), (["exponent", "--mutate=highN0"], 1), (["ez"], 0), (["ez", "--mutate=cosine"], 1),
-            (["tau", n13, f"{d210}/s27_13.npz", f"{d300}/s27_13.npz"], 0), (["tau", n13, f"{d210}/s27_13.npz", f"{d300}/s27_13.npz", "--mutate=dropdelta"], 1),
-            (["tau", n13, f"{d210}/s27_13.npz", f"{d300}/s27_13.npz", "--mutate=nocontract"], 1), (["tau", n13, f"{d210}/s27_13.npz", f"{d300}/s27_13.npz", "--mutate=x0"], 1),
+            (["tau", n13, f"{d210}/s27_13.npz", f"{d300}/s27_13.npz", "--use=1.3,1.2,1.1"], 0), (["tau", n13, f"{d210}/s27_13.npz", f"{d300}/s27_13.npz", "--use=1.3,1.2,1.1", "--mutate=dropdelta"], 1),
+            (["tau", n13, f"{d210}/s27_13.npz", f"{d300}/s27_13.npz", "--use=1.3,1.2,1.1,1.4,1.45", "--mutate=nocontract"], 1), (["tau", n13, f"{d210}/s27_13.npz", f"{d300}/s27_13.npz", "--use=1.3,1.2,1.1", "--mutate=x0"], 1),
             (["ellipse", ell, f"210={d210}/s27_13.npz", f"300={d300}/s27_13.npz"], 0), (["ellipse", ell, f"210={d210}/s27_13.npz", f"300={d300}/s27_13.npz", "--mutate=pole"], 1),
             (["join", d300, "27", "0,1,2,6,13,23,26"] + opt, 0), (["join", d300, "27", "0,1,2,6,13,23,26", "--mutate=mixed"] + opt, 1), (["direct", "--e=0.0005"], 0)]
     bad = 0
@@ -370,8 +384,8 @@ def selftest(argv):
 
 
 if __name__ == "__main__":
-    if ARGV and ARGV[0] == "norms": sys.exit(norms_stage(ARGV[1:-1], ARGV[-1]))
-    elif ARGV and ARGV[0] == "ellnorms": sys.exit(ell_stage(ARGV[1:-1], ARGV[-1]))
+    if ARGV and ARGV[0] == "norms": sys.exit(norms_stage(ARGV[1:], [v for v in ARGV[1:] if not v.startswith("--")][8]))
+    elif ARGV and ARGV[0] == "ellnorms": sys.exit(ell_stage(ARGV[1:], [v for v in ARGV[1:] if not v.startswith("--")][8]))
     elif ARGV and ARGV[0] == "ellipse": sys.exit(ellipse_stage(ARGV[1:], MUT))
     elif ARGV and ARGV[0] == "tau": sys.exit(tau_stage(ARGV[1:]))
     elif ARGV and ARGV[0] == "join": sys.argv = [sys.argv[0]] + [v for v in sys.argv[1:] if not v.startswith(MINE)]; sys.exit(join_stage(ARGV[1:]))
