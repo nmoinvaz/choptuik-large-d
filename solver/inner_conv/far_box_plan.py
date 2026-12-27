@@ -247,10 +247,18 @@ def cheb_nodes_in(ea, eb, N):
     s = nodes(N); return (ea + eb) / 2 + (eb - ea) / 2 * s[::-1], s[::-1]
 
 
-def cheb_coeffs(vals):
-    """Chebyshev coefficients c_k (k < N) of the interpolant through the zeros of T_N, in the order of nodes() (values[i] at s_i = cos((2i+1) pi / 2N))"""
+def cheb_coeffs(vals, kmax=None):
+    """Chebyshev coefficients c_k (k < kmax, default N) of the interpolant through the zeros of T_N, in the order of nodes() (values[i] at s_i = cos((2i+1) pi / 2N))"""
     N = len(vals); s = nodes(N); Tk = np.polynomial.chebyshev.chebvander(s, N - 1)
-    c = [2.0 / N * sum(Tk[i, k] * vals[i] for i in range(N)) for k in range(N)]; c[0] = c[0] / 2; return c
+    c = [2.0 / N * sum(Tk[i, k] * vals[i] for i in range(N)) for k in range(N if kmax is None else kmax)]; c[0] = c[0] / 2; return c
+
+
+def cheb_coeff_norms(vals, norm):
+    """the same, one coefficient at a time: only the norms are kept"""
+    N = len(vals); Tk = np.polynomial.chebyshev.chebvander(nodes(N), N - 1); out = []
+    for k in range(N):
+        c = 2.0 / N * sum(Tk[i, k] * vals[i] for i in range(N)); out.append(norm(c / 2 if k == 0 else c)); del c
+    return out
 
 
 def vec_of(P):
@@ -340,7 +348,7 @@ def ell_bound(most, cn):
 class BoxData:
     """per node of a piece: the weighted block matrix, the node's own inverse, the columns outside, the dense c and d, the strip operators and the state's constants"""
     def __init__(s, state, J, M, dims, J0=90):
-        P = Pt(state, J, M, **dims); P.invert(); W = P.W; s.e, s.D = P.e, P.D; s.Mw = P.wmx(); s.X = P.X; s.wB = W.wB; s.Vb = vb_weighted(P); s.Dc, s.Dd = dense_cd(P)
+        P = Pt(state, J, M, **dims); P.invert(); W = P.W; s.e, s.D = P.e, P.D; s.Mw = P.wmx(); s.X = P.X; s.wB = W.wB; s.Vb = vb_weighted(P); s.Dc, s.Dd = dense_cd(P); s.cN, s.dNn = opn(s.Dc), opn(s.Dd)
         fw, fq, fwh = import_fw(); s.dH = fw.bound_high(P.fl, J, 2.0, float(J0))["Op"]; s.kz2 = kz2_of(P.fl) * KSHARP; s.ops = ops_sigma(P.fl, J, J0, SIGS); s.xv = vec_of(P)
         s.dims = dict(J=J, M=M, **dims)
 
@@ -351,7 +359,7 @@ def wX(X, wB):
 
 def eval_K(bd, XK, wB, rows_n):
     """the entries of the test at one node for the polynomial inverse XK (unweighted): a, a_dag, b_N, c, d_N"""
-    Xw = wX(XK, wB); n = rows_n; a = opn(np.eye(n + 1) - Xw @ bd.Mw); G = Xw[:, :n] @ bd.Vb; return dict(a=a, a_dag=opn(Xw), bN=opn(G), c=opn(bd.Dc), dN=opn(bd.Dd)), Xw, G
+    Xw = wX(XK, wB); n = rows_n; a = opn(np.eye(n + 1) - Xw @ bd.Mw); G = Xw[:, :n] @ bd.Vb; return dict(a=a, a_dag=opn(Xw), bN=opn(G), c=bd.cN, dN=bd.dNn), Xw, G
 
 
 def box_run(KW, say=print):
@@ -367,23 +375,35 @@ def box_run(KW, say=print):
     M2q, cap, d2 = int(KW.get("M2q", 160)), float(KW.get("cap", 0.19)), float(KW.get("d2", 0.08)); loss = KW.get("loss", "1") == "1"; os.makedirs(KW["tmp"], exist_ok=True); dims = dict(M2=M + 8, Lm=M + 8, N1=J + 6)
     held = [float(v) for v in KW.get("held", "-0.83,-0.37,0.37,0.83").split(",") if v]; pc = Piece(ea, eb, N, J, M, Jc, Mc, KW["start"], KW["tmp"], held); nf, hf = {}, {}
     def sink(kind, i, f, e, r, dt): say(f"{kind} {i} e {e:.9f} D {2 + 1 / e:.4f} |R| {r:.1e} {dt:.0f} s"); (nf if kind == "node" else hf)[i] = (f, e)
-    pc.run(sink); nodes_ = [BoxData(nf[i][0], J, M, dims) for i in range(N)]; held_ = [BoxData(hf[i][0], J, M, dims) for i in sorted(hf)]; n = nodes_[0].Mw.shape[0] - 1; wB = nodes_[0].wB
+    pc.run(sink); nodes_ = []; CX = []; Tk_ = np.polynomial.chebyshev.chebvander(nodes(N), N - 1)       # X'(e)'s series is summed as the nodes come, then X is dropped
+    for i in range(N):
+        b = BoxData(nf[i][0], J, M, dims); nodes_.append(b); j = N - 1 - i
+        for k in range(max(Ks)): CX[k:k + 1] = [(CX[k] if k < len(CX) else 0) + 2.0 / N * Tk_[j, k] * b.X]
+        b.X = None
+    CX[0] = CX[0] / 2; held_ = [BoxData(hf[i][0], J, M, dims) for i in sorted(hf)]; n = nodes_[0].Mw.shape[0] - 1; wB = nodes_[0].wB
     desc = lambda L: L[::-1]                                          # nodes are stored ascending in e; cheb_coeffs wants s_i = cos((2i+1) pi / 2N), descending in e
-    CX = cheb_coeffs(desc([b.X for b in nodes_])); Cx = cheb_coeffs(desc([b.xv for b in nodes_])); xn = [float(np.linalg.norm(c)) for c in Cx]
+    Cx = cheb_coeffs(desc([b.xv for b in nodes_])); xn = [float(np.linalg.norm(c)) for c in Cx]
     floor = float(np.median(xn[-3:])); clean = [k for k in range(len(xn)) if xn[k] > 5 * floor]; ks = max(clean) if clean else 0               # the float64 solves of the centre carry noise of this size in x
     rat = [xn[k + 1] / xn[k] for k in range(1, ks)] or [0.1]; q = float(np.exp(np.mean(np.log(rat[-3:]))))
     def x_tail(Kc):
         """what a centre series cut after Kc terms leaves: the clean coefficients from Kc on, then the geometric continuation of the last clean one (the noise floor is not counted)"""
         s_ = sum(xn[k] for k in range(Kc, ks + 1)); return s_ + (xn[ks] * q / (1 - q) if Kc <= ks else xn[ks] * q ** (Kc - ks) / (1 - q))
     T = lambda s_, K: np.polynomial.chebyshev.chebvander(np.array([s_]), K - 1)[0]; sh = lambda e: 2 * (e - ea) / (eb - ea) - 1; out = dict(ea=ea, eb=eb, N=N, J=J, M=M, Jc=Jc, Mc=Mc, M2q=M2q, cap=cap, xcoef=xn, q_fit=q, x_floor=floor, K=[])
+    cd_info = {}                                                                                  # c and d_N do not depend on K: their ellipse bound once, then the dense rows are dropped
+    for key, att, nm in (("c", "Dc", "cN"), ("dN", "Dd", "dNn")):
+        most_ = max(getattr(b, nm) for b in nodes_); cn = cheb_coeff_norms(desc([getattr(b, att) for b in nodes_]), opn); v, d, rho, B, eps = ell_bound(most_, cn)
+        cd_info[key] = (v, dict(d=d, rho=rho, B=B, eps=eps, factor=ez_factor(d, N), node_max=most_, held_max=max([getattr(b, nm) for b in held_] + [0.0]), coef=cn))
+    for b in nodes_ + held_: b.Dc = b.Dd = None
     for K in Ks:
-        XK = lambda e: sum(T(sh(e), K)[k] * CX[k] for k in range(K)); per = []; fa, fb, fc, fd = [], [], [], []
+        XK = lambda e: sum(T(sh(e), K)[k] * CX[k] for k in range(K)); per = []; fa, fb = [], []
         for bd in nodes_:
-            v, Xw, G = eval_K(bd, XK(bd.e), wB, n); per.append(v); fa.append(np.eye(n + 1) - Xw @ bd.Mw); fb.append(G); fc.append(bd.Dc); fd.append(bd.Dd)
+            v, Xw, G = eval_K(bd, XK(bd.e), wB, n); per.append(v); fa.append(np.eye(n + 1) - Xw @ bd.Mw); fb.append(G)
         hv = [eval_K(bd, XK(bd.e), wB, n)[0] for bd in held_]
         most = {k: max(p[k] for p in per) for k in per[0]}; sup = {}; info = {}
-        for key, f in (("a", fa), ("bN", fb), ("c", fc), ("dN", fd)):
-            cn = [opn(c) for c in cheb_coeffs(desc(f))]; v, d, rho, B, eps = ell_bound(most[key], cn); sup[key] = v; info[key] = dict(d=d, rho=rho, B=B, eps=eps, factor=ez_factor(d, N), node_max=most[key], held_max=max([h[key] for h in hv] + [0.0]), coef=cn)
+        for key, f in (("a", fa), ("bN", fb)):
+            cn = cheb_coeff_norms(desc(f), opn); v, d, rho, B, eps = ell_bound(most[key], cn); sup[key] = v; info[key] = dict(d=d, rho=rho, B=B, eps=eps, factor=ez_factor(d, N), node_max=most[key], held_max=max([h[key] for h in hv] + [0.0]), coef=cn)
+        for key in ("c", "dN"): sup[key], info[key] = cd_info[key]
+        del fa, fb
         sup["a_dag"] = most["a_dag"] * ez_factor(K - 1, N) if K - 1 < N else np.inf                  # X'_K is a polynomial of degree K - 1: no tail term
         kz2 = max(b.kz2 for b in nodes_); dH = max(b.dH for b in nodes_); bq = []
         for bd in nodes_:
