@@ -3,8 +3,9 @@
 without running the boxes again (#1329, #361).
 
     nk_box_numbers.py box n POLYDIR SAMPLEDIR data/nk_box_numbers<n>.json --raw=nodes<n>.npz [--keep=DIR] [--nodes=0,1] [--code=DIR] [--mutate=rho|te]
-    nk_box_numbers.py check data SAMPLES1 [SAMPLES2 [SAMPLES3 [SAMPLES4]]] [--raw=RAWDIR] [--mutate=nearest]
-    nk_box_numbers.py extra POLY1 POLY2 POLY3 POLY4 CENTER.json data/nk_box_extra.json [--check [--mutate=down]]
+    nk_box_numbers.py check data SAMPLES1 [SAMPLES2 ...] [--boxes=4,5] [--raw=RAWDIR] [--mutate=nearest]
+    nk_box_numbers.py extra POLY1 POLY2 POLY3 POLY4 POLY5 CENTER.json data/nk_box_extra.json [--check [--mutate=down]]
+    nk_box_numbers.py extra --pair=45 POLY4 POLY5 data/nk_box_extra.json [--check [--mutate=down]]
 
 box: every node is nk_box.py's own Box.sample, with the columns of 1 - X'F' left out of nk_point.py's bounds (Matrices without its sweep), so the fields, the
 norms n, k, q, TE and tE are formed by the run's code. POLYDIR holds poly.json and, when the run's inverse is stored, X.npy; SAMPLEDIR holds the run's
@@ -21,11 +22,13 @@ AMD64). The bit for bit control of the norms is then nk_box_norms.py on that pla
 whose n differs here by at most 1e-13 of it is not a failure; every other control stays as it is. The json's "control" lists the nodes bit equal here, the
 differences, the nodes passed there and those not yet run there. Each platform's norms carry nk_point.py's factor 1 + 1e-9, far above the difference.
 Time: nk_fixed.py's norm of a field is kept on the field and its integers are converted with map; the controls show that the bits are the run's.
-check: the boxes from 1 on, one SAMPLES folder each. Every number of nk_box_numbers<n>.json that is in a sample is at least the sample's (all are upper bounds); q against the stored n; k, TE and tE against
+check: one SAMPLES folder each for the boxes from 1 on, or for the boxes --boxes names (--boxes=4,5: the folders of boxes 4 and 5). Every number of nk_box_numbers<n>.json that is in a sample is at least the sample's (all are upper bounds); q against the stored n; k, TE and tE against
 the floats that box wrote to RAWDIR/nodes<n>.npz (left out without --raw). Exit 1 if one is below. --mutate=nearest rounds the json's numbers to 12 digits to nearest and must exit 1.
 extra: the Y parts of the center distances at the shared ends (yDist) and the distance of the D = infinity record's center from box 1's center at e = 0
 (recDist), in ball arithmetic, the upper end rounded up. CENTER.json holds the certified center rounded to float64, so recDist carries 2^-52 |Y| for that.
 --check writes nothing and exits 1 if a stored number is below; --mutate=down rounds the stored ones down to 6 digits and must exit 1.
+--pair=45 makes only that pair's number, from the poly.json folders of its two boxes, and adds it to the json without touching the other numbers (the polys of boxes 1 to 3
+are on macmini-m5-pro); with --check it checks only that pair.
 
 Folders: poly.json of boxes 1 and 2 is I361-modebox-mm5/first/poly_box1.json.xz and I361-joins-mm5/poly_box2.json.xz of the raw-data repository
 (git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw), box 4's poly.json and samples are
@@ -67,6 +70,7 @@ BOXES = {1: dict(a="0", b="1/2000", K=12, J=60, M=31, N=25, kw=dict(RUN, M2="101
          3: dict(a="13/10000", b="21/6250", K=10, J=66, M=31, N=61, kw=dict(RUN, M2="121", dN="110")),
          4: dict(a="21/6250", b="1/198", K=12, J=76, M=31, N=55, kw=dict(RUN, M2="131", dN="170", d1="28")),
          5: dict(a="1/198", b="1/173", K=10, J=76, M=31, N=61, kw=dict(RUN, M2="161", dN="170", d1="28"))}
+PAIRS = ("12", "23", "34", "45")
 CAUGHT, HERE = {}, {}
 
 
@@ -288,9 +292,11 @@ def rounded(x, digits, mode):
 
 def check(data, samples):
     mutate = OPT.get("mutate")
+    ids = [int(v) for v in OPT["boxes"].split(",")] if "boxes" in OPT else list(range(1, len(samples) + 1))
+    assert len(ids) == len(samples) and set(ids) <= set(BOXES), "--boxes names one box for each SAMPLES folder"
     cut = (lambda x: f"{float(x):.12g}") if mutate == "nearest" else str
     total, below = 0, []
-    for n, folder in enumerate(samples, 1):
+    for n, folder in zip(ids, samples):
         d = json.load(open(f"{data}/nk_box_numbers{n}.json"))
         raw = np.load(f"{OPT['raw']}/nodes{n}.npz") if "raw" in OPT else None
         N = BOXES[n]["N"]
@@ -345,32 +351,50 @@ def apart(a, b):
     return sum((abs(a.get(k, acb(0)) - b.get(k, acb(0))) for k in set(a) | set(b)), arb(0))
 
 
-def extra(polys, centre, out):
+def pair(ends, ab):
+    """the Y part of the distance of box a at its right end from box b at its left end, rounded up, and what the printed line says"""
+    left, right = ends[int(ab[0]), 1], ends[int(ab[1]), -1]
+    y = fraction(apart(left[0], right[0]).upper())
+    print(f"yDist{ab}: {float(y):.6e} (the files' Y without the reflection {float(apart(left[2], right[2]).upper()):.6e}); |w| apart {float(abs(left[1] - right[1]).upper()):.3e}")
+    return y
+
+
+def extra(polys, centre, out, only=None):
+    """polys: the poly.json folders of boxes 1 to 5; only: the pair ('45') whose number is made alone, from the folders of its two boxes"""
     y, rec = {}, None
-    ends = {(n, sign): center(n, polys[n - 1], sign) for n, sign in ((1, -1), (1, 1), (2, -1), (2, 1), (3, -1), (3, 1), (4, -1))}
-    ctx.prec = 256
-    for ab in ("12", "23", "34"):
-        left, right = ends[int(ab[0]), 1], ends[int(ab[1]), -1]
-        y[ab] = fraction(apart(left[0], right[0]).upper())
-        print(f"yDist{ab}: {float(y[ab]):.6e} (the files' Y without the reflection {float(apart(left[2], right[2]).upper()):.6e}); |w| apart {float(abs(left[1] - right[1]).upper()):.3e}")
-    o = json.load(open(centre))
-    assert Fraction(o["rho"]) == Fraction(BOXES[1]["kw"]["rho"]), "the record's center has another weight"
-    Y = {(j, m): acb(x, im) for j, m, x, im in o["Y"]}
-    Y1, w1, _ = ends[1, -1]
-    size = sum((abs(v) for v in Y.values()), arb(0))
-    dy, dw, slack = apart(Y1, Y), abs(w1 - arb(o["omega"])), size * arb(2) ** -52 * arb("1.001") + arb("1e-30")
-    rec = fraction((dy + dw + slack).upper())
-    print(f"recDist: {float(rec):.6e} = |Y| {float(dy.upper()):.6e} + |w| {float(dw.upper()):.3e} + float64 rounding of CENTER.json {float(slack.upper()):.3e} (|Y| {float(size.upper()):.3f})")
-    values = {"12": y["12"], "23": y["23"], "34": y["34"], "rec": rec}
+    if only:
+        a, b = int(only[0]), int(only[1])
+        ends = {(a, 1): center(a, polys[0], 1), (b, -1): center(b, polys[1], -1)}
+        ctx.prec = 256
+        y[only] = pair(ends, only)
+        values = dict(y)
+    else:
+        ends = {(n, sign): center(n, polys[n - 1], sign) for n, sign in ((1, -1), (1, 1), (2, -1), (2, 1), (3, -1), (3, 1), (4, -1), (4, 1), (5, -1))}
+        ctx.prec = 256
+        for ab in PAIRS: y[ab] = pair(ends, ab)
+        o = json.load(open(centre))
+        assert Fraction(o["rho"]) == Fraction(BOXES[1]["kw"]["rho"]), "the record's center has another weight"
+        Y = {(j, m): acb(x, im) for j, m, x, im in o["Y"]}
+        Y1, w1, _ = ends[1, -1]
+        size = sum((abs(v) for v in Y.values()), arb(0))
+        dy, dw, slack = apart(Y1, Y), abs(w1 - arb(o["omega"])), size * arb(2) ** -52 * arb("1.001") + arb("1e-30")
+        rec = fraction((dy + dw + slack).upper())
+        print(f"recDist: {float(rec):.6e} = |Y| {float(dy.upper()):.6e} + |w| {float(dw.upper()):.3e} + float64 rounding of CENTER.json {float(slack.upper()):.3e} (|Y| {float(size.upper()):.3f})")
+        values = dict(y, rec=rec)
     if "--check" in FLAGS:
         d = json.load(open(out))
         said = dict(d["ydist"], rec=d["rec_vs_box1"])
         if OPT.get("mutate") == "down": said = {k: rounded(v, 6, ROUND_FLOOR) for k, v in said.items()}
-        below = [k for k in values if Fraction(said[k]) < values[k]]
+        below = [k for k in values if k not in said or Fraction(said[k]) < values[k]]
         print(f"{'FAIL: below the recomputed distance: ' + ', '.join(below) if below else 'PASS: the stored distances are not below the recomputed ones'}")
         return 1 if below else 0
+    if only:
+        d = json.load(open(out))
+        d["ydist"][only] = rounded(y[only], 20, ROUND_CEILING)
+    else:
+        d = dict(format=1, ydist={k: rounded(y[k], 20, ROUND_CEILING) for k in PAIRS}, rec_vs_box1=rounded(rec, 20, ROUND_CEILING))
     with open(out, "w") as g:
-        json.dump(dict(format=1, ydist={k: rounded(y[k], 20, ROUND_CEILING) for k in ("12", "23", "34")}, rec_vs_box1=rounded(rec, 20, ROUND_CEILING)), g, indent=0)
+        json.dump(d, g, indent=0)
         g.write("\n")
     print("wrote", out)
     return 0
@@ -378,8 +402,9 @@ def extra(polys, centre, out):
 
 def main():
     if POS[:1] == ["box"] and len(POS) == 5: return box(int(POS[1]), *POS[2:])
-    if POS[:1] == ["check"] and 3 <= len(POS) <= 6: return check(POS[1], POS[2:])
-    if POS[:1] == ["extra"] and len(POS) == 7: return extra(POS[1:5], *POS[5:])
+    if POS[:1] == ["check"] and 3 <= len(POS) <= 7: return check(POS[1], POS[2:])
+    if POS[:1] == ["extra"] and len(POS) == 8 and "pair" not in OPT: return extra(POS[1:6], *POS[6:])
+    if POS[:1] == ["extra"] and len(POS) == 4 and "pair" in OPT: return extra(POS[1:3], None, POS[3], only=OPT["pair"])
     sys.exit(__doc__)
 
 

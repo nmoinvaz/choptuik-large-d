@@ -14,18 +14,18 @@
                                                                    (coverage rule of ci_review.py); a,b,c: error counts of the MustFail files
 
 Input, written by nk_box.py (the table of lean-smooth REPORT.md names the line of each field):
-  DIR/nk_box_numbers{1..4}.json
+  DIR/nk_box_numbers{1..5}.json
      {"format": 1, "box": i, "rho": "41/1024", "e": [a, b], "N": nodes,
       "nodes": [{"i", "own", "R", "tV", "tF", "high", "wide", "q", "k", "TE", "tE", "n": {Y c W Z G E P Y1 Z1 R1}} x N],
       "Z": {"rho", "d", "B"}, "R": {"rho", "d", "B"}}          floats are written with repr (the exact double)
   DIR/nk_box_extra.json
-     {"format": 1, "ydist": {"12", "23", "34"}, "rec_vs_box1": x}
+     {"format": 1, "ydist": {"12", "23", "34", "45"}, "rec_vs_box1": x}
 
 Every float is read exactly (a double is a rational) and rounded outward to 12 digits: up when it must be an upper
 bound, down for lower bounds. The numbers of a box are the max over its nodes. The checks, in exact rationals:
   Z column  (m + tau + eps)/c0 + eps + tau <= box.Z   (and high, wide <= box.Z)          box_bound_prog (nk_box.py's join)
             c0 + d N 2^-30 <= cos(pi d/2N)                                               CosCheck, cos_of_check
-  R column  the same against box.R, which gen_nk_numbers.py raises in boxes 2 and 4 (R_LEAN): the program's R carries tau at the
+  R column  the same against box.R, which gen_nk_numbers.py raises in boxes 2, 4 and 5 (R_LEAN): the program's R carries tau at the
             program's radius, the Lean theorem needs it at res/(1 - q); --mutate=progR takes the program's R, and fails there
   field     qbRat <= q < 1, res < (1 - q) eps1                                           qb_le_box, FieldNumsAt
             q is qbRat rounded up at four digits and eps1 = 1.01 res/(1 - q) rounded up, neither is the program's;
@@ -45,12 +45,14 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "lean" / "DSS" / "NKBoxNumbers.lean"
 DATA = ROOT / "solver" / "inner_conv" / "data"
 BOXES = {1: (Fraction(0), Fraction(1, 2000)), 2: (Fraction(1, 2000), Fraction(13, 10000)),
-         3: (Fraction(13, 10000), Fraction(21, 6250)), 4: (Fraction(21, 6250), Fraction(1, 198))}
+         3: (Fraction(13, 10000), Fraction(21, 6250)), 4: (Fraction(21, 6250), Fraction(1, 198)), 5: (Fraction(1, 198), Fraction(1, 173))}
+PAIRS = ("12", "23", "34", "45")
+ALL = (1, 2, 3, 4, 5)
 KEYS = ("Y", "c", "W", "Z", "G", "E", "P", "Y1", "Z1", "R1")
 COS_K = 6
 OPENS = ("open Set DSS.NKStored DSS.NKCenterData DSS.NKBoxArith DSS.NKNumbers DSS.NKNodes DSS.NKCheb DSS.NKAlgebra "
          "DSS.NKBoxCover DSS.NKBoxAllow DSS.NKBindNums")
-MUTATIONS = ("c0", "shift", "q", "eps1", "res", "ydist", "rec", "rho", "high", "progR")
+MUTATIONS = ("c0", "shift", "q", "eps1", "res", "ydist", "rec", "rho", "high", "progR", "room", "zm")
 
 
 def fr(x):
@@ -116,10 +118,10 @@ def invented(i):
 
 
 def invented_extra():
-    return {"format": 1, "ydist": {"12": 1e-20, "23": 1e-20, "34": 1e-20}, "rec_vs_box1": 1e-14}
+    return {"format": 1, "ydist": {ab: 1e-20 for ab in PAIRS}, "rec_vs_box1": 1e-14}
 
 
-def load(data, ids=(1, 2, 3, 4)):
+def load(data, ids=ALL):
     boxes = {i: json.load(open(Path(data) / f"nk_box_numbers{i}.json")) for i in ids}
     extra = json.load(open(Path(data) / "nk_box_extra.json"))
     return boxes, extra
@@ -130,13 +132,13 @@ def stored():
     import re
     t = (ROOT / "lean" / "DSS" / "NKStored.lean").read_text()
     out = {}
-    for name in ("inf", "box1", "box2", "box3", "box4"):
+    for name in ("inf", "box1", "box2", "box3", "box4", "box5"):
         line = re.search(rf"def {name} : Nums := ⟨(.*)⟩", t).group(1)
         vals = [Fraction(int(a), int(b or 1)) for a, b in re.findall(r"\((\d+)(?: / (\d+))? : ℚ\)", line)]
         out[name] = dict(R=vals[0], Z=vals[1], C=vals[2], r=vals[3])
     c = (ROOT / "lean" / "DSS" / "NKCenterData.lean").read_text()
     s = (ROOT / "lean" / "DSS" / "NKStored.lean").read_text()
-    for ab in ("12", "23", "34"):
+    for ab in PAIRS:
         d = re.search(rf"def delta{ab} : ℚ := \((\d+)(?: / (\d+))? : ℚ\)", s)
         g = re.search(rf"def gap{ab} : ℚ := \((\d+)(?: / (\d+))? : ℚ\)", c)
         out["yBudget" + ab] = Fraction(int(d.group(1)), int(d.group(2) or 1)) - Fraction(int(g.group(1)), int(g.group(2) or 1))
@@ -238,6 +240,11 @@ def derive(boxes, extra, mutate=None):
                 n = st[f"box{i}"]
                 r["close"] = dict(raised=n["R"] > prog[i], excess=val / prog[i] - 1,
                                   margin=-(n["R"] + (n["Z"] - 1) * n["r"] + n["C"] * n["r"] ** 2 / 2), zcr=n["Z"] + n["C"] * n["r"])
+                rmax = (1 - n["Z"]) * n["r"] - n["C"] * n["r"] ** 2 / 2
+                big = Fraction(9, 5) * n["R"] * (100 if mutate == "room" else 1)
+                need(f"box{i}: 9/5 R {float(big):.4g} < Rmax {float(rmax):.4g}", big < rmax)
+            if kind == "Z":
+                need(f"box{i}: node maximum of own {float(m):.6g} < box.Z", (m * (2 if mutate == "zm" else 1)) < claim)
             need(f"box{i} {kind}: val {float(val):.6g} <= stored {float(claim):.6g}", val <= claim)
             r[kind] = dict(rho=vr, d=d, B=B, m=m, tau=tau, eps=eps, c0=c, val=val, claim=claim)
         hi_, wi_ = mx("high"), mx("wide")
@@ -257,7 +264,7 @@ def derive(boxes, extra, mutate=None):
         r["field"] = dict(K=K, eps1=eps1, q=q, res=rs, **f)
         res[i] = r
     yb = {}
-    for ab in ("12", "23", "34"):
+    for ab in PAIRS:
         y = up(extra["ydist"][ab])
         if mutate == "ydist":
             y = y * 10 ** 6
@@ -277,10 +284,10 @@ def render(res):
     o = []
     w = o.append
     w("import DSS.NKBindNums\nimport DSS.NKBoxAllow\nimport DSS.NKStored\nimport DSS.NKCenterData\n")
-    names = "{1..4}" if ids == [1, 2, 3, 4] else "{" + ",".join(map(str, ids)) + "}"
+    names = "{1..5}" if ids == list(ALL) else "{" + ",".join(map(str, ids)) + "}"
     w(f"/-!\nGenerated by `lean/tools/gen_nk_box_numbers.py` from `solver/inner_conv/data/nk_box_numbers{names}.json` and `nk_box_extra.json`; do not edit.")
-    if names != "{1..4}":
-        w(f"**Only box{'es' if len(ids) > 1 else ''} {', '.join(map(str, ids))}**: the other numbers of the four boxes are not in this file.")
+    if names != "{1..5}":
+        w(f"**Only box{'es' if len(ids) > 1 else ''} {', '.join(map(str, ids))}**: the other numbers of the five boxes are not in this file.")
     w("Every number is the maximum over the nodes of a box (or the minimum for lower bounds), read exactly and rounded outward to 12 digits.")
     w("For each box and column kind (`Z`: the near columns of `1 − X′F′`, `R`: `X′F`) the kernel checks")
     w("`(m + τ + ε)/c₀ + ε + τ ≤ box.Z` (resp. `box.R`) with `c₀ + dN·2⁻³⁰ ≤ cos(πd/2N)` (`NKBindNums.CosCheck`), the formula of the")
@@ -333,6 +340,11 @@ def render(res):
             w(f"  have e : (({q}val - {q}tau : ℚ) : ℝ) = ((({q}m + {q}tau : ℚ) : ℝ) + ({q}eps : ℝ)) / ({q}c0 : ℝ) + ({q}eps : ℝ) := by")
             w(f"    unfold {q}val; push_cast; ring")
             w(f"  rw [e]; exact h\n")
+        w(f"theorem {p}Z_m_lt : {p}Z_m < box{i}.Z := by decide +kernel\n")
+        w(f"/-- The largest `R` for which Lemma 2's first inequality holds with box {i}'s `Z, C, r`. -/")
+        w(f"def {p}Rmax : ℚ := (1 - box{i}.Z) * box{i}.r - box{i}.C * box{i}.r ^ 2 / 2\n")
+        w(f"/-- `box{i}.R` could be raised by 80% (to `9/5 box{i}.R`) and Lemma 2 would still close. -/")
+        w(f"theorem {p}R_room : (9 / 5 : ℚ) * box{i}.R < {p}Rmax := by decide +kernel\n")
         w(f"def {p}high : ℚ := {lit(r['high'])}\ndef {p}wide : ℚ := {lit(r['wide'])}")
         w(f"theorem {p}high_le : {p}high ≤ box{i}.Z := by decide +kernel\ntheorem {p}wide_le : {p}wide ≤ box{i}.Z := by decide +kernel\n")
         f = r["field"]
@@ -352,7 +364,7 @@ def render(res):
         w(f"  qb_le_box hρ (by norm_num [{p}eMax]) (by norm_num [{p}eMax]) (by norm_num [{p}K]) (by norm_num [{p}Wb]) (by norm_num [{p}Zb])")
         w(f"    (by norm_num [{p}Pb]) (by norm_num [{p}Eb]) (by norm_num [{p}eps1]) {p}rho_eps {p}qb_le h0 h1\n")
     w("/-! ### The Y parts of the center distances and the record against box 1 -/\n")
-    for ab in ("12", "23", "34"):
+    for ab in PAIRS:
         w(f"/-- A bound of `‖Y(box {ab[0]} at its right end) − Y(box {ab[1]} at its left end)‖` (weights `ρ^j`), the `yGap{ab}` of `certificate_poly_numbers`. -/")
         w(f"def yDist{ab} : ℚ := {lit(res['ydist'][ab])}\ntheorem yDist{ab}_le : yDist{ab} ≤ yBudget{ab} := by decide +kernel\n")
     w("/-- A bound of the distance of the D = ∞ record's center from box 1's center at e = 0. -/")
@@ -392,7 +404,7 @@ def review_files(text, errors):
     return "\n".join(ax), files, len(wrongs)
 
 
-def run(data, mutate=None, ids=(1, 2, 3, 4)):
+def run(data, mutate=None, ids=ALL):
     boxes, extra = load(data, ids)
     res, fails = derive(boxes, extra, mutate)
     return render(res), fails
@@ -401,7 +413,7 @@ def run(data, mutate=None, ids=(1, 2, 3, 4)):
 def selftest(lean=False):
     bad = 0
     with tempfile.TemporaryDirectory() as d:
-        for i in range(1, 5):
+        for i in ALL:
             json.dump(invented(i), open(Path(d) / f"nk_box_numbers{i}.json", "w"))
         json.dump(invented_extra(), open(Path(d) / "nk_box_extra.json", "w"))
         text, fails = run(d)
@@ -430,12 +442,12 @@ def main():
     if "--selftest" in a:
         return selftest("--lean" in a)
     mutate = next((v.split("=", 1)[1] for v in a if v.startswith("--mutate=")), None)
-    ids = next((sorted(int(i) for i in v.split("=", 1)[1].split(",")) for v in a if v.startswith("--boxes=")), [1, 2, 3, 4])
+    ids = next((sorted(int(i) for i in v.split("=", 1)[1].split(",")) for v in a if v.startswith("--boxes=")), list(ALL))
     assert set(ids) <= set(BOXES) and len(set(ids)) == len(ids), f"--boxes: {ids}"
     try:
         text, fails = run(data, mutate, ids)
     except FileNotFoundError as err:
-        print(f"no data: {err} (nk_box.py has to write nk_box_numbers{{1..4}}.json and nk_box_extra.json)")
+        print(f"no data: {err} (nk_box.py has to write nk_box_numbers{{1..5}}.json and nk_box_extra.json)")
         return 2
     for f in fails:
         print("FAIL:", f)
