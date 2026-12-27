@@ -9,7 +9,7 @@
     near_tuned.py relabel DIR ... [--mutate=bh]      (the stored runs labelled again; exit 1 if a label differs)
     near_tuned.py analyze DIR [OFF.npz ...]          (writes DIR/analysis.json; OFF: runs with p off p*)
     near_tuned.py table RAW [--out=data/near_tuned.csv]    (RAW: the raw folder with regrid/ and bis/)
-    near_tuned.py check [--part=control] [--mutate=two|stretch|off|label|target|race|shallow|second]
+    near_tuned.py check [--part=control] [--mutate=two|stretch|off|label|target|race|shallow|second|rounding]
                       (exit 1 on a missed bar; --part=control leaves out solution 2's tuned runs)
     near_tuned.py dist --s1=SERIES.npz --s2=SERIES.npz [--like=S.npz] run.npz ...        (needs multidouble, scipy)
 
@@ -31,11 +31,12 @@ A shallow crossing, 0.5 reached only closer to the end than
 run with a shallow crossing stops at the zero or scale limit; the bisection stops at such a run. Looks are taken every 16 steps. It also stops after --zeros
 zeros of Pt(0), or when the scale has fallen to 1e-9 ("long"): the bisection stops at that too.
 
-Threshold or race. A threshold has one change of label along p, over all runs of the bracket and the scan: a second
-change farther than 1e-13 from p* means "not a threshold", and one closer leaves it "undecided". And it takes the
-smallest scale on both sides to zero as p closes on p*, where a race between two finite times keeps it finite: on each
-side the median scale of the ten runs closest to p* must be under a tenth of that of the ten runs nearest 1e4 times
-farther from it. The scale is the one seen 32 or more cells inside the end (smin_deep).
+Threshold or race, judged on the runs farther than 1e-13 from p*, the bracket's and the scan's; labels closer than that
+are at rounding level, are listed with their distances and decide nothing. A threshold has exactly one change of label
+along p. And it takes the smallest scale on both sides to zero as p closes on p*, where a race between two finite times
+keeps it finite: on each side the median scale of the ten runs closest to p* must be under a tenth of that of the ten
+runs nearest 1e4 times farther from it. The scale is the one seen 32 or more cells inside the end (smin_deep).
+--mutate=rounding lets the runs closer than 1e-13 decide too.
 A full echo is one period, read from three zeros: 2 ln((z2 - z1) / (z3 - z2)) (half_period in the table); full_period is
 the value from five zeros, which spans two.
 Saved: Pt(0) at every step, its zeros, the fields just after each, and how it ended.
@@ -614,7 +615,7 @@ def departure(run, ref, tstar):
 
 
 RACE_FAR, RACE_FALL = 1e4, 10.0
-ROUNDING = 1e-13        # a second change of label closer to p* than this is at rounding level
+ROUNDING = 1e-13        # labels closer to p* than this are at rounding level and decide nothing
 
 
 def side_of(outcome):
@@ -623,44 +624,46 @@ def side_of(outcome):
 
 
 def changes(runs, pstar):
-    """every change of label along p among runs (p, outcome, ..): (distance from p*, p below, p above), nearest first.
-    The nearest is the bracket's own"""
+    """every change of label along p among runs (p, outcome, ..): (distance from p*, p below, p above), nearest first"""
     v = sorted({w[0]: side_of(w[1]) for w in runs}.items())
     return sorted((abs(0.5 * (p + q) - pstar), p, q) for (p, a), (q, b) in zip(v, v[1:]) if a != b)
 
 
-def verdict(runs, pstar):
-    """threshold or not, from runs (p, outcome, smin), the bracket's and the scan's. A threshold has one change of label
-    along p. A second one farther than ROUNDING from p* means "not a threshold", one closer leaves it "undecided". With
-    one change: for each side, the median smallest scale of the ten runs closest to p* against that of the ten runs
-    nearest RACE_FAR times farther from it. A threshold takes the scale to zero, so it falls; a race between two finite
-    times keeps it. Returns (verdict, {side: fall}, the other changes)"""
+def verdict(runs, pstar, rounding=ROUNDING):
+    """threshold or not, from runs (p, outcome, smin), the bracket's and the scan's. Only the runs farther than rounding
+    from p* decide. A threshold has exactly one change of label along p among them. And for each side, the median
+    smallest scale of the ten of them closest to p* is under 1/RACE_FALL of that of the ten nearest RACE_FAR times
+    farther: a threshold takes the scale to zero, a race between two finite times keeps it. Returns (verdict,
+    {side: fall}, the changes among those runs, the changes within rounding of p*)"""
+    far_runs = [w for w in runs if abs(w[0] - pstar) > rounding]
     fall = {}
     for side in ("bh", "no deep collapse"):
-        v = sorted((abs(p - pstar), smin) for p, outcome, smin in runs if side_of(outcome) == side and smin is not None)
+        v = sorted((abs(p - pstar), smin) for p, outcome, smin in far_runs if side_of(outcome) == side and smin is not None)
         if len(v) >= 20:
             near = v[:10]
             at = math.log(RACE_FAR * float(np.median([d for d, _ in near])))
             far = sorted(v[10:], key=lambda w: abs(math.log(w[0]) - at))[:10]
             fall[side] = float(np.median([w for _, w in far]) / np.median([w for _, w in near]))
-    more = changes(runs, pstar)[1:]
-    if any(d > ROUNDING for d, _, _ in more):
+    decide = changes(far_runs, pstar)
+    within = [w for w in changes(runs, pstar) if w[0] <= rounding]
+    if len(decide) > 1:
         call = "not a threshold"
-    elif more:
-        call = "undecided"
-    elif len(fall) < 2:
+    elif not decide or len(fall) < 2:
         call = "too few runs"
     else:
         call = "threshold" if min(fall.values()) >= RACE_FALL else "race"
-    return call, fall, more
+    return call, fall, decide, within
 
 
-def said(more):
-    """the other changes of label, in words"""
-    if not more:
-        return "one change of label"
-    return (f"{len(more)} other changes of label, {sum(d > ROUNDING for d, _, _ in more)} farther than {ROUNDING:.0e} "
-            f"from p*, at distances {more[0][0]:.1e} to {more[-1][0]:.1e}")
+def said(decide, within):
+    """the changes of label, in words"""
+    far = f"{len(decide)} change{'s' if len(decide) != 1 else ''} of label among the runs farther than {ROUNDING:.0e} from p*"
+    if len(decide) > 1:
+        far += f" (at distances {decide[0][0]:.1e} to {decide[-1][0]:.1e})"
+    if not within:
+        return far + ", none closer"
+    shown = ", ".join(f"{d:.1e}" for d, _, _ in within)
+    return far + f", {len(within)} closer, at {shown}"
 
 
 def analyze(folder, controls=()):
@@ -686,7 +689,7 @@ def analyze(folder, controls=()):
     spread = float(np.std([td - slope * a - const for a, td in fit])) if len(fit) > 3 else float("nan")
     metas = [load(path(v[0]))["meta"] for v in B["runs"]]
     metas += [load(path(v[0]))["meta"] for v in scanned(folder) if v[0] not in {w[0] for w in B["runs"]}]
-    call, fall, more = verdict([(m["p"], m["outcome"], m.get("smin_deep", m["smin"])) for m in metas], pstar)
+    call, fall, decide, within = verdict([(m["p"], m["outcome"], m.get("smin_deep", m["smin"])) for m in metas], pstar)
     last = {side: [[m["p"], m["t_end"], m.get("smin_deep", m["smin"]), m["deep_mu"], m.get("why", "")] for m in
                    sorted((m for m in metas if side_of(m["outcome"]) == side), key=lambda m: abs(m["p"] - pstar))[:10]]
             for side in ("bh", "no deep collapse")}
@@ -700,7 +703,7 @@ def analyze(folder, controls=()):
     for p in B.get("undecided", []):
         m = load(path(p))["meta"]
         odd.append({k: m[k] for k in ("p", "outcome", "why", "t_end", "halt", "shallow", "max_mu", "deep_mu", "zeros")})
-    out = dict(verdict=call, scale_fall=fall, other_changes=more, runs=len(metas), last=last, undecided=odd, lo=B["lo"], hi=B["hi"], folder=os.path.basename(folder), K=lo["meta"]["K"], pair=lo["meta"]["pair"], state=lo["meta"]["state"],
+    out = dict(verdict=call, scale_fall=fall, changes=decide, changes_within_rounding=within, runs=len(metas), last=last, undecided=odd, lo=B["lo"], hi=B["hi"], folder=os.path.basename(folder), K=lo["meta"]["K"], pair=lo["meta"]["pair"], state=lo["meta"]["state"],
                E=lo["meta"]["E"], size=lo["meta"]["size"], pstar=pstar, width=width, zeros=z.tolist(), tstar=tstar,
                half_periods=half, full_periods=full_periods(z), departure=points, gamma_fit=float(slope),
                gamma_points=len(fit), gamma_spread=spread, controls=off)
@@ -880,7 +883,7 @@ def table(raw, out):
     print(len(rows), "rows ->", out)
 
 
-MUTATIONS = ("two", "stretch", "off", "label", "target", "race", "shallow", "second")
+MUTATIONS = ("two", "stretch", "off", "label", "target", "race", "shallow", "second", "rounding")
 
 
 def check(path, mutate="", part=""):
@@ -924,14 +927,14 @@ def check(path, mutate="", part=""):
         """threshold or race for one bisection's runs"""
         sel = pick(row="run", **head)
         pstar = float(pick(row="bisection", **head)[0]["p"])
-        if mutate == "second" and head["sol"] != "" and not head["planted"]:
+        if mutate == "second" and not head["planted"]:
             v = max(sel, key=lambda w: abs(float(w["p"]) - pstar))     # one far run takes the other label
             sel = [dict(w, outcome="bh" if side_of(w["outcome"]) != "bh" else "no deep collapse") if w is v else w
                    for w in sel]
             sel.append(dict(v, p=repr(float(v["p"]) + (1e-6 if float(v["p"]) > pstar else -1e-6))))
         runs = [(float(v["p"]), v["outcome"], float(v["smin_deep"]) if v["smin_deep"] else None) for v in sel]
-        call, fall, more = verdict(runs, pstar)
-        return call, f"{said(more)}; the smallest scale falls towards p* by " + ", ".join(
+        call, fall, decide, within = verdict(runs, pstar, 0.0 if mutate == "rounding" else ROUNDING)
+        return call, f"{said(decide, within)}; the smallest scale falls towards p* by " + ", ".join(
             f"{v:.3g} ({k})" for k, v in fall.items())
 
     # a shallow crossing does not end a run. deep, on: runs under the test; deepoff, off: the same with that switched off
@@ -1067,7 +1070,7 @@ def main():
             print(f"  stopped at p = {u['p']!r} ({u['outcome']} {u['why']}), t = {u['t_end']:.8f}, {u['zeros']} zeros, "
                   f"2m/r {u['max_mu']:.4f}; "
                   f"reached lo {o['lo']!r} hi {o['hi']!r}")
-        print(f"  {o['verdict']}: {said(o['other_changes'])} among {o['runs']} runs; the smallest scale of the ten closest "
+        print(f"  {o['verdict']}: {said(o['changes'], o['changes_within_rounding'])}, {o['runs']} runs; the smallest scale of the ten closest "
               f"runs is under that {RACE_FAR:.0e} times farther by "
               + ", ".join(f"{v:.3g} ({k})" for k, v in o["scale_fall"].items()))
         for side, rows in o["last"].items():

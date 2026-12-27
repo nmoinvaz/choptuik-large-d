@@ -561,19 +561,24 @@ the second test had reached 0.48 and 0.50 next to the end.
   in a run's last 16 steps can also throw the end, leaving no cell inside it: the cells are then read with the end from
   before. No stored control run had that.
 
-**Threshold needs one change of label.** A threshold has exactly one change of label along p, over all runs of the
-bracket and the scan. A second change farther than 1e-13 from p* means not a threshold; one closer is at rounding level,
-is reported with its distance, and leaves the result undecided. This bar was fixed at 03:14 UTC on 27 December 2026 and
-the shallow rule at 02:56, both before any run of solution 2 under them; the runs of solution 2 above were made earlier.
+**What a threshold needs.** Only the runs farther than 1e-13 from p*, of the bracket and the scan, decide: exactly one
+change of label along p among them, and a smallest scale that falls toward p* on both sides, judged on those runs.
+Changes closer than 1e-13 are listed with their distances and do not decide.
 
-| Bisection | Changes of label | Farther than 1e-13 | Smallest scale falls, black hole / other | Called |
-| :-- | --: | --: | --: | :-- |
-| Solution 1, K = 512 | 1 | 0 | 238 / 62 | threshold |
-| Solution 1, K = 1024 | 2 (the second at 1.1e-15) | 0 | 37 / 64 | undecided at rounding level |
-| Planted race, K = 512, end from r = 1.075 | 17 | 15 | 1 / 1 | not a threshold |
+This rule is final. It was fixed at 03:21 UTC on 27 December 2026 (03:16 on the clock of the machine that ran these),
+while the scan of solution 2 ran and before any of its results was used; it will not change after they are read. It
+replaces a rule fixed at 03:14, under which any second change left a threshold unsettled: that called a known threshold,
+solution 1 at K = 1024, undecided, because one run 1.1e-15 from p* reached the scale limit. Labels closer to p* than
+rounding say nothing. The shallow rule was fixed at 02:56. The runs of solution 2 above were made before both.
 
-The second change at K = 1024 is one run that reached the scale limit. In the planted race the halt and the black hole
-come at the same instant, t = 0.742181, so which is first is decided step by step.
+| Bisection | Changes farther than 1e-13 | Changes closer, at | Scale falls, black hole / other | Called |
+| :-- | --: | :-- | --: | :-- |
+| Solution 1, K = 512 | 1 | 0 | 243 / 53 | threshold |
+| Solution 1, K = 1024 | 1 | 1.1e-15 (two) | 75 / 62 | threshold |
+| Planted race, K = 512, end from r = 1.075 | 15 | 0, 4.8e-14 | 1 / 1 | not a threshold |
+
+In the planted race the halt and the black hole come at the same instant, t = 0.742181, so which is first is decided
+step by step.
 
 Commands, from `solver/matter`, with RAW the folder `I1331-tuned-win2` of choptuik-large-d-raw2 (the states are named in
 its README):
