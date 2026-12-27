@@ -138,7 +138,7 @@ class Back:
     """alpha, a, phi0's derivatives as series in x^2 (self-similar variables, e^tau factors removed), from a stored state, or the flat one"""
 
     def __init__(s, bg=None, kbar=1.0, J=None, flat=False, e=0.0, w=1.0):
-        s.flat = flat
+        s.flat = flat; s.bg_w = w if flat else bg.w
         if flat:
             Ctx.J = J; Ctx.w = w; Ctx.H = 48; Ctx.Lam = 0.05 / e; s.e = e; s.n = np.inf if not e else 1 / e
             one = Ser.const(1.0); zero = Ser(0, np.zeros_like(one.a)); s.c, s.a, s.al = one, one, one; s.pt, s.pr = zero, Ser(1, np.zeros_like(one.a)); s.kbar = kbar; return
@@ -283,7 +283,7 @@ class Sys:
     """the block system of one case (state, l, J, M, parity): unknown sets for H1, H2, K (harmonics of the class) and chi (the other class), and the blocks of every equation as polynomials in lam"""
 
     def __init__(s, B, l, J, M, parity, s_extra=0.0):
-        s.B, s.l, s.J, s.M, s.parity = B, l, J, M, parity; s.q = B.n - 1; s.L = l * (l + s.q); s.bs = B.syms(); s.s_extra = s_extra
+        s.B, s.l, s.J, s.M, s.parity = B, l, J, M, parity; s.q = B.n - 1; s.L = l * l if mutate == "angular" else l * (l + s.q); s.bs = B.syms(); s.s_extra = s_extra
         mA, mB = mt.grid(M, parity), mt.grid(M, "even" if parity == "odd" else "odd"); s.mset = {"H1": mA, "H2": mA, "K": mA, "chi": mB}
         s.pF = {"H1": l + 1.0, "H2": float(l), "K": float(l), "chi": float(l)}
         jj = np.arange(J + 1); s.cols = {}; off = 0
@@ -391,7 +391,7 @@ def constraint_residuals(S, U, lam, v, jmax, mcut=3):
     for name, A in U.items():
         r = A[0] @ v + lam * (A[1] @ v) + lam ** 2 * (A[2] @ v); size = (np.abs(A[0]) + abs(lam) * np.abs(A[1]) + abs(lam) ** 2 * np.abs(A[2])) @ np.abs(v)
         mm = np.tile(S.mset["H1"], jmax + 1); sel = np.abs(mm) <= mcut; nm = len(S.mset["H1"]); rows = slice(0, (jmax + 1) * nm)
-        res[name] = float(np.max((np.abs(r[rows]) / np.maximum(size[rows], 1e-12 * size[rows].max()))[sel]))
+        res[name] = 0.0 if not size[rows].max() > 0 else float(np.max((np.abs(r[rows]) / np.maximum(size[rows], 1e-12 * size[rows].max()))[sel]))
     return res
 
 
@@ -412,23 +412,161 @@ def translation_fields(B):
     return {"H1": dsym(a, 1, 0) * (-2.0) / a, "H2": dsym(a, 0, 1) * (-2.0) / (a ** 3), "K": (1.0 - a * a) * 2.0 / (x * a * a), "chi": B.pr / (a * a)}
 
 
-# ------------------------------------------------------------------------------------------------ 6. flat
+# ------------------------------------------------------------------------------------------------ 6. cases, candidates and the checks
+TOL_CONSTRAINT = 3e-3        # the physical eigenvectors are at 1e-5 or better; the false ones (constraint-violating modes) at 5e-2 and above
+
+
+def case(path, l, J, M, par):
+    bg = mt.Bg(path); B = Back(bg, kbar=KBAR, J=J); S = Sys(B, l, J, M, par, s_extra=1.0 if l == 1 else 0.0); return bg, B, S
+
+
+def candidates(S, shifts=(0.5,), nev=30, tol=TOL_CONSTRAINT):
+    """eigenvalues near the shifts with |Im| <= omega, an eigenvector at small harmonics, and every unused constraint at most tol: a list of (lam, constraint residuals, vector) sorted by Re"""
+    A = pencil(S); U = unused_blocks(S, S.J); w, V = eig_shift(S, A, shifts, nev=nev); out = []; om = S.B.bg_w
+    for k in np.argsort(-w.real):
+        if abs(w[k].imag) > om + 1e-3: continue
+        v = V[:, k]; wt = sum((np.abs(v[S.cols[f][0]:S.cols[f][1]]) ** 2 * S.cols[f][3]).sum() for f in FIELDS) / sum((np.abs(v[S.cols[f][0]:S.cols[f][1]]) ** 2).sum() for f in FIELDS)
+        c = constraint_residuals(S, U, w[k], v, 6, 3)
+        out.append((w[k], c, v, wt, max(c.values()) <= tol and abs(wt) <= 0.6 + S.M / 4))
+    return out
+
+
+def distinct(cands, n=3):
+    """the first n distinct physical eigenvalues by real part, a complex conjugate pair counted once (Im >= 0 kept)"""
+    out = []
+    for lam, c, v, wt, ok in cands:
+        if not ok: continue
+        z = complex(lam.real, abs(lam.imag))
+        if all(abs(z - y[0]) > 1e-6 for y in out): out.append((z, c))
+        if len(out) == n: break
+    return out
+
+
+HEAD = ["solution", "D", "l", "class", "rank", "lambda_re", "lambda_im", "J", "M", "change_J", "change_M", "constraint_max"]
+
+
+def rows_for(sol, l, D, states, J0=None, M0=None, classes=("even", "odd")):
+    path = os.path.join(states, f"{sol}_{D}.npz"); z = np.load(path); J0, M0 = J0 or int(z["J"]), M0 or int(z["M"]); rows = []
+    for par in classes:
+        res = {}
+        for tag, J, M in (("base", J0, M0), ("J", J0 - 8, M0), ("M", J0, M0 - 4)):
+            bg, B, S = case(path, l, J, M, par); res[tag] = distinct(candidates(S), 3 if tag == "base" else 8)
+        for i, (z0, c) in enumerate(res["base"]):
+            near = lambda tag: min((y[0] for y in res[tag]), key=lambda y: abs(y - z0), default=np.nan)
+            dJ, dM = abs(near("J") - z0), abs(near("M") - z0)
+            rows.append([sol, D, l, par, i + 1, f"{z0.real:.9f}", f"{z0.imag:.9f}", J0, M0, f"{dJ:.2e}", f"{dM:.2e}", f"{max(c.values()):.1e}"])
+    return rows
+
+
+def write_rows(path, rows):
+    import csv
+    with open(path, "w", newline="") as h: wr = csv.writer(h, lineterminator="\n"); wr.writerow(HEAD); wr.writerows(rows)
+
+
+def show(rows):
+    for r in rows: say(f"{r[0]} D {r[1]} l {r[2]} {r[3]} #{r[4]}: lam {float(r[5]):+.9f} {float(r[6]):+.6f}i  J {r[7]} M {r[8]}  change J-8: {r[9]}  change M-4: {r[10]}  constraints {r[11]}")
+
+
+def modes(l, D):
+    rows = rows_for(kw.get("solution", "first"), l, D, kw["states"], int(kw["J"]) if "J" in kw else None, int(kw["M"]) if "M" in kw else None, ("even", "odd") if kw.get("parity", "both") == "both" else (kw["parity"],))
+    show(rows)
+    if "csv" in kw: write_rows(kw["csv"], rows)
+    return 0
+
+
+def job(a): return rows_for(*a)
+
+
+def table():
+    import multiprocessing as mp
+    jobs = [("first", l, D, kw["states"]) for l in (2, 3, 4, 6) for D in ("10000", "2002", "1114", "500", "200")]
+    with mp.get_context("spawn").Pool(int(kw.get("procs", 3))) as pool: out = pool.map(job, jobs, chunksize=1)
+    rows = [r for o in out for r in o]; show(rows); write_rows(kw["csv"], rows); return 0
+
+
+# ------------------------------------------------------------------------------------------------ 7. flat and the translation
 def flat():
-    """flat background (c = a = 1, phi0 = 0): chi decouples and is the test field, the metric is a scalar-type gravitational wave. Rates predicted by hand: both obey a massless wave equation with angular number l (the metric through the master
-    variable, whose flat potential is that of a scalar in n + 1 space dimensions), so the regular self-similar solutions that are polynomial in (t, r) have lam = -l - k, k = 0, 1, 2, ...; the pencil should give each -l - k twice"""
-    bad = 0
+    """flat background (c = a = 1, phi0 = 0), l = 2, 3 at D = 200 and 1114. chi decouples (the test field) and the metric is a scalar-type gravitational wave. By hand: both obey a massless wave equation with angular number l (the
+    metric through the master variable of Kodama and Ishibashi, whose flat potential is that of a scalar in n + 1 space dimensions, regular solution r^(l + (n + 1)/2)); the solutions regular at the centre and polynomial in (t, r) of degree d have
+    lam = -d with d >= l, so lam = -l - k, k = 0, 1, 2, ..., each once for the field (odd class, m = 0) and each once for the wave (even class, m = 0). Eigenvalues of the pencil with a violated constraint are not counted"""
+    bad = 0; J, M = 16, 4
     for l in (2, 3):
         for D in (200, 1114):
             for par in ("even", "odd"):
-                B = Back(flat=True, J=14, e=1 / (D - 2.0), w=1.0); S = Sys(B, l, 14, 4, par); A = pencil(S); w, V = eig_pencil(S, A)
-                U = unused_blocks(S, 8); ok_ = np.abs(w.imag) < 1e-6; idx = np.where(ok_)[0]; idx = idx[np.argsort(-w[idx].real)][:10]
-                say(f"flat l {l} D {D} {par}: N {S.N}, finite eigenvalues {len(w)}")
-                for k in idx:
-                    c = constraint_residuals(S, U, w[k], V[:, k], 8); say(f"    lam {w[k].real:+.6f}   constraint residuals " + " ".join(f"{n} {x:.1e}" for n, x in c.items()))
+                B = Back(flat=True, J=J, e=1 / (D - 2.0), w=1.0); S = Sys(B, l, J, M, par); A = pencil(S); U = unused_blocks(S, J - 2); w, V = eig_pencil(S, A)
+                real = [k for k in np.argsort(-w.real) if abs(w[k].imag) < 1e-6 and w[k].real > -l - 6.5]
+                good = [w[k].real for k in real if max(constraint_residuals(S, U, w[k], V[:, k], 8).values()) < 1e-3]; want = -l - np.arange(7.0)
+                got = sorted(good, reverse=True); ok = len(got) == len(want) and np.allclose(got, want, atol=1e-5); bad += not ok
+                say(f"  [{'ok' if ok else 'FAIL'}] flat l {l} D {D} {par}: eigenvalues with every constraint at rounding level {np.round(got, 6)}; -l - k, k = 0..6, each once expected; rejected by a constraint: {len(real) - len(good)}")
+    say("PASS" if not bad else f"{bad} FAILED"); return int(bad > 0)
+
+
+def translation(path):
+    """l = 1: (1) the closed form of the translation (notes/SCALAR_MODES_EQS.md section 4, H0 = H2 + q K) in every equation at lam = 1, (2) lam = 1 as an eigenvalue of the pencil at J, M, J - 8, M - 4 with its eigenvector against the closed form"""
+    J, M = int(kw.get("J", 30)), int(kw.get("M", 13)); bad = 0; tol = float(kw.get("tol", 1e-6))
+    for tag, J_, M_ in (("base", J, M), ("J-8", J - 8, M), ("M-4", J, M - 4)):
+        bg, B, S = case(path, 1, J_, M_, "even"); A = pencil(S); U = unused_blocks(S, J_); v0 = to_vector(S, translation_fields(B)); r = A[0] @ v0 + A[1] @ v0 + A[2] @ v0
+        mm = np.concatenate([np.tile(S.mset["H1"], J_ + 1)] * 3 + [np.tile(S.mset["chi"], J_ + 1)]); sz = (np.abs(A[0]) + np.abs(A[1]) + np.abs(A[2])) @ np.abs(v0)
+        jmax = 6; rowj = np.concatenate([np.repeat(np.arange(J_ + 1), len(S.mset["H1"]))] * 3 + [np.repeat(np.arange(J_ + 1), len(S.mset["chi"]))]); sel = (np.abs(mm) <= 3) & (rowj <= jmax)
+        cf = float(np.max((np.abs(r) / np.maximum(sz, 1e-12 * sz.max()))[sel])); cu = constraint_residuals(S, U, 1.0, v0, jmax, 3)
+        w, V = eig_shift(S, A, [0.9 + 0.3j], nev=6); k = int(np.argmin(abs(w - 1.0))); v = V[:, k]; c = constraint_residuals(S, U, w[k], v, jmax, 3)
+        low = np.concatenate([(np.abs(S.cols[f_][3]) <= 5) & (S.cols[f_][2] <= 10) for f_ in FIELDS]); a_, b_ = v0[low] / np.linalg.norm(v0[low]), v[low] / np.linalg.norm(v[low])
+        d = np.linalg.norm(a_ - b_ * (np.vdot(b_, a_) / abs(np.vdot(b_, a_))))
+        lo = tag == "base"; ok = abs(w[k] - 1.0) < (tol if lo else 1e-3) and cf < (1e-5 if lo else 1e-3) and max(cu.values()) < (1e-5 if lo else 1e-3) and max(c.values()) < (1e-5 if lo else 1e-3) and d < (1e-5 if lo else 1e-3); bad += not ok
+        say(f"  [{'ok' if ok else 'FAIL'}] D {path.split('_')[-1][:-4]} {tag} (J {J_}, M {M_}): closed form in the four solved equations {cf:.1e}, in the unused ones {max(cu.values()):.1e}; eigenvalue nearest 1: {w[k]:.10f} (lam - 1 = {(w[k] - 1).real:+.1e}); eigenvector against the closed form (powers j <= 10, harmonics |m| <= 5): distance {d:.1e}; its unused constraints {max(c.values()):.1e}")
     return int(bad > 0)
+
+
+# ------------------------------------------------------------------------------------------------ 8. an eigenvector in the covariant equations
+def resid(l, D):
+    """an eigenvector (all four fields, e^(lam tau) times its series) and the background's own series put into the seven equations of notes/SCALAR_MODES_EQS.md as functions of (t, r): every t- and r-derivative is a numerical derivative (mpmath,
+    30 digits) of the explicit sum at a point of the disc, so the weight rule of d_t = e^tau (d_tau + x d_x + w) and the series algebra of the solver are not used. The residual of each equation is divided by the sum of the sizes of its terms"""
+    import mpmath as mp
+    mp.mp.dps = 30; sol = kw.get("solution", "first"); path = os.path.join(kw["states"], f"{sol}_{D}.npz"); J, M, par = int(kw.get("J", 30)), int(kw.get("M", 13)), kw.get("parity", "even")
+    bg, B, S = case(path, l, J, M, par); A = pencil(S); lam0 = complex(kw.get("lam", "1.0" if l == 1 else "-0.003"))
+    w, V = eig_shift(S, A, [lam0 + 0.2j * 0 + 0.1], nev=8); k = int(np.argmin(abs(w - lam0))); lam = w[k]; v = V[:, k]; Q = load_eqs(); sp = Q["sp"]; n = B.n; q = n - 1; L = l * (l + q); om = bg.w
+    terms = lambda ser, p0, coefs: [(j, m, coefs[j, m + Ctx.H] / Ctx.Lam ** j, p0 + 2 * j) for j in range(coefs.shape[0]) for m in range(-Ctx.H, Ctx.H + 1) if abs(coefs[j, m + Ctx.H]) > 1e-30]
+    def fun(tl, lam_=0.0, wt=0):
+        def f(t, r):
+            tau = -mp.log(-t); x = -r / t; s = mp.mpc(0)
+            for j, m, cf, pw in tl: s += mp.mpc(cf) * x ** pw * mp.exp((lam_ + wt + 1j * m * om) * tau)
+            return s
+        return f
+    bgf = {"a": fun(terms(None, B.a.p, B.a.a)), "al": fun(terms(None, B.al.p, B.al.a)), "pt": fun(terms(None, B.pt.p, B.pt.a), 0.0, 1), "pr": fun(terms(None, B.pr.p, B.pr.a), 0.0, 1)}
+    pf = {}
+    for f_ in FIELDS:
+        o0, o1, jc, mc = S.cols[f_]; arr = np.zeros((S.J + 1, 2 * Ctx.H + 1), complex); arr[jc, mc + Ctx.H] = v[o0:o1]; pf[f_] = fun(terms(None, S.pF[f_], arr), lam)
+    worst = {}; rng = np.random.default_rng(7)
+    for _ in range(int(kw.get("points", 2))):
+        tau0 = rng.uniform(0, 1); x0 = float(np.sqrt(rng.uniform(0.15, 0.4) * bg.rho / bg.e)); t0 = -mp.exp(-tau0); r0 = x0 * mp.exp(-tau0); pt_ = (t0, r0)
+        d = lambda f_, a_, b_: mp.diff(lambda t, r: f_(t, r), pt_, (a_, b_)) if a_ + b_ else f_(*pt_)
+        vals = {}
+        for nm, f_ in (("al", bgf["al"]), ("a", bgf["a"])):
+            for a_, b_ in ((0, 0), (1, 0), (0, 1), (2, 0), (1, 1), (0, 2)): vals[f"{nm}_{a_}{b_}"] = d(f_, a_, b_)
+        vals["ph_10"], vals["ph_01"] = bgf["pt"](*pt_) * 1, bgf["pr"](*pt_) * 1; vals["ph_20"] = d(bgf["pt"], 1, 0); vals["ph_11"] = d(bgf["pt"], 0, 1); vals["ph_02"] = d(bgf["pr"], 0, 1)
+        pv = {}
+        for f_ in FIELDS:
+            for a_ in range(3):
+                for b_ in range(3 - a_): pv[f"P_{f_}_{a_}{b_}"] = d(pf[f_], a_, b_)
+        for name in ("rth", "tth", "tr", "W", "Gtt", "rr", "thth1" if l == 1 else "thth"):
+            res = mp.mpc(0); size = mp.mpf(0)
+            for fld, a_, b_, ex in equation_terms(name, 1.0 if l == 1 else 0.0):
+                syms = sorted(ex.free_symbols, key=str); fn = sp.lambdify(syms, ex, modules="mpmath")
+                args = []
+                for s_ in syms:
+                    nm = str(s_); args.append({"r": r0, "q": q, "L": L, "kappa": 1}.get(nm, vals.get(nm)))
+                term = fn(*args) * pv[f"P_{fld}_{a_}{b_}"]; res += term; size += abs(term)
+            worst.setdefault(name, []).append(float(abs(res) / size))
+    ok = True
+    for name, v_ in worst.items(): say(f"  {name}: |residual| / (sum of the terms' sizes) at {len(v_)} points: {max(v_):.1e}"); ok &= max(v_) < float(kw.get("tol", 1e-5))
+    say(f"{sol} D {D} l {l} {par}: eigenvalue {lam:.9f} (J {J}, M {M})  " + ("ok" if ok else "FAIL")); return int(not ok)
 
 
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]
     if a[0] == "bgcheck": sys.exit(bgcheck(a[1]))
     if a[0] == "flat": sys.exit(flat())
+    if a[0] == "translation": sys.exit(translation(os.path.join(kw["states"], f"{kw.get('solution', 'first')}_{a[1]}.npz")))
+    if a[0] == "modes": sys.exit(modes(int(a[1]), a[2]))
+    if a[0] == "table": sys.exit(table())
+    if a[0] == "resid": sys.exit(resid(int(a[1]), a[2]))
