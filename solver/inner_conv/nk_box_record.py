@@ -22,7 +22,7 @@ then to 250 with the same options. Then "nk_box.py inverse 21/6250 1/198 12 BOX 
 
 n may also be a name: "solution2" writes data/nk_box_solution2.json and data/nk_box_solution2_nodes.csv. With --bound=COMMIT the logs are those of
 nk_box_join_curv.py, and the numbers are read from their part with that commit's bound of the second derivative. Recorded so (BOX, LOGS and CODE as in
-proof/A_all_second_box.md):
+proof/A_all_second_box.md; BOX holds poly.json and the samples of nk_box_tau.py, whose power N0 is recorded as "freeze"):
 
     python3 nk_box_record.py solution2 BOX 27 LOGS/join.log --center=LOGS/center.log --inverse0=LOGS/inverse0.log --code=CODE --bound=1dde7ce1c \
         --Jc=130 --Mc=121 --M2=161 --dN=80 --dL=130"""
@@ -77,6 +77,7 @@ def main():
     samples = [np.load(os.path.join(folder, f"s{N}_{i}.npz")) for i in range(int(N))]
     box = [str(v) for v in samples[0]["box"]]
     a, b = Fraction(box[0]), Fraction(box[1])
+    assert len({int(v["freeze"]) if "freeze" in v.files else 0 for v in samples}) == 1, "the samples have H frozen above different powers"
     controls = {}
     for name in ("center", "inverse0"):
         text = part(opt[name])
@@ -88,7 +89,7 @@ def main():
     record = {"box": [str(a), str(b)], "D": [end.group(2), end.group(3)], "rho": end.group(8), "J": int(end.group(6)), "M": int(end.group(7)),
               **{k: int(opt[k]) for k in ("Jc", "Mc", "M2", "dN", "dL", "d1") if k in opt}, "nodes": int(end.group(5)), "degree": int(end.group(4)),
               "Z": z.group(1), "C": z.group(2), "R": xf.group(2), "radius": z.group(3), "closes": end.group(1) == "CLOSES",
-              "at_nodes": near.group(1), "near": near.group(2), "high": near.group(3), "wide": near.group(4), "tau": near.group(5),
+              **({"freeze": int(samples[0]["freeze"])} if "freeze" in samples[0].files else {}), "at_nodes": near.group(1), "near": near.group(2), "high": near.group(3), "wide": near.group(4), "tau": near.group(5),
               "controls": controls, "w": poly["w"], "Delta": {delta.group(1): delta.group(2), delta.group(3): delta.group(4)},
               "code": {"commit": read(os.path.join(opt["code"], "COMMIT")).strip()[:9], "sha256": sha, **({"bound_of_C": opt["bound"]} if "bound" in opt else {})}}
     rows = []
