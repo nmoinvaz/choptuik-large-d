@@ -140,6 +140,114 @@ def run_period(raw, delta_csv, t):
     dec = arb(row["Delta"]); diff = up(abs(dec - P)); return om, P, dP, diff, row
 
 
+
+# ------------------------------------------------------------------------------------------------------------------------ the center's fields and d Phi, my own float64
+G_GRID = 768
+RHO, EE = 1.0 / 25, 1.0 / 98
+E1 = EE / (1 - EE)
+
+
+def grid_of(A, L):
+    """[p, mu + L] harmonic coefficients -> [p, theta] values on G_GRID points"""
+    S = np.zeros((A.shape[0], G_GRID), complex); mu = np.arange(-L, L + 1); S[:, mu % G_GRID] = A; return np.fft.ifft(S, axis=-1) * G_GRID
+
+
+def harm_of(f, Lout):
+    """[..., theta] values -> harmonics -Lout..Lout on the last axis"""
+    S = np.fft.fft(f, axis=-1) / G_GRID; mu = np.arange(-Lout, Lout + 1); return S[..., mu % G_GRID]
+
+
+MU = np.fft.fftfreq(G_GRID, 1.0 / G_GRID)
+
+
+def mults(om, NP):
+    """B: 2 p/(2 p + i mu omega)/rho at the power p of its input (p >= 1) and its omega derivative; A: (1 + e (2 p + 1))/(2 p + 1 + i mu omega) and its derivative, p >= 0"""
+    p = np.arange(NP)[:, None].astype(float); mu = MU[None, :]; d = 2 * p + 1j * mu * om
+    with np.errstate(divide="ignore", invalid="ignore"):
+        mB = np.where(p > 0, 2 * p / d / RHO, 0); dmB = np.where(p > 0, -2 * p * 1j * mu / d ** 2 / RHO, 0)
+    dA = 2 * p + 1 + 1j * mu * om; mA = (1 + EE * (2 * p + 1)) / dA; dmA = -1j * mu * (1 + EE * (2 * p + 1)) / dA ** 2
+    return mB, dmB, mA, dmA
+
+
+def pmul(f, g, p):
+    """the coefficient p of the product of two series in u, pointwise in theta: sum_q f[q] g[p - q]"""
+    return np.einsum("...qg,qg->...g", f[..., :p + 1, :], g[p::-1][:p + 1])
+
+
+def solve_fields(Y, om, NP):
+    """c, Z, P, E, W = cY of the equations at e = 1/98, power by power from Y [p, theta] (scaled by rho^p) and omega; Z holds the powers below NP - 1"""
+    mB = mults(om, NP + 1)[0]; c, Z, P, E, W = (np.zeros((NP, G_GRID), complex) for _ in range(5)); c[0] = 1
+    for p in range(NP):
+        if p: c[p] = RHO / (2 * p) * np.einsum("qg,qg->g", c[p - 1::-1][:p], E[:p])
+        W[p] = np.einsum("qg,qg->g", Y[:p + 1], c[p::-1][:p + 1])
+        if p: Z[p - 1] = np.fft.ifft(mB[p] * np.fft.fft(W[p]))
+        P[p] = (np.einsum("qg,qg->g", Y[:p + 1], Y[p::-1][:p + 1]) + (EE * RHO * np.einsum("qg,qg->g", Z[:p], Z[p - 1::-1][:p]) if p else 0)) / 2
+        T = RHO * np.einsum("qg,qg->g", E[:p], (P - E)[p - 1::-1][:p]) if p else 0
+        E[p] = (P[p] + E1 * T) / (1 + E1 * (2 * p + 2))
+    return c, Z, P, E, W
+
+
+def residual_rows(Y, om, c, Z, NP):
+    """the rows of F: Y - A((1 + e (2T + 1)) c Z) at the powers below NP - 1, in harmonics, and the gauge Y(0, 1) + Y(0, -1)"""
+    mA = mults(om, NP)[2]; Gc = np.stack([np.einsum("qg,qg->g", c[:p + 1], Z[p::-1][:p + 1]) for p in range(NP - 1)])
+    R = np.fft.fft(Y[:NP - 1], axis=-1) / G_GRID - mA[:NP - 1] * np.fft.fft(Gc, axis=-1) / G_GRID
+    return R, (np.fft.fft(Y[0]) / G_GRID)[[1, -1]].sum()
+
+
+def phi_rows(Y, om, NP, Lout):
+    """the rows A((1 + e (2T + 1)) c Z) of the map at Y, omega (harmonics -Lout..Lout, powers < NP - 1)"""
+    c, Z, P, E, W = solve_fields(Y, om, NP); mA = mults(om, NP)[2]; Gc = np.stack([np.einsum("qg,qg->g", c[:p + 1], Z[p::-1][:p + 1]) for p in range(NP - 1)])
+    mu = np.arange(-Lout, Lout + 1); return (mA[:NP - 1] * np.fft.fft(Gc, axis=-1) / G_GRID)[:, mu % G_GRID]
+
+
+def dphi_columns(fl, om, p0, nus, NP, Lout, omega_col=False):
+    """d Phi (the map Y -> A((1 + e (2T + 1)) c Z), c and E from the equations) at the center on the unit vectors e^{i nu theta} u^{p0} (nu in nus), or on omega:
+    the harmonics -Lout..Lout of the rows at the powers 0..NP - 2, as [batch, power, harmonic].  fl = (c, Z, P, E, W, Y) of the center on the grid (powers < NP).
+    A power-p0 input reaches the rows from p0 - 1: Z = B(cY) lowers the power."""
+    c, Z, P, E, W, Y = fl; mB, dmB, mA, dmA = mults(om, NP + 1); nb = 1 if omega_col else len(nus)
+    th = np.exp(1j * np.outer(np.array(nus), 2 * np.pi * np.arange(G_GRID) / G_GRID)) if not omega_col else None
+    dE, dP, dZ, dcI, dc = (np.zeros((nb, NP, G_GRID), complex) for _ in range(5)); out = np.zeros((nb, NP - 1, G_GRID), complex); Q = P - 2 * E
+    for p in range(0 if omega_col else p0, NP):
+        if p >= 1: dc[:, p] = np.einsum("bqg,qg->bg", dcI[:, 1:p + 1], c[p - 1::-1][:p])
+        Gp = np.einsum("bqg,qg->bg", dc[:, :p + 1], Y[p::-1][:p + 1])
+        if not omega_col and p >= p0: Gp = Gp + c[p - p0] * th
+        if p >= 1:
+            dZ[:, p - 1] = np.fft.ifft(mB[p] * np.fft.fft(Gp, axis=-1), axis=-1)
+            if omega_col: dZ[:, p - 1] += np.fft.ifft(dmB[p] * np.fft.fft(W[p]), axis=-1)
+        dP[:, p] = (Y[p - p0] * th if (not omega_col and p >= p0) else 0) + (EE * RHO * np.einsum("bqg,qg->bg", dZ[:, :p], Z[p - 1::-1][:p]) if p else 0)
+        T = RHO * (np.einsum("bqg,qg->bg", dE[:, :p], Q[p - 1::-1][:p]) + np.einsum("bqg,qg->bg", dP[:, :p], E[p - 1::-1][:p])) if p else 0
+        dE[:, p] = (dP[:, p] + E1 * T) / (1 + E1 * (2 * p + 2))
+        if p + 1 < NP: dcI[:, p + 1] = RHO / (2 * (p + 1)) * dE[:, p]
+        if p >= 1:
+            q = p - 1; Vq = np.einsum("bqg,qg->bg", dc[:, :q + 1], Z[q::-1][:q + 1]) + np.einsum("bqg,qg->bg", dZ[:, :q + 1], c[q::-1][:q + 1]); Vq = mA[q] * np.fft.fft(Vq, axis=-1)
+            if omega_col: Vq = Vq + dmA[q] * np.fft.fft(np.einsum("qg,qg->g", c[:q + 1], Z[q::-1][:q + 1]))[None, :]
+            out[:, q] = np.fft.ifft(Vq, axis=-1)
+    return harm_of(out, Lout)
+
+
+def center_grid(raw, NP, L=160):
+    """the center's fields from the enclosure pickle as float64 arrays on the grid, and omega"""
+    o = _Pk(open(os.path.join(raw, "f90r.pkl"), "rb")).load(); assert o["center_sha256"] == SHA
+    g = {k: grid_of(field(o[k])[:NP], L) for k in "YEcZPW"}; return (g["c"], g["Z"], g["P"], g["E"], g["W"], g["Y"]), o["omega"]
+
+
+def check_fields(raw, NP=142):
+    """the pickle's fields against my own recursion from Y and omega, F(center) in the weighted norm, and d Phi against a central difference of the recursion"""
+    fl, om = center_grid(raw, NP); c, Z, P, E, W, Y = fl; mine = solve_fields(Y, om, NP); names = ("c", "Z", "P", "E", "W")
+    diff = {n: float(np.abs(a[:NP - 1] - b[:NP - 1]).max()) for n, a, b in zip(names, mine, (c, Z, P, E, W))}
+    R, gauge = residual_rows(Y, om, c, Z, NP); mu = np.fft.fftfreq(G_GRID, 1.0 / G_GRID).astype(int); pw = np.arange(NP - 1)[:, None]; wt = (1 + (pw + np.abs(mu)[None, :]) / 90.0) ** 2
+    Fw = float(np.sqrt((np.abs(R * wt) ** 2).sum())); print("max |pickle - recursion| per field:", {k: f"{v:.2e}" for k, v in diff.items()}); print(f"||F(center)||_w on the powers < {NP - 1} (my arithmetic, float64): {Fw:.3e}; gauge {abs(gauge):.1e}")
+    Lout, t, bad = 225, 1e-5, 0
+    for p0, nu in ((0, 1), (7, -3), (40, 35), (90, 33), (91, 1), (60, 121)):
+        h = np.zeros((NP, G_GRID), complex); h[p0] = np.exp(1j * nu * 2 * np.pi * np.arange(G_GRID) / G_GRID)
+        fd = (phi_rows(Y + t * h, om, NP, Lout) - phi_rows(Y - t * h, om, NP, Lout)) / (2 * t); mine_c = dphi_columns(fl, om, p0, [nu], NP, Lout)[0]
+        err = float(np.abs(fd - mine_c).max() / np.abs(mine_c).max()); ok = err < 1e-6; bad += not ok; print(f"{'ok  ' if ok else 'FAIL'} d Phi column (power {p0}, harmonic {nu}): largest entry {np.abs(mine_c).max():.3g}, difference from the central difference {err:.2e}")
+    fd = (phi_rows(Y, om + t, NP, Lout) - phi_rows(Y, om - t, NP, Lout)) / (2 * t); mine_c = dphi_columns(fl, om, 0, [0], NP, Lout, omega_col=True)[0]; err = float(np.abs(fd - mine_c).max() / np.abs(mine_c).max()); ok = err < 1e-6; bad += not ok
+    print(f"{'ok  ' if ok else 'FAIL'} d Phi column of omega: largest entry {np.abs(mine_c).max():.3g}, difference {err:.2e}")
+    diff["fd_bad"] = bad
+    return diff, Fw
+
+
 # ------------------------------------------------------------------------------------------------------------------------ the light cone of the zero
 import pickle  # noqa: E402
 
@@ -228,6 +336,8 @@ def main():
     cmd, raw = POS[0], POS[1]
     if cmd == "join":
         t, theirs = run_join(raw); show(t, theirs); same = agrees(t, theirs); return 0 if t["ok"] and same else 1
+    if cmd == "fields":
+        d, Fw = check_fields(raw); return 0 if max(v for k, v in d.items() if k != "fd_bad") < 1e-12 and Fw < 1e-13 and not d["fd_bad"] else 1
     if cmd == "period":
         t, _ = run_join(raw); om, P, dP, diff, row = run_period(raw, POS[2], t)
         print(f"omega {float(om)!r}; 2 pi/omega {P.str(25, radius=False)}; |d omega| <= {float(t['radius']):.4e} moves it by at most {float(dP):.4e}")
