@@ -23,7 +23,7 @@ whose n differs here by at most 1e-13 of it is not a failure; every other contro
 differences, the nodes passed there and those not yet run there. Each platform's norms carry nk_point.py's factor 1 + 1e-9, far above the difference.
 Time: nk_fixed.py's norm of a field is kept on the field and its integers are converted with map; the controls show that the bits are the run's.
 check: one SAMPLES folder each for the boxes from 1 on, or for the boxes --boxes names (--boxes=4,5: the folders of boxes 4 and 5). Every number of nk_box_numbers<n>.json that is in a sample is at least the sample's (all are upper bounds); q against the stored n; k, TE and tE against
-the floats that box wrote to RAWDIR/nodes<n>.npz (left out without --raw). Exit 1 if one is below. --mutate=nearest rounds the json's numbers to 12 digits to nearest and must exit 1.
+the floats that box wrote to RAWDIR/nodes<n>.npz (left out for a box without that file). Exit 1 if one is below. --mutate=nearest rounds the json's numbers to 12 digits to nearest and must exit 1.
 extra: the Y parts of the center distances at the shared ends (yDist) and the distance of the D = infinity record's center from box 1's center at e = 0
 (recDist), in ball arithmetic, the upper end rounded up. CENTER.json holds the certified center rounded to float64, so recDist carries 2^-52 |Y| for that.
 --check writes nothing and exits 1 if a stored number is below; --mutate=down rounds the stored ones down to 6 digits and must exit 1.
@@ -295,10 +295,12 @@ def check(data, samples):
     ids = [int(v) for v in OPT["boxes"].split(",")] if "boxes" in OPT else list(range(1, len(samples) + 1))
     assert len(ids) == len(samples) and set(ids) <= set(BOXES), "--boxes names one box for each SAMPLES folder"
     cut = (lambda x: f"{float(x):.12g}") if mutate == "nearest" else str
-    total, below = 0, []
+    total, below, unraw = 0, [], []
     for n, folder in zip(ids, samples):
         d = json.load(open(f"{data}/nk_box_numbers{n}.json"))
-        raw = np.load(f"{OPT['raw']}/nodes{n}.npz") if "raw" in OPT else None
+        has = "raw" in OPT and os.path.exists(f"{OPT['raw']}/nodes{n}.npz")
+        raw = np.load(f"{OPT['raw']}/nodes{n}.npz") if has else None
+        if not has: unraw.append(n)
         N = BOXES[n]["N"]
         assert d["N"] == N and [r["i"] for r in d["nodes"]] == list(range(N)), f"box {n}: nodes"
         assert raw is None or raw["i"].tolist() == list(range(N)), f"box {n}: nodes of the raw file"
@@ -314,7 +316,7 @@ def check(data, samples):
                 total += 1
                 if Fraction(cut(said)) < Fraction(has): below.append(f"box {n} node {i} {name}: {cut(said)} < {exact(has)}")
     for line in below[:5]: print("below:", line)
-    print(f"{'FAIL' if below else 'PASS'}: {total} numbers, {len(below)} below their source" + ("" if "raw" in OPT else "; k, TE and tE not compared (no --raw)"))
+    print(f"{'FAIL' if below else 'PASS'}: {total} numbers, {len(below)} below their source" + (f"; k, TE and tE not compared for box{'es' if len(unraw) > 1 else ''} {', '.join(map(str, unraw))} (no nodes<n>.npz in --raw)" if unraw else ""))
     return 1 if below else 0
 
 
