@@ -40,12 +40,14 @@ number types, and why their precision has to grow with D.
   system has no fold there (a full solve at D = 259.903, 3×10⁻⁴ below D*, is smooth; [findings](findings.csv) F458), and
   from D = 253.07 the table holds full solves and the ladder fit in place of the chain's weak rows.
 
-## The points of the first figure
+## The points of the detailed figure
 
 Moved verbatim from README.md on 2026-12-21; the README keeps the results and links here.
 
-The README's first figure, [`solver/delta.svg`](solver/delta.svg), shows the echo period Δ(D) and the critical
-exponent γ(D) for every dimension computed.
+![Echo period Δ(D) and critical exponent γ(D) with one rational formula for all D ≥ 4, and the double-double points from D = 3.045 to 73.3](solver/delta.svg)
+
+This figure shows the echo period Δ(D) and the critical exponent γ(D) up to D = 79, with the fitted formula. The
+README's first figure (`python3 hp/plot_whole_range.py`) covers every dimension solved.
 
 - **Dots:** the f64 solver in [`solver/`](solver/), whose residual is the Rust kernel of
   [Software](REPRODUCE.md#software-the-rust-kernel). Its points are "step-converged". The integration-step error is
