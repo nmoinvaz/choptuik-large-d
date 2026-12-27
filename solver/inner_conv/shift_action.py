@@ -13,19 +13,21 @@ Checks, each able to fail (exit 1):
   3 first     S_{eps b, eps s} f - f - eps (s f_tau - b e^tau (2u f_u + w f + f_tau)) is of order eps^2: the ratio of the errors at eps and eps/2 is 4
   4 linear    the two derivative fields satisfy the equations linearized about the state (own linearization, second derivatives of the series)
   5 domain    the cone and the flux at X' = 1.55 and 1.6: max c < X' on [0, X'], and the image of [0, X] under the dilation
-    shift_action.py STATE.npz [--tol=1e-6] [--mutate=weight|lnp|bsign|one|nophase]
+  6 dilation  with (Pi, Psi) = (Y, e x Z), (Lambda_p y)(x) = p y(px): ||P_i Lambda_p y||^2 on [0, X'] = p^(2i + 1 - n) ||P_i y||^2 on [0, pX'] (exact, polynomials, n = 7)
+    shift_action.py STATE.npz [--tol=1e-6] [--mutate=weight|lnp|bsign|one|nophase|dil]
 weight: Z of weight 1 for the shift; lnp: time argument tau + s - ln p; bsign, one, nophase: the first-order formula with b e^tau of the wrong sign, without the
-weight term w f, without f_tau in the b term. Float64; no np.longdouble."""
+weight term w f, without f_tau in the b term; dil: the exponent n instead of n + 1 in the dilation identity. Float64; no np.longdouble."""
 import sys
 from math import comb
 
 import numpy as np
+from numpy.polynomial import polynomial as Pl
 
 import conv
 import mode_pilot as P
 
 kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--")); mut = kw.get("mutate"); tol = float(kw.get("tol", 1e-6)); bad = 0
-assert mut in (None, "weight", "lnp", "bsign", "one", "nophase")
+assert mut in (None, "weight", "lnp", "bsign", "one", "nophase", "dil")
 
 
 def check(name, val, bound):
@@ -146,6 +148,20 @@ def main():
         check(f"max c < X' (X' = {X})", mx / X, 1.0)
     for bq in (-0.03, 0.03):
         print(f"   b = {bq:+.2f} at tau = 0: p = {1 / (1 + bq):.4f}; the image of [0, 1.6] under x -> x/p is [0, {1.6 / (1 / (1 + bq)):.4f}]; output domain (1 + b) X for data relative to blow-up b")
+    print("6 dilation identity (energy.md 2, 4: P_i alternating d, d*; n = 7, polynomial data, exact integrals)")
+    nn = 7; rg = np.random.default_rng(3); pw = 0.93; Xp = 1.4
+    def Pi(coef, i):
+        g = np.array(coef, float); odd = False                      # type S: even polynomial; the next level is d = d/dx, then d* = -(d/dx + n/x)
+        for _ in range(i):
+            if not odd: g = Pl.polyder(g); odd = True
+            else: g = -(Pl.polyder(g) + nn * Pl.polydiv(g, [0, 1])[0]); odd = False
+        return g
+    def nrm(g, hi): q = Pl.polymul(g, g); q = Pl.polymul(q, [0.0] * nn + [1.0]); I = Pl.polyint(q); return Pl.polyval(hi, I)
+    y = np.zeros(11); y[::2] = rg.normal(size=6); ys = y * pw ** (np.arange(11) + 1.0); worst = 0.0     # (Lambda_p y)(x) = p y(px): coefficient of x^m is p^(m+1) y_m
+    for i in range(4):
+        lhs = nrm(Pi(ys, i), Xp); rhs = pw ** (2 * i + 1 - (nn - 1 if mut == "dil" else nn)) * nrm(Pi(y, i), pw * Xp); worst = max(worst, abs(lhs / rhs - 1))
+        print(f"   level {i}: {lhs:.10e} vs {rhs:.10e}")
+    check("dilation identity, relative error", worst, 1e-10)
     print("shift_action:", "FAIL" if bad else "ok", f"({bad} failed)"); sys.exit(1 if bad else 0)
 
 
