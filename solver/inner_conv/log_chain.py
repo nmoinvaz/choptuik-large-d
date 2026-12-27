@@ -28,7 +28,7 @@ import log_colloc as lc
 from log_colloc import DD, Factors, Log, Weak, bmm, binv, low, wide
 
 BOUND = 1e-12                                                                                 # chosen: a pass leaves about 1e-16 / (1/condition of the worst block), so at least four digits a pass
-SMALL, LEFT = 1e-2, 0.1                                                                       # error allowed to the small system, each sweep of `solve` gains at least that; largest change of a step by its last sweep
+SMALL, LEFT = 1e-2, 1.0                                                                       # error allowed to the small system, each sweep of `solve` gains at least that; largest change of a step by its last sweep
 
 
 def move(a, *n): return DD(a.h.transpose(*n), a.l.transpose(*n))

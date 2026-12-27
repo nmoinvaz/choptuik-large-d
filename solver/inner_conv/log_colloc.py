@@ -555,11 +555,11 @@ def walk(out, Ds, known, M, N, kw):
                 if new is None: return 1
                 sn = float(new[0]["Delta"]) - float(r[0]["Delta"]); N += dN; r = new
             if abs(sm) <= aim and abs(sn) <= aim: break
-        sm, sn = sm or 0.0, sn or 0.0                                          # --tries=0: no steps in M and N
         row = dict(D=D, Delta=r[0]["Delta"], M=M, N=r[0]["N"], degrees=r[0]["degrees"], M_step=sm, N_step=sn, start_off=off, seconds_last=r[0]["seconds"], seconds_all=round(time.time() - t, 1), GB=r[0]["GB"], cone=r[0]["cone"], tail_M=r[0]["tail_M"], tail_N=r[0]["tail_N"], u0=u0, bend=bend, uend=ue, state=r[0]["state"], utc=r[0]["utc"])
         print("POINT", json.dumps(row), flush=True)
         with open(f"{out}_points.jsonl", "a") as f: f.write(json.dumps(row) + "\n")
-        have.append((float(D), r[1], r[0]["scale"])); M, N = (M - 8 if abs(sm) < 0.1 * aim else M), (N - dN if abs(sn) < 0.1 * aim else N)
+        have.append((float(D), r[1], r[0]["scale"]))
+        if sm is not None: M, N = (M - 8 if abs(sm) < 0.1 * aim else M), (N - dN if abs(sn) < 0.1 * aim else N)                             # --tries=0: no steps in M and N
     return 0
 
 
@@ -567,11 +567,12 @@ HEAD = ["solution", "D", "Delta", "error", "M", "N", "M_step", "N_step", "start_
 
 
 def rows(out, files):
-    """the table of the solved points: SOLUTION:MACHINE:FILE_points.jsonl..., the last solve of each D; error is the larger of the two steps, a point with one above 1e-6 is left out"""
+    """the table of the solved points: SOLUTION:MACHINE:FILE_points.jsonl..., the last solve of each D; error is the larger of the two steps, a point with one above 1e-6 or without steps is left out"""
     got = {}
     for f in files:
         k, m, f = f.split(":")
         for r in map(json.loads, open(f)):
+            if not (r["M_step"] and r["N_step"]): continue
             e = max(abs(r["M_step"]), abs(r["N_step"]))
             if e <= 1e-6: got[int(k), float(r["D"])] = [k, r["D"], r["Delta"][:14], f"{e:.1e}", r["M"], r["N"], f"{r['M_step']:+.1e}", f"{r['N_step']:+.1e}", f"{r['start_off']:+.1e}", r["uend"], r["u0"], r["bend"], *r["cone"][:2], r["seconds_last"], r["seconds_all"], r["GB"], m, r["utc"]]
     with open(out, "w") as h: h.write("\n".join(",".join(map(str, v)) for v in [HEAD] + [got[k] for k in sorted(got, key=lambda k: (k[0], -k[1]))]) + "\n")
