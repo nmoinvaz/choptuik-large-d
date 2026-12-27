@@ -39,7 +39,7 @@ def zero(e): return sp.simplify(sp.together(sp.expand(e))) == 0
 
 def symbolic():
     tau, x, n, kap = sp.symbols("tau x n kappa", positive=True); p, m, c, eta = (sp.Function(s)(tau, x) for s in "pmce")
-    px, mx, pt, mt = (sp.Symbol(s) for s in ("p_x", "m_x", "p_t", "m_t")); P, M, C, E = sp.symbols("p m c eta")
+    P, M, C, E = sp.symbols("p m c eta")
     phix = (p + m) / (2 * x); phit = (c * (p - m) / x - (p + m)) / 2
     inv_p = x / c * (phit + (x + c) * phix); inv_m = -x / c * (phit + (x - c) * phix)
     check("S0 p and m invert phi_tau and phi_x", zero(inv_p - p) and zero(inv_m - m))
@@ -50,25 +50,23 @@ def symbolic():
     # claimed first-order system, written for the functions of (tau, x)
     cx = c * eta / x; claim_px = (c * (eta * p - p + n / 2 * (p + m)) - x * sp.diff(p, tau)) / (x * (x - c)); claim_mx = (c * (m - eta * m - n / 2 * (p + m)) - x * sp.diff(m, tau)) / (x * (x + c))
     sub = lambda e: e.subs({sp.Derivative(c, x): cx, sp.Derivative(p, x): claim_px, sp.Derivative(m, x): claim_mx}).doit()
-    sub2 = sub
-    check("S1 wave equation holds on the system", zero(sub2(wave) / x**(n - 2)))
-    check("S1 d_x phi_tau = d_tau phi_x holds on the system", zero(sub2(compat)))
+    check("S1 wave equation holds on the system", zero(sub(wave) / x**(n - 2)))
+    check("S1 d_x phi_tau = d_tau phi_x holds on the system", zero(sub(compat)))
     # S2 the divergence form of proof/A_all.md 1 and notes/CONVERGENT_SERIES.md: xi L y and xi L sigma
     sq = sp.sqrt(n); yy = p - m; sg = sq * (p + m)
-    L = lambda f: sp.diff(f, tau) + x * sub2(sp.diff(f, x))
+    L = lambda f: sp.diff(f, tau) + x * sub(sp.diff(f, x))
     xi = x / sq
-    ra = sp.simplify(sub2(xi * L(yy) - (c * sg + c / n * (x * sub2(sp.diff(sg, x)) + (eta - 1) * sg))))
-    rb = sp.simplify(sub2(xi * L(sg) - c * (x * sub2(sp.diff(yy, x)) + (eta - 1) * yy)))
+    ra = sp.simplify(sub(xi * L(yy) - (c * sg + c / n * (x * sub(sp.diff(sg, x)) + (eta - 1) * sg))))
+    rb = sp.simplify(sub(xi * L(sg) - c * (x * sub(sp.diff(yy, x)) + (eta - 1) * yy)))
     check("S2 xi L y = c sigma + (c/n)(xi sigma_xi + (eta-1) sigma)", ra == 0); check("S2 xi L sigma = c(xi y_xi + (eta-1) y)", rb == 0)
     # S3 the static case: no tau dependence, eta = q
-    q = ((x - C) * P**2 + (x + C) * M**2) / x; xs = sp.Symbol("xs"); static = [e.subs(E, q) for e in (C * E / x, C * (E * P - P + n / 2 * (P + M)) / (x * (x - C)), C * (M - E * M - n / 2 * (P + M)) / (x * (x + C)))]
+    q = ((x - C) * P**2 + (x + C) * M**2) / x; static = [e.subs(E, q) for e in (C * E / x, C * (E * P - P + n / 2 * (P + M)) / (x * (x - C)), C * (M - E * M - n / 2 * (P + M)) / (x * (x + C)))]
     rhs = ne.rhs(x, [C, P, M], n); check("S3 static, eta = q: the equations of no_echo.rhs", all(zero(a - b) for a, b in zip(static, [rhs[0], rhs[1], rhs[2]])))
     dq = sum(sp.diff(q, v) * d for v, d in ((C, static[0]), (P, static[1]), (M, static[2]))) + sp.diff(q, x)
     radial = (n - (0 if mut == "eta" else 1) + q) * (P**2 + M**2 - q) - x * dq
     check("S3 static: x q_x = (n-1+q)(p^2+m^2-q), the radial equation of eta", zero(radial))
     ft = (C * (P - M) / x - (P + M)) / 2
     check("S4 static: d_x phi_tau = 0 (phi_tau is the constant kappa)", zero(sum(sp.diff(ft, v) * d for v, d in ((C, static[0]), (P, static[1]), (M, static[2]))) + sp.diff(ft, x)))
-    return None
 
 
 def conv2(A, B):
@@ -128,7 +126,6 @@ def series_checks(Dn, J, L):
     check("N2 D_00 = d: the mean of phi_hat_tau is d/(2 sqrt n) at every order", abs(km[0] - dl / (2 * math.sqrt(n))) < 1e-14 and rel < 1e-12, f"order 0 {km[0].real:.12f} against {dl / (2 * math.sqrt(n)):.12f}, higher orders over the size of their terms {rel:.1e}")
     print(f"     with d = {dl}: the wrong-parity parts are y_even {par(D, 0):.1e}, c_odd {par(c, 1):.1e}, eta_odd {par(et, 1):.1e}: all harmonics are needed", flush=True)
     check("N2 d != 0 needs the even harmonics of y and the odd ones of c", par(D, 0) > 1e-4 and par(c, 1) > 1e-4)
-    return None
 
 
 def stored_state():

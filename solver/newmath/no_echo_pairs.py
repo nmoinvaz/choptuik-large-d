@@ -109,6 +109,13 @@ def case(D, j, K):
 
 HEAD = ["D", "j", "r", "k", "Re_lambda", "Im_lambda", "K", "change_K", "limit", "kind"]
 
+def auto_K(D, j, target=-4.0, ks=(80, 100, 120, 140, 160, 200, 240, 280, 320)):
+    """the smallest K in ks whose limit reaches target, from the strength and the tails at K = 100; None when the series of c ends before the cone or no K in ks reaches it"""
+    n = float(D) - 2; r = nm.strength(n, j, 100); Q, N, uc, ratio = tails(n, r, 100)
+    if ratio <= 1: return None
+    return next((K for K in ks if -(1 - Q) * (nu_limit(K, ratio) - N + 1) <= target), None)
+
+
 def follow(fn):
     """for each j the stable complex pair with the largest real part at every D, and the straight line through the last three D (real part against D) with where it meets 0"""
     rows = [r for r in csv.reader(open(fn))][1:]; out = {}
@@ -157,7 +164,7 @@ if __name__ == "__main__":
                 for r in list(csv.reader(g))[1:]: keep.setdefault((r[0], r[1], fn), []).append(r)
         last = {}
         for (D, j, fn), v in keep.items(): last[(D, j)] = v
-        rows = [r for v in last.values() for r in v]
+        rows = [r for v in last.values() for r in v if float(r[8]) <= 0.3]
         key = lambda r: (math.inf if r[0] == "inf" else float(r[0]), int(r[1]), -float(r[4]), float(r[5]))
         with open(kw["csv"], "w", newline="") as g: csv.writer(g, lineterminator="\n").writerows([HEAD] + sorted(rows, key=key))
         sys.exit(0)
@@ -168,9 +175,11 @@ if __name__ == "__main__":
         lo, hi, z0 = kw["bracket"].split(","), None, None; (Da, Db), j, K = (float(lo[0]), float(lo[1])), int(kw.get("j", 1)), int(kw.get("K", 80)); z0 = complex(float(lo[2]), float(lo[3]))
         ra, za = track(Da, j, K, z0); rb, zb = track(Db, j, K, za)
         print(f"D {Da:g}: {za:.9f}   D {Db:g}: {zb:.9f}"); sys.exit(0 if za.real * zb.real < 0 else 1)
-    K = int(kw.get("K", 80)); bad = 0; allrows = []
+    K0 = kw.get("K", "80"); bad = 0; allrows = []
     for D in kw.get("D", "12").split(","):
         for j in map(int, kw.get("j", "1,2,3").split(",")):
+            K = (80 if D == "inf" else auto_K(D, j, float(kw.get("target", -4)))) if K0 == "auto" else int(K0)
+            if K is None: print(f"D {D}  r_{j}  SKIP: no K up to 320 puts the limit below {kw.get('target', -4)}, or the series of c ends before the cone", flush=True); continue
             r, rows, real, pairs, unsure, w, big, seen, still, lim = case(D, j, K)
             if lim is None: print(f"D {D}  r_{j}  SKIP: the series of c ends before the cone (u_2 below u_c), so its late coefficient does not test the cone", flush=True); continue
             if isinstance(lim, tuple): print(f"D {D}  r_{j} = {float(r):.12f}  SKIP: the limit {lim[1]:+.2f} is above the planted rate 1, so the test cannot be checked here at K = {K}", flush=True); continue

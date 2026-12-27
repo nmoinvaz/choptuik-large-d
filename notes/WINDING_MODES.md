@@ -168,3 +168,62 @@ re-derived.
 Controls (each exit 1): `--mutate=kappa` puts a constant $`\kappa`$ into $`\phi_t`$ of the wave equation (S1 fails);
 `wave` drops the $`-(n-1)g`$ term; `compat` flips the sign of the mixed derivative; `tau` flips the sign of $`i\mu\omega`$ in the
 series (N3 fails); `eta` takes $`n`$ for $`n-1`$ in the radial equation (S3 and the series fail).
+
+## 2. The branch test
+
+A family of winding solutions starts on an echo-free solution $`r_j`$ at a $`D^*`$ where a complex pair of its modes crosses
+$`\mathrm{Re}\,\lambda = 0`$ (section 1.4), with period $`2\pi/\mathrm{Im}\,\lambda`$. The modes are the zeros of the late
+coefficient $`F_j(\lambda; D)`$ of `no_echo_modes.py`: the coefficient of $`u^{K-1}`$, $`u = x^2`$, of the series of the
+perturbation $`\propto e^{\lambda\tau} = (-t)^{-\lambda}`$ that is regular at the center. So far all *growing* modes were real
+(`NEW_MATH.md`, the entries of 04:56 to 05:22). This section follows the *decaying* complex pairs nearest to zero.
+
+### 2.1 How far below zero a mode can be resolved
+
+**Claim.** A zero of $`F_j`$ at the order $`K`$ is a mode only while the $`K`$th coefficient is the one of the non-smooth part
+of the solution at the light cone. That holds for $`\nu(\lambda) \le \nu_{\max}`$, with the exponent $`\nu`$ of that part
+(derived next) and $`\nu_{\max}`$ of the last step of this section, which depends on $`D`$, $`j`$ and $`K`$ through
+$`u_2/u_c`$. Below $`\mathrm{Re}\,\lambda = -(1-Q)(\nu_{\max} - N + 1)`$ the test sees the other tail, the analytic part's own.
+
+*1. The exponent at the cone.* Put $`p \propto e^{\lambda\tau}`$ in the first equation of 1.1, so $`p_\tau = \lambda p`$. Where $`x = c`$
+(the cone) the equation reads $`x(x-c)p_x = (c(\eta - 1 + n/2) - x\lambda)p + \dots`$. There $`c_x = c\eta/x = \eta`$ and $`\eta = q = Q`$, so
+$`x - c \approx (1-Q)(x - x_c)`$ and
+
+```math
+p \propto (x - x_c)^{\nu}, \qquad \nu(\lambda) = \frac{n/2 + Q - 1 - \lambda}{1 - Q} = N - 1 - \frac{\lambda}{1-Q}, \qquad
+Q = \frac{r_j^2}{n},\ N = \frac{n}{2(1-Q)}.
+```
+
+At $`\lambda = 0`$ this is the exponent $`N - 1`$ of the echo-free solution ([NEW_MATH.md](NEW_MATH.md), Theorem 1; the paper's
+$`|{\rm distance}|^{N-1}`$). Larger $`\lambda`$ makes the part more singular, smaller $`\lambda`$ smoother: a decaying mode has a
+smoother non-smooth part, so the zero of $`F_j`$ is harder to see.
+
+*2. What the $`K`$th coefficient holds.* The solution regular at the center is a smooth part plus $`A(\lambda)(1 - u/u_c)^{\nu}(1 + \dots)`$,
+$`u_c = x_c^2`$. A mode is a zero of $`A`$. The $`K`$th coefficient of the second part is
+
+```math
+A\,u_c^{-K}\,(-1)^K\binom{\nu}{K} = -A\,u_c^{-K}\,\frac{\sin\pi\nu}{\pi}\,\frac{\Gamma(\nu+1)\,\Gamma(K-\nu)}{\Gamma(K+1)}.
+```
+
+As a function of $`\nu`$ at fixed $`K`$ its size has its minimum at $`\nu = K/2`$, where it is $`\sim 2^{-K}`$.
+
+*3. The competing tail.* The smooth part is analytic at the cone but not beyond: its own series has its nearest singularity at
+$`u_2 > u_c`$ (the series of $`c`$ for the background, measured), so it adds $`B\,u_2^{-K}`$ to the $`K`$th coefficient and moves
+the zero of $`F_j`$ off the zero of $`A`$ by about $`B u_2^{-K}/(A' \cdots)`$. The zero counts when that shift is below about
+$`10^{-6}`$, that is when the first part beats the second by $`e^{c_1}`$, $`c_1 = 14`$:
+
+```math
+\ln\frac{\Gamma(\nu+1)\,\Gamma(K-\nu)}{\Gamma(K+1)} + K\ln\frac{u_2}{u_c} \ge c_1 .
+```
+
+The left side falls from $`\nu = 0`$ to $`\nu = K/2`$ and then rises (so the test fails at the first $`\nu`$ it reaches, if any,
+below $`K/2`$). If it stays above $`c_1`$ up to $`K/2`$ the test is resolved there, and *beyond* $`K/2`$ not: the data below show
+this edge. This gives $`\nu_{\max}(K, u_2/u_c)`$ (`no_echo_pairs.nu_limit`) and
+
+```math
+\mathrm{Re}\,\lambda_{\min} = -(1-Q)\,(\nu_{\max} - N + 1).
+```
+
+It depends on $`D`$ and $`r_j`$ through $`Q`$, $`N`$ and the ratio $`u_2/u_c`$, and on $`K`$ (a longer series resolves deeper).
+The constant $`c_1 = 14`$ and the edge $`K/2`$ are *not derived*: they were chosen to fit the first two cases below, and the
+others were then predicted. Where the series of $`c`$ ends before the cone ($`u_2 < u_c`$, D = 4 and the higher $`j`$ at small $`D`$)
+the late coefficient does not test the cone at all and the case is skipped.
