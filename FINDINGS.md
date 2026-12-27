@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-61 discovery · 725 result · 100 negative · 125 correction · 8 retraction · 70 superseded
+61 discovery · 726 result · 100 negative · 125 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -74,6 +74,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1173"></a>F1173 | 2026-12-27 | The first solution at D = 100 is a spacetime smooth at the center and across its past light cone: for the certified zero itself e\|c\|^2 <= 0.022935, below the 0.04 needed. An independent check of the D = 100 run joins its constants to the same result and finds its float64 block norms again to 1e-10. No second program bounds those norms. | certified | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f1172"></a>F1172 | 2026-12-27 | Lean now checks the numbers of the fifth box too (D 175 to 200): from the program's ball bounds at the 61 nodes it proves that the closing test holds at its own larger tail radius. The residual bound is 1.128e-14 there, 1.1 % under the 1.14e-14 used, so F1168's open point on box 5 is closed. The nodes' bounds themselves stay the program's, as for boxes 1 to 4. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1171"></a>F1171 | 2026-12-27 | The first solution exists at D = 100: with the block's constants at the refined center (Z 0.7635, forecast 0.772) the closing test in the weighted mean-square norm holds with 32 times the room needed. Its period is 1.7450264844328232 within 1.2e-15; the direct solve is 5.2e-17 from the center. One program, its parts reviewed; no second program for the full run. | certified | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f1169"></a>F1169 | 2026-12-27 | The critical exponent of solution 1 is read at 14 more dimensions, D 74 to 215, from the stored states of Gundlach's equations: 0.491003641148712942 at D 74, 0.495502814639995039 at D 158. From D 114 up each lies within 8.9e-22 (in 1/gamma) of the polynomial through its 14 nearest neighbors. A forecast for D 169, written before the run, was 4.5e-23 off. | numerical evidence | gamma | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1323](https://github.com/nmoinvaz/choptuik-large-d/issues/1323) |
