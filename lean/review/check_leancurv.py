@@ -3,7 +3,7 @@
 with the Lean. Pure Python (no numpy, sympy or mpmath on the sprites): exact fractions where the algebra is rational, floats where an `exp` or a square root occurs.
 The program's `change` (nk_box.py:86), `grow` (nk_point.py:167) and `curvature` (nk_point.py:360) are read from their sources as text or with `ast`.
 
-    python3 review/check_leancurv.py [--data DIR]       exit 0 (DIR: the folder with nk_box_numbers1.json, nk_box_numbers2.json)
+    python3 review/check_leancurv.py [--data DIR]       exit 0 (DIR: the folder with nk_box_numbers{1..5}.json)
     python3 review/check_leancurv.py --mutate=NAME      exit 1, for each NAME in
                                                         eta etamax gH rows out qe prog odd even ball qbT cauchy rho1 prog_curv
 
@@ -248,10 +248,10 @@ def check_prog_curv():
 
 
 def check_data():
-    # qmov/eps on the stored far norms of boxes 1 and 2 (the arithmetic `qmov <= 2 eps` of NodeOK2): the slope of maj in E
+    # qmov/eps on the stored far norms of boxes 1 to 5 (the arithmetic `qmov <= 2 eps` of NodeOK2): the slope of maj in E
     d = next((a.split("=", 1)[1] if a.startswith("--data=") else sys.argv[i + 1] for i, a in enumerate(sys.argv[1:], 0) if a.startswith("--data")), None)
     base = Path(d) if d else ROOT / "solver" / "inner_conv" / "data"
-    for fn in ("nk_box_numbers1.json", "nk_box_numbers2.json"):
+    for fn in (f"nk_box_numbers{i}.json" for i in (1, 2, 3, 4, 5)):
         p = base / fn
         if not p.exists():
             check(f"data: {fn}", False, "not found"); continue

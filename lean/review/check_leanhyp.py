@@ -4,7 +4,7 @@ Pure Python (no numpy, sympy or mpmath on the sprites): exact fractions for the 
 (nk_point.py:167) is read from its source with `ast` and run with `np.exp = math.exp`; it is compared with the formulas of `growOut`/`stepG`
 written out here from the statements of the Lean file.
 
-    python3 review/check_leanhyp.py [--data DIR]        exit 0 (DIR: the folder with nk_box_numbers1.json, nk_box_numbers2.json)
+    python3 review/check_leanhyp.py [--data DIR]        exit 0 (DIR: the folder with nk_box_numbers{1..5}.json)
     python3 review/check_leanhyp.py --mutate=NAME       exit 1, for each NAME in
                                                         grow G weakk dE step xa colsum ellipse hop bder tt qB
 
@@ -254,14 +254,14 @@ def part_qB():
     if d is None:
         check("qB (no data folder)", True, "skipped"); return
     worst = 0.0
-    for i in (1, 2):
+    for i in (1, 2, 3, 4, 5):
         o = json.load(open(d / f"nk_box_numbers{i}.json"))
         nodes = o["nodes"]
         for nd in nodes:
             nn = {k: float(v) for k, v in nd["n"].items()}
             q = nn["Z1"] * nn["W"] / 2 + nn["R1"]
             worst = max(worst, q)
-    check("qB < 1 at every node of boxes 1, 2", worst < (1 if MUT != "qB" else 0.01), f"largest {worst:.4f}")
+    check("qB < 1 at every node of boxes 1 to 5", worst < (1 if MUT != "qB" else 0.01), f"largest {worst:.4f}")
 
 
 for name, fn in (("grow", part_grow), ("G", part_G), ("weakk", part_weakk), ("dE", part_dE), ("step", part_step), ("xa", part_xa),
