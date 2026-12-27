@@ -21,6 +21,7 @@
 \newtheorem{lemma}[theorem]{Lemma}
 % the lowest dimension with a certificate; Table I, the ranges of e and Figure 1 follow it by hand
 \newcommand{\Dlow}{175}
+\newcommand{\Dsec}{10002}
 \newcommand{\Dinf}{\Delta_\infty}
 \newcommand{\A}{\mathcal{A}}
 \newcommand{\dth}{\partial_\theta}
@@ -43,7 +44,7 @@ smaller scales. We prove, with computer assistance, that such an echoing solutio
 $D\ge\Dlow$. The solutions form one continuous branch that ends, in the limit of infinitely many dimensions, at a
 solution with echo period $\Delta=1.64389$, which we enclose to 18 decimals. For $D\ge772$ the solution has, besides the
 shift of time, exactly one growing spherical mode that is smooth across the past light cone, and the critical
-exponent tends to one half. A second echoing solution exists in all sufficiently high dimensions. No condition is
+exponent tends to one half. A second echoing solution exists in every dimension $D\ge\Dsec$. No condition is
 imposed on the period: it is fixed by the convergence of the power series at the center. We do not treat
 non-spherical modes, the region far outside the light cone, or the approach of generic data to the solution.
 \end{abstract}
@@ -84,7 +85,8 @@ with $\Dinf=1.643893745125357514\pm8.7\times10^{-19}$.
 
 Section~\ref{sec:results} gives the full statements, including the enclosure of $\Delta$ at every $D\ge\Dlow$. It counts
 the growing modes for $D\ge772$: besides the shift of time there is one, and its rate tends to $2$, so $\gamma$ tends to
-$1/2$. It also gives a second solution, whose period at $D=\infty$ is $1.496022781007737\pm5.3\times10^{-16}$. Figure~\ref{fig:branches} shows both solutions. Section~\ref{sec:selects} explains
+$1/2$. It also gives a second solution for every real $D\ge\Dsec$. Its period at $D=\infty$ is
+$1.496022781007737\pm5.3\times10^{-16}$. Figure~\ref{fig:branches} shows both solutions. Section~\ref{sec:selects} explains
 what fixes the period. The proofs are in the Appendices.
 
 \begin{figure}
@@ -278,21 +280,23 @@ shift $s\to s+\epsilon$ changes $u$ by $\epsilon/t^2=\epsilon\,(-t)^{-2}$, which
 
 \begin{theorem}[certified]
 \label{th:second}
-At $D=\infty$ Eqs.~\eqref{eq:Y}--\eqref{eq:c} have a second real solution, the only one in an explicit ball of radius
-$2.1\times10^{-16}$ in the norm \eqref{eq:norm} with $\rho=1/36$. Its period is
-\begin{equation}
- \Delta=1.496022781007737\pm5.3\times10^{-16}.
-\end{equation}
+For every real $D\ge\Dsec$, and for $D=\infty$, Eqs.~\eqref{eq:Y}--\eqref{eq:c} have a second real solution, the only
+one in an explicit ball of radius $3.3\times10^{-15}$ in the norm \eqref{eq:norm} with $\rho=1/36$. These solutions form
+one curve, continuous in $1/(D-2)$ down to and including $0$. At its ends
+\begin{align}
+ \Delta(\infty)&=1.496022781007737\pm5.3\times10^{-16},\\
+ \Delta(\Dsec)&=1.49771214554642\pm6.0\times10^{-15}.
+\end{align}
 \end{theorem}
 
-\begin{corollary}
+\begin{corollary}[certified]
 \label{cor:second}
-There is a $D_0$ such that in every dimension $D\ge D_0$ there are at least two echoing spacetimes with the properties 1
-to 4 of Theorem~\ref{th:spacetime}, apart from the numbers in 3 and 4, with different periods.
+In every dimension $D\ge\Dsec$ there are at least two echoing spacetimes with the properties 1 to 4 of
+Theorem~\ref{th:spacetime} and with different periods. For the second one the numbers in 3 and 4 are $1\le x_h\le1.7022$
+and $|Y_{0,1}|\ge3.668$.
 \end{corollary}
 
-We have no value for $D_0$. The computed second solution reaches from $D=8000$ down to nearly $D=3$. At $D=\infty$
-it has exactly three growing modes that are analytic at the center, besides the shifts $\lambda=0$ and $1$: $\lambda=2$ and,
+The computed second solution reaches from $D=8000$ down to nearly $D=3$. At $D=\infty$ it has exactly three growing modes that are analytic at the center, besides the shifts $\lambda=0$ and $1$: $\lambda=2$ and,
 numerically, $\lambda=2.207\pm1.187\,\mathrm i$. The count is computer-assisted (\file{A_all_modes_cut.md} in
 Ref.~\cite{repo}). So it is not a threshold solution.
 
@@ -424,7 +428,7 @@ reviewed the work.
 \item \emph{Programs.} Table~\ref{tab:programs} lists them. The bounds use ball arithmetic~\cite{Arb}, and double
 precision with explicit rounding bounds for the large matrices. We trust that arithmetic and the lemmas of the Appendices.
 \item \emph{One program only.} The mode count of Theorem~\ref{th:modes} rests on one program, and so do the harmonic
-systems with $27\le M\le133$ and Theorem~\ref{th:branch} for $\Dlow\le D<200$. There an agent derived again the far columns and
+systems with $27\le M\le133$, Theorem~\ref{th:second} for finite $D$ and Theorem~\ref{th:branch} for $\Dlow\le D<200$. In the last an agent derived again the far columns and
 the step from the nodes to the range, but took from the program $C$, $Q$ and the node values that need $V$
 (Appendix~\ref{app:boxes}). For the count of modes, \file{mode_box_review.py} in ordinary double
 precision finds the same numbers at nine values of $e$ from $0$ to $13/10^4$.
@@ -548,7 +552,7 @@ Cauchy's estimate on two circles of radius $(\delta_2-\delta)/2$ bounds the seco
 $R=3.29\times10^{-19}$, $\kappa=0.5185$ and $C=1.86\times10^7$. Lemma~\ref{lem:contraction} holds with
 $\delta=1.4\times10^{-18}$. This gives Eq.~\eqref{eq:Dinf}. For the second solution $J=90$, $M=41$,
 $R=3.58\times10^{-17}$, $\kappa=0.6519$, $C=1.20\times10^{13}$ and $\delta=2.06\times10^{-16}$, which proves
-Theorem~\ref{th:second}. Its $\omega$ differs from the first by $0.378$, so the two are different.
+Theorem~\ref{th:second} at $D=\infty$. Its $\omega$ differs from the first by $0.378$, so the two are different.
 
 \section{Every real dimension at once}
 \label{app:boxes}
@@ -588,6 +592,11 @@ run at $D=\infty$. So that run's ball, of radius $1.4\times10^{-18}$, lies in th
 the curve ends at the solution of Eq.~\eqref{eq:Dinf}. This proves
 Theorem~\ref{th:branch}. Equation~\eqref{eq:rate} uses a bound of the derivative of $2\pi/\bar\omega(e)$ over
 the whole first range, in interval arithmetic.
+
+\emph{The second solution.} The same steps on the one range $[0,10^{-4}]$, with the settings of the run at $D=\infty$, $27$
+nodes and $N_0=300$, give $R=1.46\times10^{-16}$, $\kappa=0.9093$, $C=1.41\times10^{13}$ and $\delta=3.23\times10^{-15}$. At
+$e=0$ its center is $1.7\times10^{-25}$ from that of the run at $D=\infty$, whose ball is smaller and lies inside. This proves
+Theorem~\ref{th:second}.
 
 \section{The spacetime}
 \label{app:spacetime}
@@ -640,18 +649,11 @@ $m\le1.5376$ and $em^2\le0.01328$, against $\rho=0.04003\ldots$ So the lemma app
 $|Y_{0,1}|\ge2.719$. The curvature at the center follows from $R=2n(\partial\phi)^2$. This proves
 Theorem~\ref{th:spacetime}.
 
-\emph{Proof of Corollary~\ref{cor:second}.} Take one of the two solutions at $e=0$ with its center, its matrix $V$ and its
-$\rho$, which is $\frac{41}{1024}$ or $\frac1{36}$. Compare $F$ at small $e>0$ with $F$ at $e=0$ on a ball a little larger
-than that of Lemma~\ref{lem:contraction}, for complex arguments. $A$ changes by an operator of norm $O(e)$. $H$ changes by
-an operator that is not small, but $E$ enters $F$ only through $IE$ and in terms with a factor $e$ or $e_1$, and
-$\norm{I(1-H)}\le\rho e_1$. So $F$ changes by $O(e)$ on the larger ball, and by Cauchy's estimate so do its first two
-derivatives on the smaller one. The inequalities of Lemma~\ref{lem:contraction} are strict and $V$ is bounded, so they
-survive. This gives one real zero at every large $n$, at a distance $O(1/n)$ from its limit.
-
-The proofs above then give properties 1 to 3, since $\sup c$ stays bounded and $em^2\to0$. For property 4, $\norm Y$ stays
-near its value at $e=0$, which is not $0$. So $Y\ne0$, and $Y(0,\theta)$ is not identically $0$ by
-Proposition~\ref{prop:formal}. Finally, the first solution has $Y_{0,1}\ne0$, so $\Delta$ is its least period. This is near
-$1.644$, and the second solution has a period near $1.496$, which is no multiple of it. So the two spacetimes differ. \qed
+\emph{Proof of Corollary~\ref{cor:second}.} The proofs above use the solution only through $\rho$, $m$ and $Y_{0,1}$. For the
+second solution $\rho=\frac1{36}$, and the same interval arithmetic over its balls, in 8 intervals that cover all $e$ in
+$[0,10^{-4}]$, gives $m\le1.7022$, $em^2\le2.9\times10^{-4}$ and $|Y_{0,1}|\ge3.668$. This gives the properties 1 to 4. The first
+solution has $Y_{0,1}\ne0$, so $\Delta$ is its least period. For $D\ge\Dsec$ it is near $1.644$, and the period of the second lies
+between $1.496$ and $1.498$, which is no multiple of it. So the two spacetimes differ. \qed
 
 \section{The modes}
 \label{app:modes}
@@ -778,8 +780,10 @@ Theorem~\ref{th:spacetime}, numbers & \file{cone_range.py} & \file{review_cone_r
 Theorem~\ref{th:modes} & \file{mode_cert.py}, \file{mode_box.py} & none & \file{A_all_modes.md}, \texttt{\ldots}\file{_box.md}\\
 Theorem~\ref{th:modes}, smooth modes & \file{mode_energy_check.py} & \file{mode_energy_review.py} &
 \file{A_all_modes_energy.md}\\
-Theorem~\ref{th:second} & \file{nk_point.py} & \file{nk_second.py}, to $\pm4.7\times10^{-20}$ &
+Theorem~\ref{th:second}, $D=\infty$ & \file{nk_point.py} & \file{nk_second.py}, to $\pm4.7\times10^{-20}$ &
 \file{A_all_second.md}\\
+Theorem~\ref{th:second}, real $D\ge\Dsec$ & \file{nk_box.py} & none & \file{A_all_second_box.md}\\
+Corollary~\ref{cor:second}, numbers & \file{cone_range.py} & \file{review_cone_range.py} & \file{A_all_second_box.md}\\
 Theorem~\ref{th:trunc}, $M\ge135$ & \file{trunc_bound2.py} & \file{trunc_review2_check.py} & \file{A_all_truncation2.md}\\
 Table~\ref{tab:trunc}, odd $M\le181$ & \file{nk_point.py} & \file{nk_cut_second.py}, $M\le25$ & \file{A_all_truncation.md}\\
 \end{tabular}
