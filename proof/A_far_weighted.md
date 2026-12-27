@@ -8,9 +8,10 @@ said). Nothing here is a certificate. The old sum norm is called ℓ¹, the new 
 ## Verdict
 
 **The weighted norm closes the far operator down to about D 59 at J 90 and D 54 at J 120, and lets the near system
-contract further. It does not by itself reach D 50 or lower, and the whole bound at D 100 was not run to its end.** One
-norm for the whole space (block included) is used, with weight (1 + (p + |μ|)/J₀)^s, s 2 to 3 and J₀ of the order of J.
-The weight with J₀ = 1 fails: its quadratic constants do not exist (section 7).
+contract further. It does not by itself reach D 50 or lower, and the whole bound at D 100 was not run to its end here
+(it has been, in float64: [A_far_d100.md](A_far_d100.md)).** One norm for the whole space (block included) is used, with
+weight (1 + (p + |μ|)/J₀)^s, s 2 to 3 and J₀ of the order of J. The weight with J₀ = 1 fails: its quadratic constants do
+not exist (section 7).
 
 | quantity (D 100 unless said) | ℓ¹ (present) | H (s 2, J₀ 90) |
 |---|---|---|

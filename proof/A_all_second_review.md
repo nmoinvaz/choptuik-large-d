@@ -1,9 +1,10 @@
 # Review of the second echoing solution's certificate at D = ∞ (A_all_second.md §12, #361)
 
 Review of `nk_point.py` closing the second solution at ρ = 1/36, block (90, 41), window M2 = 161, as in
-[A_all_second.md](A_all_second.md) §12 and `REPORT_361s2.md`. This note itself is not reviewed. Status words as in
-[AGENTS.md](../AGENTS.md). Code: `solver/inner_conv/check_C_361.py`, `compare_second_361.py`, `second_361_run.py`,
-`faulty_copies_361.py` and the `--mutate=` hooks of `nk_point.py` on `wip/i361-second-review`.
+[A_all_second.md](A_all_second.md) §12 and `REPORT_361s2.md` (raw folder `I361-second-dh370`). This note itself is not
+reviewed. Status words as in [AGENTS.md](../AGENTS.md). Code: `solver/inner_conv/check_C_361.py`,
+`compare_second_361.py`, `second_361_run.py`, `faulty_copies_361.py` and the `--mutate=` hooks of `nk_point.py` on
+`wip/i361-second-review`.
 
 ## 1. Verdict
 

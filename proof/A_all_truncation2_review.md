@@ -20,7 +20,7 @@ is no larger M from which "the rest" stands. One gap in the text, three wordings
 | 3 | controls: a lowering "is caught because the ball verdict disagrees" holds only for a mutation made in one of two codes | wording (four mutations made in both pass unseen) |
 | 4 | the log's `nk_point.py` and `nk_cert.py` (hashes 2e56cf44b967, 710f8e20c944) are in no commit | wording / provenance; closed by a rerun (section 6) |
 
-## 1. My own derivation (written before section 2 to 4 of the note were read; `~/out361trunc2rev/own_proof.md`)
+## 1. My own derivation (written before section 2 to 4 of the note were read; `own_proof.md` of raw folder `I361-trunc2rev-sprite`)
 
 With ⟨f⟩_a = Σ_k ‖f_k‖_a/(k + 1) (f_k the scaled power k) and Ĉ = exp(ρ⟨E⟩_σ/2):
 
@@ -96,16 +96,18 @@ constant: Lemma C is unchanged, only its minimization). Z_135 = 0.904473, r_135 
 −5.15×10⁻¹⁶ < 0, Z + Cr = 0.9045. At M = 133 the same P gives Z = 1.419, as the note says. My verdict is float64, not
 balls; the note's balls agree with its float to 8.5×10⁻¹⁰ and mine agrees with both.
 
-I also ran the author's programs (exit codes in `~/out361trunc2rev/author_mut.txt`, `author_mut2.txt`):
-`trunc_norms2.py` (regenerates `trunc_norms2.json` bit for bit), `trunc_bound2.py` (M₀′ = 135, `trunc_bounds2.csv` bit
-for bit, 10 mutations exit 1), `trunc_check2.py` (exit 0, 5 mutations exit 1, `--center` result in section 6).
+I also ran the author's programs (exit codes in `author_mut.txt`, `author_mut2.txt` of raw folder
+`I361-trunc2rev-sprite`): `trunc_norms2.py` (regenerates `trunc_norms2.json` bit for bit), `trunc_bound2.py` (M₀′ = 135,
+`trunc_bounds2.csv` bit for bit, 10 mutations exit 1), `trunc_check2.py` (exit 0, 5 mutations exit 1, `--center` result
+in section 6).
 
 ## 4. The controls
 
 `trunc_review2_check.py` (exit 0; 10 checks; `--mutate=` exits 1 for each of
 `k0 intk noac noshift nopropD hole dropy halfZ cutshift`). The note's claim that a lowering is caught by the ball
 verdict holds when the mutation is in `Bounds2` and the class `Ball` is not touched. I made four mutations in both
-(copies in `~/out361trunc2rev/both/`), and ran the author's `trunc_bound2.py` and then my check on the mutated CSV:
+(copies in `both/` of raw folder `I361-trunc2rev-sprite`), and ran the author's `trunc_bound2.py` and then my check on
+the mutated CSV:
 
 | mutation in both codes | `trunc_bound2.py` | M₀′ | `trunc_check2.py` | my check on the CSV |
 |---|---|---|---|---|
