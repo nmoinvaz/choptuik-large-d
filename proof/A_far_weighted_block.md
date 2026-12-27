@@ -132,7 +132,7 @@ d_N 0.3524, D2 0.1619, dH 0.6114) plus these losses (powers of c, d_N not includ
 | 168, 225, 140 | 0.580 | 0.035 | 0.083 | 0.730 | 0.794 | 2.8×10⁻¹⁴ |
 
 **The contraction would close at M2 160 to 168, Lm 210 to 225, N1 J + 50 (Z 0.84 to 0.79).** The test needs ‖X′F‖, not
-the Y₀ = ‖F‖ of this note. At c90_73 it is 6.5×10⁻¹³ and too large; the first section of [A_far_d100.md](A_far_d100.md)
+the Y₀ = ‖F‖ of this note. At c90_73 it is 4.6×10⁻¹³ and too large; the first section of [A_far_d100.md](A_far_d100.md)
 has the correction and a refined centre. What spoils the float64 box is the strip: σ ≤ 0.19 against 0.32, through bQ (a†
 × e^{−σk}), then the rows. A repair at the source is an enclosure that holds σ above 0.19 (its Om norm fails above SG
 0.2: q 0.715 at SG 0.2, 1.76 at 0.3). The cost on the machine of the runs (20 threads, 62 GB scale 1 to 4×): section ≈
@@ -148,3 +148,35 @@ LAPACK's Cholesky (blocked, assumed to obey it); the float sums carry a 10⁻⁹
 full run, D2/dH/Z̃₂ for the new boxes, a second implementation, an independent review of Lemma R (the row sums and the
 path variation). Raw output: folder I89-farblock-sprite (JSON of the three cases, logs, the two enclosures) to be pushed
 by t5.
+
+## 7. The closing test at the refined centre, written before the block's run
+
+The block's constants are being computed at the refined centre c90_73r with M 33, M2 167, Lm 225, N1 140, J₀ 90. This
+section was written before that run ended.
+
+**The test** (`far_weighted_block_join.py join`) is Lemma 2 of [A_all.md](A_all.md) in the norm
+|x|_* = max(|x_B|, λ‖x_F‖_w) of the first section of [A_far_d100.md](A_far_d100.md): R < (1 − Z)²/(2 a† K Z̃₂ G²), with
+the repairs F1 and F2 of the review. K Z̃₂ is taken at the ball's own radius, and the zero lies within 2R/(1 − Z).
+
+**Its check** plants maps in three variables (the block's part, ω, the rest) with the largest linear and quadratic parts
+the constants allow, and finds by iteration the factor on the defect at which the fixed point is lost. The test's margin
+must never be above it. Where only the norm factor counts, the margin is 400.3 and the true factor 401.0. The controls
+`norm` (1 + 1/λ² in place of G²), `noD2`, `nodH`, `nobQ`, `norest` and `smallball` fail.
+
+**The defect** (`far_weighted_defect.py bound`) is bounded in balls. The fields are enclosed modulo the powers above J +
+1, which the rows p ≤ J of F never read, so nothing is lost at high powers. With X″ the float inverse of the block A,
+|X′PF| ≤ (1 + a)/(1 − a″) |X″PF| for every X′ with |1 − X′A| ≤ a, where a″ bounds |1 − X″A| with the section's errors
+of section 3 and the review's factor 2 on the iteration. Its check `check_bound` compares the remainder with what more
+harmonics add, the rows with another iteration, and the section's error with a larger section; four controls fail.
+
+**Forecast.** The centre's own constants are certified and equal those of c90_73 to every printed digit (K, M_s, dH in
+[far_weighted_cert.csv](../solver/inner_conv/data/far_weighted_cert.csv); D2 beyond harmonic 169 is 0.0752). With the
+certified-size terms of section 5 for the block, a 0.02, |X′PF| 1.9×10⁻¹⁶ and ‖(1 − P)F‖ 3.4×10⁻¹⁶:
+
+| M2 | Z | λ | G² | allowed / R |
+|---|---|---|---|---|
+| 160 | 0.814 | 0.75 | 5.4 | 20 |
+| 167 | 0.772 | 0.77 | 5.3 | 30 |
+
+*Numerical evidence* for b_N, c and d_N, which are float64 values at this centre's predecessor. If the run gives them
+within 5 %, the test closes.

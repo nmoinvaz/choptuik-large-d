@@ -150,7 +150,7 @@ smaller): no gain. At conversion 1 (a block in ℓ² with products costing K_B) 
 
 K Y₀ + (Z − 1)R + Z̃₂R²/2 < 0 with R = K r has a root iff Y₀ < (1 − Z)²/(2 a† K Z̃₂). Here Y₀ ≥ ‖X′F‖_w, the defect
 after the approximate inverse (Lemma 2 of A_all.md), not ‖F‖, and a† K Z̃₂ is taken at S → 0. In Lemma E's mixed norm
-the right side has a further factor 1/(1 + 1/λ²), left out below ([A_far_d100.md](A_far_d100.md)). With the rows above
+the right side has a further factor 1/G(λ)², left out below ([A_far_d100.md](A_far_d100.md)). With the rows above
 (the column with K/√2 rests on the parity argument, which is not proved; with the proved K of 209 the J₀ 90 column is
 2.3 times smaller, 2.6e-14 at Z 0.7):
 
