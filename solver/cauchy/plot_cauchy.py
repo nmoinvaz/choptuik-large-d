@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""data/cauchy_horizon.svg from data/cauchy_horizon.csv: the exponent at the Cauchy horizon and the wave that runs along it, against D, for every solution.
+A filled dot was solved on two grids in time whose waves agree to 1e-3; a hollow one on one grid so far. A run counts only if the equation it leaves out holds to 1e-9 and its
+highest harmonics stay below 1e-5 of the first: too few digits show up there first. `table` prints the note's table and writes nothing; `--mutate=noise` lets every run count."""
+import collections
+import csv
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
+from data_graphs import GRID, INK, INK_SOFT, SERIES, SURFACE, Svg, caption, footnote, marker  # noqa: E402
+
+NOISE = "--mutate=noise" in sys.argv
+grids = collections.defaultdict(dict)
+for r in csv.DictReader(open(os.path.join(HERE, "data", "cauchy_horizon.csv"))):
+    if NOISE or float(r["constraint"]) < 1e-9 and float(r["p_tail"]) < 1e-5 * float(r["p1"]):
+        at = grids[int(r["solution"]), float(r["D"])]
+        if int(r["M"]) not in at or int(r["bits"]) > at[int(r["M"])][0]:
+            at[int(r["M"])] = int(r["bits"]), 1 + float(r["eps"]), math.sqrt(float(r["two_p2"]))
+sols = collections.defaultdict(list)
+for (sol, D), v in sorted(grids.items()):
+    _, power, wave = v[max(v)]
+    sols[sol].append((D, power, wave, len(v) > 1 and max(abs(q[2] / wave - 1) for q in v.values()) < 1e-3))
+COLOR = [*SERIES, INK]
+if "table" in sys.argv:
+    print("| solution | D | dimensions | on two grids | smallest wave, at D | largest wave, at D |\n|---|---|---|---|---|---|")
+    for sol, v in sorted(sols.items()):
+        small, large = min(v, key=lambda q: q[2]), max(v, key=lambda q: q[2])
+        print(f"| {sol} | {v[0][0]:g} to {v[-1][0]:g} | {len(v)} | {sum(q[3] for q in v)} | {small[2]:.3g}, {small[0]:g} | {large[2]:.3g}, {large[0]:g} |")
+    sys.exit(0)
+
+W, x0, w = 860, 84, 720
+svg = Svg(W)
+lo, hi = math.log(1.0), math.log(168.0)
+X = lambda D: x0 + w * (math.log(D - 2) - lo) / (hi - lo)  # noqa: E731
+
+
+def frame(y, h, ylab, ticks, Y):
+    for D in (3, 3.5, 4, 5, 6, 8, 10, 15, 20, 30, 50, 100, 150):
+        svg.line(X(D), y, X(D), y + h, GRID)
+        svg.text(X(D), y + h + 17, f"{D:g}", size=11, anchor="middle", tabular=True)
+    for v, lab in ticks:
+        svg.line(x0, Y(v), x0 + w, Y(v), GRID)
+        svg.text(x0 - 8, Y(v) + 4, lab, size=11, anchor="end", tabular=True)
+    svg.text(x0 + w / 2, y + h + 38, "dimension of spacetime D", fill=INK, anchor="middle")
+    svg.add(f'<text x="26" y="{y + h / 2:.0f}" font-size="12" fill="{INK}" text-anchor="middle" transform="rotate(-90 26 {y + h / 2:.0f})">{ylab}</text>')
+
+
+y, h = 74, 290
+caption(svg, 16, 28, "How smooth the scalar field is at the Cauchy horizon", "The field there is a smooth part plus a part that goes like (distance to the horizon) to the power 1 + ε.")
+Y = lambda v: y + h * (math.log(110) - math.log(v)) / (math.log(110) - math.log(0.42))  # noqa: E731
+svg.add(f'<rect x="{x0}" y="{Y(1):.1f}" width="{w}" height="{y + h - Y(1):.1f}" fill="{GRID}" fill-opacity="0.55"/>')
+frame(y, h, "power 1 + ε", [(0.5, "0.5"), (1, "1"), (2, "2"), (5, "5"), (10, "10"), (20, "20"), (50, "50"), (100, "100")], Y)
+svg.line(x0, Y(1), x0 + w, Y(1), INK_SOFT)
+svg.line(X(3), Y(0.5), X(168), Y(83), SERIES[9])
+for sol, v in sorted(sols.items(), reverse=True):
+    for D, power, _, _ in v:
+        marker(svg, "circle", X(D), Y(power), COLOR[sol - 1], f"solution {sol}, D {D:g}: 1 + ε = {power:.10f}")
+svg.text(X(3.12), Y(48), "1 + ε = (D − 2) / (2 (1 − x))", size=17, fill=INK, weight=700)
+svg.text(X(3.12), Y(48) + 19, "x: the mean over an echo of the squared wave on the horizon (below)", size=12, fill=INK_SOFT)
+n = sum(len(v) for v in sols.values())
+svg.text(X(3.12), Y(48) + 36, f"dots: this formula at the x of {n} solves, solutions {min(sols)} to {max(sols)}; line: x = 0", size=12, fill=INK_SOFT)
+svg.text(X(9), Y(0.74), "D < 4: the slope across the horizon grows without bound", size=12, fill=INK)
+svg.text(X(9), Y(1.32), "D ≥ 4: the slope stays finite", size=12, fill=INK)
+
+y2, h2 = y + h + 118, 430
+caption(svg, 16, y2 - 44, "The wave that runs along the horizon", "The square root of x: the size of the field's slope along the horizon itself. Numbers name the solutions.")
+top, bot = math.log10(0.2), math.log10(6e-6)
+Y2 = lambda v: y2 + h2 * (top - math.log10(v)) / (top - bot)  # noqa: E731
+frame(y2, h2, "size of the wave", [(1e-5, "10⁻⁵"), (1e-4, "10⁻⁴"), (1e-3, "10⁻³"), (1e-2, "10⁻²"), (1e-1, "10⁻¹")], Y2)
+for sol, v in sols.items():
+    svg.add('<path d="M' + "L".join(f"{X(p[0]):.1f} {Y2(p[2]):.1f}" for p in v) + f'" stroke="{COLOR[sol - 1]}" stroke-width="1.5" fill="none"/>')
+for sol, v in sorted(sols.items(), reverse=True):
+    for D, _, a, done in v:
+        marker(svg, "circle", X(D), Y2(a), COLOR[sol - 1], f"solution {sol}, D {D:g}: {a:.4e}, {'two grids' if done else 'one grid'}")
+        if not done:
+            svg.add(f'<circle cx="{X(D):.1f}" cy="{Y2(a):.1f}" r="2.6" fill="{SURFACE}"/>')
+taken = [(X(D) - 6, Y2(a) - 6, X(D) + 6, Y2(a) + 6) for v in sols.values() for D, _, a, _ in v]
+for v in sols.values():
+    for (D, _, a, _), (E, _, b, _) in zip(v, v[1:]):
+        for i in range(1, 12):
+            px, py = X(D) + (X(E) - X(D)) * i / 12, Y2(a) + (Y2(b) - Y2(a)) * i / 12
+            taken.append((px - 2, py - 2, px + 2, py + 2))
+taken.append((0, y2, x0 + 2, y2 + h2))
+for sol, v in sorted(sols.items()):
+    D, _, a, _ = v[0]
+    wide = 9 * len(str(sol))
+    boxes = [(X(D) + dx - wide / 2, Y2(a) + dy - 7, X(D) + dx + wide / 2, Y2(a) + dy + 7) for dx, dy in ((-14, -10), (-14, 12), (0, -17), (14, -12), (16, 2), (0, 19), (14, 14), (22, -16), (26, 0), (30, -24), (-24, 0))]
+    b = min(boxes, key=lambda q: sum(max(0, min(q[2], k[2]) - max(q[0], k[0])) * max(0, min(q[3], k[3]) - max(q[1], k[1])) for k in taken))
+    taken.append(b)
+    svg.text((b[0] + b[2]) / 2, b[3] - 2, str(sol), size=15, fill=COLOR[sol - 1], anchor="middle", weight=700)
+svg.text(x0 + w - 8, y2 + 20, "filled: two grids in time agree", size=12, fill=INK_SOFT, anchor="end")
+svg.text(x0 + w - 8, y2 + 37, "hollow: one grid so far", size=12, fill=INK_SOFT, anchor="end")
+end = footnote(svg, ["solver/cauchy/data/cauchy_horizon.csv; dimensions solved for solutions 1, 2, …: " + ", ".join(str(len(v)) for _, v in sorted(sols.items()))], None, [], y2 + h2 + 62, "https://github.com/nmoinvaz/choptuik-large-d")
+out = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else os.path.join(HERE, "data", "cauchy_horizon.svg")
+open(out, "w").write(svg.finish(end))
+for sol, v in sorted(sols.items()):
+    print(f"solution {sol}: {len(v)} dimensions, {sum(p[3] for p in v)} on two grids, D {v[0][0]:g} to {v[-1][0]:g}, wave {min(p[2] for p in v):.2e} to {max(p[2] for p in v):.2e}")
