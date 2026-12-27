@@ -371,7 +371,9 @@ def box_run(KW, say=print):
         bQ = max(bq) * ez_factor(K - 1, N); adag = sup["a_dag"]
         a = sup["a"] + (adag * 4.06e-10 if loss else 0.0); bN = sup["bN"] + (adag * 3.93e-10 if loss else 0.0); dN = sup["dN"] + (LOSS["d_add"] if loss else 0.0)
         b = float(np.hypot(bN, bQ)); d = float(np.sqrt(dN ** 2 + d2 ** 2 + dH ** 2)); lt = ztest(a, b, sup["c"], d); Z = lt["Zmax"]; lam = lt["lam_max"]; al = allowed(Z, lam, adag, kz2)
-        Kc = K if Kx is None else Kx; tail = sum(xn[Kc:]) + (xn[-1] * q / (1 - q) if q < 1 else np.inf); R = tail + R_NODE + lam * R_REST
+        Kc = K if Kx is None else Kx; tail = sum(xn[Kc:]) + (xn[-1] * q / (1 - q) if q < 1 else np.inf)
+        if "xpp" in KW: tail = ((eb - ea) / 2) ** 2 / 4 * float(KW["xpp"])                         # a centre linear in e: the T_2 coefficient of a quadratic is w^2 x'' / 4; the nodes' own coefficients are below the float64 floor of x
+        R = tail + R_NODE + lam * R_REST
         rec = dict(K=K, a=a, a_dag=adag, bN=bN, bQ=bQ, c=sup["c"], dN=dN, dH=dH, d2=d2, b=b, d=d, Z=Z, lam=lam, kz2=kz2, G2=G2_OF(lam), allowed=al, R=R, R_tail=tail, room=al / R if R > 0 else np.inf, closes=bool(Z < 1 and al > R and lt["ok"]), ell=info)
         out["K"].append(rec); say(json.dumps({k: v for k, v in rec.items() if k != "ell"}, default=float))
     if "out" in KW:
@@ -383,12 +385,211 @@ def cmd_box():
     box_run(KW); return 0
 
 
+# ---------------------------------------------------------------- step 2: the table over D from the grids
+GAP_S, GAP_F = 58, 40          # Lm - M2 of the D 100 run (strip 0.19, leave_out 0.0103) and the same scaled by 0.19 / 0.32 for the float64 strip (not computed)
+N1_S, N1_F = 50, 12            # N1 - J of the run (powers) and of the float64 box
+
+
+def load_jsonl(f):
+    import json
+    return [json.loads(l) for l in open(f) if l.strip()]
+
+
+def d2_at(ps, nu1):
+    """D2 at harmonic nu1 by log-linear interpolation of the state's D2 values (perstate --nu1=)"""
+    pts = sorted((int(k), v) for k, v in ps["d2"].items())
+    if len(pts) == 1: return pts[0][1]
+    (x0, y0), (x1, y1) = pts[0], pts[-1]; return float(np.exp(np.log(y0) + (np.log(y1) - np.log(y0)) * (nu1 - x0) / (x1 - x0)))
+
+
+def z_model(g, ps, M2, strip):
+    """Lemma E for the grid row g at M2: strip 'F' (float64, sigma <= 0.6, no losses) or 'S' (sigma <= 0.19 and the D 100 losses of the certified run)"""
+    J, M = g["J"], g["M"]; adag = g["a_dag"]; ops = ps["ops"][str(J)]; cap = 0.6 if strip == "F" else SIGMA_STRIP; k = M2 + 1 - M
+    bq, sg = bq_of(adag, ops, SIGS, k, cap); d2 = d2_at(ps, M2 + 2); dH = ps["dH"][str(J)]
+    a, bN, dN = g["a"], g["bN"], g["dN"]
+    if strip == "S": a += adag * 4.06e-10; bN += adag * 3.93e-10; dN += LOSS["d_add"]
+    b = float(np.hypot(bN, bq)); d = float(np.sqrt(dN ** 2 + d2 ** 2 + dH ** 2)); lt = ztest(a, b, g["c"], d); Z = lt["Zmax"]; lam = lt["lam_max"]
+    return dict(D=g["D"], J=J, M=M, M2=M2, strip=strip, a=a, a_dag=adag, bN=bN, bQ=bq, sigmaQ=sg, b=b, c=g["c"], dN=dN, d2=d2, dH=dH, d=d, Z=Z, lam=lam, ok=int(lt["ok"] and Z < 1),
+                kz2=ps["kz2"] * KSHARP, allowed=allowed(Z, lam, adag, ps["kz2"] * KSHARP), n=(J + 1) * (M + 1) + 1)
+
+
+def section_units(J, M, M2, strip):
+    gap, n1 = (GAP_S, N1_S) if strip == "S" else (GAP_F, N1_F); Lm = M2 + gap; N1 = J + n1; nc = (J + 2) * ((M2 + 1) // 2) + 1; return dict(Lm=Lm, N1=N1, nc=nc, rows=(N1 + 1) * (Lm + 1), n=(J + 1) * (M + 1) + 1, units=nc * N1 * (Lm + 1) ** 2)
+
+
+def best_rows(grid, ps, zmax=0.8, strips=("F", "S"), M2s=range(30, 262, 2)):
+    """for each strip the (J, M, M2) of the grid with Z <= zmax that has the smallest section cost (cols x N1 x rows^2)"""
+    out = {}
+    for st in strips:
+        best = None
+        for g in grid:
+            for M2 in M2s:
+                if M2 < g["M"] + 8: continue
+                r = z_model(g, ps, M2, st)
+                if r["Z"] <= zmax and r["ok"]:
+                    u = section_units(g["J"], g["M"], M2, st); r.update(u)
+                    if best is None or u["units"] < best["units"]: best = r
+        out[st] = best
+    return out
+
+
+def cmd_table():
+    """--grids=g100.jsonl,g115.jsonl,... --perstate=perstate.jsonl --csv=data/far_box_plan.csv: the table of step 2"""
+    import csv
+    ps = {round(p["D"]): p for p in load_jsonl(KW["perstate"])}; rows = []
+    for f in KW["grids"].split(","):
+        g = load_jsonl(f)
+        if not g: continue
+        D = round(g[0]["D"])
+        if D not in ps: print("no perstate for D", D); continue
+        for g_ in g: g_["D"] = float(g_["D"])
+        b = best_rows(g, ps[D], float(KW.get("zmax", 0.8)))
+        for st, r in b.items():
+            if r is None: print(f"D {D} strip {st}: no (J, M, M2) with Z <= {KW.get('zmax', 0.8)} in the grid"); continue
+            rows.append(r); print(f"D {D} strip {st}: J {r['J']} M {r['M']} M2 {r['M2']} Lm {r['Lm']} N1 {r['N1']}: a_dag {r['a_dag']:.3e} b {r['b']:.3f} (bN {r['bN']:.3f} bQ {r['bQ']:.3f}@sigma {r['sigmaQ']:.2f}) c {r['c']:.4f} d {r['d']:.3f} (dN {r['dN']:.3f} D2 {r['d2']:.3f} dH {r['dH']:.3f}) lam {r['lam']:.3f} Z {r['Z']:.4f} KZ2 {r['kz2']:.0f} allowed {r['allowed']:.2e}")
+    if "csv" in KW and rows:
+        with open(KW["csv"], "w", newline="") as fh: w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+    return 0
+
+
+def cmd_width():
+    """step 3 (i): the widest box with ONE X' (the mean of the inverses at the nodes) and a centre linear in e, round e_c = 1/(--D - 2). Ladder of half widths w = --w0 * 2^j: the box test of
+    box_run (a, b_N, c, d_N from the nodes at 4 Chebyshev points of [e_c - w, e_c + w], sup by the ellipse inequality; R from --xpp, the norm of x'' measured on a wide piece). Prints
+    pass/fail per w; the answer is the largest passing w, and 2 w must fail"""
+    import json
+    D = float(KW["D"]); ec = 1 / (D - 2); w0 = float(KW.get("w0", 1e-7)); steps = int(KW.get("steps", 14)); res = []
+    for j in range(steps):
+        w = w0 * 2 ** j; o = dict(KW); o.update(ea=ec - w, eb=ec + w, N=KW.get("N", 4), Ks="1", Kx="2", tmp=os.path.join(KW["tmp"], f"w{j}"), out=KW.get("out", os.devnull))
+        r = box_run(o, say=lambda s_: None)["K"][0]; res.append(dict(w=w, dD=w * D * D, **{k: r[k] for k in ("a", "a_dag", "bN", "bQ", "c", "dN", "Z", "lam", "allowed", "R", "room", "closes")}))
+        print(json.dumps(res[-1], default=float), flush=True)
+        if not r["closes"] and j > 1 and not res[-2]["closes"]: break
+    ok = [x for x in res if x["closes"]]; print("answer: largest passing half width", max(x["w"] for x in ok) if ok else None); return 0
+
+
+# ---------------------------------------------------------------- step 4: the cost of a node, from the times of the D 100 run
+FULL = dict(J=90, M=33, M2=167, Lm=225, N1=140)
+FFT_GAIN = 3.7                  # fftbench: one product of the section's sweep, dense Toeplitz matmuls against a padded 2-D FFT, one thread, numpy
+THREADS_RUN, THREADS_TARGET, EFF = 6.0, 20.0, 0.8          # the run used about 5 of 6 threads (495 % CPU); the target machine has 20 threads; efficiency of the extra threads assumed
+NODE_SIDE_S = dict(refine=732.0, defect=280.0, fields_x12=1629.0, fields_main=1629.0, d2_cert=2937.0, centre_consts=600.0)   # mm5 and dh610 logs of I89-d100-block; fields_main and centre_consts are not logged: set equal to fields_x12 and 10 min
+
+
+def dims(J, M, M2, Lm, N1):
+    return dict(n=(J + 1) * (M + 1) + 1, nc=(J + 2) * ((M2 + 1) // 2) + 1, rows=(N1 + 1) * (Lm + 1), Lo=Lm + 1)
+
+
+def step_units(d):
+    """the cost laws of far_weighted_block_forecast.timing: section ~ cols N1 Lo^2, a and a_dag ~ n^3, b_N ~ n^2 2 cols, c ~ (2n)^2 rows, d_N ~ min(2 cols, rows)^2 max(2 cols, rows)"""
+    n, nc, R, Lo = d["n"], d["nc"], d["rows"], d["Lo"]; N1 = R // Lo - 1
+    return dict(section=nc * N1 * Lo ** 2, a=n ** 3, a_dag=n ** 3, bN=n ** 2 * 2 * nc, c=(2 * n) ** 2 * R, dN=min(2 * nc, R) ** 2 * max(2 * nc, R), float=n ** 2 * 2 * nc, rest=1.0)
+
+
+def node_cost(J, M, M2, Lm, N1, threads=THREADS_TARGET, blk=None, shared=("tails",), fast=()):
+    """seconds of one node's block program, step by step, from blk_full3.json's times scaled by the cost laws; `fast` may hold 'floatprod' (b_N from a float product with a bound: x 1/25),
+    'fft' (section by FFT products: / FFT_GAIN, measured on one product only), 'dN_once' (c and d_N from one node per box). Peak memory from V, the dense rows of d_N and the Gram embedding"""
+    import json
+    blk = json.load(open(blk or os.path.join(os.path.expanduser("~"), "ind100", "dh610", "blk_full3.json"))) if not isinstance(blk, dict) else blk
+    u0 = step_units(dims(**FULL)); u1 = step_units(dims(J, M, M2, Lm, N1)); sp = THREADS_RUN / (threads * EFF) if threads != THREADS_RUN else 1.0; tm = {}
+    for k in ("section", "a", "a_dag", "bN", "c", "dN", "float"): tm[k] = blk["time"][k] * u1[k] / u0[k] * sp
+    tm["rest"] = blk["time"]["rest"] * sp
+    if "floatprod" in fast: tm["bN"] *= 0.04
+    if "fft" in fast: tm["section"] /= FFT_GAIN
+    d = dims(J, M, M2, Lm, N1); gib = lambda x: x / 2 ** 30; V = d["rows"] * d["nc"] * 16; dense = d["rows"] * 2 * d["nc"] * 16; gram = 3 * (2 * min(2 * d["nc"], d["rows"])) ** 2 * 8
+    d0 = dims(**FULL); mem0 = d0["rows"] * d0["nc"] * 16 + d0["rows"] * 2 * d0["nc"] * 16 + 3 * (2 * min(2 * d0["nc"], d0["rows"])) ** 2 * 8; scale = blk["rss_mb"] / 1024 / gib(mem0)
+    return dict(times=tm, total=sum(tm.values()), mem_gib=gib(V + dense + gram) * scale, **{k: d[k] for k in ("n", "nc", "rows")})
+
+
+def cmd_cost():
+    import json
+    c = node_cost(**FULL, threads=THREADS_RUN); print("full case at 6 threads: total", round(c["total"]), "s (the run:", 16999, "s); memory", round(c["mem_gib"], 1), "GiB (the run: 41.9)")
+    for k, v in c["times"].items(): print(f"  {k:8s} {v:9.0f} s  {100 * v / c['total']:5.1f} %")
+    c20 = node_cost(**FULL); print("same on 20 threads (efficiency", EFF, "):", round(c20["total"]), "s =", round(c20["total"] / 3600, 2), "h"); return 0
+
+
+def cmd_near():
+    """states at e0 + h and e0 - h of the state POS[1] (same M, J): Newton from the state itself; prefix_p<h>.npz, prefix_m<h>.npz"""
+    import conv
+    s0, x0 = conv.load(POS[1]); e0 = s0.e
+    if "M" in KW:
+        t, x, r = solve_center((s0, x0), int(KW["M"]), int(KW["J"]), s0.rho, e0); conv.save(f"{KW['prefix']}_c.npz", t, x); s0, x0 = t, x; print("centre", f"|R| {r:.1e}", flush=True)
+    for h in [float(v) for v in KW["h"].split(",")]:
+        for tag, sg in (("p", 1), ("m", -1)):
+            t, x, r = solve_center((s0, x0), s0.M, s0.J, s0.rho, e0 + sg * h); conv.save(f"{KW['prefix']}_{tag}{h:g}.npz", t, x); print(tag, h, f"|R| {r:.1e}", flush=True)
+    return 0
+
+
+# ---------------------------------------------------------------- step 7: the plan
+BANDS = {1: [(100, 175, 100)], 2: [(100, 127.1, 100), (127.1, 175, 130)], 4: [(100, 111.9, 100), (111.9, 127.1, 115), (127.1, 147.2, 130), (147.2, 175, 150)]}   # (D low, D high, grid D whose sizes it uses)
+INFL = 1.10                                                                                                               # the ellipse factor 1/cos(pi d / 2N) allowed on the near columns
+
+
+def pieces_K(escan, tol=0.05):
+    """per escan piece: terms of X' for a <= tol at every held-out point (largest over them), terms of the centre for its error <= 1e-12, and the node count of the run"""
+    out = []
+    for o in escan:
+        kx = max(next((h["deg"][i] + 1 for i, v in enumerate(h["a"]) if v <= tol), len(h["a"]) + 1) for h in o["held"])
+        kc = max(next((h["deg"][i] + 1 for i, v in enumerate(h["dx"]) if v <= 1e-12), len(h["dx"]) + 1) for h in o["held"])
+        out.append(dict(ea=o["ea"], eb=o["eb"], N=o["N"], K_X=kx, K_x=kc))
+    return out
+
+
+def nodes_for(K, extra=2, infl=INFL):
+    """N for a test function of degree d = K - 1 + extra (the block matrix's own degree) so that 1/cos(pi d / 2N) <= infl"""
+    d = K - 1 + extra; return int(np.ceil(np.pi * d / (2 * np.arccos(1 / infl))))
+
+
+def cmd_plan():
+    """--grids= --perstate= --escan= --csv=: boxes, nodes, sizes, hours and GB for 1, 2 and 4 boxes, and the same with the sharing and repairs of section 4"""
+    import csv
+    ps = {round(p["D"]): p for p in load_jsonl(KW["perstate"])}; esc = pieces_K(load_jsonl(KW["escan"])); grids = {}
+    for f in KW["grids"].split(","):
+        g = load_jsonl(f)
+        if g: grids[round(g[0]["D"])] = g
+    rows = []
+    for nb, bands in BANDS.items():
+        for (dlo, dhi, gD) in bands:
+            e_lo, e_hi = 1 / (dhi - 2), 1 / (dlo - 2); width = e_hi - e_lo
+            same = [p for p in esc if abs((p["eb"] - p["ea"]) - (4.4237e-3 / nb)) < 2e-4]; Kx = max(p["K_X"] for p in same); Kc = max(p["K_x"] for p in same); K = max(Kx, Kc + 1); N = nodes_for(K)
+            for strip in ("S", "F"):
+                b = best_rows(grids[gD], ps[gD], 0.8, (strip,))[strip]
+                if b is None: continue
+                for variant, fast, shared in (("as run", (), False), ("shared tails", (), True), ("shared + float b_N", ("floatprod",), True), ("shared + float b_N + fft section", ("floatprod", "fft"), True)):
+                    c = node_cost(b["J"], b["M"], b["M2"], b["Lm"], b["N1"], fast=fast); side = NODE_SIDE_S["refine"] + NODE_SIDE_S["defect"] + NODE_SIDE_S["fields_x12"] * (0 if shared else 1) + NODE_SIDE_S["fields_main"] + NODE_SIDE_S["centre_consts"] * (0 if shared else 1)
+                    once = (NODE_SIDE_S["d2_cert"] + NODE_SIDE_S["fields_x12"] + NODE_SIDE_S["centre_consts"]) if shared else 0.0; sp = THREADS_RUN / (THREADS_TARGET * EFF)
+                    t_node = c["total"] + (NODE_SIDE_S["d2_cert"] * (0 if shared else 1) + side) * sp; hours = (N * t_node + once * sp) / 3600
+                    rows.append(dict(boxes=nb, D_lo=dlo, D_hi=dhi, strip=strip, variant=variant, K=K, N=N, J=b["J"], M=b["M"], M2=b["M2"], Lm=b["Lm"], N1=b["N1"], Z=b["Z"], t_node_h=t_node / 3600, hours=hours, mem_gib=c["mem_gib"]))
+    for r in rows: print({k: (round(v, 3) if isinstance(v, float) else v) for k, v in r.items()})
+    if "csv" in KW:
+        with open(KW["csv"], "w", newline="") as fh: w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+    return 0
+
+
+def cmd_fftbench():
+    """one product of nk_point.Matrices.sweep at the full case's shape (141 powers, 226 harmonics, 48 columns): dense Toeplitz matmuls against the 2-D FFT convolution; writes a JSON line"""
+    import json, time
+    rng = np.random.default_rng(0); N1, Lo, nk, h = 141, 226, 48, 90
+    X = rng.normal(size=(N1, Lo, nk)) + 1j * rng.normal(size=(N1, Lo, nk)); dd = np.abs(np.subtract.outer(np.arange(Lo), np.arange(Lo)))
+    T = [(rng.normal(size=(Lo, Lo)) + 1j * rng.normal(size=(Lo, Lo))) * np.exp(-0.3 * dd) for d in range(N1)]
+    F = rng.normal(size=(N1, 2 * h + 1)) + 1j * rng.normal(size=(N1, 2 * h + 1)); t = time.time(); out = np.zeros_like(X)
+    for d, tt in enumerate(T): out[d:] += np.matmul(tt, X[:N1 - d])
+    td = time.time() - t; t = time.time(); Q = P = 512; FX = np.fft.fft2(F, s=(Q, P), axes=(0, 1)); XX = np.fft.fft2(X, s=(Q, P), axes=(0, 1)); Y = np.fft.ifft2(FX[:, :, None] * XX, axes=(0, 1))[:N1, :Lo + 2 * h]; tf = time.time() - t
+    o = dict(kind="fftbench", dense_s=td, fft_s=tf, gain=td / tf, shape=[N1, Lo, nk]); print(json.dumps(o))
+    if "out" in KW:
+        with open(KW["out"], "a") as fh: fh.write(json.dumps(o) + "\n")
+    return 0
+
+
 def main():
     cmd = POS[0] if POS else "ellipse"
     if cmd == "ellipse": return cmd_ellipse()
     if cmd == "constants": return cmd_constants()
     if cmd == "diffs": return cmd_diffs()
     if cmd == "escan": return cmd_escan()
+    if cmd == "fftbench": return cmd_fftbench()
+    if cmd == "plan": return cmd_plan()
+    if cmd == "near": return cmd_near()
+    if cmd == "cost": return cmd_cost()
+    if cmd == "width": return cmd_width()
+    if cmd == "table": return cmd_table()
     if cmd == "box": return cmd_box()
     if cmd == "perstate": return cmd_perstate()
     if cmd == "chain": chain_states(POS[1], KW["D"].split(","), int(KW.get("M", 33)), int(KW.get("J", 90)), float(KW.get("rho", 0.05)), KW["prefix"]); return 0
