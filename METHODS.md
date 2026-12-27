@@ -47,7 +47,7 @@ Moved verbatim from README.md on 2026-12-21; the README keeps the results and li
 ![Echo period Δ(D) and critical exponent γ(D) with one rational formula for all D ≥ 4, and the double-double points from D = 3.045 to 73.3](solver/delta.svg)
 
 This figure shows the echo period Δ(D) and the critical exponent γ(D) with every point, its error and the fitted
-formula. The README's first graph (`python3 hp/plot_first.py`) shows the same two curves without them.
+formula. The README's first two graphs (`python3 hp/plot_first.py`) show the same curves without them.
 
 - **Dots:** the f64 solver in [`solver/`](solver/), whose residual is the Rust kernel of
   [Software](REPRODUCE.md#software-the-rust-kernel). Its points are "step-converged". The integration-step error is
