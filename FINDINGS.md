@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-61 discovery · 727 result · 100 negative · 125 correction · 8 retraction · 70 superseded
+61 discovery · 729 result · 100 negative · 125 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -74,6 +74,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1176"></a>F1176 | 2026-12-27 | Solution 3 at D = 4 has at least five growing spherical modes, all real: rates 0.7126, 1.1275, 1.6793, 2.1906 and 3.0925 (M 64, two of them repeated at M 96). Five is 2n - 1, the count certified or computed at D = infinity. Complex modes were not searched, so it is a lower bound and not a count. | numerical evidence | stability mode count | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
+| <a id="f1175"></a>F1175 | 2026-12-27 | Every stored period of solution 1 now has an error from two grids or two methods. RT solves on two grids at all 162 D below 3.0101: Delta moves by at most 1.3e-12 below D 3.00001 (M 192 to 256), 8.3e-16 to D 3.0002, 3.7e-20 above. The tilted rows between D 3.0062 and 3.0088 are off by up to 4.7e-10, 49 of 84 by more than their stated error, the worst 4.3 times. | numerical evidence | low D | [#1328](https://github.com/nmoinvaz/choptuik-large-d/issues/1328) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f1174"></a>F1174 | 2026-12-27 | Collapse at D = 12, one parameter tuned. Data near solution 1 reach its echo: five periods within 0.1% of 2.389189. Data near solution 2 hold one echo of solution 2, then echo two or three times with solution 1's period at time steps 0.15 and 0.1. Not decided whether that is a threshold: at step 0.1 the domain's moving end makes other black holes near p*, and step 0.3 differs. | numerical evidence | stability mode count | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1173"></a>F1173 | 2026-12-27 | The first solution at D = 100 is a spacetime smooth at the center and across its past light cone: for the certified zero itself e\|c\|^2 <= 0.022935, below the 0.04 needed. An independent check of the D = 100 run joins its constants to the same result and finds its float64 block norms again to 1e-10. No second program bounds those norms. | certified | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f1172"></a>F1172 | 2026-12-27 | Lean now checks the numbers of the fifth box too (D 175 to 200): from the program's ball bounds at the 61 nodes it proves that the closing test holds at its own larger tail radius. The residual bound is 1.128e-14 there, 1.1 % under the 1.14e-14 used, so F1168's open point on box 5 is closed. The nodes' bounds themselves stay the program's, as for boxes 1 to 4. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
