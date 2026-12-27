@@ -89,7 +89,7 @@ def eqs():
         th, ph, eps = sp.symbols("th ph eps"); m = sp.Symbol("m", positive=True); n = m + 2; X = [t, r, th, ph]; s_, c_ = sp.sin(th), sp.cos(th); w = r * c_
 
         def one(l):
-            Vt, Vp = {1: (0, s_ ** 2), 2: (c_ * sp.sin(ph), s_ * (c_ ** 2 - (m + 1) * s_ ** 2) * sp.cos(ph)), 3: (0, s_ ** 2 * (1 - 2 * s_ ** 2))}[l]
+            Vt, Vp = {1: (0, s_ ** 2), 2: (c_ * sp.sin(ph), s_ * (c_ ** 2 - (m + 1) * s_ ** 2) * sp.cos(ph)), 3: (0, s_ ** 2 * (1 - (m + 5) / 4 * s_ ** 2))}[l]
             g0 = sp.diag(-al ** 2, a ** 2, r ** 2, r ** 2 * s_ ** 2); h = sp.zeros(4, 4)
             for i, f in ((0, ft), (1, fr)):
                 h[i, 2] = h[2, i] = r * f * Vt; h[i, 3] = h[3, i] = r * f * Vp
@@ -124,16 +124,16 @@ def eqs():
             for lab, z in res: check(lab, z == 0, f"({time.time() - t0:.0f} s)" + ("" if z == 0 else f" residual {str(z)[:60]}"))
     if "2" in only:
         n = nn; k2 = sp.Symbol("k2"); Lm = k2 - n + 1
-        print("2. F^a = r^(1-n) eps^ab D_b Omega: E_T = 0, and E_a = -r^(-n-1) eps_ab D^b (r^2 M[Omega]), M = r^n D_a(r^-n D^a Omega) - Lm Omega / r^2, Lm = k_V^2 - (n - 1)")
+        print("2. F^a = r^(1-n) eps^ab D_b Omega: E_T = 0, and E_a = r^(-n-1) eps_ab D^b (r^2 M[Omega]), M = r^n D_a(r^-n D^a Omega) - Lm Omega / r^2, Lm = k_V^2 - (n - 1)")
         Ft, Fr = r ** (1 - n) * al * sp.diff(Om, r) / a, r ** (1 - n) * a * sp.diff(Om, t) / al
         E, ET = EaET(n, Lm, [Ft, Fr]); M = r ** n * (sp.diff(al * r ** (-n) * sp.diff(Om, r) / a, r) - sp.diff(a * r ** (-n) * sp.diff(Om, t) / al, t)) / sq - Lm * Om / r ** 2
         mut = 0 if mutate != "coord" else 1; Y = r ** 2 * M
         check("E_T = 0", tidy(ET) == 0)
-        check("E_t = -r^(-n-1) (al / a) d_r(r^2 M)", tidy(E[0] + r ** (-n - 1) * al / a * sp.diff(Y, r) * (1 + mut)) == 0)
-        check("E_r = -r^(-n-1) (a / al) d_t(r^2 M)", tidy(E[1] - r ** (-n - 1) * a / al * sp.diff(Y, t) * (-1 - mut)) == 0)
+        check("E_t = r^(-n-1) (al / a) d_r(r^2 M)", tidy(E[0] - r ** (-n - 1) * al / a * sp.diff(Y, r) * (1 + mut)) == 0)
+        check("E_r = r^(-n-1) (a / al) d_t(r^2 M)", tidy(E[1] - r ** (-n - 1) * a / al * sp.diff(Y, t) * (1 + mut)) == 0)
     if "3" in only:
         n = nn
-        print("3. l = 1: E_a is a gradient, E_a = -r^(-n-1) eps_ab D^b J with J = r^(n+2) eps^cd D_c(F_d / r): the curl of F / r times r^(n+2) is constant")
+        print("3. l = 1: E_a is a gradient, E_a = +- r^(-n-1) eps_ab D^b J with J = r^(n+2) eps^cd D_c(F_d / r): the curl of F / r times r^(n+2) is constant")
         E, ET = EaET(n, sp.Integer(0), [ft, fr]); phi = [ft / r, fr / r]; C = (sp.diff(phi[1], t) - sp.diff(phi[0], r)) / sq; J = r ** (n + 2) * C
         ok = any(tidy(E[0] - sg * r ** (-n - 1) * al / a * sp.diff(J, r)) == 0 and tidy(E[1] - sg * r ** (-n - 1) * a / al * sp.diff(J, t)) == 0 for sg in (1, -1))
         check("E_a(l = 1) = +- r^(-n-1) eps_ab D^b J", ok)
