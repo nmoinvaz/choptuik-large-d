@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-61 discovery · 736 result · 100 negative · 127 correction · 8 retraction · 70 superseded
+61 discovery · 737 result · 100 negative · 127 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -74,6 +74,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1186"></a>F1186 | 2026-12-27 | multidouble's Python package goes from 7.2.0 to 10.7.0 and no stored bit of the solver changes: the reference files ref, scaled, lu and jets match on Linux, macOS and Windows. One fit routine had to change: 10.7.0 solves an exactly dependent system that 7.2.0 refused, so la.lstsq now refuses it by name. | measured | numerics method | [#1332](https://github.com/nmoinvaz/choptuik-large-d/issues/1332) |
 | <a id="f1185"></a>F1185 | 2026-12-27 | What a certificate for every D from 100 to 175 would cost, measured: one box in 1/(D - 2) with 41 nodes, 94 hours on 20 threads with 37 GiB as the programs stand, 30 after two repairs of the block program and 18 with a wider certified strip. Two or four boxes cost more. A float64 box at D 147.5 to 152.5 closes with a margin of 33 to 66. | numerical evidence | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f1184"></a>F1184 | 2026-12-27 | At every real D ≥ 10026/13 each of solution 1's three counted spherical modes is simple: a zero's order equals the root space of the linearized equations and of the flow over one echo, so rank P = 3, no Jordan block. On smooth data the rest decays like e^(−0.1Tm) over m echoes. This closes steps S1 and L5 of the threshold plan. One reading, no independent review. | proved | stability mode count | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1182"></a>F1182 | 2026-12-27 | What a theorem that solution 1 is the threshold of collapse would need: nine lemmas. Four are in hand for spherical data at finite D >= 772 (the solution, a space of smooth data with a bounded one-echo map, the modes, the count of one). Five are open. The last, that one side collapses and the other disperses, is out of reach: it needs the region outside the light cone. | measured | stability mode count | [#1334](https://github.com/nmoinvaz/choptuik-large-d/issues/1334) |
