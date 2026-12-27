@@ -363,6 +363,7 @@ row("largeD_scaling", "hp/largeD_scaling.py", py("hp/largeD_scaling.py"), est=2)
 row("largeD_F", "hp/largeD_F.py", py("hp/largeD_F.py"), est=2,
     q=[trow(r"\| D \| first harmonic of F", str(d), [1, 2, 3, 4, 5], f"D = {d}") for d in (20, 30, 40, 50, 60)])
 row("plot_methods", "python3 hp/plot_methods.py", py("hp/plot_methods.py"), est=1, files=["hp/data/solutions_by_method.svg"], regen=["hp/data/solutions_by_method.svg"])
+row("plot_whole_range", "python3 hp/plot_whole_range.py", py("hp/plot_whole_range.py"), est=1, files=["hp/data/whole_range.svg"], regen=["hp/data/whole_range.svg"])
 row("plot_echo", "hp/plot_echo.py", py("hp/plot_echo.py"), est=2, files=["hp/data/echo_shapes.csv", "hp/echo_shapes.svg"], regen=["hp/echo_shapes.svg", "hp/data/echo_shapes.csv"],
     fix=dict(argv=py("plot_echo.py", "../../choptuik-large-d-raw"), cwd="hp", note="the usage line in the script's docstring"))
 row("states_module", "hp/states.py", py("hp/states.py"), skip="a module the profile scripts import (where the states are read from), not a command; the README quotes no invocation",
