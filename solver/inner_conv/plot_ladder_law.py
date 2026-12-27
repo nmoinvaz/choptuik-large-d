@@ -163,7 +163,7 @@ MS = " to ".join(f"{f(S[n]['M'] for n in S):.0f}" for f in (min, max))
 bot = footnote(
     svg,
     [
-        f"States: ladder_newton.cpp, the convergent center series at D = \u221e ({MS} harmonics). Law: "
+        f"States: ladder_newton.cpp of 645e0ec79, the convergent center series at D = \u221e ({MS} harmonics). Law: "
         "ladder_law.py, ladder_law_tail.py, notes/LADDER_LAW.md"
     ],
     host_specs(),

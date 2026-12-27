@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """ladder_climb.py: climb the list of echoing solutions at D = infinity, each one started from those below it (#1326).
 
-A state is a series in v = u/(u + a), a = 4 r s0 with s0 of the separable solution, solved by ladder_newton
-(ladder_newton.cpp, which holds its build line).  Nothing of the two conditions of ladder_law.py or ladder_law_tail.py
+A state is a series in v = u/(u + a), a = 4 r s0 with s0 of the separable solution, solved by the series solver
+ladder/ (ladder_n.py says how to build it).  Nothing of the two conditions of ladder_law.py or ladder_law_tail.py
 enters a start or a solve; leap numbers its result by one of them.  Commands that solve need --exe=FILE, the built
-ladder_newton, and take --threads=T and --tol=1e-20.  OUT is a folder of states.
+ladder, and take --threads=T and --tol=1e-20.  OUT is a folder of states.
 
     seed RAW OUT M J [n ...]      states OUT/nN.txt from s1..s4.json and s5..s7.npz of RAW (floating point, then solved)
     walk OUT n0 n1 M [--m=17] [--points=8] [--r=0.8] [--stay]
@@ -31,7 +31,7 @@ ladder_newton, and take --threads=T and --tol=1e-20.  OUT is a folder of states.
         the solved state n once more at other M, J or a (times the old a, or r times 4 s0), as OUT/nN_TAG.txt
     J = 0 in ladder and again is the order that the function order() asks for; --more=K adds K powers to it.
 
-    residual OUT                  each state in the equations of conv_v.py, which shares no code with ladder_newton
+    residual OUT                  each state in the equations of conv_v.py, which shares no code with ladder
         (its phase: Re Y_(0,1) = 0); exit 1 above 1e-10
     growth OUT n1,n2,.. M G1,G2,.. [--mutate=loss]
         ln|g| of held solves halfway to each n against the rule that sets J, rows added to data/ladder_law_growth.csv;
@@ -53,7 +53,8 @@ ladder_newton, and take --threads=T and --tol=1e-20.  OUT is a folder of states.
         error in the equations does to it: data/ladder_law_words.csv
     polish DIR TAGS n ...         the states nN_TAG.txt (best: nN.txt) solved on until a step really taken is below tol,
         and how far each one moved: data/ladder_law_polish.csv
-    times LOG ...                 seconds per Newton step from the logs of the chains: data/ladder_law_times.csv
+    times LOG ...                 seconds per Newton step from the chains' logs of ladder_newton.cpp of 645e0ec79:
+        data/ladder_law_times.csv
     compare FILE1 FILE2           two states number by number; exit 1 when omega differs by more than 1e-15
     table OUT [--write=CSV]       omega, A, <F^2>/2, k, gR, gI of every state in OUT
 """
@@ -171,7 +172,7 @@ def growth(out, ns, M, Gs):
             q = A / A0
             write(f"{out}/g{n}.in", M, J, b, w, *(fit(revar(F, a, b, J), M, J) * q for F in (Y, Z)))
             t = subprocess.run(
-                ["nice", "-n", "10", EXE, f"{out}/g{n}.in", f"{out}/g{n}.txt", "1", "1", "40"],
+                ["nice", "-n", "10", EXE, f"{out}/g{n}.in", f"{out}/g{n}.txt", "0", "1", "1", "40", "1e-20"],
                 capture_output=True,
                 text=True,
             )
@@ -218,6 +219,7 @@ def solve(src, dst, hold=0):
             EXE,
             src,
             dst + ".part",
+            "0",
             str(hold),
             OPT.get("threads", "1"),
             "24",
@@ -319,6 +321,7 @@ def walk(out, n0, n1, M1):
                     EXE,
                     f"{out}/w{n}.in",
                     f"{out}/w{n}.txt",
+                    "0",
                     "1",
                     OPT.get("threads", "1"),
                     "40",
@@ -417,6 +420,7 @@ def jump(out, m, n, M):
                 EXE,
                 f + ".in",
                 f + ".txt",
+                "0",
                 "1",
                 OPT.get("threads", "1"),
                 "40",
@@ -856,7 +860,7 @@ def noise(out, ns):
         size = 1e-20 if int(n) < 20 else 1e-30
         for e in (0, size):
             r = subprocess.run(
-                ["nice", "-n", "10", EXE, f"{out}/n{n}.txt", f"{out}/noise.txt", "0", OPT.get("threads", "1"), "1"],
+                ["nice", "-n", "10", EXE, f"{out}/n{n}.txt", f"{out}/noise.txt", "0", "0", OPT.get("threads", "1"), "1", "1e-20"],
                 capture_output=True,
                 text=True,
                 env={**os.environ, "LADDER_NOISE": str(e)},
@@ -881,7 +885,7 @@ def words(out, n, tag, A, B):
     P[3] = mp.nstr(mp.mpf(P[3]) * (1 + mp.mpf(10) ** -9), 110)
     open(f"{out}/words{n}.txt", "w").write(" ".join(P[:4]) + "\n" + "\n".join(P[4:]) + "\n")
     run = lambda exe, src, dst, steps, noise: subprocess.run(
-        ["nice", "-n", "10", exe, src, dst, "0", OPT.get("threads", "1"), steps, "1e-30"],
+        ["nice", "-n", "10", exe, src, dst, "0", "0", OPT.get("threads", "1"), steps, "1e-30"],
         capture_output=True,
         text=True,
         env={**os.environ, "LADDER_NOISE": noise},
@@ -1093,6 +1097,7 @@ def count(out, n0, n1, M, J):
                 EXE,
                 f + ".in",
                 f + ".out",
+                "0",
                 "1",
                 OPT.get("threads", "1"),
                 "40",
@@ -1169,7 +1174,7 @@ if __name__ == "__main__":
         and v[0] in ("seed", "walk", "jump", "leap", "ladder", "verify", "again", "growth", "count", "noise")
         and not (EXE and os.path.exists(EXE))
     ):
-        sys.exit("give the solver as --exe=FILE; its build line is in ladder_newton.cpp")
+        sys.exit("give the solver as --exe=FILE; ladder_n.py says how to build it")
     if v[:1] == ["seed"]:
         seed(v[1], v[2], int(v[3]), int(v[4]), [int(q) for q in v[5:]] or range(1, 8))
     elif v[:1] == ["again"]:

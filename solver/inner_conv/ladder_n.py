@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""ladder_n.py: states of conv_v.py to and from ladder_newton_n.cpp's text files, its solves, and the check of a returned state (#1326).
+"""ladder_n.py: states of conv_v.py to and from the text files of the series solver ladder/, its solves, and the check of a returned state (#1326).
 
     ladder_n.py from STATE.npz OUT.txt [--M=M] [--J=J] [--a=A]     a conv_v.py state as a text start: Y_(0,1) turned real, the series padded or re-expanded
-    ladder_n.py solve IN.txt OUT.npz D [--exe=PATH] [--threads=1]  ladder_newton_n at n = D - 2 (D may be inf); the state is written in conv_v.py's form
-    ladder_n.py residual STATE.npz...                              each state in conv_v.py's equations, which share no code with ladder_newton_n; exit 1 above 1e-10
-The text of a solved state stays beside OUT.npz as OUT.txt, with all its digits."""
+    ladder_n.py solve IN.txt OUT.npz D [--exe=PATH] [--threads=1]  ladder at n = D - 2 (D may be inf); the state is written in conv_v.py's form
+    ladder_n.py residual STATE.npz...                              each state in conv_v.py's equations, which share no code with ladder; exit 1 above 1e-10
+The text of a solved state stays beside OUT.npz as OUT.txt, with all its digits.
+The solver is built by: cd ladder && RUSTFLAGS="-C target-cpu=native" cargo build --release --locked
+It solves in octo-double; LADDER_NUM=dd in the environment takes double-doubles."""
 import os
 import re
 import subprocess
@@ -14,6 +16,9 @@ import time
 import numpy as np
 
 from conv_v import ConvV, revar
+
+EXE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ladder", "target", "release", "ladder")
+if os.name == "nt": EXE += ".exe"
 
 
 def read(p):
@@ -49,11 +54,7 @@ def start(path, out, M=None, J=None, a=None):
 def solve(src, dst, D, exe, threads=int(os.environ.get("LADDER_THREADS", 4))):
     """the solved state as conv_v.py's npz at dst; returns the program's exit code, its last line and the seconds"""
     n = "0" if D == "inf" else repr(float(D) - 2); txt = dst[:-4] + ".txt"; t = time.time()
-    with open(src) as f: M = int(f.read(16).split()[0])
-    for bits in (("3", "8") if M >= 29 else ("", "3", "8")):           # more integer words (ladder_newton_e3: -DFL=4 -DIL=3, _e8: -DFL=6 -DIL=4) on overflow
-        if not os.path.exists(exe + bits): continue
-        r = subprocess.run(["nice", "-n", "10", exe + bits, src, txt + ".part", n, "0", str(threads), "20"], capture_output=True, text=True)
-        if r.returncode not in (1, 3) or not ("too large" in r.stdout or "overflow" in r.stdout): break
+    r = subprocess.run(["nice", "-n", "10", exe, src, txt + ".part", n, "0", str(threads), "20"], capture_output=True, text=True)
     sec = time.time() - t; out = r.stdout.strip().splitlines()
     if r.returncode: return r.returncode, "\n".join(out[-8:]), sec
     os.replace(txt + ".part", txt); M, J, a, w, Y, Z = read(txt); s = ConvV(M, J, a, 0.0 if D == "inf" else 1 / (float(D) - 2))
@@ -66,7 +67,7 @@ def residual(path):
 
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]; kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
-    exe = kw.get("exe", os.path.expanduser("~/Source/out-1326n9/bin/ladder_newton_e"))
+    exe = kw.get("exe", EXE)
     if a[0] == "from": start(a[1], a[2], int(kw["M"]) if "M" in kw else None, int(kw["J"]) if "J" in kw else None, float(kw["a"]) if "a" in kw else None)
     elif a[0] == "solve": rc, line, sec = solve(a[1], a[2], a[3], exe, int(kw.get("threads", 4))); print(line, f"  {sec:.0f} s, exit {rc}"); sys.exit(rc)
     elif a[0] == "residual":
