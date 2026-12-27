@@ -132,7 +132,8 @@ after 1.4). The same pattern with solution 2 gives the count 3 + 2 = 5.
 - Solution 1: g = 1, co-dimension 1. Solution 2: g = 3, co-dimension 3. The chain has no other place that sees g.
 - Solution 2 at D = ∞: three growing modes, *certified here* ([A_all_modes_cut.md](../proof/A_all_modes_cut.md) 14.3);
   the evolution family and compact monodromy are *proved* there (12). The finite-D chain for solution 2 is **not** in
-  hand: no count for D < ∞, no k1(D). So the test runs at D = ∞ (inner model) only.
+  hand: three growing modes are counted at D 55 and 65 ([SECOND_SOLUTION.md](SECOND_SOLUTION.md) 3, *numerical
+  evidence*), but not certified, and there is no k1(D). So the test runs at D = ∞ (inner model) only.
 - L1 to L3 and L6 do not depend on g; L4 gives it; L5 uses it as the rank, L7 as the co-dimension, and L8 only for g =
   1: with g = 3 the exit directions span a 3-space and there are no "two sides". If the chain gave co-dimension 1 for
   solution 2, L7 would be wrong.
@@ -155,10 +156,10 @@ L9 needs, and none of it is here:
   ones) separates the two basins. GHW (Sec. 1.3) say the excited profiles are "expected" at the threshold, "no rigorous
   statement".
 
-Out of reach here, and for a stated reason: the repo has no evolution code for Einstein–scalar outside the cone (`hp/`
-is a shooting solver for the echoing solution) and none of the three papers treats asymptotically flat gravity. What can
-be proved first is L1 to L8 at one D: a Lipschitz hypersurface of data, in a high H^k, whose solutions blow up with the
-profile of solution 1, with the two sides leaving along ±.
+Out of reach here, and for a stated reason: the repository's collapse codes (`solver/matter/ell_collapse_dd.py`,
+`near_tuned.py`) follow single data sets numerically and bound nothing, and none of the three papers treats
+asymptotically flat gravity. What can be proved first is L1 to L8 at one D: a Lipschitz hypersurface of data, in a high
+H^k, whose solutions blow up with the profile of solution 1, with the two sides leaving along ±.
 
 ## 7. What the chain leaves out
 - Non-spherical data. The ℓ = 2 mode is marginal at D = ∞ and stable at large D (c₂ = −3.0324 in λ₂ = c₂/n,
