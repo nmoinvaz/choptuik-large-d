@@ -14,8 +14,8 @@ OUT a jsonl file outside the repository (raw output goes to the raw-data reposit
     far_box_plan.py diffs --states=C,P1,M1,P2,M2,.. --J=60 --M=21 --out=OUT   first and second differences of X' A(e) and X' V_N(e) in e
     far_box_plan.py escan --ea= --eb= --N= --J= --M= --Jc= --Mc= --start=S --tmp=DIR --out=OUT   Chebyshev coefficients in e on one piece, degree for a <= 0.05 at held-out points
     far_box_plan.py decay --escan=OUT                                  rates and degrees per piece
-    far_box_plan.py width --D=150 --w0=1e-11 --steps=13 --xpp=690 ...  step (i): constant X', centre linear in e, doubling half widths
-    far_box_plan.py box --ea= --eb= --N= --Ks=3,4,5 ...                the whole test on one piece (centre, X'_K, a, b_N, b_Q, c, d_N, Z, R, the ellipse); K too small must fail
+    far_box_plan.py width --D=150 --w0=1e-11 --steps=13 --xpp=690 ...  step (i): constant X', centre linear in e, doubling half widths; exit 1 unless a width passes and a larger one fails
+    far_box_plan.py box --ea= --eb= --N= --Ks=3,4,5 ...                the whole test on one piece (centre, X'_K, a, b_N, b_Q, c, d_N, Z, R, the ellipse); K too small must fail; exit 1 when no K closes (--mutate=inverse0 | center)
     far_box_plan.py cost --blk=blk_full3.json; fftbench [--out=OUT]; plan --blk= --grids= --perstate= --escan= --csv=      sections 3 and 6 (table takes --blk= too)
     far_box_plan.py csv --grids= --perstate= --diffs= --escan= --widthlog= --box= --plan= --fft= --out=data/far_box_plan.csv"""
 import os
@@ -361,6 +361,9 @@ def box_run(KW, say=print):
     bQ = a_dag sqrt 2 min_sigma Op_sigma e^(-sigma (M2q + 1 - M)) with sigma <= --cap= ; R = the centre's series tail after K terms (its coefficient norms, geometric beyond the N-node ones) + R_NODE."""
     import json
     ea, eb, N = float(KW["ea"]), float(KW["eb"]), int(KW["N"]); J, M = int(KW.get("J", 60)), int(KW.get("M", 21)); Jc, Mc = int(KW.get("Jc", J)), int(KW.get("Mc", M + 4)); Ks = [int(v) for v in str(KW.get("Ks", "2,3,4,6")).split(",")]; Kx = int(KW["Kx"]) if "Kx" in KW else None
+    mut = KW.get("mutate")                                                                  # inverse0: X' of one term; center: the centre of one term. Each must make the test fail
+    if mut == "inverse0": Ks = [1]
+    if mut == "center": Kx = 1
     M2q, cap, d2 = int(KW.get("M2q", 160)), float(KW.get("cap", 0.19)), float(KW.get("d2", 0.08)); loss = KW.get("loss", "1") == "1"; os.makedirs(KW["tmp"], exist_ok=True); dims = dict(M2=M + 8, Lm=M + 8, N1=J + 6)
     held = [float(v) for v in KW.get("held", "-0.83,-0.37,0.37,0.83").split(",") if v]; pc = Piece(ea, eb, N, J, M, Jc, Mc, KW["start"], KW["tmp"], held); nf, hf = {}, {}
     def sink(kind, i, f, e, r, dt): say(f"{kind} {i} e {e:.9f} D {2 + 1 / e:.4f} |R| {r:.1e} {dt:.0f} s"); (nf if kind == "node" else hf)[i] = (f, e)
@@ -389,7 +392,7 @@ def box_run(KW, say=print):
         a = sup["a"] + (adag * 4.06e-10 if loss else 0.0); bN = sup["bN"] + (adag * 3.93e-10 if loss else 0.0); dN = sup["dN"] + (LOSS["d_add"] if loss else 0.0)
         b = float(np.hypot(bN, bQ)); d = float(np.sqrt(dN ** 2 + d2 ** 2 + dH ** 2)); lt = ztest(a, b, sup["c"], d); Z = lt["Zmax"]; lam = lt["lam_max"]; al = allowed(Z, lam, adag, kz2)
         Kc = K if Kx is None else Kx; tail = x_tail(Kc)
-        if "xpp" in KW: tail = ((eb - ea) / 2) ** 2 / 4 * float(KW["xpp"])                         # a centre linear in e: the T_2 coefficient of a quadratic is w^2 x'' / 4; the nodes' own coefficients are below the float64 floor of x
+        if "xpp" in KW: tail = ((eb - ea) / 2) ** 2 / 4 * float(KW["xpp"]) if Kc >= 2 else (eb - ea) / 2 * float(KW.get("xp", 29))   # a centre linear in e: the T_2 coefficient is w^2 x'' / 4 (one term: w x'); the nodes' own coefficients are below the float64 floor of x
         R = tail + R_NODE + lam * R_REST
         rec = dict(K=K, a=a, a_dag=adag, bN=bN, bQ=bQ, c=sup["c"], dN=dN, dH=dH, d2=d2, b=b, d=d, Z=Z, lam=lam, kz2=kz2, G2=G2_OF(lam), allowed=al, R=R, R_tail=tail, room=al / R if R > 0 else np.inf, closes=bool(Z < 1 and al > R and lt["ok"]), ell=info)
         out["K"].append(rec); say(json.dumps({k: v for k, v in rec.items() if k != "ell"}, default=float))
@@ -399,7 +402,8 @@ def box_run(KW, say=print):
 
 
 def cmd_box():
-    box_run(KW); return 0
+    """exit 1 when no K closes (--mutate=inverse0 or center must give that)"""
+    o = box_run(KW); ok = any(r["closes"] for r in o["K"]); print("closes for K =", [r["K"] for r in o["K"] if r["closes"]], "exit", 0 if ok else 1); return 0 if ok else 1
 
 
 # ---------------------------------------------------------------- step 2: the table over D from the grids
@@ -492,7 +496,9 @@ def cmd_width():
         r = box_run(o, say=lambda s_: None)["K"][0]; res.append(dict(w=w, dD=w * D * D, **{k: r[k] for k in ("a", "a_dag", "bN", "bQ", "c", "dN", "Z", "lam", "allowed", "R", "room", "closes")}))
         print(json.dumps(res[-1], default=float), flush=True)
         if not r["closes"] and j > 1 and not res[-2]["closes"]: break
-    ok = [x for x in res if x["closes"]]; print("answer: largest passing half width", max(x["w"] for x in ok) if ok else None); return 0
+    ok = [x for x in res if x["closes"]]; bad = [x for x in res if not x["closes"]]
+    print("answer: largest passing half width", max(x["w"] for x in ok) if ok else None, "; first failing", min(x["w"] for x in bad) if bad else None)
+    good = bool(ok) and bool(bad) and max(x["w"] for x in ok) < min(x["w"] for x in bad); print("exit", 0 if good else 1); return 0 if good else 1
 
 
 # ---------------------------------------------------------------- step 4: the cost of a node, from the times of the D 100 run
