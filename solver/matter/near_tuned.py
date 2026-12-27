@@ -197,7 +197,7 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
     th = tl = 0.0
     t_last, pt_last = 0.0, float(en.s[4, 0])
     zs, snaps = [], [(0.0, 1.0, en.r[:en.n].copy(), en.s[2, :en.n].copy(), en.s[4, :en.n].copy())]
-    outcome, steps, mumax, regrids = "", 0, 0.0, 0
+    outcome, steps, mumax, mumax_at, endmu, endmu_at, regrids = "", 0, 0.0, 0.0, 0.0, 0.0, 0
     hist, centre = [], [(0.0, pt_last)]
     while not outcome:
         th, tl, rows, status = en.advance(th, tl)
@@ -213,7 +213,11 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
         mu = float(en.mu[:en.n].max())
         at = float(en.r[int(en.mu[:en.n].argmax())])
         inside = int(np.searchsorted(en.r[:en.n], en.edge))      # the margin's cells lie beyond the end
-        mumax = max(mumax, float(en.mu[:inside].max()) if inside else 0.0)
+        # for a reader to check the label: the largest 2m/r and its radius as a fraction of the end's
+        if inside and float(en.mu[:inside].max()) > mumax:
+            j = int(en.mu[:inside].argmax())
+            mumax, mumax_at = float(en.mu[j]), float(en.r[j]) / en.edge
+        endmu, endmu_at = mu, at / en.edge
         if status == 1 or mu >= BH_MU:
             outcome = "bh" if inside and float(en.mu[:inside].max()) >= BH_MU else "disperse"
             break
@@ -248,7 +252,8 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
                 log(f"regrid {regrids}: s {smin:.3e} t {th:.9f} cells {en.n} end {en.edge:.4f}")
     meta = dict(state=info["state"], p=p, K=K, pair=pair, E=E, size=size, regrid=regrid, mutate=mutate,
                 outcome=outcome, t_end=th, steps=steps, regrids=regrids, cells_end=int(en.n), smin=smin, M0=M0,
-                max_mu=mumax, zeros=len(zs), end=en.edge, wall=round(time.time() - t0, 1))
+                max_mu=mumax, max_mu_at=mumax_at, end_mu=endmu, end_mu_at=endmu_at, zeros=len(zs), end=en.edge,
+                wall=round(time.time() - t0, 1))
     return meta, np.array(zs), snaps, np.array(hist), np.array(centre)
 
 
@@ -268,12 +273,15 @@ def half_periods(zs):
 
 # ------------------------------------------------------------------ one parameter
 
+RUN = ("p", "outcome", "zeros", "t_end", "max_mu", "max_mu_at", "end_mu", "end_mu_at")
+
+
 def one(job):
-    """one run of the bisection, in a worker: saved as DIR/<name>.npz; returns (p, outcome, zeros)"""
+    """one run of the bisection, in a worker: saved as DIR/<name>.npz; returns RUN's values"""
     base, p, path, kw = job
     meta, zs, snaps, hist, centre = evolve(base, p, **kw)
     save(path, meta, zs, snaps, hist, centre)
-    return p, meta["outcome"], len(zs), meta["t_end"]
+    return tuple(meta[k] for k in RUN)
 
 
 def bisect(base, lo, hi, folder, procs, tol, kw, rounds=40):
@@ -298,7 +306,7 @@ def bisect(base, lo, hi, folder, procs, tol, kw, rounds=40):
                 break
             got = list(pool.map(one, [(base, p, name(p), kw) for p in ps]))
             log += got
-            for p, outcome, _, _ in got:
+            for p, outcome, *_ in got:
                 if outcome == side[0]:
                     lo = p
                 else:
@@ -437,7 +445,7 @@ def analyze(folder, controls=()):
     delta_late = float(np.mean(half[-4:]))
     tstar = accumulation(z, delta_late)
     points = []
-    for p, outcome, _, _ in B["runs"]:
+    for p, outcome, *_ in B["runs"]:
         d = abs(p - pstar)
         if d < 30 * width or p in (B["lo"], B["hi"]):
             continue
