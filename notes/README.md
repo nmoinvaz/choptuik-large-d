@@ -13,6 +13,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [BOOTLOOPS.md](BOOTLOOPS.md) | BootLoops: what it is, and what it offers this project |
 | [B_chain_review16.md](B_chain_review16.md) | Review of B_chain.md section 16, the exact-flow chain (#366) |
 | [CAUCHY_HORIZON.md](CAUCHY_HORIZON.md) | Solution 1 from its past light cone to its future one (the Cauchy horizon) |
+| [CAUCHY_HORIZON_REVIEW.md](CAUCHY_HORIZON_REVIEW.md) | A second program for the Cauchy horizon: review of notes/CAUCHY_HORIZON.md |
 | [CLOSED_FORMS.md](CLOSED_FORMS.md) | Closed forms tested and excluded: the tests, the table and the search |
 | [COMPLEX_D_PORT.md](COMPLEX_D_PORT.md) | hp's real-axis solver at complex D (#1232, step 3, candidate (b)) |
 | [CONSISTENCY_AUDIT.md](CONSISTENCY_AUDIT.md) | Consistency audit of statements and numbers (#653) |
