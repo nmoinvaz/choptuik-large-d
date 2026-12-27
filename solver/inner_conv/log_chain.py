@@ -12,6 +12,7 @@ A step is judged by the residual of the whole system without the shifts.
     log_chain.py walk OUT D,D,... STATE.npz,... [--aim=1e-6] [--harm=9.5] [--fill=1] [--cut=0.7] [--uend=1.2] [--order=6] [--dir=FOLDER]     down in D as log_colloc.py's, with M,
         N and the pieces set from the period (grids)
     log_chain.py check STATE_AT_D12 [--mutate=lnc]     the tangent against differences of the residual
+    log_chain.py fine STATE_AT_D12 [--mutate=short]     the residual in quad-double (--fine of solve and walk)
     log_chain.py compare STATE D M:N:UEND:U0[:BEND:CUT] [--dir=FOLDER] [--plant=PIECE[+PIECE]] [--mutate=lnc|noshift]     the step against that of one dense matrix
 --plant makes the blocks of those pieces singular by rank-one changes of the tangent; with --mutate=noshift that must fail; --mutate=lnc drops ln c at the cuts and must fail"""
 import os
@@ -24,7 +25,7 @@ import numpy as np
 import scipy.linalg
 
 import log_colloc as lc
-from log_colloc import DD, Factors, Log, Weak, bmm, binv, dd, wide
+from log_colloc import DD, Factors, Log, Weak, bmm, binv, low, wide
 
 BOUND = 1e-12                                                                                 # chosen: a pass leaves about 1e-16 / (1/condition of the worst block), so at least four digits a pass
 FULL = 1e-6                                                                                   # largest residual of the whole system over the right side, and error allowed to the small system
@@ -34,6 +35,9 @@ def move(a, *n): return DD(a.h.transpose(*n), a.l.transpose(*n))
 
 
 def add(a, i, v): a[i] = a[i] + v
+
+
+def side(a): return type(a[0])(*(np.hstack(v) for v in zip(*(q.p if isinstance(q, lc.QD) else (q.h, q.l) for q in a))))
 
 
 def stack(*a): return DD(np.concatenate([v.h for v in a]), np.concatenate([v.l for v in a]))
@@ -46,10 +50,10 @@ class Pieces(Log):
         super().__init__(*a, dense=False, **k); u0, S, u = s.radii; s.loc = []
         for k, (o, a, b, _) in zip(s.deg, s.parts):
             _, De, Ie, _ = lc.cheb(k); w = b - a; f = [1 / (S * w * (v + u0)) for v in u[o:o + k + 1]]; R = range(k + 1)
-            s.loc.append((o, k, dd([[u[o + i] * f[i] * De[i][j] for j in R] for i in R]), dd([[f[i] * De[i][j] for j in R] for i in R]), dd([[Ie[i][j] * w * S * (u[o + j] + u0) / 2 for j in R] for i in R])))
+            s.loc.append((o, k, s.num([[u[o + i] * f[i] * De[i][j] for j in R] for i in R]), s.num([[f[i] * De[i][j] for j in R] for i in R]), s.num([[Ie[i][j] * w * S * (u[o + j] + u0) / 2 for j in R] for i in R])))
 
     def _deriv(s, f, w):
-        r = DD(np.zeros(f.shape))
+        r = s.arr(np.zeros(f.shape))
         for p in s.loc: o, k = p[:2]; a = int(o > 0); r[:, o + a:o + k + 1] = f[:, o:o + k + 1] @ p[w][a:].T
         return r
     def ddU(s, f): return s._deriv(f, 3)
@@ -58,7 +62,7 @@ class Pieces(Log):
     def sides(s, Y, Z):
         """at a shared point both equations are formed twice, with the derivatives of the piece that ends there and with those of the next one"""
         r = super().sides(Y, Z)
-        if len(s.loc) > 1: out = lambda f, w: DD(*(np.hstack(v) for v in zip(*((q.h, q.l) for q in (f[:, p[0]:p[0] + p[1] + 1] @ p[w][:1].T for p in s.loc[1:]))))); r.append((np.array([p[0] for p in s.loc[1:]]), out(Y, 2), out(Z, 2), out(Y, 3) * 2))
+        if len(s.loc) > 1: out = lambda f, w: side([f[:, p[0]:p[0] + p[1] + 1] @ p[w][:1].T for p in s.loc[1:]]); r.append((np.array([p[0] for p in s.loc[1:]]), out(Y, 2), out(Z, 2), out(Y, 3) * 2))
         return r
 
     def join(s, x):
@@ -73,19 +77,19 @@ class Pieces(Log):
         return a, b
 
     def integ(s, f):
-        r = DD(np.zeros(f.shape))
+        r = s.arr(np.zeros(f.shape))
         for o, k, _, _, I in s.loc: r[:, o + 1:o + k + 1] = f[:, o:o + k + 1] @ I[1:].T + r[:, o:o + 1]
         return r
 
-    def lsolve(s, f):
+    def inner(s, f):
         r = DD(np.zeros(f.shape))
         for (o, k, *_), (Li, L0) in zip(s.loc, s.Li): i = slice(o + (o > 0), o + k + 1); q = f[:, i] - L0 * r[:, o:o + 1] if o else f[:, i]; r[:, i] = bmm(Li, q[:, :, None])[:, :, 0]
         return r
 
     def fields(s, y, z, l):
         Y, Z, lam = s.B @ y, s.B @ z, s.C @ l[:, None]; h = lc.exp(lam); h0 = lc.exp(l[:1]); H = h0 * s.a0 + h * s.a1; rho = 1 / (1 + (h0 * s.b0 + h * s.b1) / H); u = H * s.u; Q = Y * Y + s.e * u * Z * Z; e1 = s.e1
-        co, r2 = u * Q * e1 * 0.5 + (1 + 2 * e1), rho * e1 * 2; s.Li = []
-        for o, k, d, _, _ in s.loc: a = int(o > 0); i = slice(o + a, o + k + 1); L = r2[:, i][:, :, None] * d[a:]; s.Li.append((binv(L[:, :, a:] + co[:, i][:, :, None] * np.eye(k + 1 - a)), L[:, :, 0] if a else None))
+        co, r2 = u * Q * e1 * 0.5 + (1 + 2 * e1), rho * e1 * 2; s.Li = []; s.ops = co, r2; co, r2 = low(co), low(r2)
+        for o, k, d, _, _ in s.loc: a = int(o > 0); i = slice(o + a, o + k + 1); L = r2[:, i][:, :, None] * low(d)[a:]; s.Li.append((binv(L[:, :, a:] + co[:, i][:, :, None] * np.eye(k + 1 - a)), L[:, :, 0] if a else None))
         F = s.lsolve(Q * 0.5); A = 1 - e1 * u * F; E = F / A; g = s.integ(E * H / rho); return Y, Z, Q, s.Li, A, F, E, lc.exp(g), h, u, g, h0, H, rho
 
     def lines(s, w, Y, Z, Li, A, E, c, u, H, rho, sides, lt, ch, q):
@@ -330,6 +334,13 @@ def check(path, mutate):
     d = (s.res(x + DD(v) * eps) - s.res(x - DD(v) * eps)) * (0.5 / eps) - (J @ DD(v[:, None]))[:, 0]; ok = d.max() < 1e-9; print(f"{'ok  ' if ok else 'FAIL'} tangent against central differences: largest difference {d.max():.1e}"); return ok
 
 
+def fine(path, mutate):
+    """the residual in quad-double, M 9: a change of the state by 1e-40 must come through as the tangent says; --mutate=short drops the state's last two parts and must fail"""
+    a = "12", 9, "3x5+6", "1.3", "0.08", "n1"; s, q = Pieces(*a), Pieces(*a, num=lc.qd); x = lc.start(s, path); s.join(x); q.bends(s.gam); q.k = [lc.quad(k) for k in s.k]; f, J = s.res(x, True); X = lc.quad(x); F = q.res(X)
+    v = np.random.default_rng(0).normal(size=s.size + 1); Y = X + lc.quad(v) * 1e-40; Y = lc.quad(low(Y)) if mutate == "short" else Y; d = ((q.res(Y) - F) * 1e40).low() - (J @ DD(v[:, None]))[:, 0]; e = (low(F) - f).max()
+    ok = d.max() < 1e-9 and e < 1e-27; print(f"{'ok  ' if ok else 'FAIL'} quad-double residual: it is {e:.0e} from the double-double one; a change by 1e-40 against the tangent {d.max():.1e}"); return ok
+
+
 def compare(path, D, spec, kw):
     """the step by elimination against the step from one dense matrix, which is the same tangent applied to all unit vectors"""
     M, N, ue, u0, bend, cut = (spec.split(":") + ["n1", None][spec.count(":") - 3:])[:6]; s = Pieces(D, int(M), N, ue, u0, bend, cut=cut); x = lc.start(s, path); s.join(x); s.folder, s.mutate2 = kw.get("dir"), kw.get("mutate"); rank = 2 * s.K + 30; g = np.random.default_rng(3); s.plant = {}; t = time.time(); f, J = s.res(x, True); t0 = time.time() - t; t = time.time()
@@ -343,6 +354,7 @@ def compare(path, D, spec, kw):
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]; kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
     if a[:1] == ["check"]: sys.exit(not check(a[1], kw.get("mutate")))
+    if a[:1] == ["fine"]: sys.exit(not fine(a[1], kw.get("mutate")))
     if a[:1] == ["compare"]: sys.exit(not compare(a[1], a[2], a[3], kw))
     Pieces.folder = kw.get("dir"); kw["make"] = Pieces
     if a[:1] == ["solve"]: first = a[1].split(","); sys.exit(lc.solve(a[2], a[3:], first if len(first) > 1 else first[0], kw.get("out"), kw))
