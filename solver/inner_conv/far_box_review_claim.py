@@ -112,6 +112,13 @@ def run():
         okl &= (R + (Z - 1) * r + C * r * r / 2 < 0) and (Z + C * r < 1)
         R = Rmax * 1.001; r = 2 * R / (1 - Z); okl &= not ((R + (Z - 1) * r + C * r * r / 2 < 0) and (Z + C * r < 1))
     check("Lemma 2's two inequalities at r = 2R/(1 - Z) hold exactly when R < (1 - Z)^2/(2 C) (2000 random cases, and fail 0.1% above)", okl, "")
+    # 6. the largest ellipse of the box e in [1/173, 1/98]: nk_box.ellipse() refuses one with 1 + low (2 N1 + 1) <= 0.05 (the poles of H at -1/(2j + 2), j <= N1)
+    a, b = 1 / 173, 1 / 98; h, ec = (b - a) / 2, (a + b) / 2
+    for N1 in (140, 110):
+        low = -0.95 / (2 * N1 + 1); al = (ec - low) / h; rmax = al + np.sqrt(al * al - 1); Bg = 1e9
+        dmin = next(d for d in range(1, 41) if 2 * Bg * rmax ** -float(d) / (rmax - 1) < 1e-3)
+        print(f"box [1/173, 1/98] (D 100 to 175), N1 {N1}: h {h:.3e}, e_c {ec:.5f}; the ellipse may reach e = {low:.5f}, so rho <= {rmax:.2f}; with B = 1e9 on it eps < 1e-3 from d = {dmin} (factor {factor(dmin, 41):.4f} at N 41)")
+        res.append(dict(N1=N1, rho_max=float(rmax), d_for_B1e9=dmin))
     if "out" in KW: json.dump(res, open(KW["out"], "w"), indent=1)
     print("exit", 1 if bad else 0); return 1 if bad else 0
 
