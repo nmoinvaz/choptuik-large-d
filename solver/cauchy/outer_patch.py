@@ -314,9 +314,9 @@ def quiet(*_):
     pass
 
 
-def bar(bits):
-    """10^-(digits - 10) for a run of `bits` bits: bits = 3.33 (digits + 85), the 85 digits being what the run is allowed to lose"""
-    return 10.0 ** -(bits / 3.33 - 85 - 10)
+def bar(tol):
+    """10^-(digits - 10), digits = -log10(tol): a run keeps its tol's digits, and bits = 3.33 (digits + 85) lets it lose 85"""
+    return 10.0 ** (10 + np.log10(tol))
 
 
 def compare(path, kw):
@@ -329,7 +329,7 @@ def compare(path, kw):
         o = Outer(path, bits, mut if fast or mut != "fast" else None, int(kw.get("points", 0)), fast, int(kw.get("threads", 1)))
         out.append((o, o.run(*opts, log=lambda t, f=fast: print("fast" if f else "py  ", t, flush=True))))
     (a, ra), (b, rb) = out
-    bad, lim = 0, bar(bits)
+    bad, lim = 0, bar(opts[4])
 
     def say(ok, text):
         nonlocal bad
