@@ -320,8 +320,8 @@ which the block's scaling then raises. With `--direct` the second solution's 0, 
 **The solutions.** The third's was remade with `solver/inner_conv/conv_ladder.py` and its starts (branch
 `wip/i361-conv-ladder`): ρ = 1/45, 130 powers, 121 harmonics, residual 7.8×10⁻¹³ and Δ = 1.3852986177 (SHA-256
 `aff82ac6…`). The fourth's and the fifth's come from the states of `solver/inner_conv/ladder_newton.cpp` (branch
-`wip/i1326-rule`, not reviewed), which solves the problem in v = u/(u + a). `center_ladder.py` rewrites a state in u by
-exact sums and corrects it with the residual in 192-bit fixed point and a float64 inverse.
+`wip/i1326-rule`, not reviewed; last in 645e0ec79), which solves the problem in v = u/(u + a). `center_ladder.py`
+rewrites a state in u by exact sums and corrects it with the residual in 192-bit fixed point and a float64 inverse.
 
 - **Fourth:** from 49 harmonics, to a residual of 1.4×10⁻²² with 121. ω = 4.838377137178398, the state's to all 16
   digits.
@@ -384,10 +384,11 @@ less than 10⁻² at all three, but that block does not hold the modes. Neither 
 diagonal balancing (`--tj=balance`) helps.
 
 **The factorization in double-double.** `mode_hlu.py`'s `StructuredDD` does the same block elimination in complex
-double-double on the block's double-double entries, by the kernel `mode_hlu_dd.cpp`, which a C++ compiler builds on
-first use. `mode_walk_dd.py` walks the determinant with it, and `--factor=dd` refines with it. One factorization takes
-8 s at (96, 31) and 11 s at (116, 31) on one thread. A walk counts only if no step turns the argument by more than 0.7
-(less than a quarter turn), and if the radial scalings 0.7 and 0.85 agree within 0.01 at every point of it.
+double-double on the block's double-double entries, by multidouble's `HessenbergCLu`; the runs here used the kernel
+`mode_hlu_dd.cpp` of 645e0ec79. `mode_walk_dd.py` walks the determinant with it, and `--factor=dd` refines with it. One
+factorization takes 8 s at (96, 31) and 11 s at (116, 31) on one thread. A walk counts only if no step turns the
+argument by more than 0.7 (less than a quarter turn), and if the radial scalings 0.7 and 0.85 agree within 0.01 at every
+point of it.
 
 **The fourth has nine.** On the (96, 31) block:
 

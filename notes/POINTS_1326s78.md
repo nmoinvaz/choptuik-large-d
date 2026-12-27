@@ -2,9 +2,9 @@
 
 Status: numerical evidence. The rows are `hp/data/points_series78.csv`, made by
 `solver/inner_conv/points_series78_csv.py` from `solver/inner_conv/data/nodes_seven.csv` (kind `low`) and the logs and
-states of the raw folder I1326-1326s78 (`ser7/low`). Each row is the series solver (`ladder_newton_n`, double-double
-build) at the M, J and a of its row, a = 0.03 down to D 40, 0.046 to 0.06 below. Solution 7 is followed down in D from
-the first node of its family.
+states of the raw folder I1326-1326s78 (`ser7/low`). Each row is the series solver (`ladder_newton_n.cpp` of 645e0ec79,
+double-double build) at the M, J and a of its row, a = 0.03 down to D 40, 0.046 to 0.06 below. Solution 7 is followed
+down in D from the first node of its family.
 
 A row counts when its M step and its J step are each below 1e-6, the cubic in 1/(D-2) through the four nearest other
 rows meets it to 1e-3 (1e-2 at the two ends), and the residual of conv_v.py's equations on its state over the powers

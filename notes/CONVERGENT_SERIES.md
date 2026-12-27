@@ -288,7 +288,8 @@ the states of the raw-data folder `I1326-ninth-mm5`; the command with its state 
 ## 8. Finite D by the recursion Newton (#1326)
 
 Verdict: `solver/inner_conv/ladder_newton_n.cpp` solves conv_v.py's equations at any D and agrees with a full grid solve
-to 1e-12 where both are converged. The numbers here are numerical evidence.
+to 1e-12 where both are converged. The numbers here are numerical evidence. The C++ files named in this section are
+those of 645e0ec79.
 
 With n = D − 2, e = 1/n, e₁ = e/(1 − e), u = a v/(1 − v) and δ = u d/du, the terms that `ladder_newton.cpp` (D = ∞)
 does not have are
