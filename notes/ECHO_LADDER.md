@@ -52,7 +52,7 @@ Where each was solved (`hp/data/solutions_all_D.csv`, the rows marked best; `pyt
 | 4 | 5.18 to ∞ | 96 | 32, 48; series, M 33 to 57; log radius, M 57 to 133 | 91 solved, 5 preliminary |
 | 5 | 6.25 to ∞ | 107 | 32; series, M 33 to 65; log radius, M 81 to 181 | 88 solved, 19 preliminary, 18 of these on 32 points |
 | 6 | 8 to ∞ | 150 | 32, 48; series, M 41 to 65; log radius, M 81 to 161 | 141 solved, 9 preliminary |
-| 7 | 12.2 to ∞ | 49 | series, M 41 to 73; log radius, M 81 to 97 | solved |
+| 7 | 12.2 to ∞ | 52 | series, M 41 to 73; log radius, M 81 to 97 | solved |
 | 8 | 17.6 to ∞ | 34 | series, M 41 to 73; log radius, M 81 to 97 | solved |
 | 9 | 19 to ∞ | 31 | series, M 41 to 81; log radius, M 97 | solved |
 | 10 | 21 to ∞ | 38 | series, M 41 to 89; log radius, M 113 | solved |
