@@ -465,7 +465,8 @@ they are in the raw folder.
 
 Halving h changes the inside by 1.0e-4 there.
 
-**Solution 2's side.** At h = 1/512 with pair a, p = −0.008 is a black hole (2m/r = 0.5 at t = 0.602613, 84 cells inside
+**Solution 2's side, with E = 1e-3: the bisection did not start: p = 0 undecided.** At h = 1/512 with pair a,
+p = −0.008 is a black hole (2m/r = 0.5 at t = 0.602613, 84 cells inside
 the end) and p = 0 is undecided: the arrays halt at t = 0.637983, at 0.877 of the end's radius, with 2m/r at most 0.077
 deep inside. No other ends were tried, so there is no p*. The zeros of Π̃(0) and the fields just after them show how far
 the runs stayed on a solution (distance to solution 1 / to solution 2, at h = 1/512):
@@ -478,8 +479,10 @@ the runs stayed on a solution (distance to solution 1 / to solution 2, at h = 1/
 
 - The measurement works on solution 2 itself: with nothing added the half-echo period is near 2.902559.
 - With E = 1e-3 the runs are on solution 2 at the first zero and have left it by the second. No half echo of it is clean.
-- They are not shown to be on solution 1 either. The 2.3875 of p = 0 is not solution 1's echo: its fields are 0.10 to
-  0.52 from solution 1.
+- They are not shown to be on solution 1 either: after zero 1 the fields of p = 0 are 0.11 to 0.52 from solution 1.
+  Its 2.3875 is not an echo of solution 1.
 - Likely reason (an inference, not tested): solution 2's modes of 1.3643, 2.0489 and 2.8109 (section 9) grow by about
-  52, 380 and 3500 per echo, and one parameter cancels at most one. E = 1e-3 is then of order 1 within an echo. Seeing
-  the first echo would need E near 1e-5, and the side that does not collapse would need the end treated differently.
+  52, 380 and 3500 per echo, and one parameter cancels at most one. E = 1e-3 is then of order 1 within an echo.
+- The grid's own error is a push too (an inference). The run with nothing added goes from 0.003 at zero 2 to 0.152 at
+  zero 3, about 50 per half echo, and the fastest mode grows by 59. At h = 1/512 that is like a push of a few 1e-5, so
+  a smaller E means nothing on that grid.
