@@ -8,9 +8,19 @@ Fields of proof/A_all.md section 1 in float64, at a real e, written from the equ
     Lemma: q(E') <= Q(eps) for |E' - E| <= eps, and Q(eps)/q(E) <= 1 + max(2 eps/X, A),
            A = g (1 + phi) - 1 + t eps g (2 + 1.5 phi)/(1 + t Em),  phi = (m/z) eps g/2.
 
-    q_ball.py check [--mutate=NAME]               random centers, weights and balls: the sampled rise never above the lemma's bound (exit 1 if it is)
-    q_ball.py model POLY NODEFILE                 the fields at a node of a stored center against the norms the program stored (validation)
-    q_ball.py rows POLY BOX N OUT.csv [--eps=...] the lemma's bound at every node, between them, and every weight (see main)
+    q_ball.py check [--n=60] [--mutate=NAME]      random centers, weights and balls: the sampled rise never above the lemma's bound (exit 1 if it is)
+    q_ball.py model POLY A B N I KEEP.json         the fields at node I of a box [A, B] with N nodes against the norms the program stored for it (validation)
+    q_ball.py rows CENTERS OUT.csv BOXES [--procs=3 --sigma_max=0.25 --mutate=eps100]
+                                                    the lemma's bound at the nodes, between them and at the two ends of the boxes 1, 1p, 2p, 3, at the 32 weights, with
+                                                    float64 fields (noise-free for sigma <= 0.25); exit 1 if a bound is above 1.02. Writes data/q_ball_rows.csv:
+                                                    q_ball.py rows CENTERS data/q_ball_rows.csv 1,1p,2p,3 --procs=3 --sigma_max=0.25
+    q_ball.py arb CENTERS BOX NODES OUT.csv         the same at the given nodes with the fields of review_box4_fields.py (python-flint, 200 bits), all weights; writes
+                                                    data/q_ball_arb_box1.csv (BOX 1, nodes 0,12), data/q_ball_arb_box1_24.csv (1, 24), data/q_ball_arb_box2p.csv (2p, 0,12),
+                                                    data/q_ball_arb_box3.csv (3, 0,30,60) and data/q_ball_arb_box1p_24.csv (1p, 24): q_ball.py arb CENTERS 1 0,12 data/q_ball_arb_box1.csv ...
+    q_ball.py centers CENTERS data/q_ball_centers.csv [--mutate=scale]   the distance of box1p, box3p from box1, box3 (exit 1 above 7e-17)
+    q_ball.py program FOLDER BOX NODE --Jc=130 --Mc=71 --M2=101      nk_point.py's own State at one node (needs nk_box.py; about 3 minutes a weight)
+CENTERS holds box1.poly.json (raw I361-modebox-mm5/first/poly_box1.json.xz), box1p, box2p, box3p (raw I89-cone-sprite/centers) and box3 (raw I361-box4-mm5/centers), unpacked.
+No 80-bit longdouble is used.
 mutations of check: noadd (the additive term of Z left out), eps10 (the sampled ball ten times larger than the bound's), zw (the bound of W used for Z)
 """
 import csv
@@ -26,7 +36,7 @@ kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:
 mutate = kw.get("mutate")
 SIGMAS = [round(v, 2) for v in np.arange(0.05, 0.9, 0.05)]
 XS = [round(v, 2) for v in np.arange(1.05, 1.75, 0.05)]
-WEIGHTS = [(0.0, 1.0)] + [(s, 1.0) for s in SIGMAS] + [(0.0, x) for x in XS]
+WEIGHTS = [(0.0, 1.0)] + [(s, 1.0) for s in SIGMAS if s <= float(kw.get("sigma_max", 9))] + [(0.0, x) for x in XS]
 
 
 class Ser:
@@ -218,7 +228,7 @@ if __name__ == "__main__" and sys.argv[1] == "rows": sys.exit(run_rows([v for v 
 def run_program(argv):
     """the program's own State at one node of a box: the enclosed weights with E's radius, the constant on the ball and the constant used (needs nk_box.py, nk_point.py and python-flint)"""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import nk_box, nk_point
-    a = [v for v in argv if not v.startswith("--")]; folder, name, i = a[0], a[1], int(a[2]); poly, lo, hi, N = BOXES[name]; s = nk_box.Box(Fraction(lo), Fraction(hi), 12, folder, 60, 31); x = nk_box.node(i, N); p = s.point(x); s.read(p)
+    a = [v for v in argv if not v.startswith("--")]; folder, name, i = a[0], a[1], int(a[2]); poly, lo, hi, N = BOXES[name]; s = nk_box.Box(Fraction(lo), Fraction(hi), int(kw.get("K", 12)), folder, 60, 31); x = nk_box.node(i, N); p = s.point(x); s.read(p)
     s.Xm = np.zeros((s.K, 1, 1)); nk_point.State.seen.clear(); s.at(p, x); p.st.derivative_fields(); ex = nk_point.Exact(p.st); rows = []
     for sg, xx in WEIGHTS:
         n0 = len(nk_point.State.seen); got = ex(sg, xx) is not None

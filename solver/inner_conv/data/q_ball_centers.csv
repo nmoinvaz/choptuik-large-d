@@ -1,0 +1,3 @@
+center,other,K,entries,sum_k_l1_dY,sum_k_dw,bound_on_sup,max_coefficient_diff
+box1,box1p,12,112990,3.973e-17,6.821e-18,4.655e-17,8.674e-19
+box3,box3p,10,94158,4.351e-17,1.622e-17,5.973e-17,1.735e-18
