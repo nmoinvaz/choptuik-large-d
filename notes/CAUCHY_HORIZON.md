@@ -33,7 +33,14 @@ program agrees on seven of the states ([CAUCHY_HORIZON_REVIEW.md](CAUCHY_HORIZON
   (BEYOND_LIGHT_CONE.md 7).
 - Two things leave that curve. Solution 1 falls below it toward D = 3 (at D 3.075 to 0.21 of it). For echoes shorter
   than about 2.4 the size of solutions 2 to 5 nearly vanishes between D 26 and 31 (1.2×10⁻⁵ to 2.1×10⁻⁵ at the lowest
-  dimension solved) and then levels off. We do not know why, or whether it is zero at one real D.
+  dimension solved) and then levels off.
+- **The dip is a near change of sign.** Take the wave as a complex number, its angle measured from the wave on the past
+  light cone (`horizon_phase.py`, 12 cases, one grid each). For solution 3 the angle falls from 53° to 39° between D
+  20.1 and 24.5, is 170° at D 27.9 and falls to 133° at D 39.1. For solution 1 it stays between 53° and −23° from D 16.8
+  to 60.3, and there is no dip. This looks like two waves: one that fades along the curve above, at 39° to 53° in
+  solutions 1, 2 and 3 alike, and a small one that is left at large D, nearly opposite for solution 3 but not for
+  solution 1. The split is a reading of the angles, not a derivation. The step of solution 3's angle is 131°, not 180°,
+  so the wave need not be zero at any real D.
 
 ![The exponent at the Cauchy horizon, and the size of the wave that runs along it](../solver/cauchy/data/cauchy_horizon.svg)
 
@@ -117,6 +124,7 @@ Taylor steps in s then lead to s = 36 or 40, where 1/K is below 10⁻¹⁵.
   their lowest D, where the runs lose more than 150 digits.
 - What sets the size of the wave on the horizon beyond the factor exp(−2π²/Δ): for solution 1 the ratio to it goes from
   0.09 at D 3.075 over 0.50 at D 6 to 2.5 at D 150.
+- Where the small wave of large D comes from, and what sets its angle in each solution.
 - What lies past the horizon. The solution is not unique there [1].
 
 ## 5. Commands
@@ -127,6 +135,7 @@ From the root, with python-flint's or any other environment that has numpy, gmpy
 python solver/cauchy/equations.py
 python solver/cauchy/outer_patch.py check
 python solver/cauchy/outer_patch.py run 10:48 --s0=0.1
+python solver/cauchy/horizon_phase.py check
 python3 solver/cauchy/plot_cauchy.py
 ```
 

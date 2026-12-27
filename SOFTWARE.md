@@ -410,7 +410,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/` | 110 | DSS solver (Python side) |
 | `solver/basics/` | 8 | Symbolic checks of the large-D structure of the DSS equations (#1086, notes/LARGE_D_BASICS.md). |
 | `solver/beyond_lc/` | 7 | Where the double-double solver matches decides its conditioning: a test on the full equations. |
-| `solver/cauchy/` | 7 | cone_states.py: the field on the past light cone, for outer_patch.py, from states of the series, of the log-radius solver and of the shooting solver rtshoot … |
+| `solver/cauchy/` | 8 | cone_states.py: the field on the past light cone, for outer_patch.py, from states of the series, of the log-radius solver and of the shooting solver rtshoot … |
 | `solver/complexd/` | 28 | Error of the real branch against N (#1232, criteria.md A22, I1232-dh370): e_N(D) = \|Delta_N - Delta_dd\| for N 32, 48, 64 on the real axis, against the stored … |
 | `solver/eeg20/` | 7 | Ecker-Ecker-Grumiller Eq. |
 | `solver/eeg_profile/` | 10 | The selection rule's amplitude against the gauge rate's 1/n coefficient (#638; notes/DIRECTION_REVIEW.md 2.4). |
