@@ -13,7 +13,7 @@
   (section 9). With one tuned parameter, data near solution 1 reach its echo. Data near solution 2 hold one echo of
   theirs and, at the two smaller time steps, then echo with solution 1's period. Whether that is a threshold is not
   decided: at step 0.1 the error at the moving end makes other black holes near the change of label (section 10).
-- **Step 4 (search in three parameters) is not worth doing.** The three modes grow by 218 to 538 per echo (D 20, a
+- **Step 4 (search in three parameters) is not worth doing.** The three modes grow by 236 to 400 per echo (D 20, a
   spread over fits, section 1). A fixed grid resolves 2.9 echoes only at 1e5 cells (10 hours per run), and the grid
   that follows the echo (section 10) needs a moving end whose error is not yet under control.
 
@@ -35,11 +35,26 @@ Growth over one echo is exp(Re λ Δ), λ in the echo's own log time, Δ its per
   rates. The pair's real part is 2.2411, 2.2368, 2.2310, 2.2256 at D 50, 55, 65, 80 and 2.2070 at ∞. A quadratic in
   1/(D − 2) through D 50, 80 and ∞ misses D 55 and 65 by 2.1e-4 and 1.7e-4. Its value 2.3427 at D 20.043653 is an
   extrapolation by a factor 2.6 in 1/(D − 2): *assumed*. Solution 2's Δ there is 2.31328 (`hp/delta_nodes.py`).
-- **Below D 50 the pair does not stay a pair.** At D 8 and 12 all three rates are real (`solver/rt/data/rt_modes.csv`):
-  1.3643, 2.0489 and 2.8109 at D 12. The two upper ones approach each other as D rises (RT_FORMULATION.md 17). With them
-  in the fit (`near_second_scope.py --split`; polynomials of degree 2 to 5 in 1/(D − 2) through D 8, 12, 50, 55, 65, 80
-  and ∞) the split lies between D 17.2 and 25.6. The fastest rate at D 20.04 is then 2.33 to 2.72, so 218 to 538 per
-  echo: a spread over fits. The value 2.3427 above used no D below 50. *Numerical evidence.*
+- **Below D 50 the pair does not stay a pair.** From D 8 to 16.27 all three rates are real, and the two upper ones
+  approach each other as D rises (`solver/rt/data/rt_modes.csv`; states solved to 1e-26 or better, linearized constraint
+  below 2e-8):
+
+  | D | lowest | middle | upper |
+  |---|---|---|---|
+  | 8 | 1.2132 | 1.9200 | 2.8835 |
+  | 12 | 1.3643 | 2.0489 | 2.8109 |
+  | 13.18 | 1.4058 | 2.0791 | 2.7723 |
+  | 13.92 | 1.4313 | 2.0981 | 2.7450 |
+  | 14.93 | 1.4647 | 2.1247 | 2.7048 |
+  | 16.27 | 1.5077 | 2.1644 | 2.6435 |
+
+  With them in the fit (`near_second_scope.py --split`; polynomials of degree 2 to 5 in 1/(D − 2) through these D, 50,
+  55, 65, 80 and ∞) the two meet between D 16.7 and 22.4 and are a pair above that. The fastest rate at D 20.04 is then
+  2.36 to 2.59, so 236 to 400 per echo: a spread over fits. The value 2.3427 above used no D below 50. *Numerical
+  evidence.*
+- **Not found: the upper rate at D 18.06.** At 32 points of half a period the lowest two are there (1.5623 and 2.2378).
+  Where the upper one should be, near 2.5 to 2.6, only zeros that violate the constraint turn up. More points were not
+  tried, so this does not say that the two have met.
 - **To compute the modes at D ≈ 20:** the RT program (`rtshoot modes`, `solver/rt/rt_shoot_modes.py`), as at D 8 and 12,
   or `hp/second_low.py` (`convert`, `refit`, `rates`, `count`, `locate`) on a form-S state of solution 2, with the Rust
   `hpkernel` (local machines only). Form-S states exist for D 36 to 250

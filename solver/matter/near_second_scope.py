@@ -8,7 +8,7 @@
     python3 solver/matter/near_second_scope.py --split         where solution 2's growing pair becomes two real rates, and its
                                                                rates at D_CTRL, from every stored D (numpy); exit 1 when
                                                                the pair's squared frequency does not rise with D
-    python3 solver/matter/near_second_scope.py --split --mutate=order   the upper rates of D 8 and 12 taken as a pair; exit 1
+    python3 solver/matter/near_second_scope.py --split --mutate=order   the upper rates below D 17 taken as a pair; exit 1
     python3 solver/matter/near_second_scope.py --time          run ell_collapse.py once on two stored amplitudes (numba)
     python3 solver/matter/near_second_scope.py --time-dd       time ell_collapse_dd.py's evolve at three grids (numba)
     python3 solver/matter/near_second_scope.py --mutate=gamma  gamma of solution 1 times 1.01; the verdict number moves, exit 1
@@ -132,10 +132,14 @@ def split():
     """the pair m +- i w of solution 2: m and w^2 are smooth in D, w^2 < 0 where the pair is two real rates m +- sqrt(-w^2)"""
     import numpy as np
     pts = {(1e300 if d == "inf" else float(d)): (v[0], v[1], v[2] ** 2) for d, v in sol2_modes().items()}
-    for d in ("8", "12"):
-        rt = [r for r in rows("rt_modes") if r["solution"] == "2" and r["D"] == d and r["kind"] == "physical"]
-        v = sorted(float(r["lambda"]) for r in rt if r["M"] == max((q["M"] for q in rt), key=int))
-        print(f"D {d}: real rates " + ", ".join(f"{x:.4f}" for x in v) + " (rt_modes.csv)")
+    rt = [r for r in rows("rt_modes") if r["solution"] == "2" and r["kind"] == "physical" and float(r["D"]) > 5]
+    for d in sorted({r["D"] for r in rt}, key=float):
+        at_m = {M: sorted(float(r["lambda"]) for r in rt if r["D"] == d and r["M"] == M) for M in {r["M"] for r in rt if r["D"] == d}}
+        v = next((at_m[M] for M in sorted(at_m, key=int, reverse=True) if len(at_m[M]) == 3), None)
+        if v is None:
+            print(f"D {float(d):g}: not all three rates, left out (rt_modes.csv)")
+            continue
+        print(f"D {float(d):g}: real rates " + ", ".join(f"{x:.4f}" for x in v) + f", ((upper - middle)/2)^2 {((v[2] - v[1]) / 2) ** 2:.4f} (rt_modes.csv)")
         pts[float(d)] = (v[0], (v[1] + v[2]) / 2, (1 if MUTATE == "order" else -1) * ((v[2] - v[1]) / 2) ** 2)
     ds = sorted(pts)
     if any(pts[a][2] >= pts[b][2] for a, b in zip(ds, ds[1:])):
