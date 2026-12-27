@@ -706,7 +706,8 @@ def verdict(runs, pstar, rounding=ROUNDING):
             far = sorted(v[10:], key=lambda w: abs(math.log(w[0]) - at))[:10]
             fall[side] = float(np.median([w for _, w in far]) / np.median([w for _, w in near]))
     decide = changes(far_runs, pstar)
-    within = [w for w in changes(runs, pstar) if w[0] <= rounding and w not in decide]
+    every = changes(runs, pstar)    # no more of them than among the far runs: the same changes, seen closer
+    within = [w for w in every if len(every) > len(decide) and w[0] <= rounding and w not in decide]
     if len(decide) > 1:
         call = "not a threshold"
     elif not decide or len(fall) < 2:
@@ -1268,10 +1269,24 @@ def check(path, mutate="", part=""):
         jump_ok = jump <= 0.1 and min(deep) <= BH_MU <= max(deep)
         bar(jump_ok, f"step 0.15, solution 2: deep 2m/r from {min(deep):.4f} to {max(deep):.4f} across them, largest "
             f"step between neighbours {jump:.4f} (at most 0.1)")
+        # the pass conditions in the order's words, which have no test of the distance to solution 2
+        z = [v for v in pick(row="zero", mode="tuned", **head) if v["index"] != "0"]
+        half = [float(v["half_period"]) if v["half_period"] else float("nan") for v in z]
+        d1 = [float(v["d1"]) if v["d1"] else float("nan") for v in z]
+        d2 = [float(v["d2"]) if v["d2"] else float("nan") for v in z]
+        want = delta[2] if mutate == "step" else delta[1]
+        two = [(half[k], half[k + 2]) for k in range(1, len(z) - 4)
+               if all(abs(half[j] / want - 1) < 0.01 for j in (k, k + 2)) and max(d1[k:k + 5]) < 0.02]
+        bar(bool(half) and abs(half[0] / delta[2] - 1) < 0.02 and bool(two),
+            f"step 0.15, solution 2: first full echo {half[:1]} within 2 % of {delta[2]}, then two within 1 % of {want} "
+            f"with the distance to solution 1 under 0.02: {two[:1]}")
+        print(f"     the test for having left solution 2 (distance to it over 0.1) is first met at zero "
+              f"{next((k + 1 for k, v in enumerate(d2) if v > 0.1), None)}; distances to it: "
+              + " ".join(f"{v:.3f}" for v in d2))
         call, why = judged(**head)
         spread = max((max(abs(p - STEP_AT), abs(q - STEP_AT)) for _, p, q in turns), default=float("nan"))
         print(f"     not the ruling, the 04:34 wording: the label rule says {call} (step 0.3: "
-              f"{judged(**dict(head, cfl='0.3'))[0]}); {len(turns)} changes within {spread:.1e} of {STEP_AT}; "
+              f"{judged(**dict(head, cfl='0.3'))[0]}); changes: {len(turns)}, within {spread:.1e} of {STEP_AT}; "
               f"s {'passes' if small_ok else 'fails'}; 2m/r {'passes' if jump_ok else 'fails'}")
 
     if part == "step":

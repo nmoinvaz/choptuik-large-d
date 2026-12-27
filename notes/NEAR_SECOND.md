@@ -10,8 +10,8 @@
   sources agree to 1e-12): the added amplitude must stay below 1.2e-3 and above the truncation error. One echo at 1%
   needs about 2.6e4 cells across the first slice: 43 minutes per double-double run (*assumed* cost model).
 - **Step 3 is run at D = 12, not near D = 20** (sections 8 to 10). Each of solution 2's growing modes can be added alone
-  (section 9). With one tuned parameter, data near solution 1 reach its echo; data near solution 2 leave it before one
-  half echo, so which solution they end on is not decided (section 10).
+  (section 9). With one tuned parameter, data near solution 1 reach its echo. Data near solution 2 hold one echo of
+  theirs, and whether they then reach solution 1 depends on the time step, so it is not decided (section 10).
 - **Step 4 (search in three parameters) is not worth doing with this code.** The three modes grow at about 226 per echo
   (D 20, extrapolated). A fixed grid resolves 2.9 echoes only at 1e5 cells (10 hours per run), and a three-parameter
   search needs many runs. It needs a grid that follows the echo: a regrid by e^(−Δ) after each echo (new code).
@@ -412,15 +412,17 @@ python3 rt_shape.py check data/near_start_modes.csv
 
 ## 10. One parameter tuned at D = 12: solution 1 reached; solution 2's side not decided
 
-**Data near solution 1, tuned in one parameter, echo with its period. Data near solution 2 leave it before one half
-echo can be measured, and no bisection of theirs could start.** Numerical evidence. Code: `solver/matter/near_tuned.py`;
-numbers: `solver/matter/data/near_tuned.csv` and `I1331-tuned-win2` of choptuik-large-d-raw2.
+**Data near solution 1, tuned in one parameter, echo with its period and sit on a threshold. Which solution data near
+solution 2 end on is not decided: it depends on the time step.** At step 0.3, the step of every other run here, their
+change of label is where the moving end stops a run, and it is no threshold. At step 0.15 it is a threshold, and the
+runs at it hold solution 2's first echo and then echo with solution 1's period. Numerical evidence. Code:
+`solver/matter/near_tuned.py`; numbers: `solver/matter/data/near_tuned.csv` and `I1331-tuned-win2` of
+choptuik-large-d-raw2.
 
-**Data.** The slice of a stored state (section 9) with S (E g + p h) added to Π̃. S is the largest of |X|, |Π̃| on
-r ≤ 1 (0.612 for solution 1, 1.259 for solution 2), E is fixed (1e-3, and 1e-5 in the second test) and p is the only
-tuned parameter. The bumps,
-fixed before any run: g = e^(−((r−0.4)/0.15)²) + e^(−((r+0.4)/0.15)²), h = e^(−(r/0.3)²). The task's second pair was
-not run.
+**Data.** The slice of a stored state (section 9) with S (E g + p h) added to Π̃. S is the largest of |X|, |Π̃| on r ≤ 1
+(0.612 for solution 1, 1.259 for solution 2), E is fixed (1e-3, and 1e-5 in the second test) and p is the only tuned
+parameter. The bumps, fixed before any run: g = e^(−((r−0.4)/0.15)²) + e^(−((r+0.4)/0.15)²), h = e^(−(r/0.3)²). The
+task's second pair was not run.
 
 **A grid that follows the echo.** r = L sinh(x/L) with x = i h. L and h are halved each time the field's scale halves,
 and the fields go onto the new grid by 8-point interpolation in double-double. The arrays end on a surface that starts
@@ -583,9 +585,8 @@ step by step.
 
 **Solution 2 at E = 1e-5 under the final rules.** A scan of 17 values of p in [−0.008, 0.008] at h = 1/1024 has one
 change of label, between 0 and 0.001. Bisecting it met runs that never end: the clock at the centre stops while a
-horizon forms in the margin, since every cell sets the step. A run whose t gains under 1e-9 in 500 looks is now
-stopped, as
-undecided; no label rule changed, and no stored run would have been stopped.
+horizon forms in the margin, since every cell sets the step. A run whose t gains under 1e-9 in 500 looks is now stopped,
+as undecided; no label rule changed, and no stored run would have been stopped.
 
 **Is that change of label a threshold?** Written at 03:47 UTC on 27 December 2026, before the table below was made.
 The reading under test: the horizon of the runs near p* sits at the end, and the bisection follows where it crosses the
@@ -691,6 +692,48 @@ is that labels which alternate while 2m/r stays between 0.4992 and 0.5003 are ru
 hold only if no step 0.15 run of solution 2 had ended. One had, at p = 0.000186112518 in the step test above (a black
 hole, deep 2m/r 0.5001). So the rules of 04:32 stand, and what the changed rule would say is given beside them.
 
+**The result: the two steps disagree, so it is not decided.** Solution 1's control at step 0.15 is a threshold with one
+change of label, at p* = -0.0090689344, 7.5e-6 from step 0.3. s falls 69- and 44-fold towards it, and the five full
+echoes are within 0.07 % of 2.389189.
+
+| Solution 2, E = 1e-5, h = 1/1024 | step 0.3 | step 0.15 |
+| :-- | :-- | :-- |
+| change of label at p | 0.000186112532 | 0.000187492966 |
+| changes of label | 5, within 8e-10 | 1, among 182 runs |
+| smallest s of the two runs next to p*: black hole, other | 4.10e-4, 4.11e-4 | 2.4e-7, 2.1e-6 |
+| largest deep 2m/r of the two | 0.500, 0.4996 | 0.504, 0.077 |
+| what the other side does | halted at the end | disperses |
+| the committed rule | not a threshold | threshold: s falls 104- and 81-fold |
+
+Of the rules set at 04:32, one change within 1e-5 of the old p* passes; s within 20 % of 4.10e-4 and 2m/r without a jump
+fail. The changed rule of 04:34, which does not rule, fails too: the two verdicts differ. So the sentence "in runs whose
+domain ends at 1.15 there is no threshold at this change of label" is true at step 0.3 only, and is not the result.
+
+At step 0.15 the 103 p of the step 0.3 runs change label once. 13 runs were then added on the dispersing side, which the
+move of p* had left with two runs near p*, and the bisection was carried to 2e-13. The runs at p = 0.00018611 to
+0.00018692 that are no deep collapse at step 0.3, halted at the end with the bump at 2m/r = 0.50 to 0.42, are black
+holes at step 0.15: their bump goes on to 0.5. So the change of label at step 0.3 was where the error at the end stopped
+a run before its collapse finished.
+
+**At step 0.15 the data near solution 2 reach solution 1.** The two runs next to p* share ten zeros. The distances are
+those of the black hole run:
+
+| zero | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| :-- | --: | --: | --: | --: | --: | --: | --: | --: |
+| period from it | 2.895 | 2.842 | 2.207 | 2.302 | 2.425 | 2.379 | 2.391 | 2.389 |
+| distance to solution 1 | 0.030 | 0.031 | 0.033 | 0.110 | 0.010 | 0.001 | 0.000 | 0.000 |
+| distance to solution 2 | 0.000 | 0.001 | 0.006 | 0.092 | 0.091 | 0.095 | 0.092 | 0.093 |
+
+The first echo is within 0.25 % of solution 2's period, and two later ones, from zeros 6 and 8, are within 0.41 % of
+solution 1's at a distance of at most 0.0012 from it. So the pass conditions of this test, in the words that set them,
+are met at step 0.15, and `check --part=step` grades that. The older bar, used at step 0.3, first asks for the distance
+to solution 2 to pass 0.1. Runs on solution 1 are only 0.089 to 0.093 from solution 2 from their third zero on, as its
+own control shows, so a run that reaches solution 1 need not meet that mark. The bar is left as it was written.
+
+The fields next to the end move by 1e-2 to 1e-1 with the time step from t = 0.602 on. Only two steps and one grid were
+tried on solution 2, p* moves by 1.4e-6 between them, and a third step, which would tell whether 0.15 is converged, was
+not run. So whether solution 2 can be reached in a collapse stays open.
+
 Commands, from `solver/matter`, with RAW the folder `I1331-tuned-win2` of choptuik-large-d-raw2 (the states are named in
 its README):
 
@@ -699,12 +742,16 @@ python3 near_tuned.py data --state=STATE.npz --like=S.npz --K=512 --out=base.npz
 python3 near_tuned.py bisect --data=base.npz --lo=-0.02 --hi=0 --dir=RAW/bis/s1_K512_a
 python3 near_tuned.py run --data=base.npz --E=1e-5 --p=0.00018611251768261333 --zeros=40 --at=0.55,0.59,0.597,0.602,0.606,2.0 --out=RAW/mend/ref.npz
 python3 near_tuned.py mend --ref=RAW/mend/ref.npz --floor=RAW/mend/floor.npz RAW/mend/old.npz RAW/mend/B.npz RAW/mend/C.npz
+python3 near_tuned.py bisect --data=base.npz --lo=-0.02 --hi=0 --cfl=0.15 --dir=RAW/bis/s1_K512_a_cfl0.15
+python3 near_tuned.py scan --data=base.npz --like=RAW/bis/s2_K1024_a_E1e-5 --E=1e-5 --cfl=0.15 --dir=RAW/bis/s2_K1024_a_E1e-5_cfl0.15
 python3 near_tuned.py table RAW --out=data/near_tuned.csv
 python3 near_tuned.py check
 python3 near_tuned.py check --part=control
+python3 near_tuned.py check --part=step
 ```
 
 `check` grades every bar and exits 1: solution 2's are missed. `--part=control` leaves out solution 2's tuned runs and
-passes; `--mutate=two`, `stretch`, `off`, `label` and `target` each make it exit 1. The mended ends are the `run` line
-with `--x0=1.00` and one of `--speed=1.10`, `--margin=32` or `--fill`, the floor with `--chunk=8`, and the other steps
-with `--cfl=0.25`.
+passes; `--mutate=two`, `stretch`, `off`, `label`, `target`, `race`, `shallow`, `second` and `rounding` each make it
+exit 1. `--part=step` is the test at step 0.15 alone: it misses the bars on s and on 2m/r, and `--mutate=step` misses
+all seven. The mended ends are the `run` line with `--x0=1.00` and one of `--speed=1.10`, `--margin=32` or `--fill`, the
+floor with `--chunk=8`, and the other steps with `--cfl=0.25`.
