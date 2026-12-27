@@ -28,7 +28,7 @@ no count comes from the walk there.  --no_walk then refines 0, 1, 2, the startin
 Arnoldi values with Re >= x, and states no count; --step_tol sets where a refinement stops (1e-24), --max_lu the factorizations it may take (30).  --shifts=a+bj,...
 then runs inverse iteration at each shift (--inner residual corrections a solve, 4) and refines: the eigenvalue reached is the nearest one, so that none lies
 closer to the shift.  This is how the region that no walk covers is searched; it is not a count.
---factor=dd (with --lu=block --no_walk) takes that LU in complex double-double (mode_hlu_dd.cpp), for blocks whose condition float64 cannot precondition.
+--factor=dd (with --lu=block --no_walk) takes that LU in complex double-double (multidouble's HessenbergCLu), for blocks whose condition float64 cannot precondition.
 --walk_only --line=x (with --lu=block) walks alone, along Re = x, where the two scalings still agree.  A conjugate is taken from its partner (the fields are real).  --left also
 refines that block's values left of the line.
 
