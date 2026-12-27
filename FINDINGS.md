@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-61 discovery · 734 result · 100 negative · 127 correction · 8 retraction · 70 superseded
+61 discovery · 735 result · 100 negative · 127 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -74,6 +74,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1184"></a>F1184 | 2026-12-27 | At every real D ≥ 10026/13 each of solution 1's three counted spherical modes is simple: a zero's order equals the root space of the linearized equations and of the flow over one echo, so rank P = 3, no Jordan block. On smooth data the rest decays like e^(−0.1Tm) over m echoes. This closes steps S1 and L5 of the threshold plan. One reading, no independent review. | proved | stability mode count | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1182"></a>F1182 | 2026-12-27 | What a theorem that solution 1 is the threshold of collapse would need: nine lemmas. Four are in hand for spherical data at finite D >= 772 (the solution, a space of smooth data with a bounded one-echo map, the modes, the count of one). Five are open. The last, that one side collapses and the other disperses, is out of reach: it needs the region outside the light cone. | measured | stability mode count | [#1334](https://github.com/nmoinvaz/choptuik-large-d/issues/1334) |
 | <a id="f1181"></a>F1181 | 2026-12-27 | Solution 2 has three real growing rates at D 13.18, 13.92, 14.93 and 16.27 too (1.5077, 2.1644, 2.6435 at D 16.27). With them in the fit the two upper ones meet between D 16.7 and 22.4, a spread over fits (17.2 to 25.6 before). At D 18.06 the upper one was not found at 32 points. The rates read at D 20.04 from unpolished states are not used. | numerical evidence | stability mode count | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1179"></a>F1179 | 2026-12-27 | Collocation in ln(1 + U/u0), in pieces, with the weak directions at the light cone in 64 digits, takes 1 to 4 % of the center series' time where both solve (solution 4 at D 8, 6 at D 11 and 12) and agrees with it at all 17 shared points, the largest difference 4.8e-8. Its memory grows with the number of pieces and not with its square. | numerical evidence | numerics method | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
