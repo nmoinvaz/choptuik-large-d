@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="360" height="294" viewBox="0 0 360 294" font-family="system-ui, sans-serif">
 <style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
 <rect width="360" height="294" fill="#ffffff"/>
-<rect x="52.0" y="14" width="29.7" height="236" fill="#e3ecf8"/>
+<rect x="52.0" y="14" width="34.0" height="236" fill="#e3ecf8"/>
 <line x1="52.0" y1="14.0" x2="52.0" y2="250.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="52.0" y="265.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
 <line x1="110.8" y1="14.0" x2="110.8" y2="250.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -32,8 +32,8 @@
 <g><circle cx="52.0" cy="178.1" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>certified at D = infinity: 1.6438937451253575</title></g>
 <polyline fill="none" stroke="#eb6834" stroke-width="1.8" points="52.00,221.67 52.74,221.05 54.94,219.18 56.01,218.28 56.56,217.82 58.58,216.12 59.89,215.02 63.37,212.11 67.93,208.31 68.42,207.90 71.73,205.17 73.54,203.68 74.62,202.79 75.71,201.89 76.71,201.07 78.97,199.21 81.70,196.99 87.00,192.68 87.43,192.32 94.61,186.53 101.83,180.75 112.00,172.68 113.99,171.11 127.38,160.63 145.33,146.78 146.88,145.60 162.94,133.40 174.50,124.71 179.83,120.74 182.67,118.62 185.20,116.74 185.64,116.41 188.74,114.11 192.00,111.70 210.92,97.80 224.94,87.60 227.90,85.45 273.83,52.63 321.72,19.13"/>
 <g><circle cx="52.0" cy="221.7" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>certified at D = infinity: 1.496022781007737</title></g>
-<g><circle cx="81.7" cy="162.9" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>certified at D = 200</title></g>
-<text x="86.7" y="240.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">D ≥ 200: first solution proved</text>
+<g><circle cx="86.0" cy="160.8" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>certified at D = 175</title></g>
+<text x="91.0" y="240.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">D ≥ 175: first solution proved</text>
 <text x="149.0" y="114.3" font-size="11" fill="#2a78d6" text-anchor="end" font-weight="normal">first solution</text>
 <text x="178.4" y="149.7" font-size="11" fill="#eb6834" text-anchor="start" font-weight="normal">second solution</text>
 </svg>

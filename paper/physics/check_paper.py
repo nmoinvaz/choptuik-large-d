@@ -126,7 +126,7 @@ rc = [(float(r["D"]), float(abs(D(r["Choptuik"]) - D(r["RT"])))) for r in by if 
 tl = min(d for d, _, r in fin["1"] if r["method"].startswith("Choptuik")); has(f"third form: {len(rc)} dimensions, {min(rc)[0]} to {max(rc)[0]}, {max(t[1] for t in rc):.2e}; above 3.047 {max(up):.2e}; the others start at {tl}", "to $3.6\\times10^{-10}$ at $56$ dimensions from $3.0048$ to $140$", "to $6.4\\times10^{-13}$ at those above $3.047$", "below $D=3.0048$",
     ok=len(rc) == 56 and max(t[1] for t in rc) < 3.6e-10 and max(up) < 6.4e-13 and f"{min(rc)[0]:.4f}" == "3.0048" and max(rc)[0] == 140 and f"{tl:.4f}" == "3.0048")
 has("D = 4 against 80 digits", "$80$ digits, to $10^{-33}$", ok="| 4 | 64, quad | 1.0×10⁻³³ | 10⁻⁸⁰ |" in note("RT_FORMULATION.md"))
-has("224 stored solutions", "all $224$ stored solutions between $D=200$ and $299.6$", ok="has 224 stored solutions for" in " ".join((ROOT / "paper/math/main.tex").read_text(encoding="utf-8").split()))
+has("254 stored solutions", "all $254$ stored solutions between $D=175$ and $299.6$", ok="has 254 stored solutions for" in " ".join((ROOT / "paper/math/main.tex").read_text(encoding="utf-8").split()))
 has("growth 2^97 at D = 100", "$1.6\\times10^{29}$", ok=f"{2.0 ** 97:.1e}" == "1.6e+29")
 # further solutions
 cr = [(float(r["D"]), r) for r in best]; two = {t[0]: t[1] for t in fin["2"]}; one = {t[0]: t[1] for t in fin["1"]}
@@ -209,7 +209,7 @@ ffs, ldi = note("FACTORED_FORM_S.md"), note("LARGE_D_INNER.md"); has("orders at 
 has("rounding in powers of 1 - x^2 (LARGE_D_INNER.md 2 and 4)", "less than $10^2$ at $D=100$, but by more than $10^{14}$ at $D=245$", ok="| affine, amplification of noise on U, V | 7.2e1 | 2.5e4 | 7.2e9 | 8.4e14 |" in ldi and "| 2.3e+01 | 108 |" in ldi and "| 2.9e+15 | 146 |" in ldi)
 has("start of the second solution", "$D=1291$", ok="was started at D 1291" in note("ECHO_LADDER.md"))
 theorem = " ".join((ROOT / "paper/math/main.tex").read_text(encoding="utf-8").split()); theorem = theorem.replace("For every real $D\\ge772$", "For every real $D\\ge1114$") if mut == "proved" else theorem
-has("the ranges proved in the math paper", "exists for every $D\\ge200$ and at $D=\\infty$, and that it has one growing mode for $D\\ge772$", "proves it for $D\\ge772$", "for $D\\ge200$ contain all", ok="\\newcommand{\\Dlow}{200}" in theorem and "For every real $D\\ge772$ and for $D=\\infty$ the solution of Theorem~\\ref{th:branch} has exactly three modes" in theorem)
+has("the ranges proved in the math paper", "exists for every $D\\ge175$ and at $D=\\infty$, and that it has one growing mode for $D\\ge772$", "proves it for $D\\ge772$", "for $D\\ge175$ contain all", ok="\\newcommand{\\Dlow}{175}" in theorem and "For every real $D\\ge772$ and for $D=\\infty$ the solution of Theorem~\\ref{th:branch} has exactly three modes" in theorem)
 # numbers that are taken from the cited papers or define a range
 FREE = ["$\\Delta=3.445452402(3)$", "$\\gamma\\simeq0.374$", "$3.02\\le D\\le14$", "$3.05\\le D\\le5.5$", "$\\Dinf\\approx1.6439$", "up to $D=200$", "(D-3)^{0.15}$", "$0.15$ as a lower", "$D=3.05$", "32 are enough at $D=70$", "192 to 256 points", "at $D=100$"]
 for t in FREE: left = left.replace(t, " @ ")
