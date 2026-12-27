@@ -320,8 +320,10 @@ def bar(tol):
 
 
 def compare(path, kw):
-    """both loops with the same options, then the step sizes and the end state side by side"""
-    bits = int(kw.get("bits", 160))
+    """both loops with the same options, then the step sizes and the end state side by side. The fast loop works in whole 64-bit
+    limbs, so both run at bits rounded up to a multiple of 64: a step size is a double from a ratio of logs of the series, and
+    series that differ in the last of 300 bits against 330 bits move a step size by a few ulp."""
+    bits = -(-int(kw.get("bits", 160)) // 64) * 64
     opts = (int(kw.get("J", 40)), int(kw.get("Jc", 80)), float(kw.get("s0", 0.1)), float(kw.get("send", 40)), float(kw.get("tol", 1e-30)))
     mut = kw.get("mutate")
     out = []

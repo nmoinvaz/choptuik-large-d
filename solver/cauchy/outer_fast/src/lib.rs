@@ -27,7 +27,7 @@ pub struct Cfg<const N: usize> {
     pub m0: Vec<Big<N>>,
 }
 
-fn pow10(x: f64) -> f64 {
+pub fn pow10(x: f64) -> f64 {
     std::hint::black_box(10.0f64).powf(x)
 }
 
