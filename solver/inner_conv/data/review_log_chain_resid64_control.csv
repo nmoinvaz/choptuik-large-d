@@ -1,0 +1,16 @@
+block,max_author,max_mine,max_difference
+first rows,4.775e-29,4.775e-29,2.458e-48
+second rows,2.590e-28,2.590e-28,1.565e-46
+cone rows,7.192e-34,7.192e-34,3.996e-51
+phase,5.045e-82,5.045e-82,0.000e+00
+step,author's residual,2.762e-21,period -2.651e-22
+step,my residual,2.869e-21,period -1.717e-22
+gain,first rows harmonic 10 point 140 at the cone,-4.367e+26,period per unit residual
+gain,second rows harmonic 10 point 140 at the cone,-2.380e+26,period per unit residual
+gain,first rows harmonic 10 point 96 at the last cut,-1.188e+26,period per unit residual
+gain,first rows harmonic 10 point 33 at the first cut,+3.636e+08,period per unit residual
+gain,first rows harmonic 10 point 1 next to the center,+4.661e+05,period per unit residual
+gain,"cone rows harmonic 10 point 0 cone equation, harmonic 10",+4.685e-04,period per unit residual
+bound,float64,1.1e-16,"a relative error of every residual row of that size moves the period by at most (gain of the cone row) x eps x |row|, see the gain lines"
+bound,double-double,1e-32,"a relative error of every residual row of that size moves the period by at most (gain of the cone row) x eps x |row|, see the gain lines"
+bound,quad-double,1e-64,"a relative error of every residual row of that size moves the period by at most (gain of the cone row) x eps x |row|, see the gain lines"

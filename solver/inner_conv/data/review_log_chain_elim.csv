@@ -1,0 +1,9 @@
+fault,result,difference_over_step,last_sweep,verdict
+none,returned,6.2e-14,4.4e-13,caught
+shift,returned,9.7e-08,1.0e-05,NOT CAUGHT
+shift1000,stopped: refinement stalls at 1e+00 after 2 passes,nan,nan,caught
+factor,returned,5.9e-14,4.4e-13,caught
+factor1e-3,stopped: refinement stalls at 3e-01 after 2 passes,nan,nan,caught
+small,returned,4.4e-01,1.0e-12,NOT CAUGHT
+cut,returned,7.3e-14,4.4e-13,caught
+nosmall,stopped: the last sweep over the whole system still changes the step by 1e+00,nan,nan,caught

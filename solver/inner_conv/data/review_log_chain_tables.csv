@@ -1,0 +1,62 @@
+state,table,kind,largest_relative_error
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,u (points),qd,9.918e-52
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 0 U d/dU,qd,1.235e-51
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 0 d/dU,qd,5.931e-50
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 0 half integral,qd,2.866e-51
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 1 U d/dU,qd,4.078e-50
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 1 d/dU,qd,5.931e-50
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 1 half integral,qd,2.866e-51
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 2 U d/dU,qd,5.193e-50
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 2 d/dU,qd,5.931e-50
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 2 half integral,qd,2.866e-51
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 3 U d/dU,qd,7.236e-50
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 3 d/dU,qd,7.739e-50
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 3 half integral,qd,4.261e-51
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,B,qd,7.770e-66
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,Bt,qd,9.070e-66
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,C,qd,7.770e-66
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,Ct,qd,9.044e-66
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,P,qd,1.549e-65
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,PC,qd,1.549e-65
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,FC,qd,9.496e-66
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,FS,qd,7.924e-66
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,e,qd,9.496e-66
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,e1,qd,9.496e-66
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,n,qd,0.000e+00
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,beta,qd,4.059e-52
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,dbeta,qd,1.646e-51
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,beta2,qd,4.434e-51
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,dbeta2,qd,1.469e-51
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,at1,qd,1.399e-51
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,u (points),dd,4.336e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 0 U d/dU,dd,1.056e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 0 d/dU,dd,3.078e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 0 half integral,dd,4.308e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 1 U d/dU,dd,2.126e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 1 d/dU,dd,1.880e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 1 half integral,dd,3.918e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 2 U d/dU,dd,2.415e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 2 d/dU,dd,3.014e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 2 half integral,dd,3.581e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 3 U d/dU,dd,4.310e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 3 d/dU,dd,1.987e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,piece 3 half integral,dd,3.680e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,B,dd,3.007e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,Bt,dd,3.034e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,C,dd,3.007e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,Ct,dd,3.767e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,P,dd,1.645e-32
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,PC,dd,1.645e-32
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,FC,dd,3.081e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,FS,dd,3.083e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,e,dd,3.081e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,e1,dd,3.081e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,n,dd,0.000e+00
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,beta,dd,3.027e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,dbeta,dd,3.898e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,beta2,dd,4.567e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,dbeta2,dd,3.798e-33
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,at1,dd,4.151e-34
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,k at cut 0,dd,6.877e-16
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,k at cut 1,dd,9.603e-16
+x6_D12_M65_N3x32+64_1.3_0.0414_n1.npz,k at cut 2,dd,7.122e-16

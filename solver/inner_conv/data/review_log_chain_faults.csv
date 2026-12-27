@@ -1,0 +1,10 @@
+command,mutate,exit,expected
+cut,none,0,0
+cut,jump,1,1
+cut,dim,1,1
+cut,harm,1,1
+cut,period,1,1
+tables,none,0,0
+tables,dd,1,1
+resid64,none,0,0
+resid64,entry,1,1
