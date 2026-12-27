@@ -1,7 +1,10 @@
 """A mode of the RT shooting solver (solver/rt/shoot, `rtshoot modes`) as a perturbation of near_start.py's data.
 
-    python3 rt_shape.py STATE.rts DATA.npz [VECTORS.bin] [--mode=0] [--out=SHAPE.npz] [--mutate=rate:L|sign]
+    python3 rt_shape.py STATE.rts DATA.npz [VECTORS.bin] [--mode=0] [--out=SHAPE.npz] [--mutate=rate:L|sign|frame]
     python3 rt_shape.py measure CTRL.npz RUN.npz SHAPE.npz [OTHER.npz ...] [--angle=5] [--off=0.05]
+
+    python3 rt_shape.py table DIR1 CTRL1 DIR2 --out=data/near_start_modes.csv
+    python3 rt_shape.py check data/near_start_modes.csv [--mutate=control|expected|linear]
 
 measure takes the image of one perturbed pass (RUN) less its control's, half a period later, and the shape at tau0, both
 less their parts along the two symmetry directions, on x <= 1: F = <image, shape> / <shape, shape> against
@@ -15,6 +18,7 @@ x = r / r(xi = 1) on it. The slice's time t at the centre is the one unknown, fi
 data: exact[0]). The mode adds e^(rate t) f(t, xi) to the state; its p and m at fixed x are the shape. Which slice and
 which unit of length are chosen changes the shape by the two symmetry directions only, which the angle test takes out.
 """
+import csv
 import json
 import os
 import sys
@@ -178,7 +182,7 @@ def at(y, t, rate, t0):
     return out
 
 
-def slice_(S, t_c, eps, xi_top=XI_TOP):
+def slice_(S, t_c, eps, xi_top=XI_TOP, mutate=None):
     """the polar slice from the centre at t_c of the state y + eps dy: xi, ln r, p, m"""
     mu, rate = S.mu, S.rate
     cache = {}
@@ -209,8 +213,9 @@ def slice_(S, t_c, eps, xi_top=XI_TOP):
     p, m = np.zeros(len(xs)), np.zeros(len(xs))
     for i, xi in enumerate(xs[1:], 1):
         v = fields_(float(xi), float(t[i]))
-        p[i] = xi * v[5] / (np.sqrt(2) * (mu - xi * v[1]))
-        m[i] = xi * v[6] / (np.sqrt(2) * (mu - xi * v[2]))
+        w2 = (0.0, 0.0) if mutate == "frame" else (v[1], v[2])     # frame: D r / r taken as mu / xi
+        p[i] = xi * v[5] / (np.sqrt(2) * (mu - xi * w2[0]))
+        m[i] = xi * v[6] / (np.sqrt(2) * (mu - xi * w2[1]))
     lnr = np.full(len(xs), -np.inf)
     lnr[1:] = g[1:] + np.log(xs[1:])
     lnr -= lnr[np.argmin(np.abs(xs - 1.0))]
@@ -225,13 +230,13 @@ def on(x, xs, xr, p, m):
     return [make_interp_spline(xr, v, k=5)(x) for v in (p, m)]
 
 
-def fit_time(S, x, truth):
+def fit_time(S, x, truth, mutate=None):
     """t_c at which the slice's p, m are the data's"""
     from scipy.optimize import least_squares
     near = x <= 1.0
 
     def res(a):
-        xs, xr, p, m = slice_(S, float(a[0]), 0.0)
+        xs, xr, p, m = slice_(S, float(a[0]), 0.0, mutate=mutate)
         P, Mm = on(x[near], xs, xr, p, m)
         return np.concatenate([P - truth[0][near], Mm - truth[1][near]])
     scan = np.linspace(0, 4 * np.pi, 33)[:-1]
@@ -265,16 +270,105 @@ def measure(pos, kw):
     out = dict(run=os.path.basename(pos[1]), cells=C["meta"]["cells"], eps=A["meta"]["eps"], lam=lam, expected=want, F=F,
                off=off, angle_deg=angle, largest_image=float(np.abs(W).max()) * A["meta"]["eps"],
                shape_parts=part, rest=rest, passed=ok)
-    print(json.dumps(out))
-    print(("PASS" if ok else "FAIL") + f": {out['run']}: F {F:.4f} against {want:.4f} ({100 * off:+.2f} %), angle {angle:.2f} deg")
-    return 0 if ok else 1
+    return out
+
+
+def image(path, ctrl):
+    """(p, m) of a pass's image per unit amplitude, x <= 1"""
+    import near_start as ns
+    C, A = ns.load_run(np, ctrl), ns.load_run(np, path)
+    return ns.fields(np, (A["samples"][8] - C["samples"][8])[:2])[:, :ns.N_X1 + 1] / A["meta"]["eps"]
+
+
+# name, solution, mode, cells, the accept bar's |F - expected| / |expected|; the controls must fail
+ROWS = [("m", 1, 1, c, 0.02) for c in (4096, 8192)] + [(f"m{k}", 2, k, c, 0.05) for k in (1, 2, 3) for c in (4096, 8192)]
+CONTROLS = [("rate", 2, 2, 4096, 0.05), ("sign", 2, 2, 4096, 0.05)]
+
+
+def table(pos, kw):
+    """the CSV of all the passes: rt_shape.py table DIR1 CTRL1 DIR2 --out=CSV. DIR1 holds solution 1's passes m_N and
+    m10_N and its shape.npz, CTRL1 its ctrlpw_N; DIR2 solution 2's, with shape_m1..3, shape_rate and shape_sign"""
+    dir1, ctrl1, dir2 = pos
+    head = ["run", "solution", "mode", "control", "cells", "lambda", "eps", "expected", "F", "off", "angle_deg",
+            "part_m1", "part_m2", "part_m3", "rest", "largest_image", "linearity"]
+    rows = []
+    for name, sol, mode, cells, bar in ROWS + CONTROLS:
+        folder = dir1 if sol == 1 else dir2
+        ctrl = os.path.join(ctrl1 if sol == 1 else dir2, f"ctrlpw_{cells}.npz")
+        run = os.path.join(folder, f"{name}_{cells}.npz")
+        if sol == 1:
+            shapes = [os.path.join(folder, "shape.npz")]
+        else:
+            mine = os.path.join(folder, f"shape_{name}.npz")
+            shapes = [mine] + [os.path.join(folder, f"shape_m{k}.npz") for k in (1, 2, 3) if k != mode]
+        o = measure([ctrl, run] + shapes, {})
+        parts = dict(zip([mode] + [k for k in (1, 2, 3) if k != mode], o["shape_parts"])) if sol == 2 else {}
+        big = os.path.join(folder, f"{name}10_{cells}.npz")
+        lin = ""
+        if os.path.exists(big):
+            a, b = image(run, ctrl), image(big, ctrl)
+            lin = float(np.abs(a - b).max() / np.abs(a).max())
+        control = 0 if name.startswith("m") else 1
+        rows.append([f"{name}_{cells}", sol, mode, control, cells, o["lam"], o["eps"], o["expected"], o["F"], o["off"],
+                     o["angle_deg"], parts.get(1, ""), parts.get(2, ""), parts.get(3, ""), o["rest"],
+                     o["largest_image"], lin])
+    with open(kw["out"], "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(head)
+        w.writerows([[f"{v:.10g}" if isinstance(v, float) else v for v in r] for r in rows])
+    print(f"{len(rows)} rows in {kw['out']}")
+    return 0
+
+
+def check(pos, kw):
+    """the accept bars on the CSV: every mode's angle under 5 degrees and F within its bar (2 % for the pilot, 5 % for
+    solution 2), every control over 5 degrees, every linearity difference under 1e-5. --mutate=control holds a control to
+    a mode's bar, mutate=expected takes F for another mode's, mutate=linear tightens the linearity bar to 1e-12; each
+    must exit 1"""
+    mutate = kw.get("mutate")
+    bad = 0
+    with open(pos[0], newline="") as f:
+        rows = list(csv.DictReader(f))
+    bars = {f"{n}_{c}": b for n, _, _, c, b in ROWS + CONTROLS}
+    if sorted(bars) != sorted(r["run"] for r in rows):
+        print("FAIL: the rows are not the runs expected")
+        return 1
+    for r in rows:
+        control = r["control"] == "1" and not (mutate == "control" and r["run"] == "sign_4096")
+        F, want, angle = float(r["F"]), float(r["expected"]), float(r["angle_deg"])
+        if mutate == "expected" and r["run"] == "m2_4096":
+            want *= 1.1
+        if control:
+            ok = angle >= 5.0
+            print(f"{r['run']:10s} control: angle {angle:7.2f} deg, " + ("fails the angle test, as it must" if ok
+                                                                       else "FAIL: it passes the angle test"))
+        else:
+            ok = angle < 5.0 and abs(F / want - 1) <= bars[r["run"]]
+            print(f"{r['run']:10s} F {F:9.4f} of {want:9.4f} ({100 * (F / want - 1):+.2f} %), angle {angle:5.2f} deg "
+                  + ("PASS" if ok else "FAIL"))
+        if r["linearity"]:
+            lin, top = float(r["linearity"]), 1e-12 if mutate == "linear" else 1e-5
+            if lin > top:
+                ok = False
+                print(f"{r['run']:10s} FAIL: 10x the amplitude changes the image by {lin:.1e}, over {top:g}")
+        bad += not ok
+    print("passed" if not bad else f"FAIL: {bad} rows")
+    return 1 if bad else 0
 
 
 def main():
     pos = [a for a in sys.argv[1:] if not a.startswith("--")]
     kw = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--"))
     if pos[:1] == ["measure"]:
-        return measure(pos[1:], kw)
+        o = measure(pos[1:], kw)
+        print(json.dumps(o))
+        print(("PASS" if o["passed"] else "FAIL") + f": {o['run']}: F {o['F']:.4f} against {o['expected']:.4f} "
+              f"({100 * o['off']:+.2f} %), angle {o['angle_deg']:.2f} deg")
+        return 0 if o["passed"] else 1
+    if pos[:1] == ["table"]:
+        return table(pos[1:], kw)
+    if pos[:1] == ["check"]:
+        return check(pos[1:], kw)
     if len(pos) not in (2, 3):
         sys.exit(__doc__)
     mutate = kw.get("mutate")
@@ -284,9 +378,12 @@ def main():
     from near_start import N_X, N_X1
     x = np.arange(N_X + 1) / N_X1
     truth = [ex[0], ex[1]]
-    t_c, off = fit_time(S, x[x <= 1.0], [v[x <= 1.0] for v in truth])
+    t_c, off = fit_time(S, x[x <= 1.0], [v[x <= 1.0] for v in truth], mutate)
     print(f"D {S.D:g} M {S.M} mu {S.mu:.12f} Delta {S.delta:.11f} rate {S.rate:.12f} lambda {S.lam:.10f}")
     print(f"  node mismatch of the state and mode {S.jump:.1e}; t at the centre {t_c:.10f}; p, m against the data {off:.1e}")
+    if off > 1e-8:
+        print("FAIL: the slice is not the data's")
+        return 1
     if "out" not in kw:
         return 0
     eps = 1e-5 / max(1.0, float(np.abs(S(0.5)[1]).max()))
