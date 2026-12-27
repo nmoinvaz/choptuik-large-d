@@ -5,6 +5,8 @@
                       [--mutate=two|stretch]                                          (needs numba)
     near_tuned.py bisect --data=base.npz --lo=P --hi=P --dir=OUT [--pair=a|b] [--procs=11] [--tol=1e-14]
     near_tuned.py analyze DIR [OFF.npz ...]          (writes DIR/analysis.json; OFF: runs with p off p*)
+    near_tuned.py table RAW [--out=data/near_tuned.csv]    (RAW: the raw folder with regrid/ and bis/)
+    near_tuned.py check [--mutate=two|stretch|off|label|target]     (exit 1 on a missed bar; every mutation must miss one)
     near_tuned.py dist --s1=SERIES.npz --s2=SERIES.npz [--like=S.npz] run.npz ...        (needs multidouble, scipy)
 
 The data are near_start.py's slice of a series state (j0 = 53, D = 12) with S (E g + p h) added to Pt, S the largest of
@@ -458,10 +460,9 @@ def analyze(folder, controls=()):
     off = []
     for c in controls:
         run = load(c)
-        m = common(run["zeros"], z)
-        periods = full_periods(run["zeros"][:m])
-        off.append(dict(p=run["meta"]["p"], outcome=run["meta"]["outcome"], shared_zeros=m,
-                        full_periods=periods, at_solution_1=sum(abs(v / DELTA[1] - 1) < 0.01 for v in periods)))
+        periods = full_periods(run["zeros"])
+        off.append(dict(p=run["meta"]["p"], outcome=run["meta"]["outcome"], zeros=len(run["zeros"]),
+                        shared_zeros=common(run["zeros"], z), full_periods=periods))
     out = dict(folder=os.path.basename(folder), K=lo["meta"]["K"], pair=lo["meta"]["pair"], state=lo["meta"]["state"],
                E=lo["meta"]["E"], size=lo["meta"]["size"], pstar=pstar, width=width, zeros=z.tolist(), tstar=tstar,
                half_periods=half, full_periods=full_periods(z), departure=points, gamma_fit=float(slope),
@@ -469,6 +470,146 @@ def analyze(folder, controls=()):
     with open(os.path.join(folder, "analysis.json"), "w", newline="\n") as f:
         json.dump(out, f, indent=1)
     return out
+
+
+# ------------------------------------------------------------------ the table and the bars
+
+COLUMNS = ("row", "sol", "K", "pair", "mode", "p", "outcome", "index", "zero", "half_period", "full_period", "d1",
+           "d2", "zeros", "max_mu", "max_mu_at", "end_mu", "end_mu_at", "label_before", "width", "tstar",
+           "factor_per_echo")
+
+
+def zero_rows(run, zeros, dist_file=None, **head):
+    """one row per zero (and one for t = 0): the periods that start there, and the distances just after it"""
+    near = []
+    if dist_file and os.path.exists(dist_file):
+        with open(dist_file) as f:
+            near = json.load(f)
+    half = half_periods(zeros) if len(zeros) > 2 else []
+    full = full_periods(zeros)
+    out = []
+    for k in range(len(zeros) + 1):
+        row = dict(head, row="zero", index=k, p=run["meta"]["p"], outcome=run["meta"]["outcome"])
+        if k:
+            row["zero"] = repr(float(zeros[k - 1]))
+            if k <= len(half):
+                row["half_period"] = f"{half[k - 1]:.6f}"
+            if k % 2 and (k - 1) // 2 < len(full):
+                row["full_period"] = f"{full[(k - 1) // 2]:.6f}"
+        after = [v for v in near if v["t"] >= (zeros[k - 1] if k else 0.0)]
+        if after:
+            row["d1"], row["d2"] = f"{after[0]['d1']:.4f}", f"{after[0]['d2']:.4f}"
+        out.append(row)
+    return out
+
+
+def table(raw, out):
+    import csv
+    import glob
+    rows = []
+    for name in ("on_K512", "on_K1024", "off_K512", "off_K1024", "two", "stretch"):
+        path = os.path.join(raw, "regrid", name + ".npz")
+        run = load(path)
+        mode = {"off": "fixed", "on": "regrid"}.get(name.split("_")[0], name)
+        rows += zero_rows(run, run["zeros"], path[:-4] + ".dist.json", sol=1, K=run["meta"]["K"], pair="-", mode=mode)
+    for folder in sorted(glob.glob(os.path.join(raw, "bis", "s[12]_K*_[ab]"))):
+        sol, K, pair = os.path.basename(folder).split("_")
+        head = dict(sol=int(sol[1:]), K=int(K[1:]), pair=pair)
+        with open(os.path.join(folder, "bisect.json")) as f:
+            B = json.load(f)
+        with open(os.path.join(folder, "analysis.json")) as f:
+            A = json.load(f)
+        old, before = folder + "_oldtest", {}
+        if os.path.exists(old):
+            with open(os.path.join(old, "bisect.json")) as f:
+                before = {v[0]: v[1] for v in json.load(f)["runs"]}
+        factor = math.exp(DELTA[1] / A["gamma_fit"]) if A["gamma_fit"] > 0 else float("nan")
+        rows.append(dict(head, row="bisection", mode="tuned", p=repr(A["pstar"]), width=f"{A['width']:.2e}",
+                         tstar=repr(A["tstar"]), zeros=len(A["zeros"]), factor_per_echo=f"{factor:.2f}"))
+        lo = os.path.join(folder, f"run_{B['lo']!r}")
+        rows += zero_rows(load(lo + ".npz"), np.array(A["zeros"]), lo + ".dist.json", mode="tuned", **head)
+        for mode, file in (("off+", "off_plus"), ("off-", "off_minus")):
+            run = load(os.path.join(folder, file + ".npz"))
+            rows += zero_rows(run, run["zeros"], mode=mode, **head)
+        for v in B["runs"]:
+            v = dict(zip(RUN, v))
+            rows.append(dict(head, row="run", mode="bisection", p=repr(v["p"]), outcome=v["outcome"], zeros=v["zeros"],
+                             max_mu=f"{v['max_mu']:.4f}", max_mu_at=f"{v['max_mu_at']:.4f}",
+                             end_mu=f"{v['end_mu']:.4f}", end_mu_at=f"{v['end_mu_at']:.4f}",
+                             label_before=before.get(v["p"], "-" if before else "")))
+    with open(out, "w", newline="") as f:
+        w = csv.DictWriter(f, COLUMNS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    print(len(rows), "rows ->", out)
+
+
+MUTATIONS = ("two", "stretch", "off", "label", "target")
+
+
+def check(path, mutate=""):
+    """the bars, from the table alone; returns the number missed"""
+    import csv
+    assert mutate in ("",) + MUTATIONS, mutate
+    with open(path, newline="") as f:
+        rows = list(csv.DictReader(f))
+    delta = {1: DELTA[2], 2: DELTA[1]} if mutate == "target" else DELTA
+    missed = []
+
+    def bar(ok, text):
+        print("PASS" if ok else "FAIL", text)
+        if not ok:
+            missed.append(text)
+
+    def pick(**want):
+        return [v for v in rows if all(v[k] == str(w) for k, w in want.items())]
+
+    def values(sel, key):
+        return [float(v[key]) for v in sel if v[key]]
+
+    # the grid that follows the echo, on solution 1 with nothing added
+    for K in (512, 1024):
+        mode = mutate if mutate in ("two", "stretch") else "regrid"
+        sel = pick(row="zero", mode=mode, sol=1, **({} if mode != "regrid" else {"K": K}))
+        half, d1 = values(sel, "half_period"), values(sel, "d1")
+        bar(len(half) >= 2 and all(abs(v / delta[1] - 1) < 1e-3 for v in half) and max(d1) <= 0.01,
+            f"regrid test, K = {K}: {len(half)} half periods within 0.1 % of solution 1's {half}, d1 <= {max(d1)}")
+    sets = sorted({(int(v["sol"]), int(v["K"]), v["pair"]) for v in pick(row="bisection")})
+    for sol, K, pair in sets:
+        head = dict(sol=sol, K=K, pair=pair)
+        name = f"solution {sol}, K = {K}, pair {pair}"
+        tuned = pick(row="zero", mode="off+" if mutate == "off" else "tuned", **head)
+        full = values(tuned, "full_period")
+        if sol == 1:
+            good = sum(abs(v / delta[1] - 1) < 0.01 for v in full)
+            bar(good >= 3 and good == len(full), f"{name}: {good} of {len(full)} full echoes within 1 % of {delta[1]}")
+            factor = float(pick(row="bisection", **head)[0]["factor_per_echo"])
+            want = math.exp(DELTA[1] / GAMMA1)
+            bar(abs(factor / want - 1) < 0.2, f"{name}: one echo per factor {factor} in |p - p*| ({want:.1f} +- 20 %)")
+        else:
+            bar(len(full) >= 3 and abs(full[0] / delta[2] - 1) < 0.05,
+                f"{name}: first full echo {full[:1]} within 5 % of {delta[2]}")
+            bar(len(full) >= 3 and all(abs(v / delta[1] - 1) < 0.01 for v in full[-2:]),
+                f"{name}: last two full echoes {full[-2:]} within 1 % of {delta[1]}")
+        for mode in ("off+", "off-"):
+            other = values(pick(row="zero", mode=mode, **head), "full_period")
+            n = sum(abs(v / DELTA[1] - 1) < 0.01 for v in other)
+            bar(n < 2, f"{name}: p off by 1e-3 ({mode}) shows {n} echoes at {DELTA[1]}")
+        runs = pick(row="run", **head)
+        if mutate == "label":
+            pstar = float(pick(row="bisection", **head)[0]["p"])
+            near = min(runs, key=lambda v: abs(float(v["p"]) - pstar))
+            near["outcome"] = "bh" if near["outcome"] == "disperse" else "disperse"
+        wrong = [v["p"] for v in runs if (v["outcome"] == "bh") != (float(v["max_mu"]) >= BH_MU)]
+        changed = sum(v["label_before"] not in ("", "-", v["outcome"]) for v in runs)
+        bar(not wrong, f"{name}: {len(runs)} labels agree with the stored 2m/r ({len(wrong)} do not)"
+            + (f"; {changed} labels changed with the corrected test" if any(v["label_before"] for v in runs) else ""))
+    for sol in (1, 2):
+        grids = {K for s_, K, pair in sets if s_ == sol and pair == "a"}
+        if sol == 2:
+            bar(len(grids) >= 2, f"solution 2, pair a on two grids: {sorted(grids)}")
+    print(f"{len(missed)} bars missed" + (f" (mutated: {mutate})" if mutate else ""))
+    return len(missed)
 
 
 def main():
@@ -499,9 +640,14 @@ def main():
         print(f"  departure: -ln(T* - t) = c + {o['gamma_fit']:.4f} ln(1/|p - p*|), {o['gamma_points']} runs, "
               f"rms {o['gamma_spread']:.3f}")
         for c in o["controls"]:
-            print(f"  off by {c['p'] - o['pstar']:+.1e}: {c['outcome']}, {c['shared_zeros']} shared zeros, periods "
+            print(f"  off by {c['p'] - o['pstar']:+.1e}: {c['outcome']}, {c['zeros']} zeros, {c['shared_zeros']} shared, periods "
                   + " ".join(f"{v:.4f}" for v in c["full_periods"]))
         return 0
+    if pos[:1] == ["table"]:
+        table(pos[1], kw.get("out", os.path.join(HERE, "data", "near_tuned.csv")))
+        return 0
+    if pos[:1] == ["check"]:
+        return 1 if check(kw.get("csv") or os.path.join(HERE, "data", "near_tuned.csv"), kw.get("mutate", "")) else 0
     if pos[:1] == ["dist"]:
         for p in pos[1:]:
             rows = dist(p, kw["s1"], kw["s2"], kw.get("like"), p[:-4] + ".dist.json")
