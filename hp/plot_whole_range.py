@@ -24,7 +24,7 @@ COLOR = {"Choptuik": SERIES[0], "Gundlach": SERIES[1], "RT": SERIES[2]}
 NAME = {"Choptuik": "Choptuik's equations", "Gundlach": "Gundlach's equations", "RT": "Reiterer and Trubowitz's equations"}
 FIT = SERIES[3]
 PROOF = SERIES[6]
-THEIRS = SERIES[4]
+THEIRS = INK
 TICKS = [(3.00001, "3.00001"), (3.0001, "3.0001"), (3.001, "3.001"), (3.01, "3.01"), (3.1, "3.1"), (4, "4"), (6, "6"), (10, "10"), (30, "30"),
          (100, "100"), (1000, "1,000"), (10000, "10,000"), (100000, "100,000")]
 AREAS = [("close to D = 3", 3.0000040, 3.01), ("the peak", 3.01, 10), ("the fall", 10, 100), ("large D", 100, 160000)]
@@ -94,7 +94,7 @@ def dashed(svg, x1, y1, x2, y2, color=INK_SOFT): svg.add(f'<line x1="{x1:.1f}" y
 
 def band(svg, top, bottom, pts):
     """the range of D of published values, as a background color"""
-    a, b = X(pts[0][0]), X(pts[-1][0]); svg.add(f'<rect x="{a:.1f}" y="{top}" width="{b - a:.1f}" height="{bottom - top}" fill="{THEIRS}" fill-opacity="0.22"/>')
+    a, b = X(pts[0][0]), X(pts[-1][0]); svg.add(f'<rect x="{a:.1f}" y="{top}" width="{b - a:.1f}" height="{bottom - top}" fill="{THEIRS}" fill-opacity="0.055"/>')
 
 
 def upright(svg, y, text): svg.add(f'<text x="18" y="{y:.0f}" font-size="12" fill="{INK}" text-anchor="middle" transform="rotate(-90 18 {y:.0f})">{text}</text>')
@@ -142,7 +142,7 @@ def main(argv):
     svg.add(f'<circle cx="{cx}" cy="{y + 2}" r="4" fill="{SURFACE}" stroke="{INK_SOFT}" stroke-width="1.3"/>'); svg.text(cx + 10, y + 6, "not final", size=12, fill=INK)
     y += 22; cx = 24
     for c, label in ((PROOF, "proved"), (FIT, "fitted formula")): svg.add(f'<circle cx="{cx}" cy="{y + 2}" r="5" fill="{c}"/>'); svg.text(cx + 10, y + 6, label, size=12, fill=INK); cx += 34 + 6.3 * len(label)
-    svg.add(f'<rect x="{cx - 5}" y="{y - 4}" width="18" height="12" fill="{THEIRS}" fill-opacity="0.35"/>'); svg.text(cx + 18, y + 6, "range published by others", size=12, fill=INK)
+    svg.add(f'<rect x="{cx - 5}" y="{y - 4}" width="18" height="12" fill="{THEIRS}" fill-opacity="0.1"/>'); svg.text(cx + 18, y + 6, "range published by others", size=12, fill=INK)
 
     theirs, ecker, bland = published(); exponents = sorted(ecker + bland); top, h = y + 46, 220; Y = lambda v: top + h * (3.75 - v) / (3.75 - 1.5)  # noqa: E731
     band(svg, top, top + h, theirs); areas(svg, top, top + h, True); frame(svg, top, top + h, (1.5, 2, 2.5, 3, 3.5), Y, lambda v: f"{v:g}", False); upright(svg, top + h / 2, "echo period Δ")
