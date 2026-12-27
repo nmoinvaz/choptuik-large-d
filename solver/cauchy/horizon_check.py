@@ -20,8 +20,13 @@ p = q e^z / k, and x is the mean of 2 p^2 in ln r.
 
     horizon_check.py run SOLUTION:D [options]     one state; --mutate=coef|reverse, --scale=S for the controls
     horizon_check.py table                        the states of #1332, two grids each, against data/cauchy_horizon.csv;
-                                                  writes solver/cauchy/data/horizon_check.csv (--out=FILE)
+                                                  writes solver/cauchy/data/horizon_check.csv (--out=FILE); exit code 1
+                                                  when a state disagrees; --only=1:4,1:5 and --mutate=coef|reverse for
+                                                  the check that must fail (give --out=FILE then, not the tracked table)
     horizon_check.py controls                     the controls that must fail; exit code 0 when all are seen
+    horizon_check.py symbolic                     the reduced equations against the Ricci tensor, n = 2 and 3 (sympy)
+    horizon_check.py epsfit SOLUTION:D            tries to fit the exponent of the non-smooth part of phi (it does not
+                                                  resolve it; the output is in notes/CAUCHY_HORIZON_REVIEW.md, section 6)
 
 Writes the table with  python3 solver/cauchy/horizon_check.py table  (from the root, 4 processes).
 Float64 only, no np.longdouble.  Needs numpy."""
@@ -52,6 +57,8 @@ STATES = [
     (1, 6.0, 96, dict(G_A4, stride=2), dict(stride=1, R=12, om0=0.25, jmax=24, nxi=48, cfl=0.05)),
     (1, 10.0, 48, dict(stride=1, R=10, om0=0.30, jmax=60, nxi=24, cfl=0.1),
      dict(stride=1, R=14, om0=0.35, jmax=70, nxi=40, cfl=0.05)),
+    (1, 3.6, 160, dict(G_A4, stride=2), dict(stride=1, R=12, om0=0.25, jmax=22, nxi=48, cfl=0.05)),
+    (3, 3.3, 288, G_A4, dict(stride=2, R=12, om0=0.25, jmax=22, nxi=48, cfl=0.05)),
     (2, 6.23125, 48, dict(stride=1, R=10, om0=0.20, jmax=40, nxi=32, cfl=0.1),
      dict(stride=1, R=14, om0=0.25, jmax=50, nxi=48, cfl=0.05)),
     (2, 12.0, 48, dict(stride=1, R=10, om0=0.20, jmax=40, nxi=32, cfl=0.1),
@@ -305,7 +312,7 @@ class March:
         brk = xi + (1 - xi) * kH * math.exp(-zH) - k * np.exp(-z)
         dphi = phx / L * brk + q
         dphi[0] = dph_top
-        return np.append(dphi, kH * math.exp(-zH) - 1.0), (k[-1], q[-1])
+        return np.append(dphi, kH * math.exp(-zH) - 1.0), (k[-1], q[-1], (ch.D @ k)[-1] / L)
 
     def run(self, nper, ns, L0=0.05):
         zH0 = self.zhi - L0
@@ -313,6 +320,7 @@ class March:
         Y = np.append(b0[0] + b0[5] * (zH0 + self.ch.xi * L0 - self.zhi), zH0)
         dt = self.Delta / ns
         rec, sigma = [], 0.0
+        self.snap = []
         for step in range(nper * ns):
             k1, _ = self.rhs(sigma, Y)
             k2, _ = self.rhs(sigma + dt / 2, Y + dt / 2 * k1)
@@ -321,8 +329,10 @@ class March:
             Y = Y + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
             sigma += dt
             if step >= (nper - 2) * ns:
-                _, (kH, qH) = self.rhs(sigma, Y)
-                rec.append((Y[-1], kH, qH))
+                _, (kH, qH, kz) = self.rhs(sigma, Y)
+                rec.append((Y[-1], kH, qH, kz))
+                if step >= (nper - 1) * ns and (step - (nper - 1) * ns) % (ns // 32) == 0:
+                    self.snap.append(Y.copy())
         return np.array(rec)
 
 
@@ -337,7 +347,7 @@ def horizon_numbers(rec, ns):
     return out
 
 
-def run_state(sol, D, M, grid, g1=0.05, nper=7, mutate=None, scale=1.0):
+def run_state(sol, D, M, grid, g1=0.05, nper=7, mutate=None, scale=1.0, keep=False):
     n = D - 2
     Delta, m = load_cone(sol, D, M)
     m = m[::int(grid["stride"])]
@@ -356,8 +366,13 @@ def run_state(sol, D, M, grid, g1=0.05, nper=7, mutate=None, scale=1.0):
     res = horizon_numbers(rec, ns)
     x, pmax, p1, p3 = res[1]
     con = series_constraint(ser, ((1 - a) * grid["om0"] * 0.8) ** (1 / (1 - a)))
-    return dict(solution=sol, D=D, M=M, Delta=Delta, a=a, x=x, pmax=pmax, p1=p1, p3=p3, drift=abs(x - res[0][0]) / x,
-                constraint=con, nu1=nu1, zH=float(rec[:, 0].mean()), seconds=time.time() - t0)
+    last = rec[ns:]
+    floq = 1 + float(np.mean(np.exp(-last[:, 0]) * (last[:, 3] - last[:, 1])))
+    out = dict(solution=sol, D=D, M=M, Delta=Delta, a=a, x=x, pmax=pmax, p1=p1, p3=p3, drift=abs(x - res[0][0]) / x,
+               constraint=con, nu1=nu1, zH=float(rec[:, 0].mean()), floquet=floq, seconds=time.time() - t0)
+    if keep:
+        out["march"] = mar
+    return out
 
 
 def eps_of(x, D):
@@ -365,32 +380,34 @@ def eps_of(x, D):
 
 
 def run_both(args):
-    sol, D, M, ga, gb = args
+    sol, D, M, ga, gb, mutate = args
     out = []
     for g in (ga, gb):
         try:
-            out.append(run_state(sol, D, M, g))
+            with np.errstate(all="ignore"):
+                out.append(run_state(sol, D, M, g, mutate=mutate))
         except Exception as e:                      # a failed state is a row of the table, not a crash
             out.append(dict(failed=f"{type(e).__name__}: {e}"))
     return out
 
 
-def table(out_path):
+def table(out_path, mutate=None, only=None):
     t0 = time.time()
+    states = [st for st in STATES if only is None or f"{st[0]}:{st[1]:g}" in only.split(",")]
     with ProcessPoolExecutor(4) as ex:
-        results = list(ex.map(run_both, [(s, D, M, ga, gb) for s, D, M, ga, gb in STATES]))
+        results = list(ex.map(run_both, [(s, D, M, ga, gb, mutate) for s, D, M, ga, gb in states]))
     fields = ["solution", "D", "M", "Delta", "a", "x_A", "x_B", "pmax_A", "pmax_B", "p3_over_p1_B", "grid_diff_x",
-              "grid_diff_p", "ref_two_p2", "ref_max_p", "x_vs_ref", "p_vs_ref", "pass_x", "pass_p", "eps_B", "eps_ref",
-              "constraint_B", "seconds", "status"]
+              "grid_diff_p", "ref_two_p2", "ref_max_p", "ref_p3_over_p1", "x_vs_ref", "p_vs_ref", "pass_x", "pass_p", "eps_B", "eps_ref",
+              "constraint_B", "drift_B", "floquet_B", "nu1_B", "seconds", "status"]
     rows, ok = [], True
-    for (s, D, M, ga, gb), (A, B) in zip(STATES, results):
+    for (s, D, M, ga, gb), (A, B) in zip(states, results):
         ref = ref_row(s, D)
-        row = dict(solution=s, D=D, M=M, ref_two_p2=ref["two_p2"] if ref else "", ref_max_p=ref["max_p"] if ref else "")
+        row = dict(solution=s, D=D, M=M, ref_two_p2=ref["two_p2"], ref_max_p=ref["max_p"],
+                   ref_p3_over_p1=f"{float(ref['p3']) / float(ref['p1']):.2e}")
         bad = A.get("failed") or B.get("failed") or (None if min(A["x"], B["x"]) > 0 else "x not positive")
         if bad:
             row["status"] = "no result: " + bad
             rows.append(row)
-            ok = False
             continue
         gx = abs(A["x"] - B["x"]) / B["x"]
         gp = abs(A["pmax"] - B["pmax"]) / B["pmax"]
@@ -401,7 +418,7 @@ def table(out_path):
                    pmax_A=f"{A['pmax']:.7e}", pmax_B=f"{B['pmax']:.7e}", p3_over_p1_B=f"{B['p3'] / B['p1']:.2e}",
                    grid_diff_x=f"{gx:.2e}", grid_diff_p=f"{gp:.2e}", x_vs_ref=f"{vx:+.2e}", p_vs_ref=f"{vp:+.2e}",
                    pass_x=int(px), pass_p=int(pp), eps_B=f"{eps_of(B['x'], D):.9e}", eps_ref=ref["eps"][:14],
-                   constraint_B=f"{B['constraint']:.1e}", seconds=f"{A['seconds'] + B['seconds']:.0f}",
+                   constraint_B=f"{B['constraint']:.1e}", drift_B=f"{B['drift']:.1e}", floquet_B=f"{B['floquet']:+.1e}", nu1_B=f"{B['nu1']:.3f}", seconds=f"{A['seconds'] + B['seconds']:.0f}",
                    status="ok" if px and pp else "disagrees")
         ok &= px and pp
         rows.append(row)
@@ -417,7 +434,8 @@ def table(out_path):
         e = float(d4[0]["eps_B"])
         print(f"D 4: eps = {e:.9e} against {MG_EPS_D4:.7e} (+-{MG_EPS_D4_ERR:.0e}) of gr-qc/0304070: "
               f"difference {abs(e - MG_EPS_D4) / MG_EPS_D4:.1e} relative, grid difference {d4[0]['grid_diff_x']}")
-    print(f"{time.time() - t0:.0f} s; wrote {out_path}")
+    print(f"{sum(1 for r in rows if r['status'].startswith('no result'))} state(s) without a result; "
+          f"{time.time() - t0:.0f} s; wrote {out_path}")
     return 0 if ok else 1
 
 
@@ -447,6 +465,100 @@ def controls():
     return 0 if all(seen.values()) else 1
 
 
+def epsfit(sol, D):
+    """the exponent p = 1 + eps of the non-smooth part of phi along the rays, two ways.  (a) a joint fit over 32 phases
+    of the echo of phi(xi) = sum_j c_j xi^j + xi^p sum_j b_j xi^j with p shared; its error is from the curvature of the sum
+    of squares.  (b) the decay of the Chebyshev coefficients c_k of phi(xi), which go like k^-(2p+1) for a term xi^p at the
+    end xi = 0, as an rms over the phases; this one works where 1 + eps is not an integer"""
+    st = next(t for t in STATES if t[0] == sol and abs(t[1] - D) < 1e-9)
+    with np.errstate(all="ignore"):
+        r = run_state(sol, D, st[2], dict(st[3], nxi=96), keep=True)
+    mar = r["march"]
+    xi = mar.ch.xi
+    p_formula = (D - 2) / (2 * (1 - r["x"]))
+    print(f"sol {sol} D {D}: x = {r['x']:.6e}; formula 1 + eps = {p_formula:.7f} ({(D - 2) / 2:.7f} without x)")
+
+    def total(p, Js, Jn, xb):
+        sel = (xi > 0) & (xi <= xb)
+        xs = xi[sel]
+        tot, dof = 0.0, 0
+        for Y in mar.snap:
+            A = np.vstack([xs ** j for j in range(Js + 1)] + [xs ** (p + j) for j in range(Jn + 1)]).T
+            c, *_ = np.linalg.lstsq(A, Y[:-1][sel], rcond=None)
+            tot += np.sum((A @ c - Y[:-1][sel]) ** 2)
+            dof += len(xs) - Js - Jn - 2
+        return tot, dof
+
+    for Js, Jn, xb in ((3, 2, 1.0), (4, 3, 1.0), (5, 4, 1.0), (6, 5, 1.0)):
+        grid_p = np.arange(0.3, 1.8, 0.01)
+        t = np.array([total(p, Js, Jn, xb)[0] for p in grid_p])
+        i = int(np.argmin(t))
+        j = max(1, min(len(t) - 2, i))
+        c = np.polyfit(grid_p[j - 1:j + 2], t[j - 1:j + 2], 2)
+        s2 = t[i] / total(grid_p[i], Js, Jn, xb)[1]
+        err = math.sqrt(s2 / c[0]) if c[0] > 0 else float("nan")
+        print(f"  model smooth {Js}, non-smooth {Jn}, xi <= {xb}: p = {-c[1] / (2 * c[0]):.4f} +- {err:.4f} (rms residual {math.sqrt(s2):.1e})")
+    N = mar.ch.N
+    x = np.cos(np.pi * np.arange(N + 1) / N)
+    Vi = np.linalg.inv(np.polynomial.chebyshev.chebvander(x, N))
+    env = np.sqrt(np.mean([(Vi @ Y[:-1]) ** 2 for Y in mar.snap], axis=0))
+    ps = []
+    for k0 in (10, 12, 14, 16, 20):
+        kk = np.arange(k0, N)
+        slope = np.linalg.lstsq(np.vstack([np.ones(len(kk)), np.log(kk)]).T, np.log(env[kk]), rcond=None)[0][1]
+        ps.append((-slope - 1) / 2)
+    ps = np.array(ps)
+    print(f"  Chebyshev tail, |c_k| ~ k^-(2p+1) over k0..{N - 1} (k0 = 10, 12, 14, 16, 20): p = "
+          f"{', '.join(f'{p:.4f}' for p in ps)}; median {np.median(ps):.4f} +- {(ps.max() - ps.min()) / 2:.4f} (half range)")
+    return 0
+
+
+def symbolic(mutate=None):
+    """the reduced equations against the Ricci tensor of ds^2 = 2H dv dr - 2Hk dv^2 + r^2 dOmega_n for n = 2, 3;
+    exit code 0 when all residuals vanish (--mutate=coef puts 1.01 on the coefficient of the k equation)"""
+    import sympy as sp
+    bad = 0
+    for n in (2, 3):
+        v, r = sp.symbols("v r", positive=True)
+        th = sp.symbols(f"t1:{n + 1}")
+        H, k, ph = (sp.Function(f)(v, r) for f in ("H", "k", "phi"))
+        X = [v, r, *th]
+        N = n + 2
+        g = sp.zeros(N, N)
+        g[0, 0], g[0, 1], g[1, 0] = -2 * H * k, H, H
+        fac = r ** 2
+        for i in range(n):
+            g[2 + i, 2 + i] = fac
+            fac = fac * sp.sin(th[i]) ** 2
+        gi = g.inv()
+        Gam = [[[sum(gi[a, d] * (sp.diff(g[d, b], X[c]) + sp.diff(g[d, c], X[b]) - sp.diff(g[b, c], X[d]))
+                     for d in range(N)) / 2 for c in range(N)] for b in range(N)] for a in range(N)]
+
+        def Ric(b, c):
+            return sum(sp.diff(Gam[a][b][c], X[a]) - sp.diff(Gam[a][b][a], X[c])
+                       + sum(Gam[a][a][d] * Gam[d][b][c] - Gam[a][c][d] * Gam[d][b][a] for d in range(N))
+                       for a in range(N))
+
+        kap = C2 * n
+        Err = Ric(1, 1) - kap * sp.diff(ph, r) ** 2
+        Ett = Ric(2, 2)
+        sg = H * r ** n
+        box = sum(sp.diff(sg * gi[a, b] * sp.diff(ph, X[b]), X[a]) for a in range(2) for b in range(2)) / sg
+        f1 = sp.diff(H, r) / H - C2 * r * sp.diff(ph, r) ** 2                       # (1)
+        f2 = sp.diff(k, r) - (n - 1) / 2 * (1.01 if mutate == "coef" else 1) / r * (H - 2 * k)       # (2)
+        Q = sp.diff(ph, v) + k * sp.diff(ph, r)
+        f3 = sp.diff(Q, r) + n / (2 * r) * Q + n * k / (2 * r) * sp.diff(ph, r)    # (3)
+        Hr = sp.diff(H, r)
+        kr = sp.solve(f2, sp.diff(k, r))[0]
+        res = [sp.simplify(Err.subs(Hr, sp.solve(f1, Hr)[0])), sp.simplify(Ett.subs(sp.diff(k, r), kr)),
+               sp.simplify((box - 2 * f3 / H).subs(sp.diff(k, r), kr))]
+        for name, e in zip(("(1) from rr", "(2) from theta theta", "(3) from box phi"), res):
+            ok = e == 0
+            bad += not ok
+            print(f"  n = {n}: {name}: {'zero' if ok else str(e)[:80]}")
+    return 1 if bad else 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd")
@@ -458,13 +570,19 @@ def main():
     ap.add_argument("--mutate", default=None)
     ap.add_argument("--M", type=int, default=None)
     ap.add_argument("--grid", default="A")
+    ap.add_argument("--only", default=None, help="table: comma list of SOLUTION:D")
     for key in GRID_KEYS:
         ap.add_argument("--" + key, type=float, default=None)
     a = ap.parse_args()
     if a.cmd == "table":
-        sys.exit(table(a.out))
+        sys.exit(table(a.out, a.mutate, a.only))
     if a.cmd == "controls":
         sys.exit(controls())
+    if a.cmd == "symbolic":
+        sys.exit(symbolic(a.mutate))
+    if a.cmd == "epsfit":
+        sol, D = a.arg.split(":")
+        sys.exit(epsfit(int(sol), float(D)))
     sol, D = a.arg.split(":")
     st = next(s for s in STATES if s[0] == int(sol) and abs(s[1] - float(D)) < 1e-9)
     grid = dict(st[3] if a.grid == "A" else st[4])
