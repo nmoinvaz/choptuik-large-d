@@ -4,7 +4,7 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction, an independen
 [AGENTS.md](../AGENTS.md). Follows [A_all_truncation_review.md](A_all_truncation_review.md). Code:
 `solver/inner_conv/trunc_cut_check2.py`, `trunc_cut_faults2.py`, `merge_rounding_check.py`, `trunc_cut_zero_compare.py`,
 `trunc_cut_propagator.py`.
-Logs and inputs: the folder `I361-cutrev-sprite/` of the raw-data repository (placed by t5); log names below.
+Logs and inputs: the folder `I361-cutrev-sprite/` of the raw-data repository; log names below.
 
 ## Verdict
 **Section 9.2 stands.** Every row of the table that I reran (M = 1 to 13) closes with the same Z and the same Δ_M to 20

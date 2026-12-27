@@ -2,10 +2,12 @@
 
 This note is one agent's independent attempt at a computer-assisted existence and uniqueness statement for the inner
 problem at D = 1000 with every power of $`u`$ and every harmonic, written without the first attempt's code or notes.
-**It does not close.** Nothing here is a certificate: the equations are checked symbolically, the center is computed in
-float64, and the Newton–Kantorovich quantities are measured in float64 (*numerical evidence*). Section 5 says by how
-much each part fails. The scripts are in `solver/inner_conv/` and their logs are in the raw-data repository, folder
-`I361-sprite/` (to be pushed by the coordinator; the commands and their exit codes are in section 7).
+**It does not close.** (The second program of [A_all_box_second.md](A_all_box_second.md) closes for every real D ≥ 200,
+D = 1000 included, as [A_finite_D.md](A_finite_D.md) 1 records; this note is the attempt before it.) Nothing here is a
+certificate: the equations are checked symbolically, the center is computed in float64, and the Newton–Kantorovich
+quantities are measured in float64 (*numerical evidence*). Section 5 says by how much each part fails. The scripts are
+in `solver/inner_conv/` and their logs are in the raw-data repository, folder `I361-sprite/` (first raw-data repository;
+the commands and their exit codes are in section 7).
 
 Contents
 

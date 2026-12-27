@@ -3,9 +3,13 @@
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. It reviews sections 7 and 9 to 12 of
 [A_all_modes_cut.md](A_all_modes_cut.md) (Lemma D, Lemma H2x, Lemma Ω, Lemma E, H1) and the float64 code they feed,
 which I did not write. Code: `solver/inner_conv/review_ball_close.py` (own ball arithmetic, python-flint 0.9.0, FLINT
-3.6.0); data `solver/inner_conv/data/review_ball_close_h2x.csv`. t5's final run in balls is not reviewed. I read the
-whole note once before writing my own derivations, so they are not blind; where I reached a step on my own the text says
-so.
+3.6.0); data `solver/inner_conv/data/review_ball_close_h2x.csv`. The final run in balls is checked against its logs in
+[A_all_modes_cut_review3.md](A_all_modes_cut_review3.md) (14.2), not rerun. I read the whole note once before writing my
+own derivations, so they are not blind; where I reached a step on my own the text says so.
+
+**Since this review.** The ball run closed at J = 80, N = 101 (left side 3.154×10⁻³, five outside), the identification
+is Lemma I of [A_all_modes_cut.md](A_all_modes_cut.md) (13), and the counts there are *certified*. The conditions of
+section 8 are met as that note's table (15) says.
 
 **Verdict.** Every new lemma is true as stated and the proofs hold, with four gaps that do not touch the lemmas' truth:
 H1's theorem numbers and its Hölder hypothesis (§6), the identification of the multipliers with the growing modes, which

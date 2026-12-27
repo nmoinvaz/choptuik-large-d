@@ -7,9 +7,9 @@ of 0948bba47. Method: section 1 was derived from the docstring and `A_all.md` be
 `main` (lines 60–171 of the file). I had by accident already seen lines 1–60 (`State`), so the E-equation part of
 section 1 was not blind. Probes: `solver/inner_conv/nk_point_probe.py`.
 
-**Note by t5.** Rows 9 to 11 of section 2 take the float weighted norms as bounds. They are not: the errors they add
-carry no weight (finding 1 of [A_all_box_review.md](A_all_box_review.md), mended since by enclosed norms). The guard of
-finding 1 below has been added.
+**Note added after the review.** Rows 9 to 11 of section 2 take the float weighted norms as bounds. They are not: the
+errors they add carry no weight (finding 1 of [A_all_box_review.md](A_all_box_review.md), mended since by enclosed
+norms). The guard of finding 1 below has been added.
 
 ## Verdict
 

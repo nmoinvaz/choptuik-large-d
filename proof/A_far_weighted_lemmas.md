@@ -160,9 +160,10 @@ the right side has a further factor 1/G(λ)², left out below ([A_far_d100.md](A
 | 0.7 | 6.1e-14 | 9.5e-14 | 1.1e-13 | 1.6e-13 | 2.2e-13 |
 | 0.8 | 2.7e-14 | 4.2e-14 | 4.9e-14 | 6.9e-14 | 9.9e-14 |
 
-So ‖X′F‖_w of the centre must be about 1e-13 (Z 0.7): the order of the Y₀ 8e-13 (ℓ¹) of A_all_box_second.md at D
-≥ 279, not of a float64 centre (A_far_inverse.md reaches R 1.5e-3 at D 60 with one). It takes a dyadic centre with exact
+So ‖X′F‖_w of the centre must be about 1e-13 (Z 0.7): the order of the Y₀ 8e-13 (ℓ¹) of A_all_box_second.md at D ≥ 279,
+not of a float64 centre (A_far_inverse.md reaches R 1.5e-3 at D 60 with one). It takes a dyadic centre with exact
 defects (A_all_box_second.md section 6), more harmonics than the M 33 centre (err 1.9e-2) and Lm near 72. Z is not
 formed: Lemma E's b is not bounded at M 13. *Not done:* the tails of D2's sums at D 100, which are float64 over 100
-powers and shifts (needs the ℓ¹ program's recursion), the interval version, the far-harmonic block Q's τ_Q (small by the
-symbol, not computed).
+powers and shifts (needs the ℓ¹ program's recursion; the interval version is done for ν₁ 91 and 147 in
+[A_far_weighted_cert.md](A_far_weighted_cert.md), D2 0.217 and 0.097 at J₀ 90), the far-harmonic block Q's τ_Q (small by
+the symbol, not computed).
