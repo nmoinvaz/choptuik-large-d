@@ -93,11 +93,23 @@ its own ([mode_shift_review2.py](../solver/inner_conv/mode_shift_review2.py)), o
 second radial variable solution 6's four fastest pairs come out to 8.4×10⁻⁵. There five more pairs appear that move with
 the size of the matrix, so one size alone does not give a count.
 
+The same program then took solutions 8, 9 and 10, in the states' own radial variable, on the states of the table above:
+
+| solution | J, M | eigenvalues with Re L > 0.2 | in no row of the table | growing | largest distance |
+|---|---|---|---|---|---|
+| 8 | (100, 35), (110, 39) | 18, 18 | 0, 0 | 15 | 3.1×10⁻⁷ |
+| 9 | (110, 37), (120, 41) | 20, 20 | 0, 0 | 17 | 1.5×10⁻⁵ |
+| 10 | (120, 43), (130, 45) | 22, 22 | 0, 0 | 19 | 5.6×10⁻⁶ |
+
+Eigenvalues are taken mod 2iω. The two programs share the states and the shift theorem, and no code. The numbers are in
+[mode_shift_recount.csv](../solver/inner_conv/data/mode_shift_recount.csv), the lists in raw `I1330-surface-modes8`
+(choptuik-large-d-raw2). The equation for Q without its +1 (`--mutate=q`) exits 1 on solution 8.
+
 ## What is not shown
 
 The counts are float64 results at two sizes of a truncated matrix, not certified, and nothing is shown for the infinite
-operator. Solutions 8 to 10 have one program and no review. Solution 7's count from the spherical equations has one size
-and no list. Nothing here holds at finite D; 2n − 1 for every n is a *conjecture*.
+operator. For solutions 8 to 10 both programs use the shift theorem and the same states. Solution 7's count from the
+spherical equations has one size and no list. Nothing here holds at finite D; 2n − 1 for every n is a *conjecture*.
 
 ## Reproducing
 

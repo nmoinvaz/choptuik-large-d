@@ -305,7 +305,7 @@ The 32-point value of solution 7 it rests on is 1.5×10⁻³ low.
 | 5 | nine | at D = ∞, by two programs ([A_all_modes_second.md](../proof/A_all_modes_second.md)) |
 | 6 | eleven | at D = ∞, by two programs ([MODES_6_7.md](MODES_6_7.md)) |
 | 7 | thirteen | at D = ∞, by two programs, one of them at one size ([MODES_6_7.md](MODES_6_7.md)) |
-| 8, 9, 10 | fifteen, seventeen, nineteen | at D = ∞, by one program ([MODES_6_7.md](MODES_6_7.md)) |
+| 8, 9, 10 | fifteen, seventeen, nineteen | at D = ∞, by two programs on the same states ([MODES_6_7.md](MODES_6_7.md)) |
 
 So solution n has 2n − 1 growing modes at D = ∞ for n = 1 to 10. For every n this is a *conjecture*. Sources:
 SECOND_SOLUTION.md sections 3 and 5, and [GAMMA.md](../GAMMA.md), "The count at the second zero". With three growing

@@ -19,6 +19,11 @@ Y = -t kappa, z = s/t^2 = u/2, sigma = 1/2; and data/modes_by_solution.csv (solu
         q: the Q equation without its +1.
     mode_shift_review2.py compare RATES.json --csv=PATH --solution=N [--above=0.2]
         the rows of that CSV against a list written by `rates`, and the eigenvalues of the list that no row has.
+    mode_shift_review2.py recount RAW [--csv=data/mode_field.csv --out=data/mode_shift_recount.csv --check --mutate=drop|move]
+        the counts of solutions 8 to 10 from the lists that `rates` stored in RAW/o<solution>/ (raw folder I1330-surface-modes8 of
+        choptuik-large-d-raw2): the eigenvalues with Re L > 0.2, taken mod 2 i omega, against every row of the CSV there. Every row must be met
+        within 1e-4 and no eigenvalue may be left over. growing: the spherical rows met, less the shift of time at L = 1. --check compares with
+        --out and writes nothing. drop: the largest eigenvalue left out; move: one eigenvalue moved by 1e-3. Both must exit 1.
     mode_shift_review2.py score --csv=PATH --st6=n6.txt --st7=n7.txt [--ladder=data/mode_zeros_ladder.csv] [--mutate=fc]    (fc: the forecast's real parts raised by 0.05)
         scores the forecast of notes/MODE_ZEROS.md section 6 against the CSV of mode_field.py.
 float64 only: no 80-bit np.longdouble, so it runs on ARM Macs. Memory: `rates` at J = 110, M = 35 holds 2.1 GB (2 threads of BLAS); run `algebra` under `ulimit -v 3000000`.
@@ -318,6 +323,35 @@ def compare(path):
     return worst
 
 
+def recount(raw):
+    import csv
+    import glob
+    here = os.path.dirname(os.path.abspath(__file__)); ref, out = read_csv(kw.get("csv", f"{here}/data/mode_field.csv")), []
+    out_csv = kw.get("out", f"{here}/data/mode_shift_recount.csv")
+    for path in sorted(glob.glob(f"{raw}/o*/rates_J*.json"), key=lambda p: (int(p.split("/o")[-1].split("/")[0]), p)):
+        sol = path.split("/o")[-1].split("/")[0]; got = json.load(open(path)); om = got["omega"]
+        apart = lambda z, w: min(abs(z - w - 2j * om * k) for k in (-1, 0, 1))
+        classes = []
+        for z in (complex(e["re"] + 2, e["im"]) for e in got["eig"]):
+            if z.real > 0.2 and all(apart(z, w) > 1e-3 for w in classes): classes.append(z)
+        if mutate == "drop": classes = classes[1:]
+        if mutate == "move": classes[0] += 1e-3
+        rows = [(r["role"], complex(float(r["rate_re"]), float(r["rate_im"]))) for r in ref if r["solution"] == sol and float(r["rate_re"]) > 0.2]
+        near = [min(apart(z, L) for z in classes) for _, L in rows]
+        left = [z for z in classes if min(apart(z, L) for _, L in rows) > 1e-4]
+        met = [L for (role, L), d in zip(rows, near) if role == "spherical" and d < 1e-4]
+        grow = sum(abs(L - 1) > 1e-3 for L in met)
+        check(f"solution {sol}, J {got['J']}, M {got['M']}: {len(rows)} rows met, none left over, {grow} growing", max(near) < 1e-4 and not left and len(classes) == len(rows)
+              and grow == 2 * int(sol) - 1, f"(largest distance {max(near):.1e})")
+        out.append(dict(solution=sol, J=str(got["J"]), M=str(got["M"]), eigenvalues=str(len(classes)), rows=str(len(rows)), left_over=str(len(left)), growing=str(grow),
+                        largest_distance=f"{max(near):.1e}"))
+    check("two sizes for each of solutions 8, 9 and 10", sorted(r["solution"] for r in out) == ["10", "10", "8", "8", "9", "9"])
+    if "check" in kw: check(f"the rows of {os.path.basename(out_csv)}", read_csv(out_csv) == out)
+    elif not bad and not mutate:
+        with open(out_csv, "w", newline="") as f:
+            w = csv.DictWriter(f, list(out[0]), lineterminator="\n"); w.writeheader(); w.writerows(out)
+
+
 # ------------------------------------------------------------------------------------------------ 5. the forecast
 def score():
     rows = read_csv(kw["csv"]); fc = {6: (2.330, 5.422, 4.33), 7: (2.837, 6.444, 4.84)}
@@ -352,9 +386,9 @@ def score():
 def main():
     cmd = next((v for v in sys.argv[1:] if not v.startswith("--")), None)
     args = [v for v in sys.argv[1:] if not v.startswith("--")][1:]
-    assert cmd in ("algebra", "numtest", "rates", "score", "compare"), "usage: see the docstring"
+    assert cmd in ("algebra", "numtest", "rates", "score", "compare", "recount"), "usage: see the docstring"
     print(f"mode_shift_review2.py {cmd} {('--mutate=' + mutate) if mutate else ''}", flush=True)
-    {"algebra": algebra, "numtest": lambda: numtest(args[0]), "rates": lambda: rates(args[0]), "compare": lambda: compare(args[0]), "score": score}[cmd]()
+    {"algebra": algebra, "numtest": lambda: numtest(args[0]), "rates": lambda: rates(args[0]), "compare": lambda: compare(args[0]), "recount": lambda: recount(args[0]), "score": score}[cmd]()
     print("PASS" if not bad else f"{bad} FAILED", f"({time.time() - T0:.0f} s)"); sys.exit(1 if bad else 0)
 
 
