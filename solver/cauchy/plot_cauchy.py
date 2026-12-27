@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """data/cauchy_horizon.svg from data/cauchy_horizon.csv: the exponent at the Cauchy horizon and the wave that runs along it, against D, for every solution.
-A filled dot was solved on two grids in time whose waves agree to 1e-3; a hollow one on one grid so far."""
+A filled dot was solved on two grids in time whose waves agree to 1e-3; a hollow one on one grid so far. A run counts only if the equation it leaves out holds to 1e-9 and its
+highest harmonics stay below 1e-5 of the first: too few digits show up there first. `table` prints the note's table and writes nothing; `--mutate=noise` lets every run count."""
 import collections
 import csv
 import math
@@ -11,16 +12,24 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
 from data_graphs import GRID, INK, INK_SOFT, SERIES, SURFACE, Svg, caption, footnote, marker  # noqa: E402
 
-grids = collections.defaultdict(list)
+NOISE = "--mutate=noise" in sys.argv
+grids = collections.defaultdict(dict)
 for r in csv.DictReader(open(os.path.join(HERE, "data", "cauchy_horizon.csv"))):
-    grids[int(r["solution"]), float(r["D"])].append((int(r["M"]), 1 + float(r["eps"]), math.sqrt(float(r["two_p2"])), float(r["constraint"])))
+    if NOISE or float(r["constraint"]) < 1e-9 and float(r["p_tail"]) < 1e-5 * float(r["p1"]):
+        at = grids[int(r["solution"]), float(r["D"])]
+        if int(r["M"]) not in at or int(r["bits"]) > at[int(r["M"])][0]:
+            at[int(r["M"])] = int(r["bits"]), 1 + float(r["eps"]), math.sqrt(float(r["two_p2"]))
 sols = collections.defaultdict(list)
 for (sol, D), v in sorted(grids.items()):
-    v = [q for q in v if q[3] < 1e-6]
-    if v:
-        M, power, wave, _ = max(v)
-        sols[sol].append((D, power, wave, len(v) > 1 and max(abs(q[2] / wave - 1) for q in v) < 1e-3))
+    _, power, wave = v[max(v)]
+    sols[sol].append((D, power, wave, len(v) > 1 and max(abs(q[2] / wave - 1) for q in v.values()) < 1e-3))
 COLOR = [*SERIES, SERIES[-1]]
+if "table" in sys.argv:
+    print("| solution | D | dimensions | on two grids | smallest wave, at D | largest wave, at D |\n|---|---|---|---|---|---|")
+    for sol, v in sorted(sols.items()):
+        small, large = min(v, key=lambda q: q[2]), max(v, key=lambda q: q[2])
+        print(f"| {sol} | {v[0][0]:g} to {v[-1][0]:g} | {len(v)} | {sum(q[3] for q in v)} | {small[2]:.3g}, {small[0]:g} | {large[2]:.3g}, {large[0]:g} |")
+    sys.exit(0)
 
 W, x0, w = 860, 84, 720
 svg = Svg(W)
@@ -73,7 +82,7 @@ for sol, v in sorted(sols.items(), reverse=True):
 svg.text(x0 + w - 8, y2 + 20, "filled: two grids in time agree", size=12, fill=INK_SOFT, anchor="end")
 svg.text(x0 + w - 8, y2 + 37, "hollow: one grid so far", size=12, fill=INK_SOFT, anchor="end")
 end = footnote(svg, ["solver/cauchy/data/cauchy_horizon.csv; dimensions solved for solutions 1, 2, …: " + ", ".join(str(len(v)) for _, v in sorted(sols.items()))], None, [], y2 + h2 + 62, "https://github.com/nmoinvaz/choptuik-large-d")
-out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "data", "cauchy_horizon.svg")
+out = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else os.path.join(HERE, "data", "cauchy_horizon.svg")
 open(out, "w").write(svg.finish(end))
 for sol, v in sorted(sols.items()):
     print(f"solution {sol}: {len(v)} dimensions, {sum(p[3] for p in v)} on two grids, D {v[0][0]:g} to {v[-1][0]:g}, wave {min(p[2] for p in v):.2e} to {max(p[2] for p in v):.2e}")
