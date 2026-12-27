@@ -11,7 +11,7 @@ no certificate was run. Notation of [A_far_weighted.md](A_far_weighted.md).
 perturbations. Lemma D is not right as written, since the largest column of Φ^abs in H is not an operator norm on H; it
 is *proved* in a changed form (section 2), and Lemma E needs its d to be an operator norm, which is 0.552 on the
 computed section (ℓ¹: 0.768) and is not bounded on the whole operator. The price of H is smaller than F1121 says, and
-the test needs the centre's defect below 6.0e-14 in ‖·‖_w at Z 0.7 (section 4); nothing of it was run on a whole
+the test needs ‖X′F‖ of the centre below 6.0e-14 in ‖·‖_w at Z 0.7 (section 4); nothing of it was run on a whole
 bound.** An independent review, [A_far_weighted_lemmas_review.md](A_far_weighted_lemmas_review.md), found no wrong step
 in Lemma G, D1 or D2; its corrections of the numbers are made below.
 
@@ -148,9 +148,11 @@ smaller): no gain. At conversion 1 (a block in ℓ² with products costing K_B) 
 
 ## 4. The test, and how accurate the centre must be
 
-K Y₀ + (Z − 1)R + Z̃₂R²/2 < 0 with R = K r has a root iff Y₀ < (1 − Z)²/(2 a† K Z̃₂) (Y₀ in ‖·‖_w, a† K Z̃₂ at S → 0).
-With the rows above (the column with K/√2 rests on the parity argument, which is not proved; with the proved K of 209
-the J₀ 90 column is 2.3 times smaller, 2.6e-14 at Z 0.7):
+K Y₀ + (Z − 1)R + Z̃₂R²/2 < 0 with R = K r has a root iff Y₀ < (1 − Z)²/(2 a† K Z̃₂). Here Y₀ ≥ ‖X′F‖_w, the defect
+after the approximate inverse (Lemma 2 of A_all.md), not ‖F‖, and a† K Z̃₂ is taken at S → 0. In Lemma E's mixed norm
+the right side has a further factor 1/(1 + 1/λ²), left out below ([A_far_d100.md](A_far_d100.md)). With the rows above
+(the column with K/√2 rests on the parity argument, which is not proved; with the proved K of 209 the J₀ 90 column is
+2.3 times smaller, 2.6e-14 at Z 0.7):
 
 | Z | J₀ 90 | J₀ 45 | Jp 20, Jm 90 | with K/√2 | sum norm (in ‖·‖₁) |
 |---|---|---|---|---|---|
@@ -158,7 +160,7 @@ the J₀ 90 column is 2.3 times smaller, 2.6e-14 at Z 0.7):
 | 0.7 | 6.1e-14 | 9.5e-14 | 1.1e-13 | 1.6e-13 | 2.2e-13 |
 | 0.8 | 2.7e-14 | 4.2e-14 | 4.9e-14 | 6.9e-14 | 9.9e-14 |
 
-So the centre's defect in ‖·‖_w must be about 1e-13 (Z 0.7): the order of the Y₀ 8e-13 (ℓ¹) of A_all_box_second.md at D
+So ‖X′F‖_w of the centre must be about 1e-13 (Z 0.7): the order of the Y₀ 8e-13 (ℓ¹) of A_all_box_second.md at D
 ≥ 279, not of a float64 centre (A_far_inverse.md reaches R 1.5e-3 at D 60 with one). It takes a dyadic centre with exact
 defects (A_all_box_second.md section 6), more harmonics than the M 33 centre (err 1.9e-2) and Lm near 72. Z is not
 formed: Lemma E's b is not bounded at M 13. *Not done:* the tails of D2's sums at D 100, which are float64 over 100

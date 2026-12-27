@@ -124,21 +124,22 @@ need Lm − M2 ≈ 50 (0.047 and 0.004 at M2 160, Lm 210; 32 and 3.7 at the floa
 at Lm 160 and negligible above. Lemma E with the float64 constants of A_far_d100.md (a 2.68×10⁻⁷, b_N 0.5447, c 0.0707,
 d_N 0.3524, D2 0.1619, dH 0.6114) plus these losses (powers of c, d_N not included):
 
-| M2, Lm, N1 | b_N | bQ | c | d | Z | allowed defect | margin over Y₀ 2.27×10⁻¹⁵ |
-|---|---|---|---|---|---|---|---|
-| 127, 141, 102 (float64 box) | 4.52 | 83 | 32.6 | 32.9 | no | 0 | 0 |
-| 150, 200, 140 | 0.577 | 1.05 | 0.118 | 0.748 | 0.909 | 5.5×10⁻¹⁵ | 2.4 |
-| 160, 210, 140 | 0.578 | 0.158 | 0.118 | 0.748 | 0.836 | 1.8×10⁻¹⁴ | 7.9 |
-| 168, 225, 140 | 0.580 | 0.035 | 0.083 | 0.730 | 0.794 | 2.8×10⁻¹⁴ | 12.5 |
+| M2, Lm, N1 | b_N | bQ | c | d | Z | allowed ‖X′F‖ |
+|---|---|---|---|---|---|---|
+| 127, 141, 102 (float64 box) | 4.52 | 83 | 32.6 | 32.9 | no | 0 |
+| 150, 200, 140 | 0.577 | 1.05 | 0.118 | 0.748 | 0.909 | 5.5×10⁻¹⁵ |
+| 160, 210, 140 | 0.578 | 0.158 | 0.118 | 0.748 | 0.836 | 1.8×10⁻¹⁴ |
+| 168, 225, 140 | 0.580 | 0.035 | 0.083 | 0.730 | 0.794 | 2.8×10⁻¹⁴ |
 
-**It would close at M2 160 to 168, Lm 210 to 225, N1 J + 50, by a factor of 8 to 12.5 on the defect (1.22 in; Z 0.84 to
-0.79).** What spoils the float64 box is the strip: σ ≤ 0.19 against 0.32, through bQ (a† × e^{−σk}), then the rows. A
-repair at the source is an enclosure that holds σ above 0.19 (its Om norm fails above SG 0.2: q 0.715 at SG 0.2, 1.76 at
-0.3). The cost on the machine of the runs (20 threads, 62 GB scale 1 to 4×): section ≈ 76 min (4 threads; cols 7361 × N1
-140 × (rows per power 210)² at 1.0×10⁻⁷ s), a (exact product, n 3095) 16 min, b_N 57 min, d_N and c ≥ 7 min (float
-Cholesky of 29440; flops give 20 min); peak ≈ 20 GB (V 3.3 GiB, dense d_N 6.5 GiB, its Gram's embedding 6.5 GiB), not 3
-GB. Not formed: D2 and dH at these boxes (cert has them), the enclosure of c90 at X 1.2 (q 0.61 says it closes), K Z̃₂
-at J₀ 90 is the certified 6901.
+**The contraction would close at M2 160 to 168, Lm 210 to 225, N1 J + 50 (Z 0.84 to 0.79).** The test needs ‖X′F‖, not
+the Y₀ = ‖F‖ of this note. At c90_73 it is 6.5×10⁻¹³ and too large; the first section of [A_far_d100.md](A_far_d100.md)
+has the correction and a refined centre. What spoils the float64 box is the strip: σ ≤ 0.19 against 0.32, through bQ (a†
+× e^{−σk}), then the rows. A repair at the source is an enclosure that holds σ above 0.19 (its Om norm fails above SG
+0.2: q 0.715 at SG 0.2, 1.76 at 0.3). The cost on the machine of the runs (20 threads, 62 GB scale 1 to 4×): section ≈
+76 min (4 threads; cols 7361 × N1 140 × (rows per power 210)² at 1.0×10⁻⁷ s), a (exact product, n 3095) 16 min, b_N 57
+min, d_N and c ≥ 7 min (float Cholesky of 29440; flops give 20 min); peak ≈ 20 GB (V 3.3 GiB, dense d_N 6.5 GiB, its
+Gram's embedding 6.5 GiB), not 3 GB. Not formed: D2 and dH at these boxes (cert has them), the enclosure of c90 at X 1.2
+(q 0.61 says it closes), K Z̃₂ at J₀ 90 is the certified 6901.
 
 ## 6. Not done, and what to check
 

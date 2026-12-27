@@ -30,7 +30,8 @@ The weight with J₀ = 1 fails: its quadratic constants do not exist (section 7)
   larger r (H: ρ 0.052 at D 100, 0.049 at D 60; ℓ¹: 0.043 to 0.046, as the 0.047 of A_far_inverse.md). A larger ρ lifts
   the smallest singular value of the block (47 times from 0.040 to 0.045 at D 60).
 - *Price.* K Y₀ replaces Y₀ (Lemma G). At D 100 K Z̃₂ is about 6 times larger, \|X′\| 1.8 to 2.5 times smaller and the
-  measured residual Y₀ 0.2 to 0.5 of its ℓ¹ size, so the test is 0.7 to 1.2 times as hard as in ℓ¹
+  measured residual ‖F‖ 0.2 to 0.5 of its ℓ¹ size, so the test would be 0.7 to 1.2 times as hard as in ℓ¹ if ‖X′F‖,
+  which it needs, scaled the same way (not measured; [A_far_d100.md](A_far_d100.md))
   ([A_far_weighted_lemmas.md](A_far_weighted_lemmas.md) 3, 4).
 - *Not done.* The block and next terms were measured at M 13 only (section 8), the wide terms and the centre's err not
   at all; the interval version of any of this. Memory and time of a certificate at D 100 in H, forecast from fc100.log
@@ -102,6 +103,7 @@ J₀ 90). Norm max(\|x_B\|, λ\|x_F\|_w): \|T\| ≤ max(a + b/λ, λc + d); sum 
 this bound below 1 exists, for **either** mixed norm, iff a, d < 1 and b c < (1−a)(1−d) (checked on 2000 random
 matrices). Neither is better. Block in ℓ¹ or ℓ² makes no difference to this; with J₀ of order J the weights on the block
 are 1 to 5, so one norm for all is simplest.
+The quadratic term (Lemma G) is in ‖·‖_w: ‖x‖_w² ≤ (1 + 1/λ²) max(\|x_B\|, λ\|x_F\|_w)², a factor on its constant.
 
 ## 6. Lemma F (ω), *proved*
 

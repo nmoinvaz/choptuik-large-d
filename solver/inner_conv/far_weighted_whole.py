@@ -7,14 +7,14 @@ the norm of H (weights (1 + (p + |mu|)/J0)^s, omega weighted 1). The matrices of
 float64 fields of far_weighted.Fields in place of nk_point's enclosed ones. Inputs outside the computed columns are bounded as in the lemmas:
     harmonics above M2:  Lemma D1 (block rows, strip sigma) and D2 (other rows, far_weighted_quad.cmd_phiabs), powers above J + 1: Lemma C (far_weighted.bound_high).
 
-    far_weighted_whole.py centre STATE.npz                                   F(centre) in H and in l1 (the Y0 of the test)
+    far_weighted_whole.py centre STATE.npz                                   F(centre) in H and in l1 (not the test's quantity: that is X'F, far_weighted_defect.py)
     far_weighted_whole.py run STATE.npz --M=33 --M2=109 --Lm=123 --J0=90,45 --d2=0.16192,0.16301 --label=.. --out=run.json
                                                                              the five numbers a, b, c, d, a_dag per J0 on one build of the columns (an hour)
     far_weighted_whole.py highterms run.json --state=STATE.npz [--M2= --r= --i=]   D1 (bQ) and Lemma C (dH) alone, in seconds
-    far_weighted_whole.py table run.json --defect90=.. --defect45=.. --csv=data/far_weighted_whole.csv     the test and the defect it allows (K sharp, with and without the factor 1.22)
+    far_weighted_whole.py table run.json --defect90=.. --defect45=.. --csv=data/far_weighted_whole.csv     the test and the ||X'F|| it allows; defect = ||X'F|| of far_weighted_defect.py (K sharp, with and without the factor 1.22)
     far_weighted_whole.py scan run.json... --state=STATE.npz --r=0.04 --J0=90,45 --d2=0.16192,0.16301 --M2=85:260:6 [--defect90= --defect45=] [--csv=data/far_weighted_whole_scan.csv --append=1]
                                                                              bQ, b, Z and the needed defect at each M2 from the constants of a run
-    far_weighted_whole.py lowd run.json --dH=100:0.6114,75:0.75,59:0.9 --defect90= --defect45= [--csv=data/far_weighted_whole_lowd.csv]
+    far_weighted_whole.py lowd run.json --dH=100:0.6114,75:0.75,59:0.9 [--csv=data/far_weighted_whole_lowd.csv]
                                                                              forecast: the test with dH at lower D and everything else held at the run's value
     far_weighted_whole.py check [--mutate=drop|colnorm|noweight|noharm]      controls, exit 1 when one fails
 
@@ -153,7 +153,7 @@ def lam_test(a, b, c, d):
 
 
 def y0_needed(Z, a_dag, KZ2):
-    """the largest Y0 in ||.||_w for which K Y0 + (Z - 1) R + Z2 R^2 / 2 < 0 has a root: (1 - Z)^2 / (2 a_dag K Z2~)"""
+    """the largest Y0 >= ||X'F||_w for which K Y0 + (Z - 1) R + Z2 R^2 / 2 < 0 has a root: (1 - Z)^2 / (2 a_dag K Z2~)"""
     return (1 - Z) ** 2 / (2 * a_dag * KZ2) if Z < 1 else 0.0
 
 
@@ -164,7 +164,7 @@ CONV = 1.22                             # a_dag is an l2 norm on the real coordi
 
 
 def needed(o, K=None):
-    """the largest centre defect |F|_H the test allows at the run's Z (max norm), without and with the factor CONV on a_dag"""
+    """the largest |X'F|_H the test allows at the run's Z (max norm), without and with the factor CONV on a_dag"""
     J0 = o["J0"]; K = K or KSHARP[J0]; z2 = KZ2[J0] / KOLD[J0]; Z = o["Zmax"]
     return y0_needed(Z, o["a_dag"], K * z2), y0_needed(Z, o["a_dag"] * CONV, K * z2)
 
@@ -284,10 +284,9 @@ def main():
         pts = [tuple(float(x) for x in v.split(":")) for v in KW["dH"].split(",")]; rows = []
         for fn in a:
             for o in json.load(open(fn)):
-                dfct = float(KW["defect%d" % int(o["J0"])])
                 for D, dH in pts:
                     d = float(np.sqrt(o["dN"] ** 2 + o["d2"] ** 2 + dH ** 2)); lt = lam_test(o["a"], o["b"], o["c"], d); n1, n3 = needed(dict(o, Zmax=lt["Zmax"]))
-                    rows.append(dict(J0=o["J0"], D=D, dH=dH, d=d, closes=int(lt["ok"]), Zmax=lt["Zmax"], need_conv=n3, defect=dfct, margin_conv=n3 / dfct))
+                    rows.append(dict(J0=o["J0"], D=D, dH=dH, d=d, closes=int(lt["ok"]), Zmax=lt["Zmax"], need_conv=n3))
         for x in rows: print(json.dumps(x))
         if "csv" in KW:
             with open(KW["csv"], "w", newline="") as fh: w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)

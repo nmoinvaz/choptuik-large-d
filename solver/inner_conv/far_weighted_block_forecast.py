@@ -58,7 +58,7 @@ def main():
 
 
 def lemma_e(res, fl, Y, J0, adag, M, op1, opc, best):
-    """Lemma E for the full case with the float64 constants of proof/A_far_d100.md (J0 90 column) and the losses of this note: Z and the defect it allows against the centre's certified defect"""
+    """Lemma E for the full case with the float64 constants of proof/A_far_d100.md (J0 90 column) and the losses of this note: Z and the ||X'F|| it allows"""
     import far_weighted_whole as fwh
     fl64 = dict(a=2.68e-7, bN=0.5447, c=0.0707, dN=0.3524, D2=0.1619, dH=0.6114); K, KZ2 = 89.958, float(KW.get("kz2", 6901)); y0 = fb.y0_cert(res, [J0])[J0]
     o0 = Y.op1(Y.norms(0.0, 1.0, False))["op"]; oE = Y.op1(Y.norms(0.0, 1.0, True))["op"]; print(f"Op1 {o0:.2f}, with the enclosure's remainder {oE:.2f}; certified Y0 {y0[0]:.3e} (array {y0[1]:.3e})")
@@ -67,7 +67,7 @@ def lemma_e(res, fl, Y, J0, adag, M, op1, opc, best):
         lb = best(op1, 2 * Lm + 2 - M2 - M)[0]; lo = best(op1, Lm + 1 - M2)[0]; th = np.sqrt(2) * best(opc, Lm + 1 - M2)[0]; bq = adag * np.sqrt(2) * best(opc, M2 + 1 - M)[0]
         a = fl64["a"] + 1e-6 + adag * (er + lb); bN = fl64["bN"] + adag * (er + lb); c = np.hypot(fl64["c"] + er + lo, th); dN = np.hypot(fl64["dN"] + er + lo, th)
         b = np.hypot(bN, bq); d = float(np.sqrt(dN ** 2 + fl64["D2"] ** 2 + fl64["dH"] ** 2)); lt = fwh.lam_test(a, b, c, d); Z = lt["Zmax"]; allowed = (1 - Z) ** 2 / (2 * 1.22 * adag * KZ2) if Z < 1 else 0.0
-        print(f"M2 {M2} Lm {Lm} N1 {N1}: a {a:.3g} b_N {bN:.4f} bQ {bq:.3g} c {c:.4f} d_N {dN:.4f} d {d:.4f}: closes {lt['ok']}, Z {Z:.4f}; allowed defect {allowed:.3e}, margin {allowed / y0[0]:.1f}")
+        print(f"M2 {M2} Lm {Lm} N1 {N1}: a {a:.3g} b_N {bN:.4f} bQ {bq:.3g} c {c:.4f} d_N {dN:.4f} d {d:.4f}: closes {lt['ok']}, Z {Z:.4f}; allowed ||X'F|| {allowed:.3e}")
 
 
 if __name__ == "__main__": sys.exit(main())
