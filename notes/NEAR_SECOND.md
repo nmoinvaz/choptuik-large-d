@@ -581,8 +581,9 @@ In the planted race the halt and the black hole come at the same instant, t = 0.
 step by step.
 
 **Solution 2 at E = 1e-5 under the final rules.** A scan of 17 values of p in [−0.008, 0.008] at h = 1/1024 has one
-change of label, between 0 and 0.001. Bisecting it met runs that never end: the clock at the centre stops while a horizon
-forms in the margin, since every cell sets the step. A run whose t gains under 1e-9 in 500 looks is now stopped, as
+change of label, between 0 and 0.001. Bisecting it met runs that never end: the clock at the centre stops while a
+horizon forms in the margin, since every cell sets the step. A run whose t gains under 1e-9 in 500 looks is now
+stopped, as
 undecided; no label rule changed, and no stored run would have been stopped.
 
 **Is that change of label a threshold?** Written at 03:47 UTC on 27 December 2026, before the table below was made.
