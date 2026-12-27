@@ -238,6 +238,11 @@ jobs:
             grep -q "^FAIL ${m##*:}" "$RUNNER_TEMP/dd_parts_d.txt"
           done
 
+      - name: Small graphs match the full ones
+        run: |
+          python hp/small_svg.py check
+          if python hp/small_svg.py check --mutate=stale; then echo "a stale small graph passed"; exit 1; fi
+
   links:
     name: Markdown links
     runs-on: ubuntu-latest
