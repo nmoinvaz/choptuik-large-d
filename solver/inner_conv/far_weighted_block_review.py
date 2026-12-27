@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """far_weighted_block_review.py: independent review of far_weighted_block.py (#89, proof/A_far_weighted_block_review.md). Own code: no use of nk_point.Matrices.
 
-    far_weighted_block_review.py lemmaR  FIELDS.pkl [--J0=45 --Pf=10 --Lf=9 --Pt=26 --Hm=30]   brute force of Lemma R: the weighted abs-path kernel's column and row sums against Op1
-    far_weighted_block_review.py gram    [--n=200]                                              op_upper of far_weighted_block against ball bounds of the norm (random and structured)
-    far_weighted_block_review.py check   FIELDS.pkl [--mutate=NAME]                             the controls of this file, exit 1 on a FAIL
-
+    far_weighted_block_review.py check --fields=F.pkl [--mutate=shift|noweight|fdformula|leave|gramlow|gramshift|dropW]   every control of this file, exit 1 on a FAIL (1 min)
+    far_weighted_block_review.py lemmaR F.pkl [--J0=45 --Pf= --Lf= --Pt= --Hm=]                    brute force of Lemma R: weighted abs-path kernel sums against Op1
+    far_weighted_block_review.py complexreal F.pkl [--J= --M= --M2= --Lm= --N1= --J0=]              S symmetry, real against complex norm, sum norm against l2 (item 5, 6)
+    far_weighted_block_review.py second F.pkl --J=12 --M=5 --M2=11 --Lm=81 --N1=40 --J0=45 --out=JSON   the exact section in balls and the five constants from it (11 min, 2 GB)
+F.pkl is the pickle of `far_weighted_cert.py fields` (c70, X 1.02, SG 0.2). FWB_MODULE=name runs the controls against another copy of far_weighted_block.py (planted errors).
 Run from solver/inner_conv with ~/venv/bin/python (python-flint 0.9.0). No 80-bit type is used."""
 import os
 import sys
