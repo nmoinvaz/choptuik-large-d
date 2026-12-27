@@ -77,7 +77,7 @@ numerically at l = 0.
 | `shift` second solution | the same | 2.7e-9 to 1.9e-5; 1.1e-4 (40 of 40); residual 1.1e-2 (state least converged) | |
 | `resid` | an eigenvector put into M[Ω] = 0 with the background's own series of c, c_τ, c_x | l = 2, 10 at D = 200, l = 3 at D = 1114: 8.5e-11, 1.8e-11, 1.8e-12 | `--mutate=angular`: 2.5e-3 |
 | `count` (J = 30, M = 13) | winding of det(1 − K_l) on Re λ = a .. 8, one period of Im | l = 2, D = ∞ (even), D = 200 (both classes): a = −1.5 gives +1 with 1 eigenvalue in the window; a = −0.5 gives 0 with none | `--want=1` at a = −0.5 |
-| `eqs` | section 2 | 18 results | `--mutate=angular`, `--mutate=coord` |
+| `eqs` | section 2 | 21 results, all ok | `--mutate=angular`, `--mutate=coord` |
 
 So "the rightmost" is not only what the eigenvalue solver found: the winding number of det(1 − K_l) counts exactly one
 eigenvalue right of −1.5 and none right of −0.5, at l = 2 for D = ∞ and D = 200. The l = 0 count at a = −0.1 (D = ∞) is
