@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """far_weighted_block_join.py: does the weighted-norm certificate at D = 100 close with the block's certified constants (#89)?
 
-    far_weighted_block_join.py join BLK.json XF.json F90.pkl F90X12.pkl D2.json [--json=OUT]     exit 0 when it closes, 1 when it does not
+    far_weighted_block_join.py join BLK.json XF.json F90.pkl F90X12.pkl D2.json [--json=OUT] [--csv=data/far_weighted_join.csv]     exit 0 when it closes, 1 when it does not
     far_weighted_block_join.py check F90.pkl [--center=c90_73r_90_100.npz] [--mutate=norm|noD2|nodH|nobQ|norest|smallball|ball]     planted model problems; each mutation must exit 1
 BLK.json: `far_weighted_block.py bounds` of the full case; XF.json: `far_weighted_defect.py bound`; F90.pkl, F90X12.pkl: the enclosures of the center at X 1.02, SG 0.2 and at
 X 1.2, SG 0.02; D2.json: `far_weighted_cert.py d2` at the first odd harmonic above M2.  data/far_weighted_cert.csv gives K, the sup norms M_s and the far operator dH.
@@ -11,6 +11,7 @@ The test is Lemma 2 of proof/A_all.md in the norm |x|_* = max(|x_B|, lambda ||x_
 K Z2~ is for ||Y||_w + |omega| <= G |x|_* (far_weighted_defect.mixed) and is taken as 2 q(S) K S^2/(S - K G r)^2 at a radius S > K G r (not at S -> 0).
 Repairs of proof/A_far_weighted_block_review.md: F1 the omega column's rows beyond harmonic Lm and power N1 enter c (opz_col(sigma) e^{-sigma (Lm + 1)} and x^{-(N1 + 1)} opz_col(x),
 l1 norms); F2 the iteration's error is Amax (n_G r/2 + n_c n_W/2) times the l1 remainder of d, in place of 1.5 times it.
+It also prints the period 2 pi/omega of the center with the error that |d omega| <= r allows, and e |c|^2 of the center in the l1 norm at rho, which the light cone needs below rho.
 Bounds in arb at 200 bits; the block's constants are float64 numbers rounded up by their own program."""
 import csv
 import json
@@ -109,7 +110,7 @@ def join(blk, xfile, f90, f90x, d2):
     o = json.load(open(blk)); xF = json.load(open(xfile)); fl, flx = fb.load_fields(f90), fb.load_fields(f90x); D = json.load(open(d2)); J0, J, M, M2, Lm, N1 = o["J0"], o["J"], o["M"], o["M2"], o["Lm"], o["rows"] // (o["Lm"] + 1) - 1
     nu1 = M2 + 2 if M2 % 2 else M2 + 1; assert o["meta"]["center"] == D["center_sha256"] == xF["center_sha256"], "the inputs belong to different centers"; assert (xF["J"], xF["M"], xF["J0"]) == (J, M, J0), "X'F is of another block"
     name = xF["center"]; D2 = arb([r["bound"] for r in D["rows"] if r["J0"] == J0 and r["quantity"] == f"D2_sqrtCR_nu1_{nu1}"][0]); dH = cert(name, J0, "Lemma_C_far_Op"); H, E, T = o["hat"], dict(o["err"]), o["tail"]
-    f2 = max(1.0, iter_factor(fl, J0) / 1.5); assert 1.5 * f2 <= 2, "far_weighted_defect.exact_block takes 2 for the iteration factor"; E["iter"] *= f2; E["iter_omega"] *= f2; ch, cp = opz_tail(fb.Young(fl, J0), fb.Young(flx, J0), Lm, N1)
+    f2 = max(1.0, iter_factor(fl, J0) / 1.5); assert f2 <= 2, "far_weighted_defect.exact_block takes twice the iteration term"; E["iter"] *= f2; E["iter_omega"] *= f2; ch, cp = opz_tail(fb.Young(fl, J0), fb.Young(flx, J0), Lm, N1)
     q = lambda *v: up(sum((arb(x) ** 2 for x in v), arb(0)).sqrt()); core = arb(E["round"]) + E["iter"] + E["field"]; om = arb(E["round_omega"]) + E["iter_omega"] + E["field_omega"]
     e_bb = q(core + E["leave_bb"], om + E["leave_omega_b"]); e_N = up(core + E["leave_blk"]); e_c = q(core + E["leave_out_b"], om + E["leave_omega"]); e_d = up(core + E["leave_out"])
     ad = arb(H["a_dag"]); a = up(H["a"] + ad * e_bb); bN = up(H["bN"] + ad * e_N); c = q(H["c"] + e_c, T["c_harm"][0], T["c_pow"][0], ch, cp)
@@ -117,7 +118,13 @@ def join(blk, xfile, f90, f90x, d2):
     print(f"{name}: J {J} M {M} M2 {M2} Lm {Lm} N1 {N1} J0 {J0}: iteration factor {1.5 * f2:.3f}, omega rows beyond the box {float(ch):.2e} (harmonics) {float(cp):.2e} (powers); D2 at {nu1} {float(D2):.6g}")
     print(f"  a {float(a):.6g} b_N {float(bN):.6g} bQ {o['bQ_cert'][0]:.6g} c {float(c):.6g} tau_N {float(tN):.6g} dH {float(dH):.6g}")
     t = test(a, ad, q(bN, o["bQ_cert"][0]), c, q(tN, D2, dH), xf, xF["rest"], kz2_of(name, J0, fl.omega)); show(t)
+    om, r = arb(fl.omega), arb(t["radius"]); Y = fb.Young(fl, J0, 0.0); cone = up(fl.e * arb(Y.norms(0.0, 1.0, True)["c"]) ** 2); P = 2 * arb.pi() / om; dP = up(2 * arb.pi() / (om - r) - P)
+    t.update(omega=float(fl.omega), Delta=P.str(20, radius=False), Delta_error=dP, cone=cone, rho=Y.rf); print(f"  period of the center {t['Delta']}, the solution's within {float(dP):.3e}; e |c|^2 {float(cone):.5g} against rho {Y.rf}")
     if "json" in KW: json.dump({k: (v if isinstance(v, (bool, str)) else float(v)) for k, v in dict(t, D2=D2, dH=dH, tau_N=tN, b_N=bN, bQ=o["bQ_cert"][0], c_omega_harm=ch, c_omega_pow=cp, iter_factor=1.5 * f2, code=o["meta"]["code"], center=name, center_sha256=o["meta"]["center"]).items()}, open(KW["json"], "w"), indent=1)
+    if "csv" in KW:
+        with open(KW["csv"], "w", newline="") as f:
+            w = csv.writer(f, lineterminator="\n"); w.writerow(["center", "center_sha256", "quantity", "value"])
+            for k, v in dict(t, D2=D2, dH=dH, tau_N=tN, b_N=bN, bQ=o["bQ_cert"][0], M2=M2, Lm=Lm, N1=N1).items(): w.writerow([name, o["meta"]["center"], k, v if isinstance(v, (bool, str, int)) else repr(float(v))])
     return 0 if t["ok"] else 1
 
 
