@@ -36,8 +36,9 @@ identity of section 1.
 
 **The equations.** With P = ½(Y² + e u Z²) and c = exp(½∫₀^u E), the solution satisfies (A_all.md 1)
 
-  (2u∂_u + 1 + ∂_τ)Y = (1 + e(2u∂_u + 1))(cZ),  u(2u∂_u + 2 + ∂_τ)Z = 2u∂_u(cY),  (1 + e₁(2u∂_u + 2))E = P + e₁uE(P −
-  E).
+    (2u∂_u + 1 + ∂_τ)Y = (1 + e(2u∂_u + 1))(cZ),
+    u(2u∂_u + 2 + ∂_τ)Z = 2u∂_u(cY),
+    (1 + e₁(2u∂_u + 2))E = P + e₁uE(P − E).
 
 A perturbation e^{λτ}(h, k)(u, ωτ) of (Y, Z) turns ∂_τ into λ + ω∂_θ. Its perturbed E is d and its perturbed c is c·I d.
 On the coefficient (j, μ) put D₁ = 2j + 1 + iμω, D₂ = D₁ + 1, a = 1 + e(2j + 1), H = 1/(1 + e₁(2j + 2)), (Qf)_j = 2(j +
@@ -45,8 +46,8 @@ On the coefficient (j, μ) put D₁ = 2j + 1 + iμω, D₂ = D₁ + 1, a = 1 + e
 in box.md 1. Linearizing the E equation gives (1 − HR₁)d = H(Y₁h + Z₁k). R₁ carries a factor u, so HR₁ raises the power
 of u by at least one, and (1 − HR₁)⁻¹ = Σ(HR₁)^m is a finite sum on each coefficient. So define, coefficientwise on 𝒫,
 
-  d(h, k) = (1 − HR₁)⁻¹H(Y₁h + Z₁k),
-  L_e(h, k) = ( −D₁h + a(G·I d + c k),  −D₂k + Q(W·I d + c h) ).
+    d(h, k) = (1 − HR₁)⁻¹H(Y₁h + Z₁k),
+    L_e(h, k) = ( −D₁h + a(G·I d + c k),  −D₂k + Q(W·I d + c h) ).
 
 Then e^{λτ}v is a perturbation of the equations iff L_e v = λv: λ enters once, on the left. This is the L of second.md 1
 at e = 0 (there H = 1, Y₁ = Y, Z₁ = R₁ = 0, a = 1).
@@ -63,7 +64,7 @@ invertible coefficientwise for Re λ > −2. On 𝒜(s), s = r, ρ, with Re λ �
 ½β‖Z₁‖‖W‖/(1 − ‖R₁‖) < 1, so P₂₂⁻¹ and P₂₂⁻¹P₂₁ = −(1 − B_λWId_k)⁻¹B_λ(WId_h + c) are bounded and analytic in λ, and
 agree with the coefficientwise solution. (b) The Schur complement Σ(λ) = P₁₁ − P₁₂P₂₂⁻¹P₂₁ is
 
-  Σ(λ) = (λ + D₁)(1 − K(λ, e)),  K(λ, e) the operator of box.md 1,
+    Σ(λ) = (λ + D₁)(1 − K(λ, e)),  K(λ, e) the operator of box.md 1,
 
 coefficientwise, where on 𝒜(s) the operators K, 1/(λ + D₁) (norm ≤ 1/(1 + σ), σ = −0.1) and (λ + D₁)⁻¹P₁₂ = −A(c +
 GId_k) (A = a/(λ + D₁) is bounded although a is not) are bounded and analytic in λ.
@@ -91,31 +92,31 @@ Put ε = λ − λ₀, N = L_e − λ₀. A **chain** at λ₀ is v₁, …, v_m
 coefficientwise (each coefficient of L_e v is a finite sum of continuous functionals of v ∈ 𝒫). 𝒢(λ₀) is the span of all
 chains. N maps every chain vector into 𝒢, so N acts on 𝒢.
 
-**Gohberg–Sigal.** For T(λ) = 1 − K(λ, e) analytic on Re λ > −0.1, Fredholm there (a finite-rank change of an invertible
-operator, box.md 2) and invertible at large Re λ, T⁻¹ is meromorphic, with a pole of some finite order p at λ₀ (analytic
-Fredholm theorem, *quoted*). A **root function** of order m is an analytic φ with φ(λ₀) ≠ 0 and Tφ = O(ε^m). A
+**Gohberg–Sigal.** For Ξ(λ) = 1 − K(λ, e) analytic on Re λ > −0.1, Fredholm there (a finite-rank change of an invertible
+operator, box.md 2) and invertible at large Re λ, Ξ⁻¹ is meromorphic, with a pole of some finite order p at λ₀ (analytic
+Fredholm theorem, *quoted*). A **root function** of order m is an analytic φ with φ(λ₀) ≠ 0 and Ξφ = O(ε^m). A
 **canonical system** is built by taking φ₁ of the largest order κ₁, then φ₂ of the largest order κ₂ among those with
-φ(λ₀) outside span φ₁(λ₀), and so on until the φ_j(λ₀) span ker T(λ₀). The **multiplicity** of λ₀ is M(T; λ₀) = Σκ_j,
+φ(λ₀) outside span φ₁(λ₀), and so on until the φ_j(λ₀) span ker Ξ(λ₀). The **multiplicity** of λ₀ is M(Ξ; λ₀) = Σκ_j,
 and does not depend on the choices (Gohberg and Sigal 1971; *quoted*, definition and independence: the count of box.md 2
 is a count of this number, by their Rouché theorem, which box.md Lemma 1 uses). The orders are at most p: if φ has order
-m then φ = T⁻¹·O(ε^m) and φ(λ₀) = 0 for m > p.
+m then φ = Ξ⁻¹·O(ε^m) and φ(λ₀) = 0 for m > p.
 
 **Proposition 2** (*proved*). (a) If v₁, …, v_m is a chain of L_e at λ₀ and h_i the h-part of v_i, then φ = Σ ε^{i−1}h_i
-is a root function of T of order ≥ m. (b) If φ is a root function of order m, v = (φ, −P₂₂⁻¹P₂₁φ) = Σ ε^{i−1}v_i +
-O(ε^m), then v₁, …, v_m is a chain. In both, φ(λ₀) = h₁ and v₁ = (h₁, k(h₁)). (c) dim 𝒢(λ₀) = M(T; λ₀), and the numbers
+is a root function of Ξ of order ≥ m. (b) If φ is a root function of order m, v = (φ, −P₂₂⁻¹P₂₁φ) = Σ ε^{i−1}v_i +
+O(ε^m), then v₁, …, v_m is a chain. In both, φ(λ₀) = h₁ and v₁ = (h₁, k(h₁)). (c) dim 𝒢(λ₀) = M(Ξ; λ₀), and the numbers
 κ_j are the sizes of the Jordan blocks of N on 𝒢(λ₀).
 
 *Proof.* Since λ enters (λ − L_e)v only through λv, for v(λ) = Σ_{i≥1}ε^{i−1}v_i (convergent in 𝒫, and L_e applied
 termwise) (λ − L_e)v(λ) = εv(λ) − Nv(λ) has the coefficient v_s − Nv_{s+1} at ε^s (v₀ = 0). So the first m equations of
 a chain are exactly (λ − L_e)v(λ) = O(ε^m) coefficientwise, and for a chain of length m, (λ − L_e)Σ_{i≤m}ε^{i−1}v_i =
 ε^m v_m. (a) Put r = (λ − L_e)v(λ) = ε^m v_m, so r ∈ 𝒫 and r = O(ε^m) in 𝒫. By Proposition 1(a), k = P₂₂⁻¹(r₂ − P₂₁h),
-and the first row gives Σh = r₁ − P₁₂P₂₂⁻¹r₂. With Proposition 1(b) this is Tφ = ε^m[(λ + D₁)⁻¹(v_m)_h + A(c +
-GId_k)P₂₂⁻¹(v_m)_k]: bounded operators applied to elements of 𝒜, so Tφ = O(ε^m) in 𝒜. φ(λ₀) = h₁ ≠ 0: if h₁ = 0 then
-P₂₂k₁ = 0, so k₁ = 0 and v₁ = 0. (b) (λ − L_e)v = (Σφ, 0) = ((λ + D₁)Tφ, 0) = O(ε^m) coefficientwise, so the first m
+and the first row gives Σh = r₁ − P₁₂P₂₂⁻¹r₂. With Proposition 1(b) this is Ξφ = ε^m[(λ + D₁)⁻¹(v_m)_h + A(c +
+GId_k)P₂₂⁻¹(v_m)_k]: bounded operators applied to elements of 𝒜, so Ξφ = O(ε^m) in 𝒜. φ(λ₀) = h₁ ≠ 0: if h₁ = 0 then
+P₂₂k₁ = 0, so k₁ = 0 and v₁ = 0. (b) (λ − L_e)v = (Σφ, 0) = ((λ + D₁)Ξφ, 0) = O(ε^m) coefficientwise, so the first m
 equations hold. (c) By (a) and (b), a chain of length m starting at x ∈ ker N is the same as a root function of order ≥
-m with φ(λ₀) = h(x); x ↦ h(x) is a bijection ker N → ker T(λ₀) (its inverse is h ↦ (h, −P₂₂⁻¹P₂₁h)). Let V_s = {x ∈ ker
+m with φ(λ₀) = h(x); x ↦ h(x) is a bijection ker N → ker Ξ(λ₀) (its inverse is h ↦ (h, −P₂₂⁻¹P₂₁h)). Let V_s = {x ∈ ker
 N: a chain of length s starts at x} = ker N ∩ N^{s−1}𝒢. Chains have length ≤ p, so N^p = 0 on 𝒢. Put G_s = {v ∈ 𝒢: N^sv
-= 0}; N maps G_s into G_{s−1} with kernel ker N, which is finite dimensional (≅ ker T(λ₀), Fredholm), so dim 𝒢 = dim G_p
+= 0}; N maps G_s into G_{s−1} with kernel ker N, which is finite dimensional (≅ ker Ξ(λ₀), Fredholm), so dim 𝒢 = dim G_p
 ≤ p·dim ker N < ∞. x ∈ V_s iff x = N^{s−1}y for some y ∈ 𝒢 (then y, Ny, …, N^{s−1}y is a chain). The canonical system
 picks, one after the other, vectors of largest index in the decreasing filtration V₁ ⊃ V₂ ⊃ …, outside the span of the
 earlier ones; a vector of V_s is chosen until those span V_s, so #{j: κ_j ≥ s} = dim V_s. A Jordan block of size b
@@ -164,13 +165,13 @@ S₀ nilpotent, a polynomial in M_E − μ₀. Put w_z(τ) = U(τ, 0)e^{−S₀�
 continuous, piecewise C¹ and Lipschitz, of θ = ωτ. Its Fourier coefficients are in odd μ. Differentiating, w_z′ = 𝔏w_z −
 T⁻¹w_{S₀z}. With w = e^{λ₀τ}v_z one has w′ − 𝔏w = e^{λ₀τ}(λ₀ − L_e)v_z, since 𝔏 acting on e^{λ₀τ}v is e^{λ₀τ}(L_e +
 ω∂_θ)v. So (L_e − λ₀)v_z = T⁻¹v_{S₀z} = v_{S′z}, S′ = S₀/T. The equation holds almost everywhere in θ and v_z is
-Lipschitz, so it holds for the Fourier coefficients. By Lemma 4 below v_z ∈ 𝒫 for every z ∈ V. Then v_z, v_{S′z},
-v_{S′²z}, … is a chain (S′ nilpotent), so v_z ∈ 𝒢(λ₀), and Θv_z = v_z(0) = z. ∎
+Lipschitz, so it holds for the Fourier coefficients. By Lemma 4.2 and the application after it, v_z ∈ 𝒫 for every z ∈ V.
+Then v_z, v_{S′z}, v_{S′²z}, … is a chain (S′ nilpotent), so v_z ∈ 𝒢(λ₀), and Θv_z = v_z(0) = z. ∎
 
 ## 4. The spaces (step 4)
 
 **Lemma 4.1** (the inhomogeneous form of Theorem 2 of disc.md, *proved*). Suppose q(s) < 1 and e‖c‖_s² < s for s = r and
-s = ρ, Re λ ≥ −0.1, h ∈ 𝒜(r) with T(λ)h = f, f ∈ 𝒜(ρ). Then h ∈ 𝒜(ρ).
+s = ρ, Re λ ≥ −0.1, h ∈ 𝒜(r) with Ξ(λ)h = f, f ∈ 𝒜(ρ). Then h ∈ 𝒜(ρ).
 
 *Proof.* Lemmas 3 and 4 of disc.md give J, M with ‖K_tt‖_s < 1 in 𝒜(s), s = r, ρ (the tail beyond j > J, |μ| > M). The
 tail of h solves t = K_tt t + K_th h_h + P_tf. The right side is in 𝒜(ρ) (h_h has finitely many coefficients, K bounded
@@ -179,8 +180,8 @@ on 𝒜(ρ)), so there is a solution in 𝒜(ρ). Since 𝒜(ρ) ⊂ 𝒜(r) it 
 
 **Lemma 4.2** (the sum over the harmonics, *proved*; this is the step of smooth 2 added on 27 December, checked here).
 Let V(τ, u) be a pair (Y, Z) of functions that is T-antiperiodic in τ, with V(τ, ·) ∈ E for each τ, and Lipschitz in τ
-on the disc
-|u| ≤ r″ < r, uniformly in u, with constant C′ in θ = ωτ. Then V, as a function of (u, θ = ωτ), is in 𝒜(r′)² for every r′ < r″.
+on the disc |u| ≤ r″ < r, uniformly in u, with constant C′ in θ = ωτ. Then V, as a function of (u, θ = ωτ), is in 𝒜(r′)²
+for every r′ < r″.
 
 *Proof.* The coefficient of u^j is V_j(θ) = (2πi)⁻¹∮_{|u|=r″}V u^{−j−1}du. Hence sup|V_j| ≤ C r″^{−j}, C =
 sup_{|u|≤r″}|V|, and V_j is Lipschitz in θ with constant C′r″^{−j}. V_j is antiperiodic, so its Fourier coefficients are
@@ -196,15 +197,15 @@ argument for an eigenvector and cites the chains of disc 1.3. For a later vector
 and the last step is Lemma 4.1 in place of Theorem 2. Both are a line.) Now take r′ ∈ (e m², ρ) and induct on the
 nilpotency index of S₀ on z. If S₀z = 0, v_z satisfies L_ev_z = λ₀v_z in 𝒜(r′)² (the equation holds coefficientwise
 because the coefficients of v_z are summable, and the Fourier coefficient of the Lipschitz v_z is as above), hence
-T(λ₀)h = 0 for its h-part, and Theorem 2 (or Lemma 4.1 with f = 0) gives h ∈ 𝒜(ρ); then k = −P₂₂⁻¹P₂₁h ∈ 𝒜(ρ) by
+Ξ(λ₀)h = 0 for its h-part, and Theorem 2 (or Lemma 4.1 with f = 0) gives h ∈ 𝒜(ρ); then k = −P₂₂⁻¹P₂₁h ∈ 𝒜(ρ) by
 Proposition 1(a) and the uniqueness of the coefficientwise solution. In general (L_e − λ₀)v_z = v_{S′z} ∈ 𝒫 (induction),
-so (λ₀ − L_e)v_z = −v_{S′z} =: r. By Proposition 1(b) T(λ₀)h = (λ₀ + D₁)⁻¹(r₁ − P₁₂P₂₂⁻¹r₂) =: f ∈ 𝒜(ρ), because (λ₀ +
+so (λ₀ − L_e)v_z = −v_{S′z} =: r. By Proposition 1(b) Ξ(λ₀)h = (λ₀ + D₁)⁻¹(r₁ − P₁₂P₂₂⁻¹r₂) =: f ∈ 𝒜(ρ), because (λ₀ +
 D₁)⁻¹ and (λ₀ + D₁)⁻¹P₁₂ = −A(c + GId_k) are bounded on 𝒜(ρ), as is P₂₂⁻¹. Lemma 4.1 gives h ∈ 𝒜(ρ), and k = P₂₂⁻¹(r₂ −
 P₂₁h) ∈ 𝒜(ρ) the same way. So v_z ∈ 𝒫. The step of smooth 2 is right as written for an eigenvector.
 
 ## 5. The conclusion (step 5)
 
-*Proof of the Theorem.* 1 is Proposition 2 for λ₀ with Re λ₀ ≥ −0.1. 2: Proposition 3, for λ₀ in the strip. A mode with
+*Proof of the Theorem.* 1 is Proposition 2 for λ₀ with Re λ₀ > −0.1. 2: Proposition 3, for λ₀ in the strip. A mode with
 a given μ₀ is one λ₀ of the strip (second.md Lemma 2: λ₀ and λ₀ + 2iω have isomorphic root spaces, by multiplication by
 e^{2iθ}). If M_E had an eigenvalue with |μ₀| = e^{−0.1T}, Proposition 3(c) would give a nonzero 𝒢(λ₀) with Re λ₀ = −0.1,
 so 1 − K(λ₀, e) would be singular on the line, against box.md 2, where it is invertible for every e of the box. (Lemma
@@ -220,9 +221,8 @@ block. ∎
 
 **The space F.** Let F be the energy space of [A_all_modes_energy.md](A_all_modes_energy.md) 5 with k ≥ k1(D), so that
 M_F is bounded and r_ess(M_F) < e^{−0.1T} (Theorem E there, *proved*, quoted here). With r_ess(M_E) = 0 the region Ω of
-Lemma B of smooth contains
-|μ| ≥ e^{−0.1T}, so M_F has the same eigenvalues there as M_E, with the same algebraic multiplicities, and j maps the root spaces
-onto each other. So rank P_F = 3 and each of the three is simple in F too.
+Lemma B of smooth contains |μ| ≥ e^{−0.1T}, so M_F has the same eigenvalues there as M_E, with the same algebraic
+multiplicities, and j maps the root spaces onto each other. So rank P_F = 3 and each of the three is simple in F too.
 
 **A solution whose count is higher.** The same proof gives rank P = Σ of the counted multiplicities for every solution
 that has a certified count at finite D with the inputs of section 6: the sum over the eigenvalues of M_E outside the
@@ -246,12 +246,12 @@ multiplicity by canonical systems and its use in box.md Lemma 1; the analytic Fr
 B of smooth, for the statement about F only.
 
 *Does not cover.* (a) D = ∞: the corresponding statement is Lemma I of A_all_modes_cut.md 13. (b) Non-spherical modes.
-(c) Completeness: that every perturbation is a sum of the modes. Only the root spaces are identified. (d) That the
-numerical identity of section 1 holds only to rounding on a truncation (box j ≤ 23, |μ| ≤ 17); it is an algebraic fact
-there, and the check tests that the formulas were written without a slip, and the planted cases test the counting of
-orders and nullities. (e) Modes with Re λ < −0.1: Lemma 4.1 and Theorem 2 are used only for Re λ ≥ −0.1, and nothing is
-said of the root spaces further left. (f) I did not re-derive Theorem A's step (3) (the Volterra equation along the
-rays) beyond reading it; Proposition 3 uses only that U is bounded, unique and classical in the open disc.
+(c) Completeness: that every perturbation is a sum of the modes. Only the root spaces are identified. (d) The identity
+of section 1 is checked to rounding on one truncation (box j ≤ 23, |μ| ≤ 17). There it is algebra, so the check tests
+the written formulas and not a truncation error, and the planted cases test the counting of orders and nullities. No
+bound is claimed. (e) Modes with Re λ < −0.1: Lemma 4.1 and Theorem 2 are used only for Re λ ≥ −0.1, and nothing is said
+of the root spaces further left. (f) I did not re-derive Theorem A's step (3) (the Volterra equation along the rays)
+beyond reading it; Proposition 3 uses only that U is bounded, unique and classical in the open disc.
 
 ## 7. The check and its controls
 
