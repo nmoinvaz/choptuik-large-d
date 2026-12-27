@@ -428,7 +428,7 @@ def table(out_path, mutate=None, only=None):
         row.update(Delta=f"{B['Delta']:.12f}", a=f"{B['a']:.9f}", x_A=f"{A['x']:.9e}", x_B=f"{B['x']:.9e}",
                    pmax_A=f"{A['pmax']:.7e}", pmax_B=f"{B['pmax']:.7e}", p3_over_p1_B=f"{B['p3'] / B['p1']:.2e}",
                    grid_diff_x=f"{gx:.2e}", grid_diff_p=f"{gp:.2e}", x_vs_ref=f"{vx:+.2e}", p_vs_ref=f"{vp:+.2e}",
-                   pass_x=int(px), pass_p=int(pp), eps_B=f"{eps_of(B['x'], D):.9e}", eps_ref=ref["eps"][:14],
+                   pass_x=int(px), pass_p=int(pp), eps_B=f"{eps_of(B['x'], D):.9e}", eps_ref=f"{float(ref['eps']):.9e}",
                    constraint_B=f"{B['constraint']:.1e}", drift_B=f"{B['drift']:.1e}", floquet_B=f"{B['floquet']:+.1e}", nu1_B=f"{B['nu1']:.3f}", seconds=f"{A['seconds'] + B['seconds']:.0f}",
                    status="ok" if px and pp else "disagrees")
         ok &= px and pp
