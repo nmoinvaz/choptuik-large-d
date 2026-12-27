@@ -21,7 +21,9 @@ own, R, high, wide, zw, C and the polynomials hold for the true H (2c). N₀ ent
 | 5 | wording | controls XA, power, freeze | they compare at N₀ = 210 only: a fault that acts at 300 only passes (7) |
 | 6 | wording | `nk_box_tau.py` weights | `good[-1:-6:-2]` keeps 1.40, which has no enclosure: samples 6, 13, 23 use 1.30 (4) |
 
-No finding changes a stored number. Diffs and text are in REPORT.md.
+No finding changes a stored number. Findings 1 to 4 are applied: the docstring and A_all.md section 7 state the
+condition, the join refuses mixed samples, and the record names N₀. Raw output, with the tables left out here
+(`logs/REPORT.md`): folder `I361-box-tau-review-sprite4` of the second raw-data repository.
 
 ## 2. The argument
 
@@ -60,7 +62,7 @@ step, where f(e′) = X′(e′)F̃′(x̄(e′), e′) has polynomial X′, x̄
 
 `tau` (lines 46–57) is lines 134–142 of `nk_box.py` verbatim with p.N → N in three exponents, o["w0"] → mt.w0 and the
 asserts → `return inf`; the fields (62–77) are lines 124–128 of `sample`. New: `Frozen` (its `.N` is read only by `last`
-in `ellipse`), `bound`, the regression and `assert at >= p.N`, the condition of 2a. A line table is in REPORT.md.
+in `ellipse`), `bound`, the regression and `assert at >= p.N`, the condition of 2a. A line table is in `logs/REPORT.md`.
 
 ## 4. My numbers
 
@@ -74,9 +76,9 @@ X′ rounding term is the stored tV at 300 over 2 + Op (no X′ is here).
 | 13, 210 | 3.480×10⁻², 1.752×10⁻¹¹ | 3.434×10⁻², 1.669×10⁻¹¹ | 1.158×10⁻², 9.02×10⁻¹⁵ |
 | 13, 300 | 1.1247×10⁻², 9.739×10⁻²² | 1.1247×10⁻², 9.278×10⁻²² | 1.1247×10⁻², 1.68×10⁻²⁶ |
 
-Sample 26 is alike (REPORT.md). On the same weights mine is 0.953 of the author's tF (1/1.0496: the five 1.01 factors)
-and 0.987 to 1.000 of tV: no factor above 2. The 1900 at sample 13 is the weight: (1.35/1.30)^211 = 3000. From 210 to
-300 tF falls by 1.30^−90 = 5.6×10⁻¹¹ for the author and 1.35^−90 = 1.9×10⁻¹² for me, the power of the largest
+Sample 26 is alike (`logs/REPORT.md`). On the same weights mine is 0.953 of the author's tF (1/1.0496: the five 1.01
+factors) and 0.987 to 1.000 of tV: no factor above 2. The 1900 at sample 13 is the weight: (1.35/1.30)^211 = 3000. From
+210 to 300 tF falls by 1.30^−90 = 5.6×10⁻¹¹ for the author and 1.35^−90 = 1.9×10⁻¹² for me, the power of the largest
 contracting weight. tV is the X′ rounding floor 1.12×10⁻² from N₀ = 250, and tF is below 10⁻¹⁷ from 265. The author's
 program on a copy (tag assertion removed, a stand-in `X.npy` of the ‖X_k‖) gives the stored sample 13 at 300 to 10⁻¹³
 (467 s), and sample 26's tV, tF.
