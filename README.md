@@ -65,9 +65,9 @@ it is.
 | Proposition 5 | at D = ∞ the inner problem, in s = r²/(2(D − 2)), is a nonlinear heat equation, and a shift of r² is an exact mode with λ = 2 ([proof](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact)) | proved; checked symbolically |
 | γ∞ = 1/2 | the limit of γ, from γ = 1/λ | certified that 1/λ tends to 1/2; γ = 1/λ is the standard scaling argument[^2] |
 
-The first solution is regular at the center and analytic across the past light cone. Its values for all D ≥ 175 form one
-curve, continuous in 1/(D − 2). The growing mode is counted among modes that are smooth across the past light cone,
-apart from the shift of time. Its rate λ is exactly 2 at D = ∞ and tends to 2.
+Both solutions are regular at the center and analytic across the past light cone. Each forms one curve, continuous in
+1/(D − 2). The first one's growing mode is counted among modes that are smooth across the past light cone, apart from
+the shift of time. Its rate λ is exactly 2 at D = ∞ and tends to 2.
 
 Not covered: other solutions far from these two, the region far outside the light cone, and modes that are not
 spherical.
