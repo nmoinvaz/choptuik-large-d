@@ -25,7 +25,6 @@ NAME = {"Choptuik": "Choptuik's equations", "Gundlach": "Gundlach's equations", 
 FIT = SERIES[3]
 PROOF = SERIES[6]
 THEIRS = "#17a2b8"                                          # teal, which no other entry of the legend uses
-TINT = 0.055
 TICKS = [(3.00001, "3.00001"), (3.0001, "3.0001"), (3.001, "3.001"), (3.01, "3.01"), (3.1, "3.1"), (4, "4"), (6, "6"), (10, "10"), (30, "30"),
          (100, "100"), (1000, "1,000"), (10000, "10,000"), (100000, "100,000")]
 AREAS = [("close to D = 3", 3.0000040, 3.01), ("the peak", 3.01, 10), ("the fall", 10, 100), ("large D", 100, 160000)]
@@ -93,18 +92,13 @@ def dot(svg, x, y, color, tip, solid=True, r=2.6):
 def dashed(svg, x1, y1, x2, y2, color=INK_SOFT): svg.add(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{color}" stroke-width="1.2" stroke-dasharray="5 4"/>')
 
 
-def band(svg, top, bottom, pts):
-    """the range of D of published values, as a light background"""
-    a, b = X(pts[0][0]), X(pts[-1][0]); svg.add(f'<rect x="{a:.1f}" y="{top}" width="{b - a:.1f}" height="{bottom - top}" fill="{INK}" fill-opacity="{TINT}"/>')
-
-
 def outline(svg, pts, at, lines, dx, dy):
     """a line around the published part of a curve, pts in the picture's units, and at its point nearest `at` the names of who published it"""
     keep = [pts[0]]
     for q in pts[1:]:
         if math.hypot(q[0] - keep[-1][0], q[1] - keep[-1][1]) > 3: keep.append(q)
     path = " L".join(f"{x:.1f},{y:.1f}" for x, y in keep)
-    for color, width, op in ((THEIRS, 15, 1), (SURFACE, 12, 1), (INK, 12, TINT)): svg.add(f'<path d="M{path}" fill="none" stroke="{color}" stroke-width="{width}" stroke-opacity="{op}" stroke-linecap="round" stroke-linejoin="round"/>')
+    for color, width in ((THEIRS, 15), (SURFACE, 12)): svg.add(f'<path d="M{path}" fill="none" stroke="{color}" stroke-width="{width}" stroke-linecap="round" stroke-linejoin="round"/>')
     x, y = min(keep, key=lambda q: abs(q[0] - at)); svg.add(f'<line x1="{x + 7:.1f}" y1="{y + math.copysign(3, dy):.1f}" x2="{x + dx - 5:.1f}" y2="{y + dy - 4:.1f}" stroke="{THEIRS}" stroke-width="1.5"/>')
     for k, (who, text) in enumerate(lines): svg.add(f'<text x="{x + dx:.1f}" y="{y + dy + 16 * k:.1f}" font-size="12" fill="{INK}"><tspan font-weight="bold">{who}:</tspan> {text}</text>')
 
@@ -157,7 +151,7 @@ def main(argv):
     svg.add(f'<rect x="{cx - 5}" y="{y - 4}" width="24" height="12" rx="6" fill="none" stroke="{THEIRS}" stroke-width="1.5"/>'); svg.text(cx + 25, y + 6, "published earlier", size=12, fill=INK)
 
     theirs, ecker, bland = published(); exponents = sorted(ecker + bland); top, h = y + 46, 220; Y = lambda v: top + h * (3.75 - v) / (3.75 - 1.5)  # noqa: E731
-    band(svg, top, top + h, theirs); areas(svg, top, top + h, True); frame(svg, top, top + h, (1.5, 2, 2.5, 3, 3.5), Y, lambda v: f"{v:g}", False); upright(svg, top + h / 2, "echo period Δ")
+    areas(svg, top, top + h, True); frame(svg, top, top + h, (1.5, 2, 2.5, 3, 3.5), Y, lambda v: f"{v:g}", False); upright(svg, top + h / 2, "echo period Δ")
     outline(svg, [(X(d), Y(v)) for d, v, *_ in period if theirs[0][0] <= d <= theirs[-1][0]], X(10), [("Ecker et al. 2026", f"D = {theirs[0][0]:g} to {theirs[-1][0]:g}")], 40, -36)
     dashed(svg, X(80), Y(LIMIT["Delta"]), INF, Y(LIMIT["Delta"]))
     for d, v, m, e, ok in sorted(period, key=lambda p: (p[2] == "RT", p[0])): dot(svg, X(d), Y(v), COLOR[m], f"D {d:.10g}: {v:.10g}" + ("" if ok else " (not final)"), ok)
@@ -169,7 +163,7 @@ def main(argv):
     svg.text(X(period[0][0]) + 12, Y(period[0][1]) + 4, f"{period[0][1]:.3f}", size=12, fill=INK)
 
     top, h = top + h + 22, 150; G = lambda v: top + h * (0.55 - v) / 0.5  # noqa: E731
-    band(svg, top, top + h, exponents); areas(svg, top, top + h, False); frame(svg, top, top + h, (0.1, 0.2, 0.3, 0.4, 0.5), G, lambda v: f"{v:g}", False); upright(svg, top + h / 2, "critical exponent γ"); dashed(svg, X(80), G(0.5), INF, G(0.5))
+    areas(svg, top, top + h, False); frame(svg, top, top + h, (0.1, 0.2, 0.3, 0.4, 0.5), G, lambda v: f"{v:g}", False); upright(svg, top + h / 2, "critical exponent γ"); dashed(svg, X(80), G(0.5), INF, G(0.5))
     outline(svg, [(X(d), G(v)) for d, v, _ in gamma if exponents[0][0] <= d <= exponents[-1][0]], X(5.5),
             [("Bland 2007", f"D = {bland[0][0]:g} to {bland[-1][0]:g}"), ("Ecker et al. 2026", f"D = {ecker[0][0]:g} to {ecker[-1][0]:g}")], 34, 50)
     for d, v, m in gamma: dot(svg, X(d), G(v), COLOR[m], f"D {d:.10g}: {v:.8g}")
