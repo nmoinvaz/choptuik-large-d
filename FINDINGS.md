@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-61 discovery · 720 result · 99 negative · 125 correction · 8 retraction · 69 superseded
+61 discovery · 721 result · 99 negative · 125 correction · 8 retraction · 69 superseded
 
 ## Discovery
 
@@ -74,6 +74,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1166"></a>F1166 | 2026-12-27 | The closing test for the solution at D = 100 in the weighted norm is right in every factor (independent review with its own program and its own march of the defect at the refined center: \|X'PF\| 1.79e-16, bound 1.868e-16). One weight in the bound of the remainder was wrong, without effect on the printed digits. The block's constants at this center are not bounded yet. | numerical evidence | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f1164"></a>F1164 | 2026-12-27 | For every real D ≥ 10002 solution 2 is a spacetime analytic across its past light cone: on 1/(D − 2) in [0, 1/10000], sup c ≤ 1.7022, 95 times inside the region where the solution is certified, and \|Y(0, 1)\| ≥ 3.668. Two programs agree, m to 6e-5; its period is between 1.496 and 1.498, so it differs from solution 1's spacetime. | certified | Krawczyk certificates | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f1163"></a>F1163 | 2026-12-27 | The refined D = 100 center's defect is bounded in balls: at most 1.868e-16 in the block after any inverse within 0.02 of exact, and at most 3.430e-16 outside it. The stored center has 4.838e-13 in the block. The bound's check has four controls that fail. | certified | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f1162"></a>F1162 | 2026-12-27 | At D = 20002 the second echoing solution has a certificate of its own: Delta = 1.4968676398979867 +/- 8.9e-17, Z 0.6614. | certified | Krawczyk certificates | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
