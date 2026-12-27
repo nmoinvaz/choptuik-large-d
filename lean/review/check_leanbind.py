@@ -3,7 +3,7 @@
 Lean. Pure Python, exact fractions (the stored numbers are doubles and decimals, read exactly), mpmath only where an `exp` occurs. The program's
 formulas are written out here from nk_box.py:93-134 and nk_point.py:337-355, not imported.
 
-    python3 review/check_leanbind.py [--data DIR]       DIR: the folder with nk_box_numbers{1,2}.json, nk_box_joins.csv (branch
+    python3 review/check_leanbind.py [--data DIR]       DIR: the folder with nk_box_numbers{1..5}.json, nk_box_joins.csv (branch
                                                         wip/i361-box-numbers: solver/inner_conv/data); exit 0
     python3 review/check_leanbind.py --mutate=NAME      exit 1, for each NAME in
                                                         cos eps tau rho closes join q high dg ellipse omega nodeq
@@ -26,6 +26,7 @@ import csv
 import json
 import math
 import random
+import re
 import sys
 from decimal import Decimal
 from fractions import Fraction as F
@@ -34,6 +35,8 @@ from pathlib import Path
 MUT = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), None)
 ROOT = Path(__file__).resolve().parents[2]
 random.seed(1329)
+BOXES = {1: (F(0), F(1, 2000)), 2: (F(1, 2000), F(13, 10000)), 3: (F(13, 10000), F(21, 6250)), 4: (F(21, 6250), F(1, 198)),
+         5: (F(1, 198), F(1, 173))}
 fails = []
 
 
@@ -90,10 +93,13 @@ def nums_check(R, Z, C, r):
 
 def check_data():
     D = data_dir()
-    stored = {1: dict(R=F(459, 5 * 10 ** 15), Z=F(701, 1000), C=F(332000000), r=F(613, 10 ** 15)),
-              2: dict(R=F(241, 10 ** 14), Z=F(4289, 5000), C=F(550000000), r=F(167, 5 * 10 ** 12))}      # lean/DSS/NKStored.lean box1, box2
+    text = (ROOT / "lean" / "DSS" / "NKStored.lean").read_text()                                   # lean/DSS/NKStored.lean box1 .. box5
+    stored = {}
+    for i in BOXES:
+        vals = [F(int(x), int(y or 1)) for x, y in re.findall(r"\((\d+)(?: / (\d+))? : ℚ\)", re.search(rf"def box{i} : Nums := ⟨(.*)⟩", text).group(1))]
+        stored[i] = dict(R=vals[0], Z=vals[1], C=vals[2], r=vals[3])
     radii = {}
-    for i in (1, 2):
+    for i in BOXES:
         j = json.load(open(D / f"nk_box_numbers{i}.json"))
         nodes = j["nodes"]
         N = j["N"]
@@ -113,7 +119,7 @@ def check_data():
         q = max(dec(v["q"]) for v in nodes) * (100 if MUT == "q" else 1)
         check(f"q box {i}", q < 1, f"max q {float(q):.4f}")
         radii[i] = stored[i]["r"]
-        a, b = (F(0), F(1, 2000)) if i == 1 else (F(1, 2000), F(13, 10000))
+        a, b = BOXES[i]
         c, h = (a + b) / 2, (b - a) / 2
         xs = [F(round(math.cos(math.pi * (2 * k + 1) / (2 * N)) * 2 ** 30), 2 ** 30) for k in range(N)]
         srt = sorted(float(x) for x in xs)
