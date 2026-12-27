@@ -9,12 +9,13 @@
   stored, and F411 reads the evolved critical solution as DSS there. Growth over one echo is e^(Δ/γ) = 86.16 (two stored
   sources agree to 1e-12): the added amplitude must stay below 1.2e-3 and above the truncation error. One echo at 1%
   needs about 2.6e4 cells across the first slice: 43 minutes per double-double run (*assumed* cost model).
-- **Step 3 (solution 2) waits for its growing modes near D = 20.** They are computed at D 8, 55 and 65 (a count)
-  and at D 12, 50 and 80 (roots), not between D 12 and 50, where the pair becomes two real rates (section 1).
-- **Step 4 (search in three parameters) is not worth doing with this code.** The three modes grow by 218 to 538 per echo
-  (D 20, a spread over fits, section 1). A fixed grid resolves 2.9 echoes only at 1e5 cells (10 hours per run), and a
-  three-parameter search needs many runs. It needs a grid that follows the echo: a regrid by e^(−Δ) after each echo (new
-  code).
+- **Step 3 is run at D = 12, not near D = 20** (sections 8 to 10). Each of solution 2's growing modes can be added alone
+  (section 9). With one tuned parameter, data near solution 1 reach its echo. Data near solution 2 hold one echo of
+  theirs and, at the two smaller time steps, then echo with solution 1's period. Whether that is a threshold is not
+  decided: at step 0.1 the error at the moving end makes other black holes near the change of label (section 10).
+- **Step 4 (search in three parameters) is not worth doing.** The three modes grow by 218 to 538 per echo (D 20, a
+  spread over fits, section 1). A fixed grid resolves 2.9 echoes only at 1e5 cells (10 hours per run), and the grid
+  that follows the echo (section 10) needs a moving end whose error is not yet under control.
 
 ## 1. Which D
 
@@ -416,3 +417,383 @@ python3 rt_shape.py check data/near_start_modes.csv
 ```
 
 `check` holds the CSV to the bars; `--mutate=control`, `expected` and `linear` each exit 1.
+
+## 10. One parameter tuned at D = 12: solution 1 reached; solution 2's side not decided
+
+**Data near solution 1, tuned in one parameter, echo with its period and sit on a threshold. Which solution data near
+solution 2 end on is not decided.** At step 0.3, the step of every other run here, their change of label is where the
+moving end stops a run. At steps 0.15 and 0.1 the runs next to p* hold solution 2's first echo and then echo with
+solution 1's period, but at step 0.1 two runs farther off are black holes from next to the end, which fails a condition
+fixed before them. Numerical evidence. Code: `solver/matter/near_tuned.py`; numbers: `solver/matter/data/near_tuned.csv`
+and `I1331-tuned-win2` of choptuik-large-d-raw2.
+
+**Data.** The slice of a stored state (section 9) with S (E g + p h) added to Π̃. S is the largest of |X|, |Π̃| on r ≤ 1
+(0.612 for solution 1, 1.259 for solution 2), E is fixed (1e-3, and 1e-5 in the second test) and p is the only tuned
+parameter. The bumps, fixed before any run: g = e^(−((r−0.4)/0.15)²) + e^(−((r+0.4)/0.15)²), h = e^(−(r/0.3)²). The
+task's second pair was not run.
+
+**A grid that follows the echo.** r = L sinh(x/L) with x = i h. L and h are halved each time the field's scale halves,
+and the fields go onto the new grid by 8-point interpolation in double-double. The arrays end on a surface that starts
+at r = 1.15 and moves inward at 1.02 times the run's own light speed. With the outer region kept instead, solution 1
+with nothing added reaches 2m/r = 0.5 at t = 0.496, at h = 1/256 and 1/1024: the tapered data beyond the solution's
+cone collapse (a run with no moving end, not tested against the errors found at the moving end below). The moving end
+needs no T*.
+
+Π̃(0) has one zero in each half echo, so three zeros in a row span one echo and give one period,
+2 ln((z2 − z1)/(z3 − z2)).
+
+| solution 1, nothing added | periods from three zeros | distance to solution 1 at the zeros |
+|---|---|---|
+| regridded, h = 1/512 | 2.38908, 2.38884 | at most 0.001 |
+| regridded, h = 1/1024 | 2.38916, 2.38910 | under 0.0005 |
+| fixed grid, h = 1/1024 | 2.39053, 2.40218 | up to 0.030 |
+| 2-point interpolation (`--mutate=two`) | 10.287, −4.722 | up to 0.42 |
+| new radii wrong by 1% (`--mutate=stretch`) | black hole after two zeros | up to 0.099 |
+
+**The test for a black hole**, in its last form:
+
+- Only cells up to the end can end a run. Eight cells of margin lie beyond it.
+- Black hole: 2m/r^(D−3) reaches 0.5 at a cell at least 32 cells inside the end.
+- Dispersed: M, the largest of √(X² + Π̃²) near the center, falls under 1/10 of its peak, or the end reaches the
+  center first.
+- Undecided: the first cells to reach 0.5 are closer to the end than 32, or the arrays halt at a non-finite value. A
+  bisection stops at such a run.
+
+It was corrected three times:
+
+- The first form asked for the horizon inside half the end's radius, and called solution 2's black holes, which form
+  farther out, dispersed.
+- The second let a margin cell stop a run: in solution 2's bisection 131 of 134 runs were stopped that way, and both
+  sides of its "threshold" were the same run.
+- The third let the last cells before the end decide, which follow the margin.
+
+No period is taken from the runs stopped by the margin; they are in the raw folder. Solution 1's bisection was run again
+under the last form: the same 134 values of p, no label changed.
+
+**Why 0.5, and why 32 cells.**
+
+- With nothing added, over one echo, the largest 2m/r up to the end is 0.0545 for solution 1 and 0.0777 for solution 2.
+- Six black holes were continued to 0.8. Solution 1's three reach it and never fall back under 0.5 (lowest 0.516).
+  Solution 2's three rise from 0.5 to 0.59–0.63, never under 0.520, and then halt on a non-finite value. Their 0.5 is
+  first reached 84, 95 and 108 cells inside the end.
+- In one of them, the step before the halt, margin cells 5 to 8 past the end hold 2m/r = 1 and fields of 10³⁰ to 10⁶⁷.
+- With the margin's fields multiplied by 1.01 after every step (solution 2, nothing added), X and Π̃ inside change as
+  below, over the field's size. The change stays at the end and does not spread with time.
+
+| cells from the end (t = 0.19) | 1–8 | 9–16 | 17–32 | beyond 32 |
+|---|---|---|---|---|
+| change | 0.35 | 1.6e-3 | 3.7e-6 | at most 8e-12 |
+
+Halving h changes the inside by 1.0e-4 there.
+
+**The control: solution 1, p bisected between a black hole and dispersal** (pair a, E = 1e-3; the two sides of each
+last bracket share 13 zeros):
+
+| h | p* | five full echoes | one echo per factor in \|p − p*\| | p off by ±1e-3 |
+|---|---|---|---|---|
+| 1/512 | −0.0090614375826 | 2.38901 to 2.39068 | 170 | no two echoes near 2.389 |
+| 1/1024 | −0.0090249210068 | 2.38913 to 2.39079 | 173 | no two echoes near 2.389 |
+
+- A full echo here is the five-zero value, ln((z3 − z1)/(z5 − z3)). Solution 1's period is 2.389189.
+- The factor is e^(2.389189/b), b the slope of the leaving time −ln(T* − t) against ln(1/\|p − p*\|). Its critical
+  exponent 0.4614056 gives 177.
+- The fields at the zeros are within 0.006 of solution 1 up to the last zero before leaving.
+- At 1/1024 one run of the last round reached the scale floor s = 1e-9 with neither outcome, at a bracket 4.5e-15 wide,
+  and the bisection stopped there.
+
+**Solution 2's side, with E = 1e-3: the bisection did not start: p = 0 undecided.** At h = 1/512 with pair a,
+p = −0.008 is a black hole (2m/r = 0.5 at t = 0.602613, 84 cells inside the end) and p = 0 is undecided: the arrays
+halt at t = 0.637983, at 0.877 of the end's radius, with 2m/r at most 0.077 deep inside. No other ends were tried, so
+there is no p*. The zeros of Π̃(0) and the fields just after them show how far
+the runs stayed on a solution (distance to solution 1 / to solution 2, at h = 1/512):
+
+| run | zero 1 | zero 2 | zero 3 | zero 4 | periods from three zeros |
+|---|---|---|---|---|---|
+| solution 2, nothing added | 0.030/0.000 | 0.030/0.003 | 0.125/0.152 | | 2.9187 (2.9067 at 1/1024) |
+| p = 0 | 0.028/0.001 | 0.127/0.101 | 0.112/0.146 | 0.523/0.605 | 2.3875, 2.3210 |
+| p = −0.008 | 0.028/0.002 | 0.099/0.074 | 0.196/0.232 | | 2.4902 |
+
+- The measurement works on solution 2 itself: with nothing added the first period is near 2.902559.
+- With E = 1e-3 the runs are on solution 2 at the first zero and have left it by the second. No half echo of it is
+  clean.
+- They are not shown to be on solution 1 either: after zero 1 the fields of p = 0 are 0.11 to 0.52 from solution 1.
+  Its 2.3875 is not an echo of solution 1.
+- Likely reason (an inference, not tested): solution 2's modes of 1.3643, 2.0489 and 2.8109 (section 9) grow by about
+  52, 380 and 3500 per echo, and one parameter cancels at most one. E = 1e-3 is then of order 1 within an echo.
+- The grid's own error is a push too (an inference). The run with nothing added goes from 0.003 at zero 2 to 0.152 at
+  zero 3, about 50 per half echo, and the fastest mode grows by 59. At h = 1/512 that is like a push of a few 1e-5, so
+  a smaller E means nothing on that grid.
+
+**A second test, E = 1e-5 at h = 1/1024: stopped before a bisection.** The same data, end, labels and stops. Written
+before the runs (`forecast.md` in the raw folder): ends p = ±0.008, an undecided end doubled once; a pass is a first
+period within 2% of 2.902559 and, after leaving solution 2, two periods within 1% of 2.389189 with the distance to
+solution 1 under 0.02; E = 0 as its control.
+
+| p | outcome | when | zeros |
+|---|---|---|---|
+| −0.008 | black hole | t = 0.562466 | 2 |
+| +0.008 | undecided: the arrays halt | t = 0.650879, at 1.006 of the end (the margin) | 4 |
+| +0.016 | undecided: the arrays halt | t = 0.660918, at 0.987 of the end | 4 |
+
+The forecast is untested, and E = 0 was not run. These ends are far from tuned (|p| is 800 E or more), so they say
+nothing about solution 2's echo. With E = 1e-3 and with E = 1e-5, the side of solution 2's data that does not collapse
+halts at the end before it can disperse. Going on needs the end treated differently.
+
+**The label changed, written before the runs below.** A bisection needs one answer per run: does a black hole form deep
+inside? A run whose arrays halt at the end first, with little deep inside, answers no. The two sides had not raced
+there: the black hole at p = −0.008 came at t = 0.562, the halts at 0.651 and 0.661.
+
+- **No deep collapse:** dispersed, or halted at the end with under 0.5 at every cell 32 or more inside. A halt is a
+  non-finite value or a trapped surface in the arrays; it is at the end when its first cell, found by taking the last
+  16 steps again one at a time, is within 32 cells of the end or beyond.
+- **Undecided**, which still stops a bisection: everything else that is neither a black hole nor no deep collapse.
+- **What could go wrong:** at the boundary the black hole's time could climb to the halt time. That is a race, not a
+  threshold, and it keeps a finite size. The check calls a threshold only if on both sides the smallest scale of the ten
+  runs closest to p* is under a tenth of that of the runs 1e4 times farther from it. The scale is the one seen 32 or
+  more cells inside the end: in a halted run the largest field sits in the last cell.
+- **Planted race:** solution 1's bisection with the end started nearer, so that the end arrives before the black hole.
+  The check must call it a race.
+
+**A shallow crossing no longer ends a run.** This rule was fixed after the planted race showed four undecided runs under
+the label above, and before any run of solution 2 was read under it. It was chosen knowing that the two halted ends of
+the second test had reached 0.48 and 0.50 next to the end.
+
+- **What showed it.** With the end started at r = 1.075, the first round of the planted race had four runs that reached
+  0.50 to 0.51 next to the end, under 0.5 deep, alternating along p with halted runs. Taken further, all four halt at
+  the end within 3×10⁻⁷ in t. 2m/r there climbs just before a halt, and a look every 16 steps sometimes catches it.
+- **The rule.** A crossing seen only closer to the end than 32 cells ends nothing. A deep cell at 0.5 later makes the
+  run a black hole. A halt at the end or a dispersal with under 0.5 at every cell 32 or more inside is no deep
+  collapse. Anything else after a shallow crossing is undecided.
+- **Controls.** The four runs read undecided with the change switched off (`--mutate=shallow`) and no deep collapse with
+  it. At p = −0.2 with the end from r = 1.05, a run crosses 29 cells inside the end and then deep: black hole with the
+  change, undecided without.
+- **The control on solution 1 is unchanged by it.** Its 134 runs labelled again from their records, at both grids, give
+  the same labels (`near_tuned.py relabel`; with a black hole taken at 0.6, 45 and 69 differ and it exits 1). A blow-up
+  in a run's last 16 steps can also throw the end, leaving no cell inside it: the cells are then read with the end from
+  before. No stored control run had that.
+
+**What a threshold needs.** Only the runs farther than 1e-13 from p*, of the bracket and the scan, decide: exactly one
+change of label along p among them, and a smallest scale that falls toward p* on both sides, judged on those runs.
+Changes closer than 1e-13 are listed with their distances and do not decide.
+
+This rule is final. It was fixed at 03:21 UTC on 27 December 2026 (03:16 on the clock of the machine that ran these),
+while the scan of solution 2 ran and before any of its results was used; it will not change after they are read. It
+replaces a rule fixed at 03:14, under which any second change left a threshold unsettled: that called a known threshold,
+solution 1 at K = 1024, undecided, because one run 1.1e-15 from p* reached the scale limit. Labels closer to p* than
+rounding say nothing. The shallow rule was fixed at 02:56. The runs of solution 2 above were made before both.
+
+| Bisection | Changes farther than 1e-13 | Changes closer, at | Scale falls, black hole / other | Called |
+| :-- | --: | :-- | --: | :-- |
+| Solution 1, K = 512 | 1 | 0 | 243 / 53 | threshold |
+| Solution 1, K = 1024 | 1 | 1.1e-15 (two) | 75 / 62 | threshold |
+| Planted race, K = 512, end from r = 1.075 | 15 | 0, 4.8e-14 | 1 / 1 | not a threshold |
+
+In the planted race the halt and the black hole come at the same instant, t = 0.742181, so which is first is decided
+step by step.
+
+**Solution 2 at E = 1e-5 under the final rules.** A scan of 17 values of p in [−0.008, 0.008] at h = 1/1024 has one
+change of label, between 0 and 0.001. Bisecting it met runs that never end: the clock at the centre stops while a
+horizon forms in the margin, since every cell sets the step. A run whose t gains under 1e-9 in 500 looks is now stopped,
+as undecided; no label rule changed, and no stored run would have been stopped.
+
+**Is that change of label a threshold?** Written at 03:47 UTC on 27 December 2026, before the table below was made.
+The reading under test: the horizon of the runs near p* sits at the end, and the bisection follows where it crosses the
+line 32 cells inside, which is a continuous change. The reading holds if, going up in p, deep 2m/r falls through 0.5
+without a jump and the horizon's radius over the end's radius rises towards 1, with s not falling near p = 1.861e-4. It
+is wrong if s falls there or if deep 2m/r jumps.
+
+**What the table showed, and a smaller domain.** The reading above failed on the place. Going up in p, deep 2m/r does
+cross 0.5 without a jump and s levels off at 4.1e-4, but the deep bump there is at 0.063 of the end's radius. What sits
+at the end is a second horizon, in the margin, which stops the clock while the bump still collapses. From p = -0.008 to
+p* the scale had fallen 28-fold. So this may be a threshold cut off early. The outer horizon comes from data beyond the
+cone, which the inside cannot feel, so a smaller domain should remove it. No rule and no step of the engine changes.
+
+A correction, written at 04:35 UTC: the table did not show one change of label. Within 8e-10 of
+p = 0.000186112532 the label changes five times, black hole and no deep collapse in turn, with deep 2m/r 0.4992 to
+0.5003 and s 4.10e-4 to 4.11e-4 across them (`near_tuned.py analyze`, which had not been run on these runs since their
+bisection was stopped). So the committed rule reads "not a threshold" on them. Deep 2m/r still has no jump.
+
+Written at 03:52 UTC on 27 December 2026, before any run with a new start of the end. The end's start x0 is chosen
+by the outer region alone: the largest of 1.10, 1.05, 1.02, 1.00 and 0.95 for which, at both runs next to p*
+(p = 0.000186112518 and 0.000186112525, E = 1e-5, h = 1/1024), no cell up to the end or in the margin passes
+2m/r = 0.5 before a cell 32 or more inside does, or before M falls under 1/10 of its largest. If the end reaches the
+centre before either, x0 is too small and the work stops there. One x0 serves all runs. Two controls come first:
+
+- at one p, the runs from 1.15 and from the new x0 agree in X and Pt, 32 cells or more inside the smaller end, at two
+  times before t = 0.60, to 1e-8 of the field's size;
+- solution 1 (pair a, E = 1e-3, h = 1/512), bisected from 1e-6 on either side of p* = -0.0090614375826, gives the same
+  p* to 1e-10, five-zero echoes within 1 % of 2.389189, and a threshold.
+
+**The moving end makes an error.** None of the five starts passed: each run halts when its end has come to r = 0.014 to
+0.015, sooner for a nearer start. Against the run from 1.15 at the same radii, X and Pt of the run from 1.00 differ by
+order 1 next to its end, 2m/r in its margin is 0.53 where the other has 0.06, and the halt moves with the grid (t =
+0.5857 at h = 1/512, 0.5947 at 1/1024). The exact equations allow no difference inside an end that moves faster than
+light, so this is numerical, and the outer horizon and stopped clock of the runs from 1.15 are in doubt with it.
+
+**The bar for a mended end.** Written at 04:02 UTC on 27 December 2026, before the first run of a mended end.
+Changed one at a time, in this order, at p = 0.000186112518, keeping the first that passes: A, the end's speed 1.10 then
+1.25 times light; B, a margin of 32 cells instead of 8; C, the margin's fields extrapolated from the last cells after
+every step instead of evolved. Against the run from 1.15, mended runs from r = 1.00 must show, at t = 0.55, 0.59,
+0.597, 0.602 and 0.606:
+
+1. X and Pt within 10 times the floor, at every cell 32 or more inside the new end. The floor is what one domain
+   reproduces: the run from 1.15 with 16 and with 8 steps between looks. Its largest difference sits at the centre or a
+   quarter of the way out, never within 64 cells of the end, so the floor over cells 64 or more inside is the same.
+2. 2m/r within 1 % of the run from 1.15 in the last 32 cells and the margin.
+3. A halt or label time at h = 1/512 within 0.0009 of that at 1/1024 (today 0.0090 apart).
+
+| t | 0.55 | 0.59 | 0.597 | 0.602 | 0.606 |
+| :-- | --: | --: | --: | --: | --: |
+| floor | 0 | 1.5e-6 | 3.0e-6 | 8.5e-6 | 3.6e-5 |
+
+At t = 0.55 the two floor runs had regridded at the same steps and agree exactly, so the floor of t = 0.59 serves there.
+The old end from r = 1.00 is the control that must fail bar 2: its margin is off by 22 % at t = 0.59. A mended end that
+passes then has to give solution 1 the same p* at h = 1/512 to 3.7e-6, a tenth of its change from h = 1/512 to 1/1024,
+with five-zero echoes within 1 % of 2.389189 and a threshold.
+
+**None of the three mends passes** (graded at 04:17 UTC). `near_tuned.py mend` passes the floor run itself,
+misses all five times when its cells are shifted by one (`--mutate=shift`, exit 1), and fails the old end as required.
+
+| From r = 1.00, against 1.15 | X, Pt at t = 0.55, 0.59, 0.597, 0.602 | 2m/r near the end, worst | Halt, h = 1/1024 and 1/512 |
+| :-- | :-- | --: | :-- |
+| old end (the control) | 4.2e-5, 7.6e-2, then halted | 2.3e-1 | 0.5947, 0.5857 |
+| A, speed 1.10 | 1.6e-5, 3.4e-4, then the end at the centre | 6.8e-4 | 0.5920, 0.5906 |
+| A, speed 1.25 | 2.7e-5, then the end at the centre | 2.4e-4 | 0.5555, 0.5545 |
+| B, margin 32 | 7.9e-6, 1.6e-4, 8.6e-4, 9.3e-3 | 2.3e-1 | 0.6045, 0.5886 |
+| C, margin filled | 1.0e-5, 2.1e-4, 1.1e-3, 4.7e-3 | 7.8e-3 | 0.6056 (clock stopped), not finished |
+| the floor, 10 times | 1.5e-5, 1.5e-5, 3.0e-5, 8.5e-5 | | |
+
+**The floor was still too small: bar 1 cannot be met.** The floor holds the time step fixed. On the one domain from
+1.15, a step of 0.25 or 0.15 of the fastest cell's crossing time instead of 0.3 (`--cfl`) moves X and Pt as far as the
+mends do:
+
+| Against 1.15 at step 0.3: X, Pt 32 cells inside the end | t = 0.55 | 0.59 | 0.597 | 0.602 | 0.606 |
+| :-- | --: | --: | --: | --: | --: |
+| step 0.25 | 2.1e-5 | 4.6e-4 | 2.7e-3 | 1.1e-2 | 4.5e-2 |
+| step 0.15 | 1.0e-5 | 9.9e-4 | 7.9e-3 | 1.6e-2 | 1.3e-1 |
+| bar 1 | 1.5e-5 | 1.5e-5 | 3.0e-5 | 8.5e-5 | 3.6e-4 |
+
+Every mend changes the step, so bar 1 does not tell whether B or C keeps the end's error. The time a run ends does not
+depend on the step so much: 0.6079 to 0.6082 at the three steps, within bar 3's 0.0009. So B's miss of bar 3 stands, and
+so does A's end reaching the centre. 2m/r next to the end moves with the step too, by 3.9 % at t = 0.602 and 29 % at
+0.606, more than bar 2's 1 %.
+
+**Whether solution 2's change of label at p = 1.861e-4 is a threshold is therefore not decided.** The run from 1.15 does
+not reproduce its own inside from one step to another: at t = 0.602, before it ends at 0.608, the steps 0.3 and 0.25
+differ by 1.1e-2 at the centre. Solution 1's control was not tested against this.
+
+**Does the change of label depend on the step?** Rules set at 04:32 UTC on 27 December 2026, before the runs.
+The end is not mended further, and the labels are unchanged.
+
+1. First solution 1's bisection at step 0.15 (h = 1/512, from 1.15). It must give a threshold, s falling tenfold on both
+   sides, with p* within 1e-5 of -0.0090614. If not, solution 2's table says nothing.
+2. Solution 2, E = 1e-5, h = 1/1024, step 0.15: the p of the step 0.3 runs around 0.00018611, at least 8 on each side,
+   and down to |p - p*| of 1e-8.
+3. It does not depend on the step if all three hold: exactly one change of label, within 1e-5 of the old p*; the
+   smallest s within 20 % of 4.10e-4 on both sides; the deep 2m/r passing 0.5 with no two neighbours more than 0.1
+   apart.
+4. If any fails, the result is "not decided".
+
+A change of rule 3 was ordered at 04:34 UTC, knowing the step 0.3 table above: the label rule gives the same verdict at
+both steps, every change within 1e-5 of p = 0.00018611, and s and 2m/r as before, the number of changes free. The reason
+is that labels which alternate while 2m/r stays between 0.4992 and 0.5003 are runs on the line of the label. It was to
+hold only if no step 0.15 run of solution 2 had ended. One had, at p = 0.000186112518 in the step test above (a black
+hole, deep 2m/r 0.5001). So the rules of 04:32 stand, and what the changed rule would say is given beside them.
+
+**The result: the two steps disagree, so it is not decided.** Solution 1's control at step 0.15 is a threshold with one
+change of label, at p* = -0.0090689344, 7.5e-6 from step 0.3. s falls 69- and 44-fold towards it, and the five full
+echoes are within 0.07 % of 2.389189.
+
+| Solution 2, E = 1e-5, h = 1/1024 | step 0.3 | step 0.15 |
+| :-- | :-- | :-- |
+| change of label at p | 0.000186112532 | 0.000187492966 |
+| changes of label | 5, within 8e-10 | 1, among 182 runs |
+| smallest s of the two runs next to p*: black hole, other | 4.10e-4, 4.11e-4 | 2.4e-7, 2.1e-6 |
+| largest deep 2m/r of the two | 0.500, 0.4996 | 0.504, 0.077 |
+| what the other side does | halted at the end | disperses |
+| the committed rule | not a threshold | threshold: s falls 104- and 81-fold |
+
+Of the rules set at 04:32, one change within 1e-5 of the old p* passes; s within 20 % of 4.10e-4 and 2m/r without a jump
+fail. The changed rule of 04:34, which does not rule, fails too: the two verdicts differ. So the sentence "in runs whose
+domain ends at 1.15 there is no threshold at this change of label" is true at step 0.3 only, and is not the result.
+
+At step 0.15 the 103 p of the step 0.3 runs change label once. 13 runs were then added on the dispersing side, which the
+move of p* had left with two runs near p*, and the bisection was carried to 2e-13. The runs at p = 0.00018611 to
+0.00018692 that are no deep collapse at step 0.3, halted at the end with the bump at 2m/r = 0.50 to 0.42, are black
+holes at step 0.15: their bump goes on to 0.5. So the change of label at step 0.3 was where the error at the end stopped
+a run before its collapse finished.
+
+**At step 0.15 the data near solution 2 reach solution 1.** The two runs next to p* share ten zeros. The distances are
+those of the black hole run:
+
+| zero | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| :-- | --: | --: | --: | --: | --: | --: | --: | --: |
+| period from it | 2.895 | 2.842 | 2.207 | 2.302 | 2.425 | 2.379 | 2.391 | 2.389 |
+| distance to solution 1 | 0.030 | 0.031 | 0.033 | 0.110 | 0.010 | 0.001 | 0.000 | 0.000 |
+| distance to solution 2 | 0.000 | 0.001 | 0.006 | 0.092 | 0.091 | 0.095 | 0.092 | 0.093 |
+
+The first echo is within 0.25 % of solution 2's period, and two later ones, from zeros 6 and 8, are within 0.41 % of
+solution 1's at a distance of at most 0.0012 from it. So the pass conditions of this test, in the words that set them,
+are met at step 0.15, and `check --part=step` grades that. The older bar, used at step 0.3, first asks for the distance
+to solution 2 to pass 0.1. Runs on solution 1 are only 0.089 to 0.093 from solution 2 from their third zero on, as its
+own control shows, so a run that reaches solution 1 need not meet that mark. The bar is left as it was written.
+
+The fields next to the end move by 1e-2 to 1e-1 with the time step from t = 0.602 on. Only two steps and one grid were
+tried on solution 2, p* moves by 1.4e-6 between them, and a third step, which would tell whether 0.15 is converged, was
+not run. So whether solution 2 can be reached in a collapse stays open.
+
+**Two more runs, to settle it.** Conditions fixed at 05:56 UTC on 27 December 2026, before the first of them. Solution
+2, E = 1e-5, pair a. A: step 0.1, h = 1/1024, bisected from 1e-5 on either side of p = 0.000187492966 down to |p - p*|
+of 1e-11, and 8 more runs on each side at |p - p*| from 1e-6 to 1e-5. B, only if A passes: h = 1/2048 at step 0.15, a
+coarse scan for the change of label, then the same bisection and the same 16 runs. Each batch must show:
+
+1. exactly one change of label among all its runs that end;
+2. A only: p* within 1.4e-6 of 0.000187492966, so that the third step moves it less than the second did (for B the move
+   is reported);
+3. the smallest s on each side below 4.1e-5, ten times under its level at step 0.3;
+4. on each of the two runs next to p*: a first echo within 1 % of 2.902559 with the distance to solution 2 at most 0.01,
+   and later at least two periods within 1 % of 2.389189, taken from zeros at distance at most 0.01 to solution 1.
+
+Condition 4 replaces the older bar, which first asked for a distance to solution 2 over 0.1: solution 1 itself sits
+nearer than that. If A and B pass all of it, the result is: numerical evidence, two grids and two steps, one parameter
+tuned near solution 2 leads to solution 1, and the change of label is a threshold. If A fails, it is not decided, step
+0.15 is not converged, and B is not run. If only B fails, the failed condition is the result, with no further tries.
+
+**A does not pass, so it is not decided, and B was not run.** By the conditions above, step 0.15 is not converged. What
+fails is condition 1: five changes of label among 84 runs. One is at p* = 0.000187404858 +- 3.4e-12, as at step 0.15.
+The other four come from two runs, 5.1e-6 and 8.4e-6 above p*, among runs that halt at the end: they are black holes
+because 2m/r reaches 1.00000 at 0.94 and 0.92 of the end's radius. Conditions 2 to 4 pass.
+
+| Solution 2, E = 1e-5 | step 0.3 | step 0.15 | step 0.1 | h = 1/2048, step 0.15 |
+| :-- | :-- | :-- | :-- | :-- |
+| change of label at p | 0.000186112532 | 0.000187492966 | 0.000187404858 | not run |
+| changes of label | 5, within 8e-10 | 1 of 182 runs | 5 of 84 runs | not run |
+| smallest s: black hole, other side | 4.10e-4, 4.11e-4 | 2.4e-7, 2.1e-6 | 1.3e-6, 1.0e-5 | not run |
+| periods after solution 2's two near 2.89 and 2.84 | 2.235, no more | 2.379, 2.391, 2.389 | 2.379, 2.391 | not run |
+
+p* moves by 8.8e-8 from step 0.15 to 0.1, after 1.4e-6 from 0.3 to 0.15. The grid moves it more: a run timed at h =
+1/2048 and step 0.15, at p* - 1e-5, disperses where h = 1/1024 gives a black hole. That is one run, in no batch.
+
+Commands, from `solver/matter`, with RAW the folder `I1331-tuned-win2` of choptuik-large-d-raw2 (the states are named in
+its README):
+
+```
+python3 near_tuned.py data --state=STATE.npz --like=S.npz --K=512 --out=base.npz
+python3 near_tuned.py bisect --data=base.npz --lo=-0.02 --hi=0 --dir=RAW/bis/s1_K512_a
+python3 near_tuned.py run --data=base.npz --E=1e-5 --p=0.00018611251768261333 --zeros=40 --at=0.55,0.59,0.597,0.602,0.606,2.0 --out=RAW/mend/ref.npz
+python3 near_tuned.py mend --ref=RAW/mend/ref.npz --floor=RAW/mend/floor.npz RAW/mend/old.npz RAW/mend/B.npz RAW/mend/C.npz
+python3 near_tuned.py bisect --data=base.npz --lo=-0.02 --hi=0 --cfl=0.15 --dir=RAW/bis/s1_K512_a_cfl0.15
+python3 near_tuned.py scan --data=base.npz --like=RAW/bis/s2_K1024_a_E1e-5 --E=1e-5 --cfl=0.15 --dir=RAW/bis/s2_K1024_a_E1e-5_cfl0.15
+python3 near_tuned.py table RAW --out=data/near_tuned.csv
+python3 near_tuned.py check
+python3 near_tuned.py check --part=control
+python3 near_tuned.py check --part=step
+```
+
+`check` grades every bar and exits 1: solution 2's are missed. `--part=control` leaves out solution 2's tuned runs and
+passes; `--mutate=two`, `stretch`, `off`, `label`, `target`, `race`, `shallow`, `second` and `rounding` each make it
+exit 1. `--part=step` is the test at step 0.15 alone: it misses the bars on s and on 2m/r, and `--mutate=step` misses
+all seven. The mended ends are the `run` line with `--x0=1.00` and one of `--speed=1.10`, `--margin=32` or `--fill`, the
+floor with `--chunk=8`, and the other steps with `--cfl=0.25`. The last two runs' conditions are graded by
+`near_tuned.py ab --a=DIR [--b=DIR]`, or `check --part=ab`, which exits 1 on A's condition 1 and the absent B;
+`--mutate=ab` misses all four of A's. The script that made them is `ab.sh` in the raw folder.
