@@ -15,11 +15,12 @@ log_colloc.py in (u, theta) is formed, with u = U H(U, theta) derived here (symp
     review_log_colloc.py constraint STATE.npz...    the momentum constraint K, which log_colloc.py does not impose
     review_log_colloc.py ends STATE.npz... [--mutate=flip]    speeds on both characteristics at the outer end and the cone, the exponent p of |U - 1|^p, the count of unknowns and rows; exit 1 if one enters
     review_log_colloc.py tails STATE.npz... [--p=P]    Chebyshev tails and harmonics (longdouble), and with --p the 40-digit tail and the fit of alpha (U - 1)_+^p
-    review_log_colloc.py translate STATE.npz...     my rows at the program's nodes through its Jacobian (a linear map only): the first-order change of the period (needs RAM like a solve)
+    review_log_colloc.py translate STATE.npz...     my rows at the program's nodes through its Jacobian (a linear map only), as a first-order change of the period (needs RAM like a solve).
+        Result at D 8.5: nonsense (+-1e1 to 1e4), since longdouble rows of 1e-13 to 1e-11 are amplified by 1e12 to 1e15; kept as the record of that test
     review_log_colloc.py irregular STATE.npz [--eps=1e-3]    plants a part of (U - 1)_+^p in the state and runs the program's Newton on it
     review_log_colloc.py faults STATE.npz [--tol=1e-9]    the planted faults: every one must raise the residual above --tol (exit 1 if one is missed)
     review_log_colloc.py runs CSV OUT.jsonl...      the solves of log_colloc.py made for the review, one row each
-        python3 solver/inner_conv/review_log_colloc.py runs solver/inner_conv/data/review_log_colloc_runs.csv RUNS/b85N.jsonl RUNS/b85M.jsonl RUNS/d725.jsonl RUNS/d7.jsonl
+        python3 solver/inner_conv/review_log_colloc.py runs solver/inner_conv/data/review_log_colloc_runs.csv RUNS/b85N.jsonl RUNS/b85M.jsonl RUNS/d8N.jsonl RUNS/d8M.jsonl RUNS/d75M.jsonl RUNS/d725.jsonl RUNS/d7.jsonl RUNS/d10w.jsonl RUNS/d12.jsonl RUNS/d12u.jsonl
 mutations of resid: tau (no d_theta ln H term), hprime (h' = 0), rho (rho = 1), dim (D + 1e-6), harm (one harmonic of Y + 1e-6), period (Delta + 1e-7), e1 (1/n for 1/(n - 1)), y2u (Y_u
 without the 2), flip (w -> -w, with `ends`)"""
 import os
@@ -298,60 +299,15 @@ def planted_irregular(path, kw):
 
 
 def runs(out, files):
-    """the solves of log_colloc.py made for this review, one row each, from its jsonl records"""
+    """the solves of log_colloc.py made for the review, one row each, from its jsonl records (ok is false for a solve that did not converge)"""
     import json
-    rows = [json.loads(l) for f in files for l in open(f)]
     with open(out, "w") as h:
-        h.write("D,M,N,uend,u0,bend,Delta,newton_step,steps,seconds,GB,start_off\n")
-        for r in rows: h.write(f"{r['D']},{r['M']},{r['N']},{r['uend']},{r['u0']},{r['bend']},{r['Delta']},{r['newton_step']:.1e},{r['steps']},{r['seconds']},{r['GB']},{r['moved']:+.2e}\n")
-    print(len(rows), "solves"); return 0
-
-
-def tails_mp(path, p, parts=(0, 1, 2, 4, 10, 30)):
-    """at 40 digits (mpmath): the largest Chebyshev coefficient at the last degrees over the sampled parts of y and z (the state's own double-double values), and a least-squares
-    fit of alpha (U - 1)_+^p to the coefficients of the last quarter: alpha_fit, and alpha_max, the alpha whose coefficients' rms equals that of the data"""
-    import mpmath as mp
-    mp.mp.dps = 40; q = np.load(path); N = int(q["N"]); K = (int(q["M"]) + 1) // 2; nf = 2 * K * (N + 1); u0 = mp.mpf(str(q["u0"])); S = mp.log(1 + mp.mpf(str(q["uend"])) / u0)
-    val = lambda i: mp.mpf(float(q["h"][i])) + mp.mpf(float(q["l"][i]))
-
-    def dct(v, n, ms):
-        a = []
-        for m in ms:
-            c = sum(v[j] * mp.cos(m * mp.pi * (n - j) / n) * (mp.mpf(1) / 2 if j in (0, n) else 1) for j in range(n + 1)) * 2 / n; a.append(c / 2 if m in (0, n) else c)
-        return a
-    nb = 700; xs = [(1 + mp.cos(mp.pi * (nb - j) / nb)) / 2 for j in range(nb + 1)]; k0 = int(0.75 * N); ks = list(range(k0, N - 3))
-    g = dct([max(u0 * mp.expm1(S * x) - 1, 0) ** mp.mpf(p) for x in xs], nb, ks); last = [N - 6, N - 4, N - 2, N - 1, N]; out = {"tail": {k: mp.mpf(0) for k in last}, "alpha_fit": 0, "alpha_max": 0}
-    for nm, off in (("y", 0), ("z", nf)):
-        for part in parts:
-            v = [val(off + part * (N + 1) + j) for j in range(N + 1)]; a = dct(v, N, ks); al = sum(x * y for x, y in zip(a, g)) / sum(y * y for y in g)
-            rms = lambda t: mp.sqrt(sum(x * x for x in t) / len(ks)); out["alpha_fit"] = max(out["alpha_fit"], abs(al)); out["alpha_max"] = max(out["alpha_max"], rms(a) / rms(g))
-            for k, c in zip(last, dct(v, N, last)): out["tail"][k] = max(out["tail"][k], abs(c))
-    return {"tail_last_coefficients": {k: float(v) for k, v in out["tail"].items()}, "p": p, "alpha_fit_max_over_parts": float(out["alpha_fit"]), "alpha_max": float(out["alpha_max"]), "field_at_uend_max": float(out["alpha_max"] * (mp.mpf(str(q["uend"])) - 1) ** mp.mpf(p))}
-
-
-def center_mp(path, dps=45):
-    """the Z equation at the center node (U = 0, where E = Y^2/(2 (1 + 2 e1)), c = 1, delta = 0) in mpmath with the state's own double-double values, projected on the
-    program's harmonics at its angles: the program's own row there, which it solves to 1e-21 or below.  The longdouble residual at this end is only good to 1e-11 (the radial
-    derivative of the series has weight N^2).  Returns the largest projected row and the largest unprojected value"""
-    import mpmath as mp
-    mp.mp.dps = dps; q = np.load(path); D = mp.mpf(str(q["D"])); N = int(q["N"]); M = int(q["M"]); K = (M + 1) // 2; nf = 2 * K * (N + 1); u0 = mp.mpf(str(q["u0"])); S = mp.log(1 + mp.mpf(str(q["uend"])) / u0)
-    n = D - 2; e1 = 1 / (n - 1); val = lambda i: mp.mpf(float(q["h"][i])) + mp.mpf(float(q["l"][i])); w = val(len(q["h"]) - 1); h0 = mp.exp(val(2 * nf)); G = 2 * M
-    Tm = [[mp.cos(m * mp.pi * (N - j) / N) for j in range(N + 1)] for m in range(N + 1)]
-
-    def dx0(v):
-        a = []
-        for m in range(N + 1):
-            c = sum(v[j] * Tm[m][j] * (mp.mpf(1) / 2 if j in (0, N) else 1) for j in range(N + 1)) * 2 / N; a.append(c / 2 if m in (0, N) else c)
-        return 2 * sum(a[m] * (-1) ** (m + 1) * m * m for m in range(N + 1))
-    y0 = [val(p * (N + 1)) for p in range(2 * K)]; z0 = [val(nf + p * (N + 1)) for p in range(2 * K)]; dy = [dx0([val(p * (N + 1) + j) for j in range(N + 1)]) for p in range(2 * K)]
-    f = lambda c, t, d=0: sum((c[2 * k] * mp.cos((2 * k + 1) * t) - c[2 * k + 1] * mp.sin((2 * k + 1) * t)) if d == 0 else (-(2 * k + 1) * c[2 * k] * mp.sin((2 * k + 1) * t) - (2 * k + 1) * c[2 * k + 1] * mp.cos((2 * k + 1) * t)) for k in range(K))
-    th = [mp.pi * g / G for g in range(G)]; r = []
-    for t in th:
-        Y, Z = f(y0, t), f(z0, t); r.append(2 * Z + w * f(z0, t, 1) - (2 * f(dy, t) / (S * u0 * h0) + (Y * Y / 2) / (1 + 2 * e1) * Y))
-    amp = []
-    for k in range(K):
-        m = 2 * k + 1; amp += [sum(r[g] * mp.cos(m * th[g]) for g in range(G)) * 2 / G, -sum(r[g] * mp.sin(m * th[g]) for g in range(G)) * 2 / G]
-    return {"projected_row_at_center": float(max(abs(a) for a in amp)), "unprojected_max": float(max(abs(x) for x in r))}
+        h.write("run,D,M,N,uend,u0,bend,Delta,newton_step,steps,seconds,GB,start_off,ok\n"); n = 0
+        for f in files:
+            for l in open(f):
+                r = json.loads(l); n += 1
+                h.write(f"{os.path.basename(f)[:-6]},{r['D']},{r['M']},{r['N']},{r['uend']},{r['u0']},{r['bend']},{r['Delta']},{r['newton_step']:.1e},{r['steps']},{r['seconds']},{r['GB']},{r['moved']:+.2e},{int(r['ok'])}\n")
+    print(n, "solves"); return 0
 
 
 def _lu(A):
