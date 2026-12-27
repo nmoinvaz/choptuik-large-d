@@ -383,7 +383,7 @@ def box_run(KW, say=print):
     CX[0] = CX[0] / 2; held_ = [BoxData(hf[i][0], J, M, dims) for i in sorted(hf)]; n = nodes_[0].Mw.shape[0] - 1; wB = nodes_[0].wB
     desc = lambda L: L[::-1]                                          # nodes are stored ascending in e; cheb_coeffs wants s_i = cos((2i+1) pi / 2N), descending in e
     Cx = cheb_coeffs(desc([b.xv for b in nodes_])); xn = [float(np.linalg.norm(c)) for c in Cx]
-    floor = float(np.median(xn[-3:])); clean = [k for k in range(len(xn)) if xn[k] > 5 * floor]; ks = max(clean) if clean else 0               # the float64 solves of the centre carry noise of this size in x
+    floor = float(np.median(xn[len(xn) // 2:])); clean = [k for k in range(len(xn)) if xn[k] > 5 * floor]; ks = max(clean) if clean else 0               # the float64 solves of the centre carry noise of this size in x
     rat = [xn[k + 1] / xn[k] for k in range(1, ks)] or [0.1]; q = float(np.exp(np.mean(np.log(rat[-3:]))))
     def x_tail(Kc):
         """what a centre series cut after Kc terms leaves: the clean coefficients from Kc on, then the geometric continuation of the last clean one (the noise floor is not counted)"""
@@ -580,7 +580,7 @@ INFL = 1.10                                                                     
 
 def x_series_K(xn, target=1e-14):
     """terms of the centre's Chebyshev series after which the tail is below target: the clean coefficients (above 5 times the float64 floor of the last three) as they are, then their geometric continuation"""
-    floor = float(np.median(xn[-3:])); ks = max([k for k in range(len(xn)) if xn[k] > 5 * floor] or [1]); rat = [xn[k + 1] / xn[k] for k in range(1, ks)] or [0.1]; q = float(np.exp(np.mean(np.log(rat[-3:]))))
+    floor = float(np.median(xn[len(xn) // 2:])); ks = max([k for k in range(len(xn)) if xn[k] > 5 * floor] or [1]); rat = [xn[k + 1] / xn[k] for k in range(1, ks)] or [0.1]; q = float(np.exp(np.mean(np.log(rat[-3:]))))
     for K in range(1, 60):
         tail = sum(xn[k] for k in range(K, ks + 1)) + (xn[ks] * q / (1 - q) if K <= ks else xn[ks] * q ** (K - ks) / (1 - q))
         if tail <= target: return K
