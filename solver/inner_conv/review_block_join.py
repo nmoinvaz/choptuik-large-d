@@ -423,6 +423,40 @@ def check_lines(ok):
     ok("|X'v| <= (1 + a)/(1 - a'') |X''v| on 600 random pairs", worst <= 1.0, worst)
 
 
+def cmd_search():
+    """hill climb over the constants (log scale) for the largest ratio margin / worst-map factor; a ratio above 1 would be a set where the test closes and a map of the family loses its fixed point"""
+    rng = np.random.default_rng(int(KW.get("seed", 7))); iters = int(KW.get("iters", 3000)); lams = np.geomspace(1e-3, 1e3, 6001); best = (0.0, None); t0 = time.time()
+
+    def ratio(v):
+        a, b, c, d, xf, rest, adag, kz = v
+        if not (0 < d < 1 and a + b * c / (1 - d) < 1 and a > 0): return 0.0
+        m = my_test(a, b, c, d, xf, rest, adag, kz, lams)["margin"]; w = worst_factor(a, b, c, d, xf, rest, adag, kz, n=41)[0]
+        return m / w if w > 0 else 0.0
+    for start in range(int(KW.get("starts", 8))):
+        v = np.array([10 ** rng.uniform(-6, -1), 10 ** rng.uniform(-2, 0.3), 10 ** rng.uniform(-2, 0.3), rng.uniform(0.1, 0.9), 10 ** rng.uniform(-17, -14), 10 ** rng.uniform(-17, -14), 10 ** rng.uniform(5, 9), 10 ** rng.uniform(3, 5)])
+        r = ratio(v); step = 0.5
+        for it in range(iters // int(KW.get("starts", 8))):
+            u = v.copy(); k = rng.integers(0, 8); u[k] = u[k] * np.exp(rng.normal(0, step)) if k != 3 else np.clip(u[k] + rng.normal(0, 0.05 * step), 0.01, 0.99); q = ratio(u)
+            if q >= r: v, r = u, q
+            else: step = max(0.02, step * 0.995)
+        print(f"  start {start}: ratio {r:.4f} at a {v[0]:.2e} b {v[1]:.3f} c {v[2]:.3f} d {v[3]:.3f} xf {v[4]:.1e} rest {v[5]:.1e} adag {v[6]:.1e} kz {v[7]:.1e}", flush=True)
+        if r > best[0]: best = (r, v)
+    print(f"largest ratio margin / worst-map factor found: {best[0]:.4f} ({time.time() - t0:.0f} s)"); return 0 if best[0] <= 1 + 1e-6 else 1
+
+
+def cmd_kap():
+    """the weight factor kappa that far_weighted_defect.py bound applies to the remainder of c Z (Om norm of the enclosure made with X 1.0, SG 0.02), as the program computes it
+    (fc.Wt as left by far_weighted_block.load_fields: the pickle's X and SG) and as it must be (the remainder's own X and SG). Needs --fields=F.pkl; prints both"""
+    sys.path.insert(0, HERE); argv = sys.argv; sys.argv = sys.argv[:1]
+    import far_weighted_block as fb
+    import far_weighted_cert as fc
+    sys.argv = argv
+    J, M, J0 = int(KW.get("J", 90)), int(KW.get("M", 33)), float(KW.get("J0", 90.0)); fc.setup(J + 2, 220, 1.0, 0.02); own = (fc.Wt.X, fc.Wt.SG); fl = fb.load_fields(KW["fields"]); state = (fc.Wt.X, fc.Wt.SG)
+    kap = lambda X, SG: max((1 + (p + m) / J0) ** 2 * X ** -p * np.exp(-SG * m) for p in range(J + 1) for m in range(1, M + 1))
+    print(f"fc.Wt after rows_in_balls' setup {own}, after load_fields {state}"); print(f"kappa as computed (X, SG) = {state}: {kap(*state):.4f}; with the remainder's own {own}: {kap(*own):.4f}; ratio {kap(*own) / kap(*state):.3f}")
+    ok = abs(kap(*own) - kap(*state)) <= 1e-12; print("ok" if ok else "FAIL: the two differ"); return 0 if ok else 1
+
+
 if __name__ == "__main__":
     cmd = POS[0] if POS else "check"
-    sys.exit({"closing": lambda: (cmd_closing() or cmd_sets(int(KW.get("sets", 300)), int(KW.get("seed", 1))) and 0), "check": cmd_check, "defect": cmd_defect, "xf": cmd_xf, "newton": cmd_newton, "fields": cmd_fields}.get(cmd, lambda: print(__doc__) or 2)())
+    sys.exit({"closing": lambda: (cmd_closing() or cmd_sets(int(KW.get("sets", 300)), int(KW.get("seed", 1))) and 0), "check": cmd_check, "defect": cmd_defect, "xf": cmd_xf, "newton": cmd_newton, "fields": cmd_fields, "search": cmd_search, "kap": cmd_kap}.get(cmd, lambda: print(__doc__) or 2)())
