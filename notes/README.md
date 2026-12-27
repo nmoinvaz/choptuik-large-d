@@ -57,6 +57,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [L1_BRANCH_OVERLAP.md](L1_BRANCH_OVERLAP.md) | is the falling Jacobian mode of the ℓ = 1 legs the λ₁ eigenmode? |
 | [L2_C2_REVIEW.md](L2_C2_REVIEW.md) | independent review of c₂ = −λ₁ (#1010) |
 | [L2_MODE.md](L2_MODE.md) | is the ℓ = 2 mode exactly marginal at D = ∞? |
+| [L6_REMAINDER.md](L6_REMAINDER.md) | L6, the first test: the level-k remainder of the nonlinear system (#361) |
 | [LADDER_BAND.md](LADDER_BAND.md) | The ladder fit's rows in the band D 253 to 260 (#1177 step 3, option C) |
 | [LADDER_LAW.md](LADDER_LAW.md) | A law for the list of echoing solutions at D = ∞ (#1326) |
 | [LARGE_D_BASICS.md](LARGE_D_BASICS.md) | the large-D DSS problem from basics, set against our solver and EEG26b |

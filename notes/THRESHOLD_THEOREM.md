@@ -51,8 +51,8 @@ L1 solution ─ L2 space + flow ─ L3 modes ─ L4 count ─┐
 | L3 | a mode of M_F with \|ν\| > e^(−0.1T) is analytic, so counted in E | certified here, D ≥ 772 (Lemma B, Thm E; the sum over the harmonics is in section 2 of [A_all_modes_smooth.md](../proof/A_all_modes_smooth.md)) | none beyond L2 |
 | L4 | exactly 3 eigenvalues outside: λ = 0, 1 and one growing, which is real and above 1.5 (the number g = 1 is used by L5, L7, L8; the last two facts by L8) | certified here: D ≥ 772 ([A_all_modes_box.md](../proof/A_all_modes_box.md)), D = ∞ ([A_all_modes.md](../proof/A_all_modes.md)) | a fifth box at D ∈ [175, 772): hours per box (not estimated); a crossing ends the plan there |
 | L5 | M = P ⊕ M(1−P), rank P = 3, ‖M^m(1−P)‖ ≤ C r^m for every r > spectral radius | proved here for D ≥ 772 with r = e^(−0.1T): the Corollary in [A_all_modes_multiplicity.md](../proof/A_all_modes_multiplicity.md) 5, from L2 to L4 and step S1; reviewed once. C is large: \|M\|₂ = 350.7 for solution 1 at D = ∞, J = 40 ([A_all_modes_second.md](../proof/A_all_modes_second.md) 5) | the norms of M^m on the non-growing part for m ≤ 5, from the monodromy of `mode_second.py floquet`: 7 min, 1 core, x86-64 (80-bit); C sets the size of the neighbourhood |
-| L6 | the nonlinear map is C¹ on F_k with no loss: c = exp(½∫E) nonlocal, the Einstein–scalar equations in the gauge of [A_all.md](../proof/A_all.md) 1 (c = 1 at the center), domain of dependence, k > (n−1)/2 | plan. The linear commutators are proved ([A_all_modes_energy.md](../proof/A_all_modes_energy.md) 3); the pointwise lemma gives the algebra | sympy: the level-k quadratic remainder for k ≤ 4 has no term with k + 1 derivatives of the perturbation; the size of `closure` (the whole linear check is 70 s), ulimit 3 GB |
-| L7 | a unique Lipschitz manifold of data converging to the orbit of solution 1 (parameters T, phase), co-dimension = growing modes besides the two shifts | plan, in two parts. Existence of corrected data: GHW Lemmas 4.2, 4.3 and MRRS Lemma 3.6, in continuous time. The unique Lipschitz graph: neither paper; the stable manifold theorem for a map (Hadamard–Perron) would give it from L5 and L6. Here: the echo map on F_k, or the extended system with θ as a state (a periodic orbit) | none cheap; the test is section 5 |
+| L6 | the nonlinear map on F_k: bounded near the orbit, and C¹ from F_(k+1) to F_k; c = exp(½∫E) nonlocal, the Einstein–scalar equations in the gauge of [A_all.md](../proof/A_all.md) 1 (c = 1 at the center), domain of dependence, k > (n−1)/2 | plan. The linear commutators are proved ([A_all_modes_energy.md](../proof/A_all_modes_energy.md) 3); the pointwise lemma gives the algebra. C¹ on F_k with no loss is not supported: the terms with k + 1 derivatives keep the principal part symmetric for the solution itself, but not for its difference from the linear flow ([L6_REMAINDER.md](L6_REMAINDER.md), not reviewed) | done for k ≤ 4: `quadratic_remainder.py`, 3 s |
+| L7 | a unique Lipschitz manifold of data converging to the orbit of solution 1 (parameters T, phase), co-dimension = growing modes besides the two shifts | plan, in two parts. Existence of corrected data: GHW Lemmas 4.2, 4.3 and MRRS Lemma 3.6, in continuous time. The unique Lipschitz graph: neither paper; the stable manifold theorem for a map (Hadamard–Perron) would give it from L5 and a C¹ map with no loss, which L6 does not offer. Here: the echo map on F_k, or the extended system with θ as a state (a periodic orbit) | none cheap; the test is section 5 |
 | L8 | off the manifold the orbit leaves along ± the growing eigenfunction (cone field) | plan: from L4, L5 and L6 by invariant cones, since the growing rate is above those of the two shifts; L7 only names the two sides. Neither paper has it | none cheap |
 | L9 | one side forms a trapped surface, the other disperses | open; section 6 | none small |
 
@@ -61,12 +61,12 @@ Three smaller steps, S1 and S2 done, S3 open:
   dimension of M's root space there, so rank P = 3 and the three modes are simple, on E and on F_k
   ([A_all_modes_multiplicity.md](../proof/A_all_modes_multiplicity.md)). At D = ∞ it is section 13 of
   [A_all_modes_cut.md](../proof/A_all_modes_cut.md).
-- **S2, the two shifts in the data** (*proved* for the map of the data, not independently reviewed;
-  [A_all_modes_shifts.md](../proof/A_all_modes_shifts.md)). GHW Lemma 4.3 writes the data as a function of T and c whose
-  derivatives are the two symmetry modes. Here the blow-up time b and the echo phase s act by f ↦ p^w f(p²u, τ + s + ln
-  p), p = 1/(1 + b e^τ), and the derivatives at solution 1 are −1 × (mode λ = 1) and ω × (mode λ = 0). The map into F_k
-  is continuous, and C¹ only from F_(k+1): a change of b costs a derivative. So it serves an existence proof by a
-  continuous map, and gives no unique Lipschitz manifold.
+- **S2, the two shifts in the data** (*proved* for the map of the data, reviewed once, two gaps open in what it is used
+  for; [A_all_modes_shifts.md](../proof/A_all_modes_shifts.md) 4 and 5). GHW Lemma 4.3 writes the data as a function of
+  T and c whose derivatives are the two symmetry modes. Here the blow-up time b and the echo phase s act by f ↦ p^w
+  f(p²u, τ + s + ln p), p = 1/(1 + b e^τ), and the derivatives at solution 1 are −1 × (mode λ = 1) and ω × (mode λ = 0).
+  The map into F_k is continuous, and C¹ only from F_(k+1): a change of b costs a derivative. So it serves an existence
+  proof by a continuous map, and gives no unique Lipschitz manifold.
 - **S3, back to the original variables.** GHW Lemmas 4.6 and 4.7 and MRRS Sections 5 to 10 turn convergence in the
   self-similar variables into blow-up of the solution itself.
 
