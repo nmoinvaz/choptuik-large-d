@@ -241,13 +241,20 @@ python3 second_modes_limit.py --svg data/second_modes_limit.svg                 
 ## 7. Growing modes at D 4 (#1331)
 
 Solution 1 has one growing mode at D 4 and is the only one seen in a collapse there. Solution 2 has three at D 4.13125,
-counted by `rtshoot modes` (rate λΔ/4π; the strip −0.05 ≤ Im ≤ 0.55 holds every rate once). The box 0.04–2.5 closes at M
-32: winding 4 = 6 zeros less 2 poles, sum to 0.005, ratio 0.0 (172 values; `rt_boxes.csv`). Of the six zeros, one is the
-gauge shift of u (λ = 0.3416), three are physical and two violate the constraint (it stays of order 1). At M 48 the
-physical zeros keep their rates to 1.2×10⁻⁹ and their constraint falls from 1–2×10⁻³ to 5–10×10⁻⁶; the zero at 0.115 +
-0.164i does not persist, the one at 0.304 + 0.5i persists and still violates. M 48 has no box: its rows are "found".
+counted by `rtshoot modes` (rate λΔ/4π; the strip −0.05 ≤ Im ≤ 0.55 holds every rate once). Its box 0.04–2.5 closes at M
+32: winding 4 = 6 zeros less 2 poles, ratio 0.0 (172 values; `rt_boxes.csv`). Of the six zeros one is the gauge shift of
+u, three are physical and two violate the constraint. At M 48 the physical zeros keep their rates to 1.2×10⁻⁹ and their
+constraint falls from 1–2×10⁻³ to 5–10×10⁻⁶; M 48 has no box.
+
+Solution 3 has five real physical zeros at D 4 at M 64, found on thin ellipses of the real axis, not counted: no box (it
+would take over 10 h), and no complex zero was searched for. A zero off the axis would raise the number. The covered
+range is 0.19–4.55 (fat ellipses about the whole strip stayed INCOMPLETE: poles at Im 0.5). Weak gaps: 0.19–0.69 (7 of 8
+columns kept) and 1.0–1.4 (8×); det M at 0.05 steps changes sign only at 0.6–0.7 and 0.95–1.05, by 0.6422 and 1.0161, in
+0.25–1.4. At M 96 two of the five (1.0161, 1.5134) keep their rates to 3×10⁻¹² and their constraint falls 700 and 1400
+fold; the other three have M 64 values only. Written 2026-12-27 06:30 UTC.
 
 | solution | D | growing modes | rates λ | basis | M |
 |---|---|---|---|---|---|
 | 1 | 4 | 1 | 2.6740777 | counted | 16, 24 |
-| 2 | 4.13125 | 3 | 1.1091290851, 1.7532817046, 2.8512381166 | counted | 32, 48 (found) |
+| 2 | 4.13125 | 3 | 1.1091290851, 1.7532817046, 2.8512381166 | counted | 32 (48 found) |
+| 3 | 4 | 5 (real axis) | 0.7126207, 1.1275299, 1.6793395, 2.1906314, 3.0925268 | found | 64 (96 for two) |
