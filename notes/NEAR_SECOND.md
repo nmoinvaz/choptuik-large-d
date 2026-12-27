@@ -637,16 +637,51 @@ The old end from r = 1.00 is the control that must fail bar 2: its margin is off
 passes then has to give solution 1 the same p* at h = 1/512 to 3.7e-6, a tenth of its change from h = 1/512 to 1/1024,
 with five-zero echoes within 1 % of 2.389189 and a threshold.
 
+**None of the three mends passes** (graded at 04:17 UTC). `near_tuned.py mend` passes the floor run itself,
+misses all five times when its cells are shifted by one (`--mutate=shift`, exit 1), and fails the old end as required.
+
+| From r = 1.00, against 1.15 | X, Pt at t = 0.55, 0.59, 0.597, 0.602 | 2m/r near the end, worst | Halt, h = 1/1024 and 1/512 |
+| :-- | :-- | --: | :-- |
+| old end (the control) | 4.2e-5, 7.6e-2, then halted | 2.3e-1 | 0.5947, 0.5857 |
+| A, speed 1.10 | 1.6e-5, 3.4e-4, then the end at the centre | 6.8e-4 | 0.5920, 0.5906 |
+| A, speed 1.25 | 2.7e-5, then the end at the centre | 2.4e-4 | 0.5555, 0.5545 |
+| B, margin 32 | 7.9e-6, 1.6e-4, 8.6e-4, 9.3e-3 | 2.3e-1 | 0.6045, 0.5886 |
+| C, margin filled | 1.0e-5, 2.1e-4, 1.1e-3, 4.7e-3 | 7.8e-3 | 0.6056 (clock stopped), not finished |
+| the floor, 10 times | 1.5e-5, 1.5e-5, 3.0e-5, 8.5e-5 | | |
+
+**The floor was still too small: bar 1 cannot be met.** The floor holds the time step fixed. On the one domain from
+1.15, a step of 0.25 or 0.15 of the fastest cell's crossing time instead of 0.3 (`--cfl`) moves X and Pt as far as the
+mends do:
+
+| Against 1.15 at step 0.3: X, Pt 32 cells inside the end | t = 0.55 | 0.59 | 0.597 | 0.602 | 0.606 |
+| :-- | --: | --: | --: | --: | --: |
+| step 0.25 | 2.1e-5 | 4.6e-4 | 2.7e-3 | 1.1e-2 | 4.5e-2 |
+| step 0.15 | 1.0e-5 | 9.9e-4 | 7.9e-3 | 1.6e-2 | 1.3e-1 |
+| bar 1 | 1.5e-5 | 1.5e-5 | 3.0e-5 | 8.5e-5 | 3.6e-4 |
+
+Every mend changes the step, so bar 1 does not tell whether B or C keeps the end's error. The time a run ends does not
+depend on the step so much: 0.6079 to 0.6082 at the three steps, within bar 3's 0.0009. So B's miss of bar 3 stands, and
+so does A's end reaching the centre. 2m/r next to the end moves with the step too, by 3.9 % at t = 0.602 and 29 % at
+0.606, more than bar 2's 1 %.
+
+**Whether solution 2's change of label at p = 1.861e-4 is a threshold is therefore not decided.** The run from 1.15 does
+not reproduce its own inside from one step to another: at t = 0.602, before it ends at 0.608, the steps 0.3 and 0.25
+differ by 1.1e-2 at the centre. Solution 1's control was not tested against this.
+
 Commands, from `solver/matter`, with RAW the folder `I1331-tuned-win2` of choptuik-large-d-raw2 (the states are named in
 its README):
 
 ```
 python3 near_tuned.py data --state=STATE.npz --like=S.npz --K=512 --out=base.npz
 python3 near_tuned.py bisect --data=base.npz --lo=-0.02 --hi=0 --dir=RAW/bis/s1_K512_a
+python3 near_tuned.py run --data=base.npz --E=1e-5 --p=0.00018611251768261333 --zeros=40 --at=0.55,0.59,0.597,0.602,0.606,2.0 --out=RAW/mend/ref.npz
+python3 near_tuned.py mend --ref=RAW/mend/ref.npz --floor=RAW/mend/floor.npz RAW/mend/old.npz RAW/mend/B.npz RAW/mend/C.npz
 python3 near_tuned.py table RAW --out=data/near_tuned.csv
 python3 near_tuned.py check
 python3 near_tuned.py check --part=control
 ```
 
 `check` grades every bar and exits 1: solution 2's are missed. `--part=control` leaves out solution 2's tuned runs and
-passes; `--mutate=two`, `stretch`, `off`, `label` and `target` each make it exit 1.
+passes; `--mutate=two`, `stretch`, `off`, `label` and `target` each make it exit 1. The mended ends are the `run` line
+with `--x0=1.00` and one of `--speed=1.10`, `--margin=32` or `--fill`, the floor with `--chunk=8`, and the other steps
+with `--cfl=0.25`.

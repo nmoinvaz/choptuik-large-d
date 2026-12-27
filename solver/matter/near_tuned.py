@@ -4,6 +4,7 @@
     near_tuned.py run --data=base.npz --p=P --out=run.npz [--pair=a|b] [--E=1e-3] [--zeros=16] [--no-regrid]     (needs numba)
                       [--mutate=two|stretch|shallow] [--bh=0.5] [--chunk=16] [--poke=1] [--at=T1,T2]
                       [--x0=1.15] [--speed=1.02] [--margin=8] [--fill]     (the end; scan and bisect take these too)
+                      [--cfl=0.3]     (the step over the fastest cell's crossing time)
     near_tuned.py bisect --data=base.npz --lo=P --hi=P --dir=OUT [--pair=a|b] [--E=1e-3] [--procs=11] [--tol=1e-14]
                          [--x0=1.15]
     near_tuned.py scan --data=base.npz --lo=P --hi=P --dir=OUT [--n=17] [--E=1e-3] [--procs=11]
@@ -167,8 +168,8 @@ class Engine:
     moves inward at speed times the run's own light speed. fill: after every step the margin's fields are not the
     evolved ones but the cubic through the last four cells up to the end"""
 
-    def __init__(self, r, s, nd, edge, speed=SPEED, margin=MARGIN, fill=False):
-        self.speed, self.margin, self.fill = speed, margin, fill
+    def __init__(self, r, s, nd, edge, speed=SPEED, margin=MARGIN, fill=False, cfl=0.3):
+        self.speed, self.margin, self.fill, self.cfl = speed, margin, fill, cfl
         arr, self.consts = ec.coeffs_from([Decimal(float(v)) for v in r], nd, 0.5)
         self.ar = np.ascontiguousarray(np.concatenate([arr["cX"], arr["cPp"], arr["cPm"], arr["sc"]]))
         self.grid = arr["r"], arr["h"], arr["p0"], arr["rp0"], arr["qc"]
@@ -218,7 +219,7 @@ class Engine:
         for i in range(chunk if self.fill else 1):
             part = rec[:i + 1] if self.fill else rec
             th, tl, m, status, self.edge, self.n = ec._advance(
-                self.s, th, tl, stop, 0.0, 0.3, part, m, self.edge, self.n, self.margin, *self.n_hl, *self.metric,
+                self.s, th, tl, stop, 0.0, self.cfl, part, m, self.edge, self.n, self.margin, *self.n_hl, *self.metric,
                 *self.work, *self.grid, self.consts.copy(), self.ar, GHOSTS, self.speed, 2, np.zeros((0, 3)))
             if self.fill:
                 self.fill_margin()
@@ -267,7 +268,8 @@ STALL_T, STALL_LOOKS = 1e-9, 500   # a run whose t gains less than STALL_T in ST
 
 
 def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None, bh=BH_MU, chunk=CHUNK, poke=1.0,
-           at=(), x0=X0, speed=SPEED, margin=MARGIN, fill=False):
+           at=(), x0=X0, speed=SPEED, margin=MARGIN, fill=False,
+           cfl=0.3):
     """one run. Only the cells up to the end can end it. bh: the 2m/r^(D-3) that ends it as a black hole. poke: the
     margin's fields are multiplied by this after every chunk (a test). at: times at which the fields up to the end are
     kept, the run stepping onto each"""
@@ -281,7 +283,7 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
     g, hb = BUMPS[pair]
     s[4], s[5] = add_dd(s[4], s[5], size * E * g(r) + size * p * hb(r))
     nd = Decimal(D - 2)
-    end = dict(speed=speed, margin=margin, fill=fill)
+    end = dict(speed=speed, margin=margin, fill=fill, cfl=cfl)
     en = Engine(r, s, nd, x0, **end)
     M0 = norm(en.s, r, x0)
     peak, smin, stage = M0, 1.0, 1.0
@@ -388,7 +390,7 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
     if shallow is not None and outcome in ("long", "time"):
         outcome, why = "undecided", "shallow"
     meta = dict(state=info["state"], p=p, K=K, pair=pair, E=E, size=size, regrid=regrid, mutate=mutate, bh=bh,
-                poke=poke, x0=x0, speed=speed, margin=margin, fill=fill,
+                poke=poke, x0=x0, speed=speed, margin=margin, fill=fill, cfl=cfl,
                 halt_depth=halt_depth, outcome=outcome, t_end=th, steps=steps, regrids=regrids, cells_end=int(en.n), smin=smin,
                 smin_deep=sdeep,
                 M0=M0, max_mu=mumax, max_mu_at=mumax_at, deep_mu=deep, deep_mu_at=deep_at, end_mu=endmu,
@@ -863,7 +865,7 @@ def mend(ref, floor, tests, mutate=""):
     for path in tests:
         T = kept(path)
         print(os.path.basename(path))
-        print(f"   {'t':>6s} {'floor':>8s} {'X, Pt 32 in':>11s} {'2m/r end':>9s} {'end r':>8s}")
+        print(f"   {'t':>6s} {'floor':>8s} {'X, Pt 32 in':>11s} {'from end':>8s} {'2m/r end':>9s} {'end r':>8s}")
         for t in sorted(R):
             if t not in T:
                 print(f"   {t:6.3f} {low[t]:8.1e}   not reached")
@@ -873,13 +875,18 @@ def mend(ref, floor, tests, mutate=""):
                 rt, st, mt, it = T[t]
                 T[t] = (rt, np.roll(st, -1, axis=1), np.roll(mt, -1), it)
             depth, r, field, mt, ma = against(R[t], T[t])
-            worst = float(np.nanmax(field[depth >= END_DEPTH])) if (depth >= END_DEPTH).any() else float("nan")
-            near = depth < END_DEPTH
+            inner = np.where(depth >= END_DEPTH, field, -1.0)
+            at = int(np.nanargmax(inner))
+            worst = float(inner[at]) if inner[at] >= 0 else float("nan")
+            near = depth < END_DEPTH                            # none for the reference's own end: nothing to compare
             rel = np.abs(mt[near] - ma[near]) / np.abs(ma[near])
-            rel = float(rel.max()) if near.any() and np.isfinite(rel).all() and np.isfinite(field).all() else float("inf")
+            rel = float(rel.max()) if near.any() else 0.0
+            if not (np.isfinite(rel) and np.isfinite(field).all()):
+                rel = float("inf")
             ok = worst <= 10 * low[t] and rel <= MU_REL
             missed += not ok
-            print(f"   {t:6.3f} {low[t]:8.1e} {worst:11.2e} {rel:9.2e} {r[depth >= 0].max():8.5f} {'PASS' if ok else 'FAIL'}")
+            print(f"   {t:6.3f} {low[t]:8.1e} {worst:11.2e} {depth[at]:8d} {rel:9.2e} {T[t][0][T[t][3] - 1]:8.5f} "
+                  + ("PASS" if ok else "FAIL"))
     print(f"{missed} times missed" + (f" (mutated: {mutate})" if mutate else ""))
     return missed
 
@@ -1174,7 +1181,7 @@ def check(path, mutate="", part=""):
 def end_kw(kw):
     """the end's settings from the command line"""
     return dict(x0=float(kw.get("x0", X0)), speed=float(kw.get("speed", SPEED)), margin=int(kw.get("margin", MARGIN)),
-                fill="fill" in kw)
+                fill="fill" in kw, cfl=float(kw.get("cfl", 0.3)))
 
 
 def main():
