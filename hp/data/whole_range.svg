@@ -578,6 +578,31 @@
 <line x1="480.8" y1="423.1" x2="502.8" y2="466.1" stroke="#17a2b8" stroke-width="1.5"/>
 <text x="507.8" y="470.1" font-size="12" fill="#0b0b0b"><tspan font-weight="bold">Bland 2007:</tspan> D = 3.02 to 14</text>
 <text x="507.8" y="486.1" font-size="12" fill="#0b0b0b"><tspan font-weight="bold">Ecker et al. 2026:</tspan> D = 3.1 to 5.5</text>
+<circle cx="104.5" cy="526.5" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.000009748: 0.068170489</title></circle>
+<circle cx="107" cy="526.5" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.000010708: 0.068103027</title></circle>
+<circle cx="110" cy="526.5" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.000011712: 0.068105159</title></circle>
+<circle cx="112.5" cy="526.5" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.000012761: 0.068152153</title></circle>
+<circle cx="113" cy="526.5" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.000013121: 0.068175</title></circle>
+<circle cx="115" cy="526.5" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.000013855: 0.068228936</title></circle>
+<circle cx="116.5" cy="526.5" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.00001461: 0.068291763</title></circle>
+<circle cx="118" cy="526.5" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.000015384: 0.068361443</title></circle>
+<circle cx="119.5" cy="526.5" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.000016179: 0.068436459</title></circle>
+<circle cx="121.5" cy="526.5" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.000017408: 0.068556397</title></circle>
+<circle cx="125" cy="526.5" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.000019556: 0.068769108</title></circle>
+<circle cx="128.5" cy="526.5" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.00002183: 0.068990319</title></circle>
+<circle cx="130" cy="526.5" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.000023254: 0.069124774</title></circle>
+<circle cx="137.5" cy="526" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.000029946: 0.069705146</title></circle>
+<circle cx="147.5" cy="526" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.00004189: 0.070554448</title></circle>
+<circle cx="156" cy="525.5" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.000055835: 0.071337515</title></circle>
+<circle cx="171.5" cy="525" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.000093553: 0.072866856</title></circle>
+<circle cx="184.5" cy="524.5" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.000145739: 0.074327404</title></circle>
+<circle cx="197.5" cy="524" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.000224168: 0.075917252</title></circle>
+<circle cx="211.5" cy="523.5" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.000359946: 0.077926692</title></circle>
+<circle cx="233" cy="522.5" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.000738331: 0.081712383</title></circle>
+<circle cx="241" cy="522" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.00097171: 0.083473682</title></circle>
+<circle cx="248.5" cy="521.5" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.00125: 0.085281751</title></circle>
+<circle cx="262.5" cy="520" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.00202499: 0.089370069</title></circle>
+<circle cx="272" cy="519" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.002755859: 0.092503187</title></circle>
 <circle cx="274.5" cy="519" r="2.6" fill="#1baf7a" stroke="#1baf7a" stroke-width="0.2"><title>D 3.003: 0.093449823</title></circle>
 <circle cx="296" cy="516" r="2.6" fill="#2a78d6" stroke="#2a78d6" stroke-width="0.2"><title>D 3.00621875: 0.10340998</title></circle>
 <circle cx="297" cy="516" r="2.6" fill="#2a78d6" stroke="#2a78d6" stroke-width="0.2"><title>D 3.00646875: 0.10405747</title></circle>
@@ -735,7 +760,7 @@
 <circle cx="842" cy="397" r="4" fill="#4a3aa7" stroke="#4a3aa7" stroke-width="0.2"><title>D = ∞: 1/2</title></circle>
 <text x="430.6" y="428.8" font-size="12" fill="#0b0b0b" text-anchor="end" font-weight="bold">D = 4: 0.3740</text>
 <text x="842.0" y="416.0" font-size="12" fill="#0b0b0b" text-anchor="end" font-weight="normal">limit 1/2</text>
-<text x="264.3" y="515.0" font-size="12" fill="#0b0b0b" text-anchor="end" font-weight="normal">0.093 at D = 3.0030</text>
+<text x="103.2" y="514.6" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">lowest: 0.0681 near D = 3.00001</text>
 <line x1="310.0" y1="554" x2="310.0" y2="684" stroke="#52514e" stroke-width="1.2"/>
 <line x1="504.3" y1="554" x2="504.3" y2="684" stroke="#52514e" stroke-width="1.2"/>
 <line x1="582.3" y1="554" x2="582.3" y2="684" stroke="#52514e" stroke-width="1.2"/>

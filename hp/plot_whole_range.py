@@ -157,7 +157,7 @@ def main(argv):
             [("Bland 2007", f"D = {bland[0][0]:g} to {bland[-1][0]:g}"), ("Ecker et al. 2026", f"D = {ecker[0][0]:g} to {ecker[-1][0]:g}")], 34, 50)
     for d, v, m in gamma: dot(svg, X(d), G(v), COLOR[m], f"D {d:.10g}: {v:.8g}")
     dot(svg, INF, G(0.5), PROOF, "D = ∞: 1/2", True, 4); g4 = next(v for d, v, m in gamma if d == 4); svg.text(X(4) - 16, G(g4) - 6, f"D = 4: {g4:.4f}", size=12, fill=INK, anchor="end", weight="bold"); svg.text(INF, G(0.5) + 19, "limit 1/2", size=12, fill=INK, anchor="end")
-    svg.text(X(gamma[0][0]) - 10, G(gamma[0][1]) - 4, f"{gamma[0][1]:.3f} at D = {gamma[0][0]:.4f}", size=12, fill=INK, anchor="end")
+    low = min(gamma, key=lambda r: r[1]); svg.text(X(low[0]) - 4, G(low[1]) - 12, f"lowest: {low[1]:.4f} near D = {low[0]:.5f}", size=12, fill=INK)
 
     top, h = top + h + 22, 130; E = lambda v: top + h * (-8 - max(math.log10(v), -28)) / 20  # noqa: E731
     areas(svg, top, top + h, False); frame(svg, top, top + h, [10.0 ** k for k in (-10, -15, -20, -25)], E, lambda v: "10" + str(round(math.log10(v))).translate(str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")), True); upright(svg, top + h / 2, "error of Δ (±)")
@@ -186,7 +186,7 @@ def main(argv):
     height = footnote(svg, ["solutions_all_D.csv", "gamma_all.csv", "rt_modes.csv", "published_*.csv"], None, [], end + 14, "https://github.com/nmoinvaz/choptuik-large-d")
     with open(out, "w", encoding="utf-8", newline="\n") as f: f.write(svg.finish(height))
     last = period[-1]; print(f"period: {len(period)} points, D {period[0][0]} to {last[0]:g}; lowest {small[1]:.5f} at D {small[0]}, highest {high[1]:.5f} at D {high[0]}; at D = 100,000 {last[1]:.10f}, times (D - 2) from the limit {(last[1] - LIMIT['Delta']) * (last[0] - 2):.4f}")
-    print(f"exponent: {len(gamma)} points, D {gamma[0][0]} to {gamma[-1][0]:g}; at the last {gamma[-1][1]:.9f}, times (D - 2) from the limit {(0.5 - gamma[-1][1]) * (gamma[-1][0] - 2):.4f}")
+    print(f"exponent: lowest {min(v for _, v, _ in gamma):.8f}, {len(gamma)} points, D {gamma[0][0]} to {gamma[-1][0]:g}; at the last {gamma[-1][1]:.9f}, times (D - 2) from the limit {(0.5 - gamma[-1][1]) * (gamma[-1][0] - 2):.4f}")
     err = [p for p in solved if p[3]]; print("largest error", max(p[3] for p in err), "at D", max(err, key=lambda p: p[3])[0], "smallest", min(p[3] for p in err), "at D", min(err, key=lambda p: p[3])[0])
 
 
