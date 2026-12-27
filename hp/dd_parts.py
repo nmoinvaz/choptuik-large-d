@@ -265,6 +265,7 @@ D_SITES = {
     "hp/ladder_table.py": "sort and match keys, the decimal on both sides; its rows are solutions 2 and up, and D strings are copied",
     "hp/lam_frontier.py": "the D of a raw state's meta (D_str), not of a table row",
     "hp/lam_gauge.py": "the D of a raw state's meta (D_str), not of a table row",
+    "hp/plot_methods.py": "a graph and its counts",
     "hp/plot_all_solutions.py": "a table at 12 digits of D and its graph; Delta is copied as text",
     "hp/plot_big_picture.py": "plotting",
     "hp/plot_conditioning.py": "plotting",
