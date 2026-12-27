@@ -328,8 +328,12 @@ and R_REST (an assumption).
 ### 4.7 The acceptance run (float64, D 147.5 to 152.5)
 
 Command (from solver/inner_conv, out-i89box/step4/box.sh):
-`far_box_close.py box --ea=1/150.5 --eb=1/145.5 --N=13 --Ks=4,5,6,7 --J=75 --M=17 --Jc=75 --Mc=21 --M2q=130 --cap=0.19 --d2=0.094 --controls=1 --start=m33_150.npz`,
-one process, 24 min, exit 0. The 13 nodes took 21 to 38 s each (336 s together). The centre's Chebyshev coefficients of
+
+```
+far_box_close.py box --ea=1/150.5 --eb=1/145.5 --N=13 --Ks=4,5,6,7 --J=75 --M=17 --Jc=75 --Mc=21 --M2q=130 --cap=0.19 --d2=0.094 --controls=1 --start=m33_150.npz
+```
+
+One process, 24 min, exit 0. The 13 nodes took 21 to 38 s each (336 s together). The centre's Chebyshev coefficients of
 the block part fall below the noise floor of x (1.2×10⁻¹³) from k = 4 on (the F part's norms: 1.1×10⁻⁴, 4.5×10⁻⁷,
 4.3×10⁻¹⁰, 2.7×10⁻¹³); the later ones are the geometric continuation at ratio 7.4×10⁻⁴ (*extrapolated*). R_NODE =
 1.9×10⁻¹⁶ and R_REST = 3.43×10⁻¹⁶ are the D 100 certified values, assumed at D 150 (*assumption*).
