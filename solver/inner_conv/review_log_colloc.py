@@ -11,8 +11,8 @@ log_colloc.py in (u, theta) is formed, with u = U H(U, theta) derived here (symp
     review_log_colloc.py eqs [--mutate=e|hprime]    sympy: docstring against proof/A_all.md section 1, the change of variables, the shape functions (exit 1 on a failure)
     review_log_colloc.py resid STATE.npz... --out=CSV [--mutate=NAME] [--tol=1e-8]    residuals of the five equations, by band and harmonics; exit 1 above --tol
         python3 solver/inner_conv/review_log_colloc.py resid STATES/*.npz --out=solver/inner_conv/data/review_log_colloc_resid.csv      (the seven states of the review)
-    review_log_colloc.py center STATE.npz...        the Z row at the center node in mpmath, projected as the program does (compare the program's own residual)
-    review_log_colloc.py constraint STATE.npz...    the momentum constraint K, which log_colloc.py does not impose
+    review_log_colloc.py center STATE.npz... [--mutate=dim] [--tol=1e-18]    the Z row at the center node in mpmath, projected as the program does; exit 1 above --tol
+    review_log_colloc.py constraint STATE.npz... [--mutate=k] [--tol=1e-6]    the momentum constraint K, which log_colloc.py does not impose; exit 1 above --tol
     review_log_colloc.py ends STATE.npz... [--mutate=flip]    speeds on both characteristics at the outer end and the cone, the exponent p of |U - 1|^p, the count of unknowns and rows; exit 1 if one enters
     review_log_colloc.py tails STATE.npz... [--p=P]    Chebyshev tails and harmonics (longdouble), and with --p the 40-digit tail and the fit of alpha (U - 1)_+^p
     review_log_colloc.py translate STATE.npz...     my rows at the program's nodes through its Jacobian (a linear map only), as a first-order change of the period (needs RAM like a solve).
@@ -191,7 +191,7 @@ def constraint(g):
     res = g.residual(); r, q = g.r, g.q; Np = g.Np; sl = slice(0, Np); e1, e, w = g.e1, g.e, g.w
     u, D0, dUdx, H, U, Ht = (r[k][:, sl] for k in ("u", "D0", "dUdx", "H", "U", "Ht")); E, Ex = q["E"][:, sl], q["Ex"][:, sl]; c = q["c"][:, sl]; Y, Z = r["Y"][:, sl], r["Z"][:, sl]
     Eth = dtheta_even(E, g.th).astype(LD); Et = Eth - U * Ht / D0 * (Ex / dUdx)                                   # d_theta E at fixed u
-    T1 = w * e1 * u * Et; dE = u / (D0 * dUdx) * Ex; b = 1 + e1 * u * E; T2 = 2 * e1 * (u * E + u * dE); T3 = e * b * u * c * Y * Z
+    T1 = w * e1 * u * Et; dE = u / (D0 * dUdx) * Ex; b = 1 + e1 * u * E; T2 = 2 * e1 * (u * E + u * dE); T3 = e * b * u * c * Y * Z * (LD("1.001") if g.mut == "k" else 1)
     return T1 + T2 - T3, (np.abs(T1).max(), np.abs(T2).max(), np.abs(T3).max()), U[0]
 
 
@@ -310,6 +310,53 @@ def runs(out, files):
     print(n, "solves"); return 0
 
 
+def tails_mp(path, p, parts=(0, 1, 2, 4, 10, 30)):
+    """at 40 digits (mpmath): the largest Chebyshev coefficient at the last degrees over the sampled parts of y and z (the state's own double-double values), and a least-squares
+    fit of alpha (U - 1)_+^p to the coefficients of the last quarter: alpha_fit, and alpha_max, the alpha whose coefficients' rms equals that of the data"""
+    import mpmath as mp
+    mp.mp.dps = 40; q = np.load(path); N = int(q["N"]); K = (int(q["M"]) + 1) // 2; nf = 2 * K * (N + 1); u0 = mp.mpf(str(q["u0"])); S = mp.log(1 + mp.mpf(str(q["uend"])) / u0)
+    val = lambda i: mp.mpf(float(q["h"][i])) + mp.mpf(float(q["l"][i]))
+
+    def dct(v, n, ms):
+        a = []
+        for m in ms:
+            c = sum(v[j] * mp.cos(m * mp.pi * (n - j) / n) * (mp.mpf(1) / 2 if j in (0, n) else 1) for j in range(n + 1)) * 2 / n; a.append(c / 2 if m in (0, n) else c)
+        return a
+    nb = 700; xs = [(1 + mp.cos(mp.pi * (nb - j) / nb)) / 2 for j in range(nb + 1)]; k0 = int(0.75 * N); ks = list(range(k0, N - 3))
+    g = dct([max(u0 * mp.expm1(S * x) - 1, 0) ** mp.mpf(p) for x in xs], nb, ks); last = [N - 6, N - 4, N - 2, N - 1, N]; out = {"tail": {k: mp.mpf(0) for k in last}, "alpha_fit": 0, "alpha_max": 0}
+    for nm, off in (("y", 0), ("z", nf)):
+        for part in parts:
+            v = [val(off + part * (N + 1) + j) for j in range(N + 1)]; a = dct(v, N, ks); al = sum(x * y for x, y in zip(a, g)) / sum(y * y for y in g)
+            rms = lambda t: mp.sqrt(sum(x * x for x in t) / len(ks)); out["alpha_fit"] = max(out["alpha_fit"], abs(al)); out["alpha_max"] = max(out["alpha_max"], rms(a) / rms(g))
+            for k, c in zip(last, dct(v, N, last)): out["tail"][k] = max(out["tail"][k], abs(c))
+    return {"tail_last_coefficients": {k: float(v) for k, v in out["tail"].items()}, "p": p, "alpha_fit_max_over_parts": float(out["alpha_fit"]), "alpha_max": float(out["alpha_max"]), "field_at_uend_max": float(out["alpha_max"] * (mp.mpf(str(q["uend"])) - 1) ** mp.mpf(p))}
+
+
+def center_mp(path, dps=45, mutate=None):
+    """the Z equation at the center node (U = 0, where E = Y^2/(2 (1 + 2 e1)), c = 1, delta = 0) in mpmath with the state's own double-double values, projected on the
+    program's harmonics at its angles: the program's own row there, which it solves to 1e-21 or below.  The longdouble residual at this end is only good to 1e-11 (the radial
+    derivative of the series has weight N^2).  Returns the largest projected row and the largest unprojected value"""
+    import mpmath as mp
+    mp.mp.dps = dps; q = np.load(path); D = mp.mpf(str(q["D"])) + (mp.mpf("1e-6") if mutate == "dim" else 0); N = int(q["N"]); M = int(q["M"]); K = (M + 1) // 2; nf = 2 * K * (N + 1); u0 = mp.mpf(str(q["u0"])); S = mp.log(1 + mp.mpf(str(q["uend"])) / u0)
+    n = D - 2; e1 = 1 / (n - 1); val = lambda i: mp.mpf(float(q["h"][i])) + mp.mpf(float(q["l"][i])); w = val(len(q["h"]) - 1); h0 = mp.exp(val(2 * nf)); G = 2 * M
+    Tm = [[mp.cos(m * mp.pi * (N - j) / N) for j in range(N + 1)] for m in range(N + 1)]
+
+    def dx0(v):
+        a = []
+        for m in range(N + 1):
+            c = sum(v[j] * Tm[m][j] * (mp.mpf(1) / 2 if j in (0, N) else 1) for j in range(N + 1)) * 2 / N; a.append(c / 2 if m in (0, N) else c)
+        return 2 * sum(a[m] * (-1) ** (m + 1) * m * m for m in range(N + 1))
+    y0 = [val(p * (N + 1)) for p in range(2 * K)]; z0 = [val(nf + p * (N + 1)) for p in range(2 * K)]; dy = [dx0([val(p * (N + 1) + j) for j in range(N + 1)]) for p in range(2 * K)]
+    f = lambda c, t, d=0: sum((c[2 * k] * mp.cos((2 * k + 1) * t) - c[2 * k + 1] * mp.sin((2 * k + 1) * t)) if d == 0 else (-(2 * k + 1) * c[2 * k] * mp.sin((2 * k + 1) * t) - (2 * k + 1) * c[2 * k + 1] * mp.cos((2 * k + 1) * t)) for k in range(K))
+    th = [mp.pi * g / G for g in range(G)]; r = []
+    for t in th:
+        Y, Z = f(y0, t), f(z0, t); r.append(2 * Z + w * f(z0, t, 1) - (2 * f(dy, t) / (S * u0 * h0) + (Y * Y / 2) / (1 + 2 * e1) * Y))
+    amp = []
+    for k in range(K):
+        m = 2 * k + 1; amp += [sum(r[g] * mp.cos(m * th[g]) for g in range(G)) * 2 / G, -sum(r[g] * mp.sin(m * th[g]) for g in range(G)) * 2 / G]
+    return {"projected_row_at_center": float(max(abs(a) for a in amp)), "unprojected_max": float(max(abs(x) for x in r))}
+
+
 def _lu(A):
     import scipy.linalg as sl; return sl.lu_factor(A)
 
@@ -401,10 +448,15 @@ if __name__ == "__main__":
     if cmd == "translate":
         for p in a: print(os.path.basename(p)); [print("   ", k, v) for k, v in translate(p, kw).items()]
     if cmd == "center":
-        for p in a: print(os.path.basename(p), center_mp(p))
+        bad = 0
+        for p in a: o = center_mp(p, mutate=kw.get("mutate")); ok = o["projected_row_at_center"] < float(kw.get("tol", "1e-18")); bad += not ok; print(f"{'ok  ' if ok else 'FAIL'} {os.path.basename(p)}", o)
+        sys.exit(1 if bad else 0)
     if cmd == "runs": sys.exit(runs(a[0], a[1:]))
     if cmd == "irregular": sys.exit(planted_irregular(a[0], kw))
     if cmd == "constraint":
+        bad = 0
         for p in a:
-            K, sz, U = constraint(Grid(load(p))); K = np.abs(K).astype(float); print(f"{os.path.basename(p)}: max |K| {K.max():.2e}, terms {[f'{float(v):.1e}' for v in sz]}")
+            K, sz, U = constraint(Grid(load(p), mutate=kw.get("mutate"))); K = np.abs(K).astype(float); ok = K.max() < float(kw.get("tol", "1e-6")); bad += not ok
+            print(f"{'ok  ' if ok else 'FAIL'} {os.path.basename(p)}: max |K| {K.max():.2e}, terms {[f'{float(v):.1e}' for v in sz]}")
+        sys.exit(1 if bad else 0)
     if cmd not in ("eqs", "resid", "faults", "ends", "tails", "translate", "constraint", "irregular", "runs", "center"): print(__doc__); sys.exit(2)
