@@ -69,7 +69,9 @@ $`\hat\phi_\tau = D_0(\theta)/(2\sqrt n)`$, with $`y = D_0(\theta)\,\xi + \dots`
 
 **$`\hat\kappa = D_{0,0}/(2\sqrt n)`$: it is the zero harmonic of the center's datum.** The echoing solutions have
 $`D_{0,0} = 0`$ (odd harmonics only). In the echo-free solutions $`\omega`$ is absent and $`D_0`$ is the constant
-$`2\sqrt n\,r/\sqrt{2n} = \sqrt2\,r`$, so $`\kappa = r`$ there (in $`\mathrm{Ric} = d\phi\,d\phi`$).
+$`2\sqrt n\,r/\sqrt{2n} = \sqrt2\,r`$, so $`\kappa = r`$ there (in $`\mathrm{Ric} = d\phi\,d\phi`$). In the notation of
+the echo-free paper, $`\phi = \sqrt n\,k\ln(-t)`$ with $`0 < k < 1`$, that is $`\kappa = \sqrt n\,k`$ and $`Q = k^2`$;
+the issue's $`k`$ of the winding solutions is this $`\kappa`$ (a change of letter, not a second normalization).
 
 *Checked on series* (`winding_equations.py` N1, N2, a forward solve in $`u = \xi^2`$ from $`D_0(\theta)`$ and
 $`\omega`$, $`n = 8`$): the mean of $`\hat\phi_\tau`$ equals $`D_{0,0}/(2\sqrt n)`$ at every order in $`u`$ to
@@ -92,7 +94,8 @@ which maps $`\kappa\to-\kappa`$: solutions come in pairs.
 | $`\hat\phi_\tau`$ | odd $`\mu`$ | every $`\mu`$; mean $`\hat\kappa`$ |
 
 Checked (`winding_equations.py` N2): with $`D_{0,0} = 0.05`$ the series of $`y`$ has even harmonics other than 0 (1.9e-1
-at order 1 in $`u`$) and those of $`c`$ and $`\eta`$ have odd ones (5.3e-2 and 1.1e-1), from the first order on; with $`D_{0,0} = 0` they stay at 0.0 exactly.
+at order 1 in $`u`$) and those of $`c`$ and $`\eta`$ have odd ones (5.3e-2 and 1.1e-1), from the first order on; with
+$`D_{0,0} = 0` they stay at 0.0 exactly.
 
 ### 1.4 The count: is $`\kappa`$ isolated or free?
 
@@ -157,7 +160,7 @@ series*; no winding solution is known or excluded by it.
 
 ### 1.5 The check
 
-`python3 solver/newmath/winding_equations.py` (exit 0, 12 s; table of what it checks):
+`python3 solver/newmath/winding_equations.py` (exit 0, under 15 s; table of what it checks):
 
 | check | what | result |
 |---|---|---|
@@ -310,7 +313,8 @@ $`D - 3`$, and 1 is $`D - 3`$ at $`D = 4`$), and the winding number is 3 against
 `no_echo_pairs.csv`: one row for each stable or moving rate; columns $`D`$, $`j`$, $`r_j`$, index,
 $`\mathrm{Re}\,\lambda`$, $`\mathrm{Im}\,\lambda`$, $`K`$, change with $`K`$, the limit, kind. "Moving" are the rates
 that change by $`10^{-6}`$ or more from $`K`$ to $`5K/4`$ (they lie below the limit or near it). The limit column at
-$`D = \infty`$ is only the edge of the box ($`-0.8K`$); there the K test decides. Table made by
+$`D = \infty`$ is only the edge of the box ($`-0.8K`$); there the K test decides. A pair is written $`a \pm bi`$: the
+two conjugate rates, not an error bar. The only errors in this section are the changes with $`K`$. Table made by
 `no_echo_pairs.py --summary=no_echo_pairs.csv`:
 
 | D | j | r_j | K | limit | stable real | stable pairs | moving | nearest pair | nearest real below 0 |
