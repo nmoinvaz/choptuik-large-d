@@ -3,11 +3,11 @@
 
     python3 hp/plot_whole_range.py [--out=hp/data/whole_range.svg]
 
-Panels over one axis, log(D - 3): the echo period, the critical exponent, the error of each period, and the ranges of the solvers, fits and proofs.
+Panels over one axis, log(D - 3): the echo period, the critical exponent, the error of each period, and the ranges of the solvers, formulas and proofs.
 Below them the distances of both quantities from their limits, on logarithmic axes from D = 10 up.
 Reads solutions_all_D.csv (solution 1, best = 1), gamma_all.csv (the row with most harmonics at each D) and, below its lowest D, rt_modes.csv.
 A point of rt_values.csv without an error gets the change of its period between its two finest grids in time.  Dots of one color on the same half
-pixel are drawn once.  The dotted lines join published values: published_table3_eegj.csv, published_delta.csv, published_lowD_table.csv,
+pixel are drawn once.  The colored background is the range of published values: published_table3_eegj.csv, published_delta.csv, published_lowD_table.csv,
 published_gamma_eegj.csv and gamma_published_compare.csv.
 Prints the numbers it labels.  Standard library only."""
 import csv
@@ -24,6 +24,7 @@ COLOR = {"Choptuik": SERIES[0], "Gundlach": SERIES[1], "RT": SERIES[2]}
 NAME = {"Choptuik": "Choptuik's equations", "Gundlach": "Gundlach's equations", "RT": "Reiterer and Trubowitz's equations"}
 FIT = SERIES[3]
 PROOF = SERIES[6]
+THEIRS = SERIES[4]
 TICKS = [(3.00001, "3.00001"), (3.0001, "3.0001"), (3.001, "3.001"), (3.01, "3.01"), (3.1, "3.1"), (4, "4"), (6, "6"), (10, "10"), (30, "30"),
          (100, "100"), (1000, "1,000"), (10000, "10,000"), (100000, "100,000")]
 AREAS = [("close to D = 3", 3.0000040, 3.01), ("the peak", 3.01, 10), ("the fall", 10, 100), ("large D", 100, 160000)]
@@ -91,18 +92,17 @@ def dot(svg, x, y, color, tip, solid=True, r=2.6):
 def dashed(svg, x1, y1, x2, y2, color=INK_SOFT): svg.add(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{color}" stroke-width="1.2" stroke-dasharray="5 4"/>')
 
 
-def dotted(svg, Y, pts, color=INK, width=2.6):
-    """a published curve: round dots with a rim in the surface's color, so that it shows on top of our points"""
-    d = "M" + " L".join(f"{X(a):.1f} {Y(v):.1f}" for a, v in pts)
-    for c, w in ((SURFACE, width + 2), (color, width)): svg.add(f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-dasharray="0.01 7" stroke-linecap="round"/>')
+def band(svg, top, bottom, pts):
+    """the range of D of published values, as a background color"""
+    a, b = X(pts[0][0]), X(pts[-1][0]); svg.add(f'<rect x="{a:.1f}" y="{top}" width="{b - a:.1f}" height="{bottom - top}" fill="{THEIRS}" fill-opacity="0.22"/>')
 
 
 def upright(svg, y, text): svg.add(f'<text x="18" y="{y:.0f}" font-size="12" fill="{INK}" text-anchor="middle" transform="rotate(-90 18 {y:.0f})">{text}</text>')
 
 
-def shade(svg, top, bottom, names):
+def areas(svg, top, bottom, names):
     for i, (name, a, b) in enumerate(AREAS):
-        if i % 2 == 0: svg.add(f'<rect x="{X(a):.1f}" y="{top}" width="{X(b) - X(a):.1f}" height="{bottom - top}" fill="{INK_SOFT}" fill-opacity="0.09"/>')
+        if i: svg.add(f'<line x1="{X(a):.1f}" y1="{top - (18 if names else 0)}" x2="{X(a):.1f}" y2="{bottom}" stroke="{INK_SOFT}" stroke-width="1.2"/>')
         if names: svg.text((X(a) + X(b)) / 2, top - 7, name, size=12, fill=INK, anchor="middle", weight="bold")
 
 
@@ -140,46 +140,49 @@ def main(argv):
     for m in ("RT", "Choptuik", "Gundlach"):
         svg.add(f'<circle cx="{cx}" cy="{y + 2}" r="5" fill="{COLOR[m]}"/>'); label = f"{NAME[m]}: {sum(p[2] == m for p in period):,}"; svg.text(cx + 10, y + 6, label, size=12, fill=INK); cx += 34 + 6.3 * len(label)
     svg.add(f'<circle cx="{cx}" cy="{y + 2}" r="4" fill="{SURFACE}" stroke="{INK_SOFT}" stroke-width="1.3"/>'); svg.text(cx + 10, y + 6, "not final", size=12, fill=INK)
+    y += 22; cx = 24
+    for c, label in ((PROOF, "proved"), (FIT, "fitted formula")): svg.add(f'<circle cx="{cx}" cy="{y + 2}" r="5" fill="{c}"/>'); svg.text(cx + 10, y + 6, label, size=12, fill=INK); cx += 34 + 6.3 * len(label)
+    svg.add(f'<rect x="{cx - 5}" y="{y - 4}" width="18" height="12" fill="{THEIRS}" fill-opacity="0.35"/>'); svg.text(cx + 18, y + 6, "range published by others", size=12, fill=INK)
 
-    top, h = y + 46, 220; Y = lambda v: top + h * (3.75 - v) / (3.75 - 1.5)  # noqa: E731
-    shade(svg, top, top + h, True); frame(svg, top, top + h, (1.5, 2, 2.5, 3, 3.5), Y, lambda v: f"{v:g}", False); upright(svg, top + h / 2, "echo period Δ")
+    theirs, ecker, bland = published(); exponents = sorted(ecker + bland); top, h = y + 46, 220; Y = lambda v: top + h * (3.75 - v) / (3.75 - 1.5)  # noqa: E731
+    band(svg, top, top + h, theirs); areas(svg, top, top + h, True); frame(svg, top, top + h, (1.5, 2, 2.5, 3, 3.5), Y, lambda v: f"{v:g}", False); upright(svg, top + h / 2, "echo period Δ")
     dashed(svg, X(80), Y(LIMIT["Delta"]), INF, Y(LIMIT["Delta"]))
     for d, v, m, e, ok in sorted(period, key=lambda p: (p[2] == "RT", p[0])): dot(svg, X(d), Y(v), COLOR[m], f"D {d:.10g}: {v:.10g}" + ("" if ok else " (not final)"), ok)
     dot(svg, INF, Y(LIMIT["Delta"]), PROOF, "D = ∞: 1.643893745125357514 (proved)", True, 4)
-    theirs, ecker, bland = published(); dotted(svg, Y, theirs); print("published:", ", ".join(f"{n} {len(v)} values, D {v[0][0]:g} to {v[-1][0]:g}" for n, v in (("period, Ecker et al. 2026", theirs), ("exponent, Ecker et al. 2026", ecker), ("exponent, Bland 2007", bland))))
-    svg.text(X(30), Y(2.75), "dotted: published by others,", size=12, fill=INK); svg.text(X(30), Y(2.75) + 16, f"D = {theirs[0][0]:g} to {theirs[-1][0]:g} (Ecker et al. 2026)", size=12, fill=INK)
+    print("published:", ", ".join(f"{n} {len(v)} values, D {v[0][0]:g} to {v[-1][0]:g}" for n, v in (("period, Ecker et al. 2026", theirs), ("exponent, Ecker et al. 2026", ecker), ("exponent, Bland 2007", bland))))
+    svg.text(X(240), Y(2.75), "published by others:", size=12, fill=INK); svg.text(X(240), Y(2.75) + 16, f"D = {theirs[0][0]:g} to {theirs[-1][0]:g} (Ecker et al. 2026)", size=12, fill=INK)
     small = min((p for p in period if p[0] < 3.1), key=lambda p: p[1]); high = max(period, key=lambda p: p[1]); assert abs(small[1] - 1.917) < 1e-3 and abs(small[0] - 3.0011) < 3e-4; four = next(p for p in period if p[0] == 4)
     svg.text(X(high[0]) - 8, Y(high[1]) - 8, f"highest: {high[1]:.3f} at D = {high[0]:.2f}", size=12, fill=INK, anchor="end"); svg.text(X(four[0]) + 12, Y(four[1]) + 4, f"D = 4: {four[1]:.4f}", size=12, fill=INK, weight="bold")
     svg.text(X(small[0]), Y(small[1]) + 22, "1.917 near D = 3.0011", size=12, fill=INK, anchor="middle"); svg.text(INF, Y(LIMIT["Delta"]) - 14, "limit 1.6439", size=12, fill=INK, anchor="end")
     svg.text(X(period[0][0]) + 12, Y(period[0][1]) + 4, f"{period[0][1]:.3f}", size=12, fill=INK)
 
     top, h = top + h + 22, 150; G = lambda v: top + h * (0.55 - v) / 0.5  # noqa: E731
-    shade(svg, top, top + h, False); frame(svg, top, top + h, (0.1, 0.2, 0.3, 0.4, 0.5), G, lambda v: f"{v:g}", False); upright(svg, top + h / 2, "critical exponent γ"); dashed(svg, X(80), G(0.5), INF, G(0.5))
+    band(svg, top, top + h, exponents); areas(svg, top, top + h, False); frame(svg, top, top + h, (0.1, 0.2, 0.3, 0.4, 0.5), G, lambda v: f"{v:g}", False); upright(svg, top + h / 2, "critical exponent γ"); dashed(svg, X(80), G(0.5), INF, G(0.5))
     for d, v, m in gamma: dot(svg, X(d), G(v), COLOR[m], f"D {d:.10g}: {v:.8g}")
-    dotted(svg, G, bland)
-    svg.text(X(26), G(0.29), "dotted: published by others,", size=12, fill=INK); svg.text(X(26), G(0.29) + 16, f"D = {bland[0][0]:g} to {bland[-1][0]:g} (Bland 2007), {ecker[0][0]:g} to {ecker[-1][0]:g}", size=12, fill=INK); svg.text(X(26), G(0.29) + 32, "(Ecker et al. 2026)", size=12, fill=INK)
+    svg.text(X(115), G(0.29), "published by others:", size=12, fill=INK); svg.text(X(115), G(0.29) + 16, f"D = {bland[0][0]:g} to {bland[-1][0]:g} (Bland 2007), {ecker[0][0]:g} to {ecker[-1][0]:g}", size=12, fill=INK); svg.text(X(115), G(0.29) + 32, "(Ecker et al. 2026)", size=12, fill=INK)
     dot(svg, INF, G(0.5), PROOF, "D = ∞: 1/2", True, 4); g4 = next(v for d, v, m in gamma if d == 4); svg.text(X(4) + 12, G(g4) + 6, f"D = 4: {g4:.4f}", size=12, fill=INK, weight="bold"); svg.text(INF, G(0.5) + 19, "limit 1/2", size=12, fill=INK, anchor="end")
     svg.text(X(gamma[0][0]) - 10, G(gamma[0][1]) - 4, f"{gamma[0][1]:.3f} at D = {gamma[0][0]:.4f}", size=12, fill=INK, anchor="end")
 
     top, h = top + h + 22, 130; E = lambda v: top + h * (-8 - max(math.log10(v), -28)) / 20  # noqa: E731
-    shade(svg, top, top + h, False); frame(svg, top, top + h, [10.0 ** k for k in (-10, -15, -20, -25)], E, lambda v: "10" + str(round(math.log10(v))).translate(str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")), True); upright(svg, top + h / 2, "error of Δ (±)")
+    areas(svg, top, top + h, False); frame(svg, top, top + h, [10.0 ** k for k in (-10, -15, -20, -25)], E, lambda v: "10" + str(round(math.log10(v))).translate(str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")), True); upright(svg, top + h / 2, "error of Δ (±)")
     for d, v, m, e, ok in solved:
         if e: dot(svg, X(d), E(e), COLOR[m], f"D {d:.10g}: ± {e:.1e}", True, 1.9)
 
-    top += h + 62; svg.text(16, top, "What covers which dimensions", size=13, fill=INK, weight="bold"); top += 14; rows = [
-        ("solved by", [(p0, p1, COLOR[m], t) for p0, p1, m, t in ((3.0000055853, 3.0061, "RT", "Reiterer–Trubowitz"), (3.0062, 73.27, "Choptuik", "Choptuik"), (74, 100000, "Gundlach", "Gundlach"))]),
-        ("published", [(theirs[0][0], theirs[-1][0], INK_SOFT, "period, Ecker et al. 2026")]), ("", [(bland[0][0], bland[-1][0], INK_SOFT, "exponent, Bland 2007")]),
-        ("fitted by", [(4, 67.77, FIT, "11 constants"), ]), ("", [(3.031, 50000, FIT, "57 constants")]),
-        ("proved", [(175, math.inf, PROOF, "exists")]), ("", [(772, math.inf, PROOF, "one growing mode")])]
-    shade(svg, top, top + 26 * len(rows), False)
-    for i, (name, bars) in enumerate(rows):
-        yy = top + 26 * i; svg.text(X0 - 8, yy + 17, name, size=11, anchor="end")
-        for a, b, color, text in bars:
-            svg.add(f'<rect x="{X(a):.1f}" y="{yy + 4}" width="{X(b) - X(a):.1f}" height="18" rx="3" fill="{color}" fill-opacity="0.85"><title>{esc(text)}: D {a:g} to {b:g}</title></rect>')
-            svg.text((X(a) + X(b)) / 2, yy + 17, text, size=11, fill="#ffffff", anchor="middle", weight="bold")
-    bottom = top + 26 * len(rows); svg.line(X0, bottom, INF, bottom, INK_SOFT)
-    for d, lab in TICKS: svg.text(X(d), bottom + 16, lab, size=11, anchor="middle", tabular=True)
-    svg.text(INF, bottom + 17, "∞", size=14, anchor="middle")
+    top += h + 66; svg.text(16, top, "What is solved, fitted and proved", size=13, fill=INK, weight="bold"); top += 12
+    rows = [(4, 67.77, FIT, "formula with 11 constants: D = 4 to 67.8"), (3.031, 50000, FIT, "57 constants, Δ only: D = 3.031 to 50,000"),
+            (175, math.inf, PROOF, "proved: the solution exists, every D ≥ 175"), (772, math.inf, PROOF, "proved: it has one growing mode, every D ≥ 772")]
+    parts = [(3.0000055853, 3.0061, "RT", "Reiterer–Trubowitz"), (3.0062, 73.27, "Choptuik", "Choptuik"), (74, 100000, "Gundlach", "Gundlach")]
+    bottom = top + 38 + 26 * len(rows)
+    for d, lab in TICKS: svg.line(X(d), top, X(d), bottom, GRID); svg.text(X(d), bottom + 16, lab, size=11, anchor="middle", tabular=True)
+    svg.line(X0, bottom, INF, bottom, INK_SOFT); svg.text(INF, bottom + 17, "∞", size=14, anchor="middle")
+    for a, b, m, text in parts:
+        yy = top + 28; svg.add(f'<line x1="{X(a):.1f}" y1="{yy}" x2="{X(b):.1f}" y2="{yy}" stroke="{COLOR[m]}" stroke-width="2.5"/>')
+        for d in (a, b): svg.add(f'<circle cx="{X(d):.1f}" cy="{yy}" r="4.5" fill="{COLOR[m]}"/>')
+        svg.text((X(a) + X(b)) / 2, yy - 9, "solved: " + text, size=12, fill=INK, anchor="middle")
+    for i, (a, b, color, text) in enumerate(rows):
+        yy = top + 38 + 26 * i + 14; svg.add(f'<line x1="{X(a):.1f}" y1="{yy}" x2="{X(b):.1f}" y2="{yy}" stroke="{color}" stroke-width="2.5"/>')
+        for d in (a, b): svg.add(f'<circle cx="{X(d):.1f}" cy="{yy}" r="4.5" fill="{color}"/>')
+        svg.text(X(a) - 12, yy + 4, text, size=12, fill=INK, anchor="end")
 
     top = bottom + 72; pts = [(d, v, m) for d, v, m, e, ok in solved]
     far(svg, 70, top, 340, 190, pts, "Delta", "Large D: how far Δ is from 1.6439", "10.37/(D − 2)", -4); end = far(svg, 520, top, 340, 190, gamma, "gamma", "Large D: how far γ is from 1/2", "0.758/(D − 2)", -5)
