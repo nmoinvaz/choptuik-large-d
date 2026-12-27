@@ -752,8 +752,9 @@ def table(raw, out):
         lo = os.path.join(folder, f"run_{B['lo']!r}")
         rows += zero_rows(load(lo + ".npz"), np.array(A["zeros"]), lo + ".dist.json", mode="tuned", **head)
         for mode, file in (("off+", "off_plus"), ("off-", "off_minus")):
-            run = load(os.path.join(folder, file + ".npz"))
-            rows += zero_rows(run, run["zeros"], mode=mode, **head)
+            if os.path.exists(os.path.join(folder, file + ".npz")):     # the planted race has none
+                run = load(os.path.join(folder, file + ".npz"))
+                rows += zero_rows(run, run["zeros"], mode=mode, **head)
         for p, *_ in B["runs"]:
             m = meta_of(os.path.join(folder, f"run_{p!r}.npz"))
             rows.append(dict(run_row(m, row="run", mode="bisection", **head),
