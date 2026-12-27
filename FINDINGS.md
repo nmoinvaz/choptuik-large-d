@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-61 discovery · 720 result · 99 negative · 124 correction · 8 retraction · 69 superseded
+61 discovery · 720 result · 99 negative · 125 correction · 8 retraction · 69 superseded
 
 ## Discovery
 
@@ -903,6 +903,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1165"></a>F1165 | 2026-12-27 | The float64 sums of the D2 bound at D = 100 stopped at output power 100 and were up to 0.4% low. With powers to 130 they are 0.2168 and 0.2187 at harmonic 91 (J 90 and 45), the values certified in F1146. An audit of the all-harmonics notes against the data files read 281 statements, found 87 out of date and corrected 74. It found no wrong argument. | measured | Krawczyk certificates | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f1159"></a>F1159 | 2026-12-27 | The closing test at D = 100 of F1145, F1152 and F1156 was wrong twice: it used the center's defect F where Lemma 2 needs the inverse applied to F, and it left out a norm factor. Corrected, the stored center misses the bound 59 times (float64). After one Newton step with F in 200 bits it has room 26, if the other constants hold there; they must be computed again. | correction | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f1137"></a>F1137 | 2026-12-26 | The independent review of F1129's two lemmas found no wrong step in them. It corrects the note: the far part's bound d from the lemma's own rule is 1.08 with the cut at harmonic 27, not 0.95, and 0.83 at 91; the center's defect must be below 6.0e-14 at Z 0.7, not 1.6e-13; the constant K is 89.96, not 88.6. | numerical evidence | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f1124"></a>F1124 | 2026-12-26 | The failed starts of the fourth solution below D 12 were the converter's: it sampled each line of RT's grid at M times and folded omega_3's high harmonics onto the low ones, by 2.1e-3 at D 9. With eight samples a point the D 9 start misses the constraint by 2.8e-5. From a clean start 64 points still fix the period only to about 1e-6 at D 9. | measured | numerics method | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) [#1328](https://github.com/nmoinvaz/choptuik-large-d/issues/1328) |
